@@ -130,7 +130,7 @@ function lostBattle(o: { ai?: Record<string, unknown>; fake?: NonNullable<Parame
   return t
 }
 
-/** 結算的結果：拿掉任務鏈細節與正文（那是寫正文唯一可以改的東西） */
+/** 結算的結果：拿掉任務鏈細節、正文（那是寫正文唯一可以改的東西）與用掉的 token（問了 AI 才有的紀錄，M7-log-memory；dev/adr/0034 第四節） */
 function settled(s: GameState) {
   const c = clone(s)
   const out = c as unknown as Record<string, unknown>
@@ -140,6 +140,8 @@ function settled(s: GameState) {
     if (r.narration) {
       delete r.narration.text
       delete r.narration.uncovered
+      delete r.narration.unchecked
+      delete r.narration.usage
     }
   }
   return c

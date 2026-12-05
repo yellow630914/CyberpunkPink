@@ -1,0 +1,1278 @@
+#!/usr/bin/env python3
+"""ITEMS（加 CRAFTING／CYBERWARE 的引用）→ 物品相關種類（import-plan 第 5 節第 4 步，工單 IMP-4-slice-b）。
+
+一份文件、十種內容：`item`、`blueprint`、`part`、`quirk`、`construct`、`skin`、`quickhack`、`mech_frame`、`mech_weapon`、`vehicle`、
+（`vehicle_mod`、`vehicle_shop`、`position` 見下）。轉換器只做格式轉換：照表取值，不改數值、不補沒寫的欄位、不為審核或年齡處理任何東西。
+
+流程：
+1. 讀 ITEMS 每一張有 `id` 欄的表（I2：ITEMS 1.6，第二欄）。哪一張表轉成哪一種，由所在小節與 id 前綴決定（ITEMS 1.6 前綴表）。
+2. 每一列依種類取欄位；一列涵蓋好幾級的（級欄是範圍或斜線），拆成每級一筆，id 是 `<系列名>_<級>`（ITEMS 1.6）。
+3. 欄位表（engine/data/schemas/<種類>.json）必填、而設計書沒有值的，**整筆不進包**：放進 `<種類>.partial.json`（機械取得的欄位＋
+   `_state`：缺什麼、為什麼；`_raw`：原文的格子，給之後翻譯）、`unresolved` 標原因。不用預設值湊，不猜。
+4. 「（待補）」「（待平衡）」「（待街區）」照 lib/pending.py 處理。
+5. 進包的筆再過引用檢查（lib/refs.py）。
+
+不轉的（理由進 unresolved 的 skipped）：沒有 id 欄的表（11.7 專屬構裝、7.1 成套的穿搭、7.3 一夜限定款、載具改裝與車店的散文清單、體位的 id）。
+體位（`position`）在 NIGHT_LESSONS「體位一覽」，沒有 id 欄，所以只出 partial。
+
+用法：python3 -I tools/import/items.py [--out DIR] [--doc 檔]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from lib import md, pack, pending, refs, schema  # noqa: E402
+
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+DOC = 'docs/gear/ITEMS.md'
+LESSONS = 'docs/content/NIGHT_LESSONS.md'
+TOOL = 'tools/import/items.py'
+BATCH = 4
+KINDS = ('item', 'blueprint', 'part', 'quirk', 'construct', 'skin', 'quickhack', 'mech_frame', 'mech_weapon', 'vehicle', 'vehicle_mod',
+         'vehicle_shop', 'position')
+
+ROMAN = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5}
+ROMAN_OF = {v: k for k, v in ROMAN.items()}
+TILDE = '[～~]'
+
+
+def load_map() -> dict:
+    with open(os.path.join(HERE, 'dict', 'items_map.json'), encoding='utf-8') as f:
+        return json.load(f)
+
+
+MAP = load_map()
+
+
+# ---- 小工具 ----
+
+def txt(s: str) -> str:
+    """儲存格的文字：去粗體與連結、頭尾空白。反引號保留給 `id`。"""
+    t = md.strip_md(s or '').strip()
+    return '' if pending.is_pending(t) else t   # 整格是（待補）（待平衡）（待街區）：當作沒寫（lib/pending.py）
+
+
+def txt_raw(s: str) -> str:
+    return md.strip_md(s or '').strip()
+
+
+def head(s: str) -> str:
+    """去掉括號（全形與半形）裡的註解，只留前面的詞。"""
+    return re.sub(r'\s*[（(].*$', '', txt(s)).strip()
+
+
+def num(s: str):
+    """'2,520,000'→int、'0.5'→float、'—'、'不賣'、空→None。只認整格是數字（前後可有「+」「×」之外的雜訊就不認）。"""
+    t = txt(s).replace(',', '').replace('−', '-').replace('＋', '+')
+    m = re.fullmatch(r'\+?(-?\d+(?:\.\d+)?)', t)
+    if not m:
+        return None
+    v = float(m.group(1))
+    return int(v) if v == int(v) else v
+
+
+def lead_num(s: str):
+    """開頭的數字（'0.5 格（…）'→0.5；'2（1＋1）'→2）。"""
+    t = txt(s).replace(',', '').replace('−', '-')
+    m = re.match(r'^\+?(-?\d+(?:\.\d+)?)', t)
+    if not m:
+        return None
+    v = float(m.group(1))
+    return int(v) if v == int(v) else v
+
+
+def slashes(s: str) -> list[str]:
+    return [x.strip() for x in re.split(r'／', txt(s))] if txt(s) else []
+
+
+def grades_of(cell: str):
+    """級欄 → [1,2,…]；沒有級（—、空）→ None。括號裡的級名不看。"""
+    t = head(cell)
+    if not t or t in ('—', '-', '－'):
+        return None
+    if re.search(TILDE, t):
+        a, b = [x.strip() for x in re.split(TILDE, t)][:2]
+        if a in ROMAN and b in ROMAN and ROMAN[a] <= ROMAN[b]:
+            return list(range(ROMAN[a], ROMAN[b] + 1))
+        return None
+    parts = [x.strip() for x in re.split(r'／', t)]
+    if all(p in ROMAN for p in parts):
+        return [ROMAN[p] for p in parts]
+    return None
+
+
+def per_grade(cell: str, n: int, conv=lambda x: x):
+    """斜線分開、一級一個值；只有一個值就每級都用它；其餘（長度對不上）→ None。轉不出的值是 None（保留位置）。"""
+    t = txt(cell)
+    if not t or t in ('—', '-'):
+        return None
+    parts = slashes(t)
+    if len(parts) == 1 and n > 1:
+        parts = parts * n
+    if len(parts) != n:
+        return None
+    return [conv(p) for p in parts]
+
+
+def price_of(s: str):
+    return num(head(s)) if head(s) else None
+
+
+def legal_of(s: str):
+    """'自由'、'違禁，不賣'、'登記（別人登記的，算贓物）' → id；認不得 → None。"""
+    t = head(s)
+    t = re.split(r'[，,]', t)[0].strip()
+    return MAP['legal'].get(t)
+
+
+def brand_of(s: str):
+    """牌子的名字（括號註解去掉）→ 牌子 id；認不得 → None。"""
+    return BRANDS.get(head(s))
+
+
+def id_of(cell: str) -> str:
+    return txt(cell).strip('`').strip()
+
+
+def rng_of(s: str):
+    """'1～4' → [1,4]；'1' → [1,1]；其餘 None。"""
+    t = txt(s)
+    m = re.fullmatch(r'(\d+)\s*[～~]\s*(\d+)', t)
+    if m:
+        return [int(m.group(1)), int(m.group(2))]
+    if re.fullmatch(r'\d+', t):
+        return [int(t), int(t)]
+    return None
+
+
+def mult_of(s: str):
+    """遮蔽倍率 '×0.25'、'0'、'×2' → 數字。"""
+    t = txt(s).replace('×', '').replace('x', '')
+    try:
+        v = float(t)
+    except ValueError:
+        return None
+    return int(v) if v == int(v) else v
+
+
+def sec_no(h) -> str:
+    return h.text.split()[0].rstrip('.') if h else ''
+
+
+BRANDS: dict[str, str] = {}
+
+
+def load_brands(doc, hs) -> None:
+    """ITEMS 1.2 牌子表（牌子、id、係數 兩組並排）。名字去括號。"""
+    BRANDS.clear()
+    for t in md.tables(doc, 1, None, hs):
+        if t.header[:3] == ['牌子', 'id', '係數']:
+            for r in t.rows:
+                if not r.ok:
+                    continue
+                for a in (0, 3):
+                    n, i = head(r.cells[a]), id_of(r.cells[a + 1])
+                    if n and i:
+                        BRANDS[n] = i
+
+
+def sub_names(n: int, name: str, gs, mode: str):
+    """每級的名字。mode 'suffix'：<名> <羅馬數字>；'same'：同一個名字；斜線分開的名字（n 個）逐級用。"""
+    if not gs or len(gs) == 1:
+        return [name] * (len(gs) if gs else 1)
+    parts = slashes(name)
+    if len(parts) == len(gs) and all(parts):
+        return parts
+    if mode == 'suffix':
+        return [f'{name} {ROMAN_OF[g]}' for g in gs]
+    return [name] * len(gs)
+
+
+# ---- 讀整份 ----
+
+class Row:
+    def __init__(self, r, tab, h2, h3, h4, headers):
+        self.r, self.tab, self.h2, self.h3, self.h4, self.headers = r, tab, h2, h3, h4, headers
+        self.by = r.by
+        self.line = r.line
+
+    def get(self, *names):
+        for n in names:
+            if n in self.by:
+                return self.by[n]
+        return ''
+
+    @property
+    def section(self) -> str:
+        parts = [x.text for x in (self.h2, self.h3, self.h4) if x]
+        return ' / '.join(parts)
+
+
+class Ctx:
+    def __init__(self, doc_path=None):
+        self.path = doc_path or os.path.join(ROOT, DOC)
+        self.doc = md.load(self.path)
+        self.hs = md.headings(self.doc)
+        load_brands(self.doc, self.hs)
+        self.unresolved: list[dict] = []
+        self.skipped: dict[str, dict] = {}
+        self.out: dict[str, list[dict]] = {k: [] for k in KINDS}
+        self.src: dict[str, dict] = {k: {} for k in KINDS}
+        self.seen: dict[str, dict] = {k: {} for k in KINDS}   # kind → id → line（同一個 id 在兩張表的，取第一次）
+        self.dups: list[dict] = []
+
+    def u(self, kind, id_, cls, line, text, reason, hold=False):
+        self.unresolved.append({'kind': kind, 'id': id_, 'class': cls, 'hold': hold, 'line': line, 'text': text, 'reason': reason})
+
+    def add(self, kind: str, e: dict, row: Row, label: str = '') -> None:
+        eid = e.get('id')
+        if eid in self.seen[kind]:
+            self.dups.append({'kind': kind, 'id': eid, 'line': row.line, 'first_line': self.seen[kind][eid]})
+            return
+        self.seen[kind][eid] = row.line
+        self.out[kind].append(e)
+        self.src[kind][eid] = {'doc': DOC, 'section': row.section + (f' / {label}' if label else ''), 'line': row.line}
+
+    def rows(self):
+        for t in md.tables(self.doc, 1, None, self.hs):
+            if 'id' not in t.header:
+                continue
+            h2 = md.section_of(self.hs, t.line, 2)
+            h3 = md.section_of(self.hs, t.line, 3)
+            h4 = md.section_of(self.hs, t.line, 4)
+            for r in t.rows:
+                if r.ok:
+                    yield t, Row(r, t, h2, h3, h4, t.header)
+
+
+# ---- 種類的欄位（必填而文件沒有的原因）----
+
+REASONS = {
+    'item': {
+        'desc': '設計書這一列沒有說明文字的欄（欄位表 desc 必填）',
+        'size': '設計書沒有「大小」欄（只有 5.3 貨物有；EQUIPMENT 6.1 只有幾個例子）',
+        'grade': '設計書這一列沒有「級」欄或寫「—」',
+        'category': '設計書沒說成人道具屬於哪一類（欄位表 category 沒有成人道具）',
+        'legal': '設計書這一列沒有合法欄',
+    },
+    'part': {
+        'stats': '「屬性」欄是散文，設計書沒有「中文詞 → stats 鍵」的對照；ITEMS 10 與 DATA 7.2 的範例鍵還互相矛盾（range_band／accuracy 對 range_far／pierce）',
+        'weight': '設計書的零件表沒有重量欄（只有代價寫「重量 +1」）',
+        'size': '設計書的零件表沒有大小欄',
+        'state': '設計書的零件表沒有狀態（new／used／doujin／living）欄',
+        'cells': '份量欄有 0.5、1.5，欄位表 cells 要整數',
+        'price': '設計書這一列沒有可以讀的價',
+        'legal': '設計書這一列沒有合法欄',
+        'grade': '設計書這一列沒有級欄',
+        'type': '設計書這一列沒有零件類型',
+        'material': '設計書這一列沒有材質欄',
+        'brand': '牌子不在 ITEMS 1.2 的牌子表裡',
+    },
+    'blueprint': {
+        'desc': '設計圖表沒有說明文字的欄（「基礎」「另外」「備註」是效果與數值，不是 desc）',
+        'weight': '武器設計圖表沒有重量欄；護甲只在「另外」裡寫「重量 N」',
+        'size': '護甲與服裝設計圖表沒有大小欄（武器有）',
+        'invasiveness': '設計圖表沒有侵入度欄（CYBERWARE 2.x 的部位表是另一份）',
+        'covers': '「欄位」欄的寫法對不上穿著格 id',
+        'weight_class': '「另外」欄沒有以輕／中／重開頭',
+        'armor': '「護甲」欄不是 0 或 1',
+        'carry': '設計圖表沒有主武器／副武器／近戰（carry）欄',
+        'class': '設計圖沒有對到 weapon_class',
+        'slot': '部位的寫法對不上 CYBERWARE 2.2 的部位 id',
+        'sink_cost': '沉溺欄不是數字',
+        'price': '設計書這一列沒有可以讀的價',
+        'legal': '設計書這一列沒有合法欄',
+        'grade': '設計書這一列沒有級欄',
+        'brand': '牌子不在 ITEMS 1.2 的牌子表裡',
+    },
+    'quickhack': {
+        'target': '設計書的快駭表沒有目標欄（foe／ally／self／foe_overlay／node）',
+        'do': '「效果」欄是散文，設計書沒有「中文詞 → 戰鬥效果」的對照',
+    },
+    'construct': {
+        'archetype': '原型沒有對到 weapon_class（鞭、干擾）',
+        'type': '傷害類型沒寫',
+    },
+    'mech_frame': {'backlash': '「回灌與代價」欄的寫法不是已知的三種句型'},
+    'position': {
+        'id': '體位一覽沒有 id 欄（LEWD_SYSTEM 3.2 的範例有 pos_from_behind，但沒有一覽的對照）',
+        'links': '連接用的部位 id 沒有對照（「腿足」「加裝」沒有英文 id；DATA 3.4 只有中文）',
+        'unlocked_by': '夜課技能沒有 id（IMP-3 之前就是這樣，G7）',
+    },
+}
+DEFAULT_REASON = '設計書這一列沒有這一欄的值（欄位表必填）'
+
+
+def is_required_problem(p: dict) -> bool:
+    m = p['msg']
+    return m.startswith('要填') or m.startswith('這一格是必填') or m.startswith('條件成立時要填')
+
+
+def field_of(path: str) -> str:
+    return re.split(r'[.\[]', path)[0]
+
+
+# ---- 零件 ----
+
+PART_TYPE_BY_SEC = {'2.1': 'chip', '2.2': 'neuron', '2.3': 'software', '2.4': 'plate', '2.5': 'actuator', '2.6': 'sensor', '2.7': 'power',
+                    '2.8': 'skin', '2.9': 'barrel', '2.10': 'action', '2.11': 'blade', '2.12': 'fiber'}
+
+
+def part_type(cell: str):
+    t = head(cell)
+    return MAP['part_type'].get(t) or next((v for k, v in MAP['part_type'].items() if t.startswith(k)), None)
+
+
+def do_part(c: Ctx, row: Row) -> None:
+    eid = id_of(row.get('id'))
+    e: dict = {'id': eid, 'name': head(row.get('零件', '名字', '名稱')), '_raw': {}, '_miss': {}}
+    sec = sec_no(row.h3)
+    t = PART_TYPE_BY_SEC.get(sec) if sec_no(row.h2) == '2' else part_type(row.get('類型', '類', '種類'))
+    if t:
+        e['type'] = t
+    mat = head(row.get('材質'))
+    if mat in MAP['material']:
+        e['material'] = MAP['material'][mat]
+    elif mat:
+        e['_raw']['材質'] = mat
+    bn = row.get('牌子')
+    if bn:
+        b = brand_of(bn)
+        if b:
+            e['brand'] = b
+        else:
+            e['_raw']['牌子'] = txt(bn)
+            c.u('part', eid, 'dict-miss', row.line, txt(bn), '牌子不在 ITEMS 1.2 的牌子表裡，brand 不寫（必填，這一筆進 partial）')
+    g = grades_of(row.get('級'))
+    if g and len(g) == 1:
+        e['grade'] = g[0]
+    p = price_of(row.get('價', '收贓參考價', '收贓'))
+    if p is not None:
+        e['price'] = p
+    lg = legal_of(row.get('合法')) if row.get('合法') else None
+    if lg:
+        e['legal'] = lg
+    elif row.get('合法'):
+        e['_raw']['合法'] = txt(row.get('合法'))
+    for k in ('屬性', '屬性（三條）', '屬性（3 格、3 條）', '屬性（份量 3 格、3 條）', '三條屬性（各 1 格）', '屬性（三條，各 1 格）'):
+        if k in row.by:
+            e['_raw']['屬性'] = txt(row.by[k])
+            break
+    for k in ('份量',):
+        if row.get(k):
+            e['_raw']['份量'] = txt(row.get(k))
+    for k in ('風格標籤', '曝露度', '護甲（穿的／義體上）', '收贓參考價', '從哪來', '從哪裡來', '來源', '線與結局', '線', '從哪條線、哪一點', '從哪條線、哪個任務點'):
+        if row.get(k):
+            e['_raw'][k] = txt(row.get(k))
+    c.add('part', e, row)
+
+
+# ---- 設計圖 ----
+
+COVERS = MAP['covers']
+
+
+def parse_covers(cell: str):
+    """'上身＋下身＋外套'、'護甲（佔上身）'、'上身或下身'。全部詞都認得才回，不然 None。"""
+    t = txt(cell)
+    t = re.sub(r'（[^）]*）', lambda m: '', t) if '護甲' in t and t.startswith('護甲') else t
+    words = [x.strip() for x in re.split(r'[＋+、]', t) if x.strip()]
+    if not words or any(w not in COVERS for w in words):
+        return None
+    out: list[str] = []
+    for w in words:
+        if COVERS[w] not in out:
+            out.append(COVERS[w])
+    return out
+
+
+def parse_needs(cell: str, unresolved=None):
+    """'槍管＋機構＋板材（皆）'、'纖維（III 以上）＋外皮（III 以上）＋板材'、'板材 ×3＋纖維'、'晶片×2＋軟體'。
+    回 (list[need], 認不得的詞 list)。"""
+    t = txt(cell)
+    if not t or t in ('—', '-'):
+        return [], []
+    out, bad = [], []
+    for tok in re.split(r'[＋]', t):
+        tok = tok.strip()
+        if not tok:
+            continue
+        n = {}
+        m = re.search(r'[×x]\s*(\d+)', tok)
+        count = int(m.group(1)) if m else None
+        base = re.sub(r'\s*[×x]\s*\d+', '', tok)
+        mats = re.findall(r'（([機生皆])）', base)
+        gm = re.search(r'（(I{1,3}|IV|V) 以上）', base)
+        word = re.sub(r'（[^）]*）', '', base).strip()
+        ty = MAP['part_type'].get(word)
+        if ty is None:
+            bad.append(tok)
+            continue
+        n['type'] = ty
+        if mats:
+            n['material'] = {'機': 'mech', '生': 'bio', '皆': 'any'}[mats[0]]
+        if gm:
+            n['grade_min'] = ROMAN[gm.group(1)]
+        if count and count > 1:
+            n['count'] = count
+        out.append(n)
+    return out, bad
+
+
+def parse_options(cell: str):
+    """選配欄：'感測器；外皮；智慧套件' 以「；」分開的名字。認得的零件類型轉成 need，其餘（智慧套件、神經連結…）回 bad。"""
+    t = txt(cell)
+    if not t or t in ('—', '-'):
+        return [], []
+    out, bad = [], []
+    for tok in re.split(r'[；;]', t):
+        tok = tok.strip()
+        if not tok:
+            continue
+        word = re.sub(r'（[^）]*）', '', tok).strip()
+        word = re.sub(r'[×x]\s*\d+', '', word).strip()
+        ty = MAP['part_type'].get(word)
+        if ty is None:
+            bad.append(tok)
+        else:
+            n = {'type': ty}
+            m = re.search(r'（([機生皆])）', tok)
+            if m:
+                n['material'] = {'機': 'mech', '生': 'bio', '皆': 'any'}[m.group(1)]
+            out.append(n)
+    return out, bad
+
+
+def do_blueprint(c: Ctx, row: Row, wclass=None) -> None:
+    sec = sec_no(row.h3)
+    if row.h2 and sec_no(row.h2) in ('12', '13'):
+        sec = '3.1' if id_of(row.get('id')).startswith('cyb_') else ('3.2' if id_of(row.get('id')).startswith('wpn_') else '3.3')
+    sid = id_of(row.get('id'))
+    kind = 'cyberware' if sec == '3.1' else ('weapon' if sec == '3.2' else 'armor')
+    name_cell = row.get('設計圖', '名字', '名稱')
+    gs = grades_of(row.get('級'))
+    n = len(gs) if gs else 1
+    names = sub_names(n, head(name_cell) if n == 1 else txt(name_cell), gs, 'same')
+    ids = [sid] if n == 1 else [f'{sid}_{g}' for g in gs]
+    prices = per_grade(row.get('授權'), n, price_of) if row.get('授權') else None
+    legals = per_grade(row.get('合法'), n, lambda x: MAP['legal'].get(re.split(r'[，,（(]', x)[0].strip())) if row.get('合法') else None
+    brand = brand_of(row.get('牌子')) if row.get('牌子') else None
+    req, bad1 = parse_needs(row.get('必要的槽'))
+    opt, bad2 = parse_options(row.get('選配'))
+    for i in range(n):
+        eid = ids[i]
+        e: dict = {'id': eid, 'kind': kind, 'name': names[i], '_raw': {}, '_miss': {}}
+        if brand:
+            e['brand'] = brand
+        elif row.get('牌子'):
+            e['_raw']['牌子'] = txt(row.get('牌子'))
+        if gs:
+            e['grade'] = gs[i]
+        if prices and prices[i] is not None:
+            e['price'] = prices[i]
+        if legals and legals[i]:
+            e['legal'] = legals[i]
+        if not bad1:
+            e['require'] = req
+        else:
+            e['_raw']['必要的槽'] = txt(row.get('必要的槽'))
+            e['_miss']['require'] = '必要的槽寫的詞對不上零件類型：' + '、'.join(bad1)
+        if not bad2:
+            e['optional'] = opt
+        else:
+            e['_raw']['選配'] = txt(row.get('選配'))
+            e['_miss']['optional'] = '選配寫的詞不是零件類型（智慧套件、神經連結…沒有對照）：' + '、'.join(bad2)
+        if n > 1:
+            e['_series'] = sid
+        if kind == 'weapon':
+            sz = num(row.get('大小'))
+            if sz is not None:
+                e['size'] = sz
+            if wclass:
+                e['class'] = wclass
+        elif kind == 'armor':
+            av = num(row.get('護甲'))
+            if av in (0, 1):
+                e['armor'] = av
+            cv = parse_covers(row.get('欄位'))
+            if cv:
+                e['covers'] = cv
+            else:
+                e['_raw']['欄位'] = txt(row.get('欄位'))
+            note = txt(row.get('另外'))
+            wc = {'輕': 'light', '中': 'medium', '重': 'heavy'}.get(note[:1])
+            if wc:
+                e['weight_class'] = wc
+            w = re.search(r'重量\s*(\d+(?:\.\d+)?)', note)
+            if w:
+                v = float(w.group(1))
+                e['weight'] = int(v) if v == int(v) else v
+            e['_raw']['另外'] = note
+        else:
+            slot = MAP['slot'].get(head(row.get('部位')))
+            if slot:
+                e['slot'] = slot
+            else:
+                e['_raw']['部位'] = txt(row.get('部位'))
+            sc = num(row.get('沉溺'))
+            if sc is not None:
+                e['sink_cost'] = sc
+            e['_raw']['基礎'] = txt(row.get('基礎', '備註'))
+        for k in ('基礎', '大小', '另外', '備註', '成品', '授權'):
+            if row.get(k) and k not in e['_raw'] and k in ('基礎', '成品'):
+                e['_raw'][k] = txt(row.get(k))
+        c.add('blueprint', e, row)
+
+
+# ---- 物品 ----
+
+ITEM_CATEGORY_BY_SEC = {'4.2': 'drug', '5.1': 'ammo', '5.2': 'consumable', '5.3': 'cargo', '6': 'tool', '7.1': 'clothing', '7.2': 'accessory'}
+
+
+def do_item(c: Ctx, row: Row) -> None:
+    sid = id_of(row.get('id'))
+    sec = sec_no(row.h3) if row.h3 and sec_no(row.h2) == '7' else sec_no(row.h2) if sec_no(row.h2) == '6' else sec_no(row.h3)
+    cat = ITEM_CATEGORY_BY_SEC.get(sec)
+    name_cell = row.get('名字', '藥（街名）', '東西', '工具', '貨物', '彈種', '飾品', '道具')
+    gs = grades_of(row.get('級'))
+    n = len(gs) if gs else 1
+    names = sub_names(n, head(name_cell) if n == 1 else head(name_cell), gs, 'suffix') if n > 1 else [head(name_cell)]
+    ids = [sid] if n == 1 else [f'{sid}_{g}' for g in gs]
+    prices = per_grade(row.get('價', '價（一匣）'), n, price_of) if row.get('價', '價（一匣）') else None
+    legals = per_grade(row.get('合法'), n, lambda x: MAP['legal'].get(re.split(r'[，,（(]', x)[0].strip())) if row.get('合法') else None
+    brand = brand_of(row.get('牌子')) if row.get('牌子') else None
+    for i in range(n):
+        e: dict = {'id': ids[i], 'name': names[i], '_raw': {}, '_miss': {}}
+        if cat:
+            e['category'] = cat
+        effect = txt(row.get('效果', '外觀'))
+        if row.get('效果'):
+            e['desc'] = effect
+        if gs:
+            e['grade'] = gs[i]
+        if prices and prices[i] is not None:
+            e['price'] = prices[i]
+        if legals and legals[i]:
+            e['legal'] = legals[i]
+        sz = num(row.get('大小'))
+        if sz is not None:
+            e['size'] = sz
+        if brand:
+            e['brand_doc'] = brand
+        for k in ('牌子', '份量', '持續', '副作用', '標籤', '用法', '夜課', '風格', '剪裁', '曝露度', '外觀', '成人向', '貿易類別', '掃得到', '便宜／好賣', '能用在', '組法（設計圖＋零件）', '小屬性'):
+            if row.get(k):
+                e['_raw'][k] = txt(row.get(k))
+        if row.get('成癮（每劑；戒斷的懲罰與天數）'):
+            e['_raw']['成癮'] = txt(row.get('成癮（每劑；戒斷的懲罰與天數）'))
+        if sec_no(row.h3) == '7.3':
+            e['_miss']['category'] = REASONS['item']['category']
+        c.add('item', e, row)
+
+
+# ---- 構裝與駭入程式 ----
+
+def do_construct(c: Ctx, row: Row) -> None:
+    sec = sec_no(row.h3)
+    sid = id_of(row.get('id'))
+    cls = {'11.2': 'weapon', '11.3': 'defense', '11.4': 'tool', '11.5': 'hack', '11.6': 'body'}[sec]
+    gs = grades_of(row.get('級'))
+    if not gs:
+        c.u('construct', sid, 'field-mismatch', row.line, txt(row.get('級')), '級欄讀不出等級，這一列不轉')
+        return
+    n = len(gs)
+    ids = [sid] if n == 1 else [f'{sid}_{g}' for g in gs]
+    brand = brand_of(row.get('牌子'))
+    name = txt(row.get('名字'))
+    prices = per_grade(row.get('價'), n, price_of)
+    if sec == '11.5':
+        legals = [MAP['section_legal']['11.5']] * n
+    elif sec == '11.6':
+        legals = [MAP['section_legal']['11.6']] * n
+    else:
+        legals = per_grade(row.get('合法'), n, lambda x: MAP['legal'].get(x.strip()))
+    for i in range(n):
+        e: dict = {'id': ids[i], 'class': cls, 'name': name, '_miss': {}, '_raw': {}}
+        if n > 1:
+            e['series'] = sid
+        e['grade'] = gs[i]
+        if brand:
+            e['brand'] = brand
+        elif row.get('牌子'):
+            c.u('construct', ids[i], 'dict-miss', row.line, txt(row.get('牌子')), '牌子不在牌子表裡，brand 不寫（選填）')
+        if legals and legals[i]:
+            e['legal'] = legals[i]
+        if prices and prices[i] is not None:
+            e['price'] = prices[i]
+        e['slots'] = 2 if cls == 'body' else 1
+        if cls == 'weapon':
+            at = head(row.get('原型'))
+            ac = MAP['weapon_class'].get(at)
+            if ac:
+                e['archetype'] = ac
+            else:
+                e['_miss']['archetype'] = f'原型「{at}」沒有對到 weapon_class（引擎只有 melee、shotgun、pistol、smg、rifle、sniper、lmg、heavy、neural_gun、neural_melee）'
+            dtxt = txt(row.get('傷害'))
+            m = re.match(r'^(\d+d6)', dtxt)
+            if m:
+                e['dice'] = m.group(1)
+                if '距離' in dtxt:
+                    c.u('construct', ids[i], 'ambiguous', row.line, dtxt, '傷害依距離分兩段（遠近不同骰），構裝沒有 far 欄；只寫第一段的骰', hold=False)
+            if dtxt == '不加感載' or head(row.get('原型')) == '干擾':
+                e['type'] = 'jam'
+            else:
+                e['type'] = 'neural'
+            r = rng_of(row.get('距離'))
+            if r:
+                e['range'] = r
+            ram = num(row.get('RAM'))
+            if ram is not None:
+                e['ram'] = ram
+            cm = mult_of(row.get('遮蔽倍率'))
+            if cm is not None:
+                e['cover_mult'] = cm
+            e['_raw'].update({'特性': txt(row.get('特性')), '進階': txt(row.get('進階（III 起）')), '終極': txt(row.get('終極（IV）'))})
+        elif cls == 'defense':
+            gv = per_grade(row.get('防護'), n, num)
+            if gv and gv[i] is not None:
+                e['guard'] = gv[i]
+            e['_raw'].update({'特性': txt(row.get('特性')), '進階': txt(row.get('進階（III 起）')), '終極': txt(row.get('終極（IV）'))})
+        elif cls == 'tool':
+            ap, ram = num(row.get('行動點')), num(row.get('RAM'))
+            if ap is not None:
+                e['ap'] = ap
+            if ram is not None:
+                e['ram'] = ram
+            if txt(row.get('效果')).startswith('被動'):
+                e['passive'] = True
+            e['_raw']['效果'] = txt(row.get('效果'))
+        elif cls == 'hack':
+            e['_raw']['效果'] = txt(row.get('效果'))
+        else:   # body
+            dv = per_grade(row.get('耐久'), n, num)
+            if dv and dv[i] is not None:
+                e['durability'] = dv[i]
+            gb = num(txt(row.get('防護')).lstrip('+'))
+            if gb is not None:
+                e['guard_bonus'] = gb
+            w = parse_body_weapon(txt(row.get('武器')))
+            if w:
+                e['weapon'] = w
+            else:
+                c.u('construct', ids[i], 'dict-miss', row.line, txt(row.get('武器')), '武器欄讀不出名字、骰、傷害類型、RAM，weapon 不寫（構裝體的欄位載入時不必填）')
+            e['needs'] = ['unique:cockpit', f'sync>={gs[i]}']
+            fv = per_grade(row.get('修復費'), n, num)
+            if fv and fv[i] is not None:
+                e['repair_fee'] = fv[i]
+            tr = body_traits(txt(row.get('特性')))
+            if tr:
+                e['traits'] = tr
+            e['_raw']['特性'] = txt(row.get('特性'))
+        c.add('construct', e, row)
+
+
+def parse_body_weapon(s: str):
+    """「閘」：4d6 神經，距離 1～4，1 RAM → { name, dice, type, ram, range? }"""
+    m = re.match(r'^「([^」]+)」：(\d+d6)\s*(神經|快感)(.*)$', s)
+    if not m:
+        return None
+    rest = m.group(4)
+    ram = re.search(r'(\d+)\s*RAM', rest)
+    if not ram:
+        return None
+    w = {'name': m.group(1), 'dice': m.group(2), 'type': MAP['damage_type'][m.group(3)], 'ram': int(ram.group(1))}
+    r = re.search(r'距離\s*(\d+)(?:[～~](\d+))?', rest)
+    if r:
+        w['range'] = [int(r.group(1)), int(r.group(2) or r.group(1))]
+    return w
+
+
+BODY_TRAIT_PHRASES = [('gate_trace_5', '啟動時追蹤度 +5'), ('lasting_plus_1', '持續時間 +1 回合'), ('deep_only', '只有深檔以上能啟動'),
+                      ('no_move', '啟動期間你不能換位'), ('backlash_plus_10', '回灌另外 +10%')]
+
+
+def body_traits(s: str) -> list[str]:
+    """ITEMS 11.6「實作的讀法」：特性只有五款封閉的鍵，各自對到原文的一句話。"""
+    return [k for k, ph in BODY_TRAIT_PHRASES if ph in s]
+
+
+# ---- SKIN ----
+
+def do_skin(c: Ctx, row: Row) -> None:
+    sid = id_of(row.get('id'))
+    e: dict = {'id': sid, 'name': txt(row.get('名字')), '_miss': {}, '_raw': {}}
+    cut = head(row.get('剪裁'))
+    if cut in MAP['cut']:
+        e['cut'] = MAP['cut'][cut]
+    else:
+        c.u('skin', sid, 'dict-miss', row.line, cut, '剪裁的詞不在 女、男、男娘、中性、自選，cut 不寫')
+    b = row.get('牌子')
+    bid = brand_of(b)
+    if bid:
+        e['brand'] = bid
+    else:
+        c.u('skin', sid, 'dict-miss', row.line, txt(b), '牌子不在牌子表裡（例：公司配發），brand 不寫')
+    st = head(row.get('風格'))
+    e['style'] = 'custom' if st == '自選' else st
+    sv = num(row.get('風格值'))
+    if sv is not None:
+        e['style_value'] = sv
+    ex = head(row.get('曝露度'))
+    e['exposure'] = 'custom' if ex == '自選' else num(ex)
+    e['adult'] = head(row.get('成人向')) == '是'
+    pr = txt(row.get('價'))
+    e['price'] = num(pr) if num(pr) is not None else None
+    e['_raw'] = {'樣子': txt(row.get('樣子')), '哪裡拿': txt(row.get('哪裡拿'))}
+    c.add('skin', e, row)
+
+
+# ---- 快駭 ----
+
+QH_CLASS = {'裝置': 'device', '義體': 'cyberware', '神經': 'neural', '控制': 'control', '支援': 'support'}
+
+
+def do_quickhack(c: Ctx, row: Row) -> None:
+    sid = id_of(row.get('id'))
+    cls_word = re.sub(r'（.*$', '', txt(row.h4.text if row.h4 else ''))
+    cls = QH_CLASS.get(cls_word)
+    gs = grades_of(row.get('級'))
+    e: dict = {'id': sid, 'name': txt(row.get('名字')), '_raw': {}, '_miss': {}}
+    if cls:
+        e['class'] = cls
+    elif row.get('類'):
+        e['_raw']['類'] = txt(row.get('類'))
+        t = head(row.get('類'))
+        if t in QH_CLASS:
+            e['class'] = QH_CLASS[t]
+    if gs:
+        e['grades'] = gs
+    for k, f in (('RAM', 'ram'), ('行動點', 'ap')):
+        v = num(row.get(k))
+        if v is not None:
+            e[f] = v
+    tr = txt(row.get('追蹤')).replace('+', '')
+    if num(tr) is not None:
+        e['trace'] = num(tr)
+    b = brand_of(row.get('牌子')) if row.get('牌子') else None
+    if b:
+        e['brand'] = b
+    if row.get('效果'):
+        e['desc'] = txt(row.get('效果'))
+    n = len(gs) if gs else 1
+    leg = per_grade(row.get('合法'), n, lambda x: MAP['legal'].get(x.strip())) if row.get('合法') else None
+    pr = per_grade(row.get('價'), n, price_of) if row.get('價') else None
+    if leg:
+        e['_raw']['legal_by_grade'] = leg
+    if pr:
+        e['_raw']['price_by_grade'] = pr
+    e['_miss']['legal_price'] = '欄位表的 legal、price 是單一值，DATA 7.5 的樣本與 ITEMS 11.9 的表是一級一個值的陣列（兩邊矛盾，交架構師）；轉換器放在 _raw'
+    c.add('quickhack', e, row)
+
+
+# ---- 機甲 ----
+
+STD_BACKLASH = [10, 20, 30, 50]   # ITEMS 14.1「回灌與代價」欄：淺 10%、標準 20%、深 30%、全 50%
+
+
+def parse_backlash(cell: str, prev: dict):
+    """回 (backlash 陣列或 None, sync_cap 或 None)。三種句型：照標準；每檔少 5%：淺 5%、標準 15%、深 25%…；固定 N%，不看檔位（只能開…）。"""
+    t = txt(cell)
+    if t.startswith('照標準'):
+        return list(STD_BACKLASH), None
+    if t.startswith('同野馬') and 'mustang' in prev:
+        return prev['mustang']
+    m = re.match(r'^每檔少 (\d+)%：淺 (\d+)%、標準 (\d+)%、深 (\d+)%', t)
+    if m:
+        return [int(m.group(2)), int(m.group(3)), int(m.group(4)), None], ('pilot-1' if '比機師少一級' in t else None)
+    m = re.match(r'^固定 (\d+)%，不看檔位', t)
+    if m:
+        v = int(m.group(1))
+        if '只能開淺檔與標準檔' in t:
+            return [v, v, None, None], 'standard'
+        return [v, v, v, v], None
+    return None, None
+
+
+DURATION = [(re.compile(r'^2＋同步＋(\d+)$'), lambda m: f'2+sync+{m.group(1)}'), (re.compile(r'^2＋同步$'), lambda m: '2+sync'),
+            (re.compile(r'^固定 (\d+) 回合$'), lambda m: int(m.group(1)))]
+
+
+def parse_duration(cell: str):
+    t = txt(cell)
+    for rx, f in DURATION:
+        m = rx.match(t)
+        if m:
+            return f(m)
+    return None
+
+
+def do_mech_frame(c: Ctx, row: Row, state: dict) -> None:
+    sid = id_of(row.get('id'))
+    gs = grades_of(row.get('級'))
+    if not gs:
+        c.u('mech_frame', sid, 'field-mismatch', row.line, txt(row.get('級')), '級欄讀不出等級，這一列不轉')
+        return
+    n = len(gs)
+    ids = [sid] if n == 1 else [f'{sid}_{g}' for g in gs]
+    name = head(row.get('名字'))
+    names = [name] if n == 1 else [f'{name} {ROMAN_OF[g]}' for g in gs]
+    brand = brand_of(row.get('牌子'))
+    dtxt = txt(row.get('機體耐久'))
+    dm = re.match(r'^×[\d.]+：(.+)$', dtxt)
+    dur = per_grade(dm.group(1), n, num) if dm else None
+    arm = num(txt(row.get('護甲')).lstrip('+'))
+    apb = num(txt(row.get('行動點')).lstrip('+'))
+    hp = [num(x) for x in slashes(row.get('掛點'))]
+    dur_s = parse_duration(row.get('持續'))
+    bl, cap = parse_backlash(row.get('回灌與代價'), state)
+    if 'mustang' not in state and sid == 'mf_mustang':
+        state['mustang'] = (bl, cap)
+    price = per_grade(row.get('目錄價'), n, num) if row.get('目錄價') else None
+    frame = per_grade(row.get('骨架價'), n, num) if row.get('骨架價') else None
+    legal = MAP['legal'].get(head(row.get('合法')))
+    stock, bad_stock = parse_stock(row.get('武裝（主／副）'), state.get('weapons', {}))
+    if bad_stock:
+        c.u('mech_frame', sid, 'dict-miss', row.line, '、'.join(bad_stock), '出廠武裝的名字不是 14.4 表上的機甲武器（例：「輕機槍」；撿到什麼裝什麼），stock 不寫（選填）')
+    for i in range(n):
+        e: dict = {'id': ids[i], 'name': names[i], '_miss': {}, '_raw': {}}
+        if brand:
+            e['brand'] = brand
+        else:
+            c.u('mech_frame', ids[i], 'dict-miss', row.line, txt(row.get('牌子')), '牌子不在牌子表裡（例：孤星連），brand 不寫（選填）')
+        e['grade'] = gs[i]
+        if legal:
+            e['legal'] = legal
+        if price and price[i] is not None:
+            e['price'] = price[i]
+        if frame and frame[i] is not None:
+            e['frame_price'] = frame[i]
+        if dur and dur[i] is not None:
+            e['durability'] = dur[i]
+        if arm is not None:
+            e['armor_bonus'] = arm
+        if apb is not None:
+            e['ap_bonus'] = apb
+        if dur_s is not None:
+            e['duration'] = dur_s
+        if len(hp) == 3 and all(x is not None for x in hp):
+            e['hardpoints'] = hp
+        if bl:
+            e['backlash'] = list(bl)
+        else:
+            e['_raw']['回灌與代價'] = txt(row.get('回灌與代價'))
+        if cap:
+            e['sync_cap'] = cap
+        if n > 1:
+            e['series'] = sid
+        if stock:
+            e['stock'] = stock
+        e['_raw']['特性'] = txt(row.get('特性'))
+        c.add('mech_frame', e, row)
+
+
+def parse_stock(cell: str, weapons: dict):
+    t = txt(cell)
+    if not t or t.startswith('空的') or t in ('—', '-'):
+        return [], []
+    out, bad = [], []
+    for tok in slashes(t):
+        w = re.sub(r'（[^）]*）', '', tok).strip()
+        if w in ('—', '-', ''):
+            continue
+        if w in weapons:
+            out.append(weapons[w])
+        else:
+            bad.append(w)
+    return ([] if bad else out), bad
+
+
+TYPE_WORDS = {'物理': 'physical', '熱能': 'thermal', '電磁': 'em', '神經': 'neural', '快感': 'pleasure'}
+MW_TRAIT_PHRASES = [('melee', '只能打近身'), ('blast', '打相鄰的兩格'), ('push', '往後推一格'), ('push', '往後推兩格'), ('push2', '往後推兩格'),
+                    ('pierce', '穿甲 2'), ('sweep', '掃射'), ('burn', '命中後燃燒'), ('lockable', '可以被鎖槍'), ('charge', '要先充能')]
+
+
+def do_mech_weapon(c: Ctx, row: Row) -> None:
+    sid = id_of(row.get('id'))
+    e: dict = {'id': sid, 'name': txt(row.get('名字')), '_miss': {}, '_raw': {}}
+    b = brand_of(row.get('牌子'))
+    if b:
+        e['brand'] = b
+    cl = MAP['weapon_class'].get(head(row.get('原型')))
+    if cl:
+        e['class'] = cl
+    gs = grades_of(row.get('級'))
+    if gs and len(gs) == 1:
+        e['grade'] = gs[0]
+    dtxt = txt(row.get('傷害'))
+    m = re.match(r'^(\d+)d6\s*(物理|熱能|電磁|神經|快感)$', dtxt)
+    m2 = re.match(r'^(\d+)d6（距離 (\d+)[～~](\d+)）／(\d+)d6（(\d+) 以上）$', dtxt)
+    if m:
+        e['dice'], e['type'] = int(m.group(1)), TYPE_WORDS[m.group(2)]
+    elif m2:
+        e['dice'] = int(m2.group(1))
+        e['far'] = {'beyond': int(m2.group(3)), 'dice': int(m2.group(4))}
+        e['_miss']['type'] = '傷害欄只寫「距離 1～2／3 以上」兩段骰，沒寫傷害類型；欄位表 type 必填，不猜'
+        c.u('mech_weapon', sid, 'missing-in-doc', row.line, dtxt, '傷害欄沒寫傷害類型（欄位表必填），這一筆進 partial；far.beyond 取第一段距離的上限 2（「3 以上」）')
+    r = rng_of(row.get('距離'))
+    if r:
+        e['range'] = r
+    mag = num(row.get('彈匣'))
+    if mag is not None:
+        e['mag'] = mag
+    cm = mult_of(row.get('遮蔽倍率'))
+    if cm is not None:
+        e['cover_mult'] = cm
+    e['legal'] = MAP['section_legal']['14.4']
+    p = price_of(row.get('價'))
+    if p is not None:
+        e['price'] = p
+    tr = []
+    txt_tr = txt(row.get('特性'))
+    for k, ph in MW_TRAIT_PHRASES:
+        if ph in txt_tr and k not in tr:
+            tr.append(k)
+    if '往後推兩格' in txt_tr and 'push' not in tr:
+        tr.append('push')
+    if tr:
+        e['traits'] = tr
+    pm = re.search(r'穿甲 (\d+)', txt_tr)
+    if pm:
+        e['pierce'] = int(pm.group(1))
+    e['_raw']['特性'] = txt_tr
+    c.add('mech_weapon', e, row)
+
+
+# ---- 載具 ----
+
+def do_vehicle(c: Ctx, row: Row) -> None:
+    sid = id_of(row.get('id'))
+    gs = grades_of(row.get('級'))
+    if not gs:
+        c.u('vehicle', sid, 'field-mismatch', row.line, txt(row.get('級')), '級欄讀不出等級，這一列不轉')
+        return
+    n = len(gs)
+    ids = [sid] if n == 1 else [f'{sid}_{g}' for g in gs]
+    name = head(row.get('名字'))
+    names = [name] if n == 1 else [f'{name} {ROMAN_OF[g]}' for g in gs]
+    brand = brand_of(row.get('牌子'))
+    cls = MAP['vehicle_class'].get(head(row.get('類')))
+    cover = per_grade(row.get('掩體耐久'), n, num)
+    price = per_grade(row.get('價'), n, num)
+    cargo = num(row.get('後車廂（種）'))
+    tm = re.match(r'^(\d+)\s*分鐘$', txt(row.get('一趟')))
+    seats = num(row.get('座位'))
+    carry = {'是': True, '否': False}.get(head(row.get('載機甲')))
+    for i in range(n):
+        e: dict = {'id': ids[i], 'name': names[i], '_miss': {}, '_raw': {}}
+        if cls:
+            e['class'] = cls
+        if brand:
+            e['brand'] = brand
+        else:
+            c.u('vehicle', ids[i], 'dict-miss', row.line, txt(row.get('牌子')), '牌子不在牌子表裡，brand 不寫（必填，這一筆進 partial）')
+        e['grade'] = gs[i]
+        if price and price[i] is not None:
+            e['price'] = price[i]
+        if tm:
+            e['trip_min'] = int(tm.group(1))
+        if cargo is not None:
+            e['cargo'] = cargo
+        else:
+            cv = per_grade(row.get('後車廂（種）'), n, num)
+            if cv and cv[i] is not None:
+                e['cargo'] = cv[i]
+        if cover and cover[i] is not None:
+            e['cover_hp'] = cover[i]
+        if seats is not None:
+            e['seats'] = seats
+        elif txt(row.get('座位')):
+            c.u('vehicle', ids[i], 'ambiguous', row.line, txt(row.get('座位')), '座位不是一個整數（車斗另算），seats 不寫（選填，只顯示）')
+        default_carry = (cls != 'motorcycle') if cls else None
+        if carry is not None and cls and carry != default_carry:
+            e['mech_carry'] = carry
+        note = txt(row.get('特性'))
+        if note:
+            e['traits'] = [{'note': note}]
+        c.add('vehicle', e, row)
+
+
+# ---- 主流程 ----
+
+def classify(row: Row) -> str | None:
+    """這一列轉成哪一種；None＝不轉（呼叫端記 skipped）。"""
+    h2n, h3n, hdr = sec_no(row.h2), sec_no(row.h3), row.headers
+    sid = id_of(row.get('id'))
+    if not sid:
+        return None
+    if hdr[:3] == ['牌子', 'id', '係數'] or hdr[:3] == ['前綴', '種類', '在哪']:
+        return None
+    if h2n == '2' and hdr[0] == '零件':
+        return 'part'
+    if h2n == '3':
+        if h3n == '3.1' and '晶片' in hdr:
+            return 'dup:blueprint'   # 邊緣橋的十個型號／其他等級的原廠組合：同一個 id 在後面的設計圖表也有
+        if hdr[0] == '設計圖' or row.h4 and row.h4.text.startswith('補的設計圖'):
+            return 'blueprint'
+    if h2n == '4' and hdr[0].startswith('藥'):
+        return 'item'
+    if h2n == '5' and hdr[0] in ('彈種', '東西', '貨物'):
+        return 'item'
+    if h2n == '6' and hdr[0] == '工具':
+        return 'item'
+    if h2n == '7':
+        if hdr[0] in ('名字', '飾品', '道具'):
+            return 'item'
+    if h2n == '11':
+        if h3n in ('11.2', '11.3', '11.4', '11.5', '11.6'):
+            return 'construct'
+        if h3n == '11.8':
+            return 'skin'
+        if h3n == '11.9':
+            return 'quickhack'
+    if h2n in ('12', '13'):
+        if sid.startswith('part_'):
+            return 'part'
+        if sid.startswith(('cyb_', 'wpn_', 'arm_')):
+            return 'blueprint'
+        if sid.startswith('cs_'):
+            return 'construct_v'
+        return 'unknown'
+    if h2n == '14':
+        if h3n == '14.2':
+            return 'mech_frame'
+        if h3n == '14.3' and hdr[0] == '名字' and '座位' in hdr:
+            return 'vehicle'
+        if h3n == '14.4':
+            return 'mech_weapon'
+    return None
+
+
+def do_construct_v(c: Ctx, row: Row) -> None:
+    """12、13 節的獨特構裝（沉船帶掉的）：表只有名字、類、牌子、三條屬性、來源，沒有級欄（V 級具名）。"""
+    sid = id_of(row.get('id'))
+    e: dict = {'id': sid, 'name': txt(row.get('名字')), '_raw': {}, '_miss': {}}
+    b = brand_of(row.get('牌子'))
+    if b:
+        e['brand'] = b
+    cl = head(row.get('類'))
+    e['_raw']['類'] = txt(row.get('類'))
+    e['_raw']['屬性'] = txt(row.get('屬性（三條，各 1 格）'))
+    e['_raw']['從哪來'] = txt(row.get('從哪來'))
+    cmap = {'武器構裝': 'weapon', '防護構裝': 'defense', '工具構裝': 'tool'}
+    if cl in cmap:
+        e['class'] = cmap[cl]
+    e['_miss']['grade'] = '13 節沉船帶表沒有級欄（V 級具名）'
+    e['_miss']['legal'] = '13 節沉船帶表沒有合法欄'
+    c.add('construct', e, row, '沉船帶')
+
+
+def convert(doc_path: str | None = None) -> Ctx:
+    c = Ctx(doc_path)
+    wclass = None
+    # 先掃 14.4 的名字→id（14.2 的出廠武裝要查）
+    weapons: dict[str, str] = {}
+    for t, row in c.rows():
+        if classify(row) == 'mech_weapon':
+            weapons[head(row.get('名字'))] = id_of(row.get('id'))
+    state: dict = {'weapons': weapons}
+    cat_class: dict[int, str] = {}
+    # 武器設計圖的原型：分類列（粗體、id 空）的名字
+    for t in md.tables(c.doc, 1, None, c.hs):
+        if t.header and t.header[0] == '設計圖' and 'id' in t.header and sec_no(md.section_of(c.hs, t.line, 3)) == '3.2':
+            cur = None
+            for r in t.rows:
+                if not r.ok:
+                    continue
+                if not id_of(r.by.get('id', '')):
+                    cur = MAP['weapon_class'].get(head(r.by['設計圖']))
+                    continue
+                cat_class[r.line] = cur
+    for t, row in c.rows():
+        k = classify(row)
+        sid = id_of(row.get('id'))
+        for col, val in row.by.items():
+            if k and pending.is_pending(val):
+                c.u(k.split(':')[-1].replace('construct_v', 'construct'), sid, 'design-pending', row.line, f'{col}：{txt_raw(val)}', '設計書這一格寫「待補／待平衡」，該欄不寫；必填欄的話整筆進 partial')
+        if k is None:
+            if sid:
+                name = txt(row.get('名字', '設計圖', '零件', '名稱', '飾品', '道具'))
+                c.skipped[f'{row.line}:{sid}'] = {'reason': '這一張表不在這一批轉的範圍（牌子表、前綴表等說明用的表）', 'section': row.section, 'line': row.line, 'name': name}
+            continue
+        if k == 'dup:blueprint':
+            continue
+        if k == 'part':
+            do_part(c, row)
+        elif k == 'blueprint':
+            do_blueprint(c, row, cat_class.get(row.line))
+        elif k == 'item':
+            do_item(c, row)
+        elif k == 'construct':
+            do_construct(c, row)
+        elif k == 'construct_v':
+            do_construct_v(c, row)
+        elif k == 'skin':
+            do_skin(c, row)
+        elif k == 'quickhack':
+            do_quickhack(c, row)
+        elif k == 'mech_frame':
+            do_mech_frame(c, row, state)
+        elif k == 'mech_weapon':
+            do_mech_weapon(c, row)
+        elif k == 'vehicle':
+            do_vehicle(c, row)
+        elif k == 'unknown':
+            c.skipped[f'{row.line}:{sid}'] = {'reason': '12、13 節的 id 前綴不是 part_、cyb_、wpn_、arm_、cs_', 'section': row.section, 'line': row.line, 'name': txt(row.get('名字', '名稱'))}
+    skipped_no_id(c)
+    position_partial(c)
+    return c
+
+
+def skipped_no_id(c: Ctx) -> None:
+    """沒有 id 欄的表：列出來，不默默略過。"""
+    notes = [
+        ('7.1 成套的穿搭', '風格、衣服（剪裁）…', 'id', '成套的穿搭表是組合說明，沒有 id 欄'),
+        ('7.3 九、服裝道具 一夜限定的十四款', '風格、款、牌子、價、外觀', 'id', '一夜限定款沒有 id 欄'),
+        ('11.7 專屬構裝', '路數、名字、做什麼', 'id', '專屬構裝（class unique）沒有 id 欄；DATA 7.3 只說 id 或 series 是 cockpit'),
+        ('14.3 載具改裝（vehicle_mod）', '渦輪加壓、大型貨架、加大後車廂、加厚裝甲板', 'id', '改裝只在 14.3 的散文裡（名字與價錢，標「暫定」），沒有 id'),
+        ('14.3 修車廠（vehicle_shop）', 'gas_garage、used_car_lot、vehicle_mod_shop', 'rows', '車店只在 14.3 的散文裡，沒有逐款的表'),
+        ('14.3 二手車行的三筆', 'vh_<款>_used', 'derived', '14.3 只給了一條機械的算法（級 1、價 × 0.6、trip_min +2、cover_hp −5），沒有逐筆的數字，不轉'),
+        ('quirk', '殘響、怪癖、瑕疵、併發症', 'source', 'ITEMS 沒有怪癖表；CRAFTING 4、CYBERWARE 5 只有散文，沒有 id'),
+    ]
+    for sec, what, why, reason in notes:
+        c.skipped[f'note:{sec}'] = {'reason': reason, 'section': sec, 'line': 0, 'name': what}
+
+
+# ---- 體位（NIGHT_LESSONS 體位一覽）----
+
+ROLE_ID = {'A': 'a', 'B': 'b', 'C': 'c', 'D': 'd'}
+
+
+def position_partial(c: Ctx, doc_path: str | None = None) -> None:
+    path = doc_path or os.path.join(ROOT, LESSONS)
+    if not os.path.exists(path):
+        return
+    doc = md.load(path)
+    hs = md.headings(doc)
+    sec = next((h for h in hs if h.level == 2 and h.text.startswith('體位一覽')), None)
+    if sec is None:
+        return
+    for t in md.tables(doc, sec.line, sec.end, hs):
+        if t.header[:3] != ['體位', '開放的技能', '人數']:
+            continue
+        for r in t.rows:
+            if not r.ok:
+                continue
+            name = txt(r.by['體位'])
+            people = num(r.by['人數'])
+            roles = []
+            for letter in 'ABCD'[:people or 0]:
+                roles.append({'id': ROLE_ID[letter], 'upper': upper_of(r.by['位置與上位'], letter)})
+            mult = {}
+            for m in re.finditer(r'([A-D]) ([\d.]+)', r.by['感載倍率']):
+                mult[ROLE_ID[m.group(1)]] = float(m.group(2))
+            tag = txt(r.by['標籤'])
+            e: dict = {'name': name, 'people': people, 'roles': roles, 'mult': mult}
+            if tag not in ('—', ''):
+                e['tag'] = tag
+            e['_raw'] = {'開放的技能': txt(r.by['開放的技能']), '位置與上位': txt(r.by['位置與上位']), '可以建立的連接': txt(r.by['可以建立的連接']),
+                         '感載倍率': txt(r.by['感載倍率'])}
+            e['_state'] = {k: REASONS['position'][k] for k in ('id', 'links', 'unlocked_by')}
+            c.out['position'].append(e)
+            c.src['position'][name] = {'doc': LESSONS, 'section': '體位一覽', 'line': r.line}
+
+
+def upper_of(cell: str, letter: str) -> bool:
+    t = txt(cell)
+    for m in re.finditer(rf'{letter}[^；，。]*?（([^）]*)）', t):
+        if '上位' in m.group(1):
+            return True
+    if re.search(rf'B 是上位', t) and letter == 'B':
+        return True
+    if re.search(rf'{letter} 在[^，；。]*?（上位', t):
+        return True
+    return False
+
+
+# ---- 驗證與輸出 ----
+
+def finish(c: Ctx, kind: str) -> dict:
+    """依欄位表分成：進包、partial（必填缺）、rejected（其他欄位表錯誤）。回報表。"""
+    if kind in ('position',):
+        return {'ok': [], 'src': {}, 'partial': c.out[kind], 'rejected': {e['name']: {'kind': 'partial', 'problems': [{'path': k, 'msg': v} for k, v in e['_state'].items()]} for e in c.out[kind]},
+                'psrc': c.src[kind]}
+    table = schema.load_schema(kind)
+    ok, partial, rejected = [], [], {}
+    for e in c.out[kind]:
+        miss = e.pop('_miss', {})
+        raw = e.pop('_raw', {})
+        e.pop('_series', None)
+        probs = schema.check_entry(table, {k: v for k, v in e.items() if k not in ('brand_doc',)})
+        req = [p for p in probs if is_required_problem(p)]
+        other = [p for p in probs if not is_required_problem(p)]
+        state = {}
+        for p in req:
+            f = field_of(p['path'])
+            state[f] = miss.get(f) or REASONS.get(kind, {}).get(f) or DEFAULT_REASON
+        for f, why in miss.items():
+            if f not in state and f in ('legal_price', 'category'):
+                state[f] = why
+            elif f in ('require', 'optional', 'archetype', 'grade', 'legal') and f not in state:
+                state[f] = why
+        if other:
+            rejected[e['id']] = {'kind': 'schema', 'problems': other}
+        if not state and not other:
+            ok.append(e)
+            continue
+        pe = dict(e)
+        pe['_state'] = state or {'schema': '；'.join(p['msg'] for p in other[:2])}
+        if raw:
+            pe['_raw'] = raw
+        partial.append(pe)
+        if not other:
+            rejected[e['id']] = {'kind': 'partial', 'problems': [{'path': f, 'msg': m} for f, m in state.items()]}
+    return {'ok': ok, 'src': {e['id']: c.src[kind][e['id']] for e in ok}, 'partial': partial, 'rejected': rejected,
+            'psrc': {e['id']: c.src[kind][e['id']] for e in partial}}
+
+
+def doc_ids_of(kind: str, root: str = ROOT) -> dict:
+    c = convert(os.path.join(root, DOC))
+    if kind == 'position':
+        return {e['name']: {'line': c.src['position'][e['name']]['line'], 'title': e['name']} for e in c.out['position']}
+    return {e['id']: {'line': c.src[kind][e['id']]['line'], 'title': e.get('name', '')} for e in c.out[kind]}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description='ITEMS → 物品相關種類（切片 B）')
+    ap.add_argument('--out', default=os.path.join(HERE, 'out'))
+    ap.add_argument('--doc', default=None)
+    a = ap.parse_args(argv)
+    c = convert(a.doc)
+    batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(c.unresolved)}
+    summary = []
+    for kind in KINDS:
+        r = finish(c, kind)
+        pack.write_kind(a.out, kind, r['ok'], r['src'], batch)
+        with open(os.path.join(a.out, f'{kind}.unresolved.json'), 'w', encoding='utf-8') as f:
+            json.dump({'_batch': batch, 'unresolved': [u for u in c.unresolved if u['kind'] == kind], 'skipped': {}, 'rejected': r['rejected']}, f, ensure_ascii=False, indent=2)
+            f.write('\n')
+        if r['partial']:
+            with open(os.path.join(a.out, f'{kind}.partial.json'), 'w', encoding='utf-8') as f:
+                json.dump({'_note': '機械取得的欄位；_state 標必填欄沒有值的原因，_raw 是原文的格子（給之後翻譯）。出處見 partial_src。', 'entries': r['partial'], 'partial_src': r['psrc']}, f, ensure_ascii=False, indent=2)
+                f.write('\n')
+        summary.append((kind, len(r['ok']), len(r['partial']), sum(1 for v in r['rejected'].values() if v['kind'] == 'schema')))
+    with open(os.path.join(a.out, 'slice-b.skipped.json'), 'w', encoding='utf-8') as f:
+        json.dump({'_batch': batch, 'skipped': c.skipped, 'duplicates': c.dups}, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+    print('；'.join(f'{k} 進包 {ok}、partial {pa}' + (f'、欄位表錯誤 {er}' if er else '') for k, ok, pa, er in summary))
+    print(f'unresolved {len(c.unresolved)} 條；不轉的說明 {len(c.skipped)} 條；同 id 重複出現（取第一次）{len(c.dups)}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

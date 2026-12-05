@@ -97,7 +97,7 @@ game.logUsage(): LogUsage            // { reports, archived, total }，各是 To
 game.archiveLog(): number            // 馬上整理現在的狀態——平常不要叫（第 5 項做完之前絕對不要）
 ```
 
-1. **設定「完整保留最近幾則日誌」**：設定「顯示」頁，和 M7-log-ui 的「日誌方向」放一起；範圍 50～5000、預設 200，步進建議 50。存在這台機器（和其他設定一樣），**每一次建構 Game 之後**（`build()`：開新局、讀檔重建、換包）都要 `game.setLogKeep(settings.logKeep)` 再設一次，改設定時馬上設。說明一句：「存檔時，比這更舊的紀錄整理成只有文字的精簡紀錄（插圖、續寫不能再用）。」
+1. **設定「完整保留最近幾則日誌」**：設定「顯示」頁（`ui/src/dialogs/SettingsDialog.vue`），和 M7-log-ui 的「日誌方向」放一起；範圍 50～5000、預設 200，步進建議 50。存在這台機器（和其他設定一樣），**每一次建構 Game 之後**（`build()`：開新局、讀檔重建、換包）都要 `game.setLogKeep(settings.logKeep)` 再設一次，改設定時馬上設。說明一句：「存檔時，比這更舊的紀錄整理成只有文字的精簡紀錄（插圖、續寫不能再用）。」
 2. **封存的紀錄**：日誌在「載入更早的紀錄」畫完所有完整的報告之後，最舊那一頭接一段「封存的紀錄（N 則）」，一樣分頁載入，照 `entries` 由新到舊（或照日誌方向）。每一則畫時間、地點（`placeName`）、簡述、玩家那一句、正文（`text`；有 `unchecked` 照 2073 的標記，但沒有「重寫」）、思考（收起來）、成人與收回的標記（和完整的報告同一套樣式）。**不畫**：插圖、續寫、重寫、變更列表、隊伍。過濾和 `log` 一樣照 `action` 拿掉 `game.new`、`ui.money`、`ui.time`、`grid.move`、`text.fill`、`guide.mark`。已經畫過的插圖照舊可以看（`game.images.scenesOf(id)` 對封存的那一則照樣找得到），不能新畫。
 3. **用量**：AI 設定（或用量統計那一頁）多一行「本局存檔記得到的用量」：`logUsage().total` 的四種 token；註明完整的帳在用量統計（失敗的請求不在存檔裡）。每一則紀錄的思考區可以選擇顯示那一則的 `narration.usage`（選做）。
 4. **合併記憶的摘要**：不用接新東西。記憶清單照舊讀 `memoriesOf`；AI 寫回之後字就換了（`form.fill` 是 system 報告，紀錄裡本來就不畫）。玩家照舊可以用「改寫」（`editMemory`）。選做：記憶那一筆 `merged` 有值而且字還是「合併 N 筆：」開頭時，標「等摘要」。
@@ -106,20 +106,21 @@ game.archiveLog(): number            // 馬上整理現在的狀態——平常�
 
 ## 五、給介面的驗收測試（程式碼；cpp-ui 放進 `ui/tests/log/M7-log-memory-ui.test.ts`）
 
-名字（`logKeep`、`logPage`、`logMore`、`archived`、`usage`、`archiveRowOf`、`data-log-archived`）是建議；改名時測試跟著改，測的行為不能少。做之前照預期失敗。
+名字（設定的 `logKeep`、`logPage`、`logMore`，store 的 `logKeepNow`、`archived`、`usage`，`lib/engineView.ts` 的 `archiveRows`，屬性 `data-log-archived`）是建議；改名時測試跟著改，測的行為不能少。做之前照預期失敗。
 
 ```ts
 // M7-log-memory 的介面：設定「完整保留最近幾則日誌」與一次畫幾則、封存的紀錄、用量、位置切片照 id。
 // 引擎的部分見 engine/tests/features/M7-log-memory.test.ts（不變式 2050～2063）。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { LogArchiveEntry } from '@engine/src'
 import { LOG_KEEP_DEFAULT } from '@engine/src'
 import { useEngine } from '../../src/stores/engine'
 import { useSettings } from '../../src/stores/settings'
-import { archiveRowOf } from '../../src/lib/engineView'
+import { archiveRows } from '../../src/lib/engineView'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -141,45 +142,46 @@ const entry = (id: string, extra: Partial<LogArchiveEntry> = {}): LogArchiveEntr
 })
 
 describe('ES 設定：完整保留最近幾則日誌', () => {
-  it('預設 200；改了馬上設進引擎（夾在 50～5000）；存在這台機器', async () => {
+  it('預設 200；改了馬上設進引擎（引擎夾在 50～5000）；存在這台機器', async () => {
     const s = useSettings()
     const e = useEngine()
     expect(s.logKeep).toBe(LOG_KEEP_DEFAULT)
-    expect(e.game().logKeep).toBe(200)
+    expect(e.logKeepNow()).toBe(200)
     s.logKeep = 30
-    await Promise.resolve()
-    expect(e.game().logKeep).toBe(50)
+    await nextTick()
+    expect(e.logKeepNow()).toBe(50)
     s.logKeep = 800
-    await Promise.resolve()
-    expect(e.game().logKeep).toBe(800)
+    await nextTick()
+    expect(e.logKeepNow()).toBe(800)
     expect([...mem.values()].join('')).toContain('800')
   })
-  it('重建 Game（開新局、讀檔）之後設定照樣在引擎裡', async () => {
+  it('重建 Game（讀檔）之後設定照樣在引擎裡', async () => {
     const s = useSettings()
     const e = useEngine()
     s.logKeep = 600
-    await Promise.resolve()
-    const raw = e.save()
-    expect(e.load(raw)).toBeNull()
-    expect(e.game().logKeep).toBe(600)
+    await nextTick()
+    expect(e.load(e.save())).toBeNull()
+    expect(e.logKeepNow()).toBe(600)
   })
 })
 
 describe('EZ 設定：一次畫幾則、每次加幾則', () => {
-  it('預設 30、30；設定「顯示」頁和「完整保留最近幾則日誌」在一起', () => {
+  it('預設 30、30；設定「顯示」頁和「完整保留最近幾則日誌」放在一起', () => {
     const s = useSettings()
     expect(s.logPage).toBe(30)
     expect(s.logMore).toBe(30)
-    const page = src('screens/SettingsScreen.vue')
+    const page = src('dialogs/SettingsDialog.vue')
     expect(page).toMatch(/完整保留最近幾則日誌/)
     expect(page).toMatch(/一次畫幾則/)
+    expect(page).toMatch(/每次加幾則/)
   })
 })
 
 describe('ES 封存的紀錄', () => {
-  it('archiveRowOf：時間、地點、簡述、玩家那一句、正文原樣；標 archived；沒有變更與工具', () => {
-    const row = archiveRowOf(entry('r7', { input: '我想問路', text: '第一段\n\n第二段', unchecked: ['正文裡有標題、狀態欄或系統訊息。'] }), () => '蜂巢')
-    expect(row.id).toBe('r7')
+  it('archiveRows：時間、地點、簡述、玩家那一句、正文原樣；標 archived；沒有變更；新的在前', () => {
+    const rows = archiveRows([entry('r6'), entry('r7', { input: '我想問路', text: '第一段\n\n第二段' })], () => '蜂巢')
+    expect(rows.map((r) => r.id)).toEqual(['r7', 'r6'])
+    const row = rows[0]!
     expect(row.archived).toBe(true)
     expect(row.place).toBe('蜂巢')
     expect(JSON.stringify(row)).toContain('摘要 r7')
@@ -187,14 +189,16 @@ describe('ES 封存的紀錄', () => {
     expect(row.prose).toEqual(['第一段', '第二段'])
     expect(row.changes).toEqual([])
   })
-  it('store 的 archived 讀 game.logArchive()，過濾和 log 一樣（grid.move、text.fill、guide.mark、game.new 不畫）', () => {
-    const e = useEngine()
-    const g = e.game() as unknown as { logArchive: () => { entries: LogArchiveEntry[] } }
-    vi.spyOn(g, 'logArchive').mockReturnValue({ entries: [entry('r1', { action: 'game.new' }), entry('r2'), entry('r3', { action: 'grid.move' }), entry('r4', { action: 'text.fill', kind: 'system' })] } as never)
-    e.refresh()
-    expect(e.archived.map((r) => r.id)).toEqual(['r2'])
+  it('archiveRows 的過濾和 log 一樣：game.new、ui.money、ui.time、grid.move、text.fill、guide.mark 不畫', () => {
+    const list = [entry('r1', { action: 'game.new', kind: 'system' }), entry('r2'), entry('r3', { action: 'grid.move' }), entry('r4', { action: 'text.fill', kind: 'system' }), entry('r5', { action: 'ui.money' })]
+    expect(archiveRows(list, () => '').map((r) => r.id)).toEqual(['r2'])
   })
-  it('LogView 畫封存的那一段：data-log-archived，沒有插圖、續寫、重寫的按鈕', () => {
+  it('store 的 archived 讀 game.logArchive()；剛開局是空的', () => {
+    const e = useEngine()
+    expect(e.archived).toEqual([])
+    expect(src('stores/engine.ts')).toMatch(/logArchive\(\)/)
+  })
+  it('LogView 畫封存的那一段（data-log-archived、「封存的紀錄」）', () => {
     const view = src('components/LogView.vue')
     expect(view).toMatch(/data-log-archived/)
     expect(view).toMatch(/封存的紀錄/)
@@ -202,7 +206,7 @@ describe('ES 封存的紀錄', () => {
 })
 
 describe('ES 用量', () => {
-  it('store 的 usage 讀 game.logUsage()（四種 token 的合計）', () => {
+  it('store 的 usage 讀 game.logUsage()：剛開局四種都是 0', () => {
     const e = useEngine()
     expect(e.usage.total).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 })
   })

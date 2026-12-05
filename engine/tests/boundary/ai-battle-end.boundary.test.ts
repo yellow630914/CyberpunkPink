@@ -48,7 +48,7 @@ function settled(s: GameState) {
   delete (c as unknown as Record<string, unknown>).chains
   for (const r of c.reports) {
     delete (r as { chain?: unknown }).chain
-    if (r.narration) { delete r.narration.text; delete r.narration.uncovered }
+    if (r.narration) { delete r.narration.text; delete r.narration.uncovered; delete r.narration.unchecked; delete r.narration.usage } // unchecked 跟著正文（EP (c)）；usage 是問了 AI 才有的紀錄（M7-log-memory）
   }
   return c
 }

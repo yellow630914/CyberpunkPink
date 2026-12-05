@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "name": "items_map",
+    "tool": "tools/import/items.py",
+    "purpose": "ITEMS 表格裡的中文詞 → 引擎的 enum id。",
+    "sources": "docs/gear/ITEMS.md 1.2 牌子表、各物品表的欄位；engine/data/schemas/{blueprint,part,skin,construct,mech_weapon,vehicle}.json 的 enum；engine/data/rules/weapon_classes.json、damage_types.json、DATA 7 節。",
+    "note": "只收文件與引擎兩邊都明寫、一對一的詞。沒有對應的詞（能量武器、無人機、鞭、干擾、活體神經、代謝腺、頸後、口腔、軀幹／腿）不收，轉換時進 unresolved。「重型」是「重武器」的別名（ITEMS 3.2 的原型欄寫法不一）：已列入工單 T 清單等使用者確認。「耳」「喉」都對 ear_throat（blueprint.json 的 slot enum 只有這一格）。"
+  },
+  "legal": {"自由": "free", "登記": "register", "許可": "permit", "違禁": "banned"},
+  "material": {"機": "mech", "生": "bio"},
+  "part_type": {
+    "晶片": "chip", "機械神經元": "neuron", "神經元": "neuron", "軟體": "software", "板材": "plate",
+    "致動器": "actuator", "感測器": "sensor", "電源": "power", "外皮": "skin", "槍管": "barrel",
+    "機構": "action", "刃": "blade", "纖維": "fiber"
+  },
+  "weapon_class": {
+    "近戰": "melee", "霰彈槍": "shotgun", "手槍": "pistol", "衝鋒槍": "smg", "步槍": "rifle",
+    "狙擊槍": "sniper", "輕機槍": "lmg", "重武器": "heavy", "重型": "heavy",
+    "感官彈槍": "neural_gun", "電擊器與電擊鞭": "neural_melee"
+  },
+  "damage_type": {"物理": "physical", "熱能": "thermal", "電磁": "em", "神經": "neural", "快感": "pleasure"},
+  "cut": {"女": "female", "男": "male", "男娘": "femboy", "中性": "neutral", "自選": "custom"},
+  "vehicle_class": {"機車": "motorcycle", "汽車": "car", "浮空車": "hover"},
+  "slot": {
+    "橋": "bridge", "腦": "brain", "眼": "eye", "耳": "ear_throat", "喉": "ear_throat", "軀幹": "torso",
+    "皮膚": "skin", "臂": "arm", "腿": "leg", "私密": "intimate"
+  },
+  "covers": {
+    "頭部": "head", "面部": "face", "上身": "upper", "下身": "lower", "外套": "outer", "護甲": "armor",
+    "手": "hands", "鞋": "shoes"
+  },
+  "section_legal": {"11.5": "banned", "11.6": "permit", "14.4": "banned"}
+}

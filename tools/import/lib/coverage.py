@@ -43,6 +43,20 @@ DOC_SOURCES: dict[str, dict] = {
     'commission_type': {'func': 'commission_templates:doc_ids_of:commission_type'},
     'commission_link': {'func': 'commission_templates:doc_ids_of:commission_link'},
     'transit_line': {'func': 'transit:doc_ids'},
+    # 切片 B（IMP-4-slice-b）：ITEMS 各表的 id（items.doc_ids_of；規則在 ITEMS 1.6）。
+    'item': {'func': 'items:doc_ids_of:item'},
+    'blueprint': {'func': 'items:doc_ids_of:blueprint'},
+    'part': {'func': 'items:doc_ids_of:part'},
+    'quirk': {'func': 'items:doc_ids_of:quirk'},
+    'construct': {'func': 'items:doc_ids_of:construct'},
+    'skin': {'func': 'items:doc_ids_of:skin'},
+    'quickhack': {'func': 'items:doc_ids_of:quickhack'},
+    'mech_frame': {'func': 'items:doc_ids_of:mech_frame'},
+    'mech_weapon': {'func': 'items:doc_ids_of:mech_weapon'},
+    'vehicle': {'func': 'items:doc_ids_of:vehicle'},
+    'vehicle_mod': {'func': 'items:doc_ids_of:vehicle_mod'},
+    'vehicle_shop': {'func': 'items:doc_ids_of:vehicle_shop'},
+    'position': {'func': 'items:doc_ids_of:position'},
 }
 
 

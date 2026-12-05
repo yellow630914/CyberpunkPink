@@ -183,6 +183,13 @@ describe('7. 正文的硬規則（AI_TASKS 4.1 節）：世界裡的數字放行
     await g.textIdle()
     return g.state.reports.map((r) => r.narration?.text ?? '').join('\n')
   }
+  // EP (c)（M7-engine-followups-3；dev/adr/0033 第六節）：試到最後都沒過的正文照存、標 unchecked（「擋下」是標記號，不是丟掉）
+  const unchecked = async (reply: string) => {
+    const g = lost(`${reply}\n<covered>1</covered>`)
+    await g.finishBattle()
+    await g.textIdle()
+    return g.state.reports.flatMap((r) => r.narration?.unchecked ?? [])
+  }
 
   const ALLOWED = [
     '凌晨 3 點，十七樓的走廊只剩兩個人。他把 2,000 元塞進你手裡：「拿去，別問。」',
@@ -211,12 +218,12 @@ describe('7. 正文的硬規則（AI_TASKS 4.1 節）：世界裡的數字放行
   for (const text of ALLOWED) {
     it(`放行：${text}`, async () => {
       expect(await stored(text)).toContain(text.slice(0, 8))
+      expect(await unchecked(text)).toEqual([])
     })
   }
   for (const text of BLOCKED) {
     it(`擋下：${text}`, async () => {
-      const kept = await stored(`你倒在地上。${text}`)
-      expect(kept).not.toContain(text)
+      expect((await unchecked(`你倒在地上。${text}`)).length).toBeGreaterThan(0)
     })
   }
 })
