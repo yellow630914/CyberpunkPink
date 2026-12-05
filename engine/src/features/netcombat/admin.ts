@@ -16,7 +16,7 @@
 //   敵方潛網者 aiScore：自己那一格沒有遮蔽時造牆、目標站在遮蔽後面時拆牆、其餘標記一個敵人；次數照 admin 基數。
 // 不 import 別的功能；接管用快駭功能註冊的 hack.takeover（k.battle.getEffect 查不到就灰掉）。
 
-import type { BattleActionDef, BattleInput, BattlePick, BattleRun, BattleSide, BattleTarget, BattleTargetOption, BattleUnit, BattleView, Kernel, RollPart } from '../../core'
+import type { BattleActionDef, BattleInput, BattlePick, BattleRun, BattleSide, BattleTarget, BattleTargetOption, BattleTokenSource, BattleUnit, BattleView, Kernel, RollPart } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, coverHpFor, isRecord, otherSide, unitTag, unitsOf } from '../../core'
 import type { AdminName, AdminNumbers, ConstructInfo } from './model'
 import { MODES, OWNER, brokenOf, constructEntry, constructsOf, ensureNet, gearOf, netcombatRules } from './model'
@@ -237,6 +237,23 @@ function mark(run: BattleRun, by: BattleUnit, t: BattleUnit, bonus: number): voi
   run.say(`${unitTag(t)} 被標記了：${by.side === 'ally' ? '我方' : '敵方'}全隊打他命中 +${bonus}，直到他過載。`, 'admin', { unit: by.id, admin: 'mark', ok: true, target: t.id, bonus }, by)
 }
 
+/** 標記這個代幣來源的 id（M7-skill-mech-a K5）。 */
+export const MARK_TOKENS = 'net_mark'
+
+export const markTokens: BattleTokenSource = {
+  list: (_content, unit) => {
+    const m = markOf(unit)
+    return m ? [{ source: MARK_TOKENS, id: 'mark', name: '標記', kind: 'mark', tags: ['mark'], stacks: 1, dot: false, by: m.by }] : []
+  },
+  remove: (run, unit, _id, o) => {
+    if (!markOf(unit)) return false
+    delete (unit.ext.net as Record<string, unknown>).marked
+    if (!o.quiet) run.say(`${unitTag(unit)} 身上的標記被拿掉了。`, 'admin', { unit: unit.id, admin: 'mark', cleared: true })
+    return true
+  },
+  take: () => false,
+}
+
 // ---- 七個行動 ----
 
 interface AdminDef {
@@ -446,6 +463,10 @@ export const ADMIN_ACTIONS: BattleActionDef[] = [wall, breach, cut, seize, crack
 
 export function installAdmin(k: Kernel): void {
   for (const def of ADMIN_ACTIONS) k.battle.action(def)
+
+  // 標記是代幣的一個來源（M7-skill-mech-a K5）：種類 mark、記號 mark。技能的 needs.status_kind 'mark'（傀儡的「目標要有標記」）、
+  // 驅散種類 mark 都看得到。偷不走、反轉不了（標記是「那一方」的，搬給別人沒有意思）
+  k.battle.tokens(MARK_TOKENS, OWNER, markTokens)
 
   // 標記：標記的那一方打他命中 +bonus
   k.battle.modifier(OWNER, (q): RollPart[] => {

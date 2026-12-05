@@ -168,6 +168,35 @@ describe('紀錄的新拍子：擋下、解除、被誰擋下', () => {
   const brokeBeat = { text: '丙 的潛行解除了。', tag: 'status.end', data: { target: 'c', status: 'tb2_stealth', broken: 'attack' } }
   const expireBeat = { text: '丙 的流血結束了。', tag: 'status.end', data: { target: 'c', status: 'bleed' } }
 
+  it('UT2-1：命中、落空那一拍帶 data.guard 時直接讀它（不靠前後拍）；沒帶的不標；護衛 status 拍不誤判', () => {
+    const names: Record<string, string> = { c: '丙', d: '丁' }
+    const nameOf = (id: string): string | undefined => names[id]
+    const hit = { text: '甲 用手槍射擊 丁：命中。', tag: 'hit', data: { attacker: 'a', target: 'd', weapon: 'pistol', natural: 15, guard: 'c' } }
+    // 命中被擋：中間插了別的拍子也接得上
+    const l1 = logLines([guardBeat, { text: '…', tag: 'info' }, hit], { nameOf })
+    expect(l1[2]!.guard).toEqual({ from: 'c', to: 'd' })
+    expect(l1[2]!.text).toBe(`${hit.text}（本來打丙，被丁擋下）`)
+    // 單獨一拍（沒有護衛拍）也標
+    expect(logLines([hit], { nameOf })[0]!.guard).toEqual({ from: 'c', to: 'd' })
+    // 落空被擋
+    const miss = { ...hit, tag: 'miss', text: '甲 用手槍射擊 丁：沒打中。' }
+    const l2 = logLines([miss], { nameOf })[0]!
+    expect(l2.guard).toEqual({ from: 'c', to: 'd' })
+    expect(l2.text).toBe(`${miss.text}（本來打丙，被丁擋下）`)
+    // 沒被擋：不帶 data.guard 就不標
+    const plain = { ...hit, data: { attacker: 'a', target: 'd', weapon: 'pistol', natural: 15 } }
+    expect(logLines([plain], { nameOf })[0]!.guard).toBeUndefined()
+    expect(logLines([plain], { nameOf })[0]!.text).toBe(plain.text)
+    // 護衛 status 拍：data.guard 是護衛的人，自己只畫成「擋下」，不被當成被擋的一擊
+    const g = logLines([guardBeat], { nameOf })[0]!
+    expect(g.guard).toBeUndefined()
+    expect(g.text).toBe(guardBeat.text)
+    expect(g.token).toBe('guard')
+    // 兩種都有時不重複補字
+    const both = logLines([guardBeat, hit], { nameOf })[1]!
+    expect(both.text.match(/擋下）/g)).toHaveLength(1)
+  })
+
   it('護衛：tag status 帶 data.guard 畫成「擋下」，不當成新上身的狀態', () => {
     expect(tokenBeat(guardBeat)).toBe('guard')
     expect(statusBeat(guardBeat)).toBeNull()

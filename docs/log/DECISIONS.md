@@ -1508,3 +1508,4 @@
 - 2026-12-05（總指揮）：IMP-29 審定：IQ1 兔腳、黑曜都算獸化；IQ3 照現在；IQ4 調校缺口說明隨 M7-tuning-engine 後的轉換器跟進更新；ITEMS 3.1 表下那句改成已逐件標。
 - 2026-12-05（總指揮）：ENEMY-NET-1 審定：10 個網內程式不攻擊，不補 `constructs`；`netEnemyWarnings` 改成略過打法 `none` 的（總指揮直接修，附測試）。
 - 2026-12-05（總指揮）：設計書四本重新發布（design-book v395、quests v59、events v43、catalog v45）；開 IMP-30（切片 C 轉換）、UI-BATTLE-TOKEN-3（護衛紀錄讀 data.guard）。
+- 2026-12-05（總指揮）：UI-BATTLE-TOKEN-3 審定：戰鬥紀錄「被 X 擋下」改讀命中、落空的 `data.guard`，UT2-1 結案。

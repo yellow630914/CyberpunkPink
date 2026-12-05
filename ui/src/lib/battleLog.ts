@@ -79,11 +79,19 @@ export function logLines(timeline: ReadonlyArray<{ text: string; tag?: string; d
   })
   // 被分成代幣操作的拍子，不要再套「新上身的狀態」的樣式
   for (const b of beats) if (b.token) b.status = null
-  // 護衛擋下的那一擊：緊接護衛那一拍的命中或落空（同一個攻擊的人、打的是護衛的人）
+  // 護衛擋下的那一擊（UT2-1）：命中、落空那一拍自己帶 data.guard（原本的目標；data.target 是替他挨的人）。
+  // 只認 hit／crit／miss：護衛那一拍（tag status）的 data.guard 是護衛的人，意思不同。
+  for (const b of beats) {
+    if ((b.tag !== 'hit' && b.tag !== 'crit' && b.tag !== 'miss') || typeof b.data?.guard !== 'string' || typeof b.data.target !== 'string') continue
+    b.guard = { from: b.data.guard, to: b.data.target }
+    b.text = `${b.text}（本來打${nm(b.data.guard)}，被${nm(b.data.target)}擋下）`
+  }
+  // 退路：命中、落空那一拍沒帶 data.guard 時，緊接護衛那一拍的命中或落空（同一個攻擊的人、打的是護衛的人）
   for (let i = 0; i + 1 < beats.length; i++) {
     const g = beats[i]!
     if (g.token !== 'guard') continue
     const hit = beats[i + 1]!
+    if (hit.guard) continue
     const gd = g.data!
     if ((hit.tag !== 'hit' && hit.tag !== 'crit' && hit.tag !== 'miss') || hit.data?.attacker !== gd.attacker || hit.data?.target !== gd.guard) continue
     hit.guard = { from: String(gd.target), to: String(gd.guard) }

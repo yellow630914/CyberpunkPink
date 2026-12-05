@@ -15,7 +15,7 @@ import { DEFAULT_COMMISSION_RULES } from '../../src/features/commission/model'
 import { playScene } from '../../src/features/commission/run'
 import { DRESS_CHECKED, RECALL_HOURS, arriveDraft, chooseDraft, contractFeature, contractOf, npcFaction } from '../../src/features/contract'
 import {
-  castForVersion, chooseOption, directorFeature, eventBodyProblems, eventRunFeature, eventView, openEventOf, pickProblems, resolveBody, roleAttrs, versionsOpen,
+  castForVersion, chooseOption, eventBodyProblems, eventView, openEventOf, pickProblems, resolveBody, roleAttrs, versionsOpen,
 } from '../../src/features/director'
 import type { EventBodyFields } from '../../src/features/director'
 import { lewdFeature } from '../../src/features/lewd'
