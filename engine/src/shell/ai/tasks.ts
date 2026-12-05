@@ -3,13 +3,14 @@
 // 失敗時照分類自動重試（把上一次的錯誤放進 <previous_error>；連線類的錯誤換備用模型，見 runTask）→ 都失敗就等玩家或走退路。
 
 import type { ClampNote, TokenTally } from '../../core/types'
+import type { DescRef } from '../../core/action/describe'
 import type { Probe } from '../../core/state/probe'
-import type { AiErrorKind, AiRequest, Limiter, Provider, TokenUsage } from './provider'
+import type { AiErrorKind, AiRequest, Limiter, PromptLayer, Provider, TokenUsage } from './provider'
 import { AiError } from './provider'
 import type { AiSettings, ProviderHub } from './settings'
 import { paramsFor, retriesFor } from './settings'
 import type { ComposeEnv, ComposedPrompt, TaskPromptSpec } from './compose'
-import { composePrompt, renderSections, requestMessages, userText } from './compose'
+import { composePrompt, renderSections, requestLayers, requestMessages, userText } from './compose'
 import { DEFAULT_CLEAN_TAGS } from './promptset'
 import { effectiveRegex, processProse } from './regex'
 
@@ -46,9 +47,14 @@ export interface TaskPrompt {
   /** 換掉這一次的輸出格式那一句（引擎的文字；例：relate 的場景收尾多寫一段格式） */
   output?: string
   /**
-   * 這一次涉及的人（actor id；dev/adr/0027 第六節）：注入配方挑資料用（cast、relations、memories 照它挑）。沒寫就是沒有特定的人
+   * 這一次涉及的人（actor id；dev/adr/0027 第六節）：注入配方挑資料用（cast、relations、memories 照它挑）；場景層的人也照它的順序（對象放第一個；M7-context-core）。
+   * 沒寫就是沒有特定的人
    */
   who?: string[]
+  /** 這一次講的地方（M7-context-core；例：委託所在的區）：場景層的地點照它挑，不問 here。DescRef 是 { 描述的 kind, id } */
+  where?: DescRef[]
+  /** 這一次講的勢力（M7-context-core；例：對手）：場景層的勢力排在最前面（只給 id，照 rank 找第一個讀得到的 faction 描述） */
+  factions?: string[]
   /**
    * 匯入的酒館預設要的這一次（M7-st-chat；只有寫正文與潤色給，stchat.ts 的 stChatOf）：user 是這一步的 user（玩家的原話 → 寫法指令 → 行動摘要），
    * char 是 `{{char}}`（這一次的對象的名字）。匯入沒有生效時不用
@@ -154,6 +160,8 @@ export interface AttemptLog {
   /** 原始的回應 */
   raw: string
   error?: { kind: AiErrorKind; message: string; details: string[] }
+  /** 這一次請求每一層的字數（M7-context-core；AiRequest.meta.layers 的一份） */
+  layers?: PromptLayer[]
 }
 
 /**
@@ -414,14 +422,18 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
     // 預填：這一次的服務商收預填才送成最後一則 assistant，否則改成本次要求最後一段指示（M7-st-chat）
     const prefill = { prefill: provider.supports.prefill === true }
     const user = userText(composed, previousError, prefill)
+    const messages = requestMessages(composed, previousError, prefill)
+    const layers = requestLayers(composed, messages)
     const req: AiRequest = {
       task: def.id, system: composed.system, ...(composed.systemParts ? { systemParts: composed.systemParts.map((p) => ({ ...p })) } : {}),
-      messages: requestMessages(composed, previousError, prefill),
+      messages,
       ...(def.schema ? { schema: def.schema } : {}), ...(ctx.adult ? { adult: true } : {}),
       ...(params ? { params: { ...params } } : {}),
-      meta: { chain: ctx.chain, step: ctx.step, attempt: n },
+      meta: { chain: ctx.chain, step: ctx.step, attempt: n, layers },
     }
-    const log: AttemptLog = { n, model: modelOf(provider), ...(onBackup ? { fallback: true as const } : {}), start: 0, end: 0, prompt: user, raw: '' }
+    const log: AttemptLog = { n, model: modelOf(provider), ...(onBackup ? { fallback: true as const } : {}), start: 0, end: 0, prompt: user, raw: '', layers: layers.map((l) => ({ ...l })) }
+    // 場景備忘（M7-context-core）：黏著的任務在第一次嘗試送出時寫（自動重試不再寫；預覽、試跑的環境沒有 set）
+    if (n === 1 && composed.scene?.sticky) env.prompts?.scene?.set?.(composed.scene.slot, composed.scene.next)
     out.model = log.model
     delete out.thinking
     try {

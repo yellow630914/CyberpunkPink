@@ -165,15 +165,19 @@
       "enum": [
         "lethal",
         "neural",
-        "capture"
+        "capture",
+        "none",
+        "employer"
       ],
       "x-cpp": {
         "label": "打法",
-        "help": "現實的兵種要寫；內海的兵種（蕾絲、程式、寫了 constructs 的）可以不寫（照 ai.mode，再沒有就是神經）。",
+        "help": "現實的兵種要寫；內海的兵種（蕾絲、程式、寫了 constructs 的）可以不寫（照 ai.mode，再沒有就是神經）。none 是不攻擊（不能寫武器，只用招牌行動）；employer 是照雇主（這一批當致命）。",
         "labels": {
           "lethal": "致命",
           "neural": "神經",
-          "capture": "俘虜"
+          "capture": "俘虜",
+          "none": "不攻擊",
+          "employer": "照雇主"
         },
         "requiredWhen": {
           "base": "absent",
@@ -241,7 +245,8 @@
       "x-cpp": {
         "label": "站位",
         "requiredWhen": {
-          "base": "absent"
+          "base": "absent",
+          "copy": "absent"
         },
         "order": 12
       }
@@ -362,7 +367,8 @@
             "mech",
             "mascot"
           ],
-          "constructs": "absent"
+          "constructs": "absent",
+          "copy": "absent"
         },
         "order": 13
       }
@@ -419,11 +425,11 @@
           },
           "ram": {
             "type": "integer",
-            "minimum": 1,
+            "minimum": 0,
             "maximum": 6,
             "x-cpp": {
               "label": "RAM",
-              "help": "1～6 的整數：每次攻擊花的 RAM。"
+              "help": "0～6 的整數：每次攻擊花的 RAM（0 是不花）。"
             }
           },
           "range": {
@@ -600,7 +606,7 @@
           "maximum": 1,
           "x-cpp": {
             "label": "生命低於多少逃",
-            "help": "0～1 的數字（生命的比例）。"
+            "help": "0～1 的數字（生命的比例）；沒寫是 0（不撤退）。"
           }
         },
         "floor": {
@@ -621,7 +627,9 @@
           "enum": [
             "lethal",
             "neural",
-            "capture"
+            "capture",
+            "none",
+            "employer"
           ],
           "x-cpp": {
             "label": "打法",
@@ -629,7 +637,9 @@
             "labels": {
               "lethal": "致命",
               "neural": "神經",
-              "capture": "俘虜"
+              "capture": "俘虜",
+              "none": "不攻擊",
+              "employer": "照雇主"
             }
           }
         },
@@ -638,11 +648,62 @@
           "x-cpp": {
             "label": "優先打同步檔位開得深的人"
           }
+        },
+        "prefer_by_color": {
+          "type": "object",
+          "properties": {
+            "white": {
+              "type": "string",
+              "enum": [
+                "weakest",
+                "overloaded",
+                "leader",
+                "nearest",
+                "netrunner",
+                "bridged"
+              ],
+              "x-cpp": {
+                "label": "白色的時候"
+              }
+            },
+            "pink": {
+              "type": "string",
+              "enum": [
+                "weakest",
+                "overloaded",
+                "leader",
+                "nearest",
+                "netrunner",
+                "bridged"
+              ],
+              "x-cpp": {
+                "label": "粉色的時候"
+              }
+            },
+            "black": {
+              "type": "string",
+              "enum": [
+                "weakest",
+                "overloaded",
+                "leader",
+                "nearest",
+                "netrunner",
+                "bridged"
+              ],
+              "x-cpp": {
+                "label": "黑色的時候"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "照顏色的偏好",
+            "help": "換色的蕾絲：身上是哪個顏色就用那一種偏好（蓋掉 prefer）。"
+          }
         }
       },
       "required": [
-        "focus",
-        "flee_below"
+        "focus"
       ],
       "x-cpp": {
         "label": "AI",
@@ -891,18 +952,84 @@
       }
     },
     "defeat": {
-      "type": [
-        "string",
-        "array"
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "戰敗事件或種類的 id，或 inherit（照同場的主人）、none（不打敗人）、disconnect（斷線）"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "description": "幾件裡照骰值挑一件（不能寫保留字 inherit、none、disconnect）"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": [
+                "string",
+                "array"
+              ],
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "then": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "event"
+          ],
+          "additionalProperties": false,
+          "description": "兩段：先演 event，接受之後再演 then"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "disconnect": {
+              "const": true
+            },
+            "sink": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              ]
+            },
+            "deposit": {
+              "const": true
+            }
+          },
+          "required": [
+            "disconnect"
+          ],
+          "additionalProperties": false,
+          "description": "斷線：沉溺暴漲 sink、扣押金 deposit"
+        }
       ],
-      "items": {
-        "type": "string",
-        "pattern": "\\S",
-        "description": "不能是空的"
-      },
       "x-cpp": {
         "label": "打倒之後",
-        "help": "字串或字串的陣列；碎片不寫 pinned（寫 polluted）。",
+        "help": "戰敗事件（或種類）的 id、陣列；inherit 照同場的主人、none 不打敗人、disconnect 斷線（或 { disconnect: true, sink?, deposit? }）；兩段寫 { event, then }。碎片不寫 pinned（寫 polluted）。",
         "widget": "json",
         "order": 25
       }
@@ -2063,6 +2190,45 @@
         "label": "文化的標籤",
         "help": "簾後館擲文化用的標籤。",
         "order": 44
+      }
+    },
+    "copy": {
+      "type": "object",
+      "properties": {
+        "pick": {
+          "type": "string",
+          "enum": [
+            "intruder"
+          ],
+          "x-cpp": {
+            "label": "複製誰",
+            "labels": {
+              "intruder": "一個入侵者"
+            }
+          }
+        },
+        "damage_type": {
+          "type": "string",
+          "enum": [
+            "physical",
+            "thermal",
+            "em",
+            "neural",
+            "pleasure"
+          ],
+          "x-cpp": {
+            "label": "傷害類型改成"
+          }
+        }
+      },
+      "required": [
+        "pick"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "開場複製",
+        "help": "開場複製一個入侵者（站位與武器照那個人）；寫了就可以不寫站位與武器。",
+        "widget": "json"
       }
     }
   },
