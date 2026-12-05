@@ -1266,3 +1266,16 @@ Elondia：判定（AI 或規則）→ **立刻套用結果** → 正文另開背
   - HC1（社群的保護太寬）。選項：(a) `feedReportIds` 只回答 action 符合 feed.sources 的報告（和 `fromReport` 同一個 `matches`），兩行；不變式 2059 的測試（「窗內沒收回的報告都在回答裡」）要改成「窗內且 action 符合來源的」。(b) 把 `feed.days` 預設從 3 降到 1（少了動態牆的回看，要使用者同意）。(c) 不改。**建議 (a)**：保護的恰好是動態牆會讀的，語意不變，真實局的候選會從 0 變成 60 上下。這是改 engine/ 的非測試檔，交架構師。
   - HC2（存檔後介面沒變）。選項：(a) 照 ADR，不改，設定頁文案寫明「存檔檔案裡才整理，讀檔後才看得到」。(b) 介面在存檔後、閒置時叫 `game.archiveLog()`（引擎已有；要先確認畫面沒有「做之前記 `reports.length` 再 slice」的位置依賴，ADR 0034 後果一節），存檔檔案和畫面一致。(c) 存檔後自動讀回。**建議 (a)＋文案**；要即時看到再做 (b)。ui/src/stores/engine.ts 另有工單在動，等它合併。
   - HC3（門檻）。選項：(a) 不改；(b) `ARCHIVE_BATCH` 降到 20～25，保護多的局也有機會封；(c) 門檻改成「候選 ≥ keep 的一成」。**建議 (a)**：先做 HC1，門檻不是主因（HC1 之後 134 則就封得動）。
+
+### 9.38 等使用者：世界書與調用查詢、快取（M7-context-design 回報，2026-12-05）
+背景、選項與建議在 `dev/work/M7-context-design.md` 第四節，ADR 0036。
+- W1 場景層放 user 最前面，一筆一塊，最後一塊標斷點：建議 (a)。
+- W2 同一場景只往後加，換場景／超字數／超 12 塊才重排：建議 (a)。
+- W3 正文的關鍵字條目放場景層、同場景留著：建議 (a)。
+- W4 人物秘密 `secret { text, gate }`：建議 (a)。
+- W5 流竄 AI 42 條：公開的搬描述欄位，蠱惑的留世界書：建議 (a)。
+- W6 Gemini 先只用隱式快取：建議 (a)。
+- W7 成人常駐世界書跟同一開關、預設只給正文：建議 (a)。
+- W8 世界書條目先縮短，縮完仍太長才寫選填 `brief`：建議 (a)。
+- P1 只放關係（落點 `knows`）；P2 內海各區搬 `net_region.look`；P3 `style` 區塊只給 narrate／polish；P5 照 order 再 uid 排、預算降為常駐 2,000／依區＋依層 1,000／關鍵字 3,000／合計 6,000（暫定）；GL memory_merge 不帶世界書。
+- 工單順序：M7-context-core → M7-context-features →（M7-context-data、M7-context-ui 並行）→ IMP-12-context-convert；IMP-5d 跟 IMP-12-context-convert 一起。
