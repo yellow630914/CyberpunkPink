@@ -1519,3 +1519,4 @@
 - 2026-12-05（資料代理）：IMP-30 做完：切片 C 轉換（district 8、block 69、site 17、area 10、job 19、residence 8、shop_type 21、shop 50、fixer 8、npc 80）；合併包裡 transit_line 歸零；BQ11 帶區 id 的 fame 放行（成人事件 21 件進包）；問題 AU1～AU23 見 [IMP-30](../../dev/work/IMP-30.md)。
 - 2026-12-05（總指揮）：IMP-30 審定：文件面（AU1～4、AU7、AU8 鏽帶車庫例外、AU10 週五六）交 DOC-sliceC-2；AU20、AU21 交 IMP-31；AU19 另開引擎小單；其餘近似列總表。
 - 2026-12-05（總指揮）：DOC-sliceC-2 審定：TRADE 2 加類別 id 欄、shop_mult 照 3.2；月台市加防空室（SITES、DISTRICTS）；鏽帶車庫可開工坊；勞軍團 weekday [4, 5]。
+- 2026-12-05（總指揮）：AU19 不另開引擎單：`stream_goal` 的事件名 M7-engine-G 已補，out/ 的 stream_goal 是舊檔，IMP-26B 全量重轉時歸零。開 UI-ENGINE-I-1（接 engine-I 的 chain_skip、光紋、arrived_dress、$chaser、委託評價明細）。
