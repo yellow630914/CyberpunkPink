@@ -383,7 +383,8 @@ export interface BattleHookMap {
   'damage.hp': { run: BattleRun; target: BattleUnit; by?: BattleUnit; type: import('../types').DamageType; amount: number; out: { toLoad?: number } }
   /**
    * 一筆傷害實際扣到東西之後（run.damage 結算完：扣血、倒下、過載都做過了；M7-DD3，dev/adr/0043 第三節）。
-   * amount 是實際扣掉的（> 0 才發）；track 是扣在哪：hp、load（本人）或 hull（被機體吃下）。tags 是那一擊的情境標籤（攻擊帶過來的才有）。
+   * amount 是 run.damage 回傳的 dealt（> 0 才發；打倒人的那一下是算好的量、不截在剩下的生命，被 out.before 擋下的是扣到 1 為止的那一段）；
+   * track 是扣在哪：hp、load（本人）或 hull（被機體吃下）。tags 是那一擊的情境標籤（攻擊帶過來的才有）。
    * 發的時候這一筆之前就帶著的 until: next_hit_taken 狀態還在，掛點之後才拿掉（track 是 hp、load 才拿）。
    * 持續傷害（turn_start）、addLoad 直接加的感載、打掛著的東西不發。「他受了傷」這一刻：技能 buff 的 next_hit_taken、反擊與荊棘（DD2）聽這裡；
    * 處理函式自己再打傷害會再發一次，防連鎖由處理函式自己做

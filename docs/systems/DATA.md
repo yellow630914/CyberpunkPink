@@ -582,6 +582,22 @@
 - 載入時檢查：`cells` 要落在那一階、那個種類的預算裡；`domains` 是 `none` 的戰場，效果一定是 `null`；每個技能至少有一個效果不是 `null`。
 - 掮客在現實是「強的輔助」，寫成 `strong_support`：效果的對象只能是隊友或敵人身上的狀態，不能是他自己的傷害。
 
+### 2.1 特質（`perk`）與檢定的情境標籤
+
+特質與缺陷的清單與「怎麼讀」在 [CHARACTER](CHARACTER.md) 4.5 節；這裡只寫欄位（M7-perk-stats，dev/adr/0041；載入檢查以 `engine/src/core/content/kinds.ts` 與 `features/perks` 為準）。
+
+| 欄位 | 內容 |
+|---|---|
+| `checks` | `{ skills?, tags?, bonus }`：檢定的加值。基本功要對上；`tags` 要全部在情境裡，用**階層前綴**比對（寫 `lace` 時 `lace:pink` 也算）。戰鬥外經檢定修正，戰鬥裡的豁免經戰鬥修正 `save`（情境另加對手的單位標籤） |
+| `stats` | `{ 衍生數值 id: 加減 }`：等於 `effects` 裡的 `{ stat, amount }`。只能寫衍生數值；寫了戰鬥修正的名字（`hit`、`evade`、`initiative`……）載入失敗，訊息說要改寫 `effects`；寫了沒有功能定義的數值是警告 |
+| `effects` | 被動效果的陣列，和義體、藥同一套五種（`attr`、`stat`、`check`、`mod`、`unit_tag`；`if`、`label`、`per`），來源 `perk`；`check.tags` 逐字比對（和 `checks` 不同） |
+| `grant` | 效果的陣列（每一筆至少有 `kind`），取得時用內建的來源結算一次：給特質的效果 `perk`、建角（出身特質與買的特質）。拿掉不退回；沒有功能接得住的種類是警告，取得時寫提醒、那一筆不算 |
+| 特質不准給的 | `stats`／`effects` 的 `ap_max`、`ap_regen`、`ram_regen`、`ep_bonus`，`mod` 的 `ap_regen`、`ram_regen`（CHARACTER 5.2 節） |
+
+**檢定的情境標籤**：各功能用 `k.stats.addCheckTags` 登記「這個人擲這個檢定時情境裡還有哪些標籤」，`checkModifiers` 先併進 `ctx.tags` 再問每一個修正（特質、被動效果、區域狀態、暫時狀態都看得到）。誰發哪一個標籤見 CHARACTER 4.5「怎麼讀」的表；行動種類（`action_kind`）的 `tags` 由發起那個行動的功能帶進檢定（扒竊 `steal`、殺價 `trade`、打聽 `rumor`、撬鎖 `unlock`、甩掉追的人 `flee`、修理 `repair`、急救 `first_aid`）。戰鬥裡由核心的 `run.checkTags` 加 `net`（內海層）、`hurt`（單位重傷）、`sync:<檔>`／`sync:deep`，再問登記的（`battle: true`）。
+
+**收入的數值家族**：`income_pct.<場合>` 任何場合都有定義（基礎 0，夾 −90～300）。誰問哪幾個場合見 CHARACTER 5.2 節；打工的工作多一個選填欄 `job.kinds`（字串陣列，工作的種類，例 `["pleasure"]`），打工的收入加成照它問。
+
 ## 3. 夜課、體位與成人道具
 
 ### 3.1 夜課的技能
@@ -2163,6 +2179,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `functions` | 點進來之後的選項：`buy`、`sell`、`work`、`rest`、`heal`、`modify`、`info`、`job_board`（委託）、`train`、`travel`、`dive`（潛入內海）。載入檢查收字串陣列；world 的 `worldView` 把它帶給畫面（現在那一間與這一塊的每一間都有，沒寫是空的；M7-engine-followups 第二輪）。街區那一邊的店寫了 `npc` 時，fixer 的 `fixersHere` 照它找店主是哪幾位中間人（暫定） |
 | `shop` | 對應 [TRADE](TRADE.md) 第 2 節的商店種類；不賣東西的設施沒有這一欄 |
 | `jobs`、`train` | 這一種設施可以開的打工（[DOWNTIME](DOWNTIME.md) 4.1 節）與機構課程的基本功（[CORE_RULES](CORE_RULES.md) 7.5 節）；個別的店從裡面挑 |
+| （打工 `job` 的 `kinds`） | 不是設施的欄位，寫在打工那一筆：選填字串陣列（工作的種類，例 `pleasure`）；打工的收入加成問 `income_pct.work`、設施種類與這幾個（2.1 節） |
 | `hours` | 六個時段的 id；可以依店的類別分開寫（例：正規、黑的） |
 | `districts` | 預設出現在哪些區，給世界包新增街區時參考；實際的位置看街區的清單 |
 | `avatar` | 選填布林（暫定，W90）。`true` 的設施才能改化身的詞條（網內街區的 SKIN 店），[CYBERSPACE](CYBERSPACE.md) 4.1 節；載入檢查收布林 |

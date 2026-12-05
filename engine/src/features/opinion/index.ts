@@ -45,7 +45,7 @@ export { cardBlock, cardOf, cardText, costOf, faceOf, fuelVoice, guardable, line
 export type { Face, PlayInput } from './cards'
 export { startDraft, skeleton } from './start'
 export { faceOpens, faceOpenSetup, faceRounds, faceStartPreview } from './faceopen'
-export type { FaceLinkSpec, FaceOpenItem, FaceOpenSpec, FaceOpinion, FaceSetup, FaceStartPreview } from './faceopen'
+export type { FaceLinkSpec, FaceModSpec, FaceOpenItem, FaceOpenSpec, FaceOpinion, FaceSetup, FaceStartPreview } from './faceopen'
 export { faceStartDraft } from './face'
 export { VISIT_LIVE_CARD, combatSkill, resolveVisit, stayOf, visitBlock } from './visit'
 export { acceptBlock, acceptLoss, backBlock, backToStage, lostChoices, retryBlock, retryWar } from './lost'
@@ -80,7 +80,7 @@ export { factionGrade, foeFor, isSelfTopic, scoopSetup, selfTopic } from './self
 export { WHEN_EXTRA_VARS, WHEN_OPS, WHEN_VARS, evalWhen, isWhenVar, parseWhen, whenHolds } from './when'
 export type { BaseWhenVar, When, WhenOp, WhenTerm, WhenVar, WhenVars } from './when'
 export { Run, credOf, outcomeName } from './run'
-export { checkOnce, foePlanOf, foeTurn, prPoints, whenVars } from './foe'
+export { actionCost, checkOnce, foePlanOf, foeTurn, prPoints, whenVars } from './foe'
 export type { FoePlan } from './foe'
 export {
   ACTION_IDS, CELLS as OPINION_CELLS, CELL_NAME as OPINION_CELL_NAME, DEFAULT_CARDS, DEFAULT_CITY_CARDS, DEFAULT_OPINION_RULES, DEFAULT_PR_ACTIONS, DEFAULT_TOPIC_KINDS, EXT as OPINION_EXT,

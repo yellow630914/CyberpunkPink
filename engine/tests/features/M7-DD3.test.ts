@@ -52,6 +52,8 @@ const ABILITIES: Rec[] = [
   sk('sk_dd3_tap', { use: { ap: 1 }, meat: { target: 'enemy', attack: { spend: 1, free_mag: true } } }),
 ]
 const PACK = { id: 'dd3_test', content: { battle_status: STATUSES, path: [TREE], ability: ABILITIES } } as unknown as ContentPack
+/** 沒有裝 abilities 的場地只載狀態 */
+const STATUS_PACK = { id: 'dd3_status', content: { battle_status: STATUSES } } as unknown as ContentPack
 
 /** 探針：每一擊 attack.before 之後的標籤、每一次 damage.taken（連同那時候目標身上的狀態）；花 2 格以上的一擊命中 −3（後座力）。 */
 interface Probe { tags: string[][]; taken: Array<Rec & { holding: string[] }> }
@@ -70,14 +72,14 @@ const probe = (k: Kernel): Probe => {
 }
 
 const quiet = { ap: { now: 0, max: 0, regen: 0 } }
-const me = (o: Rec = {}) => one({ weapon: 'pistol', armor: 0, ...quiet, ext: { abilities: { equipped: ['sk_dd3_wall', 'sk_dd3_tap'], tiers: { tst: 1 } } }, ...o } as never)
+const me = (o: Rec = {}, i = 1) => one({ weapon: 'pistol', armor: 0, ...quiet, ext: { abilities: { equipped: ['sk_dd3_wall', 'sk_dd3_tap'], tiers: { tst: 1 } } }, ...o } as never, i)
 const them = (o: Rec = {}) => foe('minion', { armor: 0, evade: 10, hp: { now: 100, max: 100 }, dmgMult: { hp: 1, load: 1 }, ...quiet, ...o } as never)
 
 /** 核心的場地（TEST_COMBAT）；withAbilities 換成 combat＋abilities（技能 buff、free_mag）。 */
 function world(o: { allies?: unknown[]; foes?: unknown[]; full?: boolean; prepare?: (k: Kernel) => void } = {}): Arena & { probe: Probe } {
   let p!: Probe
   const a = arena(duel(o.allies ?? [me(), me({}, 2)], o.foes ?? [them(), them()]), o.full ? [combatFeature, abilitiesFeature] : [TEST_COMBAT], (k) => {
-    k.content.loadPack(PACK)
+    k.content.loadPack(o.full ? PACK : STATUS_PACK)
     o.prepare?.(k)
     p = probe(k)
     if (o.full) readyFeatures(k)
@@ -286,7 +288,8 @@ describe('2398 掛點 damage.taken', () => {
     g.hp!.now = 3
     run.damage(g, 10, 'physical', a.ally(1))
     expect(g.out).toBe('down')
-    expect(a.probe.taken.at(-1)).toMatchObject({ target: 'f2', amount: 3, track: 'hp' })
+    // amount 和 run.damage 回傳的 dealt 一樣：算好的量，不截在剩下的生命
+    expect(a.probe.taken.at(-1)).toMatchObject({ target: 'f2', amount: 10, track: 'hp' })
   })
 })
 
@@ -354,7 +357,7 @@ describe('2400 fx 鍵 suppress_dc（GD2）', () => {
 
   it('「2400」掃射的定力 DC 13 ＋ 武器的 suppress_dc', () => {
     for (const [fx, dc] of [[undefined, 13], [{ suppress_dc: 2 }, 15]] as const) {
-      const a = arena(duel([one({ weapons: [W(fx)], wield: 0, ...quiet } as never)], [them()]), [combatFeature], (k) => k.content.loadPack(PACK))
+      const a = arena(duel([one({ weapons: [W(fx)], wield: 0, ...quiet } as never)], [them()]), [combatFeature], (k) => k.content.loadPack(STATUS_PACK))
       const run = a.run(dice(1, 1))
       a.k.battle.getAction('shoot')!.run(run, a.ally(1), { unit: 'f1' }, { action: 'shoot', pick: { sweep: true } })
       expect(run.beats.map((b) => b.roll).filter((r) => r?.skill === 'composure').map((r) => r!.dc)).toEqual([dc])
@@ -433,7 +436,7 @@ describe('2402 fx 鍵 hp_dealt_pct', () => {
     applyFx(opts, { hp_dealt_pct: 15 })
     expect(opts.hpDealtPct).toBe(35)
     // 武器 +100、強化 +50：合計 150 夾成 100
-    const a = arena(duel([one({ weapons: [{ ...testWeapon('pistol', 30), ext: { fx: { hp_dealt_pct: 100 } } }], wield: 0, ...quiet } as never)], [them()]), [combatFeature], (k) => k.content.loadPack(PACK))
+    const a = arena(duel([one({ weapons: [{ ...testWeapon('pistol', 30), ext: { fx: { hp_dealt_pct: 100 } } }], wield: 0, ...quiet } as never)], [them()]), [combatFeature], (k) => k.content.loadPack(STATUS_PACK))
     const run = a.run(dice(20))
     run.applyStatus(a.ally(1), 'tst_strong')
     run.attack(a.ally(1), a.foe(1))

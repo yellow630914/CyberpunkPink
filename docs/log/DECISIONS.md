@@ -1390,3 +1390,4 @@
 - 2026-12-05（總指揮）：引擎工單 D 完成（ADR 0039）；GD1～GD6 照建議，GD2／GD3 併入 DD3。
 - 2026-12-05（總指揮）：引擎收尾第 6 批完成（ADR 0042）；GF1～GF4 照建議。
 - 2026-12-05（總指揮）：切片 C 稽核審定：AS1～AS8 照建議，開 M7-engine-E（區與街區常駐修正）。
+- 2026-12-05（cpp-architect）：M7-perk-stats 完成（合併 DD6；ADR 0041；不變式 2320～2341）：特質是被動效果的來源 `perk`（`effects`、`stats` 同一套；手穩、嗅得到麻煩改 `effects` 的 `mod: hit／initiative`，戰鬥經 `registerPassiveBattle` 生效；`stats` 寫戰鬥修正擋下並說怎麼寫）；核心 `k.stats.addCheckTags` 情境標籤登錄（world `place:`、npcs `target:`、character `hurt`、netrun／dive `net`、scene `scene`／`position:`／`watched`／`sync:deep`；發起檢定的那一行多帶 `unlock`、`scan`、`stage`、`write`、`provoked`、`cyber:work`、`footage`；行動種類的 `tags`）；特質的標籤用階層前綴比對；戰鬥裡的豁免讀特質（`ModQuery.attr／skill`、`run.checkTags`）；V3 數值（核心數值家族 `income_pct.<場合>`、`rest_heal_pct`、`rest_load_away_pct`、`sink_gain`、`opinion_first_edit`、`scene_lead`、條件 `in_scene`、AQ3 `addiction_gain`）；`perk.grant` 取得時結算一次（效果 `perk` 與建角，欠著人情給阿蓮一個小人情）；`job.kinds`。問題 GP-S1 起見工單末尾。
