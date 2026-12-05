@@ -2183,8 +2183,20 @@ export class Play {
         const info = sceneDefOf(this.k, input.kind, input.id, this.actor(w))
         if (!info) return { ap: 0, target_load: null, my_load: null, fit: 0, init: 0, link: false }
         const d = info.def
-        const match = !!info.tag && hasTendencyTag(this.actor(o), info.tag)
-        const fit = d.on_use.fit + (match ? d.match_bonus ?? this.rulesFor(w).match_bonus : 0)
+        // 非連接的夜課技能（M7-night-skills）：說話的是契合的範圍；主動與道具是用出去的那一下（只有一組骰時才列）
+        if (d.ud) {
+          const ud = d.ud
+          if (ud.use === 'talk') {
+            const table = ud.talk_fit ?? this.rulesFor(w).talk_fit
+            return { ap: costOf(this, input, w), target_load: null, my_load: null, fit: Math.min(...Object.values(table)), fit_max: Math.max(...Object.values(table)), init: ud.effect.init ?? 0, link: true }
+          }
+          const all = withOnUse(ud.effect, ud.on_use)
+          const one = (list: string[] | undefined, x: ActorId): PreviewLoad | null => (list && list.length === 1 ? dice(parseDie(list[0]) ?? NO_DIE, x) : null)
+          const self = ud.to === 'self'
+          return { ap: costOf(this, input, w), target_load: self ? null : one(all.their_load, o), my_load: one(all.my_load, w), fit: all.fit ?? 0, init: all.init ?? 0, link: false }
+        }
+        const match = !!info.tag && (hasTendencyTag(this.actor(o), info.tag) || this.borrows(o, info.tag))
+        const fit = (d.on_use.fit_if?.find((x) => this.holds(x.when, w, o))?.fit ?? d.on_use.fit) + (match ? d.match_bonus ?? this.rulesFor(w).match_bonus : 0)
         // 玩家選好了部位，倍率就算那個部位的修正（沒選或沒有人回答 scene.body 時是 0）
         const given = input.pick
         const myPart = given ? given.my_part : undefined
