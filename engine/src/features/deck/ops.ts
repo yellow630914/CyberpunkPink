@@ -117,6 +117,9 @@ export function removeBlock(k: Kernel, state: GameState, actor: string, item: st
   if (bad) return bad
   const doing = activityBlock(k, state, '換構裝', `commit:${ACTION_REMOVE}`)
   if (doing) return doing
+  // 借來的甲板（帶潛）：槽是借出的人的，和 installBlock 同一句（M7-engine-followups 第二輪第 8 項）
+  const info = deckOf(k, state, actor)
+  if (info.has && info.source === 'borrowed') return `借來的槽不能自己換，要請${nameOf(state, info.from ?? '')}收回去。`
   return extOf(state, actor).slots.includes(item) ? null : '這一件沒有裝在槽裡。'
 }
 

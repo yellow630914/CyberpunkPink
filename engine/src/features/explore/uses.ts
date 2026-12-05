@@ -155,24 +155,38 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
 }
 
 /**
+ * 不能對這一格門動手（pick、break、hack）的原因，一條一句，照順序回第一條；可以是 null（M7-engine-followups 第二輪第 8 項；unlock 先問它）：
+ * 方式不對、不在格子地圖上、那一格不是上鎖的門、不在門旁邊（上下左右）、有憑證或那一區已經接管（門會直接放行）、駭開但隊上沒有人會主控。
+ * 不擲骰、不寫存檔。
+ */
+export function unlockBlock(k: GridKernel, state: GameState, at: [number, number], how: 'pick' | 'break' | 'hack'): string | null {
+  if (how !== 'pick' && how !== 'break' && how !== 'hack') return '只能撬鎖（pick）、破門（break）或駭開（hack）。'
+  const here = gridHere(k, state)
+  if (!here) return '現在不在格子地圖上。'
+  if (!Array.isArray(at) || at.length !== 2 || !Number.isInteger(at[0]) || !Number.isInteger(at[1])) return '那一格不是上鎖的門。'
+  const [x, y] = at
+  if (here.sheet.kindAt(x, y) !== 'door_locked') return '那一格不是上鎖的門。'
+  if (Math.abs(x - here.at.x) + Math.abs(y - here.at.y) !== 1) return '要站在上鎖的門旁邊才能動手。'
+  const ext = extOf(state, here.at.map)
+  if (hasKey(ext) || isControlled(ext, here.at.sheet, here.sheet.zoneAt(x, y))) return '你有憑證、或這一區已經接管了，門會直接放行，不必動手。'
+  if (how === 'hack' && !masterOf(k, state)) return NO_MASTER
+  return null
+}
+
+/**
  * 對身邊一格上鎖的門動手（SITES 12.5 節「門鎖」）：
  * pick 撬鎖：機械對 DC 基準，失敗警戒 +5；break 破門：運動對 DC 基準，不論成敗警戒 +10；hack 駭開：要有人會主控，智識＋介面對 DC 基準，失敗警戒 +5。成功門改成開的。
  * at 是那一格門的座標，要在身邊（上下左右）。已經有憑證或那一區被接管的門不必動手。
  */
 export function unlock(k: GridKernel, state: GameState, at: [number, number], how: 'pick' | 'break' | 'hack'): ReportDraft {
-  if (how !== 'pick' && how !== 'break' && how !== 'hack') throw new ActionBlocked('只能撬鎖（pick）、破門（break）或駭開（hack）。')
-  const here = gridHere(k, state)
-  if (!here) throw new ActionBlocked('現在不在格子地圖上。')
+  const block = unlockBlock(k, state, at, how)
+  if (block) throw new ActionBlocked(block)
+  const here = gridHere(k, state)!
   const [x, y] = at
-  if (here.sheet.kindAt(x, y) !== 'door_locked') throw new ActionBlocked('那一格不是上鎖的門。')
-  if (Math.abs(x - here.at.x) + Math.abs(y - here.at.y) !== 1) throw new ActionBlocked('要站在上鎖的門旁邊才能動手。')
   const map = here.at.map
   const ext = extOf(state, map)
-  if (hasKey(ext) || isControlled(ext, here.at.sheet, here.sheet.zoneAt(x, y))) throw new ActionBlocked('你有憑證、或這一區已經接管了，門會直接放行，不必動手。')
-
   // 駭開（M7-netrun-ext 第二節）：隊上要有人會「主控」，那一位擲智識＋介面；不加追蹤度，被發現就是失敗，加警戒
   const hacker = how === 'hack' ? masterOf(k, state) : null
-  if (how === 'hack' && !hacker) throw new ActionBlocked(NO_MASTER)
   const dc = dcBase(ext)
   const pick = how === 'pick'
   const r = how === 'hack'
@@ -209,6 +223,50 @@ export function loopBlock(k: GridKernel, state: GameState, markerId: string): st
   if (isControlled(ext, here.at.sheet, zone) || isLooped(ext, here.at.sheet, zone)) return '這支監視器已經迴圈了。'
   if (here.sheet.zoneAt(here.at.x, here.at.y) !== zone) return `要站在「${cam.name}」拍得到的那一區。`
   return null
+}
+
+/** 一支監視器（S 標記）在這張圖上的樣子（cameras 用）。 */
+export interface CameraView {
+  /** 標記的 id（loopBlock、loopCamera 收的） */
+  id: string
+  name: string
+  at: [number, number]
+  /** 拍得到的那一區（zones 的字元）；沒畫區塊是 null */
+  zone: string | null
+  /** 那一區的名字（zone_names 有寫才有） */
+  zoneName?: string
+  /** 那一格看過沒（迷霧揭開了） */
+  seen: boolean
+  /** 那一區已經迴圈了 */
+  looped: boolean
+  /** 那一區已經接管了（控制節點） */
+  controlled: boolean
+  /** 現在迴圈不了的原因（loopBlock）；可以迴圈是 null */
+  block: string | null
+}
+
+/**
+ * 這一張圖上的監視器清單（M7-engine-followups 第二輪第 9 項）：照標記在定義裡的順序，連沒看過的也列（seen 給介面決定要不要藏）。
+ * 不在格子地圖上是空陣列。唯讀。
+ */
+export function cameras(k: GridKernel, state: GameState): CameraView[] {
+  const here = gridHere(k, state)
+  if (!here) return []
+  const ext = extOf(state, here.at.map)
+  const seenRows = here.sheetState.seen
+  return (here.sheet.def.cells ?? []).filter((m) => m.mark === 'S' && typeof m.id === 'string').map((m) => {
+    const [x, y] = m.at
+    const zone = here.sheet.zoneAt(x, y) ?? null
+    const zoneName = zone !== null ? here.sheet.def.zone_names?.[zone] : undefined
+    return {
+      id: m.id, name: m.name, at: [x, y] as [number, number], zone,
+      ...(typeof zoneName === 'string' ? { zoneName } : {}),
+      seen: seenRows[y]?.[x] === '1',
+      looped: zone !== null && isLooped(ext, here.at.sheet, zone),
+      controlled: zone !== null && isControlled(ext, here.at.sheet, zone),
+      block: loopBlock(k, state, m.id),
+    }
+  })
 }
 
 /**

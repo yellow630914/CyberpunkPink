@@ -1031,3 +1031,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - CY. 頻道事件的七類（對手頻道、金主、平台、當局、觀眾、編制、錢）要不要成為引擎欄位：(a) 不要，內容自己寫 `category`／`tags`（現在）／(b) 引擎認 `category`，`channelEvents` 帶上。建議：(a)。
 
 轉給介面（M7-media-gaps）：頻道對話框的事件塊與工具列徽章（`channelEvents`、`channelEventCount`；deferred、notice 只列不能點）；輿論戰重來顯示「素材次數退回」（`retryRefunds` 或那一拍的 `data.refund`）；公演卡與預覽顯示實付 `cost`、原價 `cost_base`、公司出的 `company`。
+
+- 2026-12-05：使用者要「資料欄位穩定的話，同步開始第 3、4 步（潤色與匯入）的準備」。開兩條不寫程式的線：cpp-data 寫匯入準備盤點 dev/work/import-plan.md（每種內容的欄位穩定度、四批的準備度、轉換做法）；文件代理潤色第 1 批（世界與 NPC，照 STYLE 改得越少越好，不動數字與欄位）。第 48 張 M7-audio-ui 完成（37 個測試；待使用者在瀏覽器聽）。

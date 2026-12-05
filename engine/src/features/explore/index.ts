@@ -13,12 +13,13 @@
 
 import type { Feature, GameState, GridKernel, ReportDraft } from '../../core'
 import { clone, pointKey } from '../../core'
-import { loopBlock, loopCamera, masterOf, unlock, useAt, usesAt } from './uses'
+import { cameras, loopBlock, loopCamera, masterOf, unlock, unlockBlock, useAt, usesAt } from './uses'
 import { arrive, installWalk } from './walk'
 
 export type { GuardPost } from './ext'
 export { placeGuards } from './ext'
-export { arrive, loopBlock, loopCamera, masterOf, unlock }
+export { arrive, cameras, loopBlock, loopCamera, masterOf, unlock, unlockBlock }
+export type { CameraView } from './uses'
 
 const OWNER = 'explore'
 
