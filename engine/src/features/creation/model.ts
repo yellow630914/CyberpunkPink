@@ -9,7 +9,15 @@ export type CreationStep = 'basics' | 'origin' | 'attrs' | 'skills' | 'lifepath'
 /** 生命軌跡的八張表（CHARACTER 第 3 節）：家人、那件事、朋友、仇人、舊情、想要的、性經歷、潛在性癖。 */
 export const LIFEPATH_TABLES = ['family', 'incident', 'friend', 'enemy', 'ex', 'want', 'sex', 'kink'] as const
 export type LifepathTable = (typeof LIFEPATH_TABLES)[number]
-export interface CreationBlock { step: CreationStep; reason: string }
+export interface CreationBlock {
+  step: CreationStep
+  reason: string
+  /**
+   * 超出幾點（給畫面的「超出 N」；M7-engine-followups-3 第 4 項）：第 4 步是點數超出幾點，或（單項上限擋住時）單項一共超出幾級；
+   * 第 8 步是選的技能一共要的歷練點超出幾點。其他步驟、沒有超出的不寫。
+   */
+  over?: number
+}
 
 /** 私處一組（陰莖或陰部）的大小與類型：值是中文詞（CHARACTER 1.2 節；清單在 lookPrivate.ts 的 PRIVATE_GROUPS）。vulva 的大小是陰蒂的大小、類型是陰唇。 */
 export interface LookPrivateGroup {

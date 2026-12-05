@@ -205,7 +205,7 @@ describe('不變式 1965：事件視窗判定中灰掉並寫原因；事件的�
 
   it('openReport：事件剛開時是 event.open 那一份報告的 id；結果卡的正文寫作中換上寫到的字、有停止；寫好之後沒有即時正文、卡上是報告的正文', async () => {
     const hold = gate()
-    const { e, pinia } = setupGame(new FakeProvider({ byTask: { narrate: [narrateWith(PROSE, { thinking: '先寫雨。', hold: hold.promise })] } }), [stub])
+    const { e, pinia } = setupGame(new FakeProvider({ byTask: { narrate: [narrateWith(PROSE, { hold: hold.promise }), narrateWith(PROSE, { thinking: '先寫雨。', hold: hold.promise })] } }), [stub]) // 第一份給事件開頭的散文槽，第二份給選完的結果
     expect(e.commit({ summary: '開事件', changes: [] })).toBeNull()
     await wait(80)
     const open = e.state.reports.filter((x) => x.action === 'event.open').at(-1)!
@@ -214,7 +214,7 @@ describe('不變式 1965：事件視窗判定中灰掉並寫原因；事件的�
     expect(r.status).toBe('applied')
     const rep = r.reports.find((x) => x.action?.startsWith('event.')) ?? r.reports[0]!
     const card = logEntryOf(rep)
-    await vi.waitFor(() => expect(e.liveOf(rep.id)?.text).not.toBe(''))
+    await vi.waitFor(() => expect(e.liveOf(rep.id)?.text ?? '').not.toBe(''))
     const html = await render(pinia, EventBody, { result: card })
     expect(html).toContain('data-live-prose')
     expect(html).toContain('data-live-writing')
@@ -235,6 +235,7 @@ describe('不變式 1966：戰鬥畫面判定中行動灰掉並寫原因；結�
     const { e, pinia } = setupGame(new FakeProvider())
     e.startBattle(BATTLE_SETUPS.encounter())
     expect(e.inBattle).toBe(true)
+    for (let i = 0; i < 100 && e.battleOptions()?.waiting === 'ai'; i++) e.battleNext() // 走到輪到玩家
     const idle = await render(pinia, CombatScreen)
     expect(tagsOf(idle, 'data-action="end_turn"').join('')).not.toContain(JUDGING_BLOCK)
     e.busy = true // 判定中：和 run() 判定時是同一個訊號
@@ -471,11 +472,11 @@ describe('不變式 2021：正文邊寫邊顯示（LogLiveText 的 showText）�
     const { e, pinia } = setupGame(new FakeProvider({ byTask: { narrate: [narrateWith(PROSE, { thinking: '先寫雨。', hold: hold.promise })] } }))
     const r = await e.act({ kind: 'free', text: '我抬頭看那塊霓虹招牌' })
     const id = r.reports[0]!.id
-    await vi.waitFor(() => expect(e.liveOf(id)?.text).not.toBe(''))
+    await vi.waitFor(() => expect(e.liveOf(id)?.text ?? '').not.toBe(''))
     const half = e.liveOf(id)!.text
     expect(half.length).toBeLessThan(PROSE.length) // 還沒寫完
     const html = await render(pinia, LogLiveText, { reportId: id, showText: true })
-    expect(html).toMatch(/class="live writing" data-live-prose/)
+    expect(html).toMatch(/class="[^"]*\bwriting\b[^"]*" data-live-prose/)
     expect(html).toContain(half.slice(0, 10))
     expect(html).not.toContain(PROSE) // 後一半還沒到
     expect(html).toContain('data-live-stop')

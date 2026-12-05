@@ -108,13 +108,43 @@ export function skillLeft(_k: Kernel, state: GameState, levels: Record<SkillId, 
   return state.rules.startSkillPoints - sum(Object.values(levels))
 }
 
+/** 第 4 步的「超出幾點」（M7-engine-followups-3 第 4 項；M7-plan EG）：給畫面的「超出 N」與 skillBlock 的句子用。 */
+export interface SkillOverage {
+  /** 分配了幾點、有幾點、剩幾點（超過是負的） */
+  spent: number
+  total: number
+  left: number
+  /** 點數超出幾點（沒超過是 0） */
+  points: number
+  /** 單項上限 */
+  max: number
+  /** 超過單項上限的每一項（照基本功的 id 排）：by 是超出幾級 */
+  capped: Array<{ skill: SkillId; name: string; level: number; by: number }>
+  /** 單項上限一共超出幾級（capped 的 by 加總；沒有是 0） */
+  cappedBy: number
+}
+
+/** 第 4 步分配的點數超出多少、哪幾項超過單項上限、各超出幾級。等級不是整數的那一項不算（skillBlock 另外擋）。唯讀。 */
+export function skillOverage(k: Kernel, state: GameState, levels: Record<SkillId, number>): SkillOverage {
+  const total = state.rules.startSkillPoints
+  const max = state.rules.startSkillMax
+  const spent = sum(Object.values(levels).filter((v) => isInt(v) && v > 0))
+  const capped = Object.entries(levels)
+    .filter(([, v]) => isInt(v) && v > max)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([skill, level]) => ({ skill, name: (k.content.get<{ name?: string }>('skill', skill)?.name as string | undefined) ?? skill, level, by: level - max }))
+  return { spent, total, left: total - spent, points: Math.max(0, spent - total), max, capped, cappedBy: sum(capped.map((c) => c.by)) }
+}
+
 export function skillBlock(k: Kernel, state: GameState, levels: Record<SkillId, number>): string | null {
   const entries = Object.entries(levels)
   if (entries.some(([, v]) => !isInt(v) || v < 0)) return '基本功的等級要是 0 以上的整數。'
   const unknown = entries.find(([id, v]) => v > 0 && !k.content.has('skill', id))
   if (unknown) return `沒有「${unknown[0]}」這項基本功。`
-  if (entries.some(([, v]) => v > state.rules.startSkillMax)) return `建角時單項最高 ${state.rules.startSkillMax} 級。`
-  if (skillLeft(k, state, levels) < 0) return `基本功的點數只有 ${state.rules.startSkillPoints} 點。`
+  const o = skillOverage(k, state, levels)
+  // 超過多少照實說（M7-engine-followups-3 第 4 項）：單項上限調低之後，哪幾項、各超出幾級；點數調低之後，超出幾點
+  if (o.capped.length > 0) return `建角時單項最高 ${o.max} 級：${o.capped.length} 項超過，共超出 ${o.cappedBy} 級（${o.capped.map((c) => `${c.name} ${c.level} 級，超出 ${c.by} 級`).join('；')}）。`
+  if (o.points > 0) return `基本功的點數超過了 ${o.points} 點（分配了 ${o.spent} 點，只有 ${o.total} 點）。`
   return null
 }
 
@@ -242,7 +272,12 @@ export function creationBlocks(k: Kernel, state: GameState, draft: CreationDraft
   const origin = k.content.get<OriginEntry>('origin', draft.origin)
   add('origin', origin === undefined ? '沒有這個出身。' : (favorOf(k, origin, draft) as { block?: string }).block)
   add('attrs', attrBlock(k, draft.attrPick, draft.attrBonus))
-  add('skills', skillBlock(k, state, draft.skills))
+  const skills = skillBlock(k, state, draft.skills)
+  if (skills) {
+    const o = skillOverage(k, state, draft.skills)
+    const over = o.capped.length > 0 ? o.cappedBy : o.points
+    out.push({ step: 'skills', reason: skills, ...(over > 0 ? { over } : {}) })
+  }
   add('lifepath', lifepathBlock(k, state, draft)?.reason)
   const addBlock = (b: CreationBlock | null): void => {
     if (b) out.push(b)
