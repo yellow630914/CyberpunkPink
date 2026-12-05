@@ -53,7 +53,8 @@ export { camerasOf, cameraPlan, isAdultSession } from './camera'
 export type { CameraChoice, CameraPlan } from './camera'
 export { liveView } from './view'
 export type { LiveGoalView, LiveSessionView, LiveView } from './view'
-export { eventsOf, hostilityExtra } from './events'
+export { eventHits, eventsOf, hostilityExtra, peakHits } from './events'
+export type { EventHit as LiveEventHit } from './events'
 export {
   CUT_ACTION as LIVE_CUT_ACTION, DEFAULT_LIVE_RULES, DEFAULT_TEMPLATES, EVENTS as LIVE_EVENTS, EVENT_NAME as LIVE_EVENT_NAME, EXT as LIVE_EXT, GOAL_EXTRA_STAT as LIVE_GOAL_EXTRA_STAT,
   GO_ACTION as LIVE_GO_ACTION, GOAL_KIND as LIVE_GOAL_KIND, OWNER as LIVE_OWNER, RECORD_QUALITY_STAT as LIVE_RECORD_QUALITY_STAT, RULE_KIND as LIVE_RULE_KIND, TEMPLATE_KIND as LIVE_TEMPLATE_KIND,

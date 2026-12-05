@@ -98,7 +98,7 @@ export {
 export type { FixerOpinionRules, FromLinkTemplate, OpinionBuild, OpinionKind, OpinionSetupDraft, OpinionTemplate, ResultLink } from './opinion'
 export {
   DEFAULT_GEN_RULES, GEN_FACES, GEN_RETRIES, GEN_RULE_KIND, GEN_SCALES, LINK_KIND, MODIFIER_KIND, OFFERS_PER_DAY, TYPE_KIND,
-  commissionIdOf, eligibleTypes, facesOf, generate, generateTrace, genProblems, genRuleProblems, genRules, linkProblems, modifierProblems, offerIdOf, offerSeed, offersFor, registeredFaces, stagePlan, typeProblems,
+  commissionIdOf, eligibleTypes, facesOf, generate, generateTrace, genProblems, genRuleProblems, genRules, linkFaces, linkProblems, MODIFIER_KINDS, MODIFIER_ON, modifierProblems, offerIdOf, offerSeed, offersFor, registeredFaces, stagePlan, typeProblems,
 } from './gen'
 export type { DecisiveDef, GenFace, GenOpts, GenRules, GenTrace, LinkEntry, ModifierEffect, ModifierEntry, NetTemplate, StageTemplate, TypeEntry } from './gen'
 export type { Split, SplitOutside, SplitSegment, Wallet } from './pay'

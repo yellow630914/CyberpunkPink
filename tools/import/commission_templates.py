@@ -289,6 +289,20 @@ def _branches(text: str) -> tuple[dict, list[str]]:
     return out, pend
 
 
+def _field_json(b, label: str, key: str):
+    """「**<label>**（`<key>`）：`{…}`」的條列 → (dict, 錯誤訊息)。沒有這一行回 (None, None)。"""
+    if b is None:
+        return None, None
+    m = re.search(r'`(\{.*?\})`', b.text)
+    if not m:
+        return None, f'`{key}` 那一行讀不到 `{{…}}`'
+    try:
+        v = json.loads(m.group(1))
+    except ValueError as e:
+        return None, f'`{key}` 的 JSON 讀不出來：{e}'
+    return (v, None) if isinstance(v, dict) else (None, f'`{key}` 不是物件')
+
+
 def convert_types_links(doc: md.Doc, hs: list) -> dict:
     h0 = sec(hs, '十九種類型的模板')
     h1 = sec(hs, '詞條')
@@ -340,6 +354,17 @@ def convert_types_links(doc: md.Doc, hs: list) -> dict:
         cond = next((b for b in bs if b.label == '附帶條件'), None)
         mods = next((b for b in bs if b.label == '常配的詞條'), None)
         ent: dict = {'id': h.id, 'name': h.title, 'main': main, 'stages': stages, 'extra': extra, 'gives': gives}
+        # 決定性的一步、輿論面的參數（X1，DOC-net-gaps U12）：每型「決定性的欄位」（decisive）與「輿論的欄位」（opinion）一行，JSON 照原樣
+        for key, label in (('decisive', '決定性的欄位'), ('opinion', '輿論的欄位')):
+            fb = next((b for b in bs if b.text.startswith(f'**{label}**')), None)
+            val, err = _field_json(fb, label, key)
+            if err:
+                unresolved.append({'kind': 'commission_type', 'id': h.id, 'class': 'field-mismatch', 'line': fb.line, 'text': key, 'reason': err})
+            elif val is not None:
+                ent[key] = val
+                if key == 'decisive' and val.get('with') == 'target':
+                    unresolved.append({'kind': 'commission_type', 'id': h.id, 'class': 'placeholder', 'hold': False, 'line': fb.line, 'text': 'decisive.with',
+                                       'reason': '`decisive.with: "target"` 是佔位（生成時換成這件委託的目標 id）；引擎的 scene 要角色 id，等架構師決定（DOC-net-gaps X4）；照原樣帶'})
         # 簡介、路的基本功（DOC-L-fields L6）
         brief_b = next((b for b in bs if b.text.startswith('**簡介**')), None)
         state: dict = {}

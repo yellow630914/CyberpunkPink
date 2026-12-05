@@ -64,6 +64,7 @@ export interface DescribeDef {
 
 - `DescribeRegistry`：`define`（id 格式、同一個 kind 只能登記一次、role 合法、`fields` 的 id 不重複、`suggest <= max`、`read` 是函式；錯了丟錯，訊息點名 kind 與 owner）、`get(kind)`、`list()`、`byRole(role)`（照 rank 再照 kind）。發探針 `registry.register`（registry: `prompt_desc`），照 `PromptDataRegistry` 的寫法。
 - `kernel.ts`：`prompts: { vars, data, desc }`。
+- 給介面的讀法（`shell/ai/promptRuntime.ts` 的 `GamePrompts`）：`describers()` 回 `[{ kind, role, rank, fields: DescField[] }]`（照 role 再照 rank）；`SCENE_KIND_NAMES`（`place_desc` 地點、`person_desc` 人、`faction_desc` 勢力）從 `shell/index.ts` 匯出。AI 工坊的配方表與世界編輯器靠這兩個，不自己寫死欄位。
 - `read`、`here`、`links` 是純函式：組裝時在嚴格模式用 `readGuard` 包起來，改了狀態丟錯（照 `recipeData` 的寫法）。
 
 ### 2. 欄位、檢查與揭露（L2、L4）

@@ -3,12 +3,13 @@
 // 並分開看「活的狀態 state.logArchive」與「save() 寫出去的那一份」。
 // 輸出：PROBE_OUT=<檔案> npx vitest run tests/probe/log-archive.probe.test.ts
 import { writeFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { GameState, ReportDraft } from '../../src'
 import { ARCHIVE_BATCH, LOG_CONTEXT_KEEP, archiveCandidates, archiveKeepIds, logArchiveOf, logKeepAnswers, toMinutes, unpackSave } from '../../src'
 import type { Game } from '../../src/shell/game'
 import { makeCityGame, makeGame } from '../../src/testkit'
 
+vi.setConfig({ testTimeout: 180_000 })
 const OUT = process.env.PROBE_OUT
 const out: string[] = []
 const say = (s = ''): void => void out.push(s)

@@ -44,6 +44,7 @@ DOC = 'docs/content/COMMISSION_MAPS.md'
 TOOL = 'tools/import/maps.py'
 BATCH = 3
 
+NET_MAP_KINDS = ('subnet', 'maze', 'wreck', 'deep', 'evergleam')   # 引擎 core/grid/model.ts 的 NET_MAP_KINDS
 COVER = {'密': 'dense', '中': 'medium', '稀': 'sparse', '一邊倒': 'one_sided'}
 SAMPLE_DOCS = ('docs/systems/DATA.md', 'docs/content/COMMISSION_MAPS.md', 'docs/content/COMMISSION_TEMPLATES.md', 'docs/world/SITES.md')
 _XY = re.compile(r'[（(]\s*(\d+)\s*,\s*(\d+)\s*[）)]')
@@ -259,6 +260,30 @@ def parse_sheet(doc: md.Doc, hs: list, a: int, b: int, width: int, unresolved: l
         else:
             bad('field-mismatch', r.line, r.cells[3], f'{r.cells[0]} 的「對應的子網控制節點」讀不出 `cn_…`')
         controls.append(ctl)
+    # 標記的屬性（X1）：「標記的屬性…`$1`～`$3` 寫 `rogue_spot: true`，`$4` 寫 `colony_rest: true`」→ 那幾格多一個鍵（DATA 第 10 節「標記的慣例」）
+    for bl in md.bullets(doc, a, b):
+        if not bl.text.startswith('標記的屬性'):
+            continue
+        for m in re.finditer(r'`([A-Za-z$&]\d+)`(?:～`([A-Za-z$&]\d+)`)?\s*寫\s*`([a-z_]+)\s*:\s*([^`]+?)`', bl.text):
+            first, last, key, raw = m.groups()
+            try:
+                val = json.loads(raw)
+            except ValueError:
+                bad('field-mismatch', bl.line, m.group(0), f'標記屬性 {key} 的值讀不出來', hold=False)
+                continue
+            ids = [first]
+            if last:
+                pa, pb = re.match(r'^(\D+)(\d+)$', first), re.match(r'^(\D+)(\d+)$', last)
+                if not (pa and pb and pa.group(1) == pb.group(1)):
+                    bad('field-mismatch', bl.line, m.group(0), '標記屬性的範圍頭尾字元不同', hold=False)
+                    continue
+                ids = [f'{pa.group(1)}{n}' for n in range(int(pa.group(2)), int(pb.group(2)) + 1)]
+            for cid in ids:
+                c = next((x for x in cells if x['id'] == cid), None)
+                if c is None:
+                    bad('field-mismatch', bl.line, cid, f'標記屬性指到 {cid}，圖上沒有這一格', hold=False)
+                else:
+                    c[key] = val
     if cells:
         sh['cells'] = cells
     spots: list[dict] = []
@@ -382,8 +407,14 @@ def convert(doc_path: str | None = None) -> dict:
             continue
         W, H, maxm = int(m.group(1)), int(m.group(2)), int(m.group(4))
         fits: list[str] = []
+        # 地圖種類（X2）：文件寫「引擎讀的地圖種類是 `subnet`」就照寫；沒寫取 id 去掉 map_
+        km = re.search(r'引擎讀的地圖種類是\s*`([a-z_]+)`', intro_line)
+        kind_doc = km.group(1) if km else None
+        is_net = kind_doc in NET_MAP_KINDS
         fm = re.search(r'適合：(.*?)。', intro)
-        if fm:
+        if fm and (is_net or fm.group(1).strip() in ('（不配委託）', '不配委託')):
+            pass   # 網內地圖、不配委託的圖沒有 fits
+        elif fm:
             for w in re.split(r'[、，]', fm.group(1)):
                 w0 = re.sub(r'[（(].*?[）)]', '', w).strip()
                 code = D['fits'].get(w0)
@@ -431,11 +462,11 @@ def convert(doc_path: str | None = None) -> dict:
         if len(sheets) > maxm:
             bad('field-mismatch', h.line, intro[:40], f'圖有 {len(sheets)} 張，超過「最多 {maxm} 張」')
         sm = samp.get(mid)
-        e: dict = {'id': mid, 'name': title, 'kind': mid[len('map_'):], 'size': [W, H], 'max_maps': maxm}
+        e: dict = {'id': mid, 'name': title, 'kind': kind_doc or mid[len('map_'):], 'size': [W, H], 'max_maps': maxm}
         dw = (sm or {}).get('district_weight') if sm else None
         if isinstance(dw, dict):
             e['district_weight'] = dw
-        else:
+        elif not is_net:   # 網內地圖沒有 district_weight（那是街區抽副本用的）
             bad('no-weight', h.line, mid, 'district_weight 的數字文件沒有（SITES 12.4 只有「權重高的在前」的順序）；不寫', hold=False)
         if fits:
             e['fits'] = fits
