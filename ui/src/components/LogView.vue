@@ -169,6 +169,14 @@ const liveParas = (e: LogEntry | EngineLogEntry): { paras: string[]; writing: bo
   if (!l || l.text === '') return null
   return { paras: liveParagraphs(l.text), writing: l.status === 'writing' }
 }
+/**
+ * 摘要與正文兩段式（UI-LOG-1；UI.md 3.2 節）：摘要是引擎報告的 outcome.summary（交給 AI 寫正文的「這一步發生了什麼」；AI 關閉時就是戰報），每一則都有；
+ * 正文是 narration.text 或正在寫的即時正文，用不同底色的區塊畫在摘要下面。沒有正文的報告只畫摘要（hasText 引擎說了算，這裡不猜）。
+ * 設定「日誌顯示摘要」關掉時有正文的那一則只畫正文；沒有正文的照樣畫摘要，它是這一則唯一的內容。舊格式的紀錄（沒有 summary）照舊整段當正文。
+ */
+const hasBody = (e: LogEntry | EngineLogEntry): boolean => !('summary' in e) || !!('hasText' in e && e.hasText) || liveParas(e) !== null
+const showSummary = (e: LogEntry | EngineLogEntry): boolean => 'summary' in e && (settings.s.logSummary || !hasBody(e))
+const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? e.summary : '')
 defineEmits<{ (e: 'record', id: string): void }>()
 </script>
 
@@ -183,43 +191,48 @@ defineEmits<{ (e: 'record', id: string): void }>()
     <div v-if="order === 'newTop'" ref="edge" class="edge" data-log-edge aria-hidden="true" />
     <div v-if="order === 'newTop'" class="latest" data-log-latest><slot name="latest" /></div>
     <article v-for="e in rows" :key="e.id" class="entry" :data-log-id="String(e.id)" :class="{ retracted: 'retracted' in e && e.retracted }">
-      <div class="sys">{{ e.time }} · <b>{{ e.place }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span><span v-for="m in marksOf(e)" :key="m.key" class="tag-text" :title="m.title" :data-text-mark="m.key">{{ m.text }}</span></div>
-      <div class="prose">
-        <div v-if="liveParas(e)" class="live" :class="{ writing: liveParas(e)!.writing }" data-live-prose>
-          <p v-for="(p, i) in liveParas(e)!.paras" :key="'l' + i">{{ p }}</p>
+      <div class="sumbox" data-log-summary-box>
+        <div class="sys">{{ e.time }} · <b>{{ e.place }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span><span v-for="m in marksOf(e)" :key="m.key" class="tag-text" :title="m.title" :data-text-mark="m.key">{{ m.text }}</span></div>
+        <p v-if="showSummary(e) && summaryOf(e)" class="sum" data-log-summary>{{ summaryOf(e) }}</p>
+        <div v-if="e.roll" class="check">
+          <div class="d">{{ e.roll.die + e.roll.mod }}</div>
+          <div class="info">
+            <b>{{ e.roll.skill }}</b> 1d20(<b>{{ e.roll.die }}</b>) + {{ e.roll.mod }} = {{ e.roll.die + e.roll.mod }} 對 DC {{ e.roll.dc }}
+            <span class="grade" :class="{ fail: e.roll.result.includes('失敗') }">{{ e.roll.result }}</span>
+            <span v-if="e.roll.rerolls" class="twist">重擲 ×{{ e.roll.rerolls }}</span>
+            <span v-if="e.roll.twist" class="twist">✦ {{ e.roll.twist }}</span>
+          </div>
         </div>
-        <template v-else>
-          <template v-for="(p, i) in e.prose" :key="'p' + i">
-            <p>{{ p }}</p>
-            <SceneFigure v-for="f in figuresOf(e).get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" />
+        <div v-if="e.changes?.length" class="chg" data-log-changes>
+          <span v-for="c in e.changes" :key="c.text" :class="c.kind">{{ c.text }}</span>
+        </div>
+      </div>
+      <div :class="{ bodybox: hasBody(e) }" :data-log-body="hasBody(e) ? '' : undefined">
+        <div v-if="hasBody(e)" class="prose">
+          <div v-if="liveParas(e)" class="live" :class="{ writing: liveParas(e)!.writing }" data-live-prose>
+            <p v-for="(p, i) in liveParas(e)!.paras" :key="'l' + i">{{ p }}</p>
+          </div>
+          <template v-else>
+            <template v-for="(p, i) in e.prose" :key="'p' + i">
+              <p>{{ p }}</p>
+              <SceneFigure v-for="f in figuresOf(e).get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" />
+            </template>
           </template>
-        </template>
-        <p v-for="(q, i) in e.quotes ?? []" :key="'q' + i" class="say">{{ q }}</p>
-        <p v-for="(n, i) in e.net ?? []" :key="'n' + i" class="netp">{{ n }}</p>
-      </div>
-      <div v-if="e.roll" class="check">
-        <div class="d">{{ e.roll.die + e.roll.mod }}</div>
-        <div class="info">
-          <b>{{ e.roll.skill }}</b> 1d20(<b>{{ e.roll.die }}</b>) + {{ e.roll.mod }} = {{ e.roll.die + e.roll.mod }} 對 DC {{ e.roll.dc }}
-          <span class="grade" :class="{ fail: e.roll.result.includes('失敗') }">{{ e.roll.result }}</span>
-          <span v-if="e.roll.rerolls" class="twist">重擲 ×{{ e.roll.rerolls }}</span>
-          <span v-if="e.roll.twist" class="twist">✦ {{ e.roll.twist }}</span>
+          <p v-for="(q, i) in e.quotes ?? []" :key="'q' + i" class="say">{{ q }}</p>
+          <p v-for="(n, i) in e.net ?? []" :key="'n' + i" class="netp">{{ n }}</p>
         </div>
-      </div>
-      <UncheckedNote v-if="'kind' in e && !('retracted' in e && e.retracted)" :report-id="String(e.id)" />
-      <LogLiveText v-if="'kind' in e && !('retracted' in e && e.retracted)" :report-id="String(e.id)" :thinking="'thinking' in e ? e.thinking : undefined" />
-      <div v-if="canIllustrate(e)" class="tools" data-log-tools>
-        <IllustrateBar :report-id="String(e.id)" :paragraphs="e.prose.length" />
-        <MoreTextBar :report-id="String(e.id)" />
+        <UncheckedNote v-if="'kind' in e && !('retracted' in e && e.retracted)" :report-id="String(e.id)" />
+        <LogLiveText v-if="'kind' in e && !('retracted' in e && e.retracted)" :report-id="String(e.id)" :thinking="'thinking' in e ? e.thinking : undefined" />
+        <div v-if="canIllustrate(e)" class="tools" data-log-tools>
+          <IllustrateBar :report-id="String(e.id)" :paragraphs="e.prose.length" />
+          <MoreTextBar :report-id="String(e.id)" />
+        </div>
       </div>
       <div v-if="'notices' in e && e.notices.length" class="notices">
         <p v-for="(n, i) in e.notices" :key="i">{{ n }}</p>
       </div>
       <div v-if="records?.[String(e.id)]?.length" class="recs" data-log-records>
         <button v-for="r in records[String(e.id)]" :key="r.id" type="button" class="rec" :class="{ missed: !r.got }" :data-log-record="r.id" @click="$emit('record', r.id)"><i>●</i>{{ r.got ? '錄到' : '沒錄到' }}</button>
-      </div>
-      <div v-if="e.changes?.length" class="chg">
-        <span v-for="c in e.changes" :key="c.text" :class="c.kind">{{ c.text }}</span>
       </div>
     </article>
     <div v-if="order === 'newBottom'" class="latest" data-log-latest><slot name="latest" /></div>
@@ -245,6 +258,10 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .tools > * { min-width: 0; }
 .tag-text { margin-left: var(--space-3); font-size: var(--fs-fine); font-weight: 800; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line); padding: 0 var(--space-2); }
 .tag-retracted { margin-left: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--bg-2); color: var(--ink-3); font-weight: 800; box-shadow: inset 0 0 0 1px var(--line-2); }
+.sumbox { margin: 0 0 var(--space-3); max-width: 720px; }
+.sum { margin: 0 0 var(--space-3); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.bodybox { background: var(--bg-2); border-left: 4px solid var(--a); border-radius: 0 12px 12px 0; padding: var(--space-4) var(--space-5); max-width: 760px; }
+.bodybox > :last-child { margin-bottom: 0; }
 .sys { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-3); margin-bottom: var(--space-3); }
 .sys b { color: var(--accent); }
 .prose { line-height: var(--lh-prose); font-size: calc(17px * var(--fs-scale)); max-width: 720px; }
@@ -261,6 +278,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .grade.fail { background: var(--hp); color: #fff; }
 .twist { color: var(--a); font-weight: 800; margin-left: var(--space-2); }
 .chg { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
+.sumbox .chg { margin-top: 0; }
 .chg span { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-2) var(--space-3); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }
 .chg .plus { color: var(--ram); } .chg .minus { color: var(--hp); }
 .recs { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
