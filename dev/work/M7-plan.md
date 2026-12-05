@@ -1208,3 +1208,4 @@ Elondia：判定（AI 或規則）→ **立刻套用結果** → 正文另開背
 - FD. 正文沒過格式檢查時只看「最後一次」，最後一次是空的就算沒寫成。建議：維持。
 - FE. 平息閒話（buzz_end）只有內建內容能用，AI 不能用。建議：維持。
 - 2026-12-05：M7-engine-followups-3 第二部分完成；35 條新測試、相關 1363 條通過；invariants 1990–2007。紅 1：ui `M7-ui-creation-knobs.test.ts:259` 比舊句子，併進 M7-ui-wire-3。
+- 2026-12-05：派 M7-log-memory（cpp-architect；ES 存檔瘦身與封存、ET 記憶合併的 AI 摘要；ADR 0034；不改 ui/）。
