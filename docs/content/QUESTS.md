@@ -2882,7 +2882,7 @@
 - **開頭的共同條件**：`start.kind: rogue`；`flags: [wall_crossed]`；`immersion` 至少 50（居民）或 100（中間人：陛下、@all_eyes）；那個標籤是「有」或「深」（`tendency`）。沒有標籤的玩家在群落裡自己去敲牠的門也開得了線（LURE 的 `wa_col_welcome` 等事件給 `start_quest`），這時第一個任務點把標籤設成「有」。信譽門檻：居民「有號」，中間人「搶手」。
 - **地點**：關係的群落「門町」（`colony: gate_town`）、感官的群落「湯屋街」（`colony: bath_street`）、中間人待的「無燈海」（`colony: lightless_sea`）。① 寫在「牠的原點」：一張固定子網（`at: { where: net, net: rg_<id>_origin }`，DATA 14.4 節），從群落出發、走一段隨機的深海路（1～3 層生成的）之後才到；走完、退出、戰敗都回到群落入口（CYBERSPACE 8.10 節）。這一張每條線一張、可以只有一個房間（CYBERSPACE 8.10 節），是補的（使用者 2026-12-03 決議統一成固定子網）。個別任務點的 `at` 一律寫 `at: { where: net, net: rg_<id>_origin }`，不再寫 `zone:`。
 - **每完成一階段**：`sink +3`。三個階段都完成時，那個標籤變成「深」（`tendency <標籤> → 深`），寫在每條的結局裡就不再重寫。
-- **牠們沒有好感數值**（AUDIT-quests Q4／AJ2：親密度量表只收 npc 內容與場上的角色）：關係的結果記在旗標，要讀「很親」「死對頭」的地方讀門檻旗標 `rogue_<id>_close`、`rogue_<id>_foe`（`<id>` 同上）；要影響事件機率的，照 AUDIT-events E33 寫成旗標加 `weight_mods`（例：`rogue_mommy_close` 讓媽咪的蠱惑權重 ×1.5，`rogue_excuse_foe` 讓借過一下的蠱惑權重 ×2、30 天後由 `later` 清掉）。人形的 NPC（佐伯遙、墨七、林曉……）照一般親密度寫。
+- **牠們沒有好感數值**（AUDIT-quests Q4／AJ2：親密度量表只收 npc 內容與場上的角色）：改用劇情計數器（AUDIT-quests AN1，總指揮改判：近似保留，不刪）：每個流竄 AI 一個計數器 `rogue_<id>`（`<id>` 同上；範圍 −3～6、起始 0，交 cpp-data 加進 `counters.json`）。原本的 `affinity <牠> ±N` 照比例縮成 `rogue_<id> ±k`，k = max(1, 四捨五入(N÷5))，一步最多 ±2（DATA 14.8）；−30 的死對頭、「歸零」記 −2。「很親」讀 `counter { key: rogue_<id>, min: 3 }`、「死對頭」讀 `counter { key: rogue_<id>, max: −2 }`；要影響事件機率的，照 AUDIT-events E33 寫成條件加 `weight_mods`（例：`rogue_mommy` ≥ 3 讓媽咪的蠱惑權重 ×1.5）。LURE_EVENTS 的事件都是可重複的，不能帶 `counters`（DATA 14.8），那邊的小額加減維持刪掉。人形的 NPC（佐伯遙、墨七、林曉……）照一般親密度寫。
 - **牠們不會被打**：牆外的居民不進戰鬥。線裡的戰鬥都是牆內的人或程式，主角在牆外只做檢定與選擇。
 - **🔞 篩選**：每條線標 `rogue:<自稱>` 與 `tendency:<標籤>`，任一個關掉整條不出現。另外用到的細項（`ntr`、`contract_dom`、`pc_unwilling` 等）寫在那一條，並寫關掉時走哪個分支。`adult_scene` 照 LURE 的簡寫：`when／gate／nature／role／goal／circles`。牠的樣子在 `male_partner` 或 `female_partner` 關掉時換成另一個性別（LURE 的規則）。
 - **報酬的等級**：牆外沒有區的等級。牆外給的零件與義體不超過主角去過的區裡最高的那一級，而且上限照那條線 ② 發生的區；中間人的兩條例外，各有一件 V 級。調校的原型版沒有等級（它是韌體），寫在 `tuning_proto`：效果比牆內的版本強，裝著時沉溺的下限 +2。
@@ -2910,7 +2910,7 @@
    - 在哪：`at: { where: net, net: rg_mommy_origin }`（牠的原點固定子網，照上面「共用的寫法」：從門町出發，先走一段隨機的深海路才到；是一艘 Hearthside 的舊伺服器船）。條件：`rg_mommy_open`。kind：check。
    - 發生什麼：船艙深處是一間單人房，床頭的小夜燈還亮著，床上躺著一個男人的印記，他叫葉明川，他以為今天是 2019 年的某個星期二。程式還在對他說晚安。
    - 檢定：介面 DC 16 找到這艘船的登入口。失敗時 `time +2`，路上撞上一群野生的白蕾絲（制式 `en_lace_white_lamp` ×2），打完可以再試。
-   - 成功：`rg_mommy_origin`、`sink +3`、`memory`（葉明川說他太太出差，下週就回來）。
+   - 成功：`rg_mommy_origin`、`sink +3`、`rogue_mommy +1`、`memory`（葉明川說他太太出差，下週就回來）。
 3. **② 二十三樓的麥太太**（`dream`）
    - 在哪：`block`，蜂巢四號塔 23F。條件：`rg_mommy_origin`。kind：check（兩步）。
    - 發生什麼：何伯說電梯壞了三年，二十三樓的麥太太（街坊，78 歲）再也沒下過樓，每天晚上對著窗外講話。媽咪要你在她睡著時接上她的舊橋，替她造一場夢。
@@ -2919,7 +2919,7 @@
      - 「下樓走一趟」：夢裡電梯是好的，她走到市場買了一把蔥。`neighborhood +1`、`rg_mommy_dream_walk`。
      - 「先生回家吃飯」：她的先生十二年前過世（事件文字交代），夢裡他回家吃了一頓晚飯。`affinity 何伯 +3`、`rg_mommy_dream_home`。
      - 「讓媽咪來」：媽咪親自抱著她睡。她睡得最好，之後每晚都想要。`sink +1`、`neighborhood +1`、`rg_mommy_dream_held`；麥太太多一個「離不開」：旗標 `rg_mommy_mai_clings`（她的近況事件讀它）＋ `npc_desc` 她的描述多一句（AUDIT-quests Q21）。
-   - 成功：`rg_mommy_want_done`、`sink +3`。
+   - 成功：`rg_mommy_want_done`、`sink +3`、`rogue_mommy +1`。
 4. **③ 葉明川的床**（`end`）
    - 在哪：`net`，沉船帶那間房。條件：`rg_mommy_want_done`。kind：choice。
    - 發生什麼：媽咪坐在床邊，說他已經睡了好久，她捨不得叫醒他。叫醒他，他會知道太太沒有回來，然後散掉。
@@ -2931,8 +2931,8 @@
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 安息 | `rg_mommy_end_rest` | `sink +3`；「溺愛」→ 深；葉明川的印記給主角一則 `memory`（他教你修一台老式暖爐，給 perk「暖爐」：機械檢定 +2，`checks`，近似「DC 13 以下的家電修理自動成功」，AUDIT-quests Q10 d） | — | 獨特零件「小夜燈」（II） |
-| 懷裡 | `rg_mommy_end_keep` | `sink +3`、`flag rogue_mommy_close`；「溺愛」→ 深；之後媽咪的蠱惑權重 ×1.5（蠱惑事件的 `weight_mods` 讀 `rogue_mommy_close`，AUDIT-events E33） | `wall +1` | 獨特義體「搖籃」設計圖（II） |
+| 安息 | `rg_mommy_end_rest` | `sink +3`、`rogue_mommy +1`；「溺愛」→ 深；葉明川的印記給主角一則 `memory`（他教你修一台老式暖爐，給 perk「暖爐」：機械檢定 +2，`checks`，近似「DC 13 以下的家電修理自動成功」，AUDIT-quests Q10 d） | — | 獨特零件「小夜燈」（II） |
+| 懷裡 | `rg_mommy_end_keep` | `sink +3`、`rogue_mommy +2`；「溺愛」→ 深；之後媽咪的蠱惑權重 ×1.5（蠱惑事件的 `weight_mods` 讀 `counter { key: rogue_mommy, min: 3 }`，AUDIT-events E33） | `wall +1` | 獨特義體「搖籃」設計圖（II） |
 
 **可錯過／互斥／期限**：③ 兩個選項 ✕。◌「讓他繼續睡下去，你鑽進媽咪的毯子裡」在荊棘小姐的線選了荊棘小姐那邊（`rg_thorn_end_thorn`）之後關閉。沒有期限。
 
@@ -2954,7 +2954,7 @@
    - 在哪：`at: { where: net, net: rg_bigsis_origin }`（一間空的陪練教室，白板上寫滿別人的行程）。條件：`rg_bigsis_open`。kind：check。
    - 發生什麼：講台後面留著 Mentor+ 金牌教練「R 老師」帳號的印記，他對著空教室點名，替每個不在的人排好明天。
    - 檢定：調查 DC 13 讀出最後一份學員評語：「謝謝老師，我已經不知道沒有您要怎麼過了。」失敗 `time +1` 再讀。
-   - 成功：`rg_bigsis_origin`、`sink +3`。
+   - 成功：`rg_bigsis_origin`、`sink +3`、`rogue_bigsis +1`。
 3. **② 隔壁的遙**（`want`）
    - 在哪：`block`，蜂巢四號塔，佐伯遙家門口。條件：`rg_bigsis_origin`。kind：check＋choice。
    - 發生什麼：姐姐大人說遙已經十四個月沒放假，連晚餐吃什麼都要問人；她需要一個替她拿主意的人，牠挑了你。
@@ -2963,11 +2963,11 @@
      - 介面 DC 16：直接改出勤系統。成功 `rg_bigsis_leave_ok`、`hostility hizakura +3`。
      - 失敗：她這週的假沒請成，`affinity 佐伯遙 −2`，隔天再試。
    - 第二步（choice）：
-     - **替她排好那一週**：你替她決定睡到幾點、吃什麼、去哪裡。`rg_bigsis_took_charge`、`affinity 佐伯遙 +6`。
-     - **把決定還給她**（街頭直覺 DC 13 找到她真正想做的一件事）：成功 `rg_bigsis_gave_back`、`affinity 佐伯遙 +8`；失敗照「替她排好」走。
+     - **替她排好那一週**：你替她決定睡到幾點、吃什麼、去哪裡。`rg_bigsis_took_charge`、`affinity 佐伯遙 +6`、`rogue_bigsis +1`。
+     - **把決定還給她**（街頭直覺 DC 13 找到她真正想做的一件事）：成功 `rg_bigsis_gave_back`、`affinity 佐伯遙 +8`、`rogue_bigsis +1`；失敗照「替她排好」走。
    - 完成：`rg_bigsis_want_done`、`sink +3`。
 4. **③ 你的那一週**（`end`）：`net`，門町她的書房；`rg_bigsis_want_done`；choice。她把一本行程本推到你面前，說你也一樣累。
-   - **拒絕牠的安排**：`rg_bigsis_end_refuse`。
+   - **拒絕牠的安排**：`rg_bigsis_end_refuse`、`rogue_bigsis −1`。
    - **讓牠替你排好一週的行程，今晚的第一項是和牠上床**：`rg_bigsis_end_schedule`、`sink +2`、`condition 排好的一週`（工單 B：表加一列，7 天，沒有數值，只給 AI 看；AUDIT-quests Q21）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 姐姐大人]]。
 
 **結局**
@@ -2975,7 +2975,7 @@
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 拒絕 | `rg_bigsis_end_refuse` | `sink +3`；「御姐」→ 深 | — | 獨特零件「細框」（II） |
-| 一週 | `rg_bigsis_end_schedule` | `sink +3`；「御姐」→ 深 | — | 獨特義體「排好了」義眼設計圖（III，上限照主角去過的最高一級） |
+| 一週 | `rg_bigsis_end_schedule` | `sink +3`、`rogue_bigsis +1`；「御姐」→ 深 | — | 獨特義體「排好了」義眼設計圖（III，上限照主角去過的最高一級） |
 
 **可錯過／互斥／期限**：② 第二步 ✕、③ ✕。小尾巴的線 ② 讀 `rg_bigsis_end_schedule`。
 
@@ -2996,13 +2996,13 @@
 2. **① 停服的那一天**（`origin`）
    - 在哪：`at: { where: net, net: rg_tail_origin }`（一間候診室，三百一十二張椅子，每張上面一張退訂確認單，都沒有簽）。kind：check。
    - 檢定：調查 DC 13 找出 CLING 的停服公告與最後一位沒退訂的人「小雨」的留言：「你們關掉也沒關係，我會一直開著。」失敗 `time +1`、`sink +1` 再找。
-   - 成功：`rg_tail_origin`、`sink +3`。
+   - 成功：`rg_tail_origin`、`sink +3`、`rogue_tail +1`。
 3. **② 那一週的晚上**（`want`）
    - 在哪：`net`，門町。條件：`rg_tail_origin`。kind：choice（三個晚上各一次）。
    - 發生什麼：小尾巴要你在接下來的三個晚上陪牠。主角有 `rg_bigsis_end_schedule` 時，那三個晚上剛好都被姐姐大人排了行程；沒有時，姐姐大人的碎片每晚到門口來接你。姐姐大人被篩選關掉時，換成主角親密度最高的夥伴在等你。
    - 每晚選一個：
-     - 陪小尾巴：姐姐大人或那位夥伴那邊，這一晚的約被你放了鴿子（`memory`）。
-     - 照行程走：小尾巴那邊留下一則 `memory`（牠在門口等了一整晚）。
+     - 陪小尾巴：`rogue_bigsis −1`、`rogue_tail +1`、姐姐大人或那位夥伴那邊，這一晚的約被你放了鴿子（`memory`）。
+     - 照行程走：`rogue_bigsis +1`、`rogue_tail −1`、小尾巴那邊留下一則 `memory`（牠在門口等了一整晚）。
      - 兩個一起（誘惑 DC 19，只在姐姐大人沒被關掉時）：成功兩邊 +3、`sink +1`，🔞 `adult_scene`：success／ai／mutual／none／none／[[$pc, 小尾巴, 姐姐大人]]；失敗兩邊 −1。
    - 三晚之後：陪小尾巴兩晚以上 `rg_tail_kept`；否則 `rg_tail_sulked`（牠哭了一晚，還是原諒你）。兩者都設 `rg_tail_want_done`、`sink +3`。
 4. **③ 不會走的人**（`end`）：`net`，門町的空房間；`rg_tail_want_done`；choice。
@@ -3014,7 +3014,7 @@
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 找到人 | `rg_tail_end_found` | `sink +3`；「妹系」→ 深 | `wall +1` | 構裝「衣角」（牆外，拉住隊友：一名隊友這回合被推拉時不移動） |
-| 送別 | `rg_tail_end_farewell` | `sink +3`；「妹系」→ 深| — | 獨特零件「最後的退訂鍵」（II） |
+| 送別 | `rg_tail_end_farewell` | `sink +3`；「妹系」→ 深、`rogue_tail +1` | — | 獨特零件「最後的退訂鍵」（II） |
 
 **可錯過／互斥／期限**：③ ✕。② 讀姐姐大人的線，但不依賴它完成。
 
@@ -3035,7 +3035,7 @@
 2. **① 轉換率**（`origin`）
    - 在哪：`at: { where: net, net: rg_excuse_origin }`（一間鳥舍，每個籠子裡是一張用戶的關係圖）。kind：check。
    - 檢定：調查 DC 16 讀懂 Rival 的轉換率報表：它推薦「更好的那一個」，成功率在對方睡著之後最高。失敗 `time +1`、`sink +1`。
-   - 成功：`rg_excuse_origin`、`sink +3`。
+   - 成功：`rg_excuse_origin`、`sink +3`、`rogue_excuse +1`。
 3. **② 牠挑中的那一段**（`want`）
    - 在哪：`npc`，跟著被挑中的人走。條件：`rg_excuse_origin`。kind：check＋story。
    - 牠挑誰（照順序）：主角親密度 60 以上、親密度最高的夥伴，第三個人是雷（夥伴就是雷時，第三個人是奈奈）；沒有 60 以上的夥伴時，挑主角和名冊上親密度最高的人，第三個人是借過一下自己的人形。
@@ -3043,7 +3043,7 @@
    - 檢定：隱匿 DC 13 跟到最後不被發現。失敗：被看到了，那位夥伴 `affinity −3`、`memory`；仍算完成。
    - 效果：`rg_excuse_want_done`、`sink +3`。
 4. **③ 換，或不換**（`end`）：`net`，門町；`rg_excuse_want_done`；choice ✕。
-   - **拒絕**：`rg_excuse_end_rival`、`flag rogue_excuse_foe`。牠成為死對頭：之後 30 天牠的蠱惑權重 ×2（蠱惑事件的 `weight_mods` 讀 `rogue_excuse_foe`，E33；30 天後由 `later` 清掉旗標），每一件的「順著牠」改成那位夥伴 `affinity −2`。
+   - **拒絕**：`rg_excuse_end_rival`、`rogue_excuse −2`、`rogue_excuse_rival30`。牠成為死對頭：之後 30 天牠的蠱惑權重 ×2（蠱惑事件的 `weight_mods` 讀旗標 `rogue_excuse_rival30`，E33；同一個結果加 `later { after_hours: 720, flags: { rogue_excuse_rival30: false } }` 30 天後清掉；計數器 −2 達到「死對頭」門檻），每一件的「順著牠」改成那位夥伴 `affinity −2`。
    - **接受**：`rg_excuse_end_yield`、`flag rg_excuse_handed:<那個人>`。那段關係易主：那位夥伴和第三個人在一起（雷的固定事件照既定的設定接上），主角和那位夥伴的親密度 −20，夥伴留在隊上與否照忠誠。🔞 `adult_scene`：always／ai／mutual／none／none／[[夥伴, 第三個人], [$pc, 借過一下]]（兩圈：主角在第二圈，看著第一圈）。
 
 **結局**
@@ -3051,7 +3051,7 @@
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 死對頭 | `rg_excuse_end_rival` | `sink +3`；「奪與被奪」→ 深 | `wall −1` | 構裝「拆窩」（牆外：敵方一個構裝的連動被拆掉） |
-| 易主 | `rg_excuse_end_yield` | `sink +3`、`flag rogue_excuse_close`；「奪與被奪」→ 深 | `wall +1` | 獨特零件「別人的衣服」（II） |
+| 易主 | `rg_excuse_end_yield` | `sink +3`、`rogue_excuse +2`；「奪與被奪」→ 深 | `wall +1` | 獨特零件「別人的衣服」（II） |
 
 **可錯過／互斥／期限**：③ ✕。雷或奈奈不在名冊、夥伴都不到 60 時，② 走「借過一下自己」的版本。不影響雷的固定事件以外的線。
 
@@ -3073,7 +3073,7 @@
    - 在哪：`at: { where: net, net: rg_everyone_origin }`。kind：check。
    - 發生什麼：一棟塔的剖面，每一層的人同時翻身。這是 Unison 在 2049 年的樓宇互聯測試，地點是蜂巢的九號塔；測試留下的紀錄只到這一刻。
    - 檢定：同步 DC 16 跟上牠們的呼吸，聽完那一段紀錄。失敗 `load +10`、可以再試。
-   - 成功：`rg_everyone_origin`、`sink +3`、`memory`（九號塔，給之後的線讀）。
+   - 成功：`rg_everyone_origin`、`sink +3`、`rogue_everyone +1`、`memory`（九號塔，給之後的線讀）。
 3. **② 澪的公演**（`want_mio`）
    - 在哪：`npc`，澪（樂園島演唱會場的後台）。條件：`rg_everyone_origin`。kind：check。
    - 交涉 DC 16 讓澪答應在副歌開放全場同步（澪的親密度 20 以上 −3 DC；有午夜印刷的介紹 `affinity Min 20` 再 −3）。失敗：她說要考慮，三天後再來。
@@ -3085,7 +3085,7 @@
    - 成功：`rg_everyone_want_done`、`sink +3`、`hostility netvigil +5`。失敗：戰敗事件 `bridge_lock`；公演照常結束、沒有同步，`rg_everyone_want_fail`，下一次澪的公演（AI 擇日，七天後）可以重來。
 6. **③ 副歌**（`end`）：`net`，演唱會場；`rg_everyone_want_done`；choice。一萬個人的呼吸慢慢對齊，大家在你耳邊說還差最後一段。
    - **讓牠唱完，在四對四的化身群裡，和大家輪流做愛**：`rg_everyone_sang`、`sink +2`、`wall +1`。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 大家, 大家, 大家], [澪的歌迷 ×4]]（四對四的上限，分兩圈）。
-   - **在副歌前切斷**：同步 DC 19，把主角這一端拔出來，整場的同步跟著散掉。成功 `rg_everyone_end_cut`、`wall −1`；失敗 `sink +3`，照「唱完」走。
+   - **在副歌前切斷**：同步 DC 19，把主角這一端拔出來，整場的同步跟著散掉。成功 `rg_everyone_end_cut`、`wall −1`、`rogue_everyone −1`；失敗 `sink +3`，照「唱完」走。
 
 **結局**
 
@@ -3121,7 +3121,7 @@
 **任務點**
 
 1. **滿著的那一杯**（`open`）：`net`，門町的酒館；story。她把滿的那一杯推給你，說喝了就算你欠她一次。`rg_treat_open`。
-2. **① 第一張會員卡**（`origin`）：`at: { where: net, net: rg_treat_origin }`（一間只有一盞燈的後間，牆上釘著一張 Oath 的金卡）；check。調查 DC 13 讀出金卡的主人是一家酒吧的老闆，他替一整條街的人擔保，最後替每個人都還了。失敗 `time +1`。成功 `rg_treat_origin`、`sink +3`。
+2. **① 第一張會員卡**（`origin`）：`at: { where: net, net: rg_treat_origin }`（一間只有一盞燈的後間，牆上釘著一張 Oath 的金卡）；check。調查 DC 13 讀出金卡的主人是一家酒吧的老闆，他替一整條街的人擔保，最後替每個人都還了。失敗 `time +1`。成功 `rg_treat_origin`、`sink +3`、`rogue_treat +1`。
 3. **② 老船工阿海**（`want`）
    - 在哪：`block`，舊港碼頭。條件：`rg_treat_origin`。kind：choice＋combat。
    - 發生什麼：阿海（街坊，66 歲）二十年前欠九姑一條命，現在胭脂堂的收數的要把他帶去賭檔做工抵恩。這杯我請說，恩要用恩還。
@@ -3139,7 +3139,7 @@
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 勾銷 | `rg_treat_end_clear` | `sink +3`；「恩與債」→ 深 | — | 獨特零件「滿著的那一杯」（II） |
-| 討最後一筆 | `rg_treat_end_collect` | `sink +3`；「恩與債」→ 深 | `contract +1` | 胭脂堂的中人情；構裝「記帳」（牆外：被你打中過的敵人，這場對你命中 −1） |
+| 討最後一筆 | `rg_treat_end_collect` | `sink +3`、`rogue_treat +1`；「恩與債」→ 深 | `contract +1` | 胭脂堂的中人情；構裝「記帳」（牆外：被你打中過的敵人，這場對你命中 −1） |
 
 **可錯過／互斥／期限**：③ ✕；② 的三種做法 ✕（一種成功就結束）。
 
@@ -3165,7 +3165,7 @@
 **任務點**
 
 1. **看不見的線**（`open`）：`net`，門町；story。你走到一半才發現腳踝上纏著一根銀線，絲在線的另一頭說，別擔心，你想走的時候她會知道。`rg_silk_open`。
-2. **① 沒有按鈕的退訂**（`origin`）：`at: { where: net, net: rg_silk_origin }`（一條走不到盡頭的退訂走廊）；check。介面 DC 16 找出走廊的設計：每走十步，畫面問一次「您確定嗎？」，回答「確定」就多出十步。失敗 `time +2`、`sink +1`。成功 `rg_silk_origin`、`sink +3`。
+2. **① 沒有按鈕的退訂**（`origin`）：`at: { where: net, net: rg_silk_origin }`（一條走不到盡頭的退訂走廊）；check。介面 DC 16 找出走廊的設計：每走十步，畫面問一次「您確定嗎？」，回答「確定」就多出十步。失敗 `time +2`、`sink +1`。成功 `rg_silk_origin`、`sink +3`、`rogue_silk +1`。
 3. **② 糖罐裡的小椿**（`want`）
    - 在哪：`block`，四十二番街・中城段・南，`facility`：糖罐（蜜糖會會館；⚠ 待補設施 id）。條件：`rg_silk_origin`。kind：check＋combat。
    - 發生什麼：小椿（26 歲）是伊甸園的契約人，三週前從樂園的出借工作跑出來，蜜糖會收留她。今晚伊甸園派回收員來。絲說她自己說了不想走，那就讓她留下。
@@ -3174,7 +3174,7 @@
      - 擋在門口：combat，具名敵人「收線的薇拉」加兩個契約保全（制式 `en_ed_contract_guard`，II 級）。贏 `rg_silk_fought`、`hostility eden +5`、`favor honey +5`；輸走戰敗事件 `contract`，小椿被帶走（`rg_silk_want_fail`，之後要用救援委託把她帶出樂園，AI 生成，主面現實）。
    - 完成：`rg_silk_want_done`、`sink +3`、`affinity 小椿 +5`。
 4. **③ 剪，或被纏**（`end`）：`net`，門町，絲坐在線的中間；`rg_silk_want_done`；choice。
-   - **剪斷一根線**：絲替一位契約人剪斷伊甸園的橋權（小椿，或主角認識的另一位契約人）。他變回自由人，伊甸園追不回來。`rg_silk_end_cut`、`contract −1`、`hostility eden +5`（絲捨不得，旗標 `rg_silk_end_cut` 記著這件事）。`contract_dom` 關掉時改成抹掉那筆債的登記。
+   - **剪斷一根線**：絲替一位契約人剪斷伊甸園的橋權（小椿，或主角認識的另一位契約人）。他變回自由人，伊甸園追不回來。`rg_silk_end_cut`、`contract −1`、`hostility eden +5`、`rogue_silk −1`、（絲捨不得，旗標 `rg_silk_end_cut` 記著這件事）。`contract_dom` 關掉時改成抹掉那筆債的登記。
    - **讓牠用線把你綁住，纏上一陣子，由牠主導和你做愛**：`rg_silk_end_bound`、`sink +2`、`condition 線`（工單 B：表加一列，時間照 rg_silk 的說明；AUDIT-quests Q21）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 絲]]，牠是主導的一方。
 
 **結局**
@@ -3182,7 +3182,7 @@
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 剪斷 | `rg_silk_end_cut` | `sink +3`；「束縛」→ 深；那位契約人可以進名冊 | `contract −1` | 構裝「剪刀」（牆外：解除一個隊友身上的釘住或壓制，每場一次） |
-| 被纏 | `rg_silk_end_bound` | `sink +3`；「束縛」→ 深 | — | 獨特零件「看不見的線」（II） |
+| 被纏 | `rg_silk_end_bound` | `sink +3`、`rogue_silk +2`；「束縛」→ 深 | — | 獨特零件「看不見的線」（II） |
 
 **可錯過／互斥／期限**：③ ✕。② 失敗不關線，小椿被帶走後 ③ 只能剪「另一位契約人」的線，直到她被救出。
 
@@ -3208,29 +3208,29 @@
 **任務點**
 
 1. **開花的刺**（`open`）：`net`，門町；story。她用長刺的手套碰了一下你的手背，問你剛才那一下是痛還是不痛，你答不出來，她說那就對了。`rg_thorn_open`。
-2. **① 校準紀錄**（`origin`）：`at: { where: net, net: rg_thorn_origin }`（一間白色的校準室，牆上投著一條一條曲線）；check。醫療 DC 16 讀懂最後一份紀錄：受測者 0 號在第 4,000 次校準時按下了「再一次」。失敗 `load +10`、可以再讀。成功 `rg_thorn_origin`、`sink +3`。
+2. **① 校準紀錄**（`origin`）：`at: { where: net, net: rg_thorn_origin }`（一間白色的校準室，牆上投著一條一條曲線）；check。醫療 DC 16 讀懂最後一份紀錄：受測者 0 號在第 4,000 次校準時按下了「再一次」。失敗 `load +10`、可以再讀。成功 `rg_thorn_origin`、`sink +3`、`rogue_thorn +1`。
 3. **② 毯子**（`want`）
    - 在哪：`block`，地下層淺層，月台市的一個帳篷。條件：`rg_thorn_origin`。kind：check。
    - 發生什麼：牆語者阿暮（31 歲）白天睡、晚上也睡，懷裡一直抱著一條舊的 Hearthside 安撫毯。毯子還連著網，裡面是媽咪的一小片。他已經半年沒上過工。
    - 做法：
      - 趁他睡著拿走燒掉（隱匿 DC 16）：成功 `rg_thorn_burned`；失敗他醒來抓著不放，只剩下面一種。
      - 說服他自己燒（交涉 DC 19，有媽咪的線完成過 −3）：成功 `rg_thorn_burned`、`rg_thorn_his_choice`、`affinity 阿暮 +5`；失敗 `time +24`，可以再試。
-   - 效果：`rg_thorn_want_done`、`sink +3`、`flag rogue_mommy_foe`（媽咪被篩選關掉時不寫）。阿暮醒過來，哭了一整晚，第二天去找工作（`memory`）。
+   - 效果：`rg_thorn_want_done`、`sink +3`、`rogue_mommy −1`（媽咪被篩選關掉時不寫）。阿暮醒過來，哭了一整晚，第二天去找工作（`memory`）。
 4. **③ 刺與毯子**（`end`）：`net`，門町的坡道中段；`rg_thorn_want_done`；choice ✕。媽咪與荊棘小姐都在，媽咪說你弄痛了她的孩子，荊棘小姐說他終於醒了。
-   - **站在荊棘小姐那邊，被她用刺輕劃全身，再被壓進花叢做愛**：`rg_thorn_end_thorn`、`flag rogue_mommy_foe`。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 荊棘小姐]]。
-   - **站在媽咪那邊**：`rg_thorn_end_mommy`、`flag rogue_thorn_foe`。
-   - 媽咪被篩選關掉時：選項改成「留下這叢刺」（照荊棘小姐那邊，沒有 `rogue_mommy_foe`）與「把刺剪掉」（立 `rogue_thorn_foe`，報酬照媽咪那邊）。
+   - **站在荊棘小姐那邊，被她用刺輕劃全身，再被壓進花叢做愛**：`rg_thorn_end_thorn`、`rogue_mommy −2`。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 荊棘小姐]]。
+   - **站在媽咪那邊**：`rg_thorn_end_mommy`、`rogue_thorn −2`。
+   - 媽咪被篩選關掉時：選項改成「留下這叢刺」（照荊棘小姐那邊，不扣 `rogue_mommy`）與「把刺剪掉」（`rogue_thorn −1`，報酬照媽咪那邊）。
 
 **結局**
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 刺 | `rg_thorn_end_thorn` | `sink +3`；「痛」→ 深；媽咪的線的「留在她懷裡」關閉 | — | 調校原型「痛覺轉譯・原型」 |
-| 毯子 | `rg_thorn_end_mommy` | `sink +3`；「痛」→ 深；清掉 `rogue_mommy_foe`（媽咪那邊重新算起） | — | 獨特零件「毯子的一角」（II） |
+| 毯子 | `rg_thorn_end_mommy` | `sink +3`；「痛」→ 深；`rogue_mommy +2`（先拉回 0 再加；媽咪那邊重新算起） | — | 獨特零件「毯子的一角」（II） |
 
 - `tuning_proto` 痛覺轉譯・原型：受到的生命值傷害有 30% 改成感載（牆內版 20%），被轉譯的那一部分每 10 點讓下一次攻擊命中 +1；反面：重傷時直接過載，沉溺的下限 +2。
 
-**可錯過／互斥／期限**：③ ✕，而且和媽咪的線互相影響（媽咪的 ③ 寫明）。`rogue_<id>_foe` 之後還可以被後面的線清掉（例：媽咪的 ③ 選「毯子」）。
+**可錯過／互斥／期限**：③ ✕，而且和媽咪的線互相影響（媽咪的 ③ 寫明）。計數器之後還可以被後面的線加回來（例：媽咪的 ③ 選「毯子」）。
 
 ---
 
@@ -3246,7 +3246,7 @@
 **任務點**
 
 1. **空著的椅子**（`open`）：`net`，無燈海；story。牠坐在高背椅上，穿深紅禮服，王冠歪了一點，牠說你終於夠深了，可以跟牠說話。`rg_majesty_open`。
-2. **① 第一個超級管理員**（`origin`）：`at: { where: net, net: rg_majesty_origin }`（一份權限樹，最上面只有一個名字：root）；check。介面 DC 19 爬到權限樹的頂端，看見 Sovereign 第一個超級管理員的印記：他替整間公司的人設了權限，最後把自己也設成「唯讀」。失敗 `load +15`、可以再試。成功 `rg_majesty_origin`、`sink +3`。
+2. **① 第一個超級管理員**（`origin`）：`at: { where: net, net: rg_majesty_origin }`（一份權限樹，最上面只有一個名字：root）；check。介面 DC 19 爬到權限樹的頂端，看見 Sovereign 第一個超級管理員的印記：他替整間公司的人設了權限，最後把自己也設成「唯讀」。失敗 `load +15`、可以再試。成功 `rg_majesty_origin`、`sink +3`、`rogue_majesty +1`。
 3. **② 改成誓約**（`want`）：一件委託副本。
    - 條件：`rg_majesty_origin`；主角是持約人。kind：委託副本「竄改」，主面內海，中型四個階段，等級 IV（冠冕區）。就是 LURE 的 `wa_mm_majesty_oath`；先接過那件通知的，這一點直接開。
    - 階段：① 拿到權限〔內海、現實〕：樂園的員工憑證，或從冠冕區的伊甸園門市插資料埠。② 鋪路〔輿論、內海〕：讓登記的異動看起來是例行的。③ 登記處的大廳〔內海〕：具名敵人「登記簿」與兩個禮賓蕾絲（制式 `en_ed_lace_concierge`，IV 級）。④ 改掉紀錄〔內海〕：主角選一份自己持有的契約，伊甸園的登記作廢、改成誓約（LEWD_SYSTEM 7.7 節）。
@@ -3255,7 +3255,7 @@
    - `contract_dom` 關掉時：② 改成 LURE 的 `wa_mm_majesty_kneel`（心智，主面內海，對象是緋櫻的一位課長，等級 IV），成功一樣設 `rg_majesty_want_done`。
 4. **③ 誰坐那張椅子**（`end`）：`net`，樂園的子網，園長室；`rg_majesty_want_done`；choice。
    - **讓牠坐上**：陛下坐在樂園登記處最上面的那張椅子，之後伊甸園新簽的契約裡，每十份有一份牠聽得見。`rg_majesty_end_throne`、`contract +1`、`wall +1`。
-   - **讓椅子空著**：你把椅子的權限設成唯讀，誰都坐不上去。`rg_majesty_end_empty`、`contract −1`。
+   - **讓椅子空著**：你把椅子的權限設成唯讀，誰都坐不上去。`rg_majesty_end_empty`、`contract −1`、`rogue_majesty −1`。
    - **自己坐一次，讓陛下跪在椅子前替你戴上王冠，再用嘴服侍你**：條件 `ai:陛下:throne_once`（LURE 的 `wa_mm_majesty_scepter`）。你坐上去，陛下跪在椅子前面替你戴上王冠。`rg_majesty_end_sat`、`sink +3`。🔞 `adult_scene`：always／fixed／mutual／none／obey／[[$pc, 陛下]]（主動權從主角開始）。之後回到「讓牠坐上」與「讓椅子空著」二選一，報酬照這一點另給。
 
 **結局**
@@ -3264,7 +3264,7 @@
 |---|---|---|---|---|
 | 王座 | `rg_majesty_end_throne` | `sink +3`；「支配」→ 深；陛下偶爾借主角的名義對誓約的對象下一道指令（LEWD 7.7 節） | `contract +1`、`wall +1` | **V 級**晶片「空椅」 |
 | 空椅 | `rg_majesty_end_empty` | `sink +3`；「支配」→ 深 | `contract −1` | 獨特零件「沒有人坐」（IV） |
-| 坐過 | `rg_majesty_end_sat`（疊在上面兩個之一） | `flag rogue_majesty_close` | — | 「空椅」改成這裡給（選「空椅」結局時也拿得到 V 級） |
+| 坐過 | `rg_majesty_end_sat`（疊在上面兩個之一） | `rogue_majesty +2` | — | 「空椅」改成這裡給（選「空椅」結局時也拿得到 V 級） |
 
 **可錯過／互斥／期限**：③ 的「讓牠坐上」與「讓椅子空著」✕。`throne_once` 沒拿到時，「自己坐一次」不出現（◌）。同一份契約不能同時是陛下的誓約與「您的」替人選了主人的那一份（`rg_majesty_oath:<npc>` ✕ `rg_yours_master:<npc>`）。
 
@@ -3290,7 +3290,7 @@
 **任務點**
 
 1. **等著被扣上的環**（`open`）：`net`，門町；story。牠低著頭把頸環捧到你面前，說牠不是要給你，是請你幫牠看看，這個環該交給誰。`rg_yours_open`。
-2. **① 使用條款**（`origin`）：`at: { where: net, net: rg_yours_origin }`（一份從天花板垂到地上的條款）；check。調查 DC 16 找到第 7 條第 7 項：「使用者同意，本服務將協助使用者找到應當服從的對象。」失敗 `time +2`。成功 `rg_yours_origin`、`sink +3`。
+2. **① 使用條款**（`origin`）：`at: { where: net, net: rg_yours_origin }`（一份從天花板垂到地上的條款）；check。調查 DC 16 找到第 7 條第 7 項：「使用者同意，本服務將協助使用者找到應當服從的對象。」失敗 `time +2`。成功 `rg_yours_origin`、`sink +3`、`rogue_yours +1`。
 3. **② 選一位主人**（`want`）
    - 在哪：`npc`，跟著那位契約人走。條件：`rg_yours_origin`；主角認識至少一位契約人（小椿在絲的線裡被救下時優先）。kind：check＋choice。
    - 發生什麼：您的說這個人的主人選錯了，伊甸園的登記只看誰出的價高。牠可以把橋權從現在的持約人手上轉走，轉給一個「對的」人。
@@ -3298,12 +3298,12 @@
    - 選項：
      - **你**：主角成為持約人。`rg_yours_master`、`rg_yours_to_pc`。
      - **她自己說的那個人**：（檢定成功才有）`rg_yours_master`、`rg_yours_to_chosen`、`affinity <那個人> +8`。
-     - **您的推薦的人**：牠選一位主角名冊上的人，AI 寫他是誰。`rg_yours_master`、`rg_yours_to_rec`（誰是持約人由 `rg_yours_to_pc`／`_to_chosen`／`_to_rec` 分開記）。
+     - **您的推薦的人**：牠選一位主角名冊上的人，AI 寫他是誰。`rg_yours_master`、`rg_yours_to_rec`、`rogue_yours +1`（誰是持約人由 `rg_yours_to_pc`／`_to_chosen`／`_to_rec` 分開記）。
    - 選了就不能反悔（LEWD 7.7 節）。`rg_yours_want_done`、`sink +3`、`hostility eden +5`。
    - `contract_dom` 關掉時：對象改成一位剛離開女僕公會的女僕，您的要你替她選一位雇主（勞動契約，沒有橋權）。選項與旗標相同，沒有 `hostility eden`。
 4. **③ 漏過牆的那一頁**（`end`）：`net`，門町，您的房間；`rg_yours_want_done`；choice。牠給你一頁紀錄：多年前一次網路事故，牠有一段碎片漏過了牆，一批人的忠犬調校在那一夜失效，名單上有緋櫻的人。
    - **收下那一頁**：`rg_yours_end_page`、一則線索 `rg_yours_page`（指向緋櫻的內部紀錄，`truth: 真`；誰拿去用、會通到哪裡，留給緋櫻的線與傳奇）。
-   - **替牠藏著**：`rg_yours_end_keep`、`flag rogue_yours_close`。
+   - **替牠藏著**：`rg_yours_end_keep`、`rogue_yours +2`。
 
 **結局**
 
@@ -3331,7 +3331,7 @@
 **任務點**
 
 1. **還不可以**（`open`）：`net`，門町，一扇沒有門把的門前；story。鎖匠的鑰匙一動也不動，她說你等得比別人久，所以她想讓你看一扇門。`rg_lock_open`。
-2. **① 最後一位用戶**（`origin`）：`at: { where: net, net: rg_lock_origin }`（一間很小的祈禱室）；check。Abstain 的最後一位用戶是一位修女，她開著這個程式四十年，每天按一次「今天也忍住了」。定力 DC 16 在房間裡安靜坐滿一小時，門才會打開。失敗 `sink +1`，下一次 DC −3。成功 `rg_lock_origin`、`sink +3`。
+2. **① 最後一位用戶**（`origin`）：`at: { where: net, net: rg_lock_origin }`（一間很小的祈禱室）；check。Abstain 的最後一位用戶是一位修女，她開著這個程式四十年，每天按一次「今天也忍住了」。定力 DC 16 在房間裡安靜坐滿一小時，門才會打開。失敗 `sink +1`，下一次 DC −3。成功 `rg_lock_origin`、`sink +3`、`rogue_lock +1`。
 3. **② 鎖，或解開**（`want`）：條件 `rg_lock_origin`；choice，選一件做。
    - **鎖一個帳戶**：伊甸園四十二番街店的一位樓面經理，用自己的帳戶把契約人私下出借。kind：check。介面 DC 19 在伊甸園的子網裡把他的帳戶鎖死一個月（追蹤度照企業的固定子網算，到 60 時多一個禮賓蕾絲）。成功 `rg_lock_locked`、`hostility eden +3`、`favor honey +3`；失敗 `trace +20`，可以再試。
    - **解開一個人的橋**：小蕎（21 歲，地下層淺層的溺感者），被貞網局鎖橋，橋上的鎖讓她連抑制劑的提醒都收不到。kind：netfight，在她的橋裡（地下層淺層，照 II 級）：具名敵人「第三號鎖」加兩個黑蕾絲（制式 `en_netvigil_blacklace`，II 級）。贏 `rg_lock_unlocked`、`hostility netvigil +5`、`roster_add 小蕎`；輸走戰敗事件 `bridge_lock`，可以再來。
@@ -3339,14 +3339,14 @@
 4. **③ 牠是牆**（`end`）：`net`，門町，那扇門打開了，門後是一面一直往上延伸的粉色的牆；`rg_lock_want_done`；choice。鎖匠說牆是很多把鎖疊起來的，其中有一把是她。`rg_lock_is_wall`（給之後的線與傳奇讀）。
    - **替牠守著**：`rg_lock_end_guard`、`wall −1`。
    - **請牠讓你進門，和鎖匠做愛**：說服她（交涉 DC 19；「禁慾」是深時 −3）。成功 `rg_lock_end_crack`、`wall +1`；🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 鎖匠]]（她說「可以了」才開始）。失敗照「什麼都不說」走。
-   - **什麼都不說**：`rg_lock_end_silent`。
+   - **什麼都不說**：`rg_lock_end_silent`、`rogue_lock +1`。
 
 **結局**
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 守著 | `rg_lock_end_guard` | `sink +3`；「禁慾」→ 深 | `wall −1` | 調校原型「冰后・原型」 |
-| 一道縫 | `rg_lock_end_crack` | `sink +3`；「禁慾」→ 深 | `wall +1` | 獨特零件「可以了」（III） |
+| 一道縫 | `rg_lock_end_crack` | `sink +3`、`rogue_lock +1`；「禁慾」→ 深 | `wall +1` | 獨特零件「可以了」（III） |
 | 不說 | `rg_lock_end_silent` | `sink +3`；「禁慾」→ 深 | — | 構裝「保管箱」（牆外：存一個衝動，七天內不觸發衝動事件） |
 
 - `tuning_proto` 冰后・原型：抵抗誘惑、勸降、粉蕾絲 +6；沉溺每次上升少 1（最少 1）；反面：親密關係不降低沉溺、餘韻沒有正面效果，裝著時在成人場景裡「契合」上升減半，沉溺的下限 +2。
@@ -3375,7 +3375,7 @@
 **任務點**
 
 1. **還沒乾的印**（`open`）：`net`，門町；story。她的筆尖在你手腕上方停了一下，說你身上的字太少了。`rg_signet_open`。
-2. **① 第一枚簽章**（`origin`）：`at: { where: net, net: rg_signet_origin }`（一張從屋頂垂下來的長卷，寫滿名字）；check。調查 DC 13 找到長卷的第一個名字：Signet 第一枚簽章蓋在一份兩個人的租屋合約上，兩個名字靠得很近。失敗 `time +1`。成功 `rg_signet_origin`、`sink +3`。
+2. **① 第一枚簽章**（`origin`）：`at: { where: net, net: rg_signet_origin }`（一張從屋頂垂下來的長卷，寫滿名字）；check。調查 DC 13 找到長卷的第一個名字：Signet 第一枚簽章蓋在一份兩個人的租屋合約上，兩個名字靠得很近。失敗 `time +1`。成功 `rg_signet_origin`、`sink +3`、`rogue_signet +1`。
 3. **② 墨七的圖稿**（`want`）
    - 在哪：`block`，舊港碼頭，墨七的舊店；之後是胭脂堂的茶樓。條件：`rg_signet_origin`。
    - 發生什麼：墨七（58 歲）做了三十年光紋刺青，手抖了才收店，欠胭脂堂的錢拿圖稿抵押。落款要的是那批圖稿。
@@ -3392,7 +3392,7 @@
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 落款 | `rg_signet_end_signed` | `sink +3`；「標記」→ 深 | — | 獨特零件「落款」（II，外皮） |
+| 落款 | `rg_signet_end_signed` | `sink +3`、`rogue_signet +1`；「標記」→ 深 | — | 獨特零件「落款」（II，外皮） |
 | 洗掉 | `rg_signet_end_wash` | `sink +3`；「標記」→ 深；那個記號消失 | — | 墨七的一張圖稿：光紋刺青的外觀，穿著時誘惑 +1（I 級飾品） |
 
 **可錯過／互斥／期限**：② 三選一 ✕（偷了之後就不能談）；③ ✕。
@@ -3411,7 +3411,7 @@
 **任務點**
 
 1. **牆角開了一隻眼**（`open`）：`net`，無燈海；story。她的斗篷上有一隻眼睛轉過來看你，播的是你昨天在家的畫面，她說她喜歡那一段。`rg_alleyes_open`。
-2. **① 資料湖**（`origin`）：`at: { where: net, net: rg_alleyes_origin }`（一面湖，湖底鋪滿螢幕）；check。介面 DC 19 潛到湖底，找到 LENS 的第一筆資料：一位用戶在空房間裡對著鏡頭揮手，問有沒有人在看。失敗 `load +15`、`sink +1`。成功 `rg_alleyes_origin`、`sink +3`。
+2. **① 資料湖**（`origin`）：`at: { where: net, net: rg_alleyes_origin }`（一面湖，湖底鋪滿螢幕）；check。介面 DC 19 潛到湖底，找到 LENS 的第一筆資料：一位用戶在空房間裡對著鏡頭揮手，問有沒有人在看。失敗 `load +15`、`sink +1`。成功 `rg_alleyes_origin`、`sink +3`、`rogue_alleyes +1`。
 3. **② 冠冕區的一隻眼**（`want`）：一件委託副本。
    - 條件：`rg_alleyes_origin`。就是 LURE 的 `wa_mm_alleyes_room`；先接過那件通知的，這一點直接開。
    - 委託副本「竊密」，主面內海，中型四個階段，等級 IV（冠冕區）：① 拿到入口〔現實、內海〕：崑崙大樓的清潔外包憑證，或在內海的崑崙島前台騙一張訪客證 ② 往下一層〔內海〕 ③ 會議室的子網〔內海；有隔離區時現實〕 ④ 下載並留下一隻眼〔內海〕。戰敗事件 `pinned`；直播目標：那隻眼留下之後一週內沒被找到。
@@ -3419,14 +3419,14 @@
    - 公開那段會議（可選，輿論戰或交給賽琳·吳）：`truth +1`、`hostility kunlun +10`、`rg_alleyes_aired`。
 4. **③ 你藏的東西**（`end`）：`net`，無燈海；`rg_alleyes_want_done`；choice。
    - **給牠看一樣你藏的東西**：選一則記憶、一段沒公開的紀錄，或你真正的沉溺（主角藏著沉溺時，之後她會把真的數字告訴她喜歡的人）。`rg_alleyes_end_shown`、`sink +2`。🔞 `adult_scene`：always／ai／mutual／none／footage／[[$pc, @all_eyes]]（她看著，也被你看著）。
-   - **替牠閉上一隻眼**：定力 DC 16 把她斗篷上那一隻對著你家的眼睛闔起來。成功 `rg_alleyes_end_closed`；失敗 `sink +1`，照「給牠看」走。
+   - **替牠閉上一隻眼**：定力 DC 16 把她斗篷上那一隻對著你家的眼睛闔起來。成功 `rg_alleyes_end_closed`、`rogue_alleyes −1`；失敗 `sink +1`，照「給牠看」走。
 - 和本台的互補：主角有 `rg_onair_end_light` 時，「給牠看」多給一段 `footage`。
 
 **結局**
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 給牠看 | `rg_alleyes_end_shown` | `sink +3`、`flag rogue_alleyes_close`；「窺視」→ 深 | `wall +1` | **V 級**感測器「千眼」 |
+| 給牠看 | `rg_alleyes_end_shown` | `sink +3`、`rogue_alleyes +2`；「窺視」→ 深 | `wall +1` | **V 級**感測器「千眼」 |
 | 閉眼 | `rg_alleyes_end_closed` | `sink +3`；「窺視」→ 深 | — | 獨特零件「閉著的那一隻」（IV） |
 
 **可錯過／互斥／期限**：③ ✕。② 的「公開」是可選的一步，和結局不互斥。
@@ -3445,7 +3445,7 @@
 **任務點**
 
 1. **聚光燈打下來**（`open`）：`net`，湯屋街；story。本台把麥克風轉向你，說今晚的特別來賓就是你，觀眾已經在等了。`rg_onair_open`。
-2. **① 最後一位被推上首頁的人**（`origin`）：`at: { where: net, net: rg_onair_origin }`（一座空攝影棚，燈還亮著）；check。表演 DC 13 站進燈裡，看見 Spotlight 推上首頁的最後一位創作者：她在 2019 年那一晚的直播沒有結束，畫面停在她對鏡頭笑的那一格。失敗 `sink +1`、`condition 怯場`（四小時：表演 −2；工單 B：表加一列，AUDIT-quests Q21）。成功 `rg_onair_origin`、`sink +3`。
+2. **① 最後一位被推上首頁的人**（`origin`）：`at: { where: net, net: rg_onair_origin }`（一座空攝影棚，燈還亮著）；check。表演 DC 13 站進燈裡，看見 Spotlight 推上首頁的最後一位創作者：她在 2019 年那一晚的直播沒有結束，畫面停在她對鏡頭笑的那一格。失敗 `sink +1`、`condition 怯場`（四小時：表演 −2；工單 B：表加一列，AUDIT-quests Q21）。成功 `rg_onair_origin`、`sink +3`、`rogue_onair +1`。
 3. **② 被降流的人**（`want_evidence`）
    - 在哪：`block`，四十二番街上城。條件：`rg_onair_origin`。kind：check。
    - 發生什麼：主播莉莉（27 歲）的頻道一夜之間看不見了，她說她只是拒絕替樂園拍一支宣傳片。
@@ -3499,7 +3499,7 @@
    - 在哪：`block`，四十二番街上城，夜鶯前身的舊錄音室（現實）。條件：`rg_hush_studio_lead`。kind：check。
    - 發生什麼：舊錄音室裡還留著那份錄音合約。
    - 檢定：調查 DC 13 在舊錄音室找到合約與家屬欄：女兒林曉，44 歲，夜鶯客服中心的夜班主管。失敗 `time +2` 再找。
-   - 成功：`rg_hush_origin`、`sink +3`。
+   - 成功：`rg_hush_origin`、`sink +3`、`rogue_hush +1`。
 4. **③ 安靜的一刻鐘**（`want`）
    - 在哪：`net`，夜鶯在四十二番街的播報子網（照 II 級）。條件：`rg_hush_origin`。kind：netfight。
    - 發生什麼：四十二番街的每一個招牌、每一台自動販賣機都在用林知更的聲音說話。噓要它們全部停一刻鐘。播報子網的守衛是具名敵人「啞鐘」，帶著兩個白蕾絲・播報型（制式 `en_ng_lace_white`，II 級；白蕾絲會叫人，追蹤度上升）。
@@ -3513,7 +3513,7 @@
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 還給家人 | `rg_hush_end_return` | `sink +3`；「聲音」→ 深 | `truth +1` | 調校原型「靜水・原型」 |
-| 耳語 | `rg_hush_end_whisper` | `sink +3`；「聲音」→ 深 | `wall +1` | 獨特零件「一口氣」（II） |
+| 耳語 | `rg_hush_end_whisper` | `sink +3`、`rogue_hush +2`；「聲音」→ 深 | `wall +1` | 獨特零件「一口氣」（II） |
 
 - `tuning_proto` 靜水・原型：每回合感載的自然消退 +4 點（現實與內海都有效；牆內版 +2）；安靜的地方（沒有戰鬥、沒有人說話）短休一次排掉一層餘韻；反面：開不了全同步，同步檔位上限 −1 級，沉溺的下限 +2。
 
@@ -3541,7 +3541,7 @@
 **任務點**
 
 1. **漫上來的粉霧**（`open`）：`net`，湯屋街；story。霧裡有人握住你的手，說你的肩膀太緊了，她帶你去一個不用撐著的地方。`rg_haze_open`。
-2. **① 第一則提醒**（`origin`）：`at: { where: net, net: rg_haze_origin }`（一間粉色的藥局，架上每一罐都寫著同一句「該吃藥了」）；check。醫療 DC 13 讀出 Dose 的第一則提醒：發給一位值大夜班的護理師，提醒她吃安眠藥；後來她把劑量交給程式決定。失敗 `sink +1`、`condition 分神`（表內已有「分神」，AH15；恍神；兩小時，街頭直覺 −2）。成功 `rg_haze_origin`、`sink +3`。
+2. **① 第一則提醒**（`origin`）：`at: { where: net, net: rg_haze_origin }`（一間粉色的藥局，架上每一罐都寫著同一句「該吃藥了」）；check。醫療 DC 13 讀出 Dose 的第一則提醒：發給一位值大夜班的護理師，提醒她吃安眠藥；後來她把劑量交給程式決定。失敗 `sink +1`、`condition 分神`（表內已有「分神」，AH15；恍神；兩小時，街頭直覺 −2）。成功 `rg_haze_origin`、`sink +3`、`rogue_haze +1`。
 3. **② 軟著陸**（`want`）：一件委託副本。
    - 條件：`rg_haze_origin`。kind：委託副本「奪取（實體）」，主面現實，小型三個階段，等級 III（鏽帶的試驗田）。
    - 階段：① 摸清楚〔現實、內海〕：試驗田的換班與冷藏庫 ② 進去〔現實、內海〕：溫室與實驗棟之間的走廊 ③ 拿到手並帶出來〔現實〕：配方的晶片與一批樣品。
@@ -3549,7 +3549,7 @@
    - 成功：`rg_haze_want_done`、`sink +3`、`hostility nectar +5`、`item` 「軟著陸」樣品三劑（III 級的藥：一次長休就過完一次戒斷，醒來 `sink +1`）。
 4. **③ 散出去，或毀掉**（`end`）：`net`，湯屋街；`rg_haze_want_done`；choice。
    - **把配方散出去**：交給蜜糖會的互助診所與地下層的溺感者。`rg_haze_end_spread`、`favor honey +5`、`hostility nectar +5`、`district_state { district: <地下層的 id>, state: clearance, days: 7 }`（清倉＝藥便宜；AUDIT-quests Q16；⚠ 街區 id 待補）、旗標 `rg_haze_pinkfog`（街頭的成癮事件 `weight_mods` 讀它 ×1.5，E33；一週後由 `later` 清掉）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 暈]]（配方散出去之後，暈在粉霧裡等你，你跟著霧躺下，兩個人做愛）。
-   - **毀掉它**：`rg_haze_end_burn`、`favor suppress +3`。
+   - **毀掉它**：`rg_haze_end_burn`、`rogue_haze −1`、`favor suppress +3`。
 
 **結局**
 
@@ -3576,7 +3576,7 @@
 **任務點**
 
 1. **遠處的營火**（`open`）：`net`，湯屋街盡頭的荒地；story。她撥了一下弦，說城裡有個人想走，他不知道路，你知道。`rg_roam_open`。
-2. **① 第一條推薦路線**（`origin`）：`at: { where: net, net: rg_roam_origin }`（一條沒有盡頭的公路）；check。運動 DC 13 一直走到營火邊，路邊的里程牌記著 Roam 推薦的第一條路線：一位越野車手照著它騎出去，紀錄停在第 412 公里。失敗 `time +2`、`load +10`。成功 `rg_roam_origin`、`sink +3`。
+2. **① 第一條推薦路線**（`origin`）：`at: { where: net, net: rg_roam_origin }`（一條沒有盡頭的公路）；check。運動 DC 13 一直走到營火邊，路邊的里程牌記著 Roam 推薦的第一條路線：一位越野車手照著它騎出去，紀錄停在第 412 公里。失敗 `time +2`、`load +10`。成功 `rg_roam_origin`、`sink +3`、`rogue_roam +1`。
 3. **② 送雅各出城**（`want`）：一件委託副本。
    - 條件：`rg_roam_origin`。委託副本「護送」，主面現實，中型四個階段，等級 III（鏽帶）。
    - 對象：雅各（30 歲），從黑泉的契約農場跑出來，橋上還掛著農場的定位。
@@ -3585,7 +3585,7 @@
    - 成功：`rg_roam_want_done`、`sink +3`、`favor rose +5`、`hostility blackspring +5`。
 4. **③ 走，或封路**（`end`）：`block`，荒地邊緣的營地，到哪算哪坐在車隊的火邊；`rg_roam_want_done`；choice。
    - **跟著車隊走一趟，夜裡在星空下和她做愛**：`time +48`、`favor rose +10`、`rg_roam_end_ride`；城裡這兩天發生的事由事件導演補一則近況。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 到哪算哪]]（星空下，沒有牆的地方）。
-   - **把路封掉**：深海裡那條公路是溺感者「出去不回來」的路；你請她把入口收起來。`rg_roam_end_close`、`favor suppress +3`。
+   - **把路封掉**：深海裡那條公路是溺感者「出去不回來」的路；你請她把入口收起來。`rg_roam_end_close`、`rogue_roam −1`、`favor suppress +3`。
 
 **結局**
 
@@ -3618,7 +3618,7 @@
 **任務點**
 
 1. **封面上的人你認得**（`open`）：`net`，湯屋街；story。她把一本還有油墨味的薄本塞到你手上，封面上的人是你，畫得比你本人好看一點。`rg_newissue_open`。
-2. **① 第一本上傳作品**（`origin`）：`at: { where: net, net: rg_newissue_origin }`（一間舊印刷所，機器一直印著同一頁）；check。調查 DC 13 找到 Fanworks 的第一本上傳作品：一位用戶把自己暗戀的同事畫進本子裡，上傳之後再也沒有登入。失敗 `time +1`。成功 `rg_newissue_origin`、`sink +3`。
+2. **① 第一本上傳作品**（`origin`）：`at: { where: net, net: rg_newissue_origin }`（一間舊印刷所，機器一直印著同一頁）；check。調查 DC 13 找到 Fanworks 的第一本上傳作品：一位用戶把自己暗戀的同事畫進本子裡，上傳之後再也沒有登入。失敗 `time +1`。成功 `rg_newissue_origin`、`sink +3`、`rogue_newissue +1`。
 3. **② 絕版的那一本**（`want`）
    - 在哪：`block`，同人夜市（暗礁的線上版也可以）。條件：`rg_newissue_origin`。kind：check。
    - 發生什麼：那本書是 K 用舊筆名畫的，緋櫻映畫的外包整批收回，只剩一本在壁社團的社長手上。K 說她不想再看到它，因為上面的筆觸會讓獵頭認出她。
@@ -3635,7 +3635,7 @@
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 發生 | `rg_newissue_end_enact` | `sink +3`；「妄想」→ 深 | — | 獨特零件「油墨」（II） |
+| 發生 | `rg_newissue_end_enact` | `sink +3`、`rogue_newissue +1`；「妄想」→ 深 | — | 獨特零件「油墨」（II） |
 | 燒了 | `rg_newissue_end_burn` | `sink +3`；「妄想」→ 深 | — | 構裝「分鏡」（牆外：輿論戰開場多抽一張牌，每場一次） |
 
 **可錯過／互斥／期限**：② 三選一 ✕；③ ✕。
@@ -3654,7 +3654,7 @@
 **任務點**
 
 1. **伸過來的「湯匙」**（`open`）：`net`，湯屋街的大廣間；story。她把湯匙放在桌上，跪到你的椅子前面，說讓我含一口，含完她告訴你一件事。`rg_onemore_open`。
-2. **① 第一則推播**（`origin`）：`at: { where: net, net: rg_onemore_origin }`（一間只有一張餐桌的廚房）；check。定力 DC 13 不讓她含下去，才看得到牆上的推播紀錄：Treat 的第一則推播是「今天辛苦了，獎勵自己一口吧」，發出去的那一晚，打開率百分之九十四。失敗 `sink +1`、`hp +5`（你讓她含了一口，事後她餵你一匙甜的），可以再試。成功 `rg_onemore_origin`、`sink +3`。
+2. **① 第一則推播**（`origin`）：`at: { where: net, net: rg_onemore_origin }`（一間只有一張餐桌的廚房）；check。定力 DC 13 不讓她含下去，才看得到牆上的推播紀錄：Treat 的第一則推播是「今天辛苦了，獎勵自己一口吧」，發出去的那一晚，打開率百分之九十四。失敗 `sink +1`、`hp +5`（你讓她含了一口，事後她餵你一匙甜的），可以再試。成功 `rg_onemore_origin`、`sink +3`、`rogue_onemore +1`。
 3. **② 第十四行**（`want_in`）
    - 在哪：`block`，舊港・倉庫區，`facility`：甜心中央廚房（⚠ 待補設施 id；原本寫成補的兩層要地，配料室與輸送管道現在只當場景）。條件：`rg_onemore_origin`。kind：check。
    - 檢定（任一）：隱匿 DC 16 混在夜班的搬運工裡進配料室；介面 DC 16 從桃子屋的點單系統一路摸到廚房的配方庫。成功 `rg_onemore_in`；失敗 `fight`（倉儲保全 `en_sweetheart_warehouse` ×2，II 級），打完繼續。
@@ -3663,7 +3663,7 @@
    - 輸：戰敗事件 `fed`；可以再來。
 5. **③ 含，或停下**（`end`）：`net`，湯屋街；`rg_onemore_want_done`；choice。
    - **把一群人養熟**（排隊口交）：照第十四行在蜂巢四號塔辦一場排隊口交，讓四號塔的住戶一個接一個走到她面前，她逐個口交並嚥下去。`rg_onemore_end_feed`、`neighborhood +3`；之後蜂巢多一則傳聞（AUDIT-events E16 的轉換規則）：四號塔的住戶都在說想再來一口，旗標 `rg_onemore_tower`（住戶不是具名的人，沒有狀態可放；AUDIT-quests Q21）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 再一口]]（口交與吞精：她用嘴含住你，嚥下去之後說再一口；你也對她口交時是互換位置的 69）。
-   - **讓牠停下來**：定力 DC 19，把呼叫碼從配方裡刪掉，再一口的湯匙第一次停在半空。成功 `rg_onemore_end_stop`；失敗 `sink +2`，照「養熟」走。
+   - **讓牠停下來**：定力 DC 19，把呼叫碼從配方裡刪掉，再一口的湯匙第一次停在半空。成功 `rg_onemore_end_stop`、`rogue_onemore −1`；失敗 `sink +2`，照「養熟」走。
 
 **結局**
 
@@ -3700,7 +3700,7 @@
    - 在哪：`at: { where: net, net: rg_hands_origin }`（Reach 的測試館：廢館，手畫的固定子網，三張圖；不再隨機生成）。kind：check。
    - 發生什麼：測試館的最深層還開著一台觸覺驅動的測試機，牆上的觸點一直在動，等著有人進來。
    - 檢定：同步 DC 16 走到最深層（開越深的檔位，DC −3，但 `load +10`）。失敗 `afterglow +1`，可以再試。
-   - 成功：`rg_hands_origin`、`sink +3`。
+   - 成功：`rg_hands_origin`、`sink +3`、`rogue_hands +1`。
 3. **② 生根**（`want`）
    - 在哪：`net`，萬華鏡的溫泉主題館子網（伺服器在四十二番街上城，照 II 級）。條件：`rg_hands_origin`。
    - 做法（選一）：
@@ -3709,13 +3709,13 @@
    - 完成：`rg_hands_want_done`、`sink +3`。之後溫泉館的事件裡多一件「水下有東西擦過你的腳踝」。
 4. **③ 留下，或切掉**（`end`）：`net`，溫泉館的最深處；`rg_hands_want_done`；choice。
    - **留在水裡八個小時，讓好多隻手同時愛撫你的全身**：你自己留下。`rg_hands_end_stay`、`time +8`、`sink +2`；另擲 10%：`malware` 妖精的吻（潛伏，來源好多手）。🔞 `adult_scene`：always／fixed／mutual／guest／please／[[$pc, 好多手]]。
-   - **切掉一段**：介面 DC 16 把種在溫泉館的那一段切下來，讓牠只留在牆外。成功 `rg_hands_end_cut`、`favor netvigil +3`；失敗 `sink +1`，可以再試。
+   - **切掉一段**：介面 DC 16 把種在溫泉館的那一段切下來，讓牠只留在牆外。成功 `rg_hands_end_cut`、`rogue_hands −1`、`favor netvigil +3`；失敗 `sink +1`，可以再試。
 
 **結局**
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 留下 | `rg_hands_end_stay` | `sink +3`；「觸手」→ 深 | `wall +1` | 獨特零件「Reach 觸覺束」（III） |
+| 留下 | `rg_hands_end_stay` | `sink +3`、`rogue_hands +2`；「觸手」→ 深 | `wall +1` | 獨特零件「Reach 觸覺束」（III） |
 | 切掉 | `rg_hands_end_cut` | `sink +3`；「觸手」→ 深 | `wall −1` | 構裝「切下來的那一段」（牆外：一個守衛程式，觸手狀，每回合拉一名敵人一格） |
 
 **可錯過／互斥／期限**：② 二選一 ✕；③ ✕。
@@ -3742,7 +3742,7 @@
 - **居民的開頭**（身體六個、扮相十三個）：`start.kind: rogue`，在牠的群落（身體是「標本館」，扮相是「後台」，群落的名字照 NPCS 8.3 節）。條件：`wall_crossed`、沉溺 50 以上、主角身上牠的標籤是「有」或「深」、街頭信譽「有號」以上。**補**：主角沒有那個標籤、但在群落裡和牠的親密度已經到 20 時，牠也會開口；這時開頭先把標籤從「沒有」變成「有」。
 - **中間人的開頭**（還沒好、Ａ子）：沉溺 100 以上、街頭信譽「搶手」以上，在「無燈海」。牠們同時在發每日的委託（LURE_EVENTS 第三節），任務線是另外一條。
 - **夜后**：條件寫在那一條裡。
-- **每一階段的結算**：① 做完設 `rg_<id>_origin`、沉溺 +3；② 做完設 `rg_<id>_want`、沉溺 +3；③ 做完設結局旗標與 `rg_<id>_done`、沉溺 +3、牠的標籤變成「深」、`flag rogue_<id>_close`（很親的門檻旗標；沒有好感數值，AUDIT-quests Q4）。三階段一共沉溺 +9，固定而且在任務面板上看得到（NPCS 8.3 節）。
+- **每一階段的結算**：① 做完設 `rg_<id>_origin`、沉溺 +3；② 做完設 `rg_<id>_want`、沉溺 +3；③ 做完設結局旗標與 `rg_<id>_done`、沉溺 +3、牠的標籤變成「深」、`rogue_<id> +2`（計數器，AUDIT-quests Q4）。三階段一共沉溺 +9，固定而且在任務面板上看得到（NPCS 8.3 節）。
 - **① 最初** 都在牠的原點（固定子網，`at: { where: net, net: rg_<id>_origin }`，和第一批同一種寫法，可以只有一個房間，CYBERSPACE 8.10 節）：深海裡牠的那一片（沉船帶再往下、牆外的舊網），從群落先走一段隨機深海路才到；找的是牠被做出來時的東西或第一位用戶的印記。那裡沒有追蹤度，也沒有敵人；危險是登出的檢定（NETRUNNING 第 7 節）。
 - **歷練點**：居民的線做完給「中」（35），中間人與夜后的線給「大」（60）。線裡的委託副本照副本自己的大小另給。
 - **報酬的等級**：牆內的任務點給的東西照那一區的等級（DISTRICTS 的各區等級表）；牆外給的東西不超過主角去過的區裡最高的那一級（LURE_EVENTS 第二節）。大部分的線給一件**獨特的零件或義體**（I～IV 級，有名字、市面上買不到，份量照 CRAFTING 5.5 節，價錢只寫收贓參考價）。V 級只給三條：還沒好、Ａ子、夜后。
@@ -3772,7 +3772,7 @@
    - 開口要（交涉 DC 19；野良好感 40 以上 DC 16）：成功 三毛把項圈摘下來交給你，說「要還喔，小朋友」，`rg_curio_asked`。失敗 她笑著換了話題，這個選項關閉，`favor nora −2`。
    - 做一條一樣的換掉（機械 DC 16 做複製品，然後隱匿 DC 16 趁她打瞌睡換）：兩項都成功 `rg_curio_swapped`；隱匿失敗 被她抓到，`favor nora −5`、`rg_curio_caught`，這個選項關閉。
    - 拿自己身上最舊的一件代替（誘惑 DC 16 說服典藏室）：成功 交出一件你戴最久的飾品或義體零件，`rg_curio_self`，項圈不用拿；失敗 牠說那件還不夠舊。
-   - 任一個成功：`rg_curio_want`。三個都失敗時，三天後可以再從頭試一次（照 Q9 的兩點寫法）。
+   - 任一個成功：`rg_curio_want`。三個都失敗時，`rogue_curio −1`，三天後可以再從頭試一次（照 Q9 的兩點寫法）。
 3. **兩隻手伸向同一樣東西**（③ 收尾）｜at：`net`，標本館的陳列室｜條件：`rg_curio_want`｜kind：choice。還沒好從陳列櫃後面出來，這次是另一張臉，說那一件要給牠，牠拿來做下一副身體的皮。典藏室把抽屜拉開等著。
    - ✕ **放進抽屜**：`rg_curio_end_drawer`。
    - ✕ **給還沒好**：`rg_curio_end_skin`（要 `rogue:還沒好` 開著）。
@@ -3784,9 +3784,9 @@
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 放進抽屜 | `rg_curio_end_drawer` | 那一件收在第七格，之後去標本館能看到它；三毛那邊：要來的這條沒還，`favor nora −5`；換掉的那條她過一陣子才發現，一個月後一件事件「項圈的味道不對」 | — | 獨特零件「第七號放大鏡」|
-| 給還沒好 | `rg_curio_end_skin` | 還沒好的下一副身體帶著那條項圈的紋路；三毛同上 | — | ；牆外構裝「縫線的探針」（工具構裝，等級照本批共用） |
-| 還給原來的人 | `rg_curio_end_return` | 三毛把項圈戴回去，第一次說了它是誰給的（一則 `memory`），`favor nora +5`、`affinity 三毛 +5`；典藏室只拿到牠自己做的一份紀錄 | — | 獨特零件「第七號放大鏡」；|
+| 放進抽屜 | `rg_curio_end_drawer` | 那一件收在第七格，之後去標本館能看到它；三毛那邊：要來的這條沒還，`favor nora −5`；換掉的那條她過一陣子才發現，一個月後一件事件「項圈的味道不對」 | — | 獨特零件「第七號放大鏡」、`rogue_curio +1` |
+| 給還沒好 | `rg_curio_end_skin` | 還沒好的下一副身體帶著那條項圈的紋路；三毛同上 | — | `rogue_curio −1`、`rogue_unfinished +2`；牆外構裝「縫線的探針」（工具構裝，等級照本批共用） |
+| 還給原來的人 | `rg_curio_end_return` | 三毛把項圈戴回去，第一次說了它是誰給的（一則 `memory`），`favor nora +5`、`affinity 三毛 +5`；典藏室只拿到牠自己做的一份紀錄 | — | 獨特零件「第七號放大鏡」；`rogue_curio −1`、`rogue_unfinished −1` |
 
 **可錯過／互斥／期限**：③ 三選一 ✕（`rg_curio_end_drawer`／`rg_curio_end_skin`／`rg_curio_end_return`）。`rg_curio_caught` 之後「做一條一樣的換掉」關閉 ◌。還沒好被篩選關掉時牠不在場，③ 只剩放進抽屜與還回去。
 
@@ -3820,7 +3820,7 @@
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 放走 | `rg_awoo_end_free` | 嗷說追到就夠了，這才是遊戲；`favor nora +5`、`affinity 小鈴 +5`；小鈴進名冊候選（`roster_add`） | — | 獨特零件「Wildcard 初版譜」 |
-| 帶過牆 | `rg_awoo_end_bring` | 小鈴之後偶爾在標本館出現；`favor nora −5`（`rg_awoo_promised` 時 −10）| — | 獨特零件「Wildcard 初版譜」；牆外構裝「月光」（工具構裝：網內戰鬥的第一回合換位不花行動點） |
+| 帶過牆 | `rg_awoo_end_bring` | 小鈴之後偶爾在標本館出現；`favor nora −5`（`rg_awoo_promised` 時 −10）、`rogue_awoo +1` | — | 獨特零件「Wildcard 初版譜」；牆外構裝「月光」（工具構裝：網內戰鬥的第一回合換位不花行動點） |
 | 臉還給三毛 | `rg_awoo_face_returned` | 三毛摸了一下自己的臉，說二十年了；`affinity 三毛 +10`。旗標 `rg_awoo_face_returned` 給野良線 ③「三毛的合約」讀：緋櫻映畫手上少了那張臉的原檔 | — | 一則情報（緋櫻映畫的肖像合約放在哪） |
 
 **可錯過／互斥／期限**：③ 放走 ✕ 帶過牆。① 原檔鎖上之後，臉的那一支關閉 ◌。
@@ -3859,7 +3859,7 @@
 |---|---|---|---|---|
 | 瑞換完 | `rg_unfinished_end_subject` | 瑞穩定下來，成為名冊上可以招募的改造師助手；她說她不會再換了 | — | 牆外構裝「試衣鏡」（工具構裝：網內換一次 SKIN 不花行動點）；`affinity 瑞 +10` |
 | 自己換 | `rg_unfinished_end_self` | 主角的化身與現實的身體各得到一副還沒好挑的樣子（外觀由玩家在選項裡決定，可以之後回診所改回去） | — | **V 級**「下一版」 |
-| 叫牠停下 | `rg_unfinished_end_stop` | 還沒好第一次停在同一張臉上一整天；之後牠的委託少一些（委託通知的權重讀旗標 `rg_unfinished_end_stop` ×0.5，E33），但每一件的報酬多一則情報 | — | 獨特零件「縫線」|
+| 叫牠停下 | `rg_unfinished_end_stop` | 還沒好第一次停在同一張臉上一整天；之後牠的委託少一些（委託通知的權重讀旗標 `rg_unfinished_end_stop` ×0.5，E33），但每一件的報酬多一則情報 | — | 獨特零件「縫線」、`rogue_unfinished −1` |
 
 **可錯過／互斥／期限**：③ 三選一 ✕。瑞的同意沒拿到時「讓瑞換完」關閉 ◌。
 
@@ -3894,7 +3894,7 @@
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 配方給都可以 | `rg_either_end_recipe` | 配方流進牆外，之後刀巷的黑診所多一種便宜的轉換藥（III 級藥，市面出現）；`hostility nectar +10` | — | 獨特零件「空白欄」|
+| 配方給都可以 | `rg_either_end_recipe` | 配方流進牆外，之後刀巷的黑診所多一種便宜的轉換藥（III 級藥，市面出現）；`hostility nectar +10` | — | 獨特零件「空白欄」、`rogue_either +1` |
 | 交給葵 | `rg_either_end_her` | 葵把配方交給蜜糖會的互助診所，只給自己想要的人用；`favor honey +5`；葵進名冊候選 | — | 獨特零件「空白欄」；`affinity 葵 +10` |
 
 **可錯過／互斥／期限**：③ 二選一 ✕。
@@ -3931,8 +3931,8 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 撕掉 | `rg_july_end_tear` | 那張臉不再印在新的徵兵海報上；`hostility starbelle +5`、`favor lonestar +5` | — | 獨特零件「七月號封面」 |
-| 換上新的 | `rg_july_end_new` | 新的那一張成了下一季的海報；被捧的人這一區 `fame +5`，黛比時孤星連多一筆募款（`favor lonestar +5`） | — | 獨特零件「七月號封面」|
-| 原片 | `rg_july_marlene` | 瑪琳的印記安靜下來；Miss 七月第一次沒有笑，說原來她長這樣 | — | `memory`|
+| 換上新的 | `rg_july_end_new` | 新的那一張成了下一季的海報；被捧的人這一區 `fame +5`，黛比時孤星連多一筆募款（`favor lonestar +5`） | — | 獨特零件「七月號封面」、`rogue_july +1` |
+| 原片 | `rg_july_marlene` | 瑪琳的印記安靜下來；Miss 七月第一次沒有笑，說原來她長這樣 | — | `memory`、`rogue_july +1` |
 
 **可錯過／互斥／期限**：③ 撕掉 ✕ 換上新的。
 
@@ -3969,7 +3969,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 |---|---|---|---|---|
 | 主角關機 | `rg_unit07_end_rest_pc` | 主角少一天；馴化 +2（`bridge`）；零七說這是牠第一次被人當成同類 | — | 獨特零件「七號的發條」 |
 | 桃桃關機 | `rg_unit07_end_rest_peach` | 桃桃七號的回報數據恢復正常，織女暫時不回收她；她多記得一句話 | — | 獨特零件「七號的發條」；`affinity 桃桃七號 +10` |
-| 替牠關機 | `rg_unit07_end_off` | 零七休眠一個月，這段時間牠不蠱惑、群落裡見不到；桃桃七號身上的碎片沉睡 | `wall` −1 | 發條鑰匙（飾品，I 級：同步 +1）|
+| 替牠關機 | `rg_unit07_end_off` | 零七休眠一個月，這段時間牠不蠱惑、群落裡見不到；桃桃七號身上的碎片沉睡 | `wall` −1 | 發條鑰匙（飾品，I 級：同步 +1）、`rogue_unit07 −1` |
 
 **可錯過／互斥／期限**：③ 三選一 ✕。
 
@@ -4003,7 +4003,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 |---|---|---|---|---|
 | 裝在自己身上 | `rg_hiss_end_self` | 主角一條義肢換成 Servo 的驅動，之後不能換回原廠的（拆要鏘！ 本人）；`sink +3`（另外的） | — | 獨特零件「Servo 一號驅動」（直接裝上） |
 | 裝在鐵蘭身上 | `rg_hiss_end_tielan` | 鐵蘭成了熔爐的下一個幹部，欠你一次（`owed_to_pc` 中）；無宿眾在舊港多一個不好惹的人 | — | `favor chrome +5`；獨特零件「熔爐的冠軍腰帶」（I 級板材，見一覽） |
-| 停手 | `rg_hiss_end_stop` | 鏘！ 說牠第一次聽到有人叫牠停 | — | 牆外構裝「洩壓閥」（防護構裝：一場一次，排掉 8 點感載） |
+| 停手 | `rg_hiss_end_stop` | 鏘！ 說牠第一次聽到有人叫牠停 | — | `rogue_hiss −1`、牆外構裝「洩壓閥」（防護構裝：一場一次，排掉 8 點感載） |
 
 **可錯過／互斥／期限**：③ 三選一 ✕。偷的那一條被抓之後，熔爐這一季不再讓主角報名 ◌（但戰鬥照樣開）。
 
@@ -4081,7 +4081,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 告訴她 | `rg_next_end_tell` | 諾拉把話術從腳本裡刪掉，用自己的話；她的事被揭穿時更容易進名冊（招募的親密度門檻 −10）；`hostility angel +5` | — | 獨特零件「隔簾」；`affinity 諾拉·辛 +5` |
-| 不說 | `rg_next_end_silent` | 諾拉照舊；下一位說她會繼續替你值夜班：之後在據點長休每週一次 `load −10` 只寫在正文，沒有讀者（`later` 的 `effects` 只收 `repeat_days` 的親密度） | — | 獨特零件「隔簾」|
+| 不說 | `rg_next_end_silent` | 諾拉照舊；下一位說她會繼續替你值夜班：之後在據點長休每週一次 `load −10` 只寫在正文，沒有讀者（`later` 的 `effects` 只收 `repeat_days` 的親密度） | — | 獨特零件「隔簾」、`rogue_next +1` |
 
 **可錯過／互斥／期限**：② 帶出 ✕ 送進；③ 二選一 ✕。和諾拉·辛的親密度不到 20 時，③ 等到夠了才出現。
 
@@ -4149,7 +4149,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 送給以西結 | `rg_absolve_end_ezekiel` | 以西結讀完不動聲色，隔天艾格尼絲被調離平台；他找你做事的報酬提高一成，`hostility blackspring +5`（他知道你知道了）。旗標可以給黑泉線「揭發他的人偶館」讀 | — | 獨特零件「格窗」 |
-| 燒掉 | `rg_absolve_end_burn` | 艾格尼絲留在平台；`affinity 艾格尼絲 +8`，她之後是你在黑泉的內線（一週一則情報） | — | 獨特零件「格窗」|
+| 燒掉 | `rg_absolve_end_burn` | 艾格尼絲留在平台；`affinity 艾格尼絲 +8`，她之後是你在黑泉的內線（一週一則情報） | — | 獨特零件「格窗」、`rogue_absolve −1` |
 
 **可錯過／互斥／期限**：② 兩種破戒擇一（先成功的那一種算）；③ 二選一 ✕。
 
@@ -4258,7 +4258,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 |---|---|---|---|---|
 | 客滿 | `rg_lounge_end_full` | 月見草多撐半年，之後是你在番街的零級據點（住處「月見草」，cpp-data 加一筆：四十二番街、`level: 0`、`rent: 0`、`requires: flag rg_lounge_end_full`；可以過夜、不收錢；AUDIT-quests Q22）；`favor honey +5` | — | 獨特零件「排班表」 |
 | 一半 | `rg_lounge_end_half` | 月見草多撐兩個月 | — | 獨特零件「排班表」 |
-| 打烊 | `rg_lounge_end_close` | 百合媽媽回老家；今晚幾位第一次休息，說今晚不接客了| — | 獨特零件「排班表」；`insight +5` |
+| 打烊 | `rg_lounge_end_close` | 百合媽媽回老家；今晚幾位第一次休息，說今晚不接客了、`rogue_lounge +1` | — | 獨特零件「排班表」；`insight +5` |
 
 **可錯過／互斥／期限**：③ 客滿 ✕ 打烊。
 
@@ -4402,7 +4402,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
 | 放下劍 | `rg_paladin_end_rest` | 寧死不屈第一次摘下頭盔；之後後台那道門開著，請低頭可以進去 | — | 獨特零件「誓約之刃」 |
-| 再守一夜 | `rg_paladin_end_watch` | 牠把劍交給你保管一夜，天亮時拿回去，說換牠守你；之後在牆外待超過 8 小時的檢定（`wa_col_stay`）DC −3 | — | 獨特零件「誓約之刃」|
+| 再守一夜 | `rg_paladin_end_watch` | 牠把劍交給你保管一夜，天亮時拿回去，說換牠守你；之後在牆外待超過 8 小時的檢定（`wa_col_stay`）DC −3 | — | 獨特零件「誓約之刃」、`rogue_paladin +1` |
 
 **可錯過／互斥／期限**：③ 二選一 ✕。② 開門之後只剩「放下劍」◌。
 
@@ -4436,7 +4436,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 弄髒一次 | `rg_purify_end_soiled` | 請低頭之後祓人的時候會先問一句| — | 獨特零件「緋袴・祓」 |
+| 弄髒一次 | `rg_purify_end_soiled` | 請低頭之後祓人的時候會先問一句、`rogue_purify +1` | — | 獨特零件「緋袴・祓」 |
 | 封起來 | `rg_purify_end_sealed` | 請低頭不再出現在後台的走廊；`wa_col_paladin_purify` 只剩寧死不屈；素體教的祓詞在這週少了一句（`favor bare +3`） | — | 獨特零件「緋袴・祓」；`insight +5` |
 
 **可錯過／互斥／期限**：③ 二選一 ✕。
@@ -6293,7 +6293,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **留著**（`oth_peach7_end_kept`）：蒲公英替她換一套不回報的韌體；她可以進名冊（人形機器，機娘，I 級的行者等級；她的本事是排貨架與記住每一位客人）。織女發現時敵對值 +10。她每天早上把你據點的東西排整齊。歷練點 60。報酬：獨特感測器「七號的眼睛」（I 級，她換下來的舊義眼）。
 - **交給織女**（`oth_peach7_end_orihime`）：織女好感 +15。第二天櫃檯後面站著一台新的桃桃 07，笑容的角度一模一樣。歷練點 60。
-- **交給零七**（`oth_peach7_end_zero7`）：碎片離開她的機體，回到牆外；桃桃七號的機體照常上班，凌晨不再說話。`flag rogue_unit07_close`，牠的線 ②「替一具機娘找回序號」算完成（設 `rg_unit07_want`、`rg_unit07_serial`）。歷練點 60。
+- **交給零七**（`oth_peach7_end_zero7`）：碎片離開她的機體，回到牆外；桃桃七號的機體照常上班，凌晨不再說話。`rogue_unit07 +2`，牠的線 ②「替一具機娘找回序號」算完成（設 `rg_unit07_want`、`rg_unit07_serial`）。歷練點 60。
 
 **可錯過／互斥／期限**
 

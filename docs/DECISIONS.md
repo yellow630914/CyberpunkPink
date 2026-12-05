@@ -181,7 +181,7 @@
 
 ## 任務內容的覆蓋稽核套用（總指揮 2026-12-05；AUDIT-quests）
 
-1. 流竄 AI 沒有好感數值（量表只收 npc 內容與場上的角色）：QUESTS 與 LURE_EVENTS 的 `affinity <流竄 AI>` 全刪，改成門檻旗標 `rogue_<id>_close`、`rogue_<id>_foe`；要讀的地方照 E33 寫旗標加 `weight_mods`。
+1. 流竄 AI 沒有好感數值（量表只收 npc 內容與場上的角色），但 QUESTS 的 `affinity <流竄 AI>` 不刪，改成計數器 `rogue_<id>` 近似保留（每步 |Δ|≤2，原值 ÷5 取整）；`close`／`foe` 改讀計數器門檻（`rogue_<id> +2`／`−2`、`counter { key, min }`）。LURE_EVENTS 的小額好感因是重複事件、14.8 不許帶 `counters`，仍刪。
 2. BOND 親密任務線的開頭 `bond`（沒有人發）改 `start.kind: npc`：條件成立時她身上多一個話題；檢定失敗不寫 `fail`，平淡分支由不擲的選項代替；次要題材的退化寫成 `not content_on` 的選項。
 3. 長期修正分四類：店折扣換 `favor`／店主親密度、錢的倍率換一次 `cash`／`subs`、權重換旗標加 `weight_mods`、規則加成換 `dc_if`／perk 或只留旗標。
 4. 其餘 Q12～Q25 照稽核的逐筆改寫套用；轉換規則（Q2、Q3、Q8、Q9、Q11）與引擎工單 A、D 的部分不在設計書改。

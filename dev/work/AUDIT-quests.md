@@ -370,7 +370,7 @@
 
 | 題 | 改了幾處 | 改在哪 | 備註 |
 |---|---|---|---|
-| Q4／AJ2 流竄 AI 好感 | QUESTS 刪 76 筆 `affinity <流竄 AI>`、LURE_EVENTS 刪 92 筆（含「兩邊 ±N」等 11 處散文）；門檻旗標 `rogue_<id>_close`／`_foe` 共 17 個（QUESTS 結局表、荊棘／媽咪的互斥、借過一下 −30 死對頭） | QUESTS 流竄 AI 兩部、桃桃七號、其他線；LURE_EVENTS 全篇 | 規則：+10 以上寫 `close`，−30 或歸零寫 `foe`，其餘刪；讀的地方：媽咪 ×1.5、借過一下 ×2（E33 `weight_mods`）、LURE 中間人委託機率 +10%；LURE 的小額加減沒有讀者，只刪不立旗標（見 AN1）；人形的 NPC（佐伯遙、墨七、林曉、K 等）照舊；QUESTS 共用的寫法補一條說明 |
+| Q4／AJ2 流竄 AI 好感（AN1 改法） | QUESTS 76 筆 `affinity <流竄 AI>` 改成計數器 `rogue_<id>` 加減（逐筆見下方「Q4 逐筆」）；`close`／`foe` 旗標改成讀計數器門檻（`rogue_<id> +2`／`−2`，媽咪 ×1.5 讀 `counter { key: rogue_mommy, min: 3 }`，借過一下 −30 改 `rogue_excuse −2`＋`rogue_excuse_rival30`）；LURE_EVENTS 92 筆仍刪（含「兩邊 ±N」等 11 處散文） | QUESTS 流竄 AI 兩部、桃桃七號、其他線；LURE_EVENTS 全篇 | 縮放：每步 |Δ|≤2（DATA 14.8），原值 ÷5 四捨五入、最少 1、最多 2；LURE 的事件都是重複事件，14.8 禁止帶 `counters`，只能刪 |
 | Q7／AJ4 `bond` 開頭 | BOND_QUESTS 1.1 的說明與 JSON 例各 1、41 條線的開頭行（含澪、蕾諾拉）、一夜情通則 2、個別兩處 | BOND_QUESTS | `start.kind: npc`（她身上的話題），權重與 5 天間隔不寫；「一個存檔只走一次」保留 |
 | Q10／AJ8 長期修正 | 37 處：a 店折扣 7、b 錢的倍率 14、c 權重 8、d 規則加成 8（4615 屬 E10，沒動） | QUESTS、STORY_QUESTS:158 | a 換 `favor`／店主親密度；b 換一次 `cash`／`subs`（金額是估的，見 AN2）；c 旗標加 `weight_mods`；d 換 `dc_if`／perk，沒有讀者的留旗標寫進正文 |
 | AJ6 失敗不寫 `fail` | BOND_QUESTS 1.1 通則 1、一夜情通則 1 | BOND_QUESTS | 平淡分支由不擲的選項代替 |
@@ -392,15 +392,15 @@
 
 **沒套成的與原因**
 
-- Q4 的 LURE 小額加減（約 90 筆）沒有立旗標：沒有讀者，立了只是多一堆旗標（AN1）。
+- Q4 的 LURE 小額加減（92 筆）沒有改成計數器：LURE 的事件都是重複事件（`repeat_days`），DATA 14.8 規定重複事件不能帶 `counters`，AI 與 `later` 也不能改；維持刪除（AN1）。
 - Q10 的 4615（所有區的蠱惑權重 ×1.5）屬 E10，等 G6，維持原文。
 - Q13 的 gunner 本來就是拆好的，沒有改。
-- Q20 的兩處 ITEMS 同步（1d3、1d6）：本單不碰 ITEMS，只改了 QUESTS 這一邊。
+- Q20 的兩處 ITEMS 同步：空碗已改（AN7）；白金三號的聽診在 ITEMS 只有一列價格表、沒有效果文字，沒有可改的地方。
 - Q9 的 QUESTS 18 處兩點寫法、Q8、Q2、Q3、Q11：轉換規則，沒改文字。
 
 **問題（AN，每題一個建議）**
 
-- **AN1（Q4）** LURE 的流竄 AI 小額好感（約 90 筆）只刪、不立門檻旗標，要不要補？建議：不補；`close`／`foe` 只在結局與有讀者的地方（媽咪 ×1.5、借過一下 ×2、中間人委託機率）立，之後有讀者再加。
+- **AN1（Q4）**（已依審定處理）QUESTS 改成計數器；LURE 因重複事件不能帶計數器維持刪除。待 cpp-data：在 `counters.json` 補每隻流竄 AI 一個 `rogue_<id>`（建議範圍 −6～＋6、起點 0）。
 - **AN2（Q10 b）** 一次 `cash`／`subs` 的金額（房租 200、抽成 800、+20% 的 1,500、訂閱 3,000 等）是估的。建議：平衡時整批對一遍（同 AH5），轉換時不要自己重算。
 - **AN3（Q10 a）** 店折扣換成 `favor`／店主親密度後，縫縫診所的後台勢力 id 查不到。建議：cpp-data 轉換時查；查不到就只寫店主親密度 +50（約 −10%）。
 - **AN4（Q20）** II、III 級報酬的 `cash` 固定值與 II、IV 級手術費的 `bill` 固定值沒有查到表。建議：照 E4 的三個數取中間那一級，由 cpp-data 轉換字典補。
@@ -413,3 +413,92 @@
 - AN2～AN6、AN8 照建議。
 - AN1 不照建議：被刪的流竄 AI 好感改成計數器 `rogue_<id>` 近似保留（可行時），`close`／`foe` 讀計數器門檻；同一代理接著做。
 - AN7：同一代理同步 ITEMS 第 12 節。
+
+**AN1、AN7 的結果（2026-12-05）**：QUESTS 77 筆（含 close／foe 旗標）改成計數器；ITEMS 第 12 節「空碗」吞精後自己的感載 −1d3 → −2；「白金三號的聽診」只有價格列，無可改；`check.py` 0 個問題。
+
+**Q4 逐筆（原文 → 改寫後；行號是原檔 QUESTS.md）**
+
+| 位置 | 原文 | 改寫後 |
+|---|---|---|
+| QUESTS 2899 | `affinity 媽咪 +5` | `rogue_mommy +1` |
+| QUESTS 2908 | `affinity 媽咪 +5` | `rogue_mommy +1` |
+| QUESTS 2920 | `affinity 媽咪 +5` | `rogue_mommy +1` |
+| QUESTS 2921 | `affinity 媽咪 +10` | `rogue_mommy +2`（原 close 旗標） |
+| QUESTS 2943 | `affinity 姐姐大人 +5` | `rogue_bigsis +1` |
+| QUESTS 2952 | `affinity 姐姐大人 +5` | `rogue_bigsis +1` |
+| QUESTS 2953 | `affinity 姐姐大人 +2` | `rogue_bigsis +1` |
+| QUESTS 2956 | `affinity 姐姐大人 −3` | `rogue_bigsis −1` |
+| QUESTS 2964 | `affinity 姐姐大人 +5` | `rogue_bigsis +1` |
+| QUESTS 2985 | `affinity 小尾巴 +5` | `rogue_tail +1` |
+| QUESTS 2990 | `affinity 小尾巴 +3` | `rogue_tail +1` |
+| QUESTS 2990 | `affinity 姐姐大人 −2` | `rogue_bigsis −1` |
+| QUESTS 2991 | `affinity 姐姐大人 +3` | `rogue_bigsis +1` |
+| QUESTS 2991 | `affinity 小尾巴 −2` | `rogue_tail −1` |
+| QUESTS 3003 | `affinity 小尾巴 +5` | `rogue_tail +1` |
+| QUESTS 3024 | `affinity 借過一下 +5` | `rogue_excuse +1` |
+| QUESTS 3032 | `affinity 借過一下 −30` | `rogue_excuse −2`（原 foe 旗標） |
+| QUESTS 3040 | `affinity 借過一下 +10` | `rogue_excuse +2`（原 close 旗標） |
+| QUESTS 3062 | `affinity 大家 +5` | `rogue_everyone +1` |
+| QUESTS 3074 | `affinity 大家 −5` | `rogue_everyone −1` |
+| QUESTS 3110 | `affinity 這杯我請 +5` | `rogue_treat +1` |
+| QUESTS 3128 | `affinity 這杯我請 +5` | `rogue_treat +1` |
+| QUESTS 3154 | `affinity 絲 +5` | `rogue_silk +1` |
+| QUESTS 3163 | `affinity 絲 −2` | `rogue_silk −1` |
+| QUESTS 3171 | `affinity 絲 +8` | `rogue_silk +2` |
+| QUESTS 3197 | `affinity 荊棘小姐 +5` | `rogue_thorn +1` |
+| QUESTS 3204 | `affinity 媽咪 −5` | `rogue_mommy −1` |
+| QUESTS 3206 | `affinity 媽咪 =0` | `rogue_mommy −2`（歸零＝死對頭） |
+| QUESTS 3207 | `affinity 荊棘小姐 =0` | `rogue_thorn −2`（歸零＝死對頭） |
+| QUESTS 3208 | `affinity 荊棘小姐 −5` | `rogue_thorn −1` |
+| QUESTS 3215 | `affinity 媽咪 +5` | `rogue_mommy +1` |
+| QUESTS 3235 | `affinity 陛下 +5` | `rogue_majesty +1` |
+| QUESTS 3244 | `affinity 陛下 −5` | `rogue_majesty −1` |
+| QUESTS 3253 | `affinity 陛下 +10` | `rogue_majesty +2`（原 close 旗標） |
+| QUESTS 3279 | `affinity 您的 +5` | `rogue_yours +1` |
+| QUESTS 3287 | `affinity 您的 +5` | `rogue_yours +1` |
+| QUESTS 3292 | `affinity 您的 +10` | `rogue_yours +2`（原 close 旗標） |
+| QUESTS 3320 | `affinity 鎖匠 +5` | `rogue_lock +1` |
+| QUESTS 3328 | `affinity 鎖匠 +5` | `rogue_lock +1` |
+| QUESTS 3335 | `affinity 鎖匠 +5` | `rogue_lock +1` |
+| QUESTS 3364 | `affinity 落款 +5` | `rogue_signet +1` |
+| QUESTS 3381 | `affinity 落款 +5` | `rogue_signet +1` |
+| QUESTS 3400 | `affinity @all_eyes +5` | `rogue_alleyes +1` |
+| QUESTS 3408 | `affinity @all_eyes −3` | `rogue_alleyes −1` |
+| QUESTS 3415 | `affinity @all_eyes +10` | `rogue_alleyes +2`（原 close 旗標） |
+| QUESTS 3434 | `affinity 本台 +5` | `rogue_onair +1` |
+| QUESTS 3488 | `affinity 噓 +5` | `rogue_hush +1` |
+| QUESTS 3502 | `affinity 噓 +8` | `rogue_hush +2` |
+| QUESTS 3530 | `affinity 暈 +5` | `rogue_haze +1` |
+| QUESTS 3538 | `affinity 暈 −5` | `rogue_haze −1` |
+| QUESTS 3565 | `affinity 到哪算哪 +5` | `rogue_roam +1` |
+| QUESTS 3574 | `affinity 到哪算哪 −5` | `rogue_roam −1` |
+| QUESTS 3607 | `affinity 新刊 +5` | `rogue_newissue +1` |
+| QUESTS 3624 | `affinity 新刊 +5` | `rogue_newissue +1` |
+| QUESTS 3643 | `affinity 再一口 +5` | `rogue_onemore +1` |
+| QUESTS 3652 | `affinity 再一口 −5` | `rogue_onemore −1` |
+| QUESTS 3689 | `affinity 好多手 +5` | `rogue_hands +1` |
+| QUESTS 3698 | `affinity 好多手 −5` | `rogue_hands −1` |
+| QUESTS 3704 | `affinity 好多手 +8` | `rogue_hands +2` |
+| QUESTS 3761 | `affinity 典藏室 −3` | `rogue_curio −1` |
+| QUESTS 3773 | `affinity 典藏室 +5` | `rogue_curio +1` |
+| QUESTS 3774 | `affinity 還沒好 +8` | `rogue_unfinished +2` |
+| QUESTS 3774 | `affinity 典藏室 −5` | `rogue_curio −1` |
+| QUESTS 3775 | `affinity 典藏室 −3` | `rogue_curio −1` |
+| QUESTS 3775 | `affinity 還沒好 −3` | `rogue_unfinished −1` |
+| QUESTS 3809 | `affinity 嗷 +5` | `rogue_awoo +1` |
+| QUESTS 3848 | `affinity 還沒好 −5` | `rogue_unfinished −1` |
+| QUESTS 3883 | `affinity 都可以 +5` | `rogue_either +1` |
+| QUESTS 3920 | `affinity Miss 七月 +5` | `rogue_july +1` |
+| QUESTS 3921 | `affinity Miss 七月 +3` | `rogue_july +1` |
+| QUESTS 3958 | `affinity 零七 −5` | `rogue_unit07 −1` |
+| QUESTS 3992 | `affinity 鏘！ −3` | `rogue_hiss −1` |
+| QUESTS 4070 | `affinity 下一位 +5` | `rogue_next +1` |
+| QUESTS 4138 | `affinity 神父不在 −3` | `rogue_absolve −1` |
+| QUESTS 4247 | `affinity 今晚幾位 +5` | `rogue_lounge +1` |
+| QUESTS 4391 | `affinity 寧死不屈 +5` | `rogue_paladin +1` |
+| QUESTS 4425 | `affinity 請低頭 +5` | `rogue_purify +1` |
+
+## 總指揮審定（AN1 結果，2026-12-05）
+- QUESTS 77 筆改計數器保留：認可。
+- LURE_EVENTS 92 筆小額好感：重複事件依 DATA 14.8 不能帶計數器（防刷），接受刪除；原因寫進總表。關係進展由任務的計數器承擔。
+- cpp-data 待辦：`counters.json` 補各流竄 AI 的 `rogue_<id>`（−6～+6，起點 0）；表格欄位「、」小瑕疵在任務轉換前清掉。
