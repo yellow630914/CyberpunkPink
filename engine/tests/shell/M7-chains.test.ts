@@ -208,13 +208,16 @@ describe('不變式 1755：沒有寫正文的鏈', () => {
   it('喘口氣、輿論戰的一步：模板沒有寫正文，不算一樓；接委託沒有寫正文但算一樓（中間人的開場是散文槽）', async () => {
     const { game, fake } = make({ fake: true })
     for (const chain of ['rest_short', 'pr_round', 'commission_accept']) expect(game.chains.get(chain)!.template.steps.map((s) => s.id), chain).toEqual(['apply'])
+    // 先有一樓（沒有正文的鏈併進最新一樓；一局的第一份報告至少是第 1 樓）
+    await game.commitNarrated(draft('toy.other'), { mode: 'new' })
     const floor = game.state.seq.floor
+    const asked = fake!.requestsFor('narrate').length
     await game.commitNarrated(draft('toy.breath'), { mode: 'new' })
     await game.commitNarrated(draft('toy.pr.play'), { mode: 'new' })
     expect(game.state.seq.floor).toBe(floor)
     await game.commitNarrated(draft('toy.accept'), { mode: 'new' })
     expect(game.state.seq.floor).toBe(floor + 1)
-    expect(fake!.requestsFor('narrate')).toHaveLength(0)
+    expect(fake!.requestsFor('narrate')).toHaveLength(asked)
   })
 })
 
@@ -247,8 +250,8 @@ describe('不變式 1757：草稿鏈的算關係', () => {
     expect(input.report).toMatchObject({ action: 'toy.event', summary: 'toy.event。' })
     const rep = r.reports[0]!
     expect(rep.changes).toContainEqual(expect.objectContaining({ op: 'meter', kind: 'affinity', key: 'n2', delta: 8 }))
-    expect(rep.narration!.results).toEqual(['toy.event 的結果', '記住了：一起看完了那場騷動。'])
-    expect(rep.outcome.summary).toBe('toy.event。記住了：一起看完了那場騷動。。')
+    expect(rep.narration!.results).toEqual(['toy.event 的結果', '親密度（路人乙）：+8', '記住了：一起看完了那場騷動。'])
+    expect(rep.outcome.summary).toBe('toy.event。親密度（路人乙）：+8。記住了：一起看完了那場騷動。。')
     expect(sectionOf(fake!.requestsFor('narrate')[0]!, 'results')).toContain('記住了：一起看完了那場騷動。')
   })
   it('沒有人：算關係略過、不問 AI；AI 關著走退路（什麼都不記）', async () => {
@@ -318,12 +321,17 @@ describe('不變式 1760：談判的鏈 deal', () => {
     expect(sectionOf(fake!.requestsFor('narrate')[0]!, 'mode')).toBe(modeLine('deal'))
   })
   it('AI 關著：和同一種行動走自由行動的鏈結算出同一份報告（只差任務鏈的紀錄）', async () => {
-    const a = make({ seed: 7 })
-    const b = make({ seed: 7 })
-    const ra = await a.game.act({ kind: 'toy_deal', target: 'n1' })
-    const rb = await b.game.act({ kind: 'toy_plain', target: 'n1' })
-    const norm = (x: Report) => ({ ...strip(x), action: 'x', args: { ...x.args, kind: 'x' } })
-    expect(norm(ra.reports[0]!)).toEqual(norm(rb.reports[0]!))
+    for (const seed of [3, 7, 11]) {
+      const a = make({ seed })
+      const b = make({ seed })
+      // 同一種行動（擲骰的用途字串看行動種類），b 那一局把 chain 拿掉、走自由行動
+      delete (b.game.k.actions.get('toy_deal') as { chain?: string }).chain
+      const ra = await a.game.act({ kind: 'toy_deal', target: 'n1' })
+      const rb = await b.game.act({ kind: 'toy_deal', target: 'n1' })
+      expect(chainOf(ra)).toBe(DEAL_CHAIN)
+      expect(chainOf(rb)).toBe('free_action')
+      expect(strip(ra.reports[0]!)).toEqual(strip(rb.reports[0]!))
+    }
   })
 })
 
