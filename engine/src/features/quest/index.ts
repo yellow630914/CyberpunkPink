@@ -22,9 +22,9 @@ import { counterFixups, installCounters } from './counters'
 import { COUNTER_KIND, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry, readStore, ruleProblems, storeChange } from './model'
 import type { Orphan } from './model'
 import { installLegend } from './legend'
-import { SEEN_ACTION, installRun } from './run'
+import { LEAVE_ACTION, SEEN_ACTION, installRun } from './run'
 import { installStart } from './start'
-import { installTriggers } from './triggers'
+import { SKIP_ACTION, installTriggers } from './triggers'
 
 export { COUNTER_DELTA_MAX, DEFAULT_COUNTERS, DEFAULT_PREFIXES, DEFAULT_STORY_RULES, LINES, LINE_NAME, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, introOf, isFlagName, prefixOf, questEntries, questEntry, questOf, questRules, storyFlag } from './model'
 export type { ActiveQuest, ClosedQuest, CounterDef, DoneQuest, LineId, LogEntry, Orphan, QuestEntry, QuestIntro, QuestRecord, QuestStore, StoryPrefix, StoryRules } from './model'
@@ -91,6 +91,9 @@ export const questFeature: Feature = {
     const k = kernel as Kernel
     // 翻日誌（把條目標成看過）：不寫正文、不算一樓（M7-quiet-moves）。其餘的任務報告照舊寫
     k.chainRoutes.route({ action: SEEN_ACTION, chain: 'rest_short', owner: OWNER })
+    // 先放著（離開任務）、現在不管（開場那一幕答不接）：「先不做」，沒有劇情，也不寫正文、不算一樓（M7-quiet-moves-2）。開場、任務本體照舊寫
+    k.chainRoutes.route({ action: LEAVE_ACTION, chain: 'rest_short', owner: OWNER })
+    k.chainRoutes.route({ action: SKIP_ACTION, chain: 'rest_short', owner: OWNER })
     k.content.defineKind({ kind: QUEST_KIND, owner: OWNER, overridable: true, validate: (e) => questProblems(k, e, 'load') })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: COUNTER_KIND, owner: OWNER, overridable: true, validate: counterProblems })

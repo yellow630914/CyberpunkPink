@@ -23,7 +23,7 @@ import { isSafeInt } from '../../core'
 import { AWAY_ROLL } from './roll'
 import { collectIncome, settledChanges, troubleDraft } from './settle'
 import type { LastRow, OutEntry } from './model'
-import { DEFAULT_AWAY_JOBS, EXT, JOB_KIND, OUTCOMES, OWNER, RULE_KIND, TROUBLES, awayRules, awayValue, blankAway, isText, jobProblems, readAway, ruleProblems } from './model'
+import { ASSIGN_ACTION, DEFAULT_AWAY_JOBS, EXT, JOB_KIND, OUTCOMES, OWNER, RECALL_ACTION, RULE_KIND, TROUBLES, awayRules, awayValue, blankAway, isText, jobProblems, readAway, ruleProblems } from './model'
 
 export { awayChance, awayView, faceCounts } from './view'
 export type { AwayChance, AwayJobView, AwayRow, AwayView } from './view'
@@ -65,6 +65,8 @@ export const awayFeature: Feature = {
   id: OWNER,
   install(kernel) {
     const k = kernel as Kernel
+    // 派工、叫回來：整理人手，不寫正文、不算一樓（M7-quiet-moves-2）
+    for (const action of [ASSIGN_ACTION, RECALL_ACTION]) k.chainRoutes.route({ action, chain: 'rest_short', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: JOB_KIND, owner: OWNER, overridable: true, validate: jobProblems })
     // 內建的五筆派工登記進 k.content（契約的 hasEntry 認得內建的；資料裡同 id 整筆取代，載入的先後不影響）

@@ -169,6 +169,17 @@ export interface ReportNarration {
   uncovered?: number[]
   /** 這一幕正在直播 */
   stream?: { viewers: number; heat: number; mood: string }
+  /**
+   * 模型回傳的思考（M7-live-text；dev/adr/0032 第三節）：judge 是套用之前每一步（判定、算回報、進不進場景……）的，text 是寫正文（含潤色）的。
+   * 原樣存、不篩選；服務商沒回傳就沒有這個鍵（AI 關著時報告逐位元組和以前一樣）。跟著存檔走；判定的那一段在套用時就寫進來，寫正文的那一段寫完才進來
+   */
+  thinking?: ReportThinking
+}
+
+/** 報告上存的思考（ReportNarration.thinking）。 */
+export interface ReportThinking {
+  judge?: string
+  text?: string
 }
 
 export interface Report {

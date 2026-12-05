@@ -28,7 +28,7 @@ import { GEAR_ACTION, defineGearStats } from './gear'
 import { installOps } from './ops'
 import { installOpinionHooks } from './opinion'
 import { SHOW_KIND, showProblems } from './shows'
-import { installStaffConditions } from './staff'
+import { DISMISS_ACTION, HIRE_ACTION, installStaffConditions } from './staff'
 import { weeklyDrafts } from './weekly'
 import { CREDIBILITY, EXT, FLOW_TIER_STAT, FUND_ACTION, OWNER, RULE_KIND, SUBS, blankChannel, channelRules, channelValue, flowTierOf, readChannel, ruleProblems, WITHDRAW_ACTION } from './model'
 
@@ -66,7 +66,8 @@ export const channelFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
     // 頻道的預算進出、裝拆設備：管理上的小動作，不寫正文、不算一樓（M7-quiet-moves）。開頻道、開一集、編制、終止贊助照舊寫
-    for (const action of [FUND_ACTION, WITHDRAW_ACTION, GEAR_ACTION]) k.chainRoutes.route({ action, chain: 'rest_short', owner: OWNER })
+    // 編制（請人坐上位子、請走）也是：關係照算（走的是算關係那一條，不看正文），只是不寫正文（M7-quiet-moves-2）
+    for (const action of [FUND_ACTION, WITHDRAW_ACTION, GEAR_ACTION, HIRE_ACTION, DISMISS_ACTION]) k.chainRoutes.route({ action, chain: 'rest_short', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: SHOW_KIND, owner: OWNER, overridable: true, validate: showProblems })
     defineMeters(k)

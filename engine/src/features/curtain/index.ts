@@ -128,6 +128,8 @@ export const curtainFeature: Feature = {
   id: OWNER,
   install(kernel) {
     const k = kernel as Kernel
+    // 改口味單：設定頁的編輯，不寫正文、不算一樓（M7-quiet-moves-2）
+    k.chainRoutes.route({ action: TASTE_ACTION, chain: 'rest_short', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: NIGHT_KIND, owner: OWNER, validate: nightProblems })
     k.content.defineKind({ kind: TABLE_KIND, owner: OWNER, validate: tableProblems })

@@ -52,7 +52,7 @@ import { hasUse } from './rooms'
 import { installHomePresence } from './presence'
 import { installShop, readyShop } from './shopInstall'
 import { shopLines, shopSettled } from './shop'
-import { shopRuleProblems } from './shopModel'
+import { MANAGER_ACTION, shopRuleProblems } from './shopModel'
 import { installSleep } from './sleep'
 import { craftStock, stashCount, stockLeft, takeStock } from './stash'
 import {
@@ -186,6 +186,8 @@ export const homeFeature: Feature = {
     // 進門、出門不寫正文、不算一樓（走 rest_short，先例同喘口氣；M7-quiet-moves）：家裡的事（睡一覺、住戶、居家事件）各自有自己的報告
     k.chainRoutes.route({ action: 'home.enter', chain: 'rest_short', owner: OWNER })
     k.chainRoutes.route({ action: 'home.exit', chain: 'rest_short', owner: OWNER })
+    // 補繳、改裝、指定店長：記帳與設定，不寫正文、不算一樓（M7-quiet-moves-2）。租、搬、買斷、開店關店、帶人回來等照舊寫
+    for (const action of ['home.arrears', 'home.mod', MANAGER_ACTION]) k.chainRoutes.route({ action, chain: 'rest_short', owner: OWNER })
 
     k.content.defineKind<ResidenceEntry>({
       kind: RESIDENCE_KIND, owner: OWNER,

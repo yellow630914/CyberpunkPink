@@ -158,7 +158,21 @@ export interface TaskOutcome<O = unknown> {
   error?: { kind: AiErrorKind; message: string; details: string[] }
   /** 最後一次（成功時就是成功的那一次）實際用的來源：「服務商/模型」 */
   model?: string
+  /**
+   * 最後一次請求模型回傳的思考（服務商的 thinking 事件接起來；原樣，不篩選；M7-live-text、dev/adr/0032 第三節）。
+   * 服務商沒回傳（來源關了「顯示思考」、模型不思考、走退路）就沒有這個鍵
+   */
+  thinking?: string
 }
+
+/**
+ * 一次請求串流進來的事件（RunTaskOpts.onStream；M7-live-text、dev/adr/0032 第二節）：每一次嘗試開始時先送 attempt（之前收到的文字與思考作廢），
+ * 之後照服務商送來的順序送 text、thinking。文字是**原始的回應**（還沒經過正文的正則與清理、還沒驗證；寫正文的結尾還帶著 <covered>）。
+ */
+export type TaskStreamEvent =
+  | { type: 'attempt'; attempt: number }
+  | { type: 'text'; text: string; attempt: number }
+  | { type: 'thinking'; text: string; attempt: number }
 
 export interface TaskEnv {
   hub: ProviderHub
@@ -190,6 +204,11 @@ export interface RunTaskOpts {
    * 錯誤照樣記在這一步（任務鏈列看得到）。場景收尾的五個任務、每回合的兩個、進場的 scene_gate 用它（dev/work/M4-core-scene-ai.md：任何一個失敗都走退路，不擋住結束）。
    */
   softFail?: boolean
+  /**
+   * 串流進來的文字與思考（M7-live-text；dev/adr/0032 第二節）：判定卡即時顯示正在跑的那一步的思考、日誌那一格即時顯示寫到哪裡。
+   * 只是觀察：回呼丟錯不影響這一次請求（吞掉）。不給就和以前一樣
+   */
+  onStream?(ev: TaskStreamEvent): void
 }
 
 /** user 那一則（不經組裝：只有 build 的各段）。只帶錯誤，不帶上一次的整份輸出，避免 AI 照抄（AI_TASKS 5.3 節）。 */
@@ -254,9 +273,16 @@ interface Collected {
   usage?: TokenUsage
   model?: string
   refusal?: { category?: string }
+  thinking?: string
 }
 
-async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?: AbortSignal): Promise<Collected> {
+/** 串流的回呼丟錯不影響請求（觀察者）。 */
+const tell = (fn: ((ev: TaskStreamEvent) => void) | undefined, ev: TaskStreamEvent): void => {
+  if (!fn) return
+  try { fn(ev) } catch { /* 觀察者的錯不算這一次請求的錯 */ }
+}
+
+async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?: AbortSignal, onStream?: (ev: TaskStreamEvent) => void): Promise<Collected> {
   const ac = new AbortController()
   let timedOut = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -274,18 +300,26 @@ async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?
   try {
     arm()
     const it = provider.request(req, ac.signal)[Symbol.asyncIterator]()
+    const attempt = req.meta.attempt
     let text = ''
+    let thinking = ''
     for (;;) {
       const next = await Promise.race([it.next(), aborted])
       if (next.done) throw new AiError('network', '串流中斷：沒有收到結束的事件')
       arm()
       const ev = next.value
-      if (ev.type === 'text') text += ev.text
-      else if (ev.type === 'done') {
+      if (ev.type === 'text') {
+        text += ev.text
+        tell(onStream, { type: 'text', text: ev.text, attempt })
+      } else if (ev.type === 'thinking') {
+        thinking += ev.text
+        tell(onStream, { type: 'thinking', text: ev.text, attempt })
+      } else if (ev.type === 'done') {
         return {
           text, stop: ev.stop, usage: ev.usage,
           ...(typeof ev.model === 'string' && ev.model !== '' ? { model: ev.model } : {}),
           ...(ev.refusal ? { refusal: typeof ev.refusal.category === 'string' && ev.refusal.category !== '' ? { category: ev.refusal.category } : {} } : {}),
+          ...(thinking !== '' ? { thinking } : {}),
         }
       }
     }
@@ -361,17 +395,20 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
     }
     const log: AttemptLog = { n, model: modelOf(provider), ...(onBackup ? { fallback: true as const } : {}), start: 0, end: 0, prompt: user, raw: '' }
     out.model = log.model
+    delete out.thinking
     try {
       const res = await env.limiter.run(async () => {
         log.start = env.now()
+        tell(opts.onStream, { type: 'attempt', attempt: n })
         try {
-          return await collect(provider, req, env, opts.signal)
+          return await collect(provider, req, env, opts.signal, opts.onStream)
         } finally {
           log.end = env.now()
         }
       })
       log.raw = res.text
       log.usage = res.usage
+      if (res.thinking !== undefined) out.thinking = res.thinking
       if (res.model) log.served = res.model
       if (res.stop === 'refusal') {
         log.refusal = res.refusal ?? {}

@@ -30,7 +30,7 @@
 
 import type { Feature, Kernel } from '../../core'
 import { modeOf } from '../../core'
-import { ANGLE_KIND, ARM_REC_STAT, blankMedia, CAP_STAT, DRONE_REC_STAT, CUT_PICK_STAT, EXT, FORGE_BONUS_STAT, FORGE_QUALITY_STAT, FORGE_RISK_STAT, OWNER, QUALITY_STAT, REC_ACTION, REC_STAT, RETITLE_ACTION, RULE_KIND, mediaValue, ruleProblems } from './model'
+import { ANGLE_KIND, ARM_REC_STAT, CAM_ACTION, RECUT_ACTION, blankMedia, CAP_STAT, DRONE_REC_STAT, CUT_PICK_STAT, EXT, FORGE_BONUS_STAT, FORGE_QUALITY_STAT, FORGE_RISK_STAT, OWNER, QUALITY_STAT, REC_ACTION, REC_STAT, RETITLE_ACTION, RULE_KIND, mediaValue, ruleProblems } from './model'
 import { angleProblems } from './angles'
 import { keepOptions } from './publish'
 import { installOps } from './ops'
@@ -86,6 +86,9 @@ export const mediaFeature: Feature = {
     // 錄影開關、改片的標題簡介：設定，不寫正文、不算一樓（M7-quiet-moves）。剪片、鏡頭、上架、賣斷、談判照舊寫
     k.chainRoutes.route({ action: REC_ACTION, chain: 'rest_short', owner: OWNER })
     k.chainRoutes.route({ action: RETITLE_ACTION, chain: 'rest_short', owner: OWNER })
+    // 重剪、架鏡頭與收鏡頭：整理與擺設，不寫正文、不算一樓（M7-quiet-moves-2）
+    k.chainRoutes.route({ action: RECUT_ACTION, chain: 'rest_short', owner: OWNER })
+    k.chainRoutes.route({ action: CAM_ACTION, chain: 'rest_short', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: ANGLE_KIND, owner: OWNER, overridable: true, validate: angleProblems })
     // 三個衍生數值只定義、預設 0（不加任何 provider）：義體與零件的被動效果加它們

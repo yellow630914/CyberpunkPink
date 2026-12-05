@@ -25,8 +25,8 @@
 // | pc | id | 指定主角 |
 // | party | id, remove? | 進出隊伍 |
 // | ext | key, value | 某個功能自己的狀態，整份換掉 |
-// | chain | slot | 記下一條任務鏈的細節，並清掉五樓以前的（AI_TASKS 5.5 節） |
-// | narration | report, text?, uncovered?, results? | 替一份已經提交的報告補上正文（寫正文在結果之後才有） |
+// | chain | slot | 記下一條任務鏈的細節，並清掉五樓以前的（AI_TASKS 5.5 節）；同一個 id 已經有了就原地換掉（寫正文那一段寫完時更新細節；M7-live-text） |
+// | narration | report, text?, uncovered?, results?, thinking? | 替一份已經提交的報告補上正文（寫正文在結果之後才有；思考照段落併進去，M7-live-text） |
 // | uid | advance | 流水號往前（戰鬥、地圖實例這類要一個不重複的 id 的東西） |
 // | battle | state（null 是結束）, step?, fold? | 整份換掉進行中的戰鬥；step 把這份報告記成這場戰鬥的一步；fold 在結束時把每一步的報告收掉（dev/adr/0011） |
 // | map.open | instance | 開一份地圖的實例。帶 place（要地、任務區域、固定子網、群落；M6-sites-core）時 place.sheets 要是定義的圖（mapPlaceProblems）。實例可以自己帶定義（gen：生成的地圖，整份存在實例裡）：定義要過內容種類 special_map 的檢查、id 等於 def、seed 是安全整數、by 是字串，不合格整筆不收；記進紀錄時 gen 只留 seed 與 by，不留整份定義（它在 state.maps） |
@@ -40,7 +40,7 @@
 // | snapshot.drop | id 或 kind | 丟掉一份（或一種）快照 |
 // | snapshot.mark | id 或 kind、data | 在一份（或一種）快照的 data 上補幾個鍵（打輸之後標上「這一場輸了，等玩家三選一」）；找不到就不合法 |
 
-import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, SaveRules, SnapshotSlot } from '../types'
+import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, ReportThinking, SaveRules, SnapshotSlot } from '../types'
 import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS, GENDER_IDS, GENDER_LABELS, HULL_PATCH_KEYS, MAP_PLACE_WHERES } from '../types'
 import type { GenderId } from '../types'
 import type { ContentRegistry } from '../content/registry'
@@ -407,9 +407,12 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
     validate: (_s, c) => (isRecord(c.slot) && typeof c.slot.id === 'string' && isInt(c.slot.floor) ? [] : ['slot 要有 id 與 floor']),
     forLog: (c) => ({ op: 'chain', slot: { id: c.slot.id, floor: c.slot.floor } }),
     apply: (s, c) => {
-      if (!s.chains.some((x) => x.id === c.slot.id)) s.seq.chain += 1
-      s.chains = s.chains.filter((x) => x.id !== c.slot.id)
-      s.chains.push(clone(c.slot))
+      // 同一個 id 已經有了（寫正文那一段寫完，更新這條鏈的細節；M7-live-text）：原地換掉，不改順序、不推進流水號
+      const at = s.chains.findIndex((x) => x.id === c.slot.id)
+      if (at < 0) {
+        s.seq.chain += 1
+        s.chains.push(clone(c.slot))
+      } else s.chains[at] = clone(c.slot)
       s.seq.floor = Math.max(s.seq.floor, c.slot.floor)
       const keepFrom = s.seq.floor - CHAIN_FLOORS_KEPT + 1
       for (const slot of s.chains) {
@@ -421,12 +424,19 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
     },
   })
 
-  reg.register<Change & { report: string; text?: string; results?: string[]; uncovered?: number[] }>({
+  reg.register<Change & { report: string; text?: string; results?: string[]; uncovered?: number[]; thinking?: ReportThinking }>({
     op: 'narration', owner: 'core',
-    validate: (s, c) => (s.reports.some((r) => r.id === c.report) ? [] : [`沒有 ${String(c.report)} 這份報告`]),
+    validate: (s, c) => [
+      ...(s.reports.some((r) => r.id === c.report) ? [] : [`沒有 ${String(c.report)} 這份報告`]),
+      ...(c.thinking === undefined || (isRecord(c.thinking) && Object.entries(c.thinking).every(([k, v]) => (k === 'judge' || k === 'text') && typeof v === 'string')) ? [] : ['thinking 只能有 judge、text 兩個字串']),
+    ],
     apply: (s, c) => {
       const r = s.reports.find((x) => x.id === c.report)!
-      r.narration = { ...r.narration, ...(c.text !== undefined ? { text: c.text } : {}), ...(c.results ? { results: [...c.results] } : {}), ...(c.uncovered ? { uncovered: [...c.uncovered] } : {}) }
+      r.narration = {
+        ...r.narration, ...(c.text !== undefined ? { text: c.text } : {}), ...(c.results ? { results: [...c.results] } : {}), ...(c.uncovered ? { uncovered: [...c.uncovered] } : {}),
+        // 思考（M7-live-text）：照段落併進去（寫正文的那一段不蓋掉判定的那一段）
+        ...(c.thinking ? { thinking: { ...r.narration?.thinking, ...c.thinking } } : {}),
+      }
     },
   })
 

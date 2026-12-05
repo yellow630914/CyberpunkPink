@@ -32,6 +32,13 @@ export interface FakeReply {
   refusalCategory?: string
   /** 回一個工具呼叫（連線測試的工具那一項）：在文字之前送 tool_call 事件 */
   toolCall?: { name: string; args?: unknown }
+  /** 模型的思考（M7-live-text）：在文字之前分兩段送 thinking 事件 */
+  thinking?: string
+  /**
+   * 送完前一半的文字之後等它（M7-live-text：測串流到一半的狀態、停止、回退、存檔）。等的時候被取消照樣丟 cancel。
+   * 文字是空的時候在思考之後等
+   */
+  hold?: Promise<unknown>
 }
 
 export type FakeScriptEntry = FakeReply | ((req: AiRequest) => FakeReply)
@@ -341,17 +348,33 @@ export class FakeProvider implements Provider {
     const model = reply.model !== undefined ? { model: reply.model } : {}
     if (reply.refusal) return void (yield { type: 'done', stop: 'refusal', ...model, ...(reply.refusalCategory !== undefined ? { refusal: { category: reply.refusalCategory } } : {}) })
     if (reply.toolCall) yield { type: 'tool_call', id: `call_${this.requests.length}`, name: reply.toolCall.name, args: reply.toolCall.args ?? {} }
+    if (reply.thinking) {
+      const mid = Math.ceil(reply.thinking.length / 2)
+      yield { type: 'thinking', text: reply.thinking.slice(0, mid) }
+      if (reply.thinking.length > mid) yield { type: 'thinking', text: reply.thinking.slice(mid) }
+    }
     const text = reply.text ?? (reply.json !== undefined ? JSON.stringify(reply.json) : '')
     if (reply.breakAfter !== undefined) {
       yield { type: 'text', text: text.slice(0, reply.breakAfter) }
       return
     }
-    // 分兩段送，像串流
+    // 分兩段送，像串流；有 hold 的在兩段之間等它
     const half = Math.ceil(text.length / 2)
     if (text) yield { type: 'text', text: text.slice(0, half) }
+    if (reply.hold) await waitFor(reply.hold, signal)
     if (text.length > half) yield { type: 'text', text: text.slice(half) }
     yield { type: 'done', stop: 'end', usage: { input: req.system.length + req.messages.reduce((n, m) => n + m.content.length, 0), output: text.length }, ...model }
   }
+}
+
+/** 等測試給的 Promise；被取消時丟 cancel（和 sleep 一樣）。 */
+function waitFor(p: Promise<unknown>, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(new AiError('cancel', '取消'))
+    const onAbort = () => reject(new AiError('cancel', '取消'))
+    signal.addEventListener('abort', onAbort, { once: true })
+    p.then(() => { signal.removeEventListener('abort', onAbort); resolve() }, () => { signal.removeEventListener('abort', onAbort); resolve() })
+  })
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
