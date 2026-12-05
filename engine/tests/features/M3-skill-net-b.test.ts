@@ -624,7 +624,7 @@ describe('掮客：指揮在內海每回合最多 1 點、遠端叫人', () => {
     expect(hitMate(dry).breaks).toBe(1)
   })
 
-  it('代理（2026-12-05 改設計）：三選一，統一花等級×300 C$；買情報＝敵方在他們的下一個回合命中 −2（狀態攤開那一半沒有效果可寫）、租守衛程式＝同一格的隊友迴避 +2 三回合、回填 RAM＋3', () => {
+  it('代理（2026-12-05 改設計）：三選一，價錢各自是等級×300／×400／×200 C$（M7-skill-keys K2，價錢與攤開另見 M7-skill-keys.test）；買情報＝敵方在他們的下一個回合命中 −2、租守衛程式＝同一格的隊友迴避 +2 三回合、回填 RAM＋3', () => {
     const ids = [FACE, F('focus_fire'), F('watch_out'), F('prep'), F('proxy')]
     const mk = () => arena(setup([broker(ids, { pools: { ram: { now: 1, max: 8, regen: 2 }, cash: { now: 2000, max: 99999, regen: 0 } } }), mate(2)], [lace(), lace()]))
     const first = mk()

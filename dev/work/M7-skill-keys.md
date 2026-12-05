@@ -7,6 +7,7 @@
 - 驗收測試：engine/tests/features/M7-skill-keys.test.ts（新）；engine/tests/data/M7-skill-net-data.test.ts（FORMAT_BLOCKED 拿掉、pending 清單同步）；engine/tests/features/M7-skill-netrunner-meat.test.ts（APPROX 同步、兩欄同目標種類那條改寫）；ui/tests/net/M7-ui-net.test.ts 第七節（`SHOWN` 加回「撞過去！」）；不變式 1880～1899。
 - 完成時回報：每項做了什麼、新鍵與格式、哪些 pending 因此寫上了（剩幾筆、原因）、改了哪些檔、測試結果、需要使用者決定的題。
 - ADR：dev/adr/0031。
+- 狀態：做完（2026-12-05，cpp-architect）：K1～K14；不變式 1880～1897（1898、1899 保留）；`engine/tests/features/M7-skill-keys.test.ts` 23 條全過。
 
 ## 要做的
 

@@ -613,9 +613,8 @@ describe('七、內海戰鬥：撞過去、同步衝刺、女武神照引擎的�
       return w
     })()
     expect(e.battleOptions()?.waiting).toBe('player')
-    // 撞過去！的內海欄在內建資料裡還是待補（現實欄選 overlay、內海欄選敵人，被兩欄同目標種類的檢查擋下；M7-plan DJ）。
-    // M7-skill-keys 放寬檢查、cpp-data 搬進去之後，把撞過去！加回 SHOWN。
-    const SHOWN = ['同步衝刺', '女武神']
+    // 撞過去！的現實欄選 overlay、內海欄選敵人：M7-skill-keys 放寬兩欄同目標種類的檢查並寫進內建資料（M7-plan DJ）。
+    const SHOWN = ['同步衝刺', '女武神', '撞過去！']
     const acts = () => e.battleOptions()!.actions.filter((a) => ['撞過去！', '同步衝刺', '女武神'].includes(a.name))
     expect(acts().map((a) => a.name).sort()).toEqual([...SHOWN].sort())
     for (const a of acts()) expect(a.ok, a.name).toBe(false)
