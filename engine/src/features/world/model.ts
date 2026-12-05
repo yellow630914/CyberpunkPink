@@ -12,7 +12,7 @@
 //
 // 狀態 state.ext.world：{ instances: { [街區 id]: 地圖實例 id }, visited: [街區 id], steps: 走了幾格 }。
 
-import type { ContentEntry, GameState, Kernel, SegmentId, Weekday } from '../../core'
+import type { ContentEntry, DescField, GameState, Kernel, SegmentId, Weekday } from '../../core'
 import { SEGMENT_IDS, isRecord, isSafeInt, segmentOf, segmentWeekdayOf } from '../../core'
 import type { MarkerDef, SheetDef, SpecialMapEntry } from '../../core'
 
@@ -21,6 +21,22 @@ export const EXT = 'world'
 export const DISTRICT_KIND = 'district'
 export const BLOCK_KIND = 'block'
 export const FACILITY_TYPE_KIND = 'facility_type'
+
+/**
+ * 描述欄位（給 AI 的事實；DATA 1.4 節；M7-context-features）：照這個順序送。建議字數與上限（字數）都只在編輯器提醒，載入照收、送出照配方的 each 截（M7-plan 9.41 W10）。
+ * 欄位表（engine/data/schemas）標 desc 的欄位、maxLength、suggest 要和這裡一樣（M7-context-data 的測試比對）。
+ */
+export const DISTRICT_DESC_FIELDS: readonly DescField[] = [
+  { id: 'summary', name: '概況', suggest: 40, max: 100 },
+  { id: 'look', name: '樣子', suggest: 150, max: 400 },
+  { id: 'rulers', name: '誰管', suggest: 80, max: 200 },
+  { id: 'customs', name: '規矩', suggest: 100, max: 300 },
+  { id: 'street', name: '街上', suggest: 100, max: 300 },
+  { id: 'landmarks', name: '地標', suggest: 100, max: 300 },
+]
+export const BLOCK_DESC_FIELDS: readonly DescField[] = [{ id: 'look', name: '樣子', suggest: 100, max: 300 }]
+/** 設施種類的說明（DATA 1.4：「已有，照舊」；數字暫定） */
+export const FACILITY_TYPE_DESC_FIELDS: readonly DescField[] = [{ id: 'desc', name: '說明', suggest: 80, max: 200 }]
 
 /** 走一格花幾分鐘（G8）：區的資料 step_minutes 沒寫時用這個。 */
 export const DEFAULT_STEP_MINUTES = 1

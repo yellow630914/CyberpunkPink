@@ -1346,7 +1346,7 @@
 
 下面的「標準 DC」與「低一檔」照「十九種類型的模板」的共通約定。
 
-每個詞條多一行「**效果的欄位**」：`commission_modifier` 的 `effect`（[DATA](../systems/DATA.md) 9.1b 節「詞條的效果」：`stage`（第幾階段、`"decisive"`、生成時定的 `"pick"`）、`lock_face`、`attached`、`foes_plus`、`foes_add`、`foes_minus`、`extra_encounter`、`reinforce`、`alert_start`、`alert_rise`、`trace_start`、`trace_rise`、`checks`（檢定的檔與加減）、`attack`（命中加減）、`also`（同一個詞條作用在別的階段））。事件的權重與「必定擲到」不是 `effect` 的鍵，寫在事件那一邊（`where.tags: [詞條 id]`）。每個詞條原文效果怎麼對到這些鍵，照 dev/work/M7-engine-followups-5.md 7.1 節的對照表：**寫不出來的部分用現有的鍵近似**（例：「人群算半掩」改成那一段潛行的檢定低一檔；特殊的流程改成事件），真的沒有近似做法的才刪並寫原因。數字隨規模變的寫「（待補）」。「種類」「作用在」「適用」「權重」「互斥」照原文，對到 `kind`、`on`／`face`、`applies`、`weight`、`excludes`（同一節）。
+每個詞條多一行「**效果的欄位**」：`commission_modifier` 的 `effect`（[DATA](../systems/DATA.md) 9.1b 節「詞條的效果」：`stage`（第幾階段、`"decisive"`、生成時定的 `"pick"`）、`lock_face`、`attached`、`foes_plus`、`foes_add`、`foes_minus`、`extra_encounter`、`reinforce`、`alert_start`、`alert_rise`、`trace_start`、`trace_rise`、`checks`（檢定的檔與加減）、`attack`（命中加減）、`also`（同一個詞條作用在別的階段））。事件的權重與「必定擲到」不是 `effect` 的鍵，寫在事件那一邊（`where.tags: [詞條 id]`）。每個詞條原文效果怎麼對到這些鍵，照 dev/work/M7-engine-followups-5.md 7.1 節的對照表：**寫不出來的部分用現有的鍵近似**（例：「潛行分支換成混進賓客」改成那一段潛行、表演、誘惑的檢定低一檔；專屬的流程改成副本內的事件），真的沒有近似做法的才刪並寫原因。數字隨規模變的寫「（待補）」。「種類」「作用在」「適用」「權重」「互斥」照原文，對到 `kind`、`on`／`face`、`applies`、`weight`、`excludes`（同一節）。
 
 ### 一、現場（現實面）
 

@@ -2807,7 +2807,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2056 | **存檔第 6 版**：`SAVE_VERSION` 是 6（`state.logArchive`）；壞掉的封存讀不進來（`validateState`） | dev/adr/0034 第一節 | 同上「2056」 |
 | 2057 | **插圖的鍵照封存的紀錄算**：`sceneKey` 對封存了的那一則和封存之前同一個鍵；不在報告也不在封存的是 null | dev/adr/0034 第二節 | 同上「2057」 |
 | 2058 | **`narration.usage`**：AI 開著時任務鏈套用的那一份帶四種整數的用量，寫正文寫完再往上加；續寫、重寫往上加（不換掉）；AI 關著報告沒有這個鍵（和以前一樣）；`narration` 變更的 usage 四種要是 0 以上的整數；`numericDiff` 不比它 | GAME_DESIGN 第 9 節；dev/adr/0034 第四節 | 同上「2058」 |
-| 2059 | **social 回答 `log.keep`**：動態牆往回看的那幾天裡、沒被收回的報告都在回答裡；更早的不在 | dev/adr/0034 第二節 | 同上「2059」 |
+| 2059 | **social 回答 `log.keep`**：動態牆往回看的那幾天裡、沒被收回、而且 `action` 對得上 `feed.sources` 的報告都在回答裡（M7-engine-followups-5 HC1，見 2163）；更早的不在 | dev/adr/0034 第二節 | 同上「2059」 |
 | 2060 | **合併照舊是程式做的**：字是「合併 N 筆：……等」；合併出來的排進等摘要的佇列（被合併的原本的字、參與人；最多 8 筆）；那一份報告宣告 `memory_merge`（ref `queue`）；不會合併的不宣告；AI 關著不發請求 | NPC_SYSTEM 8.3 節；dev/adr/0034 第五節 | 同上「2060」 |
 | 2061 | **AI 寫的摘要原樣寫回**（不篩選；只有通用的填表檢查去掉頭尾空白）：佇列裡每一筆換成 AI 那一句、佇列清空、一份 `form.fill` 帶這一次的用量；請求只有 `<merged>`、`<people>`（沒有 `<data>`）；AI 失敗、被拒絕留程式的字、佇列留著；等 AI 時玩家改寫或刪掉的不再等、AI 回來不蓋；回到快照時佇列跟著記憶 | 同上；dev/project.md 最高準則 | 同上「2061」 |
 | 2062 | **`memory_merge` 這張表**：npcs 的、`on_demand`、S、`submit_memory_summary`；退路 null（不寫回）；只能回 `npcs.memory.summary`；佇列空時不問；輸入沒有 names、沒有 who；同一筆寫兩次 `refine` 不收 | AI_TASKS 4.4 節；PROMPTS 5.8 節 | 同上「2062」 |
@@ -2887,6 +2887,43 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2147 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
 | 2148 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
 | 2149 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+
+## M7-engine-followups-5（匯入定案的引擎改動：網內敵人欄位、戰敗欄、詞條效果、輿論對手的條件、區倍率分勢力；dev/work/M7-engine-followups-5.md、dev/adr/0037）
+
+不變式號碼 2150～2172（2173～2179 保留）。測試在 `engine/tests/features/M7-engine-followups-5.test.ts`；跟著改的舊不變式：2059（`log.keep` 照 `feed.sources`）；舊測試改的：`M2-commission-gen`（寫了 `stage` 的 `alert_start` 改進 `mod_fx`）、`M5-opinion`（`or` 改成合法）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2150 | **構裝的 `ram` 收 0～6**：0 是不花 RAM（敵人與欄位表都收） | IMP-12 U2；DATA 6.2 | 「不變式 2150」 |
+| 2151 | **`ai.flee_below` 選填**：沒寫當 0（不撤退），現實與內海的敵人都一樣 | IMP-12 U4；DATA 6.2 | 「不變式 2151」 |
+| 2152 | **`copy`（開場複製一個入侵者）**：`{ pick: "intruder", damage_type? }`；寫了可以不寫 `position`、`weapons`、`constructs`，單位先站 1～2、沒有武器 | IMP-12 U5；DATA 6.2 | 「不變式 2152」 |
+| 2153 | **打法多 `none` 與 `employer`**：`none` 不能有 `weapons`、`constructs`，只用招牌行動；`employer` 這一批當 `lethal` | IMP-12 U7；ENEMIES 4.1 | 「不變式 2153」 |
+| 2154 | **化身**：`kind: human`、`human: true` 同時寫 `constructs` 合法 | IMP-12 U10 | 「不變式 2154」 |
+| 2155 | **`ai.prefer_by_color`**：單位身上的 `lace:<顏色>` 標籤對上哪一個就用那個偏好，都沒有用 `ai.prefer`（核心的 `preferOf`） | import-plan X7；ENEMIES 第 9 節 | 「不變式 2155」 |
+| 2156 | **`defeat: "none"` 不算贏的人；`"inherit"` 照同場的主人**（同場其他敵人寫的，倒下的也算） | IMP-12 U11；DATA 6.2；dev/adr/0037 第一節 | 「不變式 2156」 |
+| 2157 | **`defeat` 寫種類 id**：先當事件 id，找不到找那個種類的事件（勢力對得上的 → 沒寫勢力的 → 第一件） | 同上 | 「不變式 2157」 |
+| 2158 | **斷線**：`"disconnect"` 或物件：沒有事件視窗；接受時沉溺照 `sink` 加，`activity.end` 的 result 帶 `disconnect`、`deposit`（有才帶）；贏的人有事件也有斷線時事件優先 | 同上 | 「不變式 2158」 |
+| 2159 | **兩段 `{ event, then }`**：先演 `event`；接受之後開戰敗入口演 `then`，origin 帶 `ext.then_of`；發起的人只收第一段 | 同上 | 「不變式 2159」 |
+| 2160 | **`defeat` 的格式**：`enemies/kinds.ts` 與欄位表收上面五種；陣列裡不能放 `inherit`、`none`、`disconnect` | 同上 | 「不變式 2160」 |
+| 2161 | **類型的 `scene` 寫 `with: "target"`**：生成時換成 `<委託 id>_target`，副本帶 `target: { id, faction }`；演的時候這個人不在就問 `director.cast`（npcs 照這個 id 生），沒人生就擋 | import-plan X4／Y3；DATA 9.1b；dev/adr/0037 第六節 | 「不變式 2161」 |
+| 2162 | **`special_map` 的標記多三個選填布林** `rogue_spot`、`colony_rest`、`colony_stall` | import-plan Y5；DATA 9.4 | 「不變式 2162」 |
+| 2163 | **social 的 `log.keep` 只留 `action` 對得上 `feed.sources` 的報告**（動態牆用不到的不留；2059 跟著改） | M7-plan 9.37 HC1；dev/adr/0034 第二節 | 「不變式 2163」 |
+| 2164 | **敵對值的區倍率分勢力**：勢力的 `hostility_mult[區]` → 區的 `hostility_mult[勢力]` → 區的 `*` → 1，再乘區域狀態的倍率；只乘往上加的；格式在 security 的 ready 檢查 | M7-plan 9.39 GP7；FACTIONS 6.2、第 9 節；dev/adr/0037 第五節 | 「不變式 2164」 |
+| 2165 | **詞條的 `stage` 收 `"pick"`、`"decisive"`；`lock_face.stage` 收 `"pick"`**：生成時用另一條亂數定好，`attached`、`foes_plus`、`foes_add` 加進遭遇，其餘寫進副本的 `mod_fx`；兩個都寫 `"pick"` 時落在同一個階段；寫了 `stage` 的 `alert_start` 不加進整件的起始 | M7-plan 9.39 GP10；DATA 9.1b；dev/adr/0037 第二節 | 「不變式 2165」 |
+| 2166 | **`mod_fx` 在那一段生效**：`foes_minus`（至少留一個）、`extra_encounter`、`reinforce`、`alert_start`（那一段開始時）；`effectsFor` 的 `from` 帶 `mod:<id>` | 同上 | 「不變式 2166」 |
+| 2167 | **`checks`**：那一段副本自己擲的檢定（分支與 `check` 目標），基本功與面對得上的 DC 加 `tier × 3`、再減 `bonus` | 同上 | 「不變式 2167」 |
+| 2168 | **`alert_rise`、`trace_rise`**：每次上漲加減，最少 0，下降不動；警戒在 `report.before` 補差，追蹤度在 `riseOf`（先照連動減半，再加減） | 同上；dev/adr/0037 第三節 | 「不變式 2168」 |
+| 2169 | **`attack`**：那一段這件委託開的現實戰鬥裡我方命中加減；寫了距離只在範圍內算 | 同上 | 「不變式 2169」 |
+| 2170 | **`commission.view` 的 `LinkRow` 帶 `major_only`**（連動寫了才帶） | M7-plan 9.40 HE1 | 「不變式 2170」 |
+| 2171 | **`when` 的文法多 `or`（`and` 先算，沒有括號）與新變數**；`always` 不能和別的接；寫錯的變數照舊擋 | import-plan AC5 (a)；DATA 6.3；dev/adr/0037 第四節 | 「不變式 2171」 |
+| 2172 | **`when` 的變數從戰役算**：格子與排、強度、起始格相鄰、你剛結束的這一回合出的牌與佔的格、整場的假料與水軍、收買被拒、被雇來的；沒算到的當 0 | 同上 | 「不變式 2172」 |
+| 2173 | （保留給 M7-engine-followups-5 的後續，還沒用） | — | — |
+| 2174 | （保留給 M7-engine-followups-5 的後續，還沒用） | — | — |
+| 2175 | （保留給 M7-engine-followups-5 的後續，還沒用） | — | — |
+| 2176 | （保留給 M7-engine-followups-5 的後續，還沒用） | — | — |
+| 2177 | （保留給 M7-engine-followups-5 的後續，還沒用） | — | — |
+| 2178 | （保留給 M7-engine-followups-5 的後續，還沒用） | — | — |
+| 2179 | （保留給 M7-engine-followups-5 的後續，還沒用） | — | — |
 
 ## M7-context-core（描述欄位的登錄表、場景層、世界書的開關與位置、system 不隨請求變、user 分段與斷點；dev/work/M7-context-core.md、dev/adr/0036、dev/work/M7-context-design.md）
 

@@ -8,7 +8,7 @@
 // 第二張（M3-netrun-nodes）加了：檔案庫的表（net_region.archive_table）、陷阱的數字（net_region.trap）、六種目標、控制節點、人、陷阱、巡邏、後門鑰匙與憑證、
 // 擦痕跡與破解、帶出去才算數；它們的狀態在地圖實例的 ext.net（traps、patrols、controls、keys、wiped、used、opened）與這一趟的 goal、loot。
 
-import type { ActivityEndMerged, ActorId, Change, ContentEntry, GameState, GenResult, GridPoint, Origin, UnitRef } from '../../core'
+import type { ActivityEndMerged, ActorId, Change, ContentEntry, DescField, GameState, GenResult, GridPoint, Origin, UnitRef } from '../../core'
 import { clone, isRecord } from '../../core'
 
 export const OWNER = 'netrun'
@@ -27,6 +27,9 @@ export const NET_MAP_KIND = 'net_map'
 export const ROUTE_PREFIX = 'route_'
 /** 網內的戰場（核心的 battle_mode）。 */
 export const NET_MODE = 'net'
+
+/** 網內的區的描述欄位（DATA 1.4 節；P2；M7-context-features）：建議／上限只在編輯器提醒。欄位表標 desc 的要和這裡一樣。 */
+export const NET_REGION_DESC_FIELDS: readonly DescField[] = [{ id: 'look', name: '樣子', suggest: 120, max: 300 }]
 
 /**
  * 有追蹤度的一趟（使用者 2026-12-03 裁決，M6-trace-scope）：只有委託的內海段（活動 face.net，origin.by 是 commission）與沉船帶（origin.by 是 wreck），

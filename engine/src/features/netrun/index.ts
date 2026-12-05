@@ -39,6 +39,7 @@ import type { Feature, GameState, Kernel } from '../../core'
 import { ContentError, isRecord, toMinutes } from '../../core'
 import { onDefeatAccepted, afterReport, peakChange } from './close'
 import { runRegion } from './common'
+import { installDescribers, regionFieldProblems } from './describe'
 import { eventSinkCap } from './eventsink'
 import { eventFightPart, onBattleEnd } from './fight'
 import { runSinkRule } from './sink'
@@ -52,7 +53,7 @@ import { registerAsked } from './asked'
 
 export {
   ACT_FACE, ACT_NET, AFFIX_KEYS, AFFIX_KIND, DEFAULT_REGIONS, DEFAULT_RULES, EXT, FACILITY_KIND, NET_MODE, REGION_KIND, RULE_KIND, TRACE, affixFxProblems, affixProblems, encounterAfter, facilityProblems, gradeOf,
-  netExt, nodeAt, readRun, regionProblems, ruleProblems,
+  NET_REGION_DESC_FIELDS, netExt, nodeAt, readRun, regionProblems, ruleProblems,
 } from './model'
 export { NET_MAP_KIND, ROUTE_PREFIX } from './model'
 export type { Pressure, SinkRule, SinkRun, UnplugRow } from './model'
@@ -91,7 +92,8 @@ export const NETRUN_ALLOW: readonly string[] = [
 export const netrunFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
-    k.content.defineKind({ kind: REGION_KIND, owner: OWNER, overridable: true, validate: regionProblems })
+    k.content.defineKind({ kind: REGION_KIND, owner: OWNER, overridable: true, validate: regionProblems, fieldProblems: regionFieldProblems })
+    installDescribers(k)
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     // 自己去挖的子網（M3-netrun-dig）：設施類型（層數與名字）與詞條（封閉的鍵）
     k.content.defineKind({ kind: FACILITY_KIND, owner: OWNER, overridable: true, validate: facilityProblems })

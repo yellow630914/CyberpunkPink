@@ -38,6 +38,7 @@ import { installMessages, registerMessages } from './msg'
 import type { Npc, NpcKind, PathRow } from './model'
 import { answerSubject } from './subject'
 import { installDesc } from './desc'
+import { installDescribe } from './describe'
 import { installRel } from './rel'
 import { ceilOf, installTemplates, templateProblems } from './templates'
 import {
@@ -47,6 +48,7 @@ import {
 
 export { FIGURES, figureWeights, genEntryOf, genId, generateNpc, planRoster } from './generate'
 export { DESC_TEXT_MAX, descState, isFixed, npcDescOf } from './desc'
+export { NPC_DESC_KIND, describeNpc } from './describe'
 export type { DescView } from './desc'
 export { DEFAULT_REL_TAGS, REL_TAG_KIND, confirmRel, dismissRel, isLover, relPending, relTagOf, relTags, setRel, setRelBlock } from './rel'
 export type { RelTag } from './rel'
@@ -477,6 +479,7 @@ export const npcsFeature: Feature = {
     installMessages(k)
     // M6-npc-rel：固定 NPC 的描述、關係標籤、好感度的模板（desc.ts、rel.ts、templates.ts）；話題的掛點在 topics.ts
     installDesc(k)
+    installDescribe(k)
     installRel(k)
     installTemplates(k)
     // 共同記憶、NPC 自己的日子、每區名單的變動（M2-npc-life；life.ts、memory.ts、churn.ts）

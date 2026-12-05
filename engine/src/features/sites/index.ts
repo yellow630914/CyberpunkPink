@@ -25,6 +25,7 @@ import type { Feature, GameState, GridUse, Kernel, ReportDraft } from '../../cor
 import { ContentError, isRecord } from '../../core'
 import { AREA_KIND, RULE_KIND, areaLight, areaProblems, areaReadyProblems, areaRuleProblems, areaRules } from './areas'
 import { onAlarmStep } from './alarm'
+import { installDescribers, siteFieldProblems } from './describe'
 import { onFloodStep } from './flood'
 import { answerAreaMove, areaInsideUses, areaOnSheet, areaStreetUses, areaUseHere, isAreaSetup, onBattleEnd, onEncounter, onTrap, startArea, thrownAreaDraft } from './areaRun'
 import { insideUses, placeName, startSite, streetUses, thrownDraft, useHere } from './enter'
@@ -50,7 +51,8 @@ export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: 
   install(kernel) {
     const k = kernel as Kernel
 
-    k.content.defineKind<SiteEntity>({ kind: KIND, owner: OWNER, validate: (e) => siteProblems(k, e as unknown as Record<string, unknown>) })
+    k.content.defineKind<SiteEntity>({ kind: KIND, owner: OWNER, validate: (e) => siteProblems(k, e as unknown as Record<string, unknown>), fieldProblems: (e) => siteFieldProblems(e) })
+    installDescribers(k)
     k.content.defineKind({ kind: AREA_KIND, owner: OWNER, validate: (e) => areaProblems(k, e as unknown as Record<string, unknown>) })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: (e) => areaRuleProblems(k, e as unknown as Record<string, unknown>) })
 

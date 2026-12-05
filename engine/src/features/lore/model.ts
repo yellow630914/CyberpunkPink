@@ -18,13 +18,22 @@ export type { LoreMode }
 export const LAYERS = ['net', 'meat'] as const
 export type LoreLayer = (typeof LAYERS)[number]
 
-/** 字數預算（PROMPTS 9.6）。城市常駐 1,500 是外殼那一塊（<city>），不在這裡。 */
-export const CAPS = { constant: 3500, region: 2000, keyword: 5000, adult: 2000 } as const
+/**
+ * 字數預算（PROMPTS 9.6；M7-context-features 降成常駐 2,000／依區＋依層 1,000／關鍵字 3,000，合計 6,000，暫定）。
+ * 城市常駐 1,500 是外殼那一塊（<city>），不在這裡；成人常駐 2,000 另計。
+ */
+export const CAPS = { constant: 2000, region: 1000, keyword: 3000, adult: 2000 } as const
+
+/** 短版的建議字數與上限（PROMPTS 9.3；只在編輯器與 AI 工坊的檢查提醒，不擋載入、不截）。 */
+export const BRIEF_SUGGEST = 150
+export const BRIEF_MAX = 300
 
 export interface LoreVariant {
   flags: string[]
   content?: string
   replace?: Array<[string, string]>
+  /** 這個變體生效時的短版（沒寫就看條目的 brief） */
+  brief?: string
 }
 
 export interface LoreEntry {
@@ -35,6 +44,8 @@ export interface LoreEntry {
   key: string[]
   keysecondary: string[]
   content: string
+  /** 短版（extensions.cpp.brief；選填）：lore.form 是 brief 的任務送它，沒寫送全文 */
+  brief?: string
   order: number
   mode: LoreMode
   adult: boolean
@@ -69,6 +80,7 @@ export function entryProblems(e: Record<string, unknown>): string[] {
   const at = 'extensions.cpp'
   if (cpp.mode !== undefined && !(MODES as readonly unknown[]).includes(cpp.mode)) p.push(`${at}.mode 要是 ${MODES.join('、')} 其中之一`)
   if (cpp.adult !== undefined && typeof cpp.adult !== 'boolean') p.push(`${at}.adult 要是 true 或 false`)
+  if (cpp.brief !== undefined && !isStr(cpp.brief)) p.push(`${at}.brief 要是文字（短版；字數只在編輯器提醒）`)
   for (const k of ['topics', 'tasks', 'districts'] as const) if (cpp[k] !== undefined && !strList(cpp[k])) p.push(`${at}.${k} 要是不空的文字的陣列`)
   if (cpp.layer !== undefined && !(LAYERS as readonly unknown[]).includes(cpp.layer)) p.push(`${at}.layer 要是 ${LAYERS.join('、')} 其中之一`)
   if (cpp.mode === 'district' && !(Array.isArray(cpp.districts) && cpp.districts.length > 0)) p.push(`${at}.districts：district 模式要列出至少一個區`)
@@ -88,10 +100,11 @@ export function entryProblems(e: Record<string, unknown>): string[] {
         if (!isRecord(v)) return void p.push(`${vat} 要是物件（flags、content、replace）`)
         if (v.flags !== undefined && !strList(v.flags)) p.push(`${vat}.flags 要是不空的文字的陣列`)
         if (v.content !== undefined && !isStr(v.content)) p.push(`${vat}.content 要是文字`)
+        if (v.brief !== undefined && !isStr(v.brief)) p.push(`${vat}.brief 要是文字（短版）`)
         if (v.replace !== undefined && !(Array.isArray(v.replace) && v.replace.every((r) => Array.isArray(r) && r.length === 2 && isText(r[0]) && isStr(r[1])))) {
           p.push(`${vat}.replace 要是 [原文, 換成] 的陣列（原文不能是空的）`)
         }
-        if (v.content === undefined && v.replace === undefined) p.push(`${vat}：要寫 content（換整段）或 replace（換幾句）`)
+        if (v.content === undefined && v.replace === undefined && v.brief === undefined) p.push(`${vat}：要寫 content（換整段）、replace（換幾句）或 brief（短版）`)
       })
     }
   }
@@ -112,6 +125,7 @@ export function readEntry(raw: Record<string, unknown>): LoreEntry {
     variants.push({
       flags: list(v.flags),
       ...(isStr(v.content) ? { content: v.content } : {}),
+      ...(isStr(v.brief) && v.brief.trim() !== '' ? { brief: v.brief } : {}),
       ...(Array.isArray(v.replace) ? { replace: v.replace.filter((r): r is [string, string] => Array.isArray(r) && isText(r[0]) && isStr(r[1])).map((r) => [r[0], r[1]] as [string, string]) } : {}),
     })
   }
@@ -123,6 +137,7 @@ export function readEntry(raw: Record<string, unknown>): LoreEntry {
     key: list(raw.key),
     keysecondary: list(raw.keysecondary),
     content: isStr(raw.content) ? raw.content : '',
+    ...(isStr(cpp.brief) && cpp.brief.trim() !== '' ? { brief: cpp.brief } : {}),
     order: typeof raw.order === 'number' && Number.isFinite(raw.order) ? raw.order : 100,
     mode: raw.disable === true ? 'off' : mode,
     adult: cpp.adult === true,

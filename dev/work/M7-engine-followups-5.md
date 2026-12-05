@@ -252,4 +252,100 @@
 
 ## 完成筆記
 
-（做完補）
+2026-12-05，cpp-architect。九項都做完，不變式 2150～2172 全綠（`M7-engine-followups-5.test.ts` 33 個測試）。
+
+### 改了的檔
+
+- 核心：`engine/src/core/battle/ai.ts`、`engine/src/core/types/battle.ts`（`prefer_by_color`、打法 `none`）。
+- 功能：`enemies/kinds.ts`、`enemies/fragment.ts`；`defeat/choose.ts`、`flow.ts`、`model.ts`；`fixer/gen.ts`、`scout.ts`；`commission/model.ts`、`run.ts`、`index.ts`、`view.ts`；`npcs/index.ts`（castGen 照 `spec.id` 生人）；`netrun/common.ts`、`index.ts`、`start.ts`、`model.ts`、`fight.ts`、`netcombat/out.ts`（`trace_rise`）；`opinion/when.ts`、`mods.ts`、`foe.ts`、`cards.ts`、`turn.ts`、`model.ts`、`start.ts`、`index.ts`；`security/index.ts`；`social/feed.ts`。
+- 欄位表：`enemy`、`commission_modifier`、`commission`、`pr_opponent`、`special_map`。
+- 測試：新的 `engine/tests/features/M7-engine-followups-5.test.ts`；照新規則改的舊測試 `M2-commission-gen`（寫了 `stage` 的 `alert_start` 改進 `mod_fx`）、`M5-opinion`（`or` 改成合法）、`M7-log-memory`（2059 照 `feed.sources`）。
+- 文件：DATA 6.2、6.3、9.1b、9.4；ENEMIES 第 2、4.1、9 節；ENEMY_ROSTER 開頭與第六節的說明；COMMISSION_TEMPLATES 1349 行的說明；FACTIONS 6.2、第 9 節；dev/adr/0037；dev/invariants.md（2150～2179 與 2059）；docs/log/DECISIONS.md。
+- **M7-context-core**：它的檔（`src/shell/ai/**`、`k.prompts`、`npcs/describe.ts`、`npcs/ai.ts`、`fixer/ai.ts`）與測試都沒碰。共用的只有 `dev/invariants.md`（各寫各的節）與 DATA（不同節）。
+
+### 行為改變
+
+- 詞條寫了 `stage` 的 `alert_start` 不再加進整件委託的起始，改成那一段開始時加（內建與轉換器的包都沒有這種寫法）。
+- `when` 收 `or`。
+- `CommissionEntry` 多 `target`、`mod_fx`；`fixer` 生成的副本照 `"pick"` 多擲一條亂數（`commission_gen/<label>/mods`），原本的抽法不動；沒有寫 `"pick"` 的詞條，同一個種子的結果不變。
+- `log.keep`（social）只留動態牆的來源。
+
+### 檢查
+
+- 相關測試檔全綠（最後一輪：本工單、M2-commission-gen、M5-opinion、M7-log-memory、欄位表，5 檔 392 個測試）；`npm run check-pack -- @base` 0 錯。
+- `npx tsc --noEmit`：0 錯（中途 M7-context-core 那邊的檔有過錯，已由那邊修好；本工單沒動）。
+- `python3 tools/docs/check.py`：0 個問題。
+
+### HC 探針重跑（`log.keep` 的候選數）
+
+| 跑法 | 改之前 | 改之後 | 現在會封存 |
+|---|---|---|---|
+| A（純引擎） | 63 | 63 | 會 |
+| B | 0 | 60 | 會 |
+| C | 0 | 60 | 會 |
+| D | 64 | 64 | 會 |
+| E | 43 | 60 | 會 |
+
+- social 在 B～E 回答的「還要的報告」從 135 筆變成 0 筆（那幾天沒有動態牆來源的報告）。報告 134 份時，封存 59～61 份。
+
+### 介面要接的
+
+- `LinkRow.major_only`（連動只在大勝時給，畫面標出來）。
+- 「生效中」的 `StageEffects.from` 會有 `mod:<詞條 id>`，顯示時換成詞條名。
+- 戰敗：`activity.end` 的 result 多 `disconnect`、`deposit`（斷線時沒有事件視窗，只要一個「斷線」的結果畫面）；兩段的戰敗會連開第二個戰敗視窗（origin 的 `ext.then_of`）。
+- 編輯器：新欄位 `mod_fx`、`target`（副本）、詞條的新鍵、`copy`、`prefer_by_color`、`defeat` 的五種寫法、地圖標記三個鍵、`when` 的新變數與 `or`（欄位表的 help 已更新）。`faction.hostility_mult`、`district.hostility_mult` 不在欄位表（和 `faction.bribe` 一樣是多讀的欄位），編輯器要另外給一格。
+
+### 轉換器要跟著改的（`tools/import`，本工單不動）
+
+- 詞條：`effect` 照 7.1 節的新鍵輸出（`stage: "pick"`／`"decisive"`、`foes_add`、`foes_minus`、`extra_encounter`、`reinforce`、`alert_rise`、`trace_start`、`trace_rise`、`checks`、`attack`、`also`）；事件端寫 `where.tags`。
+- 敵人：`defeat` 的五種寫法（「斷線」「照主人」「不打敗人」「兩段」、種類 id）、`mode` 的 `none`／`employer`、`copy`、`prefer_by_color`、`ram` 0、`flee_below` 不寫。
+- 輿論對手：`when` 照 9.1 節（原本寫「（待補）」的）。
+- 勢力與區：`hostility_mult` 兩種寫法（6.2 節的三條）。
+- 類型：`decisive` 的 `scene` 寫 `with: "target"` 照收。
+- 特殊地圖：標記的 `rogue_spot`、`colony_rest`、`colony_stall`。
+
+### 文件代理要接的
+
+- COMMISSION_TEMPLATES 42 個詞條的「效果的欄位」照 7.1 節改寫（含近似與刪的原因）。
+- ENEMY_ROSTER 第六節：寫「（待補）」的條件照 9.1 節；招牌招式照 9.2 節；網內敵人的戰敗欄照「成人場景」那一欄的新說明改成 `defeat` 的寫法。
+- GQ4、GQ5 的寫法定了之後，回頭改第六節。
+
+### 問題（GQ）
+
+**GQ1：`copy`（深層的倒影）要不要真的複製入侵者**
+- 前因後果：原文是「開場複製一個入侵者（武器構裝、同步檔位、站位）」。這一批只收格式：單位站 1～2、沒有武器與構裝，所以現在的倒影只會用招牌行動，打起來比原文弱很多。
+- 選項：(a) 引擎在網內戰鬥開場時複製（拿那個人的構裝、同步檔位、站位，`damage_type` 照寫的換），要改 netcombat 的開場，約半天；(b) 近似：內容照等級給倒影寫一組固定的構裝（`copy` 與 `constructs` 可以一起寫），描述寫成「像你」；(c) 不寫 `copy`，當一般敵人。
+- 建議：先 (b)，馬上能玩；使用者要「真的像你」再排 (a)。
+
+**GQ2：`employer`（照雇主）怎麼定打法**
+- 前因後果：傭兵、保鑣這類原文寫「照雇主」，引擎這一批一律當 `lethal`。被企業雇的人應該是 `capture`，現在會多出重傷送醫的結果。
+- 選項：(a) 照場地的勢力（`origin.faction`）的預設打法，要給勢力加一個預設打法的欄位；(b) 照同場其他敵人裡最多的打法（不加資料；全是 `employer` 才當 `lethal`）；(c) 維持 `lethal`，內容寫死一個值。
+- 建議：(b)，不用新資料，大多數場合答案就是雇主的打法。
+
+**GQ3：詞條的「之後的階段」**
+- 前因後果：「子網在維護」寫的是「之後的內海階段 DC 低一檔、追蹤度 −10」。`mod_fx` 只能寫一個階段或每個階段，現在近似成每個階段，鎖的那一段之前的內海也拿到好處（稍微偏強）。目前只有這一個詞條要「之後」。
+- 選項：(a) `stage` 再收 `"after_pick"`（或 `from`），生成時展開成之後的每一段；(b) 維持每個階段；(c) 只給鎖的那一段。
+- 建議：(b)；第二個要「之後」的詞條出現時再做 (a)。
+
+**GQ4：輿論對手的「你的料打在某某身上」**
+- 前因後果：五條條件（姐妹、櫻町、雇主、它的上面、溺感者）看的是料打的對象。`when` 只有「你出了幾張料」（`you_fuel`），近似成「你出了料就算」，這些對手會比原文更常反應。
+- 選項：(a) 加變數 `you_fuel_<標籤>`，要料的牌帶對象的標籤（引擎小改＋牌的資料）；(b) 維持近似；(c) 刪這五列，換成一般的條件。
+- 建議：(b)；玩起來覺得反應太頻繁再做 (a)。
+
+**GQ5：11 條沒寫條件的收買**
+- 前因後果：文法寫得出，是原文沒寫；第六節現在寫「（待補）」，轉換器沒有條件可以輸出，這 11 個對手的收買不會出現。
+- 選項：(a) 一律 `score_gap <= -3`（和其他對手一樣），原文寫「很少收買」的用 `score_gap <= -5`；(b) `always`（第一回合就開價）；(c) 照每個對手的性格各寫。
+- 建議：(a)，文件代理照這個補，個別有性格描述的再調。
+
+**GQ6：輿論面的七個詞條（先放話、水軍、律師、熱門、冷門、萬華鏡、偶像）**
+- 前因後果：原文改輿論戰的開場（風向、公關點、議題分數、對手強度、開場格子），`effect` 的鍵碰不到輿論戰。現在近似成事件（`where.tags`）或改寫成連動，數字效果大多沒了。
+- 選項：(a) `effect` 加一個 `opinion` 鍵，寫法和 `opinion_setup.from_links` 的一列一樣（`voice`、`wind`、`cells`、`add_card`、`opponent_pr_first_round`，另加 `strength`），副本開輿論戰時照 `from_links` 的順序套用；改動小，走既有的開場表；(b) 維持事件近似；(c) 刪這七個的數字效果。
+- 建議：(a)，另開一張小工單（這一批收束，不做）。
+
+## 總指揮審定 GQ1～GQ6（2026-12-05）
+- GQ1 (b)：倒影照等級寫一組固定構裝當近似。
+- GQ2 (b)：照同場其他敵人最多的打法。
+- GQ3 (b)：維持近似，等第二個詞條需要時再做。
+- GQ4 (b)：維持 `you_fuel >= 1` 近似，試玩太頻繁再做。
+- GQ5 (a)：一律 `score_gap <= -3`，原文「很少收買」用 `-5`。
+- GQ6 (a)：`effect` 加 `opinion` 鍵，併入引擎工單 C（委託連動與階段）。

@@ -21,6 +21,7 @@
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, ReportTrigger } from '../../core'
 import { ContentError, compareText, districtMods, formatAmount, isSafeInt } from '../../core'
 import { arrive, planArrive } from './arrive'
+import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
 import type { BlockEntry, DistrictEntry, FacilityTypeEntry } from './model'
 import {
@@ -31,7 +32,8 @@ import {
 
 export { arrive, planArrive } from './arrive'
 export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACTION, PAY_USE, bridgeClosed, bridgeToll, bridgesOf, exitClosed, forceBridge, payBridge } from './bridges'
-export { CLOSED_REASON, DEFAULT_STEP_MINUTES, WALK_TRIGGER_EVERY, facilityOpen, stepMinutes, worldOf, worldProblems } from './model'
+export { BLOCK_DESC_FIELDS, CLOSED_REASON, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, WALK_TRIGGER_EVERY, facilityOpen, stepMinutes, worldOf, worldProblems } from './model'
+export { descTextOf, facilityTypeHere } from './describe'
 export type { BlockEntry, DistrictEntry, ExitDef, FacilityDef, FacilityTypeEntry, OpenDef, WorldState } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -231,18 +233,19 @@ export const worldFeature: Feature = {
     k.chainRoutes.route({ action: 'world.*', chain: 'move', owner: OWNER })
 
     k.content.defineKind<DistrictEntry>({
-      kind: DISTRICT_KIND, owner: OWNER, validate: districtProblems,
+      kind: DISTRICT_KIND, owner: OWNER, validate: districtProblems, fieldProblems: districtFieldProblems,
       refs: (e) => [...e.blocks.map((b): [string, string] => ['block', b]), ...(e.factions ?? []).map((f): [string, string] => ['faction', f])],
     })
     k.content.defineKind<BlockEntry>({
-      kind: BLOCK_KIND, owner: OWNER, validate: blockProblems,
+      kind: BLOCK_KIND, owner: OWNER, validate: blockProblems, fieldProblems: blockFieldProblems,
       refs: (e) => [
         ['district', e.district], ['special_map', e.map],
         ...Object.values(exitsOf(e)).map((x): [string, string] => ['block', x.to]),
         ...Object.values(facilitiesOf(e)).flatMap((f): Array<[string, string]> => [[FACILITY_TYPE_KIND, f.type], ...(f.npc !== undefined ? [['npc', f.npc] as [string, string]] : [])]),
       ],
     })
-    k.content.defineKind<FacilityTypeEntry>({ kind: FACILITY_TYPE_KIND, owner: OWNER, overridable: true, validate: facilityTypeProblems })
+    k.content.defineKind<FacilityTypeEntry>({ kind: FACILITY_TYPE_KIND, owner: OWNER, overridable: true, validate: facilityTypeProblems, fieldProblems: facilityTypeFieldProblems })
+    installDescribers(k)
 
     k.changes.register<Change & { block: string; instance?: string }>({
       op: 'world.visit', owner: OWNER,

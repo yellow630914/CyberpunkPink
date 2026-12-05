@@ -10,7 +10,7 @@
 //
 // 狀態 state.ext.sites = { run?: { kind: 'site' | 'area', id, map, entry, floor, since }, seq }：進行中（活動 site）＝ run 在。floor 是圖的 id；seq 是進來過幾次（area 留給 M6-areas）。
 
-import type { Change, Condition, ContentEntry, GameState, Kernel, SheetDef, SpecialMapEntry, UnitRef } from '../../core'
+import type { Change, Condition, ContentEntry, DescField, GameState, Kernel, SheetDef, SpecialMapEntry, UnitRef } from '../../core'
 import { ATTR_IDS, Sheet, isRecord, isSafeInt } from '../../core'
 
 export const OWNER = 'sites'
@@ -30,6 +30,12 @@ export const ENTER_FLOOR = 'enter_floor'
 export const USE_ENTER = 'sites.enter'
 export const USE_LEAVE = 'sites.leave'
 export const USE_CROSS = 'sites.cross'
+
+/** 要地的描述欄位（DATA 1.4 節；M7-context-features）：建議／上限只在編輯器提醒。欄位表標 desc 的要和這裡一樣。 */
+export const SITE_DESC_FIELDS: readonly DescField[] = [
+  { id: 'summary', name: '概況', suggest: 40, max: 100 },
+  { id: 'look', name: '樣子', suggest: 120, max: 300 },
+]
 
 /** 活動 site 進行中放行的 doing 前綴（工單 M6-sites 第 33 行；quest 自己加 commit:quest. 與 quest.start） */
 export const SITE_ALLOW: readonly string[] = [

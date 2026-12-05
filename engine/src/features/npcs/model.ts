@@ -645,6 +645,8 @@ export function npcsProblems(k: Cx): string[] {
     const here = `npc/${e.id}`
     for (const m of npcEntryProblems(e)) p.push(`${here}：${m}`)
     if (isText(e.faction) && !has('faction', e.faction)) p.push(`${here}：勢力 ${e.faction} 不存在`)
+    // 認識的人（knows）指到的 npc 要存在（M7-context-features；格式由核心的描述欄位檢查管）
+    if (Array.isArray(e.knows)) for (const x of e.knows) if (isRecord(x) && isText(x.npc) && !has(NPC_KIND, x.npc)) p.push(`${here}：knows 指到的人 ${x.npc} 不存在`)
     const places: string[] = [...(isRecord(e.home) && isText(e.home.district) ? [e.home.district] : []), ...(Array.isArray(e.haunts) ? e.haunts.filter(isRecord).map((h) => h.district).filter(isText) : [])]
     if (hasKind('district')) for (const d of places) if (!has('district', d)) p.push(`${here}：區 ${d} 不存在`)
     if (Array.isArray(e.paths) && hasKind('path')) for (const r of e.paths) if (isRecord(r) && isText(r.path) && !has('path', r.path)) p.push(`${here}：路數 ${r.path} 不存在`)
