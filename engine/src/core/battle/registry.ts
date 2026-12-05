@@ -528,7 +528,8 @@ export type LoadoutProvider = (state: GameState, actor: ActorId, mode: string) =
  * 誰註冊什麼：features/combat 註冊通用的，features/summons、abilities、hack 各註冊自己的。
  */
 export interface BattleEffectSource {
-  kind: 'item' | 'ability' | 'weapon' | 'hack' | 'field'
+  /** status：戰鬥狀態自己帶的效果（M7-DD1 的 on_end；DD2 的 on_turn_start 等），id 是狀態的 id（run.statusEffects） */
+  kind: 'item' | 'ability' | 'weapon' | 'hack' | 'field' | 'status'
   id: string
   name: string
 }

@@ -362,6 +362,64 @@ export interface BattleStatusRule {
   kind: BattleStatusKind
   /** 什麼可以解掉它（first_aid 止血；cleanse 一律可以） */
   cleansedBy?: string[]
+  /** 最多疊幾層（M7-DD1）：沒寫是 1，就是「再得一次只重算時間」。1～STATUS_STACKS_MAX */
+  stacksMax?: number
+  /** mods 與 turnStart 照層數乘（M7-DD1）：沒寫時 stacksMax 大於 1 就乘（stackMult） */
+  perStack?: boolean
+  /** 疊滿時換成這個狀態（M7-DD1；恍惚疊滿換成失去回合）：拿掉自己、給它一層。只有 stacksMax 2 以上才有 */
+  onMax?: string
+  /** 自然到期時做的效果（M7-DD1；run.expireStatus）：做的人是給的人（不在了就是帶著的人），目標是帶著的人 */
+  onEnd?: Record<string, unknown>[]
+  /** 相反的狀態（M7-DD1；格擋↔易傷）：給上時先一層抵一層，抵完還有剩的才給上去。兩邊寫一邊就夠 */
+  opposite?: string
+  /** 這個狀態預設的豁免（M7-DD1）：效果 status 沒寫 save 時用它；寫 save: false 就不擲 */
+  save?: StatusSave
+  /** 給條件讀的記號（M7-DD1）：選擇子寫 tag:<字>（STATUS_TAG_PREFIX），免疫寫 immune:tag:<字> */
+  tags?: string[]
+}
+
+/** 狀態的豁免（M7-DD1）：帶著的人擲 1d20 ＋ 屬性 ＋ 基本功 對 dc，過了就沒有上身。tags 是這次檢定的標籤（控制類自動帶 resist_control）。 */
+export interface StatusSave {
+  attr: AttrId
+  skill?: string
+  dc: number
+  tags?: string[]
+}
+
+/** 回合開始時的發作（BattleStatusRule.turnStart；也是 BattleStatus.turnStart 這一筆自己的強度）。 */
+export type StatusTurnStart = NonNullable<BattleStatusRule['turnStart']>
+
+/** 一個狀態最多疊幾層的上限（battle_status.stacks_max 收 1～這個數）。 */
+export const STATUS_STACKS_MAX = 9
+/** 狀態的 tags 當選擇子時的前綴（M7-DD1）：`tag:move`。和五種 kind、推導的 dot 分開寫，種類寫錯了載入時擋得到 */
+export const STATUS_TAG_PREFIX = 'tag:'
+/** 免疫的單位標籤前綴（M7-DD1）：immune:<狀態 id> 或 immune:<選擇子>（control、dot、tag:move……）。敵人特徵的 tags、被動效果的 { unit_tag } 給 */
+export const IMMUNE_PREFIX = 'immune:'
+/** 狀態的 tags 的一個字：小寫英文開頭，小寫英文、數字、底線，最多 40 個字 */
+const STATUS_TAG_RE = /^[a-z][a-z0-9_]{0,39}$/
+/** 狀態效果（on_end；DD2 的 on_turn_start 等也用）一層套一層最多幾層：超過的不做（防止互相觸發停不下來） */
+export const STATUS_EFFECT_DEPTH = 4
+
+/** 這一筆疊了幾層（沒寫是 1）。 */
+export function stacksOf(s: Pick<BattleStatus, 'stacks'>): number {
+  return s.stacks ?? 1
+}
+
+/** 這個狀態的 mods 與 turnStart 照不照層數乘：perStack 沒寫時 stacksMax 大於 1 就乘。 */
+export function perStackOf(rule: Pick<BattleStatusRule, 'perStack' | 'stacksMax'>): boolean {
+  return rule.perStack ?? (rule.stacksMax ?? 1) > 1
+}
+
+/** 這一筆的強度乘幾倍：照層數乘的狀態是層數，其餘是 1。 */
+export function stackMult(rule: Pick<BattleStatusRule, 'perStack' | 'stacksMax'> | undefined, s: Pick<BattleStatus, 'stacks'>): number {
+  return rule && perStackOf(rule) ? stacksOf(s) : 1
+}
+
+/** 這一筆實際的回合開始發作（還沒乘層數）：這一筆自己的 turnStart 逐鍵蓋掉資料的。兩邊都沒有是 undefined。 */
+export function statusTurnStart(rule: Pick<BattleStatusRule, 'turnStart'> | undefined, s?: Pick<BattleStatus, 'turnStart'>): StatusTurnStart | undefined {
+  const own = s?.turnStart
+  if (!own) return rule?.turnStart
+  return { ...(rule?.turnStart ?? {}), ...own }
 }
 
 /** 戰鬥狀態的五種 kind（資料 battle_status.kind 只能寫這幾個）。 */
@@ -376,36 +434,64 @@ export const STATUS_DERIVED_KINDS = ['dot'] as const
 
 /**
  * 狀態的選擇子（M7-DD5）：條件與效果挑「某一類」狀態用（技能的 needs.status_kind、修正的 when.other_status_kind、效果 unstatus 的 kinds）。
- * 現在是五種 kind 加上推導的種類；DD1 補 battle_status.tags 之後，tags 裡的字也算（只改 statusMatches 與 statusSelectorProblem）。
+ * 五種 kind 加上推導的種類；M7-DD1 起另外收 `tag:<字>`（battle_status.tags 裡有那個字的狀態；statusMatches、statusSelectorProblem）。
  */
 export const STATUS_SELECTORS = [...BATTLE_STATUS_KINDS, ...STATUS_DERIVED_KINDS] as const
 export type StatusSelector = (typeof STATUS_SELECTORS)[number]
 
-/** 選擇子的中文名（灰掉的原因、畫面用）。 */
+/** 選擇子的中文名（灰掉的原因、畫面用）。tag:<字> 沒有中文名，畫面照字顯示。 */
 export const STATUS_KIND_NAMES: Record<StatusSelector, string> = { control: '控制', debuff: '減益', buff: '增益', wound: '傷勢', mark: '標記', dot: '持續傷害' }
 
-/** 這個狀態算不算這一類：kind 就是它，或推導的種類成立。DD1：tags 裡有它也算（加在這裡）。 */
-export function statusMatches(rule: Pick<BattleStatusRule, 'kind' | 'turnStart'>, sel: string): boolean {
+/** 這個狀態算不算這一類：kind 就是它、推導的種類成立，或選擇子是 tag:<字> 而 tags 裡有那個字（M7-DD1）。 */
+export function statusMatches(rule: Pick<BattleStatusRule, 'kind' | 'turnStart'> & { tags?: readonly string[] }, sel: string): boolean {
   if (rule.kind === sel) return true
   if (sel === 'dot') {
     const t = rule.turnStart
     return !!t && ((t.hp ?? 0) < 0 || (t.hpDice ?? 0) > 0 || (t.load ?? 0) > 0)
   }
+  if (sel.startsWith(STATUS_TAG_PREFIX)) return !!rule.tags?.includes(sel.slice(STATUS_TAG_PREFIX.length))
   return false
 }
 
-/** 選擇子寫得對不對：對就回傳 null，不對回傳一句話（給資料作者看）。 */
+/** 身上這一筆算不算這一類：和 statusMatches 一樣，只是 dot 看這一筆實際的回合開始發作（效果 status 的 turn_start 蓋過的；M7-DD1）。 */
+export function statusIs(rule: BattleStatusRule, s: Pick<BattleStatus, 'turnStart'>, sel: string): boolean {
+  return statusMatches(s.turnStart ? { ...rule, turnStart: statusTurnStart(rule, s) } : rule, sel)
+}
+
+/**
+ * 選擇子寫得對不對：對就回傳 null，不對回傳一句話（給資料作者看）。tag:<字> 只看字的形狀：載入時看不到別的種類，
+ * 寫錯的字（沒有一個狀態的 tags 有它）擋不到，只是永遠不成立（dev/adr/0048 第三節）。
+ */
 export function statusSelectorProblem(v: unknown): string | null {
   if (typeof v === 'string' && (STATUS_SELECTORS as readonly string[]).includes(v)) return null
-  return `「${String(v)}」不是狀態的種類（可以寫：${STATUS_SELECTORS.join('、')}）`
+  if (typeof v === 'string' && v.startsWith(STATUS_TAG_PREFIX) && STATUS_TAG_RE.test(v.slice(STATUS_TAG_PREFIX.length))) return null
+  return `「${String(v)}」不是狀態的種類（可以寫：${STATUS_SELECTORS.join('、')}，或 ${STATUS_TAG_PREFIX}<狀態的 tags 裡的字>）`
 }
 
 /** 這個人身上屬於這一類的戰鬥狀態（只看 unit.statuses；技能的 buff 與功能自己記的東西不算，DD4 的代幣登錄表之後再涵蓋）。 */
 export function unitStatusesOf(content: ContentRegistry, unit: Pick<BattleUnit, 'statuses'>, sel: string): BattleStatus[] {
   return unit.statuses.filter((s) => {
     const rule = statusRuleOf(content, s.id)
-    return !!rule && statusMatches(rule, sel)
+    return !!rule && statusIs(rule, s, sel)
   })
+}
+
+/**
+ * 這個人吃不吃這個狀態（M7-DD1）：單位標籤 immune:<狀態 id> 或 immune:<選擇子>（種類、dot、tag:<字>）擋下。
+ * 回傳擋下的那個標籤（沒有擋回傳 null）。turnStart 是這一次給的強度（dot 照它算）。
+ */
+export function statusImmunity(rule: BattleStatusRule, tags: readonly string[], turnStart?: StatusTurnStart): string | null {
+  for (const t of tags) {
+    if (!t.startsWith(IMMUNE_PREFIX)) continue
+    const x = t.slice(IMMUNE_PREFIX.length)
+    if (x === rule.id || statusIs(rule, turnStart ? { turnStart } : {}, x)) return t
+  }
+  return null
+}
+
+/** 兩個狀態是不是相反的（M7-DD1）：任何一邊的 opposite 寫了另一邊。 */
+export function statusOpposes(a: Pick<BattleStatusRule, 'id' | 'opposite'>, b: Pick<BattleStatusRule, 'id' | 'opposite'>): boolean {
+  return a.id !== b.id && (a.opposite === b.id || b.opposite === a.id)
 }
 
 /**
@@ -493,6 +579,32 @@ export interface BattleStatusEntry extends ContentEntry {
   turns?: number
   kind: BattleStatusRule['kind']
   cleansed_by?: string[]
+  /** M7-DD1：最多疊幾層（1～9，預設 1） */
+  stacks_max?: number
+  /** M7-DD1：mods 與 turn_start 照層數乘（預設 stacks_max 大於 1 就乘） */
+  per_stack?: boolean
+  /** M7-DD1：疊滿時換成的狀態（stacks_max 要 2 以上） */
+  on_max?: string
+  /** M7-DD1：自然到期時做的效果 */
+  on_end?: Record<string, unknown>[]
+  /** M7-DD1：相反的狀態 */
+  opposite?: string
+  /** M7-DD1：預設的豁免 */
+  save?: StatusSave
+  /** M7-DD1：給條件讀的記號 */
+  tags?: string[]
+}
+
+/** battle_status 的豁免（save）寫得對不對（M7-DD1）：{ attr, skill?, dc（1～40 的整數）, tags? }，不認得的鍵擋。 */
+function statusSaveProblems(v: unknown): string[] {
+  if (!isRecord(v)) return ['save 要是 { attr, skill?, dc, tags? }']
+  const p: string[] = []
+  for (const key of Object.keys(v)) if (!['attr', 'skill', 'dc', 'tags'].includes(key)) p.push(`save.${key}：不認得的鍵（可以寫：attr、skill、dc、tags）`)
+  if (!(ATTR_IDS as readonly unknown[]).includes(v.attr)) p.push(`save.attr 要是 ${ATTR_IDS.join('、')} 的其中一個`)
+  if (v.skill !== undefined && !isText(v.skill)) p.push('save.skill 要是基本功的 id')
+  if (!(Number.isInteger(v.dc) && (v.dc as number) >= 1 && (v.dc as number) <= 40)) p.push('save.dc 要是 1～40 的整數')
+  if (v.tags !== undefined && !(Array.isArray(v.tags) && v.tags.every(isText))) p.push('save.tags 要是標籤的陣列')
+  return p
 }
 
 export function registerBattleKinds(content: ContentRegistry): void {
@@ -574,9 +686,57 @@ export function registerBattleKinds(content: ContentRegistry): void {
       if (!(BATTLE_STATUS_KINDS as readonly unknown[]).includes(e.kind)) p.push(`kind 只能是 ${BATTLE_STATUS_KINDS.join('、')}`)
       for (const f of ['no_move', 'hold_slot', 'lose_turn', 'once'] as const) if (e[f] !== undefined && typeof e[f] !== 'boolean') p.push(`${f} 要是布林值`)
       if (e.no_regen !== undefined && !(Array.isArray(e.no_regen) && e.no_regen.every(isText))) p.push('no_regen 要是池的 id 的陣列（ram、ap）')
+      // M7-DD1：層數、疊滿、到期、相反、預設的豁免、記號。on_end 的每一筆效果、on_max 與 opposite 查不查得到，在 ready 查（battleStatusContentProblems）
+      const max: unknown = e.stacks_max
+      if (max !== undefined && !(typeof max === 'number' && Number.isInteger(max) && max >= 1 && max <= STATUS_STACKS_MAX)) p.push(`stacks_max 要是 1～${STATUS_STACKS_MAX} 的整數（最多疊幾層）`)
+      if (e.per_stack !== undefined && typeof e.per_stack !== 'boolean') p.push('per_stack 要是布林值')
+      if (e.on_max !== undefined) {
+        if (!isText(e.on_max)) p.push('on_max 要是狀態的 id')
+        else if (e.on_max === e.id) p.push('on_max 不能是自己')
+        if (!(Number.isInteger(max) && (max as number) >= 2)) p.push('on_max 要和 stacks_max 2 以上一起寫（疊滿才換）')
+      }
+      if (e.on_end !== undefined && !(Array.isArray(e.on_end) && e.on_end.length > 0 && e.on_end.every((x) => isRecord(x) && isText(x.op)))) p.push('on_end 要是效果的陣列（每一筆 { op, ... }，至少一筆）')
+      if (e.opposite !== undefined) {
+        if (!isText(e.opposite)) p.push('opposite 要是狀態的 id')
+        else if (e.opposite === e.id) p.push('opposite 不能是自己')
+      }
+      if (e.save !== undefined) p.push(...statusSaveProblems(e.save))
+      if (e.tags !== undefined) {
+        if (!Array.isArray(e.tags)) p.push('tags 要是記號的陣列')
+        else {
+          for (const t of e.tags) {
+            if (typeof t !== 'string' || !STATUS_TAG_RE.test(t)) p.push(`tags：「${String(t)}」要是小寫英文開頭的字（小寫英文、數字、底線）`)
+            else if ((STATUS_SELECTORS as readonly string[]).includes(t)) p.push(`tags：「${t}」是狀態的種類，不能當記號`)
+          }
+          if (new Set(e.tags).size !== e.tags.length) p.push('tags 有重複的字')
+        }
+      }
       return p
     },
   })
+}
+
+/**
+ * 戰鬥狀態在 ready 才查得到的問題（M7-DD1；readyFeatures 呼叫，和 passiveContentProblems 同一個時候）：
+ * on_end 的每一筆效果（effectProblems；who 不能寫 attacker、victim：到期沒有攻擊的人）、on_max 與 opposite 指的狀態在不在（資料或核心預設的 lose_turn、flash）。
+ * 訊息開頭是「battle_status/<id>：」。
+ */
+export function battleStatusContentProblems(k: { content: ContentRegistry; battle: { effectProblems(list: unknown): string[] } }): string[] {
+  const out: string[] = []
+  for (const e of k.content.list<BattleStatusEntry>('battle_status')) {
+    const at = `battle_status/${e.id}：`
+    if (e.on_end !== undefined) {
+      for (const m of k.battle.effectProblems(e.on_end)) out.push(`${at}on_end：${m}`)
+      e.on_end.forEach((x, i) => {
+        if (x.who === 'attacker' || x.who === 'victim') out.push(`${at}on_end 第 ${i + 1} 筆：到期的時候沒有攻擊的人與被打的人（who 不能寫 ${String(x.who)}）`)
+      })
+    }
+    for (const key of ['on_max', 'opposite'] as const) {
+      const ref = e[key]
+      if (typeof ref === 'string' && !statusRuleOf(k.content, ref)) out.push(`${at}${key} 寫的 ${ref} 不是戰鬥狀態`)
+    }
+  }
+  return out
 }
 
 // ---- 查詢：資料優先，沒有就用核心的預設 ----
@@ -624,12 +784,15 @@ export function statusRuleOf(content: ContentRegistry, id: string): BattleStatus
     ...(e.no_regen ? { noRegen: [...e.no_regen] } : {}),
     ...(t ? { turnStart: { ...(t.ap !== undefined ? { ap: t.ap } : {}), ...(t.hp !== undefined ? { hp: t.hp } : {}), ...(t.hp_dice !== undefined ? { hpDice: t.hp_dice } : {}), ...(t.load !== undefined ? { load: t.load } : {}) } } : {}),
     ...(e.once ? { once: true } : {}), until: e.until, turns: e.turns ?? 1, kind: e.kind, ...(e.cleansed_by ? { cleansedBy: [...e.cleansed_by] } : {}),
+    ...(e.stacks_max !== undefined && e.stacks_max !== 1 ? { stacksMax: e.stacks_max } : {}), ...(e.per_stack !== undefined ? { perStack: e.per_stack } : {}),
+    ...(e.on_max ? { onMax: e.on_max } : {}), ...(e.on_end ? { onEnd: e.on_end.map((x) => ({ ...x })) } : {}), ...(e.opposite ? { opposite: e.opposite } : {}),
+    ...(e.save ? { save: { ...e.save, ...(e.save.tags ? { tags: [...e.save.tags] } : {}) } } : {}), ...(e.tags ? { tags: [...e.tags] } : {}),
   }
 }
 
-/** 一個狀態這一筆的某一種修正：自己的 data 蓋掉資料的預設。 */
+/** 一個狀態這一筆的某一種修正：自己的 data 蓋掉資料的預設，再照層數乘（照層數乘的狀態；M7-DD1）。 */
 export function statusMod(rule: BattleStatusRule | undefined, status: BattleStatus, kind: ModKind): number {
-  return status.data?.[kind] ?? rule?.mods?.[kind] ?? 0
+  return (status.data?.[kind] ?? rule?.mods?.[kind] ?? 0) * stackMult(rule, status)
 }
 
 /** 遮蔽某一級在這個等級的場景裡的耐久。 */

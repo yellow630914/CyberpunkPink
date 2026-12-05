@@ -121,6 +121,10 @@ export interface BattleStatus {
   until: BattleUntil
   /** 這一筆自己的數字，蓋掉資料裡的預設（例：標記的命中 +2 改成 +1） */
   data?: Record<string, number>
+  /** 疊了幾層（M7-DD1）：只有 2 以上才寫，沒寫是 1。不超過資料的 stacks_max */
+  stacks?: number
+  /** 這一筆自己的回合開始發作（效果 status 的 turn_start；M7-DD1、M42）：逐鍵蓋掉資料的 turn_start，再照層數乘 */
+  turnStart?: { ap?: number; hp?: number; hpDice?: number; load?: number }
 }
 
 /** 敵人 AI 的參數（ENEMIES 第 4 節）。 */

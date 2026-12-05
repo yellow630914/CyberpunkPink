@@ -18,12 +18,27 @@ import { BattleBlocked } from './act'
 import { runEffects } from './effects'
 import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
-import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusUntil } from './rules'
-import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, statusMod, statusRuleOf } from './rules'
+import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusSave, StatusTurnStart, StatusUntil } from './rules'
+import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
 
 const sum = (parts: RollPart[]): number => parts.reduce((s, p) => s + p.value, 0)
+
+/**
+ * 兩筆數字逐鍵合起來：同一個鍵留絕對值大的（一樣大留後來的）。疊層的狀態再得一次時 data 與 turnStart 這樣合（M7-DD1：
+ * 弱的那一招疊上去不會把強的那一層改弱）。a 沒有就是 b 的副本。
+ */
+function strongerEach<T extends Record<string, number | undefined>>(a: T | undefined, b: T | undefined): T | undefined {
+  if (!a) return b ? { ...b } : undefined
+  const out: Record<string, number | undefined> = { ...a }
+  for (const [key, v] of Object.entries(b ?? {})) {
+    if (v === undefined) continue
+    const cur = out[key]
+    if (cur === undefined || Math.abs(v) >= Math.abs(cur)) out[key] = v
+  }
+  return out as T
+}
 
 /** 先攻的順序：由高到低；一樣高時我方先、再照站位（COMBAT_SYSTEM 1.2 節）。負的是 a 先。 */
 export function initiativeOrder(a: BattleUnit, b: BattleUnit): number {
@@ -152,9 +167,18 @@ export interface StatusOpts {
   until?: StatusUntil
   /** 這一筆自己的數字（蓋掉資料的預設） */
   data?: Record<string, number>
-  /** 不看首領的控制保護（過載的失去回合） */
+  /** 一次給幾層（M7-DD1）：沒寫是 1；疊上去之後夾在資料的 stacks_max */
+  stacks?: number
+  /** 這一次的回合開始發作（M7-DD1、M42）：逐鍵蓋掉資料的 turn_start */
+  turnStart?: StatusTurnStart
+  /**
+   * 豁免（M7-DD1）：物件照它擲；'default' 用資料的 save（資料沒寫就不擲）；沒給不擲。
+   * 效果 status 沒寫 save、傷害類型的 on_hit 給 'default'；功能自己擲過豁免的（掃射、壓制）不給
+   */
+  save?: StatusSave | 'default'
+  /** 不看免疫、豁免、相反的狀態與首領的控制保護（過載的失去回合、閃斷） */
   force?: boolean
-  /** 不記「某某：狀態名」那一拍（呼叫的人自己記一拍，例如 run.implantStatus 要寫是哪一件義體） */
+  /** 不記「某某：狀態名」那一拍（呼叫的人自己記一拍，例如 run.implantStatus 要寫是哪一件義體）；免疫擋下的那一拍照記 */
   quiet?: boolean
 }
 
@@ -565,9 +589,12 @@ export class BattleRun implements BattleView {
     return result
   }
 
-  /** 「到下一次攻擊」（until: next_attack）的狀態：這一次攻擊擲完、結算完就結束（命中與否都算；卡彈、被取消、沒有發生的不算）。 */
+  /**
+   * 「到下一次攻擊」（until: next_attack）的狀態：這一次攻擊擲完、結算完就用掉一層（命中與否都算；卡彈、被取消、沒有發生的不算）。
+   * 疊了好幾層的一次只掉一層，最後一層掉了才算到期（run.expireStatus；M7-DD1）。
+   */
   private endAttackStatuses(attacker: BattleUnit): void {
-    for (const st of [...attacker.statuses]) if (st.until.at === 'attack') this.removeStatus(attacker, st.id)
+    for (const st of [...attacker.statuses]) if (st.until.at === 'attack') this.expireStatus(attacker, st.id, false, 1)
   }
 
   /**
@@ -746,13 +773,13 @@ export class BattleRun implements BattleView {
   }
 
   /**
-   * 「到下一次受傷」（until: next_hit_taken）的狀態結束：ids 是這一筆傷害之前就帶著的（damage 先記下來）。
-   * DD1 的疊層要「每次掉一層」改這裡（和 endAttackStatuses 一樣是唯一的出口）
+   * 「到下一次受傷」（until: next_hit_taken）的狀態用掉一層：ids 是這一筆傷害之前就帶著的（damage 先記下來）。
+   * 疊了好幾層的一次只掉一層，最後一層掉了才算到期（run.expireStatus；M7-DD1）
    */
   private endHitStatuses(target: BattleUnit, ids: readonly string[]): void {
     for (const id of ids) {
       const st = target.statuses.find((s) => s.id === id)
-      if (st && st.until.at === 'hit_taken') this.removeStatus(target, id, !!target.out)
+      if (st && st.until.at === 'hit_taken') this.expireStatus(target, id, !!target.out, 1)
     }
   }
 
@@ -807,7 +834,7 @@ export class BattleRun implements BattleView {
     const prevented = zero && this.outPrevented(target, 'down', by)
     if (prevented && this.beats[at]?.data) this.beats[at]!.data!.left = target.hp.now
     if (zero && !prevented) this.leave(target, 'down', by)
-    else for (const s of type.onHit ?? []) if (statusRuleOf(this.k.content, s.status)) this.applyStatus(target, s.status, { ...(by ? { by } : {}), turns: s.turns })
+    else for (const s of type.onHit ?? []) if (statusRuleOf(this.k.content, s.status)) this.applyStatus(target, s.status, { ...(by ? { by } : {}), turns: s.turns, save: 'default' })
     // 換成感載的那幾點（痛覺轉譯）：還站著才加
     if (toLoad > 0 && !target.out) this.addLoad(target, toLoad, by, { exact: true, label: '痛覺轉譯' })
     // 被擋下（out.before）而生命拉回 1 的：實際扣掉的只有扣到 1 為止的那一段
@@ -890,8 +917,8 @@ export class BattleRun implements BattleView {
   overload(target: BattleUnit, by?: BattleUnit): void {
     if (!target.load || target.out) return
     target.load.now = 0
-    // 「到下次過載」的狀態（紙鶴的標記）：過載一發生就結束，不管接下來是失去回合還是昏過去
-    for (const st of [...target.statuses]) if (st.until.at === 'overload') this.removeStatus(target, st.id)
+    // 「到下次過載」的狀態（紙鶴的標記）：過載一發生就用掉一層（最後一層掉了才算到期），不管接下來是失去回合還是昏過去
+    for (const st of [...target.statuses]) if (st.until.at === 'overload') this.expireStatus(target, st.id, false, 1)
     // 熔斷器（M4-followups-2 第 3 項）：機械式的（breaker_first）吸收這一場的第一次過載，不疊餘韻、也不會昏過去
     const absorbed = target.tags.includes(BREAKER_FIRST) && !(target.uses[BREAKER_FIRST]! > 0)
     if (target.tags.includes(BREAKER_FIRST)) target.uses[BREAKER_FIRST] = (target.uses[BREAKER_FIRST] ?? 0) + 1
@@ -923,7 +950,7 @@ export class BattleRun implements BattleView {
       if (pool) pool.now = 0
       this.say(`${unitTag(target)} 過載！閃斷，餘韻 ${target.layers} 層。${breakerNote}`, 'overload', { target: target.id, layers: target.layers, flash: true, ...(absorbed ? { breaker: 'first' } : crude ? { breaker: 'crude' } : {}) }, by)
       // 閃斷的狀態：自己給自己的 own_turn_end 照一般的規矩會從下一個回合才開始數；閃斷不是，在自己的回合裡過載的就到這個回合結束
-      if (this.applyStatus(target, FLASH, { quiet: true, ...(by ? { by } : {}) })) {
+      if (this.applyStatus(target, FLASH, { quiet: true, force: true, ...(by ? { by } : {}) })) {
         const st = target.statuses.find((x) => x.id === FLASH)
         if (st && st.until.at === 'turn_end') delete st.until.skip
       }
@@ -996,10 +1023,33 @@ export class BattleRun implements BattleView {
     return this.battle.acting === holder.id && by?.id === holder.id && this.current()?.id === holder.id
   }
 
-  /** 給一個狀態。同一個狀態再得一次只重算時間，不疊加。首領有控制保護（ENEMIES 4.5 節）。回傳有沒有給上去。 */
+  /**
+   * 給一個狀態（M7-DD1，dev/adr/0048）。順序：退出的人、替身給不上 → 免疫（單位標籤 immune:<id 或選擇子>，記一拍「不吃」）→
+   * 豁免（o.save；過了就沒上身）→ 相反的狀態一層抵一層（抵完沒剩就沒上身）→ 首領的控制保護（ENEMIES 4.5 節）→ 疊上去。
+   * o.force 跳過免疫、豁免、相反與首領的保護。
+   * 疊：stacks_max 是 1 的（預設）照舊，再得一次整筆換新、只重算時間；大於 1 的層數加上去、夾在上限、重算時間、給的人換成這一次的，
+   * data 與 turnStart 逐鍵留絕對值大的。疊到上限而且寫了 on_max：拿掉自己、記一拍「疊滿了」，給 on_max 那個狀態一層（照一般的規則，不擲豁免）。
+   * 回傳有沒有給上去（疊滿換掉的也算 true）。
+   */
   applyStatus(target: BattleUnit, id: string, o: StatusOpts = {}): boolean {
     if (target.out || this.isStandIn(target)) return false
     const rule = this.statusRule(id)
+    const byData = o.by ? { by: o.by.id } : {}
+    if (!o.force) {
+      const immune = statusImmunity(rule, target.tags, o.turnStart)
+      if (immune) {
+        this.say(`${unitTag(target)} 不吃${rule.name}。`, 'status', { target: target.id, status: id, blocked: true, immune, ...byData }, o.by)
+        return false
+      }
+      const sv = o.save === 'default' ? rule.save : o.save
+      if (sv && this.statusSave(target, rule, sv, o.by)) return false
+    }
+    const max = rule.stacksMax ?? 1
+    let n = Math.max(1, Math.floor(Number.isFinite(o.stacks) ? o.stacks! : 1))
+    if (!o.force) {
+      n = this.cancelOpposite(target, rule, n)
+      if (n <= 0) return false
+    }
     let turns = o.turns ?? rule.turns
     if (rule.kind === 'control' && !o.force && target.rank === 'boss') {
       // 控制效果在首領身上最多 1 回合，之後免疫控制 1 回合
@@ -1015,17 +1065,111 @@ export class BattleRun implements BattleView {
     // 他在自己的回合裡給自己的 own_turn_end：這個回合的結束不算（到他「下一個」回合結束），所以標 skip
     const until: BattleUntil = kind === 'battle_end' ? { at: 'battle_end' } : kind === 'next_overload' ? { at: 'overload' } : kind === 'next_attack' ? { at: 'attack' } : kind === 'next_hit_taken' ? { at: 'hit_taken' }
       : { at: kind.endsWith('start') ? 'turn_start' : 'turn_end', of, turns, ...(kind === 'own_turn_end' && this.skipsOwnTurnEnd(target, o.by) ? { skip: true as const } : {}) }
-    const status: BattleStatus = { id, until, ...(o.by ? { by: o.by.id } : {}), ...(o.data ? { data: { ...o.data } } : {}) }
+    const old = max > 1 ? target.statuses.find((s) => s.id === id) : undefined
+    const stacks = Math.min(max, (old ? stacksOf(old) : 0) + n)
+    const data = old ? strongerEach(old.data, o.data) : o.data ? { ...o.data } : undefined
+    const turnStart = old ? strongerEach(old.turnStart, o.turnStart) : o.turnStart ? { ...o.turnStart } : undefined
+    const status: BattleStatus = {
+      id, until, ...byData, ...(data && Object.keys(data).length ? { data } : {}), ...(stacks > 1 ? { stacks } : {}),
+      ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}),
+    }
     target.statuses = [...target.statuses.filter((s) => s.id !== id), status]
-    if (id !== LOSE_TURN && !o.quiet) this.say(`${unitTag(target)}：${rule.name}。`, 'status', { target: target.id, status: id, ...(o.by ? { by: o.by.id } : {}) }, o.by)
+    if (rule.onMax && max > 1 && stacks >= max) {
+      // 疊滿：換成 on_max 那個狀態（恍惚疊滿換成失去回合）。被擋下（免疫、首領的保護）的話，原本的照樣拿掉
+      this.say(`${unitTag(target)} 的${rule.name}疊滿了（${stacks} 層）。`, 'status', { target: target.id, status: id, stacks, full: true, to: rule.onMax, ...byData }, o.by)
+      this.removeStatus(target, id, true)
+      this.applyStatus(target, rule.onMax, { ...(o.by ? { by: o.by } : {}) })
+      return true
+    }
+    if (id !== LOSE_TURN && !o.quiet) {
+      const layers = max > 1 ? `（${stacks} 層）` : ''
+      this.say(`${unitTag(target)}：${rule.name}${layers}。`, 'status', { target: target.id, status: id, ...byData, ...(max > 1 ? { stacks } : {}) }, o.by)
+    }
     return true
   }
 
-  removeStatus(target: BattleUnit, id: string, quiet = false): boolean {
-    if (!target.statuses.some((s) => s.id === id)) return false
+  /**
+   * 狀態的豁免（applyStatus 用；和效果 status 的 save 同一套）：label 是基本功的名字（沒寫是屬性的名字）；控制類帶 resist_control、
+   * tags 寫了 persuade 的帶 resist_lure（RESIST_TAGS）；給的人不是自己時是「對他擲的」（check.before）。回傳過了沒（過了就沒上身）。
+   */
+  private statusSave(target: BattleUnit, rule: BattleStatusRule, sv: StatusSave, by?: BattleUnit): boolean {
+    const tags = [...(sv.tags ?? [])]
+    if (rule.kind === 'control' && !tags.includes('resist_control')) tags.push('resist_control')
+    if (tags.includes('persuade') && !tags.includes(RESIST_TAGS.persuade!)) tags.push(RESIST_TAGS.persuade!)
+    const label = sv.skill ? this.k.stats.skillName(sv.skill) : this.k.stats.attrName(sv.attr)
+    return this.save(target, sv.attr, sv.skill, sv.dc, label, [], tags, by && by.id !== target.id ? by : undefined).ok
+  }
+
+  /** 相反的狀態一層抵一層（M7-DD1）：照身上的順序抵；回傳抵完還剩幾層要給。抵掉的記一拍 status.end（data 帶 left、cancel）。 */
+  private cancelOpposite(target: BattleUnit, rule: BattleStatusRule, n: number): number {
+    for (const s of [...target.statuses]) {
+      if (n <= 0) break
+      const other = statusRuleOf(this.k.content, s.id)
+      if (!other || !statusOpposes(rule, other)) continue
+      const take = Math.min(n, stacksOf(s))
+      const left = stacksOf(s) - take
+      this.removeStatus(target, s.id, true, take)
+      this.say(`${unitTag(target)} 的${other.name}被${rule.name}抵掉了${left > 0 ? ` ${take} 層（剩 ${left} 層）` : ''}。`, 'status.end', { target: target.id, status: s.id, left, cancel: rule.id, stacks: take })
+      n -= take
+    }
+    return n
+  }
+
+  /**
+   * 拿掉一個狀態。layers 有給（M7-DD1）：只拿掉那麼多層，剩下的留著（記一拍「少了 N 層」，data 帶 left）；layers 不少於層數就整個拿掉。
+   * layers 給 0 或負的什麼都不做。這是「被拿掉」（解除、抵掉、換掉）：不做 on_end；自然到期走 run.expireStatus。
+   */
+  removeStatus(target: BattleUnit, id: string, quiet = false, layers?: number): boolean {
+    const st = target.statuses.find((s) => s.id === id)
+    if (!st) return false
+    const have = stacksOf(st)
+    if (layers !== undefined) {
+      const drop = Math.floor(Number.isFinite(layers) ? layers : 0)
+      if (drop <= 0) return false
+      if (drop < have) {
+        const left = have - drop
+        if (left > 1) st.stacks = left
+        else delete st.stacks
+        if (!quiet) this.say(`${unitTag(target)} 的${statusRuleOf(this.k.content, id)?.name ?? id}少了 ${drop} 層（剩 ${left} 層）。`, 'status.end', { target: target.id, status: id, left })
+        return true
+      }
+    }
     target.statuses = target.statuses.filter((s) => s.id !== id)
     if (!quiet && id !== LOSE_TURN) this.say(`${unitTag(target)} 的${statusRuleOf(this.k.content, id)?.name ?? id}結束了。`, 'status.end', { target: target.id, status: id })
     return true
+  }
+
+  /**
+   * 狀態自然到期（M7-DD1）：時間到（回合數數完、整輪結束、once 發作完）、用掉（下一次攻擊、受傷、過載、失去的回合；layers 給 1）。
+   * 拿掉的方式同 removeStatus；整個拿掉了（最後一層）而且帶著的人還在、戰鬥還沒分出結果，做資料的 on_end（run.statusEffects）。
+   * 解除、抵掉、疊滿換掉、退出、給的人離場而提早結束的不算到期（走 removeStatus）。
+   */
+  expireStatus(target: BattleUnit, id: string, quiet = false, layers?: number): boolean {
+    const st = target.statuses.find((s) => s.id === id)
+    if (!st || !this.removeStatus(target, id, quiet, layers)) return false
+    if (target.statuses.includes(st)) return true
+    const rule = statusRuleOf(this.k.content, id)
+    if (rule?.onEnd?.length && !target.out && !this.over) this.statusEffects(target, st, rule.onEnd)
+    return true
+  }
+
+  private statusDepth = 0
+
+  /**
+   * 狀態自己帶的效果（M7-DD1 的 on_end；DD2 的 on_turn_start、on_attacked、on_hit_taken 也走這裡）：
+   * 做的人是給的人（還在場上），不在了就是帶著的人；目標是帶著的人；來源 { kind: 'status', id, name }。
+   * more 可以補 attacker、victim、last、n（DD2）。一層套一層超過 STATUS_EFFECT_DEPTH 的不做（回傳 undefined），戰鬥分出結果之後也不做。
+   */
+  statusEffects(holder: BattleUnit, st: BattleStatus, list: readonly Record<string, unknown>[], more: Partial<Pick<BattleEffectInput, 'attacker' | 'victim' | 'last' | 'n' | 'pick'>> = {}): BattleEffectLast | undefined {
+    if (this.over || this.statusDepth >= STATUS_EFFECT_DEPTH) return undefined
+    const giver = st.by ? this.battle.units[st.by] : undefined
+    const user = giver && !giver.out ? giver : holder
+    this.statusDepth += 1
+    try {
+      return this.effects(list, { user, target: { unit: holder.id }, source: { kind: 'status', id: st.id, name: statusRuleOf(this.k.content, st.id)?.name ?? st.id }, n: {}, ...more })
+    } finally {
+      this.statusDepth -= 1
+    }
   }
 
   /** 解掉可以被 by 解的狀態（急救止血：first_aid）。回傳解掉了哪幾個。 */
