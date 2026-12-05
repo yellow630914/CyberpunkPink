@@ -35,14 +35,14 @@ const TRANSLATED = [
 ]
 /** 現實欄翻不出來、保留 pending 的：這一批沒有（缺的部分記在 approx）。 */
 const STILL_PENDING: string[] = []
-/** 寫了可用的部分、缺的部分列在回報（工單與 dev/work/M7-skill-netrunner-meat.md 的對照表）。 */
+/**
+ * 寫了可用的部分、缺的部分列在回報（工單與 dev/work/M7-skill-netrunner-meat.md 的對照表）。
+ * M7-skill-keys（K13）補了小鍵之後：靜默（trace_hack）、灌頂（sink 的 save.reduce）、謝謝招待（overload 的 trigger.tag）、傀儡（hold_slot）補完；
+ * 改寫地形、封鎖的防爆門選得到我方任一格（any_slot、choose[].side、picks[].for_choice、cover 的 at），剩下的近似如下。
+ */
 const APPROX: Record<string, string> = {
-  silence: '「快駭追蹤各少 1」：技能沒有改追蹤度的鍵（hack.trace_mod 只有義體回答）；迴避 +1 寫了',
-  rewrite_terrain: '場景裡的油桶與電源箱沒有東西可以引爆（只有敵人快取格裡的爆裂物）；目標是一格（和內海欄同為 foe_slot），沒有 needs 灰掉沒有爆裂物的格；防爆門補在自己那一格，不能選我方任一格',
-  lockdown: '「另外」（有節點時再放防爆門）不能依節點自動加做，寫成兩種用法；防爆門補在自己那一格',
-  inject: '快感版「定力檢定成功可以擋掉其中 1 點」：sink 的 save 是成功就整筆擋掉，沒有「減 1 點」，沒寫檢定',
-  thanks: '「你的神經快駭讓目標過載」：overload 的反應分不出是不是神經快駭，任何你讓敵人過載的都算',
-  puppet: '定住：no_move 只擋他自己換位，擋不到「補位」與「隊友和他交換位置」（moveBlock 只看移動的人）',
+  rewrite_terrain: '場景裡的油桶與電源箱沒有東西可以引爆（只有敵人快取格裡的爆裂物；C）；沒有 needs 灰掉沒有爆裂物的格',
+  lockdown: '「另外」（有節點時再放防爆門）不能依節點自動加做，寫成兩種用法',
 }
 
 // ---- 假資料：快駭程式、道具、技能 ----
@@ -127,16 +127,17 @@ describe('M7-skill-netrunner-meat：正式資料', () => {
     expect(Object.keys(APPROX).every((s) => TRANSLATED.includes(s))).toBe(true)
   })
 
-  it('載入、格式與引用檢查都過（readyFeatures 的 checkAbilities、內容引用）；現實與內海都是主動行動的技能，兩欄的目標種類一樣（kinds.ts）', () => {
-    const a = world([])
+  it('載入、格式與引用檢查都過（readyFeatures 的 checkAbilities、內容引用）；兩欄的目標種類可以不同（M7-skill-keys K1）：改寫地形現實是任何一方的一格、內海是敵方的一格', () => {
+    const a = world([ID('rewrite_terrain')])
     expect(a.k.content.checkRefs()).toEqual([])
-    const kind = (t: unknown): string => ({ enemy: 'foe', ally: 'ally', self: 'none', none: 'none', ally_slot: 'ally_slot', enemy_slot: 'foe_slot', foe_slot: 'foe_slot', ally_or_self: 'unit', foe_overlay: 'overlay' } as Record<string, string>)[String(t ?? 'none')] ?? 'none'
-    for (const ab of ABILITIES.filter((x) => x.kind === 'active')) {
-      const meat = ab.meat as Rec | null
-      const net = ab.net as Rec | null
-      if (!meat || !net || isPending(meat) || isPending(net)) continue
-      expect(kind(meat.target), ab.id).toBe(kind(net.target))
-    }
+    expect((byId.get(ID('rewrite_terrain'))!.meat as Rec).target).toBe('any_slot')
+    expect((byId.get(ID('rewrite_terrain'))!.net as Rec).target).toBe('enemy_slot')
+    // 現實戰鬥：行動的目標種類照現實欄回答（mixed：兩方的格子都列出來）
+    const run = a.run()
+    const def = defOf(a, ID('rewrite_terrain'))
+    expect(def.targetIn?.(run)).toBe('mixed')
+    const sides = new Set(def.targets!(run, run.unit('a1')).map((t) => (t.target as { side: string }).side))
+    expect([...sides].sort()).toEqual(['ally', 'foe'])
   })
 
   it('每個主動技能與姿態都有現實的消耗（use.meat），照 SKILL_TREES 消耗欄「現實 N 行＋M RAM」', () => {
@@ -151,9 +152,9 @@ describe('M7-skill-netrunner-meat：正式資料', () => {
     expect((byId.get(ID('break_ice'))!.use as Rec).net).toEqual({ ap: 2, ram: 2 })
   })
 
-  it('戰鬥狀態「定住」（held_still）是傀儡的定住用的：不能自己換位、到他下一回合結束', () => {
+  it('戰鬥狀態「定住」（held_still）是傀儡的定住用的：不能自己換位、不補位、隊友不能和他換（hold_slot，M7-skill-keys K13）、到他下一回合結束', () => {
     const s = (statusesJson as unknown as Rec[]).find((x) => x.id === 'held_still')!
-    expect(s).toMatchObject({ no_move: true, until: 'own_turn_end', turns: 1, kind: 'debuff' })
+    expect(s).toMatchObject({ no_move: true, hold_slot: true, until: 'own_turn_end', turns: 1, kind: 'debuff' })
   })
 })
 
@@ -297,16 +298,18 @@ describe('M7-skill-netrunner-meat：現實戰鬥裡用一次', () => {
     expect(((o.ext as Rec).hack as { taken: { left: unknown } }).taken.left).toBeNull()
   })
 
-  it('封鎖：關燈（全場黑暗，不需要控制節點）；有防爆門的節點在我方手上時另外一種用法補一級遮蔽；每場一次', () => {
+  it('封鎖：關燈（全場黑暗，不需要控制節點）；有防爆門的節點在我方手上時另外一種用法：我方選的那一格補一級遮蔽（door_at 只有選了這個用法才要選）；每場一次', () => {
     const a = world([ID('lockdown')], { more: { nodes: [{ kind: 'door', name: '防爆門' }] } })
     cast(a, ID('lockdown'), null, { pick: { way: 'dark' } })
     expect(a.battle.field.dark).toBe(true)
     expect(blocksOf(a, ID('lockdown')).join()).toContain('這一場已經用過了')
     const b = world([ID('lockdown')], { more: { nodes: [{ kind: 'door', name: '防爆門' }] } })
     b.battle.nodes[0]!.taken = true
-    cast(b, ID('lockdown'), null, { pick: { way: 'door' } })
+    expect(() => cast(b, ID('lockdown'), null, { pick: { way: 'door' } })).toThrow(/防爆門放在哪一格/)
+    cast(b, ID('lockdown'), null, { pick: { way: 'door', door_at: 3 } })
     expect(b.battle.field.dark).toBe(true)
-    expect(b.battle.cover.ally[0]!.level).toBe(1)
+    expect(b.battle.cover.ally[2]!.level).toBe(1)
+    expect(b.battle.cover.ally[0]!.level).toBe(0)
   })
 
   it('改寫地形：引爆敵人快取格裡的爆裂物（熱能打那一格、遮蔽降一級）；有控制節點時撤掉敵方一格的掩體', () => {

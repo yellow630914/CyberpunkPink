@@ -3,12 +3,12 @@ import { computed, ref } from 'vue'
 import type { RegexRule } from '@engine/src'
 import { useWorkshop } from '../../stores/workshop'
 import { useUi } from '../../stores/ui'
-import { KIND_NAME, REPORT_PARTS, ST_FOLD_CHARS, ST_NOTICE, countsLine, itemLine, stInfo, whatName } from '../../lib/stView'
+import { KIND_NAME, REPORT_PARTS, ST_ENTRY_MAX, ST_FOLD_CHARS, ST_NOTICE, countsLine, itemLine, stInfo, whatName } from '../../lib/stView'
 import Hint from '../Hint.vue'
 
 /**
  * 酒館預設與世界書的匯入（M7-ui-st；PROMPTS 2.6）。只編排：匯入在 Worker 裡跑、有逾時（stores/workshop.ts → lib/stImport.ts）；
- * 開關與單選是引擎的 setStEntry、setStImported；放進提示詞組是引擎的 applyStImport。
+ * 開關與單選是引擎的 setStEntry、setStImported；放進提示詞組是引擎的 applyStImport；改字與還原是引擎的 editStEntry、restoreStEntry（M7-small-al-p）。
  * 匯入的東西原樣顯示：條目文字、正則的替換字串、報告裡的名字與原因全部當文字（插值），不把它當 HTML 塞進頁面，也不加任何內容檢查。
  */
 const ws = useWorkshop()
@@ -25,6 +25,13 @@ const regexes = computed<RegexRule[]>(() => (result.value ? result.value.regex :
 const showRegex = (r: RegexRule): string => (r.replace.length > ST_FOLD_CHARS && ws.stOpen !== `regex:${r.id}` ? `${r.replace.slice(0, ST_FOLD_CHARS)}…` : r.replace)
 const where = (r: RegexRule): string => `${(r.places ?? ['output']).includes('input') ? '玩家的輸入' : ''}${(r.places ?? ['output']).length > 1 ? '、' : ''}${(r.places ?? ['output']).includes('output') ? 'AI 的輸出' : ''}`
 const scopeName = (r: RegexRule): string => (r.scope === 'display' ? '只改顯示' : r.scope === 'prompt' ? '只改送給模型的歷史' : '改存檔的正文')
+/** 改字被引擎擋下來的原因（只有格式上的）；改好了就清掉 */
+const editErr = ref<{ id: string; why: string } | null>(null)
+function onEdit(id: string, e: Event): void {
+  const why = ws.stText(id, (e.target as HTMLTextAreaElement).value)
+  editErr.value = why ? { id, why } : null
+}
+function onRestore(id: string): void { ws.stRestore(id); editErr.value = null }
 const toggleOpen = (key: string): void => { ws.stOpen = ws.stOpen === key ? null : key }
 
 async function importText(name: string, text: string): Promise<void> { await ws.stImportFile(name, text) }
@@ -45,7 +52,7 @@ const applyText = computed(() => (result.value?.kind === 'worldbook' ? '放進�
 const replaceNote = computed(() => {
   const r = result.value
   const old = r?.block ? info.value : null
-  return old ? `這一組已經有匯入的「${old.name}」，放進去會換掉它（一個提示詞組只有一個匯入區塊）。` : ''
+  return old ? `這一組已經有匯入的「${old.name}」，放進去會換掉它，包括你在條目上改過的字（一個提示詞組只有一個匯入區塊）。` : ''
 })
 const preview = (): void => ws.jump({ cat: 'task', key: 'narrate', side: 'preview' })
 </script>
@@ -129,22 +136,30 @@ const preview = (): void => ws.jump({ cat: 'task', key: 'narrate', side: 'previe
           <p class="st-gh">{{ sec.group.exclusive ? '單選' : '可複選' }}・{{ sec.group.name }}</p>
           <div v-for="r in sec.rows" :key="r.id" class="st-row" :class="{ off: !r.on }" :data-st-entry="r.id">
             <button type="button" :role="sec.group.exclusive ? 'radio' : 'switch'" :class="sec.group.exclusive ? 'st-radio' : 'switch'" :aria-checked="r.on" :aria-label="`${r.name}開關`" :data-st-toggle="r.id" @click="ws.stEntry(r.id, sec.group.exclusive ? true : !r.on)" />
-            <span class="st-rname">{{ r.name }}</span>
+            <span class="st-rname">{{ r.name }}<span v-if="r.edited" class="tag st-edited" data-st-edited>改過</span></span>
             <small class="st-meta">{{ r.role }}・{{ r.where }}・{{ r.chars.toLocaleString('en-US') }} 字</small>
             <small v-if="r.volatile" class="st-vol" data-st-volatile>每次請求不同，會讓快取失效</small>
-            <button type="button" class="btn sm" :aria-expanded="ws.stOpen === r.id" @click="toggleOpen(r.id)">{{ ws.stOpen === r.id ? '收起' : '看文字' }}</button>
-            <pre v-if="ws.stOpen === r.id" class="st-text">{{ r.text }}</pre>
+            <button type="button" class="btn sm" :aria-expanded="ws.stOpen === r.id" @click="toggleOpen(r.id)">{{ ws.stOpen === r.id ? '收起' : '看文字、改文字' }}</button>
+            <div v-if="ws.stOpen === r.id" class="st-edit">
+              <textarea class="inp st-area" rows="8" :maxlength="ST_ENTRY_MAX" :value="r.text" :aria-label="`${r.name}的文字`" data-st-edit @input="onEdit(r.id, $event)" />
+              <p v-if="editErr?.id === r.id" class="note st-err" role="alert" data-st-edit-err>{{ editErr.why }}</p>
+              <div v-if="r.edited" class="go left"><button type="button" class="btn sm" data-st-restore @click="onRestore(r.id)">還原成匯入的原文</button></div>
+            </div>
           </div>
         </div>
         <template v-else>
           <div v-for="r in sec.rows" :key="r.id" class="st-row" :class="{ off: !r.on, marker: r.marker }" :data-st-entry="r.id">
             <button type="button" class="switch" role="switch" :class="{ on: r.on }" :aria-checked="r.on" :aria-label="`${r.name}開關`" :data-st-toggle="r.id" @click="ws.stEntry(r.id, !r.on)" />
-            <span class="st-rname">{{ r.name }}</span>
+            <span class="st-rname">{{ r.name }}<span v-if="r.edited" class="tag st-edited" data-st-edited>改過</span></span>
             <span v-if="r.marker" class="tag" data-st-marker>由遊戲提供</span>
             <small class="st-meta">{{ r.marker ? r.where : `${r.role}・${r.where}・${r.chars.toLocaleString('en-US')} 字` }}</small>
             <small v-if="r.volatile" class="st-vol" data-st-volatile>每次請求不同，會讓快取失效</small>
-            <button v-if="!r.marker" type="button" class="btn sm" :aria-expanded="ws.stOpen === r.id" @click="toggleOpen(r.id)">{{ ws.stOpen === r.id ? '收起' : '看文字' }}</button>
-            <pre v-if="ws.stOpen === r.id && !r.marker" class="st-text">{{ r.text }}</pre>
+            <button v-if="!r.marker" type="button" class="btn sm" :aria-expanded="ws.stOpen === r.id" @click="toggleOpen(r.id)">{{ ws.stOpen === r.id ? '收起' : '看文字、改文字' }}</button>
+            <div v-if="ws.stOpen === r.id && !r.marker" class="st-edit">
+              <textarea class="inp st-area" rows="8" :maxlength="ST_ENTRY_MAX" :value="r.text" :aria-label="`${r.name}的文字`" data-st-edit @input="onEdit(r.id, $event)" />
+              <p v-if="editErr?.id === r.id" class="note st-err" role="alert" data-st-edit-err>{{ editErr.why }}</p>
+              <div v-if="r.edited" class="go left"><button type="button" class="btn sm" data-st-restore @click="onRestore(r.id)">還原成匯入的原文</button></div>
+            </div>
           </div>
         </template>
       </template>
@@ -187,7 +202,11 @@ const preview = (): void => ws.jump({ cat: 'task', key: 'narrate', side: 'previe
 .aw .st-rname { font-weight: 800; overflow-wrap: anywhere; min-width: 0; }
 .aw .st-meta { grid-column: 2 / -1; color: var(--ink-3); font-size: var(--fs-fine); overflow-wrap: anywhere; }
 .aw .st-vol { grid-column: 2 / -1; color: var(--warn); font-size: var(--fs-fine); font-weight: 800; }
-.aw .st-row .st-text { grid-column: 1 / -1; }
+.aw .st-row .st-text, .aw .st-row .st-edit { grid-column: 1 / -1; }
+.aw .st-edit { display: grid; gap: var(--space-2); }
+.aw .st-area { width: 100%; box-sizing: border-box; font: 500 var(--fs-sm)/1.5 var(--mono); min-height: 120px; resize: vertical; }
+.aw .st-edited { margin-left: var(--space-2); }
+.aw .st-err { color: var(--warn); margin: 0; }
 .aw .st-row > .btn { grid-column: 3; grid-row: 1; }
 .aw .st-radio { width: 22px; height: 22px; border-radius: 50%; border: 0; box-shadow: inset 0 0 0 2px var(--line-2); background: var(--bg-term); cursor: pointer; padding: 0; position: relative; }
 .aw .st-radio[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--a); }

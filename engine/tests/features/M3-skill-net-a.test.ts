@@ -201,7 +201,9 @@ describe('四棵樹的內海欄資料：格式檢查過、用到的效果都查�
     expect(load({ kind: 'passive', net: { instinct: { div: 3, only: ['luck'], fixed: true } } })).toThrow(/net\.instinct\.only/)
     expect(load({ kind: 'passive', net: { instinct: { div: 3, only: ['hit'] } } })).toThrow(/net\.instinct\.fixed/)
     expect(load({ kind: 'passive', meat: { instinct: { div: 3, only: ['hit'], fixed: true } } })).toThrow(/meat\.instinct 的物件寫法是內海欄的/)
-    expect(load({ kind: 'reaction', use: { net: { ap: 1 } }, net: { trigger: { on: 'overload', who: 'self', tag: 'overclock' }, react: { flash: { ram: 'half' } } } })).toThrow(/trigger\.tag 只有 attacked、hit、after/)
+    // trigger.tag：M7-skill-keys K13 起 overload 也能寫（讓他過載的那一下的標籤）；其餘的觸發點照舊擋下
+    expect(load({ kind: 'reaction', use: { net: { ap: 1 } }, net: { trigger: { on: 'overload', who: 'self', tag: 'overclock' }, react: { flash: { ram: 'half' } } } })).not.toThrow()
+    expect(load({ kind: 'reaction', use: { net: { ap: 1 } }, net: { trigger: { on: 'out_before', who: 'ally', tag: 'overclock' }, react: { prevent: { how: ['pinned'] } } } })).toThrow(/trigger\.tag 只有 attacked、hit、after/)
     expect(load({ kind: 'reaction', use: { net: { ap: 1 } }, net: { trigger: { on: 'attacked', who: 'self' }, react: { damage: 'not a formula!' } } })).toThrow(/react\.damage/)
     expect(load({ kind: 'reaction', use: { net: { ap: 1 } }, net: { trigger: { on: 'overload', who: 'self' }, react: { flash: {} } } })).toThrow(/flash 要寫 ram 或 end/)
     expect(load({ kind: 'reaction', use: { net: { ap: 1 } }, net: { trigger: { on: 'attacked', who: 'self' }, react: { flash: { ram: 'half' } } } })).toThrow(/react\.flash 不能用在 attacked/)
@@ -216,11 +218,11 @@ describe('四棵樹的內海欄資料：格式檢查過、用到的效果都查�
   })
 
   it('標 pending 的技能（共鳴駕駛、寫不出來的）裝得上、沒有效果、不出現在圓環上', () => {
-    const ids = ['sk_pilot_formation', 'sk_pilot_resonant_pilot', 'sk_netrunner_master', 'sk_netrunner_puppet', 'sk_medic_pull_back', 'sk_medic_chief_surgeon']
+    const ids = ['sk_pilot_formation', 'sk_pilot_resonant_pilot', 'sk_netrunner_master', 'sk_netrunner_puppet', 'sk_medic_chief_surgeon']
     const a = arena(setup([avatar(1, { pilot: 5, netrunner: 5, medic: 5 }, ids)], [lace()]))
     turnTo(a, 'a1')
     const ring = ringIds(a)
-    for (const id of ['sk_pilot_resonant_pilot', 'sk_netrunner_puppet', 'sk_medic_pull_back']) expect(ring, id).not.toContain(id)
+    for (const id of ['sk_pilot_resonant_pilot', 'sk_netrunner_puppet']) expect(ring, id).not.toContain(id)
     // 沒有效果：共鳴駕駛（構裝體的被動，還沒做）沒有給修正、主控以外的 pending 沒有標籤
     expect(modsOf(a, 'hit', 'a1')).toBe(0)
     expect(modsOf(a, 'evade', 'a1')).toBe(0)
@@ -901,7 +903,7 @@ describe('改造師：除錯（招牌）與每場一次的小招', () => {
     expect((a.a(2).ext.net as Rec).broken).toEqual([])
   })
 
-  it('急凍：隊友過載時他的 RAM 不歸零、也不閃斷；每場 1 次；還不准睡、拉回來、極限超頻、主刀寫不出來（pending）', () => {
+  it('急凍：隊友過載時他的 RAM 不歸零、也不閃斷；每場 1 次；還不准睡、主刀寫不出來（pending）', () => {
     const a = arena(setup([medic(['sk_medic_flash_freeze']), mate({ pools: { ram: { now: 4, max: 6, regen: 2 } } })], [lace()]))
     a.run().overload(a.a(2))
     expect(a.a(2).pools.ram!.now).toBe(4)
@@ -910,9 +912,10 @@ describe('改造師：除錯（招牌）與每場一次的小招', () => {
     a.a(2).layers = 0
     a.run().overload(a.a(2))
     expect(a.a(2).pools.ram!.now).toBe(0)
-    const b = arena(setup([medic(['sk_medic_not_sleep_yet', 'sk_medic_pull_back', 'sk_medic_extreme_overclock', 'sk_medic_chief_surgeon'])], [lace()]))
+    // 還不准睡、主刀寫不出來（pending）；拉回來、極限超頻由 M7-skill-keys 補了鍵（net.unpin、ram_regen 的 buff），在 tests/features/M7-skill-keys.test.ts 打過
+    const b = arena(setup([medic(['sk_medic_not_sleep_yet', 'sk_medic_chief_surgeon'])], [lace()]))
     turnTo(b, 'a1')
-    for (const id of ['sk_medic_not_sleep_yet', 'sk_medic_pull_back', 'sk_medic_extreme_overclock', 'sk_medic_chief_surgeon']) expect(ringIds(b), id).not.toContain(id)
+    for (const id of ['sk_medic_not_sleep_yet', 'sk_medic_chief_surgeon']) expect(ringIds(b), id).not.toContain(id)
   })
 })
 
@@ -1150,9 +1153,9 @@ describe('槍手與潛網者：其餘每場一次、只在第一回合的小招'
     expect(modsOf(a, 'ap_regen', 'a1')).toBe(1)
     expect(modsOf(a, 'hit', 'a1')).toBe(1)
     expect(modsOf(a, 'hit', 'a1', ['aimed'])).toBe(2)
-    // 打過一次之後獵眼不算
+    // 獵眼是每場一次（per_fight，M7-skill-keys K6）：瞄準過的攻擊做完才用掉；只是打過別的攻擊不算（次數在 tests/features/M7-skill-keys.test.ts 打過）
     a.a(1).uses.attacks_made = 1
-    expect(modsOf(a, 'hit', 'a1', ['aimed'])).toBe(1)
+    expect(modsOf(a, 'hit', 'a1', ['aimed'])).toBe(2)
     // 第二回合不能用（就是你了只能第一回合）
     const b = arena(setup([gunner(['sk_gunner_thats_you'])], [lace()]))
     b.battle.round = 2

@@ -111,6 +111,15 @@ const toy: Feature = {
       ['hostility', { name: '敵對值', min: 0, max: 100, start: 0, keyed: 'faction' }],
       ['fame', { name: '豔名', min: 0, max: 100, start: 0, keyed: 'district' }],
     ] as Array<[string, Rec]>) k.meters.define({ kind, owner: 'op_b_toy', ...def } as never)
+    // 名冊上有某種人（真的是 features/roster 註冊的 roster_has；M7-skill-keys K10）：這裡的替身讀 state.ext.op_b_roster（名冊上的人各帶哪一條路數）
+    k.conditions.register<{ kind: string; paths?: string[]; min?: number }>({
+      kind: 'roster_has', owner: 'op_b_toy', validate: () => [],
+      test: (c, ctx) => {
+        const have = (ctx.state.ext.op_b_roster ?? []) as string[]
+        return have.filter((p) => !c.paths?.length || c.paths.includes(p)).length >= (c.min ?? 1)
+      },
+      describe: (c) => `名冊上要有${c.paths?.length ? `${c.paths.join('或')}的` : ''}人`,
+    })
   },
 }
 const DISTRICT: ContentPack = { id: 'op_b_district', content: { district: [{ id: 'd_a', name: '甲區' }] } } as unknown as ContentPack
@@ -133,6 +142,8 @@ interface Opts {
   /** 人情的功能（favors）沒裝 */
   noFavors?: boolean
   features?: Feature[]
+  /** 名冊上的人各帶哪一條路數（替身條件 roster_has 讀的；沒寫是名冊上沒有人） */
+  roster?: string[]
 }
 
 const SIGN = { socialite: SO('in_character'), fixer: BK('face') }
@@ -155,7 +166,7 @@ function make(o: Opts = {}) {
         paths: [{ path: PATH[tree], slot: 'main', tier }],
       },
     },
-    patch: { time: { day: 3, hour: 10, minute: 0 }, location: { district: 'd_a' }, money: { cred: 100, cash: o.cash ?? 5000 } } as Partial<GameState>,
+    patch: { time: { day: 3, hour: 10, minute: 0 }, location: { district: 'd_a' }, money: { cred: 100, cash: o.cash ?? 5000 }, ...(o.roster ? { ext: { op_b_roster: o.roster } } : {}) } as Partial<GameState>,
   })
   return game
 }
@@ -276,7 +287,7 @@ describe('資料：兩棵樹的輿論欄逐條寫成測試資料，載得進來�
     expect(load(bad(BK('block'), { on: 'foe.mute', effects: [{ kind: 'negate' }] }, { edit: 1, cash: 'grade*50', either: true }))).not.toThrow()
   })
 
-  it('pending 與近似的條數和回報裡列的一樣：寫不出來整條的 2 條（讀人、情報網：揭開對手的資訊）、近似 2 條（增援、總攻令：名冊上有沒有人）', () => {
+  it('pending 與近似的條數和回報裡列的一樣：寫不出來整條的 2 條（讀人、情報網：揭開對手的資訊）；近似的增援、總攻令有了條件 roster_has（M7-skill-keys K10），沒有近似的了', () => {
     expect(SOC_A.notes.filter((n) => n.status === 'none').map((n) => n.id)).toEqual([SO('read_people')])
     expect(BRO_A.notes.filter((n) => n.status === 'none').map((n) => n.id)).toEqual([BK('intel_net')])
     for (const [t, id] of [[SOC_A, SO('read_people')], [BRO_A, BK('intel_net')]] as const) {
@@ -285,8 +296,9 @@ describe('資料：兩棵樹的輿論欄逐條寫成測試資料，載得進來�
       expect(col.text.length).toBeGreaterThan(5)
     }
     expect(SOC_A.notes.filter((n) => n.status === 'approx')).toEqual([])
-    expect(BRO_A.notes.filter((n) => n.status === 'approx').map((n) => n.id).sort()).toEqual([BK('all_out'), BK('reinforce')].sort())
-    for (const n of BRO_A.notes.filter((x) => x.status === 'approx')) expect(n.note.length, n.id).toBeGreaterThan(20)
+    expect(BRO_A.notes.filter((n) => n.status === 'approx')).toEqual([])
+    expect((abOf(BRO_A, BK('reinforce')).opinion as Rec).need).toEqual({ kind: 'roster_has', paths: ['streamer', 'idol'] })
+    expect((abOf(BRO_A, BK('all_out')).opinion as Rec).need).toEqual({ kind: 'roster_has' })
     // pending 的欄不回、不驗：裝著也不會變成招或被動
     const g = war({ equip: [SO('read_people')] })
     expect(movesView(g.k, g.state).moves).toEqual([])
@@ -644,8 +656,10 @@ describe('掮客：人面（逐條在真的輿論戰裡用一次）', () => {
     expect([W(g).wind, W(g).foe_state.pr_mod, W(g).desk[0]!.ep]).toEqual([1, -1, 3])
   })
 
-  it('總攻令（近似）：花 2 編，聲量 +4；每場 1', () => {
-    const g = war({ tree: 'fixer', equip: [BK('all_out')], tier: 5, ep: 4 })
+  it('總攻令：名冊上有人才用得了（roster_has）；花 2 編，聲量 +4；每場 1', () => {
+    const none = war({ tree: 'fixer', equip: [BK('all_out')], tier: 5, ep: 4 })
+    expect(blocked(none, BK('all_out'))).toContain('名冊上要有人')
+    const g = war({ tree: 'fixer', equip: [BK('all_out')], tier: 5, ep: 4, roster: ['gunner'] })
     use(g, BK('all_out'))
     expect([W(g).voice.you, W(g).desk[0]!.ep]).toEqual([4, 2])
     expect(blocked(g, BK('all_out'))).toMatch(/次數用完了|編輯點不夠/)
@@ -658,8 +672,9 @@ describe('掮客：人面（逐條在真的輿論戰裡用一次）', () => {
     expect(W(g).cells.wall.guard).toBe(W(g).round + 1)
   })
 
-  it('增援（近似）：花 2 編，聲量 +1，這場戰役每回合開始再 +1（記到整場結束的旗標加 turn.start 的反應）；沒用增援的回合沒有', () => {
-    const g = war({ tree: 'fixer', equip: [BK('reinforce')], tier: 4, ep: 4 })
+  it('增援：名冊上要有主播或偶像（roster_has paths streamer、idol）；花 2 編，聲量 +1，這場戰役每回合開始再 +1（記到整場結束的旗標加 turn.start 的反應）；沒用增援的回合沒有', () => {
+    expect(blocked(war({ tree: 'fixer', equip: [BK('reinforce')], tier: 4, ep: 4, roster: ['gunner'] }), BK('reinforce'))).toContain('名冊上要有streamer或idol的人')
+    const g = war({ tree: 'fixer', equip: [BK('reinforce')], tier: 4, ep: 4, roster: ['idol'] })
     use(g, BK('reinforce'))
     expect([W(g).voice.you, W(g).marks.reporter]).toEqual([1, -1])
     turn(g)

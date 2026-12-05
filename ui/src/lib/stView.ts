@@ -1,5 +1,5 @@
 import type { PromptBlock, StImportResult, StItem, StReport } from '@engine/src'
-import { readImported, stVolatileEntries } from '@engine/src'
+import { ST_LIMITS, readImported, stEditedIds, stVolatileEntries } from '@engine/src'
 
 /**
  * 酒館預設的畫面整理（M7-ui-st；只整理，不寫規則）：條目清單的列、分組的框、報告的四段、預覽「這一次送了哪些條目」。
@@ -8,6 +8,9 @@ import { readImported, stVolatileEntries } from '@engine/src'
 
 /** 匯入視窗頂端固定的那段話（PROMPTS 2.6）。 */
 export const ST_NOTICE = '這個功能匯入 SillyTavern 預設裡的提示詞條目、巨集、取樣與請求設定、正則，盡量照原樣保留它對 AI 的文風與寫法控制。預設只影響正文；遊戲的規則、結果與數字不受預設影響。預設裡的酒館助手（TavernHelper）、SPreset 等擴充的腳本、前端美化與介面不會執行，匯入時會列出略過了什麼。不保證效果和在 SillyTavern 裡完全相同。'
+
+/** 單條文字的上限（引擎的 ST_LIMITS.entryChars；文字框的 maxlength） */
+export const ST_ENTRY_MAX = ST_LIMITS.entryChars
 
 /** 替換字串超過這個字數預設折起來。 */
 export const ST_FOLD_CHARS = 400
@@ -25,6 +28,8 @@ export interface StRow {
   group?: { name: string; exclusive: boolean }
   /** 前段每次都不同的巨集（會讓快取失效）：只提醒 */
   volatile: boolean
+  /** 玩家改過字（引擎的 stEditedIds）：可以還原成匯入的原文 */
+  edited: boolean
   text: string
 }
 
@@ -57,9 +62,10 @@ export function stInfo(imported: unknown): StInfo | null {
   if (!b) return null
   const raw = (typeof imported === 'object' && imported !== null ? imported : {}) as { sampling?: unknown }
   const volatile = new Set(stVolatileEntries(b))
+  const edited = new Set(stEditedIds({ imported }))
   const rows: StRow[] = b.entries.map((e) => ({
     id: e.id, name: e.name, role: e.role, where: placeText(e.place), chars: e.text.length, on: e.on, marker: e.marker !== undefined,
-    ...(e.group ? { group: e.group } : {}), volatile: volatile.has(e), text: e.text,
+    ...(e.group ? { group: e.group } : {}), volatile: volatile.has(e), edited: edited.has(e.id), text: e.text,
   }))
   const sections: StSection[] = []
   for (const r of rows) {

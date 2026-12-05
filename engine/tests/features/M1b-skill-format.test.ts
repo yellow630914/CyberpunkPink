@@ -184,7 +184,7 @@ describe('格式檢查：不認得的鍵、who、on、公式，載入時擋下�
     ['mods 的公式不能擲骰', passive([{ kind: 'hit', value: '1d6' }]), /1d6/],
     ['mods 的 who 不在清單裡', passive([{ kind: 'hit', value: 1, who: 'everyone' }]), /everyone/],
     ['mods 的 when 不認得的鍵', passive([{ kind: 'hit', value: 1, when: { moon: true } }]), /moon/],
-    ['mods 的 per_fight 只有 action_ap、action_ram 用', passive([{ kind: 'hit', value: 1, per_fight: 2 }]), /per_fight/],
+    ['mods 的 per_fight 只有 action_ap、action_ram、ram_free、hit 用（M7-skill-keys K6 加了 hit）', passive([{ kind: 'evade', value: 1, per_fight: 2 }]), /per_fight/],
     ['mods 的 by_tier 要是五個數字', passive([{ kind: 'hit', value: { by_tier: [1, 2] } }]), /by_tier/],
     ['mods 只有被動與姿態用', act({ mods: [{ kind: 'hit', value: 1 }] }), /meat\.mods/],
     ['trigger 的 on 不在清單裡', reaction({ on: 'sometime', who: 'self' }), /sometime/],

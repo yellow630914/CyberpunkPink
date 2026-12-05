@@ -7,6 +7,7 @@ export type {
 export { ST_COUNT_KEYS, ST_FROM, ST_LIMITS } from './types'
 export { importSt, stNameOf } from './import'
 export { applyStImport } from './apply'
+export { editStEntry, restoreStEntry, stEditedIds } from './edit'
 export type { StMacro } from './macros'
 export { ST_KNOWN_MACROS, ST_VOLATILE_MACROS, scanMacros as scanStMacros, stVolatileEntries } from './macros'
 export { ST_HTML_REPLACE, splitStRegex, stSlowReason } from './regex'

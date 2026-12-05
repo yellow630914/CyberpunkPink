@@ -26,6 +26,8 @@ export interface StEntry {
   role: StRole
   /** 巨集照原文保留，送出時才算（M7-st-chat）；SPreset 的標記已經拿掉 */
   text: string
+  /** 玩家在工坊改過字之後才有：匯入時的原文（第一次改時記下；改回一樣就拿掉）。寫正文只讀 text，不讀它 */
+  orig?: string
   on: boolean
   place: StPlace
   /** 由遊戲提供的槽位（chatHistory、worldInfoBefore……）：text 是空的 */

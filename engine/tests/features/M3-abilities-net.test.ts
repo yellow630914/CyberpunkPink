@@ -213,14 +213,14 @@ describe('net 欄的格式檢查（同一套封閉清單，訊息的前綴寫 ne
     expect(load(act({}), [TEST_COMBAT, TEST_NET_COMBAT, abilitiesFeature])).not.toThrow()
   })
 
-  it('兩欄都是主動的行動是同一個行動：目標的種類要一樣；內海欄的 alter 只改別的技能的內海欄', () => {
+  it('兩欄都是主動的行動是同一個行動：目標的種類可以不一樣（M7-skill-keys K1：行動照這一場的戰場回答目標種類）；內海欄的 alter 只改別的技能的內海欄', () => {
     // 跨筆的檢查在內容載完之後（ready）跑
     const ready = (skills: Rec[]) => () => {
       const k = createKernel(FEATURES)
       k.content.loadPack(pack(skills))
       readyFeatures(k)
     }
-    expect(ready([ab('sk_x', 'active', { use: { ap: 1 }, meat: { target: 'enemy', do: [buff('b')] }, net: { target: 'none', do: [buff('b')] } })])).toThrow(/兩欄都是主動的行動，目標的種類要一樣/)
+    expect(ready([ab('sk_x', 'active', { use: { ap: 1 }, meat: { target: 'enemy', do: [buff('b')] }, net: { target: 'none', do: [buff('b')] } })])).not.toThrow()
     expect(ready([ab('sk_x', 'active', { use: { ap: 1 }, meat: { target: 'none', do: [buff('b')] }, net: { target: 'none', do: [buff('b')] } })])).not.toThrow()
     expect(ready([
       ab('sk_target', 'active', { use: { ap: 1 }, meat: { target: 'none', do: [buff('b')] } }),

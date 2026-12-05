@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { AttemptLog, PromptCompare, StImportResult, PromptPreview, PromptProblem, PromptReviewResult, PromptVarsView, Promptset, PreviewView, PromptsCtx, ProblemLevel, TrialResult, TrialSource, UsageRecord, UsageScope } from '@engine/src'
-import { ST_LIMITS, USAGE_KEEP_DAYS, applyStImport, blankPromptset, readImported, setStEntry, setStImported, checkPrompts, comparePrompts, exportPromptset, mergeNewDefaults, previewProblems, problemCounts, promptVarsView, pruneUsage, sanitizePromptset, summarizeUsage, taskIdOf, usageRecordsOf } from '@engine/src'
+import { ST_LIMITS, USAGE_KEEP_DAYS, applyStImport, blankPromptset, editStEntry, readImported, restoreStEntry, setStEntry, setStImported, checkPrompts, comparePrompts, exportPromptset, mergeNewDefaults, previewProblems, problemCounts, promptVarsView, pruneUsage, sanitizePromptset, summarizeUsage, taskIdOf, usageRecordsOf } from '@engine/src'
 import { useEngine } from './engine'
 import { useSettings } from './settings'
 import type { PromptsetStorage, StoredPromptset } from '../lib/promptStore'
@@ -534,6 +534,15 @@ export const useWorkshop = defineStore('workshop', () => {
   }
   /** 一條的開關（radio 由引擎關掉同組其他條） */
   function stEntry(id: string, on: boolean): void { draft.value = setStEntry(draft.value, id, on) }
+  /** 改一條的文字（引擎的 editStEntry：只擋格式，不看內容）。回 null 是改好了，否則是沒改的原因 */
+  function stText(id: string, text: string): string | null {
+    const r = editStEntry(draft.value, id, text)
+    if (!r.ok) return r.reason
+    draft.value = r.set
+    return null
+  }
+  /** 一條還原成匯入的原文 */
+  function stRestore(id: string): void { draft.value = restoreStEntry(draft.value, id) }
   /** 整份的開關 */
   function stOn(on: boolean): void { draft.value = setStImported(draft.value, on) }
 
@@ -545,7 +554,7 @@ export const useWorkshop = defineStore('workshop', () => {
     sourceNameOf, usage, usageLoaded, usageNote, usageScope, usageSummary, USAGE_KEEP_DAYS, useUsageStorage, loadUsage, addUsage, flushUsage, collectRun, setUsageScope,
     trialPick, trialState, trialSourceList, runTrialNow, cancelTrial, clearTrial,
     reviewState, runReviewNow, cancelReview, jumpBlock,
-    stAck, stRun, stOpen, useStWorker, stTooBig, stImportFile, stCancel, stDismiss, stApply, stEntry, stOn,
+    stAck, stRun, stOpen, useStWorker, stTooBig, stImportFile, stCancel, stDismiss, stApply, stEntry, stText, stRestore, stOn,
     loreSelId, loreTask, loreAdult, loreBase, loreList, loreSel, lorePreview, editLore, renameLore, addLore, resetLore, loreBaseOf,
   }
 })
