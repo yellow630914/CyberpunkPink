@@ -1299,3 +1299,9 @@ Elondia：判定（AI 或規則）→ **立刻套用結果** → 正文另開背
 - HE1 `LinkRow` 沒帶 `major_only`，介面標不出「大勝才給」：照建議，引擎加欄位（併進 M7-engine-followups-5），介面之後再標。
 - HE2 示意資料不加新直播目標：照建議。
 - HE3 沒有新發現。
+
+### 9.41 M7-context-core 回報的 W9～W12（總指揮審定 2026-12-05）
+- W9 (b)：core 先在 narrate.json 補 `lore.on`、`scene.cache`、帶 `pc: ['look']` 的人類配方；features 單排下一張。
+- W10 (b)：描述欄位上限只在編輯器提醒，載入照收，送出照 `each` 截；另設硬上限 4,000 字。改驗收 2201 與 DATA 1.4。
+- W11 (a)：`sink_kinds`、`sink_range` 列進 sink 的 `volatile`（data 單）。
+- W12 (b)：用語規定共用區塊鍵改名 `terms`（data 單）。

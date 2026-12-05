@@ -1360,21 +1360,73 @@ def classify(row: Row) -> str | None:
 
 
 def do_construct_v(c: Ctx, row: Row) -> None:
-    """12、13 節的獨特構裝（沉船帶掉的）：表只有名字、類、牌子、三條屬性、來源，沒有級欄（V 級具名）。"""
+    """13 節沉船帶的獨特構裝（V 級具名，不賣、沒有價）。IMP-17（AK1）：沉船帶表已補級、合法、原型、傷害、距離、RAM、遮蔽、防護、行動點、管理動作，
+    各類一張表，欄位名與 11 節同類相同（出處：ITEMS 13 節「沉船帶（船魂的掉落）」）。"""
     sid = id_of(row.get('id'))
+    cmap = {'武器構裝': 'weapon', '防護構裝': 'defense', '工具構裝': 'tool', '駭入程式': 'hack'}
+    cl = head(row.get('類'))
+    cls = cmap.get(cl)
     e: dict = {'id': sid, 'name': txt(row.get('名字')), '_raw': {}, '_miss': {}}
+    if cls:
+        e['class'] = cls
+    gs = grades_of(row.get('級'))
+    if gs and len(gs) == 1:
+        e['grade'] = gs[0]
+    else:
+        e['_miss']['grade'] = f'級欄讀不出單一等級：{txt(row.get("級"))}'
     b = brand_of(row.get('牌子'))
     if b:
         e['brand'] = b
-    cl = head(row.get('類'))
+    lg = MAP['legal'].get(head(row.get('合法')))
+    if lg:
+        e['legal'] = lg
+    else:
+        e['_miss']['legal'] = f'合法欄讀不出：{txt(row.get("合法"))}'
+    e['slots'] = 1
     e['_raw']['類'] = txt(row.get('類'))
     e['_raw']['屬性'] = txt(row.get('屬性（三條，各 1 格）'))
     e['_raw']['從哪來'] = txt(row.get('從哪來'))
-    cmap = {'武器構裝': 'weapon', '防護構裝': 'defense', '工具構裝': 'tool'}
-    if cl in cmap:
-        e['class'] = cmap[cl]
-    e['_miss']['grade'] = '13 節沉船帶表沒有級欄（V 級具名）'
-    e['_miss']['legal'] = '13 節沉船帶表沒有合法欄'
+    if cls == 'weapon':
+        at = head(row.get('原型'))
+        ac = MAP['weapon_class'].get(at)
+        if ac:
+            e['archetype'] = ac
+        else:
+            e['_miss']['archetype'] = f'原型「{at}」沒有對到 weapon_class'
+        dtxt = txt(row.get('傷害'))
+        m = re.match(r'^(\d+d6)', dtxt)
+        if m:
+            e['dice'] = m.group(1)
+        e['type'] = 'jam' if at == '干擾' else 'neural'   # 沉船帶表沒有傷害類型欄，照 11.2 同原型的做法
+        r = rng_of(row.get('距離'))
+        if r:
+            e['range'] = r
+        ram = num(row.get('RAM'))
+        if ram is not None:
+            e['ram'] = ram
+        cm = mult_of(row.get('遮蔽倍率'))
+        if cm is not None:
+            e['cover_mult'] = cm
+    elif cls == 'defense':
+        gv = num(row.get('防護'))
+        if gv is not None:
+            e['guard'] = gv
+    elif cls == 'tool':
+        ap, ram = num(row.get('行動點')), num(row.get('RAM'))
+        if ap is not None:
+            e['ap'] = ap
+        if ram is not None:
+            e['ram'] = ram
+        if '被動' in txt(row.get('屬性（三條，各 1 格）')):
+            e['_raw']['被動'] = '屬性欄有被動一條（只在 _raw；passive 旗標是整件都被動，不寫）'
+    elif cls == 'hack':
+        adm, ok = json_cell(row.get('管理動作')) if '管理動作' in row.by else (None, True)
+        if not ok or (adm is not None and not isinstance(adm, dict)):
+            c.u('construct', sid, 'field-mismatch', row.line, txt(row.get('管理動作')), '管理動作欄不是 JSON 物件，admin 不寫')
+        elif adm:
+            e['admin'] = admin_for_grade(adm, 0)
+    else:
+        c.u('construct', sid, 'field-mismatch', row.line, txt(row.get('類')), '類欄不是武器構裝、防護構裝、工具構裝、駭入程式')
     c.add('construct', e, row, '沉船帶')
 
 

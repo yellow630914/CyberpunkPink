@@ -1360,3 +1360,4 @@
 - 2026-12-05（總指揮）：IMP-16 完成（unresolved 512→127）；AI1～AI8 審定：零件 fx 與無人機 `item.drone` 欄併入引擎工單 D；型表零件改成設計圖；缺欄依同級合理值補。
 - 2026-12-05｜物品文件補齊（DOC-items-gaps，AI2～AI4、AI7、AI8；dev/work/IMP-16-items-syntax.md 末尾「文件補齊紀錄」）：LEWD_SYSTEM 第 2 節風格表加 id 欄（22 個，`maid`、`idol`、`sakuramachi` 等），ITEMS 2.8 節註明中文名對 id；6 個槍管零件的條件式代價改「代價：命中 −1」、原句放說明；12 節型表 5 件零件改寫成設計圖（`wpn_last_shot`、`wpn_singing_phoenix`、`cyb_open_once_more`、`cyb_silver_duty_pack`、`cyb_who_taught_you`）；`cyb_no_trace` 補沉溺 6、侵入、成品 90,000；12 節義體價欄改叫「價（成品）」；13 節沉船帶 4 件構裝補級 V、合法違禁與同級欄位；`cs_confession` 改 4d6、`cs_body_iron_maiden` 武器改標準寫法；`mf_old_seven`、`skin_gray_work` 牌子改表內有的牌子。
 - 2026-12-05（總指揮）：物品缺欄補文件完成；AK1～AK6 照建議，風格 id 22 個認可；轉換器部分併入 IMP-17。
+- 2026-12-05（總指揮）：M7-context-core 完成；W9 (b)、W10 (b) 描述超長照收不丟整筆、W11 (a)、W12 (b)。
