@@ -98,7 +98,7 @@ export { MEMORY_MERGE_QUEUE, MEMORY_MERGE_TEXTS, MERGE_FORM, MERGE_REF, compactM
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
 export {
   ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,
-  FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, hauntBlocks, hauntHere, pickBlock, resolveHaunt, whereNow, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
+  FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, hauntBlocks, hauntHere, pickBlock, resolveHaunt, whereNow, npcsProblems, occupationRowOf, parseFact, readNpcs, relationOf, rosterIds, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
 } from './model'
 export type { DescField, DescPart, GateState, LifeSettingsPatch, Memory, MemoryMerge, MemoryWhere, NewsItem, RelPending } from './model'
 export type { Axis, BridgeParam, FigureBand, FigureMod, FigureRules, Gender, GenEntry, Haunt, OccupationRow, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
