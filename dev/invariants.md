@@ -2291,3 +2291,58 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1637 | （保留給 M7-ai-wiring 的後續，還沒用） | — | — |
 | 1638 | （保留給 M7-ai-wiring 的後續，還沒用） | — | — |
 | 1639 | （保留給 M7-ai-wiring 的後續，還沒用） | — | — |
+
+## M7-net-gaps、M7-drone-tree、M7-netrun-ext（推遲功能補接 第 B5、B6、B7 批：開戰時留在場外、戰鬥中拔線的檢定、扣探索回合的入口、機體回灌的加減、永晝園的繞道收掉、技能的人氣條件；輔助槽的器靈晶片、原廠修復、天使像；機師樹的現實與內海欄；帶潛、戰鬥外快駭；dev/adr/0028；dev/work/M7-net-gaps.md、M7-drone-tree.md、M7-netrun-ext.md；CYBERSPACE 6.7、8.1、8.6、8.9；ITEMS 11.6、11.9、14.2；CRAFTING 15.4；SKILL_TREES 機師；NETRUNNING 第 2～4 節；SITES 1.3、12.5。細節多為暫定，見 ADR 第九節與工單的第九節）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1700 | **開戰時留在場外**（`run.sitOut`）：只在 battle.start 那一段能用（`run.opening`），其餘時候丟錯；out 是 `absent`、離開站位與先攻順序、記一拍 `absent`（帶 unit、side 與呼叫的人給的 data）；後排往前補一格、後方排隊的補進來；不發 `out.before`、`out` | ADR 0028 第一節 | `engine/tests/core/M7-net-gaps-core.test.ts`「一、run.sitOut」 |
+| 1701 | **留在場外的結算**：一方最後一個還在的人不能留在場外（回 false、什麼都不動），已經不在場的回 false；結果不數他（其餘的人都拔線是 jack_out，不是戰敗）；寫回時不把他的三條軌寫回角色 | ADR 0028 第一節 | 同上 |
+| 1702 | **`gainSink` 的 `exact`**：照給的量，不乘這一區的倍率、不套上限；`block` 照樣擋、`sink_resist` 照算；`sink.before` 的 payload 帶 `exact: true` | ADR 0028 第二節 | `engine/tests/core/M7-net-gaps-core.test.ts`「二、run.gainSink 的 exact」 |
+| 1703 | **掛點 `explore.spend` 與 `spendExplore`**：沒有人回答是 null；第一個回非空字串或帶 changes 的物件算數；rounds 不是正整數丟錯；嚴格模式下處理函式改狀態丟錯 | ADR 0028 第三節 | `engine/tests/core/M7-net-gaps-core.test.ts`「三、掛點 explore.spend 與 spendExplore」 |
+| 1704 | **修正 `hull_backlash`**：機體每吃一下，照比例算出的回灌再加減修正，最少 0；照比例算出來是 0 的那一下不加；MOD_KINDS 有它、顯示的名字是「機體回灌」 | ADR 0028 第四節 | `engine/tests/core/M7-net-gaps-core.test.ts`「四、修正 hull_backlash」 |
+| 1705 | **戰鬥中拔線的檢定**（netcombat 讀 `origin.ext.net.unplug`）：DC ＝ min(cap, base ＋ floor((沉溺 ＋ 這一場累積的) ÷ div))；過了 jacked_out、紀錄有檢定；沒過留在戰鬥裡、行動點照扣、沉溺 ＋fail（exact）、這一場不能再拔；blocked 裡的人灰掉；沒有 unplug 或格式不對照舊自由 | CYBERSPACE 6.7、8.1；ADR 0028 第二節 | `engine/tests/features/M7-net-gaps.test.ts`「第 1 項」 |
+| 1706 | **netrun 在沉溺區開戰時寫 unplug**：數字照區的 sink 表、fail 夾在 hit_cap；這一層探索中拔線失敗過了，每個人都在 blocked（原因句照探索中的）；追蹤度區沒有 | ADR 0028 第二節 | `engine/tests/features/M6-netrun-sink.test.ts`「M7-net-gaps：沉溺區的戰鬥帶 origin.ext.net.unplug」 |
+| 1707 | **netrun 回答 `explore.spend`**：在網內地圖、這一趟沒結束時照 advanceRound 走 rounds 次（沉溺區的累計照算）；沒有這一趟沒有人回答、戰鬥中回原因 | ADR 0028 第三節 | `engine/tests/features/M6-netrun-sink.test.ts`「M7-net-gaps：netrun 回答 explore.spend」 |
+| 1708 | **千衣迴廊的換回花一個探索回合**：`changeBackDraft(state, k)` 經 `spendExplore`，回合數 ＋1、摘要寫「花了 1 個探索回合」；不帶 k 照舊只換衣服 | CYBERSPACE 8.6；ADR 0028 第三節 | `engine/tests/features/M6-deep-seas.test.ts`「wardrobe（千衣迴廊）」 |
+| 1709 | **回聲廳的被帶走用 `sitOut`**：沒過的人這一層第一場 out 是 absent；全隊都沒過時隊伍順序第一個留下；溫水灣的每輪加感載不加給不在場的 | ADR 0028 第一節 | `engine/tests/features/M6-deep-seas.test.ts`「call（回聲廳）」 |
+| 1710 | **netrun 的 `setup.layer_decay` 與 `setup.lose`；聚光進存檔**：layer_decay 是 false 的那一層探索回合不消退感載（戰鬥裡照常）；倒下丟東西照 lose 的範圍擲；永晝園進園時寫這兩欄；被照亮的人記在單位的 uses，存檔再讀檔是同一個人 | CYBERSPACE 8.9；ADR 0028 第五節 | `engine/tests/features/M6-evergleam.test.ts`「湯屋」與「戰敗（df_polluted_evergleam_plain）」 |
+| 1711 | **技能的條件 `when.pop_min`**：1～100 的整數；我方看角色的人氣（沒有角色看主角），不到灰掉、句子和召集同一句；沒有人定義人氣當 0；敵方不看 | ADR 0028 第六節 | `engine/tests/features/M7-net-gaps.test.ts`「第 7 項」 |
+| 1712 | **輔助槽的器靈晶片**（零件類型 `spirit_chip`）：機體的 `hull.ext.aux` 帶它；每回合第一次換彈不花行動點（和骨架的器靈同一個記號，不疊）；當機、開艙時沒有；鎖槍認它 | CRAFTING 15.4；ITEMS 14.2；ADR 0028 第七節 | `engine/tests/pending/M7-net-gaps-feature.test.ts`「第 6 項」 |
+| 1713 | **構裝體的原廠修復**：設施種類的 `construct_factory`（牌子 id 陣列）；在原廠修那個牌子：表價 × 1.5（規則表 `factory_mult`）、當場修好、不擲骰；記進 `ext.deck.registered`（不重複）；別的牌子、錢不夠的原因；欄位格式不對載入時丟錯 | ITEMS 11.6；ADR 0028 第七節 | `engine/tests/pending/M7-net-gaps-feature.test.ts`「第 8 項」 |
+| 1714 | **天使像的回灌另外 ＋10%**（構裝體的特性 `backlash_plus_10`）：回灌比例 ＝ 原本的 ＋ 0.10（夾 0～1），換檔重算照樣加 | ITEMS 11.6；ADR 0028 第七節 | `engine/tests/pending/M7-net-gaps-feature.test.ts`「第 9 項」 |
+| 1715 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
+| 1716 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
+| 1717 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
+| 1718 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
+| 1719 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
+| 1720 | **機師樹的現實欄**：二十七筆的 id 照 `sk_pilot_<名字>`，載進戰鬥、召喚、機甲、技能四個功能不出錯；雙聯火控、回灌緩衝、撞過去、突擊姿態、整備這幾筆的無人機與機甲兩半照工單的表 | SKILL_TREES 機師；dev/work/M7-drone-tree.md 第一節 | `engine/tests/pending/M7-drone-tree.test.ts`「一」 |
+| 1721 | **突擊、堡壘的內海欄**：構裝體狀態下命中 ＋1、沒有構裝體 0；它後面那一格的隊友防護 ＋1，前面的、沒有構裝體時都沒有。fixture 的 wait 清單只剩共鳴駕駛 | SKILL_TREES 機師；ADR 0028 第八節 | `engine/tests/pending/M7-drone-tree.test.ts`「二」 |
+| 1722 | **回灌緩衝的內海欄**：構裝體每吃一下，回灌到機師身上的感載 −2（`hull_backlash`） | ADR 0028 第四節 | 同上 |
+| 1723 | **神經硬化、人機一體的內海欄**：構裝體的耐久現在與上限一起 ＋4（`hull_hp`，暫定）；持續回合 ＋1（`hull_turns`） | ADR 0028 第七節、第九節第 2 題 | 同上 |
+| 1724 | **同步衝刺的內海欄**：構裝體狀態下才能用、0 點、立刻 ＋1 行動點、每場一次 | SKILL_TREES 機師 | 同上 |
+| 1725 | **女武神的內海欄**：構裝體狀態下才能用；下一個自己的回合多回 1 點行動點，再下一個回合照舊 | SKILL_TREES 機師 | 同上 |
+| 1726 | **撞過去的內海欄**：每場一次；構裝體狀態下近戰命中把目標往後推一格 | SKILL_TREES 機師 | 同上 |
+| 1727 | **被動的新鍵 `hull_hp`、`hull_turns`**：整數、不能是 0；只能寫在被動；現實與內海欄都收 | ADR 0028 第七節 | 同上「三」 |
+| 1728 | （保留給 M7-drone-tree 的後續，還沒用） | — | — |
+| 1729 | （保留給 M7-drone-tree 的後續，還沒用） | — | — |
+| 1730 | **帶潛：被帶的人**：借了之後 `deckOf` 回 `borrowed`（from 是帶的人）；甲板的等級與防火牆照帶的人的；槽數＝借的槽數；裝的就是借的那幾件；不能帶腳本 | NETRUNNING 第 3 節；CYBERSPACE 第 2 節；dev/work/M7-netrun-ext.md 第一節 | `engine/tests/pending/M7-netrun-ext.test.ts`「一、帶潛」 |
+| 1731 | **帶潛：帶的人**：借出去的那幾件不算在自己身上、能用的槽少借出去的數目；借空陣列收回來 | 同上 | 同上 |
+| 1732 | **帶潛擋下的原因**：快駭程式不能借；超過規則表 `carry_slots`（預設 2）；沒裝在甲板上的；自己有甲板的；不在隊伍裡的 | ITEMS 11.9 | 同上 |
+| 1733 | **駭開上鎖的門**（`unlock` 的 `hack`）：要有主控（隊上 `master_tier` ≥ 1）；智識＋介面對 DC 基準；成功門開、不加警戒；失敗警戒 ＋5 | NETRUNNING 第 2 節；SITES 12.5；dev/work/M7-netrun-ext.md 第二節 | `engine/tests/pending/M7-netrun-ext.test.ts`「二、戰鬥外對裝置快駭」 |
+| 1734 | **迴圈監視器**（`loopCamera`、`loopBlock`）：站在那支監視器的區裡；成功記 `ext.looped`（`"<圖>:<區>"`），之後那一區走路不加警戒；失敗警戒 ＋2；已經迴圈的、沒有這支的原因 | 同上 | 同上 |
+| 1735 | **沒有主控的局**：迴圈的原因「沒有人會快駭（要有「主控」）。」 | 同上 | 同上 |
+| 1736 | （保留給 M7-netrun-ext 第三節：控制節點連到要地，還沒用） | — | — |
+| 1737 | （保留給 M7-netrun-ext 第三節：控制節點連到要地，還沒用） | — | — |
+| 1738 | （保留給 M7-netrun-ext 的後續，還沒用） | — | — |
+| 1739 | （保留給 M7-netrun-ext 的後續，還沒用） | — | — |
+| 1740 | （保留給 B5～B7 的後續，還沒用） | — | — |
+| 1741 | （保留給 B5～B7 的後續，還沒用） | — | — |
+| 1742 | （保留給 B5～B7 的後續，還沒用） | — | — |
+| 1743 | （保留給 B5～B7 的後續，還沒用） | — | — |
+| 1744 | （保留給 B5～B7 的後續，還沒用） | — | — |
+| 1745 | （保留給 B5～B7 的後續，還沒用） | — | — |
+| 1746 | （保留給 B5～B7 的後續，還沒用） | — | — |
+| 1747 | （保留給 B5～B7 的後續，還沒用） | — | — |
+| 1748 | （保留給 B5～B7 的後續，還沒用） | — | — |
+| 1749 | （保留給 B5～B7 的後續，還沒用） | — | — |

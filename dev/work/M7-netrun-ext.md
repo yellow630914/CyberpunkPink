@@ -92,6 +92,8 @@
 
 1. `rollFor` 多一個選填的 `roller` 參數（沒給是主角，照舊）。
 2. `masterOf(k, state)`：隊伍裡 `master_tier` 最高、而且 ≥ 1 的那一位，沒有是 null。
+   - 值夾在 0～5、取整數，不是有限數當 0。
+   - netrun 的 `masterTier` 另外讀 `actor.ext.paths` 的備援，要讀 netrun 的規則表，explore 不讀（沒有裝技能的功能時，戰鬥外快駭就沒有人會）。
 3. `unlock(k, state, at, how)` 的 `how` 多 `'hack'`：
    - 錯的 how 原因改成「只能撬鎖（pick）、破門（break）或駭開（hack）。」
    - 前面的檢查照舊（同一個順序）。
