@@ -36,6 +36,8 @@ export const MEAT_KEYS = [
   'action', 'trace',
   // 內海（M3-skill-net-b）：只有內海欄能寫
   'lure', 'masked', 'command', 'remote_call', 'flow', 'flow_bonus', 'link', 'song', 'on_link_overload', 'link_full', 'link_gear',
+  // 姿態的時限與開關時選的人（M7-skill-mech-a K15、K16）：兩欄都可以寫
+  'stance_rounds', 'stance_picks',
   // 給玩家看的說明（還沒有做成機制的 pending 欄用它寫原文；介面的技能卡讀它）
   'text',
 ] as const
@@ -52,8 +54,10 @@ export const PCT_NEEDS = ['hp_max_pct', 'hp_min_pct', 'load_max_pct', 'load_min_
 export const PCT_OTHER = PCT_NEEDS.map((k) => `other_${k}`) as ['other_hp_max_pct', 'other_hp_min_pct', 'other_load_max_pct', 'other_load_min_pct']
 export const FAVORS = ['small', 'mid', 'big'] as const
 export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min', 'pop_min', ...PCT_NEEDS] as const
-export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted', ...PCT_OTHER, 'other_status_kind'] as const
-export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'any'] as const
+export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted', ...PCT_OTHER, 'other_status_kind',
+  // M7-skill-mech-a：對手的標籤（K11）、這一回合攻擊過自己（K12）、過載過（K10）；這一回合同一組用了幾次（K14）
+  'other_tag', 'other_attacked_me', 'other_overloaded', 'turn_use'] as const
+export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'overloaded', 'any'] as const
 export const MOD_WHO = ['self', 'adjacent', 'allies', 'behind', 'linked'] as const
 export const PICK_KINDS = ['foe', 'ally', 'ally_slot', 'foe_slot', 'choice', 'drone', 'foe_overlay', 'bench'] as const
 export const PREP_SCOPES = ['next_battle', 'commission'] as const
@@ -69,18 +73,23 @@ export const TRIGGER_WHO: Record<string, readonly string[]> = {
   overload: ['self', 'ally', 'self_or_ally', 'foe_by_self'],
   checked: ['self', 'ally', 'self_or_ally', 'linked'],
   out_before: ['self', 'ally', 'self_or_ally', 'linked'],
+  // 受到一筆傷害之前（M7-skill-mech-a，開震動；核心的 damage.before）
+  damaged: ['self', 'adjacent', 'ally', 'self_or_ally', 'linked'],
 }
 /** 反應的 if：沒列的 on 不能寫 if（checked 的 if 是檢定的標籤，任何字都行）。 */
 const TRIGGER_IF: Record<string, readonly string[]> = { hit: ['wound', 'crit'], after: ['miss', 'hit', 'crit', 'melee', 'bridged'] }
 /** react 可以做的：照 on 分。 */
 export const REACT_BY_ON: Record<string, readonly string[]> = {
-  attacked: ['evade', 'hit', 'redirect', 'reach', 'no_wound', 'damage'],
+  attacked: ['evade', 'hit', 'redirect', 'reach', 'no_wound', 'damage', 'adv', 'on_miss'],
   hit: ['negate', 'no_wound', 'pierce', 'then_move'],
   overload: ['keep_turn', 'flash', 'keep_link'],
   checked: ['dc'],
-  out_before: ['prevent'],
+  out_before: ['prevent', 'jack_out'],
+  damaged: ['damage'],
 }
-const REACT_KEYS = ['evade', 'hit', 'redirect', 'reach', 'no_wound', 'negate', 'keep_turn', 'dc', 'prevent', 'pierce', 'then_move', 'damage', 'flash', 'keep_link'] as const
+const REACT_KEYS = ['evade', 'hit', 'redirect', 'reach', 'no_wound', 'negate', 'keep_turn', 'dc', 'prevent', 'pierce', 'then_move', 'damage', 'flash', 'keep_link', 'adv', 'on_miss', 'jack_out'] as const
+/** 反應的 trigger.type 能寫在哪幾種 on（M7-skill-mech-a，開震動） */
+const TRIGGER_TYPE_ON = ['attacked', 'hit', 'after', 'damaged']
 
 // ---- 公式 ----
 
@@ -184,8 +193,20 @@ export function whenProblems(at: string, w: unknown, allowed: readonly string[])
   if ((SYNC_GEARS as readonly unknown[]).includes(w.sync_min) && (SYNC_GEARS as readonly unknown[]).includes(w.sync_max) && syncGearIndex(w.sync_min as SyncGear) > syncGearIndex(w.sync_max as SyncGear)) p.push(`${at}.sync_min 不能比 sync_max 深（${String(w.sync_min)} > ${String(w.sync_max)}，這樣永遠不成立）`)
   p.push(...pctProblems(at, w), ...pctProblems(at, w, 'other_'))
   if (w.other_status_kind !== undefined) p.push(...selectorProblems(`${at}.other_status_kind`, w.other_status_kind))
+  // M7-skill-mech-a
+  if (w.other_tag !== undefined && !(isText(w.other_tag) || (Array.isArray(w.other_tag) && w.other_tag.length > 0 && w.other_tag.every(isText)))) p.push(`${at}.other_tag 要是標籤（字串，或字串的陣列：帶著任何一個就算；結尾是冒號的比對開頭）`)
+  if (w.other_attacked_me !== undefined && w.other_attacked_me !== true) p.push(`${at}.other_attacked_me 只能是 true（對手這一回合攻擊過自己）`)
+  if (w.other_overloaded !== undefined && !OVERLOAD_SPANS.includes(w.other_overloaded as string)) p.push(`${at}.other_overloaded 只能是 ${OVERLOAD_SPANS.join('、')}（這一輪、這一場過載過）`)
+  if (w.turn_use !== undefined) {
+    const t = w.turn_use
+    if (!isRec(t) || !isText(t.group) || !(isInt(t.min) && t.min >= 1)) p.push(`${at}.turn_use 要是 { group, min }：group 是 use.group 的組名（沒有組的寫技能 id），min 是 1 以上的整數`)
+    else p.push(...onlyKeys(`${at}.turn_use`, t, ['group', 'min']))
+  }
   return p
 }
+
+/** 過載過的範圍（M7-skill-mech-a K10）：這一輪、這一場（核心的 overloadedIn）。 */
+const OVERLOAD_SPANS: readonly string[] = ['round', 'battle']
 
 /** 比例的鍵（M7-DD5）：0～100 的整數；同一條軌的 min 不能比 max 大（永遠不成立）。prefix 是 other_ 時查對手的四個。 */
 function pctProblems(at: string, raw: Record<string, unknown>, prefix = ''): string[] {
@@ -232,6 +253,7 @@ export function needsProblems(at: string, n: unknown, inAny = false): string[] {
   if (n.cache_tag !== undefined && !isText(n.cache_tag)) p.push(`${at}.cache_tag 要是道具的標籤（目標的快取格裡有帶這個標籤的道具）`)
   p.push(...pctProblems(at, n))
   if (n.status_kind !== undefined) p.push(...selectorProblems(`${at}.status_kind`, n.status_kind))
+  if (n.overloaded !== undefined && !OVERLOAD_SPANS.includes(n.overloaded as string)) p.push(`${at}.overloaded 只能是 ${OVERLOAD_SPANS.join('、')}（目標這一輪、這一場過載過）`)
   return p
 }
 
@@ -255,7 +277,7 @@ export function modsProblems(at: string, list: unknown): string[] {
       if (isRec(v)) {
         p.push(...onlyKeys(`${here}.value`, v, ['by_tier']))
         if (!(Array.isArray(v.by_tier) && v.by_tier.length === 5 && v.by_tier.every(isNum))) p.push(`${here}.value.by_tier 要是五個數字（照樹階 1～5 查表）`)
-      } else if (m.kind === 'damage_roll' || m.kind === 'tease_bonus') p.push(...amountProblems(v).map((x) => `${here}.value：${x}`))
+      } else if (m.kind === 'damage_roll' || m.kind === 'tease_bonus' || m.kind === 'dealt_bonus') p.push(...amountProblems(v).map((x) => `${here}.value：${x}`))
       else p.push(...plainFormula(`${here}.value`, v))
     }
     if (m.tags !== undefined && !(Array.isArray(m.tags) && m.tags.length > 0 && m.tags.every(isText))) p.push(`${here}.tags 要是標籤的陣列`)
@@ -344,7 +366,7 @@ function attackProblems(a: unknown): string[] {
   return p
 }
 
-function triggerProblems(m: Record<string, unknown>): string[] {
+function triggerProblems(m: Record<string, unknown>, k?: Pick<Kernel, 'battle'>): string[] {
   const t = m.trigger
   if (typeof t === 'string') {
     const p: string[] = []
@@ -353,7 +375,13 @@ function triggerProblems(m: Record<string, unknown>): string[] {
     return p
   }
   if (!isRec(t)) return [`meat.trigger 要是 { on, who, if? }（或舊的字串 ${LEGACY_TRIGGERS.join('、')}）`]
-  const p = onlyKeys('meat.trigger', t, ['on', 'who', 'if', 'by', 'tag', 'pct'])
+  const p = onlyKeys('meat.trigger', t, ['on', 'who', 'if', 'by', 'tag', 'pct', 'type'])
+  // type（M7-skill-mech-a，開震動）：這一下的傷害類型（陣列是任何一種）
+  if (t.type !== undefined) {
+    const types = Array.isArray(t.type) ? t.type : [t.type]
+    if (!(types.length > 0 && types.every((x) => (DAMAGE_TYPES as readonly unknown[]).includes(x)))) p.push(`meat.trigger.type 要是傷害類型（${DAMAGE_TYPES.join('、')}；或它們的陣列）`)
+    if (!TRIGGER_TYPE_ON.includes(t.on as string)) p.push(`meat.trigger.type 只有 ${TRIGGER_TYPE_ON.join('、')} 用（看這一下的傷害類型）`)
+  }
   // pct（M7-DD5 GDD5-4，M7-DD2）：hp_below 的門檻，生命低於上限的百分之幾；沒寫是 50（hp_half 就是 { on: 'hp_below', pct: 50 }）
   if (t.pct !== undefined) {
     if (t.on !== 'hp_below') p.push('meat.trigger.pct 只有 hp_below 用（生命第一次低於上限的百分之幾；hp_half 就是 50）')
@@ -410,7 +438,10 @@ function triggerProblems(m: Record<string, unknown>): string[] {
         if (!(isInt(r.reach) && r.reach >= 0 && r.reach <= 3)) p.push('meat.react.reach 要是 0～3 的整數（擋槍的無人機和被打的人差幾格以內）')
         else if (r.redirect !== 'overlay') p.push("meat.react.reach 要和 redirect: 'overlay' 一起寫")
       }
-      for (const key of ['no_wound', 'negate', 'keep_turn', 'then_move', 'keep_link'] as const) if (r[key] !== undefined && r[key] !== true) p.push(`meat.react.${key} 只能是 true`)
+      for (const key of ['no_wound', 'negate', 'keep_turn', 'then_move', 'keep_link', 'jack_out'] as const) if (r[key] !== undefined && r[key] !== true) p.push(`meat.react.${key} 只能是 true`)
+      // M7-skill-mech-a：命中優勢（K4）、沒打中之後（K3）
+      if (r.adv !== undefined && !(isInt(r.adv) && r.adv !== 0)) p.push('meat.react.adv 要是不是 0 的整數（正的擲兩次取高、負的擲兩次取低）')
+      if (r.on_miss !== undefined) p.push(...effectsProblems(k, 'meat.react.on_miss', r.on_miss))
       if (r.then_move === true && r.negate !== true) p.push('meat.react.then_move 要和 negate 一起寫（這一擊沒有傷害，被打的人才換位）')
       if (r.prevent !== undefined) {
         const pv = r.prevent
@@ -571,7 +602,7 @@ function columnProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kern
   }
   // 兩邊共用同一個回合計數：兩邊都寫 per_turn 就要一樣，只有一邊寫的話另一邊是每次都照那個行動點
   if (isRec(m.cost) && isRec(m.weapon_cost) && m.cost.per_turn !== undefined && m.weapon_cost.per_turn !== undefined && m.cost.per_turn !== m.weapon_cost.per_turn) p.push('meat.cost.per_turn 與 meat.weapon_cost.per_turn 共用同一個回合計數，兩邊要寫一樣的數字')
-  if (m.trigger !== undefined) p.push(...triggerProblems(m))
+  if (m.trigger !== undefined) p.push(...triggerProblems(m, k))
   else if (m.react !== undefined) p.push('meat.react 要搭配 trigger')
   if (m.evade !== undefined && !isNum(m.evade)) p.push('meat.evade 要是數字')
   if (m.on_hit !== undefined) {
@@ -698,6 +729,34 @@ function columnProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kern
   if (m.do_on !== undefined || m.do_off !== undefined) {
     if (kind !== 'stance') p.push('meat.do_on、meat.do_off 只有姿態（kind 是 stance）用')
     for (const key of ['do_on', 'do_off'] as const) if (m[key] !== undefined) p.push(...effectsProblems(k, `meat.${key}`, m[key]))
+  }
+  // 姿態的時限與開關時選的人（M7-skill-mech-a K15、K16）
+  if (m.stance_rounds !== undefined) {
+    if (kind !== 'stance') p.push('meat.stance_rounds 只有姿態（kind 是 stance）用')
+    if (!(isInt(m.stance_rounds) && m.stance_rounds >= 1)) p.push('meat.stance_rounds 要是 1 以上的整數（姿態開到第幾輪為止）')
+  }
+  if (m.stance_picks !== undefined) {
+    const sp = m.stance_picks
+    if (kind !== 'stance') p.push('meat.stance_picks 只有姿態（kind 是 stance）用')
+    if (!isRec(sp) || (sp.on === undefined && sp.off === undefined)) p.push('meat.stance_picks 要是 { on?, off? }（至少寫一個；各是選人的宣告陣列）')
+    else {
+      p.push(...onlyKeys('meat.stance_picks', sp, ['on', 'off']))
+      for (const side of ['on', 'off'] as const) {
+        const list = sp[side]
+        if (list === undefined) continue
+        if (!Array.isArray(list) || list.length === 0) { p.push(`meat.stance_picks.${side} 要是 [{ key, label, kind }]`); continue }
+        list.forEach((x, i) => {
+          const at = `meat.stance_picks.${side}[${i}]`
+          if (!isRec(x) || !isText(x.key) || !isText(x.label)) return void p.push(`${at} 要是 { key, label, kind, required?, needs?, range? }`)
+          p.push(...onlyKeys(at, x, ['key', 'label', 'kind', 'required', 'needs', 'range', 'adjacent']))
+          if (x.kind !== 'foe' && x.kind !== 'ally') p.push(`${at}.kind 只能是 foe、ally（開關姿態時選一個人）`)
+          if (x.required !== undefined && typeof x.required !== 'boolean') p.push(`${at}.required 要是 true 或 false`)
+          if (x.adjacent !== undefined && x.adjacent !== true) p.push(`${at}.adjacent 只能是 true`)
+          if (x.needs !== undefined) p.push(...needsProblems(`${at}.needs`, x.needs))
+          if (x.range !== undefined && !(Array.isArray(x.range) && x.range.length === 2 && isInt(x.range[0]) && isInt(x.range[1]) && x.range[0] >= 1 && x.range[1] >= x.range[0])) p.push(`${at}.range 要是 [近, 遠]：兩個整數，近是 1 以上、遠不小於近`)
+        })
+      }
+    }
   }
   if (m.choose !== undefined) {
     if (!Array.isArray(m.choose) || m.choose.length === 0) p.push('meat.choose 要是 [{ key, label, do, when?, needs? }]')
