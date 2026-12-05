@@ -3368,7 +3368,7 @@ export const useEngine = defineStore('engine', () => {
       const show = channelFx.showOf(game.k, showId)
       return show ? channelFx.fitReason(show, tier !== 'all', m, game.state) : null
     }, null),
-    preview: (o: channelFx.EpisodeInput): channelFx.EpisodePreview => ask(() => channelFx.episodePreview(game.k, game.state, o), { ok: false, block: '現在查不到預覽。', blocks: [], show: null, tier: o.tier ?? 'all', host: null, where: { home: false, stage: null }, cost: null, paid: null, minutes: 0, materials: [], brought: [], roll: null, gear: { total: 0, raw: 0, capped: false, parts: [] }, chance: null, results: null, options: [], risk: null, lines: [], scoop: false, events: [] }),
+    preview: (o: channelFx.EpisodeInput): channelFx.EpisodePreview => ask(() => channelFx.episodePreview(game.k, game.state, o), { ok: false, block: '現在查不到預覽。', blocks: [], show: null, tier: o.tier ?? 'all', host: null, where: { home: false, stage: null }, cost: null, cost_base: null, company: 0, paid: null, minutes: 0, materials: [], brought: [], roll: null, gear: { total: 0, raw: 0, capped: false, parts: [] }, chance: null, results: null, options: [], risk: null, lines: [], scoop: false, events: [] }),
     /** 開拍：送出；成功之後那一份報告在 lastEpisode */
     air: (o: channelFx.EpisodeInput): Promise<ActOutcome> => commitDrafts(() => channelFx.airEpisode(game.k, game.state, o), '開一集'),
     /** 最近一份開一集的報告（結果的卡片用：擲了多少、評價、每一項變化）；沒有是 null */

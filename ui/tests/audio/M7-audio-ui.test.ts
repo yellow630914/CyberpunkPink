@@ -148,7 +148,6 @@ describe('view.ts：篩選與字樣', () => {
 
 // ---- store 與畫面 ----
 
-const html = (comp: object): Promise<string> => renderToString(createSSRApp(comp).use(createPinia()))
 let pinia: ReturnType<typeof createPinia>
 beforeEach(() => { pinia = createPinia(); setActivePinia(pinia) })
 const htmlWith = (comp: object) => renderToString(createSSRApp(comp).use(pinia))

@@ -183,7 +183,7 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 - `ui/src/audio/player.ts`：播放層的邏輯，不碰瀏覽器 API（後端、時鐘、網址由外面給）；`webBackend.ts` 是 Web Audio 的後端（四個頻道各一個 `GainNode` 接總的），`synth.ts` 是第 2.6 節的 37 個合成音（每一個不超過 0.8 秒）。
 - `urls.ts`（一槽的網址：玩家換的在最前，其餘原樣、相對路徑接 `ui/public/audio/`，不檢查）、`settings.ts`（音量，localStorage 的 `cpp-audio-settings-v1`）、`overrides.ts`（玩家換的檔，IndexedDB；記憶體版給沒有 IndexedDB 的環境）。
 - `stores/audio.ts`：新提交的報告（`engine.feed`）送 `Game.audio.cues`；狀態或畫面變了問 `Game.audio.music`；讀檔、開新局、換世界包後換清單；第一次點擊或按鍵解鎖；切到背景時 `suspend`。匯出給設定頁：`settings`、`setSettings`、`overrides`／`overrideRows`／`setOverride`／`removeOverride`、`log`（最近 50 個提示與原因）、`warnings`、`playing`。
-- 切到背景時靜音是固定的（`player.ts` 的 `MUTE_IN_BACKGROUND`）；要做成開關時改成設定值。
+- 切到背景時靜音是設定裡的勾選（預設開；M7-audio-ui；`player.setMuteInBackground`、`settings.ts` 的 `cpp-audio-bg-v1`）。
 - 音樂一次挑一個（連續換狀態時照順序換）；預載照群組：標題、介面、檢定在第一次互動後，城裡與地點在有主角後，戰鬥在開打時，內海在進網的畫面時（**暫定**，活動群組之後再看）。
 - 沒有瀏覽器時（測試）後端是空的；後端在真的瀏覽器裡的行為（解鎖、背景、淡入淡出）沒有自動測試。
 

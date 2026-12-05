@@ -61,7 +61,7 @@ export { UPKEEP_PREFIX, upkeepDue, upkeepId, upkeepLines } from './upkeep'
 // 崑崙的器靈訂閱（CRAFTING 15.2；ADR 0022「實作補記：器靈訂閱」）
 export { SPIRIT_PREFIX, SPIRIT_TRAIT, spiritId, spiritLines, spiritSub } from './spirit'
 export type { SpiritSubView } from './spirit'
-export { spiritAmount, spiritBranded, spiritLapsed } from './garage_common'
+export { servicesHere, spiritAmount, spiritBranded, spiritLapsed } from './garage_common'
 export { OVERHAUL_ACTION, PATCH_ACTION, REPAIR_ACTION, overhaulDraft, overhaulQuote, patchBlock, patchDraft, repairBlock, repairDraft, repairQuote } from './repair'
 export type { OverhaulQuote, RepairColumn, RepairQuote } from './repair'
 export { REFIT_ACTION, REFRAME_ACTION, UPGRADE_ACTION, nextFrame, refitBlock, refitDraft, refitOptions, refitPreview, reframeBlock, reframeDraft, reframeOptions, reframeQuote, seriesOf, upgradeBlock, upgradeDraft, upgradeQuote } from './refit'
