@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import { useEngine } from '../../stores/engine'
 import type { CreationDraft, LifepathTable } from '@engine/src/features/creation'
 
 /**
  * 建角第 5 步：生命軌跡（CHARACTER 第 3 節、5.5 節）。讀引擎的 lifepathTables（看得到哪些：照出身換說法、照內容篩選過濾，整張被濾掉的表不出現）、
- * lifepathRoll（擲）、lifepathResults（每一條會變成什麼）、kinkChoices（自己挑的潛在性癖）。只編排：選的存在草稿（v-model），擲的結果就是引擎的那一個 id。
+ * lifepathRoll（擲）、lifepathResults（每一條會變成什麼）、kinkChoices 與 kinkRoll（潛在性癖）。只編排：選的存在草稿（v-model），擲的結果就是引擎的那一個 id。
+ * 潛在性癖只有一處選：下面那一區（擲、勾選、標潛在）。引擎生命軌跡裡「潛在性癖」那張表（table: 'kink'）留給世界包與編輯器，這裡不列，免得同一件事問兩次。
  */
 const props = defineProps<{ draft: CreationDraft; lifepath: Record<string, string>; kinks: Array<{ tag: string; latent?: boolean }> }>()
 const emit = defineEmits<{ (e: 'update:lifepath', v: Record<string, string>): void; (e: 'update:kinks', v: Array<{ tag: string; latent?: boolean }>): void }>()
 const eng = useEngine()
 const SKIP = 'skip'
 
-const tables = computed(() => eng.creation.lifepath.tables(props.draft))
+/** 這張表的事由下面的潛在性癖一區做（見檔頭），不在表的清單裡列 */
+const MERGED_TABLE = 'kink'
+const tables = computed(() => eng.creation.lifepath.tables(props.draft).filter((t) => t.table !== MERGED_TABLE))
 const results = computed(() => eng.creation.lifepath.results(props.draft))
 const problems = computed(() => eng.creation.lifepath.problems(props.draft))
 const kinkList = computed(() => eng.creation.lifepath.kinks())
@@ -48,13 +51,25 @@ function toggleKink(tag: string) {
   else if (props.kinks.length < kinkMax) emit('update:kinks', [...props.kinks, { tag, latent: true }])
 }
 function setLatent(tag: string, latent: boolean) { emit('update:kinks', props.kinks.map((k) => (k.tag === tag ? { ...k, latent } : k))) }
+/** 潛在性癖擲過幾次（引擎用同一份種子，同一組已選的第 n 次擲到的固定） */
+const kinkRolls = ref(0)
+const kinkNote = ref('')
+const kinkFull = computed(() => props.kinks.length >= kinkMax)
+function rollKink() {
+  kinkNote.value = ''
+  if (kinkFull.value) return
+  const tag = eng.creation.lifepath.kinkRoll(props.kinks.map((k) => k.tag), kinkRolls.value)
+  kinkRolls.value++
+  if (!tag) { kinkNote.value = '沒有還能選的了。'; return }
+  emit('update:kinks', [...props.kinks, { tag, latent: true }])
+}
 const kinkBlock = (tag: string) => (!kinkOn(tag) && props.kinks.length >= kinkMax ? `潛在性癖最多選 ${kinkMax} 個。` : null)
 </script>
 
 <template>
   <div class="lp" data-lifepath>
     <h2>生命軌跡</h2>
-    <p class="setgrp">每一張可以擲、可以選、可以跳過<Hint>結果會變成遊戲裡的東西：一位 NPC、一個勢力的好感或敵對值、一筆錢或債、一個旗標、一個個人目標。性經歷與潛在性癖兩張表照內容篩選過濾，整張被篩掉的表不出現；所有相關的人物都是成年人。</Hint></p>
+    <p class="setgrp">每一張可以擲、可以選、可以跳過<Hint>結果會變成遊戲裡的東西：一位 NPC、一個勢力的好感或敵對值、一筆錢或債、一個旗標、一個個人目標。性經歷那張表照內容篩選過濾，整張被篩掉的表不出現；潛在性癖在下面一區選；所有相關的人物都是成年人。</Hint></p>
     <div class="grid2 cards">
       <div v-for="t in tables" :key="t.table" class="life cut-sm" :data-table="t.table">
         <div class="lh"><h4>{{ t.name }}</h4><button type="button" class="btn sm" :data-roll="t.table" @click="roll(t.table)">擲</button></div>
@@ -67,7 +82,11 @@ const kinkBlock = (tag: string) => (!kinkOn(tag) && props.kinks.length >= kinkMa
       </div>
     </div>
     <section v-if="kinkList.length" class="kinks" data-kinks>
-      <p class="setgrp">自己挑的潛在性癖（最多 {{ kinkMax }} 個）<Hint>「潛在」是建角時只記下來，第一次碰到時才揭開；取消勾選的「潛在」就直接是「有」。題材被內容篩選關掉的不出現。</Hint></p>
+      <div class="lh">
+        <p class="setgrp">潛在性癖（最多 {{ kinkMax }} 個）<Hint>可以自己勾選，也可以按「擲」隨機加一個。「潛在」是建角時只記下來，第一次碰到時才揭開；取消勾選的「潛在」就直接是「有」。題材被內容篩選關掉的不出現。</Hint></p>
+        <button type="button" class="btn sm" data-roll="kink" :disabled="kinkFull" :title="kinkFull ? `潛在性癖最多選 ${kinkMax} 個。` : undefined" @click="rollKink">擲</button>
+      </div>
+      <small v-if="kinkNote" class="note" data-kink-note>{{ kinkNote }}</small>
       <div class="grid2">
         <div v-for="k in kinkList" :key="k.id" class="lrow pick" :class="{ on: !!kinkOn(k.id), 'is-unavailable': !!kinkBlock(k.id) }" :title="kinkBlock(k.id) ?? undefined" :data-kink="k.id">
           <button type="button" class="kbtn" :aria-pressed="!!kinkOn(k.id)" :aria-label="k.name" @click="kinkBlock(k.id) ? null : toggleKink(k.id)"><b>{{ k.name }}</b></button>
@@ -86,6 +105,7 @@ const kinkBlock = (tag: string) => (!kinkOn(tag) && props.kinks.length >= kinkMa
 .inp { width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-md) var(--font); }
 .res { margin: 0; padding: 0; list-style: none; color: var(--ram); font-size: var(--fs-sm); font-weight: 700; display: grid; gap: var(--space-1); }
 .kinks { margin-top: var(--space-5); }
+.note { color: var(--ink-3); font-size: var(--fs-sm); }
 .kbtn { flex: 1; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
 .latent { display: inline-flex; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
 </style>

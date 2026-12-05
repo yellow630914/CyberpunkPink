@@ -222,6 +222,17 @@ export function kinkChoices(k: Pick<Kernel, 'content'>, state: Pick<GameState, '
   return k.content.list(TENDENCY_TAG_KIND).filter((t) => contentAllowed(state.rules, t.id)).map((t) => ({ id: t.id, name: typeof t.name === 'string' ? t.name : t.id }))
 }
 
+/**
+ * 擲一個潛在性癖：從還能選的（沒被內容篩選關掉、不在 taken 裡）每個機會均等地挑一個標籤的 id。
+ * 亂數固定（存檔的種子＋第幾次，和 lifepathRoll 同一個做法）：同一份存檔、同一組已選的，每次擲到的順序固定；「再擲」由呼叫的人換 reroll（0 是第一次）。
+ * 沒有還能選的回傳 null。已選滿幾個不在這裡擋（lifepathProblems 的格式檢查才是準）。
+ */
+export function kinkRoll(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rules' | 'rng'>, taken: readonly string[] = [], reroll = 0): string | null {
+  const left = kinkChoices(k, state).filter((c) => !taken.includes(c.id))
+  if (left.length === 0) return null
+  return deriveRng(state.rng, 'lifepath:kink_pick', reroll).pick(left).id
+}
+
 // ---- 檢查 ----
 
 const tagName = (k: Pick<Kernel, 'content'>, tag: string): string => {

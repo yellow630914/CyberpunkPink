@@ -10,7 +10,7 @@ import { billsFeature, readBills } from '../../src/features/bills'
 import { characterFeature } from '../../src/features/character'
 import type { CreationDraft } from '../../src/features/creation'
 import { resultProblems } from '../../src/features/creation/lifepath'
-import { buildCreationReport, creationBlocks, creationFeature, lifepathBlock, lifepathResults, lifepathRoll, lifepathTables } from '../../src/features/creation'
+import { buildCreationReport, creationBlocks, creationFeature, kinkChoices, kinkRoll, lifepathBlock, lifepathResults, lifepathRoll, lifepathTables } from '../../src/features/creation'
 import { LIFEPATH_TABLES } from '../../src/features/creation'
 import { lewdFeature } from '../../src/features/lewd'
 import { npcsFeature, readNpcs } from '../../src/features/npcs'
@@ -206,6 +206,41 @@ describe('lifepathRoll：擲', () => {
     expect(seen.has('inc_dark')).toBe(false)
     expect(seen.has('inc_biker')).toBe(false)
     expect(lifepathRoll(g.k, g.state, { origin: 'biker' }, 'sex')).toBeNull()
+  })
+})
+
+describe('kinkRoll：擲一個潛在性癖（建角第 5 步的合併做法）', () => {
+  it('擲到的一定是還能選的；同一份存檔、同一組已選的，每次擲的順序固定', () => {
+    const g = setup()
+    const all = kinkChoices(g.k, g.state).map((c) => c.id)
+    expect(all.length).toBeGreaterThan(1)
+    const seq = [0, 1, 2, 3, 4, 5].map((n) => kinkRoll(g.k, g.state, [], n))
+    expect(seq).toEqual([0, 1, 2, 3, 4, 5].map((n) => kinkRoll(g.k, g.state, [], n)))
+    for (const id of seq) expect(all).toContain(id)
+    expect(kinkRoll(g.k, g.state)).toBe(seq[0])
+  })
+
+  it('已選的不會再擲到；全部都選了回傳 null', () => {
+    const g = setup()
+    const all = kinkChoices(g.k, g.state).map((c) => c.id)
+    const [first, ...rest] = all
+    for (let n = 0; n < 12; n++) expect(kinkRoll(g.k, g.state, [first!], n)).not.toBe(first)
+    for (let n = 0; n < 12; n++) expect(rest).toContain(kinkRoll(g.k, g.state, [first!], n))
+    expect(kinkRoll(g.k, g.state, all)).toBeNull()
+  })
+
+  it('被內容篩選關掉的標籤擲不到', () => {
+    const g = setup(FULL, withOff('t_watch'))
+    const seen = new Set(Array.from({ length: 24 }, (_, n) => kinkRoll(g.k, g.state, [], n)))
+    expect(seen.has('t_watch')).toBe(false)
+    expect(seen.size).toBeGreaterThan(0)
+  })
+
+  it('另一個種子換一組順序', () => {
+    const g = setup()
+    const other = makeGame({ scenario: 'beforeCreation', features: FULL, content: [MINI_PACK, PACK, LEWD_PACK], seed: 99 }).game
+    const run = (game: Game) => Array.from({ length: 12 }, (_, n) => kinkRoll(game.k, game.state, [], n))
+    expect(run(other)).not.toEqual(run(g))
   })
 })
 
