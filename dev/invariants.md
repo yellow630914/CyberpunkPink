@@ -2481,10 +2481,10 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 1850 | **正式的技能資料和夾具是同一份**：八棵樹各 27 筆（共 216）；每一筆夾具翻好的內海欄、`use.net`、輿論欄、`use.opinion`、`daily` 一字不差地在 abilities.json；夾具沒翻好的內海欄、輿論欄保留 `{ pending: true, text }`，清單釘死（內海 19 筆、輿論 1 筆），多一筆少一筆都要改測試與回報 | SKILL_TREES 八棵樹；dev/work/skill-gaps.md | `engine/tests/data/M7-skill-net-data.test.ts`「內海欄是夾具的同一份」「輿論欄是夾具的同一份」 |
+| 1850 | **正式的技能資料和夾具是同一份**：八棵樹各 27 筆（共 216）；每一筆夾具翻好的內海欄、`use.net`、輿論欄、`use.opinion`、`daily` 一字不差地在 abilities.json；夾具沒翻好的內海欄、輿論欄保留 `{ pending: true, text }`，清單釘死（內海 10 筆、輿論 1 筆；M7-skill-keys 補鍵之後從 19 筆減到 10 筆，見 1897），多一筆少一筆都要改測試與回報 | SKILL_TREES 八棵樹；dev/work/skill-gaps.md | `engine/tests/data/M7-skill-net-data.test.ts`「內海欄是夾具的同一份」「輿論欄是夾具的同一份」 |
 | 1851 | **內海的擋不破損**：隊友要被破損（內海的重創）時，擋（trigger on hit／who ally／if wound、react no_wound）把這一擊改成一般的命中，不發 wound、沒有 break 拍、沒有 dice_loss；花 1 個小人情、每場 2 次，第三次擋不下；沒有小人情也擋不下 | SKILL_TREES 掮客「擋」（使用者 2026-12-05）；CYBERSPACE 6.5 節 | `engine/tests/features/M3-skill-net-b.test.ts`「擋（2026-12-05 改設計）」；正式資料同夾具：`tests/data/M7-skill-net-data.test.ts`「使用者 2026-12-05 改設計的三個技能」 |
-| 1852 | **共鳴照夾具**：槍手 3、4 寫成 effect.mods；掮客 2 的 tags_any 含 remote_call；掮客 4 寫在 `opinion.mods`（open_hand）、沒有 effect；掮客 1、5 保留 pending（引擎缺 roster_cap 與輔助面、派工的衍生數值） | dev/work/skill-gaps.md | `engine/tests/data/M7-skill-net-data.test.ts`「共鳴」 |
-| 1853 | **現實與內海都是主動行動時，兩欄的目標種類要一樣**（kinds.ts 的檢查）：夾具寫得出、但目標種類不同的六筆（看我的！、掩護撤退、撞過去！、蜂群、傾城、謝幕）內海欄保留 pending，等架構師放寬檢查或改寫現實欄 | engine/src/features/abilities/kinds.ts | `engine/tests/data/M7-skill-net-data.test.ts`「被引擎的格式擋下的六筆」 |
+| 1852 | **共鳴照夾具**：槍手 3、4 寫成 effect.mods；掮客 2 的 tags_any 含 remote_call；掮客 4 寫在 `opinion.mods`（open_hand）、沒有 effect；掮客 1、5 寫成衍生數值（1 是 `roster_cap` +1，5 是 `aux_roll`、`away_roll` 各 +2；M7-skill-keys K4、K5，見 1883、1884） | dev/work/skill-gaps.md | `engine/tests/data/M7-skill-net-data.test.ts`「共鳴」 |
+| 1853 | **（M7-skill-keys 改寫）現實與內海都是主動行動時，兩欄的目標種類可以不一樣**：kinds.ts 的「兩欄目標種類要一樣」拿掉了（行動的 `targetIn` 照戰場回答，見 1880）；以前被擋下的六筆（看我的！、掩護撤退、撞過去！、蜂群、傾城、謝幕）內海欄寫上了，兩欄的目標種類不同、`use` 照戰場分 | engine/src/features/abilities/kinds.ts；dev/adr/0031 第一節 | `engine/tests/data/M7-skill-net-data.test.ts`「以前被格式擋下的六筆」 |
 | 1854 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
 | 1855 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
 | 1856 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
@@ -2508,16 +2508,43 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 1870 | **潛網者 24 筆現實欄翻完、清單釘死**：主控、破冰、非請勿看、接管、迴圈、頻寬、過熱、靜默、改寫地形、盯上、逆流、灌頂、封鎖、謝謝招待、值機、傀儡、看錯人囉、多工、群播、不讓你帶走、黑冰、備份、管理員、根權限的 `meat` 都不是 pending（這一批沒有保留的；寫了一部分的在測試的 APPROX 對照表，缺什麼寫得清楚）；我不在家喔、後門、深潛現實欄是 null；用正式資料載入後格式與引用檢查全過，現實與內海都是主動行動的技能兩欄目標種類相同 | SKILL_TREES 潛網者「現實（中）」欄；dev/work/skill-gaps.md | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「正式資料」、`engine/tests/data/M7-skill-net-data.test.ts`「現實欄的 pending」 |
+| 1870 | **潛網者 24 筆現實欄翻完、清單釘死**：主控、破冰、非請勿看、接管、迴圈、頻寬、過熱、靜默、改寫地形、盯上、逆流、灌頂、封鎖、謝謝招待、值機、傀儡、看錯人囉、多工、群播、不讓你帶走、黑冰、備份、管理員、根權限的 `meat` 都不是 pending（這一批沒有保留的；寫了一部分的在測試的 APPROX 對照表，缺什麼寫得清楚）；我不在家喔、後門、深潛現實欄是 null；用正式資料載入後格式與引用檢查全過；兩欄的目標種類可以不同（M7-skill-keys K1：改寫地形現實是任何一方的一格、內海是敵方的一格） | SKILL_TREES 潛網者「現實（中）」欄；dev/work/skill-gaps.md | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「正式資料」、`engine/tests/data/M7-skill-net-data.test.ts`「現實欄的 pending」 |
 | 1871 | **現實的消耗照消耗欄**：每個主動技能與姿態、反應的 `use.meat` 等於 SKILL_TREES 消耗欄「現實 N 行＋M RAM」那一半（破冰 1＋2、接管 1＋3、迴圈 1＋3、過熱 1＋3、改寫地形 1＋2、灌頂 1＋4、封鎖 1＋4 每場 1、傀儡 1＋5、看錯人囉 1＋3、群播 1＋6 每場 1、黑冰 1＋全部 RAM 至少 5 每場 1、備份與管理員 1＋6 每場 1）；內海那一半 `use.net` 不動 | SKILL_TREES 潛網者各技能的消耗欄 | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「現實的消耗」 |
 | 1872 | **潛網者的現實欄在現實戰鬥裡真的做**：主控給 quickhack 標籤、RAM +3 回復 +1、檢定 +⌈樹階×⅔⌉，沒有甲板時沒有 RAM 與快駭；破冰讓全隊對他的快駭檢定 +2；迴圈每回合受 1d6＋1 共 3 回合；接管 2 回合是我方的或改寫敵我名單；過熱 2d6 感載並讓一件義體失效；傀儡要有標記，少 1 點行動點並推拉一格，或定住（held_still）；群播讓有橋的敵人下一回合少 1 點行動點（狀態 ap_minus_1）；黑冰每花 1 點 RAM 擲一顆 d6；備份、管理員、封鎖、改寫地形、灌頂、反應與被動的修正各打一次 | SKILL_TREES 潛網者「現實（中）」欄；NETRUNNING 第 1、2 節 | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「現實戰鬥裡用一次」 |
 | 1873 | **技能自己也是快駭**：破冰、接管、迴圈、過熱、灌頂、傀儡、群播帶 `hack` 與 `hack:<類別>` 標籤（裝置：破冰、接管；神經：迴圈、過熱、灌頂；控制：傀儡、群播），根權限的 RAM 減免與多工的行動點減免吃得到、每回合只有第一個；沒有標籤的技能（靜默）吃不到 | SKILL_TREES 潛網者開頭「破冰、接管、迴圈、過熱、灌頂、傀儡、群播這些技能本身也是快駭」；NETRUNNING 第 2 節 | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「技能自己也是快駭」 |
-| 1874 | **戰鬥狀態「定住」（held_still）**：不能自己換位、到他下一回合結束；只有傀儡的定住用它（擋不到補位與隊友和他交換位置，記在 APPROX） | SKILL_TREES 潛網者「傀儡」現實欄 | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「戰鬥狀態「定住」」 |
+| 1874 | **戰鬥狀態「定住」（held_still）**：不能自己換位、到他下一回合結束；只有傀儡的定住用它；M7-skill-keys 加了 `hold_slot: true`（不補位、隊友不能和他交換位置、推拉不動，見 1896） | SKILL_TREES 潛網者「傀儡」現實欄 | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「戰鬥狀態「定住」」 |
 | 1875 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
 | 1876 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
 | 1877 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
 | 1878 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
 | 1879 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
+
+## M7-skill-keys（補技能資料寫不出來的小鍵，鍵補好之後把 pending 的欄寫進正式資料；dev/work/M7-skill-keys.md、dev/adr/0031）
+
+不變式號碼 1880～1897（保留到 1899）。測試在 `engine/tests/features/M7-skill-keys.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1880 | **同一個技能的現實欄與內海欄可以選不同的目標種類**：核心 `BattleActionDef.targetIn(view)` 照這一場的戰場回答、`actionTarget(def, view)` 是讀目標種類的唯一入口（`battleOptions` 的 `target` 與目標清單、`battleAct`、AI 的 `usable` 都問它）；技能的行動照 `layerOf(view)` 選欄回答；被擋下的六筆（看我的！、掩護撤退、撞過去！、蜂群、傾城、謝幕）內海欄寫上、`use` 照戰場分；現實是 none 的行動，AI 在內海照樣挑得到目標 | dev/work/M7-plan.md DJ；dev/adr/0031 第一節 | `engine/tests/features/M7-skill-keys.test.ts`「K1（1880）」 |
+| 1881 | **`choose[]` 每一項可以寫自己的花費**（`use: { ap?, ram?, cash?, favor? }`，蓋過那一欄 `use` 的同名鍵）：行動的 cost 照這一步選的那一項；用法的名字接算好的價錢（「買情報（900 C$）」）；付不起的那一項灰掉並寫「現金不夠（要 N，現在 M）。」；做下去被擋時核心說出哪一池不夠；做的時候不再查一次價錢（核心已經扣掉） | SKILL_TREES 掮客「代理」；dev/work/skill-gaps.md 使用者裁決；dev/adr/0031 第二節 | `engine/tests/features/M7-skill-keys.test.ts`「K2」 |
+| 1882 | **敵方的狀態攤開**（`battle.field['reveal:<side>']`，核心 `revealed(battle, side)` 讀）：效果 `reveal { side? }`（預設做的人的對手那一方）設旗標、記一拍「敵方全部單位的狀態攤開了」，已經攤開的不再記；代理的「買情報」用它，並讓敵方下一次攻擊命中 −2。介面平常藏哪些不在這一條（U1） | SKILL_TREES 掮客「代理」（使用者 2026-12-05 改設計）；dev/adr/0031 第三節 | `engine/tests/features/M7-skill-keys.test.ts`「K3」 |
+| 1883 | **名冊容量讀衍生數值 `roster_cap`**（roster 定義，基礎是 3 ＋ mod(魅力) ＋ 人面階數 × 2）：招募的「滿了」、進名冊、名冊畫面都問 `capOf`；掮客共鳴 1 是 `effect.stats: [{ stat: 'roster_cap', amount: 1 }]`，裝著人面的主角比算式多 1；不裝照算式 | SKILL_TREES 掮客共鳴 1；FIXER 第 7 節；dev/adr/0031 第四節 | `engine/tests/features/M7-skill-keys.test.ts`「K4」 |
+| 1884 | **輔助面與派工的擲骰問主角的衍生數值**（commission 定義 `aux_roll`、away 定義 `away_roll`，基礎 0）：`auxSum` 的 bonus、`sumOf` 多一個 `pc` 欄位（是 0 時不寫），算進合計；掮客共鳴 5 各 +2；樹階 4 或不是掮客的沒有這一欄 | SKILL_TREES 掮客共鳴 5；FIXER 第 7 節；COMMISSIONS 6.4 節；dev/adr/0031 第四節 | `engine/tests/features/M7-skill-keys.test.ts`「K5」 |
+| 1885 | **命中的修正也能寫 `per_fight`、`per_turn`**：次數在攻擊做完（attack.after，沒被取消）時記一次，照擲命中時同樣的標籤（瞄準過的多一個 aimed）；獵眼內海欄：第一次瞄準過的攻擊 +1、第二次沒有，沒瞄準的攻擊不用掉次數 | SKILL_TREES 槍手「獵眼」內海欄；dev/work/skill-gaps.md B | `engine/tests/features/M7-skill-keys.test.ts`「K6」 |
+| 1886 | **花錢的百分比修正 `cash_pct` 與改得到陣列的 `alter`**：`cash_pct`（tags 是技能的 id）在現金算完之後乘 (100 ＋ 合計)／100、四捨五入、最少 0；`applySet` 的路徑走得進陣列（數字是索引，其餘找 `key` 相同的那一項），指到不存在的項目不做、不補出陣列；黑市門路：代理每一項 −20%、租來的守衛程式 4 回合 | SKILL_TREES 掮客「黑市門路」內海欄；dev/work/skill-gaps.md B | `engine/tests/features/M7-skill-keys.test.ts`「K7」 |
+| 1887 | **收買打得到敵方的一台**：目標 `foe_any`（敵方的人或敵方沒被擊落的一台，核心種類 mixed；needs 只看人）；效果 `drone.stun { text? }` 落在一台上停機一次（`ext.stun`，原因在 `ext.stun_why`），跳過那一輪時說「…收了錢，這一輪停機，沒有動作。」，之後兩個鍵都清掉；落在人身上的只有 `status lose_turn` 生效 | SKILL_TREES 掮客「收買」內海欄；dev/work/skill-gaps.md B | `engine/tests/features/M7-skill-keys.test.ts`「K8」 |
+| 1888 | **`call_in` 的 `turns`**：叫來的人自己的回合結束 n 次之後離場（核心新的退出方式 `DISMISSED`＝'dismissed'：「支援的時間到了，離開了戰場」，紀錄標籤 leave）；沒寫 turns 的打到戰鬥結束；增援內海欄 `turns: 3` | SKILL_TREES 掮客「增援」內海欄；dev/adr/0031 第五節 | `engine/tests/features/M7-skill-keys.test.ts`「K9」 |
+| 1889 | **條件 `roster_has { paths?, min? }`**（roster 註冊）：名冊上（不含主角）帶其中一條路數（階數 1 以上；沒寫 paths 是任何人）的人至少 min 個（預設 1）；說明「名冊上要有主播或偶像的人」；paths 是空陣列、min 不是 1 以上的整數擋下；增援（streamer、idol，U3 暫定）與總攻令的輿論欄用它，名冊上沒有人時灰掉、有人之後可以用 | SKILL_TREES 掮客「增援」「總攻令」輿論欄；dev/work/skill-gaps.md B | `engine/tests/features/M7-skill-keys.test.ts`「K10」 |
+| 1890 | **把被釘住的人拉回來**：核心 `run.rejoin(u, from, { hp? })` 只收以 from 退出的人（revive 是 from 為 down 的包裝），回到場上的做法和救回來一樣，記一拍 revive（data 帶 from）、revive 掛點帶 from；效果 `net.unpin`、目標 `pinned_near`（相鄰一格被釘住的隊友）；拉回來的人戰後不算被釘住、不給 net_burn | SKILL_TREES 改造師「拉回來」內海欄；dev/adr/0031 第六節 | `engine/tests/features/M7-skill-keys.test.ts`「K11」 |
+| 1891 | **極限超頻（內海）**：一名隊友掛 buff 2 回合（到他的回合結束）、修正 `ram_regen +1`：接下來兩個自己的回合各多回 1 RAM，第三個回合沒有（不加新鍵） | SKILL_TREES 改造師「極限超頻」內海欄 | `engine/tests/features/M7-skill-keys.test.ts`「K12」 |
+| 1892 | **靜默：快駭的追蹤度少 1**（核心修正 `trace_hack`，問做快駭的人、標籤是行動的標籤；hack 加追蹤度時加上它，最少 0） | SKILL_TREES 潛網者「靜默」現實欄；NETRUNNING 第 2 節 | `engine/tests/features/M7-skill-keys.test.ts`「靜默（1892）」 |
+| 1893 | **任何一方的一格與只對某一方的用法**：目標 `any_slot`（核心種類 mixed）；`choose[].side` 的用法只對那一方的格子適用（選項的 `for`，做的時候也查：「…只能選我方的格子。」）；`picks[].for_choice` 讓這一項只有選了那個用法才要選（核心 pick 宣告的 `when`）；`cover` 的 `at`（pick 鍵）與 `side`；改寫地形與封鎖的防爆門落在我方選的那一格 | SKILL_TREES 潛網者「改寫地形」「封鎖」現實欄；dev/adr/0031 第七節 | `engine/tests/features/M7-skill-keys.test.ts`「改寫地形、封鎖（1893）」 |
+| 1894 | **沉溺的豁免可以只擋幾點**：`sink` 的 `save.reduce`：成功時少 n 點（不是整筆擋掉）；灌頂的快感版沉溺 2、定力 DC 13（U2 暫定），成功 +1、失敗 +2 | SKILL_TREES 潛網者「灌頂」現實欄 | `engine/tests/features/M7-skill-keys.test.ts`「灌頂的快感版（1894）」 |
+| 1895 | **過載知道是哪一種行動造成的**：核心 `run.withActing(unit, tags, fn)` 包住 performAction 的 `def.run` 與 `action.done`，`run.actingTags(u)` 讀；overload 掛點帶 `tags`；hack 的持續型快駭記住施放時的標籤、每回合跳的時候帶上；反應的 `trigger.tag` 放寬到 overload；謝謝招待只有神經類快駭（`hack:neural`）讓目標過載才回 1 RAM | SKILL_TREES 潛網者「謝謝招待」現實欄；dev/adr/0031 第八節 | `engine/tests/features/M7-skill-keys.test.ts`「謝謝招待（1895）」 |
+| 1896 | **戰鬥狀態的 `hold_slot`**：帶著的人不補位（補位跳過那一排）、隊友不能和他交換位置（`moveBlock` 傳 `holdsSlot`、`run.move` 也擋）、推拉不動他也換不到他那一格（`run.place`）；定住（held_still）帶它 | SKILL_TREES 潛網者「傀儡」現實欄；dev/adr/0031 第九節 | `engine/tests/features/M7-skill-keys.test.ts`「傀儡的定住（1896）」；`engine/tests/features/M7-skill-netrunner-meat.test.ts`「戰鬥狀態「定住」」 |
+| 1897 | **正式資料**：六棵樹（槍手、掮客、改造師、潛網者、機師、名媛）一起載入，格式與引用檢查全過；內海欄寫上 9 筆（看我的！、掩護撤退、撞過去！、蜂群、傾城、謝幕、黑市門路、拉回來、極限超頻），獵眼改成 per_fight，收買、增援、代理用新鍵；保留 pending 的內海欄 10 筆（清單在 M7-skill-net-data 測試）、輿論欄 1 筆（讀人）；潛網者現實欄的 APPROX 只剩改寫地形、封鎖 | dev/work/M7-skill-keys.md「保留 pending 的」 | `engine/tests/features/M7-skill-keys.test.ts`「正式資料（1897）」；`engine/tests/data/M7-skill-net-data.test.ts`；`engine/tests/features/M7-skill-netrunner-meat.test.ts` |
+| 1898 | （保留給 M7-skill-keys 的後續，還沒用） | — | — |
+| 1899 | （保留給 M7-skill-keys 的後續，還沒用） | — | — |
 
 ## M7-media-followups（媒體、直播、輿論的小項一次做掉：直播帶子記人與偷播、節目算發布、直播收播的閒話、回到階段退素材、找上門與外包的任務鏈、提早收播的鏈；CQ 的 `buzz.end` 卡在核心，這張沒有做；dev/work/M7-media-followups.md）
 
@@ -2562,3 +2589,20 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1927 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
 | 1928 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
 | 1929 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
+
+## M7-quiet-moves（日常小動作不叫 AI 寫正文：進門出門、設定頁的編輯、管理上的小動作；開車走移動那一條；dev/work/M7-quiet-moves.md）
+
+不變式號碼 1930～1937（保留到 1939）。測試在 `engine/tests/features/M7-quiet-moves.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1930 | **進門、出門不寫正文、不算一樓**：`home.enter`、`home.exit` 走 `rest_short`（模板只有套用）；AI 開著不發 narrate 的請求、`seq.floor` 不加；報告的內容與觸發點（`home`）不變 | AI_TASKS 3.24；dev/adr/0029；使用者 2026-12-05 | `engine/tests/features/M7-quiet-moves.test.ts`「1930」 |
+| 1931 | **玩家改 NPC 設定不寫正文**：`npc.call`、`npc.watch`、`npc.memory`、`npc.rel`、`npc.life_rules` 走 `rest_short`、不發請求；`npc.meet`（認識）照舊走 narrated | AI_TASKS 3.24 | 同上「1931」 |
+| 1932 | **設定頁與記帳式的報告不寫正文**：`bill.set`、`creation.private`、`quest.seen` 走 `rest_short`、不發請求 | AI_TASKS 3.24 | 同上「1932」 |
+| 1933 | **媒體與頻道的設定、預算、裝備不寫正文**：`media.rec`、`media.retitle`、`channel.fund`、`channel.withdraw`、`channel.gear` 走 `rest_short`；剪片、上架、賣斷、談判、開頻道、開一集、編制、終止贊助照舊 | AI_TASKS 3.24 | 同上「1933」 |
+| 1934 | **開車過去走移動那一條**：`vehicle.drive` 走 `move`；出發那一份（沒換地方）寫正文一步略過、不發請求、不加一樓；抵達另一個街區那一份寫正文、加一樓 | AI_TASKS 3.2、3.24 | 同上「1934」 |
+| 1935 | **AI 關著：套用的報告除了任務鏈的紀錄之外和功能交的一樣；一樓只看報告不看設定**：每一個不寫正文的 action 都沒有 `narration.text`、`narration.results` 原樣、`seq.floor` 不加 | dev/adr/0029；AI_TASKS 3.24 | 同上「1935」 |
+| 1936 | **沒改的（有劇情價值或拿不準）照舊走 narrated**：清點後保留的 action 沒有登記路由；AI 開著照舊發一次 narrate、加一樓 | dev/work/M7-quiet-moves.md 第四節 | 同上「1936」 |
+| 1937 | **路由登記在自己的功能、action 名字真的有人報**：每一個不寫正文的 action 的 `owner` 是它的功能；路由表裡 `rest_short` 只有這張單加先例（`rest.breath`、`commission.breathe`）；原始碼裡有人用這些名字出報告（改名先紅） | dev/adr/0029 第一節 | 同上「1937」 |
+| 1938 | （保留給 M7-quiet-moves 的後續，還沒用） | — | — |
+| 1939 | （保留給 M7-quiet-moves 的後續，還沒用） | — | — |

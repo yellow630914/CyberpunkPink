@@ -369,70 +369,133 @@
 
 ## 2. 技能（八棵樹）
 
-和舊樣本比，多了這些：分層、六種種類、份量、輿論的效果改成新棋盤的寫法、預備與日常的效果另有欄位、共鳴寫在樹上。
+技能的資料是兩個內容種類：`path`（路數，一棵樹一筆）與 `ability`（技能，一個一筆）。載入時的格式檢查以程式為準：`engine/src/features/abilities/format.ts`（欄的鍵、消耗、修正、反應、alter）、`kinds.ts`（路數與技能的欄位）、`opinion.ts`（輿論欄）。這一節照它們寫（M7-skill-keys 對過一次；之後改程式要一起改這一節）。
+
+**路數（`path`）**
 
 | 欄位 | 內容 |
 |---|---|
-| `path`、`tier`、`layer` | 哪一棵樹、第幾階、前層 `front` 或後層 `back` |
-| `after` | 前置的技能。前層的接上一階的任何一個；後層的接同階前層的某一個 |
-| `kind` | `active` 主動、`passive` 被動、`reaction` 反應、`stance` 姿態、`prep` 預備、`daily` 日常 |
-| `cap`、`xp`、`cells` | 佔的容量、學習的歷練點（階 × 20）、份量 |
-| `use` | 消耗：`ap` 行動點、`ram`、`ep` 編輯點、`per_fight` 每場幾次、`time` 花的時段（預備與日常） |
-| `meat`、`net`、`opinion` | 三個戰場各自的效果；`null` 是不生效 |
-| `prep`、`daily` | 預備與日常的效果，各寫一個物件 |
+| `name`、`tree` | 路數的名字（掮客）、樹的名字（人面） |
+| `category` | `meat`、`net`、`social`、`media` |
+| `signature` | 招牌技能的 id |
+| `domains` | `{ meat, net, opinion }`，各是 `strong`、`strong_support`、`mid`、`weak`、`none` |
+| `resonance` | 五筆 `{ tier, cells, text, effect?, net?, opinion? }`。`effect` 與 `net`（只在內海生效的那一份）能寫 `initiative`、`free_move { per_fight }`、`mods`、`pool`、`load_max`、`hp_max`、`stats`、`pending`；`opinion` 是輿論的修正。裝著這棵樹的招牌、樹階到了才生效 |
 
-效果只能用這些鍵（對應 [SKILLS](SKILLS.md) 1.8 節的清單）：
+共鳴的 `effect.stats` 是衍生數值的加減（寫法同技能的 `stats`）。掮客用它接別的系統：共鳴 1 `{ stat: 'roster_cap', amount: 1 }`（名冊容量）、共鳴 5 `aux_roll`、`away_roll` 各 +2（輔助面與派工的擲骰）。
 
-| 戰場 | 可以用的鍵 |
+**技能（`ability`）**
+
+| 欄位 | 內容 |
 |---|---|
-| 現實、內海共用 | `hit`、`evade`、`dice`、`pierce`、`extra_attack`、`free_move`、`ap_refund`、`apply`（狀態）、`cleanse`、`cover`（補、拆、倍率）、`load`、`afterglow`、`initiative`、`counter` |
-| 只在現實 | `mag`、`heal`、`wound`、`subdue`、`drone`、`mech`、`give_ap`（掮客讓出行動點）、`call`（叫人）、`hull.turns { amount? \| cap? }`、`hull.gear_max {}`、`hull.backlash_mult { mult }`、`strike_later { cells, dice, type, cover_mult, label }`（機師樹的機甲效果與待命遠端火力，M6-mech-skills） |
-| 只在內海 | `ram`、`sync_cap`、`flash`（閃斷）、`admin`、`pin`、`trace`、`program` |
-| 輿論 | `voice` 聲量、`wind` 風向、`extra_capture` 多佔一格、`capture_any` 無視相鄰、`shield` 設防、`drain_pr` 扣公關點、`draw` 抽牌、`hand` 開場手牌、`ep` |
-| 預備 | `carry`：帶進下一場的效果，寫法和上面相同，另加 `lasts`（幾回合，或整場） |
-| 日常 | `income`、`footage_quality`、`roster`、`favor_owed`、`craft`、`surgery`、`time_cut` |
+| `path`、`category`、`tier`、`layer` | 哪一棵樹、類別、第幾階（1～5）、`signature` 招牌、`front` 前層、`back` 後層 |
+| `after` | 前置的技能（招牌以外一定要寫） |
+| `kind` | `active` 主動、`passive` 被動、`reaction` 反應、`stance` 姿態、`prep` 預備、`daily` 日常 |
+| `cap`、`xp`、`cells` | 佔的容量（1～6）、學習的歷練點（一定是階 × 20）、份量 |
+| `text` | 給玩家看的完整說明 |
+| `use` | 消耗：直接一組，或照戰場分 `{ meat?, net?, opinion? }`（見下表） |
+| `meat`、`net` | 現實欄、內海欄，同一套鍵（見下表）；`null` 是不生效；還沒做成機制的寫 `{ pending: true, text }`（保留原文） |
+| `opinion` | 輿論欄（見下面） |
+| `prep`、`daily` | 預備與日常 |
+| `stats` | 裝著時給衍生數值的加減：`[{ stat, amount?, per_tier?, min?, max? }]` |
+| `enemy`、`ai` | 敵人的招牌行動：`enemy: true`；`ai { score, first_rounds?, when?, unlock? }` |
+
+**消耗（`use`，或 `use.meat`、`use.net`、`use.opinion`）**
+
+| 鍵 | 內容 |
+|---|---|
+| `ap`、`ram` | 行動點、RAM（0 以上的整數） |
+| `ram_all_min` | 花掉手上全部的 RAM，至少 n（和 `ram` 只能寫一個） |
+| `admin`、`weapon_ram` | 管理行動幾次、再加上手上武器構裝的 RAM（只有內海那一組） |
+| `cash`、`favor` | 現金（數字或公式，例 `grade*500`；不准擲骰）、人情 `small`、`mid`、`big` |
+| `per_turn`、`per_fight`、`per_commission` | 每回合、每場、每件委託幾次；`group` 是同一組合算 `per_turn` |
+| `first_round`、`not_first_round` | 只在第一回合、第一回合以外 |
+| `slot` | 預備與日常花幾個時段 |
+| `edit`、`per_war`、`either` | 輿論戰的編輯點、每場幾次（只有 `use.opinion`） |
+| `note` | 給人看的備註 |
+
+**欄的鍵（現實欄與內海欄同一套）**
+
+| 鍵 | 內容 |
+|---|---|
+| `target` | `enemy`、`ally`、`self`、`ally_or_self`、`near`（自己或相鄰的隊友）、`downed_near`（相鄰倒下的隊友）、`pinned_near`（相鄰被釘住的隊友）、`ally_slot`、`enemy_slot`、`foe_slot`、`any_slot`（任何一方的一格）、`own_overlay`、`foe_overlay`、`foe_any`（敵方的人或敵方沒被擊落的一台）、`none`。兩欄可以選不同種類的目標：行動照這一場的戰場回答（dev/adr/0031 第一節） |
+| `needs` | 目標要符合的（目標是人的才能寫）：`bridged`、`cyber`、`status`、`rank`、`no_rank`、`wounded`、`afterglow`、`tag`、`no_tag`、`persona`、`cache_tag`、`implant_off`、`any`（兩組以上，成立一組就算）；`foe_any` 的 needs 只看人 |
+| `when` | 做的人要符合的：`wield`、`mag_min`、`hull`、`hull_idle`、`stance`、`slot`、`node_taken`、`wounded`、`sync_min`、`sync_max`、`flow_min`、`pop_min` |
+| `range` | `[近, 遠]` |
+| `attack` | 用武器打一次：`aimed`、`hit`、`spend`、`min_mag`、`dice`、`suppress`、`at`、`free_mag`、`any_weapon`、`each_weapon`、`cover_double` |
+| `do` | 效果的清單 `[{ op, who?, if?, … }]`；`op` 是戰鬥效果的登錄表，每一種的欄位表在 `engine/data/schemas/params/battle` |
+| `picks` | 目標以外要選的：`[{ key, label, kind, required?, adjacent?, apart?, needs?, range?, path?, for_choice? }]`。`kind` 是 `foe`、`ally`、`ally_slot`、`foe_slot`、`choice`、`drone`、`foe_overlay`、`bench`；`path` 只有 `bench` 用；`for_choice` 是用法的 key：選了那個用法才要選這一項 |
+| `choose` | 幾種用法挑一種：`[{ key, label, do, when?, needs?, use?, side? }]`。`use { ap?, ram?, cash?, favor? }` 是這一項自己的價錢，蓋過這一欄 `use` 的同名鍵（選項名字接價錢，付不起的灰掉）；`side`（`ally`、`foe`）只有 `target` 是 `any_slot` 的用：這一項只對那一方的格子 |
+| `mods` | 被動與姿態的修正（見下面） |
+| `trigger`、`react` | 反應（見下表） |
+| `alter` | 改別的技能：`[{ ability, set, as_pick?, when? }]`。`set` 的路徑開頭是欄的鍵，走得進陣列：數字是索引，其餘找 `key` 相同的那一項（例 `choose.guard.do.0.turns`）；指到不存在的項目不做 |
+| `tags`、`action_tags` | 技能的標籤、行動多帶的標籤（`hack`、`hack:neural`、`heal`……；`overclock` 只有主動技能） |
+| `apply`、`free_move`、`cost`、`weapon_cost`、`give_ap`、`call`、`instinct`、`pool`、`ransom`、`on_start`、`on_give_ap`、`do_on`、`do_off` | 舊的與專用的鍵：狀態、免費換位、別的技能的花費、指揮、叫人、戰鬥直覺、資源池、保釋、開戰時、姿態開關時 |
+| `mask`、`tease`、`out`、`out_mods` | 面具、誘惑攻擊、戰鬥外的姿態與檢定（只有現實欄） |
+| `hull_load_max`、`hull_hp`、`hull_turns` | 機體的加減（只有被動） |
+| `slots`、`admin`、`sync_cap`、`unique`、`decay`、`action`、`trace` | 構裝槽、管理行動的基數、同步上限、招牌的專屬構裝、感載消退、被動多一個行動、技能快駭的追蹤度 |
+| `lure`、`masked`、`command`、`remote_call`、`flow`、`flow_bonus`、`link`、`song`、`on_link_overload`、`link_full`、`link_gear` | 只有內海欄 |
+| `pending`、`text` | 還沒做成機制的欄 |
+
+內海欄另外擋掉現實才有意義的鍵：`call`、`give_ap`、`tease`、`mask`、`ransom`、`out`、`out_mods`、彈匣的 `attack` 鍵、義體與快取格的 `needs`、彈匣與控制節點的 `when`（format.ts 的 `NET_BLOCKED_*`）。
+
+**修正（`mods[]`）**：`{ kind, value | to, tags?, tags_any?, min?, who?, when?, per_fight?, per_turn?, vs_source?, armor_cap? }`
+
+- `kind`：核心的修正（`engine/src/core/battle/rules.ts` 的 `MOD_KINDS`：`hit`、`hit_against`、`evade`、`dice`、`damage`、`pierce`、`armor`、`crit_margin`、`save`、`initiative`、`ap_regen`、`ram_regen`、`action_ap`、`action_ram`、`cover_level`、`trace_hack`……）與功能的修正（`instinct_points`、`instinct_cap`、`instinct_free`、`call_uses`、`call_hit`、`aim_all`、`no_wound`、`damage_roll`、`give_ap_cap`、`tease_hit`、`tease_bonus`、`use_extra`、`remote_uses`、`no_flash`、`ram_free`、`no_pin`、`link_relief`、`turn_extra`、`cash_pct`）。
+- `value`：數字、公式（不准擲骰；`damage_roll`、`tease_bonus` 可以），或 `{ by_tier: [五個數字] }`。`to` 只有 `crit_margin`、`action_ap` 用。
+- `who`：`self`、`adjacent`、`allies`、`behind`、`linked`。`when`：上面的 `when` 再加 `first_round`、`in_cover`、`other_exposed`、`other_cyber`、`other_status`、`other_contract`、`target_near`、`first_attack`、`not_spotted`。
+- `per_fight`、`per_turn`：`action_ap`、`action_ram`、`ram_free` 在行動做完時記一次；`hit` 在攻擊做完時記一次（獵眼：每場第一次瞄準過的攻擊 +1）。
+- `cash_pct`：花錢的百分比，`tags` 寫技能的 id（黑市門路：代理 −20）。`trace_hack`：每次快駭的追蹤度加減，最少 0（靜默 −1）。
+
+**反應（`trigger { on, who, if?, tag?, by? }` 與 `react`）**
+
+| `on` | `who` | `if` | `react` |
+|---|---|---|---|
+| `attacked` | `self`、`adjacent`、`ally`、`self_or_ally`、`own_overlay`、`with_own_overlay` | — | `evade`、`hit`、`redirect`、`reach`、`no_wound`、`damage` |
+| `hit` | 同上，再加 `foe_by_self` | `wound`、`crit` | `negate`、`no_wound`、`pierce`、`then_move` |
+| `after` | `self`、`adjacent`、`near`、`ally`、`self_or_ally`、`own_overlay`、`with_own_overlay`、`foe_by_self` | `miss`、`hit`、`crit`、`melee`、`bridged` | — |
+| `hp_half` | `self`、`near` | — | — |
+| `overload` | `self`、`ally`、`self_or_ally`、`foe_by_self` | — | `keep_turn`、`flash`、`keep_link` |
+| `checked` | `self`、`ally`、`self_or_ally`、`linked` | 檢定的標籤 | `dc` |
+| `out_before` | `self`、`ally`、`self_or_ally`、`linked` | — | `prevent` |
+
+`tag`：`attacked`、`hit`、`after` 看這一擊的標籤；`overload` 看讓他過載的那一下是哪一種行動的標籤（謝謝招待：`hack:neural`）。`by { needs?, range? }`：做這件事的人要符合的。
+
+**輿論欄（`opinion`）**：照 `kind` 分鍵。`active`：`effects`、`need`（條件，例 `{ kind: 'roster_has', paths: ['streamer', 'idol'] }`）、`reacts`、`when`；`passive`：`mods`、`reacts`；`reaction`：`on`、`effects`、`when`、`if_mark`；`stance`：`mods`、`stance`；`prep`：`open`。每一種都可以寫 `pending`、`text`。`use.opinion` 的 `cash`、`favor` 翻成 need 與戰後的花費。
+
+**M7-skill-keys 加的效果、條件與狀態**（欄位表在 `engine/data/schemas/params`）：
+
+- 效果 `reveal { side? }`：那一方的狀態對另一方攤開（`battle.field['reveal:<side>']`），預設是做的人的對手。
+- 效果 `drone.stun { text? }`：落在一台上停機一次，跳過時說原因。
+- 效果 `net.unpin`：把被釘住的人拉回場上。
+- `call_in { turns }`：叫來的人自己的回合結束幾次之後離場（退出方式 `dismissed`）。
+- `cover { at, side }`：補或拆 pick 選的那一格、指定哪一方。
+- `sink { save: { reduce } }`：豁免成功只少幾點。
+- 條件 `roster_has { paths?, min? }`：名冊上（不含主角）帶其中一條路數的人至少幾個。
+- 戰鬥狀態的 `hold_slot: true`：不補位、隊友不能和他交換、推拉不動（定住）。
 
 ```json
 {
-  "paths": [
-    { "id": "fixer", "name": "掮客", "tree": "人面", "category": "social",
-      "signature": "sk_fixer_face",
-      "domains": { "meat": "strong_support", "net": "mid", "opinion": "mid" },
-      "resonance": [
-        { "tier": 1, "cells": 1, "text": "名冊的容量多 1 個人。", "effect": { "roster": 1 } },
-        { "tier": 2, "cells": 1, "text": "每場戰鬥第一次讓出行動點不花行動點。", "effect": { "give_ap_free": 1 } }
-      ] }
-  ],
-  "skills": [
-    {
-      "id": "sk_fixer_focus_fire", "name": "集火", "path": "fixer", "category": "social",
-      "tier": 2, "layer": "front", "after": "sk_fixer_face",
-      "kind": "active", "cap": 1, "xp": 40, "cells": 2,
-      "use": { "ap": 1 },
-      "text": "指定一個敵人。到你的下一個回合為止，全隊打他的命中 +2。",
-      "meat":    { "target": "enemy", "apply": [{ "status": "marked", "hit": 2, "until": "my_next_turn" }] },
-      "net":     { "target": "enemy", "apply": [{ "status": "marked", "hit": 1, "until": "my_next_turn" }] },
-      "opinion": null
+  "path": { "id": "fixer", "name": "掮客", "tree": "人面", "category": "social", "signature": "sk_fixer_face",
+    "domains": { "meat": "strong_support", "net": "mid", "opinion": "mid" },
+    "resonance": [
+      { "tier": 1, "cells": 1, "text": "名冊的容量多 1 個人。", "effect": { "stats": [{ "stat": "roster_cap", "amount": 1 }] } }
+    ] },
+  "ability": {
+    "id": "sk_fixer_proxy", "name": "代理", "path": "fixer", "category": "social",
+    "tier": 1, "layer": "back", "after": "sk_fixer_face", "kind": "active", "cap": 1, "xp": 20, "cells": 1,
+    "use": { "meat": { "ap": 1, "cash": "grade*100" }, "net": { "ap": 1 } },
+    "text": "……",
+    "meat": { "target": "ally", "do": [{ "op": "mag", "amount": "full" }] },
+    "net": {
+      "target": "ally",
+      "picks": [{ "key": "how", "label": "買什麼", "kind": "choice", "required": true }],
+      "choose": [
+        { "key": "intel", "label": "買情報", "use": { "cash": "grade*300" }, "do": [{ "op": "reveal" }] },
+        { "key": "refill", "label": "回填 RAM", "use": { "cash": "grade*200" }, "do": [{ "op": "net.ram", "who": "target", "amount": 3 }] }
+      ]
     },
-    {
-      "id": "sk_fixer_buy_slot", "name": "買版面", "path": "fixer", "category": "social",
-      "tier": 3, "layer": "back", "after": "sk_fixer_buy_voice",
-      "kind": "active", "cap": 2, "xp": 60, "cells": 3,
-      "use": { "ep": 2, "cash_per_grade": 400, "per_fight": 1 },
-      "text": "花錢買下一個格子。這一次佔領不必和自己的格子相鄰。",
-      "meat": null, "net": null,
-      "opinion": { "capture_any": 1 }
-    },
-    {
-      "id": "sk_fixer_stash", "name": "事先藏好", "path": "fixer", "category": "social",
-      "tier": 1, "layer": "back", "after": "sk_fixer_face",
-      "kind": "prep", "cap": 1, "xp": 20, "cells": 1,
-      "use": { "time": 1, "per_fight": 1 },
-      "text": "進副本之前安排好一樣東西。下一場現實戰鬥開始時，我方的一格多一級遮蔽。",
-      "meat": null, "net": null, "opinion": null,
-      "prep": { "carry": { "cover": { "side": "ally", "raise": 1 } }, "lasts": "fight" }
-    }
-  ]
+    "opinion": null
+  }
 }
 ```
 

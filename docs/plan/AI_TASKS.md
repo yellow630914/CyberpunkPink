@@ -584,6 +584,30 @@
 
 **實作（M7-ai-wiring；dev/adr/0027 第三節）**：`Game.moreText(報告, { mode, direction })`。`continue` 附原本的正文（`<written>`），新的一段接在後面；`rewrite` 要寫意圖（`<direction>`），整段換掉。寫回用 text.fill，不進回退；這一步不是一條鏈，任務鏈的分頁看不到它（暫定）。
 
+### 3.24 日常小動作（不寫正文）
+
+進門、出門、改設定、翻日誌這類「沒有結果可寫」的小動作，每一次都叫 AI 寫一段正文只會吵（使用者 2026-12-05 試玩回報：每次進門、出門都寫）。它們走 3.4 節喘口氣那一條 `rest_short`：只有套用，不寫正文、不算一樓，報告併進最新一樓，AI 開著關著都一樣（寫不寫只看草稿，不看設定）。報告的內容、觸發點（例：進門的 `home`）都不動，路由只管正文。
+
+**實作（M7-quiet-moves；dev/work/M7-quiet-moves.md；暫定）**：由各功能在自己的 install 登記 `k.chainRoutes.route({ action, chain: 'rest_short' })`。
+
+| 功能 | 報告 action | 做什麼 |
+|---|---|---|
+| home | `home.enter`、`home.exit` | 進門、出門 |
+| npcs | `npc.call`、`npc.watch`、`npc.memory`、`npc.rel`、`npc.life_rules` | 改稱呼、關注、改記憶與刪記憶、關係標籤（改、確認、不採用）、NPC 日子的規則 |
+| bills | `bill.set` | 帳單改用現金付、這一項不付了 |
+| creation | `creation.private` | 建角之後改私處 |
+| quest | `quest.seen` | 翻日誌（條目標成看過） |
+| media | `media.rec`、`media.retitle` | 錄影開關、改片的標題與簡介 |
+| channel | `channel.fund`、`channel.withdraw`、`channel.gear` | 補貼與拿出預算、裝拆設備 |
+
+另外 vehicles 的 `vehicle.drive`（開車過去：出發、抵達各一份報告，本來每一份都寫）改走 3.2 節的 `move`：出發那一份沒換地方不寫，抵達另一個街區才寫一段。
+
+**清點之後沒改的**（有成果、有對象、可能是劇情，或拿不準；建議見 dev/work/M7-quiet-moves.md 第四節，等使用者裁決）：認識 `npc.meet`；住處的租、退、買斷、賣回、搬家、升級、改裝、補繳、住戶與訪客；開店、關店、店長、自己的店的一班；剪片、重剪、做成素材、鏡頭、偽造、上架、賣斷、談判；開頻道、開一集、編制、終止贊助；任務的 `quest.act`、`quest.node`、`quest.leave`、`quest.intro`、`quest.skip`；格子上的 `grid.use`、`grid.unlock`、`explore.loop`；委託板的請人、退人、放棄、交涉、踩點、買情報、出發；人情、發文、簾後館的口味單、未登錄零件的訂做與換零件、拍賣推薦函、親衛隊、看窗外。
+
+**已經不寫的（不經 `commitNarrated`）**：擺設與搬動家具（`home.place`）、存取箱子與寄放處（`home.stash`、`home.depot`）、換裝與脫裝、穿著鎖、組裝與換零件的結果、車上存取（`vehicle.stash`）、車上改目的地（`transit.dest`）：介面直接用 `Game.commit`（`commitQuiet`、`commitGear`、`commitDone`、`commitMade`），不經 `commitNarrated`。
+
+**任務鏈分頁的名字（暫定）**：這些小動作借用了「喘口氣」那條鏈，AI 工坊的「用在哪」會把它們列在那條底下。要另開一條叫「小動作」的鏈得動外殼（`draftChains.ts`，架構師），這張單沒做；使用者覺得名字怪再說。
+
 ## 4. 任務
 
 **模型大小**：大＝寫長文的主力模型；中＝判斷要看情境的任務；小＝格式固定、輸入短的任務。玩家可以替每個任務指定模型來源；成人路由的任務有自己的來源，不借用別的任務的。
