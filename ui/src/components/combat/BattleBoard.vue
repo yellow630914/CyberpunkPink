@@ -18,7 +18,7 @@ import NetTrace from './NetTrace.vue'
 import NetAdmin from './NetAdmin.vue'
 import MechPanel from './MechPanel.vue'
 import { COMBAT_ICONS } from '../../data/combatIcons'
-import { disabledReason, type CellUnit, type StatusChip } from '../../lib/battleView'
+import { FLAG_NAMES, disabledReason, type CellUnit, type StatusChip } from '../../lib/battleView'
 import { outLabel, unitMarks, type UnitMark } from '../../lib/netView'
 import { useBattle } from '../../lib/useBattle'
 import { hpBlur } from '../../lib/bodyView'
@@ -128,8 +128,8 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
                 <div v-for="c in cellOf(p)!.charges" :key="c.by" class="bt-charge" :class="{ e: c.bySide === 'foe', ready: c.ready }" data-charge :data-by="c.by" :title="`${c.byName}的主砲瞄著這一格：${c.ready ? '下一個他的回合就會開火' : '充能中，下一個他的回合才能開火'}。人換走了就落空。`">
                   <svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS.aim" /></svg>{{ c.byName }}的主砲<small>{{ c.ready ? '下回合開火' : '充能中' }}</small>
                 </div>
-                <div v-if="cellOf(p)!.unit" class="bt-u" :class="[{ e: p.side === 'foe', act: cellOf(p)!.unit!.id === options.current && !over }, stateOf(unitHit(cellOf(p)!)), { foc: isFocused(`u:${cellOf(p)!.unit!.id}`) }]"
-                  :role="unitHit(cellOf(p)!) ? 'button' : undefined" :tabindex="unitHit(cellOf(p)!) ? 0 : undefined"
+                <div v-if="cellOf(p)!.unit" class="bt-u" :class="[{ e: p.side === 'foe', act: cellOf(p)!.unit!.id === options.current && !over }, stateOf(unitHit(cellOf(p)!)), { foc: isFocused(`u:${cellOf(p)!.unit!.id}`) }, { stealth: cellOf(p)!.unit!.stealth }]"
+                  :data-stealth="cellOf(p)!.unit!.stealth ? '1' : undefined" :role="unitHit(cellOf(p)!) ? 'button' : undefined" :tabindex="unitHit(cellOf(p)!) ? 0 : undefined"
                   :data-unit="cellOf(p)!.unit!.id" :data-form="formOf(cellOf(p)!.unit!.id)?.current.form" :title="formOf(cellOf(p)!.unit!.id)?.current.look" :data-hidden="cellOf(p)!.unit!.hidden ? '1' : undefined" :aria-label="cellOf(p)!.unit!.hidden ? `${nameOf(cellOf(p)!.unit!)}，細節看不到，只看得出大概`: `${nameOf(cellOf(p)!.unit!)}，${cellOf(p)!.unit!.hull ? `機體${cellOf(p)!.unit!.hull!.name}耐久 ${cellOf(p)!.unit!.hull!.hp.now}／${cellOf(p)!.unit!.hull!.hp.max}，` : ''}${cellOf(p)!.unit!.hp ? (blurHp(cellOf(p)!.unit!.id) ? '生命（模糊），' : `生命 ${cellOf(p)!.unit!.hp!.now}，`) : ''}感載 ${cellOf(p)!.unit!.load?.now ?? '無'}`"
                   @click.stop="activate(unitHit(cellOf(p)!))"
                   @keydown.enter.stop.prevent="activate(unitHit(cellOf(p)!))">
@@ -145,7 +145,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
                   <div class="bt-row" style="color: var(--ap)"><svg class="bt-i" viewBox="0 0 512 512" aria-label="行動點"><path :d="COMBAT_ICONS.ap" /></svg><span class="bt-pips"><i v-for="n in cellOf(p)!.unit!.ap.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.ap.now }" /></span></div>
                   <div v-if="cellOf(p)!.unit!.ram" class="bt-row" style="color: var(--ram)" data-row="ram" :title="`RAM ${cellOf(p)!.unit!.ram!.now}／${cellOf(p)!.unit!.ram!.max}`"><svg class="bt-i" viewBox="0 0 512 512" aria-label="RAM"><path :d="COMBAT_ICONS.ram" /></svg><span v-if="cellOf(p)!.unit!.ram!.max <= 12" class="bt-pips r"><i v-for="n in cellOf(p)!.unit!.ram!.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.ram!.now }" /></span><span v-else class="mono">{{ cellOf(p)!.unit!.ram!.now }}/{{ cellOf(p)!.unit!.ram!.max }}</span></div>
                   <div class="bt-row wpn">{{ cellOf(p)!.unit!.weapon }}<template v-if="cellOf(p)!.unit!.mag"><span v-if="cellOf(p)!.unit!.mag!.max <= 12" class="bt-pips m"><i v-for="n in cellOf(p)!.unit!.mag!.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.mag!.now }" /></span><span v-else class="mono">{{ cellOf(p)!.unit!.mag!.now }}/{{ cellOf(p)!.unit!.mag!.max }}</span></template></div>
-                  <div class="bt-st"><span v-for="m in marksOf(cellOf(p)!.unit!)" :key="m.key" :class="`m-${m.tone}`" :title="m.title" :data-mark="m.key">{{ m.text }}</span><span v-for="t in plainStatuses(cellOf(p)!.unit!)" :key="`${t.source}:${t.id}`" class="tk" :class="[`k-${t.kind}`, { dot: t.dot, flipped: t.flipped }]" :title="t.title || undefined" :data-status="t.id" :data-token-source="t.source" :data-kind="t.kind" :data-dot="t.dot ? '1' : undefined" :data-flipped="t.flipped ? '1' : undefined" :data-flip-to="t.flipTo ?? undefined" :data-stacks="t.stacks" :data-charges="t.charges ?? undefined">{{ t.text }}<small v-if="t.sub" class="sub" data-token-sub>・{{ t.sub }}</small></span></div>
+                  <div class="bt-st"><span v-for="m in marksOf(cellOf(p)!.unit!)" :key="m.key" :class="`m-${m.tone}`" :title="m.title" :data-mark="m.key">{{ m.text }}</span><span v-for="t in plainStatuses(cellOf(p)!.unit!)" :key="`${t.source}:${t.id}`" class="tk" :class="[`k-${t.kind}`, { dot: t.dot, flipped: t.flipped }]" :title="t.title || undefined" :data-status="t.id" :data-token-source="t.source" :data-kind="t.kind" :data-dot="t.dot ? '1' : undefined" :data-flipped="t.flipped ? '1' : undefined" :data-flip-to="t.flipTo ?? undefined" :data-stacks="t.stacks" :data-charges="t.charges ?? undefined" :data-flags="t.flags.length ? t.flags.join(' ') : undefined"><svg v-for="f in t.flags" :key="f" class="bt-i fg" viewBox="0 0 512 512" fill-rule="evenodd" role="img" :aria-label="FLAG_NAMES[f] ?? f" :data-flag="f"><path :d="COMBAT_ICONS[f]" /></svg>{{ t.text }}<small v-if="t.flipped && !t.name.startsWith('反')" class="flp" data-flip-mark>反</small><small v-if="t.sub" class="sub" data-token-sub>・{{ t.sub }}</small></span></div>
                 </div>
                 <div v-else class="bt-down">空格</div>
                 <template v-for="o in cellOf(p)!.overlays" :key="o.id">
@@ -257,6 +257,9 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 .bt-st span.tk.k-mark { color: var(--ram); }
 .bt-st span.tk.dot { box-shadow: inset 0 -2px 0 currentColor; }
 .bt-st span.tk.flipped { font-style: italic; box-shadow: inset 0 0 0 1px currentColor; }
+.bt-st span.tk .fg { width: 1em; height: 1em; vertical-align: -0.12em; margin-right: var(--space-1); fill: currentColor; }
+.bt-st span.tk .flp { font-weight: 900; margin-left: var(--space-1); }
+.bt-u.stealth { opacity: .55; }
 .bt-st span.tk .sub { font-weight: 400; color: var(--ink-3); }
 .bt-st span.off { text-decoration: line-through; color: var(--ink-3); }
 .bt-st span.m-warn { color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
