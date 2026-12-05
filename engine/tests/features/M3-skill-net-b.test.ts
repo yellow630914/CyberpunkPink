@@ -742,7 +742,7 @@ describe('主播：導流階（衍生數值 flow_tier）與導流技能', () => 
       a.state.actors.pc!.ext.abilities = { xp: 0, learned: [], equipped: withFans ? [SP, ST('old_fans')] : [SP], spent: {} }
       turnTo(a, 'a1')
       expect(opt(a, ST('flood'))!.cost).toEqual({ ap: 2, ram: 2 })
-      doAct(a, 'a1', { action: ST('flood'), target: { unit: 'f1' } }, [15])
+      doAct(a, 'a1', { action: ST('flood'), target: { unit: 'f1' }, pick: { way: 'avatar' } }, [15])
       return a.f(1).load!.now
     }
     const base = dealt(0, false)
@@ -825,7 +825,7 @@ describe('主播：導流階（衍生數值 flow_tier）與導流技能', () => 
     doAct(a, 'a1', { action: ST('fix_tone') })
     expect(buffIds(a.a(1))).toEqual(['fix_tone'])
     const ram1 = a.a(1).pools.ram!.now
-    doAct(a, 'a1', { action: ST('flood'), target: { unit: 'f1' } }, [15])
+    doAct(a, 'a1', { action: ST('flood'), target: { unit: 'f1' }, pick: { way: 'avatar' } }, [15])
     expect(a.a(1).pools.ram!.now).toBe(ram1)
     // 不在清單裡的行動（洗版）照花
     doAct(a, 'a1', { action: ST('spam') })
@@ -1100,7 +1100,7 @@ describe('偶像：應援（共鳴）', () => {
     expect(modsOf(a, 'hit', 'a2')).toBe(2)
   })
 
-  it('畢業公演（隊友各排 8 點感載、傷害骰 +1）、為你而唱（各消一層餘韻、排 8 點、釘不住）、我來擋（同步中的隊友要被釘住時擋下）', () => {
+  it('畢業公演（隊友各排 8 點感載、傷害骰 +1）、為你而唱（各消一層餘韻、排 8 點、釘不住）、我來擋（同步中的隊友被釘住時，釘住的檢定 DC +5）', () => {
     const ids = [I('cheer_on'), I('march'), I('stance'), I('support'), I('encore'), I('sing_to_me'), I('soothe'), I('chorus'), I('swan_song'), I('one_line'), I('rally'), I('ill_take_it'), I('dome'), I('concert'), I('graduation'), I('for_you')]
     const a = arena(setup([idol(5, ids), mate(2, { load: { now: 20, max: 40 }, layers: 1, layersMax: 3 }), mate(3, { load: { now: 20, max: 40 }, layers: 1, layersMax: 3 })], [elite()]))
     turnTo(a, 'a1')
@@ -1117,13 +1117,15 @@ describe('偶像：應援（共鳴）', () => {
     // 釘不住：疊滿餘韻的隊友被釘住被擋下（同步中的才有）
     a.a(2).layers = a.a(2).layersMax
     expect(a.run().setOut(a.a(2), 'pinned', a.f(1))).toBe(false)
-    // 我來擋：為你而唱到期之後，同步中的隊友要被釘住時擋下（每場 1 次）
+    // 我來擋：為你而唱到期之後，同步中的隊友被釘住時，那一次釘住的檢定 DC +5（每場 1 次；DATA-3：反應 checked、react.dc 5）
     ;(a.a(2).ext.abilities as Rec).buffs = []
-    expect(a.run().setOut(a.a(2), 'pinned', a.f(1))).toBe(false)
+    const run = a.run()
+    const dc = (u: BattleUnit): number => run.save(a.f(1), 'charm', undefined, 10, '釘住', [], ['pin'], u).roll.dc
+    expect(dc(a.a(2))).toBe(15)
     expect(a.a(1).uses[I('ill_take_it')]).toBe(1)
-    expect(a.run().setOut(a.a(2), 'pinned', a.f(1))).toBe(true)
+    expect(dc(a.a(2))).toBe(10)
     // 沒接上的隊友不受保護
-    expect(a.run().setOut(a.a(3), 'pinned', a.f(1))).toBe(true)
+    expect(dc(a.a(3))).toBe(10)
   })
 
   it('絕唱：換掉（關掉）這首歌時把自己現在的感載灌給敵人（最多 20，深檔以上 30），自己歸零並疊一層餘韻；每場一次', () => {
@@ -1134,7 +1136,7 @@ describe('偶像：應援（共鳴）', () => {
       doAct(a, 'a1', { action: I('swan_song') })
       setGear(a.a(1), gear)
       a.a(1).load!.now = load
-      doAct(a, 'a1', { action: I('swan_song') })
+      doAct(a, 'a1', { action: I('swan_song'), pick: { foe: 'f1' } })   // DATA-3：關掉時選一個敵人（stance_picks.off）
       return { foe: a.f(1).load!.now, idol: a.a(1).load!.now, layers: a.a(1).layers }
     }
     expect(run('standard', 15)).toEqual({ foe: 15, idol: 0, layers: 1 })
@@ -1145,11 +1147,11 @@ describe('偶像：應援（共鳴）', () => {
     turnTo(a, 'a1')
     doAct(a, 'a1', { action: I('swan_song') })
     a.a(1).load!.now = 10
-    doAct(a, 'a1', { action: I('swan_song') })
+    doAct(a, 'a1', { action: I('swan_song'), pick: { foe: 'f1' } })
     const first = a.f(1).load!.now
     doAct(a, 'a1', { action: I('swan_song') })
     a.a(1).load!.now = 10
-    doAct(a, 'a1', { action: I('swan_song') })
+    doAct(a, 'a1', { action: I('swan_song'), pick: { foe: 'f1' } })
     expect(a.f(1).load!.now).toBe(first)
   })
 

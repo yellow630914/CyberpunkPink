@@ -29,8 +29,8 @@ export interface StyleEntry extends ContentEntry {
   tendency?: boolean
 }
 
-/** 給介面的一列：id、名字（查不到的是 id）、是不是扮相的傾向。 */
-export interface StyleRow {
+/** 給介面的一列：id、名字（查不到的是 id）、是不是扮相的傾向。（不叫 StyleRow：studio/prompts 的 StyleRow 是文風） */
+export interface StyleTagRow {
   id: string
   name: string
   tendency: boolean
@@ -54,10 +54,10 @@ export function registerStyleKind(content: ContentRegistry): void {
 
 type StyleContent = Pick<ContentRegistry, 'hasKind' | 'list' | 'get'>
 
-const rowOf = (e: StyleEntry): StyleRow => ({ id: e.id, name: isText(e.name) ? e.name : e.id, tendency: e.tendency === true })
+const rowOf = (e: StyleEntry): StyleTagRow => ({ id: e.id, name: isText(e.name) ? e.name : e.id, tendency: e.tendency === true })
 
 /** 風格表的每一筆，照載入的順序（同 id 被後面的包取代時留在原位）。沒有這個種類或是空的回空陣列。唯讀。 */
-export function styleList(content: StyleContent): StyleRow[] {
+export function styleList(content: StyleContent): StyleTagRow[] {
   return content.hasKind(STYLE_KIND) ? content.list<StyleEntry>(STYLE_KIND).map(rowOf) : []
 }
 
@@ -77,7 +77,7 @@ export function styleName(content: StyleContent, id: string): string | null {
  * 拿到這件道具時能選的風格（介面的選風格面板讀）：pick 寫了 from 就是 from 的那幾個（照 from 的順序；風格表查不到的名字是 id、tendency 是否），
  * 沒寫 from（或沒給 pick）是整張風格表（styleList）。和 chosenStyleProblems 收的一樣。唯讀。
  */
-export function styleChoices(content: StyleContent, pick?: Pick<StylePick, 'from'>): StyleRow[] {
+export function styleChoices(content: StyleContent, pick?: Pick<StylePick, 'from'>): StyleTagRow[] {
   if (!pick?.from) return styleList(content)
   const known = new Map(styleList(content).map((r) => [r.id, r]))
   return pick.from.map((id) => known.get(id) ?? { id, name: id, tendency: false })

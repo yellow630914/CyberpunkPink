@@ -56,6 +56,8 @@ export function installSkinLook(k: Kernel): void {
       const id = who(ctx.state, ctx)
       return id !== null && skinStyleValue(k, ctx.state, id, c.tag) >= (c.min ?? 1)
     },
+    // 寫到的風格：核心的載入檢查對風格表（M7-small-7）
+    styles: (raw) => (typeof raw.tag === 'string' ? [raw.tag] : []),
   })
   k.conditions.register<Condition & { min?: number; max?: number }>({
     kind: 'skin_exposure', owner: OWNER,

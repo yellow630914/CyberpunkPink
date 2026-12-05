@@ -198,8 +198,8 @@ class GeneratedEmployer(unittest.TestCase):
         self.assertEqual(sum(1 for v in t.values() if v['employer_role']), 13)
         self.assertEqual(sum(1 for v in t.values() if v['employer']), 6)
 
-    def test_jobs_do_not_get_a_made_up_employer(self):
-        """引擎 job.employer 是固定 NPC id（ref npc），沒有生成雇主的寫法：不寫，記成 engine-gap，階段的 need.affinity 寫 0。"""
+    def test_generated_employers_are_employer_role(self):
+        """DOWNTIME 4.1a「角色：X（生成）」寫 employer_role { title: X }（不寫 gen、不寫 employer），階段二、三 affinity 20／40，沒有 engine-gap（IMP-36、ADR 0062）。"""
         import tempfile as tf
         with tf.TemporaryDirectory() as d:
             for f in ('block.json', 'block.src.json'):
@@ -207,13 +207,14 @@ class GeneratedEmployer(unittest.TestCase):
                     b.write(a.read())
             r = world_life.convert_jobs(d)
         jobs = {e['id']: e for e in r['entries']}
-        gen = [u for u in r['unresolved'] if u['class'] == 'engine-gap' and u['text'].startswith('employer：角色：')]
-        self.assertEqual(len(gen), 13)
-        self.assertTrue(all(not u['hold'] for u in gen))
-        for u in gen:
-            self.assertNotIn('employer', jobs[u['id']])
-            self.assertTrue(all(s.get('need', {}).get('affinity', 0) == 0 for s in jobs[u['id']]['stages']))
-            self.assertIn('employer_role', r['src'][u['id']])
+        self.assertEqual([u for u in r['unresolved'] if u['class'] == 'engine-gap' and u['text'].startswith('employer：角色：')], [])
+        roles = [e for e in jobs.values() if 'employer_role' in e]
+        self.assertEqual(len(roles), 13)
+        for e in roles:
+            self.assertNotIn('employer', e)
+            self.assertEqual(list(e['employer_role']), ['title'])
+            self.assertEqual([s['need']['affinity'] for s in e['stages'][1:]], [20, 40][:len(e['stages']) - 1])
+            self.assertIn('employer_role', r['src'][e['id']])
         self.assertEqual(jobs['jb_stitch_assistant']['employer'], 'npc_fengfeng')
 
 

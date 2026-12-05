@@ -247,10 +247,8 @@ class Life(unittest.TestCase):
             for i, st in enumerate(j['stages'][1:], 1):
                 self.assertEqual(st['need']['hours'], (30, 72)[i - 1], j['id'])
                 self.assertEqual(st['mult'], (1.5, 2.5)[i - 1])
-                if 'employer' in j:
-                    self.assertEqual(st['need']['affinity'], (20, 40)[i - 1], j['id'])
-                else:
-                    self.assertEqual(st['need']['affinity'], 0, j['id'])   # 引擎：affinity > 0 要有 employer
+                self.assertTrue(('employer' in j) != ('employer_role' in j), j['id'])   # 兩種寫法只寫一個
+                self.assertEqual(st['need']['affinity'], (20, 40)[i - 1], j['id'])   # 固定雇主或 employer_role 生成的雇主：20／40
                 if len(j['stages']) == 3:
                     self.assertTrue(st.get('adult'), j['id'])
 

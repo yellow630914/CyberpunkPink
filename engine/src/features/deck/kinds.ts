@@ -4,6 +4,10 @@
 import type { Kernel } from '../../core'
 import type { ConstructEntry, DeckEntry, SkinEntry } from './model'
 import { CONSTRUCT_KIND, DECK_KIND, OWNER, RULE_KIND, SKIN_KIND, constructProblems, deckProblems, ruleProblems, skinProblems } from './model'
+import { skinStyleOf } from './skin'
+
+/** 空白 SKIN 的風格（DATA 7.4 節：自己定），不是風格表的一筆。 */
+const CUSTOM_STYLE = 'custom'
 
 export function installKinds(k: Kernel): void {
   k.content.defineKind<DeckEntry>({ kind: DECK_KIND, owner: OWNER, validate: deckProblems })
@@ -20,6 +24,13 @@ export function installKinds(k: Kernel): void {
       return []
     },
   })
-  k.content.defineKind<SkinEntry>({ kind: SKIN_KIND, owner: OWNER, validate: skinProblems, bag: true })
+  k.content.defineKind<SkinEntry>({
+    kind: SKIN_KIND, owner: OWNER, validate: skinProblems, bag: true,
+    // 寫到的風格（M7-small-7；核心的載入檢查對風格表，查不到只警告）：style 字串或 { tag, value }；空白 SKIN 的 custom 不是風格，不算
+    styles: (e) => {
+      const st = skinStyleOf(e)
+      return st && st.tag !== CUSTOM_STYLE ? [[typeof e.style === 'string' ? 'style' : 'style.tag', st.tag]] : []
+    },
+  })
   k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 }

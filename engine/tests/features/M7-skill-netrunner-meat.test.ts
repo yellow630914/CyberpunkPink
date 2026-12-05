@@ -127,11 +127,11 @@ describe('M7-skill-netrunner-meat：正式資料', () => {
     expect(Object.keys(APPROX).every((s) => TRANSLATED.includes(s))).toBe(true)
   })
 
-  it('載入、格式與引用檢查都過（readyFeatures 的 checkAbilities、內容引用）；兩欄的目標種類可以不同（M7-skill-keys K1）：改寫地形現實是任何一方的一格、內海是敵方的一格', () => {
+  it('載入、格式與引用檢查都過（readyFeatures 的 checkAbilities、內容引用）；兩欄的目標種類可以不同（M7-skill-keys K1）：改寫地形現實是任何一方的一格、內海（DATA-3 之後）也是任何一方的一格', () => {
     const a = world([ID('rewrite_terrain')])
     expect(a.k.content.checkRefs()).toEqual([])
     expect((byId.get(ID('rewrite_terrain'))!.meat as Rec).target).toBe('any_slot')
-    expect((byId.get(ID('rewrite_terrain'))!.net as Rec).target).toBe('enemy_slot')
+    expect((byId.get(ID('rewrite_terrain'))!.net as Rec).target).toBe('any_slot')   // DATA-3：造牆、拆牆、斷路三選一
     // 現實戰鬥：行動的目標種類照現實欄回答（mixed：兩方的格子都列出來）
     const run = a.run()
     const def = defOf(a, ID('rewrite_terrain'))
