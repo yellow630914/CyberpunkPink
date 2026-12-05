@@ -386,7 +386,7 @@ tools/import/
 - 建議：(c)，並請總指揮確認 PLAN 5.2 這一行是否還有效。
 - 不決定會卡：`origin`、`perk` 的轉換；`QUESTS` 的出身開場（七種出身）引用出身特質，不確定時會有斷引用。
 
-**D10. `attribute`、`skill` 放哪個包**（IMP-1-cli 的發現；2026-12-05，等使用者決定）
+**D10. `attribute`、`skill` 放哪個包**（IMP-1-cli 的發現；2026-12-05；**使用者裁決 (a)，已完成：IMP-6-rules-kinds（2026-12-05）**——24 筆挪進規則包；實測指向 `skill` 的斷引用清掉了，但規則包單獨載入還剩 27 條指向 `faction`／`item`／`enemy`，見 [IMP-6-rules-kinds](IMP-6-rules-kinds.md) 第 4 節、I7）
 - 前因：規則包單獨載入有 39 條引用斷了，全指向 `skill`；`attribute`、`skill` 因為不可蓋放在 `BASE_PACK`（`engine/data/index.ts` 的 `BASE_KINDS`）。D9 說它們是規則、不匯入。結果：正式的基本世界如果沒帶這兩個種類，整個 builtin 載不進來（空殼過不了嚴格檢查，要加 `--fill-legacy`）。
 - 選項：(a) 把 `attribute`、`skill`（24 筆）挪進規則包——規則包自給自足、正式基本世界不用複製、空殼不補也過；要改 `BASE_KINDS` 與 `engine/tests/data/M7-data-packs.test.ts` 的分法（cpp-data／cpp-architect 的小工單）。(b) 正式基本世界原樣複製這兩個種類——不動引擎，但兩邊各一份，日後改要記得兩處。(c) 維持現狀、轉換期一律 `--fill-legacy`——最後的整合（第 12 步）會卡住，到時還是得選 (a) 或 (b)。
 - 建議：(a)，在第 3 步（切片 A）開工前做，免得每張轉換單都自己帶 `--fill-legacy`。
@@ -408,6 +408,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：IMP-6-rules-kinds 完成（D10／I6 (a)：`attribute`、`skill` 24 筆挪進規則包；工單 [IMP-6-rules-kinds](IMP-6-rules-kinds.md)）。新發現 I7：規則包單獨載入還剩 27 條斷引用（faction、item、enemy），等使用者決定。
 - 2026-12-05：IMP-1-cli 完成（命令列的世界包檢查 `npm run check-pack`、空殼正式包 `engine/packs/base/pack.json`、不變式 2030～2037；[IMP-1-cli](IMP-1-cli.md)）。發現規則包引用 `skill`，見 D10。
 - 2026-12-05：使用者把同時的子代理上限調成四個（M7 收尾兩個、匯入兩個）。派 IMP-1-cli（cpp-feature；第 1 步，命令列的世界包檢查與空殼正式包；invariants 2030–2039）與 IMP-2-lib（cpp-data；第 2 步，tools/import 的共用程式、字典骨架、敵人轉換的起點）。
 - 2026-12-05：第 2 步（IMP-2-lib，cpp-data）完成：`tools/import/` 新增共用函式庫（md、pack、coverage、schema、refs）、字典骨架、`enemies.py`（舊 `tools/data_enemies_gen.py` 的欄位對照搬來，改讀 ENEMY_ROSTER；`FOLLOWERS`、`OVERRIDE_W` 改成資料檔）。前 20 筆與 `engine/data/world/enemies.json` 逐欄比對差異 0（跟班的 `attached` 是引擎資料沒重跑，另算）；全部可轉的 143 筆過欄位表與引用檢查，83 筆網內類本步不轉。發現的新問題：設計書各處的區 id 寫法互相矛盾（`sakura`／`sakuramachi`、`kabuki42`／`street42`／`42nd`、`oldport`／`old_port`、`rust`／`rustbelt`），ITEMS 沒有 id 欄——兩者都沒有轉換依據，等使用者決定（工單第五節）。
@@ -421,7 +422,7 @@ tools/import/
 - I3. 引擎示意的 enemies.json 不重跑（D1 正式包另開，engine/data 留給測試）。建議：不動。
 - I4. 網內敵人（83 筆：蕾絲、程式、化身等）與打法欄不在選項裡的 18 格：排在切片 A 之後單獨一張。建議：照這樣。
 - I5. 暫定讀法：敵人只轉有橋的人、沒橋的人、機器、吉祥物（從引擎現有資料反推）；跟班的數值是舊腳本手訂的，原樣搬成資料檔；舊的 tools/data_enemies_gen.py 等匯入完成再刪。建議：照暫定。
-- I6（＝D10）. `attribute`、`skill` 放哪個包：規則包單獨載入有 39 條引用指向 `skill`，正式包沒帶這兩種就載不進來。(a) 挪進規則包（24 筆；改 BASE_KINDS 與 M7-data-packs 的分法，小單）／(b) 正式包原樣複製一份／(c) 轉換期一律加 `--fill-legacy`，第 12 步再選。建議：(a)，第 3 步開工前做。
+- I6（＝D10）. `attribute`、`skill` 放哪個包：規則包單獨載入有 39 條引用指向 `skill`，正式包沒帶這兩種就載不進來。(a) 挪進規則包（24 筆；改 BASE_KINDS 與 M7-data-packs 的分法，小單）／(b) 正式包原樣複製一份／(c) 轉換期一律加 `--fill-legacy`，第 12 步再選。建議：(a)，第 3 步開工前做。**已做（IMP-6-rules-kinds，2026-12-05）；發現新題目 I7（規則包還引用 faction、item、enemy）見該工單第 4 節。**
 - 2026-12-05：IMP-1-cli 完成：`cd engine && npm run check-pack -- <包.json>`（base／player 兩種模式、可疊多個包、`--fill-legacy`）；對 @base 0 錯 0 警告；空殼正式包 `engine/packs/base/pack.json`；32 條新測試。
 - 2026-12-05：IMP-5-lore 前半完成（tools/import/lore.py：8 份文件 266 段切段，143 條骨架過欄位表；待整理清單 out/lore.todo.json；62 條自測）。後半（散文整理、正式欄位、揭露後條目、預算試跑）等下列題目。
 - J1. 世界書條目的 id 與 uid：(a) `lore_<類>_<序號>`（勢力 `lore_fac_<勢力 id>`），uid 從 1001 起／(b) 設計書段落加 id／(c) 自訂。建議：(a)。
@@ -430,6 +431,7 @@ tools/import/
 - J4. 單位沒說的段落：FACTIONS 19 段併成一條「勢力關係」散文；流竄 AI 42 列先出公開條目 42 條；市警與鎮溺隊沒有自己的段，請文件代理補兩段。建議：照這樣。
 - J5. 四十二番街的上、中、下城：(a) 一條，整理時三段寫在同一條／(b) 三條用關鍵字區分／(c) 等街區 id。建議：(a)（也卡 I1）。
 - J6. 文化與併條條目的關鍵字：(a) 文件代理整理時順便提，單字詞配 keysecondary／(b) 使用者逐條審。建議：(a)。
+- I7（IMP-6 的發現）. 規則包單獨載入還剩 27 條斷引用：`facility_type`（3 條）→ `faction` bare／doujin／honey；`bodywork_rule` → `faction` nectar；`wreck_rule`、`deep_rule`、`evergleam_rule`（20 條）→ `item` 7 個 id；`deep_rule` → `enemy` 3 個 id（原本被 `skill` 的錯擋在後面）。選項：(a) 規則表裡的預設引用改成不指向內容（改欄位值，要動 engine 資料與可能的功能 `ready`，屬架構師）／(b) 正式基本世界不得缺這三種、這些 id 由匯入保證存在（規則包不自給自足，規則包單獨載入不是支援的用法，check-pack 的規則包檢查改成疊在基本世界上）／(c) 轉換期一律 `--fill-legacy`，第 12 步再選。建議：(b)，並把 check-pack 的嚴格檢查改成「規則包＋正式基本世界」一起看；(a) 的做法等內容穩了再說。
 - **使用者 2026-12-05：I1～I6 全照建議。**（I1 (a)、I2 (b)、I3 不動、I4 另開、I5 照暫定、I6 (a)）
-- **使用者 2026-12-05：J1、J3～J6 照建議**（J1 (a)、J3 (a)、J4 照這樣、J5 (a)、J6 (a)）。J2 使用者先問題材標籤是什麼，已說明，待回。
+- **使用者 2026-12-05：J1、J3～J6 照建議**（J1 (a)、J3 (a)、J4 照這樣、J5 (a)、J6 (a)）。**J2 使用者 2026-12-05 選 (a)**：題材 id 先不寫，等有完整的題材 id 表再批次補；在那之前世界書條目照送。
 - 2026-12-05：派 IMP-doc-ids（文件代理；I1 區 id 統一、I2 ITEMS 加 id 欄）與 IMP-6-rules-kinds（cpp-data；I6 屬性與基本功搬進規則包）。第 3 步等這兩張回來。
