@@ -154,7 +154,7 @@
 | `start_quest` | 開一條特殊任務 | |
 | `roster_add` | 一位登場角色進名冊候選 | [NPC_SYSTEM](NPC_SYSTEM.md) 10.7 節 |
 | `order` | 一條契約指令進佇列 | 4.5 節 |
-| `contract_rule { op, rule?, npc? }` | 一條 | 改契約上的規矩（M7-engine-H BN15，dev/adr/0054 第四節）：`op: add` 加一條（沒寫 `rule` 是宵禁 22 點；已經有宵禁或同一條已經在就落空），`op: remove` 拿掉一條（`rule` 寫種類＋內容拿掉第一條對得上的；沒寫拿掉最後一條）。`rule` 是 `{ kind: curfew｜zone｜dress, value, wearing? }`，指定的服裝（`dress`）只能在簽約時給。寫 `npc` 是改主角持有的那個人那一份。做不成的落空並寫原因。**內建專用、不給 AI** |
+| `contract_term { op, rule?, npc? }` | 一條 | 改契約上的規矩（M7-engine-H BN15，dev/adr/0054 第四節）：`op: add` 加一條（沒寫 `rule` 是宵禁 22 點；已經有宵禁或同一條已經在就落空），`op: remove` 拿掉一條（`rule` 寫種類＋內容拿掉第一條對得上的；沒寫拿掉最後一條）。`rule` 是 `{ kind: curfew｜zone｜dress, value, wearing? }`，指定的服裝（`dress`）只能在簽約時給。寫 `npc` 是改主角持有的那個人那一份。做不成的落空並寫原因。**內建專用、不給 AI** |
 | `order_state { to, hours?, order?, order_kind?, npc? }` | 一條 | 改一條指令（M7-engine-H BN15）：`to: forced`（改成強制；「主角非自願」關著時不強制的那幾類照舊）、`delay`（期限寬限 `hours` 小時，預設 24、最多 720）、`cancel`（取消，那一條了結）、`now`（現在就要做：期限最多再 2 小時）。沒寫 `order`、`order_kind` 是走到了的那一條，沒有就是最早送達的。寫 `npc`（主角持有的人）只收 `cancel`：清掉他的工作安排。**內建專用、不給 AI** |
 | `contract_relation { to, npc? }` | 一階 | 改主僕關係（M7-engine-H BN15）：`to` 是關係（`formal`、`partner`、`play`、`intense`、`lover`）或 `up`（名實相符 → 搭檔，其餘 → 戀人；戀人之後落空）。寫 `npc` 是主角持有的那個人，照他對主角的親密度（7.8 節，不夠就落空）。**內建專用、不給 AI** |
 | `district_state` | AI：只能加在主角所在的這一區、那一種沒寫 `ai: false`、`districts` 對得上，最長 72 小時（規則表 `ai_max_hours`）且不超過那一種最多的天數；提早結束不給 AI | `{ state, district?, hours? \| days?, blocks?, vars?, why?, end?, source? }`：一區加一個狀態（[DOWNTIME](DOWNTIME.md) 第 6 節）。沒寫區是主角所在的區；`hours`、`days` 都沒寫照那一種的天數擲；`blocks` 只在那幾塊街區生效；`vars` 指定變數（斷貨的類別、抗議的企業）；`end: true` 提早結束那一區的那一種（內建專用）。同一區同一種接得上的延長，互斥組衝突的先結束舊的。封街、臨檢加強 |
@@ -665,7 +665,7 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
 - **逾期 `overdue`**：懲罰引擎自己做（鎖義體、感載、報位置、滿意 −10），做完才發觸發點，`where.penalty` 是 `lock`、`load`、`expose`（橋動手的那一種）、`none`（強制的逾期沒有處置可抽）或 `lapsed`（送達或照做中的作廢，滿意 −5），`where.order` 是那一道的種類。事件只寫敘述與選項，**不要再寫一次**鎖義體、感載、敵對值或滿意。
 - **規矩 `rule`**：宵禁前一小時 `{ rule: curfew, at: warn }`、過了時間不在住處 `{ rule: curfew, at: broken }`（滿意 −5 引擎已扣）；每天 08:00 身上的穿著不合規矩的要求 `{ rule: dress, at: warn }`；走進禁區 `{ rule: zone, at: broken, zone }`（滿意 −5 引擎已扣）。提醒不扣滿意、活動裡不提醒、跨很多天只看最近的一次。走到那裡當下服裝不合算違反還沒做（GH-1）。
 - **主動要求 `ask_order`**：契約面板的「要一道指令」；有指令時 `where.order` 是剛下的那一道。**談判 `negotiate`**：契約面板的「談判」，七天一次；事件寫談的過程，結果用下面的效果。
-- **改契約本身的效果**（只給內建事件，AI 不寫）：`contract_rule { op: add｜remove, rule: { kind, value? } }`（加減一條規矩）、`order_state { to: cancel｜delay｜now, hours?, npc? }`（取消、延後、立刻要這一道）、`contract_relation { to: up｜down｜<關係 id> }`（主僕關係）。參數表在 `engine/data/schemas/params/effect/`。不要再用 `ct:*` 旗標表示這些事。
+- **改契約本身的效果**（只給內建事件，AI 不寫）：`contract_term { op: add｜remove, rule: { kind, value? } }`（加減一條規矩）、`order_state { to: cancel｜delay｜now, hours?, npc? }`（取消、延後、立刻要這一道）、`contract_relation { to: up｜down｜<關係 id> }`（主僕關係）。參數表在 `engine/data/schemas/params/effect/`。不要再用 `ct:*` 旗標表示這些事。
 
 - **規矩怎麼被發現**：只自動檢查兩種：禁區（走進那一區的那一份報告）與宵禁（過了時間不在住處，每天 05:00 查一次）。指定的服裝分兩種（暫定，M6 實作）：**要求**用 `wearing` 檢查，回報與侍奉走到那裡時查，沒做到算違反（和禁區、宵禁一樣被發現，滿意 −5）；**指定**是持約人給衣物、用 `dress` 鎖住（見 2.4.2 節，`until: contract`），不是違反的問題；主角是持約人時指定給契約人，`actor` 是他。不准見的人只記錄，回報時由事件處理。
 - **期限暫停**：主角處於任何獨佔的活動時（委託副本、潛入、簾後館一趟、網內行程、拍賣、成人場景）所有契約指令的期限暫停，活動結束才接著算。「照做／抗拒」在任何活動裡都能回。

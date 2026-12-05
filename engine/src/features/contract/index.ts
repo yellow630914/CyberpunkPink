@@ -12,7 +12,7 @@
 //         overdue、income_keep、debt_monthly、buyout、crossed_out_mult、keep_records）；讀導演定義的 event_scope 的 contract 那一筆（daily_roll、satisfaction_mult、queue_max；沒有就用 EVENTS 4.5 節的預設）
 //   量表  satisfaction（0～100，keyed: none，起始 0；AI 與玩家要的一律不收，只有內建的來源能動；同名的效果與條件自動有）
 //   被動  k.passives.register 來源 contract：目前沒有固定的（留給之後的條款）
-//   效果  contract_sign、contract_end、order、order_done、bridge_right、contract_hold、contract_release；改契約本身的 contract_rule、order_state、contract_relation（M7-engine-H BN15）（都 ai: false；effects.ts）
+//   效果  contract_sign、contract_end、order、order_done、bridge_right、contract_hold、contract_release；改契約本身的 contract_term、order_state、contract_relation（M7-engine-H BN15）（都 ai: false；effects.ts）
 //   條件  contract（side: bound／holder）、order_pending（order_kind?）
 //   掛點  time.passed（逾期、每天的指令、月息、宵禁、副本裡期限暫停）、report.before（打工收入歸屬）、report.after（通知與禁區）；
 //         掃橋用匯出的 scanAnswer（掛點 scan.person 由 M4-security-m4 接）

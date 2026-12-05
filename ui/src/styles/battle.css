@@ -79,6 +79,9 @@
 .bt-log p.tb-flip { color: var(--warn); }
 .bt-log p.tb-detonate { color: var(--hp); }
 .bt-log p.tb-unreachable { color: var(--ink-3); }
+/* 護衛擋下與解除（UI-BATTLE-TOKEN-2）：擋下是替人挨打，用警示色；解除不是自然到期，不變淡 */
+.bt-log p.tb-guard { color: var(--ok); }
+.bt-log p.tb-broken { color: var(--warn); }
 .bt-log p.g { color: var(--ok); }
 .bt-log p.bt-prose { font: var(--fs-sm)/1.7 var(--font); color: var(--ink); padding-left: var(--space-3); box-shadow: inset 2px 0 0 var(--line-2); }
 .bt-end { padding: var(--space-5); box-shadow: inset 4px 0 0 var(--a), inset 0 0 0 2px var(--line); display: grid; gap: var(--space-3); }

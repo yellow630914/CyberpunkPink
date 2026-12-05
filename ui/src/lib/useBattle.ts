@@ -55,7 +55,7 @@ export function useBattle(opts: BattleOpts) {
   const hint = ref('')
   const skillOpen = ref(false)
   /** 紀錄的一行；prose 是「開始新回合的那一份報告」的 id：這一行顯示那份報告的正文（有才顯示） */
-  const lines = ref<Array<{ t: string; c: string; i?: string; prose?: string; k?: TokenBeatKind; kn?: string; ts?: string }>>([])
+  const lines = ref<Array<{ t: string; c: string; i?: string; prose?: string; k?: TokenBeatKind; kn?: string; ts?: string; gd?: { from: string; to: string } }>>([])
   const settling = ref(false)
   /** 彈幕層（Board 掛上之後給）；沒有掛上時丟掉 */
   let danmaku: ((text: string, kind?: 'hot') => void) | null = null
@@ -139,7 +139,7 @@ export function useBattle(opts: BattleOpts) {
     const reports = r.reports ?? []
     for (const rep of reports) {
       // 狀態的「發動」與緊接的效果併成一行（GDD2-7）；狀態的拍子帶 st-<種類> 的樣式（免疫、抵掉、結束變淡，疊滿標警示）
-      for (const b of logLines(rep.timeline)) {
+      for (const b of logLines(rep.timeline, { nameOf: (id) => engine.battle?.units[id]?.name, flagsOf: (id) => engine.statusRule(id)?.flags })) {
         // 每回合一小段：回合的分隔之前放開始新回合的這份報告的正文（字還沒回來就沒有，由畫面讀報告）
         if (b.tag === 'round') lines.value.push({ t: '', c: 'prose', prose: rep.id })
         const hull = hullBeat(b)
@@ -147,7 +147,7 @@ export function useBattle(opts: BattleOpts) {
         const bad = b.tag === 'wound' || hull === 'break'
         // 代幣操作（偷取、反轉、引爆、打不到）各一個樣式與標籤；回合開始的發作縮排在新回合的「輪到」底下
         const c = [good ? 'h' : bad ? 'r' : '', b.status ? `st-${b.status}` : '', b.token ? `tb-${b.token}` : '', b.turnStart ? 'ts' : ''].filter(Boolean).join(' ')
-        lines.value.push({ t: b.text, c, ...(hull ? { i: 'mech' } : {}), ...(b.token ? { k: b.token, kn: TOKEN_BEAT_NAME[b.token] } : {}), ...(b.turnStart ? { ts: b.turnStart } : {}) })
+        lines.value.push({ t: b.text, c, ...(hull ? { i: 'mech' } : {}), ...(b.token ? { k: b.token, kn: b.tokenName ?? TOKEN_BEAT_NAME[b.token] } : {}), ...(b.turnStart ? { ts: b.turnStart } : {}), ...(b.guard ? { gd: b.guard } : {}) })
       }
     }
     if (!fresh) return

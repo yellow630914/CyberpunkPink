@@ -348,13 +348,13 @@ describe('不變式 2555：代號綁到的人當登場角色', () => {
 // BN15：改契約本身的三個效果
 // =================================================================================================================================
 
-describe('不變式 2556：contract_rule', () => {
+describe('不變式 2556：contract_term', () => {
   it('add 沒寫 rule 是宵禁 22 點；已經有宵禁就不加（落空、寫原因）', () => {
     const g = make()
     sign(g)
-    expect(fx(g, [{ kind: 'contract_rule', op: 'add' }]).errors).toEqual([])
+    expect(fx(g, [{ kind: 'contract_term', op: 'add' }]).errors).toEqual([])
     expect(mine(g).rules).toEqual([{ kind: 'curfew', value: 22 }])
-    const again = fx(g, [{ kind: 'contract_rule', op: 'add' }])
+    const again = fx(g, [{ kind: 'contract_term', op: 'add' }])
     expect(again.changes).toEqual([])
     expect(JSON.stringify(again.clamps)).toMatch(/已經有宵禁/)
   })
@@ -362,23 +362,23 @@ describe('不變式 2556：contract_rule', () => {
   it('add 寫 rule；remove 寫 kind（＋value）拿掉第一條對得上的，沒寫 rule 拿掉最後一條；dress 只收 wearing', () => {
     const g = make()
     sign(g)
-    fx(g, [{ kind: 'contract_rule', op: 'add', rule: { kind: 'zone', value: 'd_banned' } }])
-    fx(g, [{ kind: 'contract_rule', op: 'add', rule: { kind: 'curfew', value: 23 } }])
+    fx(g, [{ kind: 'contract_term', op: 'add', rule: { kind: 'zone', value: 'd_banned' } }])
+    fx(g, [{ kind: 'contract_term', op: 'add', rule: { kind: 'curfew', value: 23 } }])
     expect(mine(g).rules).toEqual([{ kind: 'zone', value: 'd_banned' }, { kind: 'curfew', value: 23 }])
-    fx(g, [{ kind: 'contract_rule', op: 'remove', rule: { kind: 'zone' } }])
+    fx(g, [{ kind: 'contract_term', op: 'remove', rule: { kind: 'zone' } }])
     expect(mine(g).rules).toEqual([{ kind: 'curfew', value: 23 }])
-    fx(g, [{ kind: 'contract_rule', op: 'remove' }])
+    fx(g, [{ kind: 'contract_term', op: 'remove' }])
     expect(mine(g).rules).toEqual([])
-    expect(fx(g, [{ kind: 'contract_rule', op: 'add', rule: { kind: 'dress', value: '制服', dress: { items: [] } } }]).errors.join()).toMatch(/rule\.dress/)
-    expect(fx(g, [{ kind: 'contract_rule', op: 'flip' }]).errors.join()).toMatch(/op 只能是/)
+    expect(fx(g, [{ kind: 'contract_term', op: 'add', rule: { kind: 'dress', value: '制服', dress: { items: [] } } }]).errors.join()).toMatch(/rule\.dress/)
+    expect(fx(g, [{ kind: 'contract_term', op: 'flip' }]).errors.join()).toMatch(/op 只能是/)
   })
 
   it('npc：改主角持有的那個人的契約', () => {
     const g = make()
     hold(g, A)
-    fx(g, [{ kind: 'contract_rule', op: 'add', npc: A, rule: { kind: 'curfew', value: 21 } }])
+    fx(g, [{ kind: 'contract_term', op: 'add', npc: A, rule: { kind: 'curfew', value: 21 } }])
     expect(heldIn(g.state, A)!.rules).toEqual([{ kind: 'curfew', value: 21 }])
-    expect(fx(g, [{ kind: 'contract_rule', op: 'add', npc: B }]).changes).toEqual([])
+    expect(fx(g, [{ kind: 'contract_term', op: 'add', npc: B }]).changes).toEqual([])
   })
 })
 

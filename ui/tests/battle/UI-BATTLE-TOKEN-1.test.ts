@@ -123,15 +123,16 @@ describe('戰鬥紀錄：四種代幣拍子', () => {
     const lines = logLines([steal, flip, endB, dmg, miss, fresh])
     expect(lines.map((l) => l.token)).toEqual(['steal', 'flip', 'detonate', 'detonate', 'unreachable', null])
     expect(lines.map((l) => l.status)).toEqual([null, null, null, null, null, 'stack'])
-    expect(Object.values(TOKEN_BEAT_NAME)).toEqual(['偷取', '反轉', '引爆', '打不到'])
+    // UI-BATTLE-TOKEN-2 加了護衛的「擋下」與「解除」
+    expect(Object.values(TOKEN_BEAT_NAME)).toEqual(['偷取', '反轉', '引爆', '打不到', '擋下', '解除'])
   })
 })
 
 describe('回合開始的發作排在「輪到」之後', () => {
   const round = { text: '—— 第 2 回合 ——', tag: 'round', data: { round: 2 } }
   const hit = { text: '甲打中乙。', tag: 'damage', data: { target: 'b', type: 'physical', amount: 3, attacker: 'a' } }
-  const bleed = { text: '乙 流血：生命 -2。', tag: 'damage', data: { target: 'b', amount: 2, status: 'bleed' } }
-  const dose = { text: '乙（迴圈）感載 +4。', tag: 'load', data: { target: 'b', amount: 4, by: 'a' } }
+  const bleed = { text: '乙 流血：生命 -2。', tag: 'damage', data: { target: 'b', amount: 2, status: 'bleed', turnStart: true } }
+  const dose = { text: '乙（迴圈）感載 +4。', tag: 'load', data: { target: 'b', amount: 4, by: 'a', turnStart: true } }
   const turn = { text: '輪到 乙。', tag: 'turn', data: { unit: 'b', round: 2 } }
   it('流血與感載持續傷害移到「輪到」後面並標 turnStart；上一個人的攻擊（有 attacker）不動', () => {
     const lines = logLines([hit, round, bleed, dose, turn])
@@ -139,8 +140,8 @@ describe('回合開始的發作排在「輪到」之後', () => {
     expect(lines.map((l) => l.turnStart)).toEqual([undefined, undefined, undefined, 'b', 'b'])
     // 前一個人的攻擊緊接在「輪到」前面時不被拉走
     expect(logLines([hit, turn]).map((l) => l.text)).toEqual([hit.text, turn.text])
-    // 帶別人身上的發作不拉
-    expect(logLines([{ ...bleed, data: { ...bleed.data, target: 'c' } }, turn]).map((l) => l.text)).toEqual([bleed.text, turn.text])
+    // 沒有 turnStart 標記的不拉（UI-BATTLE-TOKEN-2：認引擎的標記，不看文字）
+    expect(logLines([{ ...bleed, data: { target: 'b', amount: 2, status: 'bleed' } }, turn]).map((l) => l.text)).toEqual([bleed.text, turn.text])
   })
   it('失去回合：發作照樣標屬於他的回合，「失去這一回合」那一句留在後面', () => {
     const skip = { text: '乙還動不了，失去這一回合。', tag: 'turn.skip', data: { unit: 'b' } }

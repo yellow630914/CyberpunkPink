@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { BattleToken, BattleUnit, SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
+import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
 import { effectKinds as studioEffectKinds, paramIndex, type KindInfo } from '@engine/src'
@@ -119,6 +119,7 @@ import * as medical from '@engine/src/features/medical'
 import * as drugs from '@engine/src/features/drugs'
 import * as sink from '@engine/src/features/sink'
 import * as contractFx from '@engine/src/features/contract'
+import { conditionView, type ConditionViewRow } from '@engine/src/features/condition'
 import * as malwareFx from '@engine/src/features/malware'
 import * as tuningFx from '@engine/src/features/tuning'
 import * as bodyworkFx from '@engine/src/features/bodywork'
@@ -1256,9 +1257,9 @@ export const useEngine = defineStore('engine', () => {
   /** 戰鬥狀態的名字（引擎的規則表，核心自帶的失去回合與閃斷也查得到）；查不到是 undefined */
   const statusName = (id: string): string | undefined => statusRuleOf(game.k.content, id)?.name
   /** 戰鬥狀態的資料（引擎的規則表）：還能發動幾次（charges）、最多幾層、說明；小牌子與滑過去的提示用 */
-  const statusRule = (id: string): { charges?: number; stacksMax?: number; desc?: string } | undefined => {
+  const statusRule = (id: string): { charges?: number; stacksMax?: number; desc?: string; flags?: string[] } | undefined => {
     const r = statusRuleOf(game.k.content, id)
-    return r ? { ...(r.charges ? { charges: r.charges } : {}), ...(r.stacksMax ? { stacksMax: r.stacksMax } : {}), desc: r.desc } : undefined
+    return r ? { ...(r.charges ? { charges: r.charges } : {}), ...(r.stacksMax ? { stacksMax: r.stacksMax } : {}), desc: r.desc, ...(statusFlags(r).length ? { flags: statusFlags(r) } : {}) } : undefined
   }
   /**
    * 單位身上的代幣（UI-BATTLE-TOKEN-1；引擎的 k.battle.tokensOf，M7-DD4／ADR 0051）：核心的戰鬥狀態與技能的 buff 一起，每一筆有名字、種類、層數、是不是持續傷害、可以被反轉成什麼。
@@ -2970,6 +2971,8 @@ export const useEngine = defineStore('engine', () => {
     events: (npc: string): contractFx.HolderEvent[] => ask(() => contractFx.holderEvents(game.k, game.state, npc), []),
     /** 他的名字（角色的名字） */
     nameOf: (id: string): string => { void state.value; return game.state.actors[id]?.name ?? id },
+    /** 身上的暫時狀態（引擎的 conditionView；沒給角色是主角）：每一列的名字、剩多久、效果，只對某個人的帶 vs */
+    conditions: (actor?: string): ConditionViewRow[] => ask(() => { const id = actor ?? game.state.pc; return id ? conditionView(game.k, game.state, id) : [] }, []),
     /** 身上被裝了什麼（引擎的 cyberView；可以問任何一個角色） */
     cyberOf: (id: string): cyberware.CyberView | null => ask(() => cyberware.cyberView(game.k, game.state, id), null),
     choose: (order: string, how: 'comply' | 'resist'): string | null => commitMade(() => contractFx.chooseDraft(game.k, game.state, { order, how })),

@@ -26,7 +26,7 @@ import effectContractEnd from './effect/contract_end.json'
 import effectContractHold from './effect/contract_hold.json'
 import effectContractRelation from './effect/contract_relation.json'
 import effectContractRelease from './effect/contract_release.json'
-import effectContractRule from './effect/contract_rule.json'
+import effectContractTerm from './effect/contract_term.json'
 import effectContractSign from './effect/contract_sign.json'
 import effectCounters from './effect/counters.json'
 import effectCred from './effect/cred.json'
@@ -372,7 +372,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectContractHold as ParamTable,
   effectContractRelation as ParamTable,
   effectContractRelease as ParamTable,
-  effectContractRule as ParamTable,
+  effectContractTerm as ParamTable,
   effectContractSign as ParamTable,
   effectCounters as ParamTable,
   effectCred as ParamTable,

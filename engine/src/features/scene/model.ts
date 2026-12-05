@@ -9,7 +9,7 @@
 
 import type { Actor, ActorId, Condition, ContentEntry, GameState, Kernel, Origin, SyncGear, TimelineBeat } from '../../core'
 import { BASE_SCENE_PARTS, SYNC_GEARS, clone, isRecord, isSyncGear, syncCapOf, syncGearIndex } from '../../core'
-import { applyDeep, isDeepTag, knowFor, nightFieldProblems, openingOf, resonanceSceneProblems, sceneFor } from './night'
+import { applyDeep, isAxisTag, isDeepTag, knowFor, nightFieldProblems, openingOf, resonanceSceneProblems, sceneFor } from './night'
 import type { NightUse, NightUseDef, PartBonus, SceneLike, TimedKind } from './skills'
 import { NIGHT_USES, isUse, markOf, passiveExtraProblems, readPartBonus, readUseDef, useOfScene } from './skills'
 
@@ -122,9 +122,14 @@ export const ACTION_NAME: Record<ActionId | 'end_turn', string> = {
 
 // ---- 骰子 ----
 
-/** 一組骰：正負號、顆數、面數、固定值。my_load 與 their_load 寫成 "2d6"、"1d6" 或 0；負的是減輕（藥、冷靜貼片）。 */
-export interface Die { sign: 1 | -1; n: number; sides: number; flat: number }
+/**
+ * 一組骰：正負號、顆數、面數、固定值。my_load 與 their_load 寫成 "2d6"、"1d6" 或 0；負的是減輕（藥、冷靜貼片）。
+ * plus（M7-small-1，IN2；dev/adr/0057 第一節）：骰的陣列 ['1d6', '1d3'] 讀成第一組加上 plus（其餘幾組，各自帶正負號），擲、範圍、文字都照組相加；只有一組時沒有這個鍵。
+ */
+export interface Die { sign: 1 | -1; n: number; sides: number; flat: number; plus?: Die[] }
 export const NO_DIE: Die = { sign: 1, n: 0, sides: 0, flat: 0 }
+/** 存進狀態的骰（連接的持續值）：骰的原樣、整數，或骰的陣列（IN2）。 */
+export type DieSpec = string | number | Array<string | number>
 const DIE_RE = /^(-?)(\d*)d(\d+)$/
 
 /** 沒寫是沒有；格式不對是 null。 */
@@ -142,34 +147,78 @@ export function parseDie(v: unknown): Die | null {
   return { sign: m[1] === '-' ? -1 : 1, n, sides, flat: 0 }
 }
 
-export const isNoDie = (d: Die): boolean => d.n === 0 && d.flat === 0
+/**
+ * 一個骰或骰的陣列（加起來；M7-small-1 IN2：1d6＋1d3 寫成 ['1d6', '1d3']，和被動與主動的 SceneFx 同一種寫法）。
+ * 連接技能與道具的 on_use、link，「深」的 deep.on_use、deep.link 用它讀。沒寫是沒有；格式不對（空陣列、陣列裡有一個不是骰）是 null。
+ */
+export function parseDice(v: unknown): Die | null {
+  if (!Array.isArray(v)) return parseDie(v)
+  if (v.length === 0) return null
+  const list = v.map((x) => (x === undefined || x === null ? null : parseDie(x)))
+  if (list.some((d) => d === null)) return null
+  const [first, ...rest] = list as Die[]
+  return rest.length > 0 ? { ...first!, plus: rest } : first!
+}
 
-/** 一組骰的文字（預覽與連接用）：2d6、−1d6、0。 */
+/** 一組骰拆成照序的每一組（沒有 plus 的就是它自己）。 */
+export function dieGroups(d: Die): Die[] {
+  return d.plus ? [{ sign: d.sign, n: d.n, sides: d.sides, flat: d.flat }, ...d.plus] : [d]
+}
+
+export const isNoDie = (d: Die): boolean => dieGroups(d).every((g) => g.n === 0 && g.flat === 0)
+/** 有沒有要擲的骰子（不只固定值）：挑逗多的那一顆只加在有骰子的上面。 */
+export const dieHasDice = (d: Die): boolean => dieGroups(d).some((g) => g.n > 0)
+
+/** 一組骰的文字（預覽與連接用）：2d6、−1d6、0；好幾組照序接起來（1d6+1d3、2d6−1d3）。 */
 export function dieText(d: Die): string {
   if (isNoDie(d)) return '0'
-  const body = d.n > 0 ? `${d.n}d${d.sides}${d.flat ? `+${d.flat}` : ''}` : String(d.flat)
-  return d.sign < 0 ? `−${body}` : body
+  const one = (g: Die): string => (g.n > 0 ? `${g.n}d${g.sides}${g.flat ? `+${g.flat}` : ''}` : String(g.flat))
+  return dieGroups(d).filter((g) => g.n > 0 || g.flat > 0).map((g, i) => (g.sign < 0 ? `−${one(g)}` : i === 0 ? one(g) : `+${one(g)}`)).join('')
 }
 
 export interface Dice {
   int(min: number, max: number): number
 }
 
-/** 擲一組骰（extra 是多出來的顆數，挑逗的下一個行動；沒有骰子的不加）。順序固定：一顆一顆照序擲。 */
+/**
+ * 擲一組骰（extra 是多出來的顆數，挑逗的下一個行動；只加在第一組有骰子的上面，沒有骰子的不加）。順序固定：照組、一顆一顆照序擲。
+ */
 export function rollDie(dice: Dice, d: Die, extra = 0): number {
-  let total = d.flat
-  const n = d.n > 0 ? d.n + extra : 0
-  for (let i = 0; i < n; i++) total += dice.int(1, d.sides)
-  return d.sign * total
+  let left = extra
+  let sum = 0
+  for (const g of dieGroups(d)) {
+    const e = left > 0 && g.n > 0 ? left : 0
+    if (e) left = 0
+    let total = g.flat
+    const n = g.n > 0 ? g.n + e : 0
+    for (let i = 0; i < n; i++) total += dice.int(1, g.sides)
+    sum += g.sign * total
+  }
+  return sum
 }
 
-/** 骰面的範圍與平均（預覽用）。 */
+/** 骰面的範圍與平均（預覽用）；好幾組照組相加，extra 加在第一組有骰子的上面。 */
 export function dieRange(d: Die, extra = 0): { min: number; max: number; avg: number } {
-  const n = d.n > 0 ? d.n + extra : 0
-  const a = d.flat + n
-  const b = d.flat + n * d.sides
-  const avg = d.flat + (n * (d.sides + 1)) / 2
-  return d.sign < 0 ? { min: -b, max: -a, avg: -avg } : { min: a, max: b, avg }
+  let left = extra
+  const out = { min: 0, max: 0, avg: 0 }
+  for (const g of dieGroups(d)) {
+    const e = left > 0 && g.n > 0 ? left : 0
+    if (e) left = 0
+    const n = g.n > 0 ? g.n + e : 0
+    const a = g.flat + n
+    const b = g.flat + n * g.sides
+    const avg = g.flat + (n * (g.sides + 1)) / 2
+    if (g.sign < 0) {
+      out.min -= b
+      out.max -= a
+      out.avg -= avg
+    } else {
+      out.min += a
+      out.max += b
+      out.avg += avg
+    }
+  }
+  return out
 }
 
 // ---- 規則 ----
@@ -508,7 +557,7 @@ export interface SceneDef {
   match_bonus: number | null
   /** 要有的東西（DATA 3.1 的 needs）：用出去之前每一條都用 k.conditions 判斷，看的人是用的那個人 */
   needs: Condition[]
-  /** 這個技能讓同一個部位再接一條（觸手；LEWD_SYSTEM 3.5 節第四點） */
+  /** 這個技能讓同一個部位再接一條（觸手；LEWD_SYSTEM 3.5 節第四點）：資料寫 double: true。寫成物件的是 second，這裡是 false */
   double: boolean
   /** 單人模式能不能用（M4-scene-solo 讀）：ok、audience、no；沒寫是 null（照用法推） */
   solo: 'ok' | 'audience' | 'no' | null
@@ -532,6 +581,12 @@ export interface SceneDef {
   mark?: number
   /** 這一場評價是最高那一級時，收尾可以把你記成對方最喜歡的人（借過一下） */
   favorite?: true
+  /**
+   * 一次對同一個人建立兩條連接（M7-small-1，IN3「兩邊都要」；dev/adr/0057 第二節）：資料寫 double: { my_part?, their_part? }。
+   * 第一條照 my_part、their_part；第二條由程式挑：自己的部位從這裡的 my_part（沒寫照 scene 的 my_part）、對方的部位從這裡的 their_part（沒寫照 scene 的；by_target 是對方的任何部位），
+   * 兩端都要和第一條不同（自己另一個部位接對方另一個部位）。用出去的那一下只算一次（部位看第一條），兩條各照 link 每回合生效。
+   */
+  second?: { my_part: string[]; their_part: string[] }
 }
 
 export const SOLO_VALUES = ['ok', 'audience', 'no'] as const
@@ -572,9 +627,10 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
       p.push(`${where} 要是物件`)
       return out
     }
+    // 一個骰或骰的陣列（M7-small-1 IN2：1d6＋1d3 寫成 ["1d6", "1d3"]，加起來）
     for (const key of keys) {
-      const d = parseDie(src[key])
-      if (!d) p.push(`${where}.${key} 要是骰（例：2d6、1d6、0）`)
+      const d = parseDice(src[key])
+      if (!d) p.push(`${where}.${key} 要是骰（例：2d6、1d6、0）或骰的陣列（加起來，例：["1d6", "1d3"]）`)
       else out[key] = d
     }
     return out
@@ -603,7 +659,8 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
     if (!Array.isArray(raw.needs) || !raw.needs.every((c) => isRecord(c) && isText(c.kind))) p.push('scene.needs 要是條件的陣列：{ kind, ... }')
     else needs = raw.needs as Condition[]
   }
-  if (raw.double !== undefined && typeof raw.double !== 'boolean') p.push('scene.double 要是布林')
+  // double：true 是觸手的例外（同一個部位可以有兩條）；物件是一次對同一個人兩條連接（M7-small-1 IN3，secondOf）
+  const second = raw.double !== undefined && raw.double !== true && raw.double !== false ? secondOf(raw, item, hasLink, myPart, theirPart, byTarget, p) : undefined
   if (raw.double === true && !hasLink) p.push('scene.double 要有部位才有連接')
   if (raw.solo !== undefined && !(SOLO_VALUES as readonly unknown[]).includes(raw.solo)) p.push(`scene.solo 要是 ${SOLO_VALUES.join('、')} 其中一個`)
   const extra = linkExtras(raw, item, hasLink, p)
@@ -615,9 +672,42 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
       link: link ? { my_load: link.my_load ?? NO_DIE, their_load: link.their_load ?? NO_DIE, fit: num(raw.link, 'scene.link', 'fit') } : null,
       positions, match_bonus: isInt(raw.match_bonus) ? raw.match_bonus : null,
       needs: needs.map((c) => clone(c)), double: raw.double === true, solo: (raw.solo as SceneDef['solo'] | undefined) ?? null,
-      ...extra.def,
+      ...extra.def, ...(second ? { second } : {}),
     },
   }
+}
+
+/**
+ * scene.double 寫成物件（M7-small-1 IN3「兩邊都要」；dev/adr/0057 第二節）：{ my_part?, their_part? }，一次對同一個人建立兩條連接。
+ * 第二條的自己的部位從 double.my_part（沒寫照 my_part）挑、對方的部位從 double.their_part（沒寫照 their_part；by_target 是對方的任何部位）挑，兩端都要和第一條不同：
+ * 所以兩份清單合起來至少要有兩個不同的部位才挑得出來。夜課技能才有（道具、as_part 不收）；不和 targets 一起寫（那是兩個人）。格式問題推進 p。
+ */
+function secondOf(raw: Record<string, unknown>, item: boolean, hasLink: boolean, myPart: string[], theirPart: string[], byTarget: boolean, p: string[]): SceneDef['second'] | undefined {
+  const d = raw.double
+  const at = 'scene.double'
+  if (!isRecord(d)) return void p.push(`${at} 要是 true（同一個部位再接一條）或 { my_part?, their_part? }（一次對同一個人兩條連接）`)
+  const bad = p.length
+  for (const key of Object.keys(d)) if (key !== 'my_part' && key !== 'their_part') p.push(`${at}.${key}：只能寫 my_part、their_part`)
+  const parts = (key: 'my_part' | 'their_part'): string[] | undefined => {
+    if (d[key] === undefined) return undefined
+    if (!textList(d[key]) || (d[key] as string[]).length === 0) {
+      p.push(`${at}.${key} 要是部位 id 的陣列（至少一個）`)
+      return undefined
+    }
+    return [...new Set(d[key] as string[])]
+  }
+  const mine = parts('my_part') ?? myPart
+  const theirs = parts('their_part') ?? theirPart
+  if (item) p.push(`${at}：道具不收物件的 double（夜課技能才有一次兩條連接）`)
+  if (raw.as_part !== undefined) p.push(`${at}：寫成物件時不收 as_part（第二條要用另一個自己的部位）`)
+  if (raw.targets !== undefined) p.push(`${at}：寫成物件（同一個人兩條）時不能和 targets（兩個人）一起寫`)
+  if (!hasLink) p.push(`${at} 要有部位才有連接`)
+  // 兩端都要和第一條不同：兩份清單合起來至少兩個不同的部位
+  else {
+    if (new Set([...myPart, ...mine]).size < 2) p.push(`${at}：第二條要用另一個自己的部位，my_part 與 double.my_part 合起來至少要有兩個部位`)
+    if (!byTarget && new Set([...theirPart, ...theirs]).size < 2) p.push(`${at}：第二條要接對方另一個部位，their_part 與 double.their_part 合起來至少要有兩個部位`)
+  }
+  return p.length > bad ? undefined : { my_part: [...mine], their_part: byTarget && d.their_part === undefined ? [] : [...theirs] }
 }
 
 /** 連接技能多的鍵（M7-night-skills，AUD-S7）：格式問題推進 p；回傳要併進 SceneDef 的（只有寫了才有）與 on_use 多的。道具不收這些鍵。 */
@@ -734,11 +824,13 @@ export function nightSceneProblems(scene: unknown): string[] {
 /**
  * 一件東西（夜課技能或道具）在場景裡的定義；沒有、格式不對是 null。
  * 給了 actor（用的人），而且是掛在標籤上的技能、那個人的標籤是「深」、資料又有 deep：deep 寫的數字蓋掉 scene 裡對應的數字（M4-nightclass）。
+ * tag 寫共通或軸的 id（common、relation、sense、body、costume）回 null：和 nightclass、night.ts 一樣當成沒有標籤——用的時候不要求人有、
+ * 不算對方也有的契合加成、不記成這一場碰到的標籤（M7-small-1 IN4 (b)；dev/adr/0057 第三節）。
  */
 export function sceneDefOf(k: Pick<Kernel, 'content'>, kind: 'skill' | 'item', id: string, actor?: Actor): { name: string; def: SceneDef; tag: string | null; tags: string[]; consumable: boolean } | null {
   const e = k.content.get<ContentEntry & { name?: unknown; tag?: unknown; tags?: unknown; scene?: unknown; consumable?: unknown; deep?: unknown }>(kind === 'skill' ? SKILL_KIND : 'item', id)
   if (!e || e.scene === undefined) return null
-  const tag = isText(e.tag) ? e.tag : null
+  const tag = isText(e.tag) && !isAxisTag(e.tag) ? e.tag : null
   const base = { name: typeof e.name === 'string' ? e.name : id, tag, tags: textList(e.tags) ? e.tags : [], consumable: e.consumable === true }
   // 非連接的用法（M7-night-skills）：def 是沒有部位的一份（ap、needs、solo 照 scene），讀好的在 def.ud；被動沒有 ud（效果在 resonanceOf）
   const use = kind === 'skill' ? useOfScene(e.scene) : 'link'
@@ -777,11 +869,13 @@ export interface LinkRec {
   /** by 的部位、to 的部位 */
   mine: string
   theirs: string
-  /** 每回合自動生效的數值（說話沒有：0、0、0） */
-  link: { my_load: string | number; their_load: string | number; fit: number }
+  /** 每回合自動生效的數值（說話沒有：0、0、0）；骰可以是骰的陣列（M7-small-1 IN2，parseDice 讀） */
+  link: { my_load: DieSpec; their_load: DieSpec; fit: number }
   round: number
   /** 觸手那一種：同一個部位可以再接一條（LEWD_SYSTEM 3.5 節第四點） */
   double?: true
+  /** 一次兩條連接（double 寫成物件；M7-small-1 IN3）的第二條：精簡版換體位重接時照第二條的部位挑。只在是第二條時才寫 */
+  second?: true
   /** 部位的加成與說話的連接多的每回合對方感載（骰的陣列；M7-night-skills） */
   bonus?: string[]
 }

@@ -220,7 +220,7 @@ export interface AdjustOpts {
 const PATCH_KEYS = ['rules_add', 'rules_remove', 'home', 'job', 'split', 'relation', 'lend'] as const
 export const sameRule = (a: Pick<ContractRule, 'kind' | 'value'>, b: Pick<ContractRule, 'kind' | 'value'>): boolean => a.kind === b.kind && a.value === b.value
 
-/** 一條規矩的格式（調整契約與效果 contract_rule 共用）：種類、內容、禁區要寫地方、服裝的指定與要求。 */
+/** 一條規矩的格式（調整契約與效果 contract_term 共用）：種類、內容、禁區要寫地方、服裝的指定與要求。 */
 export const ruleProblem = (r: unknown): string | null => {
   const x = r as Partial<ContractRule> | null
   if (!x || typeof x !== 'object' || !isRuleType(x.kind)) return `規矩的種類只能是 ${RULE_TYPES.join('、')}。`

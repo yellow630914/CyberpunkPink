@@ -74,7 +74,7 @@ export interface StatusChip {
   title: string
 }
 /** 查狀態資料用（戰鬥狀態的規則）；沒給就只顯示層數 */
-export type StatusRuleOf = (id: string) => { charges?: number; stacksMax?: number; desc?: string } | undefined
+export type StatusRuleOf = (id: string) => { charges?: number; stacksMax?: number; desc?: string; flags?: string[] } | undefined
 
 export interface CellUnit {
   id: string

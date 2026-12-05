@@ -1487,3 +1487,5 @@
 - 2026-12-05（IMP-27）：夜課技能轉進包：NIGHT_LESSONS 技能表補 `id` 欄（最後一欄；規則 `nt_<分支>_<英文名>_<階>`，驗收測試的 22 個短 id 照舊），連接技能轉換器讀部位、效果、深、體位、單人欄加第 12 節 AUD-S7 的 `link_extras`；技能表 64 筆轉出 53（開放體位 10、非連接 30、連接 13），沒轉 11（兩種骰相加 10 筆引擎連接技能只收一顆骰、兩邊都要 1 筆欄位表沒有鍵）；共通與只掛軸的不寫 `tag`（scene 的 play.ts 會要求人有那個標籤）；問題 IN1～IN12 見 [IMP-27](../../dev/work/IMP-27.md)。
 - 2026-12-05（總指揮）：M7-DD7 審定：GDD7-1 (c)、GDD7-12 (b) 排戰鬥小單，其餘照現在；ui 開 UI-BATTLE-TOKEN-2；B022 紅燈交 engine-I。
 - 2026-12-05（總指揮）：IMP-27 審定：IN2/3/4b/9 交 M7-small-1（引擎小單），IN8 開 IMP-28，IN11 併進合成包。
+- 2026-12-05（文件代理）：DOC-EV5 停在 LURE_EVENTS 結尾：做完 ADULT_EVENTS 第七～十一節、IM7 七項、BP12（`wk_uso_s1_stage_gap`）、M7-engine-H 補充的寫法與 LURE_EVENTS 四節，逐列記在 [DOC-EV5](../../dev/work/DOC-EV5.md) 第 3 節；事件進包 515 → 693（轉換器貢獻 0，全部是改寫），LURE 137 件全部進包；DEFEAT_EVENTS 沒有動（0／64）；問題 BQ1～BQ19。
+- 2026-12-05（總指揮）：DOC-EV5 審定 BQ1～BQ19；契約段開 DOC-EV6；DEFEAT 等 engine-I 版本物件後開 DOC-EV7。

@@ -648,6 +648,11 @@ export const npcsFeature: Feature = {
       if (isRecord(spec.known)) return castKnown(k, state, event, role, spec.known)
       if (isRecord(spec.gen)) return castGen(k, state, event, role, spec.gen)
     })
+    // ---- 契約的個人持約人是哪個勢力（M7-engine-I GH-2；掛點由 contract 宣告）：固定與生成的人都照 npcOf 的 faction；沒有勢力不答 ----
+    k.hooks.on('contract.npc_faction', OWNER, ({ state, npc }) => {
+      const f = npcOf(k, state, npc)?.faction
+      return isText(f) ? f : undefined
+    })
   },
 
   ready(k: Kernel) {

@@ -98,6 +98,8 @@ export function statusBeat(b: { tag?: string; data?: Record<string, unknown> }):
   if (b.tag === 'status') {
     // 偷取、反轉不是新上身的狀態（UI-BATTLE-TOKEN-1；battleLog 的 tokenBeat 另外分類）
     if (d.stolen === true || d.flipped !== undefined) return null
+    // 護衛擋下（UI-BATTLE-TOKEN-2）：也不是新上身的狀態
+    if (typeof d.guard === 'string') return null
     if (d.trigger !== undefined) return 'trigger'
     if (d.blocked === true) return 'blocked'
     if (d.full === true) return 'full'
@@ -106,6 +108,8 @@ export function statusBeat(b: { tag?: string; data?: Record<string, unknown> }):
   }
   if (b.tag === 'status.end') {
     if (d.detonate !== undefined && d.detonate !== false) return null
+    // 解除（做了某件事就結束：潛行打出一擊等）不是自然到期，battleLog 的 tokenBeat 另外分類
+    if (d.broken !== undefined) return null
     if (d.cancel !== undefined) return 'cancel'
     return typeof d.left === 'number' && d.left > 0 ? 'drop' : 'end'
   }

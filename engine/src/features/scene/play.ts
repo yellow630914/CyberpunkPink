@@ -4,10 +4,10 @@
 
 import type { ActorId, Condition, GameState, Kernel, RollPart, SyncGear, SyncRule, TimelineBeat } from '../../core'
 import { SYNC_GEARS, attrMod, checkParts, clone, deriveRng, isRecord, isSyncGear, makeCheck, syncBlocks, syncRuleOf } from '../../core'
-import type { ActionId, BodyRec, CircleRec, Die, Dice, EndReason, LinkRec, PairNature, PairRec, PositionEntry, SceneDef, SceneRaw, SceneRules, Seat, SoloPose } from './model'
+import type { ActionId, BodyRec, CircleRec, Die, DieSpec, Dice, EndReason, LinkRec, PairNature, PairRec, PositionEntry, SceneDef, SceneRaw, SceneRules, Seat, SoloPose } from './model'
 import {
-  ACTION_NAME, BASE_PARTS, NO_DIE, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isNoDie, knowOf, knownAll, knownPositions, knownSkills, normalizeSeats,
-  openingFit, openingInit, parseDie, partName, poseHasPart, poseReaches, rollDie, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
+  ACTION_NAME, BASE_PARTS, NO_DIE, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isNoDie, knowOf, knownAll, knownPositions, knownSkills, normalizeSeats,
+  openingFit, openingInit, parseDice, parseDie, partName, poseHasPart, poseReaches, rollDie, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
 } from './model'
 import type { OnceEntry, OnceKind, PerRoundEntry, Resonance } from './night'
 import { BIND_TAG, ONCE_SCOPE, condEnv, resonanceOf, styleMatches, withRules } from './night'
@@ -790,13 +790,16 @@ export class Play {
       if (l.kind === 'talk') cand = { mine: [...TALK_PARTS], theirs: this.partsOf(t), tag: null }
       else {
         const info = sceneDefOf(this.k, l.kind === 'skill' ? 'skill' : 'item', l.source)
-        if (info) cand = this.candFor(info.def, info.tag, t)
+        // 一次兩條連接的第二條（M7-small-1 IN3）：照第二條的部位挑（第一條已經先接回去，autoPick 優先挑空著的）
+        const sec = l.second && info?.def.second
+        if (info) cand = sec ? { mine: [...sec.my_part], theirs: sec.their_part.length > 0 ? [...sec.their_part] : this.partsOf(t), tag: info.tag } : this.candFor(info.def, info.tag, t)
       }
       if (!cand) continue
       const r = this.pairFor(w, cand, undefined, true, t)
       if (!('reasons' in r)) {
         const rec = this.addLink(w, t, l.kind, l.source, l.name, r, l.link, cand.double === true, true)
         if (l.bonus) rec.bonus = [...l.bonus]
+        if (l.second) rec.second = true
       }
     }
   }
@@ -1064,6 +1067,8 @@ export class Play {
           const r = this.pairFor(w, first, info.def.by_target ? this.byTargetPick(w, t, first, input.pick) : input.pick, probe || info.def.by_target === true, t)
           if ('reasons' in r) out.push(...r.reasons)
           else if (info.def.targets === 2 && this.secondTarget(w, t, cand) === null) out.push('要有另一個對象接得上第二個部位（一次接兩個不同的人）。')
+          // 一次兩條連接（double 寫成物件；M7-small-1 IN3）：第二條也要接得上
+          else if (info.def.second && this.secondPair(w, t, info.def, info.tag, r) === null) out.push(`要有第二組接得上的部位（一次接兩條：${this.solo ? '你另一個部位接自己另一個部位' : '你另一個部位接對方另一個部位'}）。`)
         }
         break
       }
@@ -1092,6 +1097,21 @@ export class Play {
       if (!('reasons' in r)) return { id: u, pair: r }
     }
     return null
+  }
+
+  /**
+   * 一次兩條連接（double 寫成物件；M7-small-1 IN3「兩邊都要」；dev/adr/0057 第二節）的第二條：w 另一個部位接 t 另一個部位，由程式挑（同 pairFor 的精簡版）。
+   * 自己的部位從 def.second.my_part、對方的部位從 def.second.their_part（空的是 t 的任何部位）挑，兩端都不能是第一條用到的部位（單人兩端都是自己的部位，一起排除）。挑不到是 null。
+   */
+  secondPair(w: ActorId, t: ActorId, def: SceneDef, tag: string | null, first: Pair): Pair | null {
+    const sec = def.second
+    if (!sec) return null
+    const used = w === t ? [first.mine, first.theirs] : []
+    const mine = sec.my_part.filter((x) => x !== first.mine && !used.includes(x))
+    const theirs = (sec.their_part.length > 0 ? sec.their_part : this.partsOf(t)).filter((x) => x !== first.theirs && !used.includes(x))
+    if (mine.length === 0 || theirs.length === 0) return null
+    const r = this.pairFor(w, { mine, theirs, tag }, undefined, true, t)
+    return 'reasons' in r ? null : r
   }
 
   /** 要選對方「有」的一個標籤的技能（照那本來演）：t 有的標籤。 */
@@ -1141,7 +1161,7 @@ export class Play {
     const seat = this.seat(w)
     let extra = seat.teased ? 1 : 0
     return (d) => {
-      const e = extra > 0 && d.n > 0 ? 1 : 0
+      const e = extra > 0 && dieHasDice(d) ? 1 : 0
       if (e) {
         extra = 0
         seat.teased = false
@@ -1352,6 +1372,8 @@ export class Play {
     const r = cand ? this.pairFor(w, cand, def.by_target ? this.byTargetPick(w, t, cand, pick) : pick, def.by_target === true, t) : null
     const linked = r && !('reasons' in r) ? r : null
     const second = full && def.targets === 2 ? this.secondTarget(w, t, full) : null
+    // 一次兩條連接（double 寫成物件；M7-small-1 IN3）：第二條的部位先挑好（和第一條兩端都不同，所以先後挑結果一樣）
+    const pair2 = linked && def.second ? this.secondPair(w, t, def, info.tag, linked) : null
     // 揭開對方最敏感的部位（聽診）：先揭，這一下接的就是那個部位時，部位的加成這一條也算
     if (def.on_use.reveal === 'sensitive') { const part = this.sensitivePart(t); if (part) this.reveal(w, t, [part]) }
     if (def.part_bonus && !(this.seat(w).bonus ?? []).some((b) => b.src === id)) this.seat(w).bonus = [...(this.seat(w).bonus ?? []), ...def.part_bonus.map((b) => ({ ...b, src: id }))]
@@ -1390,6 +1412,11 @@ export class Play {
     const keep = linked !== null && !this.ended && this.inCircle(t) && this.inCircle(w)
     const spec = def.link ? { my_load: dieSpec(def.link.my_load), their_load: dieSpec(def.link.their_load), fit: def.link.fit } : { my_load: 0, their_load: 0, fit: 0 }
     if (linked && keep) this.addLink(w, t, kind, id, info.name, linked, spec, def.double)
+    // 一次兩條連接：用出去的那一下只算一次（上面），第二條照同一份持續值另接一條
+    if (pair2 && keep) {
+      this.addLink(w, t, kind, id, info.name, pair2, spec).second = true
+      more.second_pair = { my_part: pair2.mine, their_part: pair2.theirs }
+    }
     // 一手一個：第二個人另外受到用出去的那一下，契合各算一次，另接一條
     if (second && !this.ended && this.inCircle(second.id) && this.inCircle(w)) {
       const c = this.ctxOf(w, second.id) ?? undefined
@@ -1399,7 +1426,7 @@ export class Play {
     }
     const verb = kind === 'skill' ? '施展' : '用上'
     const text = linked && keep
-      ? `${this.name(w)}用${partName(linked.mine)}${verb}「${info.name}」，接上${this.name(t)}的${partName(linked.theirs)}${second ? `，另一手接上${this.name(second.id)}的${partName(second.pair.theirs)}` : ''}。`
+      ? `${this.name(w)}用${partName(linked.mine)}${verb}「${info.name}」，接上${this.name(t)}的${partName(linked.theirs)}${second ? `，另一手接上${this.name(second.id)}的${partName(second.pair.theirs)}` : ''}${pair2 ? `，另一條用${partName(pair2.mine)}接上${partName(pair2.theirs)}` : ''}。`
       : `${this.name(w)}${verb}「${info.name}」。`
     this.line(w, text, kind, { id, target_load: a, my_load: b, fit: f, init: def.on_use.init, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(match ? { match: info.tag } : {}), ...more })
   }
@@ -1419,16 +1446,20 @@ export class Play {
     // 先挑部位（不擲骰、不改狀態）：受到的感載看接的是哪個部位（P64）
     const r = cand ? this.pairFor(w, cand, pick, false, w) : null
     const linked = r && !('reasons' in r) ? r : null
+    // 一次兩條連接（M7-small-1 IN3）：單人兩端都是自己的部位
+    const pair2 = linked && def.second ? this.secondPair(w, w, def, info.tag, linked) : null
     const a = this.applyLoad(w, their, w, linked?.theirs)
     const b = cand ? 0 : this.applyLoad(w, mine, w)
     const pace = this.addFit(def.on_use.fit, w)
     if (info.tag && !this.s.touched.includes(info.tag)) this.s.touched.push(info.tag)
     if (kind === 'item' && info.consumable) this.consumed = id
     const keep = linked !== null && !this.ended
-    if (linked && keep) this.addLink(w, w, kind, id, info.name, linked, def.link ? { my_load: 0, their_load: dieSpec(def.link.their_load), fit: def.link.fit } : { my_load: 0, their_load: 0, fit: 0 }, def.double)
+    const spec = def.link ? { my_load: 0, their_load: dieSpec(def.link.their_load), fit: def.link.fit } : { my_load: 0, their_load: 0, fit: 0 }
+    if (linked && keep) this.addLink(w, w, kind, id, info.name, linked, spec, def.double)
+    if (pair2 && keep) this.addLink(w, w, kind, id, info.name, pair2, spec).second = true
     const verb = kind === 'skill' ? '施展' : '用上'
-    const text = linked && keep ? `你用${partName(linked.mine)}${verb}「${info.name}」，接上自己的${partName(linked.theirs)}。` : `你${verb}「${info.name}」。`
-    this.line(w, text, kind, { id, my_load: a + b, pace, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}) })
+    const text = linked && keep ? `你用${partName(linked.mine)}${verb}「${info.name}」，接上自己的${partName(linked.theirs)}${pair2 ? `，另一條用${partName(pair2.mine)}接上${partName(pair2.theirs)}` : ''}。` : `你${verb}「${info.name}」。`
+    this.line(w, text, kind, { id, my_load: a + b, pace, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(pair2 && keep ? { second_pair: { my_part: pair2.mine, their_part: pair2.theirs } } : {}) })
   }
 
   /** 加快、放慢（單人；LEWD_SYSTEM 3.5 節第九點）：自己的感載與節奏。側躺：加快的感載減 1d6 的一半、放慢的節奏多 +1。 */
@@ -1896,8 +1927,8 @@ export class Play {
       if (!s.links.some((x) => x.id === l.id)) continue
       this.ctx = this.ctxOf(l.by, l.to)
       // 部位的加成與說話的連接多的骰（bonus；M7-night-skills）
-      const their = rollDie(this.dice, parseDie(l.link.their_load)!) + (l.bonus ? this.rollAll(l.bonus) : 0)
-      const mine = rollDie(this.dice, parseDie(l.link.my_load)!)
+      const their = rollDie(this.dice, parseDice(l.link.their_load) ?? NO_DIE) + (l.bonus ? this.rollAll(l.bonus) : 0)
+      const mine = rollDie(this.dice, parseDice(l.link.my_load) ?? NO_DIE)
       this.applyLoad(l.to, half(l.to, their), l.by, l.theirs)
       this.applyLoad(l.by, half(l.by, mine), l.by, l.mine)
       if (l.link.fit) this.addFit(l.link.fit, l.by, this.ctx ?? undefined)
@@ -2124,9 +2155,9 @@ export class Play {
     const seat = this.seat(w)
     const load = (d: Die, part?: string): PreviewLoad | null => {
       if (isNoDie(d)) return null
-      const extra = seat.teased && d.n > 0 ? 1 : 0
+      const extra = seat.teased && dieHasDice(d) ? 1 : 0
       const r = dieRange(d, extra)
-      const m = d.sign > 0 ? (this.rules.load_base + this.sensAt(w, part) / this.rules.load_div) * this.mult(w) * this.boost(w) * this.gearMult(w) : 1
+      const m = r.avg > 0 ? (this.rules.load_base + this.sensAt(w, part) / this.rules.load_div) * this.mult(w) * this.boost(w) * this.gearMult(w) : 1
       return { dice: dieTextOf(d, extra), mult: round2(m), min: Math.round(r.min * m), max: Math.round(r.max * m), avg: round1(r.avg * m) }
     }
     const none: Preview = { ap: 0, target_load: null, my_load: null, fit: 0, init: 0, link: false }
@@ -2183,9 +2214,9 @@ export class Play {
     const seat = this.seat(w)
     const dice = (d: Die, target: ActorId, part?: string): PreviewLoad | null => {
       if (isNoDie(d)) return null
-      const extra = seat.teased && d.n > 0 ? 1 : 0
+      const extra = seat.teased && dieHasDice(d) ? 1 : 0
       const r = dieRange(d, extra)
-      const m = d.sign > 0 ? (this.rules.load_base + this.sensAt(target, part) / this.rules.load_div) * this.mult(target) * this.boost(w) * this.gearMult(target) : 1
+      const m = r.avg > 0 ? (this.rules.load_base + this.sensAt(target, part) / this.rules.load_div) * this.mult(target) * this.boost(w) * this.gearMult(target) : 1
       return { dice: dieTextOf(d, extra), mult: round2(m), min: Math.round(r.min * m), max: Math.round(r.max * m), avg: round1(r.avg * m) }
     }
     const basic = (kind: 'dominate' | 'yield' | 'tease'): Preview => {
@@ -2262,13 +2293,22 @@ export interface Preview {
 
 const round1 = (n: number): number => Math.round(n * 10) / 10
 const round2 = (n: number): number => Math.round(n * 100) / 100
-const dieTextOf = (d: Die, extra: number): string => (d.n > 0 ? `${d.sign < 0 ? '−' : ''}${d.n + extra}d${d.sides}${d.flat ? `+${d.flat}` : ''}` : String(d.sign * d.flat))
+/** 預覽的骰的文字：extra（挑逗多的那一顆）加在第一組有骰子的上面；好幾組照序接起來（1d6+1d3；M7-small-1 IN2）。 */
+const dieTextOf = (d: Die, extra: number): string => {
+  let left = extra
+  return dieGroups(d).map((g, i) => {
+    const e = left > 0 && g.n > 0 ? left : 0
+    if (e) left = 0
+    const body = g.n > 0 ? `${g.n + e}d${g.sides}${g.flat ? `+${g.flat}` : ''}` : String(g.flat)
+    if (i === 0) return g.n > 0 ? `${g.sign < 0 ? '−' : ''}${body}` : String(g.sign * g.flat)
+    return `${g.sign < 0 ? '−' : '+'}${body}`
+  }).join('')
+}
 
-/** 連接持續的數值寫回骰的原樣（字串或 0），存進狀態。 */
-export function dieSpec(d: Die): string | number {
-  if (isNoDie(d)) return 0
-  if (d.n === 0) return d.sign * d.flat
-  return `${d.sign < 0 ? '-' : ''}${d.n}d${d.sides}`
+/** 連接持續的數值寫回骰的原樣（字串或 0），存進狀態；好幾組的寫成骰的陣列（M7-small-1 IN2）。 */
+export function dieSpec(d: Die): DieSpec {
+  const one = (g: Die): string | number => (isNoDie(g) ? 0 : g.n === 0 ? g.sign * g.flat : `${g.sign < 0 ? '-' : ''}${g.n}d${g.sides}`)
+  return d.plus ? dieGroups(d).map(one) : one(d)
 }
 
 /** 一件技能或道具要用的部位；沒有部位（藥）是 null。 */

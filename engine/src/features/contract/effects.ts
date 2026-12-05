@@ -8,7 +8,7 @@
 //   效果 contract_hold { npc, type, debt?, days?, orders?, origin? }：主角成為他的持約人（M4-contract-holder）：建 held[npc]、他的身分改成 bound、有人註冊 roster_add 就放進名冊。
 //                       他不是在場的角色、是主角自己、或已經持有：整筆落空並提醒。債務契約一定要寫 debt。
 //   效果 contract_release { npc, stay? }：解約：held 拿掉、他的身分改回去、旗標 released:<npc>；沒有 stay 時之後的報告帶觸發點 released。沒有持有就落空。
-//   效果 contract_rule  { op: add／remove, rule?, npc? }（M7-engine-H BN15）：加或拿掉一條規矩。npc 寫了是主角持有的他那一份，沒寫是主角身上的。
+//   效果 contract_term  { op: add／remove, rule?, npc? }（M7-engine-H BN15）：加或拿掉一條規矩。npc 寫了是主角持有的他那一份，沒寫是主角身上的。
 //                       add 沒寫 rule 是持約人自己加一條：宵禁 22:00（已經有宵禁就落空）；remove 沒寫 rule 拿掉最後加的那一條，rule 只寫 kind 拿掉那一種的第一條。
 //                       指定的服裝（rule.dress）不收：那要在簽約時給（contract_sign 的 rules），這裡只收要求（wearing）。對不上（沒有契約、重複、沒有那一條）整筆落空並提醒。
 //   效果 order_state    { to: forced／delay／cancel／now, hours?, order?, order_kind?, npc? }（BN15）：改主角身上一條還沒了結的指令。沒寫 order、order_kind 是走到了的那一條，
@@ -358,7 +358,7 @@ const changesOf = (p: Plan): Change[] => (failed(p) ? [] : [extChange(p.ext)])
 const textOf = (p: Plan): string => (failed(p) ? p.why : p.text)
 
 function installChangeEffects(k: Kernel): void {
-  // ---- contract_rule ----
+  // ---- contract_term（M7-engine-I GH-4 改名；內容種類 contract_rule 不變） ----
   k.effects.register<RuleEffect>({
     kind: RULE_EFFECT, owner: OWNER, ai: false,
     validate(raw) {

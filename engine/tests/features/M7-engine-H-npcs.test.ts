@@ -1,5 +1,5 @@
-// dev/work/M7-engine-H.md 第 5 節「給下游」的驗收測試：工單做完之前照預期失敗。跑法：npx vitest run -c vitest.pending.config.ts tests/pending/M7-engine-H.test.ts
-// 做完把這個檔搬到 tests/features/（npcs 那一條給 NPC-GEN-1 之後接手的人；契約面板的談判按鈕在 ui/ 另寫）。
+// dev/work/M7-engine-H.md 第 5 節「給下游」的驗收測試（M7-engine-I GH-2 轉綠，從 tests/pending 搬來）：npcs 回答 contract.npc_faction。
+// 契約面板的談判按鈕在 ui/ 另寫。
 // 規格：dev/adr/0054 第二、三節；LEWD_SYSTEM 第 7 節；NPC_SYSTEM 第 13 節（生成的人也有 faction）。
 
 import { describe, expect, it } from 'vitest'

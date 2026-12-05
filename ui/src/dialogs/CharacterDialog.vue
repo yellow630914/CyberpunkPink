@@ -18,6 +18,7 @@ import BridgeTab from './character/BridgeTab.vue'
 import AdultTab from './character/AdultTab.vue'
 import GearTab from './character/GearTab.vue'
 import GuardPanel from './character/GuardPanel.vue'
+import ConditionRows from '../components/ConditionRows.vue'
 import BodyworkStatus from '../components/body/BodyworkStatus.vue'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 import { BASIC_SKILLS, ATTRS } from '../data/creation'
@@ -113,6 +114,8 @@ const sinkNow = computed(() => eng.body.sink())
             </div>
           </div>
         </div>
+        <p class="h mt">暫時狀態<Hint>身上現在有的暫時狀態與還剩多久。標「只對某某」的，只對那個人的檢定有效。</Hint></p>
+        <ConditionRows />
         <p class="h mt" data-sink-band>沉溺 {{ sinkNow?.value ?? 0 }}・{{ sinkNow?.band.name ?? '' }}<Hint title="這一段">這一段與前面每一段的得失在身體分頁的沉溺一欄，數字與名字都是引擎的。</Hint></p>
       </section>
 

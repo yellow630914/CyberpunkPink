@@ -9,7 +9,7 @@ import type { Actor, ActorId, ContentEntry, GameState, Kernel } from '../../core
 import { clone, deriveRng, isRecord } from '../../core'
 import type { Condition } from '../../core'
 import type { KnowRec, SceneDef, SceneRules } from './model'
-import { NO_DIE, SKILL_KIND, POSITION_KIND, DEFAULT_SCENE_RULES, knowOf, knownSkills, parseDie, partName } from './model'
+import { NO_DIE, SKILL_KIND, POSITION_KIND, DEFAULT_SCENE_RULES, knowOf, knownSkills, parseDice, parseDie, partName } from './model'
 import type { PartBonus, RevealKind, SceneCondEnv, SceneLike, TriggerEntry } from './skills'
 import { PASSIVE_KEYS, REVEALS, diceList, diceOk, mostSensitive, passiveExtraProblems, readPartBonus, readTriggers, sceneCondHolds, useOfScene, whenOf, whenProblems, withVs } from './skills'
 import { watchedNow } from './watch'
@@ -25,6 +25,8 @@ export type Axis = (typeof AXES)[number]
 export const AXIS_NAME: Record<Axis, string> = { relation: '關係', sense: '感官', body: '身體', costume: '扮相' }
 /** 「只掛軸」的技能：tag 寫軸的 id 或 common（不要求這個人有任何標籤；中文名不收，M4-night-resonance）。 */
 const AXIS_TAGS: readonly string[] = [...AXES, 'common']
+/** tag 是共通或軸（不是標籤）：看得到、學得到、在場景裡用得出來都不要求這個人有標籤（M7-small-1 IN4：sceneDefOf 當成沒有標籤）。 */
+export const isAxisTag = (tag: string): boolean => AXIS_TAGS.includes(tag)
 
 export const RESONANCE_KIND = 'night_resonance'
 
@@ -83,7 +85,7 @@ export function nightFieldProblems(e: Record<string, unknown>): string[] {
             if (!(keys as readonly string[]).includes(key)) p.push(`deep.${part}.${key}：只能寫 ${keys.join('、')}`)
             else if (key === 'fit' || key === 'initiative') {
               if (!isInt(x)) p.push(`deep.${part}.${key} 要是整數`)
-            } else if (parseDie(x) === null) p.push(`deep.${part}.${key} 要是骰（例：2d6、1d6、0）`)
+            } else if (parseDice(x) === null) p.push(`deep.${part}.${key} 要是骰（例：2d6、1d6、0）或骰的陣列（加起來，例：["1d6", "1d3"]）`)
           }
         }
       }
@@ -181,7 +183,8 @@ export function applyDeep(def: SceneDef, deep: unknown): SceneDef {
   if (!isRecord(deep)) return def
   const out: SceneDef = { ...def, on_use: { ...def.on_use }, link: def.link ? { ...def.link } : null }
   const use = isRecord(deep.on_use) ? deep.on_use : {}
-  const die = (v: unknown) => (v === undefined ? null : parseDie(v))
+  // 一個骰或骰的陣列（M7-small-1 IN2）
+  const die = (v: unknown) => (v === undefined ? null : parseDice(v))
   const mu = die(use.my_load)
   const tu = die(use.their_load)
   if (mu) out.on_use.my_load = mu

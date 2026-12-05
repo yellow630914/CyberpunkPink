@@ -37,9 +37,9 @@ def where(line, scope='contract'):
 class ContractEffects(unittest.TestCase):
     """BN15：改契約本身的三個效果。反引號的寫法從參數表自動認得（這幾條現在就會過，守住不要退回旗標 ct:*）。"""
 
-    def test_contract_rule(self):
-        r = clause('`contract_rule { op: add, rule: { kind: curfew, value: 23 } }`')
-        self.assertEqual(r.effects, [{'kind': 'contract_rule', 'op': 'add', 'rule': {'kind': 'curfew', 'value': 23}}])
+    def test_contract_term(self):
+        r = clause('`contract_term { op: add, rule: { kind: curfew, value: 23 } }`')
+        self.assertEqual(r.effects, [{'kind': 'contract_term', 'op': 'add', 'rule': {'kind': 'curfew', 'value': 23}}])
         self.assertEqual(r.problems, [])
 
     def test_order_state(self):

@@ -49,8 +49,8 @@ export const HOLD_EFFECT = 'contract_hold'
 export const RELEASE_EFFECT = 'contract_release'
 export const CONTRACT_CONDITION = 'contract'
 export const PENDING_CONDITION = 'order_pending'
-/** 改契約本身的效果（M7-engine-H BN15）：加減規矩、改一條指令的狀態、改主僕關係。效果的 contract_rule 和內容種類 contract_rule（規則表）是兩個登錄表，名字相同不衝突 */
-export const RULE_EFFECT = 'contract_rule'
+/** 改契約本身的效果（M7-engine-H BN15）：加減規矩、改一條指令的狀態、改主僕關係。規矩的效果叫 contract_term（M7-engine-I GH-4：和內容種類 contract_rule 規則表分開） */
+export const RULE_EFFECT = 'contract_term'
 export const ORDER_STATE_EFFECT = 'order_state'
 export const RELATION_EFFECT = 'contract_relation'
 
