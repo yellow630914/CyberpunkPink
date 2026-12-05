@@ -1552,3 +1552,4 @@
 - 2026-12-05（總指揮）：DATA-3 接續審定：24 個技能改寫完成；收下 battle.ts 把 attacked 傳給 skillEffects 的修正；看這邊♡的 lure 條件和合唱的條件列進引擎候補。M6-dress 測試拿掉自己掛的 style_tag 種類。
 - 2026-12-05（總指揮）：IMP-37 審定：SKIN 與事件條件的中文風格名改成 id，警告 339→234。
 - 2026-12-05（總指揮）：UI-STYLE-2 審定：介面改讀引擎的風格表；示範資料的中文風格名換成 id。
+- 2026-12-05（總指揮）：DOC-FIX-1 審定：ct_mod_tuning 上調校、ct_mod_cyberware 改用 cyber_install、ev_ad_recog_fan 改回 chain；另外兩件因 chain 只能一層，維持 event_seed。

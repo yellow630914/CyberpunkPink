@@ -6,7 +6,8 @@
 // 規格：CRAFTING 第 4～6 節；ITEMS 1.3、1.4 節；dev/adr/0019 P11、P16。
 
 import type { BlueprintEntry, ContentLookup, FittedPart, PartEntry, PartNeed, PartRef, ProductData, QuirkEntry } from '../content/product'
-import { AFFINITY_KEYS, partOf, partTypeName, partsOf, readProduct } from '../content/product'
+import { AFFINITY_KEYS, partOf, partTypeName, partsOf, readProduct, stackPart } from '../content/product'
+import type { ItemStack } from '../types'
 import { LEGALITIES } from '../content/kinds'
 import type { WeaponFx } from '../content/fx'
 import { partsFx, weaponFxProblems } from '../content/fx'
@@ -135,6 +136,25 @@ export function productOf(content: ContentLookup, bpId: string, data?: unknown):
     quirks,
     ...(fx ? { fx } : {}),
   }
+}
+
+/**
+ * 背包的一疊是什麼合法性（M7-small-9；條件 has_item 的 legal 讀它，dev/adr/0064）。照這個順序找，第一個找得到的算：
+ * 1. 物品（`item`）：那一筆的 legal。
+ * 2. 設計圖做成的成品（stack.id 是設計圖）：productOf 的 legal（設計圖與每個零件裡最嚴的；全生體一律 free）。
+ * 3. 零件：stackPart（內嵌的未登錄零件照它自己寫的，內容的零件照內容）。
+ * 4. 其餘背包種類（構裝、SKIN、快駭）：那一筆的 legal 是字串才算；快駭逐級的陣列（不知道這一疊是哪一級）不算。
+ * 都不是、或不是 LEGALITIES 的值：undefined（對不上任何合法性）。
+ * 物品、設計圖、零件沒寫 legal 的，存進登錄表時已經補了暫定值（provisional.ts 的 PROVISIONAL_LEGAL；dev/adr/0035），這裡讀到的一定有值。
+ */
+export function stackLegal(content: ContentLookup & Partial<Pick<ContentRegistry, 'bagEntry'>>, stack: ItemStack): string | undefined {
+  const ok = (v: unknown): string | undefined => ((LEGALITIES as readonly unknown[]).includes(v) ? (v as string) : undefined)
+  const item = content.get<{ id: string; legal?: unknown }>('item', stack.id)
+  if (item) return ok(item.legal)
+  if (content.has('blueprint', stack.id)) return ok(productOf(content, stack.id, stack.data)?.legal)
+  const part = stackPart(content, stack)
+  if (part) return ok(part.legal)
+  return ok((content.bagEntry?.(stack.id)?.entry as { legal?: unknown } | undefined)?.legal)
 }
 
 /** slotProblems 的回傳：problems 是不能放的原因（一條一句，寫給玩家看）；overspec 是「可以放，但高設計圖一級，是超規」。 */

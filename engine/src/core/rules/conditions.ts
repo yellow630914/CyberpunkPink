@@ -11,6 +11,8 @@ import { segmentOf, segmentWeekdayOf } from '../util/time'
 import type { StatRegistry } from './stats'
 import { contentAllowed } from '../state/saveRules'
 import { contentTagName } from './versions'
+import { LEGALITIES, LEGALITY_NAMES } from '../content/kinds'
+import { stackLegal } from './product'
 
 export interface Condition {
   kind: string
@@ -138,7 +140,14 @@ function conditionTextProblems(text: unknown): string[] {
   return typeof text === 'string' && text.trim() && Array.from(text).length <= CONDITION_TEXT_MAX ? [] : [`text 要是非空字串，最多 ${CONDITION_TEXT_MAX} 字（給玩家看的說明句）`]
 }
 
-export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<ContentRegistry, 'get'> & Partial<Pick<ContentRegistry, 'bagEntry'>>): void {
+/** has_item 的 legal（M7-small-9）：一個合法性、或合法性的陣列（至少一個）→ 合法性的清單；格式不對是 undefined。 */
+function legalListOf(raw: unknown): string[] | undefined {
+  const isLegal = (x: unknown): x is string => (LEGALITIES as readonly unknown[]).includes(x)
+  if (isLegal(raw)) return [raw]
+  return Array.isArray(raw) && raw.length > 0 && raw.every(isLegal) ? [...raw] : undefined
+}
+
+export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<ContentRegistry, 'get' | 'has'> & Partial<Pick<ContentRegistry, 'bagEntry'>>): void {
   // flag、counter 的說明句不露內部的鍵（dev/adr/0022 F10）：寫了 text 就用它（給玩家看的那一句），沒寫用通用的句子
   reg.register<Condition & { key: string; eq?: FlagValue; text?: string }>({
     kind: 'flag', owner: 'core',
@@ -202,13 +211,16 @@ export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<Co
     describe: (c) => `要開著內容篩選的「${contentTagName(c.tag)}」`,
   })
 
-  // has_item：id（那一種東西）或 tag（物品或設計圖的 tags 裡有這個字的任何東西；M4-followups-2 第 11 項）；兩個都寫要兩個都對上。min 是件數（沒寫 1）
-  reg.register<Condition & { id?: string; tag?: string; min?: number }>({
+  // has_item：id（那一種東西）、tag（物品或設計圖的 tags 裡有這個字的任何東西；M4-followups-2 第 11 項）、
+  // legal（合法性是這一個、或陣列裡任一個的東西：物品、設計圖做成的成品、零件、其餘背包種類，照 stackLegal；M7-small-9，dev/adr/0064）。
+  // 至少寫一個；寫了的全部要對上。min 是件數（沒寫 1）
+  reg.register<Condition & { id?: string; tag?: string; legal?: string | string[]; min?: number }>({
     kind: 'has_item', owner: 'core',
     validate: (raw) => [
-      ...(raw.id === undefined && raw.tag === undefined ? ['要有物品的 id，或物品標籤 tag'] : []),
+      ...(raw.id === undefined && raw.tag === undefined && raw.legal === undefined ? ['要有物品的 id、物品標籤 tag，或合法性 legal'] : []),
       ...(raw.id !== undefined && typeof raw.id !== 'string' ? ['id 要是物品的 id'] : []),
       ...(raw.tag !== undefined && !(typeof raw.tag === 'string' && raw.tag) ? ['tag 要是物品標籤'] : []),
+      ...(raw.legal === undefined || legalListOf(raw.legal) ? [] : [`legal 要是合法性（${LEGALITIES.join('、')}）其中一個，或它們的陣列（至少一個）`]),
     ],
     test: (c, { state }) => {
       const tagged = (id: string): boolean => {
@@ -219,11 +231,25 @@ export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<Co
         }
         return false
       }
-      return state.inventory.reduce((n, s) => ((c.id === undefined || s.id === c.id) && tagged(s.id) ? n + s.qty : n), 0) >= (c.min ?? 1)
+      const legals = c.legal === undefined ? undefined : legalListOf(c.legal) ?? []
+      const legalOk = (s: (typeof state.inventory)[number]): boolean => {
+        if (!legals) return true
+        const l = content ? stackLegal(content, s) : undefined
+        return l !== undefined && legals.includes(l)
+      }
+      return state.inventory.reduce((n, s) => ((c.id === undefined || s.id === c.id) && tagged(s.id) && legalOk(s) ? n + s.qty : n), 0) >= (c.min ?? 1)
     },
     describe: (c) => {
+      const legals = c.legal === undefined ? undefined : legalListOf(c.legal)
+      const legalName = legals ? legals.map((l) => LEGALITY_NAMES[l as keyof typeof LEGALITY_NAMES] ?? l).join('或') : undefined
       // 名字：背包種類（物品、零件、構裝、SKIN、快駭；M7-engine-D）先找，再找設計圖
-      const what = c.id !== undefined ? ((content?.bagEntry?.(c.id)?.entry ?? content?.get('item', c.id) ?? content?.get('blueprint', c.id)) as { name?: string } | undefined)?.name ?? c.id : `帶「${c.tag}」標籤的東西`
+      const name = c.id !== undefined ? ((content?.bagEntry?.(c.id)?.entry ?? content?.get('item', c.id) ?? content?.get('blueprint', c.id)) as { name?: string } | undefined)?.name ?? c.id : undefined
+      // 「違禁的手槍」「帶「light」標籤、違禁的東西」「許可或違禁的東西」
+      const what = name !== undefined
+        ? `${legalName ? `${legalName}的` : ''}${name}`
+        : c.tag !== undefined
+          ? `帶「${c.tag}」標籤${legalName ? `、${legalName}` : ''}的東西`
+          : `${legalName ?? ''}的東西`
       return `要有${c.min !== undefined && c.min > 1 ? ` ${c.min} 件` : ''}${what}`
     },
   })

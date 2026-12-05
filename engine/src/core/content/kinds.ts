@@ -189,6 +189,8 @@ export interface ActionKindEntry extends ContentEntry {
 export const ITEM_CATEGORIES = ['weapon', 'armor', 'clothing', 'accessory', 'consumable', 'drug', 'ammo', 'tool', 'part', 'blueprint', 'cargo', 'misc', 'toy'] as const
 /** 合法性（LIFE 3.1 節）：自由、登記、許可、違禁。 */
 export const LEGALITIES = ['free', 'register', 'permit', 'banned'] as const
+/** 合法性的中文名（LIFE 3.1 節；條件 has_item 的說明句用，M7-small-9）。 */
+export const LEGALITY_NAMES: Readonly<Record<(typeof LEGALITIES)[number], string>> = { free: '自由', register: '登記', permit: '許可', banned: '違禁' }
 /** 無人機的種類（COMBAT_SYSTEM 9.1 節；ITEMS 3.2 節）：攻擊、護盾、偵察、醫療、干擾。features/summons 的 DroneKind 就是它。 */
 export const DRONE_KINDS = ['attack', 'shield', 'scout', 'medic', 'jammer'] as const
 /**

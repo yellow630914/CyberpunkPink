@@ -3363,7 +3363,7 @@
 - **類型**：麻煩；權重 2；重複間隔 7 天。
 - **開場**：靜室的技師已經收到單子，把一片寫著「忠犬」的調校放在托盤上，鑰匙欄填的是持約人的名字。她看了你一眼，說可以先喝杯水再躺上去。
 - **選項**：
-  - 照裝（不擲）：`flag { key: ct:tuning_loyal_dog, value: true }`（調校「忠犬」上身，鑰匙在持約人手上）；滿意 +5；`bridge { param: docility, amount: 1 }`。
+  - 照裝（不擲）：`tuning { id: tn_loyal_dog, locked_by: $a }`（調校「忠犬」上身，鑰匙在持約人手上，也就是 `$a`；忠犬的對象是鑰匙在誰手上的那一位，ADR 0059；DOC-FIX-1，原本寫旗標 ct:tuning_loyal_dog）；滿意 +5；`bridge { param: docility, amount: 1 }`。
   - 自己動手腳，裝了但不生效（義體學 19）：成功：調校看起來在，實際不生效，`flag { key: ct:tuning_faked, value: true }`；失敗：滿意 −15，`contract_term { op: add }`（持約人加一條規矩；沒指定哪一條，照效果的預設加宵禁晚上十點，已經有宵禁時落空）。
   - 拜託技師替你動手腳（交涉 16）：成功：調校看起來在，實際不生效，`flag { key: ct:tuning_faked, value: true }`；失敗：滿意 −15，`contract_term { op: add }`（持約人加一條規矩；沒指定哪一條，照效果的預設加宵禁晚上十點，已經有宵禁時落空）。
   - 拖到期限的最後一刻（表演 13）：成功：`order_state { to: delay, hours: 24 }`（期限多拖一天的寬限）；失敗：滿意 −5，`order_state { to: forced }`（指令改成強制）。
@@ -3374,7 +3374,8 @@
 - **類型**：麻煩；權重 2；重複間隔 7 天。
 - **開場**：診所的醫生把一條新的手臂接到托架上，標籤寫著持約人的公司。授權鎖的綠燈亮著，說明書上第一行是「本產品的使用權屬於登記人」。
 - **選項**：
-  - 照換（不擲）：`flag { key: ct:holder_cyber, value: true }`（換上持約人公司的一件義體，不超過這一區的等級，授權鎖在持約人手上）；滿意 +5。
+  - 照換，持約人是企業（不擲，`need: contract { side: bound, holder_kind: corp }`、`show_locked: false`）：`cyber_install { blueprint: cyb_m2_prosthetic_arm, lock: { kind: contract } }`（換上星旗的 M2 義臂，授權鎖是契約的鎖；DOC-FIX-1，原本寫旗標 ct:holder_cyber，設計圖照持約人那一家挑，見 DOC-EV6 BR12）；滿意 +5。
+  - 照換，持約人不是企業（不擲，`need: not contract { side: bound, holder_kind: corp }`、`show_locked: false`）：`cyber_install { blueprint: cyb_cat_paw_mod2, lock: { kind: contract } }`（換上無宿眾的貓之手 改二，授權鎖是契約的鎖；DOC-FIX-1）；滿意 +5。
   - 要醫生把舊的留給你（交涉 13）：成功：`flag { key: ct:old_cyber_kept, value: true }`（舊義體也拿回來）；失敗：醫生說單子上沒寫。
   - 請醫生在授權鎖上留一個後門（義體學 19）：成功：`flag { key: ct:cyber_backdoor, value: true }`（留了後門，之後一條脫身的路）；失敗：滿意 −15，`cyber_lock { slot: arm, on: true, hours: 24 }`。
 - **篩選**：`contract_dom`。

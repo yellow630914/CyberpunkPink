@@ -39,7 +39,7 @@
 - **選項**：
   1. 和他合照、簽名，然後走人（表演 13）。大成功：豔名 +3、現金 +80（他硬塞的打賞）；成功：豔名 +2；失敗：他跟著你走了一整條街，時間 +1；大失敗：他偷拍的照片流到帶子街，豔名 +3、旗標 `leaked_snap`。
   2. 問他在哪裡買到那捲帶子（街頭直覺 13）。成功：一則傳聞（誰在轉賣你的帶子），旗標 `tape_reseller`；失敗：他以為你在調情，`$a` 的親密度 +2（原本是整件再來一次的 chain 指向自己；事件只能連一層，近似成不再來一次，暫定；AUDIT-events E23）。
-  3. 答應他（誘惑 10）。大成功：現金 +200、豔名 +2、`roster_add { who: $a }`；成功：豔名 +2、`$a` 的親密度 +5；失敗：他臨陣退縮，跑掉了；大失敗：他帶了朋友來，`event_seed { id: ev_ad_recog_honey_sister }`（那一件的「三個人」版本放回候選；一個選項不能同時有指示與成人場景）。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  3. 答應他（誘惑 10）。大成功：現金 +200、豔名 +2、`roster_add { who: $a }`；成功：豔名 +2、`$a` 的親密度 +5；失敗：他臨陣退縮，跑掉了；大失敗：他帶了朋友來，`chain { event: ev_ad_recog_honey_sister }`（接那一件的「三個人」版本；ADR 0060：chain 可以和場景寫在同一個選項，場景沒開時馬上接，DOC-FIX-1）。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
 - **版本**：選項 3：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [female, futa] } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 3 在有新增這個 role 的版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：對象的性別照第 5 條改抽。
 
