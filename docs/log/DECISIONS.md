@@ -1469,3 +1469,4 @@
 - 2026-12-05（總指揮）：DOC-EV2 審定 BN1～BN18；引擎項目開 M7-engine-H（engine-G 之後），BN10 優先；DOC-EV3 等空位。
 - 2026-12-05（總指揮）：NS-FOLLOW-1 審定 NF1～NF6；INTIMATE_PARTS 搬回引擎排小單。
 - 2026-12-05（總指揮）：M7-engine-G 審定 GG-1～12；GG-10 收尾效果改當下生效（BN3 定案），GG-8 併進 M7-engine-H。
+- 2026-12-05（總指揮）：NPC-GEN-1 審定 Q1～Q14；派 UI-NPC-LOOK-1；排 DOC-NPC-1（Q2/3/5/9/10/12）與 NPC-FOLLOW-1（GG-6 chaser、GG-9 cast.pick）。
