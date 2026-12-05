@@ -532,7 +532,7 @@ def parse_options(cell: str):
     return out, bad, skipped, grouped
 
 
-def do_blueprint(c: Ctx, row: Row, wclass=None) -> None:
+def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
     sec = sec_no(row.h3)
     if row.h2 and sec_no(row.h2) in ('12', '13'):
         sec = '3.1' if id_of(row.get('id')).startswith('cyb_') else ('3.2' if id_of(row.get('id')).startswith('wpn_') else '3.3')
@@ -547,7 +547,11 @@ def do_blueprint(c: Ctx, row: Row, wclass=None) -> None:
     legals = per_grade(row.get('合法'), n, lambda x: MAP['legal'].get(re.split(r'[，,（(]', x)[0].strip())) if row.get('合法') else None
     brand = brand_of(row.get('牌子')) if row.get('牌子') else None
     req, bad1 = parse_needs(row.get('必要的槽'))
-    opt, bad2 = parse_options(row.get('選配'))
+    opt, bad2, skip2, grouped2 = parse_options(row.get('選配'))
+    if skip2:
+        c.u('blueprint', sid, 'field-mismatch', row.line, '；'.join(skip2), '選配寫的內藏槽、藏匿艙不是零件類型，引擎的 optional 沒有這種槽；不寫進 optional（其餘的選配照寫）')
+    if grouped2:
+        c.u('blueprint', sid, 'ambiguous', row.line, txt(row.get('選配')), '選配有「A＋B」成組的寫法，引擎的 optional 沒有成組；拆成各自一個槽')
     for i in range(n):
         eid = ids[i]
         e: dict = {'id': eid, 'kind': kind, 'name': names[i], '_raw': {}, '_miss': {}}
@@ -565,21 +569,34 @@ def do_blueprint(c: Ctx, row: Row, wclass=None) -> None:
             e['require'] = req
         else:
             e['_raw']['必要的槽'] = txt(row.get('必要的槽'))
-            e['_miss']['require'] = '必要的槽寫的詞對不上零件類型：' + '、'.join(bad1)
+            e['_miss']['require'] = '必要的槽寫的詞對不上零件類型（引擎的槽沒有「A或B」）：' + '、'.join(bad1)
         if not bad2:
             e['optional'] = opt
         else:
             e['_raw']['選配'] = txt(row.get('選配'))
-            e['_miss']['optional'] = '選配寫的詞不是零件類型（智慧套件、神經連結…沒有對照）：' + '、'.join(bad2)
+            e['_miss']['optional'] = '選配寫的詞不是零件類型，也不是智慧套件、神經連結、內藏槽、藏匿艙：' + '、'.join(bad2)
         if n > 1:
             e['_series'] = sid
         if kind == 'weapon':
             sz = num(row.get('大小'))
             if sz is not None:
                 e['size'] = sz
+            wv = num(row.get('重量'))
+            if wv is not None:
+                e['weight'] = wv
+            cw = head(row.get('帶在哪裡'))
+            if cw in MAP['carry']:
+                e['carry'] = MAP['carry'][cw]
+            elif cw:
+                c.u('blueprint', eid, 'dict-miss', row.line, cw, '帶在哪裡的詞不是 主武器、副武器、近戰，carry 不寫')
             if wclass:
                 e['class'] = wclass
+            elif wname:
+                e['_raw']['武器類'] = wname
         elif kind == 'armor':
+            sz = num(row.get('大小'))
+            if sz is not None:
+                e['size'] = sz
             av = num(row.get('護甲'))
             if av in (0, 1):
                 e['armor'] = av
@@ -603,6 +620,11 @@ def do_blueprint(c: Ctx, row: Row, wclass=None) -> None:
                 e['slot'] = slot
             else:
                 e['_raw']['部位'] = txt(row.get('部位'))
+            inv = head(row.get('侵入度'))
+            if inv in MAP['invasiveness']:
+                e['invasiveness'] = MAP['invasiveness'][inv]
+            elif inv:
+                c.u('blueprint', eid, 'dict-miss', row.line, inv, '侵入度的詞不是 表層、一般、侵入、重度、極限，invasiveness 不寫')
             sc = num(row.get('沉溺'))
             if sc is not None:
                 e['sink_cost'] = sc

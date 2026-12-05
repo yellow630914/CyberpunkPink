@@ -16,14 +16,14 @@
 ## 二、驗證
 
 - `python3 tools/docs/check.py`：0 個問題。
-- `cd tools/import && python3 -I items.py`：vehicle 進包 12 → **15**（三筆二手車讀到）；unresolved 10 → 7；quickhack 仍 19 筆 partial（工具還不讀對象、需要、效果碼，見 AA1）；mech_weapon 仍 1 筆 partial（見 AA5）；position 讀得到體位一覽但仍標 partial（工具還不認 id 欄，見 AA2）；vehicle_mod、vehicle_shop 在 `skipped`（工具沒有轉換器，見 AA6）。沒動 `tools/`（IMP-15 在改）。
+- `cd tools/import && python3 -I items.py`：vehicle 進包 12 → **15**（三筆二手車讀到）；unresolved 10 → 7；quickhack 仍 19 筆 partial（工具還不讀對象、需要、效果碼，見 AA1）；mech_weapon 仍 1 筆 partial（見 AA5）；position 現在 0 筆（工具認表頭的前三欄是「體位、開放的技能、人數」，加了 id 欄後整張表被略過，見 AA2）；vehicle_mod、vehicle_shop 在 `skipped`（工具沒有轉換器，見 AA6）。沒動 `tools/`（IMP-15 在改）。
 
 ## 三、問題（AA1 起）
 
 | 編號 | 問題 | 選項與建議 |
 |---|---|---|
 | AA1 | 前因：快駭的 對象、需要、效果碼、各級蓋掉 四欄已在 ITEMS 11.9 的每一張表。後果：`items.py` 的 `do_quickhack` 還不讀，19 筆全是 partial（缺 `target`、`do`；`legal`、`price` 還當單一值）。 | 工具讀這四欄（`target`、`needs`、`do`、`by_grade`），`legal`、`price` 寫逐級陣列（欄位表已收）。交 IMP-15。 |
-| AA2 | 前因：體位一覽現在有 `id`、解鎖技能 id、部位 id 對照。後果：工具 `position_partial` 還說沒有 id；夜課技能的表沒有 id 欄，解鎖技能 id 是新取的，之後匯夜課技能時要對得上。 | (a) 工具讀 id 欄與「部位 id」那一條；夜課技能之後照 `nt_<分支>_<名>_<階>` 取 id（建議）；(b) 在 64 個技能表各加 id 欄，約 64 列。 |
+| AA2 | 前因：體位一覽現在有 `id`、解鎖技能 id、部位 id 對照。後果：工具 `position_partial` 的表頭比對對不上新表頭，整張表被略過（0 筆）；夜課技能的表沒有 id 欄，解鎖技能 id 是新取的，之後匯夜課技能時要對得上。 | (a) 工具讀 id 欄與「部位 id」那一條；夜課技能之後照 `nt_<分支>_<名>_<階>` 取 id（建議）；(b) 在 64 個技能表各加 id 欄，約 64 列。 |
 | AA3 | 前因：機甲的「駭鏈路」有神經與控制兩版，施放時選。後果：DATA 7.5 寫效果 `hack.mech_link` 有 `modes`，但引擎參數表 `hack.mech_link` 只有 `amount`，所以我只寫了神經版的效果碼，控制版（不能換檔，`mech_link_jam`）沒有效果碼，只在說明。 | (a) 架構師給 `hack.mech_link` 加 `modes`（建議，DATA 已這樣寫）；(b) 拆成兩支 id（`cs_hack_link`、`cs_hack_link_ctrl`），控制版用現有的 `status`。 |
 | AA4 | 前因：機甲三支快駭原本沒有牌子、級、價。後果：我借同類的列：駭鏈路借「白噪」（聖堂、RAM 5、追蹤 +4，補 I 級價 220）、鎖槍借「鎖槍」、機甲版推檔借「推檔」。另外沒寫 `mech_firewall`（預設 15）。 | (a) 先照這組，平衡時調（建議）；(b) 使用者指定牌子與價。 |
 | AA5 | 前因：霰彈砲傷害欄補了傷害類型（每段都寫）。後果：`do_mech_weapon` 的句型只認「N d6（距離 a～b）／M d6（c 以上）」不帶類型，現在讀不到 dice 與 type，這一筆仍 partial，`mf_paladin_3、4` 的出廠武裝引用仍會報。構裝「懺悔」（11.2）是同樣句型但神經類，沒改。 | 工具的句型加可選的傷害類型字（每段一個，沒寫的取前一段）。建議。若要避開，可把傷害欄改成「5d6／3d6」、類型另開一欄，但會動全表。 |
