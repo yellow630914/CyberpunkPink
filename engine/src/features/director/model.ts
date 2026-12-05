@@ -472,19 +472,28 @@ function requiresOk(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state
 }
 
 /**
- * 這件事的代號有幾組候選（M7-engine-H BN14；dev/adr/0054 第三節）：問掛點 director.bind（回答可以是一組或幾組），每一組再疊上觸發點 where 的代號（同名時 where 的蓋掉）；
- * 沒有人回答就只有 where 的那一組。照順序試，requires 過得了的第一組就是這件事的代號。
+ * 這件事的代號有幾組候選（M7-engine-H BN14、BO7；dev/adr/0054 第三節）：問掛點 director.bind。
+ *   回答是陣列：幾組候選（管那個範圍的功能答；contract 答 contract）；所有陣列回答的候選照順序接起來。
+ *   回答是一個物件：底子（發那個觸發點的功能答；world 在自己的觸發點答那一區的主要勢力 { faction }），疊在每一組候選的底下（後答的蓋掉先答的）。
+ *   每一組 ＝ 底子 → 候選 → 觸發點 where 的代號（後面的蓋掉前面同名的）。沒有任何候選就只有「底子 ＋ where」那一組。
+ * 照順序試，requires 過得了的第一組就是這件事的代號。
  */
 export function bindCandidates(k: Pick<Kernel, 'hooks'>, state: GameState, scope: string, point: string, where: Record<string, unknown> | undefined, e: EventEntry): Tokens[] {
   const base = tokensOf(where) ?? {}
-  const out: Tokens[] = []
+  let under: Tokens = {}
+  const alts: Tokens[] = []
   for (const { result } of k.hooks.run('director.bind', { state, scope, point, ...(where ? { where: clone(where) } : {}), event: e })) {
-    for (const alt of Array.isArray(result) ? result : [result]) {
-      const t = tokensOf(alt)
-      if (t) out.push({ ...t, ...base })
+    if (Array.isArray(result)) {
+      for (const alt of result) {
+        const t = tokensOf(alt)
+        if (t) alts.push(t)
+      }
+    } else {
+      const t = tokensOf(result)
+      if (t) under = { ...under, ...t }
     }
   }
-  return out.length > 0 ? out : [base]
+  return (alts.length > 0 ? alts : [{}]).map((alt) => ({ ...under, ...alt, ...base }))
 }
 
 export interface EligibleOpts {

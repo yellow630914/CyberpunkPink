@@ -1478,3 +1478,5 @@
 - 2026-12-05（總指揮）：DOC-EV3 審定 BO1～BO13：BO4、BO10 併進 engine-H，BO5 交 IMP-26 優先，BO13 的刪除改用別的方式實現（交 DOC-EV4）。
 - 2026-12-05（總指揮）：選項的 `need:` 統一寫在括號裡（檢定後、逗號隔開），照 EVENTS_CITY 現有 58 處；IMP-26 讓轉換器讀它、讀不懂報錯。`chain_only` 寫在事件屬性行。
 - 2026-12-05（總指揮）：DOC-NPC-2 審定：半機娘服裝排物品小單；舊港風格改讀 DISTRICTS 交 IMP-26；EVENTS_CITY 兩處高訂交 DOC-EV4。
+- 2026-12-05（文件代理）：DOC-EV4 停在 ADULT_EVENTS「六、穿出門」結尾：做完 DOC-EV3 審定補件（BO6 打工段三件、BO13 不刪改拆）、EVENTS_CITY 兩處高訂、ADULT_EVENTS 第一～六節（292 處，逐列記在 [DOC-EV4](../../dev/work/DOC-EV4.md) 第 3 節）；ADULT 進包 0 → 54 件，第一～六節剩下的 20 件只差豔名帶區 id；第七～十一節、LURE_EVENTS、DEFEAT_EVENTS 沒有動。BP1（已定案）～BP15 待審。
+- 2026-12-05（總指揮）：DOC-EV4 審定 BP1～BP15；BP2、BP10 交 IMP-26A，BP3、BP8、BP13 排 M7-engine-I，BP6 併物品小單。

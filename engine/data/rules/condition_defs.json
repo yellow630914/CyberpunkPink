@@ -1328,6 +1328,26 @@
     "approx": "「一檔的量」暫定為 −1，等平衡。出處：EVENTS 2.4.1；COMMISSION_TEMPLATES 的 target_drunk；IMP-19"
   },
   {
+    "id": "cd_whisper",
+    "name": "枕邊話",
+    "text": "在床上問到的一件事：下一次對那個人的調查或交涉 +2（說悄悄話給的，只對同場的那個人）",
+    "once": [
+      {
+        "check": {
+          "skills": [
+            "investigate",
+            "negotiate"
+          ]
+        },
+        "amount": 2
+      }
+    ],
+    "duration": {
+      "days": 7
+    },
+    "approx": "「那次」→ 下一次（7 天內）；只對那個人由效果的 vs 給（M7-DD7，GNS-1）"
+  },
+  {
     "id": "habit",
     "name": "習慣",
     "text": "暫時的習慣：一週內那個傾向標籤視為「有」，那一類的蠱惑與事件權重 ×2，定力 −1；一週後消退",

@@ -1,6 +1,6 @@
 // M7-data-params 的驗收（dev/work/M7-data-params.md；engine/schemas/README.md「參數表」；不變式 1473）。
 // 每一種事件的效果、戰鬥的效果、條件各一張參數表（engine/data/schemas/params/<of>/<kind>.json），世界編輯器的子編輯器照它畫表單。
-// M7-engine-followups-2 第 6 項：例子在「有內容的世界」裡驗（CORE_PACK 加下面的 PARAM_WORLD，EffectCtx 帶 content）；
+// M7-engine-followups-2 第 6 項：例子在「有內容的世界」裡驗（CORE_PACK 加 PARAM_WORLD（./paramWorld.ts），EffectCtx 帶 content）；
 // 例子引用的內容 id（拍賣行、店、設計圖、街區、機甲骨架……）要在 CORE_PACK 或 PARAM_WORLD 裡，新的就一起加進 PARAM_WORLD（engine/schemas/README.md「參數表」）。
 // 要執行時的狀態才過得了的種類（STATEFUL：那個人要正派在外面、手上要有委託）只准剩下那一句。
 
@@ -8,11 +8,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import type { ContentPack, EffectCtx, ParamOf, ParamTable } from '../../src'
+import type { EffectCtx, ParamOf, ParamTable } from '../../src'
 import { CONDITION_GROUPS, PARAM_DISCRIMINATOR, PARAM_OF, kindCatalog, paramIndex, paramTableProblems } from '../../src'
 import { allFeatures } from '../../src/features'
 import { makeGame } from '../../src/testkit'
 import { CORE_PACK } from '../../data'
+import { PARAM_WORLD } from './paramWorld'
 
 const DIR = fileURLToPath(new URL('../../data/schemas/params', import.meta.url))
 
@@ -29,12 +30,13 @@ function readTables(): Array<{ of: ParamOf; file: string; name: string; table: u
   return out
 }
 
-import { PARAM_WORLD } from './paramWorld'
 
 /** 要執行時的狀態才過得了的效果：例子只准剩下這一句（格式另外都要對）。 */
 const STATEFUL: Record<string, RegExp> = {
   'effect:away_trouble': /現在沒有派在外面$/,
   'effect:scout_reveal': /手上沒有進行中的委託/,
+  // vs 要是存檔裡的角色（M7-DD7，GNS-1；例子寫的 npc_lian 在這個世界不是角色）
+  'effect:condition': /vs：查不到 \S+ 這個角色$/,
 }
 
 const fullGame = () => makeGame({ features: allFeatures(), content: [CORE_PACK] } as never).game

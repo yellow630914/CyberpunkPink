@@ -13,7 +13,7 @@ import type { Actor, Change, FormFields, FormOut, GameState, Kernel, NewPersonAn
 import { DC_TIERS, clone, isRecord, meterOf, toMinutes } from '../../core'
 import { generateNpc, takenNames } from './generate'
 import { DEAL_FAIL, DEAL_SUCCESS, dealRefDc, dealRowFields } from './interact'
-import { newsOf } from './life'
+import { untoldNewsOf } from './life'
 import { lifeRules } from './lifeRules'
 import { MEMORY_MERGE_QUEUE, MERGE_FORM, memoriesOf } from './memory'
 import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, readNpcs } from './model'
@@ -45,13 +45,8 @@ export function needsFlavor(k: Kernel, state: GameState, id: string): boolean {
 }
 
 /** 還沒寫過的近況：晚於 actor.ext.npc_news.upto 的那幾則（沒有 npc_news 是全部）。 */
-export function untoldNews(state: GameState, id: string): ReturnType<typeof newsOf> {
-  const all = newsOf(state, id)
-  const got = state.actors[id]?.ext.npc_news
-  const upto = isRecord(got) && isRecord(got.upto) ? (got.upto as { day: number; hour: number; minute: number }) : null
-  if (!upto) return all
-  const at = toMinutes(upto as Parameters<typeof toMinutes>[0])
-  return all.filter((x) => toMinutes(x.at) > at)
+export function untoldNews(state: GameState, id: string): ReturnType<typeof untoldNewsOf> {
+  return untoldNewsOf(state, id)
 }
 
 /** 要不要在「認識」這一份報告上宣告填表：第一次認識生成的人 → flavor_roster；又見到而且有新的近況 → npc_news。 */

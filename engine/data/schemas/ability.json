@@ -1173,6 +1173,58 @@
             "label": "給衍生數值",
             "help": "每一項是數字，或 { amount?, per_tier?, min?, max? }。"
           }
+        },
+        "on": {
+          "type": "string",
+          "enum": [
+            "scene_end"
+          ],
+          "x-cpp": {
+            "label": "什麼時候做",
+            "help": "scene_end：一場成人場景結束時，主角裝著這個技能就做一次。M7-DD7。",
+            "labels": {
+              "scene_end": "成人場景結束"
+            }
+          }
+        },
+        "do": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "x-cpp": {
+              "label": "一筆效果",
+              "widget": "json"
+            }
+          },
+          "x-cpp": {
+            "label": "一定做的效果",
+            "help": "落在主角；整個字串是 $with 的換成這一場的對象、$pc 換成主角。"
+          }
+        },
+        "fit_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "契合到多少",
+            "help": "和對象的契合到了這個值才另外做 fit_do（合拍是 60）。和 fit_do 一起寫。"
+          }
+        },
+        "fit_do": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "x-cpp": {
+              "label": "一筆效果",
+              "widget": "json"
+            }
+          },
+          "x-cpp": {
+            "label": "契合到了才做的效果",
+            "help": "同 do。"
+          }
         }
       },
       "x-cpp": {
@@ -2577,6 +2629,42 @@
       },
       "net": null,
       "opinion": null
+    },
+    {
+      "id": "sk_demo_daily3",
+      "name": "示範daily3",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "daily",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": null,
+      "net": null,
+      "opinion": null,
+      "daily": {
+        "kind": "whisper",
+        "on": "scene_end",
+        "do": [
+          {
+            "kind": "condition",
+            "id": "cd_whisper",
+            "vs": "$with"
+          }
+        ],
+        "fit_min": 60,
+        "fit_do": [
+          {
+            "kind": "npc_news",
+            "npc": "$with",
+            "tell": true
+          }
+        ]
+      }
     }
   ],
   "$defs": {

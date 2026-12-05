@@ -19,7 +19,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 from lib import md, pack, schema  # noqa: E402
-from lib.ev_clauses import build_rules, parse_clause, parse_scene  # noqa: E402
+from lib.ev_clauses import build_rules, directive_problems, parse_clause, parse_scene  # noqa: E402
+from lib.ev_cast import merge_versions, parse_cast, split_versions  # noqa: E402
+from lib.ev_cond import CondError, parse_cond  # noqa: E402
 from lib.ev_lang import LangError, norm, split_top, to_int  # noqa: E402
 from lib.ev_names import Names  # noqa: E402
 from lib.ev_parse import Item, items_of, raw_events, split_levels, split_option  # noqa: E402
@@ -31,7 +33,30 @@ DOCS = [  # 順序：LURE → ADULT → CITY（import-plan 第 8 節）
     ('ADULT', 'docs/content/ADULT_EVENTS.md'),
     ('CITY', 'docs/content/EVENTS_CITY.md'),
 ]
-ALREADY = {'event_cm'}  # IMP-19 已轉的委託副本內四件（commission_events.py）
+def legacy_ids() -> set:
+    """IMP-19 已轉的委託副本內四件（commission_events.py；dict/commission_events.json 的 events[].id）。BN11：events.py 不再轉同 id，保留 IMP-19 的版本。"""
+    d = json.load(open(os.path.join(HERE, 'dict', 'commission_events.json'), encoding='utf-8'))
+    return {x['id'] for x in d['events']}
+
+
+def legacy_diff(shadow: dict, legacy: dict) -> dict:
+    """同 id 兩個轉法（IMP-19 手寫字典、IMP-26A 通用）的文字差異：開場與每個選項的字。"""
+    out: dict = {}
+    if shadow.get('text') != legacy.get('text'):
+        out['text'] = {'IMP-19': legacy.get('text'), 'IMP-26A': shadow.get('text')}
+    a = [o.get('text') for o in shadow.get('options', [])]
+    b = [o.get('text') for o in legacy.get('options', [])]
+    if a != b:
+        out['options'] = {'IMP-19': b, 'IMP-26A': a}
+    ja = [json.dumps({k: v for k, v in o.items() if k not in ('id', 'text')}, ensure_ascii=False, sort_keys=True) for o in shadow.get('options', [])]
+    jb = [json.dumps({k: v for k, v in o.items() if k not in ('id', 'text')}, ensure_ascii=False, sort_keys=True) for o in legacy.get('options', [])]
+    if ja != jb:
+        out['option_effects'] = {'IMP-19': [json.loads(x) for x in jb], 'IMP-26A': [json.loads(x) for x in ja]}
+    for k in ('triggers', 'where', 'category', 'weight', 'requires'):
+        if shadow.get(k) != legacy.get(k):
+            out.setdefault('fields', {})[k] = {'IMP-19': legacy.get(k), 'IMP-26A': shadow.get(k)}
+    return out
+
 
 
 def _prob(un: list, ev_id: str, line: int, p: dict) -> None:
@@ -39,15 +64,34 @@ def _prob(un: list, ev_id: str, line: int, p: dict) -> None:
 
 
 def _check_of(label: str, names: Names):
-    """括號裡的 (skill DC)、付現金 N、需要…；回 (標籤, check, cost, problems)。"""
+    """括號裡的 (skill DC)、付現金 N、`need: 條件`、`show_locked`；回 (標籤, check, cost, problems, needs, show_locked)。
+    IMP-26A（BO5、BM1）：`need:` 在檢定後面、用逗號隔開；條件照 lib/ev_cond.py 讀，讀不懂就 hold，不吞掉。"""
     paren = re.findall(r'（([^（）]*)）', label)
     base = re.sub(r'（[^（）]*）', '', label).strip()
-    check, cost, probs, needs = None, 0, [], []
+    check, cost, probs, needs, show_locked = None, 0, [], [], None
     for p in paren:
-        for piece in split_top(norm(p), '，,'):
+        for piece in split_top(norm(p), '，,、；;'):
+            piece = piece.strip()
             m = re.match(r'^付現金(?:晶片)?\s*C?\$?\s*(\d[\d,]*)', piece)
             if m:
                 cost = to_int(m.group(1))
+                continue
+            m = re.match(r'^`?\s*need\s*[:：]\s*(.+?)\s*`?$', piece, re.S)
+            if m:
+                try:
+                    needs.append(parse_cond(m.group(1), names))
+                except CondError as ex:
+                    probs.append({'class': 'dict-miss', 'text': piece[:100], 'reason': f'need 讀不懂：{ex}', 'hold': True})
+                continue
+            if re.match(r'^(?:使用者|總指揮)\s*\d{4}-\d{2}-\d{2}', piece) or re.match(r'^AUDIT-[a-z]+\s*[A-Z]+\d+', piece):
+                continue   # BL11：括號裡的審定紀錄（誰哪一天改的、AUDIT 編號）不是條件
+            m = re.match(r'^`?\s*show_locked\s*[:：]\s*(true|false)\s*`?$', piece)
+            if m:
+                show_locked = m.group(1) == 'true'
+                continue
+            m = re.match(r'^`?\s*chain_only(?:\s*[:：]\s*\w+)?\s*`?$', piece)
+            if m:
+                probs.append({'class': 'not-expressible', 'text': piece, 'reason': 'chain_only 是事件的屬性（寫在「在哪、條件」或「類型」那一行），選項沒有這一格', 'hold': True})
                 continue
             m = re.match(r'^([一-鿿]{2,6}?)\s*(?:DC\s*)?(\d{1,2})(?!\d)', piece)
             if m:
@@ -62,9 +106,9 @@ def _check_of(label: str, names: Names):
                 if nd is not None:
                     needs.append(nd)
                     continue
-            if piece.startswith('需要') or piece.startswith('要有') or re.search(r'\d', piece):
+            if piece.startswith('需要') or piece.startswith('要有') or 'need' in piece or re.search(r'\d', piece):
                 probs.append({'class': 'dict-miss', 'text': piece, 'reason': '選項的條件／括號讀不懂', 'hold': True})
-    return base, check, cost, probs, needs
+    return base, check, cost, probs, needs, show_locked
 
 
 def _has_fame_key(v) -> bool:
@@ -93,7 +137,7 @@ def _opt(item: Item, names: Names, rules, ctx, idx: int):
             except LangError as ex:
                 scene_probs.append({'class': 'field-mismatch', 'text': ch.text[:80], 'reason': f'adult_scene 讀不懂：{ex}', 'hold': True})
     label, body, sep = split_option(text)
-    base, check, cost, probs, needs = _check_of(label, names)
+    base, check, cost, probs, needs, show_locked = _check_of(label, names)
     probs = probs + scene_probs
     opt: dict = {'id': f'o{idx}', 'text': base.rstrip('。：') or label}
     narrative = 0
@@ -136,9 +180,110 @@ def _opt(item: Item, names: Names, rules, ctx, idx: int):
         opt['adult_scene'] = scene
     if needs:
         opt['need'] = needs if len(needs) > 1 else needs[0]
+    if show_locked is not None:
+        opt['show_locked'] = show_locked
     if groups:
         opt['outcomes'] = groups
+    for r in directive_problems(opt):   # 引擎載入時會擋下整個包的寫法：整件先扣著，不讓它拖垮載入
+        probs.append({'class': 'engine-limit', 'text': label[:80], 'reason': r, 'hold': True})
     return opt, probs, narrative
+
+
+_AI_MAP: dict = {}
+
+
+def ai_id(selfname: str):
+    """流竄 AI 的自稱 → rogue_ai 的 id：DATA 1.1 節流竄 AI 的 NPC 表（`npc_hearthside`｜媽咪…`npc_endless`｜夜后；DATA：id 用牠原本的產品名）；
+    rogue_ai 的 id 照 schema 的例子寫成 `ai_<產品名>`（`ai_hearthside`；rogue_ai 還沒有資料可對，列問題）。"""
+    if not _AI_MAP:
+        with open(os.path.join(ROOT, 'docs', 'systems', 'DATA.md'), encoding='utf-8') as fh:
+            rows = fh.read().split('\n')
+        on = False
+        for l in rows:
+            m = re.match(r'^\|\s*`npc_([a-z0-9_]+)`\s*\|\s*([^|]+?)\s*\|', l)
+            if not m:
+                continue
+            if m.group(1) == 'hearthside':
+                on = True
+            if on:
+                _AI_MAP[m.group(2)] = 'ai_' + m.group(1)
+            if m.group(1) == 'endless':
+                break
+    return _AI_MAP.get(selfname)
+
+
+def _fill_ai(req: list, filt: str, probs: list) -> list:
+    """requires 裡的 lure_open 佔位（'$ai'）換成這件事件的 `ai:<自稱>`。"""
+    out = []
+    for c in req:
+        if isinstance(c, dict) and c.get('kind') == 'lure_open' and c.get('ai') == '$ai':
+            m = re.search(r'`ai:([^`]+)`', filt or '')
+            aid = ai_id(m.group(1)) if m else None
+            if not aid:
+                probs.append({'class': 'dict-miss', 'text': (filt or '')[:60], 'reason': 'lure_open 要指名哪個流竄 AI：事件的篩選一行沒有 `ai:<自稱>`，或自稱查不到 id', 'hold': True})
+                continue
+            c = {'kind': 'lure_open', 'ai': aid}
+        out.append(c)
+    return out
+
+
+def street_triggers(where: dict) -> list:
+    """街頭事件沒寫觸發點時照地點補（EVENTS 4.1「地點種類 → 觸發點」：看 where 的街區，不看地名）：只有橋接區（id 開頭 br_）補 enter_bridge、walk；
+    街區與橋接區都有補 enter_block、enter_bridge、walk；其餘（街區、只寫到區）補 enter_block、walk。"""
+    bl = where.get('block')
+    bl = [bl] if isinstance(bl, str) else list(bl or [])
+    if bl and all(b.startswith('br_') for b in bl):
+        return ['enter_bridge', 'walk']
+    if bl and any(b.startswith('br_') for b in bl):
+        return ['enter_block', 'enter_bridge', 'walk']
+    return ['enter_block', 'walk']
+
+
+def _scope_line(body: str, current: str, probs: list):
+    """「範圍」一行（BM2）：事件自己說屬於哪一個範圍；寫的字要查得到 event_scopes。"""
+    from lib.ev_where import SCOPES, SCOPE_WORDS
+    t = norm(body).strip().strip('`').rstrip('。').strip()
+    t = re.sub(r'（[^）]*）', '', t).strip()
+    if t in SCOPES:
+        return t
+    sc = SCOPE_WORDS.get(t) if isinstance(SCOPE_WORDS, dict) else None
+    if sc in SCOPES:
+        return sc
+    probs.append({'class': 'dict-miss', 'text': body[:60], 'reason': f'「範圍」一行寫的「{t}」查不到 event_scopes 的 id 或名稱', 'hold': True})
+    return current
+
+
+def _read_cast(body: str, names: Names):
+    """cast 一行 → (cast, problems, 事件要加的 requires)。有版本（default／masc／yuri）的分版本讀再合併。"""
+    probs: list = []
+    vers = split_versions(body)
+    texts = vers if vers else {'default': body}
+    per: dict = {}
+    reqs: list = []
+    for v, t in texts.items():
+        if re.match(r'^同\s*(default|masc|yuri)', t):
+            per[v] = None
+            continue
+        r = parse_cast(t, names)
+        for p in r.problems:
+            p['hold'] = p['class'] != 'dict-miss' and p.get('hold', True)   # 字典沒有的說法：整件仍收，那一位照「沒寫的照當下的區生成」（hold 的是結構讀不懂）
+            probs.append(p)
+        per[v] = r.cast
+        for c in r.requires:
+            if c not in reqs:
+                reqs.append(c)
+    for v, c in list(per.items()):
+        if c is None:
+            per[v] = per.get(re.match(r'^同\s*(default|masc|yuri)', texts[v]).group(1)) or []
+    if len(per) == 1:
+        return next(iter(per.values())), probs, reqs
+    cast, bad = merge_versions(per)
+    for r in bad:
+        probs.append({'class': 'cast-swap', 'text': body[:100], 'reason': f'角色 ${r} 各版本不是同一個人、也不只是性別不同；事件的 cast 不分版本（要分版本得把事件寫成 versions）', 'hold': True})
+        c0 = next((c for c in (per.get('default') or []) if c['role'] == r), None)
+        if c0:
+            cast.append(c0)
+    return cast, probs, reqs
 
 
 def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, un: list, stat: dict):
@@ -154,9 +299,12 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
         for p in probs:
             _prob(un, eid, re_ev.line, p)
         return None
+    if '範圍' in f:
+        h2_scope = _scope_line(f['範圍'].body, h2_scope, probs)
     w = parse_where(f['在哪、條件'].body, h2_scope, names, d)
-    tp = parse_type(f['類型'].body, d)
+    tp = parse_type(f['類型'].body, d, names)
     probs += w.problems + tp['problems']
+    w.requires = _fill_ai(w.requires, f['篩選'].body if '篩選' in f else '', probs)
     e: dict = {'id': eid, 'name': title, 'scope': h2_scope}
     trig = list(w.triggers)
     if not trig:
@@ -164,8 +312,8 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
             trig = {'commission': ['stage'], 'work': ['work']}[h2_scope]
             w.derived.append(f'觸發點沒寫，照範圍的唯一觸發點補 {trig}')
         elif h2_scope == 'street' and ('block' in w.where or 'district' in w.where):
-            trig = ['enter_block', 'walk']
-            w.derived.append('街頭事件沒寫觸發點，照地點補 enter_block、walk（EVENTS_CITY 街頭節開頭）')
+            trig = street_triggers(w.where)
+            w.derived.append(f'街頭事件沒寫觸發點，照地點補 {"、".join(trig)}（EVENTS 4.1 地點種類 → 觸發點；EVENTS_CITY 街頭節開頭）')
     if not trig:
         probs.append({'class': 'missing', 'text': f['在哪、條件'].body[:60], 'reason': '設計書沒有寫觸發點，而且不能從地點推出來', 'hold': True})
     e['triggers'] = trig
@@ -177,7 +325,7 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
         e['requires'] = w.requires if len(w.requires) > 1 else w.requires[0]
     if 'weight' in tp:
         e['weight'] = tp['weight']
-    wm: list = []
+    wm: list = list(tp.get('weight_mods', []))
     for raw in tp.get('weight_mods_raw', []):
         for piece in split_top(raw, '，、,'):
             m = re.match(r'^(週[一二三四五六日])\s*[×x]\s*(\d+(?:\.\d+)?)(?:（[^）]*）)?$', norm(piece))
@@ -187,6 +335,8 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
                 probs.append({'class': 'dict-miss', 'text': piece, 'reason': '權重加成的寫法沒有對應的條件，這一條 weight_mods 不寫', 'hold': False})
     if wm:
         e['weight_mods'] = wm
+    if w.chain_only or tp.get('chain_only'):
+        e['chain_only'] = True   # BM6
     if 'category' in tp:
         e['category'] = tp['category']
     if 'repeat_days' in tp:
@@ -207,10 +357,21 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
     if len(options) > 4:
         probs.append({'class': 'engine-limit', 'text': f'{len(options)} 個選項', 'reason': '選項最多 4 個（event.json options.maxItems）', 'hold': True})
     e['options'] = options
-    # 登場：$a… 出現就補 cast（EVENTS_CITY：沒寫的照當下的區生成）
+    # 登場（BM8、GG-4、NPC_SYSTEM 4.9）：`**cast**` 或 `**登場**` 一行；沒寫的 $a… 照當下的區生成（EVENTS_CITY：沒寫的照當下的區生成）
     used = sorted(set(re.findall(r'\$([a-d])\b', json.dumps(options, ensure_ascii=False))))
-    if used:
-        e['cast'] = [{'role': r, 'gen': {}} for r in used]
+    cast: list = []
+    cf = f.get('cast') or f.get('登場')
+    if cf:
+        cast, cprobs, creqs = _read_cast(cf.body, names)
+        probs += cprobs
+        if creqs:
+            ex = e.get('requires')
+            allr = ([ex] if isinstance(ex, dict) else list(ex or [])) + creqs
+            e['requires'] = allr if len(allr) > 1 else allr[0]
+    have = {c['role'] for c in cast}
+    cast += [{'role': r, 'gen': {}} for r in used if r not in have]
+    if cast:
+        e['cast'] = cast
     # 引擎載入時 fame 的 key 要查得到 district 種類的區 id（M7 引擎檢查）；district 種類還沒轉進包，先整件放著（BL4）
     if _has_fame_key(e):
         probs.append({'class': 'ref-pending', 'text': 'fame key', 'reason': '豔名帶區 id：引擎載入時要在 district 種類裡查得到，district 還沒有進包（check-pack 報「查不到 kabuki42」）；等 district 轉進包再放', 'hold': True})
@@ -230,6 +391,10 @@ def convert(root: str = ROOT) -> dict:
     rules = build_rules(names)
     entries, src, held, un = [], {}, [], []
     derived = {}
+    skip = legacy_ids()
+    skipped: dict = {}
+    import commission_events
+    legacy = {e['id']: e for e in commission_events.convert()['entries']}
     stat = collections.Counter()
     for key, rel in DOCS:
         doc = md.load(os.path.join(root, rel))
@@ -244,6 +409,15 @@ def convert(root: str = ROOT) -> dict:
                 un.append({'kind': 'event', 'id': ev.id, 'class': 'dict-miss', 'hold': True, 'line': ev.line, 'text': ev.section, 'reason': f'大節「{ev.section}」不在範圍字典'})
                 held.append({'id': ev.id, 'doc': rel, 'line': ev.line})
                 continue
+            if ev.id in skip:   # BN11：IMP-19 已轉；跑一次影子轉換只為了列文字差異，不進包、不進 unresolved
+                sh_un: list = []
+                r = convert_one(ev, doc, scope, names, rules, d, key, rel, sh_un, stat)
+                sh = (r or {}).get('entry') or (r or {}).get('held')
+                skipped[ev.id] = {'reason': 'IMP-19 已轉（event_cm，commission_events.py）；BN11 保留 IMP-19 的版本，這裡不重複轉'}
+                if sh and ev.id in legacy:
+                    skipped[ev.id]['diff'] = legacy_diff(sh, legacy[ev.id])
+                stat['skipped_' + key] += 1
+                continue
             r = convert_one(ev, doc, scope, names, rules, d, key, rel, un, stat)
             if r is None:
                 held.append({'id': ev.id, 'doc': rel, 'line': ev.line})
@@ -255,7 +429,7 @@ def convert(root: str = ROOT) -> dict:
                 stat['in_' + key] += 1
             else:
                 held.append({'id': ev.id, 'doc': rel, 'line': ev.line, 'entry': r['held']})
-    return {'entries': entries, 'src': src, 'held': held, 'unresolved': un, 'derived': derived, 'stat': dict(stat)}
+    return {'entries': entries, 'src': src, 'held': held, 'unresolved': un, 'derived': derived, 'stat': dict(stat), 'skipped': skipped, 'legacy': list(legacy.values())}
 
 
 def doc_ids(root: str = ROOT) -> dict:
@@ -284,7 +458,7 @@ def main(argv=None) -> int:
     batch = {'tool': TOOL, 'dict': 'tools/import/dict/events.json', 'source': [x[1] for x in DOCS], 'ticket': 'IMP-25', 'count': len(r['entries'])}
     pack.write_kind(a.out, 'event', r['entries'], r['src'], batch)
     with open(os.path.join(a.out, 'event.unresolved.json'), 'w', encoding='utf-8') as f:
-        f.write(json.dumps({'_batch': batch, 'unresolved': r['unresolved'], 'rejected': rejected_of(r), 'derived': r['derived'], 'stat': r['stat']}, ensure_ascii=False, indent=2) + '\n')
+        f.write(json.dumps({'_batch': batch, 'unresolved': r['unresolved'], 'rejected': rejected_of(r), 'skipped': r['skipped'], 'derived': r['derived'], 'stat': r['stat']}, ensure_ascii=False, indent=2) + '\n')
     with open(os.path.join(a.out, 'event.partial.json'), 'w', encoding='utf-8') as f:
         f.write(json.dumps({'_batch': batch, 'held': r['held']}, ensure_ascii=False, indent=2) + '\n')
     p = pack.new_pack('base', '基本世界（事件：流竄 AI、成人、城市）', 1, 'base', {'event': r['entries']}, adult=True)
@@ -294,7 +468,7 @@ def main(argv=None) -> int:
     if os.path.exists(base_path):
         b = pack.read_pack(base_path)
         content = dict(b['content'])
-        content['event'] = r['entries']
+        content['event'] = r['entries'] + [e for e in r['legacy'] if e['id'] not in {x['id'] for x in r['entries']}]   # BN11：IMP-19 的四件並進來
         q = pack.new_pack('base', '基本世界（切片 A＋世界書＋切片 B＋事件）', 1, 'base', content, adult=True)
         pack.write_pack(os.path.join(a.out, 'slice-events.pack.json'), q)
     print(f'event：{len(r["entries"])} 件進包；暫不進包 {len(r["held"])} 件；unresolved {len(r["unresolved"])} 條 → {a.out}')

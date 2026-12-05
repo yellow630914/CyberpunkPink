@@ -8,13 +8,15 @@
 //                   這一段自己寫的 text、options、adult_scene 不換；鍵與值都要是 cast 的 role 或 pc
 //   分版本的事件    { versions: { default, masc?, yuri? } }，每個版本自己是 { text, stages } 或 { text, options }
 //   fallback        用到的標籤被關掉時改走哪一件（事件的 id）
-//   cast            [{ role, npc? | known? | gen? | trigger? }]，最多 4 位（M7-engine-A）；role 是 $a～$d 的 a～d；trigger: 'with' 是觸發點帶的人（打工帶的夥伴）；gen 的格式與依版本的性別在 cast.ts
+//   cast            [{ role, npc? | known? | gen? | trigger? }]，最多 4 位（M7-engine-A）；role 是 $a～$d 的 a～d；trigger: 'with' 是觸發點帶的人（打工帶的夥伴）、'employer' 是那份工作的雇主（work 答；BO1）；gen 的格式與依版本的性別在 cast.ts
 //   選項            { id?, text, need?, show_locked?, check?: [基本功, 屬性?, 難度], outcomes: { critical?, success?, fail?, fumble?, any? }, adult_scene?, flags?, ends? }
 //   難度            階梯的名字（easy、normal、hard、extreme、legendary、mythic）或一個整數的 DC（問話 10 ＋ 等級 × 2 這類）
 //   結果的每一筆    效果 { kind, ... }（由 k.effects 管），或指示 { kind: 'fight', foes, cover?, faction? }（簡寫 { kind: 'fight', faction?, grade?, ranks?, cover? }：
 //                   沒寫 foes，敵人照預設組；M7-engine-G BL7，dev/adr/0052 第五節、run.ts 的 defaultFoes）、{ kind: 'chain', event }、{ kind: 'start', activity, setup? }、
 //                   { kind: 'move', site | area | net, floor?, at? }（M6-sites；沒有 block 的 move 是指示，問掛點 director.move 變成開活動；寫 block 的 move 照舊是 world 的效果）
 //                   start 開一種登記過、而且列在 event_rule 的 startable 的活動（預設只有輿論戰 opinion；M5-opinion-desk）
+//                   fight 的兩種寫法都可以多寫 on_win: [效果]（打贏了才給；M7-engine-H BO8、dev/adr/0054 第六節）：只收效果，代號在選的那一刻換好，
+//                   帶在戰鬥的 origin.ext.on_win，戰鬥以 win 結束時導演（k.battle.onEnd）結算；輸、逃、投降都不給
 
 import type { Condition, ContentEntry, Degree, GameState, Kernel } from '../../core'
 import { ATTR_IDS, DC_TIERS, blankState, effectCtx, fillPlaceholders, formatCtx, isRecord, isSafeInt, placeholderIn, placeholderKey } from '../../core'
@@ -341,9 +343,39 @@ function directiveProblems(k: Cx, e: Record<string, unknown>, path: string, phas
     }
     if (e.cover !== undefined && !isText(e.cover) && !isRecord(e.cover)) p.push(`${path}.cover 要是遮蔽配置的名字或逐格的寫法`)
     if (e.faction !== undefined && !isText(e.faction)) p.push(`${path}.faction 要是勢力的 id`)
+    if (e.on_win !== undefined) p.push(...onWinProblems(k, e.on_win, `${path}.on_win`, phase, state))
     return p
   }
   return isText(e.event) ? [] : [`${path}.event 要是事件的 id`]
+}
+
+/**
+ * 戰鬥指示的 on_win（打贏了才給的效果；M7-engine-H BO8、dev/adr/0054 第六節）：效果的陣列，只收效果、不收指示（打完要接事件用 event_seed）。
+ * 每一筆照結果裡的效果驗（effectItemProblems）。
+ */
+function onWinProblems(k: Cx, raw: unknown, path: string, phase: BodyPhase, state: GameState | undefined): string[] {
+  if (!Array.isArray(raw) || raw.length === 0 || !raw.every(isRecord)) return [`${path}：要是效果（物件）的陣列（打贏了才給的效果，至少一筆）`]
+  const ctx = state ? effectCtx(k as Kernel, state, { source: 'builtin' }) : fakeCtx(k)
+  return raw.flatMap((item, i) => {
+    const here = `${path}[${i}]`
+    if (isDirective(item) || (item.kind === 'move' && MOVE_TARGETS.some((t) => item[t] !== undefined))) {
+      return [`${here}：on_win 只能寫效果，不能寫指示（fight、chain、start、move 到要地等；打贏之後要接一件事件，用效果 event_seed）`]
+    }
+    return effectItemProblems(k, item, here, phase, ctx)
+  })
+}
+
+/** 一筆效果（不是指示）的檢查：結果裡的與戰鬥指示 on_win 裡的共用。 */
+function effectItemProblems(k: Cx, item: Record<string, unknown>, here: string, phase: BodyPhase, ctx: Parameters<Kernel['effects']['validate']>[1]): string[] {
+  if (typeof item.kind !== 'string') return [`${here}.kind：要寫效果的種類`]
+  if (phase === 'load') return []
+  // feed、later 沒有人註冊時當沒有（結算時也略過）；有人註冊就照那個效果的格式驗
+  if (isSeam(item) && !k.effects.has(item.kind)) return []
+  if (hasToken(item)) {
+    // 含 $a、$b 的效果要等登場角色定了才驗得完整；先確認種類有人註冊
+    return k.effects.has(item.kind) ? [] : [`${here}.kind：${JSON.stringify(item.kind)} 不在封閉清單裡（可以用的：${k.effects.kinds().join('、')}）`]
+  }
+  return k.effects.validate([item], ctx, here).map((m) => m.replace(`${here}[0]`, here))
 }
 
 /** 位階（敵人的 rank）；簡寫的戰鬥指示與 event_scope／event_rule 的 fight 用。 */
@@ -405,16 +437,7 @@ function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, s
         return void p.push(`${here}：move 不能同時寫 block 和 ${MOVE_TARGETS.filter((t) => item[t] !== undefined).join('、')}（去街區寫 block；去${MOVE_TARGETS.map((t) => MOVE_WHAT[t]).join('、')}寫 site、area 或 net）`)
       }
       if (isDirective(item)) return void p.push(...directiveProblems(k, item, here, phase, state))
-      if (typeof item.kind !== 'string') return void p.push(`${here}.kind：要寫效果的種類`)
-      if (phase === 'load') return
-      // feed、later 沒有人註冊時當沒有（結算時也略過）；有人註冊就照那個效果的格式驗
-      if (isSeam(item) && !k.effects.has(item.kind)) return
-      if (hasToken(item)) {
-        // 含 $a、$b 的效果要等登場角色定了才驗得完整；先確認種類有人註冊
-        if (!k.effects.has(item.kind)) p.push(`${here}.kind：${JSON.stringify(item.kind)} 不在封閉清單裡（可以用的：${k.effects.kinds().join('、')}）`)
-        return
-      }
-      p.push(...k.effects.validate([item], ctx, here).map((m) => m.replace(`${here}[0]`, here)))
+      p.push(...effectItemProblems(k, item, here, phase, ctx))
     })
   }
   if (directives > 0 && o.adult_scene !== undefined) p.push(`${path}：指示（fight、chain、start、move 到要地等）與 adult_scene 不能放在同一個選項（同一時間只開一段活動）`)

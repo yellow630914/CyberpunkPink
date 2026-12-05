@@ -49,16 +49,56 @@ BRAND_IDS = {'織女': 'orihime', '緋櫻': 'hizakura', '星旗': 'starbelle', '
 # 玻璃岸的「高級訂製」是高訂；地下層沒有主場），13.2 的「阿」＋名（舊港與蜂巢 30%），總指揮暫定的性別比例（NPC-GEN-1：櫻町、玻璃岸、四十二番街的男娘＋TS＋扶他 30%，
 # 照 7：7：6 分；其他區照 npc_rule.gender 的 20%，不寫）
 G30 = {'female': 35, 'male': 35, 'femboy': 10.5, 'trans_f': 10.5, 'futa': 9}
+# 主場風格（styles）不在這裡寫：讀 DISTRICTS 第 2 節「一覽」表的「主場風格」欄（DN2-3；district_styles()）。
 DISTRICT_EXTRA = {
-    'hive': {'beast': 'normal', 'styles': ['工裝'], 'call_ah': 0.3},
-    'kabuki42': {'beast': 'welcome', 'styles': ['歡場', '霓虹龐克'], 'gender': G30},
-    'sakuramachi': {'beast': 'welcome', 'styles': ['櫻町系'], 'gender': G30},
-    'crown': {'beast': 'hostile', 'styles': ['企業']},
-    'oldport': {'beast': 'normal', 'styles': ['特攻', '半機娘', '任俠'], 'call_ah': 0.3},
-    'glass_shore': {'beast': {'bio': 'welcome', 'mech': 'hostile'}, 'styles': ['高訂', '哥德'], 'gender': G30},
-    'rustbelt': {'beast': 'hostile', 'styles': ['工裝', '荒地']},
+    'hive': {'beast': 'normal', 'call_ah': 0.3},
+    'kabuki42': {'beast': 'welcome', 'gender': G30},
+    'sakuramachi': {'beast': 'welcome', 'gender': G30},
+    'crown': {'beast': 'hostile'},
+    'oldport': {'beast': 'normal', 'call_ah': 0.3},
+    'glass_shore': {'beast': {'bio': 'welcome', 'mech': 'hostile'}, 'gender': G30},
+    'rustbelt': {'beast': 'hostile'},
     'under': {'beast': 'welcome'},
 }
+DISTRICTS_DOC = os.path.join(ROOT, 'docs', 'world', 'DISTRICTS.md')
+
+
+def district_styles(path: str = DISTRICTS_DOC) -> dict:
+    """DISTRICTS 第 2 節「一覽」表的「主場風格」欄 → { 區 id: [風格名] }；寫「無」的區沒有風格（不出現）。風格名用 LIFE 5.4 節的名字，不改寫。"""
+    out: dict = {}
+    with open(path, encoding='utf-8') as f:
+        ls = f.read().split('\n')
+    start = next(i for i, l in enumerate(ls) if l.startswith('## 2. 一覽'))
+    head = None
+    for l in ls[start + 1:]:
+        if l.startswith('## ') or l.startswith('### '):
+            break
+        if not l.startswith('|'):
+            continue
+        cells = [c.strip() for c in l.strip().strip('|').split('|')]
+        if cells and cells[0] == '區':
+            head = cells.index('主場風格')
+            continue
+        if head is None or set(cells[0]) <= set('-'):
+            continue
+        did = DISTRICTS.get(cells[0])
+        if did is None:
+            continue
+        sv = cells[head]
+        if sv in ('無', '—', ''):
+            continue
+        out[did] = [x.strip() for x in re.split(r'[、，,]', sv) if x.strip()]
+    return out
+
+
+def _district_extra(district: str, styles: dict) -> dict:
+    """每區的補充（beast、call_ah、gender）加上文件讀來的 styles；styles 排在 beast 後面（輸出的鍵序和原本手寫的一樣）。"""
+    out: dict = {}
+    for k, v in DISTRICT_EXTRA.get(district, {}).items():
+        out[k] = v
+        if k == 'beast' and district in styles:
+            out['styles'] = styles[district]
+    return out
 
 
 def lines_of(path: str) -> list[str]:
@@ -231,7 +271,7 @@ def districts_part(lines: list[str]) -> tuple[dict, list[dict]]:
             row['cyber'] = cyber
             row['status'] = items(status)
             occ.append(row)
-        entry = {'district': district, 'citizens': int(m.group(2)), 'runners': int(m.group(3)), 'occupations': occ, **DISTRICT_EXTRA.get(district, {})}
+        entry = {'district': district, 'citizens': int(m.group(2)), 'runners': int(m.group(3)), 'occupations': occ, **_district_extra(district, district_styles())}
         while i < len(s) and not s[i].startswith('**'):
             l = s[i]
             c = re.match(r'^- 「理事會各家」的分配：(.*)。$', l)

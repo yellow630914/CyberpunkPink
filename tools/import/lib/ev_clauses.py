@@ -147,7 +147,18 @@ def build_rules(names: Names) -> list:
     add(r'滿意\s*' + _S + _N, simple('satisfaction'))
     add(r'街頭信譽\s*' + _S + _N, simple('rep'))
     add(r'熱度\s*' + _S + _N, simple('heat'))
-    add(r'帳單\s*' + _S + _N + r'(?!\s*[%％])', lambda m, res, ctx: {'kind': 'bill', 'amount': _amt(m.group('s'), m.group('n'))})
+    def bill(m, res, ctx):   # BN12：純文字「帳單 +N」是新增一項：weeks、pay 用預設（1 週、都可以）；正數才是新增（負數要 item）
+        amt = _amt(m.group('s'), m.group('n'))
+        if amt <= 0:
+            res.prob('field-mismatch', m.group(0), '帳單減少要指名是哪一項（bill 的 item）；純文字沒寫', hold=True)
+            return None
+        nm = re.sub(r'(?:那一項|的帳單)$', '', (m.group('nm') or '').strip()).strip()
+        if not nm:
+            res.prob('field-mismatch', m.group(0), '帳單新增一項沒寫名字（bill 的 name 必填）', hold=True)
+            return None
+        res.notes.append('帳單新增項目的 weeks、pay 設計書沒寫，用預設 weeks 1、pay either（BN12）')
+        return {'kind': 'bill', 'amount': amt, 'name': nm, 'weeks': 1, 'pay': 'either'}
+    add(r'帳單\s*' + _S + _N + r'(?!\s*[%％])(?:\s*（(?P<nm>[^）]+)）)?', bill)
 
     def fame(m, res, ctx):
         d = m.group('d')
@@ -384,6 +395,39 @@ def _misc(work: str, names: Names, res: ClauseResult, ctx: dict) -> str:
 
     # 記憶（一則）：memory 的 text 必填，設計書沒寫字
     sub(r'(?<![一-鿿])記憶(?:一則)?', lambda m: res.prob('field-mismatch', m.group(0), '「記憶」沒寫是哪一則（memory 的 text 必填）') or True)
+    # 戰鬥（簡寫的 fight 指示，EVENTS 2.4；M7-engine-G、IMP-26A）：{ kind: fight, faction?, ranks? }；敵人由引擎照預設組，不寫 foes、grade
+    _NUM = {'一': 1, '二': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6}
+    _RANK = {'雜兵': 'minion', '精英': 'elite', '首領': 'boss'}
+
+    def fight(m):
+        inner = (m.group('i') or '').strip()
+        e: dict = {'kind': 'fight'}
+        left = inner
+        if inner:
+            fid, at = None, 10 ** 6
+            for nm, i in names.factions.items():
+                k = inner.find(nm)
+                if k != -1 and (k < at or (k == at and fid and len(nm) > len(fid[0]))):
+                    fid, at = (nm, i), k
+            if fid:
+                e['faction'] = fid[1]
+                left = left.replace(fid[0], '', 1)
+            ranks: list = []
+            for q in re.finditer(r'(?P<n>[一二兩三四五六]|\d)\s*(?:名|個|位|人)?\s*(?P<r>雜兵|精英|首領)', inner):
+                n = _NUM.get(q.group('n')) or int(q.group('n'))
+                ranks += [_RANK[q.group('r')]] * n
+            if ranks:
+                if len(ranks) > 6:
+                    res.prob('engine-limit', m.group(0), f'ranks 最多 6 個（寫了 {len(ranks)} 個）', hold=True)
+                    return True
+                e['ranks'] = ranks
+                left = re.sub(r'(?:[一二兩三四五六]|\d)\s*(?:名|個|位|人)?\s*(?:雜兵|精英|首領)', '', left)
+            if left.strip(' ，、；'):   # 括號裡其餘的敘述（「先灌再問」「其他人不出手」「神經武器」；勢力名查不到的）不擋，進 notes（M7-engine-G 驗收）
+                res.notes.append(left.strip(' ，、；'))
+        res.effects.append(e)
+        return True
+    sub(r'(?:開一場)?戰鬥(?![中後結的時前之裡內用力素])(?:（(?P<i>[^）]*)）)?', fight)
+
     # 特殊任務
     def quest(m):
         q = names.quests.get(m.group('n'))
@@ -400,7 +444,8 @@ def _misc(work: str, names: Names, res: ClauseResult, ctx: dict) -> str:
 
 # ---- 成人場景一行（DATA 5 的 scene：when／gate／nature／role／goal／circles／start_position／solo）----
 
-_SCENE_KEYS = ('when', 'gate', 'nature', 'role', 'goal', 'circles', 'start_position', 'solo')
+_SCENE_KEYS = ('when', 'gate', 'nature', 'role', 'goal', 'circles', 'start_position', 'solo', 'occasion', 'place_kind')
+_PLACE_KINDS = ('private', 'public', 'outside')
 
 
 def parse_scene(text: str) -> dict:
@@ -435,12 +480,57 @@ def parse_scene(text: str) -> dict:
             out[k] = parse_loose(v) if k == 'circles' else v.strip()
     else:
         for seg in split_top(t, '、,，'):
-            m = re.match(r'^`?(when|gate|nature|role|goal|circles|start_position|solo)`?\s*[= ]\s*(.+)$', seg.strip(), re.S)
+            m = re.match(r'^`?(when|gate|nature|role|goal|circles|start_position|solo|occasion|place_kind)`?\s*[= ]\s*(.+)$', seg.strip(), re.S)
             if not m:
                 raise LangError(f'讀不懂：{seg[:30]!r}')
             k, v = m.group(1), m.group(2).strip()
-            out[k] = parse_loose(v) if k == 'circles' else (v == 'true' if k == 'solo' else v.strip('`'))
+            out[k] = parse_loose(v) if k in ('circles', 'occasion') else (v == 'true' if k == 'solo' else v.strip('`'))
         # circles 裡有逗號：split_top 在方括號內不切，所以上面已完整
     if 'when' not in out:
         raise LangError('沒有 when')
+    if 'occasion' in out:   # GNS-9：場合是字串陣列；寫單一字串的包成陣列
+        oc = out['occasion']
+        out['occasion'] = [oc] if isinstance(oc, str) else oc
+        if not (isinstance(out['occasion'], list) and out['occasion'] and all(isinstance(x, str) for x in out['occasion'])):
+            raise LangError('occasion 要是字串或字串陣列')
+    if 'place_kind' in out and out['place_kind'] not in _PLACE_KINDS:
+        raise LangError(f'place_kind 要是 {"、".join(_PLACE_KINDS)}（拿到 {out["place_kind"]!r}）')
+    return out
+
+
+# ---- 指示（fight、chain、start、move 到要地）的檢查：照 engine/src/features/director/body.ts 的載入規則（IMP-26A） ----
+
+_DIRECTIVE_KINDS = ('fight', 'chain', 'start')
+_MOVE_TARGETS = ('site', 'area', 'net')
+_RANKS = ('minion', 'elite', 'boss')
+
+
+def is_directive(e) -> bool:
+    return isinstance(e, dict) and (e.get('kind') in _DIRECTIVE_KINDS or (e.get('kind') == 'move' and any(k in e for k in _MOVE_TARGETS)))
+
+
+def directive_problems(opt: dict) -> list:
+    """一個選項的 outcomes／adult_scene 在引擎載入時會被擋下的指示寫法 → 原因的字串（空的是沒問題）。
+    一組結果最多一個指示；有指示的選項不能同時有 adult_scene；簡寫的戰鬥（沒寫 foes）只收 faction、grade（1～5）、ranks（1～6 個 minion／elite／boss）、cover、on_win。"""
+    out: list = []
+    n = 0
+    for key, lst in (opt.get('outcomes') or {}).items():
+        ds = [e for e in lst if is_directive(e)]
+        if len(ds) > 1:
+            out.append(f'結果「{key}」有 {len(ds)} 個指示（fight、chain、start、move 到要地）；一組最多一個')
+        n += len(ds)
+        for e in ds:
+            if e.get('kind') != 'fight' or 'foes' in e:
+                continue
+            bad = [k for k in e if k not in ('kind', 'faction', 'grade', 'ranks', 'cover', 'on_win')]
+            if bad:
+                out.append(f'簡寫的戰鬥不收「{"、".join(bad)}」（收 faction、grade、ranks、cover、on_win）')
+            g = e.get('grade')
+            if g is not None and not (isinstance(g, int) and not isinstance(g, bool) and 1 <= g <= 5):
+                out.append(f'戰鬥的 grade 要是 1～5 的整數（拿到 {g!r}）')
+            rk = e.get('ranks')
+            if rk is not None and not (isinstance(rk, list) and 1 <= len(rk) <= 6 and all(x in _RANKS for x in rk)):
+                out.append(f'戰鬥的 ranks 要是 1～6 個位階（minion、elite、boss）的陣列（拿到 {rk!r}）')
+    if n and opt.get('adult_scene') is not None:
+        out.append('指示（fight、chain、start、move 到要地）與 adult_scene 不能放在同一個選項（同一時間只開一段活動）')
     return out

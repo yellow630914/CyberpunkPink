@@ -674,17 +674,18 @@ describe('走到了與做完', () => {
     goTo(g, { district: 'd_hive', block: 'b_street' })
     expect(arriveBlock(g.k, g.state, { order: id })).toBeNull()
     const r = arriveDraft(g.k, g.state, { order: id })
-    expect(r.triggers).toEqual([{ point: 'order', where: { order: 'serve', holder: 'person', relation: 'play' } }])
+    // M7-engine-H BN13：另帶個人持約人那個人（npc）；勢力沒有人答、內容也沒寫，不帶 faction
+    expect(r.triggers).toEqual([{ point: 'order', where: { order: 'serve', holder: 'person', relation: 'play', npc: 'npc_white' } }])
     g.commit(r)
     expect(reports(g, 'contract.arrive')).toHaveLength(1)
-    expect(reports(g, 'contract.arrive')[0]!.triggers).toEqual([{ point: 'order', where: { order: 'serve', holder: 'person', relation: 'play' } }])
+    expect(reports(g, 'contract.arrive')[0]!.triggers).toEqual([{ point: 'order', where: { order: 'serve', holder: 'person', relation: 'play', npc: 'npc_white' } }])
     expect(q(g, id).arrived).toBe(true)
     expect(arriveBlock(g.k, g.state, { order: id })).toMatch(/到過/)
     // 沒有 place 的指令在哪都算
     const id2 = doing(g, 'errand')
     goTo(g, { district: 'elsewhere' })
     expect(arriveBlock(g.k, g.state, { order: id2 })).toBeNull()
-    expect(arriveDraft(g.k, g.state, { order: id2 }).triggers![0]!.where).toEqual({ order: 'errand', holder: 'person', relation: 'play' })
+    expect(arriveDraft(g.k, g.state, { order: id2 }).triggers![0]!.where).toEqual({ order: 'errand', holder: 'person', relation: 'play', npc: 'npc_white' })
   })
 
   it('設施的 place 比對標記的 id；還沒回應或已經了結的指令不能走到', () => {

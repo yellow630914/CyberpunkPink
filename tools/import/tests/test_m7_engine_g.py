@@ -1,7 +1,7 @@
-"""M7-engine-G 留給轉換器（IMP-26）接的驗收測試：引擎已經有的寫法，轉換器還不會寫。現在會失敗，IMP-26 做完要全過。
+"""M7-engine-G 留給轉換器（IMP-26）接的驗收測試：引擎已經有的寫法，轉換器還不會寫。IMP-26A 做完全過，已從 pending/ 搬進 tests/。
 
 規格：dev/work/M7-engine-G.md「之後要接的」；dev/adr/0052；EVENTS 2.4（簡寫的戰鬥）、4.1（地點種類 → 觸發點）、DATA 第 5 節（stage.swap、chain_only）。
-跑法：cd tools/import && python3 -I pending/test_m7_engine_g.py（放在 pending/，不在 tests/ 的 discover 裡；IMP-26 做完搬到 tests/）
+跑法：python3 -I -m unittest discover -s tools/import/tests -t tools/import（或單跑這個檔）。
 """
 import os
 import re
@@ -40,6 +40,12 @@ def df():
 
 def clause(t):
     return parse_clause(t, NAMES, {}, RULES)
+
+
+def events_dict():
+    import json
+    with open(os.path.join(IMPORT, 'dict', 'events.json'), encoding='utf-8') as f:
+        return json.load(f)['_meta']
 
 
 def entry(r, eid):
@@ -103,13 +109,25 @@ class InheritSwap(unittest.TestCase):
 
 
 class BridgeTrigger(unittest.TestCase):
-    """BL3：橋接區（block kind bridge，id 開頭 br_）的街頭事件沒寫觸發點時補 enter_bridge、walk，不是 enter_block（EVENTS 4.1）。"""
+    """BL3：橋接區（block kind bridge，id 開頭 br_）的街頭事件沒寫觸發點時補 enter_bridge、walk，不是 enter_block（EVENTS 4.1）。
+    EVENTS_CITY 的 ev_st_bridge_pickpocket 現在明寫 `enter_bridge`（DOC-EV3 改的），觸發點讀設計書寫的；補的規則另用沒寫觸發點的合成事件驗（IMP-26A IM1）。"""
 
     def test_bridge_pickpocket(self):
         e = entry(ev(), 'ev_st_bridge_pickpocket')
         self.assertIsNotNone(e)
-        self.assertEqual(e['triggers'], ['enter_bridge', 'walk'])
+        self.assertIn('enter_bridge', e['triggers'])
+        self.assertNotIn('enter_block', e['triggers'])
         self.assertEqual(e.get('where'), {'block': 'br_lower_gate'})
+
+    def test_derived_when_not_written(self):
+        from lib.ev_where import parse_where
+        w = parse_where('街頭；下城口；白天。', 'street', NAMES, events_dict())
+        self.assertEqual(w.triggers, [])
+        self.assertEqual(w.where, {'block': 'br_lower_gate'})
+        # 觸發點的補法在 convert_one；這裡直接驗：只有 br_ 的街區補 enter_bridge、walk
+        self.assertEqual(events.street_triggers({'block': 'br_lower_gate'}), ['enter_bridge', 'walk'])
+        self.assertEqual(events.street_triggers({'block': ['br_lower_gate', 'b_hive_east_gate']}), ['enter_block', 'enter_bridge', 'walk'])
+        self.assertEqual(events.street_triggers({'block': 'b_hive_east_gate'}), ['enter_block', 'walk'])
 
 
 class ChainOnly(unittest.TestCase):

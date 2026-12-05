@@ -66,15 +66,15 @@ const reports = (g: Game, action: string) => g.state.reports.filter((r) => r.act
 const lastReport = (g: Game) => g.state.reports[g.state.reports.length - 1]!
 
 describe('M7-engine-B：狀態表（2260）', () => {
-  it('2260 70 列（2.4.1 的 69 個名字加 habit）、名字不重複、每個名字都有一列；habit 帶參數', () => {
+  it('2260 71 列（2.4.1 的 70 個名字加 habit；第 71 列枕邊話是 M7-DD7 GNS-1 加的）、名字不重複、每個名字都有一列；habit 帶參數', () => {
     const rows = CORE_PACK.content[CONDITION_KIND] as unknown as Rec[]
-    expect(rows).toHaveLength(70)
+    expect(rows).toHaveLength(71)
     const names = rows.map((r) => r.name)
-    expect(new Set(names).size).toBe(70)
+    expect(new Set(names).size).toBe(71)
     const doc = readFileSync(resolvePath(HERE, '../../../docs/systems/EVENTS.md'), 'utf-8')
     const sec = doc.slice(doc.indexOf('#### 2.4.1'), doc.indexOf('#### 2.4.2'))
     const docNames = sec.split('\n').filter((l) => l.startsWith('| ') && !l.startsWith('| 狀態')).map((l) => l.split('|')[1]!.trim())
-    expect(docNames).toHaveLength(70)
+    expect(docNames).toHaveLength(71)
     for (const n of docNames) {
       if (n.startsWith('`habit')) continue
       expect(names, n).toContain(n)
@@ -469,7 +469,7 @@ describe('M7-engine-B：夾值、條件、介面、登記（2271～2274）', () 
     expect(rows).toEqual(['主角：受驚（還有 4 小時）、笑容（到下次長休）、精神好（還有 4 小時）'])
     fx(g, [{ kind: 'condition', id: '瘀傷' }], 'builtin', 'mate')
     expect(def.rows(g.state, { task: 'narrate', target: '', who: ['mate'], adult: false, scan: '' })[1]).toBe('夥伴：瘀傷（還有 24 小時）')
-    expect(conditionDefs(g.k)).toHaveLength(70)
+    expect(conditionDefs(g.k)).toHaveLength(71)
   })
 
   it('2274 欄位表、參數表；被動來源與節奏來源有 condition（被包過的 RAM +1 和義體一起最多 +1）', () => {

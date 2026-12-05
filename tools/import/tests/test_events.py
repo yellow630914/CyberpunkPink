@@ -68,7 +68,7 @@ class Clauses(unittest.TestCase):
         r = clause('鄰里 +2')
         self.assertEqual(r.effects, [{'kind': 'neighborhood', 'amount': 2}])
         r = clause('帳單 +20（房租那一項）')
-        self.assertEqual(r.effects, [{'kind': 'bill', 'amount': 20}])
+        self.assertEqual(r.effects, [{'kind': 'bill', 'amount': 20, 'name': '房租', 'weeks': 1, 'pay': 'either'}])   # BN12：新項目補預設的 weeks、pay
         r = clause('時間 +1 小時')
         self.assertEqual(r.effects, [{'kind': 'time', 'hours': 1}])
         r = clause('現金 40')
@@ -156,8 +156,9 @@ class Batch(unittest.TestCase):
 
     def test_every_doc_id_is_in_pack_or_held(self):
         ids = set(events.doc_ids())
-        got = {e['id'] for e in self.r['entries']} | {h['id'] for h in self.r['held']}
+        got = {e['id'] for e in self.r['entries']} | {h['id'] for h in self.r['held']} | set(self.r['skipped'])   # BN11：IMP-19 已轉的四件在 skipped
         self.assertEqual(ids, got)
+        self.assertEqual(set(self.r['skipped']), events.legacy_ids())
         self.assertEqual(set(defeat.doc_ids()), {e['id'] for e in self.d['entries']} | {h['id'] for h in self.d['held']})
 
     def test_entries_pass_schema_and_refs(self):

@@ -140,7 +140,7 @@
 - **借過一下**：`Closing.sex_record[i]` 多 `favorite: true`；`favoritesOf` 只在主角這一場對那個人用過帶 `favorite` 的技能、和他的評價是最高一級時收（寫進那個人 `sex_record.favorite = 主角`）；其餘留提醒、不收。
 - **服務**：座位 `service` 加進 `service_times`。
 
-## 12. 逐筆清單（44／45 寫得出）
+## 12. 逐筆清單（45／45 寫得出）
 
 **AUD-S3 三十筆**（NIGHT_LESSONS 的行號；寫法是 `scene` 的內容，數字照原文）：
 
@@ -181,7 +181,7 @@
 
 **AUD-S9 三筆**：113 膝上 `per_round { a: { fit: 1 } }`；356 抱起來 `per_round { a: { load: 1 } }`、`mult.a` 回 1.0（AQ8）；196、355 靠牆 `requires [{ kind: 'scene_place', is: ['public', 'outside'], text: '只在場所外或公共場所換得過去。' }]`。
 
-**AUD-S8 歸這張的一筆**：90 說悄悄話（日常）**沒有接**（問題 GNS-1）。開震動（內海）`react.damage −8` 照現有的 abilities 鍵寫得出，不是這張的範圍。
+**AUD-S8 歸這張的一筆**：90 說悄悄話（日常）——M7-DD7 接上（GNS-1 (a)；dev/work/M7-DD7.md、dev/adr/0055 第七節）：夜課那一筆寫 `outside: { cap: 1, kind: 'daily', daily: { kind: 'whisper', on: 'scene_end', do: [{ kind: 'condition', id: 'cd_whisper', vs: '$with' }], fit_min: 60, fit_do: [{ kind: 'npc_news', npc: '$with', tell: true }] } }`（狀態表「枕邊話」：下一次對那個人的調查或交涉 +2；契合 60 是合拍；每場一次是場景結束一次）。開震動（內海）`react.damage −8` 照現有的 abilities 鍵寫得出，不是這張的範圍。
 
 ## 13. 體位（AUD-S9）
 

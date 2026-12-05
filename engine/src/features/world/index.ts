@@ -10,6 +10,7 @@
 //   效果  move：{ kind, block, at? } 把人帶到一塊街區（EVENTS 2.4 節）
 //   條件  in_district { districts }、in_block { blocks }、at_facility { types? }
 //   格子  onEnter（只管自己開的實例）：每一格加時間、每 10 格 walk、走上出口換街區（這一段路到出口為止）、走上設施（不擋路；停在最後一格才算到）；usesOf：站在出口上列「前往」（world.go）、設施沒開時列一項灰掉的
+//   掛點  director.bind（M7-engine-H BO7）：自己發的觸發點，事件的 $faction 預設是那一區的主要勢力（districtBind；district.factions 的第一個）
 // 報告：world.arrive（到一塊街區；走路本身是核心的 grid.move）。
 // 封橋（bridges.ts；M7-district-move、不變式 1509）：走上通往封住的橋的出口時人停在出口上；出口上多兩個動作與報告
 //   world.pay（付錢過：payBridge，扣過路費再接 world.arrive）、world.force（硬闖：forceBridge，威嚇或交涉擲一次，過了才接 world.arrive）。
@@ -37,6 +38,19 @@ export { descTextOf, facilityTypeHere } from './describe'
 export type { BlockEntry, DistrictEntry, ExitDef, FacilityDef, FacilityTypeEntry, OpenDef, WorldState } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/** world 自己發的觸發點（where 是 { district, block }，走上設施的多 facility）。 */
+export const WORLD_POINTS: readonly string[] = ['enter_block', 'enter_bridge', 'walk', 'enter_facility']
+
+/**
+ * 掛點 director.bind 的回答（BO7）：world 自己的觸發點，回那一區的主要勢力 { faction }（district.factions 的第一個；npcs 讀「主場」也是第一個）。
+ * 是底子（一個物件）：契約這類範圍答的候選、觸發點 where 自己帶的 faction 都蓋掉它。別的觸發點、那一區沒寫 factions 不回。
+ */
+export function districtBind(k: Pick<Kernel, 'content'>, point: string, where: Record<string, unknown> | undefined): { faction: string } | undefined {
+  if (!WORLD_POINTS.includes(point) || typeof where?.district !== 'string') return undefined
+  const faction = districtEntry(k, where.district)?.factions?.[0]
+  return isText(faction) ? { faction } : undefined
+}
 
 // ---- 對外：現在在哪、城市怎麼連 ----
 
@@ -234,6 +248,9 @@ export const worldFeature: Feature = {
     k.chainRoutes.route({ action: 'world.*', chain: 'move', owner: OWNER })
     // 檢定的情境標籤 place:<區>（M7-perk-stats；CHARACTER 4.5）：主角與隊上的人擲檢定時，主角所在的區
     k.stats.addCheckTags(OWNER, (state, actor) => (state.location.district && (actor === state.pc || state.party.includes(actor)) ? [`place:${state.location.district}`] : []))
+    // 事件代號的底子（掛點 director.bind；M7-engine-H BO7、dev/adr/0054 第三節）：自己發的觸發點，$faction 是那一區的主要勢力
+    const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    onHook('director.bind', OWNER, (({ point, where }: { point: string; where?: Record<string, unknown> }) => districtBind(k, point, where)) as never)
 
     k.content.defineKind<DistrictEntry>({
       kind: DISTRICT_KIND, owner: OWNER, validate: districtProblems, fieldProblems: districtFieldProblems,

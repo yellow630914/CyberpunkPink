@@ -10,6 +10,7 @@ import os
 import re
 from typing import Optional
 
+from .ev_cond import CondError, parse_cond, parse_weight_mods, read_marked
 from .ev_lang import norm, parse_loose, split_top, to_int
 from .ev_names import ROOT, Names
 
@@ -28,6 +29,8 @@ class Where:
         self.problems: list[dict] = []
         self.derived: list[str] = []
         self.scope: Optional[str] = None
+        self.chain_only: bool = False
+        self.names: Optional[Names] = None
 
     def prob(self, cls: str, text: str, reason: str) -> None:
         self.problems.append({'class': cls, 'text': text, 'reason': reason, 'hold': True})
@@ -79,6 +82,14 @@ def _cond_simple(seg: str, names: Names, w: Where) -> bool:
     if m:
         w.requires.append({'kind': 'exposure', 'min': to_int(m.group(1))})
         return True
+    m = re.fullmatch(r'沉溺\s*' + _N + r'\s*(以上|以下)', s)
+    if m:   # GG-1：沉溺的範圍用 track { track: sink, min/max }，不另加 sink_range 條件
+        w.requires.append({'kind': 'track', 'track': 'sink', 'min' if m.group(2) == '以上' else 'max': to_int(m.group(1))})
+        return True
+    m = re.fullmatch(r'「[^」]+」有或深，或沉溺超過\s*\d+', s)
+    if m:   # LURE：標籤有或深，或沉溺超過 open_sink → lure_open；ai 由呼叫的人用事件的 `ai:<自稱>` 補（'$ai' 是佔位）
+        w.requires.append({'kind': 'lure_open', 'ai': '$ai'})
+        return True
     if s in ('鄰里不差', '鄰里不是最差的一段'):
         w.requires.append({'kind': 'neighborhood', 'min': -4})
         return True
@@ -112,14 +123,47 @@ def _place(text: str, names: Names, w: Where, seg: str) -> bool:
     return True
 
 
+def _take_marked(s: str, seg: str, w: Where, names: Names) -> str:
+    """一段裡的 `requires: …`（IMP-26A：統一寫法）與 `chain_only: true` 先讀走，回剩下的字（括號說明照舊留著當說明）。"""
+    for a, b, txt in sorted(read_marked(s, 'requires'), reverse=True):
+        try:
+            w.requires.insert(0, parse_cond(txt, names))
+        except CondError as ex:
+            w.prob('dict-miss', txt[:80], f'requires 讀不懂：{ex}')
+        s = s[:a] + s[b:]
+    for m in sorted(re.finditer(r'requires\s+`([^`]+)`', s), key=lambda x: -x.start()):   # BL11：「requires `kind { … }`」（冒號後面沒有）也是同一種寫法
+        try:
+            w.requires.insert(0, parse_cond(m.group(1), names))
+        except CondError as ex:
+            w.prob('dict-miss', m.group(1)[:80], f'requires 讀不懂：{ex}')
+        s = s[:m.start()] + s[m.end():]
+    for a, b, txt in sorted(read_marked(s, 'chain_only'), reverse=True):
+        if txt in ('true', 'True', ''):
+            w.chain_only = True
+        elif txt in ('false', 'False'):
+            pass
+        else:
+            w.prob('field-mismatch', txt[:40], f'chain_only 要寫 true 或 false（拿到「{txt}」）')
+        s = s[:a] + s[b:]
+    m = re.search(r'`chain_only`', s)
+    if m:   # 沒寫值的 `chain_only` 也算 true
+        w.chain_only = True
+        s = s[:m.start()] + s[m.end():]
+    return s
+
+
 def parse_where(line: str, h2_scope: str, names: Names, d: dict, adult: bool = False) -> Where:
     w = Where()
     w.scope = h2_scope
     segs = split_top(line.strip().rstrip('。'), '；;')
     trig_table = SCOPES.get(h2_scope, {}).get('triggers', {})
     place_seen = False
+    w.names = names
     for seg in segs:
         s = norm(seg)
+        s = _take_marked(s, seg, w, names)
+        if not s.strip() or re.fullmatch(r'\s*[（(][^）)]*[）)]\s*', s):
+            continue
         ticks = re.findall(r'`([^`]+)`', s)
         # 觸發點
         tk = [t for t in ticks if t in trig_table]
@@ -187,11 +231,55 @@ def parse_where(line: str, h2_scope: str, names: Names, d: dict, adult: bool = F
     return w
 
 
-def parse_type(line: str, d: dict) -> dict:
-    """「類型」一行 → { category, weight, weight_note, repeat_days, problems }。"""
-    out: dict = {'problems': [], 'weight_mods_raw': []}
+METER_MAX = {'fame': 100, 'neighborhood': 20}   # CORE_RULES 的量表範圍：豔名每區 0～100、鄰里 −20～20；「每 N 點」只往正的那一邊數
+
+
+def per_step_mods(piece: str, names: Optional[Names]) -> Optional[list]:
+    """BM10：「某某每 N 點 ×k」→ 一階一階的 weight_mods（引擎的 weight_mods 沒有「每 N 點」，用 N、2N、… 各一條 min 門檻，倍率會連乘；DATA 沒有對應欄位，先這樣近似）。
+    讀不出（不是「每 N 點 ×k」，或量表沒有上限可數）回 None；是這個句型但讀不懂的丟 CondError。"""
+    m = re.fullmatch(r'(?P<w>.+?)每\s*(?P<n>\d+)\s*點\s*[×x]\s*(?P<k>\d+(?:\.\d+)?)(?:（[^）]*）)?', norm(piece).strip())
+    if not m:
+        return None
+    what, n, k = m.group('w').strip(), int(m.group('n')), m.group('k')
+    mult = float(k) if '.' in k else int(k)
+    if n <= 0:
+        raise CondError('「每 N 點」的 N 要大於 0')
+    if what == '鄰里':
+        kind, base = 'neighborhood', {'key': '_'}
+    elif what.endswith('豔名'):
+        kind, base = 'fame', {}
+        dn = what[:-2].strip()
+        if dn not in ('', '這一區', '這區'):
+            did = names.district(dn) if names else None
+            if did is None:
+                raise CondError(f'豔名的區「{dn}」不在區字典')
+            base = {'key': did}
+    else:
+        raise CondError(f'「{what}」每 N 點：量表沒有定義上限，數不出幾階（只有豔名、鄰里）')
+    top = METER_MAX[kind]
+    return [{'if': dict({'kind': kind}, **base, min=v), 'mult': mult} for v in range(n, top + 1, n)]
+
+
+def parse_type(line: str, d: dict, names: Optional[Names] = None) -> dict:
+    """「類型」一行 → { category, weight, weight_note, repeat_days, weight_mods（讀好的）, weight_mods_raw（白話，交呼叫的人）, chain_only, problems }。"""
+    out: dict = {'problems': [], 'weight_mods_raw': [], 'weight_mods': []}
     for seg in split_top(norm(line).rstrip('。'), '；;'):
         seg = seg.strip()
+        marks = read_marked(seg, 'weight_mods')
+        if marks:
+            for a, b, txt in sorted(marks, reverse=True):
+                try:
+                    out['weight_mods'] = parse_weight_mods(txt, names) + out['weight_mods']
+                except CondError as ex:
+                    out['problems'].append({'class': 'dict-miss', 'text': txt[:80], 'reason': f'weight_mods 讀不懂：{ex}', 'hold': True})
+                seg = seg[:a] + seg[b:]
+        cm = re.search(r'`chain_only(?:\s*[:：]\s*(true|false))?`', seg)
+        if cm:
+            out['chain_only'] = cm.group(1) != 'false'
+            seg = seg[:cm.start()] + seg[cm.end():]
+        seg = seg.strip()
+        if not seg or re.fullmatch(r'[（(][^）)]*[）)]', seg):
+            continue
         m = re.fullmatch(r'(人情|麻煩|機會|傳聞|買賣|慾望)(?:（[^）]*）)?', seg)
         if m:
             out['category'] = d['category_words'][m.group(1)]
@@ -208,6 +296,14 @@ def parse_type(line: str, d: dict) -> dict:
             continue
         if seg in ('同一件委託不重複', '不重複'):
             out['no_repeat'] = True
+            continue
+        try:
+            ps = per_step_mods(seg, names)
+        except CondError as ex:
+            out['problems'].append({'class': 'dict-miss', 'text': seg, 'reason': str(ex), 'hold': False})
+            continue
+        if ps is not None:
+            out['weight_mods'].extend(ps)
             continue
         out['problems'].append({'class': 'dict-miss', 'text': seg, 'reason': '類型一行的這一段讀不懂', 'hold': False})
     return out

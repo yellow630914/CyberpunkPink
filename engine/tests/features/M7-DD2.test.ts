@@ -126,8 +126,8 @@ describe('2471 格式：on_turn_start、on_attacked、on_hit_taken、charges', (
     expect(validate({ ...base, on_attacked: [{}] })).toEqual(['on_attacked 要是效果的陣列（每一筆 { op, ... }，至少一筆）'])
     expect(validate({ ...base, on_hit_taken: 'heal' })).toEqual(['on_hit_taken 要是效果的陣列（每一筆 { op, ... }，至少一筆）'])
     for (const c of [0, 10, 1.5, '2']) expect(validate({ ...base, on_attacked: [{ op: 'heal', amount: 1 }], charges: c }), String(c)).toEqual(['charges 要是 1～9 的整數（每一層觸發幾次就用掉）'])
-    expect(validate({ ...base, charges: 2 })).toEqual(['charges 要和 on_turn_start、on_attacked、on_hit_taken 其中一個一起寫（觸發才會用掉）'])
-    expect(validate({ ...base, on_end: [{ op: 'heal', amount: 1 }], charges: 2 })).toEqual(['charges 要和 on_turn_start、on_attacked、on_hit_taken 其中一個一起寫（觸發才會用掉）'])
+    expect(validate({ ...base, charges: 2 })).toEqual(['charges 要和 on_turn_start、on_attacked、on_hit_taken、guard 其中一個一起寫（觸發或擋下才會用掉）'])
+    expect(validate({ ...base, on_end: [{ op: 'heal', amount: 1 }], charges: 2 })).toEqual(['charges 要和 on_turn_start、on_attacked、on_hit_taken、guard 其中一個一起寫（觸發或擋下才會用掉）'])
     const a = world()
     const thorns = statusRuleOf(a.k.content, 'tst_thorns')!
     expect(thorns).toMatchObject({ onHitTaken: [{ op: 'tst_probe', who: 'attacker' }], charges: 2 })

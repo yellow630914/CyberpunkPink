@@ -32,6 +32,7 @@ import type { EventEntry, ScopeEntry } from './model'
 import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import { readTokens, settleTokens, tokenNames } from './tokens'
+import { ON_WIN_KEY } from './win'
 import { EVENT_OPEN_SLOT } from './ai'
 import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, fightRanksFor, startableActivities } from './model'
 
@@ -73,9 +74,10 @@ declare module '../../core' {
     'director.grade': [{ state: GameState; event: string }, { grade: number } | void]
     /**
      * 篩候選事件時，每一件過了範圍、觸發點、where、when 的事件問一次：這件事的代號綁誰（M7-engine-H BN14；dev/adr/0054 第三節）。
-     * 回答一組代號（{ a: 角色的 id, faction: 勢力的 id }）或幾組候選（陣列）：導演照順序試，換進 requires 過得了的第一組就是這件事的代號，跟著事件走（排隊、開事件視窗）；
-     * 觸發點 where 的代號同名時蓋掉回答的。$a～$d 綁到在場的角色時，事件開的時候當成那個登場角色（cast 沒寫、或寫的是 gen 而且性別對得上）。
-     * scope 是事件的範圍（回答的功能只答自己的範圍）；event 唯讀。契約（contract）答範圍 contract。處理函式只讀，不改狀態。
+     * 回答幾組候選（陣列，每一組 { a: 角色的 id, faction: 勢力的 id }）：管那個範圍的功能答（contract 答範圍 contract）；
+     * 或回答一組底子（一個物件）：發那個觸發點的功能答，疊在每一組候選底下（world 在 enter_block、enter_bridge、walk、enter_facility 答那一區的主要勢力 { faction }；BO7）。
+     * 導演照順序試，換進 requires 過得了的第一組就是這件事的代號，跟著事件走（排隊、開事件視窗）；疊法：底子 → 候選 → 觸發點 where 的代號（後面的蓋掉前面同名的）。
+     * $a～$d 綁到在場的角色時，事件開的時候當成那個登場角色（cast 沒寫、或寫的是 gen 而且性別對得上）。scope 是事件的範圍；event 唯讀。處理函式只讀，不改狀態。
      */
     'director.bind': [{ state: GameState; scope: string; point: string; where?: Record<string, unknown>; event: Readonly<EventEntry> }, Record<string, string> | Array<Record<string, string>> | void]
   }
@@ -505,7 +507,10 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
         allies: state.party.map((id) => ({ from: 'actor', id })),
         foes: d.foes === undefined ? [] : (clone(d.foes) as BattleSetup['foes']),
         ...(d.cover !== undefined ? { cover: clone(d.cover) as BattleSetup['cover'] } : {}),
-        origin: { escapable: true, ...(typeof d.faction === 'string' ? { faction: d.faction } : {}), ext: { event: l.open.event } },
+        origin: {
+          escapable: true, ...(typeof d.faction === 'string' ? { faction: d.faction } : {}),
+          ext: { event: l.open.event, ...(Array.isArray(d[ON_WIN_KEY]) && d[ON_WIN_KEY].length > 0 ? { [ON_WIN_KEY]: clone(d[ON_WIN_KEY]) } : {}) },
+        },
       }
       const setup = fightSetupOf(k, state, l.open.event, base)
       out.push({ kind: 'battle', setup: d.foes === undefined ? defaultFoes(k, state, l.open.event, d, setup) : setup, origin: from })
@@ -525,6 +530,13 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
     out.push({ kind: 'scene', setup: substitute(clone(scene), ids), origin: from })
   }
   return out
+}
+
+/** 戰鬥指示帶 on_win：指示本身照常換代號，on_win 裡每一筆各自換（換不到的略過、指示不收）；一筆都不剩就拿掉 on_win。 */
+function fightWithWin(e: Record<string, unknown>, prep: (e: Record<string, unknown>) => Record<string, unknown>, ids: Record<string, string>): Record<string, unknown> {
+  const { [ON_WIN_KEY]: raw, ...rest } = e
+  const win = settleTokens((raw as unknown[]).filter(isRecord).map(prep), isDirective, isSeam).filter((x) => !isDirective(x))
+  return { ...substitute(rest, ids), ...(win.length > 0 ? { [ON_WIN_KEY]: win } : {}) }
 }
 
 /** 問掛點 director.fight，回答照順序疊在預設的開戰設定上（疊法見掛點的說明）。沒有人回答就是預設。 */
@@ -648,7 +660,9 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const names: Record<string, string> = { ...tokenNames(k, tokens, state), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
   // feed、later 繼承事件的內容標籤（結果裡直接寫的、選項寫的、事件本身寫的都一樣）
   const eventTags = Array.isArray(l.entry.tags) ? l.entry.tags : undefined
-  const list = settleTokens(outcomeList(o, degree).map((e) => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids))), isDirective, isSeam)
+  const prep = (e: Record<string, unknown>): Record<string, unknown> => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids))
+  // 戰鬥指示的 on_win（BO8；win.ts）：裡面的效果也在這一刻換代號，換不到的那一筆略過
+  const list = settleTokens(outcomeList(o, degree).map((e) => (e.kind === 'fight' && Array.isArray(e[ON_WIN_KEY]) ? fightWithWin(e, prep, ids) : prep(e))), isDirective, isSeam)
   const launch = launchesOf(k, state, l, o, list, degree, ids)
   const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || launch.length > 0
   // feed、later（DATA 第 4 節）：玩家實際走過才排。選項寫的接在這一組結果後面；事件本身寫的在收尾時接在最後。沒有人註冊那個效果就略過

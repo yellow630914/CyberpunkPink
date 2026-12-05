@@ -40,6 +40,7 @@ import { pendingAnswer as pendingListAnswer } from './pendingList'
 import { installRide } from './ride'
 import { registerDirectorAi } from './ai'
 import { registerEventSeed } from './seed'
+import { installFightWin } from './win'
 import { registerRumor } from './rumor'
 import type { EventEntry } from './model'
 import { EVENT_KIND, MAX_CATCH_UP, OWNER, RULE_KIND, SCOPE_KIND, directorProblems, directorWarnings, eventProblems, noticeBodyProblems, ruleProblems, runBodyChecks, scopeProblems } from './model'
@@ -95,6 +96,7 @@ export const directorFeature: Feature = {
     k.hooks.on('pending.list', OWNER, ({ state }) => pendingListAnswer(k, state))
 
     // 登場角色 { trigger: 'with' }：這次放行的觸發點帶的人（打工帶的夥伴；觸發點 work 的 where.with）。他要在 state.actors 裡才算；查不到沒人答，照臨時角色
+    // （{ trigger: 'employer' } 由 work 答：where.job 那份工作的雇主；M7-engine-H BO1。where 沒有 employer 這個鍵時這裡不答）
     k.hooks.on('director.cast', OWNER, ({ state, spec, tokens }: { state: GameState; spec: Record<string, unknown>; tokens?: Record<string, string> }) => {
       if (typeof spec.trigger !== 'string' || !(CAST_TRIGGERS as readonly string[]).includes(spec.trigger)) return
       const who = tokens?.[spec.trigger]
@@ -103,6 +105,9 @@ export const directorFeature: Feature = {
 
     // 效果 event_seed（W42）：讓一件事件「長出來」，下一次它的觸發點出現時直接放行；ai: false
     registerEventSeed(k)
+
+    // 戰鬥指示的 on_win（M7-engine-H BO8；win.ts）：事件開的那一場打贏了，結算打贏才給的效果
+    installFightWin(k, OWNER)
 
     // 散文槽 event_open（M7-ai-wiring-a）：事件的開頭由 AI 改寫
     registerDirectorAi(k)

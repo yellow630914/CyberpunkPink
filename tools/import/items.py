@@ -1642,6 +1642,12 @@ def position_rows(c: Ctx, doc_path: str | None = None) -> None:
     sec = next((h for h in hs if h.level == 2 and h.text.startswith('體位一覽')), None)
     if sec is None:
         return
+    skill_rows: dict = {}   # 技能名 → 效果欄（體位技能的「你在這個體位裡是上位時，契合每回合 +N」）
+    for t in md.tables(doc, 1, len(doc.lines), hs):
+        if t.header and t.header[0] == '技能' and '效果' in t.header and '用法' in t.header:
+            for r in t.rows:
+                if r.ok and txt(r.by['用法']).startswith('體位'):
+                    skill_rows.setdefault(txt(r.by['技能']), txt(r.by['效果']))
     for t in md.tables(doc, sec.line, sec.end, hs):
         if not t.header or t.header[0] != '體位' or '人數' not in t.header:
             continue
@@ -1695,6 +1701,23 @@ def position_rows(c: Ctx, doc_path: str | None = None) -> None:
                 e['unlocked_by'] = None
             elif ub:
                 e['unlocked_by'] = ub
+            # IMP-26A（GNS-9、M7-night-skills 13）：每回合加的契合或感載（per_round）與換進去的條件（requires）
+            raw_pos = r.by['位置與上位'] if isinstance(r.by['位置與上位'], str) else str(r.by['位置與上位'])
+            pr_m = re.search(r'`position\.per_round\s*(\{.*?\}\s*\})`', raw_pos, re.S)
+            if pr_m:
+                try:
+                    from lib.ev_lang import parse_loose
+                    e['per_round'] = parse_loose(pr_m.group(1))
+                except Exception as ex:  # noqa: BLE001
+                    c.u('position', pid, 'field-mismatch', r.line, pr_m.group(1), f'per_round 讀不懂：{ex}')
+            else:
+                sk = skill_rows.get(re.sub(r'（.*$', '', txt(r.by['開放的技能'])).strip())
+                if sk is not None:
+                    sm = re.search(r'你在這個體位裡是上位時，(契合|感載)每回合\s*\+(\d+)', sk)
+                    if sm and up and len(up) == 1:
+                        e['per_round'] = {up[0]: {'fit' if sm.group(1) == '契合' else 'load': int(sm.group(2))}}
+            if '只在場所外或公共場所' in pos_txt:
+                e['requires'] = [{'kind': 'scene_place', 'is': ['public', 'outside'], 'text': '只在場所外或公共場所換得過去。'}]
             e['_raw'].update({'開放的技能': txt(r.by['開放的技能']), '位置與上位': pos_txt})
             c.out['position'].append(e)
             c.src['position'][pid] = {'doc': LESSONS, 'section': '體位一覽', 'line': r.line}

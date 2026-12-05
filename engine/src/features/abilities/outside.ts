@@ -7,6 +7,7 @@
 
 import type { ActorId, ContentEntry, GameState, Kernel } from '../../core'
 import { dailyStatProblems } from './dailystat'
+import { dailyTriggerProblems } from './sceneend'
 import { isRec, meatProblems, onlyKeys, prepProblems, useProblems } from './format'
 import type { AbilityEntry } from './types'
 import { DOMAIN_LEVELS, KINDS } from './types'
@@ -55,6 +56,7 @@ export function outsideProblems(e: NightRaw, k: Pick<Kernel, 'battle'>): string[
   p.push(...prepProblems(o.prep, kind, k).map((m) => `${at}.${m}`))
   if (o.daily !== undefined && o.daily !== null && !isRec(o.daily)) p.push(`${at}.daily 要是物件或 null`)
   p.push(...dailyStatProblems(o.daily).map((m) => `${at}.${m}`))
+  p.push(...dailyTriggerProblems(o.daily).map((m) => `${at}.${m}`))
   return p
 }
 

@@ -78,7 +78,8 @@ const st = (u: BattleUnit, id: string): BattleStatus | undefined => u.statuses.f
 const SRC = { kind: 'ability', id: 'sk_x', name: '測試技能' } as const
 const fx = (run: BattleRun, user: string, target: string, e: Rec, n: Rec = { tier: 1 }) =>
   run.effects([e], { user: run.unit(user), target: { unit: target }, source: SRC, n })
-const UP = { op: 'buff', id: 'b_up', name: '增幅', turns: 3, until: 'own_turn_end', mods: [{ kind: 'hit', value: 2 }], on_end: [{ op: 'heal', amount: 5 }] }
+// kind 明寫 buff（M7-DD7 GDD4-1 之後：沒寫 kind 時做的人和目標不同一方算 debuff；這裡的 a1 給 f1 要的是增益）
+const UP = { op: 'buff', id: 'b_up', name: '增幅', kind: 'buff', turns: 3, until: 'own_turn_end', mods: [{ kind: 'hit', value: 2 }], on_end: [{ op: 'heal', amount: 5 }] }
 const tokensOf = (a: Arena, u: BattleUnit) => a.k.battle.tokensOf(a.k.content, u)
 const ids = (a: Arena, u: BattleUnit) => tokensOf(a, u).map((t) => `${t.source}:${t.id}`)
 const skillHit = (run: BattleRun, u: BattleUnit) => run.mods('hit', u).filter((p) => p.source === 'skill').reduce((s, p) => s + p.value, 0)
@@ -142,18 +143,22 @@ describe('2483 戰鬥狀態這個來源', () => {
 // ---- 2484 ----
 
 describe('2484 技能 buff 這個來源', () => {
-  it('「2484」buff 的 kind（沒寫是 buff；格式檢查只收五種）；有修正的才有 flipTo；remove 記「結束了」、不做 on_end；給的時候記 span', () => {
+  it('「2484」buff 的 kind（沒寫時同一方給的是 buff、不同方給的是 debuff；格式檢查只收五種）；有修正的才有 flipTo；remove 記「結束了」、不做 on_end；給的時候記 span', () => {
     const a = world()
     const run = a.run(dice())
     const f = a.foe(1)
     fx(run, 'a1', 'f1', { ...UP, id: 'b_down', name: '削弱', kind: 'debuff', mods: [{ kind: 'hit', value: -2 }] })
-    fx(run, 'a1', 'f1', { op: 'buff', id: 'b_note', name: '記著', on_end: [{ op: 'heal', amount: 1 }] })
+    // 沒寫 kind：同一方給的是 buff（不存 kind）；不同方給的算 debuff（M7-DD7 GDD4-1）
+    fx(run, 'f2', 'f1', { op: 'buff', id: 'b_note', name: '記著', on_end: [{ op: 'heal', amount: 1 }] })
+    fx(run, 'a1', 'f1', { op: 'buff', id: 'b_curse', name: '纏著', on_end: [{ op: 'heal', amount: 1 }] })
     const toks = tokensOf(a, f)
     expect(toks.find((t) => t.id === 'b_down')).toMatchObject({ source: 'buff', kind: 'debuff', flipTo: '反削弱' })
     expect(toks.find((t) => t.id === 'b_note')).toMatchObject({ kind: 'buff' })
     expect(toks.find((t) => t.id === 'b_note')).not.toHaveProperty('flipTo')
+    expect(toks.find((t) => t.id === 'b_curse')).toMatchObject({ kind: 'debuff' })
     expect(unitBuffs(f).find((b) => b.id === 'b_down')).toMatchObject({ kind: 'debuff', span: 3, turns: 3 })
     expect(unitBuffs(f).find((b) => b.id === 'b_note')).not.toHaveProperty('kind')
+    expect(unitBuffs(f).find((b) => b.id === 'b_curse')).toMatchObject({ kind: 'debuff' })
     const MODS = [{ kind: 'hit', value: -1 }]
     expect(a.k.battle.effectProblems([{ op: 'buff', id: 'x', mods: MODS, kind: 'curse' }]).join()).toContain('kind：「curse」不是狀態的種類（可以寫：control、debuff、buff、wound、mark）')
     expect(a.k.battle.effectProblems([{ op: 'buff', id: 'x', mods: MODS, kind: 'debuff' }])).toEqual([])

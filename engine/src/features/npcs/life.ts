@@ -47,6 +47,19 @@ export interface LifeDeps {
 /** 這個人的近況（最舊的在前；複製）。 */
 export const newsOf = (state: Pick<GameState, 'ext'>, id: string): NewsItem[] => clone(readNpcs(state).news?.[id] ?? [])
 
+/** 填表 npc_news 與效果 npc_news 的 tell 寫的那一格（actor.ext.npc_news）：{ text, upto }。 */
+export const NEWS_EXT = 'npc_news'
+
+/** 主角還沒聽過的近況：晚於 actor.ext.npc_news.upto 的那幾則（沒有 npc_news 是全部；最舊的在前）。填表 npc_news 與效果 npc_news 的 tell 共用。 */
+export function untoldNewsOf(state: Pick<GameState, 'ext' | 'actors'>, id: string): NewsItem[] {
+  const all = newsOf(state, id)
+  const got = state.actors[id]?.ext[NEWS_EXT]
+  const upto = isRecord(got) && isRecord(got.upto) ? (got.upto as unknown as GameTime) : null
+  if (!upto) return all
+  const at = toMinutes(upto)
+  return all.filter((x) => toMinutes(x.at) > at)
+}
+
 // ---- 對象 ----
 
 const memberTest = (k: Kernel, state: GameState): ((id: string) => boolean) =>
@@ -548,14 +561,32 @@ const nameOf = (k: Kernel, state: GameState, id: string): string => state.actors
 const known = (k: Kernel, state: GameState, id: string): boolean => own(state.actors, id) || npcOf(k, state, id) !== undefined
 
 // 效果 npc_news、npc_state（ai: false：AI 與玩家要的結果不能用；W41）
+// npc_news 兩種寫法：{ npc, text } 替他記一則新的近況；{ npc, tell: true }（M7-DD7，GNS-1：說悄悄話）主角聽到他一則還沒聽過的近況——
+// 最舊的那一則（untoldNewsOf）：寫 actor.ext.npc_news = { text: 那一則, upto: 那一則的時間 }（重逢時的填表 npc_news 從它之後接著寫），報告多一行「近況：……」。
+// 他要是角色；一則都沒有就整筆拿掉，提醒「他最近沒什麼新鮮事」。
 function registerLifeEffects(k: Kernel): void {
-  interface NewsEffect extends Effect { npc: string; text: string }
+  interface NewsEffect extends Effect { npc: string; text?: string; tell?: true }
+  const told = (state: GameState, e: NewsEffect): NewsItem | undefined => (state.actors[e.npc] ? untoldNewsOf(state, e.npc)[0] : undefined)
   k.effects.register<NewsEffect>({
     kind: 'npc_news', owner: OWNER, ai: false,
-    validate: (raw) => [...(isText(raw.npc) ? [] : ['npc 要是人的 id']), ...(isText(raw.text) && raw.text.length <= 200 ? [] : ['text 要是 200 字以內的字串'])],
-    clamp: (e, ctx) => (known(k, ctx.state, e.npc) ? { effect: e } : { effect: null, note: { from: e.npc, to: null, limit: 'npc_news', notice: `查不到 ${e.npc} 這個人，這則近況沒有記下來。` } }),
-    toChanges: (e, ctx): Change[] => [{ op: 'npcs.life.news', npc: e.npc, at: clone(ctx.state.time), what: 'news', text: e.text }],
-    describe: (e, ctx) => `近況：${nameOf(k, ctx.state, e.npc)}${e.text}`,
+    validate: (raw) => [
+      ...(isText(raw.npc) ? [] : ['npc 要是人的 id']),
+      ...(raw.tell !== undefined
+        ? [...(raw.tell === true ? [] : ['tell 只能寫 true（主角聽到他一則還沒聽過的近況）']), ...(raw.text === undefined ? [] : ['寫了 tell 就不寫 text（聽到的是他已經有的近況）'])]
+        : isText(raw.text) && raw.text.length <= 200 ? [] : ['text 要是 200 字以內的字串（或寫 tell: true）']),
+      ...Object.keys(raw).filter((f) => !['kind', 'asked', 'npc', 'text', 'tell'].includes(f)).map((f) => `${f}：沒有這個欄位（npc、text、tell）`),
+    ],
+    clamp: (e, ctx) => {
+      if (!known(k, ctx.state, e.npc)) return { effect: null, note: { from: e.npc, to: null, limit: 'npc_news', notice: `查不到 ${e.npc} 這個人，這則近況沒有記下來。` } }
+      if (e.tell && !told(ctx.state, e)) return { effect: null, note: { from: e.npc, to: null, limit: 'npc_news', notice: `${nameOf(k, ctx.state, e.npc)}最近沒什麼新鮮事。` } }
+      return { effect: e }
+    },
+    toChanges: (e, ctx): Change[] => {
+      if (!e.tell) return [{ op: 'npcs.life.news', npc: e.npc, at: clone(ctx.state.time), what: 'news', text: e.text! }]
+      const item = told(ctx.state, e)
+      return item ? [{ op: 'actor.ext', id: e.npc, key: NEWS_EXT, value: { text: item.text, upto: clone(item.at) } }] : []
+    },
+    describe: (e, ctx) => (e.tell ? `近況：${told(ctx.state, e)?.text ?? ''}` : `近況：${nameOf(k, ctx.state, e.npc)}${e.text}`),
   })
   interface StateEffect extends Effect { npc: string; name: string; hours: number }
   k.effects.register<StateEffect>({

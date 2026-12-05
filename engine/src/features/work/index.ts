@@ -7,7 +7,8 @@
 // 接上核心的地方：
 //   內容  job（格式見 model.ts；載入之後 ready 查效果與條件的種類、設施與區在不在、基本功在不在）、work_rule（id: default，蓋掉內建的規則數字）
 //   條件  job_stage { job, min?, max? }：那份工作現在在第幾階段（從 1 起算；被內容篩選卡住的算前一階；沒做過是第 1 階）
-//   掛點  activity.end（升階的事件做完，選了升就換階段；只認 origin.by 是自己的）、report.after（剛升階就寫一份 work.promote）
+//   掛點  activity.end（升階的事件做完，選了升就換階段；只認 origin.by 是自己的）、report.after（剛升階就寫一份 work.promote）、
+//         director.cast（事件的登場角色 { trigger: 'employer' } 是觸發點 where.job 那份工作的雇主；M7-engine-H BO1）
 //   格子  usesOf：人站在對的設施上列「打工」（灰掉的帶原因）
 //   狀態  state.ext.work：{ jobs: { [工作 id]: { shifts, minutes, stage, asked, last, modes } }, announce }（形狀見 model.ts；只經由報告裡的 ext 變更寫；升階看 minutes 累計時數，不看班數）
 // 讀的：meterOf 的 affinity（雇主的親密度；沒有人定義時是 0）、k.effects（附帶效果與大失敗的親密度）、k.conditions（extra）、k.activity（有活動進行時擋；有人登記 event 才問升階）、
@@ -30,7 +31,7 @@
 //
 // 不在這裡（DOWNTIME 第 4 節）：4.1b 自己的店面、4.3 派別人去打工（M5）、契約人的收入歸屬（M4）、區域狀態的修正（這一步是 1）、小費與玩家寫做法的主動行動（AI_TASKS 3.13 第 2、5、6 步）。
 
-import type { Condition, ConditionCtx, ContentEntry, Feature, GridCtx, GridUse, Kernel } from '../../core'
+import type { Condition, ConditionCtx, ContentEntry, Feature, GameState, GridCtx, GridUse, Kernel } from '../../core'
 import { ContentError, formatCtx } from '../../core'
 import type { JobEntry } from './model'
 import {
@@ -86,6 +87,9 @@ export const workFeature: Feature = {
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     // 打工的一班走 work_shift（算關係看雇主、寫正文；M7-chains-a）
     installChains(k, OWNER)
+    // 事件的登場角色 { trigger: 'employer' }（掛點 director.cast；M7-engine-H BO1、dev/adr/0054）：觸發點 work 的 where.job 那份工作的雇主（employer），他在狀態裡才算
+    const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    onHook('director.cast', OWNER, (({ state, spec, tokens }: { state: GameState; spec: Record<string, unknown>; tokens?: Record<string, string> }) => employerCast(k, state, spec, tokens)) as never)
 
     k.conditions.register<StageCondition>({
       kind: 'job_stage', owner: OWNER,
@@ -160,3 +164,12 @@ export const workFeature: Feature = {
   },
 }
 
+/**
+ * 掛點 director.cast 的回答（BO1）：cast 寫 { trigger: 'employer' } 的那一位，是這次觸發點 work 帶的 where.job 那份工作的雇主（job.employer）。
+ * 雇主要在 state.actors 裡；工作沒寫 employer、不是從打工來的（沒有 job 代號）都不回（導演照臨時角色）。
+ */
+export function employerCast(k: Pick<Kernel, 'content'>, state: GameState, spec: Record<string, unknown>, tokens: Record<string, string> | undefined): { actor: string } | undefined {
+  if (spec.trigger !== 'employer' || !tokens?.job) return undefined
+  const employer = k.content.get<JobEntry>(JOB_KIND, tokens.job)?.employer
+  return employer && state.actors[employer] ? { actor: employer } : undefined
+}

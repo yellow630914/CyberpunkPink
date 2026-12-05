@@ -77,8 +77,11 @@ function genProblems(gen: Record<string, unknown>, at: string): string[] {
   return p
 }
 
-/** cast 的 trigger 認得哪幾種（觸發點 where 的鍵）。 */
-export const CAST_TRIGGERS = ['with'] as const
+/**
+ * cast 的 trigger 認得哪幾種：with 是觸發點 where 帶的人（打工帶的夥伴；導演自己答）；
+ * employer 是觸發點 work 的那份工作的雇主（work 答 director.cast；M7-engine-H BO1）。沒有人答就照臨時角色。
+ */
+export const CAST_TRIGGERS = ['with', 'employer'] as const
 
 /** 事件 cast 的格式（M2-event-run；M7-engine-A：上限 4、gen 的四個鍵）。 */
 export function castProblems(list: unknown): string[] {
@@ -92,7 +95,7 @@ export function castProblems(list: unknown): string[] {
     else if (roles.has(c.role)) p.push(`cast[${i}].role：代號 ${c.role} 重複`)
     else roles.add(c.role)
     if ([c.npc, c.known, c.gen, c.trigger].filter((x) => x !== undefined).length > 1) p.push(`cast[${i}]：npc、known、gen、trigger 只能寫一個`)
-    if (c.trigger !== undefined && !(CAST_TRIGGERS as readonly unknown[]).includes(c.trigger)) p.push(`cast[${i}].trigger 只能是 ${CAST_TRIGGERS.map((t) => `'${t}'`).join('、')}（觸發點帶的人：with 是打工帶的夥伴）`)
+    if (c.trigger !== undefined && !(CAST_TRIGGERS as readonly unknown[]).includes(c.trigger)) p.push(`cast[${i}].trigger 只能是 ${CAST_TRIGGERS.map((t) => `'${t}'`).join('、')}（觸發點帶的人：with 是打工帶的夥伴、employer 是那份工作的雇主）`)
     if (c.gen !== undefined) {
       if (!isRecord(c.gen)) p.push(`cast[${i}].gen 要是 { kind?, faction?, gender?, occupation?, wealth_min?, age?, ... }`)
       else p.push(...genProblems(c.gen, `cast[${i}].gen`))

@@ -26,6 +26,8 @@
 //   被動 hull_load_max、修正 armor 的 armor_cap、buff 的 hull（綁機體）、效果 hull.turns／hull.gear_max／hull.backlash_mult／strike_later。
 // M7-drone-tree（dev/work/M7-drone-tree.md；hull.ts、format.ts）：機師樹的現實欄合成一份、內海欄（構裝體）八筆：被動新鍵 hull_hp（機體掛上時耐久的現在與上限一起加減）、hull_turns（持續回合加減），
 //   現實與內海欄都能寫；內海欄開放 when.hull（構裝體狀態；hull_backlash 修正是核心的）；alter 的 set 多收 target、picks、range 與空陣列的 do、picks（空陣列＝這個版本不用選、沒有額外效果：套用時拿掉那個鍵）。
+// M7-DD7（dev/work/M7-DD7.md；sceneend.ts、mods.ts）：日常的 daily.on: 'scene_end'（掛點 activity.end，kind scene：主角裝著的技能做 do，和對象的契合到了 fit_min 另外做 fit_do；
+//   $with 換成這一場的對象）；buff 沒寫 kind 時做的人和目標不同一方算 debuff（buffKindOf，GDD4-1）；代幣帶 flipped（UT2）。
 // 不 import 別的功能（射擊、換彈在 features/combat；技能自己用 run.attack）。
 
 import type { Feature, GameState } from '../../core'
@@ -41,6 +43,7 @@ import { registerOps } from './ops'
 import { registerOpinion } from './opinion'
 import { registerOut } from './out'
 import { registerReactions } from './reactions'
+import { registerSceneEnd } from './sceneend'
 import { registerSocial } from './social'
 import { ensureSyncCapStat, registerStatKeys, registerStats } from './stats'
 import { registerSuppress } from './suppress'
@@ -108,6 +111,8 @@ export const abilitiesFeature: Feature = {
     registerXp(k)
     registerStats(k)
     registerCondition(k)
+    // 場景結束的觸發（daily.on: 'scene_end'；M7-DD7，GNS-1）
+    registerSceneEnd(k)
     registerCapacityWatch(k)
     // 掃橋：戴著人格面具算一種「藏沉溺的手段」（掛點 scan.person 是 features/security 宣告的）
     ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('scan.person', OWNER, (({ state, actor }: { state: GameState; actor: string }) => hideAnswer(state, actor)) as never)

@@ -1,0 +1,749 @@
+{
+ "_meta": {
+  "name": "夜課技能的場景寫法（AUD-S3 三十筆）",
+  "tool": "tools/import/night_skills.py",
+  "ticket": "IMP-26A",
+  "sources": {
+   "scene": "dev/work/M7-night-skills.md 第 12 節「逐筆清單」AUD-S3 三十筆的「寫法」欄；第 12 節是簡寫，確切的鍵與值照 engine/tests/features/M7-night-skills.test.ts 的 S3 陣列（同一份規格的驗收測試）原樣搬",
+   "id": "技能 id 是 S3 陣列裡的測試用 id（nt_gaze…）。NIGHT_LESSONS 的技能表沒有 id 欄，只有體位一覽寫了開放體位的 11 個技能 id；DATA 3.1 節範例 `nt_<分支>_<英文名>_<階>` 的英文名這 30 個都沒有寫 → 列問題（IM），待總指揮定",
+   "doc_line": "NIGHT_LESSONS.md 的行號（第 12 節表的「行」欄）；轉換時用名字對技能表，行號對不上的記進 unresolved"
+  }
+ },
+ "skills": [
+  {
+   "id": "nt_gaze",
+   "name": "目光不放",
+   "doc_line": 52,
+   "scene": {
+    "use": "passive",
+    "reveal": [
+     "tag_or_sensitive",
+     "load_band"
+    ],
+    "rules": {
+     "talk_fit.fail": 2,
+     "talk_fit.fumble": 5
+    }
+   }
+  },
+  {
+   "id": "nt_hold",
+   "name": "再忍一下",
+   "doc_line": 75,
+   "scene": {
+    "use": "passive",
+    "load_cap": 8,
+    "on": [
+     {
+      "at": "restrain",
+      "effect": {
+       "my_load": [
+        -2
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_treat",
+   "name": "這次算我的",
+   "doc_line": 129,
+   "scene": {
+    "use": "passive",
+    "opening": {
+     "fit": 6,
+     "when": [
+      {
+       "kind": "any",
+       "of": [
+        {
+         "kind": "scene_nature",
+         "is": [
+          "trade"
+         ]
+        },
+        {
+         "kind": "scene_occasion",
+         "is": [
+          "treat",
+          "favor"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "nt_grit",
+   "name": "咬牙忍住",
+   "doc_line": 145,
+   "scene": {
+    "use": "passive",
+    "on": [
+     {
+      "at": "restrain",
+      "effect": {
+       "restrain_full": true,
+       "next_dominate_dice": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_watched",
+   "name": "有人在看",
+   "doc_line": 182,
+   "scene": {
+    "use": "passive",
+    "per_round": [
+     {
+      "if": "watched",
+      "effect": {
+       "fit": 1
+      }
+     }
+    ],
+    "on": [
+     {
+      "at": "first_basic",
+      "when": [
+       {
+        "kind": "scene_watched"
+       }
+      ],
+      "effect": {
+       "their_load": [
+        "1d3"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_camera",
+   "name": "對著鏡頭笑",
+   "doc_line": 188,
+   "scene": {
+    "use": "passive",
+    "on": [
+     {
+      "at": "dominate",
+      "when": [
+       {
+        "kind": "any",
+        "of": [
+         {
+          "kind": "scene_watched"
+         },
+         {
+          "kind": "scene_place",
+          "is": [
+           "public"
+          ]
+         }
+        ]
+       }
+      ],
+      "effect": {
+       "their_load": [
+        "1d3"
+       ]
+      }
+     }
+    ],
+    "per_round": [
+     {
+      "when": [
+       {
+        "kind": "any",
+        "of": [
+         {
+          "kind": "scene_watched"
+         },
+         {
+          "kind": "scene_place",
+          "is": [
+           "public"
+          ]
+         }
+        ]
+       }
+      ],
+      "effect": {
+       "fit": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_mic",
+   "name": "整夜開麥",
+   "doc_line": 203,
+   "scene": {
+    "use": "passive",
+    "once": {
+     "kind": "free_talk"
+    },
+    "talk_link": {
+     "their_load": "1d3"
+    }
+   }
+  },
+  {
+   "id": "nt_lookyou",
+   "name": "讓我看看你",
+   "doc_line": 233,
+   "scene": {
+    "use": "passive",
+    "opening": {
+     "fit": 3,
+     "when": [
+      {
+       "kind": "any",
+       "of": [
+        {
+         "kind": "scene_body",
+         "is": "mismatch"
+        },
+        {
+         "kind": "scene_body",
+         "is": "same"
+        }
+       ]
+      }
+     ]
+    },
+    "reveal": "parts"
+   }
+  },
+  {
+   "id": "nt_vibe",
+   "name": "開震動",
+   "doc_line": 247,
+   "scene": {
+    "use": "passive",
+    "part_bonus": [
+     {
+      "at": "cyber",
+      "side": "mine",
+      "their_load": "1d3"
+     },
+     {
+      "at": "cyber",
+      "use_fit": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_focus",
+   "name": "只看這裡",
+   "doc_line": 262,
+   "scene": {
+    "use": "passive",
+    "focus": true,
+    "part_bonus": [
+     {
+      "at": "focus",
+      "their_load": "1d6",
+      "use_fit": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_outfit",
+   "name": "看我穿這樣",
+   "doc_line": 292,
+   "scene": {
+    "use": "passive",
+    "opening": [
+     {
+      "fit": 3,
+      "if": "own_style"
+     },
+     {
+      "fit": 3,
+      "if": "own_style",
+      "when": [
+       {
+        "kind": "scene_style_match"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_nun",
+   "name": "不可以喔",
+   "doc_line": 300,
+   "scene": {
+    "use": "passive",
+    "on": [
+     {
+      "at": "restrain",
+      "effect": {
+       "linked_load": "1d6",
+       "linked_fit": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_guest",
+   "name": "今晚的客人",
+   "doc_line": 307,
+   "scene": {
+    "use": "passive",
+    "opening": {
+     "init": 15,
+     "when": [
+      {
+       "kind": "any",
+       "of": [
+        {
+         "kind": "scene_nature",
+         "is": [
+          "work"
+         ]
+        },
+        {
+         "kind": "scene_role",
+         "is": [
+          "worker"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "per_round": [
+     {
+      "when": [
+       {
+        "kind": "scene_goal",
+        "is": [
+         "please"
+        ]
+       }
+      ],
+      "effect": {
+       "goal": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_idol",
+   "name": "要看好喔",
+   "doc_line": 324,
+   "scene": {
+    "use": "passive",
+    "on": [
+     {
+      "at": "climax",
+      "when": [
+       {
+        "kind": "scene_watched"
+       }
+      ],
+      "effect": {
+       "init": 20,
+       "linked_fit": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_knight",
+   "name": "我不會認輸的",
+   "doc_line": 325,
+   "scene": {
+    "use": "passive",
+    "on": [
+     {
+      "at": "restrain",
+      "effect": {
+       "fit": 4
+      }
+     },
+     {
+      "at": "climax",
+      "when": [
+       {
+        "kind": "scene_init",
+        "max": 29
+       }
+      ],
+      "effect": {
+       "linked_fit": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_voice",
+   "name": "用這個聲音叫你",
+   "doc_line": 326,
+   "scene": {
+    "use": "passive",
+    "rules": {
+     "talk_fit.fail": 2,
+     "talk_fit.fumble": 5
+    },
+    "on": [
+     {
+      "at": "talk",
+      "when": [
+       {
+        "kind": "scene_skin"
+       }
+      ],
+      "effect": {
+       "their_load": "1d6"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_flip",
+   "name": "換我在上面",
+   "doc_line": 60,
+   "scene": {
+    "use": "reaction",
+    "ap": 2,
+    "at": "their_switch",
+    "limit": {
+     "scene": 1
+    },
+    "needs": [
+     {
+      "kind": "scene_init",
+      "max": 49
+     }
+    ],
+    "effect": {
+     "init": 20,
+     "take_switch": true
+    }
+   }
+  },
+  {
+   "id": "nt_breath",
+   "name": "讓我喘一下",
+   "doc_line": 61,
+   "scene": {
+    "use": "reaction",
+    "ap": 1,
+    "at": "load_cap",
+    "limit": {
+     "scene": 2
+    },
+    "effect": {
+     "halve": true
+    }
+   }
+  },
+  {
+   "id": "nt_nostop",
+   "name": "不准停",
+   "doc_line": 138,
+   "scene": {
+    "use": "reaction",
+    "ap": 1,
+    "at": "their_restrain",
+    "limit": {
+     "round": 1
+    },
+    "needs": [
+     {
+      "kind": "any",
+      "of": [
+       {
+        "kind": "scene_init",
+        "min": 70
+       },
+       {
+        "kind": "scene_nature",
+        "is": [
+         "captive",
+         "forced"
+        ]
+       }
+      ]
+     }
+    ],
+    "effect": {
+     "cancel": true,
+     "their_load": "1d6"
+    }
+   }
+  },
+  {
+   "id": "nt_whisper",
+   "name": "說悄悄話",
+   "doc_line": 67,
+   "scene": {
+    "use": "talk",
+    "ap": 1,
+    "talk_fit": {
+     "critical": 12,
+     "success": 8,
+     "fail": 3,
+     "fumble": 0
+    },
+    "goal_add": {
+     "info": 10
+    },
+    "solo": "audience"
+   }
+  },
+  {
+   "id": "nt_script",
+   "name": "照那本來演",
+   "doc_line": 197,
+   "scene": {
+    "use": "talk",
+    "ap": 2,
+    "pick": "their_tag",
+    "effect": {
+     "fx": [
+      {
+       "kind": "borrow_tag",
+       "on": "self",
+       "tag": "@pick",
+       "rounds": 4
+      },
+      {
+       "kind": "skill_fit",
+       "on": "self",
+       "value": 3,
+       "rounds": 4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "nt_attention",
+   "name": "立正",
+   "doc_line": 308,
+   "scene": {
+    "use": "talk",
+    "ap": 1,
+    "needs": [
+     {
+      "kind": "scene_init",
+      "min": 60
+     }
+    ],
+    "effect": {
+     "fit": 4,
+     "init": 5,
+     "fx": [
+      {
+       "kind": "only_yield",
+       "on": "target",
+       "uses": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "nt_dressup",
+   "name": "換成你喜歡的",
+   "doc_line": 317,
+   "scene": {
+    "use": "talk",
+    "ap": 2,
+    "pick": "their_tag",
+    "effect": {
+     "fit": 8,
+     "fx": [
+      {
+       "kind": "wear_style",
+       "on": "self",
+       "tag": "@pick"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "nt_together",
+   "name": "一起去",
+   "doc_line": 84,
+   "scene": {
+    "use": "active",
+    "ap": 2,
+    "to": "links",
+    "limit": {
+     "scene": 1
+    },
+    "on_use": {
+     "their_load": [
+      "3d6"
+     ],
+     "fit": 8
+    },
+    "effect": {
+     "climax_init": 15
+    }
+   }
+  },
+  {
+   "id": "nt_spotlight",
+   "name": "全場都看過來",
+   "doc_line": 204,
+   "scene": {
+    "use": "active",
+    "ap": 1,
+    "to": "circle",
+    "limit": {
+     "scene": 1
+    },
+    "on_use": {
+     "their_load": [
+      "2d6"
+     ],
+     "fit": 6
+    },
+    "effect": {
+     "fx": [
+      {
+       "kind": "watched_x2",
+       "on": "self",
+       "rounds": 3
+      }
+     ]
+    },
+    "solo": "audience"
+   }
+  },
+  {
+   "id": "nt_grow",
+   "name": "多長一個",
+   "doc_line": 248,
+   "scene": {
+    "use": "active",
+    "ap": 0,
+    "to": "self",
+    "limit": {
+     "scene": 1
+    },
+    "effect": {
+     "extra_part": "tail"
+    }
+   }
+  },
+  {
+   "id": "nt_anything",
+   "name": "都可以",
+   "doc_line": 263,
+   "scene": {
+    "use": "active",
+    "ap": 1,
+    "to": "self",
+    "limit": {
+     "scene": 1
+    },
+    "effect": {
+     "any_part": true,
+     "circle_fit": 10
+    }
+   }
+  },
+  {
+   "id": "nt_henshin",
+   "name": "變身",
+   "doc_line": 309,
+   "scene": {
+    "use": "active",
+    "ap": 1,
+    "to": "self",
+    "limit": {
+     "scene": 1
+    },
+    "effect": {
+     "my_load": [
+      "-3d6"
+     ],
+     "linked_fit": 6,
+     "init": 10,
+     "fx": [
+      {
+       "kind": "wear_style",
+       "on": "self",
+       "tag": "tg_magical"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "nt_puppet",
+   "name": "聽你擺佈",
+   "doc_line": 249,
+   "scene": {
+    "use": "stance",
+    "ap": 1,
+    "while": {
+     "no": [
+      "dominate",
+      "tease"
+     ],
+     "init_drift": -5,
+     "load_mult": 0.75,
+     "linked_fit": 3
+    },
+    "on_target": [
+     {
+      "kind": "tendency_tag",
+      "tag": "tg_doll"
+     },
+     {
+      "kind": "bridge",
+      "param": "docility",
+      "min": 60
+     }
+    ]
+   }
+  },
+  {
+   "id": "nt_perfume",
+   "name": "媚香",
+   "doc_line": 190,
+   "scene": {
+    "use": "item",
+    "ap": 1,
+    "self_ok": true,
+    "on_use": {
+     "fit": 4
+    },
+    "effect": {
+     "fx": [
+      {
+       "kind": "load_mult",
+       "on": "target",
+       "value": 1.25,
+       "rounds": 3
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

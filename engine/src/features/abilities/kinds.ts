@@ -5,6 +5,7 @@ import type { Kernel } from '../../core'
 import { aiProblems, applySet, meatProblems, modsProblems, onlyKeys, poolProblems, prepProblems, statsListProblems, useProblems } from './format'
 import { allAbilities, NIGHT_KIND, outsideProblems } from './outside'
 import { dailyStatProblems } from './dailystat'
+import { dailyTriggerProblems, sceneEndReadyProblems } from './sceneend'
 import { opinionColumnProblems, resonanceProblems } from './opinion'
 import type { AbilityEntry, PathEntry } from './types'
 import { CATEGORIES, DOMAIN_LEVELS, KINDS, LAYERS, OWNER } from './types'
@@ -128,6 +129,8 @@ function playerAbilityProblems(e: Record<string, unknown>, k: Pick<Kernel, 'batt
   if (e.daily !== undefined && e.daily !== null && !isRec(e.daily)) p.push('daily 要是物件或 null')
   else if (isRec(e.daily) && e.daily.kind !== undefined && !isText(e.daily.kind)) p.push('daily.kind 要是日常的種類（字串，例如 surgery、dissect、workshop、unlock）')
   p.push(...dailyStatProblems(e.daily))
+  // 場景結束的觸發（M7-DD7，GNS-1）：on、do、fit_min、fit_do 的形狀；效果的格式在 checkAbilities 驗
+  p.push(...dailyTriggerProblems(e.daily))
   p.push(...statsProblems(e.stats))
   return p
 }
@@ -220,6 +223,8 @@ export function checkAbilities(k: Pick<Kernel, 'content' | 'battle' | 'hooks' | 
   }
   // 夜課的 outside（night_skill 這個內容種類由別的功能定義；沒有人定義就沒有這一段）
   if (k.content.hasKind(NIGHT_KIND)) for (const e of k.content.list(NIGHT_KIND)) problems.push(...outsideProblems(e, k))
+  // daily.on 的效果（M7-DD7，GNS-1）：換上代號之後照 formatCtx 驗（沒有人註冊的種類略過）
+  problems.push(...sceneEndReadyProblems(k, abilities.values()))
   if (problems.length) throw new Error(`技能內容的檢查沒過（${problems.length} 個）：\n${problems.slice(0, 20).join('\n')}`)
 }
 

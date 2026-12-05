@@ -599,12 +599,23 @@
 **M7-DD4 加的**（dev/adr/0051；規則在 COMBAT_SYSTEM 第 4 節「代幣操作」）：
 
 - **代幣登錄表**（核心 `k.battle.tokens(id, owner, def)`、`k.battle.tokensOf(content, unit)`）：戰鬥狀態（`status`，核心）與技能的 buff（`buff`，abilities）是兩個來源。一個代幣是 `{ source, id, name, kind, tags, stacks, dot, by?, flipTo? }`。驅散、偷取、反轉與技能的條件「帶著某一類狀態」都問這張表。
-- 效果 `buff` 多 `kind`（`control`、`debuff`、`buff`、`wound`、`mark`，沒寫是 `buff`）：給敵人的負面 buff 寫 `debuff`。
+- 效果 `buff` 多 `kind`（`control`、`debuff`、`buff`、`wound`、`mark`）：沒寫時做的人和目標同一方是 `buff`、不同方是 `debuff`（M7-DD7 GDD4-1；原本是一律 `buff`）。
 - 效果 `unstatus`、`cleanse` 也解得到技能的 buff（`status` 寫 id 時戰鬥狀態優先；`kinds` 照登錄表的順序，戰鬥狀態在前）。
 - 新的效果：`steal { kinds?, count? }`（沒寫 `kinds` 只偷 `buff` 類）、`flip { kinds?, count? }`（只挑反轉得了的：戰鬥狀態要有相反的那一種，buff 要有修正）、`detonate { status? 或 kinds?, pct? }`（沒寫 `kinds` 是 `dot`；`pct` 沒寫 100）。參數表在 `engine/data/schemas/params/battle/{steal,flip,detonate}.json`。
 - **感載持續傷害** `load_dot`（核心的預設狀態，減益、到自己的回合開始 3 回合、最多疊 3 層；`battle_statuses.json` 寫了同一個 id 的照資料）：效果 `hack.dot` 給它。戰鬥狀態裡的一筆多 `dose { load, tags?, label? }`：每層每回合開始擲一次 `load` 公式加感載（照敏感度），做的人是給的人、帶著施放時的行動標籤，紀錄的括號寫 `label`。`unit.ext.hack.dot` 不再用。
 - 反應裡（技能的反應、狀態的 `on_attacked`、`on_hit_taken`）的效果 `attack` 先看近戰距離與彈匣：打不到記一拍（沒有 `tag`，`data { attacker, target, weapon, unreachable, reaction: true }`）、這一下不發生。
 - 紀錄的新拍子：偷取 `tag: 'status'`、`data.stolen`；反轉 `data.flipped`；引爆 `tag: 'status.end'`、`data.detonate`，接著 `tag: 'damage'` 的扣血（`data.detonate`）與感載。
+
+**M7-DD7 加的**（dev/adr/0055；規則在 COMBAT_SYSTEM 第 4 節「護衛、嘲諷、潛行」）：
+
+- `battle_status` 多四個欄位：`guard`、`taunt`、`stealth`（布林）與 `breaks_on`（字的陣列：`attack` 是他自己打出一擊結算完；其餘是行動的標籤：行動 id、`group:<圈>`、行動的 `tags`）。帶 `stealth` 沒寫 `breaks_on` 是 `["attack"]`，寫 `[]` 是做什麼都不解除；`breaks_on` 也可以寫在別的狀態上（「做了某件事就結束」）。`charges` 可以和 `guard` 一起寫（擋一次算一次）。護衛的人是那一筆的 `by`（效果 `status` 給的時候是做的人）。
+- 嘲諷與潛行的相反照 DD1 的 `opposite` 寫（示範：`taunting` 的 `opposite` 是 `cloaked`）；護衛不設。
+- 核心 `engine/src/core/battle/targeting.ts`：`AREA_TAG`（`area`：攻擊的 tags 帶它就是範圍的一擊）、`targetBlocks`、`targetRules`、`pickRules`、`pickRuleBlocks`、`aiCandidates`；`step.ts`（玩家的選單、`battleAct`）、`ai.ts`（AI）、監視、無人機與敵人的指揮都套。功能的行動 `targets` 不必自己做。
+- 核心的效果：落點是一群或一塊地方的 `who`（`allies`、`others`、`adjacent`、`near`、`foes`、`foes_bridged`、`foe_overlays`、`area`）每個落點 `ctx.area` 是 true，`attack`、`strike` 自己帶上 `AREA_TAG`；投擲、主砲、濺射的一擊也帶。`attack` 的結果多 `guard { from, to }`，`ctx.last.swap` 記下，同一串效果後面 `who: target` 指到原本那個人的改落在護衛的人身上。
+- 代幣多 `flags`（`guard`、`taunt`、`stealth`，有才帶）與 `flipped`（技能的 buff 反轉過才帶，UI-BATTLE-TOKEN-1 的 UT2）。
+- 紀錄的新拍子：護衛 `tag: 'status'`、`data { target, status, guard, attacker, charges? }`；解除 `tag: 'status.end'`、`data { target, status, broken }`。回合開始的發作（數字的扣血、每回合感載、`load_dot`、`on_turn_start` 與它做出來的事）每一拍的 `data.turnStart` 是 `true`（UT1）。
+- 效果 `buff` 沒寫 `kind` 時（GDD4-1）：做的人和目標不同一方算 `debuff`，同一方是 `buff`。
+- 技能的 `daily` 多 `on`（`scene_end`）、`do`、`fit_min`、`fit_do`（GNS-1，見 SKILLS「日常」）；效果 `condition` 多 `vs`（EVENTS 2.4.1）；效果 `npc_news` 多 `tell: true`（[NPC_SYSTEM](NPC_SYSTEM.md)）；被動效果的 `check` 多 `vs`（角色 id：只在檢定的對象是他時算）。
 
 ```json
 {
