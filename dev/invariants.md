@@ -3484,6 +3484,17 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2648 | **存讀檔與舊存檔**：工作狀態的 `employer` 與他的資料讀得回來；舊存檔沒有這一格時不補，下一次需要才生；記著的那一位不在 state.actors 了，下一次需要時生新的一位（新的 id）；`employer` 不是文字的當沒有 | ADR 0062 第五節 | `tests/features/M7-small-6.test.ts`「不變式 2648」 |
 | 2649 | **畫面與關係看得到他**：`jobView` 還沒生時 `employer` 是 null、`employer_role` 是稱呼，生了之後 `employer` 是他（名字、親密度）；`relate.cast` 上班那一份的雇主是生成的那一位（他已經在狀態裡時） | ADR 0062 第六節 | `tests/features/M7-small-6.test.ts`「不變式 2649」 |
 
+## M7-small-7（服裝的風格表：核心的規則表 `style_tag`、給介面的 `styleList`／`styleChoices`／`styleName`、寫到的風格查不到只警告（`styleWarnings`）、買的時候沒寫 from 要在風格表裡；UI-STYLE-1 Q1 與總指揮審定；dev/work/M7-small-7.md、dev/adr/0063）
+
+測試在 `tests/features/M7-small-7.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2650 | **風格表是核心的規則表**：`style_tag`（owner core、可蓋）一個風格一筆 `{ id, name, desc?, tendency? }`（name 必填、desc 不空的文字、tendency 布林，多的鍵照收）；規則包帶 LEWD_SYSTEM 第 2 節的 23 筆（照表的順序，`pictorial` 叫「畫報系」），扮相軸的 14 個 `tendency: true`；同 id 後面的包整筆取代（留在原位），新的 id 加在後面，玩家的包也能加 | LEWD_SYSTEM 第 2 節；UI-STYLE-1 Q1；ADR 0063 第一節 | `tests/features/M7-small-7.test.ts`「不變式 2650」 |
+| 2651 | **給介面的清單**：`styleList` 是整張表 `{ id, name, tendency }`（照載入順序，沒有表是空陣列）；`styleChoices(content, pick?)` 有 from 照 from 的順序（查不到的名字是 id），沒有 from 是整張表；`styleName` 查不到是 null；條件 `style`、`has_outfit` 的說明句用風格表的名字，查不到用通用句、不露 id | UI-STYLE-1 Q1；ADR 0063 第二節 | `tests/features/M7-small-7.test.ts`「不變式 2651」 |
+| 2652 | **寫到的風格查不到只警告**：`contentWarnings` 最後接 `styleWarnings`——種類的 `styles`（物品的 `style_pick.from` 與 `style.tag`、設計圖的 `style.tag`、零件的 `style_tag`、SKIN 的 `style`，`from_skin` 與 `custom` 不算）與任何深度、kind 登記了 `styles` 的條件（`style.tag`、`skin_style.tag`、`has_outfit.style`、`wearing` 子句的 `style`）；每處一句、開頭「<種類>/<id>：」；風格表是空的不查；載入不擋、玩家的包不剔除（警告記在那個包上） | 總指揮審定（M7-small-7「載入檢查」）；dev/project.md 最高準則；ADR 0063 第三節 | `tests/features/M7-small-7.test.ts`「不變式 2652」 |
+| 2653 | **買的時候沒寫 from 要在風格表裡**：`chosenStyleProblems` 的 `known`（風格表的 id）在 style_pick 沒寫 from 時查；有 from 只看 from；`known` 沒給或是空的不查；trade 的 `planCheckout` 傳 `styleIds`，表裡沒有的一句「<道具>沒有「x」這個風格可以選。」；效果 `item` 的 styles 照舊只看 from | ADR 0063 第四節 | `tests/features/M7-small-7.test.ts`「不變式 2653」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

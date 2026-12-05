@@ -1,4 +1,4 @@
-// L4 規則核心：寫到的風格查不查得到（M7-small-7，dev/adr/0062）。內容載入之後的資料檢查，只警告、不擋。
+// L4 規則核心：寫到的風格查不查得到（M7-small-7，dev/adr/0063）。內容載入之後的資料檢查，只警告、不擋。
 //
 // 風格表是規則表 style_tag（core/content/styles.ts）。這裡收兩種寫法：
 //   1. 內容種類自己的欄位：種類登記了 styles（ContentKindDef.styles；物品的 style_pick.from 與 style.tag、設計圖的 style.tag、零件的 style_tag、

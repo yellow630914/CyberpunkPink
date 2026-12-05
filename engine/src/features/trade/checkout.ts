@@ -2,7 +2,7 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿：介面交給 Game.commit（或 commitNarrated）。任何一條不成立整車不結。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, styleData } from '../../core'
+import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, styleData, styleIds } from '../../core'
 import type { BlueprintEntry, ProductData } from '../../core'
 import { blackBlock, blackVisible, hiddenReason } from './black'
 import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
@@ -310,10 +310,11 @@ export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEnt
     // 付款不收的那一句已經在上面講過一次
     if (why && !plan.problems.includes(why)) plan.problems.push(why)
     if (why) continue
-    // 要選風格的東西（物品的 style_pick）：沒選、選錯的擋下；不用選的寫了 styles 也擋下（M7-tuning-core MA13）
+    // 要選風格的東西（物品的 style_pick）：沒選、選錯的擋下；不用選的寫了 styles 也擋下（M7-tuning-core MA13）。
+    // 沒寫 from 的要在風格表裡（M7-small-7；介面的清單是 styleChoices）
     const pick = itemOf(k, l.item)?.style_pick
     if (pick || l.styles !== undefined) {
-      const bad = chosenStyleProblems(pick, l.styles, itemName(k, l.item))
+      const bad = chosenStyleProblems(pick, l.styles, itemName(k, l.item), styleIds(k.content))
       if (bad.length) { plan.problems.push(...bad); continue }
     }
     if (!priceable) continue

@@ -258,7 +258,8 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "風格標籤",
-        "help": "外皮與衣服的零件寫：LEWD_SYSTEM 第 2 節風格表的 id（例：goth、neon_punk）。裝備的外觀讀它（gear/look.ts）。",
+        "ref": "style_tag",
+        "help": "外皮與衣服的零件寫：風格表（style_tag，LEWD_SYSTEM 第 2 節）的 id（例：goth、neon_punk）。裝備的外觀讀它（gear/look.ts）。查不到的載入時警告。",
         "order": 18
       }
     },

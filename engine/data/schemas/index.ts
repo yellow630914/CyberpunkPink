@@ -144,6 +144,7 @@ import staffJob from './staff_job.json'
 import storyRule from './story_rule.json'
 import streamGoal from './stream_goal.json'
 import streamTemplate from './stream_template.json'
+import styleTag from './style_tag.json'
 import syncRule from './sync_rule.json'
 import tendencyTag from './tendency_tag.json'
 import topic from './topic.json'
@@ -310,6 +311,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   story_rule: table(storyRule),
   stream_goal: table(streamGoal),
   stream_template: table(streamTemplate),
+  style_tag: table(styleTag),
   sync_rule: table(syncRule),
   tendency_tag: table(tendencyTag),
   topic: table(topic),

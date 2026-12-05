@@ -11,7 +11,8 @@
       "minLength": 1,
       "x-cpp": {
         "label": "風格標籤",
-        "help": "不能是空白。"
+        "ref": "style_tag",
+        "help": "風格表（style_tag）的 id，例：goth；不寫中文名。查不到的載入時警告。"
       }
     },
     "min": {
@@ -29,7 +30,7 @@
   "examples": [
     {
       "kind": "style",
-      "tag": "punk",
+      "tag": "goth",
       "min": 1
     }
   ]

@@ -378,7 +378,8 @@
           "minItems": 1,
           "x-cpp": {
             "label": "可以選的風格",
-            "help": "風格標籤的 id（LEWD_SYSTEM 第 2 節），不重複；沒寫是任何一個，寫了至少要有 count 個。"
+            "ref": "style_tag",
+            "help": "風格表（style_tag）的 id，不重複；沒寫是風格表裡的任何一個，寫了至少要有 count 個。查不到的載入時警告。"
           }
         }
       },

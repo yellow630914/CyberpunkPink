@@ -254,7 +254,7 @@ function lookRuleProblems(v: unknown): string[] {
 }
 
 export function registerCoreKinds(content: ContentRegistry): void {
-  // 風格表（規則表 style_tag；M7-small-7，dev/adr/0062）：別的種類寫到的風格 id 對這一張（core/content/styles.ts）
+  // 風格表（規則表 style_tag；M7-small-7，dev/adr/0063）：別的種類寫到的風格 id 對這一張（core/content/styles.ts）
   registerStyleKind(content)
 
   content.defineKind<AttributeEntry>({

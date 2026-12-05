@@ -11,7 +11,8 @@
       "minLength": 1,
       "x-cpp": {
         "label": "風格標籤",
-        "help": "沒寫是任何一件服裝。"
+        "ref": "style_tag",
+        "help": "風格表（style_tag）的 id；沒寫是任何一件服裝。查不到的載入時警告。"
       }
     },
     "min": {

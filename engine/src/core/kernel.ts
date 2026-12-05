@@ -248,7 +248,7 @@ export function readyFeatures(k: Kernel, opts: { collect?: boolean } = {}): Cont
 
 /**
  * 內容載入之後問每個功能有沒有警告（資料檢查；Feature.warnings）：照功能安裝的順序、每個功能內部的順序接起來，
- * 最後接核心自己的：寫到的風格查不到（core/rules/styleRefs.ts；M7-small-7，dev/adr/0062）。沒有警告是空陣列。
+ * 最後接核心自己的：寫到的風格查不到（core/rules/styleRefs.ts；M7-small-7，dev/adr/0063）。沒有警告是空陣列。
  */
 export function contentWarnings(k: Kernel): string[] {
   return [...k.warners.flatMap((f) => f.warnings!(k)), ...styleWarnings(k)]

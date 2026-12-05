@@ -1,0 +1,67 @@
+{
+  "kind": "style_tag",
+  "description": "規則表：服裝的風格（LEWD_SYSTEM 第 2 節的風格表；core/content/styles.ts 的 styleEntryProblems；dev/work/M7-small-7.md、dev/adr/0063）。一個風格一筆，id 就是設計圖與物品的 style.tag、零件的 style_tag、SKIN 的 style、條件 style／skin_style／has_outfit／wearing 與 style_pick.from 寫的那個 id。可蓋：同 id 整筆取代（改名字、說明），新的 id 就是新的風格。別處寫了這張表沒有的 id，載入之後只警告。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "服裝的風格",
+    "edit": "form",
+    "order": 58
+  },
+  "type": "object",
+  "required": [
+    "id",
+    "name"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：maid、magical_girl。別處寫風格都寫這個 id，不寫中文名。",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "名字",
+        "help": "給玩家看的名字，例：女僕。",
+        "order": 1
+      }
+    },
+    "desc": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "說明",
+        "help": "一兩句：這個風格底下有哪些穿著（例：女僕裝，也包括執事的穿著。）；給編輯器與 AI 看。選填。",
+        "widget": "longtext",
+        "order": 2
+      }
+    },
+    "tendency": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "也是扮相的傾向",
+        "help": "這個風格同時是扮相軸的傾向標籤（LEWD_SYSTEM 1.1 節：有自己的流竄 AI 的風格）；沒有的只是穿著。沒寫是否。",
+        "order": 3
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "street",
+      "name": "街頭"
+    },
+    {
+      "id": "maid",
+      "name": "女僕",
+      "desc": "女僕裝，也包括執事的穿著。",
+      "tendency": true
+    }
+  ]
+}

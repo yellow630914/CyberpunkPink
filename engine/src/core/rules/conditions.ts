@@ -37,7 +37,7 @@ export interface ConditionDef<C extends Condition = Condition> {
    */
   describe?(cond: C, ctx: ConditionCtx): string | null
   /**
-   * 這個條件寫到的風格（風格表 style_tag 的 id；M7-small-7，dev/adr/0062）：載入之後核心的資料檢查（core/rules/styleRefs.ts）
+   * 這個條件寫到的風格（風格表 style_tag 的 id；M7-small-7，dev/adr/0063）：載入之後核心的資料檢查（core/rules/styleRefs.ts）
    * 在每一筆內容裡找這種條件，拿它回的 id 對風格表，查不到只警告。收到的是內容裡原樣的物件（格式不一定對）：只回不空的字串，沒寫風格回空陣列。
    */
   styles?(raw: Record<string, unknown>): string[]

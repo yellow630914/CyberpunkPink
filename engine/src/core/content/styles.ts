@@ -1,6 +1,6 @@
 // L2 內容：服裝的風格。兩件事都在這裡：
 //
-// 一、風格表（M7-small-7，dev/adr/0062）：規則表 style_tag，一個風格一筆 { id, name, desc?, tendency? }，資料在規則包 engine/data/rules/style_tags.json
+// 一、風格表（M7-small-7，dev/adr/0063）：規則表 style_tag，一個風格一筆 { id, name, desc?, tendency? }，資料在規則包 engine/data/rules/style_tags.json
 //    （LEWD_SYSTEM 第 2 節的風格表）。可蓋（overridable）：後面的包同 id 整筆取代（改名字、說明），新的 id 就是新的風格——基本世界與玩家的包都能加。
 //    風格的 id 是寫在別處的那些：設計圖與物品的 style.tag、外皮零件的 style_tag、SKIN 的 style、條件 style／skin_style 的 tag、has_outfit 的 style、
 //    wearing 子句的 style、style_pick 的 from、實例資料的 data.style／data.styles。誰寫了查不到的 id，載入之後只**警告**（core/rules/styleRefs.ts），不擋：

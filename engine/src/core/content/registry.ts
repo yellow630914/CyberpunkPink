@@ -58,7 +58,7 @@ export interface ContentKindDef<T extends ContentEntry = ContentEntry> {
   /** 這一筆引用了哪些別的內容：[kind, id]。checkRefs 用它找出引用不存在的東西。 */
   refs?(entry: T): Array<[kind: string, id: string]>
   /**
-   * 這一筆寫到的風格（風格表 style_tag 的 id；M7-small-7，dev/adr/0062）：[欄位的位置, 風格 id]。
+   * 這一筆寫到的風格（風格表 style_tag 的 id；M7-small-7，dev/adr/0063）：[欄位的位置, 風格 id]。
    * 和 refs 不同：查不到**只警告**（core/rules/styleRefs.ts 的 styleWarnings，接在 contentWarnings 後面），不擋載入、不逐筆剔除。
    * 只回寫了的、不空的字串；格式錯的欄位由 validate 管，這裡略過。
    */

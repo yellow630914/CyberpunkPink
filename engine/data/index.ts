@@ -120,6 +120,7 @@ import bodyworkEvents from './world/bodywork_events.json'
 import audioAssets from './rules/audio_assets.json'
 import audioRules from './rules/audio_rules.json'
 import conditionDefs from './rules/condition_defs.json'
+import styleTags from './rules/style_tags.json'
 
 /** 還沒有任何功能收的規則表（沒有內容種類，接進 CORE_PACK 會載入失敗）：只放檔案，等有功能認得再接。 */
 export const UNWIRED: Record<string, unknown[]> = { scan_level: scanLevels }
@@ -170,6 +171,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   audio_asset: audioAssets, audio_rule: audioRules,
   // M7 暫時狀態（dev/work/M7-engine-B.md；EVENTS 2.4.1 節的 66 個名字加 habit）：出處與近似見 SOURCES_M7_CONDITION 與每一列的 approx
   condition_def: conditionDefs,
+  // M7-small-7 風格表（dev/work/M7-small-7.md、dev/adr/0063）：LEWD_SYSTEM 第 2 節的 23 個風格；出處見 SOURCES_M7_STYLE
+  style_tag: styleTags,
 }
 
 /**
@@ -611,6 +614,11 @@ export const SOURCES_DATA1: Record<string, string> = {
   'battle_status/taunting': 'COMBAT_SYSTEM 第 4 節；DATA 第 2 節；dev/adr/0055；欄位表示範原樣（opposite cloaked）；AUDIT-dd2 DD7 格價「嘲諷一回合 2 格」',
   'battle_status/cloaked': 'COMBAT_SYSTEM 第 4 節；DATA 第 2 節；dev/adr/0055；欄位表示範原樣（breaks_on attack、group:item）；AUDIT-dd2 DD7 格價「潛行一回合 3 格」；M7-DD7「之後要接的」',
   'ability/sk_streamer_expose': 'SKILL_TREES 主播「曝光」：「隱形的敵人被標記之後，也可以被選為目標」→ net.do 在 focused 之前多一筆 unstatus cloaked（DATA-1 DA1）',
+}
+
+/** M7-small-7 風格表（dev/work/M7-small-7.md；dev/adr/0063）。 */
+export const SOURCES_M7_STYLE: Record<string, string> = {
+  style_tag: 'LEWD_SYSTEM 第 2 節的風格表（23 列；id 與名字照表，括號裡的子款寫進 desc；ronin 的名字照表寫「半機娘」）；tendency 照 1.1 節「扮相直接用服裝的風格標籤」與第 2 節「帶流竄 AI 的風格可以成為傾向」：有自己扮相流竄 AI 的 14 個（女僕長……Ａ子）寫 true，ronin 的「鏘！」是身體軸半機娘（tg_cyborg）那一隻，不算。desc 是我們補的一句（原文沒有），只寫個大概',
 }
 
 export const PROVISIONAL_M7_TS: Record<string, string[]> = {
