@@ -8,33 +8,58 @@
 // 沒有配方的任務、這一局沒有登記那種資料（功能沒裝）、這一類一筆都沒有：都不送，請求和以前逐位元組相同。
 // 成人的那幾類（actor_adult、cast_adult：PromptDataDef.adult）只在成人路由送。
 // 資料裡玩家自己寫的字（稱呼、描述、記憶）原樣放進去，不篩選、不改寫。
+//
+// 場景層的三種（place_desc、person_desc、faction_desc；M7-context-core、PROMPTS 3.5 節）也寫在配方裡，但不進 <data>：由 scene.ts 查描述欄位（k.prompts.desc），
+// 一筆一塊放在 user 訊息的最前面。它們多兩欄：each（一筆的字數上限）與 fields（{ 描述的 kind: 欄位 id[] }：只送列到的描述與欄位）。
 
 import type { GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import type { PromptDataQuery } from '../../core/action/promptData'
 import { readGuard } from '../../core/util/clone'
 import { isRecord } from '../../core/util/sanitize'
+import { isSceneKind } from '../../core/action/describe'
 
-/** 配方的一類：種類、筆數 [預設, 下限, 上限]、這一類合計的字數上限。 */
+/** 配方的一類：種類、筆數 [預設, 下限, 上限]、這一類合計的字數上限；場景層的種類另有一筆的上限（each）與欄位（fields）。 */
 export interface RecipeItem {
   kind: string
   count: [number, number, number]
   chars: number
+  /** 一筆的字數上限（1～RECIPE_MAX_CHARS；只有場景層的種類用）。沒寫是 chars */
+  each?: number
+  /** 只送列到的描述 kind 與欄位（{ 描述的 kind: 欄位 id[] }；每個 kind 最多 RECIPE_MAX_FIELDS 個）。沒寫是全部 */
+  fields?: Record<string, string[]>
 }
 
-/** 玩家的調整（提示詞組的 recipe）：每一類的筆數、關掉。 */
+/** 玩家的調整（提示詞組的 recipe）：每一類的筆數、關掉、字數上限、一筆的上限、欄位（照描述的 kind 蓋過配方的）。 */
 export interface RecipeTune {
   count?: number
   off?: boolean
+  chars?: number
+  each?: number
+  fields?: Record<string, string[]>
 }
 
 /** 一筆最多幾類、筆數與字數的上限（資料寫錯時不讓一份請求爆開）。 */
 export const RECIPE_MAX_ITEMS = 24
 export const RECIPE_MAX_COUNT = 50
 export const RECIPE_MAX_CHARS = 8_000
+/** fields 一個描述 kind 最多列幾個欄位 */
+export const RECIPE_MAX_FIELDS = 24
 const KIND_PATTERN = /^[a-z][a-z0-9_]{1,39}$/
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v)
+
+/** fields 的形狀：{ 描述的 kind: 欄位 id 的陣列（1～24 個，不重複） }。有一處不對整欄不要（回 undefined）。 */
+function sanitizeFields(v: unknown): Record<string, string[]> | undefined {
+  if (!isRecord(v)) return undefined
+  const out: Record<string, string[]> = {}
+  for (const [kind, ids] of Object.entries(v)) {
+    if (!KIND_PATTERN.test(kind) || !Array.isArray(ids) || ids.length > RECIPE_MAX_FIELDS) return undefined
+    if (!ids.every((id): id is string => typeof id === 'string' && KIND_PATTERN.test(id))) return undefined
+    out[kind] = [...new Set(ids)]
+  }
+  return out
+}
 
 /** 把預設資料的 recipe 清成 RecipeItem 的陣列；格式不對的那一筆丟掉，同一類只留第一筆。不是陣列回 undefined。 */
 export function sanitizeRecipe(v: unknown): RecipeItem[] | undefined {
@@ -48,7 +73,12 @@ export function sanitizeRecipe(v: unknown): RecipeItem[] | undefined {
     const [def, lo, hi] = c as number[]
     if (!(lo! >= 0 && lo! <= def! && def! <= hi! && hi! <= RECIPE_MAX_COUNT)) continue
     if (!isInt(x.chars) || x.chars < 1 || x.chars > RECIPE_MAX_CHARS) continue
-    out.push({ kind: x.kind, count: [def!, lo!, hi!], chars: x.chars })
+    const item: RecipeItem = { kind: x.kind, count: [def!, lo!, hi!], chars: x.chars }
+    // each、fields 格式不對的那一欄丟掉，整筆照收
+    if (isInt(x.each) && x.each >= 1 && x.each <= RECIPE_MAX_CHARS) item.each = x.each
+    const fields = sanitizeFields(x.fields)
+    if (fields) item.fields = fields
+    out.push(item)
   }
   return out
 }
@@ -62,6 +92,11 @@ export function sanitizeRecipeTune(v: unknown): Record<string, RecipeTune> {
     const tune: RecipeTune = {}
     if (isInt(t.count) && t.count >= 0) tune.count = t.count
     if (t.off === true) tune.off = true
+    const clampChars = (n: number): number => Math.min(RECIPE_MAX_CHARS, Math.max(1, n))
+    if (isInt(t.chars)) tune.chars = clampChars(t.chars)
+    if (isInt(t.each)) tune.each = clampChars(t.each)
+    const fields = sanitizeFields(t.fields)
+    if (fields) tune.fields = fields
     if (Object.keys(tune).length > 0) out[kind] = tune
   }
   return out
@@ -72,6 +107,18 @@ export function countOf(item: RecipeItem, tune: RecipeTune | undefined): number 
   const [def, lo, hi] = item.count
   if (tune?.off && lo === 0) return 0
   return tune?.count === undefined ? def : Math.min(hi, Math.max(lo, tune.count))
+}
+
+/** 這一類合計的字數上限：玩家調的 → 配方的。 */
+export const charsOf = (item: RecipeItem, tune: RecipeTune | undefined): number => tune?.chars ?? item.chars
+
+/** 一筆的字數上限：玩家調的 → 配方的 each → 這一類的 chars。 */
+export const eachOf = (item: RecipeItem, tune: RecipeTune | undefined): number => tune?.each ?? item.each ?? charsOf(item, tune)
+
+/** 送哪些描述與欄位：配方的 fields，玩家調的照描述的 kind 蓋過；兩邊都沒寫是 undefined（全部）。 */
+export function fieldsOf(item: RecipeItem, tune: RecipeTune | undefined): Record<string, string[]> | undefined {
+  if (!item.fields && !tune?.fields) return undefined
+  return { ...(item.fields ?? {}), ...(tune?.fields ?? {}) }
 }
 
 /** 照字數截：一行一筆照順序加，加上去會超過 chars 的那一筆與之後的都不要（每一行算它的字數加一個換行）。 */
@@ -94,6 +141,8 @@ export function clipRows(rows: readonly string[], chars: number): string[] {
 export function recipeData(k: Kernel, state: GameState, items: readonly RecipeItem[], tune: Record<string, RecipeTune>, q: PromptDataQuery): Array<[string, string]> {
   const out: Array<[string, string]> = []
   for (const item of items) {
+    // 場景層的種類不進 <data>（scene.ts 查描述欄位）
+    if (isSceneKind(item.kind)) continue
     const def = k.prompts.data.get(item.kind)
     if (!def || (def.adult && !q.adult)) continue
     const n = countOf(item, tune[item.kind])
@@ -102,7 +151,7 @@ export function recipeData(k: Kernel, state: GameState, items: readonly RecipeIt
     const rows = def.rows(state, q)
     const paths = changed?.() ?? []
     if (paths.length) throw new Error(`注入配方的資料 ${item.kind}（${def.owner}）直接改了狀態：${paths.join('、')}`)
-    const list = clipRows((Array.isArray(rows) ? rows : []).filter((r): r is string => typeof r === 'string' && r.trim() !== '').slice(0, n), item.chars)
+    const list = clipRows((Array.isArray(rows) ? rows : []).filter((r): r is string => typeof r === 'string' && r.trim() !== '').slice(0, n), charsOf(item, tune[item.kind]))
     if (list.length > 0) out.push([item.kind, list.join('\n')])
   }
   return out

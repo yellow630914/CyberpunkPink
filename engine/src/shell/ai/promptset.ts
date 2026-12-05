@@ -146,6 +146,14 @@ export interface TaskDefaults {
   post: string
   /** 注入配方（PROMPTS 3.2 節；dev/adr/0027 第六節；recipe.ts 的 RecipeItem）：沒寫就是這個任務不附資料 */
   recipe?: RecipeItem[]
+  /** 世界書（M7-context-core；PROMPTS 9 節「開關與放的位置」）：on 沒寫是關（提示詞組可以蓋）；form 是送長版還是短版（沒寫：寫正文是 full、其他 brief） */
+  lore?: { on?: boolean; form?: 'full' | 'brief' }
+  /** 場景層（M7-context-core；PROMPTS 3.5 節）：cache 是 true 的任務「黏著」（同一個場景只往後加）並在最後一塊標場景斷點 */
+  scene?: { cache?: boolean }
+  /** 每次不同的變數（變數字典裡 volatile 的；例：buzz）：每一個在每次的那一層放自己一段 <變數 id>，值是空的不送（M7-context-core） */
+  volatile?: string[]
+  /** 一般的共用區塊（shared/blocks.json 的鍵；city 與成人的不算）：照順序放在 system 的城市常駐之後，各包 <鍵>（M7-context-core；P3） */
+  shared?: string[]
 }
 
 export interface PromptDefaults {
@@ -213,11 +221,25 @@ function cleanTags(v: unknown): CleanTag[] | undefined {
 function taskDefaults(v: unknown): TaskDefaults | undefined {
   if (!isRecord(v)) return undefined
   const recipe = sanitizeRecipe(v.recipe)
+  const lore = taskLoreSwitch(v.lore)
+  const scene = isRecord(v.scene) && typeof v.scene.cache === 'boolean' ? { cache: v.scene.cache } : undefined
+  const ids = (x: unknown): string[] | undefined => (Array.isArray(x) ? [...new Set(x.filter((i): i is string => typeof i === 'string' && PROMPT_ID_PATTERN.test(i)))] : undefined)
+  const volatile = ids(v.volatile), shared = ids(v.shared)
   return {
     sections: textMap(v.sections, (k) => PROMPT_ID_PATTERN.test(k) && !k.startsWith('hard')),
     hard: hardMap(v.hard), pre: text(v.pre) ?? '', post: text(v.post) ?? '',
     ...(recipe ? { recipe } : {}),
+    ...(lore ? { lore } : {}), ...(scene ? { scene } : {}), ...(volatile ? { volatile } : {}), ...(shared ? { shared } : {}),
   }
+}
+
+/** 世界書的開關與長短（預設資料的 tasks.<鍵>.lore、提示詞組的 tasks.<鍵>.lore 都這樣讀）：{ on?: boolean, form?: 'full' | 'brief' }；兩個都沒有回 undefined。 */
+export function taskLoreSwitch(v: unknown): { on?: boolean; form?: 'full' | 'brief' } | undefined {
+  if (!isRecord(v)) return undefined
+  const out: { on?: boolean; form?: 'full' | 'brief' } = {}
+  if (typeof v.on === 'boolean') out.on = v.on
+  if (v.form === 'full' || v.form === 'brief') out.form = v.form
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 /**
@@ -261,11 +283,14 @@ export interface PromptsetTask {
   pre?: string
   /** 後段自訂（這個任務的 <notes>）；沒寫用預設的 */
   post?: string
-  /** 注入配方的調整：{ <種類>: { count?: 筆數, off?: true } }（recipe.ts 的 sanitizeRecipeTune；dev/adr/0027 第六節）。原樣保留，組裝時才清 */
+  /** 注入配方的調整：{ <種類>: { count?, off?, chars?, each?, fields? } }（recipe.ts 的 sanitizeRecipeTune；dev/adr/0027 第六節；M7-context-core）。原樣保留，組裝時才清 */
   recipe?: unknown
   /** 自動重試次數（0～5）：原樣保留，設定頁把它寫進 AiSettings（**暫定**；M7-ai-routing） */
   retries?: number
-  /** 這個任務的世界書設定（13.2 的 lore）：格式由 M7-lore 定，原樣轉交 ai.lore 掛點 */
+  /**
+   * 這個任務的世界書設定（13.2 的 lore）：格式由 M7-lore 定，原樣轉交 ai.lore 掛點。外殼另外讀其中的 on（開關）與 form（full、brief），
+   * 蓋過預設資料（M7-context-core；promptset.ts 的 taskLoreSwitch）
+   */
   lore?: unknown
 }
 
