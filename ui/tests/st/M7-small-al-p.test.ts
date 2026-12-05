@@ -19,7 +19,6 @@ import StPanel from '../../src/components/workshop/StPanel.vue'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
-type Rec = Record<string, unknown>
 const SRC = import.meta.glob(['../../src/components/workshop/StPanel.vue', '../../src/lib/stView.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 const MAIN_TEXT = '你是說書人。<b>粗</b><script>alert(1)</script>{{user}} 遇見 {{char}}。'

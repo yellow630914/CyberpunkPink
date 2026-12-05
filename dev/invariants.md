@@ -2545,3 +2545,20 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1917 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
 | 1918 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
 | 1919 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+
+## M7-small-al-p（P：匯入的酒館預設條目在工坊能改字、還原；AL「先不管」停在核心的介面）
+
+不變式號碼 1920～1923（保留到 1929；1924、1925 預留給 AL，等核心補介面）。測試在 `engine/tests/features/M7-small-al-p.test.ts`、`ui/tests/st/M7-small-al-p.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1920 | **改字只動這一條的 `text`，第一次改記 `orig`（匯入的原文）**：再改不動 `orig`；改回和 `orig` 一樣就拿掉 `orig`；開關、角色、位置、分組不變；原物件不動 | PROMPTS 2.6；dev/work/M7-small-al-p.md 一 | `engine/tests/features/M7-small-al-p.test.ts`「1920」 |
+| 1921 | **不做任何內容檢查，只擋格式**：HTML、`<script>`、巨集、前後空白、空字串原樣收；只擋沒有匯入、沒有這一條、槽位（`marker`）、不是字串、超過單條上限 `ST_LIMITS.entryChars`（剛好等於上限可以） | 最高準則（dev/project.md）；PROMPTS 2.6 | `engine/tests/features/M7-small-al-p.test.ts`「1921」；`ui/tests/st/M7-small-al-p.test.ts`「不做內容檢查」 |
+| 1922 | **還原與改過的清單**：`restoreStEntry` 換回 `orig` 並拿掉；沒改過的、沒這一條的、沒匯入的原樣；`stEditedIds` 照條目順序；寫正文讀的區塊只看 `text`、`orig` 不進請求；改過的字真的送進 narrate 的請求、還原後回到原文 | PROMPTS 2.6 | `engine/tests/features/M7-small-al-p.test.ts`「1922」；`ui/tests/st/M7-small-al-p.test.ts` |
+| 1923 | **存檔來回與重新匯入**：改過的條目連同 `orig` 經 `exportPromptset`、`sanitizePromptset` 來回不丟；重新匯入（`applyStImport`）換掉整個匯入區塊、改過的字不留；介面按「存下來」之後存進提示詞組 | PROMPTS 2.6 | `engine/tests/features/M7-small-al-p.test.ts`「1923」；`ui/tests/st/M7-small-al-p.test.ts`「stText 改草稿」 |
+| 1924 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
+| 1925 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
+| 1926 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
+| 1927 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
+| 1928 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
+| 1929 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
