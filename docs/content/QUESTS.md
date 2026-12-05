@@ -1283,14 +1283,14 @@
        - 內海：進檔案子網的冷藏層，拿母帶的數位備份。強攻：打穿冷藏層。連動分支：有 `inside_mail` 時用封存單上的編號直接調檔，略過這一層的探索。給 `master_copy`。遭遇（重）：濾鏡蕾絲 ×1、閘門守衛 ×1（粉，III 級）。
        - 兩樣都拿得到：玩家玩一面，另一面派人去，擲成功就拿到另一樣。
      - **④ 查證，或先放風聲〔現實、內海、輿論〕**
-       - 現實：在帶子街的老剪接室把帶子放一遍，確定時間碼沒有被動過。調查 DC 16；或機械 DC 16 修好那台老放映機，讓剪接師自己看。給 `verified`。遭遇：狗仔 ×2、棚內保全 ×1（萬華鏡已經聞到味道）。
-       - 內海：拿萬華鏡當年的播出紀錄和帶子的時間碼比對。給 `verified`；強攻以外的走法（有 `inside_mail` 時從封存單往回查）另外給 `second_source`（同一則新聞的採訪排程還留在系統裡）。遭遇：濾鏡蕾絲 ×4。
+       - 現實：在帶子街的老剪接室把帶子放一遍，確定時間碼沒有被動過。調查 DC 16；或機械 DC 16 修好那台老放映機，讓剪接師自己看。給 `expose_verified`。遭遇：狗仔 ×2、棚內保全 ×1（萬華鏡已經聞到味道）。
+       - 內海：拿萬華鏡當年的播出紀錄和帶子的時間碼比對。給 `expose_verified`；強攻以外的走法（有 `inside_mail` 時從封存單往回查）另外給 `second_source`（同一則新聞的採訪排程還留在系統裡）。遭遇：濾鏡蕾絲 ×4。
        - 輿論：先放風聲，打一場四回合的短輿論戰（議題同 ⑤，對手萬華鏡，強度 2）。照結果給 `op_major`／`op_minor`／`op_lost`。
      - **⑤ 三十秒〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合輿論戰，議題「薇薇安·柯爾還算不算記者」；對手萬華鏡，強度 3，具名對手「九十秒」，從中央開場。小勝以上算達成。
        - 牌庫照 opinion_setup 換。沒有 `master_tape` 也沒有 `master_copy` 時，牌庫只有基本牌，開場風向 −1。
-   - **連動一覽**：`tape_located`（代勞：第 3 階段的現實不必探索）；`inside_mail`（→ 輿論：「內幕」牌；也開第 3、4 階段內海的連動分支）；`source_safe`（九十秒的「切掉」第一次無效）；`live_footage`（→ 輿論：開場聲量 +3）；`source_credible`（開場風向 +1）；`master_tape`（→ 輿論：牌庫多一張「母帶的前三十秒」）；`master_copy`（→ 輿論：牌庫多一張「備份的前三十秒」）；`verified`（對手的「否認」第一次無效；也讓「備份的前三十秒」不會被打成合成的）；`second_source`（→ 輿論：說法牌，風向 +2）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
-   - **輔助面**：第 1 階段拿到 `tape_located`（內海那一面加 `inside_mail`）；第 2 階段在現實拿到 `source_safe`（輔助面拿不到 `live_footage`，那要有人親手拿下替身），在輿論拿到 `source_credible` 或 `op_minor`（輔助面最多小勝）；第 3 階段拿到另一面的 `master_tape` 或 `master_copy`；第 4 階段最多派兩路，拿到 `verified`，或在輿論拿到 `op_minor`。擲的難度照 COMMISSIONS 6.4 節，等級 III 是 16。
+   - **連動一覽**：`tape_located`（代勞：第 3 階段的現實不必探索）；`inside_mail`（→ 輿論：「內幕」牌；也開第 3、4 階段內海的連動分支）；`source_safe`（九十秒的「切掉」第一次無效）；`live_footage`（→ 輿論：開場聲量 +3）；`source_credible`（開場風向 +1）；`master_tape`（→ 輿論：牌庫多一張「母帶的前三十秒」）；`master_copy`（→ 輿論：牌庫多一張「備份的前三十秒」）；`expose_verified`（對手的「否認」第一次無效；也讓「備份的前三十秒」不會被打成合成的）；`second_source`（→ 輿論：說法牌，風向 +2）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
+   - **輔助面**：第 1 階段拿到 `tape_located`（內海那一面加 `inside_mail`）；第 2 階段在現實拿到 `source_safe`（輔助面拿不到 `live_footage`，那要有人親手拿下替身），在輿論拿到 `source_credible` 或 `op_minor`（輔助面最多小勝）；第 3 階段拿到另一面的 `master_tape` 或 `master_copy`；第 4 階段最多派兩路，拿到 `expose_verified`，或在輿論拿到 `op_minor`。擲的難度照 COMMISSIONS 6.4 節，等級 III 是 16。
    - **遭遇與具名敵人**：制式兵種用萬華鏡的狗仔（`en_kd_paparazzi`）、棚內保全（`en_kd_studio_guard`）、替身保全（`en_kd_double`），網內用濾鏡蕾絲（`en_kd_lace_filter`）與閘門守衛（`en_lace_gatekeeper`）。具名敵人「九十秒」只在輿論面：第 2、4 階段的短戰裡他還沒親自出手（對手是一般的萬華鏡公關），第 5 階段他坐在對面。
    - **opinion_setup**（第 5 階段，決定性；第 2、4 階段的短戰用同一個議題，`rounds` 4、強度 2、沒有 `from_links`）：
      ```json
@@ -1307,7 +1307,7 @@
          { "link": "live_footage",    "voice": 3 },
          { "link": "source_safe",     "named_first_cut_null": true },
          { "link": "source_credible", "wind": 1 },
-         { "link": "verified",        "deny_first_null": true },
+         { "link": "expose_verified", "deny_first_null": true },
          { "link": "second_source",   "add_card": "card_second_source" },
          { "link": "op_major",        "cells": ["wall"], "voice": 2 },
          { "link": "op_minor",        "voice": 2 },
@@ -1315,7 +1315,7 @@
        ]
      }
      ```
-     `card_master_30s`：「母帶的前三十秒」，說法牌，數字 5，對手不能下架。`card_backup_30s`：「備份的前三十秒」，說法牌，數字 3；沒有 `verified` 時對手可以打「否認」說它是合成的，一次讓它失效。兩張都在時，只有母帶那一張進牌庫，備份那一張換成開場聲量 +1。
+     `card_master_30s`：「母帶的前三十秒」，說法牌，數字 5，對手不能下架。`card_backup_30s`：「備份的前三十秒」，說法牌，數字 3；沒有 `expose_verified` 時對手可以打「否認」說它是合成的，一次讓它失效。兩張都在時，只有母帶那一張進牌庫，備份那一張換成開場聲量 +1。
    - **戰敗**：`exposed`（萬華鏡的預設）；現實與內海的戰敗 `fails_commission: true`，回退到進副本之前。**決定性的輿論戰例外**：打成平手或敗時不回退，委託照失敗結算（沒有報酬），線照原本的「輸」往下走（見下）。
    - **附帶條件**：`no_copy`（薇薇安要那捲帶子世上只有她手上一份：主角私留了 `master_copy` 就算違反，她的親密度 −3）。
    - **直播目標**：`goal_truth_only`（不用合成的料贏下第 5 階段）、`goal_source_safe`。
@@ -1785,8 +1785,8 @@
          - ✕ 護她：她繼續在檯面上直播，主角替她換一個安全屋。`cp_penny_guarded`。第 5 階段在遊艇碼頭的安全屋開播。
          - ✕ 讓她轉到地下：她把頻道搬到地下轉播站，訊號找不到她，觀眾少一半。`cp_penny_underground`。第 5 階段在地下層・轉播站開播。
      - **③ 查證，或先放風聲〔現實、內海、輿論〕**
-       - 現實：帶著第 3 段拿到的協議附件去找一位退休的帳房，讓她看那個玻璃岸的帳戶。調查 DC 13。給 `verified`。遭遇：棚內保全 ×2、狗仔 ×1（萬華鏡已經跟上來了）；有 `trace_cut` 時沒有遭遇。
-       - 內海：拿兩家公司的廣告帳和那個帳戶的進帳比對。給 `verified`。遭遇：濾鏡蕾絲 ×2、粉蕾絲・女僕型 ×1（緋櫻映畫的帳在緋櫻的子網裡）。
+       - 現實：帶著第 3 段拿到的協議附件去找一位退休的帳房，讓她看那個玻璃岸的帳戶。調查 DC 13。給 `expose_verified`。遭遇：棚內保全 ×2、狗仔 ×1（萬華鏡已經跟上來了）；有 `trace_cut` 時沒有遭遇。
+       - 內海：拿兩家公司的廣告帳和那個帳戶的進帳比對。給 `expose_verified`。遭遇：濾鏡蕾絲 ×2、粉蕾絲・女僕型 ×1（緋櫻映畫的帳在緋櫻的子網裡）。
        - 輿論：先放風聲，打一場四回合的短輿論戰（議題同 ⑤，對手萬華鏡，強度 2）。有 `cp_penny_guarded` 時從夜鶯直播開場；有 `cp_penny_underground` 時從地下轉播站開場。照結果給 `op_major`／`op_minor`／`op_lost`。
      - **④ 第二個來源〔現實、內海〕**
        - 現實：登上那位編審的遊艇，讓他說出是誰要他簽退稿單。強攻：打上甲板，讓他知道躲不掉。交涉：交涉 DC 13，讓潘妮自己問他。技能：威嚇 DC 13。給 `second_source`；交涉成功另外給 `source_safe`（他肯說，條件是臉不能出現）。遭遇：警備局巡查 ×2、棚內保全 ×1；交涉或威嚇成功時沒有遭遇。
@@ -1794,8 +1794,8 @@
      - **⑤ 爆料〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合輿論戰，議題「互不報導的協議」；對手萬華鏡，強度 3。有 `cp_penny_proof1` 時開場多一張「內幕」牌（照原本）。小勝以上算達成。
        - 沒有 `live_footage`、`trace_log`、`second_source` 任何一個，也沒有 `cp_penny_proof1` 時，牌庫只有基本牌，開場風向 −1。
-   - **連動一覽**：`located`（代勞：第 2 階段不必探索）；`trace_cut`（減壓：第 2 階段一名替身保全晚一回合到；第 3 階段現實沒有遭遇）；`trace_log`（→ 輿論：牌庫多一張「追蹤她的工單」）；`live_footage`（→ 輿論：開場聲量 +3）；`verified`（對手的「否認」第一次無效）；`second_source`（→ 輿論：說法牌，風向 +2，對手不能下架）；`source_safe`（收尾時那位編審不會出事）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
-   - **輔助面**：第 1 階段派人去另一面，擲成功拿到 `located` 或 `trace_cut`（輔助面拿不到 `trace_log`）；第 2 階段只有現實，沒有輔助面；第 3 階段最多派兩路，拿到 `verified`，或在輿論拿到 `op_minor`（輔助面最多小勝）；第 4 階段拿到 `second_source`（`source_safe` 要潘妮本人在場，只有玩家選現實時才有）。擲的難度照 COMMISSIONS 6.4 節，等級 II 是 14。
+   - **連動一覽**：`located`（代勞：第 2 階段不必探索）；`trace_cut`（減壓：第 2 階段一名替身保全晚一回合到；第 3 階段現實沒有遭遇）；`trace_log`（→ 輿論：牌庫多一張「追蹤她的工單」）；`live_footage`（→ 輿論：開場聲量 +3）；`expose_verified`（對手的「否認」第一次無效）；`second_source`（→ 輿論：說法牌，風向 +2，對手不能下架）；`source_safe`（收尾時那位編審不會出事）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
+   - **輔助面**：第 1 階段派人去另一面，擲成功拿到 `located` 或 `trace_cut`（輔助面拿不到 `trace_log`）；第 2 階段只有現實，沒有輔助面；第 3 階段最多派兩路，拿到 `expose_verified`，或在輿論拿到 `op_minor`（輔助面最多小勝）；第 4 階段拿到 `second_source`（`source_safe` 要潘妮本人在場，只有玩家選現實時才有）。擲的難度照 COMMISSIONS 6.4 節，等級 II 是 14。
    - **遭遇與具名敵人**：制式兵種用萬華鏡的狗仔（`en_kd_paparazzi`）、棚內保全（`en_kd_studio_guard`）、替身保全（`en_kd_double`），第 4 階段的緋櫻警備局巡查（`en_hz_patrol`），網內用濾鏡蕾絲（`en_kd_lace_filter`）與粉蕾絲・女僕型（`en_hz_lace_maid`）。這條線原本沒有具名敵人；第 2 階段的兩名替身保全是原本那一場。
    - **opinion_setup**（第 5 階段，決定性；第 3 階段的短戰用同一個議題，`rounds` 4、強度 2、只套 `base`）：
      ```json

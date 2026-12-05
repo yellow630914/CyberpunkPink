@@ -4,6 +4,7 @@
 - 目標：IMP-12-net-batch 第 7 節 U2、U4、U5、U7、U10、U11；import-plan 第 9 節 X4／Y3、X7、Y5、AC5 (a)；M7-plan 9.37 HC1、9.39 GP7 (b)、GP10 (b)、9.40 HE1。
 - **不在這一批**：AC5 的戰敗入口那一半；AA3（`hack.mech_link` 的 `modes`，使用者撤回）；輿論對手的招牌招式**不加新效果**（使用者更正：只核對，寫不出的由文件代理改寫成現有效果）。
 - 收束（使用者 2026-12-05）：只做上面列的；原文寫不出來的列成問題（GQ），不順手加引擎能力。
+- 近似代替刪除（使用者 2026-12-05，dev/project.md）：下面「原文 → 新寫法」的對照，寫不出來的部分一律給**用引擎現有能力的近似做法**；真的沒有近似做法才標「刪」並寫原因。
 - 規格出處：dev/adr/0037（新）；DATA 第 6.3、9 節與敵人欄位；ENEMIES 第 2、6、9 節；ENEMY_ROSTER 網內敵人的戰敗欄與第六節；COMMISSION_TEMPLATES 1349 行起的詞條；FACTIONS 6.2、第 9 節。
 - 可以改的路徑：`engine/src/**`、`engine/data/**`、`engine/tests/**`、`docs/**`、`dev/**`。M7-context-core（`k.prompts`、提示詞與快取）的檔案與測試不動；碰到同一檔時改最小並列在完成筆記。
 - 不可以做的事：改 `ui/`、`tools/import/`；寫舊存檔的遷移；commit、stash、開 PR。
@@ -65,8 +66,8 @@
 
 | 鍵 | 值 | 引擎怎麼做 |
 |---|---|---|
-| `stage` | 整數、`"decisive"`（決定性階段）、`"pick"`（生成時從有現實面的階段挑一個） | 下面的鍵作用在哪個階段；沒寫是每個階段（`alert_start` 例外：沒寫是整件委託開始時，照舊） |
-| `lock_face` | `{ stage: 整數或 "pick", face }` | `"pick"`：生成時從有兩個面、不是最後的階段挑一個鎖得上的 |
+| `stage` | 整數、`"decisive"`（決定性階段）、`"pick"`（生成時從有那一面的階段挑一個） | 下面的鍵作用在哪個階段；沒寫是每個階段（`alert_start` 例外：沒寫是整件委託開始時，照舊）。「那一面」：有現實的鍵要現實面；只有追蹤度的鍵要內海面；檢定只寫了一種面的照那一面 |
+| `lock_face` | `{ stage: 整數或 "pick", face }` | 那個階段**只剩這一面**（別的面選不了；照舊）。`"pick"`：生成時從有兩個面、不是最後的階段挑一個鎖得上的。`stage` 也寫 `"pick"` 時，效果落在鎖的那個階段 |
 | `foes_plus`、`attached` | 照舊 | 照舊（`stage` 收新的兩個值） |
 | `foes_minus` | 1～4 | 那一段遭遇少幾個（至少留一個；和連動的一起算） |
 | `foes_add` | 位階的陣列（1～4 個） | 那一段遭遇多這幾個位階（例：`["elite"]`） |
@@ -81,46 +82,67 @@
 | `also` | `[{ stage, …上面的鍵（`lock_face`、`also` 除外） }]` | 同一個詞條作用在別的階段的那幾件事 |
 
 - 生成時把每個詞條的階段定好，寫進副本的 `mod_fx`（`[{ id, stage?, …鍵 }]`；`stage` 沒寫是每個階段）；`effectsFor` 把那一段的詞條效果和連動一起算（`from` 記 `mod:<id>`）。
+  `attached`、`foes_plus`、`foes_add` 生成時就加進那一段的遭遇（不進 `mod_fx`）；沒寫階段的 `alert_start` 照舊加進副本的 `alert_start`（現在可以負，出發時夾在 0～100）。
+- 放不下的詞條不用（數字階段沒有那一面、`decisive` 的最後一段沒有那一面、`pick` 挑不到、別的勢力挑不到敵人）。
+- `pick` 用另一顆亂數（`commission_gen/<標籤>/mods`）：沒有 `pick` 的詞條，生成的結果和以前一樣。
+- **行為改變**：寫了 `stage` 的 `alert_start` 以前也加進整件的起始值，現在是那一段開始時（現有資料沒有這樣寫的；M2-commission-gen 的一條測試跟著改）。
 - 驗收：2165（`pick`、`decisive`）、2166（遭遇、增援、起始值）、2167（檢定）、2168（上漲）、2169（命中）。
 
 ### 7.1 原文效果 → 新的鍵（給文件代理；1349 行起的詞條，照節的順序）
 
-| 詞條（效果原文的要點） | 新寫法 | 寫不出的部分 |
+通用的近似（下表的「近似」欄用到）：
+- **事件的權重與「必定擲到」**：事件的 `where` 寫 `tags: [詞條 id]`（EVENTS 4.4 節；副本的 `stage`、`pressure` 觸發點帶 `tags: 副本的 modifiers`），那件事件只在有這個詞條的委託裡進籤筒；要「必定」就給高權重。下表寫「事件 `cm_xxx`」的都是這個做法。
+- **專屬的流程**（倒數、搶人、中斷場景、收尾的檢定）：寫成那一段的副本內事件（同上的 `where.tags`），用選項與檢定表現，後果用事件既有的效果。
+- **分支**：引擎不讓詞條加分支；「多一條某某分支」近似成那一段對應基本功的檢定低一檔（`checks`），走原本的潛行或交涉分支。
+
+| 詞條 | 新寫法（`effect`） | 近似與刪的部分 |
 |---|---|---|
-| 賓客：遭遇 −1；潛行換成表演或誘惑、低一檔 | `{ "foes_minus": 1, "checks": [ { "skills": ["perform", "seduce"], "tier": -1 } ], "stage": "pick" }` | 分支換名、半掩、開槍時的警戒（GQ10） |
-| 換班：強攻遭遇 +1；多一條換班分支 | `{ "foes_plus": 1, "stage": "pick" }` | 多一條分支（GQ10）；`cm_shift_change` 權重 ×3 是事件那邊的條件（GQ11） |
-| 雨夜：遠距 −2、隱匿 +2、警戒每次上漲 −5、運動與操縱高一檔 | `{ "attack": { "bonus": -2, "range_min": 5 }, "checks": [ { "skills": ["stealth"], "bonus": 2 }, { "skills": ["athletics", "handling"], "tier": 1 } ], "alert_rise": -5 }` | 狙擊位（地圖的事） |
-| 停電：內海面鎖掉；現實得到 `cams_off`、`power_cut` | `{ "lock_face": { "stage": "pick", "face": "net" } }` | 直接給連動（GQ10） |
-| 舊管線：多一條分支；子網少一層 | — | 分支、子網層數（GQ10） |
-| 預算 −1；增援延後一個階段 | `{ "foes_minus": 1, "reinforce": { "count": 0 }, "stage": "pick" }`（延後＝那一段沒有增援） | — |
-| 警戒起始 +20；實地勘查 +3；保全換 lethal | `{ "alert_start": 20 }` | 踩點難度、敵方打法（GQ10） |
-| 新掃描門：偽裝與表演高一檔 | `{ "checks": [ { "skills": ["perform", "deception"], "tier": 1 } ], "stage": "pick" }` | 另過一次介面（GQ10） |
-| 大人物：每場預算 +1；決定性多一個精英 | `{ "foes_plus": 1, "also": [ { "stage": "decisive", "foes_add": ["elite"] } ] }` | 蜜罐與接待的兩面 |
-| 機甲：決定性多一台機甲 | `{ "attached": [ { "enemy": "…", "count": 1 } ], "stage": "decisive" }` | 第二回合才進場（GQ10） |
-| 無人機：潛行高一檔；每場多兩隻獵犬 | `{ "attached": [ { "enemy": "en_bs_hound", "count": 2 } ], "checks": [ { "skills": ["stealth"], "tier": 1 } ] }` | 電磁傷害 +2 |
-| 平民：隱匿 +2；敵方不用 lethal | `{ "checks": [ { "skills": ["stealth"], "bonus": 2 } ], "stage": "pick" }` | 範圍武器限制、敵方打法（GQ10） |
-| 檢查哨：兩條分支 | — | 換地圖、分支（GQ10） |
-| 市警：增援換市警 | `{ "reinforce": { "faction": "police" } }` | 戰敗事件 `police`、收尾檢定（GQ10） |
-| 內應：交涉分支不擲 | — | 分支（GQ10） |
-| 對頭：決定性多一個精英 | `{ "stage": "decisive", "foes_add": ["elite"] }` | 「談好或嚇走」的旗標（GQ10） |
-| 目標換地方 | — | 換地圖、連動失效（GQ10） |
-| 多疑：對目標的社交分支高一檔 | `{ "checks": [ { "skills": ["negotiate", "seduce", "perform"], "tier": 1 } ] }` | 替身 |
-| 醉了：社交低一檔；目標命中 −2 | `{ "checks": [ { "skills": ["negotiate", "seduce", "intimidate"], "tier": -1 } ] }` | 目標本人的命中與先攻（敵方的命中，GQ10） |
-| 舊識：社交低一檔、偽裝高一檔 | `{ "checks": [ { "skills": ["negotiate", "seduce"], "tier": -1 }, { "skills": ["deception"], "tier": 1 } ] }` | `no_exposure` 的判定 |
-| 天使急救、受傷的人、多帶一人、同意直播、背刺、搬重物、易碎、鎮溺隊提早 | — | 都是專屬規則（GQ10） |
-| 被扣線的人：前一階段只有內海 | — | 「決定性前一階段」（GQ10） |
-| 家人：交涉分支 | — | 分支（GQ10） |
-| 跟蹤的人：多一場輕的遭遇 | `{ "extra_encounter": { "ranks": ["minion", "minion", "minion"] }, "stage": "pick" }` | 不處理的後果 |
-| 維護：內海面鎖掉；之後閘門低一檔、追蹤起始 −10 | `{ "lock_face": { "stage": "pick", "face": "net" }, "checks": [ { "face": "net", "tier": -1 } ], "trace_start": -10 }` | 「之後的階段」只能寫成每個階段（GQ12） |
-| 斷網：決定性前一階段只有現實 | — | GQ10 |
-| 離線備份：鎖掉那一階段 | `{ "lock_face": { "stage": "pick", "face": "net" } }` | 還原一次 |
-| 巡邏：內海追蹤起始 +15 | `{ "trace_start": 15 }` | 定位改走 `bridge_lock` |
-| 粉蕾絲：網內戰敗 `pinned` | — | 蕾絲換色、戰敗事件（GQ10） |
-| 回聲：追蹤每次上升 −2 | `{ "trace_rise": -2 }` | 子網多一層、30 不來白蕾絲 |
-| 不能斷線、沉溺檢定 | — | GQ10 |
-| 輿論面的八個（搶先、水軍潮、律師、熱門、圈內、萬華鏡、親衛隊、記者） | 記者：`{ "alert_rise": 5, "stage": "pick" }` | 輿論戰的開場加減、對手公關點、議題分數、敵方打法（GQ10） |
-| 反向委託：決定性多三個 | `{ "foes_plus": 3, "stage": "decisive" }` | 輿論對手換人 |
-| 禁止直播：加附帶條件、報酬 +10% | — | GQ10 |
+| 今晚有派對 | `{ "stage": "pick", "foes_minus": 1, "checks": [ { "skills": ["stealth", "perform", "seduce"], "tier": -1 } ], "alert_rise": 5 }` | 「混進賓客」＝那一段潛行（表演、誘惑）低一檔；開槍時警戒 +20 ＝警戒每次上漲 +5；事件 `cm_party_tonight`。刪：人群半掩（掩護是戰鬥場地的資料，詞條改不到；影響小）；`no_collateral` 的機會由事件表現 |
+| 正在換班 | `{ "stage": "pick", "foes_plus": 1, "checks": [ { "skills": ["stealth"], "tier": -1 } ] }` | 換班的空檔分支＝那一段潛行低一檔；事件 `cm_shift_change` |
+| 下雨 | `{ "attack": { "bonus": -2, "range_min": 5 }, "checks": [ { "skills": ["stealth"], "bonus": 2 }, { "skills": ["athletics", "handling", "firearms"], "tier": 1 } ], "alert_rise": -5 }` | 狙擊位的動手檢定高一檔＝`check` 目標用的基本功（例 `firearms`）高一檔 |
+| 停電 | `{ "lock_face": { "stage": "pick", "face": "meat" }, "stage": "pick", "checks": [ { "face": "meat", "skills": ["stealth", "mechanics"], "tier": -1 } ], "alert_rise": -5, "reinforce": { "count": 0 } }` | `lock_face` 是「只剩這一面」：內海被鎖掉寫 `face: "meat"`（原表寫 `net` 是反的）；`cams_off`、`power_cut` ＝那一段潛行與機械低一檔、警戒每次上漲 −5、沒有增援（門禁與砲塔失效）；事件 `cm_blackout` |
+| 老舊的大樓 | `{ "checks": [ { "skills": ["athletics"], "tier": -1 } ], "alert_rise": -2, "trace_start": -10 }` | 舊管線與防火梯（警戒不漲）＝運動低一檔、警戒每次上漲 −2；子網少一層＝內海追蹤度起始 −10；事件 `cm_blackout` 的權重用 `where.tags`。刪：「`power_cut` 加倍」（只在和停電同時抽到時有差別） |
+| 人手不足 | `{ "foes_minus": 1, "also": [ { "stage": "pick", "reinforce": { "count": 0 } } ] }` | 增援延後一個階段＝挑一段沒有增援 |
+| 剛出過事 | `{ "alert_start": 20, "reinforce": { "count": 3 } }` | 保全換 `lethal`＝增援多一個（下手重、人多）。刪：實地勘查難度 +3（踩點在接案前，是中間人的規則，詞條改不到；可以在踩點的事件裡寫） |
+| 新裝的掃橋閘門 | `{ "stage": "pick", "checks": [ { "skills": ["perform", "deception"], "tier": 1 } ], "alert_start": 5 }` | 卡片開的路另過一次介面＝那一段開始時警戒 +5（被閘門記下）；事件 `cm_new_scan_gate` |
+| 大人物來訪 | `{ "foes_plus": 1, "also": [ { "stage": "decisive", "foes_add": ["elite"] } ] }` | 蜜罐與接待的兩面＝事件（`where.tags: vip_visit`）裡選要不要換目標，報酬與把柄的品質寫在事件的效果 |
+| 車庫裡有機甲 | `{ "stage": "decisive", "attached": [ { "enemy": "<機甲的 id>", "count": 1 } ] }` | 第二回合才進場：刪（附屬單位開場就在；強度已照 2.5 點算）。「把它弄壞」分支＝前一段的事件 `cm_mech_in_garage` 的選項（成功就給連動，例 `mech_stand_down`） |
+| 機械獵犬 | `{ "attached": [ { "enemy": "en_bs_hound", "count": 2 } ], "checks": [ { "skills": ["stealth"], "tier": 1 } ] }` | 電磁傷害 +2：刪（傷害加成只有武器、義體與狀態給；詞條沒有傷害的鍵，影響小） |
+| 人潮 | `{ "stage": "pick", "checks": [ { "skills": ["stealth"], "bonus": 2 } ], "attack": { "bonus": -1, "range_min": 3 } }` | 範圍武器的限制＝遠一點的射擊命中 −1（人群礙手）。刪：敵方不用 `lethal`（打法是敵人資料）；被護送的人更難被鎖定（詞條管不到被護送的人） |
+| 封街與臨檢 | `{ "stage": "pick", "checks": [ { "skills": ["negotiate"], "tier": -1 }, { "skills": ["athletics"], "tier": 1 } ], "reinforce": { "faction": "police" } }` | 「交涉過關」「排水道」＝交涉低一檔、運動高一檔（走原本的分支）；事件 `cm_es_roadblock`。刪：換成檢查哨的地圖（地圖在生成時照類型抽）；打倒市警的敵對值 +2 改由事件寫 |
+| 市警在掃街 | `{ "reinforce": { "faction": "police" } }` | 戰敗事件 `police`：不必寫，市警的敵人資料的 `defeat` 會選到；收尾的檢定＝事件（`where.tags: police_sweep`，最後一段） |
+| 有內應 | `{ "stage": "pick", "checks": [ { "skills": ["negotiate"], "tier": -2 } ] }` | 內應開門（不擲）＝那一段交涉低兩檔；事件 `cm_insider_cold_feet` |
+| 另一隊人也在裡面 | `{ "stage": "decisive", "foes_add": ["elite"] }` | 「談好或嚇走」＝事件 `cm_rival_crew` 的選項（談好的給連動 `foes_minus` 類的效果） |
+| 目標不在預定的位置 | `{ "stage": "decisive", "alert_start": 10, "checks": [ { "skills": ["investigate", "streetwise"], "tier": 1 } ] }` | 換地圖、代勞連動失效：刪（地圖與連動在生成時定）；找人多花的時間＝警戒 +10、調查高一檔；事件 `cm_target_moved` |
+| 目標很多疑 | `{ "checks": [ { "skills": ["negotiate", "seduce", "perform"], "tier": 1 } ], "also": [ { "stage": "decisive", "foes_add": ["minion"] } ] }` | 替身＝決定性多一個人；事件 `cm_hp_bodyguard`、`cm_as_double` |
+| 目標喝醉了 | `{ "stage": "decisive", "checks": [ { "skills": ["negotiate", "seduce", "intimidate"], "tier": -1 }, { "skills": ["interface"], "tier": -2 } ], "attack": { "bonus": 2 } }` | 目標的命中 −2、先攻 −3＝我方命中 +2；「讓他上線」不擲＝介面低兩檔。刪：接待的契合起始（場景的數字） |
+| 他認得你 | `{ "checks": [ { "skills": ["negotiate", "seduce"], "tier": -1 }, { "skills": ["deception"], "tier": 1 } ] }` | `no_exposure` 被本人看到就算違反＝事件表現。生成時找關係：刪（生成不查名冊） |
+| 天使急救的會員 | `{ "stage": "decisive", "alert_rise": 5 }` | 搶人＝事件（`where.tags: angel_member`，決定性那一段的 `pressure` 觸發點）用選項與檢定；拖久了壓力大＝警戒每次上漲 +5 |
+| 被關的人走不動 | `{ "stage": "decisive", "alert_rise": 5, "checks": [ { "skills": ["athletics"], "tier": 1 } ] }` | 走得慢、扛人＝警戒每次上漲 +5、運動高一檔；醫療恢復＝事件 |
+| 被救的人被扣在線上 | `{ "lock_face": { "stage": "pick", "face": "net" } }` | 「決定性的前一個階段」＝`pick`（鎖得上的非最後階段）；事件 `cm_rs_netlocked` |
+| 欠債的人家裡有人 | `{ "stage": "pick", "checks": [ { "skills": ["negotiate"], "tier": -1 } ] }` | 交涉分支＝交涉低一檔；直接拿到 `cornered` 與 `no_collateral`＝事件 `cm_db_family` |
+| 他帶了朋友 | — | 刪：場景的人數與報酬是成人場景與收尾的數字，詞條沒有對應；事件 `cm_ho_plus_one` 照舊必定擲到（`where.tags`） |
+| 客人想被看 | — | 刪：直播算不算偷播、直播目標的數量不是副本的數字（直播的功能讀 `stream_goals`，生成時照類型抽）；要表現就寫事件 |
+| 跟蹤的人 | `{ "stage": "pick", "extra_encounter": { "ranks": ["minion", "minion", "minion"] }, "also": [ { "stage": "decisive", "alert_start": 5 } ] }` | 「那一區的街頭勢力」：`faction` 要寫死一個（或不寫＝目標勢力）；不處理的後果＝決定性那一段警戒 +5 |
+| 子網在維護 | `{ "lock_face": { "stage": "pick", "face": "meat" }, "checks": [ { "face": "net", "tier": -1 } ], "trace_start": -10 }` | 內海鎖掉寫 `face: "meat"`；「之後的內海階段」＝每個階段（GQ12） |
+| 核心是隔離區 | `{ "lock_face": { "stage": "pick", "face": "meat" } }` | 隔離區本身是模板的 `net.airgap`（生成時照機率做，含鑰匙連動）；詞條只能近似成鎖一段只剩現實 |
+| 有離線的備份 | `{ "lock_face": { "stage": "pick", "face": "meat" }, "also": [ { "stage": "decisive", "foes_add": ["elite"] } ] }` | 還原一次＝決定性多一個精英（原文就這樣算） |
+| 貞網局在掃這一區 | `{ "trace_start": 15 }` | 定位改走 `bridge_lock`：刪（定位的戰敗照子網區域；網內戰敗照贏的人的 `defeat`，貞網局的敵人寫 `bridge_lock` 就對上）；事件 `cm_net_patrol` |
+| 蕾絲全是粉的 | `{ "checks": [ { "face": "net", "skills": ["negotiate"], "tier": 1 } ] }` | 換色：刪（蕾絲的顏色照模板 `net.lace`；要粉蕾絲寫成另一型或變體）；網內戰敗 `pinned`：粉蕾絲的 `defeat` 已經是；說服的交涉分支＝交涉高一檔；事件 `cm_net_pink_offer` |
+| 舊硬體 | `{ "trace_rise": -2, "trace_start": 5 }` | 子網多一層＝追蹤度起始 +5；30 不來白蕾絲：刪（白蕾絲的門檻是區域的規則）；事件 `cm_net_echo` |
+| 登出點只有一個 | `{ "trace_rise": 1 }` | 不能斷線、倒數變短＝追蹤度每次上升 +1（被定位得快） |
+| 牆的聲音 | — | 每段開始的定力檢定＝事件（`where.tags: wall_whisper`，`stage` 觸發點）的檢定與後果（檢定 −2 用事件給的狀態）；決定性多一次「傳播」＝事件 |
+| 輿論面的七個（先放話、水軍、律師、熱門、冷門、萬華鏡、偶像） | — | 輿論戰的開場加減（風向、公關點、議題分數、對手強度、開場格子）詞條改不到（GQ15）；暫時的近似＝輿論面的事件（`where.tags`），或改寫成連動（副本給輿論面的開場表）。偶像的「親衛隊」＝`{ "extra_encounter": { "ranks": ["minion", "minion"], "faction": "<親衛隊的勢力>" }, "stage": "pick" }` |
+| 記者在場 | `{ "stage": "pick", "alert_rise": 5 }` | `live_footage`＝事件給連動；`no_exposure`＝事件。刪：敵方不用 `lethal`（打法是敵人資料） |
+| 有人出價更高 | `{ "stage": "decisive", "foes_plus": 2 }` | 拒絕＝決定性預算 +2；接受轉手＝事件（決定性前一段，`where.tags`）的選項 |
+| 同一件事兩邊都發 | `{ "stage": "decisive", "foes_add": ["elite", "minion", "minion"] }` | 輿論的對手換人：刪（對手在生成時照勢力定）；中間人的關係＝事件 |
+| 委託人不准直播 | — | 刪：附帶條件與報酬由中間人的規則加（不是副本的效果）；要表現就寫事件 |
+| 雇主有詐 | — | 刪：收尾的背刺是中間人的規則（FIXER）；詞條只當未知清單裡的一項 |
+| 東西很重 | `{ "stage": "decisive", "alert_rise": 3, "checks": [ { "skills": ["athletics"], "tier": 1 } ] }` | 行動點 −1＝拖得久（警戒上漲 +3）、運動高一檔；不能走管線類的分支＝潛行近似不寫 |
+| 東西很脆弱 | `{ "stage": "decisive", "attack": { "bonus": -1 } }` | 小心出手＝命中 −1；`intact` 的附帶條件與擲 d20：刪（附帶條件由中間人加） |
+| 鎮溺隊就在附近 | `{ "stage": "decisive", "reinforce": { "faction": "<鎮溺隊的勢力>" } }` | 提早進場＝決定性那一段的增援換鎮溺隊；事件 `cm_hd_suppress_early` |
+
+基本功的 id 照 SKILLS 的表（上面的 `handling`、`deception`、`intimidate` 若表上沒有，換成最接近的那一個）；勢力的 id 照 FACTIONS。
 
 ## 8. 連動的 `major_only`（HE1）
 
@@ -191,42 +213,42 @@
 
 ### 9.2 招牌招式能不能用現有的 `signature` 寫（只核對，不加效果）
 
-現有：`cost`、`lawyer_ep`、`weak_line`、`def_minus`（`cells`、`amount`）、`bribe_times`、`cred_def`；對手層的 `start`、`first_capture`、`capture_when`。
+現有：`cost`、`lawyer_ep`、`weak_line`、`def_minus`（`cells`、`amount`）、`bribe_times`、`cred_def`；對手層的 `start`、`first_capture`、`capture_when`；行動表的 `when`（第 9 節的新變數）。寫不出來的一律給近似（使用者 2026-12-05：近似代替刪除）。
 
-| 行 | 招牌 | 能不能 |
+| 行 | 招牌 | 寫法 |
 |---|---|---|
 | 3810 | 反爆料只花 1 點 | 能：`{ "cost": { "counter": 1 } }` |
 | 3835 | 律師函讓你下回合編輯點 −2 | 能：`{ "lawyer_ep": 2 }` |
-| 3859 | 下架挑數字最高的料 | 不能（下架是隨機的） |
+| 3859 | 下架挑數字最高的料 | 近似：`{ "cost": { "takedown": 1 } }`，行動表的 `takedown` 排前面（下得多，常常打到好牌） |
 | 3883 | 公信力低於 50 時說法牌減半 | 能：`{ "weak_line": { "cred_below": 50 } }` |
-| 3907 | 它佔著夜鶯直播時，你搶那一格防守 +1 | 不能（`def_minus` 只管它搶；你搶它的格子的加減只有 `cred_def`） |
+| 3907 | 它佔著夜鶯直播時，你搶那一格防守 +1 | 近似：`{ "cred_def": [ { "amount": 1 } ] }`（它的每一格你搶都 +1，不只夜鶯） |
 | 3931 | 沒有（從中央開場） | 能：`start: "center"`，不寫 `signature` |
 | 3955 | 收買兩次，第二次更貴 | 能：`{ "bribe_times": 2 }`（第二次 ×1.5 是引擎的規則） |
 | 3980 | 搶街上的耳語與地下轉播站時防守 −1 | 能：`{ "def_minus": { "cells": ["whisper", "relay"], "amount": 1 } }` |
-| 4003 | 你搶走它一格之後，追擊只花 1 點 | 不能（花費不帶條件）；近似：`{ "cost": { "chase": 1 } }` 加行動表 `chase` 的 `when: "you_took >= 1"` |
-| 4025 | 第三次發稿起聲量 +3 | 不能 |
-| 4048 | 下架的牌不洗回牌庫 | 不能 |
-| 4070 | 風向偏你時，否認推 2 | 不能（否認的量是 `pr_action` 的 `amount`，不分對手）；近似：行動表 `deny` 加 `when: "wind > 0"` |
-| 4094 | 它佔著帶子街時，否認推 2 | 不能；近似同上 `when: "foe_tape == 1"` |
-| 4115 | 找上門之前一定先收買；拒絕之後發稿 +3 | 前半能：找上門的 `when` 加 `bribe_refused >= 1`；後半不能 |
-| 4137 | 落後時發稿 +3 | 不能；近似：行動表 `release` 的 `when: "score_gap < 0"` 排前面（多發） |
-| 4157 | 你道歉之後不再找上門、不再搶你的格子 | 前半能：找上門的 `when` 加 `you_apology == 0`（只看那一回合）；後半不能 |
-| 4178 | 搶街上的耳語不必相鄰 | 不能 |
-| 4199 | 它佔著地下轉播站時發稿 +3 | 不能；近似：`release` 的 `when: "foe_relay == 1"` 排前面 |
-| 4220 | 格子被搶走時下一回合多 1 點 | 不能 |
-| 4241 | 第二回合多佔一格、不花點 | 不能；近似：行動表 `chase` 的 `when: "round == 2"`（要花點） |
-| 4262 | 否認推 2，從不反爆料、不下架 | 後半能：行動表不寫 `counter`、`takedown`；前半不能 |
-| 4283 | 搶沒人的格子防守 −1 | 不能（`def_minus` 要列格子，不分有沒有人） |
-| 4303 | 發稿擲 d20 | 不能 |
-| 4325 | 每佔一格，發稿聲量多 1 | 不能 |
-| 4346 | 你的降流與轉移焦點只扣它 1 | 不能 |
-| 4367 | 它佔著牆報時，每回合風向往它 1 | 不能；近似：行動表 `deny` 的 `when: "foe_wall == 1"` |
-| 4389 | 你的假素材被拆穿時風向多推 1 | 不能 |
-| 4415 | 它佔著萬華鏡時，發稿也推風向 | 不能；近似：`deny` 的 `when: "foe_kaleido == 1"` |
-| 4439 | 它的格子與相鄰的格子，你搶時防守 +1 | 不能 |
+| 4003 | 你搶走它一格之後，追擊只花 1 點 | 近似：`{ "cost": { "chase": 1 } }`，行動表 `chase` 的 `when: "you_took >= 1"` |
+| 4025 | 第三次發稿起聲量 +3 | 近似：行動表最上面多一列 `release`、`when: "releases >= 2"`（發得多） |
+| 4048 | 下架的牌不洗回牌庫 | 近似：行動表的 `takedown` 排前面、`{ "cost": { "takedown": 1 } }` |
+| 4070 | 風向偏你時，否認推 2 | 近似：行動表 `deny` 寫兩列、`when: "wind > 0"`（推兩次） |
+| 4094 | 它佔著帶子街時，否認推 2 | 近似：同上，`when: "foe_tape == 1"` |
+| 4115 | 找上門之前一定先收買；拒絕之後發稿 +3 | 前半能：找上門的 `when` 加 `bribe_refused >= 1`；後半近似：`release` 的 `when: "bribe_refused >= 1"` 放表的最上面 |
+| 4137 | 落後時發稿 +3 | 近似：`release` 的 `when: "score_gap < 0"` 排前面（多發） |
+| 4157 | 你道歉之後不再找上門、不再搶你的格子 | 找上門的 `when` 加 `you_apology == 0`；不搶格子：`capture_when: "you_apology == 0"`（兩個都只看那一回合） |
+| 4178 | 搶街上的耳語不必相鄰 | 近似：`first_capture: { "cell": "whisper", "any_adjacent": true }`（第一回合），`cell_priority` 的耳語調高 |
+| 4199 | 它佔著地下轉播站時發稿 +3 | 近似：`release` 的 `when: "foe_relay == 1"` 排前面 |
+| 4220 | 格子被搶走時下一回合多 1 點 | 近似：行動表最上面 `chase` 的 `when: "you_took >= 1"`（馬上搶回去） |
+| 4241 | 第二回合多佔一格、不花點 | 近似：行動表 `chase` 的 `when: "round == 2"` 放最上面（要花點） |
+| 4262 | 否認推 2，從不反爆料、不下架 | 後半能：行動表不寫 `counter`、`takedown`；前半近似：`deny` 寫兩列 |
+| 4283 | 搶沒人的格子防守 −1 | 近似：`def_minus` 列它最常搶的格子（照 `cell_priority` 前幾格） |
+| 4303 | 發稿擲 d20 | 刪：發稿的量是 `pr_action` 的表（不分對手），對手層沒有亂數的近似；寫成一句性格描述 |
+| 4325 | 每佔一格，發稿聲量多 1 | 近似：行動表多兩列 `release`，`when: "foe_cells >= 3"`、`when: "foe_cells >= 5"`（佔得越多發越多次） |
+| 4346 | 你的降流與轉移焦點只扣它 1 | 近似：`release` 的 `when: "you_mute >= 1 or you_shift >= 1"` 排前面（被壓之後馬上補回來） |
+| 4367 | 它佔著牆報時，每回合風向往它 1 | 近似：行動表 `deny` 的 `when: "foe_wall == 1"` |
+| 4389 | 你的假素材被拆穿時風向多推 1 | 近似：`deny` 的 `when: "you_fake >= 1"` 排前面 |
+| 4415 | 它佔著萬華鏡時，發稿也推風向 | 近似：`deny` 的 `when: "foe_kaleido == 1"` |
+| 4439 | 它的格子與相鄰的格子，你搶時防守 +1 | 近似：`{ "cred_def": [ { "amount": 1 } ] }`（它的格子；相鄰的不算） |
 | 4466 | 推薦位：第一回合一定搶萬華鏡 | 能：`first_capture: { "cell": "kaleido", "any_adjacent": true }`，不寫 `signature` |
 
-能寫：9 個（含 2 個不用 `signature` 的）；部分能寫：3 個；不能：18 個。不能的由文件代理改寫成現有效果或行動表的近似（上表「近似」一欄是建議）。
+能寫：9 個（含 2 個不用 `signature` 的）；部分能寫、其餘近似：3 個；近似：17 個；刪：1 個（4303，原因如上）。
 
 ## 完成筆記
 

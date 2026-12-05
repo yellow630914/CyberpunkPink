@@ -64,3 +64,4 @@
 
 ## 總指揮審定 AL1～AL10（2026-12-05）
 - 全部照建議。AL1、AL2 總指揮已直接改 COMMISSION_TEMPLATES（`ct_type_expose` 的 `verified` → `expose_verified`；950 行的 glimpse 改成散文）。AL4 併入引擎工單 D。AL8 事件轉換後冒煙測一次。
+- QUESTS 兩件爆料委託副本（fx_viv_c_master、cp_penny_c_story）的 verified 一併改 expose_verified。
