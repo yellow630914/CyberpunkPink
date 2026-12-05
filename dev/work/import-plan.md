@@ -485,3 +485,11 @@ tools/import/
     - 依顏色分支（`nc_lace_flux`、`lace_gatekeeper` 的黑色變體）。
     - 建議：`defeat` 允許 `inherit`（照同場主人）、`none`（不打敗人）、斷線結果（`disconnect` 加沉溺暴漲／扣押金）、兩段式 `{event, then}`；顏色分支用變體各寫各的。併進 U2～U7 那張引擎工單。
   - U13 順序：切片 B 的 5 條錯先修（等 followups-4 後的文件補欄與 B 重跑），再看網內 6 條。
+
+- **網內與委託型補欄（DOC-net-gaps 回報，2026-12-05）X1～X7**，詳見 `dev/work/DOC-net-gaps.md` 第 2 節：
+  - X1、X2 轉換器要照新格式讀 `decisive`／`opinion` 與渡口標記屬性、渡口 kind 寫 `subnet`：直接派 cpp-data（IMP-13-converters）。
+  - X3 渡口標記借用 `$`：建議維持。
+  - X4 `scene` 的 `with` 先寫 `target` 佔位：交架構師（併進 U 系列引擎工單）。
+  - X5 討債、蜜罐、造勢、洗白欄位只收一個值，各取一個：建議接受（另一種做法留在散文，交給玩家的 AI）。
+  - X6 `decisive.at` 與地圖 `fits` 是否都有 T／X：匯入後白箱或探針查。
+  - X7 流形蕾絲的 `ai.prefer` 粉黑不同：併進 U 系列引擎工單。

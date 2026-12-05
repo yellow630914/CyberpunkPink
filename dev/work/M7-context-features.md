@@ -24,15 +24,16 @@
 
 - 不改 `engine/src/core`、`engine/src/shell`、`engine/data`、`ui/`。少了介面就停下來回報，不自己加。
 - 功能之間不互相 import：人的勢力、要地的擁有者都用自己的資料回答 `links`，外殼負責接起來。
+- 不登記配方的 `faction` 資料種類（PROMPTS 3.2：之後由管勢力好感的功能登記，只放名字與數字；這張不做）。
 - 不篩選、不改寫描述與世界書的字。`note` 永遠不送；`adult_notes` 只在成人路由送（標 `adult` 交給外殼）。
 
 ## 範圍
 
 ### 1. npcs：人的描述
 
-- 登記 `{ kind: 'npc', role: 'person', rank: 20, fields: NPC_DESC_FIELDS }`（`secret` 不在 fields 裡，見下）。
+- 登記 `{ kind: 'npc', role: 'person', rank: 20, fields: NPC_DESC_FIELDS }`（含 `secret` 與 `knows` 兩個 special 欄位，見下）。
 - `read(state, actorId, q)`：
-  - 固定 NPC（內容裡有這一筆 `npc`）：`appearance`、`outfit`、`personality` 用 `npcDescOf`（`npc_desc` 改過的照改過的），其餘欄位讀內容。`personality` 是空的時改送 `persona.attrs` 一行（「屬性：……」，放在 `personality` 那一欄）。`secret` 有寫而且 `gateHolds(state, secret.gate)` 時，多一欄 `['secret', text]`（排在最後，欄位名「秘密」）；沒達到時這一欄不存在。`knows` 有寫時多一行「認識：名字（關係）、名字（關係）」，放在最後（名字讀內容的 `npc.name`，找不到的那一筆略過）。
+  - 固定 NPC（內容裡有這一筆 `npc`）：`appearance`、`outfit`、`personality` 用 `npcDescOf`（`npc_desc` 改過的照改過的），其餘欄位讀內容。`personality` 是空的時改送 `persona.attrs` 一行（「屬性：……」，放在 `personality` 那一欄）。`secret` 有寫而且 `gateHolds(state, secret.gate)` 時，這一欄的字是 `secret.text`；沒達到時這一欄不存在（AI 看不到）。`knows` 有寫時這一欄是「名字（關係）、名字（關係）」（名字讀內容的 `npc.name`，找不到的那一筆略過）。兩欄都照 `NPC_DESC_FIELDS` 的順序排、照配方的 `fields` 勾不勾。
   - 生成的人（`gen_`）：讀 flavor，對到欄位：`appearance`→`appearance`、`personality`→`personality`、`background`→`background`、`job`→`work`、`quirk`→`lines`（一句）、`hook`→`hook`。沒有 flavor 時，`appearance` 一欄由 `persona` 與身體的外觀組一行（照現在 `people.ts` 的寫法）。
   - 不是 npcs 管的人回 `null`。
 - `links(state, actorId)`：這個人的勢力 `[{ kind: 'faction', id }]`；沒有就是空陣列。

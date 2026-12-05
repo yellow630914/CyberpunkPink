@@ -48,10 +48,10 @@ function report(title: string, g: Game, keep: number): void {
   g.setLogKeep(keep)
   const b = breakdown(g, keep)
   const s = g.state
-  const first = s.reports[0]!, lastR = s.reports[b.n - 1]!
+  const first = s.reports[1] ?? s.reports[0]!, lastR = s.reports[b.n - 1]!
   say(`## ${title}`, ); say()
   say(`- 總報告數 ${b.n}；keep ${b.keep}（門檻 n-keep=${b.n - b.keep}，ARCHIVE_BATCH=${ARCHIVE_BATCH}，${b.n - b.keep >= ARCHIVE_BATCH ? '過門檻' : '**沒過門檻，直接不整理**'}）`)
-  say(`- 遊戲時間跨度：第 ${first.time.start.day} 天 ${first.time.start.hour}:${String(first.time.start.minute).padStart(2, '0')} 到 ${lastR.time.end.day} 天（${((toMinutes(lastR.time.end) - toMinutes(first.time.start)) / 1440).toFixed(2)} 天）`)
+  say(`- 遊戲時間跨度（從 r2 起算，r1 是開局）：第 ${first.time.start.day} 天 ${first.time.start.hour}:${String(first.time.start.minute).padStart(2, '0')} 到 ${lastR.time.end.day} 天（${((toMinutes(lastR.time.end) - toMinutes(first.time.start)) / 1440).toFixed(2)} 天）`)
   say(`- 保護（各類單獨擋下幾則，會重疊）：最後 keep 則 ${b.last.size}；每個 action 最新一則 ${b.act.size}（${new Set(s.reports.map((r) => r.action ?? '')).size} 種 action）；前文 continuity 之後 ${b.after.size}；有正文的最新 50 則 ${b.prose.size}；進行中戰鬥 ${b.battle.size}`)
   for (const h of b.byHook) say(`- 掛鉤 log.keep（${h.owner}）回答 ${h.ids.size} 則${h.ids.size ? `（${[...h.ids][0]} … ${[...h.ids].at(-1)}）` : ''}`)
   say(`- 核心保護合計 ${b.core.size} 則；加上 log.keep 後 ${b.all.size} 則；其中只被 log.keep 擋下的 ${b.only(b.hookAll, [b.core])} 則`)
@@ -83,6 +83,21 @@ describe('探針 HC：日誌封存', () => {
       for (let i = 0; i < 134 - before; i++) game.commit(draft(game, i, actions, minutes), { attach: true })
       report(label, game, 50)
     }
+    // 掃：每則的分鐘數 x 總報告數（keep 50、12 種 action）→ 寫進存檔的封存數
+    say('## 掃描：存檔實際封存的則數（keep 50，12 種 action；社群 log.keep 往回 3 天）'); say()
+    say('| 每則分鐘 \\ 總則數 | 134 | 200 | 300 | 500 |'); say('|---|---|---|---|---|')
+    for (const m of [15, 30, 60, 90, 120, 240]) {
+      const row: number[] = []
+      for (const total of [134, 200, 300, 500]) {
+        const { game } = makeCityGame()
+        game.setLogKeep(50)
+        for (let i = 0; game.state.reports.length < total; i++) game.commit(draft(game, i, 12, m), { attach: true })
+        const f = unpackSave(game.save('manual', 't'))
+        row.push(f.ok ? logArchiveOf(f.file.state as GameState).entries.length : -1)
+      }
+      say(`| ${m} | ${row.join(' | ')} |`)
+    }
+    say()
     // 只看 social 的 days（模型預設 3）
     say('- social.feed.days = 3（engine/src/features/social/model.ts:153）：往回看 3 天內的報告全部由 log.keep 保護。')
     if (OUT) writeFileSync(OUT, ['# 探針 HC：日誌封存（自動產生）', '', ...out, ''].join('\n'))

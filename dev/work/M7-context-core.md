@@ -41,6 +41,7 @@ export interface DescField {
   suggest: number       // 建議字數（編輯器提醒，不擋）
   max: number           // 上限（validate 擋）；suggest <= max
   list?: { suggest: number; max: number }  // 字串的陣列（台詞）：建議與上限的「幾句」；每句的字數照 suggest／max
+  special?: 'secret' | 'knows'             // 不是字串的兩欄：secret 是 { text, gate }，knows 是 [{ npc, rel }]
   adult?: true          // 只在成人路由送
 }
 export interface DescRef { kind: string; id: string }
@@ -68,8 +69,8 @@ export interface DescribeDef {
 ### 2. 欄位、檢查與揭露（L2、L4）
 
 - `core/content/desc.ts`：
-  - `NPC_DESC_FIELDS`、`FACTION_DESC_FIELDS`：照 DATA 1.4 節的表（id、中文名、建議、上限；`lines` 是 list：4／6 句、每句 40／80；`adult_notes` 標 adult；`secret` 不在這個陣列裡，另外處理）。
-  - `descFieldProblems(entry, fields)`：有寫的描述欄位要是字串（list 是字串的陣列），字數不超過上限、句數不超過上限。**不看建議字數、不看內容**。
+  - `NPC_DESC_FIELDS`、`FACTION_DESC_FIELDS`：照 DATA 1.4 節的表與順序（id、中文名、建議、上限；`lines` 是 list：4／6 句、每句 40／80；`adult_notes` 標 adult；`secret` 標 `special: 'secret'`（中文名「秘密」，120／300）；最後一欄 `knows` 標 `special: 'knows'`（中文名「認識」，每筆的關係 40 字、最多 8 筆））。兩個 special 欄位和其他欄位一樣可以被配方的 `fields` 勾或不勾；怎麼送由回答描述的功能決定（npcs：秘密沒揭露時這一欄不存在、認識的人組成一行）。
+  - `descFieldProblems(entry, fields)`：有寫的描述欄位要是字串（list 是字串的陣列），字數不超過上限、句數不超過上限；special 的欄位交給下面兩個。**不看建議字數、不看內容**。
   - `secretProblems(v)`：`{ text, gate: { flags?: string[], minSink?: 0～100 的整數 } }`，text 照 120／300。
   - `knowsProblems(v)`：`[{ npc, rel }]`，npc 是 `npc_` 開頭的 id，rel 是 1～40 字的字串，最多 8 筆（暫定）。
 - `kinds.ts`：`npc` 與 `faction` 的 validate 接上面三個（`faction` 只有 `descFieldProblems`）。
