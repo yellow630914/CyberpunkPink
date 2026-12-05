@@ -47,10 +47,11 @@ export function installUiSound(root: Document | HTMLElement, play: (slot: UiSlot
     const mark = announced
     defer(() => { if (announced === mark) play(s) })
   }
-  root.addEventListener('pointerdown', down, true)
-  root.addEventListener('click', click, true)
+  const off = new AbortController()
+  root.addEventListener('pointerdown', down, { capture: true, signal: off.signal })
+  root.addEventListener('click', click, { capture: true, signal: off.signal })
   const me: UiSound = {
-    dispose() { if (current === me) current = null; root.removeEventListener('pointerdown', down, true); root.removeEventListener('click', click, true) },
+    dispose() { if (current === me) current = null; off.abort() },
     announce(slot) { announced++; play(slot) },
   }
   current = me

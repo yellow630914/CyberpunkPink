@@ -1423,3 +1423,5 @@
 - 2026-12-05（使用者）：性別篩選本機確認 OK。介面音先接到按鈕（UI-SND），方便本機測聲音。
 - 2026-12-05（cpp-data）：IMP-21 完成：BB2 `maps.py` 讀 LAYOUTS 的「- **戰鬥**…`battle: { … }`」固定寫法寫進 `special_map.battle`（只有熔爐 f4）；AX6 QUESTS 7 處 `map` 換成正式地圖並拿掉「暫用」「舞台說明」；`spot` 欄未寫，對照表在 IMP-21；單元 234 個過、`special_map` 0 錯；問題 BC1～BC4，見 dev/work/IMP-21.md。
 - 2026-12-05（總指揮）：IMP-21 完成（地圖 `battle` 讀法、QUESTS 7 處換正式地圖）；BC1～BC4；DATA 9.4 `battle` 定案保留。
+- 2026-12-05（cpp-ui）：UI-SND 完成：介面音 6 槽由 App 層集中監聽（`ui/src/lib/uiSound.ts`）接到按鈕；`data-sfx` 慣例（none 或指定槽）；對話框開啟放 `ui_open`、toast 放 `ui_notify`；一次點擊只放一個聲音。測試 9 條。
+- 2026-12-05（總指揮）：UI-SND 完成（介面音 6 槽接到按鈕，集中監聽＋`data-sfx`）；UISND-1 灰按鈕統一改 `aria-disabled`、UISND-2 主按鈕補 `data-sfx="confirm"`，併進 UI 小修；UISND-3 遇到再標。

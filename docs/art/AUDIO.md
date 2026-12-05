@@ -42,6 +42,8 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 | `ui_open` | 打開視窗、面板或選單 |
 | `ui_notify` | 跳出提醒（新的紀錄、通知） |
 
+接法（UI-SND）：App 層一組全域的捕獲監聽（`ui/src/lib/uiSound.ts`），不逐個元件改。一般按鈕、`role=button`、連結 → `ui_click`；`type=submit` 或文字以「確定／確認／送出」開頭 → `ui_confirm`；以「取消／返回／關閉」開頭 → `ui_cancel`；`disabled` 或 `aria-disabled="true"` 被按 → `ui_error`；對話框開啟 → `ui_open`（`Dialog.vue`）；toast 彈出 → `ui_notify`。元素可標 `data-sfx="none"` 關掉、`data-sfx="click|confirm|cancel|error|open|notify"` 指定槽。一次點擊只放一個（同一時刻開了對話框或彈出通知，就放那個、不放點擊音）；靜音與音量照設定。
+
 音效（`sfx`）：
 
 | 群組 | 槽 |
