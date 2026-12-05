@@ -150,3 +150,9 @@
 - BG4、BG7：知悉。
 - BG5：三處過時文字總指揮已改（LAYOUTS 出口配對說明、LAYOUTS 35～37 節一句、DISTRICTS 站表的 `at`）。
 - BG6：布丁的遊樂場與垃圾滑道，交給地下層那一批畫圖單（DRAW-5）一起決定。
+
+## 8. 追加（總指揮審定 BG1 選 (b)）
+
+- `build_slice_a.py` 加開關 `INCLUDE_TRANSIT = False`：交通線仍讀 `transit.convert()` 並做引用檢查（對 LAYOUTS 與 special_map，0 個問題），但不寫進 `slice-a.pack.json`；切片 C 轉出 `block` 之後把它改 True。新增測試 `BuildTransitSwitchTest`；單元測試 237 個全過。
+- 重轉切片 A：包的輸出 `0 筆：transit_line`；check-pack（`--fill-legacy`）**31 錯 9 警**，31 錯全是已知 `commission_type`，`special_map` 0 錯 0 警。`python3 tools/docs/check.py` 0 個問題。
+- 第 1 節「切片 A 包的 transit_line 5 筆」與 BG1 的選項現在以本節為準（BG1 已審定 (b)）。
