@@ -2840,3 +2840,50 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2107 | **介面不寫規則**：新元件與 `logWindow.ts` 不寫死色碼、不算 token、不自己夾保留數（引擎的 `logKeepOf`） | dev/project.md | 同上「介面只編排」 |
 | 2108 | **舊的 M7-log-ui 行為不變**：載入更早的紀錄、換局回最新一頁、只問畫出來的插圖（測試改成讀設定的頁數） | M7-log-ui | `ui/tests/log/M7-log-ui.test.ts` |
 | 2109 | （保留給 M7-log-ui-2 的後續，還沒用） | — | — |
+
+## M7-engine-followups-4（匯入欄位表與引擎缺口；dev/work/M7-engine-followups-4.md、dev/adr/0035）
+
+不變式號碼 2110～2123（2124～2149 保留）。測試在 `engine/tests/features/M7-engine-followups-4.test.ts`；舊測試照新規則改的見工單第五節。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2110 | **六種新的直播事件從報告裡對出來**：`lethal_down`（戰鬥的 tag `down` 而且 `how` 是 `down`、退出的是敵方）、`fake_card_played`（`opinion.play` 那一拍 `data.fake`）、`opinion_cell_lost`（`opinion.foe.capture` 從 `you` 搶走、沒被擋）、`opinion_result`（`opinion.result` 那一拍，value 是結果）、`alert_reach`／`trace_reach`（草稿裡警戒、追蹤度的變更照量表套出來，比這一場到過的最高值高才記，value 是新的最高值）；沒有新掛點 | import-plan L5；DATA 9.2 | 「不變式 2110」 |
+| 2111 | **目標的 `check.value` 與預設次數**：`alert_reach`、`trace_reach` 必填整數門檻（這一場的最高值到了門檻算一次）；`opinion_result` 選填結果（major、minor、draw、lost，只數那個結果，沒寫是任何結果）；其餘事件不能寫；`count_min`、`count_max` 都沒寫是「至少一次」 | 同上 | 「不變式 2111」 |
+| 2112 | **`live.add` 帶 value**：數值記成直播狀態的 `peak`（取最大），文字另外數「事件:結果」；`report.before` 的掛點把 value 帶進去；`readSession` 讀得回 `peak` | 同上 | 「不變式 2112」 |
+| 2113 | **打出假料的那一拍帶 `fake: true`**，真料不帶這個鍵 | 同上 | 「不變式 2113」 |
+| 2114 | **`pr_opponent.strength` 選填**；強度的順序是這一場指定的 → 對手資料寫的 → `opinion_rule.generic.strength` 照等級；寫了就照舊檢查 1～3 | import-plan S1；DATA 6.3 | 「不變式 2114」 |
+| 2115 | **`commission_link` 的 `from`、`to` 收一個面或不重複的面陣列**；生成時每一組（做的面、幫的面）各是候選；類型的 `gives` 照給的那一面限制；隔離區的連動也照陣列找 | import-plan S2；DATA 9.1b | 「不變式 2115」 |
+| 2116 | **連動的種類多了 `trouble`**（只套效果、不開分支、一般的挑選不挑）；id 是 `op_major`、`op_minor`、`op_lost` 的連動是結果連動的共用預設（類型的 `opinion.results` 沒寫那一列時用），一般的挑選不挑；連動的 id 是全域的 | import-plan S3；dev/adr/0035 | 「不變式 2116」 |
+| 2117 | **`major_only`**：輿論面給的連動寫了它時，小勝不給（照平手，階段的訊息說要大勝）、大勝給；格式只收 `true`；連動表、委託類型的 `links`、具體委託都收 | 同上 | 「不變式 2117」 |
+| 2118 | **詞條的屬性**：`kind`（trouble、chance、both）、`on`（all、face、stage）、`face`、`applies`（types、factions、districts、grade_min ≤ grade_max）、`weight`（0 以上）、`excludes`；適用不符合的不進籤筒、權重 0 不抽、互斥的不一起抽；都沒寫 `weight`、`kind` 時照舊洗牌（同一個種子結果不變） | DOC-L-fields 第 3 節第 6 項；DATA 9.1b | 「不變式 2118」 |
+| 2119 | **暫定值在存進登錄表時補**（`ContentKindDef.fill`，`provisional.ts`）：物品、設計圖、零件沒寫的欄位補暫定值，寫了的不動、傳進來的那一份不改；匯出世界包照包裡原樣；零件的 `cells` 以 0.5 為單位；內嵌的未登錄零件照舊每一欄都要 | import-plan T1～T4 (c)；DATA 7.9；dev/adr/0035 | 「不變式 2119」 |
+| 2120 | **快駭的 `legal`、`price`** 收一個值或逐級的陣列（長度和 `grades` 一樣）；值照合法性的四種、0 以上的整數 | import-plan T5；DATA 7.5 | 「不變式 2120」 |
+| 2121 | **構裝的 `far`**（`{ beyond 1～7, dice 1～30 }`，甲板等級多的骰照樣加）；`weapon_class` 多 `whip`（鞭）、`jam`（干擾），共 12 類 | import-plan T7、T8；DATA 7.3；COMBAT_SYSTEM 第 5 節 | 「不變式 2121」 |
+| 2122 | **建角第 6、7、9 步的「超出幾點」由引擎給**：`creationSummary` 的 cyber／gear 的 `over`、`perkSummary` 的 `over`、`creationBlocks` 擋下的那一步帶 `over`（不超出不帶） | M7-ui-wire-3「引擎要補的」；CHARACTER 5.6 | 「不變式 2122」 |
+| 2123 | **`TextInfo` 從 `engine/src` 匯出**（介面不必從深的路徑拿型別） | 同上 | 「不變式 2123」 |
+| 2124 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2125 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2126 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2127 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2128 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2129 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2130 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2131 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2132 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2133 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2134 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2135 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2136 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2137 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2138 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2139 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2140 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2141 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2142 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2143 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2144 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2145 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2146 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2147 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2148 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |
+| 2149 | （保留給 M7-engine-followups-4 的後續，還沒用） | — | — |

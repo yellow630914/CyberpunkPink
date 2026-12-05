@@ -409,6 +409,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：M7-engine-followups-4 完成（cpp-architect；L5、S1～S3、T1～T11 的 (c)、DOC-L-fields 第 3 節；世界書 P2、P3、P5、GL 不在這一批）：物品、設計圖、零件設計書沒寫的欄位改選填、載入時補暫定值（待平衡）；零件份量收 0.5；`toy`；快駭逐級陣列；構裝 `far`；武器類 `whip`、`jam`；`pr_opponent.strength` 選填；連動 `from`／`to` 收陣列、id 全域（`mind_panic_off`）、種類多 `trouble`、`op_*` 三筆是結果連動的共用預設、`major_only`；詞條的種類、作用在、適用、權重、互斥；直播事件多六種、目標的 `check.value`（解開 7 條目標，其餘排路線圖）；建角「超出 N」。不變式 2110～2123、dev/adr/0035；check-pack @base 0 錯。轉換器要跟著改的與 GP1～GP10 見 [M7-engine-followups-4](M7-engine-followups-4.md)。
 - 2026-12-05：DOC-net-field 完成（文件代理；Y2）：COMMISSION_TEMPLATES 竊密、抹除、竄改、心智、網內打撈五型加 `**內海的欄位**（`net`）` 一行（照欄位表核過）；`employers` 沒補，待裁決（Z2）。見 [DOC-net-field](DOC-net-field.md)。
 - 2026-12-05：IMP-12-net-batch 完成（cpp-data；I4）：`enemies_net.py`＋`build_net_batch.py`＋`dict/enemy_net.json`＋32 個測試（共 153 個過）；網內類 83 筆轉出、71 筆進包（program 30、lace 28、human 13；構裝 68），12 筆缺必填欄或詞對不上沒進包；`check-pack`（含網內類的包）錯誤由 21 降到 6（別批的 5 條擋住它們，見工單）；`commission_type` 仍 0（`decisive`／`opinion` 設計書只有散文）。見 [IMP-12-net-batch](IMP-12-net-batch.md)。
 - 2026-12-05：IMP-4-slice-b 完成（cpp-data；第 4 步切片 B）：`items.py`＋`build_slice_b.py`＋`dict/items_map.json`＋14 個測試；進包 281 筆（construct 124、skin 102、mech_frame 29、mech_weapon 14、vehicle 12），`item`／`blueprint`／`part`／`quickhack`／`position` 必填欄設計書沒有成欄只出 partial（含 I7(b) 的 7 個道具：缺 `size`）；引擎已有的 39 個 id 沿用同一個 id、逐欄差異寫在工單第 3 節（引擎資料沒改）；`check-pack`（層 0～3，加 `--fill-legacy`）剩 5 條錯，全是設計書待補（`mw_shotgun_cannon` 傷害類型、二手車 id）；題目 T1～T11 見工單第 7 節。
