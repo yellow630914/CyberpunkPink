@@ -281,7 +281,7 @@ describe('5 續寫、重寫按鈕', () => {
     expect(has(await render(pinia, MoreTextBar, { reportId: id }), 'data-more-text')).toBe(false)
   })
   it('原始碼：LogView 在主畫面（illustrate）每一則放 MoreTextBar；意圖原樣送出、不篩選、不改寫', () => {
-    expect(code(logSrc)).toMatch(/<MoreTextBar v-if="canIllustrate\(e\)"/)
+    expect(code(logSrc)).toMatch(/<div v-if="canIllustrate\(e\)" class="tools"[^>]*>[\s\S]*<MoreTextBar/)
     const src = code(moreSrc)
     expect(src).toMatch(/direction: direction\.value/)
     expect(src).not.toMatch(/replace\(|filter\(|toLowerCase|banned|forbid|blocklist/i)

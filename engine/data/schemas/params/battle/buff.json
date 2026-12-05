@@ -103,6 +103,7 @@
               "wound_grade",
               "overlay_cap",
               "overlay_backlash",
+              "hull_backlash",
               "refill",
               "trace_round",
               "trace_admin",

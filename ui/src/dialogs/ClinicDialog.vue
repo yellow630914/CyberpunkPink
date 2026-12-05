@@ -17,7 +17,7 @@ import MalwarePanel from '../components/body/MalwarePanel.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { CATEGORY_NAME } from '../lib/skillView'
-import { bridgeRows, crackRows, detoxRows, installRows, modifyRows, pctText, removeRows, repairRows, slotItemOf, spanText, SIDE_NAME, statusText, PART_UI } from '../lib/bodyView'
+import { bridgeRows, crackRows, forgeRows, detoxRows, installRows, modifyRows, pctText, removeRows, repairRows, slotItemOf, spanText, SIDE_NAME, statusText, PART_UI } from '../lib/bodyView'
 import type { PartId } from '@engine/src/features/cyberware'
 
 /**
@@ -128,6 +128,14 @@ const crackReason = computed(() => (lkUid.value ? eng.body.crackBlock(lkUid.valu
 const payReason = computed(() => (lkUid.value ? eng.body.payBlock(lkUid.value) : '先選有鎖的那一件。'))
 function crack() { done(eng.body.crack(lkUid.value!), '破解的結果在紀錄裡。') }
 function pay() { done(eng.body.pay(lkUid.value!), '補繳了。') }
+// 偽造授權：請隊上的夥伴辦（擲檢定）或請中間人辦（付一筆價錢）；DC、成功率、價錢都是引擎的 forgeQuote
+const fgVia = ref<'partner' | 'broker'>('broker')
+const fgBy = ref<string | null>(null)
+const fgPartners = computed(() => eng.partyRows())
+const fgOpts = computed(() => (lkUid.value ? { uid: lkUid.value, via: fgVia.value, ...(fgVia.value === 'partner' ? { by: fgBy.value ?? fgPartners.value[0]?.id } : {}) } : null))
+const fgQ = computed(() => (fgOpts.value ? eng.body.forgeQuote(fgOpts.value) : null))
+const fgReason = computed(() => (fgOpts.value ? eng.body.forgeBlock(fgOpts.value) : '先選有鎖的那一件。'))
+function forge() { done(eng.body.forge(fgOpts.value!), '偽造的結果在紀錄裡。') }
 /** 勢力或人物的名字：勢力查內容、人物查角色（引擎給的是 id） */
 const holderName = (id: string): string => eng.contentName('faction', id) ?? eng.contract.nameOf(id)
 
@@ -252,6 +260,17 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
             <div class="kv"><span>欠的</span><b><MoneyTag kind="acc" :amount="lk.owed" :size="12" /></b></div>
             <div class="go left"><ReasonButton sm :reason="payReason" data-act="pay" @go="pay">補繳</ReasonButton></div>
             <QuoteCard title="破解的報價" :rows="crackQ ? crackRows(crackQ, holderName) : []" :reason="crackReason" action="破解" data-crack @go="crack" />
+            <div class="forge" data-forge>
+              <p class="k">偽造授權<Hint>請人替這一件偽造一份授權，成功就把鎖拿掉。請夥伴辦要擲檢定、失敗可能惹到鎖的主人；請中間人辦付一筆錢。</Hint></p>
+              <div class="segs" role="group" aria-label="請誰辦">
+                <button type="button" :class="{ on: fgVia === 'broker' }" data-forge-via="broker" @click="fgVia = 'broker'">請中間人</button>
+                <button type="button" :class="{ on: fgVia === 'partner' }" data-forge-via="partner" @click="fgVia = 'partner'">請夥伴</button>
+              </div>
+              <select v-if="fgVia === 'partner'" class="fgsel" :value="fgBy ?? fgPartners[0]?.id" aria-label="動手的夥伴" data-forge-by @change="fgBy = ($event.target as HTMLSelectElement).value">
+                <option v-for="m in fgPartners" :key="m.id" :value="m.id">{{ m.name }}</option>
+              </select>
+              <QuoteCard title="偽造的報價" :rows="fgQ ? forgeRows(fgQ, holderName) : []" :reason="fgReason" action="偽造" :pri="false" data-forge-quote @go="forge" />
+            </div>
           </template>
         </section>
       </div>
@@ -305,5 +324,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
 .item { display: grid; gap: var(--space-2); }
 .chk { display: flex; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); }
 .go.left { justify-content: flex-start; margin-top: 0; }
+.forge { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.fgsel { max-width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 700 var(--fs-sm) var(--font); }
 @media (max-width: 960px) { .cl { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -44,7 +44,7 @@ export const SUPPRESS_AREAS = ['adjacent', 'row'] as const
 const LEGACY_TRIGGERS = ['ally_attacked', 'ally_attacked_adjacent'] as const
 export const USE_KEYS = ['ap', 'ram', 'admin', 'ram_all_min', 'cash', 'favor', 'per_turn', 'per_fight', 'per_commission', 'first_round', 'not_first_round', 'group', 'slot', 'note', 'weapon_ram', 'edit', 'per_war', 'either'] as const
 export const FAVORS = ['small', 'mid', 'big'] as const
-export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min'] as const
+export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min', 'pop_min'] as const
 export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted'] as const
 export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', 'any'] as const
 export const MOD_WHO = ['self', 'adjacent', 'allies', 'behind', 'linked'] as const
@@ -163,6 +163,7 @@ export function whenProblems(at: string, w: unknown, allowed: readonly string[])
   if (w.other_status !== undefined && !isText(w.other_status)) p.push(`${at}.other_status 要是狀態的 id`)
   if (w.wounded !== undefined && w.wounded !== true) p.push(`${at}.wounded 只能是 true`)
   if (w.flow_min !== undefined && !(isInt(w.flow_min) && w.flow_min >= 1)) p.push(`${at}.flow_min 要是 1 以上的整數（導流階至少多少）`)
+  if (w.pop_min !== undefined && !(isInt(w.pop_min) && w.pop_min >= 1 && w.pop_min <= 100)) p.push(`${at}.pop_min 要是 1～100 的整數（人氣至少多少）`)
   for (const key of ['sync_min', 'sync_max'] as const) {
     if (w[key] !== undefined && !(SYNC_GEARS as readonly unknown[]).includes(w[key])) p.push(`${at}.${key} 要是同步檔位：${SYNC_GEARS.join('、')}（拿到 ${String(w[key])}）`)
   }

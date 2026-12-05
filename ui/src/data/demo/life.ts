@@ -78,6 +78,17 @@ function shopContent(): { item: Rec[]; shop_type: Rec[]; shop: Rec[] } {
       fixed: s.stock.filter(x => x.special).map(x => x.def),
     })
   }
+  // 示意的三種新玩法（M7 經濟）：月台市的市集收人情（platform）、月台市深處的暗盤（black：要熟面孔或請中間人帶）、阿蓮雜貨替人洗錢（launder 據點 street42）
+  shop_type.push(
+    { id: 'demo_bazaar', name: '以物易物的市集', catalog: ['stock_alian'], buys: ['stock_alian', 'misc'], grade_max: 2, cash: true, scan_registered: false, shop_mult: 1, temper: -1, platform: true },
+    { id: 'demo_dark', name: '暗盤', catalog: ['stock_gunshop', 'stock_alian'], buys: ['stock_gunshop', 'stock_alian', 'misc'], grade_max: 3, cash: 'only', scan_registered: false, shop_mult: 1, temper: 1, black: true },
+  )
+  for (const [id, name, type] of [['bazaar', '以物易物的市集', 'demo_bazaar'], ['darkstall', '暗盤', 'demo_dark']] as const) {
+    const at = locate(id)
+    shop.push({ id, type, name, district: at.district, block: at.block, facility: at.marker })
+  }
+  const alian = shop.find((x) => x.id === 'alian')
+  if (alian) alian.launder = 'street42'
   return { item, shop_type, shop }
 }
 

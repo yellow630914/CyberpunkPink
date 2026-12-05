@@ -119,6 +119,11 @@ export interface WhenDef {
   sync_max?: SyncGear
   /** 導流階（衍生數值 flow_tier）至少是這麼多才算（主播的導流技能；0 階時原因是「還沒有頻道。」；M3-skill-net-b） */
   flow_min?: number
+  /**
+   * 人氣（量表 popularity；沒有人定義當 0）至少是這麼多才算（偶像的召集、巨蛋；M7-net-gaps 第 7 項）。看單位的角色，沒有角色的我方單位看主角；
+   * 敵方的單位沒有人氣這回事，不看（和 netcombat 的 rallyBlocks 同一條）
+   */
+  pop_min?: number
   /** true：機甲還沒啟動（單位有準備好的機甲 mech_ready、身上沒有機體、這一場也還沒啟動過）；遠端火力用（M6-mech-skills） */
   hull_idle?: true
 }

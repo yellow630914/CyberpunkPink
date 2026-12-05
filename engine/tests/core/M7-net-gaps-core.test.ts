@@ -5,8 +5,9 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BattleRun, BattleSetup, BattleUnit, Feature, GameState } from '../../src'
-import { ABSENT, BATTLE_EVENTS, BattleRun as Run, HookBus, clone, createKernel, endBattle, spendExplore } from '../../src'
-import { BATTLE_SETUPS, TEST_COMBAT, TEST_NET_COMBAT, makeActor, makeBattleGame, makeGame, makeState, partyUnit } from '../../src/testkit'
+import { ABSENT, BATTLE_EVENTS, BattleRun as Run, HookBus, MOD_KINDS, MOD_NAMES, clone, createKernel, endBattle, spendExplore } from '../../src'
+import { BATTLE_SETUPS, TEST_COMBAT, TEST_NET_COMBAT, makeActor, makeBattleGame, makeGame, makeState, partyUnit, testHull } from '../../src/testkit'
+import { arena, duel, foe, one } from '../helpers/battle'
 
 type Rec = Record<string, unknown>
 
@@ -194,3 +195,49 @@ describe('三、掛點 explore.spend 與 spendExplore', () => {
 
 // 型別用到（避免沒用到的匯入被編譯器抱怨）
 export type _Unused = BattleRun | Rec
+
+describe('四、修正 hull_backlash：機體每吃一下，回灌到本人身上的感載加減（dev/adr/0028 第四節）', () => {
+  const BUFFER: Feature = {
+    id: 'm7_hull_buffer',
+    install(k) {
+      k.battle.modifier('m7_hull_buffer', (q) => (q.kind === 'hull_backlash' && q.unit.tags.includes('t.buffer') ? [{ label: '回灌緩衝', value: -2 }] : []))
+    },
+  }
+  const pilot = () => {
+    const a = arena(duel([one()], [foe('elite', { armor: 0, dmgMult: { hp: 1, load: 1 } })]), [TEST_COMBAT, BUFFER])
+    return { a, t: a.foe(1) }
+  }
+
+  it('每一下 −2：10 × 0.5 = 5 → 3；沒有修正的人照 5', () => {
+    const { a, t } = pilot()
+    const run = a.run()
+    t.tags = [...t.tags, 't.buffer']
+    run.mountHull(t, testHull(1, { hp: { now: 30, max: 33 }, armor: 0, backlash: 0.5 }))
+    run.damage(t, 10, 'physical')
+    expect(t.load!.now).toBe(3)
+    const { a: b, t: u } = pilot()
+    const run2 = b.run()
+    run2.mountHull(u, testHull(1, { hp: { now: 30, max: 33 }, armor: 0, backlash: 0.5 }))
+    run2.damage(u, 10, 'physical')
+    expect(u.load!.now).toBe(5)
+  })
+
+  it('加完最少 0；照比例算出來是 0 的那一下不加（正的修正也不加）', () => {
+    const { a, t } = pilot()
+    const run = a.run()
+    t.tags = [...t.tags, 't.buffer']
+    run.mountHull(t, testHull(1, { hp: { now: 30, max: 33 }, armor: 0, backlash: 0.1 }))
+    run.damage(t, 10, 'physical')
+    expect(t.load!.now).toBe(0)
+    const { a: b, t: u } = pilot()
+    const run2 = b.run()
+    run2.mountHull(u, testHull(1, { hp: { now: 30, max: 33 }, armor: 0, backlash: 0 }))
+    run2.damage(u, 10, 'physical')
+    expect(u.load!.now).toBe(0)
+  })
+
+  it('MOD_KINDS 有 hull_backlash、顯示的名字有', () => {
+    expect(MOD_KINDS).toContain('hull_backlash')
+    expect(MOD_NAMES.hull_backlash).toBe('機體回灌')
+  })
+})

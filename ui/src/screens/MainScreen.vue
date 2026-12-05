@@ -164,18 +164,28 @@ async function rentHere(id: string) {
   const r = await e.home.rent(id)
   ui.toast(r.status === 'applied' ? (lastReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
 }
-/** 還沒搬進引擎的舊服務（診所、家園……；示意資料）：設施開著才列。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
-const ENGINE_SERVICES = ['transit', 'shop', 'rest', 'home']
-function optionsOf(f: Facility): HereOption[] {
-  // 診所：開之前先問引擎（clinicGate：站在診所、或自己動得了刀）；開不了就灰掉並寫原因
-  const svcs = (f.services ?? []).filter(s => !ENGINE_SERVICES.includes(s.action ?? '')).map((s, i) => ({ id: `svc${i}`, name: s.name, sub: s.price ? `現金 ${fmt(s.price)}` : undefined, ...(s.action === 'clinic' ? { reason: e.body.clinicGate() } : {}), run: () => service(s) }))
-  return svcs
+/** 設施上的服務：診所、修車廠、機甲整備、染色是引擎問設施種類的欄位（e.placeServices）；示意資料裡只剩還沒有引擎入口的（中間人的店、不動作的小服務）。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
+const ENGINE_SERVICES = ['transit', 'shop', 'rest', 'home', 'clinic', 'garage', 'dye']
+const SERVICE_UI = {
+  clinic: { name: '裝義體與調校', open: 'clinic' },
+  bodywork: { name: '身體療程與手術', open: 'clinic', props: { tab: 'course' } },
+  garage: { name: '買車、改裝與修理', open: 'garage' },
+  dye: { name: '烤漆與染色', open: 'dye', props: { where: 'shop' } },
+} as const
+function optionsOf(f: Facility | null): HereOption[] {
+  const fromEngine: HereOption[] = e.placeServices.list().map((s) => {
+    const u = SERVICE_UI[s.id]
+    const props = { ...('props' in u ? u.props : {}), ...(s.id === 'garage' || s.id === 'dye' ? { place: here.value?.name ?? f?.name } : {}) }
+    return { id: `svc:${s.id}`, name: u.name, ...(s.block ? { reason: s.block } : {}), run: () => { if (s.block) ui.toast(s.block, 'warn'); else ui.openRoot(u.open as DialogName, props) } }
+  })
+  const svcs = (f?.services ?? []).filter(s => !ENGINE_SERVICES.includes(s.action ?? '')).map((s, i) => ({ id: `svc${i}`, name: s.name, sub: s.price ? `現金 ${fmt(s.price)}` : undefined, run: () => service(s) }))
+  return [...fromEngine, ...svcs]
 }
 const hereOpts = computed<HereOption[]>(() => {
   // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
   const arena = e.arena.options()
   const mine: HereOption[] = hereItems(grid.value).map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
-  if (here.value?.open && g.facility) mine.push(...optionsOf(g.facility))
+  if (here.value?.open) mine.push(...optionsOf(g.facility))
   // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）
   for (const l of e.home.listings().filter(x => x.here && !x.taken)) mine.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, run: () => { void rentHere(l.id) } })
   // 組裝：站的設施帶 craft（店家、同人社團、原廠）時多一項；誰能做、工錢是引擎的 makers

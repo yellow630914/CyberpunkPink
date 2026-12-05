@@ -43,8 +43,10 @@ defineEmits<{ (e: 'record', id: string): void }>()
           <span v-if="e.roll.twist" class="twist">✦ {{ e.roll.twist }}</span>
         </div>
       </div>
-      <IllustrateBar v-if="canIllustrate(e)" :report-id="String(e.id)" :paragraphs="e.prose.length" />
-      <MoreTextBar v-if="canIllustrate(e)" :report-id="String(e.id)" />
+      <div v-if="canIllustrate(e)" class="tools" data-log-tools>
+        <IllustrateBar :report-id="String(e.id)" :paragraphs="e.prose.length" />
+        <MoreTextBar :report-id="String(e.id)" />
+      </div>
       <div v-if="'notices' in e && e.notices.length" class="notices">
         <p v-for="(n, i) in e.notices" :key="i">{{ n }}</p>
       </div>
@@ -61,6 +63,8 @@ defineEmits<{ (e: 'record', id: string): void }>()
 <style scoped>
 .entry { padding: var(--space-5) 0 var(--space-5); border-bottom: 2px solid var(--line); }
 .entry.retracted { opacity: .55; }
+.tools { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
+.tools > * { min-width: 0; }
 .tag-retracted { margin-left: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--bg-2); color: var(--ink-3); font-weight: 800; box-shadow: inset 0 0 0 1px var(--line-2); }
 .sys { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-3); margin-bottom: var(--space-3); }
 .sys b { color: var(--accent); }

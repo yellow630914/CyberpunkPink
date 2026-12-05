@@ -71,6 +71,8 @@ function chuteArea(): Rec {
     id: CHUTE_AREA, name: '垃圾滑道', district: 'hive', grade: 1, map: 'm_site_chute',
     entrance: { block, facility: markerOfFacility(block, 'chute') },
     light: 'dark', refresh: { mode: 'leave' },
+    // 漲潮（M7 世界）：每天兩次、每次三小時，奈落那一層的滑道被水淹，水退之前下不去；已經在那一層裡的人不受影響
+    flood: { floors: [CHUTE_IDS[2]], tide: { per_day: 2, high_hours: 3 } },
     encounters: {
       rat1: { foes: [enemy('en_orihime_patrol', 1)], cover: 'sparse' },
       rat2: { foes: [enemy('en_orihime_patrol', 1), enemy('en_orihime_patrol', 1)], cover: 'sparse' },
@@ -112,8 +114,10 @@ function plantSite(): Rec {
     floors: [{ id: 'f1', name: '設備層・管線間' }, { id: 'f2', name: '設備層・中控室' }],
     entries: [
       { id: 'lift', name: '電梯井', from: { block, facility }, land: { floor: 1, at: 'E1' }, requires: { kind: 'flag', key: PLANT_KEY_FLAG } },
-      { id: 'hatch', name: '維修口', from: { block, facility }, land: { floor: 1, at: 'E2' } },
+      // 從維修口硬闖進去會觸發警報：十二分鐘後保全增援趕來（警報的倒數是引擎的 alarmLeft）
+      { id: 'hatch', name: '維修口', from: { block, facility }, land: { floor: 1, at: 'E2' }, alarm_minutes: 12 },
     ],
+    reinforce: { foes: [enemy('en_ls_patrol', 2), enemy('en_ls_patrol', 2)], faction: 'lonestar' },
     guards: {
       f1: { G1: { foes: [enemy('en_ls_patrol', 2)], faction: 'lonestar' } },
       f2: { G1: { foes: [enemy('en_ls_sergeant', 2)], faction: 'lonestar' } },

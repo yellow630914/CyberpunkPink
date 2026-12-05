@@ -9,7 +9,7 @@ export const MOD_NAMES: Readonly<Record<string, string>> = {
   hit: '命中', hit_against: '被命中', evade: '迴避', dice: '傷害骰', damage: '傷害', pierce: '穿甲', armor: '護甲', crit_margin: '要害門檻', save: '豁免', initiative: '先攻',
   ap_regen: '行動點回復', ram_regen: 'RAM 回復', load_dealt_pct: '造成的感載％', load_taken_pct: '受到的感載％', decay: '感載消退', move_ap: '換位行動點', action_ap: '行動點花費',
   action_ram: 'RAM 花費', heal_dealt: '造成的回復', vent_dealt: '造成的排感載', ai_target_pct: '被挑中的機率％', see_dark: '夜視', firewall: '防火牆', wound_grade: '重創級數',
-  overlay_hp: '重疊物的耐久', overlay_armor: '重疊物的護甲', overlay_evade: '重疊物的迴避', overlay_cap: '重疊物的上限', overlay_backlash: '重疊物被擊落的反噬', cover_level: '遮蔽級數',
+  overlay_hp: '重疊物的耐久', overlay_armor: '重疊物的護甲', overlay_evade: '重疊物的迴避', overlay_cap: '重疊物的上限', overlay_backlash: '重疊物被擊落的反噬', hull_backlash: '機體回灌', cover_level: '遮蔽級數',
   admin_uses: '管理行動次數', refill: '回填', trace_round: '每回合追蹤度', trace_admin: '管理行動追蹤度', sync_cap: '同步檔位上限', sync_shifts: '換檔次數',
 }
 

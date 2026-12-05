@@ -40,3 +40,35 @@ store 轉接都在 `ui/src/stores/engine.ts`。
 ## 四、驗收
 
 `ui/tests/gaps/M7-ui-gaps-ai.test.ts`（21 條）、`ui/tests/gaps/M7-ui-gaps-world.test.ts`（14 條）；共用 `ui/tests/helpers/gapsWorld.ts`。真引擎、假 AI。
+
+## 五、B12b（cpp-ui，2026-12-05）
+
+範圍：B 組剩下的六項逐項查引擎介面；有就接，沒有就列給架構師。再替沒截過圖的新畫面截 1440 與 390 兩種寬度（`gapsb-*`）並修版面。
+
+做了：
+- 這裡的舊服務：診所、身體療程（療養院）、買車改裝、烤漆染色改由引擎問設施（`e.placeServices.list()`，讀 `clinicHere`、`bodyworkHere`、`shopHere`、`dyeShopHere`）；示意資料只剩中間人與不動作的小服務，以及機甲整備。
+- 讀檔每一樓重試／回退：存檔對話框的紀錄分頁列 `undoLabels`，每列「回退」（`undoSteps(n)`），最新一列有「重試」（`stepActions().retry`）；引擎讀檔時會清掉回退堆，所以讀檔後沒有舊樓可退。
+- 偽造授權：診所「修理與解鎖」多偽造區塊（請中間人或請夥伴；報價、花的時間與失敗代價都讀 `forgeQuote`／`forgeBlock`）。
+- 藥泵裝藥：角色「身體」分頁多藥泵面板（`pumpView`、`pumpItemBlock`、`pumpBlock`、`loadPumpDraft`）。
+- 橋參數效果句：M4-fix-2 已接（`bridgeParamEffect`），這次不用動。
+- 版面：商店（今日特價、黑市、洗錢、平台市集）、事件正文、戰敗、續寫／重寫鈕、人物詳情（風味、近況）、委託簡報與階段、據點警報倒數與淹水都截圖看過。修掉：黑市同一句原因出現兩次；續寫與插圖鈕直排改成一列；藥泵與偽造的下拉選單改用代幣上色。
+
+沒做（原因）：
+- 存檔外層 `legacy`：還在用的有 `guides`（指南收集，等架構師查詢）、`pending`（待處理，等架構師查詢）、`character`（標題與新遊戲畫面）。其餘欄位是死資料但 repro、saves 測試還斷言它們，沒刪。
+- 車上能做的事與改目的地：引擎沒有改目的地的操作，搭車期間只放行 `commit:transit.`、`commit:event.`、`event.start`、`chain:free_action`、`commit:npc.`、`grid.`、`commit:grid.`，也沒有「車上能做什麼」的查詢。
+- 指南收集與「待處理」：照單子這次不做。
+
+示意資料新增（供截圖與測試）：暗盤與月台市集（`demo_dark`、`demo_bazaar`）、阿蓮雜貨洗錢、溜槽淹水、廠區警報與增援、月台市多一個格子、`bp_pump` 設為藥泵。
+
+暫定：
+- 機甲整備維持示意資料：`servicesHere` 在 `features/mech/garage_common`，沒有進入口檔，B043 不准深層 import。
+- 「重試」只給最新一步，原因讀引擎。
+
+要架構師補：
+- `features/mech/index.ts` 匯出 `servicesHere`。
+- 搭車改目的地的操作，和「搭車時可做的事」查詢。
+- 設施種類欄位或查詢（中間人的店）。
+- 指南收集與待處理清單的查詢（這也擋住 `legacy` 瘦身）。
+- `characterCard` 的屬性加成來源 `src`。
+
+驗收：`ui/tests/gaps/M7-ui-gaps-b.test.ts`（17 條），真引擎、假 AI。全部 `ui` 測試 105 檔 1908 條通過，vue-tsc 0 個錯。

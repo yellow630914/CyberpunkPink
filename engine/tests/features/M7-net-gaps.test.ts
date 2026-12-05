@@ -1,4 +1,5 @@
-// 驗收測試：dev/work/M7-net-gaps.md 第 1 項（cpp-architect 做）——netcombat 的戰鬥中拔線在沉溺區要過檢定（docs/DECISIONS.md「M7 延後項目的處置」第 6 項；dev/adr/0028 第二節）。
+// 驗收測試：dev/work/M7-net-gaps.md 第 1、7 項（cpp-architect 做）——netcombat 的戰鬥中拔線在沉溺區要過檢定（docs/DECISIONS.md「M7 延後項目的處置」第 6 項；dev/adr/0028 第二節）；
+// 技能的條件 when.pop_min（人氣至少多少；dev/work/M5-crowd.md 留下的）。
 // 開戰的人寫 origin.ext.net.unplug（netrun 的部分在 M6-netrun-sink.test.ts 第七節驗）；這裡只驗 netcombat 讀它之後的行為。
 // 內容是測試自帶的最小假資料。
 
@@ -8,7 +9,9 @@ import { BattleBlocked, BattleRun, battleAct, battleOptions, clone, createKernel
 import { combatFeature } from '../../src/features/combat'
 import { deckFeature } from '../../src/features/deck'
 import { jackOutBlocks, jackOutDc, netcombatFeature, unplugOf } from '../../src/features/netcombat'
-import { fixDice, laceUnit, makeState, netAvatar, netWeapon } from '../../src/testkit'
+import { whenBlocks } from '../../src/features/abilities/conditions'
+import { WHEN_MEAT, whenProblems } from '../../src/features/abilities/format'
+import { fixDice, laceUnit, makeState, meterFeature, netAvatar, netWeapon, testMeter } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
 
@@ -136,5 +139,35 @@ describe('M7-net-gaps 第 1 項：沉溺區的戰鬥中拔線', () => {
     expect(unplugOf({ origin: { ext: { net: { unplug: { base: 12, div: 0, cap: 25, fail: 2 } } } } } as never)).toBeNull()
     expect(unplugOf({ origin: { ext: { net: { unplug: { base: 12, cap: 25, fail: 2 } } } } } as never)).toBeNull()
     expect(unplugOf({ origin: {} } as never)).toBeNull()
+  })
+})
+
+describe('M7-net-gaps 第 7 項：技能的條件 when.pop_min（人氣至少多少）', () => {
+  const POP = meterFeature(testMeter({ kind: 'popularity', owner: 'm7_pop', name: '人氣', keyed: 'npc' }))
+  const NEED = '親衛隊還叫不動這麼多人（人氣要 40）。'
+
+  it('格式：1～100 的整數', () => {
+    expect(whenProblems('net.when', { pop_min: 40 }, WHEN_MEAT)).toEqual([])
+    for (const bad of [0, 101, 2.5, '40']) expect(whenProblems('net.when', { pop_min: bad }, WHEN_MEAT).join('')).toMatch(/pop_min/)
+  })
+
+  it('我方看角色的人氣（沒有角色看主角）；不到就灰掉，句子和召集同一句', () => {
+    const a = arena(setup(), [POP])
+    const run = new BattleRun(a.k, a.state, a.battle)
+    const u = a.battle.units.a1!
+    u.actor = 'pc'
+    a.state.meters = { ...(a.state.meters ?? {}), popularity: { pc: 39 } } as never
+    expect(whenBlocks(run, u, { pop_min: 40 })).toEqual([NEED])
+    a.state.meters = { ...(a.state.meters ?? {}), popularity: { pc: 40 } } as never
+    expect(whenBlocks(run, u, { pop_min: 40 })).toEqual([])
+    delete u.actor
+    expect(whenBlocks(run, u, { pop_min: 40 })).toEqual([])
+  })
+
+  it('沒有人定義人氣當 0（一定灰掉）；敵方不看', () => {
+    const a = arena(setup())
+    const run = new BattleRun(a.k, a.state, a.battle)
+    expect(whenBlocks(run, a.battle.units.a1!, { pop_min: 1 })).toEqual(['親衛隊還叫不動這麼多人（人氣要 1）。'])
+    expect(whenBlocks(run, a.battle.units.f1!, { pop_min: 1 })).toEqual([])
   })
 })

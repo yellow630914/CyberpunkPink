@@ -5,6 +5,7 @@ import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import { useGame } from '../stores/game'
+import { useEngine } from '../stores/engine'
 import { useSaves } from '../stores/saves'
 import { useUi } from '../stores/ui'
 import { snapshotUse } from '../lib/save'
@@ -18,6 +19,7 @@ import { useGuides } from '../lib/useGuides'
 const props = defineProps<{ entryId: number; stacked?: boolean; tab?: string }>()
 const g = useGame()
 const sv = useSaves()
+const eng = useEngine()
 const ui = useUi()
 useGuides().trigger('g_save')
 const tab = ref(props.tab ?? 'slots')
@@ -48,6 +50,20 @@ function useSnap(id: string) {
   const u = snapshotUse(g.snapshots, s)
   g.rollback(id)
   ui.toast(`${u.action}：回到${s.label}。紀錄、性經歷記錄與共同記憶留著。`)
+}
+/** 最近幾樓：引擎留著的回退步驟（最新的在前；多少步是引擎的），名字是那一步做了什麼 */
+const steps = computed(() => eng.undoLabels())
+/** 最新一樓的重試：引擎說哪一步能重試（stepActions）；都不能就用引擎對「正文」那一步的原因 */
+const retryStep = computed(() => eng.chainSteps.find(st => eng.stepActions(st.id).retry === null)?.id ?? null)
+const retryWhy = computed(() => (retryStep.value ? null : eng.stepActions('text').retry ?? '這一樓沒有可以重試的步驟。'))
+async function retryLatest() {
+  if (!retryStep.value) return
+  const r = await eng.retryStep(retryStep.value)
+  ui.toast(r.status === 'refused' ? (r.reason ?? '現在重試不了。') : '重試了。', r.status === 'refused' ? 'warn' : 'info')
+}
+function undoTo(n: number) {
+  if (eng.undoTo(n)) ui.toast(n === 1 ? '回退了一樓。' : `回退了 ${n} 樓。`)
+  else ui.toast(eng.undoWhy ?? '現在回退不了。', 'warn')
 }
 const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', { hour12: false }) : '')
 </script>
@@ -101,11 +117,15 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
       </template>
 
       <template v-else>
-        <p class="setgrp">紀錄的回退・最近五樓<Hint>只有最新的一樓在套用之後還能重試：程式先用套用前的快照回退這一次，再重跑。回退一樓時，那一樓之後的樓與它們的任務鏈一起刪掉。更早的樓只留結果。</Hint></p>
-        <div v-for="(e, i) in g.log.slice(0, 5)" :key="e.id" class="setrow">
-          <span class="nm mono">#{{ e.id }}</span>
-          <span class="val">{{ e.prose[0].slice(0, 28) }}{{ e.prose[0].length > 28 ? '…' : '' }}<small class="when">{{ e.time }}</small></span>
-          <ReasonButton sm :reason="'這個參考實作沒有存每一樓的快照；引擎做好之後接上。'">{{ i === 0 ? '重試' : '回退' }}</ReasonButton>
+        <p class="setgrp">紀錄的回退<Hint>每一樓（一次提交）做之前引擎都留了一份狀態，回退就是換回那一份；回退一樓時，那一樓之後的樓與它們的任務鏈一起收回。只有最新一樓在套用之後還能重試：先用套用前的狀態收回這一次，再重跑。讀檔、開新局之後留不住，要重新做起。</Hint></p>
+        <p v-if="!steps.length" class="empty-note" data-undo-empty>{{ eng.undoWhy ?? '現在沒有可以回退的樓。' }}</p>
+        <div v-for="(label, i) in steps" :key="i" class="setrow" data-undo-row>
+          <span class="nm mono">{{ i === 0 ? '最新' : `前 ${i}` }}</span>
+          <span class="val">{{ label }}</span>
+          <span class="acts">
+            <ReasonButton v-if="i === 0" sm data-act="retry" :reason="retryWhy" @go="retryLatest">重試</ReasonButton>
+            <ReasonButton sm data-act="undo" :reason="eng.undoWhy" @go="undoTo(i + 1)">回退</ReasonButton>
+          </span>
         </div>
       </template>
     </section>
@@ -117,4 +137,5 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 .file { position: relative; overflow: hidden; }
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .lockline { margin-top: var(--space-4); }
+.acts { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 </style>

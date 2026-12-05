@@ -713,7 +713,9 @@ export class BattleRun implements BattleView {
       this.dropHull(target, 'break')
     }
     // 回灌（CORE_RULES 第 5 節；B094）：吃下的量 × 整數百分比，.5 進位。用整數算，不讓 0.35 × 10 這種浮點誤差把 3.5 算成 3
-    const back = hullBacklashOf(soaked, ratio)
+    const base = hullBacklashOf(soaked, ratio)
+    // 每一下的加減（hull_backlash：回灌緩衝的內海欄）；照比例算出來是 0 的那一下不加
+    const back = base > 0 ? Math.max(0, base + sum(this.mods('hull_backlash', target, by, undefined, [typeId]))) : 0
     if (back > 0) this.addLoad(target, back, undefined, { exact: true, label: '回灌' })
     return { dealt: soaked, track: 'hull' }
   }

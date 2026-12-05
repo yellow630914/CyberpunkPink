@@ -889,6 +889,15 @@ export const useEngine = defineStore('engine', () => {
     refresh()
     return ok
   }
+  /** 能回退的每一步的名字（最新的在前；引擎的 UndoStack.labels，最多五步；讀檔、開新局之後是空的） */
+  const undoLabels = (): string[] => { void state.value; return game.undo.labels().reverse() }
+  /** 一次回退 n 步（n 從 1 起，1 是最新一步）；被進行中的活動擋下回傳 false、什麼都不動（原因是 undoWhy） */
+  function undoTo(n: number): boolean {
+    const ok = game.undoSteps(n)
+    if (ok) clearQueued()
+    refresh()
+    return ok
+  }
   /**
    * 還沒搬進引擎的舊系統（useGame）要動時間、錢、紀錄時走這裡，讓兩邊不各走各的。
    * action 是 'ui.money'、'ui.time' 的報告不顯示在紀錄裡（只是帳）；'ui.legacy' 是舊系統寫的一則紀錄。
@@ -1369,6 +1378,23 @@ export const useEngine = defineStore('engine', () => {
     /** 戰後可以解剖的對象（一小時內、一場一次）；沒有是空的 */
     dissectOptions: (by?: string): DissectOption[] => { void state.value; return dissectOptions(game.k, game.state, by) },
     dissect: (target: string, by?: string): Done => commitDone(() => dissectDraft(game.k, game.state, { target, ...(by ? { by } : {}) })),
+  }
+  /**
+   * 站的這個設施提供哪些服務（引擎問設施種類的欄位：clinic／bodywork、vehicle_shop、mech_service、dye）。
+   * 這一份取代舊的示意資料裡寫死在設施上的服務清單；沒有引擎入口的（中間人的店）還在示意資料裡。
+   */
+  const placeServices = {
+    list: (): Array<{ id: 'clinic' | 'bodywork' | 'garage' | 'dye'; block: string | null }> => {
+      void state.value
+      const out: Array<{ id: 'clinic' | 'bodywork' | 'garage' | 'dye'; block: string | null }> = []
+      if (game.state.pc === null) return out
+      const gate = body.clinicGate()
+      if (ask(() => cyberware.clinicHere(game.k, game.state), null)) out.push({ id: 'clinic', block: gate })
+      else if (ask(() => bodyworkFx.bodyworkHere(game.k, game.state), null)) out.push({ id: 'bodywork', block: gate })
+      if (ask(() => vehFx.shopHere(game.k, game.state), null)) out.push({ id: 'garage', block: null })
+      if (ask(() => dyeShopHere(game.k, game.state), false)) out.push({ id: 'dye', block: null })
+      return out
+    },
   }
   const dye = {
     /** 這一件現在的顏色（染過的，或設計圖的預設；都沒有是空的） */
@@ -2665,6 +2691,25 @@ export const useEngine = defineStore('engine', () => {
     crackQuote: (uid: string): cyberware.CrackQuote | null => onPc((pc) => cyberware.crackQuote(game.k, game.state, { actor: pc, uid }), null),
     crackBlock: (uid: string): string | null => onPc((pc) => cyberware.crackBlock(game.k, game.state, { actor: pc, uid }), NO_BODY),
     crack: (uid: string): string | null => doOnPc((pc) => cyberware.crackDraft(game.k, game.state, { actor: pc, uid })),
+    /** 第三種解鎖：請人偽造授權（引擎的 forge*：夥伴辦擲檢定、中間人辦付成品價的幾成）；價錢、DC、成功率與擋下的原因都是引擎的 */
+    forgeQuote: (o: Omit<cyberware.ForgeOpts, 'actor'>): cyberware.ForgeQuote | null => onPc((pc) => cyberware.forgeQuote(game.k, game.state, { ...o, actor: pc }), null),
+    forgeBlock: (o: Omit<cyberware.ForgeOpts, 'actor'>): string | null => onPc((pc) => cyberware.forgeBlock(game.k, game.state, { ...o, actor: pc }), NO_BODY),
+    forge: (o: Omit<cyberware.ForgeOpts, 'actor'>): string | null => doOnPc((pc) => cyberware.forgeDraft(game.k, game.state, { ...o, actor: pc })),
+    /** 身上的藥泵：容量與預裝的藥（引擎的 pumpView） */
+    pumps: (): cyberware.PumpView[] => onPc((pc) => cyberware.pumpView(game.k, game.state, pc), []),
+    /** 背包裡帶 drug 欄位的東西：放得進藥泵的 block 是 null，放不進去的是引擎的原因（pumpItemBlock） */
+    pumpItems: (): Array<{ item: string; name: string; qty: number; block: string | null }> => {
+      void state.value
+      const seen = new Map<string, number>()
+      for (const st of game.state.inventory) seen.set(st.id, (seen.get(st.id) ?? 0) + st.qty)
+      return [...seen.entries()].flatMap(([id, qty]) => {
+        const e = game.k.content.get<ContentEntry & { name?: string; drug?: unknown; category?: string }>('item', id)
+        if (!e || (e.drug === undefined && e.category !== 'drug')) return []
+        return [{ item: id, name: e.name ?? id, qty, block: cyberware.pumpItemBlock(game.k, id) }]
+      })
+    },
+    pumpBlock: (o: Omit<cyberware.PumpOpts, 'actor'>): string | null => onPc((pc) => cyberware.pumpBlock(game.k, game.state, { ...o, actor: pc }), NO_BODY),
+    pumpLoad: (o: Omit<cyberware.PumpOpts, 'actor'>): string | null => doOnPc((pc) => cyberware.loadPumpDraft(game.k, game.state, { ...o, actor: pc })),
     repairQuote: (o: Omit<cyberware.RepairOpts, 'actor'>): cyberware.RepairQuote | null => onPc((pc) => cyberware.repairQuote(game.k, game.state, { ...o, actor: pc }), null),
     repairBlock: (o: Omit<cyberware.RepairOpts, 'actor'>): string | null => onPc((pc) => cyberware.repairBlock(game.k, game.state, { ...o, actor: pc }), NO_BODY),
     repair: (o: Omit<cyberware.RepairOpts, 'actor'>): string | null => doOnPc((pc) => cyberware.repairDraft(game.k, game.state, { ...o, actor: pc })),
@@ -3760,5 +3805,5 @@ export const useEngine = defineStore('engine', () => {
     manifest: () => game.audio.manifest(),
   }
 
-  return { images, audio, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { images, audio, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

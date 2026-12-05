@@ -10,6 +10,7 @@ import BodyFigure from '../../components/BodyFigure.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
 import SinkPanel from '../../components/body/SinkPanel.vue'
 import DrugPanel from '../../components/body/DrugPanel.vue'
+import PumpPanel from '../../components/body/PumpPanel.vue'
 import MedicalPanel from '../../components/body/MedicalPanel.vue'
 import BodyShape from '../../components/body/BodyShape.vue'
 import { useEngine } from '../../stores/engine'
@@ -103,6 +104,8 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
         </div>
         <p v-if="!groups.length" class="empty-note">沒有義體的效果。</p>
       </section>
+
+      <PumpPanel />
 
       <div class="lower">
         <DrugPanel />

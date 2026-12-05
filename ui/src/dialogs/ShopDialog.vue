@@ -111,7 +111,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
     <div v-if="!view" class="empty-note">這間店還沒有開放。</div>
     <div v-else class="shop">
       <section class="panel cut pad">
-        <ShopBlack :shop-id="shopId" :view="view" />
+        <ShopBlack :shop-id="shopId" :view="view" :lock="lock" />
         <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
         <div v-else-if="view.closed" class="blocking" data-closed>{{ view.closed }}</div>
         <div v-if="discountPct > 0 || view.markup !== 1 || view.market.length || view.districtStates.length" class="meta">

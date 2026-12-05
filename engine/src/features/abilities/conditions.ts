@@ -2,7 +2,10 @@
 // 只讀戰鬥狀態，不改任何東西。mods 的 when 也用同一組（只看成不成立）。
 
 import type { BattleUnit, BattleView, ItemEntry, UnitRank } from '../../core'
-import { distance, hasStatus, isWounded, onField, statusRuleOf, syncGearIndex, wielded } from '../../core'
+import { distance, hasStatus, isWounded, meterOf, onField, statusRuleOf, syncGearIndex, wielded } from '../../core'
+
+/** 人氣的量表（features/media 定義；這裡只認名字） */
+const POPULARITY = 'popularity'
 import { gearName, gearOf } from './column'
 import { flowTierOf } from './stats'
 import type { NeedsDef, WhenDef } from './types'
@@ -73,6 +76,12 @@ export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefin
   if (w.flow_min !== undefined) {
     const at = flowTierOf(view, u)
     if (at < w.flow_min) out.push(at === 0 ? '還沒有頻道。' : `導流階要在 ${w.flow_min} 階以上才能用（現在 ${at} 階）。`)
+  }
+  // 人氣（量表 popularity；M7-net-gaps 第 7 項）：只看我方；句子和 netcombat 的召集同一句
+  if (w.pop_min !== undefined && u.side === 'ally') {
+    const who = u.actor ?? view.state.pc
+    const at = who && view.k.meters.has(POPULARITY) ? meterOf(view.k, view.state, POPULARITY, who) : 0
+    if (at < w.pop_min) out.push(`親衛隊還叫不動這麼多人（人氣要 ${w.pop_min}）。`)
   }
   if (w.in_cover && view.coverOf(u) < 1) out.push('自己要站在有遮蔽的格子才能用。')
   if (w.other_exposed && !(other && view.isExposed(other))) out.push('對手要站在暴露的格子才能用。')

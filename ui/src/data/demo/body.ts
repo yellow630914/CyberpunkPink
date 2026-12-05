@@ -55,7 +55,7 @@ const blueprints: Rec[] = [
     grade: 3, brand: '無宿眾', invasiveness: 'invasive', sink_cost: 7, effects: [{ mod: 'initiative', amount: 2 }, { mod: 'ap_regen', amount: 1 }],
     require: [{ type: 'neuron' }, { type: 'chip' }], stock: { neuron: 'pt_neuron_fast', chip: 'pt_chip_reflex' },
   }),
-  bp('bp_pump', '藥泵 II', 'torso', { sink_cost: 3, effects: [{ stat: 'max_hp', amount: 2 }], require: [{ type: 'actuator' }], stock: { actuator: 'pt_actuator' } }),
+  bp('bp_pump', '藥泵 II', 'torso', { sink_cost: 3, battle: { pump: true }, effects: [{ stat: 'max_hp', amount: 2 }], require: [{ type: 'actuator' }], stock: { actuator: 'pt_actuator' } }),
   bp('bp_ears', '生體獸耳 I', 'ear_throat', {
     grade: 1, brand: '生體屋', sink_cost: 4, needs_bridge: false, tags: ['bio'], effects: [{ attr: 'charm', amount: 1 }], scene_parts: { adds: ['ear'] },
     require: [{ type: 'skin', material: 'bio' }], stock: { skin: 'pt_ear_skin' },

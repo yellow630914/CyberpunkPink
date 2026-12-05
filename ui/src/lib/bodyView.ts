@@ -236,6 +236,17 @@ export function crackRows(q: CrackQ, holderName: (id: string) => string): Row[] 
     ...(q.faction ? [{ label: '失敗的代價', value: `${holderName(q.faction)}的敵對值上升`, tone: 'warn' as const }] : []),
   ]
 }
+type ForgeQ = { via: 'partner' | 'broker'; dc: number | null; bonus: number | null; chance: number | null; fee: number; pay: string | null; minutes: number; faction?: string }
+/** 偽造授權的報價列：夥伴辦是對 DC 的檢定、中間人辦是一筆價錢；數字都是引擎的 forgeQuote */
+export function forgeRows(q: ForgeQ, holderName: (id: string) => string): Row[] {
+  return [
+    ...(q.via === 'partner'
+      ? [{ label: '偽造', value: `對 DC ${q.dc}${q.chance === null ? '' : chanceText({ chance: q.chance })}`, note: `加值 ${signed(q.bonus ?? 0)}` }]
+      : [{ label: '中間人的價錢', value: money(q.fee, q.pay) }]),
+    { label: '花的時間', value: spanText(q.minutes) },
+    ...(q.via === 'partner' && q.faction ? [{ label: '失敗的代價', value: `${holderName(q.faction)}的敵對值上升`, tone: 'warn' as const }] : []),
+  ]
+}
 type DetoxQ = { place: string; free: boolean; value: number; after: number; price: number; minutes: number; pay: string | null }
 export function detoxRows(q: DetoxQ): Row[] {
   return [
