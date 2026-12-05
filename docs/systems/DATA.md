@@ -370,7 +370,7 @@
 
 ### 1.4 描述欄位（給 AI 的事實）
 
-> （M7-context-design；dev/adr/0036。欄位的定義與載入檢查（`engine/src/core/content/desc.ts`）、揭露（`gateHolds`）、欄位表的 `x-cpp.desc`／`x-cpp.suggest` 已實作，M7-context-core；⚠ 待實作：各種描述的回答 M7-context-features、欄位表與資料 M7-context-data、轉換 IMP-12-context-convert）
+> （M7-context-design；dev/adr/0036。欄位的定義與載入檢查（`engine/src/core/content/desc.ts`）、揭露（`gateHolds`）、欄位表的 `x-cpp.desc`／`x-cpp.suggest` 已實作，M7-context-core；各種描述的回答 M7-context-features、欄位表 M7-context-data 已實作；⚠ 待實作：內容的轉換 IMP-12-context-convert。欄位表的 `maxLength` 寫硬上限 4,000，建議字數寫 `x-cpp.suggest`）
 
 **是什麼**：某一筆內容（一個人、一個勢力、一個地方）的事實，寫在那一筆自己的欄位裡，在世界編輯器裡改。程式照任務與情況挑幾筆、每筆挑幾個欄位，放在請求的場景層（[PROMPTS](PROMPTS.md) 3.5 節）。事實不寫成世界書條目；世界書只管氛圍與通識（PROMPTS 9.1 節）。
 
@@ -418,7 +418,7 @@
 | `block` | `look` | 樣子 | 100／300 |
 | `site` | `summary` | 一句話 | 40／100 |
 | | `look` | 樣子（「進入」「守備」「可以做」是機制，不寫在這裡） | 120／300 |
-| `facility_type` | `desc` | 已有（第 12 節），照舊 | 已有 |
+| `facility_type` | `desc` | 已有（第 12 節），照舊 | 80／200（暫定，M7-context-data） |
 | `net_region` | `look` | 這一區在網內看起來的樣子（P2） | 120／300 |
 
 **和其他欄位的關係**：

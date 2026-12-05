@@ -88,3 +88,39 @@
 - 改了哪些檔、版本號、新的不變式號碼；測試結果（自己的新測試、`npx vitest run tests/data`、`npm run check-pack -- @base`）。
 - 3.5 節的表對不上、或寫不進去的格子；commission_gen 要不要分開中間人與委託人的欄位。
 - 其他任務檔裡找到的每次不同的變數（第 3 項）。
+
+---
+
+## 完成回報（cpp-data；2026-12-05）
+
+### 改了哪些檔
+
+- 欄位表：`engine/data/schemas/` 的 `npc`（十四欄描述 + `note` 的 help）、`faction`（十欄）、`district`（六欄）、`block`、`site`、`facility_type`（`desc`）、`net_region`、`lore_entry`（`extensions.cpp.brief` 與變體的 `brief`）。出處：DATA 1.3、1.4。`maxLength` 都是硬上限 4,000（list 寫 `items.maxLength`、不寫 `maxItems`），建議字數在 `x-cpp.suggest`，`order` 從 100 起；examples[1] 補了每個新欄位。
+- 預設資料：`engine/data/prompts/tasks/` 的 judge、narrate、reward、relate、scene_gate、scene_turn、scene_talk、`intent__pr_move`、commission_gen、npc_act、flavor_roster、flavor_shop、npc_news、design_part（配方的場景層三種）；narrate、polish（`shared: ["terms"]`）；sink（`volatile`、段落）；七個任務的 `scene.cache`。`shared/blocks.json`（`terms`、`scene_note`）、`version.json`（0.3.0）、`README.md`。
+- 測試：`engine/tests/data/M7-context-data.test.ts`（新，13 條，不變式 2230～2234）；`engine/tests/studio/M7-studio-prompts.test.ts` 拿掉 1462 的 sink 濾網（W11）。
+- 文件：`docs/systems/PROMPTS.md`（9.6 預算表拿掉「待實作」；6.1 的 `style` 改 `terms`；3.5 的待實作句）、`docs/systems/DATA.md`（1.4 的 facility_type 列寫 80／200；待實作句）、`dev/invariants.md`（新的一節）。
+
+### 測試結果
+
+- 自己的新測試 13 條全過。`npx tsc --noEmit` 乾淨；`python3 tools/docs/check.py` 0 個問題；`npm run check-pack -- @base` ok。
+- `npx vitest run tests/data tests/studio tests/features/M7-context-features.test.ts tests/shell/M7-context-core.test.ts tests/core/M7-context-core.test.ts tests/core/layers.test.ts`：933 條、3 敗。M7-data-params-2（requiredWhen；已知無關）；M1b-data-rules、M3-data-rules（戰鬥狀態 id 順序，架構師的引擎工單 B 正在改 `condition/model.ts`、`tests/data/M1b-data-rules.test.ts`，不是這張）。
+
+### 跟工單不同的地方（照派工說明）
+
+- 共用區塊鍵用 `terms`，不是 `style`（W12）；`narrate.shared`、`polish.shared` 都是 `["terms"]`。內容是 `lore.style_block.json` 的 `paragraphs` 原文（一段一個元素，沒改字）。
+- sink：`volatile: ["sink_kinds", "sink_range"]`，role 寫「種類只能從 `<sink_kinds>`（有才有）列的種類裡選」、framework 寫「變化在 `<sink_range>`（有才有）給的範圍之內」（W11）。
+- narrate 的 `buzz` 說明句與 `volatile` 是 core 先做的；這張補 direction、bystanders 的「（有才有）」，以及場景層的地點與勢力配方（`person_desc` 是 core 補的，我把三種排在 recipe 最前面）。
+- 其他任務檔的 system 段落沒有每次不同的變數（`{{buzz}}`、`{{time}}`、`{{date}}`、`{{slot}}`、`{{district}}`、`{{block}}`、`{{facility}}`、`{{district_state}}` 都 grep 過），只有 sink 那兩個。
+- `scene_note` 的文字比程式裡的退路 `SCENE_NOTE` 少了「（資料）」兩字（工單的寫法），意思相同。
+
+### 問題與建議
+
+- **CD1**：commission_gen 的人欄位。PROMPTS 3.5 表是「中間人 personality、hook、lines、pitch；委託人與目標 background、wants」，工單範例是 `[background, work, wants, hook, lines, pitch]`，兩者不同。我取 3.5 表的聯集（`personality, background, wants, hook, lines, pitch`，沒有 `work`）。因為欄位照登記的順序送、`each` 從後面截，中間人最要緊的 `lines`、`pitch` 反而最先被截掉。建議（a）維持現狀，試玩看截不截；或（b）之後在 `commission_gen` 把中間人與委託人分兩筆配方（需要引擎讓配方能指定「哪個角色」，不在這張）。
+- **CD2**：`knows` 在欄位表的寫法。工單寫 `maxItems: 8`、`rel` 的 `maxLength` 40，派工說明改成 list 不寫 `maxItems`、`maxLength` 4,000。我照派工說明：`knows` 沒有 `maxItems`，`rel` 的 `maxLength` 是 4,000，`x-cpp.suggest` 是 40（每筆關係）；「最多 8 筆」只寫在 help 的建議裡。建議照現狀。
+- **CD3**：facility_type 的 80／200：DATA 1.4 原本只寫「已有，照舊」沒有數字，我把那一列寫成 80／200（暫定），與程式的 `FACILITY_TYPE_DESC_FIELDS` 一致。欄位表的 `desc` 不是新增欄位，DATA 第 12 節的範例本來就有 `desc`。建議照現狀。
+- **CD4**：用語規定原文（`lore.style_block.json`）有一句匯入時壓縮得不通順：「委託：只指中間人或流竄 AI 發的工作；不要用來指『案子』只出現在角色的口語裡」「傳奇……不要用來指ElondiaRPG 叫史詩」「流竄 AI：……不要用來指『妖精』是街上的叫法……」，「不要用來指」後面接的是整句說明、不是被混用的詞。照派工說明原樣放、沒改；建議之後回 WORLD 7.1 節重寫那幾列，再重新產生 `terms`（約半小時的工，不擋任何東西）。
+- **CD5**：`intent:pr_move` 的配方我寫在 `intent__pr_move.json`（task 鍵 `intent:pr_move`），讀配方的鍵是 target；pr_move 實際送請求時 target 是不是這個鍵，我沒有跑真實的對局驗證（只驗了配方格式與欄位）。建議冒煙測試時看一眼 `intent:pr_move` 的預覽有沒有 `<faction>` 塊。
+- **CD6**：narrate 的 `faction`（舊的資料類，好感與敵對值）與新的 `faction_desc` 並存，配方各有一筆；PROMPTS 3.2 節說舊的「只留名字與數字」，這張沒動它的數字（工單沒要求）。
+
+## 總指揮審定 CD1～CD6（2026-12-05）
+- 全部照建議。CD4：WORLD 7.1 不通順的幾列交下一輪文件代理重寫，再重新產生 `terms`。CD5：冒煙時看預覽有沒有 `<faction>` 塊。

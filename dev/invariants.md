@@ -2968,3 +2968,15 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2227 | **短版、開關、黏著**：`form: 'brief'` 時先套變體，生效的變體有 `brief` 用它、否則用條目的 `brief`、都沒有送（套過變體的）全文，預算照實際送的字算；`off` 時每一條都 idle；`keep` 裡的條目過了任務、停用、方式、篩選、揭露、成人六步就算 triggered（不看這次有沒有命中），在自己那一組最前面（照 `keep` 的順序），被篩選、沒揭露、停用的照舊不送；`gateHolds` 取代 `flagHolds`（保留當轉接） | PROMPTS 9.2、9.3、9.5 | 「2227」 |
 | 2228 | **工坊的預覽、檢查、用量**：預覽每一列有 `layer`、場景層的列有 `scene`（kept／new）與種類（地點、勢力、人、世界書）、整份有 `sceneRebuilt`、每個快取斷點有編號與名字（①②、場景）、關著的世界書整組標「這個任務的世界書關著」；`check` 多 `volatile_in_rules`（任務規則的段落用了每次不同的變數）與 `scene_fields_unknown`（配方勾了沒登記的描述或欄位）；`layerHits` 把整份輸入照字數比例分給每一層、`cacheRead` 從第一層往後蓋；彙整多每局、場景、每次三個命中率（token 加權，舊紀錄不算）與 `low_system_hit`、`low_scene_hit` 提示 | PROMPTS 2.11、3.5、9.6 | 「2228」 |
 | 2229 | **表單的描述分組**：欄位表標 `x-cpp.desc` 的欄位在 `FormField` 有 `desc`、`suggest`、`maxLength`（list 是每一句，`maxItems` 是句數），而且 `FormModel.descGroup` 照欄位表的順序列它們（名字「描述（給 AI 看的）」）；每一個登記的描述（不含 pc）的欄位表要和 `DescribeDef.fields` 的 id、`maxLength`、`suggest` 一樣（真的欄位表的比對在 M7-context-data） | DATA 1.3、1.4 | 「2229」 |
+
+## M7-context-data（描述欄位的欄位表、場景層的預設配方、世界書開關與黏著、用語規定、system 不隨請求變的資料；dev/work/M7-context-data.md）
+
+不變式號碼 2230～2234。測試在 `engine/tests/data/M7-context-data.test.ts`；跟著改的既有測試：`engine/tests/studio/M7-studio-prompts.test.ts`（1462 拿掉 sink 的 `volatile_in_rules` 暫時濾網）。預設提示詞組版本 0.3.0。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2230 | **欄位表與登記的描述一致**：每一個登記的描述（不含外殼內建的 `pc`）都有欄位表；欄位表標 `x-cpp.desc` 的欄位 id 集合等於 `DescribeDef.fields`；每一欄的 `maxLength` 是硬上限 4,000（list 寫 `items.maxLength`、不寫 `maxItems`；秘密的 `text`、認識的人的 `rel` 同），`x-cpp.suggest` 等於登記的建議字數；都不列在 `required`；npc 的 `note` 不標 desc | DATA 1.3、1.4；M7-plan 9.41 W10 | 「2230」 |
+| 2231 | **場景層的配方**：每個任務檔的 `recipe` 過 `sanitizeRecipe` 不丟一筆；PROMPTS 3.5 節表上的每一格（任務 × `place_desc`、`faction_desc`、`person_desc`）都有一筆、數字相同，沒列的不存在；每個 `fields` 的欄位都是那個描述登記過的 | PROMPTS 3.5 | 「2231」 |
+| 2232 | **開關、黏著、共用區塊**：只有 narrate 寫 `lore.on: true`；`scene.cache` 正好是 judge、reward、relate、narrate、scene_gate、scene_turn、scene_talk；只有 narrate、polish 的 `shared` 是 `["terms"]`；`blocks.json` 有非空的 `terms` 與 `scene_note`，沒有叫 `style` 的區塊（W12） | PROMPTS 6.1、3.5 | 「2232」 |
+| 2233 | **system 不隨請求變（資料）**：任務檔的段落、前段、後段不含每次不同的變數；narrate 的 `volatile` 是 `buzz`、sink 的是 `sink_kinds`、`sink_range`（W11）；用外殼組 narrate（有沒有導演意圖與身邊的人、閒話不同）`systemParts` 逐字相同；`direction`、`bystanders`、sink 的 role 與 framework 的說明句開頭寫「（有才有）」 | ADR 0036 第四節 | 「2233」 |
+| 2234 | **世界書的短版欄位**：`lore_entry` 欄位表有 `extensions.cpp.brief`（`maxLength` 300、`x-cpp.suggest` 150），變體也有；301 字被欄位表擋、300 字不擋 | DATA 1.3；PROMPTS 9.3 | 「2234」 |

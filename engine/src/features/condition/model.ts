@@ -84,8 +84,6 @@ export interface CondMeta {
 
 const ROW_KEYS = ['id', 'name', 'text', 'effects', 'once', 'battle_status', 'on_gain', 'on_end', 'again', 'duration', 'approx', 'ai', 'tags', 'param'] as const
 const DURATION_KEYS = ['hours', 'days', 'until'] as const
-/** 名字最長幾個字。 */
-export const NAME_MAX = 20
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
 const isIntIn = (v: unknown, min: number, max: number): v is number => isSafeInt(v) && v >= min && v <= max
@@ -110,7 +108,7 @@ export function rowProblems(raw: Record<string, unknown>): string[] {
   const p: string[] = []
   for (const f of Object.keys(raw)) if (!(ROW_KEYS as readonly string[]).includes(f)) p.push(`${f}：沒有這個欄位`)
   if (!isId(raw.id) || String(raw.id).includes(':')) p.push('id 要是小寫英數與底線（不能有冒號）')
-  if (!isText(raw.name) || (raw.name as string).length > NAME_MAX) p.push(`name 要是 1～${NAME_MAX} 個字`)
+  if (!isText(raw.name)) p.push('name 要寫狀態的名字（事件用它找這一列）')
   else if ((raw.name as string).startsWith(HABIT_PREFIX)) p.push(`name 不能用 ${HABIT_PREFIX} 開頭`)
   if (!isText(raw.text)) p.push('text 要寫效果的說明（給 AI 與畫面讀）')
   for (const f of ['effects', 'once'] as const) {

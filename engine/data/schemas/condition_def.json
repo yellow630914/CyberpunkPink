@@ -29,7 +29,6 @@
     "name": {
       "type": "string",
       "pattern": "\\S",
-      "maxLength": 20,
       "x-cpp": {
         "label": "名字",
         "help": "表上的名字（全表不重複）；事件可以寫名字或 id。",

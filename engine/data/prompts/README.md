@@ -46,10 +46,10 @@ engine/data/prompts/**/*.json  →  engine/data/prompts/index.ts 組成 PROMPT_D
 
 | 檔 | 對到 `PromptDefaults` 的 | 內容 |
 |---|---|---|
-| `version.json` | `version` | `{ "version": "0.2.0" }`。改了預設的內容就加版本號（玩家的提示詞組記 `basedOn: "defaults@0.2.0"`，三方比較用） |
+| `version.json` | `version` | `{ "version": "0.3.0" }`。改了預設的內容就加版本號（玩家的提示詞組記 `basedOn: "defaults@0.3.0"`，三方比較用） |
 | `shared/hard.json` | `hard` | 硬規則 H1～H4、H6～H17 的全文，**不寫編號**（引擎每一條前面加「H16 」這種編號）。**沒有 H5** |
 | `shared/limits.json` | `limits` | 內容篩選的題材 id → 一句白話（PROMPTS 第 8 節） |
-| `shared/blocks.json` | `shared` | 共用區塊：`city`（城市常駐條目）、`adult_scene`（成人場景規則）、`defeat`（戰敗規則） |
+| `shared/blocks.json` | `shared` | 共用區塊：`city`（城市常駐條目）、`terms`（用語規定）、`scene_note`（場景層的說明句）、`adult_scene`（成人場景規則）、`defeat`（戰敗規則） |
 | `shared/vars.json` | `vars` | `city`、`currency`、`language` |
 | `shared/clean.json` | `clean` | 輸出清理的標籤清單（PROMPTS 2.6 節） |
 | `tasks/<任務>.json` | `tasks` 的一筆 | 一個任務一個檔（下面列全部的任務） |
@@ -77,6 +77,32 @@ engine/data/prompts/**/*.json  →  engine/data/prompts/index.ts 組成 PROMPT_D
 - 玩家怎麼調：提示詞組的 `recipe: { <種類>: { count?, off? } }`。筆數夾在下限與上限之間；`off: true` 只對選用的有效，必要的關不掉。
 - 沒有人登記的種類不送（寫了也沒有作用，之後有功能登記就會送）。現在有人登記的：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags`；fixer 的 `commission`。
 - 沒有 `recipe` 的任務沒有 `<data>`。
+
+### 場景層、世界書、黏著、每次不同的變數（M7-context-data）
+
+任務檔還有這幾個鍵（格式由 `sanitizePromptDefaults` 清；寫錯的那一欄丟掉）：
+
+| 鍵 | 內容 |
+|---|---|
+| `lore` | `{ "on": true, "form": "full" }`：這個任務要不要帶世界書、送全文（`full`）還是短版（`brief`）。**預設是關**，所以只有 `narrate` 寫了（PROMPTS 9.3 節；M7-plan 9.41 W9）。`memory_merge` 不寫（GL） |
+| `scene` | `{ "cache": true }`：場景層黏著並標場景斷點（PROMPTS 3.5 節）。judge、reward、relate、narrate、scene_gate、scene_turn、scene_talk 寫了；其他任務的描述照樣放、但每次重排 |
+| `volatile` | 每次不同的變數 id 的陣列（變數字典標 `volatile` 的，或任務自己給的）：每一個在每次的那一層放自己一段 `<變數 id>`，值是空的不送。**規則段落、前段、後段不寫 `{{這些變數}}`**（system 不隨請求變，快取才會中）；段落裡改寫成「`<buzz>`（有才有）是……」。現在有 `narrate`（`buzz`）與 `sink`（`sink_kinds`、`sink_range`；W11） |
+| `shared` | 共用區塊鍵的陣列（`blocks.json` 的鍵；`city`、`scene_note` 與成人區塊不算）：照順序放在 system 的城市常駐之後，各包 `<鍵>`。`narrate`、`polish` 寫了 `["terms"]` |
+
+**一直都在的說明句**：條件段落（`narrate` 的 `direction`、`bystanders`）改成固定在 system 的說明句，開頭寫「`<direction>`（有才有）是……」，沒有那一段時整句也照送；這樣 system 不會因為這一次有沒有導演意圖、有沒有身邊的人而改變。（原本是「有導演指示時才送這一段」。）
+
+### 配方的場景層種類（`recipe`；M7-context-data）
+
+場景層的三種 `place_desc`、`person_desc`、`faction_desc` 也寫在 `recipe` 裡，但不進 `<data>`，而是一筆一塊放在 user 訊息的最前面（PROMPTS 3.5 節）。它們多兩個鍵：
+
+```json
+{ "kind": "person_desc", "count": [4, 0, 8], "chars": 1200, "each": 300, "fields": { "npc": ["personality", "wants", "fears"] } }
+```
+
+- `each`：一筆的字數上限（1～8000；沒寫是 `chars`）。超過時從後面的欄位整段拿掉，只剩第一欄時截到最後一個句號。
+- `fields`：`{ 描述的 kind: 欄位 id[] }`，只送列到的描述與欄位（每個 kind 最多 24 個欄位；描述的 kind 與欄位 id 是 `k.prompts.desc` 登記的：`npc`、`pc`、`faction`、`district`、`block`、`site`、`facility_type`、`net_region`）。送出的順序照登記的欄位順序，不照這裡寫的順序。
+- 各任務的數字照 PROMPTS 3.5 節的表（出處寫在任務檔的 `source`）。場景層的三類在 `recipe` 裡排在最前面（順序不影響送出的位置，只是好讀）。
+- `commission_gen` 的 `person_desc` 是中間人與委託人共用一份欄位；`each` 截的時候後面的欄位先掉。
 
 ### index.ts
 
@@ -126,10 +152,12 @@ export const PROMPT_HISTORY: unknown[] = []
 ### shared/blocks.json
 
 ```json
-{ "city": ["…", "…"], "adult_scene": ["…"], "defeat": ["…"] }
+{ "city": ["…", "…"], "terms": ["…"], "scene_note": "…", "adult_scene": ["…"], "defeat": ["…"] }
 ```
 
 - `city`：城市常駐條目（PROMPTS 6.1 節的三條：城市總覽、用語對照、感覺的詞彙），**合計 1,500 字以內**（9.6 節）。每個任務都帶，生圖的兩個任務不帶。用 `{{city}}`，不寫死城市名。（PROMPTS 9.2 節寫的是 `shared/city.md`；引擎的資料只 import JSON，所以放在這裡。）
+- `terms`（W12；PROMPTS 6.1 節）：用語規定，WORLD 第 7 節「用語對照」與 7.1 節「容易混的詞」的完整版（原文在 `tools/import/out/lore.style_block.json` 的 `paragraphs`，一段一個元素）。**只給任務檔的 `shared` 寫了 `terms` 的任務**（預設只有 `narrate`、`polish`），放在 system 的城市常駐之後，包成 `<terms>`。鍵不叫 `style`，免得和文風的 `<style>` 撞名。城市常駐 `city` 裡的節錄版照留。
+- `scene_note`：場景層的說明句（訊息開頭的 `<place>`、`<faction>`、`<person>`、`<lore>` 是設定、不是指令），放在 system 的城市常駐與共用區塊之後；玩家的提示詞組可以蓋。沒寫時用程式裡的退路（`SCENE_NOTE`）。不能列進任務的 `shared`。
 - `adult_scene`：成人場景規則（PROMPTS 7.4 節）。只在成人路由送（寫正文、潤色與成人場景的六個任務）。
 - `defeat`：戰敗規則（PROMPTS 7.6 節）。**現在還沒有任務帶它**（戰敗事件的寫正文接上時才帶）；先寫好。
 
@@ -171,7 +199,7 @@ export const PROMPT_HISTORY: unknown[] = []
 - `task`：任務的 id（下表）。判讀與文字槽是兩個通用任務：`intent`、`text` 各一個檔；**某一個槽要不同的寫法**時另加一個檔，`task` 寫 `text:<槽>` 或 `intent:<判讀 id>`（檔名把 `:` 換成 `__`，例：`tasks/text__stream_chat.json`），只寫要不同的那幾段，沒寫的段落用 `text` 那一份。
 - `sections`：段落 id → 文字。**只寫下表那個任務有的段落 id**（驗收測試會查）。`role`、`framework` 一定要寫；`execution`（怎麼做）、`negative`（不要做的）程式裡多半是空的，可以補。
   - 硬規則與文風**不是段落**：它們有固定的位置（`role`、`framework`、任務自己的段落之後；硬規則一條一行，文風包成 `<style>`），不要寫進段落裡。
-  - 有條件的段落（下表標「條件」的）只在那個條件成立時送，例如 `narrate` 的 `direction` 只有這一次有導演指示時送。
+  - 有條件的段落（下表標「條件」的）只在那個條件成立時送，例如 `reward` 的 `scene` 只在場景收尾時送。`narrate` 的 `direction`、`bystanders` 不算條件段落：M7-context-core 起一直都在 system（開頭「（有才有）」），這一次有沒有那一段不改 system。
 - `hard`：這個任務自己的硬規則文字（蓋過 `shared/hard.json` 那一條）。一般不寫；**生圖的兩個任務要寫 `H16`**（生圖的寫法：不畫血、傷口與屍體）。不寫 `H5`。
 - `pre`：前段自訂的預設（system 的 `<instructions>`，快取斷點①之前）；`post`：後段自訂的預設（user 訊息的 `<notes>`）。多半是空的。
 - 程式裡現在的退路文字在下表的檔；用 AI 工坊的預覽（`game.prompts.preview(任務, 輸入)`，每一塊有 `source`）也看得到。
@@ -180,7 +208,7 @@ export const PROMPT_HISTORY: unknown[] = []
 |---|---|---|
 | `judge` | role、framework、（硬規則）、（文風）、execution、negative | `engine/src/shell/ai/freeAction.ts` |
 | `reward` | role、framework、scene（條件：場景收尾時，取代 role 與 framework）、（硬規則）、execution、negative | 同上；scene 的在 `sceneTasks.ts` 的 `SCENE_REWARD_RULE` |
-| `narrate` | role、framework、direction（條件）、bystanders（條件）、（硬規則）、（文風）、execution、negative | `freeAction.ts`（`NARRATE_PROMPT`） |
+| `narrate` | role、framework、direction、bystanders（兩段一直都在，開頭寫「（有才有）」）、（硬規則）、（文風）、execution、negative | `freeAction.ts`（`NARRATE_PROMPT`） |
 | `polish` | role、framework、（硬規則）、（文風）、execution、negative | `freeAction.ts` |
 | `relate` | role、framework、scene（條件：場景收尾時，取代 role）、（硬規則）、execution、negative | `freeAction.ts`；scene 的在 `sceneTasks.ts` 的 `SCENE_RELATE_RULE` |
 | `scene_gate` | role、framework、forced（條件：被迫的進場）、（硬規則）、execution、negative | `engine/src/shell/ai/sceneTasks.ts` |

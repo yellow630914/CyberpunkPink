@@ -456,7 +456,7 @@ messages
 
 ### 3.5 場景層（M7-context-design；dev/adr/0036）
 
-> 挑法、一筆一塊、黏著與場景備忘、世界書進場景層已實作（M7-context-core：`engine/src/shell/ai/scene.ts`、`k.prompts.desc`）。⚠ 待實作：各種描述的回答（M7-context-features）、下表各任務的預設（M7-context-data）。
+> 挑法、一筆一塊、黏著與場景備忘、世界書進場景層已實作（M7-context-core：`engine/src/shell/ai/scene.ts`、`k.prompts.desc`）。各種描述的回答（M7-context-features）與下表各任務的預設（M7-context-data）已實作。
 
 **放什麼**：配方裡標「場景層」的三種（`place_desc`、`person_desc`、`faction_desc`，3.2 節），寫正文另有依區、依層與關鍵字觸發的世界書（第 9 節）。每一筆是一塊，用自己的標籤：`<place id kind name>`、`<faction id name>`、`<person id name>`、`<lore name>`；不包外層的標籤。
 
@@ -1147,7 +1147,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 內容界線 `{{limits}}` | system 第 2 項 | 只讀，由篩選產生（第 8 節） |
 | 文風 `{{style}}` | 寫文字的任務的規則塊裡、硬規則之後（system 第 1 項）；成人向的多出來的在 `<adult_style>`（第 5 項） | 可改（6.6 節） |
 | **城市常駐條目** | system 第 3 項，每個任務都帶 | 可改，可恢復預設 |
-| **用語規定** `style`（M7-context-design；P3。預設資料的 `shared` 的放法 M7-context-core 已實作，這一塊的資料 ⚠ 待實作，M7-context-data） | system 第 3 項、城市常駐之後；只給任務預設資料的 `shared` 寫了 `style` 的任務（預設只有 narrate、polish）。內容是 WORLD 第 7 節「用語對照」與 7.1 節「容易混的詞」的完整版（約 860 字，`lore.style_block.json`）；城市常駐的節錄版照舊 | 可改，可恢復預設 |
+| **用語規定** `terms`（M7-context-design；P3。放法 M7-context-core、資料 M7-context-data 已實作；W12：鍵叫 `terms`，不叫 `style`，免得和文風的 `<style>` 撞名） | system 第 3 項、城市常駐之後；只給任務預設資料的 `shared` 寫了 `terms` 的任務（預設只有 narrate、polish），寫成 `<terms>`。內容是 WORLD 第 7 節「用語對照」與 7.1 節「容易混的詞」的完整版（約 860 字，`tools/import/out/lore.style_block.json` 的 `paragraphs`）；城市常駐的節錄版照舊 | 可改，可恢復預設 |
 | 正文正則 | 存檔前套在正文上 | 可改（6.8 節） |
 | 成人場景規則、戰敗規則 | 成人路由的 system 第 5 項 | 硬規則以外可改（7.4、7.6 節） |
 
@@ -1432,9 +1432,9 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 | 部分 | 上限（字） | 超過時 |
 |---|---|---|
 | 城市常駐 | 1,500 | 檢查警告；不截 |
-| 其他常駐 | 3,500（⚠ 待實作：2,000） | 依 `order` 保留前面的；超出的標「超出預算」（`over_budget`），預覽裡看得到 |
-| 依區＋依層 | 2,000（⚠ 待實作：1,000） | 同上 |
-| 關鍵字＋`search_lore` | 5,000（⚠ 待實作：3,000） | 先依命中次數（多的先）、再依 `order`（⚠ 待實作：只照 `order`、再照 uid） |
+| 其他常駐 | 2,000（M7-context-features；原本 3,500） | 依 `order` 保留前面的；超出的標「超出預算」（`over_budget`），預覽裡看得到 |
+| 依區＋依層 | 1,000（原本 2,000） | 同上 |
+| 關鍵字＋`search_lore` | 3,000（原本 5,000） | 只照 `order`、再照 uid（不再先看命中次數） |
 | 合計 | 6,000（`LORE_BUDGET`；M7-context-core，原本 12,000） | 和那邊的預設相同；玩家可調 |
 | 成人常駐 | 2,000 | 另計，只在成人路由 |
 
