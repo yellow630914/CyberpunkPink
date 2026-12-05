@@ -8,9 +8,10 @@
 //   內容  job（格式見 model.ts；載入之後 ready 查效果與條件的種類、設施與區在不在、基本功在不在）、work_rule（id: default，蓋掉內建的規則數字）
 //   條件  job_stage { job, min?, max? }：那份工作現在在第幾階段（從 1 起算；被內容篩選卡住的算前一階；沒做過是第 1 階）
 //   掛點  activity.end（升階的事件做完，選了升就換階段；只認 origin.by 是自己的）、report.after（剛升階就寫一份 work.promote）、
-//         director.cast（事件的登場角色 { trigger: 'employer' } 是觸發點 where.job 那份工作的雇主；M7-engine-H BO1）
+//         director.cast（事件的登場角色 { trigger: 'employer' } 是觸發點 where.job 那份工作的雇主；M7-engine-H BO1。寫 employer_role 的工作還沒有雇主時在這裡生一位，M7-small-6）
+//   問的  npc.spawn（生成的雇主；employer.ts、dev/adr/0061）
 //   格子  usesOf：人站在對的設施上列「打工」（灰掉的帶原因）
-//   狀態  state.ext.work：{ jobs: { [工作 id]: { shifts, minutes, stage, asked, last, modes } }, announce }（形狀見 model.ts；只經由報告裡的 ext 變更寫；升階看 minutes 累計時數，不看班數）
+//   狀態  state.ext.work：{ jobs: { [工作 id]: { shifts, minutes, stage, asked, last, modes, employer? } }, announce }（形狀見 model.ts；只經由報告裡的 ext 變更寫；升階看 minutes 累計時數，不看班數）
 // 讀的：meterOf 的 affinity（雇主的親密度；沒有人定義時是 0）、k.effects（附帶效果與大失敗的親密度）、k.conditions（extra）、k.activity（有活動進行時擋；有人登記 event 才問升階）、
 //       k.content（block、facility_type、npc）、state.rules.contentOff（階段的 tags）。
 // 報告：work.shift（kind downtime；帶觸發點 work，where 有 district、block、facility（設施的種類）、job、stage（從 1 起算））、work.promote（kind downtime）。
@@ -31,21 +32,24 @@
 //
 // 不在這裡（DOWNTIME 第 4 節）：4.1b 自己的店面、4.3 派別人去打工（M5）、契約人的收入歸屬（M4）、區域狀態的修正（這一步是 1）、小費與玩家寫做法的主動行動（AI_TASKS 3.13 第 2、5、6 步）。
 
-import type { Condition, ConditionCtx, ContentEntry, Feature, GameState, GridCtx, GridUse, Kernel } from '../../core'
+import type { Change, Condition, ConditionCtx, ContentEntry, Feature, GameState, GridCtx, GridUse, Kernel } from '../../core'
 import { ContentError, formatCtx } from '../../core'
 import type { JobEntry } from './model'
 import {
   BLOCK_KIND, FACILITY_TYPE_KIND, JOB_KIND, OWNER, RULE_KIND, effectiveStage, isText, jobProblems, jobStateOf, jobsAt, ruleProblems,
 } from './model'
 import { installChains } from './chains'
+import { employerFor, recordEmployer } from './employer'
 import { announceDraft, jobBlock, onPromoteEnd } from './shift'
 import { shiftEndMarker, uniformOff, uniformReady } from './uniform'
 
-export { DEFAULT_WORK_RULES, DEGREES, EXT as WORK_EXT, JOB_KIND, OWNER as WORK_OWNER, PROMOTE_ACTION, RULE_KIND as WORK_RULE_KIND, SHIFT_ACTION, WORK_POINT, blankJob, blankWork, effectiveStage, facilityHere, hasModes, jobAtFacility, jobEntry, jobStateOf, jobsAt, openModes, readWork, stageHidden, workRules } from './model'
-export type { JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, ModeEvery, Pool, StageDef, StageNeed, WageFormula, WorkRules, WorkState } from './model'
+export { DEFAULT_WORK_RULES, DEGREES, EMPLOYER_TITLE_MAX, EXT as WORK_EXT, employerRoleProblems, JOB_KIND, OWNER as WORK_OWNER, PROMOTE_ACTION, RULE_KIND as WORK_RULE_KIND, SHIFT_ACTION, WORK_POINT, blankJob, blankWork, effectiveStage, facilityHere, hasModes, jobAtFacility, jobEntry, jobStateOf, jobsAt, openModes, readWork, stageHidden, workRules } from './model'
+export type { EmployerRole, JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, ModeEvery, Pool, StageDef, StageNeed, WageFormula, WorkRules, WorkState } from './model'
 export { AMNESIA_RESIDUE, OPTION_PROMOTE, OPTION_STAY, chancesOf, checkPlan, hourlyWage, jobBlock, modeCheck, needProgress, payBasis, promoteEvent, promotionDue, shift, shiftBlock, wageOf } from './shift'
 export type { CheckPlan, NeedProgress, PayOpts } from './shift'
 export { jobView, jobsHere } from './view'
+export { EMPLOYER_KIND, EMPLOYER_PREFIX, employerFor, employerGen, employerLabel, employerOf, recordEmployer } from './employer'
+export type { EmployerPick } from './employer'
 export { PARTNER_AFFINITY_GAIN, PARTNER_EXT, PARTNER_NOTE, PARTNER_ROLL_TAG, PARTNER_TAG, blankPartner, partnerBlocks, partnerGain, partnerShift, partnerWeekEarned, partnersFor, readPartner, rosterMembers, weekOf } from './partner'
 export type { Money, PartnerRecord, PartnerShift, PartnerView } from './partner'
 export { PARTNER_BY, SHIFT_END_ACTION, UNIFORM_OFF_ACTION, partnerGone, partnerUniformBlock, requireCondition, uniformBlock, uniformOf } from './uniform'
@@ -82,13 +86,21 @@ export const workFeature: Feature = {
 
     k.content.defineKind<JobEntry>({
       kind: JOB_KIND, owner: OWNER, validate: jobProblems,
-      refs: (e) => (typeof e.employer === 'string' ? [['npc', e.employer]] : []),
+      refs: (e) => {
+        const gen = e.employer_role?.gen
+        return [
+          ...(typeof e.employer === 'string' ? [['npc', e.employer] as [string, string]] : []),
+          ...(gen && typeof gen.faction === 'string' ? [['faction', gen.faction] as [string, string]] : []),
+          ...(gen && typeof gen.district === 'string' ? [['district', gen.district] as [string, string]] : []),
+        ]
+      },
     })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     // 打工的一班走 work_shift（算關係看雇主、寫正文；M7-chains-a）
     installChains(k, OWNER)
     // 事件的登場角色 { trigger: 'employer' }（掛點 director.cast；M7-engine-H BO1、dev/adr/0054）：觸發點 work 的 where.job 那份工作的雇主（employer），他在狀態裡才算
     const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    // 寫 employer_role 的工作：還沒有生成的雇主（或不在了）就在這裡生一位，生人與記下的變更跟著回答（M7-small-6）
     onHook('director.cast', OWNER, (({ state, spec, tokens }: { state: GameState; spec: Record<string, unknown>; tokens?: Record<string, string> }) => employerCast(k, state, spec, tokens)) as never)
 
     k.conditions.register<StageCondition>({
@@ -157,19 +169,28 @@ export const workFeature: Feature = {
           const list = Array.isArray(s.need.extra) ? s.need.extra : [s.need.extra]
           list.forEach((c, n) => problems.push(...k.conditions.validate(c, `need.extra[${n}]`).map((m) => `${here}.${m}`)))
         }
-        if (s.need && s.need.affinity > 0 && j.employer === undefined) problems.push(`${here}：need.affinity 是 ${s.need.affinity}，可是這份工作沒有 employer（親密度永遠是 0，升不上去）`)
+        if (s.need && s.need.affinity > 0 && j.employer === undefined && j.employer_role === undefined) problems.push(`${here}：need.affinity 是 ${s.need.affinity}，可是這份工作沒有 employer 也沒有 employer_role（親密度永遠是 0，升不上去）`)
       })
+      // 生成的雇主要有人生（M7-small-6）：沒有功能回答掛點 npc.spawn 時一位都生不出來
+      if (j.employer_role !== undefined && k.hooks.owners('npc.spawn').length === 0) problems.push(`${at}：employer_role 要有人回答掛點 npc.spawn（管人的功能 npcs 沒裝），生不出雇主`)
     }
     if (problems.length > 0) throw new ContentError(problems)
   },
 }
 
 /**
- * 掛點 director.cast 的回答（BO1）：cast 寫 { trigger: 'employer' } 的那一位，是這次觸發點 work 帶的 where.job 那份工作的雇主（job.employer）。
- * 雇主要在 state.actors 裡；工作沒寫 employer、不是從打工來的（沒有 job 代號）都不回（導演照臨時角色）。
+ * 掛點 director.cast 的回答（BO1）：cast 寫 { trigger: 'employer' } 的那一位，是這次觸發點 work 帶的 where.job 那份工作的雇主。
+ * 固定的（job.employer）要在 state.actors 裡；寫 employer_role 的是生成的那一位（M7-small-6）：記著而且還在就是他，
+ * 還沒有（或不在了）就經 npc.spawn 生一位，回答帶生人的變更與記在工作狀態上的那一筆（導演接在開事件的報告上）。
+ * 工作兩個都沒寫、生不出來、不是從打工來的（沒有 job 代號）都不回（導演照臨時角色）。
  */
-export function employerCast(k: Pick<Kernel, 'content'>, state: GameState, spec: Record<string, unknown>, tokens: Record<string, string> | undefined): { actor: string } | undefined {
+export function employerCast(k: Kernel, state: GameState, spec: Record<string, unknown>, tokens: Record<string, string> | undefined): { actor: string; changes?: Change[] } | undefined {
   if (spec.trigger !== 'employer' || !tokens?.job) return undefined
-  const employer = k.content.get<JobEntry>(JOB_KIND, tokens.job)?.employer
-  return employer && state.actors[employer] ? { actor: employer } : undefined
+  const job = k.content.get<JobEntry>(JOB_KIND, tokens.job)
+  if (!job) return undefined
+  if (job.employer !== undefined) return state.actors[job.employer] ? { actor: job.employer } : undefined
+  if (!job.employer_role) return undefined
+  const boss = employerFor(k, state, job)
+  if (!boss) return undefined
+  return boss.spawned ? { actor: boss.id, changes: [...boss.changes, recordEmployer(state, job.id, boss.id)] } : { actor: boss.id }
 }

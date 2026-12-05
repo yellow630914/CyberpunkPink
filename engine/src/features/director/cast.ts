@@ -87,7 +87,7 @@ function genProblems(gen: Record<string, unknown>, at: string): string[] {
 
 /**
  * cast 的 trigger 認得哪幾種：with 是觸發點 where 帶的人（打工帶的夥伴；導演自己答）；
- * employer 是觸發點 work 的那份工作的雇主（work 答 director.cast；M7-engine-H BO1）。沒有人答就照臨時角色。
+ * employer 是觸發點 work 的那份工作的雇主（work 答 director.cast；M7-engine-H BO1；寫 employer_role 的工作是生成、固定留著的那一位，M7-small-6）。沒有人答就照臨時角色。
  */
 export const CAST_TRIGGERS = ['with', 'employer'] as const
 

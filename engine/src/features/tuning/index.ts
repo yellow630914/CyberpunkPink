@@ -20,7 +20,7 @@
 //         flags 多五個：fame_double、guard_target、no_intimacy_anchor、afterglow_none、partner_overload（model.ts）
 //   狀態  actor.ext.tuning 多 targets（調校 id → 指定的人）、fused（調校 id → { to?, dc? }：焊死）
 //   效果  tuning 多收 target；新的 tuning_fuse（{ id, to?, dc? }：焊死；ai: false）
-//   戰鬥  round.start（guard_target 掛護衛）、overload（partner_overload）、修正（afterglow_none）；battle.ts
+//   戰鬥  round.start（guard_target 掛護衛）、overload（partner_overload）、afterglow_none 由核心的 afterglowPer 讀（M7-tuning-core，ADR 0061）；battle.ts
 //   動作  換成一般版：swapProblems／swapBlock／swapQuote／swapDraft（報告 tuning.swap）；選人清單 targetChoices（畫面用）
 // 沒有做：七種調校的內容；進階效果（特質）；原型版只收資料；
 // no_load_decay 只管戰鬥內的現實戰場（戰鬥外的消退是休息的事）；價錢沒有乘區的倍率。

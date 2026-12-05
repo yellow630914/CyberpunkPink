@@ -1303,7 +1303,7 @@
           ],
           "x-cpp": {
             "label": "觸發點帶的人",
-            "help": "with：work 觸發點的 where.with（打工帶的夥伴）；employer：work 觸發點那份工作的雇主（job.employer，那個 NPC 在才算；M7-engine-H BO1）。沒有人可帶時照臨時角色。",
+            "help": "with：work 觸發點的 where.with（打工帶的夥伴）；employer：work 觸發點那份工作的雇主（job.employer，那個 NPC 在才算；M7-engine-H BO1。寫 employer_role 的工作是生成的那一位：還沒有就在這時生，之後同一份工作都是他；M7-small-6）。沒有人可帶時照臨時角色。",
             "labels": {
               "with": "with（打工帶的夥伴）",
               "employer": "employer（那份工作的雇主）"

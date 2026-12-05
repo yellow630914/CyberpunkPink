@@ -49,7 +49,191 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "雇主",
-        "ref": "npc"
+        "ref": "npc",
+        "help": "固定 NPC 的 id；沒有固定雇主的寫「生成的雇主」（兩個只能寫一個）。",
+        "onlyWhen": {
+          "employer_role": "absent"
+        }
+      }
+    },
+    "employer_role": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 30,
+          "x-cpp": {
+            "label": "稱呼",
+            "help": "給玩家看的稱呼，例：店長、領班、賣乾貨的攤主（最多 30 字）。沒寫 gen.occupation 時也是他的職業。"
+          }
+        },
+        "gen": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "citizen",
+                "runner",
+                "staff"
+              ],
+              "x-cpp": {
+                "label": "身分類",
+                "help": "沒寫是職員（staff：名單變動不會挑到他）。",
+                "labels": {
+                  "citizen": "街坊",
+                  "runner": "行者",
+                  "staff": "職員"
+                }
+              }
+            },
+            "faction": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "勢力",
+                "ref": "faction"
+              }
+            },
+            "gender": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "female",
+                    "male",
+                    "femboy",
+                    "trans_f",
+                    "futa"
+                  ],
+                  "x-cpp": {
+                    "label": "一個性別",
+                    "labels": {
+                      "female": "女",
+                      "male": "男",
+                      "femboy": "偽娘",
+                      "trans_f": "TS",
+                      "futa": "扶他"
+                    }
+                  }
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "female",
+                      "male",
+                      "femboy",
+                      "trans_f",
+                      "futa"
+                    ],
+                    "x-cpp": {
+                      "label": "性別",
+                      "labels": {
+                        "female": "女",
+                        "male": "男",
+                        "femboy": "偽娘",
+                        "trans_f": "TS",
+                        "futa": "扶他"
+                      }
+                    }
+                  },
+                  "x-cpp": {
+                    "label": "幾種性別"
+                  }
+                }
+              ],
+              "x-cpp": {
+                "label": "性別",
+                "help": "一個性別或陣列；不分版本（這個人只生一次）。被內容篩選關掉的不生，全被關掉時當沒寫。",
+                "widget": "json"
+              }
+            },
+            "occupation": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "職業",
+                "help": "沒寫用稱呼。"
+              }
+            },
+            "wealth_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "財富至少",
+                "help": "0～5。"
+              }
+            },
+            "age": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 18,
+                  "maximum": 75,
+                  "x-cpp": {
+                    "label": "固定的年齡"
+                  }
+                },
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 18,
+                    "maximum": 75
+                  },
+                  "x-cpp": {
+                    "label": "[最少, 最多]"
+                  }
+                }
+              ],
+              "x-cpp": {
+                "label": "年齡",
+                "help": "18～75 的整數，或 [最少, 最多]（所有人物都是成年人）。",
+                "widget": "json"
+              }
+            },
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "名字",
+                "help": "指定名字（不從名字池抽）；沒寫照生成的規則抽。"
+              }
+            },
+            "district": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "生在哪一區",
+                "help": "他的家與名單在哪一區；沒寫是工作的 district，再沒有是上班時主角所在的區。",
+                "ref": "district"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "生成的條件",
+            "help": "寫法同事件 cast 的 gen，但不分版本。"
+          }
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "生成的雇主",
+        "help": "沒有固定雇主的工作寫這個（和「雇主」只能寫一個）：第一次上班或事件 { trigger: employer } 登場時引擎生一位，之後這份工作一直是他，親密度照他算（M7-small-6）。",
+        "onlyWhen": {
+          "employer": "absent"
+        }
       }
     },
     "kinds": {
@@ -824,6 +1008,46 @@
           }
         ]
       }
+    },
+    {
+      "id": "jb_role",
+      "name": "生成雇主的打工",
+      "facility": "convenience_store",
+      "pay": "cash",
+      "wage": 15,
+      "employer_role": {
+        "title": "店長",
+        "gen": {
+          "kind": "staff",
+          "faction": "f_any",
+          "gender": [
+            "female",
+            "femboy"
+          ],
+          "occupation": "便利商店的店長",
+          "wealth_min": 2,
+          "age": [
+            30,
+            50
+          ],
+          "name": "阿凜",
+          "district": "hive"
+        }
+      },
+      "stages": [
+        {
+          "name": "店員",
+          "mult": 1
+        },
+        {
+          "name": "副店長",
+          "mult": 1.5,
+          "need": {
+            "hours": 30,
+            "affinity": 20
+          }
+        }
+      ]
     }
   ]
 }

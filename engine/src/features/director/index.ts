@@ -97,7 +97,7 @@ export const directorFeature: Feature = {
     k.hooks.on('pending.list', OWNER, ({ state }) => pendingListAnswer(k, state))
 
     // 登場角色 { trigger: 'with' }：這次放行的觸發點帶的人（打工帶的夥伴；觸發點 work 的 where.with）。他要在 state.actors 裡才算；查不到沒人答，照臨時角色
-    // （{ trigger: 'employer' } 由 work 答：where.job 那份工作的雇主；M7-engine-H BO1。where 沒有 employer 這個鍵時這裡不答）
+    // （{ trigger: 'employer' } 由 work 答：where.job 那份工作的雇主，employer_role 的工作是生成的那一位；M7-engine-H BO1、M7-small-6。where 沒有 employer 這個鍵時這裡不答）
     k.hooks.on('director.cast', OWNER, ({ state, spec, tokens }: { state: GameState; spec: Record<string, unknown>; tokens?: Record<string, string> }) => {
       if (typeof spec.trigger !== 'string' || !(CAST_TRIGGERS as readonly string[]).includes(spec.trigger)) return
       const who = tokens?.[spec.trigger]

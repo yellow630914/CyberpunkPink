@@ -9,6 +9,7 @@ import type { PartnerView } from './partner'
 import { partnersFor } from './partner'
 import type { JobEntry, LastShift, ModeDef, Pool } from './model'
 import { requireCondition, uniformOf } from './uniform'
+import { employerOf } from './employer'
 import { DEGREES, effectiveStage, facilityLabel, jobStateOf, jobsAt, openModes, stageHidden, workRules } from './model'
 
 export interface StageView {
@@ -63,7 +64,10 @@ export interface JobView {
   /** 設施的名字 */
   facility: string
   district?: string
+  /** 雇主：固定的，或生成的那一位（生過之後才有；name 是他的名字）；還沒有雇主是 null */
   employer: { id: string; name: string; affinity: number } | null
+  /** 生成的雇主的稱呼（寫 employer_role 的工作才有，還沒生出來也有；M7-small-6） */
+  employer_role?: string
   pay: Pool
   /** 檢定與成功率（不擲的工作是 null） */
   check: { attr: string; skill?: string; dc: number; bonus: number; chances: Record<Degree, number> } | null
@@ -97,6 +101,15 @@ export interface JobView {
 }
 
 const npcName = (k: Pick<Kernel, 'content'>, id: string): string => k.content.get<{ id: string; name?: string }>('npc', id)?.name ?? id
+
+/** 雇主的那一格：固定的照內容的名字；生成的照 state.actors 的名字（記著但已經不在的當還沒有，下一班會再生）。 */
+function employerView(k: Kernel, state: GameState, job: JobEntry): JobView['employer'] {
+  const id = employerOf(state, job)
+  if (id === undefined) return null
+  if (job.employer !== undefined) return { id, name: npcName(k, id), affinity: meterOf(k, state, 'affinity', id) }
+  const a = Object.hasOwn(state.actors, id) ? state.actors[id] : undefined
+  return a ? { id, name: a.name, affinity: meterOf(k, state, 'affinity', id) } : null
+}
 
 function perkLines(k: Kernel, state: GameState, job: JobEntry, index: number): string[] {
   const perks = job.stages[index]?.perks ?? []
@@ -162,7 +175,8 @@ export function jobView(k: Kernel, state: GameState, job: JobEntry): JobView {
   })
   return {
     id: job.id, name: job.name, facility: facilityLabel(k, job.facility), ...(job.district !== undefined ? { district: job.district } : {}),
-    employer: job.employer ? { id: job.employer, name: npcName(k, job.employer), affinity: meterOf(k, state, 'affinity', job.employer) } : null,
+    employer: employerView(k, state, job),
+    ...(job.employer_role ? { employer_role: job.employer_role.title } : {}),
     pay: job.pay,
     check: plan && chances ? { attr: plan.attr, ...(plan.skill ? { skill: plan.skill } : {}), dc: plan.dc, bonus: plan.bonus, chances } : null,
     shifts: js.shifts, hours: Math.floor(js.minutes / 60), stage: at + 1, stages, next: stages.find((s) => s.number === at + 2) ?? null, asked: js.asked,

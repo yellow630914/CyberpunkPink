@@ -11,6 +11,7 @@ import {
   blankJob, daysBlock, effectiveStage, facilityHere, facilityLabel, hasModes, jobAtFacility, jobEntry, jobStateOf, openModes, readWork, stageHidden, workRules,
 } from './model'
 import { partnerBlocks, partnerShift } from './partner'
+import { employerFor, employerLabel, employerOf } from './employer'
 import { issueDress, uniformBlock } from './uniform'
 
 /** 事件視窗做完時，origin.ext 帶的東西。 */
@@ -184,11 +185,15 @@ export interface NeedProgress {
   met: boolean
 }
 
-/** 升到第 target 階段（從 0 起算）的進度；第一階段沒有條件是 null。state 是看雇主親密度與額外條件的狀態。 */
-export function needProgress(k: Kernel, state: GameState, job: JobEntry, js: Pick<JobState, 'minutes'>, target: number): NeedProgress | null {
+/**
+ * 升到第 target 階段（從 0 起算）的進度；第一階段沒有條件是 null。state 是看雇主親密度與額外條件的狀態。
+ * 雇主親密度照 employerOf：固定的 job.employer，或生成的那一位（js.employer，沒給看 state 記的；M7-small-6）；還沒有雇主是 0。
+ */
+export function needProgress(k: Kernel, state: GameState, job: JobEntry, js: Pick<JobState, 'minutes'> & Partial<Pick<JobState, 'employer'>>, target: number): NeedProgress | null {
   const need = job.stages[target]?.need
   if (!need) return null
-  const have = job.employer ? meterOf(k, state, 'affinity', job.employer) : 0
+  const boss = employerOf(state, job, js)
+  const have = boss ? meterOf(k, state, 'affinity', boss) : 0
   const extraList: Condition[] = need.extra === undefined ? [] : Array.isArray(need.extra) ? need.extra : [need.extra]
   const extra = extraList.length === 0 ? null : extraList.every((c) => k.conditions.test(c, condCtx(k, state)))
   const hours = { have: Math.floor(js.minutes / 60), need: need.hours, ok: js.minutes >= need.hours * 60 }
@@ -204,11 +209,14 @@ export function promotionDue(k: Kernel, state: GameState, job: JobEntry, js: Job
   return needProgress(k, state, job, js, at + 1)?.met === true
 }
 
-/** 雇主問要不要升的那件內嵌事件：升，或留在原本的階段。 */
-export function promoteEvent(k: Kernel, job: JobEntry, from: number, to: number): Record<string, unknown> {
+/**
+ * 雇主問要不要升的那件內嵌事件：升，或留在原本的階段。
+ * who 是雇主的叫法（employerLabel：固定的是名字，生成的是「稱呼＋名字」）；沒給照固定的雇主的名字，沒有雇主是「雇主」。
+ */
+export function promoteEvent(k: Kernel, job: JobEntry, from: number, to: number, who?: string): Record<string, unknown> {
   const stage = job.stages[to]!
   const here = job.stages[from]!
-  const boss = job.employer ? k.content.get<{ id: string; name?: string }>('npc', job.employer)?.name ?? '雇主' : '雇主'
+  const boss = who ?? (job.employer ? k.content.get<{ id: string; name?: string }>('npc', job.employer)?.name ?? '雇主' : '雇主')
   return {
     id: `work_promote_${job.id}_${to + 1}`,
     text: `${boss}把你叫到一旁：「${job.name}你做得不錯，要不要換個更重要的位置？」`,
@@ -227,7 +235,8 @@ export const AMNESIA_RESIDUE = '這一班的事只剩一段模糊的殘留，怎
 /**
  * 打一班工（hours 要在規則的 hours 裡，預設 2、4、6、8；有 modes 的工作要給 mode）：
  *  - 時間加 hours 小時；有 check 擲一次（沒有的當成功），報酬 = 時數 × 時薪（模式、公式、分帳都算）× 階段的倍率 × 成功程度，付工作寫的那一種錢；
- *  - 大失敗雇主親密度 −3（沒有人定義 affinity 時略過）；每一班的附帶效果（工作的加上模式的、這個階段的、模式 every 到班數的）經 k.effects 結算；班數 +1；
+ *  - 雇主（M7-small-6）：寫 employer_role 的工作還沒有生成的雇主（或那個人不在了）時，這一班經 npc.spawn 生一位，變更排在最前面，id 記在工作的狀態上；
+ *  - 大失敗雇主親密度 −3（固定的或生成的那一位；沒有人定義 affinity 時略過）；每一班的附帶效果（工作的加上模式的、這個階段的、模式 every 到班數的）經 k.effects 結算；班數 +1；
  *  - amnesia 的模式：報告的 outcome 多 amnesia: true、結果只有兩句（賺了多少、一句模糊的殘留），時間照過、變更照做；
  *  - 報告帶觸發點 work（where：district、block、facility 是設施的種類、job、stage 是第幾階段從 1 起算、mode 是做法的 id）；
  *  - 這一班做完滿足升階的條件、這一階還沒問過：報告帶 launch 一件內嵌的事件（有人登記事件視窗才問；沒有就不問、也不記成問過）。
@@ -247,6 +256,10 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   const minutes = hours * 60
   const { pay: payOpts, plan } = payBasis(k, state, job, mode?.[1])
   const amnesia = mode?.[1].amnesia === true
+  // 雇主（M7-small-6）：生成的那一位第一次上班時才生；這一班之後的結算（大失敗的親密度、升階）都看套過生人變更的狀態
+  const boss = employerFor(k, state, job, js)
+  const bossState = boss?.spawned ? (() => { const s = clone(state); k.changes.applyAll(s, boss.changes); return s })() : state
+  const bornId = job.employer === undefined ? (boss?.id ?? js.employer) : undefined
 
   // 擲一次（沒有 check 的當成功）
   let roll: CheckRoll | null = null
@@ -267,14 +280,14 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
     amountOf: (d) => wageOf(rules, job, stage, hours, d, { ...payOpts, income: incomeMult(k.stats, state, withId, workIncomeKeys(k, state, job)) }),
   })
   const partnerDress = withId === undefined ? { changes: [] as Change[], lines: [] as string[] } : issueDress(k, state, job, withId)
-  const changes: Change[] = [...dressed.changes, ...partnerDress.changes, { op: 'time', minutes }]
+  const changes: Change[] = [...(boss?.changes ?? []), ...dressed.changes, ...partnerDress.changes, { op: 'time', minutes }]
   if (amount > 0) changes.push({ op: job.pay, delta: amount })
   if (partner) changes.push(...partner.changes)
   const lines: string[] = [...dressed.lines, ...partnerDress.lines]
 
-  // 大失敗：雇主親密度（沒有人定義 affinity、或這一筆結算不成立就略過）
-  if (degree === 'fumble' && job.employer && rules.fumble_affinity > 0 && k.effects.has('affinity')) {
-    const res = k.effects.resolve([{ kind: 'affinity', key: job.employer, amount: -rules.fumble_affinity }], effectCtx(k, state, { source: 'builtin' }))
+  // 大失敗：雇主親密度（固定的或生成的那一位；沒有人定義 affinity、或這一筆結算不成立就略過）
+  if (degree === 'fumble' && boss && rules.fumble_affinity > 0 && k.effects.has('affinity')) {
+    const res = k.effects.resolve([{ kind: 'affinity', key: boss.id, amount: -rules.fumble_affinity }], effectCtx(k, bossState, { source: 'builtin' }))
     if (res.errors.length === 0) {
       changes.push(...res.changes)
       lines.push(...res.lines)
@@ -302,7 +315,10 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   }
 
   // 升階的檢查：照這一班做完之後的狀態（錢、豔名、雇主親密度都算進去）
-  const done: JobState = { shifts: js.shifts + 1, minutes: js.minutes + minutes, stage: js.stage, asked: js.asked, last: null, ...(mode || js.modes ? { modes: { ...js.modes, ...(mode ? { [mode[0]]: modeMinutes } : {}) } } : {}) }
+  const done: JobState = {
+    shifts: js.shifts + 1, minutes: js.minutes + minutes, stage: js.stage, asked: js.asked, last: null,
+    ...(mode || js.modes ? { modes: { ...js.modes, ...(mode ? { [mode[0]]: modeMinutes } : {}) } } : {}), ...(bornId !== undefined ? { employer: bornId } : {}),
+  }
   let launch: Launch[] | undefined
   if (k.activity.get(EVENT_ACTIVITY)) {
     const sim = clone(state)
@@ -310,7 +326,7 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
     if (promotionDue(k, sim, job, done)) {
       done.asked = true
       const origin: Origin = { by: OWNER, ref: job.id, ext: { job: job.id, from: at, to: at + 1 } satisfies PromoteOrigin as unknown as Record<string, unknown> }
-      launch = [{ kind: EVENT_ACTIVITY, setup: { inline: promoteEvent(k, job, at, at + 1) }, origin }]
+      launch = [{ kind: EVENT_ACTIVITY, setup: { inline: promoteEvent(k, job, at, at + 1, employerLabel(k, sim, job, boss?.id)) }, origin }]
     }
   }
   done.last = { hours, degree: roll ? degree : null, amount, pay: job.pay, stage: at + 1, at: toMinutes(addMinutes(state.time, minutes)), ...(mode ? { mode: mode[0] } : {}) } satisfies LastShift
