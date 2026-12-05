@@ -659,15 +659,16 @@ describe('資料慣例的兩拍', () => {
     expect(enter(h, 'real')[0]!.timeline.find((b) => b.tag === 'commission.enter')!.data).toEqual({ id: 'real', grade: 2, faction: 'hizakura', stream_goals: [] })
   })
 
-  it('里程碑那一份有 commission.milestone 一拍：id、stage、face、faction、grade、record（面的資料寫了才有）', () => {
+  it('里程碑那一份有 commission.milestone 一拍：id、stage、face、faction、grade、record（面的資料寫了才有）；M7-engine-G 加 last、gained、fought、alert', () => {
     const { game: g } = setup()
     enter(g)
     const r1 = playOp(g, 'minor').find((r) => r.action === 'commission.milestone')!
     expect(r1.timeline.find((b) => b.tag === 'commission.milestone')!.data).toEqual({
       id: 'op3', stage: 1, face: 'opinion', faction: 'hizakura', grade: 3, record: { type: 'scandal', involves: { factions: ['hizakura'] } },
+      last: false, gained: ['tip'], fought: false, alert: 0,
     })
     const r2 = playOp(g, 'minor').find((r) => r.action === 'commission.milestone')!
-    expect(r2.timeline.find((b) => b.tag === 'commission.milestone')!.data).toEqual({ id: 'op3', stage: 2, face: 'opinion', faction: 'hizakura', grade: 3 })
+    expect(r2.timeline.find((b) => b.tag === 'commission.milestone')!.data).toEqual({ id: 'op3', stage: 2, face: 'opinion', faction: 'hizakura', grade: 3, last: false, gained: [], fought: false, alert: 0 })
   })
 })
 

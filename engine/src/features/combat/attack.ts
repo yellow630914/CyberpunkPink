@@ -19,6 +19,18 @@ const magEmpty = (w: BattleWeapon): boolean => !!w.mag && w.mag.now <= 0
 /** 彈匣空了的原因（卡彈了要另外說）。 */
 const emptyWhy = (w: BattleWeapon): string => (isJammed(w) ? '卡彈了，要先換彈。' : '彈匣空了，要先換彈。')
 
+/**
+ * 反應裡的一擊打不打得到（M7-DD4，GDD2-2 (b)；效果 attack 在 run.reacting 時問）：兩個人都要在場上；近戰武器要近身（距離 1，和近戰攻擊、監視同一條）；
+ * 要花彈藥的（spend 沒寫或大於 0）彈匣要有（卡彈時彈匣已經清空，原因另外說）。射程是軟的（遠了只是命中變差，COMBAT_SYSTEM 2.2 節），不擋。
+ * 打得到回傳 null，打不到回傳一句短的原因（紀錄那一拍括號裡的字）。
+ */
+export function reachBlock(u: BattleUnit, t: BattleUnit, w: BattleWeapon, spend?: number): string | null {
+  if (u.out || u.slot < 1 || t.out || t.slot < 1) return '不在場上'
+  if (isMelee(w)) return distance(u, t) !== 1 ? '近戰只能打近身' : null
+  if ((spend === undefined || spend > 0) && magEmpty(w)) return isJammed(w) ? '卡彈了' : '彈匣空了'
+  return null
+}
+
 /** 射擊與近戰共用的 AI 分數基準（ENEMIES 4.3 節）：命中率低於 35% 時 1，否則 2；打掩體裡的人，霰彈槍與重武器再 +0.5。 */
 function attackScore(view: BattleView, u: BattleUnit, t: BattleUnit | null): number | null {
   const w = wielded(u)

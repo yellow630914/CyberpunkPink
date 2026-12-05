@@ -873,19 +873,31 @@
                 "$ref": "#/$defs/dice",
                 "x-cpp": {
                   "label": "每回合對方多的骰",
-                  "widget": "json"
+                  "widget": "json",
+                  "requiredWhen": {
+                    "fit": "absent",
+                    "use_fit": "absent"
+                  }
                 }
               },
               "fit": {
                 "type": "integer",
                 "x-cpp": {
-                  "label": "每回合的契合"
+                  "label": "每回合的契合",
+                  "requiredWhen": {
+                    "their_load": "absent",
+                    "use_fit": "absent"
+                  }
                 }
               },
               "use_fit": {
                 "type": "integer",
                 "x-cpp": {
-                  "label": "用出時的契合"
+                  "label": "用出時的契合",
+                  "requiredWhen": {
+                    "their_load": "absent",
+                    "fit": "absent"
+                  }
                 }
               }
             },
@@ -1676,13 +1688,19 @@
                 "init": {
                   "type": "integer",
                   "x-cpp": {
-                    "label": "主動權"
+                    "label": "主動權",
+                    "requiredWhen": {
+                      "fit": "absent"
+                    }
                   }
                 },
                 "fit": {
                   "type": "integer",
                   "x-cpp": {
-                    "label": "契合"
+                    "label": "契合",
+                    "requiredWhen": {
+                      "init": "absent"
+                    }
                   }
                 },
                 "if": {
@@ -1725,13 +1743,19 @@
                   "init": {
                     "type": "integer",
                     "x-cpp": {
-                      "label": "主動權"
+                      "label": "主動權",
+                      "requiredWhen": {
+                        "fit": "absent"
+                      }
                     }
                   },
                   "fit": {
                     "type": "integer",
                     "x-cpp": {
-                      "label": "契合"
+                      "label": "契合",
+                      "requiredWhen": {
+                        "init": "absent"
+                      }
                     }
                   },
                   "if": {

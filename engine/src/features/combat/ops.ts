@@ -4,8 +4,8 @@
 // 每個 op 註冊時一起給格式檢查（problems）：欄位的型別、不認得的欄位、公式用 amountProblems；訊息開頭是欄位的名字。
 
 import type { AttackOpts, AttrId, BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, DamageType, Kernel, RollPart, StatusOpts, StatusTurnStart } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, isRecord, noteAttack, onField, otherSide, poolName, revealKey, statusIs, statusRuleOf, statusSelectorProblem, unitTag, wielded } from '../../core'
-import { hullPartOf } from './attack'
+import { BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, detonateStatus, findToken, flipToken, isRecord, noteAttack, onField, otherSide, poolName, removeToken, revealKey, statusIs, statusRuleOf, statusSelectorProblem, stealToken, tokenMatches, unitTag, wielded } from '../../core'
+import { hullPartOf, reachBlock } from './attack'
 import { tagsOf } from './items'
 import { ATTR, B, F, S, TYPE, UNTIL, adjacentPick, list, num, oneOf, orWord, pair, qty, schema, shape } from './schema'
 import { LIGHT, PART_NAME, TORSO_HP_LOSS, isPart } from './wounds'
@@ -92,6 +92,16 @@ function attackOp(ctx: Ctx, e: Eff): void {
   if (!target || !w) return
   // 花掉幾格：'all' 是彈匣裡剩下的全部。公式裡的 spent 就是這個數字（連射：傷害骰多 spent − 1 顆）
   const spent = e.spend === 'all' ? (w.mag?.now ?? 0) : e.spend === undefined ? undefined : Math.max(0, qty(ctx, e.spend, 1))
+  // 反應裡的一擊（技能的反應、狀態的 on_attacked／on_hit_taken；M7-DD4，GDD2-2 (b)）：照手上那一把看打不打得到（近戰要近身、彈匣要有、卡彈不行；射程是軟的不擋）。
+  // 打不到記一拍「某某打不到某某（原因）。」就略過：不扣彈匣、不擲骰、不發掛點；ctx.last 記成沒有發生的一擊（aborted）
+  if (run.reacting) {
+    const why = reachBlock(user, target, w, e.spend === 'all' ? undefined : spent)
+    if (why) {
+      run.say(`${unitTag(user)} 打不到 ${unitTag(target)}（${why}）。`, undefined, { attacker: user.id, target: target.id, weapon: w.class, unreachable: why, reaction: true }, user)
+      writeLast(ctx, { hit: false, crit: false, downed: false, dealt: 0, aborted: true })
+      return
+    }
+  }
   const c = spent === undefined ? ctx : { run, user, n: { ...ctx.n, spent } }
   let hit = qty(c, e.hit, 0)
   // 換一組屬性與基本功算命中：加上兩組的差（武器的命中裡已經含它自己的那一組）
@@ -225,24 +235,97 @@ function statusOp(ctx: Ctx, e: Eff): void {
 /** 效果 status 的 turn_start 的鍵 → 核心 StatusTurnStart 的鍵（M7-DD1）。 */
 const TURN_START_KEYS: ReadonlyArray<[string, keyof StatusTurnStart]> = [['ap', 'ap'], ['hp', 'hp'], ['hp_dice', 'hpDice'], ['load', 'load']]
 
+/**
+ * 解除（M7-DD4 起走代幣登錄表：戰鬥狀態之外，技能的 buff 也驅散得到）。status 是 id：照登記的順序第一個對到的（戰鬥狀態優先）；
+ * kinds 是選擇子（五種 kind、推導的 dot、tag:<字>）：照登記的順序（先戰鬥狀態、再 buff），每個來源照身上的順序，解掉 count 個（沒寫 1）。
+ * stacks（M7-DD1）：每一個對到的拿掉幾層（疊不了的整個拿掉）；沒寫整個拿掉。
+ */
 function unstatusOp(ctx: Ctx, e: Eff): void {
   const { run } = ctx
   const unit = who(ctx)
   if (!unit) return
-  // stacks（M7-DD1）：每一個對到的狀態拿掉幾層；沒寫整個拿掉
   const layers = e.stacks !== undefined ? Math.max(1, qty(ctx, e.stacks, 1)) : undefined
   if (typeof e.status === 'string') {
-    run.removeStatus(unit, e.status, false, layers)
+    const tok = findToken(run, unit, e.status)
+    if (tok) removeToken(run, unit, tok, layers)
     return
   }
   const kinds = Array.isArray(e.kinds) ? e.kinds.map(String) : []
   let left = Math.max(0, qty(ctx, e.count, 1))
-  for (const s of [...unit.statuses]) {
+  for (const tok of run.k.battle.tokensOf(run.k.content, unit)) {
     if (left <= 0) break
-    // kinds 是核心的選擇子（五種 kind、推導的 dot：解除任何持續傷害；M7-DD5。tag:<字>：狀態的 tags；M7-DD1）
-    const rule = statusRuleOf(run.k.content, s.id)
-    if (rule && kinds.some((k) => statusIs(rule, s, k)) && run.removeStatus(unit, s.id, false, layers)) left -= 1
+    if (kinds.some((k) => tokenMatches(tok, k)) && removeToken(run, unit, tok, layers)) left -= 1
   }
+}
+
+/** 選擇子的清單（kinds）：沒寫用 fallback。 */
+const kindsOf = (e: Eff, fallback: string[]): string[] => (Array.isArray(e.kinds) ? e.kinds.map(String) : fallback)
+
+/**
+ * 偷取（M7-DD4）：從落在的那個人身上拿 count 個（沒寫 1）對到 kinds（沒寫是 ['buff']）的代幣到做的人身上：給的人換成做的人、時間照資料重算、層數照搬
+ * （核心的 stealToken；搬不過去的跳過、找下一個）。做的人自己、退出的人不做。last.ok 是有沒有偷到。
+ */
+function stealOp(ctx: Ctx, e: Eff): void {
+  const { run, user } = ctx
+  const from = who(ctx)
+  ctx.last.ok = false
+  if (!from || from === user || from.out || user.out || run.isStandIn(user)) return
+  const kinds = kindsOf(e, ['buff'])
+  let left = Math.max(0, qty(ctx, e.count, 1))
+  for (const tok of run.k.battle.tokensOf(run.k.content, from)) {
+    if (left <= 0) break
+    if (kinds.some((k) => tokenMatches(tok, k)) && stealToken(run, from, user, tok)) {
+      left -= 1
+      ctx.last.ok = true
+    }
+  }
+}
+
+/**
+ * 反轉（M7-DD4）：落在的那個人身上 count 個（沒寫 1）反轉得了的代幣（有 flipTo）換成相反的：戰鬥狀態照 opposite 換、層數照搬；
+ * 技能的 buff 每一筆修正取負號、名字前加「反」（AR3）。kinds 有寫只挑對到的。last.ok 是有沒有反轉到。
+ */
+function flipOp(ctx: Ctx, e: Eff): void {
+  const { run, user } = ctx
+  const unit = who(ctx)
+  ctx.last.ok = false
+  if (!unit || unit.out) return
+  const kinds = Array.isArray(e.kinds) ? e.kinds.map(String) : undefined
+  let left = Math.max(0, qty(ctx, e.count, 1))
+  for (const tok of run.k.battle.tokensOf(run.k.content, unit)) {
+    if (left <= 0) break
+    if (!tok.flipTo || (kinds && !kinds.some((k) => tokenMatches(tok, k)))) continue
+    if (flipToken(run, unit, tok, user)) {
+      left -= 1
+      ctx.last.ok = true
+    }
+  }
+}
+
+/**
+ * 引爆（M7-DD4）：落在的那個人身上的持續傷害（戰鬥狀態裡算 dot 的）把剩下的量乘 pct%（沒寫 100）一次結算、然後清掉（核心的 detonateStatus）。
+ * status 有寫只引爆那一個；沒寫的話引爆每一個對到 kinds（沒寫是 ['dot']）而且算持續傷害的。做的人算傷害的來源。last.ok 是有沒有引爆到，last.dealt 是扣的生命。
+ */
+function detonateOp(ctx: Ctx, e: Eff): void {
+  const { run, user } = ctx
+  const unit = who(ctx)
+  ctx.last.ok = false
+  if (!unit || unit.out) return
+  const pct = e.pct !== undefined ? Math.max(0, qty(ctx, e.pct, 100)) : 100
+  const ids = typeof e.status === 'string' ? [e.status] : unit.statuses.filter((s) => {
+    const rule = statusRuleOf(run.k.content, s.id)
+    return !!rule && kindsOf(e, ['dot']).some((k) => statusIs(rule, s, k))
+  }).map((s) => s.id)
+  let dealt = 0
+  for (const id of ids) {
+    if (unit.out || run.over) break
+    const r = detonateStatus(run, unit, id, { pct, by: user })
+    if (!r) continue
+    ctx.last.ok = true
+    dealt += r.hp
+  }
+  ctx.last.dealt = dealt
+  ctx.last.downed = !!unit.out
 }
 
 // ---- 檢定 ----
@@ -636,11 +719,22 @@ export function registerOps(k: Kernel): void {
     save: (v) => (v === false ? null : SAVE(v)), stacks: F, turn_start: shape({ ap: F, hp: F, hp_dice: F, load: F }),
   }, ['status']))
   op('unstatus', unstatusOp, schema({ status: S, kinds: list(statusSelectorProblem), count: F, stacks: F }, [], [['status', 'kinds']]))
+  // by：資料寫了 cleansed_by 那個字的戰鬥狀態；status：那個 id 的代幣（戰鬥狀態優先，再來是技能的 buff；M7-DD4）
   op('cleanse', ({ run, unit }, e) => {
     if (!unit || run.isStandIn(unit)) return
     if (typeof e.by === 'string') run.cleanse(unit, e.by)
-    else if (typeof e.status === 'string') run.removeStatus(unit, e.status)
+    else if (typeof e.status === 'string') {
+      const tok = findToken(run, unit, e.status)
+      if (tok) removeToken(run, unit, tok)
+    }
   }, schema({ by: S, status: S }, [], [['by', 'status']]))
+  // 代幣操作（M7-DD4，dev/adr/0051）：偷取、反轉、引爆
+  op('steal', stealOp, schema({ kinds: list(statusSelectorProblem), count: F }))
+  op('flip', flipOp, schema({ kinds: list(statusSelectorProblem), count: F }))
+  op('detonate', detonateOp, (e) => [
+    ...schema({ status: S, kinds: list(statusSelectorProblem), pct: F })(e),
+    ...(e.status !== undefined && e.kinds !== undefined ? ['status、kinds：只能寫一個（status 是引爆那一個狀態，kinds 是引爆每一個對到的持續傷害）'] : []),
+  ])
   // also: true：目標那一格之外，再加玩家選的相鄰一格（pick.also；煙霧彈 III 級的兩格）。目標在邊上又沒選時，只有一個相鄰的格就用它
   op('soft_cover', ({ run, target, pick }, e) => {
     if (!target || !('slot' in target)) return

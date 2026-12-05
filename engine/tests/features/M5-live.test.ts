@@ -1293,9 +1293,11 @@ describe('內容種類與規則表：格式、預設、被資料蓋掉', () => {
     expect(live(g).log[0]).toMatchObject({ heat: 2, subs: 20, tips: 40 })
   })
 
-  it('事件的名字是封閉清單（十七種：M5-live-houses 加了 layer_done，M7-engine-followups-4 加了六種）', () => {
+  it('事件的名字是封閉清單（二十八種：M5-live-houses 加了 layer_done，M7-engine-followups-4 加了六種，M7-engine-G 加了十一種）', () => {
     expect([...LIVE_EVENTS]).toEqual(['crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end', 'layer_done',
-      'lethal_down', 'alert_reach', 'trace_reach', 'opinion_result', 'fake_card_played', 'opinion_cell_lost'])
+      'lethal_down', 'alert_reach', 'trace_reach', 'opinion_result', 'fake_card_played', 'opinion_cell_lost',
+      'stage_without_link', 'link_held', 'decisive_without_combat', 'item_secured', 'decisive_clear', 'ally_overload', 'host_result',
+      'opinion_cells_cleared', 'opinion_win_with_fake', 'opinion_cell_held_end', 'opinion_wind_end'])
   })
 })
 

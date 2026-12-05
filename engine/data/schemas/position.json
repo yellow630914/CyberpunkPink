@@ -193,13 +193,19 @@
           "fit": {
             "type": "integer",
             "x-cpp": {
-              "label": "契合"
+              "label": "契合",
+              "requiredWhen": {
+                "load": "absent"
+              }
             }
           },
           "load": {
             "type": "integer",
             "x-cpp": {
-              "label": "自己的感載"
+              "label": "自己的感載",
+              "requiredWhen": {
+                "fit": "absent"
+              }
             }
           }
         },
