@@ -1,3 +1,4 @@
+// （已搬到 engine/tests/data/。）
 // 驗收測試：dev/work/M7-context-data.md（cpp-data；M7-context-design 的第三張）。不變式 2230～2234。
 // 規格：DATA 1.3、1.4 節；PROMPTS 3.5、6.1、9.6 節；dev/adr/0036；M7-plan 9.41 W10～W12。
 // 跟工單不同的幾處（總指揮的派工說明）：欄位表的 maxLength 寫硬上限 4,000（list 寫 items.maxLength、不寫 maxItems），建議字數寫在 x-cpp.suggest；
@@ -58,7 +59,7 @@ describe('2230：欄位表與登記的描述一致', () => {
           expect(p.type, where).toBe('string')
           expect(p.maxLength, where).toBe(DESC_HARD_MAX)
         }
-        expect(p.required, where).toBeUndefined()
+        expect((FIELD_TABLES[def.kind] as Rec).required ?? [], where).not.toContain(f.id)
       }
     }
   })
@@ -111,12 +112,12 @@ describe('2231：場景層的配方', () => {
   it('場景層每一個 fields 裡的欄位都是那個描述有登記的（pc 的 look 也算）', () => {
     const { game: g } = game()
     const reg = (kind: string): string[] => g.k.prompts.desc.get(kind)!.fields.map((f) => f.id)
-    for (const t of Object.values(D.tasks)) {
+    for (const [id, t] of Object.entries(D.tasks)) {
       for (const r of t.recipe ?? []) {
         if (!SCENE_KINDS.includes(r.kind)) continue
         const fields = fieldsOf(r, undefined) ?? {}
-        expect(Object.keys(fields).length, `${t.task}.${r.kind}`).toBeGreaterThan(0)
-        for (const [kind, ids] of Object.entries(fields)) for (const id of ids) expect(reg(kind), `${t.task}.${r.kind}.${kind}`).toContain(id)
+        expect(Object.keys(fields).length, `${id}.${r.kind}`).toBeGreaterThan(0)
+        for (const [kind, ids] of Object.entries(fields)) for (const id of ids) expect(reg(kind), `${id}.${r.kind}.${kind}`).toContain(id)
       }
     }
   })
@@ -124,15 +125,15 @@ describe('2231：場景層的配方', () => {
 
 describe('2232：世界書的開關、黏著、共用區塊', () => {
   it('只有 narrate 寫了 lore.on: true；scene.cache 正好是那七個任務', () => {
-    expect(Object.values(D.tasks).filter((t) => t.lore?.on === true).map((t) => t.task)).toEqual(['narrate'])
-    expect(Object.values(D.tasks).filter((t) => t.scene?.cache === true).map((t) => t.task).sort())
+    expect(Object.entries(D.tasks).filter(([, t]) => t.lore?.on === true).map(([id]) => id)).toEqual(['narrate'])
+    expect(Object.entries(D.tasks).filter(([, t]) => t.scene?.cache === true).map(([id]) => id).sort())
       .toEqual(['judge', 'narrate', 'relate', 'reward', 'scene_gate', 'scene_talk', 'scene_turn'])
   })
 
   it('narrate、polish 的 shared 有 terms；blocks 有 terms 與 scene_note 而且不是空的；沒有叫 style 的區塊', () => {
     expect(D.tasks.narrate!.shared).toEqual(['terms'])
     expect(D.tasks.polish!.shared).toEqual(['terms'])
-    for (const t of Object.values(D.tasks)) if (t.task !== 'narrate' && t.task !== 'polish') expect(t.shared ?? [], t.task).toEqual([])
+    for (const [id, t] of Object.entries(D.tasks)) if (id !== 'narrate' && id !== 'polish') expect(t.shared ?? [], id).toEqual([])
     expect(D.shared.terms!.trim().length).toBeGreaterThan(0)
     expect(D.shared.scene_note!.trim().length).toBeGreaterThan(0)
     expect(Object.keys(D.shared)).not.toContain('style')
