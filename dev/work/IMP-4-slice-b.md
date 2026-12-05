@@ -14,14 +14,14 @@
 | `tools/import/dict/items_map.json` | ITEMS 的中文詞對引擎 enum id：合法、材質、零件類型、武器原型、傷害類型、剪裁、載具類、部位、穿著格。只收兩邊都明寫一對一的詞；對不上的不收（進 unresolved） |
 | `tools/import/build_slice_b.py` | 合成 `out/slice-b.pack.json`（只有切片 B 的種類）與 `out/slice-ab-lore.pack.json`（切片 A＋現有的 `lore_entry.json`＋切片 B；不重跑 `lore.py`、`items.py`）。包 id `base`、role `base` |
 | `tools/import/lib/coverage.py` | `DOC_SOURCES` 加 13 種（`items:doc_ids_of:<種類>`） |
-| `tools/import/tests/test_slice_b.py` | 12 個單元測試，不寫死行號與筆數：每個 id 欄的 id 都有去處（轉出、展開成系列、或在「不轉」的說明）、每筆有出處與前綴、進包的筆過欄位表與引用、partial 都有原因、成人道具沒被刪、引擎已有的 id 沿用、待補不寫、缺欄不猜、回灌與持續時間的句型、合成包 |
+| `tools/import/tests/test_slice_b.py` | 14 個單元測試，不寫死行號與筆數：每個 id 欄的 id 都有去處（轉出、展開成系列、或在「不轉」的說明）、每筆有出處與前綴、進包的筆過欄位表與引用、partial 都有原因、成人道具沒被刪、引擎已有的 id 沿用、待補不寫、缺欄不猜、回灌與持續時間的句型、合成包 |
 
 規則：
 
 1. 欄位值是（待補）（待平衡）（待街區）：該欄不寫，`unresolved` 標 `design-pending`（`lib/pending.py`）。
 2. 必填欄沒有值：整筆進 partial，不用預設值、不用別的欄湊。
 3. 詞對不上字典：該欄不寫（選填）或整筆進 partial（必填），`unresolved` 標 `dict-miss`。
-4. 同一個 id 在兩張表出現（例：`it_zip_tie`，ITEMS 1.x 與 6 節；3.1 的邊緣橋與 3.3 設計圖）：取第一次，記在 `slice-b.skipped.json` 的 `duplicates`。
+4. 同一個 id 在兩張表出現（例：`it_zip_tie` 在 5.2 與 7.3 都有；3.1 的邊緣橋型號與 3.3 的設計圖表）：取第一次，記在 `slice-b.skipped.json` 的 `duplicates`。
 5. 前綴 `drug_white_coat_zero`（12、13 節但前綴不在表上）、牌子表、前綴表、3.1/7.1/7.3/11.7 沒有 id 欄的表：列在 `out/slice-b.skipped.json` 的 `skipped`，各有理由（22 條）。
 
 ## 2. 筆數
@@ -32,7 +32,7 @@
 | blueprint | 317 | **0** | 317 | `desc` 317（沒有說明文字欄）、`legal` 229、`invasiveness` 144、`weight` 111、`carry` 88、`size` 85、`price` 76、`optional` 74 |
 | part | 724 | **0** | 724 | `cells`（份量有 0.5、1.5，欄位表要整數）、`stats`（屬性欄是散文）、`weight`、`size`、`state` 全部沒有 |
 | quirk | 0 | 0 | 0 | ITEMS 沒有怪癖表（CRAFTING 4、CYBERWARE 5 只有散文，沒有 id） |
-| construct | 135 | **124** | 11 | 沉船帶 4 筆沒有級、合法；原型「鞭」「干擾」對不到引擎的 weapon_class 7 筆；專屬構裝沒有 id（不轉） |
+| construct | 135 | **124** | 11 | 沉船帶 4 筆沒有級、合法；原型「鞭」「干擾」對不到引擎的 weapon_class 8 筆；專屬構裝沒有 id（不轉） |
 | skin | 102 | **102** | 0 | 11.8 全進；`skin_gray_work` 的牌子「公司配發」不在牌子表（brand 不寫，選填） |
 | quickhack | 19 | **0** | 19 | `target`、`do` 沒有成欄；`legal`、`price` 設計書是逐級的串，欄位表是單一值；3 筆缺 `grades`、`ram` |
 | mech_frame | 29 | **29** | 0 | `mf_old_seven` 的牌子「孤星連」不在牌子表（brand 不寫） |
@@ -120,7 +120,7 @@ cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-ab-lo
 
 ## 6. 測試
 
-`python3 -I -m unittest discover -s tools/import/tests -t tools/import`：121 個全過（切片 B 12 個，測試不寫死行號與筆數）。`python3 tools/docs/check.py`：0 問題。
+`python3 -I -m unittest discover -s tools/import/tests -t tools/import`：121 個全過（切片 B 14 個，測試不寫死行號與筆數）。`python3 tools/docs/check.py`：0 問題。
 
 ## 7. 等使用者：題目 T1～T11
 
@@ -135,7 +135,7 @@ cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-ab-lo
 - **T7. `mw_shotgun_cannon`（14.4）傷害欄寫「5d6（距離 1～2）／3d6（3 以上）」沒寫傷害類型；構裝「懺悔」（`cs_confession_2～4`）同一個寫法，`construct` 欄位表沒有遠距骰**。選項：文件代理補類型（建議：和同表的「霰彈槍」一樣，物理）；`construct` 要不要加 `far`（架構師）。目前 `cs_confession_*` 只寫第一段的骰，遠距那段沒寫（unresolved 有）。建議：補類型、`construct` 加 `far`。
 - **T8. 構裝原型「鞭」「干擾」對不到引擎的 `weapon_class`**（引擎只有 melee、shotgun、pistol、smg、rifle、sniper、lmg、heavy、neural_gun、neural_melee；11.1 的類係數把「近戰、鞭、手槍、衝鋒槍、干擾」並列）。另外 ITEMS 3.2 的原型欄寫「重型」，引擎叫 heavy（「重武器」）；`dict/items_map.json` 把「重型」當別名。選項：架構師加兩個 weapon_class（`whip`、`jam`）或文件把原型改成引擎有的。建議：加。「重型＝重武器」請確認。
 - **T9. 二手車、改裝、車店**：14.3 只有散文（二手車一條算法、改裝標「暫定」、車店沒有逐款的表），所以 `vh_*_used`、`vehicle_mod`、`vehicle_shop` 都不轉；引擎資料有這三個二手車與車店。選項：(a) 文件代理在 14.3 補二手車的 id 與數字、改裝與車店的表；(b) 引擎資料照舊、這幾種晚點再轉。建議 (a)；之前 `check-pack` 會繼續報 3 條二手車的引用。
-- **T10. 構裝 `cs_mop_*` 的 `admin.wipe`** 引擎有、設計書的散文寫了數字但沒有欄位表的鍵。轉換器不從散文拆。選項：文件代理在 11.4 加「管理動作」欄；或維持引擎資料。建議前者（等欄位表變動時再說）。
+- **T10. 構裝 `cs_mop_*` 的 `admin.wipe`** 引擎有、設計書 11.4 的散文寫了「掛在 hack 類的 admin.wipe」與四級的數字，但不是欄位。轉換器不從散文拆。選項：文件代理在 11.4 加「管理動作」欄；或維持引擎資料。建議前者（等欄位表變動時再說）。
 - **T11. 成人道具的 `category`**（109 筆）：欄位表 `item.category` 沒有成人道具那一類（ITEMS 7.3 的「玩具」）。選項：架構師加一個 `toy`；或文件說它們算哪一類。成人道具照原文轉，沒刪、沒改；這一條只是類別。建議：加 `toy`。
 
-另外，轉換器照字面寫、請之後平衡階段留意：構裝的 `dice` 是表上的值（11.1 說 III 多 1 顆、IV 多 2 顆，各表寫的不一定是已加過的）；`skin.style` 寫中文標籤（LEWD_SYSTEM 第 2 節只有中文）。這兩條不是缺欄，是原樣轉寫。
+另外，轉換器照字面寫、請之後平衡階段留意：構裝的 `dice` 是表上的值（11.1 說 III 多 1 顆、IV 多 2 顆；轉換器只抄表上的傷害欄，不加不減）；`skin.style` 寫中文標籤（LEWD_SYSTEM 第 2 節只有中文）。這兩條不是缺欄，是原樣轉寫。

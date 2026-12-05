@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py；107 個）
+# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py；121 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -17,6 +17,10 @@ python3 -I tools/import/build_dicts.py
 
 # 切片 A：各轉換器（factions、facility、maps、commission_templates、pr_opponent、transit、enemies）各跑一次，再合成包
 python3 -I tools/import/build_slice_a.py --with-lore   # out/slice-a.pack.json 與 out/slice-a-lore.pack.json
+
+# 切片 B（物品）：ITEMS → item、blueprint、part、quirk、construct、skin、quickhack、mech_*、vehicle*、position，再合成包
+python3 -I tools/import/items.py
+python3 -I tools/import/build_slice_b.py   # out/slice-b.pack.json 與 out/slice-ab-lore.pack.json（切片 A＋世界書＋切片 B）
 
 # 敵人：ENEMY_ROSTER → out/enemy.json、enemy.src.json、enemy.unresolved.json
 python3 -I tools/import/enemies.py
@@ -49,6 +53,8 @@ tools/import/
   pr_opponent.py        ENEMY_ROSTER 六（每個對手的「欄位」塊）→ pr_opponent；`strength`、權重沒有值，只出 partial
   transit.py            DISTRICTS 1.2.1（「線的資料」兩張表）→ transit_line；站的街區（待街區），只出 partial
   build_slice_a.py      把切片 A 的 out/<種類>.json 合成 out/slice-a.pack.json；`--with-lore` 再加現有的 out/lore_entry.json 合成 out/slice-a-lore.pack.json（不重跑 lore.py）
+  items.py              ITEMS（各表的 `id` 欄）→ item、blueprint、part、quirk、construct、skin、quickhack、mech_frame、mech_weapon、vehicle*、position；必填欄缺的整筆進 `<種類>.partial.json`（切片 B）
+  build_slice_b.py      把 out/<種類>.json 合成 out/slice-b.pack.json 與 out/slice-ab-lore.pack.json（不重跑 lore.py、items.py）
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lore_build.py         lore/prose.json＋lore.py 的骨架 → out/lore_entry.json（id、uid、content、key、gate）、lore.style_block.json、slice-a-lore.pack.json（見「世界書條目」）
   lore/prose.json       文件代理整理的散文（224 條）加 IMP-5c 補的八個區條目；`reveal` 欄是揭露後條目的原文，這次不出
@@ -70,6 +76,7 @@ tools/import/
     enemy_followers.json  跟班（attached／overlay 兵種；舊腳本的 FOLLOWERS）
     enemy_overrides.json  手補的武器（舊腳本的 OVERRIDE_W）
     facility.json       功能詞→functions 代碼（切片 A；設施 id 改讀 SITES 16 的 id 欄，不在字典裡）
+    items_map.json      ITEMS 的中文詞→引擎 enum id（合法、材質、零件類型、武器原型、傷害類型、剪裁、載具類、部位、穿著格；切片 B）
     commission_types.json  委託中文名→special_map.fits 的代碼（切片 A；maps.py 再用 COMMISSION_TEMPLATES 的類型標題蓋過去）
   tests/                unittest
   out/                  轉換輸出（產物，已在 .gitignore）
@@ -181,6 +188,21 @@ cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-a.pac
 - 轉換器不補值、不猜：字典查不到的詞進 `unresolved`（`hold: false` 是「這個欄位不寫、整筆仍進包」，`hold: true` 是整筆不進包）。
 - 網內敵人（83 筆）與 18 格打法照 I4 不在這一批，對帳裡的理由是「網內類，本步不轉」。
 - `lib/coverage.py` 的 `DOC_SOURCES` 新增八種；文件標題沒有「（`id`）」的種類用 `func`（`模組:函式[:參數]`）指到轉換器的 `doc_ids`。
+
+## 切片 B（物品；import-plan 第 5 節第 4 步，工單 [IMP-4-slice-b](../../dev/work/IMP-4-slice-b.md)）
+
+```
+cd /home/user/CyberpunkPink
+python3 -I tools/import/items.py
+python3 -I tools/import/build_slice_b.py
+for k in item blueprint part construct skin quickhack mech_frame mech_weapon vehicle; do python3 -I tools/import/lib/coverage.py $k; done
+cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-ab-lore.pack.json   # 層 0～3
+```
+
+- 每個種類出 `<種類>.json`、`.src.json`（`doc`、`section`、`line`）、`.unresolved.json`；欄位表必填欄缺的整筆放 `<種類>.partial.json`（`_state` 是缺的欄與原因、`_raw` 是原文的格子）。`out/slice-b.skipped.json` 是「不轉」的表與重複的 id。
+- 欄位表要什麼、設計書沒寫的，不猜；成人道具照原文轉，不刪、不改、不加旗標。
+- 引擎已有的 id（`rules/items.json`、`constructs.json`、`world/vehicles.json`、`mech_frames.json`）沿用同一個 id；逐欄差異寫在工單第 3 節，引擎資料不改。
+- 一列涵蓋好幾級的，`id` 是系列名，資料是 `<id>_<n>`（ITEMS 1.6）。
 
 ## 世界書條目（`lore_build.py`，工單 [IMP-5c-lore-entries](../../dev/work/IMP-5c-lore-entries.md)）
 
