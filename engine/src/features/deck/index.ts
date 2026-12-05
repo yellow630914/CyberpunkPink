@@ -17,13 +17,13 @@
 //   衍生數值 skin_exposure、skin_style_value，條件 skin_style、skin_exposure）。改化身要在接入點，潛入中放行（k.activity.allow('dive', 'commit:deck.avatar')）。
 // 設施種類多讀一個欄位 avatar（布林；站在 avatar: true 的設施才能改化身的詞條，ready 檢查格式）。
 // M6-construct：構裝體（class: body；格式 durability、guard_bonus、weapon、needs、repair_fee、repair_coef、traits 四款，佔 2 槽；model.ts）。打爛的記號 actor.ext.deck.wrecked（戰鬥結束時 onEnd 寫，
-//   開打時單位的 ext.deck.constructs 那一件多帶 wrecked: true；battle.ts）；修復 deck.body_repair（送修、自己修；站在設施種類帶 construct_shop: true 的地方；body.ts；規則 deck_rule 的 body_repair）。
+//   開打時單位的 ext.deck.constructs 那一件多帶 wrecked: true；battle.ts）；修復 deck.body_repair（送修、自己修；站在設施種類帶 construct_shop: true 的地方；原廠修：設施種類帶 construct_factory 的牌子陣列，表價 × factory_mult、當場修好、記 ext.deck.registered；body.ts；規則 deck_rule 的 body_repair）。
 // 對外：deckOf、equipDraft／installDraft／removeDraft／skinDraft／scriptsDraft（以及各自的 …Block）、deckView、avatarOf／avatarDraft／avatarBlock、bodyRepairDraft／bodyRepairBlock。
 
 import type { Feature } from '../../core'
 import { ContentError } from '../../core'
 import { AVATAR_ACTION, avatarBody, avatarFieldProblems } from './avatar'
-import { constructShopFieldProblems, installBody } from './body'
+import { constructFactoryFieldProblems, constructShopFieldProblems, installBody } from './body'
 import { installBattle } from './battle'
 import { answerCreation } from './creation'
 import { installEffects } from './effects'
@@ -41,7 +41,7 @@ export type { Avatar, AvatarLook, AvatarOpts, AvatarPart, SavedAvatar } from './
 export { skinExposureOf, skinStyleOf, skinStyleValue, wornSkin } from './skin'
 export { deckOf, pieceKind } from './state'
 export type { DeckInfo, Piece, PieceKind } from './state'
-export { BODY_REPAIR_ACTION, CONSTRUCT_SHOP_FIELD, atConstructShop, bodyRepairBlock, bodyRepairDraft, bodyRepairPrice, bodyRepairRows, bodySelfDc, bodySelfPrice, constructShopFieldProblems, wreckedOf } from './body'
+export { BODY_REPAIR_ACTION, CONSTRUCT_FACTORY_FIELD, CONSTRUCT_SHOP_FIELD, atConstructShop, bodyRepairBlock, bodyRepairDraft, bodyRepairPrice, bodyRepairRows, bodySelfDc, bodySelfPrice, constructFactoryFieldProblems, constructShopFieldProblems, factoryHere, wreckedOf } from './body'
 export type { BodyRepairRow, RepairHow } from './body'
 export { BODY_NEEDS_PATTERN, BODY_SLOTS, BODY_TRAITS, DEFAULT_BODY_REPAIR, bodyRepairProblems, bodyRepairRules } from './model'
 export type { BodyRepairRules, BodyTrait, BodyWeaponDef } from './model'
@@ -72,7 +72,7 @@ export const deckFeature: Feature = {
 
   // 設施種類多讀一個欄位 avatar（布林）：站在 avatar: true 的設施（SKIN 店）才能改化身的詞條（M6-fix-carry W90）；格式不對載入時擋下
   ready(k) {
-    const problems = [...avatarFieldProblems(k), ...constructShopFieldProblems(k)]
+    const problems = [...avatarFieldProblems(k), ...constructShopFieldProblems(k), ...constructFactoryFieldProblems(k)]
     if (problems.length > 0) throw new ContentError(problems)
   },
 }

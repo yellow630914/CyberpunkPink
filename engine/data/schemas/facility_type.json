@@ -140,6 +140,19 @@
         "help": "能買構裝。"
       }
     },
+    "construct_factory": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "構裝體原廠",
+        "help": "這些牌子的構裝體可以在這裡原廠修：表價 × 1.5、當場修好、會登記。"
+      }
+    },
     "board": {
       "type": "boolean",
       "x-cpp": {
@@ -222,6 +235,9 @@
         ]
       },
       "construct_shop": true,
+      "construct_factory": [
+        "nightingale"
+      ],
       "board": true,
       "auction": {
         "house": "ah_sakura"

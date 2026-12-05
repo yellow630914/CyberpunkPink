@@ -309,6 +309,15 @@
             "label": "dc_per_grade",
             "readonly": true
           }
+        },
+        "factory_mult": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "factory_mult",
+            "readonly": true
+          }
         }
       },
       "x-cpp": {
@@ -367,7 +376,8 @@
         "self_pct": 50,
         "minutes": 480,
         "dc_base": 10,
-        "dc_per_grade": 2
+        "dc_per_grade": 2,
+        "factory_mult": 1.5
       }
     }
   ]

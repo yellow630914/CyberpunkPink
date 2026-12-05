@@ -2315,16 +2315,16 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1709 | **回聲廳的被帶走用 `sitOut`**：沒過的人這一層第一場 out 是 absent；全隊都沒過時隊伍順序第一個留下；溫水灣的每輪加感載不加給不在場的 | ADR 0028 第一節 | `engine/tests/features/M6-deep-seas.test.ts`「call（回聲廳）」 |
 | 1710 | **netrun 的 `setup.layer_decay` 與 `setup.lose`；聚光進存檔**：layer_decay 是 false 的那一層探索回合不消退感載（戰鬥裡照常）；倒下丟東西照 lose 的範圍擲；永晝園進園時寫這兩欄；被照亮的人記在單位的 uses，存檔再讀檔是同一個人 | CYBERSPACE 8.9；ADR 0028 第五節 | `engine/tests/features/M6-evergleam.test.ts`「湯屋」與「戰敗（df_polluted_evergleam_plain）」 |
 | 1711 | **技能的條件 `when.pop_min`**：1～100 的整數；我方看角色的人氣（沒有角色看主角），不到灰掉、句子和召集同一句；沒有人定義人氣當 0；敵方不看 | ADR 0028 第六節 | `engine/tests/features/M7-net-gaps.test.ts`「第 7 項」 |
-| 1712 | **輔助槽的器靈晶片**（零件類型 `spirit_chip`）：機體的 `hull.ext.aux` 帶它；每回合第一次換彈不花行動點（和骨架的器靈同一個記號，不疊）；當機、開艙時沒有；鎖槍認它 | CRAFTING 15.4；ITEMS 14.2；ADR 0028 第七節 | `engine/tests/pending/M7-net-gaps-feature.test.ts`「第 6 項」 |
-| 1713 | **構裝體的原廠修復**：設施種類的 `construct_factory`（牌子 id 陣列）；在原廠修那個牌子：表價 × 1.5（規則表 `factory_mult`）、當場修好、不擲骰；記進 `ext.deck.registered`（不重複）；別的牌子、錢不夠的原因；欄位格式不對載入時丟錯 | ITEMS 11.6；ADR 0028 第七節 | `engine/tests/pending/M7-net-gaps-feature.test.ts`「第 8 項」 |
-| 1714 | **天使像的回灌另外 ＋10%**（構裝體的特性 `backlash_plus_10`）：回灌比例 ＝ 原本的 ＋ 0.10（夾 0～1），換檔重算照樣加 | ITEMS 11.6；ADR 0028 第七節 | `engine/tests/pending/M7-net-gaps-feature.test.ts`「第 9 項」 |
+| 1712 | **輔助槽的器靈晶片**（零件類型 `spirit_chip`）：機體的 `hull.ext.aux` 帶它；每回合第一次換彈不花行動點（和骨架的器靈同一個記號，不疊）；當機、開艙時沒有；鎖槍認它 | CRAFTING 15.4；ITEMS 14.2；ADR 0028 第七節 | `engine/tests/features/M7-net-gaps-feature.test.ts`「第 6 項」 |
+| 1713 | **構裝體的原廠修復**：設施種類的 `construct_factory`（牌子 id 陣列）；在原廠修那個牌子：表價 × 1.5（規則表 `factory_mult`）、當場修好、不擲骰；記進 `ext.deck.registered`（不重複）；別的牌子、錢不夠的原因；欄位格式不對載入時丟錯 | ITEMS 11.6；ADR 0028 第七節 | `engine/tests/features/M7-net-gaps-feature.test.ts`「第 8 項」 |
+| 1714 | **天使像的回灌另外 ＋10%**（構裝體的特性 `backlash_plus_10`）：回灌比例 ＝ 原本的 ＋ 0.10（夾 0～1），換檔重算照樣加 | ITEMS 11.6；ADR 0028 第七節 | `engine/tests/features/M7-net-gaps-feature.test.ts`「第 9 項」 |
 | 1715 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
 | 1716 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
 | 1717 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
 | 1718 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
 | 1719 | （保留給 M7-net-gaps 的後續，還沒用） | — | — |
-| 1720 | **機師樹的現實欄**：二十七筆的 id 照 `sk_pilot_<名字>`，載進戰鬥、召喚、機甲、技能四個功能不出錯；雙聯火控、回灌緩衝、撞過去、突擊姿態、整備這幾筆的無人機與機甲兩半照工單的表 | SKILL_TREES 機師；dev/work/M7-drone-tree.md 第一節 | `engine/tests/pending/M7-drone-tree.test.ts`「一」 |
-| 1721 | **突擊、堡壘的內海欄**：構裝體狀態下命中 ＋1、沒有構裝體 0；它後面那一格的隊友防護 ＋1，前面的、沒有構裝體時都沒有。fixture 的 wait 清單只剩共鳴駕駛 | SKILL_TREES 機師；ADR 0028 第八節 | `engine/tests/pending/M7-drone-tree.test.ts`「二」 |
+| 1720 | **機師樹的現實欄**：二十七筆的 id 照 `sk_pilot_<名字>`，載進戰鬥、召喚、機甲、技能四個功能不出錯；雙聯火控、回灌緩衝、撞過去、突擊姿態、整備這幾筆的無人機與機甲兩半照工單的表 | SKILL_TREES 機師；dev/work/M7-drone-tree.md 第一節 | `engine/tests/features/M7-drone-tree.test.ts`「一」 |
+| 1721 | **突擊、堡壘的內海欄**：構裝體狀態下命中 ＋1、沒有構裝體 0；它後面那一格的隊友防護 ＋1，前面的、沒有構裝體時都沒有。fixture 的 wait 清單只剩共鳴駕駛 | SKILL_TREES 機師；ADR 0028 第八節 | `engine/tests/features/M7-drone-tree.test.ts`「二」 |
 | 1722 | **回灌緩衝的內海欄**：構裝體每吃一下，回灌到機師身上的感載 −2（`hull_backlash`） | ADR 0028 第四節 | 同上 |
 | 1723 | **神經硬化、人機一體的內海欄**：構裝體的耐久現在與上限一起 ＋4（`hull_hp`，暫定）；持續回合 ＋1（`hull_turns`） | ADR 0028 第七節、第九節第 2 題 | 同上 |
 | 1724 | **同步衝刺的內海欄**：構裝體狀態下才能用、0 點、立刻 ＋1 行動點、每場一次 | SKILL_TREES 機師 | 同上 |

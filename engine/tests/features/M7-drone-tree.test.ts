@@ -8,16 +8,17 @@
 import { describe, expect, it } from 'vitest'
 import type { BattleInput, BattleRun, BattleSetup, BattleUnit, ContentPack, Feature, GameState, Kernel } from '../../src'
 import { BattleBlocked, BattleRun as Run, battleAct, beginTurn, clone, createKernel, performAction, readyFeatures, setupBattle } from '../../src'
-import { abilitiesFeature } from '../../src/features/abilities'
+import { abilitiesFeature, prep } from '../../src/features/abilities'
 import { combatFeature } from '../../src/features/combat'
 import { deckFeature } from '../../src/features/deck'
 import { mechFeature } from '../../src/features/mech'
 import { BODY_ACTION, netcombatFeature } from '../../src/features/netcombat'
 import { summonsFeature } from '../../src/features/summons'
-import { fixDice, laceUnit, makeState, netAvatar } from '../../src/testkit'
+import { fixDice, laceUnit, makeGame, makeState, netAvatar } from '../../src/testkit'
 import { NET_TREES, netPack } from '../fixtures/skills'
 import { PILOT_MEAT, PILOT_PATH } from '../fixtures/skills/pilot_meat'
-import { TEST_STATUSES } from '../helpers/battle'
+import { TEST_STATUSES, arena as meatArena, duel, foe, one } from '../helpers/battle'
+import type { Arena as MeatArena } from '../helpers/battle'
 
 type Rec = Record<string, unknown>
 const ID = (name: string) => `sk_pilot_${name}`
@@ -65,6 +66,152 @@ describe('一、機師樹的現實欄：無人機那一半與機甲那一半寫�
     const prep = meatOf(ID('overhaul')).prep as Rec
     expect((prep.meat as Rec).mods).toEqual(expect.arrayContaining([{ kind: 'overlay_hp', value: 6 }, { kind: 'overlay_armor', value: 1 }]))
     expect(prep.stats).toEqual(expect.arrayContaining([{ stat: 'mech_hull_battle', amount: 10 }]))
+  })
+})
+
+describe('一（行為）：無人機那一半與機甲那一半在同一場戰鬥都對（工單第一節「要補的行為測試」）', () => {
+  const MECH_FEATURES: Feature[] = [combatFeature, summonsFeature, mechFeature, abilitiesFeature]
+  const GUN = { id: 'mw_gun', name: '雙聯機槍', class: 'lmg', grade: 1, dice: 4, type: 'physical', range: [1, 6], mag: 8, cover_mult: 1, traits: [] }
+  const RIFLE = { id: 'mw_rifle', name: '副砲', class: 'rifle', grade: 1, dice: 3, type: 'physical', range: [1, 6], mag: 6, cover_mult: 0.5, traits: [] }
+  const BLADE = { id: 'mw_blade', name: '刃臂', class: 'melee', grade: 1, dice: 4, type: 'physical', range: [1, 1], cover_mult: 1, traits: ['melee'] }
+  const frame = (id: string, o: Rec = {}) => ({ id, name: id, grade: 1, durability: 33, armor_bonus: 3, ap_bonus: 2, duration: '2+sync', hardpoints: [2, 2, 1], backlash: [10, 20, 30, 50], stock: ['mw_gun', 'mw_rifle'], ...o })
+  const MECH_PACK = {
+    id: 'drone_tree_meat',
+    content: {
+      battle_status: [...TEST_STATUSES, ROOTED], mech_weapon: [GUN, RIFLE, BLADE], mech_frame: [frame('mf_std'), frame('mf_blade', { stock: ['mw_blade', 'mw_gun'] })],
+      path: [PILOT_PATH], ability: PILOT_MEAT,
+    },
+  } as unknown as ContentPack
+  const quiet = { ap: { now: 0, max: 0, regen: 0 } }
+  const FIXED = Array(300).fill(15)
+  const all = ['formation', 'dual_fire', 'feedback_buffer', 'ram_in', 'assault', 'overhaul'].map(ID)
+
+  const meatPilot = (ids: string[], frameId = 'mf_std'): unknown => one({
+    actor: 'pc', weapon: 'pistol', skills: { firearms: 2, piloting: 3, sync: 3 }, ap: { now: 30, max: 30, regen: 3 },
+    ext: { summons: { drones: [{ kind: 'attack', grade: 1 }, { kind: 'attack', grade: 1 }], vehicle: { name: '小貨車', hp: [30, 60] } }, mech_ready: { frame: frameId, grade: 1, sync: 3, source: 'enemy' }, abilities: { equipped: ids, tiers: { pilot: 5 } } },
+  } as never)
+  const world = (ids: string[], frameId = 'mf_std', spent = 120): MeatArena => {
+    const a = meatArena(duel([meatPilot(ids, frameId), one({ weapon: 'pistol' }, 2)], [foe('boss', { ...quiet, hp: { now: 900, max: 900 }, armor: 0, weapons: [] } as never), foe('minion', quiet as never)]), MECH_FEATURES, (k) => {
+      k.content.loadPack(MECH_PACK)
+      readyFeatures(k)
+    })
+    a.state.actors.pc!.skills.sync = 6
+    a.state.actors.pc!.ext.bridge = { sensitivity: 80 }
+    a.state.actors.pc!.ext.abilities = { xp: 0, learned: ids, equipped: ids, spent: { pilot: spent } }
+    return a
+  }
+  /** 直接放一台無人機在這一格（owner 是 a1）。 */
+  const put = (a: MeatArena, slot: number) => a.run().addOverlay({ side: 'ally', slot, owner: 'a1', kind: 'attack', name: '攻擊型', hp: { now: 14, max: 14 }, armor: 1, evade: 13, ext: { drone: -1, grade: 1 } })
+  const doIt = (a: MeatArena, id: string, input: Partial<BattleInput> = {}): BattleRun => {
+    const run = a.run(FIXED.slice())
+    performAction(run, a.ally(1), a.k.battle.getAction(id)!, input.target ?? null, { action: id, ...input } as BattleInput)
+    return run
+  }
+  const rollsOf = (run: BattleRun) => run.beats.filter((b) => b.roll).map((b) => b.roll!) as unknown as Array<{ skill?: string; parts: Array<{ label: string; value: number }> }>
+  const blocks = (a: MeatArena, id: string): string[] => a.k.battle.getAction(id)!.blocks?.(a.run(), a.ally(1)) ?? []
+  const stat = (a: MeatArena, id: string): number => a.k.stats.stat(a.state, 'pc', id)
+  const F1 = { unit: 'f1' }
+
+  it('雙聯火控，沒有機甲：機師射一次，同一格的那台無人機也射同一個目標，那台算已經指揮過；別格的不動', () => {
+    const a = world(all)
+    const same = put(a, 1)
+    const other = put(a, 2)
+    const run = doIt(a, ID('dual_fire'), { target: F1 })
+    expect(rollsOf(run).map((r) => r.skill)).toEqual(['firearms', 'piloting'])
+    expect(same.used).toBe(true)
+    expect(other.used).toBe(false)
+  })
+
+  it('雙聯火控，機甲狀態下：機甲兩件武器各擲一次命中、兩下都 −1，無人機不射', () => {
+    const a = world(all)
+    doIt(a, 'mech.activate')
+    const d = put(a, 1)
+    const run = doIt(a, ID('dual_fire'), { target: F1 })
+    const rs = rollsOf(run)
+    expect(rs).toHaveLength(2)
+    for (const r of rs) expect(r.parts.some((p) => p.value === -1)).toBe(true)
+    expect(d.used).toBe(false)
+  })
+
+  it('回灌緩衝：無人機被擊落時機師的感載 +2（原本 5）；機甲啟動後回灌是骨架的百分比 −5（20% → 15%）', () => {
+    const kill = (ids: string[]): number => {
+      const a = world(ids)
+      const d = put(a, 1)
+      a.run().damageOverlay(d, 999, 'physical', a.foe(1))
+      return a.ally(1).load!.now
+    }
+    expect(kill(['formation'].map(ID))).toBe(5)
+    expect(kill(all)).toBe(2)
+    const a = world(all)
+    expect(stat(a, 'mech_backlash_pct')).toBe(-5)
+    doIt(a, 'mech.activate')
+    expect(a.ally(1).hull!.backlash).toBe(0.15)
+    const b = world(['formation'].map(ID))
+    doIt(b, 'mech.activate')
+    expect(b.ally(1).hull!.backlash).toBe(0.2)
+  })
+
+  it('撞過去，沒有機甲：一台無人機撞敵方第 1 格，那台被擊落（感載照算）、目標往後一格', () => {
+    const a = world(all)
+    const d = put(a, 2)
+    doIt(a, ID('ram_in'), { target: { overlay: d.id }, pick: { at: 'f1' } })
+    expect(d.down).toBe(true)
+    expect(a.ally(1).load!.now).toBe(2)
+    expect(a.foe(1).slot).toBe(2)
+    expect(a.foe(2).slot).toBe(1)
+    // 沒有緩衝時是 5
+    const b = world(['formation', 'ram_in'].map(ID))
+    const e = put(b, 2)
+    doIt(b, ID('ram_in'), { target: { overlay: e.id }, pick: { at: 'f1' } })
+    expect(b.ally(1).load!.now).toBe(5)
+  })
+
+  it('撞過去，機甲狀態下：用機甲的近戰武器、不用選撞誰、命中推一格；機師不在第 1 格時灰掉，原因「要站在第 1 格才能用。」', () => {
+    const a = world(all, 'mf_blade')
+    doIt(a, 'mech.activate')
+    expect(blocks(a, ID('ram_in'))).toEqual([])
+    doIt(a, ID('ram_in'), { target: F1 })
+    expect(a.foe(1).slot).toBe(2)
+    const b = world(all, 'mf_blade')
+    doIt(b, 'mech.activate')
+    b.run().move(b.ally(1), 2)
+    expect(blocks(b, ID('ram_in'))).toContain('要站在第 1 格才能用。')
+  })
+
+  it('突擊姿態：開了之後，無人機射擊的命中（標籤 drone）比沒開時多 1', () => {
+    const a = world(all)
+    const hit = (): number => a.run().mods('hit', a.ally(1), undefined, undefined, ['drone']).filter((p) => p.label === '突擊姿態').reduce((s, p) => s + p.value, 0)
+    expect(hit()).toBe(0)
+    doIt(a, ID('assault'))
+    expect(a.ally(1).stance).toBe(ID('assault'))
+    expect(hit()).toBe(1)
+  })
+
+  it('整備：預備好之後，下一場無人機耐久 +6、護甲 +1，機甲啟動時機體耐久 +10（只在這一場）', async () => {
+    const owner = { pc: { ext: { abilities: { xp: 0, learned: [ID('formation'), ID('overhaul')], equipped: [ID('overhaul')], spent: { pilot: 40 } } } } }
+    const g = makeGame({ features: MECH_FEATURES, content: [MECH_PACK], ...owner }).game
+    g.commit(prep(g.k, g.state, 'pc', ID('overhaul')))
+    const start = () => {
+      g.startBattle({
+        mode: 'meat', grade: 1, cover: { ally: [0, 0, 0, 0], foe: [0, 0, 0, 0] },
+        allies: [{ from: 'unit', unit: meatPilot([ID('overhaul')]) as never }], foes: [{ from: 'unit', unit: foe('minion', quiet as never) as never }],
+      })
+      const b = g.state.battle!
+      b.turn = b.order.indexOf('a1')
+      b.units.a1!.ap.now = b.units.a1!.ap.max
+      b.units.a1!.control = 'player'
+      g.battleAct({ action: 'drone.deploy', target: { side: 'ally', slot: 1 }, pick: { drone: 0 } })
+      g.state.battle!.units.a1!.ap.now = g.state.battle!.units.a1!.ap.max
+      g.battleAct({ action: 'mech.activate' })
+      const now = g.state.battle!
+      return { drone: now.overlays[0]!, hull: now.units.a1!.hull! }
+    }
+    const first = start()
+    expect([first.drone.hp.max, first.drone.armor, first.hull.hp.max]).toEqual([20, 2, 43])
+    g.state.battle!.result = { outcome: 'win', text: '測試用。' }
+    await g.finishBattle()
+    const second = start()
+    expect([second.drone.hp.max, second.drone.armor, second.hull.hp.max]).toEqual([14, 1, 33])
   })
 })
 
@@ -116,6 +263,8 @@ function arena(ids: string[], allies?: unknown[]): Arena {
   battle.turn = battle.order.indexOf(u.id)
   u.ap.now = u.ap.max
   u.control = 'player'
+  // 他正在自己的回合裡出手：已經開過一個回合（第一個自己的回合不回行動點，之後的才回；女武神的「下一個回合」從這裡算）
+  u.uses.turns = 1
   return { k, state, battle, u, run: (dice) => fixDice(new Run(k, state, battle), [...(dice ?? []), ...FILL]) }
 }
 const act = (a: Arena, input: BattleInput, dice: number[] = []): BattleRun => {
@@ -250,5 +399,25 @@ describe('三、被動新鍵 hull_hp、hull_turns 的格式（不變式 1727）'
     expect(load('net', { hull_hp: 0 })).toThrow(/hull_hp/)
     expect(load('net', { hull_turns: 1.5 })).toThrow(/hull_turns/)
     expect(load('net', { hull_hp: 4, target: 'none', do: [] }, 'active')).toThrow(/hull_hp/)
+  })
+})
+
+describe('三（補）：alter 的 set 收空陣列的 do、picks；內海欄可以寫 when.hull', () => {
+  const load = (ability: Rec) => () => {
+    const k = createKernel(FEATURES)
+    k.content.loadPack(RULES)
+    const tree = clone(NET_TREES.pilot!)
+    tree.abilities = tree.abilities.filter((x) => x.id === ID('formation'))
+    tree.abilities.push({ id: 'sk_pilot_x', name: 'x', path: 'pilot', category: 'meat', tier: 1, layer: 'front', kind: 'active', cap: 1, xp: 20, cells: 1, after: ID('formation'), text: 'x。', meat: null, net: null, opinion: null, ...ability } as never)
+    k.content.loadPack(netPack([tree], 'drone_tree_alter') as unknown as ContentPack)
+  }
+  const base = { target: 'enemy', attack: {}, do: [{ op: 'ap', who: 'self', amount: 1 }] }
+  it('set.do 與 set.picks 寫空陣列：這個版本沒有額外效果、不用選；寫成別的（非陣列）被擋', () => {
+    expect(load({ meat: { ...base, alter: [{ ability: 'sk_pilot_x', when: { hull: true }, set: { do: [], picks: [] } }] } })).not.toThrow()
+    expect(load({ meat: { ...base, alter: [{ ability: 'sk_pilot_x', when: { hull: true }, set: { do: 'x' } }] } })).toThrow(/set\.do/)
+  })
+  it('內海欄的 when.hull 與 alter 的 when.hull 收；內海欄現實才有的 when.mag_min 照舊擋', () => {
+    expect(load({ net: { when: { hull: true }, target: 'none', do: [{ op: 'ap', who: 'self', amount: 1 }] } })).not.toThrow()
+    expect(load({ net: { when: { mag_min: 1 }, target: 'none', do: [{ op: 'ap', who: 'self', amount: 1 }] } })).toThrow(/mag_min/)
   })
 })

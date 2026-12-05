@@ -4,7 +4,8 @@
 // 行動 net_body「啟動構裝體」（3 點、每場一次、modes: ['net']）：核心的 run.mountHull，track: 'load'（感載類的傷害先打構裝體）、hp ＝ 構裝體的耐久、armor ＝ 構裝體的防護加值（guard_bonus；
 //   停機與開艙時核心不算它）、ap 每回合多回 2、turns ＝ 2＋同步（lasting_plus_1 再 +1）、武器換成構裝體的那一件、backlash ＝ 20% × 同步檔位的倍率（淺 10、標準 20、深 30、全 50；換檔後 setGear 重算）。
 //   條件（一條一個原因）：甲板上裝著一件構裝體、要有它 needs 的專屬構裝（沒寫是 unique:cockpit 駕駛艙）；那一件沒打爛；同步（基本功）≥ 構裝體的級；學了「編隊」（條件 ability；沒有人註冊就當作有）；
-//   這一場還沒啟動過。特性：deep_only 深檔以下開不了、no_move 啟動期間不能換位（狀態 body_heavy，規則表 battle_status 要有）、gate_trace_5 啟動時追蹤度 +5（有 trace 量表才加）、lasting_plus_1。
+//   這一場還沒啟動過。特性：deep_only 深檔以下開不了、no_move 啟動期間不能換位（狀態 body_heavy，規則表 battle_status 要有）、gate_trace_5 啟動時追蹤度 +5（有 trace 量表才加）、lasting_plus_1、
+//   backlash_plus_10 回灌另外 +10 個百分點（天使像沒有安全限制；M7-net-gaps 第 9 項：記在機體的 ext.backlash_plus，啟動與換檔重算都加）。
 // 停機：機師過載 → 停機一回合（和 features/mech 同一條：核心的 stalled；他下一個自己的回合開始恢復，停的那一回合不倒數、不給行動點加值、武器不能用「構裝體停機了，武器不能用。」）。
 // 打爛：hull.end 的 break → 機師感載 +15（exact）、單位的 ext.net.body 記 { id, used, wrecked: true }（戰鬥結束時 features/deck 的 onEnd 讀它，把那一件記進 ext.deck.wrecked）；其餘原因照常結束、只記剩的耐久。
 // W14：打在構裝體上的感載不加沉溺、不乘機師的敏感度（核心做；這裡不處理）。
@@ -210,10 +211,19 @@ function bodyWeapon(run: BattleRun, u: BattleUnit, e: BodyInfo): BattleWeapon | 
 
 // ---- 回灌 ----
 
-/** 回灌的比例（0～1）：基本百分比 × 同步檔位的倍率（loadPct ÷ 100）。 */
-export function bodyBacklash(view: Pick<BattleView, 'k'>, gear: SyncGear): number {
+/** 回灌的比例（0～1）：基本百分比 × 同步檔位的倍率（loadPct ÷ 100），再加 plus（特性 backlash_plus_10 是 0.1；M7-net-gaps 第 9 項）。 */
+export function bodyBacklash(view: Pick<BattleView, 'k'>, gear: SyncGear, plus = 0): number {
   const pct = (bodyRules(view.k).backlash_pct * syncRuleOf(view.k.content).gears[gear].loadPct) / 100
-  return Math.max(0, Math.min(1, pct / 100))
+  return Math.max(0, Math.min(1, pct / 100 + plus))
+}
+
+/** 特性 backlash_plus_10：回灌另外加的比例。 */
+const BACKLASH_PLUS = 0.1
+
+/** 機體上記的回灌加成（hull.ext.backlash_plus；數字才算）。 */
+const backlashPlusOf = (u: BattleUnit): number => {
+  const v = u.hull?.ext?.backlash_plus
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0
 }
 
 /** 換檔之後重算這一具的回灌（setGear 呼叫；不是構裝體什麼都不做）。 */
@@ -222,7 +232,7 @@ export function refreshBodyBacklash(run: BattleRun, u: BattleUnit): void {
   const gear = gearOf(u)
   if (!gear) return
   const before = u.hull!.backlash
-  run.patchHull(u, { backlash: bodyBacklash(run, gear) })
+  run.patchHull(u, { backlash: bodyBacklash(run, gear, backlashPlusOf(u)) })
   if (u.hull!.backlash !== before) run.say(`${unitTag(u)} 的${u.hull!.name}回灌 ${Math.round(u.hull!.backlash * 100)}%。`, 'hull', { target: u.id, backlash: Math.round(u.hull!.backlash * 100) }, u)
 }
 
@@ -239,9 +249,10 @@ export function mountBody(run: BattleRun, u: BattleUnit): void {
   const traits = traitsOf(e)
   const turns = Math.max(1, rules.turns_base + syncLevel(run, u) + (traits.includes('lasting_plus_1') ? 1 : 0))
   const gear = gearOf(u) ?? 'standard'
+  const plus = traits.includes('backlash_plus_10') ? BACKLASH_PLUS : 0
   run.mountHull(u, {
-    id: e.id, name: e.name, hp: { now: hp, max: hp }, armor: isInt(e.guard_bonus) && e.guard_bonus > 0 ? e.guard_bonus : 0, backlash: bodyBacklash(run, gear),
-    ap: rules.hull_ap, turns, track: 'load', owner: OWNER, weapons: [weapon], ext: { body: e.id, grade: pick.level },
+    id: e.id, name: e.name, hp: { now: hp, max: hp }, armor: isInt(e.guard_bonus) && e.guard_bonus > 0 ? e.guard_bonus : 0, backlash: bodyBacklash(run, gear, plus),
+    ap: rules.hull_ap, turns, track: 'load', owner: OWNER, weapons: [weapon], ext: { body: e.id, grade: pick.level, ...(plus > 0 ? { backlash_plus: plus } : {}) },
   })
   writeMark(u, { id: e.id, used: true })
   // 重：啟動期間不能換位

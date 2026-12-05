@@ -1043,7 +1043,7 @@
 | 武器 | `archetype` 原型、`dice`、`range`、`ram`、`cover_mult`、`type`（`neural`、`pleasure`、`jam`）、`traits` |
 | 防護 | `guard` 防護值；`heavy`：防護 5 以上時 SKIN 風格值 −1、追蹤度多加 |
 | 工具 | `ap`、`ram`、`passive`（被動的寫 true）、`effect` |
-| 構裝體 | `durability` 耐久（一個數，或依甲板等級取的陣列，第 1 項是 I 級）、`guard_bonus`（機體護甲）、`weapon`（一件構裝的 id 或內嵌）、`needs`（`["unique:cockpit"]`）、`repair_fee`、`repair_coef`（沒寫 `repair_fee` 時算修復費用，預設 1）、`traits`（暫定，封閉：`gate_trace_5`、`lasting_plus_1`、`deep_only`、`no_move`）。**載入時都不必填**；啟動時缺耐久或武器就擋下。打爛的記號存在甲板的狀態（那一件 `wrecked: true`），不寫在資料檔。設施另有 `construct_shop: true`（構裝店，可以修構裝體）；規則表 `netcombat_rule.body`（編隊技能 id 等）、`deck_rule.body_repair`（自己修的比例 `self_pct` 50%、`minutes` 480）。以上暫定；M6-data-rules 沒有補構裝體的資料（現有資料裡沒有任何一件寫 `durability`、`weapon`，⚠ 仍待補） |
+| 構裝體 | `durability` 耐久（一個數，或依甲板等級取的陣列，第 1 項是 I 級）、`guard_bonus`（機體護甲）、`weapon`（一件構裝的 id 或內嵌）、`needs`（`["unique:cockpit"]`）、`repair_fee`、`repair_coef`（沒寫 `repair_fee` 時算修復費用，預設 1）、`traits`（暫定，封閉：`gate_trace_5`、`lasting_plus_1`、`deep_only`、`no_move`、`backlash_plus_10`）。**載入時都不必填**；啟動時缺耐久或武器就擋下。打爛的記號存在甲板的狀態（那一件 `wrecked: true`），不寫在資料檔。設施另有 `construct_shop: true`（構裝店，可以修構裝體）與 `construct_factory`（牌子 id 的陣列，至少一個：這些牌子的構裝體可以在這裡原廠修）；規則表 `netcombat_rule.body`（編隊技能 id 等）、`deck_rule.body_repair`（自己修的比例 `self_pct` 50%、`minutes` 480、原廠修的倍率 `factory_mult` 1～10，預設 1.5）。存檔：角色 `ext.deck.registered`（原廠修過的構裝體 id，暫定只記不讀）。以上暫定；M6-data-rules 沒有補構裝體的資料（現有資料裡沒有任何一件寫 `durability`、`weapon`，⚠ 仍待補） |
 | 共通 | `quirk`（同人的怪癖）、`advanced`（深檔的進階效果，III 起）、`ultimate`（全檔的終極效果，IV） |
 
 ```json

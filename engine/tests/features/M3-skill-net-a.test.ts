@@ -215,13 +215,13 @@ describe('四棵樹的內海欄資料：格式檢查過、用到的效果都查�
     expect(load({ kind: 'stance', use: { net: { ap: 1 } }, net: { attack: { suppress: { auto: true, first_round: true } } } })).not.toThrow()
   })
 
-  it('標 pending 的技能（構裝體、寫不出來的）裝得上、沒有效果、不出現在圓環上', () => {
-    const ids = ['sk_pilot_formation', 'sk_pilot_assault', 'sk_pilot_valkyrie', 'sk_netrunner_master', 'sk_netrunner_puppet', 'sk_medic_pull_back', 'sk_medic_chief_surgeon']
+  it('標 pending 的技能（共鳴駕駛、寫不出來的）裝得上、沒有效果、不出現在圓環上', () => {
+    const ids = ['sk_pilot_formation', 'sk_pilot_resonant_pilot', 'sk_netrunner_master', 'sk_netrunner_puppet', 'sk_medic_pull_back', 'sk_medic_chief_surgeon']
     const a = arena(setup([avatar(1, { pilot: 5, netrunner: 5, medic: 5 }, ids)], [lace()]))
     turnTo(a, 'a1')
     const ring = ringIds(a)
-    for (const id of ['sk_pilot_assault', 'sk_pilot_valkyrie', 'sk_netrunner_puppet', 'sk_medic_pull_back']) expect(ring, id).not.toContain(id)
-    // 沒有效果：構裝體的被動沒有給修正、主控以外的 pending 沒有標籤
+    for (const id of ['sk_pilot_resonant_pilot', 'sk_netrunner_puppet', 'sk_medic_pull_back']) expect(ring, id).not.toContain(id)
+    // 沒有效果：共鳴駕駛（構裝體的被動，還沒做）沒有給修正、主控以外的 pending 沒有標籤
     expect(modsOf(a, 'hit', 'a1')).toBe(0)
     expect(modsOf(a, 'evade', 'a1')).toBe(0)
     // 沒有 pending 的部分照樣生效：編隊的標籤、主控的管理行動
@@ -970,8 +970,8 @@ describe('機師：守衛程式', () => {
     expect(plain).toBeGreaterThan(0)
   })
 
-  it('構裝體的技能（突擊姿態、堡壘姿態、同步衝刺、女武神……）標了 pending（等 M6）：圓環上沒有、沒有修正', () => {
-    const ids = ['sk_pilot_assault', 'sk_pilot_bastion', 'sk_pilot_sync_dash', 'sk_pilot_valkyrie', 'sk_pilot_neural_hardening', 'sk_pilot_feedback_buffer', 'sk_pilot_ram_in', 'sk_pilot_resonant_pilot', 'sk_pilot_man_machine']
+  it('共鳴駕駛的內海欄標了 pending（「溢出的感載分一半給隊友」要通用的做法，ADR 0028 第九節第 3 題）：圓環上沒有、沒有修正；其餘構裝體的七筆由 M7-drone-tree 驗', () => {
+    const ids = ['sk_pilot_resonant_pilot']
     const a = arena(setup([pilot(ids)], [lace()]))
     turnTo(a, 'a1')
     for (const id of ids) expect(ringIds(a), id).not.toContain(id)

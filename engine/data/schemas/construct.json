@@ -225,7 +225,7 @@
       },
       "x-cpp": {
         "label": "特性",
-        "help": "武器用：特性的字串陣列。構裝體用：只能是 gate_trace_5（啟動時追蹤度 +5）、lasting_plus_1（持續 +1 回合）、deep_only（深檔以上才能啟動）、no_move（啟動期間不能換位），不能重複。",
+        "help": "武器用：特性的字串陣列。構裝體用：只能是 gate_trace_5（啟動時追蹤度 +5）、lasting_plus_1（持續 +1 回合）、deep_only（深檔以上才能啟動）、no_move（啟動期間不能換位）、backlash_plus_10（回灌另外 +10 個百分點），不能重複。",
         "order": 15
       }
     },

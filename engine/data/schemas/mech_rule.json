@@ -701,7 +701,7 @@
           "maximum": 100000,
           "x-cpp": {
             "label": "輔助槽裡的零件類型",
-            "help": "輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；M6-mech-garage）",
+            "help": "輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；spirit_chip 器靈晶片每回合第一次換彈不花行動點、可以被駭；M6-mech-garage）",
             "readonly": true
           }
         }
@@ -787,7 +787,7 @@
       },
       "x-cpp": {
         "label": "輔助槽裡的零件類型",
-        "help": "輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；M6-mech-garage）"
+        "help": "輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；spirit_chip 器靈晶片每回合第一次換彈不花行動點、可以被駭；M6-mech-garage）"
       }
     },
     "overspec_trait": {

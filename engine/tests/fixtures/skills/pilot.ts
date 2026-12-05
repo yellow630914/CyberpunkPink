@@ -1,6 +1,8 @@
 // 機師：編隊（SKILL_TREES 機師一節的內海欄）。id 照 M1b-skill-pilot 的（sk_pilot_<名字>）。
 // 內海的機師：守衛程式（無人機的網內版，features/summons 的 net_guard_*，不看同步、同時只連得住 1 個加 overlay_cap）與構裝體（機甲的網內版，M6）。
-// 守衛程式從哪來是單位的 ext.summons.drones（型號帶 net: true），招牌只給標籤；要構裝體的技能標 pending，等 M6。
+// 守衛程式從哪來是單位的 ext.summons.drones（型號帶 net: true），招牌只給標籤。
+// 構裝體的那八筆（回灌緩衝、撞過去、突擊、堡壘、同步衝刺、神經硬化、女武神、人機一體；M7-drone-tree）用核心的 hull.* 與 abilities 的 when.hull、hull_hp、hull_turns；
+// 只剩共鳴駕駛標 wait（「溢出的感載分一半給隊友」要通用的做法，dev/adr/0028 第九節第 3 題）。
 
 import type { Tree } from './util'
 import { buff, treeOf } from './util'
@@ -18,7 +20,7 @@ const T = treeOf({
 
 const p = (id: string) => `sk_pilot_${id}`
 const FO = 'sk_pilot_formation'
-const HULL = (text: string): Record<string, unknown> => ({ pending: true, text })
+const HULL = (text: string): Record<string, unknown> => ({ pending: true, text }) // 只給共鳴駕駛：還沒做
 
 const DRONE_PICK = { key: 'drone', label: '放出哪一個', kind: 'drone', required: true }
 const AT = { key: 'at', label: '打誰', kind: 'foe', required: false }
@@ -55,22 +57,24 @@ T.skill(p('escort'), '護航編隊', 2, 'front', 'stance', 1, 2, p('accompany'),
   { use: { net: { ap: 1, first_round: true } }, net: { do_on: [{ op: 'drone.escort', evade: 1, max: 2 }], do_off: [{ op: 'drone.escort', off: true }] } })
 
 T.skill(p('feedback_buffer'), '回灌緩衝', 2, 'front', 'passive', 3, 1.5, p('multitask'),
-  '構裝體受到攻擊時，溢到你身上的感載每次 −2。', 'wait', '要構裝體（M6）', { net: HULL('構裝體受到攻擊時，溢到你身上的感載每次 −2。') })
+  '構裝體受到攻擊時，溢到你身上的感載每次 −2。', 'done', '修正 hull_backlash −2（核心：構裝體每吃一下，照比例算出來的回灌再減 2、最少 0；ADR 0028 第四節）',
+  { net: { mods: [{ kind: 'hull_backlash', value: -2 }] } })
 
 T.gap(p('quick_repair'), '就地維修', 2, 'back', 'active', 1, 2, p('escort'), { use: { ap: 1 } })
 
 T.skill(p('ram_in'), '撞過去！', 2, 'back', 'active', 1, 2, p('feedback_buffer'),
-  '每場 1 次：構裝體狀態下近戰攻擊命中時，把目標往後推一格。', 'wait', '要構裝體（M6）', { use: { net: { ap: 2, per_fight: 1 } }, net: HULL('每場 1 次：構裝體狀態下近戰攻擊命中時，把目標往後推一格。') })
+  '每場 1 次：構裝體狀態下近戰攻擊命中時，把目標往後推一格。', 'approx', '構裝體狀態下才能用（when.hull）；用構裝體現在手上那一件武器攻擊，命中推一格（shift push if hit）；「近戰」讀成範圍 1（暫定）',
+  { use: { net: { ap: 2, per_fight: 1 } }, net: { when: { hull: true }, target: 'enemy', attack: {}, range: [1, 1], do: [{ op: 'shift', dir: 'push', n: 1, if: 'hit' }] } })
 
 // ================================ 3 階 ================================
 T.skill(p('assault'), '突擊姿態', 3, 'front', 'stance', 2, 2.5, p('dual_fire'),
-  '構裝體狀態下，你的命中 +1。', 'wait', '要構裝體（M6）', { use: { net: { ap: 1 } }, net: HULL('構裝體狀態下，你的命中 +1。') })
+  '構裝體狀態下，你的命中 +1。', 'done', '姿態：修正 hit +1，when.hull（看放的人自己有沒有構裝體）', { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'hit', value: 1, when: { hull: true } }] } })
 
 T.skill(p('bastion'), '堡壘姿態', 3, 'front', 'stance', 2, 2.5, p('escort'),
-  '構裝體狀態下，它後面那一格的隊友防護 +1。', 'wait', '要構裝體（M6）', { use: { net: { ap: 1 } }, net: HULL('構裝體狀態下，它後面那一格的隊友防護 +1。') })
+  '構裝體狀態下，它後面那一格的隊友防護 +1。', 'done', '姿態：修正 armor +1，who: behind（自己後面那一格的人），when.hull 看放的人（機師）有沒有構裝體', { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'armor', value: 1, who: 'behind', when: { hull: true } }] } })
 
 T.skill(p('sync_dash'), '同步衝刺', 3, 'front', 'active', 2, 6, p('ram_in'),
-  '構裝體狀態下，立刻得到 1 點行動點。', 'wait', '要構裝體（M6）', { use: { net: { ap: 0, per_fight: 1 } }, net: HULL('構裝體狀態下，立刻得到 1 點行動點。') })
+  '構裝體狀態下，立刻得到 1 點行動點。', 'done', '構裝體狀態下才能用（when.hull）；效果 ap +1（自己）；0 點、每場一次', { use: { net: { ap: 0, per_fight: 1 } }, net: { when: { hull: true }, target: 'none', do: [{ op: 'ap', who: 'self', amount: 1 }] } })
 
 T.gap(p('saturation'), '飽和攻擊', 3, 'back', 'active', 2, 3, p('assault'), { use: { ap: 2, per_turn: 1 } })
 
@@ -79,7 +83,7 @@ T.skill(p('smoke_cover'), '煙幕護航', 3, 'back', 'active', 2, 3, p('bastion'
   { use: { net: { ap: 1, per_fight: 1 } }, net: { target: 'own_overlay', do: [{ op: 'drone.smoke', rounds: 2 }] } })
 
 T.skill(p('neural_hardening'), '神經硬化', 3, 'back', 'passive', 4, 2, p('sync_dash'),
-  '構裝體狀態下，構裝體的感載上限 +4。', 'wait', '要構裝體（M6）', { net: HULL('構裝體狀態下，構裝體的感載上限 +4。') })
+  '構裝體狀態下，構裝體的感載上限 +4。', 'approx', '暫定讀法（ADR 0028 第九節第 2 題）：ITEMS 11.6「耐久就是構裝體自己的感載上限」，所以寫成被動 hull_hp +4（機體掛上時耐久的現在與上限一起加）；另一個讀法是機師本人的感載上限 +4（hull_load_max）', { net: { hull_hp: 4 } })
 
 // ================================ 4 階 ================================
 T.gap(p('remote_fire'), '遠端火力', 4, 'front', 'active', 2, 8, p('saturation'), { use: { ap: 2, per_fight: 1 } })
@@ -104,11 +108,12 @@ T.skill(p('dome'), '穹頂', 5, 'front', 'active', 3, 10, p('intercept'),
   { use: { net: { ap: 3, per_fight: 1 } }, net: { target: 'none', do: [buff('dome', '穹頂', { who: 'allies', until: 'source_turn_start', mods: [{ kind: 'evade', value: 1 }] })] } })
 
 T.skill(p('valkyrie'), '女武神', 5, 'front', 'active', 3, 10, p('resonant_pilot'),
-  '構裝體狀態下才能用：你的下一回合，回復的行動點 +1。', 'wait', '要構裝體（M6）', { use: { net: { ap: 0, per_fight: 1 } }, net: HULL('構裝體狀態下才能用：你的下一回合，回復的行動點 +1。') })
+  '構裝體狀態下才能用：你的下一回合，回復的行動點 +1。', 'done', '構裝體狀態下才能用；buff 一個回合：ap_regen +1，到自己的下一個回合開始為止（核心回合開始時先回行動點、再算 buff 到期：下一個回合多 1 點，再下一個回合沒有）；每場一次',
+  { use: { net: { ap: 0, per_fight: 1 } }, net: { when: { hull: true }, target: 'none', do: [buff('valkyrie_net', '女武神', { turns: 1, until: 'own_turn_start', mods: [{ kind: 'ap_regen', value: 1 }] })] } })
 
 T.gap(p('defend_kids'), '敢打我家孩子？', 5, 'back', 'reaction', 3, 6, p('swarm'), { use: { ap: 1, per_turn: 1 } })
 
 T.skill(p('man_machine'), '人機一體', 5, 'back', 'passive', 6, 3, p('valkyrie'),
-  '構裝體的持續時間 +1 回合。', 'wait', '要構裝體（M6）', { net: HULL('構裝體的持續時間 +1 回合。') })
+  '構裝體的持續時間 +1 回合。', 'done', '被動 hull_turns +1（機體掛上時持續回合加）', { net: { hull_turns: 1 } })
 
 export const PILOT: Tree = { path: T.path, abilities: T.abilities, notes: T.notes }

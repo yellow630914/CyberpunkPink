@@ -1864,6 +1864,8 @@
           }
         ],
         "hull_load_max": 2,
+        "hull_hp": 4,
+        "hull_turns": 1,
         "action": true,
         "target": "enemy",
         "do": [
@@ -4281,6 +4283,18 @@
           "type": "integer",
           "x-cpp": {
             "label": "機甲感載上限"
+          }
+        },
+        "hull_hp": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "機體耐久（機甲、構裝體）"
+          }
+        },
+        "hull_turns": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "機體持續回合"
           }
         },
         "slots": {

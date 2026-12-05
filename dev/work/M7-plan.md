@@ -670,6 +670,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-05：B12 M7-ui-gaps 的 A 組完成：B3 六項畫面（委託簡報、今日優惠、請他幫忙、正文、續寫重寫、NPC 細節與委託階段）、B11 淹水與警報、B10 夥伴顧店／黑市／洗錢／月台市／拍賣喊價、B8 路人與小字／換韌體／看門勢力、角色卡改讀引擎；35 個測試。B 組八項另開 B12b。
 - 2026-12-05：B12b 完成：「這裡」的服務改問引擎（診所、療養院、買車、烤漆）、存檔頁每一樓回退與最新一步重試、偽造授權、藥泵面板；補截圖並修三處版面；17 個測試；ui 全部 1908 條過。沒做：legacy 瘦身、指南、待處理、車上改目的地（都等引擎查詢）。待決 BX、BY。
 - 2026-12-05：B5 核心與大部分完成（ADR 0028）：開戰時留在場外、戰鬥中拔線檢定、explore.spend、hull_backlash、pop_min 等；不變式 1700～1711 已驗，1712～1735 在 pending。細單 M7-net-gaps（剩三項）、M7-drone-tree、M7-netrun-ext（後兩張都改 deck/model.ts 的話不同時開；第三節等 CH）。待決 9.17 BZ～CH。
+- 2026-12-05：細單 M7-net-gaps 完成：輔助槽器靈晶片、原廠修（×1.5、只記登記）、天使像回灌 +10%；11 個測試。總指揮另修 shell-m2 舊測試（<mode> 改送「id：寫法」是 B3 的刻意改動）。待決 CC、CI、CJ。B5 全部完成。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -983,3 +984,6 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - CH.（會卡 B7 第三節）控制節點要不要連到要地（接管了子網就控制現實要地的那一區）：你 12-03 裁過「M6 不做」。(a) 這批也不做／(b) 照細單草案做（要地多一欄 net；還要決定子網從資料埠進還是另開潛網點）。建議：(a)，等要地內容齊了再做。
 
 轉給介面（後續）：千衣迴廊「換回」呼叫時沒帶 kernel，按了不扣探索回合；net_body 按鈕、構裝體修復畫面、戰鬥中拔線的說明。
+- CI. 輔助槽的器靈晶片要不要像骨架器靈一樣付訂閱：(a) 不用（現在；晶片會比骨架器靈划算）／(b) 也要訂閱，沒付失效。建議：先 (a)，等晶片價格內容出來再看平衡。
+- CJ. 晶片的零件資料與夜鶯的原廠設施資料：現在只有規則，遊戲裡買不到晶片、也沒地方原廠修。建議：內容匯入時補。
+轉給介面（M7-net-gaps 回報）：構裝體修復畫面的「原廠修」鈕（`bodyRepairRows().factory`），不是構裝店時送修與自修照 block 灰掉；輔助槽零件列表的 `spirit_chip`。

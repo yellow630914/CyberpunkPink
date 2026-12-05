@@ -24,6 +24,8 @@
 //   開著的姿態、預備）、經 opinion.check 驗；use.opinion 多 edit、per_war；日常的 daily.stat／tier_min 變成衍生數值的 provider（十個，DAILY_STATS）；導流階的加值（老粉都在）只在本來的導流階大於 0 時才加。
 // M6-mech-skills（dev/work/M6-mech-skills.md；hull.ts）：機師樹機甲狀態下的技能：共鳴與預備的 stats（衍生數值 mech_hull_bonus 等）、when.hull_idle、attack.each_weapon／any_weapon／cover_double、
 //   被動 hull_load_max、修正 armor 的 armor_cap、buff 的 hull（綁機體）、效果 hull.turns／hull.gear_max／hull.backlash_mult／strike_later。
+// M7-drone-tree（dev/work/M7-drone-tree.md；hull.ts、format.ts）：機師樹的現實欄合成一份、內海欄（構裝體）八筆：被動新鍵 hull_hp（機體掛上時耐久的現在與上限一起加減）、hull_turns（持續回合加減），
+//   現實與內海欄都能寫；內海欄開放 when.hull（構裝體狀態；hull_backlash 修正是核心的）；alter 的 set 多收 target、picks、range 與空陣列的 do、picks（空陣列＝這個版本不用選、沒有額外效果：套用時拿掉那個鍵）。
 // 不 import 別的功能（射擊、換彈在 features/combat；技能自己用 run.attack）。
 
 import type { Feature, GameState } from '../../core'

@@ -243,6 +243,7 @@ export interface ChooseEntry {
 }
 export interface AlterEntry {
   ability: string
+  /** 路徑照那個技能 meat 裡的；可以換 target、picks、range、attack、when、do 等整個鍵。picks 或 do 寫空陣列 [] 是「這個版本不用選、沒有額外效果」（套用時把那個鍵拿掉）；null 是拿掉任何鍵 */
   set: Record<string, unknown>
   as_pick?: { key: string; label: string }
   /** 裝著這個技能的人要符合這些條件才改（彈幕：要開著那個姿態） */
@@ -325,6 +326,10 @@ export interface MeatDef {
   instinct?: true | InstinctNet
   /** 被動：在機甲狀態下，單位自己的感載上限加減幾點（機體掛上時加、拿下時還原；神經硬化 +8；M6-mech-skills） */
   hull_load_max?: number
+  /** 被動（現實與內海欄都能寫）：機體（機甲、構裝體）掛上時，機體耐久的現在與上限一起加減幾點（神經硬化的內海欄：構裝體耐久 +4；M7-drone-tree） */
+  hull_hp?: number
+  /** 被動（現實與內海欄都能寫）：機體掛上時持續回合加減幾個（人機一體的內海欄 +1；M7-drone-tree） */
+  hull_turns?: number
   pending?: true
   /** 給玩家看的說明（pending 的欄用它寫原文；不影響效果） */
   text?: string

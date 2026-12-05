@@ -3,7 +3,8 @@
 // 這裡只用核心的 run.patchHull、核心的掛點 hull.mount／hull.hit／hull.end，和單位身上 mech 寫的資料格式（mech_ready、mech.used）。
 //
 // 掛點：
-//   hull.mount  被動的 hull_load_max（神經硬化）：機體掛上時單位的感載上限加上去，記在 unit.ext.abilities.hullLoad
+//   hull.mount  被動的 hull_load_max（神經硬化的現實欄）：機體掛上時單位的感載上限加上去，記在 unit.ext.abilities.hullLoad；
+//               被動的 hull_hp（神經硬化的內海欄）：機體耐久的現在與上限一起加；hull_turns（人機一體的內海欄）：機體的持續回合加（現實欄的人機一體走 mech 的衍生數值，不重複）
 //   hull.hit    同步衝刺的「回灌加倍」：這一回合（到他的下一個自己的回合開始前）機體每吃一筆傷害，回灌多加一份（回灌的比例在 hull.hit 之後才讀，所以在這裡算）
 //   hull.end    機體拿下：感載上限還原；綁在機體上的 buff（buff 的 hull: true；女武神）一起結束，結束的效果（on_end：過載、沉溺）照做，但單位退出與戰鬥結束時不做
 //   turn.start  遠端火力：待命時指定的兩格，到他的下一個回合開始時各受一次攻擊
@@ -73,6 +74,23 @@ function endHullBuffs(run: BattleRun, unit: BattleUnit, why: string): void {
 export function registerHull(k: Kernel): void {
   // 神經硬化：機體掛上時單位的感載上限加上去（沒有橋的單位沒有感載，不算）
   k.battle.on('hull.mount', OWNER, ({ run, unit }) => {
+    let hp = 0
+    let turns = 0
+    for (const { m } of liveCols(run, unit)) {
+      if (typeof m.hull_hp === 'number') hp += m.hull_hp
+      if (typeof m.hull_turns === 'number') turns += m.hull_turns
+    }
+    // 神經硬化的內海欄：機體耐久的現在與上限一起加（最少 1）；拿下機體時不用還原，機體已經沒了
+    const hull = unit.hull
+    if (hull && hp) {
+      // run.patchHull 沒有 hp（機體的耐久由核心的傷害與修理改）；掛上的這一刻直接加，不記拍
+      hull.hp.max = Math.max(1, hull.hp.max + hp)
+      hull.hp.now = Math.max(1, Math.min(hull.hp.max, hull.hp.now + hp))
+      dataOf(unit).hullHp = hp
+    }
+    // 人機一體的內海欄：持續回合加（最少 1；沒有回合限制的機體不動）
+    if (hull && turns && hull.turns !== undefined) run.patchHull(unit, { turns: Math.max(1, hull.turns + turns) })
+    // 神經硬化的現實欄：單位的感載上限加上去（沒有橋的單位沒有感載，不算）
     if (!unit.load) return
     let total = 0
     for (const { m } of liveCols(run, unit)) if (typeof m.hull_load_max === 'number') total += m.hull_load_max
@@ -98,6 +116,7 @@ export function registerHull(k: Kernel): void {
       if (unit.load.now >= unit.load.max) unit.load.now = unit.load.max - 1
     }
     if (data) {
+      delete data.hullHp
       delete data.hullLoad
       delete data.dash
     }

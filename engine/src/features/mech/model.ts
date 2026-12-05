@@ -325,7 +325,7 @@ export interface MechReady {
   durability_now?: number
   /** 負的上限修正 */
   max_cut?: number
-  /** 輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；M6-mech-garage） */
+  /** 輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；spirit_chip 器靈晶片每回合第一次換彈不花行動點、可以被駭；M6-mech-garage） */
   aux?: string[]
   /** 這一次啟動不算的招牌 id（己方：器靈訂閱沒付，spirit 不生效；M6 器靈訂閱，暫定） */
   mute?: string[]

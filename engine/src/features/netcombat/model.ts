@@ -260,7 +260,7 @@ export function markRules(k: Pick<Kernel, 'content'>): MarkRules {
 /**
  * activate_ap 啟動花的行動點（3）；hull_ap 啟動期間每回合多回的行動點（2）；turns_base 持續回合數是這個數加同步（2）；
  * backlash_pct 回灌的基本百分比（20），再乘同步檔位的倍率（loadPct ÷ 100：淺 10、標準 20、深 30、全 50）；break_load 構裝體打爛時機師的感載（15）；
- * gate_trace 特性 gate_trace_5 啟動時加的追蹤度（5）；ability 要學會的技能 id（機師的招牌「編隊」）與 ability_name（給玩家看的名字）。
+ * gate_trace 特性 gate_trace_5 啟動時加的追蹤度（5）（特性 backlash_plus_10 回灌另外 +10 個百分點，加在比例上，不是這裡的數字；M7-net-gaps 第 9 項）；ability 要學會的技能 id（機師的招牌「編隊」）與 ability_name（給玩家看的名字）。
  * 暫定：不併進 NetcombatRules（資料檔 netcombat_rule 的逐格對照還沒有這一欄；M6-data-rules 補資料時再決定），讀它用 bodyRules。
  */
 export interface BodyRules {

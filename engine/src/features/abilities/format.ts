@@ -26,8 +26,8 @@ export const MEAT_KEYS = [
   'target', 'attack', 'apply', 'free_move', 'cost', 'weapon_cost', 'trigger', 'evade', 'on_hit', 'give_ap', 'call', 'instinct', 'pending',
   'needs', 'when', 'range', 'picks', 'do', 'choose', 'mods', 'react', 'do_on', 'do_off', 'tags', 'action_tags', 'pool', 'alter', 'ransom', 'on_start', 'on_give_ap',
   'mask', 'tease', 'out', 'out_mods',
-  // 機甲（M6-mech-skills）：機甲狀態下感載上限加減
-  'hull_load_max',
+  // 機甲（M6-mech-skills）：機甲狀態下感載上限加減；機體（機甲與構裝體）掛上時耐久、持續回合加減（M7-drone-tree）：兩欄都可以寫
+  'hull_load_max', 'hull_hp', 'hull_turns',
   // 內海（M3-abilities-net）：兩欄都可以寫
   'slots', 'admin', 'sync_cap', 'unique', 'decay',
   // 內海（M3-skill-net-a）：被動的技能在這一欄多一個主動的行動（action）、技能做的快駭的追蹤度（trace）
@@ -696,7 +696,11 @@ function columnProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kern
         if (x.when !== undefined) p.push(...whenProblems(`${at}.when`, x.when, WHEN_MEAT))
         if (!isText(x.ability)) p.push(`${at}.ability 要是被改的技能的 id`)
         if (!isRec(x.set) || Object.keys(x.set).length === 0) p.push(`${at}.set 要是 { '路徑': 值 }（路徑是那個技能 meat 裡的，例如 'attack.spend'）`)
-        else for (const path of Object.keys(x.set)) if (!(MEAT_KEYS as readonly string[]).includes(path.split('.')[0]!)) p.push(`${at}.set 的路徑「${path}」不對：開頭要是 meat 的鍵（${MEAT_KEYS.join('、')}）`)
+        else {
+          for (const path of Object.keys(x.set)) if (!(MEAT_KEYS as readonly string[]).includes(path.split('.')[0]!)) p.push(`${at}.set 的路徑「${path}」不對：開頭要是 meat 的鍵（${MEAT_KEYS.join('、')}）`)
+          // do、picks 換成空陣列是「這個版本沒有額外效果、不用選」（套用時把那個鍵拿掉）；寫別的就要是陣列
+          for (const key of ['do', 'picks'] as const) if (x.set[key] !== undefined && !Array.isArray(x.set[key])) p.push(`${at}.set.${key} 要是陣列（空陣列是這個版本沒有這一項）`)
+        }
         if (x.as_pick !== undefined) {
           if (!isRec(x.as_pick) || !isText(x.as_pick.key) || !isText(x.as_pick.label)) p.push(`${at}.as_pick 要是 { key, label }`)
           else p.push(...onlyKeys(`${at}.as_pick`, x.as_pick, ['key', 'label']))
@@ -707,6 +711,10 @@ function columnProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kern
   // ---- 內海（M3-abilities-net）：兩欄都可以寫 ----
   if (m.hull_load_max !== undefined && !(isInt(m.hull_load_max) && m.hull_load_max !== 0)) p.push('meat.hull_load_max 要是整數（機甲狀態下感載上限加減幾點，不能是 0）')
   if (m.hull_load_max !== undefined && kind !== 'passive') p.push('meat.hull_load_max 只有被動技能用（機體掛上時加、拿下時還原）')
+  if (m.hull_hp !== undefined && !(isInt(m.hull_hp) && m.hull_hp !== 0)) p.push('meat.hull_hp 要是整數（機體掛上時耐久的現在與上限一起加減幾點，不能是 0）')
+  if (m.hull_hp !== undefined && kind !== 'passive') p.push('meat.hull_hp 只有被動技能用（機體掛上時加）')
+  if (m.hull_turns !== undefined && !(isInt(m.hull_turns) && m.hull_turns !== 0)) p.push('meat.hull_turns 要是整數（機體掛上時持續回合加減幾個，不能是 0）')
+  if (m.hull_turns !== undefined && kind !== 'passive') p.push('meat.hull_turns 只有被動技能用（機體掛上時加）')
   for (const key of ['slots', 'sync_cap'] as const) {
     if (m[key] !== undefined && !(isInt(m[key]) && m[key] !== 0)) p.push(`meat.${key} 要是整數（${key === 'slots' ? '構裝槽' : '同步檔位的上限'}加減幾，不能是 0）`)
   }
@@ -734,14 +742,14 @@ const NET_BLOCKED_KEYS: Record<string, string> = {
 const NET_BLOCKED_ATTACK = ['spend', 'min_mag', 'dice', 'free_mag', 'suppress']
 /** 花掉全部 RAM 的技能（use.ram_all_min：超頻、黑冰）內海欄的 attack 才能寫 spend: 'all'、dice、suppress：花掉的 RAM 就是那個「花掉的格數」 */
 const NET_ALL_RAM_BLOCKED_ATTACK = ['min_mag', 'free_mag']
-const NET_BLOCKED_WHEN = ['mag_min', 'hull', 'node_taken', 'wounded', 'other_cyber', 'other_contract', 'not_spotted']
+const NET_BLOCKED_WHEN = ['mag_min', 'node_taken', 'wounded', 'other_cyber', 'other_contract', 'not_spotted']
 const NET_BLOCKED_NEEDS = ['cyber', 'implant_off', 'cache_tag', 'wounded']
 const NET_BLOCKED_MODS = ['instinct_points', 'instinct_cap', 'instinct_free', 'call_uses', 'call_hit', 'no_wound']
 
 function blockedIn(at: string, v: unknown, keys: readonly string[], why: string): string[] {
   return isRec(v) ? keys.filter((key) => v[key] !== undefined).map((key) => `${at}.${key} 在內海沒有意義（${why}）`) : []
 }
-const blockedWhen = (at: string, w: unknown): string[] => blockedIn(at, w, NET_BLOCKED_WHEN, '彈匣、機甲、重傷、義體、控制節點、被識破都是現實的條件')
+const blockedWhen = (at: string, w: unknown): string[] => blockedIn(at, w, NET_BLOCKED_WHEN, '彈匣、重傷、義體、控制節點、被識破都是現實的條件')
 function blockedNeeds(at: string, n: unknown): string[] {
   const p = blockedIn(at, n, NET_BLOCKED_NEEDS, '義體、快取格、重傷是現實的條件')
   if (isRec(n) && Array.isArray(n.any)) n.any.forEach((x, i) => p.push(...blockedNeeds(`${at}.any[${i}]`, x)))
@@ -890,7 +898,8 @@ export function applySet(meat: Record<string, unknown>, set: Record<string, unkn
       at = at[key] as Record<string, unknown>
     }
     const last = keys[keys.length - 1]!
-    if (value === null) delete at[last]
+    // do、picks 是空陣列：這個版本沒有額外效果、不用選（拿掉那個鍵；格式檢查不收空的 do、picks）
+    if (value === null || (Array.isArray(value) && value.length === 0 && keys.length === 1 && (last === 'do' || last === 'picks'))) delete at[last]
     else at[last] = structuredClone(value)
   }
   return out

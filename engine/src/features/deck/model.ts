@@ -18,8 +18,8 @@ export const QUICKHACK_KIND = 'quickhack'
 /** 腳本：帶這個標籤的道具（ITEMS 5.2 節）。 */
 export const SCRIPT_TAG = 'script'
 
-/** 構裝體的特性（ITEMS 11.6 節四款；封閉的鍵）：gate_trace_5 啟動時追蹤度 +5、lasting_plus_1 持續時間 +1 回合、deep_only 深檔以上才能啟動、no_move 啟動期間不能換位。 */
-export const BODY_TRAITS = ['gate_trace_5', 'lasting_plus_1', 'deep_only', 'no_move'] as const
+/** 構裝體的特性（ITEMS 11.6 節四款；封閉的鍵）：gate_trace_5 啟動時追蹤度 +5、lasting_plus_1 持續時間 +1 回合、deep_only 深檔以上才能啟動、no_move 啟動期間不能換位、backlash_plus_10 回灌另外 +10 個百分點（天使像沒有安全限制；M7-net-gaps 第 9 項）。 */
+export const BODY_TRAITS = ['gate_trace_5', 'lasting_plus_1', 'deep_only', 'no_move', 'backlash_plus_10'] as const
 export type BodyTrait = (typeof BODY_TRAITS)[number]
 /** 構裝體的 needs 寫法：unique:<專屬構裝>、sync>=N。 */
 export const BODY_NEEDS_PATTERN = /^(unique:[A-Za-z0-9_]+|sync>=[1-6])$/
@@ -226,13 +226,15 @@ export interface BodyRepairRules {
   minutes: number
   dc_base: number
   dc_per_grade: number
+  /** 原廠修：表價（送修價）× factory_mult（1.5；M7-net-gaps 第 8 項），當場修好 */
+  factory_mult: number
 }
 
 export const DEFAULT_BODY_REPAIR: BodyRepairRules = {
-  per_point: { 1: 12, 2: 40, 3: 130, 4: 480, 5: 480 }, factor: 0.5, round: 10, self_pct: 50, minutes: 480, dc_base: 10, dc_per_grade: 2,
+  per_point: { 1: 12, 2: 40, 3: 130, 4: 480, 5: 480 }, factor: 0.5, round: 10, self_pct: 50, minutes: 480, dc_base: 10, dc_per_grade: 2, factory_mult: 1.5,
 }
 
-const BODY_REPAIR_KEYS = ['per_point', 'factor', 'round', 'self_pct', 'minutes', 'dc_base', 'dc_per_grade']
+const BODY_REPAIR_KEYS = ['per_point', 'factor', 'round', 'self_pct', 'minutes', 'dc_base', 'dc_per_grade', 'factory_mult']
 
 export function bodyRepairProblems(v: unknown): string[] {
   if (!isRecord(v)) return [`body_repair 要是 { ${BODY_REPAIR_KEYS.join('、')} }`]
@@ -247,6 +249,7 @@ export function bodyRepairProblems(v: unknown): string[] {
   if (v.self_pct !== undefined && !(isInt(v.self_pct) && v.self_pct >= 0 && v.self_pct <= 100)) p.push('body_repair.self_pct 要是 0～100 的整數')
   if (v.minutes !== undefined && !(isInt(v.minutes) && v.minutes >= 0 && v.minutes <= 1440)) p.push('body_repair.minutes 要是 0～1440 的整數')
   for (const f of ['dc_base', 'dc_per_grade'] as const) if (v[f] !== undefined && !(isInt(v[f]) && (v[f] as number) >= 0 && (v[f] as number) <= 40)) p.push(`body_repair.${f} 要是 0～40 的整數`)
+  if (v.factory_mult !== undefined && !(isNum(v.factory_mult) && v.factory_mult >= 1 && v.factory_mult <= 10)) p.push('body_repair.factory_mult 要是 1～10 的數字')
   return p
 }
 
@@ -257,7 +260,7 @@ export function bodyRepairRules(k: Pick<Kernel, 'content'>): BodyRepairRules {
   const v = e?.body_repair
   if (!isRecord(v) || bodyRepairProblems(v).length > 0) return out
   if (isRecord(v.per_point)) for (const [g, n] of Object.entries(v.per_point)) out.per_point[Number(g)] = n as number
-  for (const f of ['factor', 'round', 'self_pct', 'minutes', 'dc_base', 'dc_per_grade'] as const) if (v[f] !== undefined) out[f] = v[f] as number
+  for (const f of ['factor', 'round', 'self_pct', 'minutes', 'dc_base', 'dc_per_grade', 'factory_mult'] as const) if (v[f] !== undefined) out[f] = v[f] as number
   return out
 }
 
@@ -369,7 +372,7 @@ function bodyProblems(e: Record<string, unknown>): string[] {
   if (e.traits !== undefined) {
     if (!Array.isArray(e.traits)) p.push(`traits 要是特性的字串陣列（只有 ${BODY_TRAITS.join('、')}）`)
     else {
-      for (const t of e.traits) if (!(BODY_TRAITS as readonly unknown[]).includes(t)) p.push(`traits「${String(t)}」：構裝體只有 ${BODY_TRAITS.join('、')} 這四款特性`)
+      for (const t of e.traits) if (!(BODY_TRAITS as readonly unknown[]).includes(t)) p.push(`traits「${String(t)}」：構裝體只有 ${BODY_TRAITS.join('、')} 這 ${BODY_TRAITS.length} 款特性`)
       if (new Set(e.traits).size !== e.traits.length) p.push('traits 不能重複')
     }
   }
@@ -448,6 +451,8 @@ export interface DeckExt {
   scripts: ScriptEntry[]
   /** 打爛了、還沒修好的構裝體的 id（M6-construct；啟動不了，要到構裝店修，deck.body_repair） */
   wrecked?: string[]
+  /** 在原廠修過、登記過的構裝體 id（M7-net-gaps 第 8 項；暫定：只記、不讀，「會登記」的後果等設計） */
+  registered?: string[]
 }
 
 /** 把存檔裡的東西整理成 DeckExt：壞掉的欄位直接丟掉（slots 不是陣列就是空的），同一件裝兩次只留第一次。 */
@@ -463,6 +468,11 @@ export function readExt(raw: unknown): DeckExt {
     for (const w of raw.wrecked) if (isText(w) && !wrecked.includes(w)) wrecked.push(w)
     if (wrecked.length > 0) out.wrecked = wrecked
   }
+  if (Array.isArray(raw.registered)) {
+    const registered: string[] = []
+    for (const w of raw.registered) if (isText(w) && !registered.includes(w)) registered.push(w)
+    if (registered.length > 0) out.registered = registered
+  }
   if (Array.isArray(raw.scripts)) {
     for (const s of raw.scripts) if (isRecord(s) && isText(s.item) && Number.isSafeInteger(s.qty) && (s.qty as number) >= 1) out.scripts.push({ item: s.item, qty: s.qty as number })
   }
@@ -476,13 +486,13 @@ export const extOf = (state: GameState, actor: string): DeckExt => readExt(state
  * 要寫回 actor.ext.deck 的值：照角色現在的原始資料，蓋上 patch 寫了的欄位（值是 null 就是拿掉）。
  * 原始資料裡不認得的鍵原樣留著（之後的功能加的欄位，例如 skins；化身 avatar 只有 patch.avatar 寫了才動）。
  */
-export function extValue(state: GameState, actor: string, patch: { uid?: string | null; rental?: { deck: string } | null; slots?: string[]; skin?: string | null; scripts?: ScriptEntry[]; wrecked?: string[]; avatar?: Record<string, unknown> | null }): Record<string, unknown> {
+export function extValue(state: GameState, actor: string, patch: { uid?: string | null; rental?: { deck: string } | null; slots?: string[]; skin?: string | null; scripts?: ScriptEntry[]; wrecked?: string[]; registered?: string[]; avatar?: Record<string, unknown> | null }): Record<string, unknown> {
   const raw = state.actors[actor]?.ext[EXT]
   const cur = readExt(raw)
   const base: Record<string, unknown> = isRecord(raw) ? { ...raw } : {}
   const next: DeckExt = {
     ...(cur.uid !== undefined ? { uid: cur.uid } : {}), ...(cur.rental ? { rental: cur.rental } : {}), slots: cur.slots,
-    ...(cur.skin !== undefined ? { skin: cur.skin } : {}), scripts: cur.scripts, ...(cur.wrecked ? { wrecked: cur.wrecked } : {}),
+    ...(cur.skin !== undefined ? { skin: cur.skin } : {}), scripts: cur.scripts, ...(cur.wrecked ? { wrecked: cur.wrecked } : {}), ...(cur.registered ? { registered: cur.registered } : {}),
   }
   if (patch.uid !== undefined) patch.uid === null ? delete next.uid : (next.uid = patch.uid)
   if (patch.rental !== undefined) patch.rental === null ? delete next.rental : (next.rental = patch.rental)
@@ -490,9 +500,10 @@ export function extValue(state: GameState, actor: string, patch: { uid?: string 
   if (patch.skin !== undefined) patch.skin === null ? delete next.skin : (next.skin = patch.skin)
   if (patch.scripts !== undefined) next.scripts = patch.scripts
   if (patch.wrecked !== undefined) patch.wrecked.length > 0 ? (next.wrecked = patch.wrecked) : delete next.wrecked
-  for (const key of ['uid', 'rental', 'skin', 'wrecked']) delete base[key]
+  if (patch.registered !== undefined) patch.registered.length > 0 ? (next.registered = patch.registered) : delete next.registered
+  for (const key of ['uid', 'rental', 'skin', 'wrecked', 'registered']) delete base[key]
   // 化身（M4-scene-net）：只有 patch 寫了才動，其餘原樣留著
   if (patch.avatar !== undefined) patch.avatar === null ? delete base.avatar : (base.avatar = patch.avatar)
-  // wrecked 空的不寫（存檔和以前一樣）
-  return { ...base, ...next, ...(next.wrecked ? { wrecked: [...next.wrecked] } : {}), slots: [...next.slots], scripts: next.scripts.map((s) => ({ ...s })) }
+  // wrecked、registered 空的不寫（存檔和以前一樣）
+  return { ...base, ...next, ...(next.wrecked ? { wrecked: [...next.wrecked] } : {}), ...(next.registered ? { registered: [...next.registered] } : {}), slots: [...next.slots], scripts: next.scripts.map((s) => ({ ...s })) }
 }

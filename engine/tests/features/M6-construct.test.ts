@@ -170,7 +170,7 @@ describe('格式：構裝體的欄位、四款特性、修復的規則表', () =
     expect(bodyRules(a.k)).toEqual({ ...DEFAULT_BODY_RULES, break_load: 20, backlash_pct: 25 })
     // 壞掉的整筆不採用
     expect(netcombatRules(a.k).refill).toBe(2)
-    expect(DEFAULT_BODY_REPAIR).toEqual({ per_point: { 1: 12, 2: 40, 3: 130, 4: 480, 5: 480 }, factor: 0.5, round: 10, self_pct: 50, minutes: 480, dc_base: 10, dc_per_grade: 2 })
+    expect(DEFAULT_BODY_REPAIR).toEqual({ per_point: { 1: 12, 2: 40, 3: 130, 4: 480, 5: 480 }, factor: 0.5, round: 10, self_pct: 50, minutes: 480, dc_base: 10, dc_per_grade: 2, factory_mult: 1.5 })
     expect(bodyRepairProblems({ minutes: 5000 }).join()).toMatch(/minutes/)
     expect(bodyRepairProblems({ per_point: { 9: 1 } }).join()).toMatch(/per_point/)
     expect(bodyRepairProblems({ rate: 1 }).join()).toMatch(/rate：沒有這個欄位/)

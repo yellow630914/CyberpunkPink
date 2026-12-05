@@ -10,6 +10,7 @@ import {
   countCrossings, createKernel, createStateKernel, crossings, dailyCrossings, fromMinutes, inputOf, restDone, sectionOf, snapshotText, toMinutes, unpackSave, weekdayOf, weeklyCrossings, weeklyRule,
 } from '../../src'
 import { BATTLE_SETUPS, TEST_ACTIVITY, TEST_COMBAT, TEST_SERIALIZE, makeBattleGame, makeGame, makeKernel, makeState, makeStateKernel, observed, playOut, stateHash, toyEnd, toyOf, toyStep } from '../../src/testkit'
+import { modeLine } from '../../src/shell/ai/freeAction'
 
 const BUSY = '玩具活動進行中，先把它做完。'
 const FIGHTING = '正在戰鬥，先把這一場打完。'
@@ -404,7 +405,7 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     expect(game.state.time).toEqual({ day: 1, hour: 8, minute: 30 })
     const req = fake!.requestsFor('narrate')
     expect(req).toHaveLength(1)
-    expect(sectionOf(req[0]!, 'mode')).toBe('continue')
+    expect(sectionOf(req[0]!, 'mode')).toBe(modeLine('continue')) // 表裡有寫法的模式送「id：寫法」（dev/adr/0027 第三節）
     expect(inputOf<{ report: { action: string; kind: string; timeline: string[]; summary: string } }>(req[0]!).report).toMatchObject({ action: 'trade.checkout', kind: 'deal', timeline: ['你付了錢。'], summary: 'trade.checkout。' })
     expect(fake!.requests.map((x) => x.task)).toEqual(['narrate'])
   })
