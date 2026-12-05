@@ -1,20 +1,22 @@
 // studio/prompts：預覽（PROMPTS 2.3、3.1、3.4、9.6；dev/work/M7-core-prompts.md「第 23 張」）。
 // 把 game.prompts.preview 的 composed.blocks 整理成畫面要的列（位置、來源、字數、快取斷點、成人區塊）、世界書每一條的狀態與字數、
-// 各段的總字數、世界書與城市的預算（9.6）。純函式：不改狀態、不改輸入；字數一律用 JS 字串長度（和世界書回答時算預算的方式一樣）。
+// 各段的總字數、世界書與城市的預算（9.6）、每一塊在哪一層（system、adult、tail、scene、request）與場景層的塊是留著的還是這一次新加的、場景層有沒有重排
+// （M7-context-features；PROMPTS 3.5 節）。純函式：不改狀態、不改輸入；字數一律用 JS 字串長度（和世界書回答時算預算的方式一樣）。
 
 import type { LoreHit, LoreStatus } from '../../core'
 import { isRecord } from '../../core'
-import type { BlockSource, Game, PromptBlock, PromptPreview, PromptRunOpts } from '../../shell'
+import type { BlockSource, Game, PromptBlock, PromptLayerId, PromptPreview, PromptRunOpts } from '../../shell'
 import { LORE_BUDGET } from '../../shell'
 import type { PromptProblem } from './check'
+import { taskLoreOf } from './lore'
 
-/** 世界書與城市常駐的預算（PROMPTS 9.6）。 */
+/** 世界書與城市常駐的預算（PROMPTS 9.6；M7-context-features 降成 2,000／1,000＋3,000／6,000，暫定）。 */
 export const PROMPT_BUDGETS = {
   city: 1_500,
   /** 其他常駐 */
-  constant: 3_500,
-  /** 依區＋依層（2,000）加關鍵字（5,000） */
-  triggered: 7_000,
+  constant: 2_000,
+  /** 依區＋依層（1,000）加關鍵字（3,000） */
+  triggered: 4_000,
   /** 成人常駐，另計、不算進合計 */
   adult: 2_000,
   /** 合計；玩家可調（任務頁的 lore.maxChars 取較小的） */
@@ -26,6 +28,9 @@ export const SOURCE_LABEL: Record<BlockSource, string> = {
   filter: '內容篩選', lore: '世界書', task: '任務給的資料', imported: '匯入的酒館預設', history: '對話紀錄',
 }
 
+/** 這個任務的世界書關著時，整組世界書標的字。 */
+export const LORE_OFF_LABEL = '這個任務的世界書關著'
+
 export const LORE_STATUS_LABEL: Record<LoreStatus, string> = {
   constant: '常駐', triggered: '這次觸發', idle: '沒命中', off: '停用', adult: '成人條目（這條路由不送）', filtered: '題材被內容篩選關掉',
   gated: '還沒揭露', over_budget: '超出預算',
@@ -33,15 +38,19 @@ export const LORE_STATUS_LABEL: Record<LoreStatus, string> = {
 
 /** 一塊所屬的段（總字數與畫面分組用）。 */
 export type PreviewGroup =
-  | 'rules' | 'hard' | 'style' | 'limits' | 'city' | 'lore' | 'instructions' | 'adult' | 'engine' | 'worldbook' | 'task_sections' | 'notes'
+  | 'rules' | 'hard' | 'style' | 'limits' | 'city' | 'shared' | 'scene_note' | 'lore' | 'instructions' | 'adult' | 'engine' | 'scene' | 'task_sections' | 'notes'
   /** 匯入的酒館預設（st.entry:、st.bridge、st.start、st.prefill）與對話紀錄（st.history:、st.turn）；M7-st-chat */
   | 'imported' | 'history'
 
 export const GROUP_LABEL: Record<PreviewGroup, string> = {
-  rules: '任務規則', hard: '硬規則', style: '文風', limits: '內容界線', city: '城市常駐', lore: '常駐世界書', instructions: '前段自訂',
-  adult: '成人區塊', engine: '輸出格式與 H5（引擎接的）', worldbook: '觸發的世界書', task_sections: '這一次的資料', notes: '後段自訂',
+  rules: '任務規則', hard: '硬規則', style: '文風', limits: '內容界線', city: '城市常駐', shared: '共用區塊', scene_note: '場景層的說明', lore: '常駐世界書', instructions: '前段自訂',
+  adult: '成人區塊', engine: '輸出格式與 H5（引擎接的）', scene: '場景層', task_sections: '這一次的資料', notes: '後段自訂',
   imported: '匯入的酒館預設', history: '對話紀錄',
 }
+
+/** 場景層一塊的種類（地點、勢力、人、世界書）與中文名。 */
+export type SceneKindId = 'place' | 'faction' | 'person' | 'lore'
+export const SCENE_BLOCK_LABEL: Record<SceneKindId, string> = { place: '地點', faction: '勢力', person: '人', lore: '世界書' }
 
 /** 預覽的一列（一塊）。 */
 export interface PreviewRow {
@@ -57,8 +66,17 @@ export interface PreviewRow {
   chars: number
   /** 這一塊之後是快取斷點 */
   cache: boolean
-  /** 第幾個快取斷點（①②；沒有是 undefined） */
+  /** 第幾個快取斷點：system 的是 1、2（①②），場景層的斷點是 0（標「場景」）；沒有斷點是 undefined */
   cacheNo?: number
+  /** 這個斷點的名字（①、②、場景）；沒有斷點是 undefined */
+  cacheLabel?: string
+  /** 這一塊在請求的哪一層（system 一般的 system、adult 成人的 system、tail 輸出格式與 H5、scene 場景層、request 其餘） */
+  layer: PromptLayerId
+  /** 場景層的塊：這一次是留著的（kept）還是新加的（new）；不是場景層沒有 */
+  scene?: 'kept' | 'new'
+  /** 場景層的塊是哪一種（地點、勢力、人、世界書）與中文名 */
+  sceneKind?: SceneKindId
+  sceneKindLabel?: string
   /** 成人區塊：只在成人路由才有（<adult_style>、成人的共用區塊、成人的常駐世界書、成人的前段自訂） */
   adult: boolean
   text: string
@@ -101,6 +119,12 @@ export interface PreviewView {
   target: string
   adult: boolean
   rows: PreviewRow[]
+  /** 場景層這一次是重排的（沒有場景層是 false） */
+  sceneRebuilt: boolean
+  /** 這個任務的世界書關著（只有預覽看得出來；開著是 false）：整組世界書標 LORE_OFF_LABEL */
+  loreOff: boolean
+  /** loreOff 時整組的標示（LORE_OFF_LABEL）；沒關是 undefined */
+  loreOffLabel?: string
   lore: PreviewLoreRow[]
   groups: PreviewGroupTotal[]
   budgets: PreviewBudget[]
@@ -121,11 +145,13 @@ export function groupOf(id: string): PreviewGroup {
   if (id === 'style') return 'style'
   if (id === 'content_limits') return 'limits'
   if (id === 'city') return 'city'
+  if (id.startsWith('shared.')) return 'shared'
+  if (id === 'scene_note') return 'scene_note'
   if (id === 'lore.constant') return 'lore'
   if (id === 'instructions') return 'instructions'
   if (isAdultBlock(id)) return 'adult'
   if (id === 'output' || id === 'h5') return 'engine'
-  if (id === 'worldbook') return 'worldbook'
+  if (id.startsWith('scene.')) return 'scene'
   if (id === 'notes') return 'notes'
   return 'task_sections'
 }
@@ -137,19 +163,41 @@ const unwrap = (text: string, tag: string): string => {
 
 const SENT: readonly LoreStatus[] = ['constant', 'triggered']
 
+const SCENE_KINDS_OF: readonly SceneKindId[] = ['place', 'faction', 'person', 'lore']
+
+/** 一塊在請求的哪一層（PromptLayerId）：system 的塊分一般、成人、輸出格式與 H5；messages 的塊分場景層與其餘。 */
+export function layerOf(id: string, where: 'system' | 'messages'): PromptLayerId {
+  if (where === 'messages') return id.startsWith('scene.') ? 'scene' : 'request'
+  if (id === 'output' || id === 'h5') return 'tail'
+  return isAdultBlock(id) ? 'adult' : 'system'
+}
+
+/** 場景層的塊 id（scene.<place|faction|person|lore>:<ref>）的種類；不是的是 undefined。 */
+function sceneKindOf(id: string): SceneKindId | undefined {
+  const m = /^scene\.([a-z]+):/.exec(id)
+  return m && (SCENE_KINDS_OF as readonly string[]).includes(m[1]!) ? (m[1] as SceneKindId) : undefined
+}
+
 /**
  * 整理一份預覽（純函式）。loreChars 查沒送出去的條目的原文字數；maxChars 是這個任務在提示詞組裡的世界書合計上限（和 9.6 的 12,000 取較小的）。
  */
 export function previewView(
   p: PromptPreview,
-  o: { loreChars?: (id: string) => number | undefined; maxChars?: number } = {},
+  o: { loreChars?: (id: string) => number | undefined; maxChars?: number; loreOff?: boolean } = {},
 ): PreviewView {
   let cacheNo = 0
+  const kept = new Map((p.composed.scene?.blocks ?? []).map((b) => [`scene.${b.kind}:${b.ref}`, b.status]))
   const rows: PreviewRow[] = p.composed.blocks.map((b: PromptBlock, index): PreviewRow => {
-    const cache = b.cache === true && b.where === 'system'
+    const layer = layerOf(b.id, b.where)
+    const cache = b.cache === true && (b.where === 'system' || layer === 'scene')
+    const kind = layer === 'scene' ? sceneKindOf(b.id) : undefined
+    const no = cache ? (layer === 'scene' ? 0 : ++cacheNo) : undefined
     return {
       id: b.id, index, where: b.where, source: b.source, sourceLabel: SOURCE_LABEL[b.source], group: groupOf(b.id), chars: b.text.length,
-      cache, ...(cache ? { cacheNo: ++cacheNo } : {}), adult: isAdultBlock(b.id), text: b.text,
+      cache, ...(no !== undefined ? { cacheNo: no, cacheLabel: no === 0 ? '場景' : no === 1 ? '①' : '②' } : {}), layer,
+      ...(layer === 'scene' && kept.has(b.id) ? { scene: kept.get(b.id)! } : {}),
+      ...(kind ? { sceneKind: kind, sceneKindLabel: SCENE_BLOCK_LABEL[kind] } : {}),
+      adult: isAdultBlock(b.id), text: b.text,
     }
   })
   const lore: PreviewLoreRow[] = p.composed.lore.map((h: LoreHit): PreviewLoreRow => {
@@ -185,7 +233,11 @@ export function previewView(
   ]
   const system = rows.filter((r) => r.where === 'system').reduce((n, r) => n + r.chars, 0)
   const messages = rows.filter((r) => r.where === 'messages').reduce((n, r) => n + r.chars, 0)
-  return { task: p.task, target: p.target, adult: p.adult, rows, lore, groups, budgets, chars: { system, messages, total: system + messages }, hard: p.hard }
+  const loreOff = o.loreOff === true
+  return {
+    task: p.task, target: p.target, adult: p.adult, rows, sceneRebuilt: p.composed.scene?.rebuilt === true, loreOff, ...(loreOff ? { loreOffLabel: LORE_OFF_LABEL } : {}),
+    lore, groups, budgets, chars: { system, messages, total: system + messages }, hard: p.hard,
+  }
 }
 
 /** 預覽時查沒送出去的世界書條目的原文字數：從內容登錄表讀 lore_entry 的 content（沒有就是 undefined）。 */
@@ -216,7 +268,9 @@ function maxCharsOf(game: Game, p: PromptPreview, promptset: unknown): number | 
 export function buildPreview(game: Game, task: string, input: unknown, opts: PromptRunOpts = {}): PreviewView & { preview: PromptPreview } {
   const preview = game.prompts.preview(task, input, opts)
   const maxChars = maxCharsOf(game, preview, opts.promptset)
-  return { ...previewView(preview, { loreChars: loreCharsOf(game), ...(maxChars !== undefined ? { maxChars } : {}) }), preview }
+  const set: unknown = opts.promptset === undefined ? game.prompts.promptset : opts.promptset
+  const loreOff = !taskLoreOf(set, preview.target, { defaults: game.prompts.defaults }).on
+  return { ...previewView(preview, { loreChars: loreCharsOf(game), loreOff, ...(maxChars !== undefined ? { maxChars } : {}) }), preview }
 }
 
 /** 預覽看得出來的問題（只提醒）：城市常駐與世界書各段超過預算、有條目因為超出預算沒送。 */
