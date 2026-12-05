@@ -348,6 +348,13 @@ class LearnConditions(unittest.TestCase):
             self.assertEqual(r['insight'], r['tier'] * ns.DEFAULT_INSIGHT_PER_TIER, nm)
         self.assertFalse(any('insight' in e for e in self.r['entries']))
 
+    def test_imp29_counts(self):
+        # IMP-29：設計書改成引擎的詞之後：64 筆、requires 42、assumption 0、no-key 只剩「換成你喜歡的」
+        self.assertEqual(len(self.r['entries']), 64)
+        self.assertEqual(sum(1 for e in self.r['entries'] if 'requires' in e), 42)
+        self.assertEqual([u for u in self.r['unresolved'] if u['class'] == 'assumption'], [])
+        self.assertEqual([u['id'] for u in self.r['unresolved'] if u['class'] == 'no-key'], ['nt_costume_your_style_4'])
+
     def test_no_hold_from_requires(self):
         self.assertEqual([u for u in self.r['unresolved'] if u['hold']], [])
 

@@ -1571,11 +1571,6 @@ export class BattleRun implements BattleView {
     return true
   }
 
-  /** 即將退出：問 out.before 有沒有人擋下。擋下回傳 true；因為生命歸零而來的（how 是 down），生命拉回至少 1。 */
-  private outPrevented(u: BattleUnit, how: string, by?: BattleUnit): boolean {
-    return this.outAsk(u, how, by) === null
-  }
-
   /**
    * 即將退出：問 out.before。擋下（out.prevent）回傳 null（因為生命歸零而來的，生命拉回至少 1）；沒擋回傳實際的退出方式：
    * 處理函式把 out.as 設成另一種退出方式（M7-skill-mech-a K7，還不准睡：網內倒下改成拔線 jacked_out）就照它退出，沒設是原本的 how。

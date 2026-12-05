@@ -307,7 +307,7 @@ export function runEffects(run: BattleRun, list: readonly Record<string, unknown
  * 沒有發生的一擊（aborted：卡彈、被取消、攻擊的人在反應裡倒下、目標已經不在）既沒有命中也沒有失手：
  * hit、crit、downed 留 undefined（`if: miss` 不成立，`if: hit` 也不成立），dealt 是 0，另外標 last.aborted；上一筆留下的結果一併清掉。
  */
-export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' | 'crit' | 'downed' | 'dealt' | 'aborted' | 'guard'>): void {
+export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' | 'crit' | 'downed' | 'dealt' | 'aborted' | 'guard' | 'overloaded'>): void {
   // 被護衛擋下的一擊（M7-DD7）：記下換了誰，同一串後面 who: target 的效果改落在挨打的人身上
   if (r.guard) last.swap = { ...r.guard }
   if (r.aborted) {
@@ -315,6 +315,7 @@ export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' |
     delete last.crit
     delete last.downed
     last.dealt = 0
+    last.overloaded = false
     last.aborted = true
     return
   }
@@ -323,4 +324,6 @@ export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' |
   last.crit = r.crit
   last.downed = r.downed
   last.dealt = r.dealt
+  // 這一擊讓目標過載了（M7-skill-mech-a K10；黑冰的 if: overloaded）
+  last.overloaded = !!r.overloaded
 }
