@@ -56,7 +56,7 @@ const entryProblems = (e: unknown): string[] => {
   return p
 }
 
-interface AddEvent { event: string; heat: number; report: string }
+interface AddEvent { event: string; heat: number; report: string; value?: number | string }
 
 export function installOps(k: Kernel): void {
   k.changes.register<Change & { session: Session }>({
@@ -77,7 +77,8 @@ export function installOps(k: Kernel): void {
     validate: (s, c) => {
       const p: string[] = []
       if (!readLive(s).session) return [NO_SESSION]
-      if (!Array.isArray(c.events) || c.events.length === 0 || c.events.some((e) => !isRecord(e) || !isText(e.event) || !isSafeInt(e.heat) || e.heat < 0)) p.push('events 要是事件的陣列 [{ event, heat, report }]')
+      if (!Array.isArray(c.events) || c.events.length === 0 || c.events.some((e) => !isRecord(e) || !isText(e.event) || !isSafeInt(e.heat) || e.heat < 0)) p.push('events 要是事件的陣列 [{ event, heat, report, value? }]')
+      else if (c.events.some((e) => e.value !== undefined && !isSafeInt(e.value) && !isText(e.value))) p.push('events 的 value 要是整數（帶數值的事件）或字（帶結果的事件）')
       if (!isSafeInt(c.heat) || c.heat < 0) p.push('heat 要是 0 以上的整數')
       if (!isSafeInt(c.tips) || c.tips < 0) p.push('tips 要是 0 以上的整數')
       return p
@@ -87,6 +88,9 @@ export function installOps(k: Kernel): void {
       const keep = liveRules(k).highlight_keep
       for (const e of c.events) {
         ses.counts[e.event] = (ses.counts[e.event] ?? 0) + 1
+        // 帶數值的記最高值、帶結果的另外數那個結果（M7-engine-followups-4；model.ts 的 PEAK_EVENTS、RESULT_VALUES）
+        if (typeof e.value === 'number') ses.peak = { ...ses.peak, [e.event]: Math.max(ses.peak?.[e.event] ?? e.value, e.value) }
+        else if (typeof e.value === 'string') ses.counts[`${e.event}:${e.value}`] = (ses.counts[`${e.event}:${e.value}`] ?? 0) + 1
         if (e.heat > 0) {
           ses.from[e.event] = (ses.from[e.event] ?? 0) + e.heat
           ses.highlights.push({ event: e.event, heat: e.heat, report: e.report } satisfies Highlight)

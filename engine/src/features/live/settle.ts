@@ -67,7 +67,7 @@ export function tapePeople(state: GameState, s: Pick<Session, 'host'>, extra: re
 export function settleSession(k: Kernel, state: GameState, s: Session, o: SettleOpts): Settlement {
   const rules = liveRules(k)
   const num = o.numbers ?? state
-  const goals = s.goals.map((g): GoalRow => ({ ...g, done: goalMet(g.check, s.counts) && !(o.early && capOnly(g.check)) }))
+  const goals = s.goals.map((g): GoalRow => ({ ...g, done: goalMet(g.check, s.counts, s.peak) && !(o.early && capOnly(g.check)) }))
   const done = goals.filter((g) => g.done)
   const heat = s.heat + done.reduce((n, g) => n + g.heat, 0)
   const goalTips = done.reduce((n, g) => n + g.tip, 0)

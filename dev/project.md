@@ -18,6 +18,7 @@
 - 內容資料一律用測試自帶的最小假資料；`engine/data/` 裡的內容類是暫定示意資料，不再匯入新內容，正式內容等潤色後經世界編輯器匯入（docs/plan/PLAN.md 第 1 節）。規則表照常。
 - 分工與模型（使用者；2026-12-03 改分析用 opus）：**分析與設計（cpp-architect）用 opus、xhigh** → **改程式（cpp-feature／cpp-ui／cpp-data）用 sonnet** → **程式審查與業務邏輯審查（cpp-reviewer）用 opus** → 白箱、邊界（cpp-tester-whitebox／boundary）用 opus，較簡單的測試（探針 sonnet、冒煙 haiku）照各代理的設定 → 總指揮是主 session。**派工時不要用 model 參數蓋掉代理 frontmatter 的模型**（.claude/agents/*.md 是依據）；只有改文件的 general-purpose 指定 sonnet。
 - 額度（2026-11-22）：cpp-architect 只做設計——新的掛點與格式、ADR、拆工單；照說明改程式的修正一律派 cpp-feature／cpp-ui（sonnet）。改文件派 general-purpose 時指定 sonnet。同時最多四個子代理（使用者 2026-12-05 從兩個調成四個）：M7 收尾兩個、匯入兩個各自用；兩邊不同時改同一個檔，`ui/src/stores/engine.ts` 一次只給一張單改。
+- **原文沒有的玩家可見文字**（使用者 2026-12-05）：簡介、名稱、說明這類，我們只寫個大概（不必精修），交給玩家自己的 AI 在遊戲裡依情況潤色；不為了措辭來回請使用者審。
 - **舊存檔**（使用者 2026-12-05）：匯入做完、白箱測試跑完之前，不用考慮舊存檔相容，改了存檔格式或 id 不寫遷移、不補舊存檔的測試；之後以「存檔轉移」的方式統一兼容。
 - 總指揮是主 session（不用 `claude --agent cpp-lead` 啟動），照 `.claude/agents/cpp-lead.md` 的分派規則把工作交給各個 cpp- 子代理。
 - 程式分兩塊：`engine/`（純 TypeScript，不 import Vue 或任何瀏覽器 API，自己帶 vitest）與 `ui/`（Vue 3＋Pinia＋Vite，第四版的互動介面）。`ui/` 的 store 包住引擎：呼叫引擎的動作、拿回報告、把狀態交給畫面。

@@ -9,14 +9,23 @@
 //   副本：commission.milestone → stage_done；commission.branch → branch
 //   成人場景：scene.act → scene_act（玩家按「等著」的那一步不算；被視窗換掉的行動照換了之後的算一次，不多算）；scene.end → scene_end
 //   一趟網內的行程（迷宮館、簾後館、一般的子網；M5-live-houses）：netrun.descend → layer_done；裡面的戰鬥照戰鬥的算
+//   M7-engine-followups-4 第 1 項（import-plan L5；報告裡已經有資料、不用新掛點的六種）：
+//     lethal_down（戰鬥：tag down 而且 how 是 down——血量歸零被打倒，不是昏過去、被制伏——退出的是敵方）
+//     fake_card_played（輿論戰：opinion.play 那一拍的 data.fake）、opinion_cell_lost（opinion.foe.capture 而且 from 是 you、沒被擋）
+//     opinion_result（opinion.result 那一拍，value 是 outcome：major、minor、draw、lost）
+//     alert_reach、trace_reach（任何一份草稿裡警戒、追蹤度的量表變更，照順序套出來的值超過這一場到過的最高值時記一次，value 是新的最高值）
+//     輿論戰的只看 action 是 opinion.* 的草稿（別的報告重述那幾拍不算）
 // 成人時段直播接單人場景進行中（Session.scene 是 on；V66）：場景裡的行動照成人模板（st_adult）加熱度，同樣最多 adult_cap。
 // 單位在哪一邊先查 state.battle，查不到（這一步才進場的）用單位 id 的開頭（a 是我方、f 是敵方）。
 // 數不出來的：「有人只剩一口氣」（MEDIA 1.2 的戰鬥亮點）——現在沒有這種標籤。
 
 import type { Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { isRecord } from '../../core'
-import type { LiveEvent, LiveRules, TemplateEntry } from './model'
-import { isText, liveRules, liveSession, templateById, templateFor } from './model'
+import { isRecord, nextMeterValue } from '../../core'
+import type { LiveEvent, LiveRules, Session, TemplateEntry } from './model'
+import { PEAK_EVENTS, PEAK_METER, RESULT_VALUES, isText, liveRules, liveSession, templateById, templateFor } from './model'
+
+/** 一個事件，帶數值或結果的另外帶 value。 */
+export interface EventHit { event: LiveEvent; value?: number | string }
 
 const sideOf = (state: GameState, id: unknown): 'ally' | 'foe' | undefined => {
   if (!isText(id)) return undefined
@@ -36,6 +45,7 @@ function battleEvents(state: GameState, beats: readonly TimelineBeat[]): LiveEve
         const side = d.side === 'foe' || d.side === 'ally' ? d.side : sideOf(state, d.target)
         if (side === 'foe') out.push('foe_down')
         else if (side === 'ally') out.push('ally_down')
+        if (side === 'foe' && b.tag === 'down' && d.how === 'down') out.push('lethal_down')
         break
       }
       case 'battle.end':
@@ -48,9 +58,22 @@ function battleEvents(state: GameState, beats: readonly TimelineBeat[]): LiveEve
   return out
 }
 
-/** 這一份草稿有哪些事件（照出現的順序）。純函式。 */
+/** 輿論戰的幾拍（只看 action 是 opinion.* 的草稿）。opinion_result 帶結果，由 eventHits 補 value。 */
+function opinionEvents(beats: readonly TimelineBeat[]): EventHit[] {
+  const out: EventHit[] = []
+  for (const b of beats) {
+    const d = isRecord(b.data) ? b.data : {}
+    if (b.tag === 'opinion.play' && d.fake === true) out.push({ event: 'fake_card_played' })
+    else if (b.tag === 'opinion.foe.capture' && d.from === 'you' && d.blocked !== true) out.push({ event: 'opinion_cell_lost' })
+    else if (b.tag === 'opinion.result' && RESULT_VALUES.opinion_result!.includes(d.outcome as string)) out.push({ event: 'opinion_result', value: d.outcome as string })
+  }
+  return out
+}
+
+/** 這一份草稿有哪些事件（照出現的順序；不含帶數值的，那要看量表，見 eventHits）。純函式。 */
 export function eventsOf(state: GameState, draft: Pick<ReportDraft, 'action' | 'timeline'>): LiveEvent[] {
   const action = draft.action ?? ''
+  if (action.startsWith('opinion.')) return opinionEvents(draft.timeline).map((h) => h.event)
   if (action.startsWith('battle.')) return action === 'battle.end' || action === 'battle.abort' ? [] : battleEvents(state, draft.timeline)
   if (action === 'netrun.descend') return ['layer_done']
   if (action === 'commission.milestone') return ['stage_done']
@@ -58,6 +81,38 @@ export function eventsOf(state: GameState, draft: Pick<ReportDraft, 'action' | '
   if (action === 'scene.act') return draft.timeline.some((b) => b.tag === 'end_turn') ? [] : ['scene_act']
   if (action === 'scene.end') return ['scene_end']
   return []
+}
+
+/**
+ * 帶數值的事件（警戒、追蹤度升到新高）：草稿裡這兩種量表的變更照順序套出來（範圍與下限照量表；nextMeterValue），
+ * 比這一場到過的最高值高就記一次，value 是新的最高值。有好幾個鍵（好幾張地圖）的取最高的。沒有定義這種量表（那個功能沒裝）的不算。
+ */
+export function peakHits(k: Pick<Kernel, 'meters'>, state: GameState, changes: readonly Change[], peak: Session['peak'] | undefined): EventHit[] {
+  const out: EventHit[] = []
+  for (const event of PEAK_EVENTS) {
+    const def = k.meters.get(PEAK_METER[event]!)
+    if (!def) continue
+    const now: Record<string, number> = {}
+    let top: number | undefined
+    for (const c of changes) {
+      if (c.op !== 'meter' || c.kind !== def.kind || typeof c.key !== 'string') continue
+      const key = c.key
+      const scratch = { ...state, meters: { ...state.meters, [def.kind]: { ...state.meters[def.kind], ...now } } } as GameState
+      const after = nextMeterValue(k.meters, scratch, def, key, { ...(typeof c.delta === 'number' ? { delta: c.delta } : {}), ...(typeof c.set === 'number' ? { set: c.set } : {}) })
+      now[key] = after
+      top = top === undefined ? after : Math.max(top, after)
+    }
+    const before = peak?.[event]
+    if (top !== undefined && (before === undefined || top > before)) out.push({ event, value: top })
+  }
+  return out
+}
+
+/** 這一份草稿的事件連同 value（給 report.before；eventsOf 加上輿論戰的結果與帶數值的）。 */
+export function eventHits(k: Pick<Kernel, 'meters'>, state: GameState, draft: Pick<ReportDraft, 'action' | 'timeline' | 'changes'>, peak?: Session['peak']): EventHit[] {
+  const action = draft.action ?? ''
+  const plain: EventHit[] = action.startsWith('opinion.') ? opinionEvents(draft.timeline) : eventsOf(state, draft).map((event) => ({ event }))
+  return [...plain, ...peakHits(k, state, draft.changes, peak)]
 }
 
 /** 這種事件在這個模板的上限（沒寫的不設；成人直播的 scene_act 沒寫用規則的 adult_cap）。 */
@@ -90,19 +145,19 @@ export function onReportBefore(k: Kernel, state: GameState, draft: ReportDraft):
   const out: Change[] = []
   // 這一份已經把直播收掉了（宿主結束）：事件不再算，不然變更接在收播後面會沒有這一場可以加
   if (!draft.changes.some((c) => c.op === 'live.close' || c.op === 'live.open')) {
-    const events = eventsOf(state, draft)
+    const events = eventHits(k, state, draft, ses.peak)
     if (events.length > 0) {
       const rules = liveRules(k)
       const heatOf = new Map(tpl.highlights.map((h) => [h.event, h.heat]))
       const added: Record<string, number> = {}
       const report = `r${state.seq.report + 1}`
       let heat = 0
-      const list = events.map((event) => {
+      const list = events.map(({ event, value }) => {
         const room = capOf(tpl, rules, event) - (ses.from[event] ?? 0) - (added[event] ?? 0)
         const give = Math.max(0, Math.min(heatOf.get(event) ?? 0, room))
         added[event] = (added[event] ?? 0) + give
         heat += give
-        return { event, heat: give, report }
+        return { event, heat: give, report, ...(value !== undefined ? { value } : {}) }
       })
       out.push({ op: 'live.add', events: list, heat, tips: heat * rules.heat_tips })
     }

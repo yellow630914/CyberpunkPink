@@ -28,12 +28,26 @@ export const GOAL_EXTRA_STAT = 'live_goal_extra'
 export const RECORD_QUALITY_STAT = 'live_record_quality'
 
 /** 事件的名字（模板與目標的 event）：封閉清單，從報告的 action 與每一拍的標籤對出來（events.ts）。 */
-export const EVENTS = ['crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end', 'layer_done'] as const
+export const EVENTS = [
+  'crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end', 'layer_done',
+  // M7-engine-followups-4 第 1 項（import-plan L5）：報告裡已經有資料的六種
+  'lethal_down', 'alert_reach', 'trace_reach', 'opinion_result', 'fake_card_played', 'opinion_cell_lost',
+] as const
 export type LiveEvent = (typeof EVENTS)[number]
 export const EVENT_NAME: Record<LiveEvent, string> = {
   crit: '打出要害', overload_foe: '敵人過載', foe_down: '打倒敵人', ally_down: '隊友倒下', battle_won: '戰鬥打贏', battle_lost: '戰鬥打輸',
   stage_done: '過了一個階段', branch: '做了一次分支的選擇', scene_act: '場景裡的一個行動', scene_end: '場景結束', layer_done: '過了一層',
+  lethal_down: '用實彈打倒敵人', alert_reach: '警戒升到新高', trace_reach: '追蹤度升到新高', opinion_result: '輿論戰分出結果', fake_card_played: '打出假料', opinion_cell_lost: '輿論戰被搶走一格',
 }
+/**
+ * 帶數值的事件（到過的最高值；Session.peak）：每次升到新高記一次，value 是新的最高值。目標的 check.value 是門檻：到過這個值以上算一次（check 沒寫次數是「至少一次」）。
+ * 例：goal_alert_under_60 是 { event: alert_reach, value: 60, count_max: 0 }（整趟警戒沒有到 60）。
+ */
+export const PEAK_EVENTS: readonly LiveEvent[] = ['alert_reach', 'trace_reach']
+/** 帶結果的事件：value 是結果的字（每一種另外記次數，counts 的鍵是「事件:結果」）。目標的 check.value 是要的結果。 */
+export const RESULT_VALUES: Partial<Record<LiveEvent, readonly string[]>> = { opinion_result: ['major', 'minor', 'draw', 'lost'] }
+/** 帶數值的事件對到哪一種量表（events.ts 從草稿裡的量表變更算新高） */
+export const PEAK_METER: Partial<Record<LiveEvent, string>> = { alert_reach: 'alert', trace_reach: 'trace' }
 
 export const SCOPES = ['combat', 'commission', 'adult'] as const
 export type Scope = (typeof SCOPES)[number]
@@ -274,7 +288,11 @@ export const templateById = (k: Pick<Kernel, 'content'>, id: string): TemplateEn
 
 // ---- 直播目標 ----
 
-export interface GoalCheck { event: string; count_min?: number; count_max?: number }
+/**
+ * 目標的條件：event 發生的次數在 count_min～count_max 裡（兩個都沒寫是「至少一次」）。
+ * value（M7-engine-followups-4）：帶數值的事件（PEAK_EVENTS）是門檻，次數是「到過門檻以上」的 0 或 1；帶結果的事件（RESULT_VALUES）是要的結果，次數只數這個結果。
+ */
+export interface GoalCheck { event: string; count_min?: number; count_max?: number; value?: number | string }
 
 export interface GoalEntry {
   id: string
@@ -293,12 +311,12 @@ export function goalProblems(e: Record<string, unknown>): string[] {
   if (!isText(e.text)) p.push('text 要是目標的一句話')
   if (!Array.isArray(e.scope) || e.scope.length === 0 || !e.scope.every((s) => (SCOPES as readonly unknown[]).includes(s))) p.push(`scope 要是 ${SCOPES.join('、')} 的陣列（至少一個）`)
   const c = e.check
-  if (!isRecord(c)) p.push('check 要是 { event, count_min?, count_max? }')
+  if (!isRecord(c)) p.push('check 要是 { event, count_min?, count_max?, value? }')
   else {
     if (!(EVENTS as readonly unknown[]).includes(c.event)) p.push(`check.event 要是 ${EVENTS.join('、')} 其中一個`)
     for (const f of ['count_min', 'count_max'] as const) if (c[f] !== undefined && !(isSafeInt(c[f]) && (c[f] as number) >= 0)) p.push(`check.${f} 要是 0 以上的整數`)
-    if (c.count_min === undefined && c.count_max === undefined) p.push('check 要寫 count_min 或 count_max（至少一個）')
     if (isSafeInt(c.count_min) && isSafeInt(c.count_max) && c.count_min > c.count_max) p.push('check.count_min 不能大於 count_max')
+    p.push(...checkValueProblems(c.event, c.value))
   }
   if (e.heat !== undefined && !(isSafeInt(e.heat) && e.heat >= 0 && e.heat <= 100)) p.push('heat 要是 0～100 的整數')
   if (e.tip_per_grade !== undefined && !(isSafeInt(e.tip_per_grade) && e.tip_per_grade >= 0 && e.tip_per_grade <= 1_000_000)) p.push('tip_per_grade 要是 0 以上的整數')
@@ -306,21 +324,38 @@ export function goalProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
+/** check.value 合不合這個事件：帶數值的事件要寫整數門檻，帶結果的事件可以寫結果的字，其餘的不能寫。 */
+function checkValueProblems(event: unknown, value: unknown): string[] {
+  const ev = event as LiveEvent
+  if (PEAK_EVENTS.includes(ev)) return isSafeInt(value) ? [] : [`check.value 要是整數（${EVENT_NAME[ev]}的門檻：到過這個值以上算一次）`]
+  const results = RESULT_VALUES[ev]
+  if (results) return value === undefined || results.includes(value as string) ? [] : [`check.value 要是 ${results.join('、')} 其中一個（沒寫是任何結果）`]
+  return value === undefined ? [] : ['check.value 只有帶數值或帶結果的事件能寫（alert_reach、trace_reach、opinion_result）']
+}
+
 export function readGoal(e: ContentEntry): GoalEntry | null {
   if (goalProblems(e).length > 0) return null
   const c = e.check as Record<string, unknown>
   return {
     id: e.id, text: e.text as string, scope: [...(e.scope as Scope[])],
-    check: { event: c.event as string, ...(c.count_min !== undefined ? { count_min: c.count_min as number } : {}), ...(c.count_max !== undefined ? { count_max: c.count_max as number } : {}) },
+    check: readCheck(c)!,
     ...(e.heat !== undefined ? { heat: e.heat as number } : {}), ...(e.tip_per_grade !== undefined ? { tip_per_grade: e.tip_per_grade as number } : {}),
     ...(typeof e.channel === 'string' ? { channel: e.channel } : {}),
   }
 }
 
-/** 一條目標在這些次數下達成了嗎。 */
-export const goalMet = (check: GoalCheck, counts: Record<string, number>): boolean => {
-  const n = own(counts, check.event) ? counts[check.event]! : 0
-  return (check.count_min === undefined || n >= check.count_min) && (check.count_max === undefined || n <= check.count_max)
+/** 目標數的次數：帶數值的是「到過門檻以上」的 0 或 1（peak 是 Session.peak），帶結果的只數那個結果，其餘照 counts。 */
+export const goalCount = (check: GoalCheck, counts: Record<string, number>, peak: Record<string, number> = {}): number => {
+  if (typeof check.value === 'number') return own(peak, check.event) && peak[check.event]! >= check.value ? 1 : 0
+  const key = typeof check.value === 'string' ? `${check.event}:${check.value}` : check.event
+  return own(counts, key) ? counts[key]! : 0
+}
+
+/** 一條目標在這些次數下達成了嗎（次數兩個都沒寫是「至少一次」）。 */
+export const goalMet = (check: GoalCheck, counts: Record<string, number>, peak: Record<string, number> = {}): boolean => {
+  const n = goalCount(check, counts, peak)
+  const min = check.count_min ?? (check.count_max === undefined ? 1 : undefined)
+  return (min === undefined || n >= min) && (check.count_max === undefined || n <= check.count_max)
 }
 
 /** 只有「最多幾次」的目標（沒打完之前都還是可能成立，提早收播不算它達成）。 */
@@ -372,6 +407,8 @@ export interface Session {
   counts: Record<string, number>
   /** 每一種事件已經給了多少熱度（max_from 的上限用它算；亮點清單會被截短，不能拿來加） */
   from: Record<string, number>
+  /** 帶數值的事件到過的最高值（PEAK_EVENTS；M7-engine-followups-4）。沒有發生過的不寫；整份都沒有就不寫 */
+  peak?: Record<string, number>
   /** 目前為止的打賞（= 熱度 × 每點熱度的打賞；達成的目標另外在收播時加） */
   tips: number
   secret?: true
@@ -453,9 +490,18 @@ const numRecord = (v: unknown): Record<string, number> => {
   return out
 }
 
+/** 帶數值的事件的最高值（可以是負的：追蹤度從 −30 起）；沒有就是 undefined。 */
+export const readPeak = (v: unknown): Record<string, number> | undefined => {
+  if (!isRecord(v)) return undefined
+  const out: Record<string, number> = {}
+  for (const [key, n] of Object.entries(v)) if (own(v, key) && key !== '__proto__' && isSafeInt(n)) out[key] = n
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 const readCheck = (v: unknown): GoalCheck | null => {
   if (!isRecord(v) || !isText(v.event)) return null
-  return { event: v.event, ...(isSafeInt(v.count_min) ? { count_min: v.count_min } : {}), ...(isSafeInt(v.count_max) ? { count_max: v.count_max } : {}) }
+  const value = isSafeInt(v.value) || isText(v.value) ? v.value : undefined
+  return { event: v.event, ...(isSafeInt(v.count_min) ? { count_min: v.count_min } : {}), ...(isSafeInt(v.count_max) ? { count_max: v.count_max } : {}), ...(value !== undefined ? { value } : {}) }
 }
 
 const readGoalRow = (v: unknown): GoalRow | null => {
@@ -481,7 +527,7 @@ function readSession(v: unknown): Session | null {
     id: v.id, mode: v.mode as Mode, template: v.template, ...(host ? { host } : {}), by: v.by, where: isRecord(v.where) ? (JSON.parse(JSON.stringify(v.where)) as ReportLocation) : {},
     heat: nat(v.heat), goals: (Array.isArray(v.goals) ? v.goals : []).map(readGoalRow).filter((g): g is GoalRow => g !== null),
     highlights: (Array.isArray(v.highlights) ? v.highlights : []).flatMap((h): Highlight[] => (isRecord(h) && isText(h.event) && isSafeInt(h.heat) ? [{ event: h.event, heat: h.heat, report: typeof h.report === 'string' ? h.report : '' }] : [])),
-    counts: numRecord(v.counts), from: numRecord(v.from), tips: nat(v.tips),
+    counts: numRecord(v.counts), from: numRecord(v.from), tips: nat(v.tips), ...(readPeak(v.peak) ? { peak: readPeak(v.peak)! } : {}),
     ...(v.secret === true ? { secret: true as const } : {}), ...(house ? { house } : {}),
     ...(finite(v.district_mult) && v.district_mult > 0 ? { district_mult: v.district_mult } : {}),
     ...(isText(v.faction) ? { faction: v.faction } : {}), ...(isSafeInt(v.grade) && v.grade >= 1 ? { grade: v.grade } : {}),

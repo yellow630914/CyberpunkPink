@@ -2818,3 +2818,25 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2067 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
 | 2068 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
 | 2069 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
+
+## M7-log-ui-2（日誌的封存介面、日誌的數字、用量、位置切片照 id；dev/work/M7-log-ui-2.md）
+
+不變式號碼 2095～2108（2109 保留）。測試在 `ui/tests/log/M7-log-ui-2.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2095 | **設定「完整保留最近幾則日誌」**：預設 200、改了馬上設進引擎（引擎夾 50～5000）、存在這台機器、壞值讀回來夾回、每個新建的 Game 都再設一次 | M7-log-memory 第四節 1；M7-plan 9.32 ES | `ui/tests/log/M7-log-ui-2.test.ts`「ES 設定」 |
+| 2096 | **讀檔之後設定照樣在引擎裡**（`load` 之後 `logKeepNow()` 還是設定的值） | 同上 | 同上 |
+| 2097 | **EZ 設定**：一次畫幾則、每次多載幾則預設 30、範圍 10～200（`normalizePage`）、「顯示」頁與保留數放在一起；`shownAfterLoad` 的 more 讀設定 | M7-plan 9.34 EZ | 同上「EZ 設定」 |
+| 2098 | **`archiveRows`**：新的在前、帶時間、地點、簡述、玩家那一句、正文段落、思考、未過檢查的原因、成人、收回、用量；沒有變更；沒有正文畫簡述 | M7-log-memory 第四節 2 | 同上「ES 封存的紀錄」 |
+| 2099 | **封存的過濾和日誌一樣**（`LOG_HIDDEN_ACTIONS`：game.new、ui.money、ui.time、grid.move、text.fill、guide.mark） | 同上 | 同上 |
+| 2100 | **store 的 `archived`／`archivedRows`／`usage`**：讀 `game.logArchive()`、`logUsage()`；剛開局空的／0；讀進有封存的存檔就有 | 同上 | 同上 |
+| 2101 | **封存接在完整紀錄之後**：完整的還有沒畫的不接；畫完才接，標題帶總數、「載入封存的紀錄」按鈕標 `data-judge-free`；newTop 在最後、newBottom 在最前；只有主畫面接 | 同上 | 同上 |
+| 2102 | **封存的一則只畫文字**：時間、地點、簡述、玩家那一句、正文、思考、標記都在；沒有插圖／續寫／重寫操作、變更列表；插圖只照引擎的 `scenesOf` 畫已有的 | 同上 | 同上 |
+| 2103 | **用量**：`usage.total` 剛開局四種 0；設定「AI 開關」頁一行本局存檔記得到的用量並註明完整的帳在 AI 工坊；讀進有用量的存檔合計照引擎 | M7-log-memory 第四節 3 | 同上「ES 用量」 |
+| 2104 | **等摘要標記**：`merged` 有值且字還是「合併 N 筆：」開頭才標 | M7-log-memory 第四節 4 | 同上「等摘要」 |
+| 2105 | **位置切片照 id**：engine store 與 HolderPanel 不再用 `reports.slice(before)`；記 `latestReportId()`、用 `reportsAfter` 取 | M7-log-memory 第四節 5；dev/adr/0034 | 同上「位置切片照 id」 |
+| 2106 | **`reportsAfter`**：取那一則之後的；前面報告被封存位置變了照樣對；沒有報告全算；找不到回空 | 同上 | 同上 |
+| 2107 | **介面不寫規則**：新元件與 `logWindow.ts` 不寫死色碼、不算 token、不自己夾保留數（引擎的 `logKeepOf`） | dev/project.md | 同上「介面只編排」 |
+| 2108 | **舊的 M7-log-ui 行為不變**：載入更早的紀錄、換局回最新一頁、只問畫出來的插圖（測試改成讀設定的頁數） | M7-log-ui | `ui/tests/log/M7-log-ui.test.ts` |
+| 2109 | （保留給 M7-log-ui-2 的後續，還沒用） | — | — |

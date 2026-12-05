@@ -81,7 +81,7 @@ export function liveView(k: Kernel, state: GameState): LiveView {
   const subsNow = meterOf(k, state, 'subs')
   const v = viewersFrom(rules, subsNow, s.heat, viewsMultOf(s))
   const goals = s.goals.map((g): LiveGoalView => {
-    const met = goalMet(g.check, s.counts)
+    const met = goalMet(g.check, s.counts, s.peak)
     return { id: g.id, text: g.text, heat: g.heat, tip: g.tip, met, settled: capOnly(g.check) ? false : met, check: { ...g.check } }
   })
   const done = goals.filter((g) => g.met && !capOnly(g.check))
