@@ -1,0 +1,62 @@
+{
+  "of": "effect",
+  "kind": "contract_rule",
+  "label": "加減契約的規矩",
+  "help": "加一條或拿掉一條規矩。npc 寫了是主角持有的他那一份，沒寫是主角身上的；add 沒寫 rule 是持約人加宵禁 22:00，remove 沒寫 rule 拿掉最後加的那一條。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-engine-H.md；欄位照 engine/src/features/contract/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "op": {
+      "type": "string",
+      "enum": [
+        "add",
+        "remove"
+      ],
+      "x-cpp": {
+        "label": "加或拿掉",
+        "labels": {
+          "add": "加一條",
+          "remove": "拿掉一條"
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "x-cpp": {
+        "label": "規矩",
+        "help": "{ kind: zone／curfew／dress, value, wearing? }；拿掉時 value 可以不寫。指定的服裝（dress）不收，要在簽約時給。"
+      }
+    },
+    "npc": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "契約人",
+        "ref": "npc",
+        "help": "主角持有的那個人；沒寫是主角身上那一份。"
+      }
+    }
+  },
+  "required": [
+    "op"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "contract_rule",
+      "op": "add"
+    },
+    {
+      "kind": "contract_rule",
+      "op": "add",
+      "rule": {
+        "kind": "curfew",
+        "value": 23
+      }
+    },
+    {
+      "kind": "contract_rule",
+      "op": "remove"
+    }
+  ]
+}

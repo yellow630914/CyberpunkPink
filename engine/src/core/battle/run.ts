@@ -16,10 +16,11 @@ import { clone } from '../util/clone'
 import { hullInitProblems, hullPatchProblems } from '../state/coreChanges'
 import { BattleBlocked } from './act'
 import { amount, runEffects } from './effects'
-import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
+import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hostileSide, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleEffectNumbers, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
 import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusSave, StatusTriggerOn, StatusTurnStart, StatusUntil } from './rules'
-import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stackMult, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
+import { IGNORE_GUARD, isAreaStrike, targetBlocks } from './targeting'
+import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_BREAK_ATTACK, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stackMult, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
 
@@ -147,6 +148,11 @@ export interface AttackResult {
   negated?: boolean
   /** 這一擊被 attack.before 的處理函式取消了（opts.cancel），值是那一句話；同時 aborted 也是 true */
   cancelled?: string
+  /**
+   * 這一擊被護衛擋下（M7-DD7）：from 是原本的目標（帶著 guard 狀態的人，沒有受影響），to 是替他挨這一擊的人；這份結果是 to 的。
+   * attack.after 的 target 是 to。效果的 ctx.last 記下它（BattleEffectLast.swap），同一串後面 who: target 的效果改落在 to 身上
+   */
+  guard?: { from: string; to: string }
 }
 
 /** run.damage 的選項（攻擊帶過來的，與效果直接打的） */
@@ -524,7 +530,9 @@ export class BattleRun implements BattleView {
    * 一次攻擊：擲命中 → 要害 → 傷害骰 → 遮蔽受損 → 照傷害類型打在生命或感載上 → 重創 → 推拉。
    * 行動點由行動自己（或核心）扣；彈匣在這裡扣（o.spend，預設 1 格）。
    */
-  attack(attacker: BattleUnit, target: BattleUnit, o: AttackOpts = {}): AttackResult {
+  attack(attacker: BattleUnit, aimedAt: BattleUnit, o: AttackOpts = {}): AttackResult {
+    // 護衛（M7-DD7）會在擲命中之前把目標換成替他挨打的人：target 是實際挨這一擊的人
+    let target = aimedAt
     // 目標是替身（和人重疊的東西自己開火時的攻擊者；反應打回去）：改走 attackOverlay，打的是那一台的耐久（dev/adr/0015 第三節）。
     // 那一台已經被擊落或收走了，這一擊就沒有發生（不會當成打人）
     if (this.isStandIn(target)) {
@@ -549,6 +557,15 @@ export class BattleRun implements BattleView {
     if (opts.cancel !== undefined) return this.cancelStrike(attacker, target, w, opts, { ...none, aborted: true })
     // 攻擊的人在反應裡被打下來了（替身是那一台被擊落或收走）：這一擊沒有發生
     if (this.gone(attacker) || target.out || this.over) return { ...none, aborted: true }
+    // 護衛（M7-DD7）：沒有改打掛著的東西時，帶著 guard 的人被單點攻擊，這一擊改打替他挨打的人（之後的 on_attacked、命中、傷害都是那個人的）
+    let guarded: BattleUnit | undefined
+    if (!(opts.redirect && this.battle.overlays.some((x) => x.id === opts.redirect!.overlay && !x.down))) {
+      const g = this.guardSwap(attacker, target, opts.tags)
+      if (g) {
+        guarded = target
+        target = g
+      }
+    }
     // 被攻擊的人身上狀態的 on_attacked（M7-DD2）：反應之後、擲命中之前；反擊把攻擊的人打下來了，這一擊一樣沒有發生
     if (this.statusReact(target, 'attacked', attacker, opts.tags)) {
       if (this.gone(attacker) || target.out || this.over) return { ...none, aborted: true }
@@ -599,7 +616,7 @@ export class BattleRun implements BattleView {
     }
     const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? (w.traits.includes('melee') ? '攻擊' : '射擊')} ${unitTag(target)}：`
     const ids = { attacker: attacker.id, target: target.id, weapon: w.class }
-    let result: AttackResult = { ...none, hit, crit, natural, total, evade: ev.total, raw: hit ? raw : 0, wound }
+    let result: AttackResult = { ...none, hit, crit, natural, total, evade: ev.total, raw: hit ? raw : 0, wound, ...(guarded ? { guard: { from: guarded.id, to: target.id } } : {}) }
     if (!hit) {
       const blocked = natural !== 1 && ev.cover > 0 && total >= ev.total - ev.cover
       this.say(`${head}${natural === 1 ? '自然 1，失手。' : blocked ? `被${this.mode.coverWord}擋下。` : '沒打中。'}`, 'miss', { ...ids, natural, blocked }, attacker, roll)
@@ -637,6 +654,57 @@ export class BattleRun implements BattleView {
    */
   private endAttackStatuses(attacker: BattleUnit): void {
     for (const st of [...attacker.statuses]) if (st.until.at === 'attack') this.expireStatus(attacker, st.id, false, 1)
+    // 「打出一擊就結束」的（breaks_on: attack；潛行的預設，M7-DD7）
+    this.breakStatuses(attacker, [STATUS_BREAK_ATTACK])
+  }
+
+  /**
+   * 做了某件事就結束的狀態（breaks_on；M7-DD7）：words 是這件事（STATUS_BREAK_ATTACK，或行動的標籤），身上 breaks_on 對到其中一個的整筆結束
+   * （疊了幾層都一起；算自然到期，做 on_end）。carried 給了的話只看那幾筆（行動開始之前就帶著的：這個行動自己給的不算）。
+   * 記一拍「某某的潛行解除了。」（status.end，data { target, status, broken: 對到的字 }）。回傳結束了哪幾個。
+   */
+  breakStatuses(u: BattleUnit, words: readonly string[], carried?: ReadonlySet<BattleStatus>): string[] {
+    const out: string[] = []
+    if (!words.length) return out
+    for (const st of [...u.statuses]) {
+      if (carried && !carried.has(st)) continue
+      const rule = statusRuleOf(this.k.content, st.id)
+      const hit = rule?.breaksOn?.find((w) => words.includes(w))
+      if (!rule || hit === undefined || !u.statuses.includes(st)) continue
+      this.say(`${unitTag(u)} 的${rule.name}解除了。`, 'status.end', { target: u.id, status: st.id, broken: hit })
+      this.expireStatus(u, st.id, true)
+      out.push(st.id)
+    }
+    return out
+  }
+
+  /**
+   * 護衛（M7-DD7，dev/adr/0055）：target 被 attacker 單點攻擊時，替他挨打的人；不轉回傳 undefined。
+   * 照 target 身上的順序，第一筆帶 guard、給的人（by）還在場上（沒退出、站在格子上）、和 target 同一方、不是 target 也不是攻擊的人的狀態。
+   * 不轉：攻擊的人不是 target 的敵方（hostileSide：誤傷、被操控時打自己人不算）、範圍的一擊（AREA_TAG）、攻擊的人帶 immune:guard、target 是替身。
+   * 轉了記一拍「G 擋在 T 前面，替他挨這一擊。」（tag status，data { target, status, guard: G, attacker, charges? }）；寫了 charges 的算一次（用完掉一層，最後一層算到期）。
+   */
+  private guardSwap(attacker: BattleUnit, target: BattleUnit, tags: readonly string[] | undefined): BattleUnit | undefined {
+    if (this.isStandIn(target) || target.side !== hostileSide(attacker) || isAreaStrike(tags) || attacker.tags.includes(IGNORE_GUARD)) return undefined
+    for (const st of target.statuses) {
+      const rule = statusRuleOf(this.k.content, st.id)
+      if (!rule?.guard || !st.by) continue
+      const g = this.battle.units[st.by]
+      if (!g || g.out || g.slot < 1 || g.side !== target.side || g.id === target.id || g.id === attacker.id) continue
+      const left = rule.charges ? rule.charges - (st.used ?? 0) - 1 : undefined
+      const note = left !== undefined && left > 0 ? `（這一層還能再擋 ${left} 次）` : ''
+      this.say(`${unitTag(g)} 擋在 ${unitTag(target)} 前面，替他挨這一擊${note}。`, 'status', { target: target.id, status: st.id, guard: g.id, attacker: attacker.id, ...(left !== undefined ? { charges: left } : {}) }, g)
+      if (rule.charges) {
+        const used = (st.used ?? 0) + 1
+        if (used < rule.charges) st.used = used
+        else {
+          delete st.used
+          this.expireStatus(target, st.id, false, 1)
+        }
+      }
+      return g
+    }
+    return undefined
   }
 
   /**
@@ -2142,7 +2210,8 @@ export class BattleRun implements BattleView {
       for (let guard = 0; guard < 24 && this.exposedQueue.length && !this.over; guard++) {
         const t = this.battle.units[this.exposedQueue.shift()!]
         if (!t || !this.isExposed(t)) continue
-        const watchers = this.battle.order.map((id) => this.battle.units[id]!).filter((w) => w && w.side === otherSide(t.side) && onField(w) && w.watch && !w.statuses.some((s) => s.id === LOSE_TURN))
+        // 潛行的人（M7-DD7）：看不穿的監視者不會朝他開火
+        const watchers = this.battle.order.map((id) => this.battle.units[id]!).filter((w) => w && w.side === otherSide(t.side) && onField(w) && w.watch && !w.statuses.some((s) => s.id === LOSE_TURN) && !targetBlocks(this, w, t).length)
         for (const w of watchers) {
           if (t.out || !this.isExposed(t) || this.over) break
           const def = this.k.battle.getAction(w.watch!.action)

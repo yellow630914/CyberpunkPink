@@ -24,7 +24,9 @@ import effectCommissionLink from './effect/commission_link.json'
 import effectCondition from './effect/condition.json'
 import effectContractEnd from './effect/contract_end.json'
 import effectContractHold from './effect/contract_hold.json'
+import effectContractRelation from './effect/contract_relation.json'
 import effectContractRelease from './effect/contract_release.json'
+import effectContractRule from './effect/contract_rule.json'
 import effectContractSign from './effect/contract_sign.json'
 import effectCounters from './effect/counters.json'
 import effectCred from './effect/cred.json'
@@ -95,6 +97,7 @@ import effectNpcNews from './effect/npc_news.json'
 import effectNpcState from './effect/npc_state.json'
 import effectOrder from './effect/order.json'
 import effectOrderDone from './effect/order_done.json'
+import effectOrderState from './effect/order_state.json'
 import effectOwed from './effect/owed.json'
 import effectOwedToPc from './effect/owed_to_pc.json'
 import effectPartUnreg from './effect/part_unreg.json'
@@ -367,7 +370,9 @@ export const PARAM_TABLES: ParamTable[] = [
   effectCondition as ParamTable,
   effectContractEnd as ParamTable,
   effectContractHold as ParamTable,
+  effectContractRelation as ParamTable,
   effectContractRelease as ParamTable,
+  effectContractRule as ParamTable,
   effectContractSign as ParamTable,
   effectCounters as ParamTable,
   effectCred as ParamTable,
@@ -438,6 +443,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectNpcState as ParamTable,
   effectOrder as ParamTable,
   effectOrderDone as ParamTable,
+  effectOrderState as ParamTable,
   effectOwed as ParamTable,
   effectOwedToPc as ParamTable,
   effectPartUnreg as ParamTable,
