@@ -2658,11 +2658,23 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2022 | **Gemini 非串流**：`stream:false` 走一次回應（假網路回應），文字、思考、結束原因、拒絕類別都照進事件 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2023 | **原因條 `JudgeNote`**：判定中顯示引擎那一句（`role=status`、免鎖），不判定不畫；`App` 只在主畫面以外或有對話框時放 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2024 | **免鎖是明說的**：`ReasonButton free` 只給不送行動的畫面；對話框標頭、狀態列、工具列、手機分頁列、地圖、判定卡、正文操作、原因條都標 `data-judge-free` | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
-| 2025 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
-| 2026 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
-| 2027 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
-| 2028 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
-| 2029 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
+
+## M7-log-ui（日誌的方向、一次畫 30 則、載入更早的紀錄；dev/work/M7-log-ui.md）
+
+不變式號碼 2025～2029、2040～2044（沒有保留）。測試在 `ui/tests/log/M7-log-ui.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2025 | **一次畫 30 則**：`LOG_PAGE` = 30、`windowCount` 不到一頁全畫、加一頁（`shownAfterLoad`）不超過全部、剩下的筆數與按鈕字「載入更早的紀錄（還有 N 筆）」；空的日誌不出錯 | UI 3.2；M7-plan 9.32 ES | `ui/tests/log/M7-log-ui.test.ts`「2025」 |
+| 2026 | **兩個方向的擺法**：引擎的紀錄永遠新的在前；newTop 照原樣、newBottom 倒過來（最新在最後），兩邊畫同樣最新的幾則；預設 newTop，不認得的值退回預設 | UI 3.2；M7-plan 9.32 EO | `ui/tests/log/M7-log-ui.test.ts`「2026」 |
+| 2027 | **停在最新那頭才跟著捲**：`isFollowing` 以 160px 為界，newTop 看日誌上緣、newBottom 看下緣；往回翻的回 false（不拉回）；`anchorShift` 補多少算多少 | UI 3.2（Elondia 做法） | `ui/tests/log/M7-log-ui.test.ts`「2027」 |
+| 2028 | **設定「日誌方向」**：預設新的在最上面、存進 `cpp-ui-settings-v1`、舊存檔沒有欄位與壞值都退回預設、全部恢復預設會放回去；設定的「顯示」頁有這一列 | UI 第 15 節 | `ui/tests/log/M7-log-ui.test.ts`「2028」 |
+| 2029 | **LogView 的順序與位置**：newTop 判定卡（latest 插槽）在最前、按鈕在最後；newBottom 按鈕在最前、判定卡在最後；一次只畫最新 30 則；不到 30 則沒有按鈕；方向讀設定、切了馬上跟著變；新紀錄進來最新的照常在 | UI 3.2 | `ui/tests/log/M7-log-ui.test.ts`「2029」 |
+| 2040 | **寫作中的那一格永遠在畫面裡**：寫作中的那一則比視窗更舊時 `windowCount` 一路畫到它（兩個方向），不超過全部；沒有寫作中就回 30 則 | UI 3.2；M7-plan 9.32 ES | `ui/tests/log/M7-log-ui.test.ts`「2040」 |
+| 2041 | **判定卡跟著最新的那一頭**：MainScreen 把 `JudgingCard` 放進 LogView 的 latest 插槽（全頁只有一張）；插槽在 newTop 時在紀錄前、newBottom 時在紀錄後；判定卡捲進視野照舊（nearest） | UI 3.2；M7-plan 9.32 EO | `ui/tests/log/M7-log-ui.test.ts`「2041」 |
+| 2042 | **載入更早的紀錄位置不跳**：錨點補回（關掉瀏覽器的捲動錨定、ResizeObserver、`anchorShift`、每則帶 `data-log-id`）、按鈕標 `data-judge-free`（判定中不灰掉）、換局回到最新一頁、換方向把最新那頭帶進畫面；真瀏覽器量過（工單第四節） | UI 3.2 | `ui/tests/log/M7-log-ui.test.ts`「2042」 |
+| 2043 | **只問畫出來的那幾則有沒有插圖**：`loadScenesFor` 用畫出來的 `rows`，不是全部紀錄 | UI 3.2 | `ui/tests/log/M7-log-ui.test.ts`「2043」 |
+| 2044 | **畫面層沒有新規則、沒有寫死色碼**：`lib/logWindow.ts` 不 import 任何東西（含引擎）；LogView 新增的樣式只用設計代幣 | dev/project.md；UI 第 2 節 | `ui/tests/log/M7-log-ui.test.ts`「2044」 |
 
 ## M7-ui-creation-knobs（建角的起始數字在各步驟就地調，第 10 步唯讀摘要；dev/work/M7-ui-creation-knobs.md）
 
