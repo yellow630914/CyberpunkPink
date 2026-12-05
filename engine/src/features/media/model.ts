@@ -16,7 +16,7 @@
 //   media.charge { refs, who }    這件料（與剪成它的來源）已經因為 who 扣過「擅自發布」（M7-post-media；consent.ts）
 // 回到快照（rewind.keep）直接用 ext 變更整份換。
 
-import type { Change, ContentEntry, GameState, Kernel } from '../../core'
+import type { AttrId, Change, ContentEntry, GameState, Kernel } from '../../core'
 import { clamp, isRecord, isSafeInt, meterOf, toMinutes } from '../../core'
 import type { Pov } from './pov'
 import { legacyPov, povParts, povText, readPov } from './pov'
@@ -655,6 +655,15 @@ function stepBonus(table: Array<[number, number]>, n: number): number {
 const LENS_NAME: Record<Pov['kind'], string> = { self_pov: '錄影義體', follow: '錄影義體', worn: '攝影臂', fixed: '攝影臂', drone: '無人機感測器', cctv: '監視器', other_pov: '別人的義眼' }
 const sum = (ps: Array<{ value: number }>): number => ps.reduce((n, p) => n + p.value, 0)
 
+/** 素材品質的檢定標籤（CHARACTER 4.5 好眼光）。 */
+export const FOOTAGE_TAG = 'footage'
+
+/** 這個人用這一項挑素材與剪片時的檢定修正合計（標籤 footage；屬性照基本功的內容，沒有內容當智識）。 */
+function footageBonus(k: Kernel, state: GameState, actor: string, skill: string): number {
+  const attr = (k.content.get<ContentEntry & { attr?: AttrId }>('skill', skill)?.attr ?? 'intellect') as AttrId
+  return k.stats.checkModifiers(state, actor, { attr, skill, tags: [FOOTAGE_TAG] }).reduce((n, p) => n + p.value, 0)
+}
+
 /** 一則紀錄現在轉成素材的品質與每一項（V5；上限看那個鏡頭的等級，MEDIA 2.2 節）。 */
 export function qualityParts(k: Kernel, state: GameState, rec: RecordEntry, rules: MediaRules = mediaRules(k)): { value: number; cap: number; parts: Array<{ label: string; value: number }> } {
   const q = rules.quality
@@ -662,7 +671,8 @@ export function qualityParts(k: Kernel, state: GameState, rec: RecordEntry, rule
   const add = (label: string, value: number): void => { if (value !== 0) parts.push({ label, value }) }
   add(LENS_NAME[rec.pov.kind], stepBonus(q.rec_steps, rec.grade))
   if (rec.marks.some((m) => m === 'crit' || m === 'boss' || m === 'celebrity')) add('有亮點', q.highlight)
-  const skill = partyOf(state).reduce((m, id) => Math.max(m, ...q.skills.map((s) => state.actors[id]?.skills[s] ?? 0)), 0)
+  // 基本功：隊上每個人每一項的「等級 ＋ 檢定修正（標籤 footage）」取最高（好眼光這類「挑素材與剪片時」的特質吃得到；M7-perk-stats，AUDIT-skills S1）
+  const skill = partyOf(state).reduce((m, id) => (state.actors[id] ? Math.max(m, ...q.skills.map((s) => (state.actors[id]!.skills[s] ?? 0) + footageBonus(k, state, id, s))) : m), 0)
   add('基本功', stepBonus(q.skill_steps, skill))
   if (rec.marks.includes('hq')) add('高品質', q.hq)
   add('剪輯的功夫', partyMax(k, state, QUALITY_STAT))

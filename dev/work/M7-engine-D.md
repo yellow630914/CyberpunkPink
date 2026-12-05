@@ -137,3 +137,7 @@
 | GD5 | 命中的鍵有兩個：ITEMS 2.13 寫 `accuracy`（轉換器照寫，14 個零件、11 個代價），DATA 7.2 的樣本與舊資料寫 `hit`。現在兩個都讀、相加。 | 維持兩個都讀（不改 719 筆資料）；ITEMS 2.13 已註明。新的資料照 2.13 寫 `accuracy` |
 | GD6 | 內嵌的未登錄零件（`InlinePart`）不帶 `fx`、`style_tag`：拆下來的零件、AI 給的未登錄零件沒有卡彈、風格這些。 | 接受（未登錄零件是 AI 與拍賣生的，現在不寫這兩欄）；之後要讓未登錄零件有機制，在 `INLINE_KEYS` 加這兩個鍵並讓 `partOf` 帶過去即可 |
 
+
+## 總指揮審定 GD1～GD6（2026-12-05）
+- 全部照建議。GD2（`suppress_dc` 成為 fx 鍵）、GD3（`burst` 標籤）併入 DD3。GD1 文件代理刪 ITEMS 3.2「帶在哪裡」欄。
+- 跑測試看到的別張的紅（M4-core-passive 13 種被動來源、core-battle-m1b revive、M3-lace 構裝 ram、M7-data-params content_on 參數表）：本批工單都收完後，派一次紅燈清查。

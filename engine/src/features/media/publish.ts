@@ -306,7 +306,7 @@ export interface DealTarget {
 }
 
 function dealBonus(k: Kernel, state: GameState, skill: DealSkill): number {
-  return checkParts(k.stats, state, state.pc as ActorId, { attr: DEAL_SKILLS[skill], skill, tags: ['deal'] }).reduce((s, p) => s + p.value, 0)
+  return checkParts(k.stats, state, state.pc as ActorId, { attr: DEAL_SKILLS[skill], skill, tags: ['deal', 'write'] }).reduce((s, p) => s + p.value, 0)
 }
 
 const bestSkill = (k: Kernel, state: GameState): DealSkill => (dealBonus(k, state, 'intimidate') > dealBonus(k, state, 'negotiate') ? 'intimidate' : 'negotiate')
@@ -367,7 +367,7 @@ export function deal(k: Kernel, state: GameState, o: DealOpts): ReportDraft {
   const t = dealTargets(k, state, o.ref).find((x) => x.id === o.target)!
   const skill = o.skill ?? bestSkill(k, state)
   const pc = state.pc as ActorId
-  const roll: CheckRoll = rollCheck(k.stats, state, { actor: pc, attr: DEAL_SKILLS[skill], skill, dc: t.dc, purpose: `${DEAL_ACTION}/${o.ref}`, tags: ['deal'] })
+  const roll: CheckRoll = rollCheck(k.stats, state, { actor: pc, attr: DEAL_SKILLS[skill], skill, dc: t.dc, purpose: `${DEAL_ACTION}/${o.ref}`, tags: ['deal', 'write'] })
   const good = roll.degree === 'critical' || roll.degree === 'success'
   const take = o.take ?? 'cash'
   const price = Math.round(priceOf(m, rules) * rules.deal.cash_mult + 1e-9)
