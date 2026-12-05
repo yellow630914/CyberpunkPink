@@ -2,11 +2,12 @@
 //
 // 閒話是城裡在傳的一句話，只有字，沒有持續的數值效果（使用者 2026-12-04 題 4）。照區域狀態（core/rules/district.ts）的先例放在核心：
 //   1. 存放：state.buzz = { seq, list }（選填、不升存檔版本；buzzLogOf 把沒有、壞掉的當空的，壞的單筆略過）
-//   2. 寫入：只經變更 buzz.add；內容與 AI 經效果 buzz（發文用 from: 'post'、ref: 'sp<n>'）
+//   2. 寫入：只經變更 buzz.add 與 buzz.end；內容與 AI 經效果 buzz（發文用 from: 'post'、ref: 'sp<n>'），提早平息經效果 buzz_end（只有內建的；
+//      M7-engine-followups-3 第 5 項、M7-plan DR：輿論戰的滅火、洗白贏了，內容在議題的 on_end 寫它）
 //   3. 讀：唯一的查詢入口 buzzList（純函式、不帶 kernel、不看內容篩選；條件 buzz 用它）；
 //      畫面與 AI 的讀法 buzzView、buzzText（{{buzz}}）在它上面略過玩家關掉的內容標籤（玩家自己的設定，不是審核）
 // 傳到哪裡、還在不在傳都照時間現算：熱度 1 只在產生的那一區，熱度 2 滿 24 小時之後全城，熱度 3 與沒有區的一律全城；
-// 熱度 1、2 存 7 天、熱度 3 存 14 天；同時最多 30 則。這一版沒有提早壓下去的辦法（沒有 buzz.end；ADR 0026 7.3 節）。
+// 熱度 1、2 存 7 天、熱度 3 存 14 天；同時最多 30 則。提早壓下去只有 buzz_end（從最熱的開始；dev/adr/0033 第五節，補 ADR 0026 7.3 節）。
 // 全部暫定（使用者 2026-12-04；dev/adr/0026）。
 
 import type { BuzzAbout, BuzzEntry, BuzzHeat, BuzzLog, BuzzQuery, Change, ClampNote, GameState } from '../types'
@@ -246,6 +247,24 @@ export function registerBuzzChanges(changes: ChangeRegistry): void {
     },
     describe: () => null,
   })
+  changes.register<BuzzEndChange>({
+    op: 'buzz.end', owner: 'core',
+    validate: (_s, c) => (Array.isArray(c.keys) && c.keys.length > 0 && c.keys.every((x) => typeof x === 'string' && KEY.test(x)) ? [] : ['keys 要是閒話的 key（b<數字>）的陣列，至少一個']),
+    // 拿掉那幾則（不存在、已經到期被清掉的略過）；不動 seq
+    apply: (state, c) => {
+      const log = buzzLogOf(state)
+      const drop = new Set(c.keys)
+      log.list = log.list.filter((b) => !drop.has(b.key))
+      state.buzz = log
+    },
+    describe: () => null,
+  })
+}
+
+export interface BuzzEndChange extends Change {
+  op: 'buzz.end'
+  /** 要平息的那幾則的 key */
+  keys: string[]
 }
 
 // ---- 效果 buzz ----
@@ -268,6 +287,45 @@ export interface BuzzEffect extends Effect {
 }
 
 const EFFECT_KEYS = ['kind', 'asked', 'text', 'npc', 'faction', 'pc', 'heat', 'district', 'fake', 'adult', 'tags', 'ref', 'from']
+const END_KEYS = ['kind', 'asked', 'npc', 'faction', 'pc', 'district', 'count']
+
+// ---- 效果 buzz_end ----
+
+/**
+ * 效果 buzz_end（M7-engine-followups-3 第 5 項；dev/work/M7-media-followups.md 第三節）：平息還在傳的閒話。只有內建的能寫（ai: false：事件資料、議題的 on_end）。
+ * 對象 npc、faction、pc 至少寫一個（同 buzz，封閉清單）；district 是「傳到這一區的」（沒寫不看地方）；count 是最多幾則（1～BUZZ_MAX，沒寫全部）。
+ * 照 buzzList 的順序（熱度高的先、同熱度新的先）取 count 則，發 buzz.end。一則都沒有時整筆拿掉、記一則提醒（「沒有可以平息的閒話」）。
+ */
+export interface BuzzEndEffect extends Effect {
+  kind: 'buzz_end'
+  npc?: string
+  faction?: string
+  pc?: true
+  district?: string
+  count?: number
+}
+
+function endProblems(raw: Record<string, unknown>, content: Pick<ContentRegistry, 'has' | 'hasKind'>, state: Pick<GameState, 'actors'>): string[] {
+  const p = closedKeys('', raw, END_KEYS)
+  if (raw.npc === undefined && raw.faction === undefined && raw.pc === undefined) p.push('npc、faction、pc 至少寫一個（平息關於誰的閒話）')
+  if (raw.npc !== undefined) {
+    const ok = isId(raw.npc) && ((content.hasKind('npc') && content.has('npc', raw.npc)) || (!!state.actors && Object.hasOwn(state.actors, raw.npc)))
+    if (!ok) p.push(`npc：${JSON.stringify(raw.npc)} 查不到這個人`)
+  }
+  if (raw.faction !== undefined && !(isId(raw.faction) && (!content.hasKind('faction') || content.has('faction', raw.faction)))) p.push(`faction：${JSON.stringify(raw.faction)} 查不到這個勢力`)
+  if (raw.pc !== undefined && raw.pc !== true) p.push('pc 只能寫 true')
+  if (raw.district !== undefined && !(isId(raw.district) && (!content.hasKind('district') || content.has('district', raw.district)))) p.push(`district：${JSON.stringify(raw.district)} 查不到這一區`)
+  if (raw.count !== undefined && !(Number.isInteger(raw.count) && (raw.count as number) >= 1 && (raw.count as number) <= BUZZ_MAX)) p.push(`count 要是 1～${BUZZ_MAX} 的整數`)
+  return p
+}
+
+/** buzz_end 這一筆會平息哪幾則（buzzList 的順序，取 count 則）。 */
+export function buzzEndTargets(state: Pick<GameState, 'buzz' | 'time' | 'location'>, e: Pick<BuzzEndEffect, 'npc' | 'faction' | 'pc' | 'district' | 'count'>): BuzzEntry[] {
+  return buzzList(state, {
+    ...(e.npc !== undefined ? { npc: e.npc } : {}), ...(e.faction !== undefined ? { faction: e.faction } : {}), ...(e.pc ? { pc: true } : {}),
+    ...(e.district !== undefined ? { district: e.district } : {}), ...(e.count !== undefined ? { limit: e.count } : {}),
+  })
+}
 const CONDITION_KEYS = ['kind', 'npc', 'faction', 'pc', 'here', 'min_heat', 'fact']
 
 /** 這一則的對象查不查得到：人是 npc 內容（有 npc 種類時）或存檔裡的角色；勢力、區有那一種內容時要查得到。 */
@@ -335,6 +393,20 @@ export function registerBuzzRules(k: BK, effects: EffectRegistry, conditions: Co
     },
   }
   effects.register(effect)
+
+  const whoOf = (e: BuzzEndEffect, state: Pick<GameState, 'actors'>): string => (e.npc !== undefined ? personNameOf(k, state, e.npc) : e.faction !== undefined ? factionNameOf(k, e.faction) : '你')
+  const end: EffectDef<BuzzEndEffect> = {
+    kind: 'buzz_end', owner: 'core', ai: false,
+    validate: (raw, ctx) => endProblems(raw, ctx.content, ctx.state),
+    // 一則都沒有：整筆拿掉，留一則提醒（不算錯，結算照走）
+    clamp: (e, ctx: EffectStepCtx) => (buzzEndTargets(ctx.state, e).length > 0 ? { effect: e } : { effect: null, note: { from: 'buzz_end', to: null, notice: `沒有可以平息的閒話（關於${whoOf(e, ctx.state)}）。` } }),
+    toChanges: (e, ctx) => {
+      const keys = buzzEndTargets(ctx.state, e).map((b) => b.key)
+      return keys.length > 0 ? [{ op: 'buzz.end', keys } as BuzzEndChange] : []
+    },
+    describe: (e, ctx) => `關於${whoOf(e, ctx.state)}的閒話平息了 ${buzzEndTargets(ctx.state, e).length} 則`,
+  }
+  effects.register(end)
 
   type BuzzCondition = Condition & { npc?: string; faction?: string; pc?: true; here?: true; min_heat?: number; fact?: boolean }
   conditions.register<BuzzCondition>({

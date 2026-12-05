@@ -316,7 +316,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "結束時多給的效果",
-        "help": "結果 → 效果的陣列；結果只有 major、minor、draw、lost。"
+        "help": "結果 → 效果的陣列；結果只有 major、minor、draw、lost。 滅火、洗白贏了要平息閒話時寫 buzz_end（例：{ kind: buzz_end, faction: hizakura }；從最熱的開始，count 是最多幾則）。"
       }
     }
   },
@@ -389,6 +389,37 @@
             "kind": "hostility",
             "key": "$foe_faction",
             "amount": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tp_demo_douse",
+      "name": "示範議題（滅火）",
+      "kind": "douse",
+      "scores": {},
+      "involves": {
+        "factions": [
+          "hizakura"
+        ],
+        "people": [],
+        "types": [
+          "scandal"
+        ]
+      },
+      "category": "企業醜聞",
+      "on_end": {
+        "major": [
+          {
+            "kind": "buzz_end",
+            "faction": "hizakura"
+          }
+        ],
+        "minor": [
+          {
+            "kind": "buzz_end",
+            "faction": "hizakura",
+            "count": 1
           }
         ]
       }

@@ -1,0 +1,9 @@
+{
+  "format": "cpp-worldpack",
+  "id": "base",
+  "name": "基本世界",
+  "version": 1,
+  "role": "base",
+  "needs": { "format": 1 },
+  "content": {}
+}

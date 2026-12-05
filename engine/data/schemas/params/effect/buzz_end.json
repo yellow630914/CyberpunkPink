@@ -1,0 +1,81 @@
+{
+  "of": "effect",
+  "kind": "buzz_end",
+  "label": "平息閒話",
+  "help": "讓還在傳的閒話提早平息：從最熱的開始（熱度高的先、同熱度新的先）。npc、faction、pc 至少寫一個；寫了 district 只算傳到那一區的；count 是最多幾則，沒寫全部。只有內建的能用（事件資料、輿論戰議題的 on_end，例如滅火、洗白大勝）；AI 不能用。一則都沒有時這一筆不算、留一則提醒。暫定（M7-plan DR；dev/adr/0033 第五節）。",
+  "description": "出處：DATA 1.3、MEDIA 13.3 節、OPINION 第 9 節、engine/schemas/README.md「參數表」、dev/work/M7-media-followups.md 第三節、dev/work/M7-engine-followups-3.md 第 5 項；欄位照 engine/src/core/rules/buzz.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "npc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "關於誰",
+        "ref": "npc",
+        "help": "平息關於這個人的閒話：人物的 id，或存檔裡的角色。npc、faction、pc 至少寫一個。",
+        "requiredWhen": {
+          "faction": "absent",
+          "pc": "absent"
+        }
+      }
+    },
+    "faction": {
+      "type": "string",
+      "x-cpp": {
+        "label": "關於哪個勢力",
+        "ref": "faction",
+        "help": "平息關於這個勢力的閒話。npc、faction、pc 至少寫一個。議題的 on_end 可以寫 $foe_faction（對手的勢力）。",
+        "requiredWhen": {
+          "npc": "absent",
+          "pc": "absent"
+        }
+      }
+    },
+    "pc": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "x-cpp": {
+        "label": "關於主角",
+        "help": "只能寫 true：平息關於主角的閒話。npc、faction、pc 至少寫一個。",
+        "requiredWhen": {
+          "npc": "absent",
+          "faction": "absent"
+        }
+      }
+    },
+    "district": {
+      "type": "string",
+      "x-cpp": {
+        "label": "區",
+        "ref": "district",
+        "help": "只算傳到這一區的（已經傳到全城的也算）；沒寫不看地方。"
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "x-cpp": {
+        "label": "最多幾則",
+        "help": "1～30；從最熱的開始算。沒寫是全部。"
+      }
+    },
+    "asked": {
+      "type": "string",
+      "x-cpp": {
+        "label": "玩家要求的原話",
+        "help": "AI 的結果引用玩家輸入的那一段，對不上就當成 AI 自己加的。"
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "buzz_end",
+      "faction": "hizakura",
+      "count": 2
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "_meta": {
+    "name": "enemy",
+    "purpose": "ENEMY_ROSTER 的詞對欄位值的對照（搬自 tools/data_enemies_gen.py 開頭的常數；不改值、不補值）。enemies.py 啟動時讀它。",
+    "origin": "tools/data_enemies_gen.py 第 4～12 行（CLASSES、DEF_TYPE、DEF_PIERCE、TYPES、FACTION_WORDS、AIPREF、KIND、MODKEY）；ROMAN 與位階另在 levels.json。",
+    "note": "武器類型與傷害類型的值是引擎規則表 weapon_class、damage_type 的 id（engine/data/rules/weapon_classes.json、damage_types.json）；docs 沒有『近戰→melee』這種對照表，這一份是舊腳本留下的，要總指揮抽看。"
+  },
+  "weapon_class": {
+    "近戰": "melee",
+    "霰彈槍": "shotgun",
+    "手槍": "pistol",
+    "衝鋒槍": "smg",
+    "步槍": "rifle",
+    "狙擊槍": "sniper",
+    "輕機槍": "lmg",
+    "重武器": "heavy"
+  },
+  "weapon_class_neural_word": "神經武器",
+  "default_damage_type": {
+    "melee": "physical",
+    "shotgun": "physical",
+    "pistol": "physical",
+    "smg": "physical",
+    "rifle": "physical",
+    "sniper": "physical",
+    "lmg": "physical",
+    "heavy": "physical",
+    "neural_gun": "neural",
+    "neural_melee": "neural"
+  },
+  "default_pierce": {
+    "rifle": 2,
+    "sniper": 4
+  },
+  "damage_type": {
+    "物理": "physical",
+    "神經": "neural",
+    "熱能": "thermal",
+    "電磁": "em",
+    "快感": "pleasure"
+  },
+  "faction_words": [
+    "星旗",
+    "緋櫻",
+    "崑崙",
+    "蜜腺",
+    "夜鶯",
+    "萬華鏡",
+    "伊甸園",
+    "星旗製"
+  ],
+  "ai_prefer": [
+    "weakest",
+    "overloaded",
+    "leader",
+    "nearest",
+    "netrunner"
+  ],
+  "kind_prefix": [
+    [
+      "吉祥物",
+      "mascot"
+    ],
+    [
+      "沒有橋的人",
+      "unbridged"
+    ],
+    [
+      "機器",
+      "machine"
+    ]
+  ],
+  "kind_default": "human",
+  "convert_kind_prefix": [
+    "有橋的人",
+    "沒有橋的人",
+    "機器",
+    "吉祥物",
+    "人（"
+  ],
+  "mod_key": {
+    "護甲": "armor",
+    "迴避": "evade",
+    "攻擊": "attack",
+    "行動點": "ap"
+  },
+  "rank_section_stop": "## 六、",
+  "table_columns": {
+    "rank": "位階",
+    "grades": "等級",
+    "kind": "種類",
+    "position": "站位",
+    "mode": "打法",
+    "defeat": "戰敗"
+  },
+  "skip_kind_contains": [
+    "內海",
+    "深海",
+    "網內",
+    "遊戲"
+  ]
+}

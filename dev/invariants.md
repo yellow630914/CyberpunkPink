@@ -2647,12 +2647,22 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1961 | **判定卡元件**：判定中畫正在跑的那一步、思考（展開）與取消；停在半路畫重試、照規則判（能不能按照 `stepActions`）、取消；取消後收起來 | UI 3.2；AI_TASKS 2.9 | `ui/tests/ai/M7-live-text-ui.test.ts`「1961」 |
 | 1962 | **紀錄的正文狀態**：寫作中換上寫到的字、最後一段帶游標、有停止；停掉的有重寫；思考預設收起來、分判定與寫正文；`stopAllText` 清掉 | UI 3.2；AI_TASKS 2.9 | `ui/tests/ai/M7-live-text-ui.test.ts`「1962」 |
 | 1963 | **寫正文沒寫成不卡住交貨**：未登錄零件的自動交貨照樣交到手上，那一則標沒寫成，`unregPaused` 是空的，等著交貨沒有「停在半路」 | AI_TASKS 2.9；CRAFTING 11.1 | `ui/tests/parts/M4-ui-parts.test.ts`「1963」；`engine/tests/core/M4-part-ai.test.ts` |
-| 1964 | （保留給 M7-live-text 的後續，還沒用） | — | — |
-| 1965 | （保留給 M7-live-text 的後續，還沒用） | — | — |
-| 1966 | （保留給 M7-live-text 的後續，還沒用） | — | — |
-| 1967 | （保留給 M7-live-text 的後續，還沒用） | — | — |
-| 1968 | （保留給 M7-live-text 的後續，還沒用） | — | — |
-| 1969 | （保留給 M7-live-text 的後續，還沒用） | — | — |
+| 1964 | **判定中行動入口灰掉並說原因**：`ReasonButton` 跟著 `judgeWhy`（`free` 可明說不鎖）、`HereOptions` 的原因以判定為先；判定結束恢復 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 1965 | **事件與任務視窗**：選項、自由行動、輸入框、繼續判定中灰掉並寫 `judgeWhy`；結果卡顯示即時正文（`event.openReport()`、`questResult.report`），有字就讓出摘要 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 1966 | **戰鬥畫面**：結束回合、動作、結算、重開判定中灰掉；每回合一小段、戰利品、戰敗故事顯示即時正文（`defeatStoryId`） | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 1967 | **成人場景畫面**：動作、略過、確認判定中灰掉；結束後的整場正文即時顯示（`Debrief.report`），有字就不寫「沒有整場的文字」 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 1968 | **輿論戰**：出牌與手牌判定中灰掉並寫原因，不判定時照引擎的原因 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 1969 | **判定鎖（`judgeLock`）**：判定連續 250ms 後把普通按鈕標 `aria-disabled`、捕獲階段擋點擊並吐司原因；`data-judge-free` 等免鎖；停止判定後全部還原 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 2020 | **判定卡進視野**：`judgingScrollKey` 以 `status|current|failed` 為鍵，變了才捲進視野，思考框跟著捲到底 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 2021 | **`LogLiveText showText`**：自己畫寫到的字（最後一段帶游標），寫作中的思考框跟著捲到底、使用者往上翻不拉回 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 2022 | **Gemini 非串流**：`stream:false` 走一次回應（假網路回應），文字、思考、結束原因、拒絕類別都照進事件 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 2023 | **原因條 `JudgeNote`**：判定中顯示引擎那一句（`role=status`、免鎖），不判定不畫；`App` 只在主畫面以外或有對話框時放 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 2024 | **免鎖是明說的**：`ReasonButton free` 只給不送行動的畫面；對話框標頭、狀態列、工具列、手機分頁列、地圖、判定卡、正文操作、原因條都標 `data-judge-free` | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 2025 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
+| 2026 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
+| 2027 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
+| 2028 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
+| 2029 | （保留給 M7-live-text-ui-2 的後續，還沒用） | — | — |
 
 ## M7-ui-creation-knobs（建角的起始數字在各步驟就地調，第 10 步唯讀摘要；dev/work/M7-ui-creation-knobs.md）
 

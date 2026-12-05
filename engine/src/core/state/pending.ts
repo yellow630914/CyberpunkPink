@@ -26,6 +26,11 @@ export interface PendingEntry {
   due?: number | null
   /** 那一件在功能裡的 id（介面開對應的畫面用；選填） */
   ref?: string
+  /**
+   * 這一件是誰的事：人、中間人這一類的 id（介面直接開那一位的畫面用；選填；M7-engine-followups-3 第 8 項）。
+   * 例：中間人指名找你、做完等入帳的委託，是那位中間人的 id
+   */
+  who?: string
 }
 
 /** pendingList 回的一列：驗過、補上回答的功能（owner）。 */
@@ -37,6 +42,8 @@ export interface PendingItem {
   blocking: boolean
   due: number | null
   ref?: string
+  /** 這一件是誰的事（PendingEntry.who） */
+  who?: string
   /** 回答的功能 id */
   owner: string
 }
@@ -54,6 +61,7 @@ export function pendingEntryProblems(e: unknown): string[] {
   if (!isText(e.title)) p.push('title 要有字')
   if (e.body !== undefined && typeof e.body !== 'string') p.push('body 要是文字')
   if (e.ref !== undefined && !isText(e.ref)) p.push('ref 要是文字')
+  if (e.who !== undefined && !isText(e.who)) p.push('who 要是文字（人或中間人的 id）')
   if (e.blocking !== undefined && typeof e.blocking !== 'boolean') p.push('blocking 要是布林')
   if (e.due !== undefined && e.due !== null && !Number.isSafeInteger(e.due)) p.push('due 要是整數（總分鐘）或 null')
   return p
@@ -84,7 +92,7 @@ export function pendingList(k: StateKernel, state: GameState): PendingItem[] {
       seen.add(x.id)
       out.push({
         id: x.id, kind: x.kind, title: x.title, ...(x.body ? { body: x.body } : {}), blocking: x.blocking === true,
-        due: typeof x.due === 'number' ? x.due : null, ...(x.ref !== undefined ? { ref: x.ref } : {}), owner,
+        due: typeof x.due === 'number' ? x.due : null, ...(x.ref !== undefined ? { ref: x.ref } : {}), ...(x.who !== undefined ? { who: x.who } : {}), owner,
       })
     }
   }

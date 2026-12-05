@@ -32,6 +32,9 @@ import AdultSceneScreen from '../../src/screens/AdultSceneScreen.vue'
 import { mountHeadless } from '../helpers/headlessMount'
 import { DRAFT, PACK } from '../commission/fixtures'
 import { setup as sceneSetup } from '../scene/fixtures'
+import { DEMO_QUEST_HEBO } from '../../src/data/demo'
+import { blockIdOf, markerOfFacility } from '../../src/data/demo/world'
+import QuestDialog from '../../src/dialogs/QuestDialog.vue'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -226,6 +229,61 @@ describe('不變式 1965：事件視窗判定中灰掉並寫原因；事件的�
     const done = await render(pinia, EventBody, { result: logEntryOf(e.state.reports.find((x) => x.id === rep.id)!) })
     expect(done).not.toContain('data-live-prose')
     expect(done).toContain(PROSE.slice(0, 10))
+  })
+})
+
+describe('不變式 1965（任務視窗）：判定中選項灰掉並寫原因；結果卡的正文串流', () => {
+  const TOWER = blockIdOf('hive', '四號塔')
+  const MARKET = blockIdOf('hive', '天井市場')
+  async function toLock() {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const e = useEngine()
+    expect(e.newGame({ seed: 5, draft: DRAFT_QUEST, demo: { on: true, quest: true } })).toEqual([])
+    expect((await e.world.arrive(TOWER, markerOfFacility(TOWER, 'hebo')!)).status).toBe('applied')
+    expect((await e.quest.talk(DEMO_QUEST_HEBO)).status).toBe('applied')
+    expect((await e.quest.open(DEMO_QUEST_HEBO, 'key')).status).toBe('applied')
+    expect((await e.world.arrive(MARKET, markerOfFacility(MARKET, 'alian')!)).status).toBe('applied')
+    if (e.quest.intro()) expect((await e.quest.skipIntro()).status).toBe('applied')
+    expect((await e.quest.open(DEMO_QUEST_HEBO, 'lock')).status).toBe('applied')
+    return { e, pinia }
+  }
+  const DRAFT_QUEST = {
+    name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' },
+    attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 }, attrBonus: { tech: -4, reflex: 3, resolve: 3 },
+    skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 }, perks: ['smooth_talker', 'tough'],
+  }
+
+  it('任務點的選項：判定中 aria-disabled、title 是引擎那一句；不判定時能做的沒有灰掉', async () => {
+    const { e, pinia } = await toLock()
+    expect(e.quest.window()?.action).toBeTruthy()
+    const idle = await render(pinia, QuestDialog)
+    expect(tagOf(idle, 'data-quest-action')).not.toContain(JUDGING_BLOCK)
+    e.busy = true
+    const html = await render(pinia, QuestDialog)
+    expect(tagOf(html, 'data-quest-action')).toContain('aria-disabled="true"')
+    expect(tagOf(html, 'data-quest-action')).toContain(`title="${JUDGING_BLOCK}"`)
+    expect(tagOf(html, 'data-quest-leave')).toContain(`title="${JUDGING_BLOCK}"`) // 先放著是 ReasonButton：同一個原因
+    e.busy = false
+  })
+
+  it('結果卡：記下結算那一份報告的 id，那一份寫作中時換上寫到的字', async () => {
+    const { e, pinia } = await toLock()
+    for (let i = 0; i < 40 && e.quest.window() !== null; i++) expect((await e.quest.act()).status).toBe('applied')
+    const res = e.quest.result()!
+    expect(res.report).toMatch(/^r\d+$/)
+    expect(e.state.reports.some((r) => r.id === res.report)).toBe(true)
+    await new Promise((r) => setTimeout(r, 120)) // 先讓 store 排著的抄寫跑完，免得蓋掉下面塞進去的
+    e.liveTexts = [liveOf(res.report, '她嘆了口氣，把價錢寫在手背上。')] as never
+    const html = await render(pinia, QuestDialog)
+    expect(html).toContain('data-quest-result')
+    expect(html).toContain('data-live-prose')
+    expect(html).toContain('她嘆了口氣，把價錢寫在手背上。')
+    expect(html).toContain('data-live-stop')
+    for (const t of res.texts) expect(html).not.toContain(`>${t}<`) // 結算的原句讓位給寫到的字
+    e.liveTexts = []
+    const plain = await render(pinia, QuestDialog)
+    for (const t of res.texts) expect(plain).toContain(t)
   })
 })
 
@@ -581,8 +639,15 @@ describe('不變式 2024：哪些按鈕免鎖是明說的（data-judge-free）�
       ['components/Dialog.vue', /<header class="hd" data-judge-free>/], ['components/StatusBar.vue', /<header class="status"[^>]*data-judge-free>/],
       ['components/ToolRow.vue', /<nav [^>]*data-judge-free>/], ['components/JudgingCard.vue', /data-judging data-judge-free/],
       ['components/LogLiveText.vue', /class="lt" data-judge-free/], ['components/GridMap.vue', /class="gm-wrap" data-judge-free/],
-      ['components/JudgeNote.vue', /data-judge-why data-judge-free/],
+      ['components/JudgeNote.vue', /data-judge-why data-judge-free/], ['screens/MainScreen.vue', /<nav class="mtabs" data-judge-free/],
     ] as const) expect(src[`../../src/${file}`], file).toMatch(pat)
+  })
+
+  it('LogLiveText 的思考框寫作中跟著捲到底（使用者往上翻就不拉回；展開時先到最新的一行）', () => {
+    const t = src['../../src/components/LogLiveText.vue']
+    expect(t).toMatch(/ref="textBox"[^>]*@scroll="onScroll"/)
+    expect(t).toMatch(/@toggle="onToggle"/)
+    expect(t).toMatch(/el\.scrollTop = el\.scrollHeight/)
   })
 
   it('判定鎖與各畫面只讀 judgeWhy（引擎的 JUDGING_BLOCK），沒有自己寫判定中的原因句', () => {

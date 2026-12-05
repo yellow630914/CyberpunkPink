@@ -88,6 +88,12 @@ export const abilitiesFeature: Feature = {
     registerBattle(k)
     registerMods(k)
     registerBuff(k)
+    // 畫面藏敵方資訊（M7-engine-followups-3 第 7 項；core/battle/shown.ts）：沒攤開時看不到對面身上的 buff
+    k.battle.secret('abilities', OWNER, (v) => {
+      if (typeof v !== 'object' || v === null || Array.isArray(v)) return v
+      const { buffs: _hidden, ...rest } = v as Record<string, unknown>
+      return rest
+    })
     registerReactions(k)
     registerOps(k)
     registerHull(k)

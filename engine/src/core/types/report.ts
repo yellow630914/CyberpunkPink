@@ -167,6 +167,11 @@ export interface ReportNarration {
   results?: string[]
   /** 正文漏寫的那幾行（對照） */
   uncovered?: number[]
+  /**
+   * 正文沒過格式檢查（M7-engine-followups-3 第 6 項；M7-plan 9.28 EP (c)）：寫正文的硬規則（H4、H10）試到最後都沒過，存的是最後一次的原文。
+   * 一句一條沒過的原因（白話）；沒有這個鍵就是過了（或沒寫正文）。畫面標「沒過格式檢查」，玩家可以重寫。跟著 text 走：換了正文就換掉或拿掉
+   */
+  unchecked?: string[]
   /** 這一幕正在直播 */
   stream?: { viewers: number; heat: number; mood: string }
   /**

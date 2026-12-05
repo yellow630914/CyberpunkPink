@@ -132,7 +132,7 @@ export function skillOverage(k: Kernel, state: GameState, levels: Record<SkillId
   const capped = Object.entries(levels)
     .filter(([, v]) => isInt(v) && v > max)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([skill, level]) => ({ skill, name: (k.content.get<{ name?: string }>('skill', skill)?.name as string | undefined) ?? skill, level, by: level - max }))
+    .map(([skill, level]) => ({ skill, name: (k.content.get<{ id: string; name?: string }>('skill', skill)?.name as string | undefined) ?? skill, level, by: level - max }))
   return { spent, total, left: total - spent, points: Math.max(0, spent - total), max, capped, cappedBy: sum(capped.map((c) => c.by)) }
 }
 

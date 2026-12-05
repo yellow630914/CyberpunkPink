@@ -15,6 +15,7 @@ import { deliverBlock, deliverDraft, frameView } from '../../features/unreg'
 import { narrateInputOf } from '../narrated'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import type { NarrateOutput } from './freeAction'
+import { proseFields } from './freeAction'
 import type { PartInput } from './partTask'
 import { PART_TASK } from './partTask'
 import { partAiOf } from './settings'
@@ -81,7 +82,7 @@ export function partChain(): ChainDef {
     apply: (ctx) => {
       const out = clone(ctx.draft.deliver as ReportDraft)
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
-      if (text?.text) out.narration = { ...out.narration, text: text.text, ...(text.uncovered.length ? { uncovered: text.uncovered } : {}) }
+      if (text?.text) out.narration = { ...out.narration, ...proseFields(text) }
       return out
     },
   }

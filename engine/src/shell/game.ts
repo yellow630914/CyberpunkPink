@@ -1,7 +1,7 @@
 // L7 外殼：一局遊戲的門面。ui 的 store 包住的就是這個：呼叫它的動作、拿回報告、把狀態交給畫面。
 // 這裡不寫規則，只把核心、功能、AI 任務鏈、存檔與回退接在一起。
 
-import type { BattleInput, BattleState, Change, GameState, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, SegmentId, SnapshotSlot, Weekday } from '../core/types'
+import type { BattleInput, BattleSide, BattleState, Change, GameState, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, SegmentId, SnapshotSlot, Weekday } from '../core/types'
 import type { Feature, Kernel } from '../core/kernel'
 import { contentWarnings } from '../core/kernel'
 import type { ContentPack } from '../core/content/registry'
@@ -29,6 +29,8 @@ import { BattleBlocked, abortBattle, battleAct, battleAuto, battleOptions, pendi
 import { modeOf, statusRuleOf } from '../core/battle/rules'
 import type { BattleView } from '../core/battle/registry'
 import { BattleRun } from '../core/battle/run'
+import type { ShownBattle } from '../core/battle/shown'
+import { shownBattle } from '../core/battle/shown'
 import { blankState } from '../core/state/blank'
 import { newRunId } from '../core/state/run'
 import type { CommitTx } from '../core/state/commit'
@@ -323,6 +325,18 @@ interface LiveEntry {
   done: Promise<void>
 }
 
+/** 一份報告的正文是怎麼回事（Game.textInfo；M7-engine-followups-3 第 8 項）。 */
+export interface TextInfo {
+  status: 'written' | 'writing' | 'missing' | 'quiet' | 'off' | 'none'
+  /** 這一份沒有算新的一樓、併進上一樓 */
+  merged: boolean
+  /** 沒有正文的原因（一句話）；有正文、正在寫是 null */
+  why: string | null
+  /** 走的那一條鏈（模板 id）與名字；查不到是 null */
+  chain: string | null
+  chainName: string | null
+}
+
 /** 寫好、要寫回報告的正文（判定中先留著）。 */
 interface TextPatch {
   key: string
@@ -332,6 +346,8 @@ interface TextPatch {
   chain?: string
   text?: string
   uncovered?: number[]
+  /** 沒過格式檢查（EP (c)） */
+  unchecked?: string[]
   thinking?: string
   run?: ChainRun
   /** 從報告重寫：開始時那一份的正文（回來時被換過就不寫） */
@@ -1219,7 +1235,8 @@ export class Game {
     const text = o.mode === 'continue' ? `${old}${MORE_TEXT_JOIN}${value.text}` : value.text
     const draft: ReportDraft = {
       kind: 'system', action: TEXT_FILL_ACTION, location: clone(this.state.location), party: [], timeline: [],
-      changes: [{ op: 'narration', report: reportId, text, ...(o.mode === 'rewrite' ? { uncovered: value.uncovered } : {}) }],
+      // 沒過格式檢查（EP (c)）：重寫照這一次的；續寫是前後兩段合起來的（前一段沒過的記號留著）
+      changes: [{ op: 'narration', report: reportId, text, ...(o.mode === 'rewrite' ? { uncovered: value.uncovered } : {}), ...(moreUnchecked(o.mode, now.narration?.unchecked, value.unchecked)) }],
       outcome: { result: 'filled', summary: o.mode === 'continue' ? '正文接著寫了一段。' : '正文照你的意思重寫了。' },
     }
     const state = this.state
@@ -1356,6 +1373,33 @@ export class Game {
   }
 
   /**
+   * 這一份報告的正文是怎麼回事（M7-engine-followups-3 第 8 項；介面決定畫不畫「寫出經過／續寫／重寫」與「併進上一樓」的標示）。找不到是 null。唯讀。
+   * - status：written 有正文；writing 正在背景寫；missing 本來要寫但沒寫成（可以重寫，同 textMissing）；quiet 這一種照設計不寫（日常、輿論戰的一步、
+   *   同一個地方的走動、接委託）；off 本來會寫、但套用時 AI 或寫正文關著；none 不是任務鏈的報告（系統紀錄、建角這一類）。
+   * - merged：這一份沒有算新的一樓、併進上一樓（任務鏈的樓層沒有往上加；沒有任務鏈的報告也是 true）。
+   * - why：沒有正文的原因（一句話）；written、writing 是 null。chain、chainName：走的那一條鏈（模板 id 與名字；任務鏈的細節清掉了就照路由表找，找不到是 null）。
+   */
+  textInfo(reportId: string): TextInfo | null {
+    const report = this.state.reports.find((r) => r.id === reportId)
+    if (!report) return null
+    const at = report.chain ? this.state.chains.findIndex((c) => c.id === report.chain) : -1
+    const slot = at >= 0 ? this.state.chains[at] : undefined
+    const merged = !slot || this.state.chains.slice(0, at).some((c) => c.floor === slot.floor)
+    const detailChain = (slot?.detail as { chain?: unknown } | undefined)?.chain
+    const chainId = typeof detailChain === 'string' ? detailChain : report.chain && report.action ? (this.k.chainRoutes.of(report.action)?.chain ?? null) : null
+    const def = chainId ? this.chains.get(chainId) : undefined
+    const base = { merged, chain: chainId, chainName: def?.template.name ?? null }
+    if (report.narration?.text) return { status: 'written', ...base, why: null }
+    if (this.live.get(reportId)?.view.status === 'writing') return { status: 'writing', ...base, why: null }
+    if (this.textMissing(reportId)) return { status: 'missing', ...base, why: '正文沒有寫成，可以重寫。' }
+    if (!report.chain) return { status: 'none', ...base, why: '這是系統的紀錄，不寫正文。' }
+    // 照設計不寫：這條鏈沒有寫正文那一步、永遠沒有正文，或這一份沒算新的一樓（有時才寫的鏈這一次沒寫）
+    const writesText = !!def && def.template.steps.some((st) => st.kind === 'ai' && TEXT_PHASE_TASKS.includes(st.task ?? ''))
+    if (def && (!writesText || def.hasText === false || (merged && typeof def.hasText === 'function'))) return { status: 'quiet', ...base, why: def.quiet ?? '這一種不寫正文。' }
+    return { status: 'off', ...base, why: report.outcome.amnesia === true ? '這一段的記憶被抹掉了，不寫正文。' : '套用的時候 AI 或寫正文關著，沒有寫正文。' }
+  }
+
+  /**
    * 重寫一條的正文（背景，不擋玩家；回傳擋住的原因，開始了回 null）。正在寫的先停掉。
    * - 最近幾樓、套用時把寫正文挪到後面的鏈：整段重跑（同一份套用前的狀態與輸入，ChainRun.retryText）。
    * - 其餘（讀檔之後、更早的樓）：照報告寫一段新的（寫正文的 new 模式，<report> 與 <results> 是那一份的；和 moreText 同一份輸入）。
@@ -1425,7 +1469,7 @@ export class Game {
       if (out.status === 'done' && value?.text) {
         e.view.status = 'done'
         e.view.text = value.text
-        this.queueText({ key, token, report: key, ...(report.chain ? { chain: report.chain } : {}), text: value.text, uncovered: value.uncovered, ...(out.thinking !== undefined ? { thinking: out.thinking } : {}), expect })
+        this.queueText({ key, token, report: key, ...(report.chain ? { chain: report.chain } : {}), text: value.text, uncovered: value.uncovered, ...(value.unchecked?.length ? { unchecked: value.unchecked } : {}), ...(out.thinking !== undefined ? { thinking: out.thinking } : {}), expect })
       } else {
         e.view.status = ac.signal.aborted ? 'cancelled' : 'failed'
         e.view.error = ac.signal.aborted ? '已經停掉了。' : (out.error?.message ?? '正文沒有寫成。')
@@ -1513,7 +1557,7 @@ export class Game {
       if (end.text !== undefined) e.view.text = end.text
       this.queueText({
         key, token: e.token, report: key, chain: run.id, run,
-        ...(end.text !== undefined ? { text: end.text, uncovered: end.uncovered } : {}), ...(end.thinking !== undefined ? { thinking: end.thinking } : {}),
+        ...(end.text !== undefined ? { text: end.text, uncovered: end.uncovered, ...(end.unchecked?.length ? { unchecked: end.unchecked } : {}) } : {}), ...(end.thinking !== undefined ? { thinking: end.thinking } : {}),
       })
     } else {
       e.view.status = end.status
@@ -1589,6 +1633,7 @@ export class Game {
       changes.push({
         op: 'narration', report: p.report,
         ...(p.text !== undefined ? { text: p.text } : {}), ...(p.text !== undefined && p.uncovered?.length ? { uncovered: [...p.uncovered] } : {}),
+        ...(p.text !== undefined && p.unchecked?.length ? { unchecked: [...p.unchecked] } : {}),
         ...(p.thinking !== undefined ? { thinking: { text: p.thinking } } : {}),
       })
     }
@@ -1672,6 +1717,16 @@ export class Game {
   battleView(): BattleView | null {
     const b = this.state.battle
     return b ? new BattleRun(this.k, this.state, clone(b)) : null
+  }
+
+  /**
+   * 畫面看到的戰鬥（M7-engine-followups-3 第 7 項；M7-plan EA (b)；core/battle/shown.ts）：平常敵方的狀態、buff、確切的耐久藏起來（量條只給比例，
+   * 單位與和人重疊的東西多 hidden: true），攤開（效果 reveal）之後照實；revealed 是每一方現在攤不攤開。只是複本，不影響規則；沒有在打是 null。
+   * 介面畫戰場（卡片、量條、狀態列、機甲）讀它，不讀 state.battle。戰鬥紀錄不過濾。
+   */
+  battleShown(viewer: BattleSide = 'ally'): ShownBattle | null {
+    const b = this.state.battle
+    return b ? shownBattle(b, viewer, (ext, u) => this.k.battle.hideExt(ext, u)) : null
   }
 
   /**
@@ -2326,6 +2381,12 @@ function reportNarrateInput(report: Report, mode: string): NarrateInput {
   }
 }
 
+/** 續寫、重寫寫回去的「沒過格式檢查」（EP (c)）：重寫照這一次的；續寫是前一段的加上這一段的（去重）。都沒有是空物件。 */
+function moreUnchecked(mode: MoreTextMode, before: string[] | undefined, now: string[] | undefined): { unchecked?: string[] } {
+  const list = mode === 'continue' ? [...new Set([...(before ?? []), ...(now ?? [])])] : [...(now ?? [])]
+  return list.length ? { unchecked: list } : {}
+}
+
 /**
  * 正文跟著現在的走（M7-live-text）：next 的前 upto 份報告和 current 同一個位置、同一個 id、同一條鏈的，current 的正文、漏寫的行、思考蓋過去。
  * 用在整份換狀態（回退步數、重試最新一樓、回到快照）：正文在套用之後才寫好，不是回退的一步。直接改 next。
@@ -2339,6 +2400,11 @@ function carryNarration(current: GameState, next: GameState, upto: number): void
     b.narration = {
       ...b.narration, ...(t.text !== undefined ? { text: t.text } : {}), ...(t.uncovered ? { uncovered: [...t.uncovered] } : {}),
       ...(t.thinking !== undefined ? { thinking: clone(t.thinking) } : {}),
+    }
+    // 沒過格式檢查的記號跟著正文（EP (c)）
+    if (t.text !== undefined) {
+      if (t.unchecked?.length) b.narration.unchecked = [...t.unchecked]
+      else delete b.narration.unchecked
     }
   }
 }

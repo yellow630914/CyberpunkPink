@@ -411,7 +411,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         </section>
       </div>
     </div>
-    <nav class="mtabs" aria-label="主畫面的分頁">
+    <nav class="mtabs" data-judge-free aria-label="主畫面的分頁">
       <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="mobileTab = t.id">{{ t.n }}</button>
     </nav>
   <LiveLayer />

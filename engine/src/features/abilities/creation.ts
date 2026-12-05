@@ -14,7 +14,7 @@ import { OWNER } from './types'
 
 interface DraftLike { bridge?: string | null; abilities?: unknown }
 interface Payload { state: GameState; draft: DraftLike; step: string; picks: unknown[] }
-interface Answer { took: number[]; blocks?: string[]; points?: number; changes?: Change[]; notes?: string[] }
+interface Answer { took: number[]; blocks?: string[]; points?: number; asked?: number; changes?: Change[]; notes?: string[] }
 
 const PC = 'pc'
 export const NO_BRIDGE_ABILITY = '沒有橋就裝不了技能。'
@@ -54,7 +54,9 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
       mine = { ...mine, xp: mine.xp - ab.xp, learned: [...mine.learned, id], spent: { ...mine.spent, [ab.path]: (mine.spent[ab.path] ?? 0) + ab.xp } }
     }
   }
-  return { took, blocks, points: start.xp - mine.xp, changes: [{ op: 'actor.ext', id: PC, key: 'abilities', value: mine }] }
+  // asked：選的每一個技能的歷練點加總（含學不起的；建角的「超出幾點」；M7-engine-followups-3 第 4 項）
+  const asked = ids.reduce((n, id) => n + (abilityEntry(k, id) as AbilityEntry).xp, 0)
+  return { took, blocks, points: start.xp - mine.xp, asked, changes: [{ op: 'actor.ext', id: PC, key: 'abilities', value: mine }] }
 }
 
 /** 建角之後把學的技能照順序裝進橋：能放進容量的裝上，放不下的跳過。沒有東西可裝就是 null。 */

@@ -10,7 +10,8 @@
     "test:pending": "vitest run --config vitest.pending.config.ts",
     "test:smoke": "vitest run tests/smoke && vitest run --config vitest.long.config.ts",
     "typecheck": "tsc --noEmit",
-    "layers": "vitest run tests/core/layers.test.ts"
+    "layers": "vitest run tests/core/layers.test.ts",
+    "check-pack": "node scripts/run-check-pack.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

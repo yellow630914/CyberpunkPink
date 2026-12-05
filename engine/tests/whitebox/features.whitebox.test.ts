@@ -55,8 +55,9 @@ describe('白箱 L6 建角（CHARACTER 第 1、2、5 節；UI 第 14 節；dev/i
     expect(skillBlock(k, s, { streetwise: 1.5 })).toBe('基本功的等級要是 0 以上的整數。')
     expect(skillBlock(k, s, { flying: 1 })).toBe('沒有「flying」這項基本功。')
     expect(skillBlock(k, s, { flying: 0 })).toBeNull()
-    expect(skillBlock(k, s, { streetwise: 4 })).toBe('建角時單項最高 3 級。')
-    expect(skillBlock(k, s, { streetwise: 3, negotiate: 3, perform: 3, mechanics: 2 })).toBe('基本功的點數只有 10 點。')
+    // 超過多少照實說（M7-engine-followups-3 第 4 項）
+    expect(skillBlock(k, s, { streetwise: 4 })).toMatch(/^建角時單項最高 3 級：1 項超過，共超出 1 級（.+ 4 級，超出 1 級）。$/)
+    expect(skillBlock(k, s, { streetwise: 3, negotiate: 3, perform: 3, mechanics: 2 })).toBe('基本功的點數超過了 1 點（分配了 11 點，只有 10 點）。')
   })
 
   it('特質：重複、不存在、出身特質、缺陷超過 2、特質點超過（CHARACTER 5.3）', () => {

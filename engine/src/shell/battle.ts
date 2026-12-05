@@ -12,7 +12,7 @@ import { isRecord } from '../core/util/sanitize'
 import { OUTCOME_NAME, endBattle } from '../core/battle/step'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
-import { relateCast, relateEnabled } from './ai/freeAction'
+import { proseFields, relateCast, relateEnabled } from './ai/freeAction'
 
 export const BATTLE_END_TEMPLATE: ChainTemplate = {
   chain: 'battle_end',
@@ -94,7 +94,7 @@ export function battleEndChain(): ChainDef {
         ...draft,
         ...(rel?.changes.length ? { changes: [...draft.changes, ...rel.changes] } : {}),
         ...(lines.length ? { outcome: { ...draft.outcome, summary: `${draft.outcome.summary}${lines.map((l) => `${l}。`).join('')}` } } : {}),
-        narration: { ...draft.narration, ...(lines.length ? { results } : {}), ...(text?.text ? { text: text.text, ...(text.uncovered.length ? { uncovered: text.uncovered } : {}) } : {}) },
+        narration: { ...draft.narration, ...(lines.length ? { results } : {}), ...proseFields(text) },
       }
     },
   }

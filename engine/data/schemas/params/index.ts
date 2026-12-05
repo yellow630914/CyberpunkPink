@@ -16,6 +16,7 @@ import effectBodyStep from './effect/body_step.json'
 import effectBridge from './effect/bridge.json'
 import effectBridgeRight from './effect/bridge_right.json'
 import effectBuzz from './effect/buzz.json'
+import effectBuzzEnd from './effect/buzz_end.json'
 import effectCamLost from './effect/cam_lost.json'
 import effectCash from './effect/cash.json'
 import effectChannelFund from './effect/channel_fund.json'
@@ -337,6 +338,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectBridge as ParamTable,
   effectBridgeRight as ParamTable,
   effectBuzz as ParamTable,
+  effectBuzzEnd as ParamTable,
   effectCamLost as ParamTable,
   effectCash as ParamTable,
   effectChannelFund as ParamTable,

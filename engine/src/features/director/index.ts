@@ -48,7 +48,7 @@ export { EVENT_ACTIVITY, EVENT_RUN_OWNER, FREE_OPTION, chooseOption, eventActivi
 export type { EventView, OpenEvent, OptionView } from './run'
 export { CAST_TRIGGERS, DC_MAX, DC_MIN, MAX_CAST, MAX_OPTIONS, MOVE_TARGETS, askMove, eventBodyProblems, isMoveDirective, normalCheck, outcomeList, resolveBody, substitute } from './body'
 export type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, StageDef } from './body'
-export { runPasses } from './flow'
+export { callBlock as callEventBlock, callDeferred as callEvent, runPasses } from './flow'
 export type { Pass, RunOpts } from './flow'
 export {
   CATEGORIES, DEFAULT_DEFER_HOURS, DEFAULT_EVENT_RULES, EVENT_KIND, MAX_CATCH_UP, RULE_KIND, SCOPE_KIND, SINK_ZONE_STEP,

@@ -25,7 +25,7 @@ import { QUEST_ACTIVITY, currentMapKind, openNode, tick } from './run'
 import { startBlock, startPlan, startRequiresWhy } from './start'
 import type { StartPlan } from './start'
 import type { QuestPlace } from './views'
-import { boardPosts } from './views'
+import { boardPosts, isBoardType } from './views'
 
 const OWNER = 'quest'
 
@@ -294,14 +294,21 @@ export function placeOfState(state: GameState): QuestPlace {
   return { ...(district ? { district } : {}), ...(block ? { block } : {}), ...(facility ? { facility } : {}) }
 }
 
+/**
+ * 這一塊街區裡哪幾間是牆報板（委託板；M7-engine-followups-3 第 8 項：介面的地圖標記不再自己讀 facility_type）：設施的標記 id，照街區資料的順序。
+ * block 沒寫是主角所在的街區；不在街區、查不到、沒有牆報板是空陣列。唯讀。
+ */
+export function boardsHere(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'location'>, block?: string): string[] {
+  const id = block ?? state.location.block
+  if (!id || !k.content.hasKind('block')) return []
+  const b = k.content.get('block', id) as { facilities?: Record<string, { type?: unknown }> } | undefined
+  return Object.entries(b?.facilities ?? {}).filter(([, f]) => isBoardType(k, f?.type)).map(([marker]) => marker)
+}
+
 /** 站的設施是牆報板嗎：設施種類（facility_type）有 board: true（W32）。 */
 export function onBoard(k: Kernel, state: GameState): boolean {
-  const { block, facility } = state.location
-  if (!block || !facility || !k.content.hasKind('block')) return false
-  const b = k.content.get('block', block) as { facilities?: Record<string, { type?: unknown }> } | undefined
-  const type = b?.facilities?.[facility]?.type
-  if (typeof type !== 'string' || !k.content.hasKind('facility_type')) return false
-  return (k.content.get('facility_type', type) as { board?: unknown } | undefined)?.board === true
+  const { facility } = state.location
+  return !!facility && boardsHere(k, state).includes(facility)
 }
 
 /** 站在牆報板上的「這裡」：看牆報（板上沒有貼文時灰掉）。 */

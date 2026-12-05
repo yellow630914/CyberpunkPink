@@ -58,7 +58,15 @@ export interface TaskPrompt {
 
 export type TaskCheck<O> =
   | { ok: true; value: O; clamps?: ClampNote[]; /** 附加的記號，例如 uncovered（沒寫到） */ marks?: string[] }
-  | { ok: false; errors: string[] }
+  | {
+    ok: false
+    errors: string[]
+    /**
+     * 試到最後都沒過時可以照用的結果（M7-engine-followups-3 第 6 項；M7-plan 9.28 EP (c)）：寫正文的硬規則沒過時，這一次的原文照樣存成正文、標「沒過格式檢查」。
+     * 只有 onExhausted 是 wait 的任務會用（runTask 自動重試都失敗之後拿最近一次的 salvage，回 done、marks 加 unchecked）；其他錯誤（空的、格式壞掉）不給
+     */
+    salvage?: O
+  }
 
 /**
  * AI 工坊左邊樹的分組（PROMPTS 2.2、2.3；AI_TASKS 第 4 節的分法；M7-engine-followups 第 10 項）。
@@ -362,6 +370,8 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
   // switched：連線類的錯誤之後改用備用（規則 2）；extra：規則 3 的那一次已經給過；waitMs：下一次送出前要等多久（rate_limit）
   let limit = maxAttempts, switched = false, extra = false, usedBackup = false, waitMs = 0
   let lastKind: AiErrorKind | undefined
+  // 最近一次驗證不過、但可以照用的結果（TaskCheck.salvage）：自動重試都失敗之後拿它（EP (c)）
+  let salvage: { value: O; attempt: number } | undefined
 
   for (let n = 1; n <= limit; n++) {
     const onBackup = !!backup && (switched || (maxAttempts > 1 && n === maxAttempts))
@@ -420,7 +430,10 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
         : res.text
       const raw = def.output === 'json' ? parseJsonLoose(text) : text
       const checked = def.check(raw, input, ctx)
-      if (!checked.ok) throw new AiError('validation', '驗證不過', checked.errors)
+      if (!checked.ok) {
+        if (checked.salvage !== undefined) salvage = { value: checked.salvage, attempt: n }
+        throw new AiError('validation', '驗證不過', checked.errors)
+      }
       out.attempts.push(log)
       env.probe.emit('shell/ai/tasks', 'task.done', () => ({ task: def.id, attempt: n, clamps: checked.clamps ?? [], marks: checked.marks ?? [] }))
       return { ...out, status: 'done', value: checked.value, clamps: checked.clamps ?? [], marks: checked.marks ?? [] }
@@ -460,5 +473,11 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
   }
   // 自動重試都失敗：判定與寫正文停下來等玩家，其他任務自動用規則代替
   if (def.onExhausted === 'fallback') return { ...out, status: 'fallback', value: def.fallback(input, ctx) }
+  // 等玩家的任務：有可以照用的結果（寫正文的硬規則沒過，EP (c)）就照用最近一次的，標 unchecked；錯誤留在 attempts 裡
+  if (salvage) {
+    env.probe.emit('shell/ai/tasks', 'task.salvage', () => ({ task: def.id, attempt: salvage!.attempt, errors: out.error?.details ?? [] }))
+    const { error: _e, ...rest } = out
+    return { ...rest, status: 'done', value: salvage.value, marks: ['unchecked'] }
+  }
   return out
 }

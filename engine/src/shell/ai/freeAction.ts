@@ -258,6 +258,17 @@ export interface NarrateOutput {
   text?: string
   /** 正文漏寫的那幾行（<results> 的編號，1 起算） */
   uncovered: number[]
+  /**
+   * 沒過格式檢查（M7-engine-followups-3 第 6 項；M7-plan 9.28 EP (c)）：硬規則 H4、H10 試到最後都沒過，這是最後一次的原文；一句一條沒過的原因。
+   * 過了的沒有這個鍵。寫進報告的 narration.unchecked
+   */
+  unchecked?: string[]
+}
+
+/** 正文寫進報告 narration 的那幾欄（text、uncovered、unchecked；沒有正文是空的）。每一條鏈的套用與寫回都用它，欄位才不會漏帶。 */
+export function proseFields(t: Pick<NarrateOutput, 'text' | 'uncovered' | 'unchecked'> | undefined): { text?: string; uncovered?: number[]; unchecked?: string[] } {
+  if (!t?.text) return {}
+  return { text: t.text, ...(t.uncovered.length ? { uncovered: [...t.uncovered] } : {}), ...(t.unchecked?.length ? { unchecked: [...t.unchecked] } : {}) }
 }
 
 const json = (v: unknown) => JSON.stringify(v, null, 1)
@@ -294,17 +305,31 @@ const MECHANIC_NUMBERS = [
 ]
 const anyOf = (list: RegExp[], text: string) => list.some((re) => re.test(text))
 
-/** 寫正文與潤色共用的檢查：不能是空的；硬規則 H10（標題、狀態欄）與 H4（骰值、機制的數字）；對照 <covered>。max：散文槽的字數上限（超過不截斷，算不過）。 */
-function checkProse(raw: unknown, results: string[], max?: number): { ok: true; value: NarrateOutput; marks: string[] } | { ok: false; errors: string[] } {
+/** 硬規則沒過時存進報告的白話（unchecked；不寫規則編號，給玩家看）。 */
+export const UNCHECKED_STATUS_BAR = '正文裡有標題、狀態欄或系統訊息。'
+export const UNCHECKED_NUMBERS = '正文裡寫了擲骰、DC 或傷害、生命、感載的數字。'
+
+/**
+ * 寫正文與潤色共用的檢查：不能是空的；硬規則 H10（標題、狀態欄）與 H4（骰值、機制的數字）；對照 <covered>。max：散文槽的字數上限（超過不截斷，算不過）。
+ * H4、H10 沒過時帶 salvage：試到最後都沒過，這一次的原文照樣存成正文、標 unchecked（EP (c)；runTask 只在 onExhausted 是 wait 的任務用它）。
+ */
+function checkProse(raw: unknown, results: string[], max?: number): { ok: true; value: NarrateOutput; marks: string[] } | { ok: false; errors: string[]; salvage?: NarrateOutput } {
   if (typeof raw !== 'string') return { ok: false, errors: ['正文要是文字'] }
   const { text, covered } = splitCovered(raw)
   if (!text) return { ok: false, errors: ['正文是空的'] }
   if (max !== undefined && Array.from(text).length > max) return { ok: false, errors: [`正文 ${Array.from(text).length} 字，超過這一格的 ${max} 字`] }
-  if (anyOf(STATUS_BAR, text)) return { ok: false, errors: ['H10：正文不寫標題、狀態欄、系統訊息'] }
-  if (anyOf(DICE_JARGON, text) || anyOf(MECHANIC_NUMBERS, text)) return { ok: false, errors: ['H4：擲骰、DC、傷害與生命、感載的數字不寫進文字，用描寫呈現'] }
   // 對照：少了哪一行，或沒有交 <covered>，標「沒寫到」。不算失敗、不改任何結果
   const uncovered = results.map((_, i) => i + 1).filter((n) => !covered?.includes(n))
+  const bar = anyOf(STATUS_BAR, text)
+  const nums = anyOf(DICE_JARGON, text) || anyOf(MECHANIC_NUMBERS, text)
+  const errors = [...(bar ? ['H10：正文不寫標題、狀態欄、系統訊息'] : []), ...(nums ? ['H4：擲骰、DC、傷害與生命、感載的數字不寫進文字，用描寫呈現'] : [])]
+  if (errors.length > 0) return { ok: false, errors: errors.slice(0, 1), salvage: { text, uncovered, unchecked: proseUnchecked(text) } }
   return { ok: true, value: { text, uncovered }, marks: uncovered.length ? ['uncovered'] : [] }
+}
+
+/** 一段正文沒過哪幾條硬規則（H10、H4），白話；過了是空的。潤色的退路（照用寫正文的那一段）也用它，沒過的記號才不會在潤色失敗時掉。 */
+export function proseUnchecked(text: string): string[] {
+  return [...(anyOf(STATUS_BAR, text) ? [UNCHECKED_STATUS_BAR] : []), ...(anyOf(DICE_JARGON, text) || anyOf(MECHANIC_NUMBERS, text) ? [UNCHECKED_NUMBERS] : [])]
 }
 
 /**
@@ -464,7 +489,11 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       }
     },
     check: (raw, input) => checkProse(raw, input.results),
-    fallback: (input) => ({ text: input.text, uncovered: [] }),
+    // 潤色沒成：照用寫正文的那一段（它沒過格式檢查的話，記號照帶；EP (c)）
+    fallback: (input) => {
+      const unchecked = proseUnchecked(input.text)
+      return { text: input.text, uncovered: [], ...(unchecked.length ? { unchecked } : {}) }
+    },
   }
 
   tasks.register(judge)
@@ -605,7 +634,7 @@ export function freeActionChain(): ChainDef {
       const extra = extraOf(ctx)
       const draft = buildActionReport(ctx.k, ctx.state, {
         pending, judgment: judged.judgment, reward: ctx.draft.reward as ResolvedEffects, judgeClamps: judged.clamps,
-        ...(text?.text ? { text: text.text, uncovered: text.uncovered } : {}),
+        ...(text?.text ? { text: text.text, uncovered: text.uncovered, ...(text.unchecked?.length ? { unchecked: text.unchecked } : {}) } : {}),
         ...(extra.changes.length ? { extraChanges: extra.changes } : {}), ...(extra.lines.length ? { extraLines: extra.lines } : {}),
       })
       return extra.forms.length ? { ...draft, forms: [...(draft.forms ?? []), ...extra.forms] } : draft

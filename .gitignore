@@ -6,3 +6,6 @@ __pycache__/
 ui/node_modules/
 ui/dist/
 ui/dist-preview/
+
+# 設計書匯入工具的轉換輸出（產物；import-plan 3.2）
+tools/import/out/

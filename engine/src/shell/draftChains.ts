@@ -17,7 +17,7 @@ import { clone } from '../core/util/clone'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate, StepTemplate } from './ai/chain'
 import type { NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
-import { relateCast, relateCastAnswers, relateEnabled } from './ai/freeAction'
+import { proseFields, relateCast, relateCastAnswers, relateEnabled } from './ai/freeAction'
 import type { GateOutput } from './ai/sceneTasks'
 import type { AiSettings } from './ai/settings'
 import { sceneAiOf } from './ai/settings'
@@ -46,6 +46,8 @@ export interface DraftChainSpec {
   floor?: boolean
   /** 寫正文另外要看的設定開關（交易的 trade_text：關掉只留一行紀錄） */
   textSetting?: 'trade_text'
+  /** 照設計不寫正文時給玩家看的原因（一句話；Game.textInfo 的 why；M7-engine-followups-3 第 8 項）。只寫不寫正文、或有時不寫的鏈 */
+  quiet?: string
 }
 
 /** 寫正文的 when 名字（模板裡的）。 */
@@ -127,6 +129,7 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
     template,
     code: spec.code,
     takes: 'draft',
+    ...(spec.quiet ? { quiet: spec.quiet } : {}),
     hasText: spec.floor !== undefined ? spec.floor : spec.text ? writes : false,
     codeSteps: {
       // 和 narrated_gate 同一套：scene_gate 交回來的（status 是 done）才換進 launch；走了退路 launch 不動
@@ -176,7 +179,7 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
         else delete out.launch
       }
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
-      if (text?.text) out.narration = { ...out.narration, text: text.text, ...(text.uncovered.length ? { uncovered: text.uncovered } : {}) }
+      if (text?.text) out.narration = { ...out.narration, ...proseFields(text) }
       return out
     },
   }
@@ -194,22 +197,22 @@ export const RENAMED_CHAINS: Readonly<Record<string, string>> = { rest_short: 'd
  */
 export const DRAFT_CHAIN_SPECS: readonly DraftChainSpec[] = [
   // 3.2 移動：只在走進新的街區或設施時寫一段短的；其餘的移動不寫，也不算一樓
-  { chain: 'move', name: '移動', code: 'move', text: {}, writes: entersNewPlace },
+  { chain: 'move', name: '移動', code: 'move', text: {}, writes: entersNewPlace, quiet: '在同一個地方走動不寫正文，併進上一樓；走進新的街區或設施才寫。' },
   // 3.3 交易：短篇；設定 trade_text 可以關掉，只留一行紀錄
   { chain: 'trade', name: '交易', code: 'trade', text: {}, textSetting: 'trade_text' },
   // 3.4 日常：喘口氣與所有日常小動作（進出家門、設定、記帳、整理委託板……；AI_TASKS 3.24 節）。不叫 AI、不寫正文、不算一樓，只留一行紀錄。
   // 原本叫 rest_short（喘口氣），M7-engine-followups-3 改名（dev/adr/0033）：鏈的 id 只在程式裡，舊 id 沒有別名，見 RENAMED_CHAINS
-  { chain: 'daily', name: '日常', code: 'daily', text: false },
+  { chain: 'daily', name: '日常', code: 'daily', text: false, quiet: '日常的小動作不寫正文，併進上一樓。' },
   // 3.4 睡一覺：醒來的一段（重逢的近況 npc_news 是填表代辦，不在鏈上等；dev/adr/0027 第一節）
   { chain: 'rest_long', name: '睡一覺', code: 'rest', text: {} },
   // 3.12 事件的選項（戰敗的後半、俘虜的收尾也走它）：進不進場景 → 算關係 → 寫正文
   { chain: 'event', name: '事件的選項', code: 'event', gate: true, relate: true, text: {} },
   // 3.11 輿論戰的一步：結算寫進戰役狀態，不寫正文（對手的一句公關說法是散文槽 pr_line）
-  { chain: 'pr_round', name: '輿論戰的一步', code: 'pr', text: false },
+  { chain: 'pr_round', name: '輿論戰的一步', code: 'pr', text: false, quiet: '輿論戰的每一步不寫正文，併進上一樓；整場結束時才寫一段。' },
   // 3.11 戰役結束：算關係（有具名的對手時）→ 寫正文（整場一次）
   { chain: 'pr_end', name: '輿論戰結束', code: 'pr', relate: true, text: {} },
   // 3.17 接委託：中間人的開場是散文槽 commission_pitch（寫在這一份的正文），鏈上不另寫
-  { chain: 'commission_accept', name: '接委託', code: 'commission', text: false, floor: true },
+  { chain: 'commission_accept', name: '接委託', code: 'commission', text: false, floor: true, quiet: '接委託不另寫正文：中間人的開場是另外寫的一段。' },
   // 3.18 委託的一個階段：這個階段的經過
   { chain: 'gig_stage', name: '委託的一個階段', code: 'commission', text: {} },
   // 3.18 委託結束：算關係 → 寫正文（gig：一場團的尾聲）

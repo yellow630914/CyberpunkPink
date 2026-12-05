@@ -1,0 +1,59 @@
+{
+  "_meta": {
+    "name": "enemy_followers",
+    "purpose": "跟著主人的附屬單位（attached／overlay 兵種）。名冊只在主人的條目裡用一句話提到它們，沒有自己的兵種表；轉換主人時寫 attached，並產生這幾個 overlay 兵種。搬自 tools/data_enemies_gen.py 的 FOLLOWERS（原本寫在腳本裡）。",
+    "origin": "tools/data_enemies_gen.py 第 177～228 行；格式依 dev/work/M2-enemy-encounter.md 第 5 項、dev/work/M1b-enemy-units.md（features/enemies 的 attached、position.size overlay）。",
+    "note": "這些數值（生命 ×0.5、武器、AI）不是名冊寫的，是舊腳本手訂的最小寫法（名冊只有一句話）；名冊補了再改這裡。overlay 的 desc 也是舊腳本寫的句子，不是名冊原文。要總指揮抽看；轉換器不改、不補。",
+    "default_ai": { "prefer": "nearest", "focus": 0.6, "flee_below": 0, "never_flee": true },
+    "hounds_enemy": "en_bs_hound"
+  },
+  "followers": [
+    {
+      "master": "en_sb_sergeant",
+      "attached": [ { "enemy": "en_sb_drone" } ],
+      "overlays": [
+        { "id": "en_sb_drone", "name": "星旗的武裝無人機", "faction": "starbelle", "grades": [4, 5], "overlay_kind": "attack",
+          "desc": "一台星旗的武裝無人機，跟在軍士長身邊，機身漆著星旗的軍用塗裝。", "weapons": [ { "class": "pistol" } ], "mods": { "hp": 0.5 } }
+      ],
+      "src": "名冊『軍士長』的武器行：武裝無人機一台"
+    },
+    {
+      "master": "en_kl_swordmaster",
+      "attached": [ { "enemy": "en_kl_flying_sword" } ],
+      "overlays": [
+        { "id": "en_kl_flying_sword", "name": "飛劍", "faction": "kunlun", "grades": [3, 4], "overlay_kind": "attack",
+          "desc": "一把懸在劍靈使身邊的飛劍，劍身上有崑崙的刻印，她兩指一併它就轉向。", "weapons": [ { "class": "pistol", "name": "飛劍" } ], "mods": { "hp": 0.5 } }
+      ],
+      "src": "名冊『劍靈使』的武器行：飛劍一台（傷害比手槍低一級；舊腳本先用手槍類）"
+    },
+    {
+      "master": "en_kd_director",
+      "attached": [ { "enemy": "en_kd_camera" } ],
+      "overlays": [
+        { "id": "en_kd_camera", "name": "無人攝影機", "faction": "kaleido", "grades": [3, 4], "overlay_kind": "scout",
+          "desc": "一台飄在導演身邊的無人攝影機，鏡頭一直對著場上最狼狽的那個人。", "weapons": [], "mods": { "hp": 0.5 } }
+      ],
+      "src": "名冊『直播導演』的武器行：無人攝影機一台（偵察型，沒有武器）"
+    },
+    {
+      "master": "en_bs_handler",
+      "attached": [ { "enemy": "en_bs_hound", "count": 2, "slot": 1 } ],
+      "overlays": [
+        { "id": "en_bs_hound", "name": "黑泉的機械獵犬", "faction": "blackspring", "grades": [3, 4], "overlay_kind": "attack",
+          "desc": "一隻背上漆著黑泉紋章的機械獵犬，四條腿的關節裸露在外，咬合的下顎是金屬的。", "weapons": [ { "class": "melee", "name": "咬擊" } ], "mods": { "hp": 0.5 }, "prefer": [1, 2] }
+      ],
+      "src": "名冊『獵犬操作員』的武器行：機械獵犬兩隻；詞條 hounds（COMMISSION_TEMPLATES）也用這一種"
+    },
+    {
+      "master": "en_dj_dronecircle",
+      "attached": [ { "enemy": "en_dj_drone_atk" } ],
+      "overlays": [
+        { "id": "en_dj_drone_atk", "name": "自組無人機（攻擊型）", "faction": "doujin", "grades": [1, 2], "overlay_kind": "attack",
+          "desc": "用模型零件組起來的無人機，機身畫著社團自己的角色，下面掛著一把裝感官彈的小槍。", "weapons": [ { "class": "pistol", "type": "neural" } ], "mods": { "hp": 0.5 } },
+        { "id": "en_dj_drone_jam", "name": "自組無人機（干擾型）", "faction": "doujin", "grades": [2, 2], "overlay_kind": "jammer",
+          "desc": "用模型零件組起來的無人機，天線比機身還長，專門打斷別人的義體。", "weapons": [ { "class": "pistol", "type": "em", "name": "干擾槍" } ], "mods": { "hp": 0.5 } }
+      ],
+      "src": "名冊『無人機社團』的武器行：I 級一台（攻擊型、神經）、II 級兩台（多一台干擾型、電磁）；這裡寫 I 級的一台"
+    }
+  ]
+}

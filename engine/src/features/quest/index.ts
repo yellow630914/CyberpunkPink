@@ -36,10 +36,10 @@ export { startBlock, startPlan } from './start'
 export type { StartPlan } from './start'
 export {
   BOARD_NAME, BOARD_USE, DEFAULT_BOND_WEIGHT, INTRO_ACCEPT, INTRO_ACTION, INTRO_SKIP, INTRO_TAG, KNOCK_NAME, KNOCK_USE, POOL_PREFIX, SKIP_ACTION, SKIP_TAG, START_ACTION, START_TAG, TALK_ACT, TALK_LABEL, TOPIC_PREFIX,
-  acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, rogueDoorOf, skipIntro, talkQuest, topicRows,
+  acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, boardsHere, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, rogueDoorOf, skipIntro, talkQuest, topicRows,
 } from './triggers'
 export type { IntroView, TopicRow } from './triggers'
-export { applyPosted, boardPosts, postedChanges, questLog, questMarkers, questOrphans, whereOf } from './views'
+export { applyPosted, boardPosts, isBoardType, postedChanges, questLog, questMarkers, questOrphans, whereOf } from './views'
 export type { BoardPost, DoneNodeView, MarkerAt, MissedNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
 export {
   ACT_ACTION, CLOSED_ACTION, DEADLINE_ACTION, DEADLINE_TAG, END_TAG, LEAVE_ACTION, NODE_ACTION, NODE_TAG, OPEN_ACTION, POSTED_ACTION, QUEST_ACTIVITY, SEEN_ACTION,

@@ -1,0 +1,14 @@
+{
+  "_meta": {
+    "name": "enemy_overrides",
+    "purpose": "舊腳本（tools/data_enemies_gen.py 的 OVERRIDE_W）手寫補的武器：名單那一行的寫法解析不出來的，逐筆列在這裡，轉換時照寫入。",
+    "origin": "tools/data_enemies_gen.py 第 230 行 OVERRIDE_W。",
+    "note": "weapons_insert 的每一項是 {index, weapon}：在解析出來的武器清單的 index 位置插入 weapon。這是手補，不是從文件抽的；名單改寫之後要回頭看還需不需要。"
+  },
+  "entries": {
+    "en_sb_gunner": {
+      "weapons_insert": [ { "index": 1, "weapon": { "class": "heavy", "name": "榴彈發射器", "mag": 1 } } ],
+      "src": "docs/content/ENEMY_ROSTER.md（重火力手 en_sb_gunner 的『武器』行）"
+    }
+  }
+}

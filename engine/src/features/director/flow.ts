@@ -410,3 +410,56 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
     if (c.scope.lost === 'defer') defer(c)
   }
 }
+
+// ---- 四：玩家手動叫出排隊的事件（M7-engine-followups-3 第 8 項；待處理清單的「叫出來」） ----
+
+/** 叫出來的那一件：還在排隊（deferred、沒過期）的那一筆；沒有是 undefined。 */
+function queuedOf(state: GameState, event: string): Queued | undefined {
+  const now = toMinutes(state.time)
+  return directorOf(state).deferred.find((q) => q.event === event && q.until > now)
+}
+
+/**
+ * 現在能不能手動叫出這一件排隊的擋住型事件（null 是可以，字串是原因）：要還在排隊、沒過期；內容還在、題材沒被關；
+ * 有人登記事件視窗；委託進行中只叫得出委託裡的範圍；別的活動（戰鬥、場景、開著的事件視窗……）擋著不行。
+ * 城裡與範圍每天的上限不管（玩家自己要處理的；導演自己放行時才看）。唯讀。
+ */
+export function callBlock(k: Kernel, state: GameState, event: string): string | null {
+  const q = queuedOf(state, event)
+  if (!q) return '這件事已經不在排隊了。'
+  const entry = k.content.hasKind(EVENT_KIND) ? k.content.get<EventEntry>(EVENT_KIND, q.event) : undefined
+  const scope = scopeOf(k, q.scope)
+  if (!entry || !scope || !tagsAllowed(state.rules, entry.tags)) return '這件事已經不在了。'
+  if (!k.activity.get('event')) return '現在沒有辦法打開事件。'
+  const active = k.activity.active(state)
+  if (active.some((a) => a.kind === 'commission') && !scope.in_commission) return '委託進行中，這件事要等委託結束再處理。'
+  const busy = active.find((a) => a.kind !== 'commission' && !k.activity.permits(state, a.kind, 'event.start', undefined, DIRECTOR_LAUNCH))
+  if (busy) return k.activity.get(busy.kind)?.reason(state, 'event.start') ?? '現在有別的事在進行，等它結束再處理。'
+  return null
+}
+
+/**
+ * 手動叫出一件排隊的擋住型事件（待處理清單「叫出來」；dev/adr/0033 第八節）：照導演自己放行的同一套開事件視窗（startEvent），
+ * 從排隊裡拿掉、記一次放行（冷卻與件數照算）。回傳要提交的報告草稿（交給 Game.commit）。callBlock 不是 null 時丟 ActionBlocked。
+ */
+export function callDeferred(k: Kernel, state: GameState, event: string): ReportDraft[] {
+  const why = callBlock(k, state, event)
+  if (why) throw new ActionBlocked(why)
+  const q = queuedOf(state, event)!
+  const active = k.activity.active(state)
+  const run: Run = {
+    k, state, sim: clone(state), rules: eventRules(k), d: directorOf(state),
+    commission: active.some((a) => a.kind === 'commission'), commissionId: active.find((a) => a.kind === 'commission')?.id ?? null,
+    otherActive: false, launchPending: false, changed: false, unseeded: [], notices: [], starts: [], pool: new Map(),
+  }
+  const entry = k.content.get<EventEntry>(EVENT_KIND, q.event)!
+  const scope = scopeOf(k, q.scope)!
+  if (!startEvent(run, { scope, event: entry, trigger: q.trigger, ...tokenField(q.tokens) }, state.time)) throw new ActionBlocked('現在打不開這件事。')
+  takeOpen(run)
+  const drafts = run.starts
+  const value: Record<string, unknown> = { ...clone(run.d) }
+  delete value.seeded
+  drafts[0]!.changes.push({ op: SAVE_OP, value })
+  drafts[drafts.length - 1]!.changes.push(...run.unseeded.map((id): Change => ({ op: UNSEED_OP, id })))
+  return drafts
+}

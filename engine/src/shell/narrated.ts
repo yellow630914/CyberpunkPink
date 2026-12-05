@@ -12,7 +12,7 @@ import { clone } from '../core/util/clone'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { bystandersPart } from './ai/freeAction'
+import { bystandersPart, proseFields } from './ai/freeAction'
 import { avatarTextFor, bystandersFor, callsFor, peopleFor } from './ai/people'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
@@ -129,7 +129,7 @@ export function narratedChain(withGate = false): ChainDef {
         if (gated.launch.length > 0) out.launch = clone(gated.launch)
         else delete out.launch
       }
-      if (text?.text) out.narration = { ...out.narration, text: text.text, ...(text.uncovered.length ? { uncovered: text.uncovered } : {}) }
+      if (text?.text) out.narration = { ...out.narration, ...proseFields(text) }
       return out
     },
   }

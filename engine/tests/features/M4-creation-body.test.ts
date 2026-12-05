@@ -374,7 +374,7 @@ describe('第 8 步：技能', () => {
     const poor = makeGame({ scenario: 'beforeCreation', features: ALL, content: [MINI_PACK, PACK, FEATURE_PACK], patch: { rules: { startXp: 30 } as never } }).game
     expect(reasons(poor, draft({ ...base, abilities: ['sk_instinct', 'sk_aimed'] }))).toEqual([{ step: 'abilities', reason: '要害射擊：歷練點不夠（要 20 點，現在 10 點）。' }])
     const s = creationSummary(g.k, g.state, draft({ ...base, abilities: ['sk_instinct', 'sk_aimed'] }))
-    expect(s.xp).toEqual({ spent: 40, left: 160, total: 200 })
+    expect(s.xp).toEqual({ spent: 40, left: 160, total: 200, asked: 40, over: 0 })
   })
 })
 

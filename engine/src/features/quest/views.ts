@@ -377,6 +377,12 @@ function cellOn(sheet: Raw, marker?: string): [number, number] | null {
 const sheetsOf = (map: Raw | null): Raw[] => (Array.isArray(map?.sheets) ? (map!.sheets as unknown[]).filter(isRecord) : [])
 
 /** 這個標記在格子圖上的座標（QuestMarker.at）；放不到格子上是 undefined。 */
+/** 這一種設施是牆報板嗎：設施種類（facility_type）有 board: true（W32）。查不到是 false。 */
+export function isBoardType(k: Pick<Kernel, 'content'>, type: unknown): boolean {
+  if (typeof type !== 'string' || !k.content.hasKind('facility_type')) return false
+  return (k.content.get('facility_type', type) as { board?: unknown } | undefined)?.board === true
+}
+
 function markerAt(k: Kernel, place: QuestPlace, where: QuestWhere, rawAt: unknown): MarkerAt | undefined {
   const out = (map: string, sheet: Raw, pt: [number, number] | null): MarkerAt | undefined => (pt ? { map, sheet: String(sheet.id), x: pt[0], y: pt[1] } : undefined)
   if (where.kind === 'site' || where.kind === 'area' || where.kind === 'net') {
@@ -396,10 +402,7 @@ function markerAt(k: Kernel, place: QuestPlace, where: QuestWhere, rawAt: unknow
   if (!mapId || !sheet) return undefined
   if (where.kind === 'board') {
     const fac = asRec(block?.facilities) ?? {}
-    const board = Object.entries(fac).find(([, f]) => {
-      const type = isRecord(f) && typeof f.type === 'string' ? f.type : null
-      return type !== null && k.content.hasKind('facility_type') && (asRec(k.content.get('facility_type', type)) as { board?: unknown } | null)?.board === true
-    })
+    const board = Object.entries(fac).find(([, f]) => isRecord(f) && isBoardType(k, f.type))
     return board ? out(mapId, sheet, cellOn(sheet, board[0])) : undefined
   }
   if (where.kind === 'rogue') {

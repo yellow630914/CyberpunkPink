@@ -29,7 +29,7 @@ import { callsFor } from './people'
 import { gateInput } from './eventGate'
 import type { ChainCtx, ChainDef, ChainTemplate, StepTemplate } from './chain'
 import type { JudgeOutput, NarrateOutput } from './freeAction'
-import { castOf, freeActionChain, relateEnabled } from './freeAction'
+import { castOf, freeActionChain, proseFields, relateEnabled } from './freeAction'
 import type { NpcPlan, Settled } from './sceneBrief'
 import { afterNpcs, briefOf, digestOf, earlierLines, legalMoves, npcOrder, playOf, recentOf, settledOf, sinkInputOf, tendencyInputOf, turnPlayOf } from './sceneBrief'
 import type { GateFixed, GateInput, GateOutput, SceneRelateInput, SceneRewardInput, SexRecordInput, SexRecordOutput, SinkOutput, TalkInput, TalkOutput, TendencyOutput, TurnInput, TurnOutput } from './sceneTasks'
@@ -497,7 +497,7 @@ export function sceneRoundChain(): ChainDef {
     apply: (ctx) => {
       const d = finalDraft(ctx)
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
-      if (text?.text) d.narration = { ...d.narration, text: text.text, ...(text.uncovered.length ? { uncovered: text.uncovered } : {}) }
+      if (text?.text) d.narration = { ...d.narration, ...proseFields(text) }
       return d
     },
   }

@@ -311,7 +311,7 @@ tools/import/
 |---|---|---|---|---|
 | 0 | 使用者回第 6 節 D1～D9 | 使用者 | — | 決定寫進 DECISIONS |
 | 1 | 命令列驗證工具：`engine/` 的匯入檢查（讀包路徑，跑 `checkWorld`／`previewWorld`，輸出 JSON 報告） | cpp-feature | D1 | 能對 `BASE_PACK` 跑出 0 錯（自證） |
-| 2 | `tools/import/lib`（md、pack、coverage）與字典骨架；把 `data_enemies_gen.py` 的欄位對照搬進來 | cpp-data ∥ 1 | — | 單元自測：對 ENEMY_ROSTER 轉出的前 20 筆與 `engine/data/world/enemies.json` 逐欄 diff 為 0 |
+| 2 | `tools/import/lib`（md、pack、coverage）與字典骨架；把 `data_enemies_gen.py` 的欄位對照搬進來 | cpp-data ∥ 1 | — | 單元自測：對 ENEMY_ROSTER 轉出的前 20 筆與 `engine/data/world/enemies.json` 逐欄 diff 為 0<br>**狀態（2026-12-05）：完成**（工單 [IMP-2-lib](IMP-2-lib.md)）。前 20 筆逐欄 diff 為 0；`lib/md.py`、`lib/pack.py`、`lib/coverage.py`、字典骨架（`dict/*.json`）與 `enemies.py` 都在 `tools/import/`；44 個單元測試全過。區 id、物品 id 沒有設計書依據，字典留空（要使用者決定，見工單第五節） |
 | 3 | **切片 A（機械）**：`maps.py`（COMMISSION_MAPS→`special_map`）、`enemies.py`（ENEMY_ROSTER→`enemy`、`pr_opponent`）、`factions.py`、`facility.py`（SITES 16）、`transit.py`、`stream_goal`／`commission_type`／`commission_modifier`／`commission_link`（COMMISSION_TEMPLATES） | cpp-data | 1、2 | 層 0～3 過；覆蓋對帳 |
 | 4 | **切片 B（物品）**：`items.py`（ITEMS→`item`、`blueprint`、`part`、`quirk`、`construct`、`skin`、`quickhack`、`mech_*`、`vehicle*`，借 `items_audit.py`）；`position` | cpp-data ∥ 5 | 3 | 層 0～3；`items_audit.py` 對轉出的包再過一次 |
 | 5 | **世界書拆條**：切段清單（腳本）→ 散文整理（文件代理）→ `lore_entry`（cpp-data） | 文件代理＋cpp-data | 無（公開條目）；揭露條目等第 9 步 | PROMPTS 9.6 的預算試跑 |
@@ -402,3 +402,4 @@ tools/import/
 ## 8. 開工紀錄
 
 - 2026-12-05：使用者把同時的子代理上限調成四個（M7 收尾兩個、匯入兩個）。派 IMP-1-cli（cpp-feature；第 1 步，命令列的世界包檢查與空殼正式包；invariants 2030–2039）與 IMP-2-lib（cpp-data；第 2 步，tools/import 的共用程式、字典骨架、敵人轉換的起點）。
+- 2026-12-05：第 2 步（IMP-2-lib，cpp-data）完成：`tools/import/` 新增共用函式庫（md、pack、coverage、schema、refs）、字典骨架、`enemies.py`（舊 `tools/data_enemies_gen.py` 的欄位對照搬來，改讀 ENEMY_ROSTER；`FOLLOWERS`、`OVERRIDE_W` 改成資料檔）。前 20 筆與 `engine/data/world/enemies.json` 逐欄比對差異 0（跟班的 `attached` 是引擎資料沒重跑，另算）；全部可轉的 143 筆過欄位表與引用檢查，83 筆網內類本步不轉。發現的新問題：設計書各處的區 id 寫法互相矛盾（`sakura`／`sakuramachi`、`kabuki42`／`street42`／`42nd`、`oldport`／`old_port`、`rust`／`rustbelt`），ITEMS 沒有 id 欄——兩者都沒有轉換依據，等使用者決定（工單第五節）。

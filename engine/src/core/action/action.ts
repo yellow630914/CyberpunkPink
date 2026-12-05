@@ -330,6 +330,8 @@ export interface ActionResult {
   text?: string
   /** 正文漏寫的那幾行定案的結果 */
   uncovered?: number[]
+  /** 正文沒過格式檢查（試到最後存的是最後一次的原文；ReportNarration.unchecked） */
+  unchecked?: string[]
   /** 其他步驟要一起套用的變更（算關係、新的人……） */
   extraChanges?: Change[]
   /** 其他步驟的定案結果（接在回報後面） */
@@ -368,7 +370,7 @@ export function buildActionReport(k: ActionKernel, state: GameState, r: ActionRe
     changes,
     outcome: { result: j.degree, summary },
     ...(clamps.length ? { clamps } : {}),
-    narration: { results: lines, ...(r.text ? { text: r.text } : {}), ...(r.uncovered?.length ? { uncovered: r.uncovered } : {}) },
+    narration: { results: lines, ...(r.text ? { text: r.text } : {}), ...(r.uncovered?.length ? { uncovered: r.uncovered } : {}), ...(r.text && r.unchecked?.length ? { unchecked: [...r.unchecked] } : {}) },
     ...(r.chain ? { chain: r.chain } : {}),
   }
 }

@@ -38,6 +38,11 @@ export interface StepAnswer {
   blocks?: string[]
   /** 這一步花了幾點（義體點數、裝備點數；技能是歷練點，由技能自己比上限） */
   points?: number
+  /**
+   * 選的全部加起來要幾點（含被擋下、沒算進 points 的；M7-engine-followups-3 第 4 項）：技能是每一個選的技能的歷練點加總。
+   * 給「超出幾點」用（超出 = asked − 這一步的總點數）；沒寫的步驟照 points 算。
+   */
+  asked?: number
   /** 提交時接在放進主角的那一筆後面的變更；同一個角色同一個 actor.ext 鍵，後面的蓋掉前面的 */
   changes?: Change[]
   /** 放進主角時就寫在 actor.ext 的鍵（actor.ext 變更寫 null 是拿掉那一欄，寫不出「沒有橋」的 bridge: null） */
@@ -85,6 +90,8 @@ export interface StepResult {
   blocks: string[]
   /** 花了幾點；沒有人給點數是 undefined */
   points: number | undefined
+  /** 選的全部加起來要幾點（StepAnswer.asked 的加總）；沒有人給是 undefined */
+  asked: number | undefined
   changes: Change[]
   ext: Record<string, unknown>
   sink: number
@@ -128,7 +135,7 @@ export function dedupeExt(changes: Change[]): Change[] {
 /** 問掛點 creation.step：每個功能回答它認得的，合起來。沒有人認得的選項是一條擋住的原因。草稿可以只填一部分（算現金時只有 cyberSpent、gearSpent）。 */
 export function askStep(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState, draft: CreationDraft, step: BodyStep): StepResult {
   const picks = picksOf(draft, step)
-  const out: StepResult = { step, picks, answered: false, blocks: [], points: undefined, changes: [], ext: {}, sink: 0, capacity: undefined, owned: [], notes: [] }
+  const out: StepResult = { step, picks, answered: false, blocks: [], points: undefined, asked: undefined, changes: [], ext: {}, sink: 0, capacity: undefined, owned: [], notes: [] }
   const took = new Set<number>()
   const answers = k.hooks.run('creation.step', { state, draft, step, picks, limits: creationLimits(k, state) })
   for (const { result } of answers) {
@@ -138,6 +145,7 @@ export function askStep(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState, 
     for (const i of a.took) if (isInt(i) && i >= 0 && i < picks.length) took.add(i)
     if (Array.isArray(a.blocks)) out.blocks.push(...a.blocks.filter((b): b is string => typeof b === 'string' && b.length > 0))
     if (typeof a.points === 'number' && Number.isFinite(a.points)) out.points = (out.points ?? 0) + a.points
+    if (typeof a.asked === 'number' && Number.isFinite(a.asked)) out.asked = (out.asked ?? 0) + a.asked
     if (Array.isArray(a.changes)) out.changes.push(...a.changes)
     if (isRecord(a.ext)) Object.assign(out.ext, a.ext)
     if (typeof a.sink === 'number' && Number.isFinite(a.sink)) out.sink += a.sink
@@ -172,9 +180,21 @@ export function cyberStepBlock(k: Pick<Kernel, 'hooks' | 'content'>, state: Game
   return reason ? { step: 'cyber', reason } : null
 }
 
-/** 第 8 步（技能）：各功能回答的原因（歷練點、階、前置由技能自己比）。 */
+/** 第 8 步選的技能一共要的歷練點超出幾點（沒有功能給 asked 時照 points；沒超過是 0）。 */
+export function xpOver(r: Pick<StepResult, 'asked' | 'points'>, total: number): number {
+  return Math.max(0, (r.asked ?? r.points ?? 0) - total)
+}
+
+/**
+ * 第 8 步（技能）：各功能回答的原因（歷練點、階、前置由技能自己比）。選的技能一共要的歷練點超過了（歷練點調低之後；M7-engine-followups-3 第 4 項）時，
+ * 先說一共超出幾點（over 帶數字），各個技能學不起的原因在總覽的 blocks。
+ */
 export function abilitiesStepBlock(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState, draft: CreationDraft): CreationBlock | null {
-  const reason = askStep(k, state, draft, 'abilities').blocks[0]
+  const r = askStep(k, state, draft, 'abilities')
+  const total = state.rules.startXp
+  const over = xpOver(r, total)
+  if (over > 0 && r.blocks.length > 0) return { step: 'abilities', reason: `歷練點不夠：選的技能一共要 ${r.asked ?? r.points} 點，只有 ${total} 點，超出 ${over} 點。`, over }
+  const reason = r.blocks[0]
   return reason ? { step: 'abilities', reason } : null
 }
 
@@ -220,8 +240,8 @@ export interface PointSummary {
 export interface CreationSummary {
   cyber: PointSummary
   gear: PointSummary
-  /** 歷練點（第 8 步）：沒有點數換現金 */
-  xp: { spent: number; left: number; total: number }
+  /** 歷練點（第 8 步）：沒有點數換現金。asked 是選的技能一共要幾點（含學不起的），over 是它超出幾點（沒超過是 0；畫面的「超出 N」） */
+  xp: { spent: number; left: number; total: number; asked: number; over: number }
   money: { base: number; cyber: number; gear: number; total: number }
   /** 沉溺的起點（選的義體的沉溺成本合計；下限也是這個數字） */
   sink: number
@@ -250,7 +270,7 @@ export function creationSummary(k: Pick<Kernel, 'hooks' | 'content'>, state: Gam
   return {
     cyber: { spent: spent.cyber ?? 0, left: cyberTotal - (spent.cyber ?? 0), total: cyberTotal, cash: money.cyber },
     gear: { spent: spent.gear ?? 0, left: limits.gearPoints - (spent.gear ?? 0), total: limits.gearPoints, cash: money.gear },
-    xp: { spent: xpSpent, left: xpTotal - xpSpent, total: xpTotal },
+    xp: { spent: xpSpent, left: xpTotal - xpSpent, total: xpTotal, asked: a.asked ?? xpSpent, over: xpOver(a, xpTotal) },
     money,
     sink: c.sink + g.sink,
     capacity: { meat: cap.meat ?? 0, net: cap.net ?? 0, social: cap.social ?? 0, media: cap.media ?? 0 },

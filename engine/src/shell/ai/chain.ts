@@ -102,6 +102,8 @@ export interface ChainDef {
   takes?: 'draft' | 'action'
   /** 這條鏈有沒有正文（有的話算一樓）。可以是函式：同一條鏈有時有正文、有時沒有（場景的一步：結束的那一步才有）；套用之前問，看這條鏈已經算好的草稿 */
   hasText: boolean | ((ctx: ChainCtx) => boolean)
+  /** 照設計不寫正文時給玩家看的原因（一句話；Game.textInfo；M7-engine-followups-3 第 8 項）。沒寫的照通用的說法 */
+  quiet?: string
   codeSteps: Record<string, (ctx: ChainCtx, step: StepTemplate) => unknown | Promise<unknown>>
   whens?: Record<string, (ctx: ChainCtx) => boolean>
   /** 可以重擲的步驟 */
@@ -166,7 +168,7 @@ export type TextPhaseStatus = 'none' | 'writing' | 'done' | 'failed' | 'cancelle
 
 /** 寫正文那一段的結果（ChainEnv.textEnd）。thinking 是這一段每一步的思考接起來的（沒有就沒有這個鍵）。 */
 export type TextPhaseEnd =
-  | { status: 'done'; text?: string; uncovered: number[]; thinking?: string }
+  | { status: 'done'; text?: string; uncovered: number[]; /** 沒過格式檢查（EP (c)；NarrateOutput.unchecked） */ unchecked?: string[]; thinking?: string }
   | { status: 'failed'; error?: { kind: AiErrorKind | 'code'; message: string; details: string[] }; thinking?: string }
   | { status: 'cancelled'; thinking?: string }
 
@@ -600,10 +602,11 @@ export class ChainRun {
     if (failed || tail.some((s) => !SETTLED.has(s.status))) return { status: 'failed', ...(failed?.error ? { error: clone(failed.error) } : {}), ...th }
     // 和每一條鏈的 apply 同一個取法（polish ?? text）：最後一個有結果的寫正文步驟
     const last = [...tail].reverse().find((s) => this.ctx.draft[s.id] !== undefined)
-    const out = (last ? this.ctx.draft[last.id] : undefined) as { text?: unknown; uncovered?: unknown } | undefined
+    const out = (last ? this.ctx.draft[last.id] : undefined) as { text?: unknown; uncovered?: unknown; unchecked?: unknown } | undefined
     const text = typeof out?.text === 'string' && out.text !== '' ? out.text : undefined
     const uncovered = Array.isArray(out?.uncovered) ? (out!.uncovered as number[]).filter((n) => typeof n === 'number') : []
-    return { status: 'done', ...(text !== undefined ? { text, uncovered } : { uncovered: [] }), ...th }
+    const unchecked = Array.isArray(out?.unchecked) ? (out!.unchecked as unknown[]).filter((x): x is string => typeof x === 'string') : []
+    return { status: 'done', ...(text !== undefined ? { text, uncovered, ...(unchecked.length ? { unchecked } : {}) } : { uncovered: [] }), ...th }
   }
 
   /**
@@ -619,6 +622,8 @@ export class ChainRun {
       const notes = [...(s.error?.details ?? [])]
       const uncovered = (s.result as { uncovered?: number[] } | undefined)?.uncovered
       if (uncovered?.length) notes.push(`正文沒有寫到 <results> 的第 ${uncovered.join('、')} 行`)
+      const unchecked = (s.result as { unchecked?: string[] } | undefined)?.unchecked
+      if (unchecked?.length) notes.push(`上一次的正文沒過格式檢查：${unchecked.join('')}`)
       if (notes.length) this.retryNotes[id] = notes
       s.byRules = false
       delete s.thinking
@@ -750,6 +755,8 @@ export class ChainRun {
     const notes = [...extraNotes, ...(s.error?.details ?? []), ...(s.clamps ?? []).map((c) => `${c.path}：原本的值 ${JSON.stringify(c.from)}，上限 ${JSON.stringify(c.limit ?? '')}，夾過的值 ${JSON.stringify(c.to)}`)]
     const uncovered = (s.result as { uncovered?: number[] } | undefined)?.uncovered
     if (uncovered?.length) notes.push(`正文沒有寫到 <results> 的第 ${uncovered.join('、')} 行`)
+    const unchecked = (s.result as { unchecked?: string[] } | undefined)?.unchecked
+    if (unchecked?.length) notes.push(`上一次的正文沒過格式檢查：${unchecked.join('')}`)
     if (notes.length) this.retryNotes[id] = notes
     this.reset(s)
     for (const d of this.dependents(id)) this.reset(this.step(d))

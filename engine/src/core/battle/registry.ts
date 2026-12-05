@@ -597,6 +597,9 @@ export interface BattleKernel extends RulesKernel {
   battle: BattleRegistry
 }
 
+/** 畫面藏起來時，單位的一格功能資料（ext[key]）怎麼改（BattleRegistry.secret）：回傳藏過的值；undefined 是整格拿掉。 */
+export type BattleSecret = (value: unknown, unit: BattleUnit) => unknown
+
 export class BattleRegistry {
   private actions = new Map<string, BattleActionDef>()
   private hooks = new Map<string, Array<{ owner: string; order: number; fn: (p: unknown) => unknown }>>()
@@ -606,6 +609,7 @@ export class BattleRegistry {
   private loadouts: Array<{ owner: string; fn: LoadoutProvider }> = []
   private effects = new Map<string, BattleEffectDef>()
   private benches: Array<{ owner: string; fn: BenchSource }> = []
+  private secrets = new Map<string, { owner: string; fn: BattleSecret }>()
 
   constructor(private probe: Probe) {}
 
@@ -714,6 +718,30 @@ export class BattleRegistry {
         if (present.has(e.id) || (e.ref.from === 'actor' && typeof e.ref.id === 'string' && present.has(e.ref.id))) continue
         out.push(e)
       }
+    }
+    return out
+  }
+
+  /**
+   * 畫面藏起來的功能資料（M7-engine-followups-3 第 7 項；dev/adr/0033 第七節；shown.ts 的 shownBattle）：單位的 ext[key] 對看的人藏起來時怎麼改。
+   * fn 收那一格的值，回傳藏過的值（回 undefined 是整格拿掉）。沒有人登記的鍵原樣留著（核心不知道功能的資料哪些是祕密）。同一個鍵只能一個功能登記。
+   * 只動畫面看到的複本，不動狀態、不影響規則。
+   */
+  secret(key: string, owner: string, fn: BattleSecret): void {
+    const old = this.secrets.get(key)
+    if (old) throw new Error(`戰鬥畫面藏資料的鍵重複登記：${key}（已經由 ${old.owner} 登記）`)
+    this.secrets.set(key, { owner, fn })
+    this.reg('battle.secrets', key, owner)
+  }
+
+  /** 照登記的把一份 ext 藏過（回新的物件；不動傳進來的）。 */
+  hideExt(ext: Record<string, unknown>, unit: BattleUnit): Record<string, unknown> {
+    const out: Record<string, unknown> = { ...ext }
+    for (const [key, { fn }] of this.secrets) {
+      if (!(key in out)) continue
+      const v = fn(out[key], unit)
+      if (v === undefined) delete out[key]
+      else out[key] = v
     }
     return out
   }

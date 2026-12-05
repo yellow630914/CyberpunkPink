@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "name": "levels",
+    "tool": "tools/import/build_dicts.py",
+    "purpose": "等級與位階的對照。",
+    "sources": {
+      "grades": "I～V 對 1～5：ITEMS 1.1「級 I～V」、ENEMY_ROSTER 開頭「等級範圍」、欄位表 item.grade「I～V 級寫成 1～5」（engine/data/schemas/item.json）",
+      "ranks": "engine/data/schemas/enemy.json 的 rank.x-cpp.labels（雜兵／精英／首領 → minion／elite／boss）"
+    }
+  },
+  "grades": {
+    "I": 1,
+    "II": 2,
+    "III": 3,
+    "IV": 4,
+    "V": 5
+  },
+  "ranks": {
+    "雜兵": "minion",
+    "精英": "elite",
+    "首領": "boss"
+  }
+}

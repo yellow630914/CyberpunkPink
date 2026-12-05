@@ -1,0 +1,288 @@
+{
+  "_meta": {
+    "name": "factions",
+    "tool": "tools/import/build_dicts.py",
+    "purpose": "勢力的名字（全名、短名、英文名）→ 勢力 id。轉換器查「勢力短名→id」用這一份。",
+    "sources": "FACTIONS 1 名單（id、全名、類）＝docs/world/FACTIONS.md；英文名＝CORPORATIONS 各勢力的標題；短名＝設計書沒有定義的表，取自 engine/data/world/factions.json（暫定示意資料；verified_in_doc 標名單「跟誰」欄是不是這樣寫）。",
+    "class_note": "class：企業→corp、街頭→street、公家→public。FACTIONS 的「公家」對欄位表 faction.class 的 label「公共機構」（值 public）；這個對應是工具定的，要抽看。",
+    "stale": []
+  },
+  "entries": {
+    "緋櫻重工": {
+      "id": "hizakura",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:16"
+    },
+    "星旗防務": {
+      "id": "starbelle",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:17"
+    },
+    "崑崙智造": {
+      "id": "kunlun",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:18"
+    },
+    "蜜腺生技": {
+      "id": "nectar",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:19"
+    },
+    "夜鶯系統": {
+      "id": "nightingale",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:20"
+    },
+    "萬華鏡": {
+      "id": "kaleido",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:21"
+    },
+    "伊甸園": {
+      "id": "eden",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:22"
+    },
+    "黑泉能源": {
+      "id": "blackspring",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:23"
+    },
+    "天使急救": {
+      "id": "angel",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:24"
+    },
+    "織女電子": {
+      "id": "orihime",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:25"
+    },
+    "貞網局": {
+      "id": "netvigil",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:26"
+    },
+    "甜心食品": {
+      "id": "sweetheart",
+      "kind": "name",
+      "class": "corp",
+      "src": "docs/world/FACTIONS.md:27"
+    },
+    "蜜糖會": {
+      "id": "honey",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:28"
+    },
+    "胭脂堂": {
+      "id": "rouge",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:29"
+    },
+    "無宿眾": {
+      "id": "chrome",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:30"
+    },
+    "特攻姬": {
+      "id": "tokko",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:31"
+    },
+    "野良": {
+      "id": "nora",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:32"
+    },
+    "牆語者": {
+      "id": "whisper",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:33"
+    },
+    "野薔薇": {
+      "id": "rose",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:34"
+    },
+    "祭典組": {
+      "id": "festival",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:35"
+    },
+    "女僕公會": {
+      "id": "maids",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:36"
+    },
+    "拆體客": {
+      "id": "strippers",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:37"
+    },
+    "同人眾": {
+      "id": "doujin",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:38"
+    },
+    "親衛隊": {
+      "id": "guard",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:39"
+    },
+    "孤星連": {
+      "id": "lonestar",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:40"
+    },
+    "素體教": {
+      "id": "bare",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:41"
+    },
+    "夜宴社": {
+      "id": "banquet",
+      "kind": "name",
+      "class": "street",
+      "src": "docs/world/FACTIONS.md:42"
+    },
+    "市警": {
+      "id": "police",
+      "kind": "name",
+      "class": "public",
+      "src": "docs/world/FACTIONS.md:43"
+    },
+    "鎮溺隊": {
+      "id": "suppress",
+      "kind": "name",
+      "class": "public",
+      "src": "docs/world/FACTIONS.md:44"
+    },
+    "緋櫻": {
+      "id": "hizakura",
+      "kind": "short",
+      "verified_in_doc": true,
+      "src": "engine/data/world/factions.json（short；非設計書）／docs/world/FACTIONS.md:16"
+    },
+    "星旗": {
+      "id": "starbelle",
+      "kind": "short",
+      "verified_in_doc": true,
+      "src": "engine/data/world/factions.json（short；非設計書）／docs/world/FACTIONS.md:17"
+    },
+    "崑崙": {
+      "id": "kunlun",
+      "kind": "short",
+      "verified_in_doc": true,
+      "src": "engine/data/world/factions.json（short；非設計書）／docs/world/FACTIONS.md:18"
+    },
+    "蜜腺": {
+      "id": "nectar",
+      "kind": "short",
+      "verified_in_doc": true,
+      "src": "engine/data/world/factions.json（short；非設計書）／docs/world/FACTIONS.md:19"
+    },
+    "夜鶯": {
+      "id": "nightingale",
+      "kind": "short",
+      "verified_in_doc": true,
+      "src": "engine/data/world/factions.json（short；非設計書）／docs/world/FACTIONS.md:20"
+    },
+    "黑泉": {
+      "id": "blackspring",
+      "kind": "short",
+      "verified_in_doc": true,
+      "src": "engine/data/world/factions.json（short；非設計書）／docs/world/FACTIONS.md:23"
+    },
+    "織女": {
+      "id": "orihime",
+      "kind": "short",
+      "verified_in_doc": false,
+      "src": "engine/data/world/factions.json（short；非設計書）／docs/world/FACTIONS.md:25"
+    },
+    "Hizakura": {
+      "id": "hizakura",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:81"
+    },
+    "Starbelle Defense": {
+      "id": "starbelle",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:108"
+    },
+    "Kunlun": {
+      "id": "kunlun",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:135"
+    },
+    "Angel Team": {
+      "id": "angel",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:163"
+    },
+    "Nectar": {
+      "id": "nectar",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:195"
+    },
+    "Orihime": {
+      "id": "orihime",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:227"
+    },
+    "Nightingale": {
+      "id": "nightingale",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:249"
+    },
+    "NetVigil": {
+      "id": "netvigil",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:272"
+    },
+    "Kaleido": {
+      "id": "kaleido",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:295"
+    },
+    "Sweetheart Brands": {
+      "id": "sweetheart",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:322"
+    },
+    "Blackspring": {
+      "id": "blackspring",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:348"
+    },
+    "Eden": {
+      "id": "eden",
+      "kind": "en",
+      "src": "docs/world/CORPORATIONS.md:374"
+    }
+  }
+}

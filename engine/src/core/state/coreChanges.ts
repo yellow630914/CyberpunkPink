@@ -424,11 +424,13 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
     },
   })
 
-  reg.register<Change & { report: string; text?: string; results?: string[]; uncovered?: number[]; thinking?: ReportThinking }>({
+  reg.register<Change & { report: string; text?: string; results?: string[]; uncovered?: number[]; unchecked?: string[]; thinking?: ReportThinking }>({
     op: 'narration', owner: 'core',
     validate: (s, c) => [
       ...(s.reports.some((r) => r.id === c.report) ? [] : [`沒有 ${String(c.report)} 這份報告`]),
       ...(c.thinking === undefined || (isRecord(c.thinking) && Object.entries(c.thinking).every(([k, v]) => (k === 'judge' || k === 'text') && typeof v === 'string')) ? [] : ['thinking 只能有 judge、text 兩個字串']),
+      ...(c.unchecked === undefined || (Array.isArray(c.unchecked) && c.unchecked.every((x) => typeof x === 'string')) ? [] : ['unchecked 要是文字的陣列']),
+      ...(c.unchecked === undefined || c.text !== undefined ? [] : ['unchecked 跟著 text 寫（換正文時一起給）']),
     ],
     apply: (s, c) => {
       const r = s.reports.find((x) => x.id === c.report)!
@@ -436,6 +438,11 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
         ...r.narration, ...(c.text !== undefined ? { text: c.text } : {}), ...(c.results ? { results: [...c.results] } : {}), ...(c.uncovered ? { uncovered: [...c.uncovered] } : {}),
         // 思考（M7-live-text）：照段落併進去（寫正文的那一段不蓋掉判定的那一段）
         ...(c.thinking ? { thinking: { ...r.narration?.thinking, ...c.thinking } } : {}),
+      }
+      // 沒過格式檢查（M7-engine-followups-3 第 6 項）跟著正文：換了正文就換成這一次給的，沒給（或空的）就拿掉
+      if (c.text !== undefined) {
+        if (c.unchecked?.length) r.narration.unchecked = [...c.unchecked]
+        else delete r.narration.unchecked
       }
     },
   })
