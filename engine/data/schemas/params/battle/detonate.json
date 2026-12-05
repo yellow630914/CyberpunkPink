@@ -37,7 +37,10 @@
       "minLength": 1,
       "x-cpp": {
         "label": "狀態",
-        "help": "只引爆這一個狀態（要是持續傷害）；和 kinds 只能寫一個。"
+        "help": "只引爆這一個狀態（要是持續傷害）；和 kinds 只能寫一個。",
+        "onlyWhen": {
+          "kinds": "absent"
+        }
       }
     },
     "kinds": {
@@ -70,7 +73,10 @@
       },
       "x-cpp": {
         "label": "種類",
-        "help": "引爆每一個對到的持續傷害；沒寫是 dot（全部的持續傷害）。和 status 只能寫一個。"
+        "help": "引爆每一個對到的持續傷害；沒寫是 dot（全部的持續傷害）。和 status 只能寫一個。",
+        "onlyWhen": {
+          "status": "absent"
+        }
       }
     },
     "pct": {

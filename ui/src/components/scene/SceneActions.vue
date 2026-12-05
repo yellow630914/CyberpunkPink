@@ -20,6 +20,8 @@ const props = defineProps<{
   target?: string | null
   /** 指定對象之後，選中的行動的預覽（引擎的 sceneView(selected)）；沒給就用 opts 裡的 */
   focus?: { preview: Preview; blocks: string[] } | null
+  /** 一開始就展開的清單（測試與深連結用；平常是點了才開） */
+  initial?: 'skill' | 'item' | 'switch' | 'talk'
 }>()
 const emit = defineEmits<{ (e: 'choose', input: SceneInput): void; (e: 'react', input: SceneInput): void; (e: 'select', id: string): void; (e: 'end-turn'): void; (e: 'target', id: string | null): void }>()
 const ui = useUi()
@@ -28,7 +30,7 @@ const eng = useEngine()
 const locked = computed(() => props.playing || !!eng.judgeWhy)
 /** 這一下要不要擋：判定中說原因，動畫中靜靜地擋 */
 function guard(): boolean { if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return true } return props.playing }
-const open = ref<'' | 'skill' | 'item' | 'switch' | 'talk' | 'move_circle' | 'call' | 'once'>('')
+const open = ref<'' | 'skill' | 'item' | 'switch' | 'talk' | 'move_circle' | 'call' | 'once'>(props.initial ?? '')
 const talkText = ref('')
 
 const GROUPS = ['skill', 'item', 'switch', 'move_circle', 'call', 'once'] as const

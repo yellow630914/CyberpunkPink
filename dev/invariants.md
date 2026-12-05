@@ -3231,6 +3231,36 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2516 | **NPC 自動的一步**：沒有 AI 時 NPC 的 `choiceFor` 只挑連接技能（說話、主動、姿態、道具交給 AI 的 `scene_turn`）；NPC 的被動與反應照樣生效 | ADR 0050 第九節 | `tests/features/M7-night-skills.test.ts`「2516」 |
 | 2517 | **座位不多寫**：座位的 `used`、`fx`、`stances`、`revealed`、`bonus`、`service`、`dom_dice`、`restrain_full`、`first_basic`、`free_grant`、`parts_extra`、`any_part` 與場景的 `occasion`、`place_kind`、`focus` 只在用到時才寫；沒用到新鍵的場景存檔形狀和之前一樣 | ADR 0050 第七節 | `tests/features/M7-night-skills.test.ts`「2517」 |
 
+### NS-FOLLOW-1（M7-night-skills 之後的接線：反應的開關、義體部位的標籤、場所從地點推、介面接上夜課技能；dev/work/NS-FOLLOW-1.md）
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2518 | **反應的開關（GNS-3）**：輸入 `{ kind: 'react_switch', id }` 切換主角一個學會的反應技能；座位 `react_off` 只在有關掉的才寫（全開拿掉欄位）；關掉的反應時機到了不自動用（不花行動點、不記次數）；開關不花行動點、不算行動（行動點 0 也開得了、不把回合讓出去）；只有主角有（NPC 與 AI 的行動一律被擋，NPC 的反應照樣自動用上）；沒學會、不是反應的技能被擋；對反應技能「施展」照舊被擋 | M7-night-skills 總指揮審定 GNS-3；ADR 0050 第四節 | `tests/features/NS-FOLLOW-1.test.ts`「2518」 |
+| 2519 | **`SceneOptions.reactions`**：主角每個學會的反應技能一項 `{ id, name, on, at, at_name, blocks, input }`（`on` 預設 true）；沒有反應技能（或單人）沒有這個鍵；技能清單照舊不列反應；只有反應技能時「技能」那一鍵不被擋 | 同上 | `tests/features/NS-FOLLOW-1.test.ts`「2519」、`ui/tests/scene/NS-FOLLOW-1-ui.test.ts`「2523」 |
+| 2520 | **義體部位帶 `cyber`（GNS-4）**：cyberware 的 `scene.body` 除了 `parts`、`sensitivity` 也回答 `tags`：生效的義體加的部位、敏感度寫了的部位（不含 `all`）帶 `['cyber']`；內海不回答；沒有部位的義體（義眼）沒有回答；被動「開震動」的 `part_bonus { at: 'cyber' }` 因此在有義體的人身上成立 | M7-night-skills 總指揮審定 GNS-4 | `tests/features/NS-FOLLOW-1.test.ts`「2520」 |
+| 2521 | **場所從地點推（GNS-9 第二步）**：開場沒給 `place_kind` 時，現實的場景站在街區或設施（`state.location` 有 `block` 或 `facility`）是 `public`、站在自己的住處（條件 `at_home` 成立）是私人、內海與沒有地點是私人；只有 `public` 才寫進場景（私人是預設，存檔形狀不變）；開場給的（含 `private`）照給的 | 同上 GNS-9；ADR 0050 第三節 | `tests/features/NS-FOLLOW-1.test.ts`「2521」 |
+| 2522 | **介面不蓋掉選項寫好的 `target`**：輸入已經帶 `target`（姿態開在自己身上、放在對象身上）時，指定行動對象不會把它改掉；多人點對象的部位時對象明寫在輸入上 | M7-night-skills「之後要接的」介面一節 | `ui/tests/scene/NS-FOLLOW-1-ui.test.ts`「2522」 |
+| 2523 | **介面的技能選單**：說話的技能選部位（照引擎選項的 `picks`）、選標籤的每個標籤一個選項（送 `input.tag`，認得回自己的選項）、姿態開著時是「收起」（0 點）、反應的開關列在技能清單裡（`role=switch`、點一下送 `react_switch`、不花行動點） | 同上；ADR 0050 第四、五節 | `ui/tests/scene/NS-FOLLOW-1-ui.test.ts`「2523」 |
+| 2524 | **`PersonView` 的四個新鍵上畫面**：`load_band`（卡上「看得出來」）、`revealed`（部位標出來、卡上「揭開：」）、`stances`（卡上「開著」）、`focus`（部位標出來、卡上「只看：」）；沒有的人不畫；開場的 `focus` 由 store 原樣交給引擎 | 同上 | `ui/tests/scene/NS-FOLLOW-1-ui.test.ts`「2524」 |
+| 2525 | **新的拍子**：`night.passive`、`night.reaction`、`night.take_switch`、`night.active`、`night.item`、`night.stance`、`night.react_switch`、`position.per_round` 分成七類（被動、反應、主動、道具、姿態、開關、體位），只算最近一份 `scene.start` 之後，字是引擎寫的；場景右欄「夜課的功夫」可以照類別篩，沒有拍子整塊不出現 | 同上 | `ui/tests/scene/NS-FOLLOW-1-ui.test.ts`「2525」 |
+
+## NPC-GEN-1（NPC 生成照 NPC_SYSTEM 第 13 節：名字照性別、勢力的名字池、綽號與叫法、各區的性別比例、13.8 職業先抽、義體列、外貌的句子、獸化、風格與每週的穿著；dev/work/NPC-GEN-1.md、dev/adr/0053）
+
+不變式號碼 2526～2535（2500～2525 已被 M7-night-skills 與 NS-FOLLOW-1 用掉）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2526 | **舊的寫法照舊**：`npc_gen.occupations` 沒有任何一列是物件（[名, 權重] 的舊寫法）、名字池只有 `given` 時，同一個種子生成的 NPC（整份 JSON）和改版前一模一樣；舊的寫法不給綽號、身分、義體、外貌的句子與風格，規則包帶了詞庫也一樣。新的寫法另外用 `npcs/gen/cyber`、`npcs/gen/look` 兩條亂數，不動主線 `npcs/gen` 與 `npcs/gen/body` 的抽法 | NPC_SYSTEM 13.8；ADR 0053 第一、四節 | `tests/features/NPC-GEN-1.test.ts`「2526」 |
+| 2527 | **名字照性別（13.1）**：女性、TS、扶他從 `given_f`＋`given` 抽，男性從 `given_m`＋`given`，男娘三份都可以；權重照 `npc_rule.names.gender`，池裡沒有的那一份不算；有自己名字池的勢力先用勢力的池（`faction_chance`，其餘照區的表）；保留名（全名或名）不抽 | NPC_SYSTEM 13.1～13.6；ADR 0053 第二節 | `tests/features/NPC-GEN-1.test.ts`「2527」、`ui/tests/people/NPC-GEN-1-demo.test.ts` |
+| 2528 | **綽號與叫法（13.2、13.4、13.7）**：行者與街頭勢力的街坊照 `names.nick.chance` 有綽號（女僕公會、同人誌不算幫派），職業對得上的職業詞權重乘 `match_mult`；「阿」＋名的最後一個字只給池與區都開了 `call_ah` 的街坊；只叫姓只給 `call_family` 的池 | NPC_SYSTEM 13.2、13.4、13.7 | `tests/features/NPC-GEN-1.test.ts`「2528」 |
+| 2529 | **各區的性別比例**：`npc_gen.gender` 蓋掉 `npc_rule.gender` 的那幾格；示意包的櫻町、玻璃岸、四十二番街男娘＋TS＋扶他約 30%，其他區約 20%；內容篩選關掉的性別抽不到，其餘照權重重新分配；生成的人年紀全部 18 歲以上 | 總指揮暫定（dev/work/NPC-GEN-1.md 第 3 項）；NPC_SYSTEM 13.1 | `tests/features/NPC-GEN-1.test.ts`「2529」、`ui/tests/people/NPC-GEN-1-demo.test.ts` |
+| 2530 | **13.8 先抽職業再抽勢力**：街坊只抽 `kind: citizen`（與沒寫 `kind`）的列、行者只抽 `runner`（與沒寫）的列；列的 `factions` 有寫的從那幾個抽，沒寫的照那一區那一類的勢力行（行者是 `runner_factions`）；事件指定了勢力時只從勢力欄寫了它（或沒寫）的列抽；身分從那一列的 `status` 抽 | NPC_SYSTEM 13.8；ADR 0053 第一節 | `tests/features/NPC-GEN-1.test.ts`「2530」 |
+| 2531 | **義體列（4.6）**：件數、牌子、等級、沉溺照職業的 `cyber` 列（`npc_rule.cyber.rows`）；`$faction` 是自己勢力的牌子（不是廠牌勢力就用 `fallback_brand`）；`bridgeless` 的列與 `bridge.bridgeless` 的勢力沒有橋、沒有義體、沉溺 0 | NPC_SYSTEM 4.6、13.8；ADR 0053 第二、五節 | `tests/features/NPC-GEN-1.test.ts`「2531」 |
+| 2532 | **外貌的句子（13.9～13.11）**：新的寫法每個人都有 `look.parts`：第一句是身高（在性別的範圍裡），代名詞照性別，不留 `{鍵}` 與〔乳〕〔平〕標記；胸照性別（男娘有胸是做過的那一句）；年紀的句子男性 35 歲、其他 50 歲以上才有；鬍子只有男性；疤、刺青、痣同一種最多一次；外露的義體最多一句，眼換掉臉那一句 | NPC_SYSTEM 13.9～13.11；ADR 0053 第三節 | `tests/features/NPC-GEN-1.test.ts`「2532」、`ui/tests/people/NPC-GEN-1-demo.test.ts` |
+| 2533 | **獸化與禁字**：獸化照區的態度（歡迎約 30%、普通約 12%、找麻煩約 4%），野良一律有，玻璃岸生體派歡迎、機械派找麻煩；生成的句子與穿著、規則包的詞庫本身都過禁字掃描（不寫未成年、懷孕、血腥的字） | NPC_SYSTEM 13.10；dev/work/NPC-GEN-1.md 第 4 項 | `tests/features/NPC-GEN-1.test.ts`「2533」、`ui/tests/people/NPC-GEN-1-demo.test.ts` |
+| 2534 | **風格與每週的穿著**：`look.style` 照職業 → 勢力 → 區的主場 → `fallback_style` 的順序；`npcOutfit` 用亂數 `npcs/outfit`（種子、NPC、週數），同一週一樣、換週會換；社畜帶著職業的隨身物；描述（describe）與人物卡（`npcView.look`）讀得到外貌兩段 | NPC_SYSTEM 13.11；LIFE 5.4 | `tests/features/NPC-GEN-1.test.ts`「2534」 |
+| 2535 | **格式檢查**：名字池 `family`／`given`／`given_f`／`given_m` 至少一份名；`call_family` 要有姓；npc_gen 的物件列要有 `name`、`weight`（`kind` 只能是 citizen 或 runner）；載入時查職業的義體列在 `cyber.rows`、主場風格在 `looks.styles`、池的勢力存在；規則表的 `names`、`cyber`、`looks` 三段 | DATA 第 1 節；ADR 0053 | `tests/features/NPC-GEN-1.test.ts`「2535」 |
+
 ## M7-DD4（代幣操作：登錄表 `k.battle.tokens`、驅散涵蓋技能 buff、偷取、反轉、引爆；感載的持續傷害改成戰鬥狀態 `load_dot`；反應裡的攻擊看距離與彈匣；併 GDD1-1 (a)、GDD5-3、GDD2-2 (b)；dev/work/M7-DD4.md、dev/adr/0051）
 
 不變式號碼 2482～2494（M7-DD2 用到 2481、M7-night-skills 從 2500 起，2495～2499 仍是空號）。測試在 `engine/tests/features/M7-DD4.test.ts`；跟著改的既有測試：`engine/tests/features/M1b-ops.test.ts`（效果清單加 `steal`、`flip`、`detonate`）、`M1b-hack.test.ts`、`M1b-review-features.test.ts`（W013）、`M3-skill-net-a.test.ts`、`M7-skill-netrunner-meat.test.ts`、`B015-lost-turn-hack-summons-timers.test.ts`、`tests/whitebox/hack-m1b.whitebox.test.ts`（快駭的持續型改成看 `load_dot` 狀態、用 `beginTurn` 跳）、`M7-DD1.test.ts`「2454」（`DEFAULT_STATUSES` 只有 `load_dot` 寫了 `stacksMax`）。

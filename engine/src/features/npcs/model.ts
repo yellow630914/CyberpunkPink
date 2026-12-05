@@ -766,13 +766,26 @@ export function npcsProblems(k: Cx): string[] {
     for (const f of new Set([...g.factions.map(([x]) => x), ...(g.runner_factions ?? []).map(([x]) => x), ...rowFactions])) if (f !== 'none' && !has('faction', f)) p.push(`${here}：勢力 ${f} 不存在`)
     for (const n of g.names) if (!has(POOL_KIND, Array.isArray(n) ? n[0] : n)) p.push(`${here}：名字池 ${Array.isArray(n) ? n[0] : n} 不存在`)
     if (hasKind(RULE_KIND)) {
-      const rows = npcRules(k).cyber.rows
+      const merged = npcRules(k)
+      const rows = merged.cyber.rows
       for (const r of g.occupations) if (!Array.isArray(r) && r.cyber !== undefined && !own(rows, r.cyber)) p.push(`${here}：職業 ${r.name} 的義體列 ${r.cyber} 不在 npc_rule.cyber.rows`)
+      const styles = merged.looks.styles
+      if (Object.keys(styles).length > 0) for (const st of g.styles ?? []) if (!own(styles, st)) p.push(`${here}：主場風格 ${st} 不在 npc_rule.looks.styles`)
     }
     if (g.paths && hasKind('path')) for (const [id] of g.paths) if (!has('path', id)) p.push(`${here}：路數 ${id} 不存在`)
   }
   for (const e of k.content.list<PoolEntry>(POOL_KIND)) {
     for (const f of new Set([...(e.factions ?? []), ...(e.call_family?.factions ?? [])])) if (!has('faction', f)) p.push(`${POOL_KIND}/${e.id}：勢力 ${f} 不存在`)
+  }
+  // 合起來的規則表（內建預設＋資料蓋掉的）自己對得上：義體的預設列、風格的對照都要在表上（NPC-GEN-1）
+  if (hasKind(RULE_KIND)) {
+    const r = npcRules(k)
+    if (!own(r.cyber.rows, r.cyber.default_row)) p.push(`${RULE_KIND}：cyber.default_row ${r.cyber.default_row} 不在 cyber.rows`)
+    const styles = r.looks.styles
+    if (Object.keys(styles).length > 0) {
+      const refs = [...Object.values(r.looks.style_by_faction), ...r.looks.style_by_occupation.map(([, st]) => st), ...(r.looks.outfit.fallback_style !== '' ? [r.looks.outfit.fallback_style] : [])]
+      for (const st of new Set(refs)) if (!own(styles, st)) p.push(`${RULE_KIND}：風格 ${st} 不在 looks.styles`)
+    }
   }
   return p
 }

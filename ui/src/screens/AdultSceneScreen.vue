@@ -17,6 +17,7 @@ import LiveBar from '../components/live/LiveBar.vue'
 import LiveGo from '../components/live/LiveGo.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import { hidesIntimate, isGroup, isSolo, needsPick, othersOf, partLabels, partNames, partState, pickMark, reasonText, signed } from '../lib/scene/sceneView'
+import { choiceOfInput, withTargetInput } from '../lib/scene/sceneInput'
 import { isTyping } from '../lib/keys'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
@@ -73,9 +74,7 @@ watch(() => v.value?.id, () => { target.value = null })
 watch(() => others.value.map((x) => x.id + x.out).join(), () => { if (target.value && !others.value.some((x) => x.id === target.value && !x.out)) target.value = null })
 /** 哪些行動照「行動的對象」算：引擎的 ActionOption.targeted（多人才有，單人全部是 false） */
 const targetedKinds = computed(() => new Set((opts.value?.actions ?? []).filter((a) => a.targeted).map((a) => a.id as string)))
-/** 已經帶 target 的輸入（姿態開在自己身上、放在對象身上）是引擎選項寫好的，不蓋掉；沒帶的才補上選中的對象 */
-const hasTarget = (input: SceneInput): boolean => 'target' in input && input.target !== undefined
-const withTarget = (input: SceneInput): SceneInput => (target.value && targetedKinds.value.has(input.kind) && !hasTarget(input) ? ({ ...input, target: target.value } as SceneInput) : input)
+const withTarget = (input: SceneInput): SceneInput => withTargetInput(input, target.value, targetedKinds.value)
 /** 指定對象之後選中的行動的預覽與原因：引擎 sceneView(selected) 的 selected */
 const focus = computed(() => {
   if (!target.value || !['dominate', 'yield', 'tease'].includes(selected.value)) return null
@@ -143,10 +142,7 @@ function optionFor(input: SceneInput): { picks: ScenePick[]; pairs: ScenePair[] 
     return a ? { picks: a.picks, pairs: a.pairs } : null
   }
   if (input.kind === 'skill' || input.kind === 'item') {
-    // 同一個技能可以有好幾個選項（選標籤、姿態放在對象身上）：先認選項送出來的那一份 input，再退回同一個技能、同一個標籤與對象的
-    const list = o.actions.find((x) => x.id === input.kind)?.choices ?? []
-    const same = (a: SceneInput, b: SceneInput): boolean => a.kind === b.kind && 'id' in a && 'id' in b && a.id === b.id && ('tag' in a ? a.tag : undefined) === ('tag' in b ? b.tag : undefined) && ('target' in a ? a.target : undefined) === ('target' in b ? b.target : undefined)
-    const c = list.find((x) => x.input === input) ?? list.find((x) => same(x.input, input))
+    const c = choiceOfInput(o, input)
     return c ? { picks: c.picks, pairs: c.pairs } : null
   }
   return null
@@ -191,7 +187,7 @@ async function onPart(who: 'pc' | 'partner', person: PersonView, id: string): Pr
   if (who === 'pc') { pickMy.value = id; return }
   // 多人：點到哪一個人的部位，行動就作用在他身上（引擎驗過才算）
   if (group.value) target.value = person.id
-  await perform({ ...p.input, pick: { my_part: pickMy.value!, their_part: id } } as SceneInput)
+  await perform({ ...p.input, ...(group.value ? { target: person.id } : {}), pick: { my_part: pickMy.value!, their_part: id } } as SceneInput)
 }
 
 // ---- 體位卡：主動權在手上才點得下去，原因是引擎的 ----

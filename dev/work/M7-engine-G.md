@@ -183,9 +183,9 @@ world 本來就對 `kind: bridge` 的街區發 `enter_bridge`（`where` `{ distr
 - **建議**：(a)。
 
 ### GG-7　帳單的債沒有帶債權人
-- **前因後果**：這張單只給房租的討債（`home` 的 `weekly`）帶 `creditor`。帳單欠到第 3 週轉成伊甸園的債（`bills` 的 `debt_faction`），那邊的觸發點（`bill.settle` 的 `{ overdue }`）沒有帶勢力。
-- **選項**：(a) 帳單的觸發點也帶 `creditor: debt_faction`；(b) 事件直接寫 `eden`。
-- **建議**：(b)；債權人只有一個，代號沒有用處。要換人時再做 (a)。
+- **前因後果**：這張單只給房租的討債（`home` 的 `weekly`）帶 `creditor`。EVENTS_CITY 2418 行寫「債的利息是胭脂堂（`rouge`）或伊甸園（`eden`）」，但帳單規則的債只有一個債主（`bills` 的 `debt_faction`，伊甸園），帳單那邊的觸發點（`bill.settle` 的 `{ overdue }`）也沒有帶勢力；討債的事件掛的是房租那一個 `weekly`，所以現在 `$creditor` 一律是房租的債權人。
+- **選項**：(a) 帳單記每一筆債的債主，討債的 `weekly` 照欠得最多的那一筆帶 `creditor`；(b) 事件的「債的利息」那一支直接寫 `eden`，胭脂堂那一支等有胭脂堂的借款再說。
+- **建議**：(b)；引擎現在只有一個債主。有「向胭脂堂借錢」的系統時再做 (a)。
 
 ### GG-8　要地與任務區域沒有回答 `director.grade`
 - **前因後果**：簡寫的戰鬥在委託副本裡照委託的等級、在網內照這一趟的等級，其他地方照區的等級。要地（`site.grade`）與任務區域（`area.grade`）有自己的等級，但 sites、areas 還沒回答掛點。
