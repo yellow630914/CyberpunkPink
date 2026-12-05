@@ -18,13 +18,22 @@ export type Raw = Record<string, unknown>
 
 /**
  * 一個版本：text 加 stages（事件的格式，寫法同 M2-event-run），或舊的寫法 effects（M1：只有一段、一個選項）。
- * 也收 options（只有一段的簡寫，同事件）。三種剛好寫一種。
+ * 也收 options（只有一段的簡寫，同事件）。三種至多寫一種。
+ *
+ * ADR 0056 第一節（M7-defeat-versions）：default 一定要有 text 與三種段落寫法之一；masc、yuri 都可以不寫（沒寫的 text、整份段落照 default），
+ * 只換登場角色時只寫 cast。段落可以 inherit 之後用 patch、more 改（寫法同事件）。
+ * 戰敗事件的版本**不收 requires**（GI-7）：抽版本只照主角的性別與內容篩選（choose.ts 的 pick），不看條件；格式檢查擋掉。
+ * requires 的欄位留在型別裡只因為 inlineEvent 對別人寫的資料照樣原樣帶過去。
  */
 export interface DefeatVersion {
-  text: string
+  text?: string
   effects?: Effect[]
   stages?: Raw[]
   options?: Raw[]
+  /** 這一版的登場角色：照 role 蓋事件本身的 cast（core 的 castForVersion） */
+  cast?: Raw[]
+  /** 戰敗事件不收（GI-7）；只是讓 inlineEvent 的原樣帶過有型別 */
+  requires?: unknown
 }
 
 export interface DefeatEventEntry extends ContentEntry {
@@ -146,6 +155,19 @@ export function floorWithoutDays(v: unknown, at = ''): string[] {
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
+/** 一段的 patch、more（ADR 0056 1.2）：只看形狀（物件、物件的陣列、要和 inherit 一起寫、不和 options 一起寫）；細的（指到沒有的選項、id 撞到、超過上限）在事件視窗開之前解 inherit 時查。 */
+function stageProblems(st: Raw, at: string): string[] {
+  const p: string[] = []
+  for (const key of ['patch', 'more'] as const) {
+    if (st[key] === undefined) continue
+    if (typeof st.inherit !== 'string') p.push(`${at}.${key} 只能和 inherit 一起寫（它改的是繼承來的選項）。`)
+    else if (st.options !== undefined) p.push(`${at}.${key} 不能和 options 一起寫（options 是整份換掉）。`)
+  }
+  if (st.patch !== undefined && !(isRec(st.patch) && Object.values(st.patch).every(isRec))) p.push(`${at}.patch 要是 { 選項 id: 改法（物件） }。`)
+  if (st.more !== undefined && !(Array.isArray(st.more) && st.more.length > 0 && st.more.every(isRec))) p.push(`${at}.more 要是選項（物件）的陣列，至少一個。`)
+  return p
+}
+
 export function defeatOf(state: Pick<GameState, 'ext'>): PendingDefeat | null {
   const d = state.ext[EXT]
   return isRec(d) && typeof d.event === 'string' ? (d as unknown as PendingDefeat) : null
@@ -170,15 +192,23 @@ export function entryProblems(e: Raw): string[] {
       const at = `versions.${key}`
       if (!(VERSION_KEYS as readonly string[]).includes(key)) { p.push(`versions 的鍵只能是 default、masc、yuri（拿到 ${key}）`); continue }
       const one = v[key]
-      if (!isRec(one)) { p.push(`${at} 要是 { text, effects }（舊寫法）或 { text, stages }（事件的寫法）`); continue }
-      if (!isText(one.text)) p.push(`${at}.text 要是一段敘事`)
+      const hasDefault = isRec(v.default)
+      if (!isRec(one)) { p.push(`${at} 要是 { text, stages }（事件的寫法）、{ text, effects }（舊寫法），default 以外也可以只寫 cast`); continue }
+      // default（或沒有 default 時的每一版）一定要有 text 與段落；有 default 時 masc、yuri 沒寫的照 default
+      const own = key === 'default' || !hasDefault
+      if (one.text !== undefined || own) { if (!isText(one.text)) p.push(`${at}.text 要是一段敘事${own ? '' : '（不寫就照 default 的開頭）'}`) }
+      if (one.requires !== undefined) p.push(`${at}.requires：戰敗事件的版本不收 requires，抽版本只看主角的性別與內容篩選；要看條件的內容請改寫成一般事件（導演的事件）。`)
+      if (one.cast !== undefined && !(Array.isArray(one.cast) && one.cast.every(isRec))) p.push(`${at}.cast 要是登場角色（物件）的陣列`)
       const shapes = ['effects', 'stages', 'options'].filter((f) => one[f] !== undefined)
       if (shapes.length > 1) p.push(`${at}：effects（舊寫法）、stages、options 只能寫一種`)
       else if (one.stages !== undefined) {
         if (!(Array.isArray(one.stages) && one.stages.length > 0 && one.stages.every(isRec))) p.push(`${at}.stages 要是一段一段（物件）的陣列，至少一段`)
+        else (one.stages as Raw[]).forEach((st, i) => p.push(...stageProblems(st, `${at}.stages[${i}]`)))
       } else if (one.options !== undefined) {
         if (!(Array.isArray(one.options) && one.options.length > 0 && one.options.every(isRec))) p.push(`${at}.options 要是選項（物件）的陣列，至少一個`)
-      } else if (!(Array.isArray(one.effects) && one.effects.every(isRec))) p.push(`${at}.effects 要是效果（物件）的陣列（或改寫成事件的 stages）`)
+      } else if (one.effects !== undefined) {
+        if (!(Array.isArray(one.effects) && one.effects.every(isRec))) p.push(`${at}.effects 要是效果（物件）的陣列（或改寫成事件的 stages）`)
+      } else if (own) p.push(`${at}.effects 要是效果（物件）的陣列（或改寫成事件的 stages）`)
     }
   }
   for (const where of floorWithoutDays(e.versions)) p.push(`versions.${where}：敵對值的下限（hostility_floor）在戰敗事件裡一定要寫 days（持續幾天，到期解除）`)

@@ -146,12 +146,24 @@ export function endBuff(run: BattleRun, holder: BattleUnit, b: UnitBuff): void {
  * 這個人身上「到某件事發生」的 buff（next_overload、next_attack、next_hit_taken）現在結束：拿掉、記一拍、做 on_end。
  * 不數回合（turns 不看）；DD1 的疊層要「每次掉一層」改這裡
  */
-function endUntil(run: BattleRun, unit: BattleUnit, until: 'next_overload' | 'next_attack' | 'next_hit_taken'): void {
+function endUntil(run: BattleRun, unit: BattleUnit, until: 'next_overload' | 'next_attack' | 'next_hit_taken' | 'next_attacked'): void {
   const buffs = unitBuffs(unit)
   const ended = buffs.filter((b) => b.until === until)
   if (!ended.length) return
   setBuffs(unit, buffs.filter((b) => !ended.includes(b)))
   for (const b of ended) endBuff(run, unit, b)
+  // 一份的（shared；M7-skill-mech-a K13，代理）：同一個人給的同 id 的 buff，別人身上的也一起結束
+  for (const b of ended) {
+    if (!b.shared) continue
+    for (const other of Object.values(run.battle.units)) {
+      if (other === unit) continue
+      const list = unitBuffs(other)
+      const same = list.filter((x) => x.shared && x.id === b.id && x.by === b.by)
+      if (!same.length) continue
+      setBuffs(other, list.filter((x) => !same.includes(x)))
+      for (const x of same) endBuff(run, other, x)
+    }
+  }
 }
 
 /** 某個人的回合開始或結束：數所有 buff 的回合，到期的拿掉（到某件事發生的 buff 不在這裡：endUntil）。 */
@@ -181,10 +193,16 @@ function tickBuffs(run: BattleRun, at: 'turn_start' | 'turn_end', of: BattleUnit
   }
 }
 
+/** shared 的 buff 能寫的 until（到某件事發生才結束的；endUntil 管的那幾種）。 */
+const SHARED_UNTILS: readonly string[] = ['next_overload', 'next_attack', 'next_hit_taken', 'next_attacked']
+
 function buffProblems(k: Pick<Kernel, 'battle'>) {
   return (e: Record<string, unknown>): string[] => {
     const p: string[] = []
-    for (const key of Object.keys(e)) if (!['op', 'who', 'if', 'id', 'name', 'turns', 'until', 'mods', 'on_end', 'mask', 'hull', 'kind'].includes(key)) p.push(`不認得的欄位 ${key}（可以寫：id、name、turns、until、mods、on_end、mask、hull、kind）`)
+    for (const key of Object.keys(e)) if (!['op', 'who', 'if', 'id', 'name', 'turns', 'until', 'mods', 'on_end', 'mask', 'hull', 'kind', 'shared'].includes(key)) p.push(`不認得的欄位 ${key}（可以寫：id、name、turns、until、mods、on_end、mask、hull、kind、shared）`)
+    // 一份的（M7-skill-mech-a K13）：只對「到某件事發生」的 until 有意思
+    if (e.shared !== undefined && e.shared !== true) p.push('shared：只能是 true（同一個人給的同 id 的 buff 是一份：一個人用掉，大家的都結束）')
+    if (e.shared === true && !SHARED_UNTILS.includes(e.until as string)) p.push(`shared：要和 until ${SHARED_UNTILS.join('、')} 一起寫（到某件事發生才結束的那幾種）`)
     if (e.hull !== undefined && e.hull !== true) p.push('hull：只能是 true（機體一拿下這段 buff 就結束；沒有機體時掛不上）')
     // 種類（M7-DD4）：驅散、偷取照它挑；沒寫是 buff。給敵人的負面 buff 寫 debuff
     if (e.kind !== undefined && !(BATTLE_STATUS_KINDS as readonly unknown[]).includes(e.kind)) p.push(`kind：「${String(e.kind)}」不是狀態的種類（可以寫：${BATTLE_STATUS_KINDS.join('、')}）`)
@@ -233,6 +251,7 @@ export function registerBuff(k: Kernel): void {
       ...(e.hull === true ? { hull: true as const } : {}),
       // 種類（M7-DD4）；沒寫時做的人和對象不同一方就當 debuff（M7-DD7，GDD4-1 (b)：給敵人的負面 buff 不必每筆寫 kind）
       ...(buffKindOf(e.kind, ctx.user, unit) !== 'buff' ? { kind: buffKindOf(e.kind, ctx.user, unit) } : {}),
+      ...(e.shared === true ? { shared: true as const } : {}),
     }
     setBuffs(unit, [...unitBuffs(unit).filter((b) => b.id !== id), buff])
     ctx.run.say(`${unitTag(unit)}：${buff.name}。`, 'status', { target: unit.id, buff: id, by: ctx.user.id }, ctx.user)
@@ -356,11 +375,19 @@ export function registerMods(k: Kernel): void {
     }
     // 到下一次攻擊（until: next_attack）的 buff：這一次攻擊結算完就結束（AR10，M7-DD3；和核心狀態的 next_attack 一致：命中與否都算）
     endUntil(run, attacker, 'next_attack')
+    // 到下一次被攻擊（until: next_attacked；M7-skill-mech-a K3）：被敵人打的那一個（替身不算）
+    if (!run.isStandIn(target) && target.side !== attacker.side) endUntil(run, target, 'next_attacked')
   })
   // 改打掛著的東西（擋槍）也是一次攻擊：核心發 attack.redirected、不發 attack.after
-  k.battle.on('attack.redirected', OWNER, ({ run, attacker, result }) => {
+  k.battle.on('attack.redirected', OWNER, ({ run, attacker, target, result }) => {
     if (run.isStandIn(attacker) || result.aborted) return
     endUntil(run, attacker, 'next_attack')
+    if (!run.isStandIn(target) && target.side !== attacker.side) endUntil(run, target, 'next_attacked')
+  })
+  // 造成的傷害加減（M7-skill-mech-a K21，媚態：你造成的快感傷害 +1d6）：每一筆傷害受傷之前問一次（公式可以擲骰）；標籤是 [傷害類型, ...那一下的標籤]
+  k.battle.on('damage.before', OWNER, ({ run, target, by, type, tags, out }) => {
+    if (!by || run.isStandIn(by) || by.out) return
+    for (const p of featureMods(run, by, 'dealt_bonus', [type, ...(tags ?? [])], target)) out.add += p.value
   })
   // 到下一次受傷（until: next_hit_taken）的 buff：一筆傷害實際扣到他的生命或感載就結束（被機體吃下的不算；M7-DD3，dev/adr/0043 第二節）
   k.battle.on('damage.taken', OWNER, ({ run, target, track }) => {

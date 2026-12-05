@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "name": "site_owners",
+    "tool": "手寫（IMP-30）",
+    "purpose": "SITES 10「要地一覽」的「主」欄 → faction id（`site.owner`）。",
+    "sources": "勢力名 → docs/world 的勢力表（out/faction.json 的 name、id；緋櫻銀行記在母企業 `hizakura`，DISTRICTS「各區的等級」蜂巢列：「緋櫻銀行是房東，記在母企業 hizakura」）。",
+    "unowned": "主欄寫在括號裡的（星旗）（水下殘骸：無主，星旗主張所有權）、（夜鶯）（廢棄資料中心：名義上是夜鶯的財產）是無主或有爭議（DISTRICTS 1.3「多數有主，少數無主或有爭議」），不寫 owner。"
+  },
+  "owners": {
+    "緋櫻銀行": "hizakura",
+    "緋櫻": "hizakura",
+    "伊甸園": "eden",
+    "胭脂堂": "rouge",
+    "夜鶯": "nightingale",
+    "無宿眾": "chrome",
+    "蜜腺": "nectar",
+    "黑泉": "blackspring",
+    "星旗": "starbelle",
+    "牆語者": "whisper"
+  }
+}

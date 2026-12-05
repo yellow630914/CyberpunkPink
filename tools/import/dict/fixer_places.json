@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "name": "fixer_places",
+    "tool": "手寫（IMP-30）",
+    "purpose": "中間人的場所：DISTRICTS 12「中間人一覽」的「場所」欄 → LAYOUTS 街區版面上的 F 標記（`block/標記`），給 block.facilities[].npc 與 fixer.block。",
+    "sources": "場所名字逐一對 LAYOUTS 各街區 F 標記的名字（docs/content/LAYOUTS.md）；對得上名字才寫，對不上的不寫。"
+  },
+  "places": {
+    "b_hive_atrium/F1": { "fixer": "fx_alian", "npc": "npc_lian", "place": "阿蓮雜貨", "doc": "DISTRICTS 12；LAYOUTS 2.1 F1" },
+    "b_kabuki42_mid_north/F1": { "fixer": "fx_monroe", "npc": "npc_monroe", "place": "半夢", "doc": "DISTRICTS 12；LAYOUTS 3.2 F1" },
+    "b_sakuramachi_theater/F4": { "fixer": "fx_chihaya", "npc": "npc_chihaya", "place": "白手套", "doc": "DISTRICTS 12；LAYOUTS 劇場通 F4" },
+    "b_crown_garden/F1": { "fixer": "fx_kuga", "npc": "npc_kuga", "place": "空中花園的長椅（久我的長椅）", "doc": "DISTRICTS 12；LAYOUTS 空中花園 F1" },
+    "b_oldport_pier/F1": { "fixer": "fx_lubo", "npc": "npc_lubo", "place": "海棠樓", "doc": "DISTRICTS 12；LAYOUTS 碼頭 F1" },
+    "b_glass_shore_villas/F1": { "fixer": "fx_vivian", "npc": "npc_vivian_cole", "place": "別墅（製作人的別墅）", "doc": "DISTRICTS 12；LAYOUTS 別墅區 F1" },
+    "b_rustbelt_rose_station/F1": { "fixer": "fx_mara", "npc": "npc_mara", "place": "薔薇驛的卡車（瑪拉的卡車）", "doc": "DISTRICTS 12；LAYOUTS 薔薇驛 F1" },
+    "b_under_bookstreet/F1": { "fixer": "fx_bookshop", "npc": "npc_eliza_varga", "place": "書店（探員的書店）", "doc": "DISTRICTS 12；LAYOUTS 書店街 F1" }
+  }
+}

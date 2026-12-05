@@ -562,6 +562,28 @@ function skillEffects(run: BattleRun, u: BattleUnit, ab: AbilityEntry, m: MeatDe
   if (entry) run.effects(entry.do, base)
 }
 
+/** 姿態這一次是第幾輪開的（M7-skill-mech-a K15：stance_rounds 從開打帶進來的算第 1 輪）。 */
+const STANCE_SINCE = 'stance_since'
+
+/**
+ * 姿態的時限（M7-skill-mech-a K15，護航編隊「只在第一回合」）：每一輪開始時，開著的姿態寫了 stance_rounds，
+ * 而這一輪已經超過「開的那一輪 + stance_rounds − 1」（開打帶進來的從第 1 輪算），自動收起（記一拍、做 do_off；不花行動點）。
+ */
+function expireStances(run: BattleRun): void {
+  for (const u of Object.values(run.battle.units)) {
+    if (!u.stance || u.out) continue
+    const ab = abilityEntry(run.k, u.stance)
+    const m = ab ? colOf(ab, layerOf(run)) : null
+    if (!ab || !m?.stance_rounds) continue
+    const since = u.uses[STANCE_SINCE] ?? 1
+    if (run.battle.round <= since + m.stance_rounds - 1) continue
+    delete u.stance
+    delete u.uses[STANCE_SINCE]
+    run.say(`${u.name}：${ab.name}的時間到了，收起來。`, 'skill', { unit: u.id, ability: ab.id, stance: 'off', expired: true }, u)
+    if (m.do_off?.length) run.effects(m.do_off, { user: u, target: { unit: u.id }, source: { kind: 'ability', id: ab.id, name: ab.name }, n: { tier: tierIn(u, ab.path) } })
+  }
+}
+
 /**
  * 姿態：開、關、換都花 use.ap；同時只能開一個（開另一個時前一個關掉）；開著的記在 unit.stance。
  * 兩欄都有的姿態是同一個行動，照戰場選欄（開關的效果、條件、消耗）；專屬構裝的姿態淺檔開不了。
@@ -571,38 +593,50 @@ function stanceAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleA
     const l = layerOf(v)
     return layers.includes(l) ? colOf(ab, l) : null
   }
-  const run1 = (run: BattleRun, u: BattleUnit, list: Array<Record<string, unknown>> | undefined, of: AbilityEntry): void => {
-    if (list?.length) run.effects(list, { user: u, target: { unit: u.id }, source: { kind: 'ability', id: of.id, name: of.name }, n: { tier: tierIn(u, of.path) } })
+  const run1 = (run: BattleRun, u: BattleUnit, list: Array<Record<string, unknown>> | undefined, of: AbilityEntry, pick?: Record<string, unknown>): void => {
+    if (list?.length) run.effects(list, { user: u, target: { unit: u.id }, source: { kind: 'ability', id: of.id, name: of.name }, n: { tier: tierIn(u, of.path) }, ...(pick ? { pick } : {}) })
+  }
+  // 開、關時要選的人（M7-skill-mech-a K16）：收起自己是自己的 off；開這一個時是開著的那一個的 off 加上這一個的 on
+  const stancePicks = (v: BattleView, u: BattleUnit): BattlePick[] => {
+    const m = colNow(v)
+    if (!m) return []
+    const prev = u.stance && u.stance !== ab.id ? abilityEntry(v.k, u.stance) : undefined
+    const decls = u.stance === ab.id ? (m.stance_picks?.off ?? []) : [...((prev && colOf(prev, layerOf(v))?.stance_picks?.off) ?? []), ...(m.stance_picks?.on ?? [])]
+    return decls.map((d) => ({ key: d.key, label: d.label, kind: d.kind as 'foe' | 'ally', required: d.required ?? false, options: declaredOptions(v, u, d.kind as 'foe' | 'ally', d.adjacent === true, [], d) }))
   }
   return {
     id: ab.id, owner: OWNER, name: ab.name, desc: ab.text, group: 'skill', icon: 'skill', modes: [...layers], target: 'none', order,
     has: (v, u) => hasAbility(u, ab.id) && !!colNow(v),
     cost: (v, u) => costOf(v, u, ab),
+    picks: (v, u) => stancePicks(v, u),
     // 關掉自己開著的不看條件；開的時候才看次數與條件
     blocks: (v, u) => {
       const m = colNow(v)
       return u.stance === ab.id || !m ? [] : [...usageBlocks(v, u, ab), ...gearBlocks(u, m), ...whenBlocks(v, u, m.when)]
     },
-    run(run, u) {
+    run(run, u, _target, input) {
       const layer = layerOf(run)
       const m = colOf(ab, layer)!
+      const pick = input?.pick ?? {}
       syncWallet(run)
       if (u.stance === ab.id) {
         delete u.stance
+        delete u.uses[STANCE_SINCE]
         run.say(`${u.name}：收起${ab.name}。`, 'skill', { unit: u.id, ability: ab.id, stance: 'off' }, u)
-        run1(run, u, m.do_off, ab)
+        run1(run, u, m.do_off, ab, pick)
         return
       }
       const prev = u.stance ? abilityEntry(run.k, u.stance) : undefined
       if (prev) {
         run.say(`${u.name}：收起${prev.name}。`, 'skill', { unit: u.id, ability: prev.id, stance: 'off' }, u)
-        run1(run, u, colOf(prev, layer)?.do_off, prev)
+        run1(run, u, colOf(prev, layer)?.do_off, prev, pick)
       }
       bumpUses(u, ab, layer, run)
       payAdmin(run, u, ab, layer)
       u.stance = ab.id
+      u.uses[STANCE_SINCE] = run.battle.round
       run.say(`${u.name}：進入${ab.name}。`, 'skill', { unit: u.id, ability: ab.id, stance: 'on' }, u)
-      run1(run, u, m.do_on, ab)
+      run1(run, u, m.do_on, ab, pick)
     },
   }
 }
@@ -922,6 +956,8 @@ function applyAdmin(run: BattleRun, unit: BattleUnit): void {
 }
 
 export function registerBattle(k: Kernel): void {
+  // 姿態的時限（M7-skill-mech-a K15）
+  k.battle.on('round.start', OWNER, ({ run }) => expireStances(run))
   registerLink(k)
   registerInstinct(k)
   registerAiStance(k)

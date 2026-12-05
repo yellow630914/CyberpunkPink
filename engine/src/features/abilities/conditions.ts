@@ -2,7 +2,7 @@
 // 只讀戰鬥狀態，不改任何東西。mods 的 when 也用同一組（只看成不成立）。
 
 import type { BattleUnit, BattleView, ItemEntry, UnitRank } from '../../core'
-import { distance, hasStatus, isWounded, meterOf, onField, statusRuleOf, statusSelectorPhrase, syncGearIndex, tokenMatches, wielded } from '../../core'
+import { distance, hasStatus, isWounded, meterOf, onField, overloadedIn, statusRuleOf, statusSelectorPhrase, syncGearIndex, tokenMatches, wielded } from '../../core'
 
 /** 人氣的量表（features/media 定義；這裡只認名字） */
 const POPULARITY = 'popularity'
@@ -14,6 +14,18 @@ import { abilityEntry } from './outside'
 
 /** 單位這一場發動過幾次攻擊（social.ts 的 attack.after 記；偽裝的「第一次攻擊」看它）。 */
 export const ATTACKS_MADE = 'attacks_made'
+
+/**
+ * 「這一輪攻擊過 id」的記號（social.ts 記在攻擊的人身上，值是第幾輪）：攻擊（attack.after）與誘惑攻擊都記。
+ * 面具的例外與 when.other_attacked_me（M7-skill-mech-a K12，看這邊♡）都讀它
+ */
+export const attackedKey = (id: string): string => `mask_hit:${id}`
+
+/** 標籤比對（M7-skill-mech-a K11）：結尾是冒號的比對開頭（'lace:' 是任何一種蕾絲），其餘要一樣。 */
+export const tagMatches = (tags: readonly string[], want: string): boolean => (want.endsWith(':') ? tags.some((t) => t.startsWith(want)) : tags.includes(want))
+
+/** 這個人這一輪（round）／這一場（battle）過載過的話怎麼說（K10）。 */
+const SPAN_NAME = { round: '這一回合', battle: '這一場' } as const
 
 const RANK_NAME: Record<UnitRank, string> = { minion: '雜兵', elite: '精英', boss: '首領' }
 const list = (v: string | string[]): string[] => (Array.isArray(v) ? v : [v])
@@ -139,6 +151,18 @@ export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefin
     const why = statusKindBlock(view, other, w.other_status_kind, '對手')
     if (why) out.push(why)
   }
+  // 對手的標籤、這一回合攻擊過自己、過載過（M7-skill-mech-a K11、K12、K10）
+  if (w.other_tag !== undefined) {
+    const want = list(w.other_tag)
+    if (!(other && want.some((x) => tagMatches(other.tags, x)))) out.push(`對手要帶著「${want.join('」或「')}」標籤才能用。`)
+  }
+  if (w.other_attacked_me && !(other && other.uses[attackedKey(u.id)] === view.battle.round)) out.push('對手這一回合要攻擊過自己才能用。')
+  if (w.other_overloaded !== undefined && !(other && overloadedIn(other, view.battle.round, w.other_overloaded))) out.push(`對手${SPAN_NAME[w.other_overloaded]}要過載過才能用。`)
+  // 這一回合同一組用了幾次（K14）：組的計數（use.group）或技能自己的（turn:<id>）
+  if (w.turn_use !== undefined) {
+    const n = u.uses[`turn:group:${w.turn_use.group}`] ?? u.uses[`turn:${w.turn_use.group}`] ?? 0
+    if (n < w.turn_use.min) out.push(`這一回合要已經用到第 ${w.turn_use.min} 次才算（現在第 ${n} 次）。`)
+  }
   // 沒有對象時（問花費）當成成立：行動自己已經把對象限在自己或相鄰一格
   if (w.target_near && other && other.id !== u.id && !(onField(other) && onField(u) && Math.abs(other.slot - u.slot) === 1)) out.push('對象要是自己或相鄰一格的隊友才能用。')
   return out
@@ -176,6 +200,8 @@ export function needsBlocks(view: BattleView, t: BattleUnit, n: NeedsDef | undef
     const why = statusKindBlock(view, t, n.status_kind, t.name)
     if (why) out.push(why)
   }
+  // 過載過（M7-skill-mech-a K10，核心 run.overload 記的）
+  if (n.overloaded !== undefined && !overloadedIn(t, view.battle.round, n.overloaded)) out.push(`${t.name}${SPAN_NAME[n.overloaded]}要過載過才能用。`)
   // any：成立任何一組就算；全都不成立時合成一句（每一組的原因用「，或」接起來）
   if (n.any?.length) {
     const alts = n.any.map((a) => needsBlocks(view, t, a))

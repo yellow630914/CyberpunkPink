@@ -203,9 +203,11 @@ const draft = (state: GameState, action: string, summary: string, result: string
 export function openPending(k: Kernel, state: GameState, pending: PendingDefeat): { out: ReportDraft; next: PendingDefeat } {
   const entry = k.content.get<DefeatEventEntry>(KIND, pending.event)
   const v = entry?.versions[pending.version] ?? entry?.versions.default
+  // 版本沒寫 text 的（只換登場角色）用 default 的開頭（ADR 0056 1.1）
+  const opening = v?.text ?? entry?.versions.default?.text ?? '你輸了。'
   let lines = pending.lines
   // texts：前半段由 AI 寫（散文槽 defeat_cliffhanger；戰鬥打輸與入口兩條都走這裡）；結果那幾行（narration.results）永遠不動
-  const out = draft(state, 'defeat.pending', v?.text ?? '你輸了。', 'defeat', [], { narration: { results: lines }, texts: [{ slot: CLIFFHANGER_SLOT, ref: REPORT_SELF }] })
+  const out = draft(state, 'defeat.pending', opening, 'defeat', [], { narration: { results: lines }, texts: [{ slot: CLIFFHANGER_SLOT, ref: REPORT_SELF }] })
   let next = pending
   if (!pending.skipped && stageOf(pending) === 'ask' && pending.view === 'always' && optionsFor(k, state, pending).length === 0) {
     const t = tryLaunch(k, state, pending)

@@ -12,7 +12,7 @@
 import type { BattleEffectCtx, BattleEffectLast, BattleRun, BattleUnit, BattleView, Kernel } from '../../core'
 import { BATTLE_SLOTS, amount, coverAt, coverLevel, distance, isRecord, onField, unitAt, unitTag, unitsOf } from '../../core'
 import { colIn, layerOf, liveCols } from './column'
-import { ATTACKS_MADE, hasPersona } from './conditions'
+import { ATTACKS_MADE, attackedKey, hasPersona } from './conditions'
 import { teaseFieldProblems } from './format'
 import { featureMods } from './mods'
 import type { AbilityEntry, MeatDef } from './types'
@@ -28,7 +28,7 @@ export const TEASE_GROUP = 'tease'
 
 // ---- 面具 ----
 
-const maskHitKey = (id: string): string => `mask_hit:${id}`
+const maskHitKey = attackedKey
 
 /**
  * 現在戴著面具嗎：裝著的被動（meat.mask，到第 rounds 回合為止）或一段 buff（mask：有 rounds 的看回合，沒有的在這一段還在時都算）。

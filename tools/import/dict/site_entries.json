@@ -1,0 +1,740 @@
+{
+ "_meta": {
+  "name": "site_entries",
+  "tool": "手寫（IMP-30）",
+  "purpose": "要地入口的 `from`（街上的設施 { block, facility } 或另一處要地的某一格 { site, floor, at }）、`requires`、`alarm_minutes`：LAYOUTS 各要地第一層（或有 E 的層）「入口」表「通往／走它要什麼」那一欄，與 SITES 各要地「進入」的（資料：…）括號。",
+  "key": "`要地 id/圖的 id/E 標記`；入口的 id、名字、落點（land）由 LAYOUTS 的 E 標記（種類、名字）自動來，這裡只放那一欄散文轉出來的部分。",
+  "src": "每筆 src.line 是 LAYOUTS.md 那一列的行號；note 是近似或沒寫的值（逐筆也列在 IMP-30 工單的問題裡）。",
+  "conditions": "`requires` 是核心條件的 JSON（engine/data/schemas/params/condition）；旗標名照設計書原文（site:<要地>:<事>，AT7：設旗標的事件沒寫，先不編）。"
+ },
+ "entries": {
+  "st_tower9/f1/E1": {
+   "from": {
+    "site": "st_mech_layer",
+    "floor": "b3",
+    "at": "E1"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:t9:hebo_map"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1058
+   }
+  },
+  "st_tower9/f1/E2": {
+   "from": {
+    "block": "b_hive_east",
+    "facility": "F10"
+   },
+   "alarm_minutes": 10,
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1059
+   },
+   "note": "「破壞正門」：街上的入口設施取東側的「九號塔的封鎖線」（LAYOUTS 7 沒指定哪個 F，近似）"
+  },
+  "st_tower9/f6/E1": {
+   "from": {
+    "block": "b_hive_rooftop",
+    "facility": "F8"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:t9:nora_guide"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1216
+   }
+  },
+  "st_mech_layer/b1/E1": {
+   "from": {
+    "block": "b_hive_tower4",
+    "facility": "F11"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1257
+   }
+  },
+  "st_mech_layer/b2/E1": {
+   "from": {
+    "block": "b_under_platform_market",
+    "facility": "F9"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1286
+   }
+  },
+  "st_mech_layer/b3/E1": {
+   "from": {
+    "site": "st_tower9",
+    "floor": "f1",
+    "at": "E1"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1321
+   }
+  },
+  "st_ruri/f1/E1": {
+   "from": {
+    "block": "b_kabuki42_upper",
+    "facility": "F1"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:ruri:escape_route"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1363
+   },
+   "note": "後門沒有 F；取「琉璃宮的正門」（近似）"
+  },
+  "st_ruri/f1/E2": {
+   "from": {
+    "block": "b_kabuki42_upper",
+    "facility": "F1"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1364
+   }
+  },
+  "st_ruri/f2/E1": {
+   "from": {
+    "block": "b_kabuki42_upper",
+    "facility": "F1"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:ruri:as_doll"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1400
+   },
+   "note": "員工門沒有 F；取「琉璃宮的正門」（近似）"
+  },
+  "st_ruri/f3/E1": {
+   "from": {
+    "block": "b_kabuki42_upper",
+    "facility": "F1"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:ruri:member"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1434
+   },
+   "note": "上城段的貨梯沒有 F；取「琉璃宮的正門」（近似）"
+  },
+  "st_well/up/E1": {
+   "from": {
+    "block": "b_kabuki42_mid_south",
+    "facility": "F3"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1606
+   }
+  },
+  "st_well/mid/E1": {
+   "from": {
+    "block": "b_kabuki42_mid_south",
+    "facility": "F3"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:well:registered"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1642
+   },
+   "note": "「身上沒有槍類」沒有對應的物品標籤，不寫（見 IMP-30 問題）；報名的門沿用「井的入口」"
+  },
+  "st_well/low/E1": {
+   "from": {
+    "block": "b_under_platform_market",
+    "facility": "F7"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1676
+   },
+   "note": "「地下層的閘門」沒有 F；取月台市「入口（四十二番街，地鐵的廢支線）」（近似）"
+  },
+  "st_forge/f1/E1": {
+   "from": {
+    "block": "b_oldport_warehouse",
+    "facility": "F3"
+   },
+   "requires": {
+    "kind": "money",
+    "wallet": "total"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1713
+   },
+   "note": "「錢」：過路費金額沒寫，只寫 wallet，不寫 min"
+  },
+  "st_forge/f2/E1": {
+   "from": {
+    "block": "b_oldport_warehouse",
+    "facility": "F3"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1747
+   }
+  },
+  "st_forge/f3/E1": {
+   "from": {
+    "block": "b_oldport_warehouse",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:forge:fighter"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1781
+   }
+  },
+  "st_wreck/shallow/E1": {
+   "from": {
+    "block": "b_oldport_crater_bay",
+    "facility": "F7"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 1867
+   },
+   "note": "「擁有潛水裝備（has_item）」沒有對應的物品 id 或標籤，不寫（見 IMP-30 問題）"
+  },
+  "st_hizakura_hq/f1/E1": {
+   "from": {
+    "block": "b_sakuramachi_theater",
+    "facility": "F13"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3161
+   }
+  },
+  "st_hizakura_hq/f1/E2": {
+   "from": {
+    "block": "b_sakuramachi_theater",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "favor",
+    "key": "maids",
+    "min": 20
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3162
+   },
+   "note": "服務口沒有 F；取「緋櫻映畫本社的正門」（近似）"
+  },
+  "st_hizakura_hq/f1/E3": {
+   "from": {
+    "block": "b_sakuramachi_theater",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:hzk:audition"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3163
+   }
+  },
+  "st_hizakura_hq/f5/E1": {
+   "from": {
+    "block": "b_sakuramachi_theater",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "vehicle_owned",
+    "class": "hover"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3301
+   },
+   "note": "「冠冕區或櫻町有停機坪的設施」沒有對應的 F；取「緋櫻映畫本社的正門」（近似）"
+  },
+  "st_service_annex/f1/E1": {
+   "from": {
+    "block": "b_sakuramachi_dorms",
+    "facility": "F7"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3348
+   }
+  },
+  "st_service_annex/f1/E2": {
+   "from": {
+    "block": "b_sakuramachi_dorms",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:annex:booked"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3349
+   }
+  },
+  "st_service_annex/f3/E1": {
+   "from": {
+    "block": "b_sakuramachi_dorms",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:annex:toka_guide"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3415
+   }
+  },
+  "st_hizakura_tower/f1/E1": {
+   "from": {
+    "block": "b_crown_plaza",
+    "facility": "F5"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:tower:invited"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3488
+   }
+  },
+  "st_hizakura_tower/f1/E2": {
+   "from": {
+    "block": "b_crown_plaza",
+    "facility": "F5"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "fc_hizakura_member"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3489
+   }
+  },
+  "st_hizakura_tower/f2/E1": {
+   "from": {
+    "block": "b_crown_service",
+    "facility": "F10"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:tower:fake_id"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3527
+   },
+   "note": "服務層的貨梯沒有 F；取「維修井入口」以外沒有更近的設施，近似"
+  },
+  "st_hizakura_tower/f6/E1": {
+   "from": {
+    "block": "b_crown_garden",
+    "facility": "F2"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3659
+   },
+   "note": "空橋沒有 F；取「懸空花園」（近似）"
+  },
+  "st_night_core/g/E1": {
+   "from": {
+    "block": "b_crown_service",
+    "facility": "F10"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3732
+   }
+  },
+  "st_night_core/g/E2": {
+   "from": {
+    "block": "b_crown_service",
+    "facility": "F9"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:ngc:engineer_pass"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3733
+   }
+  },
+  "st_night_core/b1/E1": {
+   "from": {
+    "block": "b_crown_service",
+    "facility": "F9"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "nightingale_island_open"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3767
+   }
+  },
+  "st_paradise/f1/E1": {
+   "from": {
+    "block": "b_crown_garden",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "favor",
+      "key": "eden"
+     },
+     {
+      "kind": "flag",
+      "key": "site:eden:member"
+     }
+    ]
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3882
+   },
+   "note": "「伊甸園好感達門檻」的門檻值沒寫（LEWD_SYSTEM 6.2），favor 不寫 min"
+  },
+  "st_paradise/f1/E2": {
+   "from": {
+    "block": "b_crown_garden",
+    "facility": "F7"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3883
+   },
+   "note": "貨運通道沒有 F；取「樂園的會員入口」（近似）"
+  },
+  "st_paradise/b1/E1": {
+   "from": {
+    "block": "b_crown_garden",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "all",
+    "of": [
+     {
+      "kind": "flag",
+      "key": "site:eden:auctioned"
+     },
+     {
+      "kind": "contract",
+      "side": "bound"
+     }
+    ]
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 3971
+   }
+  },
+  "st_sanatorium/f1/E1": {
+   "from": {
+    "block": "b_glass_shore_villas",
+    "facility": "F3"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:nectar:delivery"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4561
+   }
+  },
+  "st_sanatorium/f1/E2": {
+   "from": {
+    "block": "b_glass_shore_villas",
+    "facility": "F3"
+   },
+   "requires": {
+    "kind": "money",
+    "wallet": "total"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4562
+   },
+   "note": "掛號費金額沒寫，只寫 wallet"
+  },
+  "st_sanatorium/f2/E1": {
+   "from": {
+    "block": "b_glass_shore_villas",
+    "facility": "F3"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:nectar:old_pass"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4601
+   }
+  },
+  "st_sanatorium/b1/E1": {
+   "from": {
+    "block": "b_glass_shore_villas",
+    "facility": "F3"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:nectar:transfer"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4638
+   }
+  },
+  "st_platform/deck/E1": {
+   "from": {
+    "block": "b_glass_shore_marina",
+    "facility": "F7"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4747
+   }
+  },
+  "st_platform/deck/E2": {
+   "from": {
+    "block": "b_glass_shore_marina",
+    "facility": "F1"
+   },
+   "requires": {
+    "kind": "vehicle_owned"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4748
+   }
+  },
+  "st_platform/club/E1": {
+   "from": {
+    "block": "b_glass_shore_marina",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:platform:invited"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4784
+   }
+  },
+  "st_refinery/gate/E1": {
+   "from": {
+    "block": "b_rustbelt_factory_town",
+    "facility": "F1"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:refinery:tanker_ride"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4893
+   }
+  },
+  "st_refinery/ferm/E1": {
+   "from": {
+    "block": "b_rustbelt_factory_town",
+    "facility": "F1"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:refinery:shift_bus"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4927
+   }
+  },
+  "st_refinery/still/E1": {
+   "from": {
+    "block": "b_rustbelt_factory_town",
+    "facility": "F1"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:refinery:pipe"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 4961
+   }
+  },
+  "st_starbase/wall/E1": {
+   "from": {
+    "block": "b_rustbelt_mech_graveyard",
+    "facility": "F8"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "starbase_gap_known"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 5070
+   }
+  },
+  "st_starbase/wall/E2": {
+   "from": {
+    "block": "b_rustbelt_mech_graveyard",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:star:old_badge"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 5071
+   }
+  },
+  "st_starbase/hangar/E1": {
+   "from": {
+    "block": "b_rustbelt_mech_graveyard",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "job_stage",
+    "job": "jb_uso_troupe",
+    "min": 1
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 5108
+   },
+   "note": "「勞軍團的打工階段」沒寫第幾階；`job_stage` 要 min 或 max，寫 min 1（做過這份工，近似）"
+  },
+  "st_starbase/hangar/E2": {
+   "from": {
+    "block": "b_rustbelt_mech_graveyard",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:star:supply_truck"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 5109
+   }
+  },
+  "st_starbase/camp/E1": {
+   "from": {
+    "block": "b_rustbelt_mech_graveyard",
+    "facility": "F7"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:star:enlisted"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 5146
+   }
+  },
+  "st_datacenter/entry/E1": {
+   "from": {
+    "block": "b_under_relay",
+    "facility": "F7"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 6099
+   }
+  },
+  "st_datacenter/entry/E2": {
+   "from": {
+    "block": "b_under_bookstreet",
+    "facility": "F7"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 6100
+   }
+  },
+  "st_cathedral/porch/E1": {
+   "from": {
+    "block": "b_under_sanctum_front",
+    "facility": "F6"
+   },
+   "requires": {
+    "kind": "favor",
+    "key": "whisper",
+    "min": 20
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 6234
+   }
+  },
+  "st_cathedral/porch/E2": {
+   "from": {
+    "block": "b_under_sanctum_front",
+    "facility": "F6"
+   },
+   "requires": {
+    "kind": "flag",
+    "key": "site:cathedral:zero_guide"
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 6235
+   }
+  },
+  "st_cathedral/porch/E3": {
+   "from": {
+    "block": "b_under_sanctum_front",
+    "facility": "F6"
+   },
+   "requires": {
+    "kind": "track",
+    "track": "sink",
+    "min": 60
+   },
+   "src": {
+    "doc": "LAYOUTS",
+    "line": 6236
+   }
+  }
+ }
+}

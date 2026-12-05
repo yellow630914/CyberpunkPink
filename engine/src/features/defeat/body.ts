@@ -4,6 +4,10 @@
 // 「不演」要在沒有視窗的情況下走完每一段，所以照 EVENTS 與 DATA 第 5 節的寫法在這裡走一遍（只收戰敗事件用得到的部分）。
 // 事件視窗怎麼演、怎麼擲，以 features/director/body.ts 為準；兩邊的寫法對不上時以那邊為準。
 //
+// 版本物件（M7-defeat-versions；ADR 0056 第一節）：default 以外的版本 text、整份段落都可以不寫（照 default）；cast 照 role 蓋，原樣交給事件視窗；
+// 段落可以 inherit 之後 swap → patch → more（語意同 director/body.ts 的 resolveStage、patchOptions，這裡是照寫的一份，兩邊不一致時以那邊為準）。
+// 版本的 requires 戰敗不看（GI-7；格式檢查擋掉），inlineEvent 對別人寫的資料照樣原樣帶過去。
+//
 // 改寫（開之前先照存檔規則）：
 // - 扣現金的效果（kind cash、amount 是負的）合計不超過上限（moneyLimit）；超過的從後面往回減，減到 0 的拿掉（COMBAT_SYSTEM 8.3 節）。
 //   事件視窗一次只結算一個選項的那一組，所以每一組各自套上限；「不演」是所有段合在一起套一次。
@@ -16,11 +20,16 @@ import { isRec } from './model'
 
 // ---- 版本的形狀：舊的寫法轉成事件的格式 ----
 
-/** 這個版本寫成事件的格式：text 加 stages。舊的寫法（effects）是只有一段、一個選項。 */
-export function normalVersion(v: DefeatVersion): { text: string; stages: Raw[] } {
-  if (Array.isArray(v.stages)) return { text: v.text, stages: v.stages }
-  if (Array.isArray(v.options)) return { text: v.text, stages: [{ options: v.options }] }
-  return { text: v.text, stages: [{ options: [{ id: 'o1', text: '接受這個結果。', outcomes: { any: v.effects ?? [] } }] }] }
+/**
+ * 這個版本寫成事件的格式：text 加 stages。舊的寫法（effects）是只有一段、一個選項。
+ * 三種都沒寫（default 以外只換 cast 的版本）：不補「接受這個結果」，不帶 stages，事件視窗照 default 的；text 沒寫也不帶。
+ */
+export function normalVersion(v: DefeatVersion): { text?: string; stages?: Raw[] } {
+  const text = typeof v.text === 'string' ? { text: v.text } : {}
+  if (Array.isArray(v.stages)) return { ...text, stages: v.stages }
+  if (Array.isArray(v.options)) return { ...text, stages: [{ options: v.options }] }
+  if (Array.isArray(v.effects)) return { ...text, stages: [{ options: [{ id: 'o1', text: '接受這個結果。', outcomes: { any: v.effects } }] }] }
+  return text
 }
 
 // ---- 效果的改寫 ----
@@ -55,23 +64,44 @@ export function rewriteEffects(effects: Effect[], rw: Rewrite): Effect[] {
 
 const OUTCOME_KEYS = ['critical', 'success', 'fail', 'fumble', 'any'] as const
 
-/** 一整份 stages 裡每一個選項的每一組結果都改寫一次（段的順序與 inherit 的指向不變）。回傳新的，不改傳進來的。 */
-function rewriteStages(stages: Raw[], rw: Rewrite): Raw[] {
-  return stages.map((s) => {
-    if (!Array.isArray(s.options)) return clone(s)
-    return {
-      ...clone(s),
-      options: (s.options as Raw[]).map((o) => {
-        if (!isRec(o.outcomes)) return clone(o)
-        const outcomes: Raw = {}
-        for (const key of Object.keys(o.outcomes)) {
-          const list = (o.outcomes as Raw)[key]
-          outcomes[key] = (OUTCOME_KEYS as readonly string[]).includes(key) && Array.isArray(list) ? rewriteEffects(list as Effect[], rw) : clone(list)
-        }
-        return { ...clone(o), outcomes }
-      }),
+/** 一組結果（critical、success……各一格）每一格都改寫一次；不是效果陣列的鍵原樣複製。 */
+function rewriteOutcomes(table: unknown, rw: Rewrite): unknown {
+  if (!isRec(table)) return clone(table)
+  const outcomes: Raw = {}
+  for (const key of Object.keys(table)) {
+    const list = table[key]
+    outcomes[key] = (OUTCOME_KEYS as readonly string[]).includes(key) && Array.isArray(list) ? rewriteEffects(list as Effect[], rw) : clone(list)
+  }
+  return outcomes
+}
+
+/** 一個選項（含 more 的選項）：outcomes 改寫。 */
+function rewriteOption(o: Raw, rw: Rewrite): Raw {
+  return isRec(o.outcomes) ? { ...clone(o), outcomes: rewriteOutcomes(o.outcomes, rw) } : clone(o)
+}
+
+/** patch 的一筆（ADR 0056 1.2）：outcomes 與 add 各自改寫（add 是接在繼承來的那一格後面，這裡只能各格各自套上限）。 */
+function rewritePatch(patch: Raw, rw: Rewrite): Raw {
+  const out: Raw = {}
+  for (const [id, one] of Object.entries(patch)) {
+    if (!isRec(one)) { out[id] = clone(one); continue }
+    out[id] = {
+      ...clone(one),
+      ...(one.outcomes !== undefined ? { outcomes: rewriteOutcomes(one.outcomes, rw) } : {}),
+      ...(one.add !== undefined ? { add: rewriteOutcomes(one.add, rw) } : {}),
     }
-  })
+  }
+  return out
+}
+
+/** 一整份 stages 裡每一個選項的每一組結果都改寫一次，包括 patch 的 outcomes、add 與 more 的選項（段的順序與 inherit 的指向不變）。回傳新的，不改傳進來的。 */
+function rewriteStages(stages: Raw[], rw: Rewrite): Raw[] {
+  return stages.map((s) => ({
+    ...clone(s),
+    ...(Array.isArray(s.options) ? { options: (s.options as Raw[]).map((o) => rewriteOption(o, rw)) } : {}),
+    ...(isRec(s.patch) ? { patch: rewritePatch(s.patch, rw) } : {}),
+    ...(Array.isArray(s.more) ? { more: (s.more as Raw[]).map((o) => rewriteOption(o, rw)) } : {}),
+  }))
 }
 
 /** 組成交給事件視窗的內嵌事件（每個版本都轉成 text 加 stages、效果照規定改寫）。 */
@@ -79,7 +109,13 @@ export function inlineEvent(entry: DefeatEventEntry, version: string, rw: Rewrit
   const versions: Raw = {}
   for (const [vid, v] of Object.entries(entry.versions)) {
     const n = normalVersion(v as DefeatVersion)
-    versions[vid] = { text: n.text, stages: rewriteStages(n.stages, rw) }
+    // 沒寫的不帶（text、stages 事件視窗照 default）；cast、requires 原樣帶過去（cast 照 role 蓋、requires 戰敗不看，都由事件視窗那邊處理）
+    versions[vid] = {
+      ...(n.text !== undefined ? { text: n.text } : {}),
+      ...(n.stages ? { stages: rewriteStages(n.stages, rw) } : {}),
+      ...(Array.isArray(v.cast) ? { cast: clone(v.cast) } : {}),
+      ...(v.requires !== undefined ? { requires: clone(v.requires) } : {}),
+    }
   }
   // 事件視窗要有 default：沒寫的用抽到的那一版頂著（版本的選擇由 setup.version 指定）
   if (versions.default === undefined) versions.default = clone(versions[version] ?? Object.values(versions)[0])
@@ -114,8 +150,60 @@ function options(list: unknown): FlatOption[] {
   return (Array.isArray(list) ? list : []).filter(isRec).map((o, i) => ({ ...(o as unknown as FlatOption), id: typeof o.id === 'string' ? o.id : `o${i + 1}` }))
 }
 
-function resolveStage(versions: Record<string, { text: string; stages: Raw[] }>, version: string, index: number, depth: number, seen: string[]): FlatStage | string {
-  const stage = versions[version]?.stages[index]
+/** 各版本的分段（還沒解 inherit）：default 以外沒寫段落的版本用 default 的（ADR 0056 1.1；只換 cast 的版本）。 */
+function rawStages(entry: DefeatEventEntry): Record<string, Raw[]> {
+  const own: Record<string, Raw[] | undefined> = {}
+  for (const [vid, v] of Object.entries(entry.versions)) own[vid] = normalVersion(v as DefeatVersion).stages
+  const out: Record<string, Raw[]> = {}
+  for (const vid of Object.keys(own)) out[vid] = own[vid] ?? own.default ?? []
+  return out
+}
+
+const MAX_OPTIONS = 4
+const ROLE_TOKEN = /[$]([a-z][a-z0-9_]*)/g
+
+/**
+ * 角色代號對調（stage.swap；ADR 0052 第四節）：字串與物件的鍵裡每一個 $鍵（含旗標名結尾的 _$鍵）換成 $新的鍵，一次換完（{ a: b, b: a } 是對調）；選項的 id 不換。
+ * 照寫的一份；director/body.ts 的 swapRoles 有更細的規則（整個字串是代號時），兩邊不一致時以那邊為準。
+ */
+function swapRoles<T>(value: T, swap: Readonly<Record<string, string>>): T {
+  const swapText = (t: string): string => t.replace(ROLE_TOKEN, (m, r: string) => (Object.hasOwn(swap, r) ? '$' + swap[r]! : m))
+  const walk = (v: unknown, key?: string): unknown => {
+    if (typeof v === 'string') return key === 'id' ? v : swapText(v)
+    if (Array.isArray(v)) return v.map((x) => walk(x))
+    if (isRec(v)) return Object.fromEntries(Object.entries(v).map(([k2, x]) => [swapText(k2), walk(x, k2)]))
+    return v
+  }
+  return walk(value) as T
+}
+
+/** 照 patch 改繼承來的選項、接上 more（ADR 0056 1.2；同 director/body.ts 的 patchOptions）；指到沒有的選項、id 撞到、不剩或超過上限回傳原因。 */
+function patchOptions(base: FlatOption[], patch: Raw, more: Raw[]): FlatOption[] | string {
+  for (const id of Object.keys(patch)) if (!base.some((o) => o.id === id)) return `patch 的 ${id} 不是繼承來的選項（有：${base.map((o) => o.id).join('、')}）`
+  const out: FlatOption[] = []
+  for (const o of base) {
+    const pt = patch[o.id]
+    if (!isRec(pt)) { out.push(o); continue }
+    if (pt.remove === true) continue
+    const { add, outcomes, adult_scene: _scene, remove: _remove, ...fields } = pt
+    const next: FlatOption = { ...o, ...(fields as Partial<FlatOption>) }
+    if (outcomes !== undefined || add !== undefined) {
+      const table: Raw = { ...(o.outcomes ?? {}), ...(isRec(outcomes) ? outcomes : {}) }
+      if (isRec(add)) for (const [key, list] of Object.entries(add)) table[key] = [...(Array.isArray(table[key]) ? (table[key] as unknown[]) : []), ...(Array.isArray(list) ? list : [])]
+      next.outcomes = table
+    }
+    out.push(next)
+  }
+  const extra = more.map((o, i) => ({ ...(o as unknown as FlatOption), id: typeof o.id === 'string' ? o.id : `m${i + 1}` }))
+  for (const o of extra) if (out.some((x) => x.id === o.id)) return `more 的選項 id ${o.id} 和繼承來的撞到了`
+  const all = [...out, ...extra]
+  if (all.length === 0) return '改完之後一個選項都不剩'
+  if (all.length > MAX_OPTIONS) return `改完之後有 ${all.length} 個選項，最多 ${MAX_OPTIONS} 個`
+  return all
+}
+
+function resolveStage(versions: Record<string, Raw[]>, version: string, index: number, depth: number, seen: string[]): FlatStage | string {
+  const stage = versions[version]?.[index]
   if (!stage) return `沒有 ${version}.stages.${index} 這一段`
   const key = `${version}.${index}`
   const text = typeof stage.text === 'string' ? stage.text : undefined
@@ -127,19 +215,25 @@ function resolveStage(versions: Record<string, { text: string; stages: Raw[] }>,
   if (!versions[from]) return `inherit「${stage.inherit}」指的版本 ${from} 不存在`
   const base = resolveStage(versions, from, Number(m[2]), depth + 1, [...seen, key])
   if (typeof base === 'string') return base
-  const own = stage.options ? options(stage.options) : base.options.map((o) => ({ ...o }))
-  const t = text ?? base.text
+  // 順序：swap（只換繼承來的）→ patch → more
+  const swap = isRec(stage.swap) ? (stage.swap as Record<string, string>) : undefined
+  let own = stage.options ? options(stage.options) : base.options.map((o) => (swap ? swapRoles({ ...o }, swap) : { ...o }))
+  if (!stage.options && (stage.patch !== undefined || stage.more !== undefined)) {
+    const patched = patchOptions(own, isRec(stage.patch) ? stage.patch : {}, Array.isArray(stage.more) ? stage.more.filter(isRec) : [])
+    if (typeof patched === 'string') return `${key}：${patched}`
+    own = patched
+  }
+  const t = text ?? (swap && base.text !== undefined ? swapRoles(base.text, swap) : base.text)
   return { ...(t !== undefined ? { text: t } : {}), options: own }
 }
 
 /** 解開一個版本（沒有這個版本就走 default）：一段一段、inherit 展開之後。解不開回傳原因（字串）。 */
 export function flatStages(entry: DefeatEventEntry, version: string): FlatStage[] | string {
-  const versions: Record<string, { text: string; stages: Raw[] }> = {}
-  for (const [vid, v] of Object.entries(entry.versions)) versions[vid] = normalVersion(v as DefeatVersion)
+  const versions = rawStages(entry)
   const use = versions[version] ? version : versions.default ? 'default' : Object.keys(versions)[0]
   if (!use) return `${entry.id} 沒有任何版本`
   const out: FlatStage[] = []
-  for (let i = 0; i < versions[use]!.stages.length; i++) {
+  for (let i = 0; i < versions[use]!.length; i++) {
     const s = resolveStage(versions, use, i, 0, [])
     if (typeof s === 'string') return s
     out.push(s)
@@ -265,25 +359,39 @@ function fakeCtx(k: Pick<Kernel, 'content'>): Parameters<Kernel['effects']['vali
  */
 export function effectProblems(k: Pick<Kernel, 'content' | 'effects'>, entry: DefeatEventEntry): string[] {
   const out: string[] = []
-  for (const [vid, v] of Object.entries(entry.versions)) {
-    const n = normalVersion(v as DefeatVersion)
-    n.stages.forEach((stage, si) => {
-      const opts = Array.isArray(stage.options) ? (stage.options as Raw[]) : []
-      opts.forEach((o, oi) => {
-        if (!isRec(o.outcomes)) return
-        for (const [key, list] of Object.entries(o.outcomes)) {
-          if (!Array.isArray(list)) continue
-          list.forEach((item, ei) => {
-            if (!isRec(item) || typeof item.kind !== 'string' || isDirective(item.kind)) return
-            const at = `defeat_event/${entry.id}：versions.${vid}.stages[${si}].options[${oi}].outcomes.${key}[${ei}]`
-            if (hasToken(item)) {
-              if (!k.effects.has(item.kind)) out.push(`${at}.kind：${JSON.stringify(item.kind)} 不在封閉清單裡（沒有裝提供這個效果的功能）`)
-              return
-            }
-            out.push(...k.effects.validate([item], fakeCtx(k), at).map((m) => m.replace(`${at}[0]`, at)))
-          })
+  /** 一組結果（critical、success……各一格）裡每一筆效果。 */
+  const checkTable = (table: unknown, where: string): void => {
+    if (!isRec(table)) return
+    for (const [key, list] of Object.entries(table)) {
+      if (!Array.isArray(list)) continue
+      list.forEach((item, ei) => {
+        if (!isRec(item) || typeof item.kind !== 'string' || isDirective(item.kind)) return
+        const at = `defeat_event/${entry.id}：${where}.${key}[${ei}]`
+        if (hasToken(item)) {
+          if (!k.effects.has(item.kind)) out.push(`${at}.kind：${JSON.stringify(item.kind)} 不在封閉清單裡（沒有裝提供這個效果的功能）`)
+          return
         }
+        out.push(...k.effects.validate([item], fakeCtx(k), at).map((m) => m.replace(`${at}[0]`, at)))
       })
+    }
+  }
+  for (const [vid, v] of Object.entries(entry.versions)) {
+    // 沒寫段落的版本（只換 cast）沒有結果可查，照 default
+    const n = normalVersion(v as DefeatVersion)
+    ;(n.stages ?? []).forEach((stage, si) => {
+      const base = `versions.${vid}.stages[${si}]`
+      for (const [listKey, opts] of [['options', stage.options], ['more', stage.more]] as const) {
+        if (!Array.isArray(opts)) continue
+        ;(opts as Raw[]).forEach((o, oi) => { if (isRec(o)) checkTable(o.outcomes, `${base}.${listKey}[${oi}].outcomes`) })
+      }
+      // patch：改的 outcomes 與另加的 add 也是結果
+      if (isRec(stage.patch)) {
+        for (const [id, pt] of Object.entries(stage.patch)) {
+          if (!isRec(pt)) continue
+          checkTable(pt.outcomes, `${base}.patch.${id}.outcomes`)
+          checkTable(pt.add, `${base}.patch.${id}.add`)
+        }
+      }
     })
   }
   return out

@@ -27,7 +27,7 @@ interface Event {
   by?: BattleUnit
   opts?: AttackOpts
   roll?: { wound: boolean; crit?: boolean }
-  out?: { negate?: boolean; wound?: boolean; prevent?: boolean }
+  out?: { negate?: boolean; wound?: boolean; prevent?: boolean; as?: string }
   how?: string
   tags?: string[]
   check?: { dc: number; bonus: number }
@@ -37,6 +37,20 @@ interface Event {
   flash?: { pool: string; before: number }
   /** hp_below 專用（M7-DD5 GDD5-4，M7-DD2）：這一次跨過的是生命的百分之幾 */
   pct?: number
+  /** damaged 專用（M7-skill-mech-a，開震動）：這一筆傷害的類型與原始量的加減（核心 damage.before 的 out.add） */
+  dmg?: { type: string; out: { add: number } }
+}
+
+/**
+ * 反應的 on_miss（M7-skill-mech-a K3）：attacked 時記在這一擊的 opts 上，attack.after 沒打中再做。
+ * 一擊一份（WeakMap：這一擊結束後沒有人再拿到這個 opts）
+ */
+const pendingMiss = new WeakMap<AttackOpts, Array<{ holder: BattleUnit; ab: AbilityEntry; subject: BattleUnit; list: Array<Record<string, unknown>> }>>()
+
+/** 這一下的傷害類型（trigger.type 比對用）：damaged 看那一筆；攻擊看這一擊的 type，沒寫是武器的。 */
+function typeOf(on: string, e: Event): string | undefined {
+  if (on === 'damaged') return e.dmg?.type
+  return e.opts?.type ?? e.weapon?.type
 }
 
 const sideMates = (run: BattleRun, a: BattleUnit): BattleUnit[] => unitsOf(run.battle, a.side)
@@ -113,6 +127,10 @@ function applyReact(run: BattleRun, holder: BattleUnit, ab: AbilityEntry, on: st
     if (r.hit !== undefined) e.opts.hit = (e.opts.hit ?? 0) + num(run, holder, ab, r.hit)
     if (r.no_wound) e.opts.noWound = true
     if (r.damage !== undefined) e.opts.damage = (e.opts.damage ?? 0) + num(run, holder, ab, r.damage)
+    // 命中優勢（M7-skill-mech-a K4）：加到這一擊的 adv，核心擲命中時和狀態的 hit_adv 合起來看正負
+    if (r.adv !== undefined) e.opts.adv = (e.opts.adv ?? 0) + r.adv
+    // 沒打中之後（K3）：記在這一擊上，attack.after 看結果
+    if (r.on_miss?.length) pendingMiss.set(e.opts, [...(pendingMiss.get(e.opts) ?? []), { holder, ab, subject: e.subject, list: r.on_miss }])
     if (r.redirect === 'overlay') {
       const o = overlayFor(run, holder, e.subject, r.reach ?? reach)
       if (o) e.opts.redirect = { overlay: o.id }
@@ -139,6 +157,12 @@ function applyReact(run: BattleRun, holder: BattleUnit, ab: AbilityEntry, on: st
     }
   } else if (on === 'checked' && e.check) {
     if (r.dc !== undefined) e.check.dc += num(run, holder, ab, r.dc)
+  } else if (on === 'damaged' && e.dmg) {
+    // 受到一筆傷害之前（開震動：快感的那一下 −8）；傷害不會低於 0（核心夾）
+    if (r.damage !== undefined) e.dmg.out.add += num(run, holder, ab, r.damage)
+  } else if (on === 'out_before' && e.out && r.jack_out && !r.prevent) {
+    // 拔線退出（M7-skill-mech-a K7，還不准睡）：這一次倒下改成斷線回到現實（核心 out.as；hasWork 已經確認是內海的倒下）
+    e.out.as = 'jacked_out'
   } else if (on === 'out_before' && e.out && r.prevent) {
     e.out.prevent = true
     // 因為生命歸零而來的，核心擋下之後生命至少 1；餘韻疊滿再過載而來的（burnout）核心只把感載歸零，要停在哪裡由這裡定：
@@ -159,6 +183,10 @@ function hasWork(run: BattleRun, holder: BattleUnit, on: string, m: { react?: Re
   if (r.redirect === 'overlay' && (run.isStandIn(e.subject) || !overlayFor(run, holder, e.subject, r.reach ?? reach))) return false
   if (r.prevent && !(e.how && r.prevent.how.includes(e.how))) return false
   if (on === 'out_before' && e.out?.prevent) return false
+  // 拔線退出：只有內海裡倒下（down、burnout），而且還沒有人改過退出的方式
+  if (r.jack_out && !(run.mode.layer === 'net' && (e.how === 'down' || e.how === 'burnout') && e.out?.as === undefined)) return false
+  // 沒打中之後才做的（on_miss）只對單點攻擊有意思：替身、掛著的東西被打不管
+  if (r.on_miss && on === 'attacked' && run.isStandIn(e.subject)) return false
   return true
 }
 
@@ -184,6 +212,11 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       if (!whoMatches(run, holder, trig.who, e, reach) || !ifHolds(trig.if, on, e)) continue
       // 標籤：攻擊類的事看這一擊的標籤；過載看讓他過載的那一下的標籤（overload 掛點的 tags；M7-skill-keys K13 謝謝招待）
       if (trig.tag !== undefined && !((on === 'overload' ? e.tags : e.opts?.tags) ?? []).includes(trig.tag)) continue
+      // 傷害類型（M7-skill-mech-a，開震動）：攻擊看這一擊的類型，damaged 看那一筆傷害的類型
+      if (trig.type !== undefined) {
+        const t = typeOf(on, e)
+        if (!(t && (Array.isArray(trig.type) ? trig.type : [trig.type]).includes(t))) continue
+      }
       if (trig.by && !byHolds(run, holder, trig.by, e)) continue
       if (whenBlocks(run, holder, m.when).length) continue
       if (!hasWork(run, holder, on, m, e, reach)) continue
@@ -205,6 +238,25 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       }
       if (run.over || (e.by && run.gone(e.by)) || e.subject.out) return
     }
+  }
+}
+
+/**
+ * 反應的 on_miss（M7-skill-mech-a K3）：這一擊沒打中（擲過命中、沒有被取消）、打的還是 attacked 時的那個人（沒有被護衛改打），
+ * 反應的人還在場上、攻擊的人也還在：做 on_miss（做的人是反應的人、目標是攻擊的人；反擊不再觸發反應）。
+ */
+function missed(run: BattleRun, attacker: BattleUnit, target: BattleUnit, opts: AttackOpts, result: AttackResult): void {
+  const list = pendingMiss.get(opts)
+  if (!list) return
+  pendingMiss.delete(opts)
+  if (result.hit || result.aborted) return
+  for (const p of list) {
+    if (run.over || run.gone(attacker) || p.holder.out || !onField(p.holder) || p.subject !== target) continue
+    run.say(`${p.holder.name}：${p.ab.name}（沒打中，回敬一下）。`, 'skill', { unit: p.holder.id, ability: p.ab.id, on_miss: true, target: attacker.id }, p.holder)
+    run.reaction(() => run.effects(p.list, {
+      user: p.holder, target: { unit: attacker.id }, source: { kind: 'ability', id: p.ab.id, name: p.ab.name },
+      n: { tier: tierIn(p.holder, p.ab.path) }, attacker, victim: target,
+    }))
   }
 }
 
@@ -298,8 +350,11 @@ export function registerReactions(k: Kernel): void {
   k.battle.on('attack.hit', OWNER, ({ run, attacker, target, opts, roll, out }) => fire(run, 'hit', { subject: target, by: attacker, opts, roll, out }))
   k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, opts, result }) => {
     fire(run, 'after', { subject: target, by: attacker, opts, result, weapon })
+    missed(run, attacker, target, opts, result)
     scanHalf(run, attacker)
   })
+  // 受到一筆傷害之前（M7-skill-mech-a，開震動）：核心的 damage.before
+  k.battle.on('damage.before', OWNER, ({ run, target, by, type, tags, out }) => fire(run, 'damaged', { subject: target, ...(by ? { by } : {}), ...(tags ? { tags } : {}), dmg: { type, out } }))
   // 改打掛著的東西（擋槍）的那一擊不發 attack.after：自己的無人機替人挨了一擊，也算「自己的一台被打之後」（敢打我家孩子？）
   k.battle.on('attack.redirected', OWNER, ({ run, attacker, overlay, weapon, opts, result }) => fire(run, 'after', { subject: run.standIn(overlay), by: attacker, opts, result, weapon }))
   k.battle.on('overload', OWNER, ({ run, unit, by, flash, tags }) => fire(run, 'overload', { subject: unit, ...(by ? { by } : {}), ...(flash ? { flash } : {}), ...(tags ? { tags } : {}) }))

@@ -4,6 +4,8 @@
 //   成立做 do，不成立做 else（沒寫就什麼都不做）。效果自己的 if 看上一筆的結果（hit、ok……）；branch 補的是「看對象是誰」：
 //   勸降對重傷的雜兵成功是投降、對精英成功是暈眩：[{ op: 'check', … }, { op: 'branch', if: 'ok', needs: { rank: ['minion'], wounded: true }, do: [{ op: 'out', how: 'surrendered' }], else: [{ op: 'status', status: 'dazed' }] }]。
 //   裡面的效果落在同一個對象身上，共用同一個 last。
+//   once（M7-skill-mech-a K16，安可「換上這首歌的那一刻……每場 1」）：這一場做的人只做一次 do（記在做的人的 uses['once:<來源 id>:<once>']）；
+//   做過之後條件當成不成立（做 else）。可以只寫 once 不寫 needs、when。
 // pick_random：{ op: 'pick_random', key, from }——開戰前要「指定」的東西一律隨機（使用者 2026-11-23 定案）：在 from 指的那一批在場的人裡隨機挑一個，
 //   記進這一串效果的 pick[key]（單位 id）；後面的效果寫 who: 'pick:<key>' 落在他身上。from：ally（隊友，不含自己）、member（我方每一個人含自己）、foe（敵人）、minion（敵方的雜兵）。
 //   挑不出人（沒有隊友、沒有雜兵）就把 pick[key] 拿掉，後面落在他身上的效果自己跳過。亂數是 deriveRng(state.rng, 'battle/<戰鬥>/<技能>/<單位>/<key>')：同一個種子同一個結果，不動別的擲骰的順序。
@@ -192,7 +194,11 @@ export function registerOps(k: Kernel): void {
     const when = isRec(e.when) ? e.when : undefined
     const okNeeds = !needs || (!!ctx.unit && needsBlocks(ctx.run, ctx.unit, needs).length === 0)
     const okWhen = !when || whenBlocks(ctx.run, ctx.user, when).length === 0
-    const list = okNeeds && okWhen ? e.do : e.else
+    const onceKey = typeof e.once === 'string' ? `once:${ctx.source.id}:${e.once}` : undefined
+    const okOnce = !onceKey || !ctx.user.uses[onceKey]
+    const pass = okNeeds && okWhen && okOnce
+    if (pass && onceKey) ctx.user.uses[onceKey] = 1
+    const list = pass ? e.do : e.else
     if (!Array.isArray(list) || !list.length) return
     const target: BattleTarget | null = ctx.unit ? { unit: ctx.unit.id } : ctx.overlay ? { overlay: ctx.overlay.id } : ctx.target
     ctx.run.effects(list as Array<Record<string, unknown>>, {
@@ -201,10 +207,11 @@ export function registerOps(k: Kernel): void {
     })
   }, {
     problems: (e) => {
-      const p = Object.keys(e).filter((key) => !['op', 'who', 'if', 'needs', 'when', 'do', 'else'].includes(key)).map((key) => `${key}：不認得的欄位（可以寫：needs、when、do、else）`)
+      const p = Object.keys(e).filter((key) => !['op', 'who', 'if', 'needs', 'when', 'once', 'do', 'else'].includes(key)).map((key) => `${key}：不認得的欄位（可以寫：needs、when、once、do、else）`)
       if (e.needs !== undefined) p.push(...needsProblems('needs', e.needs))
       if (e.when !== undefined) p.push(...whenProblems('when', e.when, WHEN_MEAT))
-      if (e.needs === undefined && e.when === undefined) p.push('needs、when：至少要寫一個（不然這一筆永遠做 do）')
+      if (e.once !== undefined && !(typeof e.once === 'string' && e.once.trim().length > 0)) p.push('once：要是一個名字（這一場只做一次的記號）')
+      if (e.needs === undefined && e.when === undefined && e.once === undefined) p.push('needs、when：至少要寫一個（或寫 once；不然這一筆永遠做 do）')
       if (!Array.isArray(e.do) || e.do.length === 0) p.push('do：要是效果的陣列（條件成立時做）')
       else p.push(...k.battle.effectProblems(e.do).map((m) => `do：${m}`))
       if (e.else !== undefined) p.push(...(Array.isArray(e.else) && e.else.length ? k.battle.effectProblems(e.else).map((m) => `else：${m}`) : ['else：要是效果的陣列']))

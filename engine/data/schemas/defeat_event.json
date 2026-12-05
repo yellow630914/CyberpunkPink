@@ -1,6 +1,6 @@
 {
   "kind": "defeat_event",
-  "description": "戰敗事件（DATA 第 5 節、COMBAT_SYSTEM 8.3～8.5 節；features/defeat/model.ts）：戰敗之後的事件，依勢力的預設種類與版本寫。事件的一種：內文是 versions（default、masc、yuri），每個版本是 { text, stages }（事件的寫法）、{ text, options }（只有一段）或 { text, effects }（舊寫法）三選一。內容裡 hostility_floor 一定要寫 days。載入時多的鍵照收。",
+  "description": "戰敗事件（DATA 第 5 節、COMBAT_SYSTEM 8.3～8.5 節；features/defeat/model.ts；版本物件照 dev/adr/0056 第一節）：戰敗之後的事件，依勢力的預設種類與版本寫。事件的一種：內文是 versions（default、masc、yuri）。default 是 { text, stages }（事件的寫法）、{ text, options }（只有一段）或 { text, effects }（舊寫法）三選一；masc、yuri 的 text、段落都可以不寫（照 default），可以寫 cast（照 role 蓋事件的 cast）；段落可以 inherit default 的某一段再用 patch、more 改。戰敗事件的版本不收 requires（抽版本只看主角的性別與內容篩選）。內容裡 hostility_floor 一定要寫 days。載入時多的鍵照收。",
   "x-cpp": {
     "category": "events",
     "group": "戰敗事件",
@@ -68,7 +68,7 @@
           }
         },
         "masc": {
-          "$ref": "#/$defs/version",
+          "$ref": "#/$defs/version_over",
           "x-cpp": {
             "label": "masc 版本",
             "requiredWhen": {
@@ -78,7 +78,7 @@
           }
         },
         "yuri": {
-          "$ref": "#/$defs/version",
+          "$ref": "#/$defs/version_over",
           "x-cpp": {
             "label": "yuri 版本",
             "requiredWhen": {
@@ -91,7 +91,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "版本",
-        "help": "至少寫一個版本；鍵只能是 default、masc、yuri。載入時沒有版本一定要有 default 的檢查（用到哪個版本由事件決定）。"
+        "help": "至少寫一個版本；鍵只能是 default、masc、yuri。default 是完整的一版；masc、yuri 沒寫的 text 與整份段落照 default，cast 照 role 蓋（dev/adr/0056 第一節）。載入時沒有版本一定要有 default 的檢查（用到哪個版本由事件決定）。"
       }
     },
     "default": {
@@ -893,6 +893,34 @@
               "inherit": "present"
             }
           }
+        },
+        "patch": {
+          "type": "object",
+          "x-cpp": {
+            "label": "改繼承來的選項",
+            "help": "M7-engine-I IM5：只能和 inherit 一起寫、不寫 options：{ 選項 id: { text?, need?, check?, outcomes?, add?, adult_scene?, flags?, ends?, feed?, later?, show_locked?, remove? } }。寫出來的欄位整個換掉；outcomes 照結果的鍵換掉那一格；add 照結果的鍵接在後面；adult_scene 只換寫出來的鍵；remove: true 拿掉那個選項。沒寫 id 的選項是 o1、o2……",
+            "widget": "json",
+            "onlyWhen": {
+              "inherit": "present",
+              "options": "absent"
+            }
+          }
+        },
+        "more": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "x-cpp": {
+            "label": "多加的選項",
+            "help": "M7-engine-I IM5：只能和 inherit 一起寫、不寫 options：接在繼承來的（改過的）選項後面；沒寫 id 的是 m1、m2……；合起來最多 4 個。",
+            "onlyWhen": {
+              "inherit": "present",
+              "options": "absent"
+            }
+          }
         }
       },
       "additionalProperties": false,
@@ -984,7 +1012,7 @@
           "$ref": "cpp:text",
           "x-cpp": {
             "label": "一段敘事",
-            "help": "這個版本開頭的敘事；每個版本一定要有。",
+            "help": "這個版本開頭的敘事；default 一定要有（沒有 default 時每個版本都要有）。",
             "widget": "longtext"
           }
         },
@@ -1039,13 +1067,107 @@
               "stages": "absent"
             }
           }
+        },
+        "cast": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cast",
+            "x-cpp": {
+              "lenient": "載入時 validate 只查 cast 是物件的陣列；每一位登場角色的欄位在事件視窗開起來時才由事件的 cast 檢查，所以這一格底下的欄位一致性測試略過。"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "這個版本的登場角色",
+            "help": "選填：default 一般不寫（寫在事件的 cast）；寫了就照 role 蓋事件的 cast。"
+          }
         }
       },
       "required": [
         "text"
       ],
       "x-cpp": {
-        "label": "一個版本"
+        "label": "default 版本",
+        "help": "default 的那一版：text 與段落（stages、options、effects 三選一）一定要寫。戰敗事件的版本不收 requires（GI-7）：寫了格式檢查會擋。"
+      }
+    },
+    "version_over": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "一段敘事",
+            "help": "不寫是用 default 的開頭。",
+            "widget": "longtext"
+          }
+        },
+        "effects": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "效果（舊寫法）",
+            "help": "M1 的寫法：只有一段、沒有選項，效果直接套。和 stages、options 只能寫一種；三種都不寫是整份段落用 default 的。",
+            "dialect": "event",
+            "onlyWhen": {
+              "stages": "absent",
+              "options": "absent"
+            }
+          }
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/stage",
+            "x-cpp": {
+              "lenient": "載入時 validate 只查 stages、options 是物件的陣列（至少一筆）；每一段與每個選項的內容（text、need、check、outcomes……）不在載入時查（效果的種類與格式在載入之後才查），所以這一格底下的欄位一致性測試略過。"
+            }
+          },
+          "x-cpp": {
+            "label": "分段",
+            "help": "事件的寫法：一段一段，每一段是 { text?, options } 或 { inherit, … }（格式同事件，可以 patch、more）；三種都不寫是整份段落用 default 的（只換 text、cast 時這樣寫）。要改某一段的幾個選項，寫 { inherit: 'default.stages.N', patch, more }。",
+            "onlyWhen": {
+              "effects": "absent",
+              "options": "absent"
+            }
+          }
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/option",
+            "x-cpp": {
+              "lenient": "載入時 validate 只查 options 是物件的陣列（至少一筆）；選項的內容不在載入時查，所以這一格底下的欄位一致性測試略過。"
+            }
+          },
+          "x-cpp": {
+            "label": "選項",
+            "help": "只有一段的簡寫（同事件）；三種都不寫是用 default 的。",
+            "onlyWhen": {
+              "effects": "absent",
+              "stages": "absent"
+            }
+          }
+        },
+        "cast": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cast",
+            "x-cpp": {
+              "lenient": "載入時 validate 只查 cast 是物件的陣列；每一位登場角色的欄位在事件視窗開起來時才由事件的 cast 檢查，所以這一格底下的欄位一致性測試略過。"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "這個版本的登場角色",
+            "help": "照 role 蓋事件的 cast（同一個 role 整筆換掉、不往下合併；新的 role 接在後面；合起來最多四位）。只換登場角色的版本只寫這一格。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "一個版本（default 以外）",
+        "help": "沒寫的沿用 default：text、整份段落；cast 照 role 蓋。沒有 default 時，每一版自己都要有 text 與段落。戰敗事件的版本不收 requires（GI-7）：寫了格式檢查會擋，要看條件的內容請改寫成一般事件。"
       }
     }
   },
@@ -1415,6 +1537,125 @@
         "yuri": {
           "text": "你們全倒下了。",
           "effects": []
+        }
+      }
+    },
+    {
+      "id": "df_demo_versions",
+      "name": "版本物件的戰敗",
+      "kind": "generic",
+      "factions": [],
+      "fails_commission": false,
+      "cast": [
+        {
+          "role": "a",
+          "gen": {
+            "gender": "female"
+          }
+        }
+      ],
+      "versions": {
+        "default": {
+          "text": "你倒在地上，$a 蹲下來看你。",
+          "stages": [
+            {
+              "options": [
+                {
+                  "id": "beg",
+                  "text": "求她放過你。",
+                  "outcomes": {
+                    "any": [
+                      {
+                        "kind": "cash",
+                        "amount": -100
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "stare",
+                  "text": "瞪回去。",
+                  "outcomes": {
+                    "any": [
+                      {
+                        "kind": "cash",
+                        "amount": -300
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "masc": {
+          "cast": [
+            {
+              "role": "a",
+              "gen": {
+                "gender": "male"
+              }
+            }
+          ]
+        },
+        "yuri": {
+          "text": "你倒在地上，$a 笑著蹲下來。",
+          "stages": [
+            {
+              "inherit": "default.stages.0",
+              "patch": {
+                "beg": {
+                  "text": "求她溫柔一點。",
+                  "outcomes": {
+                    "any": [
+                      {
+                        "kind": "cash",
+                        "amount": -50
+                      }
+                    ]
+                  }
+                },
+                "stare": {
+                  "remove": true
+                }
+              },
+              "more": [
+                {
+                  "id": "kiss",
+                  "text": "吻她。",
+                  "outcomes": {
+                    "any": [
+                      {
+                        "kind": "cash",
+                        "amount": -400
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "df_demo_old_cast",
+      "name": "舊寫法加登場角色的戰敗",
+      "kind": "generic",
+      "factions": [],
+      "fails_commission": true,
+      "versions": {
+        "default": {
+          "text": "你們全倒下了，$a 走過來。",
+          "effects": [],
+          "cast": [
+            {
+              "role": "a",
+              "gen": {
+                "gender": "female"
+              }
+            }
+          ]
         }
       }
     }

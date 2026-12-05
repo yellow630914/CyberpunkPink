@@ -22,7 +22,7 @@
 - 控制區的 `devices`：只轉有樣本證明的詞（燈／燈光 light、音響 sound、門禁 door、攝影機 camera、保險櫃的電子鎖 safe_lock）；
   一個控制區的詞沒有全部對得上就整欄不寫，把沒對上的詞列進 unresolved。
 - `fits`：委託的中文名對照 dict/commission_types.json；對不上的詞列進 unresolved，其餘照轉。
-- 圖上的遭遇點場地效果（黑暗、人群）、`indoor`、`legend`、`dark`、`sight`：文件沒有結構化的寫法，不寫。
+- 圖上的遭遇點場地效果（黑暗、人群）、`indoor`、`legend`、`sight`：文件沒有結構化的寫法，不寫。`dark`：只在任務區域（area）的圖寫，照標題段「光：黑（`dark`）／夜晚黑（`night`）」每一張圖寫 `dark: true`（IMP-30；引擎載入檢查要求 area.light 與圖的 dark 對得上）。
 
 第二個入口 `convert_layouts()`（IMP-20）：讀 docs/content/LAYOUTS.md（DRAW-1 的正式版面；AU2），每一張圖重用同一個 `parse_sheet`。
   - 街區（`###` 標題帶 `b_` id）→ `map_<id>`，kind `block`；橋接區（`br_`）→ kind `bridge`；sheets 只有一張 `main`（AY6）。
@@ -734,6 +734,10 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
             src[mid] = {'doc': LAYOUTS, 'section': h.text, 'line': h.line}
             if kind == 'area':
                 areas.append(_area_info(doc, h, sheets, dist, unresolved))
+                # IMP-30：area 的 light 是 dark 或 night 時，每一張圖都要寫 dark: true（features/sites 的載入檢查；SITES 11「光線」），light 照標題段的「光：…」
+                if areas[-1].get('light') in ('dark', 'night'):
+                    for sh in sheets:
+                        sh['dark'] = True
     # 不認得的 ##（DRAW-2 的任務專用地圖之類）：自己的 id（有的話）與底下帶 id 的 ### 整節記一筆，不轉；多出來的節不會讓讀法失敗
     for h in hs:
         if h.level == 2 and _prefix_kind(h.id) not in ('site', 'area'):
