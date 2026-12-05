@@ -25,7 +25,7 @@ import { isOneOrMany, modeOf, moveAt, setAt, switchMode } from '../../src/lib/on
 import { blankPassive, kindOfPassive, patchRow, splitList, withAmountMode, withKind } from '../../src/lib/passiveEdit'
 import { stepLine, restBeats } from '../../src/lib/lifeView'
 import { useLine } from '../../src/lib/skillView'
-import { battleView, cooldownTag } from '../../src/lib/battleView'
+import { battleView, cooldownOfUnit, cooldownTag } from '../../src/lib/battleView'
 import { slotFor } from '../../src/lib/uiSound'
 
 let pinia = createPinia()
@@ -84,6 +84,9 @@ describe('mirror_foe：一個或一串的編輯元件', () => {
   })
   it('畫面：字串畫一個輸入框，陣列一項一列（不再是 JSON 框）', async () => {
     const f = fieldOf('deep_rule', 'terrain', 'mirror_foe')
+    const ed = useEditor()
+    ed.setKind('deep_rule'); ed.add()
+    expect(ed.canEdit).toBe(true)
     const one = await html(FieldRow, { field: f, at: ['terrain', 'mirror_foe'], value: 'en_deep_reflection', parent: {} })
     expect(one).toContain('data-one-or-many'); expect(one).toContain('data-oom-text'); expect(one).not.toContain('data-oom-row')
     const many = await html(FieldRow, { field: f, at: ['terrain', 'mirror_foe'], value: ['en_a', 'en_a', 'en_b'], parent: {} })
@@ -173,6 +176,8 @@ describe('DD5：技能的冷卻與先攻條的延後中', () => {
     expect(t.title).toBe('自己的回合還要再結束 2 次才能用（這一回合的結束不算）。')
     expect(cooldownTag(cooldownOf({ uses: { [cooldownKey('ab_x')]: 1 } }, 'ab_x'))!.title).toBe('自己的回合還要再結束 1 次才能用。')
     expect(cooldownOf({ uses: {} }, 'ab_x')).toBeNull()
+    // 介面自己讀的和引擎的 cooldownOf 一致
+    for (const uses of [u.uses, { [cooldownKey('ab_x')]: 1 }, {}]) expect(cooldownOfUnit({ uses }, 'ab_x')).toEqual(cooldownOf({ uses }, 'ab_x'))
   })
   it('先攻條：battle.delayed 裡 round 是這一輪的人標「延後中」，下一輪才延後的不標', () => {
     const e = useEngine()
@@ -220,7 +225,7 @@ describe('UISND-1 灰按鈕用 aria-disabled、UISND-2 主按鈕指定 confirm',
         if (statSync(p).isDirectory()) { walk(p); continue }
         if (!p.endsWith('.vue')) continue
         const s = readFileSync(p, 'utf8')
-        for (const m of s.matchAll(/<button\b[^>]*?>/gs)) if (/(?<![-\w])(:disabled|disabled)(?=[\s=>])/.test(m[0])) bad.push(p.replace(/^.*\/src\//, ''))
+        for (const m of s.matchAll(/<button\b[^>]*?>/gs)) if (/(?<![-\w.])(:disabled|disabled)(?=[\s=>])/.test(m[0])) bad.push(p.replace(/^.*\/src\//, ''))
       }
     }
     walk(join(__dirname, '../../src'))

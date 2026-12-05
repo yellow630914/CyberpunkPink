@@ -174,6 +174,15 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
   }
 }
 
+/**
+ * 單位身上這個技能的冷卻（讀 uses 的 `cd:<id>`、`cd_skip:<id>`，和引擎 features/abilities/use.ts 的 cooldownOf 同一份資料）。
+ * 引擎的 cooldownOf 還沒從 abilities 的 index 匯出（介面只能 import 各功能的 index），先在這裡讀；匯出之後換成它（UIF-1）。
+ */
+export function cooldownOfUnit(u: Pick<BattleUnit, 'uses'>, id: string): { left: number; skip: boolean } | null {
+  const left = u.uses[`cd:${id}`] ?? 0
+  return left > 0 ? { left, skip: (u.uses[`cd_skip:${id}`] ?? 0) > 0 } : null
+}
+
 /** 技能按鈕上的冷卻倒數（引擎的 cooldownOf：left 是自己的回合還要再結束幾次；skip 是剛在這一回合用過）；不在冷卻是 null。灰掉的原因句在行動的 blocks 裡（引擎寫好的）。 */
 export function cooldownTag(cd: { left: number; skip: boolean } | null): { text: string; title: string } | null {
   if (!cd) return null
