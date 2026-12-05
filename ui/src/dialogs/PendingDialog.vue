@@ -3,52 +3,52 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
-import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
-import { useUi, type DialogName } from '../stores/ui'
-import type { PendingItem } from '../lib/pendingItem'
+import { useUi } from '../stores/ui'
+import { pendingDue, pendingKindColor, pendingKindName, pendingTarget } from '../lib/pendingView'
+import type { PendingItem } from '@engine/src'
 
 /**
  * 待處理（UI 3.3 節）：要玩家回應的事。每件一列：種類的色塊、一句標題、一兩句說明、期限（橘字）、處理或稍後。
- * 擋住行動的左邊一條紅線。推算在引擎（pendingEvents），元件只管顯示與「稍後」。
+ * 擋住行動的左邊一條紅線。清單、排序、擋不擋路都是引擎的（pendingList）；元件只管顯示、「處理」開哪個畫面與「稍後」（只記在介面這一側）。
  */
 defineProps<{ entryId: number; stacked?: boolean }>()
-const g = useGame()
 const e = useEngine()
 const ui = useUi()
 const router = useRouter()
-const KIND_COLOR: Record<string, string> = { 帳單: 'var(--warn)', 人情: 'var(--ep)', 名冊: 'var(--ram)', 頻道: 'var(--a-hi)', 委託: 'var(--ap)', 戰敗: 'var(--hp)', 契約: 'var(--b)' }
 /** 事件導演（引擎）排著的：延後的事件、排隊的通知。引擎只給件數，內容要等它發出來才看得到 */
 const director = computed(() => e.event.director())
-const list = computed(() => [...g.pending].sort((a, b) => Number(!!b.blocking) - Number(!!a.blocking)))
+const list = computed(() => e.pending.list())
+const jobFixer = (job: string): string | null => e.fixer.job(job)?.fixer ?? null
+const targetOf = (p: PendingItem) => pendingTarget(p, jobFixer)
 function act(p: PendingItem) {
-  const a = p.action
-  if (!a) return
-  if (a.route) { ui.closeAll(); router.push(a.route); return }
-  if (a.dialog) ui.open(a.dialog as DialogName, a.props ?? {})
+  const t = targetOf(p)
+  if (!t) return
+  if (t.route) { ui.closeAll(); void router.push(t.route); return }
+  if (t.dialog) ui.open(t.dialog, t.props ?? {})
 }
 function later(p: PendingItem) {
-  g.pending = g.pending.filter(x => x.id !== p.id)
-  ui.toast(`「${p.title}」先放著；鈴鐺裡不再算它，期限照走。`)
+  if (!ui.pendingLater.includes(p.id)) ui.pendingLater.push(p.id)
+  ui.toast(`「${p.title}」先放著；不會再自己跳出來，期限照走。`)
 }
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="待處理" :sub="`${g.pending.length} 件`" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="待處理" :sub="`${list.length} 件`" size="lg">
     <template #header><Hint title="待處理">指令到期、討債上門、名冊上的人出事、人情被討、頻道的事件。擋住行動的（帳單付不出來、戰敗事件）觸發時直接打開，其餘的進鈴鐺。有期限的事過期時照事件寫的後果走。</Hint></template>
     <p v-if="director.deferred || director.notices" class="dir" data-director>事件導演排著：延後的事件 {{ director.deferred }} 件、排隊的通知 {{ director.notices }} 則。時候到了會自己跳出來。</p>
     <div v-if="!list.length" class="empty-note">沒有要處理的事。</div>
     <div class="grid2">
-      <div v-for="p in list" :key="p.id" class="pend" :class="{ block: p.blocking }">
-        <span class="kc" :style="{ '--c': KIND_COLOR[p.kind] }">{{ p.kind }}</span>
+      <div v-for="p in list" :key="p.id" class="pend" :class="{ block: p.blocking }" :data-pending="p.id">
+        <span class="kc" :style="{ '--c': pendingKindColor(p.kind) }">{{ pendingKindName(p.kind) }}</span>
         <div class="grow">
           <b>{{ p.title }}</b>
-          <p>{{ p.body }}</p>
+          <p v-if="p.body">{{ p.body }}</p>
         </div>
-        <span v-if="p.due" class="due mono">{{ p.due }}</span>
+        <span v-if="p.due !== null" class="due mono" data-due>{{ pendingDue(p.due) }}</span>
         <div class="acts">
-          <button v-if="p.action" type="button" class="btn sm pri" @click="act(p)">{{ p.action.label }}</button>
-          <button type="button" class="btn sm" @click="later(p)">稍後</button>
+          <button v-if="targetOf(p)" type="button" class="btn sm pri" data-act @click="act(p)">{{ targetOf(p)!.label }}</button>
+          <button type="button" class="btn sm" data-later @click="later(p)">稍後</button>
         </div>
       </div>
     </div>

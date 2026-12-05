@@ -11,6 +11,7 @@ import { useWorkshop } from './stores/workshop'
 import { useAudio } from './stores/audio'
 import { keyAction, isTyping } from './lib/keys'
 import { freshEffects } from './lib/engineView'
+import { pendingTarget } from './lib/pendingView'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
 const route = useRoute()
@@ -38,6 +39,24 @@ watch(() => eng.feed.seq, () => {
   if (fx.openBills) ui.open('bills', { settled: true })
   for (const t of fx.toasts) ui.toast(t, 'warn')
 })
+
+// ---- 待處理（M7-engine-followups-ui；UI 3.3 節）：擋路的那幾件（引擎的 blocking）一出現就直接開對應的畫面；按過「稍後」的不再跳出，從清單裡消失之後忘掉 ----
+// 引擎自己會開的（事件視窗、戰敗回戰鬥頁）不重複開：pendingTarget 對它們給 null 或同一頁。
+const pendingRouter = useRouter()
+const pendingOpened = new Set<string>()
+watch(() => (eng.hasCharacter ? eng.pending.list() : []), (list) => {
+  const ids = new Set(list.map(p => p.id))
+  ui.pendingLater = ui.pendingLater.filter(id => ids.has(id))
+  for (const id of [...pendingOpened]) if (!ids.has(id)) pendingOpened.delete(id)
+  for (const p of list) {
+    if (!p.blocking || pendingOpened.has(p.id) || ui.pendingLater.includes(p.id)) continue
+    pendingOpened.add(p.id)
+    const t = pendingTarget(p, job => eng.fixer.job(job)?.fixer ?? null)
+    if (!t) continue
+    if (t.route) { if (route.path !== t.route) void pendingRouter.push({ path: t.route, query: { from: route.fullPath } }) }
+    else if (t.dialog) ui.open(t.dialog, t.props ?? {})
+  }
+}, { immediate: true })
 
 // ---- 引擎開了戰鬥（事件選項的 fight、戰敗劫囚、副本走到敵人那一格……）或有等著選的戰敗：全域換到戰鬥畫面（M2-ui-world 的 S1） ----
 const BATTLE_ELSEWHERE = new Set(['/combat', '/netcombat', '/opinion', '/scene', '/title', '/newgame', '/editor', '/workshop'])

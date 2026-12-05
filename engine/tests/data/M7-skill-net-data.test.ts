@@ -33,8 +33,10 @@ const NET_PENDING = [
 // 夾具有翻成內海欄、但引擎的格式（kinds.ts：現實與內海都是主動行動時目標的種類要一樣）擋下的：夾具和正式資料不同的就是這幾筆
 const FORMAT_BLOCKED = ['sk_gunner_watch_me', 'sk_gunner_covering_retreat', 'sk_pilot_ram_in', 'sk_pilot_swarm', 'sk_socialite_city_fall', 'sk_socialite_curtain_call']
 const OPINION_PENDING = ['sk_socialite_read_people']
-// 現實欄的 pending：潛網者整棵（沒有任何已翻好的現實欄）、名媛兩筆（M1b 測試標的寫不出來）
+// 現實欄的 pending：名媛兩筆（M1b 測試標的寫不出來）。潛網者的 24 筆現實欄由 M7-skill-netrunner-meat 翻完（dev/work/M7-skill-netrunner-meat.md），
+// 那一批沒有保留 pending 的（寫了可用的部分、缺的部分列在 tests/features/M7-skill-netrunner-meat.test.ts 的 APPROX）；以後有退回 pending 的把 id 寫在這裡。
 const MEAT_PENDING_OUTSIDE_NETRUNNER = ['sk_socialite_read_people', 'sk_socialite_good_actor']
+const MEAT_PENDING_NETRUNNER: string[] = []
 
 describe('M7-skill-net-data：八棵樹各 27 筆，結構欄位（階、層、前置、容量、格數）和夾具一致', () => {
   it('216 筆、八條路數、每條 5 個共鳴', () => {
@@ -117,10 +119,13 @@ describe('M7-skill-net-data：輿論欄是夾具的同一份', () => {
     expect(ABILITIES.filter((a) => isPending(a.opinion)).map((a) => a.id)).toEqual(OPINION_PENDING)
   })
 
-  it('現實欄的 pending：潛網者整棵（還沒有翻好的現實欄，原文留著）、名媛兩筆', () => {
+  it('現實欄的 pending：名媛兩筆；潛網者的現實欄（M7-skill-netrunner-meat）已經翻完，清單釘死（沒有保留的），不再是 pending', () => {
     const now = ABILITIES.filter((a) => isPending(a.meat)).map((a) => a.id as string)
     expect(now.filter((id) => !id.startsWith('sk_netrunner_'))).toEqual(MEAT_PENDING_OUTSIDE_NETRUNNER)
-    expect(now.filter((id) => id.startsWith('sk_netrunner_')).length).toBeGreaterThan(20)
+    expect(now.filter((id) => id.startsWith('sk_netrunner_'))).toEqual(MEAT_PENDING_NETRUNNER)
+    // 翻完的那 24 筆（現實欄是 null 的我不在家喔、後門、深潛不算）
+    const translated = ABILITIES.filter((a) => a.path === 'netrunner' && a.meat !== null && !isPending(a.meat))
+    expect(translated).toHaveLength(24)
   })
 })
 

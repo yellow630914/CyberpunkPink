@@ -436,7 +436,7 @@ describe('A1～A5', () => {
   })
   it('A5 待處理裡沒有和引擎矛盾的假事件（喬被帶走、奈奈討人情）', () => {
     setActivePinia(createPinia())
-    const ids = useGame().pending.map((p) => p.id)
+    const ids = useEngine().pending.list().map((p) => p.id)
     expect(ids).not.toContain('p_joe')
     expect(ids).not.toContain('p_favor')
   })

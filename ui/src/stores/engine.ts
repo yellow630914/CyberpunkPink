@@ -37,8 +37,8 @@ import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, sk
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
 import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
 import type { AuxChance, CommissionView } from '@engine/src/features/commission'
-import { abandonRepOf, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
-import type { AuxFace, BoardView, FixerEntry, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
+import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
+import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
 import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesOf, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
@@ -86,12 +86,15 @@ import { cityStateView, districtStateView } from '@engine/src'
 import type { DistrictStateViewData } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
 import { advance as transitAdvance, advanceBlock as transitAdvanceBlock, alight as transitAlight, board as transitBoard, boardBlock as transitBoardBlock, taxi as transitTaxi, taxiArrival as transitTaxiArrival, transitView, wait as transitWait } from '@engine/src/features/transit'
-import type { BoardInput, TransitView } from '@engine/src/features/transit'
+import type { BoardInput, TransitView, RideUse } from '@engine/src/features/transit'
+import { destBlock as transitDestBlock, rideUses as transitRideUses, setDest as transitSetDest } from '@engine/src/features/transit'
 import * as vehFx from '@engine/src/features/vehicles'
 import { settleOf, type EvergleamSettleData } from '../lib/outsideView'
-import { chooseOption, directorView, eventView } from '@engine/src/features/director'
+import { chooseOption, directorView, eventView, windowDraft as directorWindowDraft } from '@engine/src/features/director'
 import type { DirectorView, EventView } from '@engine/src/features/director'
-import { toMinutes, fromMinutes, formatTime, weekdayOf } from '@engine/src'
+import { signed } from '../lib/format'
+import { toMinutes, fromMinutes, formatTime, weekdayOf, GUIDE_ACTION } from '@engine/src'
+import type { PendingItem } from '@engine/src'
 import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
 import { bargainByFavor, bargainInput, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, routesHint, sellHere, shopView } from '@engine/src/features/trade'
@@ -544,7 +547,7 @@ export const useEngine = defineStore('engine', () => {
   const log = computed<EngineLogEntry[]>(() => {
     const describe = (c: Change[]): string[] => game.k.changes.describe(state.value, c)
     // 走路（grid.move）每一步都是一份報告，不放進紀錄（位置與時間在狀態列；到了哪、碰到什麼事各有自己的報告）
-    return state.value.reports.filter((r) => r.action !== 'game.new' && r.action !== 'ui.money' && r.action !== 'ui.time' && r.action !== 'grid.move' && r.action !== TEXT_FILL).map((r) => logEntryOf(r, describe, placeName)).reverse()
+    return state.value.reports.filter((r) => r.action !== 'game.new' && r.action !== 'ui.money' && r.action !== 'ui.time' && r.action !== 'grid.move' && r.action !== TEXT_FILL && r.action !== GUIDE_ACTION).map((r) => logEntryOf(r, describe, placeName)).reverse()
   })
   /** 報告上的地點（區、街區、設施的 id）換成名字；查不到的照原樣 */
   const placeName = (loc: { district?: string; block?: string; facility?: string }): string => {
@@ -802,7 +805,7 @@ export const useEngine = defineStore('engine', () => {
   const textOf = (reportId: string): string | null => { void state.value; return game.state.reports.find((r) => r.id === reportId && !r.retracted)?.narration?.text ?? null }
   /**
    * 角色卡（M7-ui-gaps B12）：名字、出身、街頭信譽與稱號（引擎的 rep 量表與 repTierOf）、特質與缺陷（主角的 perks 查內容）、六屬性的基礎值與有效值（引擎的 effectiveAttr）。
-   * 還沒有主角是 null。加成的來源引擎沒有查詢，src 一律是 null（暫定，回報給架構師）。
+   * 還沒有主角是 null。加成的來源是引擎的 attrBreakdown（src 是各來源的加減組成的一句，沒有來源是 null）。
    */
   interface CharacterCard { name: string; origin: string; rep: number; repTitle: string; traits: { good: string[]; bad: string[] }; attrs: Array<{ id: string; name: string; base: number; eff: number; src: string | null }> }
   const characterCard = (): CharacterCard | null => {
@@ -818,7 +821,12 @@ export const useEngine = defineStore('engine', () => {
       origin: o?.id ? (game.k.content.get<OriginEntry>('origin', o.id)?.name ?? '') : '',
       rep, repTitle: REP_TIER_NAME[REP_TIERS[repTierOf(rep)]!],
       traits: { good: perks.filter((p) => !p.flaw).map((p) => p.name), bad: perks.filter((p) => p.flaw).map((p) => p.name) },
-      attrs: game.k.content.list<AttributeEntry>('attribute').map((at) => ({ id: at.id, name: at.name, base: (a.attrs as Record<string, number>)[at.id] ?? 0, eff: game.k.stats.effectiveAttr(game.state, pcId, at.id as never), src: null })),
+      attrs: game.k.content.list<AttributeEntry>('attribute').map((at) => {
+        // 來源的一句：引擎的 attrBreakdown（義體、藥、狀態……各來源的加減，0 的不列；超過上限寫夾在多少）；沒有來源是 null
+        const b = game.k.stats.attrBreakdown(game.state, pcId, at.id as never)
+        const src = b.parts.length === 0 ? null : `${b.parts.map((p) => `${p.label} ${signed(p.value)}`).join('、')}${b.capped ? `（上限 ${b.value}）` : ''}`
+        return { id: at.id, name: at.name, base: b.base, eff: b.value, src }
+      }),
     }
   }
   const retryStep = (id: string) => run(() => game.retryStep(id))
@@ -1809,6 +1817,14 @@ export const useEngine = defineStore('engine', () => {
     wait: () => commitDrafts(() => transitWait(game.k, game.state)),
     advance: () => commitDrafts(() => transitAdvance(game.k, game.state)),
     alight: () => commitDrafts(() => transitAlight(game.k, game.state)),
+    /** 這一趟現在能做的事（引擎的 rideUses）：transit 自己的、主動行動、別的功能回答的；做不到的帶原因 */
+    uses: (): RideUse[] => ask(() => transitRideUses(game.k, game.state), []),
+    /** 換不了目的地的原因（dest 是站的 id，null 是不選目的地）；換得了是 null */
+    destBlock: (dest: string | null): string | null => ask(() => transitDestBlock(game.k, game.state, dest), '現在換不了目的地。'),
+    /** 途中換目的地：只改記號、沒有正文（報告 transit.dest），不走寫正文的那一條。被擋下回傳引擎的原因，成功回傳 null */
+    setDest: (dest: string | null): string | null => commitMade(() => transitSetDest(game.k, game.state, dest)),
+    /** 看窗外（director 的 director.window）：kind 是這條線的種類、stop 是現在停的站 id；一則傳聞的字在報告裡 */
+    window: (at: { line: string; kind: string; stop: string }) => commitDrafts(() => directorWindowDraft(game.k, game.state, at), '看窗外'),
     /** 計程車：出發與抵達各一份報告，照順序提交 */
     taxi: (to: string) => commitDrafts(() => transitTaxi(game.k, game.state, to), '叫計程車', () => taxiArrival(to)),
     /**
@@ -1878,6 +1894,8 @@ export const useEngine = defineStore('engine', () => {
 
   // ---- 中間人與委託（M2-ui-commission）：全部轉接 features/fixer、commission、roster、explore，畫面不自己判斷 ----
   const fixer = {
+    /** 站的這一間設施的店主是哪幾位中間人、肯不肯見你（引擎的 fixersHere；不在店裡是空的）。名字是中間人資料的名字，原因是引擎的句子 */
+    here: (): FixerHere[] => ask(() => fixersHere(game.k, game.state), []),
     /** 內容裡的中間人（id 照內容的順序）與一位的資料 */
     ids: (): string[] => game.k.content.list<FixerEntry>('fixer').map((f) => f.id),
     entry: (id: string): FixerEntry | undefined => game.k.content.get<FixerEntry>('fixer', id),
@@ -3050,6 +3068,8 @@ export const useEngine = defineStore('engine', () => {
   /** 換裝的候選：背包裡這一格放得下的東西，每一件帶引擎說現在放不放得進去的原因（放得進去是 null） */
   interface RefitChoice { item: string; name: string; qty: number; grade: number | null; block: string | null }
   const garage = {
+    /** 站的地方能整備機甲的服務（引擎的 servicesHere：家裡的整備架、修車廠、整備坑、原廠）；沒有是空的 */
+    here: (): Array<{ service: string; name: string }> => ask(() => mechFx.servicesHere(game.k, game.state), []),
     /** 機庫：每一具一列（引擎的 ownView：骨架、級、機師、在哪、耐久、狀態、能不能啟動的五項） */
     list: (): mechFx.OwnMechView[] => ask(() => mechFx.ownView(game.k, game.state), []),
     /** 一具的整備視圖（全身圖、耐久條、三種槽、啟動摘要、修理與升級的估價、放哪的入口） */
@@ -3852,6 +3872,22 @@ export const useEngine = defineStore('engine', () => {
     refresh: (key: string): Promise<void> => loadImageKey(key),
   }
 
+  // ---- 指南的紀錄與待處理清單（M7-engine-followups-ui；ADR 0030）：全部是轉接，紀錄寫進存檔、清單是引擎排好的 ----
+  const guides = {
+    /** 收過的、看過的、收過還沒看的（id，照記的順序；引擎的 Game.guides） */
+    log: (): { got: string[]; seen: string[]; unseen: string[] } => { void state.value; return game.guides() },
+    /** 記一張：got 是第一次碰到、seen 是打開看過；回 true 表示這一次才記上（寫進存檔，不算回合、不進回退） */
+    mark: (id: string, mark: 'got' | 'seen'): boolean => {
+      const changed = game.markGuide(id, mark)
+      if (changed) refresh()
+      return changed
+    },
+  }
+  const pending = {
+    /** 現在待處理的事（引擎排好：擋路的在前，再照期限；沒有人回答是空的） */
+    list: (): PendingItem[] => { void state.value; return game.pendingList() },
+  }
+
   // ---- 聲音（M7-audio-player；AUDIO.md）：全部只轉呼叫 game.audio，哪一拍放哪一槽、候選的順序是引擎的 ----
   const audio = {
     /** 新提交的報告 → 音效提示 */
@@ -3862,5 +3898,5 @@ export const useEngine = defineStore('engine', () => {
     manifest: () => game.audio.manifest(),
   }
 
-  return { images, audio, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

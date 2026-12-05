@@ -4,7 +4,6 @@ import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
 import { GUIDE_LIST, GUIDE_PAGES } from '../data/content.generated'
-import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
 import { favorRows } from '../lib/peopleView'
 import { useUi } from '../stores/ui'
@@ -15,12 +14,12 @@ import QuestJournal from '../components/quest/QuestJournal.vue'
  * 照類分組；沒看過的有紅點。指南是介面的說明，用系統的樣式（等寬字、SYS 標籤），和筆記分開。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; tab?: string }>()
-const g = useGame()
 const ui = useUi()
 const eng = useEngine()
 // 人情是引擎的（features/favors）：欠你的與你欠的
 const favors = computed(() => [...favorRows(eng.people.favors(), 'owed_to_pc', eng.people.favorName), ...favorRows(eng.people.favors(), 'owed_by_pc', eng.people.favorName)])
-const unseen = computed(() => g.guides.collected.filter(id => !g.guides.seen.includes(id)))
+const guideLog = computed(() => eng.guides.log())
+const unseen = computed(() => guideLog.value.unseen)
 /** 任務日誌的紅點：有沒看過的進度（引擎的 new，加上畫面端記的看過） */
 const questDot = computed(() => eng.quest.log().some(gr => gr.quests.some(q => q.new)))
 const tab = ref(props.tab ?? (questDot.value ? 'quests' : unseen.value.length ? 'guides' : 'notes'))
@@ -28,11 +27,11 @@ const journal = ref<InstanceType<typeof QuestJournal> | null>(null)
 watch(tab, (_t, old) => { if (old === 'quests') journal.value?.seeAll() })
 const tabs = computed(() => [{ id: 'notes', label: '筆記' }, { id: 'quests', label: '任務', dot: questDot.value }, { id: 'guides', label: '指南', dot: unseen.value.length > 0 }])
 const CATS = ['基礎', '角色', '委託', '戰鬥', '內海', '媒體', '日常', '成人', '系統']
-const groups = computed(() => CATS.map(c => ({ cat: c, items: GUIDE_LIST.filter(x => x.category === c && g.guides.collected.includes(x.id)) })).filter(x => x.items.length))
+const groups = computed(() => CATS.map(c => ({ cat: c, items: GUIDE_LIST.filter(x => x.category === c && guideLog.value.got.includes(x.id)) })).filter(x => x.items.length))
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="備忘錄" :sub="`指南 ${g.guides.collected.length}／${GUIDE_LIST.length}`" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="備忘錄" :sub="`指南 ${guideLog.got.length}／${GUIDE_LIST.length}`" size="lg">
     <template #header><Tabs v-model="tab" :tabs="tabs" /></template>
     <section v-if="tab === 'notes'" class="row-list">
       <p class="empty-note">還沒有筆記。任務的進度在「任務」頁。</p>
@@ -47,7 +46,7 @@ const groups = computed(() => CATS.map(c => ({ cat: c, items: GUIDE_LIST.filter(
         <div class="grid2"><button v-for="x in grp.items" :key="x.id" type="button" class="lrow gl" @click="ui.open('guide', { guideId: x.id })">
           <span class="sys">SYS</span>
           <span class="grow"><b>{{ x.title }}</b><small>{{ GUIDE_PAGES[x.id] ? `${GUIDE_PAGES[x.id].length} 頁` : '內文還沒寫' }}</small></span>
-          <i v-if="!g.guides.seen.includes(x.id)" class="dot" aria-label="沒看過" />
+          <i v-if="!guideLog.seen.includes(x.id)" class="dot" aria-label="沒看過" />
         </button></div>
       </template>
     </section>

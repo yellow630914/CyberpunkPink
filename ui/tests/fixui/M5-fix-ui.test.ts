@@ -36,18 +36,18 @@ function freshGame(seed = 5) {
 describe('丁 1：新局沒有假的頻道事件', () => {
   it('待處理是空的；主畫面工具列的頻道沒有徽章', async () => {
     const { pinia } = freshGame()
-    expect(useGame().pending).toEqual([])
+    expect(useEngine().pending.list()).toEqual([])
     const h = await render(pinia, MainScreen)
     const tool = h.match(/<button[^>]*class="tool[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*?頻道(?:(?!<\/button>)[\s\S])*?<\/button>/)?.[0] ?? ''
     expect(tool).not.toBe('')
     expect(tool).not.toContain('data-badge')
   })
-  it('讀到舊存檔裡 p_scoop 會丟掉', () => {
-    const { pinia } = freshGame()
+  it('讀到舊存檔裡的假待處理：略過，清單照引擎的', () => {
+    const { e, pinia } = freshGame()
     void pinia
     const g = useGame()
     g.hydrate({ pending: [{ id: 'p_scoop', kind: '頻道', title: 'x', body: 'y' }, { id: 'p_other', kind: '人情', title: 'z', body: 'w' }] } as never)
-    expect(g.pending.map((p) => p.id)).toEqual(['p_other'])
+    expect(e.pending.list()).toEqual([])
   })
   it('頻道對話框（開了頻道）沒有 data-events 區塊', async () => {
     const { e, pinia } = freshGame()

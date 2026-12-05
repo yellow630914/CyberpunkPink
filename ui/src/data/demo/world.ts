@@ -22,6 +22,10 @@ export const DISTRICT_FACTIONS: Record<string, string[]> = {
   oldport: ['tokko', 'nora'], glass: ['eden'], rust: ['blackspring'], under: ['netvigil'],
 }
 
+/** 中間人的店的店主（引擎的 fixersHere 照街區資料替設施寫的 npc 對中間人資料的 npc；commission.ts 的 FIXERS 是同一份） */
+const FIXER_NPC: Record<string, string> = { fx_alian: 'npc_lian', fx_monroe: 'npc_monroe' }
+const fixerNpcOf = (f: Facility): string | null => { const id = f.services?.find(s => s.action === 'fixer')?.props?.fixerId; return typeof id === 'string' ? FIXER_NPC[id] ?? null : null }
+
 const GRADE: Record<string, number> = { hive: 1, ave42: 2, sakura: 2, crown: 5, oldport: 1, glass: 5, rust: 2, under: 1 }
 /** 走一格幾分鐘（G8）：鏽帶 2，其餘用預設 1 */
 const STEP_MINUTES: Record<string, number> = { rust: 2 }
@@ -204,6 +208,7 @@ export function worldContent(): NonNullable<ContentPack['content']> {
     facilities: Object.fromEntries([...b.facilities].map(([marker, f]) => [marker, {
       type: typeOf(f.fac), name: f.fac.name, icon: f.fac.icon,
       ...(OPEN[f.fac.id] ? { open: OPEN[f.fac.id] } : {}),
+      ...(fixerNpcOf(f.fac) ? { npc: fixerNpcOf(f.fac) } : {}),
     }])),
   }))
   const district = DISTRICTS.map(d => ({

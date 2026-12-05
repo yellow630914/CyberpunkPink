@@ -162,8 +162,8 @@ async function rentHere(id: string) {
   const r = await e.home.rent(id)
   ui.toast(r.status === 'applied' ? (lastReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
 }
-/** 設施上的服務：診所、修車廠、機甲整備、染色是引擎問設施種類的欄位（e.placeServices）；示意資料裡只剩還沒有引擎入口的（中間人的店、不動作的小服務）。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
-const ENGINE_SERVICES = ['transit', 'shop', 'rest', 'home', 'clinic', 'garage', 'dye']
+/** 設施上的服務：診所、修車廠、機甲整備、染色是引擎問設施種類的欄位（e.placeServices）；中間人的店是引擎的 fixersHere、機甲整備是引擎的 servicesHere；示意資料裡只剩不動作的小服務。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
+const ENGINE_SERVICES = ['transit', 'shop', 'rest', 'home', 'clinic', 'garage', 'dye', 'fixer', 'mech']
 const SERVICE_UI = {
   clinic: { name: '裝義體與調校', open: 'clinic' },
   bodywork: { name: '身體療程與手術', open: 'clinic', props: { tab: 'course' } },
@@ -176,8 +176,12 @@ function optionsOf(f: Facility | null): HereOption[] {
     const props = { ...('props' in u ? u.props : {}), ...(s.id === 'garage' || s.id === 'dye' ? { place: here.value?.name ?? f?.name } : {}) }
     return { id: `svc:${s.id}`, name: u.name, ...(s.block ? { reason: s.block } : {}), run: () => { if (s.block) ui.toast(s.block, 'warn'); else ui.openRoot(u.open as DialogName, props) } }
   })
+  // 中間人的店：店主是哪幾位、肯不肯見你都是引擎的（fixersHere）；機甲整備的地方是引擎的（servicesHere）
+  const fixers: HereOption[] = e.fixer.here().map((x) => ({ id: `fixer:${x.id}`, name: `中間人的店・${x.name}`, ...(x.reason ? { reason: x.reason } : {}), run: () => { if (x.reason) ui.toast(x.reason, 'warn'); else ui.openRoot('fixer', { fixerId: x.id }) } }))
+  const mechs = e.garage.here()
+  const mech: HereOption[] = mechs.length ? [{ id: 'svc:mech', name: '機甲整備', sub: mechs.map(m => m.name).join('、'), run: () => ui.openRoot('mech') }] : []
   const svcs = (f?.services ?? []).filter(s => !ENGINE_SERVICES.includes(s.action ?? '')).map((s, i) => ({ id: `svc${i}`, name: s.name, sub: s.price ? `現金 ${fmt(s.price)}` : undefined, run: () => service(s) }))
-  return [...fromEngine, ...svcs]
+  return [...fromEngine, ...fixers, ...mech, ...svcs]
 }
 const hereOpts = computed<HereOption[]>(() => {
   // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
@@ -367,8 +371,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         </section>
         <section class="panel cut pad">
           <template v-if="ride">
-            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟：路線條、車廂的格子圖（可以用方向鍵走）。車廂裡的乘客列在「附近的人」；車上能做的事（打聽、整理背包、看窗外）還沒有接上引擎。</Hint></p>
-            <div class="empty-note">你在{{ ride.line.name }}上；到站、下車在左邊的路線條上做。</div>
+            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟：路線條、車廂的格子圖（可以用方向鍵走）。車廂裡的乘客列在「附近的人」；車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）是引擎列的，在左邊路線條底下；做不到的灰掉，點了說原因。</Hint></p>
+            <div class="empty-note">你在{{ ride.line.name }}上；到站、下車、換目的地與別的事都在左邊路線條底下做。</div>
           </template>
           <template v-else>
             <p class="h">地點<template v-if="w.facility">：{{ w.facility.name }}</template><Hint>到了就列出能做的事，不會自動做。黃框、帶 E 的是預設：按 E 做它；點任何一個也可以。灰掉的點了會說原因。</Hint></p>

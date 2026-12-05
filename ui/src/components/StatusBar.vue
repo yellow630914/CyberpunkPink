@@ -20,6 +20,8 @@ import { NO_GAME_PAGES } from '../lib/entry'
 const props = defineProps<{ title?: string; back?: boolean; bare?: boolean }>()
 const g = useGame()
 const eng = useEngine()
+/** 鈴鐺的件數：引擎的待處理清單（pendingList） */
+const pendingCount = computed(() => eng.pending.list().length)
 const inGame = computed(() => !props.bare || eng.hasCharacter)
 const pages = computed(() => (inGame.value ? FULL_PAGES : FULL_PAGES.filter(p => NO_GAME_PAGES.includes(p.path))))
 const dialogs = computed(() => (inGame.value ? MENU_DIALOGS : MENU_DIALOGS.filter(d => d.id === 'settings' || d.id === 'saves')))
@@ -64,9 +66,9 @@ function undoStep() {
     <button type="button" class="ibtn cut-bg" :aria-label="audio.settings.muted ? '取消靜音' : '全部靜音'" :aria-pressed="audio.settings.muted" :title="audio.settings.muted ? '已靜音（點一下取消）' : '靜音'" data-mute-btn @click="toggleMute">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F3E9FF" /><template v-if="audio.settings.muted"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template><template v-else><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template></svg>
     </button>
-    <button v-if="inGame" type="button" class="ibtn cut-bg" :aria-label="`待處理 ${g.pending.length} 件`" title="待處理（N）" @click="ui.openRoot('pending')">
+    <button v-if="inGame" type="button" class="ibtn cut-bg" :aria-label="`待處理 ${pendingCount} 件`" title="待處理（N）" @click="ui.openRoot('pending')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="#F3E9FF" /><circle cx="12" cy="19.5" r="2.2" fill="#F06AA0" /></svg>
-      <span v-if="g.pending.length" class="badge-n" data-badge>{{ g.pending.length }}</span>
+      <span v-if="pendingCount" class="badge-n" data-badge>{{ pendingCount }}</span>
     </button>
     <div class="menu-wrap">
       <button type="button" class="ibtn cut-bg" aria-label="選單" title="選單（Esc）" :aria-expanded="ui.menuOpen" @click="ui.menuOpen = !ui.menuOpen">

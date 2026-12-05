@@ -31,6 +31,8 @@ export const useUi = defineStore('ui', () => {
   /** 系統選單（狀態列右上）：Esc 在沒有對話框時打開它 */
   const menuOpen = ref(false)
   const mover = shallowRef<Mover | null>(null)
+  /** 待處理按了「稍後」的 id：只記在介面這一側（不寫存檔），同一件不再自己跳出對話框；那件事從清單裡消失之後忘掉 */
+  const pendingLater = ref<string[]>([])
   function setMover(m: Mover | null) { mover.value = m }
 
   const top = computed(() => stack.value[stack.value.length - 1] ?? null)
@@ -55,5 +57,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, toasts, open, openRoot, close, closeAll, toast, menuOpen, mover, setMover }
+  return { stack, top, toasts, open, openRoot, close, closeAll, toast, menuOpen, mover, setMover, pendingLater }
 })

@@ -2501,3 +2501,20 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1867 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
 | 1868 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
 | 1869 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+
+## M7-skill-netrunner-meat（潛網者整棵樹的現實欄翻成資料；dev/work/M7-skill-netrunner-meat.md）
+
+不變式號碼 1870～1874（保留到 1879）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1870 | **潛網者 24 筆現實欄翻完、清單釘死**：主控、破冰、非請勿看、接管、迴圈、頻寬、過熱、靜默、改寫地形、盯上、逆流、灌頂、封鎖、謝謝招待、值機、傀儡、看錯人囉、多工、群播、不讓你帶走、黑冰、備份、管理員、根權限的 `meat` 都不是 pending（這一批沒有保留的；寫了一部分的在測試的 APPROX 對照表，缺什麼寫得清楚）；我不在家喔、後門、深潛現實欄是 null；用正式資料載入後格式與引用檢查全過，現實與內海都是主動行動的技能兩欄目標種類相同 | SKILL_TREES 潛網者「現實（中）」欄；dev/work/skill-gaps.md | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「正式資料」、`engine/tests/data/M7-skill-net-data.test.ts`「現實欄的 pending」 |
+| 1871 | **現實的消耗照消耗欄**：每個主動技能與姿態、反應的 `use.meat` 等於 SKILL_TREES 消耗欄「現實 N 行＋M RAM」那一半（破冰 1＋2、接管 1＋3、迴圈 1＋3、過熱 1＋3、改寫地形 1＋2、灌頂 1＋4、封鎖 1＋4 每場 1、傀儡 1＋5、看錯人囉 1＋3、群播 1＋6 每場 1、黑冰 1＋全部 RAM 至少 5 每場 1、備份與管理員 1＋6 每場 1）；內海那一半 `use.net` 不動 | SKILL_TREES 潛網者各技能的消耗欄 | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「現實的消耗」 |
+| 1872 | **潛網者的現實欄在現實戰鬥裡真的做**：主控給 quickhack 標籤、RAM +3 回復 +1、檢定 +⌈樹階×⅔⌉，沒有甲板時沒有 RAM 與快駭；破冰讓全隊對他的快駭檢定 +2；迴圈每回合受 1d6＋1 共 3 回合；接管 2 回合是我方的或改寫敵我名單；過熱 2d6 感載並讓一件義體失效；傀儡要有標記，少 1 點行動點並推拉一格，或定住（held_still）；群播讓有橋的敵人下一回合少 1 點行動點（狀態 ap_minus_1）；黑冰每花 1 點 RAM 擲一顆 d6；備份、管理員、封鎖、改寫地形、灌頂、反應與被動的修正各打一次 | SKILL_TREES 潛網者「現實（中）」欄；NETRUNNING 第 1、2 節 | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「現實戰鬥裡用一次」 |
+| 1873 | **技能自己也是快駭**：破冰、接管、迴圈、過熱、灌頂、傀儡、群播帶 `hack` 與 `hack:<類別>` 標籤（裝置：破冰、接管；神經：迴圈、過熱、灌頂；控制：傀儡、群播），根權限的 RAM 減免與多工的行動點減免吃得到、每回合只有第一個；沒有標籤的技能（靜默）吃不到 | SKILL_TREES 潛網者開頭「破冰、接管、迴圈、過熱、灌頂、傀儡、群播這些技能本身也是快駭」；NETRUNNING 第 2 節 | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「技能自己也是快駭」 |
+| 1874 | **戰鬥狀態「定住」（held_still）**：不能自己換位、到他下一回合結束；只有傀儡的定住用它（擋不到補位與隊友和他交換位置，記在 APPROX） | SKILL_TREES 潛網者「傀儡」現實欄 | `engine/tests/features/M7-skill-netrunner-meat.test.ts`「戰鬥狀態「定住」」 |
+| 1875 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
+| 1876 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
+| 1877 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
+| 1878 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
+| 1879 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |

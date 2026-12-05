@@ -90,9 +90,11 @@ describe('M3-data-rules：戰場與狀態（和核心的預設逐欄相同）', 
   it('舊的狀態沒動，新的九個以外沒有多的', () => {
     const ids = (statuses as Array<{ id: string }>).map((s) => s.id)
     // 後面 4 個是 M4-data-rules 加的（bind_ap、bind_move、distracted、pump_jam）
-    // 最後 7 個是 M6-data-rules 加的（mech_link_jam、mech_gun_lock、mech_gear_push、link_down、mark_bind、mark_tease、body_heavy）
-    expect(ids.slice(-18, -11)).toEqual(['flash', 'jam_weapon', 'jam_defense', 'jam_tool', 'focused', 'pacified', 'drowsy'])
-    expect(ids).toHaveLength(29 + 4 + 7)
+    // 再 7 個是 M6-data-rules 加的（mech_link_jam、mech_gun_lock、mech_gear_push、link_down、mark_bind、mark_tease、body_heavy）
+    // 最後 1 個是 M7-skill-netrunner-meat 加的（held_still：傀儡的定住）
+    expect(ids.slice(-19, -12)).toEqual(['flash', 'jam_weapon', 'jam_defense', 'jam_tool', 'focused', 'pacified', 'drowsy'])
+    expect(ids.at(-1)).toBe('held_still')
+    expect(ids).toHaveLength(29 + 4 + 7 + 1)
   })
 
   it('event_scope：net 加登入與登出各 0.1（EVENTS 3.3），原本的 enter_floor 0.2、open 0.1 不動', () => {

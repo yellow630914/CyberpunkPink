@@ -8,8 +8,7 @@ import { legacyFacilityAt } from '../data/demo'
 import { ITEMS, itemDef } from '../data/items'
 import { EQUIP_SLOTS } from '../data/character'
 import { MORE_NPCS } from '../data/roster'
-import { START_BASICS, START_LEARNED, START_NIGHT, START_PARAMS, START_TENDENCY, START_FAME, START_SEX, START_GUIDES } from '../data/profile'
-import type { PendingItem } from '../lib/pendingItem'
+import { START_BASICS, START_LEARNED, START_NIGHT, START_PARAMS, START_TENDENCY, START_FAME, START_SEX } from '../data/profile'
 import { useEngine } from './engine'
 import { useUi } from './ui'
 import { packSave, rollbackKeeping, type Snapshot } from '../lib/save'
@@ -35,7 +34,8 @@ export interface SaveShape {
   contracts?: unknown
   /** 舊存檔的假帳單（帳單搬進引擎之後不再使用；讀到就略過） */
   bills?: unknown
-  pending: PendingItem[]; guides: typeof START_GUIDES
+  /** 舊存檔的假待處理與假指南紀錄（待處理搬進引擎的 pendingList、指南紀錄搬進引擎的 guides 之後不再使用；讀到就略過） */
+  pending?: unknown; guides?: unknown
   /** 舊存檔的假載具（自己的車搬進引擎的 ext.vehicles 之後不再使用；讀到就略過，不搬進引擎） */
   vehicles?: unknown
   /** 舊存檔的假紀錄、素材、片（媒體搬進引擎之後不再使用；讀到就略過） */
@@ -96,8 +96,6 @@ export const useGame = defineStore('game', () => {
   const tendency = reactive(structuredClone(START_TENDENCY))
   const fame = reactive({ ...START_FAME })
   const sexRecord = reactive(structuredClone(START_SEX))
-  const pending = ref<PendingItem[]>([])
-  const guides = reactive(structuredClone(START_GUIDES))
   /** 最近一場戰鬥的結果：戰鬥畫面離開時寫，委託頁讀了推進階段（不進存檔） */
   const lastBattle = ref<{ kind: 'real' | 'net' | 'opinion' | 'subnet' | 'scene'; result: string; text: string; rounds?: number; crits?: number; downs?: number; lethal?: number } | null>(null)
   /** 染色（EQUIPMENT 第 9 節）：背包裡的一疊或穿著的一格染成的主色調與副色調；沒有就是預設的顏色 */
@@ -211,7 +209,6 @@ export const useGame = defineStore('game', () => {
       inventory: inventory.value, equip: { ...equip }, quick: quick.value, coatClosed: coatClosed.value, npcs: { ...npcs }, loc: { ...loc },
       basics: { ...basics }, learned: learned.value, nightLearned: nightLearned.value, params: { ...params }, tendency: { ...tendency },
       fame: { ...fame }, sexRecord: { ...sexRecord },
-      pending: pending.value, guides: { ...guides },
       dyes: { ...dyes },
     })) as SaveShape
   }
@@ -237,8 +234,7 @@ export const useGame = defineStore('game', () => {
     if (d.tendency) Object.assign(tendency, structuredClone(d.tendency))
     if (d.fame) Object.assign(fame, d.fame)
     if (d.sexRecord) Object.assign(sexRecord, structuredClone(d.sexRecord))
-    if (d.pending) pending.value = structuredClone(d.pending).filter((p) => p.id !== 'p_scoop')
-    if (d.guides) Object.assign(guides, structuredClone(d.guides))
+    // d.pending、d.guides 是舊存檔的假待處理與假指南紀錄：待處理由引擎排（pendingList）、指南紀錄在引擎的存檔裡（guides），讀到就略過
     // d.vehicles 與 d.wrecked 是舊存檔的假載具（自己的車搬進引擎的 ext.vehicles 之後不再存在畫面的 store）：讀到就略過，不搬進引擎
     // d.mech 是舊存檔的假機甲：機甲搬進引擎之後不再存在畫面的 store，讀到就略過
     // d.home 是舊存檔（第 3 版）的家園：家園搬進引擎之後不再存在畫面的 store，讀到就略過
@@ -277,7 +273,7 @@ export const useGame = defineStore('game', () => {
     day, minutes, money, hostility, character, party, inventory, equip, quick, coatClosed, npcs, loc, log,
     timeLabel, weekday, billIn, district, facility, placeLabel, topHostility, carriedWeight, quickCap, coveredSlots,
     advance, addLog, addItem, removeItem, stackOf, equipItem, unequip, itemName,
-    basics, learned, nightLearned, params, tendency, fame, sexRecord, pending, guides, lastBattle, snapshots,
+    basics, learned, nightLearned, params, tendency, fame, sexRecord, lastBattle, snapshots,
     dyes, setDye, setQuick, serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,
   }
 })

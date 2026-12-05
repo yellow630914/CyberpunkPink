@@ -43,5 +43,3 @@ export const START_SEX = {
   ],
 }
 
-/** 備忘錄：收進來的指南（看過的與沒看過的）。 */
-export const START_GUIDES = { collected: ['g_check', 'g_money', 'g_run', 'g_combat'], seen: ['g_check', 'g_money'] }
