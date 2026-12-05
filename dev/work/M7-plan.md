@@ -1281,3 +1281,16 @@ Elondia：判定（AI 或規則）→ **立刻套用結果** → 正文另開背
 - 工單順序：M7-context-core → M7-context-features →（M7-context-data、M7-context-ui 並行）→ IMP-12-context-convert；IMP-5d 跟 IMP-12-context-convert 一起。
 
 - **HC1～HC3 使用者 2026-12-05：照建議。** HC1（`feedReportIds` 限定 `feed.sources` 的報告，改不變式 2059 的測試）併進下一張引擎工單；HC2（設定頁寫明「存檔時才整理，讀檔後才看得到」）併進下一張介面工單；HC3 不改。
+
+### 9.39 等使用者：引擎後續第四批（M7-engine-followups-4 回報，2026-12-05）
+詳見 `dev/work/M7-engine-followups-4.md`、ADR 0035。
+- GP1 設計書沒寫數字的欄位，載入時補暫定值（合法性 free、等級 I、價錢照等級基準等，只改 `provisional.ts`）：建議 (a) 照這組。
+- GP2 交通用人情付費：建議 (a) 扣擺渡人所屬勢力的人情，等 DISTRICTS 補擺渡人與數字。
+- GP3 心智型的 `panic_off` 改名 `mind_panic_off`：建議 (a)，已改。
+- GP4 同義連動（hyped、cornered、verified）合成一筆：建議 (a)。
+- GP5「必要」連動先不擋（之後要時加 `locked_by`）：建議 (a)。
+- GP6 輿論對手的 `cell_priority` 維持必填，等數字：建議 (b)。
+- GP7 舊港的敵對值倍率等 D3 定了再做：建議 (a)。
+- GP8 鞭（物理 2d6、距離 1～2、拉近一格）與干擾（電磁 1d6、距離 2～5）暫定數字：建議 (a)。
+- GP9 `goal_hold_all` 任何一場輿論戰丟格都算：建議 (a)。
+- GP10 詞條「生成時定哪個階段」與地圖條件先不做：建議 (a)。
