@@ -85,7 +85,7 @@ export function eventsOf(state: GameState, draft: Pick<ReportDraft, 'action' | '
 
 /**
  * 帶數值的事件（警戒、追蹤度升到新高）：草稿裡這兩種量表的變更照順序套出來（範圍與下限照量表；nextMeterValue），
- * 比這一場到過的最高值高就記一次，value 是新的最高值。有好幾個鍵（好幾張地圖）的取最高的。沒有定義這種量表（那個功能沒裝）的不算。
+ * 這一場第一次碰到、或比到過的最高值高就記一次，value 是新的最高值。有好幾個鍵（好幾張地圖）的取最高的。沒有定義這種量表（那個功能沒裝）的不算。
  */
 export function peakHits(k: Pick<Kernel, 'meters'>, state: GameState, changes: readonly Change[], peak: Session['peak'] | undefined): EventHit[] {
   const out: EventHit[] = []

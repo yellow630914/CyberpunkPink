@@ -190,7 +190,8 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
   w.discard.push(id)
   const who = seat.actor || undefined
   const head = `你打出「${c.name}」`
-  const data: Record<string, unknown> = { card: id, cost, seat: seat.actor }
+  // fake：打出的是假料（直播目標 goal_no_fake 數它；M7-engine-followups-4）
+  const data: Record<string, unknown> = { card: id, cost, seat: seat.actor, ...(c.fake ? { fake: true } : {}) }
   let busted = false
   let pushed = 0
   const face = faceOf(rules, w, c, run.env)

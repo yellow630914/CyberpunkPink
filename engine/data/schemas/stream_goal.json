@@ -75,7 +75,13 @@
             "branch",
             "scene_act",
             "scene_end",
-            "layer_done"
+            "layer_done",
+            "lethal_down",
+            "alert_reach",
+            "trace_reach",
+            "opinion_result",
+            "fake_card_played",
+            "opinion_cell_lost"
           ],
           "x-cpp": {
             "label": "算哪種事件",
@@ -90,7 +96,13 @@
               "branch": "做了一次分支的選擇",
               "scene_act": "場景裡的一個行動",
               "scene_end": "場景結束",
-              "layer_done": "過了一層"
+              "layer_done": "過了一層",
+              "lethal_down": "用實彈打倒敵人",
+              "alert_reach": "警戒升到新高",
+              "trace_reach": "追蹤度升到新高",
+              "opinion_result": "輿論戰分出結果",
+              "fake_card_played": "打出假料",
+              "opinion_cell_lost": "輿論戰被搶走一格"
             }
           }
         },
@@ -99,10 +111,7 @@
           "minimum": 0,
           "x-cpp": {
             "label": "至少幾次",
-            "help": "0 以上；和 count_max 至少寫一個。",
-            "requiredWhen": {
-              "count_max": "absent"
-            }
+            "help": "0 以上。count_min、count_max 都沒寫是「至少一次」。"
           }
         },
         "count_max": {
@@ -110,9 +119,29 @@
           "minimum": 0,
           "x-cpp": {
             "label": "最多幾次",
-            "help": "0 以上；不能小於 count_min。只有「最多」的目標，提早收播不算達成。",
+            "help": "0 以上；不能小於 count_min。只有「最多」的目標，提早收播不算達成。"
+          }
+        },
+        "value": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "x-cpp": {
+            "label": "門檻或結果",
+            "help": "警戒、追蹤度升到新高（alert_reach、trace_reach）必填，是整數門檻：這一場到過這個值以上算一次。輿論戰分出結果（opinion_result）選填，是要的結果（major 大勝、minor 小勝、draw 平手、lost 輸）；沒寫是任何結果。其餘事件不能寫。",
             "requiredWhen": {
-              "count_min": "absent"
+              "event": [
+                "alert_reach",
+                "trace_reach"
+              ]
+            },
+            "onlyWhen": {
+              "event": [
+                "alert_reach",
+                "trace_reach",
+                "opinion_result"
+              ]
             }
           }
         }
@@ -122,7 +151,7 @@
       ],
       "x-cpp": {
         "label": "達成的檢查",
-        "help": "這一場直播裡那種事件發生的次數要落在 count_min～count_max。"
+        "help": "這一場直播裡那種事件發生的次數要落在 count_min～count_max（兩個都沒寫是至少一次）。帶數值的事件看門檻、帶結果的事件只數那個結果（value）。"
       }
     },
     "heat": {
@@ -211,6 +240,34 @@
         "event": "ally_down",
         "count_max": 1
       }
+    },
+    {
+      "id": "goal_alert_under_60",
+      "text": "整趟警戒沒有到 60。",
+      "scope": [
+        "commission"
+      ],
+      "check": {
+        "event": "alert_reach",
+        "value": 60,
+        "count_max": 0
+      },
+      "heat": 3,
+      "tip_per_grade": 180
+    },
+    {
+      "id": "goal_op_major",
+      "text": "決定性的輿論戰大勝。",
+      "scope": [
+        "commission"
+      ],
+      "check": {
+        "event": "opinion_result",
+        "value": "major"
+      },
+      "heat": 3,
+      "tip_per_grade": 200,
+      "channel": "news"
     }
   ]
 }
