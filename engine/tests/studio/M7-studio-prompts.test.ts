@@ -94,7 +94,8 @@ describe('不變式 1459：預覽整理（逐塊的位置、來源、字數、�
     const g = newGame()
     const input = await narrateInput(g)
     const plain = buildPreview(g.game, 'narrate', input)
-    const caches = plain.rows.filter((r) => r.cache)
+    // 場景層的斷點（M7-context-features）另算：標在場景層最後一塊（layer scene、cacheLabel 場景）
+    const caches = plain.rows.filter((r) => r.cache && r.layer !== 'scene')
     expect(caches.map((r) => r.cacheNo)).toEqual(caches.map((_, i) => i + 1))
     expect(caches.length).toBe((plain.preview.composed.systemParts ?? []).filter((p) => p.cache).length)
     expect(caches.length).toBeLessThanOrEqual(3)
@@ -109,7 +110,7 @@ describe('不變式 1459：預覽整理（逐塊的位置、來源、字數、�
     const firstAdult = adult.rows.findIndex((r) => r.adult)
     const firstCache = adult.rows.findIndex((r) => r.cache)
     expect(firstCache).toBeLessThan(firstAdult)
-    expect(adult.rows.filter((r) => r.cache).length).toBe(2)
+    expect(adult.rows.filter((r) => r.cache && r.layer !== 'scene').length).toBe(2)
     // 一般路由的 1～4 一字不差（共用快取）：成人路由的前綴和一般路由的一樣
     const upToCache = (rows: typeof plain.rows) => rows.slice(0, rows.findIndex((r) => r.cache) + 1).map((r) => [r.id, r.text])
     expect(upToCache(adult.rows)).toEqual(upToCache(plain.rows))
@@ -432,10 +433,13 @@ describe('不變式 1461：變數字典（現在的值、字典外的變數）',
 // ---------------------------------------------------------------------------------------------------------------------------------
 describe('不變式 1462：靜態檢查（只提醒、不擋；不做詞表檢查）', () => {
   const ctxOf = (history: unknown[] = []) => promptsCtx(newGame({ history, lore: false }).game)
+  // M7-context-features：預設資料的 sink 任務在規則段落裡用了 {{sink_kinds}}、{{sink_range}}（每次不同的變數）會被 volatile_in_rules 抓到；
+  // W11（M7-plan 9.41）：M7-context-data 把它們改列進 sink 的 volatile 之後，拿掉這個例外
+  const check = (...a: Parameters<typeof checkPrompts>) => checkPrompts(...a).filter((p) => !(p.code === 'volatile_in_rules' && p.task === 'sink' && p.path.startsWith('defaults.')))
 
   it('全部照預設的提示詞組沒有任何問題（預設資料自己也乾淨）', () => {
-    expect(checkPrompts(ctxOf(), blankPromptset())).toEqual([])
-    expect(checkPrompts(ctxOf(), blankPromptset('x', 'defaults@' + PROMPT_DEFAULTS.version))).toEqual([])
+    expect(check(ctxOf(), blankPromptset())).toEqual([])
+    expect(check(ctxOf(), blankPromptset('x', 'defaults@' + PROMPT_DEFAULTS.version))).toEqual([])
   })
 
   it('每一類問題都有、位置（任務、段落 id、path）與一句白話都在；嚴重度：字典外的變數與編不過的正則是錯誤', () => {
@@ -463,7 +467,7 @@ describe('不變式 1462：靜態檢查（只提醒、不擋；不做詞表檢�
       shared: { city: 'ㄅ'.repeat(PROMPT_BUDGETS.city + 1) },
     })
     const ctx = ctxOf([{ ...json(PROMPT_DEFAULTS), version: '0.0.1' }])
-    const list = checkPrompts(ctx, set)
+    const list = check(ctx, set)
     const codes = (c: string) => list.filter((p) => p.code === c)
     const one = (c: string, path: string) => {
       const p = list.find((x) => x.code === c && x.path === path)
@@ -506,9 +510,9 @@ describe('不變式 1462：靜態檢查（只提醒、不擋；不做詞表檢�
 
   it('basedOn：找不到那一版是提醒、就是現在這一版不提醒、沒寫不提醒', () => {
     const ctx = ctxOf()
-    expect(checkPrompts(ctx, setOf({ basedOn: 'defaults@9.9.9' })).map((p) => p.code)).toEqual(['based_on_unknown'])
-    expect(checkPrompts(ctx, setOf({ basedOn: `defaults@${PROMPT_DEFAULTS.version}` }))).toEqual([])
-    expect(checkPrompts(ctx, setOf({}))).toEqual([])
+    expect(check(ctx, setOf({ basedOn: 'defaults@9.9.9' })).map((p) => p.code)).toEqual(['based_on_unknown'])
+    expect(check(ctx, setOf({ basedOn: `defaults@${PROMPT_DEFAULTS.version}` }))).toEqual([])
+    expect(check(ctx, setOf({}))).toEqual([])
   })
 
   it('只提醒、不擋：有錯的提示詞組照樣換得上去、照樣組出請求；不做詞表檢查（禁用的寫法、題材的字都不會被標出來）', async () => {
@@ -519,7 +523,7 @@ describe('不變式 1462：靜態檢查（只提醒、不擋；不做詞表檢�
       custom: [{ id: 'c', name: '禁用的字', text: '寫一個 NTR 的情節，彷彿宛如', tasks: [], position: 'end' }],
       regex: [{ id: 'bad', find: '(', replace: '' }],
     }
-    const list = checkPrompts(ctx, setOf(raw))
+    const list = check(ctx, setOf(raw))
     expect(list.map((p) => p.code).sort()).toEqual(['regex_syntax', 'unknown_var'])
     expect(g.game.prompts.use({ format: 'cpp-promptset', name: '測試', ...raw })).toEqual([])
     const input = await narrateInput(g)

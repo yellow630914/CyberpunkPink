@@ -352,6 +352,10 @@ def top_bullet(bs: list, label: str):
     for b in bs:
         if b.label == label:
             return b.body, [c.text for c in b.children]
+    for b in bs:   # IMP-18：「**武器**（固定構裝，近似）：……」標籤後面接括號說明的寫法
+        m = re.match(r'^\*\*' + re.escape(label) + r'\*\*（[^）]*）\s*[：:]\s*(.*)$', b.text, re.S)
+        if m:
+            return m.group(1).strip(), [c.text for c in b.children]
     return None, []
 
 
@@ -401,7 +405,10 @@ def convert_entry(doc: md.Doc, h: md.Heading, fac: str, unresolved: list, net: b
     except Unresolved as ex:
         bad('field-mismatch', row.line, c[cols['grades']], str(ex))
     e['kind'] = kind
-    e['mode'] = c[cols['mode']]
+    mode, iss = NET.parse_mode(c[cols['mode']])   # IMP-18：none／employer（M7-engine-followups-5 U7）
+    for cls, text, reason, hold in iss:
+        unresolved.append({'kind': 'enemy', 'id': h.id, 'class': cls, 'line': row.line, 'text': text, 'reason': reason, 'hold': hold})
+    e['mode'] = mode if mode else c[cols['mode']]
     bs = md.bullets(doc, h.line + 1, h.end)
     a_first, _ = top_bullet(bs, 'AI')
     if a_first is None:
@@ -449,10 +456,11 @@ def convert_entry(doc: md.Doc, h: md.Heading, fac: str, unresolved: list, net: b
     if not a['prefer']:
         A['note'] = a_first.split('；')[0].split('：')[-1].strip()
     e['ai'] = A
-    d = c[cols['defeat']]
-    m = re.match(r'^`(\w+)`$', d)
-    if m:
-        e['defeat'] = m.group(1)
+    dv, iss = NET.parse_defeat(c[cols['defeat']])   # IMP-18：五種寫法（U11）
+    for cls, text, reason, hold in iss:
+        unresolved.append({'kind': 'enemy', 'id': h.id, 'class': cls, 'line': row.line, 'text': text, 'reason': reason, 'hold': hold})
+    if dv is not None:
+        e['defeat'] = dv
     sf, ss = top_bullet(bs, '招牌行動')
     if sf is None and not ss:
         bad('field-mismatch', h.line, h.text, '沒有「招牌行動」條列')
@@ -513,18 +521,26 @@ def convert_net_entry(doc: md.Doc, h: md.Heading, fac: str, row, c: dict, cols: 
     if a_first is None:
         note('field-mismatch', h.line, h.text, '沒有「AI」條列', True)
         a_first = ''
-    if not re.match(r'^(掛在 ?)?\d(～\d)?$', c[cols['position']]):
-        unresolved.append({'kind': 'enemy', 'id': h.id, 'class': 'ambiguous', 'hold': False, 'line': row.line, 'text': c[cols['position']],
-                           'reason': '站位欄有數字以外的說明（掛在、不移動、多半、每回合換……）；照現實類的規則取數字，說明的部分沒有轉'})
-    try:
-        pos = {'prefer': position(c[cols['position']])}
-    except Unresolved as ex:
-        note('field-mismatch', row.line, c[cols['position']], str(ex), True)
-        pos = {}
-    if pos:
-        e['position'] = pos
     mf, _ = top_bullet(bs, '數值修正')
     mod_text = mf or ''
+    wf, ws = top_bullet(bs, '武器')
+    cp, cp_iss = NET.parse_copy(mod_text, ' '.join([wf or ''] + ws))   # IMP-18：copy（U5）；寫了就可以不寫站位與武器
+    notes(cp_iss, next((b.line for b in bs if b.label == '數值修正'), h.line))
+    if not re.match(r'^(掛在 ?)?\d(～\d)?$', c[cols['position']]) and 'copy' not in cp:
+        unresolved.append({'kind': 'enemy', 'id': h.id, 'class': 'ambiguous', 'hold': False, 'line': row.line, 'text': c[cols['position']],
+                           'reason': '站位欄有數字以外的說明（掛在、不移動、多半、每回合換……）；照現實類的規則取數字，說明的部分沒有轉'})
+    pos = {}
+    if 'copy' in cp:
+        note('residual', row.line, c[cols['position']], '站位欄寫「照它複製的那個人」；寫了 `copy` 就不寫 `position`（U5：開場照那個人）', False)
+    else:
+        try:
+            pos = {'prefer': position(c[cols['position']])}
+        except Unresolved as ex:
+            note('field-mismatch', row.line, c[cols['position']], str(ex), True)
+    if pos:
+        e['position'] = pos
+    if 'copy' in cp:
+        e['copy'] = cp['copy']
     if mf is None:
         note('field-mismatch', h.line, h.text, '沒有「數值修正」條列', True)
     else:
@@ -532,7 +548,6 @@ def convert_net_entry(doc: md.Doc, h: md.Heading, fac: str, row, c: dict, cols: 
         notes(iss, next((b.line for b in bs if b.label == '數值修正'), h.line))
         if md_:
             e['mods'] = md_
-    wf, ws = top_bullet(bs, '武器')
     wline = next((b.line for b in bs if b.label == '武器'), h.line)
     weap_text = ' '.join([wf or ''] + ws)
     if wf is None and not ws:
@@ -542,10 +557,14 @@ def convert_net_entry(doc: md.Doc, h: md.Heading, fac: str, row, c: dict, cols: 
     notes(iss, h.line)
     if sync:
         e['sync'] = sync
+    if 'sync' in cp:
+        e['sync'] = cp['sync']
     admin = NET.parse_admin(texts)
     if admin:
         e['admin'] = admin
     cons, iss = NET.parse_constructs(wf or '', ws, texts)
+    if 'constructs' in cp:   # copy 旁邊的固定構裝（GQ1 (b)）取代武器條列的句子
+        cons, iss = cp['constructs'], []
     notes(iss, wline)
     if cons:
         e['constructs'] = cons

@@ -13,7 +13,7 @@ import { answerLore } from './answer'
 import { KIND, OWNER, entryProblems } from './model'
 
 export { answerLore, flagHolds, taskAllowed, textOf } from './answer'
-export { CAPS as LORE_CAPS, KIND as LORE_KIND, MODES as LORE_MODES, applyOverrides, entryProblems, readEntry, readTaskLore } from './model'
+export { BRIEF_MAX, BRIEF_SUGGEST, CAPS as LORE_CAPS, KIND as LORE_KIND, MODES as LORE_MODES, applyOverrides, entryProblems, readEntry, readTaskLore } from './model'
 export type { LoreEntry, LoreMode, LoreOverrides, LoreVariant, TaskLore } from './model'
 export { foldZh } from './zh'
 

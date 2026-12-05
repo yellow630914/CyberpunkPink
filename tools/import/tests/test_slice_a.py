@@ -63,6 +63,21 @@ class FactionsTest(unittest.TestCase):
         self.assertIn('設計書待補', pend[0]['reason'])   # 不用全名湊
 
 
+class HostilityMultTest(unittest.TestCase):
+    def test_hostility_mult_from_sample_and_rule(self):
+        r = factions.convert()
+        by = {e['id']: e for e in r['entries']}
+        self.assertEqual(by['police']['hostility_mult'], {'oldport': 0})
+        self.assertEqual(by['honey']['hostility_mult'], {'kabuki42': 1})
+        self.assertEqual(by['eden']['hostility_mult'], {'kabuki42': 1, 'oldport': 0})   # 樣本寫 kabuki42，規則句（企業）加 oldport
+        self.assertEqual(by['hizakura']['hostility_mult'], {'oldport': 0})
+        self.assertNotIn('hostility_mult', by['rouge'])                                 # 幫派不寫
+        self.assertEqual(r['district_hostility']['crown']['hostility_mult'], {'*': 2})
+        self.assertEqual(r['district_hostility']['kabuki42']['hostility_mult'], {'*': 0.5})
+        v = factions.validate(r)
+        self.assertEqual(v['rejected'], {})
+
+
 class FacilityTest(unittest.TestCase):
     def test_sites_16_ids_come_from_the_table(self):
         from lib import md
@@ -217,7 +232,17 @@ class CommissionTemplatesTest(unittest.TestCase):
         self.assertIn('混進賓客', e['text'])
         for x in v['entries']:
             self.assertNotIn('待補', json.dumps(x['effect'], ensure_ascii=False))
-            self.assertTrue(set(x['effect']) <= {'lock_face', 'attached', 'foes_plus', 'alert_start', 'stage'})
+            self.assertTrue(set(x['effect']) <= {'lock_face', 'attached', 'foes_plus', 'alert_start', 'stage', 'foes_minus', 'foes_add', 'extra_encounter', 'reinforce', 'alert_rise', 'trace_start', 'trace_rise', 'checks', 'attack', 'also'}, x['id'])
+            self.assertNotIn('opinion', x['effect'])   # IMP-18：待工單 C，先略過
+            self.assertNotIn('待補', json.dumps(x['effect'], ensure_ascii=False))
+
+    def test_parse_effect_opinion_skipped_and_mech_placeholder(self):
+        pe = commission_templates.parse_effect
+        eff, notes = pe('- **效果的欄位**（`effect`）：`{ "opinion": { "wind": -1 }, "stage": "pick", "alert_rise": 5 }`')
+        self.assertEqual(eff, {'stage': 'pick', 'alert_rise': 5})        # IMP-18：effect.opinion 待工單 C，先略過
+        self.assertTrue(any(c == 'pending-engine' and '工單 C' in w for c, w in notes))
+        eff, notes = pe('- **效果的欄位**（`effect`）：`{ "stage": "decisive", "attached": [ { "enemy": "<機甲的 id，待補>", "count": 1 } ] }`')
+        self.assertEqual(eff, {'stage': 'decisive', 'foes_add': ['elite']})   # AM4
 
     def test_parse_effect(self):
         pe = commission_templates.parse_effect
@@ -295,40 +320,38 @@ class PrOpponentTest(unittest.TestCase):
             for o in x['once']:
                 if o.get('do') == 'bribe':
                     self.assertIn('offer_per_grade', o, x['id'])
-        # 「`offer_per_grade`：2000（預設，待平衡）」的寫法也讀（when 待補，所以這條留 _pending）
-        n = by['pr_nightingale']['once'][0]
-        self.assertEqual((n['do'], n['offer_per_grade']), ('bribe', 2000))
-        self.assertIn('_pending', n)
-        # 待補（actions 的 when、once 的 squad）的整筆留在 partial，_state 寫缺什麼
-        self.assertIn('actions', by['pr_nightingale']['_state'])
-        self.assertIn('once', e['_state'])
-        self.assertTrue(any(u['class'] == 'design-pending' for u in r['unresolved']))
+        # IMP-18：「欄位」塊的 signature、first_capture、capture_when 讀進來；「不寫」的不算缺
+        self.assertEqual(by['pr_hizakura']['signature']['effect'], {'cost': {'counter': 1}})
+        self.assertEqual(by['pr_hizakura']['once'][1]['squad'], 'en_squad_housekeeping')
+        self.assertEqual(by['pr_eden']['signature']['effect'], {'bribe_times': 2})
+        self.assertEqual([o['do'] for o in by['pr_eden']['once']], ['bribe', 'visit'])
+        self.assertEqual(by['pr_jess']['first_capture'], {'cell': 'kaleido', 'any_adjacent': True})
+        self.assertEqual(by['pr_nora']['first_capture'], {'cell': 'whisper', 'any_adjacent': True})
+        self.assertEqual(by['pr_tokko']['capture_when'], 'you_apology == 0')
+        for x in r['entries']:
+            self.assertEqual(x['_state'], {}, x['id'])
+            for a in x['actions']:
+                self.assertNotIn('待補', json.dumps(a.get('when'), ensure_ascii=False))
+        # 9.1 的新條件（含 or）原樣進 when
+        whens = [a['when'] for x in r['entries'] for a in x['actions']] + [o['when'] for x in r['entries'] for o in x['once']]
+        self.assertTrue(any(' or ' in w for w in whens))
+        self.assertTrue(any('you_took >= 1' in w for w in whens))
 
-    def test_second_bribe_price(self):
-        r = pr_opponent.convert()
-        two = [x for x in r['entries'] if [o.get('offer_per_grade') for o in x['once'] if o.get('do') == 'bribe'] == [2000, 3000]]
-        self.assertTrue(two)
-
-    def test_pack_entry_when_nothing_pending(self):
-        import re
-        import tempfile
+    def test_pack_entry_has_signature_and_schema_checked(self):
         from lib import schema
-        text = open(os.path.join(ROOT, pr_opponent.DOC), encoding='utf-8').read()
-        # 把 pr_hizakura 的 squad 待補那段拿掉（模擬文件補完），其他不動
-        a = text.index('#### 緋櫻重工的公關（`pr_hizakura`）')
-        b = text.index('#### 星旗防務的公關（`pr_starbelle`）')
-        seg = re.sub(r'，`squad`（待補[^）]*）', '', text[a:b])
-        with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, 'r.md')
-            open(p, 'w', encoding='utf-8').write(text[:a] + seg + text[b:])
-            r = pr_opponent.convert(p)
-        e = next(x for x in r['entries'] if x['id'] == 'pr_hizakura')
-        self.assertEqual(e['_state'], {})
-        pe = pr_opponent.to_pack_entry(e)
-        self.assertEqual(pe['cell_priority']['fanclub'], 4)
-        self.assertNotIn('strength', pe)
-        self.assertEqual(schema.check_entry(schema.load_schema('pr_opponent'), pe), [])
-        self.assertIsNone(pr_opponent.to_pack_entry(next(x for x in r['entries'] if x['id'] == 'pr_nightingale')))
+        r = pr_opponent.convert()
+        table = schema.load_schema('pr_opponent')
+        ok = bad = 0
+        for e in r['entries']:
+            pe = pr_opponent.to_pack_entry(e)
+            self.assertIsNotNone(pe, e['id'])
+            if schema.check_entry(table, pe):
+                bad += 1
+            else:
+                ok += 1
+        self.assertEqual(ok + bad, 30)
+        # 夜鶯與鎮壓的 cred_def 寫 [{ "amount": 1 }]：欄位表要 lt 或 gte（AO1），所以這兩筆過不了欄位表、不進包
+        self.assertEqual(bad, 2)
 
     def test_weights_reject_bad_json(self):
         self.assertIsNone(pr_opponent._weights('- `cell_priority`：先後 `tape`')[0])

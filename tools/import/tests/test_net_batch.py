@@ -91,18 +91,25 @@ class KindAndFieldParsers(unittest.TestCase):
 
     def test_ai(self):
         a, iss = NET.parse_ai('prefer `overloaded`，並且優先打同步檔位開得深的人；focus 1.0，flee_below 0。')
-        self.assertEqual(a, {'prefer': 'overloaded', 'focus': 1.0, 'flee_below': 0.0, 'prefer_deep_sync': True})
+        self.assertEqual(a, {'prefer': 'overloaded', 'focus': 1.0, 'prefer_deep_sync': True})   # flee_below 0 不寫（U4）
         a, _ = NET.parse_ai('`prefer: nearest`（只用來決定聽誰的腳步）；`focus` 0.5；不撤退。')
-        self.assertEqual(a, {'prefer': 'nearest', 'focus': 0.5, 'flee_below': 0, 'never_flee': True})
+        self.assertEqual(a, {'prefer': 'nearest', 'focus': 0.5, 'never_flee': True})
+        a, _ = NET.parse_ai('`prefer: nearest`；`focus` 1.0；`flee_below` 0.2。')
+        self.assertEqual(a['flee_below'], 0.2)
         a, iss = NET.parse_ai('`prefer`：沉溺最高的人，她覺得那是同伴；`focus` 0.5；`flee_below` 0。')
         self.assertNotIn('prefer', a)
         self.assertEqual(a['note'], '沉溺最高的人，她覺得那是同伴')
         self.assertTrue(iss and not iss[0][3])
         a, iss = NET.parse_ai('prefer `netrunner`，focus 1.0，追蹤度到 60 時撤走。')
         self.assertNotIn('flee_below', a)                    # 名單沒給就不補（欄位表必填 → 整筆不進包）
-        a, iss = NET.parse_ai('粉色時 `prefer: overloaded`；黑色時 `prefer: weakest`；`focus` 1.2；`flee_below` 0。')
-        self.assertNotIn('prefer', a)
-        self.assertTrue(any(i[3] for i in iss), '兩個 prefer：欄位只收一個，擋這一筆')
+        a, iss = NET.parse_ai('粉色時 `prefer: overloaded`；黑色時 `prefer: weakest`（看沉溺的反面）；`focus` 1.2；`flee_below` 0。')
+        self.assertNotIn('prefer', a)                        # IMP-18：依顏色分的偏好寫 prefer_by_color（X7）
+        self.assertEqual(a['prefer_by_color'], {'pink': 'overloaded', 'black': 'weakest'})
+        self.assertEqual(a['focus'], 1.2)
+        self.assertNotIn('flee_below', a)
+        self.assertFalse(any(i[3] for i in iss))
+        a, iss = NET.parse_ai('prefer `overloaded`；另一個 prefer `weakest`；`focus` 1。')
+        self.assertTrue(any(i[3] for i in iss), '兩個 prefer 不是依顏色分的：欄位只收一個，擋這一筆')
 
     def test_defeat_and_mode(self):
         self.assertEqual(NET.parse_defeat('`pinned`'), ('pinned', []))
@@ -110,16 +117,47 @@ class KindAndFieldParsers(unittest.TestCase):
         d, iss = NET.parse_defeat('`pinned`（保全收人之後照 `lab`）')
         self.assertEqual(d, 'pinned')
         self.assertTrue(iss and not iss[0][3])
+        # IMP-18：U11 的五種寫法
+        self.assertEqual(NET.parse_defeat('`"inherit"`'), ('inherit', []))
+        self.assertEqual(NET.parse_defeat('`"none"`'), ('none', []))
+        self.assertEqual(NET.parse_defeat('`"disconnect"`'), ('disconnect', []))
+        self.assertEqual(NET.parse_defeat('`"polluted"`（照 ENEMIES 第 9 節）')[0], 'polluted')
+        self.assertEqual(NET.parse_defeat('`{ "disconnect": true, "deposit": true }`'), ({'disconnect': True, 'deposit': True}, []))
+        self.assertEqual(NET.parse_defeat('`{ "disconnect": true, "sink": [10, 20] }`')[0], {'disconnect': True, 'sink': [10, 20]})
+        self.assertEqual(NET.parse_defeat('`{ "event": "pinned", "then": "lab" }`'), ({'event': 'pinned', 'then': 'lab'}, []))
+        d, iss = NET.parse_defeat('粉：`"pinned"`；黑的變體：`"polluted"`（兩個變體各寫一個，引擎不分色）')
+        self.assertEqual(d, 'pinned')
+        self.assertTrue(iss and not iss[0][3])
+        d, iss = NET.parse_defeat('`"pinned"`（黑的變體另寫：`"polluted"`）')
+        self.assertEqual(d, 'pinned')
+        self.assertTrue(iss and not iss[0][3])
+        d, iss = NET.parse_defeat('地下 `lesson`／公司 `exposed`')
+        self.assertEqual(d, ['lesson', 'exposed'])
+        self.assertTrue(iss and not iss[0][3])
+        self.assertEqual(NET.parse_defeat('—'), (None, []))
         d, iss = NET.parse_defeat('照同場的主人')
         self.assertIsNone(d)
         self.assertEqual(iss[0][0], 'enum-miss')
         for cell in ('lethal', 'neural', 'capture'):
             self.assertEqual(NET.parse_mode(cell), (cell, []))
-        for cell in ('不攻擊', 'capture／neural'):
-            m, iss = NET.parse_mode(cell)
-            self.assertIsNone(m)
-            self.assertEqual(iss[0][0], 'enum-miss')
-            self.assertFalse(iss[0][3], '內海的兵種 mode 可以不寫：不擋這一筆')
+        self.assertEqual(NET.parse_mode('不攻擊'), ('none', []))
+        self.assertEqual(NET.parse_mode('`employer`（照同場其他敵人最多的打法，GQ2）'), ('employer', []))
+        m, iss = NET.parse_mode('capture／neural')
+        self.assertEqual(m, 'capture')
+        self.assertTrue(iss and not iss[0][3])
+        m, iss = NET.parse_mode('亂寫')
+        self.assertIsNone(m)
+        self.assertEqual(iss[0][0], 'enum-miss')
+        self.assertFalse(iss[0][3], '內海的兵種 mode 可以不寫：不擋這一筆')
+
+    def test_prefer_by_color_copy_and_ram_zero(self):
+        c, iss = NET.parse_copy('照表。開場時牠挑一個入侵者複製（`copy: { "pick": "intruder", "damage_type": "pleasure" }`；x）。',
+                                '（固定構裝，近似）：IV 級 `constructs: [ { "id": "m", "class": "smg", "type": "pleasure", "ram": 1 } ]`、`sync: "standard"`；V 級 `[ { "id": "m", "class": "rifle", "ram": 2 } ]`、`sync: "deep"`。')
+        self.assertEqual(c['copy'], {'pick': 'intruder', 'damage_type': 'pleasure'})
+        self.assertEqual(c['sync'], 'standard')
+        self.assertEqual(c['constructs'][0]['class'], 'smg')
+        self.assertTrue(any(i[0] == 'ambiguous' and not i[3] for i in iss), 'V 級的那一組沒有轉，要記下來')
+        self.assertEqual(NET.parse_copy('照表。', ''), ({}, []))
 
 
 class ConstructParsing(unittest.TestCase):
@@ -151,9 +189,8 @@ class ConstructParsing(unittest.TestCase):
 
     def test_zero_ram_is_not_invented(self):
         cons, iss = NET.parse_constructs('「咬」，近戰的原型，神經，不花 RAM。', [], [])
-        self.assertNotIn('ram', cons[0])                       # 欄位表 ram 最小 1：不寫（不寫 0、不寫 1）
-        self.assertEqual([i[0] for i in iss], ['ram-zero'])
-        self.assertFalse(iss[0][3])
+        self.assertEqual(cons[0]['ram'], 0)                    # IMP-18：欄位表現在收 0（U2），「不花 RAM」照寫 0
+        self.assertEqual(iss, [])
 
     def test_unmapped_prototype_blocks_and_is_not_guessed(self):
         for w in ('鞭', '干擾'):
@@ -198,8 +235,8 @@ class EntryConversion(unittest.TestCase):
         self.assertEqual(v['rejected'], {})
         e = v['entries'][0]
         self.assertEqual(e['kind'], 'program')
-        self.assertNotIn('mode', e)
-        self.assertNotIn('defeat', e)
+        self.assertEqual(e['mode'], 'none')                 # IMP-18：「不攻擊」寫 none（U7）
+        self.assertNotIn('defeat', e)                       # 「照同場的主人」是舊寫法，要寫 `"inherit"`
         self.assertNotIn('constructs', e)
         self.assertEqual(e['mods'], {'load': 0.7, 'evade': 3})
         self.assertEqual(e['position'], {'prefer': [2, 3]})
@@ -302,10 +339,11 @@ class FullDocument(unittest.TestCase):
             self.assertEqual(len(ids), len(set(ids)), e['id'])
             for c in e.get('constructs', []):
                 self.assertIn(c['class'], classes, e['id'])
-                self.assertRegex(c['id'], r'^c\d+$')
+                if 'copy' not in e:   # copy 旁邊的固定構裝（GQ1 (b)）自己有 id
+                    self.assertRegex(c['id'], r'^c\d+$')
 
     def test_mode_cell_not_in_enum_is_never_written(self):
-        """打法欄不是 lethal／neural／capture 的格：mode 不寫、unresolved 有一筆 enum-miss；是的就照寫。"""
+        """打法欄：lethal／neural／capture 照寫；不攻擊→none、employer→employer、capture／neural→capture（IMP-18，U7）；其餘不寫、unresolved 有一筆 enum-miss。"""
         by_id = {e['id']: e for e in self.net_written}
         for i, row in self.net_heads:
             e = by_id.get(i)
@@ -314,6 +352,12 @@ class FullDocument(unittest.TestCase):
             cell = row['打法'].strip()
             if cell in NET.MODE_ENUM:
                 self.assertEqual(e.get('mode'), cell, i)
+            elif cell == '不攻擊':
+                self.assertEqual(e.get('mode'), 'none', i)
+            elif cell.startswith('`employer`'):
+                self.assertEqual(e.get('mode'), 'employer', i)
+            elif cell == 'capture／neural':
+                self.assertEqual(e.get('mode'), 'capture', i)
             else:
                 self.assertNotIn('mode', e, i)
                 self.assertTrue(any(u['id'] == i and u['class'] == 'enum-miss' and u['text'] == cell for u in self.r['unresolved']), i)

@@ -96,6 +96,20 @@ def _fields_block(doc, h, e: dict, unresolved: list) -> None:
             else:
                 state['cell_priority'] = why
             continue
+        mj = re.match(r'^- `(signature|first_capture)`：\s*`(\{.*?\})`(?:（|$|。)', t)
+        if mj:   # IMP-18：招牌招式與對手層的 first_capture（M7-engine-followups-5 9.2 節；文件 DOC-opinion-mods）
+            try:
+                e[mj.group(1)] = json.loads(mj.group(2))
+            except ValueError:
+                state[mj.group(1)] = f'{mj.group(1)} 的 JSON 讀不出來'
+            continue
+        mj = re.match(r'^- `capture_when`：\s*`"([^"]*)"`', t)
+        if mj:
+            e['capture_when'] = mj.group(1)
+            continue
+        if re.match(r'^- `signature`：不寫', t):
+            e['signature_not_written'] = True   # 文件明寫不寫（近似做在行動表）：不是缺
+            continue
         if t.startswith('- `actions`'):
             mode = 'actions'
             continue
@@ -240,6 +254,9 @@ def to_pack_entry(e: dict) -> dict | None:
         out['faction'] = e['faction']
     for k in ('start', 'cell_priority', 'actions'):
         out[k] = e[k]
+    for k in ('signature', 'first_capture', 'capture_when'):
+        if e.get(k):
+            out[k] = e[k]
     if e.get('once'):
         out['once'] = e['once']
     if e.get('desc'):

@@ -112,6 +112,7 @@ class FullRunTest(unittest.TestCase):
         self.assertEqual(got, sorted([
             ('en_sb_sergeant', 'attached'), ('en_kl_swordmaster', 'attached'), ('en_kd_director', 'attached'), ('en_bs_handler', 'attached'), ('en_dj_dronecircle', 'attached'),
             ('en_orihime_spider', 'signature[].text'), ('en_honey_head', 'desc'), ('en_chrome_roadhunter', 'signature[].text'), ('en_grd_caller', 'signature[].text'),
+            ('en_grd_caller', 'defeat'),   # IMP-18：「地下 lesson／公司 exposed」寫成 [lesson, exposed]（引擎暫定資料只有一個）
         ]))
 
     def test_pack_roundtrip_is_loadable_shape(self):

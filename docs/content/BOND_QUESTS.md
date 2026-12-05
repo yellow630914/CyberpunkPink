@@ -28,21 +28,21 @@
 
 - **門檻**：夥伴與中間人的親密度 ≥ 70，加上她的任務線的**最終旗標**（各節開頭的表，寫成 `flags_any`）。70 比 `bond` 事件的 60 高一階，也比第 5 段的 80 低，所以走完第 5 段的人只要親密度沒有掉下去，旗標一立起來就跨得過。補了小線的三位、非人的三位與其他固定 NPC 的門檻是 60（第 4、5、6 節），加各自的旗標，寫法相同；一夜情是 40（1.8 節）。
 - **離開名冊的結局不開**：`cp_zero_end_crossed`、`cp_akari_end_company`、`cp_mashiro_taken`、`cp_yuzu_taken`、`cp_shiori_end_home`、`cp_ray_sold` 等讓她離開的旗標都不在 `flags_any` 裡；`flags_none` 另外列出 `cp_<夥伴>_left`、`cp_<夥伴>_exposed` 這類永久離開的旗標。中間人與固定 NPC 的失敗、離開、被收走的結局（`fx_lian_failed`、`fx_monroe_lost`、`fx_chihaya_left`、`fx_eliza_crossed` 等）同樣寫進 `flags_none`；QUESTS 沒有立離開旗標的人（佐伯遙、鬼塚凜）不寫。喬的 `cp_jo_end_paid` 是例外：她離開名冊，但人還在彈殼，所以這條線照開，地點固定在彈殼的樓上，不要求她在名冊上。
-- **第 1 步的觸發點**是 `bond`（[ADULT_EVENTS](ADULT_EVENTS.md) 補充規則 1）：在她所在的地方度過一個時段、長休醒來、或一起做完一件委託回到據點時擲，機率比一般的 `bond` 事件高，權重 4，不受 5 天間隔限制，但**一個存檔只走一次**（`bq_<名字>_1` 立起來之後不再擲）。玩家不用去找：條件成立之後，她下一次出現在身邊就會擲到。固定 NPC 不在名冊上，不要求她跟在身邊，後面的步驟都發生在她的場所（住處、店、據點）。**澪與蕾諾拉的第 1 步在內海**，沒有長休與回據點，改成主角進入她所在的內海地點時擲 `bond`（澪是樂園島的小場館，蕾諾拉是夜鶯核心機房 B3 的大廳），權重與「一個存檔只走一次」相同。
+- **第 1 步的開頭**是 `start.kind: npc`（AUDIT-quests Q7／AJ4；原本的 `bond` 觸發點沒有人發，E14 已決定不補）：條件（親密度、旗標、時段）一成立，**她身上多一個「談那件事」的話題**，和她說話時開；`where` 寫她的場所。玩家不用去找：到她的場所和她說話就開得了（不再是她出現在身邊時自動擲）。原本的權重 4 與 5 天間隔不寫，**一個存檔只走一次**（`bq_<名字>_1` 立起來之後話題消失，一條線本來就只開一次）。固定 NPC 不在名冊上，不要求她跟在身邊，後面的步驟都發生在她的場所（住處、店、據點）。**澪（`npc_mio`）與蕾諾拉（`npc_lenora`）是 npc 內容**，第 1 步在內海，沒有長休與回據點，`where` 寫內海地點（澪是樂園島的小場館，蕾諾拉是夜鶯核心機房 B3 的大廳），其餘相同。
 - **後面的步驟**：前一步的旗標、距離前一步**遊戲內 3 天以上**、親密度仍然 ≥ 70，加上各步寫明的時段與地點。步驟之間不會被別的線擋住，但同一天只走一步。
 - **`requires` 的寫法**（以小麥為例）：
 
 ```json
-{ "id": "bq_mugi_1", "series": "bq_mugi", "trigger": "bond", "weight": 4,
-  "requires": { "affinity": { "mugi": { "min": 70 } },
-                "flags_any": ["cp_mugi_end_keep", "cp_mugi_end_swap"],
-                "flags_none": ["bq_mugi_1", "cp_mugi_left"] },
-  "where": { "block": "rooftop_village" }, "when": { "time": ["evening", "late"] },
-  "tags": ["tendency:妹系", "female_partner"] }
+{ "id": "bq_mugi", "tags": ["tendency:妹系", "female_partner"],
+  "start": { "kind": "npc", "npc": "npc_xiaomai", "where": { "block": "rooftop_village" },
+             "requires": { "affinity": { "npc": "npc_xiaomai", "min": 70 },
+                           "flags_any": ["cp_mugi_end_keep", "cp_mugi_end_swap"],
+                           "flags_none": ["bq_mugi_1", "cp_mugi_left"],
+                           "hours": ["evening", "late"] } } }
 ```
 
 - **關係標籤**：親密任務線走完（最終旗標立起來、走過成人或平淡的結尾皆可）可以用效果 `relation_tag` 把那個人設成「戀人」（[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 7.2 節），要玩家確認；個別線不必逐條寫。離開名冊的結局不設。M6 實作。
-- **檢定失敗不會把線卡死**：每一步的檢定失敗時，親密度 +1，同一步 3 天之後再試；同一步失敗兩次，自動走**沒有成人場景的平淡分支**（只寫經過，旗標照給，結果少一半）。每一步都有一個不用檢定的選項，不進場景，也能把旗標立起來。
+- **檢定失敗不會把線卡死**（AUDIT-quests Q9／AJ6）：每一步的檢定**不寫 `fail`**：失敗時留在原點，她再試一次（每次 1 小時）；原本的「親密度 +1」「三天後再試」「失敗兩次走平淡分支」都不寫。平淡分支由每一步本來就有的**不用檢定的選項**代替：失敗之後玩家可以改選它，不進場景，旗標照給。原文明寫了失敗分支的步驟（例：bq_mugi ③ 選項 2）照寫。
 
 ### 1.2 旗標與編號
 
@@ -75,6 +75,7 @@
 
 - **整條線帶她的第一個傾向標籤**，格式照 [ADULT_EVENTS](ADULT_EVENTS.md) 補充規則 5：`tendency:<標籤>`，加上她的性別標籤（`female_partner`、`femboy_partner`、`male_partner`）。標籤關掉時，**整條線不出現**：第 1 步不擲、已立起來的旗標不受影響、後面的步驟不擲、她的日子不多出新的列。
 - **潛在的第二個傾向**（奈奈、燈、柚、詩織）與**第二個傾向標籤**（小麥的野外、喬的畫報系、琥珀的角色扮演）只帶在揭開它的那一步。那個標籤關掉時，這一步**改走不含該題材的版本**：地點、動作、道具換掉，結果與旗標照給，線不中斷。每一節在該步的最後一行寫明退化的樣子。
+- **退化的寫法**（AUDIT-quests Q11／AJ7；DATA 14.4 不改）：任務點本身不標次要題材（線的 `tags` 只放主題材）；次要題材只標在揭開它的選項上；退化的替代寫法是一個 `requires: not content_on { tag }` 的選項（AUDIT-events E8），放替代的文字，選項超過 4 個時併進那一步原本不擲的選項。改地點的兩處拆兩點，各 `requires` `content_on`／`not content_on`。
 - 某一步的成人場景另外標題材標籤（例如柚的 `contract_dom`），照一般事件處理：標籤被關掉，那個選項不出現，改走沒有那個題材的選項。
 - 對象的性別標籤被關掉時，她的整條線不出現（和 `bond` 事件相同）。
 
@@ -120,7 +121,7 @@
 |---|---|---|
 | 前綴 | `os_<名字>_` | `ex_<名字>_` |
 | 步數 | 1～2 | 1～2 |
-| 觸發 | `bond` 觸發點，親密度 ≥ 40（不用最終旗標，但她的線若有「離開」的旗標，要寫進 `flags_none`），她所在的地方 | 她的線走到可以談條件的地方（寫旗標）；有的是她提，有的是主角提 |
+| 觸發 | `start.kind: npc`（她身上的話題），親密度 ≥ 40（不用最終旗標，但她的線若有「離開」的旗標，要寫進 `flags_none`），她所在的地方 | 她的線走到可以談條件的地方（寫旗標）；有的是她提，有的是主角提 |
 | `nature` | `mutual` | `trade`（付出好處的一方在場景裡主導：主角付，`role=guest`；主角收，`role=worker`，開場由對方主導） |
 | 選項 | 去不去、在哪裡、主角主導或對方主導（兩個選項） | 談條件（交涉）、接受或拒絕；拉攏的版本，主角可以收下好處，場景之後立場照舊 |
 | 結果 | 親密度 +2 以內；旗標 `os_<名字>_done` 只用來避免重複 | 好處（情報、放行、折扣、一次人情）與代價在這一步寫完；旗標 `ex_<名字>_done`；敵對值、勢力立場都不動 |
@@ -129,10 +130,10 @@
 
 - 一夜情的 `feed`：她那一邊發一則不指名的貼文，路人不發；利益交換不發貼文。
 - 緋櫻朔這類「用拉攏的方式」出場的人：寫成利益交換，好處是她開出的條件，主角拿了也不加入，`hizakura` 不動，她下次還會再開價。
-- **一夜情的觸發**：`bond` 觸發點，權重 2（比親密任務線的 4 低），不受 5 天間隔限制，一個存檔只走一次（`os_<名>_done`）；她當天的行程要落在寫明的地點與時段，玩家不用去找。她的線若有離開、失敗、被收走的旗標，一律寫進 `flags_none`。
+- **一夜情的觸發**：`start.kind: npc`（她身上的話題，`where` 是她寫明的地點與時段；權重與 5 天間隔不寫），一個存檔只走一次（`os_<名>_done`）；玩家到她的場所和她說話就開得了，不用去找。她的線若有離開、失敗、被收走的旗標，一律寫進 `flags_none`。
 - **步數與選項**：第 1 步是「搭上」（一句話、一個檢定、一個選擇），第 2 步（有的話）是場景之後的早晨；每步都有一個不用檢定、也不進場景的選項，旗標照立。
 - **場景**：每條線**最多一個** `adult_scene`，`nature=mutual`、`gate=ai`、`goal=none`、`circles=[[$pc, <名>]]`；主角主導的選項用 `role=guest`、對方主導的選項用 `role=none`（1.3 節）；選項文字照劇情寫成完整的一句（例：「讓麥躺平，你跨到她身上」）；體位名用夜課裡有的。
-- **失敗**：一夜情的檢定失敗時，她笑一笑說改天，親密度 +1，3 天後同一步再試；同一步失敗兩次，走沒有場景的平淡分支（兩個人喝完那杯、聊到天亮），`os_<名>_done` 照立，線結束。
+- **失敗**：一夜情的檢定不寫 `fail`（同 1.1 節）：失敗時她笑一笑說改天，留在原點可以再試；平淡分支（兩個人喝完那杯、聊到天亮）由那一步不用檢定的選項代替，`os_<名>_done` 照立，線結束。
 - **利益交換**：`nature=trade`，付出好處的一方主導；好處與代價在同一步寫完，旗標 `ex_<名>_done`，不發貼文，敵對值與勢力立場都不動。拒絕不扣任何東西，她下次還會再開價（冷卻 14 天）。同一個人若同時有一夜情與利益交換，**二擇一**：立起 `os_<名>_done` 就不再擲 `ex_<名>_`，反之亦然。
 - **非自願線**（`vl_<名>_`）不屬於這兩種短線，另見 1.7 節與第 9 節。
 
@@ -164,7 +165,7 @@
 
 - **一句話**：替一個送了五年信的信差，成為她的收件人。
 - **系列 id**：`bq_mugi`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_mugi_end_keep`、`cp_mugi_end_swap`；`flags_none` `cp_mugi_left`；蜂巢・屋頂村，夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_mugi_end_keep`、`cp_mugi_end_swap`；`flags_none` `cp_mugi_left`；蜂巢・屋頂村，夜。
 - **標籤**：整條 `tendency:妹系`、`female_partner`；第 2 步另帶 `tendency:野外`。
 
 **任務點**
@@ -209,7 +210,7 @@
 
 - **一句話**：讓一個不肯被碰的老兵，第一次把義肢的接縫交給主角。
 - **系列 id**：`bq_jo`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_jo_end_free`、`cp_jo_end_paid`；`flags_none` `cp_jo_sold`；蜂巢・東側（彈殼的樓上），深夜。喬不必在名冊上。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_jo_end_free`、`cp_jo_end_paid`；`flags_none` `cp_jo_sold`；蜂巢・東側（彈殼的樓上），深夜。喬不必在名冊上。
 - **標籤**：整條 `tendency:半機娘`、`female_partner`；第 3 步另帶 `tendency:畫報系`。
 
 **任務點**
@@ -256,7 +257,7 @@
 
 - **一句話**：讓一個只在網內開口的潛網者，在現實裡用網內的聲音說話。
 - **系列 id**：`bq_zero`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_zero_end_stay`；`flags_none` `cp_zero_crossed`；地下層・月台市（零的車廂），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_zero_end_stay`；`flags_none` `cp_zero_crossed`；地下層・月台市（零的車廂），深夜。
 - **標籤**：整條 `tendency:聲音`、`female_partner`。
 
 **任務點**
@@ -298,7 +299,7 @@
 
 - **一句話**：陪一個迷接縫的改造師，說出他為什麼迷。
 - **系列 id**：`bq_cheng`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_cheng_end_heir`、`cp_cheng_end_license`；`flags_none` `cp_cheng_exposed`；縫縫診所的地下室（有 `cp_cheng_end_license` 時是他新開的診所），夜晚。主角身上至少一件義體。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_cheng_end_heir`、`cp_cheng_end_license`；`flags_none` `cp_cheng_exposed`；縫縫診所的地下室（有 `cp_cheng_end_license` 時是他新開的診所），夜晚。主角身上至少一件義體。
 - **標籤**：整條 `tendency:戀物`、`femboy_partner`。
 
 **任務點**
@@ -341,7 +342,7 @@
 
 - **一句話**：陪一個習慣被鏡頭看著的記者，關掉紅光之後，仍然被看著。
 - **系列 id**：`bq_penny`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_penny_end_win`、`cp_penny_end_short`；`flags_none` `cp_penny_sold`；蜂巢・西棟（潘妮的出租房），夜晚。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_penny_end_win`、`cp_penny_end_short`；`flags_none` `cp_penny_sold`；蜂巢・西棟（潘妮的出租房），夜晚。
 - **標籤**：整條 `tendency:窺視`、`female_partner`。
 
 **任務點**
@@ -384,7 +385,7 @@
 
 - **一句話**：陪一個習慣記帳的跑腿，把帳算平，再看她要不要繼續記。
 - **系列 id**：`bq_nana`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_nana_end_abacus`、`cp_nana_end_ninth`、`cp_nana_end_rival`、`cp_nana_end_leave`；`flags_none` `cp_nana_exposed`；舊港・賭船「福星」的艙房，或她的新場子，深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_nana_end_abacus`、`cp_nana_end_ninth`、`cp_nana_end_rival`、`cp_nana_end_leave`；`flags_none` `cp_nana_exposed`；舊港・賭船「福星」的艙房，或她的新場子，深夜。
 - **標籤**：整條 `tendency:恩與債`、`female_partner`；第 3 步另帶 `tendency:支配`。
 
 **任務點**
@@ -433,7 +434,7 @@
 
 - **一句話**：陪一個戴過六張面具的人，替自己寫第七張。
 - **系列 id**：`bq_amber`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_amber_named`；`flags_none` `fx_monroe_lost`（有 `cp_amber_bare` 時不看這一條）；四十二番街・中城段・北（半夢的休息室）或主角的據點，深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_amber_named`；`flags_none` `fx_monroe_lost`（有 `cp_amber_bare` 時不看這一條）；四十二番街・中城段・北（半夢的休息室）或主角的據點，深夜。
 - **標籤**：整條 `tendency:人偶`、`female_partner`；第 3 步另帶 `tendency:角色扮演`。
 
 **任務點**
@@ -477,7 +478,7 @@
 
 - **一句話**：替地下偶像在空的舞台上喊一次安可，再看她想怎麼收場。
 - **系列 id**：`bq_akari`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_akari_end_top`；`flags_none` `cp_akari_end_company`；櫻町・千本通（地下二階的後台），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_akari_end_top`；`flags_none` `cp_akari_end_company`；櫻町・千本通（地下二階的後台），深夜。
 - **標籤**：整條 `tendency:偶像`、`female_partner`；第 3 步另帶 `tendency:口與吞嚥`。
 
 **任務點**
@@ -525,7 +526,7 @@
 
 - **一句話**：讓一個只聽口令的機師，第一次說「我想要」。
 - **系列 id**：`bq_mashiro`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_mashiro_free`；`flags_none` `cp_mashiro_taken`；舊港・碼頭（真白的車廠後間），夜晚。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_mashiro_free`；`flags_none` `cp_mashiro_taken`；舊港・碼頭（真白的車廠後間），夜晚。
 - **標籤**：整條 `tendency:服從`、`female_partner`。
 
 **任務點**
@@ -568,7 +569,7 @@
 
 - **一句話**：讓一個總是由他主導的人，被換掉一次位置，再看他留不留得下來。
 - **系列 id**：`bq_ray`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_ray_end_told`；`flags_none` `cp_ray_sold`；四十二番街或舊港的酒吧，深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_ray_end_told`；`flags_none` `cp_ray_sold`；四十二番街或舊港的酒吧，深夜。
 - **標籤**：整條 `tendency:奪與被奪`、`male_partner`。
 
 **任務點**
@@ -606,7 +607,7 @@
 
 - **一句話**：陪一個什麼都可以的後輩，問出他自己想要哪一種。
 - **系列 id**：`bq_yuzu`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_yuzu_end_stage`；`flags_none` `cp_yuzu_taken`；蜂巢・四號塔（柚的房間或主角的據點），夜晚。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_yuzu_end_stage`；`flags_none` `cp_yuzu_taken`；蜂巢・四號塔（柚的房間或主角的據點），夜晚。
 - **標籤**：整條 `tendency:性別流動`、`femboy_partner`；第 3 步另帶 `tendency:歡場`；有 `cp_yuzu_held` 時第 3 步多一個帶 `contract_dom` 的選項。
 
 **任務點**
@@ -654,7 +655,7 @@
 
 - **一句話**：陪一個喜歡被看著的人，決定她要被誰看。
 - **系列 id**：`bq_shiori`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `cp_shiori_end_live`、`cp_shiori_end_deal`；`flags_none` `cp_shiori_left`；四十二番街・旅館坡（詩織住的商務旅館頂樓），夜晚。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `cp_shiori_end_live`、`cp_shiori_end_deal`；`flags_none` `cp_shiori_left`；四十二番街・旅館坡（詩織住的商務旅館頂樓），夜晚。
 - **標籤**：整條 `tendency:暴露`、`female_partner`。
 
 **任務點**
@@ -713,7 +714,7 @@
 
 - **一句話**：讓一個把全蜂巢都照顧過一遍的人，第一次被人照顧。
 - **系列 id**：`bq_lian`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `fx_lian_bought`；`flags_none` `fx_lian_failed`；蜂巢・天井市場（阿蓮雜貨），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `fx_lian_bought`；`flags_none` `fx_lian_failed`；蜂巢・天井市場（阿蓮雜貨），深夜。
 - **標籤**：整條 `tendency:溺愛`、`female_partner`；第 2 步另帶 `tendency:豐滿`。
 
 **任務點**
@@ -758,7 +759,7 @@
 
 - **一句話**：讓一個替所有人保管晶片的人，把自己的那一份交出來看一晚。
 - **系列 id**：`bq_monroe`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `fx_monroe_kept`、`fx_monroe_moved`；`flags_none` `fx_monroe_lost`；四十二番街・半夢頂樓的小套房（`fx_monroe_moved` 時是月台市的新半夢），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `fx_monroe_kept`、`fx_monroe_moved`；`flags_none` `fx_monroe_lost`；四十二番街・半夢頂樓的小套房（`fx_monroe_moved` 時是月台市的新半夢），深夜。
 - **標籤**：整條 `tendency:御姐`、`female_partner`；第 2 步另帶 `tendency:歡場`。
 
 **任務點**
@@ -802,7 +803,7 @@
 
 - **一句話**：讓一個把規矩訂了一輩子的人，把最後一條交給主角。
 - **系列 id**：`bq_chihaya`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `fx_chihaya_free`、`fx_chihaya_stay`；`flags_none` `fx_chihaya_left`；櫻町・劇場通（白手套樓上的店長室），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `fx_chihaya_free`、`fx_chihaya_stay`；`flags_none` `fx_chihaya_left`；櫻町・劇場通（白手套樓上的店長室），深夜。
 - **標籤**：整條 `tendency:女僕`、`female_partner`；第 2 步另帶 `tendency:支配`。
 
 **任務點**
@@ -846,7 +847,7 @@
 
 - **一句話**：讓一個先把所有人羞辱完才肯幫忙的人，對主角一句羞辱都沒有。
 - **系列 id**：`bq_viv`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `fx_viv_back`、`fx_viv_burn`；玻璃岸・別墅區（薇薇安的別墅），下午至深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `fx_viv_back`、`fx_viv_burn`；玻璃岸・別墅區（薇薇安的別墅），下午至深夜。
 - **標籤**：整條 `tendency:痛`、`female_partner`；第 2 步另帶 `tendency:藥`。
 
 **任務點**
@@ -890,7 +891,7 @@
 
 - **一句話**：讓一個把橋拔掉的人，和一個有橋的人，在路邊的毯子上，不靠同步，只靠皮膚的溫度做愛。
 - **系列 id**：`bq_mara`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `fx_mara_map_rose`；鏽帶・薔薇驛，夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `fx_mara_map_rose`；鏽帶・薔薇驛，夜。
 - **標籤**：整條 `tendency:野外`、`female_partner`；第 3 步另帶 `tendency:群與融合`。
 
 **任務點**
@@ -935,7 +936,7 @@
 
 - **一句話**：讓一個替自己上了鎖的人，把鑰匙交給主角保管一夜。
 - **系列 id**：`bq_eliza`（故事）
-- **開頭**：`bond`；親密度 ≥ 70；`flags_any` `fx_eliza_saw`、`fx_eliza_stay`；`flags_none` `fx_eliza_crossed`、`fx_eliza_reported`；地下層中層・書店街（書店的後間），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 70；`flags_any` `fx_eliza_saw`、`fx_eliza_stay`；`flags_none` `fx_eliza_crossed`、`fx_eliza_reported`；地下層中層・書店街（書店的後間），深夜。
 - **標籤**：整條 `tendency:禁慾`、`trans_partner`；第 2 步另帶 `tendency:束縛`。
 
 **任務點**
@@ -1000,7 +1001,7 @@
    - 調查（智識）DC 13：從催繳單與店面的帳本對出少了一半。成功，`nb_lulu_ledger`。失敗，露露說今天先吃派，三天後再看。
    - 她把派推過來說：「先吃完。」吃完之後再看：親密度 +3，同樣在三天後重試。
    - 完成：`nb_lulu_ledger`；歷練點 20；露露親密度 +3。
-2. **另一半**（`half`）｜at `block` 蜂巢東側（孤星連車庫）、`net` 星旗後勤子網，或 `block` 星旗領事館的窗口｜條件：`nb_lulu_ledger`｜kind `choice` → `check`。另一半不是被吞掉，而是被記在「演習裝備損耗」那一欄，抵扣的對象是她丈夫那台沒有回來的機甲。
+2. **另一半**（`half`）｜拆三點（AUDIT-quests Q12）：②a at `block` 蜂巢東側（孤星連車庫，問黛比）、②b at `net` 星旗後勤子網、②c at `block` 星旗領事館的窗口；三點都 `flags_none: nb_lulu_booked`（走了一點，其他就關），各接下面對應的一個選項｜條件：`nb_lulu_ledger`｜kind `check`。另一半不是被吞掉，而是被記在「演習裝備損耗」那一欄，抵扣的對象是她丈夫那台沒有回來的機甲。
    - ✕ 問黛比：孤星連退伍兵的人情網（交涉（魅力）DC 13；露露的親密度 30 以上 −2）。成功，黛比說這種記法星旗用過不只一次，`nb_lulu_booked`、`nb_lulu_deb`。
    - ✕ 潛進星旗後勤子網（介面 DC 16；追蹤度照 II 級的起算）。成功，`nb_lulu_booked`、`nb_lulu_paper`（帶回一份簽核紀錄）。失敗，被追蹤度驚動，星旗好感 −3，三天後可以重試。
    - ✕ 直接去領事館的窗口問（交涉（魅力）DC 16）：成功，`nb_lulu_booked`，窗口的職員給了一份簡短的書面說明。失敗，領事館登記了她的名字，`nb_lulu_noticed`。
@@ -1030,7 +1031,7 @@
 
 - **一句話**：讓一個把全餐館都照顧到的人，用她的嘴照顧主角，願意嚥下去；餐館與料理只是場景。
 - **系列 id**：`bq_lulu`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `nb_lulu_done`；蜂巢東側・露露餐館（吧台，打烊後），黃金時段之後。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `nb_lulu_done`；蜂巢東側・露露餐館（吧台，打烊後），黃金時段之後。
 - **標籤**：整條 `tendency:口與吞嚥`、`female_partner`；第 2 步另帶 `tendency:溺愛`（通常是出手方式，退化時只寫餵食與照顧，不寫成人場景以外的差別）。
 
 **任務點**
@@ -1114,7 +1115,7 @@
 
 - **一句話**：讓一個只贏不輸的人，在輸給主角的時候，也不必躲起來。
 - **系列 id**：`bq_pudding`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `nb_pudding_done`；千本通・街機店（打烊後，樓上的小房間），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `nb_pudding_done`；千本通・街機店（打烊後，樓上的小房間），深夜。
 - **標籤**：整條 `tendency:支配`、`femboy_partner`；第 2、3 步另帶 `tendency:服從`（潛在，在第 3 步揭開）。
 
 **任務點**
@@ -1197,7 +1198,7 @@
 
 - **一句話**：讓一個只敢看領口的人，第一次抬頭。
 - **系列 id**：`bq_nagi`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `nb_nagi_done`；`flags_none` `nb_nagi_end_exposed`；玻璃岸・俱樂部街（鏡廳樓上的員工房），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `nb_nagi_done`；`flags_none` `nb_nagi_end_exposed`；玻璃岸・俱樂部街（鏡廳樓上的員工房），深夜。
 - **標籤**：整條 `tendency:妄想`、`femboy_partner`；第 2 步另帶 `tendency:窺視`。
 
 **任務點**
@@ -1251,7 +1252,7 @@
 
 - **一句話**：讓一台只會說問候語的機娘，用清單以外的話說「要」。
 - **系列 id**：`bq_peach7`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `oth_peach7_end_kept`；`flags_none` `oth_peach7_end_orihime`、`oth_peach7_end_zero7`；主角的據點（她的充電座旁），清晨或深夜；她要在名冊上。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `oth_peach7_end_kept`；`flags_none` `oth_peach7_end_orihime`、`oth_peach7_end_zero7`；主角的據點（她的充電座旁），清晨或深夜；她要在名冊上。
 - **標籤**：整條 `tendency:人偶`、`female_partner`。
 - **地點**（暫定，使用者 2026-12-03）：據點是主角自己的，每個人不同，所以任務點不寫固定的街區與設施。三點的 `at` 都寫 `npc`（DATA 14.4 節「跟著人走」：她在名冊上、住在據點，她所在的地方就是據點），條件再加 `at_home`；第 1 點的開頭是 `bond` 事件，事件用 `move`（`block`）把主角帶回據點，貨架、充電座、工作台是據點裡那一幕的擺設，不是設施 id。
 
@@ -1295,7 +1296,7 @@
 
 - **一句話**：讓一位被一萬人聽的偶像，只被一個人聽。
 - **系列 id**：`bq_mio`（故事）
-- **開頭**：`bond`（觸發點：主角在內海的樂園島進入那間小場館）；親密度 ≥ 60；`flags_any` `rg_everyone_sang`、`rg_everyone_end_cut`；黃金時段與深夜以外（白天）；`net`・內海樂園島的小場館。
+- **開頭**：`start.kind: npc`（她身上的話題；`where`：內海樂園島的那間小場館）；親密度 ≥ 60；`flags_any` `rg_everyone_sang`、`rg_everyone_end_cut`；黃金時段與深夜以外（白天）；`net`・內海樂園島的小場館。
 - **標籤**：整條 `tendency:虛擬主播`、`female_partner`；第 2 步另帶 `tendency:聲音`。
 
 **任務點**
@@ -1340,7 +1341,7 @@
 
 - **一句話**：讓一位永遠在留客的主人，第一次放客人離席，客人又自己走回來。
 - **系列 id**：`bq_lenora`（故事）
-- **開頭**：`bond`（觸發點：主角在內海進入夜鶯核心機房 B3 的大廳）；親密度 ≥ 60；`flags_any` `fc_nightingale_end_admin`、`fc_nightingale_end_template`；`flags_none` `fc_nightingale_end_sold`；`net`・夜鶯核心機房 B3 的大廳，黃金時段或深夜。
+- **開頭**：`start.kind: npc`（她身上的話題；`where`：內海夜鶯核心機房 B3 的大廳）；親密度 ≥ 60；`flags_any` `fc_nightingale_end_admin`、`fc_nightingale_end_template`；`flags_none` `fc_nightingale_end_sold`；`net`・夜鶯核心機房 B3 的大廳，黃金時段或深夜。
 - **標籤**：整條 `tendency:束縛`、`female_partner`；第 2 步另帶 `tendency:歡場`。
 
 **任務點**
@@ -1404,7 +1405,7 @@
 | 蘿莎 | 來，坐下（`bq_rosa_`） | 歡場；溺愛 | 3 | `fc_honey_end_elders`、`fc_honey_end_sister` |
 | 金恩雅 | 打火機（`bq_enya_`） | 痛；歡場 | 3 | `fc_honey_end_war`、`fc_honey_end_sister` |
 | 紅綃 | 盤扣（`bq_hongxiao_`） | 服從；仙俠 | 3 | `fc_rouge_end_hongxiao` |
-| 鬼塚凜 | 喊口號（`bq_rin_`） | 特攻 | 3 | `fc_tokko_end_rin`、`fc_tokko_end_eighth:*` |
+| 鬼塚凜 | 喊口號（`bq_rin_`） | 特攻 | 3 | `fc_tokko_end_rin`、`fc_tokko_end_eighth_kasumi`、`fc_tokko_end_eighth_yours` |
 | 卡蜜拉 | 新的感覺（`bq_camilla_`） | 哥德；藥 | 3 | `fc_banquet_end_guard`、`fc_banquet_end_unveil` |
 | 多莉 | 副駕駛座（`bq_dolly_`） | 野外；性別流動 | 3 | `fc_rose_end_family` |
 
@@ -1416,7 +1417,7 @@
 
 - **一句話**：替一個簽了十年劑量的醫師，分擔她從來不讓別人碰的那一行字。
 - **系列 id**：`bq_fengfeng`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `pth_ripper_end_clinic`、`cp_cheng_end_heir`（借改造師路數與澄的線）；`flags_none` `pth_ripper_end_nectar`（走了蜜腺，她一週不說話，線不開）；蜂巢・四號塔地下室診所，深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `pth_ripper_end_clinic`、`cp_cheng_end_heir`（借改造師路數與澄的線）；`flags_none` `pth_ripper_end_nectar`（走了蜜腺，她一週不說話，線不開）；蜂巢・四號塔地下室診所，深夜。
 - **標籤**：整條 `tendency:藥`、`female_partner`；第 2 步另帶 `tendency:護士`。
 
 **任務點**
@@ -1461,7 +1462,7 @@
 
 - **一句話**：讓一個十四個月沒有請過假的社畜，睡滿六個小時，再睡滿一個週末。
 - **系列 id**：`bq_haruka`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`ev_ad_bond_haruka` 已發生過一次；`flags_any` `rg_bigsis_gave_back`、`rg_bigsis_took_charge`（借流竄 AI「姐姐大人」的線）；蜂巢・四號塔（主角的據點或她的房間），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`ev_ad_bond_haruka` 已發生過一次；`flags_any` `rg_bigsis_gave_back`、`rg_bigsis_took_charge`（借流竄 AI「姐姐大人」的線）；蜂巢・四號塔（主角的據點或她的房間），深夜。
 - **標籤**：整條 `tendency:溺愛`、`female_partner`；第 2 步另帶 `tendency:服從`。
 
 **任務點**
@@ -1501,7 +1502,7 @@
 
 - **一句話**：替一個帶了兩百個人的大姐頭，把她右腿的接縫當成只屬於兩個人的事。
 - **系列 id**：`bq_debbie`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_lonestar_end_free`、`fc_lonestar_end_drafted`；`flags_none` `fc_starbelle_end_betray`（走星旗背叛線，孤星連被打散）；蜂巢・東側（彈殼與巡守站樓上），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_lonestar_end_free`、`fc_lonestar_end_drafted`；`flags_none` `fc_starbelle_end_betray`（走星旗背叛線，孤星連被打散）；蜂巢・東側（彈殼與巡守站樓上），深夜。
 - **標籤**：整條 `tendency:御姐`、`female_partner`；第 2 步另帶 `tendency:半機娘`。
 
 **任務點**
@@ -1545,7 +1546,7 @@
 
 - **一句話**：讓一個畫了上百個女人的畫師，站到自己的牆前面，被看清楚。
 - **系列 id**：`bq_maggie`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_lonestar_end_free`、`fc_lonestar_end_drafted`（借孤星連的線）；`flags_none` `fc_starbelle_end_betray`；蜂巢・東側「月曆工坊」（車庫後面），夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_lonestar_end_free`、`fc_lonestar_end_drafted`（借孤星連的線）；`flags_none` `fc_starbelle_end_betray`；蜂巢・東側「月曆工坊」（車庫後面），夜。
 - **標籤**：整條 `tendency:畫報系`、`female_partner`；第 2 步另帶 `tendency:暴露`。
 
 **任務點**
@@ -1589,7 +1590,7 @@
 
 - **一句話**：讓一個把整個屋頂村當成家的人，把主角收進睡覺的那一團。
 - **系列 id**：`bq_sanmao`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_nora_end_kept`、`fc_nora_end_moved`（場景照結局分屋頂村／月台市）；屋頂村（保住）或地下層・月台市（搬遷），夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_nora_end_kept`、`fc_nora_end_moved`（場景照結局分屋頂村／月台市）；屋頂村（保住）或地下層・月台市（搬遷），夜。
 - **標籤**：整條 `tendency:獸`、`female_partner`；第 3 步另帶 `tendency:群與融合`。
 
 **任務點**
@@ -1633,7 +1634,7 @@ Min 在現實裡一次只說得出三四個字，在頻道裡一次打出一整�
 
 - **一句話**：替一個只敢躲在螢幕後面的人，把螢幕拿掉，留下一扇窗。
 - **系列 id**：`bq_min`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_doujin_end_wall`（賣畫師的 `_sold` 結局午夜印刷不再和主角說話，不開）；`flags_none` `fc_doujin_end_sold`；蜂巢・四號塔七樓「午夜印刷」（她角落的位子），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_doujin_end_wall`（賣畫師的 `_sold` 結局午夜印刷不再和主角說話，不開）；`flags_none` `fc_doujin_end_sold`；蜂巢・四號塔七樓「午夜印刷」（她角落的位子），深夜。
 - **標籤**：整條 `tendency:虛擬主播`、`female_partner`；第 3 步另帶 `tendency:窺視`。
 
 **任務點**
@@ -1677,7 +1678,7 @@ Min 在現實裡一次只說得出三四個字，在頻道裡一次打出一整�
 
 - **一句話**：讓一個什麼都敢拆的人，把她最捨不得拆的那一批零件拿給主角看。
 - **系列 id**：`bq_dandelion`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_doujin_end_wall`；`flags_none` `fc_doujin_end_sold`；蜂巢・四號塔七樓「午夜印刷」，夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_doujin_end_wall`；`flags_none` `fc_doujin_end_sold`；蜂巢・四號塔七樓「午夜印刷」，夜。
 - **標籤**：整條 `tendency:戀物`、`female_partner`；第 3 步另帶 `tendency:角色扮演`。
 
 **任務點**
@@ -1721,7 +1722,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個先把別人的反應畫好、再看對方照不照做的人，換一次不照稿走。
 - **系列 id**：`bq_k`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`ev_ad_bond_k` 已發生過一次；`flags_any` `fc_doujin_end_wall`（借同人眾的線，賣畫師的結局不開）；`flags_none` `fc_doujin_end_sold`；蜂巢・四號塔七樓，深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`ev_ad_bond_k` 已發生過一次；`flags_any` `fc_doujin_end_wall`（借同人眾的線，賣畫師的結局不開）；`flags_none` `fc_doujin_end_sold`；蜂巢・四號塔七樓，深夜。
 - **標籤**：整條 `tendency:妄想`、`trans_partner`；第 2 步另帶 `tendency:支配`。
 
 **任務點**
@@ -1760,7 +1761,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個把人情記成帳的人，把帳算平，再問她下一筆想不想欠。
 - **系列 id**：`bq_shentang`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_kunlun_end_elder`、`fc_kunlun_end_freed`（揭發 `_exposed` 的結局她被總部盯上，不開）；冠冕區濱海企業飯店（她的海景套房），夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_kunlun_end_elder`、`fc_kunlun_end_freed`（揭發 `_exposed` 的結局她被總部盯上，不開）；冠冕區濱海企業飯店（她的海景套房），夜。
 - **標籤**：整條 `tendency:仙俠`、`female_partner`；第 2 步另帶 `tendency:恩與債`。
 
 **任務點**
@@ -1804,7 +1805,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個永遠壓住別人傷口的人，壓住她自己的。
 - **系列 id**：`bq_norashin`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_angel_end_nora`；天使急救・冠冕區總站的值班室，深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_angel_end_nora`；天使急救・冠冕區總站的值班室，深夜。
 - **標籤**：整條 `tendency:護士`、`female_partner`；第 2 步另帶 `tendency:痛`。
 
 **任務點**
@@ -1848,7 +1849,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個把一百二十個人的飯碗扛在肩上的部長，讓他下班之後不必選一個名字。
 - **系列 id**：`bq_suzuran`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_nectar_end_whitecoat`；`flags_none` `fc_nectar_end_leak`（洩密的結局他敵對，不開）；玻璃岸別墅區・蜜腺管理階層公寓（他的頂樓），夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_nectar_end_whitecoat`；`flags_none` `fc_nectar_end_leak`（洩密的結局他敵對，不開）；玻璃岸別墅區・蜜腺管理階層公寓（他的頂樓），夜。
 - **標籤**：整條 `tendency:御姐`、`femboy_partner`；第 4 步另帶 `tendency:性別流動`。
 
 **任務點**
@@ -1897,7 +1898,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個照顧了整個蜜糖會的人，讓她坐下，被照顧一個晚上。
 - **系列 id**：`bq_rosa`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_honey_end_elders`、`fc_honey_end_sister`（少壯勝 `_war` 她離開糖罐一陣子，不開）；`flags_none` `fc_honey_end_war`；四十二番街・中城段南糖罐（她的三樓），夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_honey_end_elders`、`fc_honey_end_sister`（少壯勝 `_war` 她離開糖罐一陣子，不開）；`flags_none` `fc_honey_end_war`；四十二番街・中城段南糖罐（她的三樓），夜。
 - **標籤**：整條 `tendency:歡場`、`female_partner`；第 3 步另帶 `tendency:溺愛`。
 
 **任務點**
@@ -1940,7 +1941,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個只想燒掉樂園的人，把打火機放下一個晚上。
 - **系列 id**：`bq_enya`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_honey_end_war`、`fc_honey_end_sister`（元老勝 `_elders` 她親密度 −20，不開）；`flags_none` `fc_honey_end_elders`；四十二番街・中城段南（少壯派合租的公寓），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_honey_end_war`、`fc_honey_end_sister`（元老勝 `_elders` 她親密度 −20，不開）；`flags_none` `fc_honey_end_elders`；四十二番街・中城段南（少壯派合租的公寓），深夜。
 - **標籤**：整條 `tendency:痛`、`female_partner`；第 3 步另帶 `tendency:歡場`。
 
 **任務點**
@@ -1984,7 +1985,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個照辦了二十年的人，說一句不是命令的話。
 - **系列 id**：`bq_hongxiao`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_rouge_end_hongxiao`；舊港・胭脂堂（九姑老宅的偏房），夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_rouge_end_hongxiao`；舊港・胭脂堂（九姑老宅的偏房），夜。
 - **標籤**：整條 `tendency:服從`、`female_partner`；第 2 步另帶 `tendency:仙俠`。
 
 **任務點**
@@ -2028,12 +2029,12 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個連撒嬌都會喊口號的總長，把聲音放小一次。
 - **系列 id**：`bq_rin`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_tokko_end_rin`、`fc_tokko_end_eighth:*`（第八代由別人接，她仍在櫻町）；櫻町・神社坡（她的公寓樓下的重機停車場），夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_tokko_end_rin`、`fc_tokko_end_eighth_kasumi`、`fc_tokko_end_eighth_yours`（第八代由別人接，她仍在櫻町）；櫻町・神社坡（她的公寓樓下的重機停車場），夜。
 - **標籤**：整條 `tendency:特攻`、`female_partner`。
 
 **任務點**
 
-1. **夜巡**｜at `block` 櫻町（商店街、神社坡）｜條件：開頭｜kind `story`。凜把另一頂安全帽丟給主角，說今晚有一條巷子要巡到最後。她騎著那台紅色的四缸重機，排氣管的聲音在商店街的鐵捲門上來回彈。有 `fc_tokko_end_rin` 時，她說自己續任以後第一次有人願意坐後座；有 `fc_tokko_end_eighth:*` 時，她說她把總長的外套交出去之後，一個人巡了兩個月。巡到神社的石階前，她把木刀交給主角，自己去幫一位老人抬貨箱。
+1. **夜巡**｜at `block` 櫻町（商店街、神社坡）｜條件：開頭｜kind `story`。凜把另一頂安全帽丟給主角，說今晚有一條巷子要巡到最後。她騎著那台紅色的四缸重機，排氣管的聲音在商店街的鐵捲門上來回彈。有 `fc_tokko_end_rin` 時，她說自己續任以後第一次有人願意坐後座；有 `fc_tokko_end_eighth_kasumi`、`fc_tokko_end_eighth_yours` 時，她說她把總長的外套交出去之後，一個人巡了兩個月。巡到神社的石階前，她把木刀交給主角，自己去幫一位老人抬貨箱。
    - 抱著她的腰，坐穩後座（定力 10）：成功，她在紅燈前說「抓緊」，聲音比平常低，親密度 +5，`bq_rin_ride`。
    - 替她把木刀放回座墊的刀架（機械 10）：成功，她掀起座墊找工具，主角看到了工具盒，沒有開口問，她把座墊蓋回去，親密度 +4，`bq_rin_ride`。
    - 完成：`bq_rin_1`。沒有成人場景。
@@ -2071,7 +2072,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個吸遍了所有派對的伯爵夫人，找到一種不用付費的新感覺。
 - **系列 id**：`bq_camilla`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_banquet_end_guard`、`fc_banquet_end_unveil`（被賣掉的 `_sold` 她消失，不開）；`flags_none` `fc_banquet_end_sold`；玻璃岸懸崖上的廢教堂，入夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_banquet_end_guard`、`fc_banquet_end_unveil`（被賣掉的 `_sold` 她消失，不開）；`flags_none` `fc_banquet_end_sold`；玻璃岸懸崖上的廢教堂，入夜。
 - **標籤**：整條 `tendency:哥德`、`futa_partner`；第 3 步另帶 `tendency:藥`。
 
 **任務點**
@@ -2115,7 +2116,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個替每個人拍照的司機，拍一張兩個人的。
 - **系列 id**：`bq_dolly`（故事）
-- **開頭**：`bond`；親密度 ≥ 60；`flags_any` `fc_rose_end_family`；荒地・薔薇驛宿營地，夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flags_any` `fc_rose_end_family`；荒地・薔薇驛宿營地，夜。
 - **標籤**：整條 `tendency:野外`、`femboy_partner`；第 3 步另帶 `tendency:性別流動`。
 
 **任務點**
@@ -2161,7 +2162,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 |---|---|---|---|
 | 緋櫻綾女 | 映畫本社旁的高樓公寓 | `pth_streamer_end_hizakura`、`cp_penny_end_win` | 暴露 |
 | 橘靜 | 緋櫻塔 5F 的單人宿舍 | `fx_chihaya_free`、`fx_chihaya_left` | 女僕 |
-| 天羽光 | 公演結束後的休息室 | `fc_guard_end_officer:*` 任一 | 偶像 |
+| 天羽光 | 公演結束後的休息室 | `fc_guard_end_officer_tsubaki`、`_tetsu`、`_self` 任一（`flags_any`） | 偶像 |
 | 榊冬華 | 櫻町社宅的技師宿舍 | `fc_hizakura_end_retainer`、`fc_hizakura_end_candid`、`fc_hizakura_end_covered` | 戀物 |
 | 凱特·沃克 | 星旗領事樓的官邸 | `fc_starbelle_end_reenlist` | 御姐 |
 | 霜 | 地下層月台市的住處 | `fc_netvigil_end_frost` | 束縛 |
@@ -2309,7 +2310,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 ### 奧黛特「三道鎖」（`os_odette_`）
 
-- **觸發**：冠冕區・濱海企業飯店的長租套房，夜；沒有任何旗標，**只在主角與白標在冠冕區搶過一次委託、在空中花園的咖啡亭喝過那一杯之後**擲（這件事在她的 `bond` 觸發點裡寫成條件，等她的線補出來再換成旗標）。標籤 `tendency:騎士`；第二個傾向「畫報系」只帶在對方主導的選項。她的蜜腺樣品背景不在這一晚出現。
+- **觸發**：冠冕區・濱海企業飯店的長租套房，夜；沒有任何旗標，**只在主角與白標在冠冕區搶過一次委託、在空中花園的咖啡亭喝過那一杯之後**擲（這件事在她的開頭條件裡寫成條件，等她的線補出來再換成旗標）。標籤 `tendency:騎士`；第二個傾向「畫報系」只帶在對方主導的選項。她的蜜腺樣品背景不在這一晚出現。
 - **1. 搭上**：她把防彈公事包放到地上，用兩隻手和主角說話，這是她對自己人才有的動作；她說鐵砧的合約她還差一筆，今晚不談錢。
   - 「和奧黛特並排躺下，看她把西裝外套一件件掛起來」（交涉 13）：`adult_scene`：mutual、guest、`start_position` 並躺；她把西裝外套一件件掛起來，每掛一件說一句條件，到最後一件沒有條件。
   - 「讓奧黛特給你看一次廣告裡的站姿，再跨到你身上」（表演 10）：她問主角：廣告裡那個站姿，要不要看一次真的。`adult_scene`：mutual、none、`start_position` 騎乘。
@@ -2379,7 +2380,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 她要什麼：她要主角成為奉公課的**家臣候補**，也就是接受忠誠調校的「見習」版。她認為主角身上沒有編號的地方是流程上的漏洞，她要把這個漏洞登記下來、補好。她的方法是照規定書面提案，提案書的最後一頁寫著報酬。
 
 - **系列**：`ex_saku`（故事），共 2 步。標籤 `tendency:束縛`、`female_partner`；第二個傾向「服從」只帶在第 2 步的場景。
-- **觸發**：櫻町・奉公課分館，白天，`bond` 觸發點，權重 2；`flags_any` `fc_hizakura_end_retainer`、`fc_hizakura_end_candid`、`fc_hizakura_end_covered`；`flags_none` `fc_hizakura_end_outsider`、`ex_saku_refused`；奉公課好感不低於 40（不是敵對的人）。
+- **觸發**：櫻町・奉公課分館，白天，`start.kind: npc`（她身上的話題）；`flags_any` `fc_hizakura_end_retainer`、`fc_hizakura_end_candid`、`fc_hizakura_end_covered`；`flags_none` `fc_hizakura_end_outsider`、`ex_saku_refused`；奉公課好感不低於 40（不是敵對的人）。
 - **1. 提案書**｜kind `choice`。朔把一份書面提案放在桌上：條件列了三項，每一項都有編號。她說規定沒有寫到的情況她不自己補，所以報酬她「先登記成待修訂項目」，等主角簽。
   - **好處（主角得到）**：①緋櫻塔 5F 以下的**單日通行證**，一次；②一次免費複檢：她替主角讀一遍橋上的調校與外來碼，報告寫成書面交給主角（沒有被加裝任何東西）；③奉公課欠主角一個**人情**（可以換一次「放人」）。
   - **代價（付出）**：主角**進家臣候補檔**，也就是名字被寫進一份不公開的名單，**只有紀錄，沒有調校**；另外要主角陪她完成「報酬履行」那一項（下一步）。

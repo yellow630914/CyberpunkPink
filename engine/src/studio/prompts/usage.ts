@@ -223,11 +223,11 @@ function totalsOf(list: readonly UsageRecord[], prices?: UsageQuery['prices']): 
     runs: 0, fallbackRuns: 0, clampedRuns: 0, fallbackRate: null, clampRate: null, hasTrial: list.some((r) => r.trial),
   }
   let cost = 0
-  const acc = { game: [0, 0], scene: [0, 0], request: [0, 0] } as const satisfies Record<string, [number, number]>
+  const acc: Record<'game' | 'scene' | 'request', [number, number]> = { game: [0, 0], scene: [0, 0], request: [0, 0] }
   for (const r of list) {
     for (const h of layerHits(r)) {
       const a = GAME_LAYERS.includes(h.layer) ? acc.game : h.layer === 'scene' ? (h.cache ? acc.scene : null) : acc.request
-      if (a) { (a as number[])[0]! += h.covered; (a as number[])[1]! += h.tokens }
+      if (a) { a[0] += h.covered; a[1] += h.tokens }
     }
     t.input += r.input
     t.output += r.output

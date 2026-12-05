@@ -4,8 +4,8 @@
 // 試跑、用量統計、連線測試與請 AI 看一下是 M7-studio-trial（第 24 張）：trial.ts、usage.ts、connection.ts、review.ts。
 export type { PromptGroup, PromptTargetInfo, PromptTaskInfo, PromptTreeGroup, PromptsCtx } from './ctx'
 export { hasTarget, promptTree, promptsCtx, targetLabel, taskIdOf } from './ctx'
-export type { PreviewBudget, PreviewGroup, PreviewGroupTotal, PreviewLoreRow, PreviewRow, PreviewView } from './preview'
-export { GROUP_LABEL as PREVIEW_GROUP_LABEL, LORE_STATUS_LABEL, PROMPT_BUDGETS, SOURCE_LABEL as BLOCK_SOURCE_LABEL, buildPreview, groupOf as previewGroupOf, loreCharsOf, previewProblems, previewView } from './preview'
+export type { PreviewBudget, PreviewGroup, PreviewGroupTotal, PreviewLoreRow, PreviewRow, PreviewView, SceneKindId } from './preview'
+export { GROUP_LABEL as PREVIEW_GROUP_LABEL, LORE_OFF_LABEL, LORE_STATUS_LABEL, PROMPT_BUDGETS, SCENE_BLOCK_LABEL, layerOf, SOURCE_LABEL as BLOCK_SOURCE_LABEL, buildPreview, groupOf as previewGroupOf, loreCharsOf, previewProblems, previewView } from './preview'
 export type { CompareGroup, CompareKind, CompareResolution, CompareRow, CompareStatus, PromptCompare } from './compare'
 export { COMPARE_GROUP_LABEL, changedRows, comparePrompts, mergeNewDefaults, rowsByGroup } from './compare'
 // 文風的編輯（M7-engine-followups 第 11 項）
@@ -20,9 +20,9 @@ export { REGEX_LONG, STYLE_CATEGORIES, checkPrompts, problemCounts, slowRegexRea
 export type { TrialAttempt, TrialDiff, TrialOpts, TrialOriginal, TrialRequest, TrialResult, TrialSample, TrialSource, LineDiff } from './trial'
 export { diffLines, diffTrial, originalOf, runTrial, stepStateOf, trialSources } from './trial'
 export type {
-  UsageHint, UsagePrice, UsageQuery, UsageRecord, UsageRecordOpts, UsageRow, UsageScope, UsageSourceRow, UsageSummary, UsageTotals,
+  LayerHit, UsageHint, UsagePrice, UsageQuery, UsageRecord, UsageRecordOpts, UsageRow, UsageScope, UsageSourceRow, UsageSummary, UsageTotals,
 } from './usage'
-export { CACHE_HINT_MIN_REQUESTS, CACHE_HINT_RATE, USAGE_KEEP_DAYS, dayOf, pruneUsage, summarizeUsage, usageRecordsOf } from './usage'
+export { CACHE_HINT_MIN_REQUESTS, CACHE_HINT_RATE, USAGE_KEEP_DAYS, dayOf, layerHits, pruneUsage, summarizeUsage, usageRecordsOf } from './usage'
 // 任務的樣本情境（M7-engine-followups-2 第 8 項；資料 engine/data/prompts/samples/，PROMPT_SAMPLES）
 export type { PromptSampleFile, PromptSamples, SampleProblem } from './samples'
 export { SAMPLES_PER_TASK, SAMPLE_ID, SAMPLE_NAME_MAX, promptSampleProblems, samplesFor } from './samples'

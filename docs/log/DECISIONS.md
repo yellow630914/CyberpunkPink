@@ -1368,3 +1368,5 @@
 - 2026-12-05（總指揮）：任務稽核（AUDIT-quests）審定：AJ1～AJ12 照建議；流竄 AI 好感改門檻旗標不刪；補引擎只併入 D（item 收零件）、A（旗標名代號）。
 - 2026-12-05｜DOC-opinion-mods 完成（文件代理；M7-engine-followups-5 的文件套用，GQ1～GQ6）：COMMISSION_TEMPLATES 50 個詞條的「效果的欄位」照 7.1 節新鍵改寫（輿論面 7 個寫 `effect.opinion`、標待工單 C）；ENEMY_ROSTER 第六節 34 條 `when`、12 個收買（11 個原文沒寫的照 GQ5：`score_gap <= -3`，「很少收買」`-5`）、30 個 `squad`、30 個 `signature`／招牌核對（刪 1：同人眾發稿擲 d20）；網內敵人的戰敗欄改 `defeat` 寫法；倒影（`copy`）照等級寫固定構裝（GQ1）；`employer` 說明改「照同場其他敵人最多的打法」（GQ2，DATA 6.2、ENEMIES）。待使用者：AM1～AM6，見 dev/work/M7-engine-followups-5.md「文件套用紀錄」。
 - 2026-12-05（總指揮）：輿論對手與詞條文件改寫完成；AM1～AM6 照建議；刪掉的詞條效果待工單 B、C 後回頭補近似。
+- 2026-12-05｜IMP-18-opinion-enemies 完成（cpp-data；轉換器跟上引擎補丁第 5 批）：輿論對手讀招牌招式與對手層欄位、網內敵人讀 `defeat` 五種寫法與 `mode`／`copy`／`prefer_by_color`／`ram` 0、詞條 `effect` 照 7.1 新鍵（`opinion` 待工單 C 略過）、勢力 `hostility_mult`；COMMISSION_TEMPLATES 的 `mech_present` 效果照 AM4 改成 `foes_add: ["elite"]`；問題 AO1 起見 dev/work/IMP-18-opinion-enemies.md。
+- 2026-12-05（總指揮）：IMP-18 完成（輿論對手 28／30、網內敵人 79／83、詞條 50／50）；AO1～AO10 照建議。

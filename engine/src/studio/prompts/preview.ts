@@ -66,9 +66,9 @@ export interface PreviewRow {
   chars: number
   /** 這一塊之後是快取斷點 */
   cache: boolean
-  /** 第幾個快取斷點：system 的是 1、2（①②），場景層的斷點是 0（標「場景」）；沒有斷點是 undefined */
+  /** 第幾個快取斷點（整份請求照順序數：system 的 ①②，再來是場景層的）；沒有斷點是 undefined */
   cacheNo?: number
-  /** 這個斷點的名字（①、②、場景）；沒有斷點是 undefined */
+  /** 這個斷點的名字（system 的 ①、②，場景層的「場景」）；沒有斷點是 undefined */
   cacheLabel?: string
   /** 這一塊在請求的哪一層（system 一般的 system、adult 成人的 system、tail 輸出格式與 H5、scene 場景層、request 其餘） */
   layer: PromptLayerId
@@ -191,10 +191,10 @@ export function previewView(
     const layer = layerOf(b.id, b.where)
     const cache = b.cache === true && (b.where === 'system' || layer === 'scene')
     const kind = layer === 'scene' ? sceneKindOf(b.id) : undefined
-    const no = cache ? (layer === 'scene' ? 0 : ++cacheNo) : undefined
+    const no = cache ? ++cacheNo : undefined
     return {
       id: b.id, index, where: b.where, source: b.source, sourceLabel: SOURCE_LABEL[b.source], group: groupOf(b.id), chars: b.text.length,
-      cache, ...(no !== undefined ? { cacheNo: no, cacheLabel: no === 0 ? '場景' : no === 1 ? '①' : '②' } : {}), layer,
+      cache, ...(no !== undefined ? { cacheNo: no, cacheLabel: layer === 'scene' ? '場景' : no === 1 ? '①' : '②' } : {}), layer,
       ...(layer === 'scene' && kept.has(b.id) ? { scene: kept.get(b.id)! } : {}),
       ...(kind ? { sceneKind: kind, sceneKindLabel: SCENE_BLOCK_LABEL[kind] } : {}),
       adult: isAdultBlock(b.id), text: b.text,

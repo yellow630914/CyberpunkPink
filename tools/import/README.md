@@ -52,7 +52,7 @@ tools/import/
   facility.py           SITES 16 設施總表（讀每張表的 `id` 欄）→ facility_type（切片 A）
   maps.py               COMMISSION_MAPS（單張模板的「**圖**：id、名稱」、入口表的 `need` 欄；加 DATA、SITES 的 JSON 樣本取 district_weight）→ special_map（切片 A）
   commission_templates.py  COMMISSION_TEMPLATES → stream_goal、commission_modifier（讀「效果的欄位」）、commission_link（共用表＋每型的小表）、commission_type（`brief`、`branches`）；欄位都齊的才進包，其餘出 partial（切片 A）
-  pr_opponent.py        ENEMY_ROSTER 六（每個對手的「欄位」塊）→ pr_opponent；讀 `cell_priority` 權重與 `offer_per_grade`，`strength` 不寫；有（待補）的留 partial（IMP-14）
+  pr_opponent.py        ENEMY_ROSTER 六（每個對手的「欄位」塊）→ pr_opponent；讀 `cell_priority` 權重與 `offer_per_grade`，`strength` 不寫；有（待補）的留 partial（IMP-14）；IMP-18 起也讀 `signature`、`first_capture`、`capture_when`（`when` 的新變數與 `or` 原樣寫進去）
   transit.py            DISTRICTS 1.2.1（「線的資料」兩張表）→ transit_line；站的街區（待街區），只出 partial
   build_slice_a.py      把切片 A 的 out/<種類>.json 合成 out/slice-a.pack.json；`--with-lore` 再加現有的 out/lore_entry.json 合成 out/slice-a-lore.pack.json（不重跑 lore.py）
   items.py              ITEMS（各表的 `id` 欄）→ item、blueprint、part、quirk、construct、skin、quickhack、mech_frame、mech_weapon、vehicle*、position；必填欄缺的整筆進 `<種類>.partial.json`（切片 B）。IMP-16：3.2 的無人機設計圖表另出 `out/drone_def.json`（DroneDef）與同名物品（`drn_` 前綴、category misc）

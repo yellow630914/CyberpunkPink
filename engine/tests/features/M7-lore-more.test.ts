@@ -177,10 +177,11 @@ describe('不變式 1456：比對、依區、依層、變體', () => {
 describe('不變式 1457：預算', () => {
   const big = (uid: number, n: number, cpp: Rec, o: Rec = {}) => E(uid, { content: '字'.repeat(n), cpp, ...o })
 
-  it('依區＋依層 2,000、關鍵字 5,000 各自的上限；超出的 over_budget，後面的不挑小的補', () => {
+  // M7-context-features：預算降成 常駐 2,000／依區＋依層 1,000／關鍵字 3,000（PROMPTS 9.6，暫定）；數字照新的上限改
+  it('依區＋依層 1,000、關鍵字 3,000 各自的上限；超出的 over_budget，後面的不挑小的補', () => {
     const r = setup([
-      big(1, 1200, { mode: 'district', districts: ['d'] }, { order: 1 }), big(2, 1200, { mode: 'layer', layer: 'meat' }, { order: 2 }), big(3, 100, { mode: 'layer', layer: 'meat' }, { order: 3 }),
-      ...[4, 5, 6].map((u) => big(u, 2000, {}, { key: ['門'], order: u })), big(7, 100, {}, { key: ['門'], order: 7 }),
+      big(1, 600, { mode: 'district', districts: ['d'] }, { order: 1 }), big(2, 600, { mode: 'layer', layer: 'meat' }, { order: 2 }), big(3, 100, { mode: 'layer', layer: 'meat' }, { order: 3 }),
+      ...[4, 5, 6].map((u) => big(u, 1500, {}, { key: ['門'], order: u })), big(7, 100, {}, { key: ['門'], order: 7 }),
     ])
     r.game.state.location = { district: 'd' }
     const h = r.ask({ scan: '門' })
@@ -188,14 +189,14 @@ describe('不變式 1457：預算', () => {
     expect([st(h, 'l4'), st(h, 'l5'), st(h, 'l6'), st(h, 'l7')]).toEqual(['triggered', 'triggered', 'over_budget', 'over_budget'])
   })
 
-  it('關鍵字先依命中次數、再依 order；合計取 q.budget 與 taskLore.maxChars 較小的，常駐先、關鍵字後；成人常駐另計 2,000', () => {
+  it('關鍵字照 order（不再先看命中次數）；合計取 q.budget 與 taskLore.maxChars 較小的，常駐先、關鍵字後；成人常駐另計 2,000', () => {
     const r = setup([
       big(1, 3000, {}, { key: ['門'], order: 1 }), big(2, 3000, {}, { key: ['窗'], order: 2 }),
       big(3, 1500, { mode: 'constant' }, { constant: true, order: 1 }),
       big(4, 1900, { mode: 'constant', adult: true }, { constant: true, order: 1 }), big(5, 200, { mode: 'constant', adult: true }, { constant: true, order: 2 }),
     ])
     let h = r.ask({ scan: '窗 窗 門', adult: true })
-    expect([st(h, 'l2'), st(h, 'l1')]).toEqual(['triggered', 'over_budget']) // 窗中兩次先；兩條 6,000 超過關鍵字的 5,000
+    expect([st(h, 'l1'), st(h, 'l2')]).toEqual(['triggered', 'over_budget']) // order 小的先（窗中兩次也不先）；兩條 6,000 超過關鍵字的 3,000
     expect([st(h, 'l4'), st(h, 'l5')]).toEqual(['constant', 'over_budget']) // 成人常駐 2,000：1,900 + 200 放不下
     h = r.ask({ scan: '門', budget: 4000 })
     expect([st(h, 'l3'), st(h, 'l1')]).toEqual(['constant', 'over_budget']) // 合計 4,000：1,500 + 3,000 放不下
@@ -209,8 +210,8 @@ describe('不變式 1457：預算', () => {
   })
 
   it('字數用變體換過之後的字算', () => {
-    const r = setup([E(1, { content: '字'.repeat(3000), constant: true, cpp: { mode: 'constant', variants: [{ flags: ['world:short'], content: '短' }] } }), E(2, { content: '字'.repeat(1000), constant: true, order: 200, cpp: { mode: 'constant' } })])
-    expect(st(r.ask(), 'l2')).toBe('over_budget') // 3,000 + 1,000 超過常駐的 3,500
+    const r = setup([E(1, { content: '字'.repeat(1500), constant: true, cpp: { mode: 'constant', variants: [{ flags: ['world:short'], content: '短' }] } }), E(2, { content: '字'.repeat(1000), constant: true, order: 200, cpp: { mode: 'constant' } })])
+    expect(st(r.ask(), 'l2')).toBe('over_budget') // 1,500 + 1,000 超過常駐的 2,000
     r.game.state.flags['world:short'] = true
     expect(r.ask().map((h) => h.text.length)).toEqual([1, 1000])
   })

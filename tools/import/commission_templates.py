@@ -170,6 +170,15 @@ def parse_effect(line: str) -> tuple[dict, list]:
         if k == 'lock_face' and isinstance(val, dict) and has(val):
             notes.append(('design-pending', '設計書待補：effect.lock_face 的 stage 待補或要生成時才定（必填），整個鍵不寫'))
             continue
+        if k == 'opinion':
+            # 待工單 C（GQ6 (a)，`effect.opinion`）：引擎的 commission_modifier 欄位表還沒收這一鍵，先略過並列出（IMP-18）
+            notes.append(('pending-engine', f'待工單 C：effect.opinion {json.dumps(val, ensure_ascii=False)} 引擎還沒接（欄位表不收），這個鍵先略過；詞條的其餘鍵照寫'))
+            continue
+        if k == 'attached' and isinstance(val, list) and any(isinstance(a, dict) and re.match(r'^<.*待補>$', str(a.get('enemy', ''))) for a in val):
+            # AM4（總指揮審定）：機甲的敵人 id 待補 → 先寫成多一個精英
+            eff['foes_add'] = ['elite']
+            notes.append(('design-pending', '總指揮審定 AM4：attached 的機甲敵人 id 待補，先寫成 `foes_add: ["elite"]`（多一個精英），等有機甲兵種再換成 attached'))
+            continue
         if k == 'attached' and has(val):
             notes.append(('design-pending', '設計書待補：effect.attached 的敵人（哪一台）待補，整個鍵不寫'))
             continue

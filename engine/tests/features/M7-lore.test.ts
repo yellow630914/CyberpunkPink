@@ -100,8 +100,8 @@ describe('M7-lore：回答 ai.lore', () => {
     expect(wb).toContain('LORE_TOPIC')
   })
 
-  it('預算：常駐超過 3,500 字時照 order 留前面的，超出的標 over_budget、不送', async () => {
-    const big = (uid: number, order: number) => entry(uid, { content: `${'字'.repeat(2000)}#${uid}`, constant: true, order, cpp: { mode: 'constant' } })
+  it('預算：常駐超過 2,000 字時照 order 留前面的，超出的標 over_budget、不送', async () => {
+    const big = (uid: number, order: number) => entry(uid, { content: `${'字'.repeat(1200)}#${uid}`, constant: true, order, cpp: { mode: 'constant' } })
     const { game, fake } = await play({ entries: [big(11, 10), big(12, 20)] })
     const hits = game.prompts.preview('narrate', game.prompts.recent('narrate')[0]!.input).composed.lore
     expect(hits.filter((h) => h.status === 'over_budget')).toHaveLength(1)

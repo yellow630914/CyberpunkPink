@@ -235,7 +235,7 @@ def _one_construct(sent: str) -> tuple[dict | None, list[Issue]]:
     if mm:
         c['ram'] = int(mm.group(1))
     elif zero:
-        iss.append(('ram-zero', sent, '「不花 RAM」＝RAM 0，欄位表 `constructs[].ram` 最小 1（沒寫則引擎當 1）；`ram` 不寫，這一把在引擎裡會花 1 點（和名單不同）', False))
+        c['ram'] = 0   # IMP-18：欄位表 `constructs[].ram` 現在收 0（M7-engine-followups-5 U2），「不花 RAM」照寫 0
     rg = re.search(r'距離\s*(\d)～(\d)', sent)
     if rg:
         c['range'] = [int(rg.group(1)), int(rg.group(2))]
@@ -269,13 +269,26 @@ def _one_construct(sent: str) -> tuple[dict | None, list[Issue]]:
 _PARAM = re.compile(r'focus|flee_below|never_flee|不撤退|不逃|撤走|撤離|優先打同步檔位開得深的人')
 
 
+_COLOR_WORD = {'白': 'white', '粉': 'pink', '黑': 'black'}
+
+
 def parse_ai(txt: str) -> tuple[dict, list[Issue]]:
-    """AI 條列的第一句 → ai。prefer 不是 enum 的（名單寫散文）不寫 prefer，原文放 note（和現實類同一個做法）。"""
+    """AI 條列的第一句 → ai。prefer 不是 enum 的（名單寫散文）不寫 prefer，原文放 note（和現實類同一個做法）。
+    IMP-18：「粉色時 `prefer: X`；黑色時 `prefer: Y`」→ `prefer_by_color`（X7）；`flee_below` 0 或「不撤退」不寫（U4：沒寫就是 0）。"""
     iss: list[Issue] = []
     clause = txt.split('。')[0]
     out: dict = {}
-    pm = re.search(r'prefer`?\s*[:：]?\s*`?([a-z_]+)', clause)
-    prefers = list(dict.fromkeys(re.findall(r'prefer`?\s*[:：]?\s*`?([a-z_]+)', txt)))
+    by_color = {}
+    for m in re.finditer(r'([白粉黑])色時\s*`?prefer`?\s*[:：]?\s*`?([a-z_]+)', clause):
+        if m.group(2) in PREFER_ENUM:
+            by_color[_COLOR_WORD[m.group(1)]] = m.group(2)
+    if len(by_color) >= 2:
+        out['prefer_by_color'] = by_color
+        prefers: list[str] = []
+        pm = None
+    else:
+        pm = re.search(r'prefer`?\s*[:：]?\s*`?([a-z_]+)', clause)
+        prefers = list(dict.fromkeys(re.findall(r'prefer`?\s*[:：]?\s*`?([a-z_]+)', txt)))
     if len(prefers) > 1:
         iss.append(('multi-value', txt, f'AI 條列寫了不只一個 prefer（{"、".join(prefers)}；欄位只收一個）；`ai.prefer` 不寫', True))
         pm = None
@@ -286,15 +299,13 @@ def parse_ai(txt: str) -> tuple[dict, list[Issue]]:
         out['focus'] = float(f.group(1))
     fb = re.search(r'flee_below`?\s*([\d.]+)', clause)
     never = 'never_flee' in clause or bool(re.search(r'不撤退|不逃', clause))
-    if fb:
+    if fb and float(fb.group(1)) > 0:
         out['flee_below'] = float(fb.group(1))
-    elif never:
-        out['flee_below'] = 0
     if never:
         out['never_flee'] = True
     if '優先打同步檔位開得深的人' in clause:
         out['prefer_deep_sync'] = True
-    if 'prefer' not in out:
+    if 'prefer' not in out and 'prefer_by_color' not in out:
         segs = [s.strip() for s in clause.split('；') if s.strip()]
         rest = [s for s in segs if not _PARAM.search(s)]
         if rest:
@@ -307,21 +318,90 @@ def parse_ai(txt: str) -> tuple[dict, list[Issue]]:
 
 # ---- 戰敗 ----
 
+_DEFEAT_JSON = re.compile(r'^`(\{.*\})`$')
+
+
 def parse_defeat(cell: str) -> tuple[object, list[Issue]]:
+    """戰敗欄 → `defeat`（M7-engine-followups-5 U11 的五種寫法；現實與網內共用）。
+
+    - 「預設」「—」→ 不寫。
+    - `` `x` ``、`` `"x"` ``（含 `"inherit"`、`"none"`、`"disconnect"`、`"polluted"`）→ 字串。
+    - `` `{ "disconnect": true, ... }` ``、`` `{ "event": ..., "then": ... }` `` → 物件（JSON 原樣）。
+    - 「粉：`a`；黑的變體：`b`」「`a`（黑的變體另寫：`b`）」：一筆只有一個 `defeat`，取基本款（和 `color` 取起始色同一個做法），黑的變體記下來（不寫）。
+    - 「地下 `a`／公司 `b`」：陣列 [a, b]（引擎照骰值挑一件，不看地下或公司；近似，記下來）。
+    - 其他括號說明（「（照 ENEMIES 第 9 節）」）不轉，記下來。
+    """
     cell = cell.strip()
-    if cell == '預設':
+    if cell in ('預設', '—', '-', ''):
         return None, []
-    m = re.match(r'^`(\w+)`$', cell)
+    iss: list[Issue] = []
+    m = re.match(r'^粉：(`.+?`)；黑的變體：(`.+?`)', cell)
+    if m:
+        v, _ = parse_defeat(m.group(1))
+        return v, [('ambiguous', cell, f'戰敗欄粉、黑兩個值（{m.group(2)} 是黑的變體）；一筆只有一個 `defeat`，取基本款（粉）{m.group(1)}，黑的變體沒有轉（欄位表沒有依顏色分的戰敗；照 DATA 6.2 要分成兩個變體，這裡沒有變體）', False)]
+    m = re.match(r'^(`.+?`)（黑的變體另寫：(`.+?`)）$', cell)
+    if m:
+        v, _ = parse_defeat(m.group(1))
+        return v, [('ambiguous', cell, f'戰敗欄寫了基本款 {m.group(1)} 與黑的變體 {m.group(2)}；一筆只有一個 `defeat`，取基本款，黑的變體沒有轉', False)]
+    m = re.match(r'^地下 `(\w+)`／公司 `(\w+)`$', cell)
+    if m:
+        return [m.group(1), m.group(2)], [('ambiguous', cell, f'戰敗欄「地下 {m.group(1)}／公司 {m.group(2)}」依地點分；`defeat` 陣列是照骰值挑一件，不看地點；寫成 [{m.group(1)}, {m.group(2)}]（近似）', False)]
+    m = re.match(r'^(`[^`]+`)（([^）]*)）$', cell)
+    if m:
+        v, i2 = parse_defeat(m.group(1))
+        return v, i2 + [('residual', cell, f'戰敗欄的括號說明「{m.group(2)}」沒有轉；`defeat` 只寫 {m.group(1)}', False)]
+    m = _DEFEAT_JSON.match(cell)
+    if m:
+        try:
+            return json.loads(m.group(1)), []
+        except ValueError:
+            return None, [('enum-miss', cell, '戰敗欄的 JSON 讀不出來；`defeat` 不寫', True)]
+    m = re.match(r'^`"?(\w+)"?`$', cell)
     if m:
         return m.group(1), []
-    m = re.match(r'^`(\w+)`（(.*)）$', cell)
-    if m:
-        return m.group(1), [('residual', cell, f'戰敗欄寫了主要的 `{m.group(1)}` 與括號裡的說明；`defeat` 只寫 `{m.group(1)}`，括號說明沒有轉', False)]
-    return None, [('enum-miss', cell, f'戰敗欄「{cell}」不是單一的戰敗事件 id；`defeat` 不寫', False)]
+    return None, [('enum-miss', cell, f'戰敗欄「{cell}」不是 U11 的幾種寫法；`defeat` 不寫', False)]
 
 
 def parse_mode(cell: str) -> tuple[str | None, list[Issue]]:
+    """打法欄 → `mode`。lethal／neural／capture 照寫；「不攻擊」→ none；`employer`（括號說明不轉）→ employer（U7）；
+    「capture／neural」（粉蕾絲與黑蕾絲打法不同）→ 取起始色那一邊（和 `color` 同一個做法），另一邊記下來。"""
     cell = cell.strip()
     if cell in MODE_ENUM:
         return cell, []
-    return None, [('enum-miss', cell, f'打法欄「{cell}」不是 lethal／neural／capture（欄位表 `mode` 的列舉）；內海的兵種 `mode` 可以不寫，所以不寫（不猜）', False)]
+    if cell == '不攻擊':
+        return 'none', []
+    m = re.match(r'^`employer`', cell)
+    if m:
+        return 'employer', []
+    m = re.match(r'^(capture|neural|lethal)／(capture|neural|lethal)$', cell)
+    if m:
+        return m.group(1), [('ambiguous', cell, f'打法欄寫了兩種（{cell}）；`mode` 只收一個，取第一個 {m.group(1)}（起始色那一邊），另一邊沒有轉（DATA 6.2：照它實際的打法寫成一個值）', False)]
+    return None, [('enum-miss', cell, f'打法欄「{cell}」不是 lethal／neural／capture／none／employer；內海的兵種 `mode` 可以不寫，所以不寫（不猜）', False)]
+
+
+# ---- copy（深層的倒影）----
+
+def parse_copy(mod_text: str, weap_text: str) -> tuple[dict, list[Issue]]:
+    """「數值修正」裡 `copy: { ... }` → copy；「武器」裡「IV 級 `constructs: [...]`、`sync: "x"`」→ 固定的近似（GQ1 (b)）。
+    一筆只能寫一組：取最低的那一級，其餘級的組合記下來（欄位表沒有依等級分的構裝）。回 ({copy?, constructs?, sync?}, 問題)。"""
+    out: dict = {}
+    iss: list[Issue] = []
+    m = re.search(r'copy: (\{.*?\})', mod_text)
+    if not m:
+        return out, iss
+    try:
+        out['copy'] = json.loads(m.group(1))
+    except ValueError:
+        return {}, [('enum-miss', m.group(1), '`copy` 的 JSON 讀不出來；不寫', True)]
+    sets = re.findall(r'([IV]+) 級 `(?:constructs: )?(\[.*?\])`(?:、`sync: "(\w+)"`)?', weap_text)
+    if sets:
+        lvl, arr, sy = sets[0]
+        try:
+            out['constructs'] = json.loads(arr)
+        except ValueError:
+            iss.append(('enum-miss', arr, '`copy` 旁邊那組固定構裝的 JSON 讀不出來；不寫', True))
+        if sy:
+            out['sync'] = sy
+        for lvl2, arr2, sy2 in sets[1:]:
+            iss.append(('ambiguous', f'{lvl2} 級 {arr2}', f'原文依等級給了不同的固定構裝（{lvl2} 級同步 {sy2 or "—"}）；一筆只能寫一組，取最低的 {lvl} 級，{lvl2} 級的沒有轉', False))
+    return out, iss
