@@ -94,7 +94,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .prose { line-height: var(--lh-prose); font-size: calc(17px * var(--fs-scale)); max-width: 720px; }
 .prose p { margin: 0 0 var(--space-4); }
 .say { color: #F58DBA; }
-.live.writing p:last-child::after { content: '▍'; margin-left: 2px; color: var(--a); animation: blink 1s steps(1) infinite; }
+.live.writing p:last-child::after { content: '▍'; margin-left: var(--space-1); color: var(--a); animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .live.writing p:last-child::after { animation: none; } }
 .netp { border-left: 3px solid var(--net); padding-left: var(--space-4); font-family: var(--mono); font-size: var(--fs-ui); color: var(--ink-2); }
