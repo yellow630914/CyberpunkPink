@@ -471,11 +471,23 @@ export interface BattleState {
    * 還沒輪到、失去回合跳過的人不算。對自己給的 own_turn_end 看它決定這個回合的結束算不算（run.skipsOwnTurnEnd）
    */
   acting?: string
+  /**
+   * 延後到這一輪最後的人（run.delayToEnd；M7-DD5）。round：排在最後的那一輪；prev：延後之前排在他前面的人（null 是他本來第一個），
+   * 那一輪結束時照它放回去；排到下一輪的在那一輪開始前才填。沒有人延後時沒有這個欄位（舊的存檔也沒有）
+   */
+  delayed?: BattleDelay[]
   /** 這場戰鬥每一步的報告 id：結束時收成一份 */
   steps: string[]
   origin: BattleOrigin
   /** 已經分出結果（等結束的報告提交之後才從狀態裡拿掉） */
   result?: { outcome: BattleOutcome; text: string }
+}
+
+/** 延後到一輪最後的一筆（BattleState.delayed）。 */
+export interface BattleDelay {
+  unit: string
+  round: number
+  prev?: string | null
 }
 
 /** 一個行動的目標。 */

@@ -4,7 +4,7 @@
 // 現實與內海是同一套戰鬥（MIGRATION 第 5 節第 2 點；CYBERSPACE 第 6 節「不另外做一套」）：兩個戰場只差在這個檔的 BattleMode 的幾個欄位，
 // 以及功能各自註冊的行動（射擊與換彈、攻擊與回填……）。dev/adr/0010。
 
-import type { AttrId, BattleStatus, DamageType, GameState, Grade, UnitRank } from '../types'
+import type { AttrId, BattleStatus, BattleUnit, DamageType, GameState, Grade, UnitRank } from '../types'
 import type { StatRegistry } from '../rules/stats'
 import { ATTR_IDS, DAMAGE_TYPES, UNIT_RANKS } from '../types'
 import type { ContentEntry, ContentRegistry } from '../content/registry'
@@ -359,9 +359,53 @@ export interface BattleStatusRule {
   until: StatusUntil
   turns: number
   /** 種類：control（控制：首領有控制保護）、debuff、buff、wound（重創的輕的那一級）、mark */
-  kind: 'control' | 'debuff' | 'buff' | 'wound' | 'mark'
+  kind: BattleStatusKind
   /** 什麼可以解掉它（first_aid 止血；cleanse 一律可以） */
   cleansedBy?: string[]
+}
+
+/** 戰鬥狀態的五種 kind（資料 battle_status.kind 只能寫這幾個）。 */
+export const BATTLE_STATUS_KINDS = ['control', 'debuff', 'buff', 'wound', 'mark'] as const
+export type BattleStatusKind = (typeof BATTLE_STATUS_KINDS)[number]
+
+/**
+ * 推導的種類（M7-DD5）：不寫在資料裡，照狀態的欄位推。dot（持續傷害）：回合開始時扣生命（turn_start.hp 小於 0）、
+ * 擲骰扣生命（turn_start.hp_dice 大於 0）或加感載（turn_start.load 大於 0）的狀態——流血、燃燒、感載的持續傷害。
+ */
+export const STATUS_DERIVED_KINDS = ['dot'] as const
+
+/**
+ * 狀態的選擇子（M7-DD5）：條件與效果挑「某一類」狀態用（技能的 needs.status_kind、修正的 when.other_status_kind、效果 unstatus 的 kinds）。
+ * 現在是五種 kind 加上推導的種類；DD1 補 battle_status.tags 之後，tags 裡的字也算（只改 statusMatches 與 statusSelectorProblem）。
+ */
+export const STATUS_SELECTORS = [...BATTLE_STATUS_KINDS, ...STATUS_DERIVED_KINDS] as const
+export type StatusSelector = (typeof STATUS_SELECTORS)[number]
+
+/** 選擇子的中文名（灰掉的原因、畫面用）。 */
+export const STATUS_KIND_NAMES: Record<StatusSelector, string> = { control: '控制', debuff: '減益', buff: '增益', wound: '傷勢', mark: '標記', dot: '持續傷害' }
+
+/** 這個狀態算不算這一類：kind 就是它，或推導的種類成立。DD1：tags 裡有它也算（加在這裡）。 */
+export function statusMatches(rule: Pick<BattleStatusRule, 'kind' | 'turnStart'>, sel: string): boolean {
+  if (rule.kind === sel) return true
+  if (sel === 'dot') {
+    const t = rule.turnStart
+    return !!t && ((t.hp ?? 0) < 0 || (t.hpDice ?? 0) > 0 || (t.load ?? 0) > 0)
+  }
+  return false
+}
+
+/** 選擇子寫得對不對：對就回傳 null，不對回傳一句話（給資料作者看）。 */
+export function statusSelectorProblem(v: unknown): string | null {
+  if (typeof v === 'string' && (STATUS_SELECTORS as readonly string[]).includes(v)) return null
+  return `「${String(v)}」不是狀態的種類（可以寫：${STATUS_SELECTORS.join('、')}）`
+}
+
+/** 這個人身上屬於這一類的戰鬥狀態（只看 unit.statuses；技能的 buff 與功能自己記的東西不算，DD4 的代幣登錄表之後再涵蓋）。 */
+export function unitStatusesOf(content: ContentRegistry, unit: Pick<BattleUnit, 'statuses'>, sel: string): BattleStatus[] {
+  return unit.statuses.filter((s) => {
+    const rule = statusRuleOf(content, s.id)
+    return !!rule && statusMatches(rule, sel)
+  })
 }
 
 /**
@@ -527,7 +571,7 @@ export function registerBattleKinds(content: ContentRegistry): void {
       if (e.turn_start !== undefined && !(isRecord(e.turn_start) && Object.entries(e.turn_start).every(([key, v]) => ['ap', 'hp', 'hp_dice', 'load'].includes(key) && Number.isInteger(v)))) p.push('turn_start 只能寫 ap、hp、hp_dice、load，值是整數')
       if (!(STATUS_UNTILS as readonly unknown[]).includes(e.until)) p.push(`until 只能是 ${STATUS_UNTILS.join('、')}`)
       if (e.turns !== undefined && !(Number.isInteger(e.turns) && (e.turns as number) >= 1)) p.push('turns 要是 1 以上的整數')
-      if (!['control', 'debuff', 'buff', 'wound', 'mark'].includes(e.kind as string)) p.push('kind 只能是 control、debuff、buff、wound、mark')
+      if (!(BATTLE_STATUS_KINDS as readonly unknown[]).includes(e.kind)) p.push(`kind 只能是 ${BATTLE_STATUS_KINDS.join('、')}`)
       for (const f of ['no_move', 'hold_slot', 'lose_turn', 'once'] as const) if (e[f] !== undefined && typeof e[f] !== 'boolean') p.push(`${f} 要是布林值`)
       if (e.no_regen !== undefined && !(Array.isArray(e.no_regen) && e.no_regen.every(isText))) p.push('no_regen 要是池的 id 的陣列（ram、ap）')
       return p
