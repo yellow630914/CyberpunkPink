@@ -384,6 +384,18 @@ export interface BattleHookMap {
    */
   'damage.hp': { run: BattleRun; target: BattleUnit; by?: BattleUnit; type: import('../types').DamageType; amount: number; out: { toLoad?: number } }
   /**
+   * 一下傷害打下去之前（M7-skill-mech-a，dev/adr/0058 第五節）：run.damage 一開頭（任何類型、護甲與倍率都還沒算），和效果 load 帶 type 的 run.addLoad
+   * （效果直接加的感載：戳戳你）。amount 是原始量（大於 0 才發）；處理函式在 out.add 加減（開震動 −8、媚態 +1d6），結果最少 0。
+   * 回灌、分擔、持續傷害這類不帶 type 的 addLoad 不發。tags 是這一下的情境標籤（攻擊帶過來的；誘惑攻擊是 tease）
+   */
+  'damage.before': { run: BattleRun; target: BattleUnit; by?: BattleUnit; type: import('../types').DamageType; amount: number; tags?: string[]; out: { add: number } }
+  /**
+   * 感載加上去之前（M7-skill-mech-a K17）：run.addLoad 換算完敏感度與 load_taken_pct、還沒加（amount 大於 0 才發；回灌、分擔、持續傷害都發）。
+   * 處理函式把 out.amount 改小就只加那麼多（最少 0；改大不算）：應援的分擔在這裡，被接上的隊友這一下就過載的也攔得到。
+   * 處理函式自己再加別人的感載會再發一次，防連鎖由處理函式自己做
+   */
+  'load.before': { run: BattleRun; target: BattleUnit; by?: BattleUnit; amount: number; exact?: boolean; out: { amount: number } }
+  /**
    * 一筆傷害實際扣到東西之後（run.damage 結算完：扣血、倒下、過載都做過了；M7-DD3，dev/adr/0043 第三節）。
    * amount 是 run.damage 回傳的 dealt（> 0 才發；打倒人的那一下是算好的量、不截在剩下的生命，被 out.before 擋下的是扣到 1 為止的那一段）；
    * track 是扣在哪：hp、load（本人）或 hull（被機體吃下）。tags 是那一擊的情境標籤（攻擊帶過來的才有）。
@@ -421,9 +433,10 @@ export interface BattleHookMap {
   'overload': { run: BattleRun; unit: BattleUnit; by?: BattleUnit; flash?: { pool: string; before: number }; tags?: string[] }
   /**
    * 有人即將退出（how：down、burnout、subdued、surrendered、fled……）。處理函式把 out.prevent 設成 true 就擋下：setOut 回傳 false、什麼都不做。
-   * 因為生命歸零而來的（how 是 down），核心保證擋下之後生命至少 1；其餘的數字（感載、餘韻、狀態）由處理函式自己改
+   * 因為生命歸零而來的（how 是 down），核心保證擋下之後生命至少 1；其餘的數字（感載、餘韻、狀態）由處理函式自己改。
+   * out.as（M7-skill-mech-a K7）：不擋、改成另一種退出方式（rules.ts 的 OUT_AS_ALLOWED：jacked_out）；還不准睡讓網內倒下的隊友改成拔線。prevent 優先
    */
-  'out.before': { run: BattleRun; unit: BattleUnit; how: string; by?: BattleUnit; out: { prevent?: boolean } }
+  'out.before': { run: BattleRun; unit: BattleUnit; how: string; by?: BattleUnit; out: { prevent?: boolean; as?: string } }
   /**
    * 倒下或退出（how：down、subdued、surrendered、fled……）。發的時候核心已經把「他給別人的、算他的回合的狀態」拿掉
    * （source_turn_start、source_turn_end）；功能自己記的計時（buff、臨時遮蔽、守著）也在這裡結束：他再也沒有回合了

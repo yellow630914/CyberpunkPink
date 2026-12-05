@@ -220,7 +220,7 @@ class Convert(unittest.TestCase):
         self.assertEqual(b['on_use'], {'their_load': ['1d6', '1d3'], 'my_load': '1d6', 'fit': 6})
         self.assertEqual(b['link'], {'their_load': '1d3', 'fit': 1})
         t = e['nt_sense_entangle_3']['scene']
-        self.assertIs(t['double'], True)
+        self.assertEqual(t['double'], {'same_part': True})
         self.assertEqual(t['my_part'], ['tentacle'])
         self.assertEqual(t['link'], {'their_load': '1d3'})
 

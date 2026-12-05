@@ -39,6 +39,11 @@ function endRound(run: BattleRun): void {
   for (const [u, s] of due) if (u.statuses.includes(s)) run.expireStatus(u, s.id)
   for (const side of ['ally', 'foe'] as const) {
     b.cover[side].forEach((c, i) => {
+      // 暫時的升降（M7-skill-mech-a；run.shiftCover）到這一輪結束為止
+      if (c.shift && c.shift.until <= b.round) {
+        delete c.shift
+        run.say(`${side === 'ally' ? '我方' : '敵方'}第 ${i + 1} 格的${run.mode.coverWord}恢復原狀。`, 'field', { side, slot: i + 1, kind: 'unshift' })
+      }
       if (c.soft?.until === undefined || c.soft.until > b.round) return
       delete c.soft
       run.say(`${side === 'ally' ? '我方' : '敵方'}第 ${i + 1} 格的煙霧散了。`, 'field', { side, slot: i + 1, kind: 'clear' })

@@ -258,6 +258,20 @@ export function sinkStepOf(stats: Pick<StatRegistry, 'hasStat' | 'stat'>, state:
   return resist + (Number.isFinite(v) ? v : 0)
 }
 
+/**
+ * 過載的紀錄（M7-skill-mech-a K10，dev/adr/0058 第四節）：BattleUnit.uses 的兩個鍵，run.overload 一開頭寫——這一場過載了幾次、最後一次是第幾回合。
+ * 「這一場過載過」「這一回合過載過」照它判斷（技能的 needs.overloaded、when.other_overloaded；攻擊回報 AttackResult.overloaded 比前後的次數）
+ */
+export const OVERLOADS = 'overloads'
+/** out.before 的 out.as 收得下的退出方式（M7-skill-mech-a K7）：倒下或昏過去改成拔線（還不准睡） */
+export const OUT_AS_ALLOWED = ['jacked_out'] as const
+export const OVERLOAD_ROUND = 'overload_round'
+
+/** 這個人這一場（battle）或這一回合（round）過載過嗎。 */
+export function overloadedIn(u: Pick<BattleUnit, 'uses'>, round: number, span: 'round' | 'battle'): boolean {
+  return span === 'battle' ? (u.uses[OVERLOADS] ?? 0) > 0 : u.uses[OVERLOAD_ROUND] === round
+}
+
 /** 修正的種類：狀態、技能、義體用這些鍵加減戰鬥裡的數字。 */
 export const MOD_KINDS = [
   /** 自己攻擊的命中 */ 'hit',
@@ -325,15 +339,30 @@ export const MOD_KINDS = [
   /** 每次快駭（帶 hack 標籤的行動）加的追蹤度加減幾點（問的是做快駭的人，標籤是行動的標籤；算出來最少 0；features/hack 問；M7-skill-keys K13 靜默） */ 'trace_hack',
   /** 同步檔位的上限加減幾級（問的是換檔的人；和 rules/sync.ts 的 syncCapOf 算出來的上限相加，最高到全檔） */ 'sync_cap',
   /** 每回合可以換檔幾次的加減（基本 1 次；問的是換檔的人） */ 'sync_shifts',
+  /**
+   * 命中的優勢與劣勢（M7-skill-mech-a K4，dev/adr/0058 第二節）：問的是攻擊的人（other 是被打的人）。和 hit_adv_against、AttackOpts.adv 加起來，
+   * 正的擲兩次 d20 取高、負的取低、0 照常（只看正負，不看大小）
+   */ 'hit_adv',
+  /** 別人打他時的優勢與劣勢（問的是被打的人，other 是攻擊的人）：看錯人囉的鏡像寫 −1（對方取低） */ 'hit_adv_against',
+  /**
+   * 抵抗（M7-skill-mech-a K9）：別人對他擲帶 other 的檢定（run.save 的 other：釘住、勸降、快駭、誘惑）時，DC 加幾點（問的是 other，other 是擲骰的人，標籤是這次檢定的標籤）。
+   * 我很清醒：抵抗勸降與釘住 +1 寫成 { resist: 1, tags_any: [persuade, pin] }。他自己擲的豁免不算（那是 save）
+   */ 'resist',
+  /**
+   * 自己造的遮蔽受到的傷害（百分比；M7-skill-mech-a K2，值機的「你造的牆受到的傷害減半」寫 −50）：run.hurtCover 問造那一格的人（BattleCover.by；
+   * 他還在場上才問），other 是打牆的人。乘完四捨五入，最少 0
+   */ 'cover_taken_pct',
+  /** 大於 0 的人這一場戰敗時不會被扣線（M7-skill-mech-a K6，備份；features/netcombat 在結算扣線時問，問的是我方每一個人） */ 'no_tether',
 ] as const
 export type ModKind = (typeof MOD_KINDS)[number]
 
 /**
  * 狀態什麼時候結束的幾種寫法（資料用）。next_overload：帶著它的人下一次過載的時候，沒有過載就到整場結束。
  * next_attack：帶著它的人自己的下一次攻擊結算完（命中與否都算）。next_hit_taken（M7-DD3）：帶著它的人下一次受了傷
- * （run.damage 實際扣到他的生命或感載；被機體吃下、被護甲擋光、持續傷害不算）之後。兩個「下一次」沒有發生就留到整場結束。
+ * （run.damage 實際扣到他的生命或感載；被機體吃下、被護甲擋光、持續傷害不算）之後。next_attacked（M7-skill-mech-a K3）：帶著它的人下一次被敵人攻擊
+ * （擲過命中、結算完，命中與否都算；被護衛改打時算原本被瞄準的人）之後。「下一次」沒有發生就留到整場結束。
  */
-export const STATUS_UNTILS = ['own_turn_end', 'own_turn_start', 'source_turn_start', 'source_turn_end', 'battle_end', 'next_overload', 'next_attack', 'next_hit_taken'] as const
+export const STATUS_UNTILS = ['own_turn_end', 'own_turn_start', 'source_turn_start', 'source_turn_end', 'battle_end', 'next_overload', 'next_attack', 'next_hit_taken', 'next_attacked'] as const
 export type StatusUntil = (typeof STATUS_UNTILS)[number]
 
 /** 一個戰鬥中的狀態（壓制、暈眩、流血、標記、失去回合……）：資料驅動，核心照這幾個欄位算。 */
@@ -383,6 +412,16 @@ export interface BattleStatusRule {
   /** 帶著的人被敵人打到、生命或感載真的扣了之後做的效果（M7-DD2）：做的人是帶著的人，attacker 是打他的人 */
   onHitTaken?: Record<string, unknown>[]
   /**
+   * 帶著的人被敵人攻擊、那一擊沒打中之後做的效果（M7-skill-mech-a K3，看錯人囉的「沒打中就立刻反擊」）：結算完（attack.after 之後）才做；
+   * 做的人是帶著的人，attacker 是打他的人。沒發生的一擊（aborted）、被護衛改打的那一擊（他沒有被打）不算
+   */
+  onMissed?: Record<string, unknown>[]
+  /**
+   * 改打（M7-skill-mech-a K5，傀儡）：帶著的人下一次單點攻擊（不是範圍、不是反應）改打這一筆的 aim（BattleStatus.aim；效果 status 的 aim 給），
+   * 可以是他自己的隊友；aim 不在場上就照原本的打。改打之後拿掉一層。通常配 until: next_attack
+   */
+  hijack?: boolean
+  /**
    * 每一層觸發幾次（on_turn_start、on_attacked、on_hit_taken 任何一個發動都算一次）就用掉一層（M7-DD2）；1～STATUS_CHARGES_MAX。
    * 護衛（guard）替人擋下一擊也算一次（M7-DD7）
    */
@@ -428,9 +467,9 @@ export const STATUS_EFFECT_DEPTH = 4
 /** 每一層最多觸發幾次（battle_status.charges 收 1～這個數；M7-DD2）。 */
 export const STATUS_CHARGES_MAX = 9
 /** 「用一次就掉」的時機（M7-DD2，GDD1-4 (b)）：until 是這幾種的狀態，層數是次數，per_stack 沒寫時不照層數乘。 */
-export const STATUS_UNTILS_ONCE = ['next_attack', 'next_hit_taken', 'next_overload'] as const
+export const STATUS_UNTILS_ONCE = ['next_attack', 'next_hit_taken', 'next_overload', 'next_attacked'] as const
 /** 狀態會在哪幾個時候觸發（M7-DD2）：回合開始、被攻擊（擲命中之前）、被打到之後。資料的鍵是 on_<這個字>。 */
-export const STATUS_TRIGGERS = ['turn_start', 'attacked', 'hit_taken'] as const
+export const STATUS_TRIGGERS = ['turn_start', 'attacked', 'hit_taken', 'missed'] as const
 export type StatusTriggerOn = (typeof STATUS_TRIGGERS)[number]
 /** breaks_on 的特別字（M7-DD7）：他自己打出任何一擊（run.attack、run.attackOverlay、改打掛著的東西；結算完）。其餘的字是行動的標籤 */
 export const STATUS_BREAK_ATTACK = 'attack'
@@ -444,8 +483,8 @@ export function statusFlags(rule: Pick<BattleStatusRule, StatusFlag> | undefined
 }
 
 /** 這個狀態在這個時候要做的效果（沒有是 undefined）。 */
-export function statusTriggerList(rule: Pick<BattleStatusRule, 'onTurnStart' | 'onAttacked' | 'onHitTaken'>, on: StatusTriggerOn): Record<string, unknown>[] | undefined {
-  const list = on === 'turn_start' ? rule.onTurnStart : on === 'attacked' ? rule.onAttacked : rule.onHitTaken
+export function statusTriggerList(rule: Pick<BattleStatusRule, 'onTurnStart' | 'onAttacked' | 'onHitTaken' | 'onMissed'>, on: StatusTriggerOn): Record<string, unknown>[] | undefined {
+  const list = on === 'turn_start' ? rule.onTurnStart : on === 'attacked' ? rule.onAttacked : on === 'missed' ? rule.onMissed : rule.onHitTaken
   return list?.length ? list : undefined
 }
 
@@ -700,6 +739,10 @@ export interface BattleStatusEntry extends ContentEntry {
   on_attacked?: Record<string, unknown>[]
   /** M7-DD2：被打到之後做的效果 */
   on_hit_taken?: Record<string, unknown>[]
+  /** M7-skill-mech-a K3：被攻擊、沒打中之後做的效果 */
+  on_missed?: Record<string, unknown>[]
+  /** M7-skill-mech-a K5：改打（帶著的人下一次單點攻擊改打 aim） */
+  hijack?: boolean
   /** M7-DD2：每一層觸發幾次就用掉一層（1～9）；M7-DD7：護衛每擋一次也算一次 */
   charges?: number
   /** M7-DD7：護衛（被單點攻擊時改打給的人） */
@@ -713,7 +756,7 @@ export interface BattleStatusEntry extends ContentEntry {
 }
 
 /** 狀態觸發的三個鍵（M7-DD2）：資料的鍵 → STATUS_TRIGGERS。 */
-const TRIGGER_KEYS = [['on_turn_start', 'turn_start'], ['on_attacked', 'attacked'], ['on_hit_taken', 'hit_taken']] as const
+const TRIGGER_KEYS = [['on_turn_start', 'turn_start'], ['on_attacked', 'attacked'], ['on_hit_taken', 'hit_taken'], ['on_missed', 'missed']] as const
 /** 效果的陣列（on_end 與三個觸發）的形狀：非空、每一筆 { op, ... }。 */
 const effectListOk = (v: unknown): boolean => Array.isArray(v) && v.length > 0 && v.every((x) => isRecord(x) && isText(x.op))
 
@@ -825,10 +868,11 @@ export function registerBattleKinds(content: ContentRegistry): void {
       if (e.charges !== undefined) {
         const c: unknown = e.charges
         if (!(typeof c === 'number' && Number.isInteger(c) && c >= 1 && c <= STATUS_CHARGES_MAX)) p.push(`charges 要是 1～${STATUS_CHARGES_MAX} 的整數（每一層觸發幾次就用掉）`)
-        if (!TRIGGER_KEYS.some(([key]) => e[key] !== undefined) && e.guard !== true) p.push('charges 要和 on_turn_start、on_attacked、on_hit_taken、guard 其中一個一起寫（觸發或擋下才會用掉）')
+        if (!TRIGGER_KEYS.some(([key]) => e[key] !== undefined) && e.guard !== true) p.push('charges 要和 on_turn_start、on_attacked、on_hit_taken、on_missed、guard 其中一個一起寫（觸發或擋下才會用掉）')
       }
       // M7-DD7：護衛、嘲諷、潛行三個旗標與 breaks_on（attack 或行動的標籤）
       for (const f of STATUS_FLAGS) if (e[f] !== undefined && typeof e[f] !== 'boolean') p.push(`${f} 要是布林值`)
+      if (e.hijack !== undefined && typeof e.hijack !== 'boolean') p.push('hijack 要是布林值（改打：帶著的人下一次單點攻擊改打給的人指定的目標）')
       if (e.breaks_on !== undefined) {
         if (!(Array.isArray(e.breaks_on) && e.breaks_on.every(isText))) p.push(`breaks_on 要是字的陣列（${STATUS_BREAK_ATTACK}，或行動的標籤：行動 id、group:<圈>、行動的 tags）`)
         else if (new Set(e.breaks_on).size !== e.breaks_on.length) p.push('breaks_on 有重複的字')
@@ -934,7 +978,8 @@ export function statusRuleOf(content: ContentRegistry, id: string): BattleStatus
     ...(e.on_max ? { onMax: e.on_max } : {}), ...(e.on_end ? { onEnd: e.on_end.map((x) => ({ ...x })) } : {}), ...(e.opposite ? { opposite: e.opposite } : {}),
     ...(e.save ? { save: { ...e.save, ...(e.save.tags ? { tags: [...e.save.tags] } : {}) } } : {}), ...(e.tags ? { tags: [...e.tags] } : {}),
     ...(e.on_turn_start ? { onTurnStart: e.on_turn_start.map((x) => ({ ...x })) } : {}), ...(e.on_attacked ? { onAttacked: e.on_attacked.map((x) => ({ ...x })) } : {}),
-    ...(e.on_hit_taken ? { onHitTaken: e.on_hit_taken.map((x) => ({ ...x })) } : {}), ...(e.charges !== undefined ? { charges: e.charges } : {}),
+    ...(e.on_hit_taken ? { onHitTaken: e.on_hit_taken.map((x) => ({ ...x })) } : {}), ...(e.on_missed ? { onMissed: e.on_missed.map((x) => ({ ...x })) } : {}),
+    ...(e.charges !== undefined ? { charges: e.charges } : {}), ...(e.hijack ? { hijack: true } : {}),
     ...(e.guard ? { guard: true } : {}), ...(e.taunt ? { taunt: true } : {}), ...(e.stealth ? { stealth: true } : {}),
     // 潛行沒寫 breaks_on 是「他打出一擊就結束」（M7-DD7）；寫 [] 是做什麼都不結束
     ...(e.breaks_on ? { breaksOn: [...e.breaks_on] } : e.stealth ? { breaksOn: [STATUS_BREAK_ATTACK] } : {}),

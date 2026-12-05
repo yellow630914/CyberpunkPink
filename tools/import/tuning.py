@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """調校 → `tuning`（DATA-1，M7-engine-H GH-13）。
 
-LEWD_SYSTEM 第 4 節的七個調校：id、名字、正面與反面的文字讀自表格（id 欄是 BN17 加的）；
+LEWD_SYSTEM 第 4 節的七個調校（加上 IMP-29 的靜水原型版 `tn_still_water_proto`，出處 QUESTS，寫在 dict）：id、名字、正面與反面的文字讀自表格（id 欄是 BN17 加的）；
 能寫成資料的機制（flags、effects）放 dict/tuning_effects.json，每一項註明出處；寫不出來的（表上沒有數字、引擎沒有對應）
 記進 unresolved（class engine-gap、hold false：這一筆照樣進包，缺的部分列出來）。
 輸出 out/tuning.json＋src、out/tuning.unresolved.json、out/tuning.pack.json（給 `npm run check-pack -- --fill-legacy` 用）。
@@ -70,6 +70,20 @@ def convert(doc_path: str | None = None) -> dict:
         basis = m.get('basis')
         src[tid] = {'doc': DOC, 'section': f'{SECTION} / {r["name"]}（賣家：{r["seller"]}）', 'line': r['line'],
                     **({'mechanics': d['_meta']['sources'][basis]} if basis else {})}
+    for tid, m in mech.items():
+        if tid not in seen and m.get('name') and m.get('desc'):   # 原型版（IMP-29，DOC-DATA-1 E12）：LEWD 第 4 節的表只有七列，原型版的名字與說明寫在 dict，出處是 QUESTS
+            e = {'id': tid, 'name': m['name'], 'desc': m['desc'], 'effects': json.loads(json.dumps(m['effects']))}
+            if m['flags']:
+                e['flags'] = list(m['flags'])
+            probs = schema.check_entry(schema.load_schema('tuning'), e)
+            if probs:
+                unresolved.append({'kind': 'tuning', 'id': tid, 'class': 'schema', 'hold': True, 'line': m.get('line', 0), 'text': m['name'], 'reason': '；'.join(f'{p["path"]}：{p["msg"]}' for p in probs)})
+                continue
+            for g in m['gaps']:
+                unresolved.append({'kind': 'tuning', 'id': tid, 'class': 'engine-gap', 'hold': False, 'line': m.get('line', 0), 'text': m['name'], 'reason': g})
+            entries.append(e)
+            seen.add(tid)
+            src[tid] = {'doc': m['doc'], 'section': m['section'], 'line': m.get('line', 0), 'mechanics': d['_meta']['sources'][m['basis']]}
     for tid in mech:
         if tid not in seen:
             unresolved.append({'kind': 'tuning', 'id': tid, 'class': 'stale', 'hold': False, 'line': 0, 'text': tid, 'reason': 'dict 有、設計書第 4 節的表沒有'})

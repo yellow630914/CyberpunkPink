@@ -26,6 +26,17 @@ export interface BattleCover {
    * 選填：舊的快照沒有這一欄照讀
    */
   tag?: string
+  /**
+   * 誰造的這一格遮蔽（M7-skill-mech-a K2；單位 id）：run.raiseCover 帶了 by 才寫；這一格被打成或拆成暴露時清掉，補位時跟著格子移動。
+   * 遮蔽受傷時問造的人的修正 cover_taken_pct（值機：自己造的牆受到的傷害減半）
+   */
+  by?: string
+  /**
+   * 暫時的升降（M7-skill-mech-a K1、K2；run.shiftCover）：levels 是升（正）或降（負）幾級、until 是第幾回合結束時拿掉。
+   * 算遮蔽（coverLevel）時加上去、夾在暴露～掩體；不是那一格本身的級數：打不破、拆不掉，耐久也照本身的級數算。
+   * 煙幕護航的「防火牆節點升一級 2 回合」、灌流的「節點被干擾一回合」（降到暴露）
+   */
+  shift?: { levels: number; until: number }
 }
 
 /** 五種傷害類型（COMBAT_SYSTEM 第 5 節；DATA 第 1 節的 id）。每一種怎麼算是資料（內容種類 damage_type）。 */
@@ -112,6 +123,11 @@ export type BattleUntil =
    * 每回合發作的持續傷害不算；沒有受傷就留到整場結束
    */
   | { at: 'hit_taken' }
+  /**
+   * 帶著它的人下一次被敵人攻擊（擲過命中、結算完；命中與否都算）之後（until: next_attacked；M7-skill-mech-a K3，看錯人囉的鏡像）。
+   * 被護衛改打時算原本被瞄準的那一個；沒有被攻擊就留到整場結束
+   */
+  | { at: 'attacked' }
 
 export interface BattleStatus {
   /** 狀態的 id（內容種類 battle_status） */
@@ -134,6 +150,8 @@ export interface BattleStatus {
    * 公式照 n 算，做的人是給的人（tags 是給的那一刻的行動標籤，過載時分得出是哪一種快駭），label 是紀錄那一拍括號裡的名字（那一招的名字）。有它就算持續傷害（選擇子 dot）
    */
   dose?: { load: number | string; tags?: string[]; label?: string }
+  /** 改打的目標（M7-skill-mech-a K5；狀態帶 hijack 時才有）：單位 id，帶著的人下一次單點攻擊改打他 */
+  aim?: string
 }
 
 /** 敵人 AI 的參數（ENEMIES 第 4 節）。 */

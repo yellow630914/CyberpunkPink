@@ -1500,3 +1500,5 @@
 - 2026-12-05（總指揮）：DOC-DATA-1 審定：DD-1～3 交 DOC-NL-1，DD-4～6 照建議甲；調校引擎 E1～E11 開 M7-tuning-engine。
 - 2026-12-05（文件代理）：DOC-NL-1 做完：NIGHT_LESSONS 學習條件九句改成引擎的詞（屬性 12、體型豐滿、三件義體含橋、物品標籤 `bondage_gear`／`tg_drug`／`magical_girl`、虛擬主播 style 或 skin_style），「看對象」的那一半（借過一下、抱緊、蹭蹭、冰涼的手）搬到效果欄並加補充規則 6、7（場景條件缺口、延伸份量＝三分之一往下取到 0.5，開震動 2 格），開震動延伸寫成快感類傷害 `pleasure`；ITEMS 3.1 定設計圖 tags `beast`／`tentacle`／`morph`（目錄還沒有觸手、變形義體）、舊羽織與舊披風改用浪人織 改二（650）、7.2 件數 72／37／16；QUESTS 忠犬、聚光、冰后、渴求的原型版以第二批為準，第一批改成指向它（id `tn_*_proto`）。轉換器要配合 T1～T11，問題 NL1-1～9 待審。
 - 2026-12-05（總指揮）：DOC-NL-1 審定；轉換器紅燈開 IMP-29（T1～T11＋E12）；NL1-3、NL1-6 併進 mech-a；NL1-7、NL1-8 交 DOC-NL-2。
+- 2026-12-05（架構代理）：M7-small-2 做完：部位 id 統一成 DATA 1 節（`addon`／`tail`／`tentacle`，引擎匯出 `AVATAR_PART_NAME`，舊存檔讀檔時 `extra` → `addon`）；`double: { same_part: true }`（同一個自己的部位接對方兩個部位，第二條不擠掉第一條）；另修換體位時第二條連接擠掉第一條。問題 SM2-1～3 見 [M7-small-2](../../dev/work/M7-small-2.md)。
+- 2026-12-05（總指揮）：M7-small-2 審定：SM2-1、SM2-2 照建議 (a)，留給統一的存檔轉移；不變式 2571～2583 由 M7-engine-I 補；轉換器跟進交 IMP-29。

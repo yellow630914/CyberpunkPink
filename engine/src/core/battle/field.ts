@@ -133,8 +133,15 @@ export function coverAt(b: BattleState, side: BattleSide, slot: number): BattleC
 }
 
 /** 這一格算幾級遮蔽：煙霧、人群（打不破的）至少算半掩體。 */
-export function coverLevel(c: BattleCover): CoverLevel {
+/** 一格本身的遮蔽（煙霧算半掩體），不算暫時的升降（M7-skill-mech-a）：補位看它（暫時失效的格子不會被補位吃掉）。 */
+export function coverBaseLevel(c: BattleCover): CoverLevel {
   return c.soft && c.level < 1 ? 1 : c.level
+}
+
+export function coverLevel(c: BattleCover): CoverLevel {
+  const base = coverBaseLevel(c)
+  // 暫時的升降（M7-skill-mech-a；run.shiftCover）：加在上面、夾在暴露～掩體
+  return c.shift ? (Math.max(0, Math.min(2, base + c.shift.levels)) as CoverLevel) : base
 }
 
 /** 這個單位現在吃到幾級遮蔽：開著機體的人用不了遮蔽，永遠暴露。 */

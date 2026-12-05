@@ -11,7 +11,9 @@
 - 開放體位的十個技能：只有 id、名字、分支、階、掛的標籤（體位本身在 items.py 的 position；`unlocked_by` 指到這裡）。
 - 學習條件與體悟（IMP-28 IN8）：技能表「學習條件」欄 → `requires`（`bridge`、`experience`、`conditions`；寫法照 engine/src/features/nightclass 的 readRequires，條件的種類照 DATA 3.1「requires」那一列）；
   「學：…；用：…」只轉學的那一半，用的那一半是場景的 `needs`，記 residual。寫不出的子句（沒有固定標籤的義體、背包裡任何一件服裝）不寫、記 `no-key`（不 hold，其他條件照轉）。
-  讀得懂、但要取一個意思的（豐滿的詞條、義體部位、調整值）記 `assumption`（不 hold）。體悟：每個階的標題「**N 階**（體悟 M）」；等於引擎預設（階 × 10）就不寫 `insight`，不等才寫。
+  讀得懂、但要取一個意思的記 `assumption`（不 hold；DOC-NL-1 之後設計書改成引擎的詞，現在 0 條）。
+  IMP-29（DOC-NL-1 第 4 節 T1～T11）：屬性 N 以上 → attr；體型是豐滿 → look build；三件以上義體（含橋）→ cyber min 3；「帶 `<tag>` 標籤的道具」→ has_item tag；
+  在內海戴著某風格的 SKIN → skin_style；「（設計圖 tags 有 `<tag>`）」→ cyber tag；延伸表份量欄開頭的 N 格 → outside.cells；效果欄「用的時候看對象」記 residual。體悟：每個階的標題「**N 階**（體悟 M）」；等於引擎預設（階 × 10）就不寫 `insight`，不等才寫。
 - 延伸（IMP-28 IN9）：「延伸」表十列（每個分支三階與五階各一）→ `outside`。說悄悄話照 M7-DD7 第 10 節的 daily（dict `outside`）；其餘九個引擎現在寫不出來，記進 dict `outside_gaps` 與 unresolved（`engine-gap`，不 hold：技能本身照轉，只是沒有 outside）。
 規矩同 events.py：照規格原樣轉寫，不改數、不補沒寫的；讀不懂、缺的值、引擎沒有對應的鍵，記進 unresolved，不猜。
 - `engine-gap`：引擎沒有對應能力的（hold：技能不轉；不 hold：技能照轉，只缺 outside 那一份）。M7-small-1（ADR 0057）之後連接技能收骰的陣列、`double` 收物件，
@@ -140,7 +142,9 @@ def _extension_rows() -> dict:
             if not r.ok:
                 continue
             c = {k: md.strip_md(v).strip() for k, v in r.by.items()}
-            out[c['技能']] = {'branch': br, 'where': c['用在哪'], 'kind': c['種類'], 'cap': int(c['社交容量']), 'effect': c['效果'], 'cells': c['份量'], 'line': r.line}
+            mc = re.match(r'^(\d+(?:\.\d+)?) 格', c['份量'])   # DOC-NL-1 T9：份量欄開頭的數字就是 outside.cells（補充規則 7）
+            out[c['技能']] = {'branch': br, 'where': c['用在哪'], 'kind': c['種類'], 'cap': int(c['社交容量']), 'effect': c['效果'], 'cells': c['份量'],
+                              'cells_n': (float(mc.group(1)) if '.' in mc.group(1) else int(mc.group(1))) if mc else None, 'line': r.line}
     return out
 
 
@@ -169,6 +173,11 @@ USE_SIDE = '（用的時候看對象）'
 NOTE_USE = '用的那一半是技能在場景裡的 needs（M4-night-resonance 第 2 項：「對方……」的條件不是學習條件），不寫進 requires'
 
 
+def item_tag_names() -> set:
+    """物品標籤的名單：items.py item_tags 會掛的字（collar、remote、bondage_gear、chastity、傾向標籤 id、風格 id）。"""
+    return {items.TAG_COLLAR, items.TAG_REMOTE, items.TAG_BONDAGE, items.TAG_CHASTITY, *items.TENDENCY_NAMES.values(), *(v[0] for v in items.STYLE.values())}
+
+
 def _atom(text: str):
     """學習條件的一個詞 → (種類, 內容)。種類：bridge { 鍵: 數 }、exp { 鍵: 值 }、cond 條件 dict、none (class, 原因)（讀得懂但寫不出）、assume (條件 dict, 原因)、None（讀不懂）。"""
     m = re.fullmatch(r'(耐受|馴化|慾求|敏感度) (\d+)( 以下)?', text)
@@ -184,52 +193,42 @@ def _atom(text: str):
         return 'exp', {'favorite': True}
     if text == '性經歷裡有身體和外表的性別不同的對象':
         return 'exp', {'look_mismatch': True}
-    m = re.fullmatch(r'(體格|意志|智識)調整值 \+(\d+) 以上', text)
-    if m:   # 調整值 = (屬性 − 10) ÷ 2 無條件捨去（CHARACTER 建角）：+N 以上就是屬性 ≥ 10 + 2N
-        n = int(m.group(2))
-        return 'assume', ({'kind': 'attr', 'attr': ATTR_OF[m.group(1)], 'min': 10 + 2 * n, 'text': text},
-                          f'「{text}」：條件 attr 比的是屬性值，調整值 +{n} 換成屬性 {10 + 2 * n}（調整值 = (屬性 − 10) ÷ 2 無條件捨去，CHARACTER 第 3 節）')
+    m = re.fullmatch(r'(體格|意志|智識) (\d+) 以上', text)   # DOC-NL-1 T1：條件 attr 比的是屬性值
+    if m:
+        return 'cond', {'kind': 'attr', 'attr': ATTR_OF[m.group(1)], 'min': int(m.group(2)), 'text': text}
     m = re.fullmatch(r'豔名在任一區 (\d+) 以上', text)
     if m:
         return 'cond', {'kind': 'fame', 'key': 'any', 'min': int(m.group(1)), 'text': text}
     m = re.fullmatch(r'穿著(.+)風格', text)
     if m and m.group(1) in items.STYLE:
         return 'cond', {'kind': 'style', 'tag': items.STYLE[m.group(1)][0], 'text': text}
-    if text == '穿著虛擬主播風格（戴著 SKIN）':
-        vt = items.STYLE['虛擬主播'][0]
-        return 'assume', ({'kind': 'any', 'of': [{'kind': 'style', 'tag': vt}, {'kind': 'skin_style', 'tag': vt}], 'text': text},
-                          '「穿著虛擬主播風格（戴著 SKIN）」：風格 vtuber 是從 SKIN 來的（LEWD_SYSTEM 第 2 節），條件 style 讀穿在身上的衣物、skin_style 讀內海的 SKIN；兩個都收，任何一個成立就算')
+    m = re.fullmatch(r'在內海戴著(.+)風格的 SKIN', text)   # DOC-NL-1 T5：條件 skin_style 讀內海的 SKIN
+    if m and m.group(1) in items.STYLE:
+        return 'cond', {'kind': 'skin_style', 'tag': items.STYLE[m.group(1)][0], 'text': text}
     if text in ('自己有手臂義體', '有手臂義體'):
         return 'cond', {'kind': 'cyber', 'slot': 'arm', 'min': 1, 'text': text}
     if text == '自己有獸化改造':
         return 'cond', {'kind': 'beast', 'text': text}
-    if text == '自己的外觀有豐滿的詞條':
-        return 'assume', ({'kind': 'look', 'field': 'build', 'value': '豐滿', 'text': text},
-                          '「豐滿的詞條」：建角的外觀欄位裡叫豐滿的只有體型 build（CHARACTER 第 1 節；另有身材帶「豐腴」與胸圍 body.bust_size），取體型')
-    if text == '身上有三個以上的義體部位':
-        return 'assume', ({'kind': 'cyber', 'min': 3, 'text': text},
-                          '「三個以上的義體部位」：條件 cyber 數的是身上的義體件數，一件佔一個部位，取 min: 3（不分部位）')
+    if text == '自己的體型是豐滿':   # DOC-NL-1 T2：CHARACTER 第 1 節體型六種之一
+        return 'cond', {'kind': 'look', 'field': 'build', 'value': '豐滿', 'text': text}
+    if text == '身上裝著三件以上的義體（橋也算一件）':   # DOC-NL-1 T3、NL1-5：條件 cyber 數 cyberOf（含橋）
+        return 'cond', {'kind': 'cyber', 'min': 3, 'text': text}
+    m = re.search(r'（設計圖 tags 有 `([a-z_]+)`）$', text)   # DOC-NL-1 T6：ITEMS 3.1 設計圖的 tags
+    if m and text.startswith(('自己有', '有')):
+        return 'cond', {'kind': 'cyber', 'tag': m.group(1), 'text': text}
     if text == '內海化身多出的觸手':
         return 'cond', {'kind': 'avatar', 'part': 'tentacle', 'text': text}
     if text == '在內海用化身':
         return 'cond', {'kind': 'avatar', 'layer': 'net', 'text': text}
     if text == '觸手道具':
         return 'cond', {'kind': 'has_item', 'tag': 'tg_tentacle', 'text': text}
-    if text == '要帶著束具（繩、束帶、磁鎖）':
-        return 'assume', ({'kind': 'has_item', 'tag': 'bondage_gear', 'text': text},
-                          '「束具」：ITEMS 7.3 節一的十二件與同步環帶 bondage_gear 標籤（items.py item_tags）；`restraint` 是戰鬥的束帶與鎖橋器，不用')
-    if text == '要帶著催情的藥或香氛噴霧（道具）':
-        return 'assume', ({'kind': 'has_item', 'tag': 'tg_drug', 'text': text},
-                          '「催情的藥或香氛」：ITEMS 7.3 節十「藥與香氛」七件帶 tg_drug 標籤（items.py item_tags）')
-    if text == '身上帶著魔法少女的服裝':
-        return 'assume', ({'kind': 'has_item', 'tag': 'magical_girl', 'text': text},
-                          '「魔法少女的服裝」：只有道具「閃亮亮」帶 magical_girl 標籤；服裝本身（wear_*_magical_girl_*）沒有標籤，has_item 找不到')
-    if text == '自己有觸手類的義體':
-        return 'none', ('no-key', '「自己有觸手類的義體」：設計圖（blueprint）沒有 tags，條件 cyber 的 tag 沒有可對的字；這一支不寫，其他支照寫')
-    if text == '有變形類的改造':
-        return 'none', ('no-key', '「變形類的改造」：設計圖（blueprint）沒有 tags，條件 cyber 的 tag 沒有可對的字；這一支不寫，其他支照寫')
+    m = re.match(r'(?:要帶著|身上帶著)一件.*?帶 `([a-z0-9_]+)` 標籤的道具', text)   # DOC-NL-1 T4：條件 has_item 的 tag
+    if m:
+        if m.group(1) not in item_tag_names():
+            return 'none', ('no-key', f'「{text[:40]}」：標籤 `{m.group(1)}` 不在物品標籤的名單（items.py item_tags：collar、remote、bondage_gear、chastity、傾向標籤 tg_*、風格 id），這一支不寫')
+        return 'cond', {'kind': 'has_item', 'tag': m.group(1), 'text': text}
     if text == '背包裡另外帶著一件服裝':
-        return 'none', ('no-key', '「背包裡另外帶著一件服裝」：服裝沒有物品標籤，條件 has_item 只收 id 與 tag，寫不出「任何一件服裝」；整條不寫')
+        return 'none', ('no-key', '「背包裡另外帶著一件服裝」：服裝沒有物品標籤，條件 has_item 只收 id 與 tag，寫不出「任何一件服裝」；整條不寫（M7-skill-mech-a 補「任何服裝」，IMP-28 IP2）')
     return None, None
 
 
@@ -570,7 +569,12 @@ def convert_link(nm: str, r: dict, extra: dict | None, link_covers: list, posn: 
     # 沒讀的句子（說明、旁註）
     for x in sents:
         if x not in (use_s, link_s):
-            note_left.append(x)
+            if '補充規則 6' in x:   # DOC-NL-1 T8：「用的時候看對象」是場景的 needs，引擎缺條件（NL1-3，M7-skill-mech-a），先記 residual
+                note_left.append(f'{x}（用的時候看對象：場景的 needs，引擎缺對應的場景條件，等 M7-skill-mech-a 補了再寫 needs；先不寫）')
+            elif x.startswith('對方有義體部位時'):   # 冰涼的手：用的那一半是部位，不是 needs（NIGHT_LESSONS 補充規則 6）
+                note_left.append(f'{x}（是部位，不是 needs；義體部位沒有固定 id，見下一條）')
+            else:
+                note_left.append(x)
     if info.get('cyber'):
         note_left.append('部位欄寫「對方的義體部位」：義體部位的 id 由義體（cyberware）給，沒有固定的 id，不寫進 their_part')
     # 深
@@ -578,7 +582,7 @@ def convert_link(nm: str, r: dict, extra: dict | None, link_covers: list, posn: 
     for w in why:
         note_left.append(f'深：{w}')
     if info.get('any_two'):
-        note_left.append('部位欄寫「對方任兩個部位」：their_part 寫體位一覽的八個部位 id（口、左右手、胸、前、後、腿足、加裝），`double: true` 是容量（同一個部位可以再接一條，用一次一條）；「一次兩條」要 M7-small-2 的 `double: { same_part: true }`，欄位表收了之後轉換器自動改寫（_double_true）')
+        note_left.append('部位欄寫「對方任兩個部位」：their_part 寫體位一覽的八個部位 id（口、左右手、胸、前、後、腿足、加裝），寫 `double: { same_part: true }`：一次兩條連接，同一條觸手（M7-small-2；欄位表沒有 same_part 時 _double_true 退回 true）')
     e: dict = {'id': sid, 'name': nm}
     if r['branch']:
         e['branch'] = r['branch']
@@ -612,6 +616,7 @@ def convert(dice_array: bool = True) -> dict:
     tags = _tag_ids()
     posn = _position_names()
     extras = d.get('link_extras', {})
+    ext = _extension_rows()
     by_name = {sk['name']: sk for sk in d['skills']}
     entries, src, un = [], {}, []
     drifts: list = []
@@ -692,6 +697,14 @@ def convert(dice_array: bool = True) -> dict:
                     prob('id-mismatch', nm, f'dict.outside 的 id「{ox["id"]}」和技能表的 id 欄「{sid}」不一樣', True)
                     continue
                 e['outside'] = copy.deepcopy(ox['outside'])
+                xr = ext.get(nm)
+                if xr is not None and xr['cells_n'] is not None:   # T9：延伸表份量欄開頭的格數
+                    if 'cells' in e['outside'] and e['outside']['cells'] != xr['cells_n']:
+                        prob('field-mismatch', nm, f'dict.outside 寫 cells {e["outside"]["cells"]}，延伸表份量欄開頭是 {xr["cells_n"]}', True)
+                        continue
+                    e['outside']['cells'] = xr['cells_n']
+                elif xr is not None:
+                    prob('residual', nm, f'延伸表份量欄「{xr["cells"][:30]}」開頭不是「N 格」，outside.cells 不寫', False)
             sch = schema.check_entry(schema.load_schema('night_skill'), e)
             if sch:
                 for p in sch:
@@ -742,7 +755,6 @@ def convert(dice_array: bool = True) -> dict:
         src[sid] = {'doc': f'{DOC}' + (f'；{SPEC}' if ex is not None else ''), 'section': section + ('；第 12 節 AUD-S7' if ex is not None else '（連接）'), 'line': r['line']}
     # 延伸（IMP-28 IN9）：「延伸」表的十列，每一列在 dict 的 outside（寫得出）或 outside_gaps（引擎寫不出）剛好一處
     gaps = d.get('outside_gaps', {})
-    ext = _extension_rows()
     for nm, x in ext.items():
         r = rows.get(nm)
         if r is None:

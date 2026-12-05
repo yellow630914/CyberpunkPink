@@ -590,6 +590,26 @@ def resolve_ditto(row: Row, last: dict) -> None:
             last[key] = v
 
 
+# 義體設計圖的 `tags`（DOC-NL-1 T11、NL1-2；ITEMS 3.1 表下「設計圖的 `tags`」）：寫在說明欄的尾巴，寫法同 `scene_parts`：`tags`：`["beast"]`。
+# 字彙只有三個（beast 獸化、tentacle 觸手類、morph 變形類）；別的字照收，但記 dict-miss 讓人看到（不改、不丟）。
+BLUEPRINT_TAGS = ('beast', 'tentacle', 'morph')
+
+
+def blueprint_tags(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
+    m = re.search(r'tags[`\s]*[：:][`\s]*\[([^\]]*)\]', text)
+    if not m:
+        return []
+    out: list[str] = []
+    for w in re.findall(r'["“]([^"”]+)["”]', m.group(1)):
+        w = w.strip()
+        if w and w not in out:
+            out.append(w)
+    for w in out:
+        if w not in BLUEPRINT_TAGS:
+            c.u('blueprint', eid, 'dict-miss', row.line, w, f'設計圖 tags 的字「{w}」不在 ITEMS 3.1 定義的三個字（{"、".join(BLUEPRINT_TAGS)}）裡；照寫進 tags')
+    return out
+
+
 def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
     sec = sec_no(row.h3)
     if row.h2 and sec_no(row.h2) in ('12', '13'):
@@ -697,6 +717,9 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
             if sc is not None:
                 e['sink_cost'] = sc
             e['_raw']['基礎'] = txt(row.get('基礎', '備註'))
+            bt = blueprint_tags(c, eid, row, txt(row.get('基礎', '備註')))   # DOC-NL-1 T11（IMP-29）：說明欄尾巴的 `tags`：["beast"]
+            if bt:
+                e['tags'] = bt
         for k in ('基礎', '大小', '另外', '備註', '成品', '授權'):
             if row.get(k) and k not in e['_raw'] and k in ('基礎', '成品'):
                 e['_raw'][k] = txt(row.get(k))
@@ -1612,7 +1635,7 @@ ROLE_ID = {'A': 'a', 'B': 'b', 'C': 'c', 'D': 'd'}
 # 部位 id：NIGHT_LESSONS 體位一覽下面「部位 id」那一條（口 mouth、左手 hand_l、右手 hand_r、胸 chest、前 front、後 back、腿足 legs、加裝 addon）；
 # 表上寫「手」是兩手都可以（hand_l、hand_r 各一條連接）。
 PART_ID = {'口': ['mouth'], '手': ['hand_l', 'hand_r'], '左手': ['hand_l'], '右手': ['hand_r'], '胸': ['chest'], '前': ['front'], '後': ['back'],
-           '腿足': ['legs'], '加裝': ['addon'], '尾': ['tail'], '觸手': ['tentacle_1']}
+           '腿足': ['legs'], '加裝': ['addon'], '尾': ['tail'], '觸手': ['tentacle']}
 DEFAULT_DRIFT = 3   # 體位一覽開頭：上位每回合主動權 +3（另寫的除外）
 
 

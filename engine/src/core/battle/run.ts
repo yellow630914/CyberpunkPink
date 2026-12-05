@@ -16,11 +16,11 @@ import { clone } from '../util/clone'
 import { hullInitProblems, hullPatchProblems } from '../state/coreChanges'
 import { BattleBlocked } from './act'
 import { amount, runEffects } from './effects'
-import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hostileSide, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
+import { SIDE_NAME, afterglowFull, coverAt, coverBaseLevel, coverLevel, coverOf, currentUnit, cutKey, distance, hostileSide, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleEffectNumbers, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
 import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusSave, StatusTriggerOn, StatusTurnStart, StatusUntil } from './rules'
 import { IGNORE_GUARD, isAreaStrike, targetBlocks } from './targeting'
-import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_BREAK_ATTACK, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stackMult, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
+import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, OUT_AS_ALLOWED, OVERLOADS, OVERLOAD_ROUND, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_BREAK_ATTACK, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stackMult, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
 
@@ -86,6 +86,15 @@ export interface AttackOpts {
   coverShift?: number
   /** 這一擊對遮蔽的倍率至少算多少 */
   coverMultMin?: number
+  /**
+   * 這一擊對遮蔽的倍率再乘幾倍（M7-skill-mech-a K2，破冰的「打防火牆節點時遮蔽倍率 ×2」）：先取武器的倍率與 coverMultMin 大的那個，再乘它。沒寫是 1
+   */
+  coverMultX?: number
+  /**
+   * 這一擊的優勢與劣勢（M7-skill-mech-a K4，dev/adr/0058 第二節）：正的是擲兩次 d20 取高，負的是取低；和修正 hit_adv（攻擊的人）、hit_adv_against（被打的人）加起來看正負，
+   * 抵銷成 0 就只擲一次。給了 natural（已經擲好的骰面）時不看
+   */
+  adv?: number
   /** 這一擊不傷遮蔽 */
   noCoverDamage?: boolean
   /** 花彈匣幾格（預設 1）；0 是不耗彈 */
@@ -153,6 +162,10 @@ export interface AttackResult {
    * attack.after 的 target 是 to。效果的 ctx.last 記下它（BattleEffectLast.swap），同一串後面 who: target 的效果改落在 to 身上
    */
   guard?: { from: string; to: string }
+  /** 這一擊讓目標過載了（M7-skill-mech-a K10：傷害結算的這一段裡他的過載次數多了；被機體吃下、昏過去的那一次也算）。效果的 last.overloaded 讀它 */
+  overloaded?: boolean
+  /** 這一擊的命中擲了兩次（M7-skill-mech-a K4）：兩個骰面，natural 是取的那一個 */
+  rolls?: [number, number]
 }
 
 /** run.damage 的選項（攻擊帶過來的，與效果直接打的） */
@@ -204,6 +217,11 @@ export interface StatusOpts {
    * 疊層時換成這一次的；這一次沒給就留著原本的。有它的這一筆算持續傷害（dot），免疫 immune:dot 也照它擋
    */
   dose?: NonNullable<BattleStatus['dose']>
+  /**
+   * 改打的目標（M7-skill-mech-a K5，傀儡）：狀態帶 hijack 時，帶著的人下一次單點攻擊改打這個人（單位 id；記成 BattleStatus.aim）。
+   * 疊層時換成這一次的；沒給就留著原本的
+   */
+  aim?: string
 }
 
 /** run.implantStatus 的選項（dev/adr/0015 第三節）。 */
@@ -500,7 +518,12 @@ export class BattleRun implements BattleView {
   hitChance(attacker: BattleUnit, target: BattleUnit, w: BattleWeapon | undefined = wielded(attacker), o: AttackOpts = {}): number {
     if (!w) return 0
     const need = this.evadeOf(target, attacker, { coverShift: o.coverShift, extra: o.evade }).total - sum(this.hitParts(attacker, target, w, o))
-    return clamp((21 - need) * 5, 5, 95)
+    const p = clamp((21 - need) * 5, 5, 95)
+    // 優勢與劣勢（M7-skill-mech-a K4）：兩次取高是 1 −（1 − p）²，取低是 p²（四捨五入到整數，再夾 5～95）
+    const adv = this.advOf(attacker, target, w, o)
+    if (adv === 0) return p
+    const q = p / 100
+    return clamp(Math.round((adv > 0 ? 1 - (1 - q) * (1 - q) : q * q) * 100), 5, 95)
   }
 
   // ---- 花費 ----
@@ -547,6 +570,12 @@ export class BattleRun implements BattleView {
     const spend = o.spend ?? 1
     if (w.mag && spend > 0) w.mag.now = Math.max(0, w.mag.now - spend)
     const opts: AttackOpts = { ...o, tags: [...(o.tags ?? [])] }
+    // 改打（M7-skill-mech-a K5，傀儡）：帶著 hijack 狀態的人這一次單點攻擊改打狀態的 aim（可以是他自己的隊友）；用掉一層
+    const hijacked = this.hijackOf(attacker, target, opts.tags)
+    if (hijacked) target = hijacked
+    // 被瞄準的人（M7-skill-mech-a K3）：護衛改打之前的那一個。「到下一次被攻擊」的狀態看他，先記下這一擊之前就帶著的
+    const aimedUnit = target
+    const attackedHeld = aimedUnit.statuses.filter((st) => st.until.at === 'attacked')
     // 花 2 格以上彈匣的一擊（連射、掃射）帶 burst：反應、修正、掛點都看得到（M7-DD3，GD3）
     if (w.mag && spend >= 2 && !opts.tags!.includes(BURST_TAG)) opts.tags!.push(BURST_TAG)
     // redirect 第一個設的算數：設過之後，後面的處理函式再寫不會蓋掉它
@@ -583,7 +612,15 @@ export class BattleRun implements BattleView {
     const tags = aimed ? [...opts.tags!, 'aimed'] : opts.tags!
     const parts = this.hitParts(attacker, target, w, opts)
     const ev = this.evadeOf(target, attacker, { coverShift: opts.coverShift, extra: opts.evade })
-    const natural = opts.natural ?? this.d20()
+    // 優勢與劣勢（M7-skill-mech-a K4）：只看正負；給了 natural 的不看。只有正負不是 0 才多擲一顆，原本的骰序不變
+    const adv = opts.natural === undefined ? this.advOf(attacker, target, w, opts) : 0
+    let rolls: [number, number] | undefined
+    let natural: number
+    if (opts.natural !== undefined) natural = opts.natural
+    else if (adv !== 0) {
+      rolls = [this.d20(), this.d20()]
+      natural = adv > 0 ? Math.max(...rolls) : Math.min(...rolls)
+    } else natural = this.d20()
     const total = natural + sum(parts)
     // 自然 20 一定命中，自然 1 一定失手
     const hit = natural === 20 || (natural !== 1 && total >= ev.total)
@@ -617,12 +654,16 @@ export class BattleRun implements BattleView {
     const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? (w.traits.includes('melee') ? '攻擊' : '射擊')} ${unitTag(target)}：`
     // 被護衛改打時，命中、落空那一拍帶 guard（原本的目標；M7-small-1，UI-BATTLE-TOKEN-2 的 UT2-1 (b)）：介面不必照前後兩拍接起來
     const ids = { attacker: attacker.id, target: target.id, weapon: w.class, ...(guarded ? { guard: guarded.id } : {}) }
-    let result: AttackResult = { ...none, hit, crit, natural, total, evade: ev.total, raw: hit ? raw : 0, wound, ...(guarded ? { guard: { from: guarded.id, to: target.id } } : {}) }
+    let result: AttackResult = { ...none, hit, crit, natural, total, evade: ev.total, raw: hit ? raw : 0, wound, ...(guarded ? { guard: { from: guarded.id, to: target.id } } : {}), ...(rolls ? { rolls } : {}) }
+    // 擲兩次的一擊（M7-skill-mech-a K4）：命中、落空那一拍帶 rolls 與 adv（正是優勢、負是劣勢）
+    const advData = rolls ? { rolls, adv: adv > 0 ? 1 : -1 } : {}
+    // 這一擊讓目標過載了嗎（M7-skill-mech-a K10）：傷害結算前後比他的過載次數
+    const overloadsBefore = target.uses[OVERLOADS] ?? 0
     if (!hit) {
       const blocked = natural !== 1 && ev.cover > 0 && total >= ev.total - ev.cover
-      this.say(`${head}${natural === 1 ? '自然 1，失手。' : blocked ? `被${this.mode.coverWord}擋下。` : '沒打中。'}`, 'miss', { ...ids, natural, blocked }, attacker, roll)
+      this.say(`${head}${natural === 1 ? '自然 1，失手。' : blocked ? `被${this.mode.coverWord}擋下。` : '沒打中。'}`, 'miss', { ...ids, natural, blocked, ...advData }, attacker, roll)
     } else {
-      this.say(`${head}${natural === 20 ? '自然 20！' : crit ? '要害！' : '命中。'}`, crit ? 'crit' : 'hit', { ...ids, natural }, attacker, roll)
+      this.say(`${head}${natural === 20 ? '自然 20！' : crit ? '要害！' : '命中。'}`, crit ? 'crit' : 'hit', { ...ids, natural, ...advData }, attacker, roll)
       if (negated) {
         this.say(`${unitTag(target)} 擋下了這一擊，沒有受到傷害。`, 'damage', { target: target.id, type: opts.type ?? w.type, amount: 0, negated: true }, attacker)
         result = { ...result, negated: true }
@@ -637,8 +678,9 @@ export class BattleRun implements BattleView {
       }
     }
     // 任何攻擊都會傷到目標那一格的遮蔽，不管有沒有打中人：這一擊的傷害骰 × 武器的遮蔽倍率
-    const mult = Math.max(w.coverMult, opts.coverMultMin ?? 0)
+    const mult = Math.max(w.coverMult, opts.coverMultMin ?? 0) * (opts.coverMultX ?? 1)
     if (!opts.noCoverDamage && mult > 0 && target.slot >= 1) this.hurtCover(target.side, target.slot, rolled * mult, attacker)
+    if ((target.uses[OVERLOADS] ?? 0) > overloadsBefore) result = { ...result, overloaded: true }
     // 推與拉（霰彈把人往後推一格、電擊鞭把人拉近一格）
     if (hit && !target.out && result.dealt > 0) {
       if (w.traits.includes('push')) this.shift(target, +1, attacker)
@@ -646,7 +688,48 @@ export class BattleRun implements BattleView {
     }
     this.endAttackStatuses(attacker)
     this.k.battle.emit('attack.after', { run: this, attacker, target, weapon: w, opts, result })
+    // 沒打中之後（M7-skill-mech-a K3）：被打的人身上狀態的 on_missed（看錯人囉的反擊）；被護衛改打的那一擊，被瞄準的人沒有被打，不算
+    if (!hit && !guarded && !this.over && !this.gone(attacker)) this.statusReact(target, 'missed', attacker, opts.tags)
+    // 「到下一次被攻擊」的狀態（until: next_attacked）：這一擊之前就帶著的用掉一層
+    this.endAttackedStatuses(aimedUnit, attacker, attackedHeld)
     return result
+  }
+
+  /**
+   * 「到下一次被攻擊」（until: next_attacked；M7-skill-mech-a K3）：held 是這一擊之前就帶著的，打他的是敵人（hostileSide）才用掉一層。
+   * 反應的一擊（tags 帶 reaction）也算被攻擊（鏡像擋的就是「下一次」）。
+   */
+  private endAttackedStatuses(u: BattleUnit, by: BattleUnit, held: readonly BattleStatus[]): void {
+    if (!held.length || u.side !== hostileSide(by)) return
+    for (const st of held) if (u.statuses.includes(st) && st.until.at === 'attacked') this.expireStatus(u, st.id, !!u.out, 1)
+  }
+
+  /**
+   * 這一擊的優勢與劣勢的淨值（M7-skill-mech-a K4）：AttackOpts.adv ＋ 攻擊的人的 hit_adv ＋ 被打的人的 hit_adv_against。
+   * 只用正負：正的擲兩次取高、負的取低、0 照常
+   */
+  advOf(attacker: BattleUnit, target: BattleUnit, w: BattleWeapon, o: AttackOpts = {}): number {
+    const tags = o.tags ?? []
+    return (o.adv ?? 0) + sum(this.mods('hit_adv', attacker, target, w, tags)) + sum(this.mods('hit_adv_against', target, attacker, w, tags))
+  }
+
+  /**
+   * 改打（M7-skill-mech-a K5，傀儡；dev/adr/0058 第三節）：attacker 身上第一筆帶 hijack、有 aim 的狀態，aim 還在場上、不是攻擊的人自己、也不是原本的目標，
+   * 這一擊是單點（不是範圍）、不是反應的一擊、目標不是替身：改打 aim，記一拍「某某的攻擊被改了目標」，用掉那一筆的一層（最後一層算到期）。不改回傳 undefined
+   */
+  private hijackOf(attacker: BattleUnit, target: BattleUnit, tags: readonly string[] | undefined): BattleUnit | undefined {
+    if (this.isStandIn(attacker) || isAreaStrike(tags) || tags?.includes('reaction')) return undefined
+    for (const st of attacker.statuses) {
+      const rule = statusRuleOf(this.k.content, st.id)
+      if (!rule?.hijack || !st.aim) continue
+      const to = this.battle.units[st.aim]
+      if (!to || to.out || to.slot < 1 || to.id === attacker.id || to.id === target.id) continue
+      const by = st.by ? this.battle.units[st.by] : undefined
+      this.say(`${unitTag(attacker)} 的攻擊被${by ? ` ${unitTag(by)} ` : ''}改了目標：改打 ${unitTag(to)}。`, 'status', { target: attacker.id, status: st.id, hijack: to.id, from: target.id, ...(by ? { by: by.id } : {}) }, by)
+      this.expireStatus(attacker, st.id, false, 1)
+      return to
+    }
+    return undefined
   }
 
   /**
@@ -864,6 +947,8 @@ export class BattleRun implements BattleView {
    * 實際扣到東西（dealt > 0）就發 damage.taken；扣到的是生命或感載，結算之後拿掉這一筆之前就帶著的 until: next_hit_taken 狀態（endHitStatuses）。
    */
   damage(target: BattleUnit, raw: number, typeId: DamageType, by?: BattleUnit, o: DamageOpts = {}): { dealt: number; track: AttackResult['track'] } {
+    // 受傷之前（M7-skill-mech-a，dev/adr/0058 第五節）：反應與修正改這一下的原始量（開震動：快感的那一下 −8；媚態：你造成的快感傷害 +1d6）
+    raw = this.beforeHit(target, raw, typeId, by, o.tags)
     // 「被命中一次就用掉」：先記下這一筆之前就帶著的（這一筆裡才上身的，例如傷害類型的 on_hit，不在這一次拿掉）
     const held = target.statuses.filter((s) => s.until.at === 'hit_taken').map((s) => s.id)
     // on_hit_taken（M7-DD2）也只看這一筆之前就帶著的
@@ -878,6 +963,17 @@ export class BattleRun implements BattleView {
       }
     }
     return r
+  }
+
+  /**
+   * 一下傷害打下去之前（M7-skill-mech-a）：raw 大於 0 才發 damage.before，處理函式在 out.add 加減原始量（不擲骰的反應減、擲骰的修正加），
+   * 回傳加減完的量（最少 0）。run.damage 一開頭、效果 load 帶 type 的 addLoad 各發一次
+   */
+  private beforeHit(target: BattleUnit, raw: number, type: DamageType, by: BattleUnit | undefined, tags: readonly string[] | undefined): number {
+    if (!(raw > 0) || target.out || this.isStandIn(target)) return raw
+    const out = { add: 0 }
+    this.k.battle.emit('damage.before', { run: this, target, ...(by ? { by } : {}), type, amount: raw, ...(tags?.length ? { tags: [...tags] } : {}), out })
+    return Math.max(0, raw + (Number.isFinite(out.add) ? Math.round(out.add) : 0))
   }
 
   /**
@@ -948,9 +1044,10 @@ export class BattleRun implements BattleView {
     this.say(`${unitTag(target)} 受到 ${dm} 點${type.name}傷害。`, 'damage', { target: target.id, type: typeId, amount: dm, left: target.hp.now, ...(toLoad ? { toLoad } : {}), ...(by ? { by: by.id } : {}), ...(dealtPct ? { dealt_pct: dealtPct } : {}), ...(takenPct ? { taken_pct: takenPct } : {}) }, by)
     // 生命歸零：先問有沒有人擋下（out.before）；擋下的生命拉回 1，這一拍記的剩餘生命跟著改
     const zero = target.hp.now <= 0
-    const prevented = zero && this.outPrevented(target, 'down', by)
+    const outHow = zero ? this.outAsk(target, 'down', by) : undefined
+    const prevented = zero && outHow === null
     if (prevented && this.beats[at]?.data) this.beats[at]!.data!.left = target.hp.now
-    if (zero && !prevented) this.leave(target, 'down', by)
+    if (zero && outHow) this.leave(target, outHow, by)
     else for (const s of type.onHit ?? []) if (statusRuleOf(this.k.content, s.status)) this.applyStatus(target, s.status, { ...(by ? { by } : {}), turns: s.turns, save: 'default' })
     // 換成感載的那幾點（痛覺轉譯）：還站著才加
     if (toLoad > 0 && !target.out) this.addLoad(target, toLoad, by, { exact: true, label: '痛覺轉譯' })
@@ -994,10 +1091,17 @@ export class BattleRun implements BattleView {
    * exact：不乘敏感度（回灌、重創寫死的 +10）。回傳實際加了多少。
    * status：這一下是哪個狀態造成的（load_dot 的 dose、狀態的 turn_start.load），那一拍的 data 帶 status（M7-small-1，GDD7-12 (b)）。
    */
-  addLoad(target: BattleUnit, raw: number, by?: BattleUnit, o: { exact?: boolean; label?: string; status?: string } = {}): number {
+  addLoad(target: BattleUnit, raw: number, by?: BattleUnit, o: { exact?: boolean; label?: string; status?: string; type?: DamageType; tags?: string[] } = {}): number {
     if (!target.load || target.out) return 0
+    // 效果直接打的感載（效果 load）帶了 type：和 run.damage 一樣先發 damage.before（M7-skill-mech-a）；run.damage 自己發過的不帶 type
+    if (o.type) raw = this.beforeHit(target, raw, o.type, by, o.tags)
     const taken = o.exact ? raw : raw * (0.75 + target.sensitivity / 200) * Math.max(0, 1 + sum(this.mods('load_taken_pct', target, by)) / 100)
-    const v = Math.max(0, Math.round(taken))
+    let v = Math.max(0, Math.round(taken))
+    if (!v) return 0
+    // 加上去之前（M7-skill-mech-a K17，dev/adr/0058 第五節）：處理函式可以把 out.amount 改小（應援：被接上的隊友這一下的一半由偶像承受）；只能改小、最少 0
+    const pre = { amount: v }
+    this.k.battle.emit('load.before', { run: this, target, ...(by ? { by } : {}), amount: v, ...(o.exact ? { exact: true } : {}), out: pre })
+    v = Math.max(0, Math.min(v, Math.round(Number.isFinite(pre.amount) ? pre.amount : v)))
     if (!v) return 0
     target.load.now += v
     if (by) by.uses.threat = (by.uses.threat ?? 0) + v
@@ -1035,16 +1139,20 @@ export class BattleRun implements BattleView {
   overload(target: BattleUnit, by?: BattleUnit): void {
     if (!target.load || target.out) return
     target.load.now = 0
+    // 這一場過載了幾次、最後一次是第幾回合（M7-skill-mech-a K10）：技能的 needs.overloaded、when.other_overloaded 與攻擊回報的 overloaded 讀它。熔斷器吸收、昏過去的那一次也算
+    target.uses[OVERLOADS] = (target.uses[OVERLOADS] ?? 0) + 1
+    target.uses[OVERLOAD_ROUND] = this.battle.round
     // 「到下次過載」的狀態（紙鶴的標記）：過載一發生就用掉一層（最後一層掉了才算到期），不管接下來是失去回合還是昏過去
     for (const st of [...target.statuses]) if (st.until.at === 'overload') this.expireStatus(target, st.id, false, 1)
     // 熔斷器（M4-followups-2 第 3 項）：機械式的（breaker_first）吸收這一場的第一次過載，不疊餘韻、也不會昏過去
     const absorbed = target.tags.includes(BREAKER_FIRST) && !(target.uses[BREAKER_FIRST]! > 0)
     if (target.tags.includes(BREAKER_FIRST)) target.uses[BREAKER_FIRST] = (target.uses[BREAKER_FIRST] ?? 0) + 1
     if (!absorbed && afterglowFull(target)) {
-      // 即將昏過去：有人擋下（out.before）就到此為止，感載已經歸零，其餘由處理函式自己改
-      if (this.outPrevented(target, 'burnout', by)) return
-      this.say(`${unitTag(target)} 餘韻疊滿之後再過載：昏了過去。`, 'overload', { target: target.id, layers: target.layers, down: true }, by)
-      this.leave(target, 'burnout', by)
+      // 即將昏過去：有人擋下（out.before）就到此為止，感載已經歸零，其餘由處理函式自己改；被改成別的退出方式（拔線）照那一種退出
+      const outHow = this.outAsk(target, 'burnout', by)
+      if (outHow === null) return
+      if (outHow === 'burnout') this.say(`${unitTag(target)} 餘韻疊滿之後再過載：昏了過去。`, 'overload', { target: target.id, layers: target.layers, down: true }, by)
+      this.leave(target, outHow, by)
       return
     }
     // 黑市重接的熔斷器（breaker_crude）：疊餘韻的那一次有一成的機會多疊一層（不超過承受層數；沒有這個標籤的單位不擲，骰序不變）
@@ -1111,7 +1219,9 @@ export class BattleRun implements BattleView {
    * （unit 是 u、other 是 other；other 那一邊的反應在那裡改這一次的 DC 與加值，dev/adr/0015 補記）。
    */
   save(u: BattleUnit, attr: AttrId, skill: SkillId | undefined, dc: number, label: string, extra: RollPart[] = [], tags: string[] = [], other?: BattleUnit): { ok: boolean; roll: CheckRoll } {
-    const opts = { dc, bonus: 0 }
+    // 抵抗（M7-skill-mech-a K9）：對 other 擲的檢定，other 的修正 resist 加在 DC 上（反應改 DC 之前；檢定記下的 DC 是加過的）
+    const resist = other ? sum(this.mods('resist', other, u, undefined, tags)) : 0
+    const opts = { dc: dc + resist, bonus: 0 }
     if (other) this.k.battle.emit('check.before', { run: this, unit: u, other, tags, opts })
     // 這個戰場裡屬性由別的代替的（內海：體格由意志代替；CYBERSPACE 4.1 節）照換過的算；檢定記下的也是實際用的那一個
     attr = battleAttr(this.mode, attr)
@@ -1181,7 +1291,7 @@ export class BattleRun implements BattleView {
     const kind = o.until ?? rule.until
     const of = kind.startsWith('source') ? (o.by?.id ?? target.id) : target.id
     // 他在自己的回合裡給自己的 own_turn_end：這個回合的結束不算（到他「下一個」回合結束），所以標 skip
-    const until: BattleUntil = kind === 'battle_end' ? { at: 'battle_end' } : kind === 'next_overload' ? { at: 'overload' } : kind === 'next_attack' ? { at: 'attack' } : kind === 'next_hit_taken' ? { at: 'hit_taken' }
+    const until: BattleUntil = kind === 'battle_end' ? { at: 'battle_end' } : kind === 'next_overload' ? { at: 'overload' } : kind === 'next_attack' ? { at: 'attack' } : kind === 'next_hit_taken' ? { at: 'hit_taken' } : kind === 'next_attacked' ? { at: 'attacked' }
       : { at: kind.endsWith('start') ? 'turn_start' : 'turn_end', of, turns, ...(kind === 'own_turn_end' && this.skipsOwnTurnEnd(target, o.by) ? { skip: true as const } : {}) }
     const old = max > 1 ? target.statuses.find((s) => s.id === id) : undefined
     const stacks = Math.min(max, (old ? stacksOf(old) : 0) + n)
@@ -1191,11 +1301,13 @@ export class BattleRun implements BattleView {
     // 疊層時這一層已經觸發過幾次（charges）留著，整筆換新的從頭算
     // 每回合感載（dose；M7-DD4）：這一次給的換掉原本的，沒給留著原本的；帶著它的也記給的那一刻的數字（公式照它算）
     const dose = o.dose ? { ...o.dose, ...(o.dose.tags ? { tags: [...o.dose.tags] } : {}) } : old?.dose
-    const nums = rule.onEnd || rule.onTurnStart || rule.onAttacked || rule.onHitTaken || dose ? numbersOf(o.n) : undefined
+    const nums = rule.onEnd || rule.onTurnStart || rule.onAttacked || rule.onHitTaken || rule.onMissed || dose ? numbersOf(o.n) : undefined
+    // 改打的目標（M7-skill-mech-a K5）：這一次給的換掉原本的，沒給留著原本的
+    const aim = o.aim ?? old?.aim
     const status: BattleStatus = {
       id, until, ...byData, ...(data && Object.keys(data).length ? { data } : {}), ...(stacks > 1 ? { stacks } : {}),
       ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}), ...(nums ? { n: nums } : {}), ...(old?.used ? { used: old.used } : {}),
-      ...(dose ? { dose } : {}),
+      ...(dose ? { dose } : {}), ...(aim ? { aim } : {}),
     }
     target.statuses = [...target.statuses.filter((s) => s.id !== id), status]
     if (rule.onMax && max > 1 && stacks >= max) {
@@ -1354,7 +1466,7 @@ export class BattleRun implements BattleView {
    * 不觸發：沒有打他的人、打他的是自己人（誤傷）或自己、他是替身、正在做反應（run.reacting）、這一擊帶 reaction 標籤（反應的攻擊）。
    * only 給了的話只問這幾個 id（run.damage 給的是這一筆傷害之前就帶著的）。打他的人倒下、他退出、戰鬥分出結果就停。回傳有沒有觸發任何一個
    */
-  private statusReact(target: BattleUnit, on: 'attacked' | 'hit_taken', by: BattleUnit | undefined, tags: readonly string[] | undefined, only?: readonly string[]): boolean {
+  private statusReact(target: BattleUnit, on: 'attacked' | 'hit_taken' | 'missed', by: BattleUnit | undefined, tags: readonly string[] | undefined, only?: readonly string[]): boolean {
     if (!by || by.side === target.side || this.reacting || this.isStandIn(target) || tags?.includes('reaction')) return false
     let fired = false
     for (const s of [...target.statuses]) {
@@ -1418,8 +1530,9 @@ export class BattleRun implements BattleView {
    */
   setOut(u: BattleUnit, how: string, by?: BattleUnit): boolean {
     if (u.out || this.isStandIn(u)) return false
-    if (this.outPrevented(u, how, by)) return false
-    this.leave(u, how, by)
+    const as = this.outAsk(u, how, by)
+    if (as === null) return false
+    this.leave(u, as, by)
     return true
   }
 
@@ -1460,11 +1573,26 @@ export class BattleRun implements BattleView {
 
   /** 即將退出：問 out.before 有沒有人擋下。擋下回傳 true；因為生命歸零而來的（how 是 down），生命拉回至少 1。 */
   private outPrevented(u: BattleUnit, how: string, by?: BattleUnit): boolean {
-    const out: { prevent?: boolean } = {}
+    return this.outAsk(u, how, by) === null
+  }
+
+  /**
+   * 即將退出：問 out.before。擋下（out.prevent）回傳 null（因為生命歸零而來的，生命拉回至少 1）；沒擋回傳實際的退出方式：
+   * 處理函式把 out.as 設成另一種退出方式（M7-skill-mech-a K7，還不准睡：網內倒下改成拔線 jacked_out）就照它退出，沒設是原本的 how。
+   * out.as 只收 OUT_AS_ALLOWED 裡的字（現在是 jacked_out），其餘不理
+   */
+  private outAsk(u: BattleUnit, how: string, by?: BattleUnit): string | null {
+    const out: { prevent?: boolean; as?: string } = {}
     this.k.battle.emit('out.before', { run: this, unit: u, how, ...(by ? { by } : {}), out })
-    if (!out.prevent) return false
-    if (how === 'down' && u.hp && u.hp.now < 1) u.hp.now = 1
-    return true
+    if (out.prevent) {
+      if (how === 'down' && u.hp && u.hp.now < 1) u.hp.now = 1
+      return null
+    }
+    if (out.as !== undefined && out.as !== how && (OUT_AS_ALLOWED as readonly string[]).includes(out.as)) {
+      this.say(`${unitTag(u)} 沒有${how === 'burnout' ? '昏過去' : '倒在這裡'}：${out.as === 'jacked_out' ? '他被強制斷線，回到了現實。' : '他用別的方式退出了。'}`, 'status', { target: u.id, how, as: out.as })
+      return out.as
+    }
+    return how
   }
 
   /** 退出的後半（沒有人擋下之後）：記下 out、停機、發 out 掛點、補位、看結果。 */
@@ -1952,6 +2080,13 @@ export class BattleRun implements BattleView {
     let v = Math.round(dmg)
     if (v <= 0) return
     if (!unitAt(this.battle, side, slot)) v *= this.n.emptyCoverMult
+    // 造這一格的人（M7-skill-mech-a K2；BattleCover.by）還在場上：照他的 cover_taken_pct 乘（值機 −50），最少 0
+    const builder = c.by ? this.battle.units[c.by] : undefined
+    if (builder && !builder.out) {
+      const pct = sum(this.mods('cover_taken_pct', builder, by))
+      if (pct) v = Math.max(0, Math.round(v * (100 + pct) / 100))
+      if (v <= 0) return
+    }
     c.hp -= v
     this.say(`${SIDE_NAME[side]}第 ${slot} 格的${this.mode.coverWord}受到 ${v} 點傷害。`, 'cover.hit', { side, slot, amount: v, ...(by ? { by: by.id } : {}) })
     while (c.level > 0 && c.hp <= 0) {
@@ -1960,8 +2095,9 @@ export class BattleRun implements BattleView {
       else c.hp = 0
       this.say(`${SIDE_NAME[side]}第 ${slot} 格的${this.mode.coverWord}被打成${this.mode.coverNames[c.level]}。`, 'cover.break', { side, slot, level: c.level, ...(by ? { by: by.id } : {}) }, by)
       if (c.level === 0) {
-        // 打爛了：立這一格的記號跟著拿掉（之後在同一格另外立起來的遮蔽不算原本那一個；BattleCover.tag）
+        // 打爛了：立這一格的記號跟著拿掉（之後在同一格另外立起來的遮蔽不算原本那一個；BattleCover.tag、by）
         delete c.tag
+        delete c.by
         const u = unitAt(this.battle, side, slot)
         if (u) this.exposed(u)
       }
@@ -1973,14 +2109,20 @@ export class BattleRun implements BattleView {
    * 把一格的遮蔽升幾級（最高到掩體），耐久補滿。tag（M7-gaps-core；BattleCover.tag）：帶了就寫上這是誰立的；沒帶時保留原本的
    * （工兵補一格車的掩體，車還是那台車）。升完還是暴露（levels 是 0 或負的）時不寫、並拿掉原本的：暴露的格子沒有記號。
    */
-  raiseCover(side: BattleSide, slot: number, levels = 1, max?: [number, number], tag?: string): void {
+  raiseCover(side: BattleSide, slot: number, levels = 1, max?: [number, number], tag?: string, by?: BattleUnit): void {
     const c = this.battle.cover[side][slot - 1]
     if (!c) return
     c.level = clamp(c.level + levels, 0, 2) as 0 | 1 | 2
     if (max) c.max = max
     c.hp = c.level > 0 ? this.coverMax(c, c.level as 1 | 2) : 0
-    if (c.level === 0) delete c.tag
-    else if (typeof tag === 'string' && tag) c.tag = tag
+    if (c.level === 0) {
+      delete c.tag
+      delete c.by
+    } else {
+      if (typeof tag === 'string' && tag) c.tag = tag
+      // 造的人（M7-skill-mech-a K2）：帶了才寫（值機讀它）；沒帶保留原本的
+      if (by && !this.isStandIn(by)) c.by = by.id
+    }
     this.say(`${SIDE_NAME[side]}第 ${slot} 格現在是${this.mode.coverNames[c.level]}。`, 'cover.raise', { side, slot, level: c.level })
   }
 
@@ -1993,10 +2135,32 @@ export class BattleRun implements BattleView {
     this.say(`${SIDE_NAME[side]}第 ${slot} 格的${this.mode.coverWord}被拆成${this.mode.coverNames[c.level]}。`, 'cover.break', { side, slot, level: c.level, ...(by ? { by: by.id } : {}) }, by)
     if (c.level === 0) {
       delete c.tag
+      delete c.by
       const u = unitAt(this.battle, side, slot)
       if (u) this.exposed(u)
     }
     this.compact(side)
+  }
+
+  /**
+   * 一格的遮蔽暫時升降幾級（M7-skill-mech-a K1、K2；BattleCover.shift）：levels 正的是升、負的是降，到第 round ＋ rounds − 1 回合結束時拿掉
+   * （turn.ts 的 endRound；和煙霧一樣）。算遮蔽時加在那一格本身的級數上、夾在暴露～掩體；本身的級數與耐久不動（打不破、拆不掉）。
+   * 同一格再給一次就換成這一次的。levels 是 0、rounds 不到 1、格子不在 1～4 什麼都不做。記一拍 field（data 帶 kind: shift、levels、until）
+   */
+  shiftCover(side: BattleSide, slot: number, levels: number, rounds: number, by?: BattleUnit): void {
+    const c = this.battle.cover[side][slot - 1]
+    const lv = Math.round(levels)
+    const n = Math.round(rounds)
+    if (!c || !lv || !(n >= 1)) return
+    const before = coverLevel(c)
+    c.shift = { levels: lv, until: this.battle.round + n - 1 }
+    const now = coverLevel(c)
+    const when = n === 1 ? '這一輪' : `到第 ${c.shift.until} 回合結束前`
+    this.say(`${SIDE_NAME[side]}第 ${slot} 格的${this.mode.coverWord}${lv > 0 ? `暫時升了 ${lv} 級` : '暫時失效'}（${when}）：現在算${this.mode.coverNames[now]}。`, 'field', { side, slot, kind: 'shift', levels: lv, until: c.shift.until, level: now, ...(by ? { by: by.id } : {}) }, by)
+    if (before > 0 && now === 0) {
+      const u = unitAt(this.battle, side, slot)
+      if (u) this.exposed(u)
+    }
   }
 
   /** 打不破的遮蔽（煙霧：一格暫時的半掩體，持續幾回合後自己散掉；COMBAT_SYSTEM 2.5 節）。 */
@@ -2109,7 +2273,8 @@ export class BattleRun implements BattleView {
     for (let guard = 0; guard < 8; guard++) {
       let moved = false
       for (let s = 1; s < BATTLE_SLOTS && !moved; s++) {
-        if (unitAt(this.battle, side, s) || coverLevel(coverAt(this.battle, side, s)) > 0) continue
+        // 暫時的升降不算（BattleCover.shift）：被干擾而暫時失效的格子本身還有遮蔽，不被補位吃掉
+        if (unitAt(this.battle, side, s) || coverBaseLevel(coverAt(this.battle, side, s)) > 0) continue
         const back = unitsOf(this.battle, side).filter((u) => u.slot > s)
         if (!back.length) continue
         // 被斷路的格子（run.cutSlot）出不去也進不來：這一排只要有一格被斷路，這一次就不補（整排連同遮蔽往前移會動到它）
