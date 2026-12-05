@@ -75,7 +75,7 @@ export function wearingStyles(raw: unknown): string[] {
   const out: string[] = []
   const s = raw.style
   if (typeof s === 'string') out.push(s)
-  else if (Array.isArray(s)) for (const x of s) if (typeof x === 'string') out.push(x)
+  else if (Array.isArray(s)) out.push(...s.filter((x): x is string => typeof x === 'string'))
   else if (isRecord(s) && typeof s.tag === 'string') out.push(s.tag)
   for (const f of ['all', 'any'] as const) out.push(...wearingStyles(raw[f]))
   return out.filter((x) => x.trim().length > 0)
@@ -206,6 +206,8 @@ export function installWearing(k: Kernel): void {
       if (who && !state.actors[who]) return UNKNOWN
       return describeClause(k, c as Rec)
     },
+    // 寫到的風格：核心的載入檢查對風格表（M7-small-7）
+    styles: (raw) => wearingStyles(raw),
   })
 }
 
