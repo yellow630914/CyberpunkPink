@@ -965,7 +965,11 @@ export const useEngine = defineStore('engine', () => {
   }
 
   // ---- 戰鬥（COMBAT_SYSTEM；dev/work/M1-ui-combat.md）：包住引擎的 battle*，畫面只讀這裡的東西 ----
-  const battle = computed(() => state.value.battle)
+  /**
+   * 畫面看到的戰鬥（引擎的 Game.battleShown；M7-ui-wire-3／EA）：對面藏起來的單位 hidden: true，生命、感載、機體只剩 0～100 的比例，沒有狀態、buff、姿態、監視；
+   * 對面攤開（revealed.foe）就照實。畫面讀這一份，不直接讀 state.battle。戰鬥紀錄（每一拍的擲骰與結果）照舊不過濾（FA (a)）。沒有在打是 null。
+   */
+  const battle = computed(() => { void state.value; return game.battleShown() })
   const inBattle = computed(() => state.value.battle !== null)
   const defeat = computed(() => defeatOf(state.value))
   /** 現在輪到誰、能做什麼（引擎算）；沒有在打是 null。每次呼叫都問一次引擎，所以回傳的是新的一份。 */
@@ -1205,7 +1209,13 @@ export const useEngine = defineStore('engine', () => {
     try {
       const view = game.battleView()
       const v = view ? mechView(view, unitId) : null
-      return v && (v.ready || v.active) ? v : null
+      if (!v || !(v.ready || v.active)) return null
+      // 藏起來的敵方機體：只留主砲標在哪幾格（場上看得到的瞄準），檔位、回灌、部位、停機、開艙、剩的耐久都不給（EA）
+      if (game.battleShown()?.units[unitId]?.hidden) {
+        const { gear: _g, backlash_pct: _b, left: _l, broke: _k, ...rest } = v
+        return { ...rest, gears: [], parts: { arm: [], leg: false, sensor: false, link: false }, stalled: false, open: false }
+      }
+      return v
     } catch { return null }
   }
   /** 戰鬥狀態的名字（引擎的規則表，核心自帶的失去回合與閃斷也查得到）；查不到是 undefined */
