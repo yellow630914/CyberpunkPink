@@ -5,8 +5,12 @@
 //
 // token 的算法：input 是沒有命中快取的輸入（各家服務商的 usage 在介面端已經對成這樣：OpenAI 的 prompt 扣掉 cached、Anthropic 本來就分開），
 // 所以快取命中率 = cacheRead ÷ （input + cacheRead + cacheWrite）。不看任何文字的內容。
+//
+// 每一層的命中（M7-context-features；PROMPTS 2.11、3.5 節）：紀錄帶每一層的字數（layers）時，layerHits 把整份輸入的 token 照字數比例分給每一層，
+// cacheRead 從第一層往後蓋（前綴快取：前面的層先被讀到），算出每一層的命中比例；彙整多「每局」（system＋adult＋tail）、「場景」（只算標了場景斷點的）、「每次」三個命中率（token 加權）。
+// 沒有 layers 的舊紀錄不算進這三欄。
 
-import type { AiErrorKind, AttemptLog, TaskOutcome } from '../../shell'
+import type { AiErrorKind, AttemptLog, PromptLayer, PromptLayerId, TaskOutcome } from '../../shell'
 
 /** 保留幾天（PROMPTS 2.11：保留 30 天，更早的修掉）。 */
 export const USAGE_KEEP_DAYS = 30
@@ -37,6 +41,8 @@ export interface UsageRecord {
   output: number
   cacheRead: number
   cacheWrite: number
+  /** 這一次請求每一層的字數（AttemptLog.layers；沒有是舊的紀錄） */
+  layers?: PromptLayer[]
   /** 試跑 */
   trial: boolean
   /** 這是這個任務這一次執行的最後一筆，附上整次的結果：用了退路、有夾值 */
@@ -67,10 +73,49 @@ export function usageRecordsOf(task: string, outcome: Pick<TaskOutcome, 'status'
       fallbackModel: a.fallback === true, ok: a.error === undefined || a.error.kind === 'validation' || a.error.kind === 'format' || a.error.kind === 'refusal',
       ...(a.error ? { error: a.error.kind } : {}), ms: Math.max(0, a.end - a.start),
       input: n0(a.usage?.input), output: n0(a.usage?.output), cacheRead: n0(a.usage?.cacheRead), cacheWrite: n0(a.usage?.cacheWrite),
+      ...(a.layers && a.layers.length > 0 ? { layers: a.layers.map((l) => ({ layer: l.layer, chars: l.chars, cache: l.cache })) } : {}),
       trial: o.trial === true, ...(isLast ? { last: { status: outcome.status, clamped: outcome.clamps.length > 0 } } : {}),
     }
   })
 }
+
+/** 一層的命中（layerHits）。 */
+export interface LayerHit {
+  layer: PromptLayerId
+  chars: number
+  /** 這一層標了快取斷點 */
+  cache: boolean
+  /** 分到這一層的輸入 token（整份輸入照字數比例分；小數） */
+  tokens: number
+  /** 被快取蓋到的 token */
+  covered: number
+  /** 命中比例 0～1（這一層沒有 token 是 0） */
+  hit: number
+}
+
+/** 浮點的誤差容忍：蓋到的差不到這麼多就算蓋滿。 */
+const EPS = 1e-6
+
+/**
+ * 一筆紀錄每一層的命中：整份輸入（input + cacheRead + cacheWrite）照每一層的字數比例分成每一層的 token，cacheRead 從第一層往後蓋
+ * （前綴快取：前面的層先命中），每一層回 { tokens, covered, hit }。沒有 layers（舊的紀錄）、沒有字、沒有輸入回空陣列。
+ */
+export function layerHits(r: Pick<UsageRecord, 'input' | 'cacheRead' | 'cacheWrite' | 'layers'>): LayerHit[] {
+  const layers = r.layers ?? []
+  const chars = layers.reduce((n, l) => n + Math.max(0, l.chars), 0)
+  const total = r.input + r.cacheRead + r.cacheWrite
+  if (layers.length === 0 || chars <= 0 || total <= 0) return []
+  let left = r.cacheRead
+  return layers.map((l): LayerHit => {
+    const tokens = (total * Math.max(0, l.chars)) / chars
+    const covered = left + EPS >= tokens ? tokens : Math.max(0, left)
+    left = Math.max(0, left - covered)
+    return { layer: l.layer, chars: l.chars, cache: l.cache, tokens, covered, hit: tokens > 0 ? Math.min(1, covered / tokens) : 0 }
+  })
+}
+
+/** 三個命中率用的分組：每局（system、adult、tail）、場景、每次。 */
+const GAME_LAYERS: readonly PromptLayerId[] = ['system', 'adult', 'tail']
 
 /** 修掉太舊的（預設保留 USAGE_KEEP_DAYS 天；now 是現在的毫秒）。不改傳進來的陣列。 */
 export function pruneUsage(records: readonly UsageRecord[], now: number, days = USAGE_KEEP_DAYS): UsageRecord[] {
@@ -116,6 +161,13 @@ export interface UsageTotals {
   cacheWrite: number
   /** 快取命中率：cacheRead ÷（input + cacheRead + cacheWrite）；沒有輸入是 null */
   cacheHitRate: number | null
+  /**
+   * 每一層的命中率（token 加權；只算帶 layers 的紀錄，舊的紀錄不算；沒有可算的是 null）：每局（system＋adult＋tail）、場景（只算標了場景斷點的那幾筆）、每次（其餘）。
+   * 每一層的 token 是整份輸入照字數比例分的，cacheRead 從第一層往後蓋（layerHits）。
+   */
+  hitGame: number | null
+  hitScene: number | null
+  hitRequest: number | null
   /** 失敗率：failures ÷ requests；沒有請求是 null */
   failureRate: number | null
   /** 平均與第 90 百分位的總時間（毫秒）；沒有請求是 null */
@@ -167,11 +219,16 @@ function totalsOf(list: readonly UsageRecord[], prices?: UsageQuery['prices']): 
   const real = list.filter((r) => !r.trial)
   const t: UsageTotals = {
     requests: real.length, trialRequests: list.length - real.length, retries: 0, failures: 0, failuresByKind: {},
-    input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheHitRate: null, failureRate: null, avgMs: null, p90Ms: null,
+    input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheHitRate: null, hitGame: null, hitScene: null, hitRequest: null, failureRate: null, avgMs: null, p90Ms: null,
     runs: 0, fallbackRuns: 0, clampedRuns: 0, fallbackRate: null, clampRate: null, hasTrial: list.some((r) => r.trial),
   }
   let cost = 0
+  const acc = { game: [0, 0], scene: [0, 0], request: [0, 0] } as const satisfies Record<string, [number, number]>
   for (const r of list) {
+    for (const h of layerHits(r)) {
+      const a = GAME_LAYERS.includes(h.layer) ? acc.game : h.layer === 'scene' ? (h.cache ? acc.scene : null) : acc.request
+      if (a) { (a as number[])[0]! += h.covered; (a as number[])[1]! += h.tokens }
+    }
     t.input += r.input
     t.output += r.output
     t.cacheRead += r.cacheRead
@@ -193,6 +250,9 @@ function totalsOf(list: readonly UsageRecord[], prices?: UsageQuery['prices']): 
     }
   }
   t.cacheHitRate = rate(t.cacheRead, t.input + t.cacheRead + t.cacheWrite)
+  t.hitGame = rate(acc.game[0], acc.game[1])
+  t.hitScene = rate(acc.scene[0], acc.scene[1])
+  t.hitRequest = rate(acc.request[0], acc.request[1])
   t.failureRate = rate(t.failures, t.requests)
   t.fallbackRate = rate(t.fallbackRuns, t.runs)
   t.clampRate = rate(t.clampedRuns, t.runs)
@@ -226,7 +286,7 @@ export const CACHE_HINT_RATE = 0.3
 export const CACHE_HINT_MIN_REQUESTS = 3
 
 export interface UsageHint {
-  code: 'low_cache_hit'
+  code: 'low_cache_hit' | 'low_system_hit' | 'low_scene_hit'
   task: string
   message: string
 }
@@ -253,5 +313,17 @@ export function summarizeUsage(records: readonly UsageRecord[], q: UsageQuery = 
       ? [{ code: 'low_cache_hit', task: t.key, message: `${t.key} 的快取命中率只有 ${Math.round(t.cacheHitRate * 100)}%。常見的原因：前段自訂裡放了每次都會變的變數，或前面的段落每次的內容不一樣。` }]
       : []
   ))
-  return { count: list.length, total: totalsOf(list, q.prices), byTask, bySource, byDay, hints }
+  // 每一層的提示（PROMPTS 2.11）：每局偏低是 system 在請求之間變了；場景偏低是場景常常重排（只看有標場景斷點的任務的場景欄）
+  const layerHints = byTask.flatMap((t): UsageHint[] => {
+    const out: UsageHint[] = []
+    if (t.requests < CACHE_HINT_MIN_REQUESTS) return out
+    if (t.hitGame !== null && t.hitGame < CACHE_HINT_RATE) {
+      out.push({ code: 'low_system_hit', task: t.key, message: `${t.key} 每局那幾層（system、成人、輸出格式）的快取命中率只有 ${Math.round(t.hitGame * 100)}%：system 在請求之間變了（看是不是用了每次不同的變數）。` })
+    }
+    if (t.hitScene !== null && t.hitScene < CACHE_HINT_RATE) {
+      out.push({ code: 'low_scene_hit', task: t.key, message: `${t.key} 場景層的快取命中率只有 ${Math.round(t.hitScene * 100)}%：場景常常重排（場景層太長，或換場景太頻繁）。` })
+    }
+    return out
+  })
+  return { count: list.length, total: totalsOf(list, q.prices), byTask, bySource, byDay, hints: [...hints, ...layerHints] }
 }
