@@ -20,7 +20,7 @@
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, ReportTrigger } from '../../core'
 import { ContentError, compareText, districtMods, formatAmount, isSafeInt } from '../../core'
-import { arrive, planArrive } from './arrive'
+import { arrive, blockTrigger, planArrive } from './arrive'
 import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
 import type { BlockEntry, DistrictEntry, FacilityTypeEntry } from './model'
