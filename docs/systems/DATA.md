@@ -1886,7 +1886,7 @@
 
 | 欄位 | 意思 |
 |---|---|
-| `functions` | 點進來之後的選項：`buy`、`sell`、`work`、`rest`、`heal`、`modify`、`info`、`job_board`（委託）、`train`、`travel`、`dive`（潛入內海） |
+| `functions` | 點進來之後的選項：`buy`、`sell`、`work`、`rest`、`heal`、`modify`、`info`、`job_board`（委託）、`train`、`travel`、`dive`（潛入內海）。載入檢查收字串陣列；world 的 `worldView` 把它帶給畫面（現在那一間與這一塊的每一間都有，沒寫是空的；M7-engine-followups 第二輪）。街區那一邊的店寫了 `npc` 時，fixer 的 `fixersHere` 照它找店主是哪幾位中間人（暫定） |
 | `shop` | 對應 [TRADE](TRADE.md) 第 2 節的商店種類；不賣東西的設施沒有這一欄 |
 | `jobs`、`train` | 這一種設施可以開的打工（[DOWNTIME](DOWNTIME.md) 4.1 節）與機構課程的基本功（[CORE_RULES](CORE_RULES.md) 7.5 節）；個別的店從裡面挑 |
 | `hours` | 六個時段的 id；可以依店的類別分開寫（例：正規、黑的） |

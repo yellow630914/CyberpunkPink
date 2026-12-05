@@ -11,15 +11,23 @@
     "xp": 20,
     "cells": 0,
     "use": {
-      "note": "每回合重分配 1 行"
+      "meat": {
+        "note": "每回合重分配 1 行"
+      }
     },
     "text": "每場戰鬥開始時，把和這棵樹已開的階數一樣多的點數，分到先攻、命中、迴避三項；每 1 點是先攻 +3、命中 +1 或迴避 +1，每一項最多 3 點。戰鬥中每回合可以花 1 行動點重分配一次。",
     "meat": {
       "instinct": true
     },
     "net": {
-      "pending": true,
-      "text": "開戰時分配「階數 ÷ 3（無條件進位）」點，只能分到命中或迴避，整場不能重分配。"
+      "instinct": {
+        "div": 3,
+        "only": [
+          "hit",
+          "evade"
+        ],
+        "fixed": true
+      }
     },
     "opinion": null
   },
@@ -36,7 +44,13 @@
     "xp": 20,
     "cells": 1,
     "use": {
-      "ap": 3
+      "meat": {
+        "ap": 3
+      },
+      "net": {
+        "ap": 3,
+        "weapon_ram": true
+      }
     },
     "text": "瞄準再射擊一次（花彈匣 1 格）。這一槍是瞄準過的射擊：命中 +3，可以指定部位，打出要害時擲重創（COMBAT_SYSTEM 第 6 節）。狙擊槍的一槍本來就算瞄準過，用這個技能不再多加。",
     "meat": {
@@ -46,8 +60,10 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "瞄準再用武器構裝攻擊一次（照常花 RAM）：命中 +3，打出要害時造成破損（CYBERSPACE 6.5 節）。"
+      "target": "enemy",
+      "attack": {
+        "aimed": true
+      }
     },
     "opinion": null
   },
@@ -64,8 +80,14 @@
     "xp": 20,
     "cells": 2,
     "use": {
-      "ap": 2,
-      "per_turn": 1
+      "meat": {
+        "ap": 2,
+        "per_turn": 1
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      }
     },
     "text": "和你相鄰的隊友被敵人攻擊時，在對方擲骰之前，你先朝攻擊者射擊一次（花彈匣 1 格）。這一槍命中的話，除了照常造成傷害，那次攻擊的命中再 −2。",
     "meat": {
@@ -78,8 +100,13 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次：同樣的時機下不開槍，只讓那次攻擊的命中 −1。"
+      "trigger": {
+        "on": "attacked",
+        "who": "adjacent"
+      },
+      "react": {
+        "hit": -1
+      }
     },
     "opinion": null
   },
@@ -96,7 +123,13 @@
     "xp": 20,
     "cells": 1,
     "use": {
-      "ap": 3
+      "meat": {
+        "ap": 3
+      },
+      "net": {
+        "ap": 3,
+        "ram_all_min": 2
+      }
     },
     "text": "你可以連射：彈匣容量 2 以上的武器，花掉彈匣裡剩下的全部（至少 2 格），擲一次命中，傷害骰多「花掉的格數 − 1」顆；不管有沒有打中，目標要過定力檢定（DC 10＋花掉的格數×2），失敗就被壓制（COMBAT_SYSTEM 第 5 節）。",
     "meat": {
@@ -112,8 +145,18 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "你可以超頻：花手上全部的 RAM（至少 2），每多花 1 點傷害骰多 1 顆；自帶壓制（定力對 10＋花掉的 RAM×2）。淺檔不能用。"
+      "target": "enemy",
+      "tags": [
+        "overclock"
+      ],
+      "attack": {
+        "spend": "all",
+        "dice": "spent_minus_1",
+        "suppress": {
+          "dc": "spent",
+          "skill": "composure"
+        }
+      }
     },
     "opinion": null
   },
@@ -130,9 +173,16 @@
     "xp": 20,
     "cells": 3,
     "use": {
-      "ap": 1,
-      "per_fight": 1,
-      "first_round": true
+      "meat": {
+        "ap": 1,
+        "per_fight": 1,
+        "first_round": true
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1,
+        "first_round": true
+      }
     },
     "text": "只能在戰鬥的第一回合使用。射擊一次只花 1 行動點，而且這一槍命中 +1。",
     "meat": {
@@ -142,8 +192,27 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "第一回合你的第一次攻擊命中 +1。"
+      "target": "none",
+      "do": [
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "watch_me",
+          "name": "看我的！",
+          "turns": 1,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 1,
+              "when": {
+                "first_attack": true,
+                "first_round": true
+              }
+            }
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -159,6 +228,12 @@
     "cap": 2,
     "xp": 20,
     "cells": 1,
+    "use": {
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
+    },
     "text": "你連射時可以只花彈匣 2 格，剩下的格數留在彈匣裡；傷害照花掉 2 格算，壓制的定力 DC 照花掉 3 格算（DC 16）。",
     "meat": {
       "alter": [
@@ -176,8 +251,18 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場第一次超頻之後，你回 1 點 RAM。"
+      "trigger": {
+        "on": "after",
+        "who": "foe_by_self",
+        "tag": "overclock"
+      },
+      "do": [
+        {
+          "op": "net.ram",
+          "who": "self",
+          "amount": 1
+        }
+      ]
     },
     "opinion": null
   },
@@ -207,8 +292,16 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次，要害射擊只花 2 行動點。"
+      "mods": [
+        {
+          "kind": "action_ap",
+          "to": 2,
+          "tags": [
+            "sk_gunner_aimed_shot"
+          ],
+          "per_fight": 1
+        }
+      ]
     },
     "opinion": null
   },
@@ -225,7 +318,12 @@
     "xp": 40,
     "cells": 2,
     "use": {
-      "ap": 1
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
     },
     "text": "開著時，你每回合第一次射擊命中的目標直接得到壓制，不必檢定：到他的下一回合結束前不能換位，攻擊 −2。",
     "meat": {
@@ -237,8 +335,13 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "只在第一回合：你第一次攻擊命中的目標得到壓制。"
+      "attack": {
+        "suppress": {
+          "auto": true,
+          "per_turn": 1,
+          "first_round": true
+        }
+      }
     },
     "opinion": null
   },
@@ -268,8 +371,16 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次，換構裝不花行動點。"
+      "mods": [
+        {
+          "kind": "action_ap",
+          "to": 0,
+          "tags": [
+            "net_swap"
+          ],
+          "per_fight": 1
+        }
+      ]
     },
     "opinion": null
   },
@@ -286,7 +397,13 @@
     "xp": 40,
     "cells": 2,
     "use": {
-      "ap": 1
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1,
+        "first_round": true
+      }
     },
     "text": "指定一個看得到的敵人，讓他得到標記：到你的下一回合開始前，全隊打他命中 +2。",
     "meat": {
@@ -299,8 +416,23 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "第一回合可以用：被指定的敵人到你的下一回合開始前，全隊打他命中 +1。"
+      "target": "enemy",
+      "do": [
+        {
+          "op": "buff",
+          "who": "target",
+          "id": "thats_you",
+          "name": "就是你了",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "hit_against",
+              "value": 1
+            }
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -317,7 +449,14 @@
     "xp": 40,
     "cells": 2,
     "use": {
-      "ap": 2
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
     },
     "text": "射擊一次。命中的話把目標往後推一格；不論有沒有命中，這一擊對目標那一格遮蔽的倍率至少算 ×1。",
     "meat": {
@@ -336,8 +475,18 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次，攻擊命中時把目標往後推一格。"
+      "target": "enemy",
+      "do": [
+        {
+          "op": "attack"
+        },
+        {
+          "op": "shift",
+          "dir": "push",
+          "n": 1,
+          "if": "hit"
+        }
+      ]
     },
     "opinion": null
   },
@@ -389,7 +538,14 @@
     "xp": 60,
     "cells": 3,
     "use": {
-      "ap": 2
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
     },
     "text": "射擊一次。這一擊把目標那一格的遮蔽當成低一級來算（掩體算半掩體，半掩體算暴露），而且穿甲 +1。",
     "meat": {
@@ -403,8 +559,13 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次，攻擊時把目標那一格的防火牆節點當成低一級來算。"
+      "target": "enemy",
+      "do": [
+        {
+          "op": "attack",
+          "cover_shift": 1
+        }
+      ]
     },
     "opinion": null
   },
@@ -421,7 +582,14 @@
     "xp": 60,
     "cells": 3,
     "use": {
-      "ap": 2
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
     },
     "text": "換位一次再射擊一次，兩件事一共 2 行動點。你換到的那一格，到你的下一回合開始前遮蔽高一級，最高到掩體。",
     "meat": {
@@ -450,8 +618,24 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次，換位加攻擊一共只花 2 行動點。"
+      "target": "enemy",
+      "picks": [
+        {
+          "key": "slot",
+          "label": "換到哪一格",
+          "kind": "ally_slot"
+        }
+      ],
+      "do": [
+        {
+          "op": "move",
+          "who": "self",
+          "to": "adjacent"
+        },
+        {
+          "op": "attack"
+        }
+      ]
     },
     "opinion": null
   },
@@ -468,8 +652,14 @@
     "xp": 60,
     "cells": 7,
     "use": {
-      "ap": 0,
-      "per_fight": 1
+      "meat": {
+        "ap": 0,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
     },
     "text": "你第一次進入重傷（生命值低於一半）時，立刻射擊一次，不花行動點，命中 +2。到你的下一回合結束前，重傷的 −2 不算。",
     "meat": {
@@ -510,8 +700,15 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "你第一次過載時，閃斷只讓 RAM 減半，不歸零。"
+      "trigger": {
+        "on": "overload",
+        "who": "self"
+      },
+      "react": {
+        "flash": {
+          "ram": "half"
+        }
+      }
     },
     "opinion": null
   },
@@ -547,8 +744,18 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場第一次瞄準過的攻擊命中再 +1。"
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1,
+          "tags": [
+            "aimed"
+          ],
+          "when": {
+            "first_attack": true
+          }
+        }
+      ]
     },
     "opinion": null
   },
@@ -565,7 +772,13 @@
     "xp": 60,
     "cells": 3,
     "use": {
-      "ap": 2
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      }
     },
     "text": "射擊一次，同時讓一名和你相鄰的隊友立刻換位一次，不花他的行動點。這一槍命中的話，目標得到壓制，到他的下一回合結束。",
     "meat": {
@@ -600,8 +813,27 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次，讓一名相鄰的隊友換位不花行動點。"
+      "target": "none",
+      "picks": [
+        {
+          "key": "mate",
+          "label": "讓誰換位",
+          "kind": "ally",
+          "adjacent": true
+        },
+        {
+          "key": "slot",
+          "label": "換到哪一格",
+          "kind": "ally_slot"
+        }
+      ],
+      "do": [
+        {
+          "op": "move",
+          "who": "pick:mate",
+          "to": "adjacent"
+        }
+      ]
     },
     "opinion": null
   },
@@ -618,8 +850,14 @@
     "xp": 80,
     "cells": 2.5,
     "use": {
-      "ap": 0,
-      "per_turn": 1
+      "meat": {
+        "ap": 0,
+        "per_turn": 1
+      },
+      "net": {
+        "ap": 0,
+        "per_fight": 2
+      }
     },
     "text": "每回合你第一次打出要害時，退還 1 點行動點，而且那一擊穿甲 +1。",
     "meat": {
@@ -640,8 +878,18 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "你打出要害時回 1 點 RAM，每場最多 2 次。"
+      "trigger": {
+        "on": "after",
+        "who": "foe_by_self",
+        "if": "crit"
+      },
+      "do": [
+        {
+          "op": "net.ram",
+          "who": "self",
+          "amount": 1
+        }
+      ]
     },
     "opinion": null
   },
@@ -658,7 +906,12 @@
     "xp": 80,
     "cells": 3,
     "use": {
-      "ap": 1
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
     },
     "text": "開著時，你連射或用輕機槍掃射造成的壓制，同時打到目標相鄰一格上的人，他也要過定力檢定；兩個人的 DC 都再 +2。",
     "meat": {
@@ -676,8 +929,26 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "你超頻自帶的壓制，定力檢定的 DC +1。"
+      "alter": [
+        {
+          "ability": "sk_gunner_burst",
+          "when": {
+            "stance": "sk_gunner_barrage"
+          },
+          "set": {
+            "attack.suppress.dc_bonus": 1
+          }
+        },
+        {
+          "ability": "sk_gunner_fire_wall",
+          "when": {
+            "stance": "sk_gunner_barrage"
+          },
+          "set": {
+            "attack.suppress.dc_bonus": 1
+          }
+        }
+      ]
     },
     "opinion": null
   },
@@ -694,8 +965,14 @@
     "xp": 80,
     "cells": 8,
     "use": {
-      "ap": 0,
-      "per_fight": 1
+      "meat": {
+        "ap": 0,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
     },
     "text": "從這一回合起連續三個回合，戰鬥直覺的點數 +2，每一項的上限從 3 點變成 5 點，每回合的重分配不花行動點。",
     "meat": {
@@ -725,8 +1002,23 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "從這一回合起連續三個回合，戰鬥直覺在網內的點數 +1。"
+      "target": "none",
+      "do": [
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "flow",
+          "name": "心流",
+          "turns": 3,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "instinct_points",
+              "value": 1
+            }
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -743,7 +1035,14 @@
     "xp": 80,
     "cells": 4,
     "use": {
-      "ap": 2
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
     },
     "text": "射擊一次。這一擊讓目標倒下的話，立刻用同一把槍對另一個敵人射擊一次，不花行動點（照常花彈匣）。",
     "meat": {
@@ -769,8 +1068,32 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次：攻擊讓目標倒下時，立刻再攻擊另一個敵人一次，不花行動點（照常花 RAM）。"
+      "target": "enemy",
+      "picks": [
+        {
+          "key": "next",
+          "label": "倒下之後再打誰",
+          "kind": "foe",
+          "apart": true,
+          "required": false
+        }
+      ],
+      "do": [
+        {
+          "op": "attack"
+        },
+        {
+          "op": "net.ram",
+          "who": "self",
+          "amount": -1,
+          "if": "downed"
+        },
+        {
+          "op": "attack",
+          "who": "pick:next",
+          "if": "downed"
+        }
+      ]
     },
     "opinion": null
   },
@@ -868,8 +1191,15 @@
     "xp": 100,
     "cells": 10,
     "use": {
-      "ap": 3,
-      "per_fight": 1
+      "meat": {
+        "ap": 3,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 3,
+        "per_fight": 1,
+        "ram_all_min": 2
+      }
     },
     "text": "防守的終極。連射一次，這次連射不花彈匣；壓制打到敵方整排的每一個人，各自檢定，DC 再 +2。到你的下一回合開始前，我方每一格的迴避 +1。",
     "meat": {
@@ -904,8 +1234,19 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次：超頻自帶的壓制同時打到目標和他相鄰的一格。"
+      "target": "enemy",
+      "tags": [
+        "overclock"
+      ],
+      "attack": {
+        "spend": "all",
+        "dice": "spent_minus_1",
+        "suppress": {
+          "dc": "spent",
+          "skill": "composure",
+          "area": "adjacent"
+        }
+      }
     },
     "opinion": null
   },
@@ -922,8 +1263,14 @@
     "xp": 100,
     "cells": 10,
     "use": {
-      "ap": 0,
-      "per_fight": 1
+      "meat": {
+        "ap": 0,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
     },
     "text": "改變規則的終極，**這一招動到「每回合回復的行動點」**：你的下兩個回合，每回合回復的行動點 +2；這兩個回合裡，你的每一次射擊都算瞄準過的射擊（命中 +3，可以指定部位，打出要害時擲重創），不多花行動點。效果結束時，你的感載 +10。",
     "meat": {
@@ -956,8 +1303,23 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "你的下一回合，回復的行動點 +1。"
+      "target": "none",
+      "do": [
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "bullet_time",
+          "name": "子彈時間",
+          "turns": 1,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "ap_regen",
+              "value": 1
+            }
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -991,8 +1353,12 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "你的攻擊命中 +1。"
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1
+        }
+      ]
     },
     "opinion": null
   },
@@ -1009,8 +1375,15 @@
     "xp": 100,
     "cells": 6,
     "use": {
-      "ap": 1,
-      "per_turn": 1
+      "meat": {
+        "ap": 1,
+        "per_turn": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
     },
     "text": "敵人的攻擊沒有打中你，或沒有打中和你相鄰的隊友時，你立刻朝那個敵人射擊一次（照常花彈匣），命中 +2。",
     "meat": {
@@ -1028,8 +1401,17 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次：同樣的時機下，花 1 行動點與照常的 RAM 朝那個敵人攻擊一次。"
+      "trigger": {
+        "on": "after",
+        "who": "near",
+        "if": "miss"
+      },
+      "do": [
+        {
+          "op": "attack",
+          "who": "attacker"
+        }
+      ]
     },
     "opinion": null
   },
@@ -1063,13 +1445,20 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "指揮照用，每回合最多讓 1 點。叫人改成遠端叫名冊上一名潛網者：對一個敵人丟一次快駭（照他的程式），或替我方一格補一級防火牆；每場 1 次。"
+      "command": {
+        "max": 1
+      },
+      "remote_call": {
+        "options": [
+          "hack",
+          "wall"
+        ],
+        "per_fight": 1,
+        "ap": 1,
+        "path": "netrunner"
+      }
     },
-    "opinion": {
-      "pending": true,
-      "text": "能坐編輯台。編輯點是 2＋人面的階數的一半（無條件捨去），照 OPINION 4.3b。"
-    }
+    "opinion": null
   },
   {
     "id": "sk_fixer_focus_fire",
@@ -1084,7 +1473,12 @@
     "xp": 20,
     "cells": 1,
     "use": {
-      "ap": 1
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
     },
     "text": "指定一個敵人，他被標記到你的下一回合：全隊打他命中 +2。",
     "meat": {
@@ -1097,8 +1491,14 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "同左，加值是 +1。"
+      "target": "enemy",
+      "do": [
+        {
+          "op": "status",
+          "status": "focused",
+          "until": "source_turn_start"
+        }
+      ]
     },
     "opinion": null
   },
@@ -1115,9 +1515,15 @@
     "xp": 20,
     "cells": 2,
     "use": {
-      "ap": 1,
-      "per_turn": 1,
-      "note": "1 行（上回合留下的）；每回合 1"
+      "meat": {
+        "ap": 1,
+        "per_turn": 1,
+        "note": "1 行（上回合留下的）；每回合 1"
+      },
+      "net": {
+        "ap": 1,
+        "per_turn": 1
+      }
     },
     "text": "一名隊友被攻擊、擲命中之前觸發：他這一次的迴避 +3。",
     "meat": {
@@ -1125,8 +1531,13 @@
       "evade": 3
     },
     "net": {
-      "pending": true,
-      "text": "同左，迴避 +2。"
+      "trigger": {
+        "on": "attacked",
+        "who": "ally"
+      },
+      "react": {
+        "evade": 2
+      }
     },
     "opinion": null
   },
@@ -1230,7 +1641,12 @@
     "xp": 20,
     "cells": 1,
     "use": {
-      "ap": 1
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
     },
     "text": "讓兩名相鄰的隊友交換位置，不花他們的行動點；換到的那一格有遮蔽的人，迴避 +1 到他的下一回合。",
     "meat": {
@@ -1240,8 +1656,10 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "讓兩名相鄰的隊友交換位置，不花他們的行動點。"
+      "target": "ally",
+      "free_move": {
+        "swap_adjacent_pair": true
+      }
     },
     "opinion": null
   },
@@ -1271,8 +1689,16 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "和你相鄰的隊友抵抗壓制的定力檢定 +1。"
+      "mods": [
+        {
+          "kind": "save",
+          "value": 1,
+          "who": "adjacent",
+          "tags": [
+            "resist:suppressed"
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -1289,9 +1715,15 @@
     "xp": 20,
     "cells": 1,
     "use": {
-      "ap": 1,
-      "cash": "grade*100",
-      "note": "1 行＋錢"
+      "meat": {
+        "ap": 1,
+        "cash": "grade*100",
+        "note": "1 行＋錢"
+      },
+      "net": {
+        "ap": 1,
+        "cash": "grade*300"
+      }
     },
     "text": "花等級×100 C$，叫地頭的人把彈藥送進來：一名隊友的彈匣補滿，不花他的行動點。",
     "meat": {
@@ -1304,8 +1736,67 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "三選一。花等級×300 C$ 當場買一份憑證：這一層的一道閘門不必破解。花等級×400 C$ 租一個守衛程式掛在我方一格 3 回合：同一格的隊友迴避 +2。花等級×200 C$ 讓一名隊友回填 RAM，不花他的行動點。"
+      "target": "ally_or_self",
+      "picks": [
+        {
+          "key": "how",
+          "label": "買什麼",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "choose": [
+        {
+          "key": "intel",
+          "label": "買情報",
+          "do": [
+            {
+              "op": "buff",
+              "who": "foes",
+              "id": "proxy_intel",
+              "name": "買到的情報",
+              "turns": 1,
+              "until": "own_turn_end",
+              "mods": [
+                {
+                  "kind": "hit",
+                  "value": -2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "guard",
+          "label": "租守衛程式",
+          "do": [
+            {
+              "op": "buff",
+              "who": "target",
+              "id": "proxy_guard",
+              "name": "租來的守衛程式",
+              "turns": 3,
+              "until": "source_turn_start",
+              "mods": [
+                {
+                  "kind": "evade",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "refill",
+          "label": "回填 RAM",
+          "do": [
+            {
+              "op": "net.ram",
+              "amount": 3
+            }
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -1322,7 +1813,12 @@
     "xp": 40,
     "cells": 2,
     "use": {
-      "ap": 2
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2
+      }
     },
     "text": "對一名重傷或疊著餘韻的敵人喊話，擲交涉，對 10＋他的等級×2（精英再 +2；首領不行）。成功的話他暈眩（下一回合行動點 −2）；目標是重傷的雜兵時，成功改成他投降，退出這場戰鬥。",
     "meat": {
@@ -1376,8 +1872,33 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "對一個化身或有人格的蕾絲喊話，難度同左。成功的話它被壓制到它的下一回合結束。"
+      "target": "enemy",
+      "needs": {
+        "persona": true
+      },
+      "do": [
+        {
+          "op": "check",
+          "attr": "charm",
+          "skill": "negotiate",
+          "vs": {
+            "base": 10,
+            "per_grade": 2,
+            "elite": 2,
+            "boss": 4
+          },
+          "tags": [
+            "negotiate"
+          ],
+          "label": "勸降"
+        },
+        {
+          "op": "status",
+          "status": "suppressed",
+          "until": "own_turn_end",
+          "if": "ok"
+        }
+      ]
     },
     "opinion": null
   },
@@ -1398,6 +1919,16 @@
         "favor": "small",
         "per_fight": 2,
         "note": "1 個小人情，或 1 編；每場 2 次"
+      },
+      "net": {
+        "favor": "small",
+        "per_fight": 2
+      },
+      "opinion": {
+        "edit": 1,
+        "favor": "small",
+        "either": true,
+        "per_war": 2
       }
     },
     "text": "一名隊友要被重創時觸發：改成一般的命中。",
@@ -1412,12 +1943,26 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "子網的追蹤度跨過 90（定位）時觸發：追蹤度 −10。"
+      "trigger": {
+        "on": "hit",
+        "who": "ally",
+        "if": "wound"
+      },
+      "react": {
+        "no_wound": true
+      }
     },
     "opinion": {
-      "pending": true,
-      "text": "對手用律師函、下架或降流時觸發：那個行動無效，它花的公關點照扣。"
+      "on": [
+        "foe.lawyer",
+        "foe.takedown",
+        "foe.mute"
+      ],
+      "effects": [
+        {
+          "kind": "negate"
+        }
+      ]
     }
   },
   {
@@ -1433,15 +1978,26 @@
     "xp": 40,
     "cells": 2,
     "use": {
-      "per_turn": 1,
-      "note": "1 編＋等級×300 C$；每回合 1"
+      "meat": {
+        "per_turn": 1,
+        "note": "1 編＋等級×300 C$；每回合 1"
+      },
+      "opinion": {
+        "edit": 1,
+        "cash": "grade*300",
+        "per_turn": 1
+      }
     },
     "text": "這一回合的佔領不必和自己的格子相鄰。",
     "meat": null,
     "net": null,
     "opinion": {
-      "pending": true,
-      "text": "這一回合的佔領不必和自己的格子相鄰。"
+      "effects": [
+        {
+          "kind": "free_adjacency",
+          "scope": "turn"
+        }
+      ]
     }
   },
   {
@@ -1457,15 +2013,26 @@
     "xp": 40,
     "cells": 2,
     "use": {
-      "per_turn": 1,
-      "note": "不花編輯點，花等級×200 C$；每回合 1"
+      "meat": {
+        "per_turn": 1,
+        "note": "不花編輯點，花等級×200 C$；每回合 1"
+      },
+      "opinion": {
+        "edit": 0,
+        "cash": "grade*200",
+        "per_turn": 1
+      }
     },
     "text": "花錢買推播：聲量 +2。",
     "meat": null,
     "net": null,
     "opinion": {
-      "pending": true,
-      "text": "花錢買推播：聲量 +2。"
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 2
+        }
+      ]
     }
   },
   {
@@ -1523,6 +2090,16 @@
         "cash": "grade*500",
         "per_fight": 1,
         "note": "2 行＋等級×500 C$，或 1 編＋同樣的錢；每場 1"
+      },
+      "net": {
+        "ap": 2,
+        "cash": "grade*500",
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 1,
+        "cash": "grade*500",
+        "per_war": 1
       }
     },
     "text": "一名雜兵或精英收了錢，失去下一回合；首領不行。",
@@ -1541,12 +2118,28 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "一個守衛程式或一隻雜兵蕾絲失去下一回合。"
+      "target": "enemy",
+      "needs": {
+        "rank": [
+          "minion"
+        ],
+        "tag": "lace"
+      },
+      "do": [
+        {
+          "op": "status",
+          "status": "lose_turn"
+        }
+      ]
     },
     "opinion": {
-      "pending": true,
-      "text": "收買對手的人：對手下一回合的公關點 −2。"
+      "effects": [
+        {
+          "kind": "foe_pr",
+          "amount": -2,
+          "scope": "next"
+        }
+      ]
     }
   },
   {
@@ -1562,10 +2155,17 @@
     "xp": 60,
     "cells": 7,
     "use": {
-      "ap": 0,
-      "favor": "mid",
-      "per_fight": 1,
-      "note": "1 個中人情；每場 1"
+      "meat": {
+        "ap": 0,
+        "favor": "mid",
+        "per_fight": 1,
+        "note": "1 個中人情；每場 1"
+      },
+      "net": {
+        "ap": 0,
+        "favor": "mid",
+        "per_fight": 1
+      }
     },
     "text": "一名隊友被制伏時觸發：叫來的人剪斷束帶，制伏解除，他留在原來那一格。全隊倒下時，戰敗事件多一個選項「被贖回」：付等級×1,000 C$，跳過事件的內容，委託照戰敗處理。",
     "meat": {
@@ -1585,8 +2185,17 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "一名隊友被釘住時觸發：釘子拆掉，他回到戰鬥。"
+      "trigger": {
+        "on": "out_before",
+        "who": "ally"
+      },
+      "react": {
+        "prevent": {
+          "how": [
+            "pinned"
+          ]
+        }
+      }
     },
     "opinion": null
   },
@@ -1657,7 +2266,12 @@
     "xp": 60,
     "cells": 3,
     "use": {
-      "ap": 1
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
     },
     "text": "指定一個敵人，到你的下一回合為止：全隊打他命中 +2，傷害多 1d3。",
     "meat": {
@@ -1688,8 +2302,31 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "指定一個敵人，到你的下一回合為止：全隊打他命中 +1，傷害多 1d3。"
+      "target": "enemy",
+      "do": [
+        {
+          "op": "status",
+          "status": "focused",
+          "until": "source_turn_start"
+        },
+        {
+          "op": "buff",
+          "who": "allies",
+          "id": "hit_him",
+          "name": "打他打他！",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "damage_roll",
+              "value": "1d3",
+              "when": {
+                "other_status": "focused"
+              }
+            }
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -1718,8 +2355,12 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "叫人的每場次數 +1。"
+      "mods": [
+        {
+          "kind": "remote_uses",
+          "value": 1
+        }
+      ]
     },
     "opinion": null
   },
@@ -1736,8 +2377,18 @@
     "xp": 80,
     "cells": 8,
     "use": {
-      "ap": 2,
-      "per_fight": 1
+      "meat": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 2,
+        "per_war": 1
+      }
     },
     "text": "名冊上一名有空的人在下一回合開始時進到我方一個空格，當我方的單位打到戰鬥結束，照他自己的資料，由玩家操縱；不算叫人的次數。沒有空格時，改成他支援三次（照叫人的選項）。",
     "meat": {
@@ -1755,12 +2406,44 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "遠端叫進一名名冊上的潛網者，進到我方一個空格，當我方的化身打 3 回合。"
+      "picks": [
+        {
+          "key": "bench",
+          "label": "叫進哪一位",
+          "kind": "bench",
+          "path": "netrunner"
+        }
+      ],
+      "do": [
+        {
+          "op": "call_in"
+        }
+      ]
     },
     "opinion": {
-      "pending": true,
-      "text": "名冊上一名記者或主播這場戰役每回合替你發一則稿：聲量 +1。"
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 1
+        },
+        {
+          "kind": "mark",
+          "key": "reporter",
+          "scope": "war"
+        }
+      ],
+      "reacts": [
+        {
+          "on": "turn.start",
+          "if_mark": "reporter",
+          "effects": [
+            {
+              "kind": "voice",
+              "amount": 1
+            }
+          ]
+        }
+      ]
     }
   },
   {
@@ -1776,7 +2459,12 @@
     "xp": 80,
     "cells": 3,
     "use": {
-      "ap": 1
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
     },
     "text": "開著時，你的每一名隊友迴避 +1。",
     "meat": {
@@ -1789,8 +2477,13 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "開著時，和你相鄰的隊友迴避 +1。"
+      "mods": [
+        {
+          "kind": "evade",
+          "value": 1,
+          "who": "adjacent"
+        }
+      ]
     },
     "opinion": null
   },
@@ -1810,6 +2503,12 @@
       "meat": {
         "ap": 1,
         "note": "1 行，或 2 編"
+      },
+      "net": {
+        "ap": 1
+      },
+      "opinion": {
+        "edit": 2
       }
     },
     "text": "把我方兩個人的先攻對調；被換到前面的那個人馬上行動，並拿回 1 點行動點。",
@@ -1832,12 +2531,31 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "把我方兩個人的先攻對調。"
+      "target": "ally_or_self",
+      "picks": [
+        {
+          "key": "with",
+          "label": "和誰對調",
+          "kind": "ally",
+          "apart": true
+        }
+      ],
+      "do": [
+        {
+          "op": "order",
+          "with": "with",
+          "act_next": true
+        }
+      ]
     },
     "opinion": {
-      "pending": true,
-      "text": "花 2 編：這一回合多佔一格，第二次佔領的那一格防守 −1。"
+      "effects": [
+        {
+          "kind": "capture_extra",
+          "n": 1,
+          "def": -1
+        }
+      ]
     }
   },
   {
@@ -1872,8 +2590,19 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "叫人的選項多一種：替一名隊友排 8 點感載。"
+      "alter": [
+        {
+          "ability": "sk_fixer_face",
+          "set": {
+            "remote_call.options": [
+              "hack",
+              "wall",
+              "vent"
+            ],
+            "remote_call.vent": 8
+          }
+        }
+      ]
     },
     "opinion": null
   },
@@ -1893,6 +2622,12 @@
       "meat": {
         "ap": 2,
         "note": "2 行，或 1 編"
+      },
+      "net": {
+        "ap": 2
+      },
+      "opinion": {
+        "edit": 1
       }
     },
     "text": "對一名精英或首領喊話，擲交涉，對 10＋他的等級×2（精英再 +2、首領再 +4）。成功的話他被壓制並被標記，到他的下一回合結束。",
@@ -1931,12 +2666,46 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "對一個化身或有人格的蕾絲喊話，難度同左。成功的話它被壓制到它的下一回合結束。"
+      "target": "enemy",
+      "needs": {
+        "persona": true
+      },
+      "do": [
+        {
+          "op": "check",
+          "attr": "charm",
+          "skill": "negotiate",
+          "vs": {
+            "base": 10,
+            "per_grade": 2,
+            "elite": 2,
+            "boss": 4
+          },
+          "tags": [
+            "negotiate"
+          ],
+          "label": "有話好好說"
+        },
+        {
+          "op": "status",
+          "status": "suppressed",
+          "until": "own_turn_end",
+          "if": "ok"
+        }
+      ]
     },
     "opinion": {
-      "pending": true,
-      "text": "花 1 編：對手下一回合的公關點 −1，風向 +1。"
+      "effects": [
+        {
+          "kind": "foe_pr",
+          "amount": -1,
+          "scope": "next"
+        },
+        {
+          "kind": "wind",
+          "amount": 1
+        }
+      ]
     }
   },
   {
@@ -1956,6 +2725,14 @@
         "ap": 2,
         "per_fight": 1,
         "note": "2 行，或 2 編；每場 1"
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 2,
+        "per_war": 1
       }
     },
     "text": "**這是動「每回合回復的行動點」的終極**：這一回合你的每一名隊友多回 1 點行動點，下一次攻擊命中 +1。",
@@ -1983,12 +2760,22 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "你的每一名隊友拿回 1 點行動點。"
+      "target": "none",
+      "do": [
+        {
+          "op": "ap",
+          "who": "others",
+          "amount": 1
+        }
+      ]
     },
     "opinion": {
-      "pending": true,
-      "text": "花 2 編：名冊上的人一起發聲，聲量 +4。"
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 4
+        }
+      ]
     }
   },
   {
@@ -2008,6 +2795,14 @@
         "ap": 1,
         "per_fight": 1,
         "note": "1 行，或 2 編；每場 1"
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 2,
+        "per_war": 1
       }
     },
     "text": "到你的下一回合開始前：你和隊友迴避 +2，打在你們身上的重創改成一般的命中；你的每一名隊友排 4 點感載。",
@@ -2039,12 +2834,37 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "你的每一名隊友排 8 點感載；到你的下一回合開始前，你們過載時不閃斷。"
+      "target": "none",
+      "do": [
+        {
+          "op": "vent",
+          "who": "others",
+          "amount": 8
+        },
+        {
+          "op": "buff",
+          "who": "allies",
+          "id": "hold_the_line",
+          "name": "護盤",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "no_flash",
+              "value": 1
+            }
+          ]
+        }
+      ]
     },
     "opinion": {
-      "pending": true,
-      "text": "花 2 編：你所有的格子在這一回合與下一回合都不能被搶。"
+      "effects": [
+        {
+          "kind": "guard",
+          "cells": "all",
+          "rounds": 2
+        }
+      ]
     }
   },
   {
@@ -2066,6 +2886,17 @@
         "per_commission": 1,
         "first_round": true,
         "note": "1 個大人情；每件委託 1；不花行動點與編輯點"
+      },
+      "net": {
+        "ap": 0,
+        "favor": "big",
+        "per_commission": 1,
+        "first_round": true
+      },
+      "opinion": {
+        "edit": 0,
+        "favor": "big",
+        "per_war": 1
       }
     },
     "text": "開戰時用：敵方一名精英或兩名雜兵沒收到命令，失去第一回合。",
@@ -2149,12 +2980,108 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "這一層所有的閘門當成你持有憑證；追蹤度 −15。"
+      "target": "none",
+      "picks": [
+        {
+          "key": "a",
+          "label": "第一個目標",
+          "kind": "foe"
+        },
+        {
+          "key": "b",
+          "label": "第二個目標（兩個雜兵時）",
+          "kind": "foe",
+          "required": false
+        },
+        {
+          "key": "who",
+          "label": "誰接到斷訊",
+          "kind": "choice"
+        }
+      ],
+      "choose": [
+        {
+          "key": "elite",
+          "label": "一名精英",
+          "do": [
+            {
+              "op": "branch",
+              "who": "pick:a",
+              "needs": {
+                "rank": [
+                  "elite"
+                ],
+                "tag": "lace"
+              },
+              "do": [
+                {
+                  "op": "status",
+                  "status": "lose_turn"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "minions",
+          "label": "兩名雜兵",
+          "do": [
+            {
+              "op": "branch",
+              "who": "pick:a",
+              "needs": {
+                "rank": [
+                  "minion"
+                ],
+                "tag": "lace"
+              },
+              "do": [
+                {
+                  "op": "status",
+                  "status": "lose_turn"
+                }
+              ]
+            },
+            {
+              "op": "branch",
+              "who": "pick:b",
+              "needs": {
+                "rank": [
+                  "minion"
+                ],
+                "tag": "lace"
+              },
+              "do": [
+                {
+                  "op": "status",
+                  "status": "lose_turn"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": -15
+        }
+      ]
     },
     "opinion": {
-      "pending": true,
-      "text": "戰役開始時你就佔著任一格，不必相鄰，不扣聲量；對手第一回合的公關點 −2。"
+      "when": "round <= 1",
+      "effects": [
+        {
+          "kind": "take",
+          "cells": "pick",
+          "if": "empty"
+        },
+        {
+          "kind": "foe_pr",
+          "amount": -2,
+          "scope": "next"
+        }
+      ]
     }
   },
   {
@@ -2170,7 +3097,12 @@
     "xp": 100,
     "cells": 3.5,
     "use": {
-      "ap": 1
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
     },
     "text": "開著時，指揮每回合能讓的行動點上限 +1；拿到你行動點的隊友，這一回合命中 +1、迴避 +1。",
     "meat": {
@@ -2201,8 +3133,22 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "開著時，拿到你行動點的隊友這一回合命中 +1。"
+      "on_give_ap": [
+        {
+          "op": "buff",
+          "who": "target",
+          "id": "command",
+          "name": "號令",
+          "turns": 1,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 1
+            }
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -2235,12 +3181,20 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "叫人的每場次數 +1。"
+      "mods": [
+        {
+          "kind": "remote_uses",
+          "value": 1
+        }
+      ]
     },
     "opinion": {
-      "pending": true,
-      "text": "每回合的編輯點上限 +1。"
+      "mods": [
+        {
+          "kind": "ep_cap",
+          "amount": 1
+        }
+      ]
     }
   }
 ]

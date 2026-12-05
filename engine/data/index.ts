@@ -208,8 +208,8 @@ export const SOURCES: Record<string, string> = {
   enemy: 'ENEMY_ROSTER 第一到第五部分（現實的制式兵種）；ENEMIES 1.5、1.6 節',
   encounter: 'dev/work/M1-data-enemies.md（基準，M2 換成委託模板與二十九種戰敗事件）',
   defeat_event: 'dev/work/M1-data-enemies.md（基準，M2 換成委託模板與二十九種戰敗事件）',
-  path: 'SKILL_TREES 槍手、掮客；SKILLS 1.3、1.9、1.10 節',
-  ability: 'SKILL_TREES 槍手、掮客；SKILLS 1.3、1.9、1.10 節',
+  path: 'SKILL_TREES 槍手、掮客；SKILLS 1.3、1.9、1.10 節；M7-skill-net-data：共鳴槍手 3、4、掮客 2（tags_any）、4（輿論 opinion.mods）照 SKILL_TREES 與 dev/work/skill-gaps.md、engine/tests/fixtures/skills/gunner.ts、broker.ts，其餘待引擎補接口的保留 pending',
+  ability: 'SKILL_TREES 槍手、掮客；SKILLS 1.3、1.9、1.10 節；M7-skill-net-data（dev/work/M7-skill-net-data.md）：槍手、掮客的內海欄（SKILL_TREES 各技能的「內海」欄）與掮客的輿論欄（「輿論」欄）照 engine/tests/fixtures/skills/gunner.ts、broker.ts 搬入（M3-skill-net-a/b、M5-skill-opinion-b 逐筆翻好的），擋、代理、全城欠我三筆內海欄照 dev/work/skill-gaps.md 最後一節（使用者 2026-12-05 裁決）',
   special_map: 'DATA 9.3 節（小辦公室樣本）、COMMISSION_MAPS 第 1、2 節（小辦公室）與第 8 節、1.6 節樣本（俱樂部）；C 的 cells 照第 2、8 節的控制區表補',
   // ---- M2 的規則表（dev/work/M2-data-rules.md）----
   event_rule: 'EVENTS 3.4 節（每回合一件擋住的加兩則通知；城裡每天 8 件）、3.5 節（最近 6 件、×0.35）、第 7 節（設定的樣子）',

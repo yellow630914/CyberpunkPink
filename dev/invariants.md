@@ -2437,3 +2437,40 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1817 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
 | 1818 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
 | 1819 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
+
+## M7-engine-followups 第二輪（M7 各批回報要引擎補的查詢：指南的紀錄、待處理清單、搭車途中換目的地與車上能做的事、設施種類與中間人的店、屬性來源、夥伴的好感、借來的甲板與開門、監視器清單、共用的睡一覺、地圖生成的出口、插圖的場景、填表的窄版放行、試跑的狀態；dev/work/M7-engine-followups.md 上半與細單 -feature、-ui；dev/adr/0030；UI 3.3、3.6、3.14；DISTRICTS 1.2.1）
+
+不變式號碼 1820～1840（保留到 1849）。1823、1840 的測試在 `tests/pending/`，細單 M7-engine-followups-feature 做完時搬到 `tests/features/`，並改這裡的路徑。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1820 | **指南的紀錄在存檔**：選填欄位 `state.guides = { got, seen }`（不升存檔版本，舊存檔沒有等於空的）；變更 `guide` 的 id 要合 `GUIDE_ID_RE`、mark 只有 got、seen，套用是冪等的；`guideLog` 讀出來是乾淨的，看過的一定也收過 | UI 3.6；dev/adr/0030 第一節 | `engine/tests/shell/M7-engine-followups-r2.test.ts`「不變式 1820」 |
+| 1821 | **`Game.markGuide` 寫一份 system 報告 `guide.mark`**：不算回合、不推進時間與亂數、不進回退；第一次回 true、記過或 id 不合格回 false，mark 不對丟錯；鏈在跑時先留著（`guides()` 已經看得到），鏈結束才寫；回退一步、撤退到快照、重來都保留指南紀錄；讀檔與開新局把留著的丟掉 | UI 3.6；dev/adr/0030 第一節 | `engine/tests/shell/M7-engine-followups-r2.test.ts`「不變式 1821」 |
+| 1822 | **待處理清單 `pending.list`**：核心收每個功能的回答；格式不對的列丟掉並在探針記 `pending.bad`，同一個 id 只留第一個，不是陣列的回答整個略過；排序是擋路的在前、期限早的在前、沒有期限的最後，同時的照功能再照 id；補上 owner；唯讀；`Game.pendingList()` 是同一份 | UI 3.3；dev/adr/0030 第二節 | `engine/tests/shell/M7-engine-followups-r2.test.ts`「不變式 1822」 |
+| 1823 | **各功能回答待處理清單**：bills（欠繳、副本裡還沒結的週一）、contract（sent、doing 的指令，期限是 deadline）、defeat（等著選的戰敗，擋路）、director（開著的事件視窗擋路、排隊的擋住型事件）、fixer（做完等入帳、指名委託）、roster（名冊上的人受傷或被抓）；回答只讀 | UI 3.3；dev/work/M7-engine-followups-feature.md 第一節 | `engine/tests/pending/M7-engine-followups-feature.test.ts`「不變式 1823」 |
+| 1824 | **搭車途中換目的地**：`setDest` 只改這一趟的 dest（報告 `transit.dest`、變更 `transit.trip`），不花時間、不付錢、不擲骰；`destBlock` 照順序回第一個原因：沒在搭車、沒有這一站、已經過了（照方向開不到）、就是現在這一站、和原本一樣；null 是不選目的地 | DISTRICTS 1.2.1；dev/adr/0030 第六節 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1824」 |
+| 1825 | **車上能做的事 `rideUses`**：順序是 transit 自己的（月台上等車、車上坐一站，再來下車、換目的地）、車上能做的主動行動（`RIDE_ACTION_KINDS` 有登記的，原因照活動放行 `chain:free_action`）、別的功能回答 `transit.ride_uses` 的；格式不對、id 重複的丟掉，owner 是回答的功能；沒在搭車是空陣列 | DISTRICTS 1.2.1；UI 3.14；dev/adr/0030 第六節 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1825」 |
+| 1826 | **設施種類的功能清單與中間人的店**：worldView 的現在那一間與這一塊的每一間都帶 `functions`（facility_type 的，沒寫是空的），現在那一間帶 `npc`；`fixersHere` 回這一間的店主是哪幾位中間人（沒寫街區的、或寫的就是這一塊的），肯不肯見你同 board 的判定 | DATA 12；dev/adr/0030 第七節 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1826」 |
+| 1827 | **mech 從功能入口匯出 `servicesHere`**；沒有整備的地方是空的 | dev/work/M7-engine-followups.md 第 5 項 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1827」 |
+| 1828 | **屬性來源 `k.stats.attrBreakdown`**：回 `{ base, parts, raw, value, capped }`；0 的來源不列；value 等於 effectiveAttr（夾在 1～24），capped 是有沒有被夾；角色不在丟錯 | dev/work/M7-engine-followups.md 第 6 項；dev/adr/0030 | `engine/tests/core/M7-engine-followups-r2.test.ts`「不變式 1828」 |
+| 1829 | **夥伴這一班的好感**：`partnerGain`、`shopPartnerGain` 今天還沒陪過、有親密度量表時是一次的量（常數 1），今天陪過或沒有親密度是 0；`PartnerView`、`ShopPartnerView` 帶 `gain` 與 `affinity` | M7-plan §9.16；dev/adr/0030 第七節 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1829」 |
+| 1830 | **借來的甲板不能自己卸**：被帶的人卸借來的那一件，`removeBlock` 回和 `installBlock` 同一句；自己的甲板照舊 | NETRUNNING 第 3 節；dev/work/M7-engine-followups.md 第 8 項 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1830」 |
+| 1831 | **`unlockBlock`**：照順序回第一個原因（方式不對、不在地圖上、不是上鎖的門、不在旁邊、沒鑰匙也沒控制那一區、駭開沒有人會主控），可以是 null；`unlock` 先問它，兩者的原因一樣 | dev/work/M7-engine-followups.md 第 8 項 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1831」 |
+| 1832 | **監視器清單 `cameras`**：這張圖的每一支 S 都列：id、名字、位置、所在區與名字、看過沒、已迴圈、已接管、`block`（同 loopBlock）；迴圈之後 looped 是 true、block 是已經迴圈的那一句 | dev/work/M7-engine-followups.md 第 9 項 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1832」 |
+| 1833 | **共用的睡一覺**：`sleepGate` 照登記的順序回 `rest.sleep_gate` 的第一句（空白、不回答的略過），都沒擋是 null；`sleepChanges` 是這一週睡了幾次的計數加一（睡下去那一刻所在的週），加上 `rest.done`（sleep，帶 spot 與 minutes）的回答；格式不對丟錯 | DOWNTIME 第 2 節；M7-plan §9.12 AS；dev/adr/0030 第三節 | `engine/tests/core/M7-engine-followups-r2.test.ts`「不變式 1833」 |
+| 1834 | **營地睡也算睡**：在營地睡過，rest 記上次睡醒的時間、喘口氣次數歸零，之後在別處睡被間隔擋住；在別處睡過，營地的 campBlock 也被同一個間隔擋住；營地自己的 `camp_gap_hours` 照舊 | SITES 第 15 節；dev/adr/0030 第三節 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1834」 |
+| 1835 | **地圖生成的出口可以是樓梯**：出口種類不是標記（`exitIsMarker` 為 false）時只照種類找，版面上剛好一個、在最遠的節點；標記的出口照舊照名字找；`genSpecProblems` 擋「不是標記的出口種類同時寫在 places」 | SITES 第 11 節；dev/adr/0030 第七節 | `engine/tests/core/M7-engine-followups-r2.test.ts`「不變式 1835」 |
+| 1836 | **`Game.images.scenesOf(reportId)`**：列出那一則紀錄的每一張插圖（鍵、n、目前那一版、版數），照 n 排；別的紀錄的不算；報告不在是空陣列 | M7-plan §9.11；dev/work/M7-engine-followups.md 第 12 項 | `engine/tests/shell/M7-engine-followups-r2.test.ts`「不變式 1836」 |
+| 1837 | **填表的窄版放行**：`FormDef.numbers` 可以是路徑樣式的清單（`*` 剛好一段、結尾 `**` 是那一段之下全部、`{ref}` 換成那一格）；`define` 擋壞的樣式；寫回時放行範圍裡的數字可以變，範圍外的一變整份丟掉（`form.reject` 的 reason 是 numbers，列出路徑） | dev/adr/0027；dev/adr/0030 第四節 | `engine/tests/core/M7-engine-followups-r2.test.ts`「不變式 1837」 |
+| 1838 | **npc_news 只放行這個人的 npc_news 那一格**：表的 numbers 是 `['actors.{ref}.ext.npc_news.**']`，不是 true | AI_TASKS 3.19；dev/adr/0030 第四節 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1838」 |
+| 1839 | **試跑用那一步開始時的狀態**：最近的輸入帶著那一步開始時的狀態（還沒有這一次的報告；同一條鏈的步驟共用一份）；`preview`、`runAs` 給了 state 就讀它；`runTrial` 對最近的輸入自動用 `stepStateOf`，和原本那次的提示詞一樣 | PROMPTS 2.8；dev/adr/0030 第五節 | `engine/tests/shell/M7-engine-followups-r2.test.ts`「不變式 1839」；`engine/tests/studio/M7-studio-trial.test.ts` |
+| 1840 | **各功能回答車上能做的事**：gear（整理背包）、media（看帶子）、live（開直播）、director（看窗外：輕軌與渡輪的車上做得到，其他線帶原因）；id 用 `<功能>.` 開頭；回答只讀 | DISTRICTS 1.2.1；dev/work/M7-engine-followups-feature.md 第二節 | `engine/tests/pending/M7-engine-followups-feature.test.ts`「不變式 1840」 |
+| 1841 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
+| 1842 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
+| 1843 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
+| 1844 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
+| 1845 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
+| 1846 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
+| 1847 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
+| 1848 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
+| 1849 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |

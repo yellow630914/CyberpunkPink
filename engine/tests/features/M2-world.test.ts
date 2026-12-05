@@ -498,9 +498,9 @@ describe('對外：worldView、cityGraph', () => {
     expect(v.facility).toBeNull()
     expect(v.exits).toEqual([{ marker: 'E2', at: [13, 2], to: 'b_tower', toName: '塔下', toDistrict: 'd_hive', toKind: 'block', arrive: 'E1', closed: null }])
     expect(v.facilities).toEqual([
-      { marker: 'F1', at: [1, 1], name: '後巷診所', type: 'fac_clinic', typeName: '診所', open: true, reason: null },
-      { marker: 'F2', at: [6, 1], name: '中段的小攤', type: 'fac_stall', typeName: '攤販', open: true, reason: null },
-      { marker: 'F3', at: [12, 1], name: '霓虹酒吧', type: 'fac_bar', typeName: '酒吧', open: false, reason: '現在沒有開。' },
+      { marker: 'F1', at: [1, 1], name: '後巷診所', type: 'fac_clinic', typeName: '診所', functions: [], open: true, reason: null },
+      { marker: 'F2', at: [6, 1], name: '中段的小攤', type: 'fac_stall', typeName: '攤販', functions: [], open: true, reason: null },
+      { marker: 'F3', at: [12, 1], name: '霓虹酒吧', type: 'fac_bar', typeName: '酒吧', functions: [], open: false, reason: '現在沒有開。' },
     ])
     expect(v.steps).toBe(0)
     expect(v.visited).toEqual(['b_market'])
@@ -510,7 +510,7 @@ describe('對外：worldView、cityGraph', () => {
     const g = world()
     expect(worldView(g.k, g.state)).toMatchObject({ district: null, block: null, facility: null, exits: [], facilities: [] })
     go(g, 'b_market', 'F1')
-    expect(worldView(g.k, g.state).facility).toEqual({ marker: 'F1', name: '後巷診所', type: 'fac_clinic', typeName: '診所' })
+    expect(worldView(g.k, g.state).facility).toEqual({ marker: 'F1', name: '後巷診所', type: 'fac_clinic', typeName: '診所', functions: [] })
     go(g, 'b_gate', 'E1')
     expect(worldView(g.k, g.state).exits.map((e) => [e.to, e.toDistrict, e.toKind])).toEqual([['b_tower', 'd_hive', 'block'], ['b_yard', 'd_rust', 'block']])
   })

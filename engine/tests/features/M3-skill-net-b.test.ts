@@ -586,7 +586,7 @@ describe('掮客：指揮在內海每回合最多 1 點、遠端叫人', () => {
     expect(featureMods(a.run([2]), a.a(2), 'damage_roll', [], a.f(2)).map((p) => p.value)).toEqual([2])
   })
 
-  it('勸降／有話好好說：只對有人格的；成功壓制到它的下一回合結束；擋（追蹤度跨過門檻的反應）寫不出來、沒有行動', () => {
+  it('勸降／有話好好說：只對有人格的；成功壓制到它的下一回合結束；擋是反應，不在行動圈裡', () => {
     const ids = [FACE, F('focus_fire'), F('watch_out'), F('prep'), F('talk_down'), F('block'), F('proxy'), F('buy_space'), F('big_picture'), F('intel_net'), F('black_market'), F('lets_talk')]
     const a = arena(setup([broker(ids)], [pinkElite(), lace()]))
     turnTo(a, 'a1')
@@ -594,6 +594,60 @@ describe('掮客：指揮在內海每回合最多 1 點、遠端叫人', () => {
     doAct(a, 'a1', { action: F('talk_down'), target: { unit: 'f1' } }, [20])
     expect(statusIds(a.f(1))).toContain('suppressed')
     expect(ringIds(a)).not.toContain(F('block'))
+  })
+
+  it('擋（2026-12-05 改設計）：隊友要被破損（內海的重創）時改成一般的命中；內海裡不破損，花 1 個小人情；每場 2 次，第三次擋不下', () => {
+    const pools = { ram: { now: 4, max: 4, regen: 2 }, favor_small: { now: 3, max: 3, regen: 0 } }
+    const hitMate = (a: Arena, who = 2): { breaks: number; hit: boolean } => {
+      const run = a.run(Array(300).fill(20))
+      run.attack(a.f(1), a.a(who))
+      run.settle()
+      return { breaks: run.beats.filter((b) => b.tag === 'break').length, hit: run.beats.some((b) => b.tag === 'hit' || b.tag === 'crit') }
+    }
+    // 對照：沒有擋，同樣的一擊讓隊友破損（沒有構裝可以破損的人改成傷害骰少 1 顆）
+    const none = arena(setup([broker([FACE]), mate(2)], [elite()]))
+    expect(hitMate(none)).toEqual({ breaks: 1, hit: true })
+    expect((none.a(2).ext.net as Rec).dice_loss ?? (none.a(2).ext.net as Rec).broken).toBeTruthy()
+    // 有擋：照樣命中、不破損（沒有 break 拍、沒有 dice_loss、broken 還是空的）；花 1 個小人情
+    const a = arena(setup([broker([FACE, F('focus_fire'), F('watch_out'), F('block')], { pools }), mate(2), mate(3), mate(4)], [elite()]))
+    expect(hitMate(a)).toEqual({ breaks: 0, hit: true })
+    expect((a.a(2).ext.net as Rec).dice_loss).toBeUndefined()
+    expect((a.a(2).ext.net as Rec).broken).toEqual([])
+    expect(a.a(1).pools.favor_small!.now).toBe(2)
+    expect(hitMate(a, 3)).toEqual({ breaks: 0, hit: true })
+    expect(a.a(1).pools.favor_small!.now).toBe(1)
+    // 每場 2 次：第三次擋不下，隊友照樣破損，人情也不再扣
+    expect(hitMate(a, 4).breaks).toBe(1)
+    expect(a.a(1).pools.favor_small!.now).toBe(1)
+    // 沒有小人情的擋也擋不下
+    const dry = arena(setup([broker([FACE, F('focus_fire'), F('watch_out'), F('block')], { pools: { ...pools, favor_small: { now: 0, max: 3, regen: 0 } } }), mate(2)], [elite()]))
+    expect(hitMate(dry).breaks).toBe(1)
+  })
+
+  it('代理（2026-12-05 改設計）：三選一，統一花等級×300 C$；買情報＝敵方在他們的下一個回合命中 −2（狀態攤開那一半沒有效果可寫）、租守衛程式＝同一格的隊友迴避 +2 三回合、回填 RAM＋3', () => {
+    const ids = [FACE, F('focus_fire'), F('watch_out'), F('prep'), F('proxy')]
+    const mk = () => arena(setup([broker(ids, { pools: { ram: { now: 1, max: 8, regen: 2 }, cash: { now: 2000, max: 99999, regen: 0 } } }), mate(2)], [lace(), lace()]))
+    const first = mk()
+    turnTo(first, 'a1')
+    expect(opt(first, F('proxy'))!.picks.find((p) => p.key === 'how')!.options.map((o) => o.value)).toEqual(['intel', 'guard', 'refill'])
+    const a = mk()
+    turnTo(a, 'a1')
+    doAct(a, 'a1', { action: F('proxy'), target: { unit: 'a2' }, pick: { how: 'intel' } })
+    expect(buffIds(a.f(1))).toEqual(['proxy_intel'])
+    expect(buffIds(a.f(2))).toEqual(['proxy_intel'])
+    expect(buffIds(a.a(1))).toEqual([])
+    expect(modsOf(a, 'hit', 'f1')).toBe(-2)
+    const b = mk()
+    turnTo(b, 'a1')
+    const evade0 = modsOf(b, 'evade', 'a2')
+    doAct(b, 'a1', { action: F('proxy'), target: { unit: 'a2' }, pick: { how: 'guard' } })
+    expect(buffIds(b.a(2))).toEqual(['proxy_guard'])
+    expect(modsOf(b, 'evade', 'a2') - evade0).toBe(2)
+    const c = mk()
+    turnTo(c, 'a1')
+    const ram = c.a(1).pools.ram!.now
+    doAct(c, 'a1', { action: F('proxy'), target: { unit: 'a1' }, pick: { how: 'refill' } })
+    expect(c.a(1).pools.ram!.now).toBe(ram + 3)
   })
 
   it('保釋：隊友要被釘住時擋下（1 個中人情，每場 1 次）；第二次擋不下', () => {
@@ -622,7 +676,7 @@ describe('掮客：指揮在內海每回合最多 1 點、遠端叫人', () => {
     expect(statusIds(b.a(2))).toContain('flash')
   })
 
-  it('總攻令、布陣／共鳴 3（相鄰隊友迴避 +1）、全城欠我（追蹤度 −15）、大局、增援（只列帶 netrunner 路數的候補）', () => {
+  it('總攻令、布陣／共鳴 3（相鄰隊友迴避 +1）、全城欠我（蕾絲失去第一回合、追蹤度 −15）、大局、增援（只列帶 netrunner 路數的候補）', () => {
     const ids = [FACE, F('focus_fire'), F('watch_out'), F('prep'), F('talk_down'), F('proxy'), F('buy_space'), F('black_market'), F('bribe'), F('intel_net'), F('hit_him'), F('dispatch_net'),
       F('reinforce'), F('formation'), F('big_picture'), F('all_out'), F('city_owes_me'), F('block'), F('bail')]
     const a = arena(setup([broker(ids, { pools: { ram: { now: 4, max: 4, regen: 2 }, favor_big: { now: 1, max: 1, regen: 0 } } }), needy(2), mate(3)], [lace()]), { state: rosterState(), extra: [ROSTER] })
@@ -631,8 +685,9 @@ describe('掮客：指揮在內海每回合最多 1 點、遠端叫人', () => {
     expect(a.a(2).ap.now).toBe(1)
     expect(a.a(3).ap.now).toBe(a.a(3).ap.max)
     const t0 = trace(a)
-    doAct(a, 'a1', { action: F('city_owes_me') })
+    doAct(a, 'a1', { action: F('city_owes_me'), pick: { who: 'minions', a: 'f1' } })
     expect(trace(a)).toBe(t0 - 15)
+    expect(statusIds(a.f(1))).toContain('lose_turn')
     // 相鄰隊友的迴避：共鳴 3（相鄰 +1）
     expect(modsOf(a, 'evade', 'a2')).toBe(1)
     expect(modsOf(a, 'evade', 'a3')).toBe(0)

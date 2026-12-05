@@ -428,7 +428,7 @@ describe('能不能帶：條件一條一個原因', () => {
     const g = make({ roster: ['npc_joe'], affinity: 10, party: [] })
     const job = g.k.content.get('job', 'j_adult') as never
     const p = partnersFor(g.k, g.state, job, (job as Rec).stages[0])
-    expect(p).toEqual([{ id: 'npc_joe', name: '喬', ok: false, reason: '喬不在你身邊，帶不了。' }])
+    expect(p).toEqual([{ id: 'npc_joe', name: '喬', ok: false, reason: '喬不在你身邊，帶不了。', affinity: 10, gain: 1 }])
     // 工作本身今天做不了：先講工作的原因（不是夥伴的）
     g.state.location = { ...g.state.location }
     stand(g, 'F2')
@@ -451,12 +451,12 @@ describe('畫面的資料：jobView.partners', () => {
     setAffinity(g, 30, 'npc_mei')
     const view = jobsHere(g.k, g.state).find((j) => j.id === 'j_porter')!
     expect(view.partners).toEqual([
-      { id: 'npc_joe', name: '喬', ok: true },
-      { id: 'npc_mei', name: '美', ok: false, reason: '美不在你身邊，帶不了。' },
+      { id: 'npc_joe', name: '喬', ok: true, affinity: 50, gain: 1 },
+      { id: 'npc_mei', name: '美', ok: false, reason: '美不在你身邊，帶不了。', affinity: 30, gain: 1 },
     ])
     put(g, [{ op: 'party', id: 'npc_mei' } as never])
     const again = jobsHere(g.k, g.state).find((j) => j.id === 'j_porter')!
-    expect(again.partners.find((p) => p.id === 'npc_mei')).toEqual({ id: 'npc_mei', name: '美', ok: false, reason: '美不想去。' })
+    expect(again.partners.find((p) => p.id === 'npc_mei')).toEqual({ id: 'npc_mei', name: '美', ok: false, reason: '美不想去。', affinity: 30, gain: 1 })
     // 每一份工作各自的原因（喬不接 x_mid 的題材）
     expect(jobsHere(g.k, g.state).find((j) => j.id === 'j_adult')!.partners.find((p) => p.id === 'npc_joe')).toMatchObject({ ok: false, reason: '喬不想做這份工作。' })
   })

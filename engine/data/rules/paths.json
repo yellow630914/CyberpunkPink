@@ -34,7 +34,15 @@
         "cells": 1,
         "text": "你射擊站在暴露格子上的敵人時，命中 +1。",
         "effect": {
-          "pending": true
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 1,
+              "when": {
+                "other_exposed": true
+              }
+            }
+          ]
         }
       },
       {
@@ -42,7 +50,15 @@
         "cells": 1,
         "text": "你站在掩體或半掩體的格子上時，迴避 +1。",
         "effect": {
-          "pending": true
+          "mods": [
+            {
+              "kind": "evade",
+              "value": 1,
+              "when": {
+                "in_cover": true
+              }
+            }
+          ]
         }
       },
       {
@@ -89,8 +105,9 @@
             {
               "kind": "action_ap",
               "value": -1,
-              "tags": [
-                "sk_fixer_face.call"
+              "tags_any": [
+                "sk_fixer_face.call",
+                "sk_fixer_face.remote_call"
               ],
               "per_fight": 1
             }
@@ -115,8 +132,13 @@
         "tier": 4,
         "cells": 1,
         "text": "輿論戰開場的手牌多 1 張。",
-        "effect": {
-          "pending": true
+        "opinion": {
+          "mods": [
+            {
+              "kind": "open_hand",
+              "amount": 1
+            }
+          ]
         }
       },
       {

@@ -47,13 +47,15 @@ T.skill(f('im_here'), '有我在', 1, 'back', 'passive', 2, 1, f('watch_out'),
   { net: { mods: [{ kind: 'save', value: 1, who: 'adjacent', tags: ['resist:suppressed'] }] } })
 
 T.skill(f('proxy'), '代理', 1, 'back', 'active', 1, 1, f('prep'),
-  '三選一。花等級×300 C$ 當場買一份憑證：這一層的一道閘門不必破解。花等級×400 C$ 租一個守衛程式掛在我方一格 3 回合：同一格的隊友迴避 +2。花等級×200 C$ 讓一名隊友回填 RAM，不花他的行動點。', 'approx',
-  '做了租守衛程式（近似成我方那一格的人迴避 +2、3 回合的 buff）與回填 RAM（net.ram +3）；買憑證要 netrun 的閘門，沒有接口；三種價錢不同，choose 的選項沒有各自的花費，統一用等級×300',
+  '三選一。花等級×300 C$ 買一份情報：這一場敵方全部單位的狀態攤開，敵方下一次攻擊的命中 −2。花等級×400 C$ 租一個守衛程式掛在我方一格 3 回合：同一格的隊友迴避 +2。花等級×200 C$ 讓一名隊友回填 RAM，不花他的行動點。', 'approx',
+  '使用者 2026-12-05 改設計（「買憑證」換成「買情報」，只用戰鬥裡的機制）。做了：買情報的「敵方下一次攻擊命中 −2」（近似成敵方每個單位在他自己的下一個回合命中 −2）、租守衛程式（近似成我方那一格的人迴避 +2、3 回合的 buff）、回填 RAM（net.ram +3）。' +
+    '差的：①「敵方全部單位的狀態攤開」沒有對應的效果（沒有「攤開狀態」的 op／掛點），沒寫；②三種價錢不同（×300、×400、×200），choose 的選項沒有各自的花費（要 choose[] 能各寫花費），統一用等級×300',
   {
     use: { net: { ap: 1, cash: 'grade*300' } },
     net: {
       target: 'ally_or_self', picks: [{ key: 'how', label: '買什麼', kind: 'choice', required: true }],
       choose: [
+        { key: 'intel', label: '買情報', do: [buff('proxy_intel', '買到的情報', { who: 'foes', turns: 1, until: 'own_turn_end', mods: [{ kind: 'hit', value: -2 }] })] },
         { key: 'guard', label: '租守衛程式', do: [buff('proxy_guard', '租來的守衛程式', { who: 'target', turns: 3, until: 'source_turn_start', mods: [{ kind: 'evade', value: 2 }] })] },
         { key: 'refill', label: '回填 RAM', do: [{ op: 'net.ram', amount: 3 }] },
       ],
@@ -69,8 +71,9 @@ T.skill(f('talk_down'), '勸降', 2, 'front', 'active', 1, 2, f('focus_fire'),
   })
 
 T.skill(f('block'), '擋', 2, 'front', 'reaction', 1, 3, f('watch_out'),
-  '子網的追蹤度跨過 90（定位）時觸發：追蹤度 −10。（1 個小人情，或 1 編；每場 2 次）', 'none', '追蹤度跨過門檻沒有掛點（netcombat 只在自己的 crossings 裡做事、不發事件）：要 netcombat 發「追蹤度跨過門檻」的掛點，或核心的 trace 事件',
-  { use: { net: { favor: 'small', per_fight: 2 } }, net: { pending: true, text: '子網的追蹤度跨過 90（定位）時觸發：追蹤度 −10。（缺追蹤度跨過門檻的掛點）' } })
+  '一名隊友要被破損（內海的重創）時觸發：改成一般的命中。（1 個小人情，或 1 編；每場 2 次）', 'done',
+  '使用者 2026-12-05 改設計（原本是追蹤度跨過 90 時 −10，缺掛點）：和現實欄同寫法，trigger on hit／who ally／if wound，react no_wound；內海的破損聽 wound（netcombat/jam.ts），重創被改成一般的命中就不發 wound',
+  { use: { net: { favor: 'small', per_fight: 2 } }, net: { trigger: { on: 'hit', who: 'ally', if: 'wound' }, react: { no_wound: true } } })
 
 T.gap(f('buy_space'), '買版面', 2, 'front', 'active', 1, 2, f('proxy'), { use: { per_turn: 1 } })
 T.gap(f('a_bit_more'), '加碼', 2, 'back', 'active', 1, 2, f('buy_space'), { use: { per_turn: 1 } })
@@ -140,8 +143,28 @@ T.skill(f('hold_the_line'), '護盤', 5, 'front', 'active', 3, 10, f('formation'
   })
 
 T.skill(f('city_owes_me'), '全城欠我', 5, 'front', 'active', 3, 10, f('big_picture'),
-  '這一層所有的閘門當成你持有憑證；追蹤度 −15。', 'approx', 'net.trace −15；閘門當成持有憑證在 netrun，沒有接口',
-  { use: { net: { ap: 0, favor: 'big', per_commission: 1 } }, net: { target: 'none', do: [{ op: 'net.trace', amount: -15 }] } })
+  '開戰時用：敵方一名精英或兩名雜兵的蕾絲接到斷訊，失去第一回合；追蹤度 −15。', 'done',
+  '使用者 2026-12-05 改設計（原本是閘門當成持有憑證，netrun 沒有接口）：和現實欄同一招（picks a、b、choose elite／minions、branch needs rank、status lose_turn；只打蕾絲）加 net.trace −15；開戰時用（use.net.first_round）',
+  {
+    use: { net: { ap: 0, favor: 'big', per_commission: 1, first_round: true } },
+    net: {
+      target: 'none',
+      picks: [
+        { key: 'a', label: '第一個目標', kind: 'foe' }, { key: 'b', label: '第二個目標（兩個雜兵時）', kind: 'foe', required: false }, { key: 'who', label: '誰接到斷訊', kind: 'choice' },
+      ],
+      choose: [
+        { key: 'elite', label: '一名精英', do: [{ op: 'branch', who: 'pick:a', needs: { rank: ['elite'], tag: 'lace' }, do: [{ op: 'status', status: 'lose_turn' }] }] },
+        {
+          key: 'minions', label: '兩名雜兵',
+          do: [
+            { op: 'branch', who: 'pick:a', needs: { rank: ['minion'], tag: 'lace' }, do: [{ op: 'status', status: 'lose_turn' }] },
+            { op: 'branch', who: 'pick:b', needs: { rank: ['minion'], tag: 'lace' }, do: [{ op: 'status', status: 'lose_turn' }] },
+          ],
+        },
+      ],
+      do: [{ op: 'net.trace', amount: -15 }],
+    },
+  })
 
 T.skill(f('command'), '號令', 5, 'back', 'stance', 3, 3.5, f('all_out'),
   '開著時，拿到你行動點的隊友這一回合命中 +1。', 'done', 'on_give_ap：buff hit +1（指揮的內海版 .command 會做它）',
