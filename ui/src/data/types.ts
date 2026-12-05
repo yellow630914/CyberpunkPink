@@ -8,7 +8,7 @@ export type Grade = 1 | 2 | 3 | 4 | 5
 
 export type ItemKind =
   | 'cyberware' | 'weapon' | 'armor' | 'clothing' | 'accessory' | 'part'
-  | 'blueprint' | 'drug' | 'consumable' | 'ammo' | 'cargo' | 'tool' | 'furniture' | 'misc'
+  | 'blueprint' | 'drug' | 'consumable' | 'ammo' | 'cargo' | 'tool' | 'furniture' | 'toy' | 'misc'
   | 'construct' | 'skin'
 
 /** 背包的篩選（UI.md 3.7 節）。 */

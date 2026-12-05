@@ -48,7 +48,7 @@ describe('M0-ui-engine：store 包住引擎', () => {
     expect(e.creation.attrBudget(DRAFT.attrBonus)).toEqual({ total: 6, lowered: 4, spent: 6, left: 0 })
     expect(e.creation.attrBlock(DRAFT.attrPick, {})).toMatch(/自由點數/)
     expect(e.creation.skillLeft(DRAFT.skills)).toBe(0)
-    expect(e.creation.perkSummary(DRAFT.perks)).toEqual({ left: 0, perks: 2, flaws: 0 })
+    expect(e.creation.perkSummary(DRAFT.perks)).toEqual({ left: 0, over: 0, perks: 2, flaws: 0 })
     expect(e.creation.ageBlock('17')).toMatch(/18/)
     expect(e.creation.origins.map((o: { id: string }) => o.id)).toEqual(['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'])
     expect(e.creation.skills).toHaveLength(18)

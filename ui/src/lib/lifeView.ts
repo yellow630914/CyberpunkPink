@@ -167,7 +167,7 @@ export const ratePct = pctText
 /** 沒有第 3 層圖標的東西退回第 2 層：只是顯示用的對照（不是規則） */
 const CATEGORY_ICON: Record<string, string> = {
   weapon: 'ic-carry_main', armor: 'ic-slot_armor', clothing: 'ic-slot_top', accessory: 'ic-acc_neck', consumable: 'ic-consumable', ammo: 'ic-consumable', tool: 'ic-tool', part: 'ic-cargo',
-  blueprint: 'ic-tool', cargo: 'ic-cargo', misc: 'ic-fac_furniture',
+  blueprint: 'ic-tool', cargo: 'ic-cargo', toy: 'ic-fac_furniture', misc: 'ic-fac_furniture',
 }
 const clampGrade = (n: number): Grade => (n >= 1 && n <= 5 ? (Math.floor(n) as Grade) : 1)
 /** 引擎的貨架列或收購列換成物品格要的樣子 */

@@ -206,7 +206,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="df">預設 <b>新的在最上面</b></span>
         </div>
         <div class="srow" :class="{ chg: !st.isDefault('logKeep') }" data-log-keep-row>
-          <span class="nm2">完整保留最近幾則日誌<Hint>存檔時，比這更舊的紀錄整理成只有文字的精簡紀錄（時間、地點、簡述、你寫的那一句、正文、思考）；插圖、續寫、重寫、變更列表不能再用，已經畫過的插圖還看得到。精簡的紀錄在日誌最舊的那一頭「封存的紀錄」。範圍 {{ LOG_KEEP_MIN }}～{{ LOG_KEEP_MAX }}，這台機器的偏好，不進存檔。</Hint></span>
+          <span class="nm2">完整保留最近幾則日誌<Hint>存檔時，比這更舊的紀錄整理成只有文字的精簡紀錄（時間、地點、簡述、你寫的那一句、正文、思考）；插圖、續寫、重寫、變更列表不能再用，已經畫過的插圖還看得到。精簡的紀錄在日誌最舊的那一頭「封存的紀錄」。存檔時才整理存檔檔案，讀檔後才看得到封存（存檔後目前這一局的畫面不會變）。範圍 {{ LOG_KEEP_MIN }}～{{ LOG_KEEP_MAX }}，這台機器的偏好，不進存檔。</Hint></span>
           <input type="number" class="inp num" :min="LOG_KEEP_MIN" :max="LOG_KEEP_MAX" step="50" :value="s.logKeep" aria-label="完整保留最近幾則日誌" data-log-keep-input @change="onKeep">
           <span class="df">預設 <b>{{ LOG_KEEP_DEFAULT }}</b></span>
         </div>

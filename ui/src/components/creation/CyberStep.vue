@@ -87,7 +87,7 @@ const capacity = computed(() => summary.value.capacity)
 <template>
   <div class="cy" data-cyber-step>
     <h2>橋與義體・剩 {{ summary.cyber.left }}／{{ summary.cyber.total }} 點</h2>
-    <KnobRow k="startCyberPoints" :over="Math.max(0, -summary.cyber.left)" />
+    <KnobRow k="startCyberPoints" :over="summary.cyber.over" />
     <div class="cols">
       <div>
         <div v-if="kit.has" class="go left"><button type="button" class="btn sm pri" data-act="suggest-cyber" @click="useKit">出身的建議組合</button><small v-if="trimmedNote" class="note-line" data-kit-trimmed>{{ trimmedNote }}</small></div>

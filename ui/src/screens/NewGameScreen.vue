@@ -644,7 +644,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
         <!-- 7 特質 -->
         <template v-else-if="step === 7">
           <h2>特質與缺陷・剩 {{ tr.left }} 點</h2>
-          <KnobRow k="traitPoints" :over="Math.max(0, -tr.left)" />
+          <KnobRow k="traitPoints" :over="tr.over" />
           <p class="setgrp">起始 {{ lim.perkPoints }} 點，另送出身特質「{{ origin.trait.name }}」<Hint>每個特質 1～3 點：一格（例如一項基本功 +2）是 2 點；最多 {{ lim.flawMax }} 個缺陷，每個退 1～3 點；特質總數上限 {{ lim.perkMax }} 個（不含出身特質與缺陷）。特質不佔橋的容量。</Hint></p>
           <PerkList :perks="perkList" :picked="picks.perks" :add-block="perkAddBlock" :filter-why="perkFilterWhy" @toggle="togglePerk" />
           <div class="go"><button type="button" class="btn sm" v-bind="unavailable('自訂特質要引擎先有這種資料，這一版還不能用。')">自訂</button></div>

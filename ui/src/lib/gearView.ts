@@ -89,11 +89,11 @@ export const EMPTY_FILTERS: readonly BagFilterId[] = ['material']
 
 const CATEGORY_FILTER: Record<string, BagFilterId> = {
   weapon: 'gear', armor: 'gear', clothing: 'gear', accessory: 'gear', part: 'part', blueprint: 'blueprint',
-  consumable: 'consumable', ammo: 'consumable', cargo: 'cargo', tool: 'misc', misc: 'misc',
+  consumable: 'consumable', ammo: 'consumable', cargo: 'cargo', tool: 'misc', toy: 'misc', misc: 'misc',
 }
 export const CATEGORY_NAMES: Record<string, string> = {
   weapon: '武器', armor: '護甲', clothing: '衣服', accessory: '飾品', part: '零件', blueprint: '設計圖',
-  consumable: '消耗品', ammo: '彈藥', cargo: '貨物', tool: '工具', misc: '雜物',
+  consumable: '消耗品', ammo: '彈藥', cargo: '貨物', tool: '工具', toy: '成人道具', misc: '雜物',
 }
 /** 背包裡的一格（一疊）整理後的樣子。 */
 export interface BagEntry {

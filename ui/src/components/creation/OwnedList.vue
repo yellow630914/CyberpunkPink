@@ -9,7 +9,7 @@ import type { OwnedItem } from '@engine/src/features/creation'
  */
 const props = defineProps<{ owned: readonly OwnedItem[] }>()
 const CATEGORY: Record<string, string> = {
-  weapon: '武器', armor: '護甲', clothing: '服裝', accessory: '飾品', consumable: '消耗品', drug: '藥', ammo: '彈藥', tool: '工具', part: '零件', cargo: '貨物', misc: '雜物',
+  weapon: '武器', armor: '護甲', clothing: '服裝', accessory: '飾品', consumable: '消耗品', drug: '藥', ammo: '彈藥', tool: '工具', part: '零件', cargo: '貨物', toy: '成人道具', misc: '雜物',
   cyberware: '義體', deck: '甲板', construct: '構裝', skin: 'SKIN', quickhack: '快駭程式',
 }
 const shown = computed(() => props.owned)
