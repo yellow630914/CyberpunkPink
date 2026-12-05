@@ -1,6 +1,6 @@
-import type { Change, Report } from '@engine/src'
+import type { Change, LogArchiveEntry, Report, ReportThinking, TokenTally } from '@engine/src'
 import type { ContentTag, GenderId } from '@engine/src'
-import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs } from '@engine/src'
+import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION } from '@engine/src'
 import { enemyCoefOf, type DiffTable } from './difficulty'
 
 /**
@@ -108,6 +108,73 @@ export interface EngineLogEntry {
   hasText?: boolean
   /** 模型的思考（報告的 narration.thinking，原文；judge 是判定那幾步的、text 是寫正文的）。M7-live-text */
   thinking?: { judge?: string; text?: string }
+}
+
+/**
+ * 日誌不畫的報告（走路每一步一份、記帳、時間、背景補字、指南）：完整的報告與封存的紀錄用同一份名單（M7-log-ui-2）。
+ * 只是畫面的過濾，不是遊戲規則；這幾種報告照樣在引擎裡。
+ */
+export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', GUIDE_ACTION])
+
+/**
+ * 「做之前最新一則」之後的報告（M7-log-ui-2；取代「做之前的報告數」的位置切片：存檔時舊的報告會被封存、位置會變，id 不會）。
+ * before 是做之前最新一則的 id（沒有報告是 null，這一步的全算）；找不到那一則（不該發生）回空的，不猜。
+ */
+export function reportsAfter(reports: readonly Report[], before: string | null): Report[] {
+  if (before === null) return reports.slice()
+  const i = reports.findIndex((r) => r.id === before)
+  return i < 0 ? [] : reports.slice(i + 1)
+}
+
+/** 封存的一則畫成的樣子（只有文字；沒有插圖操作、續寫、重寫、變更列表） */
+export interface ArchiveRow {
+  id: string
+  archived: true
+  kind: string
+  time: string
+  place: string
+  /** 原報告的簡述（outcome.summary） */
+  summary: string
+  /** 玩家這一回合寫的原文 */
+  input?: string
+  /** 正文的段落（照引擎的分法）；沒有正文時是簡述那一句 */
+  prose: string[]
+  hasText: boolean
+  /** 正文沒過格式檢查的原因（和完整的報告同一個標記，沒有「重寫」） */
+  unchecked: string[]
+  thinking?: ReportThinking
+  usage?: TokenTally
+  adult?: true
+  retracted?: true
+  /** 封存的紀錄沒有變更列表（和完整報告共用的欄位，永遠空） */
+  changes: []
+  notices: []
+}
+
+/**
+ * 封存的紀錄（引擎 logArchive().entries，舊到新）→ 畫出來的列（新的在前，和 log 同一個順序）。
+ * 過濾與完整的日誌一樣（LOG_HIDDEN_ACTIONS）；地點的名字由 placeName 換（和日誌共用）；字原樣，不改寫、不篩選。
+ */
+export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc: LogArchiveEntry['location']) => string): ArchiveRow[] {
+  const out: ArchiveRow[] = []
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i]!
+    if (e.action !== undefined && LOG_HIDDEN_ACTIONS.has(e.action)) continue
+    const paras = e.text ? e.text.split(/\n+/).filter((x) => x.trim() !== '') : []
+    out.push({
+      id: e.id, archived: true, kind: e.kind, time: formatTime(e.time.start), place: placeName(e.location), summary: e.summary,
+      ...(e.input ? { input: e.input } : {}),
+      prose: paras.length > 0 ? paras : [e.summary],
+      hasText: paras.length > 0,
+      unchecked: e.unchecked ? [...e.unchecked] : [],
+      ...(e.thinking && (e.thinking.judge || e.thinking.text) ? { thinking: e.thinking } : {}),
+      ...(e.usage ? { usage: e.usage } : {}),
+      ...(e.adult ? { adult: true as const } : {}),
+      ...(e.retracted ? { retracted: true as const } : {}),
+      changes: [], notices: [],
+    })
+  }
+  return out
 }
 
 let plain: ReturnType<typeof createKernel> | null = null
