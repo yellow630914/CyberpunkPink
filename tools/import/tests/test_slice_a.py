@@ -310,8 +310,8 @@ class PrOpponentTest(unittest.TestCase):
         from lib import schema
         text = open(os.path.join(ROOT, pr_opponent.DOC), encoding='utf-8').read()
         # 把 pr_hizakura 的 squad 待補那段拿掉（模擬文件補完），其他不動
-        a = text.index('(`pr_hizakura`)')
-        b = text.index('(`pr_starbelle`)')
+        a = text.index('#### 緋櫻重工的公關（`pr_hizakura`）')
+        b = text.index('#### 星旗防務的公關（`pr_starbelle`）')
         seg = re.sub(r'，`squad`（待補[^）]*）', '', text[a:b])
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, 'r.md')
