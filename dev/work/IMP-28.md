@@ -47,7 +47,7 @@
 ## 總指揮審定（2026-12-05）
 - IP1：(a)，照現在。設計書對齊引擎用詞的工作交給下一張文件單（DOC-NL-1）。
 - IP2：(b)。設計圖補 tags（觸手類、變形類）；條件補「任何服裝」，交給 M7-skill-mech-a；設計圖 tags 交給 DOC-NL-1。
-- IP3：(a)＋(c)。先不寫 `outside`；引擎能力 K9、K10、K27～K30 交給 M7-skill-mech-a，包括開震動要能比對傷害類型、夜課延伸的輿論欄。
+- IP3：(a)＋(c)。先不寫 `outside`；引擎能力 K9、K10 交給 M7-skill-mech-a，K27～K30 交給 M7-skill-mech-c，包括開震動要能比對傷害類型、夜課延伸的輿論欄。
 - IP4：DATA 3.1 的牽著走範例跟著 M7-skill-mech-a 的引擎鍵一起改。
 - IP5：等 M7-small-2 完成後重跑轉換器。
 - IP6：交給 DOC-NL-1 查場景的 `needs`。

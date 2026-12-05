@@ -1496,4 +1496,4 @@
 - 2026-12-05（總指揮）：M7-small-1 審定：SM1 (a) 部位 id 統一成 DATA 的 addon/tentacle、SM2 (a) same_part，交 M7-small-2；轉換器配合交 IMP-28。
 - 2026-12-05（文件代理）：DOC-DATA-1 做完：ITEMS 2.8 加半機娘外皮「浪人織」三級（`part_ronin_weave_mod1`～`mod3`，無宿改，照刺繡的級距，總指揮暫定）；LEWD_SYSTEM 第 4 節補調校缺的數字與名單十一條（共鳴 +2、靜水原型 id `tn_still_water_proto`，全部總指揮暫定）；ENEMIES 4.5 補首領特徵 `et_boss_no_taunt`。問題 DD-1～DD-5 見 dev/work/DOC-DATA-1.md。
 - 2026-12-05（匯入代理）：IMP-28 做完：夜課 64 筆全部轉出（night_skill 64、check-pack 0 錯）；學習條件 `requires` 42 筆、體悟照各階標題（等於階 × 10，不寫）；延伸十列只有說悄悄話寫得出 `outside`，其餘九列引擎寫不出，列在 dict `outside_gaps`；M7-small-1 的轉換器後續（骰陣列預設、兩邊都要、聽診的深、部位 id）一併做完；問題 IP1～IP8 見 [IMP-28](../../dev/work/IMP-28.md)。
-- 2026-12-05（總指揮）：IMP-28 審定：夜課 64 筆全轉；延伸九列的引擎能力開 M7-skill-mech-a；設計書對齊開 DOC-NL-1。
+- 2026-12-05（總指揮）：IMP-28 審定：夜課 64 筆全轉；延伸九列的引擎能力分到 M7-skill-mech-a（K9、K10）與 M7-skill-mech-c（K27～K30）；設計書對齊開 DOC-NL-1。
