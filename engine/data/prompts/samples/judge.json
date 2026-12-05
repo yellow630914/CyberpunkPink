@@ -564,8 +564,8 @@
             "cash": 80
           },
           "location": {
-            "district": "sakura",
-            "block": "b_sakura_1",
+            "district": "sakuramachi",
+            "block": "b_sakuramachi_1",
             "scene": "櫻町的商辦大樓一樓大廳"
           },
           "pc": "pc",

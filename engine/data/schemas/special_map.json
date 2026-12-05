@@ -686,7 +686,7 @@
       ],
       "max_maps": 2,
       "district_weight": {
-        "sakura": 3,
+        "sakuramachi": 3,
         "hive": 1
       },
       "fits": [

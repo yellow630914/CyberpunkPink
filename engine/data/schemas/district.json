@@ -16,7 +16,7 @@
       "description": "id：小寫英文、數字與底線",
       "x-cpp": {
         "label": "id",
-        "help": "小寫英文、數字與底線，例：hive、sakura。",
+        "help": "小寫英文、數字與底線，例：hive、sakuramachi。",
         "order": 0
       }
     },
@@ -127,14 +127,14 @@
       ]
     },
     {
-      "id": "sakura",
+      "id": "sakuramachi",
       "name": "櫻町",
       "grade": 3,
       "price_mult": 1.4,
       "step_minutes": 2,
       "blocks": [
-        "b_sakura_1",
-        "b_sakura_2"
+        "b_sakuramachi_1",
+        "b_sakuramachi_2"
       ],
       "factions": [
         "hizakura"

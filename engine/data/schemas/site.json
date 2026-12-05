@@ -543,7 +543,7 @@
     {
       "id": "st_tower",
       "name": "緋櫻塔",
-      "district": "sakura",
+      "district": "sakuramachi",
       "grade": 4,
       "owner": "hizakura",
       "map": "map_tower",
@@ -577,7 +577,7 @@
           "id": "front",
           "name": "正門",
           "from": {
-            "block": "b_sakura_1",
+            "block": "b_sakuramachi_1",
             "facility": "F1"
           },
           "land": {
@@ -587,7 +587,7 @@
           "requires": {
             "kind": "in_district",
             "districts": [
-              "sakura"
+              "sakuramachi"
             ]
           },
           "fight": {

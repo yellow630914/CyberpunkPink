@@ -9,7 +9,7 @@
     ],
     "max_maps": 1,
     "district_weight": {
-      "sakura": 3,
+      "sakuramachi": 3,
       "hive": 1,
       "kabuki42": 1
     },
@@ -330,7 +330,7 @@
     "district_weight": {
       "kabuki42": 3,
       "glass_shore": 1,
-      "sakura": 1
+      "sakuramachi": 1
     },
     "fits": [
       "honeypot",

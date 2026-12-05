@@ -21,23 +21,23 @@ const byId = (id: string): DistrictStateDef => {
 /** 工單的表：id → 名字、天數、出現在哪幾區（undefined 是「任何」）、每週隨機的權重。 */
 const TABLE: Array<[string, string, [number, number], string[] | undefined, number]> = [
   ['blockade', '封鎖', [1, 3], undefined, 1],
-  ['checkpoint', '臨檢', [2, 4], ['hive', 'sakura', 'ave42'], 2],
+  ['checkpoint', '臨檢', [2, 4], ['hive', 'sakuramachi', 'kabuki42'], 2],
   ['martial_law', '戒嚴', [3, 7], ['crown'], 1],
-  ['gang_war', '火拼', [2, 5], ['oldport', 'hive', 'sakura', 'rust'], 2],
-  ['protest', '抗議', [1, 3], ['sakura', 'ave42'], 1],
+  ['gang_war', '火拼', [2, 5], ['oldport', 'hive', 'sakuramachi', 'rustbelt'], 2],
+  ['protest', '抗議', [1, 3], ['sakuramachi', 'kabuki42'], 1],
   ['blackout', '斷電', [1, 2], ['hive', 'oldport'], 1],
   ['flood', '淹水', [3, 7], ['under'], 1],
-  ['sandstorm', '沙暴', [2, 5], ['rust'], 1],
-  ['festival', '祭典', [1, 3], ['sakura', 'ave42', 'hive'], 1],
+  ['sandstorm', '沙暴', [2, 5], ['rustbelt'], 1],
+  ['festival', '祭典', [1, 3], ['sakuramachi', 'kabuki42', 'hive'], 1],
   ['shipment', '貨到港', [2, 4], ['oldport'], 1],
   ['shortage', '斷貨', [3, 6], undefined, 1],
   ['clearance', '清倉', [2, 4], undefined, 1],
-  ['worm_tide', '蠕蟲潮', [3, 6], ['ave42', 'oldport', 'under'], 1],
+  ['worm_tide', '蠕蟲潮', [3, 6], ['kabuki42', 'oldport', 'under'], 1],
   ['throttle', '降流', [2, 4], undefined, 1],
   ['sink_sweep', '鎮溺隊清查', [2, 4], undefined, 1],
   ['raid', '掃蕩', [1, 2], ['oldport'], 1],
 ]
-const EIGHT = ['hive', 'ave42', 'sakura', 'crown', 'oldport', 'glass', 'rust', 'under']
+const EIGHT = ['hive', 'kabuki42', 'sakuramachi', 'crown', 'oldport', 'glass_shore', 'rustbelt', 'under']
 
 describe('M7-district-data：區域狀態的資料（1502）', () => {
   it('CORE_PACK 有 16 筆，id、名字、天數、出現的區、權重照工單的表；都在規則包（RULES_PACK）', () => {

@@ -236,8 +236,8 @@
     {
       "id": "rs_full",
       "name": "完整住處",
-      "district": "sakura",
-      "block": "b_sakura_1",
+      "district": "sakuramachi",
+      "block": "b_sakuramachi_1",
       "facility": "F3",
       "level": 1,
       "rent": 1200,
@@ -251,7 +251,7 @@
       "requires": {
         "kind": "in_district",
         "districts": [
-          "sakura"
+          "sakuramachi"
         ]
       },
       "shop_ok": [

@@ -205,7 +205,7 @@ describe('M7-data-rules：世界書的示範條目', () => {
   })
 
   it('只寫散文：每一筆都是繁體的非空文字、不含規則數字的寫法（骰、DC、%、C$）；依區的區 id 都是八區之一', () => {
-    const EIGHT = ['hive', 'ave42', 'sakura', 'crown', 'oldport', 'glass', 'rust', 'under']
+    const EIGHT = ['hive', 'kabuki42', 'sakuramachi', 'crown', 'oldport', 'glass_shore', 'rustbelt', 'under']
     for (const e of entries()) {
       const text = [e.content, ...(((cpp(e).variants ?? []) as Rec[]).map((v) => v.content))].filter((x) => typeof x === 'string') as string[]
       expect(text.length, String(e.id)).toBeGreaterThan(0)

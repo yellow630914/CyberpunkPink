@@ -28,8 +28,8 @@
     "weight": 2,
     "districts": [
       "hive",
-      "sakura",
-      "ave42"
+      "sakuramachi",
+      "kabuki42"
     ],
     "scan": 1,
     "hostility_mult": 1.5
@@ -77,8 +77,8 @@
     "districts": [
       "oldport",
       "hive",
-      "sakura",
-      "rust"
+      "sakuramachi",
+      "rustbelt"
     ],
     "events": [
       {
@@ -113,8 +113,8 @@
     ],
     "weight": 1,
     "districts": [
-      "sakura",
-      "ave42"
+      "sakuramachi",
+      "kabuki42"
     ],
     "vars": {
       "faction": [
@@ -223,7 +223,7 @@
     ],
     "weight": 1,
     "districts": [
-      "rust"
+      "rustbelt"
     ],
     "travel_mult": 2,
     "no_drive": true,
@@ -241,8 +241,8 @@
     ],
     "weight": 1,
     "districts": [
-      "sakura",
-      "ave42",
+      "sakuramachi",
+      "kabuki42",
       "hive"
     ],
     "trade": {
@@ -442,7 +442,7 @@
     ],
     "weight": 1,
     "districts": [
-      "ave42",
+      "kabuki42",
       "oldport",
       "under"
     ],
