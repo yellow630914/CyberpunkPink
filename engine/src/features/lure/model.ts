@@ -254,6 +254,8 @@ export function isOpen(state: Pick<GameState, 'actors' | 'rules' | 'time'>, acto
  * 其餘看沉溺：不超過 service_sink 是 gated，超過是 service。牠沒有標籤（夜后）沒有「得到」這回事，只分 gated 與 service。
  */
 export function modeOf(state: Pick<GameState, 'actors'>, actor: ActorId, e: RogueAiEntry, rules: LureRules): Mode {
-  if (e.tag !== undefined && !ownsTag(state, actor, e)) return 'first'
+  // 看真的標籤（暫時的習慣不算：first 是「這一次會真的得到」；M7-engine-B）
+  const real = e.tag !== undefined ? tagState(state, actor, e.tag) : null
+  if (e.tag !== undefined && real !== 'has' && real !== 'deep') return 'first'
   return realSink(state, actor) > rules.service_sink ? 'service' : 'gated'
 }
