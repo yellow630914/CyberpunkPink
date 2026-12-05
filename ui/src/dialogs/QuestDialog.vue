@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
+import LogLiveText from '../components/LogLiveText.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { CheckView } from '@engine/src/features/quest'
@@ -11,6 +12,7 @@ import type { CheckView } from '@engine/src/features/quest'
  * 任務視窗（UI 3.1；dev/adr/0021 第四節）：引擎有開著的任務點就自動打開。標題、地名、正文、選項（灰掉的帶原因）、檢定的結果；
  * 街區開頭那一幕「接下來／現在不管」；開出去的玩法（戰鬥、輿論戰、委託、場景）進行中顯示「等待中」，回來之後顯示結果；傳奇終幕只顯示引擎給的一句預告。
  * 任務點有 dress 時，視窗裡寫「這一點要你穿著……」（讀 dressView 的鎖）。
+ * 判定中（M7-live-text-ui-2）選項灰掉、原因是引擎的 judgeWhy；結果卡那一份報告的正文寫作中時串流顯示（LogLiveText：停止、重寫、思考）。
  * 這裡只編排：選項能不能選、檢定的 DC 與成功率、擋下的原因、結算的字都是引擎的。
  */
 const eng = useEngine()
@@ -20,6 +22,10 @@ const win = computed(() => eng.quest.window())
 const result = computed(() => eng.quest.result())
 const roll = computed(() => eng.quest.roll())
 const busy = computed(() => eng.busy)
+const why = computed(() => eng.judgeWhy)
+/** 結果卡那一份報告的即時正文有字了：用它換掉結算的字 */
+const resultLive = computed(() => (result.value ? eng.liveOf(result.value.report) : null))
+const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text !== '')
 
 // 結果卡能關：記下關掉的是哪一筆
 const closedResult = ref(0)
@@ -70,8 +76,11 @@ const leave = () => go(() => eng.quest.leave())
 
         <!-- 結果 -->
     <div v-else-if="mode === 'result'" class="q" data-quest-result>
-      <p v-for="(t, i) in result!.texts" :key="i" class="text">{{ t }}</p>
-      <p v-if="!result!.texts.length" class="text">這一步做完了。</p>
+      <template v-if="!resultHasLive">
+        <p v-for="(t, i) in result!.texts" :key="i" class="text">{{ t }}</p>
+        <p v-if="!result!.texts.length" class="text">這一步做完了。</p>
+      </template>
+      <LogLiveText :report-id="result!.report" show-text />
       <p v-if="result!.ended" class="end">這條任務線走完了。</p>
       <div class="acts"><button type="button" class="btn pri" data-quest-ok @click="closedResult = result!.seq">好</button></div>
     </div>
@@ -86,8 +95,8 @@ const leave = () => go(() => eng.quest.leave())
       <p v-if="roll" class="roll" data-quest-roll>{{ roll.text }}</p>
 
       <div v-if="win!.options.length" class="opts">
-        <button v-for="o in win!.options" :key="o.label" type="button" class="opt" :class="{ 'is-unavailable': !!o.locked }" :aria-disabled="o.locked ? 'true' : undefined" :title="o.locked || undefined" :disabled="busy && !o.locked" data-quest-option :data-label="o.label"
-          @click="o.locked ? ui.toast(o.locked, 'warn') : choose(o.label)">
+        <button v-for="o in win!.options" :key="o.label" type="button" class="opt" :class="{ 'is-unavailable': !!(why || o.locked) }" :aria-disabled="why || o.locked ? 'true' : undefined" :title="why || o.locked || undefined" data-quest-option :data-label="o.label"
+          @click="why || o.locked ? ui.toast((why || o.locked)!, 'warn') : choose(o.label)">
           <b>{{ o.label }}</b><span v-if="o.action" class="k">{{ kindName(o.action) }}</span>
           <small v-if="o.text">{{ o.text }}</small>
           <small v-if="o.check" class="chk">{{ checkText(o.check) }}</small>
@@ -95,15 +104,15 @@ const leave = () => go(() => eng.quest.leave())
         </button>
       </div>
       <div v-else-if="win!.action" class="opts">
-        <button type="button" class="opt" :class="{ 'is-unavailable': !!win!.action.locked }" :aria-disabled="win!.action.locked ? 'true' : undefined" :title="win!.action.locked || undefined" data-quest-action
-          @click="win!.action.locked ? ui.toast(win!.action.locked, 'warn') : choose()">
+        <button type="button" class="opt" :class="{ 'is-unavailable': !!(why || win!.action.locked) }" :aria-disabled="why || win!.action.locked ? 'true' : undefined" :title="why || win!.action.locked || undefined" data-quest-action
+          @click="why || win!.action.locked ? ui.toast((why || win!.action.locked)!, 'warn') : choose()">
           <b>{{ kindName(win!.action.kind) }}</b>
           <small v-if="win!.action.check" class="chk">{{ checkText(win!.action.check) }}</small>
           <small v-if="win!.action.retry">{{ win!.action.retry }}</small>
           <small v-if="win!.action.locked" class="why" data-quest-why>{{ win!.action.locked }}</small>
         </button>
       </div>
-      <div v-else class="acts"><button type="button" class="btn pri" data-quest-continue :disabled="busy" @click="choose()">繼續</button></div>
+      <div v-else class="acts"><button type="button" class="btn pri" :class="{ 'is-unavailable': !!why }" :aria-disabled="why ? 'true' : undefined" :title="why || undefined" data-quest-continue @click="why ? ui.toast(why, 'warn') : choose()">繼續</button></div>
     </div>
 
     <template v-if="mode === 'window'" #footer>

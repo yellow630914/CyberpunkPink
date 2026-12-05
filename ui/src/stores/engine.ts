@@ -364,7 +364,7 @@ export const useEngine = defineStore('engine', () => {
   /** 開過幾次新局（開新局時加一；讀檔不加）：畫面的 store 看它在新局重設只屬於示意開局的東西（例：被打爛的街車，M6-fix-ui 己 4） */
   const newGameSeq = ref(0)
   /** 任務線：最近一次結算與擲骰的字（任務視窗顯示）；日誌的「看過」是引擎的（quest.seen，存進存檔） */
-  const questResult = shallowRef<{ seq: number; quest: string; node: string | null; texts: string[]; ended: boolean } | null>(null)
+  const questResult = shallowRef<{ seq: number; quest: string; node: string | null; texts: string[]; ended: boolean; /** 結算那一份報告的 id（結果卡串流顯示它的正文；M7-live-text-ui-2） */ report: string } | null>(null)
   const questRoll = shallowRef<{ quest: string; node: string; text: string } | null>(null)
   let questSeq = 0
   /** 每次提交之後看有沒有任務點結算、擲骰：記下它們的字（引擎的報告 tag quest.node、quest.end、quest.roll） */
@@ -379,7 +379,7 @@ export const useEngine = defineStore('engine', () => {
         else if (b.tag === questFx.END_TAG) { ended = true; if (b.text) texts.push(b.text); node = node ?? { quest: String(d.quest), node: '' } }
         else if (b.tag === 'quest.roll') questRoll.value = { quest: String(d.quest), node: String(d.node), text: b.text }
       }
-      if (node) { questRoll.value = null; questResult.value = { seq: ++questSeq, quest: node.quest, node: node.node || null, texts, ended } }
+      if (node) { questRoll.value = null; questResult.value = { seq: ++questSeq, quest: node.quest, node: node.node || null, texts, ended, report: r.id } }
     }
   }
   /** 這一局載的是示意世界包（測試自帶內容時不是）：開新局之後附上示意的名冊 */
@@ -1885,6 +1885,20 @@ export const useEngine = defineStore('engine', () => {
     },
   }
 
+  /** 現在開著的事件第一段的 event.open 報告（只看報告的動作與事件 id）；不是第一段或沒有是 null */
+  function openReportOf(): Report | null {
+    void state.value
+    const v = eventView(game.k, game.state)
+    if (!v || v.stage.index !== 0) return null
+    for (let i = game.state.reports.length - 1; i >= 0; i--) {
+      const r = game.state.reports[i]!
+      if (r.retracted || r.action !== 'event.open') continue
+      const d = r.timeline.find((b) => b.tag === 'event.open')?.data as { event?: string } | undefined
+      if (d?.event !== v.event) continue
+      return r
+    }
+    return null
+  }
   const event = {
     /** 開著的事件（正文、選項、檢定的成功率）；沒有是 null */
     view: (): EventView | null => { void state.value; return eventView(game.k, game.state) },
@@ -1908,18 +1922,11 @@ export const useEngine = defineStore('engine', () => {
      * 原樣回傳、不改寫、不篩選；找哪一份只看報告的動作與事件 id。
      */
     openText: (): string | null => {
-      void state.value
-      const v = eventView(game.k, game.state)
-      if (!v || v.stage.index !== 0) return null
-      for (let i = game.state.reports.length - 1; i >= 0; i--) {
-        const r = game.state.reports[i]!
-        if (r.retracted || r.action !== 'event.open') continue
-        const d = r.timeline.find((b) => b.tag === 'event.open')?.data as { event?: string } | undefined
-        if (d?.event !== v.event) continue
-        return r.narration?.text ? r.narration.text : null
-      }
-      return null
+      const r = openReportOf()
+      return r?.narration?.text ? r.narration.text : null
     },
+    /** 開頭那一份 event.open 報告的 id（M7-live-text-ui-2：事件視窗在這一份的正文寫作中時串流顯示、可以停止與重寫）；沒有是 null */
+    openReport: (): string | null => openReportOf()?.id ?? null,
   }
 
 
