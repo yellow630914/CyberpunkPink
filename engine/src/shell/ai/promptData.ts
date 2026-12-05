@@ -1,27 +1,32 @@
 // L7 外殼：注入配方的內建資料種類（PROMPTS 3.2 節的表；dev/adr/0027 第六節）。只靠核心狀態（與外殼讀人物的 people.ts）就算得出來的幾類；
 // 其餘（relations、memories、faction、inventory、commission、board、stream……）由擁有那份資料的功能用 k.prompts.data.define 登記。
 // 玩家自己寫的字（稱呼、描述）原樣放進去，不篩選、不改寫。
+//
+// 描述與數字分開（M7-context-core；dev/adr/0036；PROMPTS 3.1 節「三層與場景層」）：注入的資料只放數字與身分；外觀、性格這類描述在場景層（scene.ts）。
+// 外殼內建的兩個描述（registerBuiltinDescribers）：pc（主角與夥伴的外觀）與 faction（內容 faction 的描述欄位）。
 
 import type { ActorId, GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
+import type { DescribeDef } from '../../core/action/describe'
+import type { FactionEntry } from '../../core/content/kinds'
+import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
-import { bystandersFor, peopleFor } from './people'
+import { PERSON_LOOK_MAX, bystandersFor, peopleFor, profileFor } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
 
-/** 一個人的一行：id：名字（身分、關係、性格）。 */
+/** 一個人的一行：id：名字（關係）。描述（性格、外觀）在場景層，不在這裡（M7-context-core）。 */
 function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
   const a = state.actors[id]
   if (!a) return null
-  const p = peopleFor(k, state, [id])[0]
-  const bits = [p?.rel ? `關係：${p.rel}` : '', p?.desc?.personality ? `性格：${p.desc.personality}` : '', p?.desc?.appearance ? `外觀：${p.desc.appearance}` : ''].filter((x) => x !== '')
-  return `${id}：${a.name}${bits.length ? `（${bits.join('；')}）` : ''}`
+  const rel = peopleFor(k, state, [id])[0]?.rel
+  return `${id}：${a.name}${rel ? `（${rel}）` : ''}`
 }
 
 /**
  * 外殼內建的資料種類（Game.prepareKernel 呼叫；PROMPTS 3.2 節的表）：
- *   actor       主角摘要：名字、外觀一行、六屬性、基本功
- *   cast        這一次涉及的人（任務給的 who，不含主角）：一人一行「id：名字（關係、性格、外觀）」
+ *   actor       主角摘要：名字、六屬性、基本功（外觀在場景層的 pc 描述）
+ *   cast        這一次涉及的人（任務給的 who，不含主角）：一人一行「id：名字（關係）」或「id：名字」
  *   here        所在地：區、街區、設施一行，接著視野內的人（一人一行）
  *   continuity  上一段正文的結尾（最多 300 字）、之後沒寫成正文的紀錄（一份一行，最近的在前）
  * 已經有人登記同一個種類（功能自己的版本）就不登記內建的。
@@ -35,10 +40,9 @@ export function registerBuiltinData(k: Kernel): void {
       const id = s.pc
       const a = id ? s.actors[id] : undefined
       if (!id || !a) return []
-      const look = peopleFor(k, s, [id])[0]?.look
       const attrs = Object.entries(a.attrs ?? {}).map(([key, v]) => `${key} ${v}`).join('、')
       const skills = Object.entries(a.skills ?? {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([key, v]) => `${key} ${v}`).join('、')
-      return [`名字：${a.name}`, ...(look ? [`外觀：${look}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
+      return [`名字：${a.name}`, ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
     },
   })
   define({
@@ -64,6 +68,36 @@ export function registerBuiltinData(k: Kernel): void {
       // 沒寫成正文的紀錄：最近的在前（筆數照配方截，留下的是最近的那幾份）
       const after = reports.slice(at + 1).map((r) => r.outcome.summary).filter((x) => x !== '').reverse()
       return [...(tail ? [`上一段的結尾：${tail}`] : []), ...after.map((x) => `之後：${x}`)]
+    },
+  })
+}
+
+/**
+ * 外殼內建的描述（Game.prepareKernel 在功能都裝好之後呼叫；M7-context-core 第 8 項）。已經有人登記同一個 kind 就不登記：
+ *   pc       role person、rank 10：主角與夥伴的外觀 look（照 profileFor 的規則：私處只在成人路由、而且內容篩選沒有關掉「身體的私密描寫」）
+ *   faction  role faction、rank 10：內容 faction 的描述欄位（FACTION_DESC_FIELDS）；name 是勢力的全名
+ * 描述的字原樣送（不篩選、不改寫）。
+ */
+export function registerBuiltinDescribers(k: Kernel): void {
+  const d = k.prompts.desc
+  const define = (def: DescribeDef): void => { if (!d.has(def.kind)) d.define(def) }
+  define({
+    kind: 'pc', owner: 'shell', role: 'person', rank: 10,
+    fields: [{ id: 'look', name: '外觀', suggest: 300, max: PERSON_LOOK_MAX }],
+    read: (s, id, q) => {
+      const a = s.actors[id]
+      if (!a || (a.role !== 'pc' && a.role !== 'companion')) return null
+      const look = profileFor(k, s, id, { adult: q.adult }).look
+      return look ? { name: a.name, fields: [['look', look]] } : null
+    },
+  })
+  define({
+    kind: 'faction', owner: 'shell', role: 'faction', rank: 10, fields: FACTION_DESC_FIELDS,
+    read: (_s, id) => {
+      const e = k.content.get<FactionEntry>('faction', id) as (FactionEntry & Record<string, unknown>) | undefined
+      if (!e) return null
+      const fields = FACTION_DESC_FIELDS.flatMap((f): Array<[string, string]> => (typeof e[f.id] === 'string' && (e[f.id] as string).trim() !== '' ? [[f.id, e[f.id] as string]] : []))
+      return { name: e.name, fields }
     },
   })
 }

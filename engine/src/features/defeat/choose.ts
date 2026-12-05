@@ -3,7 +3,10 @@
 // 順序（第一個有的就用；用到被關掉的標籤時沿著 fallback 找，找不到就用通用的那一件）：
 //   1. 主角有天使急救的資格（旗標 angel_member）而且有 angel 的事件
 //   2. 那一場戰鬥的 origin.ext.defeat_event（副本自訂的）
-//   3. 打贏的那一方裡個別敵人寫的（敵人資料的 defeat；字串或字串陣列，好幾個時照骰值挑一個）
+//   3. 打贏的那一方裡個別敵人寫的（敵人資料的 defeat；字串或字串陣列，好幾個時照骰值挑一個）。
+//      寫的是事件 id 或種類 id（M7-engine-followups-5 U11）：先當事件 id 找，找不到找那個種類的事件（勢力對得上的優先，再來沒寫勢力的，再來第一件）。
+//      inherit（照同場的主人）自己不提供；none（不打敗人）和白蕾絲一樣不算贏的人；{ event, then } 選到 event 時記下 then；
+//      全是斷線（disconnect）時不選事件（winnersOf 的 disconnect，flow 走斷線）
 //   4. 贏的那一方的勢力的預設（機器贏了用它所屬的勢力，沒有就用場地的 origin.faction）
 //   5. 通用的那一件（標 default: true）
 // 內海那一場是被定位而結束的（battle.field.located 是 true；M3-defeat-net）：天使急救 → origin.ext.located_event → 贏的那一方勢力的預設
@@ -37,30 +40,41 @@ export interface Picked {
   entry: DefeatEventEntry
   version: VersionId
   tier: PickTier
+  /** tier 是 enemy 時：選到的是個別敵人寫的哪一個（事件或種類的 id；兩段的 then 照它找） */
+  from?: string
+}
+
+/** 事件 id 或種類 id 找一件事件（M7-engine-followups-5 U11）：先當 id；再找那個種類的，勢力對得上的優先、再來沒寫勢力的、再來第一件（天使與通用的不算）。 */
+export function resolveDefeatRef(k: Pick<RulesKernel, 'content'>, ref: string, faction?: string): DefeatEventEntry | undefined {
+  const byId = k.content.get<DefeatEventEntry>(KIND, ref)
+  if (byId) return byId
+  const kind = k.content.list<DefeatEventEntry>(KIND).filter((e) => e.kind === ref && e.angel !== true && e.default !== true)
+  return (faction !== undefined ? kind.find((e) => e.factions.includes(faction)) : undefined) ?? kind.find((e) => e.factions.length === 0) ?? kind[0]
 }
 
 export const hasAngel = (state: Pick<GameState, 'flags'>): boolean => !!state.flags.angel_member
 
 /** 選事件（還沒挑版本）。沒有任何可用的事件回傳 undefined。 */
-export function chooseEntry(k: Pick<RulesKernel, 'content'>, state: Pick<GameState, 'rules' | 'flags'>, o: PickOpts): { entry: DefeatEventEntry; tier: PickTier } | undefined {
+export function chooseEntry(k: Pick<RulesKernel, 'content'>, state: Pick<GameState, 'rules' | 'flags'>, o: PickOpts): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined {
   const all = k.content.list<DefeatEventEntry>(KIND)
   const get = (id: string) => k.content.get<DefeatEventEntry>(KIND, id)
   const generic = all.find((e) => e.default === true)
-  const found = (): { entry: DefeatEventEntry; tier: PickTier } | undefined => {
+  const found = (): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined => {
     if ((o.angel ?? hasAngel(state))) {
       const e = all.find((x) => x.angel === true)
       if (e) return { entry: e, tier: 'angel' }
     }
     const custom = o.located ? o.locatedEvent : o.event
     if (custom !== undefined) {
-      const e = get(custom)
+      const e = resolveDefeatRef(k, custom, o.faction)
       if (e) return { entry: e, tier: 'origin' }
     }
-    const own = o.located ? [] : [...new Set(o.enemies ?? [])].filter((id) => get(id))
+    const own = o.located ? [] : [...new Set(o.enemies ?? [])].filter((id) => resolveDefeatRef(k, id, o.faction))
     if (own.length > 0) {
       // 第二顆骰值：和版本的骰值錯開，不然「挑第幾件」和「抽哪個版本」連在一起
       const r2 = (Math.min(Math.max(o.roll, 0), 0.999999) * 7919) % 1
-      return { entry: get(own[Math.min(own.length - 1, Math.floor(r2 * own.length))]!)!, tier: 'enemy' }
+      const from = own[Math.min(own.length - 1, Math.floor(r2 * own.length))]!
+      return { entry: resolveDefeatRef(k, from, o.faction)!, tier: 'enemy', from }
     }
     if (o.faction !== undefined) {
       const e = all.find((x) => x.factions.includes(o.faction!))
@@ -71,7 +85,7 @@ export function chooseEntry(k: Pick<RulesKernel, 'content'>, state: Pick<GameSta
   const first = found()
   if (!first) return undefined
   const usable = resolveFiltered(state.rules, first.entry, get)
-  if (usable) return { entry: usable, tier: first.tier }
+  if (usable) return { entry: usable, tier: first.tier, ...(first.from !== undefined ? { from: first.from } : {}) }
   const fallback = generic && resolveFiltered(state.rules, generic, get)
   return fallback ? { entry: fallback, tier: 'generic' } : undefined
 }
@@ -81,7 +95,7 @@ export function pick(k: Pick<RulesKernel, 'content'>, state: Pick<GameState, 'ru
   if (!c) return undefined
   const available = Object.keys(c.entry.versions) as VersionId[]
   const gender = state.pc ? state.actors[state.pc]?.gender : undefined
-  return { entry: c.entry, tier: c.tier, version: pickVersion(gender, o.roll, { available }) }
+  return { entry: c.entry, tier: c.tier, version: pickVersion(gender, o.roll, { available }), ...(c.from !== undefined ? { from: c.from } : {}) }
 }
 
 // ---- 誰贏了 ----
@@ -91,9 +105,49 @@ const MACHINE_KINDS = ['machine', 'vehicle']
 /** 贏的那一方不算數的單位：白蕾絲只叫人、不會打贏人（ENEMIES 第 9 節；dev/adr/0018 N17）。 */
 const NOT_A_WINNER = 'lace:white'
 
+/** 敵人的戰敗欄解開之後（M7-engine-followups-5 U11；格式由 enemies 的內容種類檢查，這裡只照形狀讀：兩個功能只共用資料的寫法）。 */
+type Spec =
+  | { kind: 'events'; events: string[]; then?: string }
+  | { kind: 'inherit' } | { kind: 'none' }
+  | { kind: 'disconnect'; sink?: number | [number, number]; deposit?: boolean }
+const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+function specOf(v: unknown): Spec | undefined {
+  if (v === 'inherit' || v === 'none') return { kind: v }
+  if (v === 'disconnect') return { kind: 'disconnect' }
+  if (text(v)) return { kind: 'events', events: [v] }
+  if (Array.isArray(v)) {
+    const list = v.filter(text)
+    return list.length ? { kind: 'events', events: list } : undefined
+  }
+  if (typeof v !== 'object' || v === null) return undefined
+  const r = v as Record<string, unknown>
+  if (r.disconnect === true) {
+    const sink = typeof r.sink === 'number' ? r.sink : Array.isArray(r.sink) && r.sink.length === 2 && r.sink.every((x) => typeof x === 'number') ? [r.sink[0] as number, r.sink[1] as number] as [number, number] : undefined
+    return { kind: 'disconnect', ...(sink !== undefined ? { sink } : {}), ...(r.deposit === true ? { deposit: true } : {}) }
+  }
+  const events = text(r.event) ? [r.event] : Array.isArray(r.event) ? r.event.filter(text) : []
+  return events.length ? { kind: 'events', events, ...(text(r.then) ? { then: r.then } : {}) } : undefined
+}
+
+/** 戰敗欄裡寫的事件（或種類）的 id：只有寫事件的那幾種才有（入口的 foes 用）。 */
+export function defeatRefsOf(v: unknown): string[] {
+  const s = specOf(v)
+  return s?.kind === 'events' ? [...s.events] : []
+}
+
+/** 斷線（M7-engine-followups-5 U11）：沉溺暴漲多少（整數或範圍）、扣不扣押金。 */
+export interface DisconnectSpec {
+  sink?: number | [number, number]
+  deposit?: boolean
+}
+
 export interface Winners {
-  /** 打贏的那一方裡個別敵人寫的戰敗事件 */
+  /** 打贏的那一方裡個別敵人寫的戰敗事件（事件或種類的 id） */
   enemies: string[]
+  /** 兩段的戰敗：選到 enemies 裡的這一個時，接受之後再演 then（有才帶） */
+  then?: Record<string, string>
+  /** 贏的人寫的全是斷線（沒有事件）：有才帶 */
+  disconnect?: DisconnectSpec
   /** 贏的那一方的勢力 */
   faction?: string
   /** 贏的全是非人形的機器 */
@@ -109,18 +163,29 @@ export interface Winners {
  */
 export function winnersOf(k: Pick<RulesKernel, 'content'>, battle: BattleState): Winners {
   const allFoes: BattleUnit[] = Object.values(battle.units).filter((u) => u.side === 'foe')
-  // 白蕾絲不列：只剩牠們站著時沒有贏的人可以看，勢力用場地的
-  const foes = allFoes.filter((u) => !u.tags.includes(NOT_A_WINNER))
+  const dataOf = (u: BattleUnit) => (u.enemy ? k.content.get('enemy', u.enemy) : undefined)
+  const spec = (u: BattleUnit): Spec | undefined => specOf(dataOf(u)?.defeat)
+  // 白蕾絲與寫 defeat: none 的不列：只剩牠們站著時沒有贏的人可以看，勢力用場地的
+  const foes = allFoes.filter((u) => !u.tags.includes(NOT_A_WINNER) && spec(u)?.kind !== 'none')
   const standing = foes.filter((u) => !u.out)
   const onlyWhiteStands = standing.length === 0 && allFoes.some((u) => !u.out)
   const side = standing.length > 0 ? standing : onlyWhiteStands ? [] : foes
-  const entries = side.map((u) => (u.enemy ? k.content.get('enemy', u.enemy) : undefined)).filter((e): e is NonNullable<typeof e> => !!e)
+  const entries = side.map(dataOf).filter((e): e is NonNullable<typeof e> => !!e)
   const enemies: string[] = []
-  for (const e of entries) {
-    const d = e.defeat
-    if (typeof d === 'string') enemies.push(d)
-    else if (Array.isArray(d)) enemies.push(...d.filter((x): x is string => typeof x === 'string'))
+  const then: Record<string, string> = {}
+  let dc: DisconnectSpec | undefined
+  const collect = (units: BattleUnit[]) => {
+    for (const u of units) {
+      const s = spec(u)
+      if (s?.kind === 'events') {
+        enemies.push(...s.events)
+        if (s.then !== undefined) for (const id of s.events) then[id] ??= s.then
+      } else if (s?.kind === 'disconnect') dc ??= { ...(s.sink !== undefined ? { sink: s.sink } : {}), ...(s.deposit ? { deposit: true } : {}) }
+    }
   }
+  collect(side)
+  // 照同場的主人：贏的人只寫了 inherit 時，看同場其他（倒下的也算）不是 inherit、none 的敵人寫的
+  if (enemies.length === 0 && dc === undefined && side.some((u) => spec(u)?.kind === 'inherit')) collect(foes.filter((u) => spec(u)?.kind !== 'inherit'))
   const factionOf = (e: Record<string, unknown> | undefined) => (typeof e?.faction === 'string' ? e.faction : undefined)
   const machines = side.length > 0 && side.every((u) => {
     const e = u.enemy ? k.content.get('enemy', u.enemy) : undefined
@@ -130,7 +195,10 @@ export function winnersOf(k: Pick<RulesKernel, 'content'>, battle: BattleState):
   const faction = machines
     ? (factionOf(entries[0]) ?? place)
     : (place ?? entries.map(factionOf).find((f) => f !== undefined))
-  return { enemies, ...(faction !== undefined ? { faction } : {}), machines }
+  return {
+    enemies, ...(faction !== undefined ? { faction } : {}), machines,
+    ...(Object.keys(then).length > 0 ? { then } : {}), ...(enemies.length === 0 && dc !== undefined ? { disconnect: dc } : {}),
+  }
 }
 
 export const originEventOf = (battle: BattleState): string | undefined => {

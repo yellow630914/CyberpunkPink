@@ -117,7 +117,9 @@ export function fragmentProblems(e: Record<string, unknown>, partial: boolean): 
   if (e.rank !== undefined && !oneOf(['minion', 'elite'], e.rank) && !(e.rank === 'boss' && frag.zone === 'origin')) p.push("碎片的 rank 只能是 minion 或 elite（boss 只有原點的首領：fragment.zone 是 'origin'）")
   if (!partial && e.adult !== true) p.push('碎片的 adult 要寫 true（碎片是成人題材，受內容篩選管）')
   if (partial && e.adult !== undefined && e.adult !== true) p.push('碎片的 adult 要寫 true')
-  const defeat = Array.isArray(e.defeat) ? e.defeat : [e.defeat]
+  // 戰敗欄的幾種寫法（M7-engine-followups-5 U11）：兩段的 { event, then } 兩段都看
+  const d = e.defeat
+  const defeat = Array.isArray(d) ? d : isRec(d) && !('disconnect' in d) ? [...(Array.isArray(d.event) ? d.event : [d.event]), d.then] : [d]
   if (defeat.includes('pinned')) p.push("碎片的 defeat 不寫 pinned（碎片不釘住、不扣線；寫 polluted）")
   const cs = Array.isArray(e.constructs) ? e.constructs : undefined
   if (!partial && !(cs && cs.length > 0)) p.push('碎片要有 constructs（至少一件武器構裝）')

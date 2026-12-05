@@ -14,14 +14,14 @@
 // 事件怎麼開、演不演、接受怎麼結算都和戰鬥打輸同一套（openPending、settleSkipped 兩邊共用）。
 
 import type { ActivityEndReturn, Change, Effect, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, REPORT_SELF, attachActivityEnd, clone, deriveRng, effectCtx, endActivity, isRecord, modeOf, originOfBattle } from '../../core'
+import { ActionBlocked, REPORT_SELF, attachActivityEnd, clone, deriveRng, effectCtx, endActivity, isRecord, modeOf, originOfBattle, sinkUpChanges } from '../../core'
 import type { BattleState } from '../../core'
 import { CLIFFHANGER_SLOT } from './ai'
 import { inlineEvent, playSkipped, rewriteEffects } from './body'
 import type { Rewrite } from './body'
 import { locatedEventOf, locatedOf, originEventOf, pick, winnersOf } from './choose'
 import type { DefeatEventEntry, DefeatOption, DefeatStage, PendingDefeat, PlayedResult } from './model'
-import { EVENT_ACTIVITY, EXT, KIND, OWNER, STAGE_KIND, defeatOf, moneyLimit, stageOf } from './model'
+import { DISCONNECT_EVENT, ENTRY_ACTIVITY, EVENT_ACTIVITY, EXT, KIND, OWNER, STAGE_KIND, defeatOf, moneyLimit, stageOf } from './model'
 
 // ---- 掛點（兩邊不互相 import：型別用 declare module 補在核心的掛點表上） ----
 
@@ -122,6 +122,16 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
   const faction = located ? (battle.origin.faction ?? w.faction) : w.faction
   const event = originEventOf(battle)
   const locatedEvent = located ? locatedEventOf(battle) : undefined
+  // 斷線（M7-engine-followups-5 U11）：贏的人寫的全是斷線、副本沒有自訂事件、不是被定位：不選事件，接受時照斷線結算
+  if (w.disconnect && event === undefined && !located) {
+    const view = state.rules.defeatView
+    const value: PendingDefeat = {
+      event: DISCONNECT_EVENT, version: 'default', ...(faction !== undefined ? { faction } : {}), outcome, fails_commission: false,
+      lines: disconnectLines(w.disconnect), choices: ['accept', 'retry', 'stage'], view, skipped: true, battle: battle.id, stage: 'played', tier: 'enemy',
+      origin: originOfBattle(battle.origin.ext), disconnect: clone(w.disconnect), ...(net ? { net: true, tethered, located } : {}),
+    }
+    return { changes: [extChange(value)] }
+  }
   const r = pick(k, state, {
     roll, ...(faction !== undefined ? { faction } : {}), ...(event !== undefined ? { event } : {}), enemies: w.enemies,
     ...(located ? { located: true } : {}), ...(locatedEvent !== undefined ? { locatedEvent } : {}),
@@ -131,15 +141,32 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
   if (!r) return { changes: [{ op: 'snapshot.drop', kind: 'battle' }] }
   const s = settleSkipped(k, state, r.entry, r.version, battle.id, false)
   const view = state.rules.defeatView
+  // 兩段的戰敗：選到的那一個寫了 then，接受之後再演
+  const then = r.tier === 'enemy' && r.from !== undefined ? w.then?.[r.from] : undefined
   // 種類 stage（簾後館的落幕）：事件視窗不開，內文與效果走「不演」的結算；它的主線場景是接受之後由簾後館自己開的補演（可以喊停）
   const skipped = !k.activity.get(EVENT_ACTIVITY) || view === 'never' || r.entry.kind === STAGE_KIND
   const value: PendingDefeat = {
     event: r.entry.id, version: r.version, ...(faction !== undefined ? { faction } : {}), outcome,
     fails_commission: r.entry.fails_commission, lines: s.errors.length > 0 ? [] : [...s.lines, ...s.notes], choices: ['accept', 'retry', 'stage'],
     view, skipped, battle: battle.id, stage: skipped ? 'played' : 'ask', tier: r.tier, origin: originOfBattle(battle.origin.ext),
-    ...(net ? { net: true, tethered, located } : {}),
+    ...(net ? { net: true, tethered, located } : {}), ...(then !== undefined ? { then } : {}),
   }
   return { changes: [extChange(value)] }
+}
+
+/** 斷線的那幾行（接受的話會怎樣）。 */
+function disconnectLines(d: NonNullable<PendingDefeat['disconnect']>): string[] {
+  const sink = Array.isArray(d.sink) ? `${d.sink[0]}～${d.sink[1]}` : d.sink !== undefined ? String(d.sink) : null
+  return ['你被斷線，踢出了內海。', ...(sink ? [`沉溺暴漲（+${sink}）。`] : []), ...(d.deposit ? ['押金被扣下。'] : [])]
+}
+
+/** 斷線的沉溺：範圍照這一場的骰值（同一個狀態同一個數）。 */
+function disconnectSink(state: GameState, pending: PendingDefeat): number {
+  const s = pending.disconnect?.sink
+  if (s === undefined) return 0
+  if (!Array.isArray(s)) return s
+  const r = deriveRng(state.rng, `defeat/${pending.battle}/sink`).next()
+  return s[0] + Math.floor(r * (s[1] - s[0] + 1))
 }
 
 // ---- 開事件視窗 ----
@@ -321,6 +348,7 @@ export function acceptDefeat(k: Kernel, state: GameState): ReportDraft {
   if (!pending) throw new Error('沒有等待中的戰敗。')
   const block = acceptBlock(k, state, pending)
   if (block) throw new ActionBlocked(block)
+  if (pending.disconnect) return acceptDisconnect(k, state, pending)
   const entry = k.content.get<DefeatEventEntry>(KIND, pending.event)
   if (!entry) throw new Error(`戰敗事件 ${pending.event} 不在內容裡。`)
   const played = pending.played && !pending.skipped ? pending.played : undefined
@@ -342,11 +370,37 @@ export function acceptDefeat(k: Kernel, state: GameState): ReportDraft {
     result: { battle: pending.battle, event: pending.event, kind: entry.kind, version: pending.version, fails_commission: fails, option: played ? played.option : 'skip', ...netResult(pending), ...entryResult(pending) },
   })
   const results = [...lines, ...companionLine(k, state, pending), ...end.lines]
+  // 兩段的第二段：接受之後開戰敗入口演 then（origin 是戰敗自己：發起的人只收第一段）
+  const thenLaunch: Launch[] = pending.then !== undefined ? [{
+    kind: ENTRY_ACTIVITY, setup: { reason: 'defeat_then', event: pending.then, ...(pending.faction !== undefined ? { faction: pending.faction } : {}) },
+    origin: { by: OWNER, ref: pending.battle, ext: { then_of: pending.event } },
+  }] : []
   const out: ReportDraft = {
     kind: 'event', action: 'defeat.accept', location: clone(state.location), party: [], timeline,
     changes: [...changes, ...end.changes, ...closing(pending)],
     outcome: { result: 'accepted', summary: fails ? '你接受了這個結果。這一趟的委託算失敗。' : '你接受了這個結果。這一趟的委託還在。' },
     narration: { results },
+    ...(thenLaunch.length ? { launch: thenLaunch } : {}),
+  }
+  return attachActivityEnd(out, end)
+}
+
+/** 接受斷線：沒有事件，沉溺照 sink 加；activity.end 的 result 帶 disconnect: true（deposit: true 有才帶），kind 是 disconnect。 */
+function acceptDisconnect(k: Kernel, state: GameState, pending: PendingDefeat): ReportDraft {
+  const sink = disconnectSink(state, pending)
+  const changes = sink > 0 && state.pc ? sinkUpChanges(k, state, state.pc, sink) : []
+  const end = endActivity(k, {
+    state, kind: 'defeat', id: pending.battle, origin: pending.origin ?? { by: 'core' }, outcome: 'accept',
+    result: {
+      battle: pending.battle, event: DISCONNECT_EVENT, kind: DISCONNECT_EVENT, version: pending.version, fails_commission: false, option: 'skip',
+      disconnect: true, ...(pending.disconnect?.deposit ? { deposit: true } : {}), ...(sink > 0 ? { sink } : {}), ...netResult(pending), ...entryResult(pending),
+    },
+  })
+  const out: ReportDraft = {
+    kind: 'event', action: 'defeat.accept', location: clone(state.location), party: [], timeline: [],
+    changes: [...changes, ...end.changes, ...closing(pending)],
+    outcome: { result: 'accepted', summary: '你被斷線了。' },
+    narration: { results: [...pending.lines, ...end.lines] },
   }
   return attachActivityEnd(out, end)
 }
@@ -471,7 +525,7 @@ export function defeatView(k: Kernel, state: GameState): DefeatViewInfo | null {
   const played = pending.played && !pending.skipped
   return {
     battle: pending.battle, outcome: pending.outcome, step: inner && stage === 'played' ? 'playing' : stage, setting: pending.view, skipped: pending.skipped,
-    event: { id: pending.event, name: entry?.name ?? pending.event, kind: entry?.kind ?? 'generic', version: pending.version, adult: entry?.adult === true, tier: pending.tier ?? null, angel: entry?.angel === true },
+    event: { id: pending.event, name: entry?.name ?? (pending.disconnect ? '斷線' : pending.event), kind: entry?.kind ?? (pending.disconnect ? DISCONNECT_EVENT : 'generic'), version: pending.version, adult: entry?.adult === true, tier: pending.tier ?? null, angel: entry?.angel === true },
     entry: pending.entry ? { reason: pending.entry.reason, who: pending.entry.who, where: pending.entry.where ?? null } : null,
     net: pending.net === true, tethered: pending.tethered === true, located: pending.located === true,
     inner, choices,

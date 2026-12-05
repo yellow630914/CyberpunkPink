@@ -122,7 +122,14 @@ export interface PendingDefeat {
   located?: boolean
   /** 從入口進來的（沒有戰鬥）：battle 是合成的 id，沒有開打前的快照 */
   entry?: DefeatEntryInfo
+  /** 斷線（M7-engine-followups-5 U11；敵人的 defeat 寫 disconnect）：沒有戰敗事件（event 是 'disconnect'），接受時沉溺照 sink 加、交回 disconnect 與 deposit */
+  disconnect?: { sink?: number | [number, number]; deposit?: boolean }
+  /** 兩段的第二段（事件或種類的 id）：接受之後開戰敗入口演它 */
+  then?: string
 }
+
+/** 斷線那一種等待中的戰敗的 event（沒有這一件事件）。 */
+export const DISCONNECT_EVENT = 'disconnect'
 
 export const isRec = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v)
 

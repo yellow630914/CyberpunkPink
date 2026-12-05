@@ -2692,7 +2692,12 @@
       },
       "ai": {
         "focus": 1,
-        "flee_below": 0
+        "flee_below": 0,
+        "prefer_by_color": {
+          "white": "netrunner",
+          "pink": "overloaded",
+          "black": "weakest"
+        }
       }
     },
     {
@@ -2701,6 +2706,30 @@
       "name": "街頭打手頭子",
       "rank": "elite",
       "strength": 1.3
+    },
+    {
+      "id": "en_demo_reflection",
+      "name": "倒影",
+      "desc": "隊伍裡某一個人的倒影，樣子和那個人一模一樣，只是笑得比本人自在。",
+      "faction": "none",
+      "rank": "elite",
+      "grades": [
+        4,
+        5
+      ],
+      "kind": "program",
+      "mode": "neural",
+      "copy": {
+        "pick": "intruder",
+        "damage_type": "pleasure"
+      },
+      "ai": {
+        "focus": 1.2
+      },
+      "defeat": {
+        "event": "pinned",
+        "then": "lab"
+      }
     }
   ]
 }

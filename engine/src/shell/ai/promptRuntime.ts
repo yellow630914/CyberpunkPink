@@ -8,6 +8,8 @@
 // - trial：真的跑一次這個任務，不套用、不寫存檔（結果照樣經過驗證與夾值）；請求的 meta.chain 是 trial（用量另外標「試跑」）
 // - run：跑一次不在任務鏈上的工具任務（prompt_review……；PROMPTS 5.11），和 trial 同一套流程，但請求的 meta.chain 是呼叫端給的（預設 tool），用量照正式的算
 // - recent：最近五樓的鏈裡每個 AI 步驟的輸入（只在記憶體）
+// - scene：場景備忘（M7-context-core；scene.ts）：黏著的任務每個路由一份，只在記憶體；runTask 第一次嘗試送出時寫，預覽與試跑只讀。Game 在開新局與讀檔時清空
+// - describers：描述欄位的登錄表（k.prompts.desc）給介面的讀法（AI 工坊的配方表、世界編輯器不自己寫死欄位）
 
 import type { GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
@@ -23,6 +25,9 @@ import { PROMPT_VERSION_PATTERN, hardOff, sanitizePromptDefaults, sanitizePrompt
 import type { TaskEnv, TaskOutcome, TaskRegistry } from './tasks'
 import { composeTask, runTask } from './tasks'
 import { isRecord } from '../../core/util/sanitize'
+import type { DescField, DescRole } from '../../core/action/describe'
+import { DESC_ROLES } from '../../core/action/describe'
+import { SceneMemoStore } from './scene'
 
 /** 試跑能用的輸入留最近幾樓（PROMPTS 2.8 節）。 */
 export const RECENT_FLOORS = 5
@@ -79,6 +84,15 @@ export interface PromptPreview {
   hard: { sent: HardId[]; off: SwitchableHardId[] }
 }
 
+/** 給介面的描述欄位（describers()）：照 role（地點、人、勢力）再照 rank。 */
+export interface DescriberInfo {
+  kind: string
+  owner: string
+  role: DescRole
+  rank: number
+  fields: DescField[]
+}
+
 /** run 沒給 chain 時，請求的 meta.chain。 */
 export const TOOL_CHAIN = 'tool'
 
@@ -103,6 +117,8 @@ export class GamePrompts implements ComposeEnv {
   private set: Promptset | null = null
   /** 最近一次 use 清理時的提醒 */
   notes: string[] = []
+  /** 場景備忘（只在記憶體；不進存檔）。組裝讀它，runTask 第一次嘗試送出時寫 */
+  readonly scene = new SceneMemoStore()
 
   constructor(private env: GamePromptsEnv, o: { defaults?: unknown; history?: unknown; promptset?: unknown } = {}) {
     this.defaults = sanitizePromptDefaults(o.defaults)
@@ -179,11 +195,17 @@ export class GamePrompts implements ComposeEnv {
     return rows
   }
 
-  private envFor(promptset: unknown, state?: GameState): ComposeEnv {
-    if (promptset === undefined && state === undefined) return this
+  /** 描述欄位（k.prompts.desc）：照 role（地點、人、勢力）再照 rank；欄位是複製的一份。 */
+  describers(): DescriberInfo[] {
+    return DESC_ROLES.flatMap((role) => this.k.prompts.desc.byRole(role).map((d) => ({ kind: d.kind, owner: d.owner, role: d.role, rank: d.rank, fields: d.fields.map((f) => ({ ...f, ...(f.list ? { list: { ...f.list } } : {}) })) })))
+  }
+
+  /** 預覽、試跑用的環境：給了提示詞組或狀態時換那一份；場景備忘一律唯讀（readonlyScene 是 true 時）。 */
+  private envFor(promptset: unknown, state?: GameState, readonlyScene = false): ComposeEnv {
+    if (promptset === undefined && state === undefined && !readonlyScene) return this
     const set = promptset === undefined ? this.promptset : promptset === null ? null : sanitizePromptset(promptset).set
     const self = this
-    return { get k() { return self.k }, get state() { return state ?? self.state }, defaults: this.defaults, promptset: set }
+    return { get k() { return self.k }, get state() { return state ?? self.state }, defaults: this.defaults, promptset: set, scene: this.scene.readonly() }
   }
 
   private task(id: string) {
@@ -205,7 +227,7 @@ export class GamePrompts implements ComposeEnv {
       task: def.id, system: composed.system, ...(composed.systemParts ? { systemParts: composed.systemParts } : {}),
       messages: requestMessages(composed, o.previousError ?? [], { prefill: false }),
       ...(def.schema ? { schema: def.schema } : {}), ...(adult ? { adult: true } : {}), ...(params ? { params: { ...params } } : {}),
-      meta: { chain: 'preview', attempt: 0 },
+      meta: { chain: 'preview', attempt: 0, layers: composed.layers.map((l) => ({ ...l })) },
     }
     return { task: def.id, target: composed.target, adult, request, composed, hard: { sent: composed.hard, off: hardOff(env.promptset) } }
   }
@@ -230,7 +252,8 @@ export class GamePrompts implements ComposeEnv {
   private runAs(chain: string, taskId: string, input: unknown, o: PromptRunOpts & { signal?: AbortSignal }): Promise<TaskOutcome> {
     const def = this.task(taskId)
     const adult = def.adult === true || o.adult === true
-    return runTask({ ...this.env.taskEnv, prompts: this.envFor(o.promptset, o.state) }, def, input, { settings: this.env.settings(), chain, step: def.id, ...(adult ? { adult: true } : {}) }, {
+    // 試跑與工具任務不寫場景備忘（讀得到，請求和正式的一樣）
+    return runTask({ ...this.env.taskEnv, prompts: this.envFor(o.promptset, o.state, true) }, def, input, { settings: this.env.settings(), chain, step: def.id, ...(adult ? { adult: true } : {}) }, {
       ...(o.signal ? { signal: o.signal } : {}),
     })
   }

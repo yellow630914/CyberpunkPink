@@ -4,11 +4,13 @@
 // 玩家寫的文字原樣交給 AI：這一端不篩選、不改寫、不提示，不合規的由服務商擋（使用者 2026-11-25）。這裡只負責「讀出來、放進輸入」，不改任何東西。
 // 兩個功能沒裝（沒有 npcs 或 deck）時讀不到東西，照樣回空的。
 //
-// 人物的描述（M6 收尾；dev/work/M6-fix-core.md 甲一第 12 項；AI_TASKS 第 2 節的「在場的人」）：寫正文收到的 report.people，每人一筆、有內容才列：
+// 人物的描述（M6 收尾；dev/work/M6-fix-core.md 甲一第 12 項；AI_TASKS 第 2 節的「在場的人」）：profileFor 讀一個人的描述：
 //   NPC：三段描述（features/npcs 的 npcDescOf；固定 NPC 才有）與關係標籤（npcView 的 rel 名字）；
 //   主角與夥伴：外觀（features/creation 的 adultLookText：身體加私處）。私處只在請求走成人路由、而且內容篩選沒有關掉「身體的私密描寫」時給，
 //   其餘用不含私處的 bodyText。外觀的來源：角色的 actor.ext.profile.look（建角寫的），沒有就看 npcs 的那一筆 look（名冊上的夥伴）。
 // 長度照下面的上限截（AI_TASKS 沒有寫這幾欄的上限：暫定，見 dev/adr/0022 甲一的實作補記）。
+// 描述與數字分開（M7-context-core；AI_TASKS 2.8 節）：寫正文 <report> 的 people（peopleFor）只留 id、名字與關係標籤；外觀與描述搬到場景層
+// （主角與夥伴的外觀是外殼內建的 pc 描述，shell/ai/promptData.ts 的 registerBuiltinDescribers；NPC 的描述欄位由 npcs 登記，M7-context-features）。
 //
 // 身邊的人（M6-people-core；dev/adr/0023 P10；NPC_SYSTEM 5.3、PROMPTS 寫正文的 <bystanders>）：核心的 bystandersOf（視野內、依距離、最多 4 位），
 // 名字與身分照下面的上限截；寫正文的輸入非空才帶 bystanders 這個鍵（bystandersFor）。
@@ -100,16 +102,24 @@ export function profileFor(k: Kernel, state: GameState, id: ActorId, o: { adult?
   return out
 }
 
+/** 寫正文 <report> 的一個人：id、名字、關係標籤（有才有）。 */
+export interface PersonRef {
+  id: ActorId
+  name: string
+  rel?: string
+}
+
 /**
- * 寫正文的「在場的人」（report.people）：照順序的幾個人，每人 { id, name, ...描述 }；沒有任何描述的人不列，一個都沒有是空陣列。
- * 重複的 id 只列一次；不在狀態裡的人略過。
+ * 寫正文的「在場的人」（report.people；AI_TASKS 2.8 節，M7-context-core）：照順序的幾個人，每人 { id, name, rel? }（關係標籤的名字，有才有）；
+ * 外觀與描述不在這裡（在場景層）。重複的 id 只列一次；不在狀態裡的人略過。寫正文的 build 照它填場景層的 who。純讀。
  */
-export function peopleFor(k: Kernel, state: GameState, ids: readonly ActorId[], o: { adult?: boolean } = {}): Array<{ id: ActorId; name: string } & PersonProfile> {
-  const out: Array<{ id: ActorId; name: string } & PersonProfile> = []
+export function peopleFor(k: Kernel, state: GameState, ids: readonly ActorId[], _o: { adult?: boolean } = {}): PersonRef[] {
+  const out: PersonRef[] = []
   for (const id of [...new Set(ids)]) {
-    if (!state.actors[id]) continue
-    const p = profileFor(k, state, id, o)
-    if (Object.keys(p).length > 0) out.push({ id, name: state.actors[id]!.name, ...p })
+    const a = state.actors[id]
+    if (!a) continue
+    const rel = a.role !== 'pc' && k.features.includes('npcs') ? npcView(k, state, id)?.rel?.name : undefined
+    out.push({ id, name: a.name, ...(rel?.trim() ? { rel: clip(rel, PERSON_REL_MAX) } : {}) })
   }
   return out
 }

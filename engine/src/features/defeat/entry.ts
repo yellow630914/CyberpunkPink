@@ -12,7 +12,7 @@
 
 import type { ActivityDef, Change, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, attachActivityEnd, clone, deriveRng, endActivity, isRecord } from '../../core'
-import { pick } from './choose'
+import { defeatRefsOf, pick } from './choose'
 import { extChange, openPending, settleSkipped } from './flow'
 import type { DefeatEntryInfo, PendingDefeat } from './model'
 import { ENTRY_ACTIVITY, EVENT_ACTIVITY, STAGE_KIND, defeatOf } from './model'
@@ -70,9 +70,7 @@ function foeData(k: Pick<Kernel, 'content'>, ids: readonly string[]): { defeats:
   for (const id of ids) {
     const e = k.content.get('enemy', id)
     if (!e) continue
-    const d = e.defeat
-    if (typeof d === 'string') defeats.push(d)
-    else if (Array.isArray(d)) defeats.push(...d.filter((x): x is string => typeof x === 'string'))
+    defeats.push(...defeatRefsOf(e.defeat))
     if (faction === undefined && typeof e.faction === 'string') faction = e.faction
   }
   return { defeats, ...(faction !== undefined ? { faction } : {}) }

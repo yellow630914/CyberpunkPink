@@ -56,28 +56,28 @@
 
 | id | 名稱 | 種類 | 效果 | `from` | `to` | `type` |
 |---|---|---|---|---|---|---|
-| `located` | 定位目標 | 代勞 | 下一個現實階段不必探索，直接到遭遇 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | `skip` |
+| `located` | 定位目標 | 代勞 | 下一個現實階段不必探索，直接到遭遇 | [`meat`, `net`] | `meat` | `skip` |
 | `cams_off` | 關掉監視器 | 減壓 | 下一個現實階段警戒的上漲減半 | `net` | `meat` | `ease` |
 | `doors_unlocked` | 接管控制節點 | 代勞 | 下一個現實階段不必探索；開門、停砲塔、放下防爆門（NETRUNNING 第 4 節） | `net` | `meat` | `skip` |
 | `shift_rigged` | 竄改班表 | 減壓 | 下一個現實階段遭遇預算 −1.5；警戒 60 的增援延後一個階段 | `net` | `meat` | `ease` |
 | `power_cut` | 切斷電力或網路 | 減壓 | 後面的內海階段蕾絲降一級，追蹤度的上升減半 | `meat` | `net` | `ease` |
 | `airgap_open` | 開啟隔離區 | 開路 | 隔離區打開，內海的決定性階段做得了 | `meat` | `net` | `open` |
-| `admin_cred` | 管理憑證（活捉主管） | 開路 | 內海階段多一條連動分支：閘門不用破解，略過那一層的遭遇 | `meat`、`net`（兩面都給，欄位只收一個） | `net` | `open` |
-| `staff_cred` | 員工憑證 | 開路 | 下一個階段（現實或內海）多一條偽裝成員工的分支，表演或介面標準 DC 低一檔 | `net` | `meat`、`net`（兩面都受惠，欄位只收一個） | `open` |
+| `admin_cred` | 管理憑證（活捉主管） | 開路 | 內海階段多一條連動分支：閘門不用破解，略過那一層的遭遇 | [`meat`, `net`] | `net` | `open` |
+| `staff_cred` | 員工憑證 | 開路 | 下一個階段（現實或內海）多一條偽裝成員工的分支，表演或介面標準 DC 低一檔 | `net` | [`meat`, `net`] | `open` |
 | `keycard` | 門禁卡 | 開路 | 下一個現實階段多一條「刷卡進去」的分支，不擲 | `meat` | `meat` | `open` |
 | `floor_reached` | 到達目標樓層 | 代勞 | 下一個現實階段不必探索 | `meat` | `meat` | `skip` |
 | `guard_turned` | 收買或說動一個守衛 | 減壓 | 下一場現實遭遇少一個精英（換成一個雜兵） | `meat` | `meat` | `ease` |
-| `escape_route` | 撤離路線 | 減壓 | 決定性階段的遭遇預算 −2 | `meat` | （待補） | `ease` |
-| `inside_mail` | 內部消息 | → 輿論 | 牌庫多一張「內幕」（聲量 +4，對手不能下架） | `net` | `opinion` | （待補；原文「→ 輿論」） |
-| `live_footage` | 現場畫面或實體文件 | → 輿論 | 開場聲量 +3，或牌庫多一張高數字的料（玩家選） | `meat` | `opinion` | （待補；原文「→ 輿論」） |
-| `platform_hacked` | 駭進平台 | → 輿論 | 開場就佔著主流那一排的一格（不能是萬華鏡當對手時的中央） | `net` | `opinion` | （待補；原文「→ 輿論」） |
-| `bought_slot` | 買來的版面 | → 輿論 | 開場佔著一格；或對手第一回合少 2 點公關點 | （待補） | `opinion` | （待補；原文「→ 輿論」） |
+| `escape_route` | 撤離路線 | 減壓 | 決定性階段的遭遇預算 −2 | `meat` | `meat` | `ease` |
+| `inside_mail` | 內部消息 | → 輿論 | 牌庫多一張「內幕」（聲量 +4，對手不能下架） | `net` | `opinion` | `ease` |
+| `live_footage` | 現場畫面或實體文件 | → 輿論 | 開場聲量 +3，或牌庫多一張高數字的料（玩家選） | `meat` | `opinion` | `ease` |
+| `platform_hacked` | 駭進平台 | → 輿論 | 開場就佔著主流那一排的一格（不能是萬華鏡當對手時的中央） | `net` | `opinion` | `ease` |
+| `bought_slot` | 買來的版面 | → 輿論 | 開場佔著一格；或對手第一回合少 2 點公關點 | `meat` | `opinion` | `ease` |
 | `op_minor` | 輿論小勝 | 減壓 | 下一個現實階段有圍觀與記者：敵方不用 `lethal`，人群算半掩，警戒每次上漲 +5 | `opinion` | `meat` | `ease` |
-| `op_major` | 輿論大勝 | 減壓＋開路 | 下一個現實階段保全被禁止用致命手段，多一條「內應開門」的分支；後面的內海階段追蹤度起始 −15 | `opinion` | `meat`、`net`（兩面都受惠，欄位只收一個） | （待補；原文「減壓＋開路」） |
-| `op_lost` | 輿論敗 | 麻煩 | 後面的現實階段警戒起始 +15；對手的敵對值 +1 | `opinion` | `meat` | （待補；原文「麻煩」） |
-| `decoy_news` | 假消息調虎離山 | 減壓 | 下一個現實階段警戒不上升；或警戒 60 的增援去了錯的地方（不來） | （待補） | `meat` | `ease` |
+| `op_major` | 輿論大勝 | 減壓＋開路 | 下一個現實階段保全被禁止用致命手段，多一條「內應開門」的分支；後面的內海階段追蹤度起始 −15 | `opinion` | [`meat`, `net`] | `open` |
+| `op_lost` | 輿論敗 | 麻煩 | 後面的現實階段警戒起始 +15；對手的敵對值 +1 | `opinion` | `meat` | `trouble` |
+| `decoy_news` | 假消息調虎離山 | 減壓 | 下一個現實階段警戒不上升；或警戒 60 的增援去了錯的地方（不來） | `opinion` | `meat` | `ease` |
 
-`from` 是哪一面做了這件事、`to` 是幫到後面哪一面、`type` 是 `skip`（略過，表上的「代勞」）、`ease`（放鬆，「減壓」）、`open`（開路）、`trouble`（麻煩，只有結果連動用）（[DATA](../systems/DATA.md) 9.1b 節的 `commission_link`）。`from` 照各類型階段表「→ 給的連動」那一面，`to` 照效果寫的是哪一面的階段。原文推不出的寫「（待補）」。**架構師定案**（M7-engine-followups-4，dev/adr/0035）：一個連動兩面都給、或兩面都受惠的，`from`、`to` 寫成陣列（表上「欄位只收一個」的註記改照陣列讀）；連動的 id 是全域的，同一個意思只寫一筆，不同意思撞名的類型特有那一筆改名「<類型 id 去掉 `ct_type_`>_<原 id>」；輿論面給的連動只要大勝才給的寫 `major_only: true`；表上一個連動寫兩種種類（例「減壓＋開路」）的，取能讓引擎做事的那一種（開路），其餘的部分寫進效果。37 筆的種類對照見 dev/work/M7-engine-followups-4.md「轉換器要跟著改的」。
+`from` 是哪一面做了這件事、`to` 是幫到後面哪一面、`type` 是 `skip`（略過，表上的「代勞」）、`ease`（放鬆，「減壓」）、`open`（開路）、`trouble`（麻煩，只有結果連動用）（[DATA](../systems/DATA.md) 9.1b 節的 `commission_link`）。`from` 照各類型階段表「→ 給的連動」那一面，`to` 照效果寫的是哪一面的階段。原文推不出的寫「（待補）」（DOC-links-fill 之後表上已沒有）。輿論面當 `to` 的連動（牌庫、聲量、風向、佔格）一律寫 `ease`，引擎做不了的部分寫在效果欄。**架構師定案**（M7-engine-followups-4，dev/adr/0035）：一個連動兩面都給、或兩面都受惠的，`from`、`to` 寫成陣列（表上寫成 [`meat`, `net`] 的就是陣列，原來「欄位只收一個」的註記已拿掉；DOC-links-fill）；連動的 id 是全域的，同一個意思只寫一筆，不同意思撞名的類型特有那一筆改名「<類型 id 去掉 `ct_type_`>_<原 id>」；輿論面給的連動只要大勝才給的寫 `major_only: true`；表上一個連動寫兩種種類（例「減壓＋開路」）的，取能讓引擎做事的那一種（開路），其餘的部分寫進效果。37 筆的種類對照見 dev/work/M7-engine-followups-4.md「轉換器要跟著改的」。
 
 前面打的短輿論戰，結果照 OPINION 第 6 節換成 `op_major`、`op_minor`、`op_lost` 其中之一；平手什麼都不給。
 
@@ -256,10 +256,10 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `weak_point` | 摸清弱點 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | `open` |
+  | `weak_point` | 摸清弱點 | [`meat`, `net`] | `meat` | `open` |
   | `safety_off` | 停用安全裝置 | `net` | `meat` | `ease` |
   | `demo_kit` | 備妥炸藥 | `meat` | `meat` | `ease` |
-  | `inspection_called` | 臨檢清場 | `opinion` | `meat` | （待補；原文「輿論大勝時才給」） |
+  | `inspection_called` | 臨檢清場 | `opinion` | `meat` | `ease` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（目標物是一個單位，毀掉它＝打倒它）。
 - **決定性的一步**：目標物是一個不會動的單位，佔一格，生命是同級精英的兩倍，護甲照等級。兩種做法擇一：
@@ -371,7 +371,7 @@
   | `target_doubts` | 他心生動搖 | `opinion` | `meat` | `ease` |
   | `safehouse_ready` | 藏身處備妥 | `meat` | `meat` | `ease` |
   | `fake_id` | 偽造的通行證 | `net` | `meat` | `open` |
-  | `bridge_cleared` | 解除橋上遠端鎖 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | （待補） |
+  | `bridge_cleared` | 解除橋上遠端鎖 | [`meat`, `net`] | `meat` | `ease` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "reach", "at": "X"}`（把人送到出口格 `X`）。
 - **決定性的一步**：綁架要先制伏目標（制伏的 DC 照 ENEMIES 1.4 節），挖角有 `target_willing` 就不必；之後把他帶到出口格。目標有生命，被實彈打倒算違反 `alive`。
@@ -430,7 +430,7 @@
   |---|---|---|---|---|
   | `route_planned` | 規劃好路線 | `meat` | `meat` | `skip` |
   | `route_dark` | 避開監視網 | `net` | `meat` | `ease` |
-  | `city_watching` | 全城都在看 | `opinion` | `meat` | （待補；原文「大勝」） |
+  | `city_watching` | 全城都在看 | `opinion` | `meat` | `ease` |
   | `trail_lost` | 甩掉追兵 | `meat` | `meat` | `ease` |
   | `decoy_signal` | 假訊號引開 | `net` | `meat` | `ease` |
   | `checkpoint_cleared` | 關卡打通 | `meat` | `meat` | `skip` |
@@ -493,8 +493,8 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `cell_found` | 找到關押處 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | `skip` |
-  | `captive_status` | 掌握他的狀況 | `net` | `meat` | （待補；原文「知道他的狀況」） |
+  | `cell_found` | 找到關押處 | [`meat`, `net`] | `meat` | `skip` |
+  | `captive_status` | 掌握他的狀況 | `net` | `meat` | `ease` |
 
 - **自投羅網**（刻意戰敗的分支）：目標勢力的預設戰敗是 `arrest`、`pow`、`contract` 時，第 2 階段的現實多一條分支：故意被抓。這一場戰敗走那個戰敗事件的「被關進去」那一段，`fails_commission: false`；醒來直接進決定性階段，起始位置在牢房旁邊，身上只剩一件藏好的武器或道具（隱匿 3 級才藏得住），警戒從 0 開始。
 - **決定性的欄位**（`decisive`）：`{"kind": "reach", "at": "X"}`（把人送到出口格 `X`）。
@@ -605,7 +605,7 @@
   | `noticed` | 他主動邀你 | `meat` | `meat` | `open` |
   | `hyped` | 場子熱起來 | `opinion` | `meat` | `ease` |
   | `invited` | 受邀入席 | `meat` | `meat` | `skip` |
-  | `rig_ready` | 設備就緒 | `meat` | `meat` | （待補） |
+  | `rig_ready` | 設備就緒 | `meat` | `meat` | `ease` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "scene", "with": "target", "goal": "footage"}`（目的是「錄下來」或「套出話」，欄位只收一個，寫錄下來（`footage`）；`with` 寫 `target`＝這件委託的目標（生成時換成那個人的 id））。
 - **決定性的一步**：成人場景的「目的」是讓他說出某件事或拍下某件事；場景裡每做到一個「目的」的行動，把柄的品質 +1（1～4）。品質 2 以上算達成，3 以上是好評價。成人內容的細項篩選關掉了這一類時改成套話的對峙：擲三次，從誘惑、交涉、表演裡選，每次標準 DC，兩次成功算達成，三次成功品質 3。任何一次大失敗代表被識破，保鑣進場，開一場一般遭遇，打贏之後把柄的品質 −1（最少 1）。
@@ -662,11 +662,11 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `taste_known` | 知道他的喜好 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | （待補） |
-  | `taste_deep` | 摸透他的口味 | `net` | `meat` | （待補） |
-  | `ent_hyped` | 場子熱起來 | `opinion` | `meat` | （待補） |
-  | `dressed_up` | 打扮妥當 | `meat` | `meat` | （待補） |
-  | `warmed_up` | 先熱過身 | `meat` | `meat` | （待補） |
+  | `taste_known` | 知道他的喜好 | [`meat`, `net`] | `meat` | `ease` |
+  | `taste_deep` | 摸透他的口味 | `net` | `meat` | `ease` |
+  | `ent_hyped` | 場子熱起來 | `opinion` | `meat` | `ease` |
+  | `dressed_up` | 打扮妥當 | `meat` | `meat` | `ease` |
+  | `warmed_up` | 先熱過身 | `meat` | `meat` | `ease` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "scene", "with": "target", "goal": "please", "nature": "work"}`（目的是取悅（`please`），受雇陪人（`work`）；`with` 寫 `target`＝這件委託的客人（生成時換成那個人的 id））。
 - **決定性的一步**：成人場景的目的是「取悅」，結算看契合：很滿意（報酬 ×1.3，客人勢力好感上升）、滿意（達成）、不滿意（達成，但報酬 ×0.6、客人勢力好感下降；不算失敗）。篩選關掉時改成陪伴的對峙：擲三次，從表演、交涉、誘惑裡選，每次標準 DC；兩次成功算滿意，三次成功算很滿意。
@@ -723,10 +723,10 @@
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
   | `lured_offline` | 引到離線處 | `net` | `meat` | `ease` |
-  | `flock_scattered` | 信徒被打散 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | `ease` |
+  | `flock_scattered` | 信徒被打散 | [`meat`, `net`] | `meat` | `ease` |
   | `cornered` | 逼到牆角 | `meat` | `meat` | `skip` |
   | `suppress_delayed` | 鎮溺隊被拖住 | `opinion` | `meat` | `ease` |
-  | `wall_muted` | 壓低牆的聲音 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | `ease` |
+  | `wall_muted` | 壓低牆的聲音 | [`meat`, `net`] | `meat` | `ease` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "reach", "at": "X"}`（制伏之後把溺感者送到出口格 `X`）。
 - **決定性的一步**：沒有 `suppress_delayed` 時，鎮溺隊在第 3 回合從後方進場，每三回合補一個班（ENEMIES 12.2 節），所以拖不得。制伏他（DC 照 ENEMIES 1.4 節）並把他送到出口格就算達成；他被鎮溺隊帶走就是委託失敗。
@@ -830,10 +830,10 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `backup_found` | 找到備份 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | `skip` |
-  | `mirror_cut` | 切斷鏡像 | `meat`、`net`（兩面都給，欄位只收一個） | `net` | `ease` |
-  | `backup_destroyed` | 毀掉離線備份 | `meat`、`net`（兩面都給，欄位只收一個） | （待補） | （待補） |
-  | `story_buried` | 壓下風聲 | `opinion` | （待補） | `ease` |
+  | `backup_found` | 找到備份 | [`meat`, `net`] | `meat` | `skip` |
+  | `mirror_cut` | 切斷鏡像 | [`meat`, `net`] | `net` | `ease` |
+  | `backup_destroyed` | 毀掉離線備份 | [`meat`, `net`] | `net` | `ease` |
+  | `story_buried` | 壓下風聲 | `opinion` | `net` | `ease` |
   | `log_wiped` | 抹掉紀錄 | `net` | `net` | `ease` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（核心層的戰鬥（刪除那一步由內海的參數寫））。
@@ -893,10 +893,10 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `original_found` | 找到原始紀錄 | `meat`、`net`（兩面都給，欄位只收一個） | `net` | `skip` |
+  | `original_found` | 找到原始紀錄 | [`meat`, `net`] | `net` | `skip` |
   | `version_believed` | 新版本被相信 | `opinion` | `net` | `ease` |
   | `cross_refs` | 對上交叉紀錄 | `net` | `net` | `ease` |
-  | `witness_handled` | 擺平證人 | `meat`、`opinion`（兩面都給，欄位只收一個） | （待補） | （待補） |
+  | `witness_handled` | 擺平證人 | [`meat`, `opinion`] | `net` | `ease` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（核心層的戰鬥（改紀錄那一步由內海的參數寫））。
 - **內海的欄位**（`net`）：`{"facility": "office", "objectives": ["defeat"]}`（核心層的戰鬥，改紀錄那兩次介面在戰鬥裡做；隔離區只靠詞條 `airgapped`，不寫機率）。
@@ -954,7 +954,7 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `target_online` | 他正在線上 | `meat`、`opinion`（兩面都給，欄位只收一個） | `net` | （待補） |
+  | `target_online` | 他正在線上 | [`meat`, `opinion`] | `net` | `open` |
   | `mind_panic_off` | 他不會斷線 | `net` | `net` | `ease` |
   | `bridge_entered` | 進入他的橋 | `net` | `net` | `skip` |
   | `memory_marked` | 標出目標記憶 | `net` | `net` | `ease` |
@@ -1065,11 +1065,11 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `aide_turned` | 副手倒戈 | `meat` | `opinion` | （待補） |
-  | `victim_found` | 找到當事人 | `meat` | `opinion` | （待補） |
-  | `ledger` | 帳目在手 | `net` | `opinion` | （待補） |
-  | `verified` | 料都查證過 | `meat` | `opinion` | （待補） |
-  | `caught_on_mic` | 失言被錄到 | `meat` | `opinion` | （待補） |
+  | `aide_turned` | 副手倒戈 | `meat` | `opinion` | `ease` |
+  | `victim_found` | 找到當事人 | `meat` | `opinion` | `ease` |
+  | `ledger` | 帳目在手 | `net` | `opinion` | `ease` |
+  | `verified` | 料都查證過 | `meat` | `opinion` | `ease` |
+  | `caught_on_mic` | 失言被錄到 | `meat` | `opinion` | `ease` |
 
 - **輿論的欄位**（`opinion`）：`{"topic_kind": "smear", "types": ["scandal", "crime"], "base": {"voice": 2, "wind": 0, "cells": ["murmur"]}, "from_links": [{"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "live_footage", "voice": 3}, {"link": "ledger", "add_card": "card_ledger"}, {"link": "victim_found", "add_card": "card_testimony"}, {"link": "aide_turned", "opponent_pr_first_round": -2}, {"link": "platform_hacked", "cells": ["nightingale"]}, {"link": "bought_slot", "cells": ["sakura"]}, {"link": "caught_on_mic", "wind": 2}, {"link": "op_major", "cells": ["tape"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`verified` 的「對手的否認第一次無效」欄位表沒有鍵，沒有寫進來（仍在上面的 `opinion_setup` 骨架）。`scores` 沒有 id，不寫（照議題的類型的預設）。
 - **決定性的一步**：六回合的輿論戰，小勝以上算達成；平手或敗就是委託失敗。對手落後 4 分以上時會「找上門」：玩家在編輯台時用數值結算（OPINION 第 6 節）。
@@ -1139,10 +1139,10 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `source_safe` | 消息來源安全 | `meat` | （待補） | （待補） |
-  | `source_credible` | 來源有公信力 | `opinion` | `opinion` | （待補） |
-  | `verified` | 料都查證過 | `meat`、`net`（兩面都給，欄位只收一個） | `opinion` | （待補） |
-  | `second_source` | 第二個消息來源 | `meat`、`net`（兩面都給，欄位只收一個） | `opinion` | （待補） |
+  | `source_safe` | 消息來源安全 | `meat` | `opinion` | `ease` |
+  | `source_credible` | 來源有公信力 | `opinion` | `opinion` | `ease` |
+  | `verified` | 料都查證過 | [`meat`, `net`] | `opinion` | `ease` |
+  | `second_source` | 第二個消息來源 | [`meat`, `net`] | `opinion` | `ease` |
 
 - **輿論的欄位**（`opinion`）：`{"topic_kind": "ignite", "types": ["crime", "scandal"], "base": {"voice": 1, "wind": 0, "cells": ["relay"]}, "from_links": [{"link": "live_footage", "voice": 3}, {"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "second_source", "add_card": "card_second_source"}, {"link": "source_credible", "wind": 1}, {"link": "op_major", "cells": ["wall"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`verified` 的「對手的否認第一次無效」欄位表沒有鍵，沒有寫進來。`scores` 沒有 id，不寫。沒有拿到 `live_footage`、`inside_mail`、`second_source` 任何一個時只有基本牌、開場風向 −1：欄位表沒有鍵，沒有寫進來。
 - **決定性的一步**：六回合，小勝以上算達成。
@@ -1208,12 +1208,12 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `leak_located` | 找到洩料處 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | `skip` |
-  | `leak_contents` | 掌握他的料 | `net` | `opinion` | （待補；原文「你知道他有哪些料」） |
-  | `copy_found` | 找到副本 | `meat`、`net`（兩面都給，欄位只收一個） | （待補） | （待補） |
-  | `source_destroyed` | 毀掉料的源頭 | `meat`、`net`（兩面都給，欄位只收一個） | `opinion` | （待補） |
-  | `leaker_quiet` | 洩料的人噤聲 | `meat` | `opinion` | （待補） |
-  | `leaker_discredited` | 洩料的人信用破產 | `opinion` | `opinion` | （待補） |
+  | `leak_located` | 找到洩料處 | [`meat`, `net`] | `meat` | `skip` |
+  | `leak_contents` | 掌握他的料 | `net` | `opinion` | `ease` |
+  | `copy_found` | 找到副本 | [`meat`, `net`] | `opinion` | `ease` |
+  | `source_destroyed` | 毀掉料的源頭 | [`meat`, `net`] | `opinion` | `ease` |
+  | `leaker_quiet` | 洩料的人噤聲 | `meat` | `opinion` | `ease` |
+  | `leaker_discredited` | 洩料的人信用破產 | `opinion` | `opinion` | `ease` |
 
 - **輿論的欄位**（`opinion`）：`{"topic_kind": "douse", "types": ["scandal", "gossip"], "base": {"voice": 2, "wind": 0, "cells": ["sakura", "nightingale"]}, "from_links": [{"link": "op_major", "cells": ["kaleido"]}, {"link": "op_minor", "wind": 1}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`source_destroyed`、`leaker_quiet`、`leaker_discredited`、`leak_contents` 的效果（對手的公關點、強度、燃料、揭開對手）欄位表沒有鍵，沒有寫進來（仍在上面的 `opinion_setup` 骨架）。`scores` 沒有 id，不寫。
 - **決定性的一步**：六回合守住。開場你佔主流那一排的兩格（緋櫻映畫與夜鶯直播，或萬華鏡與其中一格），對手從街頭打上來。
@@ -1277,10 +1277,10 @@
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `good_footage` | 好畫面 | `meat` | `opinion` | （待補） |
-  | `crowd_shot` | 人潮畫面 | `meat` | `opinion` | （待補） |
-  | `endorsement` | 圈內背書 | `meat` | `opinion` | （待補） |
-  | `old_dirt_cleared` | 舊汙點洗淨 | `net` | `opinion` | （待補） |
+  | `good_footage` | 好畫面 | `meat` | `opinion` | `ease` |
+  | `crowd_shot` | 人潮畫面 | `meat` | `opinion` | `ease` |
+  | `endorsement` | 圈內背書 | `meat` | `opinion` | `ease` |
+  | `old_dirt_cleared` | 舊汙點洗淨 | `net` | `opinion` | `ease` |
 
 - **輿論的欄位**（`opinion`）：`{"topic_kind": "ignite", "types": ["idol", "event"], "base": {"voice": 2, "wind": 0, "cells": ["wall"]}, "from_links": [{"link": "good_footage", "add_card": "card_hero_clip"}, {"link": "crowd_shot", "voice": 3}, {"link": "platform_hacked", "cells": ["nightingale"]}, {"link": "endorsement", "cells": ["fanclub"]}, {"link": "old_dirt_cleared", "wind": 2}, {"link": "op_major", "cells": ["doujin"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。這一型有造勢（`ignite`）與洗白（`whitewash`）兩種：欄位只收一個 `topic_kind`，寫造勢；洗白的開場（`base_whitewash`：聲量 1、風向 −3、佔對手對面的一格）欄位表沒有鍵，沒有寫進來。`scores` 沒有 id，不寫。
 - **決定性的一步**：造勢是分數比對手高；洗白是分數反超。
