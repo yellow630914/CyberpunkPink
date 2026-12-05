@@ -23,3 +23,13 @@ it('proto2', () => {
   }
   expect(1).toBe(1)
 })
+import { createKernel } from '../../src'
+import { worldFeatures } from '../../src/testkit/scenarios'
+it('why', () => {
+  const pack = testWorld()
+  const c = pack.content as unknown as Record<string, Rec[]>
+  const t = c.commission_type!.find((x) => x.id === 't_tw_hit')!
+  const patched = { ...t, stages: [{ name: '找到他', faces: ['meat', 'opinion'] }, t.stages[1], { name: '動手', faces: ['meat', 'opinion'] }], gives: { ...t.gives, opinion: ['lk_tw_tip'] }, opinion: { topic_kind: 'smear', from_links: [{ link: 'lk_tw_tip', voice: 1, strength: -1 }] } }
+  const k = createKernel(worldFeatures(undefined, true))
+  console.log(k.content.validate('commission_type', [patched]))
+})
