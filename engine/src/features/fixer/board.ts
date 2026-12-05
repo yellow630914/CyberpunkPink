@@ -3,8 +3,8 @@
 //
 // 每個入口都是純函式：讀狀態、回傳報告草稿或畫面要的資料；不成立丟 ActionBlocked（原因是給玩家看的完整句子，一條一個條件）。
 
-import type { Change, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, meterOf } from '../../core'
+import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
+import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, isRecord, meterOf } from '../../core'
 import type { Degree, FixerEntry, FixerRules, Job, Offer, PayKind, Rating, RewardExtra, TableEntry, UnknownItem } from './model'
 import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, repBlock, rollBest, stageCount, tableOf } from './model'
 import { repChanges } from './rep'
@@ -252,17 +252,55 @@ function rowOf(k: Kernel, state: GameState, fixer: FixerEntry, offer: Offer, ent
  * 這位中間人今天的委託：問掛點拿（同一天問幾次都一樣），扣掉已經接走的與今天被收回去的；信譽不夠的列出來並帶門檻（block）。
  * 簡報只看得到最後一個階段。
  */
+/** 這位中間人現在肯不肯見你：街頭信譽不到 min_rep、後台勢力對你的敵對值到了「懸賞」（FACTIONS 6.1 節）。肯是 null。不生成委託、唯讀。 */
+export function fixerGate(k: Kernel, state: GameState, fixer: FixerEntry): string | null {
+  const name = fixer.name ?? fixer.id
+  const gate = repBlock(meterOf(k, state, 'rep'), fixer.min_rep, `肯見你（${name}）`)
+  if (gate) return gate
+  if (fixer.backer !== undefined && hostilityAtLeast(k, state, fixer.backer, HOSTILITY_TIER_BOUNTY)) {
+    return `${factionName(k, fixer.backer)}懸賞要你，它罩的中間人（${name}）不肯接你的案子。`
+  }
+  return null
+}
+
+/** 站在這間設施上找得到的中間人（fixersHere）。 */
+export interface FixerHere {
+  id: string
+  name: string
+  npc: string
+  /** 肯見你（fixerGate）；不肯時 reason 是原因 */
+  open: boolean
+  reason: string | null
+}
+
+/**
+ * 現在站的這一間設施裡有哪幾位中間人（M7-engine-followups 第二輪第 4 項：中間人的店）：街區資料替這一間寫的 npc（block 的 facilities[標記].npc）
+ * 就是中間人資料的 npc、而且中間人沒寫 block 或寫的就是這一塊。不站在設施上、這一間沒寫 npc、沒有街區這個內容種類是空陣列。
+ * 照中間人資料的順序；不生成委託（要看今天的委託用 board）。唯讀。
+ */
+export function fixersHere(k: Kernel, state: GameState): FixerHere[] {
+  const blockId = state.location.block
+  const marker = state.location.facility
+  if (!blockId || !marker || !k.content.hasKind(BLOCK_CONTENT)) return []
+  const facilities = k.content.get<ContentEntry & { facilities?: unknown }>(BLOCK_CONTENT, blockId)?.facilities
+  const npc = isRecord(facilities) && isRecord(facilities[marker]) ? (facilities[marker] as Record<string, unknown>).npc : undefined
+  if (typeof npc !== 'string' || !npc) return []
+  return k.content.list<FixerEntry>(KIND).filter((f) => f.npc === npc && (f.block === undefined || f.block === blockId)).map((f) => {
+    const reason = fixerGate(k, state, f)
+    return { id: f.id, name: f.name ?? f.id, npc, open: reason === null, reason }
+  })
+}
+
+/** 街區的內容種類（world 定義；這裡只用字串讀，不 import world）。 */
+const BLOCK_CONTENT = 'block'
+
 export function board(k: Kernel, state: GameState, fixerId: string): BoardView {
   const fixer = fixerEntry(k, fixerId)
   const rep = meterOf(k, state, 'rep')
   const name = fixer.name ?? fixer.id
-  const gate = repBlock(rep, fixer.min_rep, `肯見你（${name}）`)
+  // 肯不肯見你（信譽、後台勢力的懸賞）
+  const gate = fixerGate(k, state, fixer)
   if (gate) return { fixer: fixer.id, name, open: false, reason: gate, rep, offers: [], problems: [] }
-  // 後台勢力對你的敵對值到了「懸賞」：它罩的中間人不接你（FACTIONS 6.1 節）
-  if (fixer.backer !== undefined && hostilityAtLeast(k, state, fixer.backer, HOSTILITY_TIER_BOUNTY)) {
-    const reason = `${factionName(k, fixer.backer)}懸賞要你，它罩的中間人（${name}）不肯接你的案子。`
-    return { fixer: fixer.id, name, open: false, reason, rep, offers: [], problems: [] }
-  }
   const { offers, problems } = rawOffers(k, state, fixer)
   const table = tableOf(state, fixer.id)
   const hand = new Set(jobsOf(state).map((j) => j.id))

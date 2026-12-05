@@ -80,8 +80,8 @@ export type {
   Aux, AuxEntry, AuxFace, FavorSize, HireCost, HireWay, OpinionReward, PayoutRecord, PendingEnd, Rating,
   Cat, CommissionDef, Degree, FixerEntry, FixerNetRules, FixerRules, FixerState, Job, JobStatus, Offer, PayKind, Reveal, ScoutEntry, ScoutMethod, Scouted, TableDay, TableEntry, Terms, UnknownItem,
 } from './model'
-export { accept, board, boardRow, briefOf, drop, haggle, haggledPurpose, netNoteOf, payOptions, rawOffers, revealedStages, unknownLine } from './board'
-export type { AcceptOpts, BoardRow, BoardView, BriefStageRow, BriefView, NetNote, PayOption } from './board'
+export { accept, board, boardRow, briefOf, drop, fixerGate, fixersHere, haggle, haggledPurpose, netNoteOf, payOptions, rawOffers, revealedStages, unknownLine } from './board'
+export type { AcceptOpts, BoardRow, BoardView, BriefStageRow, BriefView, FixerHere, NetNote, PayOption } from './board'
 export { buyIntel, buyable, go, goBlock, hasNetStage, intelOptions, scout, scoutBlock, scoutPurpose, scoutView, traceStartOf } from './scout'
 export type { IntelOption, IntelWith, MethodRow, ScoutView, UnknownRow } from './scout'
 export { auxSetup, bondDc, bondPurpose, borrowOption, borrowPrice, feeOf as hireFeeOf, hire, hireBlocks, hireOptions, retreatRefund, unhire, unhireChanges } from './hire'

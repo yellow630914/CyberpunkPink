@@ -8,6 +8,7 @@ import type { TimeRules } from '../util/time'
 import { DEFAULT_TIME_RULES } from '../util/time'
 import { ChangeRegistry } from './changes'
 import { registerCoreChanges } from './coreChanges'
+import { registerGuideChanges } from './guides'
 import { HookBus } from './hooks'
 import { MeterRegistry } from './meters'
 import { Probe } from './probe'
@@ -40,5 +41,7 @@ export function createStateKernel(probe: Probe = new Probe()): StateKernel {
   const k: StateKernel = { probe, content, changes, hooks: new HookBus(probe), meters, timeRules: { ...DEFAULT_TIME_RULES }, strict: false }
   // snapshot.take 要用的序列化函式是之後才注入的（k.serialize）：變更的定義每次問 kernel，不在登錄時抓
   registerCoreChanges(changes, () => k.serialize, { meters, content })
+  // 指南的紀錄（UI 3.6 節；M7-engine-followups 第二輪第 1 項）：變更 guide
+  registerGuideChanges(changes)
   return k
 }

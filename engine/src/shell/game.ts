@@ -11,6 +11,10 @@ import { ActionBlocked } from '../core/action/action'
 import type { IntentCtx } from '../core/action/intents'
 import type { FormCtx, FormOut } from '../core/action/forms'
 import { TEXT_FILL_ACTION, numericDiff } from '../core/action/texts'
+import type { GuideLog, GuideMark } from '../core/state/guides'
+import { GUIDE_ACTION, guideCarryChanges, guideLog, guideWouldChange, withGuide } from '../core/state/guides'
+import type { PendingItem } from '../core/state/pending'
+import { pendingList } from '../core/state/pending'
 import type { ActionInput } from '../core/action/kinds'
 import { battleSetupWithOrigin } from '../core/action/coreActivities'
 import { commitTurnIn } from '../core/action/turn'
@@ -323,6 +327,8 @@ export class Game {
    */
   private last: { run: ChainRun; before: GameState; seqAfter: number | null; pushed: boolean } | null = null
   private listeners: Listener[] = []
+  /** 鏈在跑時記的指南（markGuide）：先留著，鏈結束（notify）再寫 */
+  private guideHeld: Array<{ id: string; mark: GuideMark }> = []
   /** 正在跑 part_unreg 的那幾筆（同一筆同時只跑一條；Game.unregDeliver） */
   private unregBusy = new Map<string, Promise<ActResult>>()
   private taskEnv: TaskEnv
@@ -509,6 +515,7 @@ export class Game {
    */
   private notify(reports: Report[]): void {
     this.notifyListeners(reports)
+    this.flushGuides()
     for (const r of reports) if (r.texts?.length && !r.retracted) this.textFiller.request(r.texts, 'report')
     for (const r of reports) if (r.forms?.length && !r.retracted) this.formFiller.request(r.forms, 'report')
     this.textFiller.flush()
@@ -592,6 +599,7 @@ export class Game {
     this.last?.run.cancel()
     this.runs = []
     this.dropFills()
+    this.guideHeld = []
     replaceInPlace(this.state, fresh)
     this.undo.clear()
     this.last = null
@@ -914,7 +922,7 @@ export class Game {
     if (run.status === 'applied') {
       // 套用過的最新一樓被收回重來：它（與背景正在替它寫的字）都作廢，重新套用時再請一次
       this.dropFills()
-      replaceInPlace(this.state, clone(before))
+      replaceInPlace(this.state, this.carryGuides(clone(before)))
       run.reopen()
       this.last!.seqAfter = null
       this.notify([])
@@ -1604,6 +1612,7 @@ export class Game {
     this.last?.run.cancel()
     this.runs = []
     this.dropFills()
+    this.guideHeld = []
     replaceInPlace(this.state, next)
     this.undo.clear()
     this.last = null
@@ -1658,7 +1667,8 @@ export class Game {
     const kept = next.reports.length
     if (kept > current.reports.length || next.reports.some((x, i) => current.reports[i]!.id !== x.id)) return '這份快照不是這一局更早的狀態，不能用來撤退。'
     try {
-      const changes = this.k.hooks.run('rewind.keep', { current, restored: next, ...(reason ? { reason } : {}) }).flatMap((x) => x.result)
+      // 功能保留自己那一塊（rewind.keep）；指南的紀錄核心自己保留（玩家學到的東西，不是這一局的經歷；M7-engine-followups 第二輪第 1 項）
+      const changes = [...this.k.hooks.run('rewind.keep', { current, restored: next, ...(reason ? { reason } : {}) }).flatMap((x) => x.result), ...guideCarryChanges(current, next)]
       next.reports = [...next.reports, ...current.reports.slice(kept).map((x) => ({ ...clone(x), retracted: true }))]
       next.chains = clone(current.chains)
       next.seq = { ...current.seq }
@@ -1699,9 +1709,72 @@ export class Game {
     this.last?.run.cancel()
     this.dropFills()
     this.last = null
-    replaceInPlace(this.state, restored)
+    replaceInPlace(this.state, this.carryGuides(restored))
     this.notify([])
     return true
+  }
+
+  // ---- 指南與待處理（M7-engine-followups 第二輪第 1、2 項；dev/adr/0030 第一、二節） ----
+
+  /** 指南的紀錄（UI 3.6 節）：收過的、看過的（照記的順序）、收過還沒看的。鏈在跑時記的（還沒寫進去）也算。唯讀。 */
+  guides(): GuideLog & { unseen: string[] } {
+    let log = guideLog(this.state)
+    for (const h of this.guideHeld) log = withGuide(log, h.id, h.mark)
+    return { got: log.got, seen: log.seen, unseen: log.got.filter((id) => !log.seen.includes(id)) }
+  }
+
+  /**
+   * 記一張指南：got 是第一次碰到這個系統（收進備忘錄），seen 是打開看過（也算收過）。回 true 表示這一次才記上（介面據此決定要不要跳出來）；
+   * 已經記過、id 不合格（小寫英文開頭，小寫英數與底線）回 false。指南的內容引擎不管（不查 id 存不存在）。
+   * 寫法：一份 system 報告 guide.mark（不算回合、不進回退步數、不推進亂數、不被活動擋）；最新一條鏈在跑時先留著，鏈結束再寫。
+   */
+  markGuide(id: string, mark: GuideMark = 'got'): boolean {
+    if (mark !== 'got' && mark !== 'seen') throw new Error('markGuide 的 mark 只有 got、seen')
+    if (!guideWouldChange(this.guides(), id, mark)) return false
+    this.guideHeld.push({ id, mark })
+    this.flushGuides()
+    return true
+  }
+
+  /** 把留著的指南寫進去（鏈沒在跑時）：一份 guide.mark 報告；最新一樓的鏈套用之後只接了這一份時，它還能重試（同文字槽的寫回）。 */
+  private flushGuides(): void {
+    if (this.guideHeld.length === 0 || this.busyNow()) return
+    let log = guideLog(this.state)
+    const changes: Change[] = []
+    for (const h of this.guideHeld) {
+      if (!guideWouldChange(log, h.id, h.mark)) continue
+      changes.push({ op: 'guide', id: h.id, mark: h.mark })
+      log = withGuide(log, h.id, h.mark)
+    }
+    this.guideHeld = []
+    if (changes.length === 0) return
+    const draft: ReportDraft = {
+      kind: 'system', action: GUIDE_ACTION, location: clone(this.state.location), party: [], timeline: [], changes,
+      outcome: { result: 'marked', summary: '指南記下了。' },
+    }
+    const seqBefore = this.state.seq.report
+    const reports = commitAtomic(this.k, this.state, (tx) => tx.commit(draft))
+    if (this.last && this.last.seqAfter === seqBefore) this.last.seqAfter = this.state.seq.report
+    this.notifyListeners(reports)
+  }
+
+  /** 整份換狀態（回退步數、重試最新一樓）時保留指南的紀錄：這兩種本來就是整份換掉、不留報告，指南跟著現在的走。回傳 next 本身。 */
+  private carryGuides(next: GameState): GameState {
+    const now = guideLog(this.state)
+    if (now.got.length === 0) return next
+    let log = guideLog(next)
+    for (const id of now.got) log = withGuide(log, id, 'got')
+    for (const id of now.seen) log = withGuide(log, id, 'seen')
+    next.guides = log
+    return next
+  }
+
+  /**
+   * 待處理清單（UI 3.3 節）：每個功能回答掛點 pending.list 的「要玩家回應的事」，驗過、去重、擋路的在前、期限早的在前（core/state/pending.ts）。
+   * 唯讀；處理照 kind 與 ref 開那個功能的畫面，「稍後」是介面的事。
+   */
+  pendingList(): PendingItem[] {
+    return pendingList(this.k, this.state)
   }
 
   /**

@@ -74,6 +74,8 @@ export interface BlockEntry extends ContentEntry {
 
 export interface FacilityTypeEntry extends ContentEntry {
   name: string
+  /** 這一種設施提供的功能（DATA 第 12 節：buy、sell、work、rest、heal、modify、info、job_board、train、travel、dive……）；選填，沒寫是空的 */
+  functions?: string[]
 }
 
 export interface WorldState {
@@ -160,7 +162,9 @@ export function blockProblems(e: Record<string, unknown>): string[] {
 }
 
 export function facilityTypeProblems(e: Record<string, unknown>): string[] {
-  return isText(e.name) ? [] : ['要有 name']
+  const p = isText(e.name) ? [] : ['要有 name']
+  if (e.functions !== undefined && !isIdList(e.functions)) p.push('functions 要是功能名字（文字）的陣列')
+  return p
 }
 
 /** 一塊街區的出口與設施（欄位沒寫就是空的）。 */

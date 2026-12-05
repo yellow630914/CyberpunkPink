@@ -230,6 +230,11 @@ export interface GameState {
    * 選填、不升存檔版本：沒有等於空的；只經由變更 buzz.add 改，讀的人一律經 core/rules/buzz.ts 的 buzzList（壞掉的當空的）。
    */
   buzz?: BuzzLog
+  /**
+   * 指南（UI 3.6 節；M7-engine-followups 第二輪第 1 項；dev/adr/0030 第一節）：這一局收過、看過哪幾張指南的 id。
+   * 選填、不升存檔版本：沒有等於空的；只經由變更 guide 改（core/state/guides.ts），讀的人一律經 guideLog。回退與撤退都保留。
+   */
+  guides?: { got: string[]; seen: string[] }
 }
 
 /** 存檔記的一個世界包：id 與版本。 */

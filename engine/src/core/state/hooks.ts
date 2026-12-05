@@ -146,6 +146,11 @@ export interface HookMap {
    */
   'rest.sleep_gate': [{ state: GameState; spot?: string }, string | void]
   /**
+   * 待處理清單（UI 3.3 節；M7-engine-followups 第二輪第 2 項）：每個功能回答自己那一塊「要玩家回應的事」（見 core/state/pending.ts 的 PendingEntry），
+   * 核心的 pendingList 驗格式、去重、排序。沒有就不回或回空陣列。唯讀。
+   */
+  'pending.list': [{ state: GameState }, unknown[] | void]
+  /**
    * 玩家要做一個主動行動（prepareAction 擲骰之前）的視窗：功能可以插一個選項（option；畫面用 actionWindow 取來列出）、
    * 或替玩家選（replace：這一次的行動換成它，換了之後的行動種類要存在、而且沒被擋；pending.replaced 記著原本的與原因）。
    * 處理函式只讀，不改狀態；沒有人回答就什麼都不變。成人場景裡的同一種視窗是 features/scene 宣告的 scene.window。

@@ -11,7 +11,7 @@ export type ReportKind = (typeof REPORT_KINDS)[number]
 /**
  * 一筆變更。op 是登錄表裡的種類：核心註冊的那幾種列在 core/state/coreChanges.ts 開頭的表（cred、cash、time、flag、counter、story_counter、item、location、rng、rules、
  * actor.add、actor.remove、actor.track、actor.skill、actor.perk、actor.condition、actor.ext、actor.gender、pc、party、ext、chain、narration、uid、battle、map.*、snapshot.*、meter），
- * 核心的其他檔另有幾種（閒話的 buzz.add、區域狀態的 district.add、district.end）；其餘由功能註冊。其他欄位由那個種類自己定義。
+ * 核心的其他檔另有幾種（閒話的 buzz.add、區域狀態的 district.add、district.end、指南的 guide）；其餘由功能註冊。其他欄位由那個種類自己定義。
  */
 export interface Change {
   op: string

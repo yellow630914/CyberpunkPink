@@ -41,8 +41,11 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().le
 export interface WorldView {
   district: { id: string; name: string; grade: number; price_mult?: number } | null
   block: { id: string; name: string; kind: 'block' | 'bridge' } | null
-  /** 現在站的那一間設施（location.facility） */
-  facility: { marker: string; name: string; type: string; typeName: string } | null
+  /**
+   * 現在站的那一間設施（location.facility）。functions 是設施種類的功能清單（facility_type 的 functions；M7-engine-followups 第二輪第 4 項），
+   * npc 是街區資料替這一間寫的主人（有寫才有；例：中間人的店，fixer 的 fixersHere 照它對）
+   */
+  facility: { marker: string; name: string; type: string; typeName: string; functions: string[]; npc?: string } | null
   /** 這一塊的出口通到哪 */
   exits: Array<{
     marker: string; at: [number, number] | null; to: string; toName: string; toDistrict: string; toKind: 'block' | 'bridge'; arrive: string
@@ -50,7 +53,7 @@ export interface WorldView {
     closed: { reason: string; state: string; dc: number; fee: number | null } | null
   }>
   /** 這一塊的設施與現在開不開；沒開的 reason 是給玩家看的原因 */
-  facilities: Array<{ marker: string; at: [number, number] | null; name: string; type: string; typeName: string; npc?: string; open: boolean; reason: string | null }>
+  facilities: Array<{ marker: string; at: [number, number] | null; name: string; type: string; typeName: string; functions: string[]; npc?: string; open: boolean; reason: string | null }>
   /** 在街區裡一共走了幾格 */
   steps: number
   /** 去過的街區 */
@@ -58,6 +61,12 @@ export interface WorldView {
 }
 
 const typeName = (k: Pick<Kernel, 'content'>, type: string): string => k.content.get<FacilityTypeEntry>(FACILITY_TYPE_KIND, type)?.name ?? type
+
+/** 一種設施的功能清單（facility_type 的 functions；沒有這一種、沒寫、寫壞的是空的）。 */
+export function facilityFunctions(k: Pick<Kernel, 'content'>, type: string): string[] {
+  const f = k.content.get<FacilityTypeEntry>(FACILITY_TYPE_KIND, type)?.functions
+  return Array.isArray(f) ? f.filter((x): x is string => typeof x === 'string' && x.length > 0) : []
+}
 
 /** 現在在哪一區哪一塊、這一塊的出口通到哪、這一塊的設施與開不開（給畫面的「這裡」與街區資訊用）。不在任何街區上時 district 與 block 是 null。 */
 export function worldView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState): WorldView {
@@ -73,7 +82,9 @@ export function worldView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameS
   return {
     district: district ? { id: district.id, name: district.name, grade: district.grade, ...(district.price_mult !== undefined ? { price_mult: district.price_mult } : {}) } : null,
     block: block ? { id: block.id, name: block.name, kind: block.kind } : null,
-    facility: block && here && state.location.facility ? { marker: state.location.facility, name: here.name, type: here.type, typeName: typeName(k, here.type) } : null,
+    facility: block && here && state.location.facility
+      ? { marker: state.location.facility, name: here.name, type: here.type, typeName: typeName(k, here.type), functions: facilityFunctions(k, here.type), ...(here.npc !== undefined ? { npc: here.npc } : {}) }
+      : null,
     exits: block ? Object.entries(exitsOf(block)).map(([marker, x]) => {
       const to = blockEntry(k, x.to)
       const c = exitClosed(k, state, x.to)
@@ -84,7 +95,7 @@ export function worldView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameS
     }) : [],
     facilities: block ? Object.entries(facilitiesOf(block)).map(([marker, f]) => {
       const open = facilityOpen(k, state, f)
-      return { marker, at: at(marker), name: f.name, type: f.type, typeName: typeName(k, f.type), ...(f.npc !== undefined ? { npc: f.npc } : {}), open, reason: open ? null : CLOSED_REASON }
+      return { marker, at: at(marker), name: f.name, type: f.type, typeName: typeName(k, f.type), functions: facilityFunctions(k, f.type), ...(f.npc !== undefined ? { npc: f.npc } : {}), open, reason: open ? null : CLOSED_REASON }
     }) : [],
     steps: w.steps,
     visited: w.visited,
