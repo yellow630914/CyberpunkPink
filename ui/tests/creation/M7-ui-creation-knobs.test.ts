@@ -313,7 +313,7 @@ describe('1987 特質點調得比已買的少：照引擎擋住、不自動退',
     expect(e.creation.perkBlock(picks)).toBe('特質點超過了 1 點。')
     expect(e.creation.blocks(draftOf()).find((b) => b.step === 'perks')?.reason).toBe('特質點超過了 1 點。')
     expect(picks).toEqual(['smooth_talker', 'tough'])
-    expect(screenSrc).toMatch(/<KnobRow k="traitPoints" :over="Math\.max\(0, -tr\.left\)"/)
+    expect(screenSrc).toMatch(/<KnobRow k="traitPoints" :over="tr\.over"/)
   })
 })
 

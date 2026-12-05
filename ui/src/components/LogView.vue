@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { TextInfo } from '@engine/src'
 import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
 import { useEngine } from '../stores/engine'
@@ -145,7 +146,6 @@ watch(order, async () => { await nextTick(); revealLatest() })
  * 與 off（AI 或寫正文關著）在系統行標「不寫正文」「沒有正文」，原因（why）放進說明；merged 標「併進上一樓」；none（系統紀錄）什麼都不標。
  * 寫作中、沒寫成的重寫在 LogLiveText；沒過格式檢查（narration.unchecked）在 UncheckedNote。
  */
-type TextInfo = NonNullable<ReturnType<typeof eng.textInfo>>
 const infoOf = (e: LogEntry | EngineLogEntry): TextInfo | null => ('kind' in e && !('retracted' in e && e.retracted) ? eng.textInfo(String(e.id)) : null)
 const canIllustrate = (e: LogEntry | EngineLogEntry): boolean => !!props.illustrate && infoOf(e)?.status === 'written'
 /** 系統行上的標記：[字, 說明, 種類]；說明是引擎的 why 與鏈名 */

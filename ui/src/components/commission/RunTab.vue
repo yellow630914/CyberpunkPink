@@ -310,7 +310,7 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
 .link small { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--fs-fine); }
 .link.used { opacity: .55; }
 .kc { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 4px; color: var(--bg); background: var(--ap); }
-.kc.mint { background: var(--ram); } .kc.violet { background: var(--ep); } .kc.gold { background: var(--ap); }
+.kc.mint { background: var(--ram); } .kc.violet { background: var(--ep); } .kc.gold { background: var(--ap); } .kc.warn { background: var(--warn); }
 .go.left { justify-content: flex-start; }
 @media (max-width: 1100px) { .runcols { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) { .mapwrap { grid-template-columns: minmax(0, 1fr); } }

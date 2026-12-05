@@ -39,10 +39,10 @@ export const branchChar = (kind: string): string => BRANCH_CHAR[kind] ?? '？'
 
 // ---- 連動 ----
 
-const LINK_KIND: Record<string, { name: string; tone: 'mint' | 'violet' | 'gold' }> = {
-  skip: { name: '代勞', tone: 'mint' }, ease: { name: '減壓', tone: 'violet' }, open: { name: '開路', tone: 'gold' },
+const LINK_KIND: Record<string, { name: string; tone: 'mint' | 'violet' | 'gold' | 'warn' }> = {
+  skip: { name: '代勞', tone: 'mint' }, ease: { name: '減壓', tone: 'violet' }, open: { name: '開路', tone: 'gold' }, trouble: { name: '麻煩', tone: 'warn' },
 }
-export const linkKind = (type: string): { name: string; tone: 'mint' | 'violet' | 'gold' } => LINK_KIND[type] ?? { name: type, tone: 'gold' }
+export const linkKind = (type: string): { name: string; tone: 'mint' | 'violet' | 'gold' | 'warn' } => LINK_KIND[type] ?? { name: type, tone: 'gold' }
 
 /** 一條連動寫給玩家看的來歷：第幾階段、哪一面、對哪個階段 */
 export function linkWhere(l: LinkRow): string {

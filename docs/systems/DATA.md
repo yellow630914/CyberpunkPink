@@ -21,7 +21,7 @@
 | AI 回來的文字 | 文字槽（[AI_TASKS](../plan/AI_TASKS.md) 4.8 節）只能改寫資料裡的字串欄位（`ext`、`actor.ext`、`narration` 三種變更），不能動任何數字或布林；功能自己決定哪一格有文字槽，欄位的上限寫在功能的宣告裡。判讀的清單由狀態算，AI 只能從清單裡選；文字槽的限制 `limits`（每欄字數、`lines` 句數）可以是固定的表，也可以是照現在狀態算的函式，`lines` 最少可以是 0（暫定） |
 | 角色的狀況（`Actor.conditions`） | 每一筆 `{ name, until?, … }`；`busy` 多兩個選填欄位：`by`（誰放的：`away` 派工、`home` 店長、`channel` 頻道編制）與 `note`（一句話，最長 40 字，例：「頻道的製作」），變更 `actor.condition` 同樣可以帶；壞的整筆不收，舊檔沒有這兩欄照常讀。核心的 `busyBy(state, id, now)` 回沒過期的 busy 的 `{ by?, note? }`（暫定） |
 | 基本功與屬性 | 用英文 id。屬性：`body` 體格、`reflex` 反應、`tech` 技術、`intellect` 智識、`resolve` 意志、`charm` 魅力。屬性、基本功、勢力與具名 NPC 的 id 表在 1.1 節 |
-| 身體的部位 | `mouth` 口、`hand_l` 左手、`hand_r` 右手、`chest` 胸、`front` 前、`back` 後、`legs` 腿足；義體與化身多出來的部位自己取 id（`tail`、`tentacle_1`） |
+| 身體的部位 | `mouth` 口、`hand_l` 左手、`hand_r` 右手、`chest` 胸、`front` 前、`back` 後、`legs` 腿足、`addon` 加裝（加裝的器官；2026-12-05 補，體位一覽的連接用）；義體與化身多出來的部位自己取 id（`tail`、`tentacle_1`） |
 | 體型 | `masc` 陽剛、`fem` 陰柔、`andro` 中性。這是身體的樣子，和戰敗事件版本 `masc`（男性主角的寫法）是兩回事，版本不看體型 |
 | 性別 | `female`、`male`、`femboy` 偽娘與男娘、`trans_f`（TS，只有男跨女一種）、`futa` 扶他。版本照性別分：`male` 只走 `masc`；`female` 走 `default` 與 `yuri`；其他完全不限。版本只決定登場角色的性別與寫法；主被動由 `adult_scene` 的 `nature`、`role`、`start_position` 與開場主動權公式決定（[LEWD_SYSTEM](LEWD_SYSTEM.md) 3.5 節）。**M7（核心已做）**：遊戲中途改性別只有核心變更 `{ "op": "actor.gender", "id", "gender" }`（值要是這五個之一；佔用 `actor:<id>:gender`）；改身體讓查表（[CHARACTER](CHARACTER.md) 1.3 節）換了性別時由引擎在同一份報告裡接這一筆，功能與資料不直接寫 |
 
