@@ -19,5 +19,9 @@
   },
   "hard": {},
   "pre": "",
-  "post": ""
+  "post": "",
+  "scene": { "cache": true },
+  "recipe": [
+    { "kind": "place_desc", "count": [2, 0, 3], "chars": 200, "each": 100, "fields": { "district": ["summary"], "facility_type": ["desc"] } }
+  ]
 }

@@ -19,5 +19,9 @@
   },
   "hard": {},
   "pre": "",
-  "post": ""
+  "post": "",
+  "scene": { "cache": true },
+  "recipe": [
+    { "kind": "person_desc", "count": [1, 1, 4], "chars": 800, "each": 400, "fields": { "npc": ["personality", "leanings", "lines"] } }
+  ]
 }

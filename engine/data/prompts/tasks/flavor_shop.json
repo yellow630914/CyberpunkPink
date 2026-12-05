@@ -20,6 +20,8 @@
   "pre": "",
   "post": "",
   "recipe": [
+    { "kind": "place_desc", "count": [2, 0, 2], "chars": 200, "each": 100, "fields": { "district": ["summary"], "facility_type": ["desc"] } },
+    { "kind": "person_desc", "count": [1, 0, 1], "chars": 300, "each": 300, "fields": { "npc": ["personality", "lines"] } },
     { "kind": "cast", "count": [1, 1, 1], "chars": 300 },
     { "kind": "recent_outputs", "count": [5, 0, 10], "chars": 400 }
   ]

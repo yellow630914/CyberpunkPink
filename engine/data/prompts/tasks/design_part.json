@@ -19,5 +19,8 @@
   },
   "hard": {},
   "pre": "",
-  "post": ""
+  "post": "",
+  "recipe": [
+    { "kind": "faction_desc", "count": [1, 0, 1], "chars": 250, "each": 250, "fields": { "faction": ["business", "look"] } }
+  ]
 }

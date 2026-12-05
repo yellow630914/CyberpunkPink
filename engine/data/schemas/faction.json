@@ -52,6 +52,126 @@
           "public": "公共機構"
         }
       }
+    },
+    "business": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "本業",
+        "help": "本業、做什麼。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 100
+      }
+    },
+    "look": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "樣子",
+        "help": "這個勢力的人與地盤看起來的樣子。建議 100 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 100,
+        "order": 101
+      }
+    },
+    "history": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "來歷",
+        "help": "來歷。建議 100 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 100,
+        "order": 102
+      }
+    },
+    "creed": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "信念",
+        "help": "信什麼、立場。建議 60 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 60,
+        "order": 103
+      }
+    },
+    "leader": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "負責人",
+        "help": "在緋夜城的負責人，一兩句。建議 60 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 60,
+        "order": 104
+      }
+    },
+    "inside": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "內部的矛盾",
+        "help": "內部的矛盾。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 105
+      }
+    },
+    "hold": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "怎麼拴住人",
+        "help": "怎麼拴住替它做事的人。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 106
+      }
+    },
+    "rival_notes": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "仇家與生意",
+        "help": "和誰有仇、和誰做生意（散文）。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 107
+      }
+    },
+    "culture": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "文化",
+        "help": "文化分支在這個勢力身上的樣子。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 108
+      }
+    },
+    "voice": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "說話的方式",
+        "help": "說話的方式與常用的詞。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 109
+      }
     }
   },
   "required": [
@@ -71,7 +191,17 @@
       "id": "hizakura",
       "name": "緋櫻重工",
       "short": "緋櫻",
-      "class": "corp"
+      "class": "corp",
+      "business": "做義體與保全。",
+      "look": "黑西裝，總部在高樓上。",
+      "history": "戰後由三家小廠合併。",
+      "creed": "秩序換利潤。",
+      "leader": "董事長由三人輪流擔任。",
+      "inside": "保全部與研發部互相不信任。",
+      "hold": "用債與授權鎖拴人。",
+      "rival_notes": "和另一家重工有舊怨，和藥廠做生意。",
+      "culture": "講究儀式與敬稱。",
+      "voice": "說話客氣，句尾壓低。"
     }
   ]
 }

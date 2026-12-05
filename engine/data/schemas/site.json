@@ -501,6 +501,30 @@
         "label": "警報後的增援",
         "help": "{ foes, faction?, cover? }：警報時間到了，在玩家站的那一格開打。"
       }
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "概況",
+        "help": "一句話。建議 40 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 40,
+        "order": 100
+      }
+    },
+    "look": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "樣子",
+        "help": "要地的樣子。建議 120 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 120,
+        "order": 101
+      }
     }
   },
   "required": [
@@ -644,7 +668,9 @@
         ],
         "faction": "hizakura",
         "cover": "medium"
-      }
+      },
+      "summary": "緋櫻的總部大樓。",
+      "look": "玻璃帷幕的高塔，大廳挑高三層。"
     }
   ],
   "$defs": {

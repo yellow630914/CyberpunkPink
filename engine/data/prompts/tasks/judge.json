@@ -29,7 +29,11 @@
   "hard": {},
   "pre": "",
   "post": "",
+  "scene": { "cache": true },
   "recipe": [
+    { "kind": "place_desc", "count": [4, 0, 4], "chars": 500, "each": 150, "fields": { "district": ["summary"], "block": ["look"], "site": ["summary"], "facility_type": ["desc"], "net_region": ["look"] } },
+    { "kind": "faction_desc", "count": [2, 0, 4], "chars": 300, "each": 150, "fields": { "faction": ["business"] } },
+    { "kind": "person_desc", "count": [4, 0, 8], "chars": 1200, "each": 300, "fields": { "npc": ["personality", "wants", "fears"] } },
     { "kind": "actor", "count": [4, 4, 4], "chars": 800 },
     { "kind": "cast", "count": [6, 2, 10], "chars": 1200 },
     { "kind": "relations", "count": [4, 0, 8], "chars": 1200 },

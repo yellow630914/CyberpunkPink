@@ -29,7 +29,9 @@
   "hard": {},
   "pre": "",
   "post": "",
+  "scene": { "cache": true },
   "recipe": [
+    { "kind": "person_desc", "count": [4, 0, 8], "chars": 1000, "each": 250, "fields": { "npc": ["personality", "wants", "knows"] } },
     { "kind": "cast", "count": [8, 1, 8], "chars": 1200 },
     { "kind": "relations", "count": [8, 1, 8], "chars": 2000 },
     { "kind": "rel_tags", "count": [12, 1, 20], "chars": 600 },

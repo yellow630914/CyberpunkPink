@@ -23,6 +23,8 @@
   "pre": "",
   "post": "",
   "recipe": [
+    { "kind": "faction_desc", "count": [1, 0, 2], "chars": 300, "each": 150, "fields": { "faction": ["business"] } },
+    { "kind": "person_desc", "count": [1, 1, 2], "chars": 800, "each": 400, "fields": { "npc": ["personality", "work", "wants", "fears", "secret"] } },
     { "kind": "cast", "count": [1, 1, 1], "chars": 300 },
     { "kind": "relations", "count": [1, 1, 1], "chars": 300 },
     { "kind": "memories", "count": [4, 0, 8], "chars": 800 },

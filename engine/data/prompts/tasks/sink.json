@@ -1,12 +1,9 @@
 {
   "task": "sink",
-  "source": "role、framework 搬自 sceneTasks.ts 的 sinkTask 退路文字改寫（保留 {{sink_kinds}}、{{sink_range}}）；execution、negative 是暫定：PROMPTS 5.6 節 sink 的規則要點",
+  "source": "role、framework 搬自 sceneTasks.ts 的 sinkTask 退路文字改寫（M7-context-data：{{sink_kinds}}、{{sink_range}} 是每次不同的變數，改列進 volatile，段落改寫成「<sink_kinds>（有才有）」「<sink_range>（有才有）」；M7-plan 9.41 W11）；execution、negative 是暫定：PROMPTS 5.6 節 sink 的規則要點",
   "sections": {
-    "role": [
-      "你判斷這一場成人場景對主角的沉溺是哪一種。種類只能從 <kinds> 選：",
-      "{{sink_kinds}}"
-    ],
-    "framework": "變化在 {{sink_range}} 之間，給一句理由。看的是這段關係與這一場的經過，不看契合的高低。",
+    "role": "你判斷這一場成人場景對主角的沉溺是哪一種。種類只能從 <sink_kinds>（有才有）列的種類裡選。",
+    "framework": "變化在 <sink_range>（有才有）給的範圍之內，給一句理由。看的是這段關係與這一場的經過，不看契合的高低。",
     "execution": [
       "錨是不經過任何交易的親密，是兩個人之間真的東西，會把人往回拉。交易是用身體換錢、換情報、換工作，不動沉溺。被迫是主角不願意，會把人往下推，只在這一場的性質是被迫時才能選。其他是都不是，或混在一起分不清。",
       "關係很深、但這一場是工作時，照工作算。",
@@ -18,5 +15,9 @@
   },
   "hard": {},
   "pre": "",
-  "post": ""
+  "post": "",
+  "volatile": [
+    "sink_kinds",
+    "sink_range"
+  ]
 }

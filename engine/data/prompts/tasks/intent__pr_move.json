@@ -17,5 +17,8 @@
   },
   "hard": {},
   "pre": "",
-  "post": ""
+  "post": "",
+  "recipe": [
+    { "kind": "faction_desc", "count": [1, 0, 1], "chars": 300, "each": 300, "fields": { "faction": ["voice", "business"] } }
+  ]
 }

@@ -23,6 +23,9 @@
   "pre": "",
   "post": "",
   "recipe": [
+    { "kind": "place_desc", "count": [2, 0, 3], "chars": 600, "each": 300, "fields": { "district": ["summary", "look"], "site": ["look"] } },
+    { "kind": "faction_desc", "count": [2, 0, 4], "chars": 800, "each": 400, "fields": { "faction": ["business", "inside", "hold", "rival_notes"] } },
+    { "kind": "person_desc", "count": [3, 1, 6], "chars": 1000, "each": 350, "fields": { "npc": ["personality", "background", "wants", "hook", "lines", "pitch"] } },
     { "kind": "faction", "count": [1, 1, 1], "chars": 400 },
     { "kind": "cast", "count": [1, 1, 1], "chars": 400 },
     { "kind": "people", "count": [8, 4, 12], "chars": 1600 },

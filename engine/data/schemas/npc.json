@@ -595,7 +595,7 @@
       "type": "string",
       "x-cpp": {
         "label": "備註",
-        "help": "編輯用的備註。"
+        "help": "編輯用的備註，不會送給 AI。"
       }
     },
     "rogue_ai": {
@@ -617,6 +617,252 @@
       "x-cpp": {
         "label": "願意上鏡",
         "help": "直播與發文不必先問他：沒同意也不算擅自發布、成人直播也算同意（暫定，dev/adr/0026 6.4 節）。"
+      }
+    },
+    "appearance": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "外觀",
+        "help": "身高與身材、臉、髮、手、身體的部位，寫事實。建議 150 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 150,
+        "order": 100
+      }
+    },
+    "outfit": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "穿著",
+        "help": "平常的打扮與隨身的東西。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 101
+      }
+    },
+    "personality": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "性格",
+        "help": "怎麼說話、怎麼對人、什麼時候會不一樣。建議 120 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 120,
+        "order": 102
+      }
+    },
+    "background": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "來歷",
+        "help": "公開的來歷，別人知道的他。建議 100 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 100,
+        "order": 103
+      }
+    },
+    "work": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "營生",
+        "help": "做什麼營生；中間人寫經手哪幾種委託。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 104
+      }
+    },
+    "wants": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "想要",
+        "help": "他現在在追的東西。建議 60 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 60,
+        "order": 105
+      }
+    },
+    "fears": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "怕",
+        "help": "他不敢碰的東西。建議 60 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 60,
+        "order": 106
+      }
+    },
+    "leanings": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "傾向",
+        "help": "傾向在這個人身上的樣子。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 107
+      }
+    },
+    "hook": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "鉤子",
+        "help": "他把人拉進什麼事，委託與對話從這裡長出來。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 108
+      }
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "x-cpp": {
+        "label": "台詞",
+        "help": "每一句是他用自己的口氣說的完整句子。建議每句 40 字以內。",
+        "widget": "list",
+        "desc": true,
+        "suggest": 40,
+        "order": 109
+      }
+    },
+    "pitch": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "委託的口吻",
+        "help": "發委託的口吻（中間人、當中間人的流竄 AI）。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 110
+      }
+    },
+    "adult_notes": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "成人向",
+        "help": "只在成人路由送。建議 120 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 120,
+        "order": 111
+      }
+    },
+    "secret": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 4000,
+          "x-cpp": {
+            "label": "內容",
+            "widget": "longtext",
+            "order": 1
+          }
+        },
+        "gate": {
+          "type": "object",
+          "properties": {
+            "flags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "x-cpp": {
+                "label": "旗標",
+                "help": "全部都要有（旗標的值不是 false、0、空字串）。",
+                "widget": "tags",
+                "order": 1
+              }
+            },
+            "minSink": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "沉溺下限",
+                "help": "主角的沉溺要到這個數字。",
+                "order": 2
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "揭露條件",
+            "help": "沒達到時這個欄位對 AI 不存在。",
+            "widget": "group",
+            "order": 2
+          }
+        }
+      },
+      "required": [
+        "text",
+        "gate"
+      ],
+      "x-cpp": {
+        "label": "秘密",
+        "help": "寫什麼：這個人藏著的事。建議 120 字以內。",
+        "widget": "group",
+        "desc": true,
+        "suggest": 120,
+        "order": 112
+      }
+    },
+    "knows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "npc": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "人",
+              "ref": "npc",
+              "order": 1
+            }
+          },
+          "rel": {
+            "type": "string",
+            "maxLength": 4000,
+            "x-cpp": {
+              "label": "關係",
+              "order": 2
+            }
+          }
+        },
+        "required": [
+          "npc",
+          "rel"
+        ],
+        "x-cpp": {
+          "label": "一位認識的人"
+        }
+      },
+      "x-cpp": {
+        "label": "認識的人",
+        "help": "人與一句關係。每筆關係建議 40 字以內，建議 8 筆以內。",
+        "widget": "list",
+        "desc": true,
+        "suggest": 40,
+        "order": 113
       }
     }
   },
@@ -721,7 +967,37 @@
       "note": "示範",
       "rogue_ai": false,
       "product": "Demo",
-      "stream_ok": true
+      "stream_ok": true,
+      "appearance": "身形瘦高，留灰藍短髮。",
+      "outfit": "舊工裝，腰上掛著工具袋。",
+      "personality": "話少，記仇，熟了才笑。",
+      "background": "舊港出身，在蜂巢住了十年。",
+      "work": "修理工。",
+      "wants": "一張離城的船票。",
+      "fears": "被人認出舊名字。",
+      "leanings": "對信任的人很主動。",
+      "hook": "她手上有一份缺角的貨單。",
+      "lines": [
+        "別擋路。",
+        "要買就快。"
+      ],
+      "pitch": "有件小活，不問來歷，當天結。",
+      "adult_notes": "只在成人路由送的細節。",
+      "secret": {
+        "text": "她是某家企業的線人。",
+        "gate": {
+          "flags": [
+            "demo_done"
+          ],
+          "minSink": 30
+        }
+      },
+      "knows": [
+        {
+          "npc": "npc_demo_other",
+          "rel": "舊識"
+        }
+      ]
     },
     {
       "id": "gen_demo_citizen",

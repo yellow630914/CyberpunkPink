@@ -175,6 +175,18 @@
         "help": "{ fee?, rental?, deposit?, safe? }：接入點。",
         "widget": "json"
       }
+    },
+    "desc": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "說明",
+        "help": "這種設施是做什麼的。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 100
+      }
     }
   },
   "required": [
@@ -246,7 +258,8 @@
         "fee": 20,
         "deposit": 100,
         "safe": 2
-      }
+      },
+      "desc": "替人治療與動手術的地方。"
     }
   ]
 }

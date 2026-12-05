@@ -433,9 +433,7 @@ describe('不變式 1461：變數字典（現在的值、字典外的變數）',
 // ---------------------------------------------------------------------------------------------------------------------------------
 describe('不變式 1462：靜態檢查（只提醒、不擋；不做詞表檢查）', () => {
   const ctxOf = (history: unknown[] = []) => promptsCtx(newGame({ history, lore: false }).game)
-  // M7-context-features：預設資料的 sink 任務在規則段落裡用了 {{sink_kinds}}、{{sink_range}}（每次不同的變數）會被 volatile_in_rules 抓到；
-  // W11（M7-plan 9.41）：M7-context-data 把它們改列進 sink 的 volatile 之後，拿掉這個例外
-  const check = (...a: Parameters<typeof checkPrompts>) => checkPrompts(...a).filter((p) => !(p.code === 'volatile_in_rules' && p.task === 'sink' && p.path.startsWith('defaults.')))
+  const check = (...a: Parameters<typeof checkPrompts>) => checkPrompts(...a)
 
   it('全部照預設的提示詞組沒有任何問題（預設資料自己也乾淨）', () => {
     expect(check(ctxOf(), blankPromptset())).toEqual([])

@@ -282,6 +282,17 @@
                       "widget": "json",
                       "order": 3
                     }
+                  },
+                  "brief": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "x-cpp": {
+                      "label": "換成的短版",
+                      "help": "這個變體生效時的短版。",
+                      "widget": "longtext",
+                      "suggest": 150,
+                      "order": 4
+                    }
                   }
                 },
                 "x-cpp": {
@@ -292,6 +303,17 @@
                 "label": "變體",
                 "help": "依旗標換內容（PROMPTS 9.5）。",
                 "order": 8
+              }
+            },
+            "brief": {
+              "type": "string",
+              "maxLength": 300,
+              "x-cpp": {
+                "label": "短版",
+                "help": "短版：不是寫正文的任務打開世界書時送這一段；沒寫就送全文。建議 150 字以內。",
+                "widget": "longtext",
+                "suggest": 150,
+                "order": 9
               }
             }
           },
@@ -364,7 +386,8 @@
               "flags": [
                 "world:old_harbor_lockdown"
               ],
-              "content": "舊港戒嚴中，倉庫的門全落了鎖。"
+              "content": "舊港戒嚴中，倉庫的門全落了鎖。",
+              "brief": "舊港戒嚴，倉庫全鎖。"
             },
             {
               "flags": [
@@ -377,7 +400,8 @@
                 ]
               ]
             }
-          ]
+          ],
+          "brief": "舊港的倉庫區，夜裡少有人走動。"
         }
       }
     },

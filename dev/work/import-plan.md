@@ -447,6 +447,7 @@ tools/import/
 - 2026-12-05：AUDIT-quests 完成（cpp-architect；任務轉換前的內容覆蓋稽核：QUESTS 121 條線、BOND_QUESTS 66 條線、STORY_QUESTS）：塞不進去・大量 6 題（零件報酬約 150、一點兩個動作 85、流竄 AI 好感約 97、奪的線每位夥伴的旗標 38、城市的大事 41 等）、無法生效・大量 5 題（`bond` 開頭沒人發 63 條線、步驟間隔約 75、退化 49、長期修正 37 等）、少量 14 題逐筆改寫 94 處（含 AH8 擴大成 13 處、AH9、AH12）；要補的引擎只有兩小項，併進已排的工單：D 加「`item` 收零件」、A 加「旗標名結尾的代號」，其餘改內容或轉換規則；問題 AJ1～AJ12；見 [AUDIT-quests](AUDIT-quests.md)。
 - 2026-12-05：DOC-opinion-mods 完成（文件代理；M7-engine-followups-5 的文件套用）：詞條 50 個 `effect` 改新鍵（輿論 7 個 `effect.opinion` 待工單 C）、輿論對手第六節 `when`／收買／`squad`／`signature` 全寫齊（30 個對手，轉換器可重跑）、網內敵人 `defeat` 寫法、倒影固定構裝、`employer` 說明；問題 AM1～AM6，見 [M7-engine-followups-5](M7-engine-followups-5.md)。
 - 2026-12-05：DOC-quests-apply 完成（文件代理；AUDIT-quests 審定的改內容部分）：Q4 流竄 AI 好感改計數器 `rogue_<id>`（QUESTS 77 筆；LURE 92 筆因重複事件不能帶計數器維持刪除；cpp-data 要在 counters.json 補各隻）、Q7 BOND `bond` 開頭 41 條線改 `start.kind: npc`、Q10 長期修正 37 處四類改寫、AJ6／AJ7 補 BOND 通則、Q12～Q25 逐筆套用（含 Q18 跳段 13 處、Q23 mascot 計數器、Q24 補 `ev_ad_well_champion`）；`check.py` 0 個問題；沒套的與問題 AN1～AN8 見 AUDIT-quests 末尾「套用紀錄」。
+- 2026-12-05：AUDIT-skills 完成（cpp-architect；技能轉換前的內容覆蓋稽核：特質 68＋缺陷 20、八棵樹 216 個技能、夜課 64 個技能與 11 列體位；照使用者新方向「保留機制、缺的補引擎」，不套收束）：無法生效・大量 3 題（特質的情境標籤沒人發 32、戰鬥檢定不讀特質 24、內海欄近似 40 欄）、塞不進去・大量 1 題（夜課非連接技能 30）、少量 7 題（pending 13 欄、日常與預備 8、夜課連接另外規則 11、延伸 10、體位 3、欠人情 1、特質戰鬥數值 5）；建議 M7-perk-stats 多收 S1、S2、S10、S11，新開 M7-night-skills 與 M7-skill-mech（a 戰鬥判定、b 潛網探索、c 輿論與日常），A 加一行（事件檢定帶 category）；快駭已涵蓋；問題 AQ1～AQ13，見 [AUDIT-skills](AUDIT-skills.md)。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 

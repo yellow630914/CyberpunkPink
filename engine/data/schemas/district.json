@@ -109,6 +109,78 @@
         "label": "主場風格",
         "help": "給玩家看的一句話。"
       }
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "概況",
+        "help": "一句話。建議 40 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 40,
+        "order": 100
+      }
+    },
+    "look": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "樣子",
+        "help": "這一區的樣子。建議 150 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 150,
+        "order": 101
+      }
+    },
+    "rulers": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "誰管",
+        "help": "誰管這一區。建議 80 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 80,
+        "order": 102
+      }
+    },
+    "customs": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "規矩",
+        "help": "鄰里與區域的規矩。建議 100 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 100,
+        "order": 103
+      }
+    },
+    "street": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "街上",
+        "help": "街上常有的事。建議 100 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 100,
+        "order": 104
+      }
+    },
+    "landmarks": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "地標",
+        "help": "沒有自己一筆內容的地標。建議 100 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 100,
+        "order": 105
+      }
     }
   },
   "required": [
@@ -142,7 +214,13 @@
       "map_x": 820,
       "map_y": 410,
       "security": "緋櫻的保全巡得很勤，連垃圾桶都有編號。",
-      "style": "霓虹與和風招牌疊在一起的高級商店街。"
+      "style": "霓虹與和風招牌疊在一起的高級商店街。",
+      "summary": "霓虹與和風招牌疊在一起的商店街。",
+      "look": "窄街兩側是三層樓的店面，招牌一路亮到天黑。",
+      "rulers": "緋櫻的保全與商會共管。",
+      "customs": "夜裡十點後店家不收現金。",
+      "street": "常有人在巷口發傳單。",
+      "landmarks": "鐘樓、舊電車站。"
     }
   ]
 }

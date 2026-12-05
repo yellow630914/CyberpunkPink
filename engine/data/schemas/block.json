@@ -198,6 +198,18 @@
         "help": "{ 標記 id: { type, name, npc?, open? } }：標記是版面上的 F。",
         "widget": "json"
       }
+    },
+    "look": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "樣子",
+        "help": "這個街區的樣子。建議 100 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 100,
+        "order": 100
+      }
     }
   },
   "required": [
@@ -244,7 +256,8 @@
             ]
           }
         }
-      }
+      },
+      "look": "一條斜坡街，兩側是矮樓與貨攤。"
     }
   ]
 }

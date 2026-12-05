@@ -16,5 +16,8 @@
   },
   "hard": {},
   "pre": "",
-  "post": ""
+  "post": "",
+  "shared": [
+    "terms"
+  ]
 }

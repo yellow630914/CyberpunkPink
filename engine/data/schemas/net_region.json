@@ -941,6 +941,18 @@
         "label": "陷阱",
         "help": "{ alarm, loop_load }。"
       }
+    },
+    "look": {
+      "type": "string",
+      "maxLength": 4000,
+      "x-cpp": {
+        "label": "樣子",
+        "help": "這一區在網內看起來的樣子。建議 120 字以內。",
+        "widget": "longtext",
+        "desc": true,
+        "suggest": 120,
+        "order": 100
+      }
     }
   },
   "required": [
@@ -1322,7 +1334,8 @@
       "trap": {
         "alarm": 10,
         "loop_load": 5
-      }
+      },
+      "look": "粉色的訊號像霧一樣沉在地上。"
     },
     {
       "id": "rg_sink",
