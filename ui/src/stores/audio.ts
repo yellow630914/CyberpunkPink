@@ -6,8 +6,8 @@ import { useEngine } from './engine'
 import { createAudioPlayer, type AudioPlayer, type AudioSettings } from '../audio/player'
 import { webBackend } from '../audio/webBackend'
 import { audioUrls } from '../audio/urls'
-import { loadAudioSettings, saveAudioSettings } from '../audio/settings'
-import { defaultOverrides, type StoredSound } from '../audio/overrides'
+import { loadAudioSettings, saveAudioSettings, loadMuteInBackground, saveMuteInBackground } from '../audio/settings'
+import { defaultOverrides, isUrlRow, readUrlBlob, urlFile, type StoredSound } from '../audio/overrides'
 
 /**
  * 聲音（M7-audio-player；docs/art/AUDIO.md）：把播放層接上引擎與瀏覽器。
@@ -34,12 +34,17 @@ export const useAudio = defineStore('audio', () => {
   /** 最近 50 則讀不到、解碼失敗的警告 */
   const warnings = ref<Array<{ slot: string; msg: string; at: number }>>([])
   const unlocked = ref(false)
+  /** 切到背景時靜音（設定裡的勾選，預設開；M7-audio-ui） */
+  const muteInBackground = ref(hasDom ? loadMuteInBackground(localStorage) : true)
+  /** 正在試聽的音樂或環境音的槽（音效與介面音一響就完，不記） */
+  const previewing = ref<string | null>(null)
   const player = shallowRef<AudioPlayer>(createAudioPlayer({
     backend: hasDom ? webBackend() : nullBackend(),
     manifest: engine.audio.manifest(),
     resolve: (slot: string, asset: AudioAsset | null) => audioUrls(slot, asset, urls, BASE),
     settings: { volumes: { ...settings.volumes }, muted: settings.muted },
     now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+    muteInBackground: muteInBackground.value,
     onWarn: (slot, msg) => { warnings.value = [...warnings.value, { slot, msg, at: Date.now() }].slice(-LOG_MAX) },
   }))
 
@@ -54,15 +59,22 @@ export const useAudio = defineStore('audio', () => {
     player.value.setSettings({ volumes: { ...s.volumes }, muted: s.muted })
   }
 
-  /** 讀出換過的槽，每一槽做一個 blob 網址 */
+  function setMuteInBackground(on: boolean): void {
+    muteInBackground.value = on
+    if (hasDom) saveMuteInBackground(localStorage, on)
+    player.value.setMuteInBackground(on)
+  }
+
+  /** 讀出換過的槽，每一槽做一個 blob 網址（換的是網址的那一列：網址直接放進去） */
   async function loadOverrides(): Promise<void> {
     try {
       const rows = await overrides.list()
-      for (const u of urls.values()) URL.revokeObjectURL(u)
+      for (const u of urls.values()) if (u.startsWith('blob:')) URL.revokeObjectURL(u)
       urls.clear()
       for (const r of rows) {
         const blob = await overrides.get(r.slot)
-        if (blob) urls.set(r.slot, URL.createObjectURL(blob))
+        if (!blob) continue
+        if (isUrlRow(r)) { const u = await readUrlBlob(blob); if (u) urls.set(r.slot, u) } else urls.set(r.slot, URL.createObjectURL(blob))
       }
       overrideRows.value = rows
     } catch { /* 這個瀏覽器存不了：沒有換過的檔 */ }
@@ -73,10 +85,46 @@ export const useAudio = defineStore('audio', () => {
     await overrides.put(slot, file)
     await loadOverrides()
   }
+  /** 把一槽換成一個網址（不檢查網址指到哪） */
+  const setOverrideUrl = (slot: string, url: string): Promise<void> => setOverride(slot, urlFile(url))
   async function removeOverride(slot: string): Promise<void> {
     await overrides.remove(slot)
     await loadOverrides()
   }
+  async function removeAllOverrides(): Promise<void> {
+    for (const r of overrideRows.value) await overrides.remove(r.slot)
+    await loadOverrides()
+  }
+
+  // ---- 試聽（素材頁）：音效與介面音照一次提示放；音樂與環境音放到按停止，停止後回到引擎挑的 ----
+  /** 回 null 是放了；否則是一句原因（靜音中） */
+  async function preview(slot: string): Promise<string | null> {
+    const view = engine.audio.manifest().slots.find((x) => x.id === slot)
+    if (!view) return '沒有這一槽。'
+    if (settings.muted) return '現在是全部靜音，先在設定的「聲音」打開。'
+    await player.value.unlock()
+    const rule = engine.audio.manifest().rule
+    if (view.channel === 'bgm' || view.channel === 'amb') {
+      previewing.value = slot
+      await player.value.music({ bgm: view.channel === 'bgm' ? [slot] : [], amb: view.channel === 'amb' ? [slot] : [], fade_ms: rule.fade_ms })
+    } else if (view.channel === 'ui') {
+      await player.value.ui(slot)
+    } else {
+      await player.value.cues([{ slot, channel: view.channel, gain: view.asset?.gain ?? 1, report: 'preview', beat: -1, why: '試聽' }])
+    }
+    return null
+  }
+  function stopPreview(): void { if (previewing.value !== null) { previewing.value = null; refreshMusic() } }
+  /** 調音量放開之後的範例聲（介面音、音效；音樂與環境音聽現在放的） */
+  const sample = (ch: 'master' | 'sfx' | 'ui' | 'bgm' | 'amb'): void => { if (ch === 'sfx') void preview('sfx_hit'); else if (ch === 'master' || ch === 'ui') void preview('ui_click') }
+  /** 重新檢查：把全部群組預載一遍，讀不到的進警告 */
+  async function check(): Promise<void> {
+    warnings.value = []
+    await player.value.unlock()
+    for (const g of Object.keys(engine.audio.manifest().groups) as AudioGroup[]) await player.value.preload(g)
+  }
+  const clearLog = (): void => { log.value = [] }
+  const clearWarnings = (): void => { warnings.value = [] }
 
   const preloaded = new Set<AudioGroup>()
   const preload = (g: AudioGroup): void => { if (unlocked.value && !preloaded.has(g)) { preloaded.add(g); void player.value.preload(g) } }
@@ -108,7 +156,7 @@ export const useAudio = defineStore('audio', () => {
   }
 
   return {
-    settings, setSettings, overrides, overrideRows, setOverride, removeOverride, loadOverrides, log, warnings, unlocked,
+    settings, setSettings, muteInBackground, setMuteInBackground, previewing, preview, stopPreview, sample, check, clearLog, clearWarnings, setOverrideUrl, removeAllOverrides, overrides, overrideRows, setOverride, removeOverride, loadOverrides, log, warnings, unlocked,
     /** 介面音（按鈕等；第 48 張接） */
     ui: (slot: string): Promise<void> => player.value.ui(slot),
     playing: () => player.value.playing(),

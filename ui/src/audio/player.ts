@@ -6,7 +6,7 @@ import type { AudioAsset, AudioChannel, AudioCue, AudioGroup, AudioManifest, Mus
  * 不碰瀏覽器 API：後端、時鐘、網址都由外面給。
  */
 
-/** 切到背景時靜音（Q43）。M7-plan 9.8 AF 還沒定要不要做成開關：現在是固定的；要做成開關只要把它改成設定值（AudioSettings 多一欄）。 */
+/** 切到背景時靜音（Q43）的預設。M7-plan 9.8 AF 選 (b)：做成設定裡的勾選（預設開）；開關的值存在 audio/settings.ts 的獨立鍵，由 setMuteInBackground 交給這裡。 */
 export const MUTE_IN_BACKGROUND = true
 
 /** 後端解碼好的一段；bytes 是快取算大小用的 */
@@ -46,7 +46,7 @@ export interface AudioPlayerOptions {
   now(): number
   /** 讀不到、解碼失敗、音樂槽寫了合成音時（不丟錯） */
   onWarn?(slot: string, msg: string): void
-  /** 切到背景時靜音；沒給用 MUTE_IN_BACKGROUND */
+  /** 切到背景時靜音的初始值；沒給用 MUTE_IN_BACKGROUND（之後由 setMuteInBackground 改） */
   muteInBackground?: boolean
 }
 
@@ -56,6 +56,8 @@ export interface AudioPlayer {
   music(pick: MusicPick): Promise<void>
   unlock(): Promise<void>
   setVisible(visible: boolean): void
+  /** 切到背景時要不要靜音；人已經在背景時立刻 suspend／resume */
+  setMuteInBackground(on: boolean): void
   setSettings(s: AudioSettings): void
   setManifest(m: AudioManifest): void
   preload(group: AudioGroup): Promise<void>
@@ -67,7 +69,7 @@ interface Sfx { voice: AudioVoice; url: string | null }
 
 export function createAudioPlayer(o: AudioPlayerOptions): AudioPlayer {
   const b = o.backend
-  const muteHidden = o.muteInBackground ?? MUTE_IN_BACKGROUND
+  let muteHidden = o.muteInBackground ?? MUTE_IN_BACKGROUND
   let manifest = o.manifest
   let slotMap = new Map(manifest.slots.map((s) => [s.id, s]))
   let settings = o.settings
@@ -168,6 +170,7 @@ export function createAudioPlayer(o: AudioPlayerOptions): AudioPlayer {
     music,
     async unlock() { await b.unlock(); unlocked = true; if (lastPick) await music(lastPick) },
     setVisible(v) { visible = v; if (!muteHidden) return; if (v) b.resume(); else b.suspend() },
+    setMuteInBackground(on) { if (on === muteHidden) return; muteHidden = on; if (visible) return; if (on) b.suspend(); else b.resume() },
     setSettings(s) { settings = s; for (const k of ['bgm', 'amb'] as const) { const t = tracks[k]; if (t) b.setGain(t.voice, gainOf(k, t.gain)) } },
     setManifest(m) { manifest = m; slotMap = new Map(m.slots.map((s) => [s.id, s])) },
     async preload(group) {

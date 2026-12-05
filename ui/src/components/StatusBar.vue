@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router'
 import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
+import { useAudio } from '../stores/audio'
 import { favorTotals } from '../lib/peopleView'
 import { unfinished } from '../lib/imageQueueView'
 import { computed } from 'vue'
@@ -15,6 +16,8 @@ import { FULL_PAGES } from '../router'
 const props = defineProps<{ title?: string; back?: boolean }>()
 const g = useGame()
 const eng = useEngine()
+const audio = useAudio()
+const toggleMute = () => audio.setSettings({ volumes: { ...audio.settings.volumes }, muted: !audio.settings.muted })
 const imageActive = computed(() => unfinished(eng.images.jobs()))
 const favor = computed(() => favorTotals(eng.people.favors()))
 const ui = useUi()
@@ -49,6 +52,9 @@ void props
     <button v-if="eng.images.jobs().length > 0" type="button" class="ibtn cut-bg" :aria-label="`生圖佇列 ${imageActive} 張進行中`" title="生圖佇列" data-image-queue-btn @click="ui.openRoot('imagequeue')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="none" stroke-width="2" style="stroke: var(--ink)" /><circle cx="9" cy="10" r="1.8" style="fill: var(--a)" /><path d="M4.5 17l5-4.5 3.5 3 3-2.5 3.5 4" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke: var(--ink)" /></svg>
       <span v-if="imageActive" class="badge-n" data-image-badge>{{ imageActive }}</span>
+    </button>
+    <button type="button" class="ibtn cut-bg" :aria-label="audio.settings.muted ? '取消靜音' : '全部靜音'" :aria-pressed="audio.settings.muted" :title="audio.settings.muted ? '已靜音（點一下取消）' : '靜音'" data-mute-btn @click="toggleMute">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F3E9FF" /><template v-if="audio.settings.muted"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template><template v-else><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template></svg>
     </button>
     <button type="button" class="ibtn cut-bg" :aria-label="`待處理 ${g.pending.length} 件`" title="待處理（N）" @click="ui.openRoot('pending')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="#F3E9FF" /><circle cx="12" cy="19.5" r="2.2" fill="#F06AA0" /></svg>

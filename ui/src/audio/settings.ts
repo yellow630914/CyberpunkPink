@@ -22,3 +22,12 @@ export function loadAudioSettings(storage: Store, rule: AudioRule): AudioSetting
 export function saveAudioSettings(storage: Store, s: AudioSettings): void {
   try { storage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(s)) } catch { /* 存不了就算了 */ }
 }
+
+/** 切到背景時靜音（M7-audio-ui；AF 選 (b)）：獨立的一個鍵，預設開；不是 'off' 的都算開（壞掉、讀不到照預設）。 */
+export const AUDIO_BG_KEY = 'cpp-audio-bg-v1'
+export function loadMuteInBackground(storage: Store): boolean {
+  try { return storage.getItem(AUDIO_BG_KEY) !== 'off' } catch { return true }
+}
+export function saveMuteInBackground(storage: Store, on: boolean): void {
+  try { storage.setItem(AUDIO_BG_KEY, on ? 'on' : 'off') } catch { /* 存不了就算了 */ }
+}

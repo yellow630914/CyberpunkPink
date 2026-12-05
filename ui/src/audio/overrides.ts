@@ -66,3 +66,16 @@ export function overrideFits(rows: ReadonlyArray<{ slot: string; bytes: number }
   const total = rows.filter((r) => r.slot !== slot).reduce((n, r) => n + r.bytes, 0) + bytes
   return total > capMb * 1024 * 1024 ? `合計會超過 ${capMb} MB 的上限。` : null
 }
+
+/** 玩家換的「網址」存成一列：型別是 URI_TYPE、內容是網址的文字（不檢查網址指到哪；最高準則） */
+export const URI_TYPE = 'text/uri-list'
+export const isUrlRow = (r: { type: string }): boolean => r.type === URI_TYPE
+export function urlFile(url: string): { name: string; type: string; data: Blob } {
+  const u = url.trim()
+  return { name: u, type: URI_TYPE, data: new Blob([u], { type: URI_TYPE }) }
+}
+/** 讀出網址列的網址 */
+export function readUrlBlob(b: Blob): Promise<string> {
+  if (typeof b.text === 'function') return b.text().then((t) => t.trim())
+  return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).trim()); r.onerror = () => no(r.error); r.readAsText(b) })
+}

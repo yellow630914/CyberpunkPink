@@ -1,0 +1,28 @@
+/* 聲音分頁共用的樣式（M7-audio-ui）；類別一律 snd- 開頭，只用設計代幣 */
+.snd-row { display: grid; grid-template-columns: minmax(var(--col-label, 120px), 1fr) auto auto; gap: var(--space-3) var(--space-5); align-items: center; padding: var(--space-4); background: var(--bg-2); margin-bottom: var(--space-2); font-size: var(--fs-sm); }
+.snd-row.chg { box-shadow: inset 3px 0 0 var(--a); }
+.snd-nm { font-weight: 800; font-size: var(--fs-ui); display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.snd-df { font-size: var(--fs-fine); color: var(--ink-3); text-align: right; white-space: nowrap; }
+.snd-df b { color: var(--ink-2); }
+.snd-val { font: 800 var(--fs-sm) var(--mono); color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.snd-sub { color: var(--ink-3); font-size: var(--fs-fine); overflow-wrap: anywhere; }
+.snd-grp { font-size: var(--fs-sm); font-weight: 900; letter-spacing: 2px; color: var(--ink-2); margin: var(--space-5) 0 var(--space-3); display: flex; align-items: center; gap: var(--space-3); }
+.snd-grp::after { content: ""; flex: 1; height: 2px; background: var(--line); }
+.snd-grp:first-child { margin-top: 0; }
+.snd-seg { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; }
+.snd-seg button { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-term); color: var(--ink-3); border: 0; cursor: pointer; white-space: nowrap; }
+.snd-seg button.on { background: var(--a); color: var(--on-a); }
+.snd-sw { width: 42px; height: 22px; border-radius: 11px; background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); position: relative; cursor: pointer; border: 0; padding: 0; }
+.snd-sw::after { content: ""; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink-3); transition: left var(--dur-fast); }
+.snd-sw.on { background: var(--a); box-shadow: none; }
+.snd-sw.on::after { left: 24px; background: var(--on-a); }
+.snd-range { width: 100%; min-width: 120px; accent-color: var(--a); }
+.snd-inp { background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); padding: var(--space-3); font: inherit; min-width: 0; }
+.snd-note { padding: var(--space-4); background: var(--bg-2); color: var(--ink-3); font-size: var(--fs-sm); }
+.snd-warn { padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); font-size: var(--fs-sm); margin-bottom: var(--space-2); overflow-wrap: anywhere; }
+.snd-go { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4); }
+@media (max-width: 720px) {
+  .snd-row { grid-template-columns: 1fr auto; }
+  .snd-row .snd-df { display: none; }
+  .snd-row .snd-wide { grid-column: 1 / -1; }
+}

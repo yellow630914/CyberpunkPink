@@ -15,6 +15,7 @@ import type { LifeSettings } from '@engine/src/features/npcs'
 import { failText } from '../lib/lifeView'
 import { useRouter } from 'vue-router'
 import RuleFields from '../components/RuleFields.vue'
+import SoundTab from '../components/audio/SoundTab.vue'
 import ModelSourceEditor from '../components/ModelSourceEditor.vue'
 import ImageSourceEditor from '../components/ImageSourceEditor.vue'
 import { SHORTCUTS } from '../lib/keys'
@@ -36,7 +37,7 @@ const ui = useUi()
 const tab = ref(props.tab ?? 'game')
 const TABS = [
   { id: 'src', label: 'AI 來源' }, { id: 'img', label: '生圖來源' }, { id: 'ai', label: 'AI 開關' }, { id: 'prompt', label: '提示詞' }, { id: 'filter', label: '內容篩選' },
-  { id: 'game', label: '遊戲' }, { id: 'display', label: '顯示' }, { id: 'save', label: '存檔' },
+  { id: 'game', label: '遊戲' }, { id: 'display', label: '顯示' }, { id: 'sound', label: '聲音' }, { id: 'save', label: '存檔' },
 ]
 type BoolKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
 const AI_ROWS: Array<{ k: BoolKey; name: string; hint: string }> = [
@@ -198,6 +199,8 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <div v-for="k in SHORTCUTS" :key="k.name" class="krow"><span class="kk"><kbd v-for="x in k.keys" :key="x">{{ x }}</kbd></span><span>{{ k.name }}</span></div>
         </div>
       </template>
+
+      <SoundTab v-else-if="tab === 'sound'" />
 
       <template v-else>
         <p class="sgrp">讀檔與存檔<Hint>存檔只存在這台機器的瀏覽器裡（localStorage）；要換機器就用「讀檔與存檔」裡的匯出。委託副本的快照與回退也在那裡。</Hint></p>
