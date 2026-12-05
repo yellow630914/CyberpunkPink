@@ -7,12 +7,12 @@ import { LINES } from './transit'
  */
 export const DISTRICTS: District[] = [
   { id: 'hive', name: '蜂巢', price: 0.8, security: '市警不來；東側有孤星連', style: '街頭', x: 1085, y: 640, blocks: ['天井市場', '四號塔', '西棟', '東側', '屋頂村'] },
-  { id: 'ave42', name: '四十二番街', price: 1, security: '店家自己顧；市警收錢才來', style: '歡場、霓虹龐克', x: 860, y: 520, blocks: ['上城段', '中城段・北', '中城段・南', '刀巷', '下城段', '旅館坡'] },
-  { id: 'sakura', name: '櫻町', price: 1.2, security: '緋櫻警備局（大街）；特攻姬（巷子）', style: '櫻町系', x: 520, y: 640, blocks: ['劇場通', '千本通', '電器街', '社宅群', '神社坡'] },
+  { id: 'kabuki42', name: '四十二番街', price: 1, security: '店家自己顧；市警收錢才來', style: '歡場、霓虹龐克', x: 860, y: 520, blocks: ['上城段', '中城段・北', '中城段・南', '刀巷', '下城段', '旅館坡'] },
+  { id: 'sakuramachi', name: '櫻町', price: 1.2, security: '緋櫻警備局（大街）；特攻姬（巷子）', style: '櫻町系', x: 520, y: 640, blocks: ['劇場通', '千本通', '電器街', '社宅群', '神社坡'] },
   { id: 'crown', name: '冠冕區', price: 3, security: '企業保全，兩分鐘內', style: '企業', x: 490, y: 380, blocks: ['中央廣場', '空中花園', '濱海', '服務層'] },
   { id: 'oldport', name: '舊港', price: 0.7, security: '沒有', style: '特攻、皮衣、旗袍', x: 880, y: 895, blocks: ['碼頭', '夜市碼頭', '貨櫃城', '倉庫區', '彈坑灣'] },
-  { id: 'glass', name: '玻璃岸', price: 4, security: '私人保全', style: '高級訂製、哥德', x: 640, y: 100, blocks: ['別墅區', '俱樂部街', '遊艇碼頭'] },
-  { id: 'rust', name: '鏽帶', price: 0.9, security: '黑泉與星旗的私兵', style: '工裝、荒地', x: 1420, y: 330, blocks: ['東門外', '廠前鎮', '薔薇驛', '機甲墳場', '骨場'] },
+  { id: 'glass_shore', name: '玻璃岸', price: 4, security: '私人保全', style: '高級訂製、哥德', x: 640, y: 100, blocks: ['別墅區', '俱樂部街', '遊艇碼頭'] },
+  { id: 'rustbelt', name: '鏽帶', price: 0.9, security: '黑泉與星旗的私兵', style: '工裝、荒地', x: 1420, y: 330, blocks: ['東門外', '廠前鎮', '薔薇驛', '機甲墳場', '骨場'] },
   { id: 'under', name: '地下層', price: 1, security: '沒有。貞網局偶爾下來', style: '無', x: 990, y: 760, blocks: ['月台市', '排水大廳', '轉播站', '書店街'] },
 ]
 export const districtById = (id: DistrictId) => DISTRICTS.find(d => d.id === id)!
@@ -106,7 +106,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
     exits: ['碼頭', '貨櫃城', '夜市碼頭'],
   },
   '刀巷': {
-    district: 'ave42', name: '刀巷',
+    district: 'kabuki42', name: '刀巷',
     rows: [
       '#####>#######',
       '###F#.#F#####',
@@ -130,7 +130,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
   },
   // ---- 第二版：每一區至少一塊手畫的街區（SITES 第 4、5、7、8、9 節的設施；位置照 docs/art/street-*.svg 的結構，不是實際方位） ----
   '千本通': {
-    district: 'sakura', name: '千本通',
+    district: 'sakuramachi', name: '千本通',
     rows: [
       '#####>#######',
       '#F#F#.#F#F###',
@@ -177,7 +177,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
     exits: ['空中花園', '濱海', '服務層'],
   },
   '俱樂部街': {
-    district: 'glass', name: '俱樂部街',
+    district: 'glass_shore', name: '俱樂部街',
     rows: [
       '#############',
       '#F#F#F#F#F#F#',
@@ -202,7 +202,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
     exits: ['別墅區', '遊艇碼頭'],
   },
   '薔薇驛': {
-    district: 'rust', name: '薔薇驛',
+    district: 'rustbelt', name: '薔薇驛',
     rows: [
       '#############',
       '#..F....F...#',

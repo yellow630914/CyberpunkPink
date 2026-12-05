@@ -136,7 +136,7 @@ function residenceContent(): Rec[] {
   return [
     { id: 'res_hive_unit', name: '四號塔的單位（7 樓）', district: home.district, block: home.block, facility: home.marker, level: 1, rent: 150, cash_ok: true, conceal: 1, ...HOME_RESIDENCE_FIELDS },
     { id: 'res_oldport_container', name: '舊港的貨櫃屋', district: 'oldport', block: blockIdOf('oldport', '貨櫃城'), level: 0, rent: 120, cash_ok: 'only' },
-    { id: 'res_ave42_capsule', name: '旅館坡的膠囊房', district: 'ave42', block: blockIdOf('ave42', '旅館坡'), level: 2, rent: 260 },
+    { id: 'res_kabuki42_capsule', name: '旅館坡的膠囊房', district: 'kabuki42', block: blockIdOf('kabuki42', '旅館坡'), level: 2, rent: 260 },
   ]
 }
 

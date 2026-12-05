@@ -513,7 +513,7 @@ describe('蠱惑：成人分頁列出找過主角的流竄 AI', () => {
 })
 
 describe('調校：靜水、槽、靜室', () => {
-  async function atClinic(fac: string, block = blockIdOf('ave42', '刀巷')) {
+  async function atClinic(fac: string, block = blockIdOf('kabuki42', '刀巷')) {
     const s = startDemo('normal')
     expect((await s.e.world.arrive(block, markerOfFacility(block, fac)!)).status).toBe('applied')
     s.e.ledger([{ op: 'cred', delta: 50000 }] as never)
@@ -598,7 +598,7 @@ describe('惡意韌體：階段與清除的路', () => {
       if (r.block) expect(h).toContain(esc(r.block))
     }
     // 在診所（正規診所有 clinic）：診所那條路一定成功
-    const block = blockIdOf('ave42', '刀巷')
+    const block = blockIdOf('kabuki42', '刀巷')
     await e.world.arrive(block, markerOfFacility(block, 'qinghe')!)
     e.ledger([{ op: 'cred', delta: 50000 }] as never)
     expect(e.malware.cleanBlock({ id: 'mw_demo_kiss', via: 'clinic' })).toBeNull()
@@ -639,10 +639,10 @@ describe('請教與上課', () => {
   it('機構的課：槍店教槍械到 5 級，站在槍店才列；不在那裡時沒有「上課」', async () => {
     const { e, pinia } = startDemo('normal')
     expect(e.training.options()).toEqual([])
-    const block = blockIdOf('ave42', '刀巷')
+    const block = blockIdOf('kabuki42', '刀巷')
     const marker = markerOfFacility(block, 'gunshop') ?? markerOfFacility(blockIdOf('hive', '天井市場'), 'gunshop')
     // 槍店在哪一塊由示意世界決定：找得到就站上去
-    const found = [blockIdOf('ave42', '刀巷'), blockIdOf('ave42', '上城段'), blockIdOf('ave42', '中城段・北'), blockIdOf('ave42', '中城段・南')].find((b) => markerOfFacility(b, 'gunshop'))
+    const found = [blockIdOf('kabuki42', '刀巷'), blockIdOf('kabuki42', '上城段'), blockIdOf('kabuki42', '中城段・北'), blockIdOf('kabuki42', '中城段・南')].find((b) => markerOfFacility(b, 'gunshop'))
     if (found) {
       expect((await e.world.arrive(found, markerOfFacility(found, 'gunshop')!)).status).toBe('applied')
       e.ledger([{ op: 'actor.skill', id: e.pc!.id, skill: 'firearms', delta: 4 - (e.pc!.skills.firearms ?? 0) }, { op: 'cred', delta: 10000 }] as never)

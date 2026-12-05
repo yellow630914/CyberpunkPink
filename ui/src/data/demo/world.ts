@@ -18,17 +18,17 @@ import { ARENA_FACILITY_TYPE, AUCTION_FACILITY_TYPE, BOARD_FACILITY_TYPE, MECH_F
 
 /** 區裡有哪些勢力（目標勢力從這裡抽；引擎的 district 內容欄位 factions） */
 export const DISTRICT_FACTIONS: Record<string, string[]> = {
-  hive: ['lonestar'], ave42: ['strippers', 'guard'], sakura: ['hizakura'], crown: ['starbelle', 'kunlun'],
-  oldport: ['tokko', 'nora'], glass: ['eden'], rust: ['blackspring'], under: ['netvigil'],
+  hive: ['lonestar'], kabuki42: ['strippers', 'guard'], sakuramachi: ['hizakura'], crown: ['starbelle', 'kunlun'],
+  oldport: ['tokko', 'nora'], glass_shore: ['eden'], rustbelt: ['blackspring'], under: ['netvigil'],
 }
 
 /** 中間人的店的店主（引擎的 fixersHere 照街區資料替設施寫的 npc 對中間人資料的 npc；commission.ts 的 FIXERS 是同一份） */
 const FIXER_NPC: Record<string, string> = { fx_alian: 'npc_lian', fx_monroe: 'npc_monroe' }
 const fixerNpcOf = (f: Facility): string | null => { const id = f.services?.find(s => s.action === 'fixer')?.props?.fixerId; return typeof id === 'string' ? FIXER_NPC[id] ?? null : null }
 
-const GRADE: Record<string, number> = { hive: 1, ave42: 2, sakura: 2, crown: 5, oldport: 1, glass: 5, rust: 2, under: 1 }
+const GRADE: Record<string, number> = { hive: 1, kabuki42: 2, sakuramachi: 2, crown: 5, oldport: 1, glass_shore: 5, rustbelt: 2, under: 1 }
 /** 走一格幾分鐘（G8）：鏽帶 2，其餘用預設 1 */
-const STEP_MINUTES: Record<string, number> = { rust: 2 }
+const STEP_MINUTES: Record<string, number> = { rustbelt: 2 }
 
 export const blockIdOf = (district: DistrictId, name: string): string => {
   const d = DISTRICTS.find(x => x.id === district)

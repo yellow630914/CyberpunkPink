@@ -7,9 +7,9 @@ const cpp = (o: Record<string, unknown>): { cpp: Record<string, unknown> } => ({
 export function loreContent(): Record<string, unknown[]> {
   return {
     lore_entry: [
-      { id: 'lore_ave42_mid', uid: 2001, comment: '四十二番街・中城段', name: '四十二番街・中城段', key: ['四十二番街', '中城段', '過載'], order: 10,
+      { id: 'lore_kabuki42_mid', uid: 2001, comment: '四十二番街・中城段', name: '四十二番街・中城段', key: ['四十二番街', '中城段', '過載'], order: 10,
         content: '中城段是四十二番街的心臟。霓虹招牌一層疊一層，夜店「過載」的低頻從地板傳上來，人行道上擠滿下班的上班族、找客人的人偶與收保護費的人。這裡的人說話快、算錢更快。',
-        extensions: cpp({ mode: 'district', districts: ['ave42'] }) },
+        extensions: cpp({ mode: 'district', districts: ['kabuki42'] }) },
       { id: 'lore_hive', uid: 2002, comment: '蜂巢', name: '蜂巢', key: ['蜂巢', '四號塔', '天井市場'], order: 11,
         content: '蜂巢是一片擠在一起的高樓，走廊連著走廊，天井裡掛滿晾衣繩。樓長收房租，互助會管水電，市警不進來。這裡的人窮，但認得彼此。',
         extensions: cpp({ mode: 'district', districts: ['hive'] }) },

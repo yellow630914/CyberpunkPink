@@ -40,7 +40,7 @@ export const SHOPS: Record<string, Shop> = {
     ],
   },
   cybershop: {
-    id: 'cybershop', name: '義體零件行', type: '義體店・刀巷', district: 'ave42',
+    id: 'cybershop', name: '義體零件行', type: '義體店・刀巷', district: 'kabuki42',
     keeper: '店員', keeperAffinity: 0, backer: '蜜糖會', temper: '冷淡',
     shopMult: 1, acceptsAccount: true, acceptsCash: true, scansRegistered: true,
     trend: { 護甲與服裝: -0.2, 素材與帶子: -0.2, 機械義體與零件: -0.1, 食物: 0.1 }, discount: 0,

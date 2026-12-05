@@ -58,11 +58,11 @@
 }
 /* 區的強調色（UI.md 2.5 節） */
 [data-district="hive"] { --accent: #b9a6ff; }
-[data-district="ave42"] { --accent: #ff7dbd; }
-[data-district="sakura"] { --accent: #ffb7d5; }
+[data-district="kabuki42"] { --accent: #ff7dbd; }
+[data-district="sakuramachi"] { --accent: #ffb7d5; }
 [data-district="crown"] { --accent: #ffd66b; }
 [data-district="oldport"] { --accent: #aebfd6; }
-[data-district="glass"] { --accent: #9fe8ff; }
-[data-district="rust"] { --accent: #e08a45; }
+[data-district="glass_shore"] { --accent: #9fe8ff; }
+[data-district="rustbelt"] { --accent: #e08a45; }
 [data-district="under"] { --accent: #5dffb0; }
 [data-accent="off"] [data-district], [data-accent="off"][data-district] { --accent: #b9a6ff; }

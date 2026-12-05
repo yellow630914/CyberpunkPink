@@ -5,5 +5,5 @@
 export const DISTRICT_MARKET: Record<string, Record<string, number>> = {
   hive: { food: 0.8, daily: 0.8, luxury: 1.3, electronics: 1.1 },
   oldport: { weapon: 0.8, ammo: 0.8, mech: 0.85, food: 1.2, medicine: 1.1 },
-  ave42: { apparel: 0.8, material: 0.8, mech: 0.9, food: 1.1 },
+  kabuki42: { apparel: 0.8, material: 0.8, mech: 0.9, food: 1.1 },
 }

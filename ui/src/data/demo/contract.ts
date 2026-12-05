@@ -198,10 +198,10 @@ export function demoBoundChanges(k: Kernel, state: GameState): Change[] {
   }
   run([{
     kind: 'contract_sign', type: 'debt', debt: 24000, orders: ['errand', 'work', 'serve', 'report'], report_weekday: 0,
-    holder: { kind: 'eden', name: '伊甸園', faction: 'eden', place: { district: 'ave42', block: blockIdOf('ave42', '上城段') } },
+    holder: { kind: 'eden', name: '伊甸園', faction: 'eden', place: { district: 'kabuki42', block: blockIdOf('kabuki42', '上城段') } },
     rules: [{ kind: 'curfew', value: '02:00' }, { kind: 'dress', value: '頸環不准拿下來' }],
   }])
-  run([{ kind: 'order', order_kind: 'errand', place: { district: 'ave42', block: blockIdOf('ave42', '刀巷') }, hours: 24 }])
+  run([{ kind: 'order', order_kind: 'errand', place: { district: 'kabuki42', block: blockIdOf('kabuki42', '刀巷') }, hours: 24 }])
   run([{ kind: 'order', order_kind: 'work', place: { district: 'hive', block: blockIdOf('hive', '四號塔') }, hours: 12 }])
   run([{ kind: 'order', order_kind: 'report', hours: 72 }])
   return out.map((c) => (c.op === 'ext' && c.key === 'contract' ? { ...c, value: { ...(c.value as Rec), notes: [] } } : c))

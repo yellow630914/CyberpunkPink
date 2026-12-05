@@ -532,7 +532,7 @@ describe('示意世界包開新局', () => {
     const e = useEngine()
     expect(e.newGame({ seed: 7, draft: DRAFT as never })).toEqual([])
     expect(e.body.clinicGate()).not.toBeNull()
-    const block = blockIdOf('ave42', '刀巷')
+    const block = blockIdOf('kabuki42', '刀巷')
     const grades: Record<string, string> = { qinghe: 'clinic', backalley: 'black' }
     for (const [fac, grade] of Object.entries(grades)) {
       const r = await e.world.arrive(block, markerOfFacility(block, fac)!)
@@ -553,7 +553,7 @@ describe('示意世界包開新局', () => {
     setActivePinia(pinia)
     const e = useEngine()
     expect(e.newGame({ seed: 7, draft: DRAFT as never })).toEqual([])
-    const block = blockIdOf('ave42', '刀巷')
+    const block = blockIdOf('kabuki42', '刀巷')
     await e.world.arrive(block, markerOfFacility(block, 'qinghe')!)
     e.ledger([{ op: 'cred', delta: 50000 }] as never)
     const arm = e.body.bag().find((b) => b.uid === 'U_ARM')!

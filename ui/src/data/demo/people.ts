@@ -66,8 +66,8 @@ const NPC_PATCHES: Rec[] = [
     // 好感度的門檻（NPC_SYSTEM 7.4 節）：行者的模板，親密度 80 要一件關係事件才能再往上；詳情裡會顯示一句說明
     affinity_template: 'runner',
     haunts: [
-      { district: 'ave42', block: blockIdOf('ave42', '中城段・北'), time: EVENING, weight: 3 },
-      { district: 'ave42', block: blockIdOf('ave42', '上城段'), time: DAY, weight: 1 },
+      { district: 'kabuki42', block: blockIdOf('kabuki42', '中城段・北'), time: EVENING, weight: 3 },
+      { district: 'kabuki42', block: blockIdOf('kabuki42', '上城段'), time: DAY, weight: 1 },
     ],
     persona: { attrs: ['小惡魔'], quadrants: ['愛熱鬧', '見機行事'] },
     tendencies: { axes: { relation: 2, sense: 0, body: 0, costume: 0 }, tags: { tg_dom: 'has' } },
@@ -77,7 +77,7 @@ const NPC_PATCHES: Rec[] = [
   },
   {
     id: 'npc_monroe', name: '夢露', kind: 'citizen', age: 39, gender: 'female', occupation: '四十二番街的中間人', guard: 16, wealth: 4,
-    haunts: [{ district: 'ave42', block: blockIdOf('ave42', '中城段・北'), time: ['afternoon', 'prime', 'late'] }],
+    haunts: [{ district: 'kabuki42', block: blockIdOf('kabuki42', '中城段・北'), time: ['afternoon', 'prime', 'late'] }],
     persona: { attrs: ['嘴甜'], quadrants: ['記仇', '見機行事'] },
     flags: ['fixer'], attrs: { charm: 15, intellect: 13 }, skills: { negotiate: 4 },
   },
@@ -112,12 +112,12 @@ const GENERIC = (id: string) => `ng_${id}`
 /** 每區一筆：[區, 街坊, 行者, 職業, 勢力, 名字池, 出沒的街區（第幾塊）] */
 const GEN: Array<[string, number, number, Array<[string, number]>, Array<[string, number]>, string[], number[]]> = [
   ['hive', 6, 3, [['攤販', 3], ['信差', 2], ['拾荒者', 2], ['社畜', 1]], [['none', 5], ['lonestar', 1]], ['np_demo_zh'], [0, 1, 2]],
-  ['ave42', 6, 3, [['酒保', 3], ['賭場荷官', 2], ['舞者', 2], ['掮客助手', 1]], [['none', 4], ['strippers', 1], ['guard', 1]], ['np_demo_zh', 'np_demo_en'], [0, 1, 2]],
-  ['sakura', 5, 2, [['店員', 3], ['劇場工作人員', 2], ['技師', 1]], [['none', 4], ['hizakura', 1]], ['np_demo_jp', 'np_demo_zh'], [0, 1, 2]],
+  ['kabuki42', 6, 3, [['酒保', 3], ['賭場荷官', 2], ['舞者', 2], ['掮客助手', 1]], [['none', 4], ['strippers', 1], ['guard', 1]], ['np_demo_zh', 'np_demo_en'], [0, 1, 2]],
+  ['sakuramachi', 5, 2, [['店員', 3], ['劇場工作人員', 2], ['技師', 1]], [['none', 4], ['hizakura', 1]], ['np_demo_jp', 'np_demo_zh'], [0, 1, 2]],
   ['crown', 5, 2, [['企業職員', 4], ['管家', 1]], [['none', 3], ['starbelle', 1], ['kunlun', 1]], ['np_demo_en', 'np_demo_zh'], [0, 1, 2]],
   ['oldport', 6, 3, [['搬運工', 3], ['船員', 2], ['攤販', 2]], [['none', 4], ['nora', 1], ['tokko', 1]], ['np_demo_zh', 'np_demo_jp'], [0, 1, 2]],
-  ['glass', 4, 2, [['會員', 3], ['侍者', 2]], [['none', 3], ['eden', 1]], ['np_demo_en', 'np_demo_jp'], [0, 1, 2]],
-  ['rust', 5, 3, [['工人', 3], ['拾荒者', 2], ['私兵', 1]], [['none', 4], ['blackspring', 2]], ['np_demo_zh'], [0, 1, 2]],
+  ['glass_shore', 4, 2, [['會員', 3], ['侍者', 2]], [['none', 3], ['eden', 1]], ['np_demo_en', 'np_demo_jp'], [0, 1, 2]],
+  ['rustbelt', 5, 3, [['工人', 3], ['拾荒者', 2], ['私兵', 1]], [['none', 4], ['blackspring', 2]], ['np_demo_zh'], [0, 1, 2]],
   ['under', 5, 3, [['攤販', 2], ['技師', 2], ['潛網者', 1]], [['none', 4], ['nora', 1]], ['np_demo_zh', 'np_demo_jp'], [0, 1, 2]],
 ]
 

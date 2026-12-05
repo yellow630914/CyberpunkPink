@@ -56,7 +56,7 @@ const items: Rec[] = [
 const ALL = ['dawn', 'morning', 'noon', 'afternoon', 'prime', 'late']
 const npc: Rec[] = [{
   id: AUCTION_REF_NPC, name: '白槌的常客', kind: 'citizen', age: 52, gender: 'female', occupation: '每週五都來的老主顧', guard: 14, wealth: 4, auction_ref: [AUCTION_HOUSE],
-  haunts: [{ district: 'glass', time: ALL }],
+  haunts: [{ district: 'glass_shore', time: ALL }],
   persona: { attrs: ['老派'], quadrants: ['按部就班', '護短'] },
   attrs: { charm: 13, intellect: 13 }, skills: { negotiate: 3 },
 }]

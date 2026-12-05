@@ -98,12 +98,12 @@ describe('示意世界包', () => {
   it('中間人的店在街區上：阿蓮雜貨在天井市場、夢露在中城段・北', () => {
     const g = make()
     expect(g.k.content.get('fixer', 'fx_alian')?.block).toBe('b_hive_1')
-    expect(g.k.content.get('fixer', 'fx_monroe')?.block).toBe('b_ave42_2')
+    expect(g.k.content.get('fixer', 'fx_monroe')?.block).toBe('b_kabuki42_2')
   })
   it('過日子：三間店在自己的設施上列「進店」，貨架有東西、都有價錢與拆解', () => {
     const g = make()
     g.newGame({ seed: 5 })
-    for (const [id, block, name] of [['alian', 'b_hive_1', '阿蓮雜貨'], ['gunshop', 'b_oldport_4', '回火'], ['cybershop', 'b_ave42_4', '義體零件行']] as const) {
+    for (const [id, block, name] of [['alian', 'b_hive_1', '阿蓮雜貨'], ['gunshop', 'b_oldport_4', '回火'], ['cybershop', 'b_kabuki42_4', '義體零件行']] as const) {
       const shop = g.k.content.get<{ id: string; block: string; facility: string; name: string }>('shop', id)!
       expect(shop.block).toBe(block)
       expect(shop.name).toContain(name)
@@ -121,7 +121,7 @@ describe('示意世界包', () => {
     const [block, marker] = job.facility.split('/')
     g.commit(arrive(g.k, g.state, block!, marker))
     expect(jobsHere(g.k, g.state).map(j => j.id)).toEqual(['job_alian_counter'])
-    expect(g.k.content.list('residence').map(r => r.id)).toEqual(['res_hive_unit', 'res_oldport_container', 'res_ave42_capsule'])
+    expect(g.k.content.list('residence').map(r => r.id)).toEqual(['res_hive_unit', 'res_oldport_container', 'res_kabuki42_capsule'])
     const noid = g.k.content.list<{ id: string; sleep?: unknown }>('facility_type').filter(t => t.sleep !== undefined && t.id.startsWith('fac_')).map(t => t.id)
     expect(noid.sort()).toEqual(['fac_camp', 'fac_clinic', 'fac_inn'])
     expect(g.k.content.get<{ id: string; sleep?: { treated?: boolean } }>('facility_type', 'fac_clinic')!.sleep?.treated).toBe(true)

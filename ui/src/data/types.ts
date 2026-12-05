@@ -127,7 +127,7 @@ export interface Npc {
 }
 
 // ---- 地方 ----
-export type DistrictId = 'hive' | 'ave42' | 'sakura' | 'crown' | 'oldport' | 'glass' | 'rust' | 'under'
+export type DistrictId = 'hive' | 'kabuki42' | 'sakuramachi' | 'crown' | 'oldport' | 'glass_shore' | 'rustbelt' | 'under'
 
 export interface District { id: DistrictId; name: string; price: number; security: string; style: string; x: number; y: number; blocks: string[] }
 

@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（63 個測試，含 lore 18 個）
+# 單元自測（含 lore 18 個、切片 A 的 test_slice_a.py）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -35,6 +35,13 @@ tools/import/
   README.md
   build_dicts.py        從設計書取字典骨架（合併式重跑，不蓋掉人補的 id）
   enemies.py            ENEMY_ROSTER → enemy（舊 tools/data_enemies_gen.py 的欄位對照搬到這裡）
+  factions.py           FACTIONS 1 名單 → faction（切片 A）
+  facility.py           SITES 16 設施總表 → facility_type（切片 A；id 取 dict/facility.json）
+  maps.py               COMMISSION_MAPS（加 DATA、SITES 的 JSON 樣本）→ special_map（切片 A）
+  commission_templates.py  COMMISSION_TEMPLATES → stream_goal、commission_modifier；commission_type、commission_link 只出 partial（切片 A）
+  pr_opponent.py        ENEMY_ROSTER 六 → pr_opponent（只出 partial；必填欄位設計書沒有成欄）
+  transit.py            DISTRICTS 1.2.1 → transit_line（只出 partial）
+  build_slice_a.py      把切片 A 的 out/<種類>.json 合成 out/slice-a.pack.json
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lib/
     md.py               讀 Markdown：標題（含「（`id`）」）、表格、條列、JSON 圍欄；每個回傳值帶行號
@@ -52,6 +59,8 @@ tools/import/
     enemy.json          ENEMY_ROSTER 的詞對欄位值（武器類型、傷害類型、…）
     enemy_followers.json  跟班（attached／overlay 兵種；舊腳本的 FOLLOWERS）
     enemy_overrides.json  手補的武器（舊腳本的 OVERRIDE_W）
+    facility.json       設施名→id（取自引擎暫定資料）與功能詞→functions 代碼（切片 A）
+    commission_types.json  委託中文名→special_map.fits 的代碼（切片 A）
   tests/                unittest
   out/                  轉換輸出（產物，已在 .gitignore）
 ```
@@ -141,3 +150,18 @@ stats          chars_all, chars_table_fence, chars_prose_est, chars_hold_reveal,
 **成人旗標與題材**：只照原文明確的標示（🔞、`adult`、（成人向）、【成人向】、**成人向**）。八份文件沒有這樣的標示，所以骨架一律不寫 `adult`、`topics`（不是寫 false）。NPCS「傾向」與 CORPORATIONS／GANGS「文化分支」的原文標籤放在 `marks`，沒有轉成題材 id（沒有 id 對照，見工單 IMP-5-lore J2）。
 
 **揭露後**：只標塊，不出條目；旗標 id 要等批 4（第 9 步）。**區條目**：`districts` 取 `dict/districts.json` 的區 id（I1 定案後），照出骨架（`mode: district`、`key` 空，四十二番街一條，J5 (a)；`ref` 照舊 `DISTRICTS:<行>`）。字典查不到區 id 的才標 `pending_district_id`、進 `rejected`。
+
+## 切片 A（機械轉換；import-plan 第 5 節第 3 步，工單 [IMP-3-slice-a](../../dev/work/IMP-3-slice-a.md)）
+
+```
+cd /home/user/CyberpunkPink
+for m in factions facility maps commission_templates enemies pr_opponent transit; do python3 -I tools/import/$m.py; done
+python3 -I tools/import/build_slice_a.py          # out/slice-a.pack.json
+for k in enemy faction facility_type special_map stream_goal commission_modifier commission_type commission_link pr_opponent transit_line; do python3 -I tools/import/lib/coverage.py $k; done
+cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-a.pack.json   # 規則包＋本包，沒轉的種類用暫定世界補
+```
+
+- **必填欄位設計書沒有成欄的種類不進包，只出 `<種類>.partial.json`**（機械取得的欄位）與 `unresolved.json` 的 `rejected`：`commission_type`、`commission_link`、`pr_opponent`、`transit_line`，以及 `stream_goal` 的 38 筆、`special_map` 的 11 個單張模板。缺什麼、為什麼，列在工單第 4 節（L1～L11，等使用者）。
+- 轉換器不補值、不猜：字典查不到的詞進 `unresolved`（`hold: false` 是「這個欄位不寫、整筆仍進包」，`hold: true` 是整筆不進包）。
+- 網內敵人（83 筆）與 18 格打法照 I4 不在這一批，對帳裡的理由是「網內類，本步不轉」。
+- `lib/coverage.py` 的 `DOC_SOURCES` 新增八種；文件標題沒有「（`id`）」的種類用 `func`（`模組:函式[:參數]`）指到轉換器的 `doc_ids`。

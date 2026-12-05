@@ -33,7 +33,7 @@ export const START_TENDENCY = {
   latent: ['暴露'],
 }
 /** 每一區的豔名 0～100（LEWD_SYSTEM 第 5 節）。 */
-export const START_FAME: Record<string, number> = { hive: 12, ave42: 31, sakura: 4, crown: 0, oldport: 6, glass: 0, rust: 0, under: 2 }
+export const START_FAME: Record<string, number> = { hive: 12, kabuki42: 31, sakuramachi: 4, crown: 0, oldport: 6, glass_shore: 0, rustbelt: 0, under: 2 }
 /** 性經歷記錄（LEWD_SYSTEM 3.4 節）：AI 在場景後記下，主角、夥伴、NPC 各有一份。 */
 export const START_SEX = {
   count: 9, partners: 3, first: '第 2 年・和舊情那一位・在屋頂村', favorite: '雷',

@@ -455,6 +455,7 @@ describe('不變式 2090：規則以外的斷引用照原訊息報，不改寫�
     expect(msgs(r).some((m) => /npc_dangling/.test(m))).toBe(true)
     expect(r.errors.every((e) => !/^規則包的/.test(e.msg))).toBe(true)
     expect(r.notes.join('\n')).not.toContain('規則包不自給自足')
+    expect(r.notes.join('\n')).toMatch(/--fill-legacy.*轉換期的權宜做法/)
   })
 
   it('不是引用斷了的錯（格式錯、重複 id）不加這兩條提示', () => {
