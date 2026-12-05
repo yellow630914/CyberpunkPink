@@ -485,7 +485,7 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   plan.minutes = (show.slots + plan.extra_slots) * rules.slot_minutes
 
   // 檢定（舞台類的節目另帶 stage：台風穩、怕人多讀它；M7-perk-stats）。站在舞台上演的另帶有人在看與觀眾的級距（watched、audience:<n>；M7-tuning-engine E1、E2）
-  const showTags = ['episode', show.id, ...(show.venue === 'stage' ? ['stage', ...(stage ? audienceTags(stageAudience(stage.size)) : [])] : [])]
+  const showTags = ['episode', show.id, ...(show.venue === 'stage' ? ['stage'] : []), ...(show.venue === 'stage' && stage ? audienceTags(stageAudience(stage.size)) : [])]
   plan.gear = gearBonus(k, state, gearOf(show), rules.gear.cap)
   const reco = meterOf(k, state, RECO)
   const skill = best(show.skills.map((s) => ({ s, attr: skillAttr(k, s), sum: checkParts(k.stats, state, hostId as ActorId, { attr: skillAttr(k, s), skill: s, tags: showTags }).reduce((a, p) => a + p.value, 0) })))

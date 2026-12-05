@@ -50,7 +50,7 @@
 **第一段：審訊**。巡查問你替誰做事、隊上還有誰；鎮壓班的隊員站在你身後，電擊鞭垂在地上，偶爾閃一下粉色的光。
 
 - 「照實說。」`id: honest` 無檢定：`hostility hizakura −5`、`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`（第二段的「簽刑事契約」因此不出現，見該項的 `need`）。
-- 「編一套說詞。」`id: bluff` 表演 DC 16｜大成功：他信了，`hostility hizakura −3`，直接放人，加上「收下禮物」那一項的效果（`malware { id: mw_bug_flower }`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`），`ends: true`（導演的段落只往前走，不能跳到指定選項，AUDIT-events E23 近似）；成功：他半信半疑，照常進第二段；失敗：（他說你需要一點時間想清楚，讓鎮壓班幫你「想」）；大失敗：同失敗，另 `hostility hizakura +5`。
+- 「編一套說詞。」`id: bluff` 表演 DC 16｜大成功：他信了，`hostility hizakura −3`，直接放人，加上「收下禮物」那一項的效果（`malware { pool: lure }`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`），`ends: true`（導演的段落只往前走，不能跳到指定選項，AUDIT-events E23 近似）；成功：他半信半疑，照常進第二段；失敗：（他說你需要一點時間想清楚，讓鎮壓班幫你「想」）；大失敗：同失敗，另 `hostility hizakura +5`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「咬住不說，等外面的人來。」`id: hold` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、定力 DC 16｜成功：`flag rescue_window`，第二段多「劫囚」；失敗：一樣 `flag rescue_window`，但他們整夜輪流愛撫你，把你逼到邊緣又停手，一直拖到天亮。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal stall、circles [[$pc, $a, $b]]
@@ -59,7 +59,7 @@
 
 **第二段：處置**。天亮之前，一位穿深藍色西裝的警備局法務把三樣東西擺在桌上：一支裝在禮盒裡的針筒、一份刑事契約、一張罰單。
 
-- 「收下禮物，走人。」`id: gift` `malware { id: mw_bug_flower }`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`。
+- 「收下禮物，走人。」`id: gift` `malware { pool: lure }`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`。
 - 「簽刑事契約抵罪。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：order 是指令事件，簽約的效果是 contract_sign）、`flag bound_hizakura`、`hostility hizakura −10`。
 - 「付罰金。」`id: fine` `need: money { wallet: cred, min: 1300 }`、`show_locked: true`；`cred −1300`、`hostility hizakura +2`（原本「帳戶不夠時這一項變成簽契約」刪掉，簽約是上一個選項，AUDIT-events E24）。
 - 「劫囚。」`id: rescue` 需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility hizakura +5`（回到副本或街上：位置不變，不寫 move，原本的位置沒有街區 id 可指）；失敗：`owed $d mid`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。`flags: [no_fail]`（脫身時不算委託失敗：隊伍回到這個階段的開頭，生命與感載照現狀；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
@@ -104,7 +104,7 @@
 
 **第二段：處置**。問心結束後，劍靈使把一枚玉牌放在你的胸口，玉牌上浮著三行字：一件「槍靈的禮物」、一份測試員的刑事契約、一張罰單。
 
-- 「收下禮物。」`id: gift` `malware { id: mw_bug_flower }`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move { block: b_crown_plaza }`。
+- 「收下禮物。」`id: gift` `malware { pool: lure }`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move { block: b_crown_plaza }`。
 - 「簽測試員的契約。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
 - 「付罰金。」`id: fine` `cred −1300`、`hostility kunlun +2`。
 - 「劫囚。」`id: rescue` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility kunlun +5`；失敗：`owed $d mid`、`hostility kunlun +8`、`trace +20`（在副本裡）。`flags: [no_fail]`（脫身時不算委託失敗；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
@@ -147,7 +147,7 @@
 
 **第二段：上架或出貨**。檢查結束時，展示間的燈已經關了，技師拿著一張單子下來，說織女的法務明天才上班，你可以選今晚怎麼過。
 
-- 「收下織女的『保固晶片』。」`id: warranty` `malware { id: mw_bug_flower }`、`time 10`、`move { block: b_sakuramachi_denki }`。
+- 「收下織女的『保固晶片』。」`id: warranty` `malware { pool: lure }`、`time 10`、`move { block: b_sakuramachi_denki }`。
 - 「付損害賠償。」`id: pay` `cred −1000`、`hostility orihime +2`。
 - 「被轉交給崑崙。」`id: transfer` `need: not money { wallet: cred, min: 1000 }`：`chain df_arrest_kunlun`（從崑崙的第一段開始）。
 - 「劫囚。」`id: rescue` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、機械 DC 13（外面的人關掉輸送帶的電源）｜成功：`owed $d small`、`hostility orihime +3`；失敗：`owed $d mid`，人出來了，身上的展示服脫不掉，`condition 記號`（條碼環：被織女的掃描器認出，一天）。`flags: [no_fail]`（脫身時不算委託失敗；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
@@ -292,7 +292,7 @@
 
 **第三段：機房**。你在冠冕區夜鶯機房的一間小隔間醒來，身上還接著線，靜音者坐在對面，面罩上的音符一閃一閃。他說處置有三種，主任已經替你選好了一種，但你可以改。
 
-- 「接受夜鶯的『韌體更新』。」`id: update` `malware { id: mw_bug_flower }`、`time 8`、`move { block: b_crown_plaza }`。
+- 「接受夜鶯的『韌體更新』。」`id: update` `malware { pool: lure }`、`time 8`、`move { block: b_crown_plaza }`。
 - 「簽夜鶯的值班契約。」`id: contract` `contract_sign { holder: nightingale, type: work, days: 28 }`（管理級，四週；指令以「替機房值夜班、當蕾絲的測試對象」為主）、`flag bound_nightingale`、`hostility nightingale −10`。
 - 「付罰金。」`id: fine` `cred −1600`、`hostility nightingale +3`。
 - 「讓靜音者替你改處置。」`id: bargain` 誘惑 DC 16｜成功：他在紀錄上寫你自己斷線逃了，`hostility nightingale −3`，直接走；失敗：他照樣收，但處置不改。
@@ -618,7 +618,7 @@
 **第二段：出院**。第三天早上，櫃台把一張出院單和一份帳單放在你面前，說費用由「臨床試驗」支付，你只要簽同意書。同意書的最後一頁寫著，你的病歷將用於研究。
 
 - 「在同意書上簽名。」`id: sign` `flag nectar_trial_signed`（委託裡會被「回診」的事件找上）、`favor nectar +5`、`move { block: b_glass_shore_villas }`。
-- 「不簽，自己付錢。」`id: pay` `bill +1300`、`move { block: b_glass_shore_villas }`。
+- 「不簽，自己付錢。」`id: pay` `bill { amount: 1300, name: '療養院的療程費', weeks: 1, pay: either }`、`move { block: b_glass_shore_villas }`。
 - 「從護理站偷回你的病歷。」`id: steal` 隱匿 DC 16（原本「或介面 DC 16」：選項只有一組檢定，近似成只留隱匿、DC 不變；暫定）｜成功：病歷沒入庫（取消 record_leak），`hostility nectar +3`；失敗：被警衛抓到，帶回病房多住一晚。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $b]]
 - 「帶走隔壁病房的人。」`id: take` `need: flag nectar_suppressant_hint`、運動 DC 16（原本還有「或認識那個人」：那個人是生成的，沒有 id，寫不成條件，近似成只看第一段的旗標；暫定）｜成功：`roster_add $c`（一位逃出的實驗體）、`hostility nectar +8`；失敗：你自己出得去，那個人被留下，`memory 沒能帶走隔壁病房的人`。
@@ -683,7 +683,7 @@
 
 **開場**：研究主任親自坐在帳篷裡的折疊椅上，白袍的下襬拖在泥地上，脖子上一圈腺體一開一合，霧化器的金屬花朝著你。她說試驗田出現一個能打到她面前的人，這份數據她不想讓下面的人碰。
 
-- **第一段**：`inherit default.stages.0`；adult_scene：`adult_scene: { circles: [[$pc, $a]] }`；patch：`{ tell: { outcomes: { success: [ '她改成跟你談一筆交易', start_commission { commission_gen: { client: 蜜腺研究主任, target: 夜鶯或伊甸園, kind: 竊取 } } ] } } }`；開場改成：她的霧比採樣員的濃，她一邊噴一邊問你的名字。
+- **第一段**：`inherit default.stages.0`；adult_scene：`adult_scene: { circles: [[$pc, $a]] }`；patch：`{ tell: { outcomes: { success: [ '她改成跟你談一筆交易', start_commission { type: ct_type_steal_data, why: '蜜腺研究主任的竊取委託，目標夜鶯或伊甸園' } ] } } }`；開場改成：她的霧比採樣員的濃，她一邊噴一邊問你的名字。
 - **第二段**：`inherit default.stages.1`；adult_scene：`adult_scene: { circles: [[$pc, $a]] }`；開場改成：她親手把生體件放在你的身上，看它慢慢長。
 
 ### 白金隊長的順便（`df_triage_platinum`）
@@ -795,7 +795,7 @@
 
 - 「抵抗橋的指令。」`id: resist` 定力 DC 19｜成功：你的手停住了，回收員記下「抗性高」，`flag eden_resistant`（之後伊甸園的報價 +30%）；失敗：示範繼續。
   - `adult_scene`：when fail、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
-- 「示範完就簽，被橋權控制著自慰，自慰完簽字。」`id: sign_after` 無檢定：同第一段的簽字，另 `satisfaction eden +5`。
+- 「示範完就簽，被橋權控制著自慰，自慰完簽字。」`id: sign_after` 無檢定：同第一段的簽字，另 `satisfaction { key: _, amount: 5 }`（原本指伊甸園，滿意度不分對象，key 只能是 _）。
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
 - 「被贖。」`id: redeem` 需要 `rescue_window`：`owed $d mid`、`cred −2000`、`hostility eden +3`。
 
@@ -838,7 +838,7 @@
 
 **第二段：上一堂課**。樓面經理說不聽話的人簽了也做不好，所以要先教；看門人關上帳房的門，站到你身後。
 
-- 「聽課，被樓面經理與看門人按著做愛，當作實作課。」`id: lesson` 無檢定：之後簽限制級，`satisfaction eden +5`。
+- 「聽課，被樓面經理與看門人按著做愛，當作實作課。」`id: lesson` 無檢定：之後簽限制級，`satisfaction { key: _, amount: 5 }`（原本指伊甸園，滿意度不分對象，key 只能是 _）。
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a, $b]]
 - 「不從。」`id: refuse` 定力 DC 16｜成功：她放棄教你，帳加兩成，付錢或叫人贖；失敗：課照上。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
@@ -879,12 +879,12 @@
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
 - 「抵抗她的筆。」`id: resist` 定力 DC 22｜成功：光紋沒亮，她說「有趣」，`bridge_right { holder: { kind: person, name: '樂園的白衣', faction: eden }, level: limit, source: eden_white }`（契約改成限制級；八週：橋權沒有期限欄，寫在正文，同 AUDIT-events E24）；失敗：她讓看門人按住你，簽名寫得更深。
   - `adult_scene`：when fail、gate fixed、nature forced、role bound、goal obey、circles [[$pc, $a, $b]]
-- 「告訴她你值得一個更好的價錢。」`id: price` 交涉 DC 19｜成功：她喜歡你的膽子，`flag white_free_day`（契約加一條「每週一天自由」：規矩的種類只有 zone、curfew、dress，沒有自由日，近似成旗標，寫在正文）、`satisfaction eden_white +5`；失敗：她說東西不能替自己定價。
+- 「告訴她你值得一個更好的價錢。」`id: price` 交涉 DC 19｜成功：她喜歡你的膽子，`flag white_free_day`（契約加一條「每週一天自由」：規矩的種類只有 zone、curfew、dress，沒有自由日，近似成旗標，寫在正文）、`satisfaction { key: _, amount: 5 }`（原本指伊甸園白，滿意度不分對象，key 只能是 _）；失敗：她說東西不能替自己定價。
 
 **第二段：展示**。簽完以後，白衣帶你在樂園裡走一圈，讓其他的持約人看看她新的東西。
 
-- 「跟著她走。」`id: follow` 無檢定：`fame 冠冕區 +5`、`satisfaction eden_white +5`。
-- 「在大家面前讓她難堪。」`id: shame` 表演 DC 19｜成功：她的臉色第一次變了，`satisfaction eden_white −5`、`flag white_embarrassed`（之後脫身的交涉 +2）；失敗：她說展示要重來，這次換一個姿勢。
+- 「跟著她走。」`id: follow` 無檢定：`fame 冠冕區 +5`、`satisfaction { key: _, amount: 5 }`（原本指伊甸園白，滿意度不分對象，key 只能是 _）。
+- 「在大家面前讓她難堪。」`id: shame` 表演 DC 19｜成功：她的臉色第一次變了，`satisfaction { key: _, amount: −5 }`（原本指伊甸園白，滿意度不分對象，key 只能是 _）、`flag white_embarrassed`（之後脫身的交涉 +2）；失敗：她說展示要重來，這次換一個姿勢。
   - `adult_scene`：when fail、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
 - 「趁展示的時候記下樂園的路。」`id: map` 調查 DC 16｜成功：`flag paradise_map`（之後樂園的委託，踩點直接開一條路）；失敗：沒記住。
 
@@ -1529,7 +1529,7 @@
   - 「吐掉。」`id: spit` 定力 DC 19。成功：`sink +1`，幹部看你的眼神變了，`favor chrome +1`，進第三段。失敗：灌注手捏住你的下巴灌了下去，效果同「把金屬杯裡的藥喝下去」，進第三段。
   - 「把杯子砸向灌注手。」`id: smash` 格鬥 DC 16。成功：`hostility chrome +2`，看台更興奮了，進第三段。失敗：同「把金屬杯裡的藥喝下去」，另 `afterglow +1`。
 - **第三段：自己人**。熱從胃裡往上爬，看台上下注贏的客人被放進圈子裡，幹部從看台上走下來，甲片縫隙透出冷卻液的紅光，肩上的舊羽織垂著。她說贏的人可以分一口，熔爐的熱大家一起分。
-  - 「讓熱帶著走，被幹部與其他人輪流抱起來做愛。」`id: heat` 效果：醒來時身上多一件無宿改的義體（原本「已裝上，帶熱驅動」）`item 蜂巢通用型-100`（ITEMS 沒有無宿改的義體，近似成最便宜的通用義體，暫定；已裝上與熱驅動沒有寫法）、`sink +3`、`favor chrome +2`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a], [$pc, $d]] }`
+  - 「讓熱帶著走，被幹部與其他人輪流抱起來做愛。」`id: heat` 效果：醒來時身上多一件無宿改的義體（原本「已裝上，帶熱驅動」）`item 拆體客的二手義體一箱`（ITEMS 沒有無宿改的義體，近似成拆體客的二手義體一箱，暫定；已裝上與熱驅動沒有寫法）、`sink +3`、`favor chrome +2`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a], [$pc, $d]] }`
   - 「咬著牙撐過去，只讓幹部一個人和你做愛，失敗就被輪流做愛。」`id: endure` 定力 DC 19。成功：只有幹部碰你，其他人被她趕回看台；`sink +2`。失敗：效果同「讓熱帶著走」。兩者都 `adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`（失敗時 circles 同上一個選項）；醒來同樣多一件無宿改的義體。
   - 「叫出幹部的名字：葛蕾塔。」`id: name` `need: any [ flag greta_photo, flag pth_pilot_pick_scrap ]`、交涉 DC 16。成功：（她停了很久，叫人把你送回舊港，不給你裝東西）`memory 葛蕾塔 你叫了她的名字`、`sink +1`。失敗：她笑著說那是很久以前的人，進第四段（AUDIT-quests Q18／AUDIT-events E23：段落只往前走，不回到這一段）。
 - **第四段：自己人（她笑著說那是很久以前的人）**。幹部沒有等你，看台上的客人已經被放進圈子裡，熱還在往上爬。
@@ -1578,7 +1578,7 @@
   - 「趁轉彎鬆開束帶跳下馬。」`id: jump` 運動 DC 19。大成功：滾進路邊的排水溝，她們沒有回頭，`move { block: b_rustbelt_east_gate }`、`time +6`，事件結束。成功：跳下去了，`hp −8`，但騎手掉頭回來，進第二段。失敗：束帶沒鬆，獵手笑著加速，`load +6`。大失敗：`hp −10`，進第二段。
   - 「靠在她背上睡。」`id: sleep` 效果：`load −4`，獵手說你倒是很會挑位置。
 - **第二段：營地**。騎隊停在一座廢收費站旁邊，篝火邊擺著一張工作台，營地的改裝師正在把一副甲板的漆面上最後一道漆，型號是你的尺寸。
-  - 「讓他裝。」`id: install` 效果：`item 蜂巢通用型-100`、`sink +2`、`time +4`，進第三段。
+  - 「讓他裝。」`id: install` 效果：`item 拆體客的二手義體一箱`、`sink +2`、`time +4`，進第三段。
   - 「說你身上的義體有授權鎖，裝不上。」`id: lock` 交涉 DC 16。成功：改裝師信了（換成一枚接在橋上的熱驅動晶片），`item 熱線 改`、`sink +1`。失敗：他說鎖他拆得掉，效果同「讓他裝」。
   - 「搶他的焊槍。」`id: torch` 格鬥 DC 16。成功：`hostility chrome +2`，你拿著焊槍退到馬後面，獵手說有意思，進第三段，不裝義體。失敗：被騎手按住，效果同「讓他裝」，另 `afterglow +1`。
 - **第三段：火邊**。熱驅動的熱一點一點上來，獵手把你拉到火邊，騎手已經解下披風，說新裝的東西要試甲。
@@ -1624,12 +1624,12 @@
 
 - **第一段：攤主**。攤主坐在車門邊，戴著頭燈翻一本手寫的帳，說貨已經收了，你這個人她們不要，天亮前會把你放在路邊。拆件師傅蹲在你旁邊，用放大鏡片看你身上剩下的接口，看得很久。
   - 「問她多少錢能買回來。」`id: price` 交涉 DC 13。成功：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、開價是那件義體二手價的一半，進第二段，帶著價錢。失敗：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、開價是全價，進第二段。
-  - 「趁她們不注意，把冰桶搶回來。」`id: grab` 格鬥 DC 19。大成功：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、冰桶和車鑰匙都在你手上，`item { id: cyb_hive_generic_100, qty: 2 }`（拆走的義體，要改造師裝回去；ITEMS 沒有被拆走的那一件，近似成蜂巢通用型-100，暫定）、`hostility strippers +3`，事件結束。成功：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、搶到一個冰桶，`item { id: cyb_hive_generic_100, qty: 1 }`（拆走的其中一件；近似，同上）、`hostility strippers +2`，被丟下車。失敗：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、被麻醉槍打中，`time +4`，醒在路邊，事件結束。大失敗：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、被麻醉槍打中，`time +4`，醒在路邊，另 `cyber_take { slot: leg_l, to: gone }`（再少一件），事件結束。
+  - 「趁她們不注意，把冰桶搶回來。」`id: grab` 格鬥 DC 19。大成功：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、冰桶和車鑰匙都在你手上，`item { id: cargo_stripper_used_cyber_crate, qty: 2 }`（拆走的義體，要改造師裝回去；ITEMS 沒有被拆走的那一件，近似成拆體客的二手義體一箱，暫定）、`hostility strippers +3`，事件結束。成功：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、搶到一個冰桶，`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`（拆走的其中一件；近似，同上）、`hostility strippers +2`，被丟下車。失敗：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、被麻醉槍打中，`time +4`，醒在路邊，事件結束。大失敗：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、被麻醉槍打中，`time +4`，醒在路邊，另 `cyber_take { slot: leg_l, to: gone }`（再少一件），事件結束。
   - 「拆件師傅一直在看你。」`id: watch` 效果：`cyber_take { slot: arm_l, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 6 }`、`sink +1`、進第二段的「讓他看」。
 - **第二段：買回來**。攤主把帳本闔上，說錢可以談，她也收身體。拆件師傅說他想看看你的接口在動的時候是什麼樣子，看得夠了，零件就還你。
-  - 「付錢。」`id: pay` `need: money { wallet: cash, min: 1200 }`；`cash −1200`（照義體的價格，近似取 1200）、`item { id: cyb_hive_generic_100, qty: 1 }`（拆走的義體；近似同上）、`bill { amount: 600, name: '改造師的裝回費用', weeks: 2, pay: either }`（金額暫定）。
-  - 「讓他看，讓他看著你自慰到接口運作。」`id: show` 效果：`item { id: cyb_hive_generic_100, qty: 1 }`（拆走的其中一件；近似同上）、`tendency 戀物`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $b]] }`
-  - 「讓他們兩個都看，換兩件。」`id: both` 效果：`item { id: cyb_hive_generic_100, qty: 2 }`（拆走的義體；原本「需要拆走了兩件」沒有對應的條件，近似成一律出現，暫定）、`fame 舊港 +2`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b]] }`
+  - 「付錢。」`id: pay` `need: money { wallet: cash, min: 1200 }`；`cash −1200`（照義體的價格，近似取 1200）、`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`（拆走的義體；近似同上）、`bill { amount: 600, name: '改造師的裝回費用', weeks: 2, pay: either }`（金額暫定）。
+  - 「讓他看，讓他看著你自慰到接口運作。」`id: show` 效果：`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`（拆走的其中一件；近似同上）、`tendency 戀物`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $b]] }`
+  - 「讓他們兩個都看，換兩件。」`id: both` 效果：`item { id: cargo_stripper_used_cyber_crate, qty: 2 }`（拆走的義體；原本「需要拆走了兩件」沒有對應的條件，近似成一律出現，暫定）、`fame 舊港 +2`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b]] }`
   - 「算了，走人。」`id: leave` 效果：`time +2`、`move { block: b_oldport_pier }`；拿走的東西在三天內會出現在鏽梯的二手攤（`df_stripped_rustladder` 的第二段可以直接開）。
 
 ##### masc
@@ -1664,12 +1664,12 @@
 
 - **第一段：樓梯間**。卡片背面還有一行字：零件不會等太久。樓梯上面傳來腳步聲，看貨人沒有走遠，他拿著一個夾鏈袋下來，說剛才忘了拍你的接口。
   - 「讓他拍，讓他一邊拍一邊用手摸你的接口。」`id: photo` 效果：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、`flag stripped_discount`（明晚的價錢打七折）、`flag stripped_photos`（你的接口照會在拆體客的群組裡流傳）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]] }`
-  - 「把他嚇走。」`id: scare` 威嚇 DC 16。成功：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、他把夾鏈袋丟下就跑，袋子裡是你的其中一件，`item { id: cyb_hive_generic_100, qty: 1 }`（ITEMS 沒有被拆走的那一件，近似成蜂巢通用型-100，暫定）。失敗：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、他說你現在這個樣子沒什麼好怕的。`adult_scene`：`{ when: fail, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`
+  - 「把他嚇走。」`id: scare` 威嚇 DC 16。成功：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、他把夾鏈袋丟下就跑，袋子裡是你的其中一件，`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`（ITEMS 沒有被拆走的那一件，近似成拆體客的二手義體一箱，暫定）。失敗：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、他說你現在這個樣子沒什麼好怕的。`adult_scene`：`{ when: fail, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`
   - 「拖著腳先回家。」`id: home` 運動 DC 13。成功：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、`time +2`，回到據點。失敗：`cyber_take { slot: leg_r, to: gone }`、`cyber_lock { slot: torso, on: true, hours: 8 }`、`sink +1`、`time +4`、`hp −4`。
 - **第二段：開市**（第二天夜晚，`time` 推到夜晚）。鏽梯的二手攤點著一排小燈，攤主坐在一堆冰桶後面，你的義體擺在最前面，標籤上寫著二手、無殘響、原主健在。
-  - 「付錢買回來。」`id: buy` `need: money { wallet: cash, min: 1200 }`；`cash −1200`（照價；有 stripped_discount 旗標時原本七折，沒有寫成條件，暫定）、`item { id: cyb_hive_generic_100, qty: 1 }`、`bill { amount: 600, name: '改造師的裝回費用', weeks: 2, pay: either }`（金額暫定）。
+  - 「付錢買回來。」`id: buy` `need: money { wallet: cash, min: 1200 }`；`cash −1200`（照價；有 stripped_discount 旗標時原本七折，沒有寫成條件，暫定）、`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`、`bill { amount: 600, name: '改造師的裝回費用', weeks: 2, pay: either }`（金額暫定）。
   - 「趁人多偷回來。」`id: steal` 隱匿 DC 16。大成功：兩件都拿回來，沒人發現。成功：拿回一件，`hostility strippers +2`。失敗：被攤主抓住手腕，進「跟攤主談」。大失敗：`hostility strippers +3`，看貨人叫人。
-  - 「跟攤主談。」`id: talk` 交涉 DC 16。成功：她說原主健在的貨不好賣，算你一半，`cash −600`、`item { id: cyb_hive_generic_100, qty: 1 }`。失敗：她說錢不夠可以用身體補，看貨人在旁邊點頭；`item { id: cyb_hive_generic_100, qty: 1 }`。`adult_scene`：`{ when: fail, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b]] }`
+  - 「跟攤主談。」`id: talk` 交涉 DC 16。成功：她說原主健在的貨不好賣，算你一半，`cash −600`、`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`。失敗：她說錢不夠可以用身體補，看貨人在旁邊點頭；`item { id: cargo_stripper_used_cyber_crate, qty: 1 }`。`adult_scene`：`{ when: fail, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b]] }`
   - 「不要了，去找改造師換新的。」`id: new` 效果：`bill { amount: 1500, name: '改造師的新件費用', weeks: 4, pay: either }`（金額暫定），`flag stripped_parts` 留著（之後在別人身上遇到那件義體）。
 
 ##### masc
@@ -1836,7 +1836,7 @@
 - **第二段：賠罪**。被你嚇跑的那位熟客回來了，坐在沙發的另一頭。保鑣長說錢賠不起，就把他今晚沒玩到的補給他；姐妹們會在旁邊看著，免得你又亂來。
   - 「好好賠罪，用身體補償今晚沒玩到的，和在場的人做愛。」`id: atone` 誘惑 DC 13。大成功：熟客很高興，替你付了招牌錢，`flag honey_banned_7d`、`fame 四十二番街 +3`、`favor honey +2`。成功：`flag honey_banned_7d`、`fame 四十二番街 +2`。失敗：`flag honey_banned_7d`、`cash −200`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: worker, goal: please, circles: [[$pc, $d], [$b]] }`（姐妹在第二圈看著，可以加入）。
   - 「拜託保鑣長換一種罰法。」`id: ask` 誘惑 DC 16。成功：她把熟客請出去，自己來；`affinity $a +3`；`adult_scene`：`{ when: success, gate: ai, nature: forced, role: none, goal: obey, circles: [[$pc, $a]] }`。失敗：她說她的妹妹們也想看你學乖，`adult_scene`：`{ when: fail, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b, $c]] }`。
-  - 「從保鑣長旁邊轉身跑掉。」`id: run` 運動 DC 16。成功：`hostility honey +3`、`move 四十二番街`。失敗：糖衣保鑣的電擊鞭捲住你的腳，`load +10`，進下一段（AUDIT-events E23：段落只往前走，不回到這一段）。
+  - 「從保鑣長旁邊轉身跑掉。」`id: run` 運動 DC 16。成功：`hostility honey +3`、`move { block: b_kabuki42_mid_south }`。失敗：糖衣保鑣的電擊鞭捲住你的腳，`load +10`，進下一段（AUDIT-events E23：段落只往前走，不回到這一段）。
 
 ##### masc
 
@@ -1871,12 +1871,12 @@
 **開場**：你在櫻町一間地下劇場的後巷醒來，背靠著貼滿公演海報的牆，臉上被人畫了兩道應援色的油彩。地下親衛隊長站在你面前，手上拿著一件推的法被，說你打擾了今晚的公演，要用推的方式道歉。
 
 - **第一段：道歉**。同擔們舉著螢光棒，把你圍在海報前面。
-  - 「對海報鞠躬道歉。」`id: bow` 效果：`cash −300`（罰買周邊，`item 應援周邊一疊`）、`flag guard_banned_7d`；事件結束。
+  - 「對海報鞠躬道歉。」`id: bow` 效果：`cash −300`（罰買周邊，`item 偶像周邊一箱`）、`flag guard_banned_7d`；事件結束。
   - 「說你也是她的粉絲。」`id: fan` 表演 DC 13。大成功：你把今晚的歌一首一首唱出來，同擔們跟著打 call，隊長把法被披在你身上，`favor guard +2`、不禁足。成功：`cash −300`、不禁足。失敗：隊長說假粉比路人更可惡，進第二段。
   - 「罵回去。」`id: shout` 威嚇 DC 16。成功：同擔們退了一步，`hostility guard +2`、`flag guard_banned_7d`，事件結束。失敗：進第二段。
 - **第二段：穿上法被**。隊長把法被丟給你，叫你穿上，說今晚推沒能做完的見面會，由你替她做完；同擔們排成一列，手上的螢光棒一閃一閃。
   - 「穿上法被，替推做完見面會，被同擔們排隊輪流做愛。」`id: wear` 效果：`flag guard_banned_7d`、`fame 櫻町 +2`、`tendency 群與融合 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: please, circles: [[$pc, $a, $b]] }`
-  - 「只陪他們握手、唱一首。」`id: shake` 表演 DC 16。成功：同擔們心滿意足地散了，`flag guard_banned_7d`、`fame 櫻町 +1`。失敗：有人說握手不夠，效果同「穿上，做完見面會」。
+  - 「只陪他們握手、唱一首。」`id: shake` 表演 DC 16。成功：（同擔們心滿意足地散了）`flag guard_banned_7d`、`fame 櫻町 +1`。失敗：有人說握手不夠，效果同「穿上，做完見面會」。
   - 「叫應援指揮管管她的人。」`id: caller` 交涉 DC 16。成功：她拿擴音器喊了一聲，所有人立正，`cash −300`、`flag guard_banned_7d`。失敗：她說她的人想要什麼她都會給，`adult_scene`：`{ when: fail, gate: ai, nature: forced, role: none, goal: please, circles: [[$pc, $a, $b, $c]] }`。
 
 ##### masc
@@ -1913,12 +1913,12 @@
 **開場**：你在一座攝影棚的正中央醒來，三盞燈同時打在你身上，熱得睜不開眼睛；你坐在一張綁著皮帶的道具椅上，牆上的螢幕寫著「現在直播中」。直播導演站在鏡頭後面，單邊的全息眼鏡上開著十幾個畫面，她說收視正在往上爬。
 
 - **第一段：開播**。導演對耳麥說切近景，演員走進燈裡，披風一甩，對著鏡頭念出你的名字和你剛才做的事。
-  - 「對鏡頭演下去。」`id: act` 表演 DC 16。大成功：你接住她的台詞，整場變成你的戲；`fame 四十二番街 +5`、`footage 1 段（你可以拿去用）`，公信力不扣，進第二段的「搶下片子」直接成功。成功：`fame 四十二番街 +4`、`flag exposed_kaleido`，進第二段。失敗：`fame 四十二番街 +3`、`flag exposed_kaleido`，進第二段。大失敗：你在鏡頭前說了不該說的話，另 `hostility（這一場的目標勢力） +3`。
+  - 「對鏡頭演下去。」`id: act` 表演 DC 16。大成功：你接住她的台詞，整場變成你的戲；`fame 四十二番街 +5`、`footage { type: celebrity, title: '整場變成你的戲的直播' }`（你可以拿去用），公信力不扣，進第二段的「搶下片子」直接成功。成功：`fame 四十二番街 +4`、`flag exposed_kaleido`，進第二段。失敗：`fame 四十二番街 +3`、`flag exposed_kaleido`，進第二段。大失敗：你在鏡頭前說了不該說的話，另 `hostility kaleido +3`（原本是這一場委託的目標勢力，沒有占位的寫法，近似成萬華鏡，暫定）。
   - 「低頭，不讓鏡頭拍到臉。」`id: head_down` 定力 DC 13。成功：`fame 四十二番街 +2`、`flag exposed_kaleido`，導演嘖了一聲，進第二段。失敗：棚內保全扳起你的下巴，`fame 四十二番街 +3`，進第二段。
-  - 「罵導演。」`id: curse` 威嚇 DC 16。成功：這一段反而變成當晚的亮點，`fame 四十二番街 +4`、`flag exposed_kaleido`、`hostility kaleido +1`。失敗：同成功，導演另外剪了一段你被按回椅子的畫面。兩者都進第二段。
+  - 「罵導演。」`id: curse` 威嚇 DC 16。成功：（這一段反而變成當晚的亮點）`fame 四十二番街 +4`、`flag exposed_kaleido`、`hostility kaleido +1`。失敗：同成功，導演另外剪了一段你被按回椅子的畫面。兩者都進第二段。
 - **第二段：加戲**。導演看著收視的數字，說還差一點；她叫保全解開你一隻手的皮帶，演員把麥克風貼在你的嘴邊，說最後一場戲觀眾想看的是什麼，你自己也知道。
   - 「演完最後一場，在直播鏡頭前被演員與在場的人輪流做愛。」`id: finale` 效果：`fame 四十二番街 +5`、`flag exposed_kaleido`、`tendency 暴露 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: footage, circles: [[$pc, $b, $c]] }`（場景全程在直播，觀眾的留言由 AI 寫進敘事）。
-  - 「搶下導演的平板，切掉直播。」`id: grab` 介面 DC 19。大成功：直播斷了，你帶著平板裡的原檔走，`footage 1 段`、`hostility kaleido +3`、公信力只扣 2。成功：直播斷了，`hostility kaleido +2`、公信力只扣 2，`move 四十二番街`。失敗：保全按住你，導演說這一段收視最好，效果同「演完最後一場」。
+  - 「搶下導演的平板，切掉直播。」`id: grab` 介面 DC 19。大成功：直播斷了，你帶著平板裡的原檔走，`footage { type: scandal, title: '導演平板裡的直播原檔' }`、`hostility kaleido +3`、`credibility { key: _, amount: −2 }`（公信力只扣 2）。成功：直播斷了，`hostility kaleido +2`、`credibility { key: _, amount: −2 }`（公信力只扣 2），`move { block: b_kabuki42_upper }`。失敗：保全按住你，導演說這一段收視最好，效果同「演完最後一場」。
   - 「跟導演談分成。」`id: split` 交涉 DC 16。成功：她說你有做這一行的料，片子照播，你拿三成，`cash +1200`、`fame 四十二番街 +4`、`flag exposed_kaleido`、`roster_add $a`；`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $b]] }`。失敗：她說分成要看你值多少，效果同「演完最後一場」。
 
 ##### masc
@@ -1956,12 +1956,12 @@
 
 - **第一段：拍照**。隊員們舉著終端機排成半圈，閃光燈一下一下地亮。
   - 「轉過頭不讓他們拍。」`id: turn` 定力 DC 13。成功：拍到的都是後腦勺，`fame 櫻町 +1`、`flag exposed_guard`，進第二段。失敗：`fame 櫻町 +3`、`flag exposed_guard`，進第二段。
-  - 「說你是被雇來的，報出雇主。」`id: employer` 交涉 DC 13。成功：隊長把照片換成了雇主的名字，`flag exposed_guard` 不立、`hostility （雇主的勢力） +3`、`rep −2`（不問是誰的行規），事件結束。失敗：她說名字她會查，照片照發，進第二段。
-  - 「對著鏡頭笑。」`id: smile` 表演 DC 16。成功：照片在粉絲板上變成一個梗，`fame 櫻町 +4`、`flag exposed_guard`，公信力只扣 2。失敗：`fame 櫻町 +3`、`flag exposed_guard`。兩者都進第二段。
+  - 「說你是被雇來的，報出雇主。」`id: employer` 交涉 DC 13。成功：隊長把照片換成了雇主的名字，`flag exposed_guard` 不立、`hostility guard +3`（原本是雇主的勢力，沒有占位的寫法，近似成這一筆的親衛隊勢力，暫定）、`rep −2`（不問是誰的行規），事件結束。失敗：她說名字她會查，照片照發，進第二段。
+  - 「對著鏡頭笑。」`id: smile` 表演 DC 16。成功：照片在粉絲板上變成一個梗，`fame 櫻町 +4`、`flag exposed_guard`、`credibility { key: _, amount: 2 }`（公信力只扣 2：旗標原本扣 4，這裡補回 2）。失敗：`fame 櫻町 +3`、`flag exposed_guard`。兩者都進第二段。
 - **第二段：會員限定**。隊長說公開版已經發了，會員限定版要更好的照片；隊員們把盾牌放平，把你按在上面，偶像的笑臉就在你的臉旁邊。
-  - 「讓他們拍，被隊員按在透明盾上插入。」`id: shoot` 效果：`fame 櫻町 +4`、`tendency 暴露 +1`、`footage 1 段（在他們手上，`flag guard_photos`）`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: footage, circles: [[$pc, $b]] }`
+  - 「讓他們拍，被隊員按在透明盾上插入。」`id: shoot` 效果：`fame 櫻町 +4`、`tendency 暴露 +1`、`flag guard_photos`（影像在他們手上，不會給你）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: footage, circles: [[$pc, $b]] }`
   - 「跟隊長說會員版你自己拍給她。」`id: captain` 誘惑 DC 16。成功：她把隊員趕去巡場，只留下平板，`affinity $a +3`；`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a]] }`。失敗：她說好啊，大家一起看你拍，效果同「讓他們拍」，`circles`：`[[$pc, $a, $b]]`。
-  - 「掙開束帶。」`id: break` 運動 DC 19。成功：`move 櫻町`、`hostility guard +2`。失敗：效果同「讓他們拍」。
+  - 「掙開束帶。」`id: break` 運動 DC 19。成功：`move { block: b_sakuramachi_theater }`、`hostility guard +2`。失敗：效果同「讓他們拍」。
 
 ##### masc
 
@@ -1999,10 +1999,10 @@
 
 - **第一段：開價**。照片裡是你倒在地上的樣子，衣服被扯開了一半。
   - 「買下記憶卡。」`id: buy` need：現金 600。效果：`cash −600`、`flag exposed_paparazzi` 不立；事件結束。
-  - 「搶過來。」`id: snatch` 格鬥 DC 13。成功：記憶卡在你手上，`hostility kaleido +1`。失敗：他跑了，照片照發，`fame 四十二番街 +3`、`flag exposed_paparazzi`；事件結束。
+  - 「搶過來。」`id: snatch` 格鬥 DC 13。成功：那張卡在你手上，`hostility kaleido +1`。失敗：他跑了，照片照發，`fame 四十二番街 +3`、`flag exposed_paparazzi`；事件結束。
   - 「問他能不能不收錢，用拍一組照片換。」`id: ask` 效果：進第二段。
 - **第二段：獨家**。狗仔說萬華鏡要的是故事，一張倒在地上的照片不值錢，一組你自己擺的照片值錢多了；拍完了，那張倒地的照片他當著你的面刪掉。
-  - 「讓他拍一組，擺出露骨的姿勢被他拍下來。」`id: shoot` 效果：`fame 四十二番街 +3`、`cash +300`、`footage 1 段（給你一份）`、`flag exposed_paparazzi`（公信力只扣 1）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a]] }`
+  - 「讓他拍一組，擺出露骨的姿勢被他拍下來。」`id: shoot` 效果：`fame 四十二番街 +3`、`cash +300`、`footage { type: intimate, title: '狗仔替你拍的一組照片' }`（給你一份）、`flag exposed_paparazzi`（公信力只扣 1）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a]] }`
   - 「拍可以，你要看他的帶子。」`id: tape` 調查 DC 16。成功：你在他的相機裡找到一張他不該有的照片，`flag paparazzi_leverage`（之後可以用來壓他，或賣給相關的勢力）；他只好刪掉你的照片。失敗：他把相機收得更緊，進第三段（AUDIT-quests Q18）。
   - 「說你不拍，照片隨他。」`id: refuse` 效果：`fame 四十二番街 +2`、`flag exposed_paparazzi`。
 - **第三段：再談一次**（只在「拍可以，你要看他的帶子」失敗時進來）。他把相機抱在懷裡，說那就照他的價。
@@ -2045,13 +2045,13 @@
 **開場**：你在一間點滿蠟燭的沙龍裡醒來，坐在一張高背的天鵝絨椅子上，手腕用黑色的緞帶綁在扶手上。長桌的另一頭，宴主正用銀匙攪一杯紅茶，左手的蕾絲手套底下接著一根細線，線的另一頭接在你的後頸上。
 
 - **第一段：品鑑**。宴主說你身上的餘韻還很新鮮，今晚的客人都是為了這一口來的；黑派侍從站在你的椅子後面，戴著手套的手放在你的肩上。
-  - 「讓她嚐。」`id: taste` 效果：`condition 被吸`、`flag banquet_tape_sold`、`afterglow −（全清）`，進第二段。
+  - 「讓她嚐。」`id: taste` 效果：`condition 被吸`、`flag banquet_tape_sold`、`afterglow −99`（全清），進第二段。
   - 「用品味說服她，這一口不夠格。」`id: taste_talk` 表演 DC 16（宴主吃品味）。大成功：她放下茶杯，說你說得對，改天請你當客人；不吸、不錄，`favor banquet +2`、`memory $a 品味`，事件結束。成功：她只嚐了一小口，`condition 被吸` 改成三天、不錄帶子，事件結束。失敗：她說品味是她的事，進第二段。大失敗：她把線接得更深，`load +10`，進第二段。
   - 「說出她的真名。」`id: truename` need：`flag banquet_host_truename`。效果：她的手停了，說今晚到此為止，`favor banquet +1`、事件結束。
 - **第二段：錄**。宴主說光是嚐不夠，要把你被吸走的樣子留下來；侍從解開一邊的緞帶，客人們在長桌邊坐好，蠟燭都移到你的周圍。
   - 「讓她錄，在燭光下被宴主與侍從輪流做愛，全程被錄下來。」`id: record` 效果：`fame 玻璃岸 +3`、`tendency 奪與被奪 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: footage, circles: [[$pc, $a, $b]] }`（場景裡宴主每回合從主角身上移走一層餘韻）。
   - 「要求分一份帶子的錢。」`id: share` 交涉 DC 19。成功：宴主說有品味的人懂得談生意，`cash +1500`；`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a, $b]] }`。失敗：效果同「讓她錄」。
-  - 「扯斷那根線。」`id: cut` 格鬥 DC 16。成功：線斷了，宴主說你太失禮，`hostility banquet +3`、`flag banquet_tape_sold` 不立，侍從把你請出沙龍，`move 玻璃岸`。失敗：效果同「讓她錄」，另 `load +6`。
+  - 「扯斷那根線。」`id: cut` 格鬥 DC 16。成功：線斷了，宴主說你太失禮，`hostility banquet +3`、`flag banquet_tape_sold` 不立，侍從把你請出沙龍，`move { block: b_glass_shore_club_street }`。失敗：效果同「讓她錄」，另 `load +6`。
 
 ##### masc
 
@@ -2089,7 +2089,7 @@
 
 - **第一段：主客**。茶會客們把洋傘靠在椅子邊，傘柄的緞帶垂在地上；你後頸接著一條粉紅色的線，線的另一頭繞在茶會主人的手指上。
   - 「陪她們喝茶。」`id: tea` 交涉 DC 13。成功：茶會主人只抽了一點點，`condition 被吸` 改成三天、不錄帶子，`favor banquet +1`，事件結束。失敗：她說主客太客氣了，進第二段。
-  - 「打翻桌子。」`id: flip` 格鬥 DC 16。成功：蛋糕飛了一地，茶會客們尖叫著撐開洋傘，你跑出茶室，`hostility banquet +2`、`move （這一區）`。失敗：洋傘的感官彈打在你身上，`load +12`，進第二段。
+  - 「打翻桌子。」`id: flip` 格鬥 DC 16。成功：蛋糕飛了一地，茶會客們尖叫著撐開洋傘，你跑出茶室，`hostility banquet +2`、`move { block: b_kabuki42_mid_north }`。失敗：洋傘的感官彈打在你身上，`load +12`，進第二段。
   - 「乖乖坐著。」`id: sit` 效果：`load −4`，進第二段。
 - **第二段：大家一起看**。茶會主人說茶會的餘興節目是看主客被吸，客人們把椅子轉過來，熊玩偶的眼睛對著你；黑派侍從走到你身後，解開洋裝背後的緞帶。
   - 「讓她們看，在茶會客的注視下被黑派侍從從背後插入。」`id: watch` 效果：`condition 被吸`、`flag banquet_tape_sold`、`fame （這一區） +3`、`tendency 窺視 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: footage, circles: [[$pc, $c], [$b]] }`（茶會客在第二圈看）。
@@ -2129,14 +2129,14 @@
 
 - **第一段：罰酒**。噴霧壺裡是摻了感官藥的酒，香得發甜。
   - 「喝三杯。」`id: drink` 效果：`condition 酒意（醉：四小時，定力 −2，感載上升加快）`、`load +12`，進第二段。
-  - 「憋氣不吸。」`id: hold_breath` 定力 DC 16。成功：`load +4`，太鼓手說你很能撐，進第二段，第二段的定力檢定 +2。失敗：效果同「喝三杯」。
+  - 「憋氣不吸。」`id: hold_breath` 定力 DC 16。成功：`load +4`，太鼓手說你很能撐，進第二段，`condition { id: cd_steady, amount: 2 }`（第二段的定力檢定 +2）。失敗：效果同「喝三杯」。
   - 「搶一壺灌回去。」`id: grab` 格鬥 DC 13。成功：一個酒客倒在你旁邊笑個不停，`load +6`，進第二段。失敗：效果同「喝三杯」，另 `afterglow +1`。
 - **第二段：後半場**。祭典的人群往河邊移動，太鼓手把你扛在肩上跟著走，說後半場才是真的祭典；鼓聲越來越密，你的感載跟著往上爬。
-  - 「跟著鬧，被太鼓手扛到河邊，和他與酒客們輪流做愛。」`id: join` 效果：`time +8`、`cash −（身上一半的現金晶片）`、`owed 花火師 小`（你不記得欠了什麼）、`fame （祭典的那一區） +3`，醒來時 `move （擲到的區）`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`（祭典的人群在附近，`tendency 野外`）。
-  - 「撐住清醒。」`id: sober` 定力 DC 16。大成功：你從他肩上滑下來，混進人群，`time +2`，事件結束。成功：你記得一半，`time +6`、`cash −（三成）`、`move （擲到的區）`；`adult_scene`：`{ when: success, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`。失敗：效果同「跟著鬧」。
+  - 「跟著鬧，被太鼓手扛到河邊，和他與酒客們輪流做愛。」`id: join` 效果：`time +8`、`cash −600`（身上一半的現金晶片；金額暫定）、`owed $c 小`（花火師是 `$c`；你不記得欠了什麼）、`fame 舊港 +3`（祭典的那一區；暫定舊港），醒來時 `move { block: b_oldport_night_market }`（原本擲一區，近似成固定的夜市碼頭；暫定）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`（祭典的人群在附近，`tendency 野外`）。
+  - 「撐住清醒。」`id: sober` 定力 DC 16。大成功：你從他肩上滑下來，混進人群，`time +2`，事件結束。成功：你記得一半，`time +6`、`cash −400`（三成；金額暫定）、`move { block: b_oldport_night_market }`；`adult_scene`：`{ when: success, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`。失敗：效果同「跟著鬧」。
   - 「叫煙火手幫你。」`id: fireworks` 交涉 DC 16。成功：她把你從太鼓手肩上拉下來，帶你去看煙火，`affinity $c +3`、`time +4`；`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: none, goal: none, circles: [[$pc, $c]] }`。失敗：她笑著說一起來啊，效果同「跟著鬧」，`circles`：`[[$pc, $a, $b, $c]]`。
 - **第三段：醒來**（在擲到的區，早上）。你醒在一張陌生的長椅上，身上披著一件祭典組的法被，口袋裡有一張寫了電話號碼的紙條和一個空的錢包。
-  - 「打那個號碼。」`id: call` 效果：`roster_add （接電話的人）`，對方說昨晚很開心，問你什麼時候還那個人情。
+  - 「打那個號碼。」`id: call` 效果：`roster_add $b`（接電話的人；近似成酒客 `$b`，暫定），對方說昨晚很開心（問你什麼時候還那個人情）。
   - 「把紙條丟掉。」`id: discard` 效果：`flag festival_owed_unknown`（那個人情之後會自己找上門）。
   - 「找人問昨晚發生了什麼。」`id: ask` 街頭直覺 DC 13。成功：你拼出了大概，`memory 祭典的那一晚`、`flag festival_footage`（有人錄下來了，帶子在祭典組的手上）。失敗：每個人說的版本都不一樣。
 
@@ -2175,10 +2175,10 @@
 **開場**：你在祭典的屋台後面醒來，身上只剩一件寫著「祭」字的法被，花火師坐在一箱用舊報紙包著的炸藥上，天狗面具推到頭頂。他說你壞了他今晚的煙火，所以今晚的煙火要由你來點。
 
 - **第一段：點火**。屋台外面的人群在等最後一發煙火。
-  - 「點燃煙火。」`id: light` 機械 DC 13。大成功：煙火漂亮地升空，人群歡呼，花火師說債清了，`favor festival +2`、`fame （這一區） +2`，事件結束。成功：煙火升空了，你穿著法被站在發射筒旁邊被所有人看到，`fame （這一區） +3`，進第二段。失敗：煙火歪了，炸掉一個攤子的招牌，`bill 賠償 +`，進第二段。大失敗：同失敗，另 `hp −4`（熱能）。
+  - 「點燃煙火。」`id: light` 機械 DC 13。大成功：煙火漂亮地升空，人群歡呼，花火師說債清了，`favor festival +2`、`fame 舊港 +2`，事件結束。成功：煙火升空了，你穿著法被站在發射筒旁邊被所有人看到，`fame 舊港 +3`，進第二段。失敗：煙火歪了，炸掉一個攤子的招牌，`bill { amount: 800, name: '攤子招牌的賠償', weeks: 2, pay: either }`（金額暫定），進第二段。大失敗：同失敗，另 `hp −4`（熱能）。
   - 「說你不點。」`id: refuse` 效果：進第二段。
 - **第二段：慶功**。煙火放完，屋台裡的人開始喝酒，花火師說欠的還沒還完，人情要用祭典的方式還。
-  - 「留下來喝，用身體還花火師的人情，和對方做愛。」`id: stay` 效果：`time +8`、`cash −（三成）`、`fame （這一區） +3`，醒來時 `move （擲到的區，屋頂）`、`flag festival_photos`（你穿著法被的照片在街上流傳）。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $c]] }`
+  - 「留下來喝，用身體還花火師的人情，和對方做愛。」`id: stay` 效果：`time +8`、`cash −400`（三成；金額暫定）、`fame 舊港 +3`，醒來時 `move { block: b_hive_rooftop }`（原本擲一區的屋頂，近似成蜂巢的屋頂村；暫定）、`flag festival_photos`（你穿著法被的照片在街上流傳）。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $c]] }`
   - 「跟花火師講好，欠的只算他一個人。」`id: deal` 交涉 DC 16。成功：`owed $a 小`，他戴回面具帶你到屋台後面，`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]] }`。失敗：效果同「留下來喝」。
   - 「趁他們喝醉溜走。」`id: sneak` 隱匿 DC 13。成功：`time +2`、`owed $a 小`（你還欠著）。失敗：煙火手把你抓回來，效果同「留下來喝」，`nature`：`forced`。
 
@@ -2208,21 +2208,20 @@
 - **fails_commission**：false
 - **fallback**：`df_robbed_nora_roof_plain`：醒在屋頂上，現金晶片與快取格被拿光，追或不追。
 - **登場**：`$a` 發情的貓（`en_nora_heatcat`，女性，習慣坐在人身上，有支配傾向：「讓他們留下來」是主角自己選的場景，`nature` mutual、`role` none 照 default，開場主動權照公式，貓的支配傾向讓主動權偏向她，起始體位是她在上面；主角想翻過來時，用「主導」接過來）；`$b`（default）一位留下來的野良，男性，地下層的野犬（`en_nora_hound`）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：屋頂的信差（女性）；yuri：覆蓋 `$b`：扒手（女性）。
-- **被扒**：`cash −（全部的現金晶片）`、`item −（快取格裡的全部）`；帳戶裡的錢、裝在身上的東西不動。這一筆沒有非自願的分支。
+- **被扒**：全部的現金晶片、快取格裡的東西；帳戶裡的錢、裝在身上的東西不動。這一筆沒有非自願的分支。階段開頭的「被扒」併進第一段每個選項的結果：現金近似成 1000、快取格近似成拿走一件攜帶的東西（暫定）。
 
 ##### default
 
 **開場**：你在蜂巢一棟公寓的屋頂上醒來，身邊是曬衣繩和翻倒的水塔，口袋全被翻了出來。野良的人已經跳到對面的屋頂去了，只有一個犬耳的男人還蹲在水塔上，嘴裡叼著你的一個快取盒。
 
-- **被扒**：如上。
 - **第一段：追不追**。
-  - 「追上那些偷你東西的人。」`id: chase` 運動 DC 16。大成功：你在第三個屋頂追上她們，搶回一半的東西，`cash +（一半）`、`item +（一半）`。成功：搶回一件，`item +1`。失敗：她們跳過一條你跳不過的巷子。大失敗：`hp −6`，摔在鐵皮屋頂上。
-  - 「讓她們走。」`id: let_go` 效果：無。
-  - 「跟水塔上的那個談。」`id: talk` 交涉 DC 13。成功：他把叼著的快取盒丟還給你，說裡面的東西不好賣，`item +1`，進第二段。失敗：他跳上水塔的頂端，說你想要就上來拿，進第二段。
+  - 「追上那些偷你東西的人。」`id: chase` 運動 DC 16。大成功：你在第三個屋頂追上她們，搶回一半的東西，`cash −1000`、`gear_take { group: carry }`、`cash +500`、`item 二手晶片一袋`（一半；ITEMS 沒有被偷的那一件，近似成二手晶片一袋，暫定）。成功：`cash −1000`、`gear_take { group: carry }`、搶回一件，`item 二手晶片一袋`。失敗：`cash −1000`、`gear_take { group: carry }`、她們跳過一條你跳不過的巷子。大失敗：`cash −1000`、`gear_take { group: carry }`、`hp −6`，摔在鐵皮屋頂上。
+  - 「讓她們走。」`id: let_go` 效果：`cash −1000`、`gear_take { group: carry }`。
+  - 「跟水塔上的那個談。」`id: talk` 交涉 DC 13。成功：他把叼著的快取盒丟還給你，說裡面的東西不好賣，`cash −1000`、`gear_take { group: carry }`、`item 二手晶片一袋`，進第二段。失敗：`cash −1000`、`gear_take { group: carry }`、他跳上水塔的頂端，說你想要就上來拿，進第二段。
 - **第二段：留下來的人**。發情的貓從曬衣繩後面走出來，項圈上的發散器一閃一閃，甜的味道一下子濃起來；她說她沒打算還東西，她是被你身上的味道勾回來的。犬耳的男人也從水塔上跳下來。
-  - 「讓他們留下來。」`id: stay` 效果：`item +1`（貓把她拿走的那一件放回你的口袋）、`tendency 獸 +1`、`condition 蜜（兩小時）`。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: none, goal: none, circles: [[$pc, $a, $b]] }`
-  - 「只要東西，不要人。」`id: threaten` 威嚇 DC 16。成功：貓嘖了一聲，把東西丟回來，`item +1～2`。失敗：她們笑著跳走了，帶著東西。
-  - 「用一件東西換回終端機。」`id: swap` need：身上還有可以換的東西。效果：`item −1`、`item +（你的終端機）`、`affinity $a +2`。
+  - 「讓他們留下來。」`id: stay` 效果：`item 二手晶片一袋`（貓把她拿走的那一件放回你的口袋）、`tendency 獸 +1`、`condition 蜜（兩小時）`。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: none, goal: none, circles: [[$pc, $a, $b]] }`
+  - 「只要東西，不要人。」`id: threaten` 威嚇 DC 16。成功：貓嘖了一聲，把東西丟回來，`item 二手晶片一袋`。失敗：她們笑著跳走了，帶著東西。
+  - 「用一件東西換回終端機。」`id: swap` 效果：`gear_take { group: carry }`、`item 板子`（你的終端機；ITEMS 沒有終端機，近似成板子，暫定）、`affinity $a +2`（原本「需要身上還有可以換的東西」沒有對應的條件，近似成一律出現，暫定）。
 
 ##### masc
 
@@ -2251,21 +2250,20 @@
 - **fails_commission**：false
 - **fallback**：`df_robbed_nora_den_plain`：醒在地下層的野良窩裡，東西被分光，頭把你的鑰匙掛上她的項圈；談、搶或走。
 - **登場**：`$a` 一群野良的頭（`en_nora_packleader`，女性）；`$b` 地下層的野犬（男性）；`$c` 屋頂獵手（女性）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：發情的貓（女性）；yuri：`$b` 不用（swap 到 `$c`）。
-- **被扒**：同 `df_robbed_nora_roof`，另外 `flag nora_has_key`：你據點的鑰匙掛在頭的項圈上（家園事件「家被闖」的機率上升，直到拿回來）。
+- **被扒**：同 `df_robbed_nora_roof`（併進選項：現金近似 1000、拿走一件攜帶的東西，暫定），另外 `flag nora_has_key`（併進第一段每個選項，除了鑰匙拿回來的結果）：你據點的鑰匙掛在頭的項圈上（家園事件「家被闖」的機率上升，直到拿回來）。
 
 ##### default
 
 **開場**：你在地下層一個用貨櫃和帆布搭成的窩裡醒來，身下是一堆舊毯子，四周點著幾盞油燈。野良的頭坐在一張報廢的沙發上，把你的東西一件一件分給她的人，最後把你的鑰匙掛到她那條掛滿鑰匙的項圈上。
 
-- **被扒**：如上。
 - **第一段：分完了**。頭說東西是她們的了，人她不要，天亮前會放你走。
-  - 「要回鑰匙。」`id: key` 交涉 DC 16。成功：她把鑰匙丟還給你，`flag nora_has_key` 不立。失敗：她說鑰匙要用東西換，進第二段。
-  - 「撲上去搶她項圈上的鑰匙。」`id: grab` 格鬥 DC 19。成功：你扯下她項圈上自己的那一把鑰匙，整個窩的人都站了起來，`hostility nora +3`、`move 地下層`。失敗：野犬把你按回毯子上，進第二段。
-  - 「什麼都不要，走。」`id: leave` 效果：`move 地下層`、`time +2`。
+  - 「要回鑰匙。」`id: key` 交涉 DC 16。成功：`cash −1000`、`gear_take { group: carry }`、她把鑰匙丟還給你（鑰匙旗標不立）。失敗：`cash −1000`、`gear_take { group: carry }`、`flag nora_has_key`、她說鑰匙要用東西換，進第二段。
+  - 「撲上去搶她項圈上的鑰匙。」`id: grab` 格鬥 DC 19。成功：你扯下她項圈上自己的那一把鑰匙，整個窩的人都站了起來，`cash −1000`、`gear_take { group: carry }`、`hostility nora +3`、`move { block: b_under_platform_market }`。失敗：`cash −1000`、`gear_take { group: carry }`、`flag nora_has_key`、野犬把你按回毯子上，進第二段。
+  - 「什麼都不要，走。」`id: leave` 效果：`cash −1000`、`gear_take { group: carry }`、`flag nora_has_key`、`move { block: b_under_platform_market }`、`time +2`。
 - **第二段：換**。頭從沙發上下來，蹲到你面前聞了聞，說想要鑰匙，就當一晚她們的人；野犬和獵手已經圍在毯子邊。
-  - 「當一晚她們的人，在毯子上被野良們輪流做愛。」`id: night` 效果：`flag nora_has_key` 不立、`favor nora +2`、`tendency 獸 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b], [$c]] }`
-  - 「用一件東西換。」`id: trade` need：一件 II 級以上的物品。效果：`item −1`、`flag nora_has_key` 不立。
-  - 「不換，直接走，但先前搶鑰匙失敗的話，會被她們按在毯子上強迫做愛。」`id: walk` 效果：`move 地下層`、`time +2`；鑰匙留在她那裡。如果在這一段選了「撲上去搶她項圈上的鑰匙」失敗後才到這裡，`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`，標 `pc_unwilling`。
+  - 「當一晚她們的人，在毯子上被野良們輪流做愛。」`id: night` 效果：`flag { key: nora_has_key, value: false }`、`favor nora +2`、`tendency 獸 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b], [$c]] }`
+  - 「用一件東西換。」`id: trade` 效果：`gear_take { group: carry }`、`flag { key: nora_has_key, value: false }`（原本需要一件 II 級以上的東西，沒有對應的條件，近似成一律出現，暫定）。
+  - 「不換，直接走，但先前搶鑰匙失敗的話，會被她們按在毯子上強迫做愛。」`id: walk` 效果：`move { block: b_under_platform_market }`、`time +2`；鑰匙留在她那裡。如果在這一段選了「撲上去搶她項圈上的鑰匙」失敗後才到這裡，`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`，標 `pc_unwilling`。
 
 ##### masc
 
@@ -2300,16 +2298,16 @@
 **開場**：你在一輛皮卡的車斗上醒來，車子停在一段只剩半邊護欄的公路上，四周是灰黃色的荒地，城的燈在很遠的地方。車族槍手跳上車斗，說荒地的規矩是輸的人自己走回去，走之前要先搜身。
 
 - **第一段：搜身**。
-  - 「自己把東西交出來。」`id: hand_over` 效果：`cash −（全部的現金晶片）`、`item −（快取格裡的一半）`，槍手點點頭，沒再碰你，進第二段。
-  - 「讓她搜，被她按著用手摸遍全身並插入。」`id: search` 效果：`cash −（全部的現金晶片）`、`item −（快取格裡的全部）`。她搜得很仔細，獵人在駕駛座上看；`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`，進第二段。
+  - 「自己把東西交出來。」`id: hand_over` 效果：`cash −1000`（全部的現金晶片；金額暫定）、`gear_take { group: carry }`（快取格裡的一半，近似成拿走一件攜帶的東西；暫定），槍手點點頭，沒再碰你，進第二段。
+  - 「讓她搜，被她按著用手摸遍全身並插入。」`id: search` 效果：`cash −1000`、`gear_take { group: carry }`（快取格裡的全部，近似同上；暫定）。她搜得很仔細，獵人在駕駛座上看；`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`，進第二段。
   - 「藏一件東西。」`id: hide` 隱匿 DC 16。成功：一件東西留在身上，其餘照「讓她搜」，`adult_scene` 照「讓她搜」。失敗：她找到了，罰你多走一段，`time +4`，效果同「讓她搜」。
-  - 「跟她們講荒地的話。」`id: talk` 街頭直覺 DC 16（說得出車族在意的事：水、油、路況）。成功：她們只拿現金，還留給你一瓶水，`favor rose +1`，進第二段，第二段的運動檢定 +2。失敗：她說城裡人都學了兩句，效果同「讓她搜」。
+  - 「跟她們講荒地的話。」`id: talk` 街頭直覺 DC 16（說得出車族在意的事：水、油、路況）。成功：（她們只拿現金，還留給你一瓶水）`favor rose +1`，進第二段，`condition { id: cd_steady, amount: 2, skills: [athletics] }`（第二段的運動檢定 +2）。失敗：她說城裡人都學了兩句，效果同「讓她搜」。
 - **第二段：回城**。皮卡揚起一陣沙開走了，你身上只剩衣服，離鏽帶的路口要走一整夜。
-  - 「走回去。」`id: walk` 運動 DC 13。成功：`time +8`、`move 鏽帶`。失敗：`time +14`、`hp −6`、渴了一整天、`move 鏽帶`。
+  - 「走回去。」`id: walk` 運動 DC 13。成功：`time +8`、`move { block: b_rustbelt_east_gate }`。失敗：`time +14`、`hp −6`、渴了一整天、`move { block: b_rustbelt_east_gate }`。
   - 「攔便車，司機說不收錢，要你用身體付車資。」`id: hitch` 效果：一輛長途卡車停下來，司機搖下車窗，說他不收錢，要你陪他上床。
-    - 「上那輛卡車。」`id: truck` `adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $c]] }`；`time +3`、`move 鏽帶`。
+    - 「上那輛卡車。」`id: truck` `adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $c]] }`；`time +3`、`move { block: b_rustbelt_east_gate }`。
     - 「不上那輛卡車。」`id: no_truck` 效果同「走回去」。
-  - 「等另一輛車隊。」`id: convoy` 街頭直覺 DC 16。成功：等到一隊野薔薇的補給車，認得你剛才沒有亂來，載你一程，`time +5`、`move 鏽帶`。失敗：等到天亮也沒有車，`time +10`，效果同「走回去」的成功。
+  - 「等另一輛車隊。」`id: convoy` 街頭直覺 DC 16。成功：等到一隊野薔薇的補給車，認得你剛才沒有亂來，載你一程，`time +5`、`move { block: b_rustbelt_east_gate }`。失敗：等到天亮也沒有車，`time +10`，效果同「走回去」的成功。
 
 ##### masc
 
@@ -2344,13 +2342,13 @@
 **開場**：你在鏽帶一座廢車場裡醒來，雙手被拖車用的帶子綁在一輛報廢轎車的車頂架上，背後是黑泉能源的灰色圍牆，牆上的探照燈慢慢地掃過來。拆車手坐在引擎蓋上，用撬棍敲著車門，說她們要走了，你要怎麼回去是你的事。
 
 - **第一段：臨走**。拆車手說綁著是為了讓你學乖，學乖了就放；改裝車的駕駛靠在車門上，把帶子又拉緊了一格。
-  - 「說你學乖了。」`id: learned` 交涉 DC 16。成功：她們把帶子鬆開一半就走了，`cash −（全部的現金晶片）`、`time +1`，進第二段，第二段的掙脫 +4。失敗：她們說不像，進「讓她們教」。
-  - 「讓她們教，被綁著，被拆車手與駕駛輪流做愛。」`id: taught` 效果：`cash −（全部的現金晶片）`、`tendency 束縛 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b]] }`，進第二段。
-  - 「罵她們。」`id: curse` 威嚇 DC 19。成功：駕駛笑了，說這個有種，把帶子割斷，`favor rose +1`、`cash −（一半）`，事件結束，`move 鏽帶`。失敗：效果同「讓她們教」。
+  - 「說你學乖了。」`id: learned` 交涉 DC 16。成功：她們把帶子鬆開一半就走了，`cash −1000`（全部的現金晶片；金額暫定）、`time +1`，進第二段，`condition { id: cd_steady, amount: 4, skills: [athletics] }`（第二段的掙脫 +4；掙脫是運動檢定）。失敗：她們說不像，進「讓她們教」。
+  - 「讓她們教，被綁著，被拆車手與駕駛輪流做愛。」`id: taught` 效果：`cash −1000`、`tendency 束縛`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b]] }`，進第二段。
+  - 「罵她們。」`id: curse` 威嚇 DC 19。成功：駕駛笑了，說這個有種，把帶子割斷，`favor rose +1`、`cash −500`（一半；金額暫定），事件結束，`move { block: b_rustbelt_east_gate }`。失敗：效果同「讓她們教」。
 - **第二段：探照燈**。她們的車開走了，帶子還綁著，探照燈每隔一陣就掃過你。
-  - 「自己掙開。」`id: free` 運動 DC 16。成功：`time +2`、`move 鏽帶`。失敗：`time +4`、`hp −4`，進下一段（AUDIT-events E23：段落只往前走，不回到這一段）。
-  - 「等巡邏，被巡邏的人發現後，用身體當謝禮和對方做愛。」`id: patrol` 效果：黑泉的巡邏兵發現你，說圍牆外的東西他可以不報，看你怎麼謝他。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $c]] }`；`move 鏽帶`。如果選「不謝」：`hostility blackspring +2`，他把你當可疑人物帶回去盤問，`time +8`、`move 鏽帶`。
-  - 「喊路過的人。」`id: shout` 效果：素體教的灰袍信徒聽見了，把你解下來，說橋的事他們可以幫你；`flag bare_offer`（下一次在鏽帶遇到素體教，可以選擇跟他們走），`time +2`、`move 鏽帶`。
+  - 「自己掙開。」`id: free` 運動 DC 16。成功：`time +2`、`move { block: b_rustbelt_east_gate }`。失敗：`time +4`、`hp −4`，進下一段（AUDIT-events E23：段落只往前走，不回到這一段）。
+  - 「等巡邏，被巡邏的人發現後，用身體當謝禮和對方做愛。」`id: patrol` 效果：黑泉的巡邏兵發現你，說圍牆外的東西他可以不報，看你怎麼謝他。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $c]] }`；`move { block: b_rustbelt_east_gate }`。如果選「不謝」：`hostility blackspring +2`，他把你當可疑人物帶回去盤問，`time +8`、`move { block: b_rustbelt_east_gate }`。
+  - 「喊路過的人。」`id: shout` 效果：素體教的灰袍信徒聽見了，把你解下來，（說橋的事他們可以幫你）`flag bare_offer`（下一次在鏽帶遇到素體教，可以選擇跟他們走），`time +2`、`move { block: b_rustbelt_east_gate }`。
 
 ##### masc
 
@@ -2379,20 +2377,19 @@
 - **fails_commission**：true
 - **fallback**：`df_tinkered_wallcircle_plain`：一件裝備被社團「改好了」，多一個怪癖；可以付錢改回來。
 - **登場**：`$a` 壁社團的社長（`en_dj_wallcircle`，女性）；`$b` 看攤的（`en_dj_stall`，男性）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：社團的女成員；yuri：覆蓋 `$b`：社團的女成員。
-- **改好了的規則**：社長挑主角身上的一件武器或可拆的裝備（不動義體），換成「同一件裝備＋一個怪癖」（怪癖照同人件的表擲：有時多一顆骰、有時卡住）。效果寫成 `item −1（原本那件）`、`item +1（改好了的那件）`。這一筆沒有非自願的分支。
+- **改好了的規則**：社長挑主角身上的一件武器或可拆的裝備（不動義體），換成「同一件裝備＋一個怪癖」（怪癖照同人件的表擲：有時多一顆骰、有時卡住）。效果原本寫成原本那件減一、改好了的那件加一；ITEMS 沒有「同一件加怪癖」的物品，階段開頭的這兩筆沒有寫進選項（見問題）。這一筆沒有非自願的分支。
 
 ##### default
 
 **開場**：你在同人夜市一個靠牆的大攤位後面醒來，身上蓋著一張印了社團角色的毛毯，你的槍放在折疊桌上，槍管上多纏了一圈 LED 燈條。社長戴著焊接護目鏡，正在往槍托上貼一張「改好了！」的貼紙。
 
-- **改好了**：如上。
 - **第一段：驗收**。社長說你剛才打她們的時候這把槍卡了兩次，她看不下去，就順手改了；看攤的在旁邊點頭，說社長改的東西很少失敗。
   - 「謝謝她，收下。」`id: thanks` 效果：改好了的那件留著，`favor doujin +2`。
-  - 「要她改回來。」`id: undo` 交涉 DC 13。成功：她說可以，但要付零件錢，`cash −300`，原本那件回來。失敗：她說原本的零件已經拿去做別的了，進第二段。
+  - 「要她改回來。」`id: undo` 交涉 DC 13。成功：（她說可以，但要付零件錢）`cash −300`，原本那件回來。失敗：（她說原本的零件已經拿去做別的了）進第二段。
   - 「看看她還改了什麼。」`id: inspect` 機械 DC 13。成功：你發現她在槍裡多裝了一個小喇叭，扣扳機時會喊出社團角色的台詞；拆掉了，怪癖照留，`flag doujin_voice_removed`。失敗：你沒發現，第一次開槍時才知道。
 - **第二段：新刊**。社長說零件錢可以不收，她下一本新刊缺一個模特兒，就是你剛才打架的那個樣子；看攤的已經把一套角色服裝掛在衣架上，衣服上的配件全是社團的周邊。
-  - 「當她的模特兒，穿上角色服裝，一邊被拍攝一邊和社團的人做愛。」`id: model` 效果：原本那件回來（或保留改好了的，玩家選）、`footage 1 段`（新刊的封面）、`fame （這一區） +2`、`tendency 妄想 +1`。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a, $b]] }`（社長畫，看攤的打光，場景照新刊的分鏡走）。
-  - 「只拍封面，不拍內頁。」`id: cover` 表演 DC 16。成功：她拍完封面就滿意了，原本那件回來，`fame （這一區） +1`。失敗：她說內頁才是重點，效果同「當她的模特兒」，或者走人（改好了的留著）。
+  - 「當她的模特兒，穿上角色服裝，一邊被拍攝一邊和社團的人做愛。」`id: model` 效果：原本那件回來（或保留改好了的，玩家選）、`footage { type: intimate, title: '新刊的封面' }`、`fame 櫻町 +2`（這一區；同人夜市近似成櫻町，暫定）、`tendency 妄想`。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a, $b]] }`（社長畫，看攤的打光，場景照新刊的分鏡走）。
+  - 「只拍封面，不拍內頁。」`id: cover` 表演 DC 16。成功：（她拍完封面就滿意了）原本那件回來，`fame 櫻町 +1`。失敗：她說內頁才是重點，效果同「當她的模特兒」，或者走人（改好了的留著）。
   - 「拿著改好了的走。」`id: leave` 效果：無。
 
 ##### masc
@@ -2421,20 +2418,19 @@
 - **fails_commission**：true
 - **fallback**：`df_tinkered_garage_plain`：外皮被貼上一片車庫生技的試用品（一對獸耳或一段尾巴），七天後自己脫落；裝著的時候社交檢定有加有減。
 - **登場**：`$a` 車庫生技改造人（`en_dj_garage`，男性）；`$b`（masc、yuri）車庫生技社團的女社員，前臂有硬棘。 **版本 cast**（ADR 0056 §1.1）：masc：`$a` 不用；yuri：`$a` 不用。
-- **改好了的規則**：主角的外皮（裝備）被貼上一件試用品，`condition 試用品（七天：獸耳或尾巴；在歡迎獸化的區交涉與誘惑 +1，在找麻煩的區 −1）`；七天後脫落，外皮多一個怪癖（`item −1`、`item +1`，同上一筆）。
+- **改好了的規則**：主角的外皮（裝備）被貼上一件試用品，condition 取 cd_trial（七天：獸耳或尾巴；交涉與誘惑 +1）；階段開頭的這一筆併進第一段每個選項的結果。七天後脫落，外皮多一個怪癖（沒有對應的物品，不寫，同上一筆）。
 
 ##### default
 
 **開場**：你在一間車庫改成的實驗室裡醒來，頭頂垂著一盞手術燈，燈罩上貼著社團的貼紙；你的頭頂癢癢的，伸手一摸，多了一對軟軟的耳朵，會跟著你的心跳抖。改造人坐在旁邊的工具箱上，手臂上的硬棘還貼著 OK 繃，他說試用品今天剛好多一組。
 
-- **改好了**：如上。
 - **第一段：試用**。改造人拿著一塊寫字板，說他要記錄試用者的反應，耳朵接上橋以後會很敏感。
-  - 「讓他記錄，一邊記錄反應一邊被他用手撫摸耳朵與全身。」`id: record` 效果：`flag garage_data`（車庫生技拿到你的資料，之後可能找你當試用者，報酬另算）、`tendency 變形 +1`。`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`
-  - 「要他現在拆掉。」`id: remove` 義體學 DC 16。成功：你自己找到接頭，耳朵拆下來了，`condition 試用品` 不觸發，外皮照樣多一個怪癖。失敗：拆到一半耳朵開始抖得更厲害，`load +8`，進第二段（AUDIT-quests Q18）。
-  - 「問他這東西值多少錢。」`id: price` 交涉 DC 13。成功：他說試用品不收錢，反倒付你試用費，`cash +200`，進第二段。失敗：進第二段。
+  - 「讓他記錄，一邊記錄反應一邊被他用手撫摸耳朵與全身。」`id: record` 效果：`condition { id: cd_trial }`、`flag garage_data`（車庫生技拿到你的資料，之後可能找你當試用者，報酬另算）、`tendency 變形 +1`。`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`
+  - 「要他現在拆掉。」`id: remove` 義體學 DC 16。成功：你自己找到接頭，耳朵拆下來了（試用品不觸發），外皮照樣多一個怪癖。失敗：`condition { id: cd_trial }`、拆到一半耳朵開始抖得更厲害，`load +8`，進第二段（AUDIT-quests Q18）。
+  - 「問他這東西值多少錢。」`id: price` 交涉 DC 13。成功：`condition { id: cd_trial }`、他說試用品不收錢，反倒付你試用費，`cash +200`，進第二段。失敗：`condition { id: cd_trial }`、進第二段。
 - **第二段：數據**。改造人說數據還差一段，他想知道耳朵在別人摸的時候會怎樣；車庫外面有人敲門，是來拿試用報告的社員。
   - 「讓他們摸。」`id: touch` 效果：`cash +200`（試用費）、`tendency 獸 +1`。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]] }`
-  - 「戴著耳朵走。」`id: wear` 效果：`move （這一區）`。
+  - 「戴著耳朵走。」`id: wear` 效果：`move { block: b_sakuramachi_denki }`。
   - 「把他的寫字板拿走。」`id: notes` 隱匿 DC 13。成功：`flag garage_notes`（裡面有車庫生技下一批試用品的清單，可以賣給蜜腺），`hostility doujin +1`。失敗：他追出來，說你好歹把試用報告填完。
 
 ##### masc
@@ -2464,23 +2460,23 @@
 - **fails_commission**：照接手的那一筆戰敗事件。
 - **fallback**：`df_handedover_maids_delivery_plain`：被公會綁好、清理乾淨，交給雇主，直接進雇主的戰敗事件。
 - **登場**：`$a` 金章女僕（`en_maid_gold`）；`$b` 銀章女僕（`en_maid_silver`）；`$c`（default）公會執事（`en_maid_butler`，男性）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$c`：銅章女僕（`en_maid_bronze`）；yuri：覆蓋 `$c`：銅章女僕。
-- **交人**：第二段結束時 `chain （雇主的勢力的預設戰敗事件）`；雇主沒有勢力時改走 `df_handedover_private`。這一筆是連過去的那一層，接手的戰敗事件不再往下連。
+- **交人**：第二段結束時 chain 到雇主的勢力的預設戰敗事件；雇主沒有勢力時改走 `df_handedover_private`（轉寫：雇主的勢力沒有占位的寫法，所有 chain 一律近似成 `df_handedover_private`，暫定）。這一筆是連過去的那一層，接手的戰敗事件不再往下連。
 
 ##### default
 
 **開場**：你在一間鋪著白色磁磚的準備室裡醒來，手腕被束帶綁在身前，身上被換了一件乾淨的襯衣。金章女僕正在對照一張交貨單，銀章女僕替你梳頭，公會執事站在門邊看錶，說雇主的車二十分鐘後到。
 
 - **第一段：整理**。金章女僕說公會交出去的東西要乾淨、整齊、準時；銀章女僕把你的衣領翻好，執事拿來一副軟皮的手銬，換掉束帶。
-  - 「跟公會談條件。」`id: negotiate` 交涉 DC 16。大成功：金章女僕說合約只寫了交貨，沒寫交到哪個門口；你付公會一筆違約金，她們把你放在雇主的門外就走，`cash −1500`、`hostility （雇主） +3`，事件結束，不連。成功：違約金 2500，同上。失敗：她說公會不談，進第二段。
+  - 「跟公會談條件。」`id: negotiate` 交涉 DC 16。大成功：金章女僕說合約只寫了交貨，沒寫交到哪個門口；你付公會一筆違約金，她們把你放在雇主的門外就走，`cash −1500`、`hostility maids +3`（原本是雇主的勢力，沒有占位的寫法，近似成公會 maids，暫定），事件結束，不連。成功：`cash −2500`、`hostility maids +3`，事件結束，不連（違約金 2500）。失敗：她說公會不談，進第二段。
   - 「乖乖讓她們整理。」`id: tidy` 效果：`favor maids +1`、`load −6`（她們手很輕），進第二段。
-  - 「掙扎。」`id: struggle` 格鬥 DC 19。成功：束帶斷了，你跑到走廊盡頭，金章女僕沒有追，只說合約上寫的是交人，跑掉的人不算她們的責任，`hostility （雇主） +2`、`move （這一區）`，事件結束。失敗：銀章女僕的電擊鞭纏上你的手腕，`load +10`，進第二段的「被綁好」。
+  - 「掙扎。」`id: struggle` 格鬥 DC 19。成功：束帶斷了，你跑到走廊盡頭，金章女僕沒有追，只說合約上寫的是交人，跑掉的人不算她們的責任，`hostility maids +2`、`move { block: b_glass_shore_club_street }`，事件結束。失敗：銀章女僕的電擊鞭纏上你的手腕，`flag maid_struggle_failed`、`load +10`，進第二段的「被綁好」。
 - **第二段：檢查**。金章女僕說交貨前要做最後的檢查，雇主要的是完好的人；銀章女僕和執事一左一右站到你身邊。
-  - 「讓她們檢查，被她們用手與口檢查全身，之後交貨。」`id: check` 效果：`tendency 服從 +1`，然後 `chain`。`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: obey, circles: [[$pc, $b, $c]] }`
-  - 「被綁好，被金章與銀章兩位女僕一左一右用手與口玩弄。」`id: bound` （只在第一段的掙扎失敗時出現）效果：`tendency 束縛 +1`，然後 `chain`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b]] }`
-  - 「問雇主是誰。」`id: ask` 調查 DC 13。成功：交貨單上的名字你看到了，`flag knows_employer`（接手的戰敗事件裡，交涉與威嚇 +2），然後 `chain`，不進成人場景。失敗：金章女僕把交貨單翻過去，進第三段（AUDIT-quests Q18）。
+  - 「讓她們檢查，被她們用手與口檢查全身，之後交貨。」`id: check` 效果：`tendency 服從`。（之後交貨：引擎不允許 chain 與成人場景放在同一個選項，這個選項不寫 chain，見問題）`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: obey, circles: [[$pc, $b, $c]] }`
+  - 「被綁好，被金章與銀章兩位女僕一左一右用手與口玩弄。」`id: bound` `need: flag maid_struggle_failed`；效果：`tendency 束縛`。（之後交貨：引擎不允許 chain 與成人場景放在同一個選項，這個選項不寫 chain，見問題）`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b]] }`
+  - 「問雇主是誰。」`id: ask` 調查 DC 13。成功：交貨單上的名字你看到了，`flag knows_employer`（接手的戰敗事件裡，交涉與威嚇 +2），然後 `chain df_handedover_private`，不進成人場景。失敗：金章女僕把交貨單翻過去，進第三段（AUDIT-quests Q18）。
 - **第三段：再檢查一次**（只在「問雇主是誰」失敗時進來）。金章女僕說既然問完了，最後的檢查照舊。
   - 「讓她們檢查，被她們用手與口檢查全身，之後交貨。」`id: check3` （同第二段的第一個選項，照抄。）
-  - 「被綁好，被金章與銀章兩位女僕一左一右用手與口玩弄。」`id: bound3` （同第二段的第二個選項，照抄；照原本的條件，只在第一段掙扎失敗時出現。）
+  - 「被綁好，被金章與銀章兩位女僕一左一右用手與口玩弄。」`id: bound3` `need: flag maid_struggle_failed`（同第二段的第二個選項，照抄。）
 
 ##### masc
 
@@ -2519,13 +2515,13 @@
 **開場**：你被兩位女僕領進玻璃岸一間挑高的沙龍，腳下是拼花地板，牆上掛滿了用玻璃框裱起來的義體與舊武器。雇主坐在壁爐前的單人沙發上，看你的樣子和看牆上的收藏一樣，金章女僕把交貨單遞給他，退到門邊。
 
 - **第一段：收藏家**。雇主說你壞了他的事，他不打算報警，也不打算讓你白走；他問你身上哪一件義體最值得留下來。
-  - 「賠錢。」`id: pay` need：現金或帳戶 5000。效果：`cash −5000`、`flag private_employer_paid`，他讓女僕送你出門，事件結束。
-  - 「談。」`id: talk` 交涉 DC 19。成功：你說動他，你替他做一件事抵帳，`start_commission`（他的私人委託）、`roster_add $a`。失敗：進第二段。
+  - 「賠錢。」`id: pay` `need: money { wallet: total, min: 5000 }`；`cash −5000`、`flag private_employer_paid`，他讓女僕送你出門，事件結束。
+  - 「談。」`id: talk` 交涉 DC 19。成功：你說動他，你替他做一件事抵帳，`start_commission { type: ct_type_escort, why: '雇主的私人委託，報酬抵帳' }`（類型暫取護送）、`roster_add $a`。失敗：進第二段。
   - 「什麼都不說。」`id: silent` 效果：進第二段。
 - **第二段：留下來的一晚**。雇主說錢他不缺，他缺的是有意思的東西；他叫金章女僕把你帶到壁爐前面，自己解開了袖扣。
-  - 「照他說的做，在壁爐前由雇主主導和你做愛。」`id: obey` 效果：`fame 玻璃岸 +2`、`tendency 支配 +1`，天亮後 `move 玻璃岸`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a]] }`
-  - 「讓他覺得你更有意思。」`id: charm` 誘惑 DC 16。大成功：他把你留到早上，送你一件他的收藏，`item 一件 III 級的義體零件`、`roster_add $a`。成功：`affinity $a +3`、`cash +800`。失敗：效果同「照他說的做」。成功與大成功：`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: please, circles: [[$pc, $a]] }`
-  - 「求金章女僕。」`id: plead` 交涉 DC 16。成功：她說合約只到交貨為止，打開了沙龍的側門，`flag private_employer_angry`（雇主記住你了）、`move 玻璃岸`。失敗：她說公會不插手雇主的事，效果同「照他說的做」，`circles`：`[[$pc, $a, $c]]`。
+  - 「照他說的做，在壁爐前由雇主主導和你做愛。」`id: obey` 效果：`fame 玻璃岸 +2`、`tendency 支配 +1`，天亮後 `move { block: b_glass_shore_villas }`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a]] }`
+  - 「讓他覺得你更有意思。」`id: charm` 誘惑 DC 16。大成功：他把你留到早上，送你一件他的收藏，`item 標準晶片-300`、`roster_add $a`。成功：`affinity $a +3`、`cash +800`。失敗：效果同「照他說的做」。成功與大成功：`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: please, circles: [[$pc, $a]] }`
+  - 「求金章女僕。」`id: plead` 交涉 DC 16。成功：她說合約只到交貨為止，打開了沙龍的側門，`flag private_employer_angry`（雇主記住你了）、`move { block: b_glass_shore_villas }`。失敗：她說公會不插手雇主的事，效果同「照他說的做」，`circles`：`[[$pc, $a, $c]]`。
 
 ##### masc
 
@@ -2561,18 +2557,18 @@
 
 - **第一段：第一天，暖身**。店員把粥碗推到一邊，解開圍裙的繩子，說照顧要從服務開始，請您先張開嘴；倉儲保全守在門口。這一段只寫到她把你的頭按向她腰間為止，不進成人場景（沒有 `adult_scene`），正文寫到碰觸、按住、耳語為止。
   - 「照店員說的，張開嘴。」`id: open` 效果：`load −10`、`hp +6`（事後她用湯匙餵你一碗粥，算在照顧裡）。
-  - 「不肯張嘴。」`id: refuse` 定力 DC 16。成功：店員說我們很遺憾，把粥碗也收走了，`condition 空腹（餓：一天）`（倉庫的規矩：沒有服務就沒有餐）。失敗：倉儲保全走過來扶住你的頭，店員要你含到她滿意為止，`load −10`。
+  - 「不肯張嘴。」`id: refuse` 定力 DC 16。成功：店員說我們很遺憾，把粥碗也收走了，`condition 空腹（餓：一天）`（倉庫的規矩：沒有服務就沒有餐）。失敗：倉儲保全走過來扶住你的頭（店員要你含到她滿意為止），`load −10`。
   - 「說你要投訴。」`id: complain` 交涉 DC 19（甜心的人不吃交涉）。成功：店員的笑容停了一秒，她說會轉告料理長，進第二段時料理長先問你想怎麼做，`flag sweetheart_complaint`。失敗：她說感謝您寶貴的意見。
   - 三個選項之後都 `time +24`，進第二段。
 - **第二段：第二天，驗收**。料理長親自來了，粉紅色的廚師服上沾著糖霜，她把長柄湯杓放在床邊，說昨天的服務只是試用，今天要正式驗收，乖，張嘴。
   - 「張嘴，用嘴服侍料理長，再含住另一位，吞下去才算驗收。」`id: serve` 效果：`tendency 口與吞嚥 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $c]] }`（你用嘴服侍料理長，再含住倉儲保全，吞下去才算驗收；溺愛的口氣，湯杓只是她的指揮棒）。
-  - 「咬緊牙。」`id: clench` 定力 DC 19。成功：料理長說不乖的客人她見多了，她有的是時間，`time +24`，第三段的成人場景改成 `gate: ai`。失敗：效果同「張嘴」。
-  - 「趁送餐的推車進來時跑。」`id: run` 運動 DC 16。成功：`move （這一區）`、`hostility sweetheart +3`，`bill` 照算（她們會寄帳單來），事件結束。失敗：倉儲保全把你抱回床上，`load +8`，效果同「張嘴」。
+  - 「咬緊牙。」`id: clench` 定力 DC 19。成功：料理長說不乖的客人她見多了（她有的是時間），`time +24`，第三段的成人場景改成 `gate: ai`。失敗：效果同「張嘴」。
+  - 「趁送餐的推車進來時跑。」`id: run` 運動 DC 16。成功：`move { block: b_hive_atrium }`、`hostility sweetheart +3`，`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`（她們會寄帳單來；bill 沒寫金額；原本是「這一週固定開銷的一半」，暫定 450），事件結束。失敗：倉儲保全把你抱回床上，`load +8`，效果同「張嘴」。
   - 之後 `time +24`，進第三段。
 - **第三段：第三天，結帳**。店員拿著一張打好的帳單站在床邊，說照顧期滿了，料理長想要最後一次服務當作結帳的收尾。
-  - 「做完最後一次再走，用嘴服侍料理長，吞下去才算結帳。」`id: last` 效果：`condition 吃飽了`、`bill`、`affinity $a +2`（吞下去之後，她們灌你一碗粥，說這是離店的招待）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`
-  - 「付帳就走。」`id: pay` 效果：`condition 吃飽了`（前兩天的餘韻與離店那碗粥）、`bill`、`move （這一區）`。
-  - 「把帳單撕了。」`id: tear` 威嚇 DC 16。成功：店員說我們很遺憾，`hostility sweetheart +2`、`bill` 照算、`condition 吃飽了`。失敗：同成功，另 `flag sweetheart_debt_collector`（損失防治專員會上門）。
+  - 「做完最後一次再走，用嘴服侍料理長，吞下去才算結帳。」`id: last` 效果：`condition { id: cd_full }`、`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`、`affinity $a +2`（吞下去之後，她們灌你一碗粥，說這是離店的招待）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`
+  - 「付帳就走。」`id: pay` 效果：`condition { id: cd_full }`（前兩天的餘韻與離店那碗粥）、`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`、`move { block: b_hive_atrium }`。
+  - 「把帳單撕了。」`id: tear` 威嚇 DC 16。成功：店員說我們很遺憾，`hostility sweetheart +2`、`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`、`condition { id: cd_full }`。失敗：同成功，另 `flag sweetheart_debt_collector`（損失防治專員會上門）。
 
 ##### masc
 
@@ -2609,11 +2605,11 @@
 **開場**：你在桃子屋的員工休息室裡醒來，身上蓋著一條印著桃子的毛毯，損失防治專員坐在對面，平板上是一份寫滿條款的文件。他一邊點頭一邊說，您造成的損失已經估好了，甜心食品願意照顧您直到結清；要抵的話，附加條款有一個「口頭驗收」可以談。
 
 - **第一段：條款**。條款寫著：照顧期間的食宿由甜心食品提供，費用掛在您的帳單上（這一條只是普通的食宿，不進成人場景；兩天的粥與床鋪就是 `吃飽了` 的來源）。
-  - 「照條款走。」`id: follow` 效果：`time +48`、`condition 吃飽了`、`bill`，事件結束。
+  - 「照條款走。」`id: follow` 效果：`time +48`、`condition { id: cd_full }`、`bill { amount: 450, name: '甜心食品的照顧費', weeks: 1, pay: either }`，事件結束。
   - 「找條款裡的漏洞。」`id: loophole` 調查 DC 16。成功：你找到一條「自願協助者免收照顧費」，專員點頭，說那您要協助什麼呢，進第二段。失敗：他說每一條都經過測試，效果同「照條款走」。
   - 「問他能不能簽一條附加條款。」`id: ask` 效果：進第二段。
 - **第二段：附加條款**。專員翻到最後一頁，說附加條款的內容可以由雙方協商：照顧期間，您用嘴替他完成一次「口頭驗收」，含住、驗到他滿意、吞下去，費用全免；他把這件事說得像在簽一份客戶滿意度的訪談。
-  - 「簽。」`id: sign` 效果：`time +24`、`condition 吃飽了`（事後他遞上一杯溫熱的桃子牛奶）、`bill` 不加。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]] }`
+  - 「簽。」`id: sign` 效果：`time +24`、`condition { id: cd_full }`（事後他遞上一杯溫熱的桃子牛奶）（帳單不加）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]] }`
   - 「要他也簽一條：以後的帳單打折。」`id: discount` 交涉 DC 19。成功：`flag sweetheart_discount`（桃子屋的東西八折，一個月）；`adult_scene` 照「簽」。失敗：他說這需要上級核准，照「簽」。
   - 「不簽。」`id: decline` 效果同第一段的「照條款走」。
 
@@ -2643,21 +2639,20 @@
 - **fails_commission**：true
 - **fallback**：`df_communion_chapel_plain`：被帶到聖堂接上舊網一夜，聽了很多不是自己的聲音，沉溺上升，可能帶著潛伏的妖精的吻回來。
 - **登場**：`$a` 聖堂的潛網者（`en_whisper_diver`，女性）；`$b` 白兜帽信徒（default 是男女都有，兩到三位）；`$c` 聖堂的引渡人的化身（舊網裡）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：信徒（全是女性）；yuri：覆蓋 `$b`：信徒（全是女性）。
-- **共融的規則**：`sink +5`。**妖精的吻**：第一段的「拔線」失敗、或第二段走成人場景時，擲 30%（大失敗 60%）得到 `malware 妖精的吻（潛伏期）`（CYBERWARE 第 5 節）。
+- **共融的規則**：沉溺 +5（階段開頭的效果，併進第一段每個選項的結果；選項裡寫「改成 +2、+3」的直接寫那個數字）。**妖精的吻**：第一段的「拔線」失敗、或第二段走成人場景時，擲 30%（大失敗 60%）得到 `malware 妖精的吻（潛伏期）`（CYBERWARE 第 5 節）。
 
 ##### default
 
 **開場**：你在地下層深處一座聖堂裡醒來，四周的牆上貼滿了寫著波形的紙，幾十條線從天花板垂下來，接在跪著的信徒們的後頸上。你的後頸也接著一條，線的另一頭消失在祭壇後面，那裡傳來很多人一起呼吸的聲音。
 
-- **共融**：`sink +5`。
 - **第一段：接上**。聖堂的潛網者跪在你身邊，捧著她的甲板，說你在外面太吵了，在這裡可以安靜下來。
-  - 「放下防備，聽線那頭的聲音。」`id: listen` 效果：`load +10`，你聽見一段不是自己的記憶，`memory 聖堂的聲音`，進第二段。
-  - 「抵抗。」`id: resist` 定力 DC 19。大成功：`sink` 改成 +2，你在線上看到了聖堂甲板的位置，`flag chapel_deck_location`，進第二段。成功：`sink` 改成 +3，進第二段。失敗：`load +15`，進第二段。
-  - 「拔線。」`id: unplug` 介面 DC 16。成功：線斷了，你在信徒們的嘆息聲中站起來，`sink` 改成 +2、`hostility whisper +2`、`move 地下層`，事件結束。失敗：拔到一半，舊網裡的東西沿著線湧上來，擲妖精的吻，`load +12`，進第二段。
+  - 「放下防備，聽線那頭的聲音。」`id: listen` 效果：`sink +5`、`load +10`，（你聽見一段不是自己的記憶）`memory 聖堂的聲音`，進第二段。
+  - 「抵抗。」`id: resist` 定力 DC 19。大成功：`sink +2`，你在線上看到了聖堂甲板的位置，`flag chapel_deck_location`，進第二段。成功：`sink +3`，進第二段。失敗：`sink +5`、`load +15`，進第二段。
+  - 「拔線。」`id: unplug` 介面 DC 16。成功：線斷了，你在信徒們的嘆息聲中站起來，`sink +2`、`hostility whisper +2`、`move { block: b_under_sanctum_front }`，事件結束。失敗：`sink +5`、拔到一半，舊網裡的東西沿著線湧上來，`malware { pool: lure, chance: 0.3 }`（擲妖精的吻：30%，大失敗 60%，大失敗的 60% 沒有分開寫；惡意韌體目錄沒有妖精的吻，近似成誘餌池，暫定），`load +12`，進第二段。
 - **第二段：大家**。線那頭的呼吸聲越來越近，跪在你兩邊的信徒靠過來，把手放在你的身上；潛網者說在舊網裡大家是一起的，你感覺到的他們也感覺得到。
-  - 「融進去，在舊網裡被信徒們從四面用手與口愛撫並插入，感載相連。」`id: merge` 效果：擲妖精的吻、`tendency 群與融合 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`（場景發生在舊網裡，所有人的感載相連）。
-  - 「只聽，不碰。」`id: only_listen` 定力 DC 16。成功：你在線上待到天亮，`sink +1`，`move 地下層`。失敗：效果同「融進去」。
-  - 「找出線那頭的人。」`id: find` 介面 DC 19。成功：你在舊網裡看見引渡人的化身，她對你點頭，說你下次可以自己來，`flag whisper_ferryman_met`、`move 地下層`。失敗：你被她牽住了手，效果同「融進去」，`circles`：`[[$pc, $c, $b]]`。
+  - 「融進去，在舊網裡被信徒們從四面用手與口愛撫並插入，感載相連。」`id: merge` 效果：`malware { pool: lure, chance: 0.3 }`（擲妖精的吻）、`tendency 群與融合`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`（場景發生在舊網裡，所有人的感載相連）。
+  - 「只聽，不碰。」`id: only_listen` 定力 DC 16。成功：你在線上待到天亮，`sink +1`，`move { block: b_under_sanctum_front }`。失敗：效果同「融進去」。
+  - 「找出線那頭的人。」`id: find` 介面 DC 19。成功：你在舊網裡看見引渡人的化身，她對你點頭，說你下次可以自己來，`flag whisper_ferryman_met`、`move { block: b_under_sanctum_front }`。失敗：你被她牽住了手，效果同「融進去」，`circles`：`[[$pc, $c, $b]]`。
 
 ##### masc
 
@@ -2685,21 +2680,20 @@
 - **fails_commission**：true
 - **fallback**：`df_communion_reef_plain`：你的化身被引渡人帶到舊網的渡口，聽完一段很長的歌才放你斷線；沉溺上升，可能帶回妖精的吻。
 - **登場**：`$a` 聖堂的引渡人（`en_whisper_ferryman`）；`$b` 信徒的化身（`en_whisper_avatar`，照她聽見的流竄 AI 打扮，有的多長了幾隻手）；`$c`（default）聽見者的化身，男性的身形。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$c`：聽見者的化身（女性的身形）；yuri：覆蓋 `$c`：聽見者的化身（女性的身形）。
-- **共融的規則**：同 `df_communion_chapel`。這一筆發生在內海，主角的身體留在原地；隊友在現實醒著時，可以在第一段之後把人拔出來（`flag rescue_window`）。
+- **共融的規則**：同 `df_communion_chapel`（階段開頭的沉溺 +5 併進第一段每個選項的結果）。這一筆發生在內海，主角的身體留在原地；隊友在現實醒著時，可以在第一段之後把人拔出來（`flag rescue_window`）。
 
 ##### default
 
 **開場**：你的化身倒在暗礁的一處節點上，節點的地面一直滲出淡粉色的光，引渡人比所有人都高出一倍，她彎下腰，把你的化身抱起來。遠處是一座沒有對岸的渡口，渡口的水是一片很慢的波形。
 
-- **共融**：`sink +5`。
 - **第一段：上船**。引渡人說舊網那邊有很多人在等你，他們想認識你。
-  - 「讓她帶你過去。」`id: cross` 效果：`load +8`，進第二段。
-  - 「斷線。」`id: disconnect` 介面 DC 19（暗礁的深處，DC 已經 +2）。成功：你在上船前斷開，`sink` 改成 +2，身體在原地醒來，頭痛了四小時，事件結束。失敗：閃斷了一下又被拉回來，擲妖精的吻，進第二段。
-  - 「問她要帶你去哪裡。」`id: ask` 調查 DC 13。成功：她說去大潮崩以前的網，那裡有你會想見的人，`flag old_net_hint`。失敗：她只是哼歌。兩者都進第二段。
+  - 「讓她帶你過去。」`id: cross` 效果：`sink +5`、`load +8`，進第二段。
+  - 「斷線。」`id: disconnect` 介面 DC 19（暗礁的深處，DC 已經 +2）。成功：你在上船前斷開，`sink +2`，身體在原地醒來，頭痛了四小時，事件結束。失敗：`sink +5`、閃斷了一下又被拉回來，`malware { pool: lure, chance: 0.3 }`（擲妖精的吻；惡意韌體目錄沒有妖精的吻，近似成誘餌池，暫定），進第二段。
+  - 「問她要帶你去哪裡。」`id: ask` 調查 DC 13。成功：`sink +5`、她說去大潮崩以前的網，那裡有你會想見的人，`flag old_net_hint`。失敗：`sink +5`、她只是哼歌。兩者都進第二段。
 - **第二段：對岸**。船停在一片沒有邊的光裡，信徒的化身從四面八方伸出手來，有的多長了幾隻，輕輕纏住你的化身；引渡人把你放下，說這裡沒有人會傷害你。
-  - 「讓她們纏住你的化身，被多隻手輪流愛撫並插入。」`id: wrap` 效果：擲妖精的吻、`tendency 觸手 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b, $c]] }`
+  - 「讓她們纏住你的化身，被多隻手輪流愛撫並插入。」`id: wrap` 效果：`malware { pool: lure, chance: 0.3 }`（擲妖精的吻）、`tendency 觸手`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b, $c]] }`
   - 「只讓引渡人碰你，被她用手與口愛撫並插入。」`id: ferryman` 誘惑 DC 16。成功：她把其他人揮開，`affinity $a +3`、`tendency 溺愛 +1`；`adult_scene`：`{ when: success, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`。失敗：效果同「讓她們纏住」。
-  - 「等隊友。」`id: team` need：`flag rescue_window`。定力 DC 16。成功：隊友在現實拔掉你的線，`sink` 改成 +3，事件結束。失敗：效果同「讓她們纏住」。
+  - 「等隊友。」`id: team` `need: flag rescue_window`、定力 DC 16｜成功：隊友在現實拔掉你的線，`sink +3`，事件結束。失敗：效果同「讓她們纏住」。
 
 ##### masc
 
@@ -2735,12 +2729,12 @@
 
 - **第一段：醒來**。圍著你的人看見你睜開眼睛，都笑了，有人鼓掌。
   - 「讓他們抱著。」`id: hold` 效果：`sink +4`、`afterglow +1`，進第二段。
-  - 「慢慢掙開。」`id: break` 定力 DC 16。成功：`sink +3`，他們讓開一條路，說你隨時可以回來，`move （這一區）`，事件結束。失敗：`sink +4`，他們以為你在撒嬌，抱得更緊，進第二段。
+  - 「慢慢掙開。」`id: break` 定力 DC 16。成功：`sink +3`，他們讓開一條路，說你隨時可以回來，`move { block: b_kabuki42_lower }`，事件結束。失敗：`sink +4`，他們以為你在撒嬌，抱得更緊，進第二段。
   - 「問他們是誰。」`id: who` 交涉 DC 13。成功：他們一個一個說了自己的名字和出事那天的事，`memory 地下道的溺感者`、`flag drowned_names`（獵溺的委託裡，你認得出這些人）。失敗：他們只說「我們」。兩者都 `sink +3`，進第二段。
 - **第二段：分給你**。溺感的聖者從地下道的另一頭走過來，身後牽著她衣角的人跟著她坐下；她後頸的橋上接著好幾條線，她拿起其中一條，說這一條是給你的。
   - 「接上聖者給你的線，和她與其他人共享感覺並做愛。」`id: link` 效果：`sink +6`、`tendency 群與融合 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`（每個人的餘韻在場景裡互相分）。
   - 「讓她抱，不接線，只讓她用手愛撫你。」`id: hug` 定力 DC 19。成功：`sink +4`、`tendency 溺愛 +1`；`adult_scene`：`{ when: success, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`。失敗：效果同「接上」。
-  - 「把鎮溺隊叫來。」`id: call` need：終端機還在身上。效果：`sink +3`、`district_state （這一區） 鎮溺隊巡查 1 天`、`time +2`；擲鎮溺隊到場，到場就改走 `quarantine`。溺感者們沒有怪你，只是看著你。
+  - 「把鎮溺隊叫來。」`id: call` `sink +3`、`district_state { state: sink_sweep, days: 1 }`（這一區的鎮溺隊清查；原本「終端機還在身上」的 need 沒有對應的條件，近似成一律出現，暫定）、`time +2`；擲鎮溺隊到場，到場就改走 `quarantine`。溺感者們沒有怪你，只是看著你。
 
 ##### masc
 
@@ -2777,12 +2771,12 @@
 
 - **第一段：第一首**。
   - 「聽完。」`id: listen` 效果：`sink +3`、`load +8`，進第二段。
-  - 「捂住耳朵。」`id: ears` 定力 DC 16。成功：`sink +3`，你摸著椅背走到出口，`move （這一區）`，事件結束。失敗：歌聲直接從橋進來，`sink +4`，進第二段。
+  - 「捂住耳朵。」`id: ears` 定力 DC 16。成功：`sink +3`，你摸著椅背走到出口，`move { block: b_sakuramachi_theater }`，事件結束。失敗：（歌聲直接從橋進來）`sink +4`，進第二段。
   - 「唱回去。」`id: sing` 表演 DC 16。大成功：你的聲音把她的歌接成一首合唱，她停下來對你鞠躬，`sink +3`、`memory $a 合唱`、`roster_add $a`（只在之後她被鎮溺隊治好時才成立），事件結束。成功：她很高興，叫你上台，進第二段。失敗：你的聲音混進她的歌裡，`sink +4`，進第二段。
 - **第二段：上台**。歌姬向你伸出手，觀眾席上的人睜開眼睛，一起看著你，有人站起來走向舞台。
   - 「上台，在觀眾面前被歌姬與走上台的人輪流做愛。」`id: stage` 效果：`sink +5`、`tendency 聲音 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a], [$pc, $b]] }`（舞台上的燈一直亮著，觀眾席的人也在場景裡）。
   - 「只讓歌姬一個人和你做愛。」`id: singer_only` 誘惑 DC 16。成功：她叫觀眾們坐回去，`sink +4`；`adult_scene`：`{ when: success, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`。失敗：效果同「上台」。
-  - 「關掉舞台的燈。」`id: lights` 機械 DC 13。成功：燈滅了，歌停了，觀眾們在黑暗裡嘆氣，你趁機離開，`sink +3`、`move （這一區）`。失敗：效果同「上台」。
+  - 「關掉舞台的燈。」`id: lights` 機械 DC 13。成功：燈滅了，歌停了，觀眾們在黑暗裡嘆氣，你趁機離開，`sink +3`、`move { block: b_sakuramachi_theater }`。失敗：效果同「上台」。
 
 ##### masc
 
@@ -2816,13 +2810,13 @@
 **開場**：你最後記得的是一隻毛茸茸的圓手套蓋在你的臉上，氣球的線擦過你的耳朵。四周很暗，你被抱著走，抱著你的東西每走一步，身體裡的棉花就沙沙地響。
 
 - **第一段：黑暗**。
-  - 「掙扎。」`id: struggle` 運動 DC 22。大成功：你從它的手臂裡滑下來，摔在一條地下道的地上，四周沒有人，只有一顆氣球卡在天花板上；`time +6`，跳過第二段，事件結束，`flag mascot_escaped`。成功：你掙扎了很久，它一直沒有停；`time` 只擲三天到一週。失敗：它把你抱得更好。大失敗：同失敗。
+  - 「掙扎。」`id: struggle` 運動 DC 22。大成功：你從它的手臂裡滑下來，摔在一條地下道的地上，四周沒有人，只有一顆氣球卡在天花板上；`time +6`，跳過第二段，事件結束，`flag mascot_escaped`。成功：你掙扎了很久，它一直沒有停；`time +120`（原本擲三天到一週，近似成五天；暫定）。失敗：它把你抱得更好。大失敗：同失敗。
   - 「記住路。」`id: route` 街頭直覺 DC 19。成功：你數著轉彎與台階，`flag mascot_route`（吉祥物線的某一個階段可以直接找到那個地方）。失敗：轉彎太多，你數亂了。
   - 「不動。」`id: still` 效果：你聽見它在哼一首歌，旋律是某間店的廣告曲，`memory 吉祥物的歌`。
 - **第二段：回來**。你醒在一個街角，天在下小雨，手上牽著一顆氣球，衣服是乾淨的，口袋裡的東西一件也沒少。路過的人看了你一眼，說你不見了好幾天。
   - 「看看身上。」`id: look` 調查 DC 16。成功：你在衣領的內側找到一段用黑線縫上去的標籤，上面寫著一個店名，`flag mascot_tag`。失敗：你什麼也沒找到，只覺得少了什麼。
   - 「放開氣球。」`id: release` 效果：氣球飛走了，你一直看到它不見；`condition 分神（恍神：一天）`。
-  - 「把氣球帶回家。」`id: home` 效果：`item 一顆氣球`（不會消氣；家園裡多一樣東西，家園事件的吉祥物目擊機率上升）。
+  - 「把氣球帶回家。」`id: home` 效果：`flag mascot_balloon_home`（原本是一顆氣球的物品，ITEMS 沒有，近似成旗標；不會消氣，家園事件的吉祥物目擊機率上升）。
 
 ##### masc
 
@@ -2854,13 +2848,13 @@
 **開場**：你最後記得的是熊的頭慢慢歪向一邊，歪到一個脖子做不到的角度，然後它彎下腰，把褪色的紅領結解下來，繫在你的手腕上。之後它牽著你走，你的腳一直在動，卻感覺不到地面。
 
 - **第一段：牽著走**。
-  - 「把領結扯掉。」`id: untie` 格鬥 DC 22。大成功：領結斷了，熊停下來，歪著頭看你很久，然後自己走掉了；`time +12`，事件結束，`item 一截紅領結`。成功：領結鬆了一點，你能控制自己的腳了；`time` 只擲三天到一週。失敗：領結扯不動。大失敗：同失敗。
+  - 「把領結扯掉。」`id: untie` 格鬥 DC 22。大成功：領結斷了，熊停下來，歪著頭看你很久，然後自己走掉了；`time +12`，事件結束，`flag mascot_bow_tie`（原本是一截紅領結的物品，ITEMS 沒有，近似成旗標）。成功：領結鬆了一點，你能控制自己的腳了；`time +120`（原本擲三天到一週，近似成五天；暫定）。失敗：領結扯不動。大失敗：同失敗。
   - 「跟它說話。」`id: talk` 交涉 DC 22（吉祥物不能交涉，這一擲只看它有沒有反應）。成功：它停下來，舉起手，對你揮了一下，`memory 熊揮手`。失敗：它沒有反應。
   - 「打開錄影義體。」`id: record` need：錄影義體或攝影臂。效果：`flag mascot_record`（你回來後在紀錄裡找到這一段：畫面全黑，聲音是很多人在遠處拍手）。
 - **第二段：回來**。你醒在出事的地方，委託的現場已經被清空，熊站過的地方留著一顆紅色的氣球，你的手腕上有一圈很淡的印子，形狀是一個蝴蝶結。
   - 「聽那一段錄音。」`id: listen` 調查 DC 16。成功：你聽出拍手的聲音裡有一個人在念店名，`flag mascot_shopname`。失敗：你聽了三遍，只聽見拍手。
   - 「刪掉那一段。」`id: delete` 效果：`flag mascot_record` 消掉；`condition 分神（恍神：一天）`。
-  - 「去找蜜糖會領懸賞的情報。」`id: ask` 效果：`move 四十二番街`、`favor honey +1`，糖罐的保鑣長替你倒了一杯酒，說你是第一個回來還記得領結的人。
+  - 「去找蜜糖會領懸賞的情報。」`id: ask` 效果：`move { block: b_kabuki42_mid_south }`、`favor honey +1`，糖罐的保鑣長替你倒了一杯酒，說你是第一個回來還記得領結的人。
 
 ##### masc
 

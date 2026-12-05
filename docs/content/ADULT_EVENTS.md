@@ -38,7 +38,7 @@
 - **開場**：一個提著便利商店塑膠袋的人在紅綠燈下停住腳，盯著你的臉看了三秒，又低頭看他手機裡的一張截圖。他走過來小聲說他買過你的帶子，問你今晚有沒有空。
 - **選項**：
   1. 和他合照、簽名，然後走人（表演 13）。大成功：豔名 +3、現金 +80（他硬塞的打賞）；成功：豔名 +2；失敗：他跟著你走了一整條街，時間 +1；大失敗：他偷拍的照片流到帶子街，豔名 +3、旗標 `leaked_snap`。
-  2. 問他在哪裡買到那捲帶子（街頭直覺 13）。成功：一則傳聞（誰在轉賣你的帶子），旗標 `tape_reseller`；失敗：他以為你在調情，`$a` 的親密度 +2、`chain { event: ev_ad_recog_fan }`（整件再來一次，近似原本的「再問一次」；只連一層，最多重來一次；AUDIT-events E23）。
+  2. 問他在哪裡買到那捲帶子（街頭直覺 13）。成功：一則傳聞（誰在轉賣你的帶子），旗標 `tape_reseller`；失敗：他以為你在調情，`$a` 的親密度 +2（原本是整件再來一次的 chain 指向自己；事件只能連一層，近似成不再來一次，暫定；AUDIT-events E23）。
   3. 答應他（誘惑 10）。大成功：現金 +200、豔名 +2、`roster_add { who: $a }`；成功：豔名 +2、`$a` 的親密度 +5；失敗：他臨陣退縮，跑掉了；大失敗：他帶了朋友來，`event_seed { id: ev_ad_recog_honey_sister }`（那一件的「三個人」版本放回候選；一個選項不能同時有指示與成人場景）。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
 - **版本**：選項 3：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [female, futa] } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 3 在有新增這個 role 的版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：對象的性別照第 5 條改抽。
@@ -118,8 +118,8 @@
 - **選項**：
   1. 說你沒興趣（定力 10）。成功：沒事；失敗：她把名片留在你手裡，旗標 `eden_scouted`，七天內再出現一次。
   2. 談條件，先看合約（調查 16）。大成功：伊甸園敵對值 +2、旗標 `eden_contract_clause`（你找到合約裡把那份權限轉成管理級的那一條，之後可以賣給蜜糖會）；成功：知道那份合約有問題；失敗：看不出來。
-  3. 只答應做一晚試工（交涉 13）。成功：現金 +500、四十二番街豔名 +3、伊甸園好感 +2、`move { block: b_kabuki42_upper }`（到琉璃宮）、旗標 `ruri_trial`（算在琉璃宮工作，之後可以抽到 `ev_ad_venue_ruri_regular`）；失敗：試工的條件被改成戴晶片，`chain { event: ev_ad_venue_hanmu_chip_glitch }`（照人偶晶片的規則走）。
-  4. 簽下伊甸園的契約（`need: content_on { tag: contract_dom }`）：伊甸園好感 +5、現金 +3000、`contract_sign { holder: eden, type: debt }`（主角成為伊甸園的契約人，那份權限是管理級）、`order { order_kind: work }`（今晚去上班）、旗標 `bound_eden`。
+  3. 只答應做一晚試工（交涉 13）。成功：現金 +500、四十二番街豔名 +3、伊甸園好感 +2、`move { block: b_kabuki42_upper }`（到琉璃宮）、旗標 `ruri_trial`（算在琉璃宮工作，之後可以抽到 `ev_ad_venue_ruri_regular`）；失敗：試工的條件被改成戴晶片，`event_seed { id: ev_ad_venue_hanmu_chip_glitch }`（原本是 chain，但那一件自己還有 chain，事件只能連一層；近似成放回候選，照人偶晶片的規則走，暫定）。
+  4. 簽下伊甸園的契約（`need: content_on { tag: contract_dom }`）：伊甸園好感 +5、現金 +3000、`contract_sign { holder: eden, type: debt, debt: 3000 }`（主角成為伊甸園的契約人，那份權限是管理級）、`order { order_kind: work }`（今晚去上班）、旗標 `bound_eden`。
 - **篩選**：選項 4 帶 `contract_dom`，關掉時那一個選項不出現，改成「簽一份普通的工作合約」：每週一班、收入照工作算（伊甸園好感 +2，`contract_dom` 關掉時才看得到的另一個選項，寫法同 EVENTS 2.2 節的 `not content_on`；選項已經四個，這一支併在篩選裡，見 DOC-EV4 的 BP）。
 
 ### 熔爐的口哨（`ev_ad_recog_chrome_whistle`）
@@ -788,7 +788,7 @@
 - **登場**：$a 藥頭（男娘，蜜糖會的邊緣人）。
 - **開場**：你已經兩天睡不好，手指一直在抖，喉嚨乾得喝多少水都沒用。鏽梯的轉角站著一個塗著亮粉眼影的男娘，他手上的小瓶子和你上次買的是同一個牌子，他說今天手頭緊的人可以用身體付。
 - **選項**：
-  1. 付錢買（付現金 80）：`drug { id: drug_honey }`（戒斷暫停、成癮照加）。
+  1. 付錢買（付現金 80）：`item { id: drug_honey, qty: 1 }`（原本是立刻服一劑、戒斷暫停、成癮照加；drug_honey 在物品表裡沒有 drug 欄位，不能用 drug 效果，近似成買一瓶，暫定）。
   2. 不買，去糖罐的互助診所（定力 13）。成功：蜜糖會好感 +2、`condition { id: cd_suppressant, days: 7 }`（戒斷的效果減半一週）；失敗：你在半路又折回來，`chain { event: ev_ad_drug_honey_withdrawal_back }`（接「又折回來」）。
   3. 用身體付，讓他把你按在牆上做愛（誘惑 13）。成功：`item { id: drug_honey, qty: 1 }`（一瓶蜜）、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'public' }`
   4. 搶走（格鬥 13）。成功：`item { id: drug_honey, qty: 1 }`、蜜糖會敵對值 +2；失敗：他的朋友從樓梯上下來，`fight { faction: honey, ranks: [minion] }`。
@@ -802,7 +802,7 @@
 - **登場**：不重寫 cast：沿用 `ev_ad_drug_honey_withdrawal` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 藥頭（男娘，蜜糖會的邊緣人）。
 - **開場**：你走到糖罐的路口又停下來，手還在抖。等你回過神，已經站回鏽梯的轉角，他看到你，笑了一下。
 - **選項**：
-  1. 付錢買（付現金 80）：`drug { id: drug_honey }`（戒斷暫停、成癮照加）。
+  1. 付錢買（付現金 80）：`item { id: drug_honey, qty: 1 }`（原本是立刻服一劑、戒斷暫停、成癮照加；近似成買一瓶，同上一件，暫定）。
   2. 用身體付，讓他把你按在牆上做愛（誘惑 13）。成功：`item { id: drug_honey, qty: 1 }`（一瓶蜜）、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'public' }`
 - **版本**：選項 2：男性主角（masc）：照常（藥頭本來就是男娘）。
 - **篩選**：`femboy_partner` 關掉時 $a 改成女性藥頭。
@@ -918,7 +918,7 @@
   1. 跟他說你不是（交涉 10）。成功：他道歉走開；失敗：他以為你在抬價，加了一張鈔票。
   2. 開一個價（交涉 13）。大成功：現金 +400；成功：現金 +250；失敗：現金 +120；大失敗：事後他說要先去領錢，再也沒回來，時間 +2。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 把他介紹給半夢（街頭直覺 13）。成功：夢露的親密度 +2、現金 +50（介紹費）；失敗：他嫌麻煩走了。
-- **版本**：選項 2：男性主角（masc）：$a 改成女性客人。百合（yuri）：$a 改成女性客人。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, wealth: 2～3 } }`；yuri：覆蓋 `$a: { gen: { gender: female, wealth: 2～3 } }`。
+- **版本**：選項 2：男性主角（masc）：$a 改成女性客人。百合（yuri）：$a 改成女性客人。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, wealth_min: 2 } }`；yuri：覆蓋 `$a: { gen: { gender: female, wealth_min: 2 } }`。
 - **篩選**：夜課的「今晚的客人」穿歡場風格時選項 2 的現金 +15%。`tendency:歡場` 相合時權重加成。蜜糖會好感 20 以下時，選項 2 之後有 20% `chain` 到蜜糖會的人來問你是哪一家的（交涉 13，失敗 honey 敵對值 +2）。
 
 ### 口袋裡的 App（`ev_ad_out_remote_vibe`）
@@ -1644,7 +1644,7 @@
   1. 照規矩擺姿勢，讓瑪姬畫（表演 13）。大成功：現金 +400、`$a` 的親密度 +3、旗標 `nose_art_nude`（那架機會帶著你的樣子飛過前進基地）；成功：現金 +300；失敗：現金 +150，瑪姬說你太緊張，畫出來的線條是硬的。
   2. 讓機師走近一點看（誘惑 13）。成功：現金 +300、`$a` 的親密度 +5、`owed_to_pc { who: $a, size: small, note: '前進基地的換班時間表' }`；失敗：她看完就走，現金 +150。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: worker, goal: none, circles: [[$pc, $a]], start_position: 面對面, place_kind: 'private' }`
   3. 先講好只准畫、不准拍（交涉 13）。成功：這張畫不會外流，`chain { event: ev_ad_am_nose_art_pose }`（接「只准畫」）；失敗：她還是偷拍了一張，旗標 `nose_art_leak`、這一區豔名 +2（原本三天後才漲，改成當下）。
-- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性機師。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2：新增 role `$b` 給選項 2 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`（女性機師）；yuri：新增 `$b: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`。 選項 2 在有新增這個 role 的版本讀 `$b`：選項 2 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
+- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性機師。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2：新增 role `$b` 給選項 2 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: female, occupation: 星旗的上尉機師, wealth_min: 3 } }`（女性機師）；yuri：新增 `$b: { gen: { gender: female, occupation: 星旗的上尉機師, wealth_min: 3 } }`。 選項 2 在有新增這個 role 的版本讀 `$b`：選項 2 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：選項 1、2 帶 `tendency:暴露`；選項 2 另帶 `tendency:畫報系`。
 
 ### 只准畫（`ev_ad_am_nose_art_pose`）
