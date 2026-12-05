@@ -18,7 +18,7 @@ function close() { if (props.locked) return; emit('close'); ui.close(props.entry
 <template>
   <div class="overlay" :class="{ stacked }" @mousedown.self="close">
     <section ref="box" class="dlg cut" :class="size" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
-      <header class="hd">
+      <header class="hd" data-judge-free>
         <button v-if="!locked" type="button" class="back" aria-label="返回" @click="close">←<span> 返回</span></button>
         <div class="tt"><b>{{ title }}</b><small v-if="sub">{{ sub }}</small></div>
         <div class="extra"><slot name="header" /></div>

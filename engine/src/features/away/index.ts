@@ -66,7 +66,7 @@ export const awayFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
     // 派工、叫回來：整理人手，不寫正文、不算一樓（M7-quiet-moves-2）
-    for (const action of [ASSIGN_ACTION, RECALL_ACTION]) k.chainRoutes.route({ action, chain: 'rest_short', owner: OWNER })
+    for (const action of [ASSIGN_ACTION, RECALL_ACTION]) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: JOB_KIND, owner: OWNER, overridable: true, validate: jobProblems })
     // 內建的五筆派工登記進 k.content（契約的 hasEntry 認得內建的；資料裡同 id 整筆取代，載入的先後不影響）

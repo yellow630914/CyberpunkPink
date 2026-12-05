@@ -354,7 +354,7 @@ export const creationFeature: Feature = {
   id: 'creation',
   install(k) {
     // 建角之後改私處：設定頁的編輯，不寫正文、不算一樓（M7-quiet-moves）
-    k.chainRoutes.route({ action: PRIVATE_ACTION, chain: 'rest_short', owner: 'creation' })
+    k.chainRoutes.route({ action: PRIVATE_ACTION, chain: 'daily', owner: 'creation' })
     k.content.defineKind<LifepathEntry>({ kind: LIFEPATH_KIND, owner: 'creation', validate: entryProblems, refs: lifepathRefs })
     // 身體細節的條件 look_body 與效果 body_step（M6-body；creation 是 actor.ext.profile 的主人）
     installBody(k)

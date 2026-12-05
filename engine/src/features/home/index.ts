@@ -183,11 +183,11 @@ export const homeFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
 
-    // 進門、出門不寫正文、不算一樓（走 rest_short，先例同喘口氣；M7-quiet-moves）：家裡的事（睡一覺、住戶、居家事件）各自有自己的報告
-    k.chainRoutes.route({ action: 'home.enter', chain: 'rest_short', owner: OWNER })
-    k.chainRoutes.route({ action: 'home.exit', chain: 'rest_short', owner: OWNER })
+    // 進門、出門不寫正文、不算一樓（走日常 daily，先例同喘口氣；M7-quiet-moves、dev/adr/0033）：家裡的事（睡一覺、住戶、居家事件）各自有自己的報告
+    k.chainRoutes.route({ action: 'home.enter', chain: 'daily', owner: OWNER })
+    k.chainRoutes.route({ action: 'home.exit', chain: 'daily', owner: OWNER })
     // 補繳、改裝、指定店長：記帳與設定，不寫正文、不算一樓（M7-quiet-moves-2）。租、搬、買斷、開店關店、帶人回來等照舊寫
-    for (const action of ['home.arrears', 'home.mod', MANAGER_ACTION]) k.chainRoutes.route({ action, chain: 'rest_short', owner: OWNER })
+    for (const action of ['home.arrears', 'home.mod', MANAGER_ACTION]) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
 
     k.content.defineKind<ResidenceEntry>({
       kind: RESIDENCE_KIND, owner: OWNER,

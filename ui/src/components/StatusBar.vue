@@ -44,7 +44,7 @@ function undoStep() {
 </script>
 
 <template>
-  <header class="status" :class="{ back }">
+  <header class="status" :class="{ back }" data-judge-free>
     <button v-if="back" type="button" class="btn sm" @click="router.push(inGame ? '/' : '/title')">{{ inGame ? '← 主畫面' : '← 標題' }}</button>
     <div v-else class="logo"><Logo /><span class="hide-m">CYBERPUNK PINK</span></div>
     <b v-if="title" class="ttl">{{ title }}</b>

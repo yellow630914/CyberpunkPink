@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import type { StepStatus } from '@engine/src'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
+import { judgingScrollKey } from '../lib/engineView'
 
 /**
  * 判定卡（M7-live-text；AI_TASKS 2.9 節）：最新一條鏈還在決定結果（判定中）或停在半路時，放在日誌最新的那一頭（下一則紀錄會出現的地方）。
@@ -22,7 +23,7 @@ const card = ref<HTMLElement | null>(null)
 const think = ref<HTMLElement | null>(null)
 const reduced = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 let pinned = true
-watch(() => (view.value ? `${view.value.status}|${view.value.current ?? ''}|${view.value.failed ?? ''}` : ''), async (k, old) => {
+watch(() => judgingScrollKey(view.value), async (k, old) => {
   if (!k || k === old) return
   if (!old) pinned = true // 新的一次判定：思考框重新跟著捲到底
   await nextTick()
@@ -55,7 +56,7 @@ function cancel(): void {
 </script>
 
 <template>
-  <article v-if="view" ref="card" class="judging" :class="view.status" data-judging aria-live="polite">
+  <article v-if="view" ref="card" class="judging" :class="view.status" data-judging data-judge-free aria-live="polite">
     <header class="hd">
       <span class="badge">{{ view.status === 'running' ? '判定中' : '停在半路' }}</span>
       <b class="title" data-judging-title>{{ view.title }}</b>

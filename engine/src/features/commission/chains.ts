@@ -1,5 +1,5 @@
 // L6 commission 的任務鏈接縫（M7-chains-a；dev/adr/0029 第一、二節；AI_TASKS 3.18 節）。
-//   路由：commission.* → gig_stage（階段）；commission.finish／failed → gig_end（結束：算關係、寫正文 gig）；commission.breathe → rest_short（階段之間的喘口氣：不寫、不算一樓）。
+//   路由：commission.* → gig_stage（階段）；commission.finish／failed → gig_end（結束：算關係、寫正文 gig）；commission.breathe → daily（日常：階段之間的喘口氣不寫、不算一樓）。
 //   掛點 relate.cast：commission.finish／failed 時，回副本裡輔助面去過的人（run.aux.log 每一筆的 people，去掉主角）。
 // 暫定（M7-chains-a 第四節）：人選只算輔助面去過的人；不含委託人（employer 是勢力的 id，不是角色）。
 // 補一個工單沒寫的：commission.failed 套用時副本已經回到入口（狀態裡沒有 run），輔助面的紀錄在失敗的記號 result.aux_log 裡（resultOf 帶進去的），
@@ -26,7 +26,7 @@ export function installChains(k: Kernel, owner: string): void {
   // 完整的優先於前綴
   k.chainRoutes.route({ action: FINISH, chain: 'gig_end', owner })
   k.chainRoutes.route({ action: FAILED, chain: 'gig_end', owner })
-  k.chainRoutes.route({ action: 'commission.breathe', chain: 'rest_short', owner })
+  k.chainRoutes.route({ action: 'commission.breathe', chain: 'daily', owner })
   k.chainRoutes.route({ action: 'commission.*', chain: 'gig_stage', owner })
 
   k.hooks.on('relate.cast', owner, (q) => {

@@ -3,7 +3,7 @@
 //   （進不進場景）→（算關係）→（寫正文）→（潤色）→ 套用
 //
 // 功能用純函式算好結算（報告草稿），交給 Game.commitNarrated；外殼照核心的路由表（k.chainRoutes，功能登記「我的哪一種報告走哪一條」）挑一條：
-//   移動 move、交易 trade、喘口氣 rest_short、睡一覺 rest_long、事件的選項 event、輿論戰的一步 pr_round、輿論戰結束 pr_end、
+//   移動 move、交易 trade、日常 daily（喘口氣與所有日常小動作）、睡一覺 rest_long、事件的選項 event、輿論戰的一步 pr_round、輿論戰結束 pr_end、
 //   接委託 commission_accept、委託的一個階段 gig_stage、委託結束 gig_end、收播 stream_end、打工的一班 work_shift。
 // 沒登記的照舊走通用的 narrated（narrated.ts）。每一條只是這幾個可選步驟的組合，草稿原樣套用：
 //   - 進不進場景（scene_gate）：草稿的 launch 帶 gate: ai 的場景才跑（hasAiGate），答案換進 launch（和 narrated_gate 同一套）；
@@ -183,6 +183,12 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
 }
 
 /**
+ * 改過名字的草稿鏈：舊 id → 新 id（dev/adr/0033）。只拿來在功能登記到舊 id 時給一句好懂的錯（Game 建遊戲時檢查路由），不當別名：
+ * 路由表、AI 工坊的「用在哪」、新的任務鏈紀錄都只有新 id；舊存檔的任務鏈紀錄（state.chains 的 detail.chain）照原樣留著，只是紀錄。
+ */
+export const RENAMED_CHAINS: Readonly<Record<string, string>> = { rest_short: 'daily' }
+
+/**
  * AI_TASKS 第 3 節那幾條草稿鏈（dev/adr/0029 第三節）。功能用 k.chainRoutes.route 把自己的報告接過來（dev/work/M7-chains-a.md）。
  * 暫定的地方（等使用者；dev/work/M7-chains.md）：喘口氣與輿論戰的一步不寫正文、也不算一樓；移動只在走進新的地方時寫；接委託的正文只有中間人的開場（散文槽）。
  */
@@ -191,8 +197,9 @@ export const DRAFT_CHAIN_SPECS: readonly DraftChainSpec[] = [
   { chain: 'move', name: '移動', code: 'move', text: {}, writes: entersNewPlace },
   // 3.3 交易：短篇；設定 trade_text 可以關掉，只留一行紀錄
   { chain: 'trade', name: '交易', code: 'trade', text: {}, textSetting: 'trade_text' },
-  // 3.4 喘口氣：不寫正文，只留一行紀錄
-  { chain: 'rest_short', name: '喘口氣', code: 'rest', text: false },
+  // 3.4 日常：喘口氣與所有日常小動作（進出家門、設定、記帳、整理委託板……；AI_TASKS 3.24 節）。不叫 AI、不寫正文、不算一樓，只留一行紀錄。
+  // 原本叫 rest_short（喘口氣），M7-engine-followups-3 改名（dev/adr/0033）：鏈的 id 只在程式裡，舊 id 沒有別名，見 RENAMED_CHAINS
+  { chain: 'daily', name: '日常', code: 'daily', text: false },
   // 3.4 睡一覺：醒來的一段（重逢的近況 npc_news 是填表代辦，不在鏈上等；dev/adr/0027 第一節）
   { chain: 'rest_long', name: '睡一覺', code: 'rest', text: {} },
   // 3.12 事件的選項（戰敗的後半、俘虜的收尾也走它）：進不進場景 → 算關係 → 寫正文

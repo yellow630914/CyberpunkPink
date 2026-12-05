@@ -81,7 +81,7 @@ function pick(id: string) { open.value = false; emit('pick', id) }
 </script>
 
 <template>
-  <nav ref="row" class="panel cut tools" aria-label="工具列">
+  <nav ref="row" class="panel cut tools" aria-label="工具列" data-judge-free>
     <button v-for="t in shown" :key="t.id" type="button" class="tool cut-bg" :title="KEY_OF[t.id] ? `${t.name}（${KEY_OF[t.id]}）` : t.name" :aria-keyshortcuts="KEY_OF[t.id]" @click="pick(t.id)">
       <Icon :id="t.icon" :size="18" fit />{{ t.name }}<kbd v-if="KEY_OF[t.id]">{{ KEY_OF[t.id] }}</kbd><span v-if="t.badge" class="badge-n" data-badge>{{ t.badge }}</span><i v-if="t.dot" class="badge-dot" data-badge aria-label="有沒看過的指南或任務進度" />
     </button>

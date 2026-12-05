@@ -453,7 +453,7 @@ export const npcsFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
     // 玩家改設定、記帳式的小動作不寫正文、不算一樓（改稱呼、關注、改記憶、關係標籤、NPC 日子的規則；M7-quiet-moves）。認識（npc.meet）有填表代辦，照舊寫
-    for (const action of ['npc.call', 'npc.watch', 'npc.memory', 'npc.rel', 'npc.life_rules']) k.chainRoutes.route({ action, chain: 'rest_short', owner: OWNER })
+    for (const action of ['npc.call', 'npc.watch', 'npc.memory', 'npc.rel', 'npc.life_rules']) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
 
     k.content.defineKind({ kind: GEN_KIND, owner: OWNER, validate: genProblems })
     k.content.defineKind({ kind: POOL_KIND, owner: OWNER, validate: poolProblems })

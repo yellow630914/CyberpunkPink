@@ -129,6 +129,14 @@ export function liveParagraphs(text: string): string[] {
   return text.split(/\n+/).filter((x) => x.trim() !== '')
 }
 
+/**
+ * 判定卡什麼時候要捲進畫面（M7-live-text-ui-2）：判定開始、換到下一步、停在半路（或換了停在哪一步）各是一個新的鍵；
+ * 只有思考變長不算（思考框自己跟著捲）。沒有判定是空字串。鍵一變，判定卡就把自己捲進畫面。
+ */
+export function judgingScrollKey(v: { status: string; current?: string; failed?: string } | null): string {
+  return v ? `${v.status}|${v.current ?? ''}|${v.failed ?? ''}` : ''
+}
+
 /** 一份報告轉成紀錄的一則（LogView 吃的樣子）。describe 沒給時用一個只有核心變更的核心來描述。 */
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
   const loc = report.location

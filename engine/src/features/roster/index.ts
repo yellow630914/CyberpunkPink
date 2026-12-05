@@ -113,7 +113,7 @@ export const rosterFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
     // 召集、拿出名冊：不寫正文、不算一樓（M7-quiet-moves-2）。忠誠太低、沉溺離開是每週結算在掛點裡直接出的報告，不走寫正文的鏈
-    for (const action of ['roster.muster', 'roster.leave']) k.chainRoutes.route({ action, chain: 'rest_short', owner: OWNER })
+    for (const action of ['roster.muster', 'roster.leave']) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
     // ---- 量表：忠誠 ----

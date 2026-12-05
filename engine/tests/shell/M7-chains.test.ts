@@ -41,7 +41,7 @@ const TOY: Feature = {
     const route = (action: string, chain: string) => k.chainRoutes.route({ action, chain, owner: OWNER })
     route('toy.walk', 'move')
     route('toy.buy', 'trade')
-    route('toy.breath', 'rest_short')
+    route('toy.breath', 'daily')
     route('toy.sleep', 'rest_long')
     route('toy.pr.*', 'pr_round')
     route('toy.pr.end', 'pr_end')
@@ -220,7 +220,7 @@ describe('不變式 1754：移動只在走進新的地方時寫正文、算一�
 describe('不變式 1755：沒有寫正文的鏈', () => {
   it('喘口氣、輿論戰的一步：模板沒有寫正文，不算一樓；接委託沒有寫正文但算一樓（中間人的開場是散文槽）', async () => {
     const { game, fake } = make({ fake: true })
-    for (const chain of ['rest_short', 'pr_round', 'commission_accept']) expect(game.chains.get(chain)!.template.steps.map((s) => s.id), chain).toEqual(['apply'])
+    for (const chain of ['daily', 'pr_round', 'commission_accept']) expect(game.chains.get(chain)!.template.steps.map((s) => s.id), chain).toEqual(['apply'])
     // 先有一樓（沒有正文的鏈併進最新一樓；一局的第一份報告至少是第 1 樓）
     await game.commitNarrated(draft('toy.other'), { mode: 'new' })
     const floor = game.state.seq.floor
@@ -444,7 +444,7 @@ describe('不變式 1765：每一條草稿鏈的寫法照 AI_TASKS 第 3 節', (
   it('哪幾條有進不進場景、算關係、寫正文（暫定的地方見 dev/work/M7-chains.md）', () => {
     const shape = Object.fromEntries(DRAFT_CHAIN_SPECS.map((s) => [s.chain, [s.gate ? 'gate' : '', s.relate ? 'relate' : '', s.text ? `text${s.text.mode ? `:${s.text.mode}` : ''}` : ''].filter(Boolean).join(' ')]))
     expect(shape).toEqual({
-      move: 'text', trade: 'text', rest_short: '', rest_long: 'text', event: 'gate relate text', pr_round: '', pr_end: 'relate text',
+      move: 'text', trade: 'text', daily: '', rest_long: 'text', event: 'gate relate text', pr_round: '', pr_end: 'relate text',
       commission_accept: '', gig_stage: 'text', gig_end: 'relate text:gig', stream_end: 'text:broadcast', work_shift: 'relate text',
     })
   })

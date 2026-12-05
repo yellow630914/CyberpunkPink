@@ -90,10 +90,10 @@ export const questFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
     // 翻日誌（把條目標成看過）：不寫正文、不算一樓（M7-quiet-moves）。其餘的任務報告照舊寫
-    k.chainRoutes.route({ action: SEEN_ACTION, chain: 'rest_short', owner: OWNER })
+    k.chainRoutes.route({ action: SEEN_ACTION, chain: 'daily', owner: OWNER })
     // 先放著（離開任務）、現在不管（開場那一幕答不接）：「先不做」，沒有劇情，也不寫正文、不算一樓（M7-quiet-moves-2）。開場、任務本體照舊寫
-    k.chainRoutes.route({ action: LEAVE_ACTION, chain: 'rest_short', owner: OWNER })
-    k.chainRoutes.route({ action: SKIP_ACTION, chain: 'rest_short', owner: OWNER })
+    k.chainRoutes.route({ action: LEAVE_ACTION, chain: 'daily', owner: OWNER })
+    k.chainRoutes.route({ action: SKIP_ACTION, chain: 'daily', owner: OWNER })
     k.content.defineKind({ kind: QUEST_KIND, owner: OWNER, overridable: true, validate: (e) => questProblems(k, e, 'load') })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: COUNTER_KIND, owner: OWNER, overridable: true, validate: counterProblems })

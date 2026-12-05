@@ -26,7 +26,7 @@ describe('不變式 1766：功能的報告走 AI_TASKS 第 3 節的鏈（k.chain
       // 3.3 交易
       'trade.checkout': 'trade', 'trade.long': 'trade', 'trade.escort': 'trade', 'trade.launder': 'trade',
       // 3.4 休息
-      'rest.breath': 'rest_short', 'rest.sleep': 'rest_long',
+      'rest.breath': 'daily', 'rest.sleep': 'rest_long',
       // 3.12 事件的選項（戰敗的後半、俘虜也是事件）
       'event.choose': 'event',
       // 3.11 輿論戰
@@ -35,7 +35,7 @@ describe('不變式 1766：功能的報告走 AI_TASKS 第 3 節的鏈（k.chain
       'fixer.accept': 'commission_accept',
       // 3.18 委託的階段與結束；階段之間的喘口氣
       'commission.enter': 'gig_stage', 'commission.face': 'gig_stage', 'commission.branch': 'gig_stage', 'commission.milestone': 'gig_stage',
-      'commission.finish': 'gig_end', 'commission.failed': 'gig_end', 'commission.breathe': 'rest_short',
+      'commission.finish': 'gig_end', 'commission.failed': 'gig_end', 'commission.breathe': 'daily',
       // 3.21 收播
       'live.end': 'stream_end',
       // 3.13 打工的一班
@@ -64,7 +64,7 @@ describe('不變式 1766：功能的報告走 AI_TASKS 第 3 節的鏈（k.chain
     const ALIAS: Record<string, string> = { event: 'director', npc: 'npcs', bill: 'bills', vehicle: 'vehicles', shop: 'home' }
     const ownerOf = (action: string) => ALIAS[action.split('.')[0]!] ?? action.split('.')[0]
     for (const [action, owner] of Object.entries(owners)) expect(owner, action).toBe(ownerOf(action))
-    // 十個是這張單原本的；M7-quiet-moves 再加 home、npcs、bills、creation、quest、media、channel、vehicles（日常小動作的 rest_short、開車的 move）；M7-quiet-moves-2 再加 curtain、roster、away
+    // 十個是這張單原本的；M7-quiet-moves 再加 home、npcs、bills、creation、quest、media、channel、vehicles（日常小動作的 daily（原 rest_short）、開車的 move）；M7-quiet-moves-2 再加 curtain、roster、away
     expect(new Set(Object.values(owners))).toEqual(new Set(['world', 'transit', 'trade', 'rest', 'director', 'opinion', 'fixer', 'commission', 'live', 'work', 'home', 'npcs', 'bills', 'creation', 'quest', 'media', 'channel', 'vehicles', 'curtain', 'roster', 'away']))
   })
 })

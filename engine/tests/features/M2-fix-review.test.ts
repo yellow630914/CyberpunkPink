@@ -736,7 +736,7 @@ describe('M2-ui-life：rest.sleep、rest.breath 的 results 句子不帶數字�
     const { g, pcId } = hurt(true)
     const a = await g.commitNarrated(breathDraft(g.k, g.state), { mode: 'new' })
     expect(a.status).toBe('applied')
-    // 喘口氣走 rest_short（M7-chains-a 起不寫正文、不算一樓），所以沒有正文；套用得了、不停在半路才是這條要守的
+    // 喘口氣走 daily（日常；原 rest_short）（M7-chains-a 起不寫正文、不算一樓），所以沒有正文；套用得了、不停在半路才是這條要守的
     expect(a.reports[0]!.narration?.text).toBeUndefined()
     expect(g.state.actors[pcId]!.hp).toBeGreaterThan(10)
     const b = await g.commitNarrated(sleepDraft(g.k, g.state, { spot: 'wild' }), { mode: 'new' })

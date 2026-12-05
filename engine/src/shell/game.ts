@@ -47,7 +47,7 @@ import type { SceneInput, SceneSetup } from '../features/scene'
 import { sceneAct, sceneInterrupt, sceneNext, sceneRawOf, sceneSkip } from '../features/scene'
 import type { BattleEndInput } from './battle'
 import { BATTLE_ROUND_SLOT, battleEndChain, battleRoundProse, clipBeats } from './battle'
-import { draftChains } from './draftChains'
+import { RENAMED_CHAINS, draftChains } from './draftChains'
 import type { NarratedInput } from './narrated'
 import { NARRATED_CHAIN, NARRATED_GATE_CHAIN, narratedChain } from './narrated'
 import { hasAiGate } from './ai/eventGate'
@@ -502,7 +502,8 @@ export class Game {
     // 功能登記的路由（k.chainRoutes）要指到外殼有的、收報告草稿的鏈：寫錯是功能的程式錯，建遊戲時就丟出來
     for (const r of k.chainRoutes.list()) {
       const def = this.chains.get(r.chain)
-      if (!def || def.takes !== 'draft') throw new Error(`任務鏈的路由 ${r.action}（${r.owner}）：指到 ${r.chain}，外殼沒有這條收報告草稿的鏈（可以用的：${this.chains.list().filter((d) => d.takes === 'draft').map((d) => d.template.chain).join('、')}）`)
+      const renamed = RENAMED_CHAINS[r.chain]
+      if (!def || def.takes !== 'draft') throw new Error(`任務鏈的路由 ${r.action}（${r.owner}）：指到 ${r.chain}，外殼沒有這條收報告草稿的鏈${renamed ? `（${r.chain} 已經改名為 ${renamed}，見 dev/adr/0033）` : ''}（可以用的：${this.chains.list().filter((d) => d.takes === 'draft').map((d) => d.template.chain).join('、')}）`)
     }
     const tasks = new TaskRegistry(this.probe)
     registerFreeActionTasks(k, tasks)

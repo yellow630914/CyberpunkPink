@@ -38,8 +38,8 @@ export const restFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
 
-    // 喘口氣不寫正文、不算一樓（rest_short）；睡一覺寫正文（rest_long）（M7-chains-a）
-    k.chainRoutes.route({ action: 'rest.breath', chain: 'rest_short', owner: OWNER })
+    // 喘口氣不寫正文、不算一樓（日常 daily；dev/adr/0033）；睡一覺寫正文（rest_long）（M7-chains-a）
+    k.chainRoutes.route({ action: 'rest.breath', chain: 'daily', owner: OWNER })
     k.chainRoutes.route({ action: 'rest.sleep', chain: 'rest_long', owner: OWNER })
 
     // 共用的睡一覺（M7-engine-followups 第二輪第 10 項；M7-plan §9.12 AS 選 b）：誰要讓人睡一覺都先問 rest.sleep_gate，這裡回答「距上次太近」；
