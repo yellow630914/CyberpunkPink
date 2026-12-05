@@ -36,7 +36,7 @@
       "type": "object",
       "x-cpp": {
         "label": "條件（目標）",
-        "help": "bridged、cyber、status、no_rank、rank、wounded、afterglow、tag、no_tag、persona、implant_off、cache_tag、any。",
+        "help": "bridged、cyber、status、no_rank、rank、wounded、afterglow、tag、no_tag、persona、implant_off、cache_tag、hp_max_pct、hp_min_pct、load_max_pct、load_min_pct、status_kind、any。",
         "requiredWhen": {
           "when": "absent"
         }
@@ -46,7 +46,7 @@
       "type": "object",
       "x-cpp": {
         "label": "條件（行動者）",
-        "help": "wield、mag_min、hull、hull_idle、stance、slot、node_taken、wounded、sync_min、sync_max、flow_min。",
+        "help": "wield、mag_min、hull、hull_idle、stance、slot、node_taken、wounded、sync_min、sync_max、flow_min、hp_max_pct、hp_min_pct、load_max_pct、load_min_pct。",
         "requiredWhen": {
           "needs": "absent"
         }

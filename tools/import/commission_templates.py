@@ -171,8 +171,8 @@ def parse_effect(line: str) -> tuple[dict, list]:
             notes.append(('design-pending', '設計書待補：effect.lock_face 的 stage 待補或要生成時才定（必填），整個鍵不寫'))
             continue
         if k == 'opinion':
-            # 待工單 C（GQ6 (a)，`effect.opinion`）：引擎的 commission_modifier 欄位表還沒收這一鍵，先略過並列出（IMP-18）
-            notes.append(('pending-engine', f'待工單 C：effect.opinion {json.dumps(val, ensure_ascii=False)} 引擎還沒接（欄位表不收），這個鍵先略過；詞條的其餘鍵照寫'))
+            # M7-engine-C（GQ6 (a)、AM3）：詞條的 effect.opinion 引擎已收（DATA 9.1b 的一列：十個鍵）；照原樣寫，欄位表會擋寫錯的鍵（IMP-19 拿掉「待工單 C 略過」）
+            eff[k] = val
             continue
         if k == 'attached' and isinstance(val, list) and any(isinstance(a, dict) and re.match(r'^<.*待補>$', str(a.get('enemy', ''))) for a in val):
             # AM4（總指揮審定）：機甲的敵人 id 待補 → 先寫成多一個精英

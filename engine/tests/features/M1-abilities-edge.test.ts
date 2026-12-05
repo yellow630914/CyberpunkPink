@@ -446,7 +446,7 @@ describe('內容的檢查', () => {
     expect(fmt({ tier: 6 })).toThrow(/tier/)
     expect(fmt({ layer: 'middle' })).toThrow(/layer/)
     expect(fmt({ kind: 'toggle' })).toThrow(/kind/)
-    expect(fmt({ use: { ap: 1, cooldown: 3 } })).toThrow(/cooldown/)
+    expect(fmt({ use: { ap: 1, cooldown: 10 } })).toThrow(/cooldown/) // M7-DD5 之後 cooldown 是合法的鍵：超出 1～9 照樣擋
     expect(fmt({ use: { per_turn: 0 } })).toThrow(/per_turn/)
     expect(fmt({ meat: { target: 'enemy', attack: { teleport: true } } })).toThrow(/teleport/)
     expect(fmt({ meat: { target: 'everyone' } })).toThrow(/meat\.target/)

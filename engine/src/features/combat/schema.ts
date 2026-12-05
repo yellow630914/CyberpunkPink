@@ -41,7 +41,6 @@ export const shape = (spec: Record<string, Check>, required: string[] = []): Che
 export const ATTR: Check = oneOf(ATTR_IDS)
 export const TYPE: Check = oneOf(DAMAGE_TYPES)
 export const UNTIL: Check = oneOf(STATUS_UNTILS)
-export const STATUS_KINDS = ['control', 'debuff', 'buff', 'wound', 'mark'] as const
 
 /** 一個 op 的格式檢查：spec 是欄位的檢查，required 一定要寫，anyOf 每一組至少寫一個。op、who、if 由核心查。 */
 export function schema(spec: Record<string, Check>, required: string[] = [], anyOf: string[][] = []): (e: Eff) => string[] {

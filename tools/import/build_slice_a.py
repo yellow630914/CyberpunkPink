@@ -20,8 +20,8 @@ sys.path.insert(0, HERE)
 
 from lib import pack  # noqa: E402
 
-KINDS = ('enemy', 'faction', 'facility_type', 'special_map', 'stream_goal', 'commission_modifier',
-         'commission_type', 'commission_link', 'pr_opponent', 'transit_line')
+KINDS = ('enemy', 'faction', 'facility_type', 'tendency_tag', 'special_map', 'stream_goal', 'commission_modifier',
+         'commission_type', 'commission_link', 'pr_opponent', 'transit_line', 'deep_rule', 'perk')
 
 
 def main(argv=None) -> int:

@@ -232,15 +232,14 @@ class CommissionTemplatesTest(unittest.TestCase):
         self.assertIn('混進賓客', e['text'])
         for x in v['entries']:
             self.assertNotIn('待補', json.dumps(x['effect'], ensure_ascii=False))
-            self.assertTrue(set(x['effect']) <= {'lock_face', 'attached', 'foes_plus', 'alert_start', 'stage', 'foes_minus', 'foes_add', 'extra_encounter', 'reinforce', 'alert_rise', 'trace_start', 'trace_rise', 'checks', 'attack', 'also'}, x['id'])
-            self.assertNotIn('opinion', x['effect'])   # IMP-18：待工單 C，先略過
+            self.assertTrue(set(x['effect']) <= {'lock_face', 'attached', 'foes_plus', 'alert_start', 'stage', 'foes_minus', 'foes_add', 'extra_encounter', 'reinforce', 'alert_rise', 'trace_start', 'trace_rise', 'checks', 'attack', 'also', 'opinion'}, x['id'])   # IMP-19：opinion 照寫（工單 C）
             self.assertNotIn('待補', json.dumps(x['effect'], ensure_ascii=False))
 
-    def test_parse_effect_opinion_skipped_and_mech_placeholder(self):
+    def test_parse_effect_opinion_kept_and_mech_placeholder(self):
         pe = commission_templates.parse_effect
         eff, notes = pe('- **效果的欄位**（`effect`）：`{ "opinion": { "wind": -1 }, "stage": "pick", "alert_rise": 5 }`')
-        self.assertEqual(eff, {'stage': 'pick', 'alert_rise': 5})        # IMP-18：effect.opinion 待工單 C，先略過
-        self.assertTrue(any(c == 'pending-engine' and '工單 C' in w for c, w in notes))
+        self.assertEqual(eff, {'opinion': {'wind': -1}, 'stage': 'pick', 'alert_rise': 5})        # IMP-19：effect.opinion 工單 C 已接，照寫
+        self.assertFalse(any(c == 'pending-engine' for c, w in notes))
         eff, notes = pe('- **效果的欄位**（`effect`）：`{ "stage": "decisive", "attached": [ { "enemy": "<機甲的 id，待補>", "count": 1 } ] }`')
         self.assertEqual(eff, {'stage': 'decisive', 'foes_add': ['elite']})   # AM4
 

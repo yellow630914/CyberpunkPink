@@ -52,12 +52,13 @@
           "debuff",
           "buff",
           "wound",
-          "mark"
+          "mark",
+          "dot"
         ]
       },
       "x-cpp": {
         "label": "種類",
-        "help": "要移除的狀態種類。",
+        "help": "要移除的狀態種類；dot 是任何持續傷害（流血、燃燒、感載的持續傷害）。",
         "requiredWhen": {
           "status": "absent"
         }

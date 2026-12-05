@@ -439,5 +439,10 @@
     "functions": [
       "modify"
     ]
+  },
+  {
+    "id": "workplace",
+    "name": "工作場所",
+    "functions": []
   }
 ]

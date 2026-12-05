@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py、IMP-16 的 test_items_syntax.py；202 個）
+# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py、IMP-16 的 test_items_syntax.py、IMP-19 的 test_event_rules.py；217 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -21,6 +21,14 @@ python3 -I tools/import/build_slice_a.py --with-lore   # out/slice-a.pack.json �
 # 切片 B（物品）：ITEMS → item、blueprint、part、quirk、construct、skin、quickhack、mech_*、vehicle*、position，再合成包
 python3 -I tools/import/items.py
 python3 -I tools/import/build_slice_b.py   # out/slice-b.pack.json 與 out/slice-ab-lore.pack.json（切片 A＋世界書＋切片 B）
+
+# IMP-19：特質與缺陷、傾向標籤、流竄 AI 計數器、區與街區的常駐修正 mods、基本世界蓋掉的規則列、委託副本內四件新事件（build_slice_a.py 之前跑）
+python3 -I tools/import/perks.py
+python3 -I tools/import/tendency_tags.py
+python3 -I tools/import/rogue_counters.py [--engine]   # --engine 把 rogue_<id> 補進 engine/data/rules/counters.json
+python3 -I tools/import/mods.py                          # out/block_mods.json、district_mods.json（切片 C 的區與街區轉換器照 id 併進去）
+python3 -I tools/import/base_rules.py                    # deep_rule 的 mirror_foe 陣列
+python3 -I tools/import/commission_events.py             # out/event_cm.json、commission-events.pack.json
 
 # 敵人：ENEMY_ROSTER → out/enemy.json、enemy.src.json、enemy.unresolved.json
 python3 -I tools/import/enemies.py
@@ -57,11 +65,18 @@ tools/import/
   build_slice_a.py      把切片 A 的 out/<種類>.json 合成 out/slice-a.pack.json；`--with-lore` 再加現有的 out/lore_entry.json 合成 out/slice-a-lore.pack.json（不重跑 lore.py）
   items.py              ITEMS（各表的 `id` 欄）→ item、blueprint、part、quirk、construct、skin、quickhack、mech_frame、mech_weapon、vehicle*、position；必填欄缺的整筆進 `<種類>.partial.json`（切片 B）。IMP-16：3.2 的無人機設計圖表另出 `out/drone_def.json`（DroneDef）與同名物品（`drn_` 前綴、category misc）
   build_slice_b.py      把 out/<種類>.json 合成 out/slice-b.pack.json 與 out/slice-ab-lore.pack.json（不重跑 lore.py、items.py）
+  perks.py              CHARACTER 4.5.1、4.5.2 → perk（效果欄的 checks／stats／effects／grant 照原樣；不寫 provisional；`fl_wanted`、`fl_in_debt` 不輸出，GP-S2）（IMP-19）
+  tendency_tags.py      傾向標籤 → tendency_tag（字典 dict/tendency_tags.json，目前只有 `tg_voyeur`）（IMP-19）
+  rogue_counters.py     QUESTS「流竄 AI 的線」標題 → counter `rogue_<id>`（−6～+6、起點 0）（IMP-19）
+  mods.py               SITES 各街區表的事件欄與夜晚欄、DISTRICTS 區域規則的 `mods` → block_mods、district_mods（IMP-19）
+  base_rules.py         基本世界包蓋掉的規則列（deep_rule 的 mirror_foe 陣列）（IMP-19）
+  commission_events.py  EVENTS_CITY 委託副本內四件新事件 → event（規則在 dict/commission_events.json）（IMP-19）
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lore_build.py         lore/prose.json＋lore.py 的骨架 → out/lore_entry.json（id、uid、content、key、gate）、lore.style_block.json、slice-a-lore.pack.json（見「世界書條目」）
   lore/prose.json       文件代理整理的散文（224 條）加 IMP-5c 補的八個區條目；`reveal` 欄是揭露後條目的原文，這次不出
   lore_budget/          PROMPTS 9.6 預算試跑：run.mjs 用 vite 載入 budget.ts，呼叫引擎 features/lore 的 answerLore
   lib/
+    event_rules.py      事件與任務轉換要照的寫法（content_on 兩個選項、commission_link 的種類與輿論一列、where.stage、DEFEAT 的 $d、報酬 ["item", id]）；整批轉換時直接呼叫（IMP-19）
     part_attrs.py       零件「屬性」欄的句子 → stats、affinity、drawback、traits、bridge、fx、effects（ITEMS 2.13 節的對照與「條件與機制的固定寫法」；「說明：」整句略過；對不上的句子回 unparsed，不猜；IMP-15、IMP-16）
     md.py               讀 Markdown：標題（含「（`id`）」）、表格、條列、JSON 圍欄；每個回傳值帶行號
     pack.py             寫世界包（欄位順序固定、種類照字母排，和 engine 的 packToJson 逐字相同）；<種類>.json＋.src.json

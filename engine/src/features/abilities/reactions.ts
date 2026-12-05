@@ -186,7 +186,7 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       if (!run.canAfford(holder, cost)) continue
       run.spend(holder, cost)
       syncWallet(run)
-      bumpUses(holder, ab, layerOf(run))
+      bumpUses(holder, ab, layerOf(run), run)
       if (adminNeed(ab, layerOf(run)) > 0) run.effects([{ op: 'net.admin_spend', who: 'self', n: adminNeed(ab, layerOf(run)), amount: adminNeed(ab, layerOf(run)) }], { user: holder, target: { unit: holder.id }, source: { kind: 'ability', id: ab.id, name: ab.name }, n: { tier: tierIn(holder, ab.path) } })
       run.say(`${holder.name}：${ab.name}。`, 'skill', { unit: holder.id, ability: ab.id, ally: e.subject.id }, holder)
       applyReact(run, holder, ab, on, m.react, e, reach)
@@ -228,7 +228,7 @@ function legacy(run: BattleRun, attacker: BattleUnit, target: BattleUnit, opts: 
       }
       run.spend(mate, cost)
       syncWallet(run)
-      bumpUses(mate, ab, layerOf(run))
+      bumpUses(mate, ab, layerOf(run), run)
       run.say(`${mate.name}：${ab.name}。`, 'skill', { unit: mate.id, ability: ab.id, ally: target.id }, mate)
       if (m.evade) opts.evade = (opts.evade ?? 0) + m.evade
       if (m.attack) {

@@ -39,6 +39,8 @@ function endRound(run: BattleRun): void {
   }
   // 斷路（run.cutSlot）到這一輪結束為止：解除之後被擋住的補位補回來
   run.releaseCuts()
+  // 延後到這一輪最後的人放回原位，排到下一輪的移到最後面（run.delayToEnd；M7-DD5）
+  run.settleDelays()
   b.round += 1
   run.say(`—— 第 ${b.round} 回合 ——`, 'round', { round: b.round })
   startRound(run)

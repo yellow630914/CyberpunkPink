@@ -149,7 +149,7 @@ export function linkAction(ab: AbilityEntry, order: number): BattleActionDef {
       if (chosen.length > room(u)) throw new BattleBlocked([`最多再接 ${room(u)} 名（樹階＋1 = ${cap(u)} 名）。`])
       const add = want.slice(0, room(u))
       if (!add.length) throw new BattleBlocked(['沒有可以接上的隊友。'])
-      bumpUses(u, ab, 'net')
+      bumpUses(u, ab, 'net', run)
       for (const t of add) {
         addTag(t)
         have.last[t.id] = t.load!.now

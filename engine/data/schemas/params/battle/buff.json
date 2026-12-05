@@ -129,7 +129,8 @@
               "ram_free",
               "no_pin",
               "link_relief",
-              "turn_extra"
+              "turn_extra",
+              "cooldown_cut"
             ],
             "x-cpp": {
               "label": "種類"

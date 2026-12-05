@@ -750,6 +750,20 @@ export function battleProblems(b: unknown): string[] {
       }
     }
   }
+  // 延後到一輪最後的人（run.delayToEnd；M7-DD5）：這場戰鬥的單位、不重複，round 是 1 以上的整數，prev 是單位 id 或 null
+  if (b.delayed !== undefined) {
+    if (!Array.isArray(b.delayed)) p.push('delayed 要是 { unit, round, prev? } 的陣列')
+    else {
+      const dup = new Set<unknown>()
+      for (const d of b.delayed as unknown[]) {
+        if (!isRecord(d) || typeof d.unit !== 'string' || !isRecord(units[d.unit])) { p.push(`delayed：${isRecord(d) ? String(d.unit) : String(d)} 不是這場戰鬥的單位`); continue }
+        if (dup.has(d.unit)) p.push(`delayed：${d.unit} 重複了`)
+        dup.add(d.unit)
+        if (!isInt(d.round) || (d.round as number) < 1) p.push(`delayed：${d.unit} 的 round 要是 1 以上的整數`)
+        if (d.prev !== undefined && d.prev !== null && !(typeof d.prev === 'string' && isRecord(units[d.prev]))) p.push(`delayed：${d.unit} 的 prev 要是這場戰鬥的單位或 null`)
+      }
+    }
+  }
   // 還沒分出結果的戰鬥，輪到的那個人要在場上（讀進一份「沒有人能動」的戰鬥會卡死）
   if (!b.result && b.order.length > 0 && isInt(b.turn) && (b.turn as number) >= 0 && (b.turn as number) < b.order.length) {
     const cur = units[b.order[b.turn as number] as string]

@@ -773,6 +773,7 @@ def do_drone(c: Ctx, row: Row, state: dict) -> None:
     if desc:
         e['desc'] = desc
     e['grade'] = grade
+    e['drone'] = {'kind': kind, 'grade': grade}   # M7-engine-D 第 4、8 節：item.drone（引擎照它在開打時放出）；不用旁路檔
     price = price_of(row.get('成品'))
     if price is not None:
         e['price'] = price

@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "name": "tendency_tags",
+    "tool": "手寫（IMP-19，AUDIT-sliceC AT5）",
+    "purpose": "傾向標籤（內容種類 tendency_tag：{ id, name, axis }）。設計書只有一個地方給了標籤的 id：DOWNTIME 4.1a 的打工階段三條件「傾向『窺視』」＝`tg_voyeur`；其餘的標籤設計書只寫中文名（LEWD_SYSTEM 1.1、NPCS 第 8 節），id 還沒定，不編。",
+    "id_rule": "id 沿用設計書的 `tg_` 前綴（AT5 審定）。",
+    "axis": "窺視在 LEWD_SYSTEM 1.1 的「感官」那一軸（sense）。",
+    "not_defined": "其他標籤（溺愛、御姐、妹系、奪與被奪、群與融合、恩與債；暴露、聲音、藥、野外、妄想、口與吞嚥、觸手；戀物、獸、變形、性別流動、豐滿、人偶、半機娘）的 id 設計書沒寫；轉換 NPC 的 tendencies 與任務時再定（列問題 AW5）"
+  },
+  "entries": [
+    {
+      "id": "tg_voyeur",
+      "name": "窺視",
+      "axis": "sense",
+      "src": { "doc": "docs/systems/LEWD_SYSTEM.md", "section": "1.1 傾向（感官軸：窺視）；id 見 docs/systems/DOWNTIME.md 4.1a（階段三條件）與 dev/work/AUDIT-sliceC.md AT5", "line": 34 }
+    }
+  ]
+}

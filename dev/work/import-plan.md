@@ -409,6 +409,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：IMP-19-catchup 完成（cpp-data；各引擎工單完成後轉換器與規則資料跟上的八項）：獵犬變體與四件委託事件、狀態列 67→70、`terms` 重產、`tg_voyeur`／`workplace`、區與街區 `mods`、`rogue_<id>` 計數器、後座力與無人機、特質 86 筆、`effect.opinion`、`mirror_foe` 陣列與事件任務的寫法函式；單元 217 個過，check-pack 切片 A＋B 31 錯（全是直播目標，等事件轉換）；問題 AW1～AW11，見 [IMP-19-catchup](IMP-19-catchup.md)。
 - 2026-12-05：AUDIT-events 完成（cpp-architect；事件轉換前的內容覆蓋稽核，798 件）：塞不進去・大量 10 題（範圍表缺觸發點 75、蠱惑三段強度 82、選項層級篩選 50、委託第幾階段 25、城市的大事 23 等）、無法生效・大量 6 題（暫時狀態 179、生成角色不照性別 55、委託連動 67、沒人發的觸發點 69 等）、少量 18 題逐筆改寫 164 件；要補的引擎合成三張工單（A 導演與登場角色小補、B 暫時狀態、C 委託的連動與階段），城市的大事沿用 G6，其餘改規則資料或轉換規則；見 [AUDIT-events](AUDIT-events.md)。
 - 2026-12-05：DOC-items-fill 完成（文件代理；GP1）：ITEMS 物品、設計圖、零件缺的欄逐筆補上（大小、等級、合法、侵入度、重量、帶在哪裡、材質、狀態，加 2.13 節屬性的詞對 stats 鍵）；進包 blueprint 208→210、item 447、part 0；工具還要讀的欄與問題見 [DOC-items-fill](DOC-items-fill.md) 的 AB1 起。
 - 2026-12-05：DOC-cell-priority 完成（文件代理；GP6）：ENEMY_ROSTER 三十個輿論對手補預設 `cell_priority` 權重（照先後遞減、其餘 1）與 `offer_per_grade`（2000／3000），字樣「（預設，待平衡）」；`tools/import/pr_opponent.py` 還不讀權重、進包仍 0（另外 25 個對手有 actions 的 `when` 待補），見 [DOC-cell-priority](DOC-cell-priority.md)。

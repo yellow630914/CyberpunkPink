@@ -166,7 +166,7 @@ describe('格式檢查：不認得的鍵、who、on、公式，載入時擋下�
     ['use.group 要和 per_turn 一起寫', act({}, { use: { ap: 1, group: 'g' } }), /group/],
     ['use.slot 只有預備與日常', act({}, { use: { ap: 1, slot: 1 } }), /use\.slot/],
     ['use 照戰場分之後，這一層不能再放別的鍵', act({}, { use: { meat: { ap: 1 }, ap: 1 } }), /use\.ap/],
-    ['use.net 裡不認得的鍵', act({}, { use: { meat: { ap: 1 }, net: { cooldown: 2 } } }), /cooldown/],
+    ['use.net 裡不認得的鍵', act({}, { use: { meat: { ap: 1 }, net: { warmup: 2 } } }), /warmup/],
     ['needs 不認得的鍵', act({ needs: { dragon: true } }), /dragon/],
     ['needs.rank 不認得的位階', act({ needs: { rank: ['giant'] } }), /rank/],
     ['when 不認得的鍵', act({ when: { ghostwalk: true } }), /ghostwalk/],

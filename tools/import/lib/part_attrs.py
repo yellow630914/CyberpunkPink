@@ -226,6 +226,12 @@ def _sub(part: str, drawback: bool, r: Result):
             if not m.group(1) and key != 'exposure':
                 return False   # 沒有正負號的數字：只有曝露度是「值」，其他的詞都要有正負號才是加減
             v = _num(m.group(1), m.group(2), scale)
+            if key == 'recoil':
+                # M7-DD3：後座力＝連射、掃射那一擊的命中（被動效果帶 `burst` 標籤）；引擎不讀 stats.recoil（ITEMS 2.13）
+                if drawback:
+                    return False
+                r.effects.append({'mod': 'hit', 'amount': v, 'tags': ['burst']})
+                return True
             if drawback:
                 return False if v >= 0 else _put_drawback(r, key, v)
             _add(r.stats, key, v)

@@ -2,8 +2,8 @@
   "of": "battle",
   "kind": "order",
   "label": "行動順序",
-  "help": "和另一個人對調行動順序。",
-  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/combat/ops.ts、engine/src/features/combat/schema.ts 的檢查函式。",
+  "help": "和另一個人對調行動順序（with），或把落點的人延後到這一輪最後（to: last；這一輪已經動過的，下一輪排最後；那一輪結束後放回原位）。with、to 只寫一個。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/combat/ops.ts、engine/src/features/combat/schema.ts 的檢查函式；to 是 M7-DD5。",
   "type": "object",
   "properties": {
     "who": {
@@ -37,25 +37,55 @@
       "minLength": 1,
       "x-cpp": {
         "label": "對象",
-        "help": "pick 的鍵。"
+        "help": "pick 的鍵。",
+        "onlyWhen": {
+          "to": "absent"
+        },
+        "requiredWhen": {
+          "to": "absent"
+        }
       }
     },
     "act_next": {
       "type": "boolean",
       "x-cpp": {
-        "label": "換到的人馬上行動"
+        "label": "換到的人馬上行動",
+        "onlyWhen": {
+          "with": "present"
+        }
+      }
+    },
+    "to": {
+      "type": "string",
+      "enum": [
+        "last"
+      ],
+      "x-cpp": {
+        "label": "延後",
+        "labels": {
+          "last": "到這一輪最後"
+        },
+        "help": "落點的人排到這一輪最後；已經動過的，下一輪排最後。",
+        "onlyWhen": {
+          "with": "absent"
+        },
+        "requiredWhen": {
+          "with": "absent"
+        }
       }
     }
   },
-  "required": [
-    "with"
-  ],
+  "required": [],
   "additionalProperties": false,
   "examples": [
     {
       "op": "order",
       "with": "mate",
       "act_next": true
+    },
+    {
+      "op": "order",
+      "to": "last"
     }
   ]
 }

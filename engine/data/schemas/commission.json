@@ -778,7 +778,10 @@
                 "x-cpp": {
                   "label": "勢力",
                   "help": "增援換成這個勢力的雜兵。",
-                  "ref": "faction"
+                  "ref": "faction",
+                  "requiredWhen": {
+                    "count": "absent"
+                  }
                 }
               },
               "count": {
@@ -787,7 +790,10 @@
                 "maximum": 4,
                 "x-cpp": {
                   "label": "幾個",
-                  "help": "0～4；0 是那一段沒有增援。"
+                  "help": "0～4；0 是那一段沒有增援。",
+                  "requiredWhen": {
+                    "faction": "absent"
+                  }
                 }
               }
             },
@@ -867,7 +873,10 @@
                   "maximum": 2,
                   "x-cpp": {
                     "label": "難度檔",
-                    "help": "−2～2；每檔 DC 3。"
+                    "help": "−2～2；每檔 DC 3。",
+                    "requiredWhen": {
+                      "bonus": "absent"
+                    }
                   }
                 },
                 "bonus": {
@@ -876,7 +885,10 @@
                   "maximum": 5,
                   "x-cpp": {
                     "label": "加減",
-                    "help": "−5～5；DC 減這麼多。"
+                    "help": "−5～5；DC 減這麼多。",
+                    "requiredWhen": {
+                      "tier": "absent"
+                    }
                   }
                 }
               },
@@ -2367,8 +2379,7 @@
             "faction": "nectar"
           },
           "reinforce": {
-            "faction": "nectar",
-            "count": 1
+            "faction": "nectar"
           },
           "alert_rise": -5,
           "trace_start": -10,
@@ -2379,7 +2390,10 @@
                 "stealth"
               ],
               "face": "meat",
-              "tier": -1,
+              "tier": -1
+            },
+            {
+              "face": "net",
               "bonus": 2
             }
           ],
@@ -2387,6 +2401,13 @@
             "bonus": -2,
             "range_min": 5,
             "range_max": 7
+          }
+        },
+        {
+          "id": "mod_demo_more",
+          "stage": 2,
+          "reinforce": {
+            "count": 2
           }
         },
         {

@@ -31,10 +31,11 @@ export const TREE_XP: readonly number[] = [0, 40, 120, 240, 400]
  * ram_free 帶這些標籤的行動花掉的 RAM 做完退回來（定調、曝光的共鳴；tags 或 tags_any 寫行動的 id，per_fight 每場只退幾次）；no_pin 大於 0 時這個人釘不住（為你而唱）；
  * link_relief 偶像替隊友分擔感載時自己少受幾點（我還可以！）；turn_extra 寫了 per_turn 的技能（或同一組）每回合多幾次（tags 寫技能的 id 或組的名字；繞指柔：誘惑攻擊每回合 2 次）。
  * M7-skill-keys：cash_pct 這個人用技能花的現金加減幾 %（tags 寫技能的 id；黑市門路：代理 −20）。算完的錢四捨五入，最少 0。
+ * M7-DD5：cooldown_cut 寫了 use.cooldown 的技能冷卻少幾回合（tags 寫技能的 id）；用的那一刻算，最少 0（0 就是這一次不進冷卻）。
  */
 export const FEATURE_MOD_KINDS = [
   'instinct_points', 'instinct_cap', 'instinct_free', 'call_uses', 'call_hit', 'aim_all', 'no_wound', 'damage_roll', 'give_ap_cap', 'tease_hit', 'tease_bonus', 'use_extra',
-  'remote_uses', 'no_flash', 'ram_free', 'no_pin', 'link_relief', 'turn_extra', 'cash_pct',
+  'remote_uses', 'no_flash', 'ram_free', 'no_pin', 'link_relief', 'turn_extra', 'cash_pct', 'cooldown_cut',
 ] as const
 export type FeatureModKind = (typeof FEATURE_MOD_KINDS)[number]
 export type AnyModKind = ModKind | FeatureModKind
@@ -129,6 +130,21 @@ export interface WhenDef {
   pop_min?: number
   /** true：機甲還沒啟動（單位有準備好的機甲 mech_ready、身上沒有機體、這一場也還沒啟動過）；遠端火力用（M6-mech-skills） */
   hull_idle?: true
+  /** 自己的生命 ≤ 上限的這麼多 %（0～100；M7-DD5）。沒有生命的人不成立 */
+  hp_max_pct?: number
+  /** 自己的生命 ≥ 上限的這麼多 % */
+  hp_min_pct?: number
+  /** 自己的感載 ≤ 上限的這麼多 %（沒有橋的人不成立） */
+  load_max_pct?: number
+  /** 自己的感載 ≥ 上限的這麼多 % */
+  load_min_pct?: number
+  /** 只有 mods、ai.when：對手的生命 ≤ 上限的這麼多 %（沒有對手不成立）；其餘三個同理 */
+  other_hp_max_pct?: number
+  other_hp_min_pct?: number
+  other_load_max_pct?: number
+  other_load_min_pct?: number
+  /** 只有 mods、ai.when：對手帶著這一類的戰鬥狀態（核心的選擇子：五種 kind 與推導的 dot；陣列是任何一類） */
+  other_status_kind?: string | string[]
 }
 
 /** 目標的條件（每一項一句灰掉的原因）。 */
@@ -149,6 +165,16 @@ export interface NeedsDef {
   no_tag?: string | string[]
   /** true：目標有人格（化身，或帶 persona 標籤的蕾絲；沒有 persona 的蕾絲與程式沒有；M3-skill-net-b） */
   persona?: true
+  /** 目標的生命 ≤ 上限的這麼多 %（0～100；M7-DD5）。沒有生命的人不成立 */
+  hp_max_pct?: number
+  /** 目標的生命 ≥ 上限的這麼多 % */
+  hp_min_pct?: number
+  /** 目標的感載 ≤ 上限的這麼多 %（沒有橋的人不成立） */
+  load_max_pct?: number
+  /** 目標的感載 ≥ 上限的這麼多 % */
+  load_min_pct?: number
+  /** 目標帶著這一類的戰鬥狀態（核心的選擇子：control、debuff、buff、wound、mark、dot；陣列是任何一類；M7-DD5） */
+  status_kind?: string | string[]
   /** 幾組條件成立任何一組就算（「重傷，或疊著餘韻」）；每一組裡不能再寫 any */
   any?: Array<Omit<NeedsDef, 'any'>>
 }
@@ -451,6 +477,8 @@ export interface AbilityUse {
   per_turn?: number
   per_fight?: number
   per_commission?: number
+  /** 冷卻（M7-DD5）：用過之後，他自己的回合結束這麼多次才能再用（在自己的回合裡用的，這一回合的結束不算；失去回合也算一次）。1～9；只有現實與內海的戰鬥 */
+  cooldown?: number
   first_round?: boolean
   not_first_round?: boolean
   /** 共用每回合次數的一組：同一組的技能合起來算 per_turn */

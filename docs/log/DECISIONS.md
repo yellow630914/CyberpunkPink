@@ -1404,3 +1404,5 @@
 - 2026-12-05（總指揮）：文件小改總整理完成；AV1～AV6 照建議。
 - 2026-12-05（總指揮）：地圖版面稽核審定：AU1～AU9 照建議；開 M7-engine-F 與畫圖工單。稽核全部完成。
 - 2026-12-05（總指揮）：地圖版面改寫套用完成；AX1～AX6 照建議。
+- 2026-12-05（cpp-data）：IMP-19 完成（各引擎工單的轉換器與規則資料跟上；dev/work/IMP-19-catchup.md）：獵犬變體 `en_bs_hound_emp`、三個狀態列（67 → 70）、`terms` 重產、`tg_voyeur` 與設施種類 `workplace`、`scan` 說明、區與街區 `mods`（block 39、district 4）、流竄 AI 計數器 `rogue_<id>` 42 個（−6～+6）、後座力寫 `effects`、無人機 `drone`、特質 86 筆（`fl_wanted`、`fl_in_debt` 不輸出）、`effect.opinion`、基本世界 `mirror_foe` 陣列、事件與任務轉換用的寫法函式；單元測試 204 → 217；check-pack 切片 A＋B 31 錯（全是直播目標，別批）。問題 AW1～AW11 待審定。
+- 2026-12-05（總指揮）：IMP-19 審定 AW1～AW11：AW4 不刪、改成固定給聲量 1；AW10 提前給橋接區 `br_` id；其餘照建議。開 DOC-AW 做 AW5／6／7／10／11。

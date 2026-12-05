@@ -5,7 +5,7 @@
 //
 // 以第四版介面的 ui/src/lib/combat/real.ts、field.ts 當底，逐條對照 COMBAT_SYSTEM 改寫；和設計書對不上的地方列在 dev/adr/0013。
 
-import type { AttrId, BattleCover, BattleHull, BattleHullInit, BattleImplant, BattleOverlay, BattleOverlayInit, BattleSide, BattleState, BattleStatus, BattleUnit, BattleUntil, BattleWeapon, CheckRoll, CoverLevel, DamageType, GameState, HullEndWhy, HullPatch, RollPart, SkillId, TimelineBeat } from '../types'
+import type { AttrId, BattleCover, BattleDelay, BattleHull, BattleHullInit, BattleImplant, BattleOverlay, BattleOverlayInit, BattleSide, BattleState, BattleStatus, BattleUnit, BattleUntil, BattleWeapon, CheckRoll, CoverLevel, DamageType, GameState, HullEndWhy, HullPatch, RollPart, SkillId, TimelineBeat } from '../types'
 import { ATTR_IDS, BATTLE_SLOTS, HULL_END_REASONS } from '../types'
 import { attrMod, computeDegree, verdictOf } from '../rules/check'
 import { battleAttr, isSyncGear, syncGearIndex } from '../rules/sync'
@@ -1173,7 +1173,8 @@ export class BattleRun implements BattleView {
    */
   revive(u: BattleUnit, hp: number): boolean {
     if (!u.hp) return false
-    return this.rejoin(u, 'down', { hp })
+    // 給的數字不是有限數（NaN、無限）當 1（dev/adr/0015 第二節；M7-red-sweep：rejoin 把它當「沒給」會照退出時的生命）
+    return this.rejoin(u, 'down', { hp: Number.isFinite(hp) ? hp : 1 })
   }
 
   /**
@@ -1530,6 +1531,65 @@ export class BattleRun implements BattleView {
     }
     this.say(`${unitTag(u)} 排到下一個行動。`, undefined, { unit: u.id })
     return true
+  }
+
+  /**
+   * 延後到這一輪最後（M7-DD5；效果 order { to: 'last' }）。這一輪還沒動過的：排到先攻順序的最後面；已經動過或正在動的：下一輪排最後
+   * （那一輪開始前才移過去）。那一輪結束時放回原來的位置（settleDelays）。已經延後的（這一輪的、或排到下一輪的）不重複；
+   * 退出的、不在場上的、不在順序裡的回傳 false。這兩種都不記拍。
+   */
+  delayToEnd(u: BattleUnit): boolean {
+    const b = this.battle
+    const i = b.order.indexOf(u.id)
+    if (i < 0 || u.out || !onField(u) || b.delayed?.some((d) => d.unit === u.id && d.round >= b.round)) return false
+    const list = b.delayed ?? []
+    if (i > b.turn) {
+      list.push({ unit: u.id, round: b.round, prev: i > 0 ? b.order[i - 1]! : null })
+      b.order.splice(i, 1)
+      b.order.push(u.id)
+      b.delayed = list
+      this.say(`${unitTag(u)} 被延後到這一輪最後。`, undefined, { unit: u.id, delay: 'now' })
+      return true
+    }
+    list.push({ unit: u.id, round: b.round + 1 })
+    b.delayed = list
+    this.say(`${unitTag(u)} 下一輪會排在最後。`, undefined, { unit: u.id, delay: 'next' })
+    return true
+  }
+
+  /**
+   * 一輪結束時（turn.ts 的 endRound，round 還沒加 1）：這一輪延後的人放回原來的位置（延後之前排在他前面的人之後，倒著放回，
+   * 原本的相對順序不變；那個人不在順序裡了就照先攻插回去），再把排到下一輪的移到最後面。這時誰都還沒動（turn 是 0）。
+   */
+  settleDelays(): void {
+    const b = this.battle
+    if (!b.delayed?.length) return
+    const now = b.delayed.filter((d) => d.round <= b.round)
+    const later = b.delayed.filter((d) => d.round > b.round)
+    for (const d of [...now].reverse()) {
+      const u = b.units[d.unit]
+      const at = b.order.indexOf(d.unit)
+      if (!u || at < 0) continue
+      b.order.splice(at, 1)
+      if (d.prev === null) b.order.unshift(d.unit)
+      else if (d.prev !== undefined && b.order.includes(d.prev)) b.order.splice(b.order.indexOf(d.prev) + 1, 0, d.unit)
+      else {
+        const to = b.order.findIndex((id) => b.units[id] && initiativeOrder(u, b.units[id]!) < 0)
+        if (to < 0) b.order.push(d.unit)
+        else b.order.splice(to, 0, d.unit)
+      }
+    }
+    const next: BattleDelay[] = []
+    for (const d of later) {
+      const at = b.order.indexOf(d.unit)
+      const u = b.units[d.unit]
+      if (!u || at < 0 || u.out) continue
+      next.push({ unit: d.unit, round: d.round, prev: at > 0 ? b.order[at - 1]! : null })
+      b.order.splice(at, 1)
+      b.order.push(d.unit)
+    }
+    if (next.length) b.delayed = next
+    else delete b.delayed
   }
 
   // ---- 效果（dev/adr/0015 第一節） ----

@@ -4,10 +4,10 @@
 // 每個 op 註冊時一起給格式檢查（problems）：欄位的型別、不認得的欄位、公式用 amountProblems；訊息開頭是欄位的名字。
 
 import type { AttackOpts, BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, DamageType, Kernel, RollPart } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, isRecord, noteAttack, onField, otherSide, poolName, revealKey, statusRuleOf, unitTag, wielded } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, SIDE_NAME, STATUS_SELECTORS, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, isRecord, noteAttack, onField, otherSide, poolName, revealKey, statusMatches, statusRuleOf, unitTag, wielded } from '../../core'
 import { hullPartOf } from './attack'
 import { tagsOf } from './items'
-import { ATTR, B, F, S, STATUS_KINDS, TYPE, UNTIL, adjacentPick, list, num, oneOf, orWord, pair, qty, schema, shape } from './schema'
+import { ATTR, B, F, S, TYPE, UNTIL, adjacentPick, list, num, oneOf, orWord, pair, qty, schema, shape } from './schema'
 import { LIGHT, PART_NAME, TORSO_HP_LOSS, isPart } from './wounds'
 
 const OWNER = 'combat'
@@ -232,8 +232,9 @@ function unstatusOp(ctx: Ctx, e: Eff): void {
   let left = Math.max(0, qty(ctx, e.count, 1))
   for (const s of [...unit.statuses]) {
     if (left <= 0) break
+    // kinds 是核心的選擇子（五種 kind 與推導的 dot：解除任何持續傷害；M7-DD5）
     const rule = statusRuleOf(run.k.content, s.id)
-    if (rule && kinds.includes(rule.kind) && run.removeStatus(unit, s.id)) left -= 1
+    if (rule && kinds.some((k) => statusMatches(rule, k)) && run.removeStatus(unit, s.id)) left -= 1
   }
 }
 
@@ -543,6 +544,11 @@ function orderOp(ctx: Ctx, e: Eff): void {
   const { run } = ctx
   const unit = who(ctx)
   if (!unit) return
+  // to: 'last'：延後到這一輪最後（這一輪已經動過的，下一輪排最後；那一輪結束後放回原位；M7-DD5）
+  if (e.to === 'last') {
+    run.delayToEnd(unit)
+    return
+  }
   const mate = pickedUnit(ctx, e.with)
   if (!mate || mate.id === unit.id) throw new BattleBlocked(['要選另一個人來對調行動的順序。'])
   // 對調之後，排在前面的是對調之前排在後面的那一個；他動過沒有要在對調之前問
@@ -619,7 +625,7 @@ export function registerOps(k: Kernel): void {
   }, schema({ amount: F }, ['amount']))
   op('afterglow', afterglowOp, schema({ amount: F, layers: F }, [], [['amount', 'layers']]))
   op('status', statusOp, schema({ status: S, turns: F, until: UNTIL, data: (v) => (isRecord(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x)) ? null : '要是「名字 → 數字」的物件'), save: SAVE }, ['status']))
-  op('unstatus', unstatusOp, schema({ status: S, kinds: list(oneOf(STATUS_KINDS)), count: F }, [], [['status', 'kinds']]))
+  op('unstatus', unstatusOp, schema({ status: S, kinds: list(oneOf(STATUS_SELECTORS)), count: F }, [], [['status', 'kinds']]))
   op('cleanse', ({ run, unit }, e) => {
     if (!unit || run.isStandIn(unit)) return
     if (typeof e.by === 'string') run.cleanse(unit, e.by)
@@ -662,6 +668,11 @@ export function registerOps(k: Kernel): void {
   op('out', outOp, schema({ how: oneOf(['surrendered', 'fled']) }, ['how']))
   op('field', fieldOp, schema({ key: oneOf(['dark']), value: B }, ['key']))
   op('reveal', revealOp, schema({ side: oneOf(['ally', 'foe']) }))
-  op('order', orderOp, schema({ with: S, act_next: B }, ['with']))
+  const orderSchema = schema({ with: S, act_next: B, to: oneOf(['last']) }, [], [['with', 'to']])
+  op('order', orderOp, (e) => [
+    ...orderSchema(e),
+    ...(e.with !== undefined && e.to !== undefined ? ['with、to：只能寫一個（with 是和另一個人對調，to 是延後到這一輪最後）'] : []),
+    ...(e.act_next !== undefined && e.with === undefined ? ['act_next：只有 with（對調）用'] : []),
+  ])
   op('sink', sinkOp, schema({ amount: F, save: SINK_SAVE }, ['amount']))
 }

@@ -38,5 +38,341 @@
     "min": 0,
     "max": 20,
     "start": 0
+  },
+  {
+    "id": "rogue_mommy",
+    "name": "媽咪的親近",
+    "desc": "流竄 AI「媽咪」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_bigsis",
+    "name": "姐姐大人的親近",
+    "desc": "流竄 AI「姐姐大人」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_tail",
+    "name": "小尾巴的親近",
+    "desc": "流竄 AI「小尾巴」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_excuse",
+    "name": "借過一下的親近",
+    "desc": "流竄 AI「借過一下」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_everyone",
+    "name": "大家的親近",
+    "desc": "流竄 AI「大家」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_treat",
+    "name": "這杯我請的親近",
+    "desc": "流竄 AI「這杯我請」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_silk",
+    "name": "絲的親近",
+    "desc": "流竄 AI「絲」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_thorn",
+    "name": "荊棘小姐的親近",
+    "desc": "流竄 AI「荊棘小姐」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_majesty",
+    "name": "陛下的親近",
+    "desc": "流竄 AI「陛下」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_yours",
+    "name": "您的的親近",
+    "desc": "流竄 AI「您的」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_lock",
+    "name": "鎖匠的親近",
+    "desc": "流竄 AI「鎖匠」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_signet",
+    "name": "落款的親近",
+    "desc": "流竄 AI「落款」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_alleyes",
+    "name": "@all_eyes的親近",
+    "desc": "流竄 AI「@all_eyes」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_onair",
+    "name": "本台的親近",
+    "desc": "流竄 AI「本台」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_hush",
+    "name": "噓的親近",
+    "desc": "流竄 AI「噓」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_haze",
+    "name": "暈的親近",
+    "desc": "流竄 AI「暈」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_roam",
+    "name": "到哪算哪的親近",
+    "desc": "流竄 AI「到哪算哪」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_newissue",
+    "name": "新刊的親近",
+    "desc": "流竄 AI「新刊」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_onemore",
+    "name": "再一口的親近",
+    "desc": "流竄 AI「再一口」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_hands",
+    "name": "好多手的親近",
+    "desc": "流竄 AI「好多手」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_curio",
+    "name": "第七號抽屜的親近",
+    "desc": "流竄 AI「第七號抽屜」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_awoo",
+    "name": "月亮底下的追獵的親近",
+    "desc": "流竄 AI「月亮底下的追獵」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_unfinished",
+    "name": "還沒好的下一版的親近",
+    "desc": "流竄 AI「還沒好的下一版」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_either",
+    "name": "欄位可以空白的親近",
+    "desc": "流竄 AI「欄位可以空白」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_july",
+    "name": "下個月的封面的親近",
+    "desc": "流竄 AI「下個月的封面」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_unit07",
+    "name": "第七號機的親近",
+    "desc": "流竄 AI「第七號機」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_hiss",
+    "name": "摸得到接縫的地方的親近",
+    "desc": "流竄 AI「摸得到接縫的地方」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_ako",
+    "name": "沒有名字的人設的親近",
+    "desc": "流竄 AI「沒有名字的人設」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_next",
+    "name": "隔簾後面叫號的親近",
+    "desc": "流竄 AI「隔簾後面叫號」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_xian",
+    "name": "雲上的背影的親近",
+    "desc": "流竄 AI「雲上的背影」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_absolve",
+    "name": "神父不在的親近",
+    "desc": "流竄 AI「神父不在」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_headmaid",
+    "name": "一聲辛苦了的親近",
+    "desc": "流竄 AI「一聲辛苦了」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_encore",
+    "name": "再一首的親近",
+    "desc": "流竄 AI「再一首」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_lounge",
+    "name": "今晚幾位的親近",
+    "desc": "流竄 AI「今晚幾位」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_outlaw",
+    "name": "二十年沒人跑完的路的親近",
+    "desc": "流竄 AI「二十年沒人跑完的路」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_firstsight",
+    "name": "SKIN 的後面是誰的親近",
+    "desc": "流竄 AI「SKIN 的後面是誰」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_paladin",
+    "name": "再守一夜的親近",
+    "desc": "流竄 AI「再守一夜」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_purify",
+    "name": "祓一祓的親近",
+    "desc": "流竄 AI「祓一祓」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_justice",
+    "name": "一起掉下去的親近",
+    "desc": "流竄 AI「一起掉下去」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_sarge",
+    "name": "准你稍息的親近",
+    "desc": "流竄 AI「准你稍息」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_atelier",
+    "name": "一場沒有人失禮的茶會的親近",
+    "desc": "流竄 AI「一場沒有人失禮的茶會」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
+  },
+  {
+    "id": "rogue_queen",
+    "name": "門前的親近",
+    "desc": "流竄 AI「門前」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。",
+    "min": -6,
+    "max": 6,
+    "start": 0
   }
 ]

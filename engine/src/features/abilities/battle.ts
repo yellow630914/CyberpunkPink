@@ -529,7 +529,7 @@ function skillAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleAc
       const layer = layerOf(run)
       // 隊伍共用的現金與人情：這一步的花費已經從自己的池扣了，先同步給隊友（效果裡的反應才不會再花一次）
       syncWallet(run)
-      bumpUses(u, ab, layer)
+      bumpUses(u, ab, layer, run)
       payAdmin(run, u, ab, layer)
       run.say(`${u.name}：${ab.name}。`, 'skill', { unit: u.id, ability: ab.id }, u)
       const m = effectiveMeat(run, u, ab, input)
@@ -597,7 +597,7 @@ function stanceAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleA
         run.say(`${u.name}：收起${prev.name}。`, 'skill', { unit: u.id, ability: prev.id, stance: 'off' }, u)
         run1(run, u, colOf(prev, layer)?.do_off, prev)
       }
-      bumpUses(u, ab, layer)
+      bumpUses(u, ab, layer, run)
       payAdmin(run, u, ab, layer)
       u.stance = ab.id
       run.say(`${u.name}：進入${ab.name}。`, 'skill', { unit: u.id, ability: ab.id, stance: 'on' }, u)

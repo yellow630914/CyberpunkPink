@@ -829,7 +829,10 @@ describe('敵人資料的格式：內海的欄位', () => {
     bad({ constructs: [{ class: 'smg' }] }, /constructs\[0\]\.id/)
     bad({ constructs: [{ id: 'a' }] }, /constructs\[0\]\.class/)
     bad({ constructs: [{ id: 'a', class: 'smg', type: 'sonic' }] }, /type 只能是/)
-    bad({ constructs: [{ id: 'a', class: 'smg', ram: 0 }] }, /ram 要是 1～6/)
+    // ram 收 0～6（0 是不花 RAM；M7-engine-followups-5 U2）。M7-red-sweep：原本測 0 被擋，改測 7 與 -1 被擋、0 合格
+    bad({ constructs: [{ id: 'a', class: 'smg', ram: 7 }] }, /ram 要是 0～6/)
+    bad({ constructs: [{ id: 'a', class: 'smg', ram: -1 }] }, /ram 要是 0～6/)
+    expect(check({ constructs: [{ id: 'a', class: 'smg', ram: 0 }] })).toEqual([])
     bad({ constructs: [{ id: 'a', class: 'smg', range: [3, 1] }] }, /range/)
     bad({ constructs: [{ id: 'a', class: 'smg', traits: [1] }] }, /traits/)
     bad({ constructs: [{ id: 'a', class: 'smg', dice: 4 }] }, /dice 不是可以用的鍵/)

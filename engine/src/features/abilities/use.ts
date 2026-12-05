@@ -3,7 +3,7 @@
 // 錢與人情是池（pools.cash、pools.favor_small／favor_mid／favor_big）：行動的 cost() 把它們一起回傳，核心照池檢查與扣；
 // 戰鬥結束時差額寫回（end.ts）。每件委託的次數記在 unit.uses['commission:<技能 id>']，開打時讀進來、結束時寫回。
 
-import type { BattleKernel, BattleRun, BattleState, BattleUnit, BattleView, GameState } from '../../core'
+import type { BattleKernel, BattleRun, BattleState, BattleUnit, BattleView, GameState, Kernel } from '../../core'
 import { amount, wielded } from '../../core'
 import type { Layer } from './column'
 import { layerOf } from './column'
@@ -13,6 +13,7 @@ import { featureTotal } from './mods'
 import { isRec, tierIn } from './unitdata'
 import { rememberPool } from './wallet'
 import type { AbilityEntry, AbilityUse } from './types'
+import { OWNER } from './types'
 
 /** 這一組消耗：直接寫的（每個戰場都一樣），或照戰場分的那一組（layer 是 meat 或 net；沒寫那一組就是空的）。沒給 layer 是現實（預備與戰鬥外用）。 */
 export function useOf(ab: Pick<AbilityEntry, 'use'>, layer: Layer = 'meat'): AbilityUse {
@@ -72,6 +73,15 @@ export function costOf(view: BattleView, u: BattleUnit, ab: AbilityEntry, over?:
 
 const groupKey = (g: string): string => `turn:group:${g}`
 export const commissionUse = (id: string): string => `commission:${id}`
+/** 冷卻（M7-DD5）：還要結束幾次自己的回合；在自己的回合裡用的另記 cd_skip（這一回合的結束不算）。 */
+export const cooldownKey = (id: string): string => `cd:${id}`
+export const cooldownSkipKey = (id: string): string => `cd_skip:${id}`
+
+/** 這個技能還在冷卻嗎：left 是自己的回合還要再結束幾次（不含不算的這一回合）；skip 是剛在這一回合用過。沒有在冷卻回傳 null。介面也可以問它。 */
+export function cooldownOf(u: Pick<BattleUnit, 'uses'>, id: string): { left: number; skip: boolean } | null {
+  const left = u.uses[cooldownKey(id)] ?? 0
+  return left > 0 ? { left, skip: (u.uses[cooldownSkipKey(id)] ?? 0) > 0 } : null
+}
 
 /** 每場幾次：寫了 per_fight 照寫的；低血才解開的招牌行動（ai.unlock: 'low'）每場一次。 */
 const perFightOf = (ab: AbilityEntry, layer: Layer): number | undefined => useOf(ab, layer).per_fight ?? (ab.ai?.unlock === 'low' ? 1 : undefined)
@@ -102,6 +112,9 @@ export function usageBlocks(view: Pick<BattleView, 'battle' | 'mode' | 'mods'>, 
   const perFight = base === undefined ? undefined : base + featureTotal(view as BattleView, u, 'use_extra', [ab.id])
   if (perFight !== undefined && (u.uses[ab.id] ?? 0) >= perFight) out.push('這一場已經用過了。')
   if (use.per_commission !== undefined && (u.uses[commissionUse(ab.id)] ?? 0) >= use.per_commission) out.push(`這件委託的次數用完了（每件委託 ${use.per_commission} 次）。`)
+  // 冷卻（M7-DD5）：用過之後，自己的回合結束 N 次才能再用
+  const cd = cooldownOf(u, ab.id)
+  if (cd) out.push(`冷卻中：自己的回合還要再結束 ${cd.left} 次才能用${cd.skip ? '（這一回合的結束不算）' : ''}。`)
   if (use.first_round && view.battle.round !== 1) out.push('只能在第一回合用。')
   if (use.not_first_round && view.battle.round === 1) out.push('第一回合不能用。')
   if (use.per_turn !== undefined) {
@@ -125,15 +138,51 @@ export function usageBlocks(view: Pick<BattleView, 'battle' | 'mode' | 'mods'>, 
   return out
 }
 
-/** 用掉一次：記每場、每回合（同一組的合起來記）、每件委託的次數。 */
-export function bumpUses(u: BattleUnit, ab: AbilityEntry, layer: Layer = 'meat'): void {
+/**
+ * 用掉一次：記每場、每回合（同一組的合起來記）、每件委託的次數；寫了 use.cooldown 的進冷卻（M7-DD5）。
+ * run 是這一場（冷卻要問「現在是不是他自己的回合」與修正 cooldown_cut）；沒給就不進冷卻。
+ */
+export function bumpUses(u: BattleUnit, ab: AbilityEntry, layer: Layer = 'meat', run?: BattleRun): void {
   const use = useOf(ab, layer)
+  if (use.cooldown !== undefined && run) {
+    // 用的那一刻算修正（縮短冷卻：tags 是技能的 id），最少 0：0 就是這一次不進冷卻
+    const n = Math.max(0, use.cooldown - featureTotal(run, u, 'cooldown_cut', [ab.id]))
+    if (n > 0) {
+      u.uses[cooldownKey(ab.id)] = n
+      // 他自己的回合裡用的：這一回合的結束不算（和自己給自己的 own_turn_end 同一條規則）
+      if (run.skipsOwnTurnEnd(u, u)) u.uses[cooldownSkipKey(ab.id)] = 1
+      else delete u.uses[cooldownSkipKey(ab.id)]
+    }
+  }
   if (perFightOf(ab, layer) !== undefined) u.uses[ab.id] = (u.uses[ab.id] ?? 0) + 1
   if (use.per_turn !== undefined) {
     const key = use.group !== undefined ? groupKey(use.group) : `turn:${ab.id}`
     u.uses[key] = (u.uses[key] ?? 0) + 1
   }
   if (use.per_commission !== undefined) u.uses[commissionUse(ab.id)] = (u.uses[commissionUse(ab.id)] ?? 0) + 1
+}
+
+/**
+ * 冷卻的計時（M7-DD5）：他的回合結束（含失去回合，核心照樣發 turn.end）時，cd_skip 的只拿掉記號，其餘減 1、到 0 拿掉；
+ * 他的回合開始時，留下來的 cd_skip 一律拿掉（用的那一回合他倒下、沒有發 turn.end 時，不會多等一回合）。
+ */
+export function registerCooldown(k: Kernel): void {
+  k.battle.on('turn.start', OWNER, ({ unit }) => {
+    for (const key of Object.keys(unit.uses)) if (key.startsWith('cd_skip:')) delete unit.uses[key]
+  })
+  k.battle.on('turn.end', OWNER, ({ unit }) => {
+    for (const key of Object.keys(unit.uses)) {
+      if (!key.startsWith('cd:')) continue
+      const skip = cooldownSkipKey(key.slice(3))
+      if (unit.uses[skip]) {
+        delete unit.uses[skip]
+        continue
+      }
+      const left = (unit.uses[key] ?? 0) - 1
+      if (left > 0) unit.uses[key] = left
+      else delete unit.uses[key]
+    }
+  })
 }
 
 // ---- 池 ----

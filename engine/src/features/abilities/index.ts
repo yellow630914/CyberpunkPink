@@ -49,6 +49,7 @@ import { registerCapacityWatch } from './warn'
 import { OWNER } from './types'
 import { registerWard } from './ward'
 import { registerXp } from './xp'
+import { registerCooldown } from './use'
 
 export { TREE_XP } from './types'
 export type { AbilityEntry, AbilityState, AbilityUse, Lesson, LessonFrom, MeatDef, ModEntry, PathEntry, PrepDef, PreparedEntry, UnitAbilities } from './types'
@@ -87,6 +88,7 @@ export const abilitiesFeature: Feature = {
     registerKinds(k)
     registerBattle(k)
     registerMods(k)
+    registerCooldown(k)
     registerBuff(k)
     // 畫面藏敵方資訊（M7-engine-followups-3 第 7 項；core/battle/shown.ts）：沒攤開時看不到對面身上的 buff
     k.battle.secret('abilities', OWNER, (v) => {

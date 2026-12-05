@@ -240,7 +240,10 @@
               "x-cpp": {
                 "label": "勢力",
                 "help": "增援換成這個勢力的雜兵。",
-                "ref": "faction"
+                "ref": "faction",
+                "requiredWhen": {
+                  "count": "absent"
+                }
               }
             },
             "count": {
@@ -249,7 +252,10 @@
               "maximum": 4,
               "x-cpp": {
                 "label": "幾個",
-                "help": "0～4；0 是那一段沒有增援。"
+                "help": "0～4；0 是那一段沒有增援。",
+                "requiredWhen": {
+                  "faction": "absent"
+                }
               }
             }
           },
@@ -330,7 +336,10 @@
                 "maximum": 2,
                 "x-cpp": {
                   "label": "難度檔",
-                  "help": "−2～2；每檔 DC 3。"
+                  "help": "−2～2；每檔 DC 3。",
+                  "requiredWhen": {
+                    "bonus": "absent"
+                  }
                 }
               },
               "bonus": {
@@ -339,7 +348,10 @@
                 "maximum": 5,
                 "x-cpp": {
                   "label": "加減",
-                  "help": "−5～5；DC 減這麼多。"
+                  "help": "−5～5；DC 減這麼多。",
+                  "requiredWhen": {
+                    "tier": "absent"
+                  }
                 }
               }
             },
@@ -605,7 +617,10 @@
                     "x-cpp": {
                       "label": "勢力",
                       "help": "增援換成這個勢力的雜兵。",
-                      "ref": "faction"
+                      "ref": "faction",
+                      "requiredWhen": {
+                        "count": "absent"
+                      }
                     }
                   },
                   "count": {
@@ -614,7 +629,10 @@
                     "maximum": 4,
                     "x-cpp": {
                       "label": "幾個",
-                      "help": "0～4；0 是那一段沒有增援。"
+                      "help": "0～4；0 是那一段沒有增援。",
+                      "requiredWhen": {
+                        "faction": "absent"
+                      }
                     }
                   }
                 },
@@ -695,7 +713,10 @@
                       "maximum": 2,
                       "x-cpp": {
                         "label": "難度檔",
-                        "help": "−2～2；每檔 DC 3。"
+                        "help": "−2～2；每檔 DC 3。",
+                        "requiredWhen": {
+                          "bonus": "absent"
+                        }
                       }
                     },
                     "bonus": {
@@ -704,7 +725,10 @@
                       "maximum": 5,
                       "x-cpp": {
                         "label": "加減",
-                        "help": "−5～5；DC 減這麼多。"
+                        "help": "−5～5；DC 減這麼多。",
+                        "requiredWhen": {
+                          "tier": "absent"
+                        }
                       }
                     }
                   },
@@ -1294,7 +1318,10 @@
         ],
         "foes_plus": 1,
         "alert_start": 10,
-        "stage": 2
+        "stage": 2,
+        "reinforce": {
+          "count": 2
+        }
       },
       "kind": "both",
       "on": "face",
@@ -1340,8 +1367,7 @@
           "faction": "fc_demo"
         },
         "reinforce": {
-          "faction": "fc_demo",
-          "count": 0
+          "faction": "fc_demo"
         },
         "alert_rise": -5,
         "trace_start": -10,
@@ -1352,7 +1378,10 @@
               "stealth"
             ],
             "face": "meat",
-            "tier": -1,
+            "tier": -1
+          },
+          {
+            "face": "net",
             "bonus": 2
           }
         ],
@@ -1383,7 +1412,6 @@
               "faction": "fc_demo"
             },
             "reinforce": {
-              "faction": "fc_demo",
               "count": 1
             },
             "alert_rise": 5,
@@ -1395,7 +1423,9 @@
                   "perform"
                 ],
                 "face": "meat",
-                "tier": 1,
+                "tier": 1
+              },
+              {
                 "bonus": -1
               }
             ],
@@ -1403,6 +1433,12 @@
               "bonus": 1,
               "range_min": 1,
               "range_max": 2
+            }
+          },
+          {
+            "stage": 1,
+            "reinforce": {
+              "faction": "fc_demo"
             }
           }
         ]

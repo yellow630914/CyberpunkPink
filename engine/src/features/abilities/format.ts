@@ -3,7 +3,7 @@
 // 訊息的開頭是欄位的路徑，裡面寫出那個不對的字（鍵、who、on、公式）。
 
 import type { Kernel } from '../../core'
-import { MOD_KINDS, STATUS_UNTILS, SYNC_GEARS, UNIT_RANKS, amountProblems, syncGearIndex } from '../../core'
+import { MOD_KINDS, STATUS_UNTILS, SYNC_GEARS, UNIT_RANKS, amountProblems, statusSelectorProblem, syncGearIndex } from '../../core'
 import type { SyncGear } from '../../core'
 import { FEATURE_MOD_KINDS, TRIGGER_ON } from './types'
 
@@ -44,11 +44,16 @@ export const CALL_OPTIONS = ['shot', 'cover_up', 'cover_down', 'heal', 'vent'] a
 const CALL_AMOUNT = ['heal', 'vent'] as const
 export const SUPPRESS_AREAS = ['adjacent', 'row'] as const
 const LEGACY_TRIGGERS = ['ally_attacked', 'ally_attacked_adjacent'] as const
-export const USE_KEYS = ['ap', 'ram', 'admin', 'ram_all_min', 'cash', 'favor', 'per_turn', 'per_fight', 'per_commission', 'first_round', 'not_first_round', 'group', 'slot', 'note', 'weapon_ram', 'edit', 'per_war', 'either'] as const
+export const USE_KEYS = ['ap', 'ram', 'admin', 'ram_all_min', 'cash', 'favor', 'per_turn', 'per_fight', 'per_commission', 'cooldown', 'first_round', 'not_first_round', 'group', 'slot', 'note', 'weapon_ram', 'edit', 'per_war', 'either'] as const
+/** 冷卻的上限（use.cooldown 1～9；M7-DD5） */
+export const COOLDOWN_MAX = 9
+/** 生命與感載的比例（M7-DD5）：needs 與 when 共用的四個鍵；mods 的 when 另有對手的四個（other_ 開頭） */
+export const PCT_NEEDS = ['hp_max_pct', 'hp_min_pct', 'load_max_pct', 'load_min_pct'] as const
+export const PCT_OTHER = PCT_NEEDS.map((k) => `other_${k}`) as ['other_hp_max_pct', 'other_hp_min_pct', 'other_load_max_pct', 'other_load_min_pct']
 export const FAVORS = ['small', 'mid', 'big'] as const
-export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min', 'pop_min'] as const
-export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted'] as const
-export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', 'any'] as const
+export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min', 'pop_min', ...PCT_NEEDS] as const
+export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted', ...PCT_OTHER, 'other_status_kind'] as const
+export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'any'] as const
 export const MOD_WHO = ['self', 'adjacent', 'allies', 'behind', 'linked'] as const
 export const PICK_KINDS = ['foe', 'ally', 'ally_slot', 'foe_slot', 'choice', 'drone', 'foe_overlay', 'bench'] as const
 export const PREP_SCOPES = ['next_battle', 'commission'] as const
@@ -120,6 +125,10 @@ function useSetProblems(at: string, u: Record<string, unknown>, kind: unknown): 
   if (u.note !== undefined && typeof u.note !== 'string') p.push(`${at}.note 要是字串`)
   if (u.weapon_ram !== undefined && u.weapon_ram !== true) p.push(`${at}.weapon_ram 只能是 true（再加上手上武器構裝自己的 RAM 花費）`)
   if (u.edit !== undefined && !(isInt(u.edit) && u.edit >= 0 && u.edit <= 6)) p.push(`${at}.edit 要是 0～6 的整數（輿論戰的編輯點）`)
+  if (u.cooldown !== undefined) {
+    if (!(isInt(u.cooldown) && u.cooldown >= 1 && u.cooldown <= COOLDOWN_MAX)) p.push(`${at}.cooldown 要是 1～${COOLDOWN_MAX} 的整數（用過之後，自己的回合結束幾次才能再用）`)
+    else if (kind === 'prep' || kind === 'daily') p.push(`${at}.cooldown 只有戰鬥裡用的技能能寫（預備與日常沒有回合）`)
+  }
   if (u.per_war !== undefined && !(isInt(u.per_war) && u.per_war >= 1)) p.push(`${at}.per_war 要是 1 以上的整數`)
   return p
 }
@@ -140,6 +149,8 @@ export function useProblems(u: unknown, kind: unknown): string[] {
         if (col !== 'net' && (u[col] as Record<string, unknown>).weapon_ram !== undefined) p.push(`use.${col}.weapon_ram 只有內海用（寫在 use.net，或直接寫的那一組）`)
         // 編輯點與每場次數是輿論戰的消耗：現實與內海那一組不能寫
         if (col !== 'opinion') for (const key of ['edit', 'per_war', 'either'] as const) if ((u[col] as Record<string, unknown>)[key] !== undefined) p.push(`use.${col}.${key} 只有輿論用（寫在 use.opinion）`)
+        // 冷卻看「自己的回合」：輿論戰沒有（M7-DD5）
+        if (col === 'opinion' && (u[col] as Record<string, unknown>).cooldown !== undefined) p.push('use.opinion.cooldown 只有現實與內海的戰鬥用（輿論戰沒有自己的回合）')
       }
     }
     return p
@@ -170,7 +181,31 @@ export function whenProblems(at: string, w: unknown, allowed: readonly string[])
     if (w[key] !== undefined && !(SYNC_GEARS as readonly unknown[]).includes(w[key])) p.push(`${at}.${key} 要是同步檔位：${SYNC_GEARS.join('、')}（拿到 ${String(w[key])}）`)
   }
   if ((SYNC_GEARS as readonly unknown[]).includes(w.sync_min) && (SYNC_GEARS as readonly unknown[]).includes(w.sync_max) && syncGearIndex(w.sync_min as SyncGear) > syncGearIndex(w.sync_max as SyncGear)) p.push(`${at}.sync_min 不能比 sync_max 深（${String(w.sync_min)} > ${String(w.sync_max)}，這樣永遠不成立）`)
+  p.push(...pctProblems(at, w), ...pctProblems(at, w, 'other_'))
+  if (w.other_status_kind !== undefined) p.push(...selectorProblems(`${at}.other_status_kind`, w.other_status_kind))
   return p
+}
+
+/** 比例的鍵（M7-DD5）：0～100 的整數；同一條軌的 min 不能比 max 大（永遠不成立）。prefix 是 other_ 時查對手的四個。 */
+function pctProblems(at: string, raw: Record<string, unknown>, prefix = ''): string[] {
+  const p: string[] = []
+  for (const key of PCT_NEEDS) {
+    const v = raw[prefix + key]
+    if (v !== undefined && !(isInt(v) && v >= 0 && v <= 100)) p.push(`${at}.${prefix}${key} 要是 0～100 的整數（生命或感載佔上限的百分比）`)
+  }
+  for (const track of ['hp', 'load'] as const) {
+    const lo = raw[`${prefix}${track}_min_pct`]
+    const hi = raw[`${prefix}${track}_max_pct`]
+    if (isInt(lo) && isInt(hi) && lo > hi) p.push(`${at}.${prefix}${track}_min_pct 不能比 ${prefix}${track}_max_pct 大（${lo} > ${hi}，這樣永遠不成立）`)
+  }
+  return p
+}
+
+/** 狀態的選擇子（字串或非空的陣列；核心的 statusSelectorProblem）。 */
+function selectorProblems(at: string, v: unknown): string[] {
+  const items = Array.isArray(v) ? v : [v]
+  if (Array.isArray(v) && v.length === 0) return [`${at} 至少要寫一類`]
+  return items.map((x) => statusSelectorProblem(x)).filter((m): m is string => m !== null).map((m) => `${at}：${m}`)
 }
 
 export function needsProblems(at: string, n: unknown, inAny = false): string[] {
@@ -194,6 +229,8 @@ export function needsProblems(at: string, n: unknown, inAny = false): string[] {
   if (n.persona !== undefined && n.persona !== true) p.push(`${at}.persona 只能是 true（目標有人格：化身，或帶 persona 標籤的蕾絲）`)
   if (n.implant_off !== undefined && n.implant_off !== true) p.push(`${at}.implant_off 只能是 true（目標身上已經有一件被干擾的義體）`)
   if (n.cache_tag !== undefined && !isText(n.cache_tag)) p.push(`${at}.cache_tag 要是道具的標籤（目標的快取格裡有帶這個標籤的道具）`)
+  p.push(...pctProblems(at, n))
+  if (n.status_kind !== undefined) p.push(...selectorProblems(`${at}.status_kind`, n.status_kind))
   return p
 }
 
@@ -763,16 +800,16 @@ const NET_BLOCKED_KEYS: Record<string, string> = {
 const NET_BLOCKED_ATTACK = ['spend', 'min_mag', 'dice', 'free_mag', 'suppress']
 /** 花掉全部 RAM 的技能（use.ram_all_min：超頻、黑冰）內海欄的 attack 才能寫 spend: 'all'、dice、suppress：花掉的 RAM 就是那個「花掉的格數」 */
 const NET_ALL_RAM_BLOCKED_ATTACK = ['min_mag', 'free_mag']
-const NET_BLOCKED_WHEN = ['mag_min', 'node_taken', 'wounded', 'other_cyber', 'other_contract', 'not_spotted']
-const NET_BLOCKED_NEEDS = ['cyber', 'implant_off', 'cache_tag', 'wounded']
+const NET_BLOCKED_WHEN = ['mag_min', 'node_taken', 'wounded', 'other_cyber', 'other_contract', 'not_spotted', 'hp_max_pct', 'hp_min_pct', 'other_hp_max_pct', 'other_hp_min_pct']
+const NET_BLOCKED_NEEDS = ['cyber', 'implant_off', 'cache_tag', 'wounded', 'hp_max_pct', 'hp_min_pct']
 const NET_BLOCKED_MODS = ['instinct_points', 'instinct_cap', 'instinct_free', 'call_uses', 'call_hit', 'no_wound']
 
 function blockedIn(at: string, v: unknown, keys: readonly string[], why: string): string[] {
   return isRec(v) ? keys.filter((key) => v[key] !== undefined).map((key) => `${at}.${key} 在內海沒有意義（${why}）`) : []
 }
-const blockedWhen = (at: string, w: unknown): string[] => blockedIn(at, w, NET_BLOCKED_WHEN, '彈匣、重傷、義體、控制節點、被識破都是現實的條件')
+const blockedWhen = (at: string, w: unknown): string[] => blockedIn(at, w, NET_BLOCKED_WHEN, '彈匣、重傷、生命的比例、義體、控制節點、被識破都是現實的條件')
 function blockedNeeds(at: string, n: unknown): string[] {
-  const p = blockedIn(at, n, NET_BLOCKED_NEEDS, '義體、快取格、重傷是現實的條件')
+  const p = blockedIn(at, n, NET_BLOCKED_NEEDS, '義體、快取格、重傷、生命的比例是現實的條件')
   if (isRec(n) && Array.isArray(n.any)) n.any.forEach((x, i) => p.push(...blockedNeeds(`${at}.any[${i}]`, x)))
   return p
 }

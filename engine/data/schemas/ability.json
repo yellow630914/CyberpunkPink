@@ -270,6 +270,15 @@
             "label": "每件委託"
           }
         },
+        "cooldown": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9,
+          "x-cpp": {
+            "label": "冷卻",
+            "help": "用過之後，自己的回合結束幾次才能再用（在自己的回合裡用的，這一回合的結束不算；失去回合也算一次）。只有現實與內海的戰鬥；預備、日常不能寫。"
+          }
+        },
         "first_round": {
           "type": "boolean",
           "x-cpp": {
@@ -1339,7 +1348,16 @@
         "unlock": "low",
         "when": {
           "first_round": true,
-          "target_hp_below": 0.5
+          "target_hp_below": 0.5,
+          "hp_max_pct": 80,
+          "hp_min_pct": 20,
+          "load_max_pct": 70,
+          "load_min_pct": 0,
+          "other_hp_max_pct": 30,
+          "other_hp_min_pct": 0,
+          "other_load_max_pct": 100,
+          "other_load_min_pct": 50,
+          "other_status_kind": "dot"
         }
       },
       "stats": [
@@ -1507,6 +1525,14 @@
           "persona": true,
           "cache_tag": "medkit",
           "implant_off": true,
+          "hp_max_pct": 60,
+          "hp_min_pct": 10,
+          "load_max_pct": 90,
+          "load_min_pct": 20,
+          "status_kind": [
+            "dot",
+            "control"
+          ],
           "any": [
             {
               "bridged": true
@@ -1666,7 +1692,8 @@
         "edit": 1,
         "per_war": 1,
         "either": true,
-        "not_first_round": false
+        "not_first_round": false,
+        "cooldown": 2
       }
     },
     {
@@ -1725,7 +1752,8 @@
           "per_commission": 1,
           "first_round": true,
           "group": "g2",
-          "note": "備註"
+          "note": "備註",
+          "cooldown": 1
         },
         "net": {
           "ap": 1,
@@ -2650,6 +2678,56 @@
             "help": "只能是 true。"
           }
         },
+        "hp_max_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "生命至多（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "hp_min_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "生命至少（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "load_max_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "感載至多（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "load_min_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "感載至少（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "status_kind": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "帶著某一類狀態",
+            "help": "control、debuff、buff、wound、mark，或 dot（持續傷害：流血、燃燒、感載的持續傷害）；陣列是任何一類。"
+          }
+        },
         "any": {
           "type": "array",
           "items": {
@@ -2848,6 +2926,92 @@
           "x-cpp": {
             "label": "沒被識破",
             "help": "只能是 true。"
+          }
+        },
+        "hp_max_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "自己的生命至多（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "hp_min_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "自己的生命至少（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "load_max_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "自己的感載至多（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "load_min_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "自己的感載至少（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "other_hp_max_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "對手的生命至多（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "other_hp_min_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "對手的生命至少（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "other_load_max_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "對手的感載至多（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "other_load_min_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "對手的感載至少（%）",
+            "help": "0～100：佔上限的百分比（含）。沒有那一條（內海沒有生命、沒有橋沒有感載）的人不成立。"
+          }
+        },
+        "other_status_kind": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "對手帶著某一類狀態",
+            "help": "只有 mods.when 與 ai.when：control、debuff、buff、wound、mark，或 dot（持續傷害：流血、燃燒、感載的持續傷害）；陣列是任何一類。"
           }
         },
         "target_hp_below": {
@@ -3189,6 +3353,15 @@
           "minimum": 1,
           "x-cpp": {
             "label": "每件委託"
+          }
+        },
+        "cooldown": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9,
+          "x-cpp": {
+            "label": "冷卻",
+            "help": "用過之後，自己的回合結束幾次才能再用（在自己的回合裡用的，這一回合的結束不算；失去回合也算一次）。只有現實與內海的戰鬥；預備、日常不能寫。"
           }
         },
         "first_round": {

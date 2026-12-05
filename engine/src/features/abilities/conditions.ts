@@ -1,8 +1,8 @@
 // 技能的條件：自己的（when）、目標的（needs）、距離（range）。每一項不成立就是一句完整的灰掉的原因。
 // 只讀戰鬥狀態，不改任何東西。mods 的 when 也用同一組（只看成不成立）。
 
-import type { BattleUnit, BattleView, ItemEntry, UnitRank } from '../../core'
-import { distance, hasStatus, isWounded, meterOf, onField, statusRuleOf, syncGearIndex, wielded } from '../../core'
+import type { BattleUnit, BattleView, ItemEntry, StatusSelector, UnitRank } from '../../core'
+import { STATUS_KIND_NAMES, distance, hasStatus, isWounded, meterOf, onField, statusRuleOf, syncGearIndex, unitStatusesOf, wielded } from '../../core'
 
 /** 人氣的量表（features/media 定義；這裡只認名字） */
 const POPULARITY = 'popularity'
@@ -21,6 +21,49 @@ const orJoin = (v: string[]): string => v.join('或')
 
 function statusName(view: Pick<BattleView, 'k'>, id: string): string {
   return statusRuleOf(view.k.content, id)?.name ?? id
+}
+
+// ---- 比例與「帶著某一類狀態」（M7-DD5）----
+
+const TRACK_NAME = { hp: '生命', load: '感載' } as const
+/** 比例條件的鍵：[鍵, 軌, 方向]。needs 與 when 用前四個（看目標、看自己）；mods 的 when 另有 other_ 開頭的四個（看對手）。 */
+export const PCT_KEYS = [['hp_max_pct', 'hp', 'max'], ['hp_min_pct', 'hp', 'min'], ['load_max_pct', 'load', 'max'], ['load_min_pct', 'load', 'min']] as const
+
+/**
+ * 一條軌的比例條件：成立回傳 null，不成立回傳一句（who 是句子開頭：「奈奈」「自己」「對手」）。
+ * max：now × 100 ≤ max × pct；min：now × 100 ≥ max × pct。沒有那一條軌（內海沒有生命、沒有橋沒有感載）的人不成立。
+ */
+export function pctBlock(u: Pick<BattleUnit, 'hp' | 'load'>, track: 'hp' | 'load', dir: 'max' | 'min', pct: number, who: string): string | null {
+  const m = u[track]
+  if (!m || m.max <= 0) return track === 'hp' ? `${who}沒有生命值。` : `${who}沒有感載（沒有橋）。`
+  const ok = dir === 'max' ? m.now * 100 <= m.max * pct : m.now * 100 >= m.max * pct
+  return ok ? null : `${who}的${TRACK_NAME[track]}要在 ${pct}% ${dir === 'max' ? '以下' : '以上'}才能用（現在 ${m.now}／${m.max}）。`
+}
+
+/** 一組比例條件（keyOf 把基本的鍵換成這一組實際的鍵：other_ 開頭的）：每一項不成立各一句。 */
+function pctBlocks(u: BattleUnit | undefined, raw: Record<string, unknown>, who: string, keyOf: (k: string) => string = (k) => k): string[] {
+  const out: string[] = []
+  for (const [base, track, dir] of PCT_KEYS) {
+    const v = raw[keyOf(base)]
+    if (typeof v !== 'number') continue
+    if (!u) {
+      out.push(`${who}的${TRACK_NAME[track]}要在 ${v}% ${dir === 'max' ? '以下' : '以上'}才能用。`)
+      continue
+    }
+    const why = pctBlock(u, track, dir, v, who)
+    if (why) out.push(why)
+  }
+  return out
+}
+
+/**
+ * 「帶著某一類戰鬥狀態」（選擇子：核心的 STATUS_SELECTORS；陣列是任何一類）：成立回傳 null，不成立回傳一句。
+ * 只看戰鬥狀態（unit.statuses）；DD4 的代幣登錄表做好之後，技能的 buff、快駭的持續型改在這裡一起問。
+ */
+export function statusKindBlock(view: Pick<BattleView, 'k'>, t: BattleUnit | undefined, sel: string | string[], who: string): string | null {
+  const want = list(sel)
+  if (t && want.some((s) => unitStatusesOf(view.k.content, t, s).length > 0)) return null
+  return `${who}要帶著任何一種${orJoin(want.map((s) => STATUS_KIND_NAMES[s as StatusSelector] ?? s))}類的狀態才能用。`
 }
 
 /** 這個單位有人格嗎：帶 persona 標籤的，或不是蕾絲也不是程式的（化身）。 */
@@ -88,6 +131,13 @@ export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefin
   if (w.other_cyber && !((other?.cyber ?? 0) > 0)) out.push('對手要有義體才能用。')
   if (w.other_status !== undefined && !(other && hasStatus(other, w.other_status))) out.push(`對手要帶著${statusName(view, w.other_status)}才能用。`)
   if (w.other_contract && !other?.implants?.some((i) => i.contract)) out.push('對手要有契約義體（授權鎖）才能用。')
+  // 比例（M7-DD5）：自己的四個、對手的四個（other_ 開頭，只有 mods 與 ai.when）；對手帶著某一類狀態
+  out.push(...pctBlocks(u, w as Record<string, unknown>, '自己'))
+  out.push(...pctBlocks(other, w as Record<string, unknown>, '對手', (k) => `other_${k}`))
+  if (w.other_status_kind !== undefined) {
+    const why = statusKindBlock(view, other, w.other_status_kind, '對手')
+    if (why) out.push(why)
+  }
   // 沒有對象時（問花費）當成成立：行動自己已經把對象限在自己或相鄰一格
   if (w.target_near && other && other.id !== u.id && !(onField(other) && onField(u) && Math.abs(other.slot - u.slot) === 1)) out.push('對象要是自己或相鄰一格的隊友才能用。')
   return out
@@ -119,6 +169,12 @@ export function needsBlocks(view: BattleView, t: BattleUnit, n: NeedsDef | undef
   if (n.persona && !hasPersona(t)) out.push(`${t.name}沒有人格（只有化身與帶人格的蕾絲才行）。`)
   if (n.implant_off && !t.statuses.some((s) => s.id.startsWith('off_') || s.id === 'jammed')) out.push(`${t.name}身上要已經有一件被干擾的義體才能用。`)
   if (n.cache_tag !== undefined && !t.quick.some((q) => q.qty > 0 && view.k.content.get<ItemEntry>('item', q.item)?.tags?.includes(n.cache_tag!))) out.push(`${t.name}的快取格裡要有帶「${n.cache_tag}」標籤的道具才能用。`)
+  // 生命與感載的比例、帶著某一類狀態（M7-DD5）
+  out.push(...pctBlocks(t, n as Record<string, unknown>, t.name))
+  if (n.status_kind !== undefined) {
+    const why = statusKindBlock(view, t, n.status_kind, t.name)
+    if (why) out.push(why)
+  }
   // any：成立任何一組就算；全都不成立時合成一句（每一組的原因用「，或」接起來）
   if (n.any?.length) {
     const alts = n.any.map((a) => needsBlocks(view, t, a))

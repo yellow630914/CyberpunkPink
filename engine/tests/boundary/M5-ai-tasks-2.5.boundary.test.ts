@@ -543,6 +543,8 @@ describe('邊界：整條自由行動的鏈 × M5 的效果 × 「玩家要求�
     const { run, status } = await g.act({ kind: 'free', text: TEXT })
     expect(status).toBe('applied')
     expect(snapshot(g).credibility).toBe(60)
+    // 套用之後才在背景寫正文（M7-live-text，dev/adr/0032）：等寫完再看那一步。M7-red-sweep 補 textIdle
+    await g.textIdle()
     expect(run.step('text').status).toBe('done')
     expect(run.step('text').marks).toContain('uncovered')
     expect(fake!.requestsFor('narrate')).toHaveLength(1)
@@ -667,11 +669,16 @@ describe('邊界 AI_TASKS 4.8：文字槽的驗證（checkTextOut，純函式；
     }), { numRuns: 500 })
   })
 
-  it('實際登錄的九個文字槽：欄位與上限逐列對 AI_TASKS 4.8 節的表', () => {
+  it('實際登錄的文字槽：九個文字槽的欄位與上限逐列對 AI_TASKS 4.8 節的表；另有四個散文槽（AI_TASKS 第 3 節各鏈的「實作」）', () => {
     const g = fresh()
     // limits 可以是照狀態算的函式（stream_goal：句數等於這一場的目標數；沒有這一場時給備用的範圍 [1, 10]）：用 limitsOf 取現在的限制
     const got = Object.fromEntries(g.k.texts.list().map((t) => [t.id, limitsOf(t, g.state, 'none')]))
     expect(got).toEqual({
+      // 散文槽（M7-ai-wiring、M7-chains；dev/adr/0027 第三節、0029 第五節）：寫正文的一格 text。M7-red-sweep 補進清單
+      event_open: { text: { max: 600 } },
+      defeat_cliffhanger: { text: { max: 600 } },
+      commission_pitch: { text: { max: 400 } },
+      battle_round: { text: { max: 300 } },
       footage_caption: { title: { max: 20 }, blurb: { max: 60 } },
       clip_caption: { title: { max: 30 }, intro: { max: 100 } },
       stream_goal: { goals: { max: 30, lines: [1, 10] } },
