@@ -726,7 +726,7 @@ AI 不改任何數字，只透過 [AI_TASKS](../plan/AI_TASKS.md) 的任務與�
   "paths": [{ "path": "gunner", "slot": "main", "tier": 2 }],
   "wealth": 1, "guard": 13,
   "schedule": "street",
-  "haunts": [["hive/east_wing", "street", 1.0], ["hive/market", "stall", 0.4], ["42nd/mid_n", "club_overload", 0.2]],
+  "haunts": [["hive/east_wing", "street", 1.0], ["hive/market", "stall", 0.4], ["kabuki42/mid_n", "club_overload", 0.2]],
   "roster": { "on": true, "loyalty": 38, "reliability": 62, "pay": { "mode": "fee", "fee": 820 }, "state": "ready" },
   "flavored": true
 }

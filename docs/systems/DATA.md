@@ -670,7 +670,7 @@
 | `as` | `party`（當事人分享：事件裡的人自己發）或 `witness`（路人目擊：拍到一角、說一句） |
 | `text` | 一句模板，照 [NPCS](../world/NPCS.md) 1.3 節的文字規則寫；可以用 `$pc`、`$a`、`$b` 與地名的代號 |
 | `delay_hours` | 選填：事件結束後過幾小時才出現；沒寫就是結束時就出現。遊戲內的時間，快速移動與休息照樣算 |
-| `audience` | 選填：誰看得到。預設所有人；可以限定和某人有關係的人，例如 `{ "knows": "nana" }`（主角對那位 NPC 的親密度 20 以上，或在名冊上），也可以是 `{ "district": "old_port" }` |
+| `audience` | 選填：誰看得到。預設所有人；可以限定和某人有關係的人，例如 `{ "knows": "nana" }`（主角對那位 NPC 的親密度 20 以上，或在名冊上），也可以是 `{ "district": "oldport" }` |
 | `adult` | 選填：`true` 是成人貼文，動態牆只留社群的固定一句氛圍，不由 `feed_text` 改寫（MEDIA 13.2 節）；一個 `later` 的 `tags` 也傳給它生效時發的每一則 |
 
 - 玩家**實際走過**那個事件（選了選項、結果結算）之後才出現；沒觸發、被內容篩選擋掉的事件不出貼文。貼文也過內容篩選：成人場景只留一句話與氛圍（MEDIA 13.2 節）。**例外：奪的三條線**（QUESTS 奪的線〈動態與近況的程度〉，使用者裁決 2026-12-03）的貼文寫得直接，`text` 在正文後可以接 `〔影像：…〕` 或 `〔影片 mm:ss：…〕` 的影像描述（只是 `text` 的一段，不是新欄位）；`feed` 自己不寫標籤，**繼承排它的事件、`later` 或日子列的標籤**（排的時候一起存進貼文；定案），所以久我脅迫與交換條件、不同程度各是自己帶標籤的一組。這類貼文是成人標記貼文，不由 `feed_text` 改寫。
@@ -700,7 +700,7 @@
     { "text": "進去陪他。",
       "check": ["seduction", "charm", "normal"],
       "outcomes": {
-        "success": [["cash", 400], ["fame", "42nd", 3], ["affinity", "$a", 3]],
+        "success": [["cash", 400], ["fame", "kabuki42", 3], ["affinity", "$a", 3]],
         "fail":    [["cash", 100], ["affinity", "$a", -1]]
       },
       "adult_scene": { "when": "success", "gate": "ai", "nature": "work", "role": "worker",
@@ -1588,7 +1588,7 @@
   "kind": "office_small",
   "size": [9, 9],
   "max_maps": 1,
-  "district_weight": {"sakura": 3, "hive": 1, "kabuki42": 1},
+  "district_weight": {"sakuramachi": 3, "hive": 1, "kabuki42": 1},
   "fits": [
     "steal_data",
     "erase",
@@ -1961,6 +1961,8 @@
 | `avatar` | 選填布林（暫定，W90）。`true` 的設施才能改化身的詞條（網內街區的 SKIN 店），[CYBERSPACE](CYBERSPACE.md) 4.1 節；載入檢查收布林 |
 | `bodywork` | M7 已做（第 42、43 張）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做身體療程與生殖器手術（[CHARACTER](CHARACTER.md) 1.4 節；內建的是療養院 `sanatorium`，資料已寫 `bodywork: {}`）；規則在第 8 節的 `bodywork_rule` |
 
+
+**區 id 以這份為準**（使用者 2026-12-05，import-plan I1）：上面範例 `districts` 那份清單是七區加地下層全文件統一的區 id：`hive` 蜂巢、`kabuki42` 四十二番街、`sakuramachi` 櫻町、`crown` 冠冕區、`oldport` 舊港、`glass_shore` 玻璃岸、`rustbelt` 鏽帶、`under` 地下層（範例的清單只列了六個，沒有冠冕區與地下層，這裡補上）。別的寫法（`sakura`、`42nd`、`street42`、`ave42`、`old_port`、`old_port_corp`、`rust`、`glass`）不再使用；設計書裡同名的 `sakura`（緋櫻映畫的格子 id、出身 id、風格 id）是別種 id，不是區。街區、橋接區、要地的 id 不在這一條裡。
 
 ### 12.1 交通的線與規則（`transit_line`、`transit_rule`）
 
@@ -2513,7 +2515,7 @@ STORY_QUESTS 第 10 節的樣本，改成這一節的欄位（`intimacy` → `af
 牆報的開頭與期限（示意，內容不是定案）：
 
 ```json
-{ "start": { "kind": "board", "district": "42nd", "block": "42nd_upper_kaleido_street",
+{ "start": { "kind": "board", "district": "kabuki42", "block": "42nd_upper_kaleido_street",
              "text": "萬華鏡街頭棚徵求素人試播，當天可上台。", "requires": { "flags": ["org_done"] } } }
 ```
 

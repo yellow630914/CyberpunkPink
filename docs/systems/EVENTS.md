@@ -831,7 +831,7 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
   "id": "st_42_dropped_pass",
   "scope": "street",
   "triggers": ["enter_block", "walk"],
-  "where": { "district": "42nd", "blocks": ["uptown"] },
+  "where": { "district": "kabuki42", "blocks": ["uptown"] },
   "when": { "time": ["prime", "late"], "weekday": [4] },
   "category": "opportunity",
   "weight": 3,

@@ -720,7 +720,7 @@ ElondiaRPG 沒有訪客。這裡做。
   },
   "district_state": {
     "id": "gang_war", "name": "火拼", "text": "兩個勢力在街上開打，槍枝、彈藥和藥都在漲，兩成的店拉下了鐵門。",
-    "days": [2, 5], "weight": 2, "districts": ["oldport", "hive", "sakura", "rust"],
+    "days": [2, 5], "weight": 2, "districts": ["oldport", "hive", "sakuramachi", "rustbelt"],
     "events": [{ "mult": 2, "scopes": ["street"], "tags": ["combat"] }],
     "trade": { "weapon": 1.3, "ammo": 1.3, "medicine": 1.3 },
     "shops": [{ "close": 0.2 }], "work_mult": 0.8

@@ -56,7 +56,7 @@ watch(() => eng.state.run, () => loadScenes(true))
  */
 const root = ref<HTMLElement | null>(null)
 const edge = ref<HTMLElement | null>(null)
-let snap: { id: string | null; off: number } | null = null
+let snap: { id: string | null; off: number; top: number } | null = null
 let ro: ResizeObserver | null = null
 let raf = 0
 const touched = new Set<HTMLElement>()
@@ -74,6 +74,7 @@ const viewOf = (sc: HTMLElement | null): Band => {
   return { top: r.top, bottom: r.bottom }
 }
 const bandOf = (el: HTMLElement): Band => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } }
+const tops = (sc: HTMLElement | null): number => (isDoc(sc) ? window.scrollY : sc!.scrollTop)
 const entryEls = (): HTMLElement[] => Array.from(root.value?.querySelectorAll<HTMLElement>('[data-log-id]') ?? [])
 function takeSnap(): void {
   const r = root.value
@@ -81,19 +82,20 @@ function takeSnap(): void {
   const sc = scrollerOf(r)
   if (sc && !touched.has(sc)) { sc.style.overflowAnchor = 'none'; touched.add(sc) }
   const view = viewOf(sc)
-  if (isFollowing(order.value, view, bandOf(r))) { snap = { id: null, off: bandOf(edge.value).top - view.top }; return }
+  if (isFollowing(order.value, view, bandOf(r))) { snap = { id: null, off: bandOf(edge.value).top - view.top, top: tops(sc) }; return }
   const first = entryEls().find((el) => el.getBoundingClientRect().bottom > view.top)
-  snap = first ? { id: first.dataset.logId ?? null, off: first.getBoundingClientRect().top - view.top } : null
+  snap = first ? { id: first.dataset.logId ?? null, off: first.getBoundingClientRect().top - view.top, top: tops(sc) } : null
 }
 function restore(): void {
   const r = root.value
   if (!r || !edge.value || !snap) { takeSnap(); return }
   const sc = scrollerOf(r)
+  // 記下錨點之後使用者（或別的東西）又捲過了：那份記錄已經不準，重記一份，這一次不補
+  if (tops(sc) !== snap.top) { takeSnap(); return }
   const view = viewOf(sc)
   const el = snap.id === null ? edge.value : entryEls().find((x) => x.dataset.logId === snap!.id)
   if (el) {
     const d = anchorShift(snap.off, el.getBoundingClientRect().top - view.top)
-    ;((window as any).__dbg ||= []).push({ id: snap.id, old: snap.off, now: el.getBoundingClientRect().top - view.top, d, st: sc!.scrollTop, n: entryEls().length })
     if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
   }
   takeSnap()

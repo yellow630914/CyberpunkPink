@@ -355,7 +355,7 @@ AI 任務 `flavor_shop`（[AI_TASKS](../plan/AI_TASKS.md) 2.2 節）：每間店
     "backer": "chromegirls", "cash": true, "hours": "all", "keeper": "keeper_oldport_forge"
   },
   "market": {
-    "district": "sakura", "mult": 1.2, "tourist_tax": { "unless_style": "sakura", "mult": 1.2 },
+    "district": "sakuramachi", "mult": 1.2, "tourist_tax": { "unless_style": "sakura", "mult": 1.2 },
     "trade": { "electronics": 0.7, "apparel": 0.85, "weapon": 1.2 }
   },
   "propose_deal": {

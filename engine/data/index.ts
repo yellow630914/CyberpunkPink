@@ -172,18 +172,22 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
 /**
  * 基本世界（role base）收的種類：不可蓋的種類（isOverridable 為否；含 maze_table、construct 兩張不可蓋的表），加上可蓋、但帶的是世界清單內容的三種
  * （npc、deep_sea、npc_life；DATA 1.2「可蓋不等於規則表」）。arena_foe（擂台的常客，不可蓋）屬於前者。其餘（可蓋的規則表）在規則包。
+ * **例外（IMP-6-rules-kinds；import-plan D10，使用者 2026-12-05 裁決 (a)）：不可蓋的 attribute、skill 屬於規則（import-plan D9），放規則包（RULES_PACK_FIXED），不在這裡。**
+ * 規則表（action_kind 等）引用 skill，所以規則包要自給自足；它們仍是不可蓋的種類（種類定義的 overridable 為否，和放哪一包無關），玩家的包與基本世界照樣不能蓋。
  * 出處：M7-data-packs 的檔頭（engine/tests/data/M7-data-packs.test.ts）；dev/adr/0024 D2；DATA 15.1（Q9 暫定）。一個種類只在一個包，每一種的筆與原 CORE_PACK 一模一樣。
  */
 const BASE_KINDS: ReadonlySet<string> = new Set([
-  'attribute', 'skill', 'perk', 'faction', 'origin', 'item', 'special_map', 'enemy', 'encounter', 'defeat_event', 'net_site', 'event', 'path', 'ability',
+  'perk', 'faction', 'origin', 'item', 'special_map', 'enemy', 'encounter', 'defeat_event', 'net_site', 'event', 'path', 'ability',
   'maze_table', 'construct', 'npc', 'deep_sea', 'npc_life', 'arena_foe',
   'vehicle', 'vehicle_mod', 'vehicle_shop', 'lore_entry', 'mech_frame',
 ])
+/** 不可蓋、但屬於規則、放規則包的種類（D10）：規則表引用它們，規則包單獨載入才不會有斷掉的引用。 */
+export const RULES_PACK_FIXED: readonly string[] = ['attribute', 'skill']
 const pick = (base: boolean): Record<string, ContentEntry[]> => Object.fromEntries(Object.entries(CORE_CONTENT).filter(([kind]) => BASE_KINDS.has(kind) === base))
 
-/** 規則包：可蓋的規則表（數字與種類表）。 */
+/** 規則包：可蓋的規則表（數字與種類表），加上不可蓋的規則種類 attribute、skill（RULES_PACK_FIXED；D10）。 */
 export const RULES_PACK: WorldPack = { format: 'cpp-worldpack', id: 'rules', name: '規則包', version: 1, role: 'rules', content: pick(false) }
-/** 基本世界：不可蓋的內容類，加上帶世界清單內容的 npc、deep_sea、npc_life。暫定示意資料（見檔頭）。 */
+/** 基本世界：不可蓋的內容類（attribute、skill 除外，它們在規則包），加上帶世界清單內容的 npc、deep_sea、npc_life。暫定示意資料（見檔頭）。 */
 export const BASE_PACK: WorldPack = { format: 'cpp-worldpack', id: 'base', name: '基本世界', version: 1, role: 'base', content: pick(true) }
 
 /** 兩包合併的別名（id 照舊 core；玩家的包寫 needs.packs: ['base'] 或 ['rules'] 時疊它也算有，core/content/pack.ts 的 PACK_ALIASES）。舊的測試與測試套件照舊用它。 */

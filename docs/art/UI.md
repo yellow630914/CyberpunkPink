@@ -145,7 +145,7 @@
 
 `<html data-district="…">` 換 `--accent`。值取城市地圖的那一組：
 
-蜂巢 `hive` 紫、四十二番街 `ave42` 霓虹粉（唯一帶 `--glow` 的區）、櫻町 `sakura` 淡粉、冠冕區 `crown` 金、舊港 `oldport` 灰藍、玻璃岸 `glass` 冰藍、鏽帶 `rust` 鏽橘、地下層 `under` 薄荷；潛入內海時是 `net`，薄荷，表面換成 `term`。色碼在第 18 節。
+蜂巢 `hive` 紫、四十二番街 `kabuki42` 霓虹粉（唯一帶 `--glow` 的區）、櫻町 `sakuramachi` 淡粉、冠冕區 `crown` 金、舊港 `oldport` 灰藍、玻璃岸 `glass_shore` 冰藍、鏽帶 `rustbelt` 鏽橘、地下層 `under` 薄荷；潛入內海時是 `net`，薄荷，表面換成 `term`。色碼在第 18 節。
 
 強調色可以在設定裡關掉（第 15 節）。**關掉時全程用紫**，也就是蜂巢 `hive` 的那一色；在蜂巢裡看不出開關的差別。
 
@@ -1488,8 +1488,8 @@
   "fontSize": { "xs": 12, "sm": 13, "md": 15, "lg": 18, "xl": 22, "2xl": 34 },
   "cut": { "sm": 6, "md": 10, "lg": 14 },
   "breakpoints": { "phone": 720, "tablet": 960, "narrow": 1180, "wide": 1380 },
-  "districts": { "hive": "#b9a6ff", "ave42": "#ff7dbd", "sakura": "#ffb7d5", "crown": "#ffd66b", "oldport": "#aebfd6",
-                 "glass": "#9fe8ff", "rust": "#e08a45", "under": "#5dffb0", "net": "#5dffb0" }
+  "districts": { "hive": "#b9a6ff", "kabuki42": "#ff7dbd", "sakuramachi": "#ffb7d5", "crown": "#ffd66b", "oldport": "#aebfd6",
+                 "glass_shore": "#9fe8ff", "rustbelt": "#e08a45", "under": "#5dffb0", "net": "#5dffb0" }
 }
 ```
 

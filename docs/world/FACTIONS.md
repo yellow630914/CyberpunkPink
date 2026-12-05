@@ -391,7 +391,7 @@
     "hostility": { "min": 0, "max": 100, "decay_weekly": 5, "decay_quiet_bonus": 10,
       "bands": [ { "min": 20, "name": "記名" }, { "min": 40, "name": "找麻煩" }, { "min": 60, "name": "追捕" },
                  { "min": 80, "name": "懸賞" }, { "min": 100, "name": "通緝" } ],
-      "district_mult": { "crown": 2, "street42": 0.5, "old_port_corp": 0 } },
+      "district_mult": { "crown": 2, "kabuki42": 0.5, "oldport": 0 } },
     "linkage": { "enabled": false, "mode": "none" }
   }
 }

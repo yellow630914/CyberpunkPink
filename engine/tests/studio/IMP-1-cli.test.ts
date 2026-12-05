@@ -238,14 +238,12 @@ describe('不變式 2034：空殼正式包（engine/packs/base/pack.json）', ()
     expect(r.load!.packs.map((p) => p.id)).toEqual(['rules', FILL_PACK_ID, 'base'])
   })
 
-  it('不補（嚴格）：規則包引用基本世界的 skill，整個 builtin 載不進來，只有這一類錯（全部列出）、沒有載入報告，而且 notes 提示加 --fill-legacy', () => {
+  it('不補（嚴格）：attribute、skill 在規則包（IMP-6-rules-kinds，import-plan D10），規則包自給自足，空殼不補也過（0 錯、載入報告規則包與基本世界都 ok）', () => {
     const r = run([{ path: SHELL, text: readFileSync(SHELL, 'utf8') }], 'base', [RULES], false)
-    expect(r.ok).toBe(false)
-    // 引擎的訊息只留前 5 條；報告列全部，一條一個 error，歸到規則包（引用 skill 的是規則包的 action_kind 等）
-    expect(r.errors.length).toBeGreaterThan(5)
-    expect(r.errors.every((e) => e.source === 'load' && e.pack === 'rules' && e.file === '@rules' && e.msg.includes('引用了不存在的 skill/'))).toBe(true)
-    expect(r.load).toBeNull()
-    expect(r.notes.join()).toContain('--fill-legacy')
+    expect(r.errors).toEqual([])
+    expect(r.ok).toBe(true)
+    expect(r.filled).toEqual([])
+    expect(r.load!.packs.map((p) => [p.id, p.status])).toEqual([['rules', 'ok'], ['base', 'ok']])
   })
 
   it('player 模式（疊在規則包與暫定基本世界上）：過', () => {
@@ -259,7 +257,7 @@ describe('不變式 2034：空殼正式包（engine/packs/base/pack.json）', ()
     const r = run([file('own.json', own)], 'base', [RULES], true)
     expect(r.errors).toEqual([])
     expect(r.filled).not.toContain('lore_entry')
-    expect(r.filled).toContain('skill')
+    expect(r.filled).toContain('perk')
     const p = run([file('own.json', small('pp'))], 'player', [RULES, BASE], true)
     expect(p.filled).toEqual([])
     expect(p.notes.join()).toContain('只在 base 模式有用')
@@ -352,13 +350,13 @@ describe('不變式 2036：命令列的外殼（參數、退出碼、輸出、--
 describe('不變式 2037：真正的入口 npm run check-pack（scripts/run-check-pack.mjs）', () => {
   const node = (args: string[], cwd = ENGINE) => spawnSync(process.execPath, [join(ENGINE, 'scripts/run-check-pack.mjs'), ...args], { cwd, encoding: 'utf8', env: { ...process.env, INIT_CWD: cwd }, timeout: 60_000 })
 
-  it('自證：@base 退出碼 0、stdout 是一份 JSON 報告；正式包空殼不補是 1、報告照樣印在 stdout（每次啟動要幾秒：vite 轉整個引擎，所以只跑兩次；退出碼 2 與 stderr 在 2036 直接叫 runCli 驗）', () => {
+  it('自證：@base 退出碼 0、stdout 是一份 JSON 報告；正式包空殼不補也是 0（D10：skill 在規則包）、報告印在 stdout（每次啟動要幾秒：vite 轉整個引擎，所以只跑兩次；退出碼 2 與 stderr 在 2036 直接叫 runCli 驗）', () => {
     const ok = node(['--compact', '@base'])
     expect(ok.status).toBe(0)
     expect(JSON.parse(ok.stdout)).toMatchObject({ format: PACK_CHECK_FORMAT, ok: true, errorCount: 0 })
     const shell = node(['--compact', 'packs/base/pack.json'])
-    expect(shell.status).toBe(1)
-    expect(JSON.parse(shell.stdout)).toMatchObject({ ok: false, mode: 'base' })
+    expect(shell.status).toBe(0)
+    expect(JSON.parse(shell.stdout)).toMatchObject({ ok: true, mode: 'base', errorCount: 0 })
   }, 60_000)
 
   it('package.json 有 check-pack 這個 script，指到 scripts/run-check-pack.mjs', () => {

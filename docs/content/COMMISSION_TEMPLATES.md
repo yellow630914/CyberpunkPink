@@ -2036,7 +2036,7 @@ SITES 12.4 節的權重表照舊，新的六張加在後面：
     { "id": "office",  "cover": "one_sided" }
   ],
   "fits": ["honeypot", "entertain", "poach", "escort", "steal_data"],
-  "district_weight": { "sakura": 3, "42nd": 1 } }
+  "district_weight": { "sakuramachi": 3, "kabuki42": 1 } }
 ```
 
 ## 輿論的議題模板

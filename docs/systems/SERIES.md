@@ -194,7 +194,7 @@
 {
   "id": "l_lost", "series": "ledger",
   "requires": { "flags": ["steal_failed"] },
-  "where": { "district": "old_port" },
+  "where": { "district": "oldport" },
   "hint": "帳本被搬去哪了：有人說是半夜從碼頭運走的",
   "truth": "half", "source": "board", "expires": 3,
   "on_known": { "set_flags": ["lost_known"] }

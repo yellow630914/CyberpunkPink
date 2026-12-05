@@ -368,7 +368,7 @@
 戰役結束時，依結果的等級（5.1 節）與議題的規模，換成封閉清單裡的後果（一份 `broadcast` 報告）：
 
 - **勢力的聲望與敵對值**：目標勢力在市民間的聲望；它對你的敵對值。
-- **區域狀態**：大勝時改變一個區幾天——保全增減、物價、抗議、某間店關門。寫法：議題的 `on_end` 在那個結局寫效果 `district_state`（例：`{ kind: district_state, state: protest, district: sakura, vars: { faction: hizakura } }`；[DOWNTIME](DOWNTIME.md) 第 6 節、[EVENTS](EVENTS.md) 2.4 節），不另外寫程式。
+- **區域狀態**：大勝時改變一個區幾天——保全增減、物價、抗議、某間店關門。寫法：議題的 `on_end` 在那個結局寫效果 `district_state`（例：`{ kind: district_state, state: protest, district: sakuramachi, vars: { faction: hizakura } }`；[DOWNTIME](DOWNTIME.md) 第 6 節、[EVENTS](EVENTS.md) 2.4 節），不另外寫程式。
 - **人**：被捲進來的 NPC 的處境與態度。可以毀掉一個人，也可以救一個人（讓全城看著，企業就不方便讓他消失）。
 - **之後的委託**：和那個勢力有關的副本，警戒的起始值、可用的入口、報酬會變。
 - **頻道**：訂閱、公信力、預算的增減回到經營層（[MEDIA](MEDIA.md) 4.1 節）。佔下來的格子也算：贏在同人圈漲的是人氣與打賞，贏在萬華鏡漲的是訂閱。

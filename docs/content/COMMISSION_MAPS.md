@@ -117,7 +117,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
   "kind": "club",
   "size": [13, 9],
   "max_maps": 2,
-  "district_weight": {"kabuki42": 3, "glass_shore": 1, "sakura": 1},
+  "district_weight": {"kabuki42": 3, "glass_shore": 1, "sakuramachi": 1},
   "fits": [
     "honeypot",
     "assassinate",
