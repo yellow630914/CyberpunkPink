@@ -42,6 +42,12 @@ M7-live-text（寫正文挪到套用之後）與 EP (c)（沒過格式檢查照�
 
 - `engine/tests/core/shell-m2.test.ts`「FakeProvider 的對抗模式……」：寫了 HP 數字的正文現在照存、標 `unchecked`（`UNCHECKED_STATUS_BAR`），`textStatus` 是 done。
 - `engine/tests/boundary/M6-ai-adversarial.boundary.test.ts` 兩條十種對抗模式與「少交 `<covered>`」：先 `await g.textIdle()` 再看寫正文那一步；寫正文那一步失敗是允許的（結果已經套用，正文留著等重寫）。
+- `engine/tests/boundary/decisions-1122.boundary.test.ts`「擋下」十五條：EP (c) 之後擋下是「照存、標 unchecked」，改成驗 `unchecked` 有字、放行的沒有。
+
+這張單造成、跟著改的：
+
+- `engine/tests/boundary/combat-battle.boundary.test.ts`、`engine/tests/boundary/ai-battle-end.boundary.test.ts` 的「結算的結果和 AI 關閉時一模一樣」：比較前多拿掉 `narration.usage`（問了 AI 才有的紀錄，不是結算的結果）與 `narration.unchecked`（跟著正文，EP (c)；ai-battle-end 的性質測試偶爾抽到才紅）。
+- `engine/tests/core/save.test.ts`、`meters.test.ts`、`M6-fix-core.test.ts` 的存檔版本 6；`engine/tests/core/chain.test.ts` 的 narration 多 `usage`。
 
 ## 三、`state.reports` 盤點（誰讀舊報告、封存之後還對不對）
 
