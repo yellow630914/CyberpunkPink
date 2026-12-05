@@ -1778,7 +1778,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `foes_add` | 位階的陣列（1～4 個） | 那一段遭遇多這幾個位階（例：`["elite"]`） |
 | `foes_minus` | 1～4 | 那一段遭遇少幾個（至少留一個；和連動的一起算） |
 | `extra_encounter` | `{ "ranks": 位階的陣列, "faction"?: 勢力 }` | 那一段多一場遭遇，放在那張圖的第二個保全崗（沒有就不放）；沒寫勢力是目標勢力 |
-| `reinforce` | `{ "faction"?: 勢力, "count"?: 0～4 }` | 那一段警戒的增援換勢力或改人數（0 是沒有增援） |
+| `reinforce` | `{ "faction"?: 勢力, "count"?: 0～4 }` | 那一段警戒的增援換勢力或改人數（0 是沒有增援）；`faction`、`count` 至少寫一個 |
 | `alert_start` | −100～100 | 沒寫 `stage`：整件開始時（加總進副本的 `alert_start`，出發時夾在 0～100）；寫了：那一段開始時加減 |
 | `alert_rise` | −20～20 | 那一段的警戒每次上漲加減（最少 0；下降不動） |
 | `trace_start` | −100～100 | 那一段（內海）追蹤度的起始加減 |
@@ -1788,7 +1788,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `opinion` | 輿論開場的一列（9.1 節的表） | 那一段（沒寫 `stage` 是每一場）輿論戰的開場加減（M7-engine-C，GQ6 (a)、AM3）。**寫它的那一筆只能有它**（和 `stage`）：別的鍵寫進 `also`；`pick`、`decisive` 落在有輿論面的階段；沒有輿論面的委託沒有效果。開場表的項目開頭是「委託的狀況」 |
 | `also` | `[{ "stage", …上面的鍵（`lock_face`、`also` 除外） }]` | 同一個詞條作用在別的階段的那幾件事 |
 
-- 生成時把階段定好：`attached`、`foes_plus`、`foes_add` 直接加進那一段的遭遇；其餘的寫進副本的 **`mod_fx`**（`[{ "id": 詞條, "stage"?: 第幾階段, …鍵 }]`，沒寫 `stage` 是每個階段），副本把它和連動一起算（畫面的「生效中」列 `mod:<id>`）。手寫的副本也可以直接寫 `mod_fx`。
+- 生成時把階段定好：`attached`、`foes_plus`、`foes_add` 直接加進那一段的遭遇；其餘的寫進副本的 **`mod_fx`**（`[{ "id": 詞條, "stage"?: 第幾階段, …鍵 }]`，沒寫 `stage` 是每個階段），副本把它和連動一起算（畫面的「生效中」列 `mod:<id>`）。手寫的副本也可以直接寫 `mod_fx`；`mod_fx` 的鍵和上表同一套範圍與「至少寫一個」（`reinforce`、`checks` 的一筆空的是格式錯誤；M7-red-sweep）。
 - `opinion` 也寫進 `mod_fx`（`{ "id", "stage"?, "opinion": {…} }`）；開輿論面時副本把那一段生效的列交給輿論戰（`setup.opinion.mods`），不列在「生效中」。
 - 事件的權重與「必定擲到」不是詞條的鍵：事件的 `where` 寫 `tags: [詞條 id]`（[EVENTS](EVENTS.md) 4.4 節）。
 - 類型的 `decisive` 是 `scene` 而 `with` 寫 `"target"` 時，生成的副本多一個 **`target`**：`{ "id": "<委託 id>_target", "faction": 目標勢力 }`，決定性那一段的 `goal.with` 也換成這個 id；演的時候還沒有這個人，就照這個 id 生一個（X4）。

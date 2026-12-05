@@ -84,7 +84,7 @@ id：`st_tower9`｜旗標前綴：`t9`｜蜂巢｜6 層｜主：緋櫻銀行（�
 | 6F | 禮堂：「大家」的那一段，合唱的中心 | 核心 |
 
 - **守備**：外圍只有警備局的無人機（白蕾絲）與每四週一次的巡檢。裡面沒有守衛：合唱的人不攻擊，但在塔內每過一個階段感載 +10，並被邀請接進去（定力（意志）DC 13，II 級的標準 DC；失敗沉溺 +2）。這裡的子網沒有追蹤度。
-- **進入**：屋頂的門（野良帶路）；機電層的管線（何伯的圖）；破壞正門（警備局 10 分鐘到）。（資料：入口三個。屋頂的門 `requires` 旗標 `site:t9:nora_guide`；機電層的管線 `from` 機電層 B3 的通道、`requires` 旗標 `site:t9:hebo_map`；破壞正門 `alarm_minutes: 10`。旗標由野良線與何伯的事件寫，名字暫定）
+- **進入**：屋頂的門（野良帶路）；機電層的管線（何伯的圖）；破壞正門（警備局 10 分鐘到）。（資料：入口三個。屋頂的門落 6F 的 `E1`、`requires` 旗標 `site:t9:nora_guide`；機電層的管線落 1F 的 `E1`（鐵蓋）、`from` 機電層 B3 的通道、`requires` 旗標 `site:t9:hebo_map`；破壞正門落 1F 的 `E2`、`alarm_minutes: 10`。旗標由野良線與何伯的事件寫，名字暫定；落點照 [LAYOUTS](../content/LAYOUTS.md) 第 7 節的入口表，AY3）
 - **可以做**：「大家」的線；每週的送貨。
 
 ### 2.2 機電層
@@ -98,7 +98,7 @@ id：`st_mech_layer`｜旗標前綴：`mech`｜蜂巢塔群的地下｜3 層｜�
 | B3 | 中繼與舊線：九號塔真正的中繼；一條接著地下層舊網的線 | 管理／核心 |
 
 - **守備**：維修機器人（神經武器無效）；蒸氣與漏電是陷阱。沒人看守，但動了配電，整個蜂巢會停電。（資料，AUDIT-sliceC S14：陷阱寫成各層的 `hazard.resist`（反應＋運動 DC 13，失敗加感載），要地沒有 P 陷阱格；「動了配電整個蜂巢停電」由事件加區域狀態 `power_out`）
-- **進入**：四號塔的檢修門、九號塔地下、地下層月台市的豎井。（資料：三個入口都不設條件：`from` 分別是四號塔（`b_hive_tower4`）的檢修門設施、九號塔（`st_tower9`）的地下通道、月台市（`b_under_platform_market`）的豎井）
+- **進入**：四號塔的檢修門、九號塔地下、地下層月台市的豎井。（資料：三個入口都不設條件：`from` 分別是四號塔（`b_hive_tower4`）的檢修門設施、九號塔（`st_tower9`）的地下通道、月台市（`b_under_platform_market`）的豎井；落點依序是 B1、B3、B2 各自的 `E1`，照 [LAYOUTS](../content/LAYOUTS.md) 第 8 節，AY3）
 - **可以做**：不走地面穿越塔群；孤星連與走私的委託。
 
 ## 3. 四十二番街
@@ -127,7 +127,7 @@ id：`st_ruri`｜旗標前綴：`ruri`｜上城段｜7 層｜主：伊甸園｜�
 | 7F | 分店長室：分店的契約檔案；一條通往樂園的專線 | 核心 |
 
 - **守備**：契約保全（粉蕾絲、感官彈）、晶片室有回收員。店規：鬧事的客人被禮貌地灌倒，增援 2 分鐘。
-- **進入**：正門（1F～2F 誰都進得去，往上要會員等級）；員工門（以人偶的身分，名媛的路）；後門（逃亡路線）；上城段的貨梯。（資料，AUDIT-sliceC S14：兩個入口——正門落 1F、不設條件；會員入口落 3F、`requires` 旗標 `site:ruri:member`。2F 往 3F 的樓梯口放一個 G 守衛，沒有會員要硬上就得打。員工門 `requires` 旗標 `site:ruri:as_doll`（EVENTS_CITY 已用）；後門 `requires` 旗標 `site:ruri:escape_route`。樓層的 `access` 只存不讀）
+- **進入**：正門（1F～2F 誰都進得去，往上要會員等級）；員工門（以人偶的身分，名媛的路）；後門（逃亡路線）；上城段的貨梯。（資料，AUDIT-sliceC S14、DRAW-1 AY3：四個入口——正門落 1F 的 `E2`、不設條件；後門落 1F 的 `E1`、`requires` 旗標 `site:ruri:escape_route`；員工門落 2F 的 `E1`、`requires` 旗標 `site:ruri:as_doll`（EVENTS_CITY 已用）；會員入口落 3F 的 `E1`、`requires` 旗標 `site:ruri:member`。2F 往 3F 的樓梯口放一個 G 守衛，沒有會員要硬上就得打。樓層的 `access` 只存不讀；落點照 [LAYOUTS](../content/LAYOUTS.md) 第 9 節）
 - **可以做**：名媛路數 ③、蜜罐的踩點、挖角人偶、竊取晶片。
 
 ### 3.2 井
@@ -141,7 +141,7 @@ id：`st_well`｜旗標前綴：`well`｜中城段・南｜3 層｜主：胭脂�
 | 下 | 舊泵站：水、管線、一道通往地下層的閘門 | — |
 
 - **守備**：胭脂堂的打手（刀）。坑裡的規矩是不准帶槍；壞了規矩，胭脂堂全城的堂口都不再接你。
-- **進入**：中城段・南的入口；報名當選手；從地下層走泵站上來。（資料：「報名當選手」那個入口 `requires` 旗標 `site:well:registered`，再加「身上沒有槍類」（`not has_item`），`blocked_text` 寫「坑裡不准帶槍」；壞了規矩的後果由事件寫，AUDIT-sliceC S14）
+- **進入**：中城段・南的入口；報名當選手；從地下層走泵站上來。（資料：三個入口。中城段・南的入口落「上」的 `E1`、不設條件；「報名當選手」那個入口落「中」的 `E1`、`requires` 旗標 `site:well:registered`，再加「身上沒有槍類」（`not has_item`），`blocked_text` 寫「坑裡不准帶槍」；從地下層走泵站上來落「下」的 `E1`、不設條件；壞了規矩的後果由事件寫，AUDIT-sliceC S14；落點照 [LAYOUTS](../content/LAYOUTS.md) 第 10 節，AY3）
 - **可以做**：擂台、下注、胭脂堂線 ②、往地下層淺層的捷徑。
 
 ## 4. 櫻町
@@ -279,7 +279,7 @@ id：`st_forge`｜旗標前綴：`forge`｜倉庫區｜4 層｜主：無宿眾�
 | 4F | 爐頂：葛蕾塔的王座 | 核心 |
 
 - **守備**：無宿眾（熱驅動、帶著餘韻作戰），幹部在溺感邊緣；沒有增援，所有人都已經在這裡了。
-- **進入**：交過路費從大門進；報名黑拳；去買貨。（資料：大門 `requires` 錢（`money`）；扣錢由第 1 層的 `enter_floor` 事件做，入口本身不扣錢；報名黑拳 `requires` 旗標 `site:forge:fighter`。AUDIT-sliceC S14）
+- **進入**：交過路費從大門進；報名黑拳；去買貨。（資料：三個入口。大門落 1F 的 `E1`、`requires` 錢（`money`）；扣錢由第 1 層的 `enter_floor` 事件做，入口本身不扣錢；去買貨的側門落 2F 的 `E1`、不設條件（付現；滿足「至少一種不用打」，DRAW-1 AY4）；報名黑拳落 3F 的 `E1`、`requires` 旗標 `site:forge:fighter`。AUDIT-sliceC S14、DRAW-1 AY3；落點照 [LAYOUTS](../content/LAYOUTS.md) 第 11 節）
 - **可以做**：無宿眾線、機師路數 ④ 的拼裝、找回被拆走的義體、黑拳。
 
 ### 6.2 水下殘骸
@@ -294,7 +294,7 @@ id：`st_wreck`｜旗標前綴：`wreck`｜彈坑灣底｜3 層｜無主（星�
 
 - **特殊規則**：要潛水裝備。**氧氣**照光線的規則算（每走一格消耗 1，一瓶 60 格）；水下只能用近戰與魚叉類武器，槍械命中 −4。（資料，AUDIT-sliceC S14：入口 `requires` 擁有潛水裝備（`has_item`）；氧氣近似成各層 `hazard.resist`（體格＋運動，失敗加感載）；只能用近戰與魚叉類、槍械命中 −4 這兩條寫進 `look`，戰鬥不讀場地的武器限制）
 - **守備**：沒有人。殘骸的無人機，以及其他來撈東西的隊伍。
-- **進入**：彈坑灣的入水點。
+- **進入**：彈坑灣的入水點。（資料：一個入口，落「淺」的 `E1`、`requires` 擁有潛水裝備，見上；落點照 [LAYOUTS](../content/LAYOUTS.md) 第 12 節，AY3）
 - **可以做**：網內打撈之外少數「現實的打撈」。
 
 ## 7. 玻璃岸
@@ -902,7 +902,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
         { "id": "1F", "name": "封鎖的大廳", "access": "guest" },
         { "id": "6F", "name": "禮堂", "access": "core", "hazard": { "strain_per_stage": 10, "resist": { "attr": "resolve", "skill": "composure", "dc": 13 }, "fail": { "immersion": 2 } } }
       ],
-      "entries": [{ "kind": "roof", "requires": { "flag": "site:t9:nora_guide" } }, { "kind": "underground", "via": "st_mech_layer" }, { "kind": "force", "alarm_minutes": 10 }],
+      "entries": [{ "kind": "roof", "land": { "floor": 6, "at": "E1" }, "requires": { "flag": "site:t9:nora_guide" } }, { "kind": "underground", "land": { "floor": 1, "at": "E1" }, "via": "st_mech_layer" }, { "kind": "force", "land": { "floor": 1, "at": "E2" }, "alarm_minutes": 10 }],
       "memory": ["front_door_broken", "chorus_met"] }
   ],
   "commission_maps": [

@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py、IMP-16 的 test_items_syntax.py、IMP-19 的 test_event_rules.py；217 個）
+# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py、IMP-16 的 test_items_syntax.py、IMP-19 的 test_event_rules.py、IMP-20 的 test_layouts.py；232 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -28,7 +28,7 @@ python3 -I tools/import/tendency_tags.py
 python3 -I tools/import/rogue_counters.py [--engine]   # --engine 把 rogue_<id> 補進 engine/data/rules/counters.json
 python3 -I tools/import/mods.py                          # out/block_mods.json、district_mods.json（切片 C 的區與街區轉換器照 id 併進去）
 python3 -I tools/import/base_rules.py                    # deep_rule 的 mirror_foe 陣列
-python3 -I tools/import/commission_events.py             # out/event_cm.json、commission-events.pack.json
+python3 -I tools/import/commission_events.py             # out/event_cm.json、commission-events.pack.json（IMP-20：`category` 讀原文的「**類型**：」，四件都是 opportunity）
 
 # 敵人：ENEMY_ROSTER → out/enemy.json、enemy.src.json、enemy.unresolved.json
 python3 -I tools/import/enemies.py
@@ -58,10 +58,10 @@ tools/import/
   build_net_batch.py    out/net-batch.pack.json（只有網內類）＋對引擎暫定資料同 id 的逐欄差異 out/enemy_net.diff.json（IMP-12）
   factions.py           FACTIONS 1 名單（含「簡稱」欄）→ faction（切片 A）
   facility.py           SITES 16 設施總表（讀每張表的 `id` 欄）→ facility_type（切片 A）
-  maps.py               COMMISSION_MAPS（單張模板的「**圖**：id、名稱」、入口表的 `need` 欄；加 DATA、SITES 的 JSON 樣本取 district_weight）→ special_map（切片 A）
+  maps.py               COMMISSION_MAPS（單張模板的「**圖**：id、名稱」、入口表的 `need` 欄；加 DATA、SITES 的 JSON 樣本取 district_weight）→ special_map（切片 A）。IMP-20 起也讀 docs/content/LAYOUTS.md（`convert_layouts`）：街區 `block`、橋接區 `bridge`、要地 `site`、任務區域 `area`、任務專用地圖 `quest` 共 44 份（`map_<id>`）；另出 `block_exits.json`（街區與橋接區的 `exits`，通往還沒畫的街區用佔位補對面的 E）、`area.partial.json`（任務區域的 M／P／L kind）；多出來的節不轉、記進 `skipped`
   commission_templates.py  COMMISSION_TEMPLATES → stream_goal、commission_modifier（讀「效果的欄位」）、commission_link（共用表＋每型的小表）、commission_type（`brief`、`branches`）；欄位都齊的才進包，其餘出 partial（切片 A）
   pr_opponent.py        ENEMY_ROSTER 六（每個對手的「欄位」塊）→ pr_opponent；讀 `cell_priority` 權重與 `offer_per_grade`，`strength` 不寫；有（待補）的留 partial（IMP-14）；IMP-18 起也讀 `signature`、`first_capture`、`capture_when`（`when` 的新變數與 `or` 原樣寫進去）
-  transit.py            DISTRICTS 1.2.1（「線的資料」兩張表）→ transit_line；站的街區（待街區），只出 partial
+  transit.py            DISTRICTS 1.2.1（「線的資料」兩張表）→ transit_line；站的 `block`、`at` 照名字（「線名「站名」」）到 LAYOUTS 的街區設施 F 找（IMP-20，AY8）；每一站都找到的線才進包，其餘出 partial
   build_slice_a.py      把切片 A 的 out/<種類>.json 合成 out/slice-a.pack.json；`--with-lore` 再加現有的 out/lore_entry.json 合成 out/slice-a-lore.pack.json（不重跑 lore.py）
   items.py              ITEMS（各表的 `id` 欄）→ item、blueprint、part、quirk、construct、skin、quickhack、mech_frame、mech_weapon、vehicle*、position；必填欄缺的整筆進 `<種類>.partial.json`（切片 B）。IMP-16：3.2 的無人機設計圖表另出 `out/drone_def.json`（DroneDef）與同名物品（`drn_` 前綴、category misc）
   build_slice_b.py      把 out/<種類>.json 合成 out/slice-b.pack.json 與 out/slice-ab-lore.pack.json（不重跑 lore.py、items.py）

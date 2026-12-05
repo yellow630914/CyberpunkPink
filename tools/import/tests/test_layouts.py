@@ -27,12 +27,12 @@ class LayoutsTest(unittest.TestCase):
         by = {}
         for e in self.v['entries']:
             by.setdefault(e['kind'], []).append(e)
-        self.assertEqual({k: len(x) for k, x in by.items()}, {'block': 16, 'bridge': 13, 'site': 6, 'area': 2})
+        self.assertEqual({k: len(x) for k, x in by.items()}, {'block': 16, 'bridge': 13, 'site': 6, 'area': 2, 'quest': 7})
         # 對設計書：每個 b_／br_ 的 ### 一張、每個 st_／ar_ 的 ## 一份、每個帶 id 的樓層 ### 一張圖
         doc = md.load(LAYOUTS)
         hs = md.headings(doc)
         self.assertEqual(len([h for h in hs if h.level == 3 and h.id and re.match(r'^br?_', h.id)]), 29)
-        self.assertEqual(sum(len(e['sheets']) for e in self.v['entries']), 61)
+        self.assertEqual(sum(len(e['sheets']) for e in self.v['entries']), 70)   # 第一批 61＋任務專用地圖 9 層
         self.assertEqual(self.v['rejected'], {})
         self.assertEqual([u for u in self.r['unresolved'] if u.get('hold', True)], [])
         for e in by['block'] + by['bridge']:
@@ -44,7 +44,7 @@ class LayoutsTest(unittest.TestCase):
     def test_ids_follow_ay6(self):
         for e in self.v['entries']:
             self.assertTrue(e['id'].startswith('map_'))
-            self.assertEqual({'b_': 'block', 'br_': 'bridge', 'st_': 'site', 'ar_': 'area'}[re.match(r'^map_(br?_|st_|ar_)', e['id']).group(1)], e['kind'])
+            self.assertEqual({'b_': 'block', 'br_': 'bridge', 'st_': 'site', 'ar_': 'area'}.get(m.group(1) if (m := re.match(r'^map_(br?_|st_|ar_)', e['id'])) else '', 'quest'), e['kind'])
 
     def test_schema_and_source(self):
         table = schema.load_schema('special_map')
@@ -134,6 +134,17 @@ class LayoutsTest(unittest.TestCase):
                     if key:
                         self.assertIn(c['kind'], a[key])
 
+    def test_quest_maps_az1(self):
+        """DRAW-2 的 7 張任務專用地圖：kind quest；有撤離格或遭遇點（一般檢查），多層的是 mascot_belly。"""
+        q = {e['id']: e for e in self.v['entries'] if e['kind'] == 'quest'}
+        self.assertEqual(sorted(q), ['map_bathhouse', 'map_depot', 'map_fence', 'map_furnace_top', 'map_mascot_belly', 'map_paradise_1f', 'map_pylon'])
+        self.assertEqual({i: len(e['sheets']) for i, e in q.items() if len(e['sheets']) > 1}, {'map_mascot_belly': 3})
+        self.assertEqual([s['id'] for s in q['map_mascot_belly']['sheets']], ['b1', 'b2', 'b3'])
+        self.assertEqual([s['id'] for s in q['map_pylon']['sheets']], ['main'])
+        self.assertEqual(sum(len(s.get('spots', [])) for e in q.values() for s in e['sheets']), 18)
+        self.assertEqual(sum(1 for e in q.values() for s in e['sheets'] for c in s['cells'] if c['mark'] == 'E'), 11)
+        self.assertEqual(self.r['skipped'], {})
+
     def test_stop_markers_ay8(self):
         m = maps.stop_markers(self.r)
         self.assertEqual(m['地鐵紅線「蜂巢天井」'], [{'block': 'b_hive_atrium', 'at': 'F9'}])
@@ -151,7 +162,7 @@ class LayoutsTest(unittest.TestCase):
             r = maps.convert_layouts(f.name)
         finally:
             os.unlink(f.name)
-        self.assertEqual(len(r['entries']), 37)
+        self.assertEqual(len(r['entries']), 44)
         self.assertEqual(r['unresolved'], self.r['unresolved'])
         sk = next(x for k, x in r['skipped'].items() if k.startswith('90.'))
         self.assertEqual(sk['ids'], ['quest', 'pylon_x', 'depot_x'])
@@ -171,11 +182,12 @@ class LayoutsTest(unittest.TestCase):
         finally:
             os.unlink(f.name)
         self.assertIn('map_br_hive_outer_stairs', v['rejected'])
-        self.assertEqual(len(v['entries']), 36)
+        self.assertEqual(len(v['entries']), 43)
 
     def test_doc_ids_and_coverage(self):
         ids = maps.doc_ids()
         self.assertEqual(len([i for i in ids if re.match(r'^map_(br?_|st_|ar_)', i)]), 37)
+        self.assertEqual(len(ids) - 31, 44)
         self.assertEqual(set(ids), set(maps.convert()['doc_ids']) | {e['id'] for e in self.v['entries']})
         self.assertIn('special_map', coverage.DOC_SOURCES)
 

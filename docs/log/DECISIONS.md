@@ -1414,3 +1414,5 @@
 - 2026-12-05（總指揮）：M7-DD5 完成（冷卻、生命與感載比例條件、狀態選擇子含 dot、延後到輪末；ADR 0046）；GDD5-1～7 照建議，AR8 補「用的那一回合不算」。
 - 2026-12-05（文件代理）：DRAW-2 完成：7 張任務專用地圖（電塔、月台市的澡堂、軍需庫、試驗田的圍牆、樂園 1F、爐頂、吉祥物的肚子）共 9 層、963 格畫進 LAYOUTS 第 16 節（`kind: quest`，id `map_<名>`）；`parse_sheet` 0 unresolved、`specialMapProblems` 0 問題；QUESTS 的 7 處暫用 `map` 先不換（AX6，換法列在 dev/work/DRAW-2.md）；問題 AZ1～AZ4 待審定。
 - 2026-12-05（總指揮）：DRAW-2 任務專用地圖 7 張完成；AZ1 kind `quest`、AZ2 加 `spot`、AZ3 樂園 1F 之後併入伊甸園要地、AZ4 爐頂併進熔爐 f4。
+- 2026-12-05（cpp-data）：IMP-20 完成（dev/work/IMP-20.md）：`maps.py` 讀 LAYOUTS（街區 16、橋接區 13、要地 6、任務區域 2、任務專用 `quest` 7，共 44 份 70 張圖進 `special_map`，包內 31 → 75，check-pack 對 `special_map` 0 錯 0 警）、`block_exits.json`（AY2 出口，AY5 佔位 5 塊）、`area.partial.json`（AY7）、交通站填 `block`／`at` 8／21（AY8）；AW2 四件委託事件 `category: opportunity`；AY3、AY4 入口落層寫回 SITES（17 個入口，熔爐補去買貨）。問題 BA1～BA7，見工單。
+- 2026-12-05（總指揮）：IMP-20 完成（LAYOUTS 進包，special_map 31 → 75；記者事件 category；SITES 入口落層）；BA1～BA7 照建議。

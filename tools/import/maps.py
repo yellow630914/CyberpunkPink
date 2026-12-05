@@ -585,6 +585,17 @@ def _area_info(doc: md.Doc, h, sheets: list, dist: dict, unresolved: list) -> di
     return e
 
 
+def _quest_kind(doc: md.Doc, h):
+    """### 標題下的第一段若寫「`map_<id>`（`kind: quest`）」→ 'quest'（DRAW-2、AZ1）；其他寫法回 None。"""
+    for _, l in doc.span(h.line + 1, h.end):
+        if l.startswith('```'):
+            break
+        m = re.search(r'`map_' + re.escape(h.id) + r'`（`kind:\s*(quest)`）', l)
+        if m:
+            return m.group(1)
+    return None
+
+
 def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
     """LAYOUTS → special_map 的筆（街區、橋接區、要地、任務區域）、exits、區域資料的 partial、F 標記表。見檔頭。"""
     doc = md.load(doc_path or os.path.join(root, LAYOUTS))
@@ -598,6 +609,7 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
     raw_exits: dict[str, dict] = {}   # 街區／橋接區 id → { kind, line, rows: [(E id, 通往, 行號)] }
     facilities: dict[str, list] = {}  # 街區 id → [{ id, name, kind? }]
     areas: list[dict] = []
+    quest_done: set[str] = set()
     parents = {h.line: next((p for p in reversed(hs) if p.level == 2 and p.line < h.line), None) for h in hs if h.level == 3}
 
     def bad(mid, cls, line, text, reason, hold=True):
@@ -629,6 +641,30 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
             raw_exits[h.id] = {'kind': kind, 'line': h.line, 'section': f'{sec.text} / {h.text}', 'rows': _entry_targets(doc, hs, h.line + 1, h.end)}
             if kind == 'block':
                 facilities[h.id] = [{k: c[k] for k in ('id', 'name', 'kind') if k in c} for c in s.get('cells', []) if c['mark'] == 'F']
+        elif h.level == 3 and h.id and _prefix_kind(h.id) is None and parents.get(h.line) is not None and parents[h.line].id is None \
+                and (qk := _quest_kind(doc, h)):
+            # DRAW-2 的任務專用地圖（AZ1：kind `quest`；一張一份 special_map，圖 id 是 `map_<id>`；有 #### 的是多層，沒有的是單張 `main`）
+            mid = f'map_{h.id}'
+            doc_ids.append(mid)
+            name = re.sub(r'^\d+\.\d+\s*', '', h.title)
+            subs = [x for x in hs if x.level == 4 and h.line < x.line <= h.end and x.id]
+            sheets, ok = [], True
+            if subs:
+                for x in subs:
+                    s = sheet_of(mid, x.id, re.sub(r'^\d+\.\d+\.\d+\s*', '', x.title), x.line + 1, x.end, f'{name}／{x.title}')
+                    if s is None:
+                        ok = False
+                    else:
+                        sheets.append(s)
+            else:
+                s = sheet_of(mid, 'main', name, h.line + 1, h.end, name)
+                ok = s is not None
+                sheets = [s] if s else []
+            quest_done.add(h.id)
+            if not ok or not sheets:
+                continue
+            entries.append({'id': mid, 'name': name, 'kind': qk, 'size': sheets[0]['size'], 'sheets': sheets})
+            src[mid] = {'doc': LAYOUTS, 'section': f'{parents[h.line].text} / {h.text}', 'line': h.line}
         elif h.level == 2 and h.id and _prefix_kind(h.id) in ('site', 'area'):
             kind = _prefix_kind(h.id)
             mid = f'map_{h.id}'
@@ -654,8 +690,8 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
     # 不認得的 ##（DRAW-2 的任務專用地圖之類）：自己的 id（有的話）與底下帶 id 的 ### 整節記一筆，不轉；多出來的節不會讓讀法失敗
     for h in hs:
         if h.level == 2 and _prefix_kind(h.id) not in ('site', 'area'):
-            subs = [x.id for x in hs if x.level == 3 and h.line < x.line <= h.end and x.id and (h.id or _prefix_kind(x.id) not in ('block', 'bridge'))]
-            if subs or h.id:
+            subs = [x.id for x in hs if x.level == 3 and h.line < x.line <= h.end and x.id and x.id not in quest_done and (h.id or _prefix_kind(x.id) not in ('block', 'bridge'))]
+            if subs or (h.id and h.id not in quest_done):
                 skipped[h.title] = {'line': h.line, 'ids': ([h.id] if h.id else []) + subs,
                                     'reason': '本批不轉：這一節的圖 id 不是街區（b_）、橋接區（br_）、要地（st_）、任務區域（ar_）；'
                                               '多半是 DRAW-2 的任務專用地圖（`kind: quest`），等 LAYOUTS 定稿後另開工單'}
@@ -743,11 +779,9 @@ def validate(r: dict) -> dict:
 def doc_ids(root: str = ROOT) -> dict:
     doc = md.load(os.path.join(root, DOC))
     out = {h.id: {'line': h.line, 'title': h.title} for h in md.headings(doc) if h.level == 2 and h.id and h.id.startswith('map_')}
-    # LAYOUTS（IMP-20）：街區、橋接區、要地、任務區域的圖 id（map_<id>）
-    ldoc = md.load(os.path.join(root, LAYOUTS))
-    for h in md.headings(ldoc):
-        if h.id and _prefix_kind(h.id) and (h.level == 3 and _prefix_kind(h.id) in ('block', 'bridge') or h.level == 2 and _prefix_kind(h.id) in ('site', 'area')):
-            out[f'map_{h.id}'] = {'line': h.line, 'title': h.title}
+    # LAYOUTS（IMP-20）：街區、橋接區、要地、任務區域與任務專用地圖的圖 id（map_<id>）
+    for i in convert_layouts(root=root)['doc_ids']:
+        out[i] = {'line': 0, 'title': i}
     return out
 
 
