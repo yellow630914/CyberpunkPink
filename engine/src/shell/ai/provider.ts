@@ -64,12 +64,34 @@ export interface TokenUsage {
   cacheWrite?: number
 }
 
+/** user 訊息的一段（M7-context-core；PROMPTS 3.1 節「場景斷點」）：cache 是 true 的那一段之後是一個快取斷點。 */
+export interface MessagePart {
+  text: string
+  cache?: boolean
+}
+
 /** 多輪訊息。blocks 原樣保留服務商的區塊（Anthropic 的思考區塊在多輪之間要帶回去）。 */
 export interface AiMessage {
   role: 'user' | 'assistant' | 'tool'
   content: string
   toolCallId?: string
   blocks?: unknown[]
+  /**
+   * 分段（M7-context-core）：本次要求那一則 user 有場景層時才有，是場景層的每一塊（一筆一塊；黏著的任務在最後一塊標 cache）加上其餘的段落接成的一段。
+   * 有 parts 時 content === parts.map((p) => p.text).join(USER_PART_SEPARATOR)。支援斷點的服務商照它分塊標 cache_control；不支援的讀 content
+   */
+  parts?: MessagePart[]
+}
+
+/** 一份請求每一層的字數（M7-context-core；AI 工坊的預覽與用量統計）。照請求的順序；字數用 Array.from().length，空的那一層不列。 */
+export const PROMPT_LAYERS = ['system', 'adult', 'tail', 'scene', 'request'] as const
+export type PromptLayerId = (typeof PROMPT_LAYERS)[number]
+export interface PromptLayer {
+  /** system：一般的 system（含匯入的開頭）；adult：成人的 system；tail：輸出格式與 H5；scene：場景層；request：其餘（匯入的對話紀錄、本次要求的其餘部分） */
+  layer: PromptLayerId
+  chars: number
+  /** 這一層的最後是快取斷點 */
+  cache: boolean
 }
 
 export interface ToolDef {
@@ -91,7 +113,7 @@ export interface AiRequest {
   /** 固定前段：規則、工具定義、常駐的世界書。放在前面讓快取命中。有 systemParts 時一定等於 joinSystem(systemParts).system */
   system: string
   /**
-   * 固定前段分段（PROMPTS 3.1 的快取斷點①②③；M7-ai-core 第 4 項）：照順序接起來就是 system（joinSystem）。最多 3 段標 cache。
+   * 固定前段分段（PROMPTS 3.1 的快取斷點①②；M7-ai-core 第 4 項）：照順序接起來就是 system（joinSystem）。最多 MAX_SYSTEM_BREAKPOINTS（2）段標 cache。
    * 支援斷點的服務商（Anthropic、相容服務的 cacheMark）照它分塊標 cache_control；不支援的服務商與探針讀 system。
    * 現在的任務照舊只給 system；從 M7-core-prompts 起才開始填
    */
@@ -108,7 +130,8 @@ export interface AiRequest {
   tools?: ToolDef[]
   /** 走成人路由 */
   adult?: boolean
-  meta: { chain?: string; step?: string; attempt: number }
+  /** layers：每一層的字數（M7-context-core；composePrompt 算、每一次嘗試照這一次的 messages 重算） */
+  meta: { chain?: string; step?: string; attempt: number; layers?: PromptLayer[] }
 }
 
 /** 串流是事件流：文字、思考、工具呼叫、工具結果、結束。 */
@@ -193,21 +216,25 @@ export type ProviderFactory = (source: ProviderSource) => Provider
 /** 伺服器端的拒絕備援開不開（ProviderSource.serverFallback；Q15 暫照建議：沒寫是開）。 */
 export const serverFallbackOf = (source: Pick<ProviderSource, 'serverFallback'>): boolean => source.serverFallback !== false
 
-/** system 最多幾個快取斷點（PROMPTS 3.1 的①②③；Anthropic 的上限是 4，留一個給服務商自己用）。 */
-export const MAX_CACHE_BREAKPOINTS = 3
+/** system 最多幾個快取斷點（PROMPTS 3.1 的①②；M7-context-core）。 */
+export const MAX_SYSTEM_BREAKPOINTS = 2
+/** 整份請求最多幾個快取斷點（Anthropic 的上限是 4）：①、②、場景斷點，③ 留給 Agent 模式（PROMPTS 3.1 節；dev/adr/0036）。 */
+export const MAX_CACHE_BREAKPOINTS = 4
 /** joinSystem 接段落用的字（段落之間空一行）。 */
 export const SYSTEM_PART_SEPARATOR = '\n\n'
+/** user 訊息的分段接起來用的字（段落之間空一行；M7-context-core）。 */
+export const USER_PART_SEPARATOR = '\n\n'
 
 /**
  * 把 system 的分段接起來（PROMPTS 3.1；M7-ai-core 第 4 項）：照順序、段落之間接 SYSTEM_PART_SEPARATOR；空的段落拿掉。
- * 標 cache 的最多留前 MAX_CACHE_BREAKPOINTS 個，之後的拿掉 cache。回傳接好的全文與清過的分段（AiRequest 的 system 與 systemParts 就填這兩個）。
+ * 標 cache 的最多留前 MAX_SYSTEM_BREAKPOINTS 個，之後的拿掉 cache。回傳接好的全文與清過的分段（AiRequest 的 system 與 systemParts 就填這兩個）。
  */
 export function joinSystem(parts: readonly SystemPart[]): { system: string; systemParts: SystemPart[] } {
   let marks = 0
   const out: SystemPart[] = []
   for (const p of parts) {
     if (!p || typeof p.text !== 'string' || p.text === '') continue
-    const cache = p.cache === true && marks < MAX_CACHE_BREAKPOINTS
+    const cache = p.cache === true && marks < MAX_SYSTEM_BREAKPOINTS
     if (cache) marks++
     out.push(cache ? { text: p.text, cache: true } : { text: p.text })
   }
