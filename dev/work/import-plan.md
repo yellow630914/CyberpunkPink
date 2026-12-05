@@ -449,6 +449,7 @@ tools/import/
 - L1～L11（IMP-3-slice-a 的發現，2026-12-05）：全文在 [IMP-3-slice-a](IMP-3-slice-a.md) 第 4 節。多數是設計書缺欄位（勢力簡稱、設施 id、單張模板圖 id、委託三種的欄位、交通線、輿論戰對手、地圖裝置詞），建議由文件代理補；L4 類型詞以 `fits` 樣本為準；L5 直播目標要的事件請架構師加；L10（＝I9）「舊港不加」改寫成 1；L11 出身 id 以規則表為準、改 QUESTS。**使用者 2026-12-05：L5 先加幾個好做的事件（架構師挑），其餘進 roadmap（PLAN 3.1）；其他 L 題全照建議。**
 - N1（IMP-11）. `perks.json` 的 `place:sakura` 判為區標籤、改成 `place:sakuramachi`（同檔有 `place:hive`）。總指揮：維持。
 - N2（IMP-11）. 舊存檔裡的區 id（`ave42`、`sakura`、`glass`、`rust`：所在區、區域狀態、區的量表）讀進來對不到區。(A) 加一步改名遷移（`shell/save.ts` 的 `MIGRATIONS`，STATE_VERSION +1）／(B) 示意存檔不保留。建議：(A)，使用者在試玩、手上可能有存檔，遷移只是改名、成本小；排進架構師下一批（M7-log-memory 回來後，避免 STATE_VERSION 衝突）。**使用者 2026-12-05：(B) 作廢**——現在沒有舊存檔；匯入做完、白箱跑完之前都不用考慮舊存檔，之後以存檔轉移的方式兼容（寫進 project.md）。
+- P1～P8（IMP-5c-lore-entries 的發現，2026-12-05）：全文在 [IMP-5c-lore-entries](IMP-5c-lore-entries.md)。摘要：P1「認識的人」只放關係欄／P2 內海先只出總述，等架構師決定能否指到網內分區／P3 用語規定請架構師加 `style` 共用區塊／P4 跨兩邊的導言放「企業與街頭」那條／P5 預算與排序先不動，看遊玩／P6 `ai_kinds` 拿掉 key「AI」／P7 文件定了再派 IMP-5d 重跑並把 ref 對回／P8 吉祥物 id 維持 `lore_fac_mascot`。等使用者。另：`tools/import/tests` 有 6 個因設計書剛改而失敗（寫死舊現況），DOC-L-fields 回來後由 cpp-data 重跑切片 A 時一起修。
 - **使用者 2026-12-05：I1～I6 全照建議。**（I1 (a)、I2 (b)、I3 不動、I4 另開、I5 照暫定、I6 (a)）
 - **使用者 2026-12-05：J1、J3～J6 照建議**（J1 (a)、J3 (a)、J4 照這樣、J5 (a)、J6 (a)）。**J2 使用者 2026-12-05 選 (a)**：題材 id 先不寫，等有完整的題材 id 表再批次補；在那之前世界書條目照送。
 - 2026-12-05：派 IMP-doc-ids（文件代理；I1 區 id 統一、I2 ITEMS 加 id 欄）與 IMP-6-rules-kinds（cpp-data；I6 屬性與基本功搬進規則包）。第 3 步等這兩張回來。
