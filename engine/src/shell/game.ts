@@ -1386,7 +1386,8 @@ export class Game {
     const slot = at >= 0 ? this.state.chains[at] : undefined
     const merged = !slot || this.state.chains.slice(0, at).some((c) => c.floor === slot.floor)
     const detailChain = (slot?.detail as { chain?: unknown } | undefined)?.chain
-    const chainId = typeof detailChain === 'string' ? detailChain : report.chain && report.action ? (this.k.chainRoutes.of(report.action)?.chain ?? null) : null
+    // 舊存檔的細節記的是改名前的 id（rest_short → daily；dev/adr/0033 第一節）：照新的名字查
+    const chainId = typeof detailChain === 'string' ? (RENAMED_CHAINS[detailChain] ?? detailChain) : report.chain && report.action ? (this.k.chainRoutes.of(report.action)?.chain ?? null) : null
     const def = chainId ? this.chains.get(chainId) : undefined
     const base = { merged, chain: chainId, chainName: def?.template.name ?? null }
     if (report.narration?.text) return { status: 'written', ...base, why: null }

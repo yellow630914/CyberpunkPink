@@ -20,6 +20,7 @@ import ModelSourceEditor from '../components/ModelSourceEditor.vue'
 import ImageSourceEditor from '../components/ImageSourceEditor.vue'
 import { SHORTCUTS } from '../lib/keys'
 import { FILTER_ROWS } from '../lib/engineView'
+import { LOG_ORDERS } from '../lib/logWindow'
 import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitches'
 
 /**
@@ -181,6 +182,11 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="nm2">正文字型</span>
           <span class="seg"><button v-for="v in ['黑體', '宋體'] as const" :key="v" type="button" :class="{ on: s.proseFont === v }" @click="s.proseFont = v">{{ v }}</button></span>
           <span class="df">預設 <b>黑體</b></span>
+        </div>
+        <div class="srow" :class="{ chg: !st.isDefault('logOrder') }" data-log-order-row>
+          <span class="nm2">日誌方向<Hint>新的紀錄放在最上面或最下面，切了馬上生效。判定卡永遠在最新的那一頭；「載入更早的紀錄」在舊的那一頭。</Hint></span>
+          <span class="seg"><button v-for="o in LOG_ORDERS" :key="o.id" type="button" :class="{ on: s.logOrder === o.id }" :data-log-order="o.id" @click="s.logOrder = o.id">{{ o.name }}</button></span>
+          <span class="df">預設 <b>新的在最上面</b></span>
         </div>
         <div class="srow" :class="{ chg: !st.isDefault('neon') }">
           <span class="nm2">霓虹強度<Hint>面板的呼吸燈與發光。關掉時只留粉色的焦點。</Hint></span>

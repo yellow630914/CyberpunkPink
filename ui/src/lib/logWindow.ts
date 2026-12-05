@@ -1,0 +1,52 @@
+/**
+ * 日誌的畫面層（M7-log-ui；M7-plan 9.32 EO、ES 的畫面那一半）：方向、一次畫幾則、捲動的判斷。
+ * 只管「怎麼擺、畫多少」，不碰任何遊戲規則；紀錄本身（內容、順序的來源）全是引擎的。
+ * 傳進來的紀錄一律是「新的在前」（store 的 `log` 就是這個順序）；方向只決定畫出來時的擺法。
+ */
+
+/** 一次畫幾則；按「載入更早的紀錄」再多畫這麼多（照 ElondiaRPG LogView 的 PAGE = 30） */
+export const LOG_PAGE = 30
+export type LogOrder = 'newTop' | 'newBottom'
+export const LOG_ORDERS: ReadonlyArray<{ id: LogOrder; name: string }> = [{ id: 'newTop', name: '新的在最上面' }, { id: 'newBottom', name: '新的在最下面' }]
+export const DEFAULT_LOG_ORDER: LogOrder = 'newTop'
+/** 離最新的那一頭多近算「停在最新那邊」（像素）；照 Elondia 的 160 */
+export const FOLLOW_SLACK = 160
+
+/** 存起來的值不認得就用預設（舊的存檔沒有這個欄位） */
+export const normalizeOrder = (v: unknown): LogOrder => (v === 'newBottom' ? 'newBottom' : DEFAULT_LOG_ORDER)
+
+/**
+ * 實際要畫幾則：至少是 shown（沒有那麼多就是全部）；寫作中的那一則（序號是新的在前的 index）更舊時，
+ * 一路畫到它，寫作中的那一格永遠在畫面裡。沒有寫作中的傳 -1。
+ */
+export function windowCount(total: number, shown: number, oldestWritingIndex = -1): number {
+  const want = Math.max(Math.floor(shown), oldestWritingIndex + 1, 0)
+  return Math.min(total, want)
+}
+/** 按一次「載入更早的紀錄」之後的 shown：在目前畫出的則數上加一頁，不超過全部 */
+export const shownAfterLoad = (total: number, count: number): number => Math.min(total, count + LOG_PAGE)
+/** 還有幾筆沒畫出來 */
+export const olderLeft = (total: number, count: number): number => Math.max(0, total - count)
+export const olderLabel = (n: number): string => `載入更早的紀錄（還有 ${n} 筆）`
+
+/** 新的在前的紀錄 → 畫出來的順序：newTop 照原樣取最新的 count 則；newBottom 取同樣那幾則再倒過來（最新的在最後） */
+export function layoutEntries<T>(newestFirst: readonly T[], count: number, order: LogOrder): T[] {
+  const slice = newestFirst.slice(0, Math.max(0, count))
+  return order === 'newBottom' ? slice.reverse() : slice
+}
+
+/** 一個矩形的上下緣（視窗座標）：捲動容器的可視範圍、日誌那一塊 */
+export interface Band { top: number; bottom: number }
+/**
+ * 使用者是不是停在最新的那一頭附近（才跟著捲）：
+ * newTop：日誌的上緣沒有被捲到可視範圍上方太遠；newBottom：日誌的下緣沒有落在可視範圍下方太遠。
+ * 往回翻的使用者（離最新那頭超過 slack）回 false，畫面不拉回。
+ */
+export function isFollowing(order: LogOrder, view: Band, log: Band, slack = FOLLOW_SLACK): boolean {
+  return order === 'newTop' ? log.top >= view.top - slack : log.bottom <= view.bottom + slack
+}
+/**
+ * 內容長了或短了之後要把 scrollTop 補多少，才能讓錨點留在畫面上原來的位置：
+ * 錨點的位置（相對可視範圍上緣）從 before 變成 after，捲動量就加上差。
+ */
+export const anchorShift = (before: number, after: number): number => after - before

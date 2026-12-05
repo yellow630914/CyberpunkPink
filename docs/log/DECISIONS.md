@@ -539,6 +539,7 @@
 - 2026-12-03｜實作同步（M6-areas）：14.4 節內容種類 `area` 與規則表 `area_rule` 照實作補齊欄位與驗證（地圖 1～4 張、第 1 層恰一個 E、每層至少一個 R、`dark` 與 `light` 一致、`area` 不可 override、`area_rule` 預設值與 `keep_away` 放不下為載入錯誤）；`encounters`／`traps`／`caches` 可省略（暫定）。
 - 2026-12-03｜實作同步（M6-body，暫定）：第 8 節 `look.body` 補結構、英文 id 指向 CHARACTER 1.2 節，NPC 生成抽 `look.figure` 加十四欄，固定 NPC 與舊存檔沒有。
 - 2026-12-05｜實作同步（M7-media-followups，皆暫定）：`live_rule.buzz`（`{ cold: 0, hot: 1, blast: 2 }`，各 0～3）與 `media_rule.consent.hows` 預設加 `episode`，資料檔與欄位表一起改（MEDIA 第 6 節、13.1；DATA 規則表新欄位一段）。
+- 2026-12-05｜實作同步（IMP-1-cli，暫定）：第 15 節補命令列的世界包檢查（`engine/` 底下 `npm run check-pack -- <包.json>...`，輸出 JSON 報告、有錯退出碼 1；base 模式把包當 `role: base` 放進 builtin、player 模式包成玩家的包；只查格式與引用，不審核）、正式基本世界放 `engine/packs/base/pack.json`（`id: base`、`role: base`，現在是空殼；`engine/data` 的暫定資料保留給舊測試，D1）；發現規則包引用 `skill`（`attribute`、`skill` 在基本世界），正式基本世界必須自己帶這兩個種類，建議挪進規則包（匯入計畫 D10，待使用者決定）。
 
 ### BALANCE.md
 

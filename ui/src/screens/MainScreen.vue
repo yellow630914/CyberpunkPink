@@ -344,7 +344,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <LiveBar />
         <ToolRow :tools="tools" @pick="tool"><UndoButton /></ToolRow>
         <RetreatPanel />
-        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" :name="e.stepName" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><JudgingCard /><LogView :entries="g.log" illustrate :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })" /></section>
+        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" :name="e.stepName" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><LogView :entries="g.log" illustrate :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })"><template #latest><JudgingCard /></template></LogView></section>
         <section class="panel cut act">
           <form class="input" @submit.prevent="freeAction">
             <span class="die" aria-hidden="true" />

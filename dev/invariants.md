@@ -2680,3 +2680,20 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1987 | **特質點調低，照引擎擋住、不自動退**：`perkBlock` 說超過幾點，已選的特質照留 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1987」 |
 | 1988 | **歷練點調低，照引擎擋住、不自動退**：學不起的那一個說歷練點不夠，已選的技能照留 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1988」 |
 | 1989 | **起始的錢改底數，總覽的底數與合計跟著、沒有步驟被擋；第 10 步唯讀摘要列六個數字**，讀引擎收到的值，改過的標出來 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1989」 |
+
+## IMP-1-cli（命令列的世界包檢查與空殼正式包；dev/work/IMP-1-cli.md；import-plan 3.3、3.5、第 5 節第 1 步；D1）
+
+不變式號碼 2030～2039（2038、2039 保留）。測試在 `engine/tests/studio/IMP-1-cli.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2030 | **自證**：暫定基本世界（`@base`）疊在規則包上，base 模式 0 個錯、0 個警告；每個種類的筆數對得上 `BASE_PACK`；載入報告規則包與基本世界都 `ok`、沒有剔除、1 輪；報告轉一圈 JSON 不變 | import-plan 第 5 節第 1 步 | `engine/tests/studio/IMP-1-cli.test.ts`「2030」 |
+| 2031 | **兩種模式**：base 模式把檔案當 base 放進 builtin（`role: player` 的當成 base 並在 `notes` 說明，內容原樣）；player 模式包成 player（`id` 是保留的加 `chk_`、`needs.packs` 補 `[rules]`，沒改的不動、自己寫了 `needs.packs` 不補、沒有規則包不補），載入報告那一包是 player、`ok`；輸入的檔案值不被改 | import-plan 3.3 | 同上「2031」 |
+| 2032 | **有錯會抓到並指出是哪個檔案哪一筆**：欄位表、年齡（既有的 H5）、引用斷（player 模式逐筆剔除報 `partial`；base 模式整批擋、引擎只留 5 條的訊息列成全部）、ready 的問題、manifest、形狀錯（略過那一筆、算進 `dropped`）、不是 JSON、讀不到、內建規矩（role、不能 remove）、`--stack` 裡的包不合格、沒給包；沒有 `age` 的人物不補不報 | import-plan 3.5 | 同上「2032」 |
+| 2033 | **多個包照順序疊**：B 拿掉 A 新增的一筆，[A, B] 套得上、[B, A] 時 B 的 remove 報在 B；base 模式的載入報告順序就是給的順序、id 重複擋下 | import-plan 第 5 節第 1 步 | 同上「2033」 |
+| 2034 | **空殼正式包 `engine/packs/base/pack.json`**：manifest 合格、`role: base`、沒有內容；`--fill-legacy` 過（補的是暫定基本世界的每個種類）；不補時只有「規則包引用 `skill`」那一類錯（全部列出、沒有載入報告、`notes` 提示 `--fill-legacy`）；player 模式過；補缺不混種類、player 模式不補並說明 | import-plan D1 | 同上「2034」 |
+| 2035 | **不審核**：同一個結構、任意的文字內容（空白、很長、特殊符號、多種語言）報告的結果一樣；報告裡沒有任何「不合規」「過濾」之類的判斷；凍結的輸入跑得過、同輸入同報告、暫定資料不被動到 | dev/project.md 最高準則 | 同上「2035」 |
+| 2036 | **命令列的外殼**：參數不對退出碼 2（stdout 空、stderr 有說明）、`--help` 0、讀不到的檔案是報告裡的 `file` 錯（退出碼 1）、相對路徑照 cwd、`--compact` 一行、`--mode=player`、`--stack` 寫法、有錯退出碼 1、`--out` 同時寫檔（寫不進去說在 stderr、不改退出碼） | import-plan 3.5 | 同上「2036」 |
+| 2037 | **真正的入口**：`node scripts/run-check-pack.mjs`：`@base` 退出碼 0、stdout 是 JSON 報告；空殼不補是 1、報告照樣在 stdout；`package.json` 有 `check-pack` script | import-plan 3.5 | 同上「2037」 |
+| 2038 | （保留給 IMP-1-cli 的後續，還沒用） | — | — |
+| 2039 | （保留給 IMP-1-cli 的後續，還沒用） | — | — |

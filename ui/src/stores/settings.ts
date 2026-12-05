@@ -3,6 +3,7 @@ import { reactive, watch } from 'vue'
 import { copyPreset, type DiffTable } from '../lib/difficulty'
 import { aiSettingsFromUi, uiFromAiSettings } from '../lib/engineView'
 import { KNOBS } from '../lib/creationKnobs'
+import { DEFAULT_LOG_ORDER, normalizeOrder, type LogOrder } from '../lib/logWindow'
 import { useEngine } from './engine'
 
 /**
@@ -60,6 +61,8 @@ const defaults = {
   neon: '標準' as '關' | '弱' | '標準',
   districtAccent: true,
   foldAdult: false,
+  /** 日誌的方向（M7-log-ui；M7-plan 9.32 EO）：新的在最上面（預設）或最下面；判定卡永遠在最新的那一頭，切了馬上生效 */
+  logOrder: DEFAULT_LOG_ORDER as LogOrder,
   guidePopups: true,
   // AI 工坊（PROMPTS 2.14 節）：設定裡也有的項目和這裡是同一個值
   tradeProse: true,
@@ -90,6 +93,7 @@ function load(): Settings {
       // 第四版：難度照 BALANCE 的名字（原本「輕鬆」「殘酷」）
       const OLD: Record<string, Settings['difficulty']> = { 輕鬆: '簡單', 殘酷: '傳奇' }
       if (OLD[v.difficulty as string]) v.difficulty = OLD[v.difficulty as string]
+      v.logOrder = normalizeOrder(v.logOrder)
       return withAi(v)
     }
   } catch { /* 私密視窗或被擋：用預設值 */ }

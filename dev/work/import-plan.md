@@ -206,7 +206,7 @@ PLAN 1：規則表不算內容，留在引擎。**62 張 `*_rule`**（`creation_
 | `engine/data/index.ts` 的 `SOURCES`／`PROVISIONAL` | 每種資料的出處與暫定的說明 | 出處的慣例（3.6）照它 |
 | `tools/docs/check.py` | 查斷掉的連結與章節 | 轉換器不用它；`dev/work` 不在它的檢查範圍（它只掃 `README.md` 與 `docs/`），這份文件照樣跑過一次 |
 
-**沒有的**：沒有任何「讀設計書產生世界包」的工具；沒有命令列的世界包檢查（`checkWorld`／`previewWorld` 只被 `ui/src/stores/editor.ts` 與 `stores/engine.ts` 叫）。
+**沒有的**：沒有任何「讀設計書產生世界包」的工具。（命令列的世界包檢查 2026-12-05 已做：`cd engine && npm run check-pack -- <包.json>`，見 [IMP-1-cli](IMP-1-cli.md)；之前 `checkWorld`／`previewWorld` 只被 `ui/src/stores/editor.ts` 與 `stores/engine.ts` 叫。）
 
 ### 3.2 要新寫的東西與建議的做法
 
@@ -239,6 +239,7 @@ tools/import/
 - 理由與風險寫在 D1：(b) 會讓數百個依賴 `CORE_PACK` 的測試與冒煙紅掉（它們用 `npc_lian`、`en_*`、`ev_*` 這類 id）；PLAN 與 project.md 都說「內容類是暫定示意資料，不再匯入新內容，正式內容經世界編輯器匯入」，沒有說測試怎麼辦。
 - 不論哪種，**驗證時把轉換後的包當 `role: base` 放進 `builtin`**（`checkWorld` 的 `builtin` 欄位）；要走「玩家包的路」（編輯器匯入）驗證時，再包成 `role: player`、`needs.packs: ['rules']` 疊在規則包上（`parsePackJson` 只收 `player`）。兩條路用同一套 `checkWorld`，吃的是同一種 JSON，這就是 PLAN 2「和玩家的世界包走同一套驗證」的意思。
 - 規則包（`RULES_PACK`）不變。
+- **2026-12-05（IMP-1-cli 的發現）**：規則包單獨載入有 39 條引用斷了，全部指向 `skill`（`action_kind` 等引用 `skill/perform`……；`attribute`、`skill` 現在放在 `BASE_PACK`）。所以正式基本世界**一定要帶 `attribute` 與 `skill`**，不然載不進來；D9 說這兩個是規則、不匯入，建議把它們挪進規則包（見 IMP-1-cli 第 4 節的選項與 D10）。正式包放 `engine/packs/base/pack.json`（現在是空殼；`id: base`、`role: base`），轉換的中間產物留在 `tools/import/out/`。
 
 ### 3.4 世界書條目怎麼從 `world/` 拆出來（PROMPTS 9.2）
 
@@ -269,7 +270,7 @@ tools/import/
 | 7 冒煙 | 用新包開局，跑主幹（固定種子、AI 關閉）；第 31 張冒煙的情境改載新包 | `cpp-smoke`、`tests/smoke` | 主幹不斷 |
 | 8 抽看 | 總指揮抽看每批各種類的前十筆、最長一筆、最怪一筆（在編輯器裡看） | UI 世界編輯器（「和內建比較」「用在哪」） | 無異議 |
 
-驗證的命令列：目前沒有。做法（建議交 cpp-feature）：在 `engine/` 加一個只給匯入用的 vitest 設定與測試檔，從環境變數讀包的路徑，呼叫 `checkWorld`／`previewWorld` 並把報告寫成 JSON。我在這次盤點裡確認過可行：用另一份 vitest 設定從 `engine/` 之外跑一支小測試，能 `createKernel(allFeatures())`、讀 `FIELD_TABLES`、讀 `BASE_PACK`（我用它數出上面的種類與筆數；暫存檔都在 scratchpad，沒有改 repo）。
+驗證的命令列：**已做（IMP-1-cli，2026-12-05）**：`cd engine && npm run check-pack -- [選項] <包.json>...`，輸出 JSON 報告（錯誤、警告、每種內容的筆數、載入報告），有錯退出碼 1。層 2、3、4、5 都從這裡跑：base 模式（包當 `role: base` 放進 builtin；預設疊在規則包上）是整份正式世界的最後關卡，player 模式（包成玩家的包、疊在規則包與暫定基本世界上）給小的、玩家寫的包；`--fill-legacy` 讓還沒做完的包（空殼、切片）沒寫的種類從暫定基本世界補；內建的包載入失敗時**列出全部**問題（引擎的訊息只留前 5 條）。用法與報告欄位見 [IMP-1-cli](IMP-1-cli.md) 第 1 節。
 
 ### 3.6 出處怎麼記（交代的要求：每一批資料在檔案或欄位裡註明出處）
 
@@ -310,7 +311,7 @@ tools/import/
 | 步 | 做什麼 | 交給 | 前置 | 產出與驗收 |
 |---|---|---|---|---|
 | 0 | 使用者回第 6 節 D1～D9 | 使用者 | — | 決定寫進 DECISIONS |
-| 1 | 命令列驗證工具：`engine/` 的匯入檢查（讀包路徑，跑 `checkWorld`／`previewWorld`，輸出 JSON 報告） | cpp-feature | D1 | 能對 `BASE_PACK` 跑出 0 錯（自證） |
+| 1 | 命令列驗證工具：`engine/` 的匯入檢查（讀包路徑，跑 `checkWorld`／`previewWorld`，輸出 JSON 報告）。**已做（2026-12-05，[IMP-1-cli](IMP-1-cli.md)）**：`npm run check-pack`；對 `BASE_PACK`（`@base`）0 錯、0 警告；空殼正式包 `engine/packs/base/pack.json`（加 `--fill-legacy` 過；不補時卡在規則包引用 `skill`，見 D10） | cpp-feature | D1 | 能對 `BASE_PACK` 跑出 0 錯（自證）：**達成** |
 | 2 | `tools/import/lib`（md、pack、coverage）與字典骨架；把 `data_enemies_gen.py` 的欄位對照搬進來 | cpp-data ∥ 1 | — | 單元自測：對 ENEMY_ROSTER 轉出的前 20 筆與 `engine/data/world/enemies.json` 逐欄 diff 為 0<br>**狀態（2026-12-05）：完成**（工單 [IMP-2-lib](IMP-2-lib.md)）。前 20 筆逐欄 diff 為 0；`lib/md.py`、`lib/pack.py`、`lib/coverage.py`、字典骨架（`dict/*.json`）與 `enemies.py` 都在 `tools/import/`；44 個單元測試全過。區 id、物品 id 沒有設計書依據，字典留空（要使用者決定，見工單第五節） |
 | 3 | **切片 A（機械）**：`maps.py`（COMMISSION_MAPS→`special_map`）、`enemies.py`（ENEMY_ROSTER→`enemy`、`pr_opponent`）、`factions.py`、`facility.py`（SITES 16）、`transit.py`、`stream_goal`／`commission_type`／`commission_modifier`／`commission_link`（COMMISSION_TEMPLATES） | cpp-data | 1、2 | 層 0～3 過；覆蓋對帳 |
 | 4 | **切片 B（物品）**：`items.py`（ITEMS→`item`、`blueprint`、`part`、`quirk`、`construct`、`skin`、`quickhack`、`mech_*`、`vehicle*`，借 `items_audit.py`）；`position` | cpp-data ∥ 5 | 3 | 層 0～3；`items_audit.py` 對轉出的包再過一次 |
@@ -385,6 +386,12 @@ tools/import/
 - 建議：(c)，並請總指揮確認 PLAN 5.2 這一行是否還有效。
 - 不決定會卡：`origin`、`perk` 的轉換；`QUESTS` 的出身開場（七種出身）引用出身特質，不確定時會有斷引用。
 
+**D10. `attribute`、`skill` 放哪個包**（IMP-1-cli 的發現；2026-12-05，等使用者決定）
+- 前因：規則包單獨載入有 39 條引用斷了，全指向 `skill`；`attribute`、`skill` 因為不可蓋放在 `BASE_PACK`（`engine/data/index.ts` 的 `BASE_KINDS`）。D9 說它們是規則、不匯入。結果：正式的基本世界如果沒帶這兩個種類，整個 builtin 載不進來（空殼過不了嚴格檢查，要加 `--fill-legacy`）。
+- 選項：(a) 把 `attribute`、`skill`（24 筆）挪進規則包——規則包自給自足、正式基本世界不用複製、空殼不補也過；要改 `BASE_KINDS` 與 `engine/tests/data/M7-data-packs.test.ts` 的分法（cpp-data／cpp-architect 的小工單）。(b) 正式基本世界原樣複製這兩個種類——不動引擎，但兩邊各一份，日後改要記得兩處。(c) 維持現狀、轉換期一律 `--fill-legacy`——最後的整合（第 12 步）會卡住，到時還是得選 (a) 或 (b)。
+- 建議：(a)，在第 3 步（切片 A）開工前做，免得每張轉換單都自己帶 `--fill-legacy`。
+- 不決定會卡：第 12 步的整合；不卡轉換（先用 `--fill-legacy`）。
+
 ## 7. 這次盤點沒有做的事（誠實列出）
 
 - 沒有逐份文件抽查所有欄位：抽查的是批 1～4 每份文件的標題、表頭、各種類的一到數筆樣本，以及與欄位表、DATA 節的對照；上面的筆數用標題計數與指令算出，是「約」。
@@ -401,6 +408,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：IMP-1-cli 完成（命令列的世界包檢查 `npm run check-pack`、空殼正式包 `engine/packs/base/pack.json`、不變式 2030～2037；[IMP-1-cli](IMP-1-cli.md)）。發現規則包引用 `skill`，見 D10。
 - 2026-12-05：使用者把同時的子代理上限調成四個（M7 收尾兩個、匯入兩個）。派 IMP-1-cli（cpp-feature；第 1 步，命令列的世界包檢查與空殼正式包；invariants 2030–2039）與 IMP-2-lib（cpp-data；第 2 步，tools/import 的共用程式、字典骨架、敵人轉換的起點）。
 - 2026-12-05：第 2 步（IMP-2-lib，cpp-data）完成：`tools/import/` 新增共用函式庫（md、pack、coverage、schema、refs）、字典骨架、`enemies.py`（舊 `tools/data_enemies_gen.py` 的欄位對照搬來，改讀 ENEMY_ROSTER；`FOLLOWERS`、`OVERRIDE_W` 改成資料檔）。前 20 筆與 `engine/data/world/enemies.json` 逐欄比對差異 0（跟班的 `attached` 是引擎資料沒重跑，另算）；全部可轉的 143 筆過欄位表與引用檢查，83 筆網內類本步不轉。發現的新問題：設計書各處的區 id 寫法互相矛盾（`sakura`／`sakuramachi`、`kabuki42`／`street42`／`42nd`、`oldport`／`old_port`、`rust`／`rustbelt`），ITEMS 沒有 id 欄——兩者都沒有轉換依據，等使用者決定（工單第五節）。
 - 2026-12-05：IMP-2-lib 完成（tools/import 的 md、pack、coverage、schema、refs 與字典骨架；enemies.py 前 20 筆逐欄差異 0；整份 143 筆進包、83 筆網內類略過、4 筆未過）。
@@ -412,3 +420,5 @@ tools/import/
 - I3. 引擎示意的 enemies.json 不重跑（D1 正式包另開，engine/data 留給測試）。建議：不動。
 - I4. 網內敵人（83 筆：蕾絲、程式、化身等）與打法欄不在選項裡的 18 格：排在切片 A 之後單獨一張。建議：照這樣。
 - I5. 暫定讀法：敵人只轉有橋的人、沒橋的人、機器、吉祥物（從引擎現有資料反推）；跟班的數值是舊腳本手訂的，原樣搬成資料檔；舊的 tools/data_enemies_gen.py 等匯入完成再刪。建議：照暫定。
+- I6（＝D10）. `attribute`、`skill` 放哪個包：規則包單獨載入有 39 條引用指向 `skill`，正式包沒帶這兩種就載不進來。(a) 挪進規則包（24 筆；改 BASE_KINDS 與 M7-data-packs 的分法，小單）／(b) 正式包原樣複製一份／(c) 轉換期一律加 `--fill-legacy`，第 12 步再選。建議：(a)，第 3 步開工前做。
+- 2026-12-05：IMP-1-cli 完成：`cd engine && npm run check-pack -- <包.json>`（base／player 兩種模式、可疊多個包、`--fill-legacy`）；對 @base 0 錯 0 警告；空殼正式包 `engine/packs/base/pack.json`；32 條新測試。

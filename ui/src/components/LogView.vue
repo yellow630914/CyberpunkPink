@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
 import { useEngine } from '../stores/engine'
+import { useSettings } from '../stores/settings'
+import { LOG_PAGE, anchorShift, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
+import type { Band, LogOrder } from '../lib/logWindow'
 import { groupAfter } from '../lib/imageView'
 import { liveParagraphs } from '../lib/engineView'
 import IllustrateBar from './image/IllustrateBar.vue'
@@ -13,15 +16,116 @@ import LogLiveText from './LogLiveText.vue'
  * 紀錄（UI.md 3.2 節）：系統行、正文、網內的段落、擲骰行、變化。
  * illustrate（主畫面才開；M7-ui-image-b）：每一則多一顆「插圖」，圖插在分鏡指定的段落之後（段落照引擎的分法）。
  */
-const props = defineProps<{ entries: Array<LogEntry | EngineLogEntry>; /** 報告 id → 那一份報告留下的錄影紀錄（引擎的 media；主畫面才給） */ records?: Record<string, Array<{ id: string; got: boolean }>>; illustrate?: boolean }>()
+const props = defineProps<{ entries: Array<LogEntry | EngineLogEntry>; /** 報告 id → 那一份報告留下的錄影紀錄（引擎的 media；主畫面才給） */ records?: Record<string, Array<{ id: string; got: boolean }>>; illustrate?: boolean; /** 蓋掉設定的日誌方向（預覽與測試用；平常讀設定） */ order?: LogOrder }>()
 const eng = useEngine()
+const settings = useSettings()
+/**
+ * 日誌的方向與分頁（M7-log-ui；UI.md 3.2 節）：entries 是新的在前（store 的 log）。
+ * 方向讀設定（切了馬上生效）；一次只畫最新 LOG_PAGE 則，「載入更早的紀錄」放在比較舊的那一頭；
+ * 寫作中的那一則更舊時一路畫到它。判定卡（外面用 latest 插槽放進來）永遠在最新的那一頭。
+ */
+const order = computed<LogOrder>(() => props.order ?? normalizeOrder(settings.s.logOrder))
+const shown = ref(LOG_PAGE)
+const oldestWriting = computed(() => {
+  let m = -1
+  for (const t of eng.liveTexts) {
+    if (t.status !== 'writing') continue
+    const i = props.entries.findIndex((e) => String(e.id) === t.key || String(e.id) === t.report)
+    if (i > m) m = i
+  }
+  return m
+})
+const count = computed(() => windowCount(props.entries.length, shown.value, oldestWriting.value))
+const rows = computed(() => layoutEntries(props.entries, count.value, order.value))
+const left = computed(() => olderLeft(props.entries.length, count.value))
+const loadOlder = (): void => { shown.value = shownAfterLoad(props.entries.length, count.value) }
+// 換局、讀檔：回到最新一頁
+watch(() => eng.state.run, () => { shown.value = LOG_PAGE })
 /** 這則紀錄的圖：段落序號（1 起算）→ 圖的鍵 */
 const figuresOf = (e: LogEntry | EngineLogEntry): Map<number, Array<{ key: string; after: number }>> => (props.illustrate ? groupAfter(eng.images.figuresOf(String(e.id)), e.prose.length) : new Map())
-// 打開時、新的紀錄進來時、換局讀檔之後：對畫面上的每一則問引擎有沒有插圖（問過的不再問）
-const loadScenes = (force = false): void => { if (props.illustrate) void eng.images.loadScenesFor(props.entries.map((e) => String(e.id)), force) }
-onMounted(() => loadScenes())
-watch(() => props.entries.length, () => loadScenes())
+// 打開時、新的紀錄進來時、換局讀檔之後：對畫面上畫出來的每一則問引擎有沒有插圖（問過的不再問）
+const loadScenes = (force = false): void => { if (props.illustrate) void eng.images.loadScenesFor(rows.value.map((e) => String(e.id)), force) }
+watch(() => rows.value.map((e) => String(e.id)).join('|'), () => loadScenes())
 watch(() => eng.state.run, () => loadScenes(true))
+
+/**
+ * 捲動（照 Elondia「停在接近最新那頭才跟著捲」）：用一個錨點記住畫面，內容變高變矮（新紀錄、串流的字、載入更早的紀錄、展開思考）時把錨點補回原來的位置。
+ * 停在最新那頭附近：錨點是最新那一頭的邊（newTop 在最上、newBottom 在最下）→ 新的內容照常看到；
+ * 往回翻了：錨點是畫面上第一則看得到的紀錄 → 畫面不動、不被拉回。載入更早的紀錄、換方向也走同一條路，位置不跳。
+ * 捲動的容器不固定（桌機是日誌那一塊、手機是整頁），每次現找；瀏覽器自己的捲動錨定關掉，免得兩邊各補一次。
+ */
+const root = ref<HTMLElement | null>(null)
+const edge = ref<HTMLElement | null>(null)
+let snap: { id: string | null; off: number } | null = null
+let ro: ResizeObserver | null = null
+let raf = 0
+const touched = new Set<HTMLElement>()
+const isDoc = (el: HTMLElement | null): boolean => !el || el === document.documentElement || el === document.body
+function scrollerOf(el: HTMLElement | null): HTMLElement | null {
+  for (let p = el?.parentElement ?? null; p && p !== document.body; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY
+    if (o === 'auto' || o === 'scroll' || o === 'overlay') return p
+  }
+  return null
+}
+const viewOf = (sc: HTMLElement | null): Band => {
+  if (isDoc(sc)) return { top: 0, bottom: window.innerHeight }
+  const r = sc!.getBoundingClientRect()
+  return { top: r.top, bottom: r.bottom }
+}
+const bandOf = (el: HTMLElement): Band => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } }
+const entryEls = (): HTMLElement[] => Array.from(root.value?.querySelectorAll<HTMLElement>('[data-log-id]') ?? [])
+function takeSnap(): void {
+  const r = root.value
+  if (!r || !edge.value) return
+  const sc = scrollerOf(r)
+  if (sc && !touched.has(sc)) { sc.style.overflowAnchor = 'none'; touched.add(sc) }
+  const view = viewOf(sc)
+  if (isFollowing(order.value, view, bandOf(r))) { snap = { id: null, off: bandOf(edge.value).top - view.top }; return }
+  const first = entryEls().find((el) => el.getBoundingClientRect().bottom > view.top)
+  snap = first ? { id: first.dataset.logId ?? null, off: first.getBoundingClientRect().top - view.top } : null
+}
+function restore(): void {
+  const r = root.value
+  if (!r || !edge.value || !snap) { takeSnap(); return }
+  const sc = scrollerOf(r)
+  const view = viewOf(sc)
+  const el = snap.id === null ? edge.value : entryEls().find((x) => x.dataset.logId === snap!.id)
+  if (el) {
+    const d = anchorShift(snap.off, el.getBoundingClientRect().top - view.top)
+    if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
+  }
+  takeSnap()
+}
+/** 把最新那一頭帶進畫面（打開、換方向）；已經看得到就不動 */
+function revealLatest(): void {
+  const r = root.value
+  if (!r || !edge.value) return
+  const sc = scrollerOf(r)
+  const view = viewOf(sc)
+  const t = edge.value.getBoundingClientRect().top
+  const d = order.value === 'newTop' ? (t < view.top ? t - view.top : 0) : (t > view.bottom ? t - view.bottom : 0)
+  if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
+  takeSnap()
+}
+const onScroll = (): void => {
+  if (raf) return
+  raf = requestAnimationFrame(() => { raf = 0; takeSnap() })
+}
+onMounted(() => {
+  loadScenes()
+  revealLatest()
+  document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+  if (typeof ResizeObserver !== 'undefined' && root.value) { ro = new ResizeObserver(() => restore()); ro.observe(root.value) }
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('scroll', onScroll, { capture: true })
+  ro?.disconnect()
+  if (raf) cancelAnimationFrame(raf)
+  for (const el of touched) el.style.overflowAnchor = ''
+})
+// 換方向：馬上換擺法，再把最新那一頭帶進畫面
+watch(order, async () => { await nextTick(); revealLatest() })
 /**
  * 插圖與續寫／重寫的工具列：只有「寫了正文」的那一則才畫。喘口氣、輿論戰的每一步、同街區的移動、委託中的喘口氣（任務鏈路由接上之後不寫正文、併進上一樓）
  * 沒有正文（紀錄上只有一句摘要），畫出來按下去沒有東西可以插圖、接著寫，所以整排不畫；寫沒寫正文看引擎那份報告的 narration.text（textOf）。
@@ -41,8 +145,11 @@ defineEmits<{ (e: 'record', id: string): void }>()
 </script>
 
 <template>
-  <div class="log">
-    <article v-for="e in entries" :key="e.id" class="entry" :class="{ retracted: 'retracted' in e && e.retracted }">
+  <div ref="root" class="log" :data-log-order="order">
+    <button v-if="left > 0 && order === 'newBottom'" type="button" class="btn sm older" data-judge-free data-log-older :data-log-left="left" @click="loadOlder">{{ olderLabel(left) }}</button>
+    <div v-if="order === 'newTop'" ref="edge" class="edge" data-log-edge aria-hidden="true" />
+    <div v-if="order === 'newTop'" class="latest" data-log-latest><slot name="latest" /></div>
+    <article v-for="e in rows" :key="e.id" class="entry" :data-log-id="String(e.id)" :class="{ retracted: 'retracted' in e && e.retracted }">
       <div class="sys">{{ e.time }} · <b>{{ e.place }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span></div>
       <div class="prose">
         <div v-if="liveParas(e)" class="live" :class="{ writing: liveParas(e)!.writing }" data-live-prose>
@@ -81,10 +188,15 @@ defineEmits<{ (e: 'record', id: string): void }>()
         <span v-for="c in e.changes" :key="c.text" :class="c.kind">{{ c.text }}</span>
       </div>
     </article>
+    <div v-if="order === 'newBottom'" class="latest" data-log-latest><slot name="latest" /></div>
+    <div v-if="order === 'newBottom'" ref="edge" class="edge" data-log-edge aria-hidden="true" />
+    <button v-if="left > 0 && order === 'newTop'" type="button" class="btn sm older" data-judge-free data-log-older :data-log-left="left" @click="loadOlder">{{ olderLabel(left) }}</button>
   </div>
 </template>
 
 <style scoped>
+.edge { height: 0; }
+.older { display: block; margin: var(--space-4) auto; }
 .entry { padding: var(--space-5) 0 var(--space-5); border-bottom: 2px solid var(--line); }
 .entry.retracted { opacity: .55; }
 .tools { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
