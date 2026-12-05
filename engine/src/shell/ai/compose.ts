@@ -8,14 +8,18 @@
 //        $hard 槽位展開成開著、適用的硬規則（每條一行「H16 …」；文字照「預設資料的這個任務 → 任務自己的退路 → 預設資料的共用 → 程式」）；
 //        $style 槽位接開著、套用到這個任務的文風（<style>；照一般路由選，成人路由多的放第 6 項）
 //     2. <content_limits>：開著的硬規則摘要（H5 固定）＋被內容篩選關掉的題材，每項一句（句子在預設資料的 limits；沒有句子的不列）
-//     3. <city>：城市常駐條目（預設資料 shared.city，提示詞組可以蓋）
-//     4. <lore>：常駐的世界書（掛點 ai.lore 回 constant 的）
+//     3. <city>：城市常駐條目（預設資料 shared.city，提示詞組可以蓋）；這個任務的共用區塊（預設資料的 shared：各包 <鍵>；P3 的 style）；
+//        場景層的說明句（配方有場景層的種類或世界書開著時；M7-context-core）
+//     4. <lore>：常駐的世界書（掛點 ai.lore 回 constant 的；世界書的開關開著才有）
 //     5. <instructions>：前段自訂（這個任務的 pre ＋ 目標是它、位置是 system 的自訂條目）      → 快取斷點①
 //     6. （只在成人路由）<adult_style>（套用到成人、規則裡沒有的文風）、共用的成人區塊、成人的常駐世界書、成人的前段自訂 → 快取斷點②
 //     7. 引擎接的尾巴：輸出格式那一句、H5 那一句（**一定在 system 的最後**；提示詞組、預設資料、匯入都蓋不掉）
 //   messages（一則 user）
-//     <worldbook>（觸發的世界書）、任務開頭的 <protagonist>／<actor>／<cast>、<data>（注入配方；recipe.ts）、任務其餘的各段、<notes>（後段自訂）、
-//     <previous_error>（自動重試時；**一定在最後**）
+//     場景層（scene.ts：<place>、<faction>、<person>、觸發的 <lore> 一筆一塊；一定在最前面，user 的 parts 一塊一段，黏著的任務在最後一塊標場景斷點）、
+//     任務開頭的 <protagonist>／<actor>／<cast>、<data>（注入配方；recipe.ts）、每次不同的變數（預設資料的 volatile：<buzz>……）、任務其餘的各段、
+//     <notes>（後段自訂）、<previous_error>（自動重試時；**一定在最後**）
+//   system 不隨請求變（M7-context-core）：同一個任務、同一個路由、設定沒改時 systemParts 逐字相同。system 的段落帶 when／unless 時要宣告 stable（整條鏈固定的條件），
+//   嚴格模式沒宣告丟錯；每次不同的變數放 volatile，不放 system。
 //   注入配方（PROMPTS 3.2 節；dev/adr/0027 第六節）：預設資料或任務宣告了 recipe 才有 <data>；沒有配方、資料都是空的時請求和以前逐位元組相同。
 //
 // 寫正文（prose）而且提示詞組的匯入開著（stchat.ts 的 stActive）時，照酒館的排法轉接（M7-st-chat；PROMPTS 2.6）：
@@ -32,10 +36,10 @@ import type { LoreHit, LoreQuery } from '../../core/state/hooks'
 import { LORE_STATUSES } from '../../core/state/hooks'
 import { readGuard } from '../../core/util/clone'
 import { isRecord } from '../../core/util/sanitize'
-import type { AiMessage, SystemPart } from './provider'
-import { joinSystem } from './provider'
+import type { AiMessage, MessagePart, PromptLayer, SystemPart } from './provider'
+import { USER_PART_SEPARATOR, joinSystem } from './provider'
 import type { HardId, PromptDefaults, PromptStyle, Promptset } from './promptset'
-import { EMPTY_PROMPT_DEFAULTS, HARD_CODE_TEXT, HARD_H5_TEXT, HARD_NAMES, LIMIT_HARD, hardOn } from './promptset'
+import { EMPTY_PROMPT_DEFAULTS, HARD_CODE_TEXT, HARD_H5_TEXT, HARD_NAMES, LIMIT_HARD, hardOn, taskLoreSwitch } from './promptset'
 import type { TaskPrompt } from './tasks'
 import { DEFAULT_LANGUAGE, fillVars } from './vars'
 import type { StComposed } from './stchat'
@@ -43,6 +47,9 @@ import { ST_PREFILL_LEAD, composeSt, stActive } from './stchat'
 import { IMAGE_H5_RULE } from '../image/prompts'
 import type { RecipeItem } from './recipe'
 import { dataBody, recipeData, sanitizeRecipeTune } from './recipe'
+import type { SceneBlock, SceneMemo, SceneMemoReader } from './scene'
+import { SCENE_LORE_CHARS, SCENE_MAX_BLOCKS, SCENE_NOTE, hasSceneKinds, pickScene, planScene, sceneHere, sceneKey, sceneSlot } from './scene'
+import type { SceneHere } from './scene'
 
 /** 規則裡硬規則的槽位。 */
 export const HARD_SLOT = '$hard'
@@ -50,8 +57,8 @@ export const HARD_SLOT = '$hard'
 export const STYLE_SLOT = '$style'
 /** 每個任務都有的四個段落 id（PROMPTS 13.4 節；照 ElondiaRPG 的分法）。任務可以有自己的段落（narrate 的 direction 這種）。 */
 export const STANDARD_SECTION_IDS = ['role', 'framework', 'execution', 'negative'] as const
-/** 世界書的字數預算（PROMPTS 9.6 節）。 */
-export const LORE_BUDGET = 12_000
+/** 世界書的字數預算（PROMPTS 9.6 節；P5：常駐 2,000、依區＋依層 1,000、關鍵字 3,000，合計 6,000，暫定）。 */
+export const LORE_BUDGET = 6_000
 /** 文風的分類 media 對到的文字槽（PROMPTS 6.6 節「彈幕與標題（媒體的三個任務）」）。 */
 export const MEDIA_TARGETS: readonly string[] = ['text:stream_goal', 'text:stream_chat', 'text:footage_caption']
 
@@ -64,6 +71,11 @@ export interface PromptSectionSpec {
   when?: string
   /** build 的 on 有這個鍵時不送 */
   unless?: string
+  /**
+   * 這個條件整條鏈固定（M7-context-core）：例 reward、relate 的 scene（成人場景的收尾整條鏈都是）。system 的段落帶 when／unless 時一定要宣告，
+   * 嚴格模式沒宣告丟錯：每次不同的條件會讓 system 每次都不一樣，快取讀不到（那種段落改成一直都在，寫「（有才有）」）
+   */
+  stable?: true
 }
 
 export type PromptSlot = PromptSectionSpec | typeof HARD_SLOT | typeof STYLE_SLOT
@@ -86,7 +98,7 @@ export interface TaskPromptSpec {
   vars?: Readonly<Record<string, string>>
   /** 帶不帶城市常駐條目（預設帶） */
   city?: boolean
-  /** 問不問世界書（預設問） */
+  /** 問不問世界書：false 是永遠不問；沒寫照預設資料與提示詞組的開關（tasks.<鍵>.lore.on，沒寫是關；M7-context-core） */
   lore?: boolean
   /** 帶不帶 <content_limits>（預設帶） */
   limits?: boolean
@@ -115,12 +127,14 @@ export function ruleSections(o: { role?: SectionText; framework?: SectionText; e
   return out
 }
 
-/** 組裝要的環境：kernel 與狀態（變數、世界書、內容界線）、預設、提示詞組。都可以沒有（測試直接 runTask 時）。 */
+/** 組裝要的環境：kernel 與狀態（變數、世界書、內容界線）、預設、提示詞組、場景備忘。都可以沒有（測試直接 runTask 時）。 */
 export interface ComposeEnv {
   readonly k?: Kernel
   readonly state?: GameState
   readonly defaults?: PromptDefaults
   readonly promptset?: Promptset | null
+  /** 場景備忘（scene.ts；Game 的 GamePrompts 給）：組裝只讀；runTask 第一次嘗試送出時寫（沒有 set 是唯讀：預覽、試跑） */
+  readonly scene?: SceneMemoReader
 }
 
 /** imported 是匯入的酒館預設的條目與預填，history 是對話紀錄（報告的原話與正文；M7-st-chat）。 */
@@ -129,7 +143,8 @@ export type BlockSource = 'code' | 'defaults' | 'promptset' | 'request' | 'engin
 /** 預覽的一塊（AI 工坊逐塊顯示來源、字數、快取斷點）。 */
 export interface PromptBlock {
   /**
-   * rules.<段落>、hard.H16、style、content_limits、city、lore.constant、instructions、style.adult、adult.<區塊>、lore.adult、instructions.adult、output、h5；messages 的 worldbook、section.<標籤>、notes。
+   * rules.<段落>、hard.H16、style、content_limits、city、shared.<區塊>、scene_note、lore.constant、instructions、style.adult、adult.<區塊>、lore.adult、instructions.adult、output、h5；
+   * messages 的 scene.<place|faction|person|lore>:<ref>（場景層一筆一塊；M7-context-core）、data、section.<標籤>、notes。
    * 匯入的酒館預設（M7-st-chat）：system 的 st.entry:<id>、st.bridge；messages 的 st.start、st.entry:<id>、st.history:<報告>:user|assistant、st.turn、st.prefill
    */
   id: string
@@ -161,6 +176,13 @@ export interface ComposedPrompt {
   prose: boolean
   /** 匯入的酒館預設生效時的轉接（M7-st-chat）：本次要求之前的訊息、預填、取樣 */
   st?: StComposed
+  /**
+   * 場景層（M7-context-core；scene.ts）：配方有場景層的種類或有觸發的世界書時才有。blocks 照送的順序，status 標留著的與這一次新加的；
+   * sticky 是黏著（預設資料的 scene.cache 開、而且匯入沒有生效）；next 是 runTask 第一次嘗試送出時寫進備忘的那一份（組裝不寫）
+   */
+  scene?: { slot: string; sticky: boolean; blocks: SceneBlock[]; rebuilt: boolean; next: SceneMemo }
+  /** 每一層的字數（照請求的順序；空的那一層不列）：預覽照服務商不收預填的排法算；runTask 每一次嘗試照那一次的 messages 重算（requestLayers） */
+  layers: PromptLayer[]
 }
 
 /** H5 那一句（引擎常數）。 */
@@ -190,12 +212,21 @@ export const userText = (c: ComposedPrompt, previousError: readonly string[] = [
   renderSections(c.sections, previousError, c.st?.prefill !== undefined && !o.prefill ? [stPrefillLine(c.st.prefill)] : [])
 
 /**
- * 這一次請求的 messages（runTask 與預覽共用）。沒有轉接時只有本次要求一則 user；有轉接時照順序接 c.st.before、本次要求、
- * （服務商收預填時）最後一則 assistant 的預填，相鄰同角色合成一則（中間空一行）。
+ * 這一次請求的 messages（runTask 與預覽共用）。
+ * 沒有轉接時只有本次要求一則 user；有場景層時它的 parts 是場景層的每一塊（黏著的任務在最後一塊標 cache）加上其餘的段落接成的一段（含 <previous_error>），
+ * content 是 parts 用 USER_PART_SEPARATOR 接起來。沒有場景層時不給 parts（和以前逐位元組相同）。
+ * 有轉接時照順序接 c.st.before、本次要求、（服務商收預填時）最後一則 assistant 的預填，相鄰同角色合成一則（中間空一行）；
+ * 場景層接在合併之後最後一則 user 的最前面，不給 parts、不標斷點（前面的對話紀錄每次不同）。
  */
 export function requestMessages(c: ComposedPrompt, previousError: readonly string[] = [], o: RequestOpts = {}): AiMessage[] {
   const user = userText(c, previousError, o)
-  if (!c.st) return [{ role: 'user', content: user }]
+  const scene = c.scene?.blocks ?? []
+  if (!c.st) {
+    if (scene.length === 0) return [{ role: 'user', content: user }]
+    const parts: MessagePart[] = scene.map((b, i) => (c.scene!.sticky && i === scene.length - 1 ? { text: b.text, cache: true } : { text: b.text }))
+    if (user !== '') parts.push({ text: user })
+    return [{ role: 'user', content: parts.map((p) => p.text).join(USER_PART_SEPARATOR), parts }]
+  }
   const list: AiMessage[] = [
     ...c.st.before.map((b): AiMessage => ({ role: b.role ?? 'user', content: b.text })),
     { role: 'user', content: user },
@@ -207,7 +238,34 @@ export function requestMessages(c: ComposedPrompt, previousError: readonly strin
     if (last && last.role === m.role) last.content = `${last.content}\n\n${m.content}`
     else out.push({ ...m })
   }
+  if (scene.length > 0) {
+    let at = -1
+    for (let i = out.length - 1; i >= 0; i--) if (out[i]!.role === 'user') { at = i; break }
+    const text = scene.map((b) => b.text).join(USER_PART_SEPARATOR)
+    if (at >= 0) out[at]!.content = out[at]!.content === '' ? text : `${text}${USER_PART_SEPARATOR}${out[at]!.content}`
+  }
   return out
+}
+
+const layerChars = (t: string): number => Array.from(t).length
+
+/**
+ * 一份請求每一層的字數（AiRequest.meta.layers、AttemptLog.layers；M7-context-core）：system 那幾層照組裝時算的（c.layers），
+ * 場景層與其餘照這一次的 messages 重算（<previous_error>、預填的排法每一次可以不同）。空的那一層不列。
+ */
+export function requestLayers(c: ComposedPrompt, messages: readonly AiMessage[]): PromptLayer[] {
+  const sys = c.layers.filter((l) => l.layer === 'system' || l.layer === 'adult' || l.layer === 'tail').map((l) => ({ ...l }))
+  const total = messages.reduce((n, m) => n + layerChars(m.content), 0)
+  const scene = (c.scene?.blocks ?? []).map((b) => b.text).join(USER_PART_SEPARATOR)
+  const sceneChars = layerChars(scene)
+  // 場景層和本次要求接在同一則時，中間那一個分隔算在兩層之間（不算進任何一層）
+  const joined = scene !== '' && messages.some((m) => m.content.startsWith(scene) && m.content.length > scene.length)
+  const rest = total - sceneChars - (joined ? layerChars(USER_PART_SEPARATOR) : 0)
+  return [
+    ...sys,
+    ...(sceneChars > 0 ? [{ layer: 'scene' as const, chars: sceneChars, cache: c.scene!.sticky && !c.st }] : []),
+    ...(rest > 0 ? [{ layer: 'request' as const, chars: rest, cache: false }] : []),
+  ]
 }
 
 const lines = (t: string | readonly string[]): string => (typeof t === 'string' ? t : t.join('\n'))
@@ -241,7 +299,7 @@ export function effectiveStyles(defaults: PromptDefaults, set: Promptset | null 
 
 /**
  * 組一份請求（見檔頭）。env 沒給就是沒有預設資料、沒有提示詞組、沒有狀態：任務照程式裡的退路文字送，沒有世界書與篩選的句子。
- * explain 是 AI 工坊的預覽：世界書也問沒送出去的條目。
+ * explain 是 AI 工坊的預覽：世界書也問沒送出去的條目（開關關著時也問，帶 off，回答一律當 idle）。只算、不寫場景備忘。
  */
 export function composePrompt(
   env: ComposeEnv | undefined,
@@ -260,7 +318,9 @@ export function composePrompt(
       { id: 'h5', where: 'system', source: 'engine', text: h5 },
       ...prompt.sections.map(([tag, body]) => ({ id: `section.${tag}`, where: 'messages' as const, source: 'task' as const, text: body })),
     ]
-    return { target, system, sections: [...prompt.sections], blocks, lore: [], vars: { ...(prompt.vars ?? {}) }, hard: ['H5'], prose: false }
+    const bare: ComposedPrompt = { target, system, sections: [...prompt.sections], blocks, lore: [], vars: { ...(prompt.vars ?? {}) }, hard: ['H5'], prose: false, layers: [] }
+    bare.layers = layersOf(bare, { system: prompt.system ?? '', adult: '', tail: h5, systemCache: false, adultCache: false })
+    return bare
   }
 
   const defaults = env?.defaults ?? EMPTY_PROMPT_DEFAULTS
@@ -268,6 +328,10 @@ export function composePrompt(
   const state = env?.state
   const keys = target === def.id ? [def.id] : [target, def.id]
   const on = new Set(prompt.on ?? [])
+  const pick = <T>(f: (key: string) => T | undefined): T | undefined => {
+    for (const key of keys) { const v = f(key); if (v !== undefined) return v }
+    return undefined
+  }
 
   // ---- 變數：登錄表 → 組裝給的 → 任務這一次的；hard_rules、limits、style 組完再補
   const base: Record<string, string> = {}
@@ -323,6 +387,10 @@ export function composePrompt(
   for (const slot of spec.sections) {
     if (slot === HARD_SLOT) { ruleBlocks.push(...hardBlocks); continue }
     if (slot === STYLE_SLOT) { if (styleText) ruleBlocks.push({ id: 'style', where: 'system', source: 'promptset', text: styleText }); continue }
+    // system 不隨請求變（M7-context-core）：條件段落要宣告 stable（整條鏈固定的條件）
+    if ((slot.when || slot.unless) && !slot.stable && env?.k?.strict) {
+      throw new Error(`任務 ${def.id} 的段落 ${slot.id}：system 的段落帶 when／unless 時要宣告 stable（整條鏈固定的條件）。每次不同的條件會讓 system 每次都不一樣、快取讀不到；請改成一直都在，寫「（有才有）」`)
+    }
     if (slot.when && !on.has(slot.when)) continue
     if (slot.unless && on.has(slot.unless)) continue
     let text: string | undefined, source: BlockSource = 'promptset'
@@ -338,41 +406,83 @@ export function composePrompt(
     if (body) ruleBlocks.push({ id: `rules.${slot.id}`, where: 'system', source, text: body })
   }
 
-  // ---- 世界書
+  // ---- 匯入的酒館預設（只有寫正文；M7-st-chat）：場景層在匯入生效時不黏著
+  const stBlock = stActive(set, spec.prose === true)
+
+  // ---- 配方（預設資料的 recipe → 任務宣告的；玩家在提示詞組調筆數、字數、欄位、關掉選用的類別）
+  const recipe = pick((k) => defaults.tasks[k]?.recipe) ?? spec.recipe
+  const tune = sanitizeRecipeTune(pick((k) => set?.tasks[k]?.recipe))
+  const sceneKinds = hasSceneKinds(recipe, tune)
+  const sticky = pick((k) => defaults.tasks[k]?.scene?.cache) === true && !stBlock
+  const slot = sceneSlot(target, o.adult)
+
+  // ---- 場景鍵與備忘（黏著的任務才看；世界書的 keep 要用）
+  let here: SceneHere[] | undefined
+  let memo: SceneMemo | undefined
+  let key = ''
+  if (sticky && env?.k && state) {
+    here = sceneHere(env.k, state)
+    key = sceneKey(target, o.adult, here)
+    const m = env.scene?.get(slot)
+    if (m && m.key === key) memo = m
+  }
+
+  // ---- 世界書（M7-context-core：開關 提示詞組 → 預設資料 → 關；長短 提示詞組 → 預設資料 → 寫正文 full、其他 brief）
   const scan = prompt.scan ?? prompt.sections.map(([, b]) => b).join('\n')
+  const setLore = pick((k) => set?.tasks[k]?.lore)
+  const setSw = taskLoreSwitch(setLore)
+  const defSw = pick((k) => defaults.tasks[k]?.lore)
+  const loreOn = (setSw?.on ?? defSw?.on) === true
+  const form: 'full' | 'brief' = setSw?.form ?? defSw?.form ?? (spec.prose ? 'full' : 'brief')
   let lore: LoreHit[] = []
-  if (spec.lore !== false && env?.k && state) {
+  if (spec.lore !== false && env?.k && state && (loreOn || o.explain === true)) {
+    const keep = memo ? memo.items.filter((i) => i.kind === 'lore').map((i) => i.ref) : []
     const q: LoreQuery = {
       state, task: def.id, target, adult: o.adult, scan, budget: LORE_BUDGET,
       ...(set?.lore !== undefined ? { overrides: set.lore } : {}),
-      ...(keys.map((k) => set?.tasks[k]?.lore).find((x) => x !== undefined) !== undefined ? { taskLore: keys.map((k) => set?.tasks[k]?.lore).find((x) => x !== undefined) } : {}),
+      ...(setLore !== undefined ? { taskLore: setLore } : {}),
       explain: o.explain === true,
+      ...(loreOn ? {} : { off: true as const }), form, ...(keep.length > 0 ? { keep } : {}),
     }
     const changed = env.k.strict ? readGuard(state) : null
     const answers = env.k.hooks.run('ai.lore', q)
     const paths = changed?.() ?? []
     if (paths.length) throw new Error(`ai.lore 的掛鉤直接改了狀態：${paths.join('、')}`)
     lore = answers.flatMap(({ result }) => (Array.isArray(result) ? result.filter(validHit) : []))
-      .map((h) => (h.adult && !o.adult && (h.status === 'constant' || h.status === 'triggered') ? { ...h, status: 'adult' as const } : h))
+      .map((h) => (!loreOn ? { ...h, status: 'idle' as const } : h.adult && !o.adult && (h.status === 'constant' || h.status === 'triggered') ? { ...h, status: 'adult' as const } : h))
   }
   const loreText = (list: LoreHit[]): string => list.map((h) => h.text.trim()).filter((t) => t !== '').join('\n\n')
   const loreConst = loreText(lore.filter((h) => h.status === 'constant' && !h.adult))
   const loreAdult = o.adult ? loreText(lore.filter((h) => h.status === 'constant' && h.adult)) : ''
-  const loreTrig = loreText(lore.filter((h) => h.status === 'triggered' && (!h.adult || o.adult)))
+  const loreTrig = lore.filter((h) => h.status === 'triggered' && (!h.adult || o.adult) && h.text.trim() !== '')
 
-  // ---- 自訂
-  const pick = <T>(f: (key: string) => T | undefined): T | undefined => {
-    for (const key of keys) { const v = f(key); if (v !== undefined) return v }
-    return undefined
-  }
-  // ---- 注入配方（預設資料的 recipe → 任務宣告的；玩家在提示詞組調筆數、關掉選用的類別）
+  // ---- 注入配方的 <data>（場景層的三種不進來）
   let dataText = ''
-  const recipe = pick((k) => defaults.tasks[k]?.recipe) ?? spec.recipe
   if (recipe?.length && env?.k && state) {
-    const tune = sanitizeRecipeTune(pick((k) => set?.tasks[k]?.recipe))
     dataText = dataBody(recipeData(env.k, state, recipe, tune, { task: def.id, target, who: prompt.who ?? [], adult: o.adult, scan }))
   }
 
+  // ---- 場景層（scene.ts）：配方有場景層的種類，或有觸發的世界書
+  let scene: ComposedPrompt['scene']
+  if (env?.k && state && (sceneKinds || loreTrig.length > 0)) {
+    const picked = pickScene({
+      k: env.k, state, task: def.id, target, adult: o.adult, recipe: recipe ?? [], tune, who: prompt.who ?? [],
+      ...(prompt.where ? { where: prompt.where } : {}), ...(prompt.factions ? { factions: prompt.factions } : {}),
+      lore: loreTrig, sticky, ...(here ? { here } : {}),
+    })
+    const plan = planScene(memo, picked, { sticky, chars: picked.chars + (loreOn ? SCENE_LORE_CHARS : 0), blocks: SCENE_MAX_BLOCKS, read: picked.read })
+    if (plan.blocks.length > 0 || sticky) scene = { slot, sticky, blocks: plan.blocks, rebuilt: plan.rebuilt, next: plan.next }
+  }
+
+  // ---- 每次不同的變數（預設資料的 volatile；變數字典裡 volatile 的才收）：每一個一段 <變數 id>，值是空的不送
+  const volatileIds = pick((k) => defaults.tasks[k]?.volatile) ?? []
+  const volatileOk = (id: string): boolean => Object.hasOwn(spec.vars ?? {}, id) || env?.k?.prompts.vars.list().some((v) => v.id === id && v.volatile === true) === true
+  const volatileSections: Array<[string, string]> = volatileIds.filter(volatileOk).flatMap((id) => {
+    const v = (base[id] ?? '').trim()
+    return v !== '' ? [[id, v] as [string, string]] : []
+  })
+
+  // ---- 自訂
   const pre = pick((k) => set?.tasks[k]?.pre) ?? pick((k) => defaults.tasks[k]?.pre) ?? ''
   const post = pick((k) => set?.tasks[k]?.post) ?? pick((k) => defaults.tasks[k]?.post) ?? ''
   const customs = (position: 'system' | 'end', adultOnly: boolean): string[] => (set?.custom ?? [])
@@ -384,10 +494,23 @@ export function composePrompt(
 
   // ---- system 的各部分（每一部分是 systemParts 的一段）
   const city = spec.city === false ? '' : fillAll(set?.shared.city ?? defaults.shared.city ?? '').trim()
+  // 這個任務的共用區塊（預設資料的 shared 清單；city、場景說明句與成人的區塊不算）：各包 <鍵>，照順序
+  const sharedKeys = (pick((k) => defaults.tasks[k]?.shared) ?? []).filter((id) => id !== 'city' && id !== 'scene_note' && !(spec.adult ?? []).includes(id))
+  const sharedBlocks: PromptBlock[] = sharedKeys.flatMap((id): PromptBlock[] => {
+    const t = fillAll(set?.shared[id] ?? defaults.shared[id] ?? '').trim()
+    return t ? [{ id: `shared.${id}`, where: 'system', source: set?.shared[id] !== undefined ? 'promptset' : 'defaults', text: wrap(id, t) }] : []
+  })
+  // 場景層的說明句：配方有場景層的種類（調過之後沒有全部關掉）或世界書開著時；不看這一次有沒有內容
+  const noteText = (set?.shared.scene_note ?? '').trim() || (defaults.shared.scene_note ?? '').trim() || SCENE_NOTE
+  const noteBlocks: PromptBlock[] = sceneKinds || (loreOn && spec.lore !== false)
+    ? [{ id: 'scene_note', where: 'system', source: (set?.shared.scene_note ?? '').trim() ? 'promptset' : (defaults.shared.scene_note ?? '').trim() ? 'defaults' : 'code', text: fillAll(noteText) }]
+    : []
   const general: PromptBlock[][] = [
     ruleBlocks,
     spec.limits === false ? [] : [{ id: 'content_limits', where: 'system', source: 'filter', text: wrap('content_limits', limitsBody) }],
     city ? [{ id: 'city', where: 'system', source: set?.shared.city !== undefined ? 'promptset' : 'defaults', text: wrap('city', city) }] : [],
+    sharedBlocks,
+    noteBlocks,
     loreConst ? [{ id: 'lore.constant', where: 'system', source: 'lore', text: wrap('lore', loreConst) }] : [],
     instr ? [{ id: 'instructions', where: 'system', source: 'promptset', text: wrap('instructions', instr) }] : [],
   ]
@@ -410,28 +533,54 @@ export function composePrompt(
   markLast(adultParts)
   const groups = [...general, ...adultParts, tail].filter((g) => g.length > 0)
   // 匯入的酒館預設（M7-st-chat）：開頭那一段 system 條目與橋接句排在最前面（不標快取斷點）；之後照舊
-  const block = stActive(set, spec.prose === true)
-  const st = block ? composeSt({ ...(env?.k ? { k: env.k } : {}), ...(state ? { state } : {}), block, task: def.id, target, chat: prompt.chat, vars, regex: set?.regex ?? [] }) : undefined
+  const st = stBlock ? composeSt({ ...(env?.k ? { k: env.k } : {}), ...(state ? { state } : {}), block: stBlock, task: def.id, target, chat: prompt.chat, vars, regex: set?.regex ?? [] }) : undefined
   const stPart = st && st.system.length > 0 ? [{ text: st.system.map((b) => b.text).join('\n\n') }] : []
-  const { system, systemParts } = joinSystem([...stPart, ...groups.map((g) => ({ text: g.map((b) => b.text).join('\n'), ...(g[g.length - 1]!.cache ? { cache: true } : {}) }))])
+  const partOf = (g: PromptBlock[]): SystemPart => ({ text: g.map((b) => b.text).join('\n'), ...(g[g.length - 1]!.cache ? { cache: true } : {}) })
+  const { system, systemParts } = joinSystem([...stPart, ...groups.map(partOf)])
 
   // ---- messages
   let lead = prompt.sections.findIndex(([tag]) => !DATA_AFTER_TAGS.includes(tag))
   if (lead < 0) lead = prompt.sections.length
   const sections: Array<[string, string]> = [
-    ...(loreTrig ? [['worldbook', loreTrig] as [string, string]] : []),
     ...prompt.sections.slice(0, lead),
     ...(dataText ? [['data', dataText] as [string, string]] : []),
+    ...volatileSections,
     ...prompt.sections.slice(lead),
     ...(notes ? [['notes', notes] as [string, string]] : []),
   ]
-  const own = (tag: string): boolean => tag === 'worldbook' || tag === 'notes' || (tag === 'data' && dataText !== '')
+  const volatileTags = new Set(volatileSections.map(([tag]) => tag))
+  const own = (tag: string): boolean => tag === 'notes' || (tag === 'data' && dataText !== '')
+  const sceneBlocks: PromptBlock[] = (scene?.blocks ?? []).map((b, i, list) => ({
+    id: `scene.${b.kind}:${b.ref}`, where: 'messages', source: b.kind === 'lore' ? 'lore' : 'engine', text: b.text,
+    ...(scene!.sticky && i === list.length - 1 ? { cache: true } : {}),
+  }))
   const blocks: PromptBlock[] = [
     ...(st?.system ?? []),
     ...groups.flat(),
     ...(st?.before ?? []),
-    ...sections.map(([tag, body]): PromptBlock => ({ id: own(tag) ? tag : `section.${tag}`, where: 'messages', source: tag === 'worldbook' ? 'lore' : tag === 'notes' ? 'promptset' : own(tag) ? 'engine' : 'task', text: body })),
+    ...sceneBlocks,
+    ...sections.map(([tag, body]): PromptBlock => ({ id: own(tag) ? tag : `section.${tag}`, where: 'messages', source: tag === 'notes' ? 'promptset' : own(tag) || volatileTags.has(tag) ? 'engine' : 'task', text: body })),
     ...(st?.prefill !== undefined ? [{ id: 'st.prefill', where: 'messages' as const, source: 'imported' as const, role: 'user' as const, text: stPrefillLine(st.prefill) }] : []),
   ]
-  return { target, system, systemParts, sections, blocks, lore, vars, hard: sentHard, prose: spec.prose === true, ...(st ? { st } : {}) }
+  const out: ComposedPrompt = {
+    target, system, systemParts, sections, blocks, lore, vars, hard: sentHard, prose: spec.prose === true, ...(st ? { st } : {}), ...(scene ? { scene } : {}), layers: [],
+  }
+  const joinGroups = (list: PromptBlock[][]): string => list.filter((g) => g.length > 0).map((g) => partOf(g).text).join('\n\n')
+  const generalText = [...stPart.map((p) => p.text), joinGroups(general)].filter((t) => t !== '').join('\n\n')
+  out.layers = layersOf(out, {
+    system: generalText, adult: joinGroups(adultParts), tail: joinGroups([tail]),
+    systemCache: general.some((g) => g.length > 0), adultCache: adultParts.some((g) => g.length > 0),
+  })
+  return out
+}
+
+/** 組裝時算每一層：system 三層照分好的字，場景與其餘照預覽的排法（服務商不收預填）算。 */
+function layersOf(c: ComposedPrompt, sys: { system: string; adult: string; tail: string; systemCache: boolean; adultCache: boolean }): PromptLayer[] {
+  const n = (t: string): number => Array.from(t).length
+  const head: PromptLayer[] = [
+    ...(sys.system !== '' ? [{ layer: 'system' as const, chars: n(sys.system), cache: sys.systemCache }] : []),
+    ...(sys.adult !== '' ? [{ layer: 'adult' as const, chars: n(sys.adult), cache: sys.adultCache }] : []),
+    ...(sys.tail !== '' ? [{ layer: 'tail' as const, chars: n(sys.tail), cache: false }] : []),
+  ]
+  return requestLayers({ ...c, layers: head }, requestMessages(c, [], { prefill: false }))
 }

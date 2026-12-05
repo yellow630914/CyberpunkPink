@@ -8,7 +8,7 @@ import { DEFAULT_SYNC, ENEMY_CURVE, NET_CURVE, OVERLAY_POINTS, SHIFT_GEAR, SINK_
 import type { EncounterEntry, EncounterFoe, EnemyAttached, EnemyEntry } from './kinds'
 import { isWreck, mechReadyOf, pilotMultipliers } from './mech'
 import { isRec } from './unitdata'
-import { NET_ONLY_KINDS, UNBRIDGED_KINDS, attachedProblems, enemyMode, netCapable, resolveEnemy } from './kinds'
+import { NET_ONLY_KINDS, UNBRIDGED_KINDS, attachedProblems, enemyMode, netCapable, resolveEnemy, unitMode } from './kinds'
 
 type Cx = Pick<Kernel, 'content'>
 
@@ -94,7 +94,7 @@ function buildWeapons(content: ContentRegistry, e: EnemyEntry, grade: Grade, att
     if (!cls) throw new Error(`沒有 ${w.class} 這種武器的類型`)
     const type = (w.type ?? cls.type) as string
     // 打感載的神經武器：打法是 capture 或 neural 的敵人，雜兵 4d6、精英 6d6、首領 11d6，再加同一條等級骰
-    const hitsLoad = (type === 'neural' || type === 'pleasure') && (e.mode === 'capture' || e.mode === 'neural')
+    const hitsLoad = (type === 'neural' || type === 'pleasure') && (unitMode(e) === 'capture' || unitMode(e) === 'neural')
     const extraDice = hitsLoad ? ENEMY_CURVE.captureDice[e.rank] + gradeDice(grade) - cls.dice : gradeDice(grade)
     const weapon = weaponFromClass(content, w.class, {
       hit: attack, extraDice,
@@ -175,7 +175,7 @@ export function enemyUnit(k: Cx, state: GameState, ref: Record<string, unknown>,
     weapons: buildWeapons(k.content, e, grade, st.attack), wield: 0,
     evade: st.evade, initBonus: attrMod(attrs.reflex), statuses: [], dmgMult, tags,
     // 要活的敵人白給兩條束帶：只在現實（內海是釘住，不用束帶）。資料明寫的 quick 照給
-    quick: e.quick ? e.quick.map((q) => ({ ...q })) : e.mode === 'capture' && (ctx.mode === undefined || modeOf(k.content, ctx.mode)?.layer === 'meat') ? [{ item: 'it_zip_tie', qty: 2 }] : [],
+    quick: e.quick ? e.quick.map((q) => ({ ...q })) : unitMode(e) === 'capture' && (ctx.mode === undefined || modeOf(k.content, ctx.mode)?.layer === 'meat') ? [{ item: 'it_zip_tie', qty: 2 }] : [],
     uses: {}, wounds: {},
     ...(cyber ? { implants: cyber, cyber: cyber.length } : {}),
     ext: {
@@ -185,7 +185,7 @@ export function enemyUnit(k: Cx, state: GameState, ref: Record<string, unknown>,
       ...(Object.keys(mine).length ? { enemies: mine } : {}),
     },
     ai: {
-      focus: e.ai.focus, floor: e.ai.floor ?? 1, ...(e.ai.prefer !== undefined ? { prefer: e.ai.prefer } : {}), mode: e.mode, fleeBelow: e.ai.flee_below,
+      focus: e.ai.focus, floor: e.ai.floor ?? 1, ...(e.ai.prefer !== undefined ? { prefer: e.ai.prefer } : {}), mode: unitMode(e), fleeBelow: e.ai.flee_below ?? 0, ...preferByTag(e),
       ...(mechReady ? { neverFlee: true } : e.ai.never_flee !== undefined ? { neverFlee: e.ai.never_flee } : {}),
       prefer_slots: [...e.position.prefer], coverUse: e.position.cover_use ?? 0.5,
     },
@@ -193,6 +193,14 @@ export function enemyUnit(k: Cx, state: GameState, ref: Record<string, unknown>,
 }
 
 // ---- 內海（M3-lace；ENEMIES 1.5 節的內海表、第 2 節、第 9 節；dev/adr/0018 第四節與 N18、N19） ----
+
+/** 換色的蕾絲（X7）：ai.prefer_by_color 換成核心認的 ai.prefer_by_tag（標籤 lace:<顏色>）。 */
+const preferByTag = (e: EnemyEntry): { prefer_by_tag?: Record<string, string> } => {
+  const by = e.ai.prefer_by_color
+  if (!by) return {}
+  const out = Object.fromEntries(Object.entries(by).filter(([, v]) => typeof v === 'string').map(([c, v]) => [`lace:${c}`, v as string]))
+  return Object.keys(out).length ? { prefer_by_tag: out } : {}
+}
 
 /** UnitRef 帶的 color、layer（enemy_pick 的選填欄位）：原樣放到 ext.enemies，不影響數字。 */
 function pickedExt(ref: Record<string, unknown>): Record<string, unknown> {
@@ -323,7 +331,7 @@ function netUnit(k: Cx, state: GameState, ref: Record<string, unknown>, e: Enemy
     ai: {
       focus: e.ai.focus, floor: e.ai.floor ?? 1, ...(e.ai.prefer !== undefined ? { prefer: e.ai.prefer } : {}),
       // 內海的單位沒有生命：lethal 一律改看感載
-      mode: enemyMode(e) === 'capture' ? 'capture' : 'neural', fleeBelow: e.ai.flee_below,
+      mode: enemyMode(e) === 'capture' ? 'capture' : 'neural', fleeBelow: e.ai.flee_below ?? 0, ...preferByTag(e),
       ...(e.ai.never_flee !== undefined ? { neverFlee: e.ai.never_flee } : {}),
       prefer_slots: [...e.position.prefer], coverUse: e.position.cover_use ?? 0.5,
       ...(e.ai.prefer_deep_sync === true ? { ext: { preferDeepSync: true } } : {}),

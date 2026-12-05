@@ -8,7 +8,13 @@ import { lootProblems, lootRefs } from './loot'
 
 export const OWNER = 'enemies'
 export const ENEMY_KINDS = ['human', 'unbridged', 'machine', 'vehicle', 'mech', 'mascot', 'lace', 'program'] as const
-export const ENEMY_MODES = ['lethal', 'neural', 'capture'] as const
+export const ENEMY_MODES = ['lethal', 'neural', 'capture', 'none', 'employer'] as const
+/** 戰鬥裡單位真的用的打法（none、employer 在組單位時換掉：M7-engine-followups-5 U7） */
+export type UnitMode = 'lethal' | 'neural' | 'capture'
+/** 戰敗欄的保留字（M7-engine-followups-5 U11）：照同場的主人、不打敗人、斷線 */
+export const DEFEAT_WORDS = ['inherit', 'none', 'disconnect'] as const
+/** copy 的對象（開場複製誰；M7-engine-followups-5 U5） */
+export const COPY_PICKS = ['intruder'] as const
 export const AI_PREFERS = ['weakest', 'overloaded', 'leader', 'nearest', 'netrunner', 'bridged'] as const
 export const ENCOUNTER_KINDS = ['light', 'normal', 'heavy', 'boss'] as const
 /** 天使急救的會員等級與倒下之後倒數幾回合（ENEMIES 第 5 節：白銀 4、黃金 3、白金 2）。 */
@@ -170,7 +176,10 @@ export interface EnemyEntry {
   admin?: number
   /** 內海：有人格（可以被說服、誘惑） */
   persona?: boolean
-  ai: { prefer?: string; focus: number; flee_below: number; floor?: number; never_flee?: boolean; morale?: unknown; mode?: string; prefer_deep_sync?: boolean }
+  /** flee_below 選填（M7-engine-followups-5 U4）：沒寫當 0。prefer_by_color：換色的蕾絲照現在的顏色挑偏好（X7） */
+  ai: { prefer?: string; focus: number; flee_below?: number; floor?: number; never_flee?: boolean; morale?: unknown; mode?: string; prefer_deep_sync?: boolean; prefer_by_color?: Partial<Record<(typeof LACE_COLORS)[number], string>> }
+  /** 開場複製一個入侵者（M7-engine-followups-5 U5）：寫了就可以不寫 position、weapons、constructs。真的複製還沒做（GQ5） */
+  copy?: { pick: (typeof COPY_PICKS)[number]; damage_type?: string }
   mods?: EnemyMods
   attrs?: Record<string, number>
   skills?: Record<string, number>
@@ -178,7 +187,8 @@ export interface EnemyEntry {
   named?: boolean
   base?: string
   strength?: number
-  defeat?: string | string[]
+  /** 戰敗欄（M7-engine-followups-5 U11）：事件或種類的 id、陣列、inherit、none、disconnect、{ disconnect, sink?, deposit? }、{ event, then? }；格式見 defeatProblems */
+  defeat?: string | string[] | { event: string | string[]; then?: string } | { disconnect: true; sink?: number | [number, number]; deposit?: true }
   adult?: string[] | null | true
   /** 碎片（M6-evergleam-foes；DATA 6.2 節）：流竄 AI 留在永晝園與深海的一小片，kind 是 program；格式與正規化在 fragment.ts */
   fragment?: EnemyFragment
@@ -278,14 +288,74 @@ export function enemyMode(e: Pick<EnemyEntry, 'kind' | 'ai'> & { mode?: unknown;
   return oneOf(ENEMY_MODES, m) ? (m as (typeof ENEMY_MODES)[number]) : 'neural'
 }
 
+/** 組單位時的打法（M7-engine-followups-5 U7）：employer 照雇主（這一批一律 lethal，GQ6）；none（不攻擊）照感載挑目標（沒有武器，只用招牌行動）。 */
+export function unitMode(e: Parameters<typeof enemyMode>[0]): UnitMode {
+  const m = enemyMode(e)
+  return m === 'employer' ? 'lethal' : m === 'none' ? 'neural' : m
+}
+
+/** 敵人的戰敗欄解開之後（M7-engine-followups-5 U11）。 */
+export type DefeatSpec =
+  | { kind: 'events'; events: string[]; then?: string }
+  | { kind: 'inherit' }
+  | { kind: 'none' }
+  | { kind: 'disconnect'; sink?: number | [number, number]; deposit?: boolean }
+
+/** 讀戰敗欄；沒寫或壞的是 undefined。 */
+export function defeatSpec(v: unknown): DefeatSpec | undefined {
+  if (v === 'inherit') return { kind: 'inherit' }
+  if (v === 'none') return { kind: 'none' }
+  if (v === 'disconnect') return { kind: 'disconnect' }
+  if (isText(v)) return { kind: 'events', events: [v] }
+  if (isTextList(v) && v.length > 0) return { kind: 'events', events: [...v] }
+  if (!isRec(v)) return undefined
+  if (v.disconnect === true) {
+    const sink = isInt(v.sink) ? v.sink : Array.isArray(v.sink) && v.sink.length === 2 && v.sink.every(isInt) ? [v.sink[0] as number, v.sink[1] as number] as [number, number] : undefined
+    return { kind: 'disconnect', ...(sink !== undefined ? { sink } : {}), ...(v.deposit === true ? { deposit: true } : {}) }
+  }
+  const events = isText(v.event) ? [v.event] : isTextList(v.event) && v.event.length > 0 ? [...v.event] : undefined
+  return events ? { kind: 'events', events, ...(isText(v.then) ? { then: v.then } : {}) } : undefined
+}
+
+const sinkOk = (v: unknown): boolean => (isInt(v) && v >= 1 && v <= 100) || (Array.isArray(v) && v.length === 2 && v.every((x) => isInt(x) && x >= 1 && x <= 100) && (v[0] as number) <= (v[1] as number))
+
+/** 戰敗欄的格式：事件或種類的 id（字串或陣列）、inherit、none、disconnect、{ disconnect, sink?, deposit? }、{ event, then? }。 */
+export function defeatProblems(v: unknown): string[] {
+  const msg = 'defeat 要是戰敗事件（或種類）的 id、id 的陣列、inherit、none、disconnect、{ disconnect: true, sink?, deposit? } 或 { event, then? }'
+  if (typeof v === 'string') return isText(v) ? [] : [msg]
+  if (Array.isArray(v)) return v.length > 0 && isTextList(v) && !v.some((x) => (DEFEAT_WORDS as readonly string[]).includes(x)) ? [] : [`${msg}（陣列裡不能寫保留字）`]
+  if (!isRec(v)) return [msg]
+  if ('disconnect' in v) {
+    const p: string[] = []
+    if (v.disconnect !== true) p.push('defeat.disconnect 只能是 true')
+    if (v.sink !== undefined && !sinkOk(v.sink)) p.push('defeat.sink 要是 1～100 的整數，或 [最小, 最大]（沉溺暴漲多少）')
+    if (v.deposit !== undefined && v.deposit !== true) p.push('defeat.deposit 只能是 true（扣押金）')
+    for (const key of Object.keys(v)) if (!['disconnect', 'sink', 'deposit'].includes(key)) p.push(`defeat.${key} 不是可以用的鍵（disconnect、sink、deposit）`)
+    return p
+  }
+  const p: string[] = []
+  const word = (x: unknown) => (DEFEAT_WORDS as readonly unknown[]).includes(x)
+  if (!((isText(v.event) && !word(v.event)) || (isTextList(v.event) && v.event.length > 0 && !v.event.some(word)))) p.push('defeat.event 要是戰敗事件（或種類）的 id 或 id 的陣列')
+  if (v.then !== undefined && !(isText(v.then) && !word(v.then))) p.push('defeat.then 要是戰敗事件（或種類）的 id（第二段）')
+  for (const key of Object.keys(v)) if (!['event', 'then'].includes(key)) p.push(`defeat.${key} 不是可以用的鍵（event、then）`)
+  return p
+}
+
+/** 寫了 copy 而沒寫站位與武器的（U5）：先用預設站位 1～2、沒有武器（開場真的複製還沒做，GQ5）。 */
+export const COPY_DEFAULT_SLOTS = [1, 2]
+function copyDefaults(e: EnemyEntry): EnemyEntry {
+  if (e.copy === undefined || (e.position !== undefined && e.weapons !== undefined)) return e
+  return { ...e, position: e.position ?? { prefer: [...COPY_DEFAULT_SLOTS] }, weapons: e.weapons ?? [] }
+}
+
 /** 一筆敵人資料，base 一層一層展開之後的樣子。找不到或繞圈就丟錯。 */
 export function resolveEnemy(content: ContentRegistry, id: string, seen: string[] = []): EnemyEntry {
   const e = content.get<EnemyEntry>('enemy', id)
   if (!e) throw new Error(`沒有 ${id} 這個敵人`)
-  if (typeof e.base !== 'string') return normalizeFragment(e)
+  if (typeof e.base !== 'string') return copyDefaults(normalizeFragment(e))
   if (seen.includes(id) || seen.length > 8) throw new Error(`敵人 ${id} 的 base 繞圈了：${[...seen, id].join(' → ')}`)
   const base = resolveEnemy(content, e.base, [...seen, id])
-  return normalizeFragment(mergeBase(base as Record<string, unknown>, e as Record<string, unknown>) as EnemyEntry)
+  return copyDefaults(normalizeFragment(mergeBase(base as Record<string, unknown>, e as Record<string, unknown>) as EnemyEntry))
 }
 
 /**
@@ -423,7 +493,7 @@ function netProblems(e: Record<string, unknown>): string[] {
         if (!isText(c.class)) p.push(`${at}.class 要是武器類型（weapon_class）的 id`)
         if (c.name !== undefined && !isText(c.name)) p.push(`${at}.name 要是名字`)
         if (c.type !== undefined && !oneOf(DAMAGE_TYPES, c.type)) p.push(`${at}.type 只能是 ${DAMAGE_TYPES.join('、')}`)
-        if (c.ram !== undefined && !(isInt(c.ram) && c.ram >= 1 && c.ram <= 6)) p.push(`${at}.ram 要是 1～6 的整數（每次攻擊花的 RAM）`)
+        if (c.ram !== undefined && !(isInt(c.ram) && c.ram >= 0 && c.ram <= 6)) p.push(`${at}.ram 要是 0～6 的整數（每次攻擊花的 RAM；0 是不花）`)
         if (c.range !== undefined && !(Array.isArray(c.range) && c.range.length === 2 && c.range.every(isInt) && c.range[0]! >= 1 && c.range[0]! <= c.range[1]! && c.range[1]! <= 7)) p.push(`${at}.range 要是 [近, 遠]，在 1～7 之間`)
         if (c.traits !== undefined && !isTextList(c.traits)) p.push(`${at}.traits 要是字串的陣列`)
         if (c.marks !== undefined) p.push(...marksProblems(c.marks, at))
@@ -464,7 +534,15 @@ function enemyProblems(e: Record<string, unknown>, partial: boolean): string[] {
   const net = netCapable(e)
   if (e.mode !== undefined || !net) need('mode', (v) => oneOf(ENEMY_MODES, v), `只能是 ${ENEMY_MODES.join('、')}`)
 
-  need('position', (v) => isRec(v), '要是 { prefer, cover_use? }')
+  // copy（開場複製一個入侵者）：站位與武器照複製的那個人，可以不寫
+  const copies = e.copy !== undefined
+  if (copies) {
+    const c = e.copy
+    if (!isRec(c) || !oneOf(COPY_PICKS, c.pick) || (c.damage_type !== undefined && !oneOf(DAMAGE_TYPES, c.damage_type)) || Object.keys(c).some((x) => x !== 'pick' && x !== 'damage_type')) {
+      p.push(`copy 要是 { pick: ${COPY_PICKS.join('、')}, damage_type?: 傷害類型 }（開場複製誰）`)
+    }
+  }
+  if (!copies || e.position !== undefined) need('position', (v) => isRec(v), '要是 { prefer, cover_use? }')
   if (isRec(e.position)) {
     const pos = e.position
     if (!(Array.isArray(pos.prefer) && pos.prefer.length >= 1 && pos.prefer.every((s) => isInt(s) && s >= 1 && s <= 4))) p.push('position.prefer 要是至少一個 1～4 的整數')
@@ -474,7 +552,7 @@ function enemyProblems(e: Record<string, unknown>, partial: boolean): string[] {
   p.push(...overlayProblems(e, partial))
   p.push(...mechProblems(e, partial))
 
-  if (e.weapons !== undefined || !net) need('weapons', (v) => Array.isArray(v), '要是武器的陣列（可以是空的：沒有武器的單位不攻擊，戰鬥裡手上沒有武器）')
+  if (e.weapons !== undefined || (!net && !copies)) need('weapons', (v) => Array.isArray(v), '要是武器的陣列（可以是空的：沒有武器的單位不攻擊，戰鬥裡手上沒有武器）')
   p.push(...netProblems(e))
   if (Array.isArray(e.weapons)) {
     e.weapons.forEach((w, i) => {
@@ -497,7 +575,13 @@ function enemyProblems(e: Record<string, unknown>, partial: boolean): string[] {
     const ai = e.ai
     if (ai.prefer !== undefined && !oneOf(AI_PREFERS, ai.prefer)) p.push(`ai.prefer 只能是 ${AI_PREFERS.join('、')}`)
     if (!isNum(ai.focus)) p.push('ai.focus 要是數字')
-    if (!(isNum(ai.flee_below) && ai.flee_below >= 0 && ai.flee_below <= 1)) p.push('ai.flee_below 要是 0～1 的數字')
+    if (ai.flee_below !== undefined && !(isNum(ai.flee_below) && ai.flee_below >= 0 && ai.flee_below <= 1)) p.push('ai.flee_below 要是 0～1 的數字（沒寫是 0：不撤退）')
+    if (ai.prefer_by_color !== undefined) {
+      const by = ai.prefer_by_color
+      if (!isRec(by) || Object.keys(by).length === 0 || Object.entries(by).some(([c, v]) => !oneOf(LACE_COLORS, c) || !oneOf(AI_PREFERS, v))) {
+        p.push(`ai.prefer_by_color 要是 { 顏色: 偏好 }（顏色：${LACE_COLORS.join('、')}；偏好：${AI_PREFERS.join('、')}）`)
+      }
+    }
     if (ai.floor !== undefined && !isNum(ai.floor)) p.push('ai.floor 要是數字')
     if (ai.never_flee !== undefined && typeof ai.never_flee !== 'boolean') p.push('ai.never_flee 要是 true 或 false')
     if (ai.mode !== undefined && !oneOf(ENEMY_MODES, ai.mode)) p.push(`ai.mode 只能是 ${ENEMY_MODES.join('、')}`)
@@ -532,7 +616,9 @@ function enemyProblems(e: Record<string, unknown>, partial: boolean): string[] {
   opt('named', (v) => typeof v === 'boolean', '要是 true 或 false')
   opt('base', isText, '要是制式兵種的 id')
   opt('strength', (v) => isNum(v) && v > 0 && v <= 2, '（強度係數）要是 0 到 2 之間的數字')
-  opt('defeat', (v) => typeof v === 'string' || isTextList(v), '要是字串或字串的陣列')
+  if (e.defeat !== undefined) p.push(...defeatProblems(e.defeat))
+  // 不攻擊（none）的不能有武器
+  if (enemyMode(e as never) === 'none' && ((Array.isArray(e.weapons) && e.weapons.length > 0) || (Array.isArray(e.constructs) && e.constructs.length > 0))) p.push('打法是 none（不攻擊）的不能寫 weapons 或 constructs（只用招牌行動）')
   // adult: true 只有碎片可以寫（fragmentProblems 檢查）；其餘照舊是成人場景標籤的陣列或 null
   opt('adult', (v) => v === null || v === true || isTextList(v), '要是字串的陣列或 null（碎片寫 true）')
   opt('capture', (v) => typeof v === 'boolean', '要是 true 或 false（false：打贏之後不能俘虜）')
