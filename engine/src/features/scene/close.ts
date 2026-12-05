@@ -23,7 +23,8 @@ const isSinkKind = (v: unknown): v is SinkKind => (SINK_KINDS as readonly unknow
 export interface Closing {
   sink?: { kind: SinkKind; amount: number }
   tendency?: string[]
-  sex_record?: Array<{ with: string; note?: string; kind?: string }>
+  /** favorite：把主角記成這個對象最喜歡的人（M7-night-skills「借過一下」；只在主角這一場對他用過帶 favorite 的技能、和他的評價是最高一級時才收，end.ts 判斷） */
+  sex_record?: Array<{ with: string; note?: string; kind?: string; favorite?: true }>
   relate?: Record<ActorId, number>
 }
 
@@ -52,7 +53,7 @@ export function readClosing(raw: unknown, nature: Nature, present: readonly Acto
       raw.sex_record.forEach((r, i) => {
         if (!isRecord(r) || typeof r.with !== 'string') return void notes.push(clampNote(`closing.sex_record[${i}]`, r, null, '這一筆性經歷沒有寫是和誰，沒有收。'))
         if (!present.includes(r.with)) return void notes.push(clampNote(`closing.sex_record[${i}]`, r.with, null, '這一筆性經歷寫的人不在這一場裡，沒有收。'))
-        rows.push({ with: r.with, ...(typeof r.note === 'string' ? { note: r.note } : {}), ...(typeof r.kind === 'string' ? { kind: r.kind } : {}) })
+        rows.push({ with: r.with, ...(typeof r.note === 'string' ? { note: r.note } : {}), ...(typeof r.kind === 'string' ? { kind: r.kind } : {}), ...(r.favorite === true ? { favorite: true as const } : {}) })
       })
       out.sex_record = rows
     }
@@ -239,6 +240,23 @@ export function relateStrays(pairIds: readonly ActorId[], closing: Closing, note
  * closing.sex_record 的一句話：對象 id → 一句（只收在場的人，readClosing 已經濾過；太長的截短並留提醒；同一個人給兩次取後面的）。
  * 紀錄的「類型」以場景的性質為準（程式照場景紀錄寫），寫得不一樣的留提醒。
  */
+/**
+ * closing.sex_record 的 favorite（M7-night-skills「借過一下」）：主角這一場對那個人用過帶 favorite 的技能，而且和他的評價是最高一級，才把主角記成他最喜歡的人；
+ * 其他的留提醒、不收。回傳收下的對象。
+ */
+export function favoritesOf(p: Play, closing: Closing, ratings: Record<ActorId, string>, top: string, notes: ClampNote[]): ActorId[] {
+  const out: ActorId[] = []
+  const used = p.s.seats.find((x) => x.id === p.s.pc)?.used ?? {}
+  for (const r of closing.sex_record ?? []) {
+    if (!r.favorite) continue
+    const skill = Object.entries(used).some(([id, u]) => u.to?.includes(r.with) && sceneDefOf(p.k, 'skill', id)?.def.favorite === true)
+    if (!skill) notes.push(clampNote(`closing.sex_record.${r.with}.favorite`, true, null, `你這一場沒有對${p.name(r.with)}用過讓他把你記成最喜歡的人的技能，這一筆沒有收。`))
+    else if (ratings[r.with] !== top) notes.push(clampNote(`closing.sex_record.${r.with}.favorite`, true, null, `和${p.name(r.with)}的評價不是最高那一級，這一筆沒有收。`))
+    else if (!out.includes(r.with)) out.push(r.with)
+  }
+  return out
+}
+
 export function sexNotes(p: Play, closing: Closing, notes: ClampNote[]): Record<ActorId, string> {
   const nature = p.s.nature
   const out: Record<ActorId, string> = {}

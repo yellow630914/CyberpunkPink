@@ -5,7 +5,7 @@ import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
 import { effectKinds as studioEffectKinds, paramIndex, type KindInfo } from '@engine/src'
-import { PARAM_TABLES } from '@engine/data/schemas/params'
+import { PARAM_TABLE_LIST } from '../lib/paramTables'
 import { buildPreview, stepStateOf, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
 import type { StepRecord, JudgingView, LiveText } from '@engine/src'
 import { JUDGING_BLOCK, LOG_KEEP_DEFAULT } from '@engine/src'
@@ -214,7 +214,7 @@ export interface HomeView { id: string; name: string; rent: number; level: Level
 /** 內容裡的一處住處：押金照引擎的規則（週租 × 週數）；block_reason 是現在租不了的原因（引擎的 rentBlock），租得了是 null */
 export interface ResidenceView { id: string; name: string; rent: number; level: Level; deposit: number; pools: Array<'cred' | 'cash'>; block: string | null; block_reason: string | null }
 
-const EFFECT_PARAMS = paramIndex(PARAM_TABLES)
+const EFFECT_PARAMS = paramIndex(PARAM_TABLE_LIST)
 export const useEngine = defineStore('engine', () => {
   // 示意世界包（ui/src/data/demo；dev/work/M2-plan.md 使用者定案第 5 項）：引擎不再匯入內容，所以畫面自己帶一份，開新局時載入。
   // 測試自帶最小假資料（testContent）時不載入它。

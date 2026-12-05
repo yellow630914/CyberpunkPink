@@ -4,11 +4,12 @@
 
 import type { Change, ClampNote, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { attachActivityEnd, clone, contentAllowed, effectCtx, endActivity, meterOf } from '../../core'
-import { SINK_KIND_NAME, planGrowth, planSink, readClosing, relateAmount, relateStrays, sexNotes } from './close'
+import { SINK_KIND_NAME, favoritesOf, planGrowth, planSink, readClosing, relateAmount, relateStrays, sexNotes } from './close'
 import type { Fx } from './close'
 import type { EndReason, PartnerLook } from './model'
-import { ACTIVITY, END_NAME, EXT, GOAL_NAME, beat, ratingOf, recordSceneWith, recordSolo, sexRecordOf, sceneRawOf, soloPosesSeen } from './model'
+import { ACTIVITY, END_NAME, EXT, GOAL_NAME, beat, ratingOf, recordSceneWith, recordSolo, sceneDefOf, sexRecordOf, sceneRawOf, soloPosesSeen } from './model'
 import type { Play } from './play'
+import { MARK_EXT } from './skills'
 import { watchedNow } from './watch'
 
 const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`)
@@ -185,6 +186,8 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
   const inMain = new Set([s.pc, ...pairIds, ...s.seats.map((x) => x.id)])
   const sayings = sexNotes(p, closing, notes)
   const tie = (id: string): number => meterOf(k, state, 'affinity', id)
+  // 借過一下（M7-night-skills）：收尾把主角記成這幾個人最喜歡的人
+  const favorites = amnesia ? [] : favoritesOf(p, closing, Object.fromEntries(Object.entries(pairResult).map(([id, r]) => [id, r.rating_id])), ratingOf(rules, 100).id, notes)
   const records: Change[] = []
   for (const [id, partners] of amnesia ? [] : linked) {
     const actor = state.actors[id]
@@ -192,13 +195,24 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
     const names = partners.filter((x) => !!state.actors[x]).map((x) => ({ id: x, name: state.actors[x]!.name, look: lookOf(state, x) }))
     if (names.length === 0) continue
     const svc = id === s.pc ? service && s.role === 'worker' : pairIds.includes(id) && service && s.role === 'guest'
-    records.push({
-      op: 'actor.ext', id, key: 'sex_record',
-      value: recordSceneWith(sexRecordOf(actor), {
-        partners: names, service: svc, positions: inMain.has(id) ? used : [], tags: inMain.has(id) ? touched : [], nature: s.nature,
-        ...(id === s.pc ? { notes: sayings, tie } : {}),
-      }),
+    const value = recordSceneWith(sexRecordOf(actor), {
+      partners: names, service: svc, positions: inMain.has(id) ? used : [], tags: inMain.has(id) ? touched : [], nature: s.nature,
+      ...(id === s.pc ? { notes: sayings, tie } : {}),
     })
+    // 這一場用技能算的服務（再一口、歡迎回來主人；M7-night-skills）
+    const served = s.seats.find((x) => x.id === id)?.service ?? 0
+    if (served > 0) value.service_times += served
+    if (favorites.includes(id)) value.favorite = s.pc
+    records.push({ op: 'actor.ext', id, key: 'sex_record', value })
+  }
+  // 落款（M7-night-skills）：用過帶 mark 的技能的人，在對方身上留下落款（換掉別人的；之後兩個人每一場開場契合 +mark）
+  const marks: Change[] = []
+  for (const seat of amnesia || skip ? [] : s.seats) {
+    for (const [skill, u] of Object.entries(seat.used ?? {})) {
+      const n = sceneDefOf(k, 'skill', skill, state.actors[seat.id])?.def.mark
+      if (n === undefined) continue
+      for (const t of u.to ?? []) if (state.actors[t] && !marks.some((c) => c.op === 'actor.ext' && c.id === t)) marks.push({ op: 'actor.ext', id: t, key: MARK_EXT, value: { by: seat.id, fit: n, skill } })
+    }
   }
 
   // 目的
@@ -222,7 +236,7 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
     ...trackChanges(p, true),
     ...(p.consumed ? [{ op: 'item', id: p.consumed, qty: -1 } as Change] : []),
     ...(insight !== 0 ? [{ op: 'meter', kind: 'insight', key: '_', delta: insight } as Change] : []),
-    ...sinkChanges, ...fx.changes, ...records, ...end.changes,
+    ...sinkChanges, ...fx.changes, ...records, ...marks, ...end.changes,
   ]
   const glowText = s.seats.map((x) => `${x.id === s.pc ? '你' : state.actors[x.id]!.name} ${p.glow[x.id]}／${p.glowMax[x.id]} 層`).join('、')
   const results = amnesia ? [`${END_NAME[reason]}。`, AMNESIA_RESIDUE, ...end.lines] : [

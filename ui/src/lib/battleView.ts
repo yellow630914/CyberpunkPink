@@ -2,6 +2,10 @@ import type { BattleActionOption, BattleOptions, BattleState, BattleUnit } from 
 import type { BattleMode } from '@engine/src'
 import { coverHpFor } from '@engine/src'
 import type { MechView } from '@engine/src/features/mech'
+import { cooldownOf } from '@engine/src/features/abilities'
+
+/** 單位身上這個技能的冷卻：直接用引擎的 cooldownOf（M7-DD2、UIF-1 (a)），介面不自己讀 uses 的鍵 */
+export { cooldownOf }
 
 /**
  * 把戰鬥狀態整理成畫面要的模型（純函式，不寫規則，COMBAT_SYSTEM 第 10 節）。
@@ -42,6 +46,21 @@ export interface CellHull {
   weapons: Array<{ id: string; name: string; off: boolean }>
 }
 
+/** 一個狀態的小牌子 */
+export interface StatusChip {
+  id: string
+  name: string
+  stacks: number
+  /** 這一層還能發動幾次（狀態資料有 charges 才有；剩的次數＝charges − used） */
+  charges: number | null
+  /** 畫在牌子上的字：「流血 ×2」「反擊架式（剩 1 次）」 */
+  text: string
+  /** 滑過去的提示：現在幾層、還能發動幾次、狀態自己的說明 */
+  title: string
+}
+/** 查狀態資料用（戰鬥狀態的規則）；沒給就只顯示層數 */
+export type StatusRuleOf = (id: string) => { charges?: number; stacksMax?: number; desc?: string } | undefined
+
 export interface CellUnit {
   id: string
   name: string
@@ -60,6 +79,11 @@ export interface CellUnit {
   statuses: string[]
   /** 狀態的 id（和 statuses 同一個順序）：畫面挑標記用 */
   statusIds: string[]
+  /**
+   * 狀態的小牌子（M7-DD1、DD2）：名字、層數、還能發動幾次、滑過去的提示。和 statuses 同一個順序；
+   * 層數讀引擎的 BattleStatus.stacks（沒寫是 1），次數是狀態資料的 charges 減已經用掉的 used。
+   */
+  statusChips: StatusChip[]
   out?: string
   control: 'player' | 'ai'
   hull?: CellHull
@@ -92,7 +116,19 @@ export interface BattleViewModel {
 /** 查名字用（狀態的 id → 名字）；沒給就顯示 id。 */
 export type NameOf = (kind: string, id: string) => string | undefined
 
-function cellUnit(u: BattleUnit, nameOf?: NameOf): CellUnit {
+/** 一個狀態的小牌子（純整理：層數與用掉的次數都是引擎記的，這裡只排字） */
+export function statusChip(s: BattleUnit['statuses'][number], name: string, rule?: ReturnType<StatusRuleOf>): StatusChip {
+  const stacks = s.stacks ?? 1
+  const charges = rule?.charges ? Math.max(0, rule.charges - (s.used ?? 0)) : null
+  const text = `${name}${stacks >= 2 ? ` ×${stacks}` : ''}${charges !== null ? `（剩 ${charges} 次）` : ''}`
+  const bits: string[] = []
+  if (stacks >= 2 || (rule?.stacksMax ?? 1) > 1) bits.push(`現在 ${stacks} 層${rule?.stacksMax && rule.stacksMax > 1 ? `（最多 ${rule.stacksMax} 層）` : ''}`)
+  if (charges !== null) bits.push(`這一層還能發動 ${charges} 次`)
+  if (rule?.desc) bits.push(rule.desc)
+  return { id: s.id, name, stacks, charges, text, title: bits.join('\n') }
+}
+
+function cellUnit(u: BattleUnit, nameOf?: NameOf, ruleOf?: StatusRuleOf): CellUnit {
   const w = u.weapons[u.wield]
   const hidden = (u as { hidden?: true }).hidden === true
   const out: CellUnit = {
@@ -100,6 +136,7 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf): CellUnit {
     ap: { now: u.ap.now, max: u.ap.max }, weapon: w?.name ?? '', control: u.control,
     statuses: u.statuses.map((s) => nameOf?.('battle_status', s.id) ?? s.id),
     statusIds: u.statuses.map((s) => s.id),
+    statusChips: u.statuses.map((s) => statusChip(s, nameOf?.('battle_status', s.id) ?? s.id, ruleOf?.(s.id))),
     ...(hidden ? { hidden: true as const } : {}),
   }
   const ram = u.pools.ram
@@ -126,7 +163,7 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf): CellUnit {
  * mode 是這個戰場的規則（store 的 battleMode()：遮蔽的名字與上限的算式照這一局的內容，不用預設值）。
  * 距離讀射擊的每個目標帶的 hint.distance（引擎算），沒有射擊這個行動就不顯示。
  */
-export function battleView(battle: BattleState, options: BattleOptions, mode: BattleMode, nameOf?: NameOf, mechOf?: (unit: string) => MechView | null): BattleViewModel {
+export function battleView(battle: BattleState, options: BattleOptions, mode: BattleMode, nameOf?: NameOf, mechOf?: (unit: string) => MechView | null, ruleOf?: StatusRuleOf): BattleViewModel {
   const names = mode.coverNames
   const onField = (u: BattleUnit): boolean => !u.out && u.slot > 0
   const cells: BattleCell[] = slotLayout('desktop').map(({ side, slot }) => {
@@ -137,7 +174,7 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
     return {
       side, slot,
       cover: { level, name: names[level], hp: c.hp, max, ...(c.soft ? { soft: c.soft.kind } : {}) },
-      unit: unit ? cellUnit(unit, nameOf) : null,
+      unit: unit ? cellUnit(unit, nameOf, ruleOf) : null,
       charges: [],
       overlays: battle.overlays.filter((o) => !o.down && o.side === side && o.slot === slot).map((o) => ({ id: o.id, name: o.name, kind: o.kind, hp: { now: o.hp.now, max: o.hp.max }, ...((o as { hidden?: true }).hidden ? { hidden: true as const } : {}) })),
     }
@@ -172,15 +209,6 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
     field: { dark: battle.field.dark === true },
     nodes: battle.nodes.map((n) => ({ id: n.id, name: n.name, taken: n.taken, used: n.used })),
   }
-}
-
-/**
- * 單位身上這個技能的冷卻（讀 uses 的 `cd:<id>`、`cd_skip:<id>`，和引擎 features/abilities/use.ts 的 cooldownOf 同一份資料）。
- * 引擎的 cooldownOf 還沒從 abilities 的 index 匯出（介面只能 import 各功能的 index），先在這裡讀；匯出之後換成它（UIF-1）。
- */
-export function cooldownOfUnit(u: Pick<BattleUnit, 'uses'>, id: string): { left: number; skip: boolean } | null {
-  const left = u.uses[`cd:${id}`] ?? 0
-  return left > 0 ? { left, skip: (u.uses[`cd_skip:${id}`] ?? 0) > 0 } : null
 }
 
 /** 技能按鈕上的冷卻倒數（引擎的 cooldownOf：left 是自己的回合還要再結束幾次；skip 是剛在這一回合用過）；不在冷卻是 null。灰掉的原因句在行動的 blocks 裡（引擎寫好的）。 */
