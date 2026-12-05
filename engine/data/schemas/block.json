@@ -199,6 +199,349 @@
         "widget": "json"
       }
     },
+    "mods": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "mult": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "x-cpp": {
+                  "label": "權重倍率",
+                  "order": 0
+                }
+              },
+              "scopes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+                },
+                "x-cpp": {
+                  "label": "事件範圍",
+                  "order": 1,
+                  "ref": "event_scope"
+                }
+              },
+              "categories": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+                },
+                "x-cpp": {
+                  "label": "事件類型",
+                  "order": 2
+                }
+              },
+              "tags": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "x-cpp": {
+                  "label": "事件標籤",
+                  "order": 3,
+                  "help": "有一個對上就算。"
+                }
+              },
+              "ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+                },
+                "x-cpp": {
+                  "label": "事件",
+                  "order": 4,
+                  "ref": "event"
+                }
+              },
+              "when": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "night"
+                ],
+                "x-cpp": {
+                  "label": "時段",
+                  "labels": {
+                    "day": "白天（清晨到下午）",
+                    "night": "夜裡（黃金時段與深夜）"
+                  },
+                  "order": 5
+                }
+              }
+            },
+            "required": [
+              "mult"
+            ],
+            "additionalProperties": false
+          },
+          "x-cpp": {
+            "label": "事件的權重",
+            "help": "每一條：對上的事件（寫了的條件都要對上）在這一塊街區的權重 ×；when 寫 night 是黃金時段與深夜、day 是清晨到下午，沒寫是整天。街區的事件傾向照 SITES 1.2 節換成六類。",
+            "order": 0
+          }
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "minimum": -5,
+                "maximum": 5,
+                "x-cpp": {
+                  "label": "加減",
+                  "help": "−5～+5，不是 0。",
+                  "order": 0
+                }
+              },
+              "skills": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+                },
+                "x-cpp": {
+                  "label": "基本功",
+                  "order": 1,
+                  "ref": "skill"
+                }
+              },
+              "attrs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "body",
+                    "reflex",
+                    "tech",
+                    "intellect",
+                    "resolve",
+                    "charm"
+                  ]
+                },
+                "x-cpp": {
+                  "label": "屬性",
+                  "order": 2
+                }
+              },
+              "tags": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "x-cpp": {
+                  "label": "檢定標籤",
+                  "order": 3,
+                  "help": "有一個對上就算。"
+                }
+              }
+            },
+            "required": [
+              "amount"
+            ],
+            "additionalProperties": false
+          },
+          "x-cpp": {
+            "label": "檢定的加減",
+            "help": "主角與隊上的人在這一塊街區時，對上的檢定（戰鬥外；寫了的條件都要對上）加減。",
+            "order": 1
+          }
+        },
+        "live_audience": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "直播觀眾倍率",
+            "help": "直播的起始觀眾 ×。",
+            "order": 2
+          }
+        },
+        "reach_mult": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "觸及倍率",
+            "help": "發布與動態的觸及 ×。",
+            "order": 3
+          }
+        },
+        "work_mult": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "時薪倍率",
+            "help": "打工的時薪 ×。",
+            "order": 4
+          }
+        },
+        "travel_mult": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "移動時間倍率",
+            "help": "走一格、計程車、地鐵每一站、開車的分鐘數 ×。",
+            "order": 5
+          }
+        },
+        "scan": {
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "掃描強度",
+            "help": "交通閘門的掃描強度加減（−3～+3，不是 0；和線的 scan、區域狀態加起來夾在 0～3）。",
+            "order": 6
+          }
+        },
+        "trade": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 10
+          },
+          "x-cpp": {
+            "label": "類別的行情",
+            "widget": "json",
+            "help": "{ 貿易類別: 倍率 }：買與賣都乘（不收 $變數）。",
+            "order": 7
+          }
+        },
+        "goods": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "mult": {
+                "type": "number",
+                "minimum": 0.01,
+                "maximum": 10,
+                "x-cpp": {
+                  "label": "倍率",
+                  "order": 0
+                }
+              },
+              "legal": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "register",
+                    "permit",
+                    "banned"
+                  ]
+                },
+                "x-cpp": {
+                  "label": "合法性",
+                  "order": 1
+                }
+              },
+              "types": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+                },
+                "x-cpp": {
+                  "label": "店的種類",
+                  "order": 2,
+                  "ref": "facility_type"
+                }
+              },
+              "item_categories": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "weapon",
+                    "armor",
+                    "clothing",
+                    "accessory",
+                    "consumable",
+                    "drug",
+                    "ammo",
+                    "tool",
+                    "part",
+                    "blueprint",
+                    "cargo",
+                    "misc"
+                  ]
+                },
+                "x-cpp": {
+                  "label": "物品類別",
+                  "order": 3
+                }
+              },
+              "tags": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "x-cpp": {
+                  "label": "物品標籤",
+                  "order": 4,
+                  "help": "有一個對上就算。"
+                }
+              },
+              "used": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "二手",
+                  "help": "true 只算二手的成品；false 只算不是二手的；不寫不限。",
+                  "order": 5
+                }
+              }
+            },
+            "required": [
+              "mult"
+            ],
+            "additionalProperties": false
+          },
+          "x-cpp": {
+            "label": "特定貨品的價格",
+            "help": "每一條：對上的物品（寫了的條件都要對上）價格 ×。",
+            "order": 8
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "常駐修正",
+        "help": "這一塊街區常駐的修正（區域狀態效果欄位的子集，DOWNTIME 6.3 節；M7-engine-E）：和進行中的區域狀態一起乘、一起加。街區的不收 fame_mult（豔名照區記）。沒有就不寫，不能寫空的。"
+      }
+    },
     "look": {
       "type": "string",
       "maxLength": 4000,
@@ -257,7 +600,67 @@
           }
         }
       },
-      "look": "一條斜坡街，兩側是矮樓與貨攤。"
+      "look": "一條斜坡街，兩側是矮樓與貨攤。",
+      "mods": {
+        "events": [
+          {
+            "mult": 1.5,
+            "scopes": [
+              "street"
+            ],
+            "categories": [
+              "desire"
+            ],
+            "tags": [
+              "old_net"
+            ],
+            "ids": [
+              "ev_example"
+            ],
+            "when": "night"
+          }
+        ],
+        "checks": [
+          {
+            "amount": -2,
+            "skills": [
+              "interface"
+            ],
+            "attrs": [
+              "intellect"
+            ],
+            "tags": [
+              "hack"
+            ]
+          }
+        ],
+        "live_audience": 0.5,
+        "reach_mult": 0.5,
+        "work_mult": 1.1,
+        "travel_mult": 1.2,
+        "scan": -1,
+        "trade": {
+          "electronics": 1.2
+        },
+        "goods": [
+          {
+            "mult": 1.3,
+            "legal": [
+              "banned"
+            ],
+            "types": [
+              "black_market"
+            ],
+            "item_categories": [
+              "weapon"
+            ],
+            "tags": [
+              "smuggled"
+            ],
+            "used": true
+          }
+        ]
+      }
     }
   ]
 }

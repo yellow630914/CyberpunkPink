@@ -315,7 +315,7 @@ export const EFFECT_ARGS: Readonly<Record<string, readonly string[] | 'object'>>
   start_quest: ['quest'], city_event: ['event'], counters: ['values', 'source'],
   // 結構複雜的：物件寫法
   relation_tag: 'object', npc_desc: 'object', dress: 'object', undress: 'object', start_commission: 'object', move: 'object', fight: 'object', start: 'object', memory: 'object',
-  feed: 'object', later: 'object', district_state: 'object', condition: 'object', order: 'object', link: 'object',
+  feed: 'object', later: 'object', district_state: 'object', condition: 'object', order: 'object', commission_link: 'object',
 }
 
 /** 少寫的位置參數的預設。 */

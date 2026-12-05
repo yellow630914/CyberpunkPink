@@ -1395,3 +1395,5 @@
 - 2026-12-05（總指揮）：DD3 完成（ADR 0043）；GDD3-1～5 照建議。
 - 2026-12-05（文件代理）：DOC-sliceC-apply 完成：AUDIT-sliceC 審定的內容改動套進設計書（SITES、DISTRICTS、NPCS、DOWNTIME、TRADE、DATA、EVENTS_CITY、QUESTS、ADULT_EVENTS）；id（街區、橋接區、要地、區域、打工、住處、中間人、11 位 NPC）、打工雇主與階段、`landmark`、中間人 `cut` 0.1、橋接區限制事件；AS1 常駐修正寫成「待工單 E」；問題 AT1～AT15 見 AUDIT-sliceC 的套用紀錄。
 - 2026-12-05（總指揮）：切片 C 改寫套用完成（142 筆逐筆紀錄）；AT1～AT15 照建議。
+- 2026-12-05（cpp-architect）：M7-engine-E 完成（AUDIT-sliceC AS1；ADR 0045；不變式 2430～2435）：`district`、`block` 選填常駐修正 `mods`（區域狀態效果欄位的子集：`events`、`checks`、`fame_mult`、`live_audience`、`reach_mult`、`work_mult`、`travel_mult`、`scan`、`trade`、`goods`；街區不收 `fame_mult`，豔名照區記）；核心 `districtStatesAt` 在最前面放區的、再街區的常駐項目（`source: 'standing'`、名字「<名字>（常駐）」），L6 讀者一個都不改；條件 `district_state`、區資訊、城市地圖、`{{district_state}}`、音樂情境不列常駐的；街區照查詢認得的街區；格式檢查 `standingModsProblems` 與區域狀態共用同一組函式，world 的 validate 呼叫；欄位表 `district.json`、`block.json` 加 `mods`。DISTRICTS、SITES 拿掉「待工單 E」，鏽帶的快駭標籤定為 `hack`（只在戰鬥外）；DATA 第 12 節加一段。問題 GE1～GE5 見 dev/work/M7-engine-E.md。
+- 2026-12-05（總指揮）：工單 E 完成（ADR 0045）；GE1～GE5 照建議。

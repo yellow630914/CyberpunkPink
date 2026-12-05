@@ -39,12 +39,12 @@
 
 寫法：「生活³ 交易² 衝突¹」，沒寫的主題權重 1。夜晚欄只寫和白天不同的部分。
 
-**資料寫法（待工單 E；M7-engine-E，AUDIT-sliceC AS1）**：`block` 與 `district` 多一個選填的常駐修正 `mods`，形狀是區域狀態修正鍵的子集（`events`、`checks`、`fame_mult`、`live_audience`、`reach_mult`、`work_mult`、`travel_mult`、`scan`、`trade`、`goods`；DOWNTIME 6.3 節）。街區的事件傾向寫成 `block.mods.events: [{ when?, categories, mult }]`：
+**資料寫法（M7-engine-E 已做；AUDIT-sliceC AS1）**：`block` 與 `district` 多一個選填的常駐修正 `mods`，形狀是區域狀態修正鍵的子集（`events`、`checks`、`fame_mult`、`live_audience`、`reach_mult`、`work_mult`、`travel_mult`、`scan`、`trade`、`goods`；街區的不收 `fame_mult`；DOWNTIME 6.3 節）。街區的事件傾向寫成 `block.mods.events: [{ when?, categories, mult }]`：
 
 - 主題換成 EVENTS 3.5 節的六類：生活 → `favor`；衝突、盤查、勢力 → `trouble`；交易 → `trade`；媒體 → `opportunity`；網路、怪談 → `rumor`；誘惑 → `desire`。兩個主題落在同一類時取高的那個權重。
 - 權重 1 是預設，不寫；權重 2、3 各寫一筆，`mult` 暫定 1.5、2（待平衡）。夜晚欄寫成 `when: night` 的另一筆，只寫和白天不一樣的。
 - 例：天井市場「生活³ 交易² 衝突¹」夜晚「衝突²」＝ `[{ categories: [favor], mult: 2 }, { categories: [trade], mult: 1.5 }, { when: night, categories: [trouble], mult: 1.5 }]`。
-- 引擎還沒做（工單 E）之前，街區先不寫 `mods`，上面的表照舊是設計；轉換器不輸出這一欄，等工單做完再補。區的常駐規則（豔名、掃描、直播、事件權重）也寫在同一個欄位，見 [DISTRICTS](DISTRICTS.md) 1.1 節末尾。
+- 轉換器照上面的寫法輸出 `block.mods`。區的常駐規則（豔名、掃描、直播、事件權重）也寫在同一個欄位，見 [DISTRICTS](DISTRICTS.md) 1.1 節末尾；讀法與載入檢查見 [DATA](../systems/DATA.md) 第 12 節。
 
 ### 1.3 要地
 

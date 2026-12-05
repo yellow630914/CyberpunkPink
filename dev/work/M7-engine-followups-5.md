@@ -397,3 +397,29 @@
 ## 總指揮審定 AM1～AM6（2026-12-05）
 - 全部照建議。AM2 已改成 `"polluted"`；AM3 的三個鍵併入工單 C；AM4 先寫成多一個精英。
 - 刪掉的詞條效果部分：工單 B（暫時狀態）、C 落地後，能用狀態或新鍵近似的（被護送者命中 −2、獵犬電磁傷害 +2 等）回頭補成近似，不留空。
+
+## M7-engine-C 的近似建議（DOC-opinion-mods 刪掉的詞條效果；交文件代理，引擎不改）
+
+工單 B（暫時狀態 `condition`，dev/adr/0038）與 C（`commission_link`、`where.stage`／`where.last`、`effect.opinion` 的新鍵，dev/adr/0044）落地之後，「刪了什麼與原因」那幾項重新看一次。**用事件給狀態**的寫法：副本內的事件（範圍照 EVENTS 4.4 節）、觸發點 `stage`、`where: { tags: '<詞條 id>', face: 'meat' }`（要限定階段再加 `stage`／`last`），效果 `condition { id, until: 'battle', effects: [...] }`（`effects` 覆寫那一列的效果；名字照列）。需要新的一列時加在 `condition_def`（規則資料，不改引擎）。
+
+| 詞條 | 刪掉的部分 | 建議 | 前因後果 |
+|---|---|---|---|
+| `party_tonight` | 人群算半掩 | **近似**：事件給主角與隊上的人 `condition`（新列「人群掩護」`cd_crowd_cover`），`until: 'battle'`，`effects: [{ mod: 'evade', amount: <半掩那一檔的迴避>, layer: 'meat' }]` | 掩護是場地的格子，詞條改不到；改成「這一場我方迴避高一點」，敵人不吃到同樣的掩護（比原文偏我方，影響小） |
+| `crowded` | 被護送的人更難被鎖定（敵方對他的命中 −2） | **近似**：事件給被護送者（副本生成的那個角色）`condition`，`until: 'battle'`，`effects: [{ mod: 'hit_against', amount: -2, layer: 'meat' }]`；被護送者不是角色時給隊上每個人 `hit_against −1` | `hit_against` 是「別人打他時攻擊者的命中」，正是原文；只差對象要是有角色的人 |
+| `crowded`、`reporter_on_site` | 敵方不用 `lethal` | **維持刪**：打法是敵人資料（`mode`），狀態與詞條都改不到；`crowded` 已有「遠一點的射擊命中 −1」 | 要做得另開「這一段的打法」的鍵（詞條 `effect` 多一個 `mode`），等第二個要的詞條出現 |
+| `hounds` | 電磁武器對獵犬傷害 +2 | **近似（資料）**：給詞條用的獵犬變體 `en_bs_hound_*`，`mods.armor: -2`；`attached.enemy` 指它 | 敵人沒有「對某一種傷害多受」的欄位；護甲 −2 對所有武器都算（比原文寬），但只在獵犬身上 |
+| `target_drunk` | 接待的契合起始 −1 檔 | **近似**：決定性階段的事件（`where: { tags: 'target_drunk', last: true }`）給主角 `condition`，`until: 'scene'`，`effects: [{ stat: 'scene_fit_start', amount: -<一檔的量> }]` | `scene_fit_start` 是工單 B 加的衍生數值（開場契合加減），正好對上 |
+| `double_booked` | 輿論的對手換成「另一個主播」 | **近似（新鍵）**：`{ "opinion": { "strength": 1 }, "also": [{ "stage": "decisive", "foes_add": ["elite", "minion", "minion"] }] }`（寫 `opinion` 的那一筆只能有它，現實的那一隊移進 `also`；`opinion` 沒寫 `stage` 是每一場） | 對手在生成時照勢力定，詞條換不了人；用「對手強一級」表現多了一個會打輿論戰的人 |
+| `reporter_on_site` | `live_footage` ＝事件給連動 | **改寫**：事件效果 `commission_link { link: 'live_footage' }`（委託有這個連動時），沒有時 `commission_link { opinion: { voice: 3 }, name: '記者拍到的現場' }` | 工單 C 之前事件給不了連動；現在指定 id 是內建專用，事件是內建的 |
+| `curfew`、`target_moved` | 換地圖；代勞連動失效 | **維持刪**：地圖與連動在生成時定；事件拿不掉已經有的連動 | 要做得讓事件「拿掉連動」，`commission_link` 只會給 |
+| `old_building` | `power_cut` 效果加倍 | **維持刪**：只在和停電同時抽到時有差；`where.tags` 的陣列是「任一個」，寫不出「兩個都有」 | 影響小 |
+| `on_alert` | 實地勘查難度 +3 | **維持刪**：踩點在接案前（中間人的規則） | 要表現就寫踩點那一邊 |
+| `mech_present` | 第二回合起才進場 | **維持刪**：附屬單位開場就在；強度已照 2.5 點算 | |
+| `ex_acquaintance` | 生成時從名冊找關係 | **維持刪**：生成不查名冊 | |
+| `netvigil_sweep` | 定位改走 `bridge_lock` | **維持刪**：網內戰敗照贏的人的 `defeat`，貞網局的敵人寫 `bridge_lock` 就對上 | 原文效果已經由敵人資料表現 |
+| `pink_nest` | 蕾絲全換粉 | **維持刪**：蕾絲顏色照模板 `net.lace`，要粉蕾絲寫成另一型或變體 | |
+| `old_hardware` | 30 不來白蕾絲 | **維持刪**：白蕾絲的門檻是區域的規則 | 已有 `trace_rise −2` |
+| `cargo_fragile` | `intact` 與 d20 | **維持刪**：附帶條件由中間人加 | |
+| `guest_plus_one`、`exhibitionist_guest`、`client_no_stream`、`client_double_cross` | `effect` 留空 | **維持**：場景人數、直播目標、附帶條件、背刺是場景與中間人的規則，事件已寫 | |
+
+- 七個輿論詞條（AM3）已經照新鍵改成正式寫法（COMMISSION_TEMPLATES 四、輿論面）；`hot_topic`、`slow_news_day` 的議題分數增減、`kaleido_interested` 的「佔下萬華鏡聲量 +3」、`bot_army` 的「說法牌拆穿它」仍是事件（都是開戰之後的事或議題本身的數字，開場的一列寫不出來）。

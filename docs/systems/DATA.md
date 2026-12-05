@@ -808,7 +808,7 @@
 ```
 
 - 檢定寫成三個值：基本功、屬性、難度。
-- 新加的效果：`neighborhood` 鄰里、`satisfaction` 滿意、`bill` 帳單、`grace` 寬限、`insight` 體悟、`link` 連動、`city_event` 城市的大事。
+- 新加的效果：`neighborhood` 鄰里、`satisfaction` 滿意、`bill` 帳單、`grace` 寬限、`insight` 體悟、`commission_link` 連動（EVENTS 2.4 節）、`city_event` 城市的大事。
 - `requires` 可以看主角的性別：`"gender": ["male"]`；也可以看體型（只影響描寫）。
 - **`npc_desc`（效果，事件與任務點都可以用）**：改一位固定 NPC 的描述，用途是任務的結果改變人物，例如走完她的親密任務之後換了髮型、換了穿著、性格多了一句。寫法 `["npc_desc", { "npc": "mugi", "field": "outfit", "op": "append", "text": "她的右手腕多了一條白色的絲帶。" }]`：
 
@@ -1702,7 +1702,23 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 }
 ```
 
-- `from_links` 的每一列對應前面的階段或輔助面給出的一個連動。拿到了就套用，沒拿到就沒有。套用順序：`base` → 每一個拿到的 `from_links` → 分支的 `open` → 技能給的開場。**目前能寫的連動鍵**只有 `add_card`、`voice`、`wind`、`cells`、`opponent_pr_first_round`（第一回合對手少幾點公關）；`deny_first_null`、`opponent_pr_per_round`、`opponent_strength`、`opponent_fuel`、`reveal_opponent`、`base_whitewash` 是 COMMISSION_TEMPLATES 寫了、引擎還沒接的鍵。
+- `from_links` 的每一列對應前面的階段或輔助面給出的一個連動。拿到了就套用，沒拿到就沒有。套用順序：`base` → 每一個拿到的 `from_links` → 詞條的 `opinion`（`mod_fx`，下面 9.1b） → 分支的 `open` → 技能給的開場。
+- **輿論開場的一列**（M7-engine-C；格式在核心 `core/content/opinionOpen.ts`，四處共用：這裡的 `from_links`、類型模板的 `opinion.from_links`、詞條的 `effect.opinion`、事件效果 `commission_link` 的 `opinion`）。鍵都選填、至少寫一個；不認得的鍵是載入錯誤。正負：你的那幾個正的是幫你，`opponent_` 開頭的正的是幫對手。
+
+| 鍵 | 值 | 意思 |
+|---|---|---|
+| `voice` | −10～10 | 你的開場聲量 |
+| `wind` | −5～5 | 開場風向（正的偏你） |
+| `cells` | 格子 id 的陣列 | 你開場就佔著（沒人的才佔；`murmur` 當 `whisper`） |
+| `add_card` | 牌的 id | 牌庫多一張 |
+| `opponent_pr_first_round` | −6～6 | 對手第一回合的公關點加減（正的是多） |
+| `strength` | −2～2 | 對手強度加減，加完夾在 1～3 |
+| `opponent_pr_per_round` | −3～3 | 對手每一回合的公關點加減（正的是多；加完每回合最少 1） |
+| `opponent_voice` | −10～10 | 對手的開場聲量 |
+| `opponent_cells` | 格子 id 的陣列 | 對手開場就佔著（沒人的才佔；前面的項給你的先佔） |
+| `opponent_cost` | `{ 行動 id: 0～10 }` | 對手那一種行動花幾點，蓋掉行動表與對手的招牌（例：律師函只花 1 點 `{ "lawyer": 1 }`） |
+
+  副本的 `from_links` 另收 `link`（必填）與 `stage`（1～階段數）：寫了 `stage` 的那一列只在那個階段的輿論戰算（事件效果 `commission_link` 給的就是這種），沒寫是每一場。類型模板的 `from_links` 另收 `link`。COMMISSION_TEMPLATES 寫過的 `deny_first_null`、`opponent_fuel`、`reveal_opponent`、`base_whitewash` 不收（要的話另開工單）；`opponent_strength` 改名 `strength`。
 - **連動的資料**（暫定，M6-mech-counter）：委託裡定義的連動可以帶 `mech_stand_down: true`，**放在連動本身**（不放在階段或委託上）。意思是拿到這個連動，這件委託裡帶 `contract` 標籤的敵方機甲機師因橋權被改而投降（[ENEMIES](ENEMIES.md) 11.4 節）。**開戰時帶的連動是開地圖那一刻已經拿到的**（現實戰鬥的 `origin.ext.links`，一個 id 陣列，沒有就是空的），之後才拿到的不追溯。
 - `opponent` 可以是內容的 id（`pr_*`）或整筆；寫 `pr_generic` 而內容裡沒有這個 id 時，當作沒給對手、用通用公關，強度由 `opponent.strength` 帶。`topic` 沒寫 `rounds` 時決定性的一場是 6、其餘是 4；`topic.scores` 空著時從預設的四列（`preset_*`）隨機挑一列，`topic.types` 可以蓋掉類型的預設（議題涉及的素材類型）。生成的委託議題 id 是 `tp_<委託 id>`，名字是「類型名：勢力名」。
 - 短的輿論戰（非最後階段）把 `rounds` 寫成 4。
@@ -1760,9 +1776,11 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `trace_rise` | −10～10 | 那一段追蹤度每次上升加減（先照連動減半，再加減，最少 0） |
 | `checks` | `[{ "skills"?: 基本功的陣列, "face"?: 面, "tier"?: −2～2, "bonus"?: −5～5 }]` | 那一段副本自己擲的檢定（潛行與交涉的分支、`check` 目標）：基本功與面都對得上（沒寫是全部）的，DC 加 `tier × 3`、再減 `bonus`；`tier`、`bonus` 至少寫一個 |
 | `attack` | `{ "bonus": −5～5, "range_min"?: 格數, "range_max"?: 格數 }` | 那一段的現實戰鬥裡我方的命中加減；寫了距離的只在範圍內算 |
+| `opinion` | 輿論開場的一列（9.1 節的表） | 那一段（沒寫 `stage` 是每一場）輿論戰的開場加減（M7-engine-C，GQ6 (a)、AM3）。**寫它的那一筆只能有它**（和 `stage`）：別的鍵寫進 `also`；`pick`、`decisive` 落在有輿論面的階段；沒有輿論面的委託沒有效果。開場表的項目開頭是「委託的狀況」 |
 | `also` | `[{ "stage", …上面的鍵（`lock_face`、`also` 除外） }]` | 同一個詞條作用在別的階段的那幾件事 |
 
 - 生成時把階段定好：`attached`、`foes_plus`、`foes_add` 直接加進那一段的遭遇；其餘的寫進副本的 **`mod_fx`**（`[{ "id": 詞條, "stage"?: 第幾階段, …鍵 }]`，沒寫 `stage` 是每個階段），副本把它和連動一起算（畫面的「生效中」列 `mod:<id>`）。手寫的副本也可以直接寫 `mod_fx`。
+- `opinion` 也寫進 `mod_fx`（`{ "id", "stage"?, "opinion": {…} }`）；開輿論面時副本把那一段生效的列交給輿論戰（`setup.opinion.mods`），不列在「生效中」。
 - 事件的權重與「必定擲到」不是詞條的鍵：事件的 `where` 寫 `tags: [詞條 id]`（[EVENTS](EVENTS.md) 4.4 節）。
 - 類型的 `decisive` 是 `scene` 而 `with` 寫 `"target"` 時，生成的副本多一個 **`target`**：`{ "id": "<委託 id>_target", "faction": 目標勢力 }`，決定性那一段的 `goal.with` 也換成這個 id；演的時候還沒有這個人，就照這個 id 生一個（X4）。
 
@@ -2200,6 +2218,21 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 
 **區 id 以這份為準**（使用者 2026-12-05，import-plan I1）：上面範例 `districts` 那份清單是七區加地下層全文件統一的區 id：`hive` 蜂巢、`kabuki42` 四十二番街、`sakuramachi` 櫻町、`crown` 冠冕區、`oldport` 舊港、`glass_shore` 玻璃岸、`rustbelt` 鏽帶、`under` 地下層（範例的清單只列了六個，沒有冠冕區與地下層，這裡補上）。別的寫法（`sakura`、`42nd`、`street42`、`ave42`、`old_port`、`old_port_corp`、`rust`、`glass`）不再使用；設計書裡同名的 `sakura`（緋櫻映畫的格子 id、出身 id、風格 id）是別種 id，不是區。街區、橋接區、要地的 id 不在這一條裡。
 
+**區與街區的常駐修正 `mods`**（M7-engine-E 已做；dev/adr/0045；[DISTRICTS](../world/DISTRICTS.md) 1.1 節、[SITES](../world/SITES.md) 1.2 節）：`district` 與 `block` 選填一個 `mods`，寫「這個地方一直如此」的修正，鍵是區域狀態效果欄位的子集（[DOWNTIME](DOWNTIME.md) 6.3 節），每個鍵的格式和 `district_state` 同名欄位一樣：
+
+| 鍵 | 區 | 街區 | 誰讀 |
+|---|---|---|---|
+| `events`（`[{ mult, scopes?, categories?, tags?, ids?, when? }]`） | ✓ | ✓ | 導演的事件權重；`when: night` 是黃金時段與深夜、`day` 是清晨到下午 |
+| `checks`（`[{ amount, skills?, attrs?, tags? }]`） | ✓ | ✓ | 檢定修正（主角與隊上的人；只在戰鬥外） |
+| `fame_mult` | ✓ | — | 豔名（量表照區記，街區的不收） |
+| `live_audience`、`reach_mult`、`work_mult`、`travel_mult` | ✓ | ✓ | 直播、發文、打工、移動 |
+| `scan`（−3～+3，不是 0） | ✓ | ✓ | 交通的閘門（那一站的街區） |
+| `trade`（`{ 貿易類別: 倍率 }`，不收 `$變數`）、`goods` | ✓ | ✓ | 物價（店的街區） |
+
+- 讀法：查區域狀態的效果時（`districtStatesAt`），那一區的與那一塊街區的 `mods` 各當成一筆不會結束的狀態放在最前面，和進行中的區域狀態一起乘、一起加（倍率相乘、`scan` 相加）。街區的照「只在幾塊街區生效的狀態」同一條規則：查詢帶了街區（或主角所在的街區）、而且那塊街區屬於這一區才算。檢定明細與報價那一步的名字是「區域狀態：<名字>（常駐）」。
+- 不列的：條件 `district_state`、區資訊與城市地圖的「進行中的狀態」、`{{district_state}}`、音樂的環境音只看有期限的區域狀態，不列常駐的。
+- 載入檢查（world 的 validate）：不是物件、空的 `{}`、不認得的鍵擋；只有區域狀態收的鍵（`hostility_mult`、`malware_mult`、`clean_fee`、`sink_check`、`power_out`、`no_drive`、`shops`、`bridges`）與街區的 `fame_mult` 也擋，訊息說該寫在哪（區的敵對值倍率寫在區自己的 `hostility_mult`）。欄位表 `district.json`、`block.json` 有這一欄。
+
 ### 12.1 交通的線與規則（`transit_line`、`transit_rule`）
 
 規則在 [DISTRICTS](../world/DISTRICTS.md) 1.2.1 節。程式以 `engine/src/features/transit/model.ts` 為準。
@@ -2475,7 +2508,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `start_quest` | `quest` |
 | `city_event` | `event` |
 | `counters` | `values`（`{ id: ±n }`）、`source` |
-| **只能寫物件的一組**：`relation_tag`、`npc_desc`、`dress`、`undress`、`start_commission`、`move`、`fight`、`start`、`memory`、`feed`、`later`、`district_state`、`condition`、`order`、`link` | `["<種類>", { … }]`，第二個元素是物件、整個展開（物件裡不再寫 `kind`）；多寫或不是物件是錯誤 |
+| **只能寫物件的一組**：`relation_tag`、`npc_desc`、`dress`、`undress`、`start_commission`、`move`、`fight`、`start`、`memory`、`feed`、`later`、`district_state`、`condition`、`order`、`commission_link` | `["<種類>", { … }]`，第二個元素是物件、整個展開（物件裡不再寫 `kind`）；多寫或不是物件是錯誤 |
 
 - **多寫參數是錯誤**（超過那一列的個數）；**少寫的用預設**（只有 `item` 的 `qty` 是 1、`flag` 的 `value` 是 true，其餘沒寫就是沒有那個欄位，由效果自己的檢查決定缺了算不算錯）；沒列在表上的種類只能寫物件。
 - 效果的種類沒有人註冊（對應的功能沒裝、打錯了）是錯誤，在 `ready` 階段查（14.12 節）；`item`、`perk` 這兩種的檢查要看狀態，載入時略過。

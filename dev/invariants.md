@@ -3108,3 +3108,39 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2339 | **`job.kinds`**：選填、字串的陣列，格式錯擋 | V3 | 「2339」 |
 | 2340 | **V3 數值的範圍**：`sink_gain` −5～5、`rest_heal_pct` −90～200、`rest_load_away_pct` −100～0、`opinion_first_edit` 0～3、`scene_lead` −50～50、`addiction_gain` −5～5、`income_pct.*` −90～300，給太多太少都夾 | V3 | 「2340」 |
 | 2341 | **白箱「特質：重複…」**：`perkSummary` 的期望值有 `over: 0` | M7-engine-followups-3 | 「2341」 |
+
+## M7-engine-C（委託的 where 帶階段與最後、事件效果 `commission_link`、「輿論開場的一列」放在核心、詞條的 `effect.opinion`；dev/work/M7-engine-C.md、dev/adr/0044）
+
+不變式號碼 2410～2425。測試在 `engine/tests/features/M7-engine-C.test.ts`（描述開頭的「不變式 24xx」）；跟著改的既有測試：`engine/tests/features/M2-commission-run.test.ts`（`stage` 觸發點的 `where` 多 `stage: 1, last: false`）、`engine/tests/features/M5-opinion-face.test.ts`（`faceStartPreview().total` 多 `strength`、`foe_pr_round`、`foe_voice`、`foe_cells`、`foe_cost`）。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2410 | **`stage` 觸發點的 `where`**（`pressure` 觸發點、內海與輿論面的 `setup.where` 同一份）多 `stage`（第幾階段）與 `last`（是不是最後一個）；導演照它篩：`{ stage: [2, 3] }`、`{ last: true }` | AUD-E9；EVENTS 3.1 | 「2410」 |
+| 2411 | **核心 `opinionOpenProblems(raw, at, extra?)`**：十個鍵（`voice`、`wind`、`cells`、`add_card`、`opponent_pr_first_round`、`strength`、`opponent_pr_per_round`、`opponent_voice`、`opponent_cells`、`opponent_cost`）、數字的範圍、格子與行動 id、不認得的鍵（`extra` 放行）、至少一個鍵；`OPINION_CELL_IDS`、`OPINION_ACTION_IDS` 和 opinion 的 `CELLS`、`ACTION_IDS` 一樣 | dev/adr/0044 第四節；DATA 9.1 | 「2411」 |
+| 2412 | **四處收同一列**：副本的 `opinion_setup.from_links`（另收 `link`、`stage`，`stage` 在階段數內）、模板的 `opinion.from_links`（另收 `link`）、詞條的 `effect.opinion` 與 `also[].opinion`、副本的 `mod_fx[].opinion`；詞條寫 `opinion` 的那一筆只能有它 | GQ6 (a)、AM3；DATA 9.1、9.1b | 「2412」 |
+| 2413 | **生成**：`effect.opinion` 寫進 `mod_fx`；`decisive`、`pick` 落在有輿論面的階段；沒寫 `stage` 的不寫 `stage`；生成的副本過副本的檢查 | GQ6 (a)；dev/adr/0044 第五節 | 「2413」 |
+| 2414 | **`effectsFor(run, n).opinion`** 是那一段生效的 `{ mod, …列 }`（沒寫 `stage` 的每一段都算）、`from` 不記它；開輿論面時 `setup.opinion.mods` 是它；開場紀錄有 `mod:<id>` 的項 | dev/adr/0044 第五節 | 「2414」 |
+| 2415 | **開場表的 `mod` 項**排在 `from_links` 之後、分支之前（開頭「委託的狀況」）；`faceStartPreview().total` 多 `strength`、`foe_pr_round`、`foe_voice`、`foe_cells`、`foe_cost`；你的格子與對手的格子不重複 | OPINION 4.5；DATA 9.1 | 「2415」 |
+| 2416 | **`strength`**：加減後夾在 1～3；開場紀錄、戰役與預覽的強度一樣 | AM3 | 「2416」 |
+| 2417 | **`opponent_pr_per_round`**：每一回合都算（`foe_state.pr_round`）、每回合最少 1；`opponent_pr_first_round` 照舊只算第一回合 | AM3 | 「2417」 |
+| 2418 | **`opponent_cost`**：`actionCost` ＝ 開場表的（`foe_state.cost`）→ 招牌的 → 行動表；對手的回合與 `foePreview` 都照它 | AM3 | 「2418」 |
+| 2419 | **`opponent_cells`、`opponent_voice`**：沒人的格子才給對手（你開場的那一格不動）；對手的開場聲量記在開場那一拍 | AM3 | 「2419」 |
+| 2420 | **`openProblems`** 驗 `foe_pr_round`（−3～3）、`foe_voice`（−10～10）、`foe_cells`、`foe_cost`；**`warProblems`** 驗 `foe_state.pr_round`、`foe_state.cost` | dev/adr/0044 第四節 | 「2420」 |
+| 2421 | **`commission_link` 的格式**：`link`／`opinion` 只寫一個；`stage`（`next`／`last`）只和種類或 `opinion`；`name`（1～20 字）只和種類或 `opinion`；`opinion` 照 2411 | AUD-E13；EVENTS 2.4 | 「2421」 |
+| 2422 | **寫種類**：挑這一種、還沒拿到、作用在後面（`next`）或最後一個階段（`last`）、作用得最早的現成連動（不挑 `op_*`）；挑不到做 `ev_<種類>_s<階段>`（效果照 `EVENT_LINK_EFFECT`、帶 `stage`）；同一批後面的照前面套上去之後的狀態挑；`effectsFor` 在那一段讀得到 | AUD-E13；dev/adr/0044 第二節 | 「2422」 |
+| 2423 | **拿不到的整筆拿掉並提醒**（`clamps` 的 notice、沒有變更）：不在副本裡、最後一個階段、已經拿過、id 查不到、沒有輿論戰；**AI 與要夾的玩家**只能寫種類、一件事最多一筆 | AUD-E13；EVENTS 2.4 | 「2423」 |
+| 2424 | **寫 `opinion`**：`ev_op_<n>`（有幫你的鍵是 `ease`、沒有是 `trouble`）進 `run.links` 與 `def.links`（`effect.stage` 是那一場），`from_links` 加一列帶 `stage`；只在那一段的輿論戰算（還沒開打的這一段也算），別的階段不算；`planLink` 不改狀態 | AUD-E13；dev/adr/0044 第三節 | 「2424」 |
+| 2425 | **參數表與欄位表**：`params/effect/commission_link.json` 的例子過得了格式檢查；`commission_modifier.json`（`effect.opinion`、`also[].opinion`）、`commission.json`（`from_links` 的一列與 `stage`、`mod_fx[].opinion`）、`commission_type.json`（`from_links` 的一列）收新鍵 | DATA 1.3 | 「2425」 |
+
+## M7-engine-E（區與街區的常駐修正 `mods`：`districtStatesAt` 在最前面放常駐的項目；dev/work/M7-engine-E.md、dev/adr/0045）
+
+不變式號碼 2430～2435。測試在 `engine/tests/features/M7-engine-E.test.ts`（描述的「（24xx）」）。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2430 | **格式**：`district.mods`、`block.mods` 選填；核心 `standingModsProblems(raw, kind)` 收的鍵 `STANDING_MOD_KEYS`（`work_mult`、`travel_mult`、`fame_mult`、`live_audience`、`reach_mult`、`scan`、`trade`、`goods`、`events`、`checks`），街區不收 `fame_mult`（`standingModKeys('block')`）；每個鍵和區域狀態共用同一組檢查、訊息一樣、前面加 `mods.`；擋：不是物件、空的 `{}`、`trade` 的 `$變數`、不認得的鍵、只有區域狀態收的鍵（`malware_mult`、`clean_fee`、`sink_check`、`power_out`、`no_drive`、`shops`、`bridges`）、`hostility_mult`、街區的 `fame_mult`（訊息說寫在哪）；world 的 validate 呼叫它，載入訊息 `district/<id>：mods…`、`block/<id>：mods…`；`districtStateProblems` 的訊息與順序不變 | DOWNTIME 6.3；DISTRICTS 1.1 | 「2430」 |
+| 2431 | **讀法**：`districtStatesAt` 的清單最前面是區的、再來街區的常駐項目（`standingStates`）：`source: 'standing'`（`DISTRICT_SOURCE_STANDING`）、`key`＝`id`＝`standing:<district\|block>:<id>`、名字「<名字>（常駐）」、街區那一筆 `blocks: [街區]`、`until` `Number.MAX_SAFE_INTEGER`、`def` 只帶收的鍵；街區照「限定街區的狀態」同一條規則認（`place.block`，或沒給區時主角所在的街區），而且要屬於這一區；沒寫 `mods` 或沒裝 world 時清單和以前一樣；`isStandingState` | SITES 1.2；dev/adr/0045 一、三 | 「2431」 |
+| 2432 | **合起來**：常駐與區域狀態一起算（倍率相乘、`scan` 相加：區 −1 ＋ 臨檢 +1 ＝ 0；`fame_mult` 1.5 × 祭典 1.5） | DOWNTIME 6.3 | 「2432」 |
+| 2433 | **讀者不用改**：豔名（量表的鍵那一區的 `fame_mult`，往下不乘）、事件權重（主角所在街區的 `categories`、`when: night` 只在黃金時段與深夜、`ids`）、檢定（`checks`，來源 `district`、名字「區域狀態：<名字>（常駐）」；只在戰鬥外）、閘門掃描（那一站的街區）、物價（報價一步「區域狀態：市場（常駐）」，和區域狀態合成一步）、走一格（`travel_mult`）、直播（`district_mult`） | DISTRICTS 各區的區域規則；SITES 1.2 | 「2433」 |
+| 2434 | **不列的**：`districtStates`、條件 `district_state`、`districtStateView`、`cityStateView`、`districtStateText`（`{{district_state}}`）、音樂情境的 `district_states` 都沒有常駐的項目 | dev/adr/0045 二 | 「2434」 |
+| 2435 | **欄位表**：`district.json`、`block.json` 有 `mods`（子欄和 `standingModKeys` 一樣、`additionalProperties: false`），完整的例子寫齊每一個鍵並且過得了 validate | DATA 1.3 | 「2435」 |

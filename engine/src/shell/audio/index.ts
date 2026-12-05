@@ -14,7 +14,7 @@ import {
   audioRuleOf, audioSlotOf, familySlotId, isBattleEvent,
 } from '../../core/content/audio'
 import { modeOf } from '../../core/battle/rules'
-import { districtStatesAt } from '../../core/rules/district'
+import { districtStatesAt, isStandingState } from '../../core/rules/district'
 import { segmentOf } from '../../core/util/time'
 import { compareText } from '../../core/util/compare'
 
@@ -172,7 +172,8 @@ export function musicContextOf(k: Kernel, state: GameState, o: { title?: boolean
   const segment = segmentOf(state.time, k.timeRules)
   let states: string[] = []
   try {
-    states = [...new Set(districtStatesAt(k, state).map((s) => s.id))].sort(compareText)
+    // 區與街區的常駐修正（M7-engine-E）不是「正在發生的事」，不列
+    states = [...new Set(districtStatesAt(k, state).filter((s) => !isStandingState(s)).map((s) => s.id))].sort(compareText)
   } catch {
     states = []
   }

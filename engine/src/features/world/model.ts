@@ -3,8 +3,9 @@
 //
 // 內容種類：
 //   district       { id, name, grade, price_mult?, step_minutes?, blocks: [街區 id], factions?: [勢力 id],
-//                    map_x?, map_y?（城市地圖上的位置，畫面的熱點用）, security?（治安的一句話）, style?（主場風格） }
-//   block          { id, district, name, kind: 'block' | 'bridge', map: 地圖 id（special_map）, exits, facilities }
+//                    map_x?, map_y?（城市地圖上的位置，畫面的熱點用）, security?（治安的一句話）, style?（主場風格）,
+//                    mods?（常駐修正：核心的 districtStatesAt 讀，格式是核心的 standingModsProblems；M7-engine-E） }
+//   block          { id, district, name, kind: 'block' | 'bridge', map: 地圖 id（special_map）, exits, facilities, mods?（同上，不收 fame_mult） }
 //                  exits       { [標記 id]: { to: 街區 id, arrive: 對面的標記 id } }（版面上的 E）
 //                  facilities  { [標記 id]: { type, name, npc?, open?: { time?: [時段], weekday?: [0～6] } } }（版面上的 F，核心的 facility 格）
 //   facility_type  { id, name }（清單是資料；別的功能多讀的欄位照樣放這裡）
@@ -13,8 +14,8 @@
 // 狀態 state.ext.world：{ instances: { [街區 id]: 地圖實例 id }, visited: [街區 id], steps: 走了幾格 }。
 
 import type { ContentEntry, DescField, GameState, Kernel, SegmentId, Weekday } from '../../core'
-import { SEGMENT_IDS, isRecord, isSafeInt, segmentOf, segmentWeekdayOf } from '../../core'
-import type { MarkerDef, SheetDef, SpecialMapEntry } from '../../core'
+import { SEGMENT_IDS, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, standingModsProblems } from '../../core'
+import type { MarkerDef, SheetDef, SpecialMapEntry, StandingMods } from '../../core'
 
 export const OWNER = 'world'
 export const EXT = 'world'
@@ -60,6 +61,8 @@ export interface DistrictEntry extends ContentEntry {
   security?: string
   /** 主場風格：給玩家看的一句話 */
   style?: string
+  /** 常駐修正（M7-engine-E）：核心的 districtStatesAt 讀 */
+  mods?: StandingMods
 }
 
 export interface ExitDef {
@@ -86,6 +89,8 @@ export interface BlockEntry extends ContentEntry {
   map: string
   exits: Record<string, ExitDef>
   facilities: Record<string, FacilityDef>
+  /** 常駐修正（M7-engine-E）：核心的 districtStatesAt 讀；不收 fame_mult */
+  mods?: StandingMods
 }
 
 export interface FacilityTypeEntry extends ContentEntry {
@@ -132,6 +137,7 @@ export function districtProblems(e: Record<string, unknown>): string[] {
   if (e.factions !== undefined && !isIdList(e.factions)) p.push('factions 要是勢力 id 的陣列')
   for (const key of ['map_x', 'map_y'] as const) if (e[key] !== undefined && !(typeof e[key] === 'number' && Number.isFinite(e[key]) && (e[key] as number) >= 0)) p.push(`${key} 要是 0 以上的數字（城市地圖上的位置）`)
   for (const key of ['security', 'style'] as const) if (e[key] !== undefined && !isText(e[key])) p.push(`${key} 要是一句話（字串）`)
+  p.push(...standingModsProblems(e.mods, 'district'))
   return p
 }
 
@@ -174,6 +180,7 @@ export function blockProblems(e: Record<string, unknown>): string[] {
       if (isRecord(exits) && marker in exits) p.push(`${marker}：不能同時是出口與設施`)
     }
   }
+  p.push(...standingModsProblems(e.mods, 'block'))
   return p
 }
 

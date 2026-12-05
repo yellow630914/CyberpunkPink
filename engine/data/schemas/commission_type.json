@@ -681,7 +681,8 @@
             ],
             "x-cpp": {
               "label": "一筆",
-              "help": "輿論開場的一列（核心 opinionOpenProblems；M7-engine-C）：至少寫一個加減。"
+              "help": "輿論開場的一列（核心 opinionOpenProblems；M7-engine-C）：至少寫一個加減。",
+              "lenient": "十個鍵都選填、至少寫一個：寫成 requiredWhen 要每個鍵各列另外九個 absent、例子也要十筆，欄位表寫不划算，由 opinionOpenProblems 擋。"
             }
           },
           "x-cpp": {

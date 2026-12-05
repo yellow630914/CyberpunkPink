@@ -1240,7 +1240,7 @@
   "base": { "voice": 2, "wind": 0, "cells": ["sakura", "nightingale"] },
   "from_links": [
     { "link": "source_destroyed",   "opponent_pr_per_round": -1 },
-    { "link": "leaker_quiet",       "opponent_strength": -1 },
+    { "link": "leaker_quiet",       "strength": -1 },
     { "link": "leaker_discredited", "opponent_fuel": -1 },
     { "link": "leak_contents",      "reveal_opponent": true },
     { "link": "op_major",           "cells": ["kaleido"] },
@@ -1346,7 +1346,7 @@
 
 下面的「標準 DC」與「低一檔」照「十九種類型的模板」的共通約定。
 
-每個詞條多一行「**效果的欄位**」：`commission_modifier` 的 `effect`（[DATA](../systems/DATA.md) 9.1b 節「詞條的效果」：`stage`（第幾階段、`"decisive"`、生成時定的 `"pick"`）、`lock_face`、`attached`、`foes_plus`、`foes_add`、`foes_minus`、`extra_encounter`、`reinforce`、`alert_start`、`alert_rise`、`trace_start`、`trace_rise`、`checks`（檢定的檔與加減）、`attack`（命中加減）、`also`（同一個詞條作用在別的階段））。事件的權重與「必定擲到」不是 `effect` 的鍵，寫在事件那一邊（`where.tags: [詞條 id]`）。每個詞條原文效果怎麼對到這些鍵，照 dev/work/M7-engine-followups-5.md 7.1 節的對照表：**寫不出來的部分用現有的鍵近似**（例：「潛行分支換成混進賓客」改成那一段潛行、表演、誘惑的檢定低一檔；專屬的流程改成副本內的事件），真的沒有近似做法的才刪並寫原因；「無」表示 `effect` 是空的，原文效果全由事件與中間人的規則表現。**輿論面的七個詞條**（先放話、水軍、律師、熱門、冷門、萬華鏡、偶像）寫 `effect.opinion`（一列和 `opinion_setup.from_links` 同寫法：`voice`、`wind`、`cells`、`add_card`、`opponent_pr_first_round`，另加 `strength`），標「待工單 C」（引擎還沒接，GQ6）。數字隨規模變的寫「（待補）」。「種類」「作用在」「適用」「權重」「互斥」照原文，對到 `kind`、`on`／`face`、`applies`、`weight`、`excludes`（同一節）。
+每個詞條多一行「**效果的欄位**」：`commission_modifier` 的 `effect`（[DATA](../systems/DATA.md) 9.1b 節「詞條的效果」：`stage`（第幾階段、`"decisive"`、生成時定的 `"pick"`）、`lock_face`、`attached`、`foes_plus`、`foes_add`、`foes_minus`、`extra_encounter`、`reinforce`、`alert_start`、`alert_rise`、`trace_start`、`trace_rise`、`checks`（檢定的檔與加減）、`attack`（命中加減）、`also`（同一個詞條作用在別的階段））。事件的權重與「必定擲到」不是 `effect` 的鍵，寫在事件那一邊（`where.tags: [詞條 id]`）。每個詞條原文效果怎麼對到這些鍵，照 dev/work/M7-engine-followups-5.md 7.1 節的對照表：**寫不出來的部分用現有的鍵近似**（例：「潛行分支換成混進賓客」改成那一段潛行、表演、誘惑的檢定低一檔；專屬的流程改成副本內的事件），真的沒有近似做法的才刪並寫原因；「無」表示 `effect` 是空的，原文效果全由事件與中間人的規則表現。**輿論面的七個詞條**（先放話、水軍、律師、熱門、冷門、萬華鏡、偶像）寫 `effect.opinion`：輿論開場的一列，和 `opinion_setup.from_links` 同寫法（[DATA](../systems/DATA.md) 9.1 節的十個鍵：`voice`、`wind`、`cells`、`add_card`、`opponent_pr_first_round`、`strength`、`opponent_pr_per_round`、`opponent_voice`、`opponent_cells`、`opponent_cost`；M7-engine-C）。寫 `opinion` 的那一筆只能有它（和 `stage`），現實面的部分寫進 `also`；沒寫 `stage` 是每一場輿論戰。數字隨規模變的寫「（待補）」。「種類」「作用在」「適用」「權重」「互斥」照原文，對到 `kind`、`on`／`face`、`applies`、`weight`、`excludes`（同一節）。
 
 ### 一、現場（現實面）
 
@@ -1570,43 +1570,43 @@
 #### 對手先放話（`opponent_preempt`）
 - **種類**：麻煩。**作用在**：決定性的輿論戰（寫明可以），以及之前的每一場短戰。
 - **效果**：開場風向 −1；對手第一回合的公關點 +2。`cm_op_preempt` 權重 ×3。
-- **效果的欄位**（`effect`）：`{ "opinion": { "wind": -1, "opponent_pr_first_round": 2 } }`。待工單 C（GQ6，`effect.opinion`；引擎還沒接）。
+- **效果的欄位**（`effect`）：`{ "opinion": { "wind": -1, "opponent_pr_first_round": 2 } }`（沒寫 `stage`：每一場輿論戰）。
 - **適用**：抹黑、爆料、滅火、造勢；對手強度 2 以上。**權重**：2。
 
 #### 對手養了水軍（`bot_army`）
 - **種類**：麻煩。**作用在**：每一場輿論戰。
 - **效果**：對手每回合多 1 點公關點。玩家打出「說法」牌拆穿它時（風向 +2 的說法牌），這個詞條在那一場失效。`cm_op_bot_flood` 權重 ×3。
-- **效果的欄位**（`effect`）：`{ "opinion": { "opponent_pr_first_round": 2, "strength": 1 } }`。待工單 C（GQ6，`effect.opinion`；引擎還沒接）。近似：「每回合多 1 點」沒有對應的鍵（`opponent_pr_per_round` 引擎沒接），用第一回合 +2 與強度 +1 代替；「風向 +2 的說法牌拆穿它」由事件處理。
+- **效果的欄位**（`effect`）：`{ "opinion": { "opponent_pr_per_round": 1 } }`。近似：「說法牌拆穿它、那一場失效」是開戰之後的事，開場的一列寫不出來，由事件處理。
 - **適用**：抹黑、爆料、滅火、造勢、竄改。**權重**：2。
 
 #### 法務在待命（`lawyers_ready`）
 - **種類**：麻煩。**作用在**：每一場輿論戰。
 - **效果**：對手的「律師函」只花 1 點；星旗當對手時，律師函讓你 −2 點的效果不變，但第一回合就用。
-- **效果的欄位**（`effect`）：`{ "opinion": { "opponent_pr_first_round": 1 } }`。待工單 C（GQ6，`effect.opinion`；引擎還沒接）。近似：律師函只花 1 點沒有對應的鍵，用對手第一回合公關點 +1（法務出手早）代替。
+- **效果的欄位**（`effect`）：`{ "opinion": { "opponent_cost": { "lawyer": 1 } } }`。近似：「星旗當對手時第一回合就用」由事件處理（`where.faction` 篩星旗）。
 - **適用**：抹黑、爆料、竄改；對手是企業。**權重**：2。
 
 #### 全城都在談（`hot_topic`）
 - **種類**：兩面。**作用在**：每一場輿論戰。
 - **效果**：議題的分數萬華鏡 +1、街上的耳語 +1（上限 3）；雙方開場聲量各 +2。大勝的效果加倍（`op_major` 給兩次的效果），敗也一樣（`op_lost` 的警戒 +30）。
-- **效果的欄位**（`effect`）：`{ "opinion": { "voice": 2, "opponent_pr_first_round": 2 } }`。待工單 C（GQ6，`effect.opinion`；引擎還沒接）。近似：雙方開場聲量各 +2（對手 ＝ 第一回合公關點 +2）；議題分數萬華鏡 +1、耳語 +1 沒有對應的鍵，改由事件表現；大勝與敗的加倍寫在事件。
+- **效果的欄位**（`effect`）：`{ "opinion": { "voice": 2, "opponent_voice": 2 } }`。近似：議題分數萬華鏡 +1、耳語 +1 沒有對應的鍵，改由事件表現；大勝與敗的加倍寫在事件。
 - **適用**：抹黑、爆料、滅火、造勢、竄改。**權重**：2。**互斥**：`slow_news_day`。
 
 #### 冷門的消息（`slow_news_day`）
 - **種類**：機會。**作用在**：每一場輿論戰。
 - **效果**：議題的分數主流那一排各 −1（最少 0）、圈子那一排各 +1；對手強度 −1（最少 1）。
-- **效果的欄位**（`effect`）：`{ "opinion": { "strength": -1 } }`。待工單 C（GQ6，`effect.opinion`；引擎還沒接）。近似：對手強度 −1（最少 1）；議題分數的增減沒有對應的鍵，改由事件表現。
+- **效果的欄位**（`effect`）：`{ "opinion": { "strength": -1 } }`（加完夾在 1～3）。近似：議題分數的增減沒有對應的鍵，改由事件表現。
 - **適用**：造勢、滅火、抹黑。**權重**：2。**互斥**：`hot_topic`。
 
 #### 萬華鏡也想要這條新聞（`kaleido_interested`）
 - **種類**：兩面。**作用在**：決定性的輿論戰。
 - **效果**：萬華鏡那一格開場算對手的（對手多一格）；但玩家佔下萬華鏡時聲量 +3，`goal_take_center` 的打賞 ×2。
-- **效果的欄位**（`effect`）：`{ "opinion": { "opponent_pr_first_round": 2 } }`。待工單 C（GQ6，`effect.opinion`；引擎還沒接）。近似：「萬華鏡開場算對手的」沒有對應的鍵（`cells` 只給我方），用對手第一回合公關點 +2 代替；佔下萬華鏡聲量 +3 與 `goal_take_center` 的打賞 ×2 寫在事件。
+- **效果的欄位**（`effect`）：`{ "stage": "decisive", "opinion": { "opponent_cells": ["kaleido"] } }`。近似：佔下萬華鏡聲量 +3 與 `goal_take_center` 的打賞 ×2 寫在事件。
 - **適用**：爆料、造勢、抹黑（滅火不適用：萬華鏡不當滅火的對手）。**權重**：1。
 
 #### 牽涉偶像（`idol_involved`）
 - **種類**：兩面。**作用在**：全程。
 - **效果**：議題的分數換成「偶像的醜聞」那一列；應援圈開場算對手的。現實面的遭遇多一到兩名親衛隊的雜兵（同擔、打 call 手）。偶像本人表態時，親衛隊全體停手。
-- **效果的欄位**（`effect`）：`{ "opinion": { "opponent_pr_first_round": 1 }, "stage": "pick", "extra_encounter": { "ranks": ["minion", "minion"], "faction": "guard" } }`。`opinion` 這一部分：待工單 C（GQ6，`effect.opinion`；引擎還沒接）；應援圈開場算對手的沒有對應的鍵，用對手第一回合 +1 近似；議題換「偶像的醜聞」那一列由模板的 `topic.scores` 寫。親衛隊＝`extra_encounter`（勢力 `guard`）；偶像表態時全體停手＝事件。
+- **效果的欄位**（`effect`）：`{ "opinion": { "opponent_cells": ["fanclub"] }, "also": [{ "stage": "pick", "extra_encounter": { "ranks": ["minion", "minion"], "faction": "guard" } }] }`。應援圈開場算對手的＝`opponent_cells`（每一場輿論戰）；親衛隊＝`also` 的 `extra_encounter`（勢力 `guard`，落在有現實面的階段）；議題換「偶像的醜聞」那一列由模板的 `topic.scores` 寫；偶像表態時全體停手＝事件。
 - **適用**：抹黑、滅火、造勢、爆料、挖角、護送。**權重**：1。
 
 #### 記者在場（`reporter_on_site`）

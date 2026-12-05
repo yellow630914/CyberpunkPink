@@ -11,6 +11,10 @@
 //
 // 效果欄位怎麼合起來（同一區同時有幾個狀態）：倍率相乘、scan 相加、sink_check 取最小、power_out 與 no_drive 有一個就算；
 // trade、goods、shops、events、checks、bridges 是清單，讀的人照自己的對象挑（查詢函式已經挑好）。
+//
+// 區與街區的常駐修正（M7-engine-E；dev/adr/0045）：district、block 的選填欄位 mods 寫效果欄位的子集（STANDING_MOD_KEYS），
+// districtStatesAt 把它們當成兩筆不會結束的狀態（source standing）放在最前面，所以讀效果的人都不用改；districtStates 不列它們
+// （條件 district_state、畫面、{{district_state}}、district.end 只看有期限的區域狀態）。格式檢查 standingModsProblems 由 world 的 validate 呼叫。
 
 import type { ActorId, AttrId, Change, ClampNote, GameState, DistrictStateInst, DistrictStateLog } from '../types'
 import { ATTR_IDS } from '../types'
@@ -204,6 +208,55 @@ function listOf(at: string, v: unknown, keys: readonly string[], one: (x: Record
   return v.flatMap((x, i) => (isRecord(x) ? [...closedKeys(`${at}[${i}].`, x, keys), ...one(x, `${at}[${i}]`)] : [`${at}[${i}] 要是一個物件`]))
 }
 
+// ---- 效果欄位的檢查（區域狀態與區、街區的常駐修正 mods 共用；pre 是訊息前面的路徑，區域狀態是空字串、常駐修正是 mods.） ----
+
+/** 貿易類別的鍵怎麼查（區域狀態收 $變數，常駐修正不收）。 */
+type TradeKeyOk = (at: string, key: string) => string[]
+
+const multProblems = (e: Record<string, unknown>, pre: string, fields: readonly string[]): string[] =>
+  fields.filter((f) => e[f] !== undefined && !isMult(e[f])).map((f) => `${pre}${f} 要是大於 0、最多 10 的倍率`)
+
+const scanProblems = (e: Record<string, unknown>, pre: string): string[] =>
+  e.scan !== undefined && !(Number.isInteger(e.scan) && (e.scan as number) >= -3 && (e.scan as number) <= 3 && e.scan !== 0) ? [`${pre}scan 要是 −3～+3 的整數（不是 0）`] : []
+
+function tradeProblems(e: Record<string, unknown>, pre: string, shape: string, keyOk: TradeKeyOk): string[] {
+  if (e.trade === undefined) return []
+  if (!isRecord(e.trade) || Object.keys(e.trade).length === 0) return [`${pre}trade 要是 ${shape}`]
+  return Object.entries(e.trade).flatMap(([k, v]) => [...keyOk(`${pre}trade.${k}`, k), ...(isMult(v) ? [] : [`${pre}trade.${k} 要是大於 0、最多 10 的倍率`])])
+}
+
+function goodsProblems(e: Record<string, unknown>, pre: string): string[] {
+  if (e.goods === undefined) return []
+  return listOf(`${pre}goods`, e.goods, ['mult', 'legal', 'types', 'item_categories', 'tags', 'used'], (g, at) => [
+    ...(isMult(g.mult) ? [] : [`${at}.mult 要是大於 0、最多 10 的倍率`]),
+    ...(g.legal === undefined || (Array.isArray(g.legal) && g.legal.length > 0 && g.legal.every((x) => (LEGALITIES as readonly unknown[]).includes(x))) ? [] : [`${at}.legal 只能寫 ${LEGALITIES.join('、')}`]),
+    ...(g.types === undefined || idList(g.types) ? [] : [`${at}.types 要是店的種類（設施種類的 id）的陣列`]),
+    ...(g.item_categories === undefined || (Array.isArray(g.item_categories) && g.item_categories.length > 0 && g.item_categories.every((x) => (ITEM_CATEGORIES as readonly unknown[]).includes(x))) ? [] : [`${at}.item_categories 只能寫 ${ITEM_CATEGORIES.join('、')}`]),
+    ...(g.tags === undefined || textList(g.tags) ? [] : [`${at}.tags 要是物品標籤的陣列`]),
+    ...(g.used === undefined || typeof g.used === 'boolean' ? [] : [`${at}.used 要是 true 或 false`]),
+  ])
+}
+
+function eventsProblems(e: Record<string, unknown>, pre: string): string[] {
+  if (e.events === undefined) return []
+  return listOf(`${pre}events`, e.events, ['mult', 'scopes', 'categories', 'tags', 'ids', 'when'], (x, at) => [
+    ...(typeof x.mult === 'number' && Number.isFinite(x.mult) && x.mult >= 0 && x.mult <= 10 ? [] : [`${at}.mult 要是 0～10 的倍率`]),
+    ...(['scopes', 'categories', 'ids'] as const).flatMap((f) => (x[f] === undefined || idList(x[f]) ? [] : [`${at}.${f} 要是 id 的陣列`])),
+    ...(x.tags === undefined || textList(x.tags) ? [] : [`${at}.tags 要是事件標籤的陣列`]),
+    ...(x.when === undefined || x.when === 'day' || x.when === 'night' ? [] : [`${at}.when 只能是 day 或 night`]),
+  ])
+}
+
+function checksProblems(e: Record<string, unknown>, pre: string): string[] {
+  if (e.checks === undefined) return []
+  return listOf(`${pre}checks`, e.checks, ['amount', 'skills', 'attrs', 'tags'], (c, at) => [
+    ...(Number.isInteger(c.amount) && c.amount !== 0 && (c.amount as number) >= -5 && (c.amount as number) <= 5 ? [] : [`${at}.amount 要是 −5～+5 的整數（不是 0）`]),
+    ...(c.skills === undefined || idList(c.skills) ? [] : [`${at}.skills 要是基本功的 id 的陣列`]),
+    ...(c.attrs === undefined || (Array.isArray(c.attrs) && c.attrs.length > 0 && c.attrs.every((a) => (ATTR_IDS as readonly unknown[]).includes(a))) ? [] : [`${at}.attrs 只能寫 ${ATTR_IDS.join('、')}`]),
+    ...(c.tags === undefined || textList(c.tags) ? [] : [`${at}.tags 要是檢定標籤的陣列`]),
+  ])
+}
+
 /** district_state 一筆的格式（欄位是封閉清單：沒有的欄位、寫錯的值都擋）。 */
 export function districtStateProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -246,24 +299,10 @@ export function districtStateProblems(e: Record<string, unknown>): string[] {
   if (e.weights !== undefined && !(isRecord(e.weights) && Object.entries(e.weights).every(([k, v]) => isId(k) && typeof v === 'number' && Number.isFinite(v) && v >= 0))) {
     p.push('weights 要是 { 狀態的 id: 0 以上的倍率 }')
   }
-  for (const f of DISTRICT_MULT_FIELDS) if (e[f] !== undefined && !isMult(e[f])) p.push(`${f} 要是大於 0、最多 10 的倍率`)
-  if (e.scan !== undefined && !(Number.isInteger(e.scan) && (e.scan as number) >= -3 && (e.scan as number) <= 3 && e.scan !== 0)) p.push('scan 要是 −3～+3 的整數（不是 0）')
+  p.push(...multProblems(e, '', DISTRICT_MULT_FIELDS), ...scanProblems(e, ''))
   if (e.sink_check !== undefined && !(Number.isInteger(e.sink_check) && (e.sink_check as number) >= 0 && (e.sink_check as number) <= 100)) p.push('sink_check 要是 0～100 的整數')
   for (const f of ['power_out', 'no_drive'] as const) if (e[f] !== undefined && e[f] !== true) p.push(`${f} 只能寫 true（沒有就不寫）`)
-  if (e.trade !== undefined) {
-    if (!isRecord(e.trade) || Object.keys(e.trade).length === 0) p.push('trade 要是 { 貿易類別或 $變數: 倍率 }')
-    else for (const [k, v] of Object.entries(e.trade)) p.push(...varOk(`trade.${k}`, k), ...(isMult(v) ? [] : [`trade.${k} 要是大於 0、最多 10 的倍率`]))
-  }
-  if (e.goods !== undefined) {
-    p.push(...listOf('goods', e.goods, ['mult', 'legal', 'types', 'item_categories', 'tags', 'used'], (g, at) => [
-      ...(isMult(g.mult) ? [] : [`${at}.mult 要是大於 0、最多 10 的倍率`]),
-      ...(g.legal === undefined || (Array.isArray(g.legal) && g.legal.length > 0 && g.legal.every((x) => (LEGALITIES as readonly unknown[]).includes(x))) ? [] : [`${at}.legal 只能寫 ${LEGALITIES.join('、')}`]),
-      ...(g.types === undefined || idList(g.types) ? [] : [`${at}.types 要是店的種類（設施種類的 id）的陣列`]),
-      ...(g.item_categories === undefined || (Array.isArray(g.item_categories) && g.item_categories.length > 0 && g.item_categories.every((x) => (ITEM_CATEGORIES as readonly unknown[]).includes(x))) ? [] : [`${at}.item_categories 只能寫 ${ITEM_CATEGORIES.join('、')}`]),
-      ...(g.tags === undefined || textList(g.tags) ? [] : [`${at}.tags 要是物品標籤的陣列`]),
-      ...(g.used === undefined || typeof g.used === 'boolean' ? [] : [`${at}.used 要是 true 或 false`]),
-    ]))
-  }
+  p.push(...tradeProblems(e, '', '{ 貿易類別或 $變數: 倍率 }', varOk), ...goodsProblems(e, ''))
   if (e.shops !== undefined) {
     p.push(...listOf('shops', e.shops, ['close', 'types', 'faction'], (s, at) => [
       ...(typeof s.close === 'number' && s.close > 0 && s.close <= 1 ? [] : [`${at}.close 要是大於 0、最多 1 的機率`]),
@@ -271,22 +310,7 @@ export function districtStateProblems(e: Record<string, unknown>): string[] {
       ...(s.faction === undefined ? [] : typeof s.faction === 'string' ? varOk(`${at}.faction`, s.faction) : [`${at}.faction 要是勢力的 id 或 $變數`]),
     ]))
   }
-  if (e.events !== undefined) {
-    p.push(...listOf('events', e.events, ['mult', 'scopes', 'categories', 'tags', 'ids', 'when'], (x, at) => [
-      ...(typeof x.mult === 'number' && Number.isFinite(x.mult) && x.mult >= 0 && x.mult <= 10 ? [] : [`${at}.mult 要是 0～10 的倍率`]),
-      ...(['scopes', 'categories', 'ids'] as const).flatMap((f) => (x[f] === undefined || idList(x[f]) ? [] : [`${at}.${f} 要是 id 的陣列`])),
-      ...(x.tags === undefined || textList(x.tags) ? [] : [`${at}.tags 要是事件標籤的陣列`]),
-      ...(x.when === undefined || x.when === 'day' || x.when === 'night' ? [] : [`${at}.when 只能是 day 或 night`]),
-    ]))
-  }
-  if (e.checks !== undefined) {
-    p.push(...listOf('checks', e.checks, ['amount', 'skills', 'attrs', 'tags'], (c, at) => [
-      ...(Number.isInteger(c.amount) && c.amount !== 0 && (c.amount as number) >= -5 && (c.amount as number) <= 5 ? [] : [`${at}.amount 要是 −5～+5 的整數（不是 0）`]),
-      ...(c.skills === undefined || idList(c.skills) ? [] : [`${at}.skills 要是基本功的 id 的陣列`]),
-      ...(c.attrs === undefined || (Array.isArray(c.attrs) && c.attrs.length > 0 && c.attrs.every((a) => (ATTR_IDS as readonly unknown[]).includes(a))) ? [] : [`${at}.attrs 只能寫 ${ATTR_IDS.join('、')}`]),
-      ...(c.tags === undefined || textList(c.tags) ? [] : [`${at}.tags 要是檢定標籤的陣列`]),
-    ]))
-  }
+  p.push(...eventsProblems(e, ''), ...checksProblems(e, ''))
   if (e.bridges !== undefined) {
     const b = e.bridges
     if (!isRecord(b)) p.push('bridges 要是 { close, open?, dc?, fee? }')
@@ -313,6 +337,58 @@ export function districtStateRuleProblems(e: Record<string, unknown>): string[] 
   if (e.ai_max_hours !== undefined && !(Number.isInteger(e.ai_max_hours) && (e.ai_max_hours as number) >= 1 && (e.ai_max_hours as number) <= DISTRICT_STATE_MAX_DAYS * 24)) {
     p.push(`ai_max_hours 要是 1～${DISTRICT_STATE_MAX_DAYS * 24} 的整數`)
   }
+  return p
+}
+
+// ---- 區與街區的常駐修正 mods（M7-engine-E；dev/adr/0045；DISTRICTS 1.1 節、SITES 1.2 節、DATA 第 12 節） ----
+
+/** 誰加的：區與街區的常駐修正（districtStatesAt 放在最前面的那幾筆）。 */
+export const DISTRICT_SOURCE_STANDING = 'standing'
+/** 常駐修正寫在哪兩種內容上（world 的內容種類）。 */
+export const STANDING_KINDS = ['district', 'block'] as const
+export type StandingKind = (typeof STANDING_KINDS)[number]
+/** 區的 mods 收的鍵：區域狀態效果欄位的子集（倍率照 DISTRICT_MULT_FIELDS 的順序）。 */
+export const STANDING_MOD_KEYS = ['work_mult', 'travel_mult', 'fame_mult', 'live_audience', 'reach_mult', 'scan', 'trade', 'goods', 'events', 'checks'] as const
+export type StandingModKey = (typeof STANDING_MOD_KEYS)[number]
+export type StandingMods = Partial<Pick<DistrictStateDef, StandingModKey>>
+/** 街區的 mods 不收 fame_mult：豔名的量表照區記，查詢不帶街區（lewd 的 adjust 問 { district }）。 */
+const BLOCK_MOD_KEYS: readonly StandingModKey[] = STANDING_MOD_KEYS.filter((key) => key !== 'fame_mult')
+/** 這一種內容的 mods 收哪些鍵。 */
+export const standingModKeys = (kind: StandingKind): readonly StandingModKey[] => (kind === 'block' ? BLOCK_MOD_KEYS : STANDING_MOD_KEYS)
+/** 常駐的項目的結束時間（「一直」；存得進 JSON 的最大整數）。 */
+export const STANDING_UNTIL = Number.MAX_SAFE_INTEGER
+
+/** 只有區域狀態收的鍵（有期限的事）：寫在常駐修正裡擋下，訊息說為什麼。 */
+const STATE_ONLY_KEYS = ['malware_mult', 'clean_fee', 'sink_check', 'power_out', 'no_drive', 'shops', 'bridges']
+
+/** 常駐修正的 trade 只收貿易類別的 id（沒有變數）。 */
+const standingTradeKey: TradeKeyOk = (at, key) =>
+  key.startsWith('$') ? [`${at}：常駐修正沒有變數，要寫貿易類別的 id`] : isId(key) ? [] : [`${at}：${JSON.stringify(key)} 要是貿易類別的 id`]
+
+/**
+ * 區或街區的 mods 一筆的格式（world 的 districtProblems、blockProblems 呼叫；訊息以 mods. 開頭）。沒寫（undefined）是沒問題。
+ * 每一個鍵的檢查和區域狀態同一組函式、同樣的訊息；鍵是封閉清單（不認得的、只有區域狀態收的、街區的 fame_mult 都擋，訊息說該寫在哪）；
+ * 空的 {} 擋（不要就整個不寫）。
+ */
+export function standingModsProblems(raw: unknown, kind: StandingKind): string[] {
+  if (raw === undefined) return []
+  if (!isRecord(raw)) return ['mods 要是一個物件 { 修正: 值 }（區域狀態效果欄位的子集；DOWNTIME 6.3 節）']
+  const keys = standingModKeys(kind)
+  const p: string[] = []
+  if (Object.keys(raw).length === 0) p.push('mods 至少要寫一個修正（不要就整個不寫）')
+  for (const key of Object.keys(raw)) {
+    if ((keys as readonly string[]).includes(key)) continue
+    if (key === 'fame_mult') p.push('mods.fame_mult：街區的常駐修正不收；豔名照區記，寫在區的 mods')
+    else if (key === 'hostility_mult') p.push('mods.hostility_mult：常駐修正不收；敵對值的倍率寫在區自己的 hostility_mult（{ 勢力的 id 或 *: 倍率 }；FACTIONS 6.2 節）')
+    else if (STATE_ONLY_KEYS.includes(key)) p.push(`mods.${key}：只有區域狀態收（有期限的事），常駐修正不收`)
+    else p.push(`mods.${key}：沒有這個欄位（可以寫的：${keys.join('、')}）`)
+  }
+  const mults = DISTRICT_MULT_FIELDS.filter((f) => (keys as readonly string[]).includes(f))
+  p.push(
+    ...multProblems(raw, 'mods.', mults), ...scanProblems(raw, 'mods.'),
+    ...tradeProblems(raw, 'mods.', '{ 貿易類別: 倍率 }', standingTradeKey), ...goodsProblems(raw, 'mods.'),
+    ...eventsProblems(raw, 'mods.'), ...checksProblems(raw, 'mods.'),
+  )
   return p
 }
 
@@ -545,10 +621,60 @@ export interface DistrictPlace {
   at?: number
 }
 
-/** 這個地方適用的狀態（整區的，加上限定街區而且對上 block 的）。 */
+/** 常駐的項目的 key 與 id：standing:<district|block>:<id>。 */
+export const standingKey = (kind: StandingKind, id: string): string => `standing:${kind}:${id}`
+
+/** 這一筆是不是區或街區的常駐修正（不是有期限的區域狀態）。 */
+export const isStandingState = (s: Pick<ActiveDistrictState, 'source'>): boolean => s.source === DISTRICT_SOURCE_STANDING
+
+type StandingEntry = ContentEntry & { name?: unknown; district?: unknown; mods?: unknown }
+
+/** 一筆區或街區的常駐修正當成區域狀態的 def（只取這一種收的鍵；沒寫 mods、或收的鍵一個都沒有是 null）。days 沒有意思，只為了型別。 */
+function standingDef(kind: StandingKind, e: StandingEntry): DistrictStateDef | null {
+  if (!isRecord(e.mods)) return null
+  const mods: Record<string, unknown> = {}
+  for (const key of standingModKeys(kind)) if (e.mods[key] !== undefined) mods[key] = e.mods[key]
+  if (Object.keys(mods).length === 0) return null
+  const name = `${typeof e.name === 'string' && e.name ? e.name : e.id}（常駐）`
+  return { id: standingKey(kind, e.id), name, text: kind === 'district' ? '這一區平常就是這樣。' : '這一塊街區平常就是這樣。', days: [1, 1], ...mods } as DistrictStateDef
+}
+
+/**
+ * 一個地方的常駐修正（M7-engine-E；dev/adr/0045）：先那一區的 mods、再那一塊街區的 mods，各一筆 ActiveDistrictState（source standing）。
+ * 街區要屬於這一區才算；沒有 district、block 這兩種內容（沒裝 world）是空的。at 只用來算 left。
+ */
+export function standingStates(k: DK, district: string | undefined, block: string | undefined, at = 0): ActiveDistrictState[] {
+  if (!district) return []
+  const out: ActiveDistrictState[] = []
+  const push = (kind: StandingKind, e: StandingEntry | undefined): void => {
+    const def = e ? standingDef(kind, e) : null
+    if (!def) return
+    out.push({
+      key: def.id, keys: [def.id], id: def.id, name: def.name, text: def.text, district, ...(kind === 'block' ? { blocks: [e!.id] } : {}),
+      from: 0, until: STANDING_UNTIL, left: Math.max(0, STANDING_UNTIL - at), source: DISTRICT_SOURCE_STANDING, vars: {}, roll: hash32('district_state', def.id) >>> 0, def,
+    })
+  }
+  if (k.content.hasKind('district')) push('district', k.content.get<StandingEntry>('district', district))
+  if (block !== undefined && k.content.hasKind('block')) {
+    const b = k.content.get<StandingEntry>('block', block)
+    if (b && b.district === district) push('block', b)
+  }
+  return out
+}
+
+/**
+ * 這個地方適用的狀態：最前面是常駐的項目（區的、再街區的；standingStates），然後是整區的區域狀態，加上限定街區而且對上 block 的。
+ * 街區照同一條規則認：place.block，或沒給 place.district 時主角所在的街區（給了區、沒給街區就只算整區的）。
+ * 讀區域狀態的效果（districtMods、districtEventMult、districtCheckParts、districtPriceMults、districtShopClosed）都經這裡，所以常駐修正自動算進去；
+ * districtStates（條件 district_state、畫面、{{district_state}}、district.end）不列常駐的。
+ */
 export function districtStatesAt(k: DK, state: Pick<GameState, 'rng' | 'districts' | 'time' | 'location'>, place: DistrictPlace = {}): ActiveDistrictState[] {
   const block = place.block ?? (place.district === undefined ? state.location?.block : undefined)
-  return districtStates(k, state, place.district, place.at === undefined ? {} : { at: place.at }).filter((s) => !s.blocks || (block !== undefined && s.blocks.includes(block)))
+  const district = place.district ?? state.location?.district
+  const at = place.at ?? (state.time ? nowOf(state) : 0)
+  const standing = standingStates(k, typeof district === 'string' && district ? district : undefined, block, at)
+  const live = districtStates(k, state, place.district, place.at === undefined ? {} : { at: place.at }).filter((s) => !s.blocks || (block !== undefined && s.blocks.includes(block)))
+  return standing.length ? [...standing, ...live] : live
 }
 
 export type DistrictMods = Record<DistrictMultField, number> & {
