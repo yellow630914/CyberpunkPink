@@ -1,6 +1,6 @@
 // 技能的型別：兩種內容（path 路數、ability 技能）與角色、單位上的資料。規格：SKILLS 1.1～1.4、1.8 節；dev/work/M1-abilities.md 第二、四節。
 
-import type { ModKind, StatusUntil, SyncGear } from '../../core'
+import type { BattleStatusKind, ModKind, StatusUntil, SyncGear } from '../../core'
 
 export const OWNER = 'abilities'
 
@@ -647,4 +647,10 @@ export interface UnitBuff {
   mask?: { rounds?: number }
   /** true：機體（機甲）一拿下這段 buff 就結束（女武神：到機甲結束為止；M6-mech-skills） */
   hull?: true
+  /** 種類（M7-DD4；驅散、偷取照它挑）：沒寫是 buff（增益）。效果 buff 的 kind 給 */
+  kind?: BattleStatusKind
+  /** 給的時候的回合數（M7-DD4）：被偷走時時間照它重算；沒有（舊的 buff）照現在剩的 */
+  span?: number
+  /** 被反轉過（M7-DD4，AR3）：每一筆修正取負號（名字已經加了「反」、kind 增益與減益互換）；再反轉一次拿掉 */
+  flipped?: true
 }

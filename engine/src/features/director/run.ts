@@ -20,10 +20,10 @@
 // AI（M7-ai-wiring-a；ai.ts）：event.open 宣告散文槽 event_open（setup.ai_open === false 的不宣告）。
 // 這一張刻意不收的（見完成回報）：adult_soft、deadline（契約指令與鉤子）。
 
-import type { Actor, ActivityDef, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
+import type { Actor, ActivityDef, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
 import {
   ASSIST_BONUS, ASSIST_MIN_SKILL, ATTR_IDS, ActionBlocked, REPORT_SELF, DEGREE_NAME, checkParts, clone, computeDegree, contentAllowed, dcFor, deriveRng, effectCtx, endActivity, fillPlaceholders, isRecord, joinSentences, pickVersion,
-  rollCheck, tagsAllowed, attachActivityEnd,
+  rollCheck, tagsAllowed, attachActivityEnd, areaGrade, isSafeInt,
 } from '../../core'
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
@@ -33,7 +33,7 @@ import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import { readTokens, settleTokens, tokenNames } from './tokens'
 import { EVENT_OPEN_SLOT } from './ai'
-import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, startableActivities } from './model'
+import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, fightRanksFor, startableActivities } from './model'
 
 export const EVENT_RUN_OWNER = 'event_run'
 export const EVENT_ACTIVITY = 'event'
@@ -66,6 +66,11 @@ declare module '../../core' {
      * 只有 origin（連 origin.ext）與 field 往下一層合併（回答的鍵蓋掉預設的同名鍵）。處理函式只讀，不改狀態。
      */
     'director.fight': [{ state: GameState; event: string; setup: BattleSetup }, { setup: Partial<BattleSetup> } | void]
+    /**
+     * 簡寫的戰鬥指示（沒寫 foes、沒寫 grade；M7-engine-G BL7）要定敵人的等級時問一次：這裡的等級是多少。回答 { grade }（1～5），取最高的；
+     * 委託副本在副本的地圖上回答委託的等級。沒有人回答、director.fight 的回答也沒給 grade（netrun 給這一趟的等級）時用區的等級。處理函式只讀，不改狀態。
+     */
+    'director.grade': [{ state: GameState; event: string }, { grade: number } | void]
   }
 }
 
@@ -466,11 +471,12 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
       const base: BattleSetup = {
         mode: 'meat',
         allies: state.party.map((id) => ({ from: 'actor', id })),
-        foes: clone(d.foes) as BattleSetup['foes'],
+        foes: d.foes === undefined ? [] : (clone(d.foes) as BattleSetup['foes']),
         ...(d.cover !== undefined ? { cover: clone(d.cover) as BattleSetup['cover'] } : {}),
         origin: { escapable: true, ...(typeof d.faction === 'string' ? { faction: d.faction } : {}), ext: { event: l.open.event } },
       }
-      out.push({ kind: 'battle', setup: fightSetupOf(k, state, l.open.event, base), origin: from })
+      const setup = fightSetupOf(k, state, l.open.event, base)
+      out.push({ kind: 'battle', setup: d.foes === undefined ? defaultFoes(k, state, l.open.event, d, setup) : setup, origin: from })
     } else if (d.kind === 'move') {
       // 沒有 block 的 move（W101）：問掛點 director.move 要開哪一種活動；沒有人答（之後才拿掉的功能）或答的是原因就略過，照 start 的做法
       const ans = askMove(k, state, d, 'run')
@@ -503,6 +509,35 @@ function fightSetupOf(k: Kernel, state: GameState, event: string, base: BattleSe
     }
   }
   return out
+}
+
+/**
+ * 簡寫的戰鬥指示（沒寫 foes；M7-engine-G BL7，dev/adr/0052 第五節）：敵人照預設組，接在 director.fight 的回答之後（網內戰的 mode 與等級先定）。
+ *   等級：指示的 grade → director.fight 的回答給的 grade（netrun：這一趟的等級）→ director.grade 的回答取最高（委託副本的地圖：委託的等級）→ 區的等級
+ *   位階：指示的 ranks → 這件事件的範圍（event_scope）的 fight.ranks → event_rule 的 fight.ranks → 2 雜兵＋1 精英
+ *   勢力：指示的 faction（$faction 換不到的已經拿掉）→ none；那個勢力挑不到這個位階的兵種時整場退成 none
+ *   每一個是 enemy_pick，seed 是 event/<事件 id>/r<報告序號>/<第幾個>。setup.grade 也寫成這個等級（遮蔽的耐久照它）。
+ */
+function defaultFoes(k: Kernel, state: GameState, event: string, d: Record<string, unknown>, setup: BattleSetup): BattleSetup {
+  const asked = k.hooks.run('director.grade', { state, event }).flatMap(({ result }) => (isRecord(result) && isSafeInt(result.grade) && result.grade >= 1 && result.grade <= 5 ? [result.grade] : []))
+  const grade = (isSafeInt(d.grade) ? d.grade : setup.grade ?? (asked.length > 0 ? Math.max(...asked) : areaGrade(k, state))) as Grade
+  const entry = k.content.get<{ id: string; scope?: unknown }>('event', event)
+  const ranks = Array.isArray(d.ranks) ? (d.ranks as string[]) : fightRanksFor(k, typeof entry?.scope === 'string' ? entry.scope : undefined)
+  const wanted = typeof d.faction === 'string' ? d.faction : 'none'
+  const seq = state.seq.report + 1
+  const refs = (faction: string): BattleSetup['foes'] => ranks.map((rank: string, i: number) => ({ from: 'enemy_pick', faction, grade, rank, seed: `event/${event}/r${seq}/${i + 1}` }))
+  const source = k.battle.getUnitSource('enemy_pick')
+  const pickable = (faction: string): boolean => {
+    if (!source) return false
+    try {
+      for (const ref of refs(faction)) source(ref as Record<string, unknown>, { k: k.battle as never, state, side: 'foe', mode: setup.mode ?? 'meat', grade, allyCount: ranks.length })
+      return true
+    } catch {
+      return false
+    }
+  }
+  const faction = wanted !== 'none' && !pickable(wanted) && pickable('none') ? 'none' : wanted
+  return { ...setup, grade, foes: refs(faction) }
 }
 
 /** 結果與收尾共用：把結算的草稿組起來（終止時發 activity.end 並併進去）。 */

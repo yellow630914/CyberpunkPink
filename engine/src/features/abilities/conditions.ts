@@ -2,7 +2,7 @@
 // 只讀戰鬥狀態，不改任何東西。mods 的 when 也用同一組（只看成不成立）。
 
 import type { BattleUnit, BattleView, ItemEntry, UnitRank } from '../../core'
-import { distance, hasStatus, isWounded, meterOf, onField, statusRuleOf, statusSelectorPhrase, syncGearIndex, unitStatusesOf, wielded } from '../../core'
+import { distance, hasStatus, isWounded, meterOf, onField, statusRuleOf, statusSelectorPhrase, syncGearIndex, tokenMatches, wielded } from '../../core'
 
 /** 人氣的量表（features/media 定義；這裡只認名字） */
 const POPULARITY = 'popularity'
@@ -58,11 +58,11 @@ function pctBlocks(u: BattleUnit | undefined, raw: Record<string, unknown>, who:
 
 /**
  * 「帶著某一類戰鬥狀態」（選擇子：核心的 STATUS_SELECTORS；陣列是任何一類）：成立回傳 null，不成立回傳一句。
- * 只看戰鬥狀態（unit.statuses）；DD4 的代幣登錄表做好之後，技能的 buff、快駭的持續型改在這裡一起問。
+ * 問代幣登錄表（M7-DD4，GDD5-3）：戰鬥狀態（含快駭的持續型 load_dot）之外，技能的 buff 也算（buff 的種類照它的 kind，沒寫是 buff）。
  */
 export function statusKindBlock(view: Pick<BattleView, 'k'>, t: BattleUnit | undefined, sel: string | string[], who: string): string | null {
   const want = list(sel)
-  if (t && want.some((s) => unitStatusesOf(view.k.content, t, s).length > 0)) return null
+  if (t && view.k.battle.tokensOf(view.k.content, t).some((tok) => want.some((s) => tokenMatches(tok, s)))) return null
   // 種類寫「任何一種控制類的狀態」；記號 tag:<字> 列出帶著它的狀態名（「恍惚或恐懼」；M7-DD2，GDD1-7 (c)）
   return `${who}要帶著${statusSelectorPhrase(view.k.content, want)}才能用。`
 }

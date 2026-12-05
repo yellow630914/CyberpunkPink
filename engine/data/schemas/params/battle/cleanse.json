@@ -49,7 +49,8 @@
         "label": "狀態",
         "requiredWhen": {
           "by": "absent"
-        }
+        },
+        "help": "狀態或 buff 的 id（同一個 id 兩邊都有時先清戰鬥狀態）。"
       }
     }
   },

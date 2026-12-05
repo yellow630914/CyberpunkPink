@@ -134,6 +134,7 @@ export function scopeProblems(e: Record<string, unknown>): string[] {
     }
   }
   if (e.roller !== undefined && e.roller !== 'pc' && e.roller !== 'best') p.push("roller 只能是 'pc' 或 'best'")
+  p.push(...fightDefaultProblems(e.fight))
   if (e.dc_plus !== undefined && !isSafeInt(e.dc_plus)) p.push('dc_plus 要是整數')
   return p
 }
@@ -152,7 +153,31 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.category_recent !== undefined && !isNat(e.category_recent)) p.push('category_recent 要是 0 以上的整數')
   if (e.category_penalty !== undefined && !(isNum(e.category_penalty) && e.category_penalty >= 0 && e.category_penalty <= 1)) p.push('category_penalty 要是 0～1 的數字')
   if (e.startable !== undefined && !isTextList(e.startable)) p.push('startable 要是活動種類的陣列（指示 start 可以開哪些活動）')
+  p.push(...fightDefaultProblems(e.fight))
   return p
+}
+
+/**
+ * 簡寫的戰鬥指示（沒寫 foes）的預設敵人組成（M7-engine-G BL7；dev/adr/0052 第五節）：event_scope 的 fight 先看（這一類事件），
+ * 再看 event_rule 的 fight（全部事件），都沒寫是 DEFAULT_FIGHT_RANKS（BALANCE 的一般遭遇：2 雜兵＋1 精英）。
+ */
+export const DEFAULT_FIGHT_RANKS: readonly string[] = ['minion', 'minion', 'elite']
+const FIGHT_RANK_IDS = ['minion', 'elite', 'boss']
+
+function fightDefaultProblems(v: unknown): string[] {
+  if (v === undefined) return []
+  if (!isRecord(v)) return ['fight 要是 { ranks }（簡寫的戰鬥指示預設的敵人位階）']
+  const r = v.ranks
+  if (!Array.isArray(r) || r.length === 0 || r.length > 6 || !r.every((x) => FIGHT_RANK_IDS.includes(x as string))) return ['fight.ranks 要是 1～6 個位階的陣列（minion、elite、boss）']
+  return []
+}
+
+/** 這件事件的簡寫戰鬥預設的敵人位階：範圍的 fight、規則的 fight、內建的預設（照這個順序）。 */
+export function fightRanksFor(k: Pick<Kernel, 'content'>, scope: string | undefined): string[] {
+  const s = scope ? k.content.get<ContentEntry & { fight?: unknown }>(SCOPE_KIND, scope) : undefined
+  const r = k.content.get<ContentEntry & { fight?: unknown }>(RULE_KIND, 'default')
+  for (const e of [s, r]) if (e && fightDefaultProblems(e.fight).length === 0 && isRecord(e.fight)) return [...(e.fight.ranks as string[])]
+  return [...DEFAULT_FIGHT_RANKS]
 }
 
 /** 現在生效的規則：資料 event_rule/default 蓋掉內建的預設。 */

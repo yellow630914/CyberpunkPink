@@ -49,10 +49,11 @@ const rolls = (run: { beats: Array<{ roll?: { natural: number; dc: number; parts
 const f = (id: string): BattleTarget => ({ unit: id })
 
 describe('登錄：這張清單上的 op 都由 combat 註冊，每個都帶格式檢查', () => {
-  it('二十九個 op 都查得到、owner 是 combat；舊的五個道具效果（heal、cleanse、afterglow、vent、soft_cover）在同一張表上', () => {
+  it('三十二個 op 都查得到、owner 是 combat；舊的五個道具效果（heal、cleanse、afterglow、vent、soft_cover）在同一張表上', () => {
     const a = three()
-    // 原本 27 個；後來加的：reveal（M7-skill-keys，dev/adr/0031 第四節）、layers_max（M7-engine-followups-3，dev/adr/0033）。M7-red-sweep 補進清單
-    const ops = ['attack', 'strike', 'damage', 'load', 'heal', 'vent', 'afterglow', 'status', 'unstatus', 'cleanse', 'soft_cover', 'check', 'shift', 'move', 'swap', 'cover', 'ap', 'mag', 'mag_cap', 'pool', 'implant', 'revive', 'wound', 'out', 'field', 'order', 'sink', 'reveal', 'layers_max']
+    // 原本 27 個；後來加的：reveal（M7-skill-keys，dev/adr/0031 第四節）、layers_max（M7-engine-followups-3，dev/adr/0033）。M7-red-sweep 補進清單。
+    // M7-DD4（dev/adr/0051）：代幣操作 steal、flip、detonate
+    const ops = ['attack', 'strike', 'damage', 'load', 'heal', 'vent', 'afterglow', 'status', 'unstatus', 'cleanse', 'soft_cover', 'check', 'shift', 'move', 'swap', 'cover', 'ap', 'mag', 'mag_cap', 'pool', 'implant', 'revive', 'wound', 'out', 'field', 'order', 'sink', 'reveal', 'layers_max', 'steal', 'flip', 'detonate']
     for (const op of ops) expect(a.k.battle.getEffect(op), op).toMatchObject({ op, owner: 'combat' })
     for (const op of ops) expect(a.k.battle.getEffect(op)!.problems, op).toBeTypeOf('function')
     // 另外有兩個是 M1b-ordnance 註冊的（投擲物 throw、立牌 decoy），也是 combat 的

@@ -1,6 +1,6 @@
 // L6 功能 hack：這個功能註冊的效果與掛點。
 //   hack.check     快駭的檢定：變成核心 check 效果（1d20 ＋ mod(智識) ＋ 介面 ＋ 等級加值（＋ 技能的加值）對目標的防火牆；控制類對精英 +2、首領 +4）；被駭的人那一邊的反應經由 check.before（核心 check 發）
-//   hack.dot       持續型：目標每個回合開始時受感載；同一個目標同時只能掛一個，新的蓋掉舊的
+//   hack.dot       持續型：給目標核心的戰鬥狀態「感載持續傷害」（load_dot，帶這一招的公式 dose）：他每個自己的回合開始時受感載，最多疊 3 層（M7-DD4，GDD1-1 (a)）
 //   hack.takeover  接管一台敵方的無人機或砲塔 turns 回合（或 until: 'battle_end'）：變成我方、由做的人指揮，到期還回去；mode: 'rewrite'：不接管，到期之前它每一輪自己打它原本那一方的人
 //   hack.node      拿下一個控制節點
 //   hack.detonate  引爆目標快取格裡的一件爆裂物：那一格受一擊、遮蔽降一級、那件道具沒了
@@ -8,7 +8,7 @@
 // 狀態都記在戰鬥狀態裡（單位的 ext.hack、掛著的東西的 ext.hack），存檔、回退才對得上。
 
 import type { BattleEffectCtx, BattleOverlay, ItemEntry, BattleRun, BattleSide, BattleTarget, BattleUnit, Kernel } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, amount, onField, otherSide, overlayAt, unitAt, unitTag } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, LOAD_DOT, amount, onField, otherSide, overlayAt, stacksOf, unitAt, unitTag } from '../../core'
 import { GRADE_CHECK, OWNER, deckOf } from './deck'
 import { isExplosive } from './actions'
 import { mechDc, mechOps } from './mech'
@@ -74,22 +74,17 @@ function checkOp(ctx: Ctx, e: Eff): void {
 
 // ---- 持續型 ----
 
-interface Dot {
-  name: string
-  amount: number | string
-  turns: number
-  by: string
-  tier: number
-  /** 施放時那個行動的標籤（hack、hack:neural……）：每回合跳的時候帶上，讓他過載的那一下分得出是哪一種快駭（M7-skill-keys K13） */
-  tags?: string[]
-}
-
 export const extOf = (o: { ext?: Record<string, unknown> }): Record<string, unknown> => {
   if (!isRecord(o.ext!.hack)) o.ext!.hack = {}
   return o.ext!.hack as Record<string, unknown>
 }
-const dotOf = (u: BattleUnit): Dot | undefined => (isRecord(u.ext.hack) && isRecord(u.ext.hack.dot) ? (u.ext.hack.dot as unknown as Dot) : undefined)
 
+/**
+ * 持續型（M7-DD4，GDD1-1 (a)；dev/adr/0051 第四節）：給目標核心的戰鬥狀態 load_dot，帶這一招的公式（dose.load）、施放時的行動標籤（dose.tags）、招式名（dose.label），
+ * 時間是 turns 個他自己的回合開始（至少 1）。每回合擲、做的人是施放的人、照他的敏感度換算，都在核心（run.statusDose）。
+ * 再掛一次（同一招或別招）疊一層（最多 3 層）、時間重算、公式換成新的；解除、免疫、引爆、條件「帶著持續傷害」都照戰鬥狀態的規則。
+ * 沒有橋的人無效（記一句）；免疫擋下的由核心記「不吃」。
+ */
 function dotOp(ctx: Ctx, e: Eff): void {
   const { run, user } = ctx
   const u = ctx.unit
@@ -99,30 +94,19 @@ function dotOp(ctx: Ctx, e: Eff): void {
     ctx.last.ok = false
     return
   }
-  const old = dotOf(u)
   const turns = Math.max(1, qty(ctx, e.turns, 1))
   const tags = run.actingTags(user)
-  const dot: Dot = { name: ctx.source.name, amount: e.amount as number | string, turns, by: user.id, tier: ctx.n.tier ?? 0, ...(tags.length ? { tags } : {}) }
-  extOf(u).dot = dot
-  run.say(`${unitTag(u)}：${dot.name}${old ? `（蓋掉了${old.name}）` : ''}，之後 ${turns} 個回合開始時各受一次感載。`, 'status', { target: u.id, hack: ctx.source.id, turns, by: user.id }, user)
-  ctx.last.ok = true
-}
-
-function tickDot(run: BattleRun, u: BattleUnit): void {
-  const dot = dotOf(u)
-  if (!dot || !u.load || u.out) return
-  const by = run.battle.units[dot.by]
-  const v = Math.max(0, Math.round(amount({ run, user: by ?? u, n: { tier: dot.tier } }, dot.amount)))
-  // 施放的人帶著施放時的標籤（他讓目標過載時，overload 的 tags 是它們）
-  if (v > 0) {
-    if (by) run.withActing(by, dot.tags ?? [], () => run.addLoad(u, v, by, { label: dot.name }))
-    else run.addLoad(u, v, by, { label: dot.name })
-  }
-  dot.turns -= 1
-  if (dot.turns <= 0 && isRecord(u.ext.hack)) {
-    delete u.ext.hack.dot
-    run.say(`${unitTag(u)} 的${dot.name}結束了。`, 'status.end', { target: u.id, hack: true })
-  }
+  const ok = run.applyStatus(u, LOAD_DOT, {
+    by: user, turns, n: ctx.n, quiet: true,
+    dose: { load: e.amount as number | string, ...(tags.length ? { tags } : {}), label: ctx.source.name },
+  })
+  ctx.last.ok = ok
+  if (!ok) return
+  const st = u.statuses.find((s) => s.id === LOAD_DOT)
+  const stacks = st ? stacksOf(st) : 1
+  run.say(`${unitTag(u)}：${ctx.source.name}${stacks > 1 ? `（感載持續傷害 ${stacks} 層）` : ''}，之後 ${turns} 個回合開始時各受一次感載。`, 'status', {
+    target: u.id, status: LOAD_DOT, hack: ctx.source.id, turns, by: user.id, ...(stacks > 1 ? { stacks } : {}),
+  }, user)
 }
 
 // ---- 接管 ----
@@ -271,9 +255,6 @@ export function registerOps(k: Kernel): void {
     if (!deckOf(unit)) delete unit.pools.ram
   }, 100)
 
-  // 持續型：目標每個回合開始時受感載
-  k.battle.on('turn.start', OWNER, ({ run, unit }) => tickDot(run, unit))
-
   // 接管與改寫：做的人的回合結束數一次，到期還回去
   k.battle.on('turn.end', OWNER, ({ run, unit }) => {
     for (const o of run.battle.overlays) {
@@ -306,11 +287,6 @@ export function registerOps(k: Kernel): void {
       }
       if (run.over) return
     }
-  })
-
-  // 救回來：狀態清空，持續型快駭也是（W013；dev/adr/0015 revive「狀態清空」）
-  k.battle.on('revive', OWNER, ({ unit }) => {
-    if (isRecord(unit.ext.hack)) delete unit.ext.hack.dot
   })
 
   // 做的人倒下了：還沒到期的改寫還回去（接管來的，核心在操作者退出時已經停機）

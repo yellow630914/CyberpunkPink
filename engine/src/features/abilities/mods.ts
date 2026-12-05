@@ -4,8 +4,8 @@
 // when 看的是給修正的那個人自己（再加對手的 other_*）。
 // buff 這個效果也由這裡註冊：在對象身上掛一段時間的修正，結束時做 on_end；任何來源都能用。
 
-import type { BattleRun, BattleUnit, BattleView, Kernel, ModQuery, RollPart } from '../../core'
-import { STATUS_UNTILS, amount, onField, statusRuleOf, unitTag, unitsOf } from '../../core'
+import type { BattleRun, BattleStatusKind, BattleToken, BattleTokenSource, BattleUnit, BattleView, Kernel, ModQuery, RollPart } from '../../core'
+import { BATTLE_STATUS_KINDS, STATUS_UNTILS, amount, onField, statusRuleOf, unitTag, unitsOf } from '../../core'
 import { colIn, gearOf, layerOf } from './column'
 import { whenBlocks } from './conditions'
 import { modsProblems } from './format'
@@ -27,6 +27,8 @@ interface Source {
   vs?: string
   /** 曲目：給的人的同步檔位在淺檔時，數字減半（無條件捨去） */
   song?: true
+  /** 被反轉過的 buff（M7-DD4，AR3）：每一筆的數字取負號 */
+  flipped?: true
 }
 
 function sourcesOf(view: Pick<BattleView, 'k' | 'mode'>, holder: BattleUnit): Source[] {
@@ -50,7 +52,7 @@ function sourcesOf(view: Pick<BattleView, 'k' | 'mode'>, holder: BattleUnit): So
       })
     }
   }
-  for (const b of unitBuffs(holder)) out.push({ key: `buff:${b.id}`, name: b.name, holder, tier: b.tier, mods: b.mods, by: b.by })
+  for (const b of unitBuffs(holder)) out.push({ key: `buff:${b.id}`, name: b.name, holder, tier: b.tier, mods: b.mods, by: b.by, ...(b.flipped ? { flipped: true as const } : {}) })
   const targets = broughtTargets(holder)
   for (const id of broughtPrep(holder)) {
     const ab = abilityEntry(view.k, id)
@@ -64,7 +66,7 @@ const counterKey = (src: Source, i: number, perTurn: boolean): string => `${perT
 
 /**
  * 這一筆修正的數字（公式與 by_tier 照給的人的樹階；crit_margin 的 to 換成和核心預設的差；action_ap 的 to 換成「改成只花 to 點」的差：
- * 原價比 to 少就是 0，沒有原價（沒人問花費）也是 0）。寫了 min 的不低於它。
+ * 原價比 to 少就是 0，沒有原價（沒人問花費）也是 0）。寫了 min 的不低於它。被反轉過的 buff（M7-DD4）最後取負號。
  */
 function valueOf(view: BattleView, src: Source, e: ModEntry, base?: number): number {
   const v = e.value
@@ -76,7 +78,8 @@ function valueOf(view: BattleView, src: Source, e: ModEntry, base?: number): num
   if (src.song && gearOf(src.holder) === 'shallow') n = Math.trunc(n / 2)
   // 護甲的上限（機甲版的堡壘姿態：機師護甲加機體護甲最高 8）：加上去之後超過就只加到上限
   if (e.kind === 'armor' && e.armor_cap !== undefined) n = Math.max(0, Math.min(n, e.armor_cap - src.holder.armor - (src.holder.hull?.armor ?? 0)))
-  return e.min !== undefined ? Math.max(e.min, n) : n
+  const v2 = e.min !== undefined ? Math.max(e.min, n) : n
+  return src.flipped ? -v2 : v2
 }
 
 interface Applied {
@@ -181,8 +184,10 @@ function tickBuffs(run: BattleRun, at: 'turn_start' | 'turn_end', of: BattleUnit
 function buffProblems(k: Pick<Kernel, 'battle'>) {
   return (e: Record<string, unknown>): string[] => {
     const p: string[] = []
-    for (const key of Object.keys(e)) if (!['op', 'who', 'if', 'id', 'name', 'turns', 'until', 'mods', 'on_end', 'mask', 'hull'].includes(key)) p.push(`不認得的欄位 ${key}（可以寫：id、name、turns、until、mods、on_end、mask、hull）`)
+    for (const key of Object.keys(e)) if (!['op', 'who', 'if', 'id', 'name', 'turns', 'until', 'mods', 'on_end', 'mask', 'hull', 'kind'].includes(key)) p.push(`不認得的欄位 ${key}（可以寫：id、name、turns、until、mods、on_end、mask、hull、kind）`)
     if (e.hull !== undefined && e.hull !== true) p.push('hull：只能是 true（機體一拿下這段 buff 就結束；沒有機體時掛不上）')
+    // 種類（M7-DD4）：驅散、偷取照它挑；沒寫是 buff。給敵人的負面 buff 寫 debuff
+    if (e.kind !== undefined && !(BATTLE_STATUS_KINDS as readonly unknown[]).includes(e.kind)) p.push(`kind：「${String(e.kind)}」不是狀態的種類（可以寫：${BATTLE_STATUS_KINDS.join('、')}）`)
     if (!isText(e.id)) p.push('id：一定要寫（buff 的名字，同一個 id 再掛一次是重算時間）')
     if (e.name !== undefined && !isText(e.name)) p.push('name：要是給玩家看的名字')
     if (e.turns !== undefined && !(Number.isInteger(e.turns) && (e.turns as number) >= 1)) p.push('turns：要是 1 以上的整數')
@@ -207,8 +212,9 @@ export function registerBuff(k: Kernel): void {
     const id = String(e.id)
     const source = ctx.source
     const ab = source.kind === 'ability' ? abilityEntry(ctx.run.k, source.id) : undefined
+    const turns = typeof e.turns === 'number' ? e.turns : 1
     const buff: UnitBuff = {
-      id, name: typeof e.name === 'string' ? e.name : id, turns: typeof e.turns === 'number' ? e.turns : 1, until,
+      id, name: typeof e.name === 'string' ? e.name : id, turns, span: turns, until,
       of: until.startsWith('source') ? ctx.user.id : unit.id, by: ctx.user.id,
       tier: ctx.n.tier ?? (ab ? tierIn(ctx.user, ab.path) : 1), source: { kind: source.kind, id: source.id, name: source.name },
       mods: structuredClone((e.mods ?? []) as ModEntry[]), on_end: structuredClone((e.on_end ?? []) as Array<Record<string, unknown>>),
@@ -216,15 +222,77 @@ export function registerBuff(k: Kernel): void {
       ...(until === 'own_turn_end' && ctx.run.skipsOwnTurnEnd(unit, ctx.user) ? { skip: true as const } : {}),
       ...(e.mask === true ? { mask: {} } : isRec(e.mask) ? { mask: structuredClone(e.mask) as { rounds?: number } } : {}),
       ...(e.hull === true ? { hull: true as const } : {}),
+      ...(typeof e.kind === 'string' && e.kind !== 'buff' ? { kind: e.kind as BattleStatusKind } : {}),
     }
     setBuffs(unit, [...unitBuffs(unit).filter((b) => b.id !== id), buff])
     ctx.run.say(`${unitTag(unit)}：${buff.name}。`, 'status', { target: unit.id, buff: id, by: ctx.user.id }, ctx.user)
   }, { problems: buffProblems(k) })
 }
 
+// ---- 代幣（M7-DD4，dev/adr/0051 第二節）：buff 登記成核心代幣登錄表的一個來源 ----
+
+/** buff 這個代幣來源的 id。 */
+export const BUFF_TOKENS = 'buff'
+
+/** 反轉時名字前加的字（AR3）。 */
+const FLIP_MARK = '反'
+
+/** buff 的種類（沒寫是 buff）。 */
+const buffKind = (b: UnitBuff): BattleStatusKind => b.kind ?? 'buff'
+
+/** 反轉之後的名字：還沒反轉過的前面加「反」；反轉過的拿掉。 */
+const flippedName = (b: UnitBuff): string => (b.flipped && b.name.startsWith(FLIP_MARK) ? b.name.slice(FLIP_MARK.length) : `${FLIP_MARK}${b.name}`)
+
+/**
+ * 技能的 buff 當成代幣：list 照 ext.abilities.buffs 的順序（一層、沒有記號、不算持續傷害；有修正的才反轉得了）；
+ * remove 拿掉、記「某某的X結束了。」（不做 on_end：被拿掉不是到期）；
+ * take 整筆搬到 to 身上：給的人與數回合的人換成 to、時間照給的時候的回合數（span）重算、他在自己的回合裡偷的 own_turn_end 這一回合的結束不算；綁機體的 buff to 沒有機體就搬不過去；
+ * flip 每一筆修正取負號（valueOf）、名字前加「反」、增益與減益互換；再反轉一次還原。
+ */
+export const buffTokens: BattleTokenSource = {
+  list(_content, unit) {
+    return unitBuffs(unit).map((b): BattleToken => ({
+      source: BUFF_TOKENS, id: b.id, name: b.name, kind: buffKind(b), tags: [], stacks: 1, dot: false, by: b.by,
+      ...(b.mods.length ? { flipTo: flippedName(b) } : {}),
+    }))
+  },
+  remove(run, unit, id, o) {
+    const buffs = unitBuffs(unit)
+    const b = buffs.find((x) => x.id === id)
+    if (!b) return false
+    setBuffs(unit, buffs.filter((x) => x !== b))
+    if (!o.quiet) run.say(`${unitTag(unit)} 的${b.name}結束了。`, 'status.end', { target: unit.id, buff: id }, undefined)
+    return true
+  },
+  take(run, from, to, id) {
+    const buffs = unitBuffs(from)
+    const b = buffs.find((x) => x.id === id)
+    if (!b || to.out || run.isStandIn(to) || (b.hull && !to.hull)) return false
+    setBuffs(from, buffs.filter((x) => x !== b))
+    const { skip: _skip, ...rest } = b
+    const moved: UnitBuff = { ...rest, by: to.id, of: to.id, turns: b.span ?? b.turns, ...(b.until === 'own_turn_end' && run.skipsOwnTurnEnd(to, to) ? { skip: true as const } : {}) }
+    setBuffs(to, [...unitBuffs(to).filter((x) => x.id !== id), moved])
+    return true
+  },
+  flip(_run, unit, id) {
+    const b = unitBuffs(unit).find((x) => x.id === id)
+    if (!b || !b.mods.length) return false
+    const kind = buffKind(b)
+    const next: BattleStatusKind = kind === 'buff' ? 'debuff' : kind === 'debuff' ? 'buff' : kind
+    b.name = flippedName(b)
+    if (b.flipped) delete b.flipped
+    else b.flipped = true
+    if (next === 'buff') delete b.kind
+    else b.kind = next
+    return true
+  },
+}
+
 // ---- 掛上去 ----
 
 export function registerMods(k: Kernel): void {
+  // buff 是代幣的一個來源（M7-DD4）：驅散、偷取、反轉、條件「帶著某一類」都看得到
+  k.battle.tokens(BUFF_TOKENS, OWNER, buffTokens)
   k.battle.modifier(OWNER, (q: ModQuery): RollPart[] => {
     return applied(q.view, q.unit, q.kind, q.tags, q.other, q.base).map((a) => ({ label: a.src.name, value: a.value, source: 'skill' as const })).filter((p) => p.value !== 0)
   })

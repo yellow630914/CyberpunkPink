@@ -292,6 +292,20 @@
         "label": "機體綁定",
         "help": "只能是 true。"
       }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "control",
+        "debuff",
+        "buff",
+        "wound",
+        "mark"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "驅散、偷取照它挑；沒寫是 buff（增益）。給敵人的負面 buff 寫 debuff。"
+      }
     }
   },
   "required": [

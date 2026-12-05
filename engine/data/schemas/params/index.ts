@@ -141,6 +141,7 @@ import battleCover from './battle/cover.json'
 import battleCoverTemp from './battle/cover_temp.json'
 import battleDamage from './battle/damage.json'
 import battleDecoy from './battle/decoy.json'
+import battleDetonate from './battle/detonate.json'
 import battleDroneAct from './battle/drone.act.json'
 import battleDroneDeploy from './battle/drone.deploy.json'
 import battleDroneEscort from './battle/drone.escort.json'
@@ -152,6 +153,7 @@ import battleDroneSmoke from './battle/drone.smoke.json'
 import battleDroneStun from './battle/drone.stun.json'
 import battleDrug from './battle/drug.json'
 import battleField from './battle/field.json'
+import battleFlip from './battle/flip.json'
 import battleHackCheck from './battle/hack.check.json'
 import battleHackDetonate from './battle/hack.detonate.json'
 import battleHackDot from './battle/hack.dot.json'
@@ -197,6 +199,7 @@ import battleShift from './battle/shift.json'
 import battleSink from './battle/sink.json'
 import battleSoftCover from './battle/soft_cover.json'
 import battleStatus from './battle/status.json'
+import battleSteal from './battle/steal.json'
 import battleStrike from './battle/strike.json'
 import battleStrikeLater from './battle/strike_later.json'
 import battleSwap from './battle/swap.json'
@@ -480,6 +483,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleCoverTemp as ParamTable,
   battleDamage as ParamTable,
   battleDecoy as ParamTable,
+  battleDetonate as ParamTable,
   battleDroneAct as ParamTable,
   battleDroneDeploy as ParamTable,
   battleDroneEscort as ParamTable,
@@ -491,6 +495,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleDroneStun as ParamTable,
   battleDrug as ParamTable,
   battleField as ParamTable,
+  battleFlip as ParamTable,
   battleHackCheck as ParamTable,
   battleHackDetonate as ParamTable,
   battleHackDot as ParamTable,
@@ -536,6 +541,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleSink as ParamTable,
   battleSoftCover as ParamTable,
   battleStatus as ParamTable,
+  battleSteal as ParamTable,
   battleStrike as ParamTable,
   battleStrikeLater as ParamTable,
   battleSwap as ParamTable,

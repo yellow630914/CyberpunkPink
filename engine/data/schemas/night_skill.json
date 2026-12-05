@@ -2467,7 +2467,22 @@
         "once": {
           "kind": "fit_floor",
           "value": 60
-        }
+        },
+        "opening": [
+          {
+            "init": 5
+          }
+        ],
+        "part_bonus": [
+          {
+            "at": "cyber",
+            "fit": 1
+          },
+          {
+            "at": "chest",
+            "use_fit": 2
+          }
+        ]
       }
     },
     {

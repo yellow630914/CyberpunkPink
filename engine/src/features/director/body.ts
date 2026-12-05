@@ -3,18 +3,21 @@
 //
 // 事件內文的樣子（表頭的鍵由導演管：scope、triggers、where、when、requires、weight、weight_mods、category、blocking、repeat_days、tags、adult）：
 //   一段的事件      { text, options }
-//   多段的事件      { text?, stages: [{ text?, options } | { inherit, text?, options?, adult_scene? }] }
+//   多段的事件      { text?, stages: [{ text?, options } | { inherit, swap?, text?, options?, adult_scene? }] }
+//                   swap（M7-engine-G BL10；dev/adr/0052 第四節）：{ 被換的角色: 換成的角色 }，例 { a: 'b' } 是「$a 換成 $b」；只換繼承來的正文與選項（同時換：{ a: 'b', b: 'a' } 是對調），
+//                   這一段自己寫的 text、options、adult_scene 不換；鍵與值都要是 cast 的 role 或 pc
 //   分版本的事件    { versions: { default, masc?, yuri? } }，每個版本自己是 { text, stages } 或 { text, options }
 //   fallback        用到的標籤被關掉時改走哪一件（事件的 id）
 //   cast            [{ role, npc? | known? | gen? | trigger? }]，最多 4 位（M7-engine-A）；role 是 $a～$d 的 a～d；trigger: 'with' 是觸發點帶的人（打工帶的夥伴）；gen 的格式與依版本的性別在 cast.ts
 //   選項            { id?, text, need?, show_locked?, check?: [基本功, 屬性?, 難度], outcomes: { critical?, success?, fail?, fumble?, any? }, adult_scene?, flags?, ends? }
 //   難度            階梯的名字（easy、normal、hard、extreme、legendary、mythic）或一個整數的 DC（問話 10 ＋ 等級 × 2 這類）
-//   結果的每一筆    效果 { kind, ... }（由 k.effects 管），或指示 { kind: 'fight', foes, cover?, faction? }、{ kind: 'chain', event }、{ kind: 'start', activity, setup? }、
+//   結果的每一筆    效果 { kind, ... }（由 k.effects 管），或指示 { kind: 'fight', foes, cover?, faction? }（簡寫 { kind: 'fight', faction?, grade?, ranks?, cover? }：
+//                   沒寫 foes，敵人照預設組；M7-engine-G BL7，dev/adr/0052 第五節、run.ts 的 defaultFoes）、{ kind: 'chain', event }、{ kind: 'start', activity, setup? }、
 //                   { kind: 'move', site | area | net, floor?, at? }（M6-sites；沒有 block 的 move 是指示，問掛點 director.move 變成開活動；寫 block 的 move 照舊是 world 的效果）
 //                   start 開一種登記過、而且列在 event_rule 的 startable 的活動（預設只有輿論戰 opinion；M5-opinion-desk）
 
 import type { Condition, ContentEntry, Degree, GameState, Kernel } from '../../core'
-import { ATTR_IDS, DC_TIERS, blankState, effectCtx, fillPlaceholders, isRecord, isSafeInt } from '../../core'
+import { ATTR_IDS, DC_TIERS, blankState, effectCtx, fillPlaceholders, isRecord, isSafeInt, placeholderIn, placeholderKey } from '../../core'
 import { hasToken, isSeam, seamProblems } from './seams'
 import { startableActivities } from './model'
 import { VERSION_IDS, castProblems } from './cast'
@@ -69,6 +72,8 @@ export interface StageDef {
   text?: string
   options?: OptionDef[]
   inherit?: string
+  /** 繼承來的正文與選項裡的角色代號換掉：{ a: 'b' } 是 $a 換成 $b（M7-engine-G BL10） */
+  swap?: Record<string, string>
   adult_scene?: Record<string, unknown>
 }
 
@@ -168,14 +173,42 @@ function resolveStage(e: EventBodyFields, version: string, index: number, depth:
   if (e.versions ? !e.versions[from as keyof NonNullable<EventBodyFields['versions']>] : from !== 'default' && from !== version) return `inherit「${stage.inherit}」指的版本 ${from} 不存在`
   const base = resolveStage(e, e.versions ? from : version, Number(m[2]), depth + 1, [...seen, key])
   if (typeof base === 'string') return base
-  const options = stage.options ? normalOptions(stage.options) : base.options.map((o) => ({ ...o }))
-  const text = stage.text ?? base.text
+  // swap 只換繼承來的（這一段自己寫的 text、options 不換）；先換再蓋這一段的 adult_scene
+  const swap = isRecord(stage.swap) ? (stage.swap as Record<string, string>) : undefined
+  const options = stage.options ? normalOptions(stage.options) : base.options.map((o) => (swap ? swapRoles({ ...o }, swap) : { ...o }))
+  const text = stage.text ?? (swap && base.text !== undefined ? swapRoles(base.text, swap) : base.text)
   // 這一段寫的 adult_scene 蓋在每個有 adult_scene 的選項上（只換掉寫出來的鍵）
   const scene = stage.adult_scene
   return {
     ...(text !== undefined ? { text } : {}),
     options: scene ? options.map((o) => (o.adult_scene ? { ...o, adult_scene: { ...o.adult_scene, ...scene } as SceneSpec } : o)) : options,
   }
+}
+
+const ROLE_TOKEN = /\$([a-z][a-z0-9_]*)/g
+
+/**
+ * 角色代號對調（stage.swap）：整個字串或結尾的 _$鍵 照 fillPlaceholders 換成 $新的鍵；句子裡夾著的 $鍵（給畫面換名字的）也換；物件的鍵照 placeholderKey。
+ * 一次換完（{ a: 'b', b: 'a' } 是對調，不會換兩次）；選項的 id 不換。
+ */
+export function swapRoles<T>(value: T, swap: Readonly<Record<string, string>>): T {
+  const ids: Record<string, string> = {}
+  for (const [from, to] of Object.entries(swap)) ids[from] = `$${to}`
+  const walk = (v: unknown, key?: string): unknown => {
+    if (typeof v === 'string') {
+      if (key === 'id') return v
+      const whole = placeholderIn(v, ids)
+      return whole ?? v.replace(ROLE_TOKEN, (m, r: string) => (Object.hasOwn(ids, r) ? ids[r]! : m))
+    }
+    if (Array.isArray(v)) return v.map((x) => walk(x))
+    if (isRecord(v)) {
+      const out: Record<string, unknown> = {}
+      for (const [k2, x] of Object.entries(v)) out[placeholderKey(k2, ids)] = walk(x, k2)
+      return out
+    }
+    return v
+  }
+  return walk(value) as T
 }
 
 function normalOptions(list: OptionDef[]): Array<OptionDef & { id: string }> {
@@ -301,12 +334,37 @@ function directiveProblems(k: Cx, e: Record<string, unknown>, path: string, phas
   }
   if (e.kind === 'fight') {
     const p: string[] = []
-    if (!(Array.isArray(e.foes) && e.foes.length > 0 && e.foes.every((f) => isRecord(f) && isText(f.from)))) p.push(`${path}.foes 要是敵人的陣列（每一筆 { from, ... }）`)
+    if (e.foes === undefined) p.push(...shortFightProblems(e, path))
+    else {
+      if (!(Array.isArray(e.foes) && e.foes.length > 0 && e.foes.every((f) => isRecord(f) && isText(f.from)))) p.push(`${path}.foes 要是敵人的陣列（每一筆 { from, ... }）`)
+      for (const key of ['grade', 'ranks'] as const) if (e[key] !== undefined) p.push(`${path}.${key} 只有簡寫（沒寫 foes）能寫：寫了 foes 就照 foes`)
+    }
     if (e.cover !== undefined && !isText(e.cover) && !isRecord(e.cover)) p.push(`${path}.cover 要是遮蔽配置的名字或逐格的寫法`)
     if (e.faction !== undefined && !isText(e.faction)) p.push(`${path}.faction 要是勢力的 id`)
     return p
   }
   return isText(e.event) ? [] : [`${path}.event 要是事件的 id`]
+}
+
+/** 位階（敵人的 rank）；簡寫的戰鬥指示與 event_scope／event_rule 的 fight 用。 */
+export const FIGHT_RANKS = ['minion', 'elite', 'boss'] as const
+/** 簡寫的戰鬥最多幾個敵人（一方四格、後方排隊的不限，事件的一場不寫太多） */
+export const FIGHT_MAX_FOES = 6
+
+/** 一組位階（ranks）的格式：1～FIGHT_MAX_FOES 個 minion、elite、boss。 */
+export function ranksProblems(v: unknown, path: string): string[] {
+  if (!Array.isArray(v) || v.length === 0 || v.length > FIGHT_MAX_FOES || !v.every((r) => (FIGHT_RANKS as readonly unknown[]).includes(r))) {
+    return [`${path} 要是 1～${FIGHT_MAX_FOES} 個位階的陣列（${FIGHT_RANKS.join('、')}）`]
+  }
+  return []
+}
+
+/** 簡寫的戰鬥指示（沒寫 foes；M7-engine-G BL7）：grade 1～5、ranks 是位階的陣列，都可以不寫（照預設）。 */
+function shortFightProblems(e: Record<string, unknown>, path: string): string[] {
+  const p: string[] = []
+  if (e.grade !== undefined && !(isSafeInt(e.grade) && e.grade >= 1 && e.grade <= 5)) p.push(`${path}.grade 要是 1～5 的整數（沒寫照所在的地方：區的等級，委託副本裡照委託的等級）`)
+  if (e.ranks !== undefined) p.push(...ranksProblems(e.ranks, `${path}.ranks`))
+  return p
 }
 
 /** 效果驗格式的情境（載入時沒有真的狀態：照導演檢查通知效果的做法）。 */
@@ -401,11 +459,12 @@ function optionListProblems(k: Cx, list: unknown, path: string, phase: BodyPhase
   return p
 }
 
-function stageProblems(k: Cx, s: unknown, path: string, phase: BodyPhase, state: GameState | undefined): string[] {
+function stageProblems(k: Cx, s: unknown, path: string, phase: BodyPhase, state: GameState | undefined, roles: readonly string[]): string[] {
   if (!isRecord(s)) return [`${path}：要是一段（物件）`]
   const p: string[] = []
-  for (const key of Object.keys(s)) if (!['text', 'options', 'inherit', 'adult_scene'].includes(key)) p.push(`${path}.${key}：一段只有 text、options、inherit、adult_scene`)
+  for (const key of Object.keys(s)) if (!['text', 'options', 'inherit', 'swap', 'adult_scene'].includes(key)) p.push(`${path}.${key}：一段只有 text、options、inherit、swap、adult_scene`)
   if (s.text !== undefined && !isText(s.text)) p.push(`${path}.text 要是一句話`)
+  if (s.swap !== undefined) p.push(...swapProblems(s.swap, s.inherit !== undefined, path, roles))
   if (s.inherit !== undefined) {
     if (!isText(s.inherit)) p.push(`${path}.inherit 要是「版本.stages.第幾段」`)
     if (s.options !== undefined) p.push(...optionListProblems(k, s.options, `${path}.options`, phase, state))
@@ -414,6 +473,21 @@ function stageProblems(k: Cx, s: unknown, path: string, phase: BodyPhase, state:
     if (s.text === undefined && s.options === undefined) p.push(`${path}：要有 text 或 options`)
     p.push(...optionListProblems(k, s.options, `${path}.options`, phase, state))
     if (s.adult_scene !== undefined) p.push(`${path}.adult_scene 只能和 inherit 一起寫（一般的選項把 adult_scene 寫在選項上）`)
+  }
+  return p
+}
+
+/** stage.swap 的格式（M7-engine-G BL10）：只能和 inherit 一起寫；鍵與值都是 cast 的 role 或 pc、不能換成自己。 */
+function swapProblems(swap: unknown, inherits: boolean, path: string, roles: readonly string[]): string[] {
+  const p: string[] = []
+  if (!inherits) p.push(`${path}.swap 只能和 inherit 一起寫（換的是繼承來的角色）`)
+  if (!isRecord(swap) || Object.keys(swap).length === 0) return [...p, `${path}.swap 要是 { 被換的角色: 換成的角色 }（例 { a: 'b' } 是 $a 換成 $b）`]
+  const ok = ['pc', ...roles]
+  const list = `cast 的 role：${roles.join('、') || '沒有'}；或 pc`
+  for (const [from, to] of Object.entries(swap)) {
+    if (!ok.includes(from)) p.push(`${path}.swap 的 ${from} 不是登場角色（${list}）`)
+    if (typeof to !== 'string' || !ok.includes(to)) p.push(`${path}.swap.${from} 要換成登場角色（${list}）`)
+    else if (to === from) p.push(`${path}.swap.${from} 換成自己沒有意義`)
   }
   return p
 }
@@ -442,6 +516,7 @@ export function eventBodyProblems(k: Cx, e: EventBodyFields, phase: BodyPhase, s
   if (e.blocking === false) return []
   const p: string[] = []
   p.push(...castProblems(e.cast))
+  const roles = Array.isArray(e.cast) ? e.cast.flatMap((c) => (isRecord(c) && isText(c.role) ? [c.role] : [])) : []
   p.push(...seamProblems(k, e as unknown as Record<string, unknown>, '', seamCtx(k, phase, state)))
   if (e.fallback !== undefined && !isText(e.fallback)) p.push('fallback 要是事件的 id')
   const shapes = [e.options !== undefined, e.stages !== undefined, e.versions !== undefined].filter(Boolean).length
@@ -459,14 +534,14 @@ export function eventBodyProblems(k: Cx, e: EventBodyFields, phase: BodyPhase, s
       if ((v.stages === undefined) === (v.options === undefined)) p.push(`versions.${vid}：要剛好寫 stages 或 options 其中一種`)
       else if (v.stages !== undefined) {
         if (!Array.isArray(v.stages) || v.stages.length === 0) p.push(`versions.${vid}.stages 要是一段一段的陣列`)
-        else v.stages.forEach((s, i) => p.push(...stageProblems(k, s, `versions.${vid}.stages[${i}]`, phase, state)))
+        else v.stages.forEach((s, i) => p.push(...stageProblems(k, s, `versions.${vid}.stages[${i}]`, phase, state, roles)))
       } else p.push(...optionListProblems(k, v.options, `versions.${vid}.options`, phase, state))
     }
   } else {
     if (!isText(e.text)) p.push('text 要是事件開頭的一句話')
     if (e.stages !== undefined) {
       if (!Array.isArray(e.stages) || e.stages.length === 0) p.push('stages 要是一段一段的陣列')
-      else e.stages.forEach((s, i) => p.push(...stageProblems(k, s, `stages[${i}]`, phase, state)))
+      else e.stages.forEach((s, i) => p.push(...stageProblems(k, s, `stages[${i}]`, phase, state, roles)))
     } else p.push(...optionListProblems(k, e.options, 'options', phase, state))
   }
   if (p.length > 0) return p

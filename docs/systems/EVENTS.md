@@ -530,6 +530,25 @@
 - **各區的等級**（事件給的物品與零件不超過這一級，2.4 節）：蜂巢 I；舊港 I～II；四十二番街 II；櫻町 II；鏽帶 II～III；地下層淺層 II、中層與深層 III；玻璃岸 III；冠冕區 IV。現金的數目照同一個等級的打工與小委託收入抓。
 - **比氣勢的四級結果**：大成功，對方退走，這一區今晚不再抽到同一勢力的對峙；成功，對方退走；失敗，開打；大失敗，開打，主角帶狀態「被壓住」（第一回合行動點 −1）。好感 60 以上而且敵對值 40 以上時，第一次改成傳話與抵帳委託（[FACTIONS](../world/FACTIONS.md) 5.3 節）。寫法見 [EVENTS_CITY](../content/EVENTS_CITY.md) 開頭的共通約定。
 
+**地點種類 → 觸發點**（DOC-EV1；事件書的「在哪、條件」照這張寫觸發點，轉換器從觸發點與 `where` 讀，不從地名推。觸發點的清單在 `engine/data/rules/event_scopes.json`；橋接區的觸發點還沒定，寫「（橋接區，觸發點待 engine-G）」，不猜）：
+
+| 地點種類 | 觸發點 | `where` 寫法 | 範圍 |
+|---|---|---|---|
+| 街區（街上走動、進一個街區） | `enter_block`、`walk` | 寫街區名，轉換器查 LAYOUTS 的街區 id | 街頭 |
+| 橋接區 | 待 engine-G | 寫「（橋接區，觸發點待 engine-G）」 | 街頭 |
+| 車廂、月台 | `transit_stop`（等車 `transit_wait`、計程車 `transit_taxi`） | — | 街頭／車上 |
+| 露宿 | `sleep_out` | — | 街頭 |
+| NPC 自己的日子 | `npc_life` | `{ npc, what }` | 街頭／家園 |
+| 吉祥物出沒 | `walk`、`transit_stop` | — | 吉祥物 |
+| 要地的某一層 | `enter_floor`、`open`、`rest` | `` `where: { site: st_…, floor: … }` ``（層 id 照 LAYOUTS） | 要地 |
+| 內海的公開區（港灣、大街、樂園島） | `login`（近似：公開區沒有可走的地點觸發，BM5） | — | 子網與內海 |
+| 迷宮館、沉船帶、暗礁、環礁、子網 | `enter_floor` | `` `where: { face: net, region: …, fixed? , faction? }` `` | 子網與內海 |
+| 深海 | `deep_sea` | `` `where: { face: net, region: deep, sea, state, depth }` `` | 子網與內海 |
+| 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``；上門的勢力用 `$visit` 指 | 家園 |
+| 委託副本內 | `stage`、`pressure`、`trace` | `` `where: { face, kind, stage, last }` ``；那家企業用 `$faction` 指 | 委託副本內 |
+| 契約 | `order`、`holder_order`、`released`、`daily`、`home` | `` `where: { order, holder, relation }` `` | 契約指令 |
+| 打工 | `work` | 等切片 C（BL5） | 打工 |
+
 | 事件 | 在哪、條件 | 選項與檢定 | 結果 |
 |---|---|---|---|
 | 收租無人機追錯人 | 蜂巢，週一白天 | 修好它（機械 13）；擋在鄰居前面（威嚇 13）；不管 | 修好：鄰里 +、鄰居的親密度 +3；擋：無人機記下你，下週帳單 +C$20；不管：鄰里 − |

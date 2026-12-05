@@ -868,6 +868,22 @@
             "help": "寫成「版本.stages.第幾段」或「stages.第幾段」（0 起算）；沒寫 options 就沿用那一段的選項。"
           }
         },
+        "swap": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "x-cpp": {
+            "label": "換角色",
+            "help": "只能和 inherit 一起寫：{ 被換的角色: 換成的角色 }，例 { \"a\": \"b\" } 是 $a 換成 $b（{ \"a\": \"b\", \"b\": \"a\" } 是對調）；只換繼承來的正文與選項，這一段自己寫的 text、options、adult_scene 不換。鍵與值都要是 cast 的 role 或 pc。",
+            "widget": "json",
+            "onlyWhen": {
+              "inherit": "present"
+            }
+          }
+        },
         "adult_scene": {
           "type": "object",
           "x-cpp": {

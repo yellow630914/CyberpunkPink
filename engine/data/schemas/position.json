@@ -331,6 +331,45 @@
           "text": "只在場所外或公共場所換得過去。"
         }
       ]
+    },
+    {
+      "id": "pos_demo_round",
+      "name": "每回合分開寫",
+      "people": 2,
+      "roles": [
+        {
+          "id": "top",
+          "upper": true
+        },
+        {
+          "id": "bottom",
+          "upper": false
+        }
+      ],
+      "links": [
+        {
+          "from": [
+            "top",
+            "hand"
+          ],
+          "to": [
+            "bottom",
+            "front"
+          ]
+        }
+      ],
+      "mult": {
+        "top": 1,
+        "bottom": 1.2
+      },
+      "per_round": {
+        "top": {
+          "fit": 1
+        },
+        "bottom": {
+          "load": 1
+        }
+      }
     }
   ]
 }
