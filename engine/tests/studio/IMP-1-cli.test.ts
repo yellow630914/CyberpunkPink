@@ -118,13 +118,22 @@ describe('不變式 2032：有錯會抓到（欄位表、引用、年齡、manif
     expect(r.load!.packs.find((x) => x.id === 'pr')!.excluded.map((x) => `${x.kind}/${x.id}`)).toEqual(['npc/npc_pr_n'])
   })
 
-  it('引用斷（base 模式）：builtin 出錯整批丟，每一條引用斷了各報一個 error（內建的規矩是整批擋），沒有載入報告；整個種類換掉時別的種類引用它的舊 id 也會斷（這是補缺只補整個種類的後果）', () => {
-    const r = run([file('p.json', manifest('baddie', { npc: [clone('npc', 'npc_bd_n', BASE_PACK as Rec, { kind: 'citizen', faction: 'no_such_faction' })] }, { role: 'base' }))], 'base', [RULES], true)
+  it('引用斷（base 模式）：builtin 出錯整批擋；引擎的訊息只留前 5 條，報告列全部，一條一個 error，歸到引用別人的那一筆最後寫它的包', () => {
+    // 輸入把整個 npc 種類換掉：暫定資料裡引用舊 npc 的（origin 等）全斷
+    const r = run([file('p.json', manifest('baddie', { npc: [clone('npc', 'npc_bd_n', BASE_PACK as Rec, { kind: 'citizen' })] }, { role: 'base' }))], 'base', [RULES], true)
     expect(r.ok).toBe(false)
-    // 引擎只留前 5 條引用斷了；這裡列全部，一條一個 error，歸到引用別人的那一筆最後寫它的包
-    expect(r.errors.every((e) => e.source === 'load')).toBe(true)
-    expect(r.errors.find((e) => e.msg.includes('faction/no_such_faction'))).toMatchObject({ kind: 'npc', id: 'npc_bd_n', pack: 'baddie', file: 'p.json' })
+    expect(r.errors.every((e) => e.source === 'load' && e.msg.includes('引用了不存在的 npc/'))).toBe(true)
     expect(r.errors.length).toBeGreaterThan(5)
+    expect(r.errors[0]).toMatchObject({ kind: expect.any(String), id: expect.any(String), pack: FILL_PACK_ID })
+    expect(r.load).toBeNull()
+  })
+
+  it('引用都在、卡在功能的 ready（base 模式）：列出 ready 的問題，歸到那一筆與寫它的包', () => {
+    const npcs = [...json((BASE_PACK as Rec).content.npc), clone('npc', 'npc_bd_n', BASE_PACK as Rec, { kind: 'citizen', faction: 'no_such_faction' })]
+    const r = run([file('p.json', manifest('baddie', { npc: npcs }, { role: 'base' }))], 'base', [RULES], true)
+    expect(r.ok).toBe(false)
+    const hit = r.errors.find((e) => e.msg.includes('no_such_faction'))
+    expect(hit).toMatchObject({ source: 'load', kind: 'npc', id: 'npc_bd_n', pack: 'baddie', file: 'p.json' })
     expect(r.load).toBeNull()
   })
 

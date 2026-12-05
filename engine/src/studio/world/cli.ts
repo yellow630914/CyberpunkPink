@@ -11,7 +11,7 @@
 // 補的是整個種類（輸入有寫的種類不補，一筆都不混），補了哪些種類寫在 filled；最後的整合（第 12 步）不補。
 
 import type { ContentEntry, ContentPack, Feature, PackRef, WorldPack } from '../../core'
-import { ContentError, NEEDS_NEWER, CONTENT_FORMAT, RESERVED_PACK_IDS, createKernel, isId, isRecord, manifestProblems, parseProblem } from '../../core'
+import { ContentError, NEEDS_NEWER, CONTENT_FORMAT, RESERVED_PACK_IDS, createKernel, isId, isRecord, manifestProblems, parseProblem, readyFeatures } from '../../core'
 import type { LoadReport } from '../../shell/packs'
 import { previewWorld } from '../../shell/packs'
 import type { FieldTable } from '../schema'
@@ -181,8 +181,8 @@ function readBase(raw: Record<string, unknown>, file: string, problems: PackChec
 const pathOfManifestMsg = (msg: string): string => /^([a-z]+(?:\.[A-Za-z0-9_]+)?)\s/.exec(msg)?.[1] ?? ''
 
 /**
- * 內建的包載入失敗時列出每一條問題。引擎丟出來的訊息只留前幾條（格式錯誤 20 條、引用斷了 5 條），匯入一整包時一次只看得到幾條太慢，
- * 所以這裡自己照同樣的順序（一個包一個包 loadPack、再 checkRefs）建一個用完就丟的 kernel，把全部的列出來。引用斷了的歸到「引用別人的那一筆」最後寫它的包。
+ * 內建的包載入失敗時列出每一條問題。引擎丟出來的訊息只留前幾條（格式錯誤 20 條、引用斷了 5 條、ready 只丟第一個功能的），匯入一整包時一次只看得到幾條太慢，
+ * 所以這裡自己照同樣的順序（一個包一個包 loadPack、再 checkRefs、再各功能的 ready）建一個用完就丟的 kernel，把全部的列出來。引用斷了的歸到「引用別人的那一筆」最後寫它的包。
  */
 function enumerateBuiltinProblems(features: Feature[], builtin: readonly ContentPack[]): Array<{ msg: string; pack?: string }> {
   const k = createKernel(features)
@@ -193,11 +193,15 @@ function enumerateBuiltinProblems(features: Feature[], builtin: readonly Content
       return e instanceof ContentError ? e.problems.map((msg) => ({ msg, pack: pack.id })) : [{ msg: e instanceof Error ? e.message : String(e), pack: pack.id }]
     }
   }
-  return k.content.checkRefs().map((msg) => {
+  const originOf = (msg: string): { pack?: string } => {
     const { kind, id } = parseProblem(msg)
     const pack = kind !== undefined && id !== undefined ? k.content.originOf(kind, id) : undefined
-    return { msg, ...(pack !== undefined ? { pack } : {}) }
-  })
+    return pack !== undefined ? { pack } : {}
+  }
+  const refs = k.content.checkRefs()
+  if (refs.length > 0) return refs.map((msg) => ({ msg, ...originOf(msg) }))
+  // 引用都在才進功能的 ready（引擎的順序：load、refs、ready）
+  return readyFeatures(k, { collect: true }).map((p) => ({ msg: p.msg, ...originOf(p.msg) }))
 }
 
 /** 內建的包（stack）：照原樣讀，不改 role；role 要是 rules 或 base。 */
