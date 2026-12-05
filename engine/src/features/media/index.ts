@@ -42,6 +42,7 @@ import { lensInfos } from './lens'
 import { armAction, endChanges } from './battle'
 import { foundTriggers, migrateCams, usesOfPlace } from './cams'
 import { installAi } from './ai'
+import { installRide } from './ride'
 
 export { ANGLE_INTENT as MEDIA_ANGLE_INTENT, CLIP_SLOT as MEDIA_CLIP_SLOT, FOOTAGE_BLURB_MAX, FOOTAGE_SLOT as MEDIA_FOOTAGE_SLOT, FOOTAGE_TITLE_MAX, clipRef } from './ai'
 export type { AngleCtx } from './ai'
@@ -118,6 +119,8 @@ export const mediaFeature: Feature = {
     k.hooks.on('media.spend', OWNER, ({ state, ref, how, all, blur }) => spend(k, state, { ref, how, ...(all !== undefined ? { all } : {}), ...(blur !== undefined ? { blur } : {}) }))
     k.hooks.on('media.record', OWNER, (p) => onRecord(k, p))
     k.hooks.on('media.cameras', OWNER, ({ state }) => lensInfos(k, state))
+    // 車上能做的事（掛點 transit.ride_uses；ride.ts）：看帶子
+    installRide(k)
     // 攝影臂：戴著不佔行動點；戰鬥中收合與拆裝是一個行動，花 cam.arm_ap 點（battle.ts）。戰鬥結束時夾上、收走的寫進狀態
     k.battle.action(armAction)
     k.battle.onEnd(OWNER, ({ state, battle }) => {

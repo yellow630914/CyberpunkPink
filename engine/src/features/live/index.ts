@@ -29,6 +29,7 @@ import { installAi } from './ai'
 import { installOps } from './ops'
 import { onRewind } from './rewind'
 import { installTrace } from './trace'
+import { installRide } from './ride'
 import { onActivityEnd } from './settle'
 import { SLOT_ALLOW, SLOT_BLOCK_REASON } from './slot'
 import { installSlotEffects } from './slotfx'
@@ -75,6 +76,8 @@ export const liveFeature: Feature = {
     installConditions(k)
     installSlotEffects(k)
     installTrace(k)
+    // 車上能做的事（掛點 transit.ride_uses；ride.ts）：開直播
+    installRide(k)
     installAi(k)
     // AI 寫的字（stream_goal、stream_chat）在直播進行中才寫得回去：任何一層活動都放行文字槽的提交（system 的 text.fill，不能動數字）；戰鬥與等著選的戰敗照核心的規定不收（缺的介面見回報）
     k.activity.allowEverywhere('commit:text.fill', OWNER, ['battle', 'defeat'])

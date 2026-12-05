@@ -27,10 +27,12 @@ import { clone, effectLevel, formatAmount, isSafeInt, moneyCap, toMinutes } from
 import type { Debt, ExtraItem, PayWith, Pool } from './model'
 import { EXT, OWNER, PAY_WITH, RULE_KIND, billRules, currentLines, debtPayOf, isText, readBills, ruleProblems } from './model'
 import { weeklyDrafts } from './settle'
+import { pendingAnswer } from './pending'
 
 export { DEFAULT_BILL_RULES, STEPS, STEP_TEXT, billPreview, billRules, blankBills, collectLines, currentLines, nextMondayMinutes, planWeek, readBills, weekOf } from './model'
 export type { BillLine, BillPreview, BillRules, BillsState, Debt, ExtraItem, PayWith, PlanLine, SettledLine, WeekPlan } from './model'
 export { setBill, settleDraft, weeklyDrafts } from './settle'
+export { pendingAnswer as billsPending } from './pending'
 export type { BillSetting } from './settle'
 
 /** 現在欠繳幾週（沒裝這個功能、沒欠是 0）。 */
@@ -210,6 +212,9 @@ export const billsFeature: Feature = {
     })
 
     // ---- 結算（順序 10：帳單 10、敵對值的消退 12、名冊的每週 14、NPC 自己的日子 16、導演 20） ----
+    // 待處理清單（掛點 pending.list；pending.ts）：欠繳與副本裡記著還沒結的週一
+    k.hooks.on('pending.list', OWNER, ({ state }) => pendingAnswer(k, state))
+
     k.hooks.on('time.passed', OWNER, ({ state, from, to }) => {
       const last = state.reports[state.reports.length - 1]
       if (!last || last.rewind) return

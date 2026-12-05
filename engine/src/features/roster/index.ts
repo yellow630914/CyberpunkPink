@@ -28,6 +28,7 @@
 
 import type { ActionInput, ActionKindEntry, Change, Condition, Effect, EffectCtx, Feature, GameState, Kernel } from '../../core'
 import { ContentError, actionKindToDef, blankState, isRecord, isSafeInt, isValidTime, meterOf } from '../../core'
+import { pendingAnswer } from './pending'
 import { joinBlock, joinChanges, originRosterDrafts, weeklyDrafts } from './ops'
 import type { Candidate, PayKind } from './model'
 import {
@@ -36,6 +37,7 @@ import {
 
 export { DEFAULT_ROSTER_RULES, SOURCES, feeOf, mainTier, faceTier, isRunner, payOf, readRoster, recruitBlock, recruitDc, reliabilityOf, rosterCap, rosterRules, rosterSize, weeklyPay } from './model'
 export type { Candidate, CandidateSource, DcMod, Member, PathRow, PayKind, RosterRules, RosterState } from './model'
+export { pendingAnswer as rosterPending } from './pending'
 export { PC_SUNK_DONE, followsDownFlag, join, joinBlock, joinChanges, leave, leaveChanges, memberOf, muster, musterBlocks, originRosterDrafts, setPay, sunkAwayFlag, weeklyDrafts } from './ops'
 export type { JoinOpts, LeaveReason, MusterInput } from './ops'
 
@@ -283,6 +285,9 @@ export const rosterFeature: Feature = {
     })
 
     // ---- 建角：出身的名冊進名冊（pc.ext.origin.roster；actor 的 ext 是共用的資料慣例，可以讀） ----
+    // 待處理清單（掛點 pending.list；pending.ts）：名冊上受傷或被抓的人
+    k.hooks.on('pending.list', OWNER, ({ state }) => pendingAnswer(state))
+
     k.hooks.on('report.after', OWNER, ({ state, report }) => {
       if (report.action !== 'creation.commit') return
       const drafts = originRosterDrafts(k, state)

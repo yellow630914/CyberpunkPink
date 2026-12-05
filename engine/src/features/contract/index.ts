@@ -34,6 +34,7 @@ import { installEffects } from './effects'
 import { AWAY_TERMS_HOOK, HOME_PEOPLE_HOOK, OWNER, RULE_KIND, SATISFACTION, ruleProblems } from './model'
 import { awayTermsAnswer, homePeopleAnswer, loverAnswer } from './holder'
 import { scanPerson } from './view'
+import { pendingAnswer } from './pending'
 import { dressOff } from './dress'
 
 export { RULE_LOCK_PREFIX, dressLockId, ruleWearingMet } from './dress'
@@ -46,6 +47,7 @@ export type {
   Contract, ContractExt, ContractRule, ContractRules, ContractType, DeadlineSpec, Held, Holder, HolderEventKind, HolderKind, Home as ContractHome, Note, Order, OrderKind, OrderOutcome, OrderState, Place, Relation, Right,
   RightLevel, RuleType,
 } from './model'
+export { pendingAnswer as contractPending } from './pending'
 export { resistPlan } from './draft'
 export type { ResistPlan } from './draft'
 export {
@@ -106,6 +108,9 @@ export const contractFeature: Feature = {
 
     // 戀人（M6-npc-rel；npcs 宣告的掛點 npcs.lover，只認名字與格式）：主角和他有主僕關係「戀人」的契約時答 true（條件 lover、同居的難度問它）
     onHook('npcs.lover', OWNER, (({ state, npc }: { state: GameState; npc: string }) => loverAnswer(state, npc)) as never)
+
+    // 待處理清單（掛點 pending.list；pending.ts）：等著照做或抗拒的指令
+    k.hooks.on('pending.list', OWNER, ({ state }) => pendingAnswer(state))
 
     k.hooks.on('time.passed', OWNER, ({ state, from, to, before }): ReportDraft[] | void => {
       const last = state.reports[state.reports.length - 1]

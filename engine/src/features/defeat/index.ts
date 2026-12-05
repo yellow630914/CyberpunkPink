@@ -20,12 +20,14 @@ import { effectProblems } from './body'
 import { entryActivity } from './entry'
 import { afterBattleEnd, onBattleEnd, onEventEnd } from './flow'
 import { pick as pickEntry } from './choose'
+import { pendingAnswer } from './pending'
 import type { PickOpts } from './choose'
 import { ENTRY_ACTIVITY, EVENT_ACTIVITY, KIND, OWNER, defeatOf, entryProblems } from './model'
 import type { DefeatEventEntry } from './model'
 
 export { acceptDefeat, chooseDefeatOption, companionNames, defeatOptions, defeatView, failsAfter, retryDefeat, rewriteOf, skipDefeat, stageDefeat, watchDefeat } from './flow'
 export type { DefeatChoice, DefeatViewInfo } from './flow'
+export { pendingAnswer as defeatPending } from './pending'
 export { defeatEntryLaunch, enterDefeat, entryProblem } from './entry'
 export type { DefeatEntrySetup } from './entry'
 export { hasAngel, locatedEventOf, locatedOf, winnersOf } from './choose'
@@ -83,6 +85,9 @@ export const defeatFeature: Feature = {
     k.battle.onEnd(OWNER, ({ state, battle, outcome }) => onBattleEnd(k, state, battle, outcome))
 
     // 戰鬥結束的報告之後接一份戰敗的報告（always 而且沒有別的選項時，同一份帶 launch：事件視窗自己開起來）
+    // 待處理清單（掛點 pending.list；pending.ts）：等著選的戰敗（擋路）
+    k.hooks.on('pending.list', OWNER, ({ state }) => pendingAnswer(k, state))
+
     k.hooks.on('report.after', OWNER, ({ state, report }) => {
       if (report.action !== 'battle.end') return
       if (report.outcome.result !== 'lose' && report.outcome.result !== 'surrender') return

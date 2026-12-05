@@ -170,7 +170,8 @@ export function totalHeat(slot: SlotRules, mods: DirectionMods, start: number, r
 /** 別的活動進行中擋下的原因（那個活動自己的句子）；沒有別的活動是 null。 */
 function otherActivityBlock(k: Kernel, state: GameState, doing: string): string | null {
   for (const a of k.activity.active(state)) {
-    if (a.kind === 'live') continue
+    // 車上（transit 的活動 ride）不擋：搭車的人可以在月台上、車上開時段直播（transit.ride_uses；活動 id 照 transit 的 RIDE_ACTIVITY，不 import）
+    if (a.kind === 'live' || a.kind === 'ride') continue
     const def = k.activity.get(a.kind)
     return def ? def.reason(state, doing) : a.label
   }

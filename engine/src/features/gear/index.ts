@@ -27,6 +27,7 @@ import { OWNER, blueprintOf, stackOf } from './model'
 import { armorOf, bodyArmorOf, scanFinds } from './numbers'
 import { wornPassives } from './passive'
 import { RULE_KIND, ruleProblems } from './rules'
+import { installRide } from './ride'
 import { SUBJECT_FROM, answerSubject } from './subject'
 import { installTake } from './take'
 import { installWearing } from './wearing'
@@ -66,6 +67,7 @@ export const gearFeature: Feature = {
   install(k) {
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     installChanges(k)
+    installRide(k)
     installTake(k)
     installWearing(k)
     installDress(k)

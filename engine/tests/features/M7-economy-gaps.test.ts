@@ -495,8 +495,9 @@ describe('M7-economy-gaps 二：帶夥伴一起顧店（1664、1665）', () => {
     setAff(g, 'n_bo', 80)
     const v = shopView(g.k, g.state)!
     expect(v.partners).toEqual([
-      { id: 'n_amy', name: '艾咪', ok: true, reason: null },
-      { id: 'n_bo', name: '鮑', ok: false, reason: '鮑不在你身邊，帶不了。' },
+      // affinity、gain：M7-engine-followups 第二輪第 7 項（夥伴好感的數字由引擎給）
+      { id: 'n_amy', name: '艾咪', ok: true, reason: null, affinity: 80, gain: 1 },
+      { id: 'n_bo', name: '鮑', ok: false, reason: '鮑不在你身邊，帶不了。', affinity: 80, gain: 1 },
     ])
   })
 })

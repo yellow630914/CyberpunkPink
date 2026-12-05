@@ -36,6 +36,8 @@ import { CAST_TRIGGERS } from './body'
 import { installChains } from './chains'
 import { installPreview } from './preview'
 import { installPending } from './pending'
+import { pendingAnswer as pendingListAnswer } from './pendingList'
+import { installRide } from './ride'
 import { registerDirectorAi } from './ai'
 import { registerEventSeed } from './seed'
 import { registerRumor } from './rumor'
@@ -57,6 +59,9 @@ export { EVENT_SEED } from './seed'
 export { RUMOR_HEARD, RUMOR_MAX } from './rumor'
 export type { ScopePreview } from './preview'
 export { pendingOf } from './pending'
+export { pendingAnswer as directorPending } from './pendingList'
+export { WINDOW_ACTION as DIRECTOR_WINDOW_ACTION, WINDOW_KINDS as DIRECTOR_WINDOW_KINDS, windowBlock, windowDraft } from './ride'
+export type { WindowAt } from './ride'
 export type { PendingEvent, ScopePending } from './pending'
 export type { EventLike } from './pool'
 export { SEAM_KINDS } from './seams'
@@ -83,6 +88,10 @@ export const directorFeature: Feature = {
     installChains(k, OWNER)
     // 掛點 director.pending：唯讀的「這個範圍有哪些事件在等處理」（channel 的 channelEvents 問；M7-media-gaps）
     installPending(k, OWNER)
+    // 車上能做的事（掛點 transit.ride_uses；ride.ts）：看窗外
+    installRide(k)
+    // 待處理清單（掛點 pending.list；pendingList.ts）：開著的事件視窗（擋路）、排隊的擋住型事件
+    k.hooks.on('pending.list', OWNER, ({ state }) => pendingListAnswer(k, state))
 
     // 登場角色 { trigger: 'with' }：這次放行的觸發點帶的人（打工帶的夥伴；觸發點 work 的 where.with）。他要在 state.actors 裡才算；查不到沒人答，照臨時角色
     k.hooks.on('director.cast', OWNER, ({ state, spec, tokens }: { state: GameState; spec: Record<string, unknown>; tokens?: Record<string, string> }) => {

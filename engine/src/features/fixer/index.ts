@@ -65,6 +65,7 @@ import { repNonCommissionCeil } from './rep'
 import { LINK_KIND, MODIFIER_KIND, TYPE_KIND, genProblems, linkProblems, modifierProblems, offersFor, typeProblems } from './gen'
 import { registerFixerAi } from './ai'
 import { installPush, pushedFor } from './push'
+import { pendingAnswer } from './pending'
 
 export {
   AUX_FACES, AUX_FACE_NAME, FAVOR_SIZE_NAME, HIRE_NAME, HIRE_WAYS, RATING_KEYS, auxList,
@@ -75,6 +76,7 @@ export {
 export { cleanExtra, rewardExtraProblems } from './model'
 export type { PushedOffer } from './model'
 export { PUSH_DAYS, PUSH_WHY_MAX, defaultFixer, pushedFor } from './push'
+export { pendingAnswer as fixerPending } from './pending'
 export type {
   RewardExtra,
   Aux, AuxEntry, AuxFace, FavorSize, HireCost, HireWay, OpinionReward, PayoutRecord, PendingEnd, Rating,
@@ -127,6 +129,8 @@ export const fixerFeature: Feature = {
     k.content.defineKind({ kind: TYPE_KIND, owner: OWNER, validate: typeProblems })
     k.content.defineKind({ kind: MODIFIER_KIND, owner: OWNER, validate: modifierProblems })
     k.content.defineKind({ kind: LINK_KIND, owner: OWNER, validate: linkProblems })
+    // 待處理清單（掛點 pending.list；pending.ts）：做完等入帳的委託、指名委託
+    k.hooks.on('pending.list', OWNER, ({ state }) => pendingAnswer(k, state))
     // 回答自己宣告的掛點 fixer.offers：每個中間人每天三件，同一天回答一樣的東西
     k.hooks.on('fixer.offers', OWNER, ({ state, fixer, day }) => {
       // 事件開給主角的指名委託（沒過期的）排在每天的三件前面（push.ts；M7-event-effects）
