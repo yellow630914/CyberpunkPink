@@ -24,3 +24,8 @@
 - 單元測試 552 條全過。build_all.py、count_all.py 重跑：4255 筆進包，34 條 unresolved。
 - check-pack：0 錯，警告 234 條（開工時 339，事件修完 335，SKIN 修完 234）。
 - `python3 tools/docs/check.py`：63 個檔案，0 個問題。
+
+## 總指揮審定（2026-12-05）
+
+- 收下。101 件 SKIN 和 4 處事件條件改成 id，警告回到 234 條，check-pack 0 錯。
+- items.py 的 STYLE 和 style_tags.json 是兩份來源，目前一致。列進白箱規劃：加一條一致性測試，或之後合併成一份。
