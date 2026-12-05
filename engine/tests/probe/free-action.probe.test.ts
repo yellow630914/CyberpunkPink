@@ -11,15 +11,18 @@ describe('探針：自由行動', () => {
     const { events, violations } = await observed(game, () => game.act({ kind: 'free', text: '我看看四周' }))
     expect(violations).toEqual([])
     const lines = summarize(events)
-    // 順序：每一步的狀態 → AI 任務 → 效果的結算 → 提交前 → 提交後
+    // 順序：每一步的狀態 → AI 任務 → 效果的結算 → 套用（提交前 → 提交後）→ 寫正文（套用之後才寫，M7-live-text、dev/adr/0032；M7-red-sweep 照新順序改）
     const first = (needle: string) => lines.findIndex((l) => l.includes(needle))
     expect(first('chain.step roll running')).toBe(0)
     expect(first('task.done judge')).toBeGreaterThan(first('chain.step judge running'))
     expect(first('effects.resolve')).toBeGreaterThan(first('chain.step reward running'))
-    expect(first('chain.step text running')).toBeGreaterThan(first('chain.step reward done'))
-    expect(first('core/state/commit report.before')).toBeGreaterThan(first('chain.step text done'))
+    expect(first('chain.step apply running')).toBeGreaterThan(first('chain.step reward done'))
+    expect(first('core/state/commit report.before')).toBeGreaterThan(first('chain.step apply running'))
     expect(first('core/state/commit report.after')).toBeGreaterThan(first('core/state/commit report.before'))
-    expect(new Set(events.map((e) => e.source))).toEqual(new Set(['shell/ai/chain', 'shell/ai/tasks', 'core/rules/effects', 'core/state/commit']))
+    expect(first('chain.step text running')).toBeGreaterThan(first('core/state/commit report.after'))
+    expect(first('task.done narrate')).toBeGreaterThan(first('chain.step text running'))
+    // shell/game：正文寫好之後悄悄寫回原報告的那一筆（text.live）
+    expect(new Set(events.map((e) => e.source))).toEqual(new Set(['shell/ai/chain', 'shell/ai/tasks', 'core/rules/effects', 'core/state/commit', 'shell/game']))
     // 快照是複製的：之後狀態再變也不影響
     const before = events.find((e) => e.type === 'report.before')!.data as { state: { money: { cash: number } } }
     game.commit({ kind: 'system', location: {}, party: [], timeline: [], changes: [{ op: 'cash', delta: 99 }], outcome: { result: 'x', summary: 'x' } })

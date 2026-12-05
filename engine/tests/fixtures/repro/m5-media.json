@@ -1,7 +1,7 @@
 {
   "id": "m5-media",
   "seed": 8,
-  "note": "基準（不是 bug）：M5 第一波冒煙的媒體鏈（簡化）。打一場小戰鬥 → 轉成素材 → 剪成片 → 用片開一集雜談 → 發文 → 時段直播（閒聊 2 小時）→ 存讀 → 在戰鬥上開活動直播 → 重來這一場 → 過一個週一。（M6-smoke 重錄：M6-fix-carry 把 ext.media 的 cams 改名 placed，期望跟著改，其餘不變）",
+  "note": "基準（不是 bug）：M5 第一波冒煙的媒體鏈（簡化）。打一場小戰鬥 → 轉成素材 → 剪成片 → 用片開一集雜談 → 發文 → 時段直播（閒聊 2 小時）→ 存讀 → 在戰鬥上開活動直播 → 重來這一場 → 過一個週一。（M6-smoke 重錄：M6-fix-carry 把 ext.media 的 cams 改名 placed，期望跟著改，其餘不變）（M7-red-sweep 重錄：M7-post-media／M7-post-social／M7-post-core 在紀錄加 unconsented、直播紀錄加 buzz、貼文加 tone 與 ext.social.today，期望的 ext.* 照新增的欄位重錄，其餘不變）",
   "setup": {
     "named": "m5_recorder"
   },
@@ -96,7 +96,8 @@
               "kind": "self_pov",
               "who": "pc"
             },
-            "event": "battle:b2"
+            "event": "battle:b2",
+            "unconsented": []
           },
           "rc4": {
             "id": "rc4",
@@ -122,7 +123,8 @@
               "kind": "self_pov",
               "who": "pc"
             },
-            "event": "live:lv1"
+            "event": "live:lv1",
+            "unconsented": []
           },
           "rc5": {
             "id": "rc5",
@@ -150,7 +152,8 @@
               "kind": "self_pov",
               "who": "pc"
             },
-            "event": "battle:b3"
+            "event": "battle:b3",
+            "unconsented": []
           },
           "rc6": {
             "at": 4090,
@@ -172,6 +175,7 @@
               "kind": "self_pov",
               "who": "pc"
             },
+            "unconsented": [],
             "marks": [
               "hq",
               "live"
@@ -277,6 +281,11 @@
             "record": true,
             "viewers": 102,
             "tier": "hot",
+            "buzz": {
+              "heat": 1,
+              "text": "測試主角的直播很熱，有人在傳。",
+              "district": "tw_hive"
+            },
             "goals": []
           },
           {
@@ -290,6 +299,11 @@
             "goals_done": 0,
             "goals": [],
             "record": true,
+            "buzz": {
+              "heat": 1,
+              "text": "測試主角的直播很熱，有人在傳。",
+              "district": "tw_ward"
+            },
             "viewers": 99,
             "tier": "hot",
             "grade": 1
@@ -308,13 +322,21 @@
             "reach": 74,
             "likes": 7,
             "comments": 1,
-            "gained": 1
+            "gained": 1,
+            "tone": "share"
           }
         ],
         "seq": 1,
         "week": {
           "posts": 0,
           "fame": 0
+        },
+        "today": {
+          "day": 3,
+          "people": [],
+          "factions": [],
+          "pop": false,
+          "buzz": 0
         }
       }
     }
