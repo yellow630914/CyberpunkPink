@@ -97,7 +97,11 @@ class TestImp19Converters(unittest.TestCase):
 
     def test_tendency_tag(self):
         r = tendency_tags.convert()
-        self.assertEqual(r['entries'], [{'id': 'tg_voyeur', 'name': '窺視', 'axis': 'sense'}])
+        ids = [e['id'] for e in r['entries']]
+        self.assertEqual(len(ids), 27)
+        self.assertEqual(len(set(ids)), 27)
+        self.assertIn({'id': 'tg_voyeur', 'name': '窺視', 'axis': 'sense'}, r['entries'])
+        self.assertEqual(r['unresolved'], [])
 
     def test_deep_rule_mirror(self):
         r = base_rules.convert()

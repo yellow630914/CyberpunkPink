@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """傾向標籤 → `tendency_tag`（IMP-19，AUDIT-sliceC AT5）。
 
-設計書只給了一個標籤的 id（DOWNTIME 4.1a 的 `tg_voyeur`）；字典 dict/tendency_tags.json 放它，其餘標籤 id 沒定不編。
+27 個標籤的 id 都在 LEWD_SYSTEM 1.1 的「標籤的 id」表（DOC-AW AW5）；字典 dict/tendency_tags.json 照表放，扮相不開標籤。
 輸出 out/tendency_tag.json＋src；build_slice_a.py 把它合進切片 A 的包。
 
 用法：python3 -I tools/import/tendency_tags.py [--out DIR]
@@ -32,7 +32,6 @@ def convert() -> dict:
             continue
         entries.append(row)
         src[e['id']] = e['src']
-    unresolved.append({'kind': 'tendency_tag', 'id': None, 'class': 'not-defined', 'hold': False, 'reason': d['_meta']['not_defined']})
     return {'entries': entries, 'src': src, 'unresolved': unresolved}
 
 

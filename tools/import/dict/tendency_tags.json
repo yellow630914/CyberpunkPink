@@ -2,17 +2,280 @@
   "_meta": {
     "name": "tendency_tags",
     "tool": "手寫（IMP-19，AUDIT-sliceC AT5）",
-    "purpose": "傾向標籤（內容種類 tendency_tag：{ id, name, axis }）。設計書只有一個地方給了標籤的 id：DOWNTIME 4.1a 的打工階段三條件「傾向『窺視』」＝`tg_voyeur`；其餘的標籤設計書只寫中文名（LEWD_SYSTEM 1.1、NPCS 第 8 節），id 還沒定，不編。",
-    "id_rule": "id 沿用設計書的 `tg_` 前綴（AT5 審定）。",
-    "axis": "窺視在 LEWD_SYSTEM 1.1 的「感官」那一軸（sense）。",
-    "not_defined": "其他標籤（溺愛、御姐、妹系、奪與被奪、群與融合、恩與債；暴露、聲音、藥、野外、妄想、口與吞嚥、觸手；戀物、獸、變形、性別流動、豐滿、人偶、半機娘）的 id 設計書沒寫；轉換 NPC 的 tendencies 與任務時再定（列問題 AW5）"
+    "purpose": "傾向標籤（內容種類 tendency_tag：{ id, name, axis }）。27 個標籤的 id 都在 LEWD_SYSTEM 1.1 的「標籤的 id」表（DOC-AW AW5）；`tg_voyeur` 也見 DOWNTIME 4.1a。",
+    "id_rule": "id 沿用設計書的 `tg_` 前綴（AT5 審定）；其餘 26 個照 LEWD_SYSTEM 1.1 表（DOC-AW 新定，短英文名，與 `rogue_<名>` 計數器同風格）。",
+    "axis": "軸照 LEWD_SYSTEM 1.1 的三條有標籤的軸（關係 relation、感官 sense、身體 body）；扮相不開標籤。"
   },
   "entries": [
+    {
+      "id": "tg_pamper",
+      "name": "溺愛",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 43
+      }
+    },
+    {
+      "id": "tg_bigsis",
+      "name": "御姐",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 44
+      }
+    },
+    {
+      "id": "tg_littlesis",
+      "name": "妹系",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 45
+      }
+    },
+    {
+      "id": "tg_ntr",
+      "name": "奪與被奪",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 46
+      }
+    },
+    {
+      "id": "tg_group",
+      "name": "群與融合",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 47
+      }
+    },
+    {
+      "id": "tg_debt",
+      "name": "恩與債",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 48
+      }
+    },
+    {
+      "id": "tg_bind",
+      "name": "束縛",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 49
+      }
+    },
+    {
+      "id": "tg_pain",
+      "name": "痛",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 50
+      }
+    },
+    {
+      "id": "tg_dom",
+      "name": "支配",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 51
+      }
+    },
+    {
+      "id": "tg_sub",
+      "name": "服從",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 52
+      }
+    },
+    {
+      "id": "tg_chaste",
+      "name": "禁慾",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 53
+      }
+    },
+    {
+      "id": "tg_mark",
+      "name": "標記",
+      "axis": "relation",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 54
+      }
+    },
     {
       "id": "tg_voyeur",
       "name": "窺視",
       "axis": "sense",
-      "src": { "doc": "docs/systems/LEWD_SYSTEM.md", "section": "1.1 傾向（感官軸：窺視）；id 見 docs/systems/DOWNTIME.md 4.1a（階段三條件）與 dev/work/AUDIT-sliceC.md AT5", "line": 34 }
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（感官軸：窺視）；id 見 docs/systems/DOWNTIME.md 4.1a（階段三條件）與 dev/work/AUDIT-sliceC.md AT5",
+        "line": 34
+      }
+    },
+    {
+      "id": "tg_exposure",
+      "name": "暴露",
+      "axis": "sense",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 56
+      }
+    },
+    {
+      "id": "tg_voice",
+      "name": "聲音",
+      "axis": "sense",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 57
+      }
+    },
+    {
+      "id": "tg_drug",
+      "name": "藥",
+      "axis": "sense",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 58
+      }
+    },
+    {
+      "id": "tg_outdoor",
+      "name": "野外",
+      "axis": "sense",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 59
+      }
+    },
+    {
+      "id": "tg_fantasy",
+      "name": "妄想",
+      "axis": "sense",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 60
+      }
+    },
+    {
+      "id": "tg_oral",
+      "name": "口與吞嚥",
+      "axis": "sense",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 61
+      }
+    },
+    {
+      "id": "tg_tentacle",
+      "name": "觸手",
+      "axis": "sense",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 62
+      }
+    },
+    {
+      "id": "tg_fetish",
+      "name": "戀物",
+      "axis": "body",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 63
+      }
+    },
+    {
+      "id": "tg_beast",
+      "name": "獸",
+      "axis": "body",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 64
+      }
+    },
+    {
+      "id": "tg_morph",
+      "name": "變形",
+      "axis": "body",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 65
+      }
+    },
+    {
+      "id": "tg_genderfluid",
+      "name": "性別流動",
+      "axis": "body",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 66
+      }
+    },
+    {
+      "id": "tg_curvy",
+      "name": "豐滿",
+      "axis": "body",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 67
+      }
+    },
+    {
+      "id": "tg_doll",
+      "name": "人偶",
+      "axis": "body",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 68
+      }
+    },
+    {
+      "id": "tg_cyborg",
+      "name": "半機娘",
+      "axis": "body",
+      "src": {
+        "doc": "docs/systems/LEWD_SYSTEM.md",
+        "section": "1.1 傾向（標籤的 id 表）；IMP-19 AW5、DOC-AW",
+        "line": 69
+      }
     }
   ]
 }
