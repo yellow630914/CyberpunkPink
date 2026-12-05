@@ -532,6 +532,20 @@ def parse_options(cell: str):
     return out, bad, skipped, grouped
 
 
+def resolve_ditto(row: Row, last: dict) -> None:
+    """設計圖的「必要的槽」「選配」寫「同上」：照同一張表上一列的值（一般的讀法；IMP-15）。
+    「基礎」的「同上」是效果說明，不處理。"""
+    for col in ('必要的槽', '選配'):
+        v = row.by.get(col)
+        if v is None:
+            continue
+        key = (id(row.tab), col)
+        if txt(v).startswith('同上') and key in last:
+            row.by[col] = last[key]
+        else:
+            last[key] = v
+
+
 def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
     sec = sec_no(row.h3)
     if row.h2 and sec_no(row.h2) in ('12', '13'):
@@ -637,7 +651,7 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
 
 # ---- 物品 ----
 
-ITEM_CATEGORY_BY_SEC = {'4.2': 'drug', '5.1': 'ammo', '5.2': 'consumable', '5.3': 'cargo', '6': 'tool', '7.1': 'clothing', '7.2': 'accessory'}
+ITEM_CATEGORY_BY_SEC = {'4.2': 'drug', '5.1': 'ammo', '5.2': 'consumable', '5.3': 'cargo', '6': 'tool', '7.1': 'clothing', '7.2': 'accessory', '7.3': 'toy'}
 
 
 def do_item(c: Ctx, row: Row) -> None:
@@ -675,8 +689,6 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['_raw'][k] = txt(row.get(k))
         if row.get('成癮（每劑；戒斷的懲罰與天數）'):
             e['_raw']['成癮'] = txt(row.get('成癮（每劑；戒斷的懲罰與天數）'))
-        if sec_no(row.h3) == '7.3':
-            e['_miss']['category'] = REASONS['item']['category']
         c.add('item', e, row)
 
 
@@ -1132,6 +1144,8 @@ def classify(row: Row) -> str | None:
     if h2n == '7':
         if hdr[0] in ('名字', '飾品', '道具'):
             return 'item'
+        if hdr[0] == '設計圖' and sid.startswith('arm_'):
+            return 'blueprint'   # 7.1「補的設計圖」（帽子、手套、連身、改造、蜜裁）；IMP-15 AB6
     if h2n == '11':
         if h3n in ('11.2', '11.3', '11.4', '11.5', '11.6'):
             return 'construct'
@@ -1185,7 +1199,7 @@ def convert(doc_path: str | None = None) -> Ctx:
         if classify(row) == 'mech_weapon':
             weapons[head(row.get('名字'))] = id_of(row.get('id'))
     state: dict = {'weapons': weapons}
-    cat_class: dict[int, str] = {}
+    cat_class: dict[int, tuple] = {}
     # 武器設計圖的原型：分類列（粗體、id 空）的名字
     for t in md.tables(c.doc, 1, None, c.hs):
         if t.header and t.header[0] == '設計圖' and 'id' in t.header and sec_no(md.section_of(c.hs, t.line, 3)) == '3.2':
@@ -1194,9 +1208,10 @@ def convert(doc_path: str | None = None) -> Ctx:
                 if not r.ok:
                     continue
                 if not id_of(r.by.get('id', '')):
-                    cur = MAP['weapon_class'].get(head(r.by['設計圖']))
+                    cur = (MAP['weapon_class'].get(head(r.by['設計圖'])), head(r.by['設計圖']))
                     continue
                 cat_class[r.line] = cur
+    last_cell: dict = {}
     for t, row in c.rows():
         k = classify(row)
         sid = id_of(row.get('id'))
@@ -1213,7 +1228,9 @@ def convert(doc_path: str | None = None) -> Ctx:
         if k == 'part':
             do_part(c, row)
         elif k == 'blueprint':
-            do_blueprint(c, row, cat_class.get(row.line))
+            resolve_ditto(row, last_cell)
+            wc_, wn_ = cat_class.get(row.line) or (None, None)
+            do_blueprint(c, row, wc_, wn_)
         elif k == 'item':
             do_item(c, row)
         elif k == 'construct':
