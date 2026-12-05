@@ -409,6 +409,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：DOC-net-field 完成（文件代理；Y2）：COMMISSION_TEMPLATES 竊密、抹除、竄改、心智、網內打撈五型加 `**內海的欄位**（`net`）` 一行（照欄位表核過）；`employers` 沒補，待裁決（Z2）。見 [DOC-net-field](DOC-net-field.md)。
 - 2026-12-05：IMP-12-net-batch 完成（cpp-data；I4）：`enemies_net.py`＋`build_net_batch.py`＋`dict/enemy_net.json`＋32 個測試（共 153 個過）；網內類 83 筆轉出、71 筆進包（program 30、lace 28、human 13；構裝 68），12 筆缺必填欄或詞對不上沒進包；`check-pack`（含網內類的包）錯誤由 21 降到 6（別批的 5 條擋住它們，見工單）；`commission_type` 仍 0（`decisive`／`opinion` 設計書只有散文）。見 [IMP-12-net-batch](IMP-12-net-batch.md)。
 - 2026-12-05：IMP-4-slice-b 完成（cpp-data；第 4 步切片 B）：`items.py`＋`build_slice_b.py`＋`dict/items_map.json`＋14 個測試；進包 281 筆（construct 124、skin 102、mech_frame 29、mech_weapon 14、vehicle 12），`item`／`blueprint`／`part`／`quickhack`／`position` 必填欄設計書沒有成欄只出 partial（含 I7(b) 的 7 個道具：缺 `size`）；引擎已有的 39 個 id 沿用同一個 id、逐欄差異寫在工單第 3 節（引擎資料沒改）；`check-pack`（層 0～3，加 `--fill-legacy`）剩 5 條錯，全是設計書待補（`mw_shotgun_cannon` 傷害類型、二手車 id）；題目 T1～T11 見工單第 7 節。
 - 2026-12-05：IMP-3b-slice-a-rerun 完成（cpp-data；第 3 步切片 A 重跑）：轉換器改讀 DOC-L-fields 補的欄位（簡稱、設施 id、單張圖 id、`need`、`brief`／`branches`、連動 `from/to/type`、詞條 `effect`、輿論對手的欄位塊、交通線的欄位表），字典改讀表；待補的格子不寫、必填欄待補整筆不進包。進包 286 → 306 筆；check-pack 仍剩 21 條別批的錯；修好 6 個因設計書改了而壞的測試（改比結構、不寫死行號）；107 個測試過。見 [IMP-3b-slice-a-rerun](IMP-3b-slice-a-rerun.md)。
@@ -500,3 +501,5 @@ tools/import/
   - Y2 內海型缺 `net` 欄位行：之後派文件代理補一行，轉換器再讀。
   - Y3（＝X4）`scene` 的 `with: target`、Y5 地圖標記鍵 `rogue_spot`／`colony_rest`／`colony_stall` 補成選填鍵：併進 U 系列引擎工單。
   - Y4 COMMISSION_MAPS 33 節「轉換器目前讀不到」的說明過時：已刪（總指揮）。
+
+- **內海型 net 欄位（DOC-net-field 回報，2026-12-05）Z1～Z3**，詳見 `dev/work/DOC-net-field.md`：Z1 設施／目標是推的，建議維持；Z2 `employers` 不補（補了會收窄委託人）；Z3 主面不是內海的型不寫 `net`，用預設。三題都照建議，小事，不另問使用者。轉換器下一次重跑時讀 `net` 行（併入下一張 cpp-data 工單）。

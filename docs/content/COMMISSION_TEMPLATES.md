@@ -787,6 +787,7 @@
 
 - **隔離區**：生成時三成有（III 級以上五成，詞條 `airgapped` 也會開出來）。有隔離區時第 2 階段只有現實、是必經的；沒有 `airgap_open`，決定性階段做不了，這是寫在簡報上的。
 - **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（核心層的戰鬥（主面不是現實時只能寫 fight 或 scene；下載、撐住那條路由內海的參數寫））。
+- **內海的欄位**（`net`）：`{"facility": "office", "objectives": ["defeat", "download"], "airgap": 0.3}`（打贏核心層的戰鬥，或撐完下載（`download`）；隔離區三成，III 級以上五成與詞條 `airgapped` 由生成時另外加）。
 - **決定性的一步**：核心層的戰鬥；守閘的是首領（蕾絲或值班潛網者）加雜兵。兩種達成方式：打贏這一場；或讓一個人站在資料節點上撐完下載（3 回合，有 `file_marked` 是 2 回合），下載中每回合追蹤度 +5，那個人被打到過載就中斷、要重來。
 - **附帶條件**：`no_trace`、`no_copy`、`no_kill`（現實的階段）。
 - **戰敗**：`faction_default`（夜鶯是 `pinned`，網內被黑蕾絲打倒是 `polluted`）；`fails_commission: true`，`polluted` 照 ENEMIES 第 6 節是 `false`。
@@ -836,6 +837,7 @@
   | `log_wiped` | 抹掉紀錄 | `net` | `net` | `ease` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（核心層的戰鬥（刪除那一步由內海的參數寫））。
+- **內海的欄位**（`net`）：`{"facility": "server", "objectives": ["defeat"]}`（核心層的戰鬥，刪除那一步在戰鬥裡做；隔離區只靠詞條 `airgapped`，不寫機率）。
 - **決定性的一步**：核心層的戰鬥，加上在核心節點做一次刪除：介面，標準 DC，花一回合；失敗可以再擲，每次失敗追蹤度 +10。**沒有 `backup_destroyed` 時**，刪除之後資料會從備份還原：決定性階段多一個精英（還原程式），而且要再刪一次才算達成。
 - **附帶條件**：`no_trace`、`no_copy`（不准私留被刪的東西）、`no_exposure`。
 - **戰敗**：`faction_default`；`fails_commission: true`（`polluted` 除外）。
@@ -897,6 +899,7 @@
   | `witness_handled` | 擺平證人 | `meat`、`opinion`（兩面都給，欄位只收一個） | （待補） | （待補） |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（核心層的戰鬥（改紀錄那一步由內海的參數寫））。
+- **內海的欄位**（`net`）：`{"facility": "office", "objectives": ["defeat"]}`（核心層的戰鬥，改紀錄那兩次介面在戰鬥裡做；隔離區只靠詞條 `airgapped`，不寫機率）。
 - **決定性的一步**：核心層的戰鬥中，在紀錄節點連續過兩次介面，標準 DC（各花一回合）。兩次都成功才算改好；有 `original_found` 與 `cross_refs` 時各低一檔。
 - **附帶條件**：`no_trace`、`no_copy`、`no_exposure`。
 - **戰敗**：`faction_default`；`fails_commission: true`（`polluted` 除外）。
@@ -957,6 +960,7 @@
   | `memory_marked` | 標出目標記憶 | `net` | `net` | `ease` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（打化身；做介面那一步由內海的參數寫）。
+- **內海的欄位**（`net`）：`{"objectives": ["defeat"]}`（打他的化身；他的橋不是企業子網，不寫設施，蕾絲顏色看他所屬的勢力，不固定）。
 - **決定性的一步**：他的化身是首領，守著的構裝是雜兵。先把他的化身釘住（CYBERSPACE 的釘住），再在相鄰的格子做一次介面，標準 DC，花一回合：忘記（刪掉一段記憶）、崩潰（他的沉溺 +20、過載兩次）、聽話（種一個調校，照 CYBERWARE 的調校規則）。失敗時他掙脫一次，要重新釘住。
 - **成人的標記**：「聽話」是 🔞 題材，標 `target_unwilling`、`puppet_amnesia`（忘記的版本）或 `contract_dom`（聽話的版本）；篩選關掉時，簡報只會開出「忘記」與「崩潰」。
 - **附帶條件**：`no_trace`（他不能知道有人動過）、`no_exposure`。
@@ -1018,6 +1022,7 @@
   | `shortcut_taken` | 預留捷徑 | `net` | `net` | `skip` |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（守著東西的首領戰）。
+- **內海的欄位**（`net`）：`{"objectives": ["defeat", "extract"]}`（打贏守著的首領，或拿到東西後撐到登出點（`extract`）；沉船帶沒有設施、沒有隔離區，蕾絲是野生的，不固定）。
 - **決定性的一步**：守著那樣東西的是首領（遺魂或野生的高階蕾絲）。打贏、或拿到東西後撐到登出點（3 回合）都算達成。
 - **附帶條件**：`intact`、`no_copy`；印記類的打撈另有 `imprint_untouched`（不准和印記說話以外的事，本稿新增，違反條件是對印記用了管理行動）。
 - **戰敗**：`polluted`，`fails_commission: false`，醒在這個階段的開頭。
