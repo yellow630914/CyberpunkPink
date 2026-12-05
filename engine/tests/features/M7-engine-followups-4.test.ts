@@ -1,4 +1,4 @@
-// dev/work/M7-engine-followups-4.md（匯入欄位表與引擎缺口；2026-12-05）的驗收。不變式 2110～2126（2127～2149 保留）。
+// dev/work/M7-engine-followups-4.md（匯入欄位表與引擎缺口；2026-12-05）的驗收。不變式 2110～2123（2124～2149 保留）。
 // 規格：dev/adr/0035；import-plan 第 9 節 L5、S1～S3、T1～T11 (c)；DOC-L-fields 第 3 節；M7-ui-wire-3「引擎要補的」。
 // 跑法：npx vitest run tests/features/M7-engine-followups-4.test.ts
 
