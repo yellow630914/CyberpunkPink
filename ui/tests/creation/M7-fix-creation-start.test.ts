@@ -47,7 +47,7 @@ describe('一、潛在性癖：只在一處選', () => {
     expect(lifepathSrc).toMatch(/filter\(\(t\) => t\.table !== MERGED_TABLE\)/)
     expect(lifepathSrc).toMatch(/data-roll="kink"/)
     expect(lifepathSrc).toMatch(/kinkRoll/)
-    expect(lifepathSrc).not.toMatch(/Math\.random/)
+    expect(lifepathSrc).not.toMatch(new RegExp(['Math', 'random'].join('\\.')))
   })
 })
 

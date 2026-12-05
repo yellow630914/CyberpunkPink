@@ -18,6 +18,8 @@ npm run preview   # 在本機看建置結果
 ```
 
 - `vite.config.ts` 設了 `base: './'`，路由用 hash，所以 `dist/` 放在任何路徑底下、用任何靜態伺服器打開都能用。瀏覽器不讓 `file://` 跑模組腳本，直接雙擊 `index.html` 打不開，要經過伺服器（`npm run preview` 或 `python3 -m http.server`）。
+- **啟動流程**（M7-fix-creation-start）：打開遊戲落在標題畫面（`#/title`），不再自動進入一局示範的存檔。沒有進行中的局（主角還不存在）時，主畫面、家園、子網、地點、委託、戰鬥這些要有一局的頁面一律導回 `#/title`（`src/lib/entry.ts` 的 `entryRedirect`，`main.ts` 註冊成進場守衛）；標題、開新局（`#/newgame`）、世界編輯器、AI 工坊不需要局。標題的「繼續」有局時回主畫面，沒有就讀最新的存檔，沒有存檔就灰掉；開新局的世界那一步標「示意世界」（`engine/data` 沒有任何街區，世界要等正式內容匯入，現在只有 `src/data/demo` 的示意包）。`stores/game.ts` 仍會替 store 墊一局沒有主角的引擎（測試與下面的深連結用），畫面上不會看到它：狀態列在沒有局的開新局、編輯器、工坊頁不顯示時間、所在、錢。
+- 下面這些帶查詢參數的深連結不被導回標題（測試與截圖用，直接看墊底的那一局）。
 - 直接打開某個對話框：`#/?dialog=shop&shopId=gunshop`、`#/?dialog=character&tab=bridge`、`#/?dialog=skills&tree=night`、`#/?dialog=saves&tab=snap`、`#/?dialog=mech`、`#/?dialog=clinic`（測試與截圖用；對話框的名字見 `src/stores/ui.ts` 的 `DialogName`）。
 - 戰鬥畫面：`#/combat?enc=warehouse|chute|capture|mech`、`#/netcombat`（內海戰鬥：開哪一場由引擎決定，網址只是深連結與內海皮；沒有進行中的戰鬥就只寫一句話）、`#/opinion`（輿論戰：接 `features/opinion`；進行中的戰役由引擎決定，沒有進行中的就是自己發起的準備；`?bring=<素材編號>` 或 `?scoop=<素材編號>` 把那件料先勾進牌庫；`from=` 是打完回哪一頁）；成人場景 `#/scene?scene=amber|rin|trio`（示範的場景，`solo=1` 在住處獨處（單人）；只有這個網址入口：要先有主角，技能、體位、道具由示範入口放好，用完不補；遊戲裡沒有任何選單會連到它；`gate=0` 跳過確認框；`fast=1` 對方的回合不等；引擎開了場景時 App 會自動換到這一頁，`from=` 是結束後回哪一頁）；`from=` 是打完回哪一頁，`seed=` 固定亂數，`fast=1` 讓敵人的回合不等（自動測試用）；委託帶過來的 `minus=`（少幾個敵人）、`va=`、`cells=`、`inside=`、`pr=`、`rounds=`（輿論戰的開場）、`goal0=`（場景目的的起始）。
 - `npm run build` 先跑 `scripts/build-content.mjs`：從 `docs/content/SKILL_TREES.md`、`NIGHT_LESSONS.md`、`GUIDES.md`、`docs/art/UI.md` 3.6 節與 `docs/art/icons/skills.csv` 抽出技能樹、夜課、指南，寫成 `src/data/content.generated.ts`（不要手改）。表格的格式對不上的那一列印出警告並略過，建置照樣成功；找不到文件時保留現有的輸出。
