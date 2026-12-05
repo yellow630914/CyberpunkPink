@@ -257,6 +257,8 @@ class Convert(unittest.TestCase):
         self.assertIn(('nt_body_cold_hand_2', 'residual'), res)    # 對方的義體部位沒有固定 id
         self.assertIn(('nt_common_trace_1', 'residual'), res)      # 體位欄是描述
         self.assertIn(('nt_rel_handprint_3', 'residual'), res)     # 深：對方有痛時契合再 +3（要條件）
+        for sid in ('nt_rel_cutin_5', 'nt_body_clasp_1', 'nt_body_nuzzle_2', 'nt_body_cold_hand_2'):   # T8：效果欄「用的時候看對象」四句
+            self.assertTrue([u for u in self.un if u['id'] == sid and u['class'] == 'residual' and ('needs' in u['reason'] or '部位' in u['reason'])], sid)
 
     def test_positions_resolve_to_converted_skills(self):
         c = items.Ctx()
@@ -297,9 +299,18 @@ class LearnConditions(unittest.TestCase):
         self.assertEqual(q('性經歷裡有身體和外表的性別不同的對象'), {'experience': {'look_mismatch': True}})
         self.assertEqual(q('豔名在任一區 20 以上')['conditions'][0], {'kind': 'fame', 'key': 'any', 'min': 20, 'text': '豔名在任一區 20 以上'})
         self.assertEqual(q('穿著女僕風格')['conditions'][0]['tag'], 'maid')
-        self.assertEqual(q('意志調整值 +1 以上')['conditions'][0], {'kind': 'attr', 'attr': 'resolve', 'min': 12, 'text': '意志調整值 +1 以上'})
-        any_ = q('體格調整值 +1 以上，或有手臂義體')['conditions'][0]
+        self.assertEqual(q('意志 12 以上')['conditions'][0], {'kind': 'attr', 'attr': 'resolve', 'min': 12, 'text': '意志 12 以上'})
+        any_ = q('體格 12 以上，或有手臂義體')['conditions'][0]
         self.assertEqual((any_['kind'], [x['kind'] for x in any_['of']]), ('any', ['attr', 'cyber']))
+        self.assertEqual(ns.requires_of('自己的體型是豐滿')[1], [])   # T2：不再是 assumption
+        self.assertEqual(q('自己的體型是豐滿')['conditions'][0], {'kind': 'look', 'field': 'build', 'value': '豐滿', 'text': '自己的體型是豐滿'})
+        self.assertEqual(q('身上裝著三件以上的義體（橋也算一件）')['conditions'][0]['min'], 3)   # T3
+        h = q('要帶著一件束具（帶 `bondage_gear` 標籤的道具：ITEMS 7.3 節一的十二件、7.2 節的同步環）')['conditions'][0]   # T4
+        self.assertEqual((h['kind'], h['tag']), ('has_item', 'bondage_gear'))
+        self.assertEqual(q('身上帶著一件帶 `magical_girl` 標籤的道具（閃亮亮）')['conditions'][0]['tag'], 'magical_girl')
+        v = q('穿著虛擬主播風格，或在內海戴著虛擬主播風格的 SKIN')['conditions'][0]   # T5
+        self.assertEqual([(x['kind'], x['tag']) for x in v['of']], [('style', 'vtuber'), ('skin_style', 'vtuber')])
+        self.assertEqual(q('有變形類的改造（設計圖 tags 有 `morph`），或在內海用化身')['conditions'][0]['of'][0], {'kind': 'cyber', 'tag': 'morph', 'text': '有變形類的改造（設計圖 tags 有 `morph`）'})   # T6
 
     def test_learn_half_only_and_use_half_is_residual(self):
         req, notes, bad = ns.requires_of('學：自己有獸化改造；用：自己或對方有（對方那一半看對象）')
@@ -311,9 +322,12 @@ class LearnConditions(unittest.TestCase):
         self.assertEqual(notes[0][0], 'residual')
 
     def test_unwritable_branches_are_noted_not_guessed(self):
-        req, notes, _ = ns.requires_of('自己有觸手類的義體、內海化身多出的觸手，或觸手道具')
-        self.assertEqual([x['kind'] for x in req['conditions'][0]['of']], ['avatar', 'has_item'])
-        self.assertEqual([n[0] for n in notes], ['no-key'])
+        req, notes, _ = ns.requires_of('自己有觸手類的義體（設計圖 tags 有 `tentacle`）、內海化身多出的觸手，或觸手道具')
+        self.assertEqual([x['kind'] for x in req['conditions'][0]['of']], ['cyber', 'avatar', 'has_item'])
+        self.assertEqual(notes, [])
+        req, notes, _ = ns.requires_of('要帶著一件束具（帶 `no_such_tag` 標籤的道具）')   # 標籤不在名單：不猜
+        self.assertIsNone(req)
+        self.assertEqual(notes[0][0], 'no-key')
         req, notes, _ = ns.requires_of('背包裡另外帶著一件服裝')
         self.assertIsNone(req)
         self.assertEqual(notes[0][0], 'no-key')
@@ -358,6 +372,7 @@ class Extension(unittest.TestCase):
         self.assertEqual((o['cap'], o['kind']), (self.ext['說悄悄話']['cap'], 'daily'))
         self.assertEqual(o['daily']['on'], 'scene_end')
         self.assertEqual(o['daily']['fit_min'], 60)
+        self.assertEqual(o['cells'], 1)   # T9：延伸表份量欄開頭的「1 格」
         self.assertEqual([e['id'] for e in self.r['entries'] if 'outside' in e], ['nt_whisper'])
 
     def test_gaps_are_listed_with_reason_and_do_not_hold(self):

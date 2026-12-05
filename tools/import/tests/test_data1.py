@@ -29,12 +29,15 @@ class BossTrait(unittest.TestCase):
 class Tuning(unittest.TestCase):
     def test_seven_entries_with_ids_and_sources(self):
         r = tuning.convert()
-        self.assertEqual(len(r['entries']), 7)
+        self.assertEqual(len(r['entries']), 8)   # 七列＋IMP-29 的靜水原型版
+        proto = next(e for e in r['entries'] if e['id'] == 'tn_still_water_proto')
+        self.assertEqual([x['amount'] for x in proto['effects']], [4, 4])
+        self.assertEqual(proto['flags'], ['no_full_sync'])
         for e in r['entries']:
             self.assertTrue(e['id'].startswith('tn_'), e['id'])
             self.assertIn('正：', e['desc'])
             self.assertIn(e['id'], r['src'])
-            self.assertIn('LEWD_SYSTEM', r['src'][e['id']]['doc'])
+            self.assertIn('LEWD_SYSTEM' if e['id'] != 'tn_still_water_proto' else 'QUESTS', r['src'][e['id']]['doc'])
         self.assertFalse([u for u in r['unresolved'] if u['hold']])
 
 
