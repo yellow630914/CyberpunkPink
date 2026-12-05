@@ -3250,7 +3250,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 2526 | **舊的寫法照舊**：`npc_gen.occupations` 沒有任何一列是物件（[名, 權重] 的舊寫法）、名字池只有 `given` 時，同一個種子生成的 NPC（整份 JSON）和改版前一模一樣；舊的寫法不給綽號、身分、義體、外貌的句子與風格，規則包帶了詞庫也一樣。新的寫法另外用 `npcs/gen/cyber`、`npcs/gen/look` 兩條亂數，不動主線 `npcs/gen` 與 `npcs/gen/body` 的抽法 | NPC_SYSTEM 13.8；ADR 0053 第一、四節 | `tests/features/NPC-GEN-1.test.ts`「2526」 |
+| 2526 | **舊的寫法照舊**：`npc_gen.occupations` 沒有任何一列是物件（[名, 權重] 的舊寫法）、名字池只有 `given` 時，同一個種子生成的 NPC（整份 JSON）和改版前一模一樣（唯一的例外：預設的 `bridge.bridgeless` 改成 4.6 節的野薔薇、素體教）；舊的寫法不給綽號、身分、義體、外貌的句子與風格，規則包帶了詞庫也一樣。新的寫法另外用 `npcs/gen/cyber`、`npcs/gen/look` 兩條亂數，不動主線 `npcs/gen` 與 `npcs/gen/body` 的抽法 | NPC_SYSTEM 13.8；ADR 0053 第一、四節 | `tests/features/NPC-GEN-1.test.ts`「2526」 |
 | 2527 | **名字照性別（13.1）**：女性、TS、扶他從 `given_f`＋`given` 抽，男性從 `given_m`＋`given`，男娘三份都可以；權重照 `npc_rule.names.gender`，池裡沒有的那一份不算；有自己名字池的勢力先用勢力的池（`faction_chance`，其餘照區的表）；保留名（全名或名）不抽 | NPC_SYSTEM 13.1～13.6；ADR 0053 第二節 | `tests/features/NPC-GEN-1.test.ts`「2527」、`ui/tests/people/NPC-GEN-1-demo.test.ts` |
 | 2528 | **綽號與叫法（13.2、13.4、13.7）**：行者與街頭勢力的街坊照 `names.nick.chance` 有綽號（女僕公會、同人誌不算幫派），職業對得上的職業詞權重乘 `match_mult`；「阿」＋名的最後一個字只給池與區都開了 `call_ah` 的街坊；只叫姓只給 `call_family` 的池 | NPC_SYSTEM 13.2、13.4、13.7 | `tests/features/NPC-GEN-1.test.ts`「2528」 |
 | 2529 | **各區的性別比例**：`npc_gen.gender` 蓋掉 `npc_rule.gender` 的那幾格；示意包的櫻町、玻璃岸、四十二番街男娘＋TS＋扶他約 30%，其他區約 20%；內容篩選關掉的性別抽不到，其餘照權重重新分配；生成的人年紀全部 18 歲以上 | 總指揮暫定（dev/work/NPC-GEN-1.md 第 3 項）；NPC_SYSTEM 13.1 | `tests/features/NPC-GEN-1.test.ts`「2529」、`ui/tests/people/NPC-GEN-1-demo.test.ts` |

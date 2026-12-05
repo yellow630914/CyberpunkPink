@@ -41,6 +41,10 @@ python3 -I tools/import/lore.py
 python3 -I tools/import/lore_build.py
 node tools/import/lore_budget/run.mjs > tools/import/out/lore.budget.json   # PROMPTS 9.6 預算試跑（用引擎的 answerLore）
 
+# NPC 生成的素材（NPC-GEN-1）：NPC_SYSTEM 13.1～13.11 → out/name_pool.json、npc_gen.partial.json、npc_rule.material.json、npc_gen.unresolved.json；
+# --write 另外寫回 engine/data/rules/npc_rules.json 的文字表與 ui/src/data/demo/people.gen.json（改了設計書第 13 節要重跑，test_npc_gen.py 會對）
+python3 -I tools/import/npc_gen.py [--write]
+
 # 對帳：設計書的 id ↔ 包的 id（讀 out/ 的輸出）
 python3 -I tools/import/lib/coverage.py enemy
 ```
@@ -71,6 +75,7 @@ tools/import/
   mods.py               SITES 各街區表的事件欄與夜晚欄、DISTRICTS 區域規則的 `mods` → block_mods、district_mods（IMP-19）
   base_rules.py         基本世界包蓋掉的規則列（deep_rule 的 mirror_foe 陣列）（IMP-19）
   commission_events.py  EVENTS_CITY 委託副本內四件新事件 → event（規則在 dict/commission_events.json）（IMP-19）
+  npc_gen.py            NPC_SYSTEM 13.1～13.11 → name_pool（女名、男名、中性名分開，勢力先於區）、每區的 npc_gen（13.8 的職業列：類、勢力、義體列、身分；DISTRICTS 第 2 節的獸化態度與主場風格）、npc_rule 的文字表（綽號詞、部位句子、年紀、鬍子、牌子的外觀）；規格沒給的對照（綽號與職業、風格的單品）不猜，留在 npc_rules.json 由人維護（NPC-GEN-1、ADR 0053）
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lore_build.py         lore/prose.json＋lore.py 的骨架 → out/lore_entry.json（id、uid、content、key、gate）、lore.style_block.json、slice-a-lore.pack.json（見「世界書條目」）
   lore/prose.json       文件代理整理的散文（224 條）加 IMP-5c 補的八個區條目；`reveal` 欄是揭露後條目的原文，這次不出

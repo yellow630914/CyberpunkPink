@@ -827,7 +827,7 @@ AI 不改任何數字，只透過 [AI_TASKS](../plan/AI_TASKS.md) 的任務與�
 
 ## 13. 生成用的素材
 
-這一節是 3.3 節、4.2 節與 4.3 節要抽的資料：名字池、外貌的詞庫、各區的職業與勢力權重。規則仍以第 3、4 節為準，這裡只放抽的東西。資料檔是 `data/rules/npc_gen.json` 的 `names`、`looks`、`districts` 三段。
+這一節是 3.3 節、4.2 節與 4.3 節要抽的資料：名字池、外貌的詞庫、各區的職業與勢力權重。規則仍以第 3、4 節為準，這裡只放抽的東西。資料由 `tools/import/npc_gen.py` 從這一節轉出（NPC-GEN-1）：13.2～13.6 是名字池 `name_pool`；13.1、13.8 與 [DISTRICTS](../world/DISTRICTS.md) 第 2 節的獸化態度、主場風格是每區一筆的 `npc_gen`；13.7、13.10、13.11 與 4.6 節的義體列是規則表 `npc_rule`（`data/rules/npc_rules.json`）的 `names`、`looks`、`cyber` 三段。欄位見 [DATA](DATA.md)「生成的素材」那一條。
 
 ### 13.1 名字：每區用哪一個池
 

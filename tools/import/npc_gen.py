@@ -174,9 +174,6 @@ def names_part(lines: list[str]) -> tuple[list[dict], dict]:
         e = {'id': pid, 'name': f'韓與其他（{ORIGIN_NAME[pid]}）', 'family': fams[pid]}
         e.update({k: v for k, v in by[pid].items() if v})
         e['order'] = 'family_first' if origin in ('韓', '越') else 'given_first'
-        if not e.get('given'):
-            # name_pool 的 given 必填：沒有中性名的來處，given 放女名與男名（中性名只是「不分男女的那一份」，見 name_pool.json）
-            pass
         pools.append(e)
     # 13.1：每區的權重
     s = section(lines, '### 13.1 名字：每區用哪一個池')
