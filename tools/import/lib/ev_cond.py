@@ -18,6 +18,7 @@ from typing import Any, Optional
 from . import schema
 from .ev_lang import LangError, norm, parse_loose, split_top
 from .ev_names import Names, ROOT
+from .style_ids import style_id
 
 PARAM_DIR = os.path.join(ROOT, 'engine', 'data', 'schemas', 'params', 'condition')
 COMPOSITE = ('all', 'any', 'not')
@@ -54,6 +55,9 @@ def _check_leaf(c: dict, names: Optional[Names]) -> None:
     if tb is None:
         raise CondError(f'條件種類「{kind}」不在 params/condition（引擎沒有這個條件）')
     props = tb.get('properties') or {}
+    for k in list(c):   # IMP-37：風格欄位只認 id；設計書的中文名在這裡換成 id（查不到的照原樣）
+        if k != 'kind' and (props.get(k, {}).get('x-cpp') or {}).get('ref') == 'style_tag':
+            c[k] = style_id(c[k])
     body = {k: v for k, v in c.items() if k != 'kind'}
     for k in body:
         if k not in props:

@@ -55,6 +55,7 @@ const PACK: ContentPack = {
       { id: 'shop_cash', type: 'st_cash', name: '現金雜貨', district: 'd_t', block: 'b_t', facility: 'F1' },
       { id: 'shop_both', type: 'st_both', name: '兩種錢的店', district: 'd_t' },
     ],
+    style_tag: [{ id: 'maid', name: '女僕' }, { id: 'idol', name: '偶像' }, { id: 'nurse', name: '護士' }],
     tendency_tag: [{ id: 'maid', name: '女僕', axis: 'costume' }, { id: 'idol', name: '偶像', axis: 'costume' }, { id: 'nurse', name: '護士', axis: 'costume' }, { id: 'tg_rel', name: '關係', axis: 'relation' }],
     job: [{
       id: 'job_t', name: '麵攤幫工', facility: 'b_t/F2', district: 'd_t', wage: 10, pay: 'cash',
@@ -93,7 +94,8 @@ describe('UI-STYLE-1 買要選風格的東西', () => {
     expect(ward.style_pick).toEqual({ count: 2 })
     expect(shelfOf(e, 't_bun')?.style_pick).toBeUndefined()
     expect(e.trade.styleChoices(swap.style_pick!)).toEqual([{ id: 'maid', name: '女僕' }, { id: 'idol', name: '偶像' }])
-    expect(e.trade.styleChoices(ward.style_pick!).map((c) => c.id).sort()).toEqual(['idol', 'maid', 'nurse'])
+    // 沒寫 from：引擎的風格表全部（規則包帶 23 筆，加上這個測試包的）
+    expect(e.trade.styleChoices(ward.style_pick!).map((c) => c.id)).toEqual(expect.arrayContaining(['idol', 'maid', 'nurse']))
   })
 
   it('同一樣東西選不同風格是兩列，同風格才合併；toCart 帶 styles', () => {

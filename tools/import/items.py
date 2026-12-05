@@ -29,6 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from lib import md, pack, part_attrs, pending, refs, schema  # noqa: E402
+from lib.style_ids import style_id  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/gear/ITEMS.md'
@@ -1082,7 +1083,7 @@ def do_skin(c: Ctx, row: Row) -> None:
     else:
         c.u('skin', sid, 'dict-miss', row.line, txt(b), '牌子不在牌子表裡（例：公司配發），brand 不寫')
     st = head(row.get('風格'))
-    e['style'] = 'custom' if st == '自選' else st
+    e['style'] = 'custom' if st == '自選' else style_id(st)   # IMP-37：只認 id
     sv = num(row.get('風格值'))
     if sv is not None:
         e['style_value'] = sv

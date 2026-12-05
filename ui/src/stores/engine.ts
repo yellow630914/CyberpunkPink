@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { BattleToken, BattleUnit, SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
 import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
+import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
 import { effectKinds as studioEffectKinds, paramIndex, type KindInfo } from '@engine/src'
@@ -1285,7 +1286,7 @@ export const useEngine = defineStore('engine', () => {
     part: (id) => game.k.content.get<PartEntry>('part', id),
     stackPart: (st) => stackPart(game.k.content, st),
     quickBlock: (id) => quickBlock(game.k, id),
-    styleName: (id) => nameIn('tendency_tag', id),
+    styleName: (id) => engineStyleName(game.k.content, id) ?? id,
     // 外套扣上時被蓋住的穿著格：引擎的 coveredSlots（M4 收尾修正批；介面不再自己從 styleOf 推）
     covered: () => {
       void state.value
@@ -1383,7 +1384,7 @@ export const useEngine = defineStore('engine', () => {
       const info = styleOf(game.k, game.state, pc)
       const stat = (id: string): number => game.k.stats.stat(game.state, pc, id)
       return {
-        exposure: stat('exposure'), styleValue: stat('style_value'), main: info.main, unified: info.unified, tags: info.tags, threat: info.threat,
+        exposure: stat('exposure'), styleValue: stat('style_value'), main: info.main, mainName: info.main ? (engineStyleName(game.k.content, info.main) ?? info.main) : null, unified: info.unified, tags: info.tags, threat: info.threat,
         load: stat(LOAD_STAT), cap: stat(CAP_STAT), over: gearOverweight(game.k, game.state, pc),
         unifiedMin: gearRules(game.k).unified_min, unifiedBonus: gearRules(game.k).unified_bonus,
       }
@@ -2131,11 +2132,10 @@ export const useEngine = defineStore('engine', () => {
       void state.value
       try { return routesHint(game.k, game.state, item) } catch { return null }
     },
-    /** 要選風格的東西（style_pick）可選的清單：from 有寫就照它，沒寫是內容裡全部的風格（傾向標籤的 costume 軸）；名字查內容 */
+    /** 要選風格的東西（style_pick）可選的清單：引擎的 styleChoices（from 有寫照它，沒寫是風格表全部；名字查不到退回 id） */
     styleChoices: (pick: { from?: readonly string[] }): Array<{ id: string; name: string }> => {
       void state.value
-      const ids = pick.from ?? (game.k.content.hasKind(TAG_KIND) ? game.k.content.list<TagEntry>(TAG_KIND).filter((t) => t.axis === 'costume').map((t) => t.id) : [])
-      return ids.map((id) => ({ id, name: nameIn('tendency_tag', id) }))
+      return engineStyleChoices(game.k.content, pick.from ? { from: [...pick.from] } : {}).map((r) => ({ id: r.id, name: r.name }))
     },
     checkout: (id: string, cart: Cart) => commitDrafts(() => tradeCheckout(game.k, game.state, id, cart), '結帳'),
     /** 進店時請外殼背景填一次今天的優惠（flavor_shop；不等它；AI 關著或這張表關掉不發請求）。填好之後狀態提交，shopView().deals 自己出現 */

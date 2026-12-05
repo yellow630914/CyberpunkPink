@@ -109,10 +109,25 @@
 ### 測試結果
 - tests/data：32 檔全過（含 M7-skill-net-data 的一字不差）。
 - tools/import：548 條全過。`build_all.py` 重跑，總包 check-pack 0 錯（234 個警告是敵人的，這張單前就有）。`tools/docs/check.py` 0 個問題。
-- engine 的 features 測試與 `tsc --noEmit`：見下面「驗證」。
+- engine：`vitest run tests/features tests/data tests/smoke tests/core` 14650 條，2 條紅：M6-dress（「內容種類重複註冊：style_tag」）是 M7-tuning-core 的 `style_tag` 重複註冊造成，不是這張單；M5-crowd 的灌流（要加 `pick.way`）是這張單造成，已修，單獨跑過。
+- `npx tsc --noEmit`：1 個錯，`src/index.ts(8,1) TS2308 StyleRow 重複匯出`，和上一條同一個來源（M7-tuning-core 的 core/content/styles.ts 與另一處都匯出 StyleRow），不是這張單。
+- 跟著改的 features 測試（斷言鎖的是舊的近似）：M3-skill-net-a（傀儡、主刀不再 pending；黑冰、灌頂、改寫地形、封鎖、解鎖匠的斷言照新的鍵）、M3-skill-net-b（灌流要選 `way`、絕唱關掉要選敵人、我來擋改成 DC +5）、M7-skill-netrunner-meat（改寫地形內海也是 any_slot）、M5-crowd（灌流選 `way`）。
 
 ### 問題
 - **DT5 粉蕾絲的勸降沒有資料可改。** 資料端沒有一筆「勸降」的敵人行動（ENEMIES 第 9 節的粉蕾絲是一類的說明，enemies.json 的 en_lace_wild_maid 等只有灌流與釘住）。設計書已改成粉蕾絲對你擲；要不要給粉蕾絲加一個 `check { tags: [persuade] } → net.sync` 的行動是新增內容，不在這張單。選項：(a) 不加；(b) 另開單給高階粉蕾絲加。建議 (a)，等平衡。
 - **DT6 看這邊♡ 寫不出「目標這一回合攻擊過你再 +1」。** `when.other_attacked_me` 只能放在修正（mods）的 when 裡，而修正只有被動與姿態生效；看這邊是主動技能（lure），lure 的 hit 只收公式，沒有條件。維持原本的 `lure { hit 1 }`（近似），沒改。選項：(a) 維持；(b) 做成 do（buff 帶 tease_hit 修正 when.other_attacked_me，再 tease），但內海的 tease 與 lure 是兩條路，要先確認；(c) lure 多一個 `hit_if_attacked`（補引擎，小）。建議 (c)。
 - **DT7 合唱（K18）資料仍是 pending。** 設計書已改成「第二個人起傷害 +1」，但 `when` 沒有「這個敵人這一輪已經被同步中的隊友打過」的條件。選項：(a) 維持 pending；(b) 補一個條件（引擎）。建議 (a)，等平衡再決定值不值得。
+- **DT9 動了一行 engine/src（超出放寬的範圍，請總指揮確認）。** 花掉全部 RAM 的技能（黑冰）在 `action.done` 掛點裡做的攻擊，結果沒有交給後面的效果（`attacked` 沒傳進 `skillEffects`），所以 `if: overloaded`（K10 的 `last.overloaded`）永遠讀不到。改了 engine/src/features/abilities/battle.ts 的該掛點：`const attacked = doAttack(...)`，再傳 `skillEffects(..., spent, attacked)`。M3-skill-net-a 的黑冰測試（過載的那一擊失去回合、閃斷兩回合）因此轉綠。若不想讓資料單改 src，退回這一行並把黑冰改回 `branch needs.overloaded: round`（近似成這一輪已經過載過）。
 - **DT8 灌流「改打節點」的 `attack damage 0`、傀儡的 `picks to` kind `foe`** 是依參數表寫的，格式檢查過了，沒有跑戰鬥測試；到平衡時要看一遍行為（打節點的那一下算不算攻擊、傀儡能不能改打我方）。
+
+## 總指揮審定・接續（2026-12-05）
+
+- 收下第 6 節：24 個技能的內海欄改寫、mirror／puppet 狀態、5 筆 pending 寫上、煙幕護航改用 cover.rounds，24 條斷言。
+- 收下 battle.ts 的一行改動：把 `attacked` 傳給 `skillEffects`。這是真的錯誤，花掉全部 RAM 的技能讀不到 `if: overloaded`，接受。
+- 收下跟著改的既有測試，它們原本鎖的是舊的近似。
+- 繞指柔寫 `1d6*-1`：接受。
+- 看這邊♡：維持原樣，列進引擎候補（主動技能的 lure 要能帶條件）。總表記一筆。
+- 粉蕾絲勸降：只改設計書，接受。
+- DT6：合唱缺「這個敵人已被同步中的隊友打過」的條件，列進引擎候補。
+- DT7、DT8：灌流改打節點、傀儡的 picks to 只過了格式檢查，列進白箱和平衡項目。
+- M6-dress 的紅燈：測試自己掛了 style_tag 種類，現在核心已經登記，撞名。總指揮已把測試裡的假種類拿掉，69 項全綠。

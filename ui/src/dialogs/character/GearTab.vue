@@ -185,7 +185,7 @@ function setCoat(coat: 'open' | 'closed') {
       <div class="kv"><span>護甲</span><b data-armor>{{ armor }}</b></div>
       <template v-if="look2">
         <div class="kv"><span>曝露度<Hint title="曝露度">別人看到的露出程度，0～3：看得到的那幾件衣服決定，外套扣上時上身算 0。</Hint></span><b data-exposure>{{ look2.exposure }}／3・{{ EXPOSURE_NAME[look2.exposure] ?? '' }}</b></div>
-        <div class="kv"><span>風格<Hint title="風格">看得到的每一件的風格值合計；看得到的有風格的衣物 {{ look2.unifiedMin }} 件以上都是同一種，風格值再 +{{ look2.unifiedBonus }}。</Hint></span><b data-style><template v-if="look2.main">{{ look2.main }}{{ look2.unified ? '・一致' : '・不一致' }}・風格值 {{ look2.styleValue }}</template><template v-else>沒有主要的風格・風格值 {{ look2.styleValue }}</template></b></div>
+        <div class="kv"><span>風格<Hint title="風格">看得到的每一件的風格值合計；看得到的有風格的衣物 {{ look2.unifiedMin }} 件以上都是同一種，風格值再 +{{ look2.unifiedBonus }}。</Hint></span><b data-style><template v-if="look2.main">{{ look2.mainName }}{{ look2.unified ? '・一致' : '・不一致' }}・風格值 {{ look2.styleValue }}</template><template v-else>沒有主要的風格・風格值 {{ look2.styleValue }}</template></b></div>
         <div class="kv"><span>重量<Hint title="重量">身上穿的、帶的、戴的與快取格的重量合計；超過上限就超重：迴避下降、潛行下降、換位多花行動點。</Hint></span><b data-weight :class="{ 'warn-t': look2.over }">{{ weightText(look2.load) }}／{{ weightText(look2.cap) }}<template v-if="look2.over">・超重</template></b></div>
       </template>
       <div class="kv"><span>藏匿量</span><b data-conceal>{{ conceal.capacity }}</b></div>

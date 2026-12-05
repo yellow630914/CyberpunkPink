@@ -599,7 +599,7 @@ describe('導流階與人氣：換成真的來源（channel 的 flow_tier、人�
     const dealt = (o: ArenaOpts): number => {
       const a = arena(setup([streamer([SP, ST('expose'), ST('flood')])], [lace('minion', { load: { now: 0, max: 200 }, armor: 0 })]), o)
       turnTo(a, 'a1')
-      doAct(a, 'a1', { action: ST('flood'), target: { unit: 'f1' } }, [15])
+      doAct(a, 'a1', { action: ST('flood'), target: { unit: 'f1' }, pick: { way: 'avatar' } }, [15])
       return a.f(1).load!.now
     }
     const none = dealt({})

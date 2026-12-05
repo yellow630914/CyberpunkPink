@@ -874,12 +874,12 @@ describe('M6 收尾修正批・乙：物品的擋（核心掛點 item.block）�
 
 describe('M6 收尾修正批・乙：條件 style 的說明句', () => {
   it('查得到風格名用名字；沒有風格表（現在）用通用句；都不露標籤 id', () => {
-    const STYLE_KIND: Feature = { id: 'style_kind', install(k) { k.content.defineKind({ kind: 'style_tag', owner: 'style_kind', validate: () => [] }) } }
+    // style_tag 現在由核心登記（M7-small-7／ADR 0063），不再自己掛種類
     const plain = rig()
     const text = plain.k.conditions.explain({ kind: 'style', tag: 'sakuramachi' } as never, ctxOf(plain))
     expect(text).toBe('要有合適風格的打扮')
     expect(text).not.toContain('sakuramachi')
-    const named = rig({ features: [STYLE_KIND], extra: [{ id: 'style_names', content: { style_tag: [{ id: 'sakuramachi', name: '櫻町' }] } as unknown as ContentPack['content'] }] })
+    const named = rig({ extra: [{ id: 'style_names', content: { style_tag: [{ id: 'sakuramachi', name: '櫻町' }] } as unknown as ContentPack['content'] }] })
     expect(named.k.conditions.explain({ kind: 'style', tag: 'sakuramachi' } as never, ctxOf(named))).toBe('要有「櫻町」的打扮')
     expect(named.k.conditions.explain({ kind: 'style', tag: 'unknown_tag' } as never, ctxOf(named))).toBe('要有合適風格的打扮')
     // 成立時不說話
