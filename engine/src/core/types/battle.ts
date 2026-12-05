@@ -125,6 +125,8 @@ export interface BattleUnitAi {
   floor: number
   /** 偏好的目標：weakest、netrunner、overloaded、leader、nearest、bridged */
   prefer?: string
+  /** 身上有這個標籤時偏好改成對應的值（M7-engine-followups-5，X7：換色的蕾絲照顏色）；照寫的順序，第一個對得上的算 */
+  prefer_by_tag?: Record<string, string>
   /** 打法：lethal 看生命，neural 看感載，capture 看感載並且優先制伏 */
   mode: 'lethal' | 'neural' | 'capture'
   /** 生命比例低於這個數字就想走 */

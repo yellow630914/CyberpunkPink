@@ -73,6 +73,16 @@ export function positionScore(view: BattleView, u: BattleUnit, slot: number): nu
  * 挑目標的權重（ENEMIES 4.1 節）＝（floor ＋ 仇恨 × focus）× 距離修正 × 遮蔽修正 × 偏好修正。
  * 仇恨是那個人這一場造成的傷害（每 10 點算 1）。最後乘上 ai_target_pct 的修正（候選人身上的加減百分點，−100 是不挑他）。
  */
+/**
+ * 這個單位現在偏好打誰（M7-engine-followups-5，X7）：身上有 ai.prefer_by_tag 的某個標籤就用那個（換色的蕾絲：lace:pink、lace:black 各一種），
+ * 都沒有用 ai.prefer。
+ */
+export function preferOf(u: Pick<BattleUnit, 'tags' | 'ai'>): string | undefined {
+  const by = u.ai?.prefer_by_tag
+  if (by) for (const [tag, v] of Object.entries(by)) if (u.tags.includes(tag)) return v
+  return u.ai?.prefer
+}
+
 export function targetWeight(view: BattleView, u: BattleUnit, t: BattleUnit, o: { ignorePct?: boolean } = {}): number {
   const ai = u.ai
   const w = wielded(u)
@@ -86,14 +96,15 @@ export function targetWeight(view: BattleView, u: BattleUnit, t: BattleUnit, o: 
   const cover = COVER_TARGET_MOD[view.coverOf(t)]!
   let prefer = 1
   const byLoad = ai?.mode === 'neural' || ai?.mode === 'capture'
-  if (ai?.prefer === 'weakest') {
+  const want = preferOf(u)
+  if (want === 'weakest') {
     const m = byLoad && t.load ? 1 - (t.layers * t.load.max + t.load.now) / ((t.layersMax + 1) * t.load.max) : t.hp ? t.hp.now / t.hp.max : 1
     prefer = 1 + 2 * (1 - Math.max(0, Math.min(1, m)))
-  } else if (ai?.prefer === 'overloaded') prefer = losingTurn(t) ? 3 : 1
-  else if (ai?.prefer === 'leader') prefer = t.actor && t.actor === view.state.pc ? 2 : 1
-  else if (ai?.prefer === 'nearest') prefer = unitsOf(view.battle, t.side).every((x) => distance(u, x) >= distance(u, t)) ? 2 : 1
+  } else if (want === 'overloaded') prefer = losingTurn(t) ? 3 : 1
+  else if (want === 'leader') prefer = t.actor && t.actor === view.state.pc ? 2 : 1
+  else if (want === 'nearest') prefer = unitsOf(view.battle, t.side).every((x) => distance(u, x) >= distance(u, t)) ? 2 : 1
   // 有義體的人依義體數 ×1～2（拆體客、改造師型）：沒有義體的是 ×1
-  else if (ai?.prefer === 'bridged') prefer = 1 + Math.min(1, Math.max(0, t.cyber ?? 0) * BRIDGED_PER_PIECE)
+  else if (want === 'bridged') prefer = 1 + Math.min(1, Math.max(0, t.cyber ?? 0) * BRIDGED_PER_PIECE)
   // ai_target_pct：候選人身上的加減（−100 就是不挑他）。ignorePct 是「當成沒有這個修正」（候選全部都是 0 的時候，見 aiStep）
   const pct = o.ignorePct ? 0 : view.mods('ai_target_pct', t, u).reduce((sum, p) => sum + p.value, 0)
   return Math.max(0, base * range * cover * prefer * Math.max(0, 1 + pct / 100))
