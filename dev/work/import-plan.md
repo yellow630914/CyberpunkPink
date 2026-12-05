@@ -408,6 +408,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：DOC-L-fields（文件代理；L1～L4、L6～L11 照使用者裁決）：FACTIONS 加「簡稱」欄、`district_mult` 拿掉舊港 0；SITES 16 加 `id` 欄（不帶前綴，沿用引擎）；COMMISSION_MAPS 單張模板補圖 id 與名稱、101 個入口補 `need`；COMMISSION_TEMPLATES 類型 id 改 `ct_type_poach`／`ct_type_entertain`，十九型補 `brief`（全待補）與 `branches`、連動補 `from`／`to`／`type`、詞條補 `effect`；DISTRICTS 1.2.1 交通改逐線欄位（站待街區）；ENEMY_ROSTER 30 個輿論對手補欄位（數字待平衡）；QUESTS 出身 id 改成規則表的 `pleasure`、`oldport`。check.py 0 個問題；待補清單、給架構師的 10 條與 R1～R7 見 [DOC-L-fields](DOC-L-fields.md)。下一步 cpp-data 重跑切片 A。
 - 2026-12-05：DOC-police-i11（文件代理）：FACTIONS 8 節補市警、鎮溺隊兩小節（J4）、I11 兩處小修；check.py 0 個問題。見 [DOC-police-i11](DOC-police-i11.md)。
 - 2026-12-05：IMP-10-ui-districts 完成（cpp-ui；I10 介面部分）：`ui/src` 的區 id 換成 `kabuki42`、`sakuramachi`、`glass_shore`、`rustbelt`（17 檔；`vue-tsc` 乾淨、相關 14 個測試檔 240 條過）；沒動 `engine.ts`。引擎資料的 `district_states.json` 等仍是舊 id，待轉換時對齊（[IMP-10-ui-districts](IMP-10-ui-districts.md)）。
 - 2026-12-05：IMP-11-engine-districts 完成（cpp-data；I10 引擎部分）：`engine/data` 14 個檔與 `tests/data` 2 檔的區 id 換成新 id（只換 id；`engine/src` 沒動）；`tsc` 乾淨、`check-pack @base` 0 錯、相關 tests 與 ui 示意測試過。存檔裡的 `location.district` 舊值需要遷移，已交架構師（[IMP-11-engine-districts](IMP-11-engine-districts.md)）。

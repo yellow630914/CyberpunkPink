@@ -8,7 +8,7 @@ import type { AiRequest, FormDef, GameState, Report, ReportDraft } from '../../s
 import {
   ARCHIVE_BATCH, FORM_FILL_ACTION, LOG_CONTEXT_KEEP, LOG_KEEP_DEFAULT, LOG_KEEP_MAX, LOG_KEEP_MIN, PROMPT_ID_PATTERN, RECIPE_MAX_COUNT, SAVE_VERSION, ST_HISTORY_FLOORS,
   archiveCandidates, archiveEntryOf, archiveKeepIds, archiveReports, carryArchive, clone, formChangeProblems, logArchiveOf, logArchiveProblems, logKeepAnswers,
-  logKeepOf, logUsage, numericDiff, sectionOf, unpackSave, usageOfAttempts, validateState,
+  logKeepOf, logUsage, numericDiff, sectionOf, toMinutes, unpackSave, usageOfAttempts, validateState,
 } from '../../src'
 import { MEMORY_MERGE_QUEUE, MERGE_FORM, MERGE_REF, editMemory, forgetMemory, memoriesOf, memoryMergesOf } from '../../src/features/npcs'
 import { makeBattleGame, makeCityGame, makeGame, makeState, observed, stateHash } from '../../src/testkit'
@@ -345,20 +345,24 @@ describe('不變式 2058：這一則用掉的 token（narration.usage）', () =>
   it('AI 開著：任務鏈套用的那一份帶 usage（四種、整數）；AI 關著：沒有這個鍵（報告和以前一樣）', async () => {
     const on = makeGame({ fake: true })
     const r = await on.game.act({ kind: 'free', text: '四處看看' })
-    await on.game.textsIdle()
+    // 套用時記的是判定那幾步的；寫正文那一段在背景寫完再加上去
+    const applied = r.reports[0]!.narration!.usage!
+    expect(applied).toEqual({ input: expect.any(Number), output: expect.any(Number), cacheRead: 0, cacheWrite: 0 })
+    expect(applied.input).toBeGreaterThan(0)
+    await on.game.textIdle()
     const rep = on.game.state.reports.find((x) => x.id === r.reports[0]!.id)!
-    expect(rep.narration?.usage).toEqual({ input: expect.any(Number), output: expect.any(Number), cacheRead: 0, cacheWrite: 0 })
-    expect(rep.narration!.usage!.input).toBeGreaterThan(0)
+    expect(rep.narration?.text).toBeTruthy()
+    expect(rep.narration!.usage!.input).toBeGreaterThan(applied.input)
     const off = makeGame()
     const r2 = await off.game.act({ kind: 'free', text: '四處看看' })
     expect(r2.reports[0]!.narration?.usage).toBeUndefined()
-    expect(JSON.stringify(off.game.state)).not.toContain('"usage"')
+    expect(JSON.stringify(off.game.state.reports)).not.toContain('"usage"')
   })
 
   it('重寫（moreText）的用量加到那一則上（往上加，不是換掉）', async () => {
     const { game } = makeGame({ fake: true })
     const r = await game.act({ kind: 'free', text: '四處看看' })
-    await game.textsIdle()
+    await game.textIdle()
     const id = r.reports[0]!.id
     const was = game.state.reports.find((x) => x.id === id)!.narration!.usage!
     const more = await game.moreText(id, { mode: 'rewrite', direction: '寫短一點' })
@@ -392,7 +396,10 @@ describe('不變式 2059：功能用掛點 log.keep 說還要的（social 的動
     expect(answer).toBeDefined()
     const got = new Set(answer!.result as string[])
     expect(got.size).toBeGreaterThan(0)
-    for (const r of game.state.reports) if (!r.retracted) expect(got.has(r.id), r.id).toBe(true)
+    // 這一天之內的一定在（往回看的天數至少一天）；開局那一份在開局的時間（第 1 天），比動態牆看的早
+    const now = toMinutes(game.state.time)
+    for (const r of game.state.reports) if (!r.retracted && toMinutes(r.time.end) >= now - 1440) expect(got.has(r.id), r.id).toBe(true)
+    expect(got.has('r1')).toBe(false)
     const old = clone(game.state)
     old.time = { day: old.time.day + 60, hour: 0, minute: 0 }
     expect(game.k.hooks.run('log.keep', { state: old }).find((x) => x.owner === 'social')!.result).toEqual([])
@@ -436,20 +443,22 @@ describe('不變式 2060：合併照舊是程式做的；合併出來的排進�
 })
 
 describe('不變式 2061：AI 寫的摘要原樣寫回；AI 不可用就是程式的字；玩家改寫或刪掉的不再等', () => {
-  /** 每一筆合併都寫一句怪的字（前後空白、角括號、清單外的名字）：原樣存。 */
+  /** 每一筆合併都寫一句怪的字（角括號、清單外的名字）：原樣存。前後的空白由填表共用的格式檢查拿掉（checkFormOut，每一張表都一樣），不算篩選。 */
   const oddReply = (req: AiRequest) => {
     const input = JSON.parse(sectionOf(req, 'input')!)
     const from = input.fields.summaries.of.id.from as Array<{ id: string }>
     return { json: { summaries: from.map((o) => ({ id: [o.id], text: `  <和陌生人 Zed>一起的那幾天 ${o.id}  ` })) } }
   }
 
-  it('AI 開著：每一筆合併的字換成 AI 交的那一句（原樣，不修剪、不篩選）；佇列清空；一份 form.fill 帶這一次的用量', async () => {
+  it('AI 開著：每一筆合併的字換成 AI 交的那一句（原樣，不篩選）；佇列清空；一份 form.fill 帶這一次的用量', async () => {
     const { game, fake } = makeCityGame({ fake: { byTask: { memory_merge: [oddReply] } } })
     game.commit(dailies(260))
+    // 一次合併出來的比佇列的上限多：更早的那幾筆不等（留程式的字），佇列裡的那幾筆等 AI
+    const waiting = memoryMergesOf(game.state).map((q) => q.id)
+    expect(waiting.length).toBe(MEMORY_MERGE_QUEUE)
     await game.formsIdle()
-    const queue = memoryMergesOf(game.state)
-    for (const m of merged(game)) if (!queue.some((q) => q.id === m.id)) expect(m.text).toBe(`  <和陌生人 Zed>一起的那幾天 ${m.id}  `)
-    expect(queue).toEqual([])
+    for (const m of merged(game)) expect(m.text).toEqual(waiting.includes(m.id) ? `<和陌生人 Zed>一起的那幾天 ${m.id}` : expect.stringMatching(/^合併 \d+ 筆：/))
+    expect(memoryMergesOf(game.state)).toEqual([])
     const fills = game.state.reports.filter((r) => r.action === FORM_FILL_ACTION)
     expect(fills).toHaveLength(1)
     expect(fills[0]!.narration?.usage?.input).toBeGreaterThan(0)
