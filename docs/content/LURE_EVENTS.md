@@ -1290,7 +1290,7 @@
 - **選項**：
   - 找路出去（街頭直覺 16）：成功 沒事；失敗 `time +2`、`sink +1`。
   - 等霧散：`time +2`、`sink +1`、`load −20`。
-  - 跟著霧走，躺進粉霧裡，讓霧裡的她壓上來，和她做愛：`sink +2`；`malware { id: mw_fairy_kiss, chance: 0.1, stage: 0 }`（妖精的吻，潛伏；id 暫定；原本「另擲 10%、來源暈」，來源寫不出，見 BQ18）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
+  - 跟著霧走，躺進粉霧裡，讓霧裡的她壓上來，和她做愛：`sink +2`；`malware { id: mw_fairy_kiss, chance: 0.1, stage: 0 }`（妖精的吻，潛伏；id 已有資料，DATA-2；原本「另擲 10%、來源暈」，來源寫不出，見 BQ18）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
 - **篩選**：`ai:暈`、`tendency:藥`。
 
 ### 營火邊畫的速寫（`wa_col_roam_newissue`）
@@ -1326,7 +1326,7 @@
 - **類型**：慾望；權重 2；重複間隔 10 天。
 - **開場**：露天溫泉的最深處水是溫的，水面下有東西輕輕擦過你的腳踝。好多手從水裡浮上來，只露出肩膀，說這池水就是她，你已經泡在她裡面了。
 - **選項**：
-  - 留下來，泡在水裡讓好多隻手同時愛撫你的全身，和她做愛：`sink +2`、`afterglow −1`。`malware { id: mw_fairy_kiss, chance: 0.1, stage: 0 }`（妖精的吻，潛伏；id 暫定；原本「另擲 10%、來源好多手」，見 BQ18）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]
+  - 留下來，泡在水裡讓好多隻手同時愛撫你的全身，和她做愛：`sink +2`、`afterglow −1`。`malware { id: mw_fairy_kiss, chance: 0.1, stage: 0 }`（妖精的吻，潛伏；id 已有資料，DATA-2；原本「另擲 10%、來源好多手」，見 BQ18）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]
   - 上岸（運動 13）：成功 沒事；失敗 `time +1`、`sink +1`。
   - 問她這池水通到哪裡：`sink +1`、`start_quest { quest: rg_hands }`。
 - **篩選**：`ai:好多手`、`tendency:觸手`。
@@ -1666,7 +1666,7 @@
 
 ### 不是你的那一句話（`wa_kiss_latent_first`）
 
-- **在哪、條件**：`daily`（通知，不擋行動）；`requires: all [ malware { id: mw_fairy_kiss, stage: 0 }, not flag { key: kiss_first_seen } ]`（第一次進入潛伏後的第一個早上；吻的 id 暫定，見 BQ18；「只出現一次」寫成每個選項都立旗標 `kiss_first_seen`）。
+- **在哪、條件**：`daily`（通知，不擋行動）；`requires: all [ malware { id: mw_fairy_kiss, stage: 0 }, not flag { key: kiss_first_seen } ]`（第一次進入潛伏後的第一個早上；吻的資料已有（DATA-2）；「只出現一次」寫成每個選項都立旗標 `kiss_first_seen`）。
 - **類型**：傳聞。
 - **開場**：你刷牙的時候，腦子裡有一句話不是你想的，語氣是 `$src` 的語氣。它說早安，然後就不說了。
 - **選項**：

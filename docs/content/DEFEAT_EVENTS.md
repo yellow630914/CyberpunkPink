@@ -50,7 +50,7 @@
 **第一段：審訊**。巡查問你替誰做事、隊上還有誰；鎮壓班的隊員站在你身後，電擊鞭垂在地上，偶爾閃一下粉色的光。
 
 - 「照實說。」`id: honest` 無檢定：`hostility hizakura −5`、`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`（第二段的「簽刑事契約」因此不出現，見該項的 `need`）。
-- 「編一套說詞。」`id: bluff` 表演 DC 16｜大成功：他信了，`hostility hizakura −3`，直接放人，加上「收下禮物」那一項的效果（`malware { pool: lure }`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`），`ends: true`（導演的段落只往前走，不能跳到指定選項，AUDIT-events E23 近似）；成功：他半信半疑，照常進第二段；失敗：（他說你需要一點時間想清楚，讓鎮壓班幫你「想」）；大失敗：同失敗，另 `hostility hizakura +5`。
+- 「編一套說詞。」`id: bluff` 表演 DC 16｜大成功：他信了，`hostility hizakura −3`，直接放人，加上「收下禮物」那一項的效果（`malware { id: mw_bug_flower }`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`），`ends: true`（導演的段落只往前走，不能跳到指定選項，AUDIT-events E23 近似）；成功：他半信半疑，照常進第二段；失敗：（他說你需要一點時間想清楚，讓鎮壓班幫你「想」）；大失敗：同失敗，另 `hostility hizakura +5`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「咬住不說，等外面的人來。」`id: hold` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、定力 DC 16｜成功：`flag rescue_window`，第二段多「劫囚」；失敗：一樣 `flag rescue_window`，但他們整夜輪流愛撫你，把你逼到邊緣又停手，一直拖到天亮。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal stall、circles [[$pc, $a, $b]]
@@ -59,7 +59,7 @@
 
 **第二段：處置**。天亮之前，一位穿深藍色西裝的警備局法務把三樣東西擺在桌上：一支裝在禮盒裡的針筒、一份刑事契約、一張罰單。
 
-- 「收下禮物，走人。」`id: gift` `malware { pool: lure }`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`。
+- 「收下禮物，走人。」`id: gift` `malware { id: mw_bug_flower }`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`。
 - 「簽刑事契約抵罪。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：order 是指令事件，簽約的效果是 contract_sign）、`flag bound_hizakura`、`hostility hizakura −10`。
 - 「付罰金。」`id: fine` `need: money { wallet: cred, min: 1300 }`、`show_locked: true`；`cred −1300`、`hostility hizakura +2`（原本「帳戶不夠時這一項變成簽契約」刪掉，簽約是上一個選項，AUDIT-events E24）。
 - 「劫囚。」`id: rescue` 需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility hizakura +5`（回到副本或街上：位置不變，不寫 move，原本的位置沒有街區 id 可指）；失敗：`owed $d mid`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。`flags: [no_fail]`（脫身時不算委託失敗：隊伍回到這個階段的開頭，生命與感載照現狀；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
@@ -104,7 +104,7 @@
 
 **第二段：處置**。問心結束後，劍靈使把一枚玉牌放在你的胸口，玉牌上浮著三行字：一件「槍靈的禮物」、一份測試員的刑事契約、一張罰單。
 
-- 「收下禮物。」`id: gift` `malware { pool: lure }`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move { block: b_crown_plaza }`。
+- 「收下禮物。」`id: gift` `malware { id: mw_bug_flower }`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move { block: b_crown_plaza }`。
 - 「簽測試員的契約。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
 - 「付罰金。」`id: fine` `cred −1300`、`hostility kunlun +2`。
 - 「劫囚。」`id: rescue` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility kunlun +5`；失敗：`owed $d mid`、`hostility kunlun +8`、`trace +20`（在副本裡）。`flags: [no_fail]`（脫身時不算委託失敗；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
@@ -147,7 +147,7 @@
 
 **第二段：上架或出貨**。檢查結束時，展示間的燈已經關了，技師拿著一張單子下來，說織女的法務明天才上班，你可以選今晚怎麼過。
 
-- 「收下織女的『保固晶片』。」`id: warranty` `malware { pool: lure }`、`time 10`、`move { block: b_sakuramachi_denki }`。
+- 「收下織女的『保固晶片』。」`id: warranty` `malware { id: mw_bug_flower }`、`time 10`、`move { block: b_sakuramachi_denki }`。
 - 「付損害賠償。」`id: pay` `cred −1000`、`hostility orihime +2`。
 - 「被轉交給崑崙。」`id: transfer` `need: not money { wallet: cred, min: 1000 }`：`chain df_arrest_kunlun`（從崑崙的第一段開始）。
 - 「劫囚。」`id: rescue` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、機械 DC 13（外面的人關掉輸送帶的電源）｜成功：`owed $d small`、`hostility orihime +3`；失敗：`owed $d mid`，人出來了，身上的展示服脫不掉，`condition 記號`（條碼環：被織女的掃描器認出，一天）。`flags: [no_fail]`（脫身時不算委託失敗；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
@@ -292,7 +292,7 @@
 
 **第三段：機房**。你在冠冕區夜鶯機房的一間小隔間醒來，身上還接著線，靜音者坐在對面，面罩上的音符一閃一閃。他說處置有三種，主任已經替你選好了一種，但你可以改。
 
-- 「接受夜鶯的『韌體更新』。」`id: update` `malware { pool: lure }`、`time 8`、`move { block: b_crown_plaza }`。
+- 「接受夜鶯的『韌體更新』。」`id: update` `malware { id: mw_bug_flower }`、`time 8`、`move { block: b_crown_plaza }`。
 - 「簽夜鶯的值班契約。」`id: contract` `contract_sign { holder: nightingale, type: work, days: 28 }`（管理級，四週；指令以「替機房值夜班、當蕾絲的測試對象」為主）、`flag bound_nightingale`、`hostility nightingale −10`。
 - 「付罰金。」`id: fine` `cred −1600`、`hostility nightingale +3`。
 - 「讓靜音者替你改處置。」`id: bargain` 誘惑 DC 16｜成功：他在紀錄上寫你自己斷線逃了，`hostility nightingale −3`，直接走；失敗：他照樣收，但處置不改。
@@ -1906,20 +1906,20 @@
 - **fails_commission**：true
 - **fallback**：`df_exposed_kaleido_stage_plain`：被綁在棚裡的椅子上，臉被打光、被直播二十分鐘，片段被剪成「邊緣行者落網」的節目片頭；豔名照加，公信力照扣。
 - **登場**：`$a` 直播導演（`en_kd_director`）；`$b` 演員・反派人設（`en_kd_villain`）；`$c`（default）棚內保全（`en_kd_studio_guard`，男性）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$c`：替身保全（`en_kd_double`，女性）；yuri：覆蓋 `$c`：替身保全（女性）。
-- **曝光的規則**：公信力的增減不在 EVENTS 2.4 節的清單裡，這裡寫成 `flag exposed_kaleido`，由媒體系統讀這個旗標扣公信力（−5；第二段「搶下片子」成功時 −2）。相關勢力（這一場委託的目標或雇主）的敵對值照 `hostility`。
+- **曝光的規則**：公信力的增減直接寫成 `credibility { key: _, amount: −5 }`（第二段「搶下片子」成功時 −2），不再經過旗標。相關勢力（這一場委託的目標或雇主）的敵對值照 `hostility`。
 
 ##### default
 
 **開場**：你在一座攝影棚的正中央醒來，三盞燈同時打在你身上，熱得睜不開眼睛；你坐在一張綁著皮帶的道具椅上，牆上的螢幕寫著「現在直播中」。直播導演站在鏡頭後面，單邊的全息眼鏡上開著十幾個畫面，她說收視正在往上爬。
 
 - **第一段：開播**。導演對耳麥說切近景，演員走進燈裡，披風一甩，對著鏡頭念出你的名字和你剛才做的事。
-  - 「對鏡頭演下去。」`id: act` 表演 DC 16。大成功：你接住她的台詞，整場變成你的戲；`fame 四十二番街 +5`、`footage { type: celebrity, title: '整場變成你的戲的直播' }`（你可以拿去用），公信力不扣，進第二段的「搶下片子」直接成功。成功：`fame 四十二番街 +4`、`flag exposed_kaleido`，進第二段。失敗：`fame 四十二番街 +3`、`flag exposed_kaleido`，進第二段。大失敗：你在鏡頭前說了不該說的話，另 `hostility kaleido +3`（原本是這一場委託的目標勢力，沒有占位的寫法，近似成萬華鏡，暫定）。
-  - 「低頭，不讓鏡頭拍到臉。」`id: head_down` 定力 DC 13。成功：`fame 四十二番街 +2`、`flag exposed_kaleido`，導演嘖了一聲，進第二段。失敗：棚內保全扳起你的下巴，`fame 四十二番街 +3`，進第二段。
-  - 「罵導演。」`id: curse` 威嚇 DC 16。成功：（這一段反而變成當晚的亮點）`fame 四十二番街 +4`、`flag exposed_kaleido`、`hostility kaleido +1`。失敗：同成功，導演另外剪了一段你被按回椅子的畫面。兩者都進第二段。
+  - 「對鏡頭演下去。」`id: act` 表演 DC 16。大成功：你接住她的台詞，整場變成你的戲；`fame 四十二番街 +5`、`footage { type: celebrity, title: '整場變成你的戲的直播' }`（你可以拿去用），公信力不扣，進第二段的「搶下片子」直接成功。成功：`fame 四十二番街 +4`、`credibility { key: _, amount: −5 }`，進第二段。失敗：`fame 四十二番街 +3`、`credibility { key: _, amount: −5 }`，進第二段。大失敗：你在鏡頭前說了不該說的話，另 `hostility kaleido +3`（原本是這一場委託的目標勢力，沒有占位的寫法，近似成萬華鏡，暫定）。
+  - 「低頭，不讓鏡頭拍到臉。」`id: head_down` 定力 DC 13。成功：`fame 四十二番街 +2`、`credibility { key: _, amount: −5 }`，導演嘖了一聲，進第二段。失敗：棚內保全扳起你的下巴，`fame 四十二番街 +3`，進第二段。
+  - 「罵導演。」`id: curse` 威嚇 DC 16。成功：（這一段反而變成當晚的亮點）`fame 四十二番街 +4`、`credibility { key: _, amount: −5 }`、`hostility kaleido +1`。失敗：同成功，導演另外剪了一段你被按回椅子的畫面。兩者都進第二段。
 - **第二段：加戲**。導演看著收視的數字，說還差一點；她叫保全解開你一隻手的皮帶，演員把麥克風貼在你的嘴邊，說最後一場戲觀眾想看的是什麼，你自己也知道。
-  - 「演完最後一場，在直播鏡頭前被演員與在場的人輪流做愛。」`id: finale` 效果：`fame 四十二番街 +5`、`flag exposed_kaleido`、`tendency 暴露 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: footage, circles: [[$pc, $b, $c]] }`（場景全程在直播，觀眾的留言由 AI 寫進敘事）。
+  - 「演完最後一場，在直播鏡頭前被演員與在場的人輪流做愛。」`id: finale` 效果：`fame 四十二番街 +5`、`credibility { key: _, amount: −5 }`、`tendency 暴露 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: footage, circles: [[$pc, $b, $c]] }`（場景全程在直播，觀眾的留言由 AI 寫進敘事）。
   - 「搶下導演的平板，切掉直播。」`id: grab` 介面 DC 19。大成功：直播斷了，你帶著平板裡的原檔走，`footage { type: scandal, title: '導演平板裡的直播原檔' }`、`hostility kaleido +3`、`credibility { key: _, amount: −2 }`（公信力只扣 2）。成功：直播斷了，`hostility kaleido +2`、`credibility { key: _, amount: −2 }`（公信力只扣 2），`move { block: b_kabuki42_upper }`。失敗：保全按住你，導演說這一段收視最好，效果同「演完最後一場」。
-  - 「跟導演談分成。」`id: split` 交涉 DC 16。成功：她說你有做這一行的料，片子照播，你拿三成，`cash +1200`、`fame 四十二番街 +4`、`flag exposed_kaleido`、`roster_add $a`；`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $b]] }`。失敗：她說分成要看你值多少，效果同「演完最後一場」。
+  - 「跟導演談分成。」`id: split` 交涉 DC 16。成功：她說你有做這一行的料，片子照播，你拿三成，`cash +1200`、`fame 四十二番街 +4`、`credibility { key: _, amount: −5 }`、`roster_add $a`；`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $b]] }`。失敗：她說分成要看你值多少，效果同「演完最後一場」。
 
 ##### masc
 
@@ -1948,16 +1948,16 @@
 - **fails_commission**：true
 - **fallback**：`df_exposed_guard_corps_plain`：被綁在透明盾後面拍照，照片貼在粉絲板上，標題是「攻擊推的人」；豔名照加，公信力照扣，偶像東家的敵對值上升。
 - **登場**：`$a` 親衛隊長（`en_grd_captain`，女性）；`$b` 公司親衛隊員（`en_grd_corps`，男性，兩到三位）；`$c`（yuri）應援指揮（`en_grd_caller`）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：女性的隊員、新增 `$c`：應援指揮；yuri：新增 `$c`：應援指揮。
-- **曝光的規則**：同 `df_exposed_kaleido_stage`，旗標是 `flag exposed_guard`（公信力 −4）；`hostility （偶像的東家） +2`。
+- **曝光的規則**：同 `df_exposed_kaleido_stage`，直接寫 `credibility { key: _, amount: −4 }`；`hostility （偶像的東家） +2`。
 
 ##### default
 
 **開場**：你在櫻町劇場的地下停車場醒來，手腕被束帶綁在一面印著偶像照片的透明盾上，盾牌立在一根柱子前面。親衛隊長拿著平板走過來，說粉絲板上已經有三千人在等你的照片。
 
 - **第一段：拍照**。隊員們舉著終端機排成半圈，閃光燈一下一下地亮。
-  - 「轉過頭不讓他們拍。」`id: turn` 定力 DC 13。成功：拍到的都是後腦勺，`fame 櫻町 +1`、`flag exposed_guard`，進第二段。失敗：`fame 櫻町 +3`、`flag exposed_guard`，進第二段。
-  - 「說你是被雇來的，報出雇主。」`id: employer` 交涉 DC 13。成功：隊長把照片換成了雇主的名字，`flag exposed_guard` 不立、`hostility guard +3`（原本是雇主的勢力，沒有占位的寫法，近似成這一筆的親衛隊勢力，暫定）、`rep −2`（不問是誰的行規），事件結束。失敗：她說名字她會查，照片照發，進第二段。
-  - 「對著鏡頭笑。」`id: smile` 表演 DC 16。成功：照片在粉絲板上變成一個梗，`fame 櫻町 +4`、`flag exposed_guard`、`credibility { key: _, amount: 2 }`（公信力只扣 2：旗標原本扣 4，這裡補回 2）。失敗：`fame 櫻町 +3`、`flag exposed_guard`。兩者都進第二段。
+  - 「轉過頭不讓他們拍。」`id: turn` 定力 DC 13。成功：拍到的都是後腦勺，`fame 櫻町 +1`、`credibility { key: _, amount: −4 }`，進第二段。失敗：`fame 櫻町 +3`、`credibility { key: _, amount: −4 }`，進第二段。
+  - 「說你是被雇來的，報出雇主。」`id: employer` 交涉 DC 13。成功：隊長把照片換成了雇主的名字，（公信力不扣）、`hostility guard +3`（原本是雇主的勢力，沒有占位的寫法，近似成這一筆的親衛隊勢力，暫定）、`rep −2`（不問是誰的行規），事件結束。失敗：她說名字她會查，照片照發，進第二段。
+  - 「對著鏡頭笑。」`id: smile` 表演 DC 16。成功：照片在粉絲板上變成一個梗，`fame 櫻町 +4`、`credibility { key: _, amount: −2 }`（公信力只扣 2）。失敗：`fame 櫻町 +3`、`credibility { key: _, amount: −4 }`。兩者都進第二段。
 - **第二段：會員限定**。隊長說公開版已經發了，會員限定版要更好的照片；隊員們把盾牌放平，把你按在上面，偶像的笑臉就在你的臉旁邊。
   - 「讓他們拍，被隊員按在透明盾上插入。」`id: shoot` 效果：`fame 櫻町 +4`、`tendency 暴露 +1`、`flag guard_photos`（影像在他們手上，不會給你）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: footage, circles: [[$pc, $b]] }`
   - 「跟隊長說會員版你自己拍給她。」`id: captain` 誘惑 DC 16。成功：她把隊員趕去巡場，只留下平板，`affinity $a +3`；`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a]] }`。失敗：她說好啊，大家一起看你拍，效果同「讓他們拍」，`circles`：`[[$pc, $a, $b]]`。
@@ -1991,20 +1991,20 @@
 - **fallback**：`df_exposed_paparazzi_plain`：狗仔拿著照片開價；付錢買下記憶卡，或照片照發。
 - **登場**：`$a` 狗仔（`en_kd_paparazzi`，男性）；`$b`（masc、yuri）萬華鏡的女記者，II 級的街坊，帶著一台無人機。 **版本 cast**（ADR 0056 §1.1）：masc：新增 `$b`：萬華鏡的女記者（II 級的街坊，帶無人機）；`$a` 不用；yuri：新增 `$b`：萬華鏡的女記者；`$a` 不用。
 - 這一筆沒有非自願的分支，`pc_unwilling` 關掉時照樣出現。
-- **曝光的規則**：同 `df_exposed_kaleido_stage`，旗標是 `flag exposed_paparazzi`（公信力 −3）。
+- **曝光的規則**：同 `df_exposed_kaleido_stage`，直接寫 `credibility { key: _, amount: −3 }`。
 
 ##### default
 
 **開場**：你在一條後巷的垃圾箱旁邊醒來，打倒你的人已經走了，只剩狗仔蹲在你面前換底片，三台相機在他的脖子上晃。他把一張剛印出來的照片舉到你眼前，問你想不想談談。
 
 - **第一段：開價**。照片裡是你倒在地上的樣子，衣服被扯開了一半。
-  - 「買下記憶卡。」`id: buy` need：現金 600。效果：`cash −600`、`flag exposed_paparazzi` 不立；事件結束。
-  - 「搶過來。」`id: snatch` 格鬥 DC 13。成功：那張卡在你手上，`hostility kaleido +1`。失敗：他跑了，照片照發，`fame 四十二番街 +3`、`flag exposed_paparazzi`；事件結束。
+  - 「買下記憶卡。」`id: buy` need：現金 600。效果：`cash −600`、公信力不扣；事件結束。
+  - 「搶過來。」`id: snatch` 格鬥 DC 13。成功：那張卡在你手上，`hostility kaleido +1`。失敗：他跑了，照片照發，`fame 四十二番街 +3`、`credibility { key: _, amount: −3 }`；事件結束。
   - 「問他能不能不收錢，用拍一組照片換。」`id: ask` 效果：進第二段。
 - **第二段：獨家**。狗仔說萬華鏡要的是故事，一張倒在地上的照片不值錢，一組你自己擺的照片值錢多了；拍完了，那張倒地的照片他當著你的面刪掉。
-  - 「讓他拍一組，擺出露骨的姿勢被他拍下來。」`id: shoot` 效果：`fame 四十二番街 +3`、`cash +300`、`footage { type: intimate, title: '狗仔替你拍的一組照片' }`（給你一份）、`flag exposed_paparazzi`（公信力只扣 1）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a]] }`
+  - 「讓他拍一組，擺出露骨的姿勢被他拍下來。」`id: shoot` 效果：`fame 四十二番街 +3`、`cash +300`、`footage { type: intimate, title: '狗仔替你拍的一組照片' }`（給你一份）、`credibility { key: _, amount: −1 }`（公信力只扣 1）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a]] }`
   - 「拍可以，你要看他的帶子。」`id: tape` 調查 DC 16。成功：你在他的相機裡找到一張他不該有的照片，`flag paparazzi_leverage`（之後可以用來壓他，或賣給相關的勢力）；他只好刪掉你的照片。失敗：他把相機收得更緊，進第三段（AUDIT-quests Q18）。
-  - 「說你不拍，照片隨他。」`id: refuse` 效果：`fame 四十二番街 +2`、`flag exposed_paparazzi`。
+  - 「說你不拍，照片隨他。」`id: refuse` 效果：`fame 四十二番街 +2`、`credibility { key: _, amount: −3 }`。
 - **第三段：再談一次**（只在「拍可以，你要看他的帶子」失敗時進來）。他把相機抱在懷裡，說那就照他的價。
   - 「讓他拍一組，擺出露骨的姿勢被他拍下來。」`id: shoot3` （同第二段的第一個選項，照抄。）
   - 「說你不拍，照片隨他。」`id: refuse3` （同第二段的第三個選項，照抄。）
@@ -2648,9 +2648,9 @@
 - **第一段：接上**。聖堂的潛網者跪在你身邊，捧著她的甲板，說你在外面太吵了，在這裡可以安靜下來。
   - 「放下防備，聽線那頭的聲音。」`id: listen` 效果：`sink +5`、`load +10`，（你聽見一段不是自己的記憶）`memory 聖堂的聲音`，進第二段。
   - 「抵抗。」`id: resist` 定力 DC 19。大成功：`sink +2`，你在線上看到了聖堂甲板的位置，`flag chapel_deck_location`，進第二段。成功：`sink +3`，進第二段。失敗：`sink +5`、`load +15`，進第二段。
-  - 「拔線。」`id: unplug` 介面 DC 16。成功：線斷了，你在信徒們的嘆息聲中站起來，`sink +2`、`hostility whisper +2`、`move { block: b_under_sanctum_front }`，事件結束。失敗：`sink +5`、拔到一半，舊網裡的東西沿著線湧上來，`malware { pool: lure, chance: 0.3 }`（擲妖精的吻：30%，大失敗 60%，大失敗的 60% 沒有分開寫；惡意韌體目錄沒有妖精的吻，近似成誘餌池，暫定），`load +12`，進第二段。
+  - 「拔線。」`id: unplug` 介面 DC 16。成功：線斷了，你在信徒們的嘆息聲中站起來，`sink +2`、`hostility whisper +2`、`move { block: b_under_sanctum_front }`，事件結束。失敗：`sink +5`、拔到一半，舊網裡的東西沿著線湧上來，`malware { id: mw_fairy_kiss, chance: 0.3, stage: 0 }`（擲妖精的吻：30%，大失敗 60%，大失敗的 60% 沒有分開寫；潛伏期），`load +12`，進第二段。
 - **第二段：大家**。線那頭的呼吸聲越來越近，跪在你兩邊的信徒靠過來，把手放在你的身上；潛網者說在舊網裡大家是一起的，你感覺到的他們也感覺得到。
-  - 「融進去，在舊網裡被信徒們從四面用手與口愛撫並插入，感載相連。」`id: merge` 效果：`malware { pool: lure, chance: 0.3 }`（擲妖精的吻）、`tendency 群與融合`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`（場景發生在舊網裡，所有人的感載相連）。
+  - 「融進去，在舊網裡被信徒們從四面用手與口愛撫並插入，感載相連。」`id: merge` 效果：`malware { id: mw_fairy_kiss, chance: 0.3, stage: 0 }`（擲妖精的吻；潛伏期）、`tendency 群與融合`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`（場景發生在舊網裡，所有人的感載相連）。
   - 「只聽，不碰。」`id: only_listen` 定力 DC 16。成功：你在線上待到天亮，`sink +1`，`move { block: b_under_sanctum_front }`。失敗：效果同「融進去」。
   - 「找出線那頭的人。」`id: find` 介面 DC 19。成功：你在舊網裡看見引渡人的化身，她對你點頭，說你下次可以自己來，`flag whisper_ferryman_met`、`move { block: b_under_sanctum_front }`。失敗：你被她牽住了手，效果同「融進去」，`circles`：`[[$pc, $c, $b]]`。
 
@@ -2688,10 +2688,10 @@
 
 - **第一段：上船**。引渡人說舊網那邊有很多人在等你，他們想認識你。
   - 「讓她帶你過去。」`id: cross` 效果：`sink +5`、`load +8`，進第二段。
-  - 「斷線。」`id: disconnect` 介面 DC 19（暗礁的深處，DC 已經 +2）。成功：你在上船前斷開，`sink +2`，身體在原地醒來，頭痛了四小時，事件結束。失敗：`sink +5`、閃斷了一下又被拉回來，`malware { pool: lure, chance: 0.3 }`（擲妖精的吻；惡意韌體目錄沒有妖精的吻，近似成誘餌池，暫定），進第二段。
+  - 「斷線。」`id: disconnect` 介面 DC 19（暗礁的深處，DC 已經 +2）。成功：你在上船前斷開，`sink +2`，身體在原地醒來，頭痛了四小時，事件結束。失敗：`sink +5`、閃斷了一下又被拉回來，`malware { id: mw_fairy_kiss, chance: 0.3, stage: 0 }`（擲妖精的吻；潛伏期），進第二段。
   - 「問她要帶你去哪裡。」`id: ask` 調查 DC 13。成功：`sink +5`、她說去大潮崩以前的網，那裡有你會想見的人，`flag old_net_hint`。失敗：`sink +5`、她只是哼歌。兩者都進第二段。
 - **第二段：對岸**。船停在一片沒有邊的光裡，信徒的化身從四面八方伸出手來，有的多長了幾隻，輕輕纏住你的化身；引渡人把你放下，說這裡沒有人會傷害你。
-  - 「讓她們纏住你的化身，被多隻手輪流愛撫並插入。」`id: wrap` 效果：`malware { pool: lure, chance: 0.3 }`（擲妖精的吻）、`tendency 觸手`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b, $c]] }`
+  - 「讓她們纏住你的化身，被多隻手輪流愛撫並插入。」`id: wrap` 效果：`malware { id: mw_fairy_kiss, chance: 0.3, stage: 0 }`（擲妖精的吻；潛伏期）、`tendency 觸手`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b, $c]] }`
   - 「只讓引渡人碰你，被她用手與口愛撫並插入。」`id: ferryman` 誘惑 DC 16。成功：她把其他人揮開，`affinity $a +3`、`tendency 溺愛 +1`；`adult_scene`：`{ when: success, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`。失敗：效果同「讓她們纏住」。
   - 「等隊友。」`id: team` `need: flag rescue_window`、定力 DC 16｜成功：隊友在現實拔掉你的線，`sink +3`，事件結束。失敗：效果同「讓她們纏住」。
 

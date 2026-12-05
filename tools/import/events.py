@@ -723,6 +723,8 @@ def main(argv=None) -> int:
     if os.path.exists(base_path):
         b = pack.read_pack(base_path)
         content = dict(b['content'])
+        if os.path.exists(os.path.join(a.out, 'malware.json')):   # DATA-2：事件裡的 malware { id }（發情蠕蟲、妖精的吻、竊聽花）要查得到；out/malware.json 由 malware.py 產生
+            content['malware'] = pack.read_kind(a.out, 'malware')[0]
         content['event'] = r['entries'] + [e for e in r['legacy'] if e['id'] not in {x['id'] for x in r['entries']}]   # BN11：IMP-19 的四件並進來
         q = pack.new_pack('base', '基本世界（切片 A＋世界書＋切片 B' + ('＋切片 C' if with_c else '') + '＋事件）', 1, 'base', content, adult=True)
         pack.write_pack(os.path.join(a.out, 'slice-events.pack.json'), q)

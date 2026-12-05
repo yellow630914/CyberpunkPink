@@ -1,0 +1,33 @@
+{
+ "_meta": {
+  "name": "藥的 drug 欄位（ITEMS 4.2 節）：物品 id → drug",
+  "tool": "tools/import/items.py（do_item 在類別 drug 時讀這裡）",
+  "ticket": "DATA-2（DOC-EV8 Q15，總指揮審定 2026-12-05）",
+  "note": "欄位格式照引擎 features/drugs/model.ts 的 DrugDef（duration、effects、side、addiction）；寫法與 engine/src/testkit/drugCatalog.ts 的示意資料一致，數字都抄 ITEMS 4.2 節的表。這一張只指派催情劑（蜜）；其他藥還沒有 drug 欄位，要補另開單。表上寫不出來的部分列在 gaps，不猜。",
+  "sources": {
+   "drug_honey": "ITEMS 4.2 節表列「催情劑（蜜）」：效果「慾求 +20」；持續「2 小時」＝duration.minutes 120；副作用「受到的感載 ×1.25」＝side mod load_taken_pct +25；成癮「10；慾求 +15、自然消退 −1（5 天）」＝per_dose 10、withdrawal 5 天、效果 stat bridge_craving +15 與自然消退 −1（現實 mod decay −1 layer meat、內海 stat net_load_decay −1，兩邊都寫，同 ADR 0019 P65 的靜水寫法）。「慾求」＝屬性 stat bridge_craving（引擎的名字，照 testkit）"
+  }
+ },
+ "entries": {
+  "drug_honey": {
+   "drug": {
+    "duration": {"minutes": 120},
+    "effects": [{"stat": "bridge_craving", "amount": 20}],
+    "side": [{"mod": "load_taken_pct", "amount": 25}],
+    "addiction": {
+     "per_dose": 10,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {"stat": "bridge_craving", "amount": 15},
+       {"mod": "decay", "amount": -1, "layer": "meat"},
+       {"stat": "net_load_decay", "amount": -1}
+      ]
+     }
+    }
+   },
+   "basis": "drug_honey",
+   "gaps": ["副作用「感載的自然消退減半」：引擎的消退只能加減點數，沒有「減半」，沒有寫（DRUG_GAPS 同）"]
+  }
+ }
+}

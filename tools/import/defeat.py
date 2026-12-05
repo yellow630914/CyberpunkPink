@@ -744,6 +744,8 @@ def main(argv=None) -> int:
         for name, ents in (('slice-defeat.pack.json', r['entries']),) + ((('slice-defeat.all.pack.json', r['entries'] + [h['entry'] for h in r['held'] if 'entry' in h]),) if a.include_held else ()):
             content = dict(b['content'])
             content['defeat_event'] = ents
+            if os.path.exists(os.path.join(a.out, 'malware.json')):   # DATA-2：戰敗事件的 malware { id: mw_bug_flower } 要查得到
+                content['malware'] = pack.read_kind(a.out, 'malware')[0]
             q = pack.new_pack('base', '基本世界（切片 A＋世界書＋切片 B＋戰敗事件）', 1, 'base', content, adult=True)
             pack.write_pack(os.path.join(a.out, name), q)
     print(f'defeat_event：{len(r["entries"])} 件進包；暫不進包 {len(r["held"])} 件；unresolved {len(r["unresolved"])} 條 → {a.out}')

@@ -13,7 +13,7 @@ import { characterFeature } from '../../src/features/character'
 import { combatFeature } from '../../src/features/combat'
 import { contractFeature, contractOf, resistPlan } from '../../src/features/contract'
 import { deckFeature } from '../../src/features/deck'
-import { carryTags } from '../../src/features/deck/lend'
+import { carryTags, lendDraft } from '../../src/features/deck/lend'
 import { chooseOption, eventView, fillNames, openEventOf, roleAttrs, tokenNames } from '../../src/features/director'
 import { accept, fixerFeature, go, jobOf, readFixer } from '../../src/features/fixer'
 import type { Offer } from '../../src/features/fixer'
@@ -38,8 +38,9 @@ type Rec = Record<string, any>
 const MAP = {
   id: 'm_tstreet', kind: 'street', size: [6, 3],
   sheets: [{
-    id: 'street', name: '街', size: [6, 3], layout: ['#F.F.#', 'E....E', '######'],
+    id: 'street', name: '街', size: [6, 3], layout: ['#F.F.#', 'E.12.E', '######'],
     cells: [{ id: 'F1', at: [1, 0], mark: 'F', name: '一號' }, { id: 'F2', at: [3, 0], mark: 'F', name: '二號' }, { id: 'E1', at: [0, 1], mark: 'E', name: '西口' }, { id: 'E2', at: [5, 1], mark: 'E', name: '東口' }],
+    spots: [{ id: '!1', at: [2, 1], cover: 'sparse' }, { id: '!2', at: [3, 1], cover: 'dense' }],
   }],
 }
 
@@ -200,7 +201,7 @@ describe('不變式 2609：掛點 audience、條件 watched、檢定標籤 watch
 })
 
 describe('不變式 2610：聚光的寫法——被注視 +2、觀眾越多越高、最多 +4，不疊；沒人看定力 −2（E2、E3；DD-6 甲）', () => {
-  it('三筆 check.tags 的被動效果：沒人看 0、級距 0 是 +2、1 是 +3、2 是 +4；cons 的定力 −2 只在沒人看時算', () => {
+  it('三筆 check.tags 的被動效果：沒人看 0、級距 0 是 +2、1 是 +3、2 是 +4（任何檢定）；cons 的定力 −2 只在沒人看時算', () => {
     const g = tg()
     fx(g, [{ kind: 'tuning', id: 'tn_spot' }])
     const perform = () => sum(partsLabelled(g, '聚光', { attr: 'charm', skill: 'perform' }))
@@ -211,7 +212,8 @@ describe('不變式 2610：聚光的寫法——被注視 +2、觀眾越多越�
     for (const [tier, want] of [[0, 2], [1, 3], [2, 4]] as const) {
       AUD.tier = tier
       expect(perform(), `級距 ${tier}`).toBe(want)
-      expect(composure()).toBe(0)
+      // 被注視時「檢定 +2」不分基本功：定力也吃得到，cons 的 −2 不算
+      expect(composure()).toBe(want)
     }
     AUD.tier = undefined
   })
@@ -343,21 +345,26 @@ describe('不變式 2613：只對某一個人的數值 assist_vs.<人>、docilit
   })
 
   it('事件的檢定（roller best）：協力的加值照 assistFrom（小白帶著指定主角的忠犬：+4）', () => {
-    const g = full((c) => {
+    const make = () => full((c) => {
       c.event_scope = [{ id: 'sc_tune_t', name: '測', triggers: { home: 0 }, roller: 'best' }]
-      c.event = [{ id: 'ev_tune_assist', name: '談', scope: 'sc_tune_t', triggers: ['home'], text: '談一談。', options: [{ id: 'talk', text: '談。', check: ['negotiate', 12], outcomes: { success: [], failure: [] } }] }]
+      c.event = [{ id: 'ev_tune_assist', name: '談', scope: 'sc_tune_t', triggers: ['home'], text: '談一談。', options: [{ id: 'talk', text: '談。', check: ['negotiate', 12], outcomes: { success: [], fail: [] } }] }]
     })
-    g.launch('event', { event: 'ev_tune_assist' }, { by: 'test', ref: 'x' })
-    const before = eventView(g.k, g.state)!.options[0]!.check!
+    const plain = make()
+    plain.launch('event', { event: 'ev_tune_assist' }, { by: 'test', ref: 'x' })
+    const before = eventView(plain.k, plain.state)!.options[0]!.check!
     expect(before).toMatchObject({ roller: 'pc', assist: true })
+    const g = make()
     fx(g, [{ kind: 'tuning', id: 'tn_dog', target: 'pc' }], 'npc_buddy')
+    g.launch('event', { event: 'ev_tune_assist' }, { by: 'test', ref: 'x' })
     const after = eventView(g.k, g.state)!.options[0]!.check!
+    expect(after).toMatchObject({ roller: 'pc', assist: true })
     expect(after.bonus - before.bonus).toBe(2)
   })
 
   it('契約的抗拒：馴化加上對持約人的 docility_vs；開場的主動權看兩邊對彼此的馴化', () => {
     const g = makeGame({
-      features: [characterFeature, lewdFeature, contractFeature, tuningFeature], content: [TPACK((c) => { c.faction = [{ id: 'eden_t', name: '伊甸', short: '伊甸', class: 'corp' }] })], seed: 7,
+      features: [characterFeature, lewdFeature, contractFeature, tuningFeature],
+      content: [{ id: 'tune_contract_t', content: { faction: [{ id: 'eden_t', name: '伊甸', short: '伊甸', class: 'corp' }], tuning: structuredClone(TUNINGS) } as unknown as ContentPack['content'] }], seed: 7,
       pc: { hp: 40, ext: { bridge: { ...BRIDGE } } }, actors: [makeActor({ id: 'npc_white', name: '白衣', role: 'npc', ext: { bridge: { ...BRIDGE } } })],
       patch: { time: { day: 3, hour: 10, minute: 0 }, money: { cred: 20000, cash: 1000 } },
     }).game
@@ -479,6 +486,30 @@ describe('不變式 2618：情境標籤 carry、mech 與條件 ally_near（E10�
     // 借出的判斷看 deck 的 lentOf：沒有甲板就不成立
     g.state.actors.pc!.ext.deck = { lend: { to: 'npc_buddy', ids: ['x'] } }
     expect(carryTags(g.k, g.state, 'pc', { attr: 'tech', tags: [NET_TAG] })).toEqual([])
+  })
+
+  it('carry 正面：主角把構裝借給小葵之後，兩人在內海的檢定都帶 carry（late 提供者，k.stats.checkTags 看得到）；不在內海、旁人不帶', () => {
+    const DECK_PACK = {
+      id: 'tune_deck',
+      content: {
+        skill: [{ id: 'interface', name: '介面', attr: 'intellect', desc: '介面。' }],
+        deck: [{ id: 'dk_ii', name: '二號甲板', desc: '甲板。', grade: 2, slots: 4, firewall: 12, legal: 'free', ram: { max: 3, regen: 1 } }],
+        construct: [{ id: 'cs_g1', class: 'defense', name: '守一', grade: 1, legal: 'free', guard: 1 }],
+      },
+    } as unknown as ContentPack
+    const m1 = makeActor({ id: 'm1', name: '小葵', role: 'companion' } as never)
+    const other = makeActor({ id: 'm2', name: '旁人', role: 'companion' } as never)
+    const g = makeGame({
+      features: [characterFeature, deckFeature, TEST_NET_COMBAT], content: [DECK_PACK], actors: [m1, other],
+      pc: { ext: { deck: { uid: 'D1', slots: ['cs_g1'] } } } as never, patch: { inventory: [{ id: 'dk_ii', qty: 1, data: { uid: 'D1' } }, { id: 'cs_g1', qty: 1 }] as never },
+    }).game
+    expect(g.k.stats.checkTags(g.state, 'm1', { attr: 'tech', tags: [NET_TAG] })).not.toContain(CARRY_TAG)
+    g.commit(lendDraft(g.k, g.state, 'pc', 'm1', ['cs_g1']))
+    expect(carryTags(g.k, g.state, 'pc', { attr: 'tech', tags: [NET_TAG] })).toEqual([CARRY_TAG])
+    expect(carryTags(g.k, g.state, 'm1', { attr: 'tech', tags: [NET_TAG] })).toEqual([CARRY_TAG])
+    expect(g.k.stats.checkTags(g.state, 'm1', { attr: 'tech', tags: [NET_TAG] })).toContain(CARRY_TAG)
+    expect(g.k.stats.checkTags(g.state, 'm1', { attr: 'tech', tags: [] })).not.toContain(CARRY_TAG)
+    expect(carryTags(g.k, g.state, 'm2', { attr: 'tech', tags: [NET_TAG] })).toEqual([])
   })
 
   it('mech：戰鬥裡的檢定、他的單位開著機體才帶；戰鬥外不帶', () => {

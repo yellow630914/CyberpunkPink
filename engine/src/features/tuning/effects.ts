@@ -29,7 +29,7 @@ function wantedTarget(entry: TuningEntry | undefined, e: TuningEffect, ctx: Effe
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
 /** 強制裝上之後的記錄；落空是 null（沒有槽可用）。 */
-function forced(k: Kernel, ctx: EffectStepCtx, e: TuningEffect): { ext: TuningExt; evicted: string | null; placed: boolean; target?: string; badTarget?: string } | null {
+function forced(k: Kernel, ctx: EffectStepCtx, e: TuningEffect): { ext: TuningExt; evicted: string | null; placed: boolean; target?: string; badTarget?: string; noTarget?: true } | null {
   const ext = readExt(ctx.state, ctx.actor, tuningRules(k).slots)
   let evicted: string | null = null
   let placed = false
@@ -58,7 +58,8 @@ function forced(k: Kernel, ctx: EffectStepCtx, e: TuningEffect): { ext: TuningEx
     if (why === null) ext.targets[e.id] = want
     else badTarget = why
   }
-  return { ext, evicted, placed, ...(ext.targets[e.id] !== undefined ? { target: ext.targets[e.id] } : {}), ...(badTarget ? { badTarget } : {}) }
+  const noTarget = placed && !!entry?.target && want === undefined
+  return { ext, evicted, placed, ...(ext.targets[e.id] !== undefined ? { target: ext.targets[e.id] } : {}), ...(badTarget ? { badTarget } : {}), ...(noTarget ? { noTarget: true as const } : {}) }
 }
 
 export function installEffects(k: Kernel): void {
@@ -88,6 +89,7 @@ export function installEffects(k: Kernel): void {
       // 已經裝著、又沒有要上鎖：沒有事發生
       if (!r.placed && e.locked_by === undefined) return { effect: null }
       if (r.badTarget) return { effect: e, note: { from: e.target ?? e.locked_by ?? null, to: null, limit: TUNING_EFFECT, notice: `${r.badTarget}調校照樣裝上了，只是沒有指定的人，對人的那幾項不算。` } }
+      if (r.noTarget) return { effect: e, note: { from: null, to: null, limit: TUNING_EFFECT, notice: `「${entryOf(k, e.id)?.name ?? e.id}」要指定一個人，這一筆沒有給（也沒有拿鑰匙的角色），調校照樣裝上了，對人的那幾項不算。` } }
       return { effect: e }
     },
     toChanges(e, ctx) {

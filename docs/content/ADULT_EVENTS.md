@@ -622,7 +622,7 @@
 
 **四、惡意韌體**
 
-觸發：惡意韌體到了某個階段。引擎沒有人發 `malware` 這個觸發點（AUDIT-events E14），事件的觸發點改寫成 `daily`、`rest`，或照地點寫成 `walk`、`home` 等，再用條件 `malware { id, stage }` 挑階段（潛伏 0、發作 1、擴散 2）。成人事件的範圍沒有 `login`。惡意韌體的 id 先填暫定的 `mw_heat_worm`（發情蠕蟲）、`mw_puppet_silk`（傀儡絲）、`mw_bug_flower`（竊聽花），等惡意韌體資料定案後照那裡的 id 改。妖精的吻屬於流竄 AI 的範圍（EVENTS 4.8 節），這裡是另外三種：發情蠕蟲、傀儡絲、竊聽花（CYBERWARE 第 5 節）。清除照惡意韌體共用的規則：改造師（義體學對階段 DC：潛伏 13、發作 16、擴散 19）、潛網者進自己的橋、或拆掉那件義體。
+觸發：惡意韌體到了某個階段。引擎沒有人發 `malware` 這個觸發點（AUDIT-events E14），事件的觸發點改寫成 `daily`、`rest`，或照地點寫成 `walk`、`home` 等，再用條件 `malware { id, stage }` 挑階段（潛伏 0、發作 1、擴散 2）。成人事件的範圍沒有 `login`。惡意韌體的 id 用 `mw_heat_worm`（發情蠕蟲）、`mw_puppet_silk`（傀儡絲）、`mw_bug_flower`（竊聽花）；發情蠕蟲與竊聽花的資料已經有（DATA-2，`tools/import/dict/malware.json`），id 就是這兩個；傀儡絲還沒有資料。妖精的吻屬於流竄 AI 的範圍（EVENTS 4.8 節），這裡是另外三種：發情蠕蟲、傀儡絲、竊聽花（CYBERWARE 第 5 節）。清除照惡意韌體共用的規則：改造師（義體學對階段 DC：潛伏 13、發作 16、擴散 19）、潛網者進自己的橋、或拆掉那件義體。
 
 ### 開會時的熱（`ev_ad_mw_worm_latent`）
 
@@ -788,7 +788,7 @@
 - **登場**：$a 藥頭（男娘，蜜糖會的邊緣人）。
 - **開場**：你已經兩天睡不好，手指一直在抖，喉嚨乾得喝多少水都沒用。鏽梯的轉角站著一個塗著亮粉眼影的男娘，他手上的小瓶子和你上次買的是同一個牌子，他說今天手頭緊的人可以用身體付。
 - **選項**：
-  1. 付錢買（付現金 80）：`item { id: drug_honey, qty: 1 }`（原本是立刻服一劑、戒斷暫停、成癮照加；drug_honey 在物品表裡沒有 drug 欄位，不能用 drug 效果，近似成買一瓶，暫定）。
+  1. 付錢買（付現金 80）：`drug { id: drug_honey }`（付錢買了立刻服一劑：戒斷暫停、成癮照加；drug_honey 已有 drug 欄位，DATA-2）。
   2. 不買，去糖罐的互助診所（定力 13）。成功：蜜糖會好感 +2、`condition { id: cd_suppressant, days: 7 }`（戒斷的效果減半一週）；失敗：你在半路又折回來，`chain { event: ev_ad_drug_honey_withdrawal_back }`（接「又折回來」）。
   3. 用身體付，讓他把你按在牆上做愛（誘惑 13）。成功：`item { id: drug_honey, qty: 1 }`（一瓶蜜）、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'public' }`
   4. 搶走（格鬥 13）。成功：`item { id: drug_honey, qty: 1 }`、蜜糖會敵對值 +2；失敗：他的朋友從樓梯上下來，`fight { faction: honey, ranks: [minion] }`。
@@ -802,7 +802,7 @@
 - **登場**：不重寫 cast：沿用 `ev_ad_drug_honey_withdrawal` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 藥頭（男娘，蜜糖會的邊緣人）。
 - **開場**：你走到糖罐的路口又停下來，手還在抖。等你回過神，已經站回鏽梯的轉角，他看到你，笑了一下。
 - **選項**：
-  1. 付錢買（付現金 80）：`item { id: drug_honey, qty: 1 }`（原本是立刻服一劑、戒斷暫停、成癮照加；近似成買一瓶，同上一件，暫定）。
+  1. 付錢買（付現金 80）：`drug { id: drug_honey }`（付錢買了立刻服一劑：戒斷暫停、成癮照加；drug_honey 已有 drug 欄位，DATA-2）。
   2. 用身體付，讓他把你按在牆上做愛（誘惑 13）。成功：`item { id: drug_honey, qty: 1 }`（一瓶蜜）、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'public' }`
 - **版本**：選項 2：男性主角（masc）：照常（藥頭本來就是男娘）。
 - **篩選**：`femboy_partner` 關掉時 $a 改成女性藥頭。

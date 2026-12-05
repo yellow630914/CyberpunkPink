@@ -739,6 +739,16 @@ def load_tendency_names() -> dict:
 
 TENDENCY_NAMES = load_tendency_names()
 
+
+def load_drug_fields() -> tuple[dict, dict]:
+    """物品 id → {drug, gaps, basis}（dict/drugs.json；DATA-2 Q15）與各筆的出處說明。"""
+    with open(os.path.join(HERE, 'dict', 'drugs.json'), encoding='utf-8') as f:
+        d = json.load(f)
+    return d['entries'], d['_meta']['sources']
+
+
+DRUG_FIELDS, DRUG_SOURCES = load_drug_fields()
+
 # DATA-1（BP6；DOC-EV4）：物品標籤，讓條件 `wearing { tag }` 查得到（引擎讀飾品的 item.tags；gear/wearing.ts）。出處都在 ITEMS：
 #   collar        7.2 節「項圈：頸格戴著任何一件寫了『算項圈』的飾品」＋7.3 節二的「算項圈」＝效果欄有「算項圈」的 9 件
 #   remote        7.3 節規則 3「寫了『可以遙控』的道具」＝用法欄有「可以遙控」的
@@ -811,6 +821,11 @@ def do_item(c: Ctx, row: Row) -> None:
             e['size'] = sz
         if brand:
             e['brand_doc'] = brand
+        df = DRUG_FIELDS.get(ids[i]) if cat == 'drug' else None
+        if df:   # DATA-2（Q15）：drug 欄位讀 dict/drugs.json；表上寫不出的部分報 engine-gap（hold false）
+            e['drug'] = json.loads(json.dumps(df['drug']))
+            for g in df['gaps']:
+                c.u('item', ids[i], 'engine-gap', row.line, ids[i], f'drug：{g}')
         if cat in ('toy', 'accessory', 'clothing'):
             tg = item_tags(c, row, cat, ids[i], effect)
             if tg:
@@ -821,6 +836,8 @@ def do_item(c: Ctx, row: Row) -> None:
         if row.get('成癮（每劑；戒斷的懲罰與天數）'):
             e['_raw']['成癮'] = txt(row.get('成癮（每劑；戒斷的懲罰與天數）'))
         c.add('item', e, row)
+        if df and ids[i] in c.src['item']:
+            c.src['item'][ids[i]]['drug_mechanics'] = DRUG_SOURCES[df['basis']]
 
 
 DRONE_KINDS = ('attack', 'shield', 'scout', 'medic', 'jammer')   # engine/src/features/summons/drones.ts 的 DroneKind
