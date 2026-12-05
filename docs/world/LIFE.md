@@ -425,7 +425,7 @@
 
 - 上表的櫻町系只列街上的便服。櫻町系的打歌服與女僕制服在 ITEMS 裡分別掛在「偶像」與「女僕」兩個標籤下。
 - 紫電特攻服掛的是特攻的牌子，就是上表說的「真的」特攻服，特攻姬的人看得出來；網內的特攻服・同人版是印刷的仿品，刺繡是貼紙。
-- 半機娘那一列還不是商品名：ITEMS 第 7 節還沒有半機娘的單品，[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 2 節的風格表也還沒有這個標籤，所以先照 [GANGS](GANGS.md) 1.2 節的樣子寫一般的名稱，店裡買不到、也不算風格值。ITEMS 補上之後照它改寫（DOC-NPC-2）。
+- 半機娘那一列照 [ITEMS](../gear/ITEMS.md) 7.1 節「成套的穿搭」與 7.2 節的斗笠、馬具鏈條腰帶寫（DOC-NPC-2 補上）：風格標籤是半機娘，id `ronin`（[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 2 節）。底下的甲板是義體，不算穿的。
 
 完整的風格標籤（含女僕、偶像、護士、巫女等，同時是「扮相」的傾向）見 [LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 2 節；各區的主場風格見 [DISTRICTS](DISTRICTS.md) 第 2 節。
 

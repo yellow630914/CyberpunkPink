@@ -343,14 +343,17 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const start = resume !== undefined ? clamp(resume, 0, 100) : clamp(run.alert + fx.alertDelta + extraAlert, 0, 100)
   // 警戒到 100：最後一個階段的遭遇升一級（G9；最高 V）
   const hard = isLast(run) && start >= rules.hard_alert
-  const grade = hard ? Math.min(5, baseGrade + rules.hard_grade_up) : baseGrade
+  // 事件的 commission_mod harder（M7-engine-I GH-11）：和警戒滿格同一個效果，兩個都有只升一次
+  const grade = hard || fx.harder ? Math.min(5, baseGrade + rules.hard_grade_up) : baseGrade
   const base = encounterAfter((face.encounter ?? []) as Rank[], fx)
   // 目標勢力對你的敵對值到了「找麻煩」：有守備的階段多幾個雜兵（遭遇預算 +N 點；沒有守備的階段不加）
   const ranks: Rank[] = base.length > 0 ? [...base, ...Array.from({ length: run.setup.encounter_plus ?? 0 }, (): Rank => 'minion')] : base
   const { map, sheet: sheetId } = sheetIdOf(k, face)
   const sheet = new Sheet(map.sheets.find((s) => s.id === sheetId)!)
   const post = face.post !== undefined ? sheet.marker(face.post) : firstGuard(sheet)
-  const guards: Record<string, { foes: UnitRef[]; faction: string }> = post && ranks.length > 0 ? { [post.id]: { foes: ranks.map((r, i) => foeRef(def, n, grade, r, i + 1, i === 0 ? face.attached as unknown[] | undefined : undefined)), faction: def.target_faction } } : {}
+  // 事件的 commission_mod 多出來的人接在主遭遇後面（各自的勢力；沒有遭遇的階段也放在那個保全崗）
+  const foes: Array<{ rank: Rank; faction?: string }> = [...ranks.map((rank) => ({ rank })), ...(post ? fx.plus : [])]
+  const guards: Record<string, { foes: UnitRef[]; faction: string }> = post && foes.length > 0 ? { [post.id]: { foes: foes.map((f, i) => foeRef(def, n, grade, f.rank, i + 1, i === 0 ? face.attached as unknown[] | undefined : undefined, f.faction ?? def.target_faction)), faction: def.target_faction } } : {}
   // 詞條多一場遭遇（M7-engine-followups-5 GP10）：放在第二個保全崗（不是放這一段遭遇的那一個）；版面沒有第二個 G 就不放
   const second = fx.extra ? (sheet.def.cells ?? []).filter((c) => c.mark === 'G' && c.id !== post?.id)[0] : undefined
   if (fx.extra && second) {
@@ -394,7 +397,9 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   if (fx.extra && second) notes.push(`${second.name ?? second.id}多了一組人。`)
   if (controlled.length > 0) notes.push('內海那邊接管了控制節點，那幾區的監視器與門鎖聽你的。')
   if (direct) notes.push('不必探索，直接到了遭遇的地方。')
+  if (fx.plus.length > 0) notes.push(post ? `之前的事讓守備多了 ${fx.plus.length} 個人。` : '之前的事該讓守備多幾個人，但這張地圖沒有保全崗，沒有算。')
   if (hard) notes.push('警戒滿了，這一段的敵人高了一級。')
+  else if (fx.harder) notes.push('之前的事讓這一段變難了：敵人高了一級。')
   return { changes, map: opened.id, start_alert: start, frozen: fx.frozen, notes }
 }
 
@@ -429,8 +434,11 @@ function opinionOf(run: Run, face: FaceDef): Record<string, unknown> {
   return out
 }
 
-function faceLaunch(run: Run, b: BranchDef, stealth: boolean, team?: string[], bribeFavor?: number): Launch {
+function faceLaunch(run: Run, b: BranchDef, stealth: boolean, team?: string[], bribeFavor?: number, gradeUp = 0): Launch {
   const face = faceOf(run)!
+  // 事件的 commission_mod harder（M7-engine-I GH-11）：別的面的等級也升（最高 V）
+  const baseGrade = gradeOf(run.def.grade)
+  const grade = baseGrade !== undefined && effectsFor(run, run.stage).harder ? Math.min(5, baseGrade + gradeUp) : baseGrade
   const { branches: _b, gives: _g, goal: _goal, locked_by: _l, ...rest } = face
   const net = run.face === 'net'
   const opinion = run.face === 'opinion'
@@ -442,7 +450,7 @@ function faceLaunch(run: Run, b: BranchDef, stealth: boolean, team?: string[], b
   return {
     kind: FACE_ACTIVITY[run.face as Exclude<Face, 'meat'>],
     setup: {
-      commission: run.def.id, stage: run.stage, face: run.face, branch: b.id, branch_kind: b.kind, stealth, grade: gradeOf(run.def.grade), faction: run.def.target_faction,
+      commission: run.def.id, stage: run.stage, face: run.face, branch: b.id, branch_kind: b.kind, stealth, grade, faction: run.def.target_faction,
       links: run.links.map((l) => l.id), alert: run.alert, ...clone(rest),
       ...(net ? {
         fx: netFx(effectsFor(run, run.stage)), trace: run.trace, decisive: isLast(run), where: stageWhere(run, 'net'),
@@ -541,7 +549,7 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
     lines.push(...plan.notes)
   } else {
     // 別的面：把它的玩法開起來，等它的 activity.end（M3、M5）
-    launch.push(faceLaunch({ ...run, ...(pick ? { pick } : {}) }, b, roll === 'pass', run.face === 'net' && k.stats.hasStat('deck_grade') ? netTeam(k, state) : undefined, opinionFaceRules(k).op_bribe_favor))
+    launch.push(faceLaunch({ ...run, ...(pick ? { pick } : {}) }, b, roll === 'pass', run.face === 'net' && k.stats.hasStat('deck_grade') ? netTeam(k, state) : undefined, opinionFaceRules(k).op_bribe_favor, commissionRules(k).hard_grade_up))
     delete next.map
   }
   changes.push(runChange(next))
@@ -714,6 +722,14 @@ export function targetCast(k: Kernel, state: GameState, def: Pick<CommissionEntr
   return { why: '這一段場景的對象還沒有人：沒有功能幫這件委託生出目標。' }
 }
 
+/** commission_mod 給這一段場景的開場（M7-engine-I GH-11）：沒有就是 {}。 */
+function sceneMods(run: Run): { fit_plus?: number; goal_start?: number } {
+  const fx = effectsFor(run, run.stage)
+  const fit = clamp(fx.fitStart, -50, 50)
+  const goal = clamp(fx.goalStart, 0, 100)
+  return { ...(fit !== 0 ? { fit_plus: fit } : {}), ...(goal > 0 ? { goal_start: goal } : {}) }
+}
+
 /** 目標是 scene：開那場成人場景（活動 scene）；沒有人登記它就做不了。做完從 activity.end 拿到目的有沒有達成。 */
 export function playScene(k: Kernel, state: GameState): ReportDraft {
   const run = needRun(state)
@@ -727,7 +743,8 @@ export function playScene(k: Kernel, state: GameState): ReportDraft {
   if ('why' in cast) throw new ActionBlocked(cast.why)
   return draft(state, 'commission.scene', 'launch', '你要進行這一段的場景。', cast.changes, {
     launch: [{
-      kind: 'scene', setup: { with: [goal.with], nature: goal.nature ?? 'work', goal: goal.goal },
+      // 事件的 commission_mod（M7-engine-I GH-11）：開場契合加減（夾在 −50～50）、目的進度起始（夾在 0～100）
+      kind: 'scene', setup: { with: [goal.with], nature: goal.nature ?? 'work', goal: goal.goal, ...sceneMods(run) },
       origin: { by: 'commission', ref: run.def.id, ext: { commission: run.def.id, stage: run.stage, face: 'meat' } },
     }],
   })
@@ -744,7 +761,7 @@ export function replay(k: Kernel, state: GameState): ReportDraft {
   if (!b) throw new ActionBlocked('找不到這一段選的那條路。')
   if (run.face !== 'meat') {
     if (run.done) throw new ActionBlocked('這一面已經做完了。')
-    return draft(state, 'commission.replay', 'launch', `再來一次：${FACE_NAME[run.face]}面。`, [], { launch: [faceLaunch(run, b, run.route.at(-1)?.stealth === true, run.face === 'net' && k.stats.hasStat('deck_grade') ? netTeam(k, state) : undefined, opinionFaceRules(k).op_bribe_favor)] })
+    return draft(state, 'commission.replay', 'launch', `再來一次：${FACE_NAME[run.face]}面。`, [], { launch: [faceLaunch(run, b, run.route.at(-1)?.stealth === true, run.face === 'net' && k.stats.hasStat('deck_grade') ? netTeam(k, state) : undefined, opinionFaceRules(k).op_bribe_favor, commissionRules(k).hard_grade_up)] })
   }
   if (run.map && state.maps.instances[run.map]) throw new ActionBlocked('這一段的地圖還開著，不用再進去。')
   const left = run.map ? meterOf(k, state, 'alert', run.map) : (run.start_alert ?? run.alert)

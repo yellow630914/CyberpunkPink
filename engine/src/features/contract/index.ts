@@ -60,6 +60,7 @@ export {
 export { bindAnswer as contractBind, holderFaction, holderWhere, npcFaction, sideOf as contractSideOf } from './bind'
 export type { AskOpts, ChooseOpts, CoverOpts, OrderOpts, PayoffOpts, PayoffQuote } from './play'
 export { overdueOptions } from './time'
+export { RECALL_HOURS } from './effects'
 export type { OverdueOption } from './time'
 export { boundView, scanAnswer, scanPerson } from './view'
 export type { BoundView, OrderView, PersonContractAnswer, ScanAnswer, ScanContract } from './view'

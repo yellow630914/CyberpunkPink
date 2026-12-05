@@ -617,6 +617,12 @@
 - 效果 `buff` 沒寫 `kind` 時（GDD4-1）：做的人和目標不同一方算 `debuff`，同一方是 `buff`。
 - 技能的 `daily` 多 `on`（`scene_end`）、`do`、`fit_min`、`fit_do`（GNS-1，見 SKILLS「日常」）；效果 `condition` 多 `vs`（EVENTS 2.4.1）；效果 `npc_news` 多 `tell: true`（[NPC_SYSTEM](NPC_SYSTEM.md)）；被動效果的 `check` 多 `vs`（角色 id：只在檢定的對象是他時算）。
 
+**M7-small-1 加的**（dev/adr/0057）：
+
+- `battle_status` 的 `id` 不能是 `guard`、`taunt`、`stealth`（GDD7-1）：這三個字留給單位標籤 `immune:guard`、`immune:taunt`、`immune:stealth`，狀態用它當 id 會和「不吃這個狀態」的免疫撞名；換一個 id（`bodyguard`、`taunting`、`cloaked`），旗標寫 `guard: true` 這類。
+- 狀態造成的感載（`load_dot` 的 `dose`、狀態的 `turn_start.load`）那一拍（`tag: 'load'`）的 `data.status` 是狀態 id（GDD7-12）；攻擊、回灌、反應的感載不帶。
+- 被護衛改打時，命中與落空那一拍的 `data` 多 `guard`：**原本的目標** id（`target` 是替他挨打的人；UI-BATTLE-TOKEN-2 的 UT2-1）。護衛那一拍（`tag: 'status'`）的 `data.guard` 是護衛的人，兩種拍子照 `tag` 分。
+
 ```json
 {
   "path": { "id": "fixer", "name": "掮客", "tree": "人面", "category": "social", "signature": "sk_fixer_face",
@@ -682,11 +688,11 @@
 |---|---|
 | `branch` | `common` 共通、`relation` 關係、`sense` 感官、`body` 身體、`costume` 扮相 |
 | `tier` | 1～5。開階的條件看分支：共通看性經歷，其餘看那一軸的等級 |
-| `tag` | 掛在哪個標籤或風格上。標籤被關掉就不出現；標籤是「深」的時候效果多一格 |
+| `tag` | 掛在哪個標籤或風格上。標籤被關掉就不出現；標籤是「深」的時候效果多一格。寫 `common` 或軸的 id（`relation`、`sense`、`body`、`costume`）等於沒有標籤：技能列表與場景都不要求人有它（M7-small-1） |
 | `requires` | 其他的學習條件：橋參數、性經歷；另有 `conditions`（一串條件，格式同事件的條件，2.2 節）放屬性調整值、豔名、穿著、帶著的道具、身上的改造這類。沒有人註冊的條件種類當作不成立，原因寫「這個條件現在還判斷不了」 |
 | `insight` | 學習要花的體悟（階 × 10） |
 | `scene` | 在成人場景裡的效果（見下） |
-| `outside` | 只有少數技能有：延伸到別處的效果，寫法和第 2 節相同，另寫 `cap`（裝進橋要佔的社交容量） |
+| `outside` | 只有少數技能有：延伸到別處的效果，寫法和第 2 節相同，另寫 `cap`（裝進橋要佔的社交容量，1～6）；日常的寫 `kind: "daily"` 與 `daily`（`on: "scene_end"`、`do`、`fit_min`、`fit_do`；SKILLS「日常」）。載入時讀成技能 `night:<id>`，格式在 ready 時照技能查 |
 
 `scene` 的內容：
 
@@ -694,15 +700,15 @@
 |---|---|
 | `ap` | 花的行動點 |
 | `my_part`、`their_part` | 用自己的哪些部位（可以列好幾個讓玩家選）、接對方的哪些部位 |
-| `on_use` | 用出去的那一下：`my_load`、`their_load`（骰數）、`fit`（契合）、`initiative`（主動權） |
-| `link` | 連接持續的時候，每回合自動生效的數值：`my_load`、`their_load`、`fit` |
+| `on_use` | 用出去的那一下：`my_load`、`their_load`（骰數；兩種骰相加寫成骰的陣列，例 `["1d6", "1d3"]`）、`fit`（契合）、`initiative`（主動權） |
+| `link` | 連接持續的時候，每回合自動生效的數值：`my_load`、`their_load`（骰或骰的陣列）、`fit` |
 | `positions` | 只能在哪些體位用；不寫就是都可以 |
 | `needs` | 要有的道具、服裝的風格、調校 |
 | `match_bonus` | 對方也有這個標籤時多給的契合 |
 | `solo` | 單人模式能不能用：`ok`（可以，沒有對象的連接改成接自己）、`audience`（要有觀眾，直播開著才行）、`no`（不能）；不寫的照用法推（LEWD_SYSTEM 3.5 節第九點）。道具預設 `ok`；道具另可寫 `pace`（單人的節奏加成） |
 | `use` | 用法（M7-night-skills，ADR 0050）：`link` 連接（不寫就是它，上面這幾個鍵）、`passive` 被動、`reaction` 反應、`talk` 說話、`active` 主動、`stance` 姿態、`item` 道具。各用法收的鍵見下一張表；連接只收連接的鍵，寫了別的用法的鍵會被擋 |
 
-連接技能另外的規則（AUDIT-skills AUD-S7；都選填）：`limit { scene?, round? }`（每場、每回合最多幾次）、`once_per_target`（這一場對每個對象一次）、`their_part: "by_target"`（接對方哪個部位由對方選：他最敏感、接得到的那一個）、`targets: 2`（第一個部位接對象、第二個接另一個人，要兩個以上的 `my_part`）、`their_next_restrain`（對方下一次克制的效果乘它，0～1）、`part_bonus`（用過之後這一場的部位加成，格式同被動）、`mark`（落款：結束時對方帶著你的落款，之後你們每一場開場契合多這麼多）、`favorite`（借過一下：評價最高一級時，收尾可以把你記成對方最喜歡的人）；`on_use` 另收 `afterglow`（對方的餘韻加減幾層）、`service`（算幾次服務）、`fit_if`（`{ when, fit }`：條件成立時契合換成它）、`reveal: "sensitive"`（揭開對方最敏感的部位）。
+連接技能另外的規則（AUDIT-skills AUD-S7；都選填）：`limit { scene?, round? }`（每場、每回合最多幾次）、`once_per_target`（這一場對每個對象一次）、`their_part: "by_target"`（接對方哪個部位由對方選：他最敏感、接得到的那一個）、`targets: 2`（第一個部位接對象、第二個接另一個人，要兩個以上的 `my_part`）、`double`（`true`：同一個部位可以再接一條，觸手的例外，用一次還是一條；寫成物件 `{ my_part?, their_part? }`：一次對同一個人建立兩條連接，第一條照 `my_part`、`their_part`，第二條自己的部位從 `double.my_part`、對方的從 `double.their_part` 挑（沒寫的照 scene 的），兩端都和第一條不同，`on_use` 只算一次、兩條各照 `link` 生效；不和 `targets`、`as_part` 一起寫。例：兩邊都要 `my_part: [front, addon, hand_l, hand_r, mouth]`、`their_part: [front]`、`double: { their_part: [addon, back] }`；M7-small-1）、`their_next_restrain`（對方下一次克制的效果乘它，0～1）、`part_bonus`（用過之後這一場的部位加成，格式同被動）、`mark`（落款：結束時對方帶著你的落款，之後你們每一場開場契合多這麼多）、`favorite`（借過一下：評價最高一級時，收尾可以把你記成對方最喜歡的人）；`on_use` 另收 `afterglow`（對方的餘韻加減幾層）、`service`（算幾次服務）、`fit_if`（`{ when, fit }`：條件成立時契合換成它）、`reveal: "sensitive"`（揭開對方最敏感的部位）。
 
 非連接的用法（`scene.use`）：
 
@@ -719,7 +725,7 @@
 
 場景的條件（`needs`、被動的 `when`、體位的 `requires` 共用；格式同 2.2 節的條件）：`scene_init { min?, max? }`（自己的主動權）、`scene_nature { is }`、`scene_role { is }`、`scene_goal { is }`、`scene_occasion { is }`（請客、還人情……，開場的設定給）、`scene_place { is }`（`private`、`public`、`outside`，沒給是 `private`）、`scene_watched`、`scene_vs_exp { than, key? }`、`scene_vs_tag { tag, deep? }`、`scene_style_match`、`scene_body { is: mismatch | same }`、`scene_skin`（在內海戴著 SKIN）。看對方的幾種沒寫 `vs` 時，技能的 `needs` 是這一次的對象。共鳴的 `opening` 可以是陣列、每一筆與 `per_round`、`link_bonus` 都可以帶 `when`；`reveal` 多 `sensitive`、`parts`、`tag_or_sensitive`、`load_band`。
 
-「深」：連接的寫 `deep.on_use`、`deep.link`；非連接的寫 `deep.scene`（整份換掉，用法要一樣）。
+「深」：連接的寫 `deep.on_use`、`deep.link`（骰也收骰的陣列）；非連接的寫 `deep.scene`（整份換掉，用法要一樣）。
 
 ```json
 {

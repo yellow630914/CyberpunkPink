@@ -28,8 +28,8 @@ T.skill(SP, '聚光燈', 1, 'sig', 'passive', 3, 0, undefined,
   { net: { tags: ['flow'] } })
 
 T.skill(s('expose'), '曝光', 1, 'front', 'active', 1, 1, SP,
-  '標記一個敵人到你的下個回合，全隊打他命中 +1。隱形的敵人被標記之後，也可以被選為目標。', 'approx', '目標掛狀態 focused（命中 +1，到我方下個回合開始）；內海沒有隱形的敵人，後半句沒有東西可寫',
-  { use: { net: { ap: 1, ram: 1 } }, net: { target: 'enemy', do: [MARK] } })
+  '標記一個敵人到你的下個回合，全隊打他命中 +1。隱形的敵人被標記之後，也可以被選為目標。', 'approx', '目標掛狀態 focused（命中 +1，到我方下個回合開始）；後半句「隱形的敵人被標記之後也可以被選為目標」：DATA-1 起有潛行（cloaked），標記的同時解除它（unstatus cloaked）',
+  { use: { net: { ap: 1, ram: 1 } }, net: { target: 'enemy', do: [{ op: 'unstatus', status: 'cloaked' }, MARK] } })
 
 T.skill(s('check_it'), '我查查看', 1, 'front', 'active', 1, 1, SP,
   '解除一名隊友身上的標記或干擾。', 'done', 'cleanse：標記（marked、focused）與三種干擾（jam_weapon、jam_defense、jam_tool）',

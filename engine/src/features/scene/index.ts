@@ -45,7 +45,7 @@
 //   closing（結束時 AI 的收尾結果：sink、tendency、sex_record、relate；程式驗過才用，AI 關著就全照規則；M4-scene-close，結算的細節在 close.ts 與 end.ts）。
 
 import type { ActorId, Condition, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear } from '../../core'
-import { ActionBlocked, ContentError, SYNC_DEEP_TAG, clone, isRecord, syncGearIndex } from '../../core'
+import { ActionBlocked, ContentError, SYNC_DEEP_TAG, clamp, clone, isRecord, syncGearIndex } from '../../core'
 import type { ActivityDef } from '../../core'
 import type { Closing } from './close'
 import { endDraft, logBeats, sceneDraft, stepDraft } from './end'
@@ -145,6 +145,10 @@ export interface SceneSetup {
   place_kind?: 'private' | 'public' | 'outside'
   /** 主角開場指定的部位（被動「只看這裡」）：對象 → 部位；沒給是那個人最敏感的部位 */
   focus?: Record<string, string>
+  /** 開場契合另外加減（−50～50；委託的事件效果 commission_mod 的 fit_start 由副本帶進來，M7-engine-I GH-11）：主角這一圈每一對都加，夾在 0～100 */
+  fit_plus?: number
+  /** 目的進度的起始值（0～100；commission_mod 的 goal_start）：有目的的場景才算 */
+  goal_start?: number
   [more: string]: unknown
 }
 
@@ -175,6 +179,8 @@ interface Parsed {
   occasion?: string[]
   place_kind?: string
   focus?: Record<string, string>
+  fit_plus?: number
+  goal_start?: number
 }
 
 /** 開場的摘要（確認框用：不必自己判斷第 0 步）：誰、性質、身分、目的、會碰到的標籤。 */
@@ -299,6 +305,9 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
   if (s.occasion !== undefined && !(Array.isArray(s.occasion) && s.occasion.every((x) => typeof x === 'string' && x.trim()))) p.push('occasion 要是字串的陣列（這一場的情境：treat、favor……）。')
   if (s.place_kind !== undefined && !(PLACE_KINDS as readonly unknown[]).includes(s.place_kind)) p.push(`place_kind 要是 ${PLACE_KINDS.join('、')} 其中一個。`)
   if (s.focus !== undefined && !(isRecord(s.focus) && Object.values(s.focus).every((x) => typeof x === 'string' && x.trim()))) p.push('focus 要是 { 對象: 部位 }。')
+  // M7-engine-I GH-11：委託事件留下的開場契合加減與目的進度起始
+  if (s.fit_plus !== undefined && !(typeof s.fit_plus === 'number' && Number.isSafeInteger(s.fit_plus) && s.fit_plus >= -50 && s.fit_plus <= 50)) p.push('fit_plus 要是 −50～50 的整數。')
+  if (s.goal_start !== undefined && !(typeof s.goal_start === 'number' && Number.isSafeInteger(s.goal_start) && s.goal_start >= 0 && s.goal_start <= 100)) p.push('goal_start 要是 0～100 的整數。')
   // 精簡版固定一對一（P37）：只展開主角這一圈的第一個人，這一圈其餘的人收成一個不展開的圈
   const simple = mode === 'simple'
   const seated = simple ? main.slice(0, 1) : main
@@ -316,6 +325,7 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
     ...(typeof s.max_rounds === 'number' ? { max_rounds: s.max_rounds } : {}),
     ...(Array.isArray(s.occasion) && s.occasion.length > 0 ? { occasion: [...(s.occasion as string[])] } : {}), ...(typeof s.place_kind === 'string' ? { place_kind: s.place_kind } : inferredPlace(k, state, layer)),
     ...(isRecord(s.focus) && Object.keys(s.focus).length > 0 ? { focus: { ...(s.focus as Record<string, string>) } } : {}),
+    ...(typeof s.fit_plus === 'number' && s.fit_plus !== 0 ? { fit_plus: s.fit_plus } : {}), ...(typeof s.goal_start === 'number' && s.goal_start > 0 ? { goal_start: s.goal_start } : {}),
   }
   // 開場的摘要：性質是工作而沒寫身分，主角就是工作的人（和開場的主動權同一個算法）
   const role: Role = parsed.role === 'none' && parsed.nature === 'work' ? 'worker' : parsed.role
@@ -370,11 +380,11 @@ function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   const pairs: SceneRaw['pairs'] = {}
   const solo = o.solo === true
   const more = { ...(o.occasion ? { occasion: o.occasion } : {}), ...(o.place_kind ? { place_kind: o.place_kind } : {}), goal: o.goal, kind: kindOf(o), others: o.seated }
-  for (const id of o.seated) pairs[id] = { fit: openingFit(k, state, { pc: o.pc, partner: id, nature: o.nature, role: o.role, layer: o.layer, ...more }), init: openingInit(k, state, { pc: o.pc, partner: id, nature: o.nature, role: o.role, layer: o.layer, ...more }), first: sexRecordOf(state.actors[o.pc]).people[id] === undefined }
+  for (const id of o.seated) pairs[id] = { fit: clamp(openingFit(k, state, { pc: o.pc, partner: id, nature: o.nature, role: o.role, layer: o.layer, ...more }) + (o.fit_plus ?? 0), 0, 100), init: openingInit(k, state, { pc: o.pc, partner: id, nature: o.nature, role: o.role, layer: o.layer, ...more }), first: sexRecordOf(state.actors[o.pc]).people[id] === undefined }
   const scene: SceneRaw = {
     v: 2, id: `sc${state.seq.uid + 1}`, mode: o.mode, kind: kindOf(o), layer: o.layer, pc: o.pc, nature: o.nature, role: o.role, goal: o.goal, ...(o.place ? { place: o.place } : {}), tags: o.tags,
     round: 1, turn: o.pc, step: 0, seats: [seat(o.pc), ...o.seated.map(seat)], pairs,
-    goal_progress: o.goal ? 0 : null, position: '', roles: {}, links: [], link_seq: 0, turn_began: false,
+    goal_progress: o.goal ? (o.goal_start ?? 0) : null, position: '', roles: {}, links: [], link_seq: 0, turn_began: false,
     used_positions: [], touched: [...o.tags], lines: [], origin: clone(origin), circles, ...(o.max_rounds !== undefined ? { max_rounds: o.max_rounds } : {}),
     ...(solo ? { pace: openingPace(k, state, { pc: o.pc, layer: o.layer }), audience: o.audience === true } : {}),
     ...(o.dream ? { dream: true as const } : {}), ...(o.amnesia ? { amnesia: true as const } : {}),

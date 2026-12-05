@@ -14,6 +14,7 @@
 //   效果 order_state    { to: forced／delay／cancel／now, hours?, order?, order_kind?, npc? }（BN15）：改主角身上一條還沒了結的指令。沒寫 order、order_kind 是走到了的那一條，
 //                       沒有就是最早送達的那一條。forced：改成強制（主角非自願關掉時只有差事與工作改得了）；delay：期限多 hours 小時（預設 24）；
 //                       cancel：取消（了結、不算照做也不扣滿意，outcome.result 是 cancelled）；now：現在就要做（送達的變照做中、不指定地方、期限最多再兩小時）。
+//                       now 先找剛逾期的那一條（了結還不到 RECALL_HOURS 小時，M7-engine-I BR3）：拉回照做中、種類照原本的、期限是現在起兩小時；逾期扣的滿意與處置不退。
 //                       npc 寫了只收 cancel：清掉主角持有的他那一份的工作安排。
 //   效果 contract_relation { to: 主僕關係／up, npc? }（BN15）：改主僕關係。npc 寫了是主角持有的他（照面板的限制：親密度不到 relation_min 只能名實相符）；
 //                       沒寫是主角身上那一份（持約人決定，不看親密度）。up 是往上一階：名實相符 → 夥伴，其餘 → 戀人。
@@ -290,8 +291,26 @@ function rulePlan(k: Kernel, state: GameState, actor: string, e: RuleEffect): Pl
   return { ext, text: who ? `${who}把契約上的一條規矩拿掉了：${ruleText(k, gone!)}。` : `你把${nameOf(state, e.npc!)}契約上的一條規矩拿掉了：${ruleText(k, gone!)}。` }
 }
 
-/** order_state 對到的那一條：寫了 order、order_kind 照寫的；沒寫是走到了的那一條，沒有就是最早送達的。 */
-function stateTarget(c: Contract, e: Pick<OrderStateEffect, 'order' | 'order_kind'>): Order | undefined {
+/** order_state now 拉得回來的「剛逾期」：逾期了結（強制的逾期或作廢）還不到這麼多小時的（M7-engine-I BR3；dev/adr/0056 第十節）。 */
+export const RECALL_HOURS = 24
+
+/** 剛逾期的那一條（BR3）：狀態 overdue、了結還不到 RECALL_HOURS 小時，最晚了結的那一條；寫了 order、order_kind 照寫的篩。 */
+function recallTarget(c: Contract, e: Pick<OrderStateEffect, 'order' | 'order_kind'>, now: number): Order | undefined {
+  const since = now - RECALL_HOURS * 60
+  return c.queue
+    .filter((o) => o.state === 'overdue' && o.closed !== undefined && o.closed >= since && o.closed <= now && (e.order === undefined || o.id === e.order) && (e.order_kind === undefined || o.kind === e.order_kind))
+    .sort((a, b) => b.closed! - a.closed! || b.issued - a.issued)[0]
+}
+
+/**
+ * order_state 對到的那一條：寫了 order、order_kind 照寫的；沒寫是走到了的那一條，沒有就是最早送達的。
+ * to: now 先找剛逾期的那一條（BR3：ct_overdue_report 的「那條指令立刻進行」；逾期時引擎已經把它了結了），沒有才找還沒了結的。
+ */
+function stateTarget(c: Contract, e: Pick<OrderStateEffect, 'to' | 'order' | 'order_kind'>, now: number): Order | undefined {
+  if (e.to === 'now') {
+    const back = recallTarget(c, e, now)
+    if (back) return back
+  }
   const live = c.queue.filter((o) => isActive(o) && (e.order === undefined || o.id === e.order) && (e.order_kind === undefined || o.kind === e.order_kind)).sort((a, b) => a.issued - b.issued)
   return live.find((o) => o.arrived) ?? live[0]
 }
@@ -307,10 +326,10 @@ function orderStatePlan(k: Kernel, state: GameState, actor: string, e: OrderStat
   }
   const c = ext.mine
   if (!c || actor !== pcOf(state)) return { why: '你身上沒有管理級的契約，沒有指令可以改。' }
-  const o = stateTarget(c, e)
+  const now = nowOf(state)
+  const o = stateTarget(c, e, now)
   if (!o) return { why: '沒有還沒了結的指令可以改。' }
   const name = ORDER_NAME[o.kind]
-  const now = nowOf(state)
   if (e.to === 'forced') {
     if (o.state === 'forced') return { why: `這一條${name}已經是強制的了。` }
     if (!forceable(o.kind, contentAllowed(state.rules, 'pc_unwilling'))) return { why: `「${name}」這一類的指令不會被強制（「主角非自願」關著）。` }
@@ -330,7 +349,16 @@ function orderStatePlan(k: Kernel, state: GameState, actor: string, e: OrderStat
     trimRecords(c, contractRules(k).keep_records)
     return { ext, text }
   }
-  // now：現在就要做
+  // now：現在就要做；剛逾期的那一條拉回照做中（種類照原本的；逾期時扣的滿意與處置不退）
+  if (o.state === 'overdue') {
+    o.state = 'doing'
+    delete o.closed
+    delete o.lapsed
+    delete o.outcome
+    delete o.place
+    o.deadline = now + NOW_MINUTES
+    return { ext, text: `${c.holder.name}把那一條過了期限的${name}叫了回來：你現在就要去做。` }
+  }
   if (o.state === 'sent') o.state = 'doing'
   delete o.place
   o.deadline = Math.min(o.deadline, now + NOW_MINUTES)

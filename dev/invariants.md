@@ -3342,6 +3342,20 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2562 | **fight 的 on_win**：要是效果的陣列（至少一筆）、不收指示，每一筆照效果驗；選的那一刻換代號（換不到的那一筆略過），帶在戰鬥的 `origin.ext.on_win`；`win` 才結算（變更與句子併進 `battle.end`），輸、逃、投降、全員拔線、不是事件開的、沒有 on_win 都不給；做不成的那一筆略過、寫一行 | EVENTS 2.4 節；ADR 0054 第六節；DOC-EV3 BO8 | `tests/features/M7-engine-H.test.ts`「2562」 |
 | 2563 | **登場角色 { trigger: employer }**：`CAST_TRIGGERS` 有 `employer`；work 答 `director.cast`：觸發點 work 的 `where.job` 那份工作的 `employer` 在狀態裡才答；別的 trigger、沒有 job、工作沒寫雇主、雇主不在都不答 | DATA 第 4 節；ADR 0054 第七節；DOC-EV3 BO1 | `tests/features/M7-engine-H.test.ts`「2563」 |
 
+## M7-small-1（成人場景與戰鬥的引擎小項：連接技能收骰的陣列、`double` 寫成物件（一次對同一個人兩條連接）、`tag` 寫共通或軸不算標籤、`night_skill` 的 `outside`、狀態 id 不能是三個旗標、感載與命中的拍帶 `status` 與 `guard`；IMP-27 IN2、IN3、IN4 (b)、IN9，M7-DD7 GDD7-1 (c)、GDD7-12 (b)，UI-BATTLE-TOKEN-2 UT2-1 (b)；dev/work/M7-small-1.md、dev/adr/0057）
+
+不變式號碼 2564～2570（接在 M7-engine-H 的 2563 之後）。測試在 `engine/tests/features/M7-small-1.test.ts`；跟著改的既有測試：`engine/tests/features/M7-DD7.test.ts`（「2536」找護衛那一拍改成 `tag: 'status'`；「2546」`load_dot` 那一拍的 `data.status` 是 `load_dot`）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2564 | **骰的陣列**：連接技能與道具的 `on_use`、`link`，「深」的 `deep.on_use`、`deep.link` 的骰收一個骰或骰的陣列（`parseDice`：空陣列、有一筆不是骰的是格式錯）；陣列讀成 `Die.plus`，擲的時候一組一組照序擲、挑逗多的那一顆加在第一組有骰子的上面（一次）、範圍相加；連接存成 `DieSpec`（陣列照寫）、每回合照組擲；預覽與畫面的文字是 `1d6+1d3` | IMP-27 IN2；ADR 0057 第一節；DATA 3.1 | `tests/features/M7-small-1.test.ts`「2564」 |
+| 2565 | **double 寫成物件**：`double { my_part?, their_part? }` 讀成 `SceneDef.second`（`double` 是 false）；用一次建立兩條連接到同一個人：第一條照 `my_part`、`their_part`，第二條自己的部位從 `double.my_part`（沒寫照 `my_part`）、對方的從 `double.their_part`（沒寫照 `their_part`；`by_target` 是對方任何部位），兩端都和第一條不同；`on_use` 只算一次；兩條各照 `link` 生效；第二條的 `LinkRec.second` 是 true、拍子 `data.second_pair`；第二組接不上就擋（原因寫清楚）；換體位兩條都接回去；格式：只收兩個鍵、合起來不到兩個部位擋、不和 `targets`／`as_part` 一起寫、道具不收；`double: true` 照舊 | IMP-27 IN3；ADR 0057 第二節；DATA 3.1 | `tests/features/M7-small-1.test.ts`「2565」 |
+| 2566 | **tag 寫共通或軸**：`sceneDefOf` 的 `tag` 是 `common` 或軸的 id 時是 `null`：場景不要求人有那個標籤、不記成這一場碰到的標籤 | IMP-27 IN4 (b)；ADR 0057 第三節 | `tests/features/M7-small-1.test.ts`「2566」 |
+| 2567 | **night_skill 的 outside**：欄位表收 `outside`（`cap` 必填，其餘照技能的寫法，`x-cpp.lenient`）；載入後 abilities 讀成 `night:<id>`（社交類、佔 `cap`、`daily` 照寫，DD7 的 `on: 'scene_end'`） | IMP-27 IN9；ADR 0057 第四節；DATA 3.1 | `tests/features/M7-small-1.test.ts`「2567」 |
+| 2568 | **狀態 id 不能是三個旗標**：`battle_status` 的 id 是 `guard`、`taunt`、`stealth` 時 `validate` 擋（訊息寫原因與換法）；欄位表的 `id` 也不收；旗標照舊可以寫 | M7-DD7 GDD7-1 (c)；ADR 0057 第五節；DATA 第 2 節 | `tests/features/M7-small-1.test.ts`「2568」 |
+| 2569 | **狀態造成的感載帶 data.status**：`load_dot` 的 `dose` 與狀態的 `turn_start.load` 那一拍（`tag: 'load'`）`data.status` 是狀態 id（`turnStart` 照舊）；攻擊、回灌的感載不帶 | M7-DD7 GDD7-12 (b)；ADR 0057 第六節；DATA 第 2 節 | `tests/features/M7-small-1.test.ts`「2569」 |
+| 2570 | **命中、落空帶 data.guard**：被護衛改打時，命中與落空那一拍的 `data.guard` 是原本的目標（`target` 是替他挨打的人）；沒被改打的（沒有護衛、範圍的一擊）不帶 | UI-BATTLE-TOKEN-2 UT2-1 (b)；ADR 0057 第六節；DATA 第 2 節 | `tests/features/M7-small-1.test.ts`「2570」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

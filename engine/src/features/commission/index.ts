@@ -25,6 +25,8 @@
 // 目標（X4）：副本有 target 而場景的對象是它時，playScene 先問 director.cast 生出那個人（targetCast）。
 // 事件（M7-engine-C；link.ts）：效果 commission_link 給連動（種類先挑現成的、沒有就做一個近似的；指定 id；輿論的一列綁在一場）；
 //   觸發點 stage、pressure 與兩個面的 setup.where 帶 stage（第幾階段）、last（最後一個）；詞條的 opinion 交給輿論面的 setup.opinion.mods。
+//   效果 commission_mod（M7-engine-I GH-11；mod.ts）：後面一個階段（預設最後一個）的主遭遇多精英、雜兵、鎮溺隊的精英，變難一級，場景的開場契合與目的進度起始，
+//   雇主不滿（評價 −1）。記在 run.event_mods、run.client_upset；effectsFor 的 plus、harder、fitStart、goalStart 讀它（不記進 from）。
 // 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、playScene、replay、milestone、finish、targetCast。
 // 輔助面每個階段的結算（assist.ts，M2-commission-aux）寫在 commission.face 那一份報告裡（每個擲了的面一拍，標籤 aux）；
 // 做完之後的結算（M2-commission-close）聽 activity.end（result.aux_log 有每一次輔助結算）。
@@ -43,13 +45,14 @@ import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissio
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
 import { achieved, alertRiseChanges, enterDraft, finish, milestone, pressureDraft } from './run'
 import { registerLinkEffect } from './link'
+import { registerModEffect } from './mod'
 
 export {
-  ACTIVITY, BRANCH_KINDS, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RULE_KIND, SCALE_STAGES, TRACE_MIN,
+  ACTIVITY, BRANCH_KINDS, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RULE_KIND, SCALE_STAGES, SUPPRESS_FACTION, TRACE_MIN,
   commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, stageName,
 } from './model'
 export type {
-  AuxOutcome, AuxResult, AuxState, BranchDef, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
+  AuxOutcome, AuxResult, AuxState, BranchDef, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
 } from './model'
 export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'
@@ -60,6 +63,8 @@ export type { AuxFaceView, CommissionView, LinkRow, TrackNode } from './view'
 export { AUX_ROLL, auxChance, auxPeople, auxSum, classify as classifyAux, pathBonus, settleAux } from './assist'
 export { EVENT_LINK_EFFECT, LINK_EFFECT, LINK_STAGES, LINK_WORDS, LINK_WORD_NAME, linkTargets, planLink } from './link'
 export type { LinkGrantEffect, LinkPlan, LinkStage, LinkWord } from './link'
+export { MOD_EFFECT, MOD_KEYS, MOD_MAX, MOD_STAGES, modProblems, planMod } from './mod'
+export type { CommissionModEffect, ModPlan, ModStage } from './mod'
 export type { AuxChance, AuxPeople, AuxSettlement, AuxSum } from './assist'
 
 /**
@@ -83,6 +88,8 @@ export const commissionFeature: Feature = {
     if (!k.stats.hasStat(AUX_ROLL)) k.stats.defineStat({ id: AUX_ROLL, owner: OWNER, name: '輔助面擲骰', base: () => 0 })
     // 事件效果 commission_link（M7-engine-C，AUD-E13）：委託副本內的事件給連動或「這一趟」輿論戰的開場加減
     registerLinkEffect(k)
+    // 事件效果 commission_mod（M7-engine-I GH-11）：後面一個階段的難度與場景開場、雇主不滿
+    registerModEffect(k)
     k.content.defineKind<CommissionEntry>({
       kind: KIND, owner: OWNER,
       validate: (e) => commissionProblems(e, opinionSetupRequired(k)),

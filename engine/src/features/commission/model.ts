@@ -875,8 +875,32 @@ export interface Run {
   opinion?: OpinionRecord[]
   /** 這一段輿論面選的編輯台與帶的料（選了輿論面的分支才有） */
   pick?: RunPick
+  /** 事件效果 commission_mod 留下的（M7-engine-I GH-11；mod.ts）：每一筆對一個階段；同一段好幾筆的數字相加 */
+  event_mods?: EventMod[]
+  /** 事件讓雇主不滿（commission_mod 的 client_upset）：收尾的評價 −1，result 帶 client_upset: true */
+  client_upset?: true
   started: GameTime
 }
+
+/** commission_mod 的一筆（M7-engine-I GH-11）：stage 是生效的階段（1 起算）。 */
+export interface EventMod {
+  stage: number
+  /** 主遭遇多幾個精英（目標勢力） */
+  extra_elite?: number
+  /** 主遭遇多幾個雜兵（目標勢力） */
+  extra_minion?: number
+  /** 主遭遇多幾個鎮溺隊的精英（勢力 SUPPRESS_FACTION） */
+  suppress_elites?: number
+  /** 這一段變難一級（和警戒滿格同一個效果：遭遇的等級 + hard_grade_up；兩個都有只算一次） */
+  harder?: true
+  /** 這一段的場景開場契合加減 */
+  fit_start?: number
+  /** 這一段的場景目的進度起始 */
+  goal_start?: number
+}
+
+/** commission_mod 的 suppress_elites 用的勢力（鎮溺隊；FACTIONS 的 id）。 */
+export const SUPPRESS_FACTION = 'suppress'
 
 const asTimes = (v: unknown): number[] => (Array.isArray(v) ? v.filter((x): x is number => isSafeInt(x)) : [])
 
@@ -978,6 +1002,15 @@ export interface StageEffects {
   attack: ModAttack[]
   /** 輿論戰的開場（M7-engine-C）：這一段生效的詞條列（開輿論面時放進 setup.opinion.mods）；不記進 from（選了別的面時它不生效） */
   opinion: Array<OpinionOpenRow & { mod: string }>
+  // ---- 事件的 commission_mod（M7-engine-I GH-11）；不記進 from ----
+  /** 主遭遇多出來的（位階與勢力；沒寫勢力是目標勢力），照精英、雜兵、鎮溺隊的順序 */
+  plus: Array<{ rank: Rank; faction?: string }>
+  /** 變難一級 */
+  harder: boolean
+  /** 場景的開場契合加減（加總；開場時夾在 −50～50） */
+  fitStart: number
+  /** 場景的目的進度起始（加總；夾在 0～100） */
+  goalStart: number
 }
 
 /** 連動對第 n 階段的效果：每一個拿到的連動，effect.stage（沒寫是拿到它的下一個階段）就是 n 的才算。 */
@@ -985,6 +1018,7 @@ export function effectsFor(run: Run, n: number): StageEffects {
   const out: StageEffects = {
     half: false, minus: 0, skip: false, frozen: false, alertDelta: 0, from: [], traceStart: 0, traceHalf: false, laceDown: false, gateOpen: false, nearCore: false, controls: null,
     extra: null, reinforce: null, alertRise: 0, traceRise: 0, checks: [], attack: [], opinion: [],
+    plus: [], harder: false, fitStart: 0, goalStart: 0,
   }
   for (const l of run.links) {
     const ef = run.def.links[l.id]?.effect
@@ -1027,6 +1061,22 @@ export function effectsFor(run: Run, n: number): StageEffects {
     if (m.opinion) out.opinion.push({ mod: m.id, ...clone(m.opinion) })
     if (used && !out.from.includes(`mod:${m.id}`)) out.from.push(`mod:${m.id}`)
   }
+  // 事件的 commission_mod（M7-engine-I GH-11）
+  const plus = { elite: 0, minion: 0, suppress: 0 }
+  for (const m of run.event_mods ?? []) {
+    if (m.stage !== n) continue
+    plus.elite += m.extra_elite ?? 0
+    plus.minion += m.extra_minion ?? 0
+    plus.suppress += m.suppress_elites ?? 0
+    if (m.harder) out.harder = true
+    out.fitStart += m.fit_start ?? 0
+    out.goalStart += m.goal_start ?? 0
+  }
+  out.plus = [
+    ...Array.from({ length: plus.elite }, () => ({ rank: 'elite' as Rank })),
+    ...Array.from({ length: plus.minion }, () => ({ rank: 'minion' as Rank })),
+    ...Array.from({ length: plus.suppress }, () => ({ rank: 'elite' as Rank, faction: SUPPRESS_FACTION })),
+  ]
   return out
 }
 
