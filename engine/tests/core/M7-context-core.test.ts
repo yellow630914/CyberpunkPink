@@ -4,8 +4,9 @@
 // 不做詞表檢查：描述裡的字原樣收（最高準則）。
 
 import { describe, expect, it } from 'vitest'
-import { FACTION_DESC_FIELDS, NPC_DESC_FIELDS, clone, descFieldProblems, fieldTableProblems, gateHolds, knowsProblems, secretProblems } from '../../src'
-import { makeGame } from '../../src/testkit'
+import { DESC_HARD_MAX, FACTION_DESC_FIELDS, NPC_DESC_FIELDS, clone, descFieldIssues, descFieldNotes, descFieldProblems, fieldTableProblems, gateHolds, knowsProblems, secretProblems } from '../../src'
+import { loadWorld } from '../../src/shell/packs'
+import { makeGame, makePack } from '../../src/testkit'
 
 type Rec = Record<string, any>
 
@@ -24,38 +25,89 @@ describe('2201：npc 與 faction 的描述欄位與檢查（只看格式與字�
     for (const f of [...NPC_DESC_FIELDS, ...FACTION_DESC_FIELDS]) expect(f.suggest, f.id).toBeLessThanOrEqual(f.max)
   })
 
-  it('appearance 401 字回錯、400 字沒有；lines 7 句回錯、每句 81 字回錯；secret.gate.minSink 101 回錯；knows 的 npc 不是 npc_ 開頭回錯、9 筆回錯', () => {
+  // M7-plan 9.41 W10 (b)：建議字數與上限只在編輯器提醒（descFieldNotes），載入照收、送出時照配方的 each 截；
+  // 載入只擋格式與硬上限 DESC_HARD_MAX（4,000 字），而且只丟那一欄
+  it('載入檢查只看格式與硬上限：appearance 401 字不回錯、4,001 字回錯；lines 不是陣列回錯、7 句不回錯；secret.gate.minSink 101 回錯；knows 的 npc 不是 npc_ 開頭回錯、9 筆不回錯', () => {
     const p = (e: Rec) => descFieldProblems(e, NPC_DESC_FIELDS)
-    expect(p(npc({ appearance: '字'.repeat(401) }))).not.toEqual([])
-    expect(p(npc({ appearance: '字'.repeat(400) }))).toEqual([])
+    expect(DESC_HARD_MAX).toBe(4_000)
+    expect(p(npc({ appearance: '字'.repeat(401) }))).toEqual([])
+    expect(p(npc({ appearance: '字'.repeat(4_000) }))).toEqual([])
+    expect(p(npc({ appearance: '字'.repeat(4_001) }))).not.toEqual([])
     expect(p(npc({ appearance: 3 }))).not.toEqual([])
-    expect(p(npc({ lines: Array(7).fill('一句。') }))).not.toEqual([])
-    expect(p(npc({ lines: Array(6).fill('一句。') }))).toEqual([])
-    expect(p(npc({ lines: ['字'.repeat(81)] }))).not.toEqual([])
+    expect(p(npc({ lines: Array(7).fill('一句。') }))).toEqual([])
+    expect(p(npc({ lines: ['字'.repeat(81)] }))).toEqual([])
+    expect(p(npc({ lines: Array(5).fill('字'.repeat(801)) }))).not.toEqual([])
     expect(p(npc({ lines: '一句。' }))).not.toEqual([])
     expect(secretProblems({ text: '秘密。', gate: { minSink: 101 } })).not.toEqual([])
     expect(secretProblems({ text: '秘密。', gate: { minSink: 100, flags: ['f_a'] } })).toEqual([])
-    expect(secretProblems({ text: '字'.repeat(301), gate: {} })).not.toEqual([])
+    expect(secretProblems({ text: '字'.repeat(301), gate: {} })).toEqual([])
     expect(secretProblems('秘密')).not.toEqual([])
     expect(knowsProblems([{ npc: 'gen_x', rel: '朋友' }])).not.toEqual([])
     expect(knowsProblems([{ npc: 'npc_x', rel: '朋友' }])).toEqual([])
-    expect(knowsProblems(Array(9).fill({ npc: 'npc_x', rel: '朋友' }))).not.toEqual([])
-    expect(knowsProblems([{ npc: 'npc_x', rel: '字'.repeat(41) }])).not.toEqual([])
+    expect(knowsProblems(Array(9).fill({ npc: 'npc_x', rel: '朋友' }))).toEqual([])
+    expect(knowsProblems([{ npc: 'npc_x', rel: '字'.repeat(41) }])).toEqual([])
     expect(knowsProblems([{ npc: 'npc_x', rel: '' }])).not.toEqual([])
-    // descFieldProblems 把 special 的兩欄交給 secretProblems、knowsProblems
+    // descFieldProblems 把 special 的兩欄交給 secretProblems、knowsProblems；每一個問題標是哪一欄
     expect(p(npc({ secret: { text: '秘密。', gate: { minSink: 101 } } }))).not.toEqual([])
     expect(p(npc({ knows: [{ npc: 'gen_x', rel: '朋友' }] }))).not.toEqual([])
+    expect(p(npc({ secret: { text: '字'.repeat(4_001), gate: {} } }))).not.toEqual([])
+    expect(descFieldIssues(npc({ appearance: 3, outfit: '字'.repeat(4_001), personality: '好。' }), NPC_DESC_FIELDS).map((x) => x.field)).toEqual(['appearance', 'outfit'])
   })
 
-  it('內容種類 npc 與 faction 的 validate 接上這些檢查；含任何字詞的描述都不回錯（不篩選）', () => {
+  it('編輯器的提醒 descFieldNotes：超過建議是 suggest、超過上限是 max；句數、秘密、認識的人照同樣兩級；格式不對的不提醒', () => {
+    const n = (e: Rec) => descFieldNotes(e, NPC_DESC_FIELDS).map((x) => [x.field, x.level])
+    expect(n(npc({ appearance: '字'.repeat(150) }))).toEqual([])
+    expect(n(npc({ appearance: '字'.repeat(151) }))).toEqual([['appearance', 'suggest']])
+    expect(n(npc({ appearance: '字'.repeat(401) }))).toEqual([['appearance', 'max']])
+    expect(n(npc({ lines: Array(7).fill('一句。') }))).toEqual([['lines', 'max']])
+    expect(n(npc({ lines: ['字'.repeat(81)] }))).toEqual([['lines', 'max']])
+    expect(n(npc({ secret: { text: '字'.repeat(301), gate: {} } }))).toEqual([['secret', 'max']])
+    expect(n(npc({ knows: Array(9).fill({ npc: 'npc_x', rel: '朋友' }) }))).toEqual([['knows', 'max']])
+    expect(n(npc({ knows: [{ npc: 'npc_x', rel: '字'.repeat(41) }] }))).toEqual([['knows', 'max']])
+    expect(n(npc({ appearance: 3, lines: '一句。' }))).toEqual([])
+    for (const x of descFieldNotes(npc({ appearance: '字'.repeat(401) }), NPC_DESC_FIELDS)) expect(x.msg).toContain('appearance')
+  })
+
+  it('內容種類 npc 與 faction 接上這些檢查（問題帶 field）；超過上限不回錯、超過硬上限回錯；含任何字詞的描述都不回錯（不篩選）', () => {
     const { game } = makeGame()
-    expect(game.k.content.validate('npc', [npc({ appearance: '字'.repeat(401) })])).not.toEqual([])
+    expect(game.k.content.validate('npc', [npc({ appearance: '字'.repeat(401) })])).toEqual([])
+    expect(game.k.content.validate('npc', [npc({ appearance: '字'.repeat(4_001) })])).not.toEqual([])
+    expect(game.k.content.validateEntries('npc', [npc({ appearance: '字'.repeat(4_001) })]).map((x) => x.field)).toEqual(['appearance'])
+    expect(game.k.content.validateEntries('npc', [{ id: 'bad', name: 'x' }]).map((x) => x.field)).toEqual([undefined])
     expect(game.k.content.validate('npc', [npc({ secret: { text: '秘密。', gate: { minSink: 101 } } })])).not.toEqual([])
     const anything = '血、性、毒品、髒話、<script>alert(1)</script>、未審的字。'
     expect(game.k.content.validate('npc', [npc({ appearance: anything, personality: anything, adult_notes: anything, lines: [anything.slice(0, 40)], secret: { text: anything, gate: { flags: ['x'] } }, knows: [{ npc: 'npc_y', rel: '前任' }] })])).toEqual([])
     const fac = { id: 'f_t', name: '測試會', short: '測', class: 'street' }
-    expect(game.k.content.validate('faction', [{ ...fac, look: '字'.repeat(301) }])).not.toEqual([])
+    expect(game.k.content.validate('faction', [{ ...fac, look: '字'.repeat(301) }])).toEqual([])
+    expect(game.k.content.validate('faction', [{ ...fac, look: '字'.repeat(4_001) }])).not.toEqual([])
     expect(game.k.content.validate('faction', [{ ...fac, look: anything, voice: anything }])).toEqual([])
+  })
+
+  it('玩家的包：描述欄位壞了只丟那一欄，這一筆照收（其餘欄位都在）；載入報告列在 dropped、狀態 partial；整筆的問題照舊剔除整筆', () => {
+    const pack = makePack('player', {
+      npc: [
+        { id: 'npc_long', name: '長', appearance: '字'.repeat(4_001), personality: '話少。', lines: '不是陣列' },
+        { id: 'npc_fine', name: '好', appearance: '字'.repeat(401) },
+        { id: 'bad_id', name: '壞', personality: '好。' },
+      ],
+    }, { id: 'p_desc' })
+    const w = loadWorld({ features: [], builtin: [], packs: [pack] })
+    const long = w.k.content.get('npc', 'npc_long') as Rec
+    expect(long).toBeDefined()
+    expect(long.personality).toBe('話少。')
+    expect('appearance' in long).toBe(false)
+    expect('lines' in long).toBe(false)
+    expect(Array.from((w.k.content.get('npc', 'npc_fine') as Rec).appearance as string)).toHaveLength(401)
+    expect(w.k.content.get('npc', 'bad_id')).toBeUndefined()
+    const row = w.report.packs.find((r) => r.id === 'p_desc')!
+    expect(row.status).toBe('partial')
+    expect(row.dropped!.map((d) => [d.id, d.field])).toEqual([['npc_long', 'appearance'], ['npc_long', 'lines']])
+    expect(row.excluded.map((x) => x.id)).toEqual(['bad_id'])
+    // 只丟了欄位、沒有剔除任何一筆時也是 partial
+    const only = loadWorld({ features: [], builtin: [], packs: [makePack('player', { npc: [{ id: 'npc_a', name: 'A', outfit: 5 }] }, { id: 'p_only' })] })
+    const r2 = only.report.packs.find((r) => r.id === 'p_only')!
+    expect([r2.status, r2.excluded.length, r2.dropped!.map((d) => d.field)]).toEqual(['partial', 0, ['outfit']])
+    expect(only.k.content.get('npc', 'npc_a')).toBeDefined()
   })
 })
 

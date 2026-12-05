@@ -50,6 +50,30 @@ def load_map() -> dict:
 
 MAP = load_map()
 
+LEWD = 'docs/systems/LEWD_SYSTEM.md'
+
+
+def load_style_tags(path: str | None = None) -> dict:
+    """LEWD_SYSTEM 第 2 節風格表（| 風格 | id | …）→ { 中文名（括號前）: (id, 行號) }。IMP-17（AI2）：id 欄是資料裡 `style_tag` 的值。"""
+    out: dict = {}
+    on = False
+    with open(path or os.path.join(ROOT, LEWD), encoding='utf-8') as f:
+        for n, ln in enumerate(f, 1):
+            cells = [x.strip() for x in ln.strip().strip('|').split('|')]
+            if len(cells) >= 2 and cells[0] == '風格' and cells[1] == 'id':
+                on = True
+                continue
+            if on:
+                if not ln.strip().startswith('|'):
+                    break
+                m = re.fullmatch(r'`([a-z][a-z0-9_]*)`', cells[1])
+                if m and not set(cells[0]) <= set('-:'):
+                    out[re.split(r'[（(]', cells[0])[0].strip()] = (m.group(1), n)
+    return out
+
+
+STYLE = load_style_tags()
+
 
 # ---- 小工具 ----
 
@@ -368,8 +392,23 @@ def fill_part_attrs(c: Ctx, e: dict, row: Row, attr: str) -> None:
         e['effects'] = r.effects   # IMP-16（AG2）：被動效果
     notes = [f'{o}（{why}）' for o, why in r.unparsed]
     tag = txt(row.get('風格標籤'))
-    if tag:
-        notes.append(f'風格標籤：{tag}（零件欄位表沒有風格標籤的欄）')
+    names = []
+    if tag and head(tag) not in ('—', '-', '－'):
+        names.append(('風格標籤欄', head(tag)))
+    elif tag and not tag.startswith(('—', '-', '－')):
+        names.append(('風格標籤欄', head(tag)))
+    if r.style_name:
+        names.append(('屬性欄', head(r.style_name)))
+    tags = {}
+    for src, nm in names:
+        if nm in STYLE:
+            tags[src] = STYLE[nm][0]
+        else:
+            notes.append(f'{src}的風格「{nm}」不在 LEWD_SYSTEM 第 2 節風格表（沒有 id）')
+    if len(set(tags.values())) > 1:
+        notes.append(f'風格標籤欄與屬性欄的風格不同：{tags}（取風格標籤欄）')
+    if tags:
+        e['style_tag'] = tags.get('風格標籤欄') or tags['屬性欄']   # IMP-17（AI2）：引擎 gear/look.ts 讀 part.style_tag
     if notes:
         c.u('part', e['id'], 'field-mismatch', row.line, '；'.join(notes), '屬性欄的這些句子對不到 ITEMS 2.13 節的鍵（或欄位表沒有對應的欄），不寫進 stats')
 

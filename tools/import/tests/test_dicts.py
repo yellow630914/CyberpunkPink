@@ -58,7 +58,7 @@ class DictTest(unittest.TestCase):
             self.assertRegex(v['id'], r'^[a-z][a-z0-9_]*$', k)
             self.assertTrue(v['src'].startswith('docs/gear/ITEMS.md:'), k)
         # 分類列（粗體、id 空）略過
-        self.assertEqual(len(meta['category_rows_skipped']), 19)
+        self.assertEqual(len(meta['category_rows_skipped']), 18)   # IMP-17：重跑字典後的實際數（文件改過，分類列 19 → 18）
         for c in meta['category_rows_skipped']:
             self.assertNotIn(c['name'], d)
         # 名字→id 查得到；系列名不帶級；引擎已有的 id 沿用

@@ -139,7 +139,8 @@ describe('M2-data-rules：抽查設計書的數字', () => {
     expect(g.k.content.get('event_scope', 'site')).toMatchObject({ triggers: { enter_floor: 0.25, open: 0.1, rest: 0.2 }, cooldown_hours: 1, repeat_days: 7 })
     expect(g.k.content.get('event_scope', 'home')).toMatchObject({ triggers: { home: 0.1, rest: 0.2 }, cooldown_hours: 6, repeat_days: 7, daily_cap: 2, lost: 'defer', defer_hours: 6 })
     expect(g.k.content.get('event_scope', 'work')).toMatchObject({ triggers: { work: 0.15 }, repeat_days: 3 })
-    expect(g.k.content.get('event_scope', 'mascot')).toMatchObject({ cooldown_hours: 72, daily_cap: 1, flags_at: [3, 6, 10] })
+    expect(g.k.content.get('event_scope', 'mascot')).toMatchObject({ cooldown_hours: 72, daily_cap: 1 })
+    expect(g.k.content.get('event_scope', 'mascot')).not.toHaveProperty('flags_at') // IMP-17（AUDIT-events E28）：旗標取消，改用計數器 mascot（counters.json）
     // 副本內：每個階段 30%、壓力條跨過 60 再擲 15%（事件寫的觸發點還是 stage）；同一件委託不重複（EVENTS 3.1、3.3 節；M2 修正批 4）
     expect(g.k.content.get('event_scope', 'commission')).toMatchObject({ in_commission: true, unique_in_commission: true, triggers: { stage: 0.3, pressure: 0.15 }, events_as: { pressure: 'stage' } })
   })

@@ -22,7 +22,7 @@ import { ATTR_IDS } from '../types/ids'
 import { isId, isRecord } from '../util/sanitize'
 import type { ContentEntry, ContentRegistry } from './registry'
 import { fillItem } from './provisional'
-import { FACTION_DESC_FIELDS, NPC_DESC_FIELDS, descFieldProblems } from './desc'
+import { FACTION_DESC_FIELDS, NPC_DESC_FIELDS, descFieldIssues } from './desc'
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -302,9 +302,9 @@ export function registerCoreKinds(content: ContentRegistry): void {
     validate: (e) => [
       ...(isText(e.name) ? [] : ['要有 name（全名）']), ...(isText(e.short) ? [] : ['要有 short（短名）']),
       ...((FACTION_CLASSES as readonly unknown[]).includes(e.class) ? [] : [`class 只能是 ${FACTION_CLASSES.join('、')}`]),
-      // 描述欄位（DATA 1.4 節；M7-context-core）：只看格式與字數上限，不看內容
-      ...descFieldProblems(e as unknown as Record<string, unknown>, FACTION_DESC_FIELDS),
     ],
+    // 描述欄位（DATA 1.4 節；M7-context-core、W10）：只看格式與硬上限，不看內容；有問題只丟那一欄
+    fieldProblems: (e) => descFieldIssues(e, FACTION_DESC_FIELDS),
   })
 
   // npc 可以被後載入的包同 id 取代整筆（dev/adr/0017 M2 修正批 14）：人物是世界內容，示意包與模組要能換掉核心包裡同 id 的那幾位（以前要先把核心包同 id 的濾掉）
@@ -312,9 +312,9 @@ export function registerCoreKinds(content: ContentRegistry): void {
     kind: 'npc', owner: 'core', overridable: true,
     validate: (e) => [
       ...(typeof e.id === 'string' && /^(npc|gen)_/.test(e.id) ? [] : ['id 要以 npc_（具名）或 gen_（生成）開頭']), ...(isText(e.name) ? [] : ['要有 name']),
-      // 描述欄位（DATA 1.4 節；M7-context-core）：有寫的要是字串、不超過上限；secret 與 knows 另外檢查。只看格式，不看內容
-      ...descFieldProblems(e as unknown as Record<string, unknown>, NPC_DESC_FIELDS),
     ],
+    // 描述欄位（DATA 1.4 節；M7-context-core、W10）：有寫的要是字串、不超過硬上限；secret 與 knows 另外檢查。只看格式，不看內容；有問題只丟那一欄
+    fieldProblems: (e) => descFieldIssues(e, NPC_DESC_FIELDS),
   })
 
   content.defineKind<ItemEntry>({

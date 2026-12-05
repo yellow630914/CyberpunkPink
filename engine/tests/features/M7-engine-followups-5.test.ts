@@ -386,6 +386,23 @@ describe('不變式 2165：詞條的 stage 收 pick、decisive；lock_face.stage
   })
 })
 
+describe('不變式 2165（續）：lock_face 與 stage 都寫 pick 時落在同一個階段', () => {
+  it('內海的類型：鎖成只有現實的那一段，就是 mod_fx 的那一段', () => {
+    const g = worldWith((c) => {
+      c.commission_modifier = [{ id: 'm_black', name: '停電', text: '停電。', effect: { lock_face: { stage: 'pick', face: 'meat' }, stage: 'pick', alert_rise: -5 } }]
+    })
+    const fixer = g.k.content.get('fixer', 'fx_tw_netbroker') as FixerEntry
+    const offers = Array.from({ length: 30 }, (_, i) => generate(g.k, g.state, { fixer, seed: `fu5_lock_${i}` })).filter((o): o is Offer => o !== null && typeof o !== 'string')
+    const used = offers.filter((o) => ((o.commission as Rec).modifiers ?? []).includes('m_black'))
+    expect(used.length).toBeGreaterThan(0)
+    for (const o of used) {
+      const cm = o.commission as Rec
+      const fx = cm.mod_fx.find((x: Rec) => x.id === 'm_black')
+      expect(Object.keys(cm.stages[fx.stage - 1].faces)).toEqual(['meat'])
+    }
+  })
+})
+
 describe('不變式 2166：mod_fx 在那一段生效：遭遇少幾個、多一場遭遇、增援、警戒起始', () => {
   it('第 1 段：遭遇 3 → 2、第二個保全崗多一場、沒有增援、警戒 +10；from 記 mod:<id>', () => {
     const g = officeWith([{ id: 'm1', stage: 1, foes_minus: 1, extra_encounter: { ranks: ['minion'] }, reinforce: { count: 0 }, alert_start: 10 }])

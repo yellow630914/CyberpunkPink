@@ -11,7 +11,7 @@
 //   效果  meet（{ npc }：建立關係條目，必要時把人放進 state.actors；臨時角色在這時升格）、npc_known（{ npc, fact }：把一件事記進已知的事，同一件不重複）
 //   條件  knows（{ npc? }）、affinity_stage（{ npc?, min?, max? }，段寫 id 或第幾段）
 //   變更  npcs.roster、npcs.gen、npcs.drop、npcs.promote、npcs.sweep、npcs.meet、npcs.known、npcs.watch、npcs.relation、npcs.patch、npcs.did（今天做過的互動；形狀見各自的註解）
-//   掛鉤  creation.step（建角第 5 步：生命軌跡帶 npc 的結果，生成一個人、認識、進名單、設關係；creation.ts）、report.before（報告的位置換到還沒有名單的一區，就建那一區的名單）、director.cast（指定的固定 NPC、主角認識的人、照當下的區新生成的人）、
+//   掛鉤  creation.step（建角第 5 步：生命軌跡帶 npc 的結果，生成一個人、認識、進名單、設關係；creation.ts）、report.before（報告的位置換到還沒有名單的一區，就建那一區的名單）、director.cast（指定的固定 NPC、主角認識的人、照當下的區新生成的人；生成的可以由發起的人指定 id）、
 //         activity.end（事件結束：臨時角色有條目的升格，沒有的清掉）
 //   狀態  state.ext.npcs：{ gen, rosters, seq, rel, over }（形狀見 model.ts）
 // 行動種類  資料裡 owner 是 npcs 的 npc_chat、npc_gift、npc_seduce、npc_ask_small／mid／big、npc_intimidate、npc_steal、npc_read_bridge（ready 時註冊；interact.ts）

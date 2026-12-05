@@ -242,14 +242,17 @@ def _enum_cell(cell: str, allowed: tuple) -> tuple[str | None, str | None]:
         return None, 'pending'
     toks = re.findall(r'`([a-z_]+)`', re.sub(r'（.*?）', '', t))
     if len(toks) > 1:
-        return None, 'multi'
+        # IMP-17（AF2）：陣列寫法（[`meat`, `net`]；也認舊的「`meat`、`net`」）→ 順序照原文、不重複的 list，欄位表 maxItems 3
+        if all(x in allowed for x in toks) and len(set(toks)) == len(toks) and len(toks) <= 3:
+            return toks, None
+        return None, 'bad'
     if len(toks) == 1 and toks[0] in allowed:
         return toks[0], None
     return None, 'bad'
 
 
 FACES = ('meat', 'net', 'opinion')
-LTYPES = ('skip', 'ease', 'open')
+LTYPES = ('skip', 'ease', 'open', 'trouble')
 
 
 def _link_row(by: dict, lid: str) -> dict:
@@ -301,6 +304,10 @@ def _field_json(b, label: str, key: str):
     except ValueError as e:
         return None, f'`{key}` 的 JSON 讀不出來：{e}'
     return (v, None) if isinstance(v, dict) else (None, f'`{key}` 不是物件')
+
+
+def link_src_sec(t: dict, x: dict) -> str:
+    return f'{x["type_id"]} / 類型特有的連動' if x.get('type_id') else '共通的約定 / 共用的連動'
 
 
 def convert_types_links(doc: md.Doc, hs: list) -> dict:
@@ -450,7 +457,7 @@ def main(argv=None) -> int:
     with open(os.path.join(a.out, 'commission_type.partial.json'), 'w', encoding='utf-8') as f:
         json.dump({'_note': '機械取得的欄位（含沒進包的）；_state 是待補的欄（brief、branches）。_conditions、_modifiers 是文件寫的附帶條件與常配的詞條（commission_type 沒有欄位）。', 'entries': part_t}, f, ensure_ascii=False, indent=2)
         f.write('\n')
-    ok_l, rej_l, src_l, unres_l, seen = [], {}, {}, [], set()
+    ok_l, rej_l, src_l, unres_l, seen, skip_l = [], {}, {}, [], set(), {}
     for x in t['links']:
         ent = {k: v for k, v in x.items() if k in ('id', 'name', 'from', 'to', 'type')}
         line = x.get('_line') or t['link_src'][x['id']]['line']
@@ -468,6 +475,10 @@ def main(argv=None) -> int:
             rj['problems'].append({'path': f'行 {line}', 'msg': (f'{x["type_id"]}：' if x.get('type_id') else '') + str(x['_state'])})
             continue
         if x['id'] in seen:
+            first = next(e for e in ok_l if e['id'] == x['id'])
+            if first == ent:   # 同 id、同內容：同一個意思，全域一筆（DATA 9.1b；IMP-17）
+                skip_l[f'{x["id"]}@{line}'] = {'reason': '同 id、同內容，跨類型共用同一筆（commission_link 是全域的種類）', 'section': link_src_sec(t, x), 'line': line, 'name': x.get('name') or x['id']}
+                continue
             rej_l[key] = {'kind': 'duplicate-id', 'problems': [{'path': f'行 {line}', 'msg': f'連動 id {x["id"]} 重複（跨類型，commission_link 是全域的種類）'}]}
             continue
         probs = schema.check_entry(schema.load_schema('commission_link'), ent)
@@ -477,7 +488,7 @@ def main(argv=None) -> int:
         seen.add(x['id'])
         ok_l.append(ent)
         src_l[x['id']] = t['link_src'][x['id']]
-    _write(a.out, 'commission_link', ok_l, src_l, unres_l, {}, rej_l)
+    _write(a.out, 'commission_link', ok_l, src_l, unres_l, skip_l, rej_l)
     with open(os.path.join(a.out, 'commission_link.partial.json'), 'w', encoding='utf-8') as f:
         json.dump({'_note': '機械取得的欄位（含沒進包的）；_state 是待補（pending）或寫了兩面（multi）的欄。', 'entries': t['links']}, f, ensure_ascii=False, indent=2)
         f.write('\n')

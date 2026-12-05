@@ -167,6 +167,7 @@ class Result:
         self.bridge: dict = {}
         self.fx: dict = {}          # IMP-16（AG1）：武器零件的 fx（combat/fx.ts 的 Fx）
         self.effects: list[dict] = []   # IMP-16（AG2）：被動效果（rules/passive.ts）
+        self.style_name: str | None = None   # IMP-17（AI2）：屬性欄的「風格：X」（中文名；呼叫端對 LEWD_SYSTEM 第 2 節的 id 欄）
         self.unparsed: list[tuple[str, str]] = []   # (原文, 原因)
         self.cap_mod = False       # 出現帶正負號的總容量
         self.cap_abs = False
@@ -316,6 +317,10 @@ def _clause(cl: str, drawback: bool, r: Result) -> None:
         return
     if cl.startswith('配分'):
         r.unparsed.append((raw.strip(), '配分寫「四類平均」「同上」，沒有數字'))
+        return
+    m = re.match(r'^風格：\s*(\S+?)\s*$', _strip_cells(cl))
+    if m and not drawback:
+        r.style_name = m.group(1)
         return
     ok = _fx_clause(cl, drawback, r)
     if ok is not None:

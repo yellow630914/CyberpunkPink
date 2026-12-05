@@ -100,6 +100,36 @@ class TableSyntaxTest(unittest.TestCase):
         self.assertEqual((it['drn_little_bee_200']['category'], it['drn_little_bee_200']['price'], it['drn_little_bee_300']['desc']), ('misc', 2750, '偵察型'))
         self.assertEqual([(d['kind'], d['grade'], d['item']) for d in c.drones], [('scout', 2, 'drn_little_bee_200'), ('scout', 3, 'drn_little_bee_300')])
 
+    # ---- IMP-17 ----
+
+    def test_wreck_belt_constructs_read_new_columns(self):
+        h = '## 13. 獨特\n\n### 沉船帶（船魂的掉落）\n\n'
+        wp = '| 名字 | id | 類 | 牌子 | 級 | 原型 | 傷害 | 距離 | RAM | 遮蔽倍率 | 合法 | 屬性（三條，各 1 格） | 從哪來 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
+        df = '| 名字 | id | 類 | 牌子 | 級 | 防護 | 合法 | 屬性（三條，各 1 格） | 從哪來 |\n|---|---|---|---|---|---|---|---|---|\n'
+        hk = '| 名字 | id | 類 | 牌子 | 級 | 合法 | 管理動作 | 屬性（三條，各 1 格） | 從哪來 |\n|---|---|---|---|---|---|---|---|---|\n'
+        c = convert_text(BRANDS + h + wp + '| 構裝「甲」 | `cs_a` | 武器構裝（霰彈槍原型） | 無牌 | V | 霰彈槍 | 5d6（原型 4d6，加 1 顆） | 1～3 | 2 | ×1.5 | 違禁 | 甲；乙；丙 | 船魂 |\n\n'
+                         + df + '| 構裝「乙」 | `cs_b` | 防護構裝 | 無牌 | V | 7 | 違禁 | 甲；乙；丙 | 船魂 |\n\n'
+                         + hk + '| 程式「丙」 | `cs_c` | 駭入程式（要主控） | 無牌 | V | 違禁 | `{"crack":{"bonus":6}}` | 甲；乙；丙 | 船魂 |\n')
+        e = {x['id']: x for x in c.out['construct']}
+        self.assertEqual({k: e['cs_a'][k] for k in ('class', 'grade', 'legal', 'archetype', 'dice', 'range', 'ram', 'cover_mult')},
+                         {'class': 'weapon', 'grade': 5, 'legal': 'banned', 'archetype': 'shotgun', 'dice': '5d6', 'range': [1, 3], 'ram': 2, 'cover_mult': 1.5})
+        self.assertEqual((e['cs_b']['class'], e['cs_b']['guard']), ('defense', 7))
+        self.assertEqual((e['cs_c']['class'], e['cs_c']['admin']), ('hack', {'crack': {'bonus': 6}}))
+
+    def test_style_tag_from_lewd_table(self):
+        self.assertEqual(items.STYLE['女僕'][0], 'maid')
+        self.assertEqual(items.STYLE['櫻町系'][0], 'sakuramachi')
+        r = part_attrs.parse('風格：歡場。曝露度 2')
+        self.assertEqual(r.style_name, '歡場')
+        self.assertEqual((r.stats, r.unparsed), ({'exposure': 2}, []))
+        head = '## 2. 零件\n\n### 2.8 外皮\n\n| 零件 | id | 牌子 | 材質 | 級 | 風格標籤 | 曝露度 | 屬性 | 份量 | 合法 | 價 | 大小 | 重量 | 狀態 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
+        c = convert_text(BRANDS + head +
+                         '| 圍裙 | `part_apron` | 無牌 | 纖維 | I | 女僕（執事） | 0 | 社交 +1 | 0.5 | 自由 | 10 | 1 | 0.3 | 新品 |\n'
+                         '| 毛皮 | `part_fur` | 無牌 | 纖維 | I | —（毛皮，跟著衣服的風格） | 0 | 社交 +1 | 0.5 | 自由 | 10 | 1 | 0.3 | 新品 |\n')
+        e = {x['id']: x for x in c.out['part']}
+        self.assertEqual(e['part_apron'].get('style_tag'), 'maid')
+        self.assertNotIn('style_tag', e['part_fur'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -947,7 +947,7 @@
 | 1 | 讓他上線 | 現實、輿論 | 現實：讓他待在接得上線的地方（誘惑或交涉，標準 DC）→ `target_online`。輿論：放出一件他一定會上線去看的事（短戰）→ `target_online` | 輕 |
 | 2a | 他身邊的人 | 現實、內海 | 現實：支開他的保鑣或伴侶（交涉或誘惑，標準 DC）→ `guard_turned`。內海：關掉他的個人防護的告警 → `mind_panic_off` | 一般 |
 | 2 | 進他的橋 | 內海 | 內海：從他常用的感官帶裡藏一個入口（介面 3 級）→ `bridge_entered` | 一般 |
-| 2b | 記憶的深處 | 內海 | 內海：找到要動的那一段（調查，標準 DC）→ `memory_marked`；`cm_mi_glimpse` 在這裡權重 ×2 | 一般 |
+| 2b | 記憶的深處 | 內海 | 內海：找到要動的那一段（調查，標準 DC）→ `memory_marked`；詞條「瞥見」（cm_mi_glimpse）在這裡權重 ×2 | 一般 |
 | ★ | 動手 | 內海 | 見下面 | 首領戰 |
 
 - **類型特有的連動**：`target_online`（第 1 階段兩面都給，做完一定有；第 2 階段之後都在他上線時進行）；`mind_panic_off`（減壓：決定性階段追蹤度到 90 時他不會自己斷線）；`bridge_entered`（代勞：決定性階段直接從他的核心開始）；`memory_marked`（減壓：動手的檢定低一檔）。
@@ -1131,20 +1131,20 @@
 |---|---|---|---|---|
 | 1 | 找證據 | 現實、內海 | 現實：進現場拍下來（隱匿 3 級）→ `live_footage`。內海：拿內部文件 → `inside_mail` | 一般 |
 | 2a | 保護消息來源 | 現實、輿論 | 現實：把爆料的人藏好（交涉或街頭直覺，標準 DC）→ `source_safe`。輿論：先替他建立可信度（短戰）→ `source_credible` | 輕 |
-| 2 | 查證，或先放風聲 | 現實、內海、輿論 | 現實：帶證據去給專家看（調查，標準 DC）→ `verified`。內海：比對別的系統的紀錄 → `verified`。輿論：先放風聲（短戰）→ 照結果 | 一般 |
+| 2 | 查證，或先放風聲 | 現實、內海、輿論 | 現實：帶證據去給專家看（調查，標準 DC）→ `expose_verified`。內海：比對別的系統的紀錄 → `expose_verified`。輿論：先放風聲（短戰）→ 照結果 | 一般 |
 | 2b | 第二個來源 | 現實、內海 | 現實：找到第二個肯說的人（交涉，標準 DC）→ `second_source`。內海：找到對得上的帳目或通訊 → `second_source` | 一般 |
 | ★ | 輿論戰 | 輿論 | 完整的六回合 | 無 |
 
-- **類型特有的連動**：`source_safe`（`cm_ex_source_scared` 不會發生；收尾時消息來源不會出事）；`source_credible`（開場風向 +1）；`verified`（牌庫裡的料都是真的；對手的「否認」第一次無效）；`second_source`（牌庫多一張說法牌，風向 +2，對手不能下架）。
+- **類型特有的連動**：`source_safe`（`cm_ex_source_scared` 不會發生；收尾時消息來源不會出事）；`source_credible`（開場風向 +1）；`expose_verified`（牌庫裡的料都是真的；對手的「否認」第一次無效）；`second_source`（牌庫多一張說法牌，風向 +2，對手不能下架）。
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
   | `source_safe` | 消息來源安全 | `meat` | `opinion` | `ease` |
   | `source_credible` | 來源有公信力 | `opinion` | `opinion` | `ease` |
-  | `verified` | 料都查證過 | [`meat`, `net`] | `opinion` | `ease` |
+  | `expose_verified` | 料都查證過 | [`meat`, `net`] | `opinion` | `ease` |
   | `second_source` | 第二個消息來源 | [`meat`, `net`] | `opinion` | `ease` |
 
-- **輿論的欄位**（`opinion`）：`{"topic_kind": "ignite", "types": ["crime", "scandal"], "base": {"voice": 1, "wind": 0, "cells": ["relay"]}, "from_links": [{"link": "live_footage", "voice": 3}, {"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "second_source", "add_card": "card_second_source"}, {"link": "source_credible", "wind": 1}, {"link": "op_major", "cells": ["wall"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`verified` 的「對手的否認第一次無效」欄位表沒有鍵，沒有寫進來。`scores` 沒有 id，不寫。沒有拿到 `live_footage`、`inside_mail`、`second_source` 任何一個時只有基本牌、開場風向 −1：欄位表沒有鍵，沒有寫進來。
+- **輿論的欄位**（`opinion`）：`{"topic_kind": "ignite", "types": ["crime", "scandal"], "base": {"voice": 1, "wind": 0, "cells": ["relay"]}, "from_links": [{"link": "live_footage", "voice": 3}, {"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "second_source", "add_card": "card_second_source"}, {"link": "source_credible", "wind": 1}, {"link": "op_major", "cells": ["wall"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`expose_verified` 的「對手的否認第一次無效」欄位表沒有鍵，沒有寫進來。`scores` 沒有 id，不寫。沒有拿到 `live_footage`、`inside_mail`、`second_source` 任何一個時只有基本牌、開場風向 −1：欄位表沒有鍵，沒有寫進來。
 - **決定性的一步**：六回合，小勝以上算達成。
 - **附帶條件**：`on_record`、`no_exposure`（消息來源不能曝光）、`no_copy`（委託人要獨家）。
 - **戰敗**：同抹黑。
@@ -1170,7 +1170,7 @@
   "from_links": [
     { "link": "live_footage",    "voice": 3 },
     { "link": "inside_mail",     "add_card": "card_inside_scoop" },
-    { "link": "verified",        "deny_first_null": true },
+    { "link": "expose_verified", "deny_first_null": true },
     { "link": "second_source",   "add_card": "card_second_source" },
     { "link": "source_credible", "wind": 1 },
     { "link": "op_major",        "cells": ["wall"], "voice": 2 },

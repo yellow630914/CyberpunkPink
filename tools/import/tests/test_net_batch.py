@@ -220,11 +220,18 @@ class EntryConversion(unittest.TestCase):
         self.assertTrue(e['constructs'])
 
     def test_missing_required_value_keeps_entry_out(self):
-        # AI 沒有 flee_below、也沒有「不撤退」：欄位表必填，名單沒給，不補
-        r = convert_fake(fake_entry(eid='en_t_w', ai='prefer `netrunner`，focus 1.0，追蹤度到 60 時撤走。'))
+        # 欄位表現在只有 ai.focus 必填（0a2efc9 把 flee_below 改成選填，沒寫是 0）；AI 沒有 focus 的整筆不進包，不補
+        r = convert_fake(fake_entry(eid='en_t_w', ai='prefer `netrunner`，追蹤度到 60 時撤走。'))
         v = enemies.validate(r)
         self.assertIn('en_t_w', v['rejected'])
         self.assertEqual(v['entries'], [])
+
+    def test_missing_flee_below_is_optional(self):
+        # IMP-17：舊版這裡預期被擋；flee_below 現在選填，名單沒寫就不寫（不補 0）
+        r = convert_fake(fake_entry(eid='en_t_f', ai='prefer `netrunner`，focus 1.0，追蹤度到 60 時撤走。'))
+        v = enemies.validate(r)
+        self.assertEqual(v['rejected'], {})
+        self.assertNotIn('flee_below', v['entries'][0]['ai'])
 
     def test_unmapped_prototype_keeps_entry_out(self):
         r = convert_fake(fake_entry(eid='en_t_z', weapon='構裝「牽繩」（鞭原型），神經，每次攻擊 1 點 RAM。'))

@@ -26,7 +26,7 @@ export interface PackReportRow {
   name: string
   version: number
   role: PackRole
-  /** ok：全部套上；partial：有被剔除的筆；rejected：整包沒套（manifest、needs、id 重複、讓內建出錯、每一筆都沒套上） */
+  /** ok：全部套上；partial：有被剔除的筆，或有筆只丟了某幾欄（dropped）；rejected：整包沒套（manifest、needs、id 重複、讓內建出錯、每一筆都沒套上） */
   status: 'ok' | 'partial' | 'rejected'
   /** 套上了幾個動作（set 與 remove）；整包沒套是 0 */
   applied: number
@@ -34,6 +34,8 @@ export interface PackReportRow {
   excluded: Array<{ kind: string; id: string; op: PackOp; problems: string[] }>
   /** 整包的問題 */
   problems: string[]
+  /** 只丟了那一欄的筆（描述欄位的格式或硬上限；M7-context-core W10）：那一筆照套上了，拿掉了這一欄。沒有就沒有這個鍵 */
+  dropped?: Array<{ kind: string; id: string; field: string; msg: string }>
   author?: string
   adult?: boolean
 }
@@ -74,6 +76,8 @@ export interface BuiltKernel {
   skipped: Map<string, string[]>
   /** 這一輪玩家的包動過的筆 [kind, id]（連鎖剔除找嫌疑用） */
   touched: Array<[string, string]>
+  /** 只丟了那一欄的問題（PlayerApply.dropped；不算進 problems） */
+  dropped: ContentProblem[]
 }
 
 /**
@@ -87,7 +91,7 @@ export function buildKernel(features: Feature[], builtin: readonly ContentPack[]
   const dangling = k.content.checkRefs()
   if (dangling.length) throw new Error(`內容的引用斷了：${dangling.slice(0, 5).join('；')}`)
   const run = applyPlayerPacks(k.content, packs, excluded, builtin.map((p) => p.id))
-  const out: BuiltKernel = { k, problems: [...run.problems], applied: run.applied, skipped: run.skipped, touched: run.touched }
+  const out: BuiltKernel = { k, problems: [...run.problems], applied: run.applied, skipped: run.skipped, touched: run.touched, dropped: run.dropped }
   if (run.total === 0) {
     if (run.problems.length === 0) readyFeatures(k)
     return out
@@ -179,6 +183,7 @@ export function loadWorld(o: LoadWorldOptions): LoadedWorld {
     const pack = valid.find((p) => p.id === row.id)
     if (!pack || row.status === 'rejected') continue
     row.excluded = [...ex.ops.values()].filter((o) => o.pack === row.id).map(excludedRow)
+    const dropped = built.dropped.filter((p) => p.pack === row.id).map((p) => ({ kind: p.kind ?? '', id: p.id ?? '', field: p.field ?? '', msg: p.msg }))
     const whole = ex.packs.get(row.id) ?? built.skipped.get(row.id)
     row.applied = built.applied.get(row.id) ?? 0
     if (whole) {
@@ -189,7 +194,8 @@ export function loadWorld(o: LoadWorldOptions): LoadedWorld {
       row.status = 'rejected'
       row.problems = [NOTHING_APPLIED]
     } else {
-      row.status = row.excluded.length > 0 ? 'partial' : 'ok'
+      row.status = row.excluded.length > 0 || dropped.length > 0 ? 'partial' : 'ok'
+      if (dropped.length > 0) row.dropped = dropped
       applied.push({ id: pack.id, version: pack.version })
     }
   }

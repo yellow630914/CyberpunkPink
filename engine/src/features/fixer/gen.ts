@@ -9,7 +9,7 @@
 // 新的內容種類（這個功能定義）：
 //   commission_type      { id, name, main, decisive, stages: [{ name?, faces }]（小型的三個階段）, extra: [{ name?, faces }]（中型與大型插進去的階段）,
 //                          branches: { stealth?, talk? }（基本功的 id）, brief（一句帶空格的話：{faction}、{district}、{place}、{fixer}）, gives: { [面]: [連動的 id] } }
-//   commission_modifier  { id, name, text, effect: { lock_face?: { stage, face }, attached?: [{ enemy, count? }], foes_plus?, alert_start?, stage? } }
+//   commission_modifier  { id, name, text, effect: { lock_face?: { stage, face }, stage?, also?, attached?, foes_plus?, alert_start?, …（M7-engine-followups-5 GP10 的鍵見 ModParts） } }
 //   commission_link      { id, name, from: 面, to: 面, type: skip|ease|open, effect? }
 // 內海面（M3-fixer-net；dev/adr/0018 第九節）：模板多選填的 net: { facility?, objectives?, airgap?, lace? }（見 NetTemplate）；階段的面列了 net 就生成內海那一面：
 //   layer 照這件委託的內海階段數與順序（fixer_rule.net_layers）、encounter 同現實面的點數、分支至少一條強攻，加潛行（看 fixer_rule.net_branch_skills）與連動開出來的路、
@@ -24,10 +24,14 @@
 //
 // 幾個解讀（設計書沒寫死的）：
 //   - 階段表照 COMMISSION_TEMPLATES：中型多一個 2a，插在第二階段前面（extra[0]）；大型是 2a 在前（extra[0]）、2b 在第二階段後面（extra[1]）。extra 的內容照表上 2a、2b 的順序寫。
-//   - lock_face { stage, face }：那個階段鎖成只有這一個面（COMMISSIONS 7.1 節「鎖成只有一個面」）；stage 是生成之後的第幾階段（1 起算），不能是最後一個階段。
-//   - 詞條的 stage（可選）：attached、foes_plus 只加在那一個階段的現實面遭遇上；沒寫是每一個現實面的遭遇。
+//   - lock_face { stage, face }：那個階段鎖成只有這一個面（COMMISSIONS 7.1 節「鎖成只有一個面」）；stage 是生成之後的第幾階段（1 起算），不能是最後一個階段；
+//     寫 pick 是生成時從有兩個面、不是最後的階段挑一個鎖得上的（M7-engine-followups-5 GP10）。
+//   - 詞條的 stage（可選）：attached、foes_plus、foes_add 只加在那一個階段的現實面遭遇上；沒寫是每一個現實面的遭遇。stage 也可以寫 decisive（最後一個）、
+//     pick（生成時挑一個有那一面的階段；用另一顆亂數 commission_gen/<標籤>/mods）；also 是同一個詞條作用在別的階段的那幾件事。
+//     別的鍵（foes_minus、extra_encounter、reinforce、alert_rise、trace_start、trace_rise、checks、attack、寫了階段的 alert_start）寫進副本的 mod_fx（階段已經定好），副本照它算。
 //   - attached 寫在那一面的 attached 欄位（[{ enemy, count }]），意思是掛在那一場遭遇的第一個敵人身上；副本開地圖時要照它寫進敵人的 UnitRef（commission/run.ts 的 foeRef）。
-//   - 詞條的 alert_start 加總之後寫在副本的 alert_start 欄位，出發（go）時併進警戒的起始值。
+//   - 沒寫階段的 alert_start 加總之後寫在副本的 alert_start 欄位（可以負），出發（go）時併進警戒的起始值（夾在 0～100）。
+//   - 類型的 decisive 是 scene、with 寫 target：換成「委託 id_target」，副本多寫 target: { id, faction }（M7-engine-followups-5 X4）。
 //   - 連動的效果 stage 一律換成「這個連動接上的那個階段」（生成時才知道是哪一個）。
 //   - 同一個 seed 的結果一模一樣；fixer.offers 的亂數把存檔亂數的游標固定在 0，這樣同一天之內不管中間擲了幾次骰，今天的委託都不變。
 
@@ -816,12 +820,16 @@ function build(c: Ctx): Offer | string {
   // 詞條的階段（M7-engine-followups-5 GP10）：pick 與 lock_face 的 pick 用另一顆亂數挑（沒有 pick 的詞條，抽籤和以前一樣）
   const mrng = deriveRng(c.state.rng, `commission_gen/${c.label}/mods`)
   const modCache = new Map<string, boolean>()
-  /** 這一筆效果放得下的階段：數字要在範圍內、有它要的那一面；decisive 是最後一個；pick 從有那一面的階段挑。放不下是 null */
-  const placeAt = (want: ModStage | undefined, parts: ModParts): number | undefined | null => {
+  /**
+   * 這一筆效果放得下的階段：數字要在範圍內、有它要的那一面；decisive 是最後一個；pick 從有那一面的階段挑。放不下是 null。
+   * prefer：同一個詞條鎖了面的那個階段（stage 與 lock_face.stage 都寫 pick 時落在同一個階段，例：停電）
+   */
+  const placeAt = (want: ModStage | undefined, parts: ModParts, prefer?: number): number | undefined | null => {
     if (want === undefined) return undefined
     const need = faceNeeded(parts)
     const fits = (n: number): boolean => n >= 1 && n <= total && (need === undefined || stages[n - 1]!.faces.includes(need))
     if (want === 'pick') {
+      if (prefer !== undefined && fits(prefer)) return prefer
       const cands = stages.map((_, i) => i + 1).filter(fits)
       return cands.length > 0 ? mrng.pick(cands) : null
     }
@@ -842,6 +850,7 @@ function build(c: Ctx): Offer | string {
     const ef = m.effect
     const partList: Array<{ want: ModStage | undefined; parts: ModParts }> = [{ want: ef.stage, parts: partsOf(ef) }, ...(ef.also ?? []).map((a) => ({ want: a.stage, parts: partsOf(a) }))]
     if (!partList.every((x) => partsPickable(x.parts))) continue
+    let lockedAt: number | undefined
     if (ef.lock_face) {
       const { face } = ef.lock_face
       const lockable = (stage: number): boolean => {
@@ -854,12 +863,13 @@ function build(c: Ctx): Offer | string {
       const at = ef.lock_face.stage === 'pick' ? shuffle(mrng, stages.map((_, i) => i + 1)).find(lockable) : lockable(ef.lock_face.stage) ? ef.lock_face.stage : undefined
       if (at === undefined) continue
       stages[at - 1]!.faces = [face]
+      if (ef.lock_face.stage === 'pick') lockedAt = at
     }
     // 鎖完面再定階段（pick 看鎖過的面）；放不下的詞條不用
     const out: ModPlaced[] = []
     let ok = true
-    for (const x of partList) {
-      const at = placeAt(x.want, x.parts)
+    for (const [i, x] of partList.entries()) {
+      const at = placeAt(x.want, x.parts, i === 0 ? lockedAt : undefined)
       if (at === null) { ok = false; break }
       out.push({ stage: at, parts: x.parts })
     }

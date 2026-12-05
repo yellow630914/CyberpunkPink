@@ -24,6 +24,8 @@ export interface ContentProblem {
   ref?: [string, string]
   /** 玩家的包的哪一個動作（load 階段由套用的地方填） */
   op?: PackOp
+  /** load 階段：只丟這一欄的問題（內容種類的 fieldProblems；描述欄位，M7-context-core W10）。玩家的包這一筆照收、拿掉這一欄 */
+  field?: string
 }
 
 /**

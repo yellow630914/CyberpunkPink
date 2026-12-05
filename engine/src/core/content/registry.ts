@@ -71,6 +71,12 @@ export interface ContentKindDef<T extends ContentEntry = ContentEntry> {
    * 匯出世界包照包裡原樣（studio 的 exportPack 讀包，不讀登錄表），補的值不會寫回去。
    */
   fill?(entry: Record<string, unknown>): void
+  /**
+   * 只丟那一欄的問題（M7-context-core；M7-plan 9.41 W10）：像描述欄位這種「這一欄壞了不影響這一筆其餘」的欄位，回傳 { field, msg }。
+   * validate／validateEntries 照樣列出（ContentProblem.field 標是哪一欄），所以內建的包、覆蓋照舊整批擋（我們自己的資料要乾淨）；
+   * 玩家的包（core/content/pack.ts 的 applyPlayerPacks）：這一筆照收、拿掉那幾欄，問題記在 PlayerApply.dropped（載入報告），不算這一筆壞掉。
+   */
+  fieldProblems?(entry: Record<string, unknown>): Array<{ field: string; msg: string }>
 }
 
 export class ContentError extends Error {
@@ -156,6 +162,8 @@ export class ContentRegistry {
       // 名稱（NAME_FIELD）：功能看到的 name 讀得到、列舉不到；格式由核心查
       const own = def.validate(hideName(e))
       for (const p of own) problems.push(one(`${kind}/${e.id}：${p}`))
+      // 只丟那一欄的問題（W10）：帶 field
+      for (const f of def.fieldProblems?.(hideName(e)) ?? []) problems.push({ ...one(`${kind}/${e.id}：${f.msg}`), field: f.field })
       if (e[NAME_FIELD] !== undefined && !isText(e[NAME_FIELD]) && !own.some((p) => p.includes(NAME_FIELD))) problems.push(one(`${kind}/${e.id}：name 要是不空的文字（這一筆的名稱）`))
       // 年齡的底線（AI_TASKS 2.5 節；使用者 2026-11-25「一律擋下」）：任何內容種類、任何深度的 age 欄位低於 18 都不收。
       // 載入、整包匯入、覆蓋、世界包都走這裡，不靠哪個功能裝了沒裝（B038）

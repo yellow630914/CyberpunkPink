@@ -137,6 +137,11 @@ export interface PlayerApply {
   touched: Array<[string, string]>
   /** 這一輪實際套上的動作總數 */
   total: number
+  /**
+   * 只丟了那一欄的問題（內容種類的 fieldProblems，描述欄位；M7-context-core W10）：那一筆照套上了、拿掉了這幾欄。
+   * 不進 problems（不歸屬、不剔除、不重來一輪），載入報告另外列（shell/packs.ts 的 PackReportRow.dropped）。
+   */
+  dropped: ContentProblem[]
 }
 
 /**
@@ -145,7 +150,7 @@ export interface PlayerApply {
  * 拿不掉的（沒有這個種類、沒有這一筆）也是。一個包的動作全部都沒套上（而且有被剔除的）時，它不算疊上了：之後的包的 needs.packs 不認它。
  */
 export function applyPlayerPacks(reg: ContentRegistry, packs: readonly WorldPack[], ex: PackExclusions, builtin: readonly string[]): PlayerApply {
-  const out: PlayerApply = { applied: new Map(), skipped: new Map(), problems: [], touched: [], total: 0 }
+  const out: PlayerApply = { applied: new Map(), skipped: new Map(), problems: [], touched: [], total: 0, dropped: [] }
   const loaded = new Set<string>()
   for (const id of builtin) {
     loaded.add(id)
@@ -181,11 +186,11 @@ export function applyPlayerPacks(reg: ContentRegistry, packs: readonly WorldPack
     }
     for (const [kind, entries] of Object.entries(pack.content)) {
       // 每一筆的問題：有 id 的照 id、沒有的照訊息開頭的「種類[第幾筆]」對回那一筆
-      const byKey = new Map<string, string[]>()
+      const byKey = new Map<string, ContentProblem[]>()
       for (const p of reg.validateEntries(kind, entries, pack.id)) {
         const at = /^[^[：]*\[(\d+)\]/.exec(p.msg)
         const key = p.id ?? (at ? `[${at[1]}]` : '')
-        byKey.set(key, [...(byKey.get(key) ?? []), p.msg])
+        byKey.set(key, [...(byKey.get(key) ?? []), p])
       }
       const kindLevel = byKey.get('') // 沒有這個種類、不是陣列：每一筆都算這個問題
       entries.forEach((e, i) => {
@@ -194,13 +199,23 @@ export function applyPlayerPacks(reg: ContentRegistry, packs: readonly WorldPack
           failed++
           return
         }
-        const msgs = kindLevel ?? byKey.get(key)
-        if (msgs?.length) {
+        const found = kindLevel ?? byKey.get(key) ?? []
+        // 只有「只丟那一欄」的問題（W10）：這一筆照收、拿掉那幾欄，問題另外記；有任何一個整筆的問題就照舊整筆不套
+        const whole = found.filter((p) => p.field === undefined)
+        if (whole.length > 0) {
           failed++
-          for (const msg of msgs) out.problems.push({ stage: 'load', msg, kind, id: key, pack: pack.id, op: 'set' })
+          for (const p of found) out.problems.push({ stage: 'load', msg: p.msg, kind, id: key, pack: pack.id, op: 'set' })
           return
         }
-        reg.setEntry(kind, e, pack.id)
+        let entry = e
+        if (found.length > 0) {
+          const kept: Record<string, unknown> = {}
+          const drop = new Set(found.map((p) => p.field))
+          for (const [k2, v] of Object.entries(e)) if (!drop.has(k2)) kept[k2] = v
+          entry = kept as typeof e
+          for (const p of found) out.dropped.push({ stage: 'load', msg: p.msg, kind, id: key, pack: pack.id, op: 'set', field: p.field! })
+        }
+        reg.setEntry(kind, entry, pack.id)
         applied++
         out.touched.push([kind, key])
       })

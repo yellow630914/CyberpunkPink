@@ -442,6 +442,7 @@ tools/import/
 - 2026-12-05：DOC-items-apply 完成（文件代理；DOC-items-rewrite AE1～AE10 照總指揮審定與「近似代替刪除」套用）：ITEMS 2.13 補固定寫法，500 個零件屬性欄改寫（`說明：` 開頭的句子轉換器要略過；`fx`、`effects` 句型見 2.13），無人機 8 筆另列「無人機設計圖」表（`kind`、等級、物品 id），能量武器歸 `jam`／`rifle`；`items.py` 重跑：blueprint partial 37 → 6、part partial 5（12 節型字典）、unresolved 575 → 512；轉換器待 cpp-data 讀新寫法（問題見 DOC-items-rewrite.md「套用紀錄」AG1～AG8）。
 - 2026-12-05：DOC-events-apply 完成（文件代理；AUDIT-events 審定的改內容部分）：E2 蠱惑改兩段（LURE 82 件掛 `lure_mode`）、E4 金額取中間值、E5 擲骰改固定值、E14 `wall_crossed`／`malware`／`bond` 改成現有觸發點、E15 倍率改固定現金，加上 E17～E34 逐筆改寫與 E11 表外 8 處；問題 AH1～AH15 見 `dev/work/AUDIT-events.md` 末尾「套用紀錄」。
 - 2026-12-05：IMP-16-items-syntax 完成（cpp-data；AG5、AG7）：`items.py` 讀 ITEMS 2.13 新寫法（略過「說明：」、零件 `fx`／`effects`、`、` 親和、括號逗號、12 節型表、部位、類：干擾／步槍），無人機設計圖 → `out/drone_def.json`＋同名物品（`wpn_` → `drn_`）；partial 22 → 4、unresolved 512 → 127、進包 1,900 → 1,926，check-pack 0 錯；問題 AI1～AI8。見 [IMP-16-items-syntax](IMP-16-items-syntax.md)。
+- 2026-12-05：IMP-17-converters 完成（cpp-data；AK1、AK2、AI2、AF2、E1／E28／E32／AH14）：沉船帶構裝 partial 4→0、零件 `style_tag` 96 件（unresolved 114→0）、commission_link 78→99、事件範圍表／`mascot` 計數器／`startable` 加 `scan`、會員旗標登記；`test_net_batch` 是 `flee_below` 改選填造成，已修；單元 202 全過，切片 B check-pack 0 錯；問題 AL1～AL10 見 dev/work/IMP-17-converters.md。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 

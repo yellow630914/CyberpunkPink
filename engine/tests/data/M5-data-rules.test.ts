@@ -164,15 +164,15 @@ describe('M5-data-rules：事件範圍與設施', () => {
   const scope = (id: string) => (eventScopes as Array<Rec & { id: string }>).find((s) => s.id === id)!
 
   it('live 與 channel 兩列：觸發點 live_mid、episode、channel_week；home 有 weekly', () => {
-    expect(scope('live').triggers).toEqual({ live_mid: 0.35 })
+    expect(scope('live').triggers).toEqual({ live_mid: 0.35, live_secret: 1 }) // live_secret：IMP-17（AUDIT-events E1、E31）
     expect(scope('channel').triggers).toEqual({ episode: 0.2, channel_week: 0.3 })
     expect(Object.keys(scope('home').triggers as Rec)).toEqual(expect.arrayContaining(['home', 'rest', 'weekly']))
     const g = game()
     expect(g.k.content.list('event_scope').map((s) => s.id)).toEqual(expect.arrayContaining(['live', 'channel', 'home']))
   })
 
-  it('event_rule 的 startable 是 opinion', () => {
-    expect((eventRulesJson[0] as Rec).startable).toEqual(['opinion'])
+  it('event_rule 的 startable 是 opinion 與 scan', () => {
+    expect((eventRulesJson[0] as Rec).startable).toEqual(['opinion', 'scan']) // scan：IMP-17（AUDIT-events E32）
   })
 
   it('設施種類的 edit 與 stage 示範值通過檢查', () => {

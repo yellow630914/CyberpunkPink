@@ -194,10 +194,10 @@
           },
           "when": {
             "type": "string",
-            "pattern": "^\\s*(always|(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+(\\s+and\\s+(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+)*)\\s*$",
+            "pattern": "^\\s*(always|(round|wind|voice|your_voice|score_gap|can_capture|hand|cred|strength|points|releases|foe_cells|your_cells|near_your_start|you_line|you_fuel|you_fake|you_army|you_mute|you_shift|you_apology|you_captured|you_took|you_fake_war|you_army_war|bribe_refused|hired|(foe|you)_(doujin|tape|fanclub|sakura|kaleido|nightingale|wall|whisper|relay)|(foe|you)_row_(circle|main|street))\\s*(<=|>=|==|<|>)\\s*-?\\d+(\\s+(and|or)\\s+(round|wind|voice|your_voice|score_gap|can_capture|hand|cred|strength|points|releases|foe_cells|your_cells|near_your_start|you_line|you_fuel|you_fake|you_army|you_mute|you_shift|you_apology|you_captured|you_took|you_fake_war|you_army_war|bribe_refused|hired|(foe|you)_(doujin|tape|fanclub|sakura|kaleido|nightingale|wall|whisper|relay)|(foe|you)_row_(circle|main|street))\\s*(<=|>=|==|<|>)\\s*-?\\d+)*)\\s*$",
             "x-cpp": {
               "label": "條件",
-              "help": "「always」，或用 and 接的比較「變數 比較 整數」：變數 round、wind、voice、your_voice、score_gap、can_capture、hand、cred；比較 <、<=、>、>=、==。例：voice >= 3 and round < 4。"
+              "help": "「always」，或用 and、or 接的比較「變數 比較 整數」（and 先算，沒有括號）：變數 round、wind、voice、your_voice、score_gap、can_capture、hand、cred，以及 strength、points、releases、foe_cells、your_cells、foe_<格>、you_<格>、foe_row_<排>、you_row_<排>、near_your_start、you_line、you_fuel、you_fake、you_army、you_mute、you_shift、you_apology、you_captured、you_took（你剛結束的這一回合）、you_fake_war、you_army_war（整場）、bribe_refused、hired；比較 <、<=、>、>=、==。例：voice >= 3 and round < 4、you_relay == 1 or you_doujin == 1。"
             }
           }
         },
@@ -569,10 +569,10 @@
           },
           "when": {
             "type": "string",
-            "pattern": "^\\s*(always|(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+(\\s+and\\s+(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+)*)\\s*$",
+            "pattern": "^\\s*(always|(round|wind|voice|your_voice|score_gap|can_capture|hand|cred|strength|points|releases|foe_cells|your_cells|near_your_start|you_line|you_fuel|you_fake|you_army|you_mute|you_shift|you_apology|you_captured|you_took|you_fake_war|you_army_war|bribe_refused|hired|(foe|you)_(doujin|tape|fanclub|sakura|kaleido|nightingale|wall|whisper|relay)|(foe|you)_row_(circle|main|street))\\s*(<=|>=|==|<|>)\\s*-?\\d+(\\s+(and|or)\\s+(round|wind|voice|your_voice|score_gap|can_capture|hand|cred|strength|points|releases|foe_cells|your_cells|near_your_start|you_line|you_fuel|you_fake|you_army|you_mute|you_shift|you_apology|you_captured|you_took|you_fake_war|you_army_war|bribe_refused|hired|(foe|you)_(doujin|tape|fanclub|sakura|kaleido|nightingale|wall|whisper|relay)|(foe|you)_row_(circle|main|street))\\s*(<=|>=|==|<|>)\\s*-?\\d+)*)\\s*$",
             "x-cpp": {
               "label": "條件",
-              "help": "「always」，或用 and 接的比較「變數 比較 整數」：變數 round、wind、voice、your_voice、score_gap、can_capture、hand、cred；比較 <、<=、>、>=、==。例：voice >= 3 and round < 4。"
+              "help": "「always」，或用 and、or 接的比較「變數 比較 整數」（and 先算，沒有括號）：變數 round、wind、voice、your_voice、score_gap、can_capture、hand、cred，以及 strength、points、releases、foe_cells、your_cells、foe_<格>、you_<格>、foe_row_<排>、you_row_<排>、near_your_start、you_line、you_fuel、you_fake、you_army、you_mute、you_shift、you_apology、you_captured、you_took（你剛結束的這一回合）、you_fake_war、you_army_war（整場）、bribe_refused、hired；比較 <、<=、>、>=、==。例：voice >= 3 and round < 4、you_relay == 1 or you_doujin == 1。"
             }
           },
           "offer_per_grade": {
@@ -650,10 +650,10 @@
     },
     "capture_when": {
       "type": "string",
-      "pattern": "^\\s*(always|(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+(\\s+and\\s+(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+)*)\\s*$",
+      "pattern": "^\\s*(always|(round|wind|voice|your_voice|score_gap|can_capture|hand|cred|strength|points|releases|foe_cells|your_cells|near_your_start|you_line|you_fuel|you_fake|you_army|you_mute|you_shift|you_apology|you_captured|you_took|you_fake_war|you_army_war|bribe_refused|hired|(foe|you)_(doujin|tape|fanclub|sakura|kaleido|nightingale|wall|whisper|relay)|(foe|you)_row_(circle|main|street))\\s*(<=|>=|==|<|>)\\s*-?\\d+(\\s+(and|or)\\s+(round|wind|voice|your_voice|score_gap|can_capture|hand|cred|strength|points|releases|foe_cells|your_cells|near_your_start|you_line|you_fuel|you_fake|you_army|you_mute|you_shift|you_apology|you_captured|you_took|you_fake_war|you_army_war|bribe_refused|hired|(foe|you)_(doujin|tape|fanclub|sakura|kaleido|nightingale|wall|whisper|relay)|(foe|you)_row_(circle|main|street))\\s*(<=|>=|==|<|>)\\s*-?\\d+)*)\\s*$",
       "x-cpp": {
         "label": "佔領的條件",
-        "help": "「always」，或用 and 接的比較「變數 比較 整數」：變數 round、wind、voice、your_voice、score_gap、can_capture、hand、cred；比較 <、<=、>、>=、==。例：voice >= 3 and round < 4。"
+        "help": "「always」，或用 and、or 接的比較「變數 比較 整數」（and 先算，沒有括號）：變數 round、wind、voice、your_voice、score_gap、can_capture、hand、cred，以及 strength、points、releases、foe_cells、your_cells、foe_<格>、you_<格>、foe_row_<排>、you_row_<排>、near_your_start、you_line、you_fuel、you_fake、you_army、you_mute、you_shift、you_apology、you_captured、you_took（你剛結束的這一回合）、you_fake_war、you_army_war（整場）、bribe_refused、hired；比較 <、<=、>、>=、==。例：voice >= 3 and round < 4、you_relay == 1 or you_doujin == 1。"
       }
     },
     "first_capture": {

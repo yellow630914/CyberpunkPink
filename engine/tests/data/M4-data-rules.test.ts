@@ -148,11 +148,11 @@ describe('M4-data-rules：兩邊各有一份的數字', () => {
 describe('M4-data-rules：event_scopes 與 battle_statuses', () => {
   const scope = (id: string) => (eventScopes as Array<Rec & { id: string }>).find((s) => s.id === id)!
   it('新的觸發點在各自範圍的表裡', () => {
-    expect(scope('rogue_ai').triggers).toEqual({ login: 0.15, enter_floor: 0.1, rest: 0.15, kiss_choose: 1, colony: 0.5, evergleam_rest: 0.3, colony_ai: 1, colony_stall: 1 }) // 後四個是 M6-data-rules 加的
+    expect(scope('rogue_ai').triggers).toEqual({ login: 0.15, enter_floor: 0.1, rest: 0.15, kiss_choose: 1, colony: 0.5, evergleam_rest: 0.3, colony_ai: 1, colony_stall: 1, daily: 0.1, enter_block: 0.06, walk: 0.03, enter_facility: 0.04 }) // 中間四個是 M6-data-rules 加的；後四個是 IMP-17（AUDIT-events E1）加的
     expect(scope('rogue_ai')).toMatchObject({ cooldown_hours: 24, daily_cap: 1 })
     // 契約的範圍（M4-fix-2）：指令與持約人那一方的 order、holder_order，解約之後的 released，契約人主動找你的 home 與 daily（EVENTS 4.5 節）
     expect(scope('contract').triggers).toEqual({ order: 1, holder_order: 1, released: 1, home: 0.1, daily: 0.1 })
-    expect(scope('adult').triggers).toEqual({ arena_result: 1, foe_sunk: 0.5, impulse: 0.3 })
+    expect(scope('adult').triggers).toEqual({ arena_result: 1, foe_sunk: 0.5, impulse: 0.3, enter_block: 0.12, walk: 0.06, enter_bridge: 0.25, enter_facility: 0.08, transit_stop: 0.06, work: 0.15, home: 0.1, rest: 0.2, daily: 0.1, weekly: 1 }) // 後十個是 IMP-17（AUDIT-events E1）加的
     expect((scope('street').triggers as Rec).auction_done).toBe(0.3)
   })
 

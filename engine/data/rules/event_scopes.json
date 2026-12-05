@@ -9,7 +9,9 @@
       "enter_facility": 0.08,
       "transit_stop": 0.06,
       "auction_done": 0.3,
-      "cam_found_chance": 0.25
+      "cam_found_chance": 0.25,
+      "sleep_out": 0.25,
+      "npc_life": 0.5
     },
     "cooldown_hours": 2,
     "repeat_days": 3,
@@ -119,7 +121,8 @@
       "home": 0.1,
       "rest": 0.2,
       "weekly": 1,
-      "shop_trouble": 1
+      "shop_trouble": 1,
+      "npc_life": 0.5
     },
     "priority": 3,
     "cooldown_hours": 6,
@@ -134,7 +137,17 @@
     "triggers": {
       "arena_result": 1,
       "foe_sunk": 0.5,
-      "impulse": 0.3
+      "impulse": 0.3,
+      "enter_block": 0.12,
+      "walk": 0.06,
+      "enter_bridge": 0.25,
+      "enter_facility": 0.08,
+      "transit_stop": 0.06,
+      "work": 0.15,
+      "home": 0.1,
+      "rest": 0.2,
+      "daily": 0.1,
+      "weekly": 1
     },
     "cooldown_hours": 4,
     "repeat_days": 5
@@ -150,7 +163,11 @@
       "colony": 0.5,
       "evergleam_rest": 0.3,
       "colony_ai": 1,
-      "colony_stall": 1
+      "colony_stall": 1,
+      "daily": 0.1,
+      "enter_block": 0.06,
+      "walk": 0.03,
+      "enter_facility": 0.04
     },
     "cooldown_hours": 24,
     "daily_cap": 1,
@@ -160,7 +177,8 @@
     "id": "live",
     "name": "直播事件",
     "triggers": {
-      "live_mid": 0.35
+      "live_mid": 0.35,
+      "live_secret": 1
     },
     "repeat_days": 3
   },
@@ -190,11 +208,6 @@
     },
     "cooldown_hours": 72,
     "daily_cap": 1,
-    "flags_at": [
-      3,
-      6,
-      10
-    ],
     "lost": "drop"
   },
   {

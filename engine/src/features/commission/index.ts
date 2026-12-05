@@ -20,7 +20,10 @@
 //     重來這一場：回去之後副本停在「選完分支、這一段還沒開」，用 replay 再開一次（Run.pick 記著 desk、bring、outsource）。
 //   資料慣例的兩拍：commission.enter（data: id、grade、faction、stream_goals）、commission.milestone（data: id、stage、face、faction、grade、record?）；
 //     直播中（條件 live_on 成立）潛行的分支選不了。
-// 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、playScene、replay、milestone、finish。
+// 詞條（M7-engine-followups-5 GP10）：副本的 mod_fx 和連動一起算進那一段的效果（effectsFor；from 記 mod:<id>）：遭遇少幾個、多一場遭遇（第二個保全崗）、增援換勢力或人數、
+//   警戒與追蹤度的起始與每次上漲（警戒的上漲由 report.before 補差額；追蹤度交給 netrun 的 fx.trace_rise）、副本自己擲的檢定改 DC、戰鬥裡我方的命中（battle 的修正）。
+// 目標（X4）：副本有 target 而場景的對象是它時，playScene 先問 director.cast 生出那個人（targetCast）。
+// 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、playScene、replay、milestone、finish、targetCast。
 // 輔助面每個階段的結算（assist.ts，M2-commission-aux）寫在 commission.face 那一份報告裡（每個擲了的面一拍，標籤 aux）；
 // 做完之後的結算（M2-commission-close）聽 activity.end（result.aux_log 有每一次輔助結算）。
 // 做完與做不完的結算（close.ts，M2-commission-close）：finish 算評價、路線的後果（目標勢力的敵對值）、歷練點，交給 activity.end（outcome done；result 多 rating、xp、hostility）；

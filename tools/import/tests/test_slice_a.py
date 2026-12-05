@@ -245,8 +245,13 @@ class CommissionTemplatesTest(unittest.TestCase):
                 else:
                     self.assertIn(fld, l)
         row = commission_templates._link_row({'名稱': '（待補）', '`from`': '`meat`、`net`（兩面都給，欄位只收一個）', '`to`': '`meat`', '`type`': '（待補）'}, 'x')
-        self.assertEqual(row['_state'], {'name': 'pending', 'from': 'multi', 'type': 'pending'})
+        self.assertEqual(row['_state'], {'name': 'pending', 'type': 'pending'})
+        self.assertEqual(row['from'], ['meat', 'net'])   # IMP-17（AF2）：兩面都給＝陣列（舊的「a、b」也認）
         self.assertEqual(row['to'], 'meat')
+        arr = commission_templates._link_row({'名稱': 'x', '`from`': '[`meat`, `net`]', '`to`': '`net`', '`type`': '`open`'}, 'y')
+        self.assertEqual((arr['from'], arr['to'], arr['type'], arr['_state']), (['meat', 'net'], 'net', 'open', {}))
+        bad = commission_templates._link_row({'名稱': 'x', '`from`': '[`meat`, `meat`]', '`to`': '`net`', '`type`': '`open`'}, 'z')
+        self.assertEqual(bad['_state'], {'from': 'bad'})
         self.assertEqual(commission_templates._branches('潛行 `stealth` → `stealth`（隱匿）；交涉 `talk` → （待補）；x'), ({'stealth': 'stealth'}, ['talk']))
         # 「無」＝這一型沒有那種分支（S5）：不寫那個鍵，也不算待補
         self.assertEqual(commission_templates._branches('潛行 `stealth` → 無（這一型沒有潛行分支）；交涉 `talk` → `negotiate`（交涉）。'), ({'talk': 'negotiate'}, []))

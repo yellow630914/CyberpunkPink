@@ -35,6 +35,8 @@
   "volatile": [
     "buzz"
   ],
+  "lore": { "on": true, "form": "full" },
+  "scene": { "cache": true },
   "recipe": [
     { "kind": "actor", "count": [4, 4, 4], "chars": 800 },
     { "kind": "cast", "count": [8, 2, 12], "chars": 1600 },
@@ -42,6 +44,7 @@
     { "kind": "memories", "count": [6, 0, 10], "chars": 1500 },
     { "kind": "here", "count": [8, 0, 8], "chars": 800 },
     { "kind": "faction", "count": [3, 0, 5], "chars": 900 },
-    { "kind": "continuity", "count": [9, 1, 17], "chars": 2000 }
+    { "kind": "continuity", "count": [9, 1, 17], "chars": 2000 },
+    { "kind": "person_desc", "count": [6, 2, 10], "chars": 3600, "each": 600, "fields": { "pc": ["look"], "npc": ["appearance", "outfit", "personality", "leanings", "lines", "knows", "secret", "adult_notes"] } }
   ]
 }

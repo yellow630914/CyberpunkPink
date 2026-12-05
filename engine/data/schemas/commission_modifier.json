@@ -42,11 +42,31 @@
           "type": "object",
           "properties": {
             "stage": {
-              "type": "integer",
-              "minimum": 1,
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "x-cpp": {
+                    "label": "第幾階段",
+                    "help": "1 起算。"
+                  }
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "pick"
+                  ],
+                  "x-cpp": {
+                    "label": "挑法",
+                    "labels": {
+                      "pick": "生成時挑一個"
+                    }
+                  }
+                }
+              ],
               "x-cpp": {
                 "label": "第幾階段",
-                "help": "1 以上。"
+                "help": "1 以上，或 pick（生成時從有兩個面、不是最後的階段挑一個鎖得上的）。"
               }
             },
             "face": {
@@ -71,8 +91,8 @@
             "face"
           ],
           "x-cpp": {
-            "label": "鎖住一面",
-            "help": "這個階段的這一面選不了。"
+            "label": "鎖成一面",
+            "help": "那個階段只剩這一面（別的面選不了）；不能是最後一個階段。"
           }
         },
         "attached": {
@@ -123,19 +143,636 @@
         },
         "alert_start": {
           "type": "integer",
-          "minimum": 0,
+          "minimum": -100,
           "maximum": 100,
           "x-cpp": {
             "label": "警戒起始值",
-            "help": "0～100。"
+            "help": "−100～100。沒寫 stage：整件委託開始時；寫了：那一段開始時加減。"
+          }
+        },
+        "foes_minus": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "遭遇少幾個",
+            "help": "1～4；至少留一個，和連動的一起算。"
+          }
+        },
+        "foes_add": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "minion",
+              "elite",
+              "boss"
+            ],
+            "x-cpp": {
+              "label": "位階",
+              "labels": {
+                "minion": "雜兵",
+                "elite": "精英",
+                "boss": "頭目"
+              }
+            }
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "x-cpp": {
+            "label": "遭遇多這幾個位階",
+            "help": "1～4 個，例：[\"elite\"]。生成時加進那一段的遭遇。"
+          }
+        },
+        "extra_encounter": {
+          "type": "object",
+          "properties": {
+            "ranks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "minion",
+                  "elite",
+                  "boss"
+                ],
+                "x-cpp": {
+                  "label": "位階",
+                  "labels": {
+                    "minion": "雜兵",
+                    "elite": "精英",
+                    "boss": "頭目"
+                  }
+                }
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "x-cpp": {
+                "label": "位階",
+                "help": "1～4 個。"
+              }
+            },
+            "faction": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "勢力",
+                "help": "沒寫是目標勢力。",
+                "ref": "faction"
+              }
+            }
+          },
+          "required": [
+            "ranks"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "多一場遭遇",
+            "help": "放在那張圖的第二個保全崗（G）；沒有第二個 G 就不放。"
+          }
+        },
+        "reinforce": {
+          "type": "object",
+          "properties": {
+            "faction": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "勢力",
+                "help": "增援換成這個勢力的雜兵。",
+                "ref": "faction"
+              }
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4,
+              "x-cpp": {
+                "label": "幾個",
+                "help": "0～4；0 是那一段沒有增援。"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "增援",
+            "help": "那一段警戒的增援換勢力或改人數（至少寫一個）。"
+          }
+        },
+        "alert_rise": {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "警戒每次上漲加減",
+            "help": "−20～20；最少 0，下降不動。"
+          }
+        },
+        "trace_start": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "追蹤度起始加減",
+            "help": "−100～100（內海）。"
+          }
+        },
+        "trace_rise": {
+          "type": "integer",
+          "minimum": -10,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "追蹤度每次上升加減",
+            "help": "−10～10；先照連動減半再加減，最少 0。"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "skills": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "基本功",
+                    "ref": "skill"
+                  }
+                },
+                "minItems": 1,
+                "x-cpp": {
+                  "label": "基本功",
+                  "help": "沒寫是全部。"
+                }
+              },
+              "face": {
+                "type": "string",
+                "enum": [
+                  "meat",
+                  "net",
+                  "opinion"
+                ],
+                "x-cpp": {
+                  "label": "哪一面",
+                  "help": "沒寫是全部。",
+                  "labels": {
+                    "meat": "現實",
+                    "net": "內海",
+                    "opinion": "輿論"
+                  }
+                }
+              },
+              "tier": {
+                "type": "integer",
+                "minimum": -2,
+                "maximum": 2,
+                "x-cpp": {
+                  "label": "難度檔",
+                  "help": "−2～2；每檔 DC 3。"
+                }
+              },
+              "bonus": {
+                "type": "integer",
+                "minimum": -5,
+                "maximum": 5,
+                "x-cpp": {
+                  "label": "加減",
+                  "help": "−5～5；DC 減這麼多。"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "一筆檢定的加減",
+              "help": "tier 與 bonus 至少寫一個。DC + tier × 3 − bonus。"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "檢定",
+            "help": "那一段副本自己擲的檢定（分支、check 目標）。"
+          }
+        },
+        "attack": {
+          "type": "object",
+          "properties": {
+            "bonus": {
+              "type": "integer",
+              "minimum": -5,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "命中加減",
+                "help": "−5～5。"
+              }
+            },
+            "range_min": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99,
+              "x-cpp": {
+                "label": "最近距離",
+                "help": "寫了只在這個距離以上算。"
+              }
+            },
+            "range_max": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99,
+              "x-cpp": {
+                "label": "最遠距離",
+                "help": "寫了只在這個距離以下算。"
+              }
+            }
+          },
+          "required": [
+            "bonus"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "命中",
+            "help": "那一段的戰鬥裡我方的命中加減。"
           }
         },
         "stage": {
-          "type": "integer",
-          "minimum": 1,
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "第幾階段",
+                "help": "1 起算。"
+              }
+            },
+            {
+              "type": "string",
+              "enum": [
+                "decisive",
+                "pick"
+              ],
+              "x-cpp": {
+                "label": "挑法",
+                "labels": {
+                  "decisive": "決定性的階段",
+                  "pick": "生成時挑一個"
+                }
+              }
+            }
+          ],
           "x-cpp": {
             "label": "生效的階段",
-            "help": "1 起算。"
+            "help": "1 起算、decisive（決定性的階段）或 pick（生成時挑一個有那一面的階段）；沒寫是每個階段。"
+          }
+        },
+        "also": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "x-cpp": {
+                      "label": "第幾階段",
+                      "help": "1 起算。"
+                    }
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "decisive",
+                      "pick"
+                    ],
+                    "x-cpp": {
+                      "label": "挑法",
+                      "labels": {
+                        "decisive": "決定性的階段",
+                        "pick": "生成時挑一個"
+                      }
+                    }
+                  }
+                ],
+                "x-cpp": {
+                  "label": "生效的階段",
+                  "help": "要寫。"
+                }
+              },
+              "attached": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "enemy": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "x-cpp": {
+                        "label": "敵人",
+                        "help": "敵人的 id。",
+                        "ref": "enemy"
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4,
+                      "x-cpp": {
+                        "label": "幾台",
+                        "help": "1～4。"
+                      }
+                    }
+                  },
+                  "required": [
+                    "enemy"
+                  ],
+                  "x-cpp": {
+                    "label": "一種附帶的敵人"
+                  }
+                },
+                "minItems": 1,
+                "x-cpp": {
+                  "label": "附帶的敵人",
+                  "help": "至少一台；同 enemies 的 attached。"
+                }
+              },
+              "foes_plus": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "x-cpp": {
+                  "label": "遭遇多幾個",
+                  "help": "1～4。"
+                }
+              },
+              "alert_start": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100,
+                "x-cpp": {
+                  "label": "警戒起始值",
+                  "help": "−100～100。沒寫 stage：整件委託開始時；寫了：那一段開始時加減。"
+                }
+              },
+              "foes_minus": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "x-cpp": {
+                  "label": "遭遇少幾個",
+                  "help": "1～4；至少留一個，和連動的一起算。"
+                }
+              },
+              "foes_add": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "minion",
+                    "elite",
+                    "boss"
+                  ],
+                  "x-cpp": {
+                    "label": "位階",
+                    "labels": {
+                      "minion": "雜兵",
+                      "elite": "精英",
+                      "boss": "頭目"
+                    }
+                  }
+                },
+                "minItems": 1,
+                "maxItems": 4,
+                "x-cpp": {
+                  "label": "遭遇多這幾個位階",
+                  "help": "1～4 個，例：[\"elite\"]。生成時加進那一段的遭遇。"
+                }
+              },
+              "extra_encounter": {
+                "type": "object",
+                "properties": {
+                  "ranks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "minion",
+                        "elite",
+                        "boss"
+                      ],
+                      "x-cpp": {
+                        "label": "位階",
+                        "labels": {
+                          "minion": "雜兵",
+                          "elite": "精英",
+                          "boss": "頭目"
+                        }
+                      }
+                    },
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "x-cpp": {
+                      "label": "位階",
+                      "help": "1～4 個。"
+                    }
+                  },
+                  "faction": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "勢力",
+                      "help": "沒寫是目標勢力。",
+                      "ref": "faction"
+                    }
+                  }
+                },
+                "required": [
+                  "ranks"
+                ],
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "多一場遭遇",
+                  "help": "放在那張圖的第二個保全崗（G）；沒有第二個 G 就不放。"
+                }
+              },
+              "reinforce": {
+                "type": "object",
+                "properties": {
+                  "faction": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "勢力",
+                      "help": "增援換成這個勢力的雜兵。",
+                      "ref": "faction"
+                    }
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4,
+                    "x-cpp": {
+                      "label": "幾個",
+                      "help": "0～4；0 是那一段沒有增援。"
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "增援",
+                  "help": "那一段警戒的增援換勢力或改人數（至少寫一個）。"
+                }
+              },
+              "alert_rise": {
+                "type": "integer",
+                "minimum": -20,
+                "maximum": 20,
+                "x-cpp": {
+                  "label": "警戒每次上漲加減",
+                  "help": "−20～20；最少 0，下降不動。"
+                }
+              },
+              "trace_start": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100,
+                "x-cpp": {
+                  "label": "追蹤度起始加減",
+                  "help": "−100～100（內海）。"
+                }
+              },
+              "trace_rise": {
+                "type": "integer",
+                "minimum": -10,
+                "maximum": 10,
+                "x-cpp": {
+                  "label": "追蹤度每次上升加減",
+                  "help": "−10～10；先照連動減半再加減，最少 0。"
+                }
+              },
+              "checks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "skills": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "x-cpp": {
+                          "label": "基本功",
+                          "ref": "skill"
+                        }
+                      },
+                      "minItems": 1,
+                      "x-cpp": {
+                        "label": "基本功",
+                        "help": "沒寫是全部。"
+                      }
+                    },
+                    "face": {
+                      "type": "string",
+                      "enum": [
+                        "meat",
+                        "net",
+                        "opinion"
+                      ],
+                      "x-cpp": {
+                        "label": "哪一面",
+                        "help": "沒寫是全部。",
+                        "labels": {
+                          "meat": "現實",
+                          "net": "內海",
+                          "opinion": "輿論"
+                        }
+                      }
+                    },
+                    "tier": {
+                      "type": "integer",
+                      "minimum": -2,
+                      "maximum": 2,
+                      "x-cpp": {
+                        "label": "難度檔",
+                        "help": "−2～2；每檔 DC 3。"
+                      }
+                    },
+                    "bonus": {
+                      "type": "integer",
+                      "minimum": -5,
+                      "maximum": 5,
+                      "x-cpp": {
+                        "label": "加減",
+                        "help": "−5～5；DC 減這麼多。"
+                      }
+                    }
+                  },
+                  "additionalProperties": false,
+                  "x-cpp": {
+                    "label": "一筆檢定的加減",
+                    "help": "tier 與 bonus 至少寫一個。DC + tier × 3 − bonus。"
+                  }
+                },
+                "minItems": 1,
+                "x-cpp": {
+                  "label": "檢定",
+                  "help": "那一段副本自己擲的檢定（分支、check 目標）。"
+                }
+              },
+              "attack": {
+                "type": "object",
+                "properties": {
+                  "bonus": {
+                    "type": "integer",
+                    "minimum": -5,
+                    "maximum": 5,
+                    "x-cpp": {
+                      "label": "命中加減",
+                      "help": "−5～5。"
+                    }
+                  },
+                  "range_min": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99,
+                    "x-cpp": {
+                      "label": "最近距離",
+                      "help": "寫了只在這個距離以上算。"
+                    }
+                  },
+                  "range_max": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99,
+                    "x-cpp": {
+                      "label": "最遠距離",
+                      "help": "寫了只在這個距離以下算。"
+                    }
+                  }
+                },
+                "required": [
+                  "bonus"
+                ],
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "命中",
+                  "help": "那一段的戰鬥裡我方的命中加減。"
+                }
+              }
+            },
+            "required": [
+              "stage"
+            ],
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "另一個階段的效果"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "另外的階段",
+            "help": "同一個詞條作用在別的階段的那幾件事（不能寫 lock_face、also）。"
           }
         }
       },
@@ -349,6 +986,97 @@
       "excludes": [
         "mod_demo_min"
       ]
+    },
+    {
+      "id": "mod_demo_more",
+      "name": "示範詞條（M7 的效果）",
+      "text": "雨夜：遠距難打、好躲，警戒漲得慢；決定性的那一段多一個精英。",
+      "effect": {
+        "lock_face": {
+          "stage": "pick",
+          "face": "meat"
+        },
+        "stage": "pick",
+        "alert_start": -10,
+        "foes_minus": 1,
+        "foes_add": [
+          "elite"
+        ],
+        "extra_encounter": {
+          "ranks": [
+            "minion",
+            "minion"
+          ],
+          "faction": "fc_demo"
+        },
+        "reinforce": {
+          "faction": "fc_demo",
+          "count": 0
+        },
+        "alert_rise": -5,
+        "trace_start": -10,
+        "trace_rise": -2,
+        "checks": [
+          {
+            "skills": [
+              "stealth"
+            ],
+            "face": "meat",
+            "tier": -1,
+            "bonus": 2
+          }
+        ],
+        "attack": {
+          "bonus": -2,
+          "range_min": 5,
+          "range_max": 7
+        },
+        "also": [
+          {
+            "stage": "decisive",
+            "foes_add": [
+              "elite"
+            ],
+            "attached": [
+              {
+                "enemy": "en_hz_patrol",
+                "count": 1
+              }
+            ],
+            "foes_plus": 1,
+            "alert_start": 5,
+            "foes_minus": 1,
+            "extra_encounter": {
+              "ranks": [
+                "minion"
+              ],
+              "faction": "fc_demo"
+            },
+            "reinforce": {
+              "faction": "fc_demo",
+              "count": 1
+            },
+            "alert_rise": 5,
+            "trace_start": 5,
+            "trace_rise": 1,
+            "checks": [
+              {
+                "skills": [
+                  "perform"
+                ],
+                "face": "meat",
+                "tier": 1,
+                "bonus": -1
+              }
+            ],
+            "attack": {
+              "bonus": 1,
+              "range_min": 1,
+              "range_max": 2
+            }
+          }
+        ]
+      }
     }
   ]
 }
