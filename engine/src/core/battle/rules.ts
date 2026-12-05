@@ -382,8 +382,26 @@ export interface BattleStatusRule {
   onAttacked?: Record<string, unknown>[]
   /** 帶著的人被敵人打到、生命或感載真的扣了之後做的效果（M7-DD2）：做的人是帶著的人，attacker 是打他的人 */
   onHitTaken?: Record<string, unknown>[]
-  /** 每一層觸發幾次（on_turn_start、on_attacked、on_hit_taken 任何一個發動都算一次）就用掉一層（M7-DD2）；1～STATUS_CHARGES_MAX */
+  /**
+   * 每一層觸發幾次（on_turn_start、on_attacked、on_hit_taken 任何一個發動都算一次）就用掉一層（M7-DD2）；1～STATUS_CHARGES_MAX。
+   * 護衛（guard）替人擋下一擊也算一次（M7-DD7）
+   */
   charges?: number
+  /**
+   * 護衛（M7-DD7，dev/adr/0055）：帶著的人被敵人單點攻擊時，這一擊改打給這個狀態的人（BattleStatus.by；要在場、同一方、不是攻擊的人）。
+   * 範圍攻擊（標籤 area）不轉；轉過一次就不再轉（不連鎖）。寫了 charges 的，每擋一次算一次
+   */
+  guard?: boolean
+  /** 嘲諷（M7-DD7）：敵方單點指定的行動打得到帶著的人時，只能選帶嘲諷的人（其餘的敵方目標灰掉）；AI 也一樣 */
+  taunt?: boolean
+  /** 潛行（M7-DD7）：敵方不能單點指定他（玩家的選單、AI、自動的東西都一樣）；範圍、who: foes、照格子打的照樣打得到 */
+  stealth?: boolean
+  /**
+   * 做了什麼就結束（M7-DD7）：attack（STATUS_BREAK_ATTACK）是他自己打出任何一擊（行動、反應、監視都算；結算完才拿掉），
+   * 其餘的字是行動的標籤（actionTags：行動 id、group:<圈>、行動的 tags），他做完一個帶著那個標籤的行動就結束。
+   * 只看那一刻之前就帶著的；結束算自然到期（做 on_end）。潛行沒寫時是 [attack]；寫 [] 就是做什麼都不結束
+   */
+  breaksOn?: string[]
 }
 
 /** 狀態的豁免（M7-DD1）：帶著的人擲 1d20 ＋ 屬性 ＋ 基本功 對 dc，過了就沒有上身。tags 是這次檢定的標籤（控制類自動帶 resist_control）。 */
@@ -414,6 +432,16 @@ export const STATUS_UNTILS_ONCE = ['next_attack', 'next_hit_taken', 'next_overlo
 /** 狀態會在哪幾個時候觸發（M7-DD2）：回合開始、被攻擊（擲命中之前）、被打到之後。資料的鍵是 on_<這個字>。 */
 export const STATUS_TRIGGERS = ['turn_start', 'attacked', 'hit_taken'] as const
 export type StatusTriggerOn = (typeof STATUS_TRIGGERS)[number]
+/** breaks_on 的特別字（M7-DD7）：他自己打出任何一擊（run.attack、run.attackOverlay、改打掛著的東西；結算完）。其餘的字是行動的標籤 */
+export const STATUS_BREAK_ATTACK = 'attack'
+/** 目標規則的三個旗標（M7-DD7）：護衛、嘲諷、潛行。代幣的 flags 照這個順序列 */
+export const STATUS_FLAGS = ['guard', 'taunt', 'stealth'] as const
+export type StatusFlag = (typeof STATUS_FLAGS)[number]
+
+/** 這個狀態帶著哪幾個目標規則的旗標（照 STATUS_FLAGS 的順序；沒有是空的）。 */
+export function statusFlags(rule: Pick<BattleStatusRule, StatusFlag> | undefined): StatusFlag[] {
+  return rule ? STATUS_FLAGS.filter((f) => rule[f] === true) : []
+}
 
 /** 這個狀態在這個時候要做的效果（沒有是 undefined）。 */
 export function statusTriggerList(rule: Pick<BattleStatusRule, 'onTurnStart' | 'onAttacked' | 'onHitTaken'>, on: StatusTriggerOn): Record<string, unknown>[] | undefined {
@@ -672,8 +700,16 @@ export interface BattleStatusEntry extends ContentEntry {
   on_attacked?: Record<string, unknown>[]
   /** M7-DD2：被打到之後做的效果 */
   on_hit_taken?: Record<string, unknown>[]
-  /** M7-DD2：每一層觸發幾次就用掉一層（1～9） */
+  /** M7-DD2：每一層觸發幾次就用掉一層（1～9）；M7-DD7：護衛每擋一次也算一次 */
   charges?: number
+  /** M7-DD7：護衛（被單點攻擊時改打給的人） */
+  guard?: boolean
+  /** M7-DD7：嘲諷（敵方單點指定的行動打得到他時只能選他） */
+  taunt?: boolean
+  /** M7-DD7：潛行（敵方不能單點指定他） */
+  stealth?: boolean
+  /** M7-DD7：做了什麼就結束（attack 或行動的標籤；潛行沒寫是 [attack]） */
+  breaks_on?: string[]
 }
 
 /** 狀態觸發的三個鍵（M7-DD2）：資料的鍵 → STATUS_TRIGGERS。 */
@@ -787,7 +823,13 @@ export function registerBattleKinds(content: ContentRegistry): void {
       if (e.charges !== undefined) {
         const c: unknown = e.charges
         if (!(typeof c === 'number' && Number.isInteger(c) && c >= 1 && c <= STATUS_CHARGES_MAX)) p.push(`charges 要是 1～${STATUS_CHARGES_MAX} 的整數（每一層觸發幾次就用掉）`)
-        if (!TRIGGER_KEYS.some(([key]) => e[key] !== undefined)) p.push('charges 要和 on_turn_start、on_attacked、on_hit_taken 其中一個一起寫（觸發才會用掉）')
+        if (!TRIGGER_KEYS.some(([key]) => e[key] !== undefined) && e.guard !== true) p.push('charges 要和 on_turn_start、on_attacked、on_hit_taken、guard 其中一個一起寫（觸發或擋下才會用掉）')
+      }
+      // M7-DD7：護衛、嘲諷、潛行三個旗標與 breaks_on（attack 或行動的標籤）
+      for (const f of STATUS_FLAGS) if (e[f] !== undefined && typeof e[f] !== 'boolean') p.push(`${f} 要是布林值`)
+      if (e.breaks_on !== undefined) {
+        if (!(Array.isArray(e.breaks_on) && e.breaks_on.every(isText))) p.push(`breaks_on 要是字的陣列（${STATUS_BREAK_ATTACK}，或行動的標籤：行動 id、group:<圈>、行動的 tags）`)
+        else if (new Set(e.breaks_on).size !== e.breaks_on.length) p.push('breaks_on 有重複的字')
       }
       if (e.opposite !== undefined) {
         if (!isText(e.opposite)) p.push('opposite 要是狀態的 id')
@@ -891,6 +933,9 @@ export function statusRuleOf(content: ContentRegistry, id: string): BattleStatus
     ...(e.save ? { save: { ...e.save, ...(e.save.tags ? { tags: [...e.save.tags] } : {}) } } : {}), ...(e.tags ? { tags: [...e.tags] } : {}),
     ...(e.on_turn_start ? { onTurnStart: e.on_turn_start.map((x) => ({ ...x })) } : {}), ...(e.on_attacked ? { onAttacked: e.on_attacked.map((x) => ({ ...x })) } : {}),
     ...(e.on_hit_taken ? { onHitTaken: e.on_hit_taken.map((x) => ({ ...x })) } : {}), ...(e.charges !== undefined ? { charges: e.charges } : {}),
+    ...(e.guard ? { guard: true } : {}), ...(e.taunt ? { taunt: true } : {}), ...(e.stealth ? { stealth: true } : {}),
+    // 潛行沒寫 breaks_on 是「他打出一擊就結束」（M7-DD7）；寫 [] 是做什麼都不結束
+    ...(e.breaks_on ? { breaksOn: [...e.breaks_on] } : e.stealth ? { breaksOn: [STATUS_BREAK_ATTACK] } : {}),
   }
 }
 

@@ -12,7 +12,7 @@
 //   效果整筆略過（不擋選項：「那家企業的敵對值 +2」找不到那家就不加）；
 //   戰鬥指示裡敵人的 faction 換成 none（「那家的雜兵」退成沒有勢力的雜兵）、指示自己的 faction 拿掉；指示裡別的還換不到的鍵原樣留著。
 
-import type { Kernel } from '../../core'
+import type { GameState, Kernel } from '../../core'
 import { isRecord, usesPlaceholder } from '../../core'
 
 export type Tokens = Record<string, string>
@@ -35,13 +35,19 @@ export function tokensOf(where: unknown): Tokens | undefined {
 /** 存檔裡的代號（排隊、開著的事件）讀回來：形狀不對當沒有。 */
 export const readTokens = (raw: unknown): Tokens | undefined => (isRecord(raw) ? tokensOf(raw) : undefined)
 
-/** 代號 → 給句子用的名字：值是勢力的 id 就用勢力的名字，其餘原樣。 */
-export function tokenNames(k: Pick<Kernel, 'content'>, tokens: Tokens | undefined): Record<string, string> {
+/**
+ * 代號 → 給句子用的名字：值是勢力的 id 用勢力的名字；給了 state 而且值是在場角色的 id 用角色的名字（M7-engine-H BN14：$a 綁到持約人）；
+ * 區、特殊地圖的 id 用內容的名字（BN1：stage 的 where 帶 district、map）；其餘原樣。
+ */
+export function tokenNames(k: Pick<Kernel, 'content'>, tokens: Tokens | undefined, state?: Pick<GameState, 'actors'>): Record<string, string> {
   const out: Record<string, string> = {}
-  const factions = k.content.hasKind('faction')
+  const named = (kind: string, id: string): string | undefined => {
+    const e = k.content.hasKind(kind) ? k.content.get<{ id: string; name?: unknown }>(kind, id) : undefined
+    return e && typeof e.name === 'string' && e.name ? e.name : undefined
+  }
   for (const [key, v] of Object.entries(tokens ?? {})) {
-    const f = factions ? k.content.get<{ id: string; name?: unknown }>('faction', v) : undefined
-    out[key] = f && typeof f.name === 'string' && f.name ? f.name : v
+    const actor = state?.actors[v]
+    out[key] = named('faction', v) ?? (actor?.name || undefined) ?? (key === 'district' ? named('district', v) : key === 'map' ? named('special_map', v) : undefined) ?? v
   }
   return out
 }

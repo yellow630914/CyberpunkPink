@@ -2,9 +2,11 @@
 // 規格：EVENTS 第 1 節、2.1、2.2 節（欄位與條件）、第 3 節（導演）、第 6 節（內容篩選）、第 7 節（設定的樣子）；dev/adr/0016 第四、六節。
 
 import type { ConditionCtx, ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import { HABIT_WEIGHT_MULT, clone, districtEventMult, formatCtx, habitTags, isRecord, isSafeInt, toMinutes } from '../../core'
+import { HABIT_WEIGHT_MULT, clone, districtEventMult, fillPlaceholders, formatCtx, habitTags, isRecord, isSafeInt, toMinutes, usesPlaceholder } from '../../core'
 import { eventOpenable } from './cast'
 import { SEAM_KINDS, dropIdleSeams, seamProblems } from './seams'
+import type { Tokens } from './tokens'
+import { tokensOf } from './tokens'
 import type { Condition } from '../../core'
 
 export const OWNER = 'director'
@@ -458,10 +460,31 @@ export function matchesWhen(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'
   return k.conditions.test(cond, condCtx(k, state))
 }
 
-function requiresOk(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, requires: EventEntry['requires']): boolean {
+/** 代號換成 id 用的表：這件事的代號加上 $pc（M7-engine-H BN14：requires 與 weight_mods 也換）。 */
+const idsFor = (state: GameState, tokens: Tokens | undefined): Record<string, string> => ({ ...(tokens ?? {}), pc: state.pc ?? 'pc' })
+
+/** requires 換過代號再驗（M7-engine-H BN14；沒用到代號的照原樣驗；換不到的代號原樣留著，照舊不成立）。 */
+function requiresOk(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, requires: EventEntry['requires'], tokens?: Tokens): boolean {
   if (!requires) return true
-  const list = Array.isArray(requires) ? requires : [requires]
+  const raw = Array.isArray(requires) ? requires : [requires]
+  const list = usesPlaceholder(raw) ? fillPlaceholders(raw, idsFor(state, tokens)) : raw
   return list.every((c) => k.conditions.test(c, condCtx(k, state)))
+}
+
+/**
+ * 這件事的代號有幾組候選（M7-engine-H BN14；dev/adr/0054 第三節）：問掛點 director.bind（回答可以是一組或幾組），每一組再疊上觸發點 where 的代號（同名時 where 的蓋掉）；
+ * 沒有人回答就只有 where 的那一組。照順序試，requires 過得了的第一組就是這件事的代號。
+ */
+export function bindCandidates(k: Pick<Kernel, 'hooks'>, state: GameState, scope: string, point: string, where: Record<string, unknown> | undefined, e: EventEntry): Tokens[] {
+  const base = tokensOf(where) ?? {}
+  const out: Tokens[] = []
+  for (const { result } of k.hooks.run('director.bind', { state, scope, point, ...(where ? { where: clone(where) } : {}), event: e })) {
+    for (const alt of Array.isArray(result) ? result : [result]) {
+      const t = tokensOf(alt)
+      if (t) out.push({ ...t, ...base })
+    }
+  }
+  return out.length > 0 ? out : [base]
 }
 
 export interface EligibleOpts {
@@ -475,6 +498,8 @@ export interface EligibleOpts {
   extra?: readonly EventEntry[]
   /** 長出來的事件（event_seed）那一條路：只由別的事件帶出來的（chain_only）也收（M7-engine-G BM6） */
   seeded?: boolean
+  /** 給了就記下每一件通過的事件綁到的代號（事件 id → 代號；M7-engine-H BN14）。沒有代號的不記 */
+  bound?: Map<string, Tokens>
 }
 
 /** 這一次觸發，這個範圍的候選事件：scope 與觸發點對得上，過了內容篩選、不重複天數、where、when、requires。 */
@@ -498,7 +523,14 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
     const repeat = e.repeat_days ?? scope.repeat_days
     const last = d.seen[e.id]
     if (last !== undefined && day - last < repeat) return false
-    return matchesWhere(e.where, o.where, state.location as Record<string, unknown>) && matchesWhen(k, state, e.when) && requiresOk(k, state, e.requires)
+    if (!(matchesWhere(e.where, o.where, state.location as Record<string, unknown>) && matchesWhen(k, state, e.when))) return false
+    // 代號（M7-engine-H BN14）：每一組候選換進 requires 再驗，過得了的第一組記下來
+    for (const tokens of bindCandidates(k, state, scope.id, point, o.where, e)) {
+      if (!requiresOk(k, state, e.requires, tokens)) continue
+      if (Object.keys(tokens).length > 0) o.bound?.set(e.id, tokens)
+      return true
+    }
+    return false
   })
 }
 
@@ -514,9 +546,10 @@ export function categoryFactor(k: Pick<Kernel, 'content'>, state: GameState, cat
  * 一件候選事件現在的權重 ＝ weight ×（成立的 weight_mods 的倍率）× 類型平衡 × 區域狀態的事件倍率 × 暫時習慣的倍率（tags 對上主角的 habit:<傾向>）。敵對值、豔名這類共通的修正寫在資料的 weight_mods 裡。
  * 區域狀態（火拼、扒手、祭典……的 events；EVENTS 3.7 節；dev/adr/0025）照主角所在的區與街區算：事件發生在主角身邊；沒有狀態是 1。
  */
-export function eventWeight(k: Kernel, state: GameState, e: EventEntry): number {
+export function eventWeight(k: Kernel, state: GameState, e: EventEntry, tokens?: Tokens): number {
   let w = e.weight ?? 1
-  for (const m of e.weight_mods ?? []) if (k.conditions.test(m.if, condCtx(k, state))) w *= m.mult
+  // weight_mods 的條件也換代號（M7-engine-H BN14）
+  for (const m of e.weight_mods ?? []) if (k.conditions.test(usesPlaceholder(m.if) ? fillPlaceholders(m.if, idsFor(state, tokens)) : m.if, condCtx(k, state))) w *= m.mult
   const mult = districtEventMult(k, state, { id: e.id, scope: e.scope, ...(e.category ? { category: e.category } : {}), ...(e.tags ? { tags: e.tags } : {}) })
   // 暫時的習慣 habit:<傾向>（EVENTS 2.4 節；M7-engine-B）：事件的 tags 有主角正在養的那個傾向標籤，權重 ×2（幾個習慣都對上也只乘一次）
   const habits = e.tags?.length ? habitTags(state, state.pc) : []

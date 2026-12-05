@@ -1472,3 +1472,5 @@
 - 2026-12-05（總指揮）：NPC-GEN-1 審定 Q1～Q14；派 UI-NPC-LOOK-1；排 DOC-NPC-1（Q2/3/5/9/10/12）與 NPC-FOLLOW-1（GG-6 chaser、GG-9 cast.pick）。
 - 2026-12-05（總指揮）：M7-DD4 審定：GDD4-1 (b) 交 DD7，其餘照現在或併進平衡模擬。總指揮修 battle-m1-followups 的掃描誤報（成人場景的 PartPick 不是戰鬥 picks）。UI-NPC-LOOK-1 審定 NL1～NL4 照建議。
 - 2026-12-05（總指揮）：UI-BATTLE-TOKEN-1 審定：UT1 (b)、UT2 (b) 併入 M7-DD7，UT3、UT4 照現在。
+- 2026-12-05（文件代理）：DOC-NPC-1 完成（NPC-GEN-1 審定的 Q2、Q3、Q5、Q9、Q10、Q12）：NPC_SYSTEM 13.5 車族單名逐個標性別（分法同 `ROVER_SPLIT`）、13.1 性別比例定案（30%／20%，7：7：6）、13.9／13.11 身高範圍、抑制器 20%、義體等級 1～2、二手 15% 定案、13.11 光紋級別比例（總指揮暫定）、新的 13.12 人偶與機娘的型號名表；DISTRICTS 第 2 節主場風格改用 LIFE 5.4 的名字。轉換器要照標記讀 13.5（改法在工單），在那之前 test_npc_gen 有 1 個失敗；問題 DN1～DN8 見 [DOC-NPC-1](../../dev/work/DOC-NPC-1.md)。
+- 2026-12-05（總指揮）：DOC-NPC-1 審定；總指揮修了 npc_gen.py 讀 13.5 的性別標記（DN1），並把 13.9 改成禁字只在測試掃（DN2）；DN4、DN5、DN6 與 ADR 0053 補句交 DOC-NPC-2。

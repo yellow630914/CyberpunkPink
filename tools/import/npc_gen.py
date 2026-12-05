@@ -43,8 +43,6 @@ POOL_OF_COLUMN = {'華': ['np_zh'], '日': ['np_ja'], '歐美': ['np_west'], '�
 ORIGINS = {'韓': 'np_kr', '越': 'np_vn', '南亞': 'np_sa', '菲': 'np_ph', '西非': 'np_wa'}
 ORIGIN_NAME = {'np_kr': '韓', 'np_vn': '越南', 'np_sa': '南亞', 'np_ph': '菲律賓', 'np_wa': '西非'}
 GENDER_MARK = {'女': 'given_f', '男': 'given_m', '中性': 'given'}
-# 13.5 的單名沒有標性別：照名字本身分（前 20 個是女名、接著 16 個男名、最後 4 個是不分男女的叫法）；寫在這裡，回報列出（NPC-GEN-1 問題）
-ROVER_SPLIT = (20, 36)
 # 13.11 牌子的表 → 牌子 id（和設計圖的 brand 同一套：做那一家義體的勢力 id）
 BRAND_IDS = {'織女': 'orihime', '緋櫻': 'hizakura', '星旗': 'starbelle', '蜜腺': 'nectar', '伊甸園': 'eden', '無宿改': 'chrome', '同人': 'doujin'}
 # 13.8 以外、每區的名單另外要的：DISTRICTS 第 2 節的獸化態度與主場風格（LIFE 5.4 的那幾種；蜂巢的「街頭」是工裝、舊港的「特攻、披風與羽織、旗袍」取特攻、
@@ -150,9 +148,13 @@ def names_part(lines: list[str]) -> tuple[list[dict], dict]:
     pools.append({'id': 'np_west', 'name': '歐美', 'family': labeled(s, '姓'), 'given_f': labeled(s, '女名'), 'given_m': labeled(s, '男名'), 'given': labeled(s, '中性名'),
                   'order': 'given_first', 'factions': ['starbelle', 'lonestar', 'blackspring', 'banquet'], 'call_family': {'factions': ['starbelle', 'lonestar'], 'chance': 0.4}})
     s = section(lines, '### 13.5 車族')
-    single = labeled(s, '單名')
-    a, b = ROVER_SPLIT
-    pools.append({'id': 'np_rover', 'name': '車族（單名）', 'given_f': single[:a], 'given_m': single[a:b], 'given': single[b:], 'factions': ['rose']})
+    by_g = {'given_f': [], 'given_m': [], 'given': []}
+    for x in labeled(s, '單名'):  # 13.5 每個單名標（女）（男）（中性），寫法同 13.6（DOC-NPC-1 Q2）
+        n = re.match(r'^(.+?)（(女|男|中性)）$', x)
+        if not n:
+            raise ValueError(f'13.5 單名沒標性別：{x}')
+        by_g[GENDER_MARK[n.group(2)]].append(n.group(1))
+    pools.append({'id': 'np_rover', 'name': '車族（單名）', **by_g, 'factions': ['rose']})
     pools.append({'id': 'np_rover_alias', 'name': '車族（路上的外號）', 'given': labeled(s, '路上的外號'), 'factions': ['rose']})
     # 13.6：姓「朴、崔……（韓）；阮、黎、武（越）；……」；名分來處的子條列「  - 韓：智妍（女）、……」
     s = section(lines, '### 13.6 韓與其他')

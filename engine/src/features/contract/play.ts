@@ -3,9 +3,11 @@
 //
 //   chooseBlock／chooseDraft   收到的指令（sent）選照做（doing）或抗拒：定力檢定（resolve＋composure，帶標籤 resist_contract，不是 resist_control）。成功 resisted、滿意 −5；失敗 forced；
 //                              主角非自願（pc_unwilling）關掉時，被強制的只會是差事與工作，其餘種類失敗當成功。報告 contract.choose。
-//   arriveBlock／arriveDraft   人在 place（沒有 place 在哪都算）而且那一條是 doing 或 forced：報告 contract.arrive，帶觸發點 order 與 where { order, holder, relation }，事件由導演挑。
+//   arriveBlock／arriveDraft   人在 place（沒有 place 在哪都算）而且那一條是 doing 或 forced：報告 contract.arrive，帶觸發點 order 與 where { order, holder, relation, faction?, npc? }
+//                              （faction、npc 是 M7-engine-H BN13：持約人的勢力與個人持約人；bind.ts 的 holderWhere），事件由導演挑。
 //   completeBlock／completeDraft  事件做完（或沒有事件接手時，呼叫的人直接收尾）：done、滿意 +5（asked 的 +8）、照做 +1、每 3 次馴化 +1。報告 contract.done。
-//   askOrderBlock／askOrderDraft  主動要求一條指令：直接是 doing、asked: true。報告 contract.order。
+//   askOrderBlock／askOrderDraft  主動要求一條指令：直接是 doing、asked: true。報告 contract.order，帶觸發點 ask_order（where.order 是那一種，加上持約人；M7-engine-H BN16）。
+//   negotiateBlock／negotiateDraft  向持約人提出談判（M7-engine-H BN16）：同一份契約 7 天一次，不花時間、不擲；報告 contract.negotiate，帶觸發點 negotiate，談什麼由事件決定。
 //   payoffQuote／payoffBlock／payoffDraft  還清：付 債 × mult（滿意 talk_at 以上可以先擲一次交涉，成功改成 talk_mult）；付清等於解約。報告 contract.pay。
 //   coverMarkBlock／coverMarkDraft  遮或露出光紋（遮要背包裡有 mark_cover 標籤的東西）。報告 contract.cover。
 
@@ -15,10 +17,12 @@ import { RESIST_ATTR, RESIST_SKILL, RESIST_TAGS, draftOf, passChance, pcName, re
 import type { ResistPlan } from './draft'
 import type { Contract, Order, OrderKind } from './model'
 import {
-  ARRIVE_ACTION, CHOOSE_ACTION, COVER_ACTION, DONE_ACTION, MARK_COVER_TAG, METER_KEY, ORDER_ACTION, ORDER_NAME, PAY_ACTION, SATISFACTION, activeCount, allowedKinds, contractRules,
+  ARRIVE_ACTION, ASK_POINT, CHOOSE_ACTION, COVER_ACTION, DONE_ACTION, MARK_COVER_TAG, METER_KEY, NEGOTIATE_ACTION, NEGOTIATE_DAYS, NEGOTIATE_POINT, ORDER_ACTION, ORDER_NAME, PAY_ACTION, SATISFACTION,
+  activeCount, allowedKinds, contractRules,
   extChange, extOf, forceable, isOrderKind, meterNow, nowOf, pcOf, placeMatches, placeName, scopeData, trimRecords,
 } from './model'
 import { completePlan, endPlan, makeOrder, orderText } from './plans'
+import { holderWhere } from './bind'
 
 const POOL_NAME = { cred: '帳戶', cash: '現金' } as const
 type Pool = keyof typeof POOL_NAME
@@ -114,7 +118,7 @@ export function arriveDraft(k: Kernel, state: GameState, o: OrderOpts): ReportDr
   order.arrived = true
   const line = `你到了${placeName(k, order.place)}，${c.holder.name}的${ORDER_NAME[order.kind]}等著你。`
   return draftOf(state, 'action', ARRIVE_ACTION, [extChange(ext)], [line], 'arrived', {
-    triggers: [{ point: 'order', where: { order: order.kind, holder: c.holder.kind, relation: c.relation } }],
+    triggers: [{ point: 'order', where: { order: order.kind, ...holderWhere(k, state, c) } }],
   })
 }
 
@@ -158,7 +162,34 @@ export function askOrderDraft(k: Kernel, state: GameState, o: AskOpts): ReportDr
   const ext = extOf(state)
   const order = makeOrder(k, state, ext, { kind: o.kind, now: nowOf(state), asked: true, state: 'doing' })
   ext.mine!.queue.push(order)
-  return draftOf(state, 'action', ORDER_ACTION, [extChange(ext)], [orderText(ext.mine!, order)], 'asked')
+  return draftOf(state, 'action', ORDER_ACTION, [extChange(ext)], [orderText(ext.mine!, order)], 'asked', {
+    triggers: [{ point: ASK_POINT, where: { order: o.kind, ...holderWhere(k, state, ext.mine!) } }],
+  })
+}
+
+// ---- 談判 ----
+
+/** 還要幾分鐘才能再談（0 是現在就能談）。 */
+const talkWait = (state: GameState, c: Contract): number => (c.talked === undefined ? 0 : Math.max(0, c.talked + NEGOTIATE_DAYS * 24 * 60 - nowOf(state)))
+
+/** 向持約人提出談判（M7-engine-H BN16）：有管理級的契約、這份契約 7 天內沒談過。談什麼、成不成由事件決定（觸發點 negotiate）。 */
+export function negotiateBlock(k: Kernel, state: GameState): string | null {
+  const m = mineOf(state)
+  if (typeof m === 'string') return m
+  const wait = talkWait(state, m.contract)
+  if (wait > 0) return `你和${m.contract.holder.name}這一週已經談過了，再等 ${Math.ceil(wait / (24 * 60))} 天。`
+  return k.activity.blockOf(state, `commit:${NEGOTIATE_ACTION}`)
+}
+
+export function negotiateDraft(k: Kernel, state: GameState): ReportDraft {
+  const why = negotiateBlock(k, state)
+  if (why) throw new ActionBlocked(why)
+  const ext = extOf(state)
+  const c = ext.mine!
+  c.talked = nowOf(state)
+  return draftOf(state, 'action', NEGOTIATE_ACTION, [extChange(ext)], [`你約${c.holder.name}談一談契約的事。`], 'asked', {
+    triggers: [{ point: NEGOTIATE_POINT, where: holderWhere(k, state, c) }],
+  })
 }
 
 // ---- 還清 ----

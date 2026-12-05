@@ -28,7 +28,7 @@ import {
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
 import { castSpecFor, openVersions } from './cast'
-import type { ScopeEntry } from './model'
+import type { EventEntry, ScopeEntry } from './model'
 import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import { readTokens, settleTokens, tokenNames } from './tokens'
@@ -71,6 +71,13 @@ declare module '../../core' {
      * 委託副本在副本的地圖上回答委託的等級。沒有人回答、director.fight 的回答也沒給 grade（netrun 給這一趟的等級）時用區的等級。處理函式只讀，不改狀態。
      */
     'director.grade': [{ state: GameState; event: string }, { grade: number } | void]
+    /**
+     * 篩候選事件時，每一件過了範圍、觸發點、where、when 的事件問一次：這件事的代號綁誰（M7-engine-H BN14；dev/adr/0054 第三節）。
+     * 回答一組代號（{ a: 角色的 id, faction: 勢力的 id }）或幾組候選（陣列）：導演照順序試，換進 requires 過得了的第一組就是這件事的代號，跟著事件走（排隊、開事件視窗）；
+     * 觸發點 where 的代號同名時蓋掉回答的。$a～$d 綁到在場的角色時，事件開的時候當成那個登場角色（cast 沒寫、或寫的是 gen 而且性別對得上）。
+     * scope 是事件的範圍（回答的功能只答自己的範圍）；event 唯讀。契約（contract）答範圍 contract。處理函式只讀，不改狀態。
+     */
+    'director.bind': [{ state: GameState; scope: string; point: string; where?: Record<string, unknown>; event: Readonly<EventEntry> }, Record<string, string> | Array<Record<string, string>> | void]
   }
 }
 
@@ -348,6 +355,12 @@ function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, versio
   for (const c of entry.cast ?? []) {
     const { role, ...raw } = c as unknown as Record<string, unknown> & { role: string }
     const spec = castSpecFor(raw, version, state.rules)
+    // 代號綁到的人（director.bind，M7-engine-H BN14）：cast 寫的是 gen（「某個人」）而且性別對得上時，就是他
+    const bound = boundActor(state, tokens, role, spec)
+    if (bound) {
+      cast[role] = bound
+      continue
+    }
     let found: { actor: string; changes: Change[] } | null = null
     for (const { result } of k.hooks.run('director.cast', { state, event: entry.id, role, spec: clone(spec), ...(tokens ? { tokens: clone(tokens) } : {}) })) {
       const r = result as { actor?: unknown; changes?: Change[] }
@@ -366,7 +379,26 @@ function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, versio
       changes.push({ op: 'actor.add', actor: a })
     }
   }
+  // cast 沒寫、但代號綁到在場角色的 $a～$d：當成登場角色（名字、畫面上的人；M7-engine-H BN14）
+  for (const role of BIND_ROLES) {
+    const id = tokens?.[role]
+    if (id !== undefined && cast[role] === undefined && state.actors[id]) cast[role] = id
+  }
   return { cast, changes }
+}
+
+/** 代號綁到登場角色的那幾個（dev/adr/0054 第三節）。 */
+const BIND_ROLES = ['a', 'b', 'c', 'd'] as const
+
+/** 代號 role 綁到一個在場的角色，而且 cast 的這一筆是 gen（沒寫 npc、known、trigger）、性別（寫了的話）對得上：回傳他的 id。 */
+function boundActor(state: GameState, tokens: Record<string, string> | undefined, role: string, spec: Record<string, unknown>): string | undefined {
+  const id = tokens?.[role]
+  if (id === undefined || !state.actors[id] || spec.npc !== undefined || spec.known !== undefined || spec.trigger !== undefined) return undefined
+  const want = isRecord(spec.gen) ? spec.gen.gender : undefined
+  if (want === undefined) return id
+  const list = Array.isArray(want) ? want : [want]
+  const g = state.actors[id]!.gender
+  return g !== undefined && list.includes(g) ? id : undefined
 }
 
 /** 開不成的原因寫成一句話。 */
@@ -613,7 +645,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const tokens = l.open.tokens ?? {}
   const cast: Record<string, string> = { ...l.open.cast, [PC_ROLE]: state.pc ?? 'pc' }
   const ids = idsOf(state, l.open)
-  const names: Record<string, string> = { ...tokenNames(k, tokens), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
+  const names: Record<string, string> = { ...tokenNames(k, tokens, state), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
   // feed、later 繼承事件的內容標籤（結果裡直接寫的、選項寫的、事件本身寫的都一樣）
   const eventTags = Array.isArray(l.entry.tags) ? l.entry.tags : undefined
   const list = settleTokens(outcomeList(o, degree).map((e) => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids))), isDirective, isSeam)

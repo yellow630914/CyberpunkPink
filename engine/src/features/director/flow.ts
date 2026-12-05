@@ -175,9 +175,10 @@ function scopeOpen(d: DirectorState, commission: boolean, scope: Scope, at: Game
 }
 
 /** 這個範圍、這個觸發點的候選與權重（過了內容篩選、重複天數、where、when、requires；權重 0 的拿掉）。collect 與 previewScope 共用。 */
-function weightedPool(k: Kernel, state: GameState, scope: Scope, point: string, at: GameTime, where: Record<string, unknown> | undefined, exclude: ReadonlySet<string>, extra: readonly EventEntry[]): Array<{ e: EventEntry; w: number }> {
-  const pool = eligibleEvents(k, state, scope, point, { ...(where ? { where } : {}), at, exclude, ...(extra.length > 0 ? { extra } : {}) })
-  return pool.map((e) => ({ e, w: eventWeight(k, state, e) })).filter((x) => x.w > 0)
+function weightedPool(k: Kernel, state: GameState, scope: Scope, point: string, at: GameTime, where: Record<string, unknown> | undefined, exclude: ReadonlySet<string>, extra: readonly EventEntry[]): Array<{ e: EventEntry; w: number; tokens?: Tokens }> {
+  const bound = new Map<string, Tokens>()
+  const pool = eligibleEvents(k, state, scope, point, { ...(where ? { where } : {}), at, exclude, ...(extra.length > 0 ? { extra } : {}), bound })
+  return pool.map((e) => ({ e, w: eventWeight(k, state, e, bound.get(e.id)), ...(bound.has(e.id) ? { tokens: bound.get(e.id)! } : {}) })).filter((x) => x.w > 0)
 }
 
 /** 掛點 director.preview 的回答：照 collect 同一條篩選、不擲骰，這一個範圍的這一個觸發點現在的機率與候選（權重比）。 */
@@ -213,6 +214,7 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
     if (seen.has(key)) continue
     seen.add(key)
     const where = trigger.where ? { where: trigger.where } : {}
+    // 代號：觸發點 where 的，加上 director.bind 替這一件綁的（M7-engine-H BN14；eligibleEvents 記在 bound）
     const tokens = tokenField(tokensOf(trigger.where))
     // 長出來的事件（event_seed）：它的觸發點出現了就直接放行，不擲範圍的機率、不看冷卻；requires、where、when、內容篩選照查（eligibleEvents）
     for (const row of d.seeded ?? []) {
@@ -220,7 +222,10 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
       const event = k.content.get<EventEntry>(EVENT_KIND, row.id)
       const scope = event ? scopes.find((s) => s.id === event.scope) : undefined
       if (!event || !allowedHere(run, scope)) continue
-      if (eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude: queued, seeded: true }).some((e) => e.id === row.id)) out.push({ scope, event, trigger: trigger.point, forced: true, ...tokens })
+      const bound = new Map<string, Tokens>()
+      if (eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude: queued, seeded: true, bound }).some((e) => e.id === row.id)) {
+        out.push({ scope, event, trigger: trigger.point, forced: true, ...(bound.has(row.id) ? tokenField(bound.get(row.id)) : tokens) })
+      }
     }
     for (const scope of scopes) {
       const prob = scope.triggers[trigger.point]
@@ -234,9 +239,9 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
       const exclude = taken.length > 0 ? new Set([...queued, ...taken.map((c) => c.event.id)]) : queued
       const weighted = weightedPool(k, state, scope, trigger.point, pass.at, trigger.where, exclude, pooled(run, scope, trigger.point))
       if (weighted.length === 0) continue
-      const event = rng.weighted(weighted, (x) => x.w).e
+      const pick = rng.weighted(weighted, (x) => x.w)
       got.add(scope.id)
-      out.push({ scope, event, trigger: trigger.point, ...tokens })
+      out.push({ scope, event: pick.e, trigger: trigger.point, ...(pick.tokens ? tokenField(pick.tokens) : tokens) })
     }
   }
   return out
@@ -284,7 +289,7 @@ function noticeDraft(run: Run, c: Candidate): ReportDraft | null {
   // 不擋的事件：效果當場結算（內建的，照寫的算）。feed、later（DATA 第 4 節）接在後面，沒有人註冊那個效果就略過
   // 觸發點帶來的代號（$faction 等，見 tokens.ts）：換得到的換掉，換不到的效果整筆略過
   const ids: Record<string, string> = { ...(c.tokens ?? {}), pc: state.pc ?? 'pc' }
-  const names: Record<string, string> = { ...tokenNames(k, c.tokens), pc: state.actors[ids.pc!]?.name ?? ids.pc! }
+  const names: Record<string, string> = { ...tokenNames(k, c.tokens, state), pc: state.actors[ids.pc!]?.name ?? ids.pc! }
   const written = settleTokens(dropIdleSeams(k, e.effects ?? []).map((x) => (isSeam(x) ? inheritTags(fillSeam(x, ids, names), e.tags) : substitute(x, ids))), isDirective, isSeam)
   const res = k.effects.resolve([...written, ...seamEffects(k, e, ids, names, e.tags)], effectCtx(k, sim, { source: 'builtin' }))
   if (res.errors.length > 0) return null

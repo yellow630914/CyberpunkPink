@@ -5,11 +5,14 @@
 //                   每天 08:00：每週回報那一天排一條 report（不擲）、佇列不到 queue_max 就擲要不要下指令、下哪一種（contract.order）；
 //                   債務契約每 30 天加一期月息（contract.pay）；
 //                   每天 05:00：有宵禁就查人在不在住處（條件 at_home；沒有人註冊就不查），不在記一次違規（contract.rule）。
+//                   觸發點（M7-engine-H BN16，where 都帶持約人 holderWhere）：逾期與作廢帶 overdue（where.penalty：lock／load／expose／none／lapsed）；
+//                   宵禁違反帶 rule { rule: curfew, at: broken }；宵禁前一小時人不在住處、不在活動裡，接一份提醒（contract.warn，不扣滿意）帶 rule { rule: curfew, at: warn }；
+//                   每天 08:00 身上的穿著不合規矩的要求（wearing），接一份提醒（contract.warn）帶 rule { rule: dress, at: warn }。提醒只看最近的一次（跨很多天不補）。
 //   report.before   指令裡有照做中或被強制的工作，而且這份報告是打工結算（action 以 work. 開頭、一班）：這一班在期限內打完就自動照做（那一條工作 done：滿意 +5、照做次數 +1，
 //                   每 docility_every 次馴化 +1），往上的錢 (1 − income_keep) 改成不給（抽成只算這一班；之後的班照拿），債務契約把那些記成還債；債還完就解約。
 //                   結果的那一句話走掛點的 { changes, lines }（核心接到報告的結果與摘要，掛點不自己改草稿）。
 //   report.after    把記著的通知（簽下、解約、事件塞進來的指令）寫成報告（contract.sign、contract.end、contract.order）；
-//                   一份讓主角走進禁區的報告之後接一份違規（contract.rule、滿意 −5）。
+//                   一份讓主角走進禁區的報告之後接一份違規（contract.rule、滿意 −5；帶觸發點 rule { rule: zone, at: broken, zone }）。
 // 骰子一律 deriveRng（用途帶時間或 id）；一次跨很多天，每一種最多補最近三次。
 
 import type { ActorId, Change, Effect, GameState, GameTime, Kernel, Report, ReportBeforeAnswer, ReportDraft } from '../../core'
@@ -17,9 +20,12 @@ import { MINUTES_PER_DAY, clone, compareNatural, crossings, dailyCrossings, deri
 import { draftOf } from './draft'
 import type { Contract, ContractExt, Order } from './model'
 import {
-  DEBT_PERIOD_DAYS, END_ACTION, HOLD_ACTION, RELEASE_ACTION, LOAD_CAP_STAT, METER_KEY, ORDER_ACTION, ORDER_NAME, OVERDUE_ACTION, PAUSE_ACTION, PAY_ACTION, RULE_ACTION, SATISFACTION, SIGN_ACTION,
-  activeCount, contractOf, contractRules, dailyChance, extAfter, extChange, extOf, isActive, kindWeights, meterNow, nowOf, pcOf, scopeData, trimRecords,
+  DEBT_PERIOD_DAYS, END_ACTION, HOLD_ACTION, RELEASE_ACTION, LOAD_CAP_STAT, METER_KEY, ORDER_ACTION, ORDER_NAME, OVERDUE_ACTION, OVERDUE_POINT, PAUSE_ACTION, PAY_ACTION, RULE_ACTION, RULE_POINT,
+  SATISFACTION, SIGN_ACTION, WARN_ACTION, activeCount, contractOf, contractRules, curfewMinute, dailyChance, extAfter, extChange, extOf, isActive, kindWeights, meterNow, nowOf, pcOf, scopeData,
+  trimRecords,
 } from './model'
+import { holderWhere } from './bind'
+import { ruleWearingMet } from './dress'
 import { builtinFx, completePlan, endPlan, makeOrder, orderText } from './plans'
 import { holderDrafts, releasedTrigger } from './held'
 
@@ -82,23 +88,27 @@ function overdueDraft(k: Kernel, sim: GameState, pc: ActorId, orderId: string): 
   const name = ORDER_NAME[o.kind]
   // 報告帶這一條的編號與種類（畫面不用比對正文）；了結的這一條也記著處置（OrderView.outcome）
   const data = { order: o.id, kind: o.kind }
+  // 觸發點 overdue（M7-engine-H BN16）：處置由引擎套完，事件只接敘事與選項
+  const trigger = (penalty: string): NonNullable<ReportDraft['triggers']> => [{ point: OVERDUE_POINT, where: { penalty, order: o.kind, ...holderWhere(k, sim, c) } }]
   if (!forced) {
     const text = `${c.holder.name}交代的${name}過了期限，沒有人理它，指令作廢了，${c.holder.name}的滿意掉了一點。`
     o.outcome = { result: 'lapsed', text }
-    return draftOf(sim, 'downtime', OVERDUE_ACTION, [extChange(ext), satisfaction], [text], 'lapsed', { data })
+    return draftOf(sim, 'downtime', OVERDUE_ACTION, [extChange(ext), satisfaction], [text], 'lapsed', { data, triggers: trigger('lapsed') })
   }
   const avail = overdueOptions(k, sim, pc, c).filter((x) => x.available)
   const lines = [`${c.holder.name}交代的${name}過了期限，你還是沒有做，滿意掉了一大截。`]
   let result = 'overdue'
+  let penalty = 'none'
   const extra: Change[] = []
   if (avail.length > 0) {
     const pick = deriveRng(sim.rng, `${OVERDUE_ACTION}/${o.id}`).weighted(avail, (x) => x.weight)
     extra.push({ op: 'rng', advance: 1 }, ...pick.changes)
     lines.push(pick.text)
     result = `overdue_${pick.id}`
+    penalty = pick.id
   }
   o.outcome = { result, text: lines.join('') }
-  return draftOf(sim, 'downtime', OVERDUE_ACTION, [extChange(ext), satisfaction, ...extra], lines, result, { data: { ...data, penalty: result } })
+  return draftOf(sim, 'downtime', OVERDUE_ACTION, [extChange(ext), satisfaction, ...extra], lines, result, { data: { ...data, penalty: result }, triggers: trigger(penalty) })
 }
 
 // ---- time.passed ----
@@ -196,13 +206,38 @@ function mineDrafts(k: Kernel, sim: GameState, emit: (d: ReportDraft) => void, p
 
   // 宵禁：每天 05:00 查人在不在住處
   const cur = contractOf(sim)
-  if (cur?.rules.some((r) => r.kind === 'curfew') && k.conditions.kinds().includes('at_home')) {
+  const atHome = (): boolean => k.conditions.test({ kind: 'at_home' }, { state: sim, actor: pc, stats: k.stats, timeRules: k.timeRules })
+  const homeKnown = k.conditions.kinds().includes('at_home')
+  if (cur?.rules.some((r) => r.kind === 'curfew') && homeKnown) {
     for (const _t of crossings(from, to, CURFEW_RULE).slice(-MAX_CATCH_UP)) {
       void _t
-      const home = k.conditions.test({ kind: 'at_home' }, { state: sim, actor: pc, stats: k.stats, timeRules: k.timeRules })
-      if (home) continue
-      emit(draftOf(sim, 'downtime', RULE_ACTION, [{ op: 'meter', kind: SATISFACTION, key: METER_KEY, delta: rules.satisfaction.rule }], [`${cur.holder.name}設的宵禁到了，你不在住處，橋把這一次記了下來。`], 'curfew'))
+      if (atHome()) continue
+      emit(draftOf(sim, 'downtime', RULE_ACTION, [{ op: 'meter', kind: SATISFACTION, key: METER_KEY, delta: rules.satisfaction.rule }], [`${cur.holder.name}設的宵禁到了，你不在住處，橋把這一次記了下來。`], 'curfew', {
+        triggers: [{ point: RULE_POINT, where: { rule: 'curfew', at: 'broken', ...holderWhere(k, sim, cur) } }],
+      }))
     }
+  }
+
+  // 規矩快到了的提醒（M7-engine-H BN16）：不扣滿意，只發觸發點 rule { at: warn }；活動裡不提醒；只看最近的一次
+  const warnC = contractOf(sim)
+  if (!warnC || paused) return
+  const curfew = warnC.rules.find((r) => r.kind === 'curfew')
+  if (curfew && homeKnown) {
+    const offset = (curfewMinute(curfew) - 60 + MINUTES_PER_DAY) % MINUTES_PER_DAY
+    const last = crossings(from, to, { every: MINUTES_PER_DAY, offset }).slice(-1)[0]
+    // 跨過了提醒的時間、但現在還沒到宵禁（再過一小時之內）才提醒
+    if (last && nowTo - toMinutes(last) < 60 && !atHome()) {
+      emit(draftOf(sim, 'downtime', WARN_ACTION, [], [`${warnC.holder.name}設的宵禁再一個小時就到了，你還不在住處。`], 'curfew', {
+        triggers: [{ point: RULE_POINT, where: { rule: 'curfew', at: 'warn', ...holderWhere(k, sim, warnC) } }],
+      }))
+    }
+  }
+  const unmet = warnC.rules.find((r) => r.kind === 'dress' && r.wearing !== undefined && !ruleWearingMet(k, sim, r, pc))
+  const morning = unmet ? dailyCrossings(from, to).slice(-1)[0] : undefined
+  if (unmet && morning && morning.day === to.day) {
+    emit(draftOf(sim, 'downtime', WARN_ACTION, [], [`${warnC.holder.name}規定的穿著，你今天身上的不合。`], 'dress', {
+      triggers: [{ point: RULE_POINT, where: { rule: 'dress', at: 'warn', ...holderWhere(k, sim, warnC) } }],
+    }))
   }
 }
 
@@ -286,7 +321,9 @@ export function afterDrafts(k: Kernel, state: GameState, report: Report): Report
       const entered = into(moved.to).filter((z) => !was.has(z))
       if (entered.length > 0) {
         const delta = contractRules(k).satisfaction.rule
-        out.push(draftOf(state, 'downtime', RULE_ACTION, [{ op: 'meter', kind: SATISFACTION, key: METER_KEY, delta }], [`你走進了${c.holder.name}劃給你的禁區，橋把這一次記了下來。`], 'zone'))
+        out.push(draftOf(state, 'downtime', RULE_ACTION, [{ op: 'meter', kind: SATISFACTION, key: METER_KEY, delta }], [`你走進了${c.holder.name}劃給你的禁區，橋把這一次記了下來。`], 'zone', {
+          triggers: [{ point: RULE_POINT, where: { rule: 'zone', at: 'broken', zone: entered[0]!, ...holderWhere(k, state, c) } }],
+        }))
       }
     }
   }

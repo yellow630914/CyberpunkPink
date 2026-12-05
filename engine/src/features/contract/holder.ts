@@ -5,7 +5,7 @@
 //   holderEvents                 現在能對他做的五種事（派差事、送去改造、叫來侍奉、安排工作、談一談）各自能不能做與原因
 //   triggerBlock／triggerDraft   觸發一件事：他對主角的親密度低於 resist_below、或這一種在紙上被劃掉時，他先擲定力（同一條 DC 公式、用他的馴化）；
 //                                抗命成功 → contract.refuse（主角對他的親密度 −2、他的忠誠 −5，這一次不成立、照樣算今天用過）；
-//                                否則 contract.trigger（觸發點 holder_order，where { order, npc, relation }；他的照做次數 +1、每滿 docility_every 次馴化 +1）。同一個人同一種一天一次
+//                                否則 contract.trigger（觸發點 holder_order，where { order, npc, relation, faction? }；他的照做次數 +1、每滿 docility_every 次馴化 +1）。同一個人同一種一天一次
 //   adjustBlock／adjustDraft     調整契約：規矩、住處、工作的安排、分帳、主僕關係、出借。報告 contract.adjust
 //   releaseBlock／releaseDraft   解約。報告 contract.release
 // 面板的資料在 holderView.ts（唯讀）。
@@ -21,6 +21,13 @@ import {
 } from './model'
 import { dressRules, ruleDressProblem } from './dress'
 import { affinityOf, docilityStep, meterDelta, nameOf, releasePlan, releasedTrigger } from './held'
+import { npcFaction } from './bind'
+
+/** 觸發點 holder_order 的 where 也帶他的勢力（M7-engine-H BN13；查不到不帶）。 */
+const withFaction = (k: Kernel, state: GameState, npc: string): { faction?: string } => {
+  const f = npcFaction(k, state, npc)
+  return f ? { faction: f } : {}
+}
 
 const DOM_TAGS = new Set<HolderEventKind>(['modify', 'serve'])
 const dom = (state: GameState): boolean => contentAllowed(state.rules, 'contract_dom')
@@ -184,7 +191,7 @@ function triggered(k: Kernel, state: GameState, o: TriggerOpts, pre: ReportDraft
   const step = docilityStep(k, state, o.npc, h.complied)
   const lines = [TRIGGER_TEXT[o.kind](who), ...(step.line ? [step.line] : [])]
   return draftOf(state, 'action', TRIGGER_ACTION, [...pre, extChange(ext), ...step.changes], lines, 'triggered', {
-    triggers: [{ point: HOLDER_POINT, where: { order: o.kind, npc: o.npc, relation: h.relation } }], beats,
+    triggers: [{ point: HOLDER_POINT, where: { order: o.kind, npc: o.npc, relation: h.relation, ...withFaction(k, state, o.npc) } }], beats,
   })
 }
 

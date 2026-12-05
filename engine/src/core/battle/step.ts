@@ -23,6 +23,7 @@ import { ABSENT, modeOf, sinkRise, sinkStepOf } from './rules'
 import { BattleRun } from './run'
 import type { BattleSetup } from './setup'
 import { setupBattle } from './setup'
+import { pickRuleBlocks, pickRules, targetRules } from './targeting'
 import { advance } from './turn'
 
 export { BattleBlocked, performAction }
@@ -81,12 +82,13 @@ function optionOf(run: BattleRun, u: BattleUnit, def: BattleActionDef): BattleAc
   blocks.push(...(def.blocks?.(run, u) ?? []))
   // 目標種類照這一場的戰場（同一個技能的現實欄與內海欄可以不同；M7-skill-keys K1）
   const kind = actionTarget(def, run)
-  const targets = kind === 'none' ? [] : (def.targets?.(run, u) ?? [])
+  // 目標規則（M7-DD7）：潛行的敵人灰掉；打得到帶嘲諷的敵人時其餘的敵方目標灰掉（targeting.ts）
+  const targets = kind === 'none' ? [] : targetRules(run, u, def.targets?.(run, u) ?? [])
   if (kind !== 'none' && targets.length === 0) blocks.push('沒有可以選的目標。')
   const ok = blocks.length === 0 && (kind === 'none' || targets.some((t) => t.blocks.length === 0))
   return {
     id: def.id, name: def.name, desc: def.desc, group: def.group, icon: actionIcon(def), ...(def.hold ? { hold: true } : {}),
-    target: kind, picks: def.picks?.(run, u) ?? [], cost, ok, blocks, targets,
+    target: kind, picks: pickRules(run, u, def.picks?.(run, u) ?? []), cost, ok, blocks, targets,
   }
 }
 
@@ -159,6 +161,9 @@ export function battleAct(k: BattleKernel, state: GameState, input: BattleInput)
     if (t.blocks.length) throw new BattleBlocked(t.blocks)
     target = t.target
   }
+  // 選人的 picks 選了潛行的敵人（M7-DD7）：核心擋；其餘的 picks 照舊由行動自己的 run 判斷
+  const picked = pickRuleBlocks(run, unit, opt.picks, input.pick)
+  if (picked.length) throw new BattleBlocked(picked)
   perform(run, unit, def, target, input)
   return draftOf(run, 'battle.step', unit)
 }

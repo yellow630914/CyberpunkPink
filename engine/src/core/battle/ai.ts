@@ -16,6 +16,7 @@ import type { BattleActionDef, BattleView } from './registry'
 import { actionCost, actionTarget, flashBlock, hullBlock } from './registry'
 import type { BattleRun } from './run'
 import { performAction } from './act'
+import { aiCandidates, targetBlocks, targetRules } from './targeting'
 
 /** 換位花的行動點（COMBAT_SYSTEM 1.3 節）。 */
 export const MOVE_AP = 1
@@ -84,6 +85,8 @@ export function preferOf(u: Pick<BattleUnit, 'tags' | 'ai'>): string | undefined
 }
 
 export function targetWeight(view: BattleView, u: BattleUnit, t: BattleUnit, o: { ignorePct?: boolean } = {}): number {
+  // 目標規則（M7-DD7）：單點指定不到的（潛行）權重是 0，ignorePct 也不會把他撿回來
+  if (targetBlocks(view, u, t).length) return 0
   const ai = u.ai
   const w = wielded(u)
   const base = (ai?.floor ?? 1) + ((t.uses.threat ?? 0) / 10) * (ai?.focus ?? 1)
@@ -139,8 +142,18 @@ function usable(run: BattleRun, u: BattleUnit, def: BattleActionDef, enemy: Batt
   if (actionTarget(def, run) === 'none') return { target: null }
   const want = def.aiTarget ? def.aiTarget(run, u, enemy) : enemy ? { unit: enemy.id } : null
   if (!want) return null
-  const ok = (def.targets?.(run, u) ?? []).find((o) => sameTarget(o.target, want))
+  // 目標規則（M7-DD7）：和玩家的選單同一套（潛行灰掉、打得到帶嘲諷的人時其餘的敵方灰掉）
+  const ok = targetRules(run, u, def.targets?.(run, u) ?? []).find((o) => sameTarget(o.target, want))
   return ok && ok.blocks.length === 0 ? { target: want } : null
+}
+
+/** 這個敵人 AI 有沒有哪個會打分數的行動現在打得到 t（usable 指定的就是他）：嘲諷「打得到才算」用它。 */
+function aiReaches(run: BattleRun, u: BattleUnit, t: BattleUnit): boolean {
+  return run.k.battle.actionsFor(run.battle.mode).some((def) => {
+    if (!def.aiScore) return false
+    const use = usable(run, u, def, t)
+    return !!use?.target && 'unit' in use.target && use.target.unit === t.id
+  })
 }
 
 /**
@@ -158,7 +171,9 @@ export function aiStep(run: BattleRun, u: BattleUnit): boolean {
   if (tryReposition(run, u)) return true
   // 3. 打誰
   // 被遠端操控的回合（u.puppet）：目標挑自己這一方的別人（hostiles）
-  const foes = hostiles(b, u)
+  // 目標規則（M7-DD7；targeting.ts 的 aiCandidates）：潛行的不挑；有帶嘲諷、而且有行動打得到他的人時，只在這幾個人裡挑。
+  // 一個都挑不到（敵方全部潛行）就是沒有敵人：只剩不指定目標的行動
+  const foes = aiCandidates(run, u, hostiles(b, u), (t) => aiReaches(run, u, t))
   // 每個候選的權重都是 0（ai_target_pct 把場上的人全部排除了）時當成沒有這個修正：除非他是唯一打得到的目標，否則不挑他
   const pickFoe = (ignorePct: boolean) => run.pick(foes, (t) => targetWeight(run, u, t, { ignorePct }))
   const enemy = foes.length ? (pickFoe(false) ?? pickFoe(true) ?? foes[0]!) : null

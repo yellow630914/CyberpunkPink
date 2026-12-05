@@ -12,7 +12,7 @@
 //         overdue、income_keep、debt_monthly、buyout、crossed_out_mult、keep_records）；讀導演定義的 event_scope 的 contract 那一筆（daily_roll、satisfaction_mult、queue_max；沒有就用 EVENTS 4.5 節的預設）
 //   量表  satisfaction（0～100，keyed: none，起始 0；AI 與玩家要的一律不收，只有內建的來源能動；同名的效果與條件自動有）
 //   被動  k.passives.register 來源 contract：目前沒有固定的（留給之後的條款）
-//   效果  contract_sign、contract_end、order、order_done、bridge_right（都 ai: false；effects.ts）
+//   效果  contract_sign、contract_end、order、order_done、bridge_right、contract_hold、contract_release；改契約本身的 contract_rule、order_state、contract_relation（M7-engine-H BN15）（都 ai: false；effects.ts）
 //   條件  contract（side: bound／holder）、order_pending（order_kind?）
 //   掛點  time.passed（逾期、每天的指令、月息、宵禁、副本裡期限暫停）、report.before（打工收入歸屬）、report.after（通知與禁區）；
 //         掃橋用匯出的 scanAnswer（掛點 scan.person 由 M4-security-m4 接）
@@ -20,8 +20,10 @@
 //         內容 faction、npc、block、item、event_scope、staff_job／job／away_job（工作的安排認得 id：有人定義才查）；k.activity（commission）
 //   回答別人宣告的掛點（M5-contract-link；只認名字與格式，不 import）：npcs.lover（M6-npc-rel：主僕關係「戀人」的契約人）、away.terms（主角持約的人照契約分帳、借出去時不能派）、home.people（住在據點的持約人，帶他做的家務）
 // 狀態  state.ext.contract：{ mine, held, rights, seq, notes }（形狀見 model.ts；只經由報告裡的 ext 變更寫；跟著快照回去）；主角的身分 actor.ext.identity.class（簽下是 bound，解約改回去）
-// 報告  contract.sign、contract.order、contract.choose、contract.arrive（帶觸發點 order，where { order, holder, relation }）、contract.done、contract.overdue、contract.pay、contract.end、
-//       contract.rule、contract.pause（副本裡期限往後挪，system）、contract.cover
+// 報告  contract.sign、contract.order（主動要的帶觸發點 ask_order）、contract.choose、contract.arrive（帶觸發點 order，where { order, holder, relation, faction?, npc? }）、contract.done、
+//       contract.overdue（帶觸發點 overdue）、contract.pay、contract.end、contract.rule（帶觸發點 rule）、contract.warn（規矩快到了，帶觸發點 rule）、contract.negotiate（帶觸發點 negotiate）、
+//       contract.pause（副本裡期限往後挪，system）、contract.cover
+// 給導演（M7-engine-H；bind.ts）：觸發點的 where 帶持約人（holderWhere）；回答 director.bind（契約範圍的事件綁 $a、$faction）；問 contract.npc_faction（個人持約人的勢力，npcs 回答）
 // 對外：contractOf、boundView、resistQuote、chooseBlock／chooseDraft、arriveBlock／arriveDraft、completeBlock／completeDraft、askOrderBlock／askOrderDraft、
 //       payoffQuote／payoffBlock／payoffDraft、coverMarkBlock／coverMarkDraft、scanAnswer、contractRules。
 //
@@ -31,11 +33,12 @@
 import type { Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { afterDrafts, incomeBefore, timeDrafts } from './time'
 import { installEffects } from './effects'
-import { AWAY_TERMS_HOOK, HOME_PEOPLE_HOOK, OWNER, RULE_KIND, SATISFACTION, ruleProblems } from './model'
+import { AWAY_TERMS_HOOK, HOME_PEOPLE_HOOK, OWNER, RULE_KIND, SATISFACTION, SCOPE_ID, ruleProblems } from './model'
 import { awayTermsAnswer, homePeopleAnswer, loverAnswer } from './holder'
 import { scanPerson } from './view'
 import { pendingAnswer } from './pending'
 import { dressOff } from './dress'
+import { bindAnswer } from './bind'
 
 export { RULE_LOCK_PREFIX, dressLockId, ruleWearingMet } from './dress'
 
@@ -51,8 +54,10 @@ export { pendingAnswer as contractPending } from './pending'
 export { resistPlan } from './draft'
 export type { ResistPlan } from './draft'
 export {
-  arriveBlock, arriveDraft, askOrderBlock, askOrderDraft, chooseBlock, chooseDraft, completeBlock, completeDraft, coverMarkBlock, coverMarkDraft, payoffBlock, payoffDraft, payoffQuote, resistQuote,
+  arriveBlock, arriveDraft, askOrderBlock, askOrderDraft, chooseBlock, chooseDraft, completeBlock, completeDraft, coverMarkBlock, coverMarkDraft, negotiateBlock, negotiateDraft, payoffBlock, payoffDraft,
+  payoffQuote, resistQuote,
 } from './play'
+export { bindAnswer as contractBind, holderFaction, holderWhere, npcFaction, sideOf as contractSideOf } from './bind'
 export type { AskOpts, ChooseOpts, CoverOpts, OrderOpts, PayoffOpts, PayoffQuote } from './play'
 export { overdueOptions } from './time'
 export type { OverdueOption } from './time'
@@ -108,6 +113,10 @@ export const contractFeature: Feature = {
 
     // 戀人（M6-npc-rel；npcs 宣告的掛點 npcs.lover，只認名字與格式）：主角和他有主僕關係「戀人」的契約時答 true（條件 lover、同居的難度問它）
     onHook('npcs.lover', OWNER, (({ state, npc }: { state: GameState; npc: string }) => loverAnswer(state, npc)) as never)
+
+    // 契約範圍的事件綁 $a、$faction（M7-engine-H BN14；導演宣告的掛點 director.bind，只認名字與格式；bind.ts、dev/adr/0054 第三節）
+    onHook('director.bind', OWNER, (({ state, scope, point, where, event }: { state: GameState; scope: string; point: string; where?: Record<string, unknown>; event: { id: string; requires?: unknown } }) =>
+      scope === SCOPE_ID ? bindAnswer(k, state, { scope, point, ...(where ? { where } : {}), event }) : undefined) as never)
 
     // 待處理清單（掛點 pending.list；pending.ts）：等著照做或抗拒的指令
     k.hooks.on('pending.list', OWNER, ({ state }) => pendingAnswer(state))
