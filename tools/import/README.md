@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py；121 個）
+# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py；153 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -24,7 +24,7 @@ python3 -I tools/import/build_slice_b.py   # out/slice-b.pack.json 與 out/slice
 
 # 敵人：ENEMY_ROSTER → out/enemy.json、enemy.src.json、enemy.unresolved.json
 python3 -I tools/import/enemies.py
-python3 -I tools/import/enemies.py --first 20 --no-followers --compare engine/data/world/enemies.json   # 前 20 筆逐欄比對，差異要是 0
+python3 -I tools/import/enemies.py --first 20 --no-followers --no-net --compare engine/data/world/enemies.json   # 前 20 筆逐欄比對，差異要是 0
 
 # 世界書拆條（第 5 步前半）：docs/world/ → out/lore.todo.json 等（工單 IMP-5-lore）
 python3 -I tools/import/lore.py
@@ -37,7 +37,7 @@ node tools/import/lore_budget/run.mjs > tools/import/out/lore.budget.json   # PR
 python3 -I tools/import/lib/coverage.py enemy
 ```
 
-`enemies.py` 的選項：`--first N` 只轉文件順序的前 N 筆「會轉」的；`--no-followers` 不掛跟班（引擎現有的 `enemies.json` 沒有跟班，比對時要關掉，原因見工單）；`--compare 檔` 和引擎現有的逐欄比對（有差異回傳碼 1）；`--out 目錄`；`--doc 檔`。
+`enemies.py` 的選項：`--first N` 只轉文件順序的前 N 筆「會轉」的；`--no-net` 不轉網內類（IMP-12；網內類引擎暫定資料有的只有 18 筆，比對前 20 筆時要關）；`--no-followers` 不掛跟班（引擎現有的 `enemies.json` 沒有跟班，比對時要關掉，原因見工單）；`--compare 檔` 和引擎現有的逐欄比對（有差異回傳碼 1）；`--out 目錄`；`--doc 檔`。
 
 ## 目錄
 
@@ -45,7 +45,9 @@ python3 -I tools/import/lib/coverage.py enemy
 tools/import/
   README.md
   build_dicts.py        從設計書取字典骨架（合併式重跑，不蓋掉人補的 id）
-  enemies.py            ENEMY_ROSTER → enemy（舊 tools/data_enemies_gen.py 的欄位對照搬到這裡）
+  enemies.py            ENEMY_ROSTER → enemy（舊 tools/data_enemies_gen.py 的欄位對照搬到這裡）；網內類（蕾絲、程式、化身、有橋的人在網內）交 enemies_net.py
+  enemies_net.py        網內類敵人的純解析（種類、顏色、數值修正、同步、構裝、AI、打敗；每個問題回 (類, 原文, 原因, hold)）（IMP-12）
+  build_net_batch.py    out/net-batch.pack.json（只有網內類）＋對引擎暫定資料同 id 的逐欄差異 out/enemy_net.diff.json（IMP-12）
   factions.py           FACTIONS 1 名單（含「簡稱」欄）→ faction（切片 A）
   facility.py           SITES 16 設施總表（讀每張表的 `id` 欄）→ facility_type（切片 A）
   maps.py               COMMISSION_MAPS（單張模板的「**圖**：id、名稱」、入口表的 `need` 欄；加 DATA、SITES 的 JSON 樣本取 district_weight）→ special_map（切片 A）
@@ -213,3 +215,8 @@ cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-ab-lo
 - id：`lore_<類>_<三位序號>`（類：dist、fac、rel、npc、cul、net、world、life、legend、wild）、勢力 `lore_fac_<勢力 id>`；uid 從 1001 起，依類的順序（`CLASS_ORDER`）、類內依 prose.json 的順序。
 - 拆分都在 `lore_build.py` 開頭的常數與函式（K1 `relation_sentences`、K3 `cute_behavior`、K8 `REL_LINES`、K9 `LEGEND_PLACES`、K11 的 `gate`），可以逐條審。
 - 不寫 `adult`、`topics`、`tasks`、`order`；揭露條目（`reveal`）這次不出。
+
+## 網內類敵人與「無」（IMP-12）
+
+- `dict/enemy_net.json`：網內類的詞對欄位值，`_meta.sources` 註明設計書出處；`tests/test_net_batch.py` 32 個測試。
+- `commission_templates.py` 的 `_branches`：格子寫「無」不寫 key、不算待補。

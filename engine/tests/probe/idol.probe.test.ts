@@ -8,11 +8,11 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import type { Change, ReportDraft } from '../../src'
-import { deriveRng, effectCtx, meterOf, toMinutes } from '../../src'
+import { ActionBlocked, deriveRng, effectCtx, meterOf, toMinutes } from '../../src'
 import { airEpisode, episodePreview } from '../../src/features/channel'
 import type { EpisodeInput } from '../../src/features/channel'
 import { guardBlock, idolView, useGuard } from '../../src/features/idol'
-import { assign, awayOptions } from '../../src/features/away'
+import { assign, awayOptions, gradeCap, recall } from '../../src/features/away'
 import { join } from '../../src/features/roster'
 import { slotEnd, slotStart } from '../../src/features/live'
 import type { Game } from '../../src/shell/game'
@@ -40,6 +40,7 @@ function setDie(g: Game, who: string, ok: (n: number) => boolean): number {
 }
 const setPop = (g: Game, who: string, v: number): void => setMeter(g, 'popularity', v, who)
 const setShown = (g: Game, who: string): void => void g.commit(sys([{ op: 'idol.shown', who } as unknown as Change]))
+const reasonOf = (fn: () => unknown): string => { try { fn() } catch (e) { if (e instanceof ActionBlocked) return e.message; throw e } return '' }
 const pcIdol = (g: Game): void => { g.state.actors[g.state.pc!]!.ext.paths = [{ path: 'idol', slot: 'main', tier: 1 }] }
 
 const hookNamesOf = (events: Array<{ type: string; data: any }>): Record<string, number> => {
@@ -122,11 +123,16 @@ describe('探針：偶像', () => {
       const b1 = rs1[0]!.timeline[0]!.data as Rec
       T.same('S2.1a', '打聽沒有做過頭（骰面 ≥ 4）', false, b1.far, 'MEDIA 9.3「2 以下中」')
       T.line(`- 打聽的 changes 種類：${rs1[0]!.changes.map((c) => c.op).join('、')}；敘述：${short(rs1[0]!.narration?.results ?? [], 200)}`)
-      const gotClue = rs1[0]!.changes.some((c) => c.op !== 'idol.guard' && c.op !== 'rng')
-      T.line(`- 打聽有沒有帶回東西（除了 idol.guard、rng 之外的變更）：${gotClue ? '有' : '沒有（只有一句話）'}`)
-      if (!gotClue) T.note('打聽：規格「結果是一則線索或傳聞，沒有對應的效果時只有一句話」。真的遊戲裡 clue 沒人註冊、rumor 有註冊（director），但這一次的 changes 沒有 rumor 的結果：要看 rumor 效果的 toChanges（見 S2.1b）。')
-      const rumor = g.k.effects.resolve([{ kind: 'rumor', from: 'idol.guard', district: g.state.location.district }] as never, effectCtx(g.k, g.state, { source: 'builtin' }))
-      T.line(`- 直接問 rumor 效果（探針不套用）：${short(rumor, 400)}`)
+      const gotRumor = rs1[0]!.changes.some((c) => c.op === 'counter' && (c as Rec).key === 'rumor:heard')
+      T.line(`- 打聽有沒有帶回傳聞（counter rumor:heard +1）：${gotRumor ? '有' : '沒有（只有一句話）'}`)
+      const ctx = effectCtx(g.k, g.state, { source: 'builtin', actor: who })
+      const district = g.state.location.district
+      const withFrom = g.k.effects.validate([{ kind: 'rumor', from: 'idol.guard', district }] as never, ctx)
+      const without = g.k.effects.validate([{ kind: 'rumor', district }] as never, ctx)
+      T.line(`- 打聽問的效果 { kind: 'rumor', from: 'idol.guard', district }（idol/guard.ts planGuard 組的形狀）的驗證：${short(withFrom, 300)}`)
+      T.line(`- 同一筆拿掉 from 的驗證：${short(without, 300)}；clue 效果有沒有人註冊：${g.k.effects.has('clue')}；rumor：${g.k.effects.has('rumor')}`)
+      T.same('S2.1b', '打聽的結果：效果 rumor 有人註冊時，打聽要帶回一則傳聞', true, gotRumor, 'MEDIA 9.3「打聽（結果是一則線索或傳聞，沒有對應的效果時只有一句話）」')
+      T.same('S2.1c', '打聽問 rumor 的那一筆通過驗證', [], withFrom, 'MEDIA 9.3；idol/model.ts DEFAULT_IDOL_RULES.ask.effects = [clue, rumor]')
       const rs2 = await T.step('S2.2 帶話', () => useGuard(g.k, g.state, { who, what: 'errand' }))
       T.same('S2.2a', '帶話不打聽：沒有 idol.guard 與 rng 以外的變更（沒有效果）', [], rs2[0]!.changes.filter((c) => c.op !== 'idol.guard' && c.op !== 'rng' && c.op !== 'meter'), 'MEDIA 9.3「打聽」才有結果')
       T.line(`- 第二次動用之後：${short(idolView(g.k, g.state, who).uses)}`)
@@ -373,6 +379,18 @@ describe('探針：偶像', () => {
         const again = ans('a_smoke_nobody')
         T.line(`- 之後問出征的選項：${short(again, 300)}`)
         T.same('S8.3', '人氣 80 = 4 次，用掉 1 次還有 3 次（出征沒有灰掉）', undefined, again?.[0]?.block, 'MEDIA 9.3「次數用完這一件灰掉」')
+        const small = awayOptions(g.k, g.state, 'a_hand').find((o) => o.id === 'small_gig')
+        const march = awayOptions(g.k, g.state, 'a_hand').find((o) => o.id === 'guard_march')
+        const cap = gradeCap(g.k, g.state)
+        T.line(`- 主角現在接得到的最高等級 ${cap}；小委託每級的錢 ${short(small?.pays)}；出征 grade ${march?.grade}、pays ${short(march?.pays)}`)
+        const entry = (g.state.ext.away as Rec | undefined)?.out?.a_hand ?? (g.state.ext.away as Rec | undefined)
+        T.line(`- 派出去的紀錄（state.ext.away）：${short(entry, 400)}`)
+        T.same('S8.4', '出征的等級是主角現在接得到的最高等級', cap, march ? march.grade : undefined, 'MEDIA 9.3「等級是主角現在接得到的最高等級」')
+        T.same('S8.5', '出征的錢照小委託同級的全額', small?.pays?.[cap - 1], march ? (g.state.ext.away as Rec | undefined)?.out?.a_hand?.pay : undefined, 'MEDIA 9.3「錢照小委託同級的全額」')
+        await T.step('S8.6 叫回來', () => recall(g.k, g.state, 'a_hand'))
+        T.same('S8.7', '叫回來不退次數（used 還是 1）', 1, ixt(g).guard?.[who]?.used, 'MEDIA 9.3「叫回來不退次數」')
+        T.same('S8.8', '叫回來之後這一週不能再派那個人', true, reasonOf(() => assign(g.k, g.state, { who: 'a_hand', job: 'guard_march' } as never)).length > 0, 'MEDIA 9.3「這一週也不能再派那個人」')
+        T.line(`- 再派的原因：${reasonOf(() => assign(g.k, g.state, { who: 'a_hand', job: 'guard_march' } as never))}`)
       }
       // 次數用完灰掉
       const spent = idolView(g.k, g.state, who).uses.used

@@ -50,7 +50,7 @@
       "$ref": "cpp:text",
       "x-cpp": {
         "label": "說明",
-        "help": "完整的句子。",
+        "help": "完整的句子。選填：設計圖的說明是效果，不一定有 desc（載入時當空字串）。",
         "widget": "longtext",
         "order": 3
       }
@@ -70,8 +70,9 @@
       "maximum": 5,
       "x-cpp": {
         "label": "等級",
-        "help": "I～V 級寫成 1～5。",
-        "order": 5
+        "help": "I～V 級寫成 1～5。沒寫時載入補 1（暫定，待平衡；M7-engine-followups-4）。",
+        "order": 5,
+        "editorRequired": true
       }
     },
     "legal": {
@@ -90,7 +91,9 @@
           "permit": "許可",
           "banned": "違禁"
         },
-        "order": 6
+        "order": 6,
+        "editorRequired": true,
+        "help": "沒寫時載入補 free（自由）（暫定，待平衡；M7-engine-followups-4）。"
       }
     },
     "price": {
@@ -98,8 +101,9 @@
       "minimum": 0,
       "x-cpp": {
         "label": "價錢",
-        "help": "0 以上的整數。",
-        "order": 7
+        "help": "0 以上的整數。沒寫時載入補授權價：等級基準 × 2（ITEMS 1.3 節：I 300、II 1,000、III 3,200、IV 12,000、V 40,000）（暫定，待平衡；M7-engine-followups-4）。",
+        "order": 7,
+        "editorRequired": true
       }
     },
     "size": {
@@ -108,13 +112,7 @@
       "maximum": 4,
       "x-cpp": {
         "label": "大小",
-        "help": "藏匿用：0～4。武器與護甲一定要寫；義體可以不寫（當 0）。",
-        "requiredWhen": {
-          "kind": [
-            "weapon",
-            "armor"
-          ]
-        },
+        "help": "藏匿用：0～4。選填：武器沒寫時照武器類補（EQUIPMENT 6.1 節：近戰、手槍 1，衝鋒槍 2，步槍、霰彈槍 3，狙擊、機槍、重武器 4）、護甲補 2；義體沒寫當 0（暫定，待平衡；M7-engine-followups-4）。",
         "order": 8
       }
     },
@@ -123,13 +121,7 @@
       "minimum": 0,
       "x-cpp": {
         "label": "重量",
-        "help": "0 以上的數字。武器與護甲一定要寫；義體可以不寫（當 0）。",
-        "requiredWhen": {
-          "kind": [
-            "weapon",
-            "armor"
-          ]
-        },
+        "help": "0 以上的數字。選填：武器沒寫時補 1、護甲補 2；義體沒寫當 0（暫定，待平衡；M7-engine-followups-4）。",
         "order": 9
       }
     },
@@ -160,8 +152,9 @@
       },
       "x-cpp": {
         "label": "選配的槽",
-        "help": "可裝可不裝的零件類型；可以是空陣列。",
-        "order": 12
+        "help": "可裝可不裝的零件類型；可以是空陣列。沒寫時載入補空陣列。",
+        "order": 12,
+        "editorRequired": true
       }
     },
     "picky": {
@@ -225,16 +218,11 @@
       ],
       "x-cpp": {
         "label": "帶在哪一格",
-        "help": "只有武器要寫。",
+        "help": "只有武器要寫。只有武器要寫。選填：沒寫時照武器類補（近戰類 melee、手槍類 side、其餘 main）（暫定，待平衡；M7-engine-followups-4）。",
         "labels": {
           "main": "主手",
           "side": "副手",
           "melee": "近戰"
-        },
-        "requiredWhen": {
-          "kind": [
-            "weapon"
-          ]
         },
         "order": 16
       }
@@ -400,18 +388,13 @@
       ],
       "x-cpp": {
         "label": "侵入度",
-        "help": "只有義體要寫。",
+        "help": "只有義體要寫。只有義體要寫。選填：沒寫時補 light（暫定，待平衡；M7-engine-followups-4）。",
         "labels": {
           "surface": "表層",
           "light": "一般",
           "invasive": "侵入",
           "heavy": "重度",
           "extreme": "極限"
-        },
-        "requiredWhen": {
-          "kind": [
-            "cyberware"
-          ]
         },
         "order": 24
       }
@@ -421,12 +404,7 @@
       "minimum": 0,
       "x-cpp": {
         "label": "沉溺成本",
-        "help": "0 以上的整數。只有義體要寫。",
-        "requiredWhen": {
-          "kind": [
-            "cyberware"
-          ]
-        },
+        "help": "0 以上的整數。只有義體要寫。只有義體要寫。選填：沒寫時補 2（暫定，待平衡；M7-engine-followups-4）。",
         "order": 25
       }
     },
@@ -752,7 +730,6 @@
     "id",
     "kind",
     "name",
-    "desc",
     "brand",
     "grade",
     "legal",
@@ -820,13 +797,10 @@
       "id": "bp_pistol_1",
       "kind": "weapon",
       "name": "手槍「回火」",
-      "desc": "一把巡警用的短管手槍。",
       "brand": "hizakura",
       "grade": 1,
       "legal": "register",
       "price": 900,
-      "size": 1,
-      "weight": 0.5,
       "require": [
         {
           "type": "barrel"
@@ -836,8 +810,7 @@
         }
       ],
       "optional": [],
-      "class": "pistol",
-      "carry": "side"
+      "class": "pistol"
     },
     {
       "id": "bp_rifle_2",

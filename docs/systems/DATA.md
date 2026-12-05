@@ -393,6 +393,7 @@
 | | `wants` | 他現在在追的東西 | 60／150 |
 | | `fears` | 他不敢碰的東西 | 60／150 |
 | | `leanings` | 傾向在這個人身上的樣子（NPCS 1.2「傾向」；不標成人，照 J3） | 80／200 |
+| | `hook` | 他把人拉進什麼事；委託與對話從這裡長出來（NPCS 1.2「鉤子」） | 80／200 |
 | | `lines` | 台詞：字串的陣列，每一句是他用自己的口氣說的完整句子 | 4 句、每句 40／6 句、每句 80 |
 | | `pitch` | 發委託的口吻（中間人、當中間人的流竄 AI） | 80／200 |
 | | `adult_notes` | 成人向的細節，只在成人路由送 | 120／300 |
@@ -1473,7 +1474,7 @@
 | 加 `line` | 選填，固定 NPC 才有。線前綴（例 `cp_shiori`）；`companion` 模板用它換掉 `need` 裡的 `$line_0` 到 `$line_3`（見本節「好感度的門檻」）。沒有套 `companion` 的人不必寫 |
 | 加 `refuse_tags` | 選填，字串陣列。擋掉帶有這些標籤的打工：這個人不陪那一種打工（[DOWNTIME](DOWNTIME.md) 4.1d 節，原因句「（名）不想做這份工作。」）。比對的是那份工作那一班主角所在階段的 `tags`。生成的人沒有內容，當作沒寫；內容格式現在不認得也不擋，只在欄位出現時才驗 |
 | 加 `affinity_gates`、`affinity_template`、`affinity_template_if` | 選填。好感度的門檻（暫定，M6 實作）：親密度往上走到某個數字就停住，要條件成立（或做一件關係事件）才能再往上。格式與讀法見本節樣本後的「好感度的門檻」 |
-| 加描述欄位（M7-context-design，⚠ 待實作） | 選填。`appearance`、`outfit`、`personality`、`background`、`work`、`wants`、`fears`、`leanings`、`lines`、`pitch`、`adult_notes`、`secret`，與結構欄位 `knows`；短、清楚、乾淨的事實，格式、字數與送法見 1.4 節。`note` 不送給 AI |
+| 加描述欄位（M7-context-design，⚠ 待實作） | 選填。`appearance`、`outfit`、`personality`、`background`、`work`、`wants`、`fears`、`leanings`、`hook`、`lines`、`pitch`、`adult_notes`、`secret`，與結構欄位 `knows`；短、清楚、乾淨的事實，格式、字數與送法見 1.4 節。`note` 不送給 AI |
 | 加 `stream_ok` | 選填布林。**願意上鏡**（暫定（使用者 2026-12-04；dev/adr/0026 6.4 節））：`true` 的人不在意你把有他的帶子發出去，發文與上架不算擅自發布（[NPC_SYSTEM](NPC_SYSTEM.md) 7.3 節）；直播的同意也讀這一欄。存檔裡的角色寫在 `ext.stream_ok`。核心的 `willingOnCamera` 讀這兩處 |
 
 ```json

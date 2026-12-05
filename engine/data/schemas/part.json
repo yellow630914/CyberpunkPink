@@ -67,8 +67,9 @@
       "maximum": 5,
       "x-cpp": {
         "label": "等級",
-        "help": "I～V 級寫成 1～5。",
-        "order": 5
+        "help": "I～V 級寫成 1～5。沒寫時載入補 1（暫定，待平衡；M7-engine-followups-4）。",
+        "order": 5,
+        "editorRequired": true
       }
     },
     "price": {
@@ -76,8 +77,9 @@
       "minimum": 0,
       "x-cpp": {
         "label": "價錢",
-        "help": "0 以上的整數。",
-        "order": 6
+        "help": "0 以上的整數。沒寫時載入補目錄價：等級基準（ITEMS 1.3 節：I 150、II 500、III 1,600、IV 6,000、V 20,000）（暫定，待平衡；M7-engine-followups-4）。",
+        "order": 6,
+        "editorRequired": true
       }
     },
     "legal": {
@@ -96,15 +98,17 @@
           "permit": "許可",
           "banned": "違禁"
         },
-        "order": 7
+        "order": 7,
+        "editorRequired": true,
+        "help": "沒寫時載入補 free（自由）（暫定，待平衡；M7-engine-followups-4）。"
       }
     },
     "cells": {
-      "type": "integer",
+      "type": "number",
       "minimum": 0,
       "x-cpp": {
         "label": "份量",
-        "help": "0 以上的整數：放進槽裡佔幾格。",
+        "help": "0 以上的數字，以 0.5 為單位（設計書有 0.5、1.5）：放進槽裡佔幾格。",
         "order": 8
       }
     },
@@ -115,9 +119,10 @@
       },
       "x-cpp": {
         "label": "數值",
-        "help": "{ 數字的名字: 數字 }；鍵的意思由 gear（武器、護甲）與 cyberware（義體）解讀，這裡只查是數字。",
+        "help": "{ 數字的名字: 數字 }；鍵的意思由 gear（武器、護甲）與 cyberware（義體）解讀，這裡只查是數字。沒寫時載入補空物件（沒有數字）（暫定，待平衡；M7-engine-followups-4）。",
         "widget": "json",
-        "order": 9
+        "order": 9,
+        "editorRequired": true
       }
     },
     "weight": {
@@ -125,8 +130,9 @@
       "minimum": 0,
       "x-cpp": {
         "label": "重量",
-        "help": "0 以上的數字。",
-        "order": 10
+        "help": "0 以上的數字。沒寫時載入補 0.2（暫定，待平衡；M7-engine-followups-4）。",
+        "order": 10,
+        "editorRequired": true
       }
     },
     "size": {
@@ -135,8 +141,9 @@
       "maximum": 4,
       "x-cpp": {
         "label": "大小",
-        "help": "藏匿用：0～4。",
-        "order": 11
+        "help": "藏匿用：0～4。沒寫時載入補 0（暫定，待平衡；M7-engine-followups-4）。",
+        "order": 11,
+        "editorRequired": true
       }
     },
     "state": {
@@ -155,7 +162,9 @@
           "doujin": "同人",
           "living": "活體"
         },
-        "order": 12
+        "order": 12,
+        "editorRequired": true,
+        "help": "沒寫時載入補 new（新品）（暫定，待平衡；M7-engine-followups-4）。"
       }
     },
     "traits": {

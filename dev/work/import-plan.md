@@ -409,6 +409,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：IMP-12-net-batch 完成（cpp-data；I4）：`enemies_net.py`＋`build_net_batch.py`＋`dict/enemy_net.json`＋32 個測試（共 153 個過）；網內類 83 筆轉出、71 筆進包（program 30、lace 28、human 13；構裝 68），12 筆缺必填欄或詞對不上沒進包；`check-pack`（含網內類的包）錯誤由 21 降到 6（別批的 5 條擋住它們，見工單）；`commission_type` 仍 0（`decisive`／`opinion` 設計書只有散文）。見 [IMP-12-net-batch](IMP-12-net-batch.md)。
 - 2026-12-05：IMP-4-slice-b 完成（cpp-data；第 4 步切片 B）：`items.py`＋`build_slice_b.py`＋`dict/items_map.json`＋14 個測試；進包 281 筆（construct 124、skin 102、mech_frame 29、mech_weapon 14、vehicle 12），`item`／`blueprint`／`part`／`quickhack`／`position` 必填欄設計書沒有成欄只出 partial（含 I7(b) 的 7 個道具：缺 `size`）；引擎已有的 39 個 id 沿用同一個 id、逐欄差異寫在工單第 3 節（引擎資料沒改）；`check-pack`（層 0～3，加 `--fill-legacy`）剩 5 條錯，全是設計書待補（`mw_shotgun_cannon` 傷害類型、二手車 id）；題目 T1～T11 見工單第 7 節。
 - 2026-12-05：IMP-3b-slice-a-rerun 完成（cpp-data；第 3 步切片 A 重跑）：轉換器改讀 DOC-L-fields 補的欄位（簡稱、設施 id、單張圖 id、`need`、`brief`／`branches`、連動 `from/to/type`、詞條 `effect`、輿論對手的欄位塊、交通線的欄位表），字典改讀表；待補的格子不寫、必填欄待補整筆不進包。進包 286 → 306 筆；check-pack 仍剩 21 條別批的錯；修好 6 個因設計書改了而壞的測試（改比結構、不寫死行號）；107 個測試過。見 [IMP-3b-slice-a-rerun](IMP-3b-slice-a-rerun.md)。
 - 2026-12-05：DOC-L-fields（文件代理；L1～L4、L6～L11 照使用者裁決）：FACTIONS 加「簡稱」欄、`district_mult` 拿掉舊港 0；SITES 16 加 `id` 欄（不帶前綴，沿用引擎）；COMMISSION_MAPS 單張模板補圖 id 與名稱、101 個入口補 `need`；COMMISSION_TEMPLATES 類型 id 改 `ct_type_poach`／`ct_type_entertain`，十九型補 `brief`（全待補）與 `branches`、連動補 `from`／`to`／`type`、詞條補 `effect`；DISTRICTS 1.2.1 交通改逐線欄位（站待街區）；ENEMY_ROSTER 30 個輿論對手補欄位（數字待平衡）；QUESTS 出身 id 改成規則表的 `pleasure`、`oldport`。check.py 0 個問題；待補清單、給架構師的 10 條與 R1～R7 見 [DOC-L-fields](DOC-L-fields.md)。下一步 cpp-data 重跑切片 A。
@@ -434,7 +435,7 @@ tools/import/
 - I1. **區 id 用哪一組**（卡第 3 步以後所有帶區的轉換、世界書的區條目）：設計書互相矛盾（櫻町 sakura／sakuramachi；四十二番街 kabuki42／street42／42nd；舊港 oldport／old_port／old_port_corp；鏽帶 rust／rustbelt；冠冕區只有 crown；地下層沒有統一）。(a) 以 DATA 1945 行的清單為底（hive、kabuki42、oldport、sakuramachi、rustbelt、glass_shore），補冠冕區與地下層，再派文件代理把其餘寫法改齊／(b) 照引擎暫定資料或示意包的 id／(c) 使用者自訂。建議：(a)。 **【完成 2026-12-05：IMP-doc-ids。八個區 id＝hive、kabuki42、sakuramachi、crown、oldport、glass_shore、rustbelt、under；17 處設計書改齊；見 [IMP-doc-ids](IMP-doc-ids.md) 第 1 節。】**
 - I2. **物品 id**（卡第 4 步，1,729 個物品只有中文名）：(a) cpp-data 自動產生英文 id／(b) 設計書 ITEMS 各表第一欄後加 `id` 欄（文件代理）／(c) 沿用引擎現有 id，沒有的才補。建議：(b)。 **【完成 2026-12-05：IMP-doc-ids。ITEMS 83 張表加 `id` 欄，1,729 列、1,700 個 id（沿用引擎 18、新產生 1,682）；分類粗體列 19 列留空；見 [IMP-doc-ids](IMP-doc-ids.md) 第 2 節。】**
 - I3. 引擎示意的 enemies.json 不重跑（D1 正式包另開，engine/data 留給測試）。建議：不動。
-- I4. 網內敵人（83 筆：蕾絲、程式、化身等）與打法欄不在選項裡的 18 格：排在切片 A 之後單獨一張。建議：照這樣。
+- I4. 網內敵人（83 筆：蕾絲、程式、化身等）與打法欄不在選項裡的 18 格：排在切片 A 之後單獨一張。建議：照這樣。（已做：IMP-12-net-batch，結果與待決定的題見工單。）
 - I5. 暫定讀法：敵人只轉有橋的人、沒橋的人、機器、吉祥物（從引擎現有資料反推）；跟班的數值是舊腳本手訂的，原樣搬成資料檔；舊的 tools/data_enemies_gen.py 等匯入完成再刪。建議：照暫定。
 - I6（＝D10）. `attribute`、`skill` 放哪個包：規則包單獨載入有 39 條引用指向 `skill`，正式包沒帶這兩種就載不進來。(a) 挪進規則包（24 筆；改 BASE_KINDS 與 M7-data-packs 的分法，小單）／(b) 正式包原樣複製一份／(c) 轉換期一律加 `--fill-legacy`，第 12 步再選。建議：(a)，第 3 步開工前做。**已做（IMP-6-rules-kinds，2026-12-05）；發現新題目 I7（規則包還引用 faction、item、enemy）見該工單第 4 節。**
 - 2026-12-05：IMP-1-cli 完成：`cd engine && npm run check-pack -- <包.json>`（base／player 兩種模式、可疊多個包、`--fill-legacy`）；對 @base 0 錯 0 警告；空殼正式包 `engine/packs/base/pack.json`；32 條新測試。
@@ -470,3 +471,9 @@ tools/import/
   - V2. `fl_in_debt`、`fl_wanted` 跟「那件事」生命軌跡的債／敵對值重疊：建議只從生命軌跡來，建角不能另選。**使用者 2026-12-05：照建議。**
   - V3.（使用者要求列出來再決定）⚑ 的建議 `stats` id（約 13 個）交給引擎工單接：建議要，與 CHARACTER 5.2 補的幾格（成人場景契合／感載／主動權、休息回復、感載消退）一起做。**使用者 2026-12-05：(a) 開引擎工單接（M7-perk-stats），排在 M7-engine-followups-4 之後。**
   - V4. `origin_oldport` 改成「懂碼頭的規矩」舊港交涉 +2、`origin_under` 改成自己的隱匿 +2：建議接受。**使用者 2026-12-05：照建議。**
+
+- **網內敵人（IMP-12-net-batch 回報，2026-12-05）U1～U13**，詳見 `dev/work/IMP-12-net-batch.md` 第 7 節。我的整理：
+  - 引擎欄位（併進引擎工單）：U2 構裝 `ram` 允許 0（建議）；U3「鞭」「干擾」武器類別：T 系列 (c) 已在 M7-engine-followups-4 裡做，回來後重跑即可；U4 `flee_below` 改選填（建議）；U5 動態複製的寫法交架構師；U7 打法加 `none`（「不攻擊」），capture／neural 與「照雇主」交架構師對應；U10 化身 `human`＋`constructs` 維持（建議）。
+  - 文件要補（派文件代理，照「寫個大概」）：U6 `map_wall_ferry` 格子圖；U8 9 筆蕾絲顏色；U9 守衛程式的「動作」放哪個欄位；U12 19 型委託的結構化 decisive／opinion。
+  - 照建議：U1 構裝 id 機械產生 c1…；U11 defeat 括號說明不帶入（交給玩家的 AI 潤色）。
+  - U13 順序：切片 B 的 5 條錯先修（等 followups-4 後的文件補欄與 B 重跑），再看網內 6 條。
