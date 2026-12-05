@@ -4,7 +4,7 @@
 // 每個 op 註冊時一起給格式檢查（problems）：欄位的型別、不認得的欄位、公式用 amountProblems；訊息開頭是欄位的名字。
 
 import type { AttackOpts, AttrId, BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, DamageType, Kernel, RollPart, StatusOpts, StatusTurnStart } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, detonateStatus, findToken, flipToken, isRecord, noteAttack, onField, otherSide, poolName, removeToken, revealKey, statusIs, statusRuleOf, statusSelectorProblem, stealToken, tokenMatches, unitTag, wielded } from '../../core'
+import { AREA_TAG, BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, detonateStatus, findToken, flipToken, isRecord, noteAttack, onField, otherSide, poolName, removeToken, revealKey, statusIs, statusRuleOf, statusSelectorProblem, stealToken, tokenMatches, unitTag, wielded } from '../../core'
 import { hullPartOf, reachBlock } from './attack'
 import { tagsOf } from './items'
 import { ATTR, B, F, S, TYPE, UNTIL, adjacentPick, list, num, oneOf, orWord, pair, qty, schema, shape } from './schema'
@@ -126,7 +126,8 @@ function attackOp(ctx: Ctx, e: Eff): void {
     ...(e.auto_crit === true ? { autoCrit: true } : {}),
     ...(spent !== undefined ? { spend: spent } : {}),
     ...(typeof e.label === 'string' ? { label: e.label } : {}),
-    ...(Array.isArray(e.tags) ? { tags: e.tags.map(String) } : {}),
+    // 範圍的落點（who: foes、area……；M7-DD7）帶 AREA_TAG：護衛不轉
+    ...(Array.isArray(e.tags) || ctx.area ? { tags: [...(Array.isArray(e.tags) ? e.tags.map(String) : []), ...(ctx.area ? [AREA_TAG] : [])] } : {}),
     ...(part ? { part } : {}),
     // 打機甲的部位（M6-mech，W2）：瞄準過的技能宣告 pick.hull_part，這裡帶進攻擊；認得的部位才收
     ...(hullPartOf(ctx.pick) ? { hullPart: hullPartOf(ctx.pick)! } : {}),
@@ -147,7 +148,7 @@ function strikeOp(ctx: Ctx, e: Eff): void {
     attr: 'body', skill: 'athletics', coverMult: typeof e.cover_mult === 'number' ? e.cover_mult : 0, traits: Array.isArray(e.traits) ? e.traits.map(String) : [],
   }
   const natural = naturalOf(ctx, e)
-  const opts: AttackOpts = { weapon: w, spend: 0, ...(natural !== undefined ? { natural } : {}), ...(typeof e.label === 'string' ? { label: e.label } : {}) }
+  const opts: AttackOpts = { weapon: w, spend: 0, ...(natural !== undefined ? { natural } : {}), ...(typeof e.label === 'string' ? { label: e.label } : {}), ...(ctx.area ? { tags: [AREA_TAG] } : {}) }
   const r = ctx.overlay ? run.attackOverlay(user, ctx.overlay, opts) : run.attack(user, ctx.unit!, opts)
   writeLast(ctx, r)
 }

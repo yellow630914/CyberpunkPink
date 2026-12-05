@@ -5,7 +5,7 @@
 // 同時回答掛點 defeat.gear（存檔規則「戰敗時拿走義體與裝備」關著時，戰敗事件裡的這個效果拿掉）。
 
 import type { Change, Effect, EffectCtx, GameState, ItemEntry, Kernel } from '../../core'
-import { stackOf } from '../../core'
+import { liveProblems, stackOf } from '../../core'
 import { withQuickTrim } from './equip'
 import type { Gear, GearGroup } from './model'
 import { GROUP_SLOTS, LENT_ACC_PREFIX, OWNER, blueprintOf, gearOf, isLentUid } from './model'
@@ -88,7 +88,8 @@ export function installTake(k: Kernel): void {
       else if (raw.slot !== undefined && !(typeof raw.slot === 'string' && (raw.group === undefined ? Object.values(GROUP_SLOTS).some((s) => s.includes(raw.slot as string)) : GROUP_SLOTS[raw.group as GearGroup].includes(raw.slot as string)))) p.push('slot 要是那一組裡有的格')
       if (raw.uid !== undefined && !(typeof raw.uid === 'string' && raw.uid)) p.push('uid 要是成品的 uid（飾品是物品的 id）')
       if (raw.group === undefined && raw.slot === undefined && raw.uid === undefined) p.push('group、slot、uid 至少要寫一個（不然不知道要拿走什麼）')
-      if (!ctx.state.actors[ctx.actor]) p.push(`沒有 ${ctx.actor} 這個角色。`)
+      // 角色在不在要看當下（只驗格式時不查；M7-engine-H BO10）
+      p.push(...liveProblems(ctx, () => (ctx.state.actors[ctx.actor] ? [] : [`沒有 ${ctx.actor} 這個角色。`])))
       return p
     },
     toChanges: (e, ctx) => plan(k, ctx.state, ctx.actor, e).changes,

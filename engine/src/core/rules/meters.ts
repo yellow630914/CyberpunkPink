@@ -71,7 +71,7 @@ export function meterEffectDef(def: MeterDef, meters: MeterRegistry): EffectDef<
       }
       p.push(...keyFormat(def, raw))
       // 寫明的鍵要查得到（勢力、人、區在內容裡；人另外收存檔裡的角色）
-      if (raw.key !== undefined && !p.length) p.push(...meterKeyProblems(def, raw.key, ctx.state, ctx.content))
+      if (raw.key !== undefined && !p.length) p.push(...meterKeyProblems(def, raw.key, ctx.state, ctx.content, ctx.formatOnly === true))
       return p
     },
     // 一件事合計的上限：只管 AI 的（level 是 cap），而且量表有寫 cap。量是修正（adjust）之後的；分組是「種類加鍵」

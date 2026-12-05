@@ -1476,3 +1476,4 @@
 - 2026-12-05（總指揮）：DOC-NPC-1 審定；總指揮修了 npc_gen.py 讀 13.5 的性別標記（DN1），並把 13.9 改成禁字只在測試掃（DN2）；DN4、DN5、DN6 與 ADR 0053 補句交 DOC-NPC-2。
 - 2026-12-05（文件代理）：DOC-EV3 停在 EVENTS_CITY「吉祥物的目擊」段結尾：打工（`wk_`）、街頭（`ev_st_`，含 BL9 對峙展開與橋接區 `enter_bridge`）、吉祥物（`ev_ms_`）改寫成轉換器與引擎收得下的寫法（705 處，逐列記在 [DOC-EV3](../../dev/work/DOC-EV3.md) 第 3 節）；事件進包 117 → 289 件；問題 BO1～BO13 待審；ADULT、LURE、DEFEAT 三份沒有動。
 - 2026-12-05（總指揮）：DOC-EV3 審定 BO1～BO13：BO4、BO10 併進 engine-H，BO5 交 IMP-26 優先，BO13 的刪除改用別的方式實現（交 DOC-EV4）。
+- 2026-12-05（總指揮）：選項的 `need:` 統一寫在括號裡（檢定後、逗號隔開），照 EVENTS_CITY 現有 58 處；IMP-26 讓轉換器讀它、讀不懂報錯。`chain_only` 寫在事件屬性行。

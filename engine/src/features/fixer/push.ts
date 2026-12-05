@@ -21,7 +21,8 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().le
 
 /** 沒寫中間人時用哪一位：主角所在那一區的中間人，照 id 排第一位；沒有是 null。 */
 export function defaultFixer(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'location'>): FixerEntry | null {
-  const d = state.location.district
+  // 假狀態（只驗格式、check-pack）可能沒有 location：當沒有區（M7-engine-H BO4）
+  const d = state.location?.district
   if (!d || !k.content.hasKind(KIND)) return null
   return k.content.list<FixerEntry>(KIND).filter((f) => f.district === d).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0] ?? null
 }

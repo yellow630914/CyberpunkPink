@@ -105,6 +105,8 @@ export const perksFeature: Feature = {
         const id = raw.id
         const perk = typeof id === 'string' ? ctx.content.get<PerkEntry>('perk', id) : undefined
         if (typeof id !== 'string' || !perk) return [`特質 ${String(id ?? '')} 不存在`]
+        // 有沒有這個特質、特質滿了沒有要看當下（只驗格式時不查；M7-engine-H BO10）
+        if (ctx.formatOnly) return []
         const has = ctx.state.actors[ctx.actor]?.perks ?? []
         if (raw.remove) return has.includes(id) ? [] : [`${ctx.actor} 沒有 ${perk.name} 這個特質`]
         if (has.includes(id)) return [`${ctx.actor} 已經有 ${perk.name} 了`]

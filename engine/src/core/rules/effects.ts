@@ -38,6 +38,12 @@ export type EffectSource =
   /** 玩家主動要求的鏈（自由行動、「我要做別的」……）：看 clampAsked 與 asked */
   | 'player'
 
+/**
+ * 要看當下狀態的檢查（角色在不在、背包夠不夠、手上有沒有委託……；M7-engine-H BN10、BO10）：只驗格式（ctx.formatOnly，載入時的空白狀態）時不查、回 []，
+ * 其餘照 check 的結果。效果的 validate 把這一類包在它裡面，格式的問題照常回；這樣單一件內容在載入時只報它自己格式上的錯。
+ */
+export const liveProblems = (ctx: Pick<EffectCtx, 'formatOnly'>, check: () => string[]): string[] => (ctx.formatOnly ? [] : check())
+
 /** 這一筆夾到哪一級（見檔頭）。 */
 export type EffectLevel = 'builtin' | 'floor' | 'cap'
 

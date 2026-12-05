@@ -104,6 +104,9 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
   // 數字發作完，再擲這一筆自己的每回合感載（M7-DD4：快駭的持續型 load_dot 的 dose；run.statusDose，做的人是給的人、每層擲一次），
   // 再做資料的 on_turn_start（M7-DD2：持續回復、每回合給隊友加護；run.statusTrigger，做的人是給的人）。
   // 只有迴圈開始時就帶著的會發作；發作裡新給的、已經被拿掉的不做 on_turn_start
+  // 這一段記的每一拍（流血、燃燒的扣血、每回合感載、load_dot、on_turn_start 與它做出來的事、因此過載或倒下）都標 data.turnStart: true（M7-DD7，UT1）：
+  // 畫面照它把回合開始的發作排在「輪到」之後；失去回合的人沒有「輪到」那一拍，一樣照標記認
+  const fireFrom = run.beats.length
   for (const s of [...u.statuses]) {
     const rule = run.statusRule(s.id)
     const t = statusTurnStart(rule, s)
@@ -128,6 +131,10 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
     // once：發作完就到期（疊了幾層都一起；M7-DD1 的 on_end 在這裡做）
     if (rule.once) run.expireStatus(u, s.id, true)
     if (u.out) break
+  }
+  for (let i = fireFrom; i < run.beats.length; i++) {
+    const beat = run.beats[i]!
+    beat.data = { ...(beat.data ?? {}), turnStart: true }
   }
   tickStatuses(run, 'turn_start', u.id, (st) => !carried.has(st))
   // 機體的時間（機甲持續「2 ＋ 同步」回合）：停機時不倒數（停的那一回合不算；COMBAT_SYSTEM 9.4 節），到 0 正常解除（dropHull 'time'）

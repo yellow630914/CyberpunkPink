@@ -2,6 +2,7 @@
 // 潛艙店附的、迷宮館的比賽甲板用（M3-dive、M3-maze）。租來的蓋過自己的（state.ts 的 rawDeck）；只有內建的來源能給（ai: false）。
 
 import type { Change, Effect, Kernel } from '../../core'
+import { liveProblems } from '../../core'
 
 import type { DeckEntry } from './model'
 import { DECK_KIND, OWNER, extOf, extValue, isText } from './model'
@@ -28,8 +29,9 @@ export function installEffects(k: Kernel): void {
       const p: string[] = []
       if (!isText(raw.item)) p.push('item 要是物品的 id')
       if (raw.qty !== undefined && !(Number.isInteger(raw.qty) && (raw.qty as number) >= 1)) p.push('qty 要是 1 以上的整數')
-      if (raw.who !== undefined && !(isText(raw.who) && ctx.state.actors[raw.who])) p.push('who 要是現有角色的 id')
-      if (raw.who === undefined && !ctx.state.actors[ctx.actor]) p.push(`沒有 ${ctx.actor} 這個角色`)
+      // 角色在不在要看當下（只驗格式時只看格式；M7-engine-H BO10）
+      if (raw.who !== undefined && !(isText(raw.who) && (ctx.formatOnly || ctx.state.actors[raw.who]))) p.push('who 要是現有角色的 id')
+      p.push(...liveProblems(ctx, () => (raw.who === undefined && !ctx.state.actors[ctx.actor] ? [`沒有 ${ctx.actor} 這個角色`] : [])))
       for (const key of Object.keys(raw)) if (!['kind', 'item', 'qty', 'who', 'asked'].includes(key)) p.push(`${key} 不是這個效果的欄位`)
       return p
     },
@@ -55,8 +57,9 @@ export function installEffects(k: Kernel): void {
     validate(raw, ctx) {
       const p: string[] = []
       if (raw.deck !== null && !(isText(raw.deck) && ctx.content.has(DECK_KIND, raw.deck))) p.push(`deck 要是甲板的 id（查得到的 ${DECK_KIND}），或 null（收回）`)
-      if (raw.who !== undefined && !(isText(raw.who) && ctx.state.actors[raw.who])) p.push('who 要是現有角色的 id')
-      if (raw.who === undefined && !ctx.state.actors[ctx.actor]) p.push(`沒有 ${ctx.actor} 這個角色`)
+      // 角色在不在要看當下（只驗格式時只看格式；M7-engine-H BO10）
+      if (raw.who !== undefined && !(isText(raw.who) && (ctx.formatOnly || ctx.state.actors[raw.who]))) p.push('who 要是現有角色的 id')
+      p.push(...liveProblems(ctx, () => (raw.who === undefined && !ctx.state.actors[ctx.actor] ? [`沒有 ${ctx.actor} 這個角色`] : [])))
       for (const key of Object.keys(raw)) if (!['kind', 'deck', 'who', 'asked'].includes(key)) p.push(`${key} 不是這個效果的欄位`)
       return p
     },

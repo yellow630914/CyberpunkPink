@@ -45,7 +45,7 @@ ORIGIN_NAME = {'np_kr': '韓', 'np_vn': '越南', 'np_sa': '南亞', 'np_ph': '�
 GENDER_MARK = {'女': 'given_f', '男': 'given_m', '中性': 'given'}
 # 13.11 牌子的表 → 牌子 id（和設計圖的 brand 同一套：做那一家義體的勢力 id）
 BRAND_IDS = {'織女': 'orihime', '緋櫻': 'hizakura', '星旗': 'starbelle', '蜜腺': 'nectar', '伊甸園': 'eden', '無宿改': 'chrome', '同人': 'doujin'}
-# 13.8 以外、每區的名單另外要的：DISTRICTS 第 2 節的獸化態度與主場風格（LIFE 5.4 的那幾種；蜂巢的「街頭」是工裝、舊港的「特攻、披風與羽織、旗袍」取特攻、
+# 13.8 以外、每區的名單另外要的：DISTRICTS 第 2 節的獸化態度與主場風格（LIFE 5.4 的那幾種；蜂巢的「街頭」是工裝、舊港是特攻、半機娘、任俠（DOC-NPC-2：LIFE 5.4 補了後兩種）、
 # 玻璃岸的「高級訂製」是高訂；地下層沒有主場），13.2 的「阿」＋名（舊港與蜂巢 30%），總指揮暫定的性別比例（NPC-GEN-1：櫻町、玻璃岸、四十二番街的男娘＋TS＋扶他 30%，
 # 照 7：7：6 分；其他區照 npc_rule.gender 的 20%，不寫）
 G30 = {'female': 35, 'male': 35, 'femboy': 10.5, 'trans_f': 10.5, 'futa': 9}
@@ -54,7 +54,7 @@ DISTRICT_EXTRA = {
     'kabuki42': {'beast': 'welcome', 'styles': ['歡場', '霓虹龐克'], 'gender': G30},
     'sakuramachi': {'beast': 'welcome', 'styles': ['櫻町系'], 'gender': G30},
     'crown': {'beast': 'hostile', 'styles': ['企業']},
-    'oldport': {'beast': 'normal', 'styles': ['特攻'], 'call_ah': 0.3},
+    'oldport': {'beast': 'normal', 'styles': ['特攻', '半機娘', '任俠'], 'call_ah': 0.3},
     'glass_shore': {'beast': {'bio': 'welcome', 'mech': 'hostile'}, 'styles': ['高訂', '哥德'], 'gender': G30},
     'rustbelt': {'beast': 'hostile', 'styles': ['工裝', '荒地']},
     'under': {'beast': 'welcome'},

@@ -2370,7 +2370,9 @@
       ],
       "beast": "normal",
       "styles": [
-        "特攻"
+        "特攻",
+        "半機娘",
+        "任俠"
       ],
       "call_ah": 0.3,
       "factions": [

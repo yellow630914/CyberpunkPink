@@ -4,7 +4,7 @@
 // 一件物品的資料只寫 { op: 'throw', ... } 與 use.target: foe_slot、use.ap: 2；不看物品的 id。
 
 import type { AttackOpts, BattleEffectCtx, BattleUnit, BattleWeapon, DamageType, Kernel } from '../../core'
-import { BattleBlocked, attrMod, distance, isRecord, unitAt } from '../../core'
+import { AREA_TAG, BattleBlocked, attrMod, distance, isRecord, unitAt } from '../../core'
 import { ownsSink, runOnHit } from './fx'
 import { ATTR, F, S, TYPE, adjacentPick, list, num, qty, schema, shape } from './schema'
 
@@ -57,7 +57,7 @@ function throwOp(ctx: Ctx, e: Eff): void {
       coverMult: typeof e.cover_mult === 'number' ? e.cover_mult : 0, traits: ['throw'],
     }
     // 命中效果裡有帶定力檢定的 sink（蜜桃霧、聖餐）：傷害類型自己帶的沉溺不加，由那一筆決定（定力擋得掉）
-    const opts: AttackOpts = { weapon: w, spend: 0, natural, label: '投擲', tags: ['throw'], noWound: true, ...(ownsSink(onHit) ? { noSink: true } : {}) }
+    const opts: AttackOpts = { weapon: w, spend: 0, natural, label: '投擲', tags: ['throw', AREA_TAG], noWound: true, ...(ownsSink(onHit) ? { noSink: true } : {}) }
     let hit = false, crit = false, downed = false, dealt = 0
     const take = (r: { hit: boolean; crit: boolean; downed: boolean; dealt: number }): void => {
       hit ||= r.hit

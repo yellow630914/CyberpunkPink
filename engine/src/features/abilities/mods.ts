@@ -202,6 +202,15 @@ function buffProblems(k: Pick<Kernel, 'battle'>) {
   }
 }
 
+/**
+ * 效果 buff 的種類（M7-DD7，GDD4-1 (b)）：寫了 kind 照寫的；沒寫時做的人（user）和對象（unit）不同一方是 debuff，同一方是 buff。
+ * 「同一方」看 side（被遠端操控的人替對面做事也照他自己的 side）。
+ */
+export function buffKindOf(kind: unknown, user: Pick<BattleUnit, 'side'>, unit: Pick<BattleUnit, 'side'>): BattleStatusKind {
+  if (typeof kind === 'string' && (BATTLE_STATUS_KINDS as readonly string[]).includes(kind)) return kind as BattleStatusKind
+  return user.side !== unit.side ? 'debuff' : 'buff'
+}
+
 export function registerBuff(k: Kernel): void {
   k.battle.effect('buff', OWNER, (ctx, e) => {
     const unit = ctx.unit
@@ -222,7 +231,8 @@ export function registerBuff(k: Kernel): void {
       ...(until === 'own_turn_end' && ctx.run.skipsOwnTurnEnd(unit, ctx.user) ? { skip: true as const } : {}),
       ...(e.mask === true ? { mask: {} } : isRec(e.mask) ? { mask: structuredClone(e.mask) as { rounds?: number } } : {}),
       ...(e.hull === true ? { hull: true as const } : {}),
-      ...(typeof e.kind === 'string' && e.kind !== 'buff' ? { kind: e.kind as BattleStatusKind } : {}),
+      // 種類（M7-DD4）；沒寫時做的人和對象不同一方就當 debuff（M7-DD7，GDD4-1 (b)：給敵人的負面 buff 不必每筆寫 kind）
+      ...(buffKindOf(e.kind, ctx.user, unit) !== 'buff' ? { kind: buffKindOf(e.kind, ctx.user, unit) } : {}),
     }
     setBuffs(unit, [...unitBuffs(unit).filter((b) => b.id !== id), buff])
     ctx.run.say(`${unitTag(unit)}：${buff.name}。`, 'status', { target: unit.id, buff: id, by: ctx.user.id }, ctx.user)
@@ -244,7 +254,7 @@ const buffKind = (b: UnitBuff): BattleStatusKind => b.kind ?? 'buff'
 const flippedName = (b: UnitBuff): string => (b.flipped && b.name.startsWith(FLIP_MARK) ? b.name.slice(FLIP_MARK.length) : `${FLIP_MARK}${b.name}`)
 
 /**
- * 技能的 buff 當成代幣：list 照 ext.abilities.buffs 的順序（一層、沒有記號、不算持續傷害；有修正的才反轉得了）；
+ * 技能的 buff 當成代幣：list 照 ext.abilities.buffs 的順序（一層、沒有記號、不算持續傷害；有修正的才反轉得了；反轉過的帶 flipped）；
  * remove 拿掉、記「某某的X結束了。」（不做 on_end：被拿掉不是到期）；
  * take 整筆搬到 to 身上：給的人與數回合的人換成 to、時間照給的時候的回合數（span）重算、他在自己的回合裡偷的 own_turn_end 這一回合的結束不算；綁機體的 buff to 沒有機體就搬不過去；
  * flip 每一筆修正取負號（valueOf）、名字前加「反」、增益與減益互換；再反轉一次還原。
@@ -254,6 +264,8 @@ export const buffTokens: BattleTokenSource = {
     return unitBuffs(unit).map((b): BattleToken => ({
       source: BUFF_TOKENS, id: b.id, name: b.name, kind: buffKind(b), tags: [], stacks: 1, dot: false, by: b.by,
       ...(b.mods.length ? { flipTo: flippedName(b) } : {}),
+      // 被反轉過的（M7-DD7，UT2）：畫面照它標「反」
+      ...(b.flipped ? { flipped: true as const } : {}),
     }))
   },
   remove(run, unit, id, o) {

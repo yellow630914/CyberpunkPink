@@ -7,6 +7,7 @@ import { formatAmount } from '../util/money'
 import { isId, isSafeInt } from '../util/sanitize'
 import { formatDuration } from '../util/time'
 import type { Effect, EffectCtx, EffectDef, EffectRegistry } from './effects'
+import { liveProblems } from './effects'
 import type { ContentRegistry } from '../content/registry'
 
 /**
@@ -119,8 +120,8 @@ export function registerCoreEffects(reg: EffectRegistry): void {
       const kinds = ctx.content.bagKinds()
       if (!kinds.some((kind) => ctx.content.list(kind).length > 0)) return ['物品的目錄還沒有載入，不能給物品']
       if (!ctx.content.bagEntry(raw.id)) return [`引用了不存在的物品：${raw.id}（背包放得下的種類 ${kinds.join('、')} 裡都沒有）`]
-      if (raw.qty < 0 && countItem(ctx.state.inventory, raw.id) < -raw.qty) return [`背包裡的 ${raw.id} 不夠 ${-raw.qty} 個`]
-      return []
+      // 背包夠不夠要看當下（只驗格式時不查；BO10）
+      return liveProblems(ctx, () => (raw.qty < 0 && countItem(ctx.state.inventory, raw.id) < -raw.qty ? [`背包裡的 ${raw.id} 不夠 ${-raw.qty} 個`] : []))
     },
     // 格式的底線：AI 交出的結果，每一種物品一件事最多拿 100 個（設定關著也照擋；內建的照寫的算）。每一種各一組
     budget: (e, ctx) => {

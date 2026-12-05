@@ -305,11 +305,11 @@ export interface BuzzEndEffect extends Effect {
   count?: number
 }
 
-function endProblems(raw: Record<string, unknown>, content: Pick<ContentRegistry, 'has' | 'hasKind'>, state: Pick<GameState, 'actors'>): string[] {
+function endProblems(raw: Record<string, unknown>, content: Pick<ContentRegistry, 'has' | 'hasKind'>, state: Pick<GameState, 'actors'>, formatOnly = false): string[] {
   const p = closedKeys('', raw, END_KEYS)
   if (raw.npc === undefined && raw.faction === undefined && raw.pc === undefined) p.push('npc、faction、pc 至少寫一個（平息關於誰的閒話）')
   if (raw.npc !== undefined) {
-    const ok = isId(raw.npc) && ((content.hasKind('npc') && content.has('npc', raw.npc)) || (!!state.actors && Object.hasOwn(state.actors, raw.npc)))
+    const ok = isId(raw.npc) && (formatOnly || (content.hasKind('npc') && content.has('npc', raw.npc)) || (!!state.actors && Object.hasOwn(state.actors, raw.npc)))
     if (!ok) p.push(`npc：${JSON.stringify(raw.npc)} 查不到這個人`)
   }
   if (raw.faction !== undefined && !(isId(raw.faction) && (!content.hasKind('faction') || content.has('faction', raw.faction)))) p.push(`faction：${JSON.stringify(raw.faction)} 查不到這個勢力`)
@@ -329,12 +329,13 @@ export function buzzEndTargets(state: Pick<GameState, 'buzz' | 'time' | 'locatio
 const CONDITION_KEYS = ['kind', 'npc', 'faction', 'pc', 'here', 'min_heat', 'fact']
 
 /** 這一則的對象查不查得到：人是 npc 內容（有 npc 種類時）或存檔裡的角色；勢力、區有那一種內容時要查得到。 */
-function effectProblems(raw: Record<string, unknown>, content: Pick<ContentRegistry, 'has' | 'hasKind'>, state: Pick<GameState, 'actors'>): string[] {
+function effectProblems(raw: Record<string, unknown>, content: Pick<ContentRegistry, 'has' | 'hasKind'>, state: Pick<GameState, 'actors'>, formatOnly = false): string[] {
   const p = closedKeys('', raw, EFFECT_KEYS)
   if (!(isText(raw.text) && textLen(raw.text) <= BUZZ_TEXT_MAX)) p.push(`text 要是 1～${BUZZ_TEXT_MAX} 字的一句話`)
   if (raw.npc === undefined && raw.faction === undefined && raw.pc === undefined) p.push('npc、faction、pc 至少寫一個（這則閒話關於誰）')
   if (raw.npc !== undefined) {
-    const ok = isId(raw.npc) && ((content.hasKind('npc') && content.has('npc', raw.npc)) || (!!state.actors && Object.hasOwn(state.actors, raw.npc)))
+    // 只驗格式（formatOnly，M7-engine-H BO10）時存檔裡的角色查不到：人只要是 id
+    const ok = isId(raw.npc) && (formatOnly || (content.hasKind('npc') && content.has('npc', raw.npc)) || (!!state.actors && Object.hasOwn(state.actors, raw.npc)))
     if (!ok) p.push(`npc：${JSON.stringify(raw.npc)} 查不到這個人`)
   }
   if (raw.faction !== undefined && !(isId(raw.faction) && (!content.hasKind('faction') || content.has('faction', raw.faction)))) p.push(`faction：${JSON.stringify(raw.faction)} 查不到這個勢力`)
@@ -357,7 +358,7 @@ export function registerBuzzRules(k: BK, effects: EffectRegistry, conditions: Co
   const dropped = (e: BuzzEffect): { effect: null; note: Omit<ClampNote, 'path'> } => ({ effect: null, note: { from: e.district ?? null, to: null, notice: '閒話只能從你現在所在的這一區傳出去，這一筆沒有算。' } })
   const effect: EffectDef<BuzzEffect> = {
     kind: 'buzz', owner: 'core',
-    validate: (raw, ctx) => effectProblems(raw, ctx.content, ctx.state),
+    validate: (raw, ctx) => effectProblems(raw, ctx.content, ctx.state, ctx.formatOnly === true),
     // AI 的（cap）一件事最多一則；其他照寫
     budget: (e, ctx): EffectBudget<BuzzEffect> | null => (ctx.level === 'cap'
       ? { group: 'buzz', amount: 1, min: 0, max: 1, resize: () => e, notice: () => '一件事最多放出一則閒話，多的沒有算。' }
@@ -397,7 +398,7 @@ export function registerBuzzRules(k: BK, effects: EffectRegistry, conditions: Co
   const whoOf = (e: BuzzEndEffect, state: Pick<GameState, 'actors'>): string => (e.npc !== undefined ? personNameOf(k, state, e.npc) : e.faction !== undefined ? factionNameOf(k, e.faction) : '你')
   const end: EffectDef<BuzzEndEffect> = {
     kind: 'buzz_end', owner: 'core', ai: false,
-    validate: (raw, ctx) => endProblems(raw, ctx.content, ctx.state),
+    validate: (raw, ctx) => endProblems(raw, ctx.content, ctx.state, ctx.formatOnly === true),
     // 一則都沒有：整筆拿掉，留一則提醒（不算錯，結算照走）
     clamp: (e, ctx: EffectStepCtx) => (buzzEndTargets(ctx.state, e).length > 0 ? { effect: e } : { effect: null, note: { from: 'buzz_end', to: null, notice: `沒有可以平息的閒話（關於${whoOf(e, ctx.state)}）。` } }),
     toChanges: (e, ctx) => {

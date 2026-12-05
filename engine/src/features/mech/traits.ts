@@ -18,7 +18,7 @@
 // 單位上這個功能自己的敵方資料：unit.ext.mech_ai（tough 用掉幾次、機師過載幾次、最近一次被打掉武裝臂的回合、主砲的武器數、殘響接手）。
 
 import type { BattleRun, BattleUnit, Kernel, RollPart } from '../../core'
-import { HULL_FIST_ID, isRecord, syncGearIndex, unitTag, unitsOf } from '../../core'
+import { AREA_TAG, HULL_FIST_ID, isRecord, syncGearIndex, unitTag, unitsOf } from '../../core'
 import { MAIN_GUN_TAG, OWNER, frameOf, gearBlocks, gearOf, isMech, pilotCapIndex, readyOf } from './model'
 import type { MechFrame } from './model'
 import { setGear } from './actions'
@@ -237,7 +237,7 @@ export function installTraits(k: Kernel): void {
     const near = mates.find((t) => t.slot === target.slot + 1) ?? mates.find((t) => t.slot === target.slot - 1)
     if (!near) return
     run.say(`${unitTag(attacker)} 的${weapon.name}炸開了：${unitTag(near)} 也在範圍裡。`, 'hull', { target: near.id, blast: true, by: attacker.id }, attacker)
-    run.attack(attacker, near, { label: '範圍', spend: 0, tags: [SPLASH_TAG, 'blast'] })
+    run.attack(attacker, near, { label: '範圍', spend: 0, tags: [SPLASH_TAG, 'blast', AREA_TAG] })
   })
 
   // ---- 武裝臂被打掉的回合：主砲的 AI 要看（ai.ts 讀 arm_turn） ----

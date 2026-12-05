@@ -174,14 +174,15 @@ export const meterKeyRequired = (def: Pick<MeterDef, 'keyed'>): boolean => def.k
  * 一個寫明的鍵合不合格：非空字串；不分對象的只能是 `_`；勢力、人、區要在內容裡查得到（人另外收存檔裡的角色 id）。
  * 回傳問題的清單。state 與 content 是檢查「查不查得到」用的。
  */
-export function meterKeyProblems(def: Pick<MeterDef, 'keyed' | 'name'>, key: unknown, state: GameState, content: ContentRegistry): string[] {
+/** formatOnly（只驗格式，載入時的空白狀態；M7-engine-H BO10）：人與地圖實例要看存檔的那兩種不查存檔（人只要是字串）。 */
+export function meterKeyProblems(def: Pick<MeterDef, 'keyed' | 'name'>, key: unknown, state: GameState, content: ContentRegistry, formatOnly = false): string[] {
   if (typeof key !== 'string' || !key || key === '__proto__') return ['key 要是非空的字串']
   switch (def.keyed) {
     case 'none': return key === METER_NONE_KEY ? [] : [`「${def.name}」不分對象，key 只能是 ${METER_NONE_KEY}`]
     case 'faction': return content.has('faction', key) ? [] : [`「${def.name}」的 key 要是勢力的 id：查不到 ${key}`]
     case 'district': return content.has('district', key) ? [] : [`「${def.name}」的 key 要是區的 id：查不到 ${key}`]
-    case 'npc': return content.has('npc', key) || own(state.actors, key) ? [] : [`「${def.name}」的 key 要是人的 id：內容與存檔裡都查不到 ${key}`]
-    case 'map': return own(state.maps?.instances, key) ? [] : [`「${def.name}」的 key 要是地圖實例的 id：現在沒有 ${key} 這份地圖`]
+    case 'npc': return formatOnly || content.has('npc', key) || own(state.actors, key) ? [] : [`「${def.name}」的 key 要是人的 id：內容與存檔裡都查不到 ${key}`]
+    case 'map': return formatOnly || own(state.maps?.instances, key) ? [] : [`「${def.name}」的 key 要是地圖實例的 id：現在沒有 ${key} 這份地圖`]
     default: return []
   }
 }

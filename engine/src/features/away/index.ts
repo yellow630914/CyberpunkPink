@@ -19,7 +19,7 @@
 // 效果（hostility、owed_to_pc、scout_reveal、clue；先問 k.effects.has）；不 import 別的功能，不讀別的功能的 state.ext。
 
 import type { Change, Condition, Effect, EffectCtx, Feature, GameState, Kernel } from '../../core'
-import { isSafeInt } from '../../core'
+import { isSafeInt, liveProblems } from '../../core'
 import { AWAY_ROLL } from './roll'
 import { collectIncome, settledChanges, troubleDraft } from './settle'
 import type { LastRow, OutEntry } from './model'
@@ -124,7 +124,8 @@ export const awayFeature: Feature = {
       kind: 'away_trouble', owner: OWNER, ai: false,
       validate: (raw, ctx: EffectCtx) => {
         if (!isText(raw.who)) return ['who 要是角色的 id']
-        return own(readAway(ctx.state).out, raw.who) ? [] : [`${raw.who} 現在沒有派在外面`]
+        // 派沒派在外面要看當下（只驗格式時不查；M7-engine-H BO10）
+        return liveProblems(ctx, () => (own(readAway(ctx.state).out, raw.who as string) ? [] : [`${raw.who as string} 現在沒有派在外面`]))
       },
       toChanges: (e) => [{ op: 'away.mark', who: e.who }],
       describe: (e, ctx) => `${ctx.state.actors[e.who]?.name ?? e.who}在外面出事了。`,

@@ -47,7 +47,8 @@ function effectDef(kind: 'owed_to_pc' | 'owed', dir: FavorDir) {
     kind, owner: OWNER,
     validate(raw: Record<string, unknown>, ctx: EffectCtx): string[] {
       const p: string[] = []
-      const w = whoProblem(ctx.content, ctx.state, raw.who)
+      // 只驗格式時存檔裡的角色查不到：人只要是 id（M7-engine-H BO10）
+      const w = ctx.formatOnly && typeof raw.who === 'string' && raw.who.trim() ? null : whoProblem(ctx.content, ctx.state, raw.who)
       if (w) p.push(w)
       if (!isSize(raw.size)) p.push(`size 只能是 ${SIZES.join('、')}`)
       if (raw.note !== undefined && !(isText(raw.note) && raw.note.length <= NOTE_MAX)) p.push(`note 要是一句話（${NOTE_MAX} 字以內）`)

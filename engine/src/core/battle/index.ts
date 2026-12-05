@@ -12,5 +12,7 @@ export * from './actions'
 export * from './shown'
 // 代幣：戰鬥狀態與功能登記的來源（技能的 buff）一起驅散、偷取、反轉、引爆（M7-DD4）
 export * from './tokens'
+// 目標規則：護衛、嘲諷、潛行（M7-DD7）
+export * from './targeting'
 // 機甲的拳頭（run.mountHull 沒給武器時換上的那一把；M6-core-hull）
 export { HULL_FIST_ID, hullFist } from './units'

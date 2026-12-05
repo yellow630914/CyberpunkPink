@@ -10,8 +10,8 @@ import type { ContentRegistry } from '../content/registry'
 import { amount } from './effects'
 import { unitTag } from './field'
 import type { BattleRun } from './run'
-import type { BattleStatusKind } from './rules'
-import { STATUS_TAG_PREFIX, stackMult, stacksOf, statusImmunity, statusIs, statusOppositeOf, statusRuleOf, statusTurnStart } from './rules'
+import type { BattleStatusKind, StatusFlag } from './rules'
+import { STATUS_TAG_PREFIX, stackMult, stacksOf, statusFlags, statusImmunity, statusIs, statusOppositeOf, statusRuleOf, statusTurnStart } from './rules'
 
 /**
  * 單位身上的一個代幣（k.battle.tokensOf 列出來的一筆）。核心的戰鬥狀態、技能的 buff 各自回答；選擇子（tokenMatches）、
@@ -36,6 +36,10 @@ export interface BattleToken {
   by?: string
   /** 反轉之後的名字（效果 flip）：沒有就是反轉不了（狀態沒有相反的、buff 沒有修正） */
   flipTo?: string
+  /** 被反轉過（M7-DD7，UT2）：技能的 buff 反轉之後是 true，再反轉一次拿掉。戰鬥狀態反轉是換成相反的那一個，沒有這個鍵 */
+  flipped?: true
+  /** 目標規則的旗標（M7-DD7）：這個代幣是護衛、嘲諷、潛行（照 STATUS_FLAGS 的順序）；沒有就不帶這個鍵 */
+  flags?: StatusFlag[]
 }
 
 /**
@@ -69,7 +73,7 @@ export function tokenMatches(tok: Pick<BattleToken, 'kind' | 'dot' | 'tags'>, se
 
 /**
  * 核心的戰鬥狀態這個來源（createKernel 登記成 STATUS_TOKENS）：
- * list 照 unit.statuses（資料查不到的略過）；remove 是 run.removeStatus（不做 on_end）；
+ * list 照 unit.statuses（資料查不到的略過；護衛、嘲諷、潛行帶 flags，M7-DD7）；remove 是 run.removeStatus（不做 on_end）；
  * take 先看 to 吃不吃（免疫擋下就不搬），再從 from 拿掉、照一般的規則給 to（不擲豁免；層數、data、turnStart、n、dose 照搬，時間照資料重算，給的人是 to）；
  * flip 拿掉自己、給相反的那一種同樣的層數（照一般的規則，不擲豁免；給的人是做反轉的人）。
  */
@@ -80,9 +84,10 @@ export const statusTokens: BattleTokenSource = {
       const rule = statusRuleOf(content, s.id)
       if (!rule) continue
       const opp = statusOppositeOf(content, s.id)
+      const flags = statusFlags(rule)
       out.push({
         source: STATUS_TOKENS, id: s.id, name: rule.name, kind: rule.kind, tags: rule.tags ?? [], stacks: stacksOf(s), dot: statusIs(rule, s, 'dot'),
-        ...(s.by ? { by: s.by } : {}), ...(opp ? { flipTo: statusRuleOf(content, opp)!.name } : {}),
+        ...(s.by ? { by: s.by } : {}), ...(opp ? { flipTo: statusRuleOf(content, opp)!.name } : {}), ...(flags.length ? { flags } : {}),
       })
     }
     return out

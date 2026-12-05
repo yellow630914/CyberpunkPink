@@ -73,7 +73,8 @@ export function installEffects(k: Kernel): void {
     validate(raw, ctx: EffectCtx) {
       const p: string[] = []
       const r = resolveHolder(k, ctx.state, raw.holder)
-      if (r.problem) p.push(`holder：${r.problem}`)
+      // 只驗格式時存檔裡的角色查不到：寫成 id 的持約人只要是字串（M7-engine-H BO10）
+      if (r.problem && !(ctx.formatOnly && isText(raw.holder))) p.push(`holder：${r.problem}`)
       if (!isContractType(raw.type)) p.push(`type 只能是 ${CONTRACT_TYPES.join('、')}`)
       if (raw.orders !== undefined && !(Array.isArray(raw.orders) && raw.orders.every(isOrderKind))) p.push(`orders 要是指令種類的陣列（${ORDER_KINDS.join('、')}）`)
       if (raw.debt !== undefined && !(isSafeInt(raw.debt) && raw.debt >= 0)) p.push('debt 要是 0 以上的整數')
@@ -161,7 +162,8 @@ export function installEffects(k: Kernel): void {
     validate(raw, ctx) {
       const p: string[] = []
       const r = resolveHolder(k, ctx.state, raw.holder)
-      if (r.problem) p.push(`holder：${r.problem}`)
+      // 只驗格式時存檔裡的角色查不到：寫成 id 的持約人只要是字串（M7-engine-H BO10）
+      if (r.problem && !(ctx.formatOnly && isText(raw.holder))) p.push(`holder：${r.problem}`)
       if (!(RIGHT_LEVELS as readonly unknown[]).includes(raw.level)) p.push(`level 只能是 ${RIGHT_LEVELS.join('、')}（管理級是契約，用 ${SIGN_EFFECT}）`)
       if (!(isText(raw.source) && raw.source.length <= 40)) p.push('source 要是一句短的代號（例：loan、insurance、subscription）')
       return [...p, ...unknownFields(raw, ['holder', 'level', 'source'])]

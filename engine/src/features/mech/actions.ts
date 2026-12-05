@@ -3,7 +3,7 @@
 // 灰掉的原因一條一個條件（完整的句子）。啟動的機體用核心的 run.mountHull 掛上（武器換成機甲的、拿下換回原本的都是核心做）。
 
 import type { AttrId, BattleActionDef, BattlePick, BattleRun, BattleTarget, BattleUnit, BattleView, BattleWeapon, SyncGear } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, SYNC_GEARS, distance, hostiles, otherSide, syncRuleOf, unitTag, unitsOf, wielded } from '../../core'
+import { AREA_TAG, BATTLE_SLOTS, BattleBlocked, SYNC_GEARS, distance, hostiles, otherSide, syncRuleOf, unitTag, unitsOf, wielded } from '../../core'
 import {
   JAM_REASON, MAIN_GUN_TAG, MODES, OWNER, advancedBlock, backlashOf, durationOf, ensureExt, fistWeapon, frameOf, gearBlocks, gearOf, hullGrade, isJammed, isMech, mechExt, mechRules, readyOf,
   statOf, toBattleWeapon, weaponDefOf,
@@ -249,7 +249,7 @@ const fire: BattleActionDef = {
     run.say(`${unitTag(u)} 的${w.name}對第 ${ch.cells[0]}、${ch.cells[1]} 格齊射！`, 'hull', { target: u.id, fire: { side: ch.side, cells: ch.cells, hit: victims.length } }, u)
     victims.forEach((t, i) => {
       if (u.out || t.out || t.slot < 1) return
-      run.attack(u, t, { label: '主砲', spend: i === 0 ? 1 : 0, tags: [MAIN_GUN_TAG, 'blast'] })
+      run.attack(u, t, { label: '主砲', spend: i === 0 ? 1 : 0, tags: [MAIN_GUN_TAG, 'blast', AREA_TAG] })
     })
   },
 }
