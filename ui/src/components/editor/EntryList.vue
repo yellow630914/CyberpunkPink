@@ -27,8 +27,8 @@ function add() { ed.add() }
       </select>
     </div>
     <div class="go left">
-      <ReasonButton sm :reason="addReason" @go="add">新增</ReasonButton>
-      <ReasonButton sm reason="這個參考實作沒有 AI 呼叫。">用 AI 生成</ReasonButton>
+      <ReasonButton free sm :reason="addReason" @go="add">新增</ReasonButton>
+      <ReasonButton free sm reason="這個參考實作沒有 AI 呼叫。">用 AI 生成</ReasonButton>
     </div>
     <template v-for="(it, i) in ed.page.items" :key="it.id">
       <div v-if="headerFor(i) !== null" class="gh k">{{ headerFor(i) }}</div>

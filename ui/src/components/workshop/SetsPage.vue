@@ -52,10 +52,10 @@ async function onFile(e: Event): Promise<void> {
       <span class="stepper" style="flex-wrap: wrap; justify-content: flex-end">
         <button v-if="renaming === r.id" type="button" class="btn sm pri" @click="commitRename">確定</button>
         <button v-else type="button" class="btn sm" :data-rename="r.id" @click="startRename(r.id, r.name)">改名</button>
-        <ReasonButton sm :pri="!r.active" :reason="switchWhy(r.id)" :data-switch="r.id" @go="sw(r.id)">{{ r.active ? '使用中' : '切換' }}</ReasonButton>
+        <ReasonButton free sm :pri="!r.active" :reason="switchWhy(r.id)" :data-switch="r.id" @go="sw(r.id)">{{ r.active ? '使用中' : '切換' }}</ReasonButton>
         <button type="button" class="btn sm" :data-duplicate="r.id" @click="duplicate(r.id)">複製</button>
         <button type="button" class="btn sm" :data-export="r.id" @click="ws.download(r.id)">匯出</button>
-        <ReasonButton sm :reason="ws.setRows.length <= 1 ? '至少要留一組。' : r.active ? ws.leaveBlock() : null" :data-delete="r.id" @go="del(r.id)">刪掉</ReasonButton>
+        <ReasonButton free sm :reason="ws.setRows.length <= 1 ? '至少要留一組。' : r.active ? ws.leaveBlock() : null" :data-delete="r.id" @go="del(r.id)">刪掉</ReasonButton>
       </span>
     </div>
     <div class="go left"><button type="button" class="btn sm pri" data-new-set @click="create">新增一組（全部照預設）</button></div>
@@ -64,7 +64,7 @@ async function onFile(e: Event): Promise<void> {
     <div class="go left">
       <input ref="file" type="file" accept=".json,application/json" class="sr-only" aria-label="選一個提示詞組檔" data-import-file @change="onFile">
       <button type="button" class="btn sm" @click="file?.click()">選一個檔案</button>
-      <ReasonButton sm :reason="pasted.trim() ? null : '先把 JSON 貼到下面的框裡。'" data-import-paste @go="importText(pasted)">匯入貼上的內容</ReasonButton>
+      <ReasonButton free sm :reason="pasted.trim() ? null : '先把 JSON 貼到下面的框裡。'" data-import-paste @go="importText(pasted)">匯入貼上的內容</ReasonButton>
     </div>
     <textarea v-model="pasted" class="inp mt" rows="4" placeholder="也可以把提示詞組的 JSON 貼在這裡" aria-label="貼上提示詞組的 JSON" />
 

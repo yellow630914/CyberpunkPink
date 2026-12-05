@@ -46,14 +46,14 @@ function generate(opts: { current?: boolean } = {}): void {
   <div v-if="view.stale" class="pf-stale" role="status" data-stale-note>
     <b>身體變了，要重畫嗎？</b>
     <span class="img-note">畫這張立繪之後，{{ name ?? '這個人' }}的身體、性別、義體或穿著變了。不會自己重畫。</span>
-    <ReasonButton sm pri :reason="why" data-stale-redraw @go="generate({ current: true })">重畫</ReasonButton>
+    <ReasonButton free sm pri :reason="why" data-stale-redraw @go="generate({ current: true })">重畫</ReasonButton>
   </div>
 
   <ImageVersions :img-key="key" :ratio="'832 / 1216'" compact>
     <template #empty>
       <div class="pf-empty">
         <div class="pf-sil"><PortraitSilhouette /></div>
-        <ReasonButton sm pri :reason="busy ? '已經在畫了。' : why" data-generate @go="generate({ current: true })">生成</ReasonButton>
+        <ReasonButton free sm pri :reason="busy ? '已經在畫了。' : why" data-generate @go="generate({ current: true })">生成</ReasonButton>
         <label v-if="advanced" class="pf-adult"><input v-model="asAdult" type="checkbox" :disabled="!adultRoute.ok" data-portrait-adult>用成人路由畫</label>
         <small v-if="advanced && !adultRoute.ok" class="img-note">{{ adultRoute.reason }}</small>
         <small v-if="why && !busy" class="img-note" data-why>{{ why }}</small>

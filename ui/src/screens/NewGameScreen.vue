@@ -711,10 +711,10 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
       </aside>
     </div>
     <footer class="nav">
-      <ReasonButton :reason="stepIdx === 0 ? '這是第一步。' : null" @go="stepIdx--">上一步</ReasonButton>
+      <ReasonButton free :reason="stepIdx === 0 ? '這是第一步。' : null" @go="stepIdx--">上一步</ReasonButton>
       <span class="grow mono">{{ stepIdx + 1 }}／{{ STEPS.length }}・{{ STEPS[stepIdx].name }}</span>
-      <ReasonButton v-if="stepIdx < STEPS.length - 1" pri :reason="block" @go="next">下一步</ReasonButton>
-      <ReasonButton v-else pri :reason="firstBlocked ? firstBlocked[1] : null" @go="start">開始</ReasonButton>
+      <ReasonButton free v-if="stepIdx < STEPS.length - 1" pri :reason="block" @go="next">下一步</ReasonButton>
+      <ReasonButton free v-else pri :reason="firstBlocked ? firstBlocked[1] : null" @go="start">開始</ReasonButton>
     </footer>
   </div>
 </template>

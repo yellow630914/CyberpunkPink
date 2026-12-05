@@ -59,7 +59,7 @@ const retry = (id: string): void => { if (!eng.images.retry(id)) ui.toast('現�
       <label v-if="advanced" class="ib-chk"><input v-model="review" type="checkbox" data-review>預處理完先等我確認</label>
     </div>
     <div class="img-row">
-      <ReasonButton sm pri :reason="why" data-illustrate-go @go="go">畫</ReasonButton>
+      <ReasonButton free sm pri :reason="why" data-illustrate-go @go="go">畫</ReasonButton>
       <span class="img-note" data-auto-note>{{ autoText }}</span>
       <button type="button" class="pf-link" data-open-settings @click="ui.open('settings', { tab: 'img' })">到設定改</button>
     </div>

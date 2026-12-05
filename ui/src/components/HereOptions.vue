@@ -1,25 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { defaultOption, type HereOption } from '../lib/here'
 
 /**
  * 「這裡」的選單（UI.md 1.1 節的到達規則）：到了就列出來，不自動執行。預設選項黃框、帶 E 的鍵帽；
- * 做不到的灰掉，點了說原因。
+ * 做不到的灰掉，點了說原因。判定中（M7-live-text-ui-2）全部灰掉，原因是引擎的 JUDGING_BLOCK（store 的 judgeWhy）。
  */
 const props = defineProps<{ options: HereOption[]; compact?: boolean }>()
 const ui = useUi()
+const eng = useEngine()
+/** 這個選項現在不能按的原因：判定中是引擎的那一句，其餘是選項自己的 */
+const whyOf = (o: HereOption): string | null => eng.judgeWhy ?? o.reason ?? null
 const def = computed(() => defaultOption(props.options))
 function click(o: HereOption) {
-  if (o.reason) { ui.toast(o.reason, 'warn'); return }
+  const why = whyOf(o)
+  if (why) { ui.toast(why, 'warn'); return }
   o.run()
 }
 </script>
 
 <template>
   <div class="here-opts" :class="{ compact }">
-    <button v-for="o in options" :key="o.id" type="button" class="hopt" :class="{ auto: def && o.id === def.id, 'is-unavailable': !!o.reason }"
-      :aria-disabled="o.reason ? 'true' : undefined" :title="o.reason || undefined" :data-opt="o.id" :aria-keyshortcuts="def && o.id === def.id ? 'E' : undefined" @click="click(o)">
+    <button v-for="o in options" :key="o.id" type="button" class="hopt" :class="{ auto: def && o.id === def.id, 'is-unavailable': !!whyOf(o) }"
+      :aria-disabled="whyOf(o) ? 'true' : undefined" :title="whyOf(o) || undefined" :data-opt="o.id" :aria-keyshortcuts="def && o.id === def.id ? 'E' : undefined" @click="click(o)">
       <kbd v-if="def && o.id === def.id" class="ekey" aria-hidden="true">E</kbd>
       <span class="nm">{{ o.name }}</span><small v-if="o.sub" class="sub">{{ o.sub }}</small>
     </button>

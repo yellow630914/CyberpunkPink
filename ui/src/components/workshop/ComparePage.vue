@@ -55,7 +55,7 @@ function toEdit(r: CompareRow): void {
       <span class="tag" :class="{ warn: c.counts.open }" data-n-open>沒處理的衝突 {{ c.counts.open }}</span>
     </div>
     <div class="go left">
-      <ReasonButton pri :reason="nothingWhy" data-apply-merge @go="apply">套用新預設、保留我的</ReasonButton>
+      <ReasonButton free pri :reason="nothingWhy" data-apply-merge @go="apply">套用新預設、保留我的</ReasonButton>
       <label class="btn sm" for="cmp-task" style="display:inline-flex;gap:var(--space-3);align-items:center">只看<select id="cmp-task" v-model="ws.cmpTask" class="inp sel" style="width:auto"><option value="">全部</option><option v-for="t in taskOptions" :key="t" :value="t">{{ ws.label(t).name }}</option></select></label>
       <button type="button" class="btn sm" :class="{ pri: ws.showUnchanged }" data-show-unchanged @click="ws.showUnchanged = !ws.showUnchanged">{{ ws.showUnchanged ? '只看改過的' : '也顯示沒改的' }}</button>
     </div>

@@ -108,9 +108,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <div v-if="ed.jsonError" class="blocking" data-json-error>{{ ed.jsonError }}</div>
               </template>
               <div class="go">
-                <ReasonButton sm pri :reason="saveReason" data-save @go="save">存下來</ReasonButton>
-                <ReasonButton sm :reason="discardReason" data-discard @go="ed.discard()">還原</ReasonButton>
-                <ReasonButton sm :reason="copyReason" data-copy @go="copy">複製一份</ReasonButton>
+                <ReasonButton free sm pri :reason="saveReason" data-save @go="save">存下來</ReasonButton>
+                <ReasonButton free sm :reason="discardReason" data-discard @go="ed.discard()">還原</ReasonButton>
+                <ReasonButton free sm :reason="copyReason" data-copy @go="copy">複製一份</ReasonButton>
                 <Hint>有格式錯誤也可以存，只是這件內容不會在遊戲裡出現。「還原」回到上一次存的樣子；要回到內建的，看右邊的「差異」。</Hint>
               </div>
             </template>

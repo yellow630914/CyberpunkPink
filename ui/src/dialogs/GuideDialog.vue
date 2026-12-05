@@ -35,7 +35,7 @@ const noPopup = computed({ get: () => !st.s.guidePopups, set: v => { st.s.guideP
     <template #footer>
       <label class="chk"><input v-model="noPopup" type="checkbox">之後不要再跳出指南（直接收進備忘錄）</label>
       <span class="grow" />
-      <ReasonButton sm :reason="i === 0 ? '這是第一頁。' : null" @go="i--">上一頁</ReasonButton>
+      <ReasonButton free sm :reason="i === 0 ? '這是第一頁。' : null" @go="i--">上一頁</ReasonButton>
       <button v-if="i < pages.length - 1" type="button" class="btn sm" @click="i++">下一頁</button>
       <button type="button" class="btn sm pri" @click="ui.close(entryId)">知道了</button>
     </template>

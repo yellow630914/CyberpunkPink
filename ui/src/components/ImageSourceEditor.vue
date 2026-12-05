@@ -125,7 +125,7 @@ const SCENES_NAME: Record<AutoScenes, string> = { off: '不自動畫', adult: '�
     </article>
 
     <div class="go">
-      <ReasonButton sm :reason="full ? `最多 ${MAX_IMAGE_SOURCES} 個生圖來源。` : null" @go="add"><span data-add-image-source>新增生圖來源</span></ReasonButton>
+      <ReasonButton free sm :reason="full ? `最多 ${MAX_IMAGE_SOURCES} 個生圖來源。` : null" @go="add"><span data-add-image-source>新增生圖來源</span></ReasonButton>
     </div>
 
     <p class="sgrp">路由<Hint>一般的圖（立繪、非成人的插圖）走「一般」；成人場景的圖走「成人」，要選一個收成人內容的服務（OpenAI 圖片不收）。成人沒有設定時，那幾張會失敗並說明原因。生圖沒有備用服務。一般沒有設定時用第一個接得上的來源。</Hint></p>

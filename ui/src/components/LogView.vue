@@ -4,6 +4,7 @@ import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
 import { useEngine } from '../stores/engine'
 import { groupAfter } from '../lib/imageView'
+import { liveParagraphs } from '../lib/engineView'
 import IllustrateBar from './image/IllustrateBar.vue'
 import SceneFigure from './image/SceneFigure.vue'
 import MoreTextBar from './MoreTextBar.vue'
@@ -34,7 +35,7 @@ const liveParas = (e: LogEntry | EngineLogEntry): { paras: string[]; writing: bo
   if (!('kind' in e)) return null
   const l = eng.liveOf(String(e.id))
   if (!l || l.text === '') return null
-  return { paras: l.text.split(/\n+/).filter((x) => x.trim() !== ''), writing: l.status === 'writing' }
+  return { paras: liveParagraphs(l.text), writing: l.status === 'writing' }
 }
 defineEmits<{ (e: 'record', id: string): void }>()
 </script>

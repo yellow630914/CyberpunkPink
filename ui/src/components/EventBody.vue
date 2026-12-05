@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { Report } from '@engine/src'
 import ScanDialog from '../dialogs/ScanDialog.vue'
+import LogLiveText from './LogLiveText.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { logEntryOf, type EngineLogEntry } from '../lib/engineView'
@@ -10,6 +11,8 @@ import { logEntryOf, type EngineLogEntry } from '../lib/engineView'
  * 事件視窗的內容（UI.md 3.1 節；EVENTS 3.6 節）：正文、登場的人、選項（選不了的灰掉並寫引擎的原因；有檢定的寫基本功、難度、成功率、誰擲）、
  * 永遠有一個「我要做別的」的輸入框、選完的擲骰與結果。EventDialog 把它放進對話框；戰敗與戰鬥之後的面板把它嵌在自己裡面
  * （M2-ui-battle-after：戰敗事件、俘虜的處置）。選項、檢定、成功率、原因全部是引擎的（eventView、scanView），這裡只畫。
+ * 判定中（M7-live-text-ui-2）選項與「做別的」灰掉，原因是引擎的 judgeWhy；AI 在背景寫的正文（事件開頭、選完的結果）在這裡串流顯示，
+ * 同一個 LogLiveText（停止、重寫、思考），寫到的字換掉摘要。
  * result 由外面持有（對話框要靠它決定開不開）；沒有事件而有結果時，按「好」發 dismiss。
  */
 const result = defineModel<EngineLogEntry | null>('result', { default: null })
@@ -20,7 +23,13 @@ const view = computed(() => e.event.view())
 const scan = computed(() => e.event.scan())
 const freeText = ref('')
 /** 開頭的正文：AI 寫了（event.open 那一份有 narration.text）就顯示它取代模板的開頭，沒有就顯示引擎的 text；字原樣顯示（M7-ai-wiring-a） */
-const bodyText = computed(() => e.event.openText() ?? view.value?.text ?? '')
+const openId = computed(() => e.event.openReport())
+const openLive = computed(() => (openId.value ? e.liveOf(openId.value) : null))
+const bodyText = computed(() => (openLive.value && openLive.value.text !== '' ? openLive.value.text : null) ?? e.event.openText() ?? view.value?.text ?? '')
+/** 結果卡那一份報告有即時正文且已經有字：用它換掉摘要 */
+const resultLive = computed(() => (result.value ? e.liveOf(result.value.id) : null))
+const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text !== '')
+const why = computed(() => e.judgeWhy)
 
 /** 這一步提交的報告裡的事件那一份（擲骰與結果）轉成要顯示的卡 */
 function cardOf(reports: Report[] | undefined): EngineLogEntry | null {
@@ -33,6 +42,7 @@ async function choose(id: string) {
   result.value = cardOf(r.reports)
 }
 async function freeAction() {
+  if (why.value) { warn(why.value); return }
   const text = freeText.value.trim()
   if (!text) { ui.toast('先寫下想做什麼。', 'warn'); return }
   const r = await e.event.free(text)
@@ -47,7 +57,8 @@ const warn = (why: string) => ui.toast(why, 'warn')
   <div class="ev-body" data-event-body>
     <section v-if="result" class="result" aria-live="polite" data-result>
       <p class="h">{{ view ? '剛才' : '結果' }}</p>
-      <p v-for="(p, i) in result.prose" :key="i" class="prose">{{ p }}</p>
+      <template v-if="!resultHasLive"><p v-for="(p, i) in result.prose" :key="i" class="prose">{{ p }}</p></template>
+      <LogLiveText :report-id="result.id" :thinking="result.thinking" show-text />
       <div v-if="result.roll" class="roll" data-roll>
         <span class="mono">{{ result.roll.skill }} 1d20({{ result.roll.die }}){{ result.roll.mod >= 0 ? '+' : '' }}{{ result.roll.mod }} 對 DC{{ result.roll.dc }} → {{ result.roll.result }}</span>
       </div>
@@ -56,12 +67,13 @@ const warn = (why: string) => ui.toast(why, 'warn')
     </section>
 
     <template v-if="view">
-      <ScanDialog v-if="scan" :view="scan" :busy="e.busy" @choose="choose" @locked="warn" />
+      <ScanDialog v-if="scan" :view="scan" :busy="!!why" @choose="choose" @locked="warn" />
       <template v-else>
         <div v-if="view.cast.length" class="cast"><span v-for="c in view.cast" :key="c.role" class="tag">{{ c.name }}</span></div>
         <p v-for="(p, i) in bodyText.split('\n')" :key="i" class="prose" data-text>{{ p }}</p>
+        <LogLiveText v-if="openId" :report-id="openId" />
         <div class="opts" role="group" aria-label="選項">
-          <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!o.locked }" :aria-disabled="o.locked ? 'true' : undefined" :title="o.locked ?? undefined" :disabled="e.busy" :data-opt="o.id" @click="o.locked ? warn(o.locked) : choose(o.id)">
+          <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!(why || o.locked) }" :aria-disabled="why || o.locked ? 'true' : undefined" :title="why ?? o.locked ?? undefined" :data-opt="o.id" @click="why ? warn(why) : o.locked ? warn(o.locked) : choose(o.id)">
             <span class="ot">{{ o.text }}</span>
             <small v-if="o.check" class="chk">{{ o.check.skill_name }}（{{ o.check.attr_name }}）對 DC {{ o.check.dc }}・成功率 {{ o.check.chance }}%・{{ o.check.roller_name }}擲<template v-if="o.check.assist">・隊友協力 +2</template></small>
             <small v-if="o.locked" class="why">{{ o.locked }}</small>
@@ -70,8 +82,9 @@ const warn = (why: string) => ui.toast(why, 'warn')
       </template>
       <form class="free" @submit.prevent="freeAction">
         <label class="sr-only" for="ev-free">我要做別的</label>
-        <input id="ev-free" v-model="freeText" placeholder="我要做別的：寫下你想做什麼……" autocomplete="off" :disabled="e.busy">
-        <button type="submit" class="btn sm" :disabled="e.busy">做別的</button>
+        <input id="ev-free" v-model="freeText" placeholder="我要做別的：寫下你想做什麼……" autocomplete="off" :disabled="!!why" :title="why ?? undefined">
+        <button type="submit" class="btn sm" :class="{ 'is-unavailable': !!why }" :aria-disabled="why ? 'true' : undefined" :title="why ?? undefined" data-ev-free>做別的</button>
+        <small v-if="why" class="t-fine" role="status" data-judge-why>{{ why }}</small>
       </form>
     </template>
   </div>

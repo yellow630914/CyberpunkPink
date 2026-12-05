@@ -123,8 +123,8 @@ const importReason = computed(() => (!imp.value?.result.pack ? '這份讀不進�
         <p v-if="ed.importClash === 'builtin'" class="k" data-clash>這個 id 和內建的包一樣，存的時候會換一個新 id。</p>
         <p v-else-if="ed.importClash === 'stored'" class="k" data-clash>瀏覽器裡已經有一個同 id 的包：可以覆蓋它，或另存成新的。</p>
         <div class="go">
-          <ReasonButton v-if="ed.importClash !== 'builtin'" sm pri :reason="importReason" data-import-commit @go="commit('replace')">{{ ed.importClash === 'stored' ? '覆蓋同 id 的包' : '存進瀏覽器' }}</ReasonButton>
-          <ReasonButton v-if="ed.importClash" sm :pri="ed.importClash === 'builtin'" :reason="importReason" data-import-copy @go="commit('copy')">另存成新的（換 id）</ReasonButton>
+          <ReasonButton free v-if="ed.importClash !== 'builtin'" sm pri :reason="importReason" data-import-commit @go="commit('replace')">{{ ed.importClash === 'stored' ? '覆蓋同 id 的包' : '存進瀏覽器' }}</ReasonButton>
+          <ReasonButton free v-if="ed.importClash" sm :pri="ed.importClash === 'builtin'" :reason="importReason" data-import-copy @go="commit('copy')">另存成新的（換 id）</ReasonButton>
           <button type="button" class="btn sm" @click="ed.clearImport()">放棄</button>
         </div>
       </div>

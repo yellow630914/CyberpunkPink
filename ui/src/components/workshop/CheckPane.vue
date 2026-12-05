@@ -25,7 +25,7 @@ const where = (p: PromptProblem): string => [p.task ? ws.label(p.task).name : ''
     <div class="rev" data-review>
       <p class="setgrp">請 AI 看一下<Hint title="請 AI 看一下">讀你改過、新增的文字塊和現在有效的硬規則，找矛盾、模糊、互相打架的地方。只建議：不擋存檔、不自動改。結果一條一條列在下面，點一條跳到那一段。</Hint></p>
       <div class="go left">
-        <ReasonButton sm :reason="reviewWhy" @go="ws.runReviewNow()"><span data-review-run>{{ rv.running ? '看的時候…' : '請 AI 看一下' }}</span></ReasonButton>
+        <ReasonButton free sm :reason="reviewWhy" @go="ws.runReviewNow()"><span data-review-run>{{ rv.running ? '看的時候…' : '請 AI 看一下' }}</span></ReasonButton>
         <button v-if="rv.running" type="button" class="btn sm" data-review-cancel @click="ws.cancelReview()">取消</button>
       </div>
       <template v-if="rres">

@@ -121,6 +121,14 @@ function legacyOr(report: Report, lines: string[]): string[] {
   return lines.length === 0 && report.action?.startsWith('ui.') ? report.narration?.results ?? [] : lines
 }
 
+/**
+ * 即時正文換成段落（M7-live-text-ui-2）：引擎的 LiveText.text（結尾的 <covered> 引擎已經拿掉）照換行分段，空段落略過。
+ * 紀錄、戰鬥、成人場景、事件視窗共用；只是顯示，不改寫字。
+ */
+export function liveParagraphs(text: string): string[] {
+  return text.split(/\n+/).filter((x) => x.trim() !== '')
+}
+
 /** 一份報告轉成紀錄的一則（LogView 吃的樣子）。describe 沒給時用一個只有核心變更的核心來描述。 */
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
   const loc = report.location

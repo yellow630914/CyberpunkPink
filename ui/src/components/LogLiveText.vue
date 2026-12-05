@@ -2,13 +2,16 @@
 import { computed } from 'vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
+import { liveParagraphs } from '../lib/engineView'
 
 /**
  * 一則紀錄的正文狀態與思考（M7-live-text；AI_TASKS 2.9 節）：寫作中、寫好了等判定結束、沒寫成、被停掉、本來要寫但沒有正文。
  * 狀態、字、原因全是引擎的（store 的 liveOf、textMissing、rewriteBlock）；停止與重寫呼叫引擎的 stopText、rewriteText。
- * 寫作中的字由 LogView 換掉摘要顯示（最後一段的游標也在 LogView）；思考分「判定」「寫正文」兩段，預設收起來。正文與思考是模型的原文，不篩選。
+ * 寫作中的字：紀錄由 LogView 換掉摘要顯示（最後一段的游標也在 LogView）；戰鬥、成人場景、事件與任務視窗不用 LogView，
+ * 給 showText 就由這個元件自己把寫到的字畫出來（同一份引擎的即時正文、最後一段帶游標），那一塊原本的摘要由外面的畫面讓出來。
+ * 思考分「判定」「寫正文」兩段，預設收起來。正文與思考是模型的原文，不篩選。
  */
-const props = defineProps<{ reportId: string; thinking?: { judge?: string; text?: string } }>()
+const props = defineProps<{ reportId: string; thinking?: { judge?: string; text?: string }; showText?: boolean }>()
 const e = useEngine()
 const ui = useUi()
 const live = computed(() => e.liveOf(props.reportId))
@@ -16,6 +19,7 @@ const missing = computed(() => !live.value && e.textMissing(props.reportId))
 const why = computed(() => (live.value ? e.rewriteBlock(live.value.key) : missing.value ? e.rewriteBlock(props.reportId) : null))
 const judgeThink = computed(() => props.thinking?.judge ?? live.value?.thinking.judge ?? '')
 const textThink = computed(() => live.value?.thinking.text ?? props.thinking?.text ?? '')
+const paras = computed(() => (props.showText && live.value ? liveParagraphs(live.value.text) : []))
 const canStop = computed(() => live.value?.status === 'writing' && !live.value.slot)
 const canRewrite = computed(() => (live.value ? live.value.status === 'failed' || live.value.status === 'cancelled' : missing.value))
 
@@ -30,6 +34,9 @@ function rewrite(): void {
 
 <template>
   <div v-if="live || missing || judgeThink || textThink" class="lt" :data-live-text="reportId" :data-live-status="live?.status ?? (missing ? 'missing' : 'done')">
+    <div v-if="paras.length" class="live" :class="{ writing: live?.status === 'writing' }" data-live-prose>
+      <p v-for="(p, i) in paras" :key="i">{{ p }}</p>
+    </div>
     <div v-if="live || missing" class="row">
       <span v-if="live?.status === 'writing'" class="st writing" data-live-writing>寫作中{{ live.step ? `（${live.step}）` : '' }}……</span>
       <span v-else-if="live?.status === 'done'" class="st" data-live-held>寫好了，判定結束就放進來。</span>
@@ -56,6 +63,11 @@ function rewrite(): void {
 
 <style scoped>
 .lt { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); max-width: 720px; }
+.live { line-height: var(--lh-prose); overflow-wrap: anywhere; }
+.live p { margin: 0 0 var(--space-3); }
+.live.writing p:last-child::after { content: '▍'; margin-left: var(--space-1); color: var(--a); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .live.writing p:last-child::after { animation: none; } }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .st { font-size: var(--fs-sm); font-weight: 800; color: var(--ink-3); }
 .st.writing { color: var(--a); }

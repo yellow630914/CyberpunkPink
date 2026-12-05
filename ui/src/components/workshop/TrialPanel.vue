@@ -40,7 +40,7 @@ async function go(): Promise<void> { if (picked.value) await ws.runTrialNow(pick
         </select>
       </label>
       <div class="go left">
-        <ReasonButton sm pri :reason="why" @go="go"><span data-trial-run>{{ running ? '試跑中…' : '試跑' }}</span></ReasonButton>
+        <ReasonButton free sm pri :reason="why" @go="go"><span data-trial-run>{{ running ? '試跑中…' : '試跑' }}</span></ReasonButton>
         <button v-if="running" type="button" class="btn sm" data-trial-cancel @click="ws.cancelTrial()">取消</button>
       </div>
     </div>

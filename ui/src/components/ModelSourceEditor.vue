@@ -214,8 +214,8 @@ function makePair(): void {
     </article>
 
     <div class="go">
-      <ReasonButton sm :reason="full ? `最多 ${MAX_SOURCES} 個來源。` : null" @go="say(ed.add())"><span data-add-source>新增來源</span></ReasonButton>
-      <ReasonButton sm :reason="eng.aiSources.length > MAX_SOURCES - 2 ? `要有 2 個空位才能一次建兩個（最多 ${MAX_SOURCES} 個）。` : null" @go="pairOpen = !pairOpen"><span data-add-pair>一次建好 Sonnet 5.5 與 Haiku 5.5</span></ReasonButton>
+      <ReasonButton free sm :reason="full ? `最多 ${MAX_SOURCES} 個來源。` : null" @go="say(ed.add())"><span data-add-source>新增來源</span></ReasonButton>
+      <ReasonButton free sm :reason="eng.aiSources.length > MAX_SOURCES - 2 ? `要有 2 個空位才能一次建兩個（最多 ${MAX_SOURCES} 個）。` : null" @go="pairOpen = !pairOpen"><span data-add-pair>一次建好 Sonnet 5.5 與 Haiku 5.5</span></ReasonButton>
       <button type="button" class="btn sm" :class="{ 'is-unavailable': rows.length === 0 }" :aria-disabled="rows.length === 0 || undefined" data-test-all @click="rows.length === 0 ? ui.toast('還沒有來源。', 'warn') : ed.testAll()">全部測一次</button>
       <button v-if="props.mainRoutes" type="button" class="btn sm" @click="emit('workshop')">更細的在 AI 工坊</button>
     </div>

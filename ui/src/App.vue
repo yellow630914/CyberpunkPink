@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DialogHost from './components/DialogHost.vue'
+import JudgeNote from './components/JudgeNote.vue'
 import { useGame } from './stores/game'
 import { useEngine } from './stores/engine'
 import { useSettings } from './stores/settings'
@@ -12,6 +13,7 @@ import { useAudio } from './stores/audio'
 import { keyAction, isTyping } from './lib/keys'
 import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
+import { installJudgeLock } from './lib/judgeLock'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
 const route = useRoute()
@@ -150,6 +152,26 @@ onMounted(() => {
   void useWorkshop().load().catch(() => undefined)
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+// ---- 判定中（M7-live-text-ui-2）：會送出行動的按鈕在判定中灰掉、點了說原因（原因是引擎的 judgeWhy；lib/judgeLock 只管畫面） ----
+// 自己知道是行動的元件（ReasonButton、HereOptions、各視窗的選項、戰鬥與成人場景的行動）照 judgeWhy 自己灰；其餘零散的按鈕由這一層掃。
+let lock: ReturnType<typeof installJudgeLock> | null = null
+let mo: MutationObserver | null = null
+let moTick = 0
+onMounted(() => {
+  lock = installJudgeLock(document, () => eng.judgeWhy, (t) => ui.toast(t, 'warn'))
+})
+watch(() => eng.judgeWhy, (why) => {
+  lock?.refresh()
+  if (why !== null && !mo && typeof MutationObserver !== 'undefined') {
+    // 判定中新長出來的按鈕（開了對話框、換了頁）也要標灰：DOM 變了就在下一個畫面重掃
+    mo = new MutationObserver(() => { if (!moTick) moTick = requestAnimationFrame(() => { moTick = 0; lock?.refresh() }) })
+    mo.observe(document.body, { childList: true, subtree: true })
+  } else if (why === null && mo) { mo.disconnect(); mo = null }
+})
+onBeforeUnmount(() => { lock?.dispose(); mo?.disconnect(); mo = null })
+/** 主畫面的行動列自己寫了原因；其餘的全頁與疊在上面的對話框由這一條補 */
+const judgeNoteOn = computed(() => route.path !== '/' || ui.stack.length > 0)
 // 內海皮：子網、內海戰鬥的頁面、內海的成人場景（引擎的場景資料 layer 是 net）；戰鬥頁看引擎開的是哪一層的戰場（現實戰鬥頁上打的若是內海的戰鬥，也是內海皮）
 const NET_PAGES = new Set(['/subnet', '/netcombat', '/outside'])
 // 潛入中（意識在內海，身體躺在接入艙）：主畫面等現實的頁面也套內海皮（M3-ui-dive）；登出就換回來
@@ -165,4 +187,5 @@ watchEffect(() => {
 <template>
   <RouterView />
   <DialogHost />
+  <JudgeNote v-if="judgeNoteOn" />
 </template>
