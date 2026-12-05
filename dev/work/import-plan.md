@@ -485,7 +485,7 @@ tools/import/
     - 「斷線」「斷線，沉溺暴漲」「斷線，扣押金」（遊戲區 5 格等）：內海的斷線結果，不是戰敗事件。
     - 「`pinned`（保全收人之後照 `lab`／`contract`／`triage`／`fed`）」（4 格）：兩段式，先 `pinned`，被保全收走後接勢力的後續事件。
     - 依顏色分支（`nc_lace_flux`、`lace_gatekeeper` 的黑色變體）。
-    - 建議：`defeat` 允許 `inherit`（照同場主人）、`none`（不打敗人）、斷線結果（`disconnect` 加沉溺暴漲／扣押金）、兩段式 `{event, then}`；顏色分支用變體各寫各的。併進 U2～U7 那張引擎工單。
+    - 建議：`defeat` 允許 `inherit`（照同場主人）、`none`（不打敗人）、斷線結果（`disconnect` 加沉溺暴漲／扣押金）、兩段式 `{event, then}`；顏色分支用變體各寫各的。併進 U2～U7 那張引擎工單。**使用者 2026-12-05：照建議，戰敗欄除了單一事件也能寫這幾種。**
   - U13 順序：切片 B 的 5 條錯先修（等 followups-4 後的文件補欄與 B 重跑），再看網內 6 條。
 
 - **網內與委託型補欄（DOC-net-gaps 回報，2026-12-05）X1～X7**，詳見 `dev/work/DOC-net-gaps.md` 第 2 節：
