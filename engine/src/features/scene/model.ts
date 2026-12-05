@@ -58,6 +58,13 @@ export const PART_NAME: Record<string, string> = {
   mouth: '口', hand_l: '左手', hand_r: '右手', chest: '胸', front: '前', back: '後', legs: '腿足', toy: '道具', extra: '加裝', tail: '尾', tentacle: '觸手',
 }
 export const partName = (id: string): string => PART_NAME[id] ?? id
+
+/**
+ * 內容篩選「身體的私密描寫」（contentOff 的 intimate_body）關掉時要把名字收起來的部位（UI-BATTLE-TOKEN-1：原本寫在介面的 INTIMATE_PARTS，規則搬回引擎）。
+ * PartView.intimate 照它給；化身編輯器問 isIntimatePart。
+ */
+export const INTIMATE_PARTS: readonly string[] = ['chest', 'front', 'back', 'tail', 'tentacle']
+export const isIntimatePart = (id: string): boolean => INTIMATE_PARTS.includes(id)
 /** 說話可以用的自己的部位：口或手勢（LEWD_SYSTEM 3.5 節第五點）。 */
 export const TALK_PARTS: readonly string[] = ['mouth', 'hand_l', 'hand_r']
 

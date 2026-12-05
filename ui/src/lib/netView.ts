@@ -96,6 +96,8 @@ export type StatusBeatKind = 'trigger' | 'blocked' | 'full' | 'stack' | 'cancel'
 export function statusBeat(b: { tag?: string; data?: Record<string, unknown> }): StatusBeatKind | null {
   const d = b.data ?? {}
   if (b.tag === 'status') {
+    // 偷取、反轉不是新上身的狀態（UI-BATTLE-TOKEN-1；battleLog 的 tokenBeat 另外分類）
+    if (d.stolen === true || d.flipped !== undefined) return null
     if (d.trigger !== undefined) return 'trigger'
     if (d.blocked === true) return 'blocked'
     if (d.full === true) return 'full'
@@ -103,6 +105,7 @@ export function statusBeat(b: { tag?: string; data?: Record<string, unknown> }):
     return null
   }
   if (b.tag === 'status.end') {
+    if (d.detonate !== undefined && d.detonate !== false) return null
     if (d.cancel !== undefined) return 'cancel'
     return typeof d.left === 'number' && d.left > 0 ? 'drop' : 'end'
   }

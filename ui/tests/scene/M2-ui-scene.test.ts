@@ -290,8 +290,8 @@ describe('7 內容篩選與同步檔位', () => {
     const names = { mouth: '口', chest: '胸', front: '前', hand_l: '左手' }
     expect(hidesIntimate(['intimate_body'])).toBe(true)
     expect(hidesIntimate([])).toBe(false)
-    expect(partLabels(['mouth', 'chest', 'front', 'hand_l'], names, true)).toEqual({ mouth: '口', chest: '部位①', front: '部位②', hand_l: '左手' })
-    expect(partLabels(['mouth', 'chest'], names, false)).toEqual({ mouth: '口', chest: '胸' })
+    expect(partLabels(['mouth', 'chest', 'front', 'hand_l'], names, true, new Set(['chest', 'front']))).toEqual({ mouth: '口', chest: '部位①', front: '部位②', hand_l: '左手' })
+    expect(partLabels(['mouth', 'chest'], names, false, new Set(['chest']))).toEqual({ mouth: '口', chest: '胸' })
   })
   it('同步檔位照引擎：四檔、現在的亮起、開不了的寫引擎的原因；換檔後畫面與引擎一致；直播關', async () => {
     const s = await setup()

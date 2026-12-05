@@ -53,7 +53,7 @@ function marksOf(u: CellUnit): UnitMark[] {
 /** 卡片上其餘的狀態小牌子（兩層以上寫「流血 ×2」、有次數的寫「剩 N 次」；M7-DD1、DD2）：已經畫成標記的不重複 */
 function plainStatuses(u: CellUnit): StatusChip[] {
   const shown = new Set(marksOf(u).map((m) => m.key))
-  return u.statusChips.filter((c) => !shown.has(`st:${c.id}`))
+  return u.statusChips.filter((c) => c.source !== 'status' || !shown.has(`st:${c.id}`))
 }
 /**
  * 有雙形象的敵人（CYBERSPACE 8.7 節）：名牌與立繪的鍵讀引擎的 unitFormView（對它鎖定的目標是 A 還是擲到的那一個；沒鎖定照主角）。
@@ -145,7 +145,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
                   <div class="bt-row" style="color: var(--ap)"><svg class="bt-i" viewBox="0 0 512 512" aria-label="行動點"><path :d="COMBAT_ICONS.ap" /></svg><span class="bt-pips"><i v-for="n in cellOf(p)!.unit!.ap.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.ap.now }" /></span></div>
                   <div v-if="cellOf(p)!.unit!.ram" class="bt-row" style="color: var(--ram)" data-row="ram" :title="`RAM ${cellOf(p)!.unit!.ram!.now}／${cellOf(p)!.unit!.ram!.max}`"><svg class="bt-i" viewBox="0 0 512 512" aria-label="RAM"><path :d="COMBAT_ICONS.ram" /></svg><span v-if="cellOf(p)!.unit!.ram!.max <= 12" class="bt-pips r"><i v-for="n in cellOf(p)!.unit!.ram!.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.ram!.now }" /></span><span v-else class="mono">{{ cellOf(p)!.unit!.ram!.now }}/{{ cellOf(p)!.unit!.ram!.max }}</span></div>
                   <div class="bt-row wpn">{{ cellOf(p)!.unit!.weapon }}<template v-if="cellOf(p)!.unit!.mag"><span v-if="cellOf(p)!.unit!.mag!.max <= 12" class="bt-pips m"><i v-for="n in cellOf(p)!.unit!.mag!.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.mag!.now }" /></span><span v-else class="mono">{{ cellOf(p)!.unit!.mag!.now }}/{{ cellOf(p)!.unit!.mag!.max }}</span></template></div>
-                  <div class="bt-st"><span v-for="m in marksOf(cellOf(p)!.unit!)" :key="m.key" :class="`m-${m.tone}`" :title="m.title" :data-mark="m.key">{{ m.text }}</span><span v-for="t in plainStatuses(cellOf(p)!.unit!)" :key="t.id" :title="t.title || undefined" :data-status="t.id" :data-stacks="t.stacks" :data-charges="t.charges ?? undefined">{{ t.text }}</span></div>
+                  <div class="bt-st"><span v-for="m in marksOf(cellOf(p)!.unit!)" :key="m.key" :class="`m-${m.tone}`" :title="m.title" :data-mark="m.key">{{ m.text }}</span><span v-for="t in plainStatuses(cellOf(p)!.unit!)" :key="`${t.source}:${t.id}`" class="tk" :class="[`k-${t.kind}`, { dot: t.dot, flipped: t.flipped }]" :title="t.title || undefined" :data-status="t.id" :data-token-source="t.source" :data-kind="t.kind" :data-dot="t.dot ? '1' : undefined" :data-flipped="t.flipped ? '1' : undefined" :data-flip-to="t.flipTo ?? undefined" :data-stacks="t.stacks" :data-charges="t.charges ?? undefined">{{ t.text }}<small v-if="t.sub" class="sub" data-token-sub>・{{ t.sub }}</small></span></div>
                 </div>
                 <div v-else class="bt-down">空格</div>
                 <template v-for="o in cellOf(p)!.overlays" :key="o.id">
@@ -209,7 +209,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
         </section>
         <section class="panel cut bt-logp">
           <p class="h">戰鬥紀錄</p>
-          <div class="bt-log" aria-live="polite" data-log><template v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i"><template v-if="l.prose"><p v-if="proseOf(l.prose) && !engine.liveOf(l.prose)?.text" class="bt-prose" data-round-prose>{{ proseOf(l.prose) }}</p><LogLiveText v-if="proseOn" :report-id="l.prose" show-text class="bt-prose" data-round-live /></template><p v-else :class="l.c" :data-beat-icon="l.i"><svg v-if="l.i" class="bt-i bt-li" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[l.i]" /></svg>{{ l.t }}</p></template></div>
+          <div class="bt-log" aria-live="polite" data-log><template v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i"><template v-if="l.prose"><p v-if="proseOf(l.prose) && !engine.liveOf(l.prose)?.text" class="bt-prose" data-round-prose>{{ proseOf(l.prose) }}</p><LogLiveText v-if="proseOn" :report-id="l.prose" show-text class="bt-prose" data-round-live /></template><p v-else :class="l.c" :data-beat-icon="l.i" :data-beat-kind="l.k" :data-turn-start="l.ts"><b v-if="l.k" class="bt-tb" data-beat-label>{{ l.kn }}</b><svg v-if="l.i" class="bt-i bt-li" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[l.i]" /></svg>{{ l.t }}</p></template></div>
         </section>
       </div>
       <LiveLayer />
@@ -251,6 +251,13 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 .bt-hull .hn { font-size: var(--fs-fine); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 7em; }
 .bt-hull .hs { min-height: 0; }
 .bt-hull.stalled { opacity: .85; }
+.bt-st span.tk.k-buff { color: var(--ok); }
+.bt-st span.tk.k-debuff, .bt-st span.tk.k-wound { color: var(--hp); }
+.bt-st span.tk.k-control { color: var(--warn); }
+.bt-st span.tk.k-mark { color: var(--ram); }
+.bt-st span.tk.dot { box-shadow: inset 0 -2px 0 currentColor; }
+.bt-st span.tk.flipped { font-style: italic; box-shadow: inset 0 0 0 1px currentColor; }
+.bt-st span.tk .sub { font-weight: 400; color: var(--ink-3); }
 .bt-st span.off { text-decoration: line-through; color: var(--ink-3); }
 .bt-st span.m-warn { color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
 .bt-st span.m-bad { color: var(--hp); box-shadow: inset 0 0 0 1px var(--hp); }

@@ -1,6 +1,7 @@
 import type { BattleActionOption, BattleOptions, BattleState, BattleUnit } from '@engine/src'
 import type { BattleMode } from '@engine/src'
-import { coverHpFor } from '@engine/src'
+import type { BattleToken } from '@engine/src'
+import { STATUS_KIND_NAMES, coverHpFor } from '@engine/src'
 import type { MechView } from '@engine/src/features/mech'
 import { cooldownOf } from '@engine/src/features/abilities'
 
@@ -53,6 +54,18 @@ export interface StatusChip {
   stacks: number
   /** 這一層還能發動幾次（狀態資料有 charges 才有；剩的次數＝charges − used） */
   charges: number | null
+  /** 哪個來源的代幣（引擎的 BattleToken.source：status 是戰鬥狀態、buff 是技能的增益減益） */
+  source: string
+  /** 種類（引擎的 BattleToken.kind：control、debuff、buff、wound、mark）：牌子的顏色照它 */
+  kind: string
+  /** 算持續傷害（引擎推的 BattleToken.dot）：牌子上標記號 */
+  dot: boolean
+  /** 反轉過的 buff（名字前面引擎已經加了「反」，kind 已經互換） */
+  flipped: boolean
+  /** 可以被反轉成什麼（引擎的 BattleToken.flipTo）；反轉不了是 null */
+  flipTo: string | null
+  /** 副標：感載持續傷害是哪一招（dose.label）；沒有是 null */
+  sub: string | null
   /** 畫在牌子上的字：「流血 ×2」「反擊架式（剩 1 次）」 */
   text: string
   /** 滑過去的提示：現在幾層、還能發動幾次、狀態自己的說明 */
@@ -113,6 +126,9 @@ export interface BattleViewModel {
   nodes: Array<{ id: string; name: string; taken: boolean; used: boolean }>
 }
 
+/** 單位身上的代幣（store 的 tokensOf：引擎 k.battle.tokensOf） */
+export type TokensOf = (u: BattleUnit) => BattleToken[]
+
 /** 查名字用（狀態的 id → 名字）；沒給就顯示 id。 */
 export type NameOf = (kind: string, id: string) => string | undefined
 
@@ -125,10 +141,40 @@ export function statusChip(s: BattleUnit['statuses'][number], name: string, rule
   if (stacks >= 2 || (rule?.stacksMax ?? 1) > 1) bits.push(`現在 ${stacks} 層${rule?.stacksMax && rule.stacksMax > 1 ? `（最多 ${rule.stacksMax} 層）` : ''}`)
   if (charges !== null) bits.push(`這一層還能發動 ${charges} 次`)
   if (rule?.desc) bits.push(rule.desc)
-  return { id: s.id, name, stacks, charges, text, title: bits.join('\n') }
+  return { id: s.id, name, stacks, charges, source: 'status', kind: '', dot: false, flipped: false, flipTo: null, sub: s.dose?.label ?? null, text, title: bits.join('\n') }
 }
 
-function cellUnit(u: BattleUnit, nameOf?: NameOf, ruleOf?: StatusRuleOf): CellUnit {
+/** 身上的 buff 有沒有被反轉過（引擎記在 UnitBuff.flipped）；token 沒帶這一欄，從單位的 ext 讀（只讀，不判斷） */
+function flippedBuffs(u: BattleUnit): Set<string> {
+  const d = (u.ext as { abilities?: { buffs?: Array<{ id: string; flipped?: boolean }> } }).abilities
+  return new Set((d?.buffs ?? []).filter((b) => b.flipped).map((b) => b.id))
+}
+
+/**
+ * 單位身上的小牌子（UI-BATTLE-TOKEN-1）：照引擎的代幣登錄表 tokensOf（戰鬥狀態與技能 buff 一起，順序是引擎的）。
+ * 名字、種類、層數、持續傷害、可反轉成什麼都是 BattleToken；戰鬥狀態另外查規則表補「剩幾次」與說明，buff 沒有。
+ */
+export function tokenChips(u: BattleUnit, tokens: readonly BattleToken[], ruleOf?: StatusRuleOf): StatusChip[] {
+  const flipped = flippedBuffs(u)
+  return tokens.map((t): StatusChip => {
+    const st = t.source === 'status' ? u.statuses.find((x) => x.id === t.id) : undefined
+    const base = st ? statusChip(st, t.name, ruleOf?.(t.id)) : undefined
+    const isFlipped = t.source === 'buff' && flipped.has(t.id)
+    const stacks = t.stacks
+    const bits = base?.title ? base.title.split('\n') : stacks >= 2 ? [`現在 ${stacks} 層`] : []
+    const kindName = STATUS_KIND_NAMES[t.kind as keyof typeof STATUS_KIND_NAMES]
+    const head = [kindName ? `${kindName}${t.dot ? '・持續傷害' : ''}` : '', isFlipped ? '被反轉過' : ''].filter(Boolean).join('・')
+    const tail = t.flipTo ? [`可被反轉成「${t.flipTo}」`] : []
+    return {
+      id: t.id, name: t.name, stacks, charges: base?.charges ?? null, source: t.source, kind: t.kind, dot: t.dot, flipped: isFlipped, flipTo: t.flipTo ?? null,
+      sub: st?.dose?.label ?? null,
+      text: `${t.name}${stacks >= 2 ? ` ×${stacks}` : ''}${base?.charges != null ? `（剩 ${base.charges} 次）` : ''}`,
+      title: [head, ...bits, ...tail].filter(Boolean).join('\n'),
+    }
+  })
+}
+
+function cellUnit(u: BattleUnit, nameOf?: NameOf, ruleOf?: StatusRuleOf, tokensOf?: TokensOf): CellUnit {
   const w = u.weapons[u.wield]
   const hidden = (u as { hidden?: true }).hidden === true
   const out: CellUnit = {
@@ -136,7 +182,8 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf, ruleOf?: StatusRuleOf): CellUn
     ap: { now: u.ap.now, max: u.ap.max }, weapon: w?.name ?? '', control: u.control,
     statuses: u.statuses.map((s) => nameOf?.('battle_status', s.id) ?? s.id),
     statusIds: u.statuses.map((s) => s.id),
-    statusChips: u.statuses.map((s) => statusChip(s, nameOf?.('battle_status', s.id) ?? s.id, ruleOf?.(s.id))),
+    // 藏起來的單位照舊不畫牌子；其餘走代幣登錄表（沒給 tokensOf 的舊呼叫只畫戰鬥狀態）
+    statusChips: hidden ? [] : tokensOf ? tokenChips(u, tokensOf(u), ruleOf) : u.statuses.map((s) => statusChip(s, nameOf?.('battle_status', s.id) ?? s.id, ruleOf?.(s.id))),
     ...(hidden ? { hidden: true as const } : {}),
   }
   const ram = u.pools.ram
@@ -163,7 +210,7 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf, ruleOf?: StatusRuleOf): CellUn
  * mode 是這個戰場的規則（store 的 battleMode()：遮蔽的名字與上限的算式照這一局的內容，不用預設值）。
  * 距離讀射擊的每個目標帶的 hint.distance（引擎算），沒有射擊這個行動就不顯示。
  */
-export function battleView(battle: BattleState, options: BattleOptions, mode: BattleMode, nameOf?: NameOf, mechOf?: (unit: string) => MechView | null, ruleOf?: StatusRuleOf): BattleViewModel {
+export function battleView(battle: BattleState, options: BattleOptions, mode: BattleMode, nameOf?: NameOf, mechOf?: (unit: string) => MechView | null, ruleOf?: StatusRuleOf, tokensOf?: TokensOf): BattleViewModel {
   const names = mode.coverNames
   const onField = (u: BattleUnit): boolean => !u.out && u.slot > 0
   const cells: BattleCell[] = slotLayout('desktop').map(({ side, slot }) => {
@@ -174,7 +221,7 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
     return {
       side, slot,
       cover: { level, name: names[level], hp: c.hp, max, ...(c.soft ? { soft: c.soft.kind } : {}) },
-      unit: unit ? cellUnit(unit, nameOf, ruleOf) : null,
+      unit: unit ? cellUnit(unit, nameOf, ruleOf, tokensOf) : null,
       charges: [],
       overlays: battle.overlays.filter((o) => !o.down && o.side === side && o.slot === slot).map((o) => ({ id: o.id, name: o.name, kind: o.kind, hp: { now: o.hp.now, max: o.hp.max }, ...((o as { hidden?: true }).hidden ? { hidden: true as const } : {}) })),
     }

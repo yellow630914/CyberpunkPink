@@ -1,7 +1,7 @@
 // L6 功能：行動種類。把資料裡的每一筆 action_kind 註冊成核心的行動種類（AI_TASKS 3.1 節；CORE_RULES 第 3 節）。
 // 內容載入之後才跑（ready）：先檢查格式與引用，再註冊。
 
-import type { ActionHint, ActionKindEntry, Feature, Grade, Kernel } from '../../core'
+import type { ActionHint, ActionKindEntry, Feature, Kernel } from '../../core'
 import { actionKindToDef, formatCtx } from '../../core'
 
 /** 自由行動的鏈（AI_TASKS 3.1 節）：沒有寫 chain 的行動種類走這一條 */

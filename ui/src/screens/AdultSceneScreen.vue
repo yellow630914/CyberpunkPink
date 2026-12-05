@@ -16,7 +16,7 @@ import SceneNightLog from '../components/scene/SceneNightLog.vue'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveGo from '../components/live/LiveGo.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
-import { hidesIntimate, isGroup, isSolo, needsPick, othersOf, partLabels, partNames, partState, pickMark, reasonText, signed } from '../lib/scene/sceneView'
+import { hidesIntimate, isGroup, isSolo, needsPick, othersOf, intimateParts, partLabels, partNames, partState, pickMark, reasonText, signed } from '../lib/scene/sceneView'
 import { choiceOfInput, withTargetInput } from '../lib/scene/sceneInput'
 import { isTyping } from '../lib/keys'
 import { useEngine } from '../stores/engine'
@@ -167,7 +167,7 @@ const pickHint = computed(() => {
 })
 
 const names = computed(() => (v.value ? partNames(v.value) : {}))
-const labels = computed(() => partLabels(Object.keys(names.value), names.value, hide.value))
+const labels = computed(() => partLabels(Object.keys(names.value), names.value, hide.value, v.value ? intimateParts(v.value) : new Set<string>()))
 const labelOf = (id: string): string => labels.value[id] ?? id
 
 function chipsOf(who: 'pc' | 'partner', person: PersonView | null): ChipView[] {

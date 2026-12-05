@@ -72,6 +72,13 @@
 /* 狀態的拍子（M7-DD1、DD2）：不吃、抵掉、結束變淡；疊滿換成別的標警示 */
 .bt-log p.st-blocked, .bt-log p.st-cancel, .bt-log p.st-end, .bt-log p.st-drop { color: var(--ink-3); }
 .bt-log p.st-full { color: var(--warn); }
+.bt-log p.ts { margin-left: var(--space-4); padding-left: var(--space-3); box-shadow: inset 2px 0 0 var(--line-2); }
+/* 代幣操作的拍子（UI-BATTLE-TOKEN-1）：不是新上身的狀態，各一個標籤；打不到是落空的反擊，變淡 */
+.bt-log .bt-tb { margin-right: var(--space-2); padding: 0 var(--space-2); border-radius: 3px; background: var(--bg-term); font-size: var(--fs-tiny); }
+.bt-log p.tb-steal { color: var(--ram); }
+.bt-log p.tb-flip { color: var(--warn); }
+.bt-log p.tb-detonate { color: var(--hp); }
+.bt-log p.tb-unreachable { color: var(--ink-3); }
 .bt-log p.g { color: var(--ok); }
 .bt-log p.bt-prose { font: var(--fs-sm)/1.7 var(--font); color: var(--ink); padding-left: var(--space-3); box-shadow: inset 2px 0 0 var(--line-2); }
 .bt-end { padding: var(--space-5); box-shadow: inset 4px 0 0 var(--a), inset 0 0 0 2px var(--line); display: grid; gap: var(--space-3); }

@@ -34,6 +34,10 @@ export const TRIGGER_ACTION = 'contract.trigger'
 export const ADJUST_ACTION = 'contract.adjust'
 export const RELEASE_ACTION = 'contract.release'
 export const REFUSE_ACTION = 'contract.refuse'
+/** 主角向持約人提出談判（M7-engine-H BN16）：發觸發點 negotiate，事件由導演挑；同一份契約 NEGOTIATE_DAYS 天一次 */
+export const NEGOTIATE_ACTION = 'contract.negotiate'
+/** 規矩快到了的提醒（宵禁前一小時、今天的服裝不合要求；M7-engine-H BN16）：不扣滿意，只發觸發點 rule */
+export const WARN_ACTION = 'contract.warn'
 
 /** 效果與條件的名字。 */
 export const SIGN_EFFECT = 'contract_sign'
@@ -45,6 +49,10 @@ export const HOLD_EFFECT = 'contract_hold'
 export const RELEASE_EFFECT = 'contract_release'
 export const CONTRACT_CONDITION = 'contract'
 export const PENDING_CONDITION = 'order_pending'
+/** 改契約本身的效果（M7-engine-H BN15）：加減規矩、改一條指令的狀態、改主僕關係。效果的 contract_rule 和內容種類 contract_rule（規則表）是兩個登錄表，名字相同不衝突 */
+export const RULE_EFFECT = 'contract_rule'
+export const ORDER_STATE_EFFECT = 'order_state'
+export const RELATION_EFFECT = 'contract_relation'
 
 /** 別的功能的名字（只認名字與格式，不 import）。 */
 export const DOCILITY_STAT = 'bridge_docility'
@@ -71,6 +79,22 @@ export const AWAY_JOB_KIND = 'away_job'
 /** 報告的觸發點：持約人叫他做事（事件由導演從範圍 contract 挑）、解約之後他走不走。 */
 export const HOLDER_POINT = 'holder_order'
 export const RELEASED_POINT = 'released'
+/**
+ * 契約自己做完一件事之後發的觸發點（M7-engine-H BN16；範圍 contract 的表裡機率都是 1，事件由導演挑）：
+ *   overdue      一條指令過了期限（where.penalty：lock／load／expose 是橋動手的處置，none 是強制的逾期沒有處置可抽，lapsed 是送達或照做中的作廢）
+ *   rule         規矩被發現違反（where.at: broken：禁區、宵禁）或快到了（where.at: warn：宵禁前一小時、今天的服裝不合要求）
+ *   ask_order    主角主動要了一條指令（where.order 是那一種）
+ *   negotiate    主角向持約人提出談判
+ * 每一個的 where 都帶持約人（holderWhere：holder、relation、faction?、npc?）。
+ */
+export const OVERDUE_POINT = 'overdue'
+export const RULE_POINT = 'rule'
+export const ASK_POINT = 'ask_order'
+export const NEGOTIATE_POINT = 'negotiate'
+/** 談判：同一份契約幾天一次。 */
+export const NEGOTIATE_DAYS = 7
+/** 宵禁沒寫成時間（22、'22:00'）時的預設：22:00。 */
+export const DEFAULT_CURFEW_MINUTE = 22 * 60
 
 export const ORDER_KINDS = ['errand', 'modify', 'serve', 'work', 'report', 'lend'] as const
 export type OrderKind = (typeof ORDER_KINDS)[number]
@@ -188,6 +212,8 @@ export interface Contract {
   signed: number
   /** 牆外的誓約（M6；現在只留位置） */
   oath?: unknown
+  /** 上一次談判的時間（總分鐘；M7-engine-H BN16） */
+  talked?: number
 }
 
 /** 主角是持約人時，他住在哪：自己的住處、或主角的據點。 */
@@ -525,6 +551,7 @@ export function readContract(v: unknown): Contract | null {
   if (isSafeInt(v.report_weekday) && v.report_weekday >= 0 && v.report_weekday <= 6) out.report_weekday = v.report_weekday
   if (isSafeInt(v.interest_at)) out.interest_at = v.interest_at
   if (v.oath !== undefined) out.oath = clone(v.oath)
+  if (isSafeInt(v.talked)) out.talked = v.talked
   return out
 }
 
@@ -646,6 +673,34 @@ export function placeName(k: Pick<Kernel, 'content'>, place: Place | undefined):
 export function allowedKinds(state: GameState, c: Pick<Contract, 'relation'>, dom: boolean): OrderKind[] {
   void state
   return ORDER_KINDS.filter((kind) => (dom || kind === 'errand' || kind === 'work' || kind === 'report') && !(c.relation === 'lover' && kind === 'lend'))
+}
+
+/**
+ * 宵禁的時間（一天裡的第幾分鐘）：value 是 0～23 的整點（22）或 'HH:MM'（'02:00'）；寫成別的照預設 22:00（M7-engine-H BN16 的「快到了」用；
+ * 違反照舊在每天 05:00 查）。
+ */
+export function curfewMinute(rule: Pick<ContractRule, 'value'>): number {
+  const v = rule.value
+  if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 23) return v * 60
+  if (typeof v === 'string') {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(v.trim())
+    if (m && Number(m[1]) <= 23 && Number(m[2]) <= 59) return Number(m[1]) * 60 + Number(m[2])
+  }
+  return DEFAULT_CURFEW_MINUTE
+}
+
+/** 規矩的一句話（給玩家看）：禁區寫地方、宵禁寫時間、服裝寫「指定的服裝」。 */
+export function ruleText(k: Pick<Kernel, 'content'>, r: ContractRule): string {
+  if (r.kind === 'curfew') {
+    const m = curfewMinute(r)
+    return `宵禁 ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+  }
+  if (r.kind === 'zone') {
+    const id = String(r.value)
+    const name = (kind: string): string | undefined => (k.content.hasKind(kind) ? k.content.get<ContentEntry & { name?: string }>(kind, id)?.name : undefined)
+    return `禁區：${name('district') ?? name('block') ?? id}`
+  }
+  return '指定的服裝'
 }
 
 /** 抗拒失敗時被強制的種類：主角非自願關掉時只有差事與工作，其餘種類失敗時當成功。 */

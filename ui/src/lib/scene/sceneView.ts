@@ -9,8 +9,7 @@ import { END_NAME } from '@engine/src/features/scene'
  * 所有參與者都是成年人。畫面不出現露骨的字：部位只是中性的文字標籤，每回合的一句是引擎給的。
  */
 
-/** 內容篩選「身體的私密描寫」（contentOff 的 intimate_body）關掉時，這幾個部位的名字收起來。 */
-export const INTIMATE_PARTS: readonly string[] = ['chest', 'front', 'back', 'tail', 'tentacle']
+/** 內容篩選「身體的私密描寫」（contentOff 的 intimate_body）的鍵；哪些部位算私密由引擎給（PartView.intimate、isIntimatePart），這裡不列名單。 */
 export const INTIMATE_FILTER = 'intimate_body'
 
 export const hidesIntimate = (contentOff: readonly string[]): boolean => contentOff.includes(INTIMATE_FILTER)
@@ -18,11 +17,11 @@ export const hidesIntimate = (contentOff: readonly string[]): boolean => content
 const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧']
 
 /** 收起來的部位換成中性的編號；一個場景裡同一個部位永遠是同一個編號。 */
-export function partLabels(ids: readonly string[], names: Record<string, string>, hide: boolean): Record<string, string> {
+export function partLabels(ids: readonly string[], names: Record<string, string>, hide: boolean, intimate: ReadonlySet<string>): Record<string, string> {
   const out: Record<string, string> = {}
   let n = 0
   for (const id of ids) {
-    if (hide && INTIMATE_PARTS.includes(id)) {
+    if (hide && intimate.has(id)) {
       out[id] = `部位${CIRCLED[n] ?? n + 1}`
       n += 1
     } else out[id] = names[id] ?? id
@@ -38,6 +37,13 @@ export function partNames(v: SceneView): Record<string, string> {
     out[l.mine] = l.mine_name
     out[l.theirs] = l.theirs_name
   }
+  return out
+}
+
+/** 這個場景裡引擎標成私密的部位 id（PartView.intimate） */
+export function intimateParts(v: SceneView): Set<string> {
+  const out = new Set<string>()
+  for (const seat of v.seats) for (const p of seat.parts) if (p.intimate) out.add(p.id)
   return out
 }
 

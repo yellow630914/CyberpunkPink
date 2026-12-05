@@ -4,7 +4,8 @@ import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { INTIMATE_PARTS, hidesIntimate } from '../../lib/scene/sceneView'
+import { isIntimatePart } from '@engine/src/features/scene'
+import { hidesIntimate } from '../../lib/scene/sceneView'
 
 /**
  * 化身（角色的內海分頁，M4-scene-net；CYBERSPACE 第 4 節）：內海的成人場景裡的樣子。性別、三個可以自由開關的部位（加裝、尾、觸手）、存幾套。
@@ -38,7 +39,7 @@ const textWhy = computed(() => (textNow.value === (av.value?.text ?? '') ? '外�
 const saveText = (): void => { say(e.deck.avatar.set({ text: textNow.value }), '外觀描述存好了。'); textDraft.value = null }
 const save = (): void => { say(e.deck.avatar.set({ save: name.value.trim() }), `存成「${name.value.trim()}」。`); name.value = '' }
 const load = (n: string): void => say(e.deck.avatar.set({ load: n }), `換上「${n}」。`)
-const labelOf = (id: string): string => (hidden.value && INTIMATE_PARTS.includes(id) ? `部位${e.deck.avatar.parts.indexOf(id) + 1}` : PART_NAME[id] ?? id)
+const labelOf = (id: string): string => (hidden.value && isIntimatePart(id) ? `部位${e.deck.avatar.parts.indexOf(id) + 1}` : PART_NAME[id] ?? id)
 </script>
 
 <template>

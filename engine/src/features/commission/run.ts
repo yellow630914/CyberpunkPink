@@ -223,12 +223,17 @@ export function chooseFace(k: Kernel, state: GameState, face: Face): ReportDraft
 }
 
 /**
- * 導演篩事件用的 where：委託的類型、這一面、目標勢力、第幾階段與是不是最後一個（M7-engine-C，AUD-E9）、詞條（EVENTS 4.4 節）。
+ * 導演篩事件用的 where：委託的類型、這一面、目標勢力、第幾階段與是不是最後一個（M7-engine-C，AUD-E9）、詞條（EVENTS 4.4 節）、
+ * 委託的區（district）與這一段這一面的地圖（map：special_map 的 id；那一面沒寫地圖就不帶；M7-engine-H BN1）。
  * stage 與 pressure 兩個觸發點、內海與輿論面的 setup.where 共用。
  */
-const stageWhere = (run: Run, face: Face): Record<string, unknown> => ({
-  kind: run.def.kind, face, faction: run.def.target_faction, stage: run.stage, last: isLast(run), ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}),
-})
+export const stageWhere = (run: Run, face: Face): Record<string, unknown> => {
+  const map = run.def.stages[run.stage - 1]?.faces[face]?.map
+  return {
+    kind: run.def.kind, face, faction: run.def.target_faction, stage: run.stage, last: isLast(run), ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}),
+    ...(typeof run.def.district === 'string' ? { district: run.def.district } : {}), ...(typeof map === 'string' ? { map } : {}),
+  }
+}
 
 /**
  * 詞條的 alert_rise（M7-engine-followups-5 GP10）：這一段現實面的地圖上，報告裡每一筆往上加的警戒照它加減（最少 0；往下的不動）。

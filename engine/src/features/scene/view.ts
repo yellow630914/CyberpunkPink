@@ -5,7 +5,7 @@ import type { GameState, Kernel } from '../../core'
 import type { SyncGear } from '../../core'
 import { clone } from '../../core'
 import type { ActionId, CircleRec, LinkRec, PositionEntry, SceneKind, SceneLayer, SceneRaw, Who } from './model'
-import { SYNC_GEARS, ACTION_NAME, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, knownPositions, knownSkills, parseDie, partName, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
+import { SYNC_GEARS, ACTION_NAME, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, knownPositions, knownSkills, parseDie, partName, isIntimatePart, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
 import type { Preview, SceneInput } from './play'
 import { Play, candOf, costOf, diceOf } from './play'
 import { watchedNow } from './watch'
@@ -22,6 +22,8 @@ export interface PartView {
   link: number | null
   /** 這個體位碰得到（細框）；碰不到的變暗 */
   reach: boolean
+  /** 內容篩選「身體的私密描寫」關掉時名字要收起來（isIntimatePart；規則在引擎，介面只照它） */
+  intimate: boolean
 }
 
 export interface PersonView {
@@ -188,12 +190,12 @@ function gearView(p: Play, w: string): GearView {
 function personView(p: Play, w: string): PersonView {
   const a = p.actor(w)
   const linkOf = (part: string): LinkRec | undefined => p.occupiers(w, part)[0]
-  const parts = p.partsOf(w).map((id): PartView => ({ id, name: partName(id), linked: !!linkOf(id), link: linkOf(id)?.id ?? null, reach: p.partReachable(w, id) }))
+  const parts = p.partsOf(w).map((id): PartView => ({ id, name: partName(id), linked: !!linkOf(id), link: linkOf(id)?.id ?? null, reach: p.partReachable(w, id), intimate: isIntimatePart(id) }))
   // 道具自己算一個部位（脈衝環的 toy）：連著的時候列在後面
   for (const l of p.s.links) {
     const part = l.by === w ? l.mine : l.theirs
     if (l.by !== w && l.to !== w) continue
-    if (!parts.some((x) => x.id === part)) parts.push({ id: part, name: partName(part), linked: true, link: l.id, reach: true })
+    if (!parts.some((x) => x.id === part)) parts.push({ id: part, name: partName(part), linked: true, link: l.id, reach: true, intimate: isIntimatePart(part) })
   }
   return {
     id: a.id, name: a.name, load: { now: p.load[w]!, max: p.loadMax[w]! }, glow: { now: p.glow[w]!, max: p.glowMax[w]! }, ap: { now: p.seat(w).ap, max: p.apMax[w]! }, sensitivity: p.sens[w]!,

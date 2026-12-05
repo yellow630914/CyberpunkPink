@@ -388,7 +388,7 @@
 | `evergleam_rest` | 在永晝園「留一會兒」（報告 `evergleam.stay`）；`where` 帶 `layer`，在某個區帶 `zone`（M6 收尾） |
 | `open` | 開鎖、開檔案庫、搜索 |
 | `cam_found_chance` | 走進一個夾著攝影臂或藏著針孔的地點（報告的 `location` 換到那裡）；`where` 帶 `district`、`block`、`facility` 與 `placed` 的 id。程式不自己擲被發現，交給範圍 `street` 的資料（[MEDIA](MEDIA.md) 2.2 節；暫定） |
-| `stage` | 委託副本的每個階段開始；壓力條跨過 60。`where` 帶 `kind`（委託的類型）、`face`、`faction`（目標勢力）、`stage`（第幾階段，1 起算）、`last`（是不是最後一個階段）、`tags`（詞條）；`pressure` 觸發點與內海、輿論面的 `setup.where` 同一份。「第二階段以後」寫 `where: { stage: [2, 3, 4] }`，「最後一個階段」寫 `where: { last: true }`（M7-engine-C） |
+| `stage` | 委託副本的每個階段開始；壓力條跨過 60。`where` 帶 `kind`（委託的類型）、`face`、`faction`（目標勢力）、`stage`（第幾階段，1 起算）、`last`（是不是最後一個階段）、`tags`（詞條）、`district`（委託的區）、`map`（這一段這一面的地圖，special_map 的 id；那一面沒寫地圖就不帶；M7-engine-H BN1）；`pressure` 觸發點與內海、輿論面的 `setup.where` 同一份。「第二階段以後」寫 `where: { stage: [2, 3, 4] }`，「最後一個階段」寫 `where: { last: true }`（M7-engine-C） |
 | `trace` | 內海有追蹤度的一趟（委託的內海段、沉船帶），追蹤度往上跨過 30、60、90 的那一刻各一次；`where` 照這一趟的 `where`（含 `faction`），多帶 `trace`（30／60／90）。同一趟同一道門檻只發一次（使用者 2026-12-03；M6-trace-trigger） |
 | `pressure` | 內海有追蹤度的一趟，追蹤度到 60、現實的保全進入警戒的那一刻（有人在追的區才發）；`where` 照這一趟的 `where`（含 `faction`）。M6-data-seams 補寫 |
 | `rest` | 短休、長休醒來 |

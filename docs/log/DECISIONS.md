@@ -1471,3 +1471,4 @@
 - 2026-12-05（總指揮）：M7-engine-G 審定 GG-1～12；GG-10 收尾效果改當下生效（BN3 定案），GG-8 併進 M7-engine-H。
 - 2026-12-05（總指揮）：NPC-GEN-1 審定 Q1～Q14；派 UI-NPC-LOOK-1；排 DOC-NPC-1（Q2/3/5/9/10/12）與 NPC-FOLLOW-1（GG-6 chaser、GG-9 cast.pick）。
 - 2026-12-05（總指揮）：M7-DD4 審定：GDD4-1 (b) 交 DD7，其餘照現在或併進平衡模擬。總指揮修 battle-m1-followups 的掃描誤報（成人場景的 PartPick 不是戰鬥 picks）。UI-NPC-LOOK-1 審定 NL1～NL4 照建議。
+- 2026-12-05（總指揮）：UI-BATTLE-TOKEN-1 審定：UT1 (b)、UT2 (b) 併入 M7-DD7，UT3、UT4 照現在。
