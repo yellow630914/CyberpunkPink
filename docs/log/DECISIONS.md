@@ -1403,3 +1403,4 @@
 - 2026-12-05（文件代理）：DOC-followups 完成：GE3（地下層與三件舊網事件標籤 `old_net`）、GE5（冠冕 `trouble` ×1.5 暫定）、GD1（ITEMS 3.2 刪「帶在哪裡」欄）、AQ8（抱起來 A 每回合感載 +1，倍率回 1.0）、CD4（WORLD 7.1 五列重寫）、AP1（`en_drone_patrol` 改「小型手槍」、`en_drone_shield` 站位固定 3，皆標近似）、AM 補回（人群掩護／被護送中／對方醉了三個狀態與四件詞條事件、`en_bs_hound_emp`、`double_booked` 的 `opinion.strength` +1）、GC5（`deny_first_null`→`opponent_pr_first_round: -1`、`opponent_fuel`→`opponent_cost: { fuel: 2 }`、`reveal_opponent`→`wind: 1`）、AR13（SKILLS 1.8 觸發記號範本）；AR9 已由 M7-perk-stats 處理，跳過。細節見 dev/work/DOC-followups.md。
 - 2026-12-05（總指揮）：文件小改總整理完成；AV1～AV6 照建議。
 - 2026-12-05（總指揮）：地圖版面稽核審定：AU1～AU9 照建議；開 M7-engine-F 與畫圖工單。稽核全部完成。
+- 2026-12-05（總指揮）：地圖版面改寫套用完成；AX1～AX6 照建議。

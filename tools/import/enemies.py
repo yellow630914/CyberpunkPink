@@ -303,7 +303,7 @@ def weapons_of(first: str, sub: list[str]):
     for t in texts:
         if t.strip().startswith('沒有') or t.strip().startswith('他每回合拍攝'):
             continue
-        if re.search(r'^(IV 級起|武裝無人機|機械獵犬|飛劍|無人攝影機|自組無人機|機甲|怪癖|胭脂堂不用)', t):
+        if re.search(r'^(IV 級起|詞條「|（近似|武裝無人機|機械獵犬|飛劍|無人攝影機|自組無人機|機甲|怪癖|胭脂堂不用)', t):
             continue
         if '快駭' in t.split('，')[0]:
             continue
@@ -342,6 +342,29 @@ def attach_followers(res: list[dict], src: dict) -> list[str]:
                 have.add(o['id'])
                 added.append(o['id'])
                 src[o['id']] = {'doc': 'tools/import/dict/enemy_followers.json', 'section': f"跟班（主人 {f['master']}）：{f['src']}", 'line': 0}
+    return added
+
+
+def add_variants(res: list[dict], src: dict) -> list[str]:
+    """詞條用的變體（dict/enemy_followers.json 的 variants）：複製基底兵種、換 id 與名字、`mods` 疊上修正（IMP-19，AV2）。基底沒轉進來就不產生。"""
+    by = {e['id']: e for e in res}
+    added = []
+    for v in FOLLOWERS_DATA.get('variants', []):
+        base = by.get(v['base'])
+        if base is None or v['id'] in by:
+            continue
+        e = copy.deepcopy(base)
+        e['id'] = v['id']
+        e['name'] = v['name']
+        if v.get('desc'):
+            e['desc'] = v['desc']
+        mods = dict(e.get('mods') or {})
+        mods.update(v.get('mods') or {})
+        e['mods'] = mods
+        res.append(e)
+        by[e['id']] = e
+        added.append(e['id'])
+        src[e['id']] = {'doc': 'tools/import/dict/enemy_followers.json', 'section': f"變體（基底 {v['base']}）：{v['src']}", 'line': 0}
     return added
 
 
@@ -629,6 +652,8 @@ def convert(doc_path: str | None = None, first: int | None = None, followers: bo
         res.append(e)
         src[h.id] = {'doc': ROSTER, 'section': section, 'line': h.line}
     added = attach_followers(res, src) if followers else []
+    if followers:
+        added += add_variants(res, src)
     return {'entries': res, 'src': src, 'unresolved': unresolved, 'skipped': skipped, 'doc_ids': doc_ids, 'followers_added': added, 'net_ids': list(NET_IDS)}
 
 

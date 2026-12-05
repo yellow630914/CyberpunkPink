@@ -1283,6 +1283,51 @@
     "approx": "「沉溺暫時 +」沒接；數字由事件覆寫"
   },
   {
+    "id": "cd_crowd_cover",
+    "name": "人群掩護",
+    "text": "這一場迴避 +2（半掩那一檔）",
+    "effects": [
+      {
+        "mod": "evade",
+        "amount": 2
+      }
+    ],
+    "duration": {
+      "until": "battle"
+    },
+    "approx": "原本是「人群算半掩」（場地的遮蔽），改成我方迴避 +2（半掩那一檔），敵人不吃掩護。出處：EVENTS 2.4.1；COMMISSION_TEMPLATES 的 party_tonight；IMP-19"
+  },
+  {
+    "id": "cd_escorted",
+    "name": "被護送中",
+    "text": "別人打他時攻擊者的命中 −2（hit_against）",
+    "effects": [
+      {
+        "mod": "hit_against",
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "until": "battle"
+    },
+    "approx": "原文就是「敵方對被護送的人命中 −2」，沒有近似；被護送者不是角色時由事件改給隊上每個人 −1。出處：EVENTS 2.4.1；COMMISSION_TEMPLATES 的 crowded；IMP-19"
+  },
+  {
+    "id": "cd_drunk_partner",
+    "name": "對方醉了",
+    "text": "成人場景開場的契合 −1（scene_fit_start，暫定）",
+    "effects": [
+      {
+        "stat": "scene_fit_start",
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "until": "scene"
+    },
+    "approx": "「一檔的量」暫定為 −1，等平衡。出處：EVENTS 2.4.1；COMMISSION_TEMPLATES 的 target_drunk；IMP-19"
+  },
+  {
     "id": "habit",
     "name": "習慣",
     "text": "暫時的習慣：一週內那個傾向標籤視為「有」，那一類的蠱惑與事件權重 ×2，定力 −1；一週後消退",

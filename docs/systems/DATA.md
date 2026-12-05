@@ -1834,6 +1834,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `scout` | 選填。踩點揭開的東西在哪：`reveal`（FIXER 第 2 節的七類之一）、`at`（標記的 `id` 或區塊字母） |
 
 - 有 `sheets` 的模板，模板層的 `markers`、`entries`、`spots` 由 `sheets` 算出來；兩邊都寫時資料檢查要對一致。
+- **待工單 F（M7-engine-F，地圖接到戰鬥與分支）**：`cells` 的入口多選填的 `route`（`assault`、`stealth`、`talk`、`scouted`），生成器配入口時先挑相同的；`spots` 多選填的 `soft`（形狀同戰鬥場地的 `soft`：`{ side, slot, kind }`，`kind` 是 `crowd` 或 `smoke`），探索開戰時照抄；`controls[].devices` 認三個代碼 `light`、`blast_door`、`turret`，其餘照收文字不讀，探索開戰時 `light`、`blast_door` 變成戰鬥的控制節點（已接管的開場就是拿下的）。入口的 `need` 不擋路，只給畫面顯示。工單做完前，轉換器不寫這幾欄。
 - 資料檢查：每一列的長度等於寬、列數等於高；每個標記與地板從入口或連接格走得到；`E T D C G K X` 的數量到 SITES 12.1 節的下限（以模板算）、遭遇點每張至少 2；`cells` 的數量和 `layout` 裡的字元一致。
 
 ```json

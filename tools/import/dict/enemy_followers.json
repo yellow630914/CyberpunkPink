@@ -55,5 +55,15 @@
       ],
       "src": "名冊『無人機社團』的武器行：I 級一台（攻擊型、神經）、II 級兩台（多一台干擾型、電磁）；這裡寫 I 級的一台"
     }
+  ],
+  "variants": [
+    {
+      "base": "en_bs_hound",
+      "id": "en_bs_hound_emp",
+      "name": "黑泉的機械獵犬（怕電磁）",
+      "mods": { "armor": -2 },
+      "desc": "一隻背上漆著黑泉紋章的機械獵犬，外殼的屏蔽被拆掉了，電磁武器打得進去。",
+      "src": "ENEMY_ROSTER 獵犬操作員的武器行、COMMISSION_TEMPLATES 詞條 hounds：變體 en_bs_hound_emp＝數值同機械獵犬，只多 mods.armor -2（IMP-19，DOC-followups AV2）；desc 是轉換器擬的一句，不是原文"
+    }
   ]
 }
