@@ -261,7 +261,7 @@ export function netCapable(e: { kind?: unknown; constructs?: unknown }): boolean
 
 /**
  * 網內的敵人資料的警告（資料檢查；M3 修正批）：蕾絲與網內的程式（白蕾絲除外）沒有寫 constructs，進內海之後手上沒有武器構裝，打不了任何人，
- * 戰鬥只能靠玩家一下一下磨完（M3 審查平衡一節：示意包的三個遊戲敵人就是這樣）。只有白蕾絲是故意不帶武器的（ENEMIES 第 9 節）。
+ * 戰鬥只能靠玩家一下一下磨完（M3 審查平衡一節：示意包的三個遊戲敵人就是這樣）。白蕾絲是故意不帶武器的（ENEMIES 第 9 節）；打法 none 的程式不攻擊，也不報（ENEMY-NET-1）。
  * 有 base 的先展開；展開失敗的不報（那是引用檢查的事）。回傳一串完整的句子。
  */
 export function netEnemyWarnings(content: ContentRegistry): string[] {
@@ -276,6 +276,8 @@ export function netEnemyWarnings(content: ContentRegistry): string[] {
     }
     if (typeof e.kind !== 'string' || !NET_ONLY_KINDS.includes(e.kind) || e.color === 'white') continue
     if (Array.isArray(e.constructs) && e.constructs.length > 0) continue
+    // 打法 none 的（不攻擊的支援程式）本來就不能寫 constructs（DATA 6.2），不報（ENEMY-NET-1 Q1）
+    if (enemyMode(e) === 'none') continue
     out.push(`敵人 ${entry.id}（${typeof e.name === 'string' ? e.name : entry.id}）是網內的${e.kind === 'lace' ? '蕾絲' : '程式'}、不是白蕾絲，但沒有寫 constructs：進內海之後手上沒有武器構裝，打不了任何人，戰鬥會拖成只能由玩家一下一下磨完。`)
   }
   return out

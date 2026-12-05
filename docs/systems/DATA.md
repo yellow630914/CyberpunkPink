@@ -233,6 +233,8 @@
 | `npc_atelier` | 請入座 | Atelier |
 | `npc_endless` | 夜后 | Endless |
 
+**流竄 AI 這一筆內容（`rogue_ai`）的 id** 是 `ai_<產品>`：把具名 NPC id 的 `npc_` 換成 `ai_`（`npc_hearthside` ↔ `ai_hearthside`，IMP-26A IM6 定案）。條件 `lure_count`、`lure_open`、效果 `lure`、任務的 `rogue` 開頭寫的是 `ai_` 這一個；好感、登場（`cast`）、`$a` 換成的是 `npc_` 那一個。引擎照這個對應找：cast 的 `pick.top_tag`（EVENTS 2.1）從 `ai_<產品>` 找到 `npc_<產品>`（M7-engine-I；dev/adr/0056 第二節）。
+
 ### 1.2 內容種類的總表（引擎實際登記的種類）
 
 > 這一節是引擎現況的對照，不是新規則：照 `createKernel(allFeatures())` 之後 `content.kindIds()` 與 `content.isOverridable(kind)` 的結果整理（2026-12-04，M6 結束時）。共 159 種：**內容 64 種、可蓋 95 種**，由核心與各功能登記（2026-12-04 之後加上載具四種、世界書一種、區域狀態兩種、身體療程規則 `bodywork_rule` 一種與聲音兩種，M7-audio-core 時重新核對過 `kindIds()`：158 種、內容 64、可蓋 94；M7-engine-B 再加暫時狀態 `condition_def` 一種，可蓋）。之後增減種類時，這一節要跟著改。
@@ -1034,6 +1036,12 @@
 
 - `inherit` 表示這一段的選項和另一個版本相同，只換掉寫出來的欄位。上例的 `masc` 只換登場的人；`nature`、`role`、`start_position` 與選項照 `default` 的，主被動不寫在版本裡。
 - **`swap`**（M7-engine-G，和 `inherit` 一起寫；事件的多段也收）：`{ "a": "b" }` 是把繼承來的正文與選項裡的 `$a` 換成 `$b`（整個字串、結尾的 `_$a`、句子裡夾著的、物件的鍵都換；選項的 `id` 不換）；`{ "a": "b", "b": "a" }` 是對調，一次換完。只換繼承來的：這一段自己寫的 `text`、`options` 不換；這一段的 `adult_scene` 在換過之後才蓋上去，所以 `circles` 本來就會跟著換，不必再寫一次。鍵與值都要是 `cast` 的 `role` 或 `pc`，不能換成自己。設計書的「`$a` 換成 `$b`」就寫這個；另外改了文字的（「開場改成…」「某人換成女性的…」）是這一段自己寫 `text` 或 `options`。
+- **版本物件怎麼繼承 default、怎麼覆寫**（M7-engine-I IM5；[dev/adr/0056](../../dev/adr/0056-版本物件繼承default-cast照role蓋-pick挑人同分照種子-chain沿用同名的人並先驗條件-角色屬性代號-commission_mod-逾期的指令拉得回來.md) 第一節；事件視窗已實作，戰敗事件這邊等 defeat 跟上）：
+  - `default` 一定要有 `text` 與 `stages`（或 `options`）；`masc`、`yuri` **沒寫的都照 default**：沒寫 `text` 用 default 的開頭，沒寫 `stages` 整份段落用 default 的（只換人的版本只寫 `cast`）。
+  - 版本可以寫 **`cast`**：照 `role` 蓋事件的 `cast`（同一個 role 整筆換掉、不往下合併欄位；事件沒有的 role 接在後面；合起來最多 4 位）。只差性別的照舊寫 `gen.gender` 物件；換成另一個人才寫版本的 `cast`。
+  - 版本可以寫 **`requires`**：和事件的 `requires` 一起看，不成立的版本不抽（戰敗事件不收，見 dev/work/M7-engine-I.md GI-7）。
+  - 一段寫 `{ "inherit": "default.stages.0", "patch": { 選項 id: 改法 }, "more": [新選項] }` 逐個改繼承來的選項：改法的 `text`、`need`、`check`、`flags`、`ends` 整格換，`outcomes` 照成功程度一格一格換，`add` 接在那一格後面（「另加」），`adult_scene` 只換寫出來的鍵，`remove: true` 拿掉；`more` 接在後面。順序：`swap` → `patch` → `more` → 這一段的 `adult_scene`。`patch`、`more` 不和 `options` 一起寫。default 的選項要寫 `id`（`patch` 照 id 指；沒寫 id 是 `o1`、`o2`）。
+  - 設計書的說法怎麼對：「選項同 default 第 N 段」是 `inherit: default.stages.(N−1)`；「第二段、第三段同 default」每一段各寫一個 `inherit`；「「甲」改成「乙」、DC 改成 16」是 `patch` 那個選項的 `text`、`check`；「「甲」另加 `affinity $a +3`」是 `patch` 的 `add`；「`forced` 的場景改成 circles …」是 `patch` 那個選項的 `adult_scene`（每個場景都改就寫在段落的 `adult_scene`）；「`$b` 改成 `$a`」是 `swap`。完整的對照表在 ADR 0056 第一節 1.3。
 - 人情的大小是 `small`、`mid`、`big`（`owed` 的第三格；設計書寫的 `medium` 一律是 `mid`，M7-engine-G 定案，不收別名）。
 - **登場的人照版本換性別**（M7-engine-A）：`cast` 的 `gen.gender` 可以寫成 `{ "default": "male", "masc": "female" }`，戰敗抽到哪一版就照那一格生人（沒寫那一格用 `default`）。上例的 `$d` 是叫來贖你的人：`cast` 多一位 `{ "role": "d", "known": { "stage": "familiar" } }`（熟人以上，[NPC_SYSTEM](NPC_SYSTEM.md) 的分段 `familiar`），登場角色最多 4 位。
 - 資料檢查：每一種 `kind` 至少要有一筆兩個版本都齊全的戰敗事件；成人向的要佔多數。

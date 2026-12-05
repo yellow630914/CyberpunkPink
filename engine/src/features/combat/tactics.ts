@@ -47,7 +47,8 @@ const subdue: BattleActionDef = {
   run: (run, u, target) => {
     if (!target || !('unit' in target)) return
     const t = run.unit(target.unit)
-    const { ok } = run.save(u, 'body', 'brawl', subdueDc(run, t), '制伏', [], ['subdue'])
+    // 對他擲的（M7-skill-mech-a K10）：帶 other，修正的 when.other_*（牽著走：這一場過載過的敵人）讀得到他，他那一邊的抵抗與反應也算
+    const { ok } = run.save(u, 'body', 'brawl', subdueDc(run, t), '制伏', [], ['subdue'], t)
     if (!ok) return
     // 有束帶先用束帶；鎖橋器不消耗（內容的 consumable 寫 false）
     const have = restraints(run.k, u)

@@ -51,7 +51,8 @@ function pinCheckOf(u: BattleUnit): { attr: 'intellect' | 'resolve'; skill: 'int
 export function pinUnit(run: BattleRun, user: BattleUnit, t: BattleUnit): boolean {
   if (t.out || run.isStandIn(t) || run.isStandIn(user) || t.side === user.side || pinBlocks(user.slot, t).length || watchPinBlocks(run, user).length) return false
   const { attr, skill } = pinCheckOf(user)
-  const { ok } = run.save(user, attr, skill, pinDc(run, t), '釘住', [], ['pin'])
+  // 對他擲的（M7-skill-mech-a K9）：帶 other，他身上的抵抗（修正 resist）加在 DC 上、他那一邊的反應（我來擋！：checked、if pin）在 check.before 改 DC
+  const { ok } = run.save(user, attr, skill, pinDc(run, t), '釘住', [], ['pin'], t)
   if (!ok) return false
   if (!run.setOut(t, 'pinned', user)) {
     run.say(`${unitTag(user)} 沒能把${unitTag(t)}釘在線上：有東西擋下了。`, undefined, { unit: user.id, target: t.id }, user)
@@ -284,7 +285,9 @@ export function installOut(k: Kernel): void {
       // 不扣線：場地 safe（館方的熔斷設定，迷宮館；CYBERSPACE 8.2 節）、或贏的那一方全是沒有主人的野生程式（標籤 wild；ENEMIES 第 9 節「打倒全隊之後放人斷線，不扣線」）
       if (run.battle.field.safe === true || (winners.length > 0 && winners.every((u) => u.tags.includes('wild')))) return
       const caught = allies.filter((u) => u.out !== 'jacked_out')
-      const by = winners.some((u) => u.tags.includes('tether')) ? caught : allies.filter((u) => isRecord(u.ext.net) && u.ext.net.tethered === true)
+      // 不會被扣線的人（M7-skill-mech-a K6，備份）：效果 net.untether 記的 ext.net.no_tether，或修正 no_tether 大於 0；拔線離開的照舊不算
+      const safe = (u: BattleUnit): boolean => (isRecord(u.ext.net) && u.ext.net.no_tether === true) || run.mods('no_tether', u).reduce((s, p) => s + p.value, 0) > 0
+      const by = (winners.some((u) => u.tags.includes('tether')) ? caught : allies.filter((u) => isRecord(u.ext.net) && u.ext.net.tethered === true)).filter((u) => !safe(u))
       if (!by.length) return
       for (const u of by) ensureNet(u).tethered = true
       run.say(`${nameList(by)}被扣線了：意識留在網內，出不去。`, 'tether', { tethered: true, units: by.map((u) => u.id) })

@@ -109,7 +109,7 @@ versions: {
 |---|---|
 | `roster: true` | 名冊上的人（條件 `in_roster`；沒有人註冊這個條件時一位都不算） |
 | `gate_waiting: true` | 親密度停在要一件關係事件的門檻上、還沒清（條件 `gate_waiting` 同一套） |
-| `relation_step: true｜N` | 親密度停在關係線的下一步（夥伴式模板讀 `$line_N` 的那一道）；寫 N（0～9）只收那一步 |
+| `relation_step: true｜N` | 親密度停在關係線的下一步（夥伴式模板讀 `$line_N` 旗標的那一道門檻、旗標還沒立）；寫數字 N（0～9）只收下一步是 `$line_N` 的人 |
 | `top_tag: <軸>` | 主角在那條傾向軸上**狀態最高的傾向標籤**對應的流竄 AI（BQ16） |
 | `otherwise: <npc id>` | 上面都挑不到時用這一位固定 NPC（要查得到、不是主角） |
 

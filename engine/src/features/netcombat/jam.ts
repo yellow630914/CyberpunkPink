@@ -71,7 +71,9 @@ function applyBreak(k: Pick<Kernel, 'content'>, u: BattleUnit, id?: string): { w
 export function breakOne(run: BattleRun, u: BattleUnit, by?: BattleUnit, id?: string): string | null {
   if (u.out || run.isStandIn(u)) return null
   const net = ensureNet(u)
-  const was = brokenOf(u).length > 0 || (typeof net.dice_loss === 'number' && net.dice_loss > 0)
+  // 主刀（M7-skill-mech-a K8）：他的修正 wound_grade（標籤 net_break）小於 0 的，破損一律算輕的（不會因為本來就有破損而變重）
+  const light = run.mods('wound_grade', u, by, undefined, ['net_break']).reduce((s, p) => s + p.value, 0) < 0
+  const was = !light && (brokenOf(u).length > 0 || (typeof net.dice_loss === 'number' && net.dice_loss > 0))
   const done = applyBreak(run.k, u, id)
   if (!done) return null
   const { what, name } = done

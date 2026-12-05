@@ -287,7 +287,8 @@ const wall = adminAction({
     if (ok) {
       const g = run.battle.grade
       const max: [number, number] | undefined = n.amount > 0 ? [Math.round(coverHpFor(run.n, 1, g) * (1 + n.amount / 100)), Math.round(coverHpFor(run.n, 2, g) * (1 + n.amount / 100))] : undefined
-      run.raiseCover(u.side, slot, n.levels, max)
+      // 造的人記成他（M7-skill-mech-a K2：值機的「你造的牆受到的傷害減半」讀 BattleCover.by）
+      run.raiseCover(u.side, slot, n.levels, max, undefined, u)
     }
     report(run, u, 'wall', ok, `${unitTag(u)} 在我方第 ${slot} 格造了牆。`, { side: u.side, slot })
   },
