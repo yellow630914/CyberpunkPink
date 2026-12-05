@@ -12,8 +12,8 @@
 4. 「（待補）」「（待平衡）」「（待街區）」照 lib/pending.py 處理。
 5. 進包的筆再過引用檢查（lib/refs.py）。
 
-不轉的（理由進 unresolved 的 skipped）：沒有 id 欄的表（11.7 專屬構裝、7.1 成套的穿搭、7.3 一夜限定款、載具改裝與車店的散文清單、體位的 id）。
-體位（`position`）在 NIGHT_LESSONS「體位一覽」，沒有 id 欄，所以只出 partial。
+不轉的（理由進 unresolved 的 skipped）：沒有 id 欄的表（11.7 專屬構裝、7.1 成套的穿搭、7.3 一夜限定款）。
+體位（`position`）在 NIGHT_LESSONS「體位一覽」（IMP-15 起表上有 id 欄；連接欄、感載倍率、上位與主動權都讀；解鎖的技能 id 引用 night_skill，夜課技能還沒轉，所以不進合成包）。
 
 用法：python3 -I tools/import/items.py [--out DIR] [--doc 檔]
 """
