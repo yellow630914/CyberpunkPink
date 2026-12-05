@@ -17,7 +17,7 @@
 //       知道近路的「離開這一區」、排好的一週的行程、線的離區檢定。
 
 import type { ContentEntry, Feature, Kernel, PassiveEffect } from '../../core'
-import { ContentError, blankState, isRecord, passiveProblems, statusRuleOf } from '../../core'
+import { ContentError, isRecord, passiveProblems, statusRuleOf, formatCtx } from '../../core'
 import { registerEffects } from './effect'
 import type { ConditionDef } from './model'
 import { KIND, OWNER, conditionDefs, ifKnown, rowOfId, rowProblems } from './model'
@@ -37,7 +37,7 @@ export type { CondMeta, ConditionDef, Duration as ConditionDuration, EndKind as 
 /** 載入之後的檢查：被動效果（來源 condition）、on_gain／on_end 的效果、戰鬥狀態、again、名字不重複。 */
 export function conditionReadyProblems(k: Kernel): string[] {
   const p: string[] = []
-  const fxCtx = { state: blankState(0), actor: 'pc', grade: 1, source: 'builtin', clampAsked: true, content: k.content } as unknown as Parameters<Kernel['effects']['validate']>[1]
+  const fxCtx = formatCtx(k)
   const names = new Map<string, string>()
   for (const r of conditionDefs(k)) {
     const at = (m: string) => `${KIND}/${r.id}：${m}`

@@ -61,6 +61,11 @@ export interface EffectCtx {
   /** 呼叫的人接著要套在同一份報告裡的變更（例：這次行動的時間）。一起驗，保證整份報告套得上去 */
   tail?: Change[]
   content: ContentRegistry
+  /**
+   * 只驗格式（內容載入時檢查事件與成果的 effects；M7-engine-H BN10）：state 是一份空白狀態（blankState），不是遊戲當下。
+   * 效果的 validate 看到它要跳過「要看當下狀態」的檢查（角色在不在、手上有沒有委託……），只回格式的問題。用 formatCtx() 組。
+   */
+  formatOnly?: boolean
 }
 
 /** 效果的每一步收到的：state 是「前面幾筆都套上去之後」的狀態，level 是這一筆夾到哪一級。 */
@@ -178,7 +183,14 @@ export class EffectRegistry {
     if (!def) return [`${at}.kind：${JSON.stringify(e.kind)} 不在封閉清單裡（可以用的：${(ctx.source === 'builtin' ? this.kinds() : this.aiKinds()).join('、')}）`]
     if (def.ai === false && ctx.source !== 'builtin') return [`${at}.kind：${JSON.stringify(e.kind)} 不是 AI 與玩家要的結果可以用的效果（EVENTS 2.4 節的封閉清單；可以用的：${this.aiKinds().join('、')}）`]
     if (e.asked !== undefined && typeof e.asked !== 'string') return [`${at}.asked：要是玩家輸入裡的一段字`]
-    return def.validate(e, ctx).map((p) => `${at}：${p}`)
+    // 一種效果的檢查函式丟錯是引擎的問題：收成這一筆的問題，不讓它中斷整份內容的載入（M7-engine-H BN10）
+    let problems: string[]
+    try {
+      problems = def.validate(e, ctx)
+    } catch (err) {
+      problems = [`${e.kind as string} 的檢查函式出錯了（${err instanceof Error ? err.message : String(err)}）；這是引擎的問題，不是內容寫錯`]
+    }
+    return problems.map((p) => `${at}：${p}`)
   }
 
   /** 驗格式、夾值、轉成變更（四步見檔頭）。有格式錯誤時 changes 是空的（整批不收）。不改 ctx.state。 */

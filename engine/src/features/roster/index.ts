@@ -27,7 +27,7 @@
 // 不在這裡（NPC_SYSTEM 第 10 節）：關係線的五段、被挖走、牆報徵人、拿掉人時的親密度 −5。
 
 import type { ActionInput, ActionKindEntry, Change, Condition, ContentEntry, Effect, EffectCtx, Feature, GameState, Kernel } from '../../core'
-import { ContentError, actionKindToDef, blankState, isRecord, isSafeInt, isValidTime, meterOf } from '../../core'
+import { ContentError, actionKindToDef, isRecord, isSafeInt, isValidTime, meterOf, formatCtx } from '../../core'
 import { pendingAnswer } from './pending'
 import { joinBlock, joinChanges, originRosterDrafts, weeklyDrafts } from './ops'
 import type { Candidate, PayKind } from './model'
@@ -410,7 +410,7 @@ export const rosterFeature: Feature = {
     const problems: string[] = []
     if (e.skill && !k.content.has('skill', e.skill)) problems.push(`行動 ${e.id}：沒有 ${e.skill} 這項基本功`)
     if (e.requires !== undefined) problems.push(...k.conditions.validate(e.requires, 'requires').map((m) => `行動 ${e.id}：${m}`))
-    const ctx = { state: blankState(0), actor: 'pc', grade: 1, source: 'builtin', clampAsked: true, content: k.content } as Parameters<Kernel['effects']['validate']>[1]
+    const ctx = formatCtx(k)
     for (const [name, table] of [['hint', e.hint] as const, ...Object.entries(e.hint_by_grade ?? {}).map(([g, t]) => [`hint_by_grade.${g}`, t] as const)]) {
       for (const [degree, list] of Object.entries(table ?? {})) {
         const probe = JSON.parse(JSON.stringify(list).split('$target').join('npc_probe')) as unknown[]

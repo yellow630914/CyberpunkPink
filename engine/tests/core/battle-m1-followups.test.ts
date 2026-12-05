@@ -99,6 +99,8 @@ describe('每個行動都有圖示的鍵；要多選的東西用 picks 宣告（
     const missing: string[] = []
     let seen = 0
     for (const file of files) {
+      // 成人場景的 input.pick 是場景自己的 PartPick（部位配對，ADR 0050），不是戰鬥行動的 picks（ADR 0014）
+      if (file.includes('/features/scene/')) continue
       const text = readFileSync(file, 'utf-8')
       // 只認戰鬥行動的 input.pick；副本自己的 run.pick（commission 的 RunPick）不是它
       for (const m of text.matchAll(/input\.pick\?\.([A-Za-z_]+)/g)) {

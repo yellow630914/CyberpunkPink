@@ -19,7 +19,7 @@
 //       戒斷療程的價錢乘這一區的物價倍率（detox.district_price）。
 
 import type { ContentEntry, Feature, GameState, Kernel, ReportDraft } from '../../core'
-import { ContentError, blankState, isRecord, passiveProblems } from '../../core'
+import { ContentError, isRecord, passiveProblems, formatCtx } from '../../core'
 import { installBills } from './bill'
 import { installBattle } from './battle'
 import { registerEffects } from './dose'
@@ -111,7 +111,7 @@ export const drugsFeature: Feature = {
   ready(kernel) {
     const k = kernel as Kernel
     const problems: string[] = []
-    const fxCtx = { state: blankState(0), actor: 'pc', grade: 1, source: 'builtin', clampAsked: true, content: k.content } as unknown as Parameters<Kernel['effects']['validate']>[1]
+    const fxCtx = formatCtx(k)
     const check = {
       passive: (v: unknown, path: string): string[] => passiveProblems(k, v, path, 'drug'),
       effects: (v: unknown, path: string): string[] => k.effects.validate(v, fxCtx, path),

@@ -130,6 +130,15 @@ export interface MemoryRow { id: string; when: string; place: string; weight: 1 
 const WEIGHT_NAME: Record<number, string> = { 1: '日常', 2: '重要', 3: '難忘' }
 /** 合併出來的記憶還在等 AI 寫摘要（M7-log-ui-2、ET）：有 merged 而且字還是程式寫的「合併 N 筆：」開頭；AI 寫回或玩家改寫之後字就換了 */
 export const waitingSummary = (m: Pick<MemoryRow, 'merged' | 'text'>): boolean => m.merged !== null && /^合併 \d+ 筆：/.test(m.text)
+/** 人物的描述段（外觀、穿著、性格）：固定 NPC 讀引擎的 desc，生成的人讀 look（外貌句子與這一週的穿著）；沒有的段不給（UI-NPC-LOOK-1）。只編排文字，不判規則 */
+export interface DescRow { key: 'appearance' | 'outfit' | 'personality'; label: string; text: string }
+export function descRows(v: { desc: { appearance: string; outfit: string; personality: string } | null; look?: { body: string; outfit: string } } | null | undefined): DescRow[] {
+  if (!v) return []
+  const src = v.desc ?? (v.look ? { appearance: v.look.body, outfit: v.look.outfit, personality: '' } : null)
+  if (!src) return []
+  const rows: DescRow[] = [{ key: 'appearance', label: '外觀', text: src.appearance }, { key: 'outfit', label: '穿著', text: src.outfit }, { key: 'personality', label: '性格', text: src.personality }]
+  return rows.filter((r) => r.text.trim() !== '')
+}
 export function memoryRows(list: Memory[], look: PeopleLook): MemoryRow[] {
   return list.map((m) => ({
     id: m.id, when: formatTime(m.at as GameTime), place: look.place(m.where), weight: m.weight, weightName: WEIGHT_NAME[m.weight] ?? '',

@@ -39,6 +39,12 @@ const SKIP_PREFIX = ['npc.memory', 'npc.life']
 /** 現在的共同記憶（照記下的順序；複製）。 */
 export const memoriesOf = (state: Pick<GameState, 'ext'>): Memory[] => clone(readNpcs(state).memories ?? [])
 
+/** 這個人參與過的記憶（who 有他），時間新到舊（同一刻照記下的順序倒過來）。給畫面列「共同記憶」；不是檢索（recall 照分數取、不限這個人）。複製。 */
+export function memoriesWith(state: Pick<GameState, 'ext'>, id: string): Memory[] {
+  const all = memoriesOf(state)
+  return all.map((m, i) => ({ m, i })).filter((r) => r.m.who.includes(id)).sort((a, b) => Number(b.m.at) - Number(a.m.at) || b.i - a.i).map((r) => r.m)
+}
+
 const DAY = 1440
 
 export interface RecallOpts {

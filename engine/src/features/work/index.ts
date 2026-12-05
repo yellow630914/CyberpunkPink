@@ -31,7 +31,7 @@
 // 不在這裡（DOWNTIME 第 4 節）：4.1b 自己的店面、4.3 派別人去打工（M5）、契約人的收入歸屬（M4）、區域狀態的修正（這一步是 1）、小費與玩家寫做法的主動行動（AI_TASKS 3.13 第 2、5、6 步）。
 
 import type { Condition, ConditionCtx, ContentEntry, Feature, GridCtx, GridUse, Kernel } from '../../core'
-import { ContentError, blankState } from '../../core'
+import { ContentError, formatCtx } from '../../core'
 import type { JobEntry } from './model'
 import {
   BLOCK_KIND, FACILITY_TYPE_KIND, JOB_KIND, OWNER, RULE_KIND, effectiveStage, isText, jobProblems, jobStateOf, jobsAt, ruleProblems,
@@ -121,7 +121,7 @@ export const workFeature: Feature = {
     const problems: string[] = []
     const hasSkills = k.content.list('skill').length > 0
     // 效果的格式要有一個狀態可以驗（量表的鍵之類在內容裡查，不看狀態）
-    const ctx = { state: blankState(0), actor: 'pc', grade: 1, source: 'builtin', clampAsked: true, content: k.content } as Parameters<Kernel['effects']['validate']>[1]
+    const ctx = formatCtx(k)
     for (const j of k.content.list<JobEntry>(JOB_KIND)) {
       const at = `${JOB_KIND}/${j.id}`
       if (j.perks) problems.push(...k.effects.validate(j.perks, ctx, 'perks').map((m) => `${at}：${m}`))

@@ -11,12 +11,12 @@ import { DEAL_FAIL, DEAL_SUCCESS } from '@engine/src/features/npcs'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
-import { CATEGORY_NAME, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, factionOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageList } from '../lib/peopleView'
+import { CATEGORY_NAME, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageList } from '../lib/peopleView'
 import type { InteractRow, ReadCategory } from '../lib/peopleView'
 
 /**
  * 和 NPC 說話（UI.md 3.9 節）：左邊親密度與階段、忠誠（名冊上的人）、已知的事（沒揭開的寫問號）；
- * 中間紀錄與互動選單（每一種的 DC、成功率、不能做的原因都是引擎的 interactions）；右邊共同記憶（引擎的 recall）。
+ * 中間紀錄與互動選單（每一種的 DC、成功率、不能做的原因都是引擎的 interactions）；右邊共同記憶（引擎的 memoriesWith：只列這個人參與過的，新到舊）。
  * 互動送出去走主動行動（先擲骰再判定）；這裡只編排，不寫規則。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; npcId: string }>()
@@ -33,7 +33,10 @@ const bar = computed(() => affinityBar(affinity.value))
 const facts = computed(() => knownRows(npc.value!, rel.value?.known ?? [], e.people.look))
 const rows = computed<InteractRow[]>(() => interactRows(e.people.interactions(props.npcId)))
 const log = computed(() => e.people.talkLog(props.npcId))
-const memories = computed(() => memoryRows(e.people.recall(props.npcId), e.people.look))
+const memories = computed(() => memoryRows(e.people.memoriesOf(props.npcId), e.people.look))
+/** 外觀、穿著（固定 NPC 的描述、生成的人的外貌句子；沒有就不畫）；手機版預設收起，桌機展開 */
+const looks = computed(() => descRows(e.people.view(props.npcId)).filter((r) => r.key !== 'personality'))
+const lookOpen = ref(!(typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 720px)').matches))
 const news = computed(() => newsRows(e.people.news(props.npcId)))
 const stack = computed(() => e.gear.inventory())
 const stages = stageList()
@@ -146,6 +149,10 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <PortraitFrame :subject="{ kind: 'npc', id: npcId }" :name="npc.name" small class="por" />
         <b class="nm" data-name>{{ npc.name }}</b> <span class="tag">{{ kindName(npc) }}</span>
         <div class="k">{{ npc.age }} 歲・{{ identityOf(npc) }}</div>
+        <details v-if="looks.length" class="look" :open="lookOpen" data-look @toggle="lookOpen = ($event.target as HTMLDetailsElement).open">
+          <summary>外觀</summary>
+          <div v-for="r in looks" :key="r.key" :data-look-part="r.key"><b>{{ r.label }}</b><p>{{ r.text }}</p></div>
+        </details>
         <div class="chips mt"><span v-if="npc.faction" class="tag">{{ factionOf(npc, e.people.look) }}</span></div>
         <div v-if="isHeld" class="mt"><button type="button" class="btn sm pri" data-open-contract @click="ui.open('contract', { npcId, side: 'held' })">契約（你是持約人）</button></div>
         <div class="rel" data-relation>和你的關係：<span>{{ rel?.relation ?? '' }}</span> <Hint>這一句由 AI 提議，沒有時留空；到「關係」可以自己寫。</Hint></div>
@@ -253,6 +260,10 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 .por { width: min(100%, 200px); margin: 0 auto var(--space-4); }
 .nm { font-size: var(--fs-section); }
 .mt { margin-top: var(--space-3); }
+.look { margin-top: var(--space-3); font-size: var(--fs-sm); }
+.look summary { cursor: pointer; font-size: var(--fs-fine); color: var(--ink-3); font-weight: 800; }
+.look b { font-size: var(--fs-fine); color: var(--ink-3); }
+.look p { margin: var(--space-1) 0 var(--space-2); color: var(--ink-2); }
 .calls { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
 .cl { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: var(--space-3); align-items: center; font-size: var(--fs-sm); color: var(--ink-3); }
 .inp, .note textarea { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-3); font: 500 var(--fs-md) var(--font); min-width: 0; width: 100%; box-sizing: border-box; }

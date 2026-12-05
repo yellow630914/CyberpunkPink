@@ -194,7 +194,8 @@ export function select(pieces: readonly CyberPiece[], sel: Selector): CyberPiece
   return hit.map((p, i) => ({ p, i })).sort((a, b) => PART_IDS.indexOf(a.p.slot) - PART_IDS.indexOf(b.p.slot) || a.i - b.i).map((x) => x.p)
 }
 
-const actorOk = (ctx: EffectCtx): string[] => (ctx.state.actors[ctx.actor] ? [] : [`沒有 ${ctx.actor} 這個角色。`])
+/** 效果落的角色在不在；只驗格式（formatOnly，載入時的空白狀態）不看（M7-engine-H BN10）。 */
+const actorOk = (ctx: EffectCtx): string[] => (ctx.formatOnly || ctx.state.actors?.[ctx.actor] ? [] : [`沒有 ${ctx.actor} 這個角色。`])
 
 // ---- cyber_install：直接裝上一件 ----
 

@@ -4,7 +4,7 @@
 // 那個人還不是場上的角色、效果被夾值整筆拿掉、或效果格式根本不合格。目錄抽籤與落槌都先試跑一次（不寫入）：交不出去的不抽、得標了也不收錢。
 
 import type { GameState, Kernel } from '../../core'
-import { blankState, effectCtx } from '../../core'
+import { effectCtx, formatCtx } from '../../core'
 import type { LotKind } from './model'
 
 /** 交貨用得到的欄位（目錄的一件、場上的一件、內容的一筆都符合）。 */
@@ -30,7 +30,7 @@ export function giveProblems(k: Kernel, spec: GiveSpec, houseName: string): stri
   if (spec.kind === 'contract' && !k.effects.has('contract_hold')) return []
   const missing = fx.filter((e) => typeof e.kind !== 'string' || !k.effects.has(e.kind)).map((e) => `效果 ${String(e.kind)} 沒有人登記`)
   if (missing.length > 0) return missing
-  const ctx = { state: blankState(0), actor: 'pc', grade: 1, source: 'builtin', clampAsked: true, content: k.content } as unknown as Parameters<Kernel['effects']['validate']>[1]
+  const ctx = formatCtx(k)
   return k.effects.validate(fx, ctx)
 }
 

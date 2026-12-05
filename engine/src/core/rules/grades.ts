@@ -1,6 +1,7 @@
 // L4 規則核心：效果的上限要用的兩個等級，以及組出效果情境（EffectCtx）的共用函式。
 // 每一條會結算效果的鏈都用 effectCtx() 組情境，兩個等級才不會各算各的。
 
+import { blankState } from '../state/blank'
 import type { ActorId, Change, GameState, Grade } from '../types'
 import { clamp } from '../util/sanitize'
 import type { EffectCtx, EffectSource } from './effects'
@@ -83,4 +84,12 @@ export function effectCtx(k: RulesKernel, state: GameState, o: EffectCtxOpts): E
     ...(o.playerInput !== undefined ? { playerInput: o.playerInput } : {}),
     ...(o.combat ? { combat: true } : {}), ...(o.action ? { action: o.action } : {}), ...(o.tail ? { tail: o.tail } : {}),
   }
+}
+
+/**
+ * 只驗格式用的效果情境（內容載入時、編輯器檢查內容時；M7-engine-H BN10）：一份空白狀態、主角 id 是 pc、I 級、builtin、formatOnly。
+ * 效果的 validate 看到 formatOnly 只回格式的問題；不要拿它結算效果。
+ */
+export function formatCtx(k: Pick<RulesKernel, 'content'>): EffectCtx {
+  return { state: blankState(0), actor: 'pc', grade: 1, source: 'builtin', clampAsked: true, content: k.content, formatOnly: true }
 }

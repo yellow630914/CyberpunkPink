@@ -379,7 +379,8 @@ export const fixerFeature: Feature = {
         if (raw.job !== undefined && !isText(raw.job)) p.push('job 要是手上委託的 id')
         if (raw.cat !== undefined && !(CATS as readonly unknown[]).includes(raw.cat)) p.push(`cat 只能是 ${CATS.join('、')}`)
         if (raw.count !== undefined && !(isSafeInt(raw.count) && raw.count >= 1 && raw.count <= 20)) p.push('count 要是 1～20 的整數')
-        if (p.length > 0) return p
+        // 只驗格式（載入時的空白狀態）不看手上有沒有委託（M7-engine-H BN10）
+        if (p.length > 0 || ctx.formatOnly) return p
         if (isText(raw.job)) {
           const j = jobByRef(ctx.state, raw.job)
           return j && j.status === 'active' ? [] : [`手上沒有進行中的 ${raw.job} 這件委託`]

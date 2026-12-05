@@ -11,7 +11,7 @@ import PartnerDress from './character/PartnerDress.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
-import { FILTERS, UNOPENED, affinityBar, factionOf, favorRows, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
+import { FILTERS, UNOPENED, affinityBar, descRows, factionOf, favorRows, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
 import type { PersonFilter } from '../lib/peopleView'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 
@@ -53,8 +53,7 @@ const tagOptions = computed(() => e.people.relTags())
 /** 待確認的提議在引擎名單裡的位置（確認、不要都用它） */
 const pendingIndex = computed(() => (sel.value ? e.people.relPending().findIndex((p) => p.npc === sel.value!.id) : -1))
 const pendingName = (tag: string | null) => (tag === null ? null : tagOptions.value.find((t) => t.id === tag)?.name ?? tag)
-const DESC_PARTS = [['appearance', '外觀'], ['outfit', '穿著'], ['personality', '性格']] as const
-const descRows = computed(() => (view.value?.desc ? DESC_PARTS.map(([k, label]) => ({ k, label, text: view.value!.desc![k] })).filter((r) => r.text) : []))
+const descList = computed(() => descRows(view.value))
 /** 這個人在你的隊伍或名冊上（有自己的穿著可看） */
 const dressable = computed(() => (sel.value ? e.gear.dress(sel.value.id) !== null && (members.value.has(sel.value.id) || e.partyRows().some((m) => m.id === sel.value!.id)) : false))
 /** 傳訊的選單開著嗎（換一個人就收起來） */
@@ -138,8 +137,8 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         </div>
         <p v-if="buzzOfNpc" class="t-fine" data-buzz>最近在傳：{{ buzzOfNpc }}</p>
         <div v-if="view?.gate" class="gate" data-gate>{{ view.gate.note }}</div>
-        <div v-if="descRows.length" class="desc" data-desc>
-          <div v-for="r in descRows" :key="r.k" :data-desc-part="r.k"><b>{{ r.label }}</b><p>{{ r.text }}</p></div>
+        <div v-if="descList.length" class="desc" data-desc>
+          <div v-for="r in descList" :key="r.key" :data-desc-part="r.key"><b>{{ r.label }}</b><p>{{ r.text }}</p></div>
         </div>
         <div class="relline"><span data-relation>{{ rel?.relation || '（還沒有寫）' }}</span><Hint>和你的關係一句：AI 提議；沒有時留空。</Hint></div>
         <div class="cols2 mt">

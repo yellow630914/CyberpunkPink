@@ -17,7 +17,7 @@
 //                   start 開一種登記過、而且列在 event_rule 的 startable 的活動（預設只有輿論戰 opinion；M5-opinion-desk）
 
 import type { Condition, ContentEntry, Degree, GameState, Kernel } from '../../core'
-import { ATTR_IDS, DC_TIERS, blankState, effectCtx, fillPlaceholders, isRecord, isSafeInt, placeholderIn, placeholderKey } from '../../core'
+import { ATTR_IDS, DC_TIERS, blankState, effectCtx, fillPlaceholders, formatCtx, isRecord, isSafeInt, placeholderIn, placeholderKey } from '../../core'
 import { hasToken, isSeam, seamProblems } from './seams'
 import { startableActivities } from './model'
 import { VERSION_IDS, castProblems } from './cast'
@@ -367,9 +367,9 @@ function shortFightProblems(e: Record<string, unknown>, path: string): string[] 
   return p
 }
 
-/** 效果驗格式的情境（載入時沒有真的狀態：照導演檢查通知效果的做法）。 */
+/** 效果驗格式的情境（載入時沒有真的狀態）：空白狀態加 formatOnly（M7-engine-H BN10；以前是只有 time 的半份狀態，看狀態的檢查會丟錯）。 */
 function fakeCtx(k: Pick<Kernel, 'content'>): Parameters<Kernel['effects']['validate']>[1] {
-  return { state: { time: { day: 1, hour: 0, minute: 0 } }, actor: 'pc', grade: 1, source: 'builtin', clampAsked: true, content: k.content } as unknown as Parameters<Kernel['effects']['validate']>[1]
+  return formatCtx(k)
 }
 
 /** feed／later 驗格式的情境：載入那一刻不驗內容（null）；其餘有真的狀態用真的。 */

@@ -8,6 +8,7 @@
 
 import type { GameState, ImageSubjectFact, ImageSubjectPart, ImageSubjectRef, Kernel } from '../../core'
 import { npcDescOf } from './desc'
+import { npcLookText } from './generate'
 import { NPC_BODY_FIELDS } from './generate'
 import { npcOf } from './model'
 import type { Npc } from './model'
@@ -59,7 +60,9 @@ export function answerSubject(k: Kernel, state: GameState, subject: ImageSubject
   const look = lookGenderOf(gender, n?.look.body?.face_gender)
   if (look) part.facts.unshift({ key: LOOK_GENDER_KEY, value: look })
   const desc = n ? npcDescOf(k, state, n.id) : null
-  const text = desc ? [desc.appearance, desc.outfit].filter(isText).join('\n') : ''
+  // 生成的人沒有三段描述：用外貌句子與這一週的穿著（UI-NPC-LOOK-1）
+  const gen = n && !desc && n.source === 'gen' ? npcLookText(k, state, n) : null
+  const text = desc ? [desc.appearance, desc.outfit].filter(isText).join('\n') : gen ? [gen.body, gen.outfit].filter(isText).join('\n') : ''
   if (text) part.text = text
   return part
 }

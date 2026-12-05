@@ -2,7 +2,7 @@
 // 規格：EVENTS 第 1 節、2.1、2.2 節（欄位與條件）、第 3 節（導演）、第 6 節（內容篩選）、第 7 節（設定的樣子）；dev/adr/0016 第四、六節。
 
 import type { ConditionCtx, ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import { HABIT_WEIGHT_MULT, clone, districtEventMult, habitTags, isRecord, isSafeInt, toMinutes } from '../../core'
+import { HABIT_WEIGHT_MULT, clone, districtEventMult, formatCtx, habitTags, isRecord, isSafeInt, toMinutes } from '../../core'
 import { eventOpenable } from './cast'
 import { SEAM_KINDS, dropIdleSeams, seamProblems } from './seams'
 import type { Condition } from '../../core'
@@ -532,7 +532,7 @@ export function eventWeight(k: Kernel, state: GameState, e: EventEntry): number 
  */
 export function directorProblems(k: Kernel): string[] {
   const p: string[] = []
-  const ctx = { state: { time: { day: 1, hour: 0, minute: 0 } }, actor: 'pc', grade: 1, source: 'builtin', clampAsked: true, content: k.content } as unknown as Parameters<Kernel['effects']['validate']>[1]
+  const ctx = formatCtx(k)
   for (const e of k.content.list<EventEntry>(EVENT_KIND)) {
     const scope = k.content.get<ScopeEntry>(SCOPE_KIND, e.scope)
     if (!scope) p.push(`event/${e.id}：scope ${e.scope} 查不到（沒有這個範圍）`)

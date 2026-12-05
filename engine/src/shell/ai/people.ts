@@ -96,7 +96,15 @@ export function profileFor(k: Kernel, state: GameState, id: ActorId, o: { adult?
       for (const f of ['appearance', 'outfit', 'personality'] as const) if (d[f]?.trim()) desc[f] = clip(d[f], PERSON_DESC_MAX)
       if (Object.keys(desc).length > 0) out.desc = desc
     }
-    const rel = npcView(k, state, id)?.rel?.name
+    const view = npcView(k, state, id)
+    // 生成的人沒有三段描述：外貌句子（身體）與這一週的穿著補進去（UI-NPC-LOOK-1；NPC-GEN-1 的 npcView.look）
+    if (!out.desc && view?.look) {
+      const desc: NonNullable<PersonProfile['desc']> = {}
+      if (view.look.body.trim()) desc.appearance = clip(view.look.body, PERSON_DESC_MAX)
+      if (view.look.outfit.trim()) desc.outfit = clip(view.look.outfit, PERSON_DESC_MAX)
+      if (Object.keys(desc).length > 0) out.desc = desc
+    }
+    const rel = view?.rel?.name
     if (rel?.trim()) out.rel = clip(rel, PERSON_REL_MAX)
   }
   return out

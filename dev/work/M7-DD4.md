@@ -125,7 +125,7 @@ interface BattleTokenSource {
 - combat：`ops.ts`（`unstatus`、`cleanse` 走登錄表；新的 `steal`、`flip`、`detonate`；`attack` 在反應裡問 `reachBlock`）、`attack.ts`（`reachBlock`）。abilities：`types.ts`（`UnitBuff.kind`、`span`、`flipped`）、`mods.ts`（`buff` 的 `kind`、`span`；`valueOf` 看 `flipped`；`buffTokens` 登記）、`conditions.ts`（`statusKindBlock` 問登錄表）。hack：`ops.ts`（`hack.dot` 給 `load_dot`；拿掉 `ext.hack.dot` 與兩個掛點）。
 - 參數表、文件：第 10 節。
 
-**驗證**：見總指揮的回報（測試數與紅的那幾條）。
+**驗證**：`npx tsc --noEmit` 無錯；`python3 tools/docs/check.py` 0 個問題。引用狀態、buff、反應、快駭、`unstatus`、`status_kind` 的 features 與相關測試 54 個檔 2397 條（紅 1：K13 謝謝招待，照第「跟著改的既有測試」改好，23 條全過）；其餘有戰鬥的 features 60 個檔 2050 條全過；`tests/data` 32 個檔 609 條全過（`detonate.json` 的 `status`、`kinds` 補 `onlyWhen` 之後）；`tests/{core,whitebox,repro,probe,boundary}` 177 個檔 3805 條，紅 11：10 條是同時有別的代理在跑測試造成的逾時（單獨重跑 4 個檔 135 條全過），1 條是 `tests/core/battle-m1-followups.test.ts` 的「input.pick 的鍵都有宣告」抓到 `features/scene/play.ts：pick.their_part`（夜課代理正在改的，和這張無關）；`tests/{smoke,studio,shell}` 60 個檔 1106 條全過。
 
 **和設計時不一樣的地方**
 - AUDIT 寫 `k.battle.tokens(owner, { list, remove, take })`；做成 `tokens(id, owner, def)`：一個功能可能登記好幾個來源，代幣要帶來源的 id（`source`），重複登記才查得到。
@@ -162,3 +162,11 @@ interface BattleTokenSource {
 - **GDD4-10：格價是暫定的。** 前因：CORE_RULES 7.4 的三列（解除＝那個代幣、偷取與反轉 ×2、引爆 4 點＝1 格）照 AUDIT 暫定。**建議**：和 GDD1-8、GDD2-8 一起，`tools/balance` 加「驅散、偷取、引爆」一組模擬後再定。
 - **GDD4-11：感載持續傷害的公式現在照帶著的人。** 前因：`dose` 的公式裡 `unit` 是帶著的人（以前是施法者）；現在的迴圈只寫骰子，沒影響。後果：之後寫「目標感載上限的 10%」會照目標算。**建議**：照現在（持續傷害本來就是看身上的人），記在 DATA 第 2 節。
 - **GDD4-12：戰鬥中的舊存檔裡的迴圈不再跳。** 前因：`ext.hack.dot` 不再讀，照專案規則不寫遷移。後果：只有在戰鬥中存檔、身上正掛著迴圈的才會少幾下。**建議**：照現在（不寫遷移）。
+
+## 總指揮審定（2026-12-05）
+- GDD4-1：(b) 沒寫 `kind` 時，做的人與目標不同一方就當 `debuff`。交 M7-DD7 順手做。
+- GDD4-2～8、GDD4-11、GDD4-12：照現在。
+- GDD4-9、GDD4-10：併進平衡模擬（與 GDD1-8、GDD2-8、GDD5-7 一起）。
+- GDD2-2 的射程：照這次的「射程軟、不擋」，DD2 審定原文同步改寫。
+- 回報裡的紅燈 `pick.their_part`：總指揮修了。成人場景的 `input.pick` 是 PartPick（ADR 0050），不是戰鬥 picks；`tests/core/battle-m1-followups.test.ts` 的掃描跳過 features/scene，41 條全過。
+- ui 的五項交 UI-BATTLE-TOKEN-1。

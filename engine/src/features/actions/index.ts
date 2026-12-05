@@ -2,7 +2,7 @@
 // 內容載入之後才跑（ready）：先檢查格式與引用，再註冊。
 
 import type { ActionHint, ActionKindEntry, Feature, Grade, Kernel } from '../../core'
-import { actionKindToDef, blankState } from '../../core'
+import { actionKindToDef, formatCtx } from '../../core'
 
 /** 自由行動的鏈（AI_TASKS 3.1 節）：沒有寫 chain 的行動種類走這一條 */
 const FREE_CHAIN = 'free_action'
@@ -20,7 +20,7 @@ function check(k: Kernel, e: ActionKindEntry): void {
   }
   // 寫了 owner 的那一筆，參考範圍由那個功能自己檢查（它可以寫 '$target' 這類執行時才換的占位，這裡照字面驗會誤判）；基本功與條件照樣在這裡驗
   if (e.owner !== undefined) return
-  const ctx = { state: blankState(0), actor: 'pc', grade: 1 as Grade, source: 'builtin', clampAsked: true, content: k.content } as Parameters<Kernel['effects']['validate']>[1]
+  const ctx = formatCtx(k)
   const tables: Array<[string, ActionHint | undefined]> = [['hint', e.hint], ...Object.entries(e.hint_by_grade ?? {}).map(([g, t]): [string, ActionHint] => [`hint_by_grade.${g}`, t])]
   for (const [name, table] of tables) {
     for (const [degree, list] of Object.entries(table ?? {})) {
