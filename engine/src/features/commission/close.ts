@@ -17,7 +17,7 @@
 import type { ActivityEndMerged, ActivityEndReturn, Change, ContentEntry, Effect, GameState, Kernel, Origin, ReportDraft, ReportRewind } from '../../core'
 import { DISTRICT_STATE_KIND, clone, effectCtx, endActivity, isRecord, meterOf } from '../../core'
 import type { OpinionRecord, RouteEntry, Run } from './model'
-import { ACTIVITY, DEFAULT_NET_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
+import { ACTIVITY, DEFAULT_NET_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, faceOf, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
 import type { CommissionRules, NetRules } from './model'
 
 /** 評價的四級，由低到高 */
@@ -315,7 +315,7 @@ const forcedLoss = (result: Record<string, unknown>): boolean => result.bribed !
  *   記進 Run.opinion（階段、結果、你的分數、對手的分數）。
  *   不是最後一個階段（V38）：四種都把這個階段標成做完、接里程碑。
  *     major  給 op_major（副本有寫才給）；小勝以上的 gives 由里程碑給。
- *     minor  給 op_minor；同上。
+ *     minor  給 op_minor；同上（這一面的 gives 是 major_only 的連動時不給：要大勝才拿得到）。
  *     draw   什麼都不給（連這一面的 gives 也不給）。
  *     lost   給 op_lost（有寫才給）、警戒 +op_lost_alert、目標勢力的敵對值 +op_lost_hostility、輸給的那個對手勢力的敵對值 +op_enemy_hostility；不給 gives。
  *   最後一個階段（V37）：major、minor 標成做完（接里程碑與 finish）；其餘（opinion 先給過三選一，交回來的就是被接受的）照「戰敗被接受而且算失敗」：留記號、回到入口；輸的話對手勢力的敵對值 +op_enemy_hostility 也照加（回去之後那一份 commission.failed 才加，FailedMark.foe）。
@@ -342,8 +342,9 @@ export function opinionEnd(k: Kernel, state: GameState, run: Run, outcome: strin
     next.links = [...next.links, { id: linkId, from: run.stage, face: 'opinion' }]
     lines.push(`拿到連動「${run.def.links[linkId]!.name}」。`)
   }
-  // 小勝以上才給這一面的 gives（里程碑看 no_gives）
-  if (won) delete next.no_gives
+  // 小勝以上才給這一面的 gives（里程碑看 no_gives）；gives 的連動寫了 major_only 的，小勝也不給（M7-engine-followups-4）
+  const gives = faceOf(run)?.gives
+  if (won && !(outcome === 'minor' && gives !== undefined && run.def.links[gives]?.major_only === true)) delete next.no_gives
   else next.no_gives = true
   lines.unshift({ major: '這一場輿論戰大勝。', minor: '這一場輿論戰小勝。', draw: '這一場輿論戰平手。', lost: '這一場輿論戰輸了。' }[outcome as 'major'])
   if (outcome === 'lost') {

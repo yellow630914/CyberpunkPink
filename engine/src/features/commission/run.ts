@@ -599,7 +599,8 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
     if (state.maps.instances[run.map]) changes.push({ op: 'map.close', id: run.map })
   }
   const links = [...run.links]
-  if (face?.gives && run.no_gives) lines.push(run.face === 'opinion' ? `這場輿論戰沒有贏，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。` : `內海那一段沒有接管任何控制節點，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。`)
+  const minorOnly = run.face === 'opinion' && run.def.links[face?.gives ?? '']?.major_only === true && run.opinion?.find((o) => o.stage === n)?.outcome === 'minor'
+  if (face?.gives && run.no_gives) lines.push(minorOnly ? `這場輿論戰只是小勝，連動「${run.def.links[face.gives]?.name ?? face.gives}」要大勝才拿得到。` : run.face === 'opinion' ? `這場輿論戰沒有贏，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。` : `內海那一段沒有接管任何控制節點，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。`)
   else if (face?.gives && !links.some((l) => l.id === face.gives)) {
     links.push({ id: face.gives, from: n, face: run.face! })
     lines.push(`拿到連動「${run.def.links[face.gives]?.name ?? face.gives}」。`)

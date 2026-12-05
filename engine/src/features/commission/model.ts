@@ -35,7 +35,11 @@ export const OPINION_BRANCH_KINDS: readonly BranchKind[] = ['assault', 'talk', '
 /** 輿論戰的結果連動（保留的鍵）：副本的 links 有寫才給；from_links 也可以指到它們（COMMISSION_TEMPLATES「opinion_setup 的骨架」） */
 export const OPINION_LINKS = ['op_major', 'op_minor', 'op_lost'] as const
 export const OPINION_OUTCOMES = ['major', 'minor', 'draw', 'lost'] as const
-export const LINK_TYPES = ['skip', 'ease', 'open'] as const
+/**
+ * 連動的種類：skip（代勞）、ease（減壓）、open（開路：目標階段多一條借助它的分支）、trouble（麻煩：不利的結果連動，例 op_lost；執行時和 ease 一樣只套 effect，不開分支；
+ * M7-engine-followups-4，import-plan S3）。
+ */
+export const LINK_TYPES = ['skip', 'ease', 'open', 'trouble'] as const
 export const GOAL_KINDS = ['fight', 'reach', 'take', 'check', 'scene'] as const
 /** 內海面的資料（M3-commission-net）：層、蕾絲的顏色、目標的種類 */
 export const NET_LAYERS = ['guest', 'staff', 'control', 'core'] as const
@@ -158,6 +162,8 @@ export interface LinkDef {
   type: (typeof LINK_TYPES)[number]
   name: string
   effect?: LinkEffect
+  /** 大勝才給（M7-engine-followups-4，import-plan S3）：輿論面的 gives 是它時，小勝不給（照平手） */
+  major_only?: true
 }
 
 export interface CommissionEntry extends ContentEntry {
@@ -600,6 +606,7 @@ export function commissionProblems(e: Record<string, unknown>, requireOpinionSet
       if (!isRecord(l)) { p.push(`${at} 要是 { type, name, effect? }`); continue }
       if (!(LINK_TYPES as readonly unknown[]).includes(l.type)) p.push(`${at}.type 只能是 ${LINK_TYPES.join('、')}`)
       if (!isText(l.name)) p.push(`${at}.name 要是給玩家看的名字`)
+      if (l.major_only !== undefined && l.major_only !== true) p.push(`${at}.major_only 只能寫 true（大勝才給）`)
       if (l.effect !== undefined) {
         if (!isRecord(l.effect)) { p.push(`${at}.effect 要是物件`); continue }
         const ef = l.effect
