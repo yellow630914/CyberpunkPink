@@ -21,7 +21,7 @@ from lib import pack  # noqa: E402
 import build_slice_a  # noqa: E402
 import items  # noqa: E402
 
-B_KINDS = tuple(k for k in items.KINDS if k != 'position')  # position 沒有 id、欄位表也不在包的種類裡，只出 partial
+B_KINDS = tuple(k for k in items.KINDS if k != 'position')  # position 的 unlocked_by 引用 night_skill（夜課技能還沒轉）：進包會多 11 條引用錯，先只出 position.json（IMP-15 AE）
 
 
 def read_all(out: str, kinds) -> tuple[dict, dict]:

@@ -263,29 +263,21 @@ REASONS = {
         'legal': '設計書這一列沒有合法欄',
     },
     'part': {
-        'stats': '「屬性」欄是散文，設計書沒有「中文詞 → stats 鍵」的對照；ITEMS 10 與 DATA 7.2 的範例鍵還互相矛盾（range_band／accuracy 對 range_far／pierce）',
-        'weight': '設計書的零件表沒有重量欄（只有代價寫「重量 +1」）',
-        'size': '設計書的零件表沒有大小欄',
-        'state': '設計書的零件表沒有狀態（new／used／doujin／living）欄',
-        'cells': '份量欄有 0.5、1.5，欄位表 cells 要整數',
+        'cells': '設計書這一列沒有份量欄（12 節「獨特的設計圖」的型表只有「型的內容」）',
         'price': '設計書這一列沒有可以讀的價',
         'legal': '設計書這一列沒有合法欄',
         'grade': '設計書這一列沒有級欄',
-        'type': '設計書這一列沒有零件類型',
+        'type': '12 節型表的「型」（手槍、智慧手槍、機甲的武裝掛點、醫療器材、甲板）不是零件類型，引擎的 part.type 沒有對應的 id',
         'material': '設計書這一列沒有材質欄',
         'brand': '牌子不在 ITEMS 1.2 的牌子表裡',
     },
     'blueprint': {
         'desc': '設計圖表沒有說明文字的欄（「基礎」「另外」「備註」是效果與數值，不是 desc）',
-        'weight': '武器設計圖表沒有重量欄；護甲只在「另外」裡寫「重量 N」',
-        'size': '護甲與服裝設計圖表沒有大小欄（武器有）',
-        'invasiveness': '設計圖表沒有侵入度欄（CYBERWARE 2.x 的部位表是另一份）',
-        'covers': '「欄位」欄的寫法對不上穿著格 id',
+        'covers': '「欄位」欄寫「A或B」「任何欄位」或「通用飾品（展開時佔…）」，covers 要明確的穿著格，不猜',
         'weight_class': '「另外」欄沒有以輕／中／重開頭',
         'armor': '「護甲」欄不是 0 或 1',
-        'carry': '設計圖表沒有主武器／副武器／近戰（carry）欄',
-        'class': '設計圖沒有對到 weapon_class',
-        'slot': '部位的寫法對不上 CYBERWARE 2.2 的部位 id',
+        'class': '武器設計圖所在的分類（能量武器、無人機）沒有對到 weapon_class（引擎的武器類沒有這兩類）',
+        'slot': '部位寫「軀幹／腿」「頸後」「口腔」或表上沒有部位欄，不是單一個 CYBERWARE 部位 id',
         'sink_cost': '沉溺欄不是數字',
         'price': '設計書這一列沒有可以讀的價',
         'legal': '設計書這一列沒有合法欄',
@@ -694,6 +686,17 @@ def do_item(c: Ctx, row: Row) -> None:
 
 # ---- 構裝與駭入程式 ----
 
+def admin_for_grade(adm: dict, i: int) -> dict:
+    """11.5 的管理動作：陣列是一級一格、照該列級欄的順序（第 i 格是這一筆）；單一值每一級都一樣。IMP-15（AA7）。"""
+    out: dict = {}
+    for act, vals in adm.items():
+        if not isinstance(vals, dict):
+            out[act] = vals
+            continue
+        out[act] = {k: (v[i] if isinstance(v, list) and i < len(v) else v) for k, v in vals.items()}
+    return out
+
+
 def do_construct(c: Ctx, row: Row) -> None:
     sec = sec_no(row.h3)
     sid = id_of(row.get('id'))
@@ -770,6 +773,11 @@ def do_construct(c: Ctx, row: Row) -> None:
             e['_raw']['效果'] = txt(row.get('效果'))
         elif cls == 'hack':
             e['_raw']['效果'] = txt(row.get('效果'))
+            adm, ok = json_cell(row.get('管理動作')) if '管理動作' in row.by else (None, True)
+            if not ok or (adm is not None and not isinstance(adm, dict)):
+                c.u('construct', ids[i], 'field-mismatch', row.line, txt(row.get('管理動作')), '管理動作欄不是 JSON 物件，admin 不寫')
+            elif adm:
+                e['admin'] = admin_for_grade(adm, i)
         else:   # body
             dv = per_grade(row.get('耐久'), n, num)
             if dv and dv[i] is not None:
@@ -853,7 +861,28 @@ def do_skin(c: Ctx, row: Row) -> None:
 QH_CLASS = {'裝置': 'device', '義體': 'cyberware', '神經': 'neural', '控制': 'control', '支援': 'support'}
 
 
+def json_cell(cell: str):
+    """儲存格裡反引號包起來的 JSON（`{"marked":false}`、`[{"op":…}]`）；「—」或空回 (None, True)；壞的回 (None, False)。"""
+    t = txt(cell).strip()
+    if not t or t in ('—', '-'):
+        return None, True
+    t = t.strip('`').strip()
+    try:
+        return json.loads(t), True
+    except ValueError:
+        return None, False
+
+
+def collapse(vals: list):
+    """逐級的值全部一樣就寫單一值（M7-engine-followups-4 第 8 項）；有 None 的原樣回傳 None（呼叫端要判斷）。"""
+    if vals and all(v is not None for v in vals) and all(v == vals[0] for v in vals):
+        return vals[0]
+    return vals
+
+
 def do_quickhack(c: Ctx, row: Row) -> None:
+    """快駭（ITEMS 11.9）。對象→target、需要→needs、效果碼→do、各級蓋掉→by_grade（欄值是反引號包的 JSON，原樣收）；
+    legal、price 照「／」逐級寫成和 grades 一樣長的陣列（一級一個值都一樣的寫單一值）。IMP-15（AA1）。"""
     sid = id_of(row.get('id'))
     cls_word = re.sub(r'（.*$', '', txt(row.h4.text if row.h4 else ''))
     cls = QH_CLASS.get(cls_word)
@@ -880,14 +909,30 @@ def do_quickhack(c: Ctx, row: Row) -> None:
         e['brand'] = b
     if row.get('效果'):
         e['desc'] = txt(row.get('效果'))
+    tg = txt(row.get('對象')).strip('`').strip()
+    if tg:
+        e['target'] = tg
+    for col, field, want in (('需要', 'needs', dict), ('效果碼', 'do', list), ('各級蓋掉', 'by_grade', dict)):
+        if col not in row.by:
+            continue
+        v, ok = json_cell(row.get(col))
+        if not ok or (v is not None and not isinstance(v, want)):
+            c.u('quickhack', sid, 'field-mismatch', row.line, txt(row.get(col)), f'「{col}」欄不是 JSON {"陣列" if want is list else "物件"}，{field} 不寫')
+        elif v is not None:
+            e[field] = v
     n = len(gs) if gs else 1
-    leg = per_grade(row.get('合法'), n, lambda x: MAP['legal'].get(x.strip())) if row.get('合法') else None
-    pr = per_grade(row.get('價'), n, price_of) if row.get('價') else None
-    if leg:
-        e['_raw']['legal_by_grade'] = leg
-    if pr:
-        e['_raw']['price_by_grade'] = pr
-    e['_miss']['legal_price'] = '欄位表的 legal、price 是單一值，DATA 7.5 的樣本與 ITEMS 11.9 的表是一級一個值的陣列（兩邊矛盾，交架構師）；轉換器放在 _raw'
+    if row.get('合法'):
+        leg = per_grade(row.get('合法'), n, lambda x: MAP['legal'].get(re.split(r'[，,（(]', x)[0].strip()))
+        if leg and all(leg):
+            e['legal'] = collapse(leg)
+        else:
+            c.u('quickhack', sid, 'field-mismatch', row.line, txt(row.get('合法')), '合法的詞認不得或個數對不上級數，legal 不寫')
+    if row.get('價'):
+        pr = per_grade(row.get('價'), n, price_of)
+        if pr and all(v is not None for v in pr):
+            e['price'] = collapse(pr)
+        else:
+            c.u('quickhack', sid, 'field-mismatch', row.line, txt(row.get('價')), '價的個數對不上級數或不是數字，price 不寫')
     c.add('quickhack', e, row)
 
 
@@ -1026,15 +1071,23 @@ def do_mech_weapon(c: Ctx, row: Row) -> None:
     if gs and len(gs) == 1:
         e['grade'] = gs[0]
     dtxt = txt(row.get('傷害'))
-    m = re.match(r'^(\d+)d6\s*(物理|熱能|電磁|神經|快感)$', dtxt)
-    m2 = re.match(r'^(\d+)d6（距離 (\d+)[～~](\d+)）／(\d+)d6（(\d+) 以上）$', dtxt)
+    TW = '物理|熱能|電磁|神經|快感'
+    m = re.match(rf'^(\d+)d6\s*({TW})$', dtxt)
+    m2 = re.match(rf'^(\d+)d6(?:\s*({TW}))?（距離 (\d+)[～~](\d+)）／(\d+)d6(?:\s*({TW}))?（(\d+) 以上）$', dtxt)
     if m:
         e['dice'], e['type'] = int(m.group(1)), TYPE_WORDS[m.group(2)]
     elif m2:
         e['dice'] = int(m2.group(1))
-        e['far'] = {'beyond': int(m2.group(3)), 'dice': int(m2.group(4))}
-        e['_miss']['type'] = '傷害欄只寫「距離 1～2／3 以上」兩段骰，沒寫傷害類型；欄位表 type 必填，不猜'
-        c.u('mech_weapon', sid, 'missing-in-doc', row.line, dtxt, '傷害欄沒寫傷害類型（欄位表必填），這一筆進 partial；far.beyond 取第一段距離的上限 2（「3 以上」）')
+        e['far'] = {'beyond': int(m2.group(4)), 'dice': int(m2.group(5))}
+        t1, t2 = m2.group(2), m2.group(6)
+        if t1 and t2 and t1 != t2:
+            e['_miss']['type'] = f'傷害兩段的類型不同（{t1}、{t2}），欄位表只有一個 type，不猜'
+            c.u('mech_weapon', sid, 'ambiguous', row.line, dtxt, '傷害兩段寫了不同的傷害類型，type 不寫，這一筆進 partial')
+        elif t1 or t2:
+            e['type'] = TYPE_WORDS[t1 or t2]
+        else:
+            e['_miss']['type'] = '傷害欄只寫「距離 1～2／3 以上」兩段骰，沒寫傷害類型；欄位表 type 必填，不猜'
+            c.u('mech_weapon', sid, 'missing-in-doc', row.line, dtxt, '傷害欄沒寫傷害類型（欄位表必填），這一筆進 partial')
     r = rng_of(row.get('距離'))
     if r:
         e['range'] = r
@@ -1118,6 +1171,63 @@ def do_vehicle(c: Ctx, row: Row) -> None:
         c.add('vehicle', e, row)
 
 
+def signed(cell: str):
+    """'+4'、'×0.8'、'—' → 數字或 None。"""
+    t = txt(cell).replace('×', '').replace('＋', '+').replace('−', '-')
+    m = re.fullmatch(r'\+?(-?\d+(?:\.\d+)?)', t)
+    if not m:
+        return None
+    v = float(m.group(1))
+    return int(v) if v == int(v) else v
+
+
+def do_vehicle_mod(c: Ctx, row: Row) -> None:
+    """14.3 改裝一覽：一趟（×0.8）→ effect.trip_mult、後車廂（+4）→ cargo_add、掩體耐久（+10）→ cover_add、
+    限定的類（機車、汽車、浮空車；「不限」不寫）→ classes、說明 → desc。IMP-15（AA6）。"""
+    sid = id_of(row.get('id'))
+    e: dict = {'id': sid, 'name': txt(row.get('名字')), '_raw': {}, '_miss': {}}
+    p = price_of(row.get('價'))
+    if p is not None:
+        e['price'] = p
+    eff = {}
+    for col, key in (('一趟', 'trip_mult'), ('後車廂', 'cargo_add'), ('掩體耐久', 'cover_add')):
+        v = signed(row.get(col))
+        if v is not None:
+            eff[key] = v
+        elif txt(row.get(col)) not in ('—', '-', ''):
+            c.u('vehicle_mod', sid, 'field-mismatch', row.line, txt(row.get(col)), f'「{col}」讀不出數字，{key} 不寫')
+    if eff:
+        e['effect'] = eff
+    cl = txt(row.get('限定的類'))
+    if cl and cl != '不限':
+        words = [w.strip() for w in re.split(r'[、，,]', cl) if w.strip()]
+        ids = [MAP['vehicle_class'].get(w) for w in words]
+        if all(ids):
+            e['classes'] = ids
+        else:
+            c.u('vehicle_mod', sid, 'dict-miss', row.line, cl, '限定的類有詞不是 機車、汽車、浮空車，classes 不寫')
+    if txt(row.get('說明')):
+        e['desc'] = txt(row.get('說明'))
+    c.add('vehicle_mod', e, row)
+
+
+def do_vehicle_shop(c: Ctx, row: Row) -> None:
+    """14.3 車店：「賣什麼」格裡反引號的 id；vh_ 開頭的進 sells、vm_ 開頭的進 mods（括號裡的說明不看）。id 就是設施種類的 id。IMP-15（AA6）。"""
+    sid = id_of(row.get('id'))
+    e: dict = {'id': sid, 'name': txt(row.get('名字')), '_raw': {}, '_miss': {}}
+    ids = re.findall(r'`([a-z0-9_]+)`', txt_raw(row.get('賣什麼')))
+    sells = [i for i in ids if i.startswith('vh_')]
+    mods = [i for i in ids if i.startswith('vm_')]
+    other = [i for i in ids if i not in sells and i not in mods]
+    if other:
+        c.u('vehicle_shop', sid, 'dict-miss', row.line, '、'.join(other), '賣什麼的 id 不是 vh_ 或 vm_ 開頭，不寫')
+    if sells:
+        e['sells'] = sells
+    if mods:
+        e['mods'] = mods
+    c.add('vehicle_shop', e, row)
+
+
 # ---- 主流程 ----
 
 def classify(row: Row) -> str | None:
@@ -1166,6 +1276,10 @@ def classify(row: Row) -> str | None:
             return 'mech_frame'
         if h3n == '14.3' and hdr[0] == '名字' and '座位' in hdr:
             return 'vehicle'
+        if h3n == '14.3' and hdr[0] == '名字' and '一趟' in hdr and '限定的類' in hdr:
+            return 'vehicle_mod'
+        if h3n == '14.3' and hdr[0] == '名字' and '賣什麼' in hdr:
+            return 'vehicle_shop'
         if h3n == '14.4':
             return 'mech_weapon'
     return None
@@ -1247,10 +1361,14 @@ def convert(doc_path: str | None = None) -> Ctx:
             do_mech_weapon(c, row)
         elif k == 'vehicle':
             do_vehicle(c, row)
+        elif k == 'vehicle_mod':
+            do_vehicle_mod(c, row)
+        elif k == 'vehicle_shop':
+            do_vehicle_shop(c, row)
         elif k == 'unknown':
             c.skipped[f'{row.line}:{sid}'] = {'reason': '12、13 節的 id 前綴不是 part_、cyb_、wpn_、arm_、cs_', 'section': row.section, 'line': row.line, 'name': txt(row.get('名字', '名稱'))}
     skipped_no_id(c)
-    position_partial(c)
+    position_rows(c)
     return c
 
 
@@ -1260,9 +1378,6 @@ def skipped_no_id(c: Ctx) -> None:
         ('7.1 成套的穿搭', '風格、衣服（剪裁）…', 'id', '成套的穿搭表是組合說明，沒有 id 欄'),
         ('7.3 九、服裝道具 一夜限定的十四款', '風格、款、牌子、價、外觀', 'id', '一夜限定款沒有 id 欄'),
         ('11.7 專屬構裝', '路數、名字、做什麼', 'id', '專屬構裝（class unique）沒有 id 欄；DATA 7.3 只說 id 或 series 是 cockpit'),
-        ('14.3 載具改裝（vehicle_mod）', '渦輪加壓、大型貨架、加大後車廂、加厚裝甲板', 'id', '改裝只在 14.3 的散文裡（名字與價錢，標「暫定」），沒有 id'),
-        ('14.3 修車廠（vehicle_shop）', 'gas_garage、used_car_lot、vehicle_mod_shop', 'rows', '車店只在 14.3 的散文裡，沒有逐款的表'),
-        ('14.3 二手車行的三筆', 'vh_<款>_used', 'derived', '14.3 只給了一條機械的算法（級 1、價 × 0.6、trip_min +2、cover_hp −5），沒有逐筆的數字，不轉'),
         ('quirk', '殘響、怪癖、瑕疵、併發症', 'source', 'ITEMS 沒有怪癖表；CRAFTING 4、CYBERWARE 5 只有散文，沒有 id'),
     ]
     for sec, what, why, reason in notes:
@@ -1272,9 +1387,85 @@ def skipped_no_id(c: Ctx) -> None:
 # ---- 體位（NIGHT_LESSONS 體位一覽）----
 
 ROLE_ID = {'A': 'a', 'B': 'b', 'C': 'c', 'D': 'd'}
+# 部位 id：NIGHT_LESSONS 體位一覽下面「部位 id」那一條（口 mouth、左手 hand_l、右手 hand_r、胸 chest、前 front、後 back、腿足 legs、加裝 addon）；
+# 表上寫「手」是兩手都可以（hand_l、hand_r 各一條連接）。
+PART_ID = {'口': ['mouth'], '手': ['hand_l', 'hand_r'], '左手': ['hand_l'], '右手': ['hand_r'], '胸': ['chest'], '前': ['front'], '後': ['back'],
+           '腿足': ['legs'], '加裝': ['addon'], '尾': ['tail'], '觸手': ['tentacle_1']}
+DEFAULT_DRIFT = 3   # 體位一覽開頭：上位每回合主動權 +3（另寫的除外）
 
 
-def position_partial(c: Ctx, doc_path: str | None = None) -> None:
+def parse_links(cell: str):
+    """「連接」欄 → (links, bad)。每條以「；」分開：<來源> <↔或→> <目的>。
+    來源：「A 前」「A 手、C 手」「A 手、口、前」（後面的部位沿用前一個的位置）；目的：「B 胸、前」「C 或 D 的前、加裝」。
+    ↔＝哪一邊都可以先建立：兩個方向各寫一條；→＝只有左邊的人建立得了：一條（引擎的 links 沒有方向欄，方向就是 from→to）。
+    「手」展開成 hand_l、hand_r；來源的每個部位對目的的每個部位各一條。括號裡的註解不看。"""
+    links, bad = [], []
+
+    def add(a, b):
+        l = {'from': a, 'to': b}
+        if l not in links:
+            links.append(l)
+
+    for cl in re.split(r'；', txt(cell)):
+        cl = re.sub(r'（[^）]*）', '', cl).strip()
+        if not cl:
+            continue
+        m = re.match(r'^(.+?)\s*(↔|→)\s*(.+)$', cl)
+        if not m:
+            bad.append(cl)
+            continue
+        left, arrow, right = m.groups()
+        srcs, last = [], None
+        okl = True
+        for tok in [x.strip() for x in left.split('、') if x.strip()]:
+            mm = re.match(r'^([A-D])\s*(\S+)$', tok)
+            if mm:
+                last = mm.group(1)
+                part = mm.group(2)
+            elif last and tok in PART_ID:
+                part = tok
+            else:
+                okl = False
+                break
+            if part not in PART_ID:
+                okl = False
+                break
+            srcs += [(ROLE_ID[last], pid) for pid in PART_ID[part]]
+        dsts, okr = [], True
+        mm = re.match(r'^((?:[A-D]\s*或\s*)+[A-D])\s*的\s*(.+)$', right)
+        if mm:   # 「C 或 D 的前、加裝」
+            roles = [ROLE_ID[x] for x in re.findall(r'[A-D]', mm.group(1))]
+            parts = [x.strip() for x in mm.group(2).split('、') if x.strip()]
+            okr = all(x in PART_ID for x in parts)
+            dsts = [(r, pid) for r in roles for x in parts for pid in PART_ID.get(x, [])]
+        else:    # 「B 胸、前」「A 前、C 前」：後面的部位沿用前一個的位置
+            last = None
+            for tok in [x.strip() for x in right.split('、') if x.strip()]:
+                m3 = re.match(r'^([A-D])\s*(\S+)$', tok)
+                if m3:
+                    last, part = m3.group(1), m3.group(2)
+                elif last:
+                    part = tok
+                else:
+                    okr = False
+                    break
+                if part not in PART_ID:
+                    okr = False
+                    break
+                dsts += [(ROLE_ID[last], pid) for pid in PART_ID[part]]
+        if not okl or not okr or not dsts:
+            bad.append(cl)
+            continue
+        for sa in srcs:
+            for da in dsts:
+                add(list(sa), list(da))
+                if arrow == '↔':
+                    add(list(da), list(sa))
+    return links, bad
+
+
+def position_rows(c: Ctx, doc_path: str | None = None) -> None:
+    """體位一覽 → position。表頭有 id 欄、解鎖的技能 id（DOC-slice-b 補的）；沒有 id 欄的舊表頭整張略過（記進 skipped）。"""
     path = doc_path or os.path.join(ROOT, LESSONS)
     if not os.path.exists(path):
         return
@@ -1284,38 +1475,80 @@ def position_partial(c: Ctx, doc_path: str | None = None) -> None:
     if sec is None:
         return
     for t in md.tables(doc, sec.line, sec.end, hs):
-        if t.header[:3] != ['體位', '開放的技能', '人數']:
+        if not t.header or t.header[0] != '體位' or '人數' not in t.header:
+            continue
+        if 'id' not in t.header:
+            c.skipped['note:體位一覽'] = {'reason': '體位一覽沒有 id 欄', 'section': '體位一覽', 'line': t.line, 'name': '體位'}
             continue
         for r in t.rows:
             if not r.ok:
                 continue
             name = txt(r.by['體位'])
+            pid = id_of(r.by.get('id', ''))
             people = num(r.by['人數'])
+            e: dict = {'id': pid, 'name': name, 'people': people, '_raw': {}, '_miss': {}}
             roles = []
             for letter in 'ABCD'[:people or 0]:
                 roles.append({'id': ROLE_ID[letter], 'upper': upper_of(r.by['位置與上位'], letter)})
+            e['roles'] = roles
+            links, bad = parse_links(r.by.get('可以建立的連接', ''))
+            if links and not bad:
+                e['links'] = links
+            else:
+                e['_raw']['可以建立的連接'] = txt(r.by.get('可以建立的連接'))
+            if bad:
+                c.u('position', pid, 'field-mismatch', r.line, '；'.join(bad), '連接的寫法讀不了（來源、箭頭、目的、部位詞），整個 links 不寫')
             mult = {}
-            for m in re.finditer(r'([A-D]) ([\d.]+)', r.by['感載倍率']):
+            mt = txt(r.by['感載倍率'])
+            for m in re.finditer(r'(?<![A-D])([A-D]) (\d+(?:\.\d+)?)(?![\d.])(?!\s*每)', mt):
                 mult[ROLE_ID[m.group(1)]] = float(m.group(2))
-            tag = txt(r.by['標籤'])
-            e: dict = {'name': name, 'people': people, 'roles': roles, 'mult': mult}
+            extra = re.search(r'；(.+)$', mt)
+            e['mult'] = mult
+            if extra:
+                c.u('position', pid, 'field-mismatch', r.line, extra.group(1), '感載倍率欄的額外說明，欄位表沒有對應的欄，不寫')
+            # 主動權：上位每回合 +3，括號裡另寫的（每回合 +5、+2）照寫；沒有上位的不寫
+            up = [x['id'] for x in roles if x['upper']]
+            pos_txt = txt(r.by['位置與上位'])
+            drift = {}
+            for letter in 'ABCD'[:people or 0]:
+                if ROLE_ID[letter] in up:
+                    m = re.search(rf'{letter}[^；。]*?（[^）]*每回合 \+(\d+)', pos_txt)
+                    drift[ROLE_ID[letter]] = int(m.group(1)) if m else DEFAULT_DRIFT
+            if drift:
+                if people == 2 and len(drift) == 1:
+                    e['initiative_drift'] = next(iter(drift.values()))
+                else:
+                    e['drift'] = drift
+            tag = txt(r.by.get('標籤', ''))
             if tag not in ('—', ''):
                 e['tag'] = tag
-            e['_raw'] = {'開放的技能': txt(r.by['開放的技能']), '位置與上位': txt(r.by['位置與上位']), '可以建立的連接': txt(r.by['可以建立的連接']),
-                         '感載倍率': txt(r.by['感載倍率'])}
-            e['_state'] = {k: REASONS['position'][k] for k in ('id', 'links', 'unlocked_by')}
+            ub = txt(r.by.get('解鎖的技能 id', '')).strip('`').strip()
+            if ub == 'null':
+                e['unlocked_by'] = None
+            elif ub:
+                e['unlocked_by'] = ub
+            e['_raw'].update({'開放的技能': txt(r.by['開放的技能']), '位置與上位': pos_txt})
             c.out['position'].append(e)
-            c.src['position'][name] = {'doc': LESSONS, 'section': '體位一覽', 'line': r.line}
+            c.src['position'][pid] = {'doc': LESSONS, 'section': '體位一覽', 'line': r.line}
 
 
 def upper_of(cell: str, letter: str) -> bool:
     t = txt(cell)
     for m in re.finditer(rf'{letter}[^；，。]*?（([^）]*)）', t):
+        who = re.search(r'([A-D]) 是上位', m.group(1))
+        if who:   # 「A 身上（B 是上位）」：括號說的是 B
+            if who.group(1) == letter:
+                return True
+            continue
         if '上位' in m.group(1):
             return True
     if re.search(rf'B 是上位', t) and letter == 'B':
         return True
     if re.search(rf'{letter} 在[^，；。]*?（上位', t):
+        return True
+    # 「A 在前、C 在後，兩個人對 B 都是上位」：句尾說兩個人對誰都是上位
+    m = re.search(r'([A-D]) 在[^，；。]*、([A-D]) 在[^，；。]*，兩個人對 ([A-D]) 都是上位', t)
+    if m and letter in (m.group(1), m.group(2)):
         return True
     return False
 
@@ -1324,9 +1557,6 @@ def upper_of(cell: str, letter: str) -> bool:
 
 def finish(c: Ctx, kind: str) -> dict:
     """依欄位表分成：進包、partial（必填缺）、rejected（其他欄位表錯誤）。回報表。"""
-    if kind in ('position',):
-        return {'ok': [], 'src': {}, 'partial': c.out[kind], 'rejected': {e['name']: {'kind': 'partial', 'problems': [{'path': k, 'msg': v} for k, v in e['_state'].items()]} for e in c.out[kind]},
-                'psrc': c.src[kind]}
     table = schema.load_schema(kind)
     ok, partial, rejected = [], [], {}
     for e in c.out[kind]:
@@ -1341,7 +1571,7 @@ def finish(c: Ctx, kind: str) -> dict:
             f = field_of(p['path'])
             state[f] = miss.get(f) or REASONS.get(kind, {}).get(f) or DEFAULT_REASON
         for f, why in miss.items():
-            if f not in state and f in ('legal_price', 'category'):
+            if f not in state and f in ('category',):
                 state[f] = why
             elif f in ('require', 'optional', 'archetype', 'grade', 'legal') and f not in state:
                 state[f] = why
@@ -1363,8 +1593,6 @@ def finish(c: Ctx, kind: str) -> dict:
 
 def doc_ids_of(kind: str, root: str = ROOT) -> dict:
     c = convert(os.path.join(root, DOC))
-    if kind == 'position':
-        return {e['name']: {'line': c.src['position'][e['name']]['line'], 'title': e['name']} for e in c.out['position']}
     return {e['id']: {'line': c.src[kind][e['id']]['line'], 'title': e.get('name', '')} for e in c.out[kind]}
 
 
