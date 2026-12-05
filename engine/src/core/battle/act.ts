@@ -5,6 +5,7 @@ import type { BattleInput, BattleTarget, BattleUnit } from '../types'
 import { poolShort, wielded } from './field'
 import type { BattleActionDef } from './registry'
 import { actionCost, actionTags, flashBlock, hullBlock } from './registry'
+import { STATUS_BREAK_ATTACK } from './rules'
 import type { BattleRun } from './run'
 
 /** 這一步做不成：原因一條一條列（給玩家看的句子）。狀態不變。 */
@@ -42,9 +43,13 @@ export function performAction(run: BattleRun, unit: BattleUnit, def: BattleActio
   // 行動開始時手上那一把（換武器會把它換掉；掛點要的是「這一步用的那一把」）
   const weapon = wielded(unit)
   run.spend(unit, cost)
+  // 行動開始之前就帶著的狀態：做完之後 breaks_on 對到這個行動的標籤的結束（M7-DD7；這個行動自己給的不算）
+  const carried = new Set(unit.statuses)
   // 行動本身與做完的掛點都帶著行動的標籤（這一下讓誰過載時，overload 的 tags 就是它們；M7-skill-keys K13）
   run.withActing(unit, tags, () => {
     def.run(run, unit, target, input)
     run.k.battle.emit('action.done', { run, unit, action: def.id, tags, target, input, cost, base, ...(weapon ? { weapon } : {}) })
   })
+  // 「打出一擊」（STATUS_BREAK_ATTACK）在攻擊結算時就處理了：這裡只對行動的標籤
+  if (!unit.out && !run.over) run.breakStatuses(unit, tags.filter((t) => t !== STATUS_BREAK_ATTACK), carried)
 }

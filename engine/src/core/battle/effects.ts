@@ -23,6 +23,11 @@ import type { AttackResult, BattleRun } from './run'
  */
 export const EFFECT_WHO = ['target', 'self', 'allies', 'others', 'adjacent', 'near', 'foes', 'foes_bridged', 'foe_overlays', 'foe_overlay', 'slot', 'area', 'attacker', 'victim'] as const
 export type EffectWho = (typeof EFFECT_WHO)[number]
+/**
+ * 範圍的 who（M7-DD7）：落點是「一群」或「一塊地方」的那幾種。這幾種的每個落點 ctx.area 是 true（打的 op 帶上 AREA_TAG，護衛不轉）；
+ * 也不經過目標規則（潛行的人照樣被打到）。target、self、slot（照格子）、foe_overlay、attacker、victim、pick:<鍵> 都不是
+ */
+export const EFFECT_AREA_WHO: readonly EffectWho[] = ['allies', 'others', 'adjacent', 'near', 'foes', 'foes_bridged', 'foe_overlays', 'area']
 /** 這一筆要不要做（看 ctx.last 與回合數）。 */
 export const EFFECT_IF = ['hit', 'miss', 'crit', 'downed', 'overloaded', 'ok', 'fail', 'first_round', 'not_first_round'] as const
 export type EffectIf = (typeof EFFECT_IF)[number]
@@ -183,7 +188,8 @@ function resolveWho(run: BattleRun, who: string, base: Omit<BattleEffectCtx, 'un
   switch (who) {
     case 'target':
       if (!target) return [{}]
-      if ('unit' in target) return [{ unit: run.unit(target.unit) }]
+      // 前面一擊被護衛擋下（M7-DD7；last.swap）：指到原本那個人的，改落在替他挨打的人身上
+      if ('unit' in target) return [{ unit: run.unit(base.last.swap?.from === target.unit && b.units[base.last.swap.to] ? base.last.swap.to : target.unit) }]
       if ('overlay' in target) {
         const overlay = b.overlays.find((x) => x.id === target.overlay)
         return [overlay ? { overlay } : {}]
@@ -283,10 +289,12 @@ export function runEffects(run: BattleRun, list: readonly Record<string, unknown
     const c = ifProblem(e.if)
     if (c) throw new Error(`效果 ${op}：${c}`)
     if (!holds(e.if as string | undefined, last, run.battle.round)) continue
-    for (const landing of resolveWho(run, typeof e.who === 'string' ? e.who : 'target', base)) {
+    const who = typeof e.who === 'string' ? e.who : 'target'
+    const area = (EFFECT_AREA_WHO as readonly string[]).includes(who)
+    for (const landing of resolveWho(run, who, base)) {
       // 掛著的東西可能被前面幾次擊落：已經擊落的不再做
       if (landing.overlay?.down) continue
-      def.fn({ ...base, ...landing }, e)
+      def.fn({ ...base, ...landing, ...(area ? { area: true as const } : {}) }, e)
     }
     // stop 是「這一筆做完之後」的事：這一筆落在好幾個人身上時，每個落點都做完才停（不是第一個沒過就停）
     if (last.stop) return last
@@ -299,7 +307,9 @@ export function runEffects(run: BattleRun, list: readonly Record<string, unknown
  * 沒有發生的一擊（aborted：卡彈、被取消、攻擊的人在反應裡倒下、目標已經不在）既沒有命中也沒有失手：
  * hit、crit、downed 留 undefined（`if: miss` 不成立，`if: hit` 也不成立），dealt 是 0，另外標 last.aborted；上一筆留下的結果一併清掉。
  */
-export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' | 'crit' | 'downed' | 'dealt' | 'aborted'>): void {
+export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' | 'crit' | 'downed' | 'dealt' | 'aborted' | 'guard'>): void {
+  // 被護衛擋下的一擊（M7-DD7）：記下換了誰，同一串後面 who: target 的效果改落在挨打的人身上
+  if (r.guard) last.swap = { ...r.guard }
   if (r.aborted) {
     delete last.hit
     delete last.crit

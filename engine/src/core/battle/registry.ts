@@ -558,6 +558,11 @@ export interface BattleEffectLast {
   stop?: boolean
   /** 上一擊沒有發生（卡彈、被取消、攻擊的人在反應裡倒下、目標已經不在）；noteAttack 寫 */
   aborted?: boolean
+  /**
+   * 這一串裡有一擊被護衛擋下（M7-DD7；noteAttack 寫 AttackResult.guard）：from 是原本的目標，to 是替他挨打的人。
+   * 之後 who: target 指到 from 的效果改落在 to 身上（挨打的人吃下整個技能）
+   */
+  swap?: { from: string; to: string }
 }
 export interface BattleEffectCtx {
   run: BattleRun
@@ -579,6 +584,11 @@ export interface BattleEffectCtx {
   /** 反應裡：正在攻擊的人、被打的人（who: attacker、victim 看這兩個） */
   attacker?: BattleUnit
   victim?: BattleUnit
+  /**
+   * 這一筆是範圍的（M7-DD7）：who 落在好幾個人身上的那幾種（EFFECT_AREA_WHO：foes、area、allies……）。
+   * 打的 op（attack、strike）帶上 AREA_TAG：範圍的一擊不被護衛改打
+   */
+  area?: true
 }
 /** run.effects 收的：ctx 裡呼叫的人給的那幾樣（run、unit、overlay 由核心補）。 */
 export interface BattleEffectInput {
