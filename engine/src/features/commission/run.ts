@@ -14,7 +14,7 @@ import { netTeam, settleAux } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
 import type { BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Rank, Run, RunPick, RouteEntry } from './model'
 import {
-  ACTIVITY, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, faceOf, gradeOf,
+  ACTIVITY, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, OPINION_LINKS, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, faceOf, gradeOf,
   isLast, netFx, normalSetup, opinionFaceRules, opinionSetupRequired, readRun, runChange, stageName, stagesOf,
 } from './model'
 
@@ -657,13 +657,13 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
   changes.push(runChange(next))
   // 里程碑那一拍（資料慣例，0020 第十三節）：媒體記這一個階段的那一則、副本直播算亮點；record 是這個階段的資料寫的紀錄類型與涉及的人
   // M7-engine-G BL1（直播目標用；dev/adr/0052 第一節）：last 是不是決定性的一步、gained 這一段拿到的連動、fought 這一段（現實面）有沒有打贏過一場、
-  // goal 這一段目標的寫法、alert 這一段收尾時的警戒
+  // goal 這一段目標的寫法、alert 這一段收尾時的警戒。gained 不含輿論戰結果的三個保留鍵（op_major……；opinion_result 已經數了）與麻煩類（trouble）的連動
   const beat: ReportDraft['timeline'][number] = {
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), tag: 'commission.milestone', text: `${stageName(run.def, n)}完成。`,
     data: {
       id: run.def.id, stage: n, face: run.face, faction: run.def.target_faction, grade: gradeOf(run.def.grade),
       ...(isRecord(face?.record) ? { record: clone(face.record) } : {}),
-      last, gained: links.filter((l) => l.from === n).map((l) => l.id), fought: run.won === true,
+      last, gained: links.filter((l) => l.from === n && !(OPINION_LINKS as readonly string[]).includes(l.id) && run.def.links[l.id]?.type !== 'trouble').map((l) => l.id), fought: run.won === true,
       ...(face?.goal ? { goal: face.goal.kind } : {}), alert,
     },
   }

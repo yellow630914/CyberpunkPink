@@ -12,6 +12,8 @@ import type { BattleMode, BattleNumbers, ModKind } from './rules'
 import { FLASH } from './rules'
 import type { BattleRun } from './run'
 import type { UnitRef } from './units'
+import type { BattleToken, BattleTokenSource } from './tokens'
+import type { ContentRegistry } from '../content/registry'
 
 /** 行動圓環的哪一圈（COMBAT_SYSTEM 第 10 節）：中心是技能，內環攻擊，中環補充與切換，外環戰術；system 是圓環外面那一列（結束回合、脫離、投降）。 */
 export type BattleActionGroup = 'attack' | 'supply' | 'tactic' | 'skill' | 'system'
@@ -629,6 +631,7 @@ export class BattleRegistry {
   private effects = new Map<string, BattleEffectDef>()
   private benches: Array<{ owner: string; fn: BenchSource }> = []
   private secrets = new Map<string, { owner: string; fn: BattleSecret }>()
+  private tokenSources = new Map<string, { owner: string; def: BattleTokenSource }>()
 
   constructor(private probe: Probe) {}
 
@@ -751,6 +754,31 @@ export class BattleRegistry {
     if (old) throw new Error(`戰鬥畫面藏資料的鍵重複登記：${key}（已經由 ${old.owner} 登記）`)
     this.secrets.set(key, { owner, fn })
     this.reg('battle.secrets', key, owner)
+  }
+
+  /**
+   * 代幣的來源（M7-DD4，dev/adr/0051 第一節；tokens.ts）：單位身上「一段時間的東西」的一種（核心的戰鬥狀態是 STATUS_TOKENS，createKernel 登記；
+   * 技能的 buff 由 abilities 登記 'buff'）。驅散、偷取、反轉、條件「帶著某一類」都經過這裡，功能之間不必互相 import。id 重複丟錯。
+   */
+  tokens(id: string, owner: string, def: BattleTokenSource): void {
+    const old = this.tokenSources.get(id)
+    if (old) throw new Error(`代幣的來源重複登記：${id}（已經由 ${old.owner} 登記）`)
+    this.tokenSources.set(id, { owner, def })
+    this.reg('battle.tokens', id, owner)
+  }
+
+  /** 這個人身上的每一個代幣：照登記的順序（核心的戰鬥狀態最先），每個來源照身上的順序。 */
+  tokensOf(content: ContentRegistry, unit: BattleUnit): BattleToken[] {
+    return [...this.tokenSources.values()].flatMap(({ def }) => def.list(content, unit))
+  }
+
+  getTokenSource(id: string): BattleTokenSource | undefined {
+    return this.tokenSources.get(id)?.def
+  }
+
+  /** 已經登記的代幣來源的 id（照登記的順序）。 */
+  tokenSourceIds(): string[] {
+    return [...this.tokenSources.keys()]
   }
 
   /** 照登記的把一份 ext 藏過（回新的物件；不動傳進來的）。 */

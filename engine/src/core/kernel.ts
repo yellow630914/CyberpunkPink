@@ -12,6 +12,7 @@ import { DescribeRegistry } from './action/describe'
 import { ChainRouteRegistry } from './action/chainRoutes'
 import { registerCoreActivities } from './action/coreActivities'
 import { registerCoreBattleActions } from './battle/actions'
+import { STATUS_TOKENS, statusTokens } from './battle/tokens'
 import { unitTracks } from './battle/field'
 import { BattleRegistry } from './battle/registry'
 import { MOD_KINDS, PUMP_JAM, battleStatusContentProblems, registerBattleKinds, registerWeaponClassKind } from './battle/rules'
@@ -95,6 +96,8 @@ export function createKernel(features: Feature[] = [], opts: KernelOptions = {})
   registerAudioKinds(base.content)
   const battle = new BattleRegistry(base.probe)
   registerCoreBattleActions(battle)
+  // 代幣的第一個來源：核心的戰鬥狀態（M7-DD4；功能登記的來源排在它後面）
+  battle.tokens(STATUS_TOKENS, 'core', statusTokens)
   registerPassiveBattle(base, battle)
   // 地圖的定義（DATA 9.3 節：一個模板一筆，裡面一到幾張圖）
   base.content.defineKind({ kind: 'special_map', owner: 'core', validate: specialMapProblems })
