@@ -3,9 +3,10 @@
 //   trialSources   列出可以重跑的輸入：最近五樓裡這個任務跑過的每一步（Game.prompts.recent），加上呼叫端給的樣本情境（data/prompts/samples）
 //   runTrial       用一個輸入和一組提示詞跑一次，回「這次的請求、回答、檢查結果、和原本那次的差別」，另附這一次的請求紀錄（trial 標記，給用量統計）
 // 試跑不改遊戲狀態、不寫存檔、不進任務鏈（Game.prompts.trial；請求的 meta.chain 是 trial）；結果照樣經過驗證、夾值、自動重試與退路。
+// 最近的輸入組提示詞時讀那一步開始時的狀態（stepStateOf；Game.prompts.recent 的 state），和原本那次比才公平；樣本讀現在的狀態。
 // 可以取消（signal）。純函式的部分（原本那次的差別）不碰 Game。不做詞表檢查。
 
-import type { ClampNote } from '../../core'
+import type { ClampNote, GameState } from '../../core'
 import { clone, isRecord } from '../../core'
 import type { AiErrorKind, AttemptLog, Game, PromptRunOpts, StepRecord, TaskOutcome } from '../../shell'
 import type { PreviewRow } from './preview'
@@ -217,6 +218,12 @@ export interface TrialResult {
   records: UsageRecord[]
 }
 
+/** 一個 recent 來源那一步開始時的狀態（Game.prompts.recent 的 state）；樣本、已清理、換了檔是 undefined（退回現在的狀態）。 */
+export function stepStateOf(game: Game, source: Pick<TrialSource, 'kind' | 'task' | 'chain' | 'step'>): GameState | undefined {
+  if (source.kind !== 'recent') return undefined
+  return game.prompts.recent(source.task).find((r) => r.chain === source.chain && r.step === source.step)?.state
+}
+
 /**
  * 試跑一次（見檔頭）。永遠不丟錯：輸入不合這個任務（build 丟錯）回 invalid，取消回 cancelled。
  * 不改遊戲狀態（狀態、報告、回退的步數、存檔都不動）；不改傳進來的提示詞組與輸入。
@@ -224,7 +231,9 @@ export interface TrialResult {
 export async function runTrial(game: Game, source: TrialSource, o: TrialOpts = {}): Promise<TrialResult> {
   const task = source.task
   const info = { kind: source.kind, key: source.key, label: source.label }
-  const run: PromptRunOpts = { adult: o.adult ?? source.adult, ...(o.promptset !== undefined ? { promptset: o.promptset } : {}) }
+  // 最近的輸入：組提示詞讀那一步開始時的狀態（不是現在的；正文寫進去之後 continuity 之類的資料會不一樣；M7-engine-followups 第二輪第 15 項）
+  const at = stepStateOf(game, source)
+  const run: PromptRunOpts = { adult: o.adult ?? source.adult, ...(o.promptset !== undefined ? { promptset: o.promptset } : {}), ...(at ? { state: at } : {}) }
   const empty = (status: TrialResult['status'], error?: { kind: AiErrorKind; message: string; details: string[] }): TrialResult => ({
     task, source: info, status, request: null, answer: { raw: '' }, check: { ok: false, clamps: [], marks: [], ...(error ? { error } : {}), attempts: [], usedFallback: false, ms: 0 }, diff: null, records: [],
   })

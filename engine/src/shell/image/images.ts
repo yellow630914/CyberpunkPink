@@ -123,6 +123,18 @@ const realSleep = (ms: number, signal?: AbortSignal): Promise<void> =>
 
 const CANCELED = '取消'
 
+/** 一則紀錄的一張插圖（GameImages.scenesOf）。 */
+export interface SceneImages {
+  /** 這一張的鍵（`<run>:r:<reportId>@<stamp>#<n>`） */
+  key: string
+  /** 插在第幾段之後 */
+  n: number
+  /** 目前那一版；都沒選過是 null */
+  current: ImageVersionMeta | null
+  /** 有幾版 */
+  versions: number
+}
+
 export class GameImages {
   readonly hub: ImageHub
   readonly store: ImageStore
@@ -352,6 +364,27 @@ export class GameImages {
 
   async current(key: string): Promise<ImageVersionMeta | null> {
     return (await this.versions(key)).find((m) => m.current) ?? null
+  }
+
+  /**
+   * 這一局一則紀錄的插圖（M7-engine-followups 第二輪第 12 項；介面不必再自己掃整個圖庫）：照插在第幾段之後（n）排，
+   * 每張給鍵、目前那一版（沒選過是 null）、有幾版。報告不在（被收回的照樣查得到；拿掉的查不到）、沒有插圖是空陣列。唯讀。
+   */
+  async scenesOf(reportId: string): Promise<SceneImages[]> {
+    const one = this.sceneKey(reportId, 0)
+    if (!one) return []
+    const prefix = one.slice(0, one.lastIndexOf('#') + 1)
+    const byKey = new Map<string, ImageVersionMeta[]>()
+    for (const m of await this.store.list(prefix)) {
+      const parsed = parseImageKey(m.key)
+      if (parsed?.type !== 'r' || !m.key.startsWith(prefix)) continue
+      const list = byKey.get(m.key) ?? []
+      list.push(m)
+      byKey.set(m.key, list)
+    }
+    return [...byKey.entries()]
+      .map(([key, list]) => ({ key, n: Number(key.slice(prefix.length)), current: list.find((m) => m.current) ?? null, versions: list.length }))
+      .sort((a, b) => a.n - b.n)
   }
 
   /** 一版的圖與 meta。 */

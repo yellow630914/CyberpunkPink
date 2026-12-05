@@ -8,6 +8,7 @@
 //   讀（Game.readForm）：預先問，唯讀；功能的入口收這一份結果，入口自己再用 k.forms.check 驗一次（照 pr_move 的做法）。
 //   填（報告的 forms 代辦、Game.fillForms）：背景補，回來之後由外殼用一份 system 的報告（action: form.fill）寫回去；apply 只能回 FORM_CHANGE_OPS 的變更；
 //     沒寫 numbers: true 的表，寫回前後狀態的數字與布林一個都不能變（和文字槽同一個比對）。不進回退步數、不推進亂數、不帶觸發點。
+//     numbers 也可以是路徑樣式的清單（窄版放行；M7-engine-followups 第二輪第 13 項）：只有比對得上的路徑可以變，其餘照舊一個都不能變（numbersAllow）。
 // fields、input、fallback、refine、adult、apply 都是純函式（apply 回傳變更，不直接改狀態）。AI 關著、被關掉、逾時、被拒絕、驗證不過，一律走 fallback。
 
 import type { Change, GameState } from '../types'
@@ -100,8 +101,34 @@ export interface FormDef {
   adult?(state: GameState, ctx: FormCtx): boolean
   /** 填：把驗過的值寫回去（ctx 是 { ref }）。只能回 FORM_CHANGE_OPS 的變更。沒寫的表只能讀 */
   apply?(state: GameState, ref: string, out: FormOut): Change[]
-  /** 填的 apply 可以動數字（例：今天的貨的價錢）；沒寫的表寫回前後數字與布林一個都不能變 */
-  numbers?: boolean
+  /**
+   * 填的 apply 可以動數字（例：今天的貨的價錢）；沒寫的表寫回前後數字與布林一個都不能變。
+   * true 是哪裡都可以動；路徑樣式的清單是只有比對得上的地方可以動（窄版放行，numbersAllow）：以點分段，`*` 是剛好一段、
+   * 結尾的 `**` 是那一段之下全部（含它自己）、`{ref}` 換成這一格的 ref。例：npc_news 是 `['actors.{ref}.ext.npc_news.**']`。
+   */
+  numbers?: boolean | readonly string[]
+}
+
+/** 窄版放行的一個樣式合不合格：以點分段，每段是英數、底線、連字號，或 `*`、`{ref}`；`**` 只能在結尾；不能只有 `**`。 */
+export const NUMBERS_PATH_PATTERN = /^(?:[A-Za-z0-9_-]+|\*|\{ref\})(?:\.(?:[A-Za-z0-9_-]+|\*|\{ref\}))*(?:\.\*\*)?$/
+
+/**
+ * 窄版放行（FormDef.numbers 是清單時）：給一條 numericDiff 回的路徑，回它在不在放行的範圍裡。ref 代進 `{ref}`。
+ * 樣式不合格的那一條當作不存在（define 已經擋過，這裡只是保險）。
+ */
+export function numbersAllow(patterns: readonly string[], ref: string): (path: string) => boolean {
+  const compiled = patterns.filter((p) => typeof p === 'string' && NUMBERS_PATH_PATTERN.test(p)).map((p) => {
+    const deep = p.endsWith('.**')
+    const segs = (deep ? p.slice(0, -3) : p).split('.').map((x) => (x === '{ref}' ? ref : x))
+    return { segs, deep }
+  })
+  return (path: string) => {
+    const parts = path.split('.')
+    return compiled.some(({ segs, deep }) => {
+      if (deep ? parts.length < segs.length : parts.length !== segs.length) return false
+      return segs.every((x, i) => x === '*' || x === parts[i])
+    })
+  }
 }
 
 export interface FormCheck {
@@ -258,6 +285,12 @@ export class FormRegistry {
     if (def.size !== 'L' && def.size !== 'M' && def.size !== 'S') throw new Error(`填表 ${def.id}：size 要是 L、M、S`)
     if (typeof def.fields !== 'function' || typeof def.input !== 'function' || typeof def.fallback !== 'function') throw new Error(`填表 ${def.id}：要有 fields、input、fallback（都是純函式）`)
     if (def.apply !== undefined && typeof def.apply !== 'function') throw new Error(`填表 ${def.id}：apply 要是函式`)
+    if (def.numbers !== undefined && typeof def.numbers !== 'boolean') {
+      const list = def.numbers as unknown
+      if (!Array.isArray(list) || list.length === 0 || !list.every((p) => typeof p === 'string' && NUMBERS_PATH_PATTERN.test(p))) {
+        throw new Error(`填表 ${def.id}：numbers 要是布林，或路徑樣式的清單（以點分段；* 一段、結尾 ** 那一段之下全部、{ref} 換成這一格）`)
+      }
+    }
     this.defs.set(def.id, def)
     this.probe.emit('core/action/forms', 'registry.register', { registry: 'forms', id: def.id, owner: def.owner })
   }

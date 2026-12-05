@@ -9,22 +9,24 @@
 //         設施的種類（world 的 facility_type）多讀一個欄位 sleep: { rate, cost }（載入之後 ready 檢查格式）
 //   條件  slept_within { hours }；讀別人的 at_home { level_min }、has_home、home_level { min }、home_locked（沒有人註冊就沒有「睡在自己的住處」這一項）
 //   衍生數值  sleep_recover_pct：這個功能定義，基礎 0；睡一覺的回復率再加這麼多個百分點（藥的被動效果加 provider，所有睡處都加）
-//   掛點  rest.done：這個功能是發的人（用核心的 restDone）；睡覺時帶 spot（睡在哪：home、facility、wild），住處的加成只套在睡在家的時候（M5 收尾修正批；不再用狀態副本上的旗標）
+//   掛點  rest.done：這個功能是發的人（喘口氣用核心的 restDone、睡一覺用共用的 sleepChanges）；睡覺時帶 spot（睡在哪：home、facility、wild）與 minutes，住處的加成只套在睡在家的時候；
+//         也回答 rest.done（sleep）：誰睡的（含 sites 的營地 camp）都記上次睡醒的時間、喘口氣次數歸零（M7-engine-followups 第二輪第 10 項）
+//         rest.sleep_gate（核心宣告）：回答「距上次睡一覺太近」（sleep_gap_hours）；營地與別處共用這個間隔
 //         rest.sleep_bonus（這個功能宣告，home 回答）：{ state, who, spot } → { pct, label } | void；睡一覺時每個隊員問一次，回答的 pct 加進回復率（和 sleep_recover_pct 並列）
 //   格子  usesOf：人站在自己住處的設施上列「睡一覺」「喘口氣」；站在有 sleep 的設施上列「睡一覺」；在家的地圖裡不列（那是 home 的格子）
 //   狀態  state.ext.rest：{ lastSleep, breaths }（形狀見 model.ts；只經由報告裡的 ext 變更寫；舊存檔的 home 欄位由 home 在讀檔時搬走）
 // 讀的：k.stats（max_hp；沒有人註冊時照 CORE_RULES 4.1 節）、actor.conditions 的共用狀況 treated（傷口處理過；M2 只讀）、k.activity.blockOf、k.content（block、facility_type）。
 // 在家的診療室（at_home 的 use: clinic）睡一覺算傷口處理過（sleepOptions 的 treated；M5-home-links）。
 // 報告（kind downtime）：rest.breath、rest.sleep；觸發點 rest、sleep_out（露宿）、home（睡在自己的住處）。
-// 計數器：睡一覺的報告多一筆 { op: 'counter', key: 'sleeps:<週>', delta: 1 }（睡下去那一刻所在的週；features/sink 週一讀上一週的，DOWNTIME 3.3 節的自然下降）。
+// 計數器：睡一覺的報告多一筆 { op: 'counter', key: 'sleeps:<週>', delta: 1 }（核心的 sleepChanges 給；睡下去那一刻所在的週；features/sink 週一讀上一週的，DOWNTIME 3.3 節的自然下降）。
 // 對外：breathDraft、sleepDraft、sleepOptions（以及各自的 …Block）、readRest、restRules。
 
 import type { Condition, ConditionCtx, ContentEntry, Feature, GridUse, Kernel } from '../../core'
 import { ContentError, isHomeMapKind, toMinutes } from '../../core'
-import { breathBlock, sleepBlock, sleepOptions } from './ops'
+import { breathBlock, sleepBlock, sleepGapBlock, sleepOptions, sleptChanges } from './ops'
 import { FACILITY_TYPE_KIND, OWNER, RULE_KIND, SLEEP_RECOVER_PCT, readRest, ruleProblems, ruleWarnings, sleepProblems } from './model'
 
-export { breathBlock, breathDraft, sleepBlock, sleepDraft, sleepOptions } from './ops'
+export { breathBlock, breathDraft, sleepBlock, sleepDraft, sleepGapBlock, sleepOptions } from './ops'
 export type { SleepOption, SleepOpts, SleepSpotId } from './ops'
 export { DEFAULT_REST_RULES, blankRest, readRest, restRules, sleepFacilityAt } from './model'
 export type { Level, RestRules, RestState, SleepDef } from './model'
@@ -35,6 +37,11 @@ export const restFeature: Feature = {
   id: OWNER,
   install(kernel) {
     const k = kernel as Kernel
+
+    // 共用的睡一覺（M7-engine-followups 第二輪第 10 項；M7-plan §9.12 AS 選 b）：誰要讓人睡一覺都先問 rest.sleep_gate，這裡回答「距上次太近」；
+    // 誰睡的（這個功能的睡一覺、sites 的營地）都發 rest.done（sleep），這裡記上次睡醒的時間、喘口氣次數歸零
+    k.hooks.on('rest.sleep_gate', OWNER, ({ state }) => sleepGapBlock(k, state) ?? undefined)
+    k.hooks.on('rest.done', OWNER, ({ state, kind, minutes }) => (kind === 'sleep' ? sleptChanges(state, minutes) : undefined))
 
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 

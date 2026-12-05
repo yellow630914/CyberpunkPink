@@ -52,6 +52,8 @@ export interface RecentInput {
   task: string
   input: unknown
   adult: boolean
+  /** 那一步開始時的狀態（StepInput.state；唯讀，不要改它）。預覽、試跑傳回 opts.state，組出來的才和那一次一樣 */
+  state?: GameState
 }
 
 /** 變數字典的一列（PROMPTS 2.9 節）。 */
@@ -87,6 +89,11 @@ export interface PromptRunOpts {
   promptset?: unknown
   /** 預覽：這一次的 <previous_error> */
   previousError?: string[]
+  /**
+   * 組提示詞時讀的狀態（變數、世界書、continuity 之類的資料）；沒寫用遊戲現在的狀態。
+   * 試跑最近的輸入時傳 RecentInput.state（那一步開始時的狀態），組出來的才和那一次一樣（M7-engine-followups 第二輪第 15 項）。不改它
+   */
+  state?: GameState
 }
 
 export class GamePrompts implements ComposeEnv {
@@ -172,11 +179,11 @@ export class GamePrompts implements ComposeEnv {
     return rows
   }
 
-  private envFor(promptset: unknown): ComposeEnv {
-    if (promptset === undefined) return this
-    const set = promptset === null ? null : sanitizePromptset(promptset).set
+  private envFor(promptset: unknown, state?: GameState): ComposeEnv {
+    if (promptset === undefined && state === undefined) return this
+    const set = promptset === undefined ? this.promptset : promptset === null ? null : sanitizePromptset(promptset).set
     const self = this
-    return { get k() { return self.k }, get state() { return self.state }, defaults: this.defaults, promptset: set }
+    return { get k() { return self.k }, get state() { return state ?? self.state }, defaults: this.defaults, promptset: set }
   }
 
   private task(id: string) {
@@ -190,7 +197,7 @@ export class GamePrompts implements ComposeEnv {
     const def = this.task(taskId)
     const settings = this.env.settings()
     const adult = def.adult === true || o.adult === true
-    const env = this.envFor(o.promptset)
+    const env = this.envFor(o.promptset, o.state)
     const composed = composeTask(env, def, input, { settings, ...(adult ? { adult: true } : {}) }, { explain: true })
     const params = paramsFor(settings, def.id, composed.st?.params)
     // 預覽照服務商不收預填的排法（預填改成本次要求最後一段指示；M7-st-chat）
@@ -223,7 +230,7 @@ export class GamePrompts implements ComposeEnv {
   private runAs(chain: string, taskId: string, input: unknown, o: PromptRunOpts & { signal?: AbortSignal }): Promise<TaskOutcome> {
     const def = this.task(taskId)
     const adult = def.adult === true || o.adult === true
-    return runTask({ ...this.env.taskEnv, prompts: this.envFor(o.promptset) }, def, input, { settings: this.env.settings(), chain, step: def.id, ...(adult ? { adult: true } : {}) }, {
+    return runTask({ ...this.env.taskEnv, prompts: this.envFor(o.promptset, o.state) }, def, input, { settings: this.env.settings(), chain, step: def.id, ...(adult ? { adult: true } : {}) }, {
       ...(o.signal ? { signal: o.signal } : {}),
     })
   }
@@ -234,7 +241,7 @@ export class GamePrompts implements ComposeEnv {
     for (const run of [...this.env.runs()].reverse()) {
       for (const s of [...run.stepInputs()].reverse()) {
         if (task && s.task !== task) continue
-        out.push({ chain: run.id, template: run.template.chain, floor: run.floor, step: s.step, task: s.task, input: s.input, adult: s.adult })
+        out.push({ chain: run.id, template: run.template.chain, floor: run.floor, step: s.step, task: s.task, input: s.input, adult: s.adult, ...(s.state ? { state: s.state } : {}) })
       }
     }
     return out

@@ -121,6 +121,11 @@ export interface StepInput {
   input: unknown
   /** 這一步走成人路由 */
   adult: boolean
+  /**
+   * 這一步開始時的狀態（鏈開始時的複本；套用一定在最後，所以每一步看到的都是它；同一條鏈共用一份）。組提示詞的資料（例：continuity「上一段的結尾」）
+   * 從這裡讀，試跑才和那一次一樣（M7-engine-followups 第二輪第 15 項）。複製不了時沒有這一欄。
+   */
+  state?: GameState
 }
 
 export interface ChainEnv {
@@ -235,7 +240,7 @@ export class ChainRun {
   readonly floor: number
   /** 每一個 AI 步驟最近一次的輸入（只在記憶體；StepInput） */
   private inputs = new Map<string, StepInput>()
-  /** 輸入裡的狀態的複本：一條鏈只複製一次（鏈開始時的狀態套用之前不會變） */
+  /** 輸入裡的狀態的複本、也是每一步記下的「那一步開始時的狀態」：一條鏈只複製一次（鏈開始時的狀態套用之前不會變） */
   private stateCopy?: GameState
 
   constructor(private env: ChainEnv, readonly def: ChainDef, state: GameState, input: unknown, settings: AiSettings) {
@@ -259,7 +264,7 @@ export class ChainRun {
       const copy = input !== null && typeof input === 'object' && !Array.isArray(input)
         ? Object.fromEntries(Object.entries(input as Record<string, unknown>).map(([k, v]) => [k, snap(v)]))
         : snap(input)
-      this.inputs.set(step, { step, task, input: copy, adult })
+      this.inputs.set(step, { step, task, input: copy, adult, state: (this.stateCopy ??= clone(this.ctx.state)) })
     } catch {
       // 複製不了的輸入（照理不會有）不存：試跑只剩樣本，鏈照跑
       this.inputs.delete(step)

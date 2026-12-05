@@ -17,7 +17,7 @@ const DEFAULT_CARVE: [number, number] = [25, 40]
 const DEFAULT_COUNTS: Record<Marks, [number, number]> = { R: [1, 1], M: [1, 3], P: [0, 1], L: [1, 2] }
 const KIND_OF: Record<Marks, CellKind> = { M: 'lurk', P: 'snare', L: 'cache', R: 'rest_spot' }
 const NAME_OF: Record<Marks, string> = { M: '遭遇', P: '陷阱', L: '藏貨', R: '安全點' }
-/** 生成器的出口要是標記（樓梯不是標記）：先放一格 X，生成之後換成往下的樓梯 '>' */
+/** 往下一層的出口直接放往下的樓梯 '>'（核心的生成器從 M7-engine-followups 第二輪起認得不是標記的出口，不必再先放 X 再換） */
 const EXIT_NAME = '往下的樓梯'
 const TABLE_OF = { M: 'encounters', P: 'traps', L: 'caches' } as const
 
@@ -33,21 +33,18 @@ export function genSpecOf(area: Pick<AreaEntity, 'encounters' | 'traps' | 'cache
   }
   return {
     id: sheet.id, name: sheet.name, size: [sheet.size[0], sheet.size[1]], carve: area.gen?.carve ?? DEFAULT_CARVE,
-    ...(index < count - 1 ? { exit: { kind: 'extract' as CellKind, name: EXIT_NAME } } : {}),
+    ...(index < count - 1 ? { exit: { kind: 'stair_down' as CellKind, name: EXIT_NAME } } : {}),
     places: [place('R', 'any'), place('L', 'dead_end'), place('M', 'far_half'), place('P', 'any', { trap: true })],
     ...(sheet.sight !== undefined ? { sight: sheet.sight } : {}),
   }
 }
 
-/** 一層：生成、把入口換成上樓的樓梯（第 2 層起）、重編標記、給 M／P／L 挑 kind、接上連接格。 */
+/** 一層：生成（往下的出口就是 '>'）、把入口換成上樓的樓梯（第 2 層起）、重編標記、給 M／P／L 挑 kind、接上連接格。 */
 function regenSheet(area: AreaEntity, tpl: SheetDef, index: number, ids: string[], rand: () => number): SheetDef {
   const res = generateSheet(genSpecOf(area, tpl, index, ids.length), rand)
   const grid = res.sheet.layout.map((row) => [...row])
   const names = new Map<string, string>((res.sheet.cells ?? []).map((m) => [`${m.at[0]},${m.at[1]}`, m.name]))
-  for (const m of res.sheet.cells ?? []) {
-    if (m.mark === 'X') grid[m.at[1]]![m.at[0]] = '>'
-    else if (m.mark === 'E' && index > 0) grid[m.at[1]]![m.at[0]] = '<'
-  }
+  for (const m of res.sheet.cells ?? []) if (m.mark === 'E' && index > 0) grid[m.at[1]]![m.at[0]] = '<'
   const find = (ch: string): Array<[number, number]> => grid.flatMap((row, y) => row.flatMap((c, x) => (c === ch ? [[x, y] as [number, number]] : [])))
   const base = { id: tpl.id, name: tpl.name, size: [tpl.size[0], tpl.size[1]] as [number, number], layout: grid.map((r) => r.join('')), ...(tpl.dark ? { dark: true } : {}), ...(tpl.sight !== undefined ? { sight: tpl.sight } : {}) } as SheetDef
   const cells: MarkerDef[] = markersInLayout(base).filter((m) => m.mark !== '!').map((m) => {

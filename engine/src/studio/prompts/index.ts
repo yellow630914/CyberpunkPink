@@ -18,7 +18,7 @@ export { promptTexts } from './texts'
 export type { ProblemLevel, PromptProblem, PromptProblemCode } from './check'
 export { REGEX_LONG, STYLE_CATEGORIES, checkPrompts, problemCounts, slowRegexReason } from './check'
 export type { TrialAttempt, TrialDiff, TrialOpts, TrialOriginal, TrialRequest, TrialResult, TrialSample, TrialSource, LineDiff } from './trial'
-export { diffLines, diffTrial, originalOf, runTrial, trialSources } from './trial'
+export { diffLines, diffTrial, originalOf, runTrial, stepStateOf, trialSources } from './trial'
 export type {
   UsageHint, UsagePrice, UsageQuery, UsageRecord, UsageRecordOpts, UsageRow, UsageScope, UsageSourceRow, UsageSummary, UsageTotals,
 } from './usage'

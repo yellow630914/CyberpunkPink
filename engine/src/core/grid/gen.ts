@@ -133,6 +133,11 @@ function placeableProblem(kind: unknown): string | null {
   return null
 }
 
+/** 出口的種類是不是標記（有 mark 的格子，如 X、T；樓梯 < > 不是）：是標記的出口照名字找，不是的只照種類找。 */
+function exitIsMarker(kind: string): boolean {
+  return typeof CELL_TRAITS[kind]?.mark === 'string'
+}
+
 /** spec 本身合不合格（丟錯之前的檢查，給呼叫的人先問）。回傳問題的清單。 */
 export function genSpecProblems(spec: GenSpec): string[] {
   const p: string[] = []
@@ -169,6 +174,10 @@ export function genSpecProblems(spec: GenSpec): string[] {
     }
   })
   if (spec.exit && trapOf.get(spec.exit.kind)) p.push(`exit：${spec.exit.kind} 同時是陷阱的種類`)
+  // 出口不是標記（樓梯之類）時，檢查只認得種類、不認名字：同一種格子不能再出現在 places（否則分不出哪一格是出口；M7-engine-followups 第二輪第 11 項）
+  if (spec.exit && typeof spec.exit.kind === 'string' && !exitIsMarker(spec.exit.kind) && spec.places.some((pl) => pl?.kind === spec.exit!.kind)) {
+    p.push(`exit：${spec.exit.kind} 不是標記，不能同時寫在 places 裡`)
+  }
   return p
 }
 
@@ -781,7 +790,9 @@ export function genProblems(spec: GenSpec, result: GenResult): string[] {
   let goal = (safe_path.length ? graph.nodes.find((n) => key(n.at) === key(safe_path[safe_path.length - 1]!)) : undefined) ?? graph.nodes.find((n) => n.depth === maxDepth)!
   if (!spec.exit && goal.depth !== maxDepth) p.push(`safe_path 要走到離入口最遠的節點（depth ${maxDepth}），它走到 depth ${goal.depth}`)
   if (spec.exit) {
-    const exits = graph.nodes.filter((n) => n.kind === spec.exit!.kind && sh.markerAt(n.at[0], n.at[1])?.name === spec.exit!.name)
+    // 標記的出口照名字找；不是標記的（樓梯）沒有名字可比，只照種類找（genSpecProblems 保證同一種不會再出現在 places）
+    const marked = exitIsMarker(spec.exit.kind)
+    const exits = graph.nodes.filter((n) => n.kind === spec.exit!.kind && (!marked || sh.markerAt(n.at[0], n.at[1])?.name === spec.exit!.name))
     if (exits.length !== 1) p.push(`出口要剛好一個（有 ${exits.length} 個）`)
     else {
       goal = exits[0]!

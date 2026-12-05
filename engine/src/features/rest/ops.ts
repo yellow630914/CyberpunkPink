@@ -3,7 +3,7 @@
 // 規格：DOWNTIME 第 2 節；EVENTS 3.1 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md；dev/work/M5-home-base.md。
 
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, guardHooks, isRecord, restDone, toMinutes, weeklyRule } from '../../core'
+import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, guardHooks, isRecord, restDone, sleepChanges, sleepGate, toMinutes } from '../../core'
 import type { Pool, RestState } from './model'
 import { BLOCK_KIND, EXT, POOL_NAME, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
 
@@ -124,11 +124,19 @@ export interface SleepOpts {
   pay?: Pool
 }
 
-/** 睡一覺本身現在能不能做（和睡在哪無關）：活動擋住、距上次太近。 */
+/** 睡一覺本身現在能不能做（和睡在哪無關）：活動擋住、共用的睡覺關卡（核心的 sleepGate；這個功能回答「距上次太近」，見 sleepGapBlock）。 */
 export function sleepBlock(k: Kernel, state: GameState): string | null {
   if (!state.pc || !state.actors[state.pc]) return '還沒有主角。'
   const act = activityBlock(k, state, 'rest.sleep')
   if (act) return act
+  return sleepGate(k, state)
+}
+
+/**
+ * 距上次睡一覺太近（掛點 rest.sleep_gate 的回答；M7-engine-followups 第二輪第 10 項）：上次睡醒的時間（state.ext.rest.lastSleep）是誰睡的都算
+ * （這個功能在 rest.done（sleep）記，營地睡也發），所以營地與別處共用 sleep_gap_hours 的間隔。可以睡是 null。
+ */
+export function sleepGapBlock(k: Kernel, state: GameState): string | null {
   const rest = readRest(state)
   const gap = restRules(k).sleep_gap_hours * 60
   if (rest.lastSleep !== null && gap > 0) {
@@ -136,6 +144,14 @@ export function sleepBlock(k: Kernel, state: GameState): string | null {
     if (since < gap) return `距上次睡一覺才過了 ${spanText(since)}，至少要隔 ${spanText(gap)}（還要等 ${spanText(gap - since)}）；累了的話先喘口氣。`
   }
   return null
+}
+
+/** rest.done（sleep）的回答：記上次睡醒的時間（睡下去那一刻加 minutes；沒帶 minutes 的舊發法當 0）、喘口氣次數歸零。誰睡的都記。 */
+export function sleptChanges(state: GameState, minutes: number | undefined): Change[] {
+  const rest = readRest(state)
+  rest.lastSleep = toMinutes(state.time) + (typeof minutes === 'number' && Number.isSafeInteger(minutes) && minutes >= 0 ? minutes : 0)
+  rest.breaths = 0
+  return [writeRest(rest)]
 }
 
 /** 問一個條件：沒有人註冊它就當不成立（住處是 features/home 的；沒裝 home 的局沒有「睡在家」這一項）。 */
@@ -254,15 +270,9 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
     gained.push({ id: who, hp, capped })
   }
 
-  const end = toMinutes(state.time) + rules.sleep_minutes
-  const rest = readRest(state)
-  rest.lastSleep = end
-  rest.breaths = 0
-  changes.push(writeRest(rest))
-  // 這一週睡了幾次（features/sink 每週一讀上一週的，滿 4 次才自然下降沉溺；DOWNTIME 3.3 節）：計數器 sleeps:<週>，週從第一個週一 06:00 起算第 1 週，記睡下去的那一刻所在的那一週
-  const wk = weeklyRule(k.timeRules)
-  changes.push({ op: 'counter', key: `sleeps:${Math.floor((toMinutes(state.time) - wk.offset) / wk.every) + 1}`, delta: 1 })
-  changes.push(...restDone(k, state, 'sleep', spot.id))
+  // 共用的睡一覺（核心的 sleepChanges）：這一週睡了幾次的計數器 sleeps:<週> +1（features/sink 每週一讀上一週的，DOWNTIME 3.3 節）、發 rest.done（sleep）；
+  // 上次睡醒的時間與喘口氣次數由這個功能自己在 rest.done（sleep）記（sleptChanges），營地睡也一樣
+  changes.push(...sleepChanges(k, state, { spot: spot.id, minutes: rules.sleep_minutes }))
   // 睡在診所的病床：每個人另外掛上「傷口處理過」，讓 medical 的狀況一致（有人註冊效果 treated 才發；沒裝就只看這裡的 spot.treated）
   if (spot.treated && k.effects.has('treated')) {
     for (const who of ids) {

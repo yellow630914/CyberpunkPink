@@ -15,6 +15,7 @@
 import type { GameState, Report, ReportDraft } from '../core/types'
 import type { Kernel } from '../core/kernel'
 import { numericDiff } from '../core/action/texts'
+import { numbersAllow } from '../core/action/forms'
 import { commitAtomic, guardHooks } from '../core/state/commit'
 import { clone } from '../core/util/clone'
 import type { AiSettings, ProviderHub } from './ai/settings'
@@ -68,8 +69,8 @@ export interface FillKind<D extends { id: string }> {
   apply(state: GameState, d: D, ref: string, value: unknown): unknown
   /** 變更的種類檢查（只收 ext、actor.ext、narration） */
   problems(changes: unknown): string[]
-  /** 這一種可以動數字（沒有宣告就是不行） */
-  numbers(d: D): boolean
+  /** 這一種可以動數字：true 哪裡都可以、路徑樣式的清單只有比對得上的地方可以（numbersAllow）、false 都不行（沒有宣告就是不行） */
+  numbers(d: D): boolean | readonly string[]
 }
 
 class NumbersChanged extends Error {
@@ -233,8 +234,10 @@ export class Filler<D extends { id: string }> {
       // 一次提交（不進回退、不跑回合流程）：提交完（連同掛鉤接著提交的）在換進正式的狀態之前比對數字，變了就丟掉整份
       const reports = commitAtomic(k, state, (tx) => {
         const made = tx.commit(draft)
-        if (!numbers) {
-          const changed = numericDiff(state, tx.work, kept)
+        if (numbers !== true) {
+          // 窄版放行：放行範圍裡的路徑不算（數完整份再過濾，免得前幾條都是放行的、把真正的違規擠掉）
+          const allow = Array.isArray(numbers) ? numbersAllow(numbers, ref) : null
+          const changed = allow ? numericDiff(state, tx.work, kept, Infinity).filter((p) => !allow(p)).slice(0, 8) : numericDiff(state, tx.work, kept)
           if (changed.length > 0) throw new NumbersChanged(changed)
         }
         return made

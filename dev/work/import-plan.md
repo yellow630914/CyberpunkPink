@@ -1,0 +1,393 @@
+# 匯入準備盤點（PLAN 第 1 節第 3、4 步；cpp-data，2026-12-05）
+
+- 性質：盤點與建議，不改程式、不改 `engine/data`、不 commit。結論供總指揮與使用者排程。
+- 前提更正（總指揮 2026-12-05）：潤色四批**已經全部做完**（git log「潤色第 1 批」到「潤色第 4 批 A3」）。所以下面只評估「文件現在的樣子能不能轉成世界包」，不再排潤色。
+- 資料來源（我實際查的，不是引用 DATA 1.2）：
+  - 用 `createKernel(allFeatures())` 跑出實際種類：**159 種，內容 64、可蓋 95**（DATA 1.2 寫 158／94，差一種；種類表每一格都對得上，只是總數字沒更新）。可蓋的 95 種 = 規則表 62（`*_rule`）＋小表 13（`action_kind`、`away_job`、`battle_mode`、`battle_status`、`damage_type`、`effect_cap`、`home_mod`、`pr_action`、`shop_kind`、`shop_type`、`staff_job`、`topic_kind`、`weapon_class`）＋帶內容的可蓋 20（`npc`、`quest`、`counter`、`event_scope`、`show`、`deep_sea`、`evergleam_zone`、`npc_life`、`affinity_template`、`rel_tag`、`opinion_card`、`city_card`、`stream_template`、`footage_angle`、`net_region`、`net_facility`、`net_affix`、`facility_type`、`district_state`、`audio_asset`）。
+  - **159 種都有欄位表**（`engine/data/schemas/<種類>.json` 159 張，`PENDING` 清單已空；DATA 開頭「目前寫好 46 張」是舊的）。
+  - 有效果種類 124、條件種類 115（`k.effects.kinds()`、`k.conditions.kinds()`）。
+  - 現況筆數：`engine/data` 的基本世界與規則包，以及 `ui/src/data/demo/` 的示意包（`demoPack()`，介面開局載的那一份），都用同樣的方法數過。
+- 最高準則（不審核）在這份計畫裡的落點：轉換工具**只做格式轉換**——取本遊戲認得的欄位、型別不對的丟掉並列在報告，不掃詞、不改寫、不刪情節、不標「不合規」。唯一的年齡規則是現有的：`npc`、`origin` 等 `age`／`min_age` 低於 18 由種類自己的 `validate` 擋（H5，不新增）；文件裡「沒有年齡」「年齡不明」的人物（桃桃七號、澪、兔子、狐面）照原樣不填 `age`，**不替他們補數字**。
+
+## 0. 一眼看完的結論
+
+1. **先開始的**：批 2 的 ENEMY_ROSTER（敵人）與 ITEMS（表格最整齊）、批 4 的 COMMISSION_MAPS（52 張格子圖，可以機械轉）與 COMMISSION_TEMPLATES（類型、詞條、連動、直播目標都有 JSON 或整齊的表）、批 1 的世界書拆條（`lore_entry`）、勢力（基本欄位）、設施種類、交通線。這些的欄位都穩，轉換規則明確。
+2. **要等決定的**：批 1 的區／街區／要地的**格子版面**（文件裡沒有，39＋31 張街區與橋接區、約 70 層要地、約 27 層任務區域，引擎的 `block` 一定要有 `map`）；勢力之間的關係與好感來源（引擎的 `faction` 只有四欄）；區的曝露度容忍等欄位（`district` 沒有）。
+3. **要等詞彙或種類**：批 2 的 SKILL_TREES、NIGHT_LESSONS（散文要翻成封閉的效果鍵，現有 54 個技能裡 49 個內海欄還是 `pending` 文字；而且文件沒有 id）；批 3 的事件（要先把「中文效果詞」對到效果種類，有四個詞在 `k.effects.kinds()` 查不到）；批 4 的任務線（內嵌委託、輿論設定與直播目標，要先拆）；指南與其他六種「引擎還沒有種類」的內容（M7 之後第一批）。
+4. **M7 還沒收尾的工單幾乎不動欄位**：`M7-chains-a`、`AL`、`H`、`P`、第 31 張冒煙完全不碰內容欄位；`M7-media-followups` 只加（一個效果、一個規則表的欄位）；`M7-engine-followups` 只有兩處碰到資料的語意（任務區域 `gen` 的出口、`npc_news` 的數字放行路徑）；`AX`（黑市、月台市、洗錢店）是**加資料**不是改欄位。**所以欄位已經夠穩，可以開始轉換；M7 收尾後重跑一次檢查即可**（轉換器讀欄位表，欄位表變了會自己報）。真正會讓欄位大改的，是還沒有種類的七項與下面第 4 節列的差距。
+5. **要使用者決定 7 題**（第 6 節）。最卡的是 D1（正式的基本世界放哪裡，`engine/data` 要不要保留給測試）與 D5（街區等版面誰畫）。
+
+## 1. 每種內容種類一列
+
+欄位說明：
+
+- **穩定度**：穩＝欄位表與 `validate` 已定，沒有未完成工單會改它；小改＝可能加欄位或改值的寫法（理由寫在後面）；會改＝格式還沒定，或文件的欄位和引擎對不起來。
+- **現況**：E＝`engine/data` 現有筆數（暫定示意，測試與冒煙用）；U＝介面示意包（`ui/src/data/demo/`）筆數；**正式**＝已是設計書的正式內容。**目前沒有任何一個種類的資料是正式內容**：`engine/data` 的 `SOURCES`／`PROVISIONAL` 都標暫定，示意包明寫「正式內容匯入時整包換掉」。
+- **批**：PLAN 1.1 的潤色批次；「批外」＝這個種類的設計在潤色四批的文件之外（系統文件），沒有被潤色改過。
+- **轉換**：A＝機械（表格或欄位固定，查字典即可）；B＝半機械（結構固定，但條件與效果要查中文字典）；C＝要人或 AI 把散文翻成結構。
+- DATA 節與欄位表：欄位表一律是 `engine/data/schemas/<種類>.json`，以它為準（DATA 1.3）。
+
+### 1.1 世界（`world`）
+
+| 種類 | 功能 | DATA 節 | 設計書（批） | 轉換 | 穩定度 | 現況 |
+|---|---|---|---|---|---|---|
+| `faction` | core | 1.2、8；faction.json | CORPORATIONS、GANGS、FACTIONS（批 1） | A（基本欄位） | **會改**：只有 `id`、`name`、`short`、`class` 四欄；FACTIONS 第 9 節的樣本與第 3、7 節的關係表、好感來源沒有對應欄位（差距 G2、決定 D3） | E 29（只有四欄）、U 1 |
+| `district` | world | 12；district.json | DISTRICTS 1.1～2（批 1） | A | 小改：DISTRICTS 1.1／第 2 節的曝露度容忍、對獸化的態度、增援時間、子網的蕾絲色、街頭事件表**沒有欄位**（G4、D4）；`security`、`style` 只是一句話 | E 0、U 8 |
+| `block` | world | 12；block.json | DISTRICTS 1.3、SITES 2～9（批 1） | A（設施表）＋版面缺 | 穩（格式）；但每一筆要有 `map`（`special_map`），**版面沒有設計稿**（G1′、D5） | E 0、U 40（8 塊手畫，其餘用 `BLOCK_TEMPLATE`） |
+| `special_map` | core | 9.3、9.4；special_map.json | COMMISSION_MAPS（批 4，52 張圖）；街區、橋接區、要地、任務區域的版面**沒有稿** | A（委託面）／缺 | 穩 | E 4、U 48 |
+| `site`（要地） | sites | 14.4、15；site.json | SITES 2～10（批 1） | B | 穩（M7-world-gaps 的 `hazard`、`alarm_minutes` 已做）；17 處，版面同上缺 | E 0、U 1 |
+| `area`（任務區域） | sites | 14.4；area.json | SITES 11（批 1） | B | 小改：`M7-engine-followups` 第 11 項改 `gen` 的出口檢查（非標記的出口種類不比名字），只影響用 `gen` 的區域 | E 0（`AREA_PACK` 單獨 1，不在基本世界）、U 1 |
+| `facility_type`（可蓋） | world | 12；facility_type.json | SITES 16 設施總表（批 1） | A（功能欄）＋B（睡眠、診所、改裝等各功能自己讀的欄位） | 穩；別的功能多讀的欄位照樣放這一筆（欄位表只列常見幾個，其餘 JSON 分頁） | E 46、U 25 |
+| `transit_line`、`transit_rule` | transit | 12.1 | DISTRICTS 1.2.1（批 1） | A | 穩 | E 0、U 5 線＋1 規則 |
+| `job`（打工） | work | 8；job.json | LIFE 2.4、DOWNTIME 4（批 1 的 LIFE；DOWNTIME 批外） | B | 穩 | E 0、U 3 |
+| `residence`（住處） | home | 13 | DOWNTIME 7、LIFE（批外／批 1） | B | 穩 | E 0、U 3 |
+| `shop`（店） | trade | 13；shop.json | SITES 13、TRADE、ITEMS 11 的貨單（批 1 的 SITES） | B | 穩；**AX 會加資料**（黑市、月台市、洗錢店，`launder`、`fixed_products` 欄位已有） | E 0、U 6 |
+| `district_state` | core | DOWNTIME 6 | DOWNTIME（批外） | A | 穩（M7-district-state 已做） | E 16 |
+| `curtain_night`、`curtain_table` | curtain | 10；CYBERSPACE 8.8 | CYBERSPACE（批外） | B | 小改：PLAN 5.3 簾後館的數字、約 40 種文化敵人還沒寫 | E 0、U 2／3 |
+| `auction_house`、`auction_lot`、`auction_bidder` | auction | 7.8 | 批外（LEWD_SYSTEM、DATA 7.8） | B | 穩 | E 0、U 1／10／5 |
+| `lore_entry`（世界書） | lore | 15.6；PROMPTS 9 | WORLD、CORPORATIONS、GANGS、CULTURE、DISTRICTS、LIFE、FACTIONS、SITES、NPCS（批 1，全部） | C（拆散文，見 3.4） | 穩：`P`（匯入條目可改字）只動工坊與介面，不動欄位 | E 6、U 7 |
+
+### 1.2 內海（`net`）
+
+| 種類 | 功能 | 設計書（批） | 轉換 | 穩定度 | 現況 |
+|---|---|---|---|---|---|
+| `net_map`、`net_site` | netrun、dive | CYBERSPACE 8.10；固定子網在 QUESTS 的流竄 AI 線（批 4） | B | 穩 | E 0／1、U 1／6 |
+| `net_region`、`net_facility`、`net_affix`（可蓋） | netrun | CYBERSPACE 8.1～8.9（批外） | A | 穩（M7-net-gaps 已做） | E 5／6／0、U 1／2／2 |
+| `maze_table`、`deep_sea`、`evergleam_zone` | maze、deep、evergleam | CYBERSPACE 8.2、8.6、8.9（批外） | A | 穩；`evergleam_zone` 的給與取暫定 | E 2／8／2 |
+
+### 1.3 人物（`people`）
+
+| 種類 | 功能 | DATA 節 | 設計書（批） | 轉換 | 穩定度 | 現況 |
+|---|---|---|---|---|---|---|
+| `npc`（可蓋） | core | 8；npc.json | NPCS（批 1，約 90 位完整條目）；中間人在 NPCS 第 2 節 | **C** | 小改：`look.body` 的值先存中文詞「之後補英文 id」（CHARACTER 1.2 暫定）；`bridge`、`sink`、`tendencies`、`paths`、`affinity_gates`、行程等數值欄位文件多半只有散文（G6′） | E 109（**只有 id 與名字**）、U 12 |
+| `npc_gen`、`name_pool` | npcs | NPC_SYSTEM 3 | 批外 | A | 穩 | E 0、U 8／3 |
+| `npc_life`（可蓋） | npcs | NPC_SYSTEM 9 | 批外 | B | 穩 | E 2、U 0 |
+| `rel_tag`、`affinity_template` | npcs | 8 | 批外 | A | 穩（內建 5 與 4） | E 5 |
+| `tendency_tag` | lewd | LEWD_SYSTEM 1.1 | 批外 | A | 穩 | E 0、U 9 |
+| `night_skill`、`night_resonance` | scene | 3.1 | NIGHT_LESSONS（批 2：64 技能含 10 個體位、25 共鳴） | B／C | 小改：`scene` 欄的用法多半是散文；id 文件沒有（G7） | E 0、U 11／2 |
+| `position`、`solo_pose` | scene | 3.2 | NIGHT_LESSONS 體位一覽（批 2，13 列）、LEWD_SYSTEM 3.5 | **A**（表格有人數、位置與上位、連接、感載倍率、標籤） | 穩 | E 0、U 6 |
+| `origin` | core | CHARACTER 2 | 批外 | B | 小改：PLAN 5.2「出身特質在潤色那一步一起寫」還掛著，要先確認 CHARACTER 4 是否寫完（D9） | E 7、U 0 |
+| `lifepath_entry` | creation | CHARACTER 3、5.5 | 批外 | A | 穩 | E 0、U 31 |
+| `rogue_ai` | lure | EVENTS 4.8 | LURE_EVENTS、NPCS 8.3（批 3） | B | 穩 | E 0、U 5 |
+
+### 1.4 技能（`skills`）
+
+| 種類 | 功能 | DATA 節 | 設計書（批） | 轉換 | 穩定度 | 現況 |
+|---|---|---|---|---|---|---|
+| `attribute`、`skill`（基本功） | core | 1 | 批外（CORE_RULES、SKILLS） | — | 穩，**算規則不算內容**，不匯入 | E 6／18 |
+| `perk`（特質與缺陷） | core | CHARACTER 4 | 批外；PLAN 5.2 | B | 小改：同 `origin`（D9） | E 29（暫定：部分借自 `ui/src/data/creation.ts`） |
+| `path`（路數） | abilities | 2 | SKILL_TREES（批 2：8 棵樹、40 共鳴） | B／C | 小改：共鳴的 `effect` 現有 `pending: true`；現實／內海／輿論的效果鍵是封閉清單，M7-drone-tree 才加過鍵 | E 2（槍手、掮客）、U 0 |
+| `ability`（技能） | abilities | 2 | SKILL_TREES（批 2：216 個）；敵人招牌行動另在 ENEMY_ROSTER（`enemy: true`） | **C** | **會改（詞彙）**：現有 54 筆裡 49 筆的內海或輿論欄是 `{pending, text}`；`hull_hp`、`pop_min` 等鍵是 M7 才補的（G8） | E 54、U 1 |
+
+### 1.5 物品（`items`）
+
+| 種類 | 功能 | DATA 節 | 設計書（批） | 轉換 | 穩定度 | 現況 |
+|---|---|---|---|---|---|---|
+| `item` | core | 7.x；item.json | ITEMS 4～7、1.5（批 2）；EQUIPMENT | A（表格有價、級、合法、牌子）＋B（效果欄） | 穩；ITEMS 第 10 節的樣本是舊寫法（G3） | E 19、U 86 |
+| `blueprint`（設計圖） | core | 7.1 | ITEMS 3（批 2） | B | 穩；`require`、`optional` 要從「槽」欄推 | E 0、U 17 |
+| `part`（零件）、`quirk` | core | 7.2 | ITEMS 2、CRAFTING 4（批 2／批外） | B（`cells` 要等於 `stats`＋`affinity`＋`traits` 折格，`tools/balance/items_audit.py` 已有同一套算法可借） | 穩 | E 0、U 38／10 |
+| `deck`、`construct`、`skin`、`quickhack` | deck、hack | 7.3～7.5 | ITEMS 11（批 2） | B | 穩 | E 0／4／0／0、U 3／8／2／0 |
+| `malware`、`tuning` | malware、tuning | — | CYBERWARE 5、LEWD_SYSTEM 4（批外） | B | 穩 | E 0、U 1／2 |
+| `mech_frame`、`mech_weapon` | mech | 7.6 | ITEMS 14.2、14.4（批 2） | B | 穩（M7-drone-tree 已做） | E 1／0、U 6／5 |
+| `vehicle`、`vehicle_mod`、`vehicle_shop` | vehicles | 7.6 | ITEMS 14.3（批 2） | B | 穩；M7-data-rules 已寫 | E 15／4／3、U 2／2／1 |
+| `unreg_preset` | unreg | 7.8 | CRAFTING 11.1（批外） | A | 穩 | E 0、U 6 |
+
+### 1.6 敵人（`enemies`）
+
+| 種類 | 功能 | DATA 節 | 設計書（批） | 轉換 | 穩定度 | 現況 |
+|---|---|---|---|---|---|---|
+| `enemy` | enemies | 6.1、6.2 | ENEMY_ROSTER 第一～五部分（批 2，224 個 `####` 兵種標題） | **A**（每個兵種的「位階等級種類站位打法戰敗」表＋「樣子、數值修正、武器、招牌行動、AI、掉落、成人場景」條列；`tools/data_enemies_gen.py` 就是它的前身） | 穩（制式兵種）；小改（簾後館約 40 種、永晝園約 50 種還沒寫，`form_a`／`form_b`、`fragment` 的格式「在 ENEMY_ROSTER 與 DATA 定」，PLAN 5.3） | E 170、U 26 |
+| `encounter`、`enemy_trait` | enemies | 6.1、ENEMIES 5 | 批外（ENEMIES 13）；各處的具名遭遇寫在 QUESTS | B | 穩 | E 10／0、U 2 |
+| `pr_opponent` | opinion | 6.3 | ENEMY_ROSTER 第六部分（批 2） | B | 穩 | E 0、U 2 |
+| `defeat_event` | defeat | 5 | DEFEAT_EVENTS（批 3，64 筆） | B | 小改：PLAN 5.3 要新增 `kind: stage` 與 `df_stage_*` 五筆、`df_polluted_evergleam`；PLAN 5.2 二十九種的分法還沒定（`tuning`、`fed`、`drained`、`tinkered`、`taken`） | E 1、U 11 |
+
+### 1.7 事件、任務、媒體
+
+| 種類 | 功能 | DATA 節 | 設計書（批） | 轉換 | 穩定度 | 現況 |
+|---|---|---|---|---|---|---|
+| `event`、`event_scope`（可蓋） | director | 4 | EVENTS_CITY（433）、ADULT_EVENTS（99）、LURE_EVENTS（136）（批 3；括號是標題上有 id 的筆數）；範圍在 EVENTS 3、4 | **B** | 小改：加性——「線索池」做出來之後 `rumor` 效果會先揭露線索；`M7-media-followups` 加 `buzz.end` 效果；兩者都不改既有欄位 | E 51（範圍 14）、U 17（範圍 3） |
+| `quest`（可蓋）、`counter` | quest | 14 | QUESTS（133 節）、BOND_QUESTS（75 節）、STORY_QUESTS（批 4） | **B／C** | 穩；傳奇終幕 `variants` 只查格式（等 M6-legend）；`系列` 種類做出來可能加 `series` 的連結（加性） | E 0（計數器 4）、U 3 |
+| `commission`（手寫的副本） | commission | 9 | 內嵌在 QUESTS 的任務點裡（批 4）；COMMISSION_TEMPLATES 的共通約定 | B（要從任務點拆出來） | 穩 | E 0、U 0 |
+| `fixer`、`commission_type`、`commission_modifier`、`commission_link` | fixer | 9.x、FIXER | NPCS 第 2 節、DISTRICTS 12；COMMISSION_TEMPLATES（19 型、詞條六類、連動）（批 4） | A／B | 穩 | E 0、U 2／3／2／6 |
+| `stream_goal`、`stream_template` | live | 9.2、11 | COMMISSION_TEMPLATES 的 JSON（批 4）、COMMISSIONS 11 | **A**（`goal_*` 一筆一個 JSON，欄位就是欄位表） | 穩；`M7-media-followups` 的「直播收播產生熱度」是引擎行為，不改欄位 | E 0（模板 5）、U 5 |
+| `topic`、`opinion_card`、`city_card`、`topic_kind`、`pr_action` | opinion | 9.1、OPINION | OPINION、COMMISSION_TEMPLATES 的 `opinion_setup`（批 4） | B | 穩 | E 0（牌 8、城市卡 6）、U 1 |
+| `show`、`footage_angle` | channel、media | 11 | MEDIA（批外） | A | 穩；CP（`episode`）只加 `media_rule.consent.hows` 一個字串 | E 6／7 |
+
+### 1.8 引擎還沒有種類的七項（M7 之後第一批，高優先；PLAN 3.1、UI 15.2.2）
+
+| 項目 | 設計書出處（批） | 現況與影響 |
+|---|---|---|
+| 系列 | SERIES 3、4、11（批外）；任務線的 `id` 同時是系列 id（DATA 14.2） | 沒有種類。QUESTS 每條線都寫「系列 id」，匯入時先當 `quest` 的 id，系列種類做出來再補成員表（加性） |
+| 線索池與線索事件 | SERIES 5.2～5.4（批外） | 沒有種類。事件的 `rumor` 效果現在從閒話挑字，做出來之後改成先揭露線索（SERIES 5.3） |
+| 城市的大事 | LIFE 8.2（批 1，13 件） | 沒有種類。EVENTS 2.4 列了效果 `city_event`，但 `k.effects.kinds()` 查不到（G5）；LIFE 8.2 的表可以先進世界書，內容種類出來再轉 |
+| 動態牆的路人模板 | MEDIA 13.2（批外） | 沒有種類；事件的 `feed` 欄位已有（寫在事件裡的貼文不受影響） |
+| 稱呼範例 | UI 15.2.2、NPC_SYSTEM（批外） | 沒有種類；`affinity_template` 不是它 |
+| 競技場的場地 | LEWD_SYSTEM 6、CYBERSPACE 3.3、SITES（批外） | 沒有種類（有 `arena_foe`、`arena_rule`） |
+| 指南 | GUIDES（批 4；55 張，寫好 6 張、其餘 49 張「實作時寫」） | 沒有種類。`M7-engine-followups` 第 1 項只做「看過沒」的紀錄（`Game.guides()`），指南的標題與頁還在介面的資料；`ui/scripts/build-content.mjs` 在建置時從 GUIDES.md 抽 |
+
+### 1.9 規則表（不走匯入）
+
+PLAN 1：規則表不算內容，留在引擎。**62 張 `*_rule`**（`creation_rule`、`sync_rule`、`gear_rule`、…、`audio_rule`、`bodywork_rule`）與 **13 張小表**（上面列的 `action_kind` 等）都在規則包（`RULES_PACK`，`role: rules`），欄位表標 `readonly`，只在編輯器的「規則」頁列。處理方式：
+
+- 不轉換、不改數字。數字由平衡的工作階段負責。
+- 匯入後要**對一次引用**：規則包裡有幾個欄位會指到內容的 id（例：`net_enemy_rule.credential_item`「等內容匯入再補」、`bodywork_rule.faction`、`vehicle_rule` 的改裝折扣、`event_scope` 的 `where`、`home_rule` 對家具的引用）。內容換掉之後這些引用可能斷，`checkRefs` 會報；斷的由 cpp-data 改規則包的**內容引用欄位**（不碰數字）。
+- `perk`、`origin`、`attribute`、`skill` 在 `BASE_PACK`（不可蓋的種類），但 PLAN 把它們分成「規則」與「內容」：`attribute`、`skill` 是規則，`perk`、`origin` 是內容（D9）。
+
+## 2. 四個批次各自的匯入準備度
+
+依賴順序（轉換與載入都照這個順序，引用才查得到）：**勢力 → 區與地圖 → 設施與店 → 人物 → 物品 → 敵人 → 技能 → 事件 → 任務與委託 → 世界書**。批 1 是批 2～4 的地基：事件與任務的 `where`、`cast`、`foes`、`item` 都指到批 1、2 的 id。
+
+### 批 1：WORLD、CORPORATIONS、GANGS、CULTURE、DISTRICTS、LIFE、FACTIONS、SITES；NPCS
+
+- 產出的種類：`lore_entry`（全部八份世界文件）、`faction`、`district`、`block`、`special_map`（街區與橋接區）、`site`、`area`、`facility_type`、`transit_line`、`job`、`shop`、`npc`（含八位 `fixer`）、`residence`；城市的大事（種類不存在）。
+- 欄位穩不穩：這一批的種類**都穩**；唯一的結構性缺口是 `faction` 與 `district` 的欄位（G2、G4）。
+- 缺什麼：
+  1. 街區（39）、橋接區（31）、要地（17 處約 70 層）、任務區域（10 處約 27 層）**沒有格子版面稿**（DISTRICTS 1.3 的「手工量」還是一筆待做的工作；COMMISSION_MAPS 只畫了委託副本的 52 張）。沒有 `map`，`block` 載不進去。
+  2. NPCS 是散文：外觀、性格、想要、怕、秘密、傾向、鉤子、住處、台詞、行程。引擎 `npc` 要的 `look.body`（14 欄的詞條值）、`bridge`、`sink`、`tendencies`、`paths`、`affinity_gates` 在文件裡有的有、有的要推（G6′）。目前 `engine/data` 的 109 位 NPC 只有 id 與名字。
+  3. 區的曝露度容忍、獸化態度、增援、子網色沒有欄位（D4）。
+  4. 勢力關係表（FACTIONS 第 3 節）、好感與敵對值的「特有來源與效果」（第 7 節）沒有種類可放（D3）。
+  5. 世界書拆條有規格（PROMPTS 9.2），但「揭露後」條目要用的旗標 id 要等批 4 的任務線定案（`gate.flags`）。
+- **建議**：**可以先開始，但分兩段**。第一段（不等任何決定）：`lore_entry`、`faction`（四欄）、`facility_type`、`transit_line`、`fixer`、`district` 與 `block` 的 metadata（沿用示意包的版面當佔位）。第二段（等 D3、D4、D5）：版面、勢力關係、`npc` 的結構欄位。
+
+### 批 2：SKILL_TREES、NIGHT_LESSONS、ITEMS、ENEMY_ROSTER
+
+- 產出的種類：`ability`＋`path`、`night_skill`＋`night_resonance`＋`position`、`item`＋`blueprint`＋`part`＋`quirk`＋`construct`＋`skin`＋`quickhack`＋`mech_frame`＋`mech_weapon`＋`vehicle*`、`enemy`＋`pr_opponent`。
+- 欄位穩不穩：物品與敵人**穩**；技能與夜課的**效果詞彙還沒封閉**（49／54 筆 `pending`），欄位本身穩。
+- 缺什麼：
+  1. SKILL_TREES、NIGHT_LESSONS 沒有 id 欄。`docs/art/icons/skills.csv` 有 280 個 id（216 技能＋64 夜課），但是圖示用的雜湊式 id（`sk_gun_01501a`），和引擎現有 54 個語意式 id（`sk_gunner_instinct`）**一個都對不上**（G7、D2）。
+  2. 技能的現實／內海／輿論三欄是散文；要翻成 `meat`、`net`、`opinion` 的操作樹（DATA 2 的封閉鍵清單）。這是整份計畫裡最難的 C 類轉換。
+  3. ITEMS 的零件表是整齊的表格，但效果欄是散文，`stats`、`affinity`、`traits`、`drawback` 要從裡面抽；`cells` 照 CRAFTING 的折格算（`items_audit.py` 已有算法）。設計圖的 `require`／`optional` 要從「槽」欄推。
+  4. ENEMY_ROSTER 224 個 `en_` 標題對引擎 170 筆：共有 158；文件有、引擎沒有的 66 筆是 M1 當時不轉的網內類（蕾絲、程式、守衛程式、野生蕾絲、迷宮館遊戲敵人、深海生物、機師、遺魂……）；引擎有、文件沒有獨立標題的 12 筆是永晝園的住客 `en_ev_*`（文件第 4329 行只用一句話列名）。「跟著主人的小東西」（`attached`／`overlay`：星旗的無人機、飛劍、攝影機、獵犬……）的條目在轉換腳本裡手寫，不在名單裡。
+- **建議**：**敵人與物品可以先開始**（敵人是最成熟的轉換：格式固定、先例已有）；**技能與夜課先做骨架**（id、名字、階、層、前置、種類、容量、消耗、份量；效果欄放 `pending` 文字，和現有的做法一致），效果的翻譯等詞彙（D6）。體位（`position`）是表格，可以直接轉。
+
+### 批 3：EVENTS_CITY、ADULT_EVENTS、LURE_EVENTS、DEFEAT_EVENTS
+
+- 產出的種類：`event`（約 668）、`defeat_event`（64）、`rogue_ai` 的蠱惑事件、`npc_life` 的幾列。
+- 欄位穩不穩：**穩**（`event` 欄位表完整，含 `feed`、`later`、`adult_scene`；唯一的新增是加性的）。
+- 缺什麼：
+  1. 每件事件是條列：「在哪、條件」「類型；權重；間隔」「開場」「選項」。「效果的寫法」在 EVENTS_CITY 開頭有一份中文詞對效果名的字典，但其中 `city_event`、`condition`、`lock`、`fight` 四個詞在 `k.effects.kinds()` 查不到（G5，要確認是改名、選項的專用鍵，還是還沒登記）；DEFEAT_EVENTS 開頭明說四個效果「照舊寫成 `flag tuning:…`，匯入時換成正式的效果名」（引擎已有 `tuning`、`hostility_floor`、`record_leak`；`condition habit` 要確認）。
+  2. 「條件」（`where`、`when`、`requires`）是中文片語，要查條件種類（115 種）。
+  3. 事件引用批 1、2 的 id（區、街區、設施、NPC、勢力、物品、敵人），所以要排在它們之後。
+  4. PLAN 5.2、5.3：戰敗事件的種類分法、`df_stage_*` 五筆、`df_polluted_evergleam` 還沒寫（文件裡沒有，不是轉換的問題）。
+- **建議**：**寫轉換器可以馬上開始，載入要等批 1、2 的 id 在**。轉換器先做「骨架＋已知字典」，認不得的詞列成報告（不猜）。LURE_EVENTS 的格式最固定（三個選項、強度三段），先做；ADULT_EVENTS、EVENTS_CITY 次之；DEFEAT_EVENTS 等 G5 確認。
+
+### 批 4：QUESTS、BOND_QUESTS、STORY_QUESTS、COMMISSION_TEMPLATES、COMMISSION_MAPS、GUIDES
+
+- 產出的種類：`quest`（QUESTS 133 節＋BOND 75 節）、`counter`、`commission`（內嵌）、`commission_type`／`commission_modifier`／`commission_link`、`stream_goal`、`topic`＋`pr_opponent` 的 `opinion_setup`、`special_map`（委託面 52 張）、（指南：無種類）。
+- 欄位穩不穩：**穩**。文件是依 DATA 14 寫的（開頭寫明「引擎載入時會檢查」），含十四段 JSON；傳奇與終章故意擱置。
+- 缺什麼：
+  1. QUESTS 是條列加內嵌的 JSON：任務點（`at`、條件、`kind`）、結局、互斥、期限、內嵌的 `commission`、`opinion_setup`、`goal_*`，轉換器要把內嵌的拆成獨立種類。
+  2. 「旗標」與「計數器」的讀寫關係由載入時的內容警告檢查（14.12），轉換完才看得到問題。
+  3. GUIDES 沒有種類，也只寫了 6 張。
+  4. COMMISSION_MAPS 完全是機械可轉：圖例、`layout`、`zones`、`cells`、`spots`、`controls`、`links` 都有定案的記法。
+- **建議**：**COMMISSION_MAPS、COMMISSION_TEMPLATES 先開始**（A 類）；**QUESTS 等批 1～3 的 id 在、且事件轉換器做完**再做（共用同一本字典）；GUIDES 等指南種類（M7 之後第一批）。
+
+### 總表
+
+| 批 | 可以先開始 | 要等 | 等什麼 |
+|---|---|---|---|
+| 1 | `lore_entry`、`faction`（四欄）、`facility_type`、`transit_line`、`fixer`、`district` 與 `block` 的 metadata | 版面、勢力關係、`npc` 結構欄位、區的欄位 | D5、D3、G6′、D4 |
+| 2 | `enemy`、`item`、`blueprint`、`part`、`position`、骨架型的 `ability`／`night_skill` | 技能與夜課的效果翻譯 | D2（id）、D6（詞彙） |
+| 3 | 轉換器（字典與報告） | 載入與匯入 | 批 1、2 的 id；G5 |
+| 4 | `special_map`（委託面）、`commission_type` 等、`stream_goal` | `quest`、`commission`（內嵌）、指南 | 批 1～3；指南種類 |
+
+## 3. 匯入的做法
+
+### 3.1 現有的工具能用到哪裡
+
+| 工具 | 現在做什麼 | 匯入時怎麼用 |
+|---|---|---|
+| `tools/data_enemies_gen.py`（282 行） | 把 ENEMY_ROSTER 的條列轉成 `enemy`（讀 `keep.json`，那個中間檔**不在 repo**，所以跑不起來；`FOLLOWERS` 把跟班寫進腳本） | 當敵人轉換器的起點：欄位對照、武器與 AI 的解析、`attached` 的做法可以搬；要改成直接讀 ENEMY_ROSTER、把 `FOLLOWERS` 搬成資料檔 |
+| `ui/scripts/build-content.mjs`（173 行） | 讀 SKILL_TREES、NIGHT_LESSONS、GUIDES 的表格，輸出介面用的 `content.generated.ts`（**介面的形狀，不是引擎的形狀**），解析不了的列警告後略過 | 借它的表格解析與「警告不失敗」的做法；輸出要另寫成引擎的欄位 |
+| `tools/balance/items_audit.py` | 逐表讀 ITEMS，算份量、價、牌子係數 | 借它的表格讀法（`rows()`）與折格算法，轉 `part`、`blueprint` 的 `cells`；匯入後再跑它的檢查當第二道 |
+| `engine/src/studio/world/`（`parsePackJson`、`readPack`、`exportPack`、`checkWorld`、`buildUsage`） | 世界包的讀、寫、檢查、用在哪 | **匯入後的驗證直接用**（3.5）；轉換器的輸出就是它吃的世界包 JSON |
+| `engine/src/shell/packs.ts` 的 `previewWorld`、`loadWorld` | 不開局先試載入，回載入報告 | 同上 |
+| `engine/data/schemas/*.json`＋`studio/schema` 的 `checkEntry`、`blankEntry` | 每一筆的欄位檢查、空白的一筆 | 轉換器可以讀欄位表當目標（哪些欄位必填、`enum`），輸出前先 `checkEntry` |
+| `engine/data/index.ts` 的 `SOURCES`／`PROVISIONAL` | 每種資料的出處與暫定的說明 | 出處的慣例（3.6）照它 |
+| `tools/docs/check.py` | 查斷掉的連結與章節 | 轉換器不用它；`dev/work` 不在它的檢查範圍（它只掃 `README.md` 與 `docs/`），這份文件照樣跑過一次 |
+
+**沒有的**：沒有任何「讀設計書產生世界包」的工具；沒有命令列的世界包檢查（`checkWorld`／`previewWorld` 只被 `ui/src/stores/editor.ts` 與 `stores/engine.ts` 叫）。
+
+### 3.2 要新寫的東西與建議的做法
+
+建議放在 `tools/import/`（Python 3，只用標準庫，沿用 `tools/balance`、`data_enemies_gen.py` 的先例；不放進 `engine/`，因為引擎不 import 設計書）：
+
+```
+tools/import/
+  lib/md.py            讀 Markdown：標題（含「（`id`）」）、表格、條列、JSON 圍欄；每個回傳值帶行號
+  lib/pack.py          寫世界包：欄位順序固定、種類照字母排（和 exportPack 一致）
+  dict/*.json          字典（資料，不寫在程式裡，可以逐條審）：中文效果詞→效果種類、中文條件片語→條件種類、
+                       勢力短名→id、等級 I～V→1～5、位階、地名→區與街區 id、物品名→id
+  <文件>.py            一份文件一支：world.py、factions.py、npcs.py、items.py、enemies.py、events.py、quests.py、maps.py、lore.py……
+  build_pack.py        把各支的輸出合成一個世界包（manifest、content、sources）
+  coverage.py          文件的 id 對世界包的 id，雙向對帳（文件有包沒有、包有文件沒有）
+  out/                 轉換輸出（<種類>.json＋<種類>.src.json）；是產物，要不要提交見 D1
+```
+
+原則：
+
+1. **照原樣轉寫**：不改數值、不補沒寫的欄位、不改文字（潤色已經做完）。表格寫「照表」的就留空由引擎預設（敵人的 `mods` 寫「照表」→ 不寫）。
+2. **認不得就列報告，不猜**：每支轉換器輸出 `unresolved`（行號、原文、原因）。三類：字典查不到的詞、欄位對不起來的格、型別不對被丟掉的欄位。報告是回給總指揮的「規格問題」，不是默默略過。
+3. **字典是資料**：效果詞、條件詞、地名、勢力短名各一個 JSON，由 cpp-data 初稿、總指揮抽看。字典缺一條，轉換器就多一行 `unresolved`，補完重跑。
+4. **欄位表當目標**：轉換器啟動時讀 `engine/data/schemas/<種類>.json`，輸出前自己先過 `required`／`enum`；欄位表變了（M7 收尾後）會直接報，不用人工追。
+5. **C 類（散文→結構）分兩步**：轉換器先把能機械取的欄位（id、名字、階、層、價、級、牌子、容量、消耗）取出來，產生「待翻譯清單」；再交給文件代理或 cpp-data 用欄位表與封閉鍵清單逐筆翻譯，**每一筆翻完就過 `checkEntry`**。翻不出來的留 `pending`（引擎現有的做法）並列在報告。
+6. **年齡**：轉換器不處理年齡規則（交給 `validate`）；`age` 欄文件沒寫就不填。
+
+### 3.3 世界包的形狀與放哪裡
+
+- 兩種做法（D1）：**(a)** 另開一個正式基本世界包（`role: base`），和 `engine/data` 的暫定包並存，介面開局改載它；`engine/data` 留給測試。**(b)** 就地覆蓋 `engine/data` 的基本世界，整批換掉。
+- 理由與風險寫在 D1：(b) 會讓數百個依賴 `CORE_PACK` 的測試與冒煙紅掉（它們用 `npc_lian`、`en_*`、`ev_*` 這類 id）；PLAN 與 project.md 都說「內容類是暫定示意資料，不再匯入新內容，正式內容經世界編輯器匯入」，沒有說測試怎麼辦。
+- 不論哪種，**驗證時把轉換後的包當 `role: base` 放進 `builtin`**（`checkWorld` 的 `builtin` 欄位）；要走「玩家包的路」（編輯器匯入）驗證時，再包成 `role: player`、`needs.packs: ['rules']` 疊在規則包上（`parsePackJson` 只收 `player`）。兩條路用同一套 `checkWorld`，吃的是同一種 JSON，這就是 PLAN 2「和玩家的世界包走同一套驗證」的意思。
+- 規則包（`RULES_PACK`）不變。
+
+### 3.4 世界書條目怎麼從 `world/` 拆出來（PROMPTS 9.2）
+
+規格：由 `world/` 的文件拆成條目，每類一檔（`districts`、`factions`、`npcs`、`net`、`wild_ai`、`culture`），格式是酒館世界書（`uid`、`comment`、`key`、`keysecondary`、`content`、`order`、`constant`、`disable`）加 `extensions.cpp`（`mode`、`adult`、`topics`、`tasks`、`districts`、`layer`、`gate`、`variants`）；**只寫散文**；用繁體；城市常駐條目放 `shared/blocks.json` 的 `city`，不在這裡。
+
+做法：
+
+1. **單位**：一個條目＝一個有標題的段落（`###`）。DISTRICTS 各區一條（`mode: district`，`districts: [區 id]`）；CORPORATIONS 與 GANGS 各勢力一條（`mode: keyword`，`key` 取勢力全名、短名、英文名）；CULTURE 各文化一條；NPCS 每位人物一條（`key` 取名字與稱呼）；WORLD、LIFE 的規則性說明（用語、法律、錢）併成少數 `constant` 以外的關鍵字條目。
+2. **秘密**：NPCS 的「秘密」與主線真相拆成「公開」與「揭露後」兩條，後者用 `gate.flags`（PROMPTS 9.3）。旗標 id 要從批 4 的任務線取，所以**公開的條目先轉，揭露後的等批 4**。
+3. **成人旗標與題材**：`extensions.cpp.adult`、`topics` 只照原文章節標示（例：CULTURE 的對應節、NPCS 的「傾向」）轉成欄位，不自行判斷、不刪句。
+4. **轉換不是自動的**：標題與 `key` 可以機械取，「只寫散文」要求把表格與規則性文字去掉，這一步是 C 類。建議：腳本先切段、列清單，文件代理依清單逐條整理成散文，我再轉成 `lore_entry` 過檢查。
+5. **預算**：PROMPTS 9.6 有字數預算與預設條目；整批條目數量與字數要在轉換後用 `studio/prompts/lore.ts` 的預算工具試一次（超出預算的條目會被標 `over_budget`，那是排序與 `mode` 的問題，不是刪字的理由）。
+6. 現有的 6 筆（E）與 7 筆（U）示意條目整批換掉。
+
+### 3.5 匯入後怎麼驗
+
+由淺到深，每一層過了才進下一層：
+
+| 層 | 做什麼 | 工具 | 通過標準 |
+|---|---|---|---|
+| 0 轉換報告 | 每支轉換器的 `unresolved` | `tools/import/` | 只剩已知、已列給使用者的 |
+| 1 對帳 | 文件的 id 與包的 id 雙向對 | `tools/import/coverage.py` | 兩邊差集為空，或每一筆差集都有理由（例：具名敵人不在名單裡） |
+| 2 schema | 每一筆照欄位表與年齡檢查 | `studio/schema` 的 `checkEntry`；`checkWorld(ctx, { schema: true, trial: false })` | 0 個 `error` |
+| 3 載入 | 包當 `base` 進 `builtin`，建 kernel：`validate`、`checkRefs`、各功能的 `ready` | `previewWorld` 或 `checkWorld(…, { trial: true })` | 載入報告 `status: ok`、`excluded` 為空、`problems` 空；引用不斷 |
+| 4 內容警告 | 旗標讀寫關係、未宣告的計數器、效果與條件引用的種類 | 載入報告的 `warnings[]`；`studio/world` 的 `buildUsage`／`undeclaredCounterMsg` | 警告逐條有人認領（真問題改資料；設計如此的記進本文件） |
+| 5 規則包引用 | 規則包裡指到內容 id 的欄位（1.9） | `checkRefs` | 0 斷 |
+| 6 現有測試 | `engine/tests/data` 的資料測試（`schemas.test.ts` 等）對新包重跑一遍 | `npx vitest run tests/data` | 全過 |
+| 7 冒煙 | 用新包開局，跑主幹（固定種子、AI 關閉）；第 31 張冒煙的情境改載新包 | `cpp-smoke`、`tests/smoke` | 主幹不斷 |
+| 8 抽看 | 總指揮抽看每批各種類的前十筆、最長一筆、最怪一筆（在編輯器裡看） | UI 世界編輯器（「和內建比較」「用在哪」） | 無異議 |
+
+驗證的命令列：目前沒有。做法（建議交 cpp-feature）：在 `engine/` 加一個只給匯入用的 vitest 設定與測試檔，從環境變數讀包的路徑，呼叫 `checkWorld`／`previewWorld` 並把報告寫成 JSON。我在這次盤點裡確認過可行：用另一份 vitest 設定從 `engine/` 之外跑一支小測試，能 `createKernel(allFeatures())`、讀 `FIELD_TABLES`、讀 `BASE_PACK`（我用它數出上面的種類與筆數；暫存檔都在 scratchpad，沒有改 repo）。
+
+### 3.6 出處怎麼記（交代的要求：每一批資料在檔案或欄位裡註明出處）
+
+- 不在每一筆裡加欄位（引擎只收認得的欄位，多的鍵 `validate` 會擋或警告，而且那會讓玩家包的格式和基本世界不一樣）。
+- 每個輸出檔旁邊放 `<種類>.src.json`：`{ "<id>": { "doc": "docs/content/EVENTS_CITY.md", "section": "街頭／蜂巢・白天", "line": 21 } }`，另有一筆 `_batch`：`{ "batch": 3, "date": "...", "tool": "tools/import/events.py", "unresolved": N }`。
+- 提交到 `engine/data/index.ts` 的 `SOURCES` 那種一行一種類的出處，匯入完成後由 cpp-data 補一份。
+- 暫定的東西照現有做法寫進 `PROVISIONAL`。
+
+## 4. 文件與資料的差距清單
+
+我抽查到的；每一條標「文件」「引擎」哪一邊要動、是否擋匯入。
+
+| # | 差距 | 在哪 | 誰要動 | 擋匯入？ |
+|---|---|---|---|---|
+| G1 | **PLAN 1.1 提的「SITES 12.3 模板 24 對 30」已經修了**（SITES 12.3 與 DISTRICTS 1.3 都寫 30 張；commit 5c9649a「SITES 補六張模板」）。PLAN 1.1 那一句「留給第 4 批」過期了；COMMISSIONS 第 384 行還寫「約 24 張起」；DATA 1.2 的總數 158／64／94 實際是 159／64／95 | PLAN 1.1、COMMISSIONS、DATA 1.2 | 文件代理（小） | 否 |
+| G1′ | **街區、橋接區、要地、任務區域沒有版面稿**：`block`、`site`、`area` 都要有 `map`。DISTRICTS 1.3 的手工量（39＋31＋約 70 層＋約 27 層）至今只有示意包的 8 塊手畫街區與通用樣板 | DISTRICTS 1.3、SITES | 要有人畫（D5） | **是**（世界跑不起來） |
+| G2 | **FACTIONS 第 9 節的樣本與引擎不符**：樣本有 `kind`、`major`、`patron`、`branch`、`turf`、`favor_start`、`origin_bonus`、`favor_sources`、`favor_effects`、`hostility_*`、`rules` 與 `relations[]`；引擎 `faction` 只有 `id`、`name`、`short`、`class`（`class` 的值也不同：樣本 `kind: street/public`、引擎 `class: corp/street/public`） | FACTIONS 9、`faction.json` | 使用者決定 D3，再由 cpp-architect（種類）或文件代理（刪樣本） | 部分：基本欄位不擋 |
+| G3 | **ITEMS 第 10 節的樣本是舊寫法**：`legality: "registered"`（引擎 enum 是 `register`）、`trade_category`、`license_price`、`base: { dice, range, mag… }`（引擎的設計圖是平的 `dice`、`range`、`mag`）、`drug` 當獨立種類（引擎是 `item` 的 `category: drug`）。DATA 7.1、7.2 與欄位表才是準的 | ITEMS 10 | 文件代理（改樣本或刪），不擋 | 否（轉換器照欄位表，不照樣本） |
+| G4 | **DISTRICTS 1.1、第 2 節的欄位沒有對應的資料欄位**：曝露度容忍 0～3、對獸化的態度、增援時間、子網的蕾絲色、街頭事件表；`district` 欄位表只有 `security`、`style`（一句話）。`sites/alarm.ts` 的註解也寫「那一區的預設增援時間沒有資料欄位」 | DISTRICTS、`district.json` | D4 | 否（先放進世界書與 `security` 文字） |
+| G5 | **效果的中文詞字典與引擎的效果清單對不上**：EVENTS_CITY 開頭的字典與 EVENTS 2.4 有 `city_event`、`condition`、`lock`、`fight`，`k.effects.kinds()`（124 種）查不到；DEFEAT_EVENTS 另寫 `flag tuning:…`、`hostility_floor`、`record_leak`、`condition habit`（前三個引擎有登記，`condition` 沒有）。有些可能是選項專用的鍵（`fight`）或改名（`lock`→`cyber_lock`），需 cpp-architect 或 cpp-data 對照 EVENTS 2.4 確認 | EVENTS 2.4、EVENTS_CITY、DEFEAT_EVENTS | 先由 cpp-data 列對照表交總指揮；缺的效果由 cpp-architect 決定補或改文件 | **是**（對批 3、4 的事件） |
+| G6 | **`city_event` 與「城市的大事」種類**：LIFE 8.2 十三件大事、EVENTS 2.4 的效果 `city_event`，引擎兩樣都沒有；任務與事件寫了這個效果就載不進去 | LIFE 8.2、EVENTS 2.4 | M7 之後第一批（種類） | 對用到的事件是 |
+| G6′ | **NPCS 的欄位和 `npc` 對不上的幾處**：(1) 文件「行程」六個時段對 `haunts`；(2) 「傾向」散文對 `tendencies`（軸與標籤的等級）；(3) `bridge` 四個參數、`sink`、`paths`、`attrs`、`skills`、`affinity_gates`（六位中間人各三道）文件多半沒有明寫，在 QUESTS 與 NPC_SYSTEM 裡；(4) `look.body` 十四欄要從「外觀」一段推（值是中文詞，且「之後補英文 id」）；(5) 「沒有年齡」者 `age` 不填 | NPCS 1.2、DATA 8 | cpp-data 翻譯時逐項列「文件沒寫」清單，不補數值 | 否，但 `npc` 會很稀 |
+| G7 | **技能沒有 id**；`skills.csv` 的 id（雜湊式）與引擎現有 54 個（語意式）完全不同；SKILL_TREES 的「前置」欄寫的是技能名，要靠 id 對照表才能轉成 `after` | SKILL_TREES、NIGHT_LESSONS、`skills.csv` | D2 | **是**（技能與夜課） |
+| G8 | **技能效果詞彙**：現有 54 筆中 49 筆的 `net` 或 `opinion` 是 `{ pending, text }`；SKILL_TREES 的現實欄也有 DATA 2 清單以外的寫法時要停下來問（例：機師樹的機甲鍵是 M6、M7 才補的）。共鳴的 `effect` 同樣有 `pending: true` | SKILL_TREES、DATA 2 | D6 | 否（允許 `pending`）／是（要完整） |
+| G9 | **ENEMY_ROSTER 與引擎的筆數**：文件 224、引擎 170（見批 2）；「預定新增」兩段（簾後館八種文化約 40 種、永晝園約 50 種碎片）文件第 4330 行寫「還沒寫」；`en_ev_*` 十二筆只在一行裡列名 | ENEMY_ROSTER 末尾、PLAN 5.3 | 文件代理補寫（或延後） | 否 |
+| G10 | **QUESTS 內嵌的東西不是獨立條目**：`commission`、`opinion_setup`、`goal_*`、獨特零件（ITEMS 12 的零件在 QUESTS 的結局裡引用，要先有） | QUESTS、COMMISSION_TEMPLATES、ITEMS 12 | 轉換器拆 | 否 |
+| G11 | **DATA 還說「目前寫好 46 張欄位表」**，實際 159 張全有 | DATA 開頭、1.3 | 文件代理（小） | 否 |
+| G12 | **指南**：UI 3.6 列 55 張，GUIDES 只寫 6 張，且引擎沒有種類；`ui/scripts/build-content.mjs` 另外從 GUIDES.md 抽到介面（兩份資料來源） | GUIDES、UI 3.6 | M7 之後第一批 | 對指南是 |
+| G13 | **介面也有一份從文件抽的內容**：技能樹、夜課、指南由 `build-content.mjs` 在建置時從 SKILL_TREES／NIGHT_LESSONS／GUIDES 抽出，不讀世界包。匯入之後世界包裡也有同一批技能，**會有兩個來源**（D8） | `ui/` | 使用者決定、cpp-ui | 否，但會分岔 |
+| G14 | **`tools/data_enemies_gen.py` 的輸入 `keep.json` 不在 repo**；跟班條目寫在腳本裡 | `tools/` | cpp-data 重寫時處理 | 否 |
+
+## 5. 建議的開工順序
+
+**M7 收尾的工單不擋這條路**（理由在第 0 節第 4 點）。需要等 M7 的只有四件：①**第 7 步裡 `area` 的轉換**（`gen` 的出口）等 `M7-engine-followups` 第 11 項；②**指南種類與其他六種新種類**是 M7 之後第一批；③`AX` 的店資料與 `shop` 轉換可以同一批做，**不必等 AX**（AX 是加資料）；④最後一次欄位表對帳在 M7 全部收尾（第 31 張冒煙完成）之後。
+
+每一步的括號是「交給誰」。同時最多兩個子代理（project.md），所以相鄰兩步可以並行的我標了「∥」。
+
+| 步 | 做什麼 | 交給 | 前置 | 產出與驗收 |
+|---|---|---|---|---|
+| 0 | 使用者回第 6 節 D1～D9 | 使用者 | — | 決定寫進 DECISIONS |
+| 1 | 命令列驗證工具：`engine/` 的匯入檢查（讀包路徑，跑 `checkWorld`／`previewWorld`，輸出 JSON 報告） | cpp-feature | D1 | 能對 `BASE_PACK` 跑出 0 錯（自證） |
+| 2 | `tools/import/lib`（md、pack、coverage）與字典骨架；把 `data_enemies_gen.py` 的欄位對照搬進來 | cpp-data ∥ 1 | — | 單元自測：對 ENEMY_ROSTER 轉出的前 20 筆與 `engine/data/world/enemies.json` 逐欄 diff 為 0 |
+| 3 | **切片 A（機械）**：`maps.py`（COMMISSION_MAPS→`special_map`）、`enemies.py`（ENEMY_ROSTER→`enemy`、`pr_opponent`）、`factions.py`、`facility.py`（SITES 16）、`transit.py`、`stream_goal`／`commission_type`／`commission_modifier`／`commission_link`（COMMISSION_TEMPLATES） | cpp-data | 1、2 | 層 0～3 過；覆蓋對帳 |
+| 4 | **切片 B（物品）**：`items.py`（ITEMS→`item`、`blueprint`、`part`、`quirk`、`construct`、`skin`、`quickhack`、`mech_*`、`vehicle*`，借 `items_audit.py`）；`position` | cpp-data ∥ 5 | 3 | 層 0～3；`items_audit.py` 對轉出的包再過一次 |
+| 5 | **世界書拆條**：切段清單（腳本）→ 散文整理（文件代理）→ `lore_entry`（cpp-data） | 文件代理＋cpp-data | 無（公開條目）；揭露條目等第 9 步 | PROMPTS 9.6 的預算試跑 |
+| 6 | **版面**：街區、橋接區、要地、任務區域的格子圖 | 依 D5（畫圖的代理＋cpp-data 轉 `special_map`） | D5 | 每張過 `specialMapProblems`（連通、標記數量） |
+| 7 | **切片 C（世界與人）**：`district`、`block`、`site`、`area`、`job`、`residence`、`shop`、`fixer`；`npc`（骨架：id、名字、年齡、性別、勢力、職業、住處、`note`；結構欄位逐項列「文件沒寫」） | cpp-data | 3、6（版面）、D3、D4 | 層 0～5 |
+| 8 | **字典與事件轉換器**：效果與條件字典、`events.py`（LURE→ADULT→CITY）、`defeat.py`；認不得的詞出報告 | cpp-data（字典給總指揮抽看；G5 先交 cpp-architect 對照） | 3、4、7 的 id；G5 | 層 0～4；報告的未解詞逐一處理 |
+| 9 | **任務與委託**：`quests.py`（拆內嵌的 `commission`、`opinion_setup`、`goal_*`）；之後補世界書的「揭露後」條目 | cpp-data | 8 | 層 0～4；旗標與計數器的警告歸零或有理由 |
+| 10 | **技能與夜課**：先骨架（id、前置、種類、容量、消耗、份量）；再效果翻譯（文件代理＋cpp-data；每筆過 `checkEntry`；翻不出的留 `pending`） | cpp-data；翻譯用文件代理（sonnet） | D2、D6 | 骨架 216＋64＋25＋40 筆 |
+| 11 | **新種類出來之後**（M7 之後第一批）：指南、系列、線索池、城市的大事、動態牆路人、稱呼範例、競技場場地 | cpp-architect（種類）→cpp-data（轉）→cpp-ui | 該批工單 | 補進同一個包 |
+| 12 | **整合**：`build_pack.py` 合成正式基本世界；對規則包的引用對一次（1.9）；介面改載（依 D1） | cpp-data、cpp-ui | 3～10 | 層 0～7 全過 |
+| 13 | **M7 收尾之後重跑**：欄位表變動由轉換器自己報；第 31 張冒煙改用新包 | cpp-data、cpp-smoke | M7 全部 | 層 0～7 |
+| 14 | 匯入完成後的完整審查與白箱／邊界（project.md 已定） | cpp-reviewer、cpp-tester-* | 12 | 照 project.md |
+
+可以先動的是第 1、2、3、5（公開條目）；第 4 緊接著；其餘要等決定或前一步。
+
+## 6. 需要使用者決定的題
+
+格式：前因／選項與後果／建議／不決定會卡什麼。
+
+**D1. 正式的基本世界放哪裡，`engine/data` 的暫定資料怎麼辦**
+- 前因：PLAN 說內容類整批換掉；但 `engine/data` 的暫定資料同時是數百個測試與冒煙的夾具（例：用 `npc_lian`、`en_*`、`ev_*`）。另外介面開局載的其實是 `ui/src/data/demo/` 的示意包（區、街區、版面、商店、打工、住處等都只在那裡，`engine/data` 沒有任何街區）。所以要換的有兩份。
+- 選項：(a) 新增一個正式基本世界包（例：`content-pack/base/`，`role: base`），`engine/data` 與示意包原封不動留給測試，介面開局改載新包——測試不紅、可以並存與對照，代價是 repo 多一份大資料、兩份內容會分岔，之後的修正要記得改哪一份。(b) 就地覆蓋 `engine/data` 的基本世界——只有一份資料，代價是大量測試要重寫夾具（工作量大、風險高），測試也從此依賴正式內容（內容一改測試就紅）。
+- 建議：(a)。測試照 project.md 本來就該「自帶最小假資料」，把 `engine/data` 逐步縮成測試夾具；正式包放在介面載入的位置。
+- 不決定會卡：第 1、12 步（驗證工具的目標與最後的整合）；其他轉換可以先做，輸出放 `tools/import/out/`。
+
+**D2. 技能與夜課的 id**
+- 前因：SKILL_TREES、NIGHT_LESSONS 沒有 id；引擎現有 54 個技能用手寫的語意 id（`sk_gunner_instinct`），圖示用的 `skills.csv` 是 280 個雜湊 id（`sk_gun_01501a`），兩邊一個都不重疊。技能名是中文，沒有現成的英文 id。
+- 選項：(a) 沿用現有 54 個語意 id，其餘 226 個用 `skills.csv` 的雜湊 id——不用想名字，圖示對得上，但同一棵樹裡兩種風格並存、現有 54 筆要和 csv 的名字對一次。(b) 全部用 `skills.csv` 的雜湊 id，現有 54 筆改 id——一致、圖示對得上，但要改所有引用（任務、出身、測試、存檔）。(c) 全部重新取語意 id——可讀，但要替 280 個中文名取英文名，等於「補沒寫的東西」，而且和圖示對不上。
+- 建議：(a)，並產生一份「技能名→id」對照表（`tools/import/dict/skills.json`）讓前置欄能轉；之後想統一再由使用者決定。
+- 不決定會卡：第 10 步（技能與夜課）。
+
+**D3. 勢力之間的關係、好感與敵對值的來源要不要變成資料**
+- 前因：FACTIONS 第 3 節（關係表）、第 7 節（各勢力特有的好感與敵對來源與效果）寫得很完整，但 `faction` 種類只有名字、短名、類別；引擎怎麼用這些（好感段、敵對段、主從作用）由規則表與程式處理，沒有地方放「誰是誰的金主」「這家的好感怎麼漲」。
+- 選項：(a) 只當世界書（AI 看得到、玩家看不到數字）——不用改引擎，立刻可匯入，但這些設計不會影響遊戲規則。(b) 加欄位或新種類（例：`faction` 加 `relations`、`favor_sources`）——設計落地，但要 cpp-architect 設計、cpp-feature 實作讀取，是新工單。(c) 先 (a)，之後 M7 後再 (b)。
+- 建議：(c)。這一批文件的潤色已完成，先讓世界跑起來；關係與好感來源本來就是 PLAN 5.3 還掛著的「FACTIONS 第 7 節和 QUESTS 的勢力線逐家再對一次」。
+- 不決定會卡：批 1 的勢力不卡（先用四欄）；卡的是之後要不要把第 3、7 節拆進資料。
+
+**D4. 區的曝露度容忍、獸化態度、增援時間、子網色**
+- 前因：DISTRICTS 1.1 與第 2 節各區都有這幾個值，`district` 欄位沒有；引擎裡似乎也沒有東西讀它們（曝露度只讀到 SKIN 與場景的曝露度；增援的預設時間 `sites/alarm.ts` 註解寫沒有資料欄位）。
+- 選項：(a) 只寫進世界書與 `security`／`style` 的文字——不動引擎，設計不生效。(b) 加欄位（`district` 加 `exposure_tolerance`、`beast_attitude`、`reinforce_minutes`、`lace_color`）並實作讀取——設計落地，是新工單（DOWNTIME 的區域狀態與 `exposure` 已有地方可接）。
+- 建議：(a) 先匯入，(b) 列進 M7 之後的待辦。
+- 不決定會卡：不卡批 1 轉換；只決定這些值之後會不會生效。
+
+**D5. 街區、橋接區、要地、任務區域的格子版面誰畫、什麼時候畫**
+- 前因：`block`、`site`、`area` 都要有 `map`。文件沒有這些版面（DISTRICTS 1.3：街區 39、橋接區 31、要地約 70 層、任務區域約 27 層；「整個專案最大的一筆內容工作，排程上分批做：先蜂巢、四十二番街、舊港」）。目前只有示意包的 40 塊街區（8 塊手畫、其餘通用樣板）。
+- 選項：(a) 先用示意包現有的版面當佔位，匯入時 `block`、設施表與出口照文件，版面之後逐區替換——世界馬上跑得起來，但街道長得都一樣。(b) 依 DISTRICTS 的順序先畫前期三區（蜂巢、四十二番街、舊港）的 16 塊街區與其橋接區、要地，其餘區沿用佔位——工作量中等，前期的體驗是真的。(c) 全部畫完才匯入——最完整，但擋住批 1 以後所有要引用街區的轉換。
+- 建議：(a) 開始，並行做 (b)；版面的設計與轉成 `special_map` 另開工單（畫的人看 `docs/art/street-*.svg` 的區域圖與 DISTRICTS 各區的地標表）。
+- 不決定會卡：第 6、7 步與第 12 步的整合；不卡批 2～4 的轉換器開發（它們用佔位 id 試載入）。
+
+**D6. 技能效果的翻譯做到多完整才算「匯入完成」**
+- 前因：SKILL_TREES 的現實／內海／輿論三欄是散文，要翻成 DATA 2 的封閉操作樹。引擎現有的 54 筆已經允許 `{ pending: true, text }`（49 筆）。216 技能＋40 共鳴要逐筆讀懂再寫，量很大，也最容易「翻錯」。平衡是另一個工作階段，數值照原樣轉。
+- 選項：(a) 允許 `pending`，只翻設計書已寫得清楚、封閉鍵清單裡有的——快，引擎上有的技能效果先生效，其餘仍顯示文字；(b) 全部要翻完才算完——完整，但要新增或補封閉清單的鍵，可能回頭動引擎（欄位與效果詞彙）。
+- 建議：(a)，翻不出的列成清單，交給引擎補詞彙的批次。
+- 不決定會卡：第 10 步的驗收標準。
+
+**D7. 轉換工具誰寫、寫在哪**
+- 前因：project.md 的分工是 cpp-data 改資料、cpp-feature 改程式；`tools/data_enemies_gen.py` 先例是 cpp-data 寫的（M1-data-enemies）。`engine/` 裡的檢查工具涉及 `engine/` 的程式，要 cpp-feature。
+- 選項：(a) `tools/import/`（Python）由 cpp-data 寫，`engine/` 的驗證入口由 cpp-feature 寫（我上面的排法）；(b) 全部交 cpp-feature；(c) 全部 cpp-data（包括 vitest 檢查入口）。
+- 建議：(a)。
+- 不決定會卡：第 1、2 步（可以同時開工，不卡別的）。
+
+**D8. 介面的技能樹、夜課、指南要不要改成讀世界包**
+- 前因：`ui/scripts/build-content.mjs` 在建置時從設計書抽這幾份給介面，不經世界包；匯入之後世界包裡也有技能與夜課，會有兩個來源（G13）。指南的種類還沒有。
+- 選項：(a) 維持現狀（介面抽文件），世界包另走；(b) 介面改讀引擎的 `path`／`ability`／`night_skill`（讓玩家改的世界包也能改技能樹畫面）；(c) 先 (a)，指南種類出來時一起改成 (b)。
+- 建議：(c)。
+- 不決定會卡：不卡轉換；卡「玩家用世界包改技能，畫面看得到嗎」。
+
+**D9. `perk`（特質）與 `origin`（出身）算不算這次要匯入的內容，CHARACTER 4 寫完了沒有**
+- 前因：PLAN 5.2：特質清單與七個出身特質「在潤色那一步一起寫；在那之前引擎用暫定示意資料」。潤色已經做完，但 CHARACTER 第 4 節是系統文件，不在潤色四批內，我沒有查到「寫完」的紀錄；現有 `perk` 29 筆有一部分借自介面的 `TRAITS`。
+- 選項：(a) 算內容，轉換前要先確認 CHARACTER 4 的清單完整；(b) 算規則，不匯入，維持現狀；(c) 先 (b)，等 CHARACTER 4 確認寫完後轉。
+- 建議：(c)，並請總指揮確認 PLAN 5.2 這一行是否還有效。
+- 不決定會卡：`origin`、`perk` 的轉換；`QUESTS` 的出身開場（七種出身）引用出身特質，不確定時會有斷引用。
+
+## 7. 這次盤點沒有做的事（誠實列出）
+
+- 沒有逐份文件抽查所有欄位：抽查的是批 1～4 每份文件的標題、表頭、各種類的一到數筆樣本，以及與欄位表、DATA 節的對照；上面的筆數用標題計數與指令算出，是「約」。
+- 沒有核對 G5 的四個效果詞：只確認它們不在 `k.effects.kinds()` 清單；它們可能是選項專用鍵或舊名（交 cpp-architect 對照 EVENTS 2.4）。
+- 沒有評估 `ui/` 的畫面接線（匯入後介面開局要改載新包，屬 D1／第 12 步）。
+- 沒有改任何檔案，除了這份文件；轉換用的暫存腳本與輸出都在 scratchpad。

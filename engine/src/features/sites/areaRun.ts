@@ -7,7 +7,7 @@
 // 重擺的亂數：deriveRng(state.rng, 'sites/area/<id>/<第幾次進去>')，報告帶 { op: 'rng', advance: 1 }：同一個存檔、同一次進去擺出來一樣。
 
 import type { BattleSetup, Change, GameState, GridCtx, GridEffect, GridSheetCtx, GridUse, Kernel, MapInstance, MarkerDef, ReportDraft, ReportTrigger, SheetDef, SpecialMapEntry, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, clone, closeMap, deriveRng, districtStates, effectCtx, gridHere, instanceDef, isRecord, isSafeInt, isStreetMapKind, openMap, pointKey, restDone, rollCheck, toMinutes, weekNumberOf } from '../../core'
+import { ActionBlocked, DEGREE_NAME, clone, closeMap, deriveRng, districtStates, effectCtx, gridHere, instanceDef, isRecord, isSafeInt, isStreetMapKind, openMap, pointKey, restDone, rollCheck, sleepChanges, sleepGate, toMinutes, weekNumberOf } from '../../core'
 import type { AreaEntity, AreaTrap } from './areas'
 import { OPENED, STATE_KEY, WEEK, areaFloorId, areaFloorName, areaMapIdAt, areaOf, areaRules, areasOf, isKept, lightingOf, mapOfArea } from './areas'
 import { NO_STREET, beat, draftOf, endDraft, entryBlock, placeName, revealed } from './enter'
@@ -426,7 +426,8 @@ export function restDraft(k: Kernel, state: GameState): ReportDraft {
 //
 // 營地＝第 1 層的入口 E，或標記 kind 是 'camp' 的安全點 R。睡一覺：花 camp_minutes 分鐘、隊上每個人感載與餘韻歸零、生命回上限的 camp_rate、發 rest.done（sleep，spot 'camp'）、
 // 這一週睡了幾次的計數器 +1、觸發點 rest。兩次營地睡一覺之間至少隔 camp_gap_hours 小時（記在 state.ext.sites.camped）。
-// 暫定：這裡不碰 features/rest 的狀態（上次睡的時間、喘口氣的次數）——功能之間不互相 import；睡在營地和睡在別處的間隔各算各的。
+// 營地睡和別處睡共用間隔（M7-plan §9.12 AS 選 b；M7-engine-followups 第二輪第 10 項）：先問核心的 sleepGate（rest 回答「距上次睡一覺太近」），
+// 計數器與 rest.done 走核心的 sleepChanges（帶 minutes），rest 在 rest.done（sleep）記上次睡醒的時間、喘口氣次數歸零。這裡仍不 import rest。
 
 /** 營地的安全點標記（R 的 kind；R 的 kind 本來沒有用途） */
 export const CAMP_KIND = 'camp'
@@ -446,7 +447,7 @@ function campSpot(k: Kernel, state: GameState): { area: AreaEntity; here: NonNul
   return null
 }
 
-/** 現在不能在營地睡一覺的原因（一句完整的話）；能是 null。距上次太近才擋。 */
+/** 現在不能在營地睡一覺的原因（一句完整的話）；能是 null。距上次在營地睡太近、或共用的睡覺關卡擋住（核心的 sleepGate：別處睡過也算）。 */
 export function campBlock(k: Kernel, state: GameState): string | null {
   const last = readSites(state).camped
   const gap = areaRules(k).camp_gap_hours * 60
@@ -454,7 +455,7 @@ export function campBlock(k: Kernel, state: GameState): string | null {
     const since = toMinutes(state.time) - last
     if (since < gap) return `距上次在營地睡一覺才過了 ${Math.max(0, Math.floor(since / 60))} 小時，至少要隔 ${areaRules(k).camp_gap_hours} 小時；累了的話先短休。`
   }
-  return null
+  return sleepGate(k, state, CAMP_KIND)
 }
 
 export function campDraft(k: Kernel, state: GameState): ReportDraft {
@@ -475,8 +476,7 @@ export function campDraft(k: Kernel, state: GameState): ReportDraft {
     if (heal > 0) changes.push({ op: 'actor.track', id, track: 'hp', delta: heal })
   }
   const end = toMinutes(state.time) + rules.camp_minutes
-  changes.push({ op: 'counter', key: `sleeps:${weekNumberOf(state.time, k.timeRules)}`, delta: 1 })
-  changes.push(...restDone(k, state, 'sleep', 'camp'))
+  changes.push(...sleepChanges(k, state, { spot: CAMP_KIND, minutes: rules.camp_minutes }))
   changes.push(sitesChange({ ...readSites(state), camped: end }))
   const summary = `你在${marker.name}睡了一覺（${Math.round(rules.camp_minutes / 60)} 小時），感載與餘韻都退了。`
   return draftOf(state, ACT_CAMP, summary, 'camped', changes, {

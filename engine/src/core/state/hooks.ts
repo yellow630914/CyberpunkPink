@@ -136,9 +136,15 @@ export interface HookMap {
   /**
    * 休息做完了（dev/adr/0016 第六節）：「每次休息回滿」的東西聽它、回傳變更（回傳的接在休息那一份報告的變更後面）。
    * 發的人是功能（休息、副本的階段之間），用共用的函式 restDone；state 是休息做完之前的狀態，唯讀。
-   * spot：睡在哪一處（只有睡覺帶；rest 用 home、facility、wild）；喘口氣與階段之間的喘口氣沒有。住處的加成只在睡在家時才給（DOWNTIME 2.3 節）。
+   * spot：睡在哪一處（只有睡覺帶；rest 用 home、facility、wild，sites 的營地用 camp）；喘口氣與階段之間的喘口氣沒有。住處的加成只在睡在家時才給（DOWNTIME 2.3 節）。
+   * minutes：這一覺睡多久（分鐘；共用的 sleepChanges 一定帶；M7-engine-followups 第二輪第 10 項）：rest 用它記「上次睡醒的時間」，誰睡的都算。
    */
-  'rest.done': [{ state: GameState; kind: RestKind; spot?: string }, Change[] | void]
+  'rest.done': [{ state: GameState; kind: RestKind; spot?: string; minutes?: number }, Change[] | void]
+  /**
+   * 睡一覺的共用關卡（M7-engine-followups 第二輪第 10 項；M7-plan §9.12 AS 選 b：營地與別處共用間隔）：要讓人睡一覺的功能（rest、sites 的營地）先問 sleepGate，
+   * 回答的人回一句不能睡的原因（例：rest 的「距上次睡一覺才過了……」），可以睡就不回。spot 是要睡的那一處（同 rest.done）。唯讀。
+   */
+  'rest.sleep_gate': [{ state: GameState; spot?: string }, string | void]
   /**
    * 玩家要做一個主動行動（prepareAction 擲骰之前）的視窗：功能可以插一個選項（option；畫面用 actionWindow 取來列出）、
    * 或替玩家選（replace：這一次的行動換成它，換了之後的行動種類要存在、而且沒被擋；pending.replaced 記著原本的與原因）。
