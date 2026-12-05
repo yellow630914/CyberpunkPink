@@ -162,7 +162,7 @@ function aiCandidates(view, by, list: BattleUnit[], reach?: (t) => boolean): Bat
 - 潛行的解除用通用的 `breaks_on`（不只潛行；寫行動的標籤可以做「用道具就現形」）。
 - 護衛的改打在 `on_attacked` 之前，被攻擊的反應也是護衛的人的。
 
-**驗證**：見回報（`npx tsc --noEmit` 無錯；`python3 tools/docs/check.py` 0 個問題）。
+**驗證**：`npx tsc --noEmit` 無錯；`python3 tools/docs/check.py` 0 個問題。DD1～DD5、DD7、engine-B、夜課、NS-FOLLOW-1、近況與夜課相關 17 個檔 532 條全過；用到戰鬥狀態、buff、AI、監視、`beginTurn`、驅散、攻擊的 features 80 個檔 2949 條全過；`tests/{core,data,whitebox,smoke}` 168 個檔 3828 條，紅 3 條都是 `order_state.json`（GDD7-15，不是這張的；別人改好後重跑全過）。用到成人場景、暫時狀態、近況、`activity.end` 的 features 65 個檔 2990 條，紅 1 條：`M2-fix-bugs.test.ts` B022 的 AI 封閉清單多了 contract 的 `contract_relation`、`contract_rule`、`order_state`（M7-engine-H 新加的效果，不是這張的）。
 
 ## 之後要接的
 
@@ -200,4 +200,4 @@ function aiCandidates(view, by, list: BattleUnit[], reach?: (t) => boolean): Bat
 - **GDD7-12：`load_dot` 的發作拍沒有 `data.status`。** 前因：感載走 `run.addLoad`，那一拍是 `tag: 'load'`、`data` 沒有狀態 id（DD4）。後果：介面認得出它是回合開始的發作（UT1），但要顯示是哪個狀態得看文字。選項：(a) 照現在；(b) `statusDose` 那一拍補 `data.status: 'load_dot'`。**建議** (b)，下次動 `run.addLoad` 時順手做（會動到比對整個 `data` 的既有測試，這張不擴）。
 - **GDD7-13：狀態表新增了一列。** 前因：EVENTS 2.4.1「`condition` 只能用這張表裡的名稱，不能新創名稱」是給事件的規定；GNS-1 要「下一次對那個人的調查或交涉 +2」，表上沒有合適的一列。後果：狀態表 71 列，多「枕邊話」（`cd_whisper`）。選項：(a) 照現在；(b) 用現有的一列加覆寫（名字會不對）。**建議** (a)，請總指揮確認表可以這樣擴。
 - **GDD7-14：同一份報告裡兩個 `activity.end` 處理函式都寫整個 `actor.ext.condition`。** 前因：condition 的 `gainPlan` 用「整格寫回」，每個處理函式都從同一個報告前的狀態算。後果：場景結束時，若另一個處理函式也給主角暫時狀態（現在沒有：condition 自己的場景結束只拿掉 `until: scene` 的兩列，它們沒有 `again` 與 `on_end`），後寫的會蓋掉先寫的附註（例：`vs` 不見，變成對誰都 +2）。選項：(a) 照現在；(b) condition 的附註改成逐鍵寫（`actor.ext` 支援路徑）。**建議** (a)，記著；有第二個場景結束時給狀態的內容時做 (b)。
-- **GDD7-15（不是這張的）：`effect/order_state.json` 的格式不過。** `properties.hours.x-cpp.onlyWhen.to` 寫了 `'delay'`（要是陣列或 absent／present），`tests/data/M7-data-params.test.ts` 兩條、`M7-data-params-2.test.ts`「改完的表照樣合格」紅。`order_state` 是 contract 的效果（M7-engine-H 的範圍），91847eb 進來的；這張沒有動它。**建議**：交 M7-engine-H 改成 `["delay"]`。
+- **GDD7-15（不是這張的，已經有人改好）：`effect/order_state.json` 的格式。** 做這張時 `properties.hours.x-cpp.onlyWhen.to` 寫的是 `"delay"`（要是陣列或 absent／present），`tests/data/M7-data-params.test.ts` 兩條、`M7-data-params-2.test.ts`「改完的表照樣合格」紅（91847eb 進來的；`order_state` 是 contract 的效果，M7-engine-H 的範圍）。回報前工作區裡已經改成 `["delay"]`（不是這張改的），兩個檔重跑 8 條全過。不必處理，只是記下來。

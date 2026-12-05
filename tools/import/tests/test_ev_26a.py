@@ -403,7 +403,7 @@ class NightSkills(unittest.TestCase):
         self.assertGreaterEqual(len(self.r['entries']), 20)
         for e in self.r['entries']:
             self.assertIn(e['id'], self.r['src'])
-            self.assertIn('M7-night-skills', self.r['src'][e['id']]['doc'])
+            self.assertIn('NIGHT_LESSONS', self.r['src'][e['id']]['doc'])
             self.assertIn(e['branch'], ('common', 'relation', 'sense', 'body', 'costume'))
 
     def test_scene_is_copied_as_written(self):
@@ -418,9 +418,9 @@ class NightSkills(unittest.TestCase):
 
     def test_unreadable_go_to_unresolved(self):
         classes = {u['class'] for u in self.r['unresolved']}
-        self.assertIn('not-converted', classes)    # AUD-S7 十一筆
-        self.assertIn('missing-id', classes)
-        self.assertEqual(len([u for u in self.r['unresolved'] if u['class'] == 'not-converted']), 11)
+        self.assertNotIn('not-converted', classes)   # IMP-27：連接技能有轉換器了
+        self.assertNotIn('missing-id', classes)      # IMP-27：技能表有 id 欄
+        self.assertIn('engine-gap', classes)         # 兩種骰相加的連接技能（引擎只收一顆骰）
 
     def test_positions(self):
         import items

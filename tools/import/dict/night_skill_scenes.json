@@ -5,8 +5,11 @@
   "ticket": "IMP-26A",
   "sources": {
    "scene": "dev/work/M7-night-skills.md 第 12 節「逐筆清單」AUD-S3 三十筆的「寫法」欄；第 12 節是簡寫，確切的鍵與值照 engine/tests/features/M7-night-skills.test.ts 的 S3 陣列（同一份規格的驗收測試）原樣搬",
-   "id": "技能 id 是 S3 陣列裡的測試用 id（nt_gaze…）。NIGHT_LESSONS 的技能表沒有 id 欄，只有體位一覽寫了開放體位的 11 個技能 id；DATA 3.1 節範例 `nt_<分支>_<英文名>_<階>` 的英文名這 30 個都沒有寫 → 列問題（IM），待總指揮定",
-   "doc_line": "NIGHT_LESSONS.md 的行號（第 12 節表的「行」欄）；轉換時用名字對技能表，行號對不上的記進 unresolved"
+   "id": "技能 id 在 NIGHT_LESSONS 技能表的 id 欄（IMP-27）；轉換器讀那一欄，這裡的 id 只用來對帳（對不上整筆不轉）。沿用驗收測試短 id 的 22 筆（nt_gaze…）與其餘 8 筆（改走 nt_<分支>_<英文名>_<階>）的規則見 NIGHT_LESSONS 寫法的約定「技能的 id」。",
+   "doc_line": "NIGHT_LESSONS.md 的行號（第 12 節表的「行」欄）；轉換時用名字對技能表，行號對不上的記進 unresolved",
+   "wear_style": "變身的 wear_style：第 12 節寫 <風格>，驗收測試用的 `tg_magical` 不存在於任何設計書；改成 LEWD_SYSTEM 第 2 節風格表的 `magical_girl`（IMP-27，IN 回報）",
+   "link_extras": "link_extras：AUD-S7 十一筆連接技能多的那一句（dev/work/M7-night-skills.md 第 12 節 AUD-S7 段）；連接本身（部位、數字、深）由轉換器讀技能表的部位、效果、深三欄。covers 是這一句對應的效果欄原文片段，沒被 covers 蓋到的句子記進 unresolved（residual）",
+   "link_covers": "link_covers：不是 AUD-S7、但效果欄有一句已經由資料裡的某個鍵表達的連接技能（纏身的「一次兩條連接」= `double: true`，LEWD 3.5 節第四小節）；不記 residual"
   }
  },
  "skills": [
@@ -281,7 +284,7 @@
    }
   },
   {
-   "id": "nt_nun",
+   "id": "nt_costume_not_allowed_2",
    "name": "不可以喔",
    "doc_line": 300,
    "scene": {
@@ -298,7 +301,7 @@
    }
   },
   {
-   "id": "nt_guest",
+   "id": "nt_costume_tonight_guest_3",
    "name": "今晚的客人",
    "doc_line": 307,
    "scene": {
@@ -343,7 +346,7 @@
    }
   },
   {
-   "id": "nt_idol",
+   "id": "nt_costume_watch_closely_5",
    "name": "要看好喔",
    "doc_line": 324,
    "scene": {
@@ -365,7 +368,7 @@
    }
   },
   {
-   "id": "nt_knight",
+   "id": "nt_costume_never_yield_5",
    "name": "我不會認輸的",
    "doc_line": 325,
    "scene": {
@@ -393,7 +396,7 @@
    }
   },
   {
-   "id": "nt_voice",
+   "id": "nt_costume_this_voice_5",
    "name": "用這個聲音叫你",
    "doc_line": 326,
    "scene": {
@@ -537,7 +540,7 @@
    }
   },
   {
-   "id": "nt_attention",
+   "id": "nt_costume_attention_3",
    "name": "立正",
    "doc_line": 308,
    "scene": {
@@ -563,7 +566,7 @@
    }
   },
   {
-   "id": "nt_dressup",
+   "id": "nt_costume_your_style_4",
    "name": "換成你喜歡的",
    "doc_line": 317,
    "scene": {
@@ -667,7 +670,7 @@
    }
   },
   {
-   "id": "nt_henshin",
+   "id": "nt_costume_transform_3",
    "name": "變身",
    "doc_line": 309,
    "scene": {
@@ -687,7 +690,7 @@
       {
        "kind": "wear_style",
        "on": "self",
-       "tag": "tg_magical"
+       "tag": "magical_girl"
       }
      ]
     }
@@ -745,5 +748,159 @@
     }
    }
   }
- ]
+ ],
+ "link_extras": {
+  "抱進懷裡": {
+   "doc_line": 82,
+   "scene": {
+    "once_per_target": true
+   },
+   "on_use": {
+    "afterglow": -1
+   },
+   "covers": [
+    "這一場對每個對象可以用一次：消掉他一層餘韻"
+   ]
+  },
+  "我來教你": {
+   "doc_line": 120,
+   "scene": {
+    "needs": [
+     {
+      "kind": "any",
+      "of": [
+       {
+        "kind": "scene_vs_exp",
+        "than": "less"
+       },
+       {
+        "kind": "scene_init",
+        "min": 50
+       }
+      ]
+     }
+    ]
+   },
+   "covers": [
+    "只能對性經歷次數比你少的人用，或在主動權在你手上時用"
+   ]
+  },
+  "你說哪裡就哪裡": {
+   "doc_line": 121,
+   "scene": {
+    "needs": [
+     {
+      "kind": "scene_init",
+      "max": 49
+     }
+    ]
+   },
+   "covers": [
+    "只在主動權在對方手上時用；接對方哪個部位由對方選"
+   ]
+  },
+  "牽著走": {
+   "doc_line": 128,
+   "scene": {
+    "their_next_restrain": 0.5
+   },
+   "covers": [
+    "對方下一次克制只有一半的效果"
+   ]
+  },
+  "留個手印": {
+   "doc_line": 130,
+   "on_use": {
+    "fit_if": [
+     {
+      "when": [
+       {
+        "kind": "not",
+        "of": {
+         "kind": "scene_vs_tag",
+         "tag": "tg_pain"
+        }
+       }
+      ],
+      "fit": -6
+     }
+    ]
+   },
+   "covers": [
+    "對方沒有「痛」這個標籤時，契合改成 -6"
+   ]
+  },
+  "一手一個": {
+   "doc_line": 136,
+   "scene": {
+    "targets": 2
+   },
+   "covers": [
+    "一次建立兩條連接，各接一個人"
+   ]
+  },
+  "落款": {
+   "doc_line": 137,
+   "scene": {
+    "mark": 5
+   },
+   "covers": [
+    "場景結束時對方帶著你的落款：之後他和你的每一場開場契合 +5，直到他被別人落款"
+   ]
+  },
+  "借過一下": {
+   "doc_line": 144,
+   "scene": {
+    "limit": {
+     "scene": 1
+    },
+    "favorite": true
+   },
+   "covers": [
+    "這一場的評價是難忘時，AI 可以把你記成對方性經歷裡最喜歡的人"
+   ]
+  },
+  "再一口": {
+   "doc_line": 175,
+   "on_use": {
+    "service": 1
+   },
+   "covers": [
+    "這一下算一次服務，記進性經歷的服務次數"
+   ]
+  },
+  "歡迎回來主人": {
+   "doc_line": 293,
+   "on_use": {
+    "service": 1
+   },
+   "covers": [
+    "這一下算一次服務"
+   ]
+  },
+  "聽診": {
+   "doc_line": 299,
+   "scene": {
+    "link": {},
+    "part_bonus": [
+     {
+      "at": "revealed",
+      "their_load": "1d3"
+     }
+    ]
+   },
+   "on_use": {
+    "reveal": "sensitive"
+   },
+   "covers": [
+    "揭開對方最敏感的部位",
+    "這一場你接在那個部位上的連接每回合多 +1d3"
+   ]
+  }
+ },
+ "link_covers": {
+  "纏身": [
+   "一次建立兩條連接，這是「一個部位一條連接」的例外（LEWD 3.5 節第四小節）"
+  ]
+ }
 }

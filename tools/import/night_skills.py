@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""夜課技能（非連接的三十筆）→ `night_skill`（IMP-26A 第 11 項；GNS-9；dev/work/M7-night-skills.md 第 12 節）。
+"""夜課技能（NIGHT_LESSONS 技能表六十四筆）→ `night_skill`（IMP-26A 第 11 項、IMP-27；GNS-9；dev/work/M7-night-skills.md 第 12 節）。
 
 出處：
-- 技能的名字、分支、階、掛在哪個標籤：docs/content/NIGHT_LESSONS.md 各分支的技能表（「## 分支」「**N 階**」下的表）。
-- 場景的寫法（`scene`）：dev/work/M7-night-skills.md 第 12 節 AUD-S3 三十筆；第 12 節是簡寫，確切的鍵值照 dict/night_skill_scenes.json（見它的 `_meta.sources`）。
-規矩同 events.py：照規格原樣轉寫，不改數、不補沒寫的；讀不懂、缺的值記進 unresolved，不猜。
-- 技能 id：NIGHT_LESSONS 的技能表沒有 id 欄（只有體位一覽寫了開放體位的技能 id）；這一批的 id 是驗收測試用的 id，列問題。
-- AUD-S7 的十一筆連接技能：連接本身（部位、持續值、數字）要讀技能表的「部位」「效果」兩欄，連接技能的轉換器還沒有；
-  只寫了多出來的那一句的鍵不成一筆完整的 night_skill，所以不轉，記進 unresolved（class: not-converted）。
-輸出 out/night_skill.json、night_skill.src.json、night_skill.unresolved.json。
-用法：python3 -I tools/import/night_skills.py [--out DIR]
+- 技能的 id、名字、分支、階、掛在哪個標籤、用法、部位、體位、效果、深、單人：docs/content/NIGHT_LESSONS.md 各分支技能表（「## 分支」「**N 階**」下的表）。
+  id 讀表的最後一欄 `id`（IMP-27；規則寫在 NIGHT_LESSONS 寫法的約定「技能的 id」）。
+- 非連接的三十筆的場景寫法（`scene`）：第 12 節 AUD-S3，確切的鍵值照 dict/night_skill_scenes.json（見它的 `_meta.sources`）。
+- 連接技能（IMP-27 的 IM2）：`scene.use` 不寫（= link）。部位讀「部位（我的 → 對方的）」欄，用出的當下與連接的持續值讀「效果」欄的前兩句，
+  「深」欄讀得懂的寫 `deep.on_use`／`deep.link`，體位欄寫了體位名的轉成 `positions`，單人欄轉成 `solo`，用法欄的「每場／每回合 N 次」轉成 `limit`。
+  AUD-S7 多出來的那一句（dict 的 `link_extras`）照第 12 節併進去。
+- 開放體位的十個技能：只有 id、名字、分支、階、掛的標籤（體位本身在 items.py 的 position；`unlocked_by` 指到這裡）。
+規矩同 events.py：照規格原樣轉寫，不改數、不補沒寫的；讀不懂、缺的值、引擎沒有對應的鍵，記進 unresolved，不猜。
+- `engine-gap`（hold）：效果欄的「+1d6＋1d3」是兩種骰相加，引擎連接技能的 `on_use`／`link` 只收一顆骰（readSceneDef 的 parseDie）。
+  預設這一筆不轉；`--dice-array` 才寫成陣列（欄位表收，引擎載入會擋下，等引擎改了再開）。
+- `no-key`（hold）：規格寫得出、欄位表沒有對應的鍵的（兩邊都要的「一次對同一個人兩條連接」）。
+- `residual`（不 hold）：這一筆轉出了，但原文有一句或一段沒進資料（原因寫在 reason）。
+輸出 out/night_skill.json、night_skill.src.json、night_skill.unresolved.json，與驗證用的 out/night-skill.pack.json（night_skill＋position＋tendency_tag）。
+用法：python3 -I tools/import/night_skills.py [--out DIR] [--dice-array]
 """
 from __future__ import annotations
 
@@ -24,18 +30,47 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 from lib import md, pack, schema  # noqa: E402
+import items  # noqa: E402
 
 TOOL = 'tools/import/night_skills.py'
 DOC = 'docs/content/NIGHT_LESSONS.md'
 SPEC = 'dev/work/M7-night-skills.md'
 BRANCH = {'共通': 'common', '關係': 'relation', '感官': 'sense', '身體': 'body', '扮相': 'costume'}
 USE_WORD = {'passive': '被動', 'reaction': '反應', 'talk': '說話', 'active': '主動', 'stance': '姿態', 'item': '道具'}
-# 第 12 節 AUD-S7 十一筆（連接本身照原文，多的那一句）：行、名、多的鍵
-S7 = [(82, '抱進懷裡', 'on_use.afterglow: -1、once_per_target'), (120, '我來教你', 'needs [any(scene_vs_exp less, scene_init min 50)]'),
-      (121, '你說哪裡就哪裡', "their_part: 'by_target'、needs [scene_init max 49]"), (128, '牽著走', 'their_next_restrain: 0.5'),
-      (130, '留個手印', 'on_use.fit_if { when: [not(scene_vs_tag 痛)], fit: -6 }'), (136, '一手一個', 'targets: 2'), (137, '落款', 'mark: 5'),
-      (144, '借過一下', 'limit { scene: 1 }、favorite: true'), (175, '再一口', 'on_use.service: 1'), (293, '歡迎回來主人', 'on_use.service: 1'),
-      (299, '聽診', "on_use.reveal: 'sensitive'、part_bonus [{ at: 'revealed', their_load: '1d3' }]")]
+ID_RE = re.compile(r'^nt_[a-z0-9_]+$')
+
+# 部位（NIGHT_LESSONS 體位一覽下面「部位 id」那一條；DATA 1 節的尾、觸手）。「手」是兩手都可以：hand_l、hand_r。
+PART = {'口': ['mouth'], '手': ['hand_l', 'hand_r'], '左手': ['hand_l'], '右手': ['hand_r'], '胸': ['chest'], '前': ['front'], '後': ['back'],
+        '腿足': ['legs'], '加裝': ['addon'], '尾': ['tail'], '觸手': ['tentacle_1']}
+ALL_PARTS = ['mouth', 'hand_l', 'hand_r', 'chest', 'front', 'back', 'legs', 'addon']   # 「對方任兩個部位」：體位一覽的部位 id 八個
+SOLO = {'可以': 'ok', '可以（接自己）': 'ok', '要有觀眾': 'audience', '不能': 'no'}
+
+DIE = r'\d*d\d+'
+EXPR = rf'[+-]{DIE}(?:\+{DIE})*'
+
+
+def norm(s: str) -> str:
+    """全形的加減號與「＋」換成半形（效果欄寫「+1d6＋1d3」「−2d6」）。"""
+    return s.replace('−', '-').replace('－', '-').replace('＋', '+').replace('＋', '+')
+
+
+def dice_of(expr: str):
+    """「+1d6」→ '1d6'；「-2d6」→ '-2d6'；「+1d6+1d3」→ ['1d6', '1d3']（兩種骰相加）。負的多項不收（回 None）。"""
+    sign = '-' if expr.startswith('-') else ''
+    terms = re.findall(DIE, expr)
+    if sign and len(terms) > 1:
+        return None
+    if len(terms) == 1:
+        return sign + terms[0]
+    return terms
+
+
+def has_compound(v) -> bool:
+    if isinstance(v, dict):
+        return any(has_compound(x) for x in v.values())
+    if isinstance(v, list):
+        return bool(v) and all(isinstance(x, str) and re.fullmatch(DIE, x) for x in v) and len(v) > 1
+    return False
 
 
 def _tag_ids() -> dict:
@@ -43,8 +78,22 @@ def _tag_ids() -> dict:
     return {e['name']: e['id'] for e in d['entries']}
 
 
+NO_TAG = ''   # 共通、軸：資料不寫 tag（見 _entry_head）
+
+
+def _tag_of(text: str, tags: dict):
+    """「掛在」欄（已去掉篩選記號）→ 標籤 id；共通與「…軸」回 NO_TAG（不掛標籤）；扮相的風格用 LEWD_SYSTEM 第 2 節風格表的 id。找不到回 None。"""
+    if text == '共通' or re.fullmatch(r'(關係|感官|身體|扮相)軸', text):
+        return NO_TAG
+    if text in tags:
+        return tags[text]
+    if text in items.STYLE:
+        return items.STYLE[text][0]
+    return None
+
+
 def _rows() -> dict:
-    """NIGHT_LESSONS 的技能表 → { 名字: { branch, tier, tag（掛在）, use（用法欄）, line } }。"""
+    """NIGHT_LESSONS 的技能表 → { 名字: { id, branch, tier, tag（掛在）, use（用法欄）, line, cells（整列）} }。"""
     doc = md.load(os.path.join(ROOT, DOC))
     hs = md.headings(doc)
     out: dict = {}
@@ -63,82 +112,434 @@ def _rows() -> dict:
             if not r.ok:
                 continue
             nm = re.sub(r'（延伸）$', '', md.strip_md(r.by['技能']).strip())
-            out.setdefault(nm, {'branch': br, 'tier': tier, 'tag': md.strip_md(r.by['掛在']).strip(), 'use': md.strip_md(r.by['用法']).strip(), 'line': r.line})
+            cells = {k: md.strip_md(v).strip() for k, v in r.by.items()}
+            out.setdefault(nm, {'id': cells.get('id', '').strip('`').strip(), 'branch': br, 'tier': tier, 'tag': cells['掛在'], 'use': cells['用法'],
+                                'line': r.line, 'cells': cells})
     return out
 
 
-def convert() -> dict:
+def _position_names() -> dict:
+    """體位一覽 → { 體位名: id }（連接技能的「體位」欄寫體位名）。"""
+    doc = md.load(os.path.join(ROOT, DOC))
+    hs = md.headings(doc)
+    out: dict = {}
+    for t in md.tables(doc, 1, len(doc.lines), hs):
+        if t.header and t.header[0] == '體位' and 'id' in t.header:
+            for r in t.rows:
+                if r.ok:
+                    out[md.strip_md(r.by['體位']).strip()] = md.strip_md(r.by['id']).strip('`').strip()
+    return out
+
+
+# ---- 連接技能 ----
+
+def parts_of(cell: str):
+    """「手 → 胸、前、後、加裝」→ (my 部位 id 陣列, their 部位 id 陣列 或 'by_target', 說明 dict)。讀不懂回 (None, None, {'bad': 原因})。"""
+    info: dict = {}
+    if '→' not in cell:
+        return None, None, {'bad': '部位欄沒有「→」'}
+    a, b = [x.strip() for x in cell.split('→', 1)]
+    my: list = []
+    for tok in re.split(r'[、]', a):
+        tok = tok.strip()
+        if tok not in PART:
+            return None, None, {'bad': f'我的部位「{tok}」不在部位表（口、手、左手、右手、胸、前、後、腿足、加裝、尾、觸手）'}
+        my += [p for p in PART[tok] if p not in my]
+    if b == '由對方指定':
+        return my, 'by_target', info
+    if b == '對方任兩個部位':
+        info['any_two'] = True
+        return my, list(ALL_PARTS), info
+    m = re.match(r'^兩個不同對象的(.+)$', b)
+    if m:
+        info['two_targets'] = True
+        b = m.group(1)
+    their: list = []
+    for tok in re.split(r'[、]', b):
+        tok = tok.strip()
+        if tok == '對方的義體部位':
+            info['cyber'] = True
+            continue
+        if tok not in PART:
+            return None, None, {'bad': f'對方的部位「{tok}」不在部位表'}
+        their += [p for p in PART[tok] if p not in their]
+    return my, their, info
+
+
+def _sentences(text: str) -> list:
+    return [s.strip() for s in norm(text).split('。') if s.strip()]
+
+
+def parse_use_sentence(s: str):
+    """「用出時對方感載 +1d6＋1d3、自己 +1d6，契合 +4，主動權 +5」→ (on_use dict, 沒讀到的剩字)。"""
+    on: dict = {}
+    t = s
+    t = t.replace('用出時', '', 1)
+
+    def grab(pat, f):
+        nonlocal t
+        m = re.search(pat, t)
+        if m:
+            f(m)
+            t = t[:m.start()] + '、' + t[m.end():]
+            return True
+        return False
+    grab(rf'雙方感載各 ?({EXPR})', lambda m: on.update(my_load=dice_of(m.group(1)), their_load=dice_of(m.group(1))))
+    grab(rf'對方感載 ?({EXPR})', lambda m: on.update(their_load=dice_of(m.group(1))))
+    grab(rf'兩個對象各 ?({EXPR})', lambda m: on.update(their_load=dice_of(m.group(1))))
+    grab(r'你自己的感載不增加', lambda m: None)
+    grab(rf'自己 ?({EXPR})', lambda m: on.update(my_load=dice_of(m.group(1))))
+    grab(r'契合各? ?([+-]\d+)', lambda m: on.update(fit=int(m.group(1))))
+    grab(r'主動權不變', lambda m: None)
+    grab(r'主動權 ?([+-]\d+)', lambda m: on.update(initiative=int(m.group(1))))
+    left = re.sub(r'[，、；,;\s]+', ' ', t).strip()
+    return on, left
+
+
+def parse_link_sentence(s: str):
+    """「連接每回合對方 +1d3、契合 +1」→ (link dict, 剩字)。「兩條連接每回合各給對方 +1d3」「連接每回合雙方各 +1d6」也收。"""
+    ln: dict = {}
+    t = re.sub(r'^(兩條)?連接每回合', '', s)
+
+    def grab(pat, f):
+        nonlocal t
+        m = re.search(pat, t)
+        if m:
+            f(m)
+            t = t[:m.start()] + '、' + t[m.end():]
+    grab(rf'雙方各 ?({EXPR})', lambda m: ln.update(my_load=dice_of(m.group(1)), their_load=dice_of(m.group(1))))
+    grab(rf'各給對方 ?({EXPR})', lambda m: ln.update(their_load=dice_of(m.group(1))))
+    grab(rf'對方(?:感載)?(?:改成)? ?({EXPR})', lambda m: ln.update(their_load=dice_of(m.group(1))))
+    grab(rf'自己 ?({EXPR})', lambda m: ln.update(my_load=dice_of(m.group(1))))
+    grab(rf'各 ?({EXPR})', lambda m: ln.update(their_load=dice_of(m.group(1))))   # 一手一個：各接一個人，每條連接各 +1d3
+    grab(r'契合 ?([+-]\d+)', lambda m: ln.update(fit=int(m.group(1))))
+    left = re.sub(r'[，、；,;\s]+', ' ', t).strip()
+    return ln, left
+
+
+def parse_deep(text: str, scene: dict):
+    """「深」欄 → (deep dict, 沒轉的原因 list)。「再 +N」是在原本的數字上加（deep 的數字蓋掉 scene 的，所以寫算好的值）。"""
+    deep: dict = {}
+    why: list = []
+    text = norm(text)
+    if text in ('', '—'):
+        return deep, why
+    on = scene.get('on_use', {})
+    for part in re.split(r'[；]', text):
+        part = part.strip().rstrip('。')
+        if not part:
+            continue
+        m = re.fullmatch(r'(?:用出時)?契合再 ?\+(\d+)', part)
+        if m:
+            if 'fit' not in on:
+                why.append(f'「{part}」：原本的用出時沒有契合，算不出來')
+            else:
+                deep.setdefault('on_use', {})['fit'] = on['fit'] + int(m.group(1))
+            continue
+        m = re.fullmatch(r'主動權再 ?\+(\d+)', part)
+        if m:
+            if 'initiative' not in on:
+                why.append(f'「{part}」：原本的用出時沒有主動權，算不出來')
+            else:
+                deep.setdefault('on_use', {})['initiative'] = on['initiative'] + int(m.group(1))
+            continue
+        m = re.fullmatch(rf'連接每回合對方改成 ?({EXPR})', part)
+        if m:
+            deep.setdefault('link', {})['their_load'] = dice_of(m.group(1))
+            continue
+        m = re.fullmatch(r'連接每回合契合改成 ?\+(\d+)', part)
+        if m:
+            deep.setdefault('link', {})['fit'] = int(m.group(1))
+            continue
+        m = re.fullmatch(rf'用出時自己的感載 ?(-{DIE})', part)
+        if m:
+            deep.setdefault('on_use', {})['my_load'] = dice_of(m.group(1))
+            continue
+        why.append(f'「{part}」：deep 只有 on_use（自己與對方的感載、契合、主動權）與 link 的數字，沒有對應的鍵（或要條件）')
+    return deep, why
+
+
+def convert_link(nm: str, r: dict, extra: dict | None, link_covers: list, posn: dict, prob):
+    """一筆連接技能 → (entry 或 None)。問題用 prob(cls, text, reason, hold) 記。"""
+    c = r['cells']
+    sid = r['id']
+    line = r['line']
+    my, their, info = parts_of(c['部位（我的 → 對方的）'])
+    if my is None:
+        prob('field-mismatch', c['部位（我的 → 對方的）'], info['bad'], True)
+        return None
+    um = re.match(r'^連接，(\d) 行(?:，每(場|回合) (\d) 次)?$', c['用法'])
+    use_word = c['用法']
+    if not um:
+        prob('field-mismatch', use_word, '用法欄不是「連接，N 行」（或「連接，N 行，每場／每回合 N 次」）', True)
+        return None
+    ap = int(um.group(1))
+    covers: list = list(extra.get('covers', [])) if extra else []
+    covers += link_covers
+    sents = []
+    for x in _sentences(c['效果']):
+        for cv in covers:
+            x = x.replace(norm(cv), '')
+        x = re.sub(r'^[，、；\s]+|[，、；\s]+$', '', x)
+        if x and x != '用出時':
+            sents.append(x)
+    use_s = next((x for x in sents if x.startswith('用出時')), None)
+    link_s = next((x for x in sents if re.match(r'^(兩條)?連接每回合', x)), None)
+    if use_s is None:
+        prob('field-mismatch', c['效果'], '效果欄沒有「用出時…」那一句', True)
+        return None
+    on_use, left = parse_use_sentence(use_s)
+    note_left: list = []
+    if left:
+        note_left.append(left)
+    link: dict | None = None
+    if link_s is not None:
+        link, left2 = parse_link_sentence(link_s)
+        left2 = re.sub(r'^那是.*$', '', left2).strip()   # 「，那是手印留下的熱」是說明，不是機制
+        if left2:
+            note_left.append(left2)
+    scene: dict = {'ap': ap, 'my_part': my}
+    if their == 'by_target':
+        scene['their_part'] = 'by_target'
+    else:
+        scene['their_part'] = their
+    if on_use:
+        scene['on_use'] = {k: on_use[k] for k in ('my_load', 'their_load', 'fit', 'initiative') if k in on_use}
+    if link is not None:
+        scene['link'] = {k: link[k] for k in ('my_load', 'their_load', 'fit') if k in link}
+    if info.get('any_two'):
+        scene['double'] = True
+    # 體位欄：寫了體位名的轉成 positions；「任何」不寫；其餘是描述，不寫（記 residual）
+    pc = c['體位']
+    if pc not in ('任何', '—', ''):
+        names = [x.strip() for x in pc.split('、')]
+        if all(x in posn for x in names):
+            scene['positions'] = [posn[x] for x in names]
+        else:
+            note_left.append(f'體位欄「{pc}」是描述，不是體位名的清單，不寫 positions（等於每個體位都能用）')
+    # 次數
+    if um.group(2):
+        scene['limit'] = {('scene' if um.group(2) == '場' else 'round'): int(um.group(3))}
+    sv = SOLO.get(c['單人'])
+    if sv is None:
+        prob('field-mismatch', c['單人'], '單人欄不是可以、可以（接自己）、要有觀眾、不能', True)
+        return None
+    scene['solo'] = sv
+    # AUD-S7 多的那一句
+    if extra:
+        for k, v in extra.get('scene', {}).items():
+            if k in scene and scene[k] != v:
+                prob('field-mismatch', f'{k}', f'技能表寫的 {scene[k]!r} 和第 12 節的 {v!r} 不一樣', True)
+                return None
+            scene[k] = copy.deepcopy(v)
+        for k, v in extra.get('on_use', {}).items():
+            scene.setdefault('on_use', {})[k] = copy.deepcopy(v)
+    if info.get('two_targets') and scene.get('targets') != 2:
+        prob('field-mismatch', c['部位（我的 → 對方的）'], '部位欄寫「兩個不同對象」，但第 12 節沒有 targets: 2', True)
+        return None
+    # 沒讀的句子（說明、旁註）
+    for x in sents:
+        if x not in (use_s, link_s):
+            note_left.append(x)
+    if info.get('cyber'):
+        note_left.append('部位欄寫「對方的義體部位」：義體部位的 id 由義體（cyberware）給，沒有固定的 id，不寫進 their_part')
+    # 深
+    deep, why = parse_deep(c.get('深', ''), scene)
+    for w in why:
+        note_left.append(f'深：{w}')
+    if info.get('any_two'):
+        note_left.append('部位欄寫「對方任兩個部位」：their_part 寫體位一覽的八個部位 id（口、左右手、胸、前、後、腿足、加裝），`double: true` 是「一次兩條連接」')
+    e: dict = {'id': sid, 'name': nm}
+    if r['branch']:
+        e['branch'] = r['branch']
+    if r['tier']:
+        e['tier'] = r['tier']
+    return e, scene, deep, note_left
+
+
+def _entry_head(e: dict, r: dict, tags: dict, prob):
+    """tag 與 filters（〔NTR〕〔對象非自願〕）寫進 e。回 False 表示轉不了。"""
+    tg = r['tag']
+    flt = []
+    for mk, fv in (('〔NTR〕', 'ntr'), ('〔對象非自願〕', 'target_unwilling')):   # NIGHT_LESSONS 寫法的約定「篩選」：兩個記號跟著的篩選
+        if mk in tg:
+            tg = tg.replace(mk, '').strip()
+            flt.append(fv)
+    if flt:
+        e['filters'] = flt
+    tid = _tag_of(tg, tags)
+    if tid is None:
+        prob('dict-miss', tg, f'「掛在」欄的「{tg}」不是共通、傾向標籤（dict/tendency_tags.json）、軸，也不在 LEWD_SYSTEM 第 2 節的風格表', True)
+        return False
+    if tid != NO_TAG:   # 共通與只掛軸的不寫 tag：nightclass 與 night.ts 都當「沒有標籤」，但 scene 的 play.ts 看到 tag 就要求人有那個標籤（common、body 不是標籤）
+        e['tag'] = tid
+    return True
+
+
+def convert(dice_array: bool = False) -> dict:
     d = json.load(open(os.path.join(HERE, 'dict', 'night_skill_scenes.json'), encoding='utf-8'))
     rows = _rows()
     tags = _tag_ids()
+    posn = _position_names()
+    extras = d.get('link_extras', {})
+    by_name = {sk['name']: sk for sk in d['skills']}
     entries, src, un = [], {}, []
+    drifts: list = []
 
-    def prob(sid, cls, text, reason, line=0, hold=True):
-        un.append({'kind': 'night_skill', 'id': sid, 'class': cls, 'hold': hold, 'line': line, 'text': text[:120], 'reason': reason})
+    def prob_for(sid, line):
+        def prob(cls, text, reason, hold=True):
+            un.append({'kind': 'night_skill', 'id': sid, 'class': cls, 'hold': hold, 'line': line, 'text': str(text)[:120], 'reason': reason})
+        return prob
 
-    for sk in d['skills']:
-        sid, nm, scene = sk['id'], sk['name'], copy.deepcopy(sk['scene'])
-        r = rows.get(nm)
-        if r is None:
-            prob(sid, 'missing', nm, f'NIGHT_LESSONS 的技能表找不到「{nm}」')
+    ids_seen: dict = {}
+    for nm, r in rows.items():
+        sid = r['id']
+        prob = prob_for(sid or f'({nm})', r['line'])
+        if not ID_RE.match(sid or ''):
+            prob('missing-id', nm, f'技能表的 id 欄是「{sid}」，不是 nt_ 開頭的小寫英數與底線', True)
             continue
-        if sk.get('doc_line') and r['line'] != sk['doc_line']:
-            prob(sid, 'line-drift', nm, f'第 12 節寫在 NIGHT_LESSONS 第 {sk["doc_line"]} 行，現在文件在第 {r["line"]} 行（名字對得上，仍轉；文件改過行）', r['line'], hold=False)
-        use = scene.get('use')
-        if USE_WORD.get(use) and USE_WORD[use] not in r['use']:
-            prob(sid, 'field-mismatch', nm, f'第 12 節寫用法 {use}，技能表的用法欄是「{r["use"]}」', r['line'])
+        if sid in ids_seen:
+            prob('missing-id', nm, f'id 和「{ids_seen[sid]}」重複', True)
             continue
+        ids_seen[sid] = nm
+    # 逐筆
+    for nm, r in rows.items():
+        sid = r['id']
+        if sid in ids_seen and ids_seen[sid] != nm:
+            continue
+        if not ID_RE.match(sid or ''):
+            continue
+        prob = prob_for(sid, r['line'])
+        use_cell = r['use']
         e: dict = {'id': sid, 'name': nm}
         if r['branch']:
             e['branch'] = r['branch']
         if r['tier']:
             e['tier'] = r['tier']
-        tg = r['tag']
-        flt = []
-        for mk, fv in (('〔NTR〕', 'ntr'), ('〔對象非自願〕', 'target_unwilling')):   # NIGHT_LESSONS 寫法的約定「篩選」：兩個記號跟著的篩選
-            if mk in tg:
-                tg = tg.replace(mk, '').strip()
-                flt.append(fv)
-        if flt:
-            e['filters'] = flt
-        if tg == '共通':
-            e['tag'] = 'common'
-        elif tg in tags:
-            e['tag'] = tags[tg]
-        elif re.fullmatch(r'(關係|感官|身體|扮相)軸', tg):
-            e['tag'] = BRANCH[tg[:2]]
-        else:
-            prob(sid, 'dict-miss', tg, f'「掛在」欄的「{tg}」不在傾向標籤的 id 表（dict/tendency_tags.json 只有 27 個傾向；服裝的風格標籤沒有 id 表），也不是軸或共通', r['line'])
+        section = f'{r["branch"]} {r["tier"]} 階 / {nm}'
+        # 體位技能：只有頭
+        if use_cell.startswith('體位'):
+            if not _entry_head(e, r, tags, prob):
+                continue
+            sch = schema.check_entry(schema.load_schema('night_skill'), e)
+            if sch:
+                for p in sch:
+                    prob('schema', p['path'], p['msg'])
+                continue
+            entries.append(e)
+            src[sid] = {'doc': DOC, 'section': f'{section}（開放體位）', 'line': r['line']}
             continue
-        if nm == '聽你擺佈' and use == 'stance':   # 第 12 節：深 `deep.scene` 的 linked_fit: 4（整份換掉，use 一樣）
-            ds = copy.deepcopy(scene)
-            ds['while']['linked_fit'] = 4
-            e['deep'] = {'scene': ds}
+        sk = by_name.get(nm)
+        if sk is not None:   # 非連接的三十筆（dict 有）
+            if sk['id'] != sid:
+                prob('id-mismatch', nm, f'dict 的 id「{sk["id"]}」和技能表的 id 欄「{sid}」不一樣', True)
+                continue
+            scene = copy.deepcopy(sk['scene'])
+            if sk.get('doc_line') and r['line'] != sk['doc_line']:
+                drifts.append((sid, nm, sk['doc_line'], r['line']))
+            use = scene.get('use')
+            if USE_WORD.get(use) and USE_WORD[use] not in use_cell:
+                prob('field-mismatch', nm, f'第 12 節寫用法 {use}，技能表的用法欄是「{use_cell}」', True)
+                continue
+            if not _entry_head(e, r, tags, prob):
+                continue
+            if nm == '聽你擺佈' and use == 'stance':   # 第 12 節：深 `deep.scene` 的 linked_fit: 4（整份換掉，use 一樣）
+                ds = copy.deepcopy(scene)
+                ds['while']['linked_fit'] = 4
+                e['deep'] = {'scene': ds}
+            e['scene'] = scene
+            sch = schema.check_entry(schema.load_schema('night_skill'), e)
+            if sch:
+                for p in sch:
+                    prob('schema', p['path'], p['msg'])
+                continue
+            entries.append(e)
+            src[sid] = {'doc': f'{DOC}；{SPEC}', 'section': f'{section}；第 12 節 AUD-S3', 'line': r['line']}
+            continue
+        # 連接（含借過一下：用法欄寫「主動」，第 12 節 AUD-S7 當連接）
+        ex = extras.get(nm)
+        if not (use_cell.startswith('連接') or ex is not None):
+            prob('field-mismatch', nm, f'用法欄「{use_cell}」不是連接，dict 也沒有這一筆的場景寫法', True)
+            continue
+        if ex is not None and ex.get('doc_line') and r['line'] != ex['doc_line']:
+            drifts.append((sid, nm, ex['doc_line'], r['line']))
+        rr = dict(r)
+        rr['cells'] = dict(r['cells'])
+        if ex is not None and not use_cell.startswith('連接'):
+            # 借過一下：用法欄「主動，2 行，每場 1 次」→ 照連接讀（第 12 節 AUD-S7 把它當連接）
+            rr['cells']['用法'] = re.sub(r'^主動', '連接', use_cell)
+        res = convert_link(nm, rr, ex, d.get('link_covers', {}).get(nm, []), posn, prob)
+        if res is None:
+            continue
+        e0, scene, deep, notes = res
+        e.update({k: v for k, v in e0.items() if k not in e})
+        if not _entry_head(e, r, tags, prob):
+            continue
         e['scene'] = scene
-        sch = schema.check_entry(schema.load_schema('night_skill'), e)
+        if deep:
+            e['deep'] = deep
+        cand = e
+        gap = has_compound(scene) or has_compound(deep)
+        for n in notes:
+            prob('residual', nm, n, False)
+        if gap and not dice_array:
+            prob('engine-gap', nm, '效果欄是兩種骰相加（+1d6＋1d3 這類），引擎連接技能的 on_use／link 只收一顆骰（readSceneDef 的 parseDie 不收陣列）；欄位表收陣列。用 --dice-array 才寫成陣列', True)
+            continue
+        if has_compound(deep):   # deep.on_use／deep.link 的欄位表只收一顆骰
+            prob('engine-gap', nm, '「深」的數字是兩種骰相加，deep.on_use／deep.link 的欄位表只收一顆骰', True)
+            continue
+        sch = schema.check_entry(schema.load_schema('night_skill'), cand)
         if sch:
             for p in sch:
-                prob(sid, 'schema', p['path'], p['msg'], r['line'])
+                prob('schema', p['path'], p['msg'])
             continue
-        entries.append(e)
-        src[sid] = {'doc': f'{DOC}；{SPEC}', 'section': f'{r["branch"]} {r["tier"]} 階 / {nm}；第 12 節 AUD-S3', 'line': r['line']}
-    for line, nm, extra in S7:
-        r = rows.get(nm)
-        prob(f'(AUD-S7){nm}', 'not-converted', f'{nm}：{extra}', '連接技能：部位與持續值要讀技能表的「部位」「效果」兩欄（連接技能的轉換器還沒有）；只有多出來的那一句的鍵不成一筆 night_skill，不轉', r['line'] if r else line, hold=False)
-    prob('(技能 id)', 'missing-id', '技能表沒有 id 欄', 'NIGHT_LESSONS 技能表沒有技能 id（體位一覽只寫了開放體位的 11 個）；這一批用驗收測試的 id，待總指揮定 id', 0, hold=False)
+        entries.append(cand)
+        src[sid] = {'doc': f'{DOC}' + (f'；{SPEC}' if ex is not None else ''), 'section': section + ('；第 12 節 AUD-S7' if ex is not None else '（連接）'), 'line': r['line']}
+    # 兩邊都要：部位欄「自己的兩個部位（前、加裝、手、口） → 對方的前與加裝，或前與後」讀不了（parts_of 回 bad），已在上面記成 field-mismatch；這裡改記成更清楚的 no-key
+    for u in un:
+        if u['class'] == 'field-mismatch' and u['text'].startswith('自己的兩個部位'):
+            u['class'] = 'no-key'
+            u['reason'] = '部位欄是「自己的兩個部位 → 對方的前與加裝，或前與後」，效果欄「一次對同一個人建立兩條連接」：欄位表沒有「同一個對象兩條連接、兩組部位配對」的鍵（`double` 是同一個部位再接一條，`targets: 2` 是接兩個人）'
+    # 行號位移：整份一致就合成一筆
+    if drifts:
+        offs = {b - a for _, _, a, b in drifts}
+        if len(offs) == 1:
+            un.append({'kind': 'night_skill', 'id': '(行號)', 'class': 'line-drift', 'hold': False, 'line': 0, 'text': f'{len(drifts)} 筆',
+                       'reason': f'第 12 節與 dict 寫的 NIGHT_LESSONS 行號，現在整份都多了 {offs.copy().pop()} 行（名字對得上，仍轉；文件加過行）'})
+        else:
+            for sid, nm, a, b in drifts:
+                un.append({'kind': 'night_skill', 'id': sid, 'class': 'line-drift', 'hold': False, 'line': b, 'text': nm,
+                           'reason': f'第 12 節寫在 NIGHT_LESSONS 第 {a} 行，現在文件在第 {b} 行（名字對得上，仍轉；文件改過行）'})
     return {'entries': entries, 'src': src, 'unresolved': un}
 
 
+def build_pack(out: str, entries: list) -> str | None:
+    """驗證用的世界包：night_skill ＋ out/ 已有的 position、tendency_tag。給 `npm run check-pack -- --fill-legacy` 用。"""
+    content: dict = {'night_skill': entries}
+    for k in ('position', 'tendency_tag'):
+        p = os.path.join(out, k + '.json')
+        if os.path.exists(p):
+            es, _ = pack.read_kind(out, k)
+            if es:
+                content[k] = es
+    path = os.path.join(out, 'night-skill.pack.json')
+    pack.write_pack(path, pack.new_pack('base', '基本世界（夜課技能，機械轉換）', 1, 'base', content, adult=True))
+    return path
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description='夜課技能（非連接）→ night_skill')
+    ap = argparse.ArgumentParser(description='夜課技能 → night_skill')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
+    ap.add_argument('--dice-array', action='store_true', help='兩種骰相加的效果寫成骰的陣列（欄位表收、引擎連接技能不收）')
     a = ap.parse_args(argv)
-    r = convert()
-    batch = {'tool': TOOL, 'source': [DOC, SPEC], 'ticket': 'IMP-26A', 'count': len(r['entries'])}
+    r = convert(dice_array=a.dice_array)
+    batch = {'tool': TOOL, 'source': [DOC, SPEC], 'ticket': 'IMP-27', 'count': len(r['entries'])}
     pack.write_kind(a.out, 'night_skill', r['entries'], r['src'], batch)
     with open(os.path.join(a.out, 'night_skill.unresolved.json'), 'w', encoding='utf-8') as f:
         f.write(json.dumps({'_batch': batch, 'unresolved': r['unresolved']}, ensure_ascii=False, indent=2) + '\n')
-    print(f'night_skill：{len(r["entries"])} 筆；unresolved {len(r["unresolved"])} 條 → {a.out}')
+    build_pack(a.out, r['entries'])
+    held = [u for u in r['unresolved'] if u['hold']]
+    print(f'night_skill：{len(r["entries"])} 筆；unresolved {len(r["unresolved"])} 條（hold {len(held)}）→ {a.out}')
     return 0
 
 

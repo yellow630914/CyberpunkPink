@@ -73,6 +73,7 @@ tools/import/
   tendency_tags.py      傾向標籤 → tendency_tag（字典 dict/tendency_tags.json，目前只有 `tg_voyeur`）（IMP-19）
   rogue_counters.py     QUESTS「流竄 AI 的線」標題 → counter `rogue_<id>`（−6～+6、起點 0）（IMP-19）
   mods.py               SITES 各街區表的事件欄與夜晚欄、DISTRICTS 區域規則的 `mods` → block_mods、district_mods（IMP-19）
+  night_skills.py       NIGHT_LESSONS 技能表六十四筆（id 欄）→ night_skill：非連接三十筆照 dict 的 scene、連接技能讀「部位」「效果」「深」「體位」「單人」欄加 dict 的 `link_extras`、開放體位的十個技能只有頭；兩種骰相加（+1d6＋1d3）引擎連接技能不收，預設不轉（`--dice-array` 才寫陣列）；另寫驗證用的 `out/night-skill.pack.json`（night_skill＋position＋tendency_tag，給 `npm run check-pack -- --fill-legacy` 用）（IMP-26A、IMP-27）
   base_rules.py         基本世界包蓋掉的規則列（deep_rule 的 mirror_foe 陣列）（IMP-19）
   commission_events.py  EVENTS_CITY 委託副本內四件新事件 → event（規則在 dict/commission_events.json）（IMP-19）
   npc_gen.py            NPC_SYSTEM 13.1～13.11 → name_pool（女名、男名、中性名分開，勢力先於區）、每區的 npc_gen（13.8 的職業列：類、勢力、義體列、身分；DISTRICTS 第 2 節的獸化態度與主場風格）、npc_rule 的文字表（綽號詞、部位句子、年紀、鬍子、牌子的外觀）；規格沒給的對照（綽號與職業、風格的單品）不猜，留在 npc_rules.json 由人維護（NPC-GEN-1、ADR 0053）
@@ -101,7 +102,7 @@ tools/import/
     facility.json       功能詞→functions 代碼（切片 A；設施 id 改讀 SITES 16 的 id 欄，不在字典裡）
     items_map.json      ITEMS 的中文詞→引擎 enum id（合法、材質、零件類型、武器原型、傷害類型、剪裁、載具類、部位、穿著格；切片 B）
     gen_phrases.json    生成人的說法 → cast.gen（NPC_SYSTEM 4.9；lib/ev_gen.py；IMP-26A）
-    night_skill_scenes.json  夜課技能（非連接三十筆）的 scene（M7-night-skills 第 12 節；night_skills.py；IMP-26A）
+    night_skill_scenes.json  夜課技能：非連接三十筆的 scene（M7-night-skills 第 12 節 AUD-S3）、連接技能多的那一句 `link_extras`（AUD-S7）與 `link_covers`（night_skills.py；IMP-26A、IMP-27）
     commission_types.json  委託中文名→special_map.fits 的代碼（切片 A；maps.py 再用 COMMISSION_TEMPLATES 的類型標題蓋過去）
   tests/                unittest
   out/                  轉換輸出（產物，已在 .gitignore）

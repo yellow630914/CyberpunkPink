@@ -31,7 +31,7 @@
       "x-cpp": {
         "label": "寬限幾小時",
         "onlyWhen": {
-          "to": "delay"
+          "to": ["delay"]
         },
         "help": "沒寫是 24。"
       }

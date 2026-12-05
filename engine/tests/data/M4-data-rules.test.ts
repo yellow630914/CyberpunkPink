@@ -138,7 +138,8 @@ describe('M4-data-rules：兩邊各有一份的數字', () => {
   it('contract_rule.resist 與 event_scopes.contract 的機率不重複定義', () => {
     const g = game()
     const scope = g.k.content.get('event_scope', 'contract') as Rec
-    expect(Object.keys(scope.triggers as Rec).sort()).toEqual(['daily', 'holder_order', 'home', 'order', 'released'])
+    // M7-engine-H BN16：多 overdue、rule、ask_order、negotiate（dev/adr/0054 第五節）
+    expect(Object.keys(scope.triggers as Rec).sort()).toEqual(['ask_order', 'daily', 'holder_order', 'home', 'negotiate', 'order', 'overdue', 'released', 'rule'])
     expect(Object.keys(raw(g, 'contract_rule')).filter((k) => k === 'triggers' || k === 'daily_roll')).toEqual([])
     // 每天擲不擲、下哪一種的機率只在 scope（daily_roll）；rule 只有抗拒的 DC 與滿意
     expect(scope.daily_roll).toEqual(plain({ eden: 0.4, gang: 0.3, corp: 0.25, person: [0.15, 0.45] }))
@@ -151,7 +152,8 @@ describe('M4-data-rules：event_scopes 與 battle_statuses', () => {
     expect(scope('rogue_ai').triggers).toEqual({ login: 0.15, enter_floor: 0.1, rest: 0.15, kiss_choose: 1, colony: 0.5, evergleam_rest: 0.3, colony_ai: 1, colony_stall: 1, daily: 0.1, enter_block: 0.06, walk: 0.03, enter_facility: 0.04 }) // 中間四個是 M6-data-rules 加的；後四個是 IMP-17（AUDIT-events E1）加的
     expect(scope('rogue_ai')).toMatchObject({ cooldown_hours: 24, daily_cap: 1 })
     // 契約的範圍（M4-fix-2）：指令與持約人那一方的 order、holder_order，解約之後的 released，契約人主動找你的 home 與 daily（EVENTS 4.5 節）
-    expect(scope('contract').triggers).toEqual({ order: 1, holder_order: 1, released: 1, home: 0.1, daily: 0.1 })
+    // M7-engine-H BN16：規矩、逾期、面板上的要求指令與談判（EVENTS 4.5 節）
+    expect(scope('contract').triggers).toEqual({ order: 1, holder_order: 1, released: 1, overdue: 1, rule: 1, ask_order: 1, negotiate: 1, home: 0.1, daily: 0.1 })
     expect(scope('adult').triggers).toEqual({ arena_result: 1, foe_sunk: 0.5, impulse: 0.3, enter_block: 0.12, walk: 0.06, enter_bridge: 0.25, enter_facility: 0.08, transit_stop: 0.06, work: 0.15, home: 0.1, rest: 0.2, daily: 0.1, weekly: 1 }) // 後十個是 IMP-17（AUDIT-events E1）加的
     expect((scope('street').triggers as Rec).auction_done).toBe(0.3)
   })
