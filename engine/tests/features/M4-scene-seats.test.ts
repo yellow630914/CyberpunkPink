@@ -33,8 +33,6 @@ const PACK: ContentPack = {
       // 要有鑰匙卡才用得出來
       { id: 'nt_key', name: '用鑰匙卡', scene: { ap: 1, my_part: ['hand_l'], their_part: ['chest'], needs: [{ kind: 'has_item', id: 'it_key' }], on_use: { fit: 1 } } },
       { id: 'nt_note', name: '照字條', scene: { ap: 1, my_part: ['hand_l'], their_part: ['chest'], needs: [{ kind: 'has_item', id: 'it_key', text: '要先拿到那張卡。' }], on_use: { fit: 1 } } },
-      // 條件的種類沒有人註冊
-      { id: 'nt_moon', name: '看月相', scene: { ap: 1, my_part: ['hand_l'], their_part: ['chest'], needs: [{ kind: 'moon_phase', phase: 'full' }], on_use: { fit: 1 } } },
       // 部位的敏感度：同樣兩骰的感載，接背與接胸
       { id: 'nt_chest', name: '按胸口', scene: { ap: 1, my_part: ['hand_l'], their_part: ['chest'], on_use: { their_load: '2d6' } } },
       { id: 'nt_back', name: '按背', scene: { ap: 1, my_part: ['hand_l'], their_part: ['back'], on_use: { their_load: '2d6' } } },
@@ -84,7 +82,7 @@ interface Opts {
   seed?: number
 }
 
-const PC_SKILLS = ['nt_hold', 'nt_kiss', 'nt_tent', 'nt_plain', 'nt_key', 'nt_note', 'nt_moon', 'nt_chest', 'nt_back', 'nt_tail']
+const PC_SKILLS = ['nt_hold', 'nt_kiss', 'nt_tent', 'nt_plain', 'nt_key', 'nt_note', 'nt_chest', 'nt_back', 'nt_tail']
 
 /** 主角（會一串技能）與安（npc_ann）。 */
 function game(o: Opts = {}): Game {
@@ -445,11 +443,11 @@ describe('needs：技能與道具要有的條件', () => {
     expect(keyBlock(g, 'nt_note')).toEqual(['要先拿到那張卡。'])
   })
 
-  it('條件的種類沒有人註冊：當作不成立，原因是「這個條件現在還判斷不了。」', () => {
-    const g = game()
-    begin(g)
-    expect(keyBlock(g, 'nt_moon')).toEqual(['這個條件現在還判斷不了。'])
-    expect(blocked(() => act(g, { kind: 'skill', id: 'nt_moon' }))).toBe('這個條件現在還判斷不了。')
+  it('條件的種類沒有人註冊：載入時就擋下（M7-small-8、MA16；原本是用的時候才說「這個條件現在還判斷不了。」）', () => {
+    expect(() => makeGame({
+      features: [characterFeature, lewdFeature, meterFeature(AFFINITY), sceneFeature],
+      content: [METER_CONTENT, { id: 'bad', content: { night_skill: [{ id: 'nt_moon', name: '看月相', scene: { ap: 1, my_part: ['hand_l'], their_part: ['chest'], needs: [{ kind: 'moon_phase', phase: 'full' }], on_use: { fit: 1 } } }] } }],
+    })).toThrow(/moon_phase/)
   })
 
   it('needs 的格式不對：內容載入時擋下', () => {
