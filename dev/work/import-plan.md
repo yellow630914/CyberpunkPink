@@ -384,6 +384,7 @@ tools/import/
 - 前因：PLAN 5.2：特質清單與七個出身特質「在潤色那一步一起寫；在那之前引擎用暫定示意資料」。潤色已經做完，但 CHARACTER 第 4 節是系統文件，不在潤色四批內，我沒有查到「寫完」的紀錄；現有 `perk` 29 筆有一部分借自介面的 `TRAITS`。
 - 選項：(a) 算內容，轉換前要先確認 CHARACTER 4 的清單完整；(b) 算規則，不匯入，維持現狀；(c) 先 (b)，等 CHARACTER 4 確認寫完後轉。
 - 建議：(c)，並請總指揮確認 PLAN 5.2 這一行是否還有效。
+- **清單已寫完（2026-12-05，DOC-perks）**：CHARACTER 4.5 節；`perk` 68 特質＋20 缺陷、`origin` 七個出身特質對上；QUESTS 出身開場沒有引用特質 id，沒有斷點。見 [DOC-perks](DOC-perks.md)。
 - 不決定會卡：`origin`、`perk` 的轉換；`QUESTS` 的出身開場（七種出身）引用出身特質，不確定時會有斷引用。
 
 **D10. `attribute`、`skill` 放哪個包**（IMP-1-cli 的發現；2026-12-05；**使用者裁決 (a)，已完成：IMP-6-rules-kinds（2026-12-05）**——24 筆挪進規則包；實測指向 `skill` 的斷引用清掉了，但規則包單獨載入還剩 27 條指向 `faction`／`item`／`enemy`，見 [IMP-6-rules-kinds](IMP-6-rules-kinds.md) 第 4 節、I7）
@@ -462,3 +463,10 @@ tools/import/
 - **使用者 2026-12-05：I1～I6 全照建議。**（I1 (a)、I2 (b)、I3 不動、I4 另開、I5 照暫定、I6 (a)）
 - **使用者 2026-12-05：J1、J3～J6 照建議**（J1 (a)、J3 (a)、J4 照這樣、J5 (a)、J6 (a)）。**J2 使用者 2026-12-05 選 (a)**：題材 id 先不寫，等有完整的題材 id 表再批次補；在那之前世界書條目照送。
 - 2026-12-05：派 IMP-doc-ids（文件代理；I1 區 id 統一、I2 ITEMS 加 id 欄）與 IMP-6-rules-kinds（cpp-data；I6 屬性與基本功搬進規則包）。第 3 步等這兩張回來。
+- 2026-12-05：DOC-perks 完成（文件代理；D9 前置）：CHARACTER 4.5 節特質 68、缺陷 20 的清單，沿用引擎 29 筆 id；詳見 [DOC-perks](DOC-perks.md)。
+
+- **特質清單（DOC-perks 回報，2026-12-05）V1～V4**，詳見 `dev/work/DOC-perks.md`：
+  - V1. 慾望類只帶 `adult`，跟傾向有關的才帶 `tendency:*`：建議接受。
+  - V2. `fl_in_debt`、`fl_wanted` 跟「那件事」生命軌跡的債／敵對值重疊：建議只從生命軌跡來，建角不能另選。
+  - V3. ⚑ 的建議 `stats` id（約 13 個）交給引擎工單接：建議要，與 CHARACTER 5.2 補的幾格（成人場景契合／感載／主動權、休息回復、感載消退）一起做。
+  - V4. `origin_oldport` 改成「懂碼頭的規矩」舊港交涉 +2、`origin_under` 改成自己的隱匿 +2：建議接受。

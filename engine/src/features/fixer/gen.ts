@@ -59,7 +59,10 @@ const FACE_NAME: Record<GenFace, string> = { meat: '現實', net: '內海', opin
 const FACE_ACTIVITY: Record<Exclude<GenFace, 'meat'>, string> = { net: 'face.net', opinion: 'face.opinion' }
 export const GEN_SCALES = ['small', 'medium', 'large'] as const
 type Scale = (typeof GEN_SCALES)[number]
-const LINK_TYPES = ['skip', 'ease', 'open'] as const
+/** 連動的種類（commission 的 LINK_TYPES）：trouble 是麻煩（op_lost 這種不利的結果連動；一般的挑選不挑它） */
+const LINK_TYPES = ['skip', 'ease', 'open', 'trouble'] as const
+/** 輿論戰的結果連動（commission 的 OPINION_LINKS）：內容裡有這三個 id 的連動，是類型沒寫 opinion.results 時的共用預設；一般的挑選不挑它們（M7-engine-followups-4） */
+const RESULT_LINK_IDS = { major: 'op_major', minor: 'op_minor', lost: 'op_lost' } as const
 const LINK_EFFECT_KEYS = ['stage', 'encounter_half', 'foes_minus', 'skip_explore', 'alert_frozen', 'alert_start'] as const
 const GOAL_KINDS = ['fight', 'reach', 'take', 'check', 'scene'] as const
 /** 目標寫「站上去的標記」時用的字母（SITES 12.1 節的標記加保險箱與人質） */
@@ -153,11 +156,19 @@ export interface ModifierEntry extends ContentEntry {
 
 export interface LinkEntry extends ContentEntry {
   name: string
-  from: GenFace
-  to: GenFace
+  /** 哪一面做了這件事：一個面或幾個面（M7-engine-followups-4，import-plan S2：兩面都給的寫陣列；類型的 gives 再照面限制） */
+  from: GenFace | GenFace[]
+  /** 幫到後面哪一面的階段：一個面或幾個面 */
+  to: GenFace | GenFace[]
   type: (typeof LINK_TYPES)[number]
   effect?: Record<string, unknown>
+  /** 大勝才給：輿論面給它時，小勝不給（照平手）。commission 的 LinkDef.major_only */
+  major_only?: true
 }
+
+/** 連動的 from、to 寫一個面或面的陣列：都當陣列看。 */
+export const linkFaces = (v: GenFace | readonly GenFace[]): GenFace[] => (Array.isArray(v) ? [...v] : [v as GenFace])
+const faceListOk = (v: unknown): boolean => isFace(v) || (Array.isArray(v) && v.length > 0 && v.every(isFace) && new Set(v).size === v.length)
 
 const stageTemplateProblems = (s: unknown, at: string): string[] => {
   if (!isRecord(s)) return [`${at} 要是 { name?, faces }`]
@@ -267,9 +278,10 @@ export function modifierProblems(e: Record<string, unknown>): string[] {
 export function linkProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.name)) p.push('name 要是給玩家看的名字')
-  if (!isFace(e.from)) p.push(`from 只能是 ${GEN_FACES.join('、')}（哪一面做了這件事）`)
-  if (!isFace(e.to)) p.push(`to 只能是 ${GEN_FACES.join('、')}（幫到後面哪一面的階段）`)
+  if (!faceListOk(e.from)) p.push(`from 只能是 ${GEN_FACES.join('、')} 其中一個，或不重複的幾個寫成陣列（哪一面做了這件事）`)
+  if (!faceListOk(e.to)) p.push(`to 只能是 ${GEN_FACES.join('、')} 其中一個，或不重複的幾個寫成陣列（幫到後面哪一面的階段）`)
   if (!(LINK_TYPES as readonly unknown[]).includes(e.type)) p.push(`type 只能是 ${LINK_TYPES.join('、')}`)
+  if (e.major_only !== undefined && e.major_only !== true) p.push('major_only 只能寫 true（大勝才給）')
   if (e.effect !== undefined) {
     if (!isRecord(e.effect)) p.push('effect 要是物件')
     else {
@@ -534,8 +546,8 @@ function rankSummary(ranks: readonly Rank[]): string {
   return UNIT_RANKS.filter((r) => n.has(r)).map((r) => `${rankName(r)} ${n.get(r)}`).join('、')
 }
 
-/** lock 是隔離區的鎖：這個連動只是內海那一面的 locked_by（不開出一條分支） */
-interface LinkCand { link: LinkEntry; from: number; to: number; lock?: true }
+/** lock 是隔離區的鎖：這個連動只是內海那一面的 locked_by（不開出一條分支）。fromFace、toFace 是這一次用的是哪一面給、哪一面用（連動的 from、to 可以寫好幾面） */
+interface LinkCand { link: LinkEntry; from: number; to: number; fromFace: GenFace; toFace: GenFace; lock?: true }
 
 /** 現在還能挑的連動：前面的階段（from）的某一面給、後面的階段（to）的某一面用；同一個階段同一面只給一個、每個連動只用一次。 */
 function linkCands(type: TypeEntry, links: readonly LinkEntry[], faces: ReadonlyArray<readonly GenFace[]>, chosen: readonly LinkCand[]): LinkCand[] {
@@ -543,12 +555,15 @@ function linkCands(type: TypeEntry, links: readonly LinkEntry[], faces: Readonly
   const total = faces.length
   for (const link of links) {
     if (chosen.some((x) => x.link.id === link.id)) continue
-    const listed = type.gives[link.from]
-    if (listed !== undefined && listed.length > 0 && !listed.includes(link.id)) continue
-    for (let i = 1; i < total; i++) {
-      if (!faces[i - 1]!.includes(link.from)) continue
-      if (chosen.some((x) => x.from === i && x.link.from === link.from)) continue
-      for (let j = i + 1; j <= total; j++) if (faces[j - 1]!.includes(link.to)) out.push({ link, from: i, to: j })
+    // from、to 寫了好幾面的：每一面各自是候選（類型的 gives 照給的那一面限制）；只寫一面的和以前一樣
+    for (const fromFace of linkFaces(link.from)) {
+      const listed = type.gives[fromFace]
+      if (listed !== undefined && listed.length > 0 && !listed.includes(link.id)) continue
+      for (let i = 1; i < total; i++) {
+        if (!faces[i - 1]!.includes(fromFace)) continue
+        if (chosen.some((x) => x.from === i && x.fromFace === fromFace)) continue
+        for (let j = i + 1; j <= total; j++) for (const toFace of linkFaces(link.to)) if (faces[j - 1]!.includes(toFace)) out.push({ link, from: i, to: j, fromFace, toFace })
+      }
     }
   }
   return out
@@ -562,7 +577,7 @@ function pickLinks(rng: Rng, type: TypeEntry, links: readonly LinkEntry[], faces
     while (chosen.length < want) {
       const all = linkCands(type, links, faces, chosen)
       if (all.length === 0) break
-      const open = chosen.length === 0 ? all.filter((x) => x.link.type === 'open' && x.link.to === 'meat') : []
+      const open = chosen.length === 0 ? all.filter((x) => x.link.type === 'open' && x.toFace === 'meat') : []
       const open2 = chosen.length === 0 && open.length === 0 ? all.filter((x) => x.link.type === 'open') : []
       chosen.push(rng.pick(open.length > 0 ? open : open2.length > 0 ? open2 : all))
     }
@@ -635,7 +650,11 @@ function build(c: Ctx): Offer | string {
   const multi = type.stages.slice(0, 2).some((s) => keepFaces(s.faces, regT).length >= 2)
   const hasMulti = (list: readonly StageWork[]): boolean => list.some((s) => s.faces.length >= 2)
 
-  const allLinks = k.content.list<LinkEntry>(LINK_KIND).filter((l) => linkProblems(l as unknown as Record<string, unknown>).length === 0).sort((a, b) => compareText(a.id, b.id))
+  const validLinks = k.content.list<LinkEntry>(LINK_KIND).filter((l) => linkProblems(l as unknown as Record<string, unknown>).length === 0).sort((a, b) => compareText(a.id, b.id))
+  // 結果連動（op_major、op_minor、op_lost）與麻煩（trouble）不是前面的階段給的，一般的挑選不挑（M7-engine-followups-4）
+  const resultIds: readonly string[] = Object.values(RESULT_LINK_IDS)
+  const allLinks = validLinks.filter((l) => !resultIds.includes(l.id) && l.type !== 'trouble')
+  const resultDefaults = Object.fromEntries(validLinks.filter((l) => resultIds.includes(l.id)).map((l) => [l.id, { type: l.type, name: l.name, ...(l.effect ? { effect: clone(l.effect) } : {}), ...(l.major_only ? { major_only: true as const } : {}) }]))
 
   // 詞條 1～2 個：lock_face 把那個階段鎖成一個面（不能讓某個階段沒有玩得了的面，也不能讓「至少一個階段有兩個面」不成立，也不能讓接得上的連動不夠）
   const mods = k.content.list<ModifierEntry>(MODIFIER_KIND).filter((m) => modifierProblems(m as unknown as Record<string, unknown>).length === 0)
@@ -666,7 +685,7 @@ function build(c: Ctx): Offer | string {
   let airgap: { link: LinkEntry; stage: number } | null = null
   if (netT && (netT.airgap ?? 0) > 0 && type.main === 'net' && stages[total - 1]!.faces.includes('net') && nrng.chance(netT.airgap!)) {
     const listed = type.gives.meat
-    const keys = allLinks.filter((l) => l.from === 'meat' && l.to === 'net' && l.type === 'open' && (!listed || listed.length === 0 || listed.includes(l.id)))
+    const keys = allLinks.filter((l) => linkFaces(l.from).includes('meat') && linkFaces(l.to).includes('net') && l.type === 'open' && (!listed || listed.length === 0 || listed.includes(l.id)))
     if (keys.length > 0) {
       const link = nrng.pick(keys)
       // 離最後一個階段最近的、有現實面的階段（改成只開現實之後，還要有至少一個階段可以選兩個以上的面）
@@ -700,9 +719,9 @@ function build(c: Ctx): Offer | string {
   const chosen = pickLinks(rng, type, allLinks, stages.map((x) => x.faces), rng.int(LINKS_MIN, LINKS_MAX))
   if (airgap) {
     // 鑰匙連動由那個只開現實的階段給：同一個連動不重複、那個階段的現實面不再給別的
-    const kept = chosen.filter((x) => x.link.id !== airgap!.link.id && !(x.from === airgap!.stage && x.link.from === 'meat'))
+    const kept = chosen.filter((x) => x.link.id !== airgap!.link.id && !(x.from === airgap!.stage && x.fromFace === 'meat'))
     chosen.length = 0
-    chosen.push(...kept, { link: airgap.link, from: airgap.stage, to: total, lock: true })
+    chosen.push(...kept, { link: airgap.link, from: airgap.stage, to: total, fromFace: 'meat', toFace: 'net', lock: true })
   }
   if (chosen.length < LINKS_MIN) return '接得上的連動不夠（前面的階段給、後面的階段用）。'
 
@@ -759,7 +778,7 @@ function build(c: Ctx): Offer | string {
         if (type.branches.talk) branches.push({ id: 'talk', kind: 'talk', name: '交涉', ...(meat ? { entry: nextEntry() } : {}), need: { basic: type.branches.talk, level: lvl } })
       }
       for (const ch of chosen) {
-        if (ch.to === n && ch.link.to === face && ch.link.type === 'open' && !ch.lock) {
+        if (ch.to === n && ch.toFace === face && ch.link.type === 'open' && !ch.lock) {
           branches.push({ id: `via_${ch.link.id}`, kind: 'linked', name: `借助「${ch.link.name}」`, ...(meat ? { entry: nextEntry() } : {}), need: { link: ch.link.id } })
         }
       }
@@ -769,7 +788,7 @@ function build(c: Ctx): Offer | string {
         if (opScout.has(i)) branches.push({ id: `back_s${n}`, kind: 'scouted', name: '踩點才知道的路', need: { scouted: `route_s${n}` }, open: { ...opR.scout_open } })
         // 輿論面只有分支、回合數、gives（沒有遭遇、沒有目標）；主面是輿論時前面的短戰的對手強度比決定性那一場低
         const opFace: Record<string, unknown> = { branches, rounds: last ? opR.rounds : opR.short_rounds }
-        const giveOp = chosen.find((ch) => ch.from === n && ch.link.from === face)
+        const giveOp = chosen.find((ch) => ch.from === n && ch.fromFace === face)
         if (giveOp) opFace.gives = giveOp.link.id
         if (opMain && !last && strengthShort !== setupStrength) opFace.opponent = { strength: strengthShort }
         st.built.opinion = opFace
@@ -789,7 +808,7 @@ function build(c: Ctx): Offer | string {
         }
         if (airgap && last) f.locked_by = airgap.link.id
       }
-      const give = chosen.find((ch) => ch.from === n && ch.link.from === face)
+      const give = chosen.find((ch) => ch.from === n && ch.fromFace === face)
       if (give) f.gives = give.link.id
       if (meat && map && sheet) {
         f.map = map.id
@@ -847,7 +866,7 @@ function build(c: Ctx): Offer | string {
   const links: Record<string, unknown> = {}
   for (const ch of chosen) {
     const effect = ch.link.effect ? { ...clone(ch.link.effect), stage: ch.to } : undefined
-    links[ch.link.id] = { type: ch.link.type, name: ch.link.name, ...(effect ? { effect } : {}) }
+    links[ch.link.id] = { type: ch.link.type, name: ch.link.name, ...(effect ? { effect } : {}), ...(ch.link.major_only ? { major_only: true } : {}) }
   }
 
   // 簡報、標題、報酬
@@ -876,7 +895,7 @@ function build(c: Ctx): Offer | string {
     const foe = opponentIdFor(k, faction)
     const built = buildOpinionSetup({
       tpl, commission: commissionIdOf(c.seed), kindName: OPINION_KIND_NAME[tpl.topic_kind], factionName: factionText, target: faction, employer, opponent: foe, strength: setupStrength,
-      rounds: opMain ? opR.rounds : opR.short_rounds, scores, types: tpl.types ?? opR.kind_types[tpl.topic_kind] ?? [], links,
+      rounds: opMain ? opR.rounds : opR.short_rounds, scores, types: tpl.types ?? opR.kind_types[tpl.topic_kind] ?? [], links, defaults: resultDefaults,
     })
     Object.assign(links, built.links)
     const foeEntry = foe === 'pr_generic' || !k.content.hasKind('pr_opponent') ? undefined : k.content.get('pr_opponent', foe)

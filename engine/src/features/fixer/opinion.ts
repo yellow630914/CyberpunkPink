@@ -33,9 +33,12 @@ const cellKey = (v: string): string => (v === 'murmur' ? 'whisper' : v)
 
 /** 連動的一筆（結果連動 op_major、op_minor、op_lost 照這個寫進副本的 links；格式同 commission 的 LinkDef） */
 export interface ResultLink {
-  type: 'skip' | 'ease' | 'open'
+  /** trouble 是麻煩（例 op_lost；M7-engine-followups-4） */
+  type: 'skip' | 'ease' | 'open' | 'trouble'
   name: string
   effect?: Record<string, unknown>
+  /** 大勝才給（commission 的 LinkDef.major_only） */
+  major_only?: true
 }
 
 export interface FromLinkTemplate {
@@ -66,7 +69,7 @@ export interface OpinionTemplate {
 const OPINION_KEYS = ['topic_kind', 'scores', 'target_cell', 'types', 'from_links', 'base', 'results'] as const
 const FROM_LINK_KEYS = ['link', 'add_card', 'voice', 'wind', 'cells', 'opponent_pr_first_round'] as const
 const RESULT_KEYS = ['major', 'minor', 'lost'] as const
-const RESULT_LINK_TYPES = ['skip', 'ease', 'open'] as const
+const RESULT_LINK_TYPES = ['skip', 'ease', 'open', 'trouble'] as const
 const RESULT_EFFECT_KEYS = ['stage', 'encounter_half', 'foes_minus', 'skip_explore', 'alert_frozen', 'alert_start'] as const
 
 function openProblems(o: unknown, at: string): string[] {
@@ -83,6 +86,7 @@ function resultLinkProblems(l: unknown, at: string): string[] {
   const p: string[] = []
   if (!(RESULT_LINK_TYPES as readonly unknown[]).includes(l.type)) p.push(`${at}.type 只能是 ${RESULT_LINK_TYPES.join('、')}`)
   if (!isText(l.name)) p.push(`${at}.name 要是給玩家看的名字`)
+  if (l.major_only !== undefined && l.major_only !== true) p.push(`${at}.major_only 只能寫 true（大勝才給）`)
   if (l.effect !== undefined) {
     if (!isRecord(l.effect)) p.push(`${at}.effect 要是物件`)
     else for (const key of Object.keys(l.effect)) if (!(RESULT_EFFECT_KEYS as readonly string[]).includes(key)) p.push(`${at}.effect.${key} 不是可以用的鍵（${RESULT_EFFECT_KEYS.join('、')}）`)
@@ -299,17 +303,20 @@ export interface OpinionBuild {
   links: Record<string, ResultLink>
 }
 
-/** 組一件委託的 opinion_setup 骨架。scores 是已經挑好的分數列；strength 是這件委託的 opinion_setup.opponent 的強度。 */
+/**
+ * 組一件委託的 opinion_setup 骨架。scores 是已經挑好的分數列；strength 是這件委託的 opinion_setup.opponent 的強度。
+ * defaults 是共用的結果連動（內容裡 id 是 op_major、op_minor、op_lost 的 commission_link；M7-engine-followups-4）：模板的 results 沒寫的那一種用它。
+ */
 export function buildOpinionSetup(o: {
   tpl: OpinionTemplate; commission: string; kindName: string; factionName: string; target: string; employer: string | undefined; opponent: string; strength: number
-  rounds: number; scores: Record<string, number>; types: string[]; links: Record<string, unknown>
+  rounds: number; scores: Record<string, number>; types: string[]; links: Record<string, unknown>; defaults?: Record<string, ResultLink>
 }): OpinionBuild {
   const defending = (DEFENDING_KINDS as readonly string[]).includes(o.tpl.topic_kind)
   // 守方（滅火、洗白）的議題是委託人的勢力；沒有委託人時退回目標勢力（M4 之後生成的委託寫 commission.employer，只有那一區沒有別的勢力可以當委託人才沒有）
   const faction = defending && o.employer !== undefined ? o.employer : o.target
   const results: Record<string, ResultLink> = {}
   for (const [key, id] of [['major', 'op_major'], ['minor', 'op_minor'], ['lost', 'op_lost']] as const) {
-    const l = o.tpl.results?.[key]
+    const l = o.tpl.results?.[key] ?? o.defaults?.[id]
     if (l) results[id] = clone(l)
   }
   const links = { ...o.links, ...results }

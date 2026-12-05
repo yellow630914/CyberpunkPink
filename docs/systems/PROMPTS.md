@@ -527,7 +527,7 @@ messages
 配方的寫法：「種類：挑法，預設筆數（下限～上限），字數上限」。標「必要」的不能調。
 
 **實作對照（以程式為準）**：每個任務的「變動後段」一列，寫的是程式現在實際送進請求的標籤（`engine/src/shell/ai/*.ts` 各任務的 `build`；標籤的出處在 `engine/data/prompts/tasks/*.json` 的 `source` 欄與 `index.ts` 的 `PROMPT_SOURCES`）。規格寫了、程式還沒送的標籤不刪，標「（還沒接）」，將來補程式時照它接；程式送了、規格原本沒寫的，已補在那一列。規則文字（上面的區塊）裡提到的標籤也照這一列讀，標了「還沒接」的在請求裡找不到。
-- 每個任務都有的：`<previous_error>`（自動重試時，一定在最後）、`<worldbook>`（觸發的世界書）、`<notes>`（後段自訂）。每個任務的 `<input>` 是機器讀的 JSON（假的服務商與測試讀它），內容和其他標籤重複，這裡不再一一列。
+- 每個任務都有的：`<previous_error>`（自動重試時，一定在最後）、`<worldbook>`（觸發的世界書）、`<notes>`（後段自訂）。**（M7-context-design，⚠ 待實作）**`<worldbook>` 拿掉：觸發的條目改成場景層的 `<lore>`，而且只有開了世界書的任務才有；每個任務的場景層（地點、勢力、人的描述欄位）預設見 3.5 節的表，下面各任務的「注入配方」列只列每次那一層的種類。每個任務的 `<input>` 是機器讀的 JSON（假的服務商與測試讀它），內容和其他標籤重複，這裡不再一一列。
 - **注入配方（接上，M7-ai-wiring；dev/adr/0027 第六節）**：資料的種類登記在核心（`k.prompts.data`），每一類照挑法排好、一行一筆；外殼照預設資料 `tasks/<任務>.json` 的 `recipe`（格式 `[{ kind, count: [預設, 下限, 上限], chars }]`）取前幾筆、照字數截，放進 `<data>`，每一類一個子標籤（例：`<data>` 裡的 `<actor>`、`<rel_tags>`）；玩家在提示詞組調筆數或關掉選用的類別，下限大於 0 的關不掉。現在登記的種類：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission`（M7-ai-wiring-b、-a，已接）。其餘種類（`faction`、`inventory`、`samples`、`recent_outputs`……）還沒有人登記，配方寫了也不送。各任務的配方已寫在預設資料（M7-ai-wiring-data；judge、narrate、relate 與五個填表任務），沒寫 `recipe` 的任務沒有 `<data>`。目前主角、對象等資料仍同時放在各任務自己的 `<input>` 與那一列的標籤裡（和配方的 `actor`、`cast` 有重疊，待使用者決定）。
 - 「本次要求」目前只有 `<direction>`（玩家的導演意圖；有寫才送）、寫正文的 `<mode>` 與續寫的 `<written>`；沒有 `<direction>` 的任務，「本次要求」一律是（還沒接）。
 - 程式裡有登記的任務：judge、reward、relate、narrate、polish、scene_gate、scene_turn、scene_talk、sex_record、sink、tendency、design_part、通用的 intent（含 5.7 的 `pr_move`：判讀 `intent:pr_move`，M5 已接）與 text（含 stream_goal、stream_chat、footage_caption 三槽）、生圖的 image_prompt 與 storyboard。
@@ -557,7 +557,7 @@ messages
 | 變動後段 | **實際送的**：`<action>`（玩家的描述原文）、`<degrees>`（成功程度的 id 與名字對照，一行一級）、`<input>`（JSON：`action`〔種類、玩家描述〕、`roll`〔自然骰、合計、組成、成功程度、屬性、基本功〕、`ref_dc`、`dc_window`（±3）、`minutes`、`max_minutes`、`actor`〔名字、屬性、技能、特質、餘韻；在內海時加化身描述〕、有對象時的 `target`〔稱呼〕）。**規格寫了、還沒送成獨立標籤**：`<actor>`（還沒接；內容併在 `<input>` 的 `actor`）、`<cast>`（還沒接）、`<data>`（注入配方，有配方才送；見本節開頭）、`<dice>`（還沒接；自然骰、參考 DC 在 `<input>` 的 `roll`、`ref_dc`、`dc_window`，各成功程度的門檻沒有送）、`<mechanics>`（還沒接）、`<commission>`（還沒接）、本次要求（還沒接） |
 | 輸出 | `submit_judgment`：`degree`（`critical`／`success`／`fail`／`fumble`）、`attr`、`skill`、`dc`、`reason`（理由）、`twist`（轉折）、`minutes`（花了多久，**分鐘**，不是 hours）、`new_person`（布林：有沒有帶出新的人）、`asked`（玩家明說要的那一段原話）。`difficulty` 與 `narrative` 還沒接 |
 | 注入配方 | `actor`：必要。`cast`：在場與對象，預設 6（2～10），1,200 字。`relations`：對象與在場的人，每人一行加共同記憶 2 則，預設 4 人（0～8），1,200 字。`here`：預設開，800 字。`memories`：和對象或地點有關，預設 4（0～8），1,000 字。`faction`：對象所屬與這一區的勢力，預設 2（0～4），600 字。`commission`：在副本裡時，必要。`lore_hits`：只在打聽類的行動，預設 6（3～10），2,000 字 |
-| 世界書 | 預設不帶（那邊的 `loreInJudge`，照搬，預設關）；打開時比對玩家描述、場景、地點、對象的名字與勢力 |
+| 世界書 | 預設不帶（那邊的 `loreInJudge`，照搬，預設關）；打開時比對玩家描述、場景、地點、對象的名字與勢力。（M7-context-design，⚠ 待實作）開關改成任務設定 `lore.on`，打開時送短版；人、勢力、地方的事實不在世界書，改由場景層的描述欄位（3.5 節） |
 | 退路 | 照骰值與參考 DC 判定，轉折留空 |
 
 - 判定時順便寫經過的選項沿用那邊（預設關）：開的時候附文風，輸出多一個 `narrative`，篇幅照 6.7 節。
@@ -592,7 +592,7 @@ messages
 | 變動後段 | **實際送的**（`freeAction.ts` 的 narrate `build`）：`<worldbook>`（觸發的世界書，組裝接的）、`<mode>`（模式；表裡的模式送「id：寫法」一行，`new`、`polish` 只送 id）、`<report>`（JSON：報告的種類、行動、做的人、玩家原話、化身描述、對象的稱呼、成功程度、評價、理由、轉折、花的分鐘，另有 `people`：做的人與對象的人物描述，一個都沒有時不帶這個鍵；其他的鏈各自決定放什麼）、`<bystanders>`（有才送；一行一人，名字加「（身分）」，system 多一句 `<bystanders>` 的說明；潤色不帶）、`<results>`（定案的結果，編號一行一筆；沒有結果時是「（沒有）」）、`<direction>`（玩家的導演意圖，有寫才送）、`<input>`。**規格寫了、還沒送**：`<protagonist>`（還沒接；主角的名字、化身在 `<report>`）、`<cast>`（還沒接成獨立標籤；出場的人在 `<report>` 的 `people` 與 `target`，配方的 `cast` 在 `<data>` 裡）、`<data>`（注入配方，有配方才送；`continuity` 是其中一類）、報告種類的寫法提示、視角、篇幅、這次的寫法（還沒接）。**續寫**（`continue`）多送 `<written>`（原本的正文，原樣）；**散文槽**（`event_open`、`defeat_cliffhanger`、`pitch`）的 `<report>` 是功能給的上下文，`<results>` 是「（沒有）」 |
 | 輸出 | 串流的正文，最後一行 `<covered>`；**沒有寫入工具**（[AI_TASKS](../plan/AI_TASKS.md) 4.1 節）。關係、性經歷由前面的步驟算好、放在 `<results>`，伏筆由支線處理 |
 | 注入配方 | `actor`：必要。`cast`：報告裡出場的人，預設 8（2～12），1,600 字。`relations`：出場的具名 NPC，每人一行加共同記憶 2 則，預設 6 人（0～10），2,000 字。`memories`：和出場的人與地點有關，預設 6（0～10），1,500 字。`here`：預設開，800 字。`faction`：報告裡出現的勢力，預設 3（0～5），900 字。`continuity`：必要，上一段結尾 300 字（100～800）、沒寫成正文的紀錄 8 行（0～16）。`commission`：在副本裡時，必要。`stream`：直播中，必要。`net`：在內海時，預設開 |
-| 世界書 | 常駐、依區、依層、關鍵字都收；比對報告的 `lore_keys`、地點名、`timeline` 的文字、出場的人與勢力的名字 |
+| 世界書 | 常駐、依區、依層、關鍵字都收；比對報告的 `lore_keys`、地點名、`timeline` 的文字、出場的人與勢力的名字。（M7-context-design，⚠ 待實作）預設資料寫 `lore.on: true`、全文；常駐在 system 第 3 項，依區、依層、關鍵字觸發的在場景層（`<lore>` 一塊一塊，同一個場景黏著，3.5 節）；人、勢力、地方的事實改由場景層的描述欄位 |
 | 對照 | 程式在套用正則之前取出 `<covered>` 並拿掉。少了哪一行，或沒有交 `<covered>`，任務鏈列標「沒寫到」並列出那幾行；不算失敗、不自動重試、不改結果（[AI_TASKS](../plan/AI_TASKS.md) 4.1 節）。玩家手動重試時，漏掉的那幾行放進 `<previous_error>` |
 | 退路 | 不寫正文，只顯示報告的摘要（那邊的 `describe`，11.1 節） |
 
@@ -636,7 +636,7 @@ messages
 | 變動後段 | **實際送的**（`freeAction.ts` 的 reward `build`、`sceneTasks.ts` 的 `sceneRewardPrompt`）：自由行動是 `<judgment>`（成功程度、理由、轉折；判定關掉時是程式的判定）、`<player>`（玩家的原話；即規格的 `<action>`）、`<input>`（JSON：`degree`、`reason`、`twist`、`hint`〔程式給的參考範圍〕、`grade`、`kinds`〔可給的種類〕、`player_text`）；場景收尾是 `<settle>`（程式的結算與場景紀錄的摘要）、`<input>`（場景摘要加 `kinds`）。**規格寫了、還沒送成獨立標籤**：`<action>`（改叫 `<player>`，只有玩家的原話，行動種類在 `<input>` 沒有；打工的 `<settle>` 與行動種類還沒接）、`<cap>`（還沒接；內容併在 `<input>` 的 `kinds`、`hint`、`grade`，「玩家要求的結果也夾值」開不開沒送）、`<data>`（還沒接）、本次要求（還沒接） |
 | 輸出 | `submit_reward`（Agent 開時是逐筆的 `grant_reward`，還沒接）：`items`，一列東西，每筆有種類、值、依據 `from`（`source` 是 `degree`、`judgment`、`player` 之一，加一段 `quote`），超出參考範圍的附 `asked` |
 | 注入配方 | `samples`：**每一個可給的物品類別附 3～5 件同類、等級不超過這一區的標準品**（預設 4，3～6），合計 1,500 字。`inventory`：同一類已經有的東西，預設 10（0～20），600 字（避免給重複的唯一品）。`here`：這一區的等級與名字，必要 |
-| 世界書 | 只帶城市常駐 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：只帶城市常駐 |
 | 退路 | 照成功程度給上限的一半，物品給模板的標準品 |
 
 ### 5.4 relate（算關係）
@@ -656,7 +656,7 @@ messages
 | 變動後段 | **實際送的**：場景收尾（`sceneRelatePrompt`，AI 這一半已接上）是 `<settle>`（場景紀錄的摘要）、`<cast>`（一行一人：id、名字、契合的評價、變化的範圍，即規格的 `<range>`）、`<input>`；一般的鏈（`freeAction.ts` 的 relate `build`；**AI 這一半接上**，M7-ai-wiring；dev/adr/0027 第四節）是 `<report>`、`<cast>`（id：名字；行動的對象與隊伍裡的具名 NPC，最多 8 位，只是在場的路人不算；一個都沒有就不問 AI）、`<data>`（注入配方：`rel_tags` 是可以提議的關係標籤）、`<input>`，規則多一段 `general`（一般的鏈交什麼）。**規格寫了、還沒送**：`<judgment>`（還沒接）、`<action>`（還沒接）、`<range>`（還沒接成獨立標籤；範圍在場景收尾的 `<cast>` 每一行裡）、戰鬥的結算與 timeline、談判的這一輪（還沒接）、本次要求（還沒接） |
 | 輸出 | `submit_relationship`（Agent 開時是逐筆的 `update_relationship`，還沒接）：場景收尾收 `items: [{ id, amount }]`（每人的親密度變化，夾在那個人的範圍裡）。一般的鏈收 `items: [{ id, amount?, tag?, memory? }]`：`amount` 照 AI 的單次上限夾；`tag` 是關係標籤的 id（只能用 `rel_tags` 列的），只放進待確認，玩家按了才算；`memory` 是一句共同記憶（有字數上限，超過算不過、不截斷）。一句自由的「關係描述」不收（npcs 的關係描述是玩家寫的；暫定，dev/adr/0027 第四節） |
 | 注入配方 | `cast`：在場的具名 NPC，必要。`relations`：每人目前的關係與描述，必要。`memories`：每人最近的共同記憶，預設 3（0～6），每人 400 字 |
-| 世界書 | 城市常駐；關鍵字比對出場的人的名字（只取公開條目） |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐；關鍵字比對出場的人的名字（只取公開條目） |
 | 退路 | 一般的鏈不變（什麼都不記）；成人場景取範圍的中間值 |
 
 ### 5.5 成人場景：scene_gate、scene_turn、scene_talk
@@ -682,7 +682,7 @@ messages
 | 變動後段 | **實際送的**（`sceneTasks.ts` 的 scene_gate `build`）：`<trigger>`（「行動：摘要」一行）、`<natures>`（性質 id：名字，已依內容篩選刪過）、`<goals>`（目的 id：名字；沒有時是「（沒有）」）、`<direction>`（有寫才送）、`<input>`（JSON：含 `forced`〔情境本來是不是被迫的〕、`fixed`〔事件或行動明寫的 `adult_scene` 設定：性質、目的、分圈〕、`cast`〔每個對方的親密度與傾向標籤、稱呼〕、`pc`、`trigger`，被篩掉的性質不送）。**規格寫了、還沒送成獨立標籤**：`<cast>`（還沒接；在 `<input>` 的 `cast`）、`<data>`（還沒接）、事件寫明的設定（還沒接成獨立標籤；在 `<input>` 的 `fixed`）、本次要求（只有 `<direction>`）；觸發它的成功程度與場所在 `<input>` 的 `trigger.degree`、`trigger.place` |
 | 輸出 | `submit_scene_gate`：進或不進、性質、目的、一句理由、分圈建議 |
 | 注入配方 | `actor_adult`：必要。`cast_adult`：對方（多人時每個人），必要。`relations`：主角和每個對方的關係與親密度，必要。`memories`：主角和對方的共同記憶，預設 3（0～6），600 字 |
-| 世界書 | 成人常駐；依區；關鍵字比對對方的名字與勢力 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。成人常駐世界書跟著同一個開關（W7，dev/work/M7-context-design.md）。原本：成人常駐；依區；關鍵字比對對方的名字與勢力 |
 | 退路 | 行動或事件明寫了成人場景（性交易、場所的工作、`gate: fixed` 的事件）就照它寫的性質進，其餘不進；分圈照誰和誰在一起 |
 
 #### scene_turn（對方的行動）
@@ -704,7 +704,7 @@ messages
 | 變動後段 | **實際送的**（scene_turn `build`）：`<scene>`（JSON，這一圈的狀態：每個人的感載與餘韻、每一對的契合與主動權、目前的體位、現有的連接、性質與目的與進度）、`<legal>`（JSON，程式算好的合法行動與花費）、`<recent>`（這一場最近幾拍每人一句；剛開始時是一句說明）、`<earlier>`（更早的幾拍，有才送）、`<direction>`（有寫才送）、`<input>`（含 `actor`：這個人的名字、行動點、標籤、技能、體位）。**規格寫了、還沒送成獨立標籤**：`<actor>`（還沒接；在 `<input>` 的 `actor`，性格、道具沒有送）、本次要求（只有 `<direction>`） |
 | 輸出 | `submit_scene_action`：照順序的一列行動與參數；一句動作或台詞 |
 | 注入配方 | `scene`：必要。`cast_adult`：這個人，必要。`samples`：這個人會的夜課技能的效果摘要，預設 12（6～20），1,500 字。`legal`：必要，預設最多 40 項（20～60），超過時程式依權重先截 |
-| 世界書 | 成人常駐；不帶關鍵字條目（輸入短、要快） |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。成人常駐世界書跟著同一個開關（W7，dev/work/M7-context-design.md）。原本：成人常駐；不帶關鍵字條目（輸入短、要快） |
 | 退路 | 依性格、傾向與性質，從合法行動裡用權重抽；台詞用模板 |
 
 - 同一圈裡由程式控制的每個人各跑一次，依序；後一個人看得到前一個人結算後的狀態。
@@ -728,7 +728,7 @@ messages
 | 變動後段 | **實際送的**（scene_talk `build`）：`<talk>`（「說的人說：內容」一行）、`<scene>`（JSON 摘要：回合、性質、角色、目的與進度、每一對的契合與主動權）、`<direction>`（有寫才送）、`<input>`（含說的人與對象的稱呼、`request`）。**規格寫了、還沒送**：`<data>`（還沒接）、本次要求（只有 `<direction>`） |
 | 輸出 | `submit_scene_talk`：契合的變化、目的的進度、要求答不答應、一句理由 |
 | 注入配方 | `cast_adult`：說的人與對象，必要。`relations`：兩人的關係，必要。`memories`：兩人的共同記憶，預設 2（0～4），400 字 |
-| 世界書 | 成人常駐 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。成人常駐世界書跟著同一個開關（W7，dev/work/M7-context-design.md）。原本：成人常駐 |
 | 退路 | 程式擲誘惑或交涉：成功契合 +5、目的 +10、要求答應；失敗契合 0 |
 
 NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那個 NPC。
@@ -754,7 +754,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | **實際送的**（sex_record `build`）：`<log>`（場景紀錄一行一回合；沒有時是「（沒有紀錄）」）、`<firsts>`（JSON：程式算好的「第一次」：人、體位、標籤）、`<people>`（在場的人，id：名字）、`<direction>`（有寫才送）、`<input>`（含 `nature`、`types`）。**規格寫了、還沒送成獨立標籤**：`<types>`（還沒接；類型的清單在 `<input>` 的 `types`，只有這一場的性質）、`<data>`（還沒接）、本次要求（只有 `<direction>`） |
 | 輸出 | `record_sex`：每一對一筆 |
 | 注入配方 | `cast_adult`：每個參與者現有的性經歷摘要（次數、偏好、最喜歡的人），必要。`log`：必要，超過 3,000 字時保留頭尾各 10 回合 |
-| 世界書 | 成人常駐 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。成人常駐世界書跟著同一個開關（W7，dev/work/M7-context-design.md）。原本：成人常駐 |
 | 退路 | 程式照場景紀錄寫，一句話用模板 |
 
 #### sink（算沉溺）
@@ -777,7 +777,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | **實際送的**（sink `build`）：`<kinds>`（這一場可選的種類，用「、」隔開）、`<log>`（場景紀錄；沒有時是「（沒有紀錄）」）、`<direction>`（有寫才送）、`<input>`（含性質、種類、規則的退路給的參考 `rule`、變化的範圍 `range`、主角現在的沉溺 `sink_now`、和每個對象的親密度 `relations`）；另外 `{{sink_kinds}}` 與 `{{sink_range}}` 兩個變數隨這一場換。**規格寫了、還沒送**：這一場的性質（沒有獨立標籤，在 `<input>`）、`<data>`（還沒接；主角現在的沉溺值在 `<input>` 的 `sink_now`，分段與最近幾場的判斷沒有送）、本次要求（只有 `<direction>`） |
 | 輸出 | `submit_sink`（Agent 開時是 `adjust_sink`）：種類、變化、一句理由 |
 | 注入配方 | `actor`：沉溺的值與分段，必要。`relations`：主角和每個對象的關係與親密度，必要。`recent_outputs`：主角最近幾場的種類與變化，預設 3（0～6），300 字 |
-| 世界書 | 成人常駐 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。成人常駐世界書跟著同一個開關（W7，dev/work/M7-context-design.md）。原本：成人常駐 |
 | 退路 | 親密度高而且性質是兩情相悅 −2；交易與工作 0；被迫 +2；其他 0 |
 
 #### tendency（算傾向）
@@ -795,7 +795,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | **實際送的**（tendency `build`）：`<touched>`（id：名字，一行一個；沒有時「（沒有）」）、`<log>`（場景紀錄）、`<direction>`（有寫才送）、`<input>`。**規格寫了、還沒送**：`<data>`（還沒接）、本次要求（只有 `<direction>`） |
 | 輸出 | `add_tendency`：一列標籤與風格 |
 | 注入配方 | `actor_adult`：只取傾向（軸與標籤），必要 |
-| 世界書 | 成人常駐 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。成人常駐世界書跟著同一個開關（W7，dev/work/M7-context-design.md）。原本：成人常駐 |
 | 退路 | 程式列出的全部記下 |
 
 ### 5.7 輿論戰與委託：pr_move、commission_gen
@@ -821,7 +821,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<board>`（九個格子的分數與歸屬、雙方的聲量、風向、第幾回合、比分、議題）、`<opponent>`（性格、偏好的格子、行動的優先順序、招牌招式、強度、這回合的公關點、這一場用過的收買與找上門）、`<legal>`（合法行動與各自的花費、可佔的格子與防守）、`<recent>`、本次要求 |
 | 輸出 | `submit_pr_move`：一列行動 id（每種一次、照想做的順序）、要佔的格子（一到兩格或不指定）。**沒有收買的價錢與說法**；說法是文字槽 `pr_line`（[AI_TASKS](../plan/AI_TASKS.md) 4.8 節），在對手那一回合之後背景補（暫定） |
 | 注入配方 | `board`：必要。`legal`：必要。`samples`：這個對手的資料（[DATA](DATA.md) 6.3 節的 `cell_priority`、`actions`、`signature`、`once`，排成文字），必要。`recent`：最近兩回合雙方做了什麼，預設 2（0～4），600 字。`recent_outputs`：這一場它說過的話，預設 4（0～6），200 字 |
-| 世界書 | 城市常駐；這個勢力的公開條目 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐；這個勢力的公開條目 |
 | 退路 | 照性格表的優先序：先搶偏好的格子，愛用的行動權重較高 |
 
 - 「另一個主播」這種鏡像對手：程式每回合從它較長的行動表裡隨機開放三到四種，放進 `<legal>`，規則不變。
@@ -852,7 +852,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<skeleton>`（[AI_TASKS](../plan/AI_TASKS.md) 3.17 節第 1 步）、`<fixer>`（中間人）、`<people>`、`<places>`、`<modifiers>`、`<conditions>`、`<reward_range>`、`<data>`、`<worldbook>`、本次要求 |
 | 輸出 | `submit_commission` |
 | 注入配方 | `faction`：委託人與目標勢力，必要。`cast`：中間人，必要。`people`：可以當目標或登場的人，預設 8（4～12），1,600 字。`places`：可以用的地點，預設 8（4～12），1,200 字。`samples`：**同類型的手寫委託的簡報與階段說明 2 筆**（1～3），2,000 字。`recent_outputs`：主角最近接過的委託標題，預設 5（0～10），300 字 |
-| 世界書 | 城市常駐；中間人、委託所在的區、委託人與目標勢力的條目；中間人是流竄 AI 時另帶牠的委託條目（9.6 節） |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐；中間人、委託所在的區、委託人與目標勢力的條目；中間人是流竄 AI 時另帶牠的委託條目（9.6 節） |
 | 退路 | 模板的文字；詞條與附帶條件照程式擲的 |
 
 ### 5.8 按需的任務：npc_act、flavor_roster、flavor_shop、npc_news、design_part、memory_merge
@@ -878,7 +878,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<cast>`（對象）、`<goal>`（主角這次要什麼）、`<history>`（談判之前的經過，不是前幾輪）、`<outcomes>`、`<dice>`（參考 DC）、`<data>`、本次要求 |
 | 輸出 | `submit_options` |
 | 注入配方 | `cast`：對象，必要。`relations`：對象，必要。`memories`：和對象有關，預設 4（0～8），800 字。`faction`：對象所屬，預設 1（0～2），400 字。`samples`：同類談判的選項樣本 2 組（0～3），800 字 |
-| 世界書 | 城市常駐；對象所屬勢力的條目 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐；對象所屬勢力的條目 |
 | 退路 | 模板的選項 |
 
 #### flavor_roster（新的人的細節）
@@ -901,7 +901,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<skeleton>`、`<data>`、`<worldbook>`、本次要求 |
 | 輸出 | `submit_roster`：外觀、性格、背景、職業 |
 | 注入配方 | `faction`：他的勢力，必要。`samples`：同路數、同勢力的既有 NPC 的外觀與性格各一行，預設 3（0～5），600 字。`recent_outputs`：最近生成的人的外觀一行，預設 10（0～20），500 字 |
-| 世界書 | 城市常駐；那一區與那個勢力的條目 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐；那一區與那個勢力的條目 |
 | 退路 | 模板 |
 
 #### flavor_shop（今天的貨）
@@ -922,7 +922,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<shop>`（店、店主、今天的行情）、`<candidates>`（候選的貨與優惠、目錄區間）、`<data>`、本次要求 |
 | 輸出 | `submit_deals`（Agent 開時是逐筆的 `propose_deal`） |
 | 注入配方 | `cast`：店主，必要。`recent_outputs`：這間店最近的說法，預設 5（0～10），400 字 |
-| 世界書 | 城市常駐；那一區的條目；貨的牌子的條目（關鍵字） |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐；那一區的條目；貨的牌子的條目（關鍵字） |
 | 退路 | 照候選與目錄價 |
 
 #### npc_news（NPC 的近況）
@@ -942,7 +942,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | 每人一個 `<person>`（資料、關係、記憶、`<events>`）、`<cast>`、本次要求 |
 | 輸出 | `submit_news`：每人一段 |
 | 注入配方 | `cast`：這一批的人，每批預設 6（1～10），必要。`relations`：每人，必要。`memories`：每人最近 4 則（0～6），每人 500 字 |
-| 世界書 | 城市常駐；每個人所屬勢力的公開條目 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐；每個人所屬勢力的公開條目 |
 | 退路 | 不寫，只留程式擲的那一行 |
 
 成人向的 npc_news（這一批裡有人的事和性經歷有關）走 `npc_news_adult` 的來源，`cast` 換成 `cast_adult`，附成人常駐世界書；規則多一條「性經歷的事只寫到這個人自己會說出口的程度」。
@@ -964,7 +964,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | **實際送的**（`partTask.ts` 的 design_part `build`）：`<frame>`（一行一項：零件類型、材質、等級、牌子、屬性〔只有名字，數值已定好不送〕、怪癖的種類與說明）、`<request>`（玩家的描述原文，有寫才送）、`<data>`（同類同級的樣本名字，用「、」隔開；沒有時是「（沒有樣本）」）、`<input>`（JSON：id、類型、材質、等級、牌子、屬性名字、怪癖、`request`、`samples`）。**規格寫了、還沒送**：本次要求（還沒接；沒有 `<direction>`） |
 | 輸出 | `submit_part`：`name`、`desc`、`quirk` 三段文字（沒有怪癖的種類時 `quirk` 寫空字串；不能有別的欄位、不能有數字） |
 | 注入配方 | `samples`：**同類同級的零件 3～5 筆**（預設 4，3～8），1,500 字；不夠時補同類相鄰等級的。`faction`：牌子，預設 1（0～1），400 字 |
-| 世界書 | 城市常駐；牌子的條目 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐；牌子的條目 |
 | 退路 | 照模板給 |
 
 #### memory_merge（合併的記憶的摘要）
@@ -985,7 +985,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | **實際送的**：`<merged>`（每一筆合併一段：第一行是那一筆的 id 與參與人的名字，接著每一句被合併的原本的字一行「- 字」，最多 20 句）、`<people>`（參與人的名字，用「、」隔開；沒有別人時是「（沒有別人，只有你）」）、`<fields>`、`<input>`。**只送這些**：不送參與人的 id 與資料、不送名字表、不送別的記憶 |
 | 輸出 | `submit_memory_summary`：`summaries` 一列一筆（`id` 從清單挑一筆、`text` 一句，≤ 記憶的字數上限 200）；同一筆寫兩次算不過（`refine`） |
 | 注入配方 | 沒有（不附 `<data>`） |
-| 世界書 | 和每一個填表一樣走共用的組裝：常駐條目照帶；觸發的條目照 `<merged>`、`<people>` 的字觸發（沒有另外關掉；要不要關見 dev/work/M7-log-memory.md 第六節） |
+| 世界書 | **不帶**（M7-context-design，⚠ 待實作）：GL 照 (b)，照新的預設（只有寫正文帶）；城市常駐照帶。原本：和每一個填表一樣走共用的組裝：常駐條目照帶；觸發的條目照 `<merged>`、`<people>` 的字觸發（沒有另外關掉；要不要關見 dev/work/M7-log-memory.md 第六節） |
 | 驗證 | 只驗格式（id、只寫一次、字數）；**不看字的內容、不比對名字**，原樣寫回（通用的填表檢查會去掉頭尾空白） |
 | 退路 | 不寫回：那一筆留程式的「合併 N 筆：……等」，佇列留著，下一次合併時再問 |
 
@@ -1007,7 +1007,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | 實際送：`<task>`、`<limits>`、`<names>`、`<context>`、`<input>`（見上）。規格的 `<goals>`（還沒接；放進 `<context>`）、`<channel>`（還沒接）、本次要求（還沒接）：`<goals>`（id、種類、數字、模板的原文）、`<channel>`（頻道的定位與名字） |
 | 輸出 | `submit_goal_text`：每個目標一句 |
 | 注入配方 | `goals`：必要。`recent_outputs`：這個頻道最近的說法，預設 5（0～10），300 字 |
-| 世界書 | 城市常駐 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐 |
 | 退路 | 模板的說法 |
 
 **實際走的是通用的 `text` 任務**（`textTask.ts`；提示詞組的鍵是 `text:stream_goal`、`text:stream_chat`、`text:footage_caption`，預設資料是 `tasks/text.json` 加各槽自己的 `text__<槽>.json`，文風分類是 `media`）。三個槽送的標籤一樣：`<task>`（這一槽要寫什麼，一句說明）、`<limits>`（每一欄的字數與句數上限）、`<names>`（可以出現的名字，包含稱呼；沒有時是「（沒有：不要提到任何人名）」）、`<context>`（這一格的情況，一行一項，字串原樣、其餘用 JSON）、`<input>`（JSON：`slot`、`limits`、`names`、`context`）。輸出是 `submit_text`：`{ "<欄>": "…" }` 或 `{ "<欄>": ["…", …] }`，不是下面各節寫的 `submit_goal_text`、`submit_chat`、`submit_caption`。下面三節的規則要點照舊，但標籤要照這一段讀：`<goals>`、`<channel>`、`<highlights>`、`<stream>`、`<present>`、`<record>`、`<data>`、本次要求都（還沒接）成獨立標籤，目前要放進這個槽的 `<context>`（由呼叫的功能決定放哪些鍵）；`<present>` 的名字單由 `<names>` 取代。
@@ -1031,7 +1031,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | 實際送：`<task>`、`<limits>`、`<names>`、`<context>`、`<input>`（見上）。規格的 `<highlights>`（還沒接）、`<stream>`（還沒接）、`<present>`（還沒接；名字改由 `<names>` 給）、本次要求（還沒接）：`<highlights>`（這一批亮點的事件，同一回合的合成一批）、`<stream>`（熱度、觀看數的級距、頻道的定位、直播目標與達成情況）、`<present>` |
 | 輸出 | `submit_chat`：1～5 句 |
 | 注入配方 | `stream`：必要。`highlights`：這一批，預設最多 6（1～10）。`recent_outputs`：這一場最近的彈幕，預設 10（0～20），400 字 |
-| 世界書 | 城市常駐；不帶其他（要快） |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐；不帶其他（要快） |
 | 退路 | 預先寫好的句子 |
 
 成人直播的彈幕走 `narrate_adult` 的來源，附成人常駐世界書；彈幕的界線照成人路由，但每句仍在 20 字以內。
@@ -1052,7 +1052,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | 實際送：`<task>`、`<limits>`、`<names>`、`<context>`、`<input>`（見上）。規格的 `<record>`（還沒接；放進 `<context>`）、`<data>`（還沒接）、本次要求（還沒接）：`<record>`（那一則紀錄的摘要、類型、品質、涉及的勢力與人） |
 | 輸出 | `submit_caption` |
 | 注入配方 | `record`：摘要 600 字（300～1,200），必要。`recent_outputs`：最近的素材標題，預設 5（0～10），200 字 |
-| 世界書 | 城市常駐 |
+| 世界書 | **預設不帶**（M7-context-design，⚠ 待實作）：只有寫正文預設帶，這個任務有開關（`lore.on`，9.3 節），打開時送短版（`lore.form: brief`）；城市常駐（6.1 節）不是世界書，照帶。原本：城市常駐 |
 | 退路 | 程式照旗標產生 |
 
 ### 5.10 Agent 支線
@@ -1079,7 +1079,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<text>`（剛寫好的正文）、`<hooks>`、`<data>`、本次要求 |
 | 輸出 | `add_hook` 或 `propose_visit`，或空 |
 | 注入配方 | `cast`：最近出場與名冊上的人，預設 8（4～12），800 字。`places`：這一區的地點，預設 8（4～12），600 字。`samples`：可以掛的系列成員，預設 3（0～5），400 字 |
-| 世界書 | 城市常駐；依區 |
+| 世界書 | 城市常駐；依區。（M7-context-design，⚠ 待實作）Agent 支線整個留給 Agent 模式；到時候照 3.5 節的開關與場景層重寫這一列 |
 
 #### agent_event（走進一個街區）
 
@@ -1089,7 +1089,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<here>`、`<actor>`、`<effects>`（封閉的效果清單與 AI 事件的上限）、`<data>`、本次要求 |
 | 輸出 | `propose_event`，或空 |
 | 注入配方 | `actor`：必要。`here`：必要。`samples`：同範圍、同一區的內建事件 2 筆（1～3），1,500 字。`recent_outputs`：最近七天放行的事件標題，預設 10（0～20），400 字 |
-| 世界書 | 城市常駐；依區；依層 |
+| 世界書 | 城市常駐；依區；依層。（M7-context-design，⚠ 待實作）Agent 支線整個留給 Agent 模式；到時候照 3.5 節的開關與場景層重寫這一列 |
 
 #### agent_night（長休醒來）
 
@@ -1099,7 +1099,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<actor>`（含沉溺）、`<day>`（今天的紀錄摘要）、`<data>`、本次要求 |
 | 輸出 | `submit_dream`、`submit_npc_day`，或空 |
 | 注入配方 | `actor`：必要。`continuity`：今天沒寫成正文的紀錄，預設 8 行（0～16）。`cast`：名冊上這次沒擲到的人，預設 5（0～8），800 字 |
-| 世界書 | 城市常駐；沉溺 50 以上時帶流竄 AI 的公開條目（9.6 節） |
+| 世界書 | 城市常駐；沉溺 50 以上時帶流竄 AI 的公開條目（9.6 節）。（M7-context-design，⚠ 待實作）Agent 支線整個留給 Agent 模式；到時候照 3.5 節的開關與場景層重寫這一列 |
 
 #### agent_commission（接委託時）
 
@@ -1109,7 +1109,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<commission>`（commission_gen 交的內容與骨架）、`<modifiers>`、`<fixer>`、本次要求 |
 | 輸出 | `propose_modifier`、`submit_pitch_extra`，或空 |
 | 注入配方 | `commission`：必要。`cast`：中間人，必要 |
-| 世界書 | 城市常駐；中間人的條目 |
+| 世界書 | 城市常駐；中間人的條目。（M7-context-design，⚠ 待實作）Agent 支線整個留給 Agent 模式；到時候照 3.5 節的開關與場景層重寫這一列 |
 
 #### agent_flavor（進店與見到新的人）
 
@@ -1119,7 +1119,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 變動後段 | `<shop>` 或 `<person>`、`<catalog>`、`<cast>`、本次要求 |
 | 輸出 | `propose_deal`、`submit_person_detail`，或空 |
 | 注入配方 | `catalog`：這一區等級以內、這間店的類別，預設 20（10～40），1,500 字。`cast`：在場的人，預設 4（0～8），400 字 |
-| 世界書 | 城市常駐；依區 |
+| 世界書 | 城市常駐；依區。（M7-context-design，⚠ 待實作）Agent 支線整個留給 Agent 模式；到時候照 3.5 節的開關與場景層重寫這一列 |
 
 ### 5.11 工具類的任務
 
@@ -1369,6 +1369,8 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 
 世界書在 AI 工坊裡只放散文：氣氛、歷史、用語、人物與勢力的公開面貌、地方的樣子。**規則與數字不放世界書**：三條軌的公式、技能、路數、容量由引擎實作，需要讓 AI 知道的部分寫在任務規則或注入的資料裡。**各勢力、各區說什麼語言也不放**：拆條目時把那類句子拿掉，勢力的腔調改寫成詞彙與說話方式（[CULTURE](../world/CULTURE.md) 8.1 節）。舊的「規則類條目（預設停用）」整類拿掉。
 
+**只管氛圍與通識（M7-context-design，⚠ 待實作；dev/adr/0036）**：能指到世界編輯器裡某一筆內容的事實（某一個人、某一個勢力、某一個區、街區、要地、網內的區），寫在那一筆的**描述欄位**（[DATA](DATA.md) 1.4 節），由程式依情況挑好放在場景層（3.5 節），不寫成世界書條目。世界書只留指不到任何一筆內容的散文：文化、歷史、社會的樣子、用語、傳聞、內海與粉牆的總述、流竄 AI 找上人的樣子（蠱惑）。跨好幾個勢力的事實（「勢力關係」三條）沒有單一的主人，先留在世界書。條目照「內容的本質」寫（dev/project.md）：**短、清楚、不帶偏**，一條建議 300 字以內。
+
 ### 9.2 檔案與格式
 
 - 由 `world/` 的文件拆成條目，放在 `data/worldbook/`，每類一檔（`districts.json`、`factions.json`、`npcs.json`、`net.json`、`wild_ai.json`、`culture.json`）。城市常駐條目另放在 `engine/data/prompts/shared/blocks.json` 的 `city`（6.1 節；不是 `shared/city.md`：引擎的資料只 import JSON）。**用繁體寫**。
@@ -1385,6 +1387,7 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 | `extensions.cpp.districts`、`layer` | `district` 模式用：哪些區；`layer` 模式用：`net` 或 `meat` |
 | `extensions.cpp.gate` | 揭露條件：`flags`（全部要有，讀 `state.flags`）、`minSink`（主角沉溺下限）。沒達到時這個條目不存在 |
 | `extensions.cpp.variants` | 依旗標換內容（9.5 節） |
+| `extensions.cpp.brief` | （M7-context-design，⚠ 待實作；dev/adr/0036）選填的短版（一兩句）：`lore.form` 是 `brief` 的任務送它，沒寫照送全文；先換變體（9.5 節）再取短版。只替縮短之後仍然偏長的條目寫（W8，dev/work/M7-context-design.md） |
 
 - **世界包可以帶世界書的條目**（⚠ 暫定，M7-plan 第 6 節；內容種類 `lore_entry`，登記者 `lore`，M7-lore；[DATA](DATA.md) 第 15 節）：條目寫在包的 `content.lore_entry`，同一個 `uid` 整筆取代，`remove` 拿掉。**條目的成人旗標（`extensions.cpp.adult`）照舊**，包的 manifest 的 `adult` 只是介面提醒，不會讓條目自動變成人專用，也不會繞過內容篩選；成人條目照舊只在成人路由出現。
 
@@ -1393,13 +1396,14 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 | 方式 | 什麼時候送 | 放哪 |
 |---|---|---|
 | 常駐 | 每次 | 固定前段 |
-| 關鍵字 | 比對文字（9.4 節）命中 `key` | 後段 `<worldbook>` |
-| 依區 | 主角所在的區（或報告的 `location`）在 `districts` 裡 | 後段 |
+| 關鍵字 | 比對文字（9.4 節）命中 `key` | 後段 `<worldbook>`（（M7-context-design，⚠ 待實作；dev/adr/0036）：場景層的 `<lore>`，同一個場景黏著） |
+| 依區 | 主角所在的區（或報告的 `location`）在 `districts` 裡 | 後段（⚠ 待實作：場景層） |
 | 依層 | 現在在網內（`state.location.subnet` 有值）對 `layer: net` 的條目，不在網內對 `layer: meat`（暫定；報告的網內節拍與潛入，外殼組比對文字時另外處理） | 後段 |
 | 停用 | 不送 | — |
 
 - 每個任務收哪幾種方式，寫在那個任務頁的「世界書的範圍」（第 5 節各任務的「世界書」一列是預設）。實作讀 `Promptset.tasks[鍵].lore.modes`：沒寫是全部；不在清單裡的方式，這個任務的條目狀態是 `idle`（13.2 節）。
-- Agent 開時 AI 還可以用 `search_lore` 自己查；查到的條目照樣受 `adult`、`topics`、`gate`、`tasks` 過濾，並算進 9.6 節的預算。
+- **開關與放的位置（M7-context-design，⚠ 待實作；dev/adr/0036）**：任務設定多 `lore.on`（沒寫是關）與 `lore.form`（`full`／`brief`）。**預設資料只有 narrate 寫 `on: true`、`form: full`**；其他任務預設不帶，玩家可以在 AI 工坊打開，打開時預設 `brief`。關著時這個任務的條目狀態一律是 `idle`，成人常駐也跟著不送（W7）。開著時常駐的放在 system 第 3 項（成人常駐在成人區塊），依區、依層、關鍵字觸發的放在場景層，一條一塊（3.5 節）。城市常駐條目（6.1 節）不是世界書，不受這個開關影響。
+- Agent 開時 AI 還可以用 `search_lore` 自己查；查到的條目照樣受 `adult`、`topics`、`gate`、`tasks` 過濾，並算進 9.6 節的預算。（M7-context-design，⚠ 待實作；dev/adr/0036）AI 自己查留給 Agent 模式（[PLAN](../plan/PLAN.md) 3.1 節），細節到時候再定。
 - **秘密靠 `gate` 保護**：固定 NPC 的秘密、主線的真相、流竄 AI 的細節，拆成「公開」與「揭露後」兩個條目，後者要旗標或沉溺才存在。AI 在玩家發現之前看不到，也就不會說溜嘴。
 
 ### 9.4 比對文字
@@ -1425,11 +1429,13 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 | 部分 | 上限（字） | 超過時 |
 |---|---|---|
 | 城市常駐 | 1,500 | 檢查警告；不截 |
-| 其他常駐 | 3,500 | 依 `order` 保留前面的；超出的標「超出預算」（`over_budget`），預覽裡看得到 |
-| 依區＋依層 | 2,000 | 同上 |
-| 關鍵字＋`search_lore` | 5,000 | 先依命中次數（多的先）、再依 `order` |
-| 合計 | 12,000 | 和那邊的預設相同；玩家可調 |
+| 其他常駐 | 3,500（⚠ 待實作：2,000） | 依 `order` 保留前面的；超出的標「超出預算」（`over_budget`），預覽裡看得到 |
+| 依區＋依層 | 2,000（⚠ 待實作：1,000） | 同上 |
+| 關鍵字＋`search_lore` | 5,000（⚠ 待實作：3,000） | 先依命中次數（多的先）、再依 `order`（⚠ 待實作：只照 `order`、再照 uid） |
+| 合計 | 12,000（⚠ 待實作：6,000） | 和那邊的預設相同；玩家可調 |
 | 成人常駐 | 2,000 | 另計，只在成人路由 |
+
+**（M7-context-design，⚠ 待實作；dev/adr/0036）排序與預算**：每一組都照固定的 `order`、再照 uid 排（照 ElondiaRPG；命中次數每次不同，照它排會讓順序跳、快取沒中）。人物、勢力、區搬進描述欄位、條目照「短、清楚、不帶偏」縮短之後，預算的預設降成上表括號裡的數字（暫定，轉換完再跑一次預算試跑，待實測）。轉換時照類別給 `order`：常駐 0～99、依區與依層 100～199、文化 200～299、世界與日常 300～399、傳聞 400～499、流竄 AI 的蠱惑 500～599。
 
 **實作的讀法（暫定）**：
 - 取的順序是常駐、依區與依層、關鍵字；每一組有自己的上限，三組合計再受 `min(LoreQuery.budget, 任務的 lore.maxChars)` 限制；成人常駐的 2,000 另計，不算進合計。
@@ -1449,11 +1455,11 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 **`tasks` 的冒號寫法（暫定）**：`narrate:pitch` 這種 `任務:槽` 的寫法，目前實作成對 `text:pitch` 與 `intent:pitch` 兩種請求都成立；`tasks` 裡直接寫任務名（`commission_gen`）或完整的目標（`text:pitch`）也成立。
 | 條目 | 方式 | 備註 |
 |---|---|---|
-| 八個區 | 依區 | 每區一條；四十二番街分三段 |
-| 二十九個勢力：企業 12 家、街頭勢力 15 個、市警、鎮溺隊 | 關鍵字 | 每個勢力一條，文化分支在同一條 |
-| 固定 NPC 七十九位（其中十二位是夥伴） | 關鍵字 | 公開一條，秘密另一條（`gate`） |
-| 內海的分區、蕾絲、子網 | 依層 | |
-| **流竄 AI：公開條目** | 關鍵字 | 每個流竄 AI 一條，寫牠是牆外的居民、牠的形象與說話的樣子。`gate.minSink` 50（沉溺 50 能過粉牆見到牠們）；`topics` 是牠的題材 |
+| 八個區 | 依區 | 每區一條；四十二番街分三段。（M7-context-design，⚠ 待實作；dev/adr/0036）搬進區與街區的描述欄位，條目拿掉 |
+| 二十九個勢力：企業 12 家、街頭勢力 15 個、市警、鎮溺隊 | 關鍵字 | 每個勢力一條，文化分支在同一條。（M7-context-design，⚠ 待實作；dev/adr/0036）搬進勢力的描述欄位，條目拿掉 |
+| 固定 NPC 七十九位（其中十二位是夥伴） | 關鍵字 | 公開一條，秘密另一條（`gate`）。（M7-context-design，⚠ 待實作；dev/adr/0036）搬進人物的描述欄位（秘密是 `secret` 欄位，W4），條目拿掉 |
+| 內海的分區、蕾絲、子網 | 依層 | （M7-context-design，⚠ 待實作；dev/adr/0036）世界書只留內海的總述（依層，`net`）；各區的樣子搬進 `net_region.look`（P2） |
+| **流竄 AI：公開條目** | 關鍵字 | 每個流竄 AI 一條，寫牠是牆外的居民、牠的形象與說話的樣子。`gate.minSink` 50（沉溺 50 能過粉牆見到牠們）；`topics` 是牠的題材。（M7-context-design，⚠ 待實作；dev/adr/0036）建議搬進那位流竄 AI（`npc`）的描述欄位；委託條目搬進 `pitch`、細節搬進 `adult_notes`，蠱惑條目留在世界書（W5） |
 | **流竄 AI：蠱惑條目** | 關鍵字 | 每個一條短的（約 200 字），寫牠透過碎片、夢、訊號找上人的樣子。**不設沉溺門檻**；`tasks` 限 narrate 的 `event_open` 與一般的寫正文、`agent_night`；`topics` 是牠的題材 |
 | **流竄 AI：委託條目** | 關鍵字 | 只有當中間人的五個（夜后、陛下、@all_eyes、還沒好、Ａ子）。寫牠們發什麼樣的委託、怎麼開口。`gate.minSink` 100；`tasks` 限 commission_gen、narrate 的 `pitch`、agent_commission |
 | 流竄 AI 的細節 | 關鍵字、成人向 | 牠的服侍與題材的寫法；`adult: true`、`gate.minSink` 50 |
@@ -1683,6 +1689,7 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 - `recipe` 的 `kind` 只能是 3.2 節表裡的 id；玩家的修改只存 `count` 與 `maxChars`，以及選用類別的開關。
 - `lore`（暫定讀法，實作在 `engine/src/features/lore/model.ts` 的 `readTaskLore`）：`modes` 是這個任務收哪幾種方式（沒寫是全部；不在清單的回 `idle`；不認得的值略過）；`match` 只是任務頁顯示用的提示，比對的文字由外殼組好放在 `LoreQuery.scan`，引擎不讀它；`maxChars` 是這個任務的世界書合計預算，和 `LoreQuery.budget` 取較小的（負數或非數字略過）。
 - `required` 是必要的類別，玩家看得到、改不了。
+- **（M7-context-design，⚠ 待實作；dev/adr/0036）**多三樣：`lore.on`（沒寫是關；預設資料只有 narrate 寫 `true`）、`lore.form`（`full`／`brief`，沒寫時 `on` 的任務是 `brief`、narrate 寫 `full`）；`scene: { "cache": true }`（同一個場景會連著問的任務：黏著並標場景斷點，3.5 節）；配方裡場景層的種類寫 `each` 與 `fields`，例：`{ "kind": "person_desc", "count": [4, 0, 8], "chars": 1200, "each": 300, "fields": { "npc": ["personality", "wants", "fears"] } }`。
 
 ### 13.3 一個提示詞組的匯出
 

@@ -1,7 +1,7 @@
 # 建角、出身、特質與缺陷
 
 > 上層：[CORE_RULES](CORE_RULES.md)。依賴：[CORE_RULES](CORE_RULES.md)（屬性、基本功、三條軌、路數）、[LIFE](../world/LIFE.md)（身分、錢）、[CYBERWARE](../gear/CYBERWARE.md) 第 7 節（橋的型號）、[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 1 節（橋參數、傾向）、[FACTIONS](../world/FACTIONS.md)（好感）、[SERIES](SERIES.md)（線索與系列）。被依賴：[NPC_SYSTEM](NPC_SYSTEM.md)（NPC 用同一套特質）、[UI](../art/UI.md)（建角畫面）。
-> 來源：ElondiaRPG 的特質與缺陷（`perks`：情境修正、取得的機會、受訓、老師）；附件的入門規則裡的「生命軌跡」。預定資料：`data/rules/origins.json`、`lifepath.json`、`perks.json`。還標著暫定的只有義體點數的價目（2.1 節）與起始的錢和建議的裝備組合（5.4 節），它們等裝備與經濟的框架定了再對一次。特質的實際清單屬於內容層（L4），還沒生成（[PLAN](../plan/PLAN.md)）。
+> 來源：ElondiaRPG 的特質與缺陷（`perks`：情境修正、取得的機會、受訓、老師）；附件的入門規則裡的「生命軌跡」。預定資料：`data/rules/origins.json`、`lifepath.json`、`perks.json`。還標著暫定的只有義體點數的價目（2.1 節）與起始的錢和建議的裝備組合（5.4 節），它們等裝備與經濟的框架定了再對一次。特質與缺陷的清單在 4.5 節（DOC-perks，2026-12-05）。
 
 ## 1. 建角的步驟
 
@@ -343,6 +343,215 @@
 
 - 特質的總數上限是 8 個，不含出身特質與缺陷；滿了要先放掉一個（5.3 節）。
 - **夥伴與 NPC 用同一套**：生成時用 2～6 點的特質點抽特質與缺陷（5.3 節）；夥伴也能經由事件與受訓得到。
+
+### 4.5 清單
+
+特質與缺陷的完整清單（DOC-perks，使用者 2026-12-05 裁決：名字與說明寫短、寫乾淨，不追求文采，之後由玩家的 AI 潤色；效果與數值寫成引擎能用的樣子）。
+
+**怎麼讀**：
+- `id`：特質 `pk_<英文>`，缺陷 `fl_<英文>`；原本引擎暫定的 29 筆沿用舊 id（見 4.5.4）。點數照 5.3 節（特質花、缺陷退）。
+- 效果欄是 `perk` 資料的欄位：`checks{skills,tags,bonus}`（skills 用基本功 id；tags 是檢定帶的情境標籤，兩個都寫是都要符合）、`stats{衍生數值 id:加減}`、`adult`（成人特質）、`tags[…]`（內容篩選的標籤）。強度照 5.2 節：一個特質只拿一格。
+- **⚑**：引擎目前沒有讀這個 `stats` id（或沒有欄位），先寫成建議的 id 與暫定數值，等引擎接；接之前只有說明文字生效。數值都是暫定（待平衡，清單在 `dev/work/DOC-perks.md`）。
+- **情境標籤的詞彙**（暫定，要和各功能發出的檢定標籤對齊）：`place:<區 id>`（hive、kabuki42、sakuramachi、crown、oldport、glass_shore、rustbelt、under）；`target:<類>`（corp、police、gang、authority＝市警與企業）；場合 `trade`、`steal`、`chase`、`repair`、`first_aid`、`lock`、`scan`、`hurt`、`addiction`、`provoked`、`net`、`live`、`stage`、`write`、`footage`、`rumor`、`sync:deep`、`cyber:work`；成人向 `scene:adult`、`watched`、`bind`、`lure`、`lace`、`lace:pink`。
+- **取得**：「建角可選，之後也能學」＝建角用特質點買，或之後從機會裡學（4.4 節）；「只在建角」＝只有該出身的人在建角時拿到，不佔 8 個名額；缺陷建角最多 2 個，之後只會從事件與特殊任務染上，可以克服（4.3 節）。
+- **內容篩選**：沒有成人內容的總開關（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 9 節），所以慾望類一律帶 `adult`；和某個傾向標籤有關的另外帶 `tags: ["tendency:<標籤>"]`，那個標籤被關掉，建角時照樣列出但灰掉、選不了。
+
+#### 4.5.1 特質
+
+**街頭（7）**
+
+| id | 名字 | 點 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|
+| `well_connected` | 人面廣 | 2 | 街頭直覺檢定 +2。 | `checks{"skills":["streetwise"],"bonus":2}` | 建角可選，之後也能學 |
+| `smells_trouble` | 嗅得到麻煩 | 2 | 先攻 +3。 | `stats{"initiative":3}` | 建角可選，之後也能學 |
+| `black_market_regular` | 黑市熟客 | 1 | 黑市的交易收入 +15%。 | ⚑`stats{"income_pct.black_market":15}` | 建角可選，之後也能學 |
+| `pk_scrounger` | 拾荒的眼 | 1 | 在鏽帶找東西時，調查檢定 +2。 | `checks{"skills":["investigate"],"tags":["place:rustbelt"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_lightfoot` | 腳步輕 | 2 | 隱匿檢定 +2。 | `checks{"skills":["stealth"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_chase_runner` | 跑得快 | 1 | 追逐與逃跑時，運動檢定 +2。 | `checks{"skills":["athletics"],"tags":["chase"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_light_fingers` | 順手牽羊 | 1 | 偷東西時，隱匿檢定 +2。 | `checks{"skills":["stealth"],"tags":["steal"],"bonus":2}` | 建角可選，之後也能學 |
+
+**社交（8）**
+
+| id | 名字 | 點 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|
+| `smooth_talker` | 能言善道 | 2 | 交涉檢定 +2。 | `checks{"skills":["negotiate"],"bonus":2}` | 建角可選，之後也能學 |
+| `looks_reliable` | 看起來可靠 | 2 | 對市警與企業的人，所有社交檢定 +2。 | `checks{"tags":["target:authority"],"bonus":2}` | 建角可選，之後也能學 |
+| `straight_faced_liar` | 撒謊不眨眼 | 2 | 表演檢定 +2。 | `checks{"skills":["perform"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_intimidating` | 兇相 | 2 | 威嚇檢定 +2。 | `checks{"skills":["intimidate"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_charming` | 討人喜歡 | 2 | 誘惑檢定 +2。 | `checks{"skills":["seduce"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_cool_headed` | 臨危不亂 | 2 | 定力檢定 +2。 | `checks{"skills":["composure"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_gang_face` | 幫派有面子 | 2 | 對幫派的人，所有社交檢定 +2。 | `checks{"tags":["target:gang"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_haggler` | 殺價高手 | 1 | 買賣時，交涉檢定 +2。 | `checks{"skills":["negotiate"],"tags":["trade"],"bonus":2}` | 建角可選，之後也能學 |
+
+**身體（8）**
+
+| id | 名字 | 點 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|
+| `tough` | 耐打 | 2 | 生命值上限 +5。 | `stats{"max_hp":5}` | 建角可選，之後也能學 |
+| `steady_hands` | 手穩 | 2 | 現實的命中 +1。 | `stats{"hit":1}` | 建角可選，之後也能學 |
+| `holds_liquor` | 酒量好 | 1 | 酒與藥的成癮檢定 +2。 | `checks{"tags":["addiction"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_nimble` | 身手矯健 | 2 | 迴避 +1。 | `stats{"dodge":1}` | 建角可選，之後也能學 |
+| `pk_strong` | 力氣大 | 2 | 重裝檢定 +2。 | `checks{"skills":["heavy"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_long_legs` | 腿長 | 2 | 運動檢定 +2。 | `checks{"skills":["athletics"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_brawler` | 打架好手 | 2 | 格鬥檢定 +2。 | `checks{"skills":["brawl"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_fast_healer` | 好得快 | 2 | 休息時回復的生命值多 50%。 | ⚑`stats{"rest_heal_pct":50}` | 建角可選，之後也能學 |
+
+**橋與神經（8）**
+
+| id | 名字 | 點 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|
+| `high_tolerance` | 天生耐受高 | 2 | 感載上限 +4。 | `stats{"load_cap":4}` | 建角可選，之後也能學 |
+| `sync_native` | 同步體質 | 2 | 同步檢定 +2。 | `checks{"skills":["sync"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_sharp_ram` | 腦袋轉得快 | 2 | RAM 上限 +1。 | `stats{"ram_max":1}` | 建角可選，之後也能學 |
+| `pk_slow_drift` | 不容易上癮 | 2 | 沉溺每次上升的量 −1（最少 1）。 | ⚑`stats{"sink_gain":-1}` | 建角可選，之後也能學 |
+| `pk_lace_numb` | 對蕾絲遲鈍 | 2 | 面對蕾絲時，定力檢定 +2。 | `checks{"skills":["composure"],"tags":["lace"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_cyber_friendly` | 義體親和 | 2 | 義體檢定 +2。 | `checks{"skills":["cyberware"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_deep_sync` | 深同步穩 | 1 | 開深同步以上的檔位時，同步檢定 +2。 | `checks{"skills":["sync"],"tags":["sync:deep"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_load_fades` | 感載退得快 | 2 | 現實與內海每回合感載自然消退 +2。 | ⚑`stats{"load_decay":2}` | 建角可選，之後也能學 |
+
+**技藝（7）**
+
+| id | 名字 | 點 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|
+| `deft_hands` | 巧手 | 2 | 機械檢定 +2。 | `checks{"skills":["mechanics"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_surgeon_hands` | 手術的手 | 2 | 醫療檢定 +2。 | `checks{"skills":["medicine"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_chrome_tinkerer` | 義體匠 | 2 | 義體檢定 +2（裝卸、調整、修理義體）。 | `checks{"skills":["cyberware"],"tags":["cyber:work"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_marksman` | 槍手 | 2 | 槍械檢定 +2。 | `checks{"skills":["firearms"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_driver` | 開車好手 | 2 | 操縱檢定 +2。 | `checks{"skills":["piloting"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_patcher` | 修補匠 | 1 | 修東西時，機械檢定 +2。 | `checks{"skills":["mechanics"],"tags":["repair"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_field_medic` | 戰地急救 | 1 | 急救時，醫療檢定 +2。 | `checks{"skills":["medicine"],"tags":["first_aid"],"bonus":2}` | 建角可選，之後也能學 |
+
+**網路（7）**
+
+| id | 名字 | 點 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|
+| `old_net_kid` | 舊網的孩子 | 2 | 介面檢定 +2。 | `checks{"skills":["interface"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_password_memory` | 記得住密碼 | 1 | 破解鎖與密碼時，介面檢定 +2。 | `checks{"skills":["interface"],"tags":["lock"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_no_trace` | 不留痕跡 | 2 | 在內海的隱匿檢定 +2。 | `checks{"skills":["stealth"],"tags":["net"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_ice_breaker` | 破冰手 | 2 | 內海的命中 +1。 | ⚑`stats{"net_hit":1}` | 建角可選，之後也能學 |
+| `pk_net_shadow` | 網影 | 2 | 內海的迴避 +1。 | ⚑`stats{"net_dodge":1}` | 建角可選，之後也能學 |
+| `pk_data_scavenger` | 撿數據的人 | 2 | 在內海的調查檢定 +2。 | `checks{"skills":["investigate"],"tags":["net"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_wall_walker` | 牆邊走的人 | 2 | 在內海的定力檢定 +2。 | `checks{"skills":["composure"],"tags":["net"],"bonus":2}` | 建角可選，之後也能學 |
+
+**媒體（7）**
+
+| id | 名字 | 點 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|
+| `photogenic` | 上鏡 | 2 | 直播的打賞 +15%。 | ⚑`stats{"income_pct.live":15}` | 建角可選，之後也能學 |
+| `good_voice` | 聲音好聽 | 1 | 直播時，表演檢定 +2。 | `checks{"skills":["perform"],"tags":["live"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_quick_pen` | 筆快 | 1 | 寫稿時，表演檢定 +2。 | `checks{"skills":["perform"],"tags":["write"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_camera_eye` | 好眼光 | 2 | 挑素材與剪片時，調查檢定 +2。 | `checks{"skills":["investigate"],"tags":["footage"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_opinion_edge` | 帶風向 | 2 | 輿論戰每場的第一回合多 1 點編輯點。 | ⚑`stats{"opinion_first_edit":1}` | 建角可選，之後也能學 |
+| `pk_stage_presence` | 台風穩 | 2 | 舞台上的表演檢定 +2。 | `checks{"skills":["perform"],"tags":["stage"],"bonus":2}` | 建角可選，之後也能學 |
+| `pk_trusted_source` | 消息可靠 | 1 | 打聽與核對消息時，調查檢定 +2。 | `checks{"skills":["investigate"],"tags":["rumor"],"bonus":2}` | 建角可選，之後也能學 |
+
+**慾望（成人向）（9）**
+
+| id | 名字 | 點 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|
+| `sensitive_body` | 敏感體質 | 2 | 成人場景裡的契合 +2。 | ⚑`stats{"scene_fit":2}`；`adult` | 建角可選，之後也能學 |
+| `pk_lingering` | 餘韻綿長 | 2 | 餘韻的上限 +1。 | ⚑`stats{"afterglow_cap":1}`；`adult` | 建角可選，之後也能學 |
+| `pk_pillow_talk` | 枕邊話 | 2 | 成人場景裡，交涉檢定 +2（套話、談條件）。 | `checks{"skills":["negotiate"],"tags":["scene:adult"],"bonus":2}`；`adult` | 建角可選，之後也能學 |
+| `pk_allure` | 一個眼神 | 2 | 誘惑檢定 +2。 | `checks{"skills":["seduce"],"bonus":2}`；`adult` | 建角可選，之後也能學 |
+| `pk_craving` | 慾求旺盛 | 2 | 橋參數「慾求」起始 +5。 | ⚑`stats{"bp_craving":5}`；`adult` | 建角可選，之後也能學 |
+| `pk_stamina` | 體力好 | 2 | 成人場景裡的感載上限 +4。 | ⚑`stats{"scene_load_cap":4}`；`adult` | 建角可選，之後也能學 |
+| `pk_takes_lead` | 掌控全場 | 2 | 成人場景開場的主動權 +10。 | ⚑`stats{"scene_lead":10}`；`adult` | 建角可選，之後也能學 |
+| `pk_exhibitionist` | 愛被看 | 1 | 被人看著時，定力檢定 +2。 | `checks{"skills":["composure"],"tags":["watched"],"bonus":2}`；`adult`；`tags["tendency:暴露"]` | 建角可選，之後也能學 |
+| `pk_knot_hand` | 綁得漂亮 | 1 | 束縛類的動作，誘惑檢定 +2。 | `checks{"skills":["seduce"],"tags":["bind"],"bonus":2}`；`adult`；`tags["tendency:束縛"]` | 建角可選，之後也能學 |
+
+**出身（只在建角給）（7）**
+
+| id | 名字 | 點 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|
+| `origin_hive` | 巷子裡的眼睛 | 2 | 在蜂巢的街頭直覺檢定 +2。 | `checks{"skills":["streetwise"],"tags":["place:hive"],"bonus":2}` | 只在建角（蜂巢出身送） |
+| `origin_corp` | 看得懂合約 | 2 | 對企業的人，所有社交檢定 +2。 | `checks{"tags":["target:corp"],"bonus":2}` | 只在建角（企業出身送） |
+| `origin_nomad` | 方向盤長在手上 | 2 | 操縱檢定 +2。 | `checks{"skills":["piloting"],"bonus":2}` | 只在建角（車族出身送） |
+| `origin_pleasure` | 看人臉色 | 2 | 在歡場工作的收入 +15%。 | ⚑`stats{"income_pct.pleasure":15}` | 只在建角（歡場出身送） |
+| `origin_oldport` | 懂碼頭的規矩 | 2 | 在舊港的交涉檢定 +2。 | `checks{"skills":["negotiate"],"tags":["place:oldport"],"bonus":2}` | 只在建角（舊港出身送） |
+| `origin_sakura` | 後台的人 | 2 | 在櫻町的表演檢定 +2。 | `checks{"skills":["perform"],"tags":["place:sakuramachi"],"bonus":2}` | 只在建角（櫻町出身送） |
+| `origin_under` | 沒有登記的臉 | 2 | 被掃描比對身分時，隱匿檢定 +2。 | `checks{"skills":["stealth"],"tags":["scan"],"bonus":2}` | 只在建角（地下層出身送） |
+
+特質共 68 個。
+
+#### 4.5.2 缺陷
+
+**身體（6）**
+
+| id | 名字 | 分類 | 退 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|---|
+| `afraid_of_pain` | 怕痛 | 身體 | 1 | 重傷檢定 −2。 | `checks{"tags":["hurt"],"bonus":-2}` | 建角可選（最多 2 個），之後也可能染上 |
+| `old_wound` | 舊傷 | 身體 | 2 | 生命值上限 −5。 | `stats{"max_hp":-5}` | 建角可選（最多 2 個），之後也可能染上 |
+| `picky_sleeper` | 認床 | 身體 | 1 | 不在自己的床上睡覺時，感載少退一半。 | ⚑`stats{"rest_load_away_pct":-50}` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_shaky_hands` | 手抖 | 身體 | 2 | 現實的命中 −1。 | `stats{"hit":-1}` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_slow` | 慢半拍 | 身體 | 2 | 先攻 −3。 | `stats{"initiative":-3}` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_heavy_drinker` | 貪杯 | 身體 | 1 | 酒與藥的成癮檢定 −2。 | `checks{"tags":["addiction"],"bonus":-2}` | 建角可選（最多 2 個），之後也可能染上 |
+
+**社交與街頭（8）**
+
+| id | 名字 | 分類 | 退 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|---|
+| `loose_lips` | 口無遮攔 | 社交 | 2 | 交涉檢定 −2。 | `checks{"skills":["negotiate"],"bonus":-2}` | 建角可選（最多 2 個），之後也可能染上 |
+| `owes_a_favor` | 欠著人情 | 社交 | 1 | 開場就欠阿蓮一個小人情。 | ⚑（只有說明，引擎待接） | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_short_fuse` | 一點就著 | 社交 | 1 | 被激怒時，定力檢定 −2。 | `checks{"skills":["composure"],"tags":["provoked"],"bonus":-2}` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_bad_liar` | 臉上藏不住事 | 社交 | 2 | 表演檢定 −2。 | `checks{"skills":["perform"],"bonus":-2}` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_crowd_fear` | 怕人多 | 社交 | 1 | 舞台與人群中的表演檢定 −2。 | `checks{"skills":["perform"],"tags":["stage"],"bonus":-2}` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_conspicuous` | 太醒目 | 街頭 | 2 | 隱匿檢定 −2。 | `checks{"skills":["stealth"],"bonus":-2}` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_wanted` | 被盯上了 | 街頭 | 2 | 開場市警的敵對值 +15。 | ⚑（只有說明，引擎待接） | 建角可選（最多 2 個），之後也可能染上（事件也可給） |
+| `fl_in_debt` | 債主纏身 | 街頭 | 2 | 開場多一筆 C$1,000 的債，每週帳單多利息。 | ⚑（只有說明，引擎待接） | 建角可選（最多 2 個），之後也可能染上（可克服：還清） |
+
+**橋與神經（3）**
+
+| id | 名字 | 分類 | 退 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|---|
+| `fl_thin_nerves` | 底子薄 | 橋與神經 | 2 | 感載上限 −4。 | `stats{"load_cap":-4}` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_fast_drift` | 容易上癮 | 橋與神經 | 2 | 沉溺每次上升的量 +1。 | ⚑`stats{"sink_gain":1}` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_sync_stutter` | 同步卡頓 | 橋與神經 | 2 | 同步檢定 −2。 | `checks{"skills":["sync"],"bonus":-2}` | 建角可選（最多 2 個），之後也可能染上 |
+
+**媒體（1）**
+
+| id | 名字 | 分類 | 退 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|---|
+| `fl_camera_shy` | 怕鏡頭 | 媒體 | 1 | 直播的打賞 −15%。 | ⚑`stats{"income_pct.live":-15}` | 建角可選（最多 2 個），之後也可能染上 |
+
+**慾望（成人向）（2）**
+
+| id | 名字 | 分類 | 退 | 說明 | 效果（引擎寫法） | 取得 |
+|---|---|---|---|---|---|---|
+| `weak_to_pink_lace` | 對粉蕾絲沒抵抗力 | 慾望 | 2 | 面對粉蕾絲時，定力檢定 −2。 | `checks{"skills":["composure"],"tags":["lace:pink"],"bonus":-2}`；`adult` | 建角可選（最多 2 個），之後也可能染上 |
+| `fl_easily_lured` | 容易動情 | 慾望 | 2 | 被流竄 AI 蠱惑時，定力檢定 −2。 | `checks{"skills":["composure"],"tags":["lure"],"bonus":-2}`；`adult` | 建角可選（最多 2 個），之後也可能染上 |
+
+缺陷共 20 個。退的點數：1 點＝很少碰到或影響小；2 點＝一格的負值；3 點目前沒有（留給之後的重缺陷，例如重創後遺症）。
+
+#### 4.5.3 出身特質對照
+
+`origins.json` 的七個出身各送一個（`perk` 欄），都在 4.5.1 的出身表裡：
+
+| 出身 id | 出身 | 出身特質 |
+|---|---|---|
+| `hive` | 蜂巢 | `origin_hive` 巷子裡的眼睛 |
+| `corp` | 企業 | `origin_corp` 看得懂合約 |
+| `nomad` | 車族 | `origin_nomad` 方向盤長在手上 |
+| `pleasure` | 歡場 | `origin_pleasure` 看人臉色 |
+| `oldport` | 舊港 | `origin_oldport` 懂碼頭的規矩 |
+| `sakura` | 櫻町 | `origin_sakura` 後台的人 |
+| `under` | 地下層 | `origin_under` 沒有登記的臉 |
+
+#### 4.5.4 和引擎暫定的 29 筆的差異
+
+保留原 id 的有 29 筆（一般特質 16、出身特質 7、缺陷 6）。下面是改了效果或點數的：
+
+- **`black_market_regular` 與 `origin_oldport` 說明重複**（兩筆都是「黑市收入 +15%」）：`origin_oldport` 改成「懂碼頭的規矩」，在舊港交涉 +2。
+- **`origin_under`**：原「被掃到時，認出你的臉的檢定 −2」是對方的檢定，引擎沒有；改成自己的隱匿檢定（標籤 `scan`）+2。
+- **`looks_reliable`、`origin_corp`**：原本只有說明，補 `tags: ["target:authority"]`（市警與企業）與 `["target:corp"]`。
+- **`holds_liquor`**：補 `tags: ["addiction"]`。**`afraid_of_pain`**：補 `tags: ["hurt"]`。**`good_voice`**：補 `tags: ["live"]`，原說明的「唱歌」拿掉（只留直播）。
+- **`weak_to_pink_lace`**：補 `checks`（定力、標籤 `lace:pink`、−2）。
+- 原本只有說明、沒有欄位的（`black_market_regular`、`photogenic`、`sensitive_body`、`picky_sleeper`、`origin_pleasure`、`owes_a_favor`）：補建議的 `stats` id，標 ⚑，等引擎接。
+- 所有 29 筆的 `provisional: true` 在匯入時拿掉（清單定案，不再是示意資料）。
+
+#### 4.5.5 還沒做的
+
+- 調校的進階效果寫成特質（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 4 節）、義體的併發症 `quirk` 與殘響（[CYBERWARE](../gear/CYBERWARE.md)）：這兩類不在上面的清單裡，各自由那一節的內容寫。
+- 4.2 節的例子「刀法」「機械直覺」沒有做（`pk_brawler`、`deft_hands` 取代）。
 
 ## 5. 建角的數字與特質的細則
 

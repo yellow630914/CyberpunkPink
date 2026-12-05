@@ -271,7 +271,7 @@ def _link_row(by: dict, lid: str) -> dict:
 
 
 def _branches(text: str) -> tuple[dict, list[str]]:
-    """「潛行 `stealth` → `stealth`（隱匿）；交涉 `talk` → （待補）；…」→ ({stealth?, talk?}, 待補的鍵)。"""
+    """「潛行 `stealth` → `stealth`（隱匿）；交涉 `talk` → 無（這一型沒有交涉分支）」→ ({stealth?, talk?}, 待補的鍵)。「無」不寫那個鍵（S5）；（待補）算待補。"""
     out: dict = {}
     pend: list[str] = []
     for key in ('stealth', 'talk'):
@@ -282,6 +282,8 @@ def _branches(text: str) -> tuple[dict, list[str]]:
         val = re.match(r'^\s*`([a-z_]+)`', m.group(1))
         if val:
             out[key] = val.group(1)
+        elif re.match(r'^\s*無(?![a-zA-Z0-9_])', m.group(1)):
+            continue   # 「無」＝這一型沒有那種分支（S5，使用者 2026-12-05）：欄位表「沒有就寫空物件」，這個鍵不寫
         else:
             pend.append(key)
     return out, pend
@@ -307,7 +309,7 @@ def convert_types_links(doc: md.Doc, hs: list) -> dict:
             continue
         bs = md.bullets(doc, h.line + 1, h.end)
         main_b = next((b for b in bs if b.label == '主面'), None)
-        main = FACE.get(main_b.body.split('。')[0].strip()) if main_b else None
+        main = FACE.get(re.split(r'[。，]', main_b.body)[0].strip()) if main_b else None   # 「內海，而且只有內海。」也取第一個詞
         t = next((x for x in md.tables(doc, h.line, h.end, hs) if x.header[:3] == ['#', '階段', '可選的面']), None)
         stages, extra, gives = [], [], {}
         for r in (t.rows if t else []):
