@@ -1151,3 +1151,4 @@ Elondia：判定（AI 或規則）→ **立刻套用結果** → 正文另開背
 - EF. 傾城「承受層數 −1」：(a) 開小單補效果／(b) 改原文拿掉。建議：(a)，排下一批技能小鍵。
 - 2026-12-05：M7-skill-keys 完成；23 條新測試，相關 2546 + 699 條通過；invariants 1880–1897。
 - 2026-12-05：M7-live-text 已派 cpp-architect（ADR 0032，invariants 1940–1969）。
+- **使用者 2026-12-05：9.29（DX、DY）與 9.30（EA～EF）全照建議。** DX 派 cpp-feature（先接到 rest_short，DY 開好「小動作」鏈後一起換過去）；DY、EF 併進 M7-live-text 之後的架構師後續單（DY 動外殼 draftChains.ts，live-text 正在改外殼）；EA (b) 要引擎檢視照 revealed 過濾加介面單，排在 live-text 之後（同改 ui/src/stores/engine.ts）。
