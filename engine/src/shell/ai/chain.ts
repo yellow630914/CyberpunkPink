@@ -1,10 +1,13 @@
 // L7 外殼：任務鏈的引擎（AI_TASKS 第 2 節）。編排是程式：跑哪幾步、順序、哪幾步同時跑，照模板決定。
 //
-// - 三種步驟：code（程式）、ai（一次請求）、apply（套用，永遠最後、一條鏈只有一個）。
+// - 三種步驟：code（程式）、ai（一次請求）、apply（套用，模板裡永遠最後、一條鏈只有一個）。
 // - 每一步寫明依賴（needs）；依賴都完成才開始。沒有依賴關係的步驟同時跑，AI 的請求由 Limiter 限制在 3 個。
 // - 套用之前什麼都不寫進存檔：每一步的結果只放在這條鏈的草稿（draft）。所以任何一步都能重試。
 // - 重試一步會讓所有依賴它的後面幾步失效重跑；沒有依賴它的保留結果。擲骰的步驟重試時不重擲，只有 reroll 才換骰。
 // - 被略過的步驟（when 不成立、分支沒走到）視為已經完成。
+// - **在套用切開**（M7-live-text；dev/adr/0032 第一節）：寫正文那一段（TEXT_PHASE_TASKS：narrate、polish）只要真的會問 AI，就挪到套用之後在背景跑，
+//   不擋玩家；寫好了由 Game 把正文寫回那一份報告（ChainEnv.textEnd）。不會問 AI 的（AI 關著、寫正文關掉、沒有服務商、這一份不寫）照舊在套用之前跑完退路，
+//   所以 AI 全關時套用的草稿和以前逐位元組相同。
 
 import type { ClampNote, GameState, Report, ReportDraft } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
@@ -12,7 +15,7 @@ import { commitTurn } from '../../core/action/turn'
 import { clone } from '../../core/util/clone'
 import type { AiErrorKind } from './provider'
 import type { AiSettings } from './settings'
-import type { AttemptLog, TaskEnv, TaskRegistry } from './tasks'
+import type { AttemptLog, TaskEnv, TaskRegistry, TaskStreamEvent } from './tasks'
 import { runTask } from './tasks'
 
 export interface StepTemplate {
@@ -29,6 +32,8 @@ export interface StepTemplate {
   mode?: string
   /** 這一步的結果決定後面走哪一段：結果的 branch 欄位（或結果本身）→ 要走的步驟。沒被選到的那幾段略過 */
   branch?: Record<string, string[]>
+  /** 白話的名字（判定卡、任務鏈列；M7-live-text）。沒寫照 STEP_NAMES 與任務的名字（stepName） */
+  name?: string
 }
 
 export interface ChainTemplate {
@@ -62,6 +67,11 @@ export interface StepRecord {
   rerolls?: number
   /** 玩家按了「用規則代替」 */
   byRules?: boolean
+  /**
+   * 這一步模型回傳的思考（這一次嘗試的；串流進來就接上；M7-live-text）。判定卡即時顯示它。**只在記憶體**：寫進存檔的任務鏈細節不帶它，
+   * 存檔裡的思考在報告上（ReportNarration.thinking）
+   */
+  thinking?: string
 }
 
 export interface ChainCtx {
@@ -139,7 +149,25 @@ export interface ChainEnv {
    * 提交不成立（含 launch 開不成丟 ActionBlocked）時狀態完全不動，這條鏈停下來。
    */
   commit?(draft: ReportDraft): Report[]
+  /** 串流進來的事件（文字、思考、換一次嘗試；M7-live-text）：Game 拿來更新判定卡與日誌那一格。只是觀察，丟錯不影響鏈 */
+  stream?(run: ChainRun, step: StepRecord, ev: TaskStreamEvent): void
+  /** 寫正文那一段在背景開始了（套用之後，或重寫）。phase 是這是這條鏈第幾次跑這一段 */
+  textBegin?(run: ChainRun, phase: number): void
+  /** 寫正文那一段結束了（寫好、失敗、被停掉）：Game 把正文寫回那一份報告。phase 和開始時的一樣；對不上（回退、重試之後的舊結果）Game 丟掉 */
+  textEnd?(run: ChainRun, end: TextPhaseEnd, phase: number): void
 }
+
+/**
+ * 寫正文那一段（套用之後在背景跑的；M7-live-text）的狀態。none：這條鏈沒有在背景寫（還沒套用、沒有這一段、不會問 AI 而在套用之前跑完了）；
+ * writing：寫作中；done：寫好了；failed：試到最後都沒成（等玩家重寫）；cancelled：被停掉（玩家按停止、回退、讀檔、關掉 AI）。
+ */
+export type TextPhaseStatus = 'none' | 'writing' | 'done' | 'failed' | 'cancelled'
+
+/** 寫正文那一段的結果（ChainEnv.textEnd）。thinking 是這一段每一步的思考接起來的（沒有就沒有這個鍵）。 */
+export type TextPhaseEnd =
+  | { status: 'done'; text?: string; uncovered: number[]; thinking?: string }
+  | { status: 'failed'; error?: { kind: AiErrorKind | 'code'; message: string; details: string[] }; thinking?: string }
+  | { status: 'cancelled'; thinking?: string }
 
 /**
  * 一條鏈的狀態。paused：有一步失敗（或程式出錯），鏈停下來等玩家重試、重擲或改用規則；狀態還沒有被改。
@@ -153,6 +181,46 @@ export type StepRequest = 'retry' | 'rules' | 'reroll'
 /** 判定類與寫正文類的任務（模板的格式檢查用）：判定與寫正文之間一定隔著程式（AI_TASKS 2.2 節）。 */
 export const JUDGE_TASKS: readonly string[] = ['judge']
 export const TEXT_TASKS: readonly string[] = ['narrate']
+/**
+ * 寫正文那一段的任務（M7-live-text；dev/adr/0032 第一節）：這兩種任務的步驟（與依賴它們的步驟，只能也是這兩種）在套用之後背景跑，不擋玩家。
+ * 它們不交出新的數值（AI_TASKS 2.2 節「寫正文之後的步驟」），所以先套用不改任何結果。
+ */
+export const TEXT_PHASE_TASKS: readonly string[] = ['narrate', 'polish']
+
+/**
+ * 每一步的白話名字（判定卡、任務鏈列；M7-live-text）：程式的步驟照 run、AI 的步驟照 task、套用是 apply。
+ * 模板的 name 優先；這裡沒有的 AI 步驟用任務的 name，再沒有用 id。
+ */
+export const STEP_NAMES: Readonly<Record<string, string>> = {
+  // 程式的步驟
+  roll_check: '擲骰', reward_hint: '算參考範圍', new_person: '新的人', judge_by_rules: '照規則判斷成不成功', reward_by_rules: '照規則算獎勵',
+  gate_setup: '照答案準備場景', scene_setup: '準備場景', battle_settle: '結算戰鬥', read_frame: '讀零件的框架', make_draft: '組交貨的內容',
+  pc_step: '你的一步', npc_step: '對方的一步', finish_step: '收尾', settle: '結算這一步', final: '整理結果',
+  // AI 的步驟
+  judge: '判斷成不成功', reward: '算獎勵', relate: '算關係', scene_gate: '要不要進場景', narrate: '寫正文', polish: '潤色',
+  scene_turn: '對方怎麼做', scene_talk: '這句話說得怎樣', sex_record: '記下這一場', sink: '算沉溺', tendency: '算傾向', design_part: '設計零件',
+  apply: '套用',
+}
+
+/** 一步的白話名字（見 STEP_NAMES）。tasks 給的話，表裡沒有的 AI 步驟用任務的 name。 */
+export function stepName(t: Pick<StepTemplate, 'id' | 'kind' | 'run' | 'task' | 'name'>, tasks?: { get(id: string): { name?: string } | undefined }): string {
+  if (typeof t.name === 'string' && t.name.trim() !== '') return t.name
+  if (t.kind === 'apply') return STEP_NAMES.apply!
+  const key = t.kind === 'ai' ? t.task : t.run
+  if (key && Object.hasOwn(STEP_NAMES, key)) return STEP_NAMES[key]!
+  if (t.kind === 'ai' && t.task) return tasks?.get(t.task)?.name ?? t.task
+  return t.id
+}
+
+/** 模板裡屬於寫正文那一段的步驟（TEXT_PHASE_TASKS 的步驟，與直接或間接依賴它們的步驟）。 */
+export function textPhaseSteps(t: ChainTemplate): Set<string> {
+  const out = new Set<string>()
+  for (const s of t.steps) {
+    if (s.kind === 'apply') continue
+    if ((s.kind === 'ai' && TEXT_PHASE_TASKS.includes(s.task ?? '')) || (s.needs ?? []).some((n) => out.has(n))) out.add(s.id)
+  }
+  return out
+}
 
 const SETTLED: ReadonlySet<StepStatus> = new Set(['done', 'fallback', 'skipped'])
 
@@ -215,6 +283,11 @@ export function validateTemplate(t: ChainTemplate): void {
       for (const a of ancestors.get(n) ?? []) set.add(a)
     }
     ancestors.set(s.id, set)
+  }
+  // 寫正文那一段要能整段挪到套用之後（M7-live-text）：依賴它的步驟只能也是寫正文那一段的任務（不交出新的數值）
+  for (const id of textPhaseSteps(t)) {
+    const s = t.steps.find((x) => x.id === id)!
+    if (s.kind !== 'ai' || !TEXT_PHASE_TASKS.includes(s.task ?? '')) throw new Error(`任務鏈 ${t.chain}：步驟 ${s.id} 依賴寫正文，但它不是寫正文那一段的任務（${TEXT_PHASE_TASKS.join('、')}）；寫正文之後的步驟不交出新的數值（AI_TASKS 2.2 節）`)
   }
   const byId = new Map(t.steps.map((s) => [s.id, s]))
   for (const text of t.steps.filter((s) => s.kind === 'ai' && TEXT_TASKS.includes(s.task ?? ''))) {

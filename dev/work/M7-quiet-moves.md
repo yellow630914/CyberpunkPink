@@ -5,7 +5,7 @@
 - 規格出處：AI_TASKS 3.2、3.4 節與新加的 3.24 節；dev/adr/0029 第一、三節（路由表、`rest_short` 不寫正文也不算一樓）；engine/src/shell/draftChains.ts（`DRAFT_CHAIN_SPECS` 的說明）；engine/src/features/rest/index.ts 第 41 行（先例）。
 - 可以改的路徑：`engine/src/features/{home,npcs,bills,creation,quest,media,channel,vehicles}/index.ts`（install 加登記）；`engine/tests/features/M7-quiet-moves.test.ts`（新）；`engine/tests/features/M7-chains-a.test.ts`（只改「路由的 owner」那條對 owner 集合的斷言）；`dev/invariants.md`；docs。
 - 不可以做的事：不改核心與外殼（任務鏈的名字想改要動 `draftChains.ts`，列在第四節）；不碰 M7-skill-keys 的範圍（abilities、netcombat、summons、roster、combat、away、commission 與相關資料、schemas/params）與 `ui/src/stores/engine.ts`；不改報告的 action 名字與草稿內容；不 import 別的 L6 功能。
-- 不變式：1930～1937（1938、1939 保留）；測試 `engine/tests/features/M7-quiet-moves.test.ts`。
+- 不變式：1930～1937（續單用 1938、1939、1970～1978，1979 保留）；測試 `engine/tests/features/M7-quiet-moves.test.ts`。
 
 ## 一、怎麼找的
 
@@ -55,6 +55,32 @@
 - 任務鏈分頁借用「喘口氣」這條鏈的名字：AI 工坊的「用在哪」會把 `home.enter` 等列在「喘口氣」底下。另開一條「小動作」（`quiet`，text: false）要動 `engine/src/shell/draftChains.ts`（外殼，架構師）與設定的潤色代號；這張單沒做。
 - 不算一樓：這些報告併進最新一樓（和喘口氣一樣），AI 關著也是（寫不寫看草稿不看設定）；所以和舊版相比，AI 關著時這幾種報告的 `seq.floor` 也不再加一。
 - 既有測試只動了 `M7-chains-a.test.ts` 的「路由的 owner」那一條（owner 集合多了八個功能，並認 npc→npcs、bill→bills、vehicle→vehicles 的名字差）；其餘相關測試（home、npcs、bills、media、channel、quest、creation、vehicles、rest、M7-chains、冒煙、ui 的相關檔）都沒有因此變紅。
+
+## 六、續單 M7-quiet-moves-2（M7-plan 9.29 的 DX；使用者 2026-12-05：照建議做；cpp-feature，sonnet）
+
+（使用者說的「第五節」：第五節已經是「暫定」，所以續單放在第六節。）
+
+第四節的「偏向靜音」與「拿不準」的，再登記 `rest_short`（各功能在自己的 install，`owner` 是自己；名冊與派工是上一張因 M7-skill-keys 的範圍沒碰的，那張已經做完）。每一個 action 都先確認過：名字在原始碼裡真的有人報（測試 1978 守著）、沒有別的功能也用同一個名字出別種報告。
+
+| 功能 | action | 登記的地方 | 為什麼瑣碎 |
+|---|---|---|---|
+| home | `home.arrears`（補繳）、`home.mod`（改裝） | `home/index.ts` | 像記帳；租、搬、買斷照舊 |
+| home | `shop.manager`（指定店長） | `home/index.ts`（店面的報告在 home 功能裡，`MANAGER_ACTION`） | 設定；開店、關店、換班照舊 |
+| media | `media.recut`（重剪）、`media.cam`（架鏡頭、收鏡頭） | `media/index.ts` | 整理與擺設；剪片、偽造、上架、賣斷、談判照舊 |
+| channel | `channel.hire`、`channel.dismiss` | `channel/index.ts` | 編制；關係照算（見下）；開頻道、開一集、終止贊助照舊 |
+| quest | `quest.leave`（先放著）、`quest.skip`（現在不管） | `quest/index.ts` | 「先不做」；`quest.intro`、`act`、`node`、`open` 照舊 |
+| fixer | `fixer.drop`（放棄委託）、`fixer.unhire`（退人） | `fixer/index.ts` | 整理委託板；踩點、買情報、出發、交涉、請人照舊，`fixer.accept` 照舊走 `commission_accept` |
+| curtain | `curtain.taste`（口味單） | `curtain/index.ts` | 設定頁的編輯 |
+| roster | `roster.muster`（召集）、`roster.leave`（拿出名冊） | `roster/index.ts` | 整理人手 |
+| away | `away.assign`（派工）、`away.recall`（叫回來） | `away/index.ts` | 整理人手 |
+
+**關係的查證（使用者交代：靠寫正文那一段算的先回報，不硬改）**：不是。通用的 `narrated` 鏈只有「寫正文、套用」兩步，沒有算關係（`relate`）；算關係是 `event`、`pr_end`、`gig_end`、`work_shift` 那幾條鏈自己的步驟，另外是報告套用時的掛點（`report.before`／`report.after`、`relate.cast`）照 action 與變更在算，沒有任何地方讀 `narration.text`。頻道沒有回答 `relate.cast`。所以 `channel.hire`、`channel.dismiss` 改成 `rest_short` 之後關係與變更完全不變，只少了那段正文；測試 1970 守著（narrated 沒有 relate 步驟、編制的變更照套）。
+**`roster.leave` 的另一個來源**：每週結算的離開（忠誠太低、沉溺到頂）是 `time.passed` 掛點直接交的報告（`weeklyDrafts`），不經 `commitNarrated`，登記路由不影響它們；玩家拿掉人的那一份（`reason: removed`）才走介面的 `commitDrafts`。測試 1974 守著（roster 沒有 `commitNarrated`）。沒有加 `when` 條件：目前沒有別的呼叫端會把忠誠或沉溺離開的報告交給寫正文。
+**`away.assign` 與 idol**：idol 的 `report.before` 認 `away.assign` 的報告（派去行軍），看的是草稿的 action 與 timeline，不看鏈，不受影響（idol 測試通過）。
+**既有測試**：`M7-chains-a.test.ts` 的「路由的 owner」那一條：owner 集合多了 curtain、roster、away，名字差多認 `shop→home`；上一張的 `M7-quiet-moves.test.ts` 裡 `KEPT` 拿掉移過去的那十幾個，1933、1936 的抽樣各換掉一個（`channel.hire／dismiss`、`quest.leave` → 不再列為照舊）。
+**沒做**：「小動作」鏈（DY）要動外殼，另開；到時這些路由換 chain 就好（現在這 16 個功能 action 共用 `rest_short`，路由表裡的位置集中、好換）。介面沒動（`ui/src/stores/engine.ts` 在 M7-live-text 手上）。
+
+不變式 1938、1939、1970～1978（1979 保留）；測試 `engine/tests/features/M7-quiet-moves.test.ts`。
 
 ## 完成時回報
 

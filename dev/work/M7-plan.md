@@ -1136,6 +1136,7 @@ Elondia：判定（AI 或規則）→ **立刻套用結果** → 正文另開背
 前因：進門、出門和 12 個小動作已改成不寫正文（走 rest_short；開車改走 move，出發不寫、抵達新街區才寫）。完整表見 dev/work/M7-quiet-moves.md 第四節。
 
 - DX. 偏向安靜、還沒改的：補繳房租、改裝住處、指定店長、重剪、頻道請人與辭退、任務「先放著」「現在不管」、放棄委託、退人。建議：都改成不寫正文（請人與辭退若動到關係，關係照算、只是不寫）。拿不準的：架鏡頭、簾後館口味單，建議也不寫。名冊召集、拿出名冊、派工、叫回來屬 M7-skill-keys 範圍，等它回來一起改。
+  - **完成（2026-12-05；工單 dev/work/M7-quiet-moves.md 第六節「續單」M7-quiet-moves-2；不變式 1938、1939、1970–1978）**：使用者照建議；全部 `rest_short`：`home.arrears／mod`、`shop.manager`、`media.recut／cam`、`channel.hire／dismiss`、`quest.leave／skip`、`fixer.drop／unhire`、`curtain.taste`、`roster.muster／leave`、`away.assign／recall`（共 16 個，action 名字都確認存在）。頻道請人與辭退的關係不是靠正文算的（`narrated` 本來就沒有 relate 步驟），關係照算。DY（另開「小動作」鏈）還沒做，等架構師後續單，到時這些路由一起換。
 - DY. 這些小動作借用「喘口氣」那條鏈，AI 工坊的「用在哪」會把進門等列在「喘口氣」底下。(a) 外殼另開一條「小動作」（同樣不寫正文、不算一樓）／(b) 維持。建議：(a)，併進下一張架構師後續單。
 - 2026-12-05：M7-quiet-moves 完成；23 條新測試，相關 1979 條通過；invariants 1930–1937。
 
@@ -1153,3 +1154,4 @@ Elondia：判定（AI 或規則）→ **立刻套用結果** → 正文另開背
 - 2026-12-05：M7-live-text 已派 cpp-architect（ADR 0032，invariants 1940–1969）。
 - **使用者 2026-12-05：9.29（DX、DY）與 9.30（EA～EF）全照建議。** DX 派 cpp-feature（先接到 rest_short，DY 開好「小動作」鏈後一起換過去）；DY、EF 併進 M7-live-text 之後的架構師後續單（DY 動外殼 draftChains.ts，live-text 正在改外殼）；EA (b) 要引擎檢視照 revealed 過濾加介面單，排在 live-text 之後（同改 ui/src/stores/engine.ts）。
 - **使用者 2026-12-05：DY 改成「日常」**——rest_short 這條鏈改名為「日常」（不寫正文、不叫 AI、不算一樓），喘口氣與所有小動作都走它；睡一覺（rest_long）照舊獨立。排在 M7-live-text 之後的架構師後續單（外殼 draftChains.ts）。
+- 2026-12-05：M7-quiet-moves-2 完成：16 個 action 接到 rest_short（關係不受影響，頻道請人與請走的關係本來就不在寫正文那一段算）；invariants 1938–1939、1970–1978。等 DY「日常」改名後一起換過去。

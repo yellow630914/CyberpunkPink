@@ -599,10 +599,20 @@
 | quest | `quest.seen` | 翻日誌（條目標成看過） |
 | media | `media.rec`、`media.retitle` | 錄影開關、改片的標題與簡介 |
 | channel | `channel.fund`、`channel.withdraw`、`channel.gear` | 補貼與拿出預算、裝拆設備 |
+| home | `home.arrears`、`home.mod`、`shop.manager` | 補繳房租、改裝住處、指定店長（續單） |
+| media | `media.recut`、`media.cam` | 重剪、架鏡頭與收鏡頭（續單） |
+| channel | `channel.hire`、`channel.dismiss` | 請人坐上編制的位子、請走（續單；關係照算，見下） |
+| quest | `quest.leave`、`quest.skip` | 先放著（離開任務）、現在不管（開場那一幕答不接）（續單） |
+| fixer | `fixer.drop`、`fixer.unhire` | 放棄委託、退人（續單） |
+| curtain | `curtain.taste` | 改口味單（續單） |
+| roster | `roster.muster`、`roster.leave` | 召集、把人從名冊上拿掉（續單） |
+| away | `away.assign`、`away.recall` | 派工、叫回來（續單） |
 
 另外 vehicles 的 `vehicle.drive`（開車過去：出發、抵達各一份報告，本來每一份都寫）改走 3.2 節的 `move`：出發那一份沒換地方不寫，抵達另一個街區才寫一段。
 
-**清點之後沒改的**（有成果、有對象、可能是劇情，或拿不準；建議見 dev/work/M7-quiet-moves.md 第四節，等使用者裁決）：認識 `npc.meet`；住處的租、退、買斷、賣回、搬家、升級、改裝、補繳、住戶與訪客；開店、關店、店長、自己的店的一班；剪片、重剪、做成素材、鏡頭、偽造、上架、賣斷、談判；開頻道、開一集、編制、終止贊助；任務的 `quest.act`、`quest.node`、`quest.leave`、`quest.intro`、`quest.skip`；格子上的 `grid.use`、`grid.unlock`、`explore.loop`；委託板的請人、退人、放棄、交涉、踩點、買情報、出發；人情、發文、簾後館的口味單、未登錄零件的訂做與換零件、拍賣推薦函、親衛隊、看窗外。
+**續單（M7-quiet-moves-2；M7-plan 9.29 的 DX，使用者照建議）**：上表標「續單」的幾列。一個做法上的說明：這幾個走的 `rest_short` 沒有算關係那一步，而通用的 `narrated` 本來也沒有（關係是 `event`、`pr_end`、`gig_end`、`work_shift` 那幾條鏈的 `relate` 步驟與報告套用時的掛點在算，不看正文），所以頻道請人與請走改走 `rest_short` 之後，關係的算法和變更都不變，只少了那一段正文。名冊的 `roster.leave` 是玩家拿掉人的那一份；每週結算的離開（忠誠太低、沉溺）是 `time.passed` 掛點直接交的報告，不經寫正文的鏈，所以沒有影響。外殼之後另開「小動作」鏈（M7-plan 9.29 的 DY）時，這些路由一起換過去，現在先接 `rest_short`。
+
+**清點之後沒改的**（有成果、有對象、可能是劇情，或拿不準；建議見 dev/work/M7-quiet-moves.md 第四節，等使用者裁決）：認識 `npc.meet`；住處的租、退、買斷、賣回、搬家、升級、住戶與訪客；開店、關店、自己的店的一班；剪片、做成素材、偽造、上架、賣斷、談判；開頻道、開一集、終止贊助；任務的 `quest.act`、`quest.node`、`quest.intro`；格子上的 `grid.use`、`grid.unlock`、`explore.loop`；委託板的請人、交涉、踩點、買情報、出發；人情、發文、未登錄零件的訂做與換零件、拍賣推薦函、親衛隊、看窗外。
 
 **已經不寫的（不經 `commitNarrated`）**：擺設與搬動家具（`home.place`）、存取箱子與寄放處（`home.stash`、`home.depot`）、換裝與脫裝、穿著鎖、組裝與換零件的結果、車上存取（`vehicle.stash`）、車上改目的地（`transit.dest`）：介面直接用 `Game.commit`（`commitQuiet`、`commitGear`、`commitDone`、`commitMade`），不經 `commitNarrated`。
 

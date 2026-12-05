@@ -2592,7 +2592,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 ## M7-quiet-moves（日常小動作不叫 AI 寫正文：進門出門、設定頁的編輯、管理上的小動作；開車走移動那一條；dev/work/M7-quiet-moves.md）
 
-不變式號碼 1930～1937（保留到 1939）。測試在 `engine/tests/features/M7-quiet-moves.test.ts`。
+不變式號碼 1930～1939、1970～1978（保留 1979）。1930～1937 是 M7-quiet-moves，1938、1939、1970～1978 是續單 M7-quiet-moves-2（工單第六節）。測試在 `engine/tests/features/M7-quiet-moves.test.ts`。
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
@@ -2604,5 +2604,15 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1935 | **AI 關著：套用的報告除了任務鏈的紀錄之外和功能交的一樣；一樓只看報告不看設定**：每一個不寫正文的 action 都沒有 `narration.text`、`narration.results` 原樣、`seq.floor` 不加 | dev/adr/0029；AI_TASKS 3.24 | 同上「1935」 |
 | 1936 | **沒改的（有劇情價值或拿不準）照舊走 narrated**：清點後保留的 action 沒有登記路由；AI 開著照舊發一次 narrate、加一樓 | dev/work/M7-quiet-moves.md 第四節 | 同上「1936」 |
 | 1937 | **路由登記在自己的功能、action 名字真的有人報**：每一個不寫正文的 action 的 `owner` 是它的功能；路由表裡 `rest_short` 只有這張單加先例（`rest.breath`、`commission.breathe`）；原始碼裡有人用這些名字出報告（改名先紅） | dev/adr/0029 第一節 | 同上「1937」 |
-| 1938 | （保留給 M7-quiet-moves 的後續，還沒用） | — | — |
-| 1939 | （保留給 M7-quiet-moves 的後續，還沒用） | — | — |
+| 1938 | **住處的補繳、改裝與指定店長不寫正文**：`home.arrears`、`home.mod`、`shop.manager` 走 `rest_short`、不發請求、不加一樓；租、退、買斷、賣回、搬家、升級、住戶、訪客、開店、關店、換班照舊 | AI_TASKS 3.24；M7-plan 9.29 DX | 同上「1938」 |
+| 1939 | **媒體的重剪與架鏡頭、收鏡頭不寫正文**：`media.recut`、`media.cam` 走 `rest_short`；剪片、偽造、轉檔照舊 | AI_TASKS 3.24 | 同上「1939」 |
+| 1970 | **頻道的編制不寫正文，關係照算**：`channel.hire`、`channel.dismiss` 走 `rest_short`、不發請求、不加一樓；`narrated` 本來就沒有 `relate` 步驟、頻道沒有回答 `relate.cast`，編制的變更照套 | AI_TASKS 3.24；dev/work/M7-quiet-moves.md 第六節 | 同上「1970」 |
+| 1971 | **任務的「先放著」「現在不管」不寫正文**：`quest.leave`、`quest.skip` 走 `rest_short`；`quest.intro`、`act`、`node`、`open` 照舊 | AI_TASKS 3.24 | 同上「1971」 |
+| 1972 | **委託板的放棄、退人不寫正文**：`fixer.drop`、`fixer.unhire` 走 `rest_short`；`fixer.accept` 仍是 `commission_accept`，請人、交涉、踩點、買情報、出發照舊 | AI_TASKS 3.24 | 同上「1972」 |
+| 1973 | **簾後館的口味單不寫正文**：`curtain.taste` 走 `rest_short`、變更照套 | AI_TASKS 3.24 | 同上「1973」 |
+| 1974 | **名冊的召集、拿出名冊不寫正文**：`roster.muster`、`roster.leave` 走 `rest_short`；每週結算的離開是 `time.passed` 掛點交的報告、不經寫正文的鏈（roster 沒有 `commitNarrated`） | AI_TASKS 3.24 | 同上「1974」 |
+| 1975 | **派工與叫回來不寫正文**：`away.assign`、`away.recall` 走 `rest_short`、變更照套 | AI_TASKS 3.24 | 同上「1975」 |
+| 1976 | **續單每個 action，AI 關著：只有套用一步、沒有正文、`narration.results` 原樣、`seq.floor` 不加** | dev/adr/0029；AI_TASKS 3.24 | 同上「1976」 |
+| 1977 | **續單沒改的照舊走 narrated**：`KEPT` 沒有路由；AI 開著照舊發一次 narrate、加一樓；兩張單登記的 action 不重複、不在 `KEPT` | dev/work/M7-quiet-moves.md 第四、六節 | 同上「1977」 |
+| 1978 | **續單的路由登記在自己的功能、action 名字真的有人報**：每個 `owner` 是它的功能；`rest_short` 全表只有兩張單與先例；原始碼有人用這些名字出報告（改名先紅） | dev/adr/0029 第一節 | 同上「1978」 |
+| 1979 | （保留給 M7-quiet-moves 的後續，還沒用） | — | — |

@@ -1,4 +1,4 @@
-// dev/work/M7-quiet-moves.md：日常小動作不叫 AI 寫正文（使用者 2026-12-05 試玩：每次進門、出門都寫一段）。不變式 1930～1937。
+// dev/work/M7-quiet-moves.md：日常小動作不叫 AI 寫正文（使用者 2026-12-05 試玩：每次進門、出門都寫一段）。不變式 1930～1937；續單（第五節）1938、1939、1970～1978。
 // 規格：AI_TASKS 3.2、3.4 節（移動、喘口氣）；dev/adr/0029 第一、三節（k.chainRoutes、不寫正文的鏈 rest_short）。
 // 每一條：AI 開著（假的服務商）時，這些報告走 commitNarrated 不發 narrate 的請求、也不多一樓；沒改的（有劇情價值或拿不準的）照舊走 narrated、照舊發請求。
 // 跑法：npx vitest run tests/features/M7-quiet-moves.test.ts
@@ -31,17 +31,29 @@ const QUIET: Record<string, string[]> = {
   media: [MEDIA_REC_ACTION, MEDIA_RETITLE_ACTION],
   channel: [CHANNEL_FUND_ACTION, 'channel.withdraw', CHANNEL_GEAR_ACTION],
 }
-const ALL_QUIET = Object.values(QUIET).flat()
+/** 續單（M7-quiet-moves-2；M7-plan 9.29 的 DX）再接過去的：key 是登記的功能。 */
+const QUIET2: Record<string, string[]> = {
+  home: ['home.arrears', 'home.mod', 'shop.manager'],
+  media: ['media.recut', 'media.cam'],
+  channel: ['channel.hire', 'channel.dismiss'],
+  quest: ['quest.leave', 'quest.skip'],
+  fixer: ['fixer.drop', 'fixer.unhire'],
+  curtain: ['curtain.taste'],
+  roster: ['roster.muster', 'roster.leave'],
+  away: ['away.assign', 'away.recall'],
+}
+const ALL_QUIET2 = Object.values(QUIET2).flat()
+const ALL_QUIET = [...Object.values(QUIET).flat(), ...ALL_QUIET2]
 
 /** 清點之後沒改的（有劇情價值或拿不準，建議見工單第四節）：照舊走 narrated。 */
 const KEPT = [
-  'npc.meet', 'home.rent', 'home.leave', 'home.buy', 'home.sell', 'home.move', 'home.upgrade', 'home.mod', 'home.arrears', 'home.staff', 'home.resident', 'home.guest',
-  'shop.open', 'shop.close', 'shop.manager', 'shop.shift',
-  'media.cam', 'media.convert', 'media.cut', 'media.recut', 'media.forge', 'media.upload', 'media.sell', 'media.deal',
-  'channel.open', 'channel.episode', 'channel.hire', 'channel.dismiss', 'channel.sponsor_end',
-  'quest.act', 'quest.node', 'quest.leave', 'quest.intro', 'quest.skip',
-  'grid.use', 'grid.unlock', 'explore.loop', 'fixer.hire', 'fixer.unhire', 'fixer.drop', 'fixer.haggle', 'fixer.scout', 'fixer.buy_intel', 'fixer.go',
-  'favor.use', 'social.post', 'curtain.taste', 'unreg.order', 'unreg.window', 'auction.ref', 'idol.guard', 'director.window',
+  'npc.meet', 'home.rent', 'home.leave', 'home.buy', 'home.sell', 'home.move', 'home.upgrade', 'home.staff', 'home.resident', 'home.guest',
+  'shop.open', 'shop.close', 'shop.shift',
+  'media.convert', 'media.cut', 'media.forge', 'media.upload', 'media.sell', 'media.deal',
+  'channel.open', 'channel.episode', 'channel.sponsor_end',
+  'quest.act', 'quest.node', 'quest.intro', 'quest.open',
+  'grid.use', 'grid.unlock', 'explore.loop', 'fixer.hire', 'fixer.haggle', 'fixer.scout', 'fixer.buy_intel', 'fixer.go',
+  'favor.use', 'social.post', 'unreg.order', 'unreg.window', 'auction.ref', 'idol.guard', 'director.window',
 ]
 
 const floorOf = (g: { state: { seq: { floor: number } } }) => g.state.seq.floor
@@ -114,9 +126,9 @@ describe('不變式 1933：媒體與頻道的設定、預算、裝備不寫正�
     expect(fake!.requestsFor('narrate')).toHaveLength(0)
   })
 
-  it('剪片、上架、賣斷、談判、開頻道、開一集、編制、終止贊助：不改（有成果、有對象），照舊寫', () => {
+  it('剪片、上架、賣斷、談判、開頻道、開一集、終止贊助：不改（有成果、有對象），照舊寫', () => {
     const { game } = make({ fake: true })
-    for (const a of ['media.cut', 'media.upload', 'media.sell', 'media.deal', 'channel.open', 'channel.episode', 'channel.hire', 'channel.dismiss', 'channel.sponsor_end']) expect(game.chainFor(bare(a)), a).toBe('narrated')
+    for (const a of ['media.cut', 'media.upload', 'media.sell', 'media.deal', 'channel.open', 'channel.episode', 'channel.sponsor_end']) expect(game.chainFor(bare(a)), a).toBe('narrated')
   })
 })
 
@@ -166,7 +178,7 @@ describe('不變式 1936：沒改的（有劇情價值或拿不準）照舊走 n
   })
 
   it('AI 開著：照舊發一次 narrate 的請求、多一樓（抽幾個）', async () => {
-    for (const action of ['home.rent', 'media.cut', 'quest.leave', 'grid.unlock', 'social.post']) {
+    for (const action of ['home.rent', 'media.cut', 'quest.intro', 'grid.unlock', 'social.post']) {
       const { game, fake } = make({ fake: true })
       const floor = floorOf(game)
       await game.commitNarrated(bare(action), { mode: 'new' })
@@ -178,9 +190,9 @@ describe('不變式 1936：沒改的（有劇情價值或拿不準）照舊走 n
 
 // =================================================================================================================================
 describe('不變式 1937：路由登記在自己的功能、每一個 action 都真的有人報（不寫錯字）', () => {
-  it('每一個不寫正文的 action 的 owner 是它的功能；路由表裡 rest_short 只有這張單與先例（喘口氣）', () => {
+  it('每一個不寫正文的 action 的 owner 是它的功能；路由表裡 rest_short 只有這兩張單與先例（喘口氣）', () => {
     const { game } = make()
-    for (const [owner, actions] of Object.entries(QUIET)) for (const action of actions) expect(game.k.chainRoutes.of(action)?.owner, action).toBe(owner)
+    for (const [owner, actions] of [...Object.entries(QUIET), ...Object.entries(QUIET2)]) for (const action of actions) expect(game.k.chainRoutes.of(action)?.owner, action).toBe(owner)
     const quiet = game.k.chainRoutes.list().filter((r) => r.chain === 'rest_short').map((r) => r.action).sort()
     expect(quiet).toEqual([...ALL_QUIET, 'rest.breath', 'commission.breathe'].sort())
   })
@@ -196,4 +208,193 @@ describe('不變式 1937：路由登記在自己的功能、每一個 action 都
   })
 })
 
-// 1938、1939：保留給 M7-quiet-moves 的後續，還沒用。
+
+// =================================================================================================================================
+// 續單 M7-quiet-moves-2（dev/work/M7-quiet-moves.md 第五節；M7-plan 9.29 的 DX）：1938、1939、1970～1978；1979 保留。
+// 之後外殼另開「小動作」鏈（DY）時，這些路由一起換過去；這張單只接 rest_short。
+
+describe('不變式 1938：住處的補繳、改裝與店面的指定店長不寫正文', () => {
+  it.each(QUIET2.home!)('%s：走 rest_short、AI 開著不發請求、不多一樓', async (action) => {
+    const { game, fake } = make({ fake: true })
+    await game.commitNarrated(bare('toy.first'), { mode: 'new' })
+    const floor = floorOf(game)
+    const asked = fake!.requestsFor('narrate').length
+    const r = await game.commitNarrated(bare(action, { kind: 'deal' }), { mode: 'new' })
+    expect(r.status).toBe('applied')
+    expect(r.run.template.chain).toBe('rest_short')
+    expect(fake!.requestsFor('narrate')).toHaveLength(asked)
+    expect(floorOf(game)).toBe(floor)
+  })
+
+  it('租、搬、買斷、賣掉、升級、退租、開店關店、換班與住戶：照舊寫', () => {
+    const { game } = make({ fake: true })
+    for (const a of ['home.rent', 'home.leave', 'home.buy', 'home.sell', 'home.move', 'home.upgrade', 'home.resident', 'home.guest', 'home.staff', 'shop.open', 'shop.close', 'shop.shift']) expect(game.chainFor(bare(a)), a).toBe('narrated')
+  })
+})
+
+describe('不變式 1939：媒體的重剪與架鏡頭、收鏡頭不寫正文；剪片、偽造、轉檔照舊', () => {
+  it.each(QUIET2.media!)('%s：走 rest_short、AI 開著不發請求', async (action) => {
+    const { game, fake } = make({ fake: true })
+    const r = await game.commitNarrated(bare(action), { mode: 'new' })
+    expect(r.run.template.chain).toBe('rest_short')
+    expect(fake!.requestsFor('narrate')).toHaveLength(0)
+  })
+
+  it('剪片、偽造、轉檔：照舊（剪片還有散文槽 clip_caption 等著寫標題）', () => {
+    const { game } = make({ fake: true })
+    for (const a of ['media.cut', 'media.forge', 'media.convert']) expect(game.chainFor(bare(a)), a).toBe('narrated')
+  })
+})
+
+describe('不變式 1970：頻道的編制（請人坐上、請走）不寫正文；關係照算', () => {
+  it.each(QUIET2.channel!)('%s：走 rest_short、AI 開著不發請求、不多一樓', async (action) => {
+    const { game, fake } = make({ fake: true })
+    await game.commitNarrated(bare('toy.first'), { mode: 'new' })
+    const floor = floorOf(game)
+    const asked = fake!.requestsFor('narrate').length
+    const r = await game.commitNarrated(bare(action, { kind: 'broadcast' }), { mode: 'new' })
+    expect(r.run.template.chain).toBe('rest_short')
+    expect(fake!.requestsFor('narrate')).toHaveLength(asked)
+    expect(floorOf(game)).toBe(floor)
+  })
+
+  it('關係不是靠寫正文那一段算的：narrated 本來就沒有算關係（relate）那一步，頻道也沒有回答 relate.cast；編制的變更照套', async () => {
+    const { game } = make()
+    // 通用的 narrated：只有寫正文與套用兩步，沒有 relate
+    const kept = await game.commitNarrated(bare('home.rent'), { mode: 'new' })
+    expect(kept.run.template.steps.map((s) => s.id)).toEqual(['text', 'apply'])
+    expect(game.k.hooks.owners('relate.cast')).not.toContain('channel')
+    // 編制的報告帶的變更（人的狀態）一個不少地套上
+    const id = 'quiet_hire_probe'
+    game.state.actors[id] = { ...Object.values(game.state.actors)[0]!, id, name: '編制探針' }
+    const r = await game.commitNarrated(bare('channel.hire', { kind: 'broadcast', changes: [{ op: 'actor.condition', id, condition: 'busy', by: 'channel', note: '坐上了位子' }] as never }), { mode: 'new' })
+    expect(r.status).toBe('applied')
+    expect(game.state.actors[id]!.conditions?.some((c: { id?: string; condition?: string }) => (c.id ?? c.condition) === 'busy')).toBe(true)
+  })
+})
+
+describe('不變式 1971：任務的「先放著」與「現在不管」不寫正文；開場與本體照舊', () => {
+  it.each(QUIET2.quest!)('%s：走 rest_short、AI 開著不發請求', async (action) => {
+    const { game, fake } = make({ fake: true })
+    const r = await game.commitNarrated(bare(action, { kind: action === 'quest.skip' ? 'event' : 'downtime' }), { mode: 'new' })
+    expect(r.run.template.chain).toBe('rest_short')
+    expect(fake!.requestsFor('narrate')).toHaveLength(0)
+  })
+
+  it('quest.intro（接下來）、quest.act、quest.node、quest.open：照舊', () => {
+    const { game } = make({ fake: true })
+    for (const a of ['quest.intro', 'quest.act', 'quest.node', 'quest.open']) expect(game.chainFor(bare(a)), a).toBe('narrated')
+  })
+})
+
+describe('不變式 1972：委託板的放棄委託、退人不寫正文；接、踩點、買情報、出發、交涉照舊', () => {
+  it.each(QUIET2.fixer!)('%s：走 rest_short、AI 開著不發請求', async (action) => {
+    const { game, fake } = make({ fake: true })
+    const r = await game.commitNarrated(bare(action), { mode: 'new' })
+    expect(r.run.template.chain).toBe('rest_short')
+    expect(fake!.requestsFor('narrate')).toHaveLength(0)
+  })
+
+  it('fixer.accept 仍是 commission_accept；hire、haggle、scout、buy_intel、go 照舊', () => {
+    const { game } = make({ fake: true })
+    expect(game.chainFor(bare('fixer.accept'))).toBe('commission_accept')
+    for (const a of ['fixer.hire', 'fixer.haggle', 'fixer.scout', 'fixer.buy_intel', 'fixer.go']) expect(game.chainFor(bare(a)), a).toBe('narrated')
+  })
+})
+
+describe('不變式 1973：簾後館的口味單不寫正文；變更照套', () => {
+  it('curtain.taste：走 rest_short、AI 開著不發請求；口味單的變更照套', async () => {
+    const { game, fake } = make({ fake: true })
+    const r = await game.commitNarrated(bare('curtain.taste', { kind: 'action', changes: [{ op: 'ext', key: 'quiet_taste', value: ['x'] }] }), { mode: 'new' })
+    expect(r.status).toBe('applied')
+    expect(r.run.template.chain).toBe('rest_short')
+    expect(fake!.requestsFor('narrate')).toHaveLength(0)
+    expect(game.state.ext.quiet_taste).toEqual(['x'])
+  })
+})
+
+describe('不變式 1974：名冊的召集、拿出名冊不寫正文', () => {
+  it.each(QUIET2.roster!)('%s：走 rest_short、AI 開著不發請求', async (action) => {
+    const { game, fake } = make({ fake: true })
+    const r = await game.commitNarrated(bare(action, { kind: 'social' }), { mode: 'new' })
+    expect(r.run.template.chain).toBe('rest_short')
+    expect(fake!.requestsFor('narrate')).toHaveLength(0)
+  })
+
+  it('每週結算的離開（忠誠太低、沉溺）是 time.passed 掛點直接交的報告，不經寫正文的鏈：路由登記不影響它', () => {
+    const src = readFileSync(new URL('../../src/features/roster/index.ts', import.meta.url), 'utf8')
+    expect(src).toContain("k.hooks.on('time.passed'")
+    expect(src).toContain('weeklyDrafts(k, state, from, to)')
+    expect(src).not.toContain('commitNarrated')
+  })
+})
+
+describe('不變式 1975：名冊上的人的派工與叫回來不寫正文', () => {
+  it.each(QUIET2.away!)('%s：走 rest_short、AI 開著不發請求；報告的變更照套', async (action) => {
+    const { game, fake } = make({ fake: true })
+    const r = await game.commitNarrated(bare(action, { kind: 'social', changes: [{ op: 'ext', key: 'quiet_away', value: action }] }), { mode: 'new' })
+    expect(r.status).toBe('applied')
+    expect(r.run.template.chain).toBe('rest_short')
+    expect(fake!.requestsFor('narrate')).toHaveLength(0)
+    expect(game.state.ext.quiet_away).toBe(action)
+  })
+})
+
+describe('不變式 1976：續單的每一個 action，AI 關著：報告除了 chain 紀錄之外一樣；不多一樓', () => {
+  it.each(ALL_QUIET2)('%s', async (action) => {
+    const { game } = make()
+    await game.commitNarrated(bare('toy.first'), { mode: 'new' })
+    const floor = floorOf(game)
+    const d = bare(action, { changes: [{ op: 'ext', key: 'quiet_mark', value: action }] })
+    const r = await game.commitNarrated(structuredClone(d), { mode: 'new' })
+    expect(r.status).toBe('applied')
+    expect(r.run.steps.map((s) => s.id)).toEqual(['apply'])
+    expect(game.state.ext.quiet_mark).toBe(action)
+    expect(tail(game).narration?.text).toBeUndefined()
+    expect(tail(game).narration?.results).toEqual(d.narration!.results)
+    expect(floorOf(game)).toBe(floor)
+  })
+})
+
+describe('不變式 1977：續單沒改的照舊走 narrated，照舊寫', () => {
+  it('KEPT（含這張單沒碰的 home.rent 等與 quest.intro）沒有路由；AI 開著發一次、多一樓', async () => {
+    const { game } = make({ fake: true })
+    for (const action of KEPT) expect(game.k.chainRoutes.of(action), action).toBeUndefined()
+    for (const action of ['shop.open', 'channel.open', 'fixer.go', 'quest.act']) {
+      const g = make({ fake: true })
+      const floor = floorOf(g.game)
+      await g.game.commitNarrated(bare(action), { mode: 'new' })
+      expect(g.fake!.requestsFor('narrate'), action).toHaveLength(1)
+      expect(floorOf(g.game), action).toBe(floor + 1)
+    }
+  })
+
+  it('這張單與上一張的 action 沒有重複登記，也沒有哪個 action 同時在 KEPT', () => {
+    const all = [...Object.values(QUIET).flat(), ...ALL_QUIET2]
+    expect(new Set(all).size).toBe(all.length)
+    for (const a of all) expect(KEPT, a).not.toContain(a)
+  })
+})
+
+describe('不變式 1978：續單的路由登記在自己的功能，action 名字真的有人報（改名時先紅）', () => {
+  it('owner 與 rest_short 的全表', () => {
+    const { game } = make()
+    for (const [owner, actions] of Object.entries(QUIET2)) for (const action of actions) expect(game.k.chainRoutes.of(action)?.owner, action).toBe(owner)
+    expect(game.k.chainRoutes.list().filter((r) => r.chain === 'rest_short').map((r) => r.action).sort()).toEqual([...ALL_QUIET, 'rest.breath', 'commission.breathe'].sort())
+  })
+
+  it('原始碼裡有人用這些名字出報告', () => {
+    const src = (p: string) => readFileSync(new URL(`../../src/features/${p}`, import.meta.url), 'utf8')
+    const where: Array<[string, string]> = [
+      ['home/ops.ts', "'home.arrears'"], ['home/ops.ts', "'home.mod'"], ['home/shopModel.ts', "'shop.manager'"],
+      ['media/model.ts', "'media.recut'"], ['media/model.ts', "'media.cam'"],
+      ['channel/staff.ts', "'channel.hire'"], ['channel/staff.ts', "'channel.dismiss'"],
+      ['quest/run.ts', "'quest.leave'"], ['quest/triggers.ts', "'quest.skip'"],
+      ['fixer/board.ts', "'fixer.drop'"], ['fixer/hire.ts', "'fixer.unhire'"], ['curtain/model.ts', "'curtain.taste'"],
+      ['roster/ops.ts', "'roster.muster'"], ['roster/ops.ts', "'roster.leave'"], ['away/model.ts', "'away.assign'"], ['away/model.ts', "'away.recall'"],
+    ]
+    for (const [file, literal] of where) expect(src(file), `${file} ${literal}`).toContain(literal)
+  })
+})
+
+// 1979：保留給 M7-quiet-moves 的後續，還沒用。
