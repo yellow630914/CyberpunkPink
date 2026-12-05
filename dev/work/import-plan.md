@@ -315,7 +315,7 @@ tools/import/
 | 2 | `tools/import/lib`（md、pack、coverage）與字典骨架；把 `data_enemies_gen.py` 的欄位對照搬進來 | cpp-data ∥ 1 | — | 單元自測：對 ENEMY_ROSTER 轉出的前 20 筆與 `engine/data/world/enemies.json` 逐欄 diff 為 0<br>**狀態（2026-12-05）：完成**（工單 [IMP-2-lib](IMP-2-lib.md)）。前 20 筆逐欄 diff 為 0；`lib/md.py`、`lib/pack.py`、`lib/coverage.py`、字典骨架（`dict/*.json`）與 `enemies.py` 都在 `tools/import/`；44 個單元測試全過。區 id、物品 id 沒有設計書依據，字典留空（要使用者決定，見工單第五節） |
 | 3 | **切片 A（機械）**：`maps.py`（COMMISSION_MAPS→`special_map`）、`enemies.py`（ENEMY_ROSTER→`enemy`、`pr_opponent`）、`factions.py`、`facility.py`（SITES 16）、`transit.py`、`stream_goal`／`commission_type`／`commission_modifier`／`commission_link`（COMMISSION_TEMPLATES） | cpp-data | 1、2 | 層 0～3 過；覆蓋對帳 |
 | 4 | **切片 B（物品）**：`items.py`（ITEMS→`item`、`blueprint`、`part`、`quirk`、`construct`、`skin`、`quickhack`、`mech_*`、`vehicle*`，借 `items_audit.py`）；`position` | cpp-data ∥ 5 | 3 | 層 0～3；`items_audit.py` 對轉出的包再過一次 |
-| 5 | **世界書拆條**：切段清單（腳本）→ 散文整理（文件代理）→ `lore_entry`（cpp-data） | 文件代理＋cpp-data | 無（公開條目）；揭露條目等第 9 步 | PROMPTS 9.6 的預算試跑 |
+| 5 | **世界書拆條**：切段清單（腳本）→ 散文整理（文件代理）→ `lore_entry`（cpp-data） | 文件代理＋cpp-data | 無（公開條目）；揭露條目等第 9 步 | PROMPTS 9.6 的預算試跑<br>**狀態（2026-12-05）：前半完成（切段與機械欄位；工單 [IMP-5-lore](IMP-5-lore.md)）**。`tools/import/lore.py` 讀八份 `docs/world/`，284 個標題切成 266 段（18 個標題只有子標題），其中 143 段出條目骨架（勢力 28、人物 80、文化 30、人物以外的有標題段落 5）全過欄位表，8 個區條目 `districts` 留空標 `pending_district_id`（I1），NPCS 的 79 段「秘密」與 WORLD 2.3「真相」標揭露後、先不出條目；待整理清單在 `tools/import/out/lore.todo.json`。**後半未做**：散文整理（文件代理）、`lore_entry` 的 id／uid／content、揭露後條目（等第 9 步旗標）、9.6 預算用整理後的字數正式試跑 |
 | 6 | **版面**：街區、橋接區、要地、任務區域的格子圖 | 依 D5（畫圖的代理＋cpp-data 轉 `special_map`） | D5 | 每張過 `specialMapProblems`（連通、標記數量） |
 | 7 | **切片 C（世界與人）**：`district`、`block`、`site`、`area`、`job`、`residence`、`shop`、`fixer`；`npc`（骨架：id、名字、年齡、性別、勢力、職業、住處、`note`；結構欄位逐項列「文件沒寫」） | cpp-data | 3、6（版面）、D3、D4 | 層 0～5 |
 | 8 | **字典與事件轉換器**：效果與條件字典、`events.py`（LURE→ADULT→CITY）、`defeat.py`；認不得的詞出報告 | cpp-data（字典給總指揮抽看；G5 先交 cpp-architect 對照） | 3、4、7 的 id；G5 | 層 0～4；報告的未解詞逐一處理 |
@@ -412,6 +412,7 @@ tools/import/
 - 2026-12-05：使用者把同時的子代理上限調成四個（M7 收尾兩個、匯入兩個）。派 IMP-1-cli（cpp-feature；第 1 步，命令列的世界包檢查與空殼正式包；invariants 2030–2039）與 IMP-2-lib（cpp-data；第 2 步，tools/import 的共用程式、字典骨架、敵人轉換的起點）。
 - 2026-12-05：第 2 步（IMP-2-lib，cpp-data）完成：`tools/import/` 新增共用函式庫（md、pack、coverage、schema、refs）、字典骨架、`enemies.py`（舊 `tools/data_enemies_gen.py` 的欄位對照搬來，改讀 ENEMY_ROSTER；`FOLLOWERS`、`OVERRIDE_W` 改成資料檔）。前 20 筆與 `engine/data/world/enemies.json` 逐欄比對差異 0（跟班的 `attached` 是引擎資料沒重跑，另算）；全部可轉的 143 筆過欄位表與引用檢查，83 筆網內類本步不轉。發現的新問題：設計書各處的區 id 寫法互相矛盾（`sakura`／`sakuramachi`、`kabuki42`／`street42`／`42nd`、`oldport`／`old_port`、`rust`／`rustbelt`），ITEMS 沒有 id 欄——兩者都沒有轉換依據，等使用者決定（工單第五節）。
 - 2026-12-05：IMP-2-lib 完成（tools/import 的 md、pack、coverage、schema、refs 與字典骨架；enemies.py 前 20 筆逐欄差異 0；整份 143 筆進包、83 筆網內類略過、4 筆未過）。
+- 2026-12-05：第 5 步前半（IMP-5-lore，cpp-data）：`tools/import/lore.py` 讀 WORLD、CORPORATIONS、GANGS、CULTURE、NPCS、LIFE、FACTIONS、DISTRICTS，照 3.4 的單位切段並機械取出 `comment`、`key`、`mode`、出處與原文標示的成人旗標／題材（原文沒有明確標示，所以全部不寫），輸出待整理清單 `out/lore.todo.json`（原文逐字、表格與規則性文字標提示）、骨架 `out/lore.skeleton.json`、`out/lore.unresolved.json`、`out/lore.stats.json`。266 段；出骨架 143；區條目 8 筆不出（I1）；揭露後（秘密 79、真相 1）先標不出；18 個單元測試全過，工具全部 62 個過。散文整理交文件代理。新的待決見工單 IMP-5-lore 第五節（J1～J6）。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 
@@ -422,3 +423,10 @@ tools/import/
 - I5. 暫定讀法：敵人只轉有橋的人、沒橋的人、機器、吉祥物（從引擎現有資料反推）；跟班的數值是舊腳本手訂的，原樣搬成資料檔；舊的 tools/data_enemies_gen.py 等匯入完成再刪。建議：照暫定。
 - I6（＝D10）. `attribute`、`skill` 放哪個包：規則包單獨載入有 39 條引用指向 `skill`，正式包沒帶這兩種就載不進來。(a) 挪進規則包（24 筆；改 BASE_KINDS 與 M7-data-packs 的分法，小單）／(b) 正式包原樣複製一份／(c) 轉換期一律加 `--fill-legacy`，第 12 步再選。建議：(a)，第 3 步開工前做。
 - 2026-12-05：IMP-1-cli 完成：`cd engine && npm run check-pack -- <包.json>`（base／player 兩種模式、可疊多個包、`--fill-legacy`）；對 @base 0 錯 0 警告；空殼正式包 `engine/packs/base/pack.json`；32 條新測試。
+- 2026-12-05：IMP-5-lore 前半完成（tools/import/lore.py：8 份文件 266 段切段，143 條骨架過欄位表；待整理清單 out/lore.todo.json；62 條自測）。後半（散文整理、正式欄位、揭露後條目、預算試跑）等下列題目。
+- J1. 世界書條目的 id 與 uid：(a) `lore_<類>_<序號>`（勢力 `lore_fac_<勢力 id>`），uid 從 1001 起／(b) 設計書段落加 id／(c) 自訂。建議：(a)。
+- J2. 題材 id（`topics`）：LEWD_SYSTEM 沒有完整的題材 id 表。(a) 先不寫，有表再批次轉／(b) 一律 `tendency:<標籤>`／(c) 使用者給對照。建議：(a)。
+- J3. NPC 的「傾向」那一行：原文寫「只供 AI 寫反應，不開成人線」、沒標成人向。(a) 留在公開條目、不標 adult／(b) 拆成 adult 條目／(c) 逐位。建議：(a)（拆開是我們自己加的判斷，和不審核、照原文衝突）。
+- J4. 單位沒說的段落：FACTIONS 19 段併成一條「勢力關係」散文；流竄 AI 42 列先出公開條目 42 條；市警與鎮溺隊沒有自己的段，請文件代理補兩段。建議：照這樣。
+- J5. 四十二番街的上、中、下城：(a) 一條，整理時三段寫在同一條／(b) 三條用關鍵字區分／(c) 等街區 id。建議：(a)（也卡 I1）。
+- J6. 文化與併條條目的關鍵字：(a) 文件代理整理時順便提，單字詞配 keysecondary／(b) 使用者逐條審。建議：(a)。

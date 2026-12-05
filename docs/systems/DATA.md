@@ -464,7 +464,7 @@
 
 **M7-skill-keys 加的效果、條件與狀態**（欄位表在 `engine/data/schemas/params`）：
 
-- 效果 `reveal { side? }`：那一方的狀態對另一方攤開（`battle.field['reveal:<side>']`），預設是做的人的對手。
+- 效果 `reveal { side? }`：那一方的狀態對另一方攤開（`battle.field['reveal:<side>']`），預設是做的人的對手。沒攤開時畫面看到的敵方是藏過的複本（`Game.battleShown(viewer?)`；核心 `shownBattle`：狀態、重創、姿態、監視拿掉，生命、感載、機體換成 5% 一格的比例 `{ now: 0～100, max: 100 }`、單位多 `hidden: true`；功能用 `k.battle.secret(鍵, 擁有者, fn)` 登記自己 `ext` 裡哪些要藏，例：abilities 藏 `buffs`），回傳多 `viewer` 與每一方的 `revealed`（COMBAT_SYSTEM 第 10 節；dev/adr/0033 第七節）。只給畫面，規則照讀真的。
 - 效果 `drone.stun { text? }`：落在一台上停機一次，跳過時說原因。
 - 效果 `net.unpin`：把被釘住的人拉回場上。
 - `call_in { turns }`：叫來的人自己的回合結束幾次之後離場（退出方式 `dismissed`）。
@@ -472,6 +472,10 @@
 - `sink { save: { reduce } }`：豁免成功只少幾點。
 - 條件 `roster_has { paths?, min? }`：名冊上（不含主角）帶其中一條路數的人至少幾個。
 - 戰鬥狀態的 `hold_slot: true`：不補位、隊友不能和他交換、推拉不動（定住）。
+
+**M7-engine-followups-3 加的效果**（dev/adr/0033 第二節）：
+
+- 效果 `layers_max { amount, min? }`：落點那個人這一場能承受的餘韻層數加減 `amount`（可以寫骰式），不低於 `min`（預設 0）；疊著的餘韻超過新上限就夾下來。沒有感載或已經退出的人不動。傾城的「承受層數 −1」寫成 `branch`（`who: foes_bridged`、`needs: { bridged: true }`）裡快感傷害之後接 `{ op: 'layers_max', amount: -1, if: 'overloaded' }`：每個有橋接的敵人各自算，這一下打到過載的那一個才少一層（`damage` 的感載類傷害打到過載時記 `overloaded`）。
 
 ```json
 {

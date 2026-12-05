@@ -685,7 +685,7 @@ ElondiaRPG 沒有訪客。這裡做。
 
 ## 8. 報告
 
-- 喘口氣、睡一覺、治療、打工、週帳單、升級、搬家：`downtime`。住處的報告：`home.rent`、`home.leave`、`home.move`、`home.upgrade`、`home.arrears`、`home.enter`、`home.exit`、`home.built`（施工完成）是 `downtime`；`home.buy`、`home.sell`、`home.mod` 是 `deal`（暫定）。進門那一份帶觸發點 `home`。**進門、出門不叫 AI 寫正文、不算一樓**（走任務鏈 `rest_short`，同喘口氣；[AI_TASKS](../plan/AI_TASKS.md) 3.24 節；M7-quiet-moves，暫定）。在家的地圖上走路不花時間、不發街頭的觸發點。
+- 喘口氣、睡一覺、治療、打工、週帳單、升級、搬家：`downtime`。住處的報告：`home.rent`、`home.leave`、`home.move`、`home.upgrade`、`home.arrears`、`home.enter`、`home.exit`、`home.built`（施工完成）是 `downtime`；`home.buy`、`home.sell`、`home.mod` 是 `deal`（暫定）。進門那一份帶觸發點 `home`。**進門、出門不叫 AI 寫正文、不算一樓**（走任務鏈「日常」`daily`，同喘口氣；原名 `rest_short`，dev/adr/0033；[AI_TASKS](../plan/AI_TASKS.md) 3.24 節；M7-quiet-moves，暫定）。在家的地圖上走路不花時間、不發街頭的觸發點。
 - 買家具、付改裝費、買賣住處：`deal`（[TRADE](TRADE.md) 第 11 節）。邀請同居、帶人回來、訪客：`social`。居家事件、上門、打工事件：`event`。
 - 擺設（擺、搬、轉、收、改選用途）與存取箱子（放進、拿出、現金晶片）：**一般的報告**，kind `system`，摘要一句——擺設是 `home.place`，存取是 `home.stash`（原文「不出報告」，但引擎沒有「不進紀錄的提交」，改成一般報告；已實作，暫定）。這兩份不花時間、不發觸發點。寄放處的進出是 `home.depot`（`system`，7.13 節）；請名冊成員躲風頭是 `home.lie_low`（7.8 節，不花時間）。睡一覺的 `rest.done` 報告帶 `spot`（2.3 節），`home` 的居家觸發點（位置、`residents`、`cohabit`、`staff`、`visitors`）由 `home` 在 `report.before` 補，睡在旅館、露宿不補。
 - 帳單行可以帶 `detail`（選填：式子；店面營收與營運費用它），補繳房租帶 `bills.writeoff`（7.10 節）。

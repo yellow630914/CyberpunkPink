@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（44 個測試）
+# 單元自測（62 個測試，含 lore 18 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -18,6 +18,9 @@ python3 -I tools/import/build_dicts.py
 # 敵人：ENEMY_ROSTER → out/enemy.json、enemy.src.json、enemy.unresolved.json
 python3 -I tools/import/enemies.py
 python3 -I tools/import/enemies.py --first 20 --no-followers --compare engine/data/world/enemies.json   # 前 20 筆逐欄比對，差異要是 0
+
+# 世界書拆條（第 5 步前半）：docs/world/ → out/lore.todo.json 等（工單 IMP-5-lore）
+python3 -I tools/import/lore.py
 
 # 對帳：設計書的 id ↔ 包的 id（讀 out/ 的輸出）
 python3 -I tools/import/lib/coverage.py enemy
@@ -32,6 +35,7 @@ tools/import/
   README.md
   build_dicts.py        從設計書取字典骨架（合併式重跑，不蓋掉人補的 id）
   enemies.py            ENEMY_ROSTER → enemy（舊 tools/data_enemies_gen.py 的欄位對照搬到這裡）
+  lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lib/
     md.py               讀 Markdown：標題（含「（`id`）」）、表格、條列、JSON 圍欄；每個回傳值帶行號
     pack.py             寫世界包（欄位順序固定、種類照字母排，和 engine 的 packToJson 逐字相同）；<種類>.json＋.src.json
@@ -92,3 +96,48 @@ pack.write_pack('tools/import/out/base.json', p)
 3. 用 `pack.write_kind(...)` 寫 `<種類>.json`＋`.src.json`。
 4. 在 `lib/coverage.py` 的 `DOC_SOURCES` 加一列（文件、標題級數、id 前綴），對帳。
 5. 在 `tests/` 加一支 unittest（至少：和引擎現有資料逐欄比、每一筆有出處、沒有默默消失的筆）。
+
+## 世界書拆條（`lore.py`，import-plan 3.4、第 5 節第 5 步前半）
+
+讀 `docs/world/` 的 WORLD、CORPORATIONS、GANGS、CULTURE、NPCS、LIFE、FACTIONS、DISTRICTS。**不寫 `content`**：散文整理是下一段（文件代理）。不改文件、不改寫原文。
+
+**單位**：標題加上它自己的正文（到下一個任何級別的標題之前）是一段；只有子標題、沒有自己正文的標題不算段（列在 `empty_parents`），所以「標題數＝段落數＋無正文的標題數」，`lore.py` 與測試都對這個帳。
+
+**輸出**（`tools/import/out/`，已在 `.gitignore`）：
+
+| 檔 | 內容 |
+|---|---|
+| `lore.todo.json` | `{ _batch, _meta, items[], empty_parents[] }`。給文件代理：每一段一筆，原文逐字切成塊 |
+| `lore.skeleton.json` | `{ _batch, _meta, entries[] }`：`disposition: entry`（且不是區）的機械欄位骨架，過 `lore_entry` 欄位表；沒有 `id`、`uid`、`content`（驗證時用暫時值）；`ref` 對回 todo |
+| `lore.unresolved.json` | `unresolved`（`dict-miss`、`short-key`、`heading-note`、`no-faction-entry`、`no-unit`、`tag-miss`）、`skipped`（不是 `entry` 的段落，附理由）、`rejected`（區條目：區 id 未定）、`ref_problems`、`accounting_problems` |
+| `lore.stats.json` | 各分類、各文件、各處置的條數與字數；對 PROMPTS 9.6 的預算粗估 |
+
+**`items[]` 的形狀**：
+
+```
+ref            "NPCS:59"（文件:標題行號；整批唯一，骨架與 unresolved 用它對回來）
+seq, doc, section（大節 / 子節 / 標題）, line（標題行）, line_end, heading（原標題）, heading_level
+category       faction | npc | npc_group | culture | district | district_misc | world | life | faction_system |
+               faction_relations | wild_ai | npc_lines | npc_misc | doc_intro | design_meta
+disposition    entry（照 3.4 出條目）｜merge_candidate（規則性說明，3.4 說併成少數關鍵字條目，怎麼併後定）｜
+               unit_undecided（3.4 沒說單位）｜pending_district_id（區條目）｜design_meta（給作者的規則或對照）
+reason         為什麼這樣分
+name, comment, key, mode      機械欄位（comment＝標題去掉編號；faction 的 key 取 dict/factions.json）
+faction        勢力條目對到的勢力 id（字典有才寫）
+districts: [], pending_district_id: true, district_dict   區條目（id 不猜）
+key_review, key_note          key 只取標題、要人看／key 怎麼來的
+plan_group_hint               PROMPTS 9.6 預設條目表的名字（只是提示）
+marks          culture_branch（「文化分支」原文標示）、tendency_tags（NPCS「傾向」原文的標籤，照原樣含「（潛在）」）、
+               tendency_block、adult_marks（原文明確的成人標示；目前沒有）、reveal_blocks（揭露後的塊 idx）
+blocks[]       idx, kind（para｜item｜table｜quote｜fence）, line_start, line_end, label（「**玩法**：」的標籤）,
+               role（secret｜truth｜tendency｜null）, action_hint, hints[], chars, chars_dropped, text（原文逐字）
+stats          chars_all, chars_table_fence, chars_prose_est, chars_hold_reveal, chars_public_est, chars_ruleish_label, chars_tendency
+```
+
+`action_hint`：`drop`＝表格或程式碼圍欄（3.4 第 4 點：只寫散文，要拿掉）；`hold_reveal`＝`**秘密**：`（NPCS）或 `**真相**：`（WORLD 2.3），先不進公開條目；`review`＝有規則性文字的提示或是「傾向」；`prose`＝沒有提示。`hints[].kind`：`ruleish_label`（標籤是玩法、在遊戲裡、在委託裡、區域規則、打起來）、`numbers`、`system_link`（連到 systems／gear／content／plan 文件）、`language`（語言、口音一類，PROMPTS 9.1 說這類要拿掉）、`reveal_hint`（出現秘密、真相、謎底）。**hints 只是標記，不是判斷**，整理的人決定。
+
+規則都在 `lore.py` 開頭（`NPC_FIELDS`、`REVEAL_LABELS`、`DESIGN_META`、`RULEISH_LABELS`、`PLAN_GROUP_HINTS`、`HINT_PATTERNS`），可以逐條審；不在那裡的就是沒有規則。
+
+**成人旗標與題材**：只照原文明確的標示（🔞、`adult`、（成人向）、【成人向】、**成人向**）。八份文件沒有這樣的標示，所以骨架一律不寫 `adult`、`topics`（不是寫 false）。NPCS「傾向」與 CORPORATIONS／GANGS「文化分支」的原文標籤放在 `marks`，沒有轉成題材 id（沒有 id 對照，見工單 IMP-5-lore J2）。
+
+**揭露後**：只標塊，不出條目；旗標 id 要等批 4（第 9 步）。**區條目**：`districts` 留空，不出骨架，進 `rejected` 並寫原因（`lore_entry` 的 district 模式要至少一個區）。
