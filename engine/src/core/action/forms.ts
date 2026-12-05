@@ -11,6 +11,7 @@
 //     numbers 也可以是路徑樣式的清單（窄版放行；M7-engine-followups 第二輪第 13 項）：只有比對得上的路徑可以變，其餘照舊一個都不能變（numbersAllow）。
 // fields、input、fallback、refine、adult、apply 都是純函式（apply 回傳變更，不直接改狀態）。AI 關著、被關掉、逾時、被拒絕、驗證不過，一律走 fallback。
 
+import type { DescRef } from './describe'
 import type { Change, GameState } from '../types'
 import type { Probe } from '../state/probe'
 import { isRecord } from '../util/sanitize'
@@ -57,11 +58,16 @@ export type FormFields = Record<string, FormFieldDef>
 /** 一份填好的表：每一欄的值（pick 是 string[]、int 是 number、text 是 string 或 string[]、rows 是一串物件）。 */
 export type FormOut = Record<string, unknown>
 
-/** 給 AI 的這一次：變動後段的各段（[標籤, 內容]，照規格的標籤寫）、可以出現的名字（寫了就檢查 text 欄裡不能出現清單以外的角色）、這一次涉及的人（注入配方挑資料用）。 */
+/**
+ * 給 AI 的這一次：變動後段的各段（[標籤, 內容]，照規格的標籤寫）、可以出現的名字（寫了就檢查 text 欄裡不能出現清單以外的角色）、這一次涉及的人（注入配方與場景層挑資料用）。
+ * where、factions（M7-context-core）：這一次講的地方（例：委託所在的區）與勢力（例：對手），場景層挑地點與勢力時排在最前面。
+ */
 export interface FormInput {
   sections: Array<[string, string]>
   names?: string[]
   who?: string[]
+  where?: DescRef[]
+  factions?: string[]
 }
 
 /** 表的 id：小寫英文開頭，小寫英數與底線，2～40 字（也是 AI 任務的 id）。 */

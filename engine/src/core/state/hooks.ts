@@ -243,7 +243,7 @@ export interface LoreQuery {
   adult: boolean
   /** 比對關鍵字用的文字（這一份請求變動後段的全文，或任務自己給的） */
   scan: string
-  /** 這個任務的字數預算（PROMPTS 9.6；預設 12,000） */
+  /** 這個任務的字數預算（PROMPTS 9.6；預設 6,000，M7-context-core） */
   budget: number
   /** 提示詞組的 lore 那一塊（玩家的覆寫與新增；格式由世界書的功能定，外殼原樣轉交） */
   overrides?: unknown
@@ -251,6 +251,15 @@ export interface LoreQuery {
   taskLore?: unknown
   /** AI 工坊的預覽：沒送出去的條目也列出來（狀態寫明為什麼沒送）。平常送請求時是 false，可以只回會送的 */
   explain: boolean
+  /**
+   * 這個任務的世界書開關是關的（M7-context-core；PROMPTS 9 節「開關與放的位置」）。只有預覽（explain）時才會帶著它問；
+   * 外殼把回答的每一條都當 idle（什麼都不送），預覽照樣看得到哪些條目「開了會送」
+   */
+  off?: true
+  /** 送長版還是短版（PROMPTS 9 節；W8）：提示詞組 → 預設資料 → 寫正文的任務是 full、其他是 brief。短版是選填，沒寫短版的條目送長版 */
+  form?: 'full' | 'brief'
+  /** 這個場景已經送過的觸發條目 id（照場景備忘的順序；黏著的任務才有）：世界書的功能可以讓它們優先留著，同一個場景的請求前段不變 */
+  keep?: readonly string[]
 }
 
 /** 掛點 ai.lore 的一筆回答。 */

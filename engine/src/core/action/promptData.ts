@@ -9,6 +9,7 @@
 
 import type { GameState } from '../types'
 import type { Probe } from '../state/probe'
+import { SCENE_KINDS, isSceneKind } from './describe'
 
 /** 問一類資料時帶的：哪個任務、提示詞組的鍵、這一次涉及的人（actor id；任務自己給）、走不走成人路由、比對用的文字（這一次請求的各段）。 */
 export interface PromptDataQuery {
@@ -41,6 +42,8 @@ export class PromptDataRegistry {
   /** 登記一種資料。id 不合格、重複、沒有 rows 都丟錯。 */
   define(def: PromptDataDef): void {
     if (typeof def.id !== 'string' || !PROMPT_DATA_ID_PATTERN.test(def.id)) throw new Error(`注入配方的資料種類 id 不合格：${String(def.id)}`)
+    // 場景層的三種（place_desc、person_desc、faction_desc）是外殼內建的配方種類，查的是描述欄位（k.prompts.desc），不進 <data>（M7-context-core）
+    if (isSceneKind(def.id)) throw new Error(`注入配方的資料種類 ${def.id}：${SCENE_KINDS.join('、')} 是場景層內建的種類（描述欄位請登記到 k.prompts.desc）`)
     const old = this.defs.get(def.id)
     if (old) throw new Error(`注入配方的資料種類重複登記：${def.id}（已經由 ${old.owner} 登記）`)
     if (typeof def.name !== 'string' || def.name.trim() === '') throw new Error(`注入配方的資料種類 ${def.id}：要有 name`)

@@ -8,6 +8,7 @@ import { TextRegistry } from './action/texts'
 import { FORM_FILL_ACTION, FormRegistry } from './action/forms'
 import { PromptVarRegistry } from './action/promptVars'
 import { PromptDataRegistry } from './action/promptData'
+import { DescribeRegistry } from './action/describe'
 import { ChainRouteRegistry } from './action/chainRoutes'
 import { registerCoreActivities } from './action/coreActivities'
 import { registerCoreBattleActions } from './battle/actions'
@@ -46,9 +47,10 @@ export interface Kernel extends ActionKernel {
   /**
    * 提示詞的登錄表（dev/adr/0024 D4；M7-core-prompts）：vars 是變數字典裡「從遊戲狀態算得出來」的那幾個（PROMPTS 2.9 節）。
    * 外殼在 Game.useKernel 登記內建的（主角、日期、時刻、時段、所在地）；功能可以加自己的。
-   * data 是注入配方的資料種類（PROMPTS 3.2 節；dev/adr/0027 第六節）：每一種一個 rows；任務要哪幾類由外殼的配方決定
+   * data 是注入配方的資料種類（PROMPTS 3.2 節；dev/adr/0027 第六節）：每一種一個 rows；任務要哪幾類由外殼的配方決定。
+   * desc 是描述欄位（dev/adr/0036；PROMPTS 3.5 節；DATA 1.4 節）：每一種內容（人、勢力、地點）給 AI 的事實怎麼讀；外殼的場景層照配方的 place_desc、person_desc、faction_desc 挑
    */
-  prompts: { vars: PromptVarRegistry; data: PromptDataRegistry }
+  prompts: { vars: PromptVarRegistry; data: PromptDataRegistry; desc: DescribeRegistry }
   /**
    * 任務鏈的路由（dev/adr/0029 第一節；M7-chains）：功能算好的報告草稿交給外殼寫正文（Game.commitNarrated）時，照草稿的 action 選 AI_TASKS 第 3 節的哪一條鏈
    * （移動、交易、休息、事件、委託……）。沒登記的走通用的 narrated。功能只登記「哪一種報告走哪一條」，鏈的步驟由外殼定
@@ -98,7 +100,7 @@ export function createKernel(features: Feature[] = [], opts: KernelOptions = {})
   base.content.defineKind({ kind: 'special_map', owner: 'core', validate: specialMapProblems })
   const activity = new ActivityRegistry(base.probe)
   registerCoreActivities(activity)
-  const k: Kernel = Object.assign(base, { actions, battle, activity, grid: new GridRegistry(base.probe), intents: new IntentRegistry(base.probe), texts: new TextRegistry(base.probe), forms: new FormRegistry(base.probe), prompts: { vars: new PromptVarRegistry(base.probe), data: new PromptDataRegistry(base.probe) }, chainRoutes: new ChainRouteRegistry(base.probe), features: [] as string[], pendingReady: [] as Feature[], warners: [] as Feature[] })
+  const k: Kernel = Object.assign(base, { actions, battle, activity, grid: new GridRegistry(base.probe), intents: new IntentRegistry(base.probe), texts: new TextRegistry(base.probe), forms: new FormRegistry(base.probe), prompts: { vars: new PromptVarRegistry(base.probe), data: new PromptDataRegistry(base.probe), desc: new DescribeRegistry(base.probe) }, chainRoutes: new ChainRouteRegistry(base.probe), features: [] as string[], pendingReady: [] as Feature[], warners: [] as Feature[] })
   // 區域狀態給 AI 讀（DOWNTIME 第 6 節「AI 只讀」；PROMPTS 2.9 節）：主角所在那一區進行中的狀態，一個一行。get_here 做好之後也從這裡讀
   k.prompts.vars.define({ id: 'district_state', owner: 'core', name: '主角所在那一區正在發生的事（區域狀態，一個一行）', example: '火拼（剩 2 天）：兩個幫派在街上開火，兩成的店拉下鐵門。', volatile: true, value: (s) => districtStateText(k, s) })
   // 閒話給 AI 讀（MEDIA 13.3 節；PROMPTS 2.9 節；dev/adr/0026 7.3 節）：傳到主角所在那一區的最多 3 則，略過玩家關掉的內容標籤
