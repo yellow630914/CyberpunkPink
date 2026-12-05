@@ -3,6 +3,8 @@
 //          結果多一行「認識了<名字>。」，報告宣告 flavor_roster 的填表代辦。亂數只來自 hash32(seed, 'npcs/gen', 區, key)，不推進 state.rng，同一個存檔同一句話生出同一個人。
 //   填表 flavor_roster：生成的人的細節（外觀、性格、背景、職業，口癖與鉤子選填）寫進 actor.ext.flavor；欄位是 NPC_SYSTEM 4.8 與 PROMPTS 5.8 的聯集（暫定）。固定 NPC 不問。
 //   填表 npc_news：重逢時，把程式擲的近況（newsOf）寫成一段，寫進 actor.ext.npc_news = { text, upto }；upto 之前的不再問。成人的變體不接（暫定）。
+//   填表 memory_merge（M7-log-memory；NPC_SYSTEM 8.3 節；dev/adr/0034 第五節）：共同記憶合併之後，替每一筆合併寫一句摘要（只看被合併的那幾筆原本的字與參與人的名字），
+//          原樣寫回（npcs.memory.summary）；AI 關著、失敗、被拒絕就留程式的「合併 N 筆：……等」。
 //   讀表 npc_act：「請他幫一個大忙」之前的談判選項（只有一輪；沒有 apply）。deal 的驗證、DC 與結果在 interact.ts（dealOf、dealInput、tableEffects、report.before）。
 //   資料種類 relations、memories、rel_tags（注入配方）。
 // 只驗格式與範圍，不看字的內容、不比對詞表；玩家寫的字（談判的目標、稱呼、關係描述、記憶）原樣放進請求。表、資料種類與掛點的處理函式都是純函式。
@@ -12,7 +14,8 @@ import { DC_TIERS, clone, isRecord, meterOf, toMinutes } from '../../core'
 import { generateNpc, takenNames } from './generate'
 import { DEAL_FAIL, DEAL_SUCCESS, dealRefDc, dealRowFields } from './interact'
 import { newsOf } from './life'
-import { memoriesOf } from './memory'
+import { lifeRules } from './lifeRules'
+import { MEMORY_MERGE_QUEUE, MERGE_FORM, memoriesOf } from './memory'
 import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, readNpcs } from './model'
 import type { Npc } from './model'
 import { relTags } from './rel'
@@ -159,6 +162,71 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
       const untold = state.actors[id] ? untoldNews(state, id) : []
       if (untold.length === 0) return []
       return [{ op: 'actor.ext', id, key: 'npc_news', value: { text: out.text, upto: clone(untold[untold.length - 1]!.at) } }]
+    },
+  })
+
+  // ---- 合併的記憶的摘要（填；M7-log-memory） ----
+  // 一次處理整個佇列（最多 MEMORY_MERGE_QUEUE 筆）：每一列挑一筆合併（清單是佇列裡還在的那幾筆）、寫一句摘要。
+  // 只給被合併的那幾筆原本的字與參與人的名字（不帶注入配方要的 who、不帶 names：字裡出現別的名字照收，原樣存）
+  const waiting = (state: GameState) => {
+    const ids = new Set((readNpcs(state).memories ?? []).map((m) => m.id))
+    return (readNpcs(state).merges ?? []).filter((q) => ids.has(q.id)).slice(-MEMORY_MERGE_QUEUE)
+  }
+  k.forms.define({
+    id: MERGE_FORM, owner: OWNER, name: '合併的記憶的摘要', group: 'on_demand', size: 'S', submit: 'submit_memory_summary',
+    describe: '共同記憶太多時，程式把幾筆舊的日常記憶合併成一筆。替 <merged> 的每一筆合併寫一句摘要：只用那幾筆原本寫的事與 <people> 裡的人，不加新的事。',
+    rules: [
+      '1. <merged> 的每一筆合併各寫一列：id 從清單挑那一筆，text 是一句摘要（不超過字數）。每一筆只寫一次。',
+      '2. 摘要把那幾筆串成一句：寫發生了什麼、和誰；照原本的字，不加它們沒有的事、地點與數字。',
+      '3. 提到人用 <people> 的名字；主角寫「你」。',
+    ],
+    fields: (state): FormFields => {
+      const list = waiting(state)
+      const max = lifeRules(k).memory.text_max
+      return {
+        summaries: {
+          type: 'rows', name: '摘要', min: 1, max: Math.max(1, list.length),
+          of: {
+            id: { type: 'pick', name: '哪一筆合併', from: list.map((q) => ({ id: q.id, name: `合併 ${q.texts.length} 句` })), min: 1, max: 1 },
+            text: { type: 'text', name: '一句摘要', max },
+          },
+        },
+      }
+    },
+    input: (state) => {
+      const list = waiting(state)
+      if (list.length === 0) return null
+      const people = [...new Set(list.flatMap((q) => q.who))]
+      return {
+        sections: [
+          ['merged', list.map((q) => [`${q.id}${q.who.length ? `（${q.who.map((id) => nameOf(k, state, id)).join('、')}）` : ''}`, ...q.texts.map((t) => `- ${t}`)].join('\n')).join('\n\n')],
+          ['people', people.length ? people.map((id) => nameOf(k, state, id)).join('、') : '（沒有別人，只有你）'],
+        ],
+      }
+    },
+    // AI 不可用時不寫回：那一筆留程式的字
+    fallback: () => null,
+    refine: (_state, _ctx, out: FormOut): string[] => {
+      const seen = new Set<string>()
+      const twice: string[] = []
+      for (const row of (Array.isArray(out.summaries) ? out.summaries : []) as Array<{ id?: unknown }>) {
+        const id = Array.isArray(row.id) ? String(row.id[0]) : ''
+        if (seen.has(id)) twice.push(id)
+        seen.add(id)
+      }
+      return twice.length ? [`每一筆合併只寫一次：${[...new Set(twice)].join('、')} 寫了不只一次。`] : []
+    },
+    ops: ['npcs.memory.summary'],
+    apply: (state, _ref, out: FormOut): Change[] => {
+      const ids = new Set(waiting(state).map((q) => q.id))
+      const out2: Change[] = []
+      for (const row of (Array.isArray(out.summaries) ? out.summaries : []) as Array<{ id?: unknown; text?: unknown }>) {
+        const id = Array.isArray(row.id) ? row.id[0] : undefined
+        if (typeof id !== 'string' || !ids.has(id) || typeof row.text !== 'string' || row.text === '') continue
+        ids.delete(id)
+        out2.push({ op: 'npcs.memory.summary', id, text: row.text })
+      }
+      return out2
     },
   })
 

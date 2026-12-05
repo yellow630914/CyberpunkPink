@@ -83,13 +83,13 @@ export { DEFAULT_LIFE_RULES, LIFE_RULE_KIND, lifeRules } from './lifeRules'
 export { DEFAULT_STREET_RULES, PASSER_ROLE, STREET_KIND, doingOf, passerPeople, streetRuleProblems, streetRules, walkCell } from './street'
 export type { ActivityRow, PasserKind, StreetRules } from './street'
 export type { LifeRules, MemoryRules } from './lifeRules'
-export { compactMemories, editMemory, forgetMemory, importanceOf, memoriesOf, memoryChanges, participantsOf, pinMemory, recall, remember } from './memory'
+export { MEMORY_MERGE_QUEUE, MEMORY_MERGE_TEXTS, MERGE_FORM, MERGE_REF, compactMemories, editMemory, forgetMemory, importanceOf, memoriesOf, memoryChanges, memoryMergesOf, participantsOf, pinMemory, recall, remember } from './memory'
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
 export {
   ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,
   FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, hauntBlocks, hauntHere, pickBlock, resolveHaunt, whereNow, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
 } from './model'
-export type { DescField, DescPart, GateState, LifeSettingsPatch, Memory, MemoryWhere, NewsItem, RelPending } from './model'
+export type { DescField, DescPart, GateState, LifeSettingsPatch, Memory, MemoryMerge, MemoryWhere, NewsItem, RelPending } from './model'
 export type { Axis, BridgeParam, FigureBand, FigureMod, FigureRules, Gender, GenEntry, Haunt, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
