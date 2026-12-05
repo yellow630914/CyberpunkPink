@@ -147,7 +147,7 @@ describe('NPC-GEN-1：舊的寫法抽到的人和改版前一模一樣（不變�
   })
 
   it('舊的寫法沒有綽號、身分、義體與外貌的句子（規則包帶了詞庫也一樣）', () => {
-    const g = world(3, { ...OLD_PACK, content: { ...OLD_PACK.content, npc_rule: [RULES] } as ContentPack['content'] })
+    const g = world(3, { ...OLD_PACK, content: { ...OLD_PACK.content, npc_rule: [RULES] } as unknown as ContentPack['content'] })
     for (const n of many(g, 'd_o', 60)) {
       expect(n.nick).toBeUndefined()
       expect(n.status).toBeUndefined()
@@ -213,7 +213,7 @@ describe('NPC-GEN-1：名字照性別（13.1；不變式 2527）', () => {
 
   it('保留名不抽（全名或名）', () => {
     const rules = { ...RULES, names: { ...(RULES.names as Rec), reserved: ['曉雯', '佳怡', '淑惠'] } }
-    const g = world(5, { ...NEW_PACK, content: { ...NEW_PACK.content, npc_rule: [rules] } as ContentPack['content'] })
+    const g = world(5, { ...NEW_PACK, content: { ...NEW_PACK.content, npc_rule: [rules] } as unknown as ContentPack['content'] })
     for (const n of many(g, 'd_hive', 300)) expect(['曉雯', '佳怡', '淑惠']).not.toContain(givenOf(n.name))
   })
 })
@@ -361,8 +361,8 @@ describe('NPC-GEN-1：13.8 先抽職業、再照職業的勢力欄抽勢力；4.
   it('名單（planRoster）照人數生成，種子相同名單相同', () => {
     const a = world(9)
     const b = world(9)
-    const ca = planRoster(a.k, a.state, 'd_hive', []) as { gen: Npc[] }
-    const cb = planRoster(b.k, b.state, 'd_hive', []) as { gen: Npc[] }
+    const ca = planRoster(a.k, a.state, 'd_hive', []) as unknown as { gen: Npc[] }
+    const cb = planRoster(b.k, b.state, 'd_hive', []) as unknown as { gen: Npc[] }
     expect(ca.gen).toHaveLength(20)
     expect(ca.gen.filter((n) => n.kind === 'runner')).toHaveLength(6)
     expect(cb.gen).toEqual(ca.gen)

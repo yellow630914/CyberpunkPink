@@ -1468,3 +1468,4 @@
 - 2026-12-05（文件代理）：DOC-EV2 停在 EVENTS_CITY「契約指令」段結尾：委託副本內（`cm_`）與契約指令（`ct_`）改寫成轉換器與引擎收得下的寫法（379 處，逐列記在 [DOC-EV2](../../dev/work/DOC-EV2.md) 第 3 節），事件進包 48 → 117；契約事件的 `$a`／`$faction` 綁定、指令與規矩的效果、規矩與逾期的觸發點、stage 的 where 加地圖等交 engine-G（BN1～BN18）；打工、街頭、吉祥物、ADULT、LURE、DEFEAT 未動。
 - 2026-12-05（總指揮）：DOC-EV2 審定 BN1～BN18；引擎項目開 M7-engine-H（engine-G 之後），BN10 優先；DOC-EV3 等空位。
 - 2026-12-05（總指揮）：NS-FOLLOW-1 審定 NF1～NF6；INTIMATE_PARTS 搬回引擎排小單。
+- 2026-12-05（總指揮）：M7-engine-G 審定 GG-1～12；GG-10 收尾效果改當下生效（BN3 定案），GG-8 併進 M7-engine-H。

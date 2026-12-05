@@ -203,8 +203,22 @@ world 本來就對 `kind: bridge` 的街區發 `enter_bridge`（`where` `{ distr
 - **建議**：(a)；這類效果多半是小額，(b) 等試玩覺得需要再做。
 
 ### GG-11　別人的紅燈（不是這張單造成的）
-- `tests/data/M2-data-rules.test.ts` 的 `npc_rule`（NPC-GEN-1 改了 `npc_rules.json`）；`tests/data/M7-data-params-2.test.ts` 的「params/140.properties.status/kinds」（戰鬥的參數表，M7-DD4 的範圍）；`npx tsc --noEmit` 只剩 `src/features/npcs/` 的錯（NPC-GEN-1 進行中）。最後一次跑的結果見總指揮的回報。
+- 最後一次（2026-12-05）跑 252 個相關的測試檔：7237 過、1 敗、1 條預期失敗。敗的是 `tests/data/M7-data-params-2.test.ts`「help 寫「只能寫一個」「二選一」的那一格」：`params/140.properties.status`、`kinds`（`detonate { status? | kinds? }` 的參數表沒寫 `x-cpp.onlyWhen`，M7-DD4 的範圍）。`npx tsc --noEmit` 0 個錯；`python3 tools/docs/check.py` 0 個問題。中途一度紅過的 `tests/data/M2-data-rules.test.ts` 的 `npc_rule` 與 `src/features/npcs/` 的型別錯（NPC-GEN-1 進行中）最後一次都已經綠。
 
 ### GG-12　check-pack 錯誤歸零之後多出 10 個警告
 - **前因後果**：31 個錯誤擋住時，載入檢查沒有跑完；歸零之後多出 10 個「網內的程式（`en_*_prog_*`）沒有寫 `constructs`」的警告。是敵人資料的問題，原本就在。
 - **建議**：交敵人資料的下一批（cpp-data）補 `constructs`，或確認程式類本來就不打人（那就讓檢查略過 `prog` 類）。
+
+## 總指揮審定（2026-12-05）
+- GG-1：維持，不加 `sink_range`；轉換器讀 `track` 與 `lure_open`（IMP-26）。
+- GG-2：維持 18 條暫定改寫，列進總表；試玩後再挑幾條補引擎。
+- GG-3：維持近似；`opinion_win_clean` 先不做。
+- GG-4：照建議。轉換器搬文字、換性別寫 `gen.gender`；換固定的人超過十處再開「照版本換的 cast」（IMP-26 計數）。
+- GG-5：內海公開區的街區資料併進切片 C；在那之前事件兩個觸發點都寫（`enter_floor` 加 `login`）。
+- GG-6：NPC-GEN-1 之後開小工單，`npc_life` 的 `where` 加 `chaser`。
+- GG-7：事件直接寫 `eden`（收束）。
+- GG-8：要地與任務區域回答 `director.grade`，併進 M7-engine-H。
+- GG-9：維持近似；`cast[].pick` 排在 NPC-GEN-1 之後。
+- GG-10：採用。設計書改成當下生效，不開 `commission_close`／`per_grade`；DOC-EV2 的 BN3 固定值就是最終寫法，從 engine-H 拿掉。
+- GG-11：DD4 的參數表紅燈交 DD4。
+- GG-12：10 個網內程式補 `constructs`，交敵人資料小單（切片 C 前）。
