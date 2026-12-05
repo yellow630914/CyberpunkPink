@@ -31,7 +31,7 @@ AUDIT-skills 的 AUD-S3：NIGHT_LESSONS 有 30 個夜課技能不是「建立一
 - 共鳴也一起變強：`opening` 可以是陣列、每一筆可以帶 `when`；`per_round` 帶 `when`、`effect.goal`；`link_bonus` 帶 `when`；`reveal` 多 `sensitive`、`parts`、`tag_or_sensitive`、`load_band`（可以寫陣列）；`once` 多 `free_talk`。
 - 被動多的四個鍵：`on`（觸發：`restrain`、`climax`、`talk`、`first_basic`、`dominate`，每一條 `{ at, when?, effect }`）、`part_bonus`（部位的加成：`focus`、`revealed`、`cyber`、部位 id；`side` 看自己的或對方的部位）、`talk_link`（說話建立的連接每回合的值）、`focus`（開場指定對方一個部位）。
 - 被動不能施展（`blocks` 擋並說原因）、不列在選單；被動不收 `ap`、`needs`（寫了是格式錯）。
-- 被動照標籤篩選（`knownSkills` 已經濾掉關掉的標籤），但不看「有沒有那個標籤」：和共鳴一樣，學會就生效（問題 GNS-5）。
+- 被動照標籤篩選（`knownSkills` 已經濾掉關掉的標籤），但不看「有沒有那個標籤」：和共鳴一樣，學會就生效（問題 GNS-2）。
 
 ## 三、條件：註冊成條件種類 `scene_*`
 
@@ -95,4 +95,4 @@ NPC 自動的一步（沒有 AI 時）只用連接技能（要先建立一條連
 
 ## 數字
 
-全部暫定：被動的數字照 NIGHT_LESSONS 原文；`load_band` 三段（未滿一半、未滿八成、快到）；「有人在看」是直播開著、或這一圈三個人以上。平衡模擬加夜課之後整批調。
+全部暫定：被動的數字照 NIGHT_LESSONS 原文；`load_band` 三段（未滿一半、未滿八成、快到）；「有人在看」是有觀眾（開場給的或直播開著）、或這一圈三個人以上。平衡模擬加夜課之後整批調。

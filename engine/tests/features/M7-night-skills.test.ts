@@ -289,8 +289,9 @@ describe('2501、2502 被動：學會就生效，和共鳴同一套結算；不�
   })
 
   it('只看這裡：開場指定對方的一個部位（主角照 setup.focus；沒給是最敏感的）；接在那裡的連接每回合多 1d6、用出時契合 +3', () => {
-    const { p } = start(['nt_focus', 'nt_hand'], {}, { focus: { [ann]: 'chest' } })
+    const { g, p } = start(['nt_focus', 'nt_hand'], {}, { focus: { [ann]: 'chest' } })
     expect(p.s.focus).toEqual({ pc: { [ann]: 'chest' } })
+    expect(sceneView(g.k, g.state)!.seats[1]!.focus).toEqual({ id: 'chest', name: expect.any(String) })
     doIt(p, 'pc', { kind: 'skill', id: 'nt_hand' })
     expect(p.s.links[0]!.bonus).toEqual(['1d6'])
     expect(lastBeat(p, 'skill')?.data).toMatchObject({ fit: 5 })

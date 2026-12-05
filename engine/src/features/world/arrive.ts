@@ -1,7 +1,7 @@
 // L6 功能 world：到一塊街區。開（或沿用）那一塊的地圖實例、站到指定的標記、改 location。
 // 同一塊街區的實例整局只有一份（記在 state.ext.world.instances），看過的格子留著；回到原來那一塊是同一份實例。
 
-import type { Change, GameState, GridKernel, MarkerDef, ReportDraft, SheetDef } from '../../core'
+import type { Change, GameState, GridKernel, MarkerDef, ReportDraft, ReportTrigger, SheetDef } from '../../core'
 import { SIGHT, Sheet, clone, openMap } from '../../core'
 import type { BlockEntry } from './model'
 import { OWNER, blockEntry, facilitiesOf, markerOf, sheetOfBlock, worldOf } from './model'
@@ -70,6 +70,15 @@ export function planArrive(k: Kx, state: GameState, blockId: string, at?: string
 }
 
 /**
+ * 走進、走動一塊街區的觸發點（where 是 { district, block }）：內海的公開區（block.net_region；M7-engine-G BM5）換成
+ * enter_floor { face: 'net', region, district, block }，街頭的 enter_block、enter_bridge、walk 都不發。
+ */
+export function blockTrigger(block: BlockEntry, point: string): ReportTrigger {
+  const where = { district: block.district, block: block.id }
+  return typeof block.net_region === 'string' ? { point: 'enter_floor', where: { face: 'net', region: block.net_region, ...where } } : { point, where }
+}
+
+/**
  * 把人帶到一塊街區（報告 world.arrive）：開或沿用地圖實例、站到 at 這個標記（沒寫是第一個入口）、改 location。
  * 帶 enter_block 或（橋接區）enter_bridge 的觸發點，where 是 { district, block }。
  * 有活動擋著時（副本、事件視窗……）提交會被活動的白名單擋下，這裡不另外問。
@@ -79,6 +88,6 @@ export function arrive(k: Kx, state: GameState, blockId: string, at?: string): R
   return {
     kind: 'action', action: 'world.arrive', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [], changes,
     outcome: { result: 'arrived', summary: `到了${block.name}。` },
-    triggers: [{ point: block.kind === 'bridge' ? 'enter_bridge' : 'enter_block', where: { district: block.district, block: block.id } }],
+    triggers: [blockTrigger(block, block.kind === 'bridge' ? 'enter_bridge' : 'enter_block')],
   }
 }

@@ -19,7 +19,7 @@ import type { Drop } from './crew'
 import { GUEST_ACTION, endChanges, endVisits } from './guests'
 import { askCondition, nameOf, tagShift } from './lodge'
 import type { Base } from './model'
-import { EXT, concealOf, homeRules, readHome, writeHome } from './model'
+import { EXT, concealOf, homeRules, readHome, rentCreditor, writeHome } from './model'
 import { draftOf } from './draft'
 import { jobValue, nightRoom, peopleWhere, weekOf } from './people'
 import { roomsInfo } from './rooms'
@@ -297,7 +297,9 @@ export function debtBefore(k: Kernel, state: GameState, draft: ReportDraft): { c
   }
   if (arrears < homeRules(k).people.debt_arrears) return undefined
   const atShop = ownShopHere(k, state) !== null
-  return { changes: [], triggers: [{ point: 'weekly', where: { debt: true, base: home.id, ...(atShop ? { at_shop: true } : {}) } }], lines: [`房租欠了 ${arrears} 週，討債的人會上門。`] }
+  // 債權人（M7-engine-G BM9）：房租的債權人（home_rule 的 rent_creditor，沒寫是緋櫻銀行）；勢力查得到才帶，事件用 $creditor 指那一方
+  const creditor = rentCreditor(k)
+  return { changes: [], triggers: [{ point: 'weekly', where: { debt: true, base: home.id, ...(atShop ? { at_shop: true } : {}), ...(creditor ? { creditor } : {}) } }], lines: [`房租欠了 ${arrears} 週，討債的人會上門。`] }
 }
 
 // ---- 在家待滿 3 小時 ----

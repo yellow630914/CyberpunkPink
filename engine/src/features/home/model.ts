@@ -415,9 +415,20 @@ export function peopleProblems(v: unknown): string[] {
   return p
 }
 
+/** 房租的債權人（討債的 weekly 帶 where.creditor；M7-engine-G BM9）：EVENTS_CITY 討債那一件「房租是緋櫻銀行」 */
+export const DEFAULT_RENT_CREDITOR = 'hizakura'
+
+/** 房租的債權人：home_rule 的 rent_creditor（沒寫是 DEFAULT_RENT_CREDITOR）；勢力的內容查不到回 undefined（事件的 $creditor 換不到，那一筆效果略過）。 */
+export function rentCreditor(k: Pick<Kernel, 'content'>): string | undefined {
+  const raw = k.content.get<ContentEntry & { rent_creditor?: unknown }>(RULE_KIND, 'default')?.rent_creditor
+  const id = typeof raw === 'string' && raw.trim() !== '' ? raw : DEFAULT_RENT_CREDITOR
+  return k.content.hasKind('faction') && k.content.has('faction', id) ? id : undefined
+}
+
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (e.people !== undefined) p.push(...peopleProblems(e.people))
+  if (e.rent_creditor !== undefined && !isText(e.rent_creditor)) p.push('rent_creditor 要是勢力的 id（房租的債權人）')
   for (const [key, lo, hi] of INT_FIELDS) if (e[key] !== undefined && !(isSafeInt(e[key]) && e[key] >= lo && e[key] <= hi)) p.push(`${key} 要是 ${lo}～${hi} 的整數`)
   for (const key of RATIO_FIELDS) if (e[key] !== undefined && !isRatio(e[key])) p.push(`${key} 要是 0～1 的數字`)
   if (e.upgrades !== undefined) {

@@ -870,7 +870,6 @@
         },
         "swap": {
           "type": "object",
-          "minProperties": 1,
           "additionalProperties": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]*$"
@@ -1283,6 +1282,9 @@
             },
             {
               "inherit": "default.stages.0",
+              "swap": {
+                "a": "b"
+              },
               "adult_scene": {
                 "when": "fail"
               }

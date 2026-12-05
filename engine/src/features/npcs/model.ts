@@ -6,6 +6,8 @@
 
 import type { Actor, AttrId, ContentEntry, GameState, GameTime, GridKernel, Kernel, SegmentId, Weekday } from '../../core'
 import { ATTR_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
+import type { BeastAttitude, BeastSchool, CyberRules, LookRules, NameRules } from './genRules'
+import { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
 
 export const OWNER = 'npcs'
 export const EXT = 'npcs'
@@ -80,6 +82,15 @@ export interface Tendencies {
 export interface Look {
   figure?: string
   body?: Record<string, string>
+  /**
+   * 外貌的句子（NPC-GEN-1；NPC_SYSTEM 13.9～13.11、第 12 節的 look.parts）：照部位的順序，一個部位一句，
+   * 年紀與鬍子接在臉後面，耳與喉的義體、獸耳接在髮後面，獸尾接在臀後面。只有規則表帶了部位句子（looks.parts）時才有。
+   */
+  parts?: string[]
+  /** 獸化（機械派或生體派、哪一系）；沒有是 null。只有 parts 有的人才寫 */
+  beast?: { school: BeastSchool; line: string } | null
+  /** 風格（LIFE 5.4 的那幾種）；穿著每週照它換一套（npcOutfit） */
+  style?: string
   [part: string]: unknown
 }
 
@@ -110,6 +121,8 @@ export interface Npc {
   attrs: Record<AttrId, number>
   skills: Record<string, number>
   look: Look
+  /** 身上的義體（NPC-GEN-1；NPC_SYSTEM 4.6、第 12 節）：[部位, 牌子, 等級]。只有用 13.8 寫法（職業列帶 cyber）的名單生成的人才有 */
+  cyberware?: Array<[string, string, number]>
 }
 
 /** 內容種類 npc 的一筆（固定 NPC）。只有 id 與名字的是舊的 id 表（DATA 1.1 節）。 */
@@ -118,29 +131,62 @@ export interface NpcEntry extends ContentEntry {
   [field: string]: unknown
 }
 
+/**
+ * 13.8 節的一列職業（NPC-GEN-1）：哪一類（街坊或行者）、勢力欄（有寫的從那幾個勢力裡抽，none 是沒有勢力）、義體列（4.6 節的哪一列，npc_rule.cyber.rows 的鍵）、身分。
+ * 舊的寫法 [名字, 權重] 照舊收（不分類、不帶勢力，勢力照那一區的權重另外抽）。
+ */
+export interface OccupationRow {
+  name: string
+  weight: number
+  kind?: 'citizen' | 'runner'
+  factions?: Array<[string, number]>
+  cyber?: string
+  status?: string[]
+}
+
 /** 內容種類 npc_gen：每區一筆（NPC_SYSTEM 3.1、3.3、13.8 節）。 */
 export interface GenEntry extends ContentEntry {
   district: string
   citizens: number
   runners: number
-  /** [名字, 權重] */
-  occupations: Array<[string, number]>
-  /** [勢力 id 或 none, 權重] */
+  /** [名字, 權重]，或 13.8 的一列（OccupationRow） */
+  occupations: Array<[string, number] | OccupationRow>
+  /** [勢力 id 或 none, 權重]；有 runner_factions 時這是街坊的 */
   factions: Array<[string, number]>
+  /** 行者的勢力權重（13.8 的「勢力（行者）」）；沒寫行者也照 factions */
+  runner_factions?: Array<[string, number]>
   /** 名字池的 id，或 [id, 權重] */
   names: Array<string | [string, number]>
+  /** 這一區的性別權重（沒寫的性別照 npc_rule.gender；NPC-GEN-1 總指揮暫定：櫻町、玻璃岸、四十二番街 30%） */
+  gender?: Partial<Record<Gender, number>>
+  /** 對獸化的態度（DISTRICTS 第 2 節）；機械派與生體派不同時寫 { mech, bio } */
+  beast?: BeastAttitude | Partial<Record<BeastSchool, BeastAttitude>>
+  /** 這一區的主場風格（looks.styles 的鍵） */
+  styles?: string[]
+  /** 街坊用「阿」加名字的最後一個字當叫法的機率（13.2：舊港與蜂巢 30%；只對 call_ah 的名字池） */
+  call_ah?: number
   /** 路數的權重：[路數 id, 權重]；沒寫就是所有路數一樣 */
   paths?: Array<[string, number]>
   /** 出沒表的模板（沒有 district，生成時補這一區）；kind 沒寫就是三種都能用 */
   haunts?: Array<Omit<Haunt, 'district'> & { kind?: NpcKind[] }>
 }
 
-/** 內容種類 name_pool。 */
+/**
+ * 內容種類 name_pool。名分三份（NPC-GEN-1；13.1 節）：given_f 女名、given_m 男名、given 中性名（只有 given 的池不分性別，誰都從這裡抽）。
+ * factions：這些勢力的人先用這個池（勢力先於區，npc_rule.names.faction_chance）。
+ */
 export interface PoolEntry extends ContentEntry {
-  given: string[]
+  given?: string[]
+  given_f?: string[]
+  given_m?: string[]
   family?: string[]
   /** family_first（姓在前，預設）或 given_first（名在前加「·」） */
   order?: 'family_first' | 'given_first'
+  factions?: string[]
+  /** 這個池的名字可以叫成「阿」加最後一個字（13.2；哪一區照 npc_gen.call_ah） */
+  call_ah?: boolean
+  /** 這些勢力的人有 chance 的機率只叫姓（13.4：星旗與孤星連 40%） */
+  call_family?: { factions: string[]; chance: number }
 }
 
 // ---- 關係（親密度本身在量表裡，這裡是條目） ----
@@ -355,6 +401,12 @@ export interface NpcRules {
   templates: Partial<Record<NpcKind, string>>
   /** 身材帶的權重與勢力、職業的加權（NPC_SYSTEM 13.9 節；M6-data-seams）。mods 整份換掉（陣列不合併） */
   figure: FigureRules
+  /** 取名（13.1～13.7；NPC-GEN-1）：勢力先於區、性別的比例、保留名、綽號 */
+  names: NameRules
+  /** 4.6 節的義體列（NPC-GEN-1） */
+  cyber: CyberRules
+  /** 外貌的句子與風格（13.9～13.11；NPC-GEN-1）。內建預設的文字表是空的（不生成句子） */
+  looks: LookRules
 }
 
 export const DEFAULT_NPC_RULES: NpcRules = {
@@ -389,6 +441,10 @@ export const DEFAULT_NPC_RULES: NpcRules = {
       { occupations: ['碼頭工', '契約農工', '車族', '私兵'], exclude: ['纖細'] },
     ],
   },
+  // NPC-GEN-1：數字與結構；詞庫（綽號、保留名、外貌的句子與風格）只在規則包的資料裡（genRules.ts 檔頭）
+  names: DEFAULT_NAME_RULES,
+  cyber: DEFAULT_CYBER_RULES,
+  looks: DEFAULT_LOOK_RULES,
 }
 
 function merge(base: unknown, over: unknown): unknown {
@@ -482,6 +538,9 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.templates !== undefined && !(isRecord(e.templates) && Object.entries(e.templates).every(([kind, id]) => (NPC_KINDS as readonly string[]).includes(kind) && isText(id)))) p.push('templates 要是 { 街坊／行者／職員的 kind: 好感度模板的 id }')
   const figure = rec('figure')
   if (figure) p.push(...figureProblems(figure))
+  if (e.names !== undefined) p.push(...nameRuleProblems(e.names))
+  if (e.cyber !== undefined) p.push(...cyberRuleProblems(e.cyber))
+  if (e.looks !== undefined) p.push(...lookRuleProblems(e.looks))
   return p
 }
 
@@ -545,20 +604,63 @@ function hauntProblems(raw: unknown, path: string, needDistrict: boolean): strin
   return p
 }
 
+const NAME_LISTS = ['given', 'given_f', 'given_m'] as const
+
 export function poolProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
-  if (!(Array.isArray(e.given) && e.given.length > 0 && e.given.every(isText))) p.push('given 要是名字的陣列（至少一個）')
+  for (const f of NAME_LISTS) if (e[f] !== undefined && !(Array.isArray(e[f]) && (e[f] as unknown[]).length > 0 && (e[f] as unknown[]).every(isText))) p.push(`${f} 要是名字的陣列（至少一個）`)
+  if (!NAME_LISTS.some((f) => Array.isArray(e[f]) && (e[f] as unknown[]).length > 0)) p.push('given、given_f、given_m 至少要寫一個（中性名、女名、男名）')
   if (e.family !== undefined && !(Array.isArray(e.family) && e.family.length > 0 && e.family.every(isText))) p.push('family 要是姓的陣列（至少一個）')
   if (e.order !== undefined && e.order !== 'family_first' && e.order !== 'given_first') p.push("order 只能是 'family_first'（姓在前）或 'given_first'（名在前加「·」）")
+  if (e.factions !== undefined && !(Array.isArray(e.factions) && e.factions.length > 0 && e.factions.every(isText))) p.push('factions 要是勢力 id 的陣列（至少一個）')
+  if (e.call_ah !== undefined && typeof e.call_ah !== 'boolean') p.push('call_ah 要是 true 或 false')
+  if (e.call_family !== undefined) {
+    const c = e.call_family
+    if (!(isRecord(c) && Array.isArray(c.factions) && c.factions.length > 0 && c.factions.every(isText) && isNum(c.chance) && c.chance >= 0 && c.chance <= 1 && Object.keys(c).every((x) => x === 'factions' || x === 'chance'))) p.push('call_family 要是 { factions: [勢力 id], chance: 0～1 }')
+    else if (!Array.isArray(e.family)) p.push('call_family 要有姓（family）才叫得出來')
+  }
   return p
 }
+
+/** npc_gen.occupations 的一列：[名字, 權重] 或 13.8 的寫法。 */
+export function occupationRowOf(raw: [string, number] | OccupationRow): OccupationRow {
+  return Array.isArray(raw) ? { name: raw[0], weight: raw[1] } : raw
+}
+
+const OCC_KEYS = ['name', 'weight', 'kind', 'factions', 'cyber', 'status']
+function occupationProblems(v: unknown): string[] {
+  if (!Array.isArray(v)) return ['occupations 要是 [[名字, 權重]] 或 [{ name, weight, kind?, factions?, cyber?, status? }]']
+  const p: string[] = []
+  v.forEach((r, i) => {
+    if (Array.isArray(r)) {
+      if (!(r.length === 2 && isText(r[0]) && isNum(r[1]) && r[1] > 0)) p.push(`occupations[${i}] 要是 [名字, 權重（大於 0）]`)
+      return
+    }
+    if (!isRecord(r)) return void p.push(`occupations[${i}] 要是 [名字, 權重] 或 { name, weight, … }`)
+    for (const key of Object.keys(r)) if (!OCC_KEYS.includes(key)) p.push(`occupations[${i}].${key}：沒有這個欄位（可以寫：${OCC_KEYS.join('、')}）`)
+    if (!isText(r.name)) p.push(`occupations[${i}].name 要是職業的名字`)
+    if (!(isNum(r.weight) && r.weight > 0)) p.push(`occupations[${i}].weight 要是大於 0 的數字`)
+    if (r.kind !== undefined && r.kind !== 'citizen' && r.kind !== 'runner') p.push(`occupations[${i}].kind 要是 citizen（街坊）或 runner（行者）`)
+    if (r.factions !== undefined && !(weightedList(r.factions) && (r.factions as unknown[]).length > 0)) p.push(`occupations[${i}].factions 要是 [[勢力 id（沒有勢力寫 none）, 權重]]（至少一個）`)
+    if (r.cyber !== undefined && !isText(r.cyber)) p.push(`occupations[${i}].cyber 要是義體列的名字（npc_rule.cyber.rows 的鍵）`)
+    if (r.status !== undefined && !(Array.isArray(r.status) && r.status.every(isText))) p.push(`occupations[${i}].status 要是身分的陣列`)
+  })
+  return p
+}
+
+const isAttitude = (v: unknown): v is BeastAttitude => (BEAST_ATTITUDES as readonly unknown[]).includes(v)
 
 export function genProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.district)) p.push('district 要是區的 id')
   for (const f of ['citizens', 'runners']) if (!isNat(e[f])) p.push(`${f} 要是 0 以上的整數（這一區的名單有幾個）`)
-  if (!weightedList(e.occupations)) p.push('occupations 要是 [[名字, 權重]]')
+  p.push(...occupationProblems(e.occupations))
   if (!weightedList(e.factions)) p.push('factions 要是 [[勢力 id（沒有勢力寫 none）, 權重]]')
+  if (e.runner_factions !== undefined && !weightedList(e.runner_factions)) p.push('runner_factions 要是 [[勢力 id（沒有勢力寫 none）, 權重]]')
+  if (e.gender !== undefined && !(isRecord(e.gender) && Object.entries(e.gender).every(([g, w]) => (GENDERS as readonly string[]).includes(g) && isNum(w) && w >= 0))) p.push(`gender 要是 { ${GENDERS.join('、')}: 權重（0 以上） }`)
+  if (e.beast !== undefined && !(isAttitude(e.beast) || (isRecord(e.beast) && Object.keys(e.beast).length > 0 && Object.entries(e.beast).every(([s, a]) => (BEAST_SCHOOLS as readonly string[]).includes(s) && isAttitude(a))))) p.push(`beast 要是 ${BEAST_ATTITUDES.join('、')}，或 { mech?, bio? }（兩派不同時）`)
+  if (e.styles !== undefined && !(Array.isArray(e.styles) && e.styles.every(isText))) p.push('styles 要是風格的陣列')
+  if (e.call_ah !== undefined && !(isNum(e.call_ah) && e.call_ah >= 0 && e.call_ah <= 1)) p.push('call_ah 要是 0～1 的數字')
   if (!(Array.isArray(e.names) && e.names.every((n) => isText(n) || (Array.isArray(n) && n.length === 2 && isText(n[0]) && isNum(n[1]) && n[1] > 0)))) p.push('names 要是名字池的 id（或 [id, 權重]）的陣列')
   if (e.paths !== undefined && !weightedList(e.paths)) p.push('paths 要是 [[路數 id, 權重]]')
   if (e.haunts !== undefined) {
@@ -657,9 +759,17 @@ export function npcsProblems(k: Cx): string[] {
     if (seen.has(g.district)) p.push(`${here}：區 ${g.district} 已經有一筆名單的規則了`)
     seen.add(g.district)
     if (hasKind('district') && !has('district', g.district)) p.push(`${here}：區 ${g.district} 不存在`)
-    for (const [f] of g.factions) if (f !== 'none' && !has('faction', f)) p.push(`${here}：勢力 ${f} 不存在`)
+    const rowFactions = g.occupations.flatMap((r) => (Array.isArray(r) ? [] : (r.factions ?? []).map(([f]) => f)))
+    for (const f of new Set([...g.factions.map(([x]) => x), ...(g.runner_factions ?? []).map(([x]) => x), ...rowFactions])) if (f !== 'none' && !has('faction', f)) p.push(`${here}：勢力 ${f} 不存在`)
     for (const n of g.names) if (!has(POOL_KIND, Array.isArray(n) ? n[0] : n)) p.push(`${here}：名字池 ${Array.isArray(n) ? n[0] : n} 不存在`)
+    if (hasKind(RULE_KIND)) {
+      const rows = npcRules(k).cyber.rows
+      for (const r of g.occupations) if (!Array.isArray(r) && r.cyber !== undefined && !own(rows, r.cyber)) p.push(`${here}：職業 ${r.name} 的義體列 ${r.cyber} 不在 npc_rule.cyber.rows`)
+    }
     if (g.paths && hasKind('path')) for (const [id] of g.paths) if (!has('path', id)) p.push(`${here}：路數 ${id} 不存在`)
+  }
+  for (const e of k.content.list<PoolEntry>(POOL_KIND)) {
+    for (const f of new Set([...(e.factions ?? []), ...(e.call_family?.factions ?? [])])) if (!has('faction', f)) p.push(`${POOL_KIND}/${e.id}：勢力 ${f} 不存在`)
   }
   return p
 }

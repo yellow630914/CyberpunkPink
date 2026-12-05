@@ -30,7 +30,7 @@ import {
   stepMinutes, worldBlockAt, worldOf, worldProblems,
 } from './model'
 
-export { arrive, planArrive } from './arrive'
+export { arrive, blockTrigger, planArrive } from './arrive'
 export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACTION, PAY_USE, bridgeClosed, bridgeToll, bridgesOf, exitClosed, forceBridge, payBridge } from './bridges'
 export { BLOCK_DESC_FIELDS, CLOSED_REASON, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, WALK_TRIGGER_EVERY, facilityOpen, stepMinutes, worldOf, worldProblems } from './model'
 export { descTextOf, facilityTypeHere } from './describe'
@@ -158,7 +158,8 @@ function onEnter(ctx: GridCtx): GridEffect | void {
   const where = { district: block.district, block: block.id }
   const changes: Change[] = [{ op: 'time', minutes: walkStepMinutes(k, ctx.state, block) }, { op: 'world.steps', n: 1 }]
   const triggers: ReportTrigger[] = []
-  if ((worldOf(ctx.state).steps + ctx.step) % WALK_TRIGGER_EVERY === 0) triggers.push({ point: 'walk', where })
+  // 內海的公開區（net_region）走動發 enter_floor（在那一區裡閒逛；M7-engine-G BM5），不發街頭的 walk
+  if ((worldOf(ctx.state).steps + ctx.step) % WALK_TRIGGER_EVERY === 0) triggers.push(blockTrigger(block, 'walk'))
 
   const marker = ctx.sheet.markerAt(ctx.at.x, ctx.at.y)
   const exit = marker ? exitsOf(block)[marker.id] : undefined

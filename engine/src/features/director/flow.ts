@@ -220,7 +220,7 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
       const event = k.content.get<EventEntry>(EVENT_KIND, row.id)
       const scope = event ? scopes.find((s) => s.id === event.scope) : undefined
       if (!event || !allowedHere(run, scope)) continue
-      if (eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude: queued }).some((e) => e.id === row.id)) out.push({ scope, event, trigger: trigger.point, forced: true, ...tokens })
+      if (eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude: queued, seeded: true }).some((e) => e.id === row.id)) out.push({ scope, event, trigger: trigger.point, forced: true, ...tokens })
     }
     for (const scope of scopes) {
       const prob = scope.triggers[trigger.point]

@@ -51,11 +51,12 @@ export interface PersonView {
   known?: { skills: string[]; positions: string[] }
   /**
    * M7-night-skills（只在有的時候才有）：主角看得到他的感載在三段的哪一段（共鳴或被動的 reveal: load_band；far 遠、near 近、close 快到）、
-   * 主角揭開了他的哪些部位（聽診、目光不放）、他開著的姿態（技能 id 與名字）、這一場多的部位
+   * 主角揭開了他的哪些部位（聽診、目光不放）、他開著的姿態（技能 id 與名字）、主角開場指定的他的部位（只看這裡）
    */
   load_band?: { id: LoadBand; name: string }
   revealed?: string[]
   stances?: Array<{ id: string; name: string }>
+  focus?: { id: string; name: string }
 }
 
 export interface GearView {
@@ -203,8 +204,8 @@ function personView(p: Play, w: string): PersonView {
 }
 
 /** PersonView 的夜課那幾項（M7-night-skills）：沒有就不寫，舊的畫面資料不變。 */
-function nightView(p: Play, w: string): Pick<PersonView, 'load_band' | 'revealed' | 'stances'> {
-  const out: Pick<PersonView, 'load_band' | 'revealed' | 'stances'> = {}
+function nightView(p: Play, w: string): Pick<PersonView, 'load_band' | 'revealed' | 'stances' | 'focus'> {
+  const out: Pick<PersonView, 'load_band' | 'revealed' | 'stances' | 'focus'> = {}
   const pc = p.s.pc
   if (!p.isPc(w) && p.res[pc]?.reveal.includes('load_band')) {
     const band = loadBand(p.load[w]!, p.loadMax[w]!)
@@ -214,6 +215,8 @@ function nightView(p: Play, w: string): Pick<PersonView, 'load_band' | 'revealed
   if (seen && seen.length > 0) out.revealed = [...seen]
   const st = p.stancesOf(w)
   if (st.length > 0) out.stances = st.map((x) => ({ id: x.id, name: x.name }))
+  const focus = p.focusOf(pc, w)
+  if (focus !== undefined) out.focus = { id: focus, name: partName(focus) }
   return out
 }
 

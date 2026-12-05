@@ -1,7 +1,8 @@
 // L6 功能 home：鄰里（量表）與搜家沒收違禁品（M7-event-effects；EVENTS 2.2、2.4、4.6 節與第 3 節的表；DISTRICTS 第 3 節；dev/adr/0025「後果」；不變式 1512、1515）。
 //   量表  neighborhood（鄰里）：不分對象、−20～20、起始 0；AI 一件最多 ±3。帶出同名的效果 { kind: 'neighborhood', amount } 與條件 { kind: 'neighborhood', min?, max? }。
 //         「鄰里不差」在事件資料裡寫成 { kind: 'neighborhood', min: -4 }；neighborhoodBand 是畫面的分段（門檻暫定：DISTRICTS 第 3 節沒給數字）。
-//   效果  home_seize { legal?, n? }（搜家：沒收主角的家裡不在保險箱與暗格的箱子裡、物品的合法度在 legal 清單裡的幾種；ai: false）
+//   效果  home_seize { legal?, n?, n_max? }（搜家：沒收主角的家裡不在保險箱與暗格的箱子裡、物品的合法度在 legal 清單裡的幾種；ai: false）
+//         n_max（M7-engine-G BM9）：寫了就是沒收 n～n_max 種（n 沒寫是 1），固定亂數擲；討債的「物品 −1～3 種」寫 { legal: 四種都寫, n: 1, n_max: 3 }
 
 import type { Change, Effect, EffectStepCtx, Kernel } from '../../core'
 import { LEGALITIES, Rng, hash32, isSafeInt, toMinutes } from '../../core'
@@ -25,6 +26,7 @@ type Legal = (typeof LEGALITIES)[number]
 interface SeizeEffect extends Effect {
   legal?: Legal[]
   n?: number
+  n_max?: number
 }
 
 interface SeizePlan {
@@ -56,11 +58,17 @@ export function seizePlan(k: Kernel, ctx: EffectStepCtx, e: SeizeEffect): SeizeP
   if (kinds.length === 0) return nothing
   let picked = kinds
   let used = false
-  if (e.n !== undefined && kinds.length > e.n) {
+  // n_max：先擲這一次拿幾種（n～n_max）
+  let n = e.n
+  if (e.n_max !== undefined) {
+    n = new Rng(hash32(state.rng.seed, state.rng.cursor, `home.seize/${toMinutes(state.time)}/n`)).int(e.n ?? 1, e.n_max)
+    used = true
+  }
+  if (n !== undefined && kinds.length > n) {
     const rng = new Rng(hash32(state.rng.seed, state.rng.cursor, `home.seize/${toMinutes(state.time)}/pick`))
     const pool = [...kinds]
     picked = []
-    while (picked.length < e.n) picked.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]!)
+    while (picked.length < n) picked.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]!)
     used = true
   }
   for (const box of new Set(picked.map((p) => p.box))) {
@@ -83,9 +91,10 @@ export function installSeize(k: Kernel): void {
   k.effects.register<SeizeEffect>({
     kind: 'home_seize', owner: OWNER, ai: false,
     validate: (raw) => [
-      ...unknownFields(raw, ['legal', 'n']),
+      ...unknownFields(raw, ['legal', 'n', 'n_max']),
       ...(raw.legal === undefined || (Array.isArray(raw.legal) && raw.legal.length > 0 && raw.legal.every((x) => (LEGALITIES as readonly unknown[]).includes(x))) ? [] : [`legal 要是非空的陣列，每一項是 ${LEGALITIES.join('、')} 其中一個`]),
       ...(raw.n === undefined || (isSafeInt(raw.n) && raw.n >= 1) ? [] : ['n 要是 1 以上的整數']),
+      ...(raw.n_max === undefined || (isSafeInt(raw.n_max) && raw.n_max >= (isSafeInt(raw.n) ? raw.n : 1) && raw.n_max <= 20) ? [] : ['n_max 要是不小於 n（沒寫 n 是 1）、最多 20 的整數']),
     ],
     clamp: (e, ctx) => (mainBase(ctx.state) ? { effect: e } : { effect: null, note: { from: 1, to: 0, notice: '你沒有家，這一筆沒有算。' } }),
     toChanges: (e, ctx) => seizePlan(k, ctx, e).changes,

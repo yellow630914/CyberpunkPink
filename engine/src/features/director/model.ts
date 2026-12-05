@@ -80,6 +80,11 @@ export interface EventEntry extends ContentEntry {
   category?: EventCategory
   /** 要回應才能繼續（預設是）；false 是通知 */
   blocking?: boolean
+  /**
+   * 只由別的事件帶出來（M7-engine-G BM6；dev/adr/0052 第八節）：true 的不會被範圍的機率擲到，只有指示 chain 與效果 event_seed（長出來的那一回合）開得了。
+   * triggers 仍要寫（event_seed 長出來之後等哪一個觸發點）
+   */
+  chain_only?: boolean
   repeat_days?: number
   tags?: string[]
   adult?: boolean
@@ -167,6 +172,8 @@ const FIGHT_RANK_IDS = ['minion', 'elite', 'boss']
 function fightDefaultProblems(v: unknown): string[] {
   if (v === undefined) return []
   if (!isRecord(v)) return ['fight 要是 { ranks }（簡寫的戰鬥指示預設的敵人位階）']
+  const extra = Object.keys(v).filter((key) => key !== 'ranks')
+  if (extra.length > 0) return [`fight 只有 ranks（多了 ${extra.join('、')}）`]
   const r = v.ranks
   if (!Array.isArray(r) || r.length === 0 || r.length > 6 || !r.every((x) => FIGHT_RANK_IDS.includes(x as string))) return ['fight.ranks 要是 1～6 個位階的陣列（minion、elite、boss）']
   return []
@@ -276,6 +283,7 @@ export function eventProblems(k: Cx, e: Record<string, unknown>): string[] {
   if (e.repeat_days !== undefined && !isNat(e.repeat_days)) p.push('repeat_days 要是 0 以上的整數')
   if (e.tags !== undefined && !isTextList(e.tags)) p.push('tags 要是字串的陣列')
   if (e.adult !== undefined && typeof e.adult !== 'boolean') p.push('adult 要是 true 或 false')
+  if (e.chain_only !== undefined && typeof e.chain_only !== 'boolean') p.push('chain_only 要是 true 或 false（true：只由 chain、event_seed 帶出來）')
   return p
 }
 
@@ -465,6 +473,8 @@ export interface EligibleOpts {
   exclude?: ReadonlySet<string>
   /** 資料以外的候選（掛點 director.pool 的回答換成的事件；M6-director-seams）：和資料裡的事件過同一條篩選 */
   extra?: readonly EventEntry[]
+  /** 長出來的事件（event_seed）那一條路：只由別的事件帶出來的（chain_only）也收（M7-engine-G BM6） */
+  seeded?: boolean
 }
 
 /** 這一次觸發，這個範圍的候選事件：scope 與觸發點對得上，過了內容篩選、不重複天數、where、when、requires。 */
@@ -481,6 +491,8 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
     if (e.scope !== scope.id || !(e.triggers.includes(point) || (as !== undefined && e.triggers.includes(as)))) return false
     if (done.includes(e.id)) return false
     if (o.exclude?.has(e.id)) return false
+    // 只由別的事件帶出來的（chain_only）：範圍的擲骰不抽，event_seed 長出來的那一條路（o.seeded）才收
+    if (e.chain_only === true && o.seeded !== true) return false
     // 標籤被關掉、或登場角色的性別全被關掉（沒有一個版本開得了；M7-engine-A）
     if (!eventOpenable(state.rules, e)) return false
     const repeat = e.repeat_days ?? scope.repeat_days

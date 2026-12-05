@@ -249,6 +249,19 @@ export const homeFeature: Feature = {
       },
       describe: (c) => `箱子裡要有${c.item}${c.qty !== undefined && c.qty > 1 ? ` ×${c.qty}` : ''}`,
     })
+    // home_mod（M7-engine-G BM9）：人所在的那一處（不寫 base；沒有就是家）蓋好了這個改裝（home_mod 的 id，例 camera）。home_has_item 只看箱子裡的東西，不看改裝
+    k.conditions.register<Condition & { mod: string; base?: string }>({
+      kind: 'home_mod', owner: OWNER,
+      validate: (raw) => [
+        ...(isText(raw.mod) ? [] : ['mod 要是改裝的 id（home_mod，例 camera）']),
+        ...(raw.base === undefined || isText(raw.base) ? [] : ["base 要是住處的 id、'main' 或 'here'"]),
+      ],
+      test(c, { state }: ConditionCtx) {
+        const b = condBase(state, c.base, 'here')
+        return !!b && b.mods.includes(c.mod)
+      },
+      describe: (c) => `${c.base === 'main' ? '家' : '這個住處'}要裝了${c.mod}`,
+    })
     k.conditions.register<Condition & { min?: number; max?: number }>({
       kind: 'home_level', owner: OWNER,
       validate: (raw) => [

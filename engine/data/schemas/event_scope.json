@@ -399,7 +399,13 @@
           0.6
         ]
       ],
-      "queue_max": 3
+      "queue_max": 3,
+      "fight": {
+        "ranks": [
+          "minion",
+          "minion"
+        ]
+      }
     }
   ]
 }

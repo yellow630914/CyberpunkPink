@@ -1107,7 +1107,6 @@
         },
         "swap": {
           "type": "object",
-          "minProperties": 1,
           "additionalProperties": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]*$"
