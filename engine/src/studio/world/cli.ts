@@ -207,8 +207,8 @@ function enumerateBuiltinProblems(features: Feature[], builtin: readonly Content
   return readyFeatures(k, { collect: true }).map((p) => ({ msg: p.msg, ...originOf(p.msg) }))
 }
 
-/** 引用斷了的那幾種訊息（查不到、不在內容裡、引用了不存在的）。 */
-const REF_MSG = /引用了不存在的|查不到|不在內容裡/
+/** 引用斷了的那幾種訊息（查不到、不在內容裡、引用了不存在的、某某 X 不存在）。 */
+const REF_MSG = /引用了不存在的|查不到|不在內容裡|不存在/
 const REF_NOUN: Record<string, string> = { 勢力: 'faction', 物品: 'item', 敵人: 'enemy' }
 
 interface MissingRef {

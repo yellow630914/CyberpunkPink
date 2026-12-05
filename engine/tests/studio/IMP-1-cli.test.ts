@@ -443,7 +443,7 @@ describe('不變式 2049：base 模式檢查正式基本世界時，規則包永
     const none = run([BASE], 'base', [])
     expect(none.notes.join('\n')).toMatch(/沒有規則包.*規則包要疊在下面一起看/)
     expect(run([BASE], 'base', [RULES]).notes.join('\n')).not.toMatch(/沒有規則包/)
-    expect(run([small('pp')], 'player', [RULES, BASE]).notes.join('\n')).not.toMatch(/沒有規則包/)
+    expect(run([file('pp.json', small('pp'))], 'player', [RULES, BASE]).notes.join('\n')).not.toMatch(/沒有規則包/)
   })
 })
 
