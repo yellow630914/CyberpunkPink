@@ -1113,10 +1113,10 @@ export class BattleRun implements BattleView {
     const data = old ? strongerEach(old.data, o.data) : o.data ? { ...o.data } : undefined
     const turnStart = old ? strongerEach(old.turnStart, o.turnStart) : o.turnStart ? { ...o.turnStart } : undefined
     // 給的那一刻的數字跟著給的人（M7-DD2）；疊層時這一層已經觸發過幾次（charges）留著，整筆換新的從頭算
-    const n = numbersOf(o.n)
+    const nums = numbersOf(o.n)
     const status: BattleStatus = {
       id, until, ...byData, ...(data && Object.keys(data).length ? { data } : {}), ...(stacks > 1 ? { stacks } : {}),
-      ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}), ...(n ? { n } : {}), ...(old?.used ? { used: old.used } : {}),
+      ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}), ...(nums ? { n: nums } : {}), ...(old?.used ? { used: old.used } : {}),
     }
     target.statuses = [...target.statuses.filter((s) => s.id !== id), status]
     if (rule.onMax && max > 1 && stacks >= max) {
