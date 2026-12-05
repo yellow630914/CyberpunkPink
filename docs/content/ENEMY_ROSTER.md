@@ -3915,7 +3915,7 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `nightingale`、`relay`、`doujin`、`fanclub`，權重（預設，待平衡）`{ "doujin": 3, "tape": 1, "fanclub": 2, "sakura": 1, "kaleido": 1, "nightingale": 5, "wall": 1, "whisper": 1, "relay": 4 }`；其餘 `tape`、`sakura`、`kaleido`、`wall`、`whisper`各給 1。
-  - `signature`：`{"id": "home_stage", "text": "它佔著夜鶯直播時，你搶那一格的防守 +1。", "effect": {"cred_def": [{"amount": 1}]}}`（近似：它的每一格你搶都 +1，不只夜鶯直播）
+  - `signature`：`{"id": "home_stage", "text": "它佔著夜鶯直播時，你搶那一格的防守 +1。", "effect": {"cred_def": [{"lt": 101, "amount": 1}]}}`（近似：它的每一格你搶都 +1，不只夜鶯直播）
   - `actions`（由上往下）：
     1. `{ "do": "mute", "when": "your_voice >= 3" }`
     2. `{ "do": "takedown", "when": "hand > 3" }`
@@ -4484,7 +4484,7 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `kaleido`、`relay`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 4, "nightingale": 1, "wall": 1, "whisper": 2, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`wall`各給 1。
-  - `signature`：`{"id": "quarantine_notice", "text": "隔離公告。它佔著的格子，和它相鄰的格子你搶的時候防守 +1。", "effect": {"cred_def": [{"amount": 1}]}}`（近似：它的格子你搶都 +1，相鄰的格子不算）
+  - `signature`：`{"id": "quarantine_notice", "text": "隔離公告。它佔著的格子，和它相鄰的格子你搶的時候防守 +1。", "effect": {"cred_def": [{"lt": 101, "amount": 1}]}}`（近似：它的格子你搶都 +1，相鄰的格子不算）
   - `actions`（由上往下）：
     1. `{ "do": "counter", "when": "you_fuel >= 1" }`（近似，GQ4：你出了料就算）（原文：你的料和溺感者有關時）
     2. `{ "do": "takedown", "when": "you_relay == 1" }`（原文：你佔了地下轉播站時）

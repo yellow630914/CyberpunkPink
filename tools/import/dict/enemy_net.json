@@ -45,9 +45,10 @@
     "狙擊槍": "sniper",
     "輕機槍": "lmg",
     "重武器": "heavy",
-    "重型": "heavy"
+    "重型": "heavy",
+    "鞭": "whip"
   },
-  "construct_class_unmapped": ["鞭", "干擾"],
+  "construct_class_unmapped": ["干擾"],
   "mode_enum": ["lethal", "neural", "capture"],
   "ai_prefer_enum": ["weakest", "overloaded", "leader", "nearest", "netrunner", "bridged"],
   "construct_id_prefix": "c"
