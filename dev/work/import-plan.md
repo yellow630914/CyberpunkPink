@@ -451,6 +451,7 @@ tools/import/
 - N1（IMP-11）. `perks.json` 的 `place:sakura` 判為區標籤、改成 `place:sakuramachi`（同檔有 `place:hive`）。總指揮：維持。
 - N2（IMP-11）. 舊存檔裡的區 id（`ave42`、`sakura`、`glass`、`rust`：所在區、區域狀態、區的量表）讀進來對不到區。(A) 加一步改名遷移（`shell/save.ts` 的 `MIGRATIONS`，STATE_VERSION +1）／(B) 示意存檔不保留。建議：(A)，使用者在試玩、手上可能有存檔，遷移只是改名、成本小；排進架構師下一批（M7-log-memory 回來後，避免 STATE_VERSION 衝突）。**使用者 2026-12-05：(B) 作廢**——現在沒有舊存檔；匯入做完、白箱跑完之前都不用考慮舊存檔，之後以存檔轉移的方式兼容（寫進 project.md）。
 - P1～P8（IMP-5c-lore-entries 的發現，2026-12-05）：全文在 [IMP-5c-lore-entries](IMP-5c-lore-entries.md)。摘要：P1「認識的人」只放關係欄／P2 內海先只出總述，等架構師決定能否指到網內分區／P3 用語規定請架構師加 `style` 共用區塊／P4 跨兩邊的導言放「企業與街頭」那條／P5 預算與排序先不動，看遊玩／P6 `ai_kinds` 拿掉 key「AI」／P7 文件定了再派 IMP-5d 重跑並把 ref 對回／P8 吉祥物 id 維持 `lore_fac_mascot`。等使用者。另：`tools/import/tests` 有 6 個因設計書剛改而失敗（寫死舊現況），DOC-L-fields 回來後由 cpp-data 重跑切片 A 時一起修。
+- R1～R7（DOC-L-fields 的拿不準，2026-12-05；總指揮處理）：R1 設施 id 不帶前綴（沿用引擎）、R2 無宿眾簡稱寫全名、R3 舊港照裁決不列、R5／R6 文件代理取的單張圖 id 與交通線／站 id 照用（切片 C 再對）、R7 `branches` 照現在的讀法——都維持。R4 樣本裡的基本功 id（`performance`、`seduction`、`negotiation`）改成規則表的（`perform`、`seduce`、`negotiate`），之後派文件小單。DOC-L-fields 第 2 節「待補」清單（19 型 `brief`、81 個連動名稱、連動種類詞等）要使用者決定誰來寫；第 3 節 10 條給架構師，併進下一批。
 - **使用者 2026-12-05：I1～I6 全照建議。**（I1 (a)、I2 (b)、I3 不動、I4 另開、I5 照暫定、I6 (a)）
 - **使用者 2026-12-05：J1、J3～J6 照建議**（J1 (a)、J3 (a)、J4 照這樣、J5 (a)、J6 (a)）。**J2 使用者 2026-12-05 選 (a)**：題材 id 先不寫，等有完整的題材 id 表再批次補；在那之前世界書條目照送。
 - 2026-12-05：派 IMP-doc-ids（文件代理；I1 區 id 統一、I2 ITEMS 加 id 欄）與 IMP-6-rules-kinds（cpp-data；I6 屬性與基本功搬進規則包）。第 3 步等這兩張回來。
