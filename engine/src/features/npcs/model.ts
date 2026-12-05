@@ -5,7 +5,7 @@
 // npcOf 讀出來都是同一個形狀（Npc）。
 
 import type { Actor, AttrId, ContentEntry, GameState, GameTime, GridKernel, Kernel, SegmentId, Weekday } from '../../core'
-import { ATTR_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
+import { ATTR_IDS, NPC_KIND_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
 import type { BeastAttitude, BeastSchool, CyberRules, LookRules, NameRules } from './genRules'
 import { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
 
@@ -31,7 +31,8 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 
 // ---- 身分類、性別、傾向軸 ----
 
-export const NPC_KINDS = ['citizen', 'runner', 'staff'] as const
+/** 身分類：核心的 NPC_KIND_IDS（掛點 npc.spawn 的 gen 在核心驗；M7-small-6） */
+export const NPC_KINDS = NPC_KIND_IDS
 export type NpcKind = (typeof NPC_KINDS)[number]
 export const KIND_NAME: Record<NpcKind, string> = { citizen: '街坊', runner: '行者', staff: '職員' }
 

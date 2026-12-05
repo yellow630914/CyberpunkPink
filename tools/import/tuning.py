@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """調校 → `tuning`（DATA-1，M7-engine-H GH-13）。
 
-LEWD_SYSTEM 第 4 節的七個調校（加上 IMP-29 的靜水原型版 `tn_still_water_proto`，出處 QUESTS，寫在 dict）：id、名字、正面與反面的文字讀自表格（id 欄是 BN17 加的）；
+LEWD_SYSTEM 第 4 節的七個調校（加上原型版：IMP-29 的靜水 `tn_still_water_proto`、IMP-35 的渴求、冰后、忠犬、聚光四份 `tn_*_proto`，出處 QUESTS，寫在 dict）：id、名字、正面與反面的文字讀自表格（id 欄是 BN17 加的）；
 能寫成資料的機制（flags、effects）放 dict/tuning_effects.json，每一項註明出處；寫不出來的（表上沒有數字、引擎沒有對應）
 記進 unresolved（class engine-gap、hold false：這一筆照樣進包，缺的部分列出來）。
 輸出 out/tuning.json＋src、out/tuning.unresolved.json、out/tuning.pack.json（給 `npm run check-pack -- --fill-legacy` 用）。

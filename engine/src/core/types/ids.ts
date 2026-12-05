@@ -16,3 +16,10 @@ export type ReportId = string
 /** 性別的五個值（DATA 第 1 節；CHARACTER 1.1 節）。TS 只有男跨女一種，id 是 trans_f（2026-11-22 定案：拿掉 trans_m）。 */
 export const GENDER_IDS = ['female', 'male', 'femboy', 'trans_f', 'futa'] as const
 export type GenderId = (typeof GENDER_IDS)[number]
+
+/**
+ * NPC 的身分類（NPC_SYSTEM 第 1 節：街坊、行者、職員）。npcs 的 NPC_KINDS 就是這一份；
+ * 放在核心是為了掛點 npc.spawn 的 gen 能在核心驗格式（M7-small-6；dev/adr/0061）。
+ */
+export const NPC_KIND_IDS = ['citizen', 'runner', 'staff'] as const
+export type NpcKindId = (typeof NPC_KIND_IDS)[number]

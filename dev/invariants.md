@@ -3457,6 +3457,19 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2635 | **start_commission 的 on_done**：1～12 筆登錄過的效果（指示不行；AI 不能用）；跟著指名的委託存、接案時抄進 `Job.on_done`、存讀檔還在；入帳是 done 時在同一份 `fixer.payout` 照寫的跑，失敗不跑；跑不成整批不給、多一句，入帳照樣成立 | IMP-26B 問題 2；ADR 0060 第五節 | `tests/features/M7-small-5.test.ts`「不變式 2635」 |
 | 2636 | **雇主不滿一定有 client 項**：`client_upset` 為真時入帳紀錄的 `rating_parts.client` 一定有（沒有就補 −1，有的照原樣；做完與失敗都一樣）；不滿是假的不補 | UI-TUNING-1 Q2；ADR 0060 第七節 | `tests/features/M7-small-5.test.ts`「不變式 2636」 |
 
+## M7-tuning-core（M7-tuning-engine 與 M7-skill-mech-a 交接後的引擎收尾：豁免算齊被動的 check、兩種抵抗的名字、tease 與 afterglow_none 搬回核心、內海的群眾回答有人在看、制伏放掉失去回合、暫時的遮蔽只留核心一種、拿到時選風格；TE-1、下游 B、C，MA6、MA9、MA13、MA15、MA17；dev/work/M7-tuning-core.md、dev/adr/0061）
+
+測試在 `tests/features/M7-tuning-core.test.ts`（describe 的標題以「不變式 <號碼>」開頭）；原本在 tests/pending 的 `tests/features/M7-tuning-engine-battle.test.ts`、`tests/features/M7-tuning-engine-crowd.test.ts` 搬過來。跟著改的既有測試：`M4-followups-2`（RESIST_TAGS 多 tease）、`M7-perk-stats`（被動看得到對手的單位標籤）、`M1b-review-features`、`M1b-skill-gunner-broker`、`M1b-abilities-fix3`、`W011-lost-turn-ability-timers`、`W012-W013-ability-timers`、whitebox 的 `abilities-m1b`、`sweep-m1b` 與 W011、W012 的固定檔（cover_temp 改成 cover 的 until、讀有效的遮蔽）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2637 | **戰鬥的豁免算齊被動的 check**：`run.save` 的修正把被動效果的 `{ check }` 照這次豁免的情境標籤（`run.checkTags`：戰場的 `net`、`hurt`、`sync:*`、late 提供者的 `watched`／`audience:<n>`、`carry`、`mech`，加上對手的單位標籤與 `resist_lace`）、基本功、屬性、對象（`vs` 對 `other.actor`）算；`per` 用單位這一場的軌道值（`unitTracks`）。聚光被注視 +2（觀眾越多最多 +4）、共鳴的帶潛 +2 與機甲中操縱、同步 +2 在豁免裡吃得到 | M7-tuning-engine TE-1（總指揮審定 (a)）；ADR 0061 第一節 | `tests/features/M7-tuning-core.test.ts`「不變式 2637」 |
+| 2638 | **兩種抵抗的名字**：抵抗標籤 `resist_*` 是被動 `{ check: { tags } }` 的標籤，`RESIST_TAGS` 是 `hack:control → resist_control`、`persuade → resist_lure`、`tease → resist_lure`；狀態的豁免照它帶對到的抵抗標籤（控制類的狀態另帶 `resist_control`）；抵抗修正（戰鬥修正 `resist`）加在對方的 DC 上，兩者不混用 | M7-skill-mech-a MA6、MA15；CORE_RULES 4.3 節「兩種抵抗」；ADR 0061 第二、三節 | `tests/features/M7-tuning-core.test.ts`「不變式 2638」；`tests/features/M7-tuning-engine-battle.test.ts` |
+| 2639 | **subdue 的 waive**：`waive: ['lose_turn']` 放掉「對方過載、失去回合」那一條，束帶、近身、精英與首領的餘韻照舊；格式是非空、值在 `SUBDUE_WAIVES` 裡、不重複 | M7-skill-mech-a MA9（總指揮審定 (b)）；ADR 0061 第五節 | `tests/features/M7-tuning-core.test.ts`「不變式 2639」 |
+| 2640 | **cover 的 until**：暫時的升降照做的人的回合拿掉（`own_turn_start` 他的下一個回合開始、失去回合也算；`own_turn_end` 他的回合結束，在自己的回合裡給的這一次不算），他退出戰鬥時拿掉；拿掉時那一格變回暴露的就排進監視；那一格本身的級數不動；和 `rounds` 只能寫一個；效果 `cover_temp` 不在了 | M7-skill-mech-a MA17（總指揮審定 (b)）；SKILL_TREES 跑位射擊；ADR 0061 第六節 | `tests/features/M7-tuning-core.test.ts`「不變式 2640」；`tests/whitebox/abilities-m1b.whitebox.test.ts` |
+| 2641 | **拿到時選風格**：物品的 `style_pick { count 1～3, from? }`；trade 買的時候購物車的列要剛好選 `count` 個、不重複、在 `from` 裡，結帳寫進那一疊的 `data.style`（一個）或 `data.styles`（兩個以上）；不用選的東西寫了 `styles` 擋下；核心的效果 `item` 的 `styles` 同一套；`has_outfit` 讀得到 | M7-skill-mech-a MA13（總指揮審定 (a)）；ITEMS 第 9 節；ADR 0061 第七節 | `tests/features/M7-tuning-core.test.ts`「不變式 2641」 |
+| 2642 | **內海的群眾回答有人在看**：內海的戰鬥（已提交的 `state.battle`）有圍觀或召集時，在場上的人 `audience` 是級距 0（by netcombat），兩邊都算；現實的戰鬥、沒有群眾、不在場上的人不回答 | M7-tuning-engine 下游 B；LEWD_SYSTEM 第 4 節第 1 條；ADR 0061 第四節 | `tests/features/M7-tuning-engine-crowd.test.ts` |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。
