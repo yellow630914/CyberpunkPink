@@ -14,12 +14,11 @@
   讀得懂、但要取一個意思的（豐滿的詞條、義體部位、調整值）記 `assumption`（不 hold）。體悟：每個階的標題「**N 階**（體悟 M）」；等於引擎預設（階 × 10）就不寫 `insight`，不等才寫。
 - 延伸（IMP-28 IN9）：「延伸」表十列（每個分支三階與五階各一）→ `outside`。說悄悄話照 M7-DD7 第 10 節的 daily（dict `outside`）；其餘九個引擎現在寫不出來，記進 dict `outside_gaps` 與 unresolved（`engine-gap`，不 hold：技能本身照轉，只是沒有 outside）。
 規矩同 events.py：照規格原樣轉寫，不改數、不補沒寫的；讀不懂、缺的值、引擎沒有對應的鍵，記進 unresolved，不猜。
-- `engine-gap`（hold）：效果欄的「+1d6＋1d3」是兩種骰相加，引擎連接技能的 `on_use`／`link` 只收一顆骰（readSceneDef 的 parseDie）。
-  預設這一筆不轉；`--dice-array` 才寫成陣列（欄位表收，引擎載入會擋下，等引擎改了再開）。
-- `no-key`（hold）：規格寫得出、欄位表沒有對應的鍵的（兩邊都要的「一次對同一個人兩條連接」）。
+- `engine-gap`：引擎沒有對應能力的（hold：技能不轉；不 hold：技能照轉，只缺 outside 那一份）。M7-small-1（ADR 0057）之後連接技能收骰的陣列、`double` 收物件，
+  所以「+1d6＋1d3」與兩邊都要都轉出；`--no-dice-array` 是舊行為（兩種骰相加的不轉）。
 - `residual`（不 hold）：這一筆轉出了，但原文有一句或一段沒進資料（原因寫在 reason）。
 輸出 out/night_skill.json、night_skill.src.json、night_skill.unresolved.json，與驗證用的 out/night-skill.pack.json（night_skill＋position＋tendency_tag）。
-用法：python3 -I tools/import/night_skills.py [--out DIR] [--dice-array]
+用法：python3 -I tools/import/night_skills.py [--out DIR] [--no-dice-array]
 """
 from __future__ import annotations
 
@@ -45,7 +44,7 @@ ID_RE = re.compile(r'^nt_[a-z0-9_]+$')
 
 # 部位（NIGHT_LESSONS 體位一覽下面「部位 id」那一條；DATA 1 節的尾、觸手）。「手」是兩手都可以：hand_l、hand_r。
 PART = {'口': ['mouth'], '手': ['hand_l', 'hand_r'], '左手': ['hand_l'], '右手': ['hand_r'], '胸': ['chest'], '前': ['front'], '後': ['back'],
-        '腿足': ['legs'], '加裝': ['addon'], '尾': ['tail'], '觸手': ['tentacle_1']}
+        '腿足': ['legs'], '加裝': ['addon'], '尾': ['tail'], '觸手': ['tentacle']}
 ALL_PARTS = ['mouth', 'hand_l', 'hand_r', 'chest', 'front', 'back', 'legs', 'addon']   # 「對方任兩個部位」：體位一覽的部位 id 八個
 SOLO = {'可以': 'ok', '可以（接自己）': 'ok', '要有觀眾': 'audience', '不能': 'no'}
 
@@ -339,12 +338,27 @@ def learn_fields(r: dict, prob) -> dict | None:
 
 # ---- 連接技能 ----
 
+def _double_true():
+    """纏身的 double：SM2（M7-small-2）加 `same_part` 之後寫 { same_part: true }（一次用兩條連接）；欄位表還沒收就寫 true（容量，用一次一條）。"""
+    d = schema.load_schema('night_skill')['properties']['scene']['properties']['double']
+    obj = next((x for x in d.get('oneOf', []) if x.get('type') == 'object'), {})
+    return {'same_part': True} if 'same_part' in obj.get('properties', {}) else True
+
+
 def parts_of(cell: str):
     """「手 → 胸、前、後、加裝」→ (my 部位 id 陣列, their 部位 id 陣列 或 'by_target', 說明 dict)。讀不懂回 (None, None, {'bad': 原因})。"""
     info: dict = {}
     if '→' not in cell:
         return None, None, {'bad': '部位欄沒有「→」'}
     a, b = [x.strip() for x in cell.split('→', 1)]
+    both = re.fullmatch(r'自己的兩個部位（(.+)）', a)
+    if both and b == '對方的前與加裝，或前與後':   # 兩邊都要（M7-small-1 IN3）：第一條接前，第二條接加裝或後
+        my = []
+        for tok in both.group(1).split('、'):
+            if tok not in PART:
+                return None, None, {'bad': f'我的部位「{tok}」不在部位表'}
+            my += [x for x in PART[tok] if x not in my]
+        return my, ['front'], {'both_ways': ['addon', 'back']}
     my: list = []
     for tok in re.split(r'[、]', a):
         tok = tok.strip()
@@ -442,6 +456,14 @@ def parse_deep(text: str, scene: dict):
             else:
                 deep.setdefault('on_use', {})['fit'] = on['fit'] + int(m.group(1))
             continue
+        m = re.fullmatch(rf'用出時對方再 ?\+({DIE})', part)   # 「再 +骰」：deep 的數字蓋掉 scene 的，所以把原本的骰一起寫成陣列（M7-small-1 3.1 第 4 項）
+        if m:
+            base = on.get('their_load')
+            if base is None or (isinstance(base, str) and base.startswith('-')):
+                why.append(f'「{part}」：原本的用出時沒有對方感載（或是負的），算不出來')
+            else:
+                deep.setdefault('on_use', {})['their_load'] = (list(base) if isinstance(base, list) else [base]) + [m.group(1)]
+            continue
         m = re.fullmatch(r'主動權再 ?\+(\d+)', part)
         if m:
             if 'initiative' not in on:
@@ -514,7 +536,9 @@ def convert_link(nm: str, r: dict, extra: dict | None, link_covers: list, posn: 
     if link is not None:
         scene['link'] = {k: link[k] for k in ('my_load', 'their_load', 'fit') if k in link}
     if info.get('any_two'):
-        scene['double'] = True
+        scene['double'] = _double_true()
+    if info.get('both_ways'):
+        scene['double'] = {'their_part': list(info['both_ways'])}
     # 體位欄：寫了體位名的轉成 positions；「任何」不寫；其餘是描述，不寫（記 residual）
     pc = c['體位']
     if pc not in ('任何', '—', ''):
@@ -554,7 +578,7 @@ def convert_link(nm: str, r: dict, extra: dict | None, link_covers: list, posn: 
     for w in why:
         note_left.append(f'深：{w}')
     if info.get('any_two'):
-        note_left.append('部位欄寫「對方任兩個部位」：their_part 寫體位一覽的八個部位 id（口、左右手、胸、前、後、腿足、加裝），`double: true` 是「一次兩條連接」')
+        note_left.append('部位欄寫「對方任兩個部位」：their_part 寫體位一覽的八個部位 id（口、左右手、胸、前、後、腿足、加裝），`double: true` 是容量（同一個部位可以再接一條，用一次一條）；「一次兩條」要 M7-small-2 的 `double: { same_part: true }`，欄位表收了之後轉換器自動改寫（_double_true）')
     e: dict = {'id': sid, 'name': nm}
     if r['branch']:
         e['branch'] = r['branch']
@@ -582,7 +606,7 @@ def _entry_head(e: dict, r: dict, tags: dict, prob):
     return True
 
 
-def convert(dice_array: bool = False) -> dict:
+def convert(dice_array: bool = True) -> dict:
     d = json.load(open(os.path.join(HERE, 'dict', 'night_skill_scenes.json'), encoding='utf-8'))
     rows = _rows()
     tags = _tag_ids()
@@ -709,9 +733,6 @@ def convert(dice_array: bool = False) -> dict:
         if gap and not dice_array:
             prob('engine-gap', nm, '效果欄是兩種骰相加（+1d6＋1d3 這類），引擎連接技能的 on_use／link 只收一顆骰（readSceneDef 的 parseDie 不收陣列）；欄位表收陣列。用 --dice-array 才寫成陣列', True)
             continue
-        if has_compound(deep):   # deep.on_use／deep.link 的欄位表只收一顆骰
-            prob('engine-gap', nm, '「深」的數字是兩種骰相加，deep.on_use／deep.link 的欄位表只收一顆骰', True)
-            continue
         sch = schema.check_entry(schema.load_schema('night_skill'), cand)
         if sch:
             for p in sch:
@@ -745,11 +766,6 @@ def convert(dice_array: bool = False) -> dict:
         for nm in d.get(key, {}):
             if nm not in ext:
                 un.append({'kind': 'night_skill', 'id': f'({nm})', 'class': 'field-mismatch', 'hold': True, 'line': 0, 'text': nm, 'reason': f'dict.{key} 的「{nm}」不在延伸表裡'})
-    # 兩邊都要：部位欄「自己的兩個部位（前、加裝、手、口） → 對方的前與加裝，或前與後」讀不了（parts_of 回 bad），已在上面記成 field-mismatch；這裡改記成更清楚的 no-key
-    for u in un:
-        if u['class'] == 'field-mismatch' and u['text'].startswith('自己的兩個部位'):
-            u['class'] = 'no-key'
-            u['reason'] = '部位欄是「自己的兩個部位 → 對方的前與加裝，或前與後」，效果欄「一次對同一個人建立兩條連接」：欄位表沒有「同一個對象兩條連接、兩組部位配對」的鍵（`double` 是同一個部位再接一條，`targets: 2` 是接兩個人）'
     # 行號位移：整份一致就合成一筆
     if drifts:
         offs = {b - a for _, _, a, b in drifts}
@@ -780,9 +796,9 @@ def build_pack(out: str, entries: list) -> str | None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='夜課技能 → night_skill')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
-    ap.add_argument('--dice-array', action='store_true', help='兩種骰相加的效果寫成骰的陣列（欄位表收、引擎連接技能不收）')
+    ap.add_argument('--no-dice-array', action='store_true', help='兩種骰相加的不轉（舊行為；引擎在 M7-small-1 之後收陣列，預設一律寫陣列）')
     a = ap.parse_args(argv)
-    r = convert(dice_array=a.dice_array)
+    r = convert(dice_array=not a.no_dice_array)
     batch = {'tool': TOOL, 'source': [DOC, SPEC], 'ticket': 'IMP-27', 'count': len(r['entries'])}
     pack.write_kind(a.out, 'night_skill', r['entries'], r['src'], batch)
     with open(os.path.join(a.out, 'night_skill.unresolved.json'), 'w', encoding='utf-8') as f:

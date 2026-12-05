@@ -346,13 +346,13 @@
           }
         },
         "masc": {
-          "$ref": "#/$defs/version",
+          "$ref": "#/$defs/version_over",
           "x-cpp": {
             "label": "masc 版本"
           }
         },
         "yuri": {
-          "$ref": "#/$defs/version",
+          "$ref": "#/$defs/version_over",
           "x-cpp": {
             "label": "yuri 版本"
           }
@@ -364,7 +364,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "分版本",
-        "help": "分版本的事件：default 一定要有，另外只有 masc、yuri；每個版本自己是 { text, stages } 或 { text, options }。",
+        "help": "分版本的事件：default 一定要有，另外只有 masc、yuri。default 是 { text, stages } 或 { text, options }；masc、yuri 沒寫的沿用 default（text、段落），cast 照 role 蓋，requires 另外要成立（dev/adr/0056 第一節）。",
         "onlyWhen": {
           "options": "absent",
           "stages": "absent"
@@ -1137,6 +1137,34 @@
               "inherit": "present"
             }
           }
+        },
+        "patch": {
+          "type": "object",
+          "x-cpp": {
+            "label": "改繼承來的選項",
+            "help": "M7-engine-I IM5：只能和 inherit 一起寫、不寫 options：{ 選項 id: { text?, need?, check?, outcomes?, add?, adult_scene?, flags?, ends?, feed?, later?, show_locked?, remove? } }。寫出來的欄位整個換掉；outcomes 照結果的鍵換掉那一格；add 照結果的鍵接在後面；adult_scene 只換寫出來的鍵；remove: true 拿掉那個選項。沒寫 id 的選項是 o1、o2……",
+            "widget": "json",
+            "onlyWhen": {
+              "inherit": "present",
+              "options": "absent"
+            }
+          }
+        },
+        "more": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "x-cpp": {
+            "label": "多加的選項",
+            "help": "M7-engine-I IM5：只能和 inherit 一起寫、不寫 options：接在繼承來的（改過的）選項後面；沒寫 id 的是 m1、m2……；合起來最多 4 個。",
+            "onlyWhen": {
+              "inherit": "present",
+              "options": "absent"
+            }
+          }
         }
       },
       "additionalProperties": false,
@@ -1188,13 +1216,32 @@
               "stages": "absent"
             }
           }
+        },
+        "cast": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cast"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "這個版本的登場角色",
+            "help": "M7-engine-I IM5：照 role 蓋事件的 cast（同一個 role 整筆換掉，新的 role 接在後面）；合起來最多四位。"
+          }
+        },
+        "requires": {
+          "$ref": "#/$defs/conds",
+          "x-cpp": {
+            "label": "這個版本另外的條件",
+            "help": "M7-engine-I IM5：和事件的 requires 一起看（代號照事件的）；不成立的版本不抽，每一版都不成立時這件事不發。"
+          }
         }
       },
       "required": [
         "text"
       ],
       "x-cpp": {
-        "label": "一個版本"
+        "label": "一個版本",
+        "help": "default 的那一版：text 與 stages／options 一定要寫；cast、requires 可以另外寫。"
       }
     },
     "cast": {
@@ -1267,6 +1314,29 @@
               "gen": "absent"
             }
           }
+        },
+        "pick": {
+          "type": "object",
+          "x-cpp": {
+            "label": "挑人的規則",
+            "help": "M7-engine-I IM4：{ roster?: true, gate_waiting?: true, relation_step?: true 或 0～9, top_tag?: 傾向的軸, otherwise?: 固定 NPC 的 id }。從主角認識的人（寫了 known 再照它篩）裡挑：roster 在名冊上、gate_waiting 主角正停在他的關係關卡、relation_step 他的關係線走到那一步（true 是任何一步）、top_tag 從流竄 AI 裡挑主角那一軸傾向標籤等級最高的（同分照事件、代號、日子的種子挑一個）；都挑不到時用 otherwise，沒寫 otherwise 這件事不發。",
+            "widget": "json",
+            "onlyWhen": {
+              "npc": "absent",
+              "gen": "absent",
+              "trigger": "absent"
+            }
+          }
+        },
+        "carry": {
+          "type": "boolean",
+          "enum": [
+            false
+          ],
+          "x-cpp": {
+            "label": "不沿用前一件的人",
+            "help": "M7-engine-I BP3：chain 帶出來時，沒寫就沿用前一件同一個代號的人（照這一筆的寫法對得上時）；寫 false 是照這一筆重新找人。"
+          }
         }
       },
       "required": [
@@ -1274,6 +1344,70 @@
       ],
       "x-cpp": {
         "label": "一位登場角色"
+      }
+    },
+    "version_over": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "這個版本開頭的一句話",
+            "widget": "longtext",
+            "help": "不寫是用 default 的開頭。"
+          }
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stage"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "分段",
+            "help": "一段一段的陣列；和 options 二選一；兩個都不寫是整份段落用 default 的（只換 text、cast 時這樣寫）。要改某一段的幾個選項，寫 { inherit: 'default.stages.N', patch, more }。",
+            "onlyWhen": {
+              "options": "absent"
+            }
+          }
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "x-cpp": {
+            "label": "選項",
+            "help": "只有一段的簡寫；和 stages 二選一；兩個都不寫是用 default 的。",
+            "onlyWhen": {
+              "stages": "absent"
+            }
+          }
+        },
+        "cast": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cast"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "這個版本的登場角色",
+            "help": "M7-engine-I IM5：照 role 蓋事件的 cast（同一個 role 整筆換掉，新的 role 接在後面）；合起來最多四位。"
+          }
+        },
+        "requires": {
+          "$ref": "#/$defs/conds",
+          "x-cpp": {
+            "label": "這個版本另外的條件",
+            "help": "M7-engine-I IM5：和事件的 requires 一起看（代號照事件的）；不成立的版本不抽，每一版都不成立時這件事不發。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "一個版本（default 以外）",
+        "help": "M7-engine-I IM5（dev/adr/0056 第一節）：沒寫的沿用 default：text、整份段落；cast 照 role 蓋；requires 另外要成立。"
       }
     }
   },
@@ -1357,6 +1491,17 @@
           "known": {
             "name": "老朋友"
           }
+        },
+        {
+          "role": "c",
+          "known": {
+            "name": "老朋友"
+          },
+          "pick": {
+            "roster": true,
+            "otherwise": "npc_lian"
+          },
+          "carry": false
         }
       ],
       "fallback": "ev_demo_min",
@@ -1692,6 +1837,27 @@
             "a": "b"
           },
           "text": "第三段（沿用第一段的選項，$a 換成 $b）。"
+        },
+        {
+          "inherit": "stages.0",
+          "text": "第四段（改第一段的選項）。",
+          "patch": {
+            "go": {
+              "text": "往前走，不回頭。"
+            },
+            "stay": {
+              "remove": true
+            }
+          },
+          "more": [
+            {
+              "id": "call",
+              "text": "打電話叫人。",
+              "outcomes": {
+                "any": []
+              }
+            }
+          ]
         }
       ]
     },
@@ -1718,7 +1884,18 @@
                 "any": []
               }
             }
-          ]
+          ],
+          "cast": [
+            {
+              "role": "a",
+              "trigger": "with"
+            }
+          ],
+          "requires": {
+            "kind": "flag",
+            "key": "demo_seen",
+            "value": true
+          }
         },
         "masc": {
           "text": "masc 版本。",
@@ -1734,10 +1911,15 @@
                 }
               ]
             }
+          ],
+          "cast": [
+            {
+              "role": "a",
+              "npc": "npc_lian"
+            }
           ]
         },
         "yuri": {
-          "text": "yuri 版本。",
           "options": [
             {
               "text": "好。",
@@ -1745,7 +1927,12 @@
                 "any": []
               }
             }
-          ]
+          ],
+          "requires": {
+            "kind": "flag",
+            "key": "demo_seen",
+            "value": true
+          }
         }
       }
     },
@@ -1771,6 +1958,61 @@
           "text": "有人聽見房東在走廊罵人。"
         }
       ]
+    },
+    {
+      "id": "ev_demo_versions_patch",
+      "name": "事件（範例 6）",
+      "scope": "home",
+      "triggers": [
+        "home"
+      ],
+      "cast": [
+        {
+          "role": "a",
+          "trigger": "with"
+        }
+      ],
+      "versions": {
+        "default": {
+          "text": "預設版本。",
+          "stages": [
+            {
+              "text": "一段。",
+              "options": [
+                {
+                  "id": "talk",
+                  "text": "聊聊。",
+                  "outcomes": {
+                    "any": []
+                  }
+                },
+                {
+                  "id": "leave",
+                  "text": "離開。",
+                  "outcomes": {
+                    "any": []
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "masc": {
+          "stages": [
+            {
+              "inherit": "default.stages.0",
+              "patch": {
+                "talk": {
+                  "text": "跟他聊聊。"
+                }
+              }
+            }
+          ]
+        },
+        "yuri": {
+          "text": "yuri 版本（段落照 default 的）。"
+        }
+      }
     }
   ]
 }

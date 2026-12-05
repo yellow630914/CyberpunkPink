@@ -1,0 +1,185 @@
+{
+  "of": "effect",
+  "kind": "commission_mod",
+  "label": "改委託後面的階段",
+  "help": "委託副本內的事件改後面一個階段（預設最後一個）：主遭遇多精英、雜兵、鎮溺隊的精英，變難一級（和警戒滿格同一個效果），場景的開場契合加減、目的進度起始；或讓雇主不滿（收尾的評價低一級）。至少寫一個；同一段好幾筆的數字相加。不在副本裡、那一段沒有現實面或場景、已經開打的那一類拿掉並提醒。",
+  "description": "出處：EVENTS 2.4 節；COMMISSIONS 第 5 節；dev/work/M7-engine-H.md GH-11、dev/work/M7-engine-I.md、dev/adr/0056 第八節；欄位照 engine/src/features/commission/mod.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "extra_elite": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "多幾個精英",
+        "help": "1～4：那一段現實面的主遭遇多幾個精英（目標勢力）。",
+        "requiredWhen": {
+          "extra_minion": "absent",
+          "suppress_elites": "absent",
+          "harder": "absent",
+          "fit_start": "absent",
+          "goal_start": "absent",
+          "client_upset": "absent"
+        }
+      }
+    },
+    "extra_minion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "多幾個雜兵",
+        "help": "1～4：那一段現實面的主遭遇多幾個雜兵（目標勢力）。",
+        "requiredWhen": {
+          "extra_elite": "absent",
+          "suppress_elites": "absent",
+          "harder": "absent",
+          "fit_start": "absent",
+          "goal_start": "absent",
+          "client_upset": "absent"
+        }
+      }
+    },
+    "suppress_elites": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "多幾個鎮溺隊的精英",
+        "help": "1～4：那一段現實面的主遭遇多幾個鎮溺隊（suppress）的精英。",
+        "requiredWhen": {
+          "extra_elite": "absent",
+          "extra_minion": "absent",
+          "harder": "absent",
+          "fit_start": "absent",
+          "goal_start": "absent",
+          "client_upset": "absent"
+        }
+      }
+    },
+    "harder": {
+      "type": "boolean",
+      "const": true,
+      "x-cpp": {
+        "label": "變難一級",
+        "help": "那一段的敵人高一級（現實面的遭遇；內海、輿論面的等級也升）；和警戒滿格同一個效果，兩個都有只算一次。",
+        "requiredWhen": {
+          "extra_elite": "absent",
+          "extra_minion": "absent",
+          "suppress_elites": "absent",
+          "fit_start": "absent",
+          "goal_start": "absent",
+          "client_upset": "absent"
+        }
+      }
+    },
+    "fit_start": {
+      "type": "integer",
+      "minimum": -50,
+      "maximum": 50,
+      "x-cpp": {
+        "label": "場景的開場契合",
+        "help": "−50～50、不是 0：那一段的場景開場契合加減（加完夾在 0～100）。",
+        "requiredWhen": {
+          "extra_elite": "absent",
+          "extra_minion": "absent",
+          "suppress_elites": "absent",
+          "harder": "absent",
+          "goal_start": "absent",
+          "client_upset": "absent"
+        }
+      }
+    },
+    "goal_start": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "場景的目的進度起始",
+        "help": "1～100：那一段的場景目的進度從這裡起算。",
+        "requiredWhen": {
+          "extra_elite": "absent",
+          "extra_minion": "absent",
+          "suppress_elites": "absent",
+          "harder": "absent",
+          "fit_start": "absent",
+          "client_upset": "absent"
+        }
+      }
+    },
+    "client_upset": {
+      "type": "boolean",
+      "const": true,
+      "x-cpp": {
+        "label": "雇主不滿",
+        "help": "收尾的評價低一級，結算帶 client_upset（不看階段）。",
+        "requiredWhen": {
+          "extra_elite": "absent",
+          "extra_minion": "absent",
+          "suppress_elites": "absent",
+          "harder": "absent",
+          "fit_start": "absent",
+          "goal_start": "absent"
+        }
+      }
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "next",
+        "last"
+      ],
+      "x-cpp": {
+        "label": "哪一個階段",
+        "labels": {
+          "next": "下一個階段",
+          "last": "最後一個階段"
+        },
+        "help": "沒寫是最後一個階段；只寫雇主不滿時不寫。現在就在最後一個階段時，還沒開打的部分照算。"
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "commission_mod",
+      "extra_elite": 1
+    },
+    {
+      "kind": "commission_mod",
+      "extra_minion": 1,
+      "stage": "last"
+    },
+    {
+      "kind": "commission_mod",
+      "suppress_elites": 2,
+      "stage": "next"
+    },
+    {
+      "kind": "commission_mod",
+      "harder": true
+    },
+    {
+      "kind": "commission_mod",
+      "fit_start": -5
+    },
+    {
+      "kind": "commission_mod",
+      "goal_start": 20
+    },
+    {
+      "kind": "commission_mod",
+      "client_upset": true
+    },
+    {
+      "kind": "commission_mod",
+      "extra_elite": 1,
+      "harder": true,
+      "fit_start": 10,
+      "goal_start": 20,
+      "client_upset": true,
+      "stage": "last"
+    }
+  ]
+}

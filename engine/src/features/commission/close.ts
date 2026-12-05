@@ -45,6 +45,8 @@ export interface RatingParts {
   alert: number
   /** 警戒到過上限（−1 或 0） */
   peak: number
+  /** 事件讓雇主不滿（commission_mod 的 client_upset，M7-engine-I GH-11）：−1；沒有就沒有這個鍵 */
+  client?: number
   /** 加起來的分數（B 為 0） */
   score: number
 }
@@ -52,6 +54,7 @@ export interface RatingParts {
 /**
  * 評價（G16）：從 B 起算；每個潛行或交涉成功的階段 +1、三個以上連動 +1、警戒最後在 60 以上 −1、到過 100 再 −1；夾在 C～S 四級之內。
  * 內海面（M3-commission-net）的壓力條照同一個門檻看追蹤度：最後在 60 以上 −1（和警戒同一項，兩條都過了也只扣一次）、到過 90 再 −1（同樣是那一項）。
+ * 事件讓雇主不滿（commission_mod 的 client_upset，M7-engine-I GH-11）再 −1（rating_parts.client）。
  */
 export function rate(run: Run, rules: CommissionRules, alert: number, peak: number, net: NetRules = DEFAULT_NET_RULES): { rating: Rating; parts: RatingParts } {
   // 潛行或交涉成功的階段，加上走了輿論而且贏了的階段（大勝、小勝；同一個階段只算一次）
@@ -60,8 +63,9 @@ export function rate(run: Run, rules: CommissionRules, alert: number, peak: numb
   const links = run.links.length >= rules.rating_links ? 1 : 0
   const high = alert >= rules.rating_alert || (run.trace ?? 0) >= rules.rating_alert ? -1 : 0
   const top = peak >= rules.rating_peak || (run.net_peak ?? 0) >= net.rating_trace_peak ? -1 : 0
-  const score = stealth + links + high + top
-  return { rating: RATINGS[clamp(BASE_RATING + score, 0, RATINGS.length - 1)]!, parts: { stealth, links, alert: high, peak: top, score } }
+  const client = run.client_upset ? -1 : 0
+  const score = stealth + links + high + top + client
+  return { rating: RATINGS[clamp(BASE_RATING + score, 0, RATINGS.length - 1)]!, parts: { stealth, links, alert: high, peak: top, ...(client !== 0 ? { client } : {}), score } }
 }
 
 // ---- 路線的後果 ----
@@ -172,7 +176,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   const fall = fallout(run, rules, nr)
   const xp = xpFor(state, rules, run.def.scale)
   const changes: Change[] = []
-  const lines: string[] = [`評價 ${rating}。`]
+  const lines: string[] = [`評價 ${rating}。`, ...(run.client_upset ? ['雇主對這一趟不太滿意。'] : [])]
   const ctx = effectCtx(k, state, { source: 'builtin' })
   // 同一個勢力（目標勢力也在管網路的清單裡）只結算一次
   const hostile = new Map<string, number>()
@@ -214,7 +218,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   }
   return {
     changes, lines,
-    result: { rating, rating_parts: parts, xp, ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
+    result: { rating, rating_parts: parts, xp, ...(run.client_upset ? { client_upset: true } : {}), ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
   }
 }
 

@@ -82,10 +82,10 @@ class Parsers(unittest.TestCase):
         self.assertEqual((my, th, info), (['hand_l', 'hand_r'], ['chest', 'front', 'addon'], {'two_targets': True}))
         self.assertEqual(ns.parts_of('口、手、前、後 → 由對方指定')[1], 'by_target')
         self.assertEqual(ns.parts_of('口、尾 → 後、胸、腿足、尾')[0], ['mouth', 'tail'])
-        self.assertEqual(ns.parts_of('觸手 → 對方任兩個部位')[0], ['tentacle_1'])
+        self.assertEqual(ns.parts_of('觸手 → 對方任兩個部位')[0], ['tentacle'])
         self.assertEqual(ns.parts_of('觸手 → 對方任兩個部位')[1], ns.ALL_PARTS)
         self.assertTrue(ns.parts_of('手 → 前、胸、後、對方的義體部位')[2]['cyber'])
-        self.assertIsNone(ns.parts_of('自己的兩個部位（前、加裝、手、口） → 對方的前與加裝，或前與後')[0])
+        self.assertEqual(ns.parts_of('自己的兩個部位（前、加裝、手、口） → 對方的前與加裝，或前與後'), (['front', 'addon', 'hand_l', 'hand_r', 'mouth'], ['front'], {'both_ways': ['addon', 'back']}))
 
     def test_use_sentence(self):
         on, left = ns.parse_use_sentence(ns.norm('用出時對方感載 +1d6＋1d3、自己 +1d6，契合 +4，主動權 +5'))
@@ -132,12 +132,9 @@ class Convert(unittest.TestCase):
         cls.un = cls.r['unresolved']
 
     def test_counts(self):
-        # 64 筆：10 筆開放體位的技能、30 筆非連接、24 筆連接；連接裡 10 筆兩種骰相加（引擎只收一顆）與 1 筆規格寫得出而欄位表沒有鍵的不轉
-        self.assertEqual(len(self.r['entries']), 53)
-        holds = [u for u in self.un if u['hold']]
-        self.assertEqual(sorted(u['class'] for u in holds), ['engine-gap'] * 10 + ['no-key'])
-        self.assertEqual({u['id'] for u in holds if u['class'] == 'no-key'}, {'nt_body_both_ways_4'})
-        self.assertEqual(len(self.r['entries']) + len(holds), 64)
+        # 64 筆全部轉出（M7-small-1：骰的陣列、double 物件都收了），沒有 hold
+        self.assertEqual(len(self.r['entries']), 64)
+        self.assertEqual([u for u in self.un if u['hold']], [])
 
     def test_all_pass_schema_and_have_source(self):
         table = schema.load_schema('night_skill')
@@ -149,17 +146,26 @@ class Convert(unittest.TestCase):
 
     def test_every_converted_link_has_parts_and_no_use_key(self):
         links = [e for e in self.r['entries'] if 'scene' in e and 'use' not in e['scene']]
-        self.assertEqual(len(links), 13)
+        self.assertEqual(len(links), 24)
         for e in links:
             s = e['scene']
             self.assertIn('my_part', s)
             self.assertIn('their_part', s)
             self.assertIn(s['solo'], ('ok', 'audience', 'no'))
 
-    def test_no_compound_dice_in_default_output(self):
+    def test_compound_dice_are_arrays_of_dice_in_default_output(self):
+        n = 0
         for e in self.r['entries']:
-            self.assertFalse(ns.has_compound(e.get('scene', {})), e['id'])
-            self.assertFalse(ns.has_compound(e.get('deep', {})), e['id'])
+            for sec in (e.get('scene', {}), e.get('deep', {})):
+                for part in ('on_use', 'link'):
+                    for v in sec.get(part, {}).values():
+                        if isinstance(v, list) and v and all(isinstance(x, str) for x in v):
+                            n += 1
+                            self.assertTrue(all(re.fullmatch(r'\d*d\d+', x) for x in v), e['id'])
+        self.assertGreaterEqual(n, 10)
+        for i in ('nt_common_trace_1', 'nt_common_handover_3', 'nt_rel_teach_2', 'nt_rel_each_hand_4', 'nt_sense_another_1', 'nt_sense_entangle_3',
+                  'nt_body_clasp_1', 'nt_costume_welcome_home_1', 'nt_costume_collar_3', 'nt_costume_kiss_away_4'):
+            self.assertIsInstance(self.by[i]['scene']['on_use']['their_load'], list, i)
 
     def test_common_and_axis_skills_have_no_tag(self):
         self.assertNotIn('tag', self.by['nt_gaze'])          # 共通
@@ -215,15 +221,35 @@ class Convert(unittest.TestCase):
         self.assertEqual(b['link'], {'their_load': '1d3', 'fit': 1})
         t = e['nt_sense_entangle_3']['scene']
         self.assertIs(t['double'], True)
-        self.assertEqual(t['my_part'], ['tentacle_1'])
+        self.assertEqual(t['my_part'], ['tentacle'])
         self.assertEqual(t['link'], {'their_load': '1d3'})
 
-    def test_dice_array_mode_holds_only_what_has_no_key(self):
-        d = ns.convert(dice_array=True)
-        self.assertEqual(len(d['entries']), 63)
-        self.assertEqual([u['class'] for u in d['unresolved'] if u['hold']], ['no-key'])
-        for e in d['entries']:
+    def test_old_mode_holds_the_compound_dice(self):
+        d = ns.convert(dice_array=False)
+        self.assertEqual(len(d['entries']), 52)   # 十筆＋兩邊都要＋聽診的深
+        self.assertEqual([u['class'] for u in d['unresolved'] if u['hold']], ['engine-gap'] * 12)
+        for e in self.r['entries']:
             self.assertEqual(schema.check_entry(schema.load_schema('night_skill'), e), [], e['id'])
+
+    def test_both_ways_shape(self):
+        e = self.by['nt_body_both_ways_4']
+        self.assertEqual(e['scene'], {
+            'ap': 2, 'my_part': ['front', 'addon', 'hand_l', 'hand_r', 'mouth'], 'their_part': ['front'], 'double': {'their_part': ['addon', 'back']},
+            'on_use': {'my_load': '1d6', 'their_load': ['2d6', '1d6'], 'fit': 8, 'initiative': 10}, 'link': {'their_load': '1d3', 'fit': 1}, 'solo': 'no'})
+        self.assertEqual(e['deep'], {'on_use': {'fit': 11}})
+
+    def test_stethoscope_deep_adds_1d3_to_the_base(self):
+        self.assertEqual(self.by['nt_costume_stethoscope_2']['deep'], {'on_use': {'their_load': ['1d6', '1d3']}})
+
+    def test_entangle_double_is_capacity_and_note_says_so(self):
+        self.assertIn(self.by['nt_sense_entangle_3']['scene']['double'], (True, {'same_part': True}))
+        notes = [u['reason'] for u in self.un if u['id'] == 'nt_sense_entangle_3']
+        self.assertFalse(any('`double: true` 是「一次兩條連接」' in n for n in notes))
+        self.assertTrue(any('same_part' in n for n in notes))
+
+    def test_part_ids_follow_data_section_1(self):
+        self.assertEqual(ns.PART['觸手'], ['tentacle'])
+        self.assertEqual(ns.PART['加裝'], ['addon'])
 
     def test_residuals_are_listed_not_swallowed(self):
         res = {(u['id'], u['class']) for u in self.un}
@@ -248,6 +274,102 @@ class Convert(unittest.TestCase):
         names = {e['name'] for e in self.r['entries']} | {u['text'] for u in self.un if u['class'] == 'engine-gap'}
         for nm in d['link_extras']:
             self.assertIn(nm, names)
+
+
+class LearnConditions(unittest.TestCase):
+    """IMP-28 IN8：學習條件 requires 與體悟。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = ns.convert()
+        cls.by = {e['id']: e for e in cls.r['entries']}
+        cls.rows = ns._rows()
+
+    def test_clauses(self):
+        q = lambda c: ns.requires_of(c)[0]  # noqa: E731
+        self.assertIsNone(q('—'))
+        self.assertEqual(q('耐受 20'), {'bridge': {'tolerance_min': 20}})
+        self.assertEqual(q('馴化 60 以下；對象 3 人'), {'bridge': {'docility_max': 60}, 'experience': {'partners': 3}})
+        self.assertEqual(q('慾求 30'), {'bridge': {'craving_min': 30}})
+        self.assertEqual(q('敏感度 50'), {'bridge': {'sensitivity_min': 50}})
+        self.assertEqual(q('對象 10 人，其中有三種以上不同的身體'), {'experience': {'partners': 10, 'bodies': 3}})
+        self.assertEqual(q('性經歷裡有「最喜歡的人」'), {'experience': {'favorite': True}})
+        self.assertEqual(q('性經歷裡有身體和外表的性別不同的對象'), {'experience': {'look_mismatch': True}})
+        self.assertEqual(q('豔名在任一區 20 以上')['conditions'][0], {'kind': 'fame', 'key': 'any', 'min': 20, 'text': '豔名在任一區 20 以上'})
+        self.assertEqual(q('穿著女僕風格')['conditions'][0]['tag'], 'maid')
+        self.assertEqual(q('意志調整值 +1 以上')['conditions'][0], {'kind': 'attr', 'attr': 'resolve', 'min': 12, 'text': '意志調整值 +1 以上'})
+        any_ = q('體格調整值 +1 以上，或有手臂義體')['conditions'][0]
+        self.assertEqual((any_['kind'], [x['kind'] for x in any_['of']]), ('any', ['attr', 'cyber']))
+
+    def test_learn_half_only_and_use_half_is_residual(self):
+        req, notes, bad = ns.requires_of('學：自己有獸化改造；用：自己或對方有（對方那一半看對象）')
+        self.assertEqual(req['conditions'][0]['kind'], 'beast')
+        self.assertEqual([n[0] for n in notes], ['residual'])
+        self.assertEqual(bad, [])
+        req, notes, _ = ns.requires_of('對方最喜歡的人不是你，或對方是契約人（用的時候看對象）')
+        self.assertIsNone(req)
+        self.assertEqual(notes[0][0], 'residual')
+
+    def test_unwritable_branches_are_noted_not_guessed(self):
+        req, notes, _ = ns.requires_of('自己有觸手類的義體、內海化身多出的觸手，或觸手道具')
+        self.assertEqual([x['kind'] for x in req['conditions'][0]['of']], ['avatar', 'has_item'])
+        self.assertEqual([n[0] for n in notes], ['no-key'])
+        req, notes, _ = ns.requires_of('背包裡另外帶著一件服裝')
+        self.assertIsNone(req)
+        self.assertEqual(notes[0][0], 'no-key')
+        self.assertEqual(ns.requires_of('一句沒見過的話')[2], ['一句沒見過的話'])
+
+    def test_every_row_parses_and_requires_land_on_entries(self):
+        for nm, r in self.rows.items():
+            _, _, bad = ns.requires_of(r['cells']['學習條件'])
+            self.assertEqual(bad, [], nm)
+        self.assertEqual(sum(1 for e in self.r['entries'] if 'requires' in e), 42)
+        self.assertEqual(self.by['nt_rel_leash_3']['requires'], {'bridge': {'docility_max': 60}, 'experience': {'partners': 3}})
+        self.assertEqual(self.by['nt_common_sandwich_4']['requires'], {'experience': {'partners': 3}})   # 體位技能也帶
+        self.assertNotIn('requires', self.by['nt_rel_cutin_5'])
+        self.assertNotIn('requires', self.by['nt_costume_your_style_4'])
+
+    def test_insight_headings_match_engine_default_so_nothing_is_written(self):
+        for nm, r in self.rows.items():
+            self.assertEqual(r['insight'], r['tier'] * ns.DEFAULT_INSIGHT_PER_TIER, nm)
+        self.assertFalse(any('insight' in e for e in self.r['entries']))
+
+    def test_no_hold_from_requires(self):
+        self.assertEqual([u for u in self.r['unresolved'] if u['hold']], [])
+
+
+class Extension(unittest.TestCase):
+    """IMP-28 IN9：「延伸」十列。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = ns.convert()
+        cls.by = {e['id']: e for e in cls.r['entries']}
+        cls.ext = ns._extension_rows()
+        cls.d = json.load(open(os.path.join(IMPORT, 'dict', 'night_skill_scenes.json'), encoding='utf-8'))
+
+    def test_ten_rows_each_in_exactly_one_place(self):
+        self.assertEqual(len(self.ext), 10)
+        for nm in self.ext:
+            self.assertEqual((nm in self.d['outside']) + (nm in self.d['outside_gaps']), 1, nm)
+
+    def test_whisper_outside_is_daily_scene_end_and_matches_table(self):
+        o = self.by['nt_whisper']['outside']
+        self.assertEqual((o['cap'], o['kind']), (self.ext['說悄悄話']['cap'], 'daily'))
+        self.assertEqual(o['daily']['on'], 'scene_end')
+        self.assertEqual(o['daily']['fit_min'], 60)
+        self.assertEqual([e['id'] for e in self.r['entries'] if 'outside' in e], ['nt_whisper'])
+
+    def test_gaps_are_listed_with_reason_and_do_not_hold(self):
+        gaps = [u for u in self.r['unresolved'] if u['text'].startswith('延伸：')]
+        self.assertEqual(len(gaps), 9)
+        for u in gaps:
+            self.assertEqual((u['class'], u['hold']), ('engine-gap', False))
+            self.assertIn(u['id'], self.by)
+
+    def test_stale_or_wrong_kind_is_caught(self):
+        self.assertEqual(ns.KIND_OF_EXT['日常'], 'daily')
+        self.assertEqual(self.ext['說悄悄話']['kind'], '日常')
 
 
 if __name__ == '__main__':

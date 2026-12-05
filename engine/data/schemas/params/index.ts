@@ -21,6 +21,7 @@ import effectCamLost from './effect/cam_lost.json'
 import effectCash from './effect/cash.json'
 import effectChannelFund from './effect/channel_fund.json'
 import effectCommissionLink from './effect/commission_link.json'
+import effectCommissionMod from './effect/commission_mod.json'
 import effectCondition from './effect/condition.json'
 import effectContractEnd from './effect/contract_end.json'
 import effectContractHold from './effect/contract_hold.json'
@@ -367,6 +368,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectCash as ParamTable,
   effectChannelFund as ParamTable,
   effectCommissionLink as ParamTable,
+  effectCommissionMod as ParamTable,
   effectCondition as ParamTable,
   effectContractEnd as ParamTable,
   effectContractHold as ParamTable,
