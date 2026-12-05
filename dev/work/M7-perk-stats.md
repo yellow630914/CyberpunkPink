@@ -114,7 +114,7 @@
 
 ## 完成筆記
 
-2026-12-05（cpp-architect）完成。dev/adr/0041；不變式 2320～2341；`engine/tests/features/M7-perk-stats.test.ts` 45 條全綠；`engine/tests/whitebox/features.whitebox.test.ts` 轉綠；介面三個檔（GF1：`ui/src/data/demo/demo.test.ts`、`ui/tests/fixui/M6-fix-ui-first.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts`）66 條全綠。`python3 tools/docs/check.py` 0 個問題。
+2026-12-05（cpp-architect）完成。dev/adr/0041；不變式 2320～2341；`engine/tests/features/M7-perk-stats.test.ts` 45 條全綠；`engine/tests/whitebox/features.whitebox.test.ts` 轉綠；介面三個檔（GF1：`ui/src/data/demo/demo.test.ts`、`ui/tests/fixui/M6-fix-ui-first.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts`）66 條全綠。`python3 tools/docs/check.py` 0 個問題。`npx tsc --noEmit` 只剩 `src/features/opinion/foe.ts(30)` 一條（別的工單進行中的改動，不是這張）。tests/features、whitebox、core、data、boundary 全跑：這張造成的紅都已修；剩下的紅都在別的工單進行中的檔（DD3 的狀態表與掃射、commission 的欄位表、M1b-ops、M2-fix-bugs 的 AI 效果清單、M3-lace 的構裝、revive、M5-ai-tasks-2.5 的文字槽、mapgen 的計時）。
 
 **和上面寫的不一樣的地方**
 
@@ -122,7 +122,7 @@
 - `ModQuery` 除了 `skill` 也帶 `attr`；`run.checkTags` 多第四個參數 `check?: { attr, skill? }`（登記的 provider 拿到的 `ctx.attr` 是那一次豁免的屬性，沒給時是 `resolve`）。
 - 第 3 節的表補兩列：`live`（直播既有）、`lace`／`lace:<色>`（對手的單位標籤）。
 
-**改了的檔**（核心）`core/rules/{stats,income,perkGrant,passive,kernel,index}.ts`、`core/battle/{registry,run,rules,step}.ts`、`core/content/kinds.ts`、`core/index.ts`；（功能）perks、creation、character/stats、npcs/checkTags.ts（新）＋ install 一行、world、netrun（index、nodes）、dive、scene（index、model）、cyberware（battle、modify、surgery、crack、repair）、explore/uses、security/scan、channel/episode、media（model、publish）、combat/attack、abilities/suppress、trade（model、bargain）、live/settle、work（model、shift）、rest（index、model、ops）、opinion（desk、run、index）、drugs（model、dose、index）；（資料）`data/rules/{perks,actions}.json`、`data/schemas/{perk,job}.json`；（文件）CHARACTER 4.1、4.5「怎麼讀」、4.5.1、4.5.2、4.5.4、5.2、第 6 節，DATA 2.1（新）。
+**改了的檔**（核心）`core/rules/{stats,income,perkGrant,passive,kernel,index}.ts`、`core/battle/{registry,run,rules,step}.ts`、`core/content/kinds.ts`、`core/index.ts`；（功能）perks、creation、character/stats、npcs/checkTags.ts（新）＋ install 一行、world、netrun（index、nodes）、dive、scene（index、model）、cyberware（battle、modify、surgery、crack、repair）、explore/uses、security/scan、channel/episode、media（model、publish）、combat/attack、abilities/suppress、trade（model、bargain）、live/settle、work（model、shift）、rest（index、model、ops）、opinion（desk、run、index）、drugs（model、dose、index）；（資料）`data/rules/{perks,actions}.json`、`data/schemas/{perk,job}.json`、`data/schemas/params/condition/in_scene.json`（新）＋ `params/index.ts` 一行；（跟著改的既有測試）`tests/core/M4-core-passive.test.ts`、`tests/core/battle-m1b-effects.test.ts`、`tests/data/M0-data.test.ts`、`tests/whitebox/features.whitebox.test.ts`；（文件）CHARACTER 4.1、4.5「怎麼讀」、4.5.1、4.5.2、4.5.4、5.2、第 6 節，DATA 2.1（新）。
 
 **轉換器要接的**
 

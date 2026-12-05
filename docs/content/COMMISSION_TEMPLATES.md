@@ -1099,7 +1099,7 @@
     { "link": "live_footage",    "voice": 3 },
     { "link": "ledger",          "add_card": "card_ledger" },
     { "link": "victim_found",    "add_card": "card_testimony" },
-    { "link": "verified",        "deny_first_null": true },
+    { "link": "verified",        "opponent_pr_first_round": -1 },
     { "link": "aide_turned",     "opponent_pr_first_round": -2 },
     { "link": "platform_hacked", "cells": ["nightingale"] },
     { "link": "bought_slot",     "cells": ["sakura"] },
@@ -1135,7 +1135,7 @@
 | 2b | 第二個來源 | 現實、內海 | 現實：找到第二個肯說的人（交涉，標準 DC）→ `second_source`。內海：找到對得上的帳目或通訊 → `second_source` | 一般 |
 | ★ | 輿論戰 | 輿論 | 完整的六回合 | 無 |
 
-- **類型特有的連動**：`source_safe`（`cm_ex_source_scared` 不會發生；收尾時消息來源不會出事）；`source_credible`（開場風向 +1）；`expose_verified`（牌庫裡的料都是真的；對手的「否認」第一次無效）；`second_source`（牌庫多一張說法牌，風向 +2，對手不能下架）。
+- **類型特有的連動**：`source_safe`（`cm_ex_source_scared` 不會發生；收尾時消息來源不會出事）；`source_credible`（開場風向 +1）；`expose_verified`（牌庫裡的料都是真的；對手第一回合少 1 點公關點。近似：原本「對手的『否認』第一次無效」，`from_links` 沒有這個鍵，M7-engine-C GC5）；`second_source`（牌庫多一張說法牌，風向 +2，對手不能下架）。
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
@@ -1170,7 +1170,7 @@
   "from_links": [
     { "link": "live_footage",    "voice": 3 },
     { "link": "inside_mail",     "add_card": "card_inside_scoop" },
-    { "link": "expose_verified", "deny_first_null": true },
+    { "link": "expose_verified", "opponent_pr_first_round": -1 },
     { "link": "second_source",   "add_card": "card_second_source" },
     { "link": "source_credible", "wind": 1 },
     { "link": "op_major",        "cells": ["wall"], "voice": 2 },
@@ -1241,8 +1241,8 @@
   "from_links": [
     { "link": "source_destroyed",   "opponent_pr_per_round": -1 },
     { "link": "leaker_quiet",       "strength": -1 },
-    { "link": "leaker_discredited", "opponent_fuel": -1 },
-    { "link": "leak_contents",      "reveal_opponent": true },
+    { "link": "leaker_discredited", "opponent_cost": { "fuel": 2 } },
+    { "link": "leak_contents",      "wind": 1 },
     { "link": "op_major",           "cells": ["kaleido"] },
     { "link": "op_minor",           "wind": 1 },
     { "link": "op_lost",            "wind": -2 }

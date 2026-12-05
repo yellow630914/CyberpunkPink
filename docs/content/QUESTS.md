@@ -1320,7 +1320,7 @@
          { "link": "live_footage",    "voice": 3 },
          { "link": "source_safe",     "named_first_cut_null": true },
          { "link": "source_credible", "wind": 1 },
-         { "link": "expose_verified", "deny_first_null": true },
+         { "link": "expose_verified", "opponent_pr_first_round": -1 },
          { "link": "second_source",   "add_card": "card_second_source" },
          { "link": "op_major",        "cells": ["wall"], "voice": 2 },
          { "link": "op_minor",        "voice": 2 },
@@ -1826,7 +1826,7 @@
        "from_links": [
          { "link": "live_footage",  "voice": 3 },
          { "link": "trace_log",     "add_card": "card_trace_order" },
-         { "link": "expose_verified", "deny_first_null": true },
+         { "link": "expose_verified", "opponent_pr_first_round": -1 },
          { "link": "second_source", "add_card": "card_second_source" },
          { "link": "op_major",      "cells": ["wall"], "voice": 2 },
          { "link": "op_minor",      "voice": 2 },

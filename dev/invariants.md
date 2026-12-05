@@ -3082,7 +3082,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 ## M7-perk-stats（特質接被動效果、檢定的情境標籤、戰鬥裡的豁免讀特質、V3 的數值、取得時的 `grant`；合併 DD6；dev/work/M7-perk-stats.md、dev/adr/0041）
 
-不變式號碼 2320～2341。測試在 `engine/tests/features/M7-perk-stats.test.ts`（描述開頭的「不變式 23xx」）；跟著改的既有測試：`engine/tests/whitebox/features.whitebox.test.ts`「特質：重複…」補 `over: 0`。介面的驗收：`ui/src/data/demo/demo.test.ts`、`ui/tests/fixui/M6-fix-ui-first.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts` 的「內容沒有警告」（完整的功能＋CORE_PACK 時特質沒有「衍生數值沒有功能定義」）。
+不變式號碼 2320～2341。測試在 `engine/tests/features/M7-perk-stats.test.ts`（描述開頭的「不變式 23xx」）；跟著改的既有測試：`engine/tests/whitebox/features.whitebox.test.ts`「特質：重複…」補 `over: 0`；`engine/tests/core/M4-core-passive.test.ts`（來源十三種，多 `perk`）；`engine/tests/core/battle-m1b-effects.test.ts`（壓制的豁免多 `provoked`）；`engine/tests/data/M0-data.test.ts`（越小越好的 `addiction_gain`、`sink_gain` 反過來比；`effects` 的命中、迴避、先攻照 5.2 節的份量）。條件 `in_scene` 的參數表 `engine/data/schemas/params/condition/in_scene.json`。介面的驗收：`ui/src/data/demo/demo.test.ts`、`ui/tests/fixui/M6-fix-ui-first.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts` 的「內容沒有警告」（完整的功能＋CORE_PACK 時特質沒有「衍生數值沒有功能定義」）。
 
 | # | 不變式 | 規格出處 | 測試 |
 |---|---|---|---|
