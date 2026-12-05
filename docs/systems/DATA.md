@@ -2550,7 +2550,7 @@ STORY_QUESTS 第 10 節的樣本，改成這一節的欄位（`intimacy` → `af
 | 基本世界 | `base` | 基本世界 | 不可蓋的種類（含 `maze_table`、`construct` 兩張不可蓋的表；`attribute`、`skill` 除外，它們在規則包），加上 `npc`、`deep_sea`、`npc_life` 這三種可蓋但帶世界清單內容的種類（1.2 節「可蓋不等於規則表」） |
 
 - 一個種類只在一個包裡；每一種的筆與原本的合併包一模一樣（同一個陣列、同樣的順序）。`attribute`、`skill` 仍是不可蓋的種類（種類定義不變）：放哪一包只影響「來源」，不影響疊法——玩家的包照舊整筆取代同 id（15.3 節），內建的包之間（含基本世界）再放同 id 照舊整批擋下。
-- ⚠ 暫定：規則包單獨載入目前還有 27 條斷引用，指向基本世界的 `faction`（4 個 id：bare、doujin、honey、nectar）、`item`（20 條、7 個不同的 id）、`enemy`（3 個 id）（`facility_type`、`wreck_rule`、`deep_rule`、`evergleam_rule`、`bodywork_rule` 的欄位引用它們；原本被 `skill` 的錯擋在後面沒列出）。要不要也挪、或正式基本世界一定要帶這三種，待使用者決定（IMP-6-rules-kinds 第 4 節）。
+- **規則包不自給自足**（使用者 2026-12-05，import-plan I7 (b)）：規則表的預設值指名了基本世界的內容——`faction` 4 個（bare、doujin、honey、nectar）、`item` 7 個（it_smoke_1、it_smoke_2、it_coolant_2、it_wake_up、it_bridge_lock、it_script_eraser_3、it_script_eraser_4）、`enemy` 3 個（en_deep_drift、en_deep_vortex、en_deep_whalefall），由 `facility_type`、`wreck_rule`、`deep_rule`、`evergleam_rule`、`bodywork_rule` 引用。正式基本世界一定要帶這些 id；規則包單獨載入不是支援的用法，`check-pack` 的嚴格檢查看「規則包＋正式基本世界」一起。換別的世界時，這些規則可以用自己的包整筆蓋掉。
 - 兩包的 manifest：format `cpp-worldpack`、version 1、不寫 `remove`。
 - `CORE_PACK`（id `core`）留作兩包合併的別名，舊的程式與測試不必改；玩家的包寫 `needs.packs: ['base']` 或 `['rules']` 時，疊 `core` 或疊兩包都算滿足（`PACK_ALIASES`）。
 - 拆開之後，編輯器的「來源」與「和內建比較」才有東西對照。
