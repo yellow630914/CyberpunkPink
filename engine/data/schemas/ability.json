@@ -2547,6 +2547,36 @@
       "use": {
         "ap": 1
       }
+    },
+    {
+      "id": "sk_demo_re6",
+      "name": "示範re6",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "reaction",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "trigger": {
+          "on": "hp_below",
+          "who": "self",
+          "pct": 30
+        },
+        "do": [
+          {
+            "op": "heal",
+            "who": "self",
+            "amount": 2
+          }
+        ]
+      },
+      "net": null,
+      "opinion": null
     }
   ],
   "$defs": {
@@ -3747,6 +3777,7 @@
                 "hit",
                 "after",
                 "hp_half",
+                "hp_below",
                 "overload",
                 "checked",
                 "out_before"
@@ -3802,6 +3833,15 @@
               "x-cpp": {
                 "label": "標籤",
                 "help": "這一擊帶著這個標籤才算。"
+              }
+            },
+            "pct": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99,
+              "x-cpp": {
+                "label": "生命低於幾 %",
+                "help": "只有 hp_below 用：生命第一次低於上限的百分之幾時觸發（沒寫 50；hp_half 就是 50）。M7-DD2。"
               }
             }
           },

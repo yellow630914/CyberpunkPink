@@ -569,3 +569,4 @@ tools/import/
 
 - 2026-12-05：使用者要求全部稽核與改寫完成後給一張總表（出處｜原本｜改成什麼｜為什麼），見 dev/project.md。各套用紀錄要保留逐筆原文與改寫後。
 - 2026-12-05：DOC-sliceC-apply 完成（文件代理；AUDIT-sliceC 的內容改動）：設計書補 id、打工雇主與階段、NPC 資料對照表、橋接區限制事件；問題 AT1～AT15 見 [AUDIT-sliceC](AUDIT-sliceC.md) 套用紀錄。
+- 2026-12-05：IMP-24 完成（cpp-data；DRAW-5 後續）：四號塔加投口（LAYOUTS 2.2，F9～F11）、`test_area_data_ay7` 不寫死（237 個全過）、SITES 9.1／9.2／11／4.3 與 DISTRICTS 1.3 寫回、SITES 11.1 補貓道迷宮／雨季的排水道／垃圾滑道三張表、`maps.py` 讀 `days: N`；切片 A `special_map` 132 份 0 錯，unresolved 96→95；問題 BJ1～BJ5，見 [IMP-24](IMP-24.md)。

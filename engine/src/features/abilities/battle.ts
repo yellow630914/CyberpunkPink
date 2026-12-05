@@ -539,7 +539,8 @@ function skillAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleAc
       // 花掉全部 RAM 的技能：攻擊與效果要代「實際花了多少」（RAM 的減免之後），行動做完才知道（action.done 的 cost.ram），攻擊與效果留到那時再做
       const allRam = useOf(ab, layer).ram_all_min !== undefined
       const attacked = m.attack && !allRam ? doAttack(run, u, ab, m, t!, input.pick?.part) : undefined
-      for (const a of m.apply ?? []) run.applyStatus(t!, a.status, { by: u, ...(a.until ? { until: a.until } : {}) })
+      // 給的那一刻的樹階記在狀態上（M7-DD2：狀態自己的效果照給的人的階算）
+      for (const a of m.apply ?? []) run.applyStatus(t!, a.status, { by: u, ...(a.until ? { until: a.until } : {}), n: { tier: tierIn(u, ab.path) } })
       if (m.free_move?.swap_adjacent_pair) doSwap(run, u, t!, input.pick?.with)
       if (!allRam) skillEffects(run, u, ab, m, target, input, undefined, attacked)
     },

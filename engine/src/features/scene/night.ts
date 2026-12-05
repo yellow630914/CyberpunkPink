@@ -7,8 +7,11 @@
 
 import type { Actor, ActorId, ContentEntry, GameState, Kernel } from '../../core'
 import { clone, deriveRng, isRecord } from '../../core'
+import type { Condition } from '../../core'
 import type { KnowRec, SceneDef, SceneRules } from './model'
-import { NO_DIE, SKILL_KIND, POSITION_KIND, DEFAULT_SCENE_RULES, knowOf, parseDie } from './model'
+import { NO_DIE, SKILL_KIND, POSITION_KIND, DEFAULT_SCENE_RULES, knowOf, knownSkills, parseDie } from './model'
+import type { PartBonus, RevealKind, TriggerEntry } from './skills'
+import { PASSIVE_KEYS, REVEALS, diceList, diceOk, passiveExtraProblems, readPartBonus, readTriggers, useOfScene, whenOf, whenProblems } from './skills'
 
 export const BRANCHES = ['common', 'relation', 'sense', 'body', 'costume'] as const
 export type Branch = (typeof BRANCHES)[number]
@@ -65,9 +68,11 @@ export function nightFieldProblems(e: Record<string, unknown>): string[] {
   }
   if (e.deep !== undefined) {
     const d = e.deep
-    if (!isRecord(d)) p.push('deep 要是 { on_use?, link? }')
+    if (!isRecord(d)) p.push('deep 要是 { on_use?, link?, scene? }')
     else {
-      for (const key of Object.keys(d)) if (key !== 'on_use' && key !== 'link') p.push(`deep.${key}：只能寫 on_use、link`)
+      for (const key of Object.keys(d)) if (key !== 'on_use' && key !== 'link' && key !== 'scene') p.push(`deep.${key}：只能寫 on_use、link、scene`)
+      // deep.scene（M7-night-skills）：非連接的用法「深」的時候整份 scene 換成它（格式由 skillProblems 照用法查）
+      if (d.scene !== undefined && !isRecord(d.scene)) p.push('deep.scene 要是物件（「深」的時候整份 scene 換成它）')
       for (const [part, keys] of [['on_use', ['my_load', 'their_load', 'fit', 'initiative']], ['link', ['my_load', 'their_load', 'fit']]] as const) {
         const v = d[part]
         if (v === undefined) continue
@@ -254,9 +259,12 @@ export const BIND_TAG = '束縛'
 export interface PerRoundEntry {
   if: PerRoundIf[]
   tag?: string
-  effect: { fit: number; init: number; load_self: number; load_other: number }
+  /** 場景的條件（M7-night-skills）：對每一個對象各判斷一次（vs 是那個對象） */
+  when?: Condition[]
+  /** goal：目的的進度（只算一次，不分對象；M7-night-skills「今晚的客人」） */
+  effect: { fit: number; init: number; load_self: number; load_other: number; goal?: number }
 }
-export interface LinkBonusEntry { part?: string; extra: boolean; fit: number; solo: boolean }
+export interface LinkBonusEntry { part?: string; extra: boolean; fit: number; solo: boolean; when?: Condition[] }
 /** 每場（scene）或每回合（round）一次的特殊動作：set_init（主動權直接設成 values 其中一個；行動）、fit_floor（契合不到 value 的拉到 value；行動）、free_tease（每回合第一次挑逗不花行動點）、no_glow（高潮不疊餘韻）、free_dress（脫換衣服的第一次不花行動點；dress 這個行動）。 */
 export const ONCE_KINDS = ['set_init', 'fit_floor', 'free_tease', 'no_glow', 'free_dress'] as const
 export type OnceKind = (typeof ONCE_KINDS)[number]
@@ -265,7 +273,7 @@ export const isOnceKind = (v: unknown): v is OnceKind => (ONCE_KINDS as readonly
 export const ONCE_SCOPE: Record<OnceKind, 'scene' | 'round'> = { set_init: 'scene', fit_floor: 'scene', free_tease: 'round', no_glow: 'scene', free_dress: 'scene' }
 export interface OnceEntry { kind: OnceKind; values: number[]; value: number; ap: number }
 /** 開場的數值：init 加在這個人那一邊的主動權、fit 加在契約合；if：nature（這一場的性質或身分有調整主動權時）、own_style（穿著自己「有」的風格時）。 */
-export interface OpeningEntry { init: number; fit: number; if?: 'nature' | 'own_style' }
+export interface OpeningEntry { init: number; fit: number; if?: 'nature' | 'own_style'; when?: Condition[] }
 export const OPENING_IFS = ['nature', 'own_style'] as const
 
 /** 骰字串（'1d3'）的格式：n 顆面數 s 的骰，不能是 0。 */
@@ -276,15 +284,16 @@ function perRoundProblems(v: unknown): string[] {
   const p: string[] = []
   v.forEach((e, i) => {
     const at = `scene.per_round[${i}]`
-    if (!isRecord(e)) return void p.push(`${at} 要是 { if?, tag?, effect }`)
-    for (const key of Object.keys(e)) if (!['if', 'tag', 'effect'].includes(key)) p.push(`${at}.${key}：只能寫 if、tag、effect`)
+    if (!isRecord(e)) return void p.push(`${at} 要是 { if?, tag?, when?, effect }`)
+    for (const key of Object.keys(e)) if (!['if', 'tag', 'when', 'effect'].includes(key)) p.push(`${at}.${key}：只能寫 if、tag、when、effect`)
+    p.push(...whenProblems(e.when, at))
     const ifs = e.if === undefined ? [] : Array.isArray(e.if) ? e.if : [e.if]
     for (const x of ifs) if (!isPerRoundIf(x)) p.push(`${at}.if：${String(x)} 不是條件（${PER_ROUND_IFS.join('、')}）`)
     if (e.tag !== undefined && !isText(e.tag)) p.push(`${at}.tag 要是標籤的 id`)
     const f = e.effect
     if (!isRecord(f)) return void p.push(`${at}.effect 要是 { fit?, init?, load? }`)
-    for (const key of Object.keys(f)) if (!['fit', 'init', 'load'].includes(key)) p.push(`${at}.effect.${key}：只能寫 fit、init、load`)
-    for (const key of ['fit', 'init'] as const) if (f[key] !== undefined && !isInt(f[key])) p.push(`${at}.effect.${key} 要是整數`)
+    for (const key of Object.keys(f)) if (!['fit', 'init', 'load', 'goal'].includes(key)) p.push(`${at}.effect.${key}：只能寫 fit、init、load、goal`)
+    for (const key of ['fit', 'init', 'goal'] as const) if (f[key] !== undefined && !isInt(f[key])) p.push(`${at}.effect.${key} 要是整數`)
     if (f.load !== undefined) {
       if (!isRecord(f.load)) p.push(`${at}.effect.load 要是 { self?, other? }`)
       else for (const [key, n] of Object.entries(f.load)) if ((key !== 'self' && key !== 'other') || !isInt(n)) p.push(`${at}.effect.load.${key}：只能寫 self、other，值是整數`)
@@ -306,9 +315,11 @@ function onceProblems(v: unknown): string[] {
 }
 
 function openingProblems(v: unknown): string[] {
-  if (!isRecord(v)) return ['scene.opening 要是 { init?, fit?, if? }']
+  if (Array.isArray(v)) return v.length === 0 ? ['scene.opening 是空的陣列'] : v.flatMap((x) => openingProblems(x))
+  if (!isRecord(v)) return ['scene.opening 要是 { init?, fit?, if?, when? }（或這樣的陣列）']
   const p: string[] = []
-  for (const key of Object.keys(v)) if (!['init', 'fit', 'if'].includes(key)) p.push(`scene.opening.${key}：只能寫 init、fit、if`)
+  for (const key of Object.keys(v)) if (!['init', 'fit', 'if', 'when'].includes(key)) p.push(`scene.opening.${key}：只能寫 init、fit、if、when`)
+  p.push(...whenProblems(v.when, 'scene.opening'))
   for (const key of ['init', 'fit'] as const) if (v[key] !== undefined && !isInt(v[key])) p.push(`scene.opening.${key} 要是整數`)
   if (v.init === undefined && v.fit === undefined) p.push('scene.opening 要寫 init 或 fit')
   if (v.if !== undefined && !(OPENING_IFS as readonly unknown[]).includes(v.if)) p.push(`scene.opening.if 要是 ${OPENING_IFS.join('、')} 其中一個`)
@@ -324,7 +335,18 @@ export function resonanceProblems(e: Record<string, unknown>): string[] {
   if (e.desc !== undefined && !isText(e.desc)) p.push('desc 要是一句話')
   const s = e.scene
   if (!isRecord(s)) return [...p, 'scene 要是 { rules?, free_switch?, first_link_fit?, end_fit?, reveal? }']
-  for (const key of Object.keys(s)) if (!RESONANCE_KEYS.includes(key)) p.push(`scene.${key}：只能寫 ${RESONANCE_KEYS.join('、')}`)
+  return [...p, ...resonanceSceneProblems(s, false)]
+}
+
+/** 被動的夜課技能（scene.use: passive）多收的鍵：共鳴的鍵加上 on、part_bonus、talk_link、focus（M7-night-skills）。 */
+export const PASSIVE_SCENE_KEYS: readonly string[] = ['use', ...RESONANCE_KEYS, ...PASSIVE_KEYS]
+
+/** 共鳴的 scene 與被動技能的 scene 的格式（同一個讀法）：passive 是被動技能（多收 PASSIVE_KEYS）。 */
+export function resonanceSceneProblems(s: Record<string, unknown>, passive: boolean): string[] {
+  const p: string[] = []
+  const keys = passive ? PASSIVE_SCENE_KEYS : RESONANCE_KEYS
+  for (const key of Object.keys(s)) if (!keys.includes(key)) p.push(`scene.${key}：只能寫 ${keys.join('、')}`)
+  if (passive) p.push(...passiveExtraProblems(s))
   if (s.rules !== undefined) {
     if (!isRecord(s.rules)) p.push('scene.rules 要是 { 規則的路徑: 加減 }')
     else for (const [path, n] of Object.entries(s.rules)) {
@@ -333,14 +355,18 @@ export function resonanceProblems(e: Record<string, unknown>): string[] {
     }
   }
   for (const key of ['free_switch', 'first_link_fit', 'end_fit'] as const) if (s[key] !== undefined && !(isInt(s[key]) && s[key] > 0)) p.push(`scene.${key} 要是 1 以上的整數`)
-  if (s.reveal !== undefined && s.reveal !== 'axis' && s.reveal !== 'tag') p.push("scene.reveal 要是 'axis' 或 'tag'")
+  if (s.reveal !== undefined) {
+    const list = Array.isArray(s.reveal) ? s.reveal : [s.reveal]
+    if (list.length === 0 || !list.every((x) => (REVEALS as readonly unknown[]).includes(x))) p.push(`scene.reveal 要是 ${REVEALS.join('、')} 其中一個（或它們的陣列）`)
+  }
   if (s.per_round !== undefined) p.push(...perRoundProblems(s.per_round))
   if (s.link_bonus !== undefined) {
     if (!Array.isArray(s.link_bonus)) p.push('scene.link_bonus 要是 [{ part | extra_part, fit }] 的陣列')
     else s.link_bonus.forEach((b, i) => {
       const at = `scene.link_bonus[${i}]`
       if (!isRecord(b)) return void p.push(`${at} 要是 { part | extra_part, fit }`)
-      for (const key of Object.keys(b)) if (!['part', 'extra_part', 'fit', 'solo'].includes(key)) p.push(`${at}.${key}：只能寫 part、extra_part、fit、solo`)
+      for (const key of Object.keys(b)) if (!['part', 'extra_part', 'fit', 'solo', 'when'].includes(key)) p.push(`${at}.${key}：只能寫 part、extra_part、fit、solo、when`)
+      p.push(...whenProblems(b.when, at))
       if (b.solo !== undefined && b.solo !== true) p.push(`${at}.solo 要是 true（單人也生效；沒寫單人不生效）`)
       if ((b.part === undefined) === (b.extra_part === undefined)) p.push(`${at} 要寫 part 或 extra_part 其中一個`)
       if (b.part !== undefined && !isText(b.part)) p.push(`${at}.part 要是部位的 id`)

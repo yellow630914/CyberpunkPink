@@ -184,16 +184,22 @@ class LayoutsTest(unittest.TestCase):
         self.assertEqual((sorted(cm['encounters']), sorted(cm['traps']), sorted(cm['caches'])), (['knocker', 'scav'], ['wire'], ['junk']))
         self.assertEqual((emp['light'], emp['refresh']), ('dark', {'mode': 'never'}))
         self.assertEqual((cm['light'], cm['refresh']), ('night', {'mode': 'leave'}))
+        self.assertEqual(areas['ar_cat_maze']['refresh'], {'mode': 'days', 'days': 28})          # 「`days: 28`」讀進去（IMP-24 BJ3）
+        self.assertEqual(areas['ar_boneyard_deep']['refresh'], {'mode': 'regen', 'days': 1})
         self.assertEqual((emp['district'], cm['district']), ('kabuki42', 'oldport'))
-        # 入口：每個區域的 entrance 都找到剛好一個 F（DRAW-4 後 7 處）
-        self.assertEqual({i: a.get('entrance') for i, a in areas.items()}, {
-            'ar_empire_basement': {'block': 'b_kabuki42_upper', 'facility': 'F3'},
-            'ar_container_maze': {'block': 'b_oldport_container_city', 'facility': 'F6'},
-            'ar_smuggler_cave': {'block': 'b_glass_shore_villas', 'facility': 'F4'},
-            'ar_boneyard_deep': {'block': 'b_rustbelt_boneyard', 'facility': 'F7'},
-            'ar_wasteland_edge': {'block': 'b_rustbelt_mech_graveyard', 'facility': 'F8'},
-            'ar_shrine_bunker': {'block': 'b_sakuramachi_shrine_hill', 'facility': 'F7'},
-            'ar_service_shaft': {'block': 'b_crown_service', 'facility': 'F10'}})
+        # 入口：每個區域的 entrance 都找到剛好一個 F。區域有幾個從 LAYOUTS 標題數（DRAW-5 後 10 個）；
+        # 這裡只寫「入口在哪一塊街區」，F 的編號不寫死：從街區的設施表照名字找（編號變了不用改測試；IMP-24）
+        block_of = {'ar_empire_basement': 'b_kabuki42_upper', 'ar_container_maze': 'b_oldport_container_city',
+                    'ar_smuggler_cave': 'b_glass_shore_villas', 'ar_boneyard_deep': 'b_rustbelt_boneyard',
+                    'ar_wasteland_edge': 'b_rustbelt_mech_graveyard', 'ar_shrine_bunker': 'b_sakuramachi_shrine_hill',
+                    'ar_service_shaft': 'b_crown_service', 'ar_cat_maze': 'b_under_platform_market',
+                    'ar_rain_drain': 'b_under_drain_hall', 'ar_chute': 'b_hive_tower4'}
+        self.assertEqual(sorted(block_of), sorted(areas))     # 多一個區域就要在這裡加它的街區
+        for i, a in areas.items():
+            core = re.sub(r'(的地下|的入口)$', '', a['name'])
+            hits = [f['id'] for f in self.r['facilities'][block_of[i]] if core in f['name']]
+            self.assertEqual(len(hits), 1, (i, core, hits))
+            self.assertEqual(a.get('entrance'), {'block': block_of[i], 'facility': hits[0]}, i)
         self.assertEqual([u for u in self.r['unresolved'] if u['kind'] == 'area'], [])
         fac = {(b, f['id']): f['name'] for b, fs in self.r['facilities'].items() for f in fs}
         for a in areas.values():

@@ -217,6 +217,8 @@ function statusOp(ctx: Ctx, e: Eff): void {
     ...(e.stacks !== undefined ? { stacks: Math.max(1, qty(ctx, e.stacks, 1)) } : {}),
     ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}),
     ...(save ? { save } : {}),
+    // 給的那一刻的數字（樹階等）記在狀態上：狀態自己的效果（on_end、on_turn_start……）的公式照它算（M7-DD2）
+    n: ctx.n,
   })
 }
 

@@ -574,7 +574,8 @@ describe('2466 選擇子 tag:<字>', () => {
     for (const bad of ['tag:', 'tag:Mind', 'mind', 'tag:1x']) expect(statusSelectorProblem(bad), bad).toMatch(/不是狀態的種類/)
     expect(statusSelectorName('tag:mind')).toBe('mind')
     expect(statusSelectorName('dot')).toBe('持續傷害')
-    expect(statusKindBlock(run, f, 'tag:mind', '敵・保全')).toBe('敵・保全要帶著任何一種mind類的狀態才能用。')
+    // M7-DD2（GDD1-7 (c)）：記號的原因句列出帶著那個記號的狀態名
+    expect(statusKindBlock(run, f, 'tag:mind', '敵・保全')).toBe('敵・保全要帶著恍惚或恐懼才能用。')
     run.applyStatus(f, 'tst_daze')
     run.applyStatus(f, 'tst_fear')
     run.applyStatus(f, 'tst_weak', { turnStart: { hp: -1 } })

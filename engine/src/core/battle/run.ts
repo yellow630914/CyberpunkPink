@@ -189,8 +189,8 @@ export interface StatusOpts {
   /** 不記「某某：狀態名」那一拍（呼叫的人自己記一拍，例如 run.implantStatus 要寫是哪一件義體）；免疫擋下的那一拍照記 */
   quiet?: boolean
   /**
-   * 給的那一刻的數字（樹階、等級、花掉的量；M7-DD2）：記在這一筆（BattleStatus.n），狀態自己的效果（on_end、on_turn_start、on_attacked、on_hit_taken）的公式照它算。
-   * 效果 status 給 ctx.n；沒給的公式裡 tier 是 0。疊層時跟著給的人換成這一次的
+   * 給的那一刻的數字（樹階、等級、花掉的量；M7-DD2）：狀態帶著自己的效果（on_end、on_turn_start、on_attacked、on_hit_taken）時記在這一筆（BattleStatus.n），
+   * 那些效果的公式照它算。效果 status 與技能的 apply 給；沒給的公式裡 tier 是 0。疊層時跟著給的人換成這一次的
    */
   n?: BattleEffectNumbers
 }
@@ -1112,8 +1112,9 @@ export class BattleRun implements BattleView {
     const stacks = Math.min(max, (old ? stacksOf(old) : 0) + n)
     const data = old ? strongerEach(old.data, o.data) : o.data ? { ...o.data } : undefined
     const turnStart = old ? strongerEach(old.turnStart, o.turnStart) : o.turnStart ? { ...o.turnStart } : undefined
-    // 給的那一刻的數字跟著給的人（M7-DD2）；疊層時這一層已經觸發過幾次（charges）留著，整筆換新的從頭算
-    const nums = numbersOf(o.n)
+    // 給的那一刻的數字跟著給的人（M7-DD2）：只有帶著自己的效果的狀態（on_end、on_turn_start、on_attacked、on_hit_taken）才記。
+    // 疊層時這一層已經觸發過幾次（charges）留著，整筆換新的從頭算
+    const nums = rule.onEnd || rule.onTurnStart || rule.onAttacked || rule.onHitTaken ? numbersOf(o.n) : undefined
     const status: BattleStatus = {
       id, until, ...byData, ...(data && Object.keys(data).length ? { data } : {}), ...(stacks > 1 ? { stacks } : {}),
       ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}), ...(nums ? { n: nums } : {}), ...(old?.used ? { used: old.used } : {}),

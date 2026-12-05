@@ -502,7 +502,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 
 | 區 | 區域 | id | 入口 | 層 | 光 | 刷新 | 裡面有什麼 | 誰用它 |
 |---|---|---|---|---|---|---|---|---|
-| 蜂巢 | **垃圾滑道** | `ar_chute` | 四號塔的設施「垃圾滑道的投口」 | 3（垂直） | 黑 | 會（`leave`） | 卡住的東西、鼠型無人機、拆體客藏的貨（地圖 `map_chute`，三層；區域條目 `ar_chute` 已有） | 新手的探索；小麥 ① |
+| 蜂巢 | **垃圾滑道** | `ar_chute` | 四號塔的設施「垃圾滑道的投口」 | 3（垂直） | 黑 | 會（`leave`） | 卡住的東西、鼠型無人機、拆體客藏的貨（地圖 `map_ar_chute`，三層，圖在 [LAYOUTS](../content/LAYOUTS.md) 第 47 節；引擎暫定資料的 `map_chute` 等切片 C 換掉，DRAW-5 BH3；區域條目 `ar_chute` 已有） | 新手的探索；小麥 ① |
 | 四十二番街 | **帝國座的地下** | `ar_empire_basement` | 上城段老劇院的後台 | 3（舞台機關層、更衣層、奈落） | 黑 | 不會（`never`） | 戰前的舞台機關；吉祥物的目擊（帝國座的燈泡） | 還沒有任務用它（吉祥物線停在前期） |
 | 櫻町 | **神社坡的防空洞** | `ar_shrine_bunker` | 神社坡的設施「神社坡的防空洞入口」（稻荷神社的後山） | 2 | 黑 | 不會（`never`） | 戰時的物資、特攻姬的武器庫 | 特攻姬線 ④ 的前夜 |
 | 冠冕區 | **維修井** | `ar_service_shaft` | 服務層的設施「維修井入口」 | 3（垂直） | 黑 | 會（`leave`；巡檢無人機重排） | 風扇、雷射柵、清潔機 | 不經閘門進出冠冕區；滲透 |
@@ -513,9 +513,9 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 地下層 | **貓道迷宮** | `ar_cat_maze` | 月台市的設施「貓道迷宮」 | 3 | 黑 | 記號每四週重排（暫定 `days: 28`） | 野良的記號、走私者、迷路的人 | 野良線 ①；要野良好感才讀得懂記號（資料：`requires` 野良好感 ≥ 20，讀不懂記號就走不進去；近似） |
 | 地下層 | **雨季的排水道** | `ar_rain_drain` | 排水大廳的設施「雨季的排水道（只在淹水時開）」 | 4 | 黑 | 每次淹水（`state`／`flood.state`，已支援，資料之後補） | 淹水時才開的深處；伊萊莎的貓 | 伊萊莎 ③ |
 
-### 11.1 七個任務區域的資料（BA1、IMP-22、IMP-23，暫定）
+### 11.1 十個任務區域的資料（BA1、IMP-22、IMP-23、IMP-24，暫定）
 
-`ar_empire_basement`、`ar_container_maze`、`ar_shrine_bunker`、`ar_service_shaft`、`ar_smuggler_cave`、`ar_boneyard_deep`、`ar_wasteland_edge` 的 `grade`、`encounters`、`traps`、`caches`。前兩處的 M／P／L kind 名字照 [LAYOUTS](../content/LAYOUTS.md) 第 13、14 節；神社坡的防空洞與維修井（IMP-22）的 kind 名字在圖畫好之前先在這一節定，DRAW-4 畫圖（LAYOUTS 第 38、39 節）時照它標；懸崖下的走私洞、骨場深處、荒地邊緣（IMP-23）的 kind 名字是 DRAW-4 畫圖時暫擬的（LAYOUTS 第 35～37 節，BF4），這一節照圖上的 kind 補資料，之後要改 kind 名字兩邊一起改；敵人用 [ENEMY_ROSTER](../content/ENEMY_ROSTER.md) 已有的 id（`en_` 開頭，寫法照 `ar_chute` 的 `{ from: "enemy", id, grade }`），東西用已有的物品 id（ITEMS）。數字是先定的，平衡時再調（暫定）。寫法與 `ar_chute` 一樣：遭遇輸了照戰敗走（人被丟回入口的外面，見共通規則），陷阱的後果是 `fail` 的效果。
+`ar_empire_basement`、`ar_container_maze`、`ar_shrine_bunker`、`ar_service_shaft`、`ar_smuggler_cave`、`ar_boneyard_deep`、`ar_wasteland_edge` 的 `grade`、`encounters`、`traps`、`caches`。前兩處的 M／P／L kind 名字照 [LAYOUTS](../content/LAYOUTS.md) 第 13、14 節；神社坡的防空洞與維修井（IMP-22）的 kind 名字在圖畫好之前先在這一節定，DRAW-4 畫圖（LAYOUTS 第 38、39 節）時照它標；懸崖下的走私洞、骨場深處、荒地邊緣（IMP-23）的 kind 名字是 DRAW-4 畫圖時暫擬的（LAYOUTS 第 35～37 節，BF4），這一節照圖上的 kind 補資料，之後要改 kind 名字兩邊一起改；**貓道迷宮、雨季的排水道（IMP-24）**的 kind 名字照 LAYOUTS 第 45、46 節（DRAW-5 BH2，總指揮已審定）；**垃圾滑道（IMP-24）**照 `engine/data/world/areas.json` 現有的 `ar_chute`（`grade: 1`、敵人與數字都沒改，DRAW-5 BH3）；這三處在本節最後。敵人用 [ENEMY_ROSTER](../content/ENEMY_ROSTER.md) 已有的 id（`en_` 開頭，寫法照 `ar_chute` 的 `{ from: "enemy", id, grade }`），東西用已有的物品 id（ITEMS）。數字是先定的，平衡時再調（暫定）。寫法與 `ar_chute` 一樣：遭遇輸了照戰敗走（人被丟回入口的外面，見共通規則），陷阱的後果是 `fail` 的效果。
 
 **帝國座的地下**（`ar_empire_basement`，`grade: 2`；`light: dark`、`refresh: never`；`district: kabuki42`，入口是上城段老劇院「帝國座」的後台；地圖 `map_ar_empire_basement`）
 
@@ -586,12 +586,44 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | `fuel`（L） | 廢加油站的油桶 | `table`：C$30（權重 3）、冷卻劑 I `it_coolant_1`（2）、煙霧彈 I `it_smoke_1`（1） |
 | `stash`（L） | 車族營地的補給箱 | `table`：C$60（權重 3）、急救凝膠 I `it_medgel_1`（2）、束帶 `it_zip_tie`（1）、雜訊包 `it_noise_pack`（1） |
 
+**貓道迷宮**（`ar_cat_maze`，`grade: 2`；`light: dark`、`refresh: days`（`days: 28`，記號每四週重排）；`district: under`，入口是月台市的設施「貓道迷宮」；`requires`：野良好感 ≥ 20（第 11 節表）；地圖 `map_ar_cat_maze`，3 層，圖在 LAYOUTS 第 45 節；IMP-24 補）
+
+| 記號 kind | 是什麼 | 敵人／失敗後果／給的東西 |
+|---|---|---|
+| `smuggler`（M） | 走私者 | `foes`：私兵・見習騎士 `en_bs_trooper`（II）一個；`faction: blackspring`；`cover: dense` |
+| `lost`（M） | 迷路的人 | `foes`：溺感的人 `en_drown_lost`（II）一個（ENEMY_ROSTER 沒有「流民」，見 IMP-24 BJ2）；不寫 `faction`；`cover: medium` |
+| `fakemark`（P） | 被改過的記號，走進去是個暗坑 | `name`「被改過的記號」；`fail`：`hp` −6，不接戰鬥 |
+| `stash`（L） | 走私者的藏貨 | `table`：C$60（權重 3）、急救凝膠 I `it_medgel_1`（2）、煙霧彈 I `it_smoke_1`（1） |
+| `offering`（L） | 野良的供品 | `table`：C$30（權重 3）、急救凝膠 I `it_medgel_1`（2）、雜訊包 `it_noise_pack`（1） |
+
+**雨季的排水道**（`ar_rain_drain`，`grade: 3`；`light: dark`、`refresh: state`（每次淹水重擺，`flood.state`、`mode: open`，資料之後補）；`district: under`，入口是排水大廳的設施「雨季的排水道（只在淹水時開）」；地圖 `map_ar_rain_drain`，4 層，圖在 LAYOUTS 第 46 節；IMP-24 補）
+
+| 記號 kind | 是什麼 | 敵人／失敗後果／給的東西 |
+|---|---|---|
+| `scav`（M） | 拾荒者 | `foes`：看貨人 `en_strp_picker`（III）一個（ENEMY_ROSTER 沒有「拾荒者」，見 IMP-24 BJ2）；不寫 `faction`；`cover: medium` |
+| `drowned`（M） | 淹水的溺感者 | `foes`：溺感的人 `en_drown_lost`（III）一個；不寫 `faction`；`cover: sparse` |
+| `current`（P） | 暗流 | `name`「暗流」；`fail`：`hp` −6，不接戰鬥 |
+| `sluice`（P） | 沒關的水閘 | `name`「沒關的水閘」；`fail`：`hp` −8，不接戰鬥 |
+| `drift`（L） | 漂來的東西 | `table`：C$30（權重 3）、冷卻劑 I `it_coolant_1`（2）、雜訊包 `it_noise_pack`（1） |
+| `stash`（L） | 卡在水閘邊的箱子 | `table`：C$60（權重 3）、急救凝膠 II `it_medgel_2`（2）、煙霧彈 II `it_smoke_2`（1） |
+
+- 第 4 層的 `T`「伊萊莎的貓」不是區域資料的 kind（`encounters`／`traps`／`caches` 只認 `M`、`P`、`L`），所以不在這張表。QUESTS 伊萊莎 ③「貓」的 `at` 是 `area`「地下層淺層的排水道」，只寫了條件、檢定與結果，**沒有指定觸發點**（`enter_floor`／`open`／`rest`），也沒寫第 4 層或那一格；所以目前**不能說它是任務點**，圖上的 `T` 只是標記（IMP-24 BJ1）。
+
+**垃圾滑道**（`ar_chute`，`grade: 1`；`light: dark`、`refresh: leave`；`district: hive`，入口是四號塔的設施「垃圾滑道的投口」；地圖 `map_ar_chute`，3 層，圖在 LAYOUTS 第 47 節；數字照 `engine/data/world/areas.json`，IMP-24 抄入）
+
+| 記號 kind | 是什麼 | 敵人／失敗後果／給的東西 |
+|---|---|---|
+| `rats`（M） | 鼠型無人機、改裝的清潔機 | `foes`：巡邏無人機 `en_orihime_patrol`（I）一個；`cover: sparse`；不寫 `faction` |
+| `scav`（M） | 拆體客 | `foes`：看貨人 `en_strp_picker`（II）一個；`faction: strippers`；`cover: sparse` |
+| `wire`（P） | 漏電的管線、抓捕索、會叫的感測器 | `fail`：`hp` −6，不接戰鬥（引擎資料沒有 `name`） |
+| `junk`（L） | 卡住的東西、拆體客藏的貨 | `give`：C$25 |
+
 - 神社坡的防空洞是特攻姬線 ④ 前夜的舞台，維修井是不經閘門進出冠冕區的路；兩處都沒有 `relic`（沒有伏筆要留）。維修井的機器不寫 `faction`（沒有主，和帝國座一樣）。
-- 七個區域都沒有 `requires`；光線與刷新照上面的表（帝國座不重擺，打倒的與翻過的都留著；貨櫃迷宮每次進去重擺 M、L；走私洞不重擺；骨場深處每天整張重挖；荒地邊緣每週輪替）。
+- 前七個區域都沒有 `requires`（貓道迷宮有，見它那一段）；光線與刷新照上面的表（帝國座不重擺，打倒的與翻過的都留著；貨櫃迷宮每次進去重擺 M、L；走私洞不重擺；骨場深處每天整張重挖；荒地邊緣每週輪替）。
 - 神社坡的防空洞：不重擺，打倒的與翻過的都留著；維修井：每次進去重擺 M、L（陷阱不重擺）。
 - 貨櫃迷宮的 `scav` 與澄、小麥的冷庫任務（倉庫區，II 級）用同一批敵人，所以等級也取 II。
 - 走私洞、骨場深處、荒地邊緣的等級與敵人是 IMP-23 照原有的描述（夜宴社的酒窖與走私品；還會動的東西與拆體客；車族與殘骸）和敵人名冊的等級範圍先定的（走私洞取 III，因為 QUESTS 的酒窖戰鬥寫 III 級；另兩處取 II），數字平衡時再調（暫定）。
-- 這七筆區域資料在 `engine/data/world/areas.json` 還沒有（只有 `ar_chute`），等切片 C 轉 `area` 時照這一節填。
+- 這十筆區域資料在 `engine/data/world/areas.json` 還只有 `ar_chute`（本節最後一段就是抄它），其餘九筆等切片 C 轉 `area` 時照這一節填。貓道迷宮、雨季的排水道、垃圾滑道的等級與敵人（IMP-24）：貓道迷宮、雨季的排水道的敵人、後果與東西是先定的（等級照 DRAW-5 BH2 審定），平衡時再調（暫定）。
 
 ## 12. 委託副本的現實面模板
 

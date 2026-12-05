@@ -1443,3 +1443,5 @@
 - 2026-12-05（總指揮）：DOC-AW8 完成（NPC_SYSTEM 4.9 生成人說法字典）；BI7 改用版本物件不取第一個；BI5、BI11 內容改字交 DOC-BI。
 - 2026-12-05：DOC-BI 完成（文件代理）：BI5 年齡用字清查，改 57 行（少年、女孩、女生等一律對到年輕人／年輕女子／女子；QUESTS 的 NTR 線「女生」24 行改「女子」），保留項與問題 BK1～BK4 見 dev/work/DOC-BI.md；BI11 QUESTS 211 行 `kind: client` 改 `citizen`。
 - 2026-12-05（總指揮）：DOC-BI 完成（年齡用字 57 行改成明確成年；BI11 `client` → `citizen`）；BK1～BK4 審定。
+- 2026-12-05：IMP-24 完成（cpp-data；DRAW-5 後續，BH2、BH4、BH5、BH8、BH9）：LAYOUTS 四號塔 (7,6) 加 F9「垃圾滑道的投口」（原 F9、F10 → F10、F11，設施 11 個）、SITES 2 節跟著加；`test_area_data_ay7` 改成從 LAYOUTS 數 10 個區域；SITES 9.1／9.2 補落層、11 表三處入口寫設施名、4.3 加「不畫版面」、DISTRICTS 1.3 地下層六列加「圖在 LAYOUTS 第 42 節」；SITES 11.1 補貓道迷宮（`grade: 2`）、雨季的排水道（`grade: 3`）、垃圾滑道（抄引擎 `grade: 1`）三張表；`maps.py` 讀 `days: N`（貓道迷宮 `days: 28`）；單元測試 237 個全過，切片 A `special_map` 132 份 0 錯、unresolved 96→95；問題 BJ1～BJ5 見 [IMP-24](../../dev/work/IMP-24.md)（排水道的 `T`「伊萊莎的貓」QUESTS 沒指定觸發點，不是任務點）。
+- 2026-12-05（總指揮）：IMP-24 完成（四號塔投口、十處任務區域資料、地下層寫回）；BJ1 伊萊莎的貓改指排水道第 4 層；BJ4 LAYOUTS 過時文字已改。

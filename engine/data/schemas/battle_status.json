@@ -320,6 +320,43 @@
         "label": "記號",
         "help": "給條件讀的字：技能的 status_kind、unstatus 的 kinds 寫 tag:<字>；免疫寫 immune:tag:<字>。不能和狀態的種類（control、dot……）同名，不能重複。"
       }
+    },
+    "on_turn_start": {
+      "$ref": "cpp:effects",
+      "minItems": 1,
+      "x-cpp": {
+        "label": "回合開始時的效果",
+        "help": "帶著的人每個自己的回合開始時做一次（數字的 turn_start 發作完之後；失去回合也做）：做的人是給的人（不在了就是帶著的人），沒寫 who 落在帶著的人身上（M7-DD2）。",
+        "dialect": "battle"
+      }
+    },
+    "on_attacked": {
+      "$ref": "cpp:effects",
+      "minItems": 1,
+      "x-cpp": {
+        "label": "被攻擊時的效果",
+        "help": "帶著的人被敵人攻擊、擲命中之前做一次：做的人是帶著的人，who: attacker 是打他的人。反應的攻擊、狀態做出來的攻擊不再觸發（M7-DD2）。",
+        "dialect": "battle"
+      }
+    },
+    "on_hit_taken": {
+      "$ref": "cpp:effects",
+      "minItems": 1,
+      "x-cpp": {
+        "label": "被打到之後的效果",
+        "help": "帶著的人被敵人打到、生命或感載真的扣了之後做一次：做的人是帶著的人，who: attacker 是打他的人。擋光、機體吃下、持續傷害不算（M7-DD2）。",
+        "dialect": "battle"
+      }
+    },
+    "charges": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "每層發動幾次",
+        "help": "每一層觸發幾次（回合開始、被攻擊、被打到任何一個發動都算一次）就用掉一層；最後一層用掉算自然到期（做 on_end）。要和 on_turn_start、on_attacked、on_hit_taken 其中一個一起寫（M7-DD2）。",
+        "readonly": true
+      }
     }
   },
   "required": [
@@ -536,6 +573,51 @@
       "until": "own_turn_start",
       "turns": 2,
       "kind": "debuff"
+    },
+    {
+      "id": "riposte",
+      "name": "反擊架式",
+      "desc": "架好了反擊：下一次被敵人攻擊時，先朝他打一下。",
+      "until": "own_turn_start",
+      "turns": 1,
+      "kind": "buff",
+      "on_attacked": [
+        {
+          "op": "attack",
+          "who": "attacker"
+        }
+      ],
+      "charges": 1
+    },
+    {
+      "id": "thorns",
+      "name": "荊棘",
+      "desc": "渾身是刺：被敵人打到時，打他的人受 2 點傷害。最多疊 3 層，每層擋三次。",
+      "until": "battle_end",
+      "kind": "buff",
+      "stacks_max": 3,
+      "on_hit_taken": [
+        {
+          "op": "damage",
+          "who": "attacker",
+          "amount": 2
+        }
+      ],
+      "charges": 3
+    },
+    {
+      "id": "mending",
+      "name": "持續回復",
+      "desc": "每個自己的回合開始時回復 1d4＋給的人的樹階的生命值，持續三回合。",
+      "until": "own_turn_start",
+      "turns": 3,
+      "kind": "buff",
+      "on_turn_start": [
+        {
+          "op": "heal",
+          "amount": "1d4+tier"
+        }
+      ]
     }
   ]
 }
