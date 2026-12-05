@@ -483,6 +483,7 @@
 | `admin`、`weapon_ram` | 管理行動幾次、再加上手上武器構裝的 RAM（只有內海那一組） |
 | `cash`、`favor` | 現金（數字或公式，例 `grade*500`；不准擲骰）、人情 `small`、`mid`、`big` |
 | `per_turn`、`per_fight`、`per_commission` | 每回合、每場、每件委託幾次；`group` 是同一組合算 `per_turn` |
+| `cooldown` | 冷卻：1～9 的整數，用過之後他自己的回合結束幾次才能再用（在自己的回合裡用的，那一回合的結束不算；失去回合也算一次；只在這一場）。`use.opinion`、`prep`、`daily` 不收（M7-DD5、dev/adr/0046 第一節） |
 | `first_round`、`not_first_round` | 只在第一回合、第一回合以外 |
 | `slot` | 預備與日常花幾個時段 |
 | `edit`、`per_war`、`either` | 輿論戰的編輯點、每場幾次（只有 `use.opinion`） |
@@ -493,8 +494,8 @@
 | 鍵 | 內容 |
 |---|---|
 | `target` | `enemy`、`ally`、`self`、`ally_or_self`、`near`（自己或相鄰的隊友）、`downed_near`（相鄰倒下的隊友）、`pinned_near`（相鄰被釘住的隊友）、`ally_slot`、`enemy_slot`、`foe_slot`、`any_slot`（任何一方的一格）、`own_overlay`、`foe_overlay`、`foe_any`（敵方的人或敵方沒被擊落的一台）、`none`。兩欄可以選不同種類的目標：行動照這一場的戰場回答（dev/adr/0031 第一節） |
-| `needs` | 目標要符合的（目標是人的才能寫）：`bridged`、`cyber`、`status`、`rank`、`no_rank`、`wounded`、`afterglow`、`tag`、`no_tag`、`persona`、`cache_tag`、`implant_off`、`any`（兩組以上，成立一組就算）；`foe_any` 的 needs 只看人 |
-| `when` | 做的人要符合的：`wield`、`mag_min`、`hull`、`hull_idle`、`stance`、`slot`、`node_taken`、`wounded`、`sync_min`、`sync_max`、`flow_min`、`pop_min` |
+| `needs` | 目標要符合的（目標是人的才能寫）：`bridged`、`cyber`、`status`、`rank`、`no_rank`、`wounded`、`afterglow`、`tag`、`no_tag`、`persona`、`cache_tag`、`implant_off`、`hp_max_pct`、`hp_min_pct`、`load_max_pct`、`load_min_pct`（0～100 的整數：生命或感載在上限的 X% 以下、以上）、`status_kind`（帶著任何一種某類的戰鬥狀態，見下面的 M7-DD5）、`any`（兩組以上，成立一組就算）；`foe_any` 的 needs 只看人 |
+| `when` | 做的人要符合的：`wield`、`mag_min`、`hull`、`hull_idle`、`stance`、`slot`、`node_taken`、`wounded`、`sync_min`、`sync_max`、`flow_min`、`pop_min`、`hp_max_pct`、`hp_min_pct`、`load_max_pct`、`load_min_pct`（看自己） |
 | `range` | `[近, 遠]` |
 | `attack` | 用武器打一次：`aimed`、`hit`、`spend`、`min_mag`、`dice`、`suppress`、`at`、`free_mag`、`any_weapon`、`each_weapon`、`cover_double` |
 | `do` | 效果的清單 `[{ op, who?, if?, … }]`；`op` 是戰鬥效果的登錄表，每一種的欄位表在 `engine/data/schemas/params/battle` |
@@ -511,13 +512,14 @@
 | `lure`、`masked`、`command`、`remote_call`、`flow`、`flow_bonus`、`link`、`song`、`on_link_overload`、`link_full`、`link_gear` | 只有內海欄 |
 | `pending`、`text` | 還沒做成機制的欄 |
 
-內海欄另外擋掉現實才有意義的鍵：`call`、`give_ap`、`tease`、`mask`、`ransom`、`out`、`out_mods`、彈匣的 `attack` 鍵、義體與快取格的 `needs`、彈匣與控制節點的 `when`（format.ts 的 `NET_BLOCKED_*`）。
+內海欄另外擋掉現實才有意義的鍵：`call`、`give_ap`、`tease`、`mask`、`ransom`、`out`、`out_mods`、彈匣的 `attack` 鍵、義體與快取格的 `needs`、彈匣與控制節點的 `when`、生命的比例（`needs` 與 `when` 的 `hp_*_pct`、`other_hp_*_pct`；內海沒有生命）（format.ts 的 `NET_BLOCKED_*`）。
 
 **修正（`mods[]`）**：`{ kind, value | to, tags?, tags_any?, min?, who?, when?, per_fight?, per_turn?, vs_source?, armor_cap? }`
 
-- `kind`：核心的修正（`engine/src/core/battle/rules.ts` 的 `MOD_KINDS`：`hit`、`hit_against`、`evade`、`dice`、`damage`、`pierce`、`armor`、`crit_margin`、`save`、`initiative`、`ap_regen`、`ram_regen`、`load_dealt_pct`、`load_taken_pct`、`hp_dealt_pct`、`hp_taken_pct`、`action_ap`、`action_ram`、`cover_level`、`trace_hack`……）與功能的修正（`instinct_points`、`instinct_cap`、`instinct_free`、`call_uses`、`call_hit`、`aim_all`、`no_wound`、`damage_roll`、`give_ap_cap`、`tease_hit`、`tease_bonus`、`use_extra`、`remote_uses`、`no_flash`、`ram_free`、`no_pin`、`link_relief`、`turn_extra`、`cash_pct`）。
+- `kind`：核心的修正（`engine/src/core/battle/rules.ts` 的 `MOD_KINDS`：`hit`、`hit_against`、`evade`、`dice`、`damage`、`pierce`、`armor`、`crit_margin`、`save`、`initiative`、`ap_regen`、`ram_regen`、`load_dealt_pct`、`load_taken_pct`、`hp_dealt_pct`、`hp_taken_pct`、`action_ap`、`action_ram`、`cover_level`、`trace_hack`……）與功能的修正（`instinct_points`、`instinct_cap`、`instinct_free`、`call_uses`、`call_hit`、`aim_all`、`no_wound`、`damage_roll`、`give_ap_cap`、`tease_hit`、`tease_bonus`、`use_extra`、`remote_uses`、`no_flash`、`ram_free`、`no_pin`、`link_relief`、`turn_extra`、`cash_pct`、`cooldown_cut`）。
 - `value`：數字、公式（不准擲骰；`damage_roll`、`tease_bonus` 可以），或 `{ by_tier: [五個數字] }`。`to` 只有 `crit_margin`、`action_ap` 用。
-- `who`：`self`、`adjacent`、`allies`、`behind`、`linked`。`when`：上面的 `when` 再加 `first_round`、`in_cover`、`other_exposed`、`other_cyber`、`other_status`、`other_contract`、`target_near`、`first_attack`、`not_spotted`。
+- `who`：`self`、`adjacent`、`allies`、`behind`、`linked`。`when`：上面的 `when` 再加 `first_round`、`in_cover`、`other_exposed`、`other_cyber`、`other_status`、`other_contract`、`target_near`、`first_attack`、`not_spotted`，與看對手的 `other_hp_max_pct`、`other_hp_min_pct`、`other_load_max_pct`、`other_load_min_pct`、`other_status_kind`（M7-DD5；`ai.when` 也收；沒有對手時不成立）。
+- `cooldown_cut`：縮短冷卻，`tags` 寫技能的 id；用的那一刻算，冷卻 − 合計，最少 0（0 就是這一次不進冷卻）。
 - `per_fight`、`per_turn`：`action_ap`、`action_ram`、`ram_free` 在行動做完時記一次；`hit` 在攻擊做完時記一次（獵眼：每場第一次瞄準過的攻擊 +1）。
 - `cash_pct`：花錢的百分比，`tags` 寫技能的 id（黑市門路：代理 −20）。`trace_hack`：每次快駭的追蹤度加減，最少 0（靜默 −1）。
 - `hp_dealt_pct`、`hp_taken_pct`（M7-DD3）：造成、受到的生命傷害 ±%。同一個人、同一個方向的合計（狀態、技能、被動、武器的 `fx.hp_dealt_pct`）夾在戰場的 `numbers.hpPct`（預設 −50～+100），兩邊相乘；±10% 是一格（COMBAT_SYSTEM 第 4 節、CORE_RULES 7.4 節）。
@@ -553,6 +555,13 @@
 **M7-engine-followups-3 加的效果**（dev/adr/0033 第二節）：
 
 - 效果 `layers_max { amount, min? }`：落點那個人這一場能承受的餘韻層數加減 `amount`（可以寫骰式），不低於 `min`（預設 0）；疊著的餘韻超過新上限就夾下來。沒有感載或已經退出的人不動。傾城的「承受層數 −1」寫成 `branch`（`who: foes_bridged`、`needs: { bridged: true }`）裡快感傷害之後接 `{ op: 'layers_max', amount: -1, if: 'overloaded' }`：每個有橋接的敵人各自算，這一下打到過載的那一個才少一層（`damage` 的感載類傷害打到過載時記 `overloaded`）。
+
+
+**M7-DD5 加的**（dev/adr/0046）：
+
+- **狀態的選擇子**（核心 `engine/src/core/battle/rules.ts`）：`control`、`debuff`、`buff`、`wound`、`mark`（`battle_status.kind` 的五種，`BATTLE_STATUS_KINDS`），加上推導的 `dot`（持續傷害：`turn_start` 扣生命、`hp_dice` 擲骰扣生命或加感載的狀態，資料不必標）。`needs.status_kind`、`when.other_status_kind`、效果 `unstatus { kinds }` 都收這六個字，字串或陣列（任何一類）。只看戰鬥狀態；技能的 buff、內海快駭的持續型不算。DD1 的 `tags` 做好之後 `tags` 裡的字也收。
+- 效果 `order { to: 'last' }`：落點那個人延後到這一輪最後（這一輪已經動過或正在動的，下一輪排最後）；那一輪結束時放回原來的位置。`with`（對調）與 `to` 只寫一個；`act_next` 只和 `with` 一起。戰鬥狀態多一個欄位 `delayed: [{ unit, round, prev? }]`（沒有人延後時沒有）。
+- 效果 `unstatus { kinds: ['dot'], count? }`：解除持續傷害（`count` 預設 1）。
 
 ```json
 {
