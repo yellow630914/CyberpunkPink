@@ -1769,7 +1769,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 陪她一行一行核對（交涉 10）：成功，她核到第三十行時停下來，說剩下的她想一次算清，親密度 +5，`bq_shentang_audit`。
    - 說這些帳不用算（定力 10）：成功，她盯著那張紙很久，說「你不算，我會睡不著」，親密度 +3，`bq_shentang_audit`。
    - 完成：`bq_shentang_1`。沒有成人場景。
-2. **長袍**｜at `block` 冠冕區（她的套房）｜條件：`bq_shentang_1`、夜｜kind `choice`。沈棠換下月白色的套裝，穿上一件薄得透光的月白色長袍，頭髮上的白玉簪取下來放在桌上。她把三把槍留在另一個房間，對小滿說「今晚休息」。她說她想用一個最簡單的方式把剩下的帳算完：由主角開價，她付。
+2. **長袍**｜at `block` 冠冕區（她的套房）｜條件：`bq_shentang_1`、夜｜kind `choice`。沈棠換下月白色的套裝，穿上一件薄得透光的月白色長袍，頭髮上的白玉梳取下來放在桌上。她把三把槍留在另一個房間，對小滿說「今晚休息」。她說她想用一個最簡單的方式把剩下的帳算完：由主角開價，她付。
    - 說出你要她今晚做的事，一顆一顆解開她長袍的盤扣，讓她用這一晚抵帳（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,shentang]]、`start_position`=面對面（主角是 A，她坐在套房落地窗前的椅子上，長袍的盤扣由主角一顆一顆解開）。結果：親密度 +6，`bq_shentang_price`。
    - 反過來讓她說出她要的，坐到你的膝上和你做愛（交涉 10）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=膝上（沈棠是 A，她說「這一筆我欠你」）。結果：親密度 +6，`bq_shentang_price`。
    - 把紙收起來，說今晚不算帳（定力 10）：不進場景，她把長袍的帶子重新繫上，說「那我記到明天」，親密度 +3，`bq_shentang_price`。
@@ -1784,7 +1784,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 **結局**（互斥）
 
 - **清零**（`bq_shentang_end_zero`）：帳燒掉了。`npc_desc`：`personality` append：「她和主角見面時不再提人情，只問今天累不累，三把槍的茶會多倒一杯。」
-- **空白的一行**（`bq_shentang_end_blank`）：她留了一筆不算的帳。`npc_desc`：`outfit` append：「她的白玉簪旁多了一支新的玉簪，簪尾刻著一個很小的字，那是主角名字的第一個字。」
+- **空白的一行**（`bq_shentang_end_blank`）：她留了一筆不算的帳。`npc_desc`：`outfit` append：「她的白玉梳旁多了一把新的玉梳，梳背刻著一個很小的字，那是主角名字的第一個字。」
 
 **解鎖的日子**（`bq_shentang_life_on`；列都不標 `intimate`）
 
