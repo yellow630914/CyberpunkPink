@@ -24,9 +24,9 @@
 // AI（M7-ai-wiring-a；ai.ts）：event.open 宣告散文槽 event_open（setup.ai_open === false 的不宣告）。
 // 這一張刻意不收的（見完成回報）：adult_soft、deadline（契約指令與鉤子）。
 
-import type { Actor, ActivityDef, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
+import type { Actor, ActivityDef, AssistPick, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, Grade, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat, VersionId } from '../../core'
 import {
-  ASSIST_BONUS, ASSIST_MIN_SKILL, ATTR_IDS, ActionBlocked, REPORT_SELF, DEGREE_NAME, checkParts, clone, computeDegree, contentAllowed, dcFor, deriveRng, effectCtx, endActivity, fillPlaceholders, isRecord, joinSentences, pickVersion,
+  ATTR_IDS, assistFrom, ActionBlocked, REPORT_SELF, DEGREE_NAME, checkParts, clone, computeDegree, contentAllowed, dcFor, deriveRng, effectCtx, endActivity, fillPlaceholders, isRecord, joinSentences, pickVersion,
   rollCheck, tagsAllowed, attachActivityEnd, areaGrade, isSafeInt,
 } from '../../core'
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
@@ -36,7 +36,7 @@ import type { EventEntry, ScopeEntry } from './model'
 import { requiresOk, versionsOpen } from './model'
 import { withRoleAttrs } from './roles'
 import { DIRECTOR_OPS } from './seed'
-import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
+import { dropIdleSeams, fillNames, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import { readTokens, settleTokens, tokenNames } from './tokens'
 import { ON_WIN_KEY } from './win'
 import { EVENT_OPEN_SLOT } from './ai'
@@ -185,6 +185,16 @@ function idsOf(k: Pick<Kernel, 'hooks'>, state: GameState, open: OpenEvent): Rec
   return withRoleAttrs(k, state, { ...(open.tokens ?? {}), ...open.cast, [PC_ROLE]: state.pc ?? 'pc' })
 }
 
+/**
+ * 代號 → 給句子用的名字（換代號用的表 ids 的每一個鍵都有）：觸發點的代號照 tokenNames（勢力名、區名……）、屬性代號（a.faction、a.quest）照 tokenNames、
+ * 登場角色與 $pc 用角色的名字（同名時登場角色優先）。選項的結算（效果、feed、later 的句子）與 eventView（正文、選項的字；M7-tuning-engine Q1）共用。
+ */
+function namesOf(k: Pick<Kernel, 'content'>, state: GameState, open: OpenEvent, ids: Record<string, string>): Record<string, string> {
+  const cast: Record<string, string> = { ...open.cast, [PC_ROLE]: state.pc ?? 'pc' }
+  const attrs = Object.fromEntries(Object.entries(ids).filter(([key]) => key.includes('.')))
+  return { ...tokenNames(k, open.tokens ?? {}, state), ...tokenNames(k, attrs), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
+}
+
 /** 這個選項現在：看不看得到，看得到的話選不選得了、不能選的原因。 */
 function availability(k: Kernel, state: GameState, o: OptionDef, ids: Record<string, string>): { visible: boolean; reason: string | null } {
   if (needOk(k, state, o.need, ids)) return { visible: true, reason: null }
@@ -224,7 +234,7 @@ export function checkTags(loaded: Pick<Loaded, 'entry' | 'open'>): string[] {
 
 /**
  * 這一次檢定誰擲、難度多少：範圍的 roller 是 pc 就主角擲；best 是隊上這一項最好的人擲（一樣好的照隊伍的順序），
- * 另一位有同一項 2 級以上時協力 +2。DC ＝ 難度的階梯（或寫的數字）＋存檔規則的難度偏移＋範圍的 dc_plus。
+ * 另一位有同一項 2 級以上時協力 +2（挑加值最高的一位：assist_vs.<擲的人> 另加）。DC ＝ 難度的階梯（或寫的數字）＋存檔規則的難度偏移＋範圍的 dc_plus。
  */
 function planCheck(k: Kernel, state: GameState, loaded: Loaded, spec: CheckSpec): Plan {
   const attr = attrOf(k, spec)
@@ -232,7 +242,7 @@ function planCheck(k: Kernel, state: GameState, loaded: Loaded, spec: CheckSpec)
   const total = (actor: string): number => checkParts(k.stats, state, actor, { attr, skill: spec.skill, tags }).reduce((s, p) => s + p.value, 0)
   const pc = state.pc ?? 'pc'
   let roller = pc
-  let assist = false
+  let help: AssistPick | null = null
   if (loaded.scope?.roller === 'best') {
     const team = state.party.filter((id) => state.actors[id])
     let best = -Infinity
@@ -240,10 +250,12 @@ function planCheck(k: Kernel, state: GameState, loaded: Loaded, spec: CheckSpec)
       const t = total(id)
       if (t > best) { best = t; roller = id }
     }
-    assist = team.some((id) => id !== roller && (state.actors[id]!.skills[spec.skill] ?? 0) >= ASSIST_MIN_SKILL)
+    // 協力挑加值最高的一位（一般 +2；assist_vs.<擲的人> 再加，調校「忠犬」；M7-tuning-engine E5；core/rules/vs.ts）
+    help = assistFrom(k.stats, state, roller, team, spec.skill)
   }
+  const assist = help !== null
   const dc = dcFor(spec.dc, state.rules) + (loaded.scope?.dc_plus ?? 0)
-  return { check: spec, attr, dc, roller, assist, situation: assist ? [{ label: '協力', value: ASSIST_BONUS, source: 'situation' }] : [], tags }
+  return { check: spec, attr, dc, roller, assist, situation: help ? [{ label: '協力', value: help.value, source: 'situation' }] : [], tags }
 }
 
 /** 成功率（%）：骰面 1～20 各算一次，成功或大成功的比例（自然 1 與自然 20 照核心的規則）。 */
@@ -309,11 +321,13 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
   const l = load(k, state)
   const options: OptionView[] = []
   const ids = idsOf(k, state, l.open)
+  // 正文、選項的字、鎖著的原因裡的代號換成名字（M7-tuning-engine Q1：AI 關著時畫面看到的就是這份）
+  const names = namesOf(k, state, l.open, ids)
   for (const o of l.stage.options) {
     const a = availability(k, state, o, ids)
     if (!a.visible) continue
     const spec = o.check !== undefined ? normalCheck(o.check) : null
-    const view: OptionView = { id: o.id, text: o.text, locked: a.reason, ends: willEnd(l, o), scene: o.adult_scene !== undefined }
+    const view: OptionView = { id: o.id, text: fillNames(o.text, names), locked: a.reason === null ? null : fillNames(a.reason, names), ends: willEnd(l, o), scene: o.adult_scene !== undefined }
     if (spec) {
       const plan = planCheck(k, state, l, spec)
       view.check = {
@@ -325,7 +339,7 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
     options.push(view)
   }
   const stageText = l.stage.text ?? ''
-  const text = l.open.stage === 0 ? [l.body.text, stageText].filter((t) => t.length > 0).join('\n') : stageText || l.body.text
+  const text = fillNames(l.open.stage === 0 ? [l.body.text, stageText].filter((t) => t.length > 0).join('\n') : stageText || l.body.text, names)
   return {
     id: l.open.id, event: l.open.event, version: l.body.version, text, stage: { index: l.open.stage, count: l.body.stages.length },
     cast: Object.entries(l.open.cast).map(([role, actor]) => ({ role, actor, name: state.actors[actor]?.name ?? actor })),
@@ -747,10 +761,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
 
   // 結果：登場角色的代號換成 id，指示拆出來，效果交給 k.effects 結算
   // 觸發點帶來的代號（$faction 等，見 tokens.ts）一起換；登場角色同名時角色優先。換不到的效果整筆略過、戰鬥的敵人退成沒有勢力
-  const tokens = l.open.tokens ?? {}
-  const cast: Record<string, string> = { ...l.open.cast, [PC_ROLE]: state.pc ?? 'pc' }
-  const attrs = Object.fromEntries(Object.entries(ids).filter(([key]) => key.includes('.')))
-  const names: Record<string, string> = { ...tokenNames(k, tokens, state), ...tokenNames(k, attrs), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
+  const names = namesOf(k, state, l.open, ids)
   // feed、later 繼承事件的內容標籤（結果裡直接寫的、選項寫的、事件本身寫的都一樣）
   const eventTags = Array.isArray(l.entry.tags) ? l.entry.tags : undefined
   const prep = (e: Record<string, unknown>): Record<string, unknown> => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids))
@@ -770,7 +781,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   for (const sk of gated.skipped) lines.push(sk.line)
 
   const who = roller ?? state.pc
-  const timeline: TimelineBeat[] = [{ layer: 'meat', ...(who ? { actor: who } : {}), text: o.text, tag: 'event.choose', data: { event: l.open.event, option: o.id, stage: l.open.stage } }]
+  const timeline: TimelineBeat[] = [{ layer: 'meat', ...(who ? { actor: who } : {}), text: fillNames(o.text, names), tag: 'event.choose', data: { event: l.open.event, option: o.id, stage: l.open.stage } }]
   if (roll) timeline.push({ layer: 'meat', ...(roller ? { actor: roller } : {}), text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'event.roll', data: { event: l.open.event, option: o.id, degree: roll.degree } })
   for (const sk of gated.skipped) timeline.push({ layer: 'meat', text: sk.line, tag: 'event.chain_skip', data: { event: l.open.event, chain: sk.event, reason: sk.reason } })
   const summary = `${o.text}${roll ? `（${DEGREE_NAME[roll.degree]}）` : ''}`

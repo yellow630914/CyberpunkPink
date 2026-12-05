@@ -17,7 +17,7 @@ import {
 } from './model'
 import { poolEvents } from './pool'
 import { SAVE_OP, UNSEED_OP } from './seed'
-import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
+import { dropIdleSeams, fillNames, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import type { Tokens } from './tokens'
 import { settleTokens, tokenNames, tokensOf } from './tokens'
 import { isDirective, substitute } from './body'
@@ -297,7 +297,8 @@ function noticeDraft(run: Run, c: Candidate): ReportDraft | null {
   k.changes.applyAll(sim, res.changes)
   const grown = (directorOf(sim).seeded ?? []).filter((x) => !(run.d.seeded ?? []).some((y) => y.id === x.id) && !run.unseeded.includes(x.id))
   if (grown.length > 0) run.d.seeded = [...(run.d.seeded ?? []), ...grown]
-  const text = e.text ?? e.id
+  // 通知的字裡的代號換成名字（M7-tuning-engine Q1，和 eventView 同一套）
+  const text = e.text !== undefined ? fillNames(e.text, names) : e.id
   return {
     kind: 'event', action: 'event.notice', location: clone(state.location), party: [],
     timeline: [{ layer: 'meat', text, tag: 'event.notice', data: { event: e.id, scope: c.scope.id, trigger: c.trigger } }],

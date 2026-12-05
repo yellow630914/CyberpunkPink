@@ -83,7 +83,7 @@
 
 **選項**：拔線 (a) `out.before` 的 out 多 `as`，核心照它退出；(b) 新的效果 `net.jack_out` 在 out.before 之後補做。
 
-**決定**：(a)。`OUT_AS_ALLOWED = ['jacked_out']`，`prevent` 優先；沒擋下又有 `as` 就照那一種退出、記一拍。反應 out_before 的 `react.jack_out`（只在內海的 down、burnout，還沒有人改過時）。不會被扣線：效果 `net.untether`（記 `ext.net.no_tether`）或修正 `no_tether`。破損：netcombat 的 `breakOne` 問被破損的人的 `wound_grade`（標籤 net_break），小於 0 一律算輕的。
+**決定**：(a)。`OUT_AS_ALLOWED = ['jacked_out']`，`prevent` 優先；沒擋下又有 `as` 就照那一種退出、記一拍。反應 out_before 的 `react.jack_out`（只在內海的 down、burnout，還沒有人改過時）。不會被扣線：效果 `net.untether`（記 `ext.net.no_tether`）或修正 `no_tether`。不會被釘住：`net.untether { pin: true }` 另記 `ext.net.no_pin`，netcombat 的 `pinBlocks` 多一條（行動灰掉、AI 不挑、`net.pin` 不做）；不另做修正，只有備份一個技能用。破損：netcombat 的 `breakOne` 問被破損的人的 `wound_grade`（標籤 net_break），小於 0 一律算輕的。
 
 **後果**：拔線的人照拔線的規則結算（不算倒下）；扣線看的是戰敗那一刻的 `tethered`，拔線離開的人本來就不扣。
 

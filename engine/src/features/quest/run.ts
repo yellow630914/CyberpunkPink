@@ -13,9 +13,9 @@
 //   quest.end   一拍 tag 'quest.end'，data { quest, ending }
 // 不 import 別的 L6：用效果 xp、feed、later、dress 與活動 battle、opinion、commission、scene 都先問「有沒有人登記」。
 
-import type { ActivityEndReturn, AttrId, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
+import type { ActivityEndReturn, AssistPick, AttrId, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
-  ASSIST_BONUS, ASSIST_MIN_SKILL, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
+  ActionBlocked, assistFrom, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
 } from '../../core'
 import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold } from './convert'
 import type { Outcome } from './convert'
@@ -373,7 +373,7 @@ interface Plan { spec: CheckSpec; dc: number; roller: string; assist: boolean; s
 
 /**
  * 這一次檢定誰擲、難度多少（W23；照事件：director 的 planCheck 同一套，不 import）：
- * 主角身上的事由主角擲；點或選項寫了 allies 時，由隊上這一項最好的人擲（一樣好的照隊伍的順序），另一位有同一項 2 級以上時協力 +2。
+ * 主角身上的事由主角擲；點或選項寫了 allies 時，由隊上這一項最好的人擲（一樣好的照隊伍的順序），另一位有同一項 2 級以上時協力 +2（挑加值最高的一位：assist_vs.<擲的人> 另加）。
  * DC ＝ dc_if 由上而下第一個成立的（沒有就是 dc）加存檔規則的難度偏移。
  */
 function planCheck(k: Kernel, state: GameState, entry: QuestEntry, spec: CheckSpec, team: boolean): Plan {
@@ -381,7 +381,7 @@ function planCheck(k: Kernel, state: GameState, entry: QuestEntry, spec: CheckSp
   const total = (actor: string): number => checkParts(k.stats, state, actor, { attr: spec.attr, skill: spec.skill, tags }).reduce((s, p) => s + p.value, 0)
   const pc = state.pc ?? 'pc'
   let roller = pc
-  let assist = false
+  let help: AssistPick | null = null
   if (team) {
     const members = state.party.filter((id) => state.actors[id])
     let best = -Infinity
@@ -389,10 +389,12 @@ function planCheck(k: Kernel, state: GameState, entry: QuestEntry, spec: CheckSp
       const t = total(id)
       if (t > best) { best = t; roller = id }
     }
-    assist = members.some((id) => id !== roller && (state.actors[id]!.skills[spec.skill] ?? 0) >= ASSIST_MIN_SKILL)
+    // 協力挑加值最高的一位（一般 +2；assist_vs.<擲的人> 再加，調校「忠犬」；M7-tuning-engine E5；core/rules/vs.ts）
+    help = assistFrom(k.stats, state, roller, members, spec.skill)
   }
+  const assist = help !== null
   const hit = spec.dc_if.find((d) => requiresHold(k, state, d.requires))
-  return { spec, dc: dcFor(hit ? hit.dc : spec.dc, state.rules), roller, assist, situation: assist ? [{ label: '協力', value: ASSIST_BONUS, source: 'situation' }] : [], tags }
+  return { spec, dc: dcFor(hit ? hit.dc : spec.dc, state.rules), roller, assist, situation: help ? [{ label: '協力', value: help.value, source: 'situation' }] : [], tags }
 }
 
 function chanceOf(k: Kernel, state: GameState, p: Plan): number {

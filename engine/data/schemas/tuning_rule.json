@@ -208,7 +208,11 @@
         "sink_up": 1,
         "minutes": 120
       },
-      "hp_to_load_pct": 20
+      "hp_to_load_pct": 20,
+      "swap": {
+        "price": 450,
+        "minutes": 120
+      }
     }
   ]
 }

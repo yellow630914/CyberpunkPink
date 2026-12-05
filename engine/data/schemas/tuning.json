@@ -263,6 +263,12 @@
             ]
           },
           "amount": 2
+        },
+        {
+          "check": {
+            "vs": "$target"
+          },
+          "amount": 1
         }
       ],
       "requires": {
@@ -286,7 +292,18 @@
         "sensitivity": {
           "mouth": 2
         }
-      }
+      },
+      "target": "person",
+      "cons": [
+        {
+          "check": {
+            "skills": [
+              "composure"
+            ]
+          },
+          "amount": -1
+        }
+      ]
     }
   ]
 }

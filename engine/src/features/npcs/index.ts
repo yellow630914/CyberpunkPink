@@ -543,6 +543,26 @@ function castGen(k: Kernel, state: GameState, event: string, role: string, spec:
 
 // ---- 功能 ----
 
+/**
+ * 這個人的任務線（M7-small-3；dev/work/M7-engine-I.md GI-3）：內容 quest 裡起點是他的那一條——
+ * 流竄 AI 的線（start.kind 'rogue'，start.rogue 是 ai_<x>；他是 npc_<x>，DATA 1.1 節）排前面，再來是 NPC 的線（start.kind 'npc'，start.npc 是他）；
+ * 同一類照 id 排序取第一條。沒有載入 quest、或沒有對得上的是 undefined。只讀內容，不 import quest。
+ */
+export function questOfNpc(k: Pick<Kernel, 'content'>, actor: string): string | undefined {
+  if (!k.content.hasKind('quest')) return undefined
+  const ai = actor.startsWith('npc_') ? `ai_${actor.slice('npc_'.length)}` : null
+  const rank = (q: { start?: unknown }): number => {
+    const st = isRecord(q.start) ? q.start : null
+    if (!st) return -1
+    if (st.kind === 'rogue' && ai !== null && st.rogue === ai) return 0
+    if (st.kind === 'npc' && st.npc === actor) return 1
+    return -1
+  }
+  const hits = k.content.list<{ id: string; start?: unknown }>('quest').map((q) => ({ id: q.id, r: rank(q) })).filter((x) => x.r >= 0)
+  hits.sort((a, b) => a.r - b.r || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return hits[0]?.id
+}
+
 export const npcsFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
@@ -713,10 +733,14 @@ export const npcsFeature: Feature = {
       if (isRecord(spec.known)) return castKnown(k, state, event, role, spec.known)
       if (isRecord(spec.gen)) return castGen(k, state, event, role, spec.gen)
     })
-    // ---- 登場角色的屬性（M7-engine-I BP8；掛點由 director 宣告）：事件的 $a.faction 是他的勢力（固定與生成的都照 npcOf）；不是 NPC、沒有勢力不答 ----
+    // ---- 登場角色的屬性（M7-engine-I BP8；掛點由 director 宣告）：事件的 $a.faction 是他的勢力（固定與生成的都照 npcOf）；
+    //      $a.quest 是他的任務線（M7-small-3；GI-3：questOfNpc）。不是 NPC 不答；兩項都沒有不答 ----
     k.hooks.on('director.role', OWNER, ({ state, actor }) => {
-      const f = npcOf(k, state, actor)?.faction
-      return isText(f) ? { faction: f } : undefined
+      const n = npcOf(k, state, actor)
+      if (!n) return undefined
+      const quest = questOfNpc(k, actor)
+      const out = { ...(isText(n.faction) ? { faction: n.faction } : {}), ...(quest ? { quest } : {}) }
+      return Object.keys(out).length > 0 ? out : undefined
     })
     // ---- 契約的個人持約人是哪個勢力（M7-engine-I GH-2；掛點由 contract 宣告）：固定與生成的人都照 npcOf 的 faction；沒有勢力不答 ----
     k.hooks.on('contract.npc_faction', OWNER, ({ state, npc }) => {

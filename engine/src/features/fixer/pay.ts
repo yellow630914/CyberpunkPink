@@ -255,6 +255,11 @@ function releaseChanges(state: GameState, entries: readonly AuxEntry[]): Change[
   return out
 }
 
+/** 等著結算的事帶的評價明細與雇主不滿，原樣寫進結算記錄（M7-tuning-engine Q2；做完與失敗都寫，沒有的不寫）。 */
+const ratingNotes = (pend: PendingEnd): Pick<PayoutRecord, 'rating_parts' | 'client_upset'> => ({
+  ...(pend.rating_parts ? { rating_parts: { ...pend.rating_parts } } : {}), ...(pend.client_upset ? { client_upset: true as const } : {}),
+})
+
 /**
  * 副本交回來（activity.end 記下了 pending）之後的入帳（報告 fixer.payout）。
  * done：報酬照付法入帳、抽成與出場費與分紅、信譽（看委託與主角的級，rep.ts）、一起去的人親密度 +2、錢照說好的付了的人忠誠 +2、請來的人放掉。
@@ -276,7 +281,7 @@ export function payoutDraft(k: Kernel, state: GameState, pend: PendingEnd): Repo
     if (entries.some((e) => (e.cost.cash ?? 0) > 0)) lines.push('已經付出去的出場費不退。')
     changes.push(...releaseChanges(state, entries))
     const repOut = repOutcomeOf(k, state, rep.changes)
-    const record: PayoutRecord = { outcome: 'failed', rating: null, reward: 0, wallet: 'cash', gross: 0, cut: 0, pool: 0, pc_net: 0, debt: 0, ...(repOut ? { rep: repOut } : {}) }
+    const record: PayoutRecord = { outcome: 'failed', rating: null, reward: 0, wallet: 'cash', gross: 0, cut: 0, pool: 0, pc_net: 0, debt: 0, ...(repOut ? { rep: repOut } : {}), ...ratingNotes(pend) }
     changes.push({ op: 'fixer.settle', job: job.id, payout: record })
     return draft(state, 'fixer.payout', 'failed', `「${job.title}」失敗了，沒有報酬。`, changes, { narration: { results: lines } })
   }
@@ -325,7 +330,7 @@ export function payoutDraft(k: Kernel, state: GameState, pend: PendingEnd): Repo
   if (s.went.length > 0) lines.push(`一起去的人親密度 +${rules.trip_affinity}。`)
   changes.push(...releaseChanges(state, entries))
   const repOut = repOutcomeOf(k, state, rep.changes)
-  const record: PayoutRecord = { outcome: 'done', rating: s.rating, reward: s.reward, wallet: s.wallet, gross: s.gross, cut: s.cut, pool: s.pool, pc_net: s.pc_net, debt: s.debt, ...(repOut ? { rep: repOut } : {}), ...(extra.lines.length > 0 ? { extra: [...extra.lines] } : {}), ...(pend.opinion_reward ? { opinion_reward: { ...pend.opinion_reward } } : {}) }
+  const record: PayoutRecord = { outcome: 'done', rating: s.rating, reward: s.reward, wallet: s.wallet, gross: s.gross, cut: s.cut, pool: s.pool, pc_net: s.pc_net, debt: s.debt, ...(repOut ? { rep: repOut } : {}), ...(extra.lines.length > 0 ? { extra: [...extra.lines] } : {}), ...(pend.opinion_reward ? { opinion_reward: { ...pend.opinion_reward } } : {}), ...ratingNotes(pend) }
   changes.push({ op: 'fixer.settle', job: job.id, payout: record })
   return draft(state, 'fixer.payout', 'paid', `「${job.title}」入帳：你實拿 ${formatAmount(s.pc_net)} ${WALLET_NAME[s.wallet]}。`, changes, {
     timeline: [{ layer: 'meat', tag: 'fixer.payout', text: s.lines.join(' '), data: { split: clone(s) as unknown as Record<string, unknown> } }],

@@ -34,6 +34,8 @@ export function pinBlocks(slot: number, t: BattleUnit): string[] {
   const blocks: string[] = []
   if (!afterglowFull(t)) blocks.push(`餘韻要疊滿才釘得住（現在 ${t.layers}／${t.layersMax} 層）。`)
   if (slot !== 1 || t.slot !== 1) blocks.push('要在近身：雙方都站在第 1 格。')
+  // 這一場不會被釘住（效果 net.untether 的 pin；M7-skill-mech-a K6，備份）
+  if (isRecord(t.ext?.net) && t.ext.net.no_pin === true) blocks.push('他的意識有備份：這一場釘不住。')
   return blocks
 }
 

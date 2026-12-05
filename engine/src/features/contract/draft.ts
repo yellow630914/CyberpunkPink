@@ -1,7 +1,7 @@
 // L6 功能 contract 的報告骨架與檢定的小工具（play.ts、time.ts 共用）。
 
 import type { ActorId, Change, CheckRoll, GameState, Kernel, ReportDraft, RollPart, TimelineBeat } from '../../core'
-import { DEGREE_NAME, checkParts, clone, dcFor, makeCheck } from '../../core'
+import { DEGREE_NAME, DOCILITY_VS_PREFIX, checkParts, clone, dcFor, makeCheck, vsStat } from '../../core'
 import type { Contract } from './model'
 import { DOCILITY_STAT, contractRules, pcOf, sinkPenalty } from './model'
 
@@ -51,10 +51,11 @@ export const RESIST_SKILL = 'composure'
 /** 契約發起的抗拒帶 resist_contract，不帶 resist_control：沉溺 60 以上分段的「抗拒控制 −2」不套在契約指令上（使用者 2026-11-25；沉溺的懲罰只留 EVENTS 4.5 的 DC 加值）。其他「抗拒控制」的檢定（控制類快駭等）照舊帶 resist_control，sink 認得它 */
 export const RESIST_TAGS = ['resist_contract']
 
-/** 抗拒的 DC 與成功率：12 ＋ 4（管理級）＋ ⌊馴化有效值 ÷ 10⌋ ＋ 沉溺的懲罰 − 主僕關係（夥伴、戀人）。DC 另外加存檔難度的偏移。 */
+/** 抗拒的 DC 與成功率：12 ＋ 4（管理級）＋ ⌊（馴化有效值 ＋ 對持約人的 docility_vs）÷ 10⌋ ＋ 沉溺的懲罰 − 主僕關係（夥伴、戀人）。DC 另外加存檔難度的偏移。 */
 export function resistPlan(k: Kernel, state: GameState, actor: ActorId, c: Contract): ResistPlan {
   const r = contractRules(k).resist
-  const docility = k.stats.hasStat(DOCILITY_STAT) ? k.stats.stat(state, actor, DOCILITY_STAT) : 0
+  // 對持約人（是一個人時）的馴化另加 docility_vs.<持約人>（調校「忠犬」的「對那個人的馴化視為 +30」；M7-tuning-engine E6；core/rules/vs.ts）
+  const docility = (k.stats.hasStat(DOCILITY_STAT) ? k.stats.stat(state, actor, DOCILITY_STAT) : 0) + vsStat(k.stats, state, actor, DOCILITY_VS_PREFIX, c.holder.npc)
   const sink = state.actors[actor]?.sink ?? 0
   const breakdown = [
     { label: '基本', value: r.base }, { label: '管理級', value: r.manage }, { label: '馴化', value: Math.floor(docility / r.docility_div) },

@@ -437,6 +437,8 @@ export interface NetExt {
   tethered?: boolean
   /** 這一場戰敗時不會被扣線（效果 net.untether；M7-skill-mech-a K6） */
   no_tether?: boolean
+  /** 這一場不會被釘住（效果 net.untether 的 pin；M7-skill-mech-a K6，備份） */
+  no_pin?: boolean
   /** 會換檔的敵人（N25）：自己的回合開始時照感載換 */
   shift?: boolean
   /** 這一場被重創過（破損又中一次）：結束時寫回角色 */

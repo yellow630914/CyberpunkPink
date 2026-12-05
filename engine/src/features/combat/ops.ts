@@ -4,7 +4,7 @@
 // 每個 op 註冊時一起給格式檢查（problems）：欄位的型別、不認得的欄位、公式用 amountProblems；訊息開頭是欄位的名字。
 
 import type { AttackOpts, AttrId, BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, DamageType, Kernel, RollPart, StatusOpts, StatusTurnStart } from '../../core'
-import { AREA_TAG, BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, detonateStatus, findToken, flipToken, isRecord, noteAttack, onField, otherSide, poolName, removeToken, revealKey, statusIs, statusRuleOf, statusSelectorProblem, stealToken, tokenMatches, unitTag, wielded } from '../../core'
+import { AREA_TAG, BATTLE_SLOTS, BattleBlocked, LACE_PINK_TAG, RESIST_LACE, RESIST_LURE, RESIST_TAGS, TEASE_TAG, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, detonateStatus, findToken, flipToken, isRecord, noteAttack, onField, otherSide, poolName, removeToken, revealKey, statusIs, statusRuleOf, statusSelectorProblem, stealToken, tokenMatches, unitTag, wielded } from '../../core'
 import { hullPartOf, reachBlock } from './attack'
 import { tagsOf } from './items'
 import { ATTR, B, F, S, TYPE, UNTIL, adjacentPick, list, num, oneOf, orWord, pair, qty, schema, shape } from './schema'
@@ -354,14 +354,25 @@ function detonateOp(ctx: Ctx, e: Eff): void {
 const DEFENSES = ['firewall', 'evade', 'will'] as const
 
 /**
- * 被打的人的「抵抗」加減（RESIST_TAGS；M4-followups-2 第 6 項）：檢定的標籤對到抵抗的標籤，單位有對到角色就讀他身上被動效果 check.tags 含那個標籤的合計
+ * 核心的 RESIST_TAGS 還沒有、先在這裡對的（M7-tuning-engine E7；dev/adr/0059 第四節）：誘惑攻擊 tease → resist_lure。
+ * core/battle/rules.ts 在 M7-skill-mech-a 改動中；它收了之後這一張表拿掉（engine/tests/pending/M7-tuning-engine-battle.test.ts 驗）。
+ */
+const RESIST_TAGS_EXTRA: Readonly<Record<string, string>> = { [TEASE_TAG]: RESIST_LURE }
+
+/**
+ * 被打的人的「抵抗」加減（RESIST_TAGS；M4-followups-2 第 6 項）：檢定的標籤對到抵抗的標籤，單位有對到角色就讀他身上被動效果 check.tags 含那些標籤的合計
  * （沉溺迷醉的「抵抗控制 −2」就是 −2）。加進他的防守值：抵抗變差，DC 就低。
+ * 出手的人帶 lace:pink（粉蕾絲）時另帶 resist_lace（冰后；M7-tuning-engine E7）。所有抵抗標籤一次問齊：同一筆被動效果對上兩個也只算一次。
  */
 function resistOf(ctx: Ctx, unit: BattleUnit, tags: string[]): number {
-  const { run } = ctx
+  const { run, user } = ctx
   if (!unit.actor || !run.state.actors[unit.actor]) return 0
-  const wanted = [...new Set(tags.flatMap((t) => (RESIST_TAGS[t] ? [RESIST_TAGS[t]!] : [])))]
-  return wanted.reduce((n, tag) => n + run.k.passives.checkParts(run.state, unit.actor!, { tags: [tag] }).reduce((s, p) => s + p.value, 0), 0)
+  const wanted = [...new Set([
+    ...tags.flatMap((t) => [RESIST_TAGS[t], RESIST_TAGS_EXTRA[t]].filter((x): x is string => typeof x === 'string')),
+    ...(user?.tags?.includes(LACE_PINK_TAG) ? [RESIST_LACE] : []),
+  ])]
+  if (wanted.length === 0) return 0
+  return run.k.passives.checkParts(run.state, unit.actor, { tags: wanted }).reduce((s, p) => s + p.value, 0)
 }
 
 /** 一種防守值（check 的 vs）。掛著的東西只有防火牆（等於它的迴避，E5）；沒有對象、這一種算不出來回傳 null（整筆跳過）。 */

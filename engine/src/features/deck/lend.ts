@@ -3,9 +3,11 @@
 // 槽數就是借的槽數，借來的槽不能裝快駭程式、不能帶腳本。帶的人自己能用的槽少借出去的那幾槽。
 // 資料：帶的人的 actor.ext.deck.lend = { to, ids }；規則表 deck_rule 的 carry_slots（一次最多借幾槽，暫定 2）。一位帶一位（暫定，換人就是整份換掉）。
 // 報告 action 是 deck.lend；不花時間。
+// 檢定的情境標籤 carry（M7-tuning-engine E10；dev/adr/0059 第五節）：借出成立（lentOf）時，帶的人與被帶的人在內海（第一輪的標籤有 net）擲的檢定帶 carry。
+//   要看別人發的 net，所以登記成 late（index.ts）。
 
-import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone } from '../../core'
+import type { ActorId, Change, CheckCtx, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
+import { ActionBlocked, CARRY_TAG, NET_TAG, clone } from '../../core'
 import { CONSTRUCT_KIND, deckRules, extOf, extValue } from './model'
 import { activityBlock } from './ops'
 import { activeSlots, describePiece, isHackPiece, lentOf, ownRawDeck, slotsOf } from './state'
@@ -68,4 +70,20 @@ export function lendDraft(k: Kernel, state: GameState, from: string, to: string,
 export const lentTo = (k: Kernel, state: GameState, from: string): { to: string; ids: string[]; slots: number } | null => {
   const l = lentOf(k, state, from)
   return l ? { to: l.to, ids: l.pieces.map((p) => p.id), slots: l.slots } : null
+}
+
+/**
+ * 檢定的情境標籤 carry（late 的提供者；M7-tuning-engine E10）：人在內海（ctx.tags 已經有 net），而且他是借出成立的帶的人或被帶的人。
+ * 帶的人只會是主角或隊上的人（lendBlock 要被帶的人在隊上；帶的人自己發起）。
+ */
+export function carryTags(k: Kernel, state: GameState, actor: ActorId, ctx: CheckCtx): string[] {
+  if (!ctx.tags.includes(NET_TAG) || !state.actors[actor]) return []
+  const lenders = [...new Set([...(state.pc ? [state.pc] : []), ...state.party])]
+  for (const from of lenders) {
+    if (!state.actors[from]) continue
+    const l = extOf(state, from).lend
+    if (!l || (from !== actor && l.to !== actor)) continue
+    if (lentOf(k, state, from)) return [CARRY_TAG]
+  }
+  return []
 }

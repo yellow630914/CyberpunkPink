@@ -37,7 +37,7 @@ export const readTokens = (raw: unknown): Tokens | undefined => (isRecord(raw) ?
 
 /**
  * 代號 → 給句子用的名字：值是勢力的 id 用勢力的名字；給了 state 而且值是在場角色的 id 用角色的名字（M7-engine-H BN14：$a 綁到持約人）；
- * 區、特殊地圖的 id 用內容的名字（BN1：stage 的 where 帶 district、map）；其餘原樣。
+ * 區、特殊地圖的 id 用內容的名字（BN1：stage 的 where 帶 district、map）；屬性代號 <代號>.quest 用任務線的標題（M7-small-3）；其餘原樣。
  */
 export function tokenNames(k: Pick<Kernel, 'content'>, tokens: Tokens | undefined, state?: Pick<GameState, 'actors'>): Record<string, string> {
   const out: Record<string, string> = {}
@@ -45,7 +45,13 @@ export function tokenNames(k: Pick<Kernel, 'content'>, tokens: Tokens | undefine
     const e = k.content.hasKind(kind) ? k.content.get<{ id: string; name?: unknown }>(kind, id) : undefined
     return e && typeof e.name === 'string' && e.name ? e.name : undefined
   }
+  // 屬性代號 $a.quest（M7-small-3）：值是任務線的 id，給句子用它的標題（quest 的 title；沒有載入或沒寫照 id）
+  const questTitle = (id: string): string | undefined => {
+    const e = k.content.hasKind('quest') ? k.content.get<{ id: string; title?: unknown }>('quest', id) : undefined
+    return e && typeof e.title === 'string' && e.title ? e.title : undefined
+  }
   for (const [key, v] of Object.entries(tokens ?? {})) {
+    if (key.endsWith('.quest')) { out[key] = questTitle(v) ?? v; continue }
     const actor = state?.actors[v]
     out[key] = named('faction', v) ?? (actor?.name || undefined) ?? (key === 'district' ? named('district', v) : key === 'map' ? named('special_map', v) : undefined) ?? v
   }

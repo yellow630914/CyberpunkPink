@@ -5,7 +5,8 @@
 //   net.unpin            落在的人是被釘住的（out 是 pinned）：拆掉釘子、拉回場上（核心 run.rejoin；改造師拉回來的內海欄，M7-skill-keys K11）
 //   net.tether           落在的人這一場倒下之後不能斷線（unit.ext.net.tethered）
 //   net.trace { amount } 追蹤度加減（數字或公式）；沒有追蹤度的場地（battle.field.trace 不是數字）不做
-//   net.untether        落在的人這一場戰敗時不會被扣線（ext.net.no_tether；M7-skill-mech-a K6，備份）。倒下之後也算（記在單位上，不是限時的 buff）
+//   net.untether { pin? }  落在的人這一場戰敗時不會被扣線（ext.net.no_tether；M7-skill-mech-a K6，備份）。倒下之後也算（記在單位上，不是限時的 buff）；
+//                        pin: true 另外這一場不會被釘住（ext.net.no_pin：釘住的條件多一條，行動灰掉、效果 net.pin 不做）
 //   net.cut { rounds?, row? }  斷路（M7-skill-mech-a K1；核心 run.cutSlot）：目標那一格（目標是人就是他站的那一格），rounds 輪（沒寫 1：到這一輪結束）；
 //                        row: true 是目標那一方整排四格（封鎖的「敵方整排這一回合不能換位、不能補位」）
 // 干擾與破損的三個效果（net.jam、net.break、net.fix）在 jam.ts。
@@ -61,15 +62,17 @@ export function installEffects(k: Kernel): void {
     ctx.last.ok = true
   }, { problems: (e) => only(e, []) })
 
-  k.battle.effect('net.untether', OWNER, (ctx: BattleEffectCtx) => {
+  k.battle.effect('net.untether', OWNER, (ctx: BattleEffectCtx, e) => {
     const t = ctx.unit
     if (!t || ctx.run.isStandIn(t)) return
     const net = ensureNet(t)
-    if (net.no_tether === true) return
+    const pin = e.pin === true
+    if (net.no_tether === true && (!pin || net.no_pin === true)) return
     net.no_tether = true
-    ctx.run.say(`${unitTag(t)} 的意識有了備份：這一場倒下也不會被扣線。`, 'tether', { target: t.id, untether: true }, ctx.user)
+    if (pin) net.no_pin = true
+    ctx.run.say(`${unitTag(t)} 的意識有了備份：這一場${pin ? '不會被釘住，' : ''}倒下也不會被扣線。`, 'tether', { target: t.id, untether: true, ...(pin ? { no_pin: true } : {}) }, ctx.user)
     ctx.last.ok = true
-  }, { problems: (e) => only(e, []) })
+  }, { problems: (e) => [...only(e, ['pin']), ...(e.pin !== undefined && typeof e.pin !== 'boolean' ? ['pin 要是 true 或 false（true 是這一場也不會被釘住）'] : [])] })
 
   k.battle.effect('net.cut', OWNER, (ctx: BattleEffectCtx, e) => {
     const t = ctx.target

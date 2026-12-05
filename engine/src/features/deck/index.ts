@@ -35,6 +35,7 @@ import { installKinds } from './kinds'
 import { answerSubject } from './subject'
 import { OWNER } from './model'
 import { installSkinLook } from './skin'
+import { carryTags } from './lend'
 import { installStats } from './stats'
 
 export { IMPLANT_ONLY, equipBlock, equipDraft, installBlock, installDraft, removeBlock, removeDraft, scriptsBlock, scriptsDraft, skinBlock, skinDraft } from './ops'
@@ -64,6 +65,7 @@ export const deckFeature: Feature = {
     installBattle(k)
     installEffects(k)
     installSkinLook(k)
+    k.stats.addCheckTags(OWNER, (state, actor, ctx) => carryTags(k, state, actor, ctx), { late: true }) // carry：帶潛中、人在內海（lend.ts；M7-tuning-engine）
     installBody(k)
     // 改化身：潛入中放行（接入點的限制在 avatarBlock；網內的行程與戰鬥由各自的活動擋）
     k.activity.allow('dive', `commit:${AVATAR_ACTION}`, OWNER)

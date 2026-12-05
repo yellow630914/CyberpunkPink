@@ -126,6 +126,7 @@ import effectTime from './effect/time.json'
 import effectTrace from './effect/trace.json'
 import effectTreated from './effect/treated.json'
 import effectTuning from './effect/tuning.json'
+import effectTuningFuse from './effect/tuning_fuse.json'
 import effectTuningRemove from './effect/tuning_remove.json'
 import effectUndress from './effect/undress.json'
 import effectVehicleGrant from './effect/vehicle_grant.json'
@@ -222,6 +223,7 @@ import conditionAddicted from './condition/addicted.json'
 import conditionAffinity from './condition/affinity.json'
 import conditionAffinityStage from './condition/affinity_stage.json'
 import conditionAlert from './condition/alert.json'
+import conditionAllyNear from './condition/ally_near.json'
 import conditionAtFacility from './condition/at_facility.json'
 import conditionAtHome from './condition/at_home.json'
 import conditionAtOwnShop from './condition/at_own_shop.json'
@@ -352,6 +354,7 @@ import conditionTrace from './condition/trace.json'
 import conditionTrack from './condition/track.json'
 import conditionTuning from './condition/tuning.json'
 import conditionVehicleOwned from './condition/vehicle_owned.json'
+import conditionWatched from './condition/watched.json'
 import conditionWearing from './condition/wearing.json'
 import conditionWounded from './condition/wounded.json'
 
@@ -481,6 +484,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectTrace as ParamTable,
   effectTreated as ParamTable,
   effectTuning as ParamTable,
+  effectTuningFuse as ParamTable,
   effectTuningRemove as ParamTable,
   effectUndress as ParamTable,
   effectVehicleGrant as ParamTable,
@@ -577,6 +581,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionAffinity as ParamTable,
   conditionAffinityStage as ParamTable,
   conditionAlert as ParamTable,
+  conditionAllyNear as ParamTable,
   conditionAtFacility as ParamTable,
   conditionAtHome as ParamTable,
   conditionAtOwnShop as ParamTable,
@@ -707,6 +712,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionTrack as ParamTable,
   conditionTuning as ParamTable,
   conditionVehicleOwned as ParamTable,
+  conditionWatched as ParamTable,
   conditionWearing as ParamTable,
   conditionWounded as ParamTable,
 ]

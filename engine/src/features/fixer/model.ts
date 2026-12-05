@@ -525,6 +525,20 @@ export interface PayoutRecord {
    * 只有走了輿論面、而且最後一場有收穫（grade 是 major 或 minor，沒有頻道的世界什麼都沒給就沒有這個欄位）的委託才有；平手、輸掉沒有收穫就不記。
    */
   opinion_reward?: OpinionReward
+  /**
+   * 評價的明細（M7-tuning-engine Q2；dev/work/UI-ENGINE-I-1.md）：副本交回的 rating_parts 原樣記下（commission 的 RatingParts：stealth、links、alert、peak、client?、score）。
+   * 結算框照它列明細；副本沒帶（失敗、舊存檔）就沒有這個欄位。
+   */
+  rating_parts?: Record<string, number>
+  /** 事件讓雇主不滿（副本交回的 client_upset；M7-engine-I GH-11）。之後背刺檢查與中間人的態度讀它（GI-2）。沒有就沒有這個欄位 */
+  client_upset?: true
+}
+
+/** 副本結果帶的 rating_parts 讀成 { 項目: 整數 }（只留整數的項目）；不是物件或一項都沒有是 undefined。 */
+export function ratingPartsOf(raw: unknown): Record<string, number> | undefined {
+  if (!isRecord(raw)) return undefined
+  const out = Object.fromEntries(Object.entries(raw).filter(([, v]) => isSafeInt(v))) as Record<string, number>
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 export interface OpinionReward {
@@ -548,6 +562,9 @@ export interface PendingEnd {
   rating?: Rating
   /** 副本交回的結果帶的輿論面收穫（原樣記進 PayoutRecord.opinion_reward） */
   opinion_reward?: OpinionReward
+  /** 副本交回的評價明細與雇主不滿（原樣記進 PayoutRecord；M7-tuning-engine Q2） */
+  rating_parts?: Record<string, number>
+  client_upset?: true
 }
 
 /** 中間人某一天的桌面：每件委託交涉的結果、報酬、有沒有被收回去。 */

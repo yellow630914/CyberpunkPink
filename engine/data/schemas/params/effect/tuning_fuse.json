@@ -1,0 +1,54 @@
+{
+  "of": "effect",
+  "kind": "tuning_fuse",
+  "label": "焊死調校",
+  "help": "把身上裝著的一個調校焊死：拔不掉、週報不換、擠位也不擠它。寫了 to 時，改造師可以花錢與時間、擲義體學把它換成 to（一般版）；dc 是那個檢定的難度（沒寫是 22）。沒裝著時這一筆沒有算。效果「拿掉調校」照樣拿得掉。",
+  "description": "出處：DOC2-2（渴求・Endless 的結局效果）、dev/work/M7-tuning-engine.md、dev/adr/0059 第二節；欄位照 engine/src/features/tuning/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-cpp": {
+        "label": "調校",
+        "ref": "tuning",
+        "help": "身上裝著的調校的 id。"
+      }
+    },
+    "to": {
+      "type": "string",
+      "x-cpp": {
+        "label": "可以換成",
+        "ref": "tuning",
+        "help": "改造師能把它換成的那一個調校（一般版）；沒寫就是換不掉。"
+      }
+    },
+    "dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "x-cpp": {
+        "label": "換的難度",
+        "onlyWhen": {
+          "to": "present"
+        },
+        "help": "義體學檢定的難度，1～40；沒寫是 22。要和 to 一起寫。"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "tuning_fuse",
+      "id": "tn_x"
+    },
+    {
+      "kind": "tuning_fuse",
+      "id": "tn_x",
+      "to": "tn_x_plain",
+      "dc": 22
+    }
+  ]
+}

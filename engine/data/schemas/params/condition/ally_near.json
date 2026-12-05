@@ -1,0 +1,43 @@
+{
+  "of": "condition",
+  "kind": "ally_near",
+  "label": "搭檔在旁邊",
+  "help": "戰鬥中，這個人（被動效果的帶著的人；沒有時是主角）和指定的人都在場上、在同一邊，而且格子相差在 within 以內。戰鬥外一律不成立。調校的 effects 可以寫 $target（裝的時候指定的人）。",
+  "description": "出處：LEWD_SYSTEM 第 4 節第 10 條（共鳴「搭檔在同一場、距離 1 以內」）、dev/work/DOC-DATA-1.md E10、dev/work/M7-tuning-engine.md、dev/adr/0059；欄位照 engine/src/core/kernel.ts 的 registerBattleConditions。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "搭檔",
+        "ref": "npc",
+        "help": "角色的 id 或戰鬥單位的 id；調校裡寫 $target。"
+      }
+    },
+    "within": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "距離幾格以內",
+        "help": "同一邊的格子差；沒寫是 1。"
+      }
+    }
+  },
+  "required": [
+    "who"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "ally_near",
+      "who": "npc_lian"
+    },
+    {
+      "kind": "ally_near",
+      "who": "npc_lian",
+      "within": 2
+    }
+  ]
+}

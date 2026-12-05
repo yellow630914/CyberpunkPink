@@ -67,7 +67,7 @@ export { WINDOW_ACTION as DIRECTOR_WINDOW_ACTION, WINDOW_KINDS as DIRECTOR_WINDO
 export type { WindowAt } from './ride'
 export type { PendingEvent, ScopePending } from './pending'
 export type { EventLike } from './pool'
-export { SEAM_KINDS } from './seams'
+export { SEAM_KINDS, fillNames } from './seams'
 export { readTokens, settleTokens, tokenNames, tokensOf } from './tokens'
 export type { Tokens } from './tokens'
 

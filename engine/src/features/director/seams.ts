@@ -24,6 +24,23 @@ export function dropIdleSeams<T>(k: Pick<Kernel, 'effects'>, list: readonly T[])
 }
 
 /**
+ * 句子裡的代號換成給人看的名字（M7-tuning-engine Q1；dev/work/UI-ENGINE-I-1.md）：先認屬性代號 $a.faction、$a.quest（names 有 'a.faction' 這個鍵才換），
+ * 再認 $a、$chaser。names 沒有那個屬性、但有那個代號的，照舊只換代號（「名字.faction」，和以前一樣）；兩個都沒有的原樣留著。
+ * 事件的正文、選項的字、通知的字、接縫的句子都用它。
+ */
+export function fillNames(text: string, names: Readonly<Record<string, string>>): string {
+  return text.replace(/\$([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?/g, (m, role: string, attr: string | undefined) => {
+    if (attr !== undefined) {
+      const full = names[`${role}.${attr}`]
+      if (full !== undefined) return full
+      const base = names[role]
+      return base !== undefined ? `${base}.${attr}` : m
+    }
+    return names[role] ?? m
+  })
+}
+
+/**
  * 登場角色的代號換成實際的 id（W44）：整個字串剛好是 $a、$b、$pc 的換成那個人的 id；結尾是 _$a 的（旗標名「每個人一份」，`ntr_kuga_guilt_$a`）結尾換成 _<id>，
  * 物件的鍵也照結尾的規則換（later 的 flags；M7-engine-A，核心 placeholderIn）；夾在句子裡的（模板的 text）換成那個人的名字。
  * 對不上的 $ 字串原樣留著。回傳新的，不改傳進來的。
@@ -32,7 +49,7 @@ export function fillSeam<T>(value: T, ids: Record<string, string>, names: Record
   if (typeof value === 'string') {
     const id = placeholderIn(value, ids)
     if (id !== null) return id as T
-    return value.replace(/\$([a-z][a-z0-9_]*)/g, (m, role: string) => names[role] ?? m) as T
+    return fillNames(value, names) as T
   }
   if (Array.isArray(value)) return value.map((v) => fillSeam(v, ids, names)) as unknown as T
   if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, v]) => [placeholderKey(key, ids), fillSeam(v, ids, names)])) as T

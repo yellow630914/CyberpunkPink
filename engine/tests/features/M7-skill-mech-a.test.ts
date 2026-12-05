@@ -14,7 +14,7 @@ import { deckFeature } from '../../src/features/deck'
 import { gearFeature } from '../../src/features/gear'
 import { hackFeature } from '../../src/features/hack'
 import { lewdFeature } from '../../src/features/lewd'
-import { BODY_ACTION, breakOne, netcombatFeature, pinDc, pinUnit } from '../../src/features/netcombat'
+import { BODY_ACTION, breakOne, netcombatFeature, pinBlocks, pinDc, pinUnit } from '../../src/features/netcombat'
 import { MARK_TOKENS } from '../../src/features/netcombat/admin'
 import { DEFAULT_BODY_RULES } from '../../src/features/netcombat/model'
 import { shiftLimit } from '../../src/features/netcombat/sync'
@@ -480,6 +480,26 @@ describe('2595 net.untether 與修正 no_tether（K6）', () => {
     expect(tether[0]!.data).toMatchObject({ units: ['a3'] })
     expect((a.ally(1).ext.net as Rec).tethered).toBeUndefined()
     expect((a.ally(3).ext.net as Rec).tethered).toBe(true)
+  })
+
+  it('「2595」net.untether { pin: true } 這一場也不會被釘住：釘住的條件多一條，net.pin 與行動都不做；只寫 untether 的照樣釘得住', () => {
+    const a = netWorld([mine(1), mine(2)], [lace()])
+    const run = a.run(dice(20, 20))
+    run.effects([{ op: 'net.untether', pin: true }], { user: a.ally(1), target: { unit: 'a1' }, source: SRC })
+    run.effects([{ op: 'net.untether' }], { user: a.ally(2), target: { unit: 'a2' }, source: SRC })
+    expect((a.ally(1).ext.net as Rec).no_pin).toBe(true)
+    expect((a.ally(2).ext.net as Rec).no_pin).toBeUndefined()
+    for (const i of [1, 2]) a.ally(i).layers = a.ally(i).layersMax
+    expect(pinBlocks(1, a.ally(1))).toContain('他的意識有備份：這一場釘不住。')
+    expect(pinUnit(run, a.foe(1), a.ally(1))).toBe(false)
+    expect(a.ally(1).out).toBeFalsy()
+    a.ally(2).slot = 1
+    expect(pinBlocks(1, a.ally(2))).toEqual([])
+    expect(a.foe(1).slot).toBe(1)
+    expect(pinUnit(run, a.foe(1), a.ally(2))).toBe(true)
+    expect(a.ally(2).out).toBe('pinned')
+    expect(a.k.battle.effectProblems([{ op: 'net.untether', pin: 'yes' }]).join()).toContain('pin 要是 true 或 false')
+    expect(a.k.battle.effectProblems([{ op: 'net.untether', pin: true }])).toEqual([])
   })
 })
 
