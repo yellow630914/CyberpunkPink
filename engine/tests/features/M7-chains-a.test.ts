@@ -60,12 +60,12 @@ describe('不變式 1766：功能的報告走 AI_TASKS 第 3 節的鏈（k.chain
   it('每一條路由的 owner 是那個功能自己（不替別的功能登記）', () => {
     const game = fullGame()
     const owners = Object.fromEntries(game.k.chainRoutes.list().map((r) => [r.action, r.owner]))
-    // 報告 action 的第一段就是功能的 id；事件的報告（event.*）是 director 的；M7-quiet-moves 加的幾個功能報告名字和 id 不同（npc→npcs、bill→bills、vehicle→vehicles）
-    const ALIAS: Record<string, string> = { event: 'director', npc: 'npcs', bill: 'bills', vehicle: 'vehicles' }
+    // 報告 action 的第一段就是功能的 id；事件的報告（event.*）是 director 的；M7-quiet-moves 加的幾個功能報告名字和 id 不同（npc→npcs、bill→bills、vehicle→vehicles）；M7-quiet-moves-2 再加 shop→home（店面在 home 功能裡）
+    const ALIAS: Record<string, string> = { event: 'director', npc: 'npcs', bill: 'bills', vehicle: 'vehicles', shop: 'home' }
     const ownerOf = (action: string) => ALIAS[action.split('.')[0]!] ?? action.split('.')[0]
     for (const [action, owner] of Object.entries(owners)) expect(owner, action).toBe(ownerOf(action))
-    // 十個是這張單原本的；M7-quiet-moves 再加 home、npcs、bills、creation、quest、media、channel、vehicles（日常小動作的 rest_short、開車的 move）
-    expect(new Set(Object.values(owners))).toEqual(new Set(['world', 'transit', 'trade', 'rest', 'director', 'opinion', 'fixer', 'commission', 'live', 'work', 'home', 'npcs', 'bills', 'creation', 'quest', 'media', 'channel', 'vehicles']))
+    // 十個是這張單原本的；M7-quiet-moves 再加 home、npcs、bills、creation、quest、media、channel、vehicles（日常小動作的 rest_short、開車的 move）；M7-quiet-moves-2 再加 curtain、roster、away
+    expect(new Set(Object.values(owners))).toEqual(new Set(['world', 'transit', 'trade', 'rest', 'director', 'opinion', 'fixer', 'commission', 'live', 'work', 'home', 'npcs', 'bills', 'creation', 'quest', 'media', 'channel', 'vehicles', 'curtain', 'roster', 'away']))
   })
 })
 
