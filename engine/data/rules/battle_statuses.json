@@ -397,5 +397,14 @@
     "no_move": true,
     "until": "battle_end",
     "kind": "debuff"
+  },
+  {
+    "id": "held_still",
+    "name": "定住",
+    "desc": "被潛網者牽住義肢：到他下一回合結束前不能自己換位。",
+    "no_move": true,
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
   }
 ]

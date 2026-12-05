@@ -4869,8 +4869,32 @@
     "cells": 0,
     "text": "快駭檢定 +⌈樹階×⅔⌉。只有主控能快駭：能裝快駭程式（ITEMS 11.9 節），能跑的最高等級等於樹階（4 階以上是 IV 級）。快駭程式裝在構裝槽裡（現實與內海共用同一副甲板的槽）。RAM 照內海欄的加值，因為現實與內海是同一池，數字相同。沒有甲板時這一欄沒有效果。",
     "meat": {
-      "pending": true,
-      "text": "快駭檢定 +⌈樹階×⅔⌉。只有主控能快駭：能裝快駭程式（ITEMS 11.9 節），能跑的最高等級等於樹階（4 階以上是 IV 級）。快駭程式裝在構裝槽裡（現實與內海共用同一副甲板的槽）。RAM 照內海欄的加值，因為現實與內海是同一池，數字相同。沒有甲板時這一欄沒有效果。"
+      "tags": [
+        "quickhack"
+      ],
+      "pool": {
+        "ram": {
+          "max": 3,
+          "regen": 1
+        }
+      },
+      "mods": [
+        {
+          "kind": "save",
+          "value": {
+            "by_tier": [
+              1,
+              2,
+              2,
+              3,
+              4
+            ]
+          },
+          "tags": [
+            "hack"
+          ]
+        }
+      ]
     },
     "net": {
       "unique": true,
@@ -4914,6 +4938,10 @@
     "xp": 20,
     "cells": 1,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 2
+      },
       "net": {
         "ap": 2,
         "ram": 2
@@ -4921,8 +4949,31 @@
     },
     "text": "對一個目標丟破冰程式：到你的下一回合結束前，全隊對他的快駭檢定 +2。",
     "meat": {
-      "pending": true,
-      "text": "對一個目標丟破冰程式：到你的下一回合結束前，全隊對他的快駭檢定 +2。"
+      "target": "enemy",
+      "action_tags": [
+        "hack",
+        "hack:device"
+      ],
+      "do": [
+        {
+          "op": "hack.check",
+          "class": "device",
+          "stop": true
+        },
+        {
+          "op": "buff",
+          "id": "icebreak",
+          "name": "破冰",
+          "turns": 1,
+          "until": "source_turn_end",
+          "mods": [
+            {
+              "kind": "firewall",
+              "value": -2
+            }
+          ]
+        }
+      ]
     },
     "net": {
       "target": "enemy",
@@ -4949,6 +5000,10 @@
     "xp": 20,
     "cells": 2,
     "use": {
+      "meat": {
+        "ram": 1,
+        "per_turn": 1
+      },
       "net": {
         "ram": 1,
         "per_turn": 1
@@ -4956,8 +5011,14 @@
     },
     "text": "你或一名隊友被快駭時，這一次那個人的防火牆 +2。",
     "meat": {
-      "pending": true,
-      "text": "你或一名隊友被快駭時，這一次那個人的防火牆 +2。"
+      "trigger": {
+        "on": "checked",
+        "who": "self_or_ally",
+        "if": "hack"
+      },
+      "react": {
+        "dc": 2
+      }
     },
     "net": {
       "trigger": {
@@ -4983,6 +5044,10 @@
     "xp": 20,
     "cells": 1,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 3
+      },
       "net": {
         "admin": 1,
         "ram": 3
@@ -4990,8 +5055,51 @@
     },
     "text": "快駭視線內的一台砲塔或無人機（對它的防火牆）：成功的話它 2 回合是我方的，和人重疊、不佔格，由你花 1 行動點指揮。也可以改成只改寫它的敵我名單：到你的下一回合結束，它攻擊它原本的隊友，目標由它自己選，不必你指揮。",
     "meat": {
-      "pending": true,
-      "text": "快駭視線內的一台砲塔或無人機（對它的防火牆）：成功的話它 2 回合是我方的，和人重疊、不佔格，由你花 1 行動點指揮。也可以改成只改寫它的敵我名單：到你的下一回合結束，它攻擊它原本的隊友，目標由它自己選，不必你指揮。"
+      "action_tags": [
+        "hack",
+        "hack:device"
+      ],
+      "target": "foe_overlay",
+      "picks": [
+        {
+          "key": "way",
+          "label": "用法",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "choose": [
+        {
+          "key": "take",
+          "label": "接管",
+          "do": [
+            {
+              "op": "hack.check",
+              "class": "device",
+              "stop": true
+            },
+            {
+              "op": "hack.takeover",
+              "turns": 2
+            }
+          ]
+        },
+        {
+          "key": "rewrite",
+          "label": "改寫敵我名單",
+          "do": [
+            {
+              "op": "hack.check",
+              "class": "device",
+              "stop": true
+            },
+            {
+              "op": "hack.takeover",
+              "mode": "rewrite"
+            }
+          ]
+        }
+      ]
     },
     "net": {
       "target": "foe_overlay",
@@ -5037,6 +5145,10 @@
     "xp": 20,
     "cells": 1,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 3
+      },
       "net": {
         "ap": 2,
         "ram": 3
@@ -5044,8 +5156,26 @@
     },
     "text": "神經快駭，持續型：目標每回合開始時受 1d6＋1 感載，共 3 回合。同一個目標身上同時只能掛一個持續型的快駭。",
     "meat": {
-      "pending": true,
-      "text": "神經快駭，持續型：目標每回合開始時受 1d6＋1 感載，共 3 回合。同一個目標身上同時只能掛一個持續型的快駭。"
+      "action_tags": [
+        "hack",
+        "hack:neural"
+      ],
+      "target": "enemy",
+      "needs": {
+        "bridged": true
+      },
+      "do": [
+        {
+          "op": "hack.check",
+          "class": "neural",
+          "stop": true
+        },
+        {
+          "op": "hack.dot",
+          "amount": "1d6+1",
+          "turns": 3
+        }
+      ]
     },
     "net": {
       "target": "enemy",
@@ -5131,8 +5261,12 @@
     "cells": 1.5,
     "text": "RAM 是同一池，所以現實也多 1；構裝槽 +1，多裝一個快駭程式。",
     "meat": {
-      "pending": true,
-      "text": "RAM 是同一池，所以現實也多 1；構裝槽 +1，多裝一個快駭程式。"
+      "pool": {
+        "ram": {
+          "max": 1
+        }
+      },
+      "slots": 1
     },
     "net": {
       "pool": {
@@ -5157,6 +5291,10 @@
     "xp": 40,
     "cells": 2,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 3
+      },
       "net": {
         "ap": 2,
         "ram": 2
@@ -5164,8 +5302,31 @@
     },
     "text": "神經快駭：目標受 2d6 感載，並且他一件義體受到干擾，失效到他下一回合結束。",
     "meat": {
-      "pending": true,
-      "text": "神經快駭：目標受 2d6 感載，並且他一件義體受到干擾，失效到他下一回合結束。"
+      "action_tags": [
+        "hack",
+        "hack:neural"
+      ],
+      "target": "enemy",
+      "needs": {
+        "bridged": true
+      },
+      "do": [
+        {
+          "op": "hack.check",
+          "class": "neural",
+          "stop": true
+        },
+        {
+          "op": "load",
+          "amount": "2d6",
+          "type": "neural"
+        },
+        {
+          "op": "implant",
+          "mode": "off",
+          "turns": 1
+        }
+      ]
     },
     "net": {
       "target": "enemy",
@@ -5230,14 +5391,21 @@
     "xp": 40,
     "cells": 2,
     "use": {
+      "meat": {
+        "ap": 1
+      },
       "net": {
         "ap": 1
       }
     },
     "text": "開著時你的迴避 +1：敵人的瞄具抓不到你的訊號源。你的快駭追蹤各少 1（最低 0）。",
     "meat": {
-      "pending": true,
-      "text": "開著時你的迴避 +1：敵人的瞄具抓不到你的訊號源。你的快駭追蹤各少 1（最低 0）。"
+      "mods": [
+        {
+          "kind": "evade",
+          "value": 1
+        }
+      ]
     },
     "net": {
       "mods": [
@@ -5266,6 +5434,10 @@
     "xp": 40,
     "cells": 2,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 2
+      },
       "net": {
         "admin": 1,
         "ram": 2
@@ -5273,8 +5445,64 @@
     },
     "text": "這一區的控制節點已經在我方手上時（接管或連動拿到的）：放下防爆門，替我方一格補一級遮蔽；或撤掉敵方一格的掩體，降一級。另外，不需要控制節點也能引爆視線內一件爆裂物（敵人身上的手榴彈、場景裡的油桶與電源箱）：熱能 2d6 打那一格，那一格的遮蔽降一級。",
     "meat": {
-      "pending": true,
-      "text": "這一區的控制節點已經在我方手上時（接管或連動拿到的）：放下防爆門，替我方一格補一級遮蔽；或撤掉敵方一格的掩體，降一級。另外，不需要控制節點也能引爆視線內一件爆裂物（敵人身上的手榴彈、場景裡的油桶與電源箱）：熱能 2d6 打那一格，那一格的遮蔽降一級。"
+      "action_tags": [
+        "hack",
+        "hack:device"
+      ],
+      "target": "enemy_slot",
+      "picks": [
+        {
+          "key": "way",
+          "label": "用法",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "choose": [
+        {
+          "key": "boom",
+          "label": "引爆爆裂物",
+          "do": [
+            {
+              "op": "hack.check",
+              "class": "device",
+              "stop": true,
+              "who": "slot"
+            },
+            {
+              "op": "hack.detonate",
+              "who": "slot"
+            }
+          ]
+        },
+        {
+          "key": "strip",
+          "label": "撤掉敵方一格的掩體",
+          "when": {
+            "node_taken": true
+          },
+          "do": [
+            {
+              "op": "cover",
+              "levels": -1
+            }
+          ]
+        },
+        {
+          "key": "door",
+          "label": "放下防爆門（我方自己那一格補一級遮蔽）",
+          "when": {
+            "node_taken": "door"
+          },
+          "do": [
+            {
+              "op": "cover",
+              "levels": 1,
+              "who": "self"
+            }
+          ]
+        }
+      ]
     },
     "net": {
       "target": "enemy_slot",
@@ -5329,8 +5557,15 @@
     "cells": 1.5,
     "text": "神經快駭的檢定 +1。",
     "meat": {
-      "pending": true,
-      "text": "神經快駭的檢定 +1。"
+      "mods": [
+        {
+          "kind": "save",
+          "value": 1,
+          "tags": [
+            "hack:neural"
+          ]
+        }
+      ]
     },
     "net": {
       "mods": [
@@ -5362,6 +5597,10 @@
     "xp": 40,
     "cells": 5,
     "use": {
+      "meat": {
+        "ap": 0,
+        "per_fight": 1
+      },
       "net": {
         "ap": 0,
         "per_fight": 1
@@ -5369,8 +5608,18 @@
     },
     "text": "你過載時 RAM 回滿（下一回合照樣失去）。",
     "meat": {
-      "pending": true,
-      "text": "你過載時 RAM 回滿（下一回合照樣失去）。"
+      "trigger": {
+        "on": "overload",
+        "who": "self"
+      },
+      "do": [
+        {
+          "op": "pool",
+          "pool": "ram",
+          "amount": "full",
+          "who": "self"
+        }
+      ]
     },
     "net": {
       "trigger": {
@@ -5399,6 +5648,10 @@
     "xp": 60,
     "cells": 3,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 4
+      },
       "net": {
         "ap": 2,
         "ram": 4
@@ -5406,8 +5659,60 @@
     },
     "text": "神經快駭：目標受 2d6＋2 感載。現實裡這是收尾的一下，要隊友先灌（NETRUNNING 第 2 節）。也可以改成快感版：目標受 2d6 感載，沉溺 +2，定力檢定成功可以擋掉其中 1 點。",
     "meat": {
-      "pending": true,
-      "text": "神經快駭：目標受 2d6＋2 感載。現實裡這是收尾的一下，要隊友先灌（NETRUNNING 第 2 節）。也可以改成快感版：目標受 2d6 感載，沉溺 +2，定力檢定成功可以擋掉其中 1 點。"
+      "action_tags": [
+        "hack",
+        "hack:neural"
+      ],
+      "target": "enemy",
+      "needs": {
+        "bridged": true
+      },
+      "picks": [
+        {
+          "key": "way",
+          "label": "用法",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "choose": [
+        {
+          "key": "neural",
+          "label": "神經版",
+          "do": [
+            {
+              "op": "hack.check",
+              "class": "neural",
+              "stop": true
+            },
+            {
+              "op": "load",
+              "amount": "2d6+2",
+              "type": "neural"
+            }
+          ]
+        },
+        {
+          "key": "pleasure",
+          "label": "快感版",
+          "do": [
+            {
+              "op": "hack.check",
+              "class": "neural",
+              "stop": true
+            },
+            {
+              "op": "load",
+              "amount": "2d6",
+              "type": "pleasure"
+            },
+            {
+              "op": "sink",
+              "amount": 2
+            }
+          ]
+        }
+      ]
     },
     "net": {
       "target": "enemy",
@@ -5480,6 +5785,11 @@
     "xp": 60,
     "cells": 6,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 4,
+        "per_fight": 1
+      },
       "net": {
         "admin": 1,
         "ram": 4,
@@ -5488,8 +5798,49 @@
     },
     "text": "關燈（全場黑暗，COMBAT_SYSTEM 2.5 節），這一下不需要控制節點。這一區的控制節點在我方手上時，另外放下一道防爆門，我方一格補一級遮蔽。",
     "meat": {
-      "pending": true,
-      "text": "關燈（全場黑暗，COMBAT_SYSTEM 2.5 節），這一下不需要控制節點。這一區的控制節點在我方手上時，另外放下一道防爆門，我方一格補一級遮蔽。"
+      "action_tags": [
+        "hack",
+        "hack:device"
+      ],
+      "target": "none",
+      "picks": [
+        {
+          "key": "way",
+          "label": "用法",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "choose": [
+        {
+          "key": "dark",
+          "label": "關燈",
+          "do": [
+            {
+              "op": "field",
+              "key": "dark"
+            }
+          ]
+        },
+        {
+          "key": "door",
+          "label": "關燈並放下防爆門（我方自己那一格補一級遮蔽）",
+          "when": {
+            "node_taken": "door"
+          },
+          "do": [
+            {
+              "op": "field",
+              "key": "dark"
+            },
+            {
+              "op": "cover",
+              "levels": 1,
+              "who": "self"
+            }
+          ]
+        }
+      ]
     },
     "net": {
       "target": "none",
@@ -5535,6 +5886,10 @@
     "xp": 60,
     "cells": 2,
     "use": {
+      "meat": {
+        "ap": 0,
+        "per_turn": 1
+      },
       "net": {
         "ap": 0,
         "per_turn": 1
@@ -5542,8 +5897,18 @@
     },
     "text": "你的神經快駭讓目標過載時，你回 1 RAM，每回合一次。",
     "meat": {
-      "pending": true,
-      "text": "你的神經快駭讓目標過載時，你回 1 RAM，每回合一次。"
+      "trigger": {
+        "on": "overload",
+        "who": "foe_by_self"
+      },
+      "do": [
+        {
+          "op": "pool",
+          "pool": "ram",
+          "amount": 1,
+          "who": "self"
+        }
+      ]
     },
     "net": {
       "trigger": {
@@ -5573,14 +5938,24 @@
     "xp": 60,
     "cells": 2.5,
     "use": {
+      "meat": {
+        "ap": 1
+      },
       "net": {
         "ap": 1
       }
     },
     "text": "開著時，裝置類快駭（迴圈攝影機、誤報、接管砲塔、封鎖的關燈）的檢定 +2。",
     "meat": {
-      "pending": true,
-      "text": "開著時，裝置類快駭（迴圈攝影機、誤報、接管砲塔、封鎖的關燈）的檢定 +2。"
+      "mods": [
+        {
+          "kind": "save",
+          "value": 2,
+          "tags": [
+            "hack:device"
+          ]
+        }
+      ]
     },
     "net": {
       "mods": [
@@ -5609,14 +5984,89 @@
     "cells": 4,
     "text": "有標記的目標，他的義肢動一下：他下一回合少 1 點行動點，並且被你推或拉一格。也可以改成定住他：到他的下一回合結束，他不能換位、不能補位，他的隊友也不能和他交換位置。",
     "meat": {
-      "pending": true,
-      "text": "有標記的目標，他的義肢動一下：他下一回合少 1 點行動點，並且被你推或拉一格。也可以改成定住他：到他的下一回合結束，他不能換位、不能補位，他的隊友也不能和他交換位置。"
+      "action_tags": [
+        "hack",
+        "hack:control"
+      ],
+      "target": "enemy",
+      "needs": {
+        "status": "marked"
+      },
+      "picks": [
+        {
+          "key": "way",
+          "label": "用法",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "choose": [
+        {
+          "key": "jerk_push",
+          "label": "義肢動一下（推一格）",
+          "do": [
+            {
+              "op": "hack.check",
+              "class": "control",
+              "stop": true
+            },
+            {
+              "op": "status",
+              "status": "ap_minus_1"
+            },
+            {
+              "op": "shift",
+              "dir": "push"
+            }
+          ]
+        },
+        {
+          "key": "jerk_pull",
+          "label": "義肢動一下（拉一格）",
+          "do": [
+            {
+              "op": "hack.check",
+              "class": "control",
+              "stop": true
+            },
+            {
+              "op": "status",
+              "status": "ap_minus_1"
+            },
+            {
+              "op": "shift",
+              "dir": "pull"
+            }
+          ]
+        },
+        {
+          "key": "pin",
+          "label": "定住他",
+          "do": [
+            {
+              "op": "hack.check",
+              "class": "control",
+              "stop": true
+            },
+            {
+              "op": "status",
+              "status": "held_still"
+            }
+          ]
+        }
+      ]
     },
     "net": {
       "pending": true,
       "text": "有標記的化身或蕾絲，他下一回合的第一次攻擊由你指定目標，可以是他自己的隊友。"
     },
-    "opinion": null
+    "opinion": null,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 5
+      }
+    }
   },
   {
     "id": "sk_netrunner_wrong_person",
@@ -5632,14 +6082,34 @@
     "cells": 4,
     "text": "一名隊友（含自己）的迴避 +2，到你的下一回合開始（你在敵人的瞄具裡塞了雜訊）。",
     "meat": {
-      "pending": true,
-      "text": "一名隊友（含自己）的迴避 +2，到你的下一回合開始（你在敵人的瞄具裡塞了雜訊）。"
+      "target": "ally_or_self",
+      "do": [
+        {
+          "op": "buff",
+          "id": "wrong_person",
+          "name": "看錯人囉",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "evade",
+              "value": 2
+            }
+          ]
+        }
+      ]
     },
     "net": {
       "pending": true,
       "text": "一名隊友（含自己）掛上一層鏡像：他下一次被攻擊時，對方擲兩次命中取低的；那一下沒打中的話，他立刻反擊一次（照他手上的武器構裝，不花行動點與 RAM）。"
     },
-    "opinion": null
+    "opinion": null,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 3
+      }
+    }
   },
   {
     "id": "sk_netrunner_multitask",
@@ -5655,8 +6125,17 @@
     "cells": 3,
     "text": "每回合你的第一個快駭不花行動點；構裝槽 +1。",
     "meat": {
-      "pending": true,
-      "text": "每回合你的第一個快駭不花行動點；構裝槽 +1。"
+      "mods": [
+        {
+          "kind": "action_ap",
+          "value": -1,
+          "tags": [
+            "hack"
+          ],
+          "per_turn": 1
+        }
+      ],
+      "slots": 1
     },
     "net": {
       "mods": [
@@ -5689,6 +6168,11 @@
     "xp": 80,
     "cells": 8,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 6,
+        "per_fight": 1
+      },
       "net": {
         "ap": 2,
         "ram": 6,
@@ -5697,8 +6181,18 @@
     },
     "text": "敵方整排有橋的人，下一回合各少 1 點行動點。",
     "meat": {
-      "pending": true,
-      "text": "敵方整排有橋的人，下一回合各少 1 點行動點。"
+      "action_tags": [
+        "hack",
+        "hack:control"
+      ],
+      "target": "none",
+      "do": [
+        {
+          "op": "status",
+          "status": "ap_minus_1",
+          "who": "foes_bridged"
+        }
+      ]
     },
     "net": {
       "target": "none",
@@ -5742,6 +6236,10 @@
     "xp": 80,
     "cells": 9,
     "use": {
+      "meat": {
+        "ram": 1,
+        "per_fight": 1
+      },
       "net": {
         "ram": 1,
         "per_fight": 1
@@ -5749,8 +6247,17 @@
     },
     "text": "任何一格的隊友即將被制伏時，你讓他身上的鎖橋器短路：這次制伏自動失敗。",
     "meat": {
-      "pending": true,
-      "text": "任何一格的隊友即將被制伏時，你讓他身上的鎖橋器短路：這次制伏自動失敗。"
+      "trigger": {
+        "on": "out_before",
+        "who": "ally"
+      },
+      "react": {
+        "prevent": {
+          "how": [
+            "subdued"
+          ]
+        }
+      }
     },
     "net": {
       "trigger": {
@@ -5787,6 +6294,11 @@
     "xp": 100,
     "cells": 10,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram_all_min": 5,
+        "per_fight": 1
+      },
       "net": {
         "ap": 2,
         "ram_all_min": 5,
@@ -5795,8 +6307,22 @@
     },
     "text": "進攻的終極。神經快駭：每花 1 點 RAM，目標受 1d6 感載。",
     "meat": {
-      "pending": true,
-      "text": "進攻的終極。神經快駭：每花 1 點 RAM，目標受 1d6 感載。"
+      "target": "enemy",
+      "needs": {
+        "bridged": true
+      },
+      "do": [
+        {
+          "op": "hack.check",
+          "class": "neural",
+          "stop": true
+        },
+        {
+          "op": "load",
+          "amount": "spentd6",
+          "type": "neural"
+        }
+      ]
     },
     "net": {
       "target": "enemy",
@@ -5839,6 +6365,11 @@
     "xp": 100,
     "cells": 10,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 6,
+        "per_fight": 1
+      },
       "net": {
         "admin": 1,
         "ram": 6,
@@ -5847,8 +6378,32 @@
     },
     "text": "防守的終極。我方整排的迴避 +1 到你的下一回合開始，並且每個人解除一個狀態（壓制、干擾或標記）。",
     "meat": {
-      "pending": true,
-      "text": "防守的終極。我方整排的迴避 +1 到你的下一回合開始，並且每個人解除一個狀態（壓制、干擾或標記）。"
+      "target": "none",
+      "do": [
+        {
+          "op": "buff",
+          "id": "backup",
+          "name": "備份",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "evade",
+              "value": 1
+            }
+          ],
+          "who": "allies"
+        },
+        {
+          "op": "unstatus",
+          "kinds": [
+            "debuff",
+            "mark"
+          ],
+          "count": 1,
+          "who": "allies"
+        }
+      ]
     },
     "net": {
       "target": "none",
@@ -5879,6 +6434,11 @@
     "xp": 100,
     "cells": 10,
     "use": {
+      "meat": {
+        "ap": 1,
+        "ram": 6,
+        "per_fight": 1
+      },
       "net": {
         "admin": 1,
         "ram_all_min": 6,
@@ -5887,8 +6447,34 @@
     },
     "text": "改變規則的終極。這一區的控制節點在我方手上時，整區聽你的：關燈（全場黑暗）、敵方整排的遮蔽降一級、場上的一台砲塔或無人機到戰鬥結束都是我方的。",
     "meat": {
-      "pending": true,
-      "text": "改變規則的終極。這一區的控制節點在我方手上時，整區聽你的：關燈（全場黑暗）、敵方整排的遮蔽降一級、場上的一台砲塔或無人機到戰鬥結束都是我方的。"
+      "target": "none",
+      "when": {
+        "node_taken": true
+      },
+      "picks": [
+        {
+          "key": "overlay",
+          "label": "接管哪一台",
+          "kind": "foe_overlay",
+          "required": false
+        }
+      ],
+      "do": [
+        {
+          "op": "field",
+          "key": "dark"
+        },
+        {
+          "op": "cover",
+          "levels": -1,
+          "who": "foes"
+        },
+        {
+          "op": "hack.takeover",
+          "until": "battle_end",
+          "who": "foe_overlay"
+        }
+      ]
     },
     "net": {
       "target": "none",
@@ -5934,8 +6520,16 @@
     "cells": 3,
     "text": "每回合你的第一個快駭 RAM −1（最低 1）。",
     "meat": {
-      "pending": true,
-      "text": "每回合你的第一個快駭 RAM −1（最低 1）。"
+      "mods": [
+        {
+          "kind": "action_ram",
+          "value": -1,
+          "tags": [
+            "hack"
+          ],
+          "per_turn": 1
+        }
+      ]
     },
     "net": {
       "mods": [
