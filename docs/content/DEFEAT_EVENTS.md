@@ -40,7 +40,7 @@
 - **在哪**：櫻町大街、冠冕區；等級 II～V。醒在櫻町警備局分駐所的地下室。
 - **登場**：default、masc：`$a` 巡查（男）、`$b` 鎮壓班隊員（男）；yuri：`$a` 警備局派來的巡查部長（女，生成）。 **版本 cast**（ADR 0056 §1.1）：masc：同 default（不寫 cast）；yuri：覆蓋 `$a`：警備局派來的巡查部長（女，生成）；`$b` 不用。
 - **tags**：`pc_unwilling`、`contract_dom`（處置的刑事契約）、`tendency:服從`、`tendency:束縛`、`male_partner`（default、masc）、`female_partner`（yuri）。`male_partner` 關掉時 default 與 masc 改用 yuri 的巡查部長。
-- **fails_commission**：true；劫囚成功時 false（隊伍回到這個階段的開頭，生命與感載照現狀）。
+- **fails_commission**：true。「劫囚」那一項帶 `flags: [no_fail]`（見該項）。
 - **fallback**：`df_arrest_hizakura_plain`：審訊只有問話與掃橋，熬一夜之後一樣面對竊聽花、刑事契約、罰金與劫囚四條路。
 
 ##### default
@@ -49,20 +49,20 @@
 
 **第一段：審訊**。巡查問你替誰做事、隊上還有誰；鎮壓班的隊員站在你身後，電擊鞭垂在地上，偶爾閃一下粉色的光。
 
-- 「照實說。」`id: honest` 無檢定：`hostility hizakura −5`、`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`；第二段沒有「簽刑事契約」這一項。
-- 「編一套說詞。」`id: bluff` 表演 DC 16｜大成功：他信了，`hostility hizakura −3`，直接放人，加上「收下禮物」那一項的效果（`malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move 櫻町大街`），`ends: true`（導演的段落只往前走，不能跳到指定選項，AUDIT-events E23 近似）；成功：他半信半疑，照常進第二段；失敗：他說你需要一點時間想清楚，讓鎮壓班幫你「想」；大失敗：同失敗，另 `hostility hizakura +5`。
+- 「照實說。」`id: honest` 無檢定：`hostility hizakura −5`、`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`（第二段的「簽刑事契約」因此不出現，見該項的 `need`）。
+- 「編一套說詞。」`id: bluff` 表演 DC 16｜大成功：他信了，`hostility hizakura −3`，直接放人，加上「收下禮物」那一項的效果（`malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`），`ends: true`（導演的段落只往前走，不能跳到指定選項，AUDIT-events E23 近似）；成功：他半信半疑，照常進第二段；失敗：（他說你需要一點時間想清楚，讓鎮壓班幫你「想」）；大失敗：同失敗，另 `hostility hizakura +5`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
-- 「咬住不說，等外面的人來。」`id: hold` 需要名冊上有人或手上有人情。定力 DC 16｜成功：`flag rescue_window`，第二段多「劫囚」；失敗：一樣 `flag rescue_window`，但他們整夜輪流愛撫你，把你逼到邊緣又停手，一直拖到天亮。
+- 「咬住不說，等外面的人來。」`id: hold` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、定力 DC 16｜成功：`flag rescue_window`，第二段多「劫囚」；失敗：一樣 `flag rescue_window`，但他們整夜輪流愛撫你，把你逼到邊緣又停手，一直拖到天亮。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal stall、circles [[$pc, $a, $b]]
 - 「誘惑巡查，換一個比較輕的處置。」`id: seduce` 誘惑 DC 16（警備局有掃橋的紀錄可以對照，難）｜成功：他把罰單的金額改小，第二段的罰金減半；失敗：他照收，不改。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
 
 **第二段：處置**。天亮之前，一位穿深藍色西裝的警備局法務把三樣東西擺在桌上：一支裝在禮盒裡的針筒、一份刑事契約、一張罰單。
 
-- 「收下禮物，走人。」`id: gift` `malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move 櫻町大街`。
-- 「簽刑事契約抵罪。」`id: contract` `contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：`order` 是指令事件，簽約的效果是 `contract_sign`）、`flag bound_hizakura`、`hostility hizakura −10`。
+- 「收下禮物，走人。」`id: gift` `malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`。
+- 「簽刑事契約抵罪。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：order 是指令事件，簽約的效果是 contract_sign）、`flag bound_hizakura`、`hostility hizakura −10`。
 - 「付罰金。」`id: fine` `need: money { wallet: cred, min: 1300 }`、`show_locked: true`；`cred −1300`、`hostility hizakura +2`（原本「帳戶不夠時這一項變成簽契約」刪掉，簽約是上一個選項，AUDIT-events E24）。
-- 「劫囚。」`id: rescue` 需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility hizakura +5`、`move` 回到副本或街上；失敗：`owed $d mid`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。
+- 「劫囚。」`id: rescue` 需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility hizakura +5`（回到副本或街上：位置不變，不寫 move，原本的位置沒有街區 id 可指）；失敗：`owed $d mid`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。`flags: [no_fail]`（脫身時不算委託失敗：隊伍回到這個階段的開頭，生命與感載照現狀；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
 
 ##### masc
 
@@ -86,7 +86,7 @@
 - **在哪**：冠冕區、資料中心；等級 II～IV。醒在資料中心底層的「問心室」。
 - **登場**：default：`$a` 劍靈使（女）、`$b` 執劍護法（男）；masc：`$a` 劍靈使、`$b` 外門弟子（女）；yuri：`$a` 師姐（女）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：外門弟子（女）；yuri：覆蓋 `$a`：師姐（女）；`$b` 不用。
 - **tags**：`pc_unwilling`、`contract_dom`、`tendency:禁慾`、`tendency:御姐`（yuri）、`male_partner`（default 的護法）、`female_partner`。`male_partner` 關掉時 default 的 `$b` 換成外門弟子。
-- **fails_commission**：true；劫囚成功時 false。
+- **fails_commission**：true。「劫囚」那一項帶 `flags: [no_fail]`（見該項）。
 - **fallback**：`df_arrest_kunlun_plain`：槍靈讀橋只問問題，答錯的懲罰是感載與一筆罰金；處置一樣三選一。
 
 ##### default
@@ -95,7 +95,7 @@
 
 **第一段：問心**。劍靈每問一題就讀一次你的橋，答錯一題，椅子就往你的橋送一點感載；劍靈使坐在旁邊記錄，護法守在門口。問心的規矩是被問的人不准到頂，到頂一次就從第一題重來。
 
-- 「照實答。」`id: truth` 無檢定：`hostility kunlun −5`、`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`；第二段沒有刑事契約。
+- 「照實答。」`id: truth` 無檢定：`hostility kunlun −5`、`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`（第二段的「簽測試員的契約」因此不出現，見該項的 `need`）。
 - 「餵槍靈一段假的記憶。」`id: false_memory` 介面 DC 19｜大成功：槍靈記下假的答案，`flag kunlun_fed_false`（之後那個委託人的委託警戒起始 −10）；成功：問心結束，照常處置；失敗：槍靈發現了，問題從頭來，一題一題加碼；大失敗：同失敗，另 `bridge 敏感度 +1`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「撐住不到頂，讓問心問不下去。」`id: hold` 定力 DC 16｜成功：劍靈使在紀錄上寫「心定」，`rep +2`、`hostility kunlun +2`；失敗：你撐不住，從第一題重來。
@@ -104,10 +104,10 @@
 
 **第二段：處置**。問心結束後，劍靈使把一枚玉牌放在你的胸口，玉牌上浮著三行字：一件「槍靈的禮物」、一份測試員的刑事契約、一張罰單。
 
-- 「收下禮物。」`id: gift` `malware 竊聽花`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move 冠冕區`。
-- 「簽測試員的契約。」`id: contract` `contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
+- 「收下禮物。」`id: gift` `malware 竊聽花`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move { block: b_crown_plaza }`。
+- 「簽測試員的契約。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
 - 「付罰金。」`id: fine` `cred −1300`、`hostility kunlun +2`。
-- 「劫囚。」`id: rescue` 需要名冊上有人或人情。介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility kunlun +5`；失敗：`owed $d mid`、`hostility kunlun +8`、`trace +20`（在副本裡）。
+- 「劫囚。」`id: rescue` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`、介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility kunlun +5`；失敗：`owed $d mid`、`hostility kunlun +8`、`trace +20`（在副本裡）。`flags: [no_fail]`（脫身時不算委託失敗；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
 
 ##### masc
 

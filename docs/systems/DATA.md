@@ -496,7 +496,7 @@
 | 鍵 | 內容 |
 |---|---|
 | `target` | `enemy`、`ally`、`self`、`ally_or_self`、`near`（自己或相鄰的隊友）、`downed_near`（相鄰倒下的隊友）、`pinned_near`（相鄰被釘住的隊友）、`ally_slot`、`enemy_slot`、`foe_slot`、`any_slot`（任何一方的一格）、`own_overlay`、`foe_overlay`、`foe_any`（敵方的人或敵方沒被擊落的一台）、`none`。兩欄可以選不同種類的目標：行動照這一場的戰場回答（dev/adr/0031 第一節） |
-| `needs` | 目標要符合的（目標是人的才能寫）：`bridged`、`cyber`、`status`、`rank`、`no_rank`、`wounded`、`afterglow`、`tag`、`no_tag`、`persona`、`cache_tag`、`implant_off`、`hp_max_pct`、`hp_min_pct`、`load_max_pct`、`load_min_pct`（0～100 的整數：生命或感載在上限的 X% 以下、以上）、`status_kind`（帶著任何一種某類的戰鬥狀態，見下面的 M7-DD5）、`any`（兩組以上，成立一組就算）；`foe_any` 的 needs 只看人 |
+| `needs` | 目標要符合的（目標是人的才能寫）：`bridged`、`cyber`、`status`、`rank`、`no_rank`、`wounded`、`afterglow`、`tag`、`no_tag`、`persona`、`cache_tag`、`implant_off`、`hp_max_pct`、`hp_min_pct`、`load_max_pct`、`load_min_pct`（0～100 的整數：生命或感載在上限的 X% 以下、以上）、`status_kind`（帶著任何一種某類的戰鬥狀態，見下面的 M7-DD5）、`overloaded`（`round`、`battle`：這一輪、這一場過載過；M7-skill-mech-a）、`any`（兩組以上，成立一組就算）；`foe_any` 的 needs 只看人 |
 | `when` | 做的人要符合的：`wield`、`mag_min`、`hull`、`hull_idle`、`stance`、`slot`、`node_taken`、`wounded`、`sync_min`、`sync_max`、`flow_min`、`pop_min`、`hp_max_pct`、`hp_min_pct`、`load_max_pct`、`load_min_pct`（看自己） |
 | `range` | `[近, 遠]` |
 | `attack` | 用武器打一次：`aimed`、`hit`、`spend`、`min_mag`、`dice`、`suppress`、`at`、`free_mag`、`any_weapon`、`each_weapon`、`cover_double` |
@@ -518,14 +518,14 @@
 
 **修正（`mods[]`）**：`{ kind, value | to, tags?, tags_any?, min?, who?, when?, per_fight?, per_turn?, vs_source?, armor_cap? }`
 
-- `kind`：核心的修正（`engine/src/core/battle/rules.ts` 的 `MOD_KINDS`：`hit`、`hit_against`、`evade`、`dice`、`damage`、`pierce`、`armor`、`crit_margin`、`save`、`initiative`、`ap_regen`、`ram_regen`、`load_dealt_pct`、`load_taken_pct`、`hp_dealt_pct`、`hp_taken_pct`、`action_ap`、`action_ram`、`cover_level`、`trace_hack`……）與功能的修正（`instinct_points`、`instinct_cap`、`instinct_free`、`call_uses`、`call_hit`、`aim_all`、`no_wound`、`damage_roll`、`give_ap_cap`、`tease_hit`、`tease_bonus`、`use_extra`、`remote_uses`、`no_flash`、`ram_free`、`no_pin`、`link_relief`、`turn_extra`、`cash_pct`、`cooldown_cut`）。
-- `value`：數字、公式（不准擲骰；`damage_roll`、`tease_bonus` 可以），或 `{ by_tier: [五個數字] }`。`to` 只有 `crit_margin`、`action_ap` 用。
-- `who`：`self`、`adjacent`、`allies`、`behind`、`linked`。`when`：上面的 `when` 再加 `first_round`、`in_cover`、`other_exposed`、`other_cyber`、`other_status`、`other_contract`、`target_near`、`first_attack`、`not_spotted`，與看對手的 `other_hp_max_pct`、`other_hp_min_pct`、`other_load_max_pct`、`other_load_min_pct`、`other_status_kind`（M7-DD5；`ai.when` 也收；沒有對手時不成立）。
+- `kind`：核心的修正（`engine/src/core/battle/rules.ts` 的 `MOD_KINDS`：`hit`、`hit_against`、`evade`、`dice`、`damage`、`pierce`、`armor`、`crit_margin`、`save`、`initiative`、`ap_regen`、`ram_regen`、`load_dealt_pct`、`load_taken_pct`、`hp_dealt_pct`、`hp_taken_pct`、`action_ap`、`action_ram`、`cover_level`、`trace_hack`……）與功能的修正（`instinct_points`、`instinct_cap`、`instinct_free`、`call_uses`、`call_hit`、`aim_all`、`no_wound`、`damage_roll`、`give_ap_cap`、`tease_hit`、`tease_bonus`、`use_extra`、`remote_uses`、`no_flash`、`ram_free`、`no_pin`、`link_relief`、`turn_extra`、`cash_pct`、`cooldown_cut`、`dealt_bonus`）。
+- `value`：數字、公式（不准擲骰；`damage_roll`、`tease_bonus`、`dealt_bonus` 可以），或 `{ by_tier: [五個數字] }`。`to` 只有 `crit_margin`、`action_ap` 用。
+- `who`：`self`、`adjacent`、`allies`、`behind`、`linked`。`when`：上面的 `when` 再加 `first_round`、`in_cover`、`other_exposed`、`other_cyber`、`other_status`、`other_contract`、`target_near`、`first_attack`、`not_spotted`，與看對手的 `other_hp_max_pct`、`other_hp_min_pct`、`other_load_max_pct`、`other_load_min_pct`、`other_status_kind`（M7-DD5；`ai.when` 也收；沒有對手時不成立），M7-skill-mech-a 再加 `other_tag`（字串或陣列；結尾是冒號的比對開頭）、`other_attacked_me: true`（對手這一輪攻擊過自己）、`other_overloaded`（`round`、`battle`）、`turn_use { group, min }`（這一回合同一組〔沒有組寫技能 id〕用到第 min 次）。
 - `cooldown_cut`：縮短冷卻，`tags` 寫技能的 id；用的那一刻算，冷卻 − 合計，最少 0（0 就是這一次不進冷卻）。
 - `per_fight`、`per_turn`：`action_ap`、`action_ram`、`ram_free` 在行動做完時記一次；`hit` 在攻擊做完時記一次（獵眼：每場第一次瞄準過的攻擊 +1）。
 - `cash_pct`：花錢的百分比，`tags` 寫技能的 id（黑市門路：代理 −20）。`trace_hack`：每次快駭的追蹤度加減，最少 0（靜默 −1）。
 - `hp_dealt_pct`、`hp_taken_pct`（M7-DD3）：造成、受到的生命傷害 ±%。同一個人、同一個方向的合計（狀態、技能、被動、武器的 `fx.hp_dealt_pct`）夾在戰場的 `numbers.hpPct`（預設 −50～+100），兩邊相乘；±10% 是一格（COMBAT_SYSTEM 第 4 節、CORE_RULES 7.4 節）。
-- `buff` 效果與戰鬥狀態（`battle_status`、`status` 效果、義體的 `apply`）的 `until`：`own_turn_end`、`own_turn_start`、`source_turn_start`、`source_turn_end`、`battle_end`、`next_overload`、`next_attack`（他自己的下一次攻擊結算完，打中與否都算）、`next_hit_taken`（M7-DD3：一筆傷害實際扣到他的生命或感載；擋光、被機體吃下、持續傷害不算）。用一次就掉的兩種不數 `turns`。
+- `buff` 效果與戰鬥狀態（`battle_status`、`status` 效果、義體的 `apply`）的 `until`：`own_turn_end`、`own_turn_start`、`source_turn_start`、`source_turn_end`、`battle_end`、`next_overload`、`next_attack`（他自己的下一次攻擊結算完，打中與否都算）、`next_hit_taken`（M7-DD3：一筆傷害實際扣到他的生命或感載；擋光、被機體吃下、持續傷害不算）、`next_attacked`（M7-skill-mech-a：下一次被敵人攻擊結算完，中不中都算）。用一次就掉的幾種不數 `turns`。
 
 **反應（`trigger { on, who, if?, tag?, by? }` 與 `react`）**
 
@@ -618,6 +618,14 @@
 - 紀錄的新拍子：護衛 `tag: 'status'`、`data { target, status, guard, attacker, charges? }`；解除 `tag: 'status.end'`、`data { target, status, broken }`。回合開始的發作（數字的扣血、每回合感載、`load_dot`、`on_turn_start` 與它做出來的事）每一拍的 `data.turnStart` 是 `true`（UT1）。
 - 效果 `buff` 沒寫 `kind` 時（GDD4-1）：做的人和目標不同一方算 `debuff`，同一方是 `buff`。
 - 技能的 `daily` 多 `on`（`scene_end`）、`do`、`fit_min`、`fit_do`（GNS-1，見 SKILLS「日常」）；效果 `condition` 多 `vs`（EVENTS 2.4.1）；效果 `npc_news` 多 `tell: true`（[NPC_SYSTEM](NPC_SYSTEM.md)）；被動效果的 `check` 多 `vs`（角色 id：只在檢定的對象是他時算）。
+
+**M7-skill-mech-a 加的**（dev/adr/0058；AUDIT-skills K1～K21、IMP-28 IP2～IP4、DOC-NL-1 NL1-3、NL1-6）：
+
+- 核心的修正多五種：`hit_adv`（攻擊的人的優勢與劣勢）、`hit_adv_against`（別人打他時）、`resist`（別人對他擲帶 other 的檢定時 DC 加幾點：釘住、制伏、勸降、效果 `check` 對人擲；標籤是這次檢定的）、`cover_taken_pct`（自己造的遮蔽受到的傷害，百分比）、`no_tether`（大於 0 的人打輸時不被扣線）。優勢與劣勢加起來只看正負：正的擲兩次 d20 取高、負的取低；命中那一拍帶 `rolls`、`adv`。
+- `battle_status` 多兩個欄位：`on_missed`（被敵人攻擊、沒打中之後做的效果；做的人是帶著的人，`who: attacker` 是打他的人；`charges` 也算它）、`hijack`（布林：帶著的人下一次單點攻擊改打這一筆的 `aim`，用掉一層）；`until` 多 `next_attacked`。
+- 效果：`attack` 多 `cover_mult`（遮蔽倍率再乘）、`adv`；`cover` 多 `rounds`（暫時升降那一格，到第 rounds 輪結束拿掉，本身的級數與耐久不動）、`also`（pick 的鍵：再做選的相鄰一格）；`status` 多 `aim`（`user`、`attacker`、`pick:<鍵>`：改打的目標）；`load` 帶 `type` 時先問「受傷之前」（開震動、媚態看得到）；`buff` 多 `shared: true`（同一個人給的同 id 的 buff 是一份，要和到某件事發生的 `until` 一起寫）；`branch` 多 `once`（這一場做的人只做一次 do）；新的 `subdue { bonus? }`（現實的制伏，條件照行動）、`net.cut { rounds?, row? }`（斷路）、`net.untether`（這一場不被扣線）。
+- 技能：反應的 `trigger.on` 多 `damaged`（受到一筆傷害之前；`react.damage` 加減這一下）、`trigger.type`（傷害類型或陣列：attacked、hit、after、damaged 比對這一下的類型）；`react` 多 `adv`、`on_miss`（attacked：沒打中之後做的效果）、`jack_out: true`（out_before：內海裡倒下改成拔線）；姿態多 `stance_rounds`（開到第幾輪為止，之後自動收起、做 `do_off`）、`stance_picks { on?, off? }`（開、關時選人：`key`、`label`、`kind` foe／ally、`required`、`needs`、`range`、`adjacent`）。技能的 `heal`、`vent` 的標籤是 `[skill, 技能 id]`（修正可以只限某一個技能）。
+- 條件：`has_outfit { style?, min? }`（features/gear：背包裡的服裝，穿著的也算；設計圖 kind 是 armor 的成品，或實例資料寫了 `data.style`、`data.styles` 的道具；寫了 style 只數那個風格；飾品不算）。
 
 **M7-small-1 加的**（dev/adr/0057）：
 
@@ -725,7 +733,7 @@
 
 `effect`（觸發、反應、說話、主動、道具共用）：`my_load`、`their_load`、`linked_load`（骰；負的是減輕）、`fit`、`linked_fit`、`circle_fit`、`init`、`goal`、`climax_init`（這一下讓誰高潮，對他主動權多這麼多）、`next_dominate_dice`、`restrain_full`、`cancel`、`halve`、`take_switch`、`extra_part`、`any_part`、`reveal`（`sensitive`、`parts`）、`afterglow`，與有回合數的 `fx: [{ kind, on?, value?, tag?, rounds?, uses? }]`：`kind` 是 `load_mult`（受到的感載倍率）、`borrow_tag`（借一個標籤）、`watched_x2`（「有人在看」加倍）、`only_yield`（下一個行動只能迎合）、`restrain_mult`（下一次克制的效果）、`skill_fit`（用技能時契合）、`wear_style`（算是穿著那個風格）；`tag: "@pick"` 是用的時候選的那一個。
 
-場景的條件（`needs`、被動的 `when`、體位的 `requires` 共用；格式同 2.2 節的條件）：`scene_init { min?, max? }`（自己的主動權）、`scene_nature { is }`、`scene_role { is }`、`scene_goal { is }`、`scene_occasion { is }`（請客、還人情……，開場的設定給）、`scene_place { is }`（`private`、`public`、`outside`，沒給是 `private`）、`scene_watched`、`scene_vs_exp { than, key? }`、`scene_vs_tag { tag, deep? }`、`scene_style_match`、`scene_body { is: mismatch | same }`、`scene_skin`（在內海戴著 SKIN）。看對方的幾種沒寫 `vs` 時，技能的 `needs` 是這一次的對象。共鳴的 `opening` 可以是陣列、每一筆與 `per_round`、`link_bonus` 都可以帶 `when`；`reveal` 多 `sensitive`、`parts`、`tag_or_sensitive`、`load_band`。
+場景的條件（`needs`、被動的 `when`、體位的 `requires` 共用；格式同 2.2 節的條件）：`scene_init { min?, max? }`（自己的主動權）、`scene_nature { is }`、`scene_role { is }`、`scene_goal { is }`、`scene_occasion { is }`（請客、還人情……，開場的設定給）、`scene_place { is }`（`private`、`public`、`outside`，沒給是 `private`）、`scene_watched`、`scene_vs_exp { than, key? }`、`scene_vs_tag { tag, deep? }`、`scene_style_match`、`scene_body { is: mismatch | same }`、`scene_skin`（在內海戴著 SKIN），與看對象的 `scene_vs_favorite { is: me | not_me }`（對方性經歷裡最喜歡的人是不是你；沒有最喜歡的人算 `not_me`）、`scene_vs_contracted`（對方是契約人）、`scene_vs_look { field, value?, min?, max? }`（對方的外觀，欄位照條件 `look`）、`scene_vs_beast`（對方有獸化改造，照條件 `beast`）（M7-skill-mech-a，DOC-NL-1 NL1-3）。看對方的幾種沒寫 `vs` 時，技能的 `needs` 是這一次的對象。共鳴的 `opening` 可以是陣列、每一筆與 `per_round`、`link_bonus` 都可以帶 `when`；`reveal` 多 `sensitive`、`parts`、`tag_or_sensitive`、`load_band`。
 
 「深」：連接的寫 `deep.on_use`、`deep.link`（骰也收骰的陣列）；非連接的寫 `deep.scene`（整份換掉，用法要一樣）。
 
@@ -746,7 +754,7 @@
   },
   "outside": {
     "cap": 2, "kind": "active", "use": { "ap": 2, "per_fight": 1 },
-    "meat": { "target": "enemy", "requires_status": "overloaded", "subdue": { "bonus": 4 } },
+    "meat": { "target": "enemy", "range": [1, 1], "needs": { "overloaded": "battle" }, "do": [{ "op": "subdue", "bonus": 4 }] },
     "domain_scale": "weak"
   }
 }

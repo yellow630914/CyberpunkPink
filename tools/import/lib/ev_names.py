@@ -62,6 +62,7 @@ class Names:
         for d in _json('engine', 'data', 'rules', 'district_states.json'):
             self.dstates[d['name']] = d['id']
             self.dstates[d['id']] = d['id']
+        self.tendency: dict[str, str] = {e['name']: e['id'] for e in _json('tools', 'import', 'dict', 'tendency_tags.json')['entries']}   # 傾向標籤的中文名 → tg_ id（IMP-32）
         self.counters = {c['id'] for c in _json('engine', 'data', 'rules', 'counters.json')}
         self.quests: dict[str, str] = {}
         self._load_quests()

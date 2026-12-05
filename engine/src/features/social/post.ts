@@ -3,7 +3,7 @@
 // 發文不給街頭信譽、不動公信力；後果（親密度、忠誠、敵對值、聲望、人氣、閒話）由 take.ts 算（M7-post-social；dev/adr/0026）：預覽與發文用同一份 postTake。
 // 貼文的字照模板（AI 的文字槽只換字）。讀別的功能的東西只經由掛點 media.spend、量表與效果（有人註冊才用）、條件 knows 與 in_roster。
 
-import type { Change, GameState, Kernel, ReportDraft } from '../../core'
+import type { Change, Effect, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone, effectCtx, isRecord, tagsAllowed, toMinutes } from '../../core'
 import type { Numbers, Source, Tone } from './model'
 import { FOLLOWERS, POST_ACTION, isText, numbersOf, postText, readSocial, socialRules } from './model'
@@ -75,19 +75,36 @@ export interface FameGain {
   /** 豔名加在哪一區 */
   district: string
   changes: Change[]
+  /** 這一篇實際加的點數（區的倍率、主角的 fame_gain_pct 都乘過，再夾到這一週剩下的） */
+  points: number
 }
 
-/** 這一篇會不會加豔名：親密類而且畫面裡有你，所在那一區 +1，每週最多 +3；不在任何一區、這一週滿了、沒有人註冊 fame 不加。 */
+/** 豔名效果套完、這一區實際加的點數（meter 變更的 delta 合計）。 */
+const famePoints = (changes: Change[]): number => changes.reduce((n, c) => n + (c.op === 'meter' && (c as Change & { kind?: unknown }).kind === 'fame' && typeof (c as Change & { delta?: unknown }).delta === 'number' ? ((c as Change & { delta: number }).delta) : 0), 0)
+
+/**
+ * 這一篇會不會加豔名：親密類而且畫面裡有你，所在那一區 +1（量表的 adjust 再乘區的倍率與主角的 fame_gain_pct），每週最多 +3「點」；
+ * 乘過之後超過這一週剩下的點數，就照剩下的重算一次（adjusted: true，不再乘；LEWD_SYSTEM 第 4 節第 4 條「上限照舊」；dev/adr/0059）。
+ * 不在任何一區、這一週滿了、沒有人註冊 fame 不加。
+ */
 export function fameGain(k: Kernel, state: GameState, s: Source): FameGain | null {
   const rules = socialRules(k)
   const district = state.location.district
   if (!district || !s.types.includes('intimate') || !s.self) return null
-  if (readSocial(state).week.fame >= rules.fame_week_cap || !k.effects.has('fame') || !k.meters.has('fame')) return null
-  const fx = [{ kind: 'fame', amount: 1 }]
+  const left = rules.fame_week_cap - readSocial(state).week.fame
+  if (left <= 0 || !k.effects.has('fame') || !k.meters.has('fame')) return null
   const ctx = effectCtx(k, state, { source: 'builtin' })
-  if (k.effects.validate(fx, ctx).length > 0) return null
-  const res = k.effects.resolve(fx, ctx)
-  return res.errors.length === 0 && res.changes.length > 0 ? { district, changes: res.changes } : null
+  const once = (fx: Effect[]): { changes: Change[]; points: number } | null => {
+    if (k.effects.validate(fx, ctx).length > 0) return null
+    const res = k.effects.resolve(fx, ctx)
+    const points = famePoints(res.changes)
+    return res.errors.length === 0 && points > 0 ? { changes: res.changes, points } : null
+  }
+  const first = once([{ kind: 'fame', amount: 1 }])
+  if (!first) return null
+  if (first.points <= left) return { district, ...first }
+  const capped = once([{ kind: 'fame', amount: left, adjusted: true } as Effect])
+  return capped ? { district, ...capped } : null
 }
 
 export interface PostPreview extends Numbers {
@@ -159,7 +176,7 @@ export function post(k: Kernel, state: GameState, ref: string, o: TakeOpts = {})
     op: 'social.post',
     post: {
       at, ref: s.source.ref, kind: s.source.kind, title, text, reach: n.reach, likes: n.likes, comments: n.comments, gained: n.gained, ...(fame ? { fame: fame.district } : {}),
-      ...(s.source.adult ? { adult: true as const } : {}), tone: take.tone, ...(take.blur ? { blur: true as const } : {}),
+      ...(fame && fame.points > 1 ? { fame_pts: fame.points } : {}), ...(s.source.adult ? { adult: true as const } : {}), tone: take.tone, ...(take.blur ? { blur: true as const } : {}),
     },
     today: take.today,
   })

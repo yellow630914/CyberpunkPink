@@ -402,40 +402,9 @@ def _p(un, eid, line, cls, text, reason, hold=True):
 
 
 def _effects(seg: str, names: Names, rules, ctx, un, eid, line) -> list:
+    """一組結果 → 效果。每個小句都交給 lib/ev_clauses.parse_clause（和事件轉換器同一套讀法；IMP-32）。"""
     out: list = []
     for cl in split_top(seg, '、，,'):
-        c = norm(cl).strip().rstrip('。')
-        m = re.fullmatch(r'`move\s+([^`]+)`', c)
-        if m:
-            b = names.block(m.group(1).strip())
-            if b is None:
-                _p(un, eid, line, 'dict-miss', c, f'move 的地點「{m.group(1)}」查不到街區')
-            else:
-                out.append({'kind': 'move', 'block': b})
-            continue
-        m = re.fullmatch(r'`chain\s+(df_[a-z0-9_]+|ev_[a-z0-9_]+)`(?:（[^）]*）)?', c)
-        if m:
-            out.append({'kind': 'chain', 'event': m.group(1)})
-            continue
-        m = re.fullmatch(r'`owed\s+(\$[a-d])\s+(small|mid|medium|big)`', c)
-        if m:
-            if m.group(2) == 'medium':
-                _p(un, eid, line, 'field-mismatch', c, 'owed 的大小設計書寫 medium；欄位表只有 small、mid、big，不收別名（不替設計書改成 mid），請設計書改寫')
-                continue
-            out.append({'kind': 'owed', 'who': m.group(1), 'size': m.group(2)})
-            continue
-        mf = re.fullmatch(r'`fame\s+(?:（這一區）|\(這一區\))\s+([+−]?\d+)`', c)   # `fame （這一區） +3`：不寫 key（這一區的豔名）
-        if mf:
-            out.append({'kind': 'fame', 'amount': to_int(mf.group(1))})
-            continue
-        mf = re.fullmatch(r'`fame\s+([一-鿿]{2,8})\s+([+−]?\d+)`', c)   # `fame 四十二番街 +3`：區名查 districts 字典
-        if mf:
-            did = names.district(mf.group(1))
-            if did is None:
-                _p(un, eid, line, 'dict-miss', c, f'fame 的區「{mf.group(1)}」查不到區 id')
-            else:
-                out.append({'kind': 'fame', 'key': did, 'amount': to_int(mf.group(2))})
-            continue
         r = parse_clause(cl, names, ctx, rules)
         out.extend(r.effects)
         for pr in r.problems:

@@ -8,7 +8,7 @@
 // 掛點 channel.episode（這個功能宣告並問；idol、abilities 回答）：問這一集多的選項、檢定的加值、各評價多給的效果、多花幾個時段。
 
 import type { ActorId, AttrId, Change, Condition, ContentEntry, Effect, GameState, Kernel, ReportDraft, RollPart, TimelineBeat } from '../../core'
-import { ATTR_IDS, ActionBlocked, checkParts, clone, computeDegree, dcFor, deriveRng, effectCtx, makeCheck, meterOf, tagsAllowed, toMinutes } from '../../core'
+import { ATTR_IDS, ActionBlocked, audienceTags, checkParts, clone, computeDegree, dcFor, deriveRng, effectCtx, makeCheck, meterOf, tagsAllowed, toMinutes } from '../../core'
 import type { CheckRoll } from '../../core'
 import type { Paid } from './budget'
 import { payFromBudget, poolName } from './budget'
@@ -163,6 +163,10 @@ export interface StageInfo {
 }
 
 const FACILITY_TYPE_KIND = 'facility_type'
+
+/** 舞台大小對到的觀眾級距（core 的 audienceTags；地下室與小型場地 0、劇場 1、祭典與巨蛋 2；沒列的大小當 0）。 */
+export const STAGE_AUDIENCE: Record<string, number> = { basement: 0, livehouse: 0, theater: 1, festival: 2, dome: 2 }
+export const stageAudience = (size: string): number => STAGE_AUDIENCE[size] ?? 0
 
 const ctxOf = (k: Kernel, state: GameState, actor?: string) => ({ state, stats: k.stats, timeRules: k.timeRules, ...(actor ? { actor } : {}) })
 const conditionOn = (k: Pick<Kernel, 'conditions'>, kind: string): boolean => k.conditions.kinds().includes(kind)
@@ -480,8 +484,8 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   }
   plan.minutes = (show.slots + plan.extra_slots) * rules.slot_minutes
 
-  // 檢定（舞台類的節目另帶 stage：台風穩、怕人多讀它；M7-perk-stats）
-  const showTags = ['episode', show.id, ...(show.venue === 'stage' ? ['stage'] : [])]
+  // 檢定（舞台類的節目另帶 stage：台風穩、怕人多讀它；M7-perk-stats）。站在舞台上演的另帶有人在看與觀眾的級距（watched、audience:<n>；M7-tuning-engine E1、E2）
+  const showTags = ['episode', show.id, ...(show.venue === 'stage' ? ['stage', ...(stage ? audienceTags(stageAudience(stage.size)) : [])] : [])]
   plan.gear = gearBonus(k, state, gearOf(show), rules.gear.cap)
   const reco = meterOf(k, state, RECO)
   const skill = best(show.skills.map((s) => ({ s, attr: skillAttr(k, s), sum: checkParts(k.stats, state, hostId as ActorId, { attr: skillAttr(k, s), skill: s, tags: showTags }).reduce((a, p) => a + p.value, 0) })))

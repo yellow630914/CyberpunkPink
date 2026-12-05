@@ -403,6 +403,8 @@ export interface Post {
   gained: number
   /** 豔名加在哪一區（有加才有） */
   fame?: string
+  /** 豔名加了幾點（有加、而且不是 1 才有；沒寫當 1。區的倍率、主角的 fame_gain_pct 乘過、夾過每週上限；M7-tuning-engine） */
+  fame_pts?: number
   /** 來源是成人的內容（文字槽 post_text 走成人路由；M5-ai-media） */
   adult?: true
   /** 這一篇的語氣（M7-post-social；AI 挑或照素材種類查表） */
@@ -428,7 +430,7 @@ export interface SocialState {
   seq: number
   /** 每日上限的計數（沒發過文、或壞掉的沒有這一欄；day 不是今天就當空的：用 todayOf） */
   today?: Today
-  /** 這一週：發了幾篇、豔名加了幾次 */
+  /** 這一週：發了幾篇、豔名加了幾點（每週上限 fame_week_cap 比的是點數；M7-tuning-engine 以前是篇數） */
   week: { posts: number; fame: number }
   /** 動態牆貼文的 AI 字的快取：貼文 id → 字（最多 FEED_TEXT_KEEP 筆，舊的丟掉；沒有就是用模板；M5-ai-media；沒寫過就沒有這一欄） */
   feed_text?: Record<string, string>
@@ -449,6 +451,7 @@ function readPost(v: unknown): Post | null {
   return {
     id: v.id, at: v.at, ref: v.ref, kind: v.kind, title: typeof v.title === 'string' ? v.title : '', text: typeof v.text === 'string' ? v.text : '',
     reach: nat(v.reach), likes: nat(v.likes), comments: nat(v.comments), gained: nat(v.gained), ...(isText(v.fame) ? { fame: v.fame } : {}),
+    ...(isText(v.fame) && nat(v.fame_pts) > 1 ? { fame_pts: nat(v.fame_pts) } : {}),
     ...(v.adult === true ? { adult: true as const } : {}), ...(isTone(v.tone) ? { tone: v.tone } : {}), ...(v.blur === true ? { blur: true as const } : {}), ...(Array.isArray(v.remarks) && v.remarks.some(isText) ? { remarks: v.remarks.filter(isText) } : {}),
   }
 }

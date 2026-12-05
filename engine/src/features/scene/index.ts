@@ -62,6 +62,7 @@ import type { SceneInput, TalkEnv } from './play'
 import { MAX_MOVES, Play, diceOf, inputProblem } from './play'
 import { sceneWindow } from './window'
 import { watchedNow } from './watch'
+import { installSceneAudience } from './audience'
 
 export * from './model'
 export type { SceneWindow, SceneWindowAnswer } from './window'
@@ -725,6 +726,7 @@ export const sceneFeature: Feature = {
     k.stats.defineStat({ id: LEAD_STAT, owner: OWNER, name: '成人場景開場主動權的加減', base: () => 0, min: -50, max: 50 })
     // 檢定的情境標籤 scene、position:<tag>、watched、sync:deep（M7-perk-stats）
     k.stats.addCheckTags(OWNER, (state, actor) => sceneCheckTags(k, state, actor))
+    installSceneAudience(k) // 掛點 audience：場景裡有人在看、三人以上（M7-tuning-engine；audience.ts）
     // 條件 in_scene { layer? }（M7-perk-stats；體力好「成人場景裡的感載上限 +4」寫成 { stat: 'load_cap', amount: 4, if: [{ kind: 'in_scene' }] }）：
     // 這個人在進行中的成人場景裡（layer 有寫的要是那一層：meat 或 net）
     k.conditions.register<Condition & { layer?: string }>({

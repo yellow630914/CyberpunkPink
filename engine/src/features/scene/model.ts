@@ -8,7 +8,7 @@
 // Who（'pc' | 'partner'）還留在這裡，只做一對一的舊名字：畫面資料（view.ts）與報告的舊鍵用；引擎內部一律用角色的 id。
 
 import type { Actor, ActorId, Condition, ContentEntry, GameState, Kernel, Origin, SyncGear, TimelineBeat } from '../../core'
-import { BASE_SCENE_PARTS, SYNC_GEARS, clone, isRecord, isSyncGear, syncCapOf, syncGearIndex } from '../../core'
+import { BASE_SCENE_PARTS, DOCILITY_VS_PREFIX, SYNC_GEARS, clone, isRecord, isSyncGear, syncCapOf, syncGearIndex, vsStat } from '../../core'
 import { applyDeep, isAxisTag, isDeepTag, knowFor, nightFieldProblems, openingOf, resonanceSceneProblems, sceneFor } from './night'
 import type { NightUse, NightUseDef, PartBonus, SceneLike, TimedKind } from './skills'
 import { NIGHT_USES, isUse, markOf, passiveExtraProblems, readPartBonus, readUseDef, useOfScene } from './skills'
@@ -1078,6 +1078,8 @@ function bridgeValue(k: Pick<Kernel, 'stats'>, state: GameState, id: ActorId, pa
 export const sensitivityOf = (k: Pick<Kernel, 'stats'>, state: GameState, id: ActorId): number => bridgeValue(k, state, id, 'sensitivity')
 /** 馴化（同上）。 */
 export const docilityOf = (k: Pick<Kernel, 'stats'>, state: GameState, id: ActorId): number => bridgeValue(k, state, id, 'docility')
+/** 對某一個人的馴化：馴化加上 docility_vs.<other>（調校「忠犬」的「對那個人的馴化視為 +30」；M7-tuning-engine E6；core/rules/vs.ts）。 */
+export const docilityToward = (k: Pick<Kernel, 'stats'>, state: GameState, id: ActorId, other: ActorId): number => docilityOf(k, state, id) + vsStat(k.stats, state, id, DOCILITY_VS_PREFIX, other)
 
 /** 衍生數值，沒有人註冊就照設計書的公式。 */
 export function statOr(k: Pick<Kernel, 'stats'>, state: GameState, id: ActorId, stat: string, fallback: number): number {
@@ -1288,7 +1290,8 @@ export function openingInit(k: Kernel, state: GameState, o: { pc: string; partne
   const bonus = openingOf(k, state, o.pc, { adjusted: natureAdj !== 0, layer, solo: false, scene, vs: o.partner }).init - openingOf(k, state, o.partner, { adjusted: natureAdj !== 0, layer, solo: false, scene, vs: o.pc }).init
   // 衍生數值 scene_lead（特質「掌控全場」；M7-perk-stats）：主角的加、對方的減（不在 actors 裡的對方算 0）
   const lead = (id: string): number => (state.actors[id] ? statOr(k, state, id, LEAD_STAT, 0) : 0)
-  const v = r.init_base + (docilityOf(k, state, o.partner) - docilityOf(k, state, o.pc)) / r.init_docility_div + natureAdj + bonus + lead(o.pc) - lead(o.partner)
+  // 兩邊的馴化是「對彼此的」（docility_vs；M7-tuning-engine E6）
+  const v = r.init_base + (docilityToward(k, state, o.partner, o.pc) - docilityToward(k, state, o.pc, o.partner)) / r.init_docility_div + natureAdj + bonus + lead(o.pc) - lead(o.partner)
   return Math.max(0, Math.min(100, Math.round(v)))
 }
 

@@ -78,6 +78,8 @@ def _tick_effect(t: str, names: Names, res: ClauseResult, ctx: dict) -> bool:
     if not m or m.group(1) not in EFFECT_KINDS or s.startswith(m.group(1) + ':'):
         return False
     kind = m.group(1)
+    if kind == 'fame' and _fame_short(s, names, res, t):   # IMP-32：`fame 四十二番街 +3`、`fame （這一區） +3`
+        return True
     try:
         e = parse_dsl(s)
     except LangError as ex:
@@ -96,6 +98,9 @@ def _tick_effect(t: str, names: Names, res: ClauseResult, ctx: dict) -> bool:
         # 需要用名字字典補的
         if k == 'condition':
             return _cond_effect(rest, names, res, e)
+        if k in _SHORT:   # IMP-32：move／chain／owed／roster_add／tendency／item／memory 的簡寫（戰敗事件與事件同一套讀法）
+            _SHORT[k](rest, names, res, ctx, t)
+            return True
         if k in ('rep', 'insight', 'highlight', 'heat', 'xp'):
             pass
         res.prob('dict-miss', t, f'效果「{k}」的寫法「{rest}」讀不懂（沒有對應規則）')
@@ -121,6 +126,113 @@ def _cm_flag_to_mod(e: dict) -> Optional[dict]:
     if how == 'bool':
         return {'kind': 'commission_mod', name: True} if v is True else None
     return {'kind': 'commission_mod', name: v} if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+# ---- IMP-32：簡寫（`kind 參數`）的讀法。戰敗事件原本在 defeat.py 自己讀 move／chain／owed／fame；現在和事件走同一處 ----
+
+_SIZE = {'small': 'small', 'mid': 'mid', 'big': 'big', '小': 'small', '中': 'mid', '大': 'big'}
+_CNT = {'一': 1, '兩': 2, '二': 2, '三': 3, '四': 4, '五': 5}
+
+
+def _fame_short(s: str, names: Names, res: ClauseResult, t: str) -> bool:
+    """`fame <區名> ±N`、`fame （這一區） ±N`。不是這兩種寫法回 False（交給 parse_dsl 的 `fame ±N`、`fame 鍵 ±N`）。"""
+    m = re.fullmatch(r'fame\s+(?:（這一區）|\(這一區\))\s+(?P<n>[+−]?\s*\d[\d,]*)', s)
+    if m:
+        res.effects.append({'kind': 'fame', 'amount': to_int(m.group('n'))})
+        return True
+    m = re.fullmatch(r'fame\s+(?P<d>[一-鿿]{2,8})\s+(?P<n>[+−]?\s*\d[\d,]*)', s)
+    if not m:
+        return False
+    did = names.district(m.group('d'))
+    if did is None:
+        res.prob('dict-miss', t, f'fame 的區「{m.group("d")}」查不到區 id', hold=True)
+    else:
+        res.effects.append({'kind': 'fame', 'key': did, 'amount': to_int(m.group('n'))})
+    return True
+
+
+def _short_move(rest: str, names: Names, res: ClauseResult, ctx: dict, t: str) -> None:
+    if not rest:
+        res.prob('field-mismatch', t, 'move 沒寫去哪裡（move 的 block 必填）', hold=True)
+        return
+    b = names.block(rest)
+    if b is None:
+        res.prob('dict-miss', t, f'move 的地點「{rest}」查不到街區（要寫街區 id；區名與（…）的占位都不是街區）', hold=True)
+        return
+    res.effects.append({'kind': 'move', 'block': b})
+
+
+def _short_chain(rest: str, names: Names, res: ClauseResult, ctx: dict, t: str) -> None:
+    if re.fullmatch(r'(?:df|ev)_[a-z0-9_]+', rest):
+        res.effects.append({'kind': 'chain', 'event': rest})
+    else:
+        res.prob('field-mismatch', t, 'chain 沒寫接哪一件（chain 的 event 要是事件 id）' if not rest else f'chain 的「{rest}」不是事件 id', hold=True)
+
+
+def _short_owed(rest: str, names: Names, res: ClauseResult, ctx: dict, t: str) -> None:
+    m = re.fullmatch(r'(?P<w>\S+)\s+(?P<z>\S+)', rest)
+    if not m:
+        res.prob('field-mismatch', t, 'owed 要寫「對象 大小」（例：owed $a small）', hold=True)
+        return
+    if m.group('z') == 'medium':
+        res.prob('field-mismatch', t, 'owed 的大小設計書寫 medium；欄位表只有 small、mid、big，不收別名（不替設計書改成 mid），請設計書改寫', hold=True)
+        return
+    size = _SIZE.get(m.group('z'))
+    if size is None:
+        res.prob('field-mismatch', t, f'owed 的大小「{m.group("z")}」不是 small、mid、big（或 小、中、大）', hold=True)
+        return
+    w = _who(m.group('w'), names, ctx)
+    if w is None:
+        res.prob('dict-miss', t, f'owed 的對象「{m.group("w")}」查不到', hold=True)
+        return
+    res.effects.append({'kind': 'owed', 'who': w, 'size': size})
+
+
+def _short_roster_add(rest: str, names: Names, res: ClauseResult, ctx: dict, t: str) -> None:
+    w = _who(rest, names, ctx) if rest else None
+    if w is None:
+        res.prob('dict-miss', t, 'roster_add 沒寫是誰（要 $a 這類代號或查得到的人）' if not rest else f'roster_add 的「{rest}」查不到是誰', hold=True)
+        return
+    res.effects.append({'kind': 'roster_add', 'who': w})
+
+
+def _short_tendency(rest: str, names: Names, res: ClauseResult, ctx: dict, t: str) -> None:
+    m = re.fullmatch(r'(?P<n>[^\s+−]+)(?:\s*(?P<s>[+−])\s*(?P<k>\d+))?', rest)
+    tag = names.tendency.get(m.group('n')) if m else None
+    if tag is None:
+        res.prob('dict-miss', t, f'傾向「{rest}」不在傾向標籤表（tendency_tag 的名字）', hold=True)
+        return
+    k = int(m.group('k')) if m.group('k') else 1
+    if m.group('s') == '−' or k != 1:
+        res.prob('not-expressible', t, f'tendency 只有「累積一次」（tag、to），沒有「{m.group("s") or ""}{k}」的次數', hold=True)
+        return
+    res.effects.append({'kind': 'tendency', 'tag': tag})
+
+
+def _short_item(rest: str, names: Names, res: ClauseResult, ctx: dict, t: str) -> None:
+    nm = re.sub(r'（[^）]*）\s*$', '', rest).strip()
+    iid = names.item(nm) if nm and not re.match(r'[+−]|\d', nm) else None
+    if iid is None:
+        res.prob('field-mismatch' if not nm or re.match(r'[+−]|\d', nm) else 'dict-miss', t,
+                 '物品沒寫是哪一件（item 的 id、qty 必填）' if not nm or re.match(r'[+−]|\d', nm) else f'物品「{nm}」查不到 id（ITEMS 沒有這個名字）', hold=True)
+        return
+    res.effects.append({'kind': 'item', 'id': iid, 'qty': 1})
+
+
+def _short_memory(rest: str, names: Names, res: ClauseResult, ctx: dict, t: str) -> None:
+    if not rest:
+        res.prob('field-mismatch', t, '「記憶」沒寫是哪一則（memory 的 text 必填）', hold=True)
+        return
+    who, _, text = rest.partition(' ')
+    w = _who(who, names, ctx) if text.strip() else None
+    if w is not None:
+        res.effects.append({'kind': 'memory', 'text': text.strip(), 'who': [w]})
+    else:
+        res.effects.append({'kind': 'memory', 'text': rest})
+
+
+_SHORT = {'move': _short_move, 'chain': _short_chain, 'owed': _short_owed, 'roster_add': _short_roster_add,
+          'tendency': _short_tendency, 'item': _short_item, 'memory': _short_memory}
 
 
 def _cond_effect(rest: str, names: Names, res: ClauseResult, e: dict) -> bool:

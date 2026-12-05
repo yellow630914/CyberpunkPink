@@ -3,7 +3,7 @@
 // 不呼叫 AI、不寫變更：回傳要落的效果清單與一串提醒（ClampNote），由 end.ts 落地。夾住或丟掉的每一處都留一筆提醒，外殼的任務鏈列看得到。
 
 import type { ActorId, ClampNote, Kernel } from '../../core'
-import { contentAllowed, isRecord, meterOf } from '../../core'
+import { NO_INTIMACY_ANCHOR, contentAllowed, isRecord, meterOf } from '../../core'
 import type { Nature, RatingBand, SceneRules } from './model'
 import { NATURE_NAME, NOTE_LEN, gearIndexOf, isNature, sceneDefOf } from './model'
 import type { Play } from './play'
@@ -112,6 +112,11 @@ export function planSink(k: Kernel, p: Play, pairIds: readonly ActorId[], closin
   const sum = base + gain
   const total = Math.max(-cap, Math.min(cap, sum))
   if (total !== sum) notes.push(clampNote('closing.sink', sum, total, `一場最多讓沉溺動 ${cap} 點，這一場實際只算了 ${Math.abs(total)} 點。`, total > 0 ? cap : -cap))
+  // 單位標籤 no_intimacy_anchor（調校「冰后」等；LEWD_SYSTEM 第 4 節第 7 條；M7-tuning-engine E8）：沉溺的變化下限 0，親密拉不回來
+  if (total < 0 && k.passives.unitTags(p.state, p.s.pc).includes(NO_INTIMACY_ANCHOR)) {
+    notes.push(clampNote('closing.sink', total, 0, '你身上有東西擋著：這一場的親密沒能把沉溺拉回來，變化記成 0。', 0))
+    return { kind, base, gain, total: 0 }
+  }
   return { kind, base, gain, total }
 }
 

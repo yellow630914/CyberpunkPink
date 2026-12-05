@@ -25,6 +25,7 @@ const postProblems = (p: unknown): string[] => {
   if (typeof p.title !== 'string' || typeof p.text !== 'string') out.push('post.title 與 post.text 要是字串')
   for (const f of ['reach', 'likes', 'comments', 'gained'] as const) if (!natural(p[f])) out.push(`post.${f} 要是 0 以上的整數`)
   if (p.fame !== undefined && !isText(p.fame)) out.push('post.fame 要是區的 id')
+  if (p.fame_pts !== undefined && (!isSafeInt(p.fame_pts) || p.fame_pts < 1 || p.fame === undefined)) out.push('post.fame_pts 要是 1 以上的整數，而且要和 post.fame 一起寫')
   if (p.tone !== undefined && !isTone(p.tone)) out.push('post.tone 要是 praise、share、slam 其中一個')
   if (p.blur !== undefined && p.blur !== true) out.push('post.blur 只能寫 true')
   return out
@@ -52,7 +53,7 @@ export function installOps(k: Kernel): void {
       const keep = socialRules(k).posts_keep
       if (st.posts.length > keep) st.posts.splice(0, st.posts.length - keep)
       st.week.posts += 1
-      if (c.post.fame !== undefined) st.week.fame += 1
+      if (c.post.fame !== undefined) st.week.fame += c.post.fame_pts ?? 1
     }),
     describe: (c) => `發了一篇貼文「${c.post.title}」。`,
   })

@@ -7,6 +7,7 @@
 //   內容  live_rule（規則表，overridable；id: default；DEFAULT_LIVE_RULES）、stream_template（直播模板，overridable；DEFAULT_TEMPLATES 三筆）、stream_goal（直播目標，內容）
 //   衍生數值  live_goal_extra、live_record_quality：只定義、預設 0
 //   條件  live_on { mode?, viewers_min?, tier_min? }（conditions.ts）
+//   掛點  audience：直播中，主角與隊上的人被看著（冷清 0、熱 1、爆 2；conditions.ts）
 //   變更  live.open、live.add、live.heat、live.scene、live.close（ops.ts）；回到快照時用整份 ext 換
 //   效果  heat、highlight（slotfx.ts；M5-live-slot）
 //   活動  live（order 40；session 存在就是進行中；deny: ['undo']；活動直播時全部放行，用 allowEverywhere 放行 commit:live.）
@@ -22,7 +23,7 @@
 // 不碰別的功能：不讀別的功能的 state.ext；宿主的資訊只從 k.activity.active、state.battle、報告的 action 與那一拍的 data 拿；不給戰鬥任何加成。
 
 import type { Feature, Kernel } from '../../core'
-import { defineStats, installConditions } from './conditions'
+import { defineStats, installAudience, installConditions } from './conditions'
 import { onReportBefore } from './events'
 import { blankLive, CUT_ACTION, EXT, GOAL_KIND, LIVE_PREFIX, OWNER, RULE_KIND, TEMPLATE_KIND, goalProblems, liveValue, readLive, ruleProblems, templateProblems } from './model'
 import { installAi } from './ai'
@@ -76,6 +77,7 @@ export const liveFeature: Feature = {
     defineStats(k)
     installOps(k)
     installConditions(k)
+    installAudience(k)
     installSlotEffects(k)
     installTrace(k)
     // 車上能做的事（掛點 transit.ride_uses；ride.ts）：開直播
