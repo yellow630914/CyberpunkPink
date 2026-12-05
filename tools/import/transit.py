@@ -162,21 +162,36 @@ def doc_ids(root: str = ROOT) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description='DISTRICTS 1.2.1 → transit_line（只出 partial）')
+    ap = argparse.ArgumentParser(description='DISTRICTS 1.2.1 → transit_line（站照 LAYOUTS 的 F 填；有站還沒畫的線只出 partial）')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
     ap.add_argument('--doc', default=None)
     a = ap.parse_args(argv)
     r = convert(a.doc)
     batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
-    pack.write_kind(a.out, 'transit_line', [], {}, batch)
-    rejected = {x['id']: {'kind': 'design-pending', 'problems': [{'path': f'行 {x["line"]}', 'msg': '；'.join(f'{k}：{v}' for k, v in x['_state'].items())}]} for x in r['lines'] if x['_state']}
+    table = schema.load_schema('transit_line')
+    entries, src, rejected = [], {}, {}
+    for x in r['lines']:
+        if x['_state']:
+            rejected[x['id']] = {'kind': 'design-pending', 'problems': [{'path': f'行 {x["line"]}', 'msg': '；'.join(f'{k}：{v}' for k, v in x['_state'].items())}]}
+            continue
+        e = {k: v for k, v in x.items() if k not in ('line', '_state', '_found')}
+        probs = schema.check_entry(table, e)
+        if probs:
+            rejected[x['id']] = {'kind': 'schema', 'problems': probs}
+            continue
+        entries.append(e)
+        src[x['id']] = {'doc': DOC, 'section': '1.2.1 公共交通（線的資料＋站；站的街區與標記取自 docs/content/LAYOUTS.md）', 'line': x['line']}
+    pack.write_kind(a.out, 'transit_line', entries, src, batch)
     with open(os.path.join(a.out, 'transit_line.unresolved.json'), 'w', encoding='utf-8') as f:
         json.dump({'_batch': batch, 'unresolved': r['unresolved'], 'skipped': r['skipped'], 'rejected': rejected}, f, ensure_ascii=False, indent=2)
         f.write('\n')
+    part = [x for x in r['lines'] if x['_state']]
     with open(os.path.join(a.out, 'transit_line.partial.json'), 'w', encoding='utf-8') as f:
-        json.dump({'_note': '機械取得的欄位；_state 標必填欄沒有值的原因（stops 的 block、at 是（待街區））。', 'entries': r['lines']}, f, ensure_ascii=False, indent=2)
+        json.dump({'_note': '機械取得的欄位；_state 標必填欄沒有值的原因（stops 的 block、at：在 LAYOUTS 找得到設施 F 的站已填，街區還沒畫的站是 null）。', 'entries': part}, f, ensure_ascii=False, indent=2)
         f.write('\n')
-    print(f'transit_line：0 筆進包（文件 {len(r["lines"])} 條線，partial 檔已寫；略過 {len(r["skipped"])} 種不是線的交通）')
+    filled = sum(1 for x in r['lines'] for s in x['stops'] if s.get('at')) if r['lines'] else 0
+    total = sum(len(x['stops']) for x in r['lines'] if x.get('stops'))
+    print(f'transit_line：{len(entries)} 筆進包（文件 {len(r["lines"])} 條線；站 {filled}／{total} 填了 block、at；partial {len(part)}；略過 {len(r["skipped"])} 種不是線的交通）')
     return 0
 
 

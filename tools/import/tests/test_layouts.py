@@ -1,0 +1,202 @@
+"""IMP-20：讀 docs/content/LAYOUTS.md（maps.convert_layouts）：special_map、exits、佔位、區域資料、交通站。
+
+不寫死格子的內容；筆數對設計書的標題與「這一批的數量」表，結構與值合欄位表、出口成對、引擎的 specialMapProblems 另跑 check-pack。
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+import maps
+from lib import coverage, md, schema
+from tests.helpers import ROOT
+
+LAYOUTS = os.path.join(ROOT, maps.LAYOUTS)
+
+
+class LayoutsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.r = maps.convert_layouts()
+        cls.v = maps.validate(cls.r)
+
+    def test_counts_and_kinds(self):
+        by = {}
+        for e in self.v['entries']:
+            by.setdefault(e['kind'], []).append(e)
+        self.assertEqual({k: len(x) for k, x in by.items()}, {'block': 16, 'bridge': 13, 'site': 6, 'area': 2})
+        # 對設計書：每個 b_／br_ 的 ### 一張、每個 st_／ar_ 的 ## 一份、每個帶 id 的樓層 ### 一張圖
+        doc = md.load(LAYOUTS)
+        hs = md.headings(doc)
+        self.assertEqual(len([h for h in hs if h.level == 3 and h.id and re.match(r'^br?_', h.id)]), 29)
+        self.assertEqual(sum(len(e['sheets']) for e in self.v['entries']), 61)
+        self.assertEqual(self.v['rejected'], {})
+        self.assertEqual([u for u in self.r['unresolved'] if u.get('hold', True)], [])
+        for e in by['block'] + by['bridge']:
+            self.assertEqual([s['id'] for s in e['sheets']], ['main'])
+        for k, size in (('block', [13, 9]), ('site', [11, 9]), ('area', [11, 9])):
+            self.assertTrue(all(s['size'] == size for e in by[k] for s in e['sheets']), k)
+        self.assertTrue(all(s['size'] in ([7, 3], [9, 5]) for e in by['bridge'] for s in e['sheets']))
+
+    def test_ids_follow_ay6(self):
+        for e in self.v['entries']:
+            self.assertTrue(e['id'].startswith('map_'))
+            self.assertEqual({'b_': 'block', 'br_': 'bridge', 'st_': 'site', 'ar_': 'area'}[re.match(r'^map_(br?_|st_|ar_)', e['id']).group(1)], e['kind'])
+
+    def test_schema_and_source(self):
+        table = schema.load_schema('special_map')
+        for e in self.v['entries']:
+            self.assertEqual(schema.check_entry(table, e), [], e['id'])
+            s = self.v['src'][e['id']]
+            self.assertEqual(s['doc'], maps.LAYOUTS)
+            self.assertTrue(s['section'] and s['line'] > 0)
+
+    def test_legend_chars_and_marks(self):
+        # 版面上的 F、X 只在街區；要地與任務區域不畫 F、X（SITE_FORBIDDEN）
+        for e in self.v['entries']:
+            for s in e['sheets']:
+                text = ''.join(s['layout'])
+                if e['kind'] in ('site', 'area'):
+                    self.assertNotIn('F', text)
+                    self.assertNotIn('X', text)
+                if e['kind'] in ('bridge', 'site', 'area'):
+                    self.assertTrue(all(c['mark'] != 'F' for c in s.get('cells', [])))
+
+    def test_kind_in_names(self):
+        """F、M、P、L 名字後面的「（`kind`）」拆成 kind；名字裡不留反引號。"""
+        for e in self.v['entries']:
+            for s in e['sheets']:
+                for c in s.get('cells', []):
+                    self.assertNotIn('`', c['name'], (e['id'], c['id']))
+                    if c['mark'] in ('M', 'P', 'L'):
+                        self.assertTrue(c.get('kind'), (e['id'], c['id']))
+        lm = [c for e in self.v['entries'] if e['kind'] == 'block' for c in e['sheets'][0]['cells'] if c.get('kind') == 'landmark']
+        self.assertTrue(lm)
+        self.assertNotIn('（landmark）', ''.join(c['name'] for c in lm))
+        # 帶說明的寫法「名字（說明，`kind`）」
+        relic = next(c for e in self.v['entries'] if e['id'] == 'map_ar_empire_basement' for s in e['sheets'] for c in s['cells'] if c.get('kind') == 'relic')
+        self.assertEqual(relic['name'], '吉祥物目擊的痕跡（燈泡的殘骸）')
+
+    def test_exits_paired(self):
+        """AY2：出口以入口表為準；每個出口的 arrive 是對面那一張指回來的 E，反過來也成立。"""
+        ex = self.r['exits']
+        ph = self.r['placeholders']
+        self.assertEqual(len(ex), 29)
+        everything = {**ex, **{i: p['exits'] for i, p in ph.items()}}
+        for i, es in everything.items():
+            for eid, x in es.items():
+                back = everything[x['to']][x['arrive']]
+                self.assertEqual(back, {'to': i, 'arrive': eid}, (i, eid))
+        # 每張街區、橋接區的 E 都有出口（入口表的列數＝出口數）
+        for i, raw in self.r['raw_exits'].items():
+            self.assertEqual(sorted(ex[i]), sorted(e for e, _, _ in raw['rows']), i)
+        # E 標記都在版面上：出口的 key 是圖上的 E
+        for e in self.v['entries']:
+            if e['kind'] in ('block', 'bridge'):
+                marks = {c['id'] for c in e['sheets'][0]['cells'] if c['mark'] == 'E'}
+                self.assertEqual(marks, set(ex[e['id'].removeprefix('map_')]), e['id'])
+
+    def test_placeholders_ay5(self):
+        """AY5：通往還沒畫的 5 個街區，用佔位補對面的 E，不報「對面沒有出口」。"""
+        ph = self.r['placeholders']
+        self.assertEqual(sorted(ph), ['b_crown_plaza', 'b_rustbelt_east_gate', 'b_rustbelt_rose_station', 'b_sakuramachi_denki', 'b_sakuramachi_senbon'])
+        self.assertEqual(len(ph['b_sakuramachi_denki']['exits']), 2)   # 燈籠巷與高架橋下
+        self.assertTrue(all(p['placeholder'] and p['kind'] == 'block' for p in ph.values()))
+        self.assertEqual([u for u in self.r['unresolved'] if u['kind'] == 'block_exits'], [])
+
+    def test_area_data_ay7(self):
+        areas = {a['id']: a for a in self.r['areas']}
+        self.assertEqual(sorted(areas), ['ar_container_maze', 'ar_empire_basement'])
+        emp, cm = areas['ar_empire_basement'], areas['ar_container_maze']
+        self.assertEqual((sorted(emp['encounters']), sorted(emp['traps']), sorted(emp['caches'])), (['automaton', 'scav'], ['wire'], ['prop', 'relic']))
+        self.assertEqual((sorted(cm['encounters']), sorted(cm['traps']), sorted(cm['caches'])), (['knocker', 'scav'], ['wire'], ['junk']))
+        self.assertEqual((emp['light'], emp['refresh']), ('dark', {'mode': 'never'}))
+        self.assertEqual((cm['light'], cm['refresh']), ('night', {'mode': 'leave'}))
+        self.assertEqual((emp['district'], cm['district']), ('kabuki42', 'oldport'))
+        self.assertEqual(emp['entrance'], {'block': 'b_kabuki42_upper', 'facility': 'F3'})
+        self.assertEqual(cm['entrance'], {'block': 'b_oldport_container_city', 'facility': 'F6'})
+        # 沒寫的不猜：grade 與 foes、fail、give 留在 _state，不寫值
+        for a in areas.values():
+            self.assertNotIn('grade', a)
+            self.assertIn('grade', a['_state'])
+            self.assertTrue(all(v == {} for k in ('encounters', 'traps', 'caches') for v in a[k].values()))
+        # 版面上每個 M、P、L 的 kind 都在區域資料的鍵裡
+        for e in self.v['entries']:
+            if e['kind'] != 'area':
+                continue
+            a = areas[e['id'].removeprefix('map_')]
+            for s in e['sheets']:
+                for c in s['cells']:
+                    key = {'M': 'encounters', 'P': 'traps', 'L': 'caches'}.get(c['mark'])
+                    if key:
+                        self.assertIn(c['kind'], a[key])
+
+    def test_stop_markers_ay8(self):
+        m = maps.stop_markers(self.r)
+        self.assertEqual(m['地鐵紅線「蜂巢天井」'], [{'block': 'b_hive_atrium', 'at': 'F9'}])
+        self.assertEqual(m['渡輪「舊港碼頭」'], [{'block': 'b_oldport_pier', 'at': 'F7'}])
+        self.assertEqual(m['地鐵櫻線「舊港碼頭」'], [{'block': 'b_oldport_pier', 'at': 'F8'}])
+
+    def test_tolerates_extra_sections(self):
+        """DRAW-2 另外加的「任務專用地圖」節：不轉、記進 skipped，其餘照常。"""
+        text = open(LAYOUTS, encoding='utf-8').read()
+        extra = '\n## 90. 另一批的圖（`quest`）\n\n### 90.1 某張（`pylon_x`）\n\n```text\n   0123\n 0 ####\n```\n\n### 90.2 另一張（`depot_x`）\n\n文字。\n'
+        f = tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8')
+        f.write(text + extra)
+        f.close()
+        try:
+            r = maps.convert_layouts(f.name)
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(len(r['entries']), 37)
+        self.assertEqual(r['unresolved'], self.r['unresolved'])
+        sk = next(x for k, x in r['skipped'].items() if k.startswith('90.'))
+        self.assertEqual(sk['ids'], ['pylon_x', 'depot_x'])
+
+    def test_unreadable_sheet_is_held(self):
+        """版面讀不出來的圖不進包（hold），也不拖累別的圖。"""
+        text = open(LAYOUTS, encoding='utf-8').read()
+        i = text.index('### 5.1 外牆樓梯')
+        j = text.index('```text', i)
+        broken = text[:j] + '```text\n   0123456\n 0 ###E###\n 1 #o...#\n 2 ###E###\n```\n' + text[text.index('```', j + 7) + 4:]
+        f = tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8')
+        f.write(broken)
+        f.close()
+        try:
+            r = maps.convert_layouts(f.name)
+            v = maps.validate(r)
+        finally:
+            os.unlink(f.name)
+        self.assertIn('map_br_hive_outer_stairs', v['rejected'])
+        self.assertEqual(len(v['entries']), 36)
+
+    def test_doc_ids_and_coverage(self):
+        ids = maps.doc_ids()
+        self.assertEqual(len([i for i in ids if re.match(r'^map_(br?_|st_|ar_)', i)]), 37)
+        self.assertEqual(set(ids), set(maps.convert()['doc_ids']) | {e['id'] for e in self.v['entries']})
+        self.assertIn('special_map', coverage.DOC_SOURCES)
+
+
+class LayoutsEngineTest(unittest.TestCase):
+    """引擎的 specialMapProblems：整份 slice-a 包過 check-pack（要有 node 與 engine/node_modules；慢，約 10 秒）。"""
+
+    def test_check_pack_has_no_special_map_problem(self):
+        engine = os.path.join(ROOT, 'engine')
+        pk = os.path.join(ROOT, 'tools', 'import', 'out', 'slice-a.pack.json')
+        if not (shutil.which('npm') and os.path.isdir(os.path.join(engine, 'node_modules')) and os.path.exists(pk)):
+            self.skipTest('沒有 npm、engine/node_modules，或還沒跑 build_slice_a.py')
+        p = json.load(open(pk, encoding='utf-8'))
+        if not any(e['id'] == 'map_b_hive_atrium' for e in p['content'].get('special_map', [])):
+            self.skipTest('slice-a.pack.json 還沒帶 LAYOUTS 的圖（先跑 maps.py 與 build_slice_a.py）')
+        out = subprocess.run(['npm', 'run', '--silent', 'check-pack', '--', '--fill-legacy', pk], cwd=engine, capture_output=True, text=True, timeout=300)
+        body = out.stdout[out.stdout.index('{'):]
+        d = json.loads(body)
+        self.assertEqual([x for x in d['errors'] if x['kind'] == 'special_map'], [])
+        self.assertEqual([x for x in d['warnings'] if x['kind'] == 'special_map'], [])
+
+
+if __name__ == '__main__':
+    unittest.main()

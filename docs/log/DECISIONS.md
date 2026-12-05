@@ -1412,3 +1412,5 @@
 - 2026-12-05（總指揮）：DOC-AW 完成；傾向標籤 27 個全給 id；AW2 改「機會」（EVENTS_CITY 記者拍到了）。
 - 2026-12-05（cpp-architect）：M7-DD5 完成（dev/work/M7-DD5.md、dev/adr/0046；不變式 2440～2453，驗收 27 條全過）：技能的冷卻 `use.cooldown`（1～9；照自己的回合結束數，在自己的回合裡用的那一回合不算，失去回合也算一次；只有現實與內海的戰鬥）與功能的修正 `cooldown_cut`；生命與感載的比例（`needs`、`when` 各四個，`mods`／`ai.when` 另有看對手的 `other_*_pct`）；核心的狀態選擇子（五種 `kind` 加推導的 `dot`；`needs.status_kind`、`when.other_status_kind`、`unstatus.kinds` 共用，DD1 的 `tags` 只改 `statusMatches`）；效果 `order { to: 'last' }`（核心 `run.delayToEnd`、輪末 `settleDelays` 放回原位、`battle.delayed`）。SKILLS、COMBAT_SYSTEM、CORE_RULES、DATA 跟著改。問題 GDD5-1～7 待審定。
 - 2026-12-05（總指揮）：M7-DD5 完成（冷卻、生命與感載比例條件、狀態選擇子含 dot、延後到輪末；ADR 0046）；GDD5-1～7 照建議，AR8 補「用的那一回合不算」。
+- 2026-12-05（文件代理）：DRAW-2 完成：7 張任務專用地圖（電塔、月台市的澡堂、軍需庫、試驗田的圍牆、樂園 1F、爐頂、吉祥物的肚子）共 9 層、963 格畫進 LAYOUTS 第 16 節（`kind: quest`，id `map_<名>`）；`parse_sheet` 0 unresolved、`specialMapProblems` 0 問題；QUESTS 的 7 處暫用 `map` 先不換（AX6，換法列在 dev/work/DRAW-2.md）；問題 AZ1～AZ4 待審定。
+- 2026-12-05（總指揮）：DRAW-2 任務專用地圖 7 張完成；AZ1 kind `quest`、AZ2 加 `spot`、AZ3 樂園 1F 之後併入伊甸園要地、AZ4 爐頂併進熔爐 f4。
