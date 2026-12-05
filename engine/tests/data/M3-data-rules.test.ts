@@ -94,10 +94,12 @@ describe('M3-data-rules：戰場與狀態（和核心的預設逐欄相同）', 
     // 最後 1 個是 M7-skill-netrunner-meat 加的（held_still：傀儡的定住）
     // M7-engine-B 在 distracted 與 pump_jam 之間加了 weak_spot（暫時狀態「知道弱點」帶進戰鬥的；dev/work/M7-engine-B.md 第 7 節）。M7-red-sweep 跟著移一格
     // DATA-1 在最後加了 3 個（bodyguard、taunting、cloaked）：下面的位置都往前移 3 格
-    expect(ids.slice(-23, -16)).toEqual(['flash', 'jam_weapon', 'jam_defense', 'jam_tool', 'focused', 'pacified', 'drowsy'])
-    expect(ids.slice(-13, -11)).toEqual(['weak_spot', 'pump_jam'])
-    expect(ids.at(-4)).toBe('held_still')
-    expect(ids).toHaveLength(29 + 4 + 7 + 1 + 1 + 3)
+    // DATA-3 在最後再加 2 個（mirror、puppet：看錯人囉的鏡像、傀儡的改打；M7-skill-mech-a K3、K5）：再往前移 2 格
+    expect(ids.slice(-25, -18)).toEqual(['flash', 'jam_weapon', 'jam_defense', 'jam_tool', 'focused', 'pacified', 'drowsy'])
+    expect(ids.slice(-15, -13)).toEqual(['weak_spot', 'pump_jam'])
+    expect(ids.at(-6)).toBe('held_still')
+    expect(ids.slice(-2)).toEqual(['mirror', 'puppet'])
+    expect(ids).toHaveLength(29 + 4 + 7 + 1 + 1 + 3 + 2)
   })
 
   it('event_scope：net 加登入與登出各 0.1（EVENTS 3.3），原本的 enter_floor 0.2、open 0.1 不動', () => {

@@ -24,12 +24,13 @@ const TREES = ['gunner', 'fixer', 'medic', 'netrunner', 'pilot', 'socialite', 's
 
 // 內海欄保留 pending 的（夾具 status 是 none 或 wait：差機制）。每一筆的原因在 dev/work/M7-skill-keys.md 的「保留 pending 的」與 dev/work/skill-gaps.md 的 C。
 const NET_PENDING = [
-  'sk_medic_not_sleep_yet', 'sk_medic_chief_surgeon',
-  'sk_netrunner_puppet', 'sk_netrunner_wrong_person',
+  'sk_idol_chorus',
   'sk_pilot_resonant_pilot',
-  'sk_socialite_sober', 'sk_socialite_disguise', 'sk_socialite_everyone',
-  'sk_streamer_spotlight', 'sk_idol_chorus',
+  'sk_socialite_disguise', 'sk_socialite_everyone',
+  'sk_streamer_spotlight',
 ]
+// DATA-3（M7-skill-mech-a 第 6 節）寫上的：還不准睡、主刀（改造師）、傀儡、看錯人囉（潛網者）、我很清醒（名媛）；原本是 pending
+const MECH_A_WRITTEN = ['sk_medic_not_sleep_yet', 'sk_medic_chief_surgeon', 'sk_netrunner_puppet', 'sk_netrunner_wrong_person', 'sk_socialite_sober']
 // 以前被引擎的格式（kinds.ts：兩欄都是主動行動時目標的種類要一樣）擋下的六筆：M7-skill-keys K1 放寬之後照夾具寫上，兩欄的目標種類不同
 const ONCE_BLOCKED = ['sk_gunner_watch_me', 'sk_gunner_covering_retreat', 'sk_pilot_ram_in', 'sk_pilot_swarm', 'sk_socialite_city_fall', 'sk_socialite_curtain_call']
 // M7-skill-keys 補了小鍵之後寫上的（B 類）：黑市門路（cash_pct、alter 進陣列）、拉回來（net.unpin）、極限超頻（ram_regen 的 buff）
@@ -80,7 +81,7 @@ describe('M7-skill-net-data：內海欄是夾具的同一份', () => {
     })
   }
 
-  it('保留 pending 的內海欄：就是上面釘死的 10 筆，每一筆都留著設計書的原文', () => {
+  it('保留 pending 的內海欄：就是上面釘死的 5 筆，每一筆都留著設計書的原文', () => {
     const now = ABILITIES.filter((a) => isPending(a.net)).map((a) => a.id)
     expect(now.sort()).toEqual([...NET_PENDING].sort())
     for (const id of NET_PENDING) expect(String((get(id).net as Rec).text).length, id).toBeGreaterThan(6)
@@ -96,6 +97,7 @@ describe('M7-skill-net-data：內海欄是夾具的同一份', () => {
       expect((a.use as Rec).meat, id).toBeDefined()
     }
     for (const id of KEYS_WRITTEN) expect(isPending(get(id).net), id).toBe(false)
+    for (const id of MECH_A_WRITTEN) expect(isPending(get(id).net), id).toBe(false)
   })
 })
 

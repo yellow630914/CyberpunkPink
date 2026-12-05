@@ -36,6 +36,11 @@ export interface ConditionDef<C extends Condition = Condition> {
    * 沒寫就沒有說明（explain 回 null，呼叫的人退回自己的句子）。唯讀，不改狀態。
    */
   describe?(cond: C, ctx: ConditionCtx): string | null
+  /**
+   * 這個條件寫到的風格（風格表 style_tag 的 id；M7-small-7，dev/adr/0062）：載入之後核心的資料檢查（core/rules/styleRefs.ts）
+   * 在每一筆內容裡找這種條件，拿它回的 id 對風格表，查不到只警告。收到的是內容裡原樣的物件（格式不一定對）：只回不空的字串，沒寫風格回空陣列。
+   */
+  styles?(raw: Record<string, unknown>): string[]
 }
 
 export class ConditionRegistry {
@@ -56,6 +61,21 @@ export class ConditionRegistry {
   /** 每一種條件是誰註冊的（照註冊的順序；all、any、not 是結構，不在裡面；世界編輯器的種類清單用，M7-engine-followups 第 5 項）。唯讀。 */
   list(): Array<{ kind: string; owner: string }> {
     return [...this.defs.values()].map((d) => ({ kind: d.kind, owner: d.owner }))
+  }
+
+  /**
+   * 這一個條件物件寫到的風格（M7-small-7）：kind 是登記了 styles 的條件才有，其餘（含 all、any、not 這三種結構）是空陣列；
+   * 不往 of 裡面走（巢狀的由呼叫的人自己走）。styles 丟錯當作沒有。唯讀。
+   */
+  stylesOf(raw: unknown): string[] {
+    if (!isRecord(raw) || typeof raw.kind !== 'string') return []
+    const def = this.defs.get(raw.kind)
+    if (!def?.styles) return []
+    try {
+      return def.styles(raw).filter((s) => typeof s === 'string' && s.trim().length > 0)
+    } catch {
+      return []
+    }
   }
 
   /** 格式檢查（內容載入時用）。 */

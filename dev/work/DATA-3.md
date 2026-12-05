@@ -64,3 +64,55 @@
 - 第 2、3 項收下：夜課的 outside 1 → 4，needs 0 → 3，unresolved 28 → 22；設計書改了七處。DT2、DT4 的偏離收下。
 - DT1：(b)，放寬限制，由同一張單直接改 `engine/data/rules/abilities.json`、`engine/tests/fixtures/skills/*.ts`、tests/data。
   - M7-tuning-core 的 MA17 正在改 abilities 的 `cover_temp`，同一批檔案會撞，所以等 M7-tuning-core 交還之後再做。到時由總指揮叫醒這張單接著做。
+
+## 接續（M7-tuning-core 交還之後）
+
+### 做了什麼
+- **第 6 節的 27 列**：24 個技能的內海欄改成新的鍵，1 列（全員同步）不用改，1 列（粉蕾絲勸降）資料端沒有東西（見 DT5），1 列（看這邊♡）寫不出（見 DT6）。做法：先改夾具（engine/tests/fixtures/skills/{netrunner,medic,socialite,pilot,idol,broker,streamer}.ts），再把 `net` 與 `use.net` 同步進 engine/data/rules/abilities.json（兩邊一字不差，M7-skill-net-data 照檢）。
+- 新增兩個戰鬥狀態（engine/data/rules/battle_statuses.json）：`mirror`（鏡像：hit_adv_against −1、on_missed 反擊、until next_attacked）、`puppet`（傀儡：hijack、until next_attack），照 battle_status 的範例。
+- 五筆原本是 pending 的內海欄寫上了（還不准睡、主刀、傀儡、看錯人囉、我很清醒）；NET_PENDING 10 → 5（剩合唱、共鳴機師、偽裝、大家、聚光燈）。
+- 每個技能一條斷言：engine/tests/data/M7-skill-mech-a-data.test.ts（24 條）。
+- **M7-tuning-core 下游 A**：tools/import/items.py 加 `style_pick_of()`，從 ITEMS 第 9 節讀：一夜限定（標籤欄「買的時候選一個風格」）→ `{ count: 1, from: 十四款表的風格 id }`，快速換裝（效果欄「存三套風格」）→ `{ count: 3 }`；牽著走的 `subdue` 加 `waive: ['lose_turn']`（dict）。pending 測試 M7-tuning-core-import 4 條全綠，已 `git mv` 到 engine/tests/features/。
+- 跟著改的既有測試：M3-data-rules、M1b-data-rules（狀態多 2 個）、M7-skill-net-data（pending 清單）、tools/import 的 test_m7_skill_mech_a.py（牽著走多 waive）。
+- 沒動 ui/、work、npcs、director、build_all.py 以外的 IMP-33 檔（build_all.py 只重跑沒改）。
+
+### 改寫表（出處｜原本｜改成什麼｜為什麼）
+
+| 技能 | 原本 | 改成 | 為什麼 |
+|---|---|---|---|
+| 破冰 | `attack { pierce 2, cover_mult_min 1 }` | `attack { pierce 2, cover_mult 2 }` | K2：遮蔽倍率再乘，取代近似 |
+| 非請勿看 | `react { damage −4 }`，沒打中回打沒寫 | 加 `react.on_miss [{ load, who attacker, 1d6+mod:charm }]` | K3 |
+| 看錯人囉 | pending | 狀態 `mirror`；目標 `ally_or_self`（原文含自己，和現實欄同種）；`status { status: mirror }` | K3、K4；第 6 節寫 ally，原文是含自己，所以用 ally_or_self |
+| 傀儡 | pending | `needs.status_kind mark`、`picks to`（kind foe）、`status { puppet, aim pick:to }` | K5。「下一回合的第一次攻擊」寫成下一次攻擊（until next_attack） |
+| 改寫地形 | 只做拆牆一次兩格 | 三選一（目標 any_slot）：拆牆、造牆都 `cover { also }`，斷路 `net.cut { rounds 1 }`；檢定標籤 admin:breach／wall／cut | K1；MA2：到對方下一回合結束照輪數近似成一輪 |
+| 封鎖 | `cover { who foes, −1 }`（沒有斷路） | 加 `net.cut { who foes, row, rounds 1 }`，cover 加 `rounds 1` | K1、K2；MA2 |
+| 值機 | 只有檢定 +2 | 加 `cover_taken_pct −50` | K2 |
+| 灌頂 | branch needs.status flash（近似） | branch needs.overloaded round，是的話 4d6＋1d6，else 4d6 | K10 |
+| 黑冰 | branch needs.status flash（近似） | 兩個 status 效果各帶 `if: overloaded` | K10 |
+| 備份 | 只有排 8 點感載 | 加 `net.untether { who allies, pin true }` | K6 |
+| 還不准睡 | pending | `trigger out_before／ally`、`react.jack_out`、`do [net.untether]` | K7；MA5 (a) |
+| 主刀 | pending | `wound_grade −1`，標籤 net_break，who adjacent | K8 |
+| 縫合手 | `vent_dealt 2`，標籤 skill | 標籤改 sk_medic_scalpel | K20 |
+| 解鎖匠 | `hit +1`，when first_round、wield melee | when 加 `other_tag: lace:`（wield melee 保留，原文是近身構裝攻擊） | K11 |
+| 我很清醒 | pending | `resist +1`，tags_any persuade、pin | K9；MA6 |
+| 媚態 | `tease_bonus 1d6`（只算誘惑攻擊） | `dealt_bonus 1d6`，標籤 pleasure | K21：所有快感傷害 |
+| 繞指柔 | 只有 `turn_extra` | 加 `dealt_bonus 1d6*-1`（pleasure），when.turn_use { group tease, min 2 } | K14。值寫 `1d6*-1`：公式文法不收 `-1d6`；用 dealt_bonus 而非 damage，因為誘惑攻擊的傷害是快感傷害，damage 修正不一定吃得到 |
+| 護航編隊 | 開得了的條件是第一回合，開了一直有效 | 加 `stance_rounds 1`（use.net.first_round 保留） | K15 |
+| 煙幕護航 | `drone.smoke rounds 2` | `cover { levels 1, rounds 2 }` | K2；ADR 0061 之後暫時遮蔽只有核心這一種 |
+| 安可 | do_on 用 pick_random 挑人、沒有每場一次 | `stance_picks.on`（mate）、`branch { when sync_min deep, once encore }` 包 `ap { who pick:mate, over_cap }` | K16 |
+| 絕唱 | do_off 用 pick_random 挑人 | `stance_picks.off`（foe，required）、`branch { once swan_song }` 包 `link.dump` | K16 |
+| 我來擋！ | out_before 直接擋下釘住（比 −5 強） | `checked`／linked／if pin、`react.dc 5` | K9 |
+| 代理 | 買情報的 buff：turns 1、到自己回合結束 | `until next_attack`、`shared true` | K13 |
+| 灌流 | 只能打化身 | choose 二選一：打化身、打節點（`attack damage 0` 加 `cover { −2, rounds 1, if hit }`） | MA1 (a)，數字留平衡 |
+| 全員同步 | — | 不用改 | 引擎照 link 的檔位做 |
+
+### 測試結果
+- tests/data：32 檔全過（含 M7-skill-net-data 的一字不差）。
+- tools/import：548 條全過。`build_all.py` 重跑，總包 check-pack 0 錯（234 個警告是敵人的，這張單前就有）。`tools/docs/check.py` 0 個問題。
+- engine 的 features 測試與 `tsc --noEmit`：見下面「驗證」。
+
+### 問題
+- **DT5 粉蕾絲的勸降沒有資料可改。** 資料端沒有一筆「勸降」的敵人行動（ENEMIES 第 9 節的粉蕾絲是一類的說明，enemies.json 的 en_lace_wild_maid 等只有灌流與釘住）。設計書已改成粉蕾絲對你擲；要不要給粉蕾絲加一個 `check { tags: [persuade] } → net.sync` 的行動是新增內容，不在這張單。選項：(a) 不加；(b) 另開單給高階粉蕾絲加。建議 (a)，等平衡。
+- **DT6 看這邊♡ 寫不出「目標這一回合攻擊過你再 +1」。** `when.other_attacked_me` 只能放在修正（mods）的 when 裡，而修正只有被動與姿態生效；看這邊是主動技能（lure），lure 的 hit 只收公式，沒有條件。維持原本的 `lure { hit 1 }`（近似），沒改。選項：(a) 維持；(b) 做成 do（buff 帶 tease_hit 修正 when.other_attacked_me，再 tease），但內海的 tease 與 lure 是兩條路，要先確認；(c) lure 多一個 `hit_if_attacked`（補引擎，小）。建議 (c)。
+- **DT7 合唱（K18）資料仍是 pending。** 設計書已改成「第二個人起傷害 +1」，但 `when` 沒有「這個敵人這一輪已經被同步中的隊友打過」的條件。選項：(a) 維持 pending；(b) 補一個條件（引擎）。建議 (a)，等平衡再決定值不值得。
+- **DT8 灌流「改打節點」的 `attack damage 0`、傀儡的 `picks to` kind `foe`** 是依參數表寫的，格式檢查過了，沒有跑戰鬥測試；到平衡時要看一遍行為（打節點的那一下算不算攻擊、傀儡能不能改打我方）。

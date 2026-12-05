@@ -3470,6 +3470,20 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2641 | **拿到時選風格**：物品的 `style_pick { count 1～3, from? }`；trade 買的時候購物車的列要剛好選 `count` 個、不重複、在 `from` 裡，結帳寫進那一疊的 `data.style`（一個）或 `data.styles`（兩個以上）；不用選的東西寫了 `styles` 擋下；核心的效果 `item` 的 `styles` 同一套；`has_outfit` 讀得到 | M7-skill-mech-a MA13（總指揮審定 (a)）；ITEMS 第 9 節；ADR 0061 第七節 | `tests/features/M7-tuning-core.test.ts`「不變式 2641」 |
 | 2642 | **內海的群眾回答有人在看**：內海的戰鬥（已提交的 `state.battle`）有圍觀或召集時，在場上的人 `audience` 是級距 0（by netcombat），兩邊都算；現實的戰鬥、沒有群眾、不在場上的人不回答 | M7-tuning-engine 下游 B；LEWD_SYSTEM 第 4 節第 1 條；ADR 0061 第四節 | `tests/features/M7-tuning-engine-crowd.test.ts` |
 
+## M7-small-6（打工的生成雇主：`job.employer_role { title, gen? }`、核心的掛點 `npc.spawn`（`spawnNpc`）；IMP-33 第三節與總指揮審定 (b)；dev/work/M7-small-6.md、dev/adr/0062）
+
+測試在 `tests/features/M7-small-6.test.ts`（describe 的標題以「不變式 <號碼>」開頭）；給轉換器的驗收在 `tests/pending/M7-small-6-import.test.ts`（轉換器改完搬到 tests/data/）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2643 | **employer_role 的格式與載入**：`{ title, gen? }`，title 不空、最多 30 字，不收別的鍵；gen 照核心的 `spawnGenProblems`（鍵只有 kind、faction、gender、occupation、wealth_min、age、name、district；不分版本，gender 寫 `{ default, masc, yuri }` 擋；年齡 18～75）；`employer` 與 `employer_role` 只能寫一個；寫 employer_role 的工作可以要雇主親密度；gen 的勢力與區照查；沒有功能回答 `npc.spawn` 時擋 | DOWNTIME 4.1a「生成的雇主」；IMP-33 第三節；ADR 0062 第一、二節 | `tests/features/M7-small-6.test.ts`「不變式 2643」 |
+| 2644 | **核心的掛點 npc.spawn**：`spawnNpc` 在 id 不合格式或已經是角色時不問（null），沒有人回答是 null；回答的 `actor` 要等於問的 id、`changes` 要有那個 id 的 `actor.add`，不對丟錯並點名；處理函式只讀（嚴格模式改狀態丟錯）。npcs 回答：`npcs.gen`、`actor.add`（不掛臨時記號）、`npcs.promote` 進那一區的名單，kind 沒寫是 citizen，同一個 seed 同一個人 | ADR 0062 第一節 | `tests/features/M7-small-6.test.ts`「不變式 2644」 |
+| 2645 | **第一次需要時生一位、之後都是他**：寫 employer_role 的工作第一班的變更最前面是 `uid` 推進一格與生人的變更，id 是 `emp_<uid>`，記在 `state.ext.work.jobs[工作].employer`；之後同一份工作不再生人；兩份工作各自一位；固定雇主的工作不生、不記；預設 gen 是 kind staff、occupation 是稱呼、district 是工作的區，employer_role.gen 蓋過預設 | DOWNTIME 4.1a；ADR 0062 第二、三節 | `tests/features/M7-small-6.test.ts`「不變式 2645」 |
+| 2646 | **升階與大失敗照他算**：`need.affinity` 照記著的那一位的親密度；升階事件的叫法是「稱呼＋名字」；大失敗的雇主親密度 −3 算在他身上（第一班才生的那一位也算） | DOWNTIME 4.1a；ADR 0062 第三節 | `tests/features/M7-small-6.test.ts`「不變式 2646」 |
+| 2647 | **事件的 `{ trigger: employer }` 是同一位**：上班觸發的事件 `$a` 是記著的那一位，事件做完他還在；事件先需要雇主時 work 回答 `director.cast` 帶 `changes`（生人與記下），之後上班是同一位；固定雇主照舊（在 state.actors 才答） | EVENTS 2.1；ADR 0062 第四節 | `tests/features/M7-small-6.test.ts`「不變式 2647」 |
+| 2648 | **存讀檔與舊存檔**：工作狀態的 `employer` 與他的資料讀得回來；舊存檔沒有這一格時不補，下一次需要才生；記著的那一位不在 state.actors 了，下一次需要時生新的一位（新的 id）；`employer` 不是文字的當沒有 | ADR 0062 第五節 | `tests/features/M7-small-6.test.ts`「不變式 2648」 |
+| 2649 | **畫面與關係看得到他**：`jobView` 還沒生時 `employer` 是 null、`employer_role` 是稱呼，生了之後 `employer` 是他（名字、親密度）；`relate.cast` 上班那一份的雇主是生成的那一位（他已經在狀態裡時） | ADR 0062 第六節 | `tests/features/M7-small-6.test.ts`「不變式 2649」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

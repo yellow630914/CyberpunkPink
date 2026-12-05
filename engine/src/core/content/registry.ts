@@ -58,6 +58,12 @@ export interface ContentKindDef<T extends ContentEntry = ContentEntry> {
   /** 這一筆引用了哪些別的內容：[kind, id]。checkRefs 用它找出引用不存在的東西。 */
   refs?(entry: T): Array<[kind: string, id: string]>
   /**
+   * 這一筆寫到的風格（風格表 style_tag 的 id；M7-small-7，dev/adr/0062）：[欄位的位置, 風格 id]。
+   * 和 refs 不同：查不到**只警告**（core/rules/styleRefs.ts 的 styleWarnings，接在 contentWarnings 後面），不擋載入、不逐筆剔除。
+   * 只回寫了的、不空的字串；格式錯的欄位由 validate 管，這裡略過。
+   */
+  styles?(entry: T): Array<[field: string, style: string]>
+  /**
    * 規則表（數字、種類表：各種 `*_rule`、事件範圍、設施種類、店的種類、戰鬥的模式與狀態……）：
    * 後載入的包可以用同一個 id 整筆取代前面的（核心包 CORE_PACK 先載入，示意世界包、測試、模組後載入）。
    * 內容類（技能、物品、敵人、事件、勢力……）不寫這個：id 重複照舊整批擋下；要改內容用覆蓋（applyOverlays）。
@@ -354,6 +360,27 @@ export class ContentRegistry {
       }
     }
     return problems
+  }
+
+  /**
+   * 每一筆寫到的風格（種類的 styles；M7-small-7）：照種類註冊的順序、每一種照存的順序。styles 丟錯的那一筆略過（格式錯由 validate 管）。
+   * 查不查得到由呼叫的人決定（core/rules/styleRefs.ts）。
+   */
+  styleRefs(): Array<{ kind: string; id: string; field: string; style: string }> {
+    const out: Array<{ kind: string; id: string; field: string; style: string }> = []
+    for (const [kind, def] of this.kinds) {
+      if (!def.styles) continue
+      for (const e of this.stores.get(kind)!.values()) {
+        let refs: Array<[string, string]>
+        try {
+          refs = def.styles(e)
+        } catch {
+          continue
+        }
+        for (const [field, style] of refs) if (isText(style)) out.push({ kind, id: e.id, field, style })
+      }
+    }
+    return out
   }
 
   /** 這一筆引用了哪些別的內容（種類的 refs；沒有這一筆或這個種類沒寫 refs 是空陣列）。逐筆剔除的連鎖用。 */

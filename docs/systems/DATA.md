@@ -99,7 +99,7 @@
 
 - 企業的部門（緋櫻銀行、家政課、緋櫻映畫……）不是勢力（[FACTIONS](../world/FACTIONS.md) 第 8 節）。資料裡要指名部門時用 `<母企業>_<部門>`，例如 [SITES](../world/SITES.md) 第 15 節的 `hizakura_bank`；好感與敵對值記在母企業上。
 
-**具名 NPC**（[NPCS](../world/NPCS.md)）。前綴 `npc_`；生成的 NPC 用 `gen_<區>_<流水號>`（第 8 節）。「已出現」標 ✓ 的是設計書的樣本裡已經用過的。
+**具名 NPC**（[NPCS](../world/NPCS.md)）。前綴 `npc_`；生成的 NPC 用 `gen_<區>_<流水號>`（第 8 節）；打工的生成雇主（job 的 `employer_role`）用 `emp_<序號>`（存檔的序號，第一次需要雇主時才發；[DOWNTIME](DOWNTIME.md) 4.1a 節「生成的雇主」）。「已出現」標 ✓ 的是設計書的樣本裡已經用過的。
 
 | id | 名字 | NPCS 的哪一節 | 已出現 |
 |---|---|---|---|

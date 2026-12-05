@@ -1760,7 +1760,8 @@
               "id": "proxy_intel",
               "name": "買到的情報",
               "turns": 1,
-              "until": "own_turn_end",
+              "until": "next_attack",
+              "shared": true,
               "mods": [
                 {
                   "kind": "hit",
@@ -3581,7 +3582,7 @@
           "kind": "vent_dealt",
           "value": 2,
           "tags": [
-            "skill"
+            "sk_medic_scalpel"
           ]
         }
       ]
@@ -4250,7 +4251,8 @@
           "value": 1,
           "when": {
             "first_round": true,
-            "wield": "melee"
+            "wield": "melee",
+            "other_tag": "lace:"
           }
         }
       ]
@@ -4434,8 +4436,14 @@
     "xp": 80,
     "cells": 9,
     "use": {
-      "ap": 1,
-      "per_fight": 1
+      "meat": {
+        "ap": 1,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
     },
     "text": "任何一格的隊友即將倒下時（生命值歸零，或餘韻疊滿再過載），你從上回合留下的行動點扣 1：他改成停在生命 1，或感載停在上限 −1、不疊餘韻，留在戰鬥裡。",
     "meat": {
@@ -4453,8 +4461,18 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "每場一次，隊友在網內倒下時，他一定斷線回到現實，不會被扣線。不花行動點。"
+      "trigger": {
+        "on": "out_before",
+        "who": "ally"
+      },
+      "react": {
+        "jack_out": true
+      },
+      "do": [
+        {
+          "op": "net.untether"
+        }
+      ]
     },
     "opinion": null
   },
@@ -4485,8 +4503,16 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "相鄰隊友的破損一律算輕的。"
+      "mods": [
+        {
+          "kind": "wound_grade",
+          "value": -1,
+          "tags": [
+            "net_break"
+          ],
+          "who": "adjacent"
+        }
+      ]
     },
     "opinion": null
   },
@@ -5103,7 +5129,7 @@
         {
           "op": "attack",
           "pierce": 2,
-          "cover_mult_min": 1
+          "cover_mult": 2
         }
       ]
     },
@@ -5148,7 +5174,14 @@
         "who": "self"
       },
       "react": {
-        "damage": -4
+        "damage": -4,
+        "on_miss": [
+          {
+            "op": "load",
+            "who": "attacker",
+            "amount": "1d6+mod:charm"
+          }
+        ]
       }
     },
     "opinion": null
@@ -5633,39 +5666,121 @@
       ]
     },
     "net": {
-      "target": "enemy_slot",
+      "target": "any_slot",
       "picks": [
         {
-          "key": "also",
-          "label": "另一格（同時拆）",
+          "key": "way",
+          "label": "用法",
+          "kind": "choice",
+          "required": true
+        },
+        {
+          "key": "also_foe",
+          "label": "相鄰的另一格（同時拆）",
           "kind": "foe_slot",
-          "required": false
+          "required": false,
+          "for_choice": "breach"
+        },
+        {
+          "key": "also_ally",
+          "label": "相鄰的另一格（同時造）",
+          "kind": "ally_slot",
+          "required": false,
+          "for_choice": "wall"
         }
       ],
-      "do": [
+      "choose": [
         {
-          "op": "net.trace",
-          "amount": 1
+          "key": "breach",
+          "label": "拆牆（可以同時拆相鄰的另一格）",
+          "side": "foe",
+          "do": [
+            {
+              "op": "net.trace",
+              "amount": 1
+            },
+            {
+              "op": "check",
+              "attr": "intellect",
+              "skill": "interface",
+              "vs": {
+                "base": 7,
+                "per_grade": 3
+              },
+              "tags": [
+                "admin",
+                "admin:breach"
+              ],
+              "label": "拆牆",
+              "stop": true
+            },
+            {
+              "op": "cover",
+              "levels": -1,
+              "also": "also_foe"
+            }
+          ]
         },
         {
-          "op": "check",
-          "attr": "intellect",
-          "skill": "interface",
-          "vs": {
-            "base": 7,
-            "per_grade": 3
-          },
-          "tags": [
-            "admin",
-            "admin:breach"
-          ],
-          "label": "拆牆",
-          "stop": true
+          "key": "wall",
+          "label": "造牆（可以同時造相鄰的另一格）",
+          "side": "ally",
+          "do": [
+            {
+              "op": "net.trace",
+              "amount": 1
+            },
+            {
+              "op": "check",
+              "attr": "intellect",
+              "skill": "interface",
+              "vs": {
+                "base": 7,
+                "per_grade": 3
+              },
+              "tags": [
+                "admin",
+                "admin:wall"
+              ],
+              "label": "造牆",
+              "stop": true
+            },
+            {
+              "op": "cover",
+              "levels": 1,
+              "also": "also_ally"
+            }
+          ]
         },
         {
-          "op": "cover",
-          "who": "area",
-          "levels": -1
+          "key": "cut",
+          "label": "斷路（到下一輪結束）",
+          "side": "foe",
+          "do": [
+            {
+              "op": "net.trace",
+              "amount": 1
+            },
+            {
+              "op": "check",
+              "attr": "intellect",
+              "skill": "interface",
+              "vs": {
+                "base": 7,
+                "per_grade": 3
+              },
+              "tags": [
+                "admin",
+                "admin:cut"
+              ],
+              "label": "斷路",
+              "stop": true
+            },
+            {
+              "op": "net.cut",
+              "rounds": 1
+            }
+          ]
         }
       ]
     },
@@ -5860,18 +5975,24 @@
           "stop": true
         },
         {
-          "op": "load",
-          "amount": "4d6"
-        },
-        {
           "op": "branch",
           "needs": {
-            "status": "flash"
+            "overloaded": "round"
           },
           "do": [
             {
               "op": "load",
+              "amount": "4d6"
+            },
+            {
+              "op": "load",
               "amount": "1d6"
+            }
+          ],
+          "else": [
+            {
+              "op": "load",
+              "amount": "4d6"
             }
           ]
         }
@@ -6005,9 +6126,16 @@
           "stop": true
         },
         {
+          "op": "net.cut",
+          "who": "foes",
+          "row": true,
+          "rounds": 1
+        },
+        {
           "op": "cover",
           "who": "foes",
-          "levels": -1
+          "levels": -1,
+          "rounds": 1
         }
       ]
     },
@@ -6106,6 +6234,10 @@
           "tags": [
             "admin"
           ]
+        },
+        {
+          "kind": "cover_taken_pct",
+          "value": -50
         }
       ]
     },
@@ -6198,13 +6330,34 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "有標記的化身或蕾絲，他下一回合的第一次攻擊由你指定目標，可以是他自己的隊友。"
+      "target": "enemy",
+      "needs": {
+        "status_kind": "mark"
+      },
+      "picks": [
+        {
+          "key": "to",
+          "label": "改打誰",
+          "kind": "foe",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "status",
+          "status": "puppet",
+          "aim": "pick:to"
+        }
+      ]
     },
     "opinion": null,
     "use": {
       "meat": {
         "ap": 1,
+        "ram": 5
+      },
+      "net": {
+        "ap": 2,
         "ram": 5
       }
     }
@@ -6241,13 +6394,22 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "一名隊友（含自己）掛上一層鏡像：他下一次被攻擊時，對方擲兩次命中取低的；那一下沒打中的話，他立刻反擊一次（照他手上的武器構裝，不花行動點與 RAM）。"
+      "target": "ally_or_self",
+      "do": [
+        {
+          "op": "status",
+          "status": "mirror"
+        }
+      ]
     },
     "opinion": null,
     "use": {
       "meat": {
         "ap": 1,
+        "ram": 3
+      },
+      "net": {
+        "ap": 2,
         "ram": 3
       }
     }
@@ -6473,21 +6635,15 @@
       },
       "do": [
         {
-          "op": "branch",
-          "needs": {
-            "status": "flash"
-          },
-          "do": [
-            {
-              "op": "status",
-              "status": "lose_turn"
-            },
-            {
-              "op": "status",
-              "status": "flash",
-              "turns": 2
-            }
-          ]
+          "op": "status",
+          "status": "lose_turn",
+          "if": "overloaded"
+        },
+        {
+          "op": "status",
+          "status": "flash",
+          "turns": 2,
+          "if": "overloaded"
         }
       ]
     },
@@ -6557,6 +6713,11 @@
           "op": "vent",
           "who": "allies",
           "amount": 8
+        },
+        {
+          "op": "net.untether",
+          "who": "allies",
+          "pin": true
         }
       ]
     },
@@ -7112,6 +7273,7 @@
       ]
     },
     "net": {
+      "stance_rounds": 1,
       "do_on": [
         {
           "op": "drone.escort",
@@ -7553,7 +7715,8 @@
       "target": "own_overlay",
       "do": [
         {
-          "op": "drone.smoke",
+          "op": "cover",
+          "levels": 1,
           "rounds": 2
         }
       ]
@@ -8356,8 +8519,16 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "抵抗粉蕾絲的勸降與釘住的檢定 +1。"
+      "mods": [
+        {
+          "kind": "resist",
+          "value": 1,
+          "tags_any": [
+            "persuade",
+            "pin"
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -8686,8 +8857,11 @@
     "net": {
       "mods": [
         {
-          "kind": "tease_bonus",
-          "value": "1d6"
+          "kind": "dealt_bonus",
+          "value": "1d6",
+          "tags": [
+            "pleasure"
+          ]
         }
       ]
     },
@@ -9471,6 +9645,19 @@
           "tags": [
             "tease"
           ]
+        },
+        {
+          "kind": "dealt_bonus",
+          "value": "1d6*-1",
+          "tags": [
+            "pleasure"
+          ],
+          "when": {
+            "turn_use": {
+              "group": "tease",
+              "min": 2
+            }
+          }
         }
       ]
     },
@@ -9813,10 +10000,40 @@
       "flow": {
         "cap": 3
       },
-      "do": [
+      "picks": [
         {
-          "op": "attack",
-          "damage": "tier"
+          "key": "way",
+          "label": "打什麼",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "choose": [
+        {
+          "key": "avatar",
+          "label": "打化身",
+          "do": [
+            {
+              "op": "attack",
+              "damage": "tier"
+            }
+          ]
+        },
+        {
+          "key": "node",
+          "label": "打節點",
+          "do": [
+            {
+              "op": "attack",
+              "damage": 0
+            },
+            {
+              "op": "cover",
+              "levels": -2,
+              "rounds": 1,
+              "if": "hit"
+            }
+          ]
         }
       ]
     },
@@ -10860,22 +11077,28 @@
           "amount": 1
         }
       ],
+      "stance_picks": {
+        "on": [
+          {
+            "key": "mate",
+            "label": "給誰 1 點行動點",
+            "kind": "ally"
+          }
+        ]
+      },
       "do_on": [
         {
           "op": "branch",
           "when": {
             "sync_min": "deep"
           },
+          "once": "encore",
           "do": [
-            {
-              "op": "pick_random",
-              "key": "mate",
-              "from": "ally"
-            },
             {
               "op": "ap",
               "who": "pick:mate",
-              "amount": 1
+              "amount": 1,
+              "over_cap": true
             }
           ]
         }
@@ -11260,17 +11483,28 @@
     "net": {
       "song": true,
       "link_full": true,
+      "stance_picks": {
+        "off": [
+          {
+            "key": "foe",
+            "label": "灌給誰",
+            "kind": "foe",
+            "required": true
+          }
+        ]
+      },
       "do_off": [
         {
-          "op": "pick_random",
-          "key": "foe",
-          "from": "foe"
-        },
-        {
-          "op": "link.dump",
-          "who": "pick:foe",
-          "max": 20,
-          "deep_max": 30
+          "op": "branch",
+          "once": "swan_song",
+          "do": [
+            {
+              "op": "link.dump",
+              "who": "pick:foe",
+              "max": 20,
+              "deep_max": 30
+            }
+          ]
         }
       ]
     },
@@ -11302,15 +11536,12 @@
     "meat": null,
     "net": {
       "trigger": {
-        "on": "out_before",
-        "who": "linked"
+        "on": "checked",
+        "who": "linked",
+        "if": "pin"
       },
       "react": {
-        "prevent": {
-          "how": [
-            "pinned"
-          ]
-        }
+        "dc": 5
       }
     },
     "opinion": {

@@ -153,8 +153,8 @@ T.skill(s('everyone'), '眾生相', 5, 'front', 'active', 3, 10, s('stand_in_for
   { use: { net: { ap: 0, per_fight: 1 } }, net: { pending: true, text: '偽裝被看穿時自動換成下一個身分。（戰鬥裡沒有識破這件事）' } })
 
 T.skill(s('silk'), '繞指柔', 5, 'back', 'stance', 3, 3.5, s('city_fall'),
-  '開著時，誘惑攻擊每回合可以用 2 次（多一次攻擊）；第二次的傷害少 1d6。', 'done', '修正 turn_extra（tags 寫組的名字 tease：每回合次數加 1）；第二次少 1d6：修正 dealt_bonus −1d6（標籤 pleasure），when.turn_use { group tease, min 2 }（K14：use.per_turn 的技能才計數，組名 tease）',
-  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'turn_extra', value: 1, tags: ['tease'] }, { kind: 'dealt_bonus', value: '-1d6', tags: ['pleasure'], when: { turn_use: { group: 'tease', min: 2 } } }] } })
+  '開著時，誘惑攻擊每回合可以用 2 次（多一次攻擊）；第二次的傷害少 1d6。', 'done', '修正 turn_extra（tags 寫組的名字 tease：每回合次數加 1）；第二次少 1d6：修正 dealt_bonus 1d6*-1（少 1d6）（標籤 pleasure），when.turn_use { group tease, min 2 }（K14：use.per_turn 的技能才計數，組名 tease）',
+  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'turn_extra', value: 1, tags: ['tease'] }, { kind: 'dealt_bonus', value: '1d6*-1', tags: ['pleasure'], when: { turn_use: { group: 'tease', min: 2 } } }] } })
 
 T.skill(s('the_real_me'), '這才是真的我', 5, 'back', 'passive', 6, 3, s('curtain_call'),
   '感載上限 +8；偽裝被看穿的那一回合，你過載時不閃斷。', 'approx', 'pool.load max +8；「被看穿那一回合不閃斷」同偽裝，寫不出來',
