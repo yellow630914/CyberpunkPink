@@ -1,0 +1,334 @@
+{
+  "kind": "condition_def",
+  "description": "規則表：暫時狀態（EVENTS 2.4.1 節的狀態一覽與 2.4 節 habit:<傾向> 那一行；features/condition/model.ts 的 rowProblems；dev/work/M7-engine-B.md、dev/adr/0038）。事件用名字或 id 給（效果 condition），被動效果在身上時一直生效，時間到或事件到了自動拿掉。多的欄位 validate 會擋。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "暫時狀態",
+    "edit": "form",
+    "order": 17
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "text",
+    "duration"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{0,79}$",
+      "description": "id：小寫英文、數字與底線（不能有冒號）；慣例 cd_ 開頭，習慣那一列是 habit",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 20,
+      "x-cpp": {
+        "label": "名字",
+        "help": "表上的名字（全表不重複）；事件可以寫名字或 id。",
+        "order": 1
+      }
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "效果的說明",
+        "widget": "longtext",
+        "help": "表的效果欄原文：給 AI 與畫面讀，不參與計算。",
+        "order": 2
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "一筆被動效果"
+        }
+      },
+      "x-cpp": {
+        "label": "被動效果",
+        "help": "身上有這個狀態時一直生效（同義體與藥的被動效果：attr、stat、check、mod、unit_tag）。",
+        "widget": "json",
+        "lenient": "validate 只查是物件的陣列；每一筆的格式與條件種類要等功能都裝上才查得出（ready 階段）。",
+        "order": 3
+      }
+    },
+    "once": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "一筆被動效果"
+        }
+      },
+      "x-cpp": {
+        "label": "下一次檢定",
+        "help": "只算下一次檢定：用過那一次就失效（全部只有這個的狀態整個拿掉）。",
+        "widget": "json",
+        "lenient": "同被動效果：每一筆的格式在 ready 階段查。",
+        "order": 4
+      }
+    },
+    "battle_status": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "戰鬥狀態",
+        "ref": "battle_status",
+        "help": "開打時掛到這個人身上的戰鬥狀態。",
+        "order": 5
+      }
+    },
+    "on_gain": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "得到時",
+        "dialect": "event",
+        "help": "第一次得到時內建跑一次的效果（再得一次不跑）。",
+        "lenient": "validate 只查是 { kind } 的陣列；效果查不查得到在 ready 階段查。",
+        "order": 6
+      }
+    },
+    "on_end": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "到期時",
+        "dialect": "event",
+        "help": "時間到或事件到了拿掉時內建跑一次的效果（事件寫 end 拿掉的不跑）。",
+        "lenient": "同上。",
+        "order": 7
+      }
+    },
+    "again": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "再得一次之後換成",
+        "ref": "condition_def",
+        "help": "還沒退又得到一次時記下，退的時候換成這一列（酒意 → 宿醉）。",
+        "order": 8
+      }
+    },
+    "duration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720,
+          "x-cpp": {
+            "label": "小時",
+            "order": 0
+          }
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "x-cpp": {
+            "label": "天",
+            "order": 1
+          }
+        },
+        "until": {
+          "type": "string",
+          "enum": [
+            "day_end",
+            "next_morning",
+            "rest",
+            "sleep",
+            "battle",
+            "scene",
+            "removed"
+          ],
+          "x-cpp": {
+            "label": "到什麼時候",
+            "order": 2,
+            "labels": {
+              "day_end": "今天結束",
+              "next_morning": "明天上午結束",
+              "rest": "下次休息",
+              "sleep": "下次長休",
+              "battle": "下一場戰鬥結束",
+              "scene": "下一場成人場景結束",
+              "removed": "只有事件拿掉"
+            }
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "時間",
+        "help": "至少寫一個；時間與事件都寫時先到的算。",
+        "lenient": "「至少寫一個」由 validate 查。",
+        "order": 9
+      }
+    },
+    "approx": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "近似的說明",
+        "widget": "longtext",
+        "help": "表上寫不出來的那一半怎麼近似。",
+        "order": 10
+      }
+    },
+    "ai": {
+      "type": "boolean",
+      "enum": [
+        false
+      ],
+      "x-cpp": {
+        "label": "AI 不能用",
+        "help": "寫 false：AI 生成的與玩家要的不能給（只有內建的事件）。",
+        "order": 11
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+      },
+      "x-cpp": {
+        "label": "記號",
+        "help": "給別的功能讀的記號（scene_gate、no_leave、no_impulse）。",
+        "order": 12
+      }
+    },
+    "param": {
+      "type": "string",
+      "enum": [
+        "tendency_tag"
+      ],
+      "x-cpp": {
+        "label": "帶參數",
+        "help": "只有習慣那一列：habit:<傾向標籤>。",
+        "order": 13
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "cd_shaken",
+      "name": "受驚",
+      "text": "定力 −1、先攻 −2",
+      "effects": [
+        {
+          "check": {
+            "skills": [
+              "composure"
+            ]
+          },
+          "amount": -1
+        },
+        {
+          "mod": "initiative",
+          "amount": -2
+        }
+      ],
+      "duration": {
+        "hours": 4
+      }
+    },
+    {
+      "id": "cd_fresh",
+      "name": "精神好",
+      "text": "下一次檢定 +2",
+      "once": [
+        {
+          "check": {
+            "attrs": [
+              "body",
+              "reflex",
+              "tech",
+              "intellect",
+              "resolve",
+              "charm"
+            ]
+          },
+          "amount": 2
+        }
+      ],
+      "duration": {
+        "hours": 4
+      },
+      "approx": "「一整天 +1」由事件寫 effects 與時間",
+      "ai": false,
+      "tags": [
+        "morning"
+      ]
+    },
+    {
+      "id": "cd_pinned",
+      "name": "被壓住",
+      "text": "第一回合行動點 −1",
+      "battle_status": "pinned_down",
+      "duration": {
+        "until": "battle"
+      }
+    },
+    {
+      "id": "cd_tipsy_x",
+      "name": "微醺",
+      "text": "交涉 +1",
+      "effects": [
+        {
+          "check": {
+            "skills": [
+              "negotiate"
+            ]
+          },
+          "amount": 1
+        }
+      ],
+      "on_gain": [
+        {
+          "kind": "load",
+          "amount": 1
+        }
+      ],
+      "on_end": [
+        {
+          "kind": "sink",
+          "amount": 1
+        }
+      ],
+      "again": "cd_shaken",
+      "duration": {
+        "hours": 2,
+        "until": "sleep"
+      }
+    },
+    {
+      "id": "habit",
+      "name": "習慣",
+      "text": "定力 −1",
+      "effects": [
+        {
+          "check": {
+            "skills": [
+              "composure"
+            ]
+          },
+          "amount": -1
+        }
+      ],
+      "param": "tendency_tag",
+      "duration": {
+        "days": 7
+      }
+    }
+  ]
+}

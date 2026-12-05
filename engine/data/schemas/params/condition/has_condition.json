@@ -1,0 +1,42 @@
+{
+  "of": "condition",
+  "kind": "has_condition",
+  "label": "有暫時狀態",
+  "help": "某個人身上有某個還沒到期的狀態（狀態表的名字或 id、habit:<傾向>，或任何一個身上的狀況 id）。",
+  "description": "出處：EVENTS 2.4、2.4.1 節；dev/work/M7-engine-B.md；欄位照 engine/src/features/condition/effect.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "狀態",
+        "ref": "condition_def",
+        "help": "狀態表的 id 或名字；也收 habit:<傾向> 與別的功能放的狀況 id（busy、injured……）。"
+      }
+    },
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "誰",
+        "help": "角色的 id；沒寫是看條件的那個人（通常是主角）。"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "has_condition",
+      "id": "cd_guilt"
+    },
+    {
+      "kind": "has_condition",
+      "id": "酒意",
+      "who": "pc"
+    }
+  ]
+}

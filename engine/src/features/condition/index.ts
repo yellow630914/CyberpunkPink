@@ -16,11 +16,11 @@
 // 沒做（近似寫在每一列的 approx）：蜜的 scene_gate、被下藥的不能離開場景、鎖著的衝動事件、試用品到期的怪癖、拔橋的重裝帳單、濕透的換衣服就乾、
 //       知道近路的「離開這一區」、排好的一週的行程、線的離區檢定。
 
-import type { ContentEntry, Feature, Kernel } from '../../core'
-import { ContentError, blankState, passiveProblems, statusRuleOf } from '../../core'
+import type { ContentEntry, Feature, Kernel, PassiveEffect } from '../../core'
+import { ContentError, blankState, isRecord, passiveProblems, statusRuleOf } from '../../core'
 import { registerEffects } from './effect'
 import type { ConditionDef } from './model'
-import { KIND, OWNER, conditionDefs, rowOfId, rowProblems } from './model'
+import { KIND, OWNER, conditionDefs, ifKnown, rowOfId, rowProblems } from './model'
 import { conditionPassives, installBattle, reportBefore, restDone, sceneEnded, timePassed } from './time'
 import { installPromptData } from './view'
 
@@ -41,8 +41,17 @@ export function conditionReadyProblems(k: Kernel): string[] {
   const names = new Map<string, string>()
   for (const r of conditionDefs(k)) {
     const at = (m: string) => `${KIND}/${r.id}：${m}`
-    for (const f of ['effects', 'once'] as const) if (r[f] !== undefined) p.push(...passiveProblems(k, r[f], f, 'condition').map(at))
-    for (const f of ['on_gain', 'on_end'] as const) if (r[f] !== undefined) p.push(...k.effects.validate(r[f], fxCtx, f).map(at))
+    // 拿掉了別的功能時（測試世界逐一拿掉功能）：if 用到沒人登記的條件、效果沒人登記的那幾筆不查（執行時也不生效、不跑）
+    for (const f of ['effects', 'once'] as const) {
+      if (r[f] === undefined) continue
+      const list = r[f]!.map((e) => (isRecord(e) && !ifKnown(k, e.if) ? (({ if: _if, ...rest }) => (void _if, rest))(e as PassiveEffect & { if?: unknown }) : e))
+      p.push(...passiveProblems(k, list, f, 'condition').map(at))
+    }
+    for (const f of ['on_gain', 'on_end'] as const) {
+      if (r[f] === undefined) continue
+      const list = r[f]!.filter((e) => isRecord(e) && typeof e.kind === 'string' && k.effects.has(e.kind))
+      if (list.length > 0) p.push(...k.effects.validate(list, fxCtx, f).map(at))
+    }
     if (r.battle_status && !statusRuleOf(k.content, r.battle_status)) p.push(at(`battle_status：查不到 ${r.battle_status} 這個戰鬥狀態`))
     if (r.again && !rowOfId(k, r.again)) p.push(at(`again：查不到 ${r.again} 這一列（或那一列帶參數）`))
     const dup = names.get(r.name)

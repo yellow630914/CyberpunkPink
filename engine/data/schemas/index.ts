@@ -33,6 +33,7 @@ import commissionLink from './commission_link.json'
 import commissionModifier from './commission_modifier.json'
 import commissionRule from './commission_rule.json'
 import commissionType from './commission_type.json'
+import conditionDef from './condition_def.json'
 import construct from './construct.json'
 import contractRule from './contract_rule.json'
 import counter from './counter.json'
@@ -198,6 +199,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   commission_modifier: table(commissionModifier),
   commission_rule: table(commissionRule),
   commission_type: table(commissionType),
+  condition_def: table(conditionDef),
   construct: table(construct),
   contract_rule: table(contractRule),
   counter: table(counter),

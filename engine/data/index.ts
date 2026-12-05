@@ -119,6 +119,7 @@ import bodyworkRules from './rules/bodywork.json'
 import bodyworkEvents from './world/bodywork_events.json'
 import audioAssets from './rules/audio_assets.json'
 import audioRules from './rules/audio_rules.json'
+import conditionDefs from './rules/condition_defs.json'
 
 /** 還沒有任何功能收的規則表（沒有內容種類，接進 CORE_PACK 會載入失敗）：只放檔案，等有功能認得再接。 */
 export const UNWIRED: Record<string, unknown[]> = { scan_level: scanLevels }
@@ -167,6 +168,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   bodywork_rule: bodyworkRules,
   // M7 聲音（dev/work/M7-audio-data.md）：介面音與音效全部是合成音，音樂與環境音不寫（Q41）
   audio_asset: audioAssets, audio_rule: audioRules,
+  // M7 暫時狀態（dev/work/M7-engine-B.md；EVENTS 2.4.1 節的 66 個名字加 habit）：出處與近似見 SOURCES_M7_CONDITION 與每一列的 approx
+  condition_def: conditionDefs,
 }
 
 /**
@@ -594,6 +597,12 @@ export const SOURCES_M7_TS: Record<string, string> = {
 export const SOURCES_M7_AUDIO: Record<string, string> = {
   audio_asset: '暫定：docs/art/AUDIO.md 第 5 節的表；M7 只有合成音（Q41），之後換成真的音檔時要寫授權',
   audio_rule: '暫定：DEFAULT_AUDIO_RULE（M7-audio-core）；音量照 Q43，其餘數字暫定',
+}
+
+/** M7 暫時狀態（dev/work/M7-engine-B.md；dev/adr/0038）。 */
+export const SOURCES_M7_CONDITION: Record<string, string> = {
+  condition_def: 'EVENTS 2.4.1 節的狀態一覽（66 個名字；text 是效果欄原文）與 2.4 節 habit:<傾向> 那一行；效果寫不出來的那一半用近似（每一列的 approx；對照表見 dev/work/M7-engine-B.md 第 7 節）',
+  'battle_status/weak_spot': 'EVENTS 2.4.1 節（知道弱點：下一場戰鬥的第一次攻擊命中 +2）；M7-engine-B',
 }
 
 export const PROVISIONAL_M7_TS: Record<string, string[]> = {

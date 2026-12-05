@@ -1,0 +1,1305 @@
+[
+  {
+    "id": "cd_shaken",
+    "name": "受驚",
+    "text": "定力 −1、先攻 −2",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": -1
+      },
+      {
+        "mod": "initiative",
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_tipsy",
+    "name": "酒意",
+    "text": "交涉、誘惑 +1；定力、敏捷類檢定 −1；同一晚再得一次，隔天變宿醉",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "negotiate",
+            "seduce"
+          ]
+        },
+        "amount": 1
+      },
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ],
+          "attrs": [
+            "reflex"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "again": "cd_hungover",
+    "duration": {
+      "hours": 4
+    },
+    "approx": "「同一晚再得一次」＝還沒退又得到一次；退的時候換成宿醉"
+  },
+  {
+    "id": "cd_hungover",
+    "name": "宿醉",
+    "text": "所有檢定 −1",
+    "effects": [
+      {
+        "check": {
+          "attrs": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "until": "next_morning"
+    },
+    "approx": "「隔天第一個時段」讀成隔天上午結束"
+  },
+  {
+    "id": "cd_honey",
+    "name": "蜜",
+    "text": "被下了催情劑：定力 −2，每個時段感載 +5；可以把開場確認框（4.7 節）交給 scene_gate",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "on_gain": [
+      {
+        "kind": "load",
+        "amount": 5
+      }
+    ],
+    "duration": {
+      "hours": 2
+    },
+    "tags": [
+      "scene_gate"
+    ],
+    "approx": "「每個時段感載 +5」→ 得到時 +5（兩小時最多跨一個時段）；scene_gate 由成人場景讀（還沒接）"
+  },
+  {
+    "id": "cd_drugged",
+    "name": "被下藥",
+    "text": "蜜以外的藥：判斷類檢定 −2，不能自己離開場景",
+    "effects": [
+      {
+        "check": {
+          "attrs": [
+            "intellect"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "hours": 2
+    },
+    "tags": [
+      "no_leave"
+    ],
+    "approx": "「判斷類」讀成智識類檢定；不能自己離開場景由場景讀（還沒接）"
+  },
+  {
+    "id": "cd_honey_fume",
+    "name": "蜜醇醉",
+    "text": "吸到精煉廠的蜜醇：同「蜜」，但不能交給 scene_gate",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "on_gain": [
+      {
+        "kind": "load",
+        "amount": 5
+      }
+    ],
+    "duration": {
+      "hours": 4
+    },
+    "approx": "同蜜（得到時感載 +5），不給 scene_gate"
+  },
+  {
+    "id": "cd_dizzy",
+    "name": "暈",
+    "text": "同步、敏捷類檢定 −2",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "sync"
+          ],
+          "attrs": [
+            "reflex"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_lingering",
+    "name": "回味",
+    "text": "定力 −1",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_backlash_echo",
+    "name": "回灌的殘響",
+    "text": "同步 −1",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "sync"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "until": "sleep"
+    }
+  },
+  {
+    "id": "cd_weak_legs",
+    "name": "腿軟",
+    "text": "運動 −2",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "athletics"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "until": "rest"
+    }
+  },
+  {
+    "id": "cd_hickey",
+    "name": "吻痕",
+    "text": "冠冕區的社交檢定 −1；AI 讀得到",
+    "effects": [
+      {
+        "check": {
+          "attrs": [
+            "charm"
+          ],
+          "tags": [
+            "social"
+          ]
+        },
+        "amount": -1,
+        "if": [
+          {
+            "kind": "in_district",
+            "district": "crown"
+          }
+        ]
+      }
+    ],
+    "duration": {
+      "days": 3
+    }
+  },
+  {
+    "id": "cd_smile",
+    "name": "笑容",
+    "text": "表演 +1（事件可以改成誘惑、交涉、運動或街頭直覺，或兩項一起）",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "perform"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "until": "sleep"
+    }
+  },
+  {
+    "id": "cd_good_meal",
+    "name": "吃得好",
+    "text": "下一次長休感載多降 10",
+    "effects": [
+      {
+        "stat": "sleep_recover_pct",
+        "amount": 10
+      }
+    ],
+    "duration": {
+      "until": "sleep"
+    },
+    "approx": "長休本來就清感載 → 換成長休的回復多 10 個百分點"
+  },
+  {
+    "id": "cd_poor_sleep",
+    "name": "沒睡好",
+    "text": "下一次休息只回一半（事件可以指定短休或長休）",
+    "effects": [
+      {
+        "stat": "sleep_recover_pct",
+        "amount": -25
+      }
+    ],
+    "duration": {
+      "until": "rest"
+    },
+    "approx": "「只回一半」→ 長休的回復 −25 個百分點（家裡 55% 的一半左右）；短休不減"
+  },
+  {
+    "id": "cd_chill",
+    "name": "著涼",
+    "text": "運動 −1",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "athletics"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "days": 1
+    }
+  },
+  {
+    "id": "cd_soaked",
+    "name": "濕透",
+    "text": "隱匿 −1；穿的衣服看得到底下的，曝露度 +1；換衣服或過一個時段就乾",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "stealth"
+          ]
+        },
+        "amount": -1
+      },
+      {
+        "stat": "exposure",
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    },
+    "approx": "換衣服就乾沒接（照時間）"
+  },
+  {
+    "id": "cd_hypoxia",
+    "name": "缺氧",
+    "text": "所有檢定 −2",
+    "effects": [
+      {
+        "check": {
+          "attrs": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "until": "rest"
+    }
+  },
+  {
+    "id": "cd_burn",
+    "name": "燙傷",
+    "text": "生命上限 −5",
+    "effects": [
+      {
+        "stat": "max_hp",
+        "amount": -5
+      }
+    ],
+    "duration": {
+      "days": 3
+    },
+    "approx": "看醫生由事件寫 end: true"
+  },
+  {
+    "id": "cd_noted",
+    "name": "被記下",
+    "text": "這一區被盤查的 DC +2",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "stealth"
+          ],
+          "tags": [
+            "infiltrate"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "until": "day_end"
+    },
+    "approx": "「這一區被盤查的 DC +2」→ 隱匿與潛入的檢定 −2（不分區）"
+  },
+  {
+    "id": "cd_pinned",
+    "name": "被壓住",
+    "text": "第一回合行動點 −1",
+    "battle_status": "pinned_down",
+    "duration": {
+      "until": "battle"
+    }
+  },
+  {
+    "id": "cd_guilt",
+    "name": "內疚",
+    "text": "照 [QUESTS](../content/QUESTS.md)「久我課長 × 真白」那條線的寫法",
+    "duration": {
+      "days": 10
+    },
+    "approx": "效果由任務線用 has_condition 讀"
+  },
+  {
+    "id": "cd_drained",
+    "name": "被吸",
+    "text": "敏感度 −10，餘韻沒有正面效果",
+    "effects": [
+      {
+        "stat": "bridge_sensitivity",
+        "amount": -10
+      }
+    ],
+    "duration": {
+      "days": 7
+    },
+    "approx": "「餘韻沒有正面效果」沒接"
+  },
+  {
+    "id": "cd_full",
+    "name": "吃飽了",
+    "text": "定力 +1、慾求 −10",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": 1
+      },
+      {
+        "stat": "bridge_craving",
+        "amount": -10
+      }
+    ],
+    "duration": {
+      "days": 7
+    }
+  },
+  {
+    "id": "cd_fed",
+    "name": "被餵飽了",
+    "text": "生命值低於一半時的懲罰不算",
+    "effects": [
+      {
+        "unit_tag": "ignore_wound_penalty"
+      }
+    ],
+    "duration": {
+      "hours": 4
+    },
+    "approx": "戰鬥裡重傷的 −2 不算（戰鬥外沒有這個懲罰）"
+  },
+  {
+    "id": "cd_hungry",
+    "name": "空腹",
+    "text": "體格類檢定 −1",
+    "effects": [
+      {
+        "check": {
+          "attrs": [
+            "body"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_unbridged",
+    "name": "拔橋",
+    "text": "所有需要橋的能力、技能與裝備失效，直到找改造師重裝；重裝是一筆帳單",
+    "effects": [
+      {
+        "unit_tag": "unbridged"
+      }
+    ],
+    "duration": {
+      "until": "removed",
+      "days": 30
+    },
+    "ai": false,
+    "approx": "能力、技能、裝備失效 → 戰鬥單位當作沒有橋（藥與內海讀這個標籤）；重裝由事件寫 end: true；30 天是保險"
+  },
+  {
+    "id": "cd_bridge_locked",
+    "name": "鎖橋",
+    "text": "技能容量 −50%",
+    "effects": [
+      {
+        "stat": "bridge_cap_meat",
+        "amount": -4
+      },
+      {
+        "stat": "bridge_cap_net",
+        "amount": -4
+      },
+      {
+        "stat": "bridge_cap_social",
+        "amount": -4
+      },
+      {
+        "stat": "bridge_cap_media",
+        "amount": -4
+      }
+    ],
+    "duration": {
+      "days": 7
+    },
+    "approx": "技能容量 −50% → 四類各 −4（容量下限 8 的一半）"
+  },
+  {
+    "id": "cd_suppressant",
+    "name": "抑制劑療程",
+    "text": "別人看到的沉溺低一段；不能深同步",
+    "effects": [
+      {
+        "stat": "sink_shown",
+        "amount": -20
+      },
+      {
+        "stat": "sync_cap_max",
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "days": 7
+    },
+    "approx": "別人看到的沉溺低一段＝−20；不能深同步＝同步最高到標準檔"
+  },
+  {
+    "id": "cd_bruise",
+    "name": "瘀傷",
+    "text": "外觀記號（AI 讀得到），不影響檢定；hp 另由事件寫",
+    "duration": {
+      "days": 1
+    },
+    "approx": "外觀記號，AI 讀"
+  },
+  {
+    "id": "cd_trial",
+    "name": "試用品",
+    "text": "獸耳或尾巴：在歡迎獸化的區交涉與誘惑 +1，在找麻煩的區 −1；到期脫落，外皮多一個怪癖",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "negotiate",
+            "seduce"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "days": 7
+    },
+    "approx": "區的好惡不分 → 一律 +1；到期的怪癖沒接"
+  },
+  {
+    "id": "cd_sheepish",
+    "name": "心虛",
+    "text": "表演 −2",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "perform"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_trance",
+    "name": "恍惚",
+    "text": "受到的感載 −20%、定力 −1",
+    "effects": [
+      {
+        "mod": "load_taken_pct",
+        "amount": -20
+      },
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_awaiting",
+    "name": "等著被准許",
+    "text": "定力 +1、誘惑 −1；三天後第一場成人場景契合 +15",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": 1
+      },
+      {
+        "check": {
+          "skills": [
+            "seduce"
+          ]
+        },
+        "amount": -1
+      },
+      {
+        "stat": "scene_fit_start",
+        "amount": 15
+      }
+    ],
+    "duration": {
+      "days": 3
+    },
+    "approx": "「三天後第一場成人場景契合 +15」→ 這三天裡的成人場景開場契合 +15"
+  },
+  {
+    "id": "cd_reskinned",
+    "name": "換了一層",
+    "text": "化身的 SKIN 換成牠挑的樣子，風格的社交加值照新的 SKIN 算",
+    "effects": [
+      {
+        "check": {
+          "tags": [
+            "social"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "days": 1
+    },
+    "approx": "換化身的 SKIN 沒接 → 社交檢定 +1"
+  },
+  {
+    "id": "cd_swapped",
+    "name": "換一邊",
+    "text": "化身換成另一個性別的樣子，誘惑 +1",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "seduce"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "days": 1
+    },
+    "approx": "化身換性別沒接"
+  },
+  {
+    "id": "cd_body_conscious",
+    "name": "在意身材",
+    "text": "表演 −1",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "perform"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "days": 1
+    }
+  },
+  {
+    "id": "cd_tuned",
+    "name": "調準了",
+    "text": "義體學 +1；一件義體的效果像剛保養過",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "cyberware"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "days": 1
+    },
+    "approx": "「像剛保養過」沒接"
+  },
+  {
+    "id": "cd_borrowed_face",
+    "name": "別人的臉",
+    "text": "別人看到的沉溺低 20；表演 +1",
+    "effects": [
+      {
+        "stat": "sink_shown",
+        "amount": -20
+      },
+      {
+        "check": {
+          "skills": [
+            "perform"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "days": 1
+    }
+  },
+  {
+    "id": "cd_dressed_right",
+    "name": "穿對了",
+    "text": "在玻璃岸、夜宴社面前社交 +1",
+    "effects": [
+      {
+        "check": {
+          "tags": [
+            "social"
+          ]
+        },
+        "amount": 1,
+        "if": [
+          {
+            "kind": "in_district",
+            "district": "glass_shore"
+          }
+        ]
+      },
+      {
+        "check": {
+          "tags": [
+            "vs_faction:banquet"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "days": 1
+    },
+    "approx": "在玻璃岸與夜宴社面前都在時各算一次"
+  },
+  {
+    "id": "cd_restless",
+    "name": "心神不寧",
+    "text": "定力 −1（事件可以指定別的技能、另加一項，或改時間）",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_steady",
+    "name": "心定",
+    "text": "定力 +1（事件可以改成 +2，或另加一項技能）",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_stiff",
+    "name": "身體發僵",
+    "text": "運動 −1（事件可以指定別的技能）",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "athletics"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_distracted",
+    "name": "分神",
+    "text": "調查 −1（時間由事件寫；事件可以指定別的技能）",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "investigate"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_stage_fright",
+    "name": "怯場",
+    "text": "表演 −1（事件可以指定交涉或改成 −2）",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "perform"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "days": 1
+    }
+  },
+  {
+    "id": "cd_dulled",
+    "name": "感官遲鈍",
+    "text": "街頭直覺 −1（事件可以指定隱匿、槍械）",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "streetwise"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_smug",
+    "name": "得意",
+    "text": "交涉與威嚇 +2（事件可以指定對象、技能，也可以給負的）",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "negotiate",
+            "intimidate"
+          ]
+        },
+        "amount": 2
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_fresh",
+    "name": "精神好",
+    "text": "下一次檢定 +2（事件可以改成某一類的檢定，或一整天的 +1）",
+    "once": [
+      {
+        "check": {
+          "attrs": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ]
+        },
+        "amount": 2
+      }
+    ],
+    "duration": {
+      "hours": 4
+    },
+    "approx": "「一整天 +1」由事件寫 effects 與時間"
+  },
+  {
+    "id": "cd_flustered",
+    "name": "失措",
+    "text": "第一次檢定 −2（事件可以指定定力）",
+    "once": [
+      {
+        "check": {
+          "attrs": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "days": 1
+    }
+  },
+  {
+    "id": "cd_lulled",
+    "name": "被哄睡",
+    "text": "這次長休的回復加倍（事件可以給別的倍率，例：睡得很暖 +25%）",
+    "effects": [
+      {
+        "stat": "sleep_recover_pct",
+        "amount": 50
+      }
+    ],
+    "duration": {
+      "until": "sleep"
+    },
+    "approx": "「回復加倍」→ 長休的回復 +50 個百分點"
+  },
+  {
+    "id": "cd_in_tune",
+    "name": "同頻",
+    "text": "同步 +2",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "sync"
+          ]
+        },
+        "amount": 2
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_wound_up",
+    "name": "上好發條",
+    "text": "同步 +1；第一次定力檢定 −2",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "sync"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "once": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "hours": 4
+    },
+    "approx": "「第一次定力檢定」→ 下一次定力檢定"
+  },
+  {
+    "id": "cd_wrapped",
+    "name": "被包過",
+    "text": "內海的 RAM 每回合 +1",
+    "effects": [
+      {
+        "mod": "ram_regen",
+        "amount": 1,
+        "layer": "net"
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_obedient_ears",
+    "name": "聽話的耳朵",
+    "text": "同步 +1；抗拒聲音類快駭的定力 −1",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "sync"
+          ]
+        },
+        "amount": 1
+      },
+      {
+        "check": {
+          "tags": [
+            "resist_control"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "days": 1
+    },
+    "approx": "「抗拒聲音類快駭」→ 所有抗拒控制的檢定"
+  },
+  {
+    "id": "cd_owned",
+    "name": "有主",
+    "text": "抗拒契約指令的定力 −2；同步 +1",
+    "effects": [
+      {
+        "check": {
+          "tags": [
+            "resist_contract"
+          ]
+        },
+        "amount": -2
+      },
+      {
+        "check": {
+          "skills": [
+            "sync"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_entwined",
+    "name": "被纏著",
+    "text": "下一次被制伏或釘住時，感載的上限 +10%",
+    "effects": [
+      {
+        "mod": "load_taken_pct",
+        "amount": -10
+      }
+    ],
+    "duration": {
+      "until": "battle"
+    },
+    "approx": "「被制伏或釘住時感載上限 +10%」→ 下一場戰鬥受到的感載 −10%"
+  },
+  {
+    "id": "cd_holding",
+    "name": "忍著",
+    "text": "下一場成人場景開場契合 +10；在那之前誘惑 −1",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "seduce"
+          ]
+        },
+        "amount": -1
+      },
+      {
+        "stat": "scene_fit_start",
+        "amount": 10
+      }
+    ],
+    "duration": {
+      "until": "scene"
+    }
+  },
+  {
+    "id": "cd_guarded",
+    "name": "守住",
+    "text": "受到的第一次感載 −20%",
+    "effects": [
+      {
+        "mod": "load_taken_pct",
+        "amount": -20
+      }
+    ],
+    "duration": {
+      "until": "battle",
+      "days": 1
+    },
+    "approx": "「受到的第一次感載」→ 下一場戰鬥"
+  },
+  {
+    "id": "cd_transformed",
+    "name": "變身",
+    "text": "受到的快感傷害 −20%",
+    "effects": [
+      {
+        "mod": "load_taken_pct",
+        "amount": -20
+      }
+    ],
+    "duration": {
+      "hours": 4
+    }
+  },
+  {
+    "id": "cd_called",
+    "name": "被叫到名字",
+    "text": "主角直播時熱度 +1",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "perform"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "days": 1
+    },
+    "approx": "直播熱度 +1 → 表演 +1"
+  },
+  {
+    "id": "cd_weak_spot",
+    "name": "知道弱點",
+    "text": "下一場戰鬥，第一次攻擊的命中 +2",
+    "battle_status": "weak_spot",
+    "duration": {
+      "until": "battle"
+    }
+  },
+  {
+    "id": "cd_shortcut",
+    "name": "知道近路",
+    "text": "這一區的下一次隱匿或運動 +2",
+    "once": [
+      {
+        "check": {
+          "skills": [
+            "stealth",
+            "athletics"
+          ]
+        },
+        "amount": 2
+      }
+    ],
+    "duration": {
+      "days": 1
+    },
+    "approx": "「離開這一區」沒接（照時間）"
+  },
+  {
+    "id": "cd_locked",
+    "name": "鎖著",
+    "text": "沉溺的衝動事件不發生；到期 sink +2",
+    "on_end": [
+      {
+        "kind": "sink",
+        "amount": 2
+      }
+    ],
+    "duration": {
+      "days": 7
+    },
+    "tags": [
+      "no_impulse"
+    ],
+    "approx": "沉溺的衝動事件由 sink 讀（還沒接）"
+  },
+  {
+    "id": "cd_mark",
+    "name": "記號",
+    "text": "身上的一個記號：誰認得、認得之後的交涉或掃描調查加減，由事件給（例：落了款、堂口的印、條碼環）",
+    "duration": {
+      "days": 1
+    },
+    "approx": "誰認得、認得之後的加減由事件寫 effects 與時間"
+  },
+  {
+    "id": "cd_scheduled",
+    "name": "排好的一週",
+    "text": "每天早上收到行程；照做的那天所有檢定 +1，沒照做的那天定力 −2",
+    "effects": [
+      {
+        "check": {
+          "attrs": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ]
+        },
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "days": 7
+    },
+    "approx": "照不照做沒接 → 一律 +1"
+  },
+  {
+    "id": "cd_thread",
+    "name": "線",
+    "text": "離開所在的區要定力 DC 16；被抓捕索、制伏時掙脫 −2",
+    "effects": [
+      {
+        "mod": "save",
+        "amount": -2
+      }
+    ],
+    "duration": {
+      "days": 5
+    },
+    "approx": "「掙脫 −2」→ 戰鬥的豁免 −2；離區的定力 DC 沒接"
+  },
+  {
+    "id": "cd_red_thread",
+    "name": "紅線",
+    "text": "傷害 +、沉溺暫時 +（數字由事件給）",
+    "effects": [
+      {
+        "mod": "damage",
+        "amount": 1
+      }
+    ],
+    "duration": {
+      "days": 1
+    },
+    "approx": "「沉溺暫時 +」沒接；數字由事件覆寫"
+  },
+  {
+    "id": "habit",
+    "name": "習慣",
+    "text": "暫時的習慣：一週內那個傾向標籤視為「有」，那一類的蠱惑與事件權重 ×2，定力 −1；一週後消退",
+    "effects": [
+      {
+        "check": {
+          "skills": [
+            "composure"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "days": 7
+    },
+    "param": "tendency_tag",
+    "approx": "傾向標籤視為有、那一類的蠱惑與事件權重 ×2 由 lewd、lure、導演讀"
+  }
+]

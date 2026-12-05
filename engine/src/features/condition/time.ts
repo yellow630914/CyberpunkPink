@@ -11,7 +11,7 @@
 import type { ActorId, Change, GameState, Kernel, PassiveEffect, ReportBeforeAnswer, ReportDraft, TimelineBeat } from '../../core'
 import { clone, isRecord, statusRuleOf } from '../../core'
 import type { CondMeta, LiveEntry } from './model'
-import { END_ACTION, EXT, ONCE_SUFFIX, OWNER, REST_NOTE, displayName, effectsOf, endKindOf, liveEntries, nowOf, readExt, rowOfId, writeExt } from './model'
+import { END_ACTION, EXT, ONCE_SUFFIX, OWNER, REST_NOTE, displayName, effectsOf, endKindOf, ifKnown, liveEntries, nowOf, readExt, rowOfId, writeExt } from './model'
 import { expire } from './ops'
 
 /** 被動效果的來源 condition。 */
@@ -20,8 +20,9 @@ export function conditionPassives(k: Kernel, state: GameState, actor: ActorId): 
   for (const e of liveEntries(k, state, actor)) {
     const name = displayName(k, e)
     const { effects, once } = effectsOf(e)
-    for (const x of effects) out.push({ ...clone(x), label: x.label ?? name } as PassiveEffect)
-    for (const x of once) out.push({ ...clone(x), label: `${name}${ONCE_SUFFIX}` } as PassiveEffect)
+    // if 用到沒人登記的條件種類（拿掉了那個功能）的那一筆不生效
+    for (const x of effects) if (ifKnown(k, x.if)) out.push({ ...clone(x), label: x.label ?? name } as PassiveEffect)
+    for (const x of once) if (ifKnown(k, x.if)) out.push({ ...clone(x), label: `${name}${ONCE_SUFFIX}` } as PassiveEffect)
   }
   return out
 }

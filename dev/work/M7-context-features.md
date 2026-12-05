@@ -101,3 +101,54 @@
 - 改了哪些檔、新的不變式號碼；測試結果（自己的新測試、`npx tsc --noEmit`、`npx vitest run tests/features tests/studio`）；跟著改的既有測試逐條列出。
 - 每一個描述的欄位清單與上限（給 M7-context-data 對欄位表）。
 - 遇到的規格問題：例如某種地點找不到「主角現在在哪」的資料、flavor 的欄位對不上。
+
+---
+
+## 完成回報（cpp-feature；2026-12-05）
+
+### 改了哪些檔
+
+- npcs：`engine/src/features/npcs/describe.ts`（新；登記 `npc` 描述）、`index.ts`、`model.ts`（`npcsProblems` 多查 `knows` 指到的 npc 存在）。
+- world：`features/world/describe.ts`（新；district、block、facility_type）、`model.ts`（`DISTRICT_DESC_FIELDS`、`BLOCK_DESC_FIELDS`、`FACILITY_TYPE_DESC_FIELDS`）、`index.ts`（三個種類接 `fieldProblems`）。
+- sites：`features/sites/describe.ts`（新）、`model.ts`（`SITE_DESC_FIELDS`）、`index.ts`。
+- netrun：`features/netrun/describe.ts`（新）、`model.ts`（`NET_REGION_DESC_FIELDS`）、`index.ts`。
+- lore：`model.ts`（`CAPS`、`brief`、`entryProblems`、`readEntry`）、`answer.ts`（只照 order 再 uid、`off`、`brief`、`keep`、`gateHolds`；`flagHolds` 留當轉接）、`index.ts`。
+- studio：`prompts/preview.ts`、`lore.ts`、`ctx.ts`、`check.ts`、`usage.ts`、`index.ts`；`schema/types.ts`、`form.ts`、`index.ts`。
+- 測試：`engine/tests/features/M7-context-features.test.ts`（新，41 條，不變式 2220～2229）；`dev/invariants.md`（新的一節「M7-context-features」；1457 的數字跟著改）。
+
+### 測試結果
+
+- 自己的新測試 41 條全過；`npx tsc --noEmit` 乾淨；`python3 tools/docs/check.py` 0 個問題。
+- `tests/core/layers.test.ts`、`tests/studio`、lore 兩份、`tests/shell/M7-context-core.test.ts`、`tests/core/M7-context-core.test.ts`、M2-world、M6-sites、M6-npc-rel、M3-netrun：19 個檔、578 條全過。
+- npc、world、site、netrun、ai-wiring 相關的 23 個檔：715 過、91 敗（見 CF1，全在 M2-npc-life 與 M6-npc-life，不是這張的改動）。
+
+### 跟著改的既有測試
+
+- `M7-lore.test.ts`、`M7-lore-more.test.ts`：預算的數字（常駐 2,000、依區依層 1,000、關鍵字 3,000）與排序（關鍵字不再先看命中次數）。
+- `tests/studio/M7-studio-prompts.test.ts`：預算數字、場景斷點也編號（①②、場景）；1462 的 `check` 暫時濾掉預設資料 sink 任務的 `volatile_in_rules`（`{{sink_kinds}}`、`{{sink_range}}`），等 M7-context-data 把它們列進 sink 的 `volatile` 後拿掉那個濾網（W11）。
+
+### 每個描述的欄位與上限（建議／上限；給 M7-context-data 對欄位表）
+
+- npc（`NPC_DESC_FIELDS`，核心的）：appearance 150/400、outfit 80/200、personality 120/300、background 100/300、work 80/200、wants 60/150、fears 60/150、leanings 80/200、hook 80/200、lines 每句 40/80（句數 4/6）、pitch 80/200、adult_notes 120/300（adult）、secret 120/300（special）、knows 每筆關係 40/40（筆數 8/8，special）。
+- district：summary 40/100、look 150/400、rulers 80/200、customs 100/300、street 100/300、landmarks 100/300。
+- block：look 100/300。
+- site：summary 40/100、look 120/300。
+- facility_type：desc 80/200（工單沒給數字，我估的，請 M7-context-data 對 DATA 1.4 確認）。
+- net_region：look 120/300。
+- 硬上限照 W10：載入只擋格式與 4,000 字，而且只丟那一欄；表單的 `maxLength` 填上面的上限、`suggest` 填建議。
+
+### 規格問題與建議（CF）
+
+- **CF1**：M2-npc-life（53 條）與 M6-npc-life（38 條）共 91 條失敗：夾具的 `faction` 寫 `rivals: ['f_y']`（陣列，生活規則用的結構化欄位），和核心 `FACTION_DESC_FIELDS` 的 `rivals`（仇家與生意，字串）撞名，核心 `faction` 的 `fieldProblems` 回「rivals 要是字串」。不是這張改的。建議：由核心／M7-context-data 把描述欄位改名（例 `rival_notes`），或讓 `rivals` 兩種形狀都收。
+- **CF2**：工單第 6 項（401 字回錯）與 W10 衝突。照 W10 實作與測試（4,001 字只丟那一欄、401 字收）。建議工單的測試描述改成 W10 的寫法。
+- **CF3**：預設資料 sink 任務的規則段落用了 `{{sink_kinds}}`、`{{sink_range}}`，被新的 `volatile_in_rules` 抓到（現在由測試濾掉）。建議 M7-context-data 把這兩個列進 sink 的 `volatile`（W11），之後拿掉測試的濾網。
+- **CF4**：`docs/systems/PROMPTS.md` 9.6 節的預算表還寫「待實作」（常駐 3,500 → 2,000、關鍵字 5,000 → 3,000、只照 order 再 uid）。程式已照新的做，建議文件階段把「待實作」標記拿掉。
+- **CF5**：要地的 `here` 以「活動 site（`run.kind === 'site'`）」判斷；`state.location` 在要地裡不動（W95），所以區與街區的描述照樣在場景層。這是工單「找不到主角現在在哪」的答案，不需要新介面。任務區域（`area`）不算要地描述。
+- **CF6**：netrun 內建的區（沒有對應的內容）沒有描述欄位，`read` 回 null，`here` 仍會回那個區 id（場景層讀不到就略過）。建議外殼確認讀到 null 時略過，不要報錯。
+
+## 總指揮審定 CF1～CF6（2026-12-05）
+- CF1：描述欄位改名 `rival_notes`（不讓 `rivals` 收兩種形狀），本單代理接著改，讓 M2／M6-npc-life 恢復全過。
+- CF2：照 W10，工單描述改成 W10 寫法。
+- CF3、CF4：交 M7-context-data。
+- CF5：認可。
+- CF6：照建議，外殼讀到 null 略過；本單代理接著改。

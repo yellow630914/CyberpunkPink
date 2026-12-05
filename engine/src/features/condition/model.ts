@@ -250,6 +250,23 @@ export const UNTIL_TEXT: Record<UntilKind, string> = {
   day_end: '到今天結束', next_morning: '到明天上午', rest: '到下次休息', sleep: '到下次長休', battle: '到下一場戰鬥結束', scene: '到下一場成人場景', removed: '到解除為止',
 }
 
+/**
+ * 被動效果的 if 用到的條件種類都有人登記嗎（all、any、not 往下看）。拿掉某個功能（例：world 的 in_district）時，
+ * 用到它的那一筆不生效、載入時也不查它的 if（狀態表是規則包，拿掉功能的測試世界照樣載它）。
+ */
+export function ifKnown(k: Pick<Kernel, 'conditions'>, list: unknown): boolean {
+  if (list === undefined) return true
+  if (!Array.isArray(list)) return false
+  const kinds = new Set(k.conditions.kinds())
+  const ok = (c: unknown): boolean => {
+    if (!isRecord(c)) return false
+    if (c.kind === 'all' || c.kind === 'any') return Array.isArray(c.of) && c.of.every(ok)
+    if (c.kind === 'not') return ok(c.of)
+    return typeof c.kind === 'string' && kinds.has(c.kind)
+  }
+  return list.every(ok)
+}
+
 /** 主要效果：effects 裡第一筆檢定效果的位置；沒有就是 once 的第一筆檢定效果。事件的 skills、amount 改它。 */
 export function mainEffect(row: Pick<ConditionDef, 'effects' | 'once'>): { list: 'effects' | 'once'; index: number } | null {
   for (const list of ['effects', 'once'] as const) {

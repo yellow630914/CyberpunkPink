@@ -20,6 +20,7 @@ import effectBuzzEnd from './effect/buzz_end.json'
 import effectCamLost from './effect/cam_lost.json'
 import effectCash from './effect/cash.json'
 import effectChannelFund from './effect/channel_fund.json'
+import effectCondition from './effect/condition.json'
 import effectContractEnd from './effect/contract_end.json'
 import effectContractHold from './effect/contract_hold.json'
 import effectContractRelease from './effect/contract_release.json'
@@ -246,6 +247,7 @@ import conditionFollowers from './condition/followers.json'
 import conditionGateWaiting from './condition/gate_waiting.json'
 import conditionGuardTier from './condition/guard_tier.json'
 import conditionHasBridge from './condition/has_bridge.json'
+import conditionHasCondition from './condition/has_condition.json'
 import conditionHasFavor from './condition/has_favor.json'
 import conditionHasFootage from './condition/has_footage.json'
 import conditionHasHome from './condition/has_home.json'
@@ -342,6 +344,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectCamLost as ParamTable,
   effectCash as ParamTable,
   effectChannelFund as ParamTable,
+  effectCondition as ParamTable,
   effectContractEnd as ParamTable,
   effectContractHold as ParamTable,
   effectContractRelease as ParamTable,
@@ -568,6 +571,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionGateWaiting as ParamTable,
   conditionGuardTier as ParamTable,
   conditionHasBridge as ParamTable,
+  conditionHasCondition as ParamTable,
   conditionHasFavor as ParamTable,
   conditionHasFootage as ParamTable,
   conditionHasHome as ParamTable,

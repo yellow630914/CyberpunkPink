@@ -1,0 +1,134 @@
+{
+  "of": "effect",
+  "kind": "condition",
+  "label": "暫時狀態",
+  "help": "給（或拿掉）一個暫時狀態：狀態表裡的名字或 id，或 habit:<傾向>。同一個狀態再得一次只重算時間。",
+  "description": "出處：EVENTS 2.4、2.4.1 節；dev/work/M7-engine-B.md；欄位照 engine/src/features/condition/effect.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "狀態",
+        "ref": "condition_def",
+        "help": "狀態表的 id 或名字（例：受驚、cd_shaken），習慣寫 habit:<傾向標籤>。"
+      }
+    },
+    "hours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 720,
+      "x-cpp": {
+        "label": "小時",
+        "help": "寫了 hours、days、until 任何一個就整個照這裡的時間；都沒寫照表。"
+      }
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "天"
+      }
+    },
+    "until": {
+      "type": "string",
+      "enum": [
+        "day_end",
+        "next_morning",
+        "rest",
+        "sleep",
+        "battle",
+        "scene",
+        "removed"
+      ],
+      "x-cpp": {
+        "label": "到什麼時候",
+        "labels": {
+          "day_end": "今天結束",
+          "next_morning": "明天上午結束",
+          "rest": "下次休息",
+          "sleep": "下次長休",
+          "battle": "下一場戰鬥結束",
+          "scene": "下一場成人場景結束",
+          "removed": "只有事件拿掉"
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "x-cpp": {
+          "ref": "skill"
+        }
+      },
+      "x-cpp": {
+        "label": "改成哪幾項基本功",
+        "help": "改主要效果（第一筆檢定效果）的基本功。"
+      }
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "改成多少",
+        "help": "改主要效果的數字（不能是 0）。"
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "被動效果（整個換掉）",
+        "widget": "json"
+      }
+    },
+    "once": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "下一次檢定（整個換掉）",
+        "widget": "json"
+      }
+    },
+    "end": {
+      "type": "boolean",
+      "const": true,
+      "x-cpp": {
+        "label": "拿掉這個狀態",
+        "help": "寫了 end 就只能有 id。"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "condition",
+      "id": "cd_shaken"
+    },
+    {
+      "kind": "condition",
+      "id": "心神不寧",
+      "skills": [
+        "investigate"
+      ],
+      "hours": 8
+    },
+    {
+      "kind": "condition",
+      "id": "cd_burn",
+      "end": true
+    }
+  ]
+}
