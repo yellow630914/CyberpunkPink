@@ -1370,3 +1370,4 @@
 - 2026-12-05（總指揮）：輿論對手與詞條文件改寫完成；AM1～AM6 照建議；刪掉的詞條效果待工單 B、C 後回頭補近似。
 - 2026-12-05｜IMP-18-opinion-enemies 完成（cpp-data；轉換器跟上引擎補丁第 5 批）：輿論對手讀招牌招式與對手層欄位、網內敵人讀 `defeat` 五種寫法與 `mode`／`copy`／`prefer_by_color`／`ram` 0、詞條 `effect` 照 7.1 新鍵（`opinion` 待工單 C 略過）、勢力 `hostility_mult`；COMMISSION_TEMPLATES 的 `mech_present` 效果照 AM4 改成 `foes_add: ["elite"]`；問題 AO1 起見 dev/work/IMP-18-opinion-enemies.md。
 - 2026-12-05（總指揮）：IMP-18 完成（輿論對手 28／30、網內敵人 79／83、詞條 50／50）；AO1～AO10 照建議。
+- 2026-12-05（總指揮）：任務改寫套用完成；AN1 改為流竄 AI 好感用計數器保留，不刪；其餘照建議。

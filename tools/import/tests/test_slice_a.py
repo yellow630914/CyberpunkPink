@@ -349,9 +349,7 @@ class PrOpponentTest(unittest.TestCase):
                 bad += 1
             else:
                 ok += 1
-        self.assertEqual(ok + bad, 30)
-        # 夜鶯與鎮壓的 cred_def 寫 [{ "amount": 1 }]：欄位表要 lt 或 gte（AO1），所以這兩筆過不了欄位表、不進包
-        self.assertEqual(bad, 2)
+        self.assertEqual((ok, bad), (30, 0))   # AO1：cred_def 寫 { "lt": 101, "amount": 1 } 後 30／30
 
     def test_weights_reject_bad_json(self):
         self.assertIsNone(pr_opponent._weights('- `cell_priority`：先後 `tape`')[0])

@@ -193,7 +193,7 @@ class ConstructParsing(unittest.TestCase):
         self.assertEqual(iss, [])
 
     def test_unmapped_prototype_blocks_and_is_not_guessed(self):
-        for w in ('鞭', '干擾'):
+        for w in ('干擾',):   # IMP-18：鞭 → whip 已收
             cons, iss = NET.parse_constructs(f'「繫」，{w}的原型，快感，每次攻擊 1 點 RAM。', [], [])
             self.assertEqual(cons, [])
             self.assertTrue(iss and iss[0][0] == 'dict-miss' and iss[0][3], w)
@@ -271,7 +271,7 @@ class EntryConversion(unittest.TestCase):
         self.assertNotIn('flee_below', v['entries'][0]['ai'])
 
     def test_unmapped_prototype_keeps_entry_out(self):
-        r = convert_fake(fake_entry(eid='en_t_z', weapon='構裝「牽繩」（鞭原型），神經，每次攻擊 1 點 RAM。'))
+        r = convert_fake(fake_entry(eid='en_t_z', weapon='構裝「牽繩」（干擾原型），神經，每次攻擊 1 點 RAM。'))
         v = enemies.validate(r)
         self.assertEqual(list(v['rejected']), ['en_t_z'])
         self.assertEqual(v['rejected']['en_t_z']['kind'], 'unresolved')
