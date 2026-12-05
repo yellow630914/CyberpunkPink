@@ -28,6 +28,13 @@ export interface Origin {
   by: string
   ref?: string
   ext?: Record<string, unknown>
+  /**
+   * 這段活動結束之後接著開的活動（M7-small-5；dev/adr/0060 第一節）：活動的主人照常用 origin 呼叫 endActivity，
+   * 核心把它們接在 activity.end 的處理函式回傳的 launch 後面（有 rewind 時不接）。發起的人把「做完再接續」放在這裡，
+   * 活動進行中存檔、讀檔都跟著活動自己存的 origin 走。戰鬥不收（開戰的 origin 併進 setup.origin.ext，結束時帶不回來；start 丟錯）。
+   * 讀它的處理函式（例：npcs 看到還有下一段，臨時的登場角色先不清）只讀，不改。
+   */
+  then?: Launch[]
 }
 
 /** 一份報告提交之後接著開的一段活動（Game 照順序 k.activity.start 再提交；開不成整步不成立）。setup 的形狀由那種活動定義。 */

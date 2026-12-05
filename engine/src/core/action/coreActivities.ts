@@ -31,6 +31,8 @@ const battleActivity: ActivityDef = {
   allows: (_s, doing) => doing === 'chain:battle_end',
   reason: () => '正在戰鬥，先把這一場打完。',
   start(k, state, setup, origin) {
+    // 做完再接續（origin.then）戰鬥不收：開戰的 origin 併進 setup.origin.ext，結束時帶不回來（M7-small-5；dev/adr/0060 第一節）
+    if (Array.isArray(origin.then) && origin.then.length > 0) throw new Error('戰鬥不收 origin.then（做完再接續只給成人場景、事件視窗這類自己存著 origin 的活動）。')
     if (!isRecord(setup)) throw new ActionBlocked('這場戰鬥開不起來（開戰的設定要寫雙方上場的人）。')
     try {
       return [startBattle(k, state, battleSetupWithOrigin(setup as unknown as BattleSetup, origin))]

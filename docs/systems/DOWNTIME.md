@@ -145,29 +145,30 @@
 
 - **階段二**：累計 30 小時、雇主親密度 20（`need.hours: 30`、`need.affinity: 20`）；**階段三**：72 小時、親密度 40；倍率 ×1／×1.5／×2.5；成人內容從階段二起。
 - **沒有雇主的打工**（`affinity: 0`）：附帶欄寫了勢力好感的，階段二、三的 `need.extra` 改用那個勢力的好感 20／40（`favor { key, min }`）；沒寫的只看時數。有雇主的才寫 `employer`，雇主就是 [DISTRICTS](../world/DISTRICTS.md) 第 12 節那間店的中間人。
+- **生成的雇主**（DOC-AI-1，2026-12-05；IMP-26B 問題 3）：上表 `employer` 寫「角色：X（生成）」的十三份，事件已經用 `{ trigger: employer }` 登場（EVENTS_CITY 打工那一節的各事件「登場」一行），但設計書沒有指定哪一位固定 NPC。X 照那些事件登場行括號裡的稱呼：天井市場搬貨「賣乾貨的攤主」、桃子屋夜班與潛艙店「店長」、過載「領班」、第七棚「導演」、電器街「修理鋪的老闆」、夜市碼頭「胭脂堂的工頭」、熔爐「教頭」、月台市「管帶路生意的老婆婆」、勞軍團「舞台監督」、墳場「金星的隊長」、帝國座「午夜騎兵的領班」、藍月「旅館老闆」。**近似**：這十三位沒有固定 NPC，由事件登場的生成人（`gen`，職業就是 X）當雇主；固定 NPC 裡沒有對得上的（桃桃七號是桃子屋的夜班店員、不是店長；葛蕾塔是熔爐的首領、不是教頭），不硬指定。過載與藍月的階段三事件改稱「老闆」，與階段一、二的「領班」「旅館老闆」是否同一位，文件沒寫。
 - 階段三另外的條件（豔名、風格、傾向）照 EVENTS_CITY 的表，用 `any` 與 `fame`／`style`／`tendency_tag` 組起來；原本寫「好感 20」的，階段三一律改為 40（上一條）。
 
 | `id` | 工作 | `employer` | 階段 | 好感型 `extra` | `perks`（附帶） | `days` |
 |---|---|---|---|---|---|---|
-| `jb_hive_haul` | 天井市場 搬貨 | — | 2 | — | — | — |
-| `jb_peach_night` | 桃子屋 夜班 | — | 3 | — | 深夜事件（不寫 perks） | — |
+| `jb_hive_haul` | 天井市場 搬貨 | 角色：賣乾貨的攤主（生成） | 2 | — | — | — |
+| `jb_peach_night` | 桃子屋 夜班 | 角色：店長（生成） | 3 | — | 深夜事件（不寫 perks） | — |
 | `jb_stitch_assistant` | 縫縫診所 助手 | `npc_fengfeng` | 2 | — | 縫縫親密度；改造師的鉤子（事件） | — |
-| `jb_pod_cs` | 潛艙店 客服、代練 | — | 3 | — | — | — |
-| `jb_overload_bar` | 過載 吧台、舞台 | — | 3 | — | 每班蜂巢以外的豔名 +1（番街，近似為事件） | — |
+| `jb_pod_cs` | 潛艙店 客服、代練 | 角色：店長（生成） | 3 | — | — | — |
+| `jb_overload_bar` | 過載 吧台、舞台 | 角色：領班（生成） | 3 | — | 每班蜂巢以外的豔名 +1（番街，近似為事件） | — |
 | `jb_hanmu_doll` | 半夢 人偶館 | `npc_monroe` | 3 | — | — | — |
-| `jb_studio7` | 第七棚 感官帶拍攝 | — | 3 | — | 豔名；素材 | — |
+| `jb_studio7` | 第七棚 感官帶拍攝 | 角色：導演（生成） | 3 | — | 豔名；素材 | — |
 | `jb_white_gloves` | 白手套 女僕咖啡 | `npc_chihaya` | 3 | — | 女僕公會好感 | — |
-| `jb_denki_repair` | 電器街 修理鋪 | — | 2 | — | `affinity <店主> +1`（「零件 −5%」的近似；店主待店表，見問題） | — |
-| `jb_night_market_dock` | 夜市碼頭 卸貨 | — | 2 | `favor rouge` 20 | — | — |
-| `jb_forge_sparring` | 熔爐 陪練 | — | 3 | `favor chrome` 20／40 | `hp −7`（2d6 取 7） | — |
+| `jb_denki_repair` | 電器街 修理鋪 | 角色：修理鋪的老闆（生成） | 2 | — | `affinity <店主> +1`（「零件 −5%」的近似；店主待店表，見問題） | — |
+| `jb_night_market_dock` | 夜市碼頭 卸貨 | 角色：胭脂堂的工頭（生成） | 2 | `favor rouge` 20 | — | — |
+| `jb_forge_sparring` | 熔爐 陪練 | 角色：教頭（生成） | 3 | `favor chrome` 20／40 | `hp −7`（2d6 取 7） | — |
 | `jb_rose_garage` | 薔薇驛 修車 | `npc_mara` | 2 | — | — | — |
-| `jb_platform_guide` | 月台市 帶路 | — | 3 | — | 事件（見下） | — |
+| `jb_platform_guide` | 月台市 帶路 | 角色：管帶路生意的老婆婆（生成） | 3 | — | 事件（見下） | — |
 | `jb_lulu_diner` | 露露餐館 | `npc_lulu` | 3 | — | `cash +20`（小費 1d6×5 取 4×5） | — |
 | `jb_calendar_studio` | 月曆工坊 | `npc_maggie` | 3 | — | `flag nose_art_model` | — |
-| `jb_uso_troupe` | 自由鐘勞軍團 | — | 3 | `favor starbelle` 20／40 | — | `weekday: [4, 5]`（週五、六；引擎 0 是週一） |
-| `jb_graveyard_cheer` | 墳場表演場 | — | 3 | `favor starbelle` 20／40 | — | `weekday: [6]` |
-| `jb_empire_hall` | 帝國座 | — | 3 | — | — | `weekday: [3]`、`time: late` |
-| `jb_blue_moon_motel` | 藍月汽車旅館 | — | 3 | `favor rose` 20／40 | — | — |
+| `jb_uso_troupe` | 自由鐘勞軍團 | 角色：舞台監督（生成） | 3 | `favor starbelle` 20／40 | — | `weekday: [4, 5]`（週五、六；引擎 0 是週一） |
+| `jb_graveyard_cheer` | 墳場表演場 | 角色：金星的隊長（生成） | 3 | `favor starbelle` 20／40 | — | `weekday: [6]` |
+| `jb_empire_hall` | 帝國座 | 角色：午夜騎兵的領班（生成） | 3 | — | — | `weekday: [3]`、`time: late` |
+| `jb_blue_moon_motel` | 藍月汽車旅館 | 角色：旅館老闆（生成） | 3 | `favor rose` 20／40 | — | — |
 
 - **機率型的附帶效果**（夜市碼頭 10% 掃蕩、月台市每 8 小時 30% 小人情、藍月每班 20% 傳聞）不寫在工作上，寫成打工範圍的事件（觸發點 `work`、`requires: job_stage { job }`），見 EVENTS_CITY 打工那一節（`wk_dock_s1_raid`、`wk_platform_favor`、`wk_motel_rumor`）。
 - **勞軍團與墳場的營業日**照星期寫死：勞軍團週五、六，墳場每個週日（都當成有表演賽）；勞軍團巡演改成城市的大事之後，換成條件（待 E10）。

@@ -23,3 +23,23 @@ export function sinkUpChanges(k: Pick<RulesKernel, 'effects' | 'content' | 'mete
   }
   return [{ op: 'actor.track', id: actor, track: 'sink', delta: amount * times }]
 }
+
+/** 衍生數值：沉溺的下限（features/character 定義；CORE_RULES 4.3 節「沉溺不會低於下限」）。 */
+export const SINK_FLOOR_STAT = 'sink_floor'
+/**
+ * 衍生數值：每週一沉溺往上加幾點（M7-small-5；dev/adr/0060 第四節；features/character 定義，基礎 0、0～10）。
+ * 被動效果寫 { stat: 'sink_weekly_gain', amount }；調校的開關 sink_weekly 給 +1。每週一的那一份由 tuning 結算（報告 tuning.week）。
+ */
+export const SINK_WEEKLY_STAT = 'sink_weekly_gain'
+
+/**
+ * 沉溺抬到下限（M7-small-5；dev/adr/0060 第四節）：after 是「這一份報告的變更套上去之後」的狀態（下限照那一刻算），
+ * 沉溺比下限低就回傳一筆 actor.track 補到下限；不低、或沒有人定義 sink_floor 時是 []。
+ * 抬到下限不算「上升」（不走 sink 效果、sink_resist 不減）；和 sink_floor 效果、手術裝義體同一條規則。
+ */
+export function sinkFloorLift(k: Pick<RulesKernel, 'stats'>, after: GameState, actor: ActorId): Change[] {
+  const a = after.actors[actor]
+  if (!a || !k.stats.hasStat(SINK_FLOOR_STAT)) return []
+  const lift = k.stats.stat(after, actor, SINK_FLOOR_STAT) - (a.sink ?? 0)
+  return lift > 0 ? [{ op: 'actor.track', id: actor, track: 'sink', delta: lift }] : []
+}

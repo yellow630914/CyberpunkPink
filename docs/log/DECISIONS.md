@@ -1530,3 +1530,5 @@
 - 2026-12-05（總指揮）：M7-tuning-engine 審定：TE-1 選 (a)，被動 `check` 在豁免裡也算（平衡面的變動，列總表），mech-a 之後做；TE-5 前兩項併進 M7-small-5；轉換器跟進交 IMP-26B；開 UI-TUNING-1；`wa_col_welcome` 改回 `$a.quest`。
 - 2026-12-05（總指揮）：IMP-26B 審定：總包 4210 筆，只剩 rogue_ai 缺資料的 247 個錯；開 DOC-AI-1（流竄 AI 表、13 份工作補雇主）→ IMP-33（rogue_ai 轉換器、世界書行號、去掉多補的「。」）；on_done 交 M7-small-5。
 - 2026-12-05（總指揮）：UI-TUNING-1 審定：調校選人、焊死換一般版、結算明細接上；調校清單的原因欄與 client −1 由引擎補，交 M7-small-5。
+- 2026-12-05（文件代理）：DOC-AI-1 做完：LURE_EVENTS 加 `rogue_ai` 表（41 列：id、自稱、軸、標籤、篩選、四格 lore、吻）；DOWNTIME 4.1a 13 份工作補生成的雇主。
+- 2026-12-05（總指揮）：DOC-AI-1 審定：長官的風格 id 照使用者先前的決定用 `pictorial`（LEWD_SYSTEM 一併改）；扮相軸不寫 tag；修掉 shell 命令替換造成的重複壞段；開 IMP-33。

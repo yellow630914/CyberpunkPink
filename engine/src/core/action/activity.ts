@@ -281,7 +281,20 @@ export function endActivity(k: StateKernel, payload: ActivityEndPayload): Activi
       merged.rewind = clone(r.rewind) as unknown as ReportRewind
     }
   }
+  // 做完再接續（origin.then；M7-small-5、dev/adr/0060 第一節）：接在處理函式回傳的 launch 後面；要回到快照時不接（launch 與 rewind 不能同時帶）
+  const then = thenOf(payload.origin)
+  if (then.length > 0 && !merged.rewind) merged.launch.push(...then)
   return merged
+}
+
+/**
+ * origin.then 裡格式對的那幾段（M7-small-5）：{ kind: 非空字串, setup, origin? } 的複製；不是陣列、或格式不對的那一筆略過。
+ * activity.end 的處理函式要知道「這段做完還有下一段」時也用它（例：npcs 臨時的登場角色先不清）。
+ */
+export function thenOf(origin: Origin | undefined): Launch[] {
+  const raw = (origin as { then?: unknown } | undefined)?.then
+  if (!Array.isArray(raw)) return []
+  return raw.filter((l): l is Launch => isRecord(l) && typeof l.kind === 'string' && l.kind.length > 0).map((l) => clone(l))
 }
 
 /** 把併好的結果放到結束那一份報告的草稿上：launch、rewind 放到報告上、beats 接在 timeline 後面（changes 與 lines 由呼叫的人自己接）。 */

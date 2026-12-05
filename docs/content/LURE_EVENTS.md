@@ -27,19 +27,19 @@
 
 - **群落的名字**（NPCS 8.3 節）：關係的群落叫「門町」，一條兩旁全是家門的坡道；感官的群落叫「湯屋街」，一條霧氣不散的溫泉街；身體的群落叫「標本館」，一座房間連著房間的陳列館；扮相的群落叫「後台」，一排沒有盡頭的更衣間與舞台側翼；更深的地方叫「無燈海」，五個中間人在那裡。
 
-**流竄 AI 資料表（；DOC-AI-1，2026-12-05）**
+**流竄 AI 資料表（`rogue_ai`；DOC-AI-1，2026-12-05）**
 
-轉成  內容用的固定格式（欄位表 ；DATA 1.1 節）。**只整理這份設計書已有的文字，沒有新寫設定。** 一列一個流竄 AI，共 41 列（夜后另見表後第一條）；欄位順序固定，照下面的順序，轉換器依序讀。
+轉成 `rogue_ai` 內容用的固定格式（欄位表 `engine/data/schemas/rogue_ai.json`；DATA 1.1 節）。**只整理這份設計書已有的文字，沒有新寫設定。** 一列一個流竄 AI，共 41 列（夜后另見表後第一條）；欄位順序固定，照下面的順序，轉換器依序讀。
 
-- **uid=0(root) gid=0(root) groups=0(root)**：，產品是「原名」的第一個英文詞、全小寫、去掉符號（Mentor+ → 、Unit Companion → 、Persona Studio → 、Triage Care → 、LENS → ）；對應的具名 NPC 是 （DATA 1.1 節，IMP-26A IM6）。
-- ****：自稱，與事件篩選行  的名字一樣。
-- ****：軸，（關係）、（感官）、（身體）、（扮相）；樣子表（本檔開頭）的分組。
-- ****：傾向標籤的 id。關係、感官、身體三軸用 LEWD_SYSTEM 1.1 節的  id；扮相軸用 LEWD_SYSTEM 第 2 節的風格 id（扮相的傾向就是服裝風格，不另開 ）。
-- ****：內容篩選，（事件的篩選行寫的那一個；另一個  由  推得，不重寫）。
-- ****：牠的事，四格各一句，存成旗標  的那四格。 原名（產品型錄上的名字）； 牠想要什麼； 牠和誰處得來或處不來； 牠的群落在哪（群落與那個地方）。
-- ****：牠的吻的惡意韌體 id。設計書的妖精的吻只有一種，，用留下吻的來源（）區分是哪一位的，所以 41 列都是同一個 id（LURE_EVENTS 第四節；CYBERWARE 第 5 節）。
-- ****：擴散階段的視窗（插進自由行動與成人場景的選項）。設計書只有一條共用的寫法（CYBERWARE 第 5 節擴散階段、LURE_EVENTS ），沒有每一位各自的選項句、行動與替你選的機率，所以每列都是「文件沒寫」，轉成資料時不寫這個欄位（選填）。
-- **出處**：這一列每一格從哪來。、 是 NPCS 第 8 節的名單表與「台詞與在哪」表； 後面是該事件「問牠是誰」揭開的那一句；寫「近似」的是原文沒有那一格的句子、照同類（企業或街頭勢力的文化分支對應）近似的；寫「文件沒寫」的是找不到依據、不填。
+- **`id`**：`ai_<產品>`，產品是「原名」的第一個英文詞、全小寫、去掉符號（Mentor+ 是 `mentor`、Unit Companion 是 `unit`、Persona Studio 是 `persona`、Triage Care 是 `triage`、LENS 是 `lens`）；對應的具名 NPC 是 `npc_<產品>`（DATA 1.1 節，IMP-26A IM6）。
+- **`name`**：自稱，與事件篩選行 `ai:<自稱>` 的名字一樣。
+- **`axis`**：軸，`relation`（關係）、`sense`（感官）、`body`（身體）、`costume`（扮相）；樣子表（本檔開頭）的分組。
+- **`tag`**：傾向標籤的 id。關係、感官、身體三軸用 LEWD_SYSTEM 1.1 節的 `tg_` id；扮相軸用 LEWD_SYSTEM 第 2 節的風格 id（扮相的傾向就是服裝風格，不另開 `tg_`）。
+- **`filter`**：內容篩選，`ai:<自稱>`（事件的篩選行寫的那一個；另一個 `tendency:<標籤>` 由 `tag` 推得，不重寫）。
+- **`lore`**：牠的事，四格各一句，存成旗標 `ai_lore:<id>:<格>` 的那四格。`origin` 原名（產品型錄上的名字）；`want` 牠想要什麼；`ties` 牠和誰處得來或處不來；`home` 牠的群落在哪（群落與那個地方）。
+- **`kiss`**：牠的吻的惡意韌體 id。設計書的妖精的吻只有一種，`mw_fairy_kiss`，用留下吻的來源（`$src`）區分是哪一位的，所以 41 列都是同一個 id（本檔第四節；CYBERWARE 第 5 節）。
+- **`whisper`**：擴散階段的視窗（插進自由行動與成人場景的選項）。設計書只有一條共用的寫法（CYBERWARE 第 5 節擴散階段、本檔 `wa_kiss_spread_*`），沒有每一位各自的選項句、行動與替你選的機率，所以每列都是「文件沒寫」，轉成資料時不寫這個欄位（選填）。
+- **出處**：這一列每一格從哪來。`NPCS 8.2`、`NPCS 8.4` 是 NPCS 第 8 節的名單表與「台詞與在哪」表；`LURE` 後面是該事件「問牠是誰」揭開的那一句；寫「近似」的是原文沒有那一格的句子、照同類（企業或街頭勢力的文化分支對應）近似的；寫「文件沒寫」的是找不到依據、不填。
 
 | `id` | `name` | `axis` | `tag` | `filter` | `lore.origin` | `lore.want` | `lore.ties` | `lore.home` | `kiss` | `whisper` | 出處 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -82,11 +82,11 @@
 | `ai_paladin` | 寧死不屈 | `costume` | `knight` | `ai:寧死不屈` | Paladin 帳號防護方案 | 守住；被攻破 | 黑泉的騎士團把牠當成戒律裡要提防的東西 | 後台的一扇門前，她把劍插在地上守著那扇門 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_paladin_net` |
 | `ai_purify` | 請低頭 | `costume` | `miko` | `ai:請低頭` | Purify 裝置清理工具 | 乾乾淨淨；或者弄髒一次 | 素體教的祓詞裡有幾句是牠的 | 後台角落的一間小神社，門口的注連繩沒有風也在晃 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_purify_net` |
 | `ai_sentinel` | 愛與正義 | `costume` | `magical_girl` | `ai:愛與正義` | Sentinel 社群淨化系統 | 拯救；被拯救；一起掉下去 | 鎮溺隊裡資深的那幾位聽得見牠 | 後台的走廊，她在找走錯路的溺感者 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_justice_net` |
-| `ai_veteran` | 長官 | `costume` | `pinup` | `ai:長官` | Veteran 退役人員關懷專線 | 有人聽令；有人准牠稍息 | 孤星連的酒吧牆上掛著牠當年的宣傳照 | 後台的一間舊辦公室，桌上放著一枚磨掉字的兵籍牌 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_sarge_net`；tag id 近似（見問題） |
+| `ai_veteran` | 長官 | `costume` | `pictorial` | `ai:長官` | Veteran 退役人員關懷專線 | 有人聽令；有人准牠稍息 | 孤星連的酒吧牆上掛著牠當年的宣傳照 | 後台的一間舊辦公室，桌上放著一枚磨掉字的兵籍牌 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_sarge_net`；tag id 近似（見問題） |
 | `ai_atelier` | 請入座 | `costume` | `goth` | `ai:請入座` | Atelier 訂製衣裝推薦 | 每個人都穿對；一場沒有人失禮的茶會 | 夜宴社的黑派與甜派都自稱是牠的正統 | 後台的一張長桌，每個座位上都擺著一套疊好的洋裝 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_atelier_net` |
 
-- 夜后沒有列：夜后沒有標籤與軸，也沒有蠱惑事件（只當中間人、發委託）；原名「不明。有人說是專案代號 Endless」，產品名不確定，uid=0(root) gid=0(root) groups=0(root) 設計書沒寫，要不要放進  見 DOC-AI-1 問題。
-- 欄位表要求的 uid=0(root) gid=0(root) groups=0(root)、、、 四格每列都有；、、 每列都有；沒有依據的格子寫「文件沒寫」（目前是  的 絲、落款、暈、好多手 四列與  全部）。
+- 夜后沒有列：夜后沒有標籤與軸，也沒有蠱惑事件（只當中間人、發委託）；原名「不明。有人說是專案代號 Endless」，產品名不確定，`id` 設計書沒寫，要不要放進 `rogue_ai` 見工單 DOC-AI-1 的問題。
+- 欄位表要求的 `id`、`name`、`filter`、`lore` 四格每列都有；`tag`、`axis`、`kiss` 每列都有；沒有依據的格子寫「文件沒寫」（目前是 `lore.ties` 的絲、落款、暈、好多手四列，與 `whisper` 全部）。
 
 **一、蠱惑**
 

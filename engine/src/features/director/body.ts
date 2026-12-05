@@ -26,6 +26,7 @@ import { ATTR_IDS, DC_TIERS, blankState, effectCtx, fillPlaceholders, formatCtx,
 import { hasToken, isSeam, seamProblems } from './seams'
 import { startableActivities } from './model'
 import { VERSION_IDS, castForVersion, castProblems, versionCastProblems } from './cast'
+import { chainTargetOf } from './chainTarget'
 
 export { CAST_TRIGGERS, MAX_CAST, VERSION_IDS } from './cast'
 export const OUTCOME_KEYS = ['critical', 'success', 'fail', 'fumble', 'any'] as const
@@ -494,6 +495,7 @@ function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, s
   for (const key of Object.keys(table)) if (!(OUTCOME_KEYS as readonly string[]).includes(key)) p.push(`${path}.outcomes.${key}：只有 ${OUTCOME_KEYS.join('、')}`)
   if (o.check === undefined && Object.keys(table).some((key) => key !== 'any')) p.push(`${path}：沒有 check 的選項只寫 any（結果只有一組）`)
   const ctx = state ? effectCtx(k as Kernel, state, { source: 'builtin' }) : fakeCtx(k)
+  // chain 以外的指示（fight、start、move 到要地）：和 adult_scene 不能同時寫。chain 可以：場景做完再接續（M7-small-5；dev/adr/0060 第二節）
   let directives = 0
   for (const key of OUTCOME_KEYS) {
     const list = table[key]
@@ -505,7 +507,7 @@ function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, s
     }
     const ds = list.filter(isDirective)
     if (ds.length > 1) p.push(`${at}：指示（fight、chain、start、move 到要地等）一組最多一個（同一時間只開一段活動）`)
-    directives += ds.length
+    directives += ds.filter((d) => d.kind !== 'chain').length
     list.forEach((item, i) => {
       const here = `${at}[${i}]`
       // move 同時寫 block 和 site／area／net：分不出是效果還是指示（W101）
@@ -516,7 +518,7 @@ function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, s
       p.push(...effectItemProblems(k, item, here, phase, ctx))
     })
   }
-  if (directives > 0 && o.adult_scene !== undefined) p.push(`${path}：指示（fight、chain、start、move 到要地等）與 adult_scene 不能放在同一個選項（同一時間只開一段活動）`)
+  if (directives > 0 && o.adult_scene !== undefined) p.push(`${path}：指示（fight、start、move 到要地等）與 adult_scene 不能放在同一個選項（同一時間只開一段活動；chain 可以，場景做完才接續）`)
   return p
 }
 
@@ -687,9 +689,10 @@ export function eventBodyProblems(k: Cx, e: EventBodyFields, phase: BodyPhase, s
     if (typeof r === 'string') p.push(`${v}：${r}`)
   }
   if (p.length > 0 || phase === 'load') return p
-  // chain：對象要存在，而且被帶出來的那一件不能再帶（只連一層；EVENTS 第 5 節）
+  // chain：對象要存在，而且被帶出來的那一件不能再帶（只連一層；EVENTS 第 5 節）。
+  // 資料裡查不到時，有狀態（內嵌的事件開的那一刻）再問掛點 director.chain_target（戰敗事件 chain 到另一件戰敗事件；M7-small-5）
   for (const target of new Set(everyOption(e).flatMap(chainsOf))) {
-    const t = k.content.get<EventBodyFields>('event', target)
+    const t = chainTargetOf(k, state, target)?.entry
     if (!t) p.push(`chain 指到的事件 ${target} 查不到`)
     else if (t.blocking !== false && hasChain(t)) p.push(`chain 指到的事件 ${target} 自己也有 chain：事件只能連一層（被帶出來的那件不能再帶；更長的鏈用特殊任務寫）`)
   }
