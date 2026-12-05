@@ -362,7 +362,7 @@
 | 2b | 穿過樓層 | 現實、內海 | 現實：員工通道（隱匿 3 級）→ `floor_reached`。內海：接管控制節點 → `doors_unlocked` | 一般 |
 | ★ | 把人帶出來 | 現實 | 見下面 | 一般 ＋ 1.5（中大型首領戰） |
 
-- **類型特有的連動**：`target_willing`（開路：決定性階段他自己跟著走，不必制伏，他算一個不打仗的同行）；`target_routine`（代勞：決定性階段不必探索）；`target_doubts`（減壓：決定性階段他不會呼救，制伏或說服的檢定低一檔）；`safehouse_ready`（減壓：警戒 60 的增援不來）；`fake_id`（開路：決定性階段多一條「大方走出正門」的分支，表演標準 DC，成功就不必戰鬥）；`bridge_cleared`（必要：沒有它，`cm_ab_remote_lock` 在決定性階段必定發生，目標被遠端鎖死、失去行動，要一名隊員扛著他，扛的人每回合行動點 −2）。
+- **類型特有的連動**：`target_willing`（開路：決定性階段他自己跟著走，不必制伏，他算一個不打仗的同行）；`target_routine`（代勞：決定性階段不必探索）；`target_doubts`（減壓：決定性階段他不會呼救，制伏或說服的檢定低一檔）；`safehouse_ready`（減壓：警戒 60 的增援不來）；`fake_id`（開路：決定性階段多一條「大方走出正門」的分支，表演標準 DC，成功就不必戰鬥）；`bridge_cleared`（第 2 階段兩面都給，做完一定有；萬一沒有，`cm_ab_remote_lock` 在決定性階段必定發生，目標被遠端鎖死、失去行動，要一名隊員扛著他，扛的人每回合行動點 −2）。
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
@@ -371,7 +371,7 @@
   | `target_doubts` | 他心生動搖 | `opinion` | `meat` | `ease` |
   | `safehouse_ready` | 藏身處備妥 | `meat` | `meat` | `ease` |
   | `fake_id` | 偽造的通行證 | `net` | `meat` | `open` |
-  | `bridge_cleared` | 解除橋上遠端鎖 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | （待補；原文「必要」） |
+  | `bridge_cleared` | 解除橋上遠端鎖 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | （待補） |
 
 - **決定性的欄位**（`decisive`）：`{"kind": "reach", "at": "X"}`（把人送到出口格 `X`）。
 - **決定性的一步**：綁架要先制伏目標（制伏的 DC 照 ENEMIES 1.4 節），挖角有 `target_willing` 就不必；之後把他帶到出口格。目標有生命，被實彈打倒算違反 `alive`。
@@ -653,18 +653,18 @@
 | # | 階段 | 可選的面 | 各面：強攻以外的分支 → 給的連動 | 遭遇 |
 |---|---|---|---|---|
 | 1 | 打聽他的喜好 | 現實、內海 | 現實：問他常去的店、問上一個陪他的人（街頭直覺或交涉，標準 DC）→ `taste_known`。內海：讀他的橋或紀錄 → `taste_known` 與 `taste_deep` | 無 |
-| 2a | 準備 | 現實、輿論 | 現實：借衣服、做造型、練一段表演（表演，標準 DC）→ `dressed_up`。輿論：替你造勢（短戰）→ `hyped` | 無 |
-| 2 | 赴約，打扮與暖場 | 現實、輿論 | 現實：暖場（表演或交涉，標準 DC）→ `warmed_up`。輿論：讓他在來之前就看過你（短戰）→ `hyped` | 無 |
+| 2a | 準備 | 現實、輿論 | 現實：借衣服、做造型、練一段表演（表演，標準 DC）→ `dressed_up`。輿論：替你造勢（短戰）→ `ent_hyped` | 無 |
+| 2 | 赴約，打扮與暖場 | 現實、輿論 | 現實：暖場（表演或交涉，標準 DC）→ `warmed_up`。輿論：讓他在來之前就看過你（短戰）→ `ent_hyped` | 無 |
 | 2b | 第二攤 | 現實 | 現實：陪他去他想去的地方（`cm_ho_plus_one` 在這裡權重 ×2）→ `warmed_up` | 無 |
 | ★ | 取悅 | 現實 | 見下面 | 無 |
 
-- **類型特有的連動**：`taste_known`（開場就知道他的兩個偏好標籤）；`taste_deep`（再多知道一個偏好標籤與一個他不要的）；`dressed_up`、`warmed_up`、`hyped`（各讓契合的起始 +1 檔）。
+- **類型特有的連動**：`taste_known`（開場就知道他的兩個偏好標籤）；`taste_deep`（再多知道一個偏好標籤與一個他不要的）；`dressed_up`、`warmed_up`、`ent_hyped`（各讓契合的起始 +1 檔）。
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
   | `taste_known` | 知道他的喜好 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | （待補） |
   | `taste_deep` | 摸透他的口味 | `net` | `meat` | （待補） |
-  | `hyped` | 場子熱起來 | `opinion` | `meat` | （待補） |
+  | `ent_hyped` | 場子熱起來 | `opinion` | `meat` | （待補） |
   | `dressed_up` | 打扮妥當 | `meat` | `meat` | （待補） |
   | `warmed_up` | 先熱過身 | `meat` | `meat` | （待補） |
 
@@ -826,7 +826,7 @@
 | 2b | 壓住消息 | 輿論、內海 | 輿論：讓這件事沒人想追（短戰，滅火）→ `story_buried`。內海：把查詢這份資料的紀錄也一起清掉 → `log_wiped` | 一般 |
 | ★ | 刪掉核心的資料 | 內海 | 見下面 | 首領戰（核心層） |
 
-- **類型特有的連動**：`backup_found`（代勞：第 2 階段不必探索）；`mirror_cut`（減壓：決定性階段的預算 −2，`cm_er_extra_backup` 不會發生）；`backup_destroyed`（必要，見下面）；`story_buried`（減壓：收尾時目標勢力的敵對值不漲）；`log_wiped`（減壓：決定性階段追蹤度起始 −15）。
+- **類型特有的連動**：`backup_found`（代勞：第 2 階段不必探索）；`mirror_cut`（減壓：決定性階段的預算 −2，`cm_er_extra_backup` 不會發生）；`backup_destroyed`（沒有它的後果見下面「決定性的一步」）；`story_buried`（減壓：收尾時目標勢力的敵對值不漲）；`log_wiped`（減壓：決定性階段追蹤度起始 −15）。
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
@@ -950,11 +950,11 @@
 | 2b | 記憶的深處 | 內海 | 內海：找到要動的那一段（調查，標準 DC）→ `memory_marked`；`cm_mi_glimpse` 在這裡權重 ×2 | 一般 |
 | ★ | 動手 | 內海 | 見下面 | 首領戰 |
 
-- **類型特有的連動**：`target_online`（必要：沒有它，第 2 階段開不了；第 1 階段兩面都給，所以做完一定有）；`mind_panic_off`（減壓：決定性階段追蹤度到 90 時他不會自己斷線）；`bridge_entered`（代勞：決定性階段直接從他的核心開始）；`memory_marked`（減壓：動手的檢定低一檔）。
+- **類型特有的連動**：`target_online`（第 1 階段兩面都給，做完一定有；第 2 階段之後都在他上線時進行）；`mind_panic_off`（減壓：決定性階段追蹤度到 90 時他不會自己斷線）；`bridge_entered`（代勞：決定性階段直接從他的核心開始）；`memory_marked`（減壓：動手的檢定低一檔）。
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
-  | `target_online` | 他正在線上 | `meat`、`opinion`（兩面都給，欄位只收一個） | `net` | （待補；原文「必要」） |
+  | `target_online` | 他正在線上 | `meat`、`opinion`（兩面都給，欄位只收一個） | `net` | （待補） |
   | `mind_panic_off` | 他不會斷線 | `net` | `net` | `ease` |
   | `bridge_entered` | 進入他的橋 | `net` | `net` | `skip` |
   | `memory_marked` | 標出目標記憶 | `net` | `net` | `ease` |
@@ -1222,7 +1222,7 @@
 - **直播目標**：通常不開（違反 `no_exposure`）。委託人是想翻身的偶像、同意直播時：
 
 ```json
-{ "id": "goal_hold_all", "text": "決定性的那一場沒有丟掉任何一格。", "scope": ["commission"],
+{ "id": "goal_hold_all", "text": "整件委託的輿論戰都沒有丟掉任何一格。", "scope": ["commission"],
   "check": { "event": "opinion_cell_lost", "count_max": 0 }, "heat": 3, "tip_per_grade": 220, "channel": "gossip" }
 { "id": "goal_tape_gone", "text": "每一份帶子都毀掉了。", "scope": ["commission"],
   "check": { "event": "link_count", "link": "source_destroyed", "count_min": 2 }, "heat": 3, "tip_per_grade": 150 }
