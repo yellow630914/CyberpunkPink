@@ -1528,3 +1528,4 @@
 - 2026-12-05（總指揮）：DATA-2 追加審定：惡意韌體 4 筆、藥物 26 種可以從背包服用；3 種藥列 engine-gap。
 - 2026-12-05（架構代理）：M7-tuning-engine 做完（ADR 0059；不變式 2609～2626）：有人在看是核心掛點、調校指定的人與反面、焊死與換成一般版（`tuning_fuse`）、只對一個人的數值、抵抗與情境標籤；併做 M7-small-3（`$a.quest`）、事件文字換代號、結算帶評價明細。問題 TE-1～5 見 [M7-tuning-engine](../../dev/work/M7-tuning-engine.md)。
 - 2026-12-05（總指揮）：M7-tuning-engine 審定：TE-1 選 (a)，被動 `check` 在豁免裡也算（平衡面的變動，列總表），mech-a 之後做；TE-5 前兩項併進 M7-small-5；轉換器跟進交 IMP-26B；開 UI-TUNING-1；`wa_col_welcome` 改回 `$a.quest`。
+- 2026-12-05（總指揮）：IMP-26B 審定：總包 4210 筆，只剩 rogue_ai 缺資料的 247 個錯；開 DOC-AI-1（流竄 AI 表、13 份工作補雇主）→ IMP-33（rogue_ai 轉換器、世界書行號、去掉多補的「。」）；on_done 交 M7-small-5。

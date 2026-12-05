@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { QuietOpts } from '@engine/src/features/tuning'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
@@ -24,7 +24,30 @@ function done(why: string | null, ok: string) {
   if (why) ui.toast(why, 'warn')
   else ui.toast(ok)
 }
-const install = (id: string) => done(eng.tuning.install(id), '裝好了。')
+const install = (id: string, target?: string) => {
+  const why = eng.tuning.install(id, target)
+  done(why, '裝好了。')
+  if (!why) picking.value = null
+}
+/** 要指定人的調校：正在選人的那一個（清單是引擎的 targetChoices，這裡不篩） */
+const picking = ref<string | null>(null)
+const choicesOf = (kind: 'person' | 'ally') => eng.tuning.targetChoices(kind)
+/** 裝之前的擋住原因：要指定人的拿第一位候選人問引擎（沒有候選人就沒得裝） */
+const installReason = (t: { id: string; target?: 'person' | 'ally' }): string | null => {
+  if (!t.target) return eng.tuning.installBlock(t.id)
+  const first = choicesOf(t.target)[0]
+  return first ? eng.tuning.installBlockFor(t.id, first.id) : '沒有可以指定的人。'
+}
+function swap(id: string) {
+  const r = eng.tuning.swap(id)
+  if (r.why) ui.toast(r.why, 'warn')
+  else if (r.result === 'failed') ui.toast('檢定沒過，沒換成；錢照扣。', 'warn')
+  else ui.toast('換好了。')
+}
+const swapLabel = (id: string): string => {
+  const q = eng.tuning.swapQuote(id)
+  return q ? `換成「${q.to_name}」（C$${fmt(q.price)}・${q.minutes} 分鐘・DC ${q.dc}・成功率 ${Math.round(q.chance * 100)}%）` : '換成一般版'
+}
 const remove = (id: string) => done(eng.tuning.remove(id), '拆掉了。')
 const quiet = (param: QuietOpts['param'], dir: 1 | -1) => done(eng.tuning.quiet(param, dir), '調好了。')
 const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
@@ -45,10 +68,13 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
               <b data-name>{{ s.name }}</b>
               <small v-if="s.desc">{{ s.desc }}</small>
               <small v-if="s.unstable" class="warn-t" data-unstable>裝不穩（{{ s.unstable_why }}）：正的那幾筆不算。</small>
+              <small v-if="s.target" data-target>指定：{{ s.target.name }}</small>
+              <small v-if="s.fused" class="warn-t" data-fused>焊死：{{ s.fused.text }}</small>
               <small v-if="s.lock" class="warn-t" data-lock>{{ s.lock.text }}</small>
               <span v-if="s.flags.length" class="chips"><span v-for="f in s.flags" :key="f.id" class="tag">{{ f.name }}</span></span>
             </span>
-            <ReasonButton sm :reason="eng.tuning.removeBlock(s.id)" data-remove @go="remove(s.id!)">拆掉<template v-if="eng.tuning.removeQuote(s.id)">（C${{ fmt(eng.tuning.removeQuote(s.id)!.price) }}）</template></ReasonButton>
+            <ReasonButton v-if="s.fused?.to" sm pri :reason="eng.tuning.swapBlock(s.id)" data-swap @go="swap(s.id!)">{{ swapLabel(s.id) }}</ReasonButton>
+            <ReasonButton v-if="!s.fused" sm :reason="eng.tuning.removeBlock(s.id)" data-remove @go="remove(s.id!)">拆掉<template v-if="eng.tuning.removeQuote(s.id)">（C${{ fmt(eng.tuning.removeQuote(s.id)!.price) }}）</template></ReasonButton>
           </template>
           <span v-else class="empty-note" data-empty-slot>第 {{ s.index + 1 }} 槽是空的。</span>
         </div>
@@ -60,7 +86,14 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
       <div v-for="t in list" :key="t.id" class="slot" :class="{ on: t.installed }" :data-tuning-item="t.id">
         <span class="grow"><b>{{ t.name }}</b><small>{{ t.desc }}</small><small v-if="!t.stable" class="warn-t">你現在裝上會裝不穩（{{ t.why }}）。</small></span>
         <span v-if="t.installed" class="tag hot">裝著</span>
+        <ReasonButton data-sfx="confirm" v-else-if="t.target" sm pri :reason="installReason(t)" :data-install="t.id" @go="picking = picking === t.id ? null : t.id">{{ picking === t.id ? '先不裝' : '裝（要指定一個人）' }}・C${{ fmt(t.price) }}</ReasonButton>
         <ReasonButton data-sfx="confirm" v-else sm pri :reason="eng.tuning.installBlock(t.id)" :data-install="t.id" @go="install(t.id)">裝（C${{ fmt(t.price) }}）</ReasonButton>
+      </div>
+      <div v-for="t in list.filter((x) => x.target && picking === x.id)" :key="'pick-' + t.id" class="picker" :data-target-picker="t.id">
+        <p class="t-fine">{{ t.name }}要指定誰？</p>
+        <div class="chips">
+          <ReasonButton v-for="c in choicesOf(t.target!)" :key="c.id" sm :reason="eng.tuning.installBlockFor(t.id, c.id)" :data-pick="c.id" @go="install(t.id, c.id)">{{ c.name }}<template v-if="c.party">（隊上）</template></ReasonButton>
+        </div>
       </div>
       <div v-if="!list.length" class="empty-note" data-none>這個世界沒有調校可以裝。</div>
     </section>
@@ -95,5 +128,7 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
 .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); }
 .param { display: grid; gap: var(--space-1); background: var(--bg-2); padding: var(--space-3); align-content: start; }
 .param .val { font-size: var(--fs-num); font-weight: 900; }
+.picker { padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-top: var(--space-1); box-shadow: inset 3px 0 0 var(--a); }
+.picker .chips { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 .qr { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 </style>

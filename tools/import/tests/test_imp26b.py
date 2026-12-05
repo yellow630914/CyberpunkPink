@@ -219,3 +219,18 @@ class AllPack(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TuningFollowUp(unittest.TestCase):
+    """M7-tuning-engine 下游 A：dict 的 target、cons 照抄；四筆照驗收測試（engine/tests/features/M7-tuning-engine-import.test.ts）。"""
+
+    def test_target_and_cons(self):
+        import tuning
+        es = {e['id']: e for e in tuning.convert()['entries']}
+        self.assertEqual(es['tn_loyal_dog']['target'], 'person')
+        self.assertEqual(es['tn_resonance']['target'], 'ally')
+        self.assertEqual(es['tn_spotlight']['cons'][0]['amount'], -2)
+        self.assertIn('fame_double', es['tn_spotlight']['flags'])
+        self.assertIn('sink_resist', es['tn_ice_queen']['flags'])
+        self.assertNotIn('cons', es['tn_ice_queen'])
+        self.assertNotIn('target', es['tn_spotlight'])

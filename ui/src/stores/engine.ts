@@ -3019,7 +3019,28 @@ export const useEngine = defineStore('engine', () => {
     here: (): tuningFx.TuningFacility | null => ask(() => tuningFx.tuningHere(game.k, game.state), null),
     installQuote: (id: string): tuningFx.TuningQuote | null => onPc((pc) => tuningFx.installQuote(game.k, game.state, { actor: pc, id }), null),
     installBlock: (id: string): string | null => onPc((pc) => tuningFx.installBlock(game.k, game.state, { actor: pc, id }), NO_BODY),
-    install: (id: string): string | null => doOnPc((pc) => tuningFx.installDraft(game.k, game.state, { actor: pc, id })),
+    /** target：調校寫了 target 的要帶（選人清單 targetChoices） */
+    install: (id: string, target?: string): string | null => doOnPc((pc) => tuningFx.installDraft(game.k, game.state, { actor: pc, id, ...(target !== undefined ? { target } : {}) })),
+    installBlockFor: (id: string, target?: string): string | null => onPc((pc) => tuningFx.installBlock(game.k, game.state, { actor: pc, id, ...(target !== undefined ? { target } : {}) }), NO_BODY),
+    /** 能指定的人（引擎已篩過、隊上的在前） */
+    targetChoices: (kind: 'person' | 'ally') => onPc((pc) => tuningFx.targetChoices(game.k, game.state, pc, kind), []),
+    /** 換成一般版（焊死的）：報價、擋住的原因、提交；提交回 { why, result }，result 是 swapped｜failed */
+    swapQuote: (id: string): tuningFx.SwapQuote | null => onPc((pc) => tuningFx.swapQuote(game.k, game.state, { actor: pc, id }), null),
+    swapBlock: (id: string): string | null => onPc((pc) => tuningFx.swapBlock(game.k, game.state, { actor: pc, id }), NO_BODY),
+    swap: (id: string): { why: string | null; result: string | null } => {
+      const pc = game.state.pc
+      if (pc === null || !game.state.actors[pc]) return { why: NO_BODY, result: null }
+      try {
+        const rs = game.commit(tuningFx.swapDraft(game.k, game.state, { actor: pc, id }))
+        refresh()
+        const r = Array.isArray(rs) ? rs.at(-1) : null
+        return { why: null, result: (r?.outcome?.result as string | undefined) ?? null }
+      } catch (e) {
+        const why = reasonOf(e)
+        if (why === null) throw e
+        return { why, result: null }
+      }
+    },
     removeQuote: (id: string): tuningFx.TuningQuote | null => onPc((pc) => tuningFx.removeQuote(game.k, game.state, { actor: pc, id }), null),
     removeBlock: (id: string): string | null => onPc((pc) => tuningFx.removeBlock(game.k, game.state, { actor: pc, id }), NO_BODY),
     remove: (id: string): string | null => doOnPc((pc) => tuningFx.removeDraft(game.k, game.state, { actor: pc, id })),

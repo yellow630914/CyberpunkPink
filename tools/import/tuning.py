@@ -45,6 +45,14 @@ def _rows(doc_path: str | None = None) -> list[dict]:
     return out
 
 
+def _mech_extra(e: dict, m: dict) -> None:
+    """M7-tuning-engine 下游 A：dict 有寫 `target`（person｜ally）與 `cons`（反面的被動效果，非空陣列）才照抄；沒寫不出現。"""
+    if m.get('target'):
+        e['target'] = m['target']
+    if m.get('cons'):
+        e['cons'] = json.loads(json.dumps(m['cons']))
+
+
 def convert(doc_path: str | None = None) -> dict:
     d = json.load(open(os.path.join(HERE, 'dict', 'tuning_effects.json'), encoding='utf-8'))
     mech = d['entries']
@@ -60,6 +68,7 @@ def convert(doc_path: str | None = None) -> dict:
         e: dict = {'id': tid, 'name': r['name'], 'desc': f'正：{r["pos"]}。反：{r["neg"]}。', 'effects': json.loads(json.dumps(m['effects']))}
         if m['flags']:
             e['flags'] = list(m['flags'])
+        _mech_extra(e, m)
         probs = schema.check_entry(schema.load_schema('tuning'), e)
         if probs:
             unresolved.append({'kind': 'tuning', 'id': tid, 'class': 'schema', 'hold': True, 'line': r['line'], 'text': r['name'], 'reason': '；'.join(f'{p["path"]}：{p["msg"]}' for p in probs)})
@@ -75,6 +84,7 @@ def convert(doc_path: str | None = None) -> dict:
             e = {'id': tid, 'name': m['name'], 'desc': m['desc'], 'effects': json.loads(json.dumps(m['effects']))}
             if m['flags']:
                 e['flags'] = list(m['flags'])
+            _mech_extra(e, m)
             probs = schema.check_entry(schema.load_schema('tuning'), e)
             if probs:
                 unresolved.append({'kind': 'tuning', 'id': tid, 'class': 'schema', 'hold': True, 'line': m.get('line', 0), 'text': m['name'], 'reason': '；'.join(f'{p["path"]}：{p["msg"]}' for p in probs)})

@@ -8,8 +8,11 @@
    "hp_to_load": "LEWD_SYSTEM 第 4 節「痛覺轉譯：受到的生命值傷害有 20% 改成感載」；引擎開關 hp_to_load（features/tuning/model.ts FLAGS；tuning_rule.hp_to_load_pct 的預設 20）；dev/adr/0019 P49「痛覺轉譯的反面不另外寫」",
    "still_water": "LEWD_SYSTEM 第 4 節「靜水：每回合自然消退 +2 點（現實與內海都有效）」與其下第一條說明；dev/adr/0019 P65（兩筆：內海 { stat: net_load_decay }、現實 { mod: decay, layer: meat }）；「開不了全同步」＝開關 no_full_sync",
    "craving": "LEWD_SYSTEM 第 4 節「渴求：感載越高，所有檢定越高（每 10 點 +1）；餘韻的正面效果加倍｜感載不會自然消退；沉溺每週 +1」；引擎被動效果 per（core/rules/passive.ts：每 10 點感載 +1）與開關 no_load_decay、sink_weekly、afterglow_double。「所有檢定」讀成六個屬性都算（check.attrs，有一邊對上就算）",
-   "ice_queen": "LEWD_SYSTEM 第 4 節「冰后：沉溺不容易上升」；dev/adr/0019 P49「冰后：沉溺每次上升的量 −1（最少 1）」＝開關 sink_resist",
-   "still_water_proto": "LEWD_SYSTEM 第 4 節「缺的數字與名單」第 11 條「靜水的原型版」：id tn_still_water_proto，兩筆消退各 +4（寫法同牆內版），其餘照 QUESTS「靜水・原型」；docs/content/QUESTS.md 的「`tuning_proto` 靜水・原型」：每回合感載的自然消退 +4 點（現實與內海都有效；牆內版 +2）；安靜的地方（沒有戰鬥、沒有人說話）短休一次排掉一層餘韻；反面：開不了全同步，同步檔位上限 −1 級，沉溺的下限 +2。「開不了全同步」＝開關 no_full_sync（同牆內版）"
+   "ice_queen": "LEWD_SYSTEM 第 4 節「冰后：沉溺不容易上升」；dev/adr/0019 P49「冰后：沉溺每次上升的量 −1（最少 1）」＝開關 sink_resist；第 6～8 條的 resist_lure、resist_lace、no_intimacy_anchor、afterglow_none（dev/adr/0059；IMP-26B）",
+   "still_water_proto": "LEWD_SYSTEM 第 4 節「缺的數字與名單」第 11 條「靜水的原型版」：id tn_still_water_proto，兩筆消退各 +4（寫法同牆內版），其餘照 QUESTS「靜水・原型」；docs/content/QUESTS.md 的「`tuning_proto` 靜水・原型」：每回合感載的自然消退 +4 點（現實與內海都有效；牆內版 +2）；安靜的地方（沒有戰鬥、沒有人說話）短休一次排掉一層餘韻；反面：開不了全同步，同步檔位上限 −1 級，沉溺的下限 +2。「開不了全同步」＝開關 no_full_sync（同牆內版）",
+   "spotlight": "LEWD_SYSTEM 第 4 節第 1～4 條（總指揮暫定）；dev/adr/0059；寫法照 engine/tests/pending/M7-tuning-engine-import.test.ts 的 EXPECTED（IMP-26B）",
+   "loyal_dog": "LEWD_SYSTEM 第 4 節第 5 條；dev/adr/0059（target、$target、assist_vs.、docility_vs.、guard_target）；EXPECTED（IMP-26B）",
+   "resonance": "LEWD_SYSTEM 第 4 節第 9～10 條；dev/adr/0059（carry、mech_active、ally_near、partner_overload）；EXPECTED（IMP-26B）"
   }
  },
  "entries": {
@@ -22,43 +25,145 @@
    "basis": "hp_to_load"
   },
   "tn_spotlight": {
-   "flags": [],
-   "effects": [],
-   "gaps": [
-    "正：被注視時（直播中、舞台上、人群中）檢定 +2，觀眾越多越高：「被注視」有三種場合、「觀眾越多越高」沒有給數字（ADR 0019 P49 暫定為有觀眾時 +2、不照人數加，但哪些場合算沒有寫）",
-    "反：沒人看的時候定力 −2：沒有「沒人看」的條件",
-    "反：豔名成長加倍：引擎沒有這個開關"
+   "flags": [
+    "fame_double"
    ],
-   "basis": null
+   "effects": [
+    {
+     "check": {
+      "tags": [
+       "watched"
+      ]
+     },
+     "amount": 2
+    },
+    {
+     "check": {
+      "tags": [
+       "audience:1"
+      ]
+     },
+     "amount": 1
+    },
+    {
+     "check": {
+      "tags": [
+       "audience:2"
+      ]
+     },
+     "amount": 1
+    }
+   ],
+   "gaps": [],
+   "basis": "spotlight",
+   "cons": [
+    {
+     "check": {
+      "skills": [
+       "composure"
+      ]
+     },
+     "amount": -2,
+     "if": [
+      {
+       "kind": "not",
+       "of": {
+        "kind": "watched"
+       }
+      }
+     ]
+    }
+   ]
   },
   "tn_loyal_dog": {
-   "flags": [],
-   "effects": [],
-   "gaps": [
-    "正：對指定的一個人：協力 +4、替他擋傷害：資料裡沒有「指定的人」可以填；協力 +4 要寫 check.vs 才算，對象要在安裝時才知道",
-    "反：對那個人的馴化視為 +30：同上；他死了或背叛時沉溺大漲：是事件的效果（ADR 0019 P49），引擎不做"
+   "flags": [
+    "guard_target"
    ],
-   "basis": null
+   "effects": [
+    {
+     "stat": "assist_vs.$target",
+     "amount": 2
+    },
+    {
+     "check": {
+      "vs": "$target"
+     },
+     "amount": 4
+    }
+   ],
+   "gaps": [
+    "反：他死了或背叛時沉溺大漲：是事件的效果（ADR 0019 P49），引擎不做"
+   ],
+   "basis": "loyal_dog",
+   "target": "person",
+   "cons": [
+    {
+     "stat": "docility_vs.$target",
+     "amount": 30
+    }
+   ]
   },
   "tn_ice_queen": {
    "flags": [
-    "sink_resist"
+    "sink_resist",
+    "afterglow_none",
+    "no_intimacy_anchor"
    ],
-   "effects": [],
-   "gaps": [
-    "正：抵抗誘惑、勸降、粉蕾絲 +4：沒有這三種檢定的標籤名單可以對",
-    "反：親密關係不降低沉溺：引擎沒有這個開關；餘韻沒有正面效果：沒有開關（afterglow_double 是加倍，不是歸零）"
+   "effects": [
+    {
+     "check": {
+      "tags": [
+       "resist_lure",
+       "resist_lace"
+      ]
+     },
+     "amount": 4
+    }
    ],
+   "gaps": [],
    "basis": "ice_queen"
   },
   "tn_resonance": {
-   "flags": [],
-   "effects": [],
-   "gaps": [
-    "正：帶潛、機甲、和搭檔的協同動作 +2（數字 LEWD_SYSTEM 第 4 節已補，DOC-DATA-1）：數字有了，但引擎沒有情境標籤 carry（借槽中的帶潛、被帶潛）與 mech（開著機甲），也沒有「搭檔在同一場、距離 1 以內」的條件；安裝時指定搭檔的槽也還沒有（DOC-DATA-1 第 4 節 E5、E10）",
-    "反：搭檔過載時自己的感載加上自己感載上限的一半（LEWD_SYSTEM 第 4 節第 10 條；DD-4 定案）：引擎沒有「搭檔過載時」的戰鬥掛鉤（DOC-DATA-1 E11）"
+   "flags": [
+    "partner_overload"
    ],
-   "basis": null
+   "effects": [
+    {
+     "check": {
+      "tags": [
+       "carry"
+      ]
+     },
+     "amount": 2
+    },
+    {
+     "check": {
+      "skills": [
+       "piloting",
+       "sync"
+      ]
+     },
+     "amount": 2,
+     "if": [
+      {
+       "kind": "mech_active"
+      }
+     ]
+    },
+    {
+     "mod": "hit",
+     "amount": 2,
+     "if": [
+      {
+       "kind": "ally_near",
+       "who": "$target"
+      }
+     ]
+    }
+   ],
+   "gaps": [],
+   "basis": "resonance",
+   "target": "ally"
   },
   "tn_craving": {
    "flags": [

@@ -12,7 +12,7 @@ import RunTab from '../components/commission/RunTab.vue'
 import { PAY_NAME } from '@engine/src/features/fixer'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { FACE_LABEL, abandonText, gradeRoman, opinionRewardText, repChangeText, repGainText, scaleName } from '../lib/commissionView'
+import { FACE_LABEL, abandonText, gradeRoman, opinionRewardText, ratingPartRows, repChangeText, repGainText, scaleName } from '../lib/commissionView'
 import type { FaceId } from '../lib/commissionView'
 
 /**
@@ -51,6 +51,8 @@ const tabs = computed(() => [
 const settledId = ref<string | null>(typeof route.query.settled === 'string' ? route.query.settled : null)
 const settled = computed(() => (settledId.value ? e.fixer.job(settledId.value) : null))
 const settledPay = computed(() => settled.value?.payout ?? null)
+/** 結算框的評價明細：入帳紀錄帶的 rating_parts 與 client_upset（沒有明細也沒有不滿就不畫） */
+const settledParts = computed(() => (settledPay.value && (settledPay.value.rating_parts || settledPay.value.client_upset) ? ratingPartRows(settledPay.value.rating_parts ?? {}, settledPay.value.client_upset === true) : []))
 // 出發之後換到副本；撤退或做完之後回到召集（做完了就回接案）；做完或失敗（有入帳）就把結算擺出來
 watch(() => view.value?.id ?? null, (now, was) => {
   if (now && !was) { tab.value = 'run'; settledId.value = null }
@@ -99,6 +101,7 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
         <section v-if="settled && settledPay" class="panel cut pad stack" data-settle>
           <p class="h">「{{ settled.title }}」{{ settledPay.outcome === 'done' ? '結算' : '失敗了' }}</p>
           <div v-if="settledPay.rating" class="kv"><span>評價</span><b data-settle-rating>{{ settledPay.rating }}</b></div>
+          <ul v-if="settledParts.length" class="t-fine parts" data-settle-parts><li v-for="r in settledParts" :key="r.key" :data-part="r.key" :class="r.value < 0 ? 'minus' : 'plus'">{{ r.label }} {{ r.text }}</li></ul>
           <div v-if="settledPay.outcome === 'done'" class="kv"><span>你實拿</span><b data-settle-net><MoneyTag :kind="settledPay.wallet === 'cred' ? 'acc' : 'cash'" :amount="settledPay.pc_net" :size="14" /></b></div>
           <div class="kv"><span>街頭信譽</span><b data-settle-rep>{{ repChangeText(settledPay.rep) }}</b></div>
           <div v-if="settledPay.opinion_reward" class="kv"><span>輿論面收穫</span><b data-settle-opinion>{{ opinionRewardText(settledPay.opinion_reward) }}</b></div>
@@ -140,6 +143,8 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
 </template>
 
 <style scoped>
+.parts { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-weight: 800; }
+.parts .plus { color: var(--ok); } .parts .minus { color: var(--warn); }
 .pitch { margin: 0; line-height: var(--lh-prose); white-space: pre-wrap; }
 .stage-lines { margin: 0; padding-left: var(--space-5); font-size: var(--fs-xs); color: var(--ink-2); display: grid; gap: var(--space-1); }
 .screen { min-height: 100vh; display: flex; flex-direction: column; }

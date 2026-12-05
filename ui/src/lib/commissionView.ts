@@ -178,9 +178,12 @@ const RATING_PART_LABEL: Array<[key: 'stealth' | 'links' | 'alert' | 'peak' | 'c
  * 預估評價的每一項加減（引擎的 CloseForecast.parts，即 rate 的 rating_parts）：只列不是 0 的項；client（事件讓雇主不滿，−1）只在引擎給了才有。
  * 數字都是引擎算好的，這裡只對照名字、帶正負號。
  */
-export function ratingPartRows(parts: { stealth: number; links: number; alert: number; peak: number; client?: number }): Array<{ key: string; label: string; value: number; text: string }> {
-  return RATING_PART_LABEL.flatMap(([key, label]) => {
-    const value = parts[key]
+export function ratingPartRows(parts: { stealth?: number; links?: number; alert?: number; peak?: number; client?: number } | Record<string, number>, clientUpset = false): Array<{ key: string; label: string; value: number; text: string }> {
+  const p = parts as Record<string, number | undefined>
+  const rows = RATING_PART_LABEL.flatMap(([key, label]) => {
+    const value = p[key]
     return typeof value === 'number' && value !== 0 ? [{ key, label, value, text: `${value > 0 ? '+' : '−'}${Math.abs(value)}` }] : []
   })
+  // 入帳紀錄帶 client_upset 但明細裡沒有 client 這一項時，補一行（引擎只說有不滿，扣一分）
+  return clientUpset && !rows.some((r) => r.key === 'client') ? [...rows, { key: 'client', label: '雇主不滿', value: -1, text: '−1' }] : rows
 }
