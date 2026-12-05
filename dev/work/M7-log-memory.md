@@ -239,6 +239,6 @@ describe('位置切片照 id（之後才能在遊玩中整理）', () => {
 
 ## 七、完成筆記（2026-12-05，cpp-architect）
 
-- 引擎部分全部完成；`engine/tests/features/M7-log-memory.test.ts` 36 條通過；相關的 47 個檔案 1,334 條裡紅 4 條（都是這張單之前就紅的舊測試，已順手改好，見第二節最後）。
+- 引擎部分全部完成；`engine/tests/features/M7-log-memory.test.ts` 36 條通過；相關的 83 個檔案 2,856 條全過（中途紅的舊測試已改，見第二節最後）；`npx tsc --noEmit` 沒有錯；`python3 tools/docs/check.py` 0 個問題。介面順手跑了 `ui/src/stores/saves.test.ts`、`ui/tests/log/M7-log-ui.test.ts`、`ui/src/stores/engine.whitebox.test.ts`（78 條全過）。紅 0。
 - 存檔版本升到 6；舊存檔照 N2 不另外處理。
 - 文件同步：GAME_DESIGN 第 9 節、NPC_SYSTEM 8.3 節、AI_TASKS 4.4、4.7 節、PROMPTS 5.8 節、DECISIONS、dev/adr/0034、dev/invariants.md。
