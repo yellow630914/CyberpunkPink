@@ -185,6 +185,23 @@ export function gateWaiting(k: Cx & Pick<Kernel, 'meters'>, state: GameState, id
   return g && g.need === RELATION_EVENT && meterOf(k, state, AFFINITY, id) >= g.at ? g : null
 }
 
+const LINE_FLAG = /^\$line_(\d+)$/
+
+/**
+ * 他停在關係線的下一步（M7-engine-I：cast 的 pick.relation_step；dev/adr/0056 第二節）：親密度停在一道讀 $line_N 旗標的門檻上（夥伴式模板的 20、40、60、80），
+ * 那個旗標還沒有立。回傳 N（下一步是第幾步）；不是、不認識、門檻不是關係線的回 null。
+ */
+export function lineWaiting(k: Cx & Pick<Kernel, 'meters'>, state: GameState, id: string): number | null {
+  if (!knows(state, id)) return null
+  const g = unmetGate(k, state, id)
+  if (!g || !isFlagNeed(g.need) || meterOf(k, state, AFFINITY, id) < g.at) return null
+  for (const f of g.need.flags ?? []) {
+    const m = LINE_FLAG.exec(f)
+    if (m) return Number(m[1])
+  }
+  return null
+}
+
 // ---- 給畫面看的 ----
 
 export interface GateView {

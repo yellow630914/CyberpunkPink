@@ -91,6 +91,12 @@
       "implant": {
         "chance": 0.05,
         "attr_max": 20
+      },
+      "chasers": {
+        "injured": "rival",
+        "arrested": "rival",
+        "debt": "eden",
+        "near_sink": "suppress"
       }
     },
     "roster": {

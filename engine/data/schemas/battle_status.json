@@ -12,8 +12,8 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
-      "description": "id：小寫英文、數字與底線",
+      "pattern": "^(?!(guard|taunt|stealth)$)[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線；不能是 guard、taunt、stealth（留給單位標籤 immune:<字>；M7-small-1）",
       "x-cpp": {
         "label": "id",
         "order": 0

@@ -7,6 +7,9 @@
 //                   swap（M7-engine-G BL10；dev/adr/0052 第四節）：{ 被換的角色: 換成的角色 }，例 { a: 'b' } 是「$a 換成 $b」；只換繼承來的正文與選項（同時換：{ a: 'b', b: 'a' } 是對調），
 //                   這一段自己寫的 text、options、adult_scene 不換；鍵與值都要是 cast 的 role 或 pc
 //   分版本的事件    { versions: { default, masc?, yuri? } }，每個版本自己是 { text, stages } 或 { text, options }
+//                   版本物件另外可以寫 cast、requires（M7-engine-I IM5；dev/adr/0056 第一節）：cast 同一個 role 整筆換掉、新的接在後面；requires 是這一版另外要成立的條件
+//                   （和事件的 requires 一起看，代號照事件的）。default 以外的版本可以不寫 text（用 default 的開頭）、不寫 stages／options（整份段落用 default 的，
+//                   例：只換 cast 的男性主角版）；寫了 stages 的，一段可以 inherit default 的那一段再換選項或角色（stages.N 的 inherit、swap）
 //   fallback        用到的標籤被關掉時改走哪一件（事件的 id）
 //   cast            [{ role, npc? | known? | gen? | trigger? }]，最多 4 位（M7-engine-A）；role 是 $a～$d 的 a～d；trigger: 'with' 是觸發點帶的人（打工帶的夥伴）、'employer' 是那份工作的雇主（work 答；BO1）；gen 的格式與依版本的性別在 cast.ts
 //   選項            { id?, text, need?, show_locked?, check?: [基本功, 屬性?, 難度], outcomes: { critical?, success?, fail?, fumble?, any? }, adult_scene?, flags?, ends? }
@@ -22,7 +25,7 @@ import type { Condition, ContentEntry, Degree, GameState, Kernel } from '../../c
 import { ATTR_IDS, DC_TIERS, blankState, effectCtx, fillPlaceholders, formatCtx, isRecord, isSafeInt, placeholderIn, placeholderKey } from '../../core'
 import { hasToken, isSeam, seamProblems } from './seams'
 import { startableActivities } from './model'
-import { VERSION_IDS, castProblems } from './cast'
+import { VERSION_IDS, castForVersion, castProblems, versionCastProblems } from './cast'
 
 export { CAST_TRIGGERS, MAX_CAST, VERSION_IDS } from './cast'
 export const OUTCOME_KEYS = ['critical', 'success', 'fail', 'fumble', 'any'] as const
@@ -77,12 +80,43 @@ export interface StageDef {
   /** 繼承來的正文與選項裡的角色代號換掉：{ a: 'b' } 是 $a 換成 $b（M7-engine-G BL10） */
   swap?: Record<string, string>
   adult_scene?: Record<string, unknown>
+  /** 繼承來的選項一個一個改（M7-engine-I；dev/adr/0056 第一節）：選項的 id（沒寫 id 的是 o1、o2…）→ 要改的地方 */
+  patch?: Record<string, OptionPatch>
+  /** 繼承來的選項後面多接幾個（合起來最多 MAX_OPTIONS 個） */
+  more?: OptionDef[]
 }
+
+/**
+ * 一個繼承來的選項怎麼改（M7-engine-I；dev/adr/0056 第一節「選項同 default 第一段；……改成……」）：
+ *   選項的欄位（text、need、show_locked、check、flags、ends、feed、later）寫了就整格換掉；
+ *   outcomes 照成功程度一格一格換（寫了 success 只換 success）；add 照成功程度接在那一格後面（「另加」）；
+ *   adult_scene 只換寫出來的鍵（和 stage.adult_scene 一樣）；remove: true 拿掉這個選項。
+ */
+export interface OptionPatch {
+  text?: string
+  need?: Condition | Condition[]
+  show_locked?: boolean | string
+  check?: unknown[]
+  outcomes?: OptionDef['outcomes']
+  add?: OptionDef['outcomes']
+  adult_scene?: Record<string, unknown>
+  flags?: string[]
+  ends?: boolean
+  feed?: Array<Record<string, unknown>>
+  later?: Array<Record<string, unknown>>
+  remove?: true
+}
+/** OptionPatch 收的鍵 */
+export const PATCH_KEYS = ['text', 'need', 'show_locked', 'check', 'outcomes', 'add', 'adult_scene', 'flags', 'ends', 'feed', 'later', 'remove'] as const
 
 export interface VersionDef {
   text?: string
   options?: OptionDef[]
   stages?: StageDef[]
+  /** 這一版的登場角色（M7-engine-I IM5）：同一個 role 整筆換掉事件本身的那一筆，新的 role 接在後面 */
+  cast?: CastSpec[]
+  /** 這一版另外要成立的條件（和事件的 requires 一起看；不成立的版本不抽） */
+  requires?: Condition | Condition[]
 }
 
 export interface CastSpec {
@@ -92,6 +126,10 @@ export interface CastSpec {
   gen?: unknown
   /** 觸發點帶的人：目前只有 'with'（打工帶的夥伴，觸發點 work 的 where.with） */
   trigger?: unknown
+  /** 挑人的規則（M7-engine-I；cast.ts 檔頭） */
+  pick?: unknown
+  /** false：chain 帶出來時不沿用前一件同名的人（M7-engine-I BP3） */
+  carry?: false
 }
 
 /** 事件內文用到的欄位（表頭的欄位在 model.ts 的 EventEntry）。 */
@@ -151,12 +189,19 @@ export function versionsOf(e: Pick<EventBodyFields, 'versions'>): string[] {
   return e.versions ? Object.keys(e.versions) : ['default']
 }
 
-/** 一個版本的原始分段（還沒解 inherit）；沒有分版本的就是事件自己。 */
+const ownStages = (v: VersionDef): StageDef[] | null => (Array.isArray(v.stages) ? v.stages : Array.isArray(v.options) ? [{ options: v.options } as StageDef] : null)
+
+/**
+ * 一個版本的原始分段（還沒解 inherit）；沒有分版本的就是事件自己。
+ * default 以外的版本沒寫 text 用 default 的開頭；沒寫 stages、options 整份段落用 default 的（M7-engine-I IM5；只換 cast 的版本）。
+ */
 function rawVersion(e: EventBodyFields, version: string): { text: string; stages: StageDef[] } | null {
   const v: VersionDef | undefined = e.versions ? e.versions[version as keyof NonNullable<EventBodyFields['versions']>] : e
   if (!v) return null
-  const stages = Array.isArray(v.stages) ? v.stages : Array.isArray(v.options) ? [{ options: v.options } as StageDef] : []
-  return { text: typeof v.text === 'string' ? v.text : '', stages }
+  const base: VersionDef | undefined = e.versions && version !== 'default' ? e.versions.default : undefined
+  const stages = ownStages(v) ?? (base ? ownStages(base) : null) ?? []
+  const text = typeof v.text === 'string' ? v.text : base && typeof base.text === 'string' ? base.text : ''
+  return { text, stages }
 }
 
 const INHERIT_RE = /^(?:([a-z]+)\.)?stages\.(\d+)$/
@@ -175,9 +220,14 @@ function resolveStage(e: EventBodyFields, version: string, index: number, depth:
   if (e.versions ? !e.versions[from as keyof NonNullable<EventBodyFields['versions']>] : from !== 'default' && from !== version) return `inherit「${stage.inherit}」指的版本 ${from} 不存在`
   const base = resolveStage(e, e.versions ? from : version, Number(m[2]), depth + 1, [...seen, key])
   if (typeof base === 'string') return base
-  // swap 只換繼承來的（這一段自己寫的 text、options 不換）；先換再蓋這一段的 adult_scene
+  // swap 只換繼承來的（這一段自己寫的 text、options、patch、more 不換）；先換、再照 patch 改、接 more，最後蓋這一段的 adult_scene
   const swap = isRecord(stage.swap) ? (stage.swap as Record<string, string>) : undefined
-  const options = stage.options ? normalOptions(stage.options) : base.options.map((o) => (swap ? swapRoles({ ...o }, swap) : { ...o }))
+  let options = stage.options ? normalOptions(stage.options) : base.options.map((o) => (swap ? swapRoles({ ...o }, swap) : { ...o }))
+  if (!stage.options && (stage.patch !== undefined || stage.more !== undefined)) {
+    const patched = patchOptions(options, stage.patch ?? {}, stage.more ?? [])
+    if (typeof patched === 'string') return `${key}：${patched}`
+    options = patched
+  }
   const text = stage.text ?? (swap && base.text !== undefined ? swapRoles(base.text, swap) : base.text)
   // 這一段寫的 adult_scene 蓋在每個有 adult_scene 的選項上（只換掉寫出來的鍵）
   const scene = stage.adult_scene
@@ -185,6 +235,32 @@ function resolveStage(e: EventBodyFields, version: string, index: number, depth:
     ...(text !== undefined ? { text } : {}),
     options: scene ? options.map((o) => (o.adult_scene ? { ...o, adult_scene: { ...o.adult_scene, ...scene } as SceneSpec } : o)) : options,
   }
+}
+
+/** 照 patch 改繼承來的選項、接上 more（M7-engine-I）；patch 指到沒有的選項、more 的 id 撞到、合起來超過上限回傳原因。 */
+function patchOptions(base: Array<OptionDef & { id: string }>, patch: Record<string, OptionPatch>, more: OptionDef[]): Array<OptionDef & { id: string }> | string {
+  for (const id of Object.keys(patch)) if (!base.some((o) => o.id === id)) return `patch 的 ${id} 不是繼承來的選項（有：${base.map((o) => o.id).join('、')}）`
+  const out: Array<OptionDef & { id: string }> = []
+  for (const o of base) {
+    const pt = patch[o.id]
+    if (!pt) { out.push(o); continue }
+    if (pt.remove === true) continue
+    const { add, outcomes, adult_scene: scene, remove: _r, ...fields } = pt
+    const next: OptionDef & { id: string } = { ...o, ...(fields as Partial<OptionDef>) }
+    if (outcomes || add) {
+      const table: NonNullable<OptionDef['outcomes']> = { ...(o.outcomes ?? {}), ...(outcomes ?? {}) }
+      for (const [k2, list] of Object.entries(add ?? {})) table[k2 as OutcomeKey] = [...(table[k2 as OutcomeKey] ?? []), ...(list ?? [])]
+      next.outcomes = table
+    }
+    if (scene) next.adult_scene = { ...(o.adult_scene ?? {}), ...scene } as SceneSpec
+    out.push(next)
+  }
+  const extra = more.map((o, i) => ({ ...o, id: o.id ?? `m${i + 1}` }))
+  for (const o of extra) if (out.some((x) => x.id === o.id)) return `more 的選項 id ${o.id} 和繼承來的撞到了`
+  const all = [...out, ...extra]
+  if (all.length === 0) return '改完之後一個選項都不剩'
+  if (all.length > MAX_OPTIONS) return `改完之後有 ${all.length} 個選項，最多 ${MAX_OPTIONS} 個`
+  return all
 }
 
 const ROLE_TOKEN = /\$([a-z][a-z0-9_]*)/g
@@ -485,7 +561,10 @@ function optionListProblems(k: Cx, list: unknown, path: string, phase: BodyPhase
 function stageProblems(k: Cx, s: unknown, path: string, phase: BodyPhase, state: GameState | undefined, roles: readonly string[]): string[] {
   if (!isRecord(s)) return [`${path}：要是一段（物件）`]
   const p: string[] = []
-  for (const key of Object.keys(s)) if (!['text', 'options', 'inherit', 'swap', 'adult_scene'].includes(key)) p.push(`${path}.${key}：一段只有 text、options、inherit、swap、adult_scene`)
+  for (const key of Object.keys(s)) if (!['text', 'options', 'inherit', 'swap', 'adult_scene', 'patch', 'more'].includes(key)) p.push(`${path}.${key}：一段只有 text、options、inherit、swap、adult_scene、patch、more`)
+  if ((s.patch !== undefined || s.more !== undefined) && (s.inherit === undefined || s.options !== undefined)) p.push(`${path}：patch、more 只能和 inherit 一起寫，而且不寫 options（options 是整組換掉）`)
+  if (s.patch !== undefined) p.push(...patchProblems(k, s.patch, `${path}.patch`, phase, state))
+  if (s.more !== undefined) p.push(...optionListProblems(k, s.more, `${path}.more`, phase, state))
   if (s.text !== undefined && !isText(s.text)) p.push(`${path}.text 要是一句話`)
   if (s.swap !== undefined) p.push(...swapProblems(s.swap, s.inherit !== undefined, path, roles))
   if (s.inherit !== undefined) {
@@ -496,6 +575,32 @@ function stageProblems(k: Cx, s: unknown, path: string, phase: BodyPhase, state:
     if (s.text === undefined && s.options === undefined) p.push(`${path}：要有 text 或 options`)
     p.push(...optionListProblems(k, s.options, `${path}.options`, phase, state))
     if (s.adult_scene !== undefined) p.push(`${path}.adult_scene 只能和 inherit 一起寫（一般的選項把 adult_scene 寫在選項上）`)
+  }
+  return p
+}
+
+/** stage.patch 的格式（M7-engine-I）：{ 選項的 id: { 要改的欄位 } }；改的欄位照選項的格式驗（outcomes、add 照結果驗；adult_scene 只看是不是物件）。 */
+function patchProblems(k: Cx, raw: unknown, path: string, phase: BodyPhase, state: GameState | undefined): string[] {
+  if (!isRecord(raw) || Object.keys(raw).length === 0) return [`${path} 要是 { 選項的 id（沒寫 id 的是 o1、o2…）: { 要改的地方 } }`]
+  const p: string[] = []
+  for (const [id, pt] of Object.entries(raw)) {
+    const at = `${path}.${id}`
+    if (!isOptionId(id)) p.push(`${at}：選項的 id 要是字母、數字、底線、冒號組成的字串`)
+    if (!isRecord(pt)) { p.push(`${at} 要是 { text?, check?, outcomes?, add?, adult_scene?, remove?, … }`); continue }
+    for (const key of Object.keys(pt)) if (!(PATCH_KEYS as readonly string[]).includes(key)) p.push(`${at}.${key}：沒有這個欄位（可以寫：${PATCH_KEYS.join('、')}）`)
+    if (pt.remove !== undefined) {
+      if (pt.remove !== true) p.push(`${at}.remove 只能寫 true（拿掉這個選項）`)
+      else if (Object.keys(pt).length > 1) p.push(`${at}：寫了 remove 就不寫別的`)
+      continue
+    }
+    if (Object.keys(pt).length === 0) p.push(`${at}：至少要改一個地方`)
+    if (pt.adult_scene !== undefined && !isRecord(pt.adult_scene)) p.push(`${at}.adult_scene 要是物件（只換寫出來的鍵）`)
+    // 其餘的欄位借選項的檢查：text 沒寫時借一句；outcomes 與 add 合在一起驗
+    const { add, adult_scene: _scene, remove: _r, ...fields } = pt as Record<string, unknown>
+    const outcomes = { ...(isRecord(fields.outcomes) ? fields.outcomes : {}), ...(isRecord(add) ? add : {}) }
+    if (add !== undefined && !isRecord(add)) p.push(`${at}.add 要是 { 成功程度: [效果] }（接在那一格後面）`)
+    const probe = { ...fields, text: fields.text ?? '（繼承的選項）', ...(Object.keys(outcomes).length > 0 ? { outcomes } : {}) }
+    p.push(...optionProblems(k, probe, at, phase, state))
   }
   return p
 }
@@ -539,7 +644,9 @@ export function eventBodyProblems(k: Cx, e: EventBodyFields, phase: BodyPhase, s
   if (e.blocking === false) return []
   const p: string[] = []
   p.push(...castProblems(e.cast))
-  const roles = Array.isArray(e.cast) ? e.cast.flatMap((c) => (isRecord(c) && isText(c.role) ? [c.role] : [])) : []
+  // 版本的 cast 合進來之後的每一個 role 都可以拿來 swap（M7-engine-I IM5）
+  const roleList = (list: readonly unknown[]): string[] => list.flatMap((c) => (isRecord(c) && isText(c.role) ? [c.role] : []))
+  const roles = [...new Set([...roleList(Array.isArray(e.cast) ? e.cast : []), ...(isRecord(e.versions) ? Object.keys(e.versions).flatMap((vid) => roleList(castForVersion(e as never, vid))) : [])])]
   p.push(...seamProblems(k, e as unknown as Record<string, unknown>, '', seamCtx(k, phase, state)))
   if (e.fallback !== undefined && !isText(e.fallback)) p.push('fallback 要是事件的 id')
   const shapes = [e.options !== undefined, e.stages !== undefined, e.versions !== undefined].filter(Boolean).length
@@ -553,9 +660,15 @@ export function eventBodyProblems(k: Cx, e: EventBodyFields, phase: BodyPhase, s
         p.push(`versions.${vid}：要是 { text, stages }`)
         continue
       }
-      if (!isText(v.text)) p.push(`versions.${vid}.text 要是這個版本開頭的一句話`)
-      if ((v.stages === undefined) === (v.options === undefined)) p.push(`versions.${vid}：要剛好寫 stages 或 options 其中一種`)
-      else if (v.stages !== undefined) {
+      // default 以外：text、段落都可以不寫（照 default 的）；寫了就要合格（M7-engine-I IM5）
+      const isBase = vid === 'default'
+      if (isBase ? !isText(v.text) : v.text !== undefined && !isText(v.text)) p.push(`versions.${vid}.text 要是這個版本開頭的一句話${isBase ? '' : '（不寫是用 default 的）'}`)
+      if (v.cast !== undefined) p.push(...versionCastProblems(e.cast, vid, v.cast))
+      if (v.requires !== undefined) p.push(...conditionProblems(k, v.requires, `versions.${vid}.requires`))
+      if (v.stages !== undefined && v.options !== undefined) p.push(`versions.${vid}：stages 與 options 只能寫一種`)
+      else if (v.stages === undefined && v.options === undefined) {
+        if (isBase) p.push(`versions.${vid}：要剛好寫 stages 或 options 其中一種`)
+      } else if (v.stages !== undefined) {
         if (!Array.isArray(v.stages) || v.stages.length === 0) p.push(`versions.${vid}.stages 要是一段一段的陣列`)
         else v.stages.forEach((s, i) => p.push(...stageProblems(k, s, `versions.${vid}.stages[${i}]`, phase, state, roles)))
       } else p.push(...optionListProblems(k, v.options, `versions.${vid}.options`, phase, state))

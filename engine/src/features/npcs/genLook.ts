@@ -10,8 +10,8 @@
 // 穿著（outfitLine）：照風格（職業 → 勢力 → 區的主場 → 預設）抽衣服、鞋、飾品各一個片語，加上職業或身分帶的東西；亂數是（種子、人、第幾週），每週換一套。
 
 import type { Rng } from '../../core'
-import type { BeastAttitude, BeastSchool, CyberRow, CyberRules, LookPart, LookRules } from './genRules'
-import { BEAST_SCHOOLS, LOOK_PARTS } from './genRules'
+import type { BeastAttitude, BeastSchool, BridgeLevel, CyberRow, CyberRules, LookContract, LookPart, LookRules } from './genRules'
+import { BEAST_SCHOOLS, BRIDGE_LEVELS, LOOK_PARTS } from './genRules'
 import type { GenEntry } from './model'
 
 /** 一件義體：[部位, 牌子 id, 等級]。 */
@@ -81,6 +81,8 @@ export interface LookText {
   parts: string[]
   beast: { school: BeastSchool; line: string; locked?: boolean } | null
   style?: string
+  /** 髮那一句（連同接在它後面的義體與獸耳）之後的位置：後頸的光紋插在這裡（M7-engine-I Q9）；沒有髮那一句是 undefined */
+  hairEnd?: number
 }
 
 /** 風格：職業（style_by_occupation）→ 勢力（style_by_faction）→ 區的主場（npc_gen.styles 抽一個）→ outfit.fallback_style。都不在 looks.styles 裡回 undefined。 */
@@ -165,6 +167,7 @@ export function drawLookText(rng: Rng, rules: LookRules, o: LookInput): LookText
   }
 
   const parts: string[] = []
+  let hairEnd: number | undefined
   for (const part of LOOK_PARTS) {
     const replaced = at.get(part)
     if (replaced) parts.push(...replaced)
@@ -179,10 +182,29 @@ export function drawLookText(rng: Rng, rules: LookRules, o: LookInput): LookText
       if (rules.beard.genders.includes(o.gender) && rules.beard.lines.length > 0 && rng.chance(rules.beard.chance)) parts.push(fillTemplate(rng.pick(rules.beard.lines), vars))
     }
     if (part === 'hair' && beastLines.ear) parts.push(beastLines.ear)
+    if (part === 'hair') hairEnd = parts.length
     if (part === 'hips' && beastLines.tail) parts.push(beastLines.tail)
   }
   const style = chooseStyle(rng, rules, o)
-  return { parts, beast, ...(style !== undefined ? { style } : {}) }
+  return { parts, beast, ...(style !== undefined ? { style } : {}), ...(hairEnd !== undefined ? { hairEnd } : {}) }
+}
+
+/**
+ * 後頸光紋的級別（M7-engine-I Q9／DN7；NPC_SYSTEM 13.11，總指揮暫定）：身分欄裡有 manage_status 的一律管理級；其餘照身分欄的第一個查 by_status 抽；
+ * 表上沒有那個身分、沒有身分回 null（不抽）。管理級再擲 cover_chance 看遮不遮。呼叫的人用外貌那一條亂數、在外貌的句子都抽完之後才抽（不改到前面的句子）。
+ */
+export function drawBridgeLevel(rng: Rng, rules: LookContract, statuses: readonly string[]): { level: BridgeLevel; covered: boolean } | null {
+  if (statuses.length === 0) return null
+  const w = statuses.some((s) => rules.manage_status.includes(s)) ? [0, 0, 0, 1] : rules.by_status[statuses[0]!]
+  if (!w || w.reduce((a, b) => a + b, 0) <= 0) return null
+  const [level] = rng.weighted(BRIDGE_LEVELS.map((l, i): [BridgeLevel, number] => [l, w[i] ?? 0]), (x) => x[1])
+  return { level, covered: level === 'manage' && rng.chance(rules.cover_chance) }
+}
+
+/** 光紋那一句（讀取級、沒有不寫；模板空的不寫）。 */
+export function bridgeMarkLine(rules: LookContract, level: BridgeLevel, covered: boolean, vars: Record<string, string>): string | undefined {
+  const t = level === 'limit' ? rules.lines.limit : level === 'manage' ? (covered ? rules.lines.covered : rules.lines.manage) : ''
+  return t !== '' ? fillTemplate(t, vars) : undefined
 }
 
 /** 一週的穿著（13.11 的風格）：衣服、鞋、飾品各抽一個，加上職業或身分帶的東西。沒有模板或風格不在表上回空字串。 */

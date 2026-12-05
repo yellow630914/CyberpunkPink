@@ -65,7 +65,7 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "傾向標籤",
-        "help": "掛在這個標籤上（tendency_tag 的 id），或軸的 id、common。",
+        "help": "掛在這個標籤上（tendency_tag 的 id），或軸的 id（relation、sense、body、costume）、common：寫軸或 common 的不要求人有任何標籤（場景裡也一樣；M7-small-1）。",
         "ref": "tendency_tag"
       }
     },
@@ -206,17 +206,19 @@
           "type": "object",
           "properties": {
             "my_load": {
-              "$ref": "#/$defs/die",
+              "$ref": "#/$defs/dice",
               "x-cpp": {
                 "label": "自己的感載",
-                "widget": "text"
+                "widget": "json",
+                "help": "一顆骰或骰的陣列（加起來）。"
               }
             },
             "their_load": {
-              "$ref": "#/$defs/die",
+              "$ref": "#/$defs/dice",
               "x-cpp": {
                 "label": "對方的感載",
-                "widget": "text"
+                "widget": "json",
+                "help": "一顆骰或骰的陣列（加起來）。"
               }
             },
             "fit": {
@@ -241,17 +243,19 @@
           "type": "object",
           "properties": {
             "my_load": {
-              "$ref": "#/$defs/die",
+              "$ref": "#/$defs/dice",
               "x-cpp": {
                 "label": "自己的感載",
-                "widget": "text"
+                "widget": "json",
+                "help": "一顆骰或骰的陣列（加起來）。"
               }
             },
             "their_load": {
-              "$ref": "#/$defs/die",
+              "$ref": "#/$defs/dice",
               "x-cpp": {
                 "label": "對方的感載",
-                "widget": "text"
+                "widget": "json",
+                "help": "一顆骰或骰的陣列（加起來）。"
               }
             },
             "fit": {
@@ -439,7 +443,7 @@
               "x-cpp": {
                 "label": "自己的感載",
                 "widget": "json",
-                "help": "一顆骰；主動與道具可以寫骰的陣列。"
+                "help": "一顆骰（2d6、-1d6、0）或骰的陣列（加起來：1d6＋1d3 寫成 [\"1d6\", \"1d3\"]）。"
               }
             },
             "their_load": {
@@ -447,7 +451,7 @@
               "x-cpp": {
                 "label": "對方的感載",
                 "widget": "json",
-                "help": "一顆骰；主動與道具可以寫骰的陣列。"
+                "help": "一顆骰（2d6、-1d6、0）或骰的陣列（加起來：1d6＋1d3 寫成 [\"1d6\", \"1d3\"]）。"
               }
             },
             "fit": {
@@ -551,17 +555,19 @@
           "type": "object",
           "properties": {
             "my_load": {
-              "$ref": "#/$defs/die",
+              "$ref": "#/$defs/dice",
               "x-cpp": {
                 "label": "自己的感載",
-                "widget": "text"
+                "widget": "json",
+                "help": "一顆骰或骰的陣列（加起來）。"
               }
             },
             "their_load": {
-              "$ref": "#/$defs/die",
+              "$ref": "#/$defs/dice",
               "x-cpp": {
                 "label": "對方的感載",
-                "widget": "text"
+                "widget": "json",
+                "help": "一顆骰或骰的陣列（加起來）。"
               }
             },
             "fit": {
@@ -651,10 +657,50 @@
           }
         },
         "double": {
-          "type": "boolean",
+          "oneOf": [
+            {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "同一個部位再接一條"
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "my_part": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "minItems": 1,
+                  "x-cpp": {
+                    "label": "第二條用的自己的部位",
+                    "help": "沒寫照 my_part；挑和第一條不同的那一個。"
+                  }
+                },
+                "their_part": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "minItems": 1,
+                  "x-cpp": {
+                    "label": "第二條接的對方的部位",
+                    "help": "沒寫照 their_part（by_target 是對方的任何部位）；挑和第一條不同的那一個。"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "x-cpp": {
+                "label": "一次對同一個人兩條連接"
+              }
+            }
+          ],
           "x-cpp": {
             "label": "再接一條",
-            "help": "同一個部位再接一條（觸手）；要有部位。",
+            "help": "true：同一個部位再接一條（觸手）。物件 { my_part?, their_part? }：一次對同一個人建立兩條連接，第二條用另一個自己的部位接對方另一個部位（兩邊都要；M7-small-1）。要有部位；物件不和 targets、as_part 一起寫。",
             "onlyWhen": [
               {
                 "use": "absent"
@@ -1919,6 +1965,57 @@
         "help": "DATA 3.1 的 scene：use 是用法（沒寫是連接）。連接寫部位、當下與連接的數值；被動寫共鳴的鍵加觸發、部位的加成；其他用法照各自的鍵（dev/adr/0050、dev/work/M7-night-skills.md）。"
       },
       "additionalProperties": false
+    },
+    "outside": {
+      "type": "object",
+      "properties": {
+        "cap": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "佔的社交容量",
+            "help": "1～6：裝進橋要佔的社交容量。"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "技能的種類",
+            "help": "同 ability 的 kind（passive、active、daily……）；沒寫是 passive。"
+          }
+        },
+        "text": {
+          "type": "string",
+          "x-cpp": {
+            "label": "延伸效果的說明"
+          }
+        },
+        "cells": {
+          "type": "number",
+          "x-cpp": {
+            "label": "份量（格）"
+          }
+        },
+        "domain_scale": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "領域強度",
+            "help": "只收下，強度不另外縮。"
+          }
+        }
+      },
+      "required": [
+        "cap"
+      ],
+      "x-cpp": {
+        "label": "延伸到別處",
+        "help": "少數技能有：裝進橋（佔社交容量）之後在別處生效的一份，寫法同技能（ability）的 use、meat、net、opinion、prep、daily、stats、ai；日常的「說悄悄話」寫 daily（on: scene_end、do、fit_min、fit_do；M7-DD7）。",
+        "widget": "json",
+        "lenient": "夜課的 validate 不查 outside：它在 ready 時由 abilities 的 checkAbilities（outsideProblems）照技能的寫法查（cap、kind、use、meat、net、prep、daily……）。"
+      }
     }
   },
   "required": [
@@ -2702,6 +2799,95 @@
         "their_part": "by_target",
         "on_use": {
           "their_load": "1d6"
+        }
+      }
+    },
+    {
+      "id": "ns_demo_both_ways",
+      "name": "兩邊都要示範",
+      "scene": {
+        "ap": 2,
+        "my_part": [
+          "front",
+          "addon",
+          "hand_l",
+          "hand_r",
+          "mouth"
+        ],
+        "their_part": [
+          "front"
+        ],
+        "double": {
+          "my_part": [
+            "front",
+            "addon",
+            "hand_l",
+            "hand_r",
+            "mouth"
+          ],
+          "their_part": [
+            "addon",
+            "back"
+          ]
+        },
+        "on_use": {
+          "my_load": "1d6",
+          "their_load": [
+            "2d6",
+            "1d6"
+          ],
+          "fit": 8,
+          "initiative": 10
+        },
+        "link": {
+          "their_load": [
+            "1d3"
+          ],
+          "fit": 1
+        },
+        "solo": "no"
+      },
+      "deep": {
+        "on_use": {
+          "their_load": [
+            "2d6",
+            "1d6",
+            "1d3"
+          ],
+          "fit": 11
+        }
+      }
+    },
+    {
+      "id": "ns_demo_outside",
+      "name": "延伸示範",
+      "branch": "common",
+      "tier": 2,
+      "tag": "common",
+      "outside": {
+        "cap": 1,
+        "kind": "daily",
+        "text": "場景結束後，下一次對那個人的調查或交涉比較順。",
+        "cells": 1,
+        "domain_scale": "weak",
+        "daily": {
+          "kind": "whisper",
+          "on": "scene_end",
+          "do": [
+            {
+              "kind": "condition",
+              "id": "cd_whisper",
+              "vs": "$with"
+            }
+          ],
+          "fit_min": 60,
+          "fit_do": [
+            {
+              "kind": "npc_news",
+              "npc": "$with",
+              "tell": true
+            }
+          ]
         }
       }
     }

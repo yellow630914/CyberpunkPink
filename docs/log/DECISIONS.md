@@ -1490,3 +1490,5 @@
 - 2026-12-05（文件代理）：DOC-EV5 停在 LURE_EVENTS 結尾：做完 ADULT_EVENTS 第七～十一節、IM7 七項、BP12（`wk_uso_s1_stage_gap`）、M7-engine-H 補充的寫法與 LURE_EVENTS 四節，逐列記在 [DOC-EV5](../../dev/work/DOC-EV5.md) 第 3 節；事件進包 515 → 693（轉換器貢獻 0，全部是改寫），LURE 137 件全部進包；DEFEAT_EVENTS 沒有動（0／64）；問題 BQ1～BQ19。
 - 2026-12-05（總指揮）：DOC-EV5 審定 BQ1～BQ19；契約段開 DOC-EV6；DEFEAT 等 engine-I 版本物件後開 DOC-EV7。
 - 2026-12-05（總指揮）：UI-BATTLE-TOKEN-2 審定：UT2-1 (b) 交 M7-small-1；開 DATA-1 資料單。
+- 2026-12-05（文件代理）：DOC-EV6 做完：EVENTS_CITY 契約段照 M7-engine-H 第 4 節改寫（逾期三件改 `overdue`、規矩三件改 `rule`、面板動作改 `ask_order`／`negotiate`，與引擎重複的處置拿掉；`ct:*` 換成 `contract_term`、`order_state`、`contract_relation`，換不到的留旗標），連帶 BN1 地圖與區加回、`ct_type_rescue`、BO7 兩個 `$faction`、BO8 `on_win`、BO1 雇主 44 件、BO10 扣憑證、勢力持約人不用 `$a`；96 處逐列記在 [DOC-EV6](../../dev/work/DOC-EV6.md) 第 3 節，事件進包 693 → 695（轉換器貢獻 0），check-pack 少 2 條錯誤；問題 BR1～BR12 待總指揮審定。
+- 2026-12-05（總指揮）：DOC-EV6 審定 BR1～BR12；BR3 (b) 交 engine-I，BR4c/BR5/BR11 與內容改動交 DOC-EV7。

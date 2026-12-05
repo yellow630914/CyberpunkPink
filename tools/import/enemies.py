@@ -693,6 +693,29 @@ def validate(r: dict) -> dict:
     return {'entries': final, 'src': src, 'rejected': rejected}
 
 
+# DATA-1：首領不受嘲諷牽著走。出處 ENEMIES 4.5「不受嘲諷牽著走」（建議，M7-DD7；AUDIT-dd2 AR7）：首領的標籤寫 immune:taunt；
+# 引擎的特徵（enemy_trait）才能把標籤加到單位上，所以做一筆特徵、每個 rank 是 boss 的敵人一定帶著（enemy.traits）。
+BOSS_TRAIT = {
+    'id': 'et_boss_no_taunt',
+    'name': '不受嘲諷',
+    'desc': '不受別人的嘲諷牽著走：敵我雙方的嘲諷狀態都不會逼他改打誰。',
+    'tags': ['immune:taunt'],
+}
+BOSS_TRAIT_SRC = {'doc': 'docs/systems/ENEMIES.md', 'section': '4.5 首領的規則 / 不受嘲諷牽著走（M7-DD7；AUDIT-dd2 AR7）；DATA-1', 'line': 0}
+
+
+def add_boss_trait(entries: list[dict]) -> int:
+    """每個 rank 是 boss 的敵人加 traits（不重複）；回傳加了幾個。"""
+    n = 0
+    for e in entries:
+        if e.get('rank') == 'boss':
+            tr = e.setdefault('traits', [])
+            if BOSS_TRAIT['id'] not in tr:
+                tr.append(BOSS_TRAIT['id'])
+                n += 1
+    return n
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='ENEMY_ROSTER → enemy')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
@@ -707,7 +730,15 @@ def main(argv=None) -> int:
     v = validate(r)
     os.makedirs(args.out, exist_ok=True)
     batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
+    before_boss = copy.deepcopy(raw_entries)   # 和引擎暫定資料逐欄比對用：那份沒有首領特徵（DATA-1 才加的）
+    n_boss = add_boss_trait(v['entries'])
+    trait_problems = schema.check_entry(schema.load_schema('enemy_trait'), BOSS_TRAIT)
+    if trait_problems:
+        print('enemy_trait 沒過欄位表：' + str(trait_problems))
+        return 1
     pack.write_kind(args.out, 'enemy', v['entries'], v['src'], batch)
+    pack.write_kind(args.out, 'enemy_trait', [BOSS_TRAIT], {BOSS_TRAIT['id']: BOSS_TRAIT_SRC}, {**batch, 'unresolved': 0})
+    print(f'enemy：首領 {n_boss} 筆加特徵 {BOSS_TRAIT["id"]}（immune:taunt）')
     with open(os.path.join(args.out, 'enemy.unresolved.json'), 'w', encoding='utf-8') as f:
         json.dump({'_batch': batch, 'net_ids': r['net_ids'], 'unresolved': r['unresolved'], 'skipped': r['skipped'], 'rejected': v['rejected']}, f, ensure_ascii=False, indent=2)
         f.write('\n')
@@ -719,7 +750,7 @@ def main(argv=None) -> int:
     if args.compare:
         with open(args.compare, encoding='utf-8') as f:
             ref = json.load(f)
-        rep = diff.compare_entries(raw_entries, ref)
+        rep = diff.compare_entries(before_boss, ref)
         print(diff.render(rep))
         code = 0 if rep['total_diffs'] == 0 else 1
     return code

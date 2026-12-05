@@ -445,6 +445,47 @@
             "label": "換了義體 5%",
             "help": "換了義體 5%：一項屬性 +1（最高 attr_max）"
           }
+        },
+        "chasers": {
+          "type": "object",
+          "properties": {
+            "injured": {
+              "type": "string",
+              "minLength": 1,
+              "x-cpp": {
+                "label": "勢力",
+                "help": "受傷時追他的勢力：rival（他勢力的對頭裡敵對值最高的）、none（不帶）或勢力的 id"
+              }
+            },
+            "arrested": {
+              "type": "string",
+              "minLength": 1,
+              "x-cpp": {
+                "label": "勢力",
+                "help": "被捕時追他的勢力"
+              }
+            },
+            "debt": {
+              "type": "string",
+              "minLength": 1,
+              "x-cpp": {
+                "label": "勢力",
+                "help": "欠債時追他的勢力（債主）"
+              }
+            },
+            "near_sink": {
+              "type": "string",
+              "minLength": 1,
+              "x-cpp": {
+                "label": "勢力",
+                "help": "溺感邊緣時追他的勢力"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "追他的勢力",
+            "help": "M7-engine-I GG-6：npc_life 觸發點的 where.chaser（事件寫 $chaser）。rival 是他勢力的對頭裡敵對值最高的那個，none 是不帶；暫定值。"
+          }
         }
       },
       "x-cpp": {

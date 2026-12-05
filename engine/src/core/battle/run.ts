@@ -615,7 +615,8 @@ export class BattleRun implements BattleView {
       attr: w.attr, skill: w.skill,
     }
     const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? (w.traits.includes('melee') ? '攻擊' : '射擊')} ${unitTag(target)}：`
-    const ids = { attacker: attacker.id, target: target.id, weapon: w.class }
+    // 被護衛改打時，命中、落空那一拍帶 guard（原本的目標；M7-small-1，UI-BATTLE-TOKEN-2 的 UT2-1 (b)）：介面不必照前後兩拍接起來
+    const ids = { attacker: attacker.id, target: target.id, weapon: w.class, ...(guarded ? { guard: guarded.id } : {}) }
     let result: AttackResult = { ...none, hit, crit, natural, total, evade: ev.total, raw: hit ? raw : 0, wound, ...(guarded ? { guard: { from: guarded.id, to: target.id } } : {}) }
     if (!hit) {
       const blocked = natural !== 1 && ev.cover > 0 && total >= ev.total - ev.cover
@@ -991,15 +992,16 @@ export class BattleRun implements BattleView {
   /**
    * 加感載（CORE_RULES 4.2 節）：受到的感載 = 原始值 ×（0.75 ＋ 敏感度 ÷ 200）；到達上限就過載。
    * exact：不乘敏感度（回灌、重創寫死的 +10）。回傳實際加了多少。
+   * status：這一下是哪個狀態造成的（load_dot 的 dose、狀態的 turn_start.load），那一拍的 data 帶 status（M7-small-1，GDD7-12 (b)）。
    */
-  addLoad(target: BattleUnit, raw: number, by?: BattleUnit, o: { exact?: boolean; label?: string } = {}): number {
+  addLoad(target: BattleUnit, raw: number, by?: BattleUnit, o: { exact?: boolean; label?: string; status?: string } = {}): number {
     if (!target.load || target.out) return 0
     const taken = o.exact ? raw : raw * (0.75 + target.sensitivity / 200) * Math.max(0, 1 + sum(this.mods('load_taken_pct', target, by)) / 100)
     const v = Math.max(0, Math.round(taken))
     if (!v) return 0
     target.load.now += v
     if (by) by.uses.threat = (by.uses.threat ?? 0) + v
-    this.say(`${unitTag(target)}${o.label ? `（${o.label}）` : ''}感載 +${v}。`, 'load', { target: target.id, amount: v, now: Math.min(target.load.now, target.load.max), ...(by ? { by: by.id } : {}) }, by)
+    this.say(`${unitTag(target)}${o.label ? `（${o.label}）` : ''}感載 +${v}。`, 'load', { target: target.id, amount: v, now: Math.min(target.load.now, target.load.max), ...(by ? { by: by.id } : {}), ...(o.status ? { status: o.status } : {}) }, by)
     if (target.load.now >= target.load.max) this.overload(target, by)
     return v
   }
@@ -1344,7 +1346,7 @@ export class BattleRun implements BattleView {
     for (let i = 0; i < stackMult(rule, st); i++) v += Math.max(0, Math.round(amount({ run: this, user: giver ?? holder, n, unit: holder }, dose.load)))
     if (v <= 0) return 0
     const label = dose.label ?? rule.name
-    return giver ? this.withActing(giver, dose.tags ?? [], () => this.addLoad(holder, v, giver, { label })) : this.addLoad(holder, v, undefined, { label })
+    return giver ? this.withActing(giver, dose.tags ?? [], () => this.addLoad(holder, v, giver, { label, status: st.id })) : this.addLoad(holder, v, undefined, { label, status: st.id })
   }
 
   /**

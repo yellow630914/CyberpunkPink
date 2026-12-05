@@ -55,6 +55,11 @@ export interface LifeRoll {
   sink: { min: number; chance: number; gain: Range; edge: number; max: number }
   /** 換了義體 5%：一項屬性 +1（最高 attr_max） */
   implant: { chance: number; attr_max: number }
+  /**
+   * 出事時追他的勢力（M7-engine-I GG-6；npc_life 觸發點的 where.chaser，事件寫 $chaser）：每一種事寫一個勢力的 id，
+   * 'rival' 是他勢力的對頭裡敵對值最高的那個（同分取先寫的；沒有勢力或沒有對頭就不帶），'none' 是不帶。暫定值（dev/adr/0056 第六節）
+   */
+  chasers: { injured: string; arrested: string; debt: string; near_sink: string }
 }
 
 export interface RosterRoll {
@@ -99,6 +104,7 @@ export const DEFAULT_LIFE_RULES: LifeRules = {
     debt: { chance: 0.06, poor_max: 1 },
     sink: { min: 40, chance: 0.15, gain: [3, 8], edge: 80, max: 100 },
     implant: { chance: 0.05, attr_max: 20 },
+    chasers: { injured: 'rival', arrested: 'rival', debt: 'eden', near_sink: 'suppress' },
   },
   roster: {
     chance: 0.25, season_flag: 'city_event:contract_season', season_mult: 2,

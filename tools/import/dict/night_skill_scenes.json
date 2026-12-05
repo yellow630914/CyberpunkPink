@@ -9,7 +9,8 @@
    "doc_line": "NIGHT_LESSONS.md 的行號（第 12 節表的「行」欄）；轉換時用名字對技能表，行號對不上的記進 unresolved",
    "wear_style": "變身的 wear_style：第 12 節寫 <風格>，驗收測試用的 `tg_magical` 不存在於任何設計書；改成 LEWD_SYSTEM 第 2 節風格表的 `magical_girl`（IMP-27，IN 回報）",
    "link_extras": "link_extras：AUD-S7 十一筆連接技能多的那一句（dev/work/M7-night-skills.md 第 12 節 AUD-S7 段）；連接本身（部位、數字、深）由轉換器讀技能表的部位、效果、深三欄。covers 是這一句對應的效果欄原文片段，沒被 covers 蓋到的句子記進 unresolved（residual）",
-   "link_covers": "link_covers：不是 AUD-S7、但效果欄有一句已經由資料裡的某個鍵表達的連接技能（纏身的「一次兩條連接」= `double: true`，LEWD 3.5 節第四小節）；不記 residual"
+   "link_covers": "link_covers：不是 AUD-S7、但效果欄有一句已經由資料裡的某個鍵表達的連接技能（纏身的「一次兩條連接」= `double: true`，LEWD 3.5 節第四小節）；不記 residual",
+   "outside": "DATA-1（GNS-1；M7-DD7 第 10 節「資料的寫法」、dev/work/M7-night-skills.md 第 12 節 AUD-S8 歸這張的一筆）：NIGHT_LESSONS「延伸」表「說悄悄話」一列（日常、社交容量 2）；outside 的 daily 原樣照 M7-DD7 第 10 節。cap 取 NIGHT_LESSONS 表的社交容量 2（M7-DD7 範例寫 1，DA2）。"
   }
  },
  "skills": [
@@ -902,5 +903,35 @@
   "纏身": [
    "一次建立兩條連接，這是「一個部位一條連接」的例外（LEWD 3.5 節第四小節）"
   ]
+ },
+ "outside": {
+  "說悄悄話": {
+   "id": "nt_whisper",
+   "doc_line": 91,
+   "outside": {
+    "cap": 2,
+    "kind": "daily",
+    "daily": {
+     "kind": "whisper",
+     "on": "scene_end",
+     "do": [
+      {
+       "kind": "condition",
+       "id": "cd_whisper",
+       "vs": "$with"
+      }
+     ],
+     "fit_min": 60,
+     "fit_do": [
+      {
+       "kind": "npc_news",
+       "npc": "$with",
+       "tell": true
+      }
+     ]
+    }
+   },
+   "src": "NIGHT_LESSONS「延伸」表「說悄悄話」（日常；一場成人場景結束後對同場的一個人問一件事：調查或交涉 +2；契合到合拍以上自動得到他一條近況；每場一次）；M7-DD7 第 10 節；M7-night-skills 第 12 節 AUD-S8（90）"
+  }
  }
 }

@@ -448,13 +448,19 @@ def convert(dice_array: bool = False) -> dict:
                 ds['while']['linked_fit'] = 4
                 e['deep'] = {'scene': ds}
             e['scene'] = scene
+            ox = d.get('outside', {}).get(nm)   # DATA-1：「延伸」表的日常（說悄悄話，GNS-1）接在同名技能上
+            if ox is not None:
+                if ox['id'] != sid:
+                    prob('id-mismatch', nm, f'dict.outside 的 id「{ox["id"]}」和技能表的 id 欄「{sid}」不一樣', True)
+                    continue
+                e['outside'] = copy.deepcopy(ox['outside'])
             sch = schema.check_entry(schema.load_schema('night_skill'), e)
             if sch:
                 for p in sch:
                     prob('schema', p['path'], p['msg'])
                 continue
             entries.append(e)
-            src[sid] = {'doc': f'{DOC}；{SPEC}', 'section': f'{section}；第 12 節 AUD-S3', 'line': r['line']}
+            src[sid] = {'doc': f'{DOC}；{SPEC}', 'section': f'{section}；第 12 節 AUD-S3' + (f'；{ox["src"]}' if ox is not None else ''), 'line': r['line']}
             continue
         # 連接（含借過一下：用法欄寫「主動」，第 12 節 AUD-S7 當連接）
         ex = extras.get(nm)

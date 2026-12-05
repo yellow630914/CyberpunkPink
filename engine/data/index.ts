@@ -605,6 +605,14 @@ export const SOURCES_M7_CONDITION: Record<string, string> = {
   'battle_status/weak_spot': 'EVENTS 2.4.1 節（知道弱點：下一場戰鬥的第一次攻擊命中 +2）；M7-engine-B',
 }
 
+/** DATA-1（dev/work/DATA-1.md）：護衛、嘲諷、潛行三個戰鬥狀態與曝光的接線。數字照欄位表（engine/data/schemas/battle_status.json）的示範，平衡另做。 */
+export const SOURCES_DATA1: Record<string, string> = {
+  'battle_status/bodyguard': 'COMBAT_SYSTEM 第 4 節「護衛、嘲諷、潛行」；DATA 第 2 節「M7-DD7 加的」；dev/adr/0055；欄位表示範原樣（until source_turn_start、charges 2）；AUDIT-dd2 DD7 格價「護衛一回合 2 格」',
+  'battle_status/taunting': 'COMBAT_SYSTEM 第 4 節；DATA 第 2 節；dev/adr/0055；欄位表示範原樣（opposite cloaked）；AUDIT-dd2 DD7 格價「嘲諷一回合 2 格」',
+  'battle_status/cloaked': 'COMBAT_SYSTEM 第 4 節；DATA 第 2 節；dev/adr/0055；欄位表示範原樣（breaks_on attack、group:item）；AUDIT-dd2 DD7 格價「潛行一回合 3 格」；M7-DD7「之後要接的」',
+  'ability/sk_streamer_expose': 'SKILL_TREES 主播「曝光」：「隱形的敵人被標記之後，也可以被選為目標」→ net.do 在 focused 之前多一筆 unstatus cloaked（DATA-1 DA1）',
+}
+
 export const PROVISIONAL_M7_TS: Record<string, string[]> = {
   bodywork_rule: ['surgery.requires_tags 的 tendency:性別流動（標籤 id 這張定）'],
   event_scope: ['bodywork（body_change 0.5、bodywork_day 0.3；repeat_days 1、daily_cap 2、lost drop）'],

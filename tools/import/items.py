@@ -708,6 +708,56 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
 ITEM_CATEGORY_BY_SEC = {'4.2': 'drug', '5.1': 'ammo', '5.2': 'consumable', '5.3': 'cargo', '6': 'tool', '7.1': 'clothing', '7.2': 'accessory', '7.3': 'toy'}
 
 
+def load_tendency_names() -> dict:
+    """傾向標籤的中文名 → id（dict/tendency_tags.json；ITEMS 7.3「標籤」欄的詞照它換成 tg_ id）。"""
+    with open(os.path.join(HERE, 'dict', 'tendency_tags.json'), encoding='utf-8') as f:
+        return {e['name']: e['id'] for e in json.load(f)['entries']}
+
+
+TENDENCY_NAMES = load_tendency_names()
+
+# DATA-1（BP6；DOC-EV4）：物品標籤，讓條件 `wearing { tag }` 查得到（引擎讀飾品的 item.tags；gear/wearing.ts）。出處都在 ITEMS：
+#   collar        7.2 節「項圈：頸格戴著任何一件寫了『算項圈』的飾品」＋7.3 節二的「算項圈」＝效果欄有「算項圈」的 9 件
+#   remote        7.3 節規則 3「寫了『可以遙控』的道具」＝用法欄有「可以遙控」的
+#   bondage_gear  7.3 節一「全部算束具，滿足『綁縛』」的 12 件；7.2 的同步環（「算束具」）；7.1 的千代結龜甲縛（「滿足 7.2 節『綁縛』要的束具」）
+#   chastity      7.3 節八「貞操」那一組
+#   tg_*／風格 id  7.3 節各表的「標籤」欄（傾向標籤的中文名換成 tg_ id；扮相道具的風格名換成 LEWD_SYSTEM 第 2 節的風格 id）
+# `restraint` 是引擎戰鬥的「束帶、鎖橋器」（combat/tactics.ts），這裡不用，免得繩子也被當成戰鬥的束帶（DA6）。
+TAG_COLLAR, TAG_REMOTE, TAG_BONDAGE, TAG_CHASTITY = 'collar', 'remote', 'bondage_gear', 'chastity'
+TAG_SKIP_WORDS = ('共通',)   # 7.3 規則 9：「共通」不掛標籤
+
+
+def item_tags(c: Ctx, row: Row, cat: str | None, sid: str, effect: str) -> list[str]:
+    out: list[str] = []
+
+    def put(t: str) -> None:
+        if t not in out:
+            out.append(t)
+
+    use = txt(row.get('用法')) if row.get('用法') else ''
+    h4 = row.h4.text if row.h4 else ''
+    if '算項圈' in effect:
+        put(TAG_COLLAR)
+    if '可以遙控' in use or '可以遙控' in effect:
+        put(TAG_REMOTE)
+    if '算束具' in effect or '滿足 7.2 節「綁縛」要的束具' in effect or (cat == 'toy' and re.match(r'^一、束具', h4)):
+        put(TAG_BONDAGE)
+    if cat == 'toy' and re.match(r'^八、貞操', h4):
+        put(TAG_CHASTITY)
+    if cat == 'toy' and row.get('標籤'):
+        for w in re.split(r'[、，]', txt(row.get('標籤'))):
+            w = re.sub(r'〔[^〕]*〕', '', w).strip()   # 〔對象非自願〕〔契約支配〕〔NTR〕是記號，不是標籤（7.3 規則 9）
+            if not w or w in TAG_SKIP_WORDS:
+                continue
+            if w in TENDENCY_NAMES:
+                put(TENDENCY_NAMES[w])
+            elif w in STYLE:
+                put(STYLE[w][0])
+            else:
+                c.u('item', sid, 'dict-miss', row.line, w, '標籤欄的詞不在傾向標籤（dict/tendency_tags.json）也不在風格表（LEWD_SYSTEM 第 2 節）裡，沒有掛這個標籤')
+    return out
+
+
 def do_item(c: Ctx, row: Row) -> None:
     sid = id_of(row.get('id'))
     sec = sec_no(row.h3) if row.h3 and sec_no(row.h2) == '7' else sec_no(row.h2) if sec_no(row.h2) == '6' else sec_no(row.h3)
@@ -738,6 +788,10 @@ def do_item(c: Ctx, row: Row) -> None:
             e['size'] = sz
         if brand:
             e['brand_doc'] = brand
+        if cat in ('toy', 'accessory', 'clothing'):
+            tg = item_tags(c, row, cat, ids[i], effect)
+            if tg:
+                e['tags'] = tg
         for k in ('牌子', '份量', '持續', '副作用', '標籤', '用法', '夜課', '風格', '剪裁', '曝露度', '外觀', '成人向', '貿易類別', '掃得到', '便宜／好賣', '能用在', '組法（設計圖＋零件）', '小屬性'):
             if row.get(k):
                 e['_raw'][k] = txt(row.get(k))

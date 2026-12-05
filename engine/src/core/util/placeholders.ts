@@ -5,12 +5,13 @@
 //   整個字串剛好是 $鍵                      → 換成那個 id（'$a' → 'npc_mugi'）
 //   結尾是 _$鍵（前面不含空白與 $）          → 結尾換成 _<id>（'ntr_kuga_accept_$a' → 'ntr_kuga_accept_npc_mugi'）：旗標名、計數器名「每個人一份」
 // 物件的鍵只認結尾的寫法（later 的 flags: { ntr_kuga_guilt_$a: false }）。句子裡夾著的 $（「$500」「$a 笑了」）都不算，留給呼叫的人（feed 換名字）。
+// 鍵可以帶一個屬性（M7-engine-I BP8；dev/adr/0056 第五節）：'$a.faction' 的鍵是 'a.faction'，呼叫的人在 ids 裡放 'a.faction' 才換得到（導演問掛點 director.role）。
 // 導演（director）與 NPC 的日子（npcs）共用這一份，免得兩邊各寫一套。
 
 import { isRecord } from './sanitize'
 
-/** 代號的鍵：小寫英文開頭，小寫英數與底線。 */
-const KEY = '[a-z][a-z0-9_]*'
+/** 代號的鍵：小寫英文開頭，小寫英數與底線；可以接一個「.屬性」（同樣的寫法；$a.faction）。 */
+const KEY = '[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)?'
 const WHOLE = new RegExp(`^\\$(${KEY})$`)
 const SUFFIX = new RegExp(`^([^\\s$]+_)\\$(${KEY})$`)
 

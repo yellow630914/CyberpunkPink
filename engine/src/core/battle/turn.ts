@@ -115,7 +115,7 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
     if (t) {
       const mult = stackMult(rule, s)
       if (t.ap) u.ap.now = Math.max(0, Math.min(u.ap.max, u.ap.now + t.ap * mult))
-      if (t.load) run.addLoad(u, t.load * mult, undefined, { exact: true, label: rule.name })
+      if (t.load) run.addLoad(u, t.load * mult, undefined, { exact: true, label: rule.name, status: s.id })
       const hp = (t.hp ?? 0) * mult - (t.hpDice ? run.d6(t.hpDice * mult) : 0)
       if (hp < 0 && u.hp && !u.out) {
         u.hp.now = Math.max(0, u.hp.now + hp)

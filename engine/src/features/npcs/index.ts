@@ -42,7 +42,7 @@ import { answerSubject } from './subject'
 import { installDesc } from './desc'
 import { installDescribe } from './describe'
 import { installRel } from './rel'
-import { ceilOf, installTemplates, templateProblems } from './templates'
+import { ceilOf, gateWaiting, installTemplates, lineWaiting, templateProblems } from './templates'
 import {
   AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, TEMP_FLAG,
   affinityStage, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, ruleProblems, stageIndex, STAGES,
@@ -52,16 +52,16 @@ export { FIGURES, figureWeights, genEntryOf, genId, generateNpc, genderWeights, 
 // NPC-GEN-1：取名、義體與外貌的句子（dev/adr/0053）
 export { bucketsOf, drawCall, drawName, drawNick, nickEligible, pickGiven } from './genName'
 export type { DrawnName } from './genName'
-export { attitudeOf, chooseStyle, drawBeast, drawCyberware, drawLookText, fillTemplate, outfitLine, resolveBrand } from './genLook'
+export { attitudeOf, bridgeMarkLine, chooseStyle, drawBeast, drawBridgeLevel, drawCyberware, drawLookText, fillTemplate, outfitLine, resolveBrand } from './genLook'
 export type { CyberPiece, LookInput, LookText } from './genLook'
-export { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, LOOK_PARTS, NAME_BUCKETS, NPC_TEXT_TABLES, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
-export type { BeastAttitude, BeastSchool, CyberRow, CyberRules, CyberView, LookBeast, LookCyber, LookOutfit, LookPart, LookRules, NameBucket, NameRules, NickRules, StyleSet } from './genRules'
+export { BEAST_ATTITUDES, BEAST_SCHOOLS, BRIDGE_LEVELS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, LOOK_PARTS, NAME_BUCKETS, NPC_TEXT_TABLES, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
+export type { BeastAttitude, BeastSchool, BridgeLevel, CyberRow, CyberRules, CyberView, LookBeast, LookContract, LookCyber, LookOutfit, LookPart, LookRules, NameBucket, NameRules, NickRules, StyleSet } from './genRules'
 export { DESC_TEXT_MAX, descState, isFixed, npcDescOf } from './desc'
 export { NPC_DESC_KIND, describeNpc } from './describe'
 export type { DescView } from './desc'
 export { DEFAULT_REL_TAGS, REL_TAG_KIND, confirmRel, dismissRel, isLover, relPending, relTagOf, relTags, setRel, setRelBlock } from './rel'
 export type { RelTag } from './rel'
-export { AFFINITY_MAX, BUILTIN_TEMPLATES, RELATION_EVENT, TEMPLATE_KIND, ceilOf, gateView, gateWaiting, gatesOf, hintText, templateById, unmetGate } from './templates'
+export { AFFINITY_MAX, BUILTIN_TEMPLATES, RELATION_EVENT, TEMPLATE_KIND, ceilOf, gateView, gateWaiting, gatesOf, hintText, lineWaiting, templateById, unmetGate } from './templates'
 export type { Gate, GateView, Need, Template } from './templates'
 export { TOPIC_KIND, topicsOf } from './topics'
 export type { Topic } from './topics'
@@ -421,11 +421,19 @@ const castOf = (k: Kernel, state: GameState, id: string): { actor: string; chang
 }
 
 function castKnown(k: Kernel, state: GameState, event: string, role: string, spec: Record<string, unknown>): { actor: string; changes?: Change[] } | undefined {
+  const ok = knownPool(k, state, Object.keys(readNpcs(state).rel).sort(), spec)
+  if (ok.length === 0) return undefined
+  const id = new Rng(hash32(state.rng.seed, 'npcs/cast', event, role, state.time.day)).pick(ok)
+  return castOf(k, state, id)
+}
+
+/** known 的篩選（種類、區、勢力、親密度的階段、每個候選人各測一次的 requires）：照給的順序留下過得了的。 */
+function knownPool(k: Kernel, state: GameState, ids: readonly string[], spec: Record<string, unknown>): string[] {
   const minStage = spec.stage === undefined ? 0 : (stageIndex(spec.stage) ?? 0)
   const kinds = spec.kind === undefined ? null : (Array.isArray(spec.kind) ? spec.kind : [spec.kind])
   const requires = spec.requires === undefined ? [] : (Array.isArray(spec.requires) ? spec.requires : [spec.requires])
   const ok: string[] = []
-  for (const id of Object.keys(readNpcs(state).rel).sort()) {
+  for (const id of ids) {
     const n = npcOf(k, state, id)
     if (!n || id === state.pc) continue
     if (kinds && !kinds.includes(n.kind)) continue
@@ -437,9 +445,64 @@ function castKnown(k: Kernel, state: GameState, event: string, role: string, spe
     if (!requires.every((c) => isRecord(c) && k.conditions.test(c as Condition, ctx))) continue
     ok.push(id)
   }
-  if (ok.length === 0) return undefined
-  const id = new Rng(hash32(state.rng.seed, 'npcs/cast', event, role, state.time.day)).pick(ok)
-  return castOf(k, state, id)
+  return ok
+}
+
+/** 傾向標籤的狀態排名（M7-engine-I BQ16）：深 3、有 2、心底 1、沒有 0；條件 tendency_tag 沒有人註冊時都是 0。 */
+const TAG_RANK: ReadonlyArray<[string, number]> = [['deep', 3], ['has', 2], ['latent', 1]]
+function tagRank(k: Kernel, state: GameState, tag: string): number {
+  if (!state.pc || !k.conditions.kinds().includes('tendency_tag')) return 0
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc }
+  for (const [st, rank] of TAG_RANK) if (k.conditions.test({ kind: 'tendency_tag', tag, state: st } as Condition, ctx)) return rank
+  return 0
+}
+
+/**
+ * pick.top_tag 的候選（M7-engine-I BQ16；dev/adr/0056 第二節）：每一位流竄 AI（內容 rogue_ai，id 是 ai_<產品>；它的 NPC 是 npc_<產品>，DATA 1.1 節）
+ * 對應的傾向標籤在那條軸上（rogue_ai.axis，沒寫看 tendency_tag.axis），內容篩選沒關掉牠（rogue_ai.filter），主角那個標籤的狀態最高的那幾位。
+ * 一個都沒有（主角那條軸上沒有任何標籤）回空的。
+ */
+function topTagPool(k: Kernel, state: GameState, axis: string): string[] {
+  if (!k.content.hasKind('rogue_ai')) return []
+  let best = 0
+  let out: string[] = []
+  for (const ai of k.content.list<{ id: string; tag?: unknown; axis?: unknown; filter?: unknown }>('rogue_ai')) {
+    if (!ai.id.startsWith('ai_') || typeof ai.tag !== 'string') continue
+    const tagAxis = typeof ai.axis === 'string' ? ai.axis : (k.content.hasKind('tendency_tag') ? k.content.get<{ id: string; axis?: unknown }>('tendency_tag', ai.tag)?.axis : undefined)
+    if (tagAxis !== axis) continue
+    if (typeof ai.filter === 'string' && state.rules.contentOff.includes(ai.filter)) continue
+    const npc = `npc_${ai.id.slice(3)}`
+    if (!npcOf(k, state, npc) || npc === state.pc) continue
+    const rank = tagRank(k, state, ai.tag)
+    if (rank === 0 || rank < best) continue
+    if (rank > best) { best = rank; out = [] }
+    out.push(npc)
+  }
+  return out.sort()
+}
+
+/**
+ * cast 的 pick（M7-engine-I IM4／GG-9／BQ16；dev/adr/0056 第二節）：照規則挑一位。
+ * 候選：寫了 top_tag 是那條軸上主角狀態最高的標籤對應的流竄 AI（不必認識）；其餘是主角認識的人。和 known 一起寫的，known 的篩選照算。
+ * roster（名冊上，條件 in_roster）、gate_waiting（停在要關係事件的門檻）、relation_step（停在關係線的下一步；寫數字只收那一步）都要成立。
+ * 剩好幾位時照種子抽一位（同一件事、同一個代號、同一天抽到同一位；top_tag 同分也是這樣抽）；一位都沒有用 otherwise（查得到的固定 NPC），再沒有就不答（導演用臨時角色）。
+ */
+function castPick(k: Kernel, state: GameState, event: string, role: string, pick: Record<string, unknown>, known: Record<string, unknown>): { actor: string; changes?: Change[] } | undefined {
+  const base = typeof pick.top_tag === 'string' ? topTagPool(k, state, pick.top_tag) : Object.keys(readNpcs(state).rel).sort()
+  const ctxOf = (id: string) => ({ state, stats: k.stats, timeRules: k.timeRules, actor: id })
+  const rosterOn = k.conditions.kinds().includes('in_roster')
+  const ok = knownPool(k, state, base, known).filter((id) => {
+    if (pick.roster === true && !(rosterOn && k.conditions.test({ kind: 'in_roster', who: id } as Condition, ctxOf(id)))) return false
+    if (pick.gate_waiting === true && !gateWaiting(k, state, id)) return false
+    if (pick.relation_step !== undefined) {
+      const step = lineWaiting(k, state, id)
+      if (step === null || (typeof pick.relation_step === 'number' && step !== pick.relation_step)) return false
+    }
+    return true
+  })
+  if (ok.length > 0) return castOf(k, state, new Rng(hash32(state.rng.seed, 'npcs/cast', event, role, state.time.day)).pick(ok))
+  const other = typeof pick.otherwise === 'string' ? pick.otherwise : undefined
+  return other !== undefined && other !== state.pc && npcOf(k, state, other) ? castOf(k, state, other) : undefined
 }
 
 /**
@@ -645,8 +708,15 @@ export const npcsFeature: Feature = {
     k.hooks.on('image.subject', OWNER, ({ state, subject }) => answerSubject(k, state, subject))
     k.hooks.on('director.cast', OWNER, ({ state, event, role, spec }) => {
       if (typeof spec.npc === 'string') return npcOf(k, state, spec.npc) && spec.npc !== state.pc ? castOf(k, state, spec.npc) : undefined
+      // 挑人的規則（M7-engine-I；和 known 一起寫的 known 的篩選照算）
+      if (isRecord(spec.pick)) return castPick(k, state, event, role, spec.pick, isRecord(spec.known) ? spec.known : {})
       if (isRecord(spec.known)) return castKnown(k, state, event, role, spec.known)
       if (isRecord(spec.gen)) return castGen(k, state, event, role, spec.gen)
+    })
+    // ---- 登場角色的屬性（M7-engine-I BP8；掛點由 director 宣告）：事件的 $a.faction 是他的勢力（固定與生成的都照 npcOf）；不是 NPC、沒有勢力不答 ----
+    k.hooks.on('director.role', OWNER, ({ state, actor }) => {
+      const f = npcOf(k, state, actor)?.faction
+      return isText(f) ? { faction: f } : undefined
     })
     // ---- 契約的個人持約人是哪個勢力（M7-engine-I GH-2；掛點由 contract 宣告）：固定與生成的人都照 npcOf 的 faction；沒有勢力不答 ----
     k.hooks.on('contract.npc_faction', OWNER, ({ state, npc }) => {

@@ -111,7 +111,8 @@ describe('2536 護衛：單點攻擊改打替他挨打的人', () => {
     expect(r.hit).toBe(true)
     expect(f1.hp!.now).toBe(hp1)
     expect(f2.hp!.now).toBeLessThan(hp2)
-    const beat = run.beats.find((b) => b.data?.guard)!
+    // M7-small-1 UT2-1 之後命中、落空那一拍也帶 data.guard（原本的目標），這裡找護衛那一拍（tag status）
+    const beat = run.beats.find((b) => b.tag === 'status' && b.data?.guard)!
     expect(beat).toMatchObject({ tag: 'status', data: { target: 'f1', status: 'tst_guard', guard: 'f2', attacker: 'a1' } })
     expect(beat.text).toContain('擋在')
     expect(beat.data).not.toHaveProperty('charges')
@@ -126,11 +127,11 @@ describe('2536 護衛：單點攻擊改打替他挨打的人', () => {
     const [f1, f2] = [a.foe(1), a.foe(2)]
     run.applyStatus(f1, 'tst_guard2', { by: f2 })
     expect(run.attack(a.ally(1), f1, { natural: 1 }).guard).toEqual({ from: 'f1', to: 'f2' })
-    expect(run.beats.filter((b) => b.data?.guard).at(-1)).toMatchObject({ data: { charges: 1 } })
-    expect(run.beats.filter((b) => b.data?.guard).at(-1)!.text).toContain('還能再擋 1 次')
+    expect(run.beats.filter((b) => b.tag === 'status' && b.data?.guard).at(-1)).toMatchObject({ data: { charges: 1 } })
+    expect(run.beats.filter((b) => b.tag === 'status' && b.data?.guard).at(-1)!.text).toContain('還能再擋 1 次')
     expect(st(f1, 'tst_guard2')).toMatchObject({ used: 1 })
     expect(run.attack(a.ally(1), f1, { natural: 1 }).guard).toEqual({ from: 'f1', to: 'f2' })
-    expect(run.beats.filter((b) => b.data?.guard).at(-1)).toMatchObject({ data: { charges: 0 } })
+    expect(run.beats.filter((b) => b.tag === 'status' && b.data?.guard).at(-1)).toMatchObject({ data: { charges: 0 } })
     expect(st(f1, 'tst_guard2')).toBeUndefined()
     expect(run.attack(a.ally(1), f1, { natural: 1 }).guard).toBeUndefined()
   })
@@ -467,7 +468,8 @@ describe('2546 UT1：回合開始的發作拍帶 data.turnStart', () => {
     const beats = run.beats.slice(from)
     const fired = beats.filter((b) => b.tag !== 'turn')
     expect(fired.map((b) => b.tag)).toEqual(['damage', 'damage', 'load'])
-    expect(fired.map((b) => b.data?.status)).toEqual(['bleeding', 'burning', undefined])
+    // M7-small-1 GDD7-12 (b)：load_dot 的劑量拍也帶 data.status
+    expect(fired.map((b) => b.data?.status)).toEqual(['bleeding', 'burning', LOAD_DOT])
     for (const b of fired) expect(b.data, b.text).toMatchObject({ turnStart: true })
     expect(beats.find((b) => b.tag === 'turn')!.data).not.toHaveProperty('turnStart')
     expect(run.beats.slice(0, from).some((b) => b.data?.turnStart)).toBe(false)

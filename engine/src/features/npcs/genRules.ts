@@ -186,6 +186,22 @@ export interface LookOutfit {
   fallback_style: string
 }
 
+/** 身上最高的橋權級別（LEWD_SYSTEM 7.1：沒有、讀取、限制、管理；NPC_SYSTEM 13.11）。 */
+export const BRIDGE_LEVELS = ['none', 'read', 'limit', 'manage'] as const
+export type BridgeLevel = (typeof BRIDGE_LEVELS)[number]
+
+/** 後頸的光紋（M7-engine-I Q9／DN7；NPC_SYSTEM 13.11「光紋的級別怎麼抽」，總指揮暫定）。 */
+export interface LookContract {
+  /** 身分欄裡有這幾個之一：一律管理級 */
+  manage_status: string[]
+  /** 身分（身分欄的第一個）→ [沒有, 讀取, 限制, 管理] 的權重；表上沒有的身分不抽 */
+  by_status: Record<string, [number, number, number, number]>
+  /** 管理級遮住的機率（寫貼布那一句） */
+  cover_chance: number
+  /** 句子：limit 限制級、manage 管理級、covered 遮住的管理級（{他}）；讀取級不寫 */
+  lines: { limit: string; manage: string; covered: string }
+}
+
 export interface LookRules {
   /** 部位 → 身材帶 → 句子（胸那一項開頭是〔乳〕或〔平〕） */
   parts: Partial<Record<LookPart, Partial<Record<string, string[]>>>>
@@ -208,6 +224,7 @@ export interface LookRules {
   /** [職業含這幾段字, 風格]，由上而下第一個對上的，先於勢力 */
   style_by_occupation: Array<[string[], string]>
   outfit: LookOutfit
+  contract: LookContract
 }
 
 /** 內建預設：數字與結構，文字表空的（不生成句子）。 */
@@ -229,6 +246,15 @@ export const DEFAULT_LOOK_RULES: LookRules = {
   style_by_faction: {},
   style_by_occupation: [],
   outfit: { template: '', carry: '', carry_by_occupation: [], fallback_style: '' },
+  contract: {
+    manage_status: ['契約人'],
+    by_status: {
+      契約人: [0, 0, 0, 100], 社員: [0, 80, 20, 0], 社員的眷屬: [0, 80, 20, 0], 派遣: [10, 60, 30, 0], 市民: [20, 60, 20, 0], 市民的服務業: [20, 60, 20, 0],
+      自己做的: [40, 45, 15, 0], 無籍: [60, 25, 15, 0], 無籍的零工: [60, 25, 15, 0],
+    },
+    cover_chance: 0.25,
+    lines: { limit: '', manage: '', covered: '' },
+  },
 }
 
 /**
@@ -241,7 +267,7 @@ export const NPC_TEXT_TABLES: readonly string[] = [
   'looks.cyber.template', 'looks.cyber.used', 'looks.cyber.names', 'looks.cyber.brands', 'looks.cyber.views',
   'looks.beast.lines', 'looks.beast.ear', 'looks.beast.ear_locked', 'looks.beast.locked_note', 'looks.beast.locked_districts', 'looks.beast.tail',
   'looks.beast.mech', 'looks.beast.mech_tail', 'looks.beast.bio', 'looks.beast.bio_tail', 'looks.beast.colors', 'looks.beast.furs',
-  'looks.styles', 'looks.style_by_faction', 'looks.style_by_occupation', 'looks.outfit',
+  'looks.styles', 'looks.style_by_faction', 'looks.style_by_occupation', 'looks.outfit', 'looks.contract.lines',
 ]
 
 // ---- 格式 ----
@@ -303,7 +329,7 @@ const isTextMap = (v: unknown): boolean => isRecord(v) && Object.values(v).every
 
 export function lookRuleProblems(v: unknown): string[] {
   if (!isRecord(v)) return ['looks 要是物件']
-  const p = keysOnly(v, 'looks', ['parts', 'pronoun', 'height', 'flat', 'implant', 'marks', 'age', 'beard', 'cyber', 'beast', 'styles', 'style_by_faction', 'style_by_occupation', 'outfit'])
+  const p = keysOnly(v, 'looks', ['parts', 'pronoun', 'height', 'flat', 'implant', 'marks', 'age', 'beard', 'cyber', 'beast', 'styles', 'style_by_faction', 'style_by_occupation', 'outfit', 'contract'])
   if (v.parts !== undefined) {
     if (!isRecord(v.parts)) p.push('looks.parts 要是 { 部位: { 身材帶: [句子] } }')
     else for (const [part, byFig] of Object.entries(v.parts)) {
@@ -367,6 +393,24 @@ export function lookRuleProblems(v: unknown): string[] {
       p.push(...keysOnly(o, 'looks.outfit', ['template', 'carry', 'carry_by_occupation', 'fallback_style']))
       for (const f of ['template', 'carry', 'fallback_style']) if (o[f] !== undefined && typeof o[f] !== 'string') p.push(`looks.outfit.${f} 要是字串`)
       if (o.carry_by_occupation !== undefined && !isPairList(o.carry_by_occupation)) p.push('looks.outfit.carry_by_occupation 要是 [[職業裡的字], 東西] 的陣列')
+    }
+  }
+  if (v.contract !== undefined) {
+    const c = v.contract
+    if (!isRecord(c)) p.push('looks.contract 要是物件')
+    else {
+      p.push(...keysOnly(c, 'looks.contract', ['manage_status', 'by_status', 'cover_chance', 'lines']))
+      if (c.manage_status !== undefined && !isTexts(c.manage_status)) p.push('looks.contract.manage_status 要是身分的陣列')
+      if (c.by_status !== undefined && !(isRecord(c.by_status) && Object.values(c.by_status).every((w) => Array.isArray(w) && w.length === BRIDGE_LEVELS.length && w.every((x) => isNum(x) && x >= 0))))
+        p.push(`looks.contract.by_status 要是 { 身分: [${BRIDGE_LEVELS.join('、')}] 的權重 }`)
+      if (c.cover_chance !== undefined && !isChance(c.cover_chance)) p.push('looks.contract.cover_chance 要是 0～1 的數字')
+      if (c.lines !== undefined) {
+        if (!isRecord(c.lines)) p.push('looks.contract.lines 要是 { limit, manage, covered }')
+        else {
+          p.push(...keysOnly(c.lines, 'looks.contract.lines', ['limit', 'manage', 'covered']))
+          for (const f of ['limit', 'manage', 'covered']) if (c.lines[f] !== undefined && typeof c.lines[f] !== 'string') p.push(`looks.contract.lines.${f} 要是字串`)
+        }
+      }
     }
   }
   return p

@@ -13,7 +13,11 @@
 //   活動  event（order 30；放行 commit:event.、chain:free_action；別的功能要在事件開著時照常做的事用 k.activity.allow('event', 前綴, 自己的 id) 加進來）
 //   內容  事件的內文檢查（addEventBodyCheck；body.ts）：效果的種類要有人註冊、指示只能是 fight、chain、start、move（site／area／net，沒有 block）、inherit 指得到、版本至少有 default、chain 只連一層
 //   掛點  director.cast（這個功能宣告）：開的時候對每個 cast 問一次，npcs 之類的功能回答是誰；沒有人答的用一個只有名字的臨時角色（ext.event_temp: true）
-//   版本  沒給 setup.version 時照主角的性別抽（核心 pickVersion；登場角色的性別全被篩選關掉的版本不抽），版本先定再問 director.cast（M7-engine-A 第 2 節；cast.ts）
+//   版本  沒給 setup.version 時照主角的性別抽（核心 pickVersion；登場角色的性別全被篩選關掉的版本、版本物件的 requires 不成立的版本不抽），版本先定再問 director.cast
+//         （M7-engine-A 第 2 節；cast.ts）。版本物件寫的 cast 照 role 合併（M7-engine-I IM5；dev/adr/0056 第一節）
+//   chain 帶出來的下一件（M7-engine-I BP3、BP13；dev/adr/0056 第三、四節）：同名的登場角色沿用（setup.cast；那一位寫 carry: false 的照自己的寫法重抽）、
+//         版本盡量照前一件（setup.prefer_version）；下一件的 requires 先照選了之後的狀態驗、內容篩選開不了也先看，不成立就不開，寫一句原因（timeline 的 event.chain_skip）
+//   屬性代號 $a.faction（M7-engine-I BP8；roles.ts）：換代號的表多問掛點 director.role
 //   狀態  state.ext.director.open（OpenEvent）：和導演的狀態在同一個 ext 鍵，導演改寫自己的部分時原樣帶著（flow.ts 的 takeOpen）
 // 報告：event.open、event.choose、event.close（kind 都是 event）；activity.end 的 result：{ event, option, degree?, flags, stage, version }。
 //
@@ -27,8 +31,10 @@ import {
 } from '../../core'
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
-import { castSpecFor, openVersions } from './cast'
+import { castForVersion, castSpecFor } from './cast'
 import type { EventEntry, ScopeEntry } from './model'
+import { requiresOk, versionsOpen } from './model'
+import { withRoleAttrs } from './roles'
 import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import { readTokens, settleTokens, tokenNames } from './tokens'
@@ -105,6 +111,7 @@ export interface OpenEvent {
   chained?: boolean
   /**
    * 觸發點帶來的代號（setup.tokens；導演放行時給的是觸發點 where 的字串值，例：{ faction: 'starbelle' }；M6-data-seams，見 tokens.ts）。
+   * （chain 帶出來的下一件另外帶 setup.cast：前一件的登場角色，開的時候同名的沿用；不存進 open。）
    * 效果與指示裡的 $faction 這類代號在結算時換成它；登場角色同名時角色優先。沒有是沒有這個欄位。chain 帶出來的下一件照樣帶著。
    */
   tokens?: Record<string, string>
@@ -173,9 +180,9 @@ function needOk(k: Kernel, state: GameState, need: OptionDef['need'], ids: Recor
   return list.every((c) => k.conditions.test(c, { state, stats: k.stats, timeRules: k.timeRules }))
 }
 
-/** 換代號用的表：觸發點的代號、登場角色、$pc（同名時登場角色優先）。 */
-function idsOf(state: GameState, open: OpenEvent): Record<string, string> {
-  return { ...(open.tokens ?? {}), ...open.cast, [PC_ROLE]: state.pc ?? 'pc' }
+/** 換代號用的表：觸發點的代號、登場角色、$pc（同名時登場角色優先），加上屬性代號 $a.faction（M7-engine-I BP8；問 director.role）。 */
+function idsOf(k: Pick<Kernel, 'hooks'>, state: GameState, open: OpenEvent): Record<string, string> {
+  return withRoleAttrs(k, state, { ...(open.tokens ?? {}), ...open.cast, [PC_ROLE]: state.pc ?? 'pc' })
 }
 
 /** 這個選項現在：看不看得到，看得到的話選不選得了、不能選的原因。 */
@@ -301,7 +308,7 @@ export function eventView(k: Kernel, state: GameState): EventView | null {
   if (!openEventOf(state)) return null
   const l = load(k, state)
   const options: OptionView[] = []
-  const ids = idsOf(state, l.open)
+  const ids = idsOf(k, state, l.open)
   for (const o of l.stage.options) {
     const a = availability(k, state, o, ids)
     if (!a.visible) continue
@@ -349,14 +356,21 @@ function tempActor(k: Pick<Kernel, 'content'>, uid: number, role: string, spec: 
 
 /**
  * 對每個 cast 問 director.cast，沒有人答的（或答的人查不到）用臨時角色。版本已經定了：gen.gender 換成這一版、
- * 拿掉被篩選關掉之後的性別陣列（castSpecFor；M7-engine-A 第 3 節）。
+ * 拿掉被篩選關掉之後的性別陣列（castSpecFor；M7-engine-A 第 3 節）；版本物件寫的 cast 照 role 合併（castForVersion；M7-engine-I IM5）。
+ * carried 是 chain 帶過來的前一件的登場角色（M7-engine-I BP3）：同名而且沿用得了的（carryable）直接用；cast 沒寫的 role 也帶著（$a 照樣換得到）。
  */
-function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, version: string, uid: number, tokens: Record<string, string> | undefined): { cast: Record<string, string>; changes: Change[] } {
+function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, version: string, uid: number, tokens: Record<string, string> | undefined, carried?: Record<string, string>): { cast: Record<string, string>; changes: Change[] } {
   const cast: Record<string, string> = {}
   const changes: Change[] = []
-  for (const c of entry.cast ?? []) {
-    const { role, ...raw } = c as unknown as Record<string, unknown> & { role: string }
+  for (const c of castForVersion(entry, version)) {
+    const { role, carry, ...raw } = c as unknown as Record<string, unknown> & { role: string }
     const spec = castSpecFor(raw, version, state.rules)
+    // chain 帶過來的同一個人（BP3）：寫 carry: false 的、指定的固定 NPC 不是他、性別對不上這一版的，照自己的寫法重抽
+    const kept = carry === false ? undefined : carryable(state, carried?.[role], spec)
+    if (kept) {
+      cast[role] = kept
+      continue
+    }
     // 代號綁到的人（director.bind，M7-engine-H BN14）：cast 寫的是 gen（「某個人」）而且性別對得上時，就是他
     const bound = boundActor(state, tokens, role, spec)
     if (bound) {
@@ -381,6 +395,10 @@ function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, versio
       changes.push({ op: 'actor.add', actor: a })
     }
   }
+  // chain 帶過來、這一件的 cast 沒寫的 role：照樣是那個人（BP3；他還在場才算）
+  for (const [role, id] of Object.entries(carried ?? {})) {
+    if (cast[role] === undefined && role !== PC_ROLE && Object.hasOwn(state.actors, id)) cast[role] = id
+  }
   // cast 沒寫、但代號綁到在場角色的 $a～$d：當成登場角色（名字、畫面上的人；M7-engine-H BN14）
   for (const role of BIND_ROLES) {
     const id = tokens?.[role]
@@ -396,6 +414,21 @@ const BIND_ROLES = ['a', 'b', 'c', 'd'] as const
 function boundActor(state: GameState, tokens: Record<string, string> | undefined, role: string, spec: Record<string, unknown>): string | undefined {
   const id = tokens?.[role]
   if (id === undefined || !state.actors[id] || spec.npc !== undefined || spec.known !== undefined || spec.trigger !== undefined) return undefined
+  const want = isRecord(spec.gen) ? spec.gen.gender : undefined
+  if (want === undefined) return id
+  const list = Array.isArray(want) ? want : [want]
+  const g = state.actors[id]!.gender
+  return g !== undefined && list.includes(g) ? id : undefined
+}
+
+/**
+ * chain 帶過來的那個人能不能直接當這一位（M7-engine-I BP3）：他還在場；cast 指定了固定 NPC（npc）的要是同一個；
+ * 寫了 gen 性別的，他的性別要在這一版的陣列裡；trigger（觸發點帶的人）照觸發點，不沿用。known、pick 不重挑（同一個人接下去）。
+ */
+function carryable(state: GameState, id: string | undefined, spec: Record<string, unknown>): string | undefined {
+  if (id === undefined || !Object.hasOwn(state.actors, id)) return undefined
+  if (spec.trigger !== undefined) return undefined
+  if (typeof spec.npc === 'string') return spec.npc === id ? id : undefined
   const want = isRecord(spec.gen) ? spec.gen.gender : undefined
   if (want === undefined) return id
   const list = Array.isArray(want) ? want : [want]
@@ -422,12 +455,14 @@ export function eventVersion(state: GameState, entry: EventBodyFields, open: rea
  * 這一次開哪一件、哪一版（M7-engine-A 第 2 節）：用到被關掉的標籤、或沒有一個版本開得了（登場角色的性別全被關掉）時沿著 fallback 找，
  * 每一件重抽；找不到（或繞圈）就開不成。呼叫的人給了版本（setup.version）只看標籤、版本照給的（那一版的性別全被關掉時，問人時不帶 gender：放寬）。
  */
-function chooseEntry(k: Kernel, state: GameState, entry: EventBodyFields, given: string | undefined): { entry: EventBodyFields; version: string } {
+function chooseEntry(k: Kernel, state: GameState, entry: EventBodyFields, given: string | undefined, o: { tokens?: Record<string, string>; ids?: Record<string, string>; prefer?: string } = {}): { entry: EventBodyFields; version: string } {
   let cur = entry
   for (let depth = 0; ; depth++) {
     if (tagsAllowed(state.rules, cur.tags as string[] | undefined)) {
       if (given !== undefined) return { entry: cur, version: given }
-      const open = openVersions(state.rules, cur)
+      // 開得了的版本：內容篩選 ＋ 版本物件的 requires（M7-engine-I IM5）；chain 帶過來的前一件的版本開得了就照它（BP3）
+      const open = versionsOpen(k, state, cur, o.tokens, o.ids)
+      if (o.prefer !== undefined && open.includes(o.prefer)) return { entry: cur, version: o.prefer }
       if (open.length > 0) return { entry: cur, version: eventVersion(state, cur, open) }
     }
     const next = typeof cur.fallback === 'string' && depth < 8 ? k.content.get<EventBodyFields>(EVENT_KIND, cur.fallback) : undefined
@@ -456,7 +491,11 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   if (entry.blocking === false) return refuse(`事件 ${entry.id} 是不擋的通知，不開事件視窗。`)
   const chained = s.chained === true
   if (chained && hasChain(entry)) return refuse('被 chain 帶出來的事件不能再帶下一件（事件只能連一層）。')
-  const used = chooseEntry(k, state, entry, typeof s.version === 'string' ? s.version : undefined)
+  const tokens = readTokens(s.tokens)
+  // chain 帶過來的前一件的登場角色（M7-engine-I BP3）：{ 代號: 角色 id }，字串以外的不收
+  const carried = readTokens(s.cast)
+  const preIds = { ...(tokens ?? {}), ...(carried ?? {}), [PC_ROLE]: state.pc ?? 'pc' }
+  const used = chooseEntry(k, state, entry, typeof s.version === 'string' ? s.version : undefined, { ...(tokens ? { tokens } : {}), ids: preIds, ...(typeof s.prefer_version === 'string' ? { prefer: s.prefer_version } : {}) })
   if (used.entry !== entry) {
     // 改走 fallback：整件換成那一件（內嵌的整筆不會有 fallback 指到內容之外）
     entry = used.entry
@@ -465,9 +504,8 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   const body = resolveBody(entry, used.version)
   if (typeof body === 'string') return refuse(`事件 ${entry.id} 的內文解不開：${body}。`)
   const uid = state.seq.uid + 1
-  const tokens = readTokens(s.tokens)
   // 版本先定，再生人（gen.gender 照這一版）
-  const { cast, changes } = resolveCast(k, state, entry, body.version, uid, tokens)
+  const { cast, changes } = resolveCast(k, state, entry, body.version, uid, tokens, carried)
   const open: OpenEvent = {
     id: `ev${uid}`, event: entry.id, ...(inline ? { inline } : {}), version: body.version, stage: 0, cast, origin: clone(origin), ...(chained ? { chained: true } : {}), ...(tokens ? { tokens } : {}),
   }
@@ -522,7 +560,14 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
       // 開一種登記過、而且列在 event_rule.startable 的活動（載入時已經擋了；這裡再看一次，之後才被改掉的當沒有）
       const kind = String(d.activity)
       if (k.activity.get(kind) && startableActivities(k).includes(kind)) out.push({ kind, setup: clone(isRecord(d.setup) ? d.setup : {}), origin: from })
-    } else out.push({ kind: EVENT_ACTIVITY, setup: { event: d.event, chained: true, ...(l.open.tokens ? { tokens: clone(l.open.tokens) } : {}) }, origin: { ...from, ext: { ...from.ext, chain: true } } })
+    } else {
+      // chain（M7-engine-I BP3）：代號、登場角色、版本一起帶過去（下一件同名的登場角色沿用；版本開得了就照這一版）
+      out.push({
+        kind: EVENT_ACTIVITY,
+        setup: { event: d.event, chained: true, ...(l.open.tokens ? { tokens: clone(l.open.tokens) } : {}), ...(Object.keys(l.open.cast).length > 0 ? { cast: clone(l.open.cast) } : {}), prefer_version: l.open.version },
+        origin: { ...from, ext: { ...from.ext, chain: true } },
+      })
+    }
   }
   // 成人場景：成功程度對得上 when，而且有人登記了 scene 這種活動才開（沒有就當沒有，不丟錯）
   const scene = o.adult_scene as SceneSpec | undefined
@@ -530,6 +575,53 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
     out.push({ kind: 'scene', setup: substitute(clone(scene), ids), origin: from })
   }
   return out
+}
+
+/** chain 沒開成的一件（M7-engine-I BP13）。 */
+interface SkippedChain {
+  event: string
+  reason: string
+  line: string
+}
+
+/**
+ * chain 的下一件開不開得成（M7-engine-I BP13；dev/adr/0056 第四節）：照這個選項的效果套上去之後的狀態（只在有 chain 時才算一次），
+ * 看下一件的 requires（代號照它會拿到的：觸發點的代號、帶過去的登場角色、$pc）、內容篩選（標籤被關掉而且沒有 fallback 開得了、沒有一個版本開得了）。
+ * 開不成的從 launch 拿掉、回傳一句原因（條件有說明句的用它）；以前這種情形整份報告丟錯、選項選不了。
+ */
+function gateChains(k: Kernel, state: GameState, changes: Change[], launch: Launch[]): { launch: Launch[]; skipped: SkippedChain[] } {
+  const chains = launch.filter((x) => x.kind === EVENT_ACTIVITY && isRecord(x.setup) && x.setup.chained === true)
+  if (chains.length === 0) return { launch, skipped: [] }
+  const sim = stateAfter(k, state, changes)
+  const skipped: SkippedChain[] = []
+  const keep = launch.filter((x) => {
+    if (!chains.includes(x)) return true
+    const s = x.setup as Record<string, unknown>
+    const id = String(s.event)
+    const target = k.content.get<EventBodyFields & Pick<EventEntry, 'requires'>>(EVENT_KIND, id)
+    const name = (target?.name as string | undefined) ?? id
+    const skip = (reason: string): false => {
+      skipped.push({ event: id, reason, line: `（${name}沒有發生：${reason}）` })
+      return false
+    }
+    if (!target) return skip('那件事查不到了')
+    const ids = { ...(readTokens(s.tokens) ?? {}), ...(readTokens(s.cast) ?? {}), [PC_ROLE]: sim.pc ?? 'pc' }
+    if (!requiresOk(k, sim, target.requires, undefined, ids)) {
+      const list = Array.isArray(target.requires) ? target.requires : target.requires ? [target.requires] : []
+      const filled = fillPlaceholders(list, withRoleAttrs(k, sim, ids))
+      const ctx = { state: sim, stats: k.stats, timeRules: k.timeRules }
+      const bad = filled.find((c) => !k.conditions.test(c, ctx))
+      return skip((bad ? k.conditions.explain(bad, ctx) : null) ?? '條件不成立')
+    }
+    try {
+      chooseEntry(k, sim, target, undefined, { tokens: readTokens(s.tokens), ids })
+    } catch (err) {
+      if (err instanceof ActionBlocked) return skip(err.message.replace(/[。.]$/, ''))
+      throw err
+    }
+    return true
+  })
+  return { launch: keep, skipped }
 }
 
 /** 戰鬥指示帶 on_win：指示本身照常換代號，on_win 裡每一筆各自換（換不到的略過、指示不收）；一筆都不剩就拿掉 on_win。 */
@@ -635,7 +727,8 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const l = load(k, state)
   const o = l.stage.options.find((x) => x.id === id)
   if (!o) throw new ActionBlocked('現在沒有這個選項。')
-  const a = availability(k, state, o, idsOf(state, l.open))
+  const ids = idsOf(k, state, l.open)
+  const a = availability(k, state, o, ids)
   if (!a.visible) throw new ActionBlocked('現在沒有這個選項。')
   if (a.reason) throw new ActionBlocked(a.reason)
 
@@ -656,8 +749,8 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   // 觸發點帶來的代號（$faction 等，見 tokens.ts）一起換；登場角色同名時角色優先。換不到的效果整筆略過、戰鬥的敵人退成沒有勢力
   const tokens = l.open.tokens ?? {}
   const cast: Record<string, string> = { ...l.open.cast, [PC_ROLE]: state.pc ?? 'pc' }
-  const ids = idsOf(state, l.open)
-  const names: Record<string, string> = { ...tokenNames(k, tokens, state), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
+  const attrs = Object.fromEntries(Object.entries(ids).filter(([key]) => key.includes('.')))
+  const names: Record<string, string> = { ...tokenNames(k, tokens, state), ...tokenNames(k, attrs), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
   // feed、later 繼承事件的內容標籤（結果裡直接寫的、選項寫的、事件本身寫的都一樣）
   const eventTags = Array.isArray(l.entry.tags) ? l.entry.tags : undefined
   const prep = (e: Record<string, unknown>): Record<string, unknown> => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids))
@@ -671,10 +764,15 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   if (res.errors.length > 0) throw new ActionBlocked(`這個選項現在做不成：${res.errors.join('；')}。`)
   const lines = res.lines.filter((x) => x.length > 0)
   const after = touchesDirector(res.changes) ? stateAfter(k, state, res.changes) : undefined
+  // chain 的下一件先照選了之後的狀態驗（M7-engine-I BP13）：requires 不成立、內容篩選開不了的不開，寫一句原因；這件事照樣收尾
+  const gated = gateChains(k, state, res.changes, launch)
+  launch.splice(0, launch.length, ...gated.launch)
+  for (const sk of gated.skipped) lines.push(sk.line)
 
   const who = roller ?? state.pc
   const timeline: TimelineBeat[] = [{ layer: 'meat', ...(who ? { actor: who } : {}), text: o.text, tag: 'event.choose', data: { event: l.open.event, option: o.id, stage: l.open.stage } }]
   if (roll) timeline.push({ layer: 'meat', ...(roller ? { actor: roller } : {}), text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'event.roll', data: { event: l.open.event, option: o.id, degree: roll.degree } })
+  for (const sk of gated.skipped) timeline.push({ layer: 'meat', text: sk.line, tag: 'event.chain_skip', data: { event: l.open.event, chain: sk.event, reason: sk.reason } })
   const summary = `${o.text}${roll ? `（${DEGREE_NAME[roll.degree]}）` : ''}`
   const base = { timeline, changes: [...res.changes, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])], lines, summary: joinSentences([summary, ...lines]), ...(who ? { actor: who } : {}), launch, ...(after ? { after } : {}) }
 

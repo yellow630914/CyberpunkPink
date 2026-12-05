@@ -420,5 +420,38 @@
     "until": "own_turn_end",
     "turns": 1,
     "kind": "debuff"
+  },
+  {
+    "id": "bodyguard",
+    "name": "護衛",
+    "desc": "有人擋在他前面：敵人單點打他時，改打護衛的人。到護衛的人下一回合開始，最多擋兩次。",
+    "until": "source_turn_start",
+    "turns": 1,
+    "kind": "buff",
+    "guard": true,
+    "charges": 2
+  },
+  {
+    "id": "taunting",
+    "name": "嘲諷",
+    "desc": "大聲挑釁：打得到他的敵人只能打他。到他下一回合結束。",
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "buff",
+    "taunt": true,
+    "opposite": "cloaked"
+  },
+  {
+    "id": "cloaked",
+    "name": "光學迷彩",
+    "desc": "敵人單點指定不到他，範圍攻擊照樣打得到；他打出一擊或用道具就解除。",
+    "until": "own_turn_end",
+    "turns": 2,
+    "kind": "buff",
+    "stealth": true,
+    "breaks_on": [
+      "attack",
+      "group:item"
+    ]
   }
 ]

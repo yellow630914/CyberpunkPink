@@ -3,7 +3,8 @@
 
 import type { ConditionCtx, ContentEntry, GameState, GameTime, Kernel } from '../../core'
 import { HABIT_WEIGHT_MULT, clone, districtEventMult, fillPlaceholders, formatCtx, habitTags, isRecord, isSafeInt, toMinutes, usesPlaceholder } from '../../core'
-import { eventOpenable } from './cast'
+import { eventOpenable, openVersions } from './cast'
+import { usesRoleAttr, withRoleAttrs } from './roles'
 import { SEAM_KINDS, dropIdleSeams, seamProblems } from './seams'
 import type { Tokens } from './tokens'
 import { tokensOf } from './tokens'
@@ -463,12 +464,30 @@ export function matchesWhen(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'
 /** 代號換成 id 用的表：這件事的代號加上 $pc（M7-engine-H BN14：requires 與 weight_mods 也換）。 */
 const idsFor = (state: GameState, tokens: Tokens | undefined): Record<string, string> => ({ ...(tokens ?? {}), pc: state.pc ?? 'pc' })
 
-/** requires 換過代號再驗（M7-engine-H BN14；沒用到代號的照原樣驗；換不到的代號原樣留著，照舊不成立）。 */
-function requiresOk(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, requires: EventEntry['requires'], tokens?: Tokens): boolean {
+/**
+ * requires 換過代號再驗（M7-engine-H BN14；沒用到代號的照原樣驗；換不到的代號原樣留著，照舊不成立）。
+ * $a.faction 這種屬性代號（M7-engine-I BP8）用到時才問 director.role（roles.ts）；ids 給了就用它（開事件時：登場角色 ＋ 代號）。
+ */
+export function requiresOk(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules' | 'hooks'>, state: GameState, requires: EventEntry['requires'], tokens?: Tokens, ids?: Record<string, string>): boolean {
   if (!requires) return true
   const raw = Array.isArray(requires) ? requires : [requires]
-  const list = usesPlaceholder(raw) ? fillPlaceholders(raw, idsFor(state, tokens)) : raw
+  const base = ids ?? idsFor(state, tokens)
+  const list = usesPlaceholder(raw) ? fillPlaceholders(raw, usesRoleAttr(raw) ? withRoleAttrs(k, state, base) : base) : raw
   return list.every((c) => k.conditions.test(c, condCtx(k, state)))
+}
+
+/**
+ * 這件事現在抽得到的版本（M7-engine-I IM5；dev/adr/0056 第一節）：內容篩選開得了（openVersions），而且版本物件寫的 requires 成立（代號照這件事的）。
+ * 沒分版本的只有 default（事件本身的 requires 另外看）。
+ */
+export function versionsOpen(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules' | 'hooks'>, state: GameState, e: { versions?: unknown; cast?: readonly unknown[] }, tokens?: Tokens, ids?: Record<string, string>): string[] {
+  const open = openVersions(state.rules, e as Parameters<typeof openVersions>[1])
+  if (!isRecord(e.versions)) return open
+  const vs = e.versions
+  return open.filter((v) => {
+    const req = isRecord(vs[v]) ? (vs[v] as { requires?: EventEntry['requires'] }).requires : undefined
+    return req === undefined || requiresOk(k, state, req, tokens, ids)
+  })
 }
 
 /**
@@ -536,6 +555,8 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
     // 代號（M7-engine-H BN14）：每一組候選換進 requires 再驗，過得了的第一組記下來
     for (const tokens of bindCandidates(k, state, scope.id, point, o.where, e)) {
       if (!requiresOk(k, state, e.requires, tokens)) continue
+      // 分版本的事件：至少一版的 requires 成立（M7-engine-I IM5）
+      if (e.versions !== undefined && versionsOpen(k, state, e as { versions?: unknown }, tokens).length === 0) continue
       if (Object.keys(tokens).length > 0) o.bound?.set(e.id, tokens)
       return true
     }
@@ -558,7 +579,7 @@ export function categoryFactor(k: Pick<Kernel, 'content'>, state: GameState, cat
 export function eventWeight(k: Kernel, state: GameState, e: EventEntry, tokens?: Tokens): number {
   let w = e.weight ?? 1
   // weight_mods 的條件也換代號（M7-engine-H BN14）
-  for (const m of e.weight_mods ?? []) if (k.conditions.test(usesPlaceholder(m.if) ? fillPlaceholders(m.if, idsFor(state, tokens)) : m.if, condCtx(k, state))) w *= m.mult
+  for (const m of e.weight_mods ?? []) if (k.conditions.test(usesPlaceholder(m.if) ? fillPlaceholders(m.if, usesRoleAttr(m.if) ? withRoleAttrs(k, state, idsFor(state, tokens)) : idsFor(state, tokens)) : m.if, condCtx(k, state))) w *= m.mult
   const mult = districtEventMult(k, state, { id: e.id, scope: e.scope, ...(e.category ? { category: e.category } : {}), ...(e.tags ? { tags: e.tags } : {}) })
   // 暫時的習慣 habit:<傾向>（EVENTS 2.4 節；M7-engine-B）：事件的 tags 有主角正在養的那個傾向標籤，權重 ×2（幾個習慣都對上也只乘一次）
   const habits = e.tags?.length ? habitTags(state, state.pc) : []

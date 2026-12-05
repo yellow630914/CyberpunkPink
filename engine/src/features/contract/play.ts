@@ -11,18 +11,19 @@
 //   payoffQuote／payoffBlock／payoffDraft  還清：付 債 × mult（滿意 talk_at 以上可以先擲一次交涉，成功改成 talk_mult）；付清等於解約。報告 contract.pay。
 //   coverMarkBlock／coverMarkDraft  遮或露出光紋（遮要背包裡有 mark_cover 標籤的東西）。報告 contract.cover。
 
-import type { ActorId, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
+import type { ActorId, Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, DEGREE_NAME, checkParts, contentAllowed, formatAmount, rollCheck } from '../../core'
 import { RESIST_ATTR, RESIST_SKILL, RESIST_TAGS, draftOf, passChance, pcName, resistPlan, rollBeat } from './draft'
 import type { ResistPlan } from './draft'
 import type { Contract, Order, OrderKind } from './model'
 import {
-  ARRIVE_ACTION, ASK_POINT, CHOOSE_ACTION, COVER_ACTION, DONE_ACTION, MARK_COVER_TAG, METER_KEY, NEGOTIATE_ACTION, NEGOTIATE_DAYS, NEGOTIATE_POINT, ORDER_ACTION, ORDER_NAME, PAY_ACTION, SATISFACTION,
+  ARRIVE_ACTION, ASK_POINT, CHOOSE_ACTION, RULE_POINT, COVER_ACTION, DONE_ACTION, MARK_COVER_TAG, METER_KEY, NEGOTIATE_ACTION, NEGOTIATE_DAYS, NEGOTIATE_POINT, ORDER_ACTION, ORDER_NAME, PAY_ACTION, SATISFACTION,
   activeCount, allowedKinds, contractRules,
   extChange, extOf, forceable, isOrderKind, meterNow, nowOf, pcOf, placeMatches, placeName, scopeData, trimRecords,
 } from './model'
 import { completePlan, endPlan, makeOrder, orderText } from './plans'
 import { holderWhere } from './bind'
+import { ruleWearingMet } from './dress'
 
 const POOL_NAME = { cred: '帳戶', cash: '現金' } as const
 type Pool = keyof typeof POOL_NAME
@@ -117,10 +118,25 @@ export function arriveDraft(k: Kernel, state: GameState, o: OrderOpts): ReportDr
   const order = orderIn(c, o.order)!
   order.arrived = true
   const line = `你到了${placeName(k, order.place)}，${c.holder.name}的${ORDER_NAME[order.kind]}等著你。`
-  return draftOf(state, 'action', ARRIVE_ACTION, [extChange(ext)], [line], 'arrived', {
-    triggers: [{ point: 'order', where: { order: order.kind, ...holderWhere(k, state, c) } }],
-  })
+  const where = holderWhere(k, state, c)
+  // 回報與侍奉走到那裡時身上的穿著不合規矩的要求：算違反（LEWD_SYSTEM 7.4；M7-engine-I GH-1）：同一份報告扣滿意、多帶 rule { rule: dress, at: broken }
+  const pc = pcOf(state)
+  const unmet = (DRESS_CHECKED as readonly string[]).includes(order.kind) && pc
+    ? c.rules.find((r) => r.kind === 'dress' && r.wearing !== undefined && !ruleWearingMet(k, state, r, pc))
+    : undefined
+  const changes: Change[] = [extChange(ext)]
+  const lines = [line]
+  const triggers: NonNullable<ReportDraft['triggers']> = [{ point: 'order', where: { order: order.kind, ...where } }]
+  if (unmet) {
+    changes.push({ op: 'meter', kind: SATISFACTION, key: METER_KEY, delta: contractRules(k).satisfaction.rule })
+    lines.push(`你身上的穿著不合${c.holder.name}規定的，橋把這一次記了下來。`)
+    triggers.push({ point: RULE_POINT, where: { rule: 'dress', at: 'broken', order: order.kind, ...where } })
+  }
+  return draftOf(state, 'action', ARRIVE_ACTION, changes, lines, unmet ? 'arrived_dress' : 'arrived', { triggers })
 }
+
+/** 走到那裡時要查穿著的指令種類（LEWD_SYSTEM 7.4：回報、侍奉；M7-engine-I GH-1）。 */
+export const DRESS_CHECKED = ['report', 'serve'] as const
 
 // ---- 做完 ----
 

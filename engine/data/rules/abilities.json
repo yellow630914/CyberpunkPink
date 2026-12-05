@@ -9584,6 +9584,10 @@
       "target": "enemy",
       "do": [
         {
+          "op": "unstatus",
+          "status": "cloaked"
+        },
+        {
           "op": "status",
           "status": "focused",
           "until": "source_turn_start"

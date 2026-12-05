@@ -5,7 +5,8 @@
 //   擲什麼（第 9 節那張表裡 M2 做得到的）：自己接了案（行者；錢與升一階）、受傷（3～7 天，狀況 injured，到期自己消掉）、被捕（狀況 arrested；
 //   機率照他勢力的對頭的敵對值）、欠債（窮人；狀況 debt）、沉溺上升（到 80 以上狀況 near_sink）、換了義體（一項屬性 +1）。
 //   不在這裡（等 M4 與事件的資料）：被挖走（名冊的忠誠）、有了一段關係、溺感邊緣之後的事件。
-//   有變化的記一則近況（每人最多 6 則，丟最舊的）；有變化時交一份報告 npc.life（downtime），出事的帶 npc_life 的觸發點：{ npc, what }，what 是 injured、arrested、debt、near_sink（名單的變動另有 left、moved、died）。
+//   有變化的記一則近況（每人最多 6 則，丟最舊的）；有變化時交一份報告 npc.life（downtime），出事的帶 npc_life 的觸發點：{ npc, what, chaser? }，what 是 injured、arrested、debt、near_sink
+//   （名單的變動另有 left、moved、died）；chaser 是追他的勢力（M7-engine-I GG-6；規則表 life.chasers，事件寫 $chaser）。
 // 同一個時間點每份已經建好的名單擲一次名單的變動（churn.ts）。
 //
 // 狀況 id 是核心共用的字彙，掛在那個人的 actor.conditions 上（還不是角色的先變成角色）。
@@ -181,6 +182,26 @@ function simOf(k: Kernel, state: GameState, id: string): Sim | null {
   }
 }
 
+/**
+ * 出事時追他的勢力（M7-engine-I GG-6）：規則表 life.chasers 那一種事寫的。'rival' 是他勢力的對頭裡敵對值最高的那個（同分取 rivals 先寫的；
+ * 沒有勢力、沒有對頭回 undefined），'none' 不帶，其餘是勢力的 id（內容裡要查得到）。
+ */
+export function chaserOf(k: Kernel, state: GameState, what: string, faction: string | undefined): string | undefined {
+  const want = (lifeRules(k).life.chasers as Record<string, string | undefined>)[what]
+  if (want === undefined || want === 'none') return undefined
+  if (want !== 'rival') return k.content.has('faction', want) ? want : undefined
+  if (faction === undefined) return undefined
+  const rivals = k.content.get('faction', faction)?.rivals
+  if (!Array.isArray(rivals)) return undefined
+  let best: string | undefined
+  let hi = -Infinity
+  for (const r of rivals.filter(isText)) {
+    const v = meterOf(k, state, 'hostility', r)
+    if (v > hi) { hi = v; best = r }
+  }
+  return best
+}
+
 /** 他勢力的對頭裡敵對值最高的那個（勢力的資料 rivals：勢力 id 的陣列；沒寫就是 0）。 */
 function rivalHostility(k: Kernel, state: GameState, faction: string | undefined): number {
   if (faction === undefined) return 0
@@ -290,7 +311,10 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
           out.changes.push({ op: 'npcs.life.news', npc: s.id, at: t, what, text })
           out.beats.push({ layer: 'meat', actor: s.id, text: line, tag: 'npc.life', data: { npc: s.id, what } })
           out.lines.push(line)
-          if ((TRIGGER_WHATS as readonly string[]).includes(what)) out.triggers.push({ point: 'npc_life', where: { npc: s.id, what } })
+          if ((TRIGGER_WHATS as readonly string[]).includes(what)) {
+            const chaser = chaserOf(k, state, what, s.faction)
+            out.triggers.push({ point: 'npc_life', where: { npc: s.id, what, ...(chaser !== undefined ? { chaser } : {}) } })
+          }
         }
 
         for (const row of rows) {

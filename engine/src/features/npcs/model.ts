@@ -91,6 +91,12 @@ export interface Look {
   beast?: { school: BeastSchool; line: string; locked?: boolean } | null
   /** 風格（LIFE 5.4 的那幾種）；穿著每週照它換一套（npcOutfit） */
   style?: string
+  /**
+   * 身上最高的橋權級別（M7-engine-I Q9／DN7；NPC_SYSTEM 13.11、LEWD_SYSTEM 7.1：none、read、limit、manage）：13.8 寫法生成的、有橋的人才有；
+   * 掃橋看得到的就是它。mark_covered：管理級的光紋用貼布遮著
+   */
+  bridge_level?: 'none' | 'read' | 'limit' | 'manage'
+  mark_covered?: true
   [part: string]: unknown
 }
 

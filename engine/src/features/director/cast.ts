@@ -1,15 +1,23 @@
 // L6 功能 director 的登場角色（M7-engine-A；dev/adr/0040 第一～三節）：上限、`gen` 的格式、依版本的性別、內容篩選與版本的關係。純函式。
 // 規格：EVENTS 2.1（cast）、第 6 節（內容篩選：那一種對象被關掉時先換別的性別，換不了才走替代）；DATA 第 1 節（性別與版本）、第 4 節（gen）；AUDIT-events E3、E7、E12。
 //
-// cast 的一位：{ role, npc? | known? | gen? | trigger? | home? }。gen 由回答 director.cast 的功能解讀（npcs），這裡只管導演要知道的：
+// cast 的一位：{ role, npc? | known? | gen? | trigger? | home?, pick?, carry? }。gen 由回答 director.cast 的功能解讀（npcs），這裡只管導演要知道的：
 //   gender      一個性別、性別的陣列，或 { default?, masc?, yuri? }（每一格又是一個或陣列）：照這次抽到的版本取那一格，沒寫那一格用 default，default 也沒寫是不限
 //   occupation  文字（職業）
 //   wealth_min  0～5（財富至少這一級）
 //   age         18～75 的整數，或 [最少, 最多]
 // 版本先定，再問 director.cast：gen.gender 換成「這一版、拿掉被篩選關掉的」陣列（空的不帶 gender）。一位登場角色的性別全被關掉，那一版就開不了（openVersions）。
+// 版本物件可以寫自己的 cast（M7-engine-I IM5；dev/adr/0056 第一節）：同一個 role 整筆換掉、新的 role 接在後面（核心 castForVersion）。
+// pick（M7-engine-I IM4／GG-9／BQ16；dev/adr/0056 第二節）：挑人的規則，npcs 回答；可以單獨寫（候選是主角認識的人），或和 known 一起寫（known 的篩選照算）：
+//   roster: true          名冊上的人（條件 in_roster）
+//   gate_waiting: true    親密度停在要一件關係事件的門檻上、還沒清（條件 gate_waiting）
+//   relation_step: true｜N 親密度停在關係線的下一步（夥伴式模板讀 $line_N 的那一道；寫 N 只收那一步）
+//   top_tag: <軸>         主角在那條軸上狀態最高的傾向標籤（深 > 有 > 心底）對應的流竄 AI（不必認識；同分照種子抽一位）
+//   otherwise: <npc id>   都挑不到時用這一位固定 NPC
+// carry: false（M7-engine-I BP3；dev/adr/0056 第三節）：chain 帶出來時這一位不沿用前一件同名的人，照自己的寫法重抽。
 
 import type { GenderId, SaveRules } from '../../core'
-import { GENDER_IDS, MIN_AGE, allowedGenders, castOpen, genderFor, isGender, isRecord, isSafeInt, openVersions, tagsAllowed } from '../../core'
+import { GENDER_IDS, MIN_AGE, allowedGenders, castForVersion, castOpen, genderFor, isGender, isRecord, isSafeInt, openVersions, tagsAllowed } from '../../core'
 import type { CastLike } from '../../core'
 
 /** 登場角色最多幾位（EVENTS 2.1；M7-engine-A 從 2 改 4：$a～$d）。 */
@@ -31,7 +39,7 @@ function genderList(v: unknown): GenderId[] | null {
 }
 
 // genderFor、allowedGenders、castOpen、openVersions 搬進核心（core/rules/versions.ts；M7-DD3：戰敗事件抽版本也用），這裡照舊匯出
-export { allowedGenders, castOpen, genderFor, openVersions }
+export { allowedGenders, castForVersion, castOpen, genderFor, openVersions }
 
 /**
  * 這件事件現在開得了嗎（導演挑候選、放行延後的與通知時用）：標籤沒被關掉，而且至少一個版本開得了。
@@ -83,23 +91,69 @@ function genProblems(gen: Record<string, unknown>, at: string): string[] {
  */
 export const CAST_TRIGGERS = ['with', 'employer'] as const
 
-/** 事件 cast 的格式（M2-event-run；M7-engine-A：上限 4、gen 的四個鍵）。 */
-export function castProblems(list: unknown): string[] {
+/** cast 的 pick 認得的鍵（M7-engine-I；dev/adr/0056 第二節）。 */
+export const PICK_KEYS = ['roster', 'gate_waiting', 'relation_step', 'top_tag', 'otherwise'] as const
+/** 關係線最多幾步（夥伴式模板是 $line_0～$line_3；留到 9） */
+export const RELATION_STEP_MAX = 9
+
+/** pick 的格式：至少一條挑人的規則；roster、gate_waiting 只寫 true；relation_step 是 true 或 0～9；top_tag 是軸的 id；otherwise 是固定 NPC 的 id。 */
+export function pickProblems(v: unknown, at: string): string[] {
+  if (!isRecord(v)) return [`${at} 要是 { roster?, gate_waiting?, relation_step?, top_tag?, otherwise? }`]
+  const p: string[] = []
+  for (const key of Object.keys(v)) if (!(PICK_KEYS as readonly string[]).includes(key)) p.push(`${at}.${key}：沒有這個鍵（可以寫：${PICK_KEYS.join('、')}）`)
+  if (!['roster', 'gate_waiting', 'relation_step', 'top_tag'].some((key) => v[key] !== undefined)) p.push(`${at}：至少要寫一條挑人的規則（roster、gate_waiting、relation_step、top_tag）`)
+  for (const key of ['roster', 'gate_waiting'] as const) if (v[key] !== undefined && v[key] !== true) p.push(`${at}.${key} 只能寫 true`)
+  const step = v.relation_step
+  if (step !== undefined && step !== true && !(isSafeInt(step) && step >= 0 && step <= RELATION_STEP_MAX)) p.push(`${at}.relation_step 要是 true（下一步是哪一步都可以）或 0～${RELATION_STEP_MAX} 的整數`)
+  if (v.top_tag !== undefined && !(isText(v.top_tag) && /^[a-z][a-z0-9_]*$/.test(v.top_tag))) p.push(`${at}.top_tag 要是傾向的軸（relation、sense、body、costume）`)
+  if (v.otherwise !== undefined && !isText(v.otherwise)) p.push(`${at}.otherwise 要是固定 NPC 的 id（都挑不到時用他）`)
+  return p
+}
+
+/** 一位登場角色的格式（cast 與版本物件的 cast 共用）。 */
+function castEntryProblems(c: unknown, at: string): string[] {
+  if (!isRecord(c)) return [`${at}：要是 { role, npc? | known? | gen? | trigger?, pick?, carry? }`]
+  const p: string[] = []
+  if (typeof c.role !== 'string' || !/^[a-z][a-z0-9_]*$/.test(c.role) || c.role === 'pc') p.push(`${at}.role 要是代號（小寫英文，例：a、b、c、d；pc 是主角，不能用）`)
+  if ([c.npc, c.known, c.gen, c.trigger].filter((x) => x !== undefined).length > 1) p.push(`${at}：npc、known、gen、trigger 只能寫一個`)
+  if (c.trigger !== undefined && !(CAST_TRIGGERS as readonly unknown[]).includes(c.trigger)) p.push(`${at}.trigger 只能是 ${CAST_TRIGGERS.map((t) => `'${t}'`).join('、')}（觸發點帶的人：with 是打工帶的夥伴、employer 是那份工作的雇主）`)
+  if (c.gen !== undefined) {
+    if (!isRecord(c.gen)) p.push(`${at}.gen 要是 { kind?, faction?, gender?, occupation?, wealth_min?, age?, ... }`)
+    else p.push(...genProblems(c.gen, `${at}.gen`))
+  }
+  if (c.pick !== undefined) {
+    if (c.npc !== undefined || c.gen !== undefined || c.trigger !== undefined) p.push(`${at}.pick 只能單獨寫或和 known 一起寫（不和 npc、gen、trigger 一起）`)
+    p.push(...pickProblems(c.pick, `${at}.pick`))
+  }
+  if (c.carry !== undefined && c.carry !== false) p.push(`${at}.carry 只能寫 false（chain 帶出來時不沿用前一件同名的人；沒寫是沿用）`)
+  return p
+}
+
+/** 事件 cast 的格式（M2-event-run；M7-engine-A：上限 4、gen 的四個鍵；M7-engine-I：pick、carry）。 */
+export function castProblems(list: unknown, at = 'cast'): string[] {
   if (list === undefined) return []
-  if (!Array.isArray(list) || list.length > MAX_CAST) return [`cast 要是登場角色的陣列（0～${MAX_CAST} 位）`]
+  if (!Array.isArray(list) || list.length > MAX_CAST) return [`${at} 要是登場角色的陣列（0～${MAX_CAST} 位）`]
   const p: string[] = []
   const roles = new Set<string>()
   list.forEach((c, i) => {
-    if (!isRecord(c)) return void p.push(`cast[${i}]：要是 { role, npc? | known? | gen? | trigger? }`)
-    if (typeof c.role !== 'string' || !/^[a-z][a-z0-9_]*$/.test(c.role) || c.role === 'pc') p.push(`cast[${i}].role 要是代號（小寫英文，例：a、b、c、d；pc 是主角，不能用）`)
-    else if (roles.has(c.role)) p.push(`cast[${i}].role：代號 ${c.role} 重複`)
+    p.push(...castEntryProblems(c, `${at}[${i}]`))
+    if (!isRecord(c) || typeof c.role !== 'string') return
+    if (roles.has(c.role)) p.push(`${at}[${i}].role：代號 ${c.role} 重複`)
     else roles.add(c.role)
-    if ([c.npc, c.known, c.gen, c.trigger].filter((x) => x !== undefined).length > 1) p.push(`cast[${i}]：npc、known、gen、trigger 只能寫一個`)
-    if (c.trigger !== undefined && !(CAST_TRIGGERS as readonly unknown[]).includes(c.trigger)) p.push(`cast[${i}].trigger 只能是 ${CAST_TRIGGERS.map((t) => `'${t}'`).join('、')}（觸發點帶的人：with 是打工帶的夥伴、employer 是那份工作的雇主）`)
-    if (c.gen !== undefined) {
-      if (!isRecord(c.gen)) p.push(`cast[${i}].gen 要是 { kind?, faction?, gender?, occupation?, wealth_min?, age?, ... }`)
-      else p.push(...genProblems(c.gen, `cast[${i}].gen`))
-    }
   })
+  return p
+}
+
+/**
+ * 版本物件的 cast（M7-engine-I IM5）：每一位照同樣的格式、版本裡 role 不重複；和事件本身的合併之後最多 MAX_CAST 位。
+ * base 是事件本身的 cast（格式另外驗）。
+ */
+export function versionCastProblems(base: unknown, version: string, over: unknown): string[] {
+  const at = `versions.${version}.cast`
+  if (!Array.isArray(over) || over.length === 0) return [`${at} 要是登場角色的陣列（同一個 role 整筆換掉，新的 role 接在後面）`]
+  const p = castProblems(over, at)
+  if (p.length > 0) return p
+  const merged = castForVersion({ cast: Array.isArray(base) ? (base as Array<Record<string, unknown>>) : [], versions: { [version]: { cast: over } } }, version)
+  if (merged.length > MAX_CAST) p.push(`${at}：和事件本身的 cast 合起來是 ${merged.length} 位，最多 ${MAX_CAST} 位`)
   return p
 }

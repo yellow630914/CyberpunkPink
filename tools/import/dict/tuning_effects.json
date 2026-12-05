@@ -1,0 +1,63 @@
+{
+ "_meta": {
+  "name": "調校的機制（LEWD_SYSTEM 第 4 節七個調校）：flags 與 effects",
+  "tool": "tools/import/tuning.py",
+  "ticket": "DATA-1（GH-13）",
+  "note": "id、名字、正、反的文字讀自 LEWD_SYSTEM 第 4 節的表；這裡只放表上寫得出數字、引擎有對應寫法的機制。寫不出來的列在 gaps（不猜、不補數字），轉換器報成 engine-gap 並寫進 unresolved。",
+  "sources": {
+   "hp_to_load": "LEWD_SYSTEM 第 4 節「痛覺轉譯：受到的生命值傷害有 20% 改成感載」；引擎開關 hp_to_load（features/tuning/model.ts FLAGS；tuning_rule.hp_to_load_pct 的預設 20）；dev/adr/0019 P49「痛覺轉譯的反面不另外寫」",
+   "still_water": "LEWD_SYSTEM 第 4 節「靜水：每回合自然消退 +2 點（現實與內海都有效）」與其下第一條說明；dev/adr/0019 P65（兩筆：內海 { stat: net_load_decay }、現實 { mod: decay, layer: meat }）；「開不了全同步」＝開關 no_full_sync",
+   "craving": "LEWD_SYSTEM 第 4 節「渴求：感載越高，所有檢定越高（每 10 點 +1）；餘韻的正面效果加倍｜感載不會自然消退；沉溺每週 +1」；引擎被動效果 per（core/rules/passive.ts：每 10 點感載 +1）與開關 no_load_decay、sink_weekly、afterglow_double。「所有檢定」讀成六個屬性都算（check.attrs，有一邊對上就算）",
+   "ice_queen": "LEWD_SYSTEM 第 4 節「冰后：沉溺不容易上升」；dev/adr/0019 P49「冰后：沉溺每次上升的量 −1（最少 1）」＝開關 sink_resist"
+  }
+ },
+ "entries": {
+  "tn_pain_translate": {
+   "flags": ["hp_to_load"],
+   "effects": [],
+   "gaps": [],
+   "basis": "hp_to_load"
+  },
+  "tn_spotlight": {
+   "flags": [],
+   "effects": [],
+   "gaps": ["正：被注視時（直播中、舞台上、人群中）檢定 +2，觀眾越多越高：「被注視」有三種場合、「觀眾越多越高」沒有給數字（ADR 0019 P49 暫定為有觀眾時 +2、不照人數加，但哪些場合算沒有寫）", "反：沒人看的時候定力 −2：沒有「沒人看」的條件", "反：豔名成長加倍：引擎沒有這個開關"],
+   "basis": null
+  },
+  "tn_loyal_dog": {
+   "flags": [],
+   "effects": [],
+   "gaps": ["正：對指定的一個人：協力 +4、替他擋傷害：資料裡沒有「指定的人」可以填；協力 +4 要寫 check.vs 才算，對象要在安裝時才知道", "反：對那個人的馴化視為 +30：同上；他死了或背叛時沉溺大漲：是事件的效果（ADR 0019 P49），引擎不做"],
+   "basis": null
+  },
+  "tn_ice_queen": {
+   "flags": ["sink_resist"],
+   "effects": [],
+   "gaps": ["正：抵抗誘惑、勸降、粉蕾絲 +4：沒有這三種檢定的標籤名單可以對", "反：親密關係不降低沉溺：引擎沒有這個開關；餘韻沒有正面效果：沒有開關（afterglow_double 是加倍，不是歸零）"],
+   "basis": "ice_queen"
+  },
+  "tn_resonance": {
+   "flags": [],
+   "effects": [],
+   "gaps": ["正：帶潛、機甲、和搭檔的協同動作 +：表上只寫「+」沒有數字", "反：搭檔過載時自己也受一半：引擎沒有"],
+   "basis": null
+  },
+  "tn_craving": {
+   "flags": ["no_load_decay", "sink_weekly", "afterglow_double"],
+   "effects": [
+    { "check": { "attrs": ["body", "reflex", "tech", "intellect", "resolve", "charm"] }, "per": { "track": "load", "every": 10, "amount": 1 } }
+   ],
+   "gaps": [],
+   "basis": "craving"
+  },
+  "tn_still_water": {
+   "flags": ["no_full_sync"],
+   "effects": [
+    { "stat": "net_load_decay", "amount": 2 },
+    { "mod": "decay", "amount": 2, "layer": "meat" }
+   ],
+   "gaps": ["原型版 +4（流竄 AI 給的版本）：表上說「更強」，id 沒有定，這次不建"],
+   "basis": "still_water"
+  }
+ }
+}

@@ -140,6 +140,7 @@ export const allowedGenders = (rules: Pick<SaveRules, 'contentOff'>, list: reado
 
 /** 登場角色的一位（只看 gen.gender；其餘的鍵由回答 director.cast 的功能讀）。 */
 export interface CastLike {
+  role?: unknown
   gen?: unknown
 }
 
@@ -154,10 +155,26 @@ export function castOpen(rules: Pick<SaveRules, 'contentOff'>, cast: readonly Ca
 }
 
 /**
+ * 這一版的登場角色（M7-engine-I IM5；dev/adr/0056 第一節）：版本物件寫了 cast 時，同一個 role 的那一筆整筆換掉（不往下合併），
+ * 新的 role 接在後面；沒寫到的 role 照事件本身的 cast。版本沒寫 cast、沒分版本的照事件本身的。回傳新的陣列（元素是原本的物件，不複製）。
+ */
+export function castForVersion<T extends CastLike>(e: { versions?: unknown; cast?: readonly T[] }, version: string): T[] {
+  const base = [...(e.cast ?? [])]
+  const v = isRecord(e.versions) ? e.versions[version] : undefined
+  const over = isRecord(v) && Array.isArray(v.cast) ? (v.cast as T[]) : undefined
+  if (!over) return base
+  const roleOf = (c: unknown): unknown => (isRecord(c) ? c.role : undefined)
+  const out = base.map((c) => over.find((o) => roleOf(o) !== undefined && roleOf(o) === roleOf(c)) ?? c)
+  for (const o of over) if (!base.some((c) => roleOf(c) !== undefined && roleOf(c) === roleOf(o))) out.push(o)
+  return out
+}
+
+/**
  * 一筆分版本的內容開得了的版本（照寫的順序；沒分版本的只有 default）：登場角色的性別沒有全被關掉的那幾版。
+ * 每一版看自己的登場角色（版本物件寫了 cast 的照合併之後的；M7-engine-I IM5）。
  * 導演的事件（director）與戰敗事件（defeat 的 pick：抽版本時只在開得了的裡面抽）共用
  */
 export function openVersions(rules: Pick<SaveRules, 'contentOff'>, e: { versions?: unknown; cast?: readonly CastLike[] }): string[] {
   const all = isRecord(e.versions) ? Object.keys(e.versions).filter((v) => (VERSIONS as readonly string[]).includes(v)) : ['default']
-  return all.filter((v) => castOpen(rules, e.cast, v))
+  return all.filter((v) => castOpen(rules, castForVersion(e, v), v))
 }

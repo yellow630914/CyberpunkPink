@@ -52,10 +52,10 @@ export const NATURE_FILTER: Partial<Record<Nature, { tag: string; name: string }
   contract: { tag: 'contract_dom', name: '契約支配' },
 }
 
-/** 場景的部位（LEWD_SYSTEM 3.5 節第四點；DATA 3.2、3.4）。「前」不分哪一種身體。 */
+/** 場景的部位（LEWD_SYSTEM 3.5 節第四點；DATA 1 節、3.2、3.4）。「前」不分哪一種身體。`addon` 是 DATA 1 節的加裝（體位一覽與轉換器用），`extra` 是內海化身多出來的加裝（avatar.parts），兩個都顯示「加裝」。 */
 export const BASE_PARTS = BASE_SCENE_PARTS
 export const PART_NAME: Record<string, string> = {
-  mouth: '口', hand_l: '左手', hand_r: '右手', chest: '胸', front: '前', back: '後', legs: '腿足', toy: '道具', extra: '加裝', tail: '尾', tentacle: '觸手',
+  mouth: '口', hand_l: '左手', hand_r: '右手', chest: '胸', front: '前', back: '後', legs: '腿足', addon: '加裝', toy: '道具', extra: '加裝', tail: '尾', tentacle: '觸手',
 }
 export const partName = (id: string): string => PART_NAME[id] ?? id
 

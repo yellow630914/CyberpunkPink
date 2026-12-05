@@ -795,6 +795,8 @@ export function registerBattleKinds(content: ContentRegistry): void {
       const p: string[] = []
       if (!isText(e.name)) p.push('要有 name')
       if (!isText(e.desc)) p.push('要有 desc（完整的句子）')
+      // guard、taunt、stealth 是單位標籤 immune:<字> 的意思（不被護衛改打、不受嘲諷、看得穿潛行；M7-DD7）：狀態用這三個 id 會和 DD1 的免疫撞名（M7-small-1，GDD7-1 (c)）
+      if (typeof e.id === 'string' && (STATUS_FLAGS as readonly string[]).includes(e.id)) p.push(`id 不能是 ${STATUS_FLAGS.join('、')}：這三個字留給單位標籤 immune:${e.id}（不被護衛改打、不受嘲諷、看得穿潛行），狀態用它當 id 會和免疫撞名；換一個 id（例：guarding、taunting、cloaked），旗標寫 ${e.id}: true`)
       if (e.mods !== undefined) {
         if (!isRecord(e.mods)) p.push('mods 要是一個物件')
         else for (const [key, v] of Object.entries(e.mods)) {

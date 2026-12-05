@@ -18,7 +18,7 @@ import { AXES, BRIDGE_PARAMS, GENDERS, GENDER_TAG, GEN_KIND, NPC_KIND, TAG_STATE
 import type { CyberRow } from './genRules'
 import { drawCall, drawName } from './genName'
 import type { CyberPiece } from './genLook'
-import { drawCyberware, drawLookText, outfitLine } from './genLook'
+import { bridgeMarkLine, drawBridgeLevel, drawCyberware, drawLookText, outfitLine } from './genLook'
 
 type Cx = Pick<Kernel, 'content'>
 
@@ -322,12 +322,23 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
     const cy = new Rng(hash32(state.rng.seed, 'npcs/gen/cyber', district, key))
     status = row?.status && row.status.length > 0 ? cy.pick(row.status) : undefined
     cyberware = bridge && cyberRow ? drawCyberware(cy, rules.cyber, cyberRow, faction) : []
+    const lr = new Rng(hash32(state.rng.seed, 'npcs/gen/look', district, key))
+    let hairEnd: number | undefined
     if (Object.keys(rules.looks.parts).length > 0) {
-      const lr = new Rng(hash32(state.rng.seed, 'npcs/gen/look', district, key))
       const t = drawLookText(lr, rules.looks, { gender, age, figure, body: lookBody, district, faction, occupation, entry, cyberware })
       look.parts = t.parts
       look.beast = t.beast
       if (t.style !== undefined) look.style = t.style
+      hairEnd = t.hairEnd
+    }
+    // 後頸的光紋（M7-engine-I Q9／DN7；13.11）：有橋的人照身分欄抽身上最高的橋權級別，存在 look.bridge_level（給 AI 與事件看）；
+    // 外貌那一條亂數、在句子都抽完之後才抽（前面的句子不變）；限制級、管理級寫一句，插在髮那一句後面
+    const mark = bridge ? drawBridgeLevel(lr, rules.looks.contract, row?.status ?? []) : null
+    if (mark) {
+      look.bridge_level = mark.level
+      if (mark.covered) look.mark_covered = true
+      const line = look.parts ? bridgeMarkLine(rules.looks.contract, mark.level, mark.covered, { 他: rules.looks.pronoun[gender] ?? '他' }) : undefined
+      if (line && look.parts) look.parts.splice(hairEnd ?? look.parts.length, 0, line)
     }
   }
 
