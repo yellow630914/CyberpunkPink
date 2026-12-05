@@ -46,11 +46,13 @@ const store = (): Map<string, string> => {
   ;(globalThis as { localStorage?: unknown }).localStorage = {
     getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v) }, removeItem: (k: string) => { mem.delete(k) },
   }
+  // 設定的 watch 會把字級等寫到 <html>；沒有 DOM 時給一個空殼
+  ;(globalThis as { document?: unknown }).document = { documentElement: { dataset: {} } }
   return mem
 }
 let pinia: Pinia
 beforeEach(() => { store(); pinia = createPinia(); setActivePinia(pinia) })
-afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage })
+afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage; delete (globalThis as { document?: unknown }).document })
 
 describe('2025 一次畫 30 則、載入更早的紀錄', () => {
   it('一頁是 30；不到一頁全畫；加一頁不超過全部；剩下的筆數與按鈕字', () => {
