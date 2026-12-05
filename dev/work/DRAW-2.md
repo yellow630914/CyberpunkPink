@@ -39,7 +39,7 @@
 | QUESTS:4782 星旗「軍需庫」，第 4、5 階段 | `map_warehouse` | `map_depot`（階段 ④ 用 ①、階段 ⑤ 用 ②） | `op_major` 的側門是 `E1`；`cams_off` 停用 `G1` 砲塔；撤離格 `X1` |
 | QUESTS:4930 蜜腺「試驗田的圍牆」，階段 ①～③（「這一段」） | `map_checkpoint` | `map_fence`（階段 ① 用 ①、階段 ② 強攻用 ①、階段 ③ 用 ②） | 第 2 階段的墳場段仍借用 `map_container_yard`；撤離格是側門 `X1` |
 | QUESTS:5116 伊甸園「樂園 1F」，第 3、4 階段（階段 ② 的衣帽間也在這張圖） | `map_doll_house` | `map_paradise_1f`（只有詞條帶來麻煩時才開打：①②） | 「樂園也是要地…要地的 1F 畫好之後…」那一整句拿掉，改成「要地的 1F 照這張」（見 AZ3） |
-| QUESTS:5369 無宿眾「爐頂」，第 5 階段 | `map_factory` 的第二張 | `map_furnace_top`（階段 ⑤ 用 ①） | 發熱的格子每回合感載 +2（已在圖的說明）；「齒輪」站在門口 `E1` 看；階段 ④ 仍用 `map_factory` |
+| QUESTS:5369 無宿眾「爐頂」，第 5 階段 | `map_factory` 的第二張 | 熔爐要地 `map_st_forge` 的 `f4`（階段 ⑤ 用遭遇點 ①；AZ4 已併入，`map_furnace_top` 不再有） | 發熱的格子每回合感載 +2（已在圖的說明）；「齒輪」站在門口 `E1` 看；階段 ④ 仍用 `map_factory` |
 | QUESTS:5493 野良「吉祥物的肚子」，第 3、4 階段 | `map_server_room` | `map_mascot_belly`（階段 ③ 的遭遇用 ①～④，階段 ④ 用 ⑤⑥） | 機坑直上是 `b3` 的 `E1`（要 `vault_located`）、外殼梯是 `b3` 的 `E2`（運動 DC 16）；撤離格在嘴巴 `b3` 的 `X1` |
 
 - 其他文件裡沒有引用這 7 處的暫用字樣（查過 `docs/`、`dev/`）；`map_checkpoint`、`map_dive_parlor`、`map_warehouse`、`map_doll_house`、`map_factory`、`map_server_room` 在別的任務與模板裡的用法不受影響。
@@ -58,3 +58,5 @@
 - AZ2：(a) 任務的戰鬥階段加 `spot` 欄（沒寫就用 ①），只用在這 7 件；引擎讀這個欄排進 M7-engine-F，換 `map` 時一起寫。
 - AZ3：(a) 畫伊甸園要地時 1F 直接照這張，任務 `map` 改指要地，這張退場（屬於合併，不是刪內容）。
 - AZ4：(b) 只留一張：任務 ⑤ 指熔爐要地 f4；灌注管與發熱格寫進要地說明，f4 補 `battle` 區塊。由下一張畫圖單合併，合併前兩張都留。
+
+- AZ4 已套用（DOC-BA）：爐頂的灌注管、發熱格、王座、灌注手併進 LAYOUTS 11.4 的熔爐 f4，第 16.6 節改成一行，專用圖 `map_furnace_top` 取消；逐筆見 [DOC-BA](DOC-BA.md)。

@@ -513,6 +513,33 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 地下層 | **貓道迷宮** | `ar_cat_maze` | 月台市 | 3 | 黑 | 記號每四週重排（暫定 `days: 28`） | 野良的記號、走私者、迷路的人 | 野良線 ①；要野良好感才讀得懂記號（資料：`requires` 野良好感 ≥ 20，讀不懂記號就走不進去；近似） |
 | 地下層 | **雨季的排水道** | `ar_rain_drain` | 排水大廳（只在淹水時） | 4 | 黑 | 每次淹水（`state`／`flood.state`，已支援，資料之後補） | 淹水時才開的深處；伊萊莎的貓 | 伊萊莎 ③ |
 
+### 11.1 兩個任務區域的資料（BA1，暫定）
+
+`ar_empire_basement`、`ar_container_maze` 的 `grade`、`encounters`、`traps`、`caches`。M／P／L 的 kind 名字照 [LAYOUTS](../content/LAYOUTS.md) 第 13、14 節；敵人用 [ENEMY_ROSTER](../content/ENEMY_ROSTER.md) 已有的 id（`en_` 開頭，寫法照 `ar_chute` 的 `{ from: "enemy", id, grade }`），東西用已有的物品 id（ITEMS）。數字是先定的，平衡時再調（暫定）。寫法與 `ar_chute` 一樣：遭遇輸了照戰敗走（人被丟回入口的外面，見共通規則），陷阱的後果是 `fail` 的效果。
+
+**帝國座的地下**（`ar_empire_basement`，`grade: 2`；`light: dark`、`refresh: never`；`district: kabuki42`，入口是上城段老劇院「帝國座」的後台；地圖 `map_ar_empire_basement`）
+
+| 記號 kind | 是什麼 | 敵人／失敗後果／給的東西 |
+|---|---|---|
+| `automaton`（M） | 壞掉的舞台機關人偶、戲服架上的東西、奈落的舞台機關 | `foes`：保全機娘 `en_orihime_guardroid`（II）、巡邏無人機 `en_orihime_patrol`（II）各一；`cover: dense`；不寫 `faction`（沒有主） |
+| `scav`（M） | 拆體客的眼線、奈落的看守 | `foes`：看貨人 `en_strp_picker`（II）一個；`faction: strippers`；`cover: medium` |
+| `wire`（P） | 會叫的感測器、鬆脫的吊燈線、奈落的升降口 | `name`「舞台的線與感測器」；`fail`：`hp` −6，再 `fight: automaton`（感測器一叫，機關人偶醒來） |
+| `prop`（L） | 戰前的道具箱、戲服箱、舞台機關零件 | `table`：C$40（權重 3）、急救凝膠 I `it_medgel_1`（2）、廢鋼板・巷 `part_scrap_plate_alley`（2）、後台百寶箱 `tool_backstage_chest`（1） |
+| `relic`（L） | 吉祥物目擊的痕跡（燈泡的殘骸，奈落中央的機關室） | `give`：C$80，加一則 `memory`「奈落的機關室裡有一串燈泡的殘骸，排成一張圓圓的笑臉。」（吉祥物線停在前期，這裡只留一個伏筆；不立旗標） |
+
+**貨櫃迷宮**（`ar_container_maze`，`grade: 2`；`light: night`、`refresh: leave`；`district: oldport`，入口是貨櫃城深處的「貨櫃迷宮的入口」；地圖 `map_ar_container_maze`）
+
+| 記號 kind | 是什麼 | 敵人／失敗後果／給的東西 |
+|---|---|---|
+| `scav`（M） | 拆體客、第 3 層拆體客的守衛 | `foes`：看貨人 `en_strp_picker`（II）、拆件師傅 `en_strp_cutter`（II）各一；`faction: strippers`；`cover: medium` |
+| `knocker`（M） | 貨櫃裡敲打的東西 | `foes`：溺感的人 `en_drown_lost`（II）一個（從貨櫃裡出來的，嘴裡一直說「沒關係」；舊港沒有鎮溺隊）；`cover: dense` |
+| `wire`（P） | 鬆動的貨櫃吊索、生鏽的貨櫃門 | `name`「鬆動的吊索與貨櫃門」；`fail`：`hp` −8，不接戰鬥 |
+| `junk`（L） | 被遺忘的貨櫃、堆到天花板的貨箱、沒人打開過的貨櫃 | `table`：C$30（權重 3）、急救凝膠 I `it_medgel_1`（2）、煙霧彈 I `it_smoke_1`（1）、雜訊包 `it_noise_pack`（1） |
+
+- 兩個區域都沒有 `requires`；光線與刷新照上面的表（帝國座不重擺，打倒的與翻過的都留著；貨櫃迷宮每次進去重擺 M、L）。
+- 貨櫃迷宮的 `scav` 與澄、小麥的冷庫任務（倉庫區，II 級）用同一批敵人，所以等級也取 II。
+- 這兩筆區域資料在 `engine/data/world/areas.json` 還沒有（只有 `ar_chute`），等切片 C 轉 `area` 時照這一節填。
+
 ## 12. 委託副本的現實面模板
 
 副本的現實面不在地圖網上，從街區裡的委託地點進入（[COMMISSIONS](../systems/COMMISSIONS.md) 2.1 節）。模板是**手工畫的固定版面**，生成時換上房客、保全與擺設（[COMMISSIONS](../systems/COMMISSIONS.md) 第 9 節）。版面在 [COMMISSION_MAPS](../content/COMMISSION_MAPS.md)，資料的欄位在 [DATA](../systems/DATA.md) 9.3 節。
