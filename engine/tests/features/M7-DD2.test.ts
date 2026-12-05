@@ -97,7 +97,8 @@ describe('2470 用一次就掉的狀態不照層數乘（GDD1-4 (b)）', () => {
   it('「2470」until 是 next_attack、next_hit_taken、next_overload 的，per_stack 沒寫時不乘；寫 per_stack: true 照乘；其餘照 DD1', () => {
     const a = world()
     const rule = (id: string) => statusRuleOf(a.k.content, id)!
-    expect(STATUS_UNTILS_ONCE).toEqual(['next_attack', 'next_hit_taken', 'next_overload'])
+    // M7-skill-mech-a K3：多了 next_attacked（到下一次被攻擊）
+    expect(STATUS_UNTILS_ONCE).toEqual(['next_attack', 'next_hit_taken', 'next_overload', 'next_attacked'])
     expect(perStackOf(rule('tst_count'))).toBe(false)
     expect(perStackOf(rule('tst_count_x'))).toBe(true)
     expect(perStackOf(rule('tst_layer'))).toBe(true)
@@ -131,7 +132,8 @@ describe('2471 格式：on_turn_start、on_attacked、on_hit_taken、charges', (
     const a = world()
     const thorns = statusRuleOf(a.k.content, 'tst_thorns')!
     expect(thorns).toMatchObject({ onHitTaken: [{ op: 'tst_probe', who: 'attacker' }], charges: 2 })
-    expect(STATUS_TRIGGERS).toEqual(['turn_start', 'attacked', 'hit_taken'])
+    // M7-skill-mech-a K3：多了 missed（沒被打中之後，on_missed）
+    expect(STATUS_TRIGGERS).toEqual(['turn_start', 'attacked', 'hit_taken', 'missed'])
     expect(STATUS_CHARGES_MAX).toBe(9)
     expect(statusTriggerList(thorns, 'hit_taken')).toEqual([{ op: 'tst_probe', who: 'attacker' }])
     expect(statusTriggerList(thorns, 'attacked')).toBeUndefined()

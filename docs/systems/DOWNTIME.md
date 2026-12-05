@@ -164,7 +164,7 @@
 | `jb_platform_guide` | 月台市 帶路 | — | 3 | — | 事件（見下） | — |
 | `jb_lulu_diner` | 露露餐館 | `npc_lulu` | 3 | — | `cash +20`（小費 1d6×5 取 4×5） | — |
 | `jb_calendar_studio` | 月曆工坊 | `npc_maggie` | 3 | — | `flag nose_art_model` | — |
-| `jb_uso_troupe` | 自由鐘勞軍團 | — | 3 | `favor starbelle` 20／40 | — | `weekday: [5, 6]` |
+| `jb_uso_troupe` | 自由鐘勞軍團 | — | 3 | `favor starbelle` 20／40 | — | `weekday: [4, 5]`（週五、六；引擎 0 是週一） |
 | `jb_graveyard_cheer` | 墳場表演場 | — | 3 | `favor starbelle` 20／40 | — | `weekday: [6]` |
 | `jb_empire_hall` | 帝國座 | — | 3 | — | — | `weekday: [3]`、`time: late` |
 | `jb_blue_moon_motel` | 藍月汽車旅館 | — | 3 | `favor rose` 20／40 | — | — |
@@ -428,7 +428,7 @@
 | 貨櫃屋 | `rs_oldport_container` | 舊港 | 1→2 | 120 | 7,000 | 只收現金 | 3 | 拆體客事件 +（資料：居家事件裡拆體客那幾件加 `weight_mods`：`all [at_home, in_district oldport]` ×2） |
 | 下城的臨街公寓 | `rs_kabuki42_lower_flat` | 四十二番街 | 2→3 | 550 | 33,000 | 收 | 1 | 一樓可以改店面 |
 | 防空室 | `rs_under_bunker` | 地下層 | 2→2 | 300（資料 `rent: 300`、`pay: cash`；每月一個中人情的付法寫進 `look`） | — | 現金（人情寫進 `look`） | 5 | 自帶獨立電源；沒有天使急救（資料寫進 `look`；停電照常影響這裡，急救照地下層的 `customs`，近似） |
-| 薔薇驛的車庫 | `rs_rustbelt_garage` | 鏽帶 | 2→3 | 300 | 18,000 | 只收現金 | 3 | 店面只能開工坊 |
+| 薔薇驛的車庫 | `rs_rustbelt_garage` | 鏽帶 | 2→3 | 300 | 18,000 | 只收現金 | 3 | 店面只能開工坊（7.11 的例外） |
 | 臨海的別墅 | `rs_glass_shore_villa` | 玻璃岸 | 3→3 | 4,000 | 240,000 | 不收 | 0 | 自帶舒適 +5；要看起來像屬於這裡 |
 
 - **買斷**：價錢是表上的「買斷」；住處資料的 `buy` 寫了就用它、寫 `null` 不賣、沒寫是週租 × 60（`buy_weeks`）。買下後每週只付管理費（週租的 10%，`fee_ratio`），可以賣回：買價 × 70%（`sell_ratio`），退到買的時候用的那個錢包（暫定）。
@@ -676,6 +676,8 @@ ElondiaRPG 沒有訪客。這裡做。
 | 小型人偶館 | 四十二番街（中城、下城） | 20,000 | 1,500 | 交涉或誘惑 | 踩點的「進人偶館當班」更容易（[FIXER](FIXER.md) 第 2 節）；伊甸園敵對值每週 +2，除非蜜糖會好感 40 以上，或接受伊甸園加盟（敵對值不漲，抽三成） |
 | 轉播站 | 任何區，地下層也行 | 10,000 | 200（另有頻道收入） | 表演 | 棚內設備每類放兩件；頻道的據點（[MEDIA](MEDIA.md) 4.6 節） |
 | 同人工坊 | 蜂巢、櫻町 | 6,000 | 500 | 機械 | 接組裝與訂做的委託（[CRAFTING](../gear/CRAFTING.md) 第 11 節）；每週六同人夜市有攤位 |
+
+- **例外**（IMP-30 AU8）：鏽帶的薔薇驛車庫（`rs_rustbelt_garage`，7.2 節）的店面可以開工坊，不受上表「能開在」的區限制；住處的 `shop_ok` 寫 `[workshop]`。
 
 ```
 每週營收 = 基礎 × 區倍率 × 經營結果 × 區域狀態 − 營運費（基礎 × 0.4）

@@ -12,6 +12,8 @@ import { registerMeterRules } from './meters'
 import { PassiveRegistry } from './passive'
 import { StatRegistry } from './stats'
 import { registerIncomeFamily } from './income'
+import { registerAudience } from './audience'
+import { registerVsFamilies } from './vs'
 import { registerSyncRuleKind, registerSyncStats } from './sync'
 
 export interface RulesKernel extends StateKernel {
@@ -37,11 +39,15 @@ export function createRulesKernel(probe?: Probe): RulesKernel {
   registerSyncStats(stats)
   // 某個場合的收入加成 income_pct.<場合>（CHARACTER 5.2 節；M7-perk-stats）：數值家族，讀的人照自己的場合問（core/rules/income.ts）
   registerIncomeFamily(stats)
+  // 只對某一個人的數值 assist_vs.<人>、docility_vs.<人>（M7-tuning-engine E5、E6；core/rules/vs.ts）
+  registerVsFamilies(stats)
   // 被動效果：屬性、衍生數值（每一個 id 都問）、檢定修正各掛一次，功能不必自己掛
   const passives = new PassiveRegistry(base.probe, stats, conditions, base)
   stats.addAttrProvider('passives', (state, actor, attr) => passives.parts(state, actor, 'attr', attr))
   stats.addStatProvider('*', 'passives', (state, actor, stat) => passives.parts(state, actor, 'stat', stat))
   stats.addCheckModifier('passives', (state, actor, ctx) => passives.checkParts(state, actor, ctx))
+  // 有人在看（M7-tuning-engine E1、E2；core/rules/audience.ts）：掛點 audience、條件 watched、情境標籤 watched 與 audience:<n>
+  registerAudience(base, stats, conditions)
   // 區域狀態（DOWNTIME 第 6 節；dev/adr/0025）：兩個內容種類、兩種變更、效果與條件 district_state、檢定修正 district。
   // 傳 base 本身（不是複製）：timeRules 之後被外殼換掉時，查詢讀到的是新的
   registerDistrictKinds(base.content)

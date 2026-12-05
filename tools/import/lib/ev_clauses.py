@@ -85,6 +85,11 @@ def _tick_effect(t: str, names: Names, res: ClauseResult, ctx: dict) -> bool:
         return True
     rest = e.pop('_rest', None)
     k = e['kind']
+    if k == 'flag':
+        cm = _cm_flag_to_mod(e)
+        if cm is not None:
+            res.effects.append(cm)
+            return True
     if rest is not None:
         # 需要用名字字典補的
         if k == 'condition':
@@ -95,6 +100,25 @@ def _tick_effect(t: str, names: Names, res: ClauseResult, ctx: dict) -> bool:
         return True
     res.effects.append(e)
     return True
+
+
+# ADR 0056 第八節的對照表：舊旗標 cm:<鍵> → commission_mod（內容改寫成 commission_mod 之後這張表可以拿掉）
+_CM_FLAG = {'extra_elite': 'count', 'extra_minion': 'count', 'suppress_elites': 'count', 'last_stage_harder': 'harder',
+            'client_upset': 'bool', 'fit_start': 'num', 'goal_start': 'num'}
+
+
+def _cm_flag_to_mod(e: dict) -> Optional[dict]:
+    key = e.get('key')
+    if not isinstance(key, str) or not key.startswith('cm:') or key[3:] not in _CM_FLAG:
+        return None
+    name, how, v = key[3:], _CM_FLAG[key[3:]], e.get('value', True)
+    if how == 'count':
+        return {'kind': 'commission_mod', name: 1 if v is True else v} if v is True or (isinstance(v, int) and not isinstance(v, bool)) else None
+    if how == 'harder':
+        return {'kind': 'commission_mod', 'harder': True} if v is True else None
+    if how == 'bool':
+        return {'kind': 'commission_mod', name: True} if v is True else None
+    return {'kind': 'commission_mod', name: v} if isinstance(v, int) and not isinstance(v, bool) else None
 
 
 def _cond_effect(rest: str, names: Names, res: ClauseResult, e: dict) -> bool:

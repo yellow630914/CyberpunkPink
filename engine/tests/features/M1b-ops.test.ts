@@ -56,8 +56,8 @@ describe('登錄：這張清單上的 op 都由 combat 註冊，每個都帶格�
     const ops = ['attack', 'strike', 'damage', 'load', 'heal', 'vent', 'afterglow', 'status', 'unstatus', 'cleanse', 'soft_cover', 'check', 'shift', 'move', 'swap', 'cover', 'ap', 'mag', 'mag_cap', 'pool', 'implant', 'revive', 'wound', 'out', 'field', 'order', 'sink', 'reveal', 'layers_max', 'steal', 'flip', 'detonate']
     for (const op of ops) expect(a.k.battle.getEffect(op), op).toMatchObject({ op, owner: 'combat' })
     for (const op of ops) expect(a.k.battle.getEffect(op)!.problems, op).toBeTypeOf('function')
-    // 另外有兩個是 M1b-ordnance 註冊的（投擲物 throw、立牌 decoy），也是 combat 的
-    expect(a.k.battle.effectIds().sort()).toEqual([...ops, 'throw', 'decoy'].sort())
+    // 另外有兩個是 M1b-ordnance 註冊的（投擲物 throw、立牌 decoy），也是 combat 的；M7-skill-mech-a 加了制伏 subdue（tactics.ts，牽著走）
+    expect(a.k.battle.effectIds().sort()).toEqual([...ops, 'throw', 'decoy', 'subdue'].sort())
   })
 })
 

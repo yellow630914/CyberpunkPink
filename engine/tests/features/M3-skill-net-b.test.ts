@@ -898,7 +898,8 @@ describe('偶像：應援（共鳴）', () => {
     doAct(a, 'a1', { action: LINK })
     a.a(1).uses = {}
     a.run().addLoad(a.a(2), 10, undefined, { exact: true })
-    expect(a.a(2).load!.now).toBe(10)
+    // M7-skill-mech-a K17：分擔在那一擊裡（核心的 load.before），加上去的時候就只剩一半；之後的對帳不再算一次
+    expect(a.a(2).load!.now).toBe(5)
     settleBy(a)
     expect(a.a(2).load!.now).toBe(5)
     expect(a.a(1).load!.now).toBe(5)

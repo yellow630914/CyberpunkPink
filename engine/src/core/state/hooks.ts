@@ -217,6 +217,19 @@ export interface HookMap {
    * 例：cyberware 在私密部位還裝著義體時擋 organs 或 private 的變更（第 41 張接）；之後成人場景進行中也可以擋。處理函式只讀。
    */
   'body.block': [BodyQuery, string | void]
+  /**
+   * 這個人現在有沒有人在看（M7-tuning-engine E1、E2；dev/adr/0059 第一節）：直播中（live）、成人場景有人在看或三人以上（scene）、戰鬥裡有圍觀（netcombat，待接）……
+   * 各功能只答自己知道的：有人在看回答 AudienceAnswer（tier 0～2：直播冷清 0、熱 1、爆 2；人群中一律 0），沒有就不答。
+   * 呼叫的人用 audienceOf（core/rules/audience.ts）：好幾個回答取 tier 最高的那一個，不相加。
+   * 處理函式只讀，不可以問衍生數值、檢定修正或被動效果（被動效果的 if 會問到這裡，問回去會繞圈）；只讀自己的狀態與量表。
+   */
+  'audience': [{ state: GameState; actor: ActorId }, AudienceAnswer | void]
+}
+
+/** 掛點 audience 的一個回答：觀眾的級距（0～2；AUDIENCE_TIER_MAX）與誰在看（一個字：live、stage、scene、crowd……，給畫面與測試用）。 */
+export interface AudienceAnswer {
+  tier: number
+  by: string
 }
 
 /**

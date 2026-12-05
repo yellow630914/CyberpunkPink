@@ -85,6 +85,7 @@ export type PassiveTrack = TrackId
 const isTrack = (v: unknown): v is PassiveTrack => (TRACKS as readonly unknown[]).includes(v)
 /**
  * 檢定修正對上哪些檢定：skills、tags、attrs 有一邊對上就算（至少寫一個）；vs 寫了另外要這次檢定的對象（CheckCtx.target）是那個人（M7-DD7）。
+ * 只寫 vs（三個都沒寫）：對那個人的每一個檢定都算（M7-tuning-engine；dev/adr/0059 第三節）。
  * 對象由發起檢定的功能給（npcs 的互動、急救……）；沒給對象的檢定，寫了 vs 的那幾筆都不算。
  */
 export interface PassiveCheck {
@@ -233,6 +234,8 @@ export class PassiveRegistry {
     for (const e of this.of(state, actor)) {
       if (!('check' in e)) continue
       if (e.check.vs !== undefined && e.check.vs !== ctx.target) continue
+      // 只寫 vs 的：對那個人的每一個檢定都算
+      if (e.check.vs !== undefined && e.check.skills === undefined && e.check.tags === undefined && e.check.attrs === undefined) { out.push({ label: e.label, value: e.amount, source: e.source }); continue }
       const bySkill = !!ctx.skill && !!e.check.skills?.includes(ctx.skill)
       const byTag = !!e.check.tags?.some((t) => ctx.tags.includes(t))
       const byAttr = ctx.attr !== undefined && !!e.check.attrs?.includes(ctx.attr)
@@ -325,7 +328,9 @@ function oneProblems(deps: PassiveDeps, e: unknown, at: string, source?: Passive
       for (const f of ['skills', 'tags'] as const) if (c[f] !== undefined && !isTextList(c[f])) p.push(`${at}.check.${f}：要是字串的陣列`)
       if (c.attrs !== undefined && !(Array.isArray(c.attrs) && c.attrs.every((a) => (ATTR_IDS as readonly unknown[]).includes(a)))) p.push(`${at}.check.attrs：要是 ${ATTR_IDS.join('、')} 裡的屬性陣列`)
       const has = (f: 'skills' | 'tags' | 'attrs') => Array.isArray(c[f]) && (c[f] as unknown[]).length > 0
-      if (!has('skills') && !has('tags') && !has('attrs')) p.push(`${at}.check：skills、tags、attrs 至少要寫一個、不能是空的`)
+      // 只寫 vs（M7-tuning-engine；dev/adr/0059 第三節）：對那個人的每一個檢定都算（忠犬「你對他擲的檢定也 +4」）；寫了空的清單照舊不合格
+      const onlyVs = c.vs !== undefined && c.skills === undefined && c.tags === undefined && c.attrs === undefined
+      if (!onlyVs && !has('skills') && !has('tags') && !has('attrs')) p.push(`${at}.check：skills、tags、attrs 至少要寫一個、不能是空的（或只寫 vs：對那個人的每一個檢定）`)
     }
   }
   if (key === 'mod') {

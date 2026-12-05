@@ -86,7 +86,7 @@ export class StatRegistry {
   private stats = new Map<string, StatDef>()
   private statProviders = new Map<string, Array<{ owner: string; fn: StatProvider }>>()
   private modifiers: Array<{ owner: string; fn: CheckModifier }> = []
-  private taggers: Array<{ owner: string; fn: CheckTagger }> = []
+  private taggers: Array<{ owner: string; fn: CheckTagger; late?: true }> = []
   private families: StatFamily[] = []
 
   constructor(private probe: Probe, private content: ContentRegistry) {}
@@ -196,16 +196,23 @@ export class StatRegistry {
    * 檢定的情境標籤（M7-perk-stats；AUDIT-skills AQ1）：功能回答「這個人擲這個檢定時，情境裡還有哪些標籤」——world 的 place:<區>、
    * npcs 的 target:<類>、角色的 hurt、潛網的 net、場景的 position:<體位標籤>……。fn 拿到的是原本的 ctx（看不到別人加的），只答自己知道的；
    * 不要在裡面擲骰或改狀態。
+   * late: true（M7-tuning-engine；dev/adr/0059 第五節）：排在第二輪，fn 拿到的 ctx.tags 是第一輪併好的那一份——要看別人發的標籤才答得出來的用它
+   * （例：帶潛的 carry 要「人在內海」，內海的 net 是 netrun、dive 發的）。第二輪之間互相看不到。
    */
-  addCheckTags(owner: string, fn: CheckTagger): void {
-    this.taggers.push({ owner, fn })
+  addCheckTags(owner: string, fn: CheckTagger, opts: { late?: boolean } = {}): void {
+    this.taggers.push({ owner, fn, ...(opts.late ? { late: true as const } : {}) })
     this.reg('checkTags', owner, owner)
   }
 
-  /** 併好的情境標籤：ctx.tags 在前，各 provider 照登記的順序接上，去重。沒有人登記時就是 ctx.tags 的複製。 */
+  /** 併好的情境標籤：ctx.tags 在前，各 provider 照登記的順序接上，去重；late 的在第二輪（看得到第一輪併好的）。沒有人登記時就是 ctx.tags 的複製。 */
   checkTags(state: GameState, actor: ActorId, ctx: CheckCtx): string[] {
     const out = [...ctx.tags]
-    for (const t of this.taggers) for (const tag of t.fn(state, actor, ctx)) if (typeof tag === 'string' && tag !== '' && !out.includes(tag)) out.push(tag)
+    const add = (list: string[]) => { for (const tag of list) if (typeof tag === 'string' && tag !== '' && !out.includes(tag)) out.push(tag) }
+    for (const t of this.taggers) if (!t.late) add(t.fn(state, actor, ctx))
+    if (this.taggers.some((t) => t.late)) {
+      const first = { ...ctx, tags: [...out] }
+      for (const t of this.taggers) if (t.late) add(t.fn(state, actor, first))
+    }
     return out
   }
 
