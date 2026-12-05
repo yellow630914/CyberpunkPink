@@ -176,18 +176,6 @@ export function netMapReadyProblems(k: Kernel): string[] {
   return p
 }
 
-/**
- * 內容警告（不擋）：要地（site）寫了 subnet（SITES 15 節：對到子網）卻不是固定子網（net_map）的 id。
- * 要地與固定子網各自獨立（要地不讀 subnet，引擎沒有「從要地進它的子網」的入口）；這裡只查對得上，匯入時才不會留下指到空處的 id。
- */
-export function netMapWarnings(k: Pick<Kernel, 'content'>): string[] {
-  if (!k.content.hasKind('site')) return []
-  return k.content.list('site')
-    .filter((s) => isText(s.subnet) && !netMapOf(k, s.subnet))
-    .sort((a, b) => (a.id < b.id ? -1 : 1))
-    .map((s) => `要地 ${s.id}（${String(s.name)}）的 subnet ${String(s.subnet)} 不是固定子網（net_map）的 id。`)
-}
-
 // ---- 開一趟 ----
 
 /** 把 setup.fixed 在的設定補上 net_map 的區、等級、勢力、追蹤度與層的名字（setup 自己寫了的蓋過它）；沒有 fixed 原樣回傳。 */

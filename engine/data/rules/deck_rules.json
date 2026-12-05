@@ -28,6 +28,7 @@
     "swap_minutes": 1,
     "ram_regen": 2,
     "cap_construct_grade": true,
+    "carry_slots": 2,
     "body_repair": {
       "per_point": {
         "1": 12,

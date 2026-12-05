@@ -1,7 +1,7 @@
 // 驗收測試：dev/work/M7-netrun-ext.md 的第一、二節（cpp-feature）。不變式 1730～1735。
 //   一、帶潛：有甲板的人把自己甲板上的構裝借給沒有甲板的隊友（deck.lend），被帶的人用借來的槽（deckOf 回 source: 'borrowed'）
 //   二、戰鬥外對裝置快駭：探索地圖上有「主控」的人駭開上鎖的門（unlock 的 'hack'）、迴圈一支監視器（explore.loop）
-// 第三節（控制節點連到要地）的測試等那一節的格式定案再寫（見工單）。
+// 第三節（控制節點連到要地）使用者 2026-12-05 決定不做，已從工單刪掉。
 // 規格：NETRUNNING 第 2、3 節；CYBERSPACE 第 2 節的表（被帶潛）；ITEMS 11.9 節「怎麼存、怎麼裝」；SITES 12.5 節；dev/adr/0028 第七節。內容一律用測試自帶的最小假資料。
 
 import { describe, expect, it } from 'vitest'

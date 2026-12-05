@@ -43,7 +43,7 @@
 17 處（[DISTRICTS](DISTRICTS.md) 1.3 節）。每處：
 
 - **層**：每層 11 × 9。「層」是任務上的一段，不一定是一層樓（緋櫻塔的七層是七個區段）。每一層是同一份地圖的一張，層的順序就是樓層；任務點的 `floor` 可以寫第幾層，也可以寫那一層的名字（暫定，[DATA](../systems/DATA.md) 14.4 節）。
-- **權限層**：每一層對應它子網的哪一層（訪客、員工、管理、核心）。控制節點連著同一層的門、攝影機、砲塔（[NETRUNNING](../systems/NETRUNNING.md) 第 4 節）。**M6 不做**：資料可以寫每層的權限，引擎只存、不讀；子網的控制節點也不連到要地的門（暫定，使用者 2026-12-03）。M7 的 B7（dev/work/M7-netrun-ext.md 第三節）有一份暫定的做法：要地多一欄 `net`、站在那一層的資料埠接上子網、接管的節點寫回那張圖的 `controlled`；這一批做不做等使用者決定，在那之前照舊不連。
+- **權限層**：每一層對應它子網的哪一層（訪客、員工、管理、核心）。控制節點連著同一層的門、攝影機、砲塔（[NETRUNNING](../systems/NETRUNNING.md) 第 4 節）。資料可以寫每層的權限，引擎只存、不讀。**要地沒有子網**：子網的控制節點不連到要地的門、攝影機、砲塔，要地也沒有 `subnet` 欄位（使用者 2026-12-05 決定整個拿掉）。要地裡的門與監視器只能在現場處理（戰鬥外快駭、鑰匙、事件）。
 - **守備**：敵人類型（[CORPORATIONS](CORPORATIONS.md) 第 7 節的表）、蕾絲的顏色、警報之後增援幾分鐘到。增援的時間預設照 [DISTRICTS](DISTRICTS.md) 第 2 節那一區的值，下面寫的時間和那一區相同時只是重述，不同的是這一處的例外。守備的敵人放在每一層的守衛格上，**進到那一層才擺那一層的**；打倒的守衛這一趟不再出現。**警報與增援（M7-world-gaps 已做，暫定）**：入口寫了 `alarm_minutes`（1～1440）、用這個入口進來（強闖）就拉警報：進來那一刻加上分鐘數就是增援到的時間；警報進行中要地裡每走一步花 `area_rule.alarm_step_minutes`（預設 1）分鐘（0 是走路不花時間）；時間到了（含事件、休息花掉的時間）的那一步，要地有 `reinforce: { foes, faction?, cover? }`（寫法同入口的 `fight`）就在那一格開打（`origin.ext.sites.reinforce`），沒有就只說「警報響了，不過沒有人趕來」；一次警報只響一次；離開、被丟出來、換到另一處要地警報就結束。增援時間只看入口的 `alarm_minutes`，不讀 DISTRICTS 第 2 節那一區的預設值（區的資料沒有這個欄位）；沒有警報的要地走路照舊不花時間（暫定）。
 - **進入**：至少兩種，其中一種不用打（載入時只警告，不擋）。每一種入口寫清楚四件事：從哪來（街上的某個設施，或另一處要地的某一層：要地之間的地下通道）、落在哪一層的哪一格、條件（旗標、好感、時段，條件不成立時那個入口灰掉並說原因）、要不要先打一場（要的話贏了才進得去，輸了照戰敗走，人還在門外）。
 - **進出與換層**：進去站在那一層的入口格，離開也從入口格走出去，回到街上原來那個設施；樓層之間走樓梯，事件的電梯可以直接把人換到另一層。人在要地裡的時候，所在的街區不變（還是門外那一塊），所以街區上的事、店與委託在要地裡都不開，只能走、打、做這裡的事件。
@@ -887,7 +887,7 @@
       "night_closed": ["stall_food", "stall_parts", "gacha_cyber", "mutual_aid"] }
   ],
   "sites": [
-    { "id": "hive_tower9", "district": "hive", "owner": "hizakura_bank", "phase": "early_mid", "subnet": "tower9_link",
+    { "id": "hive_tower9", "district": "hive", "owner": "hizakura_bank", "phase": "early_mid",
       "floors": [
         { "id": "1F", "name": "封鎖的大廳", "access": "guest" },
         { "id": "6F", "name": "禮堂", "access": "core", "hazard": { "strain_per_stage": 10, "resist": { "attr": "resolve", "skill": "composure", "dc": 13 }, "fail": { "immersion": 2 } } }
@@ -905,7 +905,7 @@
 }
 ```
 
-- **要地在引擎裡的欄位**（完整的在 [DATA](../systems/DATA.md) 14.4 節）：每一層寫 `id`、`name`（樣本的 `access` 只存、不讀）；入口寫 `{ id, name, from, land, requires?, fight? }`。樣本裡的 `via` 改寫成 `from { site, floor, at }`（指另一處要地的某一層，地下通道；街上的入口寫 `{ block, facility }`）；入口的 `kind` 不讀，入口一律在街上或通道，由 `from` 的有無分。`subnet`（對到子網）暫時讀成固定子網（`net_map`）的 id，只做載入警告（寫了卻不是 `net_map` 的 id 就警告），不是入口，引擎沒有「從要地進它的子網」的路（⚠ 暫定，待使用者看）；`hazard`（層的危害，M7-world-gaps 已做，規則見下一條）、`alarm_minutes`（增援時間）與 `reinforce`（增援的敵人，寫法同 `fight`；1.3 節）也已讀；`phase`、字串形式的 `facilities` 與 `exit` 也沒讀。
+- **要地在引擎裡的欄位**（完整的在 [DATA](../systems/DATA.md) 14.4 節）：每一層寫 `id`、`name`（樣本的 `access` 只存、不讀）；入口寫 `{ id, name, from, land, requires?, fight? }`。樣本裡的 `via` 改寫成 `from { site, floor, at }`（指另一處要地的某一層，地下通道；街上的入口寫 `{ block, facility }`）；入口的 `kind` 不讀，入口一律在街上或通道，由 `from` 的有無分。要地沒有 `subnet` 欄位（使用者 2026-12-05 拿掉；寫了也不讀、不警告）；`hazard`（層的危害，M7-world-gaps 已做，規則見下一條）、`alarm_minutes`（增援時間）與 `reinforce`（增援的敵人，寫法同 `fight`；1.3 節）也已讀；`phase`、字串形式的 `facilities` 與 `exit` 也沒讀。
 - **層的 `hazard`（M7-world-gaps 已做；使用者 2026-12-04 裁決，細節暫定）**：**只用在要地**，每進一層算一次（進入、走樓梯換層、事件換層、從地下通道回到另一處的那一層；同一層裡走動不重算）：那一層的感載 +`strain_per_stage`（只影響主角、最多加到感載上限 −1）、擲一次抵抗檢定（`resist`：`attr`、`skill`、`dc`），失敗照 `fail`（`{ "immersion": 2, "load": 5 }`＝沉溺 +2、感載再 +5；沉溺走核心的 `sinkUpChanges`）。任務區域與其他地方不讀。報告：進來與換層的那份帶拍子 `site.hazard`（感載）與 `grid.roll`（檢定），走樓梯換層另接一份 `sites.hazard`。欄位格式見 [DATA](../systems/DATA.md) 14.4 節的要地那一列。
 - **入口的 `alarm_minutes` 與要地的 `reinforce`（M7-world-gaps 已做，暫定）**：規則見 1.3 節「警報與增援」。入口寫了 `alarm_minutes` 卻沒寫 `reinforce` 是載入警告。
 - `commission_maps` 每一筆另外有 `sheets`：每一張圖的格子版面（`layout`、`zones`）、標記的座標、遭遇點、控制區、巡邏與張與張的連接。欄位見 [DATA](../systems/DATA.md) 9.3 節，三十個模板的版面見 [COMMISSION_MAPS](../content/COMMISSION_MAPS.md)。

@@ -44,7 +44,7 @@ import { eventFightPart, onBattleEnd } from './fight'
 import { runSinkRule } from './sink'
 import { expireDraft } from './dig'
 import { ACT_FACE, ACT_NET, AFFIX_KIND, FACILITY_KIND, NET_MAP_KIND, OWNER, REGION_KIND, RULE_KIND, TRACE, affixProblems, facilityProblems, readRun, regionProblems, ruleProblems } from './model'
-import { answerNetMove, netMapProblems, netMapReadyProblems, netMapWarnings } from './fixed'
+import { answerNetMove, netMapProblems, netMapReadyProblems } from './fixed'
 import { startRun, setupOf } from './start'
 import { installWalk } from './walk'
 import { spendAnswer } from './uses'
@@ -56,7 +56,7 @@ export {
 } from './model'
 export { NET_MAP_KIND, ROUTE_PREFIX } from './model'
 export type { Pressure, SinkRule, SinkRun, UnplugRow } from './model'
-export { answerNetMove, buildFixed, fixedBlock, fixedPlan, fixedView, mapOfNet, netMapOf, netMapProblems, netMapReadyProblems, netMapWarnings, netMapsOf, routeLayerName, withFixed } from './fixed'
+export { answerNetMove, buildFixed, fixedBlock, fixedPlan, fixedView, mapOfNet, netMapOf, netMapProblems, netMapReadyProblems, netMapsOf, routeLayerName, withFixed } from './fixed'
 export type { FixedPlan, FixedView, NetMapEntry, NetMapFoe, NetMapRoute } from './fixed'
 export { isRouteSheet, onRoute, tracedOf } from './common'
 export { blindUses, isBlind, personPeople, traceItemsOf } from './nodes'
@@ -200,7 +200,5 @@ export const netrunFeature: Feature = {
     if (problems.length) throw new ContentError(problems)
   },
 
-  // 內容警告：要地的 subnet 要對得上一個固定子網
-  warnings: (kernel) => netMapWarnings(kernel as Kernel),
 }
 

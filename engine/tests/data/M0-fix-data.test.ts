@@ -64,8 +64,8 @@ describe('M0-fix-data：行動種類的資料（AI_TASKS 3.1 節）', () => {
     expect(e.sneak!.desc).toBe('潛入（現實，進一個不讓進的地方）')
   })
 
-  it('鏈：只有誘惑寫了別的鏈（adult_action，AI_TASKS 3.5 節）；其餘不寫（走自由行動的鏈）', () => {
-    expect(entries().filter((e) => e.chain !== undefined).map((e) => [e.id, e.chain])).toEqual([['flirt', 'adult_action']])
+  it('鏈：誘惑寫 adult_action（AI_TASKS 3.5 節）、大的請求寫 deal（AI_TASKS 3.16、ADR 0029）；其餘不寫（走自由行動的鏈）', () => {
+    expect(entries().filter((e) => e.chain !== undefined).map((e) => [e.id, e.chain]).sort()).toEqual([['flirt', 'adult_action'], ['npc_ask_big', 'deal']])
   })
 
   it('參考範圍（I 級）：只寫引擎現在套得了的效果（現金與生命值）；大成功是成功的一倍半（四捨五入）', () => {
