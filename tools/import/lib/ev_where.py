@@ -96,7 +96,8 @@ def _cond_simple(seg: str, names: Names, w: Where) -> bool:
     return False
 
 
-TRIGGER_WORDS = {'進家門': 'home', '回到據點': 'home', '長休醒來': 'rest', '長休': 'rest', '短休': 'rest', '登入時': 'login', '登入': 'login', '每天': 'daily', '每日': 'daily', '露宿醒來': 'sleep_out'}  # EVENTS 3.1 觸發點表
+TRIGGER_WORDS = {'進家門': 'home', '回到據點': 'home', '長休醒來': 'rest', '長休': 'rest', '短休': 'rest', '登入時': 'login', '登入': 'login', '每天': 'daily', '每日': 'daily', '露宿醒來': 'sleep_out',
+                 '指令逾期': 'overdue', '規矩快到時': 'rule', '主動要求指令': 'ask_order', '提出談判': 'negotiate'}  # EVENTS 3.1 觸發點表（後四個：契約，M7-engine-H BN16）
 
 
 def _place(text: str, names: Names, w: Where, seg: str) -> bool:

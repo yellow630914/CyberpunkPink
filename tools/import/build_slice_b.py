@@ -21,7 +21,9 @@ from lib import pack  # noqa: E402
 import build_slice_a  # noqa: E402
 import items  # noqa: E402
 
-B_KINDS = tuple(k for k in items.KINDS if k != 'position')  # position 的 unlocked_by 引用 night_skill（夜課技能還沒轉）：進包會多 11 條引用錯，先只出 position.json（IMP-15 AE）
+# IN11（IMP-27、IMP-26B）：夜課技能轉出來了（night_skills.py），position 的 unlocked_by 查得到 night_skill，兩個一起進合成包。
+# 要先跑 night_skills.py（它讀 items.py 的 position 與 tendency_tags.py 的 tendency_tag）；沒有 out/night_skill.json 時 position 不進包（unlocked_by 會查不到）。
+B_KINDS = tuple(k for k in items.KINDS if k != 'position') + ('night_skill', 'position')
 
 
 def read_all(out: str, kinds) -> tuple[dict, dict]:
@@ -42,6 +44,9 @@ def main(argv=None) -> int:
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
     a = ap.parse_args(argv)
     b, bc = read_all(a.out, B_KINDS)
+    if 'night_skill' not in b and 'position' in b:
+        del b['position']
+        bc['position'] = 0
     p = pack.new_pack('base', '基本世界（切片 B：物品，機械轉換）', 1, 'base', b, adult=True)
     pack.write_pack(os.path.join(a.out, 'slice-b.pack.json'), p)
     print('slice-b.pack.json：' + '、'.join(f'{k} {n}' for k, n in bc.items() if n) + f'（0 筆：{"、".join(k for k, n in bc.items() if not n)}）')

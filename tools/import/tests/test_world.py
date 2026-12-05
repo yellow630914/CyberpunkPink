@@ -24,7 +24,7 @@ import world_trade  # noqa: E402
 
 OUT = os.path.join(IMPORT, 'out')
 KINDS = ('district', 'block', 'site', 'area', 'job', 'residence', 'shop_type', 'shop', 'fixer', 'npc')
-COUNTS = {'district': 8, 'block': 69, 'site': 17, 'area': 10, 'job': 19, 'residence': 8, 'shop_type': 21, 'shop': 50, 'fixer': 8, 'npc': 80}
+COUNTS = {'district': 8, 'block': 69, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 21, 'shop': 50, 'fixer': 8, 'npc': 80}
 
 
 def _j(name):
@@ -270,7 +270,7 @@ class Life(unittest.TestCase):
 
     def test_days(self):
         d = {j['id']: j.get('days') for j in self.jobs}
-        self.assertEqual(d['jb_uso_troupe'], {'weekday': [5, 6]})
+        self.assertEqual(d['jb_uso_troupe'], {'weekday': [4, 5]})   # IMP-26B（IMP-30 AU10）：DOWNTIME 4.1a 資料表寫 [4, 5]（週五、六；引擎 0 是週一）
         self.assertEqual(d['jb_graveyard_cheer'], {'weekday': [6]})
         self.assertEqual(d['jb_empire_hall'], {'weekday': [3], 'time': ['late']})
 
@@ -285,7 +285,8 @@ class Life(unittest.TestCase):
 
     def test_residences(self):
         ids = {r['id'] for r in self.res}
-        self.assertNotIn('rs_under_bunker', ids)   # 設計書沒寫街區：hold
+        self.assertIn('rs_under_bunker', ids)   # IMP-26B：SITES 月台市的設施列有防空室（AU7），補回
+        self.assertEqual({x['id']: x for x in self.res}['rs_under_bunker']['block'], 'b_under_platform_market')
         r = {x['id']: x for x in self.res}
         self.assertTrue(r['rs_hive_tower4']['start'])
         self.assertEqual(r['rs_hive_roof_shack']['requires'], {'kind': 'favor', 'key': 'nora', 'min': 20})

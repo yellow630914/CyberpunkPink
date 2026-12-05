@@ -163,7 +163,9 @@ def _opt(item: Item, names: Names, rules, ctx, idx: int):
     label, body, sep = split_option(text)
     base, check, cost, probs, needs, show_locked = _check_of(label, names)
     probs = probs + scene_probs
-    opt: dict = {'id': f'o{idx}', 'text': base.rstrip('。：') or label}
+    if sep == '。' and not body:   # IM8：整行只有「選項。」時，句尾的「。」是選項文字的一部分（split_option 把它當分隔拿掉了），補回來
+        base += '。'
+    opt: dict = {'id': f'o{idx}', 'text': base.rstrip('：') or label}   # IM8：句尾的「。」照設計書原文保留（26A 去掉、IMP-19 保留，IMP-26B 統一保留）
     narrative = 0
     groups: dict = {}
     if body:
@@ -211,6 +213,133 @@ def _opt(item: Item, names: Names, rules, ctx, idx: int):
     for r in directive_problems(opt):   # 引擎載入時會擋下整個包的寫法：整件先扣著，不讓它拖垮載入
         probs.append({'class': 'engine-limit', 'text': label[:80], 'reason': r, 'hold': True})
     return opt, probs, narrative
+
+
+
+# ---- BQ19：蠱惑的兩段結構與中間人委託的收尾效果（IMP-26B；LURE_EVENTS 開頭「兩段結構」、DOC-EV5 BQ19）----
+
+_LURE_FIRST_SINK = re.compile(r'順著牠\s*`(sink\s*[+＋−-]\s*\d+)`')
+_LURE_SERVICE_SCENE = re.compile(r'`adult_scene`\s*(?P<s>[a-z]+／[a-z]+／[a-z]+／[a-z]+／[a-z]+／\[\[[^\]]*\]\])')
+
+
+def _line_item(f: dict, prefix: str):
+    """「**沒有標籤時**（…）：…」「**沉溺 65 以上（…）**：…」這種標籤裡有括號與冒號的條列（ev_parse 的標籤切法會切歪）：取整行的字。"""
+    for k, it in f.items():
+        if k.startswith(prefix):
+            return it
+    return None
+
+
+def _lure_ai(e: dict):
+    """requires 裡（含 any／all 裡面）第一個 lure_open 的 ai。"""
+    def walk(x):
+        if isinstance(x, dict):
+            if x.get('kind') == 'lure_open' and x.get('ai'):
+                return x['ai']
+            for v in x.values():
+                r = walk(v)
+                if r:
+                    return r
+        elif isinstance(x, list):
+            for v in x:
+                r = walk(v)
+                if r:
+                    return r
+        return None
+    return walk(e.get('requires'))
+
+
+def lure_stages(e: dict, options: list, f: dict, names: Names, rules, ctx: dict, probs: list, stat) -> list | None:
+    """蠱惑事件的兩段結構。回 stages 或 None（這件沒有「沒有標籤時／沉溺 65 以上」兩行：不是兩段結構的事件）。
+    第一段：原本的選項；順著牠不寫檢定與結果、不結束（進第二段），其餘 `ends: true`。
+    第二段：`first`（沒有標籤；沉溺 +N、`lure` follow，沒有 adult_scene）、`gated`（原本的結果與 adult_scene）、`service`（adult_scene always／fixed／mutual／guest／please）；
+    各帶 `need: lure_mode { ai, mode }`、`show_locked: false`；三種都加 `lure { ai, choice: follow }`。"""
+    first_it, svc_it = _line_item(f, '沒有標籤時'), _line_item(f, '沉溺 65')
+    if first_it is None and svc_it is None:
+        return None
+    if first_it is None or svc_it is None:
+        probs.append({'class': 'field-mismatch', 'text': (first_it or svc_it).text[:80], 'reason': '兩段結構要「沒有標籤時」與「沉溺 65 以上」兩行都有，這件只有一行', 'hold': True})
+        return None
+    ai = _lure_ai(e)
+    if not ai:
+        probs.append({'class': 'dict-miss', 'text': first_it.text[:60], 'reason': '兩段結構的 lure_mode 要指名流竄 AI（requires 的 lure_open.ai 找不到）', 'hold': True})
+        return None
+    m1 = _LURE_FIRST_SINK.search(first_it.text)
+    ms = _LURE_SERVICE_SCENE.search(svc_it.text)
+    if not m1:
+        probs.append({'class': 'field-mismatch', 'text': first_it.text[:80], 'reason': '「沒有標籤時」沒有讀到「順著牠 `sink ±N`」', 'hold': True})
+    if not ms:
+        probs.append({'class': 'field-mismatch', 'text': svc_it.text[:80], 'reason': '「沉溺 65 以上」沒有讀到 `adult_scene` always／fixed／mutual／guest／please／[[…]]', 'hold': True})
+    follows = [i for i, o in enumerate(options) if o['text'].startswith('順著牠')]
+    if not follows:
+        probs.append({'class': 'field-mismatch', 'text': first_it.text[:60], 'reason': '兩段結構的第一段要有「順著牠」選項，這件的選項裡沒有', 'hold': True})
+    if not (m1 and ms and follows):
+        return None
+    sink = parse_clause('`' + m1.group(1).replace('＋', '+') + '`', names, ctx, rules)
+    service = parse_scene(ms.group('s'))
+    lure = {'kind': 'lure', 'ai': ai, 'choice': 'follow'}
+
+    def mode_opt(src: dict, mode: str, outcomes: list, scene: dict | None) -> dict:
+        o: dict = {'text': src['text'], 'need': {'kind': 'lure_mode', 'ai': ai, 'mode': mode}, 'show_locked': False}
+        if scene:
+            o['adult_scene'] = json.loads(json.dumps(scene))
+        o['outcomes'] = {'any': json.loads(json.dumps(outcomes)) + [dict(lure)]}
+        return o
+
+    s1 = []
+    for i, o in enumerate(options):
+        o = json.loads(json.dumps(o))
+        if i in follows:
+            for k in ('outcomes', 'adult_scene', 'check'):
+                o.pop(k, None)
+        else:
+            o['ends'] = True
+        s1.append(o)
+    s2 = [mode_opt(options[follows[0]], 'first', sink.effects, None)]
+    for i in follows:
+        o = options[i]
+        s2.append(mode_opt(o, 'gated', (o.get('outcomes') or {}).get('any', []), o.get('adult_scene')))
+    s2.append(mode_opt(options[follows[0]], 'service', (options[follows[0]].get('outcomes') or {}).get('any', []), service))
+    if len(s2) > 4:
+        probs.append({'class': 'engine-limit', 'text': f'第二段 {len(s2)} 個選項', 'reason': '第二段的選項最多 4 個', 'hold': True})
+    for stage in (s1, s2):
+        for i, o in enumerate(stage, 1):
+            o['id'] = f'o{i}'
+            o_ordered = {'id': o.pop('id')}
+            o_ordered.update(o)
+            o.clear()
+            o.update(o_ordered)
+    stat['lure_two_stage'] += 1
+    stat['lure_first_text_reused'] += 1
+    return [{'options': s1}, {'options': s2}]
+
+
+_ON_DONE_CTX = re.compile(r'完成時|收尾|之後')
+
+
+def commission_on_done(it, names: Names, rules, ctx: dict, probs: list) -> list:
+    """「**委託**：…」那一欄裡，委託完成時另給的效果（反引號寫的）：`flag queen_wall_1`、`hostility suppress −10`…。
+    反引號裡不是效果的（勢力 id、`footage` 這類名字）不收；句子寫了收尾／完成時但讀不出效果的（`roster_add` 沒寫是誰）記 hold: false。"""
+    out: list = []
+    for seg in split_top(norm(it.body), '；;。，,'):
+        for t in re.findall(r'`([^`]+)`', seg):
+            r = parse_clause('`' + t + '`', names, ctx, rules)
+            if r.effects and not r.problems:
+                out.extend(r.effects)
+            elif r.problems and _ON_DONE_CTX.search(seg):
+                for p in r.problems:
+                    probs.append({'class': 'on-done', 'text': t[:60], 'reason': f'委託完成時另給的效果讀不出：{p["reason"]}', 'hold': False})
+    return out
+
+
+def _engine_has_on_done() -> bool:
+    """引擎的 start_commission 參數表有沒有 `on_done`（有才寫；沒有就只記進 unresolved，不讓 check-pack 多錯）。"""
+    path = os.path.join(ROOT, 'engine', 'data', 'schemas', 'params', 'effect', 'start_commission.json')
+    try:
+        with open(path, encoding='utf-8') as fh:
+            return 'on_done' in json.load(fh).get('properties', {})
+    except OSError:
+        return False
 
 
 _AI_MAP: dict = {}
@@ -596,8 +725,23 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
     if len(options) > 4:
         probs.append({'class': 'engine-limit', 'text': f'{len(options)} 個選項', 'reason': '選項最多 4 個（event.json options.maxItems）', 'hold': True})
     e['options'] = options
+    if h2_scope == 'rogue_ai':
+        st = lure_stages(e, options, f, names, rules, ctx, probs, stat)   # BQ19：蠱惑的兩段結構
+        if st:
+            del e['options']
+            e['stages'] = st
+        od_it = f.get('委託')
+        if od_it is not None:
+            od = commission_on_done(od_it, names, rules, ctx, probs)
+            if od:
+                sc = [x for o in options for g in (o.get('outcomes') or {}).values() for x in g if x.get('kind') == 'start_commission']
+                if sc and _engine_has_on_done():
+                    for x in sc:
+                        x['on_done'] = json.loads(json.dumps(od))
+                else:
+                    probs.append({'class': 'engine-gap', 'text': od_it.body[-80:], 'reason': 'start_commission 沒有 on_done 欄位（引擎參數表）：委託完成時另給的效果沒寫進包：' + json.dumps(od, ensure_ascii=False), 'hold': False})
     # 登場（BM8、GG-4、NPC_SYSTEM 4.9）：`**cast**` 或 `**登場**` 一行；沒寫的 $a… 照當下的區生成（EVENTS_CITY：沒寫的照當下的區生成）
-    used = sorted(set(re.findall(r'\$([a-d])\b', json.dumps(options, ensure_ascii=False))))
+    used = sorted(set(re.findall(r'\$([a-d])\b', json.dumps(e.get('stages') or options, ensure_ascii=False))))
     cast: list = []
     carried: list = []
     cf = f.get('cast') or f.get('登場')
@@ -680,6 +824,9 @@ def convert(root: str = ROOT) -> dict:
                 stat['in_' + key] += 1
             else:
                 held.append({'id': ev.id, 'doc': rel, 'line': ev.line, 'entry': r['held']})
+    if stat['lure_two_stage']:
+        un.append({'kind': 'event', 'id': '*', 'class': 'text-reused', 'hold': False, 'line': 0, 'text': f'{stat["lure_two_stage"]} 件蠱惑的第二段',
+                   'reason': '「沒有標籤時」（first）的軟色情與「沉溺 65 以上」（service）的性侍奉，設計書只給效果與 adult_scene、沒有寫各自的選項文字；轉換器照原本「順著牠，…」那一句寫在三個版本上（不改寫、不補）。first 那一句原文寫到性行為，要等文件單改成曖昧程度的字'})
     return {'entries': entries, 'src': src, 'held': held, 'unresolved': un, 'derived': derived, 'stat': dict(stat), 'skipped': skipped, 'legacy': list(legacy.values())}
 
 

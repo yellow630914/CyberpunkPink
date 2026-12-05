@@ -21,7 +21,7 @@
 //   狀態  actor.ext.tuning 多 targets（調校 id → 指定的人）、fused（調校 id → { to?, dc? }：焊死）
 //   效果  tuning 多收 target；新的 tuning_fuse（{ id, to?, dc? }：焊死；ai: false）
 //   戰鬥  round.start（guard_target 掛護衛）、overload（partner_overload）、修正（afterglow_none）；battle.ts
-//   動作  換成一般版：swapProblems／swapBlock／swapQuote／swapDraft（報告 tuning.swap）
+//   動作  換成一般版：swapProblems／swapBlock／swapQuote／swapDraft（報告 tuning.swap）；選人清單 targetChoices（畫面用）
 // 沒有做：七種調校的內容；進階效果（特質）；原型版只收資料；
 // no_load_decay 只管戰鬥內的現實戰場（戰鬥外的消退是休息的事）；價錢沒有乘區的倍率。
 
@@ -37,7 +37,7 @@ import type { GameState } from '../../core'
 
 export { INSTALL_ACTION as TUNING_INSTALL_ACTION, QUIET_ACTION as TUNING_QUIET_ACTION, REMOVE_ACTION as TUNING_REMOVE_ACTION, SWAP_ACTION as TUNING_SWAP_ACTION, WEEK_ACTION as TUNING_WEEK_ACTION } from './model'
 export {
-  installBlock, installDraft, installProblems, installQuote, removeBlock, removeDraft, removeProblems, removeQuote, swapBlock, swapDraft, swapProblems, swapQuote, targetProblem, tuningHere,
+  installBlock, installDraft, installProblems, installQuote, removeBlock, removeDraft, removeProblems, removeQuote, swapBlock, swapDraft, swapProblems, swapQuote, targetChoices, targetProblem, tuningHere,
 } from './install'
 export type { InstallOpts, Pool as TuningPool, RemoveOpts, SwapOpts, SwapQuote, TuningFacility, TuningQuote } from './install'
 export { BODYGUARD as TUNING_BODYGUARD, GUARD_TURNS as TUNING_GUARD_TURNS } from './battle'

@@ -204,14 +204,18 @@ class Batch(unittest.TestCase):
     def test_options_at_most_four_and_outcomes_shape(self):
         for e in self.r['entries']:
             # ADR 0056：版本物件有 cast 的事件，text 與 options 在 versions 裡（default 一定有）
-            opts = e['options'] if 'options' in e else e['versions']['default']['options']
-            self.assertLessEqual(len(opts), 4)
-            for o in opts:
-                oc = o.get('outcomes', {})
-                if 'check' in o:
-                    self.assertNotIn('any', oc)
-                else:
-                    self.assertEqual(set(oc), {'any'})
+            # IMP-26B（BQ19）：蠱惑的兩段結構寫成 stages，每一段各自最多 4 個選項；第一段的「順著牠」沒有結果（進第二段）
+            lists = [st['options'] for st in e['stages']] if 'stages' in e else [e['options'] if 'options' in e else e['versions']['default']['options']]
+            for opts in lists:
+                self.assertLessEqual(len(opts), 4)
+                for o in opts:
+                    oc = o.get('outcomes', {})
+                    if 'stages' in e and 'outcomes' not in o:
+                        continue
+                    if 'check' in o:
+                        self.assertNotIn('any', oc)
+                    else:
+                        self.assertEqual(set(oc), {'any'})
 
 
 if __name__ == '__main__':

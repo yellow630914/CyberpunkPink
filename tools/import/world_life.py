@@ -58,6 +58,27 @@ def _downtime_rows(doc) -> dict[str, int]:
     return out
 
 
+def _data_table(doc) -> dict[str, dict]:
+    """DOWNTIME 4.1a 資料表（表頭 `id`、工作、`employer`、階段、…、`days`）→ { 打工 id: { employer, days } }（GH-9、AU10）。employer 是 `id` 或「—」；days 是「`weekday: [4, 5]`（…）」「`weekday: [3]`、`time: late`」或「—」。"""
+    hs = md.headings(doc)
+    out: dict[str, dict] = {}
+    for t in md.tables(doc, 1, len(doc.lines), hs):
+        if len(t.header) >= 7 and t.header[0] == '`id`' and t.header[2] == '`employer`' and t.header[-1] == '`days`':
+            for r in t.rows:
+                jid = tick(r.cells[0])
+                m = re.search(r'`([a-z][a-z0-9_]*)`', r.cells[2])   # 反引號裡的 id；「—」沒有
+                days: dict = {}
+                dc = clean(r.cells[-1])
+                w = re.search(r'weekday:\s*\[([\d,\s]+)\]', dc)
+                if w:
+                    days['weekday'] = [int(x) for x in re.findall(r'\d+', w.group(1))]
+                tm = re.search(r'time:\s*([a-z]+)', dc)
+                if tm:
+                    days['time'] = [tm.group(1)]
+                out[jid] = {'employer': m.group(1) if m else None, 'days': days or None, 'line': r.line}
+    return out
+
+
 def convert_jobs(out: str = OUT) -> dict:
     d = load_dict('jobs')['jobs']
     places = load_dict('job_places')['places']
@@ -65,11 +86,16 @@ def convert_jobs(out: str = OUT) -> dict:
     dt = load_doc('DOWNTIME')
     erows = _events_rows(ev)
     drows = _downtime_rows(dt)
+    dtab = _data_table(dt)
     blocks = {b['id']: b for b in read_json('block.json', out)}
     bsrc = read_json('block.src.json', out)
     entries, src, unresolved = [], {}, []
     for j in d:
         jid = j['id']
+        j = dict(j)
+        if jid in dtab:   # 雇主與營業日讀 4.1a 資料表（設計書為準；dict/jobs.json 只是舊的手抄，表沒有這一列才用它）
+            j['employer'] = dtab[jid]['employer']
+            j['days'] = dtab[jid]['days']
         er = erows.get(j['events_row'])
         dl = drows.get(j['downtime_row'])
         if er is None or dl is None:
@@ -120,8 +146,6 @@ def convert_jobs(out: str = OUT) -> dict:
             unresolved.append(unres('job', jid, 'missing', dl, '那間店的零件 −5%', '附帶「零件 −5%」在 4.1a 資料表近似為 `affinity <店主> +1`，但電器街沒有店主的店表（AT8）；不寫 perks'))
         if jid in ('jb_stitch_assistant', 'jb_overload_bar', 'jb_studio7', 'jb_white_gloves', 'jb_night_market_dock', 'jb_platform_guide', 'jb_blue_moon_motel', 'jb_peach_night'):
             unresolved.append(unres('job', jid, 'design-note', dl, 'perks', '附帶欄的好感、豔名、素材、傳聞、小人情不寫成 perks：4.1a 資料表這幾份的 perks 欄是「—」或「事件」，由事件與雇主親密度處理'))
-        if jid == 'jb_uso_troupe':
-            unresolved.append(unres('job', jid, 'contradiction', dl, 'days.weekday [5, 6]', '4.1 末段寫勞軍團「週五、六」，4.1a 資料表寫 `weekday: [5, 6]`；引擎 weekday 0 是週一，[5, 6] 是週六、週日。照資料表寫，不改'))
         if jid == 'jb_hanmu_doll':
             unresolved.append(unres('job', jid, 'design-note', dl, 'modes', '30／18 與「人偶晶片：不擲；清醒模式：魅力＋誘惑 DC 14」：模式 id `chip`、`awake` 取 EVENTS_CITY、ADULT_EVENTS 的 `where.mode`；`cut`（店家分帳）半夢是人偶自己保管晶片、不寫（LEWD 6.1）'))
     unresolved.append(unres('job', '*', 'field-skipped', 0, 'stages[].tags、stages[].perks', '設計書沒有逐階段的題材標籤清單與附帶效果，不寫'))

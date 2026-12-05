@@ -11,58 +11,58 @@
     "蜂巢": {
       "id": "hive",
       "kind": "name",
-      "src": "docs/world/DISTRICTS.md:243",
-      "section": "docs/world/DISTRICTS.md:272",
-      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
+      "src": "docs/world/DISTRICTS.md:258",
+      "section": "docs/world/DISTRICTS.md:288",
+      "id_src": "docs/systems/DATA.md:2364（區 id 以這份為準；import-plan I1）"
     },
     "四十二番街": {
       "id": "kabuki42",
       "kind": "name",
-      "src": "docs/world/DISTRICTS.md:244",
-      "section": "docs/world/DISTRICTS.md:302",
-      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
+      "src": "docs/world/DISTRICTS.md:259",
+      "section": "docs/world/DISTRICTS.md:318",
+      "id_src": "docs/systems/DATA.md:2364（區 id 以這份為準；import-plan I1）"
     },
     "櫻町": {
       "id": "sakuramachi",
       "kind": "name",
-      "src": "docs/world/DISTRICTS.md:245",
-      "section": "docs/world/DISTRICTS.md:336",
-      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
+      "src": "docs/world/DISTRICTS.md:260",
+      "section": "docs/world/DISTRICTS.md:352",
+      "id_src": "docs/systems/DATA.md:2364（區 id 以這份為準；import-plan I1）"
     },
     "冠冕區": {
       "id": "crown",
       "kind": "name",
-      "src": "docs/world/DISTRICTS.md:246",
-      "section": "docs/world/DISTRICTS.md:369",
-      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
+      "src": "docs/world/DISTRICTS.md:261",
+      "section": "docs/world/DISTRICTS.md:385",
+      "id_src": "docs/systems/DATA.md:2364（區 id 以這份為準；import-plan I1）"
     },
     "舊港": {
       "id": "oldport",
       "kind": "name",
-      "src": "docs/world/DISTRICTS.md:247",
-      "section": "docs/world/DISTRICTS.md:402",
-      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
+      "src": "docs/world/DISTRICTS.md:262",
+      "section": "docs/world/DISTRICTS.md:418",
+      "id_src": "docs/systems/DATA.md:2364（區 id 以這份為準；import-plan I1）"
     },
     "玻璃岸": {
       "id": "glass_shore",
       "kind": "name",
-      "src": "docs/world/DISTRICTS.md:248",
-      "section": "docs/world/DISTRICTS.md:434",
-      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
+      "src": "docs/world/DISTRICTS.md:263",
+      "section": "docs/world/DISTRICTS.md:450",
+      "id_src": "docs/systems/DATA.md:2364（區 id 以這份為準；import-plan I1）"
     },
     "鏽帶": {
       "id": "rustbelt",
       "kind": "name",
-      "src": "docs/world/DISTRICTS.md:249",
-      "section": "docs/world/DISTRICTS.md:464",
-      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
+      "src": "docs/world/DISTRICTS.md:264",
+      "section": "docs/world/DISTRICTS.md:480",
+      "id_src": "docs/systems/DATA.md:2364（區 id 以這份為準；import-plan I1）"
     },
     "地下層": {
       "id": "under",
       "kind": "name",
-      "src": "docs/world/DISTRICTS.md:250",
-      "section": "docs/world/DISTRICTS.md:495",
-      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
+      "src": "docs/world/DISTRICTS.md:265",
+      "section": "docs/world/DISTRICTS.md:511",
+      "id_src": "docs/systems/DATA.md:2364（區 id 以這份為準；import-plan I1）"
     },
     "四十二街": {
       "id": "kabuki42",
@@ -79,40 +79,44 @@
   },
   "blocks": {
     "天井市場": {
-      "id": "hive_atrium",
+      "id": "b_hive_atrium",
       "district": "hive",
       "sample": true,
-      "src": "docs/world/SITES.md:879"
+      "src": "docs/world/SITES.md:1001"
     }
   },
   "candidates": {
-    "hive": {
-      "count": 9,
-      "first": "docs/world/SITES.md:882"
-    },
     "kabuki42": {
-      "count": 8,
-      "first": "docs/world/FACTIONS.md:430"
+      "count": 12,
+      "first": "docs/world/SITES.md:520"
+    },
+    "hive": {
+      "count": 11,
+      "first": "docs/world/SITES.md:612"
     },
     "sakuramachi": {
-      "count": 7,
-      "first": "docs/systems/DATA.md:1591"
+      "count": 8,
+      "first": "docs/world/SITES.md:539"
     },
     "oldport": {
-      "count": 5,
-      "first": "docs/systems/DATA.md:673"
+      "count": 7,
+      "first": "docs/world/SITES.md:530"
     },
     "glass_shore": {
-      "count": 4,
-      "first": "docs/world/SITES.md:903"
+      "count": 6,
+      "first": "docs/world/SITES.md:559"
+    },
+    "under": {
+      "count": 5,
+      "first": "docs/world/SITES.md:589"
     },
     "rustbelt": {
-      "count": 2,
-      "first": "docs/systems/DATA.md:1949"
+      "count": 4,
+      "first": "docs/world/SITES.md:569"
     },
     "crown": {
-      "count": 1,
-      "first": "docs/world/FACTIONS.md:430"
+      "count": 2,
+      "first": "docs/world/SITES.md:549"
     }
   }
 }

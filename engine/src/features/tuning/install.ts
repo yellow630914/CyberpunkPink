@@ -74,6 +74,17 @@ export function targetProblem(k: Kernel, state: GameState, actor: ActorId, kind:
   return null
 }
 
+/**
+ * 能指定的人（給畫面的選人清單；M7-tuning-engine E5）：存檔裡的角色照 targetProblem 篩過，隊上的人在前、其餘照 id。
+ * 主角自己、不合格的不列。畫面只列這份，不自己判斷。
+ */
+export function targetChoices(k: Kernel, state: GameState, actor: ActorId, kind: TargetKind): Array<{ id: ActorId; name: string; party: boolean }> {
+  return Object.keys(state.actors)
+    .filter((id) => targetProblem(k, state, actor, kind, id) === null)
+    .map((id) => ({ id, name: nameOfActor(state, id), party: state.party.includes(id) }))
+    .sort((a, b) => Number(b.party) - Number(a.party) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+
 /** 這個題材被內容篩選關掉了嗎（調校自己的 tags）。 */
 export const filteredOut = (state: GameState, entry: TuningEntry): boolean => (entry.tags ?? []).some((t) => !contentAllowed(state.rules, t))
 

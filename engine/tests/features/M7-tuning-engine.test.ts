@@ -24,7 +24,7 @@ import { planSink } from '../../src/features/scene/close'
 import { STAGE_AUDIENCE, stageAudience } from '../../src/features/channel/episode'
 import { fameGain, readSocial } from '../../src/features/social'
 import {
-  TUNING_BODYGUARD, TUNING_SWAP_ACTION, bridgeView, installBlock, installDraft, removeBlock, swapBlock, swapDraft, swapQuote, tuningFeature, tuningList,
+  TUNING_BODYGUARD, TUNING_SWAP_ACTION, bridgeView, installBlock, installDraft, removeBlock, swapBlock, swapDraft, swapQuote, targetChoices, tuningFeature, tuningList,
 } from '../../src/features/tuning'
 import { arrive, worldFeature } from '../../src/features/world'
 import { CORE_PACK } from '../../data'
@@ -308,6 +308,9 @@ describe('不變式 2612：調校的 target 與 $target（E5）', () => {
     g.state.actors.npc_far = makeActor({ id: 'npc_far', name: '路人', role: 'npc' })
     expect(installBlock(g.k, g.state, { id: 'tn_echo', target: 'npc_far' })).toMatch(/隊/)
     expect(installBlock(g.k, g.state, { id: 'tn_echo', target: 'npc_buddy' })).toBeNull()
+    // 畫面的選人清單：照 targetProblem 篩，隊上的在前；自己不列
+    expect(targetChoices(g.k, g.state, 'pc', 'ally')).toEqual([{ id: 'npc_buddy', name: '小白', party: true }])
+    expect(targetChoices(g.k, g.state, 'pc', 'person').map((c) => c.id)).toEqual(['npc_buddy', 'npc_far'])
     const rs = g.commit(installDraft(g.k, g.state, { id: 'tn_echo', target: 'npc_buddy' }))
     expect(rs[0]!.timeline.map((b) => b.text).join()).toContain('小白')
     expect(ext(g).targets).toEqual({ tn_echo: 'npc_buddy' })

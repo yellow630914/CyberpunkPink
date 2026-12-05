@@ -166,6 +166,10 @@ def parse_cast_text(body: str, names: Names) -> CastResult:
             continue
         roles = [m.group(1)] + re.findall(r'\$([a-d])', m.group(2))
         desc = m.group(3).strip()
+        if re.fullmatch(r'雇主(?:（[^）]*）)?', desc):   # GH-9（M7-engine-H BO1）：「$a 雇主」→ 觸發點 work 那份工作的雇主，不是生成的人
+            for r in roles:
+                res.cast.append({'role': r, 'trigger': 'employer'})
+            continue
         nid = names.npc(re.sub(r'（[^）]*）', '', desc).strip().rstrip('，,').strip())
         if nid:
             for r in roles:

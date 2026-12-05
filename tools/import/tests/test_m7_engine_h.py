@@ -1,7 +1,7 @@
 """M7-engine-H 留給轉換器（IMP-26 之後）接的驗收測試：引擎已經有的寫法，轉換器還不會讀。標「現在會失敗」的那幾條，轉換器做完要全過。
 
 規格：dev/work/M7-engine-H.md 第 5 節「給轉換器」；dev/adr/0054；EVENTS 2.4（戰鬥指示的 on_win）、3.1（契約的觸發點）、4.5；DATA 第 4 節（cast 的 trigger）。
-跑法：cd tools/import && python3 -I pending/test_m7_engine_h.py（放在 pending/，不在 tests/ 的 discover 裡；做完搬到 tests/）
+已搬進 tests/（IMP-26B）：三條原本會失敗的（契約白話觸發點、打贏 on_win、雇主）轉換器已做。
 """
 import json
 import os

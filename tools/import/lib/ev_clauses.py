@@ -379,6 +379,25 @@ def build_rules(names: Names) -> list:
 _NOOP = re.compile(r'^(?:沒事|不變|成功不變|沒有效果|沒有狀態|照常|放行|甩掉|準時到|入口照開|錄音照用|她理解|他不肯說|他不想說|他不說|沒有)[。，,；]?$')
 
 
+_WIN = re.compile(r'\s*[，,；;]?\s*打贏(?:才給|之後|後)?\s*[：:]\s*')
+
+
+def _with_on_win(head: str, tail: str, raw: str, names: Names, ctx: dict, rules) -> 'ClauseResult':
+    """head 是戰鬥那一段，tail 是打贏之後給的效果；tail 讀出的效果收進最後一筆 fight 的 on_win。"""
+    res = parse_clause(head, names, ctx, rules)
+    fights = [e for e in res.effects if isinstance(e, dict) and e.get('kind') == 'fight' and 'on_win' not in e]
+    t = parse_clause(tail, names, ctx, rules)
+    res.problems.extend(t.problems)
+    res.notes.extend(t.notes)
+    res.narrative.extend(t.narrative)
+    if not fights:
+        res.prob('field-mismatch', raw, '「打贏：」前面沒有戰鬥（on_win 只能掛在 fight 上）', hold=True)
+        return res
+    if t.effects:
+        fights[-1]['on_win'] = t.effects
+    return res
+
+
 def parse_clause(text: str, names: Names, ctx: Optional[dict] = None, rules: Optional[list] = None) -> ClauseResult:
     """一個小句 → ClauseResult。ctx：faction_token、pronoun_cast、role_cast。"""
     ctx = ctx or {}
@@ -388,6 +407,10 @@ def parse_clause(text: str, names: Names, ctx: Optional[dict] = None, rules: Opt
     s = norm(raw)
     if not s:
         return res
+    # 0. 「戰鬥（…），打贏：效果」→ 那一筆 fight 的 on_win（GH-8、M7-engine-H BO8）；不先拆會把打贏之後的效果讀成開打前就給
+    wm = _WIN.search(s)
+    if wm and s[:wm.start()].count('`') % 2 == 0:
+        return _with_on_win(s[:wm.start()], s[wm.end():], raw, names, ctx, rules)
     # 1. 反引號
     ticks = re.findall(r'`([^`]+)`', s)
     rest = s

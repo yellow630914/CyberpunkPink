@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""全量重轉並合成總包（工單 IMP-26B；M7-engine-H GH-6）。
+
+依賴順序跑所有轉換器（每一支各自寫 out/<種類>.json），再把 out/ 裡每一種過欄位表的筆合成：
+- out/all.pack.json：所有種類（含世界書、夜課技能、體位、世界與人、事件、戰敗事件、惡意韌體、調校）。
+  只收各轉換器已通過欄位表與引用檢查的筆；放著的留在各自的 <種類>.partial.json 與 .unresolved.json。
+
+用法：
+  python3 -I tools/import/build_all.py            # 重跑全部再合成
+  python3 -I tools/import/build_all.py --pack-only   # 只合成（不重跑轉換器）
+
+驗證：cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/all.pack.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from lib import pack  # noqa: E402
+
+# 世界書（lore.py、lore_build.py）不在裡面：lore_build 的 prose.json 是照行號對文件，文件改過要先由文件代理對回去（README「世界書條目」），總包讀 out/ 現有的 lore_entry.json。
+# (腳本, 參數)。順序照依賴：字典與世界書 → 物品 → 資料型的種類 → 切片 A → 夜課技能與調校 → 切片 B → 切片 C → 事件、戰敗事件。
+STEPS = [
+    ('build_dicts.py', []),
+    ('items.py', []),
+    ('malware.py', []),
+    ('perks.py', []),
+    ('tendency_tags.py', []),
+    ('rogue_counters.py', []),
+    ('mods.py', []),
+    ('base_rules.py', []),
+    ('commission_events.py', []),
+    ('factions.py', []),
+    ('facility.py', []),
+    ('maps.py', []),
+    ('commission_templates.py', []),
+    ('enemies.py', []),
+    ('build_net_batch.py', []),
+    ('pr_opponent.py', []),
+    ('transit.py', []),
+    ('build_slice_a.py', ['--with-lore']),
+    ('night_skills.py', []),
+    ('tuning.py', []),
+    ('build_slice_b.py', []),
+    ('world_geo.py', []),
+    ('world_sites.py', []),
+    ('world_trade.py', []),
+    ('world_life.py', []),
+    ('world_people.py', []),
+    ('build_slice_c.py', []),
+    ('events.py', []),
+    ('defeat.py', []),
+]
+
+# 不進總包的 out/<名>.json（不是內容種類，或是同名檔的別的輸出）
+NOT_KINDS = {'dict', 'lore', 'name_pool_src', 'event_cm', 'enemy_net', 'lore.style_block', 'lore.todo', 'lore.skeleton', 'lore.unresolved', 'lore.stats', 'lore.budget'}
+
+
+def run_steps(only_from=None) -> int:
+    for script, args in STEPS:
+        r = subprocess.run([sys.executable, '-I', os.path.join(HERE, script)] + args, cwd=os.path.dirname(os.path.dirname(HERE)), capture_output=True, text=True)
+        status = 'ok' if r.returncode == 0 else f'退出碼 {r.returncode}'
+        print(f'[{status}] {script} {" ".join(args)}')
+        if r.returncode != 0:
+            sys.stdout.write(r.stdout[-1500:])
+            sys.stderr.write(r.stderr[-1500:])
+    return 0
+
+
+def schema_kinds() -> set:
+    d = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'engine', 'data', 'schemas')
+    return {f[:-5] for f in os.listdir(d) if f.endswith('.json')}
+
+
+def compose(out: str) -> dict:
+    kinds = schema_kinds()
+    content, counts = {}, {}
+    for f in sorted(os.listdir(out)):
+        if not f.endswith('.json'):
+            continue
+        k = f[:-5]
+        if '.' in k or '-' in k or k in NOT_KINDS or k not in kinds:
+            continue
+        with open(os.path.join(out, f), encoding='utf-8') as fh:
+            es = json.load(fh)
+        if not isinstance(es, list) or not es or not all(isinstance(e, dict) and 'id' in e for e in es):
+            continue
+        content[k] = es
+        counts[k] = len(es)
+    p = pack.new_pack('base', '基本世界（全量機械轉換：設計書 → 總包）', 1, 'base', content, adult=True)
+    pack.write_pack(os.path.join(out, 'all.pack.json'), p)
+    return counts
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description='全量重轉並合成總包')
+    ap.add_argument('--out', default=os.path.join(HERE, 'out'))
+    ap.add_argument('--pack-only', action='store_true')
+    a = ap.parse_args(argv)
+    if not a.pack_only:
+        run_steps()
+    counts = compose(a.out)
+    print('all.pack.json：' + '、'.join(f'{k} {n}' for k, n in counts.items()))
+    print(f'（共 {len(counts)} 種、{sum(counts.values())} 筆）')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
