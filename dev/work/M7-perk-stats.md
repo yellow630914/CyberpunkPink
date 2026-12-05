@@ -114,7 +114,7 @@
 
 ## 完成筆記
 
-2026-12-05（cpp-architect）完成。dev/adr/0041；不變式 2320～2341；`engine/tests/features/M7-perk-stats.test.ts` 45 條全綠；`engine/tests/whitebox/features.whitebox.test.ts` 轉綠；介面三個檔（GF1：`ui/src/data/demo/demo.test.ts`、`ui/tests/fixui/M6-fix-ui-first.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts`）66 條全綠。`python3 tools/docs/check.py` 0 個問題。`npx tsc --noEmit` 只剩 `src/features/opinion/foe.ts(30)` 一條（別的工單進行中的改動，不是這張）。tests/features、whitebox、core、data、boundary 全跑：這張造成的紅都已修；剩下的紅都在別的工單進行中的檔（DD3 的狀態表與掃射、commission 的欄位表、M1b-ops、M2-fix-bugs 的 AI 效果清單、M3-lace 的構裝、revive、M5-ai-tasks-2.5 的文字槽、mapgen 的計時）。
+2026-12-05（cpp-architect）完成。dev/adr/0041；不變式 2320～2341；`engine/tests/features/M7-perk-stats.test.ts` 45 條全綠；`engine/tests/whitebox/features.whitebox.test.ts` 轉綠；介面三個檔（GF1：`ui/src/data/demo/demo.test.ts`、`ui/tests/fixui/M6-fix-ui-first.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts`）66 條全綠。`python3 tools/docs/check.py` 0 個問題。`npx tsc --noEmit` 無錯。tests/features、whitebox、core、data、boundary 全跑：這張造成的紅都已修；剩下的紅都在別的工單進行中的檔（DD3 的狀態表與掃射、commission 的欄位表、M1b-ops、M2-fix-bugs 的 AI 效果清單、M3-lace 的構裝、revive、M5-ai-tasks-2.5 的文字槽、mapgen 的計時）。
 
 **和上面寫的不一樣的地方**
 
@@ -146,3 +146,6 @@
 - **GP-S4　收入加成的夾值（每個場合 −90～+300、合計倍率 0.1～4）是暫定**。前因：CHARACTER 5.2 只寫一格 +15%，沒有上下限；義體、狀態以後也會給。建議：**先照這個**，平衡時再對。後果：極端的疊法最多 4 倍；怕鏡頭這類負的最多扣到 10%。
 - **GP-S5　委託（fixer、commission）的報酬算不算「收入」？** 前因：5.2 節寫「打工、交易、打賞」，這張只接這三處。建議：**不算**（委託的報酬由委託本身與談判決定，另有加成的路）。後果：`income_pct.commission` 寫了不會有人問；要加時讀的人照 `incomeMult(['commission'])` 一行。
 
+
+## 總指揮審定 GP-S1～GP-S5（2026-12-05）
+- 全部照建議。GP-S2：`fl_wanted`、`fl_in_debt` 只從生平取得，文件代理改「取得」欄、轉換器不放進建角清單。GP-S4 的收入夾值暫定。

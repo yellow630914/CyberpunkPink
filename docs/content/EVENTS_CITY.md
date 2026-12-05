@@ -2842,6 +2842,37 @@
   - 從腳印看出是誰（調查 13）：成功：知道是哪個勢力的人（記憶），出副本後可以去找他們算帳；失敗：沒看出來。
   - 不管，照原本的路走（不擲）：最後一個階段多一個精英。
 
+### 人群算半掩（`cm_party_crowd`）
+- **在哪、條件**：委託副本內；現實面；觸發點 `stage`（階段開始）；`where: { tags: [party_tonight], face: 'meat' }`。必定擲到，不佔「一個階段最多一件」的名額。
+- **類型**：機會；同一件委託不重複。
+- **開場**：賓客擠滿了走道，每個人都想看舞台，沒有人在看你們。
+- **選項**：
+  - 混在人群裡（不擲）：我方每個人得到狀態「人群掩護」，`condition { id: 'cd_crowd_cover', until: 'battle' }`，這一場迴避 +2。
+- **篩選**：近似：原本是「人群算半掩」（場地的遮蔽），改成我方迴避 +2（半掩那一檔），敵人不吃到同樣的掩護；出自 COMMISSION_TEMPLATES `party_tonight`。
+
+### 人群擋住視線（`cm_crowd_shield`）
+- **在哪、條件**：委託副本內；現實面；觸發點 `stage`；`where: { tags: [crowded], face: 'meat', kind: [護送, 救援] }`。必定擲到。
+- **類型**：機會；同一件委託不重複。
+- **開場**：路上的人潮把被護送的人包在中間，從遠處很難看清他是哪一個。
+- **選項**：
+  - 讓他走在人群裡（不擲）：被護送者得到狀態「被護送中」，`condition { id: 'cd_escorted', until: 'battle' }`，別人打他時攻擊者的命中 −2（`hit_against`）。被護送者不是角色時，改給隊上每個人 `hit_against` −1。
+- **篩選**：出自 `crowded`；`hit_against` 是「別人打他時攻擊者的命中」，正是原文。
+
+### 他醉得不挑剔（`cm_drunk_target_fit`）
+- **在哪、條件**：委託副本內；現實面；觸發點 `stage`；`where: { tags: [target_drunk], kind: [接待], last: true }`。必定擲到。
+- **類型**：機會；同一件委託不重複。
+- **開場**：他連你的名字都記不住，也不太在乎你做得好不好。
+- **選項**：
+  - 順著他（不擲）：主角得到狀態「對方醉了」，`condition { id: 'cd_drunk_partner', until: 'scene' }`，成人場景開場的契合 −1（`scene_fit_start`，一檔的量暫定）。
+- **篩選**：接待的成人場景照一般的內容篩選；出自 `target_drunk`。
+
+### 記者拍到了（`cm_reporter_footage`）
+- **在哪、條件**：委託副本內；現實面；觸發點 `stage`；`where: { tags: [reporter_on_site], face: 'meat' }`。必定擲到。
+- **類型**：兩面；同一件委託不重複。
+- **開場**：走廊盡頭有一台一直對著你們的相機，指示燈是亮的。
+- **選項**：
+  - 讓它拍（不擲）：`commission_link { link: 'live_footage' }`（委託有這個連動時）；委託沒有時改 `commission_link { opinion: { voice: 3 }, name: '記者拍到的現場' }`。
+
 **二、各類型都會碰到的：內海面**
 
 ### 蕾絲換了顏色（`cm_net_lace_shift`）

@@ -1399,3 +1399,4 @@
 - 2026-12-05（總指揮）：工單 E 完成（ADR 0045）；GE1～GE5 照建議。
 - 2026-12-05（cpp-architect）：M7-engine-C 完成（AUDIT-events AUD-E9、AUD-E13；M7-engine-followups-5 GQ6 (a)、AM3；ADR 0044；不變式 2410～2425）：`stage` 觸發點的 `where` 多 `stage`、`last`；事件效果 `commission_link`（寫種類先挑現成的連動、挑不到做 `ev_<種類>_s<階段>`；指定 id 與 `opinion` 只有內建的；輿論那一列做成綁在一場的 `ev_op_<n>`）；「輿論開場的一列」放在核心 `opinionOpen.ts`（四處共用，多 `strength`、`opponent_pr_per_round`、`opponent_voice`、`opponent_cells`、`opponent_cost`）；詞條 `effect.opinion` 進 `mod_fx`；COMMISSION_TEMPLATES 七個輿論詞條改成正式寫法；刪掉的詞條效果的近似建議記在 followups-5 末尾。問題 GC1～GC8 見 dev/work/M7-engine-C.md。
 - 2026-12-05（總指揮）：工單 C 完成（ADR 0044）；GC1～GC8 照建議。
+- 2026-12-05（總指揮）：M7-perk-stats（合併 DD6）完成（ADR 0041）；GP-S1～S5 照建議。

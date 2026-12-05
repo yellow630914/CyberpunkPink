@@ -1061,7 +1061,7 @@
 | 2b | 引他出錯 | 現實、輿論 | 現實：在公開場合激他（威嚇或表演，標準 DC）→ `caught_on_mic`。輿論：在他回應之前先定調（短戰）→ 同上 | 輕 |
 | ★ | 輿論戰 | 輿論 | 完整的六回合 | 無（「找上門」照 OPINION 第 6 節） |
 
-- **類型特有的連動**：`aide_turned`（對手第一回合少 2 點公關點）；`victim_found`（牌庫多一張「當事人的訪談」說法牌，風向 +2）；`ledger`（牌庫多一張「帳目」料，聲量 +3）；`verified`（牌庫裡所有的料可信，對手的「否認」第一次無效）；`caught_on_mic`（開場風向 +2）。
+- **類型特有的連動**：`aide_turned`（對手第一回合少 2 點公關點）；`victim_found`（牌庫多一張「當事人的訪談」說法牌，風向 +2）；`ledger`（牌庫多一張「帳目」料，聲量 +3）；`verified`（牌庫裡所有的料可信；對手第一回合少 1 點公關點。近似：原本「對手的『否認』第一次無效」，M7-engine-C GC5）；`caught_on_mic`（開場風向 +2）。
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
@@ -1204,7 +1204,7 @@
 | 2b | 處理爆料的人 | 現實、輿論 | 現實：說服他不發（交涉或威嚇，標準 DC 高一檔）→ `leaker_quiet`。輿論：先讓他的可信度掉下去（短戰）→ `leaker_discredited` | 輕 |
 | ★ | 輿論戰 | 輿論 | 完整的六回合，守住 | 無 |
 
-- **類型特有的連動**：`leak_located`（代勞：第 2 階段的現實不必探索）；`leak_contents`（你知道他有哪些料：對手的牌你看得到）；`copy_found`（`cm_ff_tape_copy` 不會發生）；`source_destroyed`（對手的公關點每回合 −1）；`leaker_quiet`（對手強度 −1，最少 1）；`leaker_discredited`（對手所有的「料」聲量 −1）。
+- **類型特有的連動**：`leak_located`（代勞：第 2 階段的現實不必探索）；`leak_contents`（你知道他有哪些料。近似：原本「對手的牌你看得到」，輿論開場沒有這個鍵，改成開場風向 +1；GC5）；`copy_found`（`cm_ff_tape_copy` 不會發生）；`source_destroyed`（對手的公關點每回合 −1）；`leaker_quiet`（對手強度 −1，最少 1）；`leaker_discredited`（對手所有的「料」聲量 −1。近似：改成對手的「料」那一種行動多花 1 點、也就是 `opponent_cost: { fuel: 2 }`；GC5）。
 
   | 連動 | 名稱 | `from` | `to` | `type` |
   |---|---|---|---|---|
@@ -1215,7 +1215,7 @@
   | `leaker_quiet` | 洩料的人噤聲 | `meat` | `opinion` | `ease` |
   | `leaker_discredited` | 洩料的人信用破產 | `opinion` | `opinion` | `ease` |
 
-- **輿論的欄位**（`opinion`）：`{"topic_kind": "douse", "types": ["scandal", "gossip"], "base": {"voice": 2, "wind": 0, "cells": ["sakura", "nightingale"]}, "from_links": [{"link": "op_major", "cells": ["kaleido"]}, {"link": "op_minor", "wind": 1}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`source_destroyed`、`leaker_quiet`、`leaker_discredited`、`leak_contents` 的效果（對手的公關點、強度、燃料、揭開對手）欄位表沒有鍵，沒有寫進來（仍在上面的 `opinion_setup` 骨架）。`scores` 沒有 id，不寫。
+- **輿論的欄位**（`opinion`）：`{"topic_kind": "douse", "types": ["scandal", "gossip"], "base": {"voice": 2, "wind": 0, "cells": ["sakura", "nightingale"]}, "from_links": [{"link": "op_major", "cells": ["kaleido"]}, {"link": "op_minor", "wind": 1}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`leaker_discredited`（`opponent_cost: { fuel: 2 }`）與 `leak_contents`（`wind: 1`）已照 M7-engine-C GC5 的近似寫進 `from_links`；`source_destroyed`、`leaker_quiet` 的效果（對手的公關點、強度）也有鍵（`opponent_pr_per_round`、`strength`，骨架裡已寫）。`scores` 沒有 id，不寫。
 - **決定性的一步**：六回合守住。開場你佔主流那一排的兩格（緋櫻映畫與夜鶯直播，或萬華鏡與其中一格），對手從街頭打上來。
 - **附帶條件**：`no_exposure`（委託人不能和這件事扯上關係）、`no_copy`（不准私留那份料）、`no_kill`。
 - **戰敗**：現實與內海的階段用手上有料那一方的勢力預設，狗仔是 `exposed`；`fails_commission: true`。
@@ -1353,7 +1353,7 @@
 #### 今晚有派對（`party_tonight`）
 - **種類**：兩面。**作用在**：指定的一個現實階段。
 - **效果**：那個階段的地圖滿是賓客，人群算半掩。潛行分支換成「混進賓客」（表演或誘惑，標準 DC 低一檔）。那一場的遭遇預算 −1（保全分散在場內），但現場開槍時警戒 +20，而且違反 `no_collateral` 的機會變大。`cm_party_tonight` 在這個階段必定擲到。
-- **效果的欄位**（`effect`）：`{ "stage": "pick", "foes_minus": 1, "checks": [ { "skills": ["stealth", "perform", "seduce"], "tier": -1 } ], "alert_rise": 5 }`。近似：「混進賓客」＝那一段潛行（表演、誘惑）低一檔；現場開槍警戒 +20 ＝警戒每次上漲 +5；`cm_party_tonight` 寫成事件（`where.tags: [party_tonight]`，高權重）；`no_collateral` 的機會由事件表現。刪：人群算半掩（掩護是戰鬥場地的資料，詞條改不到；影響小）。
+- **效果的欄位**（`effect`）：`{ "stage": "pick", "foes_minus": 1, "checks": [ { "skills": ["stealth", "perform", "seduce"], "tier": -1 } ], "alert_rise": 5 }`。近似：「混進賓客」＝那一段潛行（表演、誘惑）低一檔；現場開槍警戒 +20 ＝警戒每次上漲 +5；`cm_party_tonight` 寫成事件（`where.tags: [party_tonight]`，高權重）；`no_collateral` 的機會由事件表現。近似：人群算半掩＝事件 `cm_party_crowd`（階段開始時必定擲到）給我方每個人狀態「人群掩護」（`until: battle`，迴避 +2，也就是半掩那一檔；敵人不吃到同樣的掩護，比原文偏我方，影響小；M7-engine-followups-5 末尾的近似建議）。
 - **適用**：暗殺、挖角、蜜罐、接待、竊密、奪取、抹黑、爆料；地圖是俱樂部、宅邸、辦公樓層、片場、live house、旅館。**權重**：3。
 
 #### 正在換班（`shift_change`）
@@ -1413,13 +1413,13 @@
 #### 機械獵犬（`hounds`）
 - **種類**：麻煩。**作用在**：全程，現實面。
 - **效果**：潛行分支高一檔；每一場現實遭遇多兩隻小型無人機（各 0.5 點，用機械獵犬的數值）。對獵犬有效的電磁武器傷害 +2。
-- **效果的欄位**（`effect`）：`{ "attached": [ { "enemy": "en_bs_hound", "count": 2 } ], "checks": [ { "skills": ["stealth"], "tier": 1 } ] }`。刪：電磁武器對獵犬傷害 +2（傷害加成只有武器、義體與狀態給；詞條沒有傷害的鍵，影響小）。
+- **效果的欄位**（`effect`）：`{ "attached": [ { "enemy": "en_bs_hound_emp", "count": 2 } ], "checks": [ { "skills": ["stealth"], "tier": 1 } ] }`。近似：電磁武器對獵犬傷害 +2＝`attached` 改指獵犬的詞條變體 `en_bs_hound_emp`（和 `en_bs_hound` 一樣，只多 `mods.armor: -2`，「怕電磁的獵犬」）；敵人沒有「對某一種傷害多受」的欄位，護甲 −2 對所有武器都算（比原文寬），但只在這兩隻獵犬身上。
 - **適用**：所有有現實階段的類型；目標勢力是黑泉、織女、星旗。**權重**：2。
 
 #### 人潮（`crowded`）
 - **種類**：兩面。**作用在**：指定的一個現實階段（護送是「路上」那一段）。
 - **效果**：那個階段平民在場：不能用打兩格以上的範圍武器（違反 `no_collateral`），人群算半掩，隱匿 +2；敵方也不用 `lethal`。護送與救援時被護送的人更難被鎖定（敵方對他的命中 −2）。
-- **效果的欄位**（`effect`）：`{ "stage": "pick", "checks": [ { "skills": ["stealth"], "bonus": 2 } ], "attack": { "bonus": -1, "range_min": 3 } }`。近似：範圍武器的限制＝遠一點的射擊命中 −1（人群礙手）。刪：敵方不用 `lethal`（打法是敵人資料）；被護送的人更難被鎖定（詞條管不到被護送的人）。
+- **效果的欄位**（`effect`）：`{ "stage": "pick", "checks": [ { "skills": ["stealth"], "bonus": 2 } ], "attack": { "bonus": -1, "range_min": 3 } }`。近似：範圍武器的限制＝遠一點的射擊命中 −1（人群礙手）。近似：被護送的人更難被鎖定（敵方對他的命中 −2）＝事件 `cm_crowd_shield`（階段開始時必定擲到）給被護送者狀態「被護送中」（`until: battle`，`hit_against` −2，正是原文）；被護送者不是角色時，改給隊上每個人 `hit_against` −1。維持刪：敵方不用 `lethal`（打法是敵人資料，狀態與詞條都改不到；已有「遠一點的射擊命中 −1」）。
 - **適用**：護送、救援、討債、暗殺、獵溺；區有祭典組在活動、或城裡正在辦活動。**權重**：2。
 
 #### 封街與臨檢（`curfew`）
@@ -1464,7 +1464,7 @@
 #### 目標喝醉了（`target_drunk`）
 - **種類**：機會。**作用在**：決定性的階段（寫明可以）。
 - **效果**：對目標的交涉、誘惑、威嚇低一檔；目標本人的命中 −2、先攻 −3。接待的契合起始 −1 檔（他記不住你，也不那麼挑）。心智的「讓他上線」不擲。
-- **效果的欄位**（`effect`）：`{ "stage": "decisive", "checks": [ { "skills": ["negotiate", "seduce", "intimidate"], "tier": -1 }, { "skills": ["interface"], "tier": -2 } ], "attack": { "bonus": 2 } }`。近似：目標的命中 −2、先攻 −3 ＝我方命中 +2；「讓他上線」不擲＝介面低兩檔。刪：接待的契合起始 −1 檔（場景的數字，詞條改不到）。
+- **效果的欄位**（`effect`）：`{ "stage": "decisive", "checks": [ { "skills": ["negotiate", "seduce", "intimidate"], "tier": -1 }, { "skills": ["interface"], "tier": -2 } ], "attack": { "bonus": 2 } }`。近似：目標的命中 −2、先攻 −3 ＝我方命中 +2；「讓他上線」不擲＝介面低兩檔。近似：接待的契合起始 −1 檔＝事件 `cm_drunk_target_fit`（決定性階段，`where.last: true`）給主角狀態「對方醉了」（`until: scene`，`scene_fit_start` −1，數字暫定）。
 - **適用**：暗殺、蜜罐、接待、挖角、討債、心智。**權重**：2。**互斥**：`target_paranoid`。
 
 #### 他認得你（`ex_acquaintance`）
@@ -1612,7 +1612,7 @@
 #### 記者在場（`reporter_on_site`）
 - **種類**：兩面。**作用在**：指定的一個現實階段。
 - **效果**：那個階段有記者：敵方不用 `lethal`，警戒每次上漲 +5；那個階段自動拍到現場，給 `live_footage`；隊伍有人被拍到臉的機率高，`no_exposure` 這個階段只要開槍就算違反。
-- **效果的欄位**（`effect`）：`{ "stage": "pick", "alert_rise": 5 }`。`live_footage` ＝事件給連動；`no_exposure` ＝事件。刪：敵方不用 `lethal`（打法是敵人資料）。
+- **效果的欄位**（`effect`）：`{ "stage": "pick", "alert_rise": 5 }`。`live_footage` ＝事件 `cm_reporter_footage` 的 `commission_link`（委託有這個連動時給 `live_footage`；沒有時給 `{ opinion: { voice: 3 }, name: '記者拍到的現場' }`，M7-engine-C）；`no_exposure` ＝事件。維持刪：敵方不用 `lethal`（打法是敵人資料，狀態與詞條都改不到；要做得另開「這一段的打法」的鍵，等第二個要的詞條出現）。
 - **適用**：所有有現實階段的類型；有輿論階段的類型權重 ×2。**權重**：2。
 
 ### 五、委託本身
@@ -1626,7 +1626,7 @@
 #### 同一件事兩邊都發（`double_booked`）
 - **種類**：麻煩。**作用在**：全程。
 - **效果**：另一個中間人發了反過來的那一件，接的是另一隊邊緣行者。輿論戰的對手換成「另一個主播」（OPINION 5.2 節），強度照共通規則；現實的決定性階段多一隊行者（一個精英加兩個雜兵，照副本的等級）。贏了，那個中間人的關係會下降，對方那隊人記住你。
-- **效果的欄位**（`effect`）：`{ "stage": "decisive", "foes_add": ["elite", "minion", "minion"] }`。刪：輿論的對手換成「另一個主播」（對手在生成時照勢力定；詞條沒有對應的鍵）；中間人的關係變化＝事件。
+- **效果的欄位**（`effect`）：`{ "opinion": { "strength": 1 }, "also": [ { "stage": "decisive", "foes_add": ["elite", "minion", "minion"] } ] }`（寫 `opinion` 的那一筆只能有它，現實的那一隊移進 `also`；`opinion` 沒寫 `stage`＝每一場輿論戰）。近似：輿論的對手換成「另一個主播」＝對手強度 +1（加完夾在 1～3；對手在生成時照勢力定，詞條換不了人，用「對手強一級」表現多了一個會打輿論戰的人）；中間人的關係變化＝事件。
 - **適用**：抹黑、滅火、爆料、造勢、暗殺、護送、竄改。**權重**：1。**互斥**：`rival_crew`。
 - **有名字的對頭**：同上一條；輿論的那幾類多半是「第一手」（潔絲就是那個「另一個主播」），竄改多半是「快一秒」，冠冕區的暗殺與護送多半是「白標」。
 
