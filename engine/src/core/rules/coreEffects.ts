@@ -7,6 +7,7 @@ import { formatAmount } from '../util/money'
 import { isId, isSafeInt } from '../util/sanitize'
 import { formatDuration } from '../util/time'
 import type { Effect, EffectCtx, EffectDef, EffectRegistry } from './effects'
+import type { ContentRegistry } from '../content/registry'
 
 /**
  * 錢的上限（一件事合計），照等級：EVENTS 2.4 節「I 級 120、II 級 360、III 級 1,200、IV 級 3,900、V 級 12,000」，
@@ -109,7 +110,7 @@ export function registerCoreEffects(reg: EffectRegistry): void {
 
   // 給的可以是任何背包種類（ContentKindDef.bag：item、part、construct、skin、quickhack；M7-engine-D、AUDIT-quests AUD-Q1）：
   // 背包照 id 成疊放，所以檢查、名字、上限、等級都照 bagEntry 找（item 先找）。沒有 part 之類的效果名，零件也寫 item
-  const bagName = (ctx: { content: { bagEntry(id: string): { entry: { name?: unknown } } | undefined } }, id: string): string => String(ctx.content.bagEntry(id)?.entry.name ?? id)
+  const bagName = (ctx: { content: Pick<ContentRegistry, 'bagEntry'> }, id: string): string => String(ctx.content.bagEntry(id)?.entry.name ?? id)
   reg.register<Effect & { id: string; qty: number }>({
     kind: 'item', owner: 'core',
     validate: (raw, ctx) => {
