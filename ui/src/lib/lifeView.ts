@@ -21,11 +21,12 @@ export const POOL_NAME: Record<Pool, string> = { cred: '帳戶', cash: '現金�
 
 /**
  * 送出一個動作之後，沒做成時要跟玩家說的話；做成了是 null。
- * refused／busy 的原因是引擎（或 store）給的；paused 是任務鏈跑到寫正文那一步失敗了、狀態還沒有改，要到任務鏈列重試或改用規則。
+ * refused／busy 的原因是引擎（或 store）給的；paused 是任務鏈在決定結果的那一段（判定之類）停下來、狀態還沒有改，要到判定卡重試、照規則判或取消。
+ * 寫正文沒寫成不會 paused（M7-live-text：結果已經套用，那一則紀錄標「正文沒寫成」）。
  */
 export function failText(r: { status: string; reason?: string }, fallback: string): string | null {
   if (r.status === 'applied') return null
-  if (r.status === 'paused') return '任務鏈停在寫正文的那一步，狀態還沒有改：到任務鏈列重試，或改用規則的結果。'
+  if (r.status === 'paused') return '任務鏈停在半路，狀態還沒有改：到判定卡重試、照規則判，或取消。'
   return r.reason ?? fallback
 }
 

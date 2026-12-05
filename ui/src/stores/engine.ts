@@ -391,7 +391,7 @@ export const useEngine = defineStore('engine', () => {
   const undoSize = ref(0)
   const busy = ref(false)
   /**
-   * 判定卡與日誌的即時正文（M7-live-text；AI_TASKS 2.7 節）：引擎的 Game.judging、Game.liveTexts 的複本。
+   * 判定卡與日誌的即時正文（M7-live-text；AI_TASKS 2.9 節）：引擎的 Game.judging、Game.liveTexts 的複本。
    * 引擎每一段串流都通知（onLive），這裡最多每 LIVE_MS 毫秒抄一次；畫面照抄來的顯示，不自己判斷。
    */
   const judging = shallowRef<JudgingView | null>(null)
@@ -863,6 +863,8 @@ export const useEngine = defineStore('engine', () => {
   const cancelJudging = (): boolean => { const ok = game.cancelJudging(); refresh(); return ok }
   /** 回到標題：背景還在寫的正文都停掉（引擎的 stopAllText） */
   const stopAllText = (): void => { game.stopAllText(); refreshLive() }
+  /** 背景還在寫的正文都寫完（或停掉）之後才回來（引擎的 textIdle）；測試與要等正文的地方用 */
+  const textIdle = async (): Promise<void> => { await game.textIdle(); refreshLive() }
 
   function setAi(ui: Partial<UiAiFields>): void {
     game.setAiSettings(aiSettingsFromUi(ui))
@@ -3156,7 +3158,7 @@ export const useEngine = defineStore('engine', () => {
 
   // ---- 未登錄零件（M4-ui-parts；features/unreg、Game.unregDeliver）：全部轉接引擎的匯出，畫面不算價錢、等級上限、能不能訂、能不能換、怪癖的候選 ----
   /** 一筆等著交貨的零件給畫面看的樣子：引擎的 pendingView（框架、還要幾天、交不交得了與原因）加上停在半路與否（引擎的 Game.unregPaused） */
-  type PendingRow = unregFx.PendingView & { /** 交貨停在半路（寫正文被拒），等玩家處理 */ paused: boolean }
+  type PendingRow = unregFx.PendingView & { /** 交貨停在半路（套用沒有成；寫正文沒寫成不再停，M7-live-text），等玩家處理 */ paused: boolean }
   /** 交一件貨：AI 開著走任務鏈（沿用現有的任務鏈列），否則直接提交。被擋下回傳 refused 與原因 */
   async function deliver(id: string, opts: { autoRules?: boolean } = {}): Promise<ActOutcome> {
     let r: ActOutcome
@@ -3932,5 +3934,5 @@ export const useEngine = defineStore('engine', () => {
     manifest: () => game.audio.manifest(),
   }
 
-  return { images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

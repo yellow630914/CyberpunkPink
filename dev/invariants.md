@@ -2617,6 +2617,43 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1978 | **續單的路由登記在自己的功能、action 名字真的有人報**：每個 `owner` 是它的功能；`rest_short` 全表只有兩張單與先例；原始碼有人用這些名字出報告（改名先紅） | dev/adr/0029 第一節 | 同上「1978」 |
 | 1979 | （保留給 M7-quiet-moves 的後續，還沒用） | — | — |
 
+## M7-live-text（套用之後寫正文：判定卡、即時正文、串流開關；dev/work/M7-live-text.md、dev/adr/0032）
+
+不變式號碼 1940～1969（1964～1969 保留）。引擎的測試在 `engine/tests/shell/M7-live-text.test.ts`（describe 的標題是「不變式 19xx」），畫面的在 `ui/tests/ai/M7-live-text-ui.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1940 | **在套用切開**：決定結果的步驟（擲骰、判定、算回報、關係、進不進場景、程式）跑完就套用，`act` 回來時報告已經在狀態裡、那一則寫作中；寫正文與潤色在背景接著寫，寫好的字悄悄寫回**同一份報告**：報告數、流水號、樓層、亂數、回退步數都不動，訂閱的人收到一次（沒有新的報告） | AI_TASKS 2.1、2.9；dev/adr/0032 第一、二節 | `engine/tests/shell/M7-live-text.test.ts`「不變式 1940」 |
+| 1941 | **只有真的會問 AI 才挪**：AI 全關、寫正文被關掉、照規則、沒有服務商時寫正文的退路照舊在套用之前跑完，沒有即時正文；AI 全關時套用的草稿和以前逐位元組相同，同種子兩局相同 | AI_TASKS 2.9；dev/adr/0032 第一節 | 同上「不變式 1941」 |
+| 1942 | **寫正文讀套用前的狀態**：挪到後面的寫正文拿到的狀態還沒有這一次的報告，和判定用的是同一份（沒變時共用同一份複本，不變式 1839） | AI_TASKS 2.9；不變式 1839 | 同上「不變式 1942」 |
+| 1943 | **思考分兩段、原文照存**：套用之前每一步的思考在套用時進報告的 `narration.thinking.judge`；寫正文的思考串流中在即時正文，寫好才進 `thinking.text`；任務鏈細節不帶思考；不篩選 | AI_TASKS 2.9；GAME_DESIGN 第 9 節；使用者 2026-12-05 最高準則 | 同上「不變式 1943」 |
+| 1944 | **判定中別的事都不能做**：`judgeBlock`、`undoBlock`、`rewriteBlock` 都是 `JUDGING_BLOCK`，回退不動、提交丟錯；前一條的正文在判定中寫好時先留著（狀態不動），判定結束才寫回 | AI_TASKS 2.9；dev/adr/0032 第三節 | 同上「不變式 1944」 |
+| 1945 | **判定卡（`Game.judging`）**：判定中有標題、原話、骰子與 DC、每一種成功程度的參考、每一步的白話名字與狀態（寫正文那幾步標在套用之後）、正在跑的那一步與思考；停在半路是 paused、`failed` 指出那一步，按鈕照 `stepActions`；套用之後是 null | AI_TASKS 2.9 | 同上「不變式 1945」 |
+| 1946 | **取消判定（`cancelJudging`）**：跑著的取消，`act` 回 cancelled、狀態不變、回退那一步拿掉；停在半路的取消就是作廢 | AI_TASKS 2.6、2.9 | 同上「不變式 1946」 |
+| 1947 | **串流的正文**：`shownText` 只拿掉結尾的 `<covered>`（寫到一半的半個標籤也拿掉），其餘原樣；開了潤色時先顯示寫正文的字，潤色的字進來才換掉，寫回的是潤色的 | AI_TASKS 2.9；PROMPTS 2.4 | 同上「不變式 1947」 |
+| 1948 | **停止（`stopText`）**：那一則 cancelled、寫到的字留在即時正文、報告沒有正文（不進存檔）；重寫整段重跑同一份輸入，寫好寫回 | AI_TASKS 2.9 | 同上「不變式 1948」 |
+| 1949 | **重寫（`rewriteText`）**：寫好的也可以換一版；AI 關著、判定中、找不到報告不行；本來就不寫正文的不能重寫、不算缺正文；任務鏈對寫正文那一步的重試就是重寫（不回退套用），用規則代替與重擲不行 | AI_TASKS 2.4、2.9、3.23 | 同上「不變式 1949」 |
+| 1950 | **寫正文時可以做下一件事；上下文只收寫好的**：上一則還在寫，下一個行動照樣判定與套用；它的寫正文看不到上一則寫到一半的字（只看到摘要） | AI_TASKS 2.9；PROMPTS 3.2 的 `continuity` | 同上「不變式 1950」 |
+| 1951 | **回退與正文**：回退掉還在寫的那一則把它停掉、拿掉，之後回來的結果丟掉，狀態和行動之前一樣；回退後面那一步時，前面那一則之後才寫好的正文留著（正文不是回退的一步） | GAME_DESIGN 第 9 節；AI_TASKS 2.9；dev/adr/0032 第四節 | 同上「不變式 1951」 |
+| 1952 | **存檔只存寫好的正文**：寫到一半存的讀回來那一則沒有正文、沒有即時正文，`textMissing` 是 true；照報告重寫（寫正文的 new 模式） | GAME_DESIGN 第 9 節；AI_TASKS 2.9 | 同上「不變式 1952」 |
+| 1953 | **開新局、讀檔、關掉 AI、回到標題（`stopAllText`）停掉所有寫正文**；過期的結果靠識別（token、epoch）丟掉，不寫進新的局 | AI_TASKS 2.9 | 同上「不變式 1953」 |
+| 1954 | **寫正文失敗不再停在半路**：被拒絕、逾時、壞掉時結果照樣套用，那一則 failed（原因給玩家看），報告沒有正文，可以重寫；不能用規則代替 | AI_TASKS 2.6、5.3、2.9；dev/adr/0032 第五節 | 同上「不變式 1954」；`engine/tests/boundary/ai-tasks-2.5.boundary.test.ts` |
+| 1955 | **散文槽的即時正文**：`slot:<槽>:<ref>` 一筆，寫作中看得到字與思考；寫好寫回報告（思考也存）、這一筆拿掉；單獨一格停不了；沒寫成留著 failed，重寫那一格再請一次 | AI_TASKS 2.9、4.8 | 同上「不變式 1955」 |
+| 1956 | **固定種子照樣重現**：同種子、同劇本、同順序，等寫完之後兩局狀態相同；`observed` 會等背景的正文寫完 | AI_TASKS 2.9；dev/test-harness.md | 同上「不變式 1956」 |
+| 1957 | **`onLive` 通知**：開始、每一段、結束都通知；取消訂閱之後不再通知 | AI_TASKS 2.9 | 同上「不變式 1957」 |
+| 1958 | **來源的「串流」開關**：`options.stream` 預設開（沒寫不帶）；關掉時四家服務商送不串流的請求（Anthropic、OpenAI `stream: false`，Gemini、Vertex 走 `generateContent`），整段回應照順序換成思考、正文、工具、結束；閒置逾時照舊 | PROMPTS 2.13；AI_TASKS 2.6 | `ui/tests/ai/M7-live-text-ui.test.ts`「不變式 1958」 |
+| 1959 | **任務鏈列預設一直展開**：引擎 `chainbar` 預設 1、介面 `chainRow` 預設「一直展開」 | AI_TASKS 5.1；UI 第 15 節的預設表 | `ui/tests/ai/M7-live-text-ui.test.ts`「1959」；`engine/tests/core/settings.test.ts` |
+| 1960 | **store 照抄引擎、不自己判斷**：`judging`、`liveTexts`、`judgeWhy`、`undoWhy`（判定中是 `JUDGING_BLOCK`）、`liveOf`、`textMissing`、`rewriteBlock` 全讀引擎；`act` 套用之後就回來（`busy` 放開） | AI_TASKS 2.9；UI 3.2 | `ui/tests/ai/M7-live-text-ui.test.ts`「1960」 |
+| 1961 | **判定卡元件**：判定中畫正在跑的那一步、思考（展開）與取消；停在半路畫重試、照規則判（能不能按照 `stepActions`）、取消；取消後收起來 | UI 3.2；AI_TASKS 2.9 | `ui/tests/ai/M7-live-text-ui.test.ts`「1961」 |
+| 1962 | **紀錄的正文狀態**：寫作中換上寫到的字、最後一段帶游標、有停止；停掉的有重寫；思考預設收起來、分判定與寫正文；`stopAllText` 清掉 | UI 3.2；AI_TASKS 2.9 | `ui/tests/ai/M7-live-text-ui.test.ts`「1962」 |
+| 1963 | **寫正文沒寫成不卡住交貨**：未登錄零件的自動交貨照樣交到手上，那一則標沒寫成，`unregPaused` 是空的，等著交貨沒有「停在半路」 | AI_TASKS 2.9；CRAFTING 11.1 | `ui/tests/parts/M4-ui-parts.test.ts`「1963」；`engine/tests/core/M4-part-ai.test.ts` |
+| 1964 | （保留給 M7-live-text 的後續，還沒用） | — | — |
+| 1965 | （保留給 M7-live-text 的後續，還沒用） | — | — |
+| 1966 | （保留給 M7-live-text 的後續，還沒用） | — | — |
+| 1967 | （保留給 M7-live-text 的後續，還沒用） | — | — |
+| 1968 | （保留給 M7-live-text 的後續，還沒用） | — | — |
+| 1969 | （保留給 M7-live-text 的後續，還沒用） | — | — |
+
 ## M7-ui-creation-knobs（建角的起始數字在各步驟就地調，第 10 步唯讀摘要；dev/work/M7-ui-creation-knobs.md）
 
 不變式號碼 1980～1989（沒有保留）。測試在 `ui/tests/creation/M7-ui-creation-knobs.test.ts`。

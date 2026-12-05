@@ -18,7 +18,7 @@ const rows = computed(() => e.unreg.pending().filter((r) => (props.only === 'ord
 async function pick(id: string) {
   const r = await e.unreg.deliver(id)
   if (r.status === 'refused') ui.toast(r.reason ?? '現在交不了貨。', 'warn')
-  else if (r.status === 'paused') ui.toast('交貨停在寫正文那一步，可以重試或用規則代替。', 'warn')
+  else if (r.status === 'paused') ui.toast('交貨停在半路，可以重試或用規則代替。', 'warn')
   else ui.toast(lastReport(r)?.outcome.summary ?? '收下了。')
 }
 async function byRules(id: string) {
@@ -40,7 +40,7 @@ async function byRules(id: string) {
         <small v-if="r.order && r.waiting" class="eta" data-eta>還要 {{ r.days_left }} 天</small>
         <small v-else-if="r.order && !r.block" class="eta" data-ready>到了，到委託台取貨</small>
         <small v-else-if="r.order" class="eta" data-ready>時間到了：{{ r.block }}</small>
-        <small v-else-if="r.paused" class="why" data-paused>交貨停在寫正文那一步（服務商沒有接）。可以重試，或用規則代替（名字與說明用預設清單的）。</small>
+        <small v-else-if="r.paused" class="why" data-paused>交貨停在半路，零件還沒有交到手上。可以重試，或用規則代替（名字與說明用預設清單的）。</small>
         <small v-else-if="r.block" class="why" data-block>{{ r.block }}</small>
       </span>
       <span class="acts">

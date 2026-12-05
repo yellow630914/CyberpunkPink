@@ -81,6 +81,7 @@ describe('M0-ui-engine：store 包住引擎', () => {
     e.newGame({ seed: 7 })
     e.createCharacter(DRAFT)
     await e.act({ kind: 'free', text: '我看看四周' })
+    await e.textIdle() // 正文在套用之後寫（M7-live-text）
     expect(e.log[0]!.prose[0]).toContain('假的服務商')
     expect(e.chainSteps.map((s: { id: string }) => s.id)).toEqual(['roll', 'judge', 'hint', 'person', 'reward', 'relate', 'text', 'apply'])
     expect(e.chainSteps.find((s: { id: string }) => s.id === 'judge')).toMatchObject({ status: 'done' })

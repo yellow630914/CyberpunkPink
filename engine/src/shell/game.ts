@@ -1029,7 +1029,8 @@ export class Game {
    * - 否則直接 `commit(deliverDraft(k, state, { id }))`，不發任何請求；回傳的 run 是一條沒有跑的空鏈（每一步 skipped）。
    * 現在交不了（進行中的活動擋著、訂做的還沒到、查不到那一筆）丟 ActionBlocked（原因照功能與活動的），狀態不動、那一筆 pending 留著，之後再呼叫。
    * 同一筆同時只跑一條（再呼叫拿到同一個 Promise）；回退、讀檔、開新局時還在跑的那條被取消（回傳 status 'cancelled'），pending 還在，再叫一次就好。
-   * 寫正文步驟失敗而停在半路（paused）時，鏈留著等玩家重試或用規則代替；opts.autoRules 自動改用規則。
+   * 寫正文在套用之後（M7-live-text；AI_TASKS 2.9 節）：沒寫成只標在那一則、零件照樣交到手上，不會停在半路。
+   * 套用本身失敗而停在半路（paused）時，鏈留著等玩家重試或用規則代替；opts.autoRules 自動改用規則。
    */
   unregDeliver(id: string, opts: ActOptions = {}): Promise<ActResult> {
     const live = this.unregBusy.get(id)
@@ -1040,7 +1041,7 @@ export class Game {
   }
 
   /**
-   * 哪一筆未登錄零件的交貨鏈現在停在 paused（寫正文那一步失敗，鏈留著等玩家重試或用規則代替）：最新一條鏈是 part_unreg、狀態 paused 時是那一筆的 id，否則是空的。
+   * 哪一筆未登錄零件的交貨鏈現在停在 paused（套用那一步沒成，鏈留著等玩家重試或用規則代替；寫正文沒寫成不再停，M7-live-text）：最新一條鏈是 part_unreg、狀態 paused 時是那一筆的 id，否則是空的。
    * 畫面據此顯示「卡住了：重試或用規則代替」，不用自己記哪一筆（M4 收尾修正批）。
    */
   unregPaused(): string[] {
@@ -1240,7 +1241,7 @@ export class Game {
     }
   }
 
-  // ---- 判定卡與日誌的即時正文（M7-live-text；dev/adr/0032；AI_TASKS 2.7 節） ----
+  // ---- 判定卡與日誌的即時正文（M7-live-text；dev/adr/0032；AI_TASKS 2.9 節） ----
 
   /**
    * 判定卡：最新一條鏈還在決定結果（running）或停在半路等玩家（paused）時，這一次在判定什麼、骰子與 DC、每一種成功程度大概會怎樣、

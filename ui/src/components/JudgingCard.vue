@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { StepStatus } from '@engine/src'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 
 /**
- * 判定卡（M7-live-text；AI_TASKS 2.7 節）：最新一條鏈還在決定結果（判定中）或停在半路時，放在日誌最新的那一頭（下一則紀錄會出現的地方）。
+ * 判定卡（M7-live-text；AI_TASKS 2.9 節）：最新一條鏈還在決定結果（判定中）或停在半路時，放在日誌最新的那一頭（下一則紀錄會出現的地方）。
  * 內容全是引擎的 Game.judging：這一次在做什麼、對誰、玩家的原話；骰子、DC、加減值、每一種成功程度大概會怎樣；每一步的白話名字與狀態；正在跑的那一步與它的思考。
  * 停在半路時三顆按鈕：重試、照規則判（能不能按照引擎的 stepActions）、取消（引擎的 cancelJudging）。思考是模型的原文，不篩選。
+ * 自動捲動：判定開始、換到下一步、停在半路時把這張卡捲進畫面；思考一直長，思考框跟著捲到底（玩家往上捲了就不搶）。
  */
 const e = useEngine()
 const ui = useUi()
@@ -16,6 +17,27 @@ const STATUS: Record<StepStatus, string> = { waiting: '等待', running: '進行
 const failedActs = computed(() => (view.value?.failed ? e.stepActions(view.value.failed) : null))
 const failedStep = computed(() => view.value?.steps.find((s) => s.id === view.value?.failed) ?? null)
 const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
+
+const card = ref<HTMLElement | null>(null)
+const think = ref<HTMLElement | null>(null)
+const reduced = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+let pinned = true
+watch(() => (view.value ? `${view.value.status}|${view.value.current ?? ''}|${view.value.failed ?? ''}` : ''), async (k, old) => {
+  if (!k || k === old) return
+  if (!old) pinned = true // 新的一次判定：思考框重新跟著捲到底
+  await nextTick()
+  card.value?.scrollIntoView?.({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' })
+})
+const onThinkScroll = (): void => {
+  const el = think.value
+  if (el) pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+}
+watch(() => view.value?.thinking ?? '', async () => {
+  if (!pinned) return
+  await nextTick()
+  const el = think.value
+  if (el) el.scrollTop = el.scrollHeight
+})
 
 async function retry(): Promise<void> {
   const id = view.value?.failed
@@ -33,7 +55,7 @@ function cancel(): void {
 </script>
 
 <template>
-  <article v-if="view" class="judging" :class="view.status" data-judging aria-live="polite">
+  <article v-if="view" ref="card" class="judging" :class="view.status" data-judging aria-live="polite">
     <header class="hd">
       <span class="badge">{{ view.status === 'running' ? '判定中' : '停在半路' }}</span>
       <b class="title" data-judging-title>{{ view.title }}</b>
@@ -66,7 +88,7 @@ function cancel(): void {
     <p v-if="view.current" class="now" data-judging-current><span class="spin" aria-hidden="true" />正在{{ view.current }}……</p>
     <details v-if="view.thinking" class="think" open data-judging-thinking>
       <summary>思考</summary>
-      <p>{{ view.thinking }}</p>
+      <p ref="think" @scroll="onThinkScroll">{{ view.thinking }}</p>
     </details>
 
     <div v-if="view.status === 'paused'" class="fail" data-judging-failed>

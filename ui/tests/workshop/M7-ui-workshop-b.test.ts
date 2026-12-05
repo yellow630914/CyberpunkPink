@@ -70,6 +70,7 @@ async function setup(o: { act?: boolean; fake?: FakeProvider } = {}) {
   expect(e.createCharacter(DRAFT)).toEqual([])
   e.setAi({ useAi: true })
   if (o.act !== false) expect((await e.act({ kind: 'free', text: '我抬頭看那塊霓虹招牌' })).status).toBe('applied')
+  await e.textIdle() // 正文在套用之後寫（M7-live-text）：等它寫完，後面比對的狀態才不會被背景補進來的正文改到
   const ws = useWorkshop()
   ws.useStorage(memoryPromptsets())
   ws.useUsageStorage(memoryUsage())

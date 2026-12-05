@@ -462,8 +462,8 @@ describe('6 設定與交貨', () => {
     expect(off.e.chainSteps.some((s) => s.id === 'design')).toBe(false)
   })
 
-  it('停在半路的那一筆不再自動碰（引擎的 Game.unregPaused 說哪一筆）；畫面提供「用規則代替」，按下去就交了', async () => {
-    // 寫正文被服務商拒絕：鏈停在半路。哪一筆卡住是引擎記的，介面不自己記
+  it('1963：寫正文被拒絕不再卡住交貨（M7-live-text：正文在套用之後寫）：自動交貨照樣交到手上、那一則標「正文沒寫成」；引擎的 Game.unregPaused 是空的，畫面沒有停在半路', async () => {
+    // 以前寫正文被拒絕會讓交貨鏈停在半路；現在結果先套用，沒寫成只標在那一則紀錄（AI_TASKS 2.9 節）。哪一筆卡住仍是引擎記的，介面不自己記
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
@@ -475,18 +475,13 @@ describe('6 設定與交貨', () => {
     e.setAi({ useAi: true })
     expect(e.commit({ summary: '給一件', changes: [gift('plate', 2)] })).toBeNull()
     await flush()
-    const rows = e.unreg.pending()
-    expect(rows).toHaveLength(1)
-    expect(rows[0]!.paused).toBe(true)
-    const id = rows[0]!.id
-    await flush()
-    expect(e.unreg.pending()).toHaveLength(1) // 自動交貨沒有再碰它
-    const h = await render(pinia, PendingParts)
-    expect(h).toContain('data-paused')
-    expect(h).toContain('data-rules')
-    const rr = await e.unreg.deliver(id, { autoRules: true })
-    expect(rr.status).toBe('applied')
+    await e.textIdle()
     expect(e.unreg.pending()).toEqual([])
+    expect(unregStacks(e)).toHaveLength(1)
+    expect(e.liveTexts.some((x) => x.status === 'failed')).toBe(true)
+    const h = await render(pinia, PendingParts)
+    expect(h).not.toContain('data-paused')
+    expect(h).toContain('data-pending-empty')
   })
 
   it('每一步之後可以交的會自動交（被活動擋住的留到下一步）', async () => {

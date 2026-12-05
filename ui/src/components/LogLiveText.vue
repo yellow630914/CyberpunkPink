@@ -4,9 +4,9 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 
 /**
- * 一則紀錄的正文狀態與思考（M7-live-text；AI_TASKS 2.7 節）：寫作中、寫好了等判定結束、沒寫成、被停掉、本來要寫但沒有正文。
+ * 一則紀錄的正文狀態與思考（M7-live-text；AI_TASKS 2.9 節）：寫作中、寫好了等判定結束、沒寫成、被停掉、本來要寫但沒有正文。
  * 狀態、字、原因全是引擎的（store 的 liveOf、textMissing、rewriteBlock）；停止與重寫呼叫引擎的 stopText、rewriteText。
- * 寫作中的字由 LogView 換掉摘要顯示（游標在這裡畫）；思考分「判定」「寫正文」兩段，預設收起來。正文與思考是模型的原文，不篩選。
+ * 寫作中的字由 LogView 換掉摘要顯示（最後一段的游標也在 LogView）；思考分「判定」「寫正文」兩段，預設收起來。正文與思考是模型的原文，不篩選。
  */
 const props = defineProps<{ reportId: string; thinking?: { judge?: string; text?: string } }>()
 const e = useEngine()

@@ -1,4 +1,4 @@
-// L7 外殼：寫正文的即時狀態與判定卡（M7-live-text；dev/adr/0032；AI_TASKS 2.7 節）。
+// L7 外殼：寫正文的即時狀態與判定卡（M7-live-text；dev/adr/0032；AI_TASKS 2.9 節）。
 //
 // 任務鏈在「套用」那一步切開之後（shell/ai/chain.ts），玩家看到的有兩件事：
 // - 判定卡（JudgingView）：最新一條鏈還在決定結果（running）或停在半路等玩家（paused）時，這一次在判定什麼、骰子與 DC、每一步的白話名字與狀態、

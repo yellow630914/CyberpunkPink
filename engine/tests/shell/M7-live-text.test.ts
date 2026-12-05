@@ -1,4 +1,4 @@
-// M7-live-text：任務鏈在「套用」切開、判定卡、日誌的即時正文與思考（dev/work/M7-live-text.md；dev/adr/0032；AI_TASKS 2.7 節；不變式 1940～1958）。
+// M7-live-text：任務鏈在「套用」切開、判定卡、日誌的即時正文與思考（dev/work/M7-live-text.md；dev/adr/0032；AI_TASKS 2.9 節；不變式 1940～1958）。
 // 全部用假的服務商：hold 讓串流停在一半，thinking 送思考。
 
 import { describe, expect, it, vi } from 'vitest'
