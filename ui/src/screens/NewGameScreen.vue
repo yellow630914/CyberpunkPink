@@ -5,6 +5,8 @@ import StatusBar from '../components/StatusBar.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import RuleFields from '../components/RuleFields.vue'
+import KnobRow from '../components/creation/KnobRow.vue'
+import { KNOB_KEYS, KNOBS, knobText, type KnobKey } from '../lib/creationKnobs'
 import MoneyTag from '../components/MoneyTag.vue'
 import LifepathStep from '../components/creation/LifepathStep.vue'
 import CyberStep from '../components/creation/CyberStep.vue'
@@ -134,7 +136,7 @@ function randomName() { basic.name = NAMES[Math.floor(Math.random() * NAMES.leng
 // ---- 2 出身 ----
 // 引擎的資料：屬性、基本功、出身、特質（id 是引擎的；顯示用 name）。假資料只剩引擎還沒有的欄位（起始身分的說法、起始的錢、出身的附註）。
 e.creation.previewRules(rulesFromUi(st.s))
-watch(() => [st.s.difficulty, st.s.traitPoints, ...FILTER_ROWS.map((r) => st.s[r.k])], () => e.creation.previewRules(rulesFromUi(st.s)))
+watch(() => [st.s.difficulty, ...KNOB_KEYS.map((k) => st.s[k]), ...FILTER_ROWS.map((r) => st.s[r.k])], () => e.creation.previewRules(rulesFromUi(st.s)))
 const lim = computed(() => e.creation.limits)
 const eAttrs = e.creation.attributes
 const eSkills = e.creation.skills
@@ -376,6 +378,12 @@ const bridgeName = computed(() => bridge.value === null ? '沒有橋' : typeof b
 const lifeRows = computed(() => e.creation.lifepath.results(draft.value))
 /** 總覽：每一步擋住的原因（引擎的），點那一行回到那一步 */
 const blockedRows = computed(() => engineBlocks.value.map(b => ({ step: b.step, n: BLOCK_STEP[b.step] as number, reason: b.reason })).sort((x, y) => x.n - y.n))
+/** 第 10 步的唯讀摘要：引擎實際收到的起始數字（limits 與總覽），改過的標出來；順序照步驟 */
+const START_ORDER: KnobKey[] = ['startSkillPoints', 'startSkillMax', 'startCyberPoints', 'traitPoints', 'startXp', 'startMoney']
+const startRows = computed(() => {
+  const now: Record<KnobKey, number> = { startSkillPoints: lim.value.skillPoints, startSkillMax: lim.value.skillMax, startCyberPoints: lim.value.cyberPoints, traitPoints: lim.value.perkPoints, startXp: summary.value.xp.total, startMoney: lim.value.startMoney }
+  return START_ORDER.map((key) => ({ key, name: KNOBS[key].name, now: knobText(key, now[key]), def: knobText(key, KNOBS[key].def), changed: !st.isDefault(key) }))
+})
 const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id as AttrId]}（${fmtMod(attrMod(totals.value[a.id as AttrId]))}）`))
 </script>
 
@@ -610,14 +618,19 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
         <!-- 4 基本功 -->
         <template v-else-if="step === 4">
           <h2>基本功・剩 {{ bLeft }}／{{ lim.skillPoints }} 點</h2>
-          <p class="setgrp">單項最高 {{ lim.skillMax }} 級<Hint>一點一級；出身另外給一項 +1（可以到 {{ lim.skillMax + 1 }}）。這兩個數字在設定裡可以調。</Hint></p>
+          <div class="grid2" data-knobs-step4>
+            <KnobRow k="startSkillPoints" :over="Math.max(0, -bLeft)" />
+            <KnobRow k="startSkillMax" />
+          </div>
+          <p class="setgrp">單項最高 {{ lim.skillMax }} 級<Hint>一點一級；出身另外給一項 +1（可以到 {{ lim.skillMax + 1 }}）。這兩個數字就在上面調。</Hint></p>
           <div class="basics">
             <div v-for="b in eSkills" :key="b.id" class="brow">
               <span class="bn">{{ b.name }}<small>{{ attrName(b.attr) }}</small></span>
-              <span class="pips"><i v-for="n in 4" :key="n" :class="{ on: n <= (basics[b.id] ?? 0), bonus: originSkillId === b.id && n === (basics[b.id] ?? 0) + 1 }" /></span>
+              <span class="pips"><i v-for="n in lim.skillMax + 1" :key="n" :class="{ on: n <= (basics[b.id] ?? 0), bonus: originSkillId === b.id && n === (basics[b.id] ?? 0) + 1 }" /></span>
               <span class="stepper"><button type="button" :aria-label="`${b.name}減一`" :aria-disabled="!basics[b.id] || undefined" @click="basicStep(b.id, -1)">−</button><b>{{ (basics[b.id] ?? 0) + (originSkillId === b.id ? 1 : 0) }}</b><button type="button" :aria-label="`${b.name}加一`" :aria-disabled="!!basicStepBlock(b.id, 1) || undefined" @click="basicStep(b.id, 1)">＋</button></span>
             </div>
           </div>
+          <div v-if="block" class="blocking" data-basics-block>{{ block }}</div>
         </template>
 
         <!-- 5 生命軌跡：讀引擎（components/creation/LifepathStep.vue） -->
@@ -629,6 +642,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
         <!-- 7 特質 -->
         <template v-else-if="step === 7">
           <h2>特質與缺陷・剩 {{ tr.left }} 點</h2>
+          <KnobRow k="traitPoints" :over="Math.max(0, -tr.left)" />
           <p class="setgrp">起始 {{ lim.perkPoints }} 點，另送出身特質「{{ origin.trait.name }}」<Hint>每個特質 1～3 點：一格（例如一項基本功 +2）是 2 點；最多 {{ lim.flawMax }} 個缺陷，每個退 1～3 點；特質總數上限 {{ lim.perkMax }} 個（不含出身特質與缺陷）。特質不佔橋的容量。</Hint></p>
           <PerkList :perks="perkList" :picked="picks.perks" :add-block="perkAddBlock" :filter-why="perkFilterWhy" @toggle="togglePerk" />
           <div class="go"><button type="button" class="btn sm" v-bind="unavailable('自訂特質要引擎先有這種資料，這一版還不能用。')">自訂</button></div>
@@ -644,7 +658,11 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
         <!-- 10 難度與存檔規則＋總覽 -->
         <template v-else>
           <h2>難度與存檔規則</h2>
-          <RuleFields show-trait-points compact />
+          <RuleFields compact />
+          <p class="setgrp">起始數字<Hint>這些數字在各自的步驟調（基本功第 4 步、義體第 6 步、特質第 7 步、技能第 8 步、錢第 9 步）；這裡只列引擎實際收到的值，改過的標出來。</Hint></p>
+          <div class="grid2" data-start-summary>
+            <div v-for="r in startRows" :key="r.key" class="kv" :class="{ chg: r.changed }" :data-sum-row="r.key"><span>{{ r.name }}</span><b>{{ r.now }}<span v-if="r.changed" class="tag hot" data-sum-changed>改過</span><small class="kdef">　預設 {{ r.def }}</small></b></div>
+          </div>
           <p class="setgrp">總覽</p>
           <div class="cols2" data-overview>
             <div>
@@ -702,6 +720,8 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
 </template>
 
 <style scoped>
+.kdef { color: var(--ink-3); font-weight: 400; font-size: var(--fs-fine); }
+.kv.chg { box-shadow: inset 3px 0 0 var(--a); padding-left: var(--space-3); }
 .packs { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
 .packs .prow { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--bg-2); padding: var(--space-3) var(--space-4); min-width: 0; }
 .packs .prow.on { box-shadow: inset 3px 0 0 var(--a); }

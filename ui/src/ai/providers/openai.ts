@@ -5,7 +5,7 @@ import type { AiEvent, AiMessage, AiRequest, Provider, ProviderFactory, Provider
 import { AiError } from '@engine/src'
 import type OpenAI from 'openai'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, jsonOnlyHint, optionOf, reasoningOf, showThinkingOf, sourceKey } from './common'
+import { DEFAULT_MAX_TOKENS, jsonOnlyHint, optionOf, reasoningOf, showThinkingOf, sourceKey, streamOf } from './common'
 import type { ProviderDeps, ReasoningLevel, UnstructuredSet } from './common'
 import { classifyError } from './errors'
 
@@ -102,9 +102,10 @@ export function buildOpenAiBody(source: ProviderSource, req: AiRequest, o: { str
   const maxTokens = req.params?.maxTokens ?? source.maxTokens ?? DEFAULT_MAX_TOKENS
   const extra = compat ? parseExtraBody(source.options?.extraBody) : {}
   const jsonHint = req.schema && !o.structured ? jsonOnlyHint(req.schema) : null
-  const body: Rec = { model: source.model, messages: toMessages(req, source, jsonHint), stream: true }
+  const stream = streamOf(source)
+  const body: Rec = { model: source.model, messages: toMessages(req, source, jsonHint), stream }
   if (compat) body[ 'max_tokens'] = maxTokens
-  else { body.max_completion_tokens = maxTokens; body.stream_options = { include_usage: true } } // 相容的服務收到 stream_options 不少會報錯：不帶
+  else { body.max_completion_tokens = maxTokens; if (stream) body.stream_options = { include_usage: true } } // 相容的服務收到 stream_options 不少會報錯：不帶
   if (req.params?.temperature !== undefined) body.temperature = req.params.temperature
   Object.assign(body, reasoningFields(source, reasoningOf(source, req.params?.effort)))
   if (req.tools && req.tools.length > 0) body.tools = req.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }))
@@ -113,6 +114,38 @@ export function buildOpenAiBody(source: ProviderSource, req: AiRequest, o: { str
 }
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
+
+/** 用量（串流的最後一塊與不串流的回應同一個形狀）：相容的服務不一定有，沒有就記 0。 */
+function usageOf(usage: Rec | undefined): { input: number; output: number; cacheRead?: number; cacheWrite?: number } {
+  const prompt = num(usage?.prompt_tokens) ?? 0
+  const details = (usage?.prompt_tokens_details ?? {}) as Rec
+  const cacheRead = num(details.cached_tokens) ?? num(usage?.prompt_cache_hit_tokens) ?? 0
+  const cacheWrite = num(details.cache_write_tokens) ?? 0
+  return { input: Math.max(0, prompt - cacheRead), output: num(usage?.completion_tokens) ?? 0, ...(cacheRead > 0 ? { cacheRead } : {}), ...(cacheWrite > 0 ? { cacheWrite } : {}) }
+}
+
+/**
+ * 不串流（來源的串流關掉；M7-live-text）：一次拿到的整個回應照串流的順序換成事件——思考、正文、工具呼叫、結束。
+ * 思考讀 reasoning_content 或 reasoning（和串流時一樣）。
+ */
+export function* openAiCompletionEvents(res: Rec): Generator<AiEvent> {
+  const choice = Array.isArray(res.choices) ? (res.choices[0] as Rec | undefined) : undefined
+  if (!choice) throw new AiError('network', '回應不完整：沒有任何內容。')
+  const m = (choice.message ?? {}) as Rec
+  const thinking = typeof m.reasoning_content === 'string' && m.reasoning_content ? m.reasoning_content : typeof m.reasoning === 'string' ? m.reasoning : ''
+  if (thinking) yield { type: 'thinking', text: thinking }
+  if (typeof m.content === 'string' && m.content) yield { type: 'text', text: m.content }
+  for (const tc of (Array.isArray(m.tool_calls) ? m.tool_calls : []) as Array<{ id?: string; function?: { name?: string; arguments?: string } }>) {
+    const raw = tc.function?.arguments ?? ''
+    let args: unknown = {}
+    if (raw.trim() !== '') { try { args = JSON.parse(raw) } catch { args = raw } }
+    yield { type: 'tool_call', id: tc.id ?? '', name: tc.function?.name ?? '', args }
+  }
+  const finish = choice.finish_reason as string | null | undefined
+  const refused = typeof m.refusal === 'string' && m.refusal !== ''
+  const stop = refused || finish === 'content_filter' ? 'refusal' : finish === 'length' ? 'max_tokens' : 'end'
+  yield { type: 'done', stop, usage: usageOf(res.usage as Rec | undefined), ...(typeof res.model === 'string' && res.model ? { model: res.model } : {}) }
+}
 
 export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): ProviderFactory {
   return (source: ProviderSource): Provider => {
@@ -137,6 +170,11 @@ export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): P
     async function* run(req: AiRequest, signal: AbortSignal): AsyncGenerator<AiEvent> {
       const body = buildOpenAiBody(source, req, { structured: !unstructured.has(key) }) // 先驗 extraBody：不是物件就不送
       const c = await client()
+      if (!streamOf(source)) {
+        const res = (await c.chat.completions.create(body as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming, { signal })) as unknown as Rec
+        yield* openAiCompletionEvents(res)
+        return
+      }
       const stream = (await c.chat.completions.create(body as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming, { signal })) as unknown as AsyncIterable<Chunk>
       let model: string | undefined
       let finish: string | null | undefined
@@ -174,11 +212,7 @@ export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): P
         yield { type: 'tool_call', id: c2.id, name: c2.name, args }
       }
       // 用量：相容的服務最後一塊不一定有 usage，沒有就記 0
-      const prompt = num(usage?.prompt_tokens) ?? 0
-      const details = (usage?.prompt_tokens_details ?? {}) as Rec
-      const cacheRead = num(details.cached_tokens) ?? num(usage?.prompt_cache_hit_tokens) ?? 0
-      const cacheWrite = num(details.cache_write_tokens) ?? 0
-      const tokens = { input: Math.max(0, prompt - cacheRead), output: num(usage?.completion_tokens) ?? 0, ...(cacheRead > 0 ? { cacheRead } : {}), ...(cacheWrite > 0 ? { cacheWrite } : {}) }
+      const tokens = usageOf(usage)
       const stop = refused || finish === 'content_filter' ? 'refusal' : finish === 'length' ? 'max_tokens' : 'end'
       yield { type: 'done', stop, usage: tokens, ...(model ? { model } : {}) }
     }

@@ -53,7 +53,7 @@ npm run preview   # 在本機看建置結果
 
 **第三版的樣式規則**：做不到的一律 `.is-unavailable`（灰掉）；清單用 `.grid2`（寬的一列兩個）；字級用 `tokens.css` 的階層（`--fs-page`／`--fs-section`／`--fs-card`／`--fs-body`／`--fs-label`／`--fs-fine`）。
 
-**和設定共用的值**：AI 工坊與設定讀寫同一個 `settings` store（PROMPTS 2.14 節）；建角第 10 步、設定的「遊戲」分頁用同一個 `RuleFields`；讀檔與存檔對話框和設定的「存檔」分頁用同一組格子。
+**和設定共用的值**：AI 工坊與設定讀寫同一個 `settings` store（PROMPTS 2.14 節）；建角第 10 步、設定的「遊戲」分頁用同一個 `RuleFields`（建角的起始數字不在裡面：各步驟就地調，`components/creation/KnobRow.vue`，範圍與對應的存檔規則鍵在 `lib/creationKnobs.ts`，第 10 步只唯讀摘要）；讀檔與存檔對話框和設定的「存檔」分頁用同一組格子。
 
 **五條介面規則**的做法見 [UI](../docs/art/UI.md) 的「互動版介面」一節。
 

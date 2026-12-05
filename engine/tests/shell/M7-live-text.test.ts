@@ -322,6 +322,19 @@ describe('不變式 1949：重寫（rewriteText）', () => {
     expect(game.rewriteBlock(id)).toMatch(/AI 關著/)
   })
 
+  it('本來就不寫正文的（AI 關著時套用的）不能重寫，也不算缺正文；寫好的不算缺', async () => {
+    const { game } = makeGame({ fake: { byTask: { narrate: [narrateWith(PROSE_A)] } }, ai: { ai: 1, narrate: 0 } })
+    const r = await game.act(free())
+    const id = r.reports[0]!.id
+    game.setAiSettings({ ai: 1 })
+    expect(game.textMissing(id)).toBe(false)
+    expect(game.rewriteBlock(id)).toMatch(/沒有正文可以寫/)
+    const r2 = await game.act(free())
+    await game.textIdle()
+    expect(game.textMissing(r2.reports[0]!.id)).toBe(false)
+    expect(game.rewriteBlock(r2.reports[0]!.id)).toBeNull()
+  })
+
   it('任務鏈的重試對寫正文那一步就是重寫（不回退套用）；用規則代替、重擲不行', async () => {
     const { game } = makeGame({ fake: { byTask: { narrate: [narrateWith(PROSE_A), narrateWith(PROSE_B)] } } })
     const r = await game.act(free())
@@ -402,6 +415,7 @@ describe('不變式 1952：存檔只存寫好的正文', () => {
     expect(game.load(saved)).toBeNull()
     expect(reportOf(game, id).narration?.text).toBeUndefined()
     expect(game.liveTexts()).toEqual([])
+    expect(game.textMissing(id)).toBe(true) // 任務鏈的細節裡寫正文那一步還在等
     expect(game.rewriteBlock(id)).toBeNull()
     expect(game.rewriteText(id)).toBeNull()
     expect(game.liveText(id)?.status).toBe('writing')
@@ -413,8 +427,8 @@ describe('不變式 1952：存檔只存寫好的正文', () => {
 })
 
 // =================================================================================================================================
-describe('不變式 1953：開新局、讀檔、關掉 AI 停掉所有寫正文', () => {
-  for (const how of ['newGame', 'load', 'aiOff'] as const) {
+describe('不變式 1953：開新局、讀檔、關掉 AI、回到標題（stopAllText）停掉所有寫正文', () => {
+  for (const how of ['newGame', 'load', 'aiOff', 'title'] as const) {
     it(`${how}：即時正文清空，之後回來的結果丟掉`, async () => {
       const hold = gate()
       const { game } = makeGame({ fake: { byTask: { narrate: [narrateWith(PROSE_A, { hold: hold.promise })] } } })
@@ -423,7 +437,8 @@ describe('不變式 1953：開新局、讀檔、關掉 AI 停掉所有寫正文'
       expect(game.liveTexts()).toHaveLength(1)
       if (how === 'newGame') game.newGame({ seed: 7 })
       else if (how === 'load') expect(game.load(saved)).toBeNull()
-      else game.setAiSettings({ ai: 0 })
+      else if (how === 'aiOff') game.setAiSettings({ ai: 0 })
+      else game.stopAllText() // 畫面回到標題
       expect(game.liveTexts()).toEqual([])
       const h = stateHash(game.state)
       hold.release()

@@ -7,6 +7,7 @@ import { groupAfter } from '../lib/imageView'
 import IllustrateBar from './image/IllustrateBar.vue'
 import SceneFigure from './image/SceneFigure.vue'
 import MoreTextBar from './MoreTextBar.vue'
+import LogLiveText from './LogLiveText.vue'
 /**
  * 紀錄（UI.md 3.2 節）：系統行、正文、網內的段落、擲骰行、變化。
  * illustrate（主畫面才開；M7-ui-image-b）：每一則多一顆「插圖」，圖插在分鏡指定的段落之後（段落照引擎的分法）。
@@ -25,6 +26,16 @@ watch(() => eng.state.run, () => loadScenes(true))
  * 沒有正文（紀錄上只有一句摘要），畫出來按下去沒有東西可以插圖、接著寫，所以整排不畫；寫沒寫正文看引擎那份報告的 narration.text（textOf）。
  */
 const canIllustrate = (e: LogEntry | EngineLogEntry): boolean => !!props.illustrate && !('retracted' in e && e.retracted) && 'kind' in e && eng.textOf(String(e.id)) !== null
+/**
+ * 寫正文在背景（M7-live-text）：那一則有即時正文而且已經有字時，用它換掉摘要（或上一版）顯示，寫作中最後一段帶游標。
+ * 字是引擎的（store 的 liveOf；結尾的 <covered> 引擎已經拿掉），段落照換行分；只是顯示，不改寫。
+ */
+const liveParas = (e: LogEntry | EngineLogEntry): { paras: string[]; writing: boolean } | null => {
+  if (!('kind' in e)) return null
+  const l = eng.liveOf(String(e.id))
+  if (!l || l.text === '') return null
+  return { paras: l.text.split(/\n+/).filter((x) => x.trim() !== ''), writing: l.status === 'writing' }
+}
 defineEmits<{ (e: 'record', id: string): void }>()
 </script>
 
@@ -33,9 +44,14 @@ defineEmits<{ (e: 'record', id: string): void }>()
     <article v-for="e in entries" :key="e.id" class="entry" :class="{ retracted: 'retracted' in e && e.retracted }">
       <div class="sys">{{ e.time }} · <b>{{ e.place }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span></div>
       <div class="prose">
-        <template v-for="(p, i) in e.prose" :key="'p' + i">
-          <p>{{ p }}</p>
-          <SceneFigure v-for="f in figuresOf(e).get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" />
+        <div v-if="liveParas(e)" class="live" :class="{ writing: liveParas(e)!.writing }" data-live-prose>
+          <p v-for="(p, i) in liveParas(e)!.paras" :key="'l' + i">{{ p }}</p>
+        </div>
+        <template v-else>
+          <template v-for="(p, i) in e.prose" :key="'p' + i">
+            <p>{{ p }}</p>
+            <SceneFigure v-for="f in figuresOf(e).get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" />
+          </template>
         </template>
         <p v-for="(q, i) in e.quotes ?? []" :key="'q' + i" class="say">{{ q }}</p>
         <p v-for="(n, i) in e.net ?? []" :key="'n' + i" class="netp">{{ n }}</p>
@@ -49,6 +65,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
           <span v-if="e.roll.twist" class="twist">✦ {{ e.roll.twist }}</span>
         </div>
       </div>
+      <LogLiveText v-if="'kind' in e && !('retracted' in e && e.retracted)" :report-id="String(e.id)" :thinking="'thinking' in e ? e.thinking : undefined" />
       <div v-if="canIllustrate(e)" class="tools" data-log-tools>
         <IllustrateBar :report-id="String(e.id)" :paragraphs="e.prose.length" />
         <MoreTextBar :report-id="String(e.id)" />
@@ -77,6 +94,9 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .prose { line-height: var(--lh-prose); font-size: calc(17px * var(--fs-scale)); max-width: 720px; }
 .prose p { margin: 0 0 var(--space-4); }
 .say { color: #F58DBA; }
+.live.writing p:last-child::after { content: '▍'; margin-left: 2px; color: var(--a); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .live.writing p:last-child::after { animation: none; } }
 .netp { border-left: 3px solid var(--net); padding-left: var(--space-4); font-family: var(--mono); font-size: var(--fs-ui); color: var(--ink-2); }
 .check { display: flex; align-items: stretch; border-radius: 12px; overflow: hidden; background: var(--bg-2); max-width: 520px; margin: var(--space-4) 0; }
 .check .d { background: var(--a); color: #fff; font-weight: 900; font-size: var(--fs-xl); padding: var(--space-3) var(--space-5); display: grid; place-items: center; }

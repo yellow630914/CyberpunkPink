@@ -6,10 +6,10 @@ import { useUi } from '../stores/ui'
 import { PRESET_MULT, type BillPreset } from '../lib/bills'
 
 /**
- * 存檔規則（UI 15.1 節）：難度與各項倍率、戰敗的設定。設定的「遊戲」分頁、建角的第 10 步、標題的開新局共用這一個元件，
+ * 存檔規則（UI 15.1 節）：難度與各項倍率、戰敗的設定。設定的「遊戲」分頁、建角的第 10 步、標題的開新局共用這一個元件（建角的起始數字不在這裡：各步驟就地調，見 components/creation/KnobRow.vue），
  * 所以三邊改的是同一個值。難度只調敵人與 DC；其餘各自獨立（BALANCE 7.4 節）。
  */
-const props = withDefaults(defineProps<{ showTraitPoints?: boolean; compact?: boolean }>(), { showTraitPoints: false, compact: false })
+const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
 const st = useSettings()
 const s = st.s
 const ui = useUi()
@@ -22,11 +22,6 @@ function step(k: 'xpMult' | 'billMult' | 'moneyMult', d: number, lo: number, hi:
   if (v < lo || v > hi) { ui.toast(`範圍是 ×${lo}～${hi}。`, 'warn'); return }
   s[k] = v
   if (k === 'billMult') s.billRule = (Object.entries(PRESET_MULT).find(([, m]) => m === v)?.[0] as BillPreset | undefined) ?? s.billRule
-}
-function traitStep(d: number) {
-  const v = s.traitPoints + d
-  if (v < 0 || v > 8) { ui.toast('範圍是 0～8。', 'warn'); return }
-  s.traitPoints = v
 }
 const multRows = computed(() => [
   { k: 'xpMult' as const, name: '歷練倍率', lo: 0.5, hi: 2, hint: '乘在所有的歷練點上，和難度無關（CORE_RULES 第 7 節）。' },
@@ -93,11 +88,6 @@ void props
       </div>
       </div>
     </template>
-    <div v-if="showTraitPoints" class="setrow" :class="{ chg: !st.isDefault('traitPoints') }">
-      <span class="nm">建角的特質點<Hint>建角第 7 步用這些點買特質。出身另外送一個出身特質。角色建好之後就用不到了。</Hint></span>
-      <span class="stepper"><button type="button" aria-label="特質點減少" @click="traitStep(-1)">−</button><b>{{ s.traitPoints }}</b><button type="button" aria-label="特質點增加" @click="traitStep(1)">＋</button></span>
-      <span class="df">預設 <b>4</b></span>
-    </div>
   </div>
 </template>
 

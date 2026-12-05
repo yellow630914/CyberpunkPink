@@ -97,7 +97,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   polish: {}, sexrec: true,
   bg_flavor_shop: true, bg_flavor_roster: true, bg_npc_news: true, bg_stream_goal: true, bg_stream_chat: true, bg_footage_caption: true,
   agent: false, query_only: false, hook_text: true, hook_block: true, hook_night: true, hook_comm: true, hook_shop: true,
-  lim_hook: 1, lim_visit: 10, lim_event: 3, lim_night: 10, lim_comm: 10, lim_shop: 10, chainbar: 0,
+  lim_hook: 1, lim_visit: 10, lim_event: 3, lim_night: 10, lim_comm: 10, lim_shop: 10, chainbar: 1,
   retry: {}, src: {}, fb: {}, adult: {},
 }
 

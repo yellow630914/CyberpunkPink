@@ -38,7 +38,7 @@ import { clone, readGuard, replaceInPlace } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
 import { daysUntilWeekday, segmentOf, segmentWeekdayOf, weekdayOf } from '../core/util/time'
 import type { ChainEnv, ChainStatus, StepRecord, StepRequest, TextPhaseEnd } from './ai/chain'
-import { ChainRegistry, ChainRun } from './ai/chain'
+import { ChainRegistry, ChainRun, TEXT_PHASE_TASKS } from './ai/chain'
 import type { DegreeOutcome } from '../core/action/action'
 import type { JudgingView, LiveText } from './live'
 import { judgingOf, shownText } from './live'
@@ -1320,7 +1320,8 @@ export class Game {
 
   /**
    * 這一條現在能不能重寫（null 是可以，字串是原因）：判定中不行、AI 關著或寫正文被關掉不行、找不到那一份不行。
-   * 可以重寫的：任務鏈寫的報告（失敗、被停掉、讀檔之後沒有正文、或已經寫好想換一版），散文槽那一格。
+   * 可以重寫的：已經有正文的（想換一版）；沒有正文但本來要寫的（textMissing：失敗、被停掉、寫到一半存的檔讀回來）；散文槽那一格。
+   * 本來就不寫正文的（AI 關著時套用的、安靜的移動、沒有任務鏈的系統報告）不行。
    */
   rewriteBlock(key: string): string | null {
     if (this.busyNow()) return JUDGING_BLOCK
@@ -1332,9 +1333,24 @@ export class Game {
     const report = this.state.reports.find((r) => r.id === key)
     if (!report) return '找不到這一份報告。'
     if (report.retracted) return '這一份已經被收回了。'
-    if (!report.chain && !report.narration?.text) return '這一份沒有正文可以寫。'
+    if (!report.narration?.text && !this.textMissing(key)) return '這一份沒有正文可以寫。'
     if (!this.settings.ai || !this.settings.narrate || this.hub.resolve(this.settings, 'narrate', { adult: report.adult === true }) === null) return 'AI 關著或寫正文被關掉，不能重寫。'
     return null
+  }
+
+  /**
+   * 這一份報告本來要寫正文、但現在沒有（畫面在那一則放「重寫」）：有一筆沒寫成的即時正文（失敗、被停掉），
+   * 或任務鏈的細節裡寫正文那一段（narrate、polish）停在沒寫完（等待、進行中、失敗：寫到一半存的檔讀回來就是這樣）。已經有正文是 false。
+   */
+  textMissing(key: string): boolean {
+    const report = this.state.reports.find((r) => r.id === key)
+    if (!report || report.retracted || report.narration?.text) return false
+    const live = this.live.get(key)
+    if (live && live.view.status !== 'done') return true
+    if (!report.chain) return false
+    const slot = this.state.chains.find((c) => c.id === report.chain)
+    const steps = (slot?.detail as { steps?: StepRecord[] } | undefined)?.steps ?? []
+    return steps.some((st) => st.kind === 'ai' && TEXT_PHASE_TASKS.includes(st.task ?? '') && (st.status === 'waiting' || st.status === 'running' || st.status === 'failed'))
   }
 
   /**
@@ -1598,8 +1614,11 @@ export class Game {
     this.emitLive()
   }
 
-  /** 停掉所有背景寫的正文、清空登錄表（開新局、讀檔、換包、關掉 AI）。之後回來的結果都對不上、丟掉。 */
-  private stopAllText(): void {
+  /**
+   * 停掉所有背景寫的正文、清空登錄表（開新局、讀檔、換包、關掉 AI 時引擎自己叫；畫面回到標題時叫）。之後回來的結果都對不上、丟掉。
+   * 已經寫好、寫回報告的不動；判定中的鏈不動（取消判定用 cancelJudging）。
+   */
+  stopAllText(): void {
     for (const e of this.live.values()) {
       e.run?.stopText()
       e.abort?.abort()

@@ -168,6 +168,10 @@ function makePair(): void {
         <span class="lbl">顯示思考<Hint>要服務回傳思考的摘要，顯示在紀錄的思考欄。關掉時請求不要摘要。</Hint></span>
         <button type="button" class="switch" role="switch" :aria-checked="c.showThinking !== false" aria-label="顯示思考" :class="{ on: c.showThinking !== false }" data-f="showThinking" @click="editCfg(s.name, { showThinking: c.showThinking === false })" />
       </div>
+      <div class="f sw">
+        <span class="lbl">串流<Hint>開著時正文與思考一段一段進來（紀錄上看得到 AI 正在寫）。有些相容的服務或代理不支援串流，關掉改成一次拿整段：要等寫完才看得到字，逾時照樣是 3 分鐘沒有回應。</Hint></span>
+        <button type="button" class="switch" role="switch" :aria-checked="c.stream !== false" aria-label="串流" :class="{ on: c.stream !== false }" data-f="stream" @click="editCfg(s.name, { stream: c.stream === false })" />
+      </div>
       <div v-if="s.provider === 'anthropic'" class="f sw">
         <span class="lbl">伺服器端備援<Hint>模型因為安全分類器拒絕時，由 Anthropic 的伺服器改用備援模型完成；不離開 Anthropic。只有 {{ claudeModelInfo(c.model).serverFallback ? '這款模型有' : '部分模型（例：Sonnet 5.5）有這個功能，這款沒有' }}。</Hint></span>
         <button type="button" class="switch" role="switch" :aria-checked="s.serverFallback !== false" aria-label="伺服器端備援" :class="{ on: s.serverFallback !== false }" data-f="serverFallback" @click="edit(s.name, { serverFallback: s.serverFallback === false })" />

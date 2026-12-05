@@ -104,6 +104,9 @@ watch(() => [eng.curtain.fall()?.step ?? null, route.path] as const, ([step, pat
   if (step && !BATTLE_ELSEWHERE.has(path) && !eng.inBattle && !eng.scene.active() && ui.top?.name !== 'curtain') ui.openRoot('curtain')
 }, { immediate: true, flush: 'post' })
 
+// ---- 回到標題（M7-live-text）：背景還在寫的正文都停掉（引擎的 stopAllText；寫好的不動，開新局與讀檔時引擎自己會停） ----
+watch(() => route.path, (path) => { if (path === '/title') eng.stopAllText() })
+
 // ---- 成人場景進行中：畫面換到場景，別的全頁的入口被擋（引擎也不收別的報告；這裡只是不讓人停在別的畫面上） ----
 const sceneRouter = useRouter()
 watch(() => eng.scene.active(), (on) => {

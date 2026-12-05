@@ -104,6 +104,10 @@ export interface EngineLogEntry {
   kind: string
   /** 被撤退收回的經歷：內容照留，畫面標出來（SERIES 第 6 節） */
   retracted?: boolean
+  /** 報告寫了正文（prose 是正文的段落；沒有時 prose 是摘要那一句）。M7-live-text：寫正文在背景時畫面靠它決定要不要換成即時正文 */
+  hasText?: boolean
+  /** 模型的思考（報告的 narration.thinking，原文；judge 是判定那幾步的、text 是寫正文的）。M7-live-text */
+  thinking?: { judge?: string; text?: string }
 }
 
 let plain: ReturnType<typeof createKernel> | null = null
@@ -149,6 +153,9 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
     }
   }
   if (report.retracted) entry.retracted = true
+  if (paras.length > 0) entry.hasText = true
+  const th = report.narration?.thinking
+  if (th && (th.judge || th.text)) entry.thinking = { ...(th.judge ? { judge: th.judge } : {}), ...(th.text ? { text: th.text } : {}) }
   return entry
 }
 
@@ -193,7 +200,7 @@ export function uiFromAiSettings(raw: unknown): Partial<UiAiFields> {
   return out
 }
 
-/** 設定頁的存檔規則轉成引擎的存檔規則（難度、特質點、自訂難度的 DC 偏移、關掉的內容標籤、快速移動、名冊 NPC 會死；其他用預設）。 */
+/** 設定頁的存檔規則轉成引擎的存檔規則（難度、建角的起始數字（特質點、基本功點數與單項上限、義體點數、歷練點、錢）、自訂難度的 DC 偏移、關掉的內容標籤、快速移動、名冊 NPC 會死；其他用預設）。 */
 /**
  * 內容篩選裡的題材（設定的欄位 → 存檔規則 contentOff 的標籤）。引擎的封閉清單是 CONTENT_TAGS（core/rules/versions）；
  * 另外四項（拘束、公開、契約）是內容自己的標籤，引擎只做「帶這個標籤的條目不出現」，所以說明只寫這件事。
@@ -223,11 +230,17 @@ export const FILTER_ROWS: ReadonlyArray<{ k: FilterKey; name: string; hint: stri
 })
 export type UiFilterFlags = { [K in FilterKey]?: boolean }
 
-export function rulesFromUi(s: { difficulty?: string; traitPoints?: number; customDiff?: DiffTable; fastTravel?: boolean; rosterDeath?: boolean } & UiFilterFlags): Record<string, unknown> {
+export function rulesFromUi(s: { difficulty?: string; traitPoints?: number; startSkillPoints?: number; startSkillMax?: number; startCyberPoints?: number; startXp?: number; startMoney?: number; customDiff?: DiffTable; fastTravel?: boolean; rosterDeath?: boolean } & UiFilterFlags): Record<string, unknown> {
   const D: Record<string, string> = { 故事: 'story', 簡單: 'easy', 普通: 'normal', 困難: 'hard', 傳奇: 'legend', 自訂: 'custom' }
   const out: Record<string, unknown> = {}
   if (s.difficulty && D[s.difficulty]) out.difficulty = D[s.difficulty]
   if (s.traitPoints !== undefined) out.startPerkPoints = s.traitPoints
+  // 建角各步驟就地調的起始數字（M7-ui-creation-knobs）：設定的欄位跟引擎的鍵同名，夾值是引擎的 sanitizeRules
+  if (s.startSkillPoints !== undefined) out.startSkillPoints = s.startSkillPoints
+  if (s.startSkillMax !== undefined) out.startSkillMax = s.startSkillMax
+  if (s.startCyberPoints !== undefined) out.startCyberPoints = s.startCyberPoints
+  if (s.startXp !== undefined) out.startXp = s.startXp
+  if (s.startMoney !== undefined) out.startMoney = s.startMoney
   // 自訂難度：三樣都送引擎的存檔規則（夾值是引擎的 sanitizeRules）
   if (s.difficulty === '自訂' && s.customDiff) { out.dcOffset = s.customDiff.dc; out.enemyCoef = enemyCoefOf(s.customDiff); out.prOffset = s.customDiff.pr }
   // 內容篩選：關掉的題材是引擎存檔規則的 contentOff（題材的 id：條目與傾向標籤的 tags 對得上它就不出現）

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_AI_SETTINGS, FakeProvider, ProviderHub, retriesFor, sanitizeAiSettings } from '../../src'
 import type { Provider } from '../../src'
 
-// 規格：AI_TASKS 2.5 節（clamp_asked 預設開）、5.3 節（重試 0～3，預設 1）；設定的形狀沿用 cpp-ai-v1（docs/mockups/settings.html 的 AI0）
+// 規格：AI_TASKS 2.5 節（clamp_asked 預設開）、5.3 節（重試 0～3，預設 1）、5.1 節（任務鏈列預設一直展開，chainbar 1；M7-live-text）；設定的形狀沿用 cpp-ai-v1（docs/mockups/settings.html 的 AI0）
 describe('L7 AI 的設定', () => {
   it('cpp-ai-v1 的物件原樣收：開關存的是 0／1', () => {
-    const AI0 = { ai: 1, judge_free: 1, judge_work: 1, judge_other: 1, clamp_asked: 1, narrate: 1, trade_text: 1, combat_text: 0, polish: {}, sexrec: 1, bg_flavor_shop: 1, bg_flavor_roster: 1, bg_npc_news: 1, bg_stream_goal: 1, bg_stream_chat: 1, bg_footage_caption: 1, agent: 0, query_only: 0, hook_text: 1, hook_block: 1, hook_night: 1, hook_comm: 1, hook_shop: 1, lim_hook: 1, lim_visit: 10, lim_event: 3, lim_night: 10, lim_comm: 10, lim_shop: 10, chainbar: 0, retry: {}, src: {}, fb: {}, adult: {} }
+    const AI0 = { ai: 1, judge_free: 1, judge_work: 1, judge_other: 1, clamp_asked: 1, narrate: 1, trade_text: 1, combat_text: 0, polish: {}, sexrec: 1, bg_flavor_shop: 1, bg_flavor_roster: 1, bg_npc_news: 1, bg_stream_goal: 1, bg_stream_chat: 1, bg_footage_caption: 1, agent: 0, query_only: 0, hook_text: 1, hook_block: 1, hook_night: 1, hook_comm: 1, hook_shop: 1, lim_hook: 1, lim_visit: 10, lim_event: 3, lim_night: 10, lim_comm: 10, lim_shop: 10, chainbar: 1, retry: {}, src: {}, fb: {}, adult: {} }
     expect(sanitizeAiSettings(AI0)).toEqual(DEFAULT_AI_SETTINGS)
     expect(Object.keys(DEFAULT_AI_SETTINGS).sort()).toEqual(Object.keys(AI0).sort())
   })

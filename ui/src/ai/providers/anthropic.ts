@@ -6,7 +6,7 @@ import { AiError, serverFallbackOf } from '@engine/src'
 import type Anthropic from '@anthropic-ai/sdk'
 import { claudeModelInfo } from './claudeModels'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, jsonOnlyHint, reasoningOf, showThinkingOf, sourceKey } from './common'
+import { DEFAULT_MAX_TOKENS, jsonOnlyHint, reasoningOf, showThinkingOf, sourceKey, streamOf } from './common'
 import type { ProviderDeps, UnstructuredSet } from './common'
 import { classifyError } from './errors'
 
@@ -52,7 +52,7 @@ export function buildAnthropicBody(source: ProviderSource, req: AiRequest, o: { 
   const maxTokens = req.params?.maxTokens ?? source.maxTokens ?? DEFAULT_MAX_TOKENS
   const effort = reasoningOf(source, req.params?.effort)
   const level = effort === 'off' ? undefined : effort // 現在的模型關不掉思考：不送 disabled，off 當沒寫
-  const body: Rec = { model: source.model, max_tokens: maxTokens, stream: true, messages: toMessages(req.messages) }
+  const body: Rec = { model: source.model, max_tokens: maxTokens, stream: streamOf(source), messages: toMessages(req.messages) }
   const useSchema = !!req.schema && o.structured
   const system = systemBlocks(req, req.schema && !o.structured ? jsonOnlyHint(req.schema) : null)
   if (system.length > 0) body.system = system
@@ -80,6 +80,30 @@ export function buildAnthropicBody(source: ProviderSource, req: AiRequest, o: { 
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
 
+/**
+ * 不串流（來源的串流關掉；M7-live-text）：一次拿到的整則訊息照串流的順序換成事件——思考、正文、工具呼叫、結束。
+ * 用量、實際回答的模型、被拒絕的類別和串流時讀的是同一批欄位。
+ */
+export function* anthropicMessageEvents(msg: RawEvent, source: ProviderSource): Generator<AiEvent> {
+  let model = typeof msg.model === 'string' ? msg.model : undefined
+  const blocks = Array.isArray(msg.content) ? (msg.content as RawEvent[]) : []
+  for (const b of blocks) if (b?.type === 'thinking' && typeof b.thinking === 'string' && b.thinking) yield { type: 'thinking', text: b.thinking }
+  for (const b of blocks) {
+    if (b?.type === 'text' && typeof b.text === 'string' && b.text) yield { type: 'text', text: b.text }
+    else if (b?.type === 'tool_use') yield { type: 'tool_call', id: String(b.id), name: String(b.name), args: b.input ?? {} }
+    else if (b?.type === 'fallback' && typeof b.to?.model === 'string') model = b.to.model
+  }
+  const u = (msg.usage ?? {}) as Rec
+  const tokens = { input: num(u.input_tokens) ?? 0, output: num(u.output_tokens) ?? 0, cacheRead: num(u.cache_read_input_tokens) ?? 0, cacheWrite: num(u.cache_creation_input_tokens) ?? 0 }
+  const stop = msg.stop_reason as string | null | undefined
+  if (!stop) throw new AiError('network', '回應不完整：沒有結束的原因。')
+  const served = model ?? source.model
+  const d = msg.stop_details
+  const category = d && typeof d === 'object' && typeof d.category === 'string' ? d.category : undefined
+  if (stop === 'refusal') yield { type: 'done', stop: 'refusal', usage: tokens, model: served, refusal: category ? { category } : {} }
+  else yield { type: 'done', stop: stop === 'max_tokens' || stop === 'model_context_window_exceeded' ? 'max_tokens' : 'end', usage: tokens, model: served }
+}
+
 export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet): ProviderFactory {
   return (source: ProviderSource): Provider => {
     const key = sourceKey(source)
@@ -93,9 +117,18 @@ export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet)
         ...(source.baseUrl ? { baseURL: source.baseUrl } : {}),
         dangerouslyAllowBrowser: true,
         maxRetries: 0,
+        // 不串流時 SDK 會照 max_tokens 估時間、太長就拒絕送：給一個明確的上限（引擎另外有 3 分鐘沒回應就停的逾時）
+        ...(streamOf(source) ? {} : { timeout: 10 * 60 * 1000 }),
         ...(deps.fetch ? { fetch: deps.fetch } : {}),
       })
       const { body, fallback } = buildAnthropicBody(source, req, { structured: !unstructured.has(key) })
+      if (!streamOf(source)) {
+        const msg = (fallback
+          ? await client.beta.messages.create({ ...body, betas: [FALLBACK_BETA] } as unknown as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming, { signal })
+          : await client.messages.create(body as unknown as Anthropic.MessageCreateParamsNonStreaming, { signal })) as unknown as RawEvent
+        yield* anthropicMessageEvents(msg, source)
+        return
+      }
       const stream = (fallback
         ? await client.beta.messages.create({ ...body, betas: [FALLBACK_BETA] } as unknown as Anthropic.Beta.Messages.MessageCreateParamsStreaming, { signal })
         : await client.messages.create(body as unknown as Anthropic.MessageCreateParamsStreaming, { signal })) as unknown as AsyncIterable<RawEvent>

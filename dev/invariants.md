@@ -2616,3 +2616,20 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1977 | **續單沒改的照舊走 narrated**：`KEPT` 沒有路由；AI 開著照舊發一次 narrate、加一樓；兩張單登記的 action 不重複、不在 `KEPT` | dev/work/M7-quiet-moves.md 第四、六節 | 同上「1977」 |
 | 1978 | **續單的路由登記在自己的功能、action 名字真的有人報**：每個 `owner` 是它的功能；`rest_short` 全表只有兩張單與先例；原始碼有人用這些名字出報告（改名先紅） | dev/adr/0029 第一節 | 同上「1978」 |
 | 1979 | （保留給 M7-quiet-moves 的後續，還沒用） | — | — |
+
+## M7-ui-creation-knobs（建角的起始數字在各步驟就地調，第 10 步唯讀摘要；dev/work/M7-ui-creation-knobs.md）
+
+不變式號碼 1980～1989（沒有保留）。測試在 `ui/tests/creation/M7-ui-creation-knobs.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1980 | **六個欄位經 `rulesFromUi` 送進引擎的存檔規則**：特質點、基本功點數、單項上限、義體點數、歷練點、錢各對一個引擎的鍵；沒給的不送；預設值讀引擎的 `DEFAULT_RULES`，沒改過時送出去的規則和引擎預設一樣 | CHARACTER 5.6；使用者 2026-12-05 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1980」 |
+| 1981 | **每個數字只在自己的步驟調**：第 4 步（點數、單項上限）、第 6、7、8、9 步各一個 `KnobRow`，全畫面每個欄位只有一個；第 10 步的摘要沒有調整鈕；特質點不在 `RuleFields` | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1981」 |
+| 1982 | **範圍與步進**：單項上限 0～6（引擎夾的）、特質點 0～8（UI 15.1 節），其餘暫定；預設在範圍內、下限不低於 0、步進是正整數；到頭不動並說範圍 | dev/work/M7-ui-creation-knobs.md | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1982」 |
+| 1983 | **預設值寫在旁邊，改過的標「改過」**：改回預設就拿掉；錢寫 C$ 與千分位；手機版看得見預設；「超出 N」只在大於 0 時出現 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1983」 |
+| 1984 | **基本功點數與單項上限調低，照引擎擋住、不自動退**：`skillLeft` 變負、第 4 步被擋、`firstBlocked` 指到那一步，原因是引擎的那一句；已分配的原封不動；調回來就放行 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1984」 |
+| 1985 | **單項上限調高，點格數跟著引擎的上限加一**，不寫死 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1985」 |
+| 1986 | **義體點數調低，照引擎擋住、不自動退**：總覽的剩餘變負、`cyberStepBlock` 擋，選的義體照留，調整列寫超出幾點；調到剛好花完就放行 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1986」 |
+| 1987 | **特質點調低，照引擎擋住、不自動退**：`perkBlock` 說超過幾點，已選的特質照留 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1987」 |
+| 1988 | **歷練點調低，照引擎擋住、不自動退**：學不起的那一個說歷練點不夠，已選的技能照留 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1988」 |
+| 1989 | **起始的錢改底數，總覽的底數與合計跟著、沒有步驟被擋；第 10 步唯讀摘要列六個數字**，讀引擎收到的值，改過的標出來 | 同上 | `ui/tests/creation/M7-ui-creation-knobs.test.ts`「1989」 |

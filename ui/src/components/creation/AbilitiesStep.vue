@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Hint from '../Hint.vue'
+import KnobRow from './KnobRow.vue'
 import AbilityTreeView from '../AbilityTreeView.vue'
 import { useEngine } from '../../stores/engine'
 import { CATEGORY_NAME, CAT_COLOR } from '../../lib/skillView'
@@ -66,6 +67,7 @@ const fit = computed(() => {
 <template>
   <div class="ab" data-abilities-step>
     <h2>技能・剩 {{ summary.xp.left }}／{{ summary.xp.total }} 歷練點</h2>
+    <KnobRow k="startXp" />
     <div v-if="noBridge" class="blocking" data-nobridge>
       <p>{{ eng.creation.noBridgeAbility }}</p>
       <button type="button" class="btn sm" data-act="to-cyber" @click="emit('goStep', 6)">回第 6 步選橋</button>

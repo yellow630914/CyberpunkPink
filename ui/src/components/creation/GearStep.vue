@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Hint from '../Hint.vue'
+import KnobRow from './KnobRow.vue'
 import MoneyTag from '../MoneyTag.vue'
 import OwnedList from './OwnedList.vue'
 import { useEngine } from '../../stores/engine'
@@ -63,6 +64,7 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
 <template>
   <div class="gr" data-gear-step>
     <h2>錢與裝備・剩 {{ summary.gear.left }}／{{ summary.gear.total }} 點</h2>
+    <KnobRow k="startMoney" />
     <p class="setgrp">只能買 I～II 級<Hint>一件的點數、能買哪些類別、哪些出身才買得到，都由引擎算；不能買義體（義體走上一步的點數）、藥、成人道具。出身另外白給的列在右邊最上面。</Hint></p>
     <div v-if="kit.has" class="go left"><button type="button" class="btn sm pri" data-act="suggest" @click="suggest">出身的建議組合</button><small v-if="trimmedNote" class="why" data-kit-trimmed>{{ trimmedNote }}</small></div>
     <div class="cols">

@@ -8,6 +8,7 @@ import GridMap from '../components/GridMap.vue'
 import RidePanel from '../components/RidePanel.vue'
 import LogView from '../components/LogView.vue'
 import ChainBar from '../components/ChainBar.vue'
+import JudgingCard from '../components/JudgingCard.vue'
 import PartyRow from '../components/PartyRow.vue'
 import Hint from '../components/Hint.vue'
 import DistrictStateTags from '../components/DistrictStateTags.vue'
@@ -343,20 +344,21 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <LiveBar />
         <ToolRow :tools="tools" @pick="tool"><UndoButton /></ToolRow>
         <RetreatPanel />
-        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><LogView :entries="g.log" illustrate :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })" /></section>
+        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" :name="e.stepName" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><JudgingCard /><LogView :entries="g.log" illustrate :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })" /></section>
         <section class="panel cut act">
           <form class="input" @submit.prevent="freeAction">
             <span class="die" aria-hidden="true" />
             <label class="sr-only" for="free">自由行動</label>
-            <input id="free" v-model="freeText" placeholder="自由行動：想做什麼……" autocomplete="off" :disabled="e.busy">
-            <button class="btn pri sm" type="submit" :disabled="e.busy">擲骰</button>
+            <input id="free" v-model="freeText" placeholder="自由行動：想做什麼……" autocomplete="off" :disabled="e.busy" :title="e.judgeWhy ?? ''">
+            <button class="btn pri sm" type="submit" :disabled="e.busy" :title="e.judgeWhy ?? ''">擲骰</button>
           </form>
+          <p v-if="e.judgeWhy" class="judge-why" role="status" data-judge-why>{{ e.judgeWhy }}</p>
           <div class="ctx">
-            <button type="button" class="btn" data-rest @click="ui.openRoot('rest')">休息</button>
-            <button type="button" class="btn" :class="{ pri: diving }" data-dive @click="toNet">{{ netOn ? '回到子網' : diving ? '去處與登出' : '潛入' }}</button>
-            <button v-if="reefOn" type="button" class="btn" data-reef-entry title="暗礁：水道圖與過礁" @click="ui.openRoot('reef')">暗礁</button>
-            <button type="button" class="btn" @click="ui.openRoot('live')">直播</button>
-            <button type="button" class="btn" :class="{ pri: e.opinion.view().active }" data-opinion-entry :title="e.opinion.view().active ? '輿論戰進行中：回到編輯台' : '自己發起一場輿論戰：選議題的類型與目標勢力'" @click="router.push({ path: '/opinion', query: { from: '/' } })">輿論戰{{ e.opinion.view().active ? '（進行中）' : '' }}</button>
+            <button type="button" class="btn" data-rest :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? ''" @click="ui.openRoot('rest')">休息</button>
+            <button type="button" class="btn" :class="{ pri: diving }" data-dive :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? ''" @click="toNet">{{ netOn ? '回到子網' : diving ? '去處與登出' : '潛入' }}</button>
+            <button v-if="reefOn" type="button" class="btn" data-reef-entry :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? '暗礁：水道圖與過礁'" @click="ui.openRoot('reef')">暗礁</button>
+            <button type="button" class="btn" :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? ''" @click="ui.openRoot('live')">直播</button>
+            <button type="button" class="btn" :class="{ pri: e.opinion.view().active }" data-opinion-entry :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? (e.opinion.view().active ? '輿論戰進行中：回到編輯台' : '自己發起一場輿論戰：選議題的類型與目標勢力')" @click="router.push({ path: '/opinion', query: { from: '/' } })">輿論戰{{ e.opinion.view().active ? '（進行中）' : '' }}</button>
             <button type="button" class="btn rec-btn" :class="{ off: !e.media.view().rec }" data-rec-entry :title="e.media.view().rec ? '錄影開著：打開素材與剪片' : '錄影關著：關著的時候發生的事不會留下素材'" @click="ui.openRoot('cut', { tab: 'records' })"><i class="rdot" aria-hidden="true">●</i>錄影{{ e.media.view().rec ? '' : '（關）' }}</button>
           </div>
         </section>
@@ -445,6 +447,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .ongb { display: block; width: 100%; text-align: left; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-ui); cursor: pointer; }
 .ongb:hover { background: var(--bg-3); }
 .logp { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2) var(--space-5) var(--space-4); }
+.judge-why { margin: var(--space-2) 0 0; font-size: var(--fs-fine); font-weight: 800; color: var(--a); }
 .act { padding: var(--space-4); display: grid; grid-template-columns: 1fr auto; gap: var(--space-4); align-items: center; flex: none; }
 .input { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-width: 0; }
 .input input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--ink); font: 500 var(--fs-md) var(--font); outline: none; }

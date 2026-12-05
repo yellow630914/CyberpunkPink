@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { reactive, watch } from 'vue'
 import { copyPreset, type DiffTable } from '../lib/difficulty'
 import { aiSettingsFromUi, uiFromAiSettings } from '../lib/engineView'
+import { KNOBS } from '../lib/creationKnobs'
 import { useEngine } from './engine'
 
 /**
@@ -38,7 +39,13 @@ const defaults = {
   billMult: 1,
   xpMult: 1,
   moneyMult: 1,
-  traitPoints: 4,
+  /** 建角各步驟就地調的起始數字（M7-ui-creation-knobs；預設讀引擎的 DEFAULT_RULES，範圍在 lib/creationKnobs.ts）：特質點沿用舊名，其餘跟引擎的鍵同名 */
+  traitPoints: KNOBS.traitPoints.def,
+  startSkillPoints: KNOBS.startSkillPoints.def,
+  startSkillMax: KNOBS.startSkillMax.def,
+  startCyberPoints: KNOBS.startCyberPoints.def,
+  startXp: KNOBS.startXp.def,
+  startMoney: KNOBS.startMoney.def,
   defeatView: '一律看' as '一律看' | '可以跳過' | '不看',
   defeatTakeGear: true,
   extraAccessory: false,
@@ -62,7 +69,7 @@ const defaults = {
   hooks: { agent_hook: true, agent_event: true, agent_night: true, agent_commission: true, agent_flavor: true } as Record<string, boolean>,
   hookLimits: { event: 3, hook: 1, other: 10 },
   retries: 1,
-  chainRow: '出錯時展開' as '出錯時展開' | '一直展開' | '隱藏',
+  chainRow: '一直展開' as '出錯時展開' | '一直展開' | '隱藏',
   /** 每個任務用哪個來源（AI_TASKS 第 4 節的 30 個任務） */
   taskSource: {} as Record<string, string>,
   /** 備用模型：任務 → 來源的名字（設定的「AI 來源」頁；沒有就是沒有備用） */

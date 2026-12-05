@@ -7,7 +7,7 @@ import type { AiEvent, AiMessage, AiRequest, Provider, ProviderFactory, Provider
 import { AiError } from '@engine/src'
 import type { GoogleGenAI } from '@google/genai'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, jsonOnlyHint, reasoningOf, showThinkingOf, sourceKey } from './common'
+import { DEFAULT_MAX_TOKENS, jsonOnlyHint, once, reasoningOf, showThinkingOf, sourceKey, streamOf } from './common'
 import type { ProviderDeps, ReasoningLevel, UnstructuredSet } from './common'
 import { classifyError } from './errors'
 
@@ -145,11 +145,18 @@ export async function sdkClient(source: ProviderSource, deps: ProviderDeps, o: S
 export async function* sdkStream(source: ProviderSource, req: AiRequest, signal: AbortSignal, deps: ProviderDeps, structured: boolean, o: SdkOptions = {}): AsyncGenerator<AiEvent> {
   const b = buildGeminiBody(source, req, { structured })
   const ai = await sdkClient(source, deps, o)
-  const stream = await ai.models.generateContentStream({
+  const params = {
     model: source.model,
     contents: b.contents as never,
     config: { ...b.config, ...(b.system ? { systemInstruction: b.system } : {}), ...(b.tools ? { tools: b.tools } : {}), safetySettings: b.safety, abortSignal: signal } as never,
-  })
+  }
+  // 串流關掉（M7-live-text）：一次拿整段，回應的形狀和串流的每一段相同，照同一份解讀
+  if (!streamOf(source)) {
+    const res = await ai.models.generateContent(params)
+    yield* geminiEvents(once(res as unknown as GeminiChunk), source)
+    return
+  }
+  const stream = await ai.models.generateContentStream(params)
   yield* geminiEvents(stream as AsyncIterable<GeminiChunk>, source)
 }
 

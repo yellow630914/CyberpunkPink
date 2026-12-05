@@ -23,6 +23,8 @@ export interface ProviderConfig {
   reasoning?: ReasoningChoice
   /** 要不要回傳思考的摘要；預設開 */
   showThinking?: boolean
+  /** 串流（M7-live-text）：預設開；關掉改成一次拿整段（不支援串流的相容服務、代理） */
+  stream?: boolean
   reasoningFormat?: ReasoningFormatChoice
   /** 相容 OpenAI：加進請求的 JSON 物件 */
   extraBody?: string
@@ -115,6 +117,7 @@ export function toProviderSource(s: StoredSource): ProviderSource {
   const put = (k: string, v: unknown): void => { if (v !== undefined && v !== '') options[k] = v }
   put('reasoning', c.reasoning)
   put('showThinking', c.showThinking)
+  put('stream', c.stream)
   put('reasoningFormat', c.reasoningFormat)
   put('extraBody', c.extraBody)
   put('cacheMark', c.cacheMark)

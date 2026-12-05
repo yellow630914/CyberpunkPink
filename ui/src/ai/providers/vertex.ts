@@ -9,7 +9,7 @@ import { AiError } from '@engine/src'
 import { buildGeminiBody, classifyGoogleError, geminiEvents, sdkStream, wrapRequest } from './gemini'
 import type { GeminiChunk } from './gemini'
 import { pageProtocolNow } from './connectionHint'
-import { sourceKey } from './common'
+import { once, sourceKey, streamOf } from './common'
 import type { ProviderDeps, UnstructuredSet } from './common'
 
 export interface ServiceAccount { client_email: string; private_key: string; project_id: string }
@@ -34,8 +34,9 @@ export function vertexHost(region: string): string {
   return region === 'global' ? 'https://aiplatform.googleapis.com' : `https://${region}-aiplatform.googleapis.com`
 }
 
-export function vertexModelUrl(sa: ServiceAccount, region: string, model: string): string {
-  return `${vertexHost(region)}/v1/projects/${sa.project_id}/locations/${region}/publishers/google/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`
+/** stream 是 false（來源的串流關掉；M7-live-text）時改走 generateContent：一次回整段 JSON。 */
+export function vertexModelUrl(sa: ServiceAccount, region: string, model: string, stream = true): string {
+  return `${vertexHost(region)}/v1/projects/${sa.project_id}/locations/${region}/publishers/google/models/${encodeURIComponent(model)}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`
 }
 
 const regionOf = (source: ProviderSource): string => (typeof source.options?.region === 'string' && source.options.region.trim() ? source.options.region.trim() : VERTEX_DEFAULT_REGION)
@@ -125,7 +126,8 @@ async function* serviceStream(source: ProviderSource, sa: ServiceAccount, req: A
   const b = buildGeminiBody(source, req, { structured })
   const f = deps.fetch ?? globalThis.fetch.bind(globalThis)
   const token = await accessToken(sa, deps, cache, signal)
-  const res = await f(vertexModelUrl(sa, regionOf(source), source.model), {
+  const stream = streamOf(source)
+  const res = await f(vertexModelUrl(sa, regionOf(source), source.model, stream), {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -140,6 +142,10 @@ async function* serviceStream(source: ProviderSource, sa: ServiceAccount, req: A
   if (!res.ok || !res.body) {
     if (res.status === 401) cache.delete(sa.client_email) // token 失效：下一次重換
     throw await httpError(res)
+  }
+  if (!stream) {
+    yield* geminiEvents(once((await res.json()) as GeminiChunk), source)
+    return
   }
   yield* geminiEvents(sseJson(res.body), source)
 }

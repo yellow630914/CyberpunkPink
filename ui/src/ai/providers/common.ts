@@ -33,6 +33,14 @@ export function reasoningOf(source: ProviderSource, effort: TaskEffort | undefin
 /** 顯示思考：沒寫是開。 */
 export const showThinkingOf = (source: ProviderSource): boolean => source.options?.showThinking !== false
 
+/** 串流（M7-live-text）：沒寫是開。關掉時服務商送不串流的請求，整段回來之後照同樣的事件順序（思考、正文、工具、結束）交給引擎。 */
+export const streamOf = (source: ProviderSource): boolean => source.options?.stream !== false
+
+/** 把一次拿到的整段回應包成只有一段的串流（Gemini、Vertex 的解讀共用串流的那一份）。 */
+export async function* once<T>(value: T): AsyncGenerator<T> {
+  yield value
+}
+
 /** 沒有 schema 能用時，改成「只回 JSON」的提示（再由引擎解析、驗證）。 */
 export function jsonOnlyHint(schema: { name: string; schema: Record<string, unknown> }): string {
   return `只回一個 JSON 物件，不要加說明、不要用程式碼區塊。格式要符合這個 JSON Schema（${schema.name}）：\n${JSON.stringify(schema.schema)}`
