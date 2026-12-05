@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py、IMP-16 的 test_items_syntax.py、IMP-19 的 test_event_rules.py、IMP-20 的 test_layouts.py；232 個）
+# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py、IMP-16 的 test_items_syntax.py、IMP-19 的 test_event_rules.py、IMP-20 的 test_layouts.py；IMP-21 加 BB2 的 battle 測試；234 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json

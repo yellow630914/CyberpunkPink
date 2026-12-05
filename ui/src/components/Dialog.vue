@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useUi } from '../stores/ui'
+import { announceUi } from '../lib/uiSound'
 
 /**
  * 對話框的外框（UI.md 第 16 節的 AppDialog）：斜切角；手機上是全螢幕頁、左上「← 返回」。
@@ -10,7 +11,7 @@ const props = withDefaults(defineProps<{ entryId: number; title: string; sub?: s
 const emit = defineEmits<{ (e: 'close'): void }>()
 const ui = useUi()
 const box = ref<HTMLElement | null>(null)
-onMounted(() => box.value?.focus())
+onMounted(() => { box.value?.focus(); announceUi('ui_open') })
 /** locked：擋住別的操作的視窗（事件）：沒有關閉鈕、點外面不關；要回應才會消失 */
 function close() { if (props.locked) return; emit('close'); ui.close(props.entryId) }
 </script>
@@ -19,10 +20,10 @@ function close() { if (props.locked) return; emit('close'); ui.close(props.entry
   <div class="overlay" :class="{ stacked }" @mousedown.self="close">
     <section ref="box" class="dlg cut" :class="size" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
       <header class="hd" data-judge-free>
-        <button v-if="!locked" type="button" class="back" aria-label="返回" @click="close">←<span> 返回</span></button>
+        <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close">←<span> 返回</span></button>
         <div class="tt"><b>{{ title }}</b><small v-if="sub">{{ sub }}</small></div>
         <div class="extra"><slot name="header" /></div>
-        <button v-if="!locked" type="button" class="x" aria-label="關閉" title="關閉（Esc）" @click="close">✕</button>
+        <button v-if="!locked" type="button" class="x" data-sfx="cancel" aria-label="關閉" title="關閉（Esc）" @click="close">✕</button>
       </header>
       <div class="body"><slot /></div>
       <footer v-if="$slots.footer" class="ft"><slot name="footer" /></footer>

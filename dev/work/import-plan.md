@@ -409,6 +409,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：IMP-21 完成（cpp-data；BB2、AX6）：`maps.py` 讀 LAYOUTS 的 `battle:` 固定寫法寫進 `special_map.battle`（熔爐 f4 `{ cover: "medium" }`）；QUESTS 7 處任務階段的 `map` 從暫用模板換成正式地圖（`map_pylon`、`map_bathhouse`、`map_depot`、`map_fence`、`map_paradise_1f`、`map_st_forge` 的 `f4`、`map_mascot_belly`），`spot` 欄未寫；單元 234 個過、check-pack `special_map` 0 錯；問題 BC1～BC4，見 [IMP-21](IMP-21.md)。
 - 2026-12-05：IMP-20 完成（cpp-data；讀 LAYOUTS）：`maps.py` 新入口 `convert_layouts`，街區 16、橋接區 13、要地 6、任務區域 2、任務專用 `quest` 7 共 44 份進 `special_map`（切片 A 包 31 → 75，引擎 `specialMapProblems` 0 錯 0 警）；`block_exits.json`（AY2，AY5 佔位 5 塊）、`area.partial.json`（AY7，缺等級與敵人）、交通站填 `block`／`at` 8／21（AY8，仍 0 條線進包）；AW2 四件委託事件 `category: opportunity`；AY3、AY4 入口落層寫回 SITES；單元 232 個過；問題 BA1～BA7，見 [IMP-20](IMP-20.md)。
 - 2026-12-05：IMP-19-catchup 完成（cpp-data；各引擎工單完成後轉換器與規則資料跟上的八項）：獵犬變體與四件委託事件、狀態列 67→70、`terms` 重產、`tg_voyeur`／`workplace`、區與街區 `mods`、`rogue_<id>` 計數器、後座力與無人機、特質 86 筆、`effect.opinion`、`mirror_foe` 陣列與事件任務的寫法函式；單元 217 個過，check-pack 切片 A＋B 31 錯（全是直播目標，等事件轉換）；問題 AW1～AW11，見 [IMP-19-catchup](IMP-19-catchup.md)。
 - 2026-12-05：AUDIT-events 完成（cpp-architect；事件轉換前的內容覆蓋稽核，798 件）：塞不進去・大量 10 題（範圍表缺觸發點 75、蠱惑三段強度 82、選項層級篩選 50、委託第幾階段 25、城市的大事 23 等）、無法生效・大量 6 題（暫時狀態 179、生成角色不照性別 55、委託連動 67、沒人發的觸發點 69 等）、少量 18 題逐筆改寫 164 件；要補的引擎合成三張工單（A 導演與登場角色小補、B 暫時狀態、C 委託的連動與階段），城市的大事沿用 G6，其餘改規則資料或轉換規則；見 [AUDIT-events](AUDIT-events.md)。

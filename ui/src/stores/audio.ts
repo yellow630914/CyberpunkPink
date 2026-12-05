@@ -126,6 +126,7 @@ export const useAudio = defineStore('audio', () => {
   const clearLog = (): void => { log.value = [] }
   const clearWarnings = (): void => { warnings.value = [] }
 
+  let unlocking: Promise<void> = Promise.resolve()
   const preloaded = new Set<AudioGroup>()
   const preload = (g: AudioGroup): void => { if (unlocked.value && !preloaded.has(g)) { preloaded.add(g); void player.value.preload(g) } }
   function preloadFor(): void {
@@ -140,7 +141,8 @@ export const useAudio = defineStore('audio', () => {
     const unlock = (): void => {
       if (unlocked.value) return
       unlocked.value = true
-      void player.value.unlock().then(preloadFor)
+      unlocking = player.value.unlock()
+      void unlocking.then(preloadFor)
     }
     window.addEventListener('pointerdown', unlock, { once: true })
     window.addEventListener('keydown', unlock, { once: true })
@@ -157,8 +159,8 @@ export const useAudio = defineStore('audio', () => {
 
   return {
     settings, setSettings, muteInBackground, setMuteInBackground, previewing, preview, stopPreview, sample, check, clearLog, clearWarnings, setOverrideUrl, removeAllOverrides, overrides, overrideRows, setOverride, removeOverride, loadOverrides, log, warnings, unlocked,
-    /** 介面音（按鈕等；第 48 張接） */
-    ui: (slot: string): Promise<void> => player.value.ui(slot),
+    /** 介面音（按鈕等；App 層集中監聽 lib/uiSound.ts 呼叫；還沒點過頁面時不放） */
+    ui: async (slot: string): Promise<void> => { if (!unlocked.value) return; await unlocking; await player.value.ui(slot) },
     playing: () => player.value.playing(),
     manifest: () => engine.audio.manifest(),
   }

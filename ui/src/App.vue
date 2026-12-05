@@ -13,13 +13,14 @@ import { useAudio } from './stores/audio'
 import { keyAction, isTyping } from './lib/keys'
 import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
+import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
 import { installJudgeLock } from './lib/judgeLock'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
 const route = useRoute()
 const g = useGame()
 const eng = useEngine()
-useAudio() // 聲音的播放層（建立一次；M7-audio-player）
+const audio = useAudio() // 聲音的播放層（建立一次；M7-audio-player）
 const settings = useSettings()
 const ui = useUi()
 // 換全頁時關掉所有對話框：對話框只屬於打開它的那一頁
@@ -158,7 +159,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 let lock: ReturnType<typeof installJudgeLock> | null = null
 let mo: MutationObserver | null = null
 let moTick = 0
+// 介面音：全域捕獲監聽（lib/uiSound.ts）；對話框開啟（Dialog.vue）與通知（下面的 watch）走 announce
+let uiSound: UiSound | null = null
+watch(() => ui.toasts.length, (n, o) => { if (n > o) announceUi('ui_notify') })
 onMounted(() => {
+  uiSound = installUiSound(document, (s) => { void audio.ui(s) })
   lock = installJudgeLock(document, () => eng.judgeWhy, (t) => ui.toast(t, 'warn'))
 })
 watch(() => eng.judgeWhy, (why) => {
@@ -169,7 +174,7 @@ watch(() => eng.judgeWhy, (why) => {
     mo.observe(document.body, { childList: true, subtree: true })
   } else if (why === null && mo) { mo.disconnect(); mo = null }
 })
-onBeforeUnmount(() => { lock?.dispose(); mo?.disconnect(); mo = null })
+onBeforeUnmount(() => { uiSound?.dispose(); lock?.dispose(); mo?.disconnect(); mo = null })
 /** 主畫面的行動列自己寫了原因；其餘的全頁與疊在上面的對話框由這一條補 */
 const judgeNoteOn = computed(() => route.path !== '/' || ui.stack.length > 0)
 // 內海皮：子網、內海戰鬥的頁面、內海的成人場景（引擎的場景資料 layer 是 net）；戰鬥頁看引擎開的是哪一層的戰場（現實戰鬥頁上打的若是內海的戰鬥，也是內海皮）
