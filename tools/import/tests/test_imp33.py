@@ -86,12 +86,11 @@ class RogueAiReal(unittest.TestCase):
     def setUpClass(cls):
         cls.r = rogue_ai.convert()
 
-    def test_table_has_41_rows_37_in_4_held(self):
+    def test_table_has_41_rows_all_in(self):
+        # 絲、落款、暈、好多手的 lore.ties 由總指揮從 NPCS 8.2／8.4 補了近似（IMP-33 審定），41 列全進包
         self.assertEqual(len(self.r['seen']), 41)
-        self.assertEqual(len(self.r['entries']), 37)
-        held = sorted(u['id'] for u in self.r['unresolved'] if u['hold'])
-        self.assertEqual(held, ['ai_dose', 'ai_reach', 'ai_signet', 'ai_tether'])
-        self.assertTrue(all(u['class'] == 'missing-required' and 'lore.ties' in u['reason'] for u in self.r['unresolved'] if u['hold']))
+        self.assertEqual(len(self.r['entries']), 41)
+        self.assertEqual([u['id'] for u in self.r['unresolved'] if u['hold']], [])
 
     def test_14_costume_rows_without_tag(self):
         costume = [e for e in self.r['entries'] if e.get('axis') == 'costume']
@@ -120,7 +119,7 @@ class RogueAiReal(unittest.TestCase):
         p = json.load(open(os.path.join(OUT, 'all.pack.json'), encoding='utf-8'))
         if 'rogue_ai' not in p['content']:
             self.skipTest('總包還沒重組')
-        self.assertEqual(len(p['content']['rogue_ai']), 37)
+        self.assertEqual(len(p['content']['rogue_ai']), 41)
 
 
 class LoreReref(unittest.TestCase):

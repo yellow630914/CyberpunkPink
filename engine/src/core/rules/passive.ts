@@ -14,7 +14,7 @@
 // 每一筆可以再帶 if（條件的陣列，全部成立才算）與 label（給玩家看的來源名字；沒寫用登記時給的，再沒給用來源的名字）。
 // attr、stat、check、mod 四種的 amount 可以改寫成 per（依軌道值縮放；M4-core-gaps 第 12 項）：{ per: { track: 'load', every: 10, amount: 1 } } ＝ 每 10 點感載 +1
 // （軌道是 hp、load、sink、afterglow；值是 floor(軌道值 ÷ every) × amount；amount 與 per 剛好寫一個）。k.passives.of 回傳時已經算成 amount（算出來是 0 的那一筆不列）；
-// 戰鬥的修正（modParts）用單位在這一場當下的軌道值（生命、感載、餘韻），其餘讀角色的。
+// 戰鬥的修正（modParts）與戰鬥裡的豁免（checkParts 帶 tracks；M7-tuning-core TE-1）用單位在這一場當下的軌道值（生命、感載、餘韻），其餘讀角色的。
 //
 // 感載消退的加點有固定的寫法（dev/adr/0019 P65）：內海 { stat: 'net_load_decay', amount }、現實 { mod: 'decay', amount, layer: 'meat' }；
 // mod 'decay' 沒寫 layer: 'meat' 的算問題（不然內海的戰鬥會算兩次、探索回合又算不到）。
@@ -228,10 +228,13 @@ export class PassiveRegistry {
     return out
   }
 
-  /** 檢定修正：check.skills 對檢定的基本功、check.tags 對檢定的標籤、check.attrs 對檢定用的屬性，有一邊對上就算；check.vs 寫了還要對象（ctx.target）是那個人。 */
-  checkParts(state: GameState, actor: ActorId, ctx: Pick<CheckCtx, 'skill' | 'tags'> & Partial<Pick<CheckCtx, 'attr' | 'target'>>): RollPart[] {
+  /**
+   * 檢定修正：check.skills 對檢定的基本功、check.tags 對檢定的標籤、check.attrs 對檢定用的屬性，有一邊對上就算；check.vs 寫了還要對象（ctx.target）是那個人。
+   * tracks：軌道值的覆蓋（戰鬥裡的豁免用單位當下的值；M7-tuning-core TE-1，dev/adr/0060 第一節），per 照它算；沒給讀角色的。
+   */
+  checkParts(state: GameState, actor: ActorId, ctx: Pick<CheckCtx, 'skill' | 'tags'> & Partial<Pick<CheckCtx, 'attr' | 'target'>>, tracks?: PassiveTracks): RollPart[] {
     const out: RollPart[] = []
-    for (const e of this.of(state, actor)) {
+    for (const e of this.of(state, actor, tracks)) {
       if (!('check' in e)) continue
       if (e.check.vs !== undefined && e.check.vs !== ctx.target) continue
       // 只寫 vs 的：對那個人的每一個檢定都算

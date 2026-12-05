@@ -4,20 +4,18 @@
 // 跑法：npx vitest run tests/features/M7-small-5.test.ts
 
 import { describe, expect, it } from 'vitest'
-import type { ContentPack, Feature, GameState, Origin, Report, ReportDraft } from '../../src'
+import type { ContentPack, Feature, GameState, Origin, Report } from '../../src'
 import { endActivity, thenOf } from '../../src'
-import { allFeatures } from '../../src/features'
-import { chooseOption, directorFeature, eventBodyProblems, eventRunFeature, openEventOf } from '../../src/features/director'
+import { chooseOption, eventBodyProblems, openEventOf } from '../../src/features/director'
 import type { EventBodyFields } from '../../src/features/director'
-import { acceptDefeat, defeatFeature, defeatOf, defeatView } from '../../src/features/defeat'
+import { acceptDefeat, defeatOf, defeatView } from '../../src/features/defeat'
 import { sceneRawOf, sceneSkip } from '../../src/features/scene'
-import { CORE_PACK } from '../../data'
-import { BATTLE_SETUPS, TEST_COMBAT, makeGame, observed, playOut, sceneCast } from '../../src/testkit'
+import { BATTLE_SETUPS, CITY_PC, TEST_COMBAT, makeGame, makeWorldGame, observed, playOut, sceneCast } from '../../src/testkit'
 
 type Rec = Record<string, any>
 
 const opt = (id: string, text: string, any: Rec[] = [], more: Rec = {}): Rec => ({ id, text, outcomes: { any }, ...more })
-const ev = (id: string, body: Rec): Rec => ({ id, name: id, scope: 'home', triggers: ['home'], ...body })
+const ev = (id: string, body: Rec): Rec => ({ id, name: id, scope: 'street', triggers: ['walk'], ...body })
 const SCENE = { when: 'always', gate: 'fixed', nature: 'mutual', role: 'none', circles: [['$pc', '$a']] }
 const chain = (event: string): Rec => ({ kind: 'chain', event })
 const flag = (key: string, value: unknown = true): Rec => ({ kind: 'flag', key, value })
@@ -29,6 +27,7 @@ const beats = (rs: Report[], tag: string) => rs.flatMap((r) => r.timeline).filte
 
 const EVENTS: Rec[] = [
   ev('ev_s5_one', {
+    requires: { kind: 'flag', key: 's5_never' },
     cast: [{ role: 'a', npc: 'npc_tw_ann' }],
     text: '第一件，$a 在。',
     options: [
@@ -50,8 +49,7 @@ const PACK = (events: Rec[] = EVENTS): ContentPack => ({
   } as unknown as ContentPack['content'],
 })
 
-const full = (events?: Rec[], seed = 11) =>
-  makeGame({ features: allFeatures(), content: [CORE_PACK, PACK(events)], seed, actors: sceneCast('ann'), pc: { ext: { bridge: { sensitivity: 30, tolerance: 30, craving: 30, docility: 30 } } } } as never).game
+const full = (events?: Rec[], seed = 11) => makeWorldGame({ content: [PACK(events)], seed, actors: sceneCast('ann'), pc: CITY_PC }).game
 type G = ReturnType<typeof full>
 const launch = (g: G, event: string) => g.launch('event', { event }, { by: 'test', ref: 'x' })
 const pick = (g: G, id: string): Report[] => g.commit(chooseOption(g.k, g.state, id))
@@ -77,7 +75,7 @@ describe('不變式 2627：核心的 origin.then：活動結束時接著開（�
 
   it('戰鬥不收 origin.then（開戰的 origin 併進 setup，結束時帶不回來）', () => {
     const { game } = makeGame({ features: [TEST_COMBAT] })
-    expect(() => game.launch('battle', BATTLE_SETUPS.duel(), { by: 'test', then: [{ kind: 'event', setup: {} }] })).toThrow(/戰鬥不收 origin\.then/)
+    expect(() => game.launch('battle', BATTLE_SETUPS.encounter(), { by: 'test', then: [{ kind: 'event', setup: {} }] })).toThrow(/戰鬥不收 origin\.then/)
   })
 })
 
@@ -151,7 +149,7 @@ describe('不變式 2629：場景做完才接續的那一件，條件在場景�
     const g = full()
     launch(g, 'ev_s5_one')
     pick(g, 'gated')
-    g.commit({ kind: 'system', action: 'test.flag', location: {}, party: [], timeline: [], changes: [{ op: 'flag', key: 's5_gate', value: true }], outcome: { result: 'ok', summary: '測試。' } } as ReportDraft)
+    ;(g.state.flags as Rec).s5_gate = true // 場景進行中別的提交都擋；測試直接改狀態，當作場景裡發生的事
     const rs = skipScene(g)
     expect(rs.map((r) => r.action)).toEqual(['scene.end', 'event.open'])
     expect(openEventOf(g.state)!.event).toBe('ev_s5_gated')
@@ -205,23 +203,21 @@ describe('不變式 2630：場景進行中存檔、讀檔，chain 照樣接得�
 const df = (id: string, o: Rec = {}): Rec => ({ id, name: id, kind: 'generic', factions: [], fails_commission: true, versions: { default: { text: `${id}：開頭。`, stages: [{ options: [opt('o1', '繼續。')] }] } }, ...o })
 const one = (...options: Rec[]): Rec => ({ default: { text: '你醒來的時候人在別的地方。', stages: [{ options }] } })
 
-const DEFEAT_PACK = (events: Rec[]): ContentPack => ({
+const DEFEAT_PACK = (events: Rec[], more: Rec[] = []): ContentPack => ({
   id: 'small5_defeat',
   content: {
-    faction: [{ id: 'hizakura', name: '緋櫻重工', short: '緋櫻', class: 'corp' }],
     npc: [{ id: 'npc_tw_ann', name: 'ann', kind: 'citizen', gender: 'female', age: 26 }],
-    event: [ev('ev_s5_after', { chain_only: true, text: '後續。', options: [opt('f1', '好。', [flag('s5_after')], { flags: ['no_fail'] })] })],
+    event: [ev('ev_s5_after', { chain_only: true, text: '後續。', options: [opt('f1', '好。', [flag('s5_after')], { flags: ['no_fail'] })] }), ...more],
     defeat_event: events,
   } as unknown as ContentPack['content'],
 })
 
 async function lost(events: Rec[]) {
-  const { game } = makeGame({
-    features: allFeatures(), content: [CORE_PACK, DEFEAT_PACK(events)], seed: 2, actors: sceneCast('ann'),
-    pc: { gender: 'female', skills: { composure: 1 }, ext: { bridge: { sensitivity: 30, tolerance: 30, craving: 30, docility: 30 } } },
+  const { game } = makeWorldGame({
+    content: [DEFEAT_PACK(events)], seed: 2, actors: sceneCast('ann'), pc: { ...CITY_PC, gender: 'female' },
     patch: { money: { cred: 0, cash: 2000 }, time: { day: 3, hour: 10, minute: 0 } },
-  } as never)
-  game.startBattle({ ...BATTLE_SETUPS.hopeless(), origin: { escapable: false, faction: 'hizakura' } })
+  })
+  game.startBattle({ ...BATTLE_SETUPS.hopeless(), origin: { escapable: false, faction: 'f_corp' } })
   playOut(game)
   const { violations } = await observed(game, () => game.finishBattle())
   expect(violations).toEqual([])
@@ -229,7 +225,7 @@ async function lost(events: Rec[]) {
 }
 
 const HANDED = (chainTo: string) => df('df_s5_handed', {
-  factions: ['hizakura'], cast: [{ role: 'a', npc: 'npc_tw_ann' }],
+  factions: ['f_corp'], cast: [{ role: 'a', npc: 'npc_tw_ann' }],
   versions: one(
     opt('check', '讓她們檢查，之後交貨。', [flag('s5_checked'), chain(chainTo)], { adult_scene: SCENE }),
     opt('ask', '問雇主是誰。', [chain(chainTo)]),
@@ -239,7 +235,7 @@ const PRIVATE = df('df_s5_private', { factions: [], cast: [{ role: 'a', npc: 'np
 
 describe('不變式 2631：戰敗事件 chain 到另一件戰敗事件（director.chain_target）；做完場景再交人也一樣', () => {
   it('chain 指到戰敗事件：同一次戰敗裡接著演那一件（以前開第一件就失敗、整件只列結果）', async () => {
-    const g = await lost([HANDED('df_s5_private'), PRIVATE, df('df_generic', { default: true })])
+    const g = await lost([HANDED('df_s5_private'), PRIVATE])
     expect(openEventOf(g.state)!.event).toBe('df_s5_handed')
     const rs = pick(g, 'ask')
     expect(rs.map((r) => r.action)).toEqual(['event.close', 'event.open'])
@@ -253,7 +249,7 @@ describe('不變式 2631：戰敗事件 chain 到另一件戰敗事件（directo
   })
 
   it('做完場景再交人：場景結束才開那一件；中間不能接受；做完之後照常三選一', async () => {
-    const g = await lost([HANDED('df_s5_private'), PRIVATE, df('df_generic', { default: true })])
+    const g = await lost([HANDED('df_s5_private'), PRIVATE])
     const rs = pick(g, 'check')
     expect(rs.map((r) => r.action)).toEqual(['event.close', 'scene.start'])
     expect(defeatView(g.k, g.state)).toMatchObject({ inner: { kind: 'scene' } })
@@ -268,7 +264,7 @@ describe('不變式 2631：戰敗事件 chain 到另一件戰敗事件（directo
   })
 
   it('戰敗事件 chain 到一般事件照舊（ev_s5_after），也能做完場景再接續', async () => {
-    const g = await lost([HANDED('ev_s5_after'), df('df_generic', { default: true })])
+    const g = await lost([HANDED('ev_s5_after')])
     pick(g, 'check')
     skipScene(g)
     expect(openEventOf(g.state)!.event).toBe('ev_s5_after')
@@ -277,16 +273,16 @@ describe('不變式 2631：戰敗事件 chain 到另一件戰敗事件（directo
   })
 
   it('載入檢查：戰敗事件的 chain 指到查不到的、或指到自己也有 chain 的戰敗事件，擋下', () => {
-    const load = (events: Rec[]) => () => makeGame({ features: [defeatFeature, directorFeature, eventRunFeature], content: [DEFEAT_PACK(events)] } as never)
-    expect(load([HANDED('df_nowhere'), df('df_generic', { default: true })])).toThrow(/chain 指到的 df_nowhere 查不到/)
+    const load = (events: Rec[]) => () => makeWorldGame({ content: [DEFEAT_PACK(events)], actors: sceneCast('ann') })
+    expect(load([HANDED('df_nowhere')])).toThrow(/chain 指到的 df_nowhere 查不到/)
     const twice = df('df_s5_twice', { versions: one(opt('t1', '再連。', [chain('df_s5_private')])) })
-    expect(load([HANDED('df_s5_twice'), twice, PRIVATE, df('df_generic', { default: true })])).toThrow(/自己也有 chain：只能連一層/)
-    expect(load([HANDED('df_s5_private'), PRIVATE, df('df_generic', { default: true })])).not.toThrow()
+    expect(load([HANDED('df_s5_twice'), twice, PRIVATE])).toThrow(/自己也有 chain：只能連一層/)
+    expect(load([HANDED('df_s5_private'), PRIVATE])).not.toThrow()
   })
 
   it('沒有等待中的戰敗：chain 到戰敗事件查不到（一般事件不能把人帶進戰敗事件）', () => {
-    const g = full([...EVENTS, ev('ev_s5_to_df', { text: '甲。', options: [opt('o1', '好。', [chain('df_s5_private')])] })])
-    expect(eventBodyProblems(g.k, g.k.content.get('event', 'ev_s5_to_df') as never, 'ready', g.state).join()).toMatch(/chain 指到的事件 df_s5_private 查不到/)
+    const toDf = ev('ev_s5_to_df', { requires: { kind: 'flag', key: 's5_never' }, text: '甲。', options: [opt('o1', '好。', [chain('df_s5_private')])] })
+    expect(() => makeWorldGame({ content: [DEFEAT_PACK([PRIVATE], [toDf])], actors: sceneCast('ann') })).toThrow(/ev_s5_to_df：chain 指到的事件 df_s5_private 查不到/)
   })
 })
 

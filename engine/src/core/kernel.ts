@@ -15,6 +15,8 @@ import { registerCoreBattleActions } from './battle/actions'
 import { STATUS_TOKENS, statusTokens } from './battle/tokens'
 import { onField, unitTracks } from './battle/field'
 import { BattleRegistry } from './battle/registry'
+import type { ModQuery } from './battle/registry'
+import type { ActorId, AttrId, SkillId } from './types'
 import { MOD_KINDS, PUMP_JAM, battleStatusContentProblems, registerBattleKinds, registerWeaponClassKind } from './battle/rules'
 import { registerProductKinds } from './content/product'
 import { registerAudioKinds } from './content/audio'
@@ -129,15 +131,12 @@ function registerPassiveBattle(k: Pick<Kernel, 'passives'>, battle: BattleRegist
   battle.modifier('passives', (q) => {
     if (!(q.unit.actor && q.view.state?.actors[q.unit.actor])) return []
     const state = q.view.state
-    const parts = k.passives.modParts(state, q.unit.actor, q.kind, { layer: q.view.mode.layer, tags: q.tags, tracks: unitTracks(q.unit) })
-    // 豁免（run.save）帶的情境標籤，對到被動效果 { check: { tags } } 的也算（M4-followups-2 第 6 項）：沉溺的分段、調校給的「抵抗控制」「抵抗誘惑與勸降」是檢定標籤的加減，
-    // 被打的人自己擲豁免（效果 status 的 save，控制類的狀態自動帶 resist_control）時才算得進來。只認標籤，基本功與屬性對的 check 不在戰鬥的豁免裡算
-    // 對手帶 lace:pink（粉蕾絲）時另帶 resist_lace（M7-tuning-engine E7；冰后）。併成一次問：同一筆 check.tags 寫了兩個抵抗標籤只算一次
-    if (q.kind === 'save') {
-      const tags = [...(q.tags ?? [])]
-      if (q.other?.tags.includes(LACE_PINK_TAG) && !tags.includes(RESIST_LACE)) tags.push(RESIST_LACE)
-      if (tags.length) parts.push(...k.passives.checkParts(state, q.unit.actor, { skill: undefined, tags }))
-    }
+    const tracks = unitTracks(q.unit)
+    const parts = k.passives.modParts(state, q.unit.actor, q.kind, { layer: q.view.mode.layer, tags: q.tags, tracks })
+    // 豁免（run.save：戰鬥裡自己擲的每一個檢定）也算被動效果的 { check }（M4-followups-2 第 6 項；M7-tuning-core TE-1，dev/adr/0060 第一節）：
+    // 基本功、屬性、情境標籤、對象都看（saveCheckCtx），per 用單位當下的軌道值。沉溺分段的「抵抗控制」、聚光的 watched、共鳴的 carry 與「機甲中操縱 +2」、
+    // 藥的「定力 −1」都從這裡進來
+    if (q.kind === 'save') parts.push(...k.passives.checkParts(state, q.unit.actor, saveCheckCtx(q), tracks))
     // 斷藥（M4-followups-2 第 1 項；ITEMS 4.2 節「戰鬥藥的效果也暫停」）：帶著狀態 pump_jam 的單位，戰鬥外吃的藥（來源 drug）經這裡進來的修正先不算，狀態一過又回來。
     // 這一場吃的藥的修正由 features/drugs 自己掛、自己看 pump_jam；unit_tag 開打時就加好了，不隨狀態收放
     return q.unit.statuses?.some((s) => s.id === PUMP_JAM) ? parts.filter((p) => p.source !== 'drug') : parts
@@ -146,6 +145,23 @@ function registerPassiveBattle(k: Pick<Kernel, 'passives'>, battle: BattleRegist
     if (!unit.actor || !run.state.actors[unit.actor]) return
     for (const tag of k.passives.unitTags(run.state, unit.actor)) if (!unit.tags.includes(tag)) unit.tags.push(tag)
   })
+}
+
+/**
+ * 戰鬥裡一次豁免（run.save）的檢定情境，給被動效果的 { check } 對（M7-tuning-core TE-1，dev/adr/0060 第一節；照特質 features/perks 的做法）：
+ *   tags    run.checkTags（這次檢定自己的標籤，加核心發的 net、hurt、sync:*，與 k.stats.addCheckTags 登記的 watched、audience:*、carry、mech……）
+ *           再加對手的單位標籤（lace、lace:pink……）；對手帶 lace:pink（粉蕾絲）時另帶 resist_lace（M7-tuning-engine E7；冰后）。併成一份去重：
+ *           同一筆 check.tags 寫了兩個抵抗標籤只算一次
+ *   skill、attr  這次檢定的基本功與屬性（run.save 帶進來的，屬性是換算過的：內海的體格由意志代替）
+ *   target  對手的角色（check.vs 對他）
+ * 測試只給半個 view（沒有 checkTags）時只用這次檢定自己的標籤。
+ */
+function saveCheckCtx(q: ModQuery): { tags: string[]; skill: SkillId | undefined; attr?: AttrId; target?: ActorId } {
+  const check = q.attr ? { attr: q.attr, ...(q.skill ? { skill: q.skill } : {}) } : undefined
+  const tags = typeof q.view.checkTags === 'function' ? q.view.checkTags(q.unit, q.tags, q.other, check) : [...q.tags]
+  for (const t of q.other?.tags ?? []) if (!tags.includes(t)) tags.push(t)
+  if (q.other?.tags.includes(LACE_PINK_TAG) && !tags.includes(RESIST_LACE)) tags.push(RESIST_LACE)
+  return { tags, skill: q.skill, ...(q.attr ? { attr: q.attr } : {}), ...(q.other?.actor ? { target: q.other.actor } : {}) }
 }
 
 /** ally_near 的距離上限（同一邊的格子差；1 是相鄰）。 */
