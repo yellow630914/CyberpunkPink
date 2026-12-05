@@ -2583,8 +2583,8 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1921 | **不做任何內容檢查，只擋格式**：HTML、`<script>`、巨集、前後空白、空字串原樣收；只擋沒有匯入、沒有這一條、槽位（`marker`）、不是字串、超過單條上限 `ST_LIMITS.entryChars`（剛好等於上限可以） | 最高準則（dev/project.md）；PROMPTS 2.6 | `engine/tests/features/M7-small-al-p.test.ts`「1921」；`ui/tests/st/M7-small-al-p.test.ts`「不做內容檢查」 |
 | 1922 | **還原與改過的清單**：`restoreStEntry` 換回 `orig` 並拿掉；沒改過的、沒這一條的、沒匯入的原樣；`stEditedIds` 照條目順序；寫正文讀的區塊只看 `text`、`orig` 不進請求；改過的字真的送進 narrate 的請求、還原後回到原文 | PROMPTS 2.6 | `engine/tests/features/M7-small-al-p.test.ts`「1922」；`ui/tests/st/M7-small-al-p.test.ts` |
 | 1923 | **存檔來回與重新匯入**：改過的條目連同 `orig` 經 `exportPromptset`、`sanitizePromptset` 來回不丟；重新匯入（`applyStImport`）換掉整個匯入區塊、改過的字不留；介面按「存下來」之後存進提示詞組 | PROMPTS 2.6 | `engine/tests/features/M7-small-al-p.test.ts`「1923」；`ui/tests/st/M7-small-al-p.test.ts`「stText 改草稿」 |
-| 1924 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
-| 1925 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
+| 1924 | **立繪框的「先不管」呼叫引擎的 `snooze` 再重讀 `stale`**：store 的 `images.snooze(key)` 走 `game.images.snooze` 並重讀那張圖；沒有立繪可記回 false；身體變了的框上有 `data-stale-snooze` 與「重畫」，沒變兩個都沒有（M7-ui-wire-3） | PROMPTS 10.8；M7-plan 9.27 DV；dev/adr/0033 第三節 | `ui/tests/wire/M7-ui-wire-3.test.ts`「1924」 |
+| 1925 | **「先不管」不是行動、介面不比指紋**：按鈕標 `data-judge-free`（判定中也能按）；`PortraitFrame` 沒有指紋或 `sheet` 的比對，只呼叫 `eng.images.snooze` | M7-plan 9.27 DV；dev/project.md（規則在引擎） | `ui/tests/wire/M7-ui-wire-3.test.ts`「1925」 |
 | 1926 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
 | 1927 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
 | 1928 | （保留給 M7-small-al-p 的後續，還沒用） | — | — |
@@ -2758,3 +2758,24 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2047 | 換包之後疊法的行為和以前一樣：玩家的包照舊整筆取代同 id 的 attribute／skill（結果與載入狀態和舊的分法逐項相同）；內建的第三個包再放同 id 照舊整批擋下 | DATA 15.3、1.2 | 同上「2047」 |
 | 2048 | （保留給 IMP-6-rules-kinds 的後續，還沒用） | — | — |
 | 2049 | （保留給 IMP-6-rules-kinds 的後續，還沒用） | — | — |
+
+## M7-ui-wire-3（把 M7-engine-followups-3 的引擎介面接進 ui/；dev/work/M7-ui-wire-3.md）
+
+不變式號碼 1924、1925（接 M7-small-al-p 保留的兩號）與 2070～2082（2083～2089 保留）。測試在 `ui/tests/wire/M7-ui-wire-3.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2070 | **第 4 步的「超出 N」讀引擎**：`NewGameScreen` 讀 `creationBlocks` 那一條的 `over`（點數超出幾點；單項上限擋住時一共超出幾級），沒有 `Math.max(0, -bLeft)` | M7-plan EG；dev/adr/0033 第四節 | `ui/tests/wire/M7-ui-wire-3.test.ts`「2070」 |
+| 2071 | **第 8 步的「超出 N」讀 `summary.xp.over`**：`AbilitiesStep` 交給 `KnobRow` | 同上 | 同上「2071」 |
+| 2072 | **單項最高的新句子**：舊測試改比開頭 `建角時單項最高 N 級：`，不比整句 | 同上 | 同上「2072」；`ui/tests/creation/M7-ui-creation-knobs.test.ts` |
+| 2073 | **沒過格式檢查**：`narration.unchecked` 有字時標「沒過格式檢查」、可展開原因（一句一條，原樣）、有「重寫」；沒有就什麼都不畫；正文照常顯示 | M7-plan EP；dev/adr/0033 第六節 | 同上「2073」 |
+| 2074 | **重寫走引擎**：`UncheckedNote` 呼叫 `rewriteText`、不能的原因是 `rewriteBlock` | 同上 | 同上「2074」 |
+| 2075 | **戰鬥畫面讀 `battleShown`**：store 的 `battle` 來自 `game.battleShown()`；敵方單位 `hidden`，生命與機體的 `max` 是 100；我方沒有 `hidden`；畫面模型的敵方 `hidden`、狀態是空的 | M7-plan EA；COMBAT_SYSTEM 第 10 節 | 同上「2075」 |
+| 2076 | **藏起來的單位只畫條**：機體條沒有耐久數字、護甲、回灌、剩幾回合；生命條沒有數字；攤開（`reveal:foe`）之後照實畫；我方照常 | 同上；FB | 同上「2076」；`ui/tests/battle/M6-ui-mech.test.ts`、`ui/tests/net/M3-ui-netcombat.test.ts`（敵方要攤開才畫） |
+| 2077 | **`mechOf` 對藏起來的敵方機體**不給檔位、回灌、部位、停機、開艙，只留主砲標出的格（只驗程式結構；測試用機體不是真機甲） | 同上 | 同上「2077」 |
+| 2078 | **LogView 讀 `textInfo`**：`written` 才畫插圖與續寫工具列；`quiet` 標「不寫正文」、`off` 標「沒有正文」、`merged` 標「併進上一樓」、`none` 與找不到不標；說明是引擎的 `why` 加鏈名；不再用 `textOf` 判斷 | M7-plan 9.29 DY；dev/adr/0033 第八節 (a) | 同上「2078」 |
+| 2079 | **鏈名讀引擎**：介面不自己用 `detail.chain` 查鏈，只讀 `textInfo().chainName`（舊 id 引擎已過 `RENAMED_CHAINS`） | M7-plan DY | 同上「2079」 |
+| 2080 | **牆報板讀 `boardsHere`**：`quest.markerSet` 不再自己讀 `facility_type.board` | dev/adr/0033 第八節 (b) | 同上「2080」 |
+| 2081 | **待處理的委託列有 `who` 直接開那位中間人的店**；沒有 `who` 才用 `fixer.job`，再沒有開第一位 | dev/adr/0033 第八節 (c) | 同上「2081」 |
+| 2082 | **`director:deferred:` 的列多「叫出來」**：只有這種列（有 `ref`）才有；灰掉的原因是引擎的 `callEventBlock`；按了走 `commitDrafts(() => callEvent(…))`，被擋下回原因、狀態不動；判定中照 `ReasonButton` 灰掉（它是送行動） | dev/adr/0033 第八節 (d)；M7-plan FC | 同上「2082」 |
+| 2083～2089 | （保留給 M7-ui-wire-3 的後續，還沒用） | — | — |

@@ -213,8 +213,9 @@ export function archiveReports(state: GameState, opts: ArchiveOpts): number {
 /**
  * 整份換狀態時保留現在的封存（回退步數、重試最新一樓用 undo；回到快照用 rewind）。直接改 next（reports 與 logArchive）。
  * - next 裡已經在 current 封存了的報告拿掉（next 的報告因此仍是 current 的報告的開頭一段，位置對得上）。
- * - current 封存了、next 裡沒有、next 的封存也沒有的那幾筆，是 next 那一刻之後才發生的：undo 是撤銷了，拿掉；rewind 是被收回的經歷，標 retracted。
- * - 封存的用量合計照 current 的（只增不減）。
+ * - current 封存了、next 裡沒有、next 的封存也沒有的那幾筆，是 next 那一刻之後才發生的：undo 是撤銷了，拿掉；rewind 是被收回的經歷，標 retracted
+ *   （和沒封存的報告一樣：回退拿掉、回到快照標收回）。
+ * - 封存的用量合計：next 原本的，加上搬進來的那幾筆（從 next 的報告拿掉的、標收回留下的）的 usage。所以 logUsage(next).total 和換之前一樣（不變式 2053）。
  */
 export function carryArchive(current: Pick<GameState, 'logArchive'>, next: GameState, mode: 'undo' | 'rewind'): void {
   const cur = logArchiveOf(current)
@@ -223,16 +224,26 @@ export function carryArchive(current: Pick<GameState, 'logArchive'>, next: GameS
   const inNext = new Set(next.reports.map((r) => r.id))
   const archived = new Set(cur.entries.map((e) => e.id))
   const entries: LogArchiveEntry[] = []
+  let usage = was.usage
   for (const e of cur.entries) {
-    if (wasIds.has(e.id) || inNext.has(e.id)) entries.push(e)
-    else if (mode === 'rewind') entries.push({ ...e, retracted: true })
+    const kept = wasIds.has(e.id) ? e : inNext.has(e.id) ? e : mode === 'rewind' ? { ...e, retracted: true as const } : null
+    if (!kept) continue
+    entries.push(kept)
+    if (!wasIds.has(e.id) && kept.usage) usage = addTokens(usage, kept.usage)
   }
   if (next.reports.some((r) => archived.has(r.id))) next.reports = next.reports.filter((r) => !archived.has(r.id))
-  next.logArchive = { entries, usage: cur.usage }
+  next.logArchive = { entries, usage }
+}
+
+/** logUsage 的結果：日誌裡（還是完整的報告）的、封存的、兩個加起來。 */
+export interface LogUsage {
+  reports: TokenTally
+  archived: TokenTally
+  total: TokenTally
 }
 
 /** 本局的 token 合計（存檔裡記得到的：日誌的每一則與封存）。total 不會因為封存變少（不變式 2052）。 */
-export function logUsage(state: Pick<GameState, 'reports' | 'logArchive'>): { reports: TokenTally; archived: TokenTally; total: TokenTally } {
+export function logUsage(state: Pick<GameState, 'reports' | 'logArchive'>): LogUsage {
   let reports = zeroTokens()
   for (const r of state.reports) if (r.narration?.usage) reports = addTokens(reports, r.narration.usage)
   const archived = logArchiveOf(state).usage

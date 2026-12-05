@@ -9,14 +9,14 @@
 //   不擋玩家；寫好了由 Game 把正文寫回那一份報告（ChainEnv.textEnd）。不會問 AI 的（AI 關著、寫正文關掉、沒有服務商、這一份不寫）照舊在套用之前跑完退路，
 //   所以 AI 全關時套用的草稿和以前逐位元組相同。
 
-import type { ClampNote, GameState, Report, ReportDraft } from '../../core/types'
+import type { ClampNote, GameState, Report, ReportDraft, TokenTally } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import { commitTurn } from '../../core/action/turn'
 import { clone } from '../../core/util/clone'
 import type { AiErrorKind } from './provider'
 import type { AiSettings } from './settings'
 import type { AttemptLog, TaskEnv, TaskRegistry, TaskStreamEvent } from './tasks'
-import { runTask } from './tasks'
+import { runTask, usageOfAttempts } from './tasks'
 import type { ComposeEnv } from './compose'
 
 export interface StepTemplate {
@@ -166,11 +166,14 @@ export interface ChainEnv {
  */
 export type TextPhaseStatus = 'none' | 'writing' | 'done' | 'failed' | 'cancelled'
 
-/** 寫正文那一段的結果（ChainEnv.textEnd）。thinking 是這一段每一步的思考接起來的（沒有就沒有這個鍵）。 */
+/**
+ * 寫正文那一段的結果（ChainEnv.textEnd）。thinking 是這一段每一步的思考接起來的（沒有就沒有這個鍵）。
+ * usage 是這一段每一步每一次嘗試用掉的 token 加起來（沒有就沒有這個鍵；Game 寫進報告的 narration.usage，dev/adr/0034 第四節）。
+ */
 export type TextPhaseEnd =
-  | { status: 'done'; text?: string; uncovered: number[]; /** 沒過格式檢查（EP (c)；NarrateOutput.unchecked） */ unchecked?: string[]; thinking?: string }
-  | { status: 'failed'; error?: { kind: AiErrorKind | 'code'; message: string; details: string[] }; thinking?: string }
-  | { status: 'cancelled'; thinking?: string }
+  | { status: 'done'; text?: string; uncovered: number[]; /** 沒過格式檢查（EP (c)；NarrateOutput.unchecked） */ unchecked?: string[]; thinking?: string; usage?: TokenTally }
+  | { status: 'failed'; error?: { kind: AiErrorKind | 'code'; message: string; details: string[] }; thinking?: string; usage?: TokenTally }
+  | { status: 'cancelled'; thinking?: string; usage?: TokenTally }
 
 /**
  * 一條鏈的狀態。paused：有一步失敗（或程式出錯），鏈停下來等玩家重試、重擲或改用規則；狀態還沒有被改。
@@ -505,6 +508,9 @@ export class ChainRun {
     // 套用之前每一步的思考（判定、算回報、進不進場景……）跟著報告存（ReportNarration.thinking.judge）；沒有思考就沒有這個鍵
     const judge = this.thinkingOf((s) => !this.tail.has(s.id))
     if (judge !== undefined) draft.narration = { ...draft.narration, thinking: { ...draft.narration?.thinking, judge } }
+    // 套用之前跑完的每一步用掉的 token 跟著報告存（dev/adr/0034 第四節）：寫正文挪到後面的，那一段寫完再由 Game 加上去
+    const spent = this.usageOf((s) => !this.deferred || !this.tail.has(s.id))
+    if (spent) draft.narration = { ...draft.narration, usage: spent }
     draft.changes.push({ op: 'chain', slot: { id: this.id, floor, detail: this.detail() } })
     try {
       this.reports = this.env.commit ? this.env.commit(draft) : commitTurn(this.env.k, this.ctx.state, draft)
@@ -535,6 +541,11 @@ export class ChainRun {
   /** 寫正文那一段到目前為止的思考（串流中即時；thinkingOf 的接法）。沒有是 undefined。 */
   textThinking(): string | undefined {
     return this.thinkingOf((s) => this.tail.has(s.id))
+  }
+
+  /** 這幾步每一次嘗試用掉的 token 加起來（usageOfAttempts）；都沒有是 null。 */
+  private usageOf(pick: (s: StepRecord) => boolean): TokenTally | null {
+    return usageOfAttempts(this.steps.filter(pick).flatMap((s) => s.attempts ?? []))
   }
 
   /** 這幾步的思考接起來：只有一步有就是它的原文，好幾步有就每一段前面標【步驟的名字】。都沒有是 undefined。 */
@@ -581,7 +592,8 @@ export class ChainRun {
         end = this.textOutcome(ac.signal.aborted)
       } catch (e) {
         const thinking = this.thinkingOf((s) => this.tail.has(s.id))
-        end = { status: 'failed', error: { kind: 'code', message: (e as Error)?.message ?? String(e), details: [] }, ...(thinking !== undefined ? { thinking } : {}) }
+        const usage = this.usageOf((s) => this.tail.has(s.id))
+        end = { status: 'failed', error: { kind: 'code', message: (e as Error)?.message ?? String(e), details: [] }, ...(thinking !== undefined ? { thinking } : {}), ...(usage ? { usage } : {}) }
       }
       // 換了新的一輪（重寫）或打開重來了：這一輪的結果不算
       if (!current() || phase !== this.textPhase) return
@@ -596,7 +608,8 @@ export class ChainRun {
   private textOutcome(aborted: boolean): TextPhaseEnd {
     const tail = this.steps.filter((s) => this.tail.has(s.id))
     const thinking = this.thinkingOf((s) => this.tail.has(s.id))
-    const th = thinking !== undefined ? { thinking } : {}
+    const usage = this.usageOf((s) => this.tail.has(s.id))
+    const th = { ...(thinking !== undefined ? { thinking } : {}), ...(usage ? { usage } : {}) }
     if (aborted) return { status: 'cancelled', ...th }
     const failed = tail.find((s) => s.status === 'failed')
     if (failed || tail.some((s) => !SETTLED.has(s.status))) return { status: 'failed', ...(failed?.error ? { error: clone(failed.error) } : {}), ...th }

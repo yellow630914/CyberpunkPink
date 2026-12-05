@@ -107,6 +107,11 @@ export interface FormDef {
    * 結尾的 `**` 是那一段之下全部（含它自己）、`{ref}` 換成這一格的 ref。例：npc_news 是 `['actors.{ref}.ext.npc_news.**']`。
    */
   numbers?: boolean | readonly string[]
+  /**
+   * 填的 apply 另外可以回的變更種類（M7-log-memory；dev/adr/0034 第五節）：只能是這個功能自己的變更（op 以「功能 id.」開頭，例：npcs 的 `npcs.memory.summary`），
+   * 用在 FORM_CHANGE_OPS 寫不了的那一格（`ext` 整份換掉太大、而且會蓋掉同時的別的改動）。數字的比對照舊（numbers）。沒寫就只有 FORM_CHANGE_OPS
+   */
+  ops?: readonly string[]
 }
 
 /** 窄版放行的一個樣式合不合格：以點分段，每段是英數、底線、連字號，或 `*`、`{ref}`；`**` 只能在結尾；不能只有 `**`。 */
@@ -291,6 +296,12 @@ export class FormRegistry {
         throw new Error(`填表 ${def.id}：numbers 要是布林，或路徑樣式的清單（以點分段；* 一段、結尾 ** 那一段之下全部、{ref} 換成這一格）`)
       }
     }
+    if (def.ops !== undefined) {
+      const ops = def.ops as unknown
+      if (!Array.isArray(ops) || !ops.every((op) => typeof op === 'string' && op.startsWith(`${def.owner}.`) && op.length > def.owner.length + 1)) {
+        throw new Error(`填表 ${def.id}：ops 只能是這個功能自己的變更（op 以「${def.owner}.」開頭）`)
+      }
+    }
     this.defs.set(def.id, def)
     this.probe.emit('core/action/forms', 'registry.register', { registry: 'forms', id: def.id, owner: def.owner })
   }
@@ -317,13 +328,14 @@ export class FormRegistry {
   }
 }
 
-/** 一份填的 apply 回傳的變更有沒有不該有的：不是陣列、不是變更、種類不在 FORM_CHANGE_OPS 裡。沒問題是空陣列。 */
-export function formChangeProblems(changes: unknown): string[] {
+/** 一份填的 apply 回傳的變更有沒有不該有的：不是陣列、不是變更、種類不在 FORM_CHANGE_OPS（加上表自己宣告的 ops）裡。沒問題是空陣列。 */
+export function formChangeProblems(changes: unknown, ops: readonly string[] = []): string[] {
   if (!Array.isArray(changes)) return ['apply 要回傳一串變更']
+  const allowed = [...FORM_CHANGE_OPS, ...ops]
   const bad: string[] = []
   changes.forEach((c, i) => {
     if (!isRecord(c) || typeof c.op !== 'string') bad.push(`changes[${i}]：不是一筆變更`)
-    else if (!FORM_CHANGE_OPS.includes(c.op)) bad.push(`changes[${i}]：${c.op} 不是填表可以做的變更（只有 ${FORM_CHANGE_OPS.join('、')}）`)
+    else if (!allowed.includes(c.op)) bad.push(`changes[${i}]：${c.op} 不是填表可以做的變更（只有 ${allowed.join('、')}）`)
   })
   return bad
 }

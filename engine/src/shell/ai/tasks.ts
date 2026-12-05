@@ -2,7 +2,7 @@
 // runTask 是所有任務共用的管線：排隊（同時最多 3 個）→ 送出 → 逾時與取消 → 解析 → 驗證與夾值 →
 // 失敗時照分類自動重試（把上一次的錯誤放進 <previous_error>；連線類的錯誤換備用模型，見 runTask）→ 都失敗就等玩家或走退路。
 
-import type { ClampNote } from '../../core/types'
+import type { ClampNote, TokenTally } from '../../core/types'
 import type { Probe } from '../../core/state/probe'
 import type { AiErrorKind, AiRequest, Limiter, Provider, TokenUsage } from './provider'
 import { AiError } from './provider'
@@ -154,6 +154,22 @@ export interface AttemptLog {
   /** 原始的回應 */
   raw: string
   error?: { kind: AiErrorKind; message: string; details: string[] }
+}
+
+/**
+ * 幾次嘗試的 token 用量加起來（每一次嘗試都算：失敗、重試、備用的也是真的用掉了；M7-log-memory，dev/adr/0034 第四節）。
+ * 寫進報告的 narration.usage 用；沒有任何用量是 null。
+ */
+export function usageOfAttempts(attempts: readonly Pick<AttemptLog, 'usage'>[] | undefined): TokenTally | null {
+  const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0)
+  const t: TokenTally = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+  for (const a of attempts ?? []) {
+    t.input += n(a.usage?.input)
+    t.output += n(a.usage?.output)
+    t.cacheRead += n(a.usage?.cacheRead)
+    t.cacheWrite += n(a.usage?.cacheWrite)
+  }
+  return t.input + t.output + t.cacheRead + t.cacheWrite > 0 ? t : null
 }
 
 export interface TaskOutcome<O = unknown> {

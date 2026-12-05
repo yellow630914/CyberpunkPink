@@ -1,7 +1,7 @@
 // L7 外殼：一局遊戲的門面。ui 的 store 包住的就是這個：呼叫它的動作、拿回報告、把狀態交給畫面。
 // 這裡不寫規則，只把核心、功能、AI 任務鏈、存檔與回退接在一起。
 
-import type { BattleInput, BattleSide, BattleState, Change, GameState, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, SegmentId, SnapshotSlot, Weekday } from '../core/types'
+import type { BattleInput, BattleSide, BattleState, Change, GameState, Launch, LogArchive, Origin, Report, ReportDraft, ReportRewind, ReportText, SegmentId, SnapshotSlot, TokenTally, Weekday } from '../core/types'
 import type { Feature, Kernel } from '../core/kernel'
 import { contentWarnings } from '../core/kernel'
 import type { ContentPack } from '../core/content/registry'
@@ -15,6 +15,8 @@ import type { GuideLog, GuideMark } from '../core/state/guides'
 import { GUIDE_ACTION, guideCarryChanges, guideLog, guideWouldChange, withGuide } from '../core/state/guides'
 import type { PendingItem } from '../core/state/pending'
 import { pendingList } from '../core/state/pending'
+import type { LogUsage } from '../core/state/archive'
+import { LOG_KEEP_DEFAULT, archiveReports, carryArchive, logArchiveOf, logKeepAnswers, logKeepOf, logUsage } from '../core/state/archive'
 import type { ActionInput } from '../core/action/kinds'
 import { battleSetupWithOrigin } from '../core/action/coreActivities'
 import { commitTurnIn } from '../core/action/turn'
@@ -77,7 +79,7 @@ import { Limiter } from './ai/provider'
 import type { AiSettings } from './ai/settings'
 import { ProviderHub, formOn, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
 import type { TaskEnv, TaskStreamEvent } from './ai/tasks'
-import { IDLE_TIMEOUT_MS, TaskRegistry, runTask } from './ai/tasks'
+import { IDLE_TIMEOUT_MS, TaskRegistry, runTask, usageOfAttempts } from './ai/tasks'
 import { GamePrompts, RECENT_FLOORS, RECENT_RUNS_MAX } from './ai/promptRuntime'
 import { registerBuiltinVars } from './ai/vars'
 import type { SaveMeta } from './save'
@@ -349,6 +351,8 @@ interface TextPatch {
   /** 沒過格式檢查（EP (c)） */
   unchecked?: string[]
   thinking?: string
+  /** 這一段用掉的 token（寫進 narration.usage，往上加；dev/adr/0034 第四節） */
+  usage?: TokenTally
   run?: ChainRun
   /** 從報告重寫：開始時那一份的正文（回來時被換過就不寫） */
   expect?: string
@@ -396,6 +400,10 @@ export class Game {
   private liveListeners: Array<() => void> = []
   /** 寫好的正文，判定中先留著（判定結束、notify 時寫回） */
   private textHeld: TextPatch[] = []
+  /** 正在續寫、重寫（moreText 等 AI 中）的報告：這段期間不封存 */
+  private moreBusy = new Set<string>()
+  /** 完整保留最近幾則日誌（ES；GAME_DESIGN 第 9 節「日誌的封存」）：玩家的設定，跟著瀏覽器、不進存檔（setLogKeep） */
+  private _logKeep = LOG_KEEP_DEFAULT
   /** 判定卡上每一種成功程度大概會怎樣（同一顆骰子算一次；換一條鏈清掉） */
   private outcomeCache = new Map<string, DegreeOutcome[]>()
   private listeners: Listener[] = []
@@ -593,6 +601,8 @@ export class Game {
    * 背景寫回去的那份 text.fill 報告自己只通知畫面（notifyListeners），不再進這裡。
    */
   private notify(reports: Report[]): void {
+    // 日誌的封存（ES）：步數做完、畫面還沒畫之前整理一次（可以封存的不到 ARCHIVE_BATCH 則就不動）
+    this.archiveLog()
     this.notifyListeners(reports)
     this.flushGuides()
     for (const r of reports) if (r.texts?.length && !r.retracted) this.textFiller.request(r.texts, 'report')
@@ -1016,7 +1026,7 @@ export class Game {
       // 更早的那幾條在這之後才寫好的正文跟著現在的走（carryText）
       this.dropFills()
       run.reopen()
-      replaceInPlace(this.state, this.carryText(this.carryGuides(clone(before))))
+      replaceInPlace(this.state, this.carryText(this.carryGuides(this.carryLog(clone(before), 'undo'))))
       this.pruneLive()
       this.last!.seqAfter = null
       this.notify([])
@@ -1219,8 +1229,16 @@ export class Game {
       ...(dir.text ? { direction: dir.text } : {}),
       ...(o.mode === 'continue' ? { written: old! } : {}),
     }
-    const out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain: 'more_text', step: o.mode, ...(adult ? { adult: true } : {}) }, { softFail: true })
+    // 等 AI 的這段期間，這一份不封存（Game.archiveLog 的保護）
+    this.moreBusy.add(reportId)
+    let out: Awaited<ReturnType<typeof runTask>>
+    try {
+      out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain: 'more_text', step: o.mode, ...(adult ? { adult: true } : {}) }, { softFail: true })
+    } finally {
+      this.moreBusy.delete(reportId)
+    }
     const value = out.value as NarrateOutput | undefined
+    const usage = usageOfAttempts(out.attempts)
     if (out.status !== 'done' || !value?.text) {
       const problems = out.error ? (out.error.details.length > 0 ? out.error.details : [out.error.message]) : []
       return { status: 'failed', ...(problems.length > 0 ? { problems } : {}) }
@@ -1236,7 +1254,7 @@ export class Game {
     const draft: ReportDraft = {
       kind: 'system', action: TEXT_FILL_ACTION, location: clone(this.state.location), party: [], timeline: [],
       // 沒過格式檢查（EP (c)）：重寫照這一次的；續寫是前後兩段合起來的（前一段沒過的記號留著）
-      changes: [{ op: 'narration', report: reportId, text, ...(o.mode === 'rewrite' ? { uncovered: value.uncovered } : {}), ...(moreUnchecked(o.mode, now.narration?.unchecked, value.unchecked)) }],
+      changes: [{ op: 'narration', report: reportId, text, ...(o.mode === 'rewrite' ? { uncovered: value.uncovered } : {}), ...(moreUnchecked(o.mode, now.narration?.unchecked, value.unchecked)), ...(usage ? { usage } : {}) }],
       outcome: { result: 'filled', summary: o.mode === 'continue' ? '正文接著寫了一段。' : '正文照你的意思重寫了。' },
     }
     const state = this.state
@@ -1470,7 +1488,8 @@ export class Game {
       if (out.status === 'done' && value?.text) {
         e.view.status = 'done'
         e.view.text = value.text
-        this.queueText({ key, token, report: key, ...(report.chain ? { chain: report.chain } : {}), text: value.text, uncovered: value.uncovered, ...(value.unchecked?.length ? { unchecked: value.unchecked } : {}), ...(out.thinking !== undefined ? { thinking: out.thinking } : {}), expect })
+        const usage = usageOfAttempts(out.attempts)
+        this.queueText({ key, token, report: key, ...(report.chain ? { chain: report.chain } : {}), text: value.text, uncovered: value.uncovered, ...(value.unchecked?.length ? { unchecked: value.unchecked } : {}), ...(out.thinking !== undefined ? { thinking: out.thinking } : {}), ...(usage ? { usage } : {}), expect })
       } else {
         e.view.status = ac.signal.aborted ? 'cancelled' : 'failed'
         e.view.error = ac.signal.aborted ? '已經停掉了。' : (out.error?.message ?? '正文沒有寫成。')
@@ -1559,6 +1578,7 @@ export class Game {
       this.queueText({
         key, token: e.token, report: key, chain: run.id, run,
         ...(end.text !== undefined ? { text: end.text, uncovered: end.uncovered, ...(end.unchecked?.length ? { unchecked: end.unchecked } : {}) } : {}), ...(end.thinking !== undefined ? { thinking: end.thinking } : {}),
+        ...(end.usage ? { usage: end.usage } : {}),
       })
     } else {
       e.view.status = end.status
@@ -1630,12 +1650,13 @@ export class Game {
       return void this.emitLive()
     }
     const changes: Change[] = []
-    if (p.text !== undefined || p.thinking !== undefined) {
+    if (p.text !== undefined || p.thinking !== undefined || p.usage) {
       changes.push({
         op: 'narration', report: p.report,
         ...(p.text !== undefined ? { text: p.text } : {}), ...(p.text !== undefined && p.uncovered?.length ? { uncovered: [...p.uncovered] } : {}),
         ...(p.text !== undefined && p.unchecked?.length ? { unchecked: [...p.unchecked] } : {}),
         ...(p.thinking !== undefined ? { thinking: { text: p.thinking } } : {}),
+        ...(p.usage ? { usage: clone(p.usage) } : {}),
       })
     }
     if (p.run) {
@@ -2207,6 +2228,8 @@ export class Game {
     const r = unpackSave(raw)
     if (!r.ok) return r.error
     const next = r.file.state
+    // 日誌的封存跟著現在的走（dev/adr/0034 第三節）：快照裡已經封存的報告先拿掉，位置才對得上；快照之後才封存的標成被收回
+    carryArchive(current, next, 'rewind')
     const kept = next.reports.length
     if (kept > current.reports.length || next.reports.some((x, i) => current.reports[i]!.id !== x.id)) return '這份快照不是這一局更早的狀態，不能用來撤退。'
     try {
@@ -2257,7 +2280,7 @@ export class Game {
     this.dropFills()
     this.last = null
     // 正文不是回退的一步（M7-live-text）：還在的報告在這之後才寫好的正文跟著現在的走；回退掉的那幾條還在寫的停掉
-    replaceInPlace(this.state, this.carryText(this.carryGuides(restored)))
+    replaceInPlace(this.state, this.carryText(this.carryGuides(this.carryLog(restored, 'undo'))))
     this.pruneLive()
     this.notify([])
     return true
@@ -2320,6 +2343,15 @@ export class Game {
     return next
   }
 
+  /**
+   * 整份換狀態（回退步數、重試最新一樓）時保留日誌的封存（carryArchive；dev/adr/0034 第三節）：封存不是回退的一步。
+   * 要在 carryText 之前（正文照位置對：next 裡已經封存的報告先拿掉）。回傳 next 本身。
+   */
+  private carryLog(next: GameState, mode: 'undo' | 'rewind'): GameState {
+    carryArchive(this.state, next, mode)
+    return next
+  }
+
   /** 整份換狀態（回退步數、重試最新一樓）時保留指南的紀錄：這兩種本來就是整份換掉、不留報告，指南跟著現在的走。回傳 next 本身。 */
   private carryGuides(next: GameState): GameState {
     const now = guideLog(this.state)
@@ -2329,6 +2361,77 @@ export class Game {
     for (const id of now.seen) log = withGuide(log, id, 'seen')
     next.guides = log
     return next
+  }
+
+  // ---- 日誌的封存（ES；M7-log-memory；dev/adr/0034；GAME_DESIGN 第 9 節「日誌的封存」） ----
+
+  /** 設定「完整保留最近幾則日誌」（50～5000，預設 200）。 */
+  get logKeep(): number {
+    return this._logKeep
+  }
+
+  /**
+   * 改「完整保留最近幾則日誌」（設定頁；跟著瀏覽器、不進存檔，和 AI 的設定一樣由介面存）。照 logKeepOf 夾在 50～5000（不是數字回預設 200），回傳夾過的值。
+   * 只改設定，不馬上整理：下一步做完（notify）時才照新的值整理；要馬上整理叫 archiveLog。
+   */
+  setLogKeep(n: unknown): number {
+    this._logKeep = logKeepOf(n)
+    return this._logKeep
+  }
+
+  /**
+   * 現在為什麼不整理日誌（null 是可以）：最新一條鏈還沒套用完（在跑、停在半路）、有進行中的戰鬥或等玩家三選一的戰敗、有進行中的活動（場景、副本、網內……）。
+   * 整理只在這些都沒有的時候做：活動與戰鬥會照位置讀自己的那幾則報告。
+   */
+  private archiveBlock(): string | null {
+    const st = this.last?.run.status
+    if (st !== undefined && st !== 'applied' && st !== 'cancelled') return 'chain'
+    if (this.state.battle || this.pendingDefeat) return 'battle'
+    if (this.k.activity.active(this.state).length > 0) return 'activity'
+    return null
+  }
+
+  /** 外殼另外不封存的報告：還在寫的正文、先留著的正文、續寫中、背景還沒寫完的格子、還沒結束的插圖、最近幾條任務鏈的報告。 */
+  private archiveProtect(): Set<string> {
+    const ids = new Set<string>()
+    for (const e of this.live.values()) ids.add(e.view.report)
+    for (const p of this.textHeld) ids.add(p.report)
+    for (const id of this.moreBusy) ids.add(id)
+    for (const ref of [...this.textFiller.refs(), ...this.formFiller.refs()]) ids.add(ref)
+    for (const id of this.images.pendingReports()) ids.add(id)
+    for (const run of [...this.runs, ...(this.last ? [this.last.run] : [])]) for (const r of run.reports) ids.add(r.id)
+    return ids
+  }
+
+  /**
+   * 整理一次日誌（ES）：完整的報告超過 logKeep 則、而且可以封存的累積到 ARCHIVE_BATCH（50）則時，把它們整理成精簡的紀錄（state.logArchive），回傳封存了幾則。
+   * 不封存的見 core/state/archive.ts 的 archiveKeepIds（每一種 action 最新的、前文會讀的、進行中的戰鬥），加上功能用掛點 log.keep 說還要的、外殼的 archiveProtect。
+   * 不是一步：不提交報告、不推進流水號與亂數、不進回退步數；回退、重試最新一樓、回到快照時封存跟著現在的走（carryArchive）。
+   * Game 每一步做完（notify）自己叫；擋著（archiveBlock）或功能的掛點丟錯時什麼都不做（回 0，記一筆探針），有疑慮就留整則。
+   */
+  archiveLog(): number {
+    const why = this.archiveBlock()
+    if (why) return 0
+    try {
+      const protect = logKeepAnswers(this.k, this.state)
+      for (const id of this.archiveProtect()) protect.add(id)
+      const n = archiveReports(this.state, { keep: this._logKeep, protect })
+      if (n > 0) this.probe.emit('shell/game', 'log.archive', { archived: n, kept: this.state.reports.length, total: this.state.logArchive.entries.length })
+      return n
+    } catch (e) {
+      this.probe.emit('shell/game', 'log.archive_skip', { error: (e as Error)?.message ?? String(e) })
+      return 0
+    }
+  }
+
+  /** 封存的紀錄（舊到新）與它們的用量合計。唯讀：每次回新的一份。畫面的日誌在完整的報告前面接著顯示這些。 */
+  logArchive(): LogArchive {
+    return logArchiveOf(this.state)
+  }
+
+  /** 本局的 token 合計：日誌裡的、封存的、兩個加起來（存檔裡記得到的；完整的帳在用量統計）。唯讀。 */
+  logUsage(): LogUsage {
+    return logUsage(this.state)
   }
 
   /**
@@ -2389,7 +2492,7 @@ function moreUnchecked(mode: MoreTextMode, before: string[] | undefined, now: st
 }
 
 /**
- * 正文跟著現在的走（M7-live-text）：next 的前 upto 份報告和 current 同一個位置、同一個 id、同一條鏈的，current 的正文、漏寫的行、思考蓋過去。
+ * 正文跟著現在的走（M7-live-text）：next 的前 upto 份報告和 current 同一個位置、同一個 id、同一條鏈的，current 的正文、漏寫的行、思考、用掉的 token 蓋過去。
  * 用在整份換狀態（回退步數、重試最新一樓、回到快照）：正文在套用之後才寫好，不是回退的一步。直接改 next。
  */
 function carryNarration(current: GameState, next: GameState, upto: number): void {
@@ -2397,10 +2500,12 @@ function carryNarration(current: GameState, next: GameState, upto: number): void
     const a = current.reports[i]!, b = next.reports[i]!
     if (a.id !== b.id || a.chain !== b.chain || !a.narration) continue
     const t = a.narration
-    if (t.text === undefined && t.thinking === undefined) continue
+    if (t.text === undefined && t.thinking === undefined && t.usage === undefined) continue
     b.narration = {
       ...b.narration, ...(t.text !== undefined ? { text: t.text } : {}), ...(t.uncovered ? { uncovered: [...t.uncovered] } : {}),
       ...(t.thinking !== undefined ? { thinking: clone(t.thinking) } : {}),
+      // 用掉的 token 跟著正文（dev/adr/0034 第四節）：之後才寫的、續寫的那幾次也算這一則的
+      ...(t.usage !== undefined ? { usage: clone(t.usage) } : {}),
     }
     // 沒過格式檢查的記號跟著正文（EP (c)）
     if (t.text !== undefined) {

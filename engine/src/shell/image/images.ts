@@ -4,6 +4,7 @@
 
 import type { Kernel } from '../../core/kernel'
 import type { Probe } from '../../core/state/probe'
+import { logArchiveOf } from '../../core/state/archive'
 import type { GameState, ImageSubjectRef, Report } from '../../core/types'
 import type { AiSettings } from '../ai/settings'
 import type { TaskDef, TaskEnv, TaskRegistry } from '../ai/tasks'
@@ -216,10 +217,18 @@ export class GameImages {
     return portraitKey(runOf(this.host.state), subject)
   }
 
-  /** 一則紀錄插在第 n 段之後的那一張的鍵（報告不在是 null）。 */
+  /**
+   * 一則紀錄插在第 n 段之後的那一張的鍵（報告不在是 null）。封存了的那一則照封存的紀錄算（時間、action、玩家的那一句、任務鏈都照抄，
+   * 所以鍵和封存之前一樣，插圖照樣找得到；M7-log-memory，dev/adr/0034 第二節）。
+   */
   sceneKey(reportId: string, n: number): string | null {
-    const r = findReport(this.host.state, reportId)
+    const r = findReport(this.host.state, reportId) ?? logArchiveOf(this.host.state).entries.find((e) => e.id === reportId)
     return r ? sceneKey(runOf(this.host.state), r.id, reportStamp(r), n) : null
+  }
+
+  /** 還沒結束的插圖工作對著的報告 id（Game 整理日誌時這幾份先不封存）。 */
+  pendingReports(): string[] {
+    return this.queue.views().filter((j) => !FINISHED_STATUSES.has(j.status) && typeof j.report === 'string').map((j) => j.report!)
   }
 
   // ---- 加工作 ----

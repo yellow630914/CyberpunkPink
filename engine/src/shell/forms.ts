@@ -36,7 +36,7 @@ export const FORM_KIND: FillKind<FormDef> = {
   alive: (host, def, ref) => def.input(host.state, { ref }) !== null,
   value: (_def, out) => (out && typeof out === 'object' ? out as FormOut : null),
   apply: (state, def, ref, value) => def.apply!(state, ref, value as FormOut),
-  problems: formChangeProblems,
+  problems: (changes, d) => formChangeProblems(changes, d.ops ?? []),
   numbers: (d) => (Array.isArray(d.numbers) ? d.numbers : d.numbers === true),
 }
 

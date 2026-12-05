@@ -12,7 +12,7 @@
 // - 回退、讀檔、開新局、關掉 AI 時還在跑的被取消、排著的與留著的丟掉（drop）。
 // 探針的事件與欄位照以前的文字槽：<prefix>.skip、<prefix>.drop、<prefix>.reject、<prefix>.fill，資料是 { <key>: id, ref, reason, ... }。
 
-import type { GameState, Report, ReportDraft } from '../core/types'
+import type { GameState, Report, ReportDraft, TokenTally } from '../core/types'
 import type { Kernel } from '../core/kernel'
 import { numericDiff } from '../core/action/texts'
 import { numbersAllow } from '../core/action/forms'
@@ -20,7 +20,7 @@ import { commitAtomic, guardHooks } from '../core/state/commit'
 import { clone } from '../core/util/clone'
 import type { AiSettings, ProviderHub } from './ai/settings'
 import type { TaskEnv, TaskRegistry, TaskStreamEvent } from './ai/tasks'
-import { runTask } from './ai/tasks'
+import { runTask, usageOfAttempts } from './ai/tasks'
 
 /** Game 交給背景執行器的東西。 */
 export interface FillHost {
@@ -77,8 +77,8 @@ export interface FillKind<D extends { id: string }> {
   value(d: D, out: unknown): unknown
   /** 把值寫回去的變更（功能的純函式） */
   apply(state: GameState, d: D, ref: string, value: unknown): unknown
-  /** 變更的種類檢查（只收 ext、actor.ext、narration） */
-  problems(changes: unknown): string[]
+  /** 變更的種類檢查（只收 ext、actor.ext、narration；填表另收那一張表自己宣告的 ops，FormDef.ops） */
+  problems(changes: unknown, d: D): string[]
   /** 這一種可以動數字：true 哪裡都可以、路徑樣式的清單只有比對得上的地方可以（numbersAllow）、false 都不行（沒有宣告就是不行） */
   numbers(d: D): boolean | readonly string[]
   /**
@@ -100,6 +100,8 @@ interface Held<D> {
   value: unknown
   epoch: number
   thinking?: string
+  /** 這一格的任務用掉的 token（每一次嘗試加起來；寫回去時跟著報告存，dev/adr/0034 第四節） */
+  usage?: TokenTally
   track?: FillTrack
 }
 
@@ -130,6 +132,11 @@ export class Filler<D extends { id: string }> {
   /** 還在跑的任務數（測試與畫面看）。 */
   get pending(): number {
     return this.jobs.size
+  }
+
+  /** 還沒寫完的格子的 ref（在跑的、排著的、先留著的）：Game 整理日誌時這幾份報告先不封存（dev/adr/0034 第二節）。 */
+  refs(): string[] {
+    return [...[...this.running].map((key) => key.slice(key.indexOf('\u0000') + 1)), ...[...this.queued.values()].map((t) => t.ref), ...this.held.map((h) => h.ref)]
   }
 
   /** 全部背景的任務都結束了（含排著的）。永遠不丟錯。 */
@@ -182,13 +189,13 @@ export class Filler<D extends { id: string }> {
         if (h.track) tell(() => h.track!.end({ status: 'cancelled' }))
         continue
       }
-      this.finish(h.def, h.ref, h.value, h.thinking, h.track)
+      this.finish(h.def, h.ref, h.value, h.thinking, h.track, h.usage)
     }
   }
 
   /** 寫回去，告訴追蹤的人結果。 */
-  private finish(def: D, ref: string, value: unknown, thinking: string | undefined, track: FillTrack | undefined): void {
-    const why = this.settle(def, ref, value, thinking)
+  private finish(def: D, ref: string, value: unknown, thinking: string | undefined, track: FillTrack | undefined, usage?: TokenTally): void {
+    const why = this.settle(def, ref, value, thinking, usage)
     if (!track) return
     const text = isText(value) ? value.text : undefined
     const th = thinking !== undefined ? { thinking } : {}
@@ -223,6 +230,7 @@ export class Filler<D extends { id: string }> {
         const out = await runTask(this.host.taskEnv, task, job.input, { settings, ...(job.adult ? { adult: true } : {}) }, { signal: ac.signal, softFail: true, ...(onStream ? { onStream } : {}) })
         const thinking = this.kind.live?.(def) ? out.thinking : undefined
         const th = thinking !== undefined ? { thinking } : {}
+        const usage = usageOfAttempts(out.attempts) ?? undefined
         if (epoch !== this.epoch) {
           if (track) tell(() => track!.end({ status: 'cancelled', ...th }))
           return void this.probe('drop', this.tag(def.id, ref, { reason: 'stale' satisfies FillSkip }))
@@ -232,8 +240,8 @@ export class Filler<D extends { id: string }> {
           if (track) tell(() => track!.end({ status: ac.signal.aborted ? 'cancelled' : 'failed', ...(out.error ? { error: out.error.message } : {}), ...th }))
           return void this.probe('skip', this.tag(def.id, ref, { reason: 'failed' satisfies FillSkip, status: out.status, ...(out.error ? { error: out.error.kind } : {}) }))
         }
-        if (this.host.busy()) this.held.push({ def, ref, value, epoch, ...th, ...(track ? { track } : {}) })
-        else this.finish(def, ref, value, thinking, track)
+        if (this.host.busy()) this.held.push({ def, ref, value, epoch, ...th, ...(usage ? { usage } : {}), ...(track ? { track } : {}) })
+        else this.finish(def, ref, value, thinking, track, usage)
       } catch (e) {
         if (track) tell(() => track!.end({ status: 'failed', error: (e as Error)?.message ?? String(e) }))
         this.probe('skip', this.tag(def.id, ref, { reason: 'failed' satisfies FillSkip, error: (e as Error)?.message ?? String(e) }))
@@ -263,8 +271,9 @@ export class Filler<D extends { id: string }> {
   /**
    * 回來了：問放行、問那一格還在不在、問 apply、驗變更、提交並檢查數字。任何一關不過就丟掉（記探針），不丟錯。
    * 回傳沒寫回去的原因（FillSkip）；寫回去了是 null。thinking 是追蹤的那一種的思考：併進 narration 變更的 thinking.text。
+   * usage 是這一格的任務用掉的 token：加在第一個 narration 變更上（散文槽：算在寫的那一份報告），沒有 narration 變更的（填表）記在寫回去的這一份報告自己身上。
    */
-  private settle(def: D, ref: string, value: unknown, thinking?: string): FillSkip | null {
+  private settle(def: D, ref: string, value: unknown, thinking?: string, usage?: TokenTally): FillSkip | null {
     const { k, state } = this.host
     const block = this.host.blockOf(`commit:${this.kind.action}`)
     if (block) return this.skip('drop', def, ref, 'blocked', { why: block })
@@ -275,16 +284,20 @@ export class Filler<D extends { id: string }> {
     } catch (e) {
       return this.skip('reject', def, ref, 'bad_apply', { error: (e as Error).message })
     }
-    const bad = this.kind.problems(changes)
+    const bad = this.kind.problems(changes, def)
     if (bad.length > 0) return this.skip('reject', def, ref, 'bad_ops', { problems: bad })
     // 沒有東西要寫（apply 回 []）：不提交空報告、不推進流水號
     if ((changes as unknown[]).length === 0) return this.skip('drop', def, ref, 'empty')
     // 思考跟著正文存（M7-live-text）：只加在 narration 變更上
-    const withThinking = thinking ? (changes as Array<Record<string, unknown>>).map((c) => (c.op === 'narration' ? { ...c, thinking: { text: thinking } } : c)) : changes
+    let withThinking = thinking ? (changes as Array<Record<string, unknown>>).map((c) => (c.op === 'narration' ? { ...c, thinking: { text: thinking } } : c)) : changes
+    // 用掉的 token（dev/adr/0034 第四節）：第一個 narration 變更往上加；沒有的話記在這一份自己的 narration
+    const narrated = usage ? (withThinking as Array<Record<string, unknown>>).findIndex((c) => c.op === 'narration') : -1
+    if (usage && narrated >= 0) withThinking = (withThinking as Array<Record<string, unknown>>).map((c, i) => (i === narrated ? { ...c, usage: clone(usage) } : c))
     const draft: ReportDraft = {
       kind: 'system', action: this.kind.action, location: clone(state.location), party: [], timeline: [],
       changes: clone(withThinking as ReportDraft['changes']),
       outcome: { result: 'filled', summary: `${this.kind.prefix === 'text' ? '文字換成新寫的' : '照表補上了'}（${def.id}）。` },
+      ...(usage && narrated < 0 ? { narration: { usage: clone(usage) } } : {}),
     }
     const kept = state.reports.length, seqBefore = state.seq.report
     const numbers = this.kind.numbers(def)

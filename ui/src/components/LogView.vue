@@ -6,7 +6,6 @@ import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { LOG_PAGE, anchorShift, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
 import type { Band, LogOrder } from '../lib/logWindow'
-import type { TextInfo } from '@engine/src/shell/game'
 import { groupAfter } from '../lib/imageView'
 import { liveParagraphs } from '../lib/engineView'
 import IllustrateBar from './image/IllustrateBar.vue'
@@ -137,6 +136,7 @@ watch(order, async () => { await nextTick(); revealLatest() })
  * 與 off（AI 或寫正文關著）在系統行標「不寫正文」「沒有正文」，原因（why）放進說明；merged 標「併進上一樓」；none（系統紀錄）什麼都不標。
  * 寫作中、沒寫成的重寫在 LogLiveText；沒過格式檢查（narration.unchecked）在 UncheckedNote。
  */
+type TextInfo = NonNullable<ReturnType<typeof eng.textInfo>>
 const infoOf = (e: LogEntry | EngineLogEntry): TextInfo | null => ('kind' in e && !('retracted' in e && e.retracted) ? eng.textInfo(String(e.id)) : null)
 const canIllustrate = (e: LogEntry | EngineLogEntry): boolean => !!props.illustrate && infoOf(e)?.status === 'written'
 /** 系統行上的標記：[字, 說明, 種類]；說明是引擎的 why 與鏈名 */

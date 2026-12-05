@@ -408,6 +408,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：第 5 步後半（IMP-5-lore-prose，文件代理）：`tools/import/lore/prose.json` 224 條散文（人物 85、文化 29、街頭 16、企業 12、合併新寫 40 含勢力關係與市警、鎮溺隊、流竄 AI 公開 42），81 條帶 `reveal`；不加 adult、topics、警語，只拿掉表格、規則、數字、語言、鉤子與秘密；市警與鎮溺隊的補段全文與 K1～K11 見工單 [IMP-5-lore-prose](IMP-5-lore-prose.md)。下一步 cpp-data 照 ref 填骨架、補 id。
 - 2026-12-05：IMP-7-dicts 完成（cpp-data；I1、I2 落地）：`build_dicts.py` 直接讀 ITEMS 表格 `id` 欄（1,710 個名字、1,700 個 id、分類列 19 略過），`dict/districts.json` 填入八個區 id（讀 DATA 12 節）與別名；`lore.py` 八個區條目照出骨架（骨架 143→151，J5 (a)，`ref` 不變）；工具測試 63 個全過。引擎 id 比對：items.json 與 constructs.json 的 23 個 id 全部對得上（5 同 id、18 為系列名＋級），世界資料 vehicles／mech_frames 一致；無新的待決。工單 [IMP-7-dicts](IMP-7-dicts.md)。
 - 2026-12-05：IMP-6-rules-kinds 完成（D10／I6 (a)：`attribute`、`skill` 24 筆挪進規則包；工單 [IMP-6-rules-kinds](IMP-6-rules-kinds.md)）。新發現 I7：規則包單獨載入還剩 27 條斷引用（faction、item、enemy），等使用者決定。
 - 2026-12-05：IMP-1-cli 完成（命令列的世界包檢查 `npm run check-pack`、空殼正式包 `engine/packs/base/pack.json`、不變式 2030～2037；[IMP-1-cli](IMP-1-cli.md)）。發現規則包引用 `skill`，見 D10。
@@ -438,6 +439,7 @@ tools/import/
 - I9（IMP-doc-ids 的發現）. FACTIONS 394 的 `old_port_corp` 改成 `oldport`、值 0，但 DATA 說 `district_mult` 是正數，0 不合；「舊港不加」也只對企業與市警成立。建議：架構師對 `district_mult` 能不能寫 0（或改成用 1 表示不加），轉換第 3 步之前定。（總指揮處理，不問使用者）
 - I10（IMP-doc-ids 的發現）. 介面程式的區 id 還是舊的（`ui/src/styles/tokens.css`、`ui/src/data/districts.ts` 用 `ave42`、`sakura`、`glass`、`rust`）；引擎 `maps.json` 的 `district_weight` 用 `sakura`，`origins.json` 出身 `oldport`、`pleasure` 對 QUESTS 的 `port`、`redlight`。處理：介面跟著改（另開小單，避開 `engine.ts`）；引擎資料照 I3 不重跑，第 3 步轉換時對齊。（總指揮處理，文件與實作同步）
 - I11（IMP-doc-ids 的小事，留給文件代理）：3.1 四列只寫「一分咲／三分咲／五分咲／滿開」沒寫系列（id 暫給 `cyb_hizakura_arm_*`）；CRAFTING 14 耳肌範例從二級換成 `part_ear_muscle_bloom`（ITEMS 沒有二級）。
+- K1～K11（IMP-5-lore-prose 的發現，2026-12-05）：全文（前因、選項、建議）在 [IMP-5-lore-prose](IMP-5-lore-prose.md) 第六節。摘要：K1 關係表拆進各人物、鉤子不放／K2 用語規定放共用文風區塊／K3 萌的行為另出一條／K4 藥條目改成感覺描述，接受／K5 內海總述＋各層／K6 一般人的一天附在生成 NPC 的任務上／K7 共用關鍵字先維持／K8 勢力關係拆三條、魔法少女拿掉「鎮溺隊」key／K9 傳聞依地方拆／K10 橋接區一條、各區談身體拆進區條目／K11 流竄 AI 一律 minSink 50。等使用者。
 - **使用者 2026-12-05：I1～I6 全照建議。**（I1 (a)、I2 (b)、I3 不動、I4 另開、I5 照暫定、I6 (a)）
 - **使用者 2026-12-05：J1、J3～J6 照建議**（J1 (a)、J3 (a)、J4 照這樣、J5 (a)、J6 (a)）。**J2 使用者 2026-12-05 選 (a)**：題材 id 先不寫，等有完整的題材 id 表再批次補；在那之前世界書條目照送。
 - 2026-12-05：派 IMP-doc-ids（文件代理；I1 區 id 統一、I2 ITEMS 加 id 欄）與 IMP-6-rules-kinds（cpp-data；I6 屬性與基本功搬進規則包）。第 3 步等這兩張回來。

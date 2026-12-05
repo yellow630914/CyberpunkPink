@@ -50,6 +50,9 @@ export interface LogArchiveEntry {
 /** state.logArchive：封存的紀錄（舊到新）與它們用掉的 token 的合計。 */
 export interface LogArchive {
   entries: LogArchiveEntry[]
-  /** 封存進來的每一則的 usage 加起來；只增不減（回退拿掉一則封存的紀錄時也不扣：token 已經用掉了） */
+  /**
+   * 封存進來的每一則的 usage 加起來。封存只是把用量從日誌搬到這裡，「日誌＋封存」的合計不變（logUsage）；
+   * 回退撤銷的那幾筆連同用量一起拿掉（和沒封存的報告一樣），回到快照收回的照舊算。完整的帳（失敗的請求、背景沒寫回去的）在瀏覽器的用量統計
+   */
   usage: TokenTally
 }
