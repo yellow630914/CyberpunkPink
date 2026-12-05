@@ -150,11 +150,13 @@ export function skillBlock(k: Kernel, state: GameState, levels: Record<SkillId, 
 
 // ---- 第 7 步：特質與缺陷 ----
 
-export function perkSummary(k: Kernel, state: GameState, picked: string[]): { left: number; perks: number; flaws: number } {
+/** 特質點：left 是剩幾點（超過是負的），over 是超出幾點（沒超過是 0；畫面的「超出 N」；M7-engine-followups-4 第 5 項）。 */
+export function perkSummary(k: Kernel, state: GameState, picked: string[]): { left: number; over: number; perks: number; flaws: number } {
   const found = picked.map((id) => k.content.get<PerkEntry>('perk', id)).filter((p): p is PerkEntry => p !== undefined)
   const perks = found.filter((p) => !p.flaw)
   const flaws = found.filter((p) => p.flaw)
-  return { left: state.rules.startPerkPoints + sum(flaws.map((p) => p.cost)) - sum(perks.map((p) => p.cost)), perks: perks.length, flaws: flaws.length }
+  const left = state.rules.startPerkPoints + sum(flaws.map((p) => p.cost)) - sum(perks.map((p) => p.cost))
+  return { left, over: Math.max(0, -left), perks: perks.length, flaws: flaws.length }
 }
 
 /**
@@ -283,7 +285,11 @@ export function creationBlocks(k: Kernel, state: GameState, draft: CreationDraft
     if (b) out.push(b)
   }
   addBlock(cyberStepBlock(k, state, draft))
-  add('perks', perkBlock(k, state, draft.perks))
+  const perks = perkBlock(k, state, draft.perks)
+  if (perks) {
+    const over = perkSummary(k, state, draft.perks).over
+    out.push({ step: 'perks', reason: perks, ...(over > 0 ? { over } : {}) })
+  }
   addBlock(abilitiesStepBlock(k, state, draft))
   addBlock(gearStepBlock(k, state, draft))
   return out

@@ -176,8 +176,10 @@ function spentBlock(spent: number | undefined, total: number, what: string): str
 /** 第 6 步（橋與義體）：各功能回答的原因，然後是點數超過；沒有功能回答點數時照舊看 cyberSpent。null 是沒問題。 */
 export function cyberStepBlock(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState, draft: CreationDraft): CreationBlock | null {
   const r = askStep(k, state, draft, 'cyber')
-  const reason = r.blocks[0] ?? (r.points !== undefined ? overBlock('義體', r.points, state.rules.startCyberPoints) : spentBlock(draft.cyberSpent, state.rules.startCyberPoints, '義體'))
-  return reason ? { step: 'cyber', reason } : null
+  const total = state.rules.startCyberPoints
+  const reason = r.blocks[0] ?? (r.points !== undefined ? overBlock('義體', r.points, total) : spentBlock(draft.cyberSpent, total, '義體'))
+  const over = Math.max(0, (r.points ?? draft.cyberSpent ?? 0) - total)
+  return reason ? { step: 'cyber', reason, ...(over > 0 ? { over } : {}) } : null
 }
 
 /** 第 8 步選的技能一共要的歷練點超出幾點（沒有功能給 asked 時照 points；沒超過是 0）。 */
@@ -203,7 +205,8 @@ export function gearStepBlock(k: Pick<Kernel, 'hooks' | 'content'>, state: GameS
   const r = askStep(k, state, draft, 'gear')
   const total = creationLimits(k, state).gearPoints
   const reason = r.blocks[0] ?? (r.points !== undefined ? overBlock('裝備', r.points, total) : spentBlock(draft.gearSpent, total, '裝備'))
-  return reason ? { step: 'gear', reason } : null
+  const over = Math.max(0, (r.points ?? draft.gearSpent ?? 0) - total)
+  return reason ? { step: 'gear', reason, ...(over > 0 ? { over } : {}) } : null
 }
 
 // ---- 錢 ----
@@ -235,6 +238,8 @@ export interface PointSummary {
   total: number
   /** 沒花完的換多少現金（還沒有選的東西、也沒寫花了幾點時是 0） */
   cash: number
+  /** 超出幾點（沒超過是 0；畫面的「超出 N」；M7-engine-followups-4 第 5 項） */
+  over: number
 }
 
 export interface CreationSummary {
@@ -268,8 +273,8 @@ export function creationSummary(k: Pick<Kernel, 'hooks' | 'content'>, state: Gam
   const xpTotal = state.rules.startXp
   const cap = c.capacity ?? {}
   return {
-    cyber: { spent: spent.cyber ?? 0, left: cyberTotal - (spent.cyber ?? 0), total: cyberTotal, cash: money.cyber },
-    gear: { spent: spent.gear ?? 0, left: limits.gearPoints - (spent.gear ?? 0), total: limits.gearPoints, cash: money.gear },
+    cyber: { spent: spent.cyber ?? 0, left: cyberTotal - (spent.cyber ?? 0), total: cyberTotal, cash: money.cyber, over: Math.max(0, (spent.cyber ?? 0) - cyberTotal) },
+    gear: { spent: spent.gear ?? 0, left: limits.gearPoints - (spent.gear ?? 0), total: limits.gearPoints, cash: money.gear, over: Math.max(0, (spent.gear ?? 0) - limits.gearPoints) },
     xp: { spent: xpSpent, left: xpTotal - xpSpent, total: xpTotal, asked: a.asked ?? xpSpent, over: xpOver(a, xpTotal) },
     money,
     sink: c.sink + g.sink,
