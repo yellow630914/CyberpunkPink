@@ -178,3 +178,11 @@ DEFEAT_EVENTS 64 件，進包 0，整件放著 64。對帳：文件 64、包 0�
 2. 工單第 2 項「字典」：只有 `dict/events.json`；NPC 生成字典等 BL10。
 3. 轉換器本身可以重複跑：`python3 -I tools/import/events.py`、`defeat.py`；每次補一個字典或規則，進包數會跟著上升。下一批的順序建議：BL2（加 `sink_range`，一次解 136 件）→ BL3（觸發點對照表）→ BL11（字典）→ BL6 → BL8。
 4. 單元測試（`tools/import/tests/test_events.py`）測了：文字工具、結構切分、效果小句、成人場景三種寫法、地點與條件、整批輸出過欄位表與引用、每一件文件上的事件不是在包裡就是在 partial、`ref-pending` 規則。
+
+## 總指揮審定 BL1～BL12（2026-12-05）
+
+第一輪轉換只進 10／679 件，主要卡在引擎缺口與設計書寫法。照「收束」：量大的引擎缺口補引擎，其餘改寫內容。
+- 補引擎（開 M7-engine-G，cpp-architect）：BL1 `stream_goal` 加 29 個事件名；BL2 條件 `sink_range {min,max}`；BL3 橋接區觸發點（`enter_bridge` 或確認沿用 `enter_block`）；BL10 `inherit` 的角色對換欄位（82 處）、`owed medium` 對 `mid` 的別名或文件改字由架構師定；BL7 事件戰鬥沒寫等級與人數的預設規則（照區與事件類型）。
+- 改內容（開 DOC-EV1，文件代理，逐列原文 → 改寫後）：BL3 EVENTS 4.1 地點種類對照表與非街頭事件補觸發點；BL6 代名詞與人情指明對象；BL8 必填欄位補值（素材類型、記憶內容、物品名對到 id）；BL9 檢定與成敗層級對齊；BL11 requires 白話改成字典寫得出的形式（或補字典）；BL12 權重加成寫清楚。
+- 等切片 C：BL4、BL5。
+- 轉換器要跟上的（NPC_SYSTEM 4.9 字典進 `gen`、BL11 字典）在上面兩張做完後由 IMP-26 做。
