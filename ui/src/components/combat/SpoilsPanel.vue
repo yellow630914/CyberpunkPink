@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
 import EventBody from '../EventBody.vue'
+import LogLiveText from '../LogLiveText.vue'
 import SceneGate from './SceneGate.vue'
 import { itemName, type Spoils } from '../../lib/afterBattleView'
 import { useAfterBattle } from '../../lib/useAfterBattle'
@@ -46,6 +47,9 @@ function dismissed(): void { if (after.holdReason.value === null) emit('leave') 
       <b class="h">戰報</b>
       <ul><li v-for="(l, i) in spoils.lines" :key="i" data-loot-line>{{ l }}</li></ul>
     </div>
+
+    <!-- 這一場結算那一份報告的正文（結束時整場寫一次）在背景寫：串流、游標、停止、重寫、思考（M7-live-text-ui-2） -->
+    <LogLiveText :report-id="spoils.report" show-text data-spoils-live />
 
     <div v-if="captive" class="sp-captive" data-captive>
       <b class="h">俘虜</b>

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { END_TURN } from '@engine/src'
 import Hint from '../Hint.vue'
+import LogLiveText from '../LogLiveText.vue'
 import ActionRing from './ActionRing.vue'
 import HoldButton from './HoldButton.vue'
 import LiveBar from '../live/LiveBar.vue'
@@ -37,7 +38,7 @@ const dm = ref<InstanceType<typeof Danmaku> | null>(null)
 const bt = useBattle({ from: () => props.from, fast: () => !!props.fast, enc: () => props.enc, fallback: !!props.fallback })
 bt.bindDanmaku((text, kind) => dm.value?.push(text, kind))
 const {
-  engine, hint, skillOpen, lines, proseOf, settling, mobile, layout, traceBump,
+  engine, hint, skillOpen, lines, proseOf, proseOn, settling, mobile, layout, traceBump,
   battle, options, isNet, view, net, mech, myTurn, over, cur, ring, place, cellOf,
   iconOf, reasonOf, ringItems, systemActions, skillList, gears, trace, admin, inCommission,
   selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, submit, fire, shiftTo, shiftMech, runAction, chanceOf,
@@ -97,7 +98,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
           <span v-else class="tag" :class="{ hot: n.taken && !n.used }" :data-node="n.id">{{ n.name }}・{{ n.used ? '用過了' : n.taken ? '拿下了' : '沒拿下' }}</span>
         </template>
         <LiveGo v-if="!isNet" />
-        <button type="button" class="btn sm" :disabled="liveOn" :title="liveOn ? '直播中不能重新開始' : undefined" data-restart @click="retry">重新開始</button>
+        <button type="button" class="btn sm" :disabled="liveOn" :class="{ 'is-unavailable': !!engine.judgeWhy }" :aria-disabled="engine.judgeWhy ? 'true' : undefined" :title="engine.judgeWhy ?? (liveOn ? '直播中不能重新開始' : undefined)" data-restart @click="retry">重新開始</button>
         <Hint v-if="isNet" title="內海戰鬥">和現實同一個版面：卡片上只有感載一條，遮蔽換成防火牆。攻擊花 RAM；同步檔位每回合換一次：越深檢定越高、受到的感載越重。餘韻在內海裡是加成。感載在內海不會自己消退（基礎是 0）：只有技能與甲板的散熱、休息點與腳本會把它降下來。追蹤度隨回合往上，過了刻度對方會增援，被定位就會被強制斷線。過載的人會閃斷：RAM 斷了，到狀態結束才回復。拔線（長按）讓這個人登出，在沉溺的區域要先過一次意志檢定，沒過就留在戰鬥裡；全隊都拔線就是撤退。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</Hint>
         <Hint v-else title="現實戰鬥">雙方各一排四格，面對面；格子底下是那一格的遮蔽。卡片上紅的是生命、粉的是感載，圓點是餘韻（疊滿之後再過載就倒下）。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。脫離與投降要長按。手機上敵人在上排、我方在下排，兩排的第 1 格都在左邊。</Hint>
         <LiveBar v-if="liveOn" class="bt-live" style="flex-basis: 100%" />
@@ -166,7 +167,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
         <p data-end-text>{{ battle.result?.text }}</p>
         <DirectionField v-if="!retreat" v-model="direction" :live="engine.scene.route() !== 'pure'" label="想怎麼寫這一場（選填）" hint="寫給 AI 的寫法指令：照它寫這一場的經過與文風。它不會改變戰鬥的結果與任何數字。" />
         <div class="bt-btns">
-          <button type="button" class="btn pri" :disabled="settling" data-settle @click="settle(direction)">{{ retreat ? '回去' : '結算' }}</button>
+          <button type="button" class="btn pri" :disabled="settling" :class="{ 'is-unavailable': !!engine.judgeWhy }" :aria-disabled="engine.judgeWhy ? 'true' : undefined" :title="engine.judgeWhy ?? undefined" data-settle @click="settle(direction)">{{ retreat ? '回去' : '結算' }}</button>
         </div>
         <div class="bt-hint" aria-live="polite">{{ hint }}</div>
       </section>
@@ -183,7 +184,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
             <div v-if="ring" class="bt-btns">
               <template v-for="a in systemActions" :key="a.id">
                 <HoldButton v-if="a.hold" :reason="!myTurn ? '現在不是你的回合。' : reasonOf(a)" :desc="a.desc" :data-action="a.id" @fire="fire(a)" @hint="(t) => (hint = t)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg>{{ a.name }}<small v-if="a.cost.ap">{{ a.cost.ap }}</small></HoldButton>
-                <button v-else type="button" class="btn" :class="{ pri: a.id === END_TURN, 'is-unavailable': !myTurn || !a.ok }" :aria-disabled="!myTurn || !a.ok || undefined" :data-action="a.id"
+                <button v-else type="button" class="btn" :class="{ pri: a.id === END_TURN, 'is-unavailable': !myTurn || !a.ok || !!engine.judgeWhy }" :aria-disabled="!myTurn || !a.ok || engine.judgeWhy ? 'true' : undefined" :title="engine.judgeWhy ?? undefined" :data-action="a.id"
                   @click="a.id === END_TURN ? (myTurn && (a.ok ? submit({ action: a.id }) : (hint = reasonOf(a) ?? ''))) : runAction(a)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg>{{ a.name }}<kbd v-if="a.id === END_TURN">Space</kbd></button>
               </template>
             </div>
@@ -208,7 +209,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
         </section>
         <section class="panel cut bt-logp">
           <p class="h">戰鬥紀錄</p>
-          <div class="bt-log" aria-live="polite" data-log><template v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i"><template v-if="l.prose"><p v-if="proseOf(l.prose)" class="bt-prose" data-round-prose>{{ proseOf(l.prose) }}</p></template><p v-else :class="l.c" :data-beat-icon="l.i"><svg v-if="l.i" class="bt-i bt-li" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[l.i]" /></svg>{{ l.t }}</p></template></div>
+          <div class="bt-log" aria-live="polite" data-log><template v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i"><template v-if="l.prose"><p v-if="proseOf(l.prose) && !engine.liveOf(l.prose)?.text" class="bt-prose" data-round-prose>{{ proseOf(l.prose) }}</p><LogLiveText v-if="proseOn" :report-id="l.prose" show-text class="bt-prose" data-round-live /></template><p v-else :class="l.c" :data-beat-icon="l.i"><svg v-if="l.i" class="bt-i bt-li" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[l.i]" /></svg>{{ l.t }}</p></template></div>
         </section>
       </div>
       <LiveLayer />

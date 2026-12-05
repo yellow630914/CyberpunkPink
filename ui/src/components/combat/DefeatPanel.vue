@@ -2,9 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
 import EventBody from '../EventBody.vue'
+import LogLiveText from '../LogLiveText.vue'
 import SceneGate from './SceneGate.vue'
 import DirectionField from '../scene/DirectionField.vue'
-import { DEFEAT_NAME, TIER_NAME, asking, choiceGroups, consequences, defeatStory } from '../../lib/afterBattleView'
+import { DEFEAT_NAME, TIER_NAME, asking, choiceGroups, consequences, defeatStory, defeatStoryId } from '../../lib/afterBattleView'
 import type { EngineLogEntry } from '../../lib/engineView'
 import { defeatNetRows } from '../../lib/netView'
 import { useEngine } from '../../stores/engine'
@@ -26,6 +27,9 @@ const evResult = ref<EngineLogEntry | null>(null)
 const v = computed(() => engine.defeatFlow.view())
 const groups = computed(() => (v.value ? choiceGroups(v.value) : null))
 const story = computed(() => defeatStory(engine.state.reports))
+/** 開頭敘事那一份報告的即時正文（M7-live-text-ui-2）：有字就換掉摘要，停止、重寫、思考在它底下 */
+const storyId = computed(() => defeatStoryId(engine.state.reports))
+const storyLive = computed(() => !!storyId.value && !!engine.liveOf(storyId.value)?.text)
 const cons = computed(() => (v.value ? consequences(v.value, engine.defeatFlow.commission()) : null))
 const place = computed(() => engine.placeName(engine.state.location))
 /** 內海的戰敗多顯示被定位、被扣線（引擎的 defeatView；現實是空的） */
@@ -64,7 +68,8 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
 
     <div class="da-main">
       <div class="da-left">
-        <p v-if="showStory" class="story" data-defeat-story>{{ story }}</p>
+        <p v-if="showStory && !storyLive" class="story" data-defeat-story>{{ story }}</p>
+        <LogLiveText v-if="storyId && v?.step !== 'playing'" :report-id="storyId" show-text class="story" data-defeat-live />
 
         <section v-if="asking(v)" class="da-ask" data-defeat-ask>
           <b class="h">要看戰敗事件嗎？</b>

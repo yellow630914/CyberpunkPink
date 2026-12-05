@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import LogLiveText from '../LogLiveText.vue'
+import { useEngine } from '../../stores/engine'
 import { signed } from '../../lib/scene/sceneView'
 import type { Debrief } from '../../lib/scene/sceneView'
 
@@ -6,8 +9,16 @@ import type { Debrief } from '../../lib/scene/sceneView'
  * 成人場景結束之後的戰報卡（UI.md 第 10 節）：評價、每個對象各一列（契合、評價、親密度的變化；單人只有節奏）、體悟、沉溺、橋參數、傾向、性經歷的變化、餘韻，和引擎結算的那一份報告一樣（引擎的 results 與 changes 照列）。
  * AI 開著時多一段整場的正文（成人路由）；成人的報告卡預設展開，設定的「折疊成人內容」打開時才收起來。
  */
-defineProps<{ debrief: Debrief; fold: boolean; leaveText: string }>()
+const props = defineProps<{ debrief: Debrief; fold: boolean; leaveText: string }>()
 defineEmits<{ (e: 'leave'): void }>()
+/**
+ * 整場的文字在背景寫（M7-live-text-ui-2）：結算先出來，文字之後才到。寫作中的字、停止、重寫、思考用同一個 LogLiveText，
+ * 寫到的字換掉「整場的文字」那一塊；沒有文字的那句只在真的沒有、也不是正在寫或沒寫成的時候才寫。
+ */
+const e = useEngine()
+const live = computed(() => e.liveOf(props.debrief.report))
+const missing = computed(() => !live.value && e.textMissing(props.debrief.report))
+const showSaved = computed(() => props.debrief.text.length > 0 && !(live.value && live.value.text !== ''))
 </script>
 
 <template>
@@ -25,11 +36,12 @@ defineEmits<{ (e: 'leave'): void }>()
         <span v-for="(c, i) in debrief.changes" :key="i" class="tag" :class="c.kind">{{ c.text }}</span>
       </div>
       <p v-for="(n, i) in debrief.notices" :key="'n' + i" class="t-fine">{{ n }}</p>
-      <details v-if="debrief.text.length" class="prose" :open="!fold" data-report-text>
+      <details v-if="showSaved" class="prose" :open="!fold" data-report-text>
         <summary>整場的文字</summary>
         <p v-for="(p, i) in debrief.text" :key="i">{{ p }}</p>
       </details>
-      <p v-else class="t-fine">沒有整場的文字：AI 關著時，只有上面的結算。</p>
+      <LogLiveText :report-id="debrief.report" :thinking="debrief.thinking" show-text data-report-live />
+      <p v-if="debrief.text.length === 0 && !live && !missing" class="t-fine">沒有整場的文字：AI 關著時，只有上面的結算。</p>
       <div class="go"><button type="button" class="btn sm pri" data-leave @click="$emit('leave')">{{ leaveText }}</button></div>
     </div>
   </div>

@@ -21,7 +21,6 @@ const intro = computed(() => eng.quest.intro())
 const win = computed(() => eng.quest.window())
 const result = computed(() => eng.quest.result())
 const roll = computed(() => eng.quest.roll())
-const busy = computed(() => eng.busy)
 const why = computed(() => eng.judgeWhy)
 /** 結果卡那一份報告的即時正文有字了：用它換掉結算的字 */
 const resultLive = computed(() => (result.value ? eng.liveOf(result.value.report) : null))

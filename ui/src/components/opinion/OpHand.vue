@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { KIND_NAME } from '../../lib/opinionView'
 import type { ActiveView } from '../../lib/opinionView'
+import { useEngine } from '../../stores/engine'
 
 /**
  * 手牌（UI 6.1）：三種顏色分料、說法、手段；牌面寫效果的數字與花費（引擎的 HandView.text 與 cost）；素材變的牌寫來源；假料有一個只有自己看得到的記號。
@@ -8,6 +9,7 @@ import type { ActiveView } from '../../lib/opinionView'
  */
 const props = defineProps<{ v: ActiveView; live: boolean; selected: number | null }>()
 const emit = defineEmits<{ (e: 'play', i: number): void }>()
+const eng = useEngine() // 判定中牌都灰掉，原因是引擎的 judgeWhy（M7-live-text-ui-2）
 const brought = (id: string): string | null => (id.startsWith('bring:') ? props.v.brought.find((b) => id === `bring:${b.ref}`)?.name ?? '素材庫' : null)
 </script>
 
@@ -15,7 +17,7 @@ const brought = (id: string): string | null => (id.startsWith('bring:') ? props.
   <div class="hand" data-hand>
     <button
       v-for="h in v.hand" :key="h.index + h.id" type="button" class="card" :class="[`k-${h.kind}`, { sel: selected === h.index, 'is-unavailable': !live || !h.can }]"
-      :aria-disabled="!live || !h.can || undefined" :data-card="h.index" :data-kind="h.kind" :data-can="h.can ? '1' : '0'" :title="h.reason ?? undefined" @click="emit('play', h.index)"
+      :aria-disabled="!live || !h.can || undefined" :data-card="h.index" :data-kind="h.kind" :data-can="h.can ? '1' : '0'" :title="eng.judgeWhy ?? h.reason ?? undefined" @click="emit('play', h.index)"
     >
       <span class="kn"><kbd>{{ h.index + 1 }}</kbd>{{ KIND_NAME[h.kind] }}<span v-if="h.fake" class="fake" data-fake title="假料：只有你看得到這個記號">假</span></span>
       <b>{{ h.name }}</b>

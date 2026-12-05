@@ -47,6 +47,8 @@ export function useBattle(opts: BattleOpts) {
   const afterBattle = useAfterBattle()
   const settings = useSettings()
   /** 這一行的每回合正文：設定選了每回合一小段、戰鬥還在進行、報告有字才有（戰鬥結束收成一份之後報告沒了，自然沒有） */
+  /** 每回合一小段開著而且戰鬥還在進行（M7-live-text-ui-2：這時每一回合的正文在這裡串流，其餘時候正文在主畫面的紀錄裡串流） */
+  const proseOn = computed(() => settings.s.combatProse === '每回合一小段' && engine.inBattle)
   const proseOf = (id: string): string | null => (settings.s.combatProse === '每回合一小段' && engine.inBattle ? engine.textOf(id) : null)
 
   const hint = ref('')
@@ -86,7 +88,8 @@ export function useBattle(opts: BattleOpts) {
 
   /** 圖示照引擎給的鍵；這張表還沒有圖的鍵退成技能的圖 */
   const iconOf = (a: BattleActionOption): string => (COMBAT_ICONS[a.icon] ? a.icon : 'skill')
-  const reasonOf = (a: BattleActionOption): string | null => disabledReason(a) ?? (a.ok ? null : '現在做不到。')
+  /** 判定中（M7-live-text-ui-2）全部行動灰掉：原因是引擎的 JUDGING_BLOCK（store 的 judgeWhy），比別的原因優先 */
+  const reasonOf = (a: BattleActionOption): string | null => engine.judgeWhy ?? disabledReason(a) ?? (a.ok ? null : '現在做不到。')
   const ringItems = computed<RingItem[]>(() => {
     const r = ring.value
     if (!r) return []
@@ -198,6 +201,7 @@ export function useBattle(opts: BattleOpts) {
 
   function resetSel(): void { selId.value = null; chosenTarget.value = null; picked.value = {} }
   function submit(input: BattleInput): void {
+    if (engine.judgeWhy) { hint.value = engine.judgeWhy; return }
     const r = engine.battleAct(input)
     if (r.status === 'refused') { hint.value = (r.reasons ?? []).join('\n'); return }
     hint.value = ''
@@ -321,6 +325,7 @@ export function useBattle(opts: BattleOpts) {
   /** 結算：打輸（或投降）留在戰敗面板（引擎在等三選一）；打贏有戰利品或俘虜時開戰利品面板，其餘直接離開 */
   async function settle(direction?: string): Promise<void> {
     if (settling.value) return
+    if (engine.judgeWhy) { hint.value = engine.judgeWhy; return }
     settling.value = true
     const r = await engine.finishBattle(typeof direction === 'string' ? direction : undefined)
     settling.value = false
@@ -335,6 +340,7 @@ export function useBattle(opts: BattleOpts) {
     leave()
   }
   function retry(): void {
+    if (engine.judgeWhy) { hint.value = engine.judgeWhy; return }
     const err = engine.retryBattle()
     if (err) { hint.value = err; return }
     hint.value = ''
@@ -366,7 +372,7 @@ export function useBattle(opts: BattleOpts) {
   })
 
   return {
-    route, router, engine, afterBattle, hint, skillOpen, lines, proseOf, restoreLines, settling, mobile, layout, traceBump, bindDanmaku,
+    route, router, engine, afterBattle, hint, skillOpen, lines, proseOf, proseOn, restoreLines, settling, mobile, layout, traceBump, bindDanmaku,
     battle, options, mode, isNet, view, net, netUnit, mech, myTurn, over, cur, ring, keys, place, cellOf,
     iconOf, reasonOf, ringItems, actionOf, systemActions, skillList, gears, trace, admin, inCommission,
     selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, shiftMech, runAction, chanceOf,

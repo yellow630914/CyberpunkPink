@@ -23,6 +23,7 @@ const stage = computed(() => (props.p.known ? e.people.stage(props.p.id).name : 
 const target = computed(() => approachTarget(props.p))
 
 function approach() {
+  if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return } // 判定中走路也被引擎擋下（M7-live-text-ui-2）
   const r = walkToApproach(props.p, (to) => e.world.walk(to))
   if (!r.ok) ui.toast(r.reason ?? '現在走不過去。', 'warn')
 }
@@ -57,7 +58,7 @@ async function doUse(id: string) {
       <span v-if="role" class="fac-tag" data-person-role>{{ role }}</span>
       <div v-if="p.doing" class="doing" data-person-doing>{{ p.doing }}</div>
       <div v-if="p.why" class="why" data-why>{{ p.why }}</div>
-      <div v-if="target" class="acts"><button type="button" data-approach @click="approach">走過去</button></div>
+      <div v-if="target" class="acts"><button type="button" data-approach :class="{ 'is-unavailable': !!e.judgeWhy }" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? undefined" @click="approach">走過去</button></div>
     </div>
   </div>
 </template>

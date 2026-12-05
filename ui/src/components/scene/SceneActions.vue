@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { ActionOption, ChoiceOption, Preview, SceneInput, SceneOptions } from '@engine/src/features/scene'
 import { previewLines, reasonText } from '../../lib/scene/sceneView'
 import Hint from '../Hint.vue'
+import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
 /**
@@ -10,6 +11,7 @@ import { useUi } from '../../stores/ui'
  * 技能、道具、切換體位點開是清單，每一項各自的花費、原因與預覽也是引擎的；說話開文字框。
  * 多人：這一圈有兩個以上的人時多一排「對象」（自動＝引擎挑；點一個名字就指定他）；換圈、叫人過來也是這裡的行動，選項照引擎列的圈與人。
  * 單人：行動是引擎給的那一組（加快、放慢、克制、技能、說話、道具、換姿勢、停下），沒有主導與迎合。
+ * 判定中（M7-live-text-ui-2）整排灰掉，點了說引擎的那一句（store 的 judgeWhy）。
  * 這裡不判斷能不能做、不算數字：選好了就把輸入交給畫面（畫面決定要不要先選部位）。
  */
 const props = defineProps<{
@@ -21,6 +23,11 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ (e: 'choose', input: SceneInput): void; (e: 'select', id: string): void; (e: 'end-turn'): void; (e: 'target', id: string | null): void }>()
 const ui = useUi()
+const eng = useEngine()
+/** 在播一步的動畫，或判定中 */
+const locked = computed(() => props.playing || !!eng.judgeWhy)
+/** 這一下要不要擋：判定中說原因，動畫中靜靜地擋 */
+function guard(): boolean { if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return true } return props.playing }
 const open = ref<'' | 'skill' | 'item' | 'switch' | 'talk' | 'move_circle' | 'call' | 'once'>('')
 const talkText = ref('')
 
@@ -33,7 +40,7 @@ const yours = computed(() => props.opts.turn === 'pc')
 function why(blocks: readonly string[]): void { ui.toast(reasonText(blocks), 'warn') }
 
 function press(a: ActionOption): void {
-  if (props.playing) return
+  if (guard()) return
   emit('select', a.id)
   if (a.blocks.length > 0) { open.value = ''; why(a.blocks); return }
   if (isGroup(a.id) || a.id === 'talk') { open.value = open.value === a.id ? '' : (a.id as typeof open.value); return }
@@ -41,19 +48,19 @@ function press(a: ActionOption): void {
   emit('choose', { kind: a.id } as SceneInput)
 }
 function pickChoice(_a: ActionOption, c: ChoiceOption): void {
-  if (props.playing) return
+  if (guard()) return
   if (c.blocks.length > 0) { why(c.blocks); return }
   open.value = ''
   emit('choose', c.input)
 }
 function pressInserted(o: SceneOptions['inserted'][number]): void {
-  if (props.playing) return
+  if (guard()) return
   if (o.blocks.length > 0) { why(o.blocks); return }
   open.value = ''
   emit('choose', o.input)
 }
 function say(): void {
-  if (props.playing) return
+  if (guard()) return
   const talk = props.opts.actions.find((a) => a.id === 'talk')
   if (talk && talk.blocks.length > 0) { why(talk.blocks); return }
   const text = talkText.value.trim()
@@ -65,7 +72,7 @@ const group = computed(() => props.opts.actions.find((a) => a.id === open.value 
 const current = computed(() => props.opts.actions.find((a) => a.id === props.selected) ?? null)
 const lines = computed(() => previewLines(props.focus?.preview ?? current.value?.preview, props.theirName))
 const endWhy = computed(() => props.opts.end_turn.blocks)
-function endTurn(): void { if (props.playing) return; if (endWhy.value.length > 0) why(endWhy.value); else emit('end-turn') }
+function endTurn(): void { if (guard()) return; if (endWhy.value.length > 0) why(endWhy.value); else emit('end-turn') }
 /** 鍵盤的 1～9 與空白鍵 */
 function pressId(id: string): void { const a = shown.value.find((x) => x.id === id); if (a) press(a) }
 defineExpose({ press: pressId, endTurn })
@@ -77,9 +84,9 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
     <div class="aph">
       <span class="k">行動點</span>
       <span class="ap" :aria-label="`行動點 ${opts.ap.now}／${opts.ap.max}`" data-ap><i v-for="n in opts.ap.max" :key="n" :class="{ on: n <= opts.ap.now }" /></span>
-      <span class="k">{{ yours && !playing ? '輪到你' : `輪到${theirName}` }}</span>
+      <span class="k">{{ yours && !locked ? '輪到你' : `輪到${theirName}` }}</span>
       <span class="grow" />
-      <button type="button" class="btn sm" :class="{ 'is-unavailable': endWhy.length > 0 || playing }" :title="endWhy.length ? reasonText(endWhy) : undefined" data-end-turn @click="endTurn">結束回合</button>
+      <button type="button" class="btn sm" :class="{ 'is-unavailable': endWhy.length > 0 || locked }" :aria-disabled="eng.judgeWhy ? 'true' : undefined" :title="eng.judgeWhy ?? (endWhy.length ? reasonText(endWhy) : undefined)" data-end-turn @click="endTurn">結束回合</button>
     </div>
     <div v-if="opts.targets.length > 1 && shown.some((a) => a.targeted)" class="tg" role="group" aria-label="行動的對象" data-targets>
       <span class="k">對象<Hint>主導、迎合、挑逗、技能、道具、說話要作用在誰。選「自動」就由引擎挑（契合最低的、接得上的那一個）。</Hint></span>
@@ -89,14 +96,14 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
     <div class="abtns">
       <button
         v-for="(a, i) in shown" :key="a.id" type="button" class="ab"
-        :class="{ on: selected === a.id, 'is-unavailable': a.blocks.length > 0 || playing, stop: a.id === 'stop' }"
-        :title="a.blocks.length ? reasonText(a.blocks) : undefined" :data-act="a.id" @click="press(a)"
+        :class="{ on: selected === a.id, 'is-unavailable': a.blocks.length > 0 || locked, stop: a.id === 'stop' }"
+        :aria-disabled="eng.judgeWhy ? 'true' : undefined" :title="eng.judgeWhy ?? (a.blocks.length ? reasonText(a.blocks) : undefined)" :data-act="a.id" @click="press(a)"
       ><span class="kn mono">{{ i + 1 }}</span>{{ a.name }}<small>{{ a.id === 'stop' ? '' : a.ap > 0 || !isGroup(a.id) ? `${a.ap} 點` : '▾' }}</small></button>
     </div>
 <div v-if="opts.inserted.length" class="ins" data-inserted>
       <span class="k">這一步多出來的選項<Hint>別的功能（例如妖精的吻）在這個時候插進來的選項。每一項的行動點與做不到的原因是引擎的。</Hint></span>
       <button
-        v-for="o in opts.inserted" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': o.blocks.length > 0 || playing }"
+        v-for="o in opts.inserted" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': o.blocks.length > 0 || locked }"
         :title="o.blocks.length ? reasonText(o.blocks) : undefined" :data-inserted-id="o.id" @click="pressInserted(o)"
       ><b>{{ o.name }}</b><small>{{ o.ap }} 點<template v-if="o.blocks.length">・{{ reasonText(o.blocks) }}</template></small></button>
     </div>

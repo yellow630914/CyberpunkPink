@@ -109,6 +109,10 @@ export function pickMark(picks: readonly ScenePick[], pairs: readonly ScenePair[
 export interface DebriefRow { id: string; name: string; fit: number; rating: string; affinity: number | null }
 
 export interface Debrief {
+  /** 這一場結算那一份報告的 id（M7-live-text-ui-2：整場的文字在背景寫時，戰報卡串流顯示它） */
+  report: string
+  /** 模型的思考（報告的 narration.thinking 原文）；沒有就沒有這個欄位 */
+  thinking?: { judge?: string; text?: string }
   summary: string
   reason: string
   reasonName: string
@@ -165,6 +169,8 @@ export function debriefOf(report: Report, describe: (c: Report['changes']) => st
     }
   }
   return {
+    report: report.id,
+    ...(report.narration?.thinking && (report.narration.thinking.judge || report.narration.thinking.text) ? { thinking: { ...report.narration.thinking } } : {}),
     summary: report.outcome.summary,
     reason,
     reasonName: (END_NAME as Record<string, string>)[reason] ?? reason,

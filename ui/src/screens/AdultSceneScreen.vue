@@ -85,6 +85,7 @@ function toastNotices(r: { notices?: string[] }): void {
 }
 async function perform(input: SceneInput): Promise<void> {
   if (playing.value) return
+  if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return } // 判定中（M7-live-text-ui-2）：原因是引擎的那一句
   playing.value = true
   try {
     const r = await e.scene.act(withTarget(input))
@@ -115,6 +116,7 @@ async function shiftGear(id: string, current: boolean, own: readonly string[]): 
 }
 async function skip(direction: string): Promise<void> {
   if (playing.value) return
+  if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return }
   playing.value = true
   try {
     const r = await e.scene.skip(direction)
@@ -252,7 +254,7 @@ function onKey(ev: KeyboardEvent): void {
   <div class="scene-screen" :data-layer="v?.layer ?? 'meat'" :data-kind="v?.kind ?? ''">
     <StatusBar :back="!v" title="成人場景" />
 
-    <SceneConfirm v-if="showGate && v" :view="v" :summary="gate" :title="gateTitle" :busy="playing" :ai-live="aiLive" @enter="entered = v.id" @skip="skip" />
+    <SceneConfirm v-if="showGate && v" :view="v" :summary="gate" :title="gateTitle" :busy="playing || !!e.judgeWhy" :ai-live="aiLive" @enter="entered = v.id" @skip="skip" />
     <LiveLayer />
 
     <div v-if="v && opts && pc" class="sc" data-scene>

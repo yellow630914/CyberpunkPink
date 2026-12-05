@@ -225,7 +225,7 @@ function onEnter() {
 }
 /** 這一塊街區的出口（右欄「出口」）：點了走過去，走上出口那一格引擎就換街區 */
 const exits = computed(() => exitList(w.value))
-function goExit(x: { at: [number, number] | null }) { if (x.at) go([x.at[0], x.at[1]]) }
+function goExit(x: { at: [number, number] | null }) { if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return } if (x.at) go([x.at[0], x.at[1]]) }
 // 上車之後地圖區換成車上的畫面，手機上切到「地圖」分頁
 watch(() => ride.value !== null, on => { if (on) mobileTab.value = 'map' })
 
@@ -386,7 +386,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             </template>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
             <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>
-            <div class="exits"><button v-for="x in exits" :key="x.marker" type="button" class="svc" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button></div>
+            <div class="exits"><button v-for="x in exits" :key="x.marker" type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy }" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button></div>
           </template>
         </section>
         <section class="panel cut pad">

@@ -51,12 +51,13 @@ const reserve = ref<string[]>([])
 const confirmConcede = ref(false)
 const visitSeen = ref('')
 
-/** 這一刻能不能動：輪到你、沒有等著回應的事、沒有在送出 */
-const live = computed(() => !!v.value && v.value.end_turn === null && !working.value)
+/** 這一刻能不能動：輪到你、沒有等著回應的事、沒有在送出、不在判定中（判定中的原因是引擎的 judgeWhy） */
+const live = computed(() => !!v.value && v.value.end_turn === null && !working.value && !e.judgeWhy)
 watch(() => v.value?.round, () => { mode.value = null; reserve.value = []; focus.value = 0 })
 
 async function act(f: () => Promise<ActOutcome>): Promise<boolean> {
   if (working.value) return false
+  if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return false } // 判定中（M7-live-text-ui-2）：原因是引擎的那一句
   working.value = true
   let r: ActOutcome
   try { r = await f() } finally { working.value = false }

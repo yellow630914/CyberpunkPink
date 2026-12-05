@@ -21,6 +21,15 @@ export function defeatStory(reports: readonly Report[]): string {
   return ''
 }
 
+/** 同一份 defeat.pending 報告的 id（M7-live-text-ui-2：戰敗的開頭敘事寫作中時在面板裡串流）；沒有是 null */
+export function defeatStoryId(reports: readonly Report[]): string | null {
+  for (let i = reports.length - 1; i >= 0; i--) {
+    const r = reports[i]!
+    if (r.action === 'defeat.pending' && !r.retracted) return r.id
+  }
+  return null
+}
+
 /** 三選一與多出來的選項分成三組：先問（看或不看）、別的辦法（被贖回……）、最後的三個（接受、重來、回到階段）。順序照引擎給的 */
 export interface DefeatChoices { ask: DefeatChoice[]; extra: DefeatChoice[]; final: DefeatChoice[] }
 const ASK = new Set(['watch', 'skip'])
