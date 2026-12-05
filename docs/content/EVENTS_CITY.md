@@ -983,7 +983,7 @@
 - **類型**：慾望；權重 2；間隔 5 天。
 - **開場**：排水大廳的交易台只點一盞燈，一個走私的人把你要的東西放在台面上，手壓著不放。她說她今天不收現金晶片，收的是你這個人陪她一個小時，排水的聲音會蓋掉一切。
 - **選項**：
-  - 答應她（誘惑 13）：大成功，`item { id: part_standard_actuator_200, qty: 1 }`（原寫「物品或零件：II 級一件」，你原本要買的；近似成標準致動器-200）、人情：$a欠你（小）；成功，`item { id: part_standard_actuator_200, qty: 1 }`（同一件東西）；失敗，現金 −200（她改收現金）、`item { id: part_standard_actuator_200, qty: 1 }`。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'public' }`。
+  - 答應她（誘惑 13）：大成功，`item { id: part_standard_actuator_200, qty: 1 }`（你原本要買的那一件 II 級零件，近似成標準致動器-200）、人情：$a欠你（小）；成功，`item { id: part_standard_actuator_200, qty: 1 }`（同一件東西）；失敗，現金 −200（她改收現金）、`item { id: part_standard_actuator_200, qty: 1 }`。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'public' }`。
   - 照原價付現金（交涉 13）：成功，現金 −250，東西到手；失敗，她不賣了。
   - 走開：沒事。
 - **篩選**：`$a` 的性別照 `male_partner`、`female_partner` 的設定生成。
