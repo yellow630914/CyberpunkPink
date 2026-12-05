@@ -366,7 +366,12 @@
   | `target:<勢力類別>`（corp、street、public）、`target:authority`（corp 與 public＝企業與市警）、`target:<勢力 id>` | 檢定的對象是有勢力的人 | npcs |
   | `hurt` | 重傷（生命低於上限的一半） | 角色；戰鬥裡看單位 |
   | `net` | 人在內海（潛網、潛入、內海的戰鬥） | netrun、dive、戰鬥 |
-  | `scene`、`position:<體位標籤>`（例 `position:束縛`）、`watched`、`sync:deep` | 在成人場景裡；這一場的體位；有人在看；同步檔位深以上（戰鬥裡看單位的 `sync:<檔>`） | scene、戰鬥 |
+  | `scene`、`position:<體位標籤>`（例 `position:束縛`）、`sync:deep` | 在成人場景裡；這一場的體位；同步檔位深以上（戰鬥裡看單位的 `sync:<檔>`） | scene、戰鬥 |
+  | `watched`、`audience:1`、`audience:2` | 有人在看：直播中、成人場景有人在看或三人以上的場、舞台的節目（之後加內海戰鬥的群眾）；觀眾的級距 1、2 以上（累加式：級距 2 同時帶兩個。直播冷清 0、熱 1、爆 2；地下室與 live house 0、劇場 1、祭典與巨蛋 2；人群中 0） | 核心照掛點 `audience` 發（live、scene 回答；dev/adr/0059 第一節）；舞台的節目由 channel 在節目檢定自己帶 |
+  | `carry` | 借槽中的帶潛與被帶潛（[CYBERSPACE](CYBERSPACE.md) 2.3 節），人在內海 | deck（看得到 `net` 之後才發） |
+  | `mech` | 戰鬥裡開著機甲 | mech |
+  | `tease` | 誘惑攻擊（對防守值擲） | 技能的檢定 |
+  | `resist_lure`、`resist_lace`、`resist_control` | 被打的人的抵抗（加在他的防守值與豁免）：誘惑與勸降（`tease`、`persuade`）；對手是粉蕾絲（`lace:pink`）；控制類快駭 | 核心（`RESIST_TAGS`；`resist_lace` 看對手的單位標籤） |
   | `lace`、`lace:<色>` | 戰鬥裡，對手是蕾絲 | 對手的單位標籤 |
   | `trade`、`steal`、`rumor`、`unlock`、`flee`、`repair`、`first_aid` | 殺價、扒竊與偷、打聽、撬鎖、甩掉追的人、修理、急救 | 行動種類的資料 |
   | `unlock` | 打開上鎖的東西、破解閘門 | explore、netrun |
@@ -376,6 +381,9 @@
   | `write`、`footage` | 發稿；挑素材與剪片 | media |
   | `provoked` | 被壓制時的定力豁免；事件標了挑釁的 | 戰鬥；事件的 `tags` |
   | `lure` | 被流竄 AI 蠱惑的事件 | 事件的 `category`（或 `tags`）：導演把 `event`、事件的 `tags`、`category`、`trigger:<點>` 併進檢定（M7-engine-A） |
+
+  單位標籤（被動效果 `{ unit_tag }` 給；不是檢定的情境）另有兩個讀法固定的（M7-tuning-engine，dev/adr/0059 第六節）：`no_intimacy_anchor`（成人場景結算的沉溺變化是負的就改成 0）、`afterglow_none`（餘韻的正面效果一律不算，優先於 `afterglow_double`）。
+  被動效果的 `{ check }` 和特質的 `checks{}` 不一樣：`check` 的 skills、tags、attrs 有一邊對上就算（tags 有一個對上就算），寫 `vs` 另外要檢定的對象是那個人，只寫 `vs` 是對那個人的每一個檢定（dev/adr/0059 第三節）。
 
 - **取得**：「建角可選，之後也能學」＝建角用特質點買，或之後從機會裡學（4.4 節）；「只在建角」＝只有該出身的人在建角時拿到，不佔 8 個名額；缺陷建角最多 2 個，之後只會從事件與特殊任務染上，可以克服（4.3 節）。
 - **內容篩選**：沒有成人內容的總開關（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 9 節），所以慾望類一律帶 `adult`；和某個傾向標籤有關的另外帶 `tags: ["tendency:<標籤>"]`，那個標籤被關掉，建角時照樣列出但灰掉、選不了。

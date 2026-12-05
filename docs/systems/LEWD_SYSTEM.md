@@ -380,6 +380,17 @@ ElondiaRPG 的成人內容是疊在奇幻冒險上的一層。這裡反過來：
   9. **共鳴・協同動作 +2**（總指揮暫定）：帶人潛或被帶潛（[CYBERSPACE](CYBERSPACE.md) 2.3 節，甲板借槽）時在內海的檢定 +2；開著機甲時操縱與同步的檢定 +2；和搭檔同一場、距離 1 以內時命中 +2。**搭檔**照第 5 條指定（安裝時指定一名隊友：夥伴或名冊上的人）。
   10. **共鳴・搭檔過載**（總指揮暫定）：同一場戰鬥裡搭檔過載的那一刻，你的感載加上你自己感載上限的一半（無條件捨去）；這一下讓你過載就照常過載（疊餘韻、失去下一個回合）。不回傳給搭檔（不連鎖）；搭檔不在場上或在戰鬥外都不算。
   11. **靜水的原型版**（總指揮暫定）：id `tn_still_water_proto`，兩筆消退各 +4（寫法同上一條），其餘照 QUESTS 的「靜水・原型」。原型版的 id 一律是牆內版的 id 加 `_proto`。
+- **引擎的寫法**（M7-tuning-engine，[ADR 0059](../../dev/adr/0059-有人在看是核心掛點-調校指定的人與反面-焊死與換成一般版-只對一個人的數值-抵抗與情境標籤的late提供者-事件文字換代號-結算帶評價明細.md)；上面第 1～10 條怎麼寫成資料）：
+  - 第 1、2 條：三種場合都發同一個檢定標籤 `watched`，所以資料只寫 `watched`，不用另寫 `live`、`stage`。觀眾的級距是累加式的標籤 `audience:1`、`audience:2`：聚光寫三筆 `{ check: { tags: ['watched'] }, amount: 2 }`、`audience:1` +1、`audience:2` +1，最多 +4。直播與成人場景是「正在被看著」（條件 `watched` 也看得到）；舞台的節目一次就演完，只有節目自己的檢定帶標籤。
+  - 第 3 條：反面 `cons` 寫 `{ check: { skills: ['composure'] }, amount: -2, if: [{ kind: 'not', of: { kind: 'watched' } }] }`。
+  - 第 4 條：開關 `fame_double`（豔名每次上升 ×2）。社交媒體的每週上限算的是「點數」：先加倍，超過這一週剩下的點數就只加剩下的。
+  - 第 5 條：調校寫 `target: person`，裝的時候指定（契約的強制安裝寫 `locked_by: $a`，鑰匙在誰手上就是指定誰）。協力 +4 寫 `{ stat: 'assist_vs.$target', amount: 2 }`（一般協力 +2，多 2），你對他擲的檢定寫 `{ check: { vs: '$target' }, amount: 4 }`，替他擋傷害是開關 `guard_target`（每一輪開始給他一層護衛），反面的馴化寫 `cons: [{ stat: 'docility_vs.$target', amount: 30 }]`。
+  - 第 6 條：寫成一筆 `{ check: { tags: ['resist_lure', 'resist_lace'] }, amount: 4 }`：被粉蕾絲誘惑時 +4，不是 +8。
+  - 第 7、8 條：開關 `no_intimacy_anchor`、`afterglow_none`。
+  - 第 9 條：調校寫 `target: ally`。帶潛 `{ check: { tags: ['carry'] }, amount: 2 }`；機甲 `{ check: { skills: ['piloting', 'sync'] }, amount: 2, if: [{ kind: 'mech_active' }] }`；搭檔 `{ mod: 'hit', amount: 2, if: [{ kind: 'ally_near', who: '$target' }] }`。
+  - 第 10 條：開關 `partner_overload`。
+  - 反面一律寫在 `cons`：調校裝不穩（`requires` 不成立）時正面不算、反面照算。開關裡只有 `guard_target` 是正面。
+  - 拔不掉的調校（渴求・Endless）：結局效果在裝上之後再寫 `tuning_fuse { id: tn_craving_proto, to: tn_craving, dc: 22 }`。焊死的調校卸不下、也不會被擠掉；調校診所可以付錢、花時間，由主角擲義體學把它換成 `to`（價錢 450、120 分鐘，暫定）。劇情要拿掉時，效果 `tuning_remove` 照樣拿得掉。
 - 每一種調校在牆外都有一個原型：調校是流竄 AI 被馴化、被企業包裝過的版本（[NPCS](../world/NPCS.md) 第 8 節）。從流竄 AI 那裡可以拿到對應調校的「原型版」——更強，也把沉溺推得更高。
 - 每個調校用久了，會解鎖三到四個進階的效果。這些效果寫成特質（[CHARACTER](CHARACTER.md) 第 5 節），不另外做一棵樹。
 - 調校可以被**強制安裝**——契約的條款、被捕後的處置、惡意韌體。這是許多任務線的起點。

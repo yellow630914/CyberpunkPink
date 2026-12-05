@@ -46,11 +46,12 @@
 - 效果：`net.cut`、`net.untether { pin? }`（netcombat）；`subdue`（combat）；`attack.cover_mult`、`attack.adv`；`cover.rounds`、`cover.also`；`status.aim`；`buff.shared`；`branch.once`。
 - 技能（abilities）：`when.other_tag`、`other_attacked_me`、`other_overloaded`、`turn_use`；`needs.overloaded`；`react.adv`、`on_miss`、`jack_out`；`trigger.on: damaged`、`trigger.type`；`stance_rounds`、`stance_picks`；修正 `dealt_bonus`。
 - 條件：`has_outfit`（gear）；`scene_vs_favorite`、`scene_vs_contracted`、`scene_vs_look`、`scene_vs_beast`（scene，登記在 VS_CONDS）。
-- 參數表（engine/data/schemas/params/）都補了，`tests/data/M7-data-params` 不再有本單的種類。
+- 參數表（engine/data/schemas/params/）都補了，`tests/data/M7-data-params` 不再有本單的種類；五種新修正在 `MOD_NAMES` 有名字。
+- `last.overloaded`：攻擊只在灌滿時寫 true，沒有就拿掉（不寫 false；`noteAttack` 的形狀照既有的 S11 測試，enemies 的 `overload_extra` 把 undefined 讀成「前面沒有會寫過載的效果」）。`load`、誘惑攻擊照舊寫 true／false。
 
 ## 3. 改了哪些檔
 
-- 核心：engine/src/core/battle/{run,rules,registry,field,turn,effects}.ts、engine/src/core/types/battle.ts
+- 核心：engine/src/core/battle/{run,rules,registry,field,turn,effects}.ts、engine/src/core/types/battle.ts、engine/src/core/rules/names.ts（五種新修正的名字）
 - combat：engine/src/features/combat/{ops,tactics,index}.ts
 - abilities：engine/src/features/abilities/{types,format,conditions,social,reactions,mods,ops,battle,link}.ts
 - netcombat：engine/src/features/netcombat/{out,effects,model,admin,jam}.ts（out.ts 的 `pinBlocks` 多一條「這一場釘不住」）

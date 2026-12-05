@@ -25,7 +25,7 @@ class Malware(unittest.TestCase):
     def test_three_entries_valid_with_sources(self):
         r = malware.convert()
         by = {e['id']: e for e in r['entries']}
-        self.assertEqual(set(by), {'mw_bug_flower', 'mw_fairy_kiss', 'mw_heat_worm'})
+        self.assertEqual(set(by), {'mw_bug_flower', 'mw_fairy_kiss', 'mw_heat_worm', 'mw_puppet_silk'})
         for e in r['entries']:
             self.assertEqual(schema.check_entry(schema.load_schema('malware'), e), [])
             self.assertIn('CYBERWARE', r['src'][e['id']]['doc'])
@@ -44,16 +44,19 @@ class Malware(unittest.TestCase):
         self.assertNotIn('stage_days', by['mw_fairy_kiss'])   # 設計書沒給新數字：不寫，用引擎預設
         self.assertNotIn('clean_dc', by['mw_fairy_kiss'])
 
-    def test_puppet_silk_reported_not_converted(self):
-        u = [x for x in malware.convert()['unresolved'] if x['class'] == 'not-in-ticket']
-        self.assertEqual([x['text'] for x in u], ['傀儡絲'])
+    def test_puppet_silk(self):
+        by = {e['id']: e for e in malware.convert()['entries']}
+        s = by['mw_puppet_silk']
+        self.assertEqual(s['pool'], ['lace'])
+        self.assertEqual(s['stages']['active']['flags'], ['puppet'])
+        self.assertEqual(s['stages']['latent'], {'effects': []})
 
     def test_every_malware_id_in_content_docs_resolves(self):
         known = {e['id'] for e in malware.convert()['entries']}
         used = set()
         for doc in ('DEFEAT_EVENTS', 'ADULT_EVENTS', 'LURE_EVENTS', 'EVENTS_CITY'):
             used |= set(re.findall(r'malware\s*\{\s*id:\s*(\w+)', _read(f'docs/content/{doc}.md')))
-        self.assertEqual(used - known, {'mw_puppet_silk'})   # 傀儡絲還沒有資料（DATA-2 問題）
+        self.assertEqual(used - known, set())
 
 
 class DrugHoney(unittest.TestCase):
@@ -69,9 +72,21 @@ class DrugHoney(unittest.TestCase):
         self.assertIn('drug_mechanics', c.src['item']['drug_honey'])
         self.assertTrue(any(u['id'] == 'drug_honey' and u['class'] == 'engine-gap' and not u['hold'] for u in c.unresolved))
 
-    def test_only_honey_gets_a_drug_field(self):
+    def test_all_self_use_drugs_have_drug_and_use(self):
         c = items.convert()
-        self.assertEqual([x['id'] for x in c.out['item'] if x.get('drug')], ['drug_honey'])
+        drugs = [x for x in c.out['item'] if x.get('category') == 'drug']
+        self.assertEqual(len(drugs), 29)
+        none = {'drug_listener', 'drug_water_lily', 'drug_all_nighter_max'}   # 對別人用／輿論戰：寫不出，只報 gap
+        for x in drugs:
+            if x['id'] in none:
+                self.assertNotIn('drug', x)
+                self.assertNotIn('use', x)
+                self.assertTrue(any(u['id'] == x['id'] and u['class'] == 'engine-gap' for u in c.unresolved), x['id'])
+            else:
+                self.assertIn('drug', x, x['id'])
+                self.assertEqual(x['use'], {'ap': 1, 'target': 'self', 'effects': [{'op': 'drug'}]})
+                self.assertIn('drug_mechanics', c.src['item'][x['id']])
+        self.assertEqual(len([x for x in drugs if x.get('drug')]), 26)
 
 
 class DefeatDocs(unittest.TestCase):

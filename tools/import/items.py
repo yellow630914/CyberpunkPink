@@ -823,7 +823,9 @@ def do_item(c: Ctx, row: Row) -> None:
             e['brand_doc'] = brand
         df = DRUG_FIELDS.get(ids[i]) if cat == 'drug' else None
         if df:   # DATA-2（Q15）：drug 欄位讀 dict/drugs.json；表上寫不出的部分報 engine-gap（hold false）
-            e['drug'] = json.loads(json.dumps(df['drug']))
+            if df['drug']:   # null 的（對別人用、輿論戰的藥）只報 gap，沒有 drug 與 use
+                e['drug'] = json.loads(json.dumps(df['drug']))
+                e['use'] = json.loads(json.dumps(df['use']))   # 讓玩家從背包吃（Q-D3；寫法照 testkit 的 USE）
             for g in df['gaps']:
                 c.u('item', ids[i], 'engine-gap', row.line, ids[i], f'drug：{g}')
         if cat in ('toy', 'accessory', 'clothing'):
@@ -836,7 +838,7 @@ def do_item(c: Ctx, row: Row) -> None:
         if row.get('成癮（每劑；戒斷的懲罰與天數）'):
             e['_raw']['成癮'] = txt(row.get('成癮（每劑；戒斷的懲罰與天數）'))
         c.add('item', e, row)
-        if df and ids[i] in c.src['item']:
+        if df and df['drug'] and ids[i] in c.src['item']:
             c.src['item'][ids[i]]['drug_mechanics'] = DRUG_SOURCES[df['basis']]
 
 

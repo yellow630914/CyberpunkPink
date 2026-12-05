@@ -79,7 +79,7 @@ grep docs、engine、ui、tools：只有 DEFEAT_EVENTS 的 `df_exposed_*` 三件
 - 設計書：`docs/content/DEFEAT_EVENTS.md`、`docs/content/ADULT_EVENTS.md`、`docs/content/LURE_EVENTS.md`
 - 沒碰：engine/、ui/。`out/` 不在版本控制裡，需要時照上面的順序重跑。
 
-## 4. 問題（請總指揮定）
+## 4. 問題（請總指揮定；D1～D3 已在第 5 節追加處理，D4～D6 總指揮已收下維持）
 
 - **Q-D1 傀儡絲 `mw_puppet_silk` 沒有資料。** CYBERWARE 5 例表有它，引擎有 `puppet` 開關，ADULT_EVENTS 的 `ev_ad_mw_puppet_onset`、`_remote` 用 `requires: malware { id: mw_puppet_silk }`。這兩件都在事件包裡；check-pack 不報，因為條件 `malware` 與效果 `malware_clean` 不查 id（只有效果 `malware` 查），所以沒有資料也不會報錯，但事件永遠不會觸發。選項：甲，補一條（來源 lace、used；發作 puppet 開關，只照例表）；乙，維持，等有人用到。建議甲，一個 dict 條目就好，要另開小單或加在下一張資料單。
 - **Q-D2 其他藥沒有 drug 欄位。** ITEMS 4.2 的約 27 種藥只有 `drug_honey` 有 drug 欄位。`engine/src/testkit/drugCatalog.ts` 有示意資料可對照，但 `drug_calm` 與 `has_item { id: drug_calm }` 等事件引用的物品還沒有效果。選項：甲，同樣寫進 dict/drugs.json（逐筆照表）；乙，維持，內容階段再說。建議甲，另開單，因為件數多且要逐筆對表。
@@ -94,3 +94,38 @@ grep docs、engine、ui、tools：只有 DEFEAT_EVENTS 的 `df_exposed_*` 三件
 - Q1、Q14、Q15 收下：惡意韌體三條、`drug_honey` 的 drug 欄位、曝光直接扣公信力；事件包內容錯誤歸零（只剩舊的 stream_goal）。
 - Q-D1～D3：追加給同一張單（傀儡絲、其餘藥物的 drug 欄位、所有藥的 use）。
 - Q-D4、Q-D5、Q-D6：照建議維持，列總表。
+
+## 5. 追加（總指揮 2026-12-05：Q-D1、Q-D2、Q-D3）
+
+### 5.1 Q-D1：傀儡絲 `mw_puppet_silk`
+
+- `dict/malware.json` 加一條：pool lace（黑蕾絲）；潛伏無；發作與擴散都帶 `puppet` 開關。出處：CYBERWARE 第 5 節例表「義肢偶爾不聽使喚；最後階段可以被遠端操控一回合」，引擎 `puppet` 開關（features/malware/model.ts）；ADULT_EVENTS 兩件事件掛階段 1、2。階段天數與清除 DC 沒給，用引擎預設。
+- 暫定的讀法：引擎的 `puppet` 是同一個開關，分不出「偶爾不聽使喚」（發作）與「被遠端操控」（擴散）的強度，所以兩個階段都帶；來源「無宿眾的武器」不在 pool 清單，只寫 lace。兩條都列在 `out/malware.unresolved.json`（engine-gap）。
+- 現在 malware 共 4 筆；事件文件引用的 malware id 全部查得到（測試 `test_every_malware_id_in_content_docs_resolves` 改成要求零缺）。
+
+### 5.2 Q-D2、Q-D3：全部藥的 `drug` 與 `use`
+
+- `dict/drugs.json` 擴成 29 種藥（ITEMS 4.2 全部）。逐筆對表，寫法與 stat／mod／check 的名字照 `engine/src/testkit/drugCatalog.ts`（只讀）；每筆的出處與讀法在 `_meta.sources`，表上寫不出的部分在 `gaps`，轉換器報成 engine-gap（hold false），`items.py` 的 `do_item` 讀它。
+- 26 種有 `drug` 欄位，每一筆同時帶 `use: { ap: 1, target: self, effects: [{ op: drug }] }`（照 testkit 的 USE），玩家可從背包吃（含 `drug_honey`）。
+- 3 種整個寫不出，沒有 drug 也沒有 use，只報 engine-gap：`drug_listener`（諦聽，對別人用）、`drug_water_lily`（睡蓮，對別人用）、`drug_all_nighter_max`（通宵 MAX，輿論戰）。
+- 數字都抄表；沒有新數字。和 testkit 不同、為了不猜而改的：
+  - `drug_sugar_cube`、`drug_wall_ash`：testkit 填了表上沒有的分鐘數（240、battle），這裡改成表上寫的（方糖「一場戰鬥」；牆灰「1 小時」＝60 分鐘），「或一次潛入」列為 gap。
+  - `drug_calm`：testkit 帶 `eases_withdrawal`，表上沒有，拿掉。
+  - `drug_sea_cucumber`（海參）：testkit 沒有這一種；表上「每回合回 2 點生命值」沒有對應修正，只寫持續（一場戰鬥）與成癮，其餘列 gap。
+- 暫定的近似（都標在 gaps 裡）：專注劑「沉溺 +3，24 小時後退回」用 sink_floor 暫時下限；紅線與牆灰的「沉溺不退」寫成立即 sink（沒有「不退」）；黑咖「下一次睡一覺的回復率 −10%」寫成藥效期間的副作用。
+- 其餘引擎寫不出的（都在各筆 gaps）：止痛劑的模糊生命值顯示與大棉花的重創；犰狳的開戰感載；搶拍的第一回合行動點；火花的「多半顆骰」；鏽水的條件檢定與宿醉；快板的疲勞；白澤與靜音的追蹤度起跳；牆灰的 10% 妖精的吻與每天沉溺。
+
+### 5.3 驗證
+
+- `python3 -I -m unittest discover -s tools/import/tests -t tools/import`：491 項全過（`test_data2.py` 改寫了三處：傀儡絲、全部藥的 drug／use、事件引用的 malware id）。
+- 重跑 `items.py`、`malware.py`、`build_slice_b.py`、`build_slice_c.py`、`events.py`、`defeat.py` 後 `check-pack --fill-legacy`：slice-events 與 slice-defeat 只剩 31 個舊的 `stream_goal`（0 個事件錯）；slice-b 0 錯；戰敗 64 件進包。
+- `python3 tools/docs/check.py`：63 個檔案，0 個問題。
+
+### 5.4 追加後新增的問題
+
+- **Q-D8 drug 欄位的 stat 名字取自 testkit。** `bridge_craving`、`bridge_tolerance`、`sleep_recover_pct`、`sink_shown`、`deck_firewall` 等名字我沒有逐個對引擎的 stat 登錄，check-pack 通過（它沒報），但若引擎載入時才驗，要在平衡階段再跑一次。選項：甲，維持；乙，引擎端跑一遍藥目錄的載入測試。建議甲，已有 testkit 同樣的寫法在測。
+
+## 總指揮審定（追加，2026-12-05）
+
+- 傀儡絲、26 種藥的 drug 與 use 收下；諦聽、睡蓮、通宵 MAX 三種列 engine-gap（對別人用、輿論戰的藥）。
+- Q-D8：總指揮查過，`bridge_craving`、`sleep_recover_pct`、`sink_shown` 引擎都有讀者（lewd、rest、lure），不是 testkit 自創的名字。其餘名字留到白箱測試逐一對照。

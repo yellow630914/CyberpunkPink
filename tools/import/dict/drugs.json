@@ -3,31 +3,1389 @@
   "name": "藥的 drug 欄位（ITEMS 4.2 節）：物品 id → drug",
   "tool": "tools/import/items.py（do_item 在類別 drug 時讀這裡）",
   "ticket": "DATA-2（DOC-EV8 Q15，總指揮審定 2026-12-05）",
-  "note": "欄位格式照引擎 features/drugs/model.ts 的 DrugDef（duration、effects、side、addiction）；寫法與 engine/src/testkit/drugCatalog.ts 的示意資料一致，數字都抄 ITEMS 4.2 節的表。這一張只指派催情劑（蜜）；其他藥還沒有 drug 欄位，要補另開單。表上寫不出來的部分列在 gaps，不猜。",
+  "note": "欄位格式照引擎 features/drugs/model.ts 的 DrugDef；寫法與 engine/src/testkit/drugCatalog.ts 的示意資料一致（只讀，不改 engine）。數字抄 ITEMS 4.2 節的表。use 照 testkit 的 USE（1 點行動點、對自己、效果 op drug），讓玩家從背包吃；drug 是 null 的（對別人用或輿論戰的藥）沒有 drug 與 use。表上寫不出來或引擎沒有對應的部分列在 gaps（轉換器報 engine-gap，hold false），不猜、不補數字；標「暫定」的是對表的近似讀法。",
   "sources": {
-   "drug_honey": "ITEMS 4.2 節表列「催情劑（蜜）」：效果「慾求 +20」；持續「2 小時」＝duration.minutes 120；副作用「受到的感載 ×1.25」＝side mod load_taken_pct +25；成癮「10；慾求 +15、自然消退 −1（5 天）」＝per_dose 10、withdrawal 5 天、效果 stat bridge_craving +15 與自然消退 −1（現實 mod decay −1 layer meat、內海 stat net_load_decay −1，兩邊都寫，同 ADR 0019 P65 的靜水寫法）。「慾求」＝屬性 stat bridge_craving（引擎的名字，照 testkit）"
+   "drug_cotton": "ITEMS 4.2 節表列（id drug_cotton）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_big_cotton": "ITEMS 4.2 節表列（id drug_big_cotton）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_calm": "ITEMS 4.2 節表列（id drug_calm）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）；感載每回合自然消退 +1 現實與內海各寫一筆（同 ADR 0019 P65 的靜水寫法）",
+   "drug_blank_slate": "ITEMS 4.2 節表列（id drug_blank_slate）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_black_coffee": "ITEMS 4.2 節表列（id drug_black_coffee）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_armadillo": "ITEMS 4.2 節表列（id drug_armadillo）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_sea_cucumber": "ITEMS 4.2 節表列（id drug_sea_cucumber）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）；這一筆只有持續與成癮兩項寫得出來；testkit 的示意目錄沒有這一種",
+   "drug_pilot_candy": "ITEMS 4.2 節表列（id drug_pilot_candy）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_redline": "ITEMS 4.2 節表列（id drug_redline）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_rush_beat": "ITEMS 4.2 節表列（id drug_rush_beat）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_allegro": "ITEMS 4.2 節表列（id drug_allegro）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_spark": "ITEMS 4.2 節表列（id drug_spark）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_rust_water": "ITEMS 4.2 節表列（id drug_rust_water）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_sweet_water": "ITEMS 4.2 節表列（id drug_sweet_water）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）；感知類＝調查、街頭直覺兩項基本功加標籤 perception（features/sink 的 PERCEPTION_SKILLS）",
+   "drug_gummy": "ITEMS 4.2 節表列（id drug_gummy）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_caramel": "ITEMS 4.2 節表列（id drug_caramel）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_yozakura": "ITEMS 4.2 節表列（id drug_yozakura）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_yae": "ITEMS 4.2 節表列（id drug_yae）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_sugar_cube": "ITEMS 4.2 節表列（id drug_sugar_cube）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_meow_tab": "ITEMS 4.2 節表列（id drug_meow_tab）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）；「身上有獸化改造的人」＝條件 cyber 的 tag beast（設計圖的 tags 寫 beast）",
+   "drug_wall_ash": "ITEMS 4.2 節表列（id drug_wall_ash）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_baize": "ITEMS 4.2 節表列（id drug_baize）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_silence": "ITEMS 4.2 節表列（id drug_silence）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_camera_ready": "ITEMS 4.2 節表列（id drug_camera_ready）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_butterfly_powder": "ITEMS 4.2 節表列（id drug_butterfly_powder）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）；「別人看到的沉溺低一段」：一段是 20 點（features/sink 的 hide_step）",
+   "drug_honey": "ITEMS 4.2 節表列「催情劑（蜜）」：效果「慾求 +20」；持續「2 小時」＝duration.minutes 120；副作用「受到的感載 ×1.25」＝side mod load_taken_pct +25；成癮「10；慾求 +15、自然消退 −1（5 天）」＝per_dose 10、withdrawal 5 天、效果 stat bridge_craving +15 與自然消退 −1（現實 mod decay −1 layer meat、內海 stat net_load_decay −1，兩邊都寫，同 ADR 0019 P65 的靜水寫法）。「慾求」＝屬性 stat bridge_craving（引擎的名字，照 testkit）",
+   "drug_listener": "ITEMS 4.2 節表列（id drug_listener）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_water_lily": "ITEMS 4.2 節表列（id drug_water_lily）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
+   "drug_all_nighter_max": "ITEMS 4.2 節表列（id drug_all_nighter_max）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）"
   }
  },
  "entries": {
-  "drug_honey": {
+  "drug_cotton": {
    "drug": {
-    "duration": {"minutes": 120},
-    "effects": [{"stat": "bridge_craving", "amount": 20}],
-    "side": [{"mod": "load_taken_pct", "amount": 25}],
+    "duration": {
+     "battle": true,
+     "minutes": 240
+    },
+    "effects": [
+     {
+      "unit_tag": "ignore_wound_penalty"
+     }
+    ],
+    "addiction": {
+     "per_dose": 6,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "stat": "max_hp",
+        "amount": -5
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_cotton",
+   "gaps": [
+    "副作用「生命值只看得到四段」：顯示規則，引擎沒有模糊顯示的狀態"
+   ]
+  },
+  "drug_big_cotton": {
+   "drug": {
+    "duration": {
+     "battle": true,
+     "minutes": 240
+    },
+    "effects": [
+     {
+      "unit_tag": "ignore_wound_penalty"
+     },
+     {
+      "stat": "max_hp",
+      "amount": 5
+     }
+    ],
+    "addiction": {
+     "per_dose": 12,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "stat": "max_hp",
+        "amount": -5
+       },
+       {
+        "check": {
+         "skills": [
+          "composure"
+         ]
+        },
+        "amount": -1
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_big_cotton",
+   "gaps": [
+    "重創（輕、重）的檢定懲罰都不算：沒有「忽略重創」的標籤，只寫了重傷（同棉花）",
+    "副作用「生命值只看得到四段」同上；「藥效結束時 5 點上限收回、多出來的生命值跟著扣」：藥格式沒有結束時的鉤子"
+   ]
+  },
+  "drug_calm": {
+   "drug": {
+    "duration": {
+     "battle": true,
+     "minutes": 120
+    },
+    "effects": [
+     {
+      "check": {
+       "skills": [
+        "composure"
+       ]
+      },
+      "amount": 2
+     },
+     {
+      "mod": "decay",
+      "amount": 1,
+      "layer": "meat"
+     },
+     {
+      "stat": "net_load_decay",
+      "amount": 1
+     }
+    ],
+    "side": [
+     {
+      "mod": "initiative",
+      "amount": -3
+     },
+     {
+      "check": {
+       "skills": [
+        "perform",
+        "seduce"
+       ]
+      },
+      "amount": -2
+     }
+    ],
+    "addiction": {
+     "per_dose": 3,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "stat": "sleep_recover_pct",
+        "amount": -10
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_calm",
+   "gaps": [],
+   "note": "感載每回合自然消退 +1 現實與內海各寫一筆（同 ADR 0019 P65 的靜水寫法）"
+  },
+  "drug_blank_slate": {
+   "drug": {
+    "duration": {
+     "minutes": 240
+    },
+    "effects": [
+     {
+      "check": {
+       "skills": [
+        "interface"
+       ]
+      },
+      "amount": 2
+     },
+     {
+      "check": {
+       "skills": [
+        "mechanics",
+        "cyberware"
+       ]
+      },
+      "amount": 2
+     }
+    ],
+    "instant": [
+     {
+      "kind": "sink_floor",
+      "amount": 3,
+      "days": 1
+     }
+    ],
+    "after": {
+     "minutes": 240,
+     "effects": [
+      {
+       "check": {
+        "attrs": [
+         "body",
+         "reflex",
+         "tech",
+         "intellect",
+         "resolve",
+         "charm"
+        ]
+       },
+       "amount": -1
+      }
+     ]
+    },
+    "addiction": {
+     "per_dose": 8,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "check": {
+         "attrs": [
+          "intellect"
+         ]
+        },
+        "amount": -2
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_blank_slate",
+   "gaps": [
+    "沉溺 +3「24 小時後退回」：用暫時的下限（sink_floor，days 1）近似，不會把沉溺自己減回去（暫定）"
+   ]
+  },
+  "drug_black_coffee": {
+   "drug": {
+    "duration": {
+     "minutes": 240
+    },
+    "effects": [
+     {
+      "mod": "initiative",
+      "amount": 3
+     }
+    ],
+    "side": [
+     {
+      "stat": "sleep_recover_pct",
+      "amount": -10
+     }
+    ],
+    "addiction": {
+     "per_dose": 4,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "mod": "initiative",
+        "amount": -3
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_black_coffee",
+   "gaps": [
+    "效果「解除疲勞」：沒有疲勞這個狀況",
+    "副作用「下一次睡一覺的回復率 −10%」：寫成藥效期間（240 分鐘）的副作用，只管下一次睡覺不是持續時間（暫定）"
+   ]
+  },
+  "drug_armadillo": {
+   "drug": {
+    "duration": {
+     "battle": true,
+     "minutes": 120
+    },
+    "effects": [
+     {
+      "stat": "bridge_tolerance",
+      "amount": 20
+     }
+    ],
+    "side": [
+     {
+      "stat": "bridge_craving",
+      "amount": 10
+     }
+    ],
+    "addiction": {
+     "per_dose": 6,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "stat": "bridge_tolerance",
+        "amount": -10
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_armadillo",
+   "gaps": [
+    "「耐受 +20，所以感載上限 +10」：寫耐受 +20，感載上限由耐受帶出",
+    "副作用「慾求過 60 時戰鬥一開始就帶著感載」「自然消退變慢」：沒有掛點"
+   ]
+  },
+  "drug_sea_cucumber": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "addiction": {
+     "per_dose": 4,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "stat": "sleep_recover_pct",
+        "amount": -10
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_sea_cucumber",
+   "gaps": [
+    "效果「每回合開始時回 2 點生命值，到戰鬥結束」：沒有每回合回復生命值的修正（只有行動點與 RAM 的 regen），效果欄沒寫",
+    "副作用「戰後 4 小時內感載不會自然消退」：after 只能放被動效果，沒有「不消退」的修正，沒寫"
+   ],
+   "note": "這一筆只有持續與成癮兩項寫得出來；testkit 的示意目錄沒有這一種"
+  },
+  "drug_pilot_candy": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "effects": [
+     {
+      "check": {
+       "skills": [
+        "sync"
+       ]
+      },
+      "amount": 2
+     },
+     {
+      "stat": "bridge_tolerance",
+      "amount": 10
+     }
+    ],
+    "side": [
+     {
+      "check": {
+       "skills": [
+        "negotiate",
+        "perform"
+       ]
+      },
+      "amount": -2
+     }
+    ],
+    "addiction": {
+     "per_dose": 5,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "check": {
+         "skills": [
+          "sync"
+         ]
+        },
+        "amount": -2
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_pilot_candy",
+   "gaps": [
+    "持續「一場戰鬥，或一次潛入」：只寫了一場戰鬥"
+   ]
+  },
+  "drug_redline": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "effects": [
+     {
+      "mod": "hit",
+      "amount": 1
+     },
+     {
+      "mod": "evade",
+      "amount": 1
+     }
+    ],
+    "side": [
+     {
+      "stat": "load_cap",
+      "amount": -4
+     }
+    ],
+    "instant": [
+     {
+      "kind": "sink",
+      "amount": 1
+     }
+    ],
+    "addiction": {
+     "per_dose": 20,
+     "withdrawal": {
+      "days": 7,
+      "effects": [
+       {
+        "check": {
+         "skills": [
+          "composure"
+         ]
+        },
+        "amount": -2
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_redline",
+   "gaps": [
+    "效果「不受連射的壓制」：沒有壓制免疫的標籤",
+    "副作用「沉溺 +1，不退」：寫成立即的 sink +1，「不退」沒有寫法（暫定）；成癮「每天一次衝動事件」：事件資料的事"
+   ]
+  },
+  "drug_rush_beat": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "effects": [
+     {
+      "mod": "initiative",
+      "amount": 3
+     }
+    ],
+    "side": [
+     {
+      "stat": "load_cap",
+      "amount": -4
+     }
+    ],
+    "addiction": {
+     "per_dose": 12,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "mod": "initiative",
+        "amount": -3
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_rush_beat",
+   "gaps": [
+    "效果「第一回合的行動點從上限 +1 開始」：戰鬥開始時的行動點不是修正"
+   ]
+  },
+  "drug_allegro": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "effects": [
+     {
+      "mod": "ap_regen",
+      "amount": 1
+     },
+     {
+      "mod": "initiative",
+      "amount": 3
+     }
+    ],
+    "upkeep_load": 3,
+    "addiction": {
+     "per_dose": 15,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "mod": "ap_regen",
+        "amount": -1
+       },
+       {
+        "mod": "initiative",
+        "amount": -3
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_allegro",
+   "gaps": [
+    "副作用「藥效過後疲勞：所有檢定 −1，到喘口氣為止」：after 一定要寫 minutes，沒有「到喘口氣為止」"
+   ]
+  },
+  "drug_spark": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "upkeep_load": 2,
     "addiction": {
      "per_dose": 10,
      "withdrawal": {
       "days": 5,
       "effects": [
-       {"stat": "bridge_craving", "amount": 15},
-       {"mod": "decay", "amount": -1, "layer": "meat"},
-       {"stat": "net_load_decay", "amount": -1}
+       {
+        "stat": "bridge_craving",
+        "amount": 10
+       },
+       {
+        "check": {
+         "skills": [
+          "composure"
+         ]
+        },
+        "amount": -1
+       }
       ]
      }
     }
    },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_spark",
+   "gaps": [
+    "效果「造成的神經與快感傷害多半顆骰；帶著餘韻時再多半顆」：傷害骰的「半顆」沒有修正種類"
+   ]
+  },
+  "drug_rust_water": {
+   "drug": {
+    "duration": {
+     "minutes": 120
+    },
+    "effects": [
+     {
+      "check": {
+       "skills": [
+        "intimidate"
+       ]
+      },
+      "amount": 2
+     }
+    ],
+    "side": [
+     {
+      "check": {
+       "skills": [
+        "negotiate",
+        "seduce",
+        "perform"
+       ]
+      },
+      "amount": -2
+     }
+    ],
+    "addiction": {
+     "per_dose": 5,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "check": {
+         "skills": [
+          "composure"
+         ]
+        },
+        "amount": -1
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_rust_water",
+   "gaps": [
+    "效果「面對恐懼與威嚇時定力 +2」：沒有檢定標籤",
+    "副作用「隔天第一個時段宿醉，所有檢定 −1」：不是持續時間"
+   ]
+  },
+  "drug_sweet_water": {
+   "drug": {
+    "duration": {
+     "minutes": 120
+    },
+    "effects": [
+     {
+      "check": {
+       "skills": [
+        "investigate",
+        "streetwise"
+       ],
+       "tags": [
+        "perception"
+       ]
+      },
+      "amount": 2
+     }
+    ],
+    "side": [
+     {
+      "stat": "bridge_sensitivity",
+      "amount": 10
+     }
+    ],
+    "addiction": {
+     "per_dose": 8,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "check": {
+         "skills": [
+          "investigate",
+          "streetwise"
+         ],
+         "tags": [
+          "perception"
+         ]
+        },
+        "amount": -2
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_sweet_water",
+   "gaps": [],
+   "note": "感知類＝調查、街頭直覺兩項基本功加標籤 perception（features/sink 的 PERCEPTION_SKILLS）"
+  },
+  "drug_gummy": {
+   "drug": {
+    "duration": {
+     "minutes": 120
+    },
+    "effects": [
+     {
+      "stat": "bridge_craving",
+      "amount": 10
+     }
+    ],
+    "addiction": {
+     "per_dose": 3,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "stat": "bridge_craving",
+        "amount": 5
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_gummy",
+   "gaps": []
+  },
+  "drug_caramel": {
+   "drug": {
+    "duration": {
+     "minutes": 240
+    },
+    "effects": [
+     {
+      "check": {
+       "skills": [
+        "perform",
+        "seduce"
+       ]
+      },
+      "amount": 2
+     }
+    ],
+    "side": [
+     {
+      "stat": "bridge_docility",
+      "amount": 10
+     }
+    ],
+    "addiction": {
+     "per_dose": 8,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "check": {
+         "skills": [
+          "perform",
+          "seduce"
+         ]
+        },
+        "amount": -2
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_caramel",
+   "gaps": []
+  },
+  "drug_yozakura": {
+   "drug": {
+    "duration": {
+     "minutes": 240
+    },
+    "effects": [
+     {
+      "check": {
+       "skills": [
+        "perform"
+       ]
+      },
+      "amount": 2
+     },
+     {
+      "stat": "load_cap",
+      "amount": 8
+     }
+    ],
+    "after": {
+     "instant": [
+      {
+       "kind": "load",
+       "amount": 8
+      }
+     ]
+    },
+    "addiction": {
+     "per_dose": 12,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "check": {
+         "skills": [
+          "perform"
+         ]
+        },
+        "amount": -2
+       },
+       {
+        "stat": "load_cap",
+        "amount": -4
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_yozakura",
+   "gaps": []
+  },
+  "drug_yae": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "effects": [
+     {
+      "mod": "hit",
+      "amount": 1
+     },
+     {
+      "mod": "evade",
+      "amount": 1
+     },
+     {
+      "mod": "initiative",
+      "amount": 3
+     },
+     {
+      "mod": "crit_margin",
+      "amount": -2
+     }
+    ],
+    "after": {
+     "minutes": 1440,
+     "effects": [
+      {
+       "stat": "bridge_sensitivity",
+       "amount": 20
+      }
+     ]
+    },
+    "addiction": {
+     "per_dose": 15,
+     "withdrawal": {
+      "days": 7,
+      "effects": [
+       {
+        "mod": "hit",
+        "amount": -1
+       },
+       {
+        "stat": "bridge_sensitivity",
+        "amount": 10
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_yae",
+   "gaps": []
+  },
+  "drug_sugar_cube": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "effects": [
+     {
+      "stat": "ram_max",
+      "amount": 1
+     }
+    ],
+    "side": [
+     {
+      "check": {
+       "skills": [
+        "stealth"
+       ]
+      },
+      "amount": -2
+     }
+    ],
+    "addiction": {
+     "per_dose": 4,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "stat": "ram_max",
+        "amount": -1
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_sugar_cube",
+   "gaps": [
+    "持續「一場戰鬥，或一次潛入」：只寫了一場戰鬥"
+   ]
+  },
+  "drug_meow_tab": {
+   "drug": {
+    "duration": {
+     "minutes": 240
+    },
+    "effects": [
+     {
+      "check": {
+       "skills": [
+        "athletics"
+       ]
+      },
+      "amount": 2,
+      "if": [
+       {
+        "kind": "cyber",
+        "tag": "beast"
+       }
+      ]
+     }
+    ],
+    "addiction": {
+     "per_dose": 3,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "check": {
+         "skills": [
+          "negotiate"
+         ]
+        },
+        "amount": -2
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_meow_tab",
+   "gaps": [
+    "副作用「說話帶尾音，情緒藏不住」：怪癖，敘事不是數字"
+   ],
+   "note": "「身上有獸化改造的人」＝條件 cyber 的 tag beast（設計圖的 tags 寫 beast）"
+  },
+  "drug_wall_ash": {
+   "drug": {
+    "duration": {
+     "minutes": 60
+    },
+    "effects": [
+     {
+      "stat": "ram_max",
+      "amount": 2
+     },
+     {
+      "mod": "sync_cap",
+      "amount": 1
+     }
+    ],
+    "instant": [
+     {
+      "kind": "sink",
+      "amount": 3
+     }
+    ],
+    "addiction": {
+     "per_dose": 25,
+     "withdrawal": {
+      "days": 7,
+      "effects": []
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_wall_ash",
+   "gaps": [
+    "持續「1 小時，或一次潛入」：只寫了 1 小時",
+    "副作用「沉溺 +3，不退」：寫成立即的 sink +3，「不退」沒有寫法（暫定）",
+    "副作用「10% 被種下妖精的吻」：藥的立即效果沒有機率",
+    "成癮的懲罰「每天沉溺 +1」：沒有「每天」的週期，戒斷效果寫空"
+   ]
+  },
+  "drug_baize": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "effects": [
+     {
+      "mod": "ram_regen",
+      "amount": 1
+     },
+     {
+      "check": {
+       "skills": [
+        "interface"
+       ]
+      },
+      "amount": 2
+     }
+    ],
+    "upkeep_load": 2,
+    "addiction": {
+     "per_dose": 15,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "stat": "ram_max",
+        "amount": -1
+       },
+       {
+        "check": {
+         "skills": [
+          "interface"
+         ]
+        },
+        "amount": -2
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_baize",
+   "gaps": [
+    "持續「一場戰鬥，或一次潛入」：只寫了一場戰鬥",
+    "副作用「在崑崙的子網裡追蹤度從 +10 開始」：追蹤度起跳是義體設計圖的 trace_mod，藥沒有掛"
+   ]
+  },
+  "drug_silence": {
+   "drug": {
+    "duration": {
+     "battle": true
+    },
+    "effects": [
+     {
+      "stat": "deck_firewall",
+      "amount": 2
+     }
+    ],
+    "addiction": {
+     "per_dose": 5,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "stat": "deck_firewall",
+        "amount": -1
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_silence",
+   "gaps": [
+    "持續「一場戰鬥，或一次潛入」：只寫了一場戰鬥",
+    "副作用「在夜鶯的子網裡追蹤度從 +10 開始」：同白澤"
+   ]
+  },
+  "drug_camera_ready": {
+   "drug": {
+    "duration": {
+     "minutes": 240
+    },
+    "effects": [
+     {
+      "check": {
+       "skills": [
+        "perform"
+       ]
+      },
+      "amount": 2
+     }
+    ],
+    "addiction": {
+     "per_dose": 4,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "check": {
+         "skills": [
+          "perform"
+         ]
+        },
+        "amount": -2
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_camera_ready",
+   "gaps": []
+  },
+  "drug_butterfly_powder": {
+   "drug": {
+    "duration": {
+     "minutes": 240
+    },
+    "effects": [
+     {
+      "stat": "sink_shown",
+      "amount": -20
+     },
+     {
+      "check": {
+       "skills": [
+        "stealth"
+       ]
+      },
+      "amount": 2
+     }
+    ],
+    "side": [
+     {
+      "stat": "bridge_sensitivity",
+      "amount": 10
+     }
+    ],
+    "addiction": {
+     "per_dose": 6,
+     "withdrawal": {
+      "days": 3,
+      "effects": [
+       {
+        "stat": "sink_shown",
+        "amount": 20
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_butterfly_powder",
+   "gaps": [],
+   "note": "「別人看到的沉溺低一段」：一段是 20 點（features/sink 的 hide_step）"
+  },
+  "drug_honey": {
+   "drug": {
+    "duration": {
+     "minutes": 120
+    },
+    "effects": [
+     {
+      "stat": "bridge_craving",
+      "amount": 20
+     }
+    ],
+    "side": [
+     {
+      "mod": "load_taken_pct",
+      "amount": 25
+     }
+    ],
+    "addiction": {
+     "per_dose": 10,
+     "withdrawal": {
+      "days": 5,
+      "effects": [
+       {
+        "stat": "bridge_craving",
+        "amount": 15
+       },
+       {
+        "mod": "decay",
+        "amount": -1,
+        "layer": "meat"
+       },
+       {
+        "stat": "net_load_decay",
+        "amount": -1
+       }
+      ]
+     }
+    }
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
    "basis": "drug_honey",
-   "gaps": ["副作用「感載的自然消退減半」：引擎的消退只能加減點數，沒有「減半」，沒有寫（DRUG_GAPS 同）"]
+   "gaps": [
+    "副作用「感載的自然消退減半」：引擎的消退只能加減點數，沒有「減半」，沒有寫（DRUG_GAPS 同）"
+   ]
+  },
+  "drug_listener": {
+   "drug": null,
+   "basis": "drug_listener",
+   "gaps": [
+    "「諦聽」：對別人用（打給失去回合或被制伏的人，他的定力 −4）：藥格式只有自己吃，沒有對別人用；沒有 drug 欄位，也沒有 use"
+   ]
+  },
+  "drug_water_lily": {
+   "drug": null,
+   "basis": "drug_water_lily",
+   "gaps": [
+    "「睡蓮」：只在戰鬥外對別人用（下在飲料裡，對方定力 DC 16 失敗睡兩小時）：同上；沒有 drug 欄位，也沒有 use"
+   ]
+  },
+  "drug_all_nighter_max": {
+   "drug": null,
+   "basis": "drug_all_nighter_max",
+   "gaps": [
+    "「通宵 MAX」：輿論戰每回合編輯點 +1、開場手牌 +1：輿論戰沒有藥的掛點（M5）；副作用「到下一次睡一覺之前定力 −2」不是持續時間；沒有 drug 欄位，也沒有 use"
+   ]
   }
  }
 }
