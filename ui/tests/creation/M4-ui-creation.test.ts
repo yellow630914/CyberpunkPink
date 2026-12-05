@@ -11,12 +11,13 @@ import { renderToString } from 'vue/server-renderer'
 import { FakeProvider, Game, blankState, sanitizeRules } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { creationSummary, cyberStepBlock, lifepathRoll, lifepathTables } from '@engine/src/features/creation'
+import { creationSummary, cyberStepBlock, kinkRoll, lifepathRoll, lifepathTables } from '@engine/src/features/creation'
 import type { CreationDraft } from '@engine/src/features/creation'
 import { NO_BRIDGE_NOTE } from '@engine/src/features'
 import { NO_BRIDGE_ABILITY } from '@engine/src/features'
 import { NEEDS_TEACHER } from '@engine/src/features/abilities'
 import { useEngine } from '../../src/stores/engine'
+import { mountHeadless } from '../helpers/headlessMount'
 import { demoPack, withDemoOrigins } from '../../src/data/demo'
 import { rulesFromUi } from '../../src/lib/engineView'
 import LifepathStep from '../../src/components/creation/LifepathStep.vue'
@@ -225,10 +226,15 @@ describe('第 5 步：生命軌跡', () => {
     const picked = { family: 'fam_tower', incident: 'inc_debt', friend: 'fr_grew', want: 'want_money' }
     const d = draftOf({ lifepath: picked })
     const html = clean(await render(pinia, LifepathStep, { draft: d, lifepath: picked, kinks: [] }))
-    for (const t of ['family', 'incident', 'friend', 'enemy', 'ex', 'want', 'sex', 'kink']) {
+    for (const t of ['family', 'incident', 'friend', 'enemy', 'ex', 'want', 'sex']) {
       expect(html).toContain(`data-pick="${t}"`)
       expect(html).toContain(`data-roll="${t}"`)
     }
+    // 潛在性癖只有一處選（M7-fix-creation-start）：表的清單裡沒有「潛在性癖」那張，有一區勾選清單與一顆擲
+    expect(html).not.toContain('data-table="kink"')
+    expect(html).not.toContain('data-pick="kink"')
+    expect(html).toContain('data-kinks')
+    expect(html.match(/data-roll="kink"/g)).toHaveLength(1)
     const results = e.creation.lifepath.results(d)
     expect(results.map((r) => r.table)).toEqual(['family', 'incident', 'friend', 'want'])
     const tx = text(html)
@@ -240,6 +246,30 @@ describe('第 5 步：生命軌跡', () => {
     e.creation.previewRules(rulesFromUi({ filterContract: false }))
     expect(e.creation.lifepath.problems(contract)[0]).toContain('內容篩選')
     expect(e.creation.blocks(contract).find((b) => b.step === 'lifepath')).toBeTruthy()
+  })
+
+  it('潛在性癖的擲：加進的是引擎擲到的那一個（標潛在）、不重複；滿了不能擲；結果寫進草稿的 kinks', () => {
+    const { e, pinia } = setup()
+    const d = draftOf()
+    const direct = engineCheck()
+    let kinks: Array<{ tag: string; latent?: boolean }> = []
+    const h = mountHeadless(LifepathStep, { draft: d, lifepath: {}, kinks, 'onUpdate:kinks': (v: typeof kinks) => { kinks = v } }, [pinia])
+    // 第一次擲：等於引擎的 kinkRoll（taken 空、第 0 次）
+    h.setup().rollKink()
+    expect(kinks).toEqual([{ tag: kinkRoll(direct.k, direct.state, [], 0), latent: true }])
+    // 擲到的標籤不在引擎的「還能選」之外
+    expect(e.creation.lifepath.kinks().map((k) => k.id)).toContain(kinks[0]!.tag)
+    // 引擎的擲不會回已選的、也不會超過上限；滿了介面不加
+    const second = e.creation.lifepath.kinkRoll(kinks.map((k) => k.tag), 1)
+    expect(second).not.toBe(kinks[0]!.tag)
+    expect(e.creation.lifepath.problems(draftOf({ kinks: [...kinks, { tag: second!, latent: true }] }))).toEqual([])
+    h.unmount()
+    const full = Array.from({ length: e.creation.lifepath.kinkMax }, (_, i) => ({ tag: e.creation.lifepath.kinks()[i]!.id, latent: true }))
+    let after = full
+    const h2 = mountHeadless(LifepathStep, { draft: d, lifepath: {}, kinks: full, 'onUpdate:kinks': (v: typeof full) => { after = v } }, [pinia])
+    h2.setup().rollKink()
+    expect(after).toEqual(full)
+    h2.unmount()
   })
 
   it('自己挑潛在性癖：最多 2 個，超過的引擎擋下', () => {
