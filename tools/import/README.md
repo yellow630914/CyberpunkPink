@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore 18 個、切片 A 的 test_slice_a.py）
+# 單元自測（含 lore 18 個、lore_build 21 個、切片 A 的 test_slice_a.py）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -21,6 +21,10 @@ python3 -I tools/import/enemies.py --first 20 --no-followers --compare engine/da
 
 # 世界書拆條（第 5 步前半）：docs/world/ → out/lore.todo.json 等（工單 IMP-5-lore）
 python3 -I tools/import/lore.py
+
+# 世界書條目的正式欄位（第 5 步後半）：lore/prose.json＋骨架 → out/lore_entry.json 等（工單 IMP-5c-lore-entries）；要先跑過 lore.py
+python3 -I tools/import/lore_build.py
+node tools/import/lore_budget/run.mjs > tools/import/out/lore.budget.json   # PROMPTS 9.6 預算試跑（用引擎的 answerLore）
 
 # 對帳：設計書的 id ↔ 包的 id（讀 out/ 的輸出）
 python3 -I tools/import/lib/coverage.py enemy
@@ -43,6 +47,9 @@ tools/import/
   transit.py            DISTRICTS 1.2.1 → transit_line（只出 partial）
   build_slice_a.py      把切片 A 的 out/<種類>.json 合成 out/slice-a.pack.json
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
+  lore_build.py         lore/prose.json＋lore.py 的骨架 → out/lore_entry.json（id、uid、content、key、gate）、lore.style_block.json、slice-a-lore.pack.json（見「世界書條目」）
+  lore/prose.json       文件代理整理的散文（224 條）加 IMP-5c 補的八個區條目；`reveal` 欄是揭露後條目的原文，這次不出
+  lore_budget/          PROMPTS 9.6 預算試跑：run.mjs 用 vite 載入 budget.ts，呼叫引擎 features/lore 的 answerLore
   lib/
     md.py               讀 Markdown：標題（含「（`id`）」）、表格、條列、JSON 圍欄；每個回傳值帶行號
     pack.py             寫世界包（欄位順序固定、種類照字母排，和 engine 的 packToJson 逐字相同）；<種類>.json＋.src.json
@@ -165,3 +172,13 @@ cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-a.pac
 - 轉換器不補值、不猜：字典查不到的詞進 `unresolved`（`hold: false` 是「這個欄位不寫、整筆仍進包」，`hold: true` 是整筆不進包）。
 - 網內敵人（83 筆）與 18 格打法照 I4 不在這一批，對帳裡的理由是「網內類，本步不轉」。
 - `lib/coverage.py` 的 `DOC_SOURCES` 新增八種；文件標題沒有「（`id`）」的種類用 `func`（`模組:函式[:參數]`）指到轉換器的 `doc_ids`。
+
+## 世界書條目（`lore_build.py`，工單 [IMP-5c-lore-entries](../../dev/work/IMP-5c-lore-entries.md)）
+
+輸入：`lore/prose.json`（散文）、`out/lore.skeleton.json`（機械欄位）、`out/lore.todo.json`（出處、勢力 id）；人物關係表（NPCS）、萌的行為（CULTURE 5）、用語規定（WORLD 7）直接從原文表格讀。**不重跑 `lore.py` 的前提**：`ref` 是「文件:行號」，文件移動後 prose.json 的 ref 要先對回去（`lore_build.py` 會在 `lore_entry.unresolved.json` 列 `docs-changed`）。
+
+輸出（`out/`）：`lore_entry.json`（247 筆，過欄位表與引擎的 `entryProblems` 規則）、`lore_entry.src.json`（出處：doc、section、line、`from` 是併進來的段）、`lore_entry.unresolved.json`、`lore.style_block.json`（K2，引擎沒有對應種類）、`slice-a-lore.pack.json`（切片 A＋世界書，給 `check-pack --fill-legacy`）。
+
+- id：`lore_<類>_<三位序號>`（類：dist、fac、rel、npc、cul、net、world、life、legend、wild）、勢力 `lore_fac_<勢力 id>`；uid 從 1001 起，依類的順序（`CLASS_ORDER`）、類內依 prose.json 的順序。
+- 拆分都在 `lore_build.py` 開頭的常數與函式（K1 `relation_sentences`、K3 `cute_behavior`、K8 `REL_LINES`、K9 `LEGEND_PLACES`、K11 的 `gate`），可以逐條審。
+- 不寫 `adult`、`topics`、`tasks`、`order`；揭露條目（`reveal`）這次不出。

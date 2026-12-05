@@ -53,7 +53,8 @@ describe('L7 任務鏈：自由行動', () => {
     expect(result.run.steps.filter((s) => s.kind === 'ai' && s.status !== 'skipped').map((s) => s.status)).toEqual(['done', 'done', 'done'])
     expect(game.state.money.cash).toBe(12)
     const report = result.reports[0]!
-    expect(report.narration).toEqual({ results: ['拿到：現金 12'], text: '路人把東西丟在你腳邊。' })
+    // usage：這一則用掉的 token（M7-log-memory；假的服務商回用量）
+    expect(report.narration).toEqual({ results: ['拿到：現金 12'], text: '路人把東西丟在你腳邊。', usage: expect.objectContaining({ input: expect.any(Number), output: expect.any(Number) }) })
     expect(report.narration!.text).not.toContain('covered')
     expect(report.chain).toBe('c1')
     // 請求的順序：判定與寫正文之間隔著程式；結果任務在寫正文之前

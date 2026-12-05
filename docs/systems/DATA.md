@@ -9,7 +9,7 @@
 
 | 約定 | 內容 |
 |---|---|
-| `id` | 小寫英文加底線，前面帶種類的縮寫（`sk_` 技能、`nt_` 夜課、`pos_` 體位、`ev_` 事件、`df_` 戰敗事件、`en_` 敵人、`pr_` 輿論對手、`bp_` 設計圖、`pt_` 零件、`cm_` 委託副本、`nm_` 網內的生成地圖、`cs_` 構裝、`skin_` SKIN、`qh_` 快駭程式、`sc_` 腳本、`mf_` 機甲骨架、`mw_` 機甲武器、`vh_` 載具、`fac_` 設施的種類；聲音的素材照頻道寫 `ui_`、`sfx_`、`bgm_`、`amb_`，id 就是槽的 id，第 17 節） |
+| `id` | 小寫英文加底線，前面帶種類的縮寫（`sk_` 技能、`nt_` 夜課、`pos_` 體位、`ev_` 事件、`df_` 戰敗事件、`en_` 敵人、`pr_` 輿論對手、`bp_` 設計圖、`pt_` 零件、`cm_` 委託副本、`nm_` 網內的生成地圖、`cs_` 構裝、`skin_` SKIN、`qh_` 快駭程式、`sc_` 腳本、`mf_` 機甲骨架、`mw_` 機甲武器、`vh_` 載具；設施的種類**不帶前綴**（`clinic`，沿用引擎已有的 id，見 [SITES](../world/SITES.md) 第 16 節）；聲音的素材照頻道寫 `ui_`、`sfx_`、`bgm_`、`amb_`，id 就是槽的 id，第 17 節） |
 | `grade` | 等級 I～V，寫成 1～5。敵人、裝備、委託、要地都用它 |
 | `tier` | 只用在技能：樹的第幾階，1～5 |
 | `rank` | 只用在敵人：`minion`、`elite`、`boss` |
@@ -1942,7 +1942,7 @@
 
 ```json
 {
-  "id": "fac_clinic", "name": "診所", "group": "body",
+  "id": "clinic", "name": "診所", "group": "body",
   "functions": ["heal", "modify", "rest", "sell", "train"],
   "shop": "clinic", "jobs": ["job_stitch_assistant"], "train": ["medicine", "cyberware"],
   "hours": { "default": ["morning", "noon", "afternoon"], "black": ["evening", "late"] },

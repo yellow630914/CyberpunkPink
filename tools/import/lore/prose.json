@@ -69,7 +69,7 @@
         "empty_parents": 1
       }
     ],
-    "decisions": "J1 (a) id 由 cpp-data 補；J2 (a) 不寫 topics；J3 (a) 傾向留在公開條目；J4 勢力關係一條、流竄 AI 公開條目 42、市警與鎮溺隊各一條；J5 (a) 但區條目本批不做；J6 (a) key 由整理時提",
+    "decisions": "J1 (a) id 由 cpp-data 補；J2 (a) 不寫 topics；J3 (a) 傾向留在公開條目；J4 勢力關係一條、流竄 AI 公開條目 42、市警與鎮溺隊各一條；J5 (a) 但區條目本批不做；J6 (a) key 由整理時提；IMP-5c（cpp-data，2026-12-05）：補八個區條目（J5 (a)，四十二番街一條含上中下城；DISTRICTS 2.1 各區談身體併進各區，K10）；K1、K3、K8、K9、K11 的拆分在 tools/import/lore_build.py 做，沒有改這份的其他條目",
     "fields": "ref＝todo 的 ref（新寫或合併的用 new:<名>）；from＝併進來的 ref；reveal＝標 hold_reveal 的原文，只去掉粗體、清單符號與指路括號（不進公開條目，給揭露後條目）；notes＝整理時的判斷",
     "entries": 232,
     "dropped_blocks": {
@@ -308,51 +308,6 @@
         "why": "DISTRICTS 的規則、地圖規模、等級、一覽、各區怎麼談論身體：規則，或屬於區條目（等區 id）"
       },
       {
-        "ref": "DISTRICTS:232",
-        "comment": "各區怎麼談論身體",
-        "why": "DISTRICTS 的規則、地圖規模、等級、一覽、各區怎麼談論身體：規則，或屬於區條目（等區 id）"
-      },
-      {
-        "ref": "DISTRICTS:250",
-        "comment": "蜂巢",
-        "why": "區條目：本批不做（區 id 統一中；J5）"
-      },
-      {
-        "ref": "DISTRICTS:280",
-        "comment": "四十二番街",
-        "why": "區條目：本批不做（區 id 統一中；J5）"
-      },
-      {
-        "ref": "DISTRICTS:314",
-        "comment": "櫻町",
-        "why": "區條目：本批不做（區 id 統一中；J5）"
-      },
-      {
-        "ref": "DISTRICTS:347",
-        "comment": "冠冕區",
-        "why": "區條目：本批不做（區 id 統一中；J5）"
-      },
-      {
-        "ref": "DISTRICTS:380",
-        "comment": "舊港",
-        "why": "區條目：本批不做（區 id 統一中；J5）"
-      },
-      {
-        "ref": "DISTRICTS:412",
-        "comment": "玻璃岸",
-        "why": "區條目：本批不做（區 id 統一中；J5）"
-      },
-      {
-        "ref": "DISTRICTS:442",
-        "comment": "鏽帶",
-        "why": "區條目：本批不做（區 id 統一中；J5）"
-      },
-      {
-        "ref": "DISTRICTS:473",
-        "comment": "地下層",
-        "why": "區條目：本批不做（區 id 統一中；J5）"
-      },
-      {
         "ref": "DISTRICTS:548",
         "comment": "中間人一覽",
         "why": "DISTRICTS 的規則、地圖規模、等級、一覽、各區怎麼談論身體：規則，或屬於區條目（等區 id）"
@@ -362,7 +317,31 @@
         "comment": "遊戲進程上的順序",
         "why": "DISTRICTS 的規則、地圖規模、等級、一覽、各區怎麼談論身體：規則，或屬於區條目（等區 id）"
       }
-    ]
+    ],
+    "imp5c": {
+      "added": [
+        "DISTRICTS:250",
+        "DISTRICTS:280",
+        "DISTRICTS:314",
+        "DISTRICTS:347",
+        "DISTRICTS:380",
+        "DISTRICTS:412",
+        "DISTRICTS:442",
+        "DISTRICTS:473"
+      ],
+      "not_used_removed": [
+        "DISTRICTS:232",
+        "DISTRICTS:250",
+        "DISTRICTS:280",
+        "DISTRICTS:314",
+        "DISTRICTS:347",
+        "DISTRICTS:380",
+        "DISTRICTS:412",
+        "DISTRICTS:442",
+        "DISTRICTS:473"
+      ],
+      "note": "區條目只拿掉：地標表的「玩法」欄、數值（鄰里量表、敵對值、觀光客稅、價格）、任務與事件的連結；保留：一句話、名字、樣子、誰管、進出、結構、地標的「是什麼」、區域規則的世界描述、街頭事件舉例、2.1 的誇、損、不碰的話題"
+    }
   },
   "entries": [
     {

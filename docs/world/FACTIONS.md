@@ -427,8 +427,10 @@
     "hostility": { "min": 0, "max": 100, "decay_weekly": 5, "decay_quiet_bonus": 10,
       "bands": [ { "min": 20, "name": "記名" }, { "min": 40, "name": "找麻煩" }, { "min": 60, "name": "追捕" },
                  { "min": 80, "name": "懸賞" }, { "min": 100, "name": "通緝" } ],
-      "district_mult": { "crown": 2, "kabuki42": 0.5, "oldport": 0 } },
+      "district_mult": { "crown": 2, "kabuki42": 0.5 } },
     "linkage": { "enabled": false, "mode": "none" }
   }
 }
 ```
+
+- `district_mult` 是所有勢力共用的區倍率，只能寫正數；沒列的區是 ×1。6.2 節「舊港的企業與市警不加，幫派照加」只對一部分勢力成立，一張共用的表寫不出來，所以舊港**不列**（原本寫 `0`，0 不合正數的規定）；企業與市警在舊港怎麼算，等勢力的好感與敵對值進資料時再定欄位。
