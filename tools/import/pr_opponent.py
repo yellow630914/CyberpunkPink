@@ -39,6 +39,27 @@ START = {'對面': 'opposite', '中央': 'center', '中間': 'center'}
 _DO = re.compile(r'`(\w+)`')
 
 
+def _weights(t: str):
+    """「cell_priority」那一行的權重 JSON → (dict, None) 或 (None, 原因)。九格都要有、數字 0～20（照欄位表）。"""
+    m = re.search(r'`(\{[^{}]*\})`', t)
+    if not m:
+        return None, '設計書待補：cell_priority 沒有權重 JSON'
+    try:
+        w = json.loads(m.group(1))
+    except ValueError:
+        return None, 'cell_priority 的權重 JSON 讀不出來'
+    cells = set(CELLS.values())
+    bad = [k for k in w if k not in cells]
+    miss = sorted(cells - set(w))
+    nums = [k for k, v in w.items() if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 20]
+    if bad or miss or nums:
+        return None, f'cell_priority 的權重 JSON 不合欄位表：多的鍵 {bad}、缺的鍵 {miss}、不是 0～20 的 {nums}'
+    return w, None
+
+
+_OFFER = re.compile(r'offer_per_grade`?\s*[：:]\s*(\d+)')
+
+
 def _fields_block(doc, h, e: dict, unresolved: list) -> None:
     """讀「**欄位**」塊（只讀不改）：start、cell_priority 的先後、actions、once。把結果與待補放進 e。"""
     lines = [(i, l) for i, l in doc.span(h.line + 1, h.end)]
@@ -56,6 +77,7 @@ def _fields_block(doc, h, e: dict, unresolved: list) -> None:
             break
     mode = None
     actions, once = [], []
+    defaults: list[str] = []
     for ln, l in blk:
         t = l.strip()
         m = re.match(r'^- `start`：`(\w+)`', t)
@@ -68,8 +90,13 @@ def _fields_block(doc, h, e: dict, unresolved: list) -> None:
             if re.search(r'先後[^；]*?或', first):
                 unresolved.append({'kind': 'pr_opponent', 'id': h.id, 'class': 'ambiguous', 'hold': False, 'line': ln, 'text': first.strip()[:80],
                                    'reason': '先搶的格子有「甲或乙（看條件）」，cell_order 只記有代碼的，條件的那一格不記'})
-            e['cell_weights'] = '（待平衡）' if '待平衡' in t else t
-            state['cell_priority'] = '設計書待平衡：九格的權重全是（待平衡）；只有先後'
+            w, why = _weights(t)
+            if w is not None:
+                e['cell_priority'] = w
+                if '待平衡' in t:
+                    defaults.append('cell_priority')
+            else:
+                state['cell_priority'] = why
             continue
         if t.startswith('- `actions`'):
             mode = 'actions'
@@ -129,19 +156,31 @@ def _fields_block(doc, h, e: dict, unresolved: list) -> None:
     for ln, t in once:
         obj, why = one(ln, t, ('bribe', 'visit'), 'once')
         ent = dict(obj) if obj else {}
+        if 'offer_per_grade' not in ent:
+            mo = _OFFER.search(t)
+            if mo:
+                ent['offer_per_grade'] = int(mo.group(1))
+        if '待平衡' in t and 'offer_per_grade' in ent and 'offer_per_grade' not in defaults:
+            defaults.append('offer_per_grade')
         note = []
         if 'when' not in ent:
             note.append('when 待補')
         if re.search(r'squad`?（待補', t):
             note.append('squad 待補')
+        if ent.get('do') == 'bribe' and 'offer_per_grade' not in ent:
+            note.append('offer_per_grade 沒有值')
         if note:
             ent['_pending'] = note
-            unresolved.append({'kind': 'pr_opponent', 'id': h.id, 'class': 'design-pending', 'hold': False, 'line': ln, 'text': t[:80],
-                               'reason': '設計書待補：once 的 ' + '、'.join(note) + '；這一條 once 不寫（once 選填）'})
+            unresolved.append({'kind': 'pr_opponent', 'id': h.id, 'class': 'design-pending', 'hold': True, 'line': ln, 'text': t[:80],
+                               'reason': '設計書待補：once 的 ' + '、'.join(note) + '；這一條 once 不寫，這個對手整筆先留在 partial（AD3）'})
         onc.append(ent)
     e['once'] = onc
-    # strength：文件寫「每一場指定」→ 不寫；必填，所以整筆不進包（架構師：欄位表 strength 必填）
-    state['strength'] = '每一場由委託指定，文件不寫（架構師：欄位表 strength 必填、設計書不給固定值）'
+    if any('_pending' in o for o in onc):
+        state['once'] = '有 when／squad／offer_per_grade 待補的 once'
+    if 'cell_priority' not in e and 'cell_priority' not in state:
+        state['cell_priority'] = '設計書沒有 cell_priority'
+    e['defaults'] = defaults   # 文件標（預設，待平衡）的欄位：值照寫，平衡另案
+    # strength：文件寫「每一場指定」→ 不寫；欄位表已改選填（M7-engine-followups-4 S1），不算缺
 
 
 def convert(doc_path: str | None = None) -> dict:
