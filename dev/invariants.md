@@ -2697,3 +2697,40 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2037 | **真正的入口**：`node scripts/run-check-pack.mjs`：`@base` 退出碼 0、stdout 是 JSON 報告；空殼不補是 1、報告照樣在 stdout；`package.json` 有 `check-pack` script | import-plan 3.5 | 同上「2037」 |
 | 2038 | （保留給 IMP-1-cli 的後續，還沒用） | — | — |
 | 2039 | （保留給 IMP-1-cli 的後續，還沒用） | — | — |
+
+## M7-engine-followups-3（日常、承受層數、先不管、超出幾點、平息閒話、沒過格式檢查、畫面看到的戰鬥、四個查詢；dev/work/M7-engine-followups-3.md 第二部分、dev/adr/0033）
+
+不變式號碼 1990～2007（2008～2019 保留）。測試在 `engine/tests/features/M7-engine-followups-3.test.ts` 與 `engine/tests/shell/M7-engine-followups-3.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1990 | **日常（`daily`）是不寫正文、不叫 AI、不算一樓的草稿鏈**：只有套用一步、名字「日常」、帶 `quiet` 的一句；喘口氣與所有日常小動作都走它，`chainUses('daily')` 列得出全部；`rest_short` 不在了；睡一覺 `rest_long` 另外一條、照舊寫正文 | AI_TASKS 3.4、3.24；dev/adr/0033 第一節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 1990」 |
+| 1991 | **改名不留別名**：還有路由指到 `rest_short` 的功能，Game 建不起來，錯誤說改名成 `daily`（`RENAMED_CHAINS`）；舊存檔任務鏈紀錄裡的 `rest_short` 照新的名字查（`textInfo`），不升存檔版本 | dev/adr/0033 第一節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 1991」 |
+| 1992 | **效果 `layers_max { amount, min? }`**：改落點那個人這一場的承受層數，不低於 `min`（預設 0），疊著的餘韻超過就夾下來；沒有感載或退出的不動；感載類的 `damage` 打到過載時記 `overloaded`，`if: overloaded` 每個落點各自算 | DATA（M7-engine-followups-3 加的效果）；dev/adr/0033 第二節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 1992」 |
+| 1993 | **傾城照設計書寫完**：對每個有橋接的敵人快感傷害，打到過載的那一個承受層數 −1；資料不再標近似；欄位表有 `layers_max` | SKILL_TREES 名媛「傾城」；M7-plan 9.30 EF | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 1993」 |
+| 1994 | **立繪的「先不管」**：`GameImages.snooze(key)` 把現在的指紋記進目前那一版的 `snoozed`，指紋等於 `sheet` 或 `snoozed` 時 `stale` 是 false，再變照舊 true；重畫的新一版沒有記號；沒畫過、插圖、答不出來回 false | dev/work/M7-small-al-p.md 第二節；dev/adr/0033 第三節 | `engine/tests/shell/M7-engine-followups-3.test.ts`「不變式 1994」 |
+| 1995 | **第 4 步的超出幾點**：`skillOverage` 給點數超出幾點、哪幾項超過單項上限與各超出幾級、一共幾級；`skillBlock` 照實寫；`creationBlocks` 的那一條帶 `over`，沒超出沒有 | CHARACTER 5.6；dev/adr/0033 第四節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 1995」；`engine/tests/whitebox/features.whitebox.test.ts` |
+| 1996 | **第 8 步的超出幾點**：選的技能加起來超過歷練點時 `abilitiesStepBlock` 先說一共要幾點、有幾點、超出幾點並帶 `over`；總覽的 `xp` 有 `asked`、`over` | CHARACTER 5.6；dev/adr/0033 第四節 | `engine/tests/features/M4-creation-body.test.ts`「第 8 步」 |
+| 1997 | **變更 `buzz.end { keys }`**：拿掉那幾則，`seq` 不動，不存在的略過；`keys` 不是 `b<n>` 的陣列或是空的被擋 | MEDIA「閒話的平息」；dev/adr/0033 第五節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 1997」 |
+| 1998 | **效果 `buzz_end`**：只有內建的能用（`ai: false`）；對象至少一個；照熱度高的先、同熱度新的先取 `count` 則（沒寫全部），`district` 是傳到那一區的；一則都沒有時整筆拿掉、記提醒 | MEDIA、OPINION「閒話的平息」；dev/adr/0033 第五節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 1998」 |
+| 1999 | **議題的 `on_end` 可以寫 `buzz_end`**（topic 的範例 `tp_demo_douse`）；欄位表有它；預設的後果表不加 | OPINION「閒話的平息」 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 1999」；`engine/tests/data/schemas.test.ts` |
+| 2000 | **正文的硬規則試到最後沒過**：最後一次犯 H4、H10 時那一次的原文存成正文，`narration.unchecked` 是白話的原因、這一步 done、記號 `unchecked`；最後一次是空的照舊沒寫成；中途過了就照過的、沒有記號 | AI_TASKS 4.1「正文的硬規則」；dev/adr/0033 第六節 | `engine/tests/shell/M7-engine-followups-3.test.ts`「不變式 2000」；`engine/tests/core/chain.test.ts`（H10 後接空的） |
+| 2001 | **沒過格式檢查的記號跟著正文**：`narration` 變更換正文時一起換、沒給就拿掉，`unchecked` 不能沒有 `text`；重寫過了就拿掉，重寫的請求帶上一次沒過的原因 | dev/adr/0033 第六節 | `engine/tests/shell/M7-engine-followups-3.test.ts`「不變式 2001」 |
+| 2002 | **畫面看到的戰鬥**：沒攤開的敵方沒有狀態、重創、姿態、監視，生命、感載、機體是 5% 一格的比例、`hidden: true`，功能登記的祕密照藏（abilities 藏 `buffs`）；自己這一方照實；純函式不動狀態；沒有戰鬥時 `battleShown()` 是 null | COMBAT_SYSTEM 第 10 節；dev/adr/0033 第七節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 2002」 |
+| 2003 | **攤開之後照實**：`reveal:<方>` 那一方全部照實，`revealed` 每一方各自記、看的人自己那一方永遠是 true；內海同一個函式 | COMBAT_SYSTEM 第 10 節；CYBERSPACE 6.1 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 2003」 |
+| 2004 | **`Game.textInfo`**：寫好、照設計不寫（日常，併進上一樓，`why` 是鏈的一句）、系統的紀錄、AI 關著各回對的 `status` 與 `why`；查不到是 null | AI_TASKS 3.24；dev/adr/0033 第八節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 2004」；`engine/tests/shell/M7-engine-followups-3.test.ts`（沒過格式檢查也是 written） |
+| 2005 | **`boardsHere`**：這一個（或指定的）街區設施種類 `board: true` 的格子；沒有是空的、不丟錯；`isBoardType` 只認 `board: true` | UI 3.1；dev/adr/0033 第八節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 2005」 |
+| 2006 | **待處理的 `who`**：中間人的兩種列帶中間人 id；核心照傳，`who` 不是文字的列丟掉 | UI 3.3；dev/adr/0033 第八節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 2006」 |
+| 2007 | **導演排隊事件手動叫出來**：`callEventBlock` 在別的活動擋著時說原因、不在排隊時說不在；`callEvent` 開那一件、從排隊拿掉、記一次放行，待處理那一列跟著消失；不成立丟 `ActionBlocked` | UI 3.3；dev/adr/0033 第八節 | `engine/tests/features/M7-engine-followups-3.test.ts`「不變式 2007」 |
+| 2008 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2009 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2010 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2011 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2012 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2013 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2014 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2015 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2016 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2017 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2018 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |
+| 2019 | （保留給 M7-engine-followups-3 的後續，還沒用） | — | — |

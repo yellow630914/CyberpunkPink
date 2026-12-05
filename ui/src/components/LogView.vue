@@ -93,6 +93,7 @@ function restore(): void {
   const el = snap.id === null ? edge.value : entryEls().find((x) => x.dataset.logId === snap!.id)
   if (el) {
     const d = anchorShift(snap.off, el.getBoundingClientRect().top - view.top)
+    ;((window as any).__dbg ||= []).push({ id: snap.id, old: snap.off, now: el.getBoundingClientRect().top - view.top, d, st: sc!.scrollTop, n: entryEls().length })
     if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
   }
   takeSnap()
