@@ -206,6 +206,16 @@ export interface Memory {
   merged?: number
 }
 
+/**
+ * 一筆等 AI 寫摘要的合併（NPC_SYSTEM 8.3 節；M7-log-memory，dev/adr/0034 第五節）：id 是合併出來的那一筆記憶，
+ * texts 是被合併的那幾筆原本的字（照時間；被合併的那一筆自己也還在等的話，換成它的 texts），who 是參與人。只有字，沒有數字。
+ */
+export interface MemoryMerge {
+  id: string
+  texts: string[]
+  who: string[]
+}
+
 /** 一則近況（NPC_SYSTEM 第 9 節）：what 是哪一類的事（job、injured、arrested、debt、near_sink、implant、joined、left、moved、died……）。 */
 export interface NewsItem {
   at: GameTime
@@ -226,6 +236,8 @@ export interface NpcsState {
   memories?: Memory[]
   /** 記憶流水號 */
   memSeq?: number
+  /** 等 AI 寫摘要的合併（舊到新，最多 MEMORY_MERGE_QUEUE 筆；填表 memory_merge 寫完、玩家改寫或刪掉那一筆就拿掉）；沒有就沒有這個欄位 */
+  merges?: MemoryMerge[]
   /** 每個人最多 6 則近況（M2-npc-life） */
   news?: Record<string, NewsItem[]>
   /** 日子的列的冷卻（M6-npc-life）：人 → 列 id → 到哪一刻之前不擲（總分鐘）；沒有冷卻過就沒有這個欄位 */
@@ -269,6 +281,7 @@ export function readNpcs(state: Pick<GameState, 'ext'>): NpcsState {
     ...(isRecord(raw.today) ? { today: raw.today as unknown as TodayState } : {}),
     ...(Array.isArray(raw.memories) ? { memories: raw.memories as Memory[] } : {}),
     ...(isSafeInt(raw.memSeq) ? { memSeq: raw.memSeq } : {}),
+    ...(Array.isArray(raw.merges) ? { merges: raw.merges as MemoryMerge[] } : {}),
     ...(isRecord(raw.news) ? { news: raw.news as unknown as Record<string, NewsItem[]> } : {}),
     ...(isRecord(raw.cooldown) ? { cooldown: raw.cooldown as unknown as NpcsState['cooldown'] } : {}),
     ...(isRecord(raw.states) ? { states: raw.states as unknown as NpcsState['states'] } : {}),
