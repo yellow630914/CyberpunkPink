@@ -442,6 +442,11 @@ export type StatusSelector = (typeof STATUS_SELECTORS)[number]
 /** 選擇子的中文名（灰掉的原因、畫面用）。tag:<字> 沒有中文名，畫面照字顯示。 */
 export const STATUS_KIND_NAMES: Record<StatusSelector, string> = { control: '控制', debuff: '減益', buff: '增益', wound: '傷勢', mark: '標記', dot: '持續傷害' }
 
+/** 選擇子給人看的名字：種類用 STATUS_KIND_NAMES；tag:<字> 是那個字（tags 沒有中文名；M7-DD1）。 */
+export function statusSelectorName(sel: string): string {
+  return STATUS_KIND_NAMES[sel as StatusSelector] ?? (sel.startsWith(STATUS_TAG_PREFIX) ? sel.slice(STATUS_TAG_PREFIX.length) : sel)
+}
+
 /** 這個狀態算不算這一類：kind 就是它、推導的種類成立，或選擇子是 tag:<字> 而 tags 裡有那個字（M7-DD1）。 */
 export function statusMatches(rule: Pick<BattleStatusRule, 'kind' | 'turnStart'> & { tags?: readonly string[] }, sel: string): boolean {
   if (rule.kind === sel) return true

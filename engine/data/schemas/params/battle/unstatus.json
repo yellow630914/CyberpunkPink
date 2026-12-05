@@ -46,19 +46,34 @@
     "kinds": {
       "type": "array",
       "items": {
-        "type": "string",
-        "enum": [
-          "control",
-          "debuff",
-          "buff",
-          "wound",
-          "mark",
-          "dot"
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "control",
+              "debuff",
+              "buff",
+              "wound",
+              "mark",
+              "dot"
+            ],
+            "x-cpp": {
+              "label": "種類"
+            }
+          },
+          {
+            "type": "string",
+            "pattern": "^tag:[a-z][a-z0-9_]{0,39}$",
+            "x-cpp": {
+              "label": "記號",
+              "help": "tag:<字>：狀態的 tags 裡有那個字的。"
+            }
+          }
         ]
       },
       "x-cpp": {
         "label": "種類",
-        "help": "要移除的狀態種類；dot 是任何持續傷害（流血、燃燒、感載的持續傷害）。",
+        "help": "要移除的狀態種類；dot 是任何持續傷害（流血、燃燒、感載的持續傷害）；tag:<字> 是狀態的 tags 裡有那個字的。",
         "requiredWhen": {
           "status": "absent"
         }
@@ -72,6 +87,16 @@
       "x-cpp": {
         "label": "個數"
       }
+    },
+    "stacks": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "層數",
+        "help": "每一個對到的狀態拿掉幾層（數字或公式）；沒寫整個拿掉。"
+      }
     }
   },
   "required": [],
@@ -83,6 +108,19 @@
         "debuff"
       ],
       "count": 1
+    },
+    {
+      "op": "unstatus",
+      "status": "bleeding",
+      "stacks": 1
+    },
+    {
+      "op": "unstatus",
+      "kinds": [
+        "dot",
+        "tag:mind"
+      ],
+      "count": 2
     }
   ]
 }

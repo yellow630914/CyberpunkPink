@@ -76,59 +76,131 @@
       }
     },
     "save": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "attr": {
+              "type": "string",
+              "enum": [
+                "body",
+                "reflex",
+                "tech",
+                "intellect",
+                "resolve",
+                "charm"
+              ],
+              "x-cpp": {
+                "label": "屬性"
+              }
+            },
+            "skill": {
+              "type": "string",
+              "x-cpp": {
+                "label": "技能"
+              }
+            },
+            "dc": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "難度"
+              }
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "標籤"
+                }
+              },
+              "x-cpp": {
+                "label": "標籤",
+                "help": "標籤的陣列。"
+              }
+            }
+          },
+          "required": [
+            "attr",
+            "dc"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "照這個豁免",
+            "help": "{ attr, skill?, dc, tags? }：先豁免，過了就沒上身。"
+          }
+        },
+        {
+          "type": "boolean",
+          "const": false,
+          "x-cpp": {
+            "label": "不擲豁免",
+            "help": "false：不擲（狀態資料寫了預設的豁免也不擲）。"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "豁免",
+        "help": "沒寫：用狀態資料的預設豁免（資料沒寫就不擲）。寫了物件照它擲；寫 false 不擲。"
+      }
+    },
+    "stacks": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "層數",
+        "help": "一次給幾層（數字或公式；沒寫 1）。疊上去之後夾在狀態的最多層數。"
+      }
+    },
+    "turn_start": {
       "type": "object",
       "properties": {
-        "attr": {
-          "type": "string",
-          "enum": [
-            "body",
-            "reflex",
-            "tech",
-            "intellect",
-            "resolve",
-            "charm"
-          ],
-          "x-cpp": {
-            "label": "屬性"
-          }
-        },
-        "skill": {
-          "type": "string",
-          "x-cpp": {
-            "label": "技能"
-          }
-        },
-        "dc": {
+        "ap": {
           "type": [
             "number",
             "string"
           ],
           "x-cpp": {
-            "label": "難度"
+            "label": "行動點"
           }
         },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "x-cpp": {
-              "label": "標籤"
-            }
-          },
+        "hp": {
+          "type": [
+            "number",
+            "string"
+          ],
           "x-cpp": {
-            "label": "標籤",
-            "help": "標籤的陣列。"
+            "label": "生命"
+          }
+        },
+        "hp_dice": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "x-cpp": {
+            "label": "擲幾顆骰扣生命"
+          }
+        },
+        "load": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "x-cpp": {
+            "label": "感載"
           }
         }
       },
-      "required": [
-        "attr",
-        "dc"
-      ],
       "additionalProperties": false,
       "x-cpp": {
-        "label": "豁免",
-        "help": "{ attr, skill?, dc, tags? }：先豁免，過了就掛不上。"
+        "label": "這一次的回合開始發作",
+        "help": "逐鍵蓋掉狀態資料的 turn_start（數字或公式，給的那一刻算好）；疊層時同一個鍵留絕對值大的。"
       }
     }
   },
@@ -141,6 +213,24 @@
       "op": "status",
       "status": "stunned",
       "turns": 1
+    },
+    {
+      "op": "status",
+      "status": "burning",
+      "stacks": 2,
+      "turn_start": {
+        "hp_dice": "tier"
+      },
+      "save": false
+    },
+    {
+      "op": "status",
+      "status": "suppressed",
+      "save": {
+        "attr": "resolve",
+        "skill": "composure",
+        "dc": 12
+      }
     }
   ]
 }

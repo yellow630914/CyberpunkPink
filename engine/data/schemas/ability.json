@@ -2725,7 +2725,7 @@
           },
           "x-cpp": {
             "label": "帶著某一類狀態",
-            "help": "control、debuff、buff、wound、mark，或 dot（持續傷害：流血、燃燒、感載的持續傷害）；陣列是任何一類。"
+            "help": "control、debuff、buff、wound、mark，或 dot（持續傷害：流血、燃燒、感載的持續傷害），或 tag:<字>（狀態的 tags 裡有那個字）；陣列是任何一類。"
           }
         },
         "any": {
@@ -3011,7 +3011,7 @@
           },
           "x-cpp": {
             "label": "對手帶著某一類狀態",
-            "help": "只有 mods.when 與 ai.when：control、debuff、buff、wound、mark，或 dot（持續傷害：流血、燃燒、感載的持續傷害）；陣列是任何一類。"
+            "help": "只有 mods.when 與 ai.when：control、debuff、buff、wound、mark，或 dot（持續傷害：流血、燃燒、感載的持續傷害），或 tag:<字>（狀態的 tags 裡有那個字）；陣列是任何一類。"
           }
         },
         "target_hp_below": {

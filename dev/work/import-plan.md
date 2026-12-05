@@ -458,6 +458,7 @@ tools/import/
 - 2026-12-05：DRAW-1 完成（文件代理；AU2 第一批）：蜂巢、四十二番街、舊港的街區 16、橋接區 13、要地 26 層、任務區域 6 層，共 61 張、5,529 格，寫進 `docs/content/LAYOUTS.md`；`parse_sheet` 全部讀進（0 unresolved），引擎 `specialMapProblems` 0 問題；轉換器要另寫讀 LAYOUTS 的函式（讀法見 [DRAW-1](DRAW-1.md)）；問題 AY1～AY10 待審定。
 - 2026-12-05：DRAW-2 完成（文件代理；AU2 第二批）：7 張任務專用地圖（電塔、月台市的澡堂、軍需庫、試驗田的圍牆、樂園 1F、爐頂、吉祥物的肚子）共 9 層、963 格，寫進 `docs/content/LAYOUTS.md` 第 16 節；`parse_sheet` 全部讀進（0 unresolved），引擎 `specialMapProblems` 0 問題；QUESTS 的 `map` 7 處等轉換器讀得到 LAYOUTS 再一次換（清單在 [DRAW-2](DRAW-2.md)）；問題 AZ1～AZ4 待審定。
 - 2026-12-05：DRAW-3 完成（文件代理；AU2 第三批）：櫻町、冠冕區街區 9、橋接區 6、要地 24 層，共 39 張、3,661 格，寫進 `LAYOUTS` 第 17～26 節；樂園 1F 併進要地（AZ3）；試讀 0 unresolved、`special_map` 0 錯；單元測試 8 個待資料代理；見 [DRAW-3](DRAW-3.md)。
+- 2026-12-05：DRAW-4 完成（文件代理；AU2 第四批）：玻璃岸、鏽帶 43 張（街區 8、橋接區 5、要地 18 層、任務區域 12 層）、4,115 格，寫進 `docs/content/LAYOUTS.md` 第 27～40 節；`special_map` 115 份 0 錯、佔位街區 0、交通 5 條線全進包；BF1～BF9 見 [DRAW-4](DRAW-4.md)。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 

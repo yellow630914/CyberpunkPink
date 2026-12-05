@@ -150,28 +150,39 @@
         "ap": {
           "type": "integer",
           "x-cpp": {
-            "label": "一槍花的行動點",
-            "help": "一槍花的行動點（狙擊槍 3）；沒寫照行動表",
+            "label": "行動點",
+            "help": "每個自己的回合開始時行動點加減（暈眩 −2）；照層數乘的狀態乘層數。",
             "readonly": true
           }
         },
         "hp": {
           "type": "integer",
           "x-cpp": {
-            "label": "hp",
+            "label": "生命",
+            "help": "每個自己的回合開始時生命加減（流血 −2；正的是回復）；照層數乘的狀態乘層數。",
             "readonly": true
           }
         },
         "hp_dice": {
           "type": "integer",
           "x-cpp": {
-            "label": "hp_dice",
+            "label": "擲幾顆骰扣生命",
+            "help": "每個自己的回合開始時擲幾顆 d6 扣生命（燃燒 1）；照層數乘的狀態骰子顆數乘層數。",
+            "readonly": true
+          }
+        },
+        "load": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "感載",
+            "help": "每個自己的回合開始時加的感載（準確的量，不乘敏感度）；照層數乘的狀態乘層數。",
             "readonly": true
           }
         }
       },
       "x-cpp": {
-        "label": "turn_start"
+        "label": "回合開始時",
+        "help": "每個自己的回合開始時發作一次（流血、暈眩、燃燒）；效果 status 的 turn_start 可以逐鍵蓋掉這一次的強度。"
       }
     },
     "once": {
@@ -199,6 +210,115 @@
       "x-cpp": {
         "label": "帶著它的人",
         "help": "帶著它的人，回合開始時這幾池不回復"
+      }
+    },
+    "stacks_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "最多疊幾層",
+        "help": "沒寫是 1：再得一次只重算時間。2 以上：再得一次多一層（夾在這裡）、重算時間；時間到整個結束（M7-DD1）。",
+        "readonly": true
+      }
+    },
+    "per_stack": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "照層數乘",
+        "help": "mods 與 turn_start 照層數乘。沒寫時，最多疊 2 層以上的就乘；用一次就掉一層的（格擋這類）通常寫 false。"
+      }
+    },
+    "on_max": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "疊滿換成",
+        "ref": "battle_status",
+        "help": "疊到最多那一層時，拿掉自己、換成這個狀態一層（恍惚疊滿換成失去回合）。最多疊幾層要 2 以上才寫；不能是自己。"
+      }
+    },
+    "on_end": {
+      "$ref": "cpp:effects",
+      "minItems": 1,
+      "x-cpp": {
+        "label": "到期時的效果",
+        "help": "自然到期（時間到、用掉最後一層）時做一次：做的人是給的人（不在了就是帶著的人），沒寫 who 落在帶著的人身上。被解除、抵掉、疊滿換掉的不做。",
+        "dialect": "battle"
+      }
+    },
+    "opposite": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "相反的狀態",
+        "ref": "battle_status",
+        "help": "給上時先一層抵一層（格擋↔易傷），抵完還有剩的才給上去。兩邊寫一邊就夠；不能是自己。"
+      }
+    },
+    "save": {
+      "type": "object",
+      "properties": {
+        "attr": {
+          "type": "string",
+          "enum": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ],
+          "x-cpp": {
+            "label": "屬性"
+          }
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "基本功"
+          }
+        },
+        "dc": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "難度"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "檢定的標籤",
+            "help": "這次豁免的標籤（控制類自動帶 resist_control）。"
+          }
+        }
+      },
+      "required": [
+        "attr",
+        "dc"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "預設的豁免",
+        "help": "效果 status 沒寫 save 時，帶著的人先擲這個豁免，過了就沒上身；效果寫 save: false 就不擲。傷害類型的命中後狀態也擲。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,39}$"
+      },
+      "x-cpp": {
+        "label": "記號",
+        "help": "給條件讀的字：技能的 status_kind、unstatus 的 kinds 寫 tag:<字>；免疫寫 immune:tag:<字>。不能和狀態的種類（control、dot……）同名，不能重複。"
       }
     }
   },
@@ -255,7 +375,7 @@
     {
       "id": "bleeding",
       "name": "流血",
-      "desc": "軀幹受到重創的輕的那一級：每回合 −2 生命值，急救可停。",
+      "desc": "軀幹受到重創的輕的那一級：每回合每層 −2 生命值，最多疊 3 層，急救可停。",
       "turn_start": {
         "hp": -2
       },
@@ -264,18 +384,20 @@
       "cleansed_by": [
         "first_aid",
         "stop_bleed"
-      ]
+      ],
+      "stacks_max": 3
     },
     {
       "id": "burning",
       "name": "燃燒",
-      "desc": "熱能傷害命中後燃燒：之後兩回合各 1d6 生命值。",
+      "desc": "熱能傷害命中後燃燒：之後兩回合每層各 1d6 生命值；再燒一次多一層（最多 3 層）、重算兩回合。",
       "turn_start": {
         "hp_dice": 1
       },
       "until": "own_turn_start",
       "turns": 2,
-      "kind": "debuff"
+      "kind": "debuff",
+      "stacks_max": 3
     },
     {
       "id": "marked",
@@ -350,6 +472,69 @@
       "hold_slot": true,
       "until": "own_turn_end",
       "turns": 1,
+      "kind": "debuff"
+    },
+    {
+      "id": "dazzled",
+      "name": "恍惚",
+      "desc": "腦袋發暈：命中 −1（每層），最多疊 3 層，疊滿就失去下一個回合。意志 DC 12 的豁免過了就沒事。",
+      "mods": {
+        "hit": -1
+      },
+      "until": "own_turn_end",
+      "turns": 2,
+      "kind": "debuff",
+      "stacks_max": 3,
+      "on_max": "lose_turn",
+      "save": {
+        "attr": "resolve",
+        "skill": "composure",
+        "dc": 12,
+        "tags": [
+          "mind"
+        ]
+      },
+      "tags": [
+        "mind"
+      ]
+    },
+    {
+      "id": "guarded",
+      "name": "格擋",
+      "desc": "架好了：下一次受傷 −30%。最多疊 2 層，每受傷一次用掉一層；易傷會先抵掉它。",
+      "mods": {
+        "hp_taken_pct": -30
+      },
+      "until": "next_hit_taken",
+      "kind": "buff",
+      "stacks_max": 2,
+      "per_stack": false,
+      "opposite": "exposed_dmg"
+    },
+    {
+      "id": "stunned_hard",
+      "name": "重擊暈眩",
+      "desc": "被打暈了：失去下一個回合。醒過來之後一回合不吃控制。",
+      "lose_turn": true,
+      "until": "own_turn_start",
+      "turns": 1,
+      "kind": "control",
+      "on_end": [
+        {
+          "op": "status",
+          "status": "steeled"
+        }
+      ]
+    },
+    {
+      "id": "static_shock",
+      "name": "殘留電流",
+      "desc": "每個自己的回合開始時感載 +2，持續兩回合。",
+      "turn_start": {
+        "load": 2
+      },
+      "until": "own_turn_start",
+      "turns": 2,
       "kind": "debuff"
     }
   ]
