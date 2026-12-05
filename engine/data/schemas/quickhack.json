@@ -264,32 +264,84 @@
       }
     },
     "legal": {
-      "type": "string",
-      "enum": [
-        "free",
-        "register",
-        "permit",
-        "banned"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "free",
+            "register",
+            "permit",
+            "banned"
+          ],
+          "x-cpp": {
+            "label": "一個值",
+            "labels": {
+              "free": "自由",
+              "register": "登記",
+              "permit": "許可",
+              "banned": "違禁"
+            }
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "enum": [
+              "free",
+              "register",
+              "permit",
+              "banned"
+            ],
+            "x-cpp": {
+              "labels": {
+                "free": "自由",
+                "register": "登記",
+                "permit": "許可",
+                "banned": "違禁"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "逐級的陣列"
+          }
+        }
       ],
       "x-cpp": {
         "label": "合法性",
-        "labels": {
-          "free": "自由",
-          "register": "登記",
-          "permit": "許可",
-          "banned": "違禁"
-        },
-        "lenient": "validate 收下 legal、不讀、不查值（合法與價格是 M2 以後的事）。",
+        "help": "一個值，或逐級的陣列（照 grades 的順序一級一個，和 grades 一樣長）。引擎收下、還不讀。",
+        "widget": "json",
         "order": 14
       }
     },
     "price": {
-      "type": "integer",
-      "minimum": 0,
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "一個值"
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x-cpp": {
+            "label": "逐級的陣列"
+          }
+        }
+      ],
       "x-cpp": {
         "label": "價錢",
-        "help": "引擎收下、不讀。",
-        "lenient": "validate 收下 price、不讀、不查值。",
+        "help": "0 以上的整數，或逐級的陣列（照 grades 的順序一級一個，和 grades 一樣長）。引擎收下、還不讀。",
+        "widget": "json",
         "order": 15
       }
     },
@@ -385,6 +437,64 @@
       "mech_firewall": 12,
       "legal": "banned",
       "price": 400,
+      "script_twin": "it_script_ping",
+      "brand": "doujin"
+    },
+    {
+      "id": "qh_ping_tiers",
+      "name": "探測",
+      "desc": "往目標的橋上丟一個探針，讓他被標記。",
+      "class": "neural",
+      "grades": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ram": 3,
+      "ap": 2,
+      "target": "foe",
+      "needs": {
+        "bridged": true,
+        "cyber": false,
+        "marked": true,
+        "machine": false,
+        "explosive": false
+      },
+      "do": [
+        {
+          "op": "status",
+          "status": "marked"
+        }
+      ],
+      "by_grade": {
+        "2": {
+          "ram": 2,
+          "ap": 1,
+          "do": [
+            {
+              "op": "status",
+              "status": "marked"
+            }
+          ],
+          "bonus": 1
+        }
+      },
+      "bonus": "grade",
+      "trace": 2,
+      "mech_firewall": 12,
+      "legal": [
+        "register",
+        "register",
+        "permit",
+        "banned"
+      ],
+      "price": [
+        180,
+        600,
+        1920,
+        7200
+      ],
       "script_twin": "it_script_ping",
       "brand": "doujin"
     }
