@@ -444,6 +444,7 @@ tools/import/
 - 2026-12-05：IMP-16-items-syntax 完成（cpp-data；AG5、AG7）：`items.py` 讀 ITEMS 2.13 新寫法（略過「說明：」、零件 `fx`／`effects`、`、` 親和、括號逗號、12 節型表、部位、類：干擾／步槍），無人機設計圖 → `out/drone_def.json`＋同名物品（`wpn_` → `drn_`）；partial 22 → 4、unresolved 512 → 127、進包 1,900 → 1,926，check-pack 0 錯；問題 AI1～AI8。見 [IMP-16-items-syntax](IMP-16-items-syntax.md)。
 - 2026-12-05：IMP-17-converters 完成（cpp-data；AK1、AK2、AI2、AF2、E1／E28／E32／AH14）：沉船帶構裝 partial 4→0、零件 `style_tag` 96 件（unresolved 114→0）、commission_link 78→99、事件範圍表／`mascot` 計數器／`startable` 加 `scan`、會員旗標登記；`test_net_batch` 是 `flee_below` 改選填造成，已修；單元 202 全過，切片 B check-pack 0 錯；問題 AL1～AL10 見 dev/work/IMP-17-converters.md。
 - 2026-12-05：AUDIT-quests 完成（cpp-architect；任務轉換前的內容覆蓋稽核：QUESTS 121 條線、BOND_QUESTS 66 條線、STORY_QUESTS）：塞不進去・大量 6 題（零件報酬約 150、一點兩個動作 85、流竄 AI 好感約 97、奪的線每位夥伴的旗標 38、城市的大事 41 等）、無法生效・大量 5 題（`bond` 開頭沒人發 63 條線、步驟間隔約 75、退化 49、長期修正 37 等）、少量 14 題逐筆改寫 94 處（含 AH8 擴大成 13 處、AH9、AH12）；要補的引擎只有兩小項，併進已排的工單：D 加「`item` 收零件」、A 加「旗標名結尾的代號」，其餘改內容或轉換規則；問題 AJ1～AJ12；見 [AUDIT-quests](AUDIT-quests.md)。
+- 2026-12-05：DOC-opinion-mods 完成（文件代理；M7-engine-followups-5 的文件套用）：詞條 50 個 `effect` 改新鍵（輿論 7 個 `effect.opinion` 待工單 C）、輿論對手第六節 `when`／收買／`squad`／`signature` 全寫齊（30 個對手，轉換器可重跑）、網內敵人 `defeat` 寫法、倒影固定構裝、`employer` 說明；問題 AM1～AM6，見 [M7-engine-followups-5](M7-engine-followups-5.md)。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 

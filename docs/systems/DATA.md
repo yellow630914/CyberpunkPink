@@ -933,8 +933,8 @@
 | `constructs[].ram` | 0～6；**0 是不花 RAM**（M7-engine-followups-5 U2） |
 | `ai.flee_below` | 選填，沒寫當 0（不撤退）；現實的敵人也一樣（U4） |
 | `ai.prefer_by_color` | 蕾絲換色時換目標偏好（X7）：`{ "white"?: 偏好, "pink"?: 偏好, "black"?: 偏好 }`，值和 `ai.prefer` 一樣。單位身上的顏色標籤（`lace:<顏色>`）對上哪一個就用哪一個，都沒有用 `ai.prefer`；招牌行動換色時偏好跟著換 |
-| `copy` | 開場複製一個入侵者（U5，例：深層的倒影）：`{ "pick": "intruder", "damage_type"?: 傷害類型 }`。寫了可以不寫 `position`、`weapons`、`constructs`。⚠ 引擎這一批只收格式：單位先站 1～2 格、沒有武器；開場真的複製那個人（武器構裝、同步檔位、站位）待定 |
-| `mode`（與 `ai.mode`） | 多兩個值（U7）：`none` 不攻擊（不能有 `weapons`、`constructs`，只用招牌行動；不算打敗人的人）、`employer` 照雇主（⚠ 暫時一律當 `lethal`）。原文寫「capture／neural」的照它實際的打法寫成一個值 |
+| `copy` | 開場複製一個入侵者（U5，例：深層的倒影）：`{ "pick": "intruder", "damage_type"?: 傷害類型 }`。寫了可以不寫 `position`、`weapons`、`constructs`。⚠ 引擎這一批只收格式：單位先站 1～2 格、沒有武器；開場真的複製那個人（武器構裝、同步檔位、站位）待定；內容先照等級寫一組固定的構裝與同步檔位當近似（GQ1，`en_deep_reflection` 的寫法） |
+| `mode`（與 `ai.mode`） | 多兩個值（U7）：`none` 不攻擊（不能有 `weapons`、`constructs`，只用招牌行動；不算打敗人的人）、`employer` 照同場其他敵人最多的打法（GQ2；全是 `employer` 才當 `lethal`）。原文寫「capture／neural」的照它實際的打法寫成一個值 |
 | `human: true` | 化身（人類潛網者在網內的樣子）可以同時寫 `human: true` 與 `constructs`（U10） |
 
 **戰敗欄 `defeat` 的寫法**（現實與內海的敵人通用；M7-engine-followups-5 U11）：

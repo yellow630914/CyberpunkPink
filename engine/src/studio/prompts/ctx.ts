@@ -2,7 +2,7 @@
 // 預設資料、舊版預設、已註冊的任務（段落 id 與任務自己的變數）、文字槽與判讀的 id、變數字典。全部是唯讀的快照：用 promptsCtx(game) 取，
 // 比較與檢查的函式只收這個物件與提示詞組（不收 Game），所以測試可以自己湊一份。studio 只 import core 與 shell。
 
-import type { Game, PromptDefaults, PromptVarRow, TaskGroup, TaskSize } from '../../shell'
+import type { DescriberInfo, Game, PromptDefaults, PromptVarRow, TaskGroup, TaskSize } from '../../shell'
 import { TASK_GROUPS, TASK_GROUP_NAMES } from '../../shell'
 import { isRecord } from '../../core'
 
@@ -42,6 +42,8 @@ export interface PromptsCtx {
   targets: ReadonlyMap<string, PromptTargetInfo>
   /** 變數字典（Game.prompts.vars；給 task 時任務自己的只列那一個） */
   vars(task?: string): PromptVarRow[]
+  /** 登記了的描述欄位（Game.prompts.describers；M7-context-features）：檢查配方勾的欄位用；沒給（手湊的環境）就不查 */
+  describers?: readonly Pick<DescriberInfo, 'kind' | 'fields'>[]
 }
 
 /** 一個提示詞組的鍵的名字與分組（樹、頁首、任務鏈的步驟、檢查的位置都用它）。 */
@@ -97,6 +99,7 @@ export function promptsCtx(game: Game): PromptsCtx {
     intents: intents.map((d) => d.id),
     targets,
     vars: (task) => game.prompts.vars(task),
+    describers: game.prompts.describers(),
   }
 }
 

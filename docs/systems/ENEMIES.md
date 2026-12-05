@@ -211,7 +211,7 @@
 | **嘲諷、掩護** | 照狀態系統，沿用 |
 
 - `floor`、`focus` 的意思和 ElondiaRPG 相同：`focus` 越低，越不受仇恨牽引（發狂的、溺感的、吉祥物是 0.3）。
-- **打法 `mode`** 決定看哪一條軌：`lethal` 看生命，`neural` 看感載，`capture` 看感載並且優先制伏。企業保全預設 `capture`——重傷送醫的人不能馬上簽契約（[CORE_RULES](CORE_RULES.md) 4.2 節）。另有兩個值（M7-engine-followups-5 U7）：`none` 不攻擊（白蕾絲那一類，只用招牌行動，不算打敗人的人）；`employer` 照雇主的打法（引擎暫時一律當 `lethal`）。
+- **打法 `mode`** 決定看哪一條軌：`lethal` 看生命，`neural` 看感載，`capture` 看感載並且優先制伏。企業保全預設 `capture`——重傷送醫的人不能馬上簽契約（[CORE_RULES](CORE_RULES.md) 4.2 節）。另有兩個值（M7-engine-followups-5 U7）：`none` 不攻擊（白蕾絲那一類，只用招牌行動，不算打敗人的人）；`employer` 照同場其他敵人最多的打法（被企業雇的人跟著保全走 `capture`；全是 `employer` 才當 `lethal`；GQ2）。
 - **打法會換**：同伴被打死、警戒到 100、首領下令時，`capture` 換成 `lethal`；副本前面的輿論階段大勝時（[COMMISSIONS](COMMISSIONS.md) 第 5 節），全場鎖在 `neural`。
 
 ### 4.2 位置分
