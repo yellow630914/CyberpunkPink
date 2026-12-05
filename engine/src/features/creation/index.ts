@@ -12,7 +12,7 @@ import type { BodyStep } from './body'
 import { LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary } from './lifepath'
 import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
 import { bodyBlock, installBody, normalizeBody } from './lookBody'
-import { normalizePrivate, privateBlock } from './lookPrivate'
+import { PRIVATE_ACTION, normalizePrivate, privateBlock } from './lookPrivate'
 import { creationLimits, rule } from './model'
 import { SHEET_OWNER, creationPatch, creationSheet } from './sheet'
 import { SUBJECT_FROM, answerSubject } from './subject'
@@ -353,6 +353,8 @@ export function lifepathResults(k: Kernel, state: GameState, draft: CreationDraf
 export const creationFeature: Feature = {
   id: 'creation',
   install(k) {
+    // 建角之後改私處：設定頁的編輯，不寫正文、不算一樓（M7-quiet-moves）
+    k.chainRoutes.route({ action: PRIVATE_ACTION, chain: 'rest_short', owner: 'creation' })
     k.content.defineKind<LifepathEntry>({ kind: LIFEPATH_KIND, owner: 'creation', validate: entryProblems, refs: lifepathRefs })
     // 身體細節的條件 look_body 與效果 body_step（M6-body；creation 是 actor.ext.profile 的主人）
     installBody(k)

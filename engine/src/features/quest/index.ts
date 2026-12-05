@@ -22,7 +22,7 @@ import { counterFixups, installCounters } from './counters'
 import { COUNTER_KIND, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry, readStore, ruleProblems, storeChange } from './model'
 import type { Orphan } from './model'
 import { installLegend } from './legend'
-import { installRun } from './run'
+import { SEEN_ACTION, installRun } from './run'
 import { installStart } from './start'
 import { installTriggers } from './triggers'
 
@@ -89,6 +89,8 @@ export const questFeature: Feature = {
 
   install(kernel) {
     const k = kernel as Kernel
+    // 翻日誌（把條目標成看過）：不寫正文、不算一樓（M7-quiet-moves）。其餘的任務報告照舊寫
+    k.chainRoutes.route({ action: SEEN_ACTION, chain: 'rest_short', owner: OWNER })
     k.content.defineKind({ kind: QUEST_KIND, owner: OWNER, overridable: true, validate: (e) => questProblems(k, e, 'load') })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: COUNTER_KIND, owner: OWNER, overridable: true, validate: counterProblems })

@@ -51,6 +51,8 @@ const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${-n}`)
 export const billsFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
+    // 玩家改帳單的付法（用現金、不付了）：設定，不寫正文、不算一樓（M7-quiet-moves）
+    k.chainRoutes.route({ action: 'bill.set', chain: 'rest_short', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
     // ---- 變更（效果的結果；結算與玩家的設定整份寫 ext） ----

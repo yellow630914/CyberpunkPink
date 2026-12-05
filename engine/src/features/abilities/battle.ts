@@ -423,12 +423,15 @@ function picksOf(view: BattleView, u: BattleUnit, ab: AbilityEntry, m: MeatDef):
   return out
 }
 
-/** 做的時候照宣告查：一定要選的有沒有選、選的在不在選項裡、選的用法條件成不成立。 */
-function checkPicks(run: BattleRun, u: BattleUnit, m: MeatDef, input: BattleInput, target: BattleUnit | undefined, ab?: AbilityEntry, at?: BattleTarget | null): void {
+/**
+ * 做的時候照宣告查：一定要選的有沒有選、選的在不在選項裡、選的用法條件成不成立。
+ * 用法自己的價錢（choose[].use）不在這裡查：做到這裡時核心已經照這一步的花費檢查並扣掉了（performAction），再查一次會把剛付掉的錢當成不夠。
+ */
+function checkPicks(run: BattleRun, u: BattleUnit, m: MeatDef, input: BattleInput, target: BattleUnit | undefined, at?: BattleTarget | null): void {
   for (const d of m.picks ?? []) {
     // 只有選了某個用法才要選的：選的不是那個用法就不看它（M7-skill-keys K13）
     if (d.for_choice !== undefined && input.pick?.[choiceKey(m)] !== d.for_choice) continue
-    const options = d.kind === 'choice' ? chooseOptions(run, u, m, ab) : d.kind === 'drone' ? droneOptions(u) : d.kind === 'foe_overlay' ? overlayOptions(run, u) : d.kind === 'bench' ? benchOptions(run, u, d.path) : declaredOptions(run, u, d.kind, d.adjacent === true, [], d)
+    const options = d.kind === 'choice' ? chooseOptions(run, u, m) : d.kind === 'drone' ? droneOptions(u) : d.kind === 'foe_overlay' ? overlayOptions(run, u) : d.kind === 'bench' ? benchOptions(run, u, d.path) : declaredOptions(run, u, d.kind, d.adjacent === true, [], d)
     const v = input.pick?.[d.key]
     if (d.apart && v !== undefined && target && v === target.id && pickTargets(run, u, m, d.kind).length) throw new BattleBlocked([`${d.label}不能選${target.name}（和目標是同一個人）。`])
     if (v === undefined) {
@@ -526,7 +529,7 @@ function skillAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleAc
       const m = effectiveMeat(run, u, ab, input)
       const t = unitOfTarget(run, u, m, target)
       if ((m.attack || m.apply || m.free_move) && !t) throw new BattleBlocked(['那一格沒有人。'])
-      checkPicks(run, u, m, input, t, ab, target)
+      checkPicks(run, u, m, input, t, target)
       // 花掉全部 RAM 的技能：攻擊與效果要代「實際花了多少」（RAM 的減免之後），行動做完才知道（action.done 的 cost.ram），攻擊與效果留到那時再做
       const allRam = useOf(ab, layer).ram_all_min !== undefined
       const attacked = m.attack && !allRam ? doAttack(run, u, ab, m, t!, input.pick?.part) : undefined

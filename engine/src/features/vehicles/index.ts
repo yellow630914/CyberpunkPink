@@ -62,6 +62,9 @@ export const vehiclesFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
 
+    // 開車過去走移動那一條（M7-quiet-moves）：出發那一份沒換地方不寫，抵達新的街區才寫一段（本來每一份都寫）
+    k.chainRoutes.route({ action: 'vehicle.drive', chain: 'move', owner: OWNER })
+
     // ---- 內容 ----
     k.content.defineKind<VehicleEntry>({ kind: VEHICLE_KIND, owner: OWNER, validate: vehicleProblems })
     k.content.defineKind<VehicleModEntry>({ kind: MOD_KIND, owner: OWNER, validate: modProblems })

@@ -218,9 +218,10 @@ describe('K1（1880）：同一個技能的現實欄與內海欄可以選不同�
 // =====================================================================================================================
 
 describe('K2、K3、K7（1881、1882、1886）：代理三選一各有價錢；買情報攤開敵方；黑市門路打八折、守衛程式 4 回合', () => {
-  const broker = (ids: string[], cash: number) => netUnit(1, { fixer: 2 }, [F('face'), F('proxy'), ...ids], {})
+  const broker = (ids: string[]) => netUnit(1, { fixer: 2 }, [F('face'), F('proxy'), ...ids])
+  /** 錢是池（現金）：測試的單位沒有角色，直接給池 */
   const world = (ids: string[], cash: number): Arena => {
-    const a = field([broker(ids, cash), netUnit(2, {}, [])], [lace(), lace()], { mode: 'net', grade: 3 })
+    const a = field([broker(ids), netUnit(2, {}, [])], [lace(), lace()], { mode: 'net', grade: 3 })
     a.a(1).pools.cash = { now: cash, max: cash, regen: 0 }
     turnTo(a, 'a1')
     return a
@@ -420,6 +421,8 @@ describe('K9（1888）：call_in 的 turns：叫來的人打完 n 個自己的�
   const rosterState = (): GameState => {
     const s = makeState({ actors: [makeActor({ id: 'n1', name: '潛網者小夜', role: 'companion', ext: { paths: [{ path: 'netrunner', slot: 'main', tier: 3 }] } })] })
     s.ext.roster = { members: { n1: { since: T, last_called: T, pay: 'fee', reliability: 50 } }, tagalong: [], candidates: [], thinking: [] }
+    // 名冊上、這一趟沒有上場（makeState 把角色都排進隊伍）：才是候補
+    s.party = ['pc']
     return s
   }
   const turnEnds = (a: Arena, u: BattleUnit, n: number): void => {
@@ -466,8 +469,10 @@ describe('K11、K12（1890、1891）：拉回來（net.unpin）、極限超頻�
     turnTo(a, 'a1')
     expect(opt(a, M('pull_back'))!.target).toBe('unit')
     expect(opt(a, M('pull_back'))!.targets).toEqual([])
-    a.run().setOut(a.a(2), 'pinned')
+    // 先釘住第 3 格的（他身後沒有人，不補位；釘住的人留在原來那一格），再釘住第 2 格的
     a.run().setOut(a.a(3), 'pinned')
+    a.run().setOut(a.a(2), 'pinned')
+    expect([a.a(2).slot, a.a(3).slot]).toEqual([2, 3])
     const before = a.k.battle.endExtras({ k: a.k, state: a.state, battle: a.battle, outcome: 'lose' })
     expect(before.flatMap((e) => e.lines ?? []).join('')).toContain('被釘住：')
     const targets = opt(a, M('pull_back'))!.targets
@@ -544,7 +549,7 @@ describe('K13（1892～1896）：潛網者現實欄的小鍵', () => {
     expect(way.find((x) => x.value === 'door')!.for!.every((t) => 'side' in t && t.side === 'ally')).toBe(true)
     expect(way.find((x) => x.value === 'boom')!.for!.every((t) => 'side' in t && t.side === 'foe')).toBe(true)
     // 防爆門放在敵方的格子：沒有這個選項
-    expect(reasons(a, { action: N('rewrite_terrain'), target: { side: 'foe', slot: 2 }, pick: { way: 'door' } }).join('')).toMatch(/用法/)
+    expect(reasons(a, { action: N('rewrite_terrain'), target: { side: 'foe', slot: 2 }, pick: { way: 'door' } }).join('')).toBe('「放下防爆門（我方選的那一格補一級遮蔽）」只能選我方的格子。')
     doAct(a, 'a1', { action: N('rewrite_terrain'), target: { side: 'ally', slot: 3 }, pick: { way: 'door' } })
     expect(a.battle.cover.ally.map((c) => c.level)).toEqual([0, 0, 1, 0])
     const lock = opt(a, N('lockdown'))!.picks

@@ -183,6 +183,10 @@ export const homeFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
 
+    // 進門、出門不寫正文、不算一樓（走 rest_short，先例同喘口氣；M7-quiet-moves）：家裡的事（睡一覺、住戶、居家事件）各自有自己的報告
+    k.chainRoutes.route({ action: 'home.enter', chain: 'rest_short', owner: OWNER })
+    k.chainRoutes.route({ action: 'home.exit', chain: 'rest_short', owner: OWNER })
+
     k.content.defineKind<ResidenceEntry>({
       kind: RESIDENCE_KIND, owner: OWNER,
       validate: (e) => [...residenceProblems(e), ...(isRecord(e.requires) ? k.conditions.validate(e.requires, 'requires') : [])],
