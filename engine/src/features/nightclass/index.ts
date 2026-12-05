@@ -76,14 +76,14 @@ export const nightclassFeature: Feature = {
     })
 
     // 條件 avatar { part?, layer?, who? }（M4-night-resonance）：讀化身（actor.ext.deck.avatar，deck 寫）的部位與現在人在哪一層。
-    // 學習條件用：「內海化身多出的觸手」＝{ part: 'tentacle' }、「在內海用化身」＝{ layer: 'net' }。part 是化身多出來的部位（extra、tail、tentacle）；
+    // 學習條件用：「內海化身多出的觸手」＝{ part: 'tentacle' }、「在內海用化身」＝{ layer: 'net' }。part 是化身多出來的部位（addon、tail、tentacle；M7-small-2 前加裝寫 extra，舊存檔讀檔時改寫）；
     // layer 'net' 是現在內海的活動（dive、netrun、face.net）進行中而且有化身，'meat' 是不在內海；兩個都寫要都成立；都不寫是有沒有化身
     k.conditions.register<AvatarCondition>({
       kind: 'avatar', owner: OWNER,
       validate(raw) {
         const p: string[] = []
         for (const key of Object.keys(raw)) if (!['kind', 'part', 'layer', 'who', 'text'].includes(key)) p.push(`${key}：沒有這個欄位（可以寫：part、layer、who、text）`)
-        if (raw.part !== undefined && !isText(raw.part)) p.push('part 要是部位的 id（extra、tail、tentacle）')
+        if (raw.part !== undefined && !isText(raw.part)) p.push('part 要是部位的 id（addon、tail、tentacle）')
         if (raw.layer !== undefined && raw.layer !== 'net' && raw.layer !== 'meat') p.push("layer 要是 'net' 或 'meat'")
         if (raw.who !== undefined && !isText(raw.who)) p.push('who 要是角色的 id')
         return p

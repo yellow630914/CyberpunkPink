@@ -3,16 +3,14 @@
 // 化身的性別不放進來：性別是成人的事實，由 creation 與 npcs 的 sex 回答（見回報）。只讀狀態；沒有化身（或化身什麼都沒寫）、不是角色就不回答。
 
 import type { GameState, ImageSubjectPart, ImageSubjectRef } from '../../core'
-import { avatarOf } from './avatar'
+import { AVATAR_PART_NAME, avatarOf } from './avatar'
 import { OWNER } from './model'
-
-const PART_NAME: Record<string, string> = { extra: '加裝', tail: '尾', tentacle: '觸手' }
 
 /** 化身的一句話（沒有可說的是空字串）。 */
 export function avatarLine(state: Pick<GameState, 'actors'>, actor: string): string {
   const av = avatarOf(state, actor)
   const bits: string[] = []
-  if (av.parts.length > 0) bits.push(av.parts.map((p) => PART_NAME[p] ?? p).join('、'))
+  if (av.parts.length > 0) bits.push(av.parts.map((p) => AVATAR_PART_NAME[p] ?? p).join('、'))
   if (av.body) bits.push(Object.entries(av.body).map(([f, v]) => `${f}：${v}`).join('、'))
   if (av.text) bits.push(av.text)
   return bits.join('；')

@@ -52,18 +52,18 @@ export const NATURE_FILTER: Partial<Record<Nature, { tag: string; name: string }
   contract: { tag: 'contract_dom', name: '契約支配' },
 }
 
-/** 場景的部位（LEWD_SYSTEM 3.5 節第四點；DATA 1 節、3.2、3.4）。「前」不分哪一種身體。`addon` 是 DATA 1 節的加裝（體位一覽與轉換器用），`extra` 是內海化身多出來的加裝（avatar.parts），兩個都顯示「加裝」。 */
+/** 場景的部位（LEWD_SYSTEM 3.5 節第四點；DATA 1 節、3.2、3.4）。「前」不分哪一種身體。加裝一律是 `addon`、觸手一律是 `tentacle`（DATA 第 1 節；內海化身、體位一覽、轉換器同一套，M7-small-2 SM1）。 */
 export const BASE_PARTS = BASE_SCENE_PARTS
 export const PART_NAME: Record<string, string> = {
-  mouth: '口', hand_l: '左手', hand_r: '右手', chest: '胸', front: '前', back: '後', legs: '腿足', addon: '加裝', toy: '道具', extra: '加裝', tail: '尾', tentacle: '觸手',
+  mouth: '口', hand_l: '左手', hand_r: '右手', chest: '胸', front: '前', back: '後', legs: '腿足', addon: '加裝', toy: '道具', tail: '尾', tentacle: '觸手',
 }
 export const partName = (id: string): string => PART_NAME[id] ?? id
 
 /**
  * 內容篩選「身體的私密描寫」（contentOff 的 intimate_body）關掉時要把名字收起來的部位（UI-BATTLE-TOKEN-1：原本寫在介面的 INTIMATE_PARTS，規則搬回引擎）。
- * PartView.intimate 照它給；化身編輯器問 isIntimatePart。
+ * PartView.intimate 照它給；化身編輯器問 isIntimatePart。加裝（addon）是 M7-small-2 SM1 加的。
  */
-export const INTIMATE_PARTS: readonly string[] = ['chest', 'front', 'back', 'tail', 'tentacle']
+export const INTIMATE_PARTS: readonly string[] = ['chest', 'front', 'back', 'addon', 'tail', 'tentacle']
 export const isIntimatePart = (id: string): boolean => INTIMATE_PARTS.includes(id)
 /** 說話可以用的自己的部位：口或手勢（LEWD_SYSTEM 3.5 節第五點）。 */
 export const TALK_PARTS: readonly string[] = ['mouth', 'hand_l', 'hand_r']
@@ -585,8 +585,10 @@ export interface SceneDef {
    * 一次對同一個人建立兩條連接（M7-small-1，IN3「兩邊都要」；dev/adr/0057 第二節）：資料寫 double: { my_part?, their_part? }。
    * 第一條照 my_part、their_part；第二條由程式挑：自己的部位從這裡的 my_part（沒寫照 scene 的 my_part）、對方的部位從這裡的 their_part（沒寫照 scene 的；by_target 是對方的任何部位），
    * 兩端都要和第一條不同（自己另一個部位接對方另一個部位）。用出去的那一下只算一次（部位看第一條），兩條各照 link 每回合生效。
+   * same_part（M7-small-2 SM2，纏身；資料寫 double: { same_part: true, their_part? }）：第二條用**第一條的那個自己的部位**（容量的例外，不中斷第一條），
+   * 只有對方的部位和第一條不同；這時 my_part 是空的（不讀）。
    */
-  second?: { my_part: string[]; their_part: string[] }
+  second?: { my_part: string[]; their_part: string[]; same_part?: true }
 }
 
 export const SOLO_VALUES = ['ok', 'audience', 'no'] as const
@@ -678,16 +680,21 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
 }
 
 /**
- * scene.double 寫成物件（M7-small-1 IN3「兩邊都要」；dev/adr/0057 第二節）：{ my_part?, their_part? }，一次對同一個人建立兩條連接。
+ * scene.double 寫成物件（M7-small-1 IN3「兩邊都要」；dev/adr/0057 第二節）：{ my_part?, their_part?, same_part? }，一次對同一個人建立兩條連接。
  * 第二條的自己的部位從 double.my_part（沒寫照 my_part）挑、對方的部位從 double.their_part（沒寫照 their_part；by_target 是對方的任何部位）挑，兩端都要和第一條不同：
  * 所以兩份清單合起來至少要有兩個不同的部位才挑得出來。夜課技能才有（道具、as_part 不收）；不和 targets 一起寫（那是兩個人）。格式問題推進 p。
+ * same_part: true（M7-small-2 SM2，纏身）：第二條用第一條的那個自己的部位，只有對方那一端要不同（不收 double.my_part，自己那邊不必兩個部位）。
  */
 function secondOf(raw: Record<string, unknown>, item: boolean, hasLink: boolean, myPart: string[], theirPart: string[], byTarget: boolean, p: string[]): SceneDef['second'] | undefined {
   const d = raw.double
   const at = 'scene.double'
-  if (!isRecord(d)) return void p.push(`${at} 要是 true（同一個部位再接一條）或 { my_part?, their_part? }（一次對同一個人兩條連接）`)
+  if (!isRecord(d)) return void p.push(`${at} 要是 true（同一個部位再接一條）或 { my_part?, their_part?, same_part? }（一次對同一個人兩條連接）`)
   const bad = p.length
-  for (const key of Object.keys(d)) if (key !== 'my_part' && key !== 'their_part') p.push(`${at}.${key}：只能寫 my_part、their_part`)
+  for (const key of Object.keys(d)) if (key !== 'my_part' && key !== 'their_part' && key !== 'same_part') p.push(`${at}.${key}：只能寫 my_part、their_part、same_part`)
+  // same_part（M7-small-2 SM2）：只收 true；第二條用同一個自己的部位，所以不寫 double.my_part
+  const same = d.same_part === true
+  if (d.same_part !== undefined && d.same_part !== true) p.push(`${at}.same_part 只能寫 true（第二條用同一個自己的部位；不寫就是用另一個部位）`)
+  if (same && d.my_part !== undefined) p.push(`${at}：寫了 same_part（第二條用同一個自己的部位）就不寫 my_part`)
   const parts = (key: 'my_part' | 'their_part'): string[] | undefined => {
     if (d[key] === undefined) return undefined
     if (!textList(d[key]) || (d[key] as string[]).length === 0) {
@@ -702,12 +709,14 @@ function secondOf(raw: Record<string, unknown>, item: boolean, hasLink: boolean,
   if (raw.as_part !== undefined) p.push(`${at}：寫成物件時不收 as_part（第二條要用另一個自己的部位）`)
   if (raw.targets !== undefined) p.push(`${at}：寫成物件（同一個人兩條）時不能和 targets（兩個人）一起寫`)
   if (!hasLink) p.push(`${at} 要有部位才有連接`)
-  // 兩端都要和第一條不同：兩份清單合起來至少兩個不同的部位
+  // 兩端都要和第一條不同：兩份清單合起來至少兩個不同的部位（same_part 只看對方那一端）
   else {
-    if (new Set([...myPart, ...mine]).size < 2) p.push(`${at}：第二條要用另一個自己的部位，my_part 與 double.my_part 合起來至少要有兩個部位`)
+    if (!same && new Set([...myPart, ...mine]).size < 2) p.push(`${at}：第二條要用另一個自己的部位，my_part 與 double.my_part 合起來至少要有兩個部位`)
     if (!byTarget && new Set([...theirPart, ...theirs]).size < 2) p.push(`${at}：第二條要接對方另一個部位，their_part 與 double.their_part 合起來至少要有兩個部位`)
   }
-  return p.length > bad ? undefined : { my_part: [...mine], their_part: byTarget && d.their_part === undefined ? [] : [...theirs] }
+  if (p.length > bad) return undefined
+  const their_part = byTarget && d.their_part === undefined ? [] : [...theirs]
+  return same ? { my_part: [], their_part, same_part: true } : { my_part: [...mine], their_part }
 }
 
 /** 連接技能多的鍵（M7-night-skills，AUD-S7）：格式問題推進 p；回傳要併進 SceneDef 的（只有寫了才有）與 on_use 多的。道具不收這些鍵。 */

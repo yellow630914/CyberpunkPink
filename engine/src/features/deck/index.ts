@@ -16,7 +16,8 @@
 //   帶的人自己的 equipped 少借出去的那幾件、capacity 少借出去的槽數。衍生數值（deck_grade、deck_firewall、ram_max）與戰鬥的 unit.ext.deck 都經過 rawDeck／deckOf。
 // 讀的：k.stats、k.content、k.activity.active（戰鬥、face.net、netrun、dive 進行中不能換）、背包。不 import 別的功能：快駭程式只認內容種類 quickhack 的 id，沒有人定義那個種類時不收。
 // 報告（kind action）：deck.equip、deck.install、deck.remove、deck.skin、deck.scripts。
-// M4-scene-net：化身的身體（avatar.ts；actor.ext.deck.avatar、報告 deck.avatar、掛點 scene.body 在內海那一層回答化身開著的部位）與 SKIN 的風格與曝露度（skin.ts；
+// M4-scene-net：化身的身體（avatar.ts；actor.ext.deck.avatar、報告 deck.avatar、掛點 scene.body 在內海那一層回答化身開著的部位；部位 id 是 addon、tail、tentacle，
+//   舊存檔的 extra 由 save.loaded 改寫成 addon，M7-small-2）與 SKIN 的風格與曝露度（skin.ts；
 //   衍生數值 skin_exposure、skin_style_value，條件 skin_style、skin_exposure）。改化身要在接入點，潛入中放行（k.activity.allow('dive', 'commit:deck.avatar')）。
 // 設施種類多讀一個欄位 avatar（布林；站在 avatar: true 的設施才能改化身的詞條，ready 檢查格式）。
 // M6-construct：構裝體（class: body；格式 durability、guard_bonus、weapon、needs、repair_fee、repair_coef、traits 四款，佔 2 槽；model.ts）。打爛的記號 actor.ext.deck.wrecked（戰鬥結束時 onEnd 寫，
@@ -25,7 +26,7 @@
 
 import type { Feature } from '../../core'
 import { ContentError } from '../../core'
-import { AVATAR_ACTION, avatarBody, avatarFieldProblems } from './avatar'
+import { AVATAR_ACTION, avatarBody, avatarFieldProblems, migrateAvatarParts } from './avatar'
 import { constructFactoryFieldProblems, constructShopFieldProblems, installBody } from './body'
 import { installBattle } from './battle'
 import { answerCreation } from './creation'
@@ -39,7 +40,7 @@ import { installStats } from './stats'
 export { IMPLANT_ONLY, equipBlock, equipDraft, installBlock, installDraft, removeBlock, removeDraft, scriptsBlock, scriptsDraft, skinBlock, skinDraft } from './ops'
 export { DEFAULT_DECK_RULES, deckRules, extOf as deckExtOf } from './model'
 export type { ConstructEntry, DeckEntry, DeckExt, DeckRules, DeckSource, ScriptEntry, SkinEntry } from './model'
-export { AVATAR_ACTION, AVATAR_FACILITY_FIELD, AVATAR_GENDERS, AVATAR_PARTS, AVATAR_SAVES_MAX, AVATAR_TEXT_MAX, atAccessPoint, atAvatarFacility, avatarBlock, avatarFieldProblems, avatarBody, avatarDraft, avatarOf, readAvatar } from './avatar'
+export { AVATAR_ACTION, AVATAR_FACILITY_FIELD, AVATAR_GENDERS, AVATAR_PARTS, AVATAR_PART_NAME, AVATAR_SAVES_MAX, AVATAR_TEXT_MAX, LEGACY_AVATAR_PARTS, atAccessPoint, atAvatarFacility, avatarBlock, avatarFieldProblems, avatarBody, avatarDraft, avatarOf, migrateAvatarParts, readAvatar } from './avatar'
 export type { Avatar, AvatarLook, AvatarOpts, AvatarPart, SavedAvatar } from './avatar'
 export { skinExposureOf, skinStyleOf, skinStyleValue, wornSkin } from './skin'
 export { deckOf, pieceKind } from './state'
@@ -68,6 +69,8 @@ export const deckFeature: Feature = {
     k.activity.allow('dive', `commit:${AVATAR_ACTION}`, OWNER)
     // 成人場景問身體（M4-scene-net）：內海那一層回答化身開著的部位（不給敏感度的修正，P42）；現實那一層不回答
     ;(k.hooks.on.bind(k.hooks) as unknown as AnyHook)('scene.body', OWNER, (({ state, actor, layer }: { state: Parameters<typeof avatarBody>[0]; actor: string; layer: string }) => avatarBody(state, actor, layer)) as never)
+    // 舊存檔（M7-small-2 SM1）：化身的加裝原本寫 extra，讀檔時改寫成 addon
+    k.hooks.on('save.loaded', OWNER, ({ state }) => migrateAvatarParts(state))
     // 生圖的人物資料（M7-image-subjects）：有化身的人一條
     k.hooks.on('image.subject', 'deck', ({ state, subject }) => answerSubject(state, subject))
     // 建角的第 9 步（M4-creation-body）：構裝、SKIN、快駭程式（掛點 creation.step 由 features/creation 宣告，這裡只認名字）
