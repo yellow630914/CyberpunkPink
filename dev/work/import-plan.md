@@ -409,6 +409,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：DOC-items-fill 完成（文件代理；GP1）：ITEMS 物品、設計圖、零件缺的欄逐筆補上（大小、等級、合法、侵入度、重量、帶在哪裡、材質、狀態，加 2.13 節屬性的詞對 stats 鍵）；進包 blueprint 208→210、item 447、part 0；工具還要讀的欄與問題見 [DOC-items-fill](DOC-items-fill.md) 的 AB1 起。
 - 2026-12-05：DOC-cell-priority 完成（文件代理；GP6）：ENEMY_ROSTER 三十個輿論對手補預設 `cell_priority` 權重（照先後遞減、其餘 1）與 `offer_per_grade`（2000／3000），字樣「（預設，待平衡）」；`tools/import/pr_opponent.py` 還不讀權重、進包仍 0（另外 25 個對手有 actions 的 `when` 待補），見 [DOC-cell-priority](DOC-cell-priority.md)。
 - 2026-12-05：M7-engine-followups-4 完成（cpp-architect；L5、S1～S3、T1～T11 的 (c)、DOC-L-fields 第 3 節；世界書 P2、P3、P5、GL 不在這一批）：物品、設計圖、零件設計書沒寫的欄位改選填、載入時補暫定值（待平衡）；零件份量收 0.5；`toy`；快駭逐級陣列；構裝 `far`；武器類 `whip`、`jam`；`pr_opponent.strength` 選填；連動 `from`／`to` 收陣列、id 全域（`mind_panic_off`）、種類多 `trouble`、`op_*` 三筆是結果連動的共用預設、`major_only`；詞條的種類、作用在、適用、權重、互斥；直播事件多六種、目標的 `check.value`（解開 7 條目標，其餘排路線圖）；建角「超出 N」。不變式 2110～2123、dev/adr/0035；check-pack @base 0 錯。轉換器要跟著改的與 GP1～GP10 見 [M7-engine-followups-4](M7-engine-followups-4.md)。
 - 2026-12-05：DOC-net-field 完成（文件代理；Y2）：COMMISSION_TEMPLATES 竊密、抹除、竄改、心智、網內打撈五型加 `**內海的欄位**（`net`）` 一行（照欄位表核過）；`employers` 沒補，待裁決（Z2）。見 [DOC-net-field](DOC-net-field.md)。
@@ -511,3 +512,5 @@ tools/import/
   - AC2「夜鶯直播或萬華鏡（看東家）」兩格同給：照代理的做法。AC3 `offer_per_grade` 2000／3000 是預設：照做。
   - AC4 `pr_opponent.py` 不讀權重 JSON 與 `once` 的 `offer_per_grade`：派 cpp-data（IMP-14-pr-opponent）。
   - AC5（等使用者）30 個對手裡 25 個的行動有條件或派誰沒寫，進不了包：約 49 條條件 `when` 寫不進文法（佔著哪一格約 15、你上一回合做了什麼約 8、剩幾點約 4、收買沒寫條件約 11、收買被拒之後約 3 等），29 條「找上門派誰」（`squad`）沒寫。
+
+- **ITEMS 缺欄逐筆補（DOC-items-fill 回報，2026-12-05）**，詳見 `dev/work/DOC-items-fill.md`：設計書補完（合法性逐筆、零件材質／大小／重量／狀態、2.13 屬性→stats 對照）。轉換器讀不到新欄（AB1～AB7），派 cpp-data（IMP-15-items）。代理拿不準的 11 項判斷（第四節，例如 V 級獎勵零件一律違禁、貓之手許可、不賣的授權寫參考價）照它的判斷，屬平衡範圍。

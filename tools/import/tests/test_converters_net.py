@@ -35,6 +35,14 @@ class DecisiveOpinion(unittest.TestCase):
         self.assertEqual(self.by['ct_type_smear']['opinion']['topic_kind'], 'smear')
         self.assertNotIn('decisive', self.by['ct_type_smear'])
 
+    def test_net_field_line(self):
+        # DOC-net-field：內海型的 `net` 一行，JSON 照原樣、過欄位表
+        got = {i: t['net'] for i, t in self.by.items() if 'net' in t}
+        self.assertEqual(len(got), 5)
+        steal = [v for v in got.values() if v.get('airgap') == 0.3]
+        self.assertEqual(steal, [{'facility': 'office', 'objectives': ['defeat', 'download'], 'airgap': 0.3}])
+        self.assertTrue(all(set(v) <= {'facility', 'objectives', 'airgap', 'lace'} for v in got.values()))
+
     def test_scene_with_target_is_flagged(self):
         flagged = {u['id'] for u in self.r['unresolved'] if u['text'] == 'decisive.with'}
         self.assertEqual(flagged, {'ct_type_honeypot', 'ct_type_entertain'})

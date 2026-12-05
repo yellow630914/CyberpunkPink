@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 """ENEMY_ROSTER 第六部分「輿論戰的對手」 → `pr_opponent`（import-plan 第 5 節第 3 步，工單 IMP-3-slice-a、IMP-3b-slice-a-rerun）。
 
-文件補了每個對手底下的「**欄位**」塊（DOC-L-fields L8）：`start`、`strength`（每一場指定，不寫）、`cell_priority`（只寫先後，權重（待平衡））、
-`actions`（`{ "do", "when" }`，寫不出 `when` 的是（待補））、`once`（`bribe`、`visit`；`offer_per_grade`（待平衡）、`squad`（待補））。
-轉換器讀這一塊：
+文件的每個對手底下有「**欄位**」塊（DOC-L-fields L8；DOC-cell-priority 補了權重與價錢）：`start`、`strength`（每一場指定，不寫）、
+`cell_priority`（九格權重 JSON，（預設，待平衡）照寫）、`actions`（`{ "do", "when" }`，寫不出 `when` 的是（待補））、
+`once`（`bribe`、`visit`；`offer_per_grade` 寫在 JSON 裡或寫成「`offer_per_grade`：2000（預設，待平衡）」都讀；`squad`（待補））。
+轉換器讀這一塊（IMP-14-pr-opponent，AC4）：
 
-- `start`、`actions`（`do`＋`when` 都有的）、`once`（同）取文件的值；（待補）（待平衡）的不寫。
-- `cell_priority`：九個格子各一個權重（0～20），文件的權重全是（待平衡）→ 不寫（只把先後記在 partial 的 `cell_order`）。
-- `strength`：文件寫「每一場指定，不寫在這裡」→ 不寫。
-
-必填欄 `strength`、`cell_priority`（及有待補 `when` 的 `actions`）設計書沒有值，**整筆不進包**：進 rejected、unresolved 標原因，
-機械取得的欄位寫進 `pr_opponent.partial.json`（含 `_state`：哪一欄待補、哪一欄是架構師的事）。
+- `start`、`cell_priority`（九格 0～20 的權重）、`actions`、`once` 取文件的值；（預設，待平衡）的值照寫，記在 partial 的 `defaults`，平衡另案。
+- `strength`：文件寫「每一場指定，不寫在這裡」→ 不寫（欄位表選填）。
+- `actions` 有 `when` 待補、`once` 有 `when`／`squad` 待補或收買沒有價錢的對手，整筆留在 `pr_opponent.partial.json`（`_state` 寫缺什麼），不進包；其餘過欄位表才進包。
 
 用法：python3 -I tools/import/pr_opponent.py [--out DIR]
 """
@@ -233,6 +231,22 @@ def convert(doc_path: str | None = None) -> dict:
     return {'entries': ents, 'src': src, 'unresolved': unresolved}
 
 
+def to_pack_entry(e: dict) -> dict | None:
+    """欄位都齊（_state 空）的對手 → 進包的一筆；有待補的回 None。strength 不寫（每一場指定，欄位表選填）。"""
+    if e['_state']:
+        return None
+    out: dict = {'id': e['id'], 'name': e['name_in_doc']}
+    if e.get('faction'):
+        out['faction'] = e['faction']
+    for k in ('start', 'cell_priority', 'actions'):
+        out[k] = e[k]
+    if e.get('once'):
+        out['once'] = e['once']
+    if e.get('desc'):
+        out['desc'] = e['desc']
+    return out
+
+
 def doc_ids(root: str = ROOT) -> dict:
     doc = md.load(os.path.join(root, DOC))
     hs = md.headings(doc)
@@ -242,25 +256,35 @@ def doc_ids(root: str = ROOT) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description='ENEMY_ROSTER 六 → pr_opponent（只出 partial；必填欄位設計書沒有成欄）')
+    ap = argparse.ArgumentParser(description='ENEMY_ROSTER 六 → pr_opponent（欄位都齊的進包；有（待補）的留 partial）')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
     ap.add_argument('--doc', default=None)
     a = ap.parse_args(argv)
     r = convert(a.doc)
-    rejected = {e['id']: {'kind': 'unresolved', 'problems': [{'path': f'行 {r["src"][e["id"]]["line"]}', 'msg': '；'.join(f'{k}：{v}' for k, v in e['_state'].items())}]} for e in r['entries']}
+    table = schema.load_schema('pr_opponent')
+    ents, src, rejected = [], {}, {}
     for e in r['entries']:
         for k, v in e['_state'].items():
-            r['unresolved'].append({'kind': 'pr_opponent', 'id': e['id'], 'class': 'design-pending' if k in ('cell_priority', 'actions') else 'missing-required',
-                                    'hold': True, 'line': r['src'][e['id']]['line'], 'text': k, 'reason': v})
+            r['unresolved'].append({'kind': 'pr_opponent', 'id': e['id'], 'class': 'design-pending', 'hold': True, 'line': r['src'][e['id']]['line'], 'text': k, 'reason': v})
+        pe = to_pack_entry(e)
+        if pe is None:
+            rejected[e['id']] = {'kind': 'unresolved', 'problems': [{'path': f'行 {r["src"][e["id"]]["line"]}', 'msg': '；'.join(f'{k}：{v}' for k, v in e['_state'].items())}]}
+            continue
+        probs = schema.check_entry(table, pe)
+        if probs:
+            rejected[e['id']] = {'kind': 'schema', 'problems': probs}
+            continue
+        ents.append(pe)
+        src[e['id']] = r['src'][e['id']]
     batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
-    pack.write_kind(a.out, 'pr_opponent', [], {}, batch)
+    pack.write_kind(a.out, 'pr_opponent', ents, src, batch)
     with open(os.path.join(a.out, 'pr_opponent.unresolved.json'), 'w', encoding='utf-8') as f:
         json.dump({'_batch': batch, 'unresolved': r['unresolved'], 'skipped': {}, 'rejected': rejected}, f, ensure_ascii=False, indent=2)
         f.write('\n')
     with open(os.path.join(a.out, 'pr_opponent.partial.json'), 'w', encoding='utf-8') as f:
-        json.dump({'_note': '機械取得的欄位（含「欄位」塊的 start、actions、once）；_state 標必填欄沒有值的原因。src 見 partial_src。', 'entries': r['entries'], 'partial_src': r['src']}, f, ensure_ascii=False, indent=2)
+        json.dump({'_note': '機械取得的欄位（含「欄位」塊的 start、cell_priority、actions、once）；_state 標缺什麼（空的＝已進包）；defaults＝文件標（預設，待平衡）的欄位。出處見 partial_src。', 'entries': r['entries'], 'partial_src': r['src']}, f, ensure_ascii=False, indent=2)
         f.write('\n')
-    print(f'pr_opponent：0 筆進包（文件 {len(r["entries"])} 個對手，partial 檔已寫；strength 每場指定、cell_priority 權重待平衡）')
+    print(f'pr_opponent：{len(ents)} 筆進包（文件 {len(r["entries"])} 個對手；留在 partial {len(rejected)}；unresolved {len(r["unresolved"])}）')
     return 0
 
 

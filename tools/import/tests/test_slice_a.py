@@ -266,21 +266,70 @@ class CommissionTemplatesTest(unittest.TestCase):
 
 
 class PrOpponentTest(unittest.TestCase):
-    def test_partial_only_and_fields_block(self):
+    def test_fields_block_weights_and_offers(self):
         r = pr_opponent.convert()
         self.assertEqual(len(r['entries']), len(pr_opponent.doc_ids()))
-        e = next(x for x in r['entries'] if x['id'] == 'pr_hizakura')
+        by = {x['id']: x for x in r['entries']}
+        e = by['pr_hizakura']
         self.assertEqual(e['faction'], 'hizakura')
         self.assertIn(e.get('start'), ('opposite', 'center'))
+        # 權重 JSON 照讀（不再只記先後）；（預設，待平衡）記在 defaults
+        self.assertEqual(e['cell_priority']['sakura'], 5)
+        self.assertEqual(set(e['cell_priority']), set(pr_opponent.CELLS.values()))
+        self.assertIn('cell_priority', e['defaults'])
+        # once：JSON 內的 offer_per_grade
+        self.assertEqual(e['once'][0]['offer_per_grade'], 2000)
         for x in r['entries']:
             self.assertTrue(set(x['cell_order']) <= set(pr_opponent.CELLS.values()))
-            # strength 每一場指定、權重待平衡：必填欄沒有值，所以每個都不進包
-            self.assertIn('strength', x['_state'])
-            self.assertIn('cell_priority', x['_state'])
+            self.assertIn('cell_priority', x)
+            self.assertNotIn('cell_priority', x['_state'])
+            self.assertNotIn('strength', x['_state'])
             for a in x['actions']:
                 self.assertTrue(a['when'] is None or isinstance(a['when'], str))
                 self.assertNotIn('待補', json.dumps(a.get('when'), ensure_ascii=False))
+            for o in x['once']:
+                if o.get('do') == 'bribe':
+                    self.assertIn('offer_per_grade', o, x['id'])
+        # 「`offer_per_grade`：2000（預設，待平衡）」的寫法也讀（when 待補，所以這條留 _pending）
+        n = by['pr_nightingale']['once'][0]
+        self.assertEqual((n['do'], n['offer_per_grade']), ('bribe', 2000))
+        self.assertIn('_pending', n)
+        # 待補（actions 的 when、once 的 squad）的整筆留在 partial，_state 寫缺什麼
+        self.assertIn('actions', by['pr_nightingale']['_state'])
+        self.assertIn('once', e['_state'])
         self.assertTrue(any(u['class'] == 'design-pending' for u in r['unresolved']))
+
+    def test_second_bribe_price(self):
+        r = pr_opponent.convert()
+        two = [x for x in r['entries'] if [o.get('offer_per_grade') for o in x['once'] if o.get('do') == 'bribe'] == [2000, 3000]]
+        self.assertTrue(two)
+
+    def test_pack_entry_when_nothing_pending(self):
+        import re
+        import tempfile
+        from lib import schema
+        text = open(os.path.join(ROOT, pr_opponent.DOC), encoding='utf-8').read()
+        # 把 pr_hizakura 的 squad 待補那段拿掉（模擬文件補完），其他不動
+        a = text.index('(`pr_hizakura`)')
+        b = text.index('(`pr_starbelle`)')
+        seg = re.sub(r'，`squad`（待補[^）]*）', '', text[a:b])
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'r.md')
+            open(p, 'w', encoding='utf-8').write(text[:a] + seg + text[b:])
+            r = pr_opponent.convert(p)
+        e = next(x for x in r['entries'] if x['id'] == 'pr_hizakura')
+        self.assertEqual(e['_state'], {})
+        pe = pr_opponent.to_pack_entry(e)
+        self.assertEqual(pe['cell_priority']['fanclub'], 4)
+        self.assertNotIn('strength', pe)
+        self.assertEqual(schema.check_entry(schema.load_schema('pr_opponent'), pe), [])
+        self.assertIsNone(pr_opponent.to_pack_entry(next(x for x in r['entries'] if x['id'] == 'pr_nightingale')))
+
+    def test_weights_reject_bad_json(self):
+        self.assertIsNone(pr_opponent._weights('- `cell_priority`：先後 `tape`')[0])
+        self.assertIsNone(pr_opponent._weights('`{ "tape": 99 }`')[0])
+        w, _ = pr_opponent._weights('`{ ' + ', '.join(f'"{c}": 1' for c in pr_opponent.CELLS.values()) + ' }`')
+        self.assertEqual(len(w), 9)
 
     def test_doc_ids(self):
         from lib import md

@@ -354,8 +354,8 @@ def convert_types_links(doc: md.Doc, hs: list) -> dict:
         cond = next((b for b in bs if b.label == '附帶條件'), None)
         mods = next((b for b in bs if b.label == '常配的詞條'), None)
         ent: dict = {'id': h.id, 'name': h.title, 'main': main, 'stages': stages, 'extra': extra, 'gives': gives}
-        # 決定性的一步、輿論面的參數（X1，DOC-net-gaps U12）：每型「決定性的欄位」（decisive）與「輿論的欄位」（opinion）一行，JSON 照原樣
-        for key, label in (('decisive', '決定性的欄位'), ('opinion', '輿論的欄位')):
+        # 決定性的一步、內海面（DOC-net-field）、輿論面的參數（X1，DOC-net-gaps U12）：每型「決定性的欄位」（decisive）、「內海的欄位」（net）與「輿論的欄位」（opinion）一行，JSON 照原樣
+        for key, label in (('decisive', '決定性的欄位'), ('net', '內海的欄位'), ('opinion', '輿論的欄位')):
             fb = next((b for b in bs if b.text.startswith(f'**{label}**')), None)
             val, err = _field_json(fb, label, key)
             if err:
