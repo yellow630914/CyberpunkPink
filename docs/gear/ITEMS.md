@@ -1947,7 +1947,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 
 ```json
 {
-  "id": "acc_eden_vow_collar", "name": "誓約", "kind": "accessory", "slot": "neck",
+  "id": "acc_contract_collar", "name": "誓約", "kind": "accessory", "slot": "neck",
   "brand": "eden", "price": 620, "legality": "registered", "style": ["pleasure", "corporate"],
   "effect": { "social_check": { "persuade": 1, "when": "contract_holder_circle" }, "is_collar": true },
   "scene": { "opening": { "fit": 2, "with": "contract_holder" } },
@@ -2006,7 +2006,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 蛇（記憶繩） | `it_toy_memory_rope` | 織女 | II | 束縛 | 1 行，口 → 對方的手、胸（說出口令就好，手不必空著） | 綁住的手不能建立連接。綁上：基準，主動權 +10。 | 1 | 綁縛 | 自由 | 450 | 一捲銀灰色的智慧纖維繩，聽到口令就自己爬上身體打結。 |
 | 紅線（龜甲繩衣） | `it_toy_kikkou_rope_harness` | 胭脂堂的師傅 | II | 束縛、戀物 | 預裝：穿在對方的衣服底下 | 狀態「繩衣」。場景開始時：基準，契合 +3。穿出門照規則 5。 | 1（契合 1） | 綁縛 | 自由 | 750 | 紅絲繩從頸纏到大腿的菱形繩紋，衣服底下看不出來。 |
 | 拘束套組（磁吸環） | `it_toy_magnetic_rings` | 伊甸園 | II | 束縛 | 1 行，手 → 對方的手、腿足（先戴好八個環，之後 App 一點就吸住）；可以遙控 | 吸住的手與腿足不能建立連接。吸上：基準，主動權 +5。 | 1（主動權 0.5＋遙控 0.5） | 綁縛 | 登記 | 650 | 手腕、上臂、大腿、腳踝八個啞光白環，吸上時一聲輕響。 |
-| 真空繭（拘束衣） | `it_toy_straitjacket` | 伊甸園 | III | 束縛、戀物 | 2 行，手 → 對方（穿上） | 狀態「真空繭」：手與腿足不能建立連接，只留口、胸、前、後與加裝的開口。穿上：基準，主動權 +10，契合 +2。 | 1.5 | 綁縛 | 許可 | 2,080 | 黑亮的智慧乳膠，抽氣聲一停，整個人的輪廓都繃了出來。 |
+| 真空繭（拘束衣） | `it_toy_vacuum_cocoon` | 伊甸園 | III | 束縛、戀物 | 2 行，手 → 對方（穿上） | 狀態「真空繭」：手與腿足不能建立連接，只留口、胸、前、後與加裝的開口。穿上：基準，主動權 +10，契合 +2。 | 1.5 | 綁縛 | 許可 | 2,080 | 黑亮的智慧乳膠，抽氣聲一停，整個人的輪廓都繃了出來。 |
 | 月吊（吊縛架） | `it_toy_suspension_frame` | 胭脂堂的師傅 | III | 束縛 | 2 行，手 → 對方（吊起）；要有天花板的吊點：自己家、場所或租的房間 | 狀態「吊著」：手與腿足不能建立連接。吊起：基準，主動權 +5。吊著的人這一場契合每回合 +1。 | 1.5（每回合契合 1＋主動權 0.5） | 綁縛 | 許可 | 2,400 | 一組碳纖維滑輪加上師傅的繩，吊起來時繩子吱的一聲。 |
 
 #### 二、項圈與牽繩（8）
@@ -2237,7 +2237,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 
 ```json
 {
-  "id": "it_eden_vacuum_cocoon_3", "name": "真空繭", "kind": "item", "grade": 3, "brand": "eden",
+  "id": "it_toy_vacuum_cocoon_3", "name": "真空繭", "kind": "item", "grade": 3, "brand": "eden",
   "price": 2080, "legality": "permit", "tags": ["bondage", "fetish"], "adult": true,
   "satisfies": ["restraint"], "filter_marks": [],
   "scene": {
@@ -2272,13 +2272,13 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 ```json
 {
   "part": {
-    "id": "barrel_starbelle_longtongue_2", "name": "長舌", "type": "barrel", "material": "mech",
+    "id": "part_long_tongue_m2", "name": "長舌", "type": "barrel", "material": "mech",
     "brand": "starbelle", "grade": 2, "price": 140,
     "stats": { "range_band": 1, "accuracy": -1 }, "affinity": {}, "traits": [],
     "legality": "registered", "trade_category": "weapon"
   },
   "blueprint": {
-    "id": "pistol_orihime_2", "kind": "weapon", "name": "通用手槍框", "slot": "sidearm",
+    "id": "wpn_generic_pistol_frame_200", "kind": "weapon", "name": "通用手槍框", "slot": "sidearm",
     "brand": "orihime", "grade": 2, "license_price": 900, "size": 1,
     "base": { "dice": "2d6", "range": [1, 4], "mag": 12, "damage_type": "physical" },
     "require": [
@@ -2296,7 +2296,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
     "addiction": { "per_dose": 20, "withdrawal": { "days": 7, "willpower": -2, "event": "impulse_daily" } }
   },
   "accessory": {
-    "id": "acc_holster_leg", "name": "槍套腿帶", "kind": "accessory", "slot": "leg",
+    "id": "acc_holster_leg_strap", "name": "槍套腿帶", "kind": "accessory", "slot": "leg",
     "price": 80, "legality": "free", "effect": { "conceal": 1 }, "style": null
   }
 }

@@ -1050,7 +1050,7 @@
 
 ```json
 {
-  "id": "bp_rifle_starbelle_3", "kind": "weapon", "name": "星旗 M3 步槍",
+  "id": "wpn_m3_rifle", "kind": "weapon", "name": "星旗 M3 步槍",
   "brand": "starbelle", "grade": 3, "legal": "permit", "price": 2400, "size": 3, "weight": 4,
   "skill": "firearms", "dice": "4d6", "type": "physical", "range": [3, 7],
   "mag": 3, "cover_mult": 0.5, "pierce": 2, "traits": ["close_penalty_4"],
@@ -1061,7 +1061,7 @@
 
 ```json
 {
-  "id": "bp_maid_armored_hizakura_3", "kind": "armor", "name": "緋櫻裝甲女僕服",
+  "id": "arm_hizakura_armored_maid_3", "kind": "armor", "name": "緋櫻裝甲女僕服",
   "brand": "hizakura", "grade": 3, "legal": "permit", "price": 3200, "size": 3, "weight": 3,
   "armor": 1, "covers": ["upper", "lower", "outer"], "weight_class": "medium",
   "style": "from_skin", "exposure": "from_skin",
@@ -1116,8 +1116,8 @@
 
 ```json
 {
-  "id": "cs_nightpatrol_3", "kind": "construct", "class": "weapon", "name": "夜巡",
-  "series": "cs_nightpatrol", "grade": 3, "brand": "nightingale", "legal": "banned", "price": 4160, "slots": 1,
+  "id": "cs_night_patrol_3", "kind": "construct", "class": "weapon", "name": "夜巡",
+  "series": "cs_night_patrol", "grade": 3, "brand": "nightingale", "legal": "banned", "price": 4160, "slots": 1,
   "archetype": "rifle", "dice": "4d6", "type": "neural", "range": [3, 7], "ram": 1, "cover_mult": 0.5,
   "traits": [ { "pierce_guard": 2 }, { "close_penalty": 4 }, { "report_back": "nightingale" } ],
   "advanced": { "when": "sync>=deep", "effect": { "node_damage_mult": 2 } },
@@ -1127,8 +1127,8 @@
 
 ```json
 {
-  "id": "cs_gatekeeper_4", "kind": "construct", "class": "body", "name": "守門人",
-  "series": "cs_gatekeeper", "grade": 4, "brand": "nightingale", "legal": "permit", "price": 62400, "slots": 2,
+  "id": "cs_body_gatekeeper_4", "kind": "construct", "class": "body", "name": "守門人",
+  "series": "cs_body_gatekeeper", "grade": 4, "brand": "nightingale", "legal": "permit", "price": 62400, "slots": 2,
   "durability": 70, "guard_bonus": 4, "needs": ["unique:cockpit", "sync>=4"],
   "weapon": { "name": "閘", "dice": "4d6", "type": "neural", "range": [1, 4], "ram": 1 },
   "traits": [ { "on_activate": { "trace": 5 } } ],
@@ -1154,7 +1154,7 @@
 
 ```json
 {
-  "id": "skin_maid_homeec", "kind": "skin", "name": "家政課女僕服（網內版）",
+  "id": "skin_housekeeping_maid_dress", "kind": "skin", "name": "家政課女僕服（網內版）",
   "brand": "hizakura", "style": "maid", "style_value": 3, "exposure": 0, "cut": "female", "adult": false,
   "real_twin": ["cl_maid_homeec"], "source": "net_avenue_skinshop", "price": 900
 }
@@ -1162,7 +1162,7 @@
 
 ```json
 {
-  "id": "skin_magical_transform", "kind": "skin", "name": "魔法少女・變身",
+  "id": "skin_magical_girl_transform", "kind": "skin", "name": "魔法少女・變身",
   "brand": "kaleido", "style": "magical_girl", "style_value": 4, "exposure": 1, "cut": "female", "adult": false,
   "forms": [ { "id": "school", "name": "學生制服" }, { "id": "battle", "name": "戰鬥服", "on": "login" } ],
   "source": "net_avenue_skinshop", "price": 2300

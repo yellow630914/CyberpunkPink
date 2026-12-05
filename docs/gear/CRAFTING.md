@@ -565,7 +565,7 @@
 ```json
 {
   "blueprint": {
-    "id": "ear_nectar_bio_2", "kind": "cyberware", "name": "生體獸耳", "slot": "ear",
+    "id": "cyb_bio_beast_ear_sprout", "kind": "cyberware", "name": "生體獸耳", "slot": "ear",
     "brand": "nectar", "grade": 2,
     "require": [
       { "type": "sensor", "material": "bio" },
@@ -576,7 +576,7 @@
     "sink_cost": 0, "upkeep_weekly": 40
   },
   "part": {
-    "id": "skin_calico_2", "name": "三花", "type": "skin", "material": "bio",
+    "id": "part_calico_sprout", "name": "三花", "type": "skin", "material": "bio",
     "brand": "nectar", "grade": 2,
     "stats": { "style": 2 },
     "affinity": { "social": 1, "media": 1 },
@@ -584,8 +584,8 @@
     "state": "living", "maturity": 0
   },
   "item": {
-    "blueprint": "ear_nectar_bio_2",
-    "parts": { "sensor": "cochlea_cat_2", "neuron": "nerve_live_2", "skin": "skin_calico_2", "actuator": "ear_muscle_2", "software": "genome_cat_2" },
+    "blueprint": "cyb_bio_beast_ear_sprout",
+    "parts": { "sensor": "part_cat_cochlea_sprout", "neuron": "part_live_nerve_sprout", "skin": "part_calico_sprout", "actuator": "part_ear_muscle_bloom", "software": "part_cat_genome_sprout" },
     "quality": "standard", "flaws": [], "all_bio": true
   }
 }
