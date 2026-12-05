@@ -87,15 +87,26 @@ export interface AuxSum {
   people: string[]
   roller: string
   skill: string
-  bonus: { skill: number; path: number; crowd: number; total: number }
+  /** pc：主角的衍生數值 aux_roll（掮客共鳴 5 的 +2；M7-skill-keys K5），是 0 時不寫 */
+  bonus: { skill: number; path: number; crowd: number; pc?: number; total: number }
   dc: number
+}
+
+/** 輔助面擲骰的加值（主角的衍生數值，commission 定義、基礎 0；共鳴與裝備加 provider）。 */
+export const AUX_ROLL = 'aux_roll'
+
+/** 主角的 aux_roll（數值沒定義或沒有主角是 0）。 */
+function pcAuxBonus(k: Pick<Kernel, 'stats'>, state: GameState): number {
+  const pc = state.pc
+  if (!pc || !Object.hasOwn(state.actors, pc) || !k.stats.hasStat(AUX_ROLL)) return 0
+  return k.stats.stat(state, pc, AUX_ROLL)
 }
 
 /**
  * 一個面的算式：在場的人裡最高的相關基本功（同級取分量修正高的、再取先列的）就是擲骰的人，分量修正也看他；借來的人沒有分量修正；人數 − 1 加進去。
  * 沒有人在場（沒派、或派的人不在 state.actors）回傳 null。
  */
-export function auxSum(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, def: CommissionEntry, face: Face, ids: string[], borrowed: string[] = [], rules?: CommissionRules): AuxSum | null {
+export function auxSum(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, def: CommissionEntry, face: Face, ids: string[], borrowed: string[] = [], rules?: CommissionRules): AuxSum | null {
   const r = rules ?? commissionRules(k)
   const people = [...new Set(ids)].filter((id) => Object.hasOwn(state.actors, id))
   if (people.length === 0) return null
@@ -107,9 +118,10 @@ export function auxSum(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actor
     if (!best || level > best.level || (level === best.level && path > best.path)) best = { id, skill, level, path }
   }
   const crowd = people.length - 1
+  const pc = pcAuxBonus(k, state)
   return {
     face, people, roller: best!.id, skill: best!.skill,
-    bonus: { skill: best!.level, path: best!.path, crowd, total: best!.level + best!.path + crowd },
+    bonus: { skill: best!.level, path: best!.path, crowd, ...(pc ? { pc } : {}), total: best!.level + best!.path + crowd + pc },
     dc: dcBaseOf(r, gradeOf(def.grade) ?? 1),
   }
 }
@@ -128,6 +140,7 @@ function checkOf(k: Pick<Kernel, 'stats'>, sum: AuxSum, natural: number): CheckR
       { label: k.stats.skillName(sum.skill), value: sum.bonus.skill, source: 'skill' },
       { label: '路數', value: sum.bonus.path, source: 'path' },
       { label: '人手', value: sum.bonus.crowd, source: 'situation' },
+      ...(sum.bonus.pc ? [{ label: '你的調度', value: sum.bonus.pc, source: 'perk' }] : []),
     ],
   })
 }
@@ -147,7 +160,7 @@ export interface AuxChance extends AuxSum {
  * 派這些人去這一面，擲一次拿到連動的機會有多大。還沒進副本也能問（召集的畫面）：def 只用到等級，actors 是要派的人，borrowed 是其中向中間人借的。
  * 沒有人在場回傳 null。
  */
-export function auxChance(k: Pick<Kernel, 'content' | 'stats'>, state: Pick<GameState, 'actors'>, def: CommissionEntry, face: Face, actors: string[], borrowed: string[] = []): AuxChance | null {
+export function auxChance(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, def: CommissionEntry, face: Face, actors: string[], borrowed: string[] = []): AuxChance | null {
   const sum = auxSum(k, state, def, face, actors, borrowed)
   if (!sum) return null
   const faces: Record<AuxOutcome, number> = { great: 0, success: 0, fail: 0, mishap: 0 }

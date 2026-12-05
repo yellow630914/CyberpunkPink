@@ -7,7 +7,7 @@
 
 import type { BattleOverlay, BattleRun, BattleUnit, BattleWeapon } from '../../core'
 import { otherSide, targetWeight, unitAt, unitsOf } from '../../core'
-import { droneWeapon, guard, layerOf, shotType } from './drones'
+import { droneWeapon, guard, layerOf, shotType, stunWhy } from './drones'
 
 /** 自律之後的攻擊、干擾型沒有自己的武器：照記在 ext.operator 的那位（已經倒下的）操作者的操縱算出一把。 */
 function weaponOf(run: BattleRun, o: BattleOverlay): BattleWeapon | undefined {
@@ -59,9 +59,11 @@ export function autoAct(run: BattleRun, o: BattleOverlay): void {
 /** 這一輪被電磁打到停著：跳過、把停機拿掉，記一拍。回傳是不是停著。 */
 export function skipIfStunned(run: BattleRun, o: BattleOverlay): boolean {
   if (o.ext?.stun === undefined) return false
+  const why = stunWhy(o)
   const ext = { ...o.ext }
   delete ext.stun
+  delete ext.stun_why
   o.ext = ext
-  run.say(`${o.name}被電磁打到，這一輪停機，沒有動作。`, 'overlay', { overlay: o.id, kind: o.kind, slot: o.slot, stunned: true })
+  run.say(`${o.name}${why}，這一輪停機，沒有動作。`, 'overlay', { overlay: o.id, kind: o.kind, slot: o.slot, stunned: true })
   return true
 }

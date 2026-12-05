@@ -76,8 +76,8 @@ T.skill(m('overclock'), '超頻', 2, 'front', 'active', 1, 2, m('cool_down'),
   { use: { net: { ap: 1, per_fight: 1 } }, net: { target: 'near', do: [buff('medic_overclock', '超頻', { mods: [{ kind: 'hit', value: 1 }] })] } })
 
 T.skill(m('pull_back'), '拉回來', 2, 'front', 'active', 1, 4, m('first_aid'),
-  '每場一次，花 2 行動點，替近身一格被釘住的隊友拆掉釘子，他回到戰鬥。', 'none', '沒有「拆掉釘子、回到戰鬥」的效果（缺：net.unpin；revive 只收倒下的人、目標 downed_near 也不列被釘住的）',
-  { use: { net: { ap: 2, per_fight: 1 } }, net: { pending: true, text: '每場一次，花 2 行動點，替近身一格被釘住的隊友拆掉釘子，他回到戰鬥。' } })
+  '每場一次，花 2 行動點，替近身一格被釘住的隊友拆掉釘子，他回到戰鬥。', 'done', '目標 pinned_near（相鄰一格被釘住的隊友）、效果 net.unpin（核心 run.rejoin 把以 pinned 退出的人拉回場上；M7-skill-keys K11）',
+  { use: { net: { ap: 2, per_fight: 1 } }, net: { target: 'pinned_near', do: [{ op: 'net.unpin' }] } })
 
 T.skill(m('find_gap'), '找縫', 2, 'front', 'active', 1, 2, m('dismantle'),
   '每場一次，近身的構裝攻擊無視 1 點防護。', 'done', '近戰構裝攻擊 attack.pierce 1',
@@ -140,8 +140,8 @@ T.skill(m('overhaul'), '全面翻修', 5, 'front', 'active', 3, 10, m('field_sur
   { use: { net: { ap: 2, per_fight: 1 } }, net: { target: 'near', do: [{ op: 'vent', amount: 8 }, { op: 'afterglow', amount: -1 }] } })
 
 T.skill(m('extreme_overclock'), '極限超頻', 5, 'front', 'active', 3, 10, m('not_sleep_yet'),
-  '每場一次，一名隊友兩回合內每回合多回 1 RAM。', 'none', '沒有「每回合多回 RAM」的修正或效果（缺：修正 ram_regen；buff 只能掛數字修正）',
-  { use: { net: { ap: 1, per_fight: 1 } }, net: { pending: true, text: '每場一次，一名隊友兩回合內每回合多回 1 RAM。' } })
+  '每場一次，一名隊友兩回合內每回合多回 1 RAM。', 'done', '目標 ally；buff 2 回合（到他的回合結束）掛核心修正 ram_regen +1（回合開始先回 RAM、回合結束才數：接下來兩個回合各多 1；M7-skill-keys K12）',
+  { use: { net: { ap: 1, per_fight: 1 } }, net: { target: 'ally', do: [buff('extreme_net', '極限超頻', { who: 'target', turns: 2, mods: [{ kind: 'ram_regen', value: 1 }] })] } })
 
 T.skill(m('famed_doctor'), '名醫', 5, 'back', 'passive', 6, 3, m('overhaul'),
   '除錯每場可以用兩次。', 'done', '新鍵：修正 use_extra（tags 是技能 id，讓 per_fight 加一次）',

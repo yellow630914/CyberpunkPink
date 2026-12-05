@@ -4,6 +4,7 @@
 //                                  退次數由 media 問掛點 media.refund、opinion 在 refund.ts 回答；M7-media-gaps）。報告帶 rewind（fresh：回去之後骰子換一批）；
 //                                  回去之後這一段還沒開，由介面照快照 data 帶的 setup 與 origin 再開一次（報告不能同時帶 launch 與 rewind）。
 //   回到這個階段開始（opinion.back）：回到種類 stage 的快照（副本在選面之前存的）；副本沒有存的話就等於重來這一場。委託沒有失敗，可以換一面、換一條分支。
+//                                  帶進牌庫的料也退回一次次數（M7-media-followups CV；同重來，走 media.refund，那一拍的 data.refund 帶退的是哪幾件）。
 //   接受結果（opinion.accept）：這時才發 activity.end（outcome lost；result.board 是棋盤上的結果），副本照「戰敗被接受而且算失敗」處理。
 // 收買被接受與被找上門帶走不給三選一，直接交回 lost。
 
@@ -71,7 +72,8 @@ export function backToStage(k: Kernel, state: GameState): ReportDraft {
   const block = backBlock(k, state)
   if (block) throw new ActionBlocked(block)
   const stage = hasSnapshot(state, 'stage')
-  return rewindDraft(state, BACK_ACTION, stage ? 'stage' : OPINION_SNAPSHOT, '你回到這個階段開始的時候。', '你決定退回這個階段的開頭，換個辦法。', !stage)
+  // 兩條路（階段快照、沒有階段快照改走重來）都退開戰時帶進牌庫的料（CV）
+  return rewindDraft(state, BACK_ACTION, stage ? 'stage' : OPINION_SNAPSHOT, '你回到這個階段開始的時候。', '你決定退回這個階段的開頭，換個辦法。', !stage, retryRefunds(state))
 }
 
 /** 接受結果：這時才交回，outcome 是 lost（棋盤上是平手或敗，記在 result.board）；副本照戰敗被接受處理。 */

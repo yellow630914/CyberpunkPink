@@ -24,7 +24,7 @@
 import type { Feature, Kernel } from '../../core'
 import { defineStats, installConditions } from './conditions'
 import { onReportBefore } from './events'
-import { blankLive, EXT, GOAL_KIND, LIVE_PREFIX, OWNER, RULE_KIND, TEMPLATE_KIND, goalProblems, liveValue, readLive, ruleProblems, templateProblems } from './model'
+import { blankLive, CUT_ACTION, EXT, GOAL_KIND, LIVE_PREFIX, OWNER, RULE_KIND, TEMPLATE_KIND, goalProblems, liveValue, readLive, ruleProblems, templateProblems } from './model'
 import { installAi } from './ai'
 import { installOps } from './ops'
 import { onRewind } from './rewind'
@@ -65,8 +65,9 @@ export const liveFeature: Feature = {
   id: OWNER,
   install(kernel) {
     const k = kernel as Kernel
-    // 收播走 stream_end（寫正文 broadcast）；開播（live.go、live.start）不登記，照舊（M7-chains-a）
+    // 收播走 stream_end（寫正文 broadcast）；提早收播（live.cut）和正常收播一致（M7-media-followups DI）；開播（live.go、live.start）不登記，照舊（M7-chains-a）
     k.chainRoutes.route({ action: 'live.end', chain: 'stream_end', owner: OWNER })
+    k.chainRoutes.route({ action: CUT_ACTION, chain: 'stream_end', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: TEMPLATE_KIND, owner: OWNER, overridable: true, validate: templateProblems })
     // 直播目標是內容（不匯入）：id 重複照舊整批擋下

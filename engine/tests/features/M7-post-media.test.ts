@@ -153,9 +153,9 @@ describe('取得時記下誰沒有同意：每一種鏡頭（1540、1541）', ()
 
 // ===================================================================================================================
 describe('擅自發布的判定與扣分（1542、1543）', () => {
-  it('規則表預設：60 以上原諒、親密度 −6、忠誠 −10、只看親密與醜聞類、發文與上架算發布；格式不對的擋', () => {
+  it('規則表預設：60 以上原諒、親密度 −6、忠誠 −10、只看親密與醜聞類、發文、上架與節目算發布；格式不對的擋', () => {
     const g = make()
-    expect(mediaRules(g.k).consent).toEqual({ min: 60, affinity: -6, loyalty: -10, types: ['intimate', 'scandal'], hows: ['post', 'upload'] })
+    expect(mediaRules(g.k).consent).toEqual({ min: 60, affinity: -6, loyalty: -10, types: ['intimate', 'scandal'], hows: ['post', 'upload', 'episode'] })
     expect(ruleProblems({ id: 'default', consent: { min: 101 } } as never)).not.toEqual([])
     expect(ruleProblems({ id: 'default', consent: { types: ['nope'] } } as never)).not.toEqual([])
     expect(ruleProblems({ id: 'default', consent: { affinity: 3 } } as never)).not.toEqual([])

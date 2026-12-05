@@ -247,6 +247,15 @@ export function rosterCap(k: Pick<Kernel, 'content' | 'stats'>, state: GameState
   return Math.max(0, rules.cap_base + attrMod(k.stats.effectiveAttr(state, id, 'charm')) + faceTier(k, state, id) * rules.cap_per_face)
 }
 
+/**
+ * 主角現在的名冊容量（招募、進名冊、名冊畫面都問這個）：衍生數值 roster_cap（roster 自己定義，基礎是 rosterCap；
+ * 共鳴、裝備的加值算在 stat 的 providers 裡，例：掮客共鳴 1 的 +1，M7-skill-keys K4）。數值還沒定義（只裝了 model 的測試）就照 rosterCap。
+ */
+export function capOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState): number {
+  if (state.pc === null || !own(state.actors, state.pc)) return 0
+  return k.stats.hasStat('roster_cap') ? k.stats.stat(state, state.pc, 'roster_cap') : rosterCap(k, state)
+}
+
 /** 名冊現在有幾個人。 */
 export const rosterSize = (state: Pick<GameState, 'ext'>): number => Object.keys(readRoster(state).members).length
 
@@ -297,7 +306,7 @@ export function recruitBlock(k: Pick<Kernel, 'content' | 'stats' | 'meters'>, st
   if (own(r.members, id)) return `${name}已經在你的名冊上了。`
   if (!isRunner(state, id)) return `${name}不是行者，沒辦法招募（街坊與職員只能同行）。`
   if (r.thinking.includes(id)) return `${name}說要再想想：睡一覺之後才能再問。`
-  const cap = rosterCap(k, state)
+  const cap = capOf(k, state)
   const size = Object.keys(r.members).length
   if (size >= cap) return `名冊滿了（${size}／${cap}）：要先騰出位子才能再招募。`
   return null

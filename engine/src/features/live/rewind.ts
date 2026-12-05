@@ -8,6 +8,7 @@
 
 import type { Change, GameState, Kernel } from '../../core'
 import { endActivity } from '../../core'
+import { buzzChanges } from './buzz'
 import type { Settled } from './model'
 import { EXT, OWNER, liveRules, liveValue, readLive } from './model'
 import { settleSession } from './settle'
@@ -17,6 +18,8 @@ function replay(k: Kernel, restored: GameState, e: Settled): Change[] {
   const out: Change[] = []
   if (e.subs !== 0) out.push({ op: 'meter', kind: 'subs', key: '_', delta: e.subs })
   if (e.tips > 0) out.push({ op: 'cred', delta: e.tips })
+  // 放出去的閒話也是真的傳出去了：補回去（效果 buzz；沒有人註冊就沒有）
+  if (e.buzz) out.push(...buzzChanges(k, restored, e.buzz))
   const end = endActivity(k, {
     state: restored, kind: 'live', id: e.id, origin: { by: OWNER }, outcome: e.lost ? 'lost' : 'done',
     result: {

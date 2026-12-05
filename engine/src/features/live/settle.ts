@@ -11,6 +11,8 @@ import type { GoalRow, HostKind, Session, Settled, Viewers } from './model'
 import { CUT_ACTION, HOST_NAME, LOST_OUTCOMES, OWNER, RECORD_QUALITY_STAT, capOnly, goalMet, liveRules, liveSession, partyMax, subsOfHeat, templateById, viewersFrom, viewsMultOf } from './model'
 import { SLOT_KIND_NAME } from './slotrules'
 import { isAdultSession } from './camera'
+import { buzzChanges, buzzOfSettle } from './buzz'
+import { sceneStart } from './open'
 
 // media 的掛點用字串名字問（media 已經用 declare module 宣告了型別，這裡不 import 別的功能、也不重複宣告）
 type AnyHook = (name: string, payload: unknown) => Array<{ owner: string; result: unknown }>
@@ -26,6 +28,8 @@ export interface SettleOpts {
   lost: boolean
   /** 算訂閱與時間用的狀態；沒給就是 state（回到快照時 state 是回去之後的、這個是回去之前的） */
   numbers?: GameState
+  /** 宿主結束時已經知道的場景對象（activity.end 的 result.with、result.pairs；M7-media-followups H）：和開場那一拍的對象合起來 */
+  scenePeople?: string[]
 }
 
 export interface Settlement {
@@ -42,6 +46,22 @@ export interface Settlement {
 }
 
 const TYPE_OF_HOST: Record<HostKind, string> = { battle: 'battle', scene: 'intimate', commission: 'battle', netrun: 'battle' }
+
+/**
+ * 這一場直播的帶子拍到了誰（M7-media-followups H；MEDIA 2.3、ADR 0026 6.3）：宿主是場景就是場景的對象（開場那一拍加上結束時的 with、pairs；單人沒有），
+ * 宿主是戰鬥就是敵方單位裡有 actor 的人；其餘（副本、網內的行程、時段直播）沒有資料，不帶。不含主角；隊伍裡的人由 media 當成一起拍的。
+ */
+export function tapePeople(state: GameState, s: Pick<Session, 'host'>, extra: readonly string[] = []): string[] {
+  const kind = s.host?.kind
+  const out: string[] = []
+  if (kind === 'scene') {
+    const st = sceneStart(state)
+    if (!st.solo) out.push(...st.people, ...extra)
+  } else if (kind === 'battle') {
+    for (const u of Object.values(state.battle?.units ?? {})) if (u.side === 'foe' && typeof u.actor === 'string' && u.actor !== '') out.push(u.actor)
+  }
+  return [...new Set(out)].filter((id) => id !== state.pc)
+}
 
 /** 收一場直播：純函式，回傳要併進報告的變更與句子。 */
 export function settleSession(k: Kernel, state: GameState, s: Session, o: SettleOpts): Settlement {
@@ -65,18 +85,20 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
   if (subs !== 0) changes.push({ op: 'meter', kind: 'subs', key: '_', delta: subs })
   if (tips > 0) changes.push({ op: 'cred', delta: tips })
 
+  // 時段直播：成人種類記親密、其餘記日常（MEDIA 1.3；內容篩選的標籤跟著那一種的規則走）；紀錄與收播的閒話共用
+  const slotTags = [...(s.mode === 'slot' && s.kind ? rules.slot.kinds[s.kind].tags : []), ...(s.house?.tags ?? [])]
   // 請 media 記一則（高品質、直播、宿主輸了帶戰敗的畫面）。live_record_quality 放在 hint（media 讀得到的是 hq；數字的欄位 quality 目前沒有人讀，見實作補記）
   let recorded = false
   if (hookOwners(k, 'media.record').length > 0) {
     const tpl = templateById(k, s.template)
     const kind = s.host?.kind
     const quality = partyMax(k, num, RECORD_QUALITY_STAT)
-    // 時段直播：成人種類記親密、其餘記日常（MEDIA 1.3；內容篩選的標籤跟著那一種的規則走）
-    const slotTags = [...(s.mode === 'slot' && s.kind ? rules.slot.kinds[s.kind].tags : []), ...(s.house?.tags ?? [])]
+    // 拍到了誰（偷播時 media 把他們記成沒有同意的人；非偷播是 aware）
+    const people = tapePeople(num, s, o.scenePeople)
     const hint = {
       live: true, hq: true, consent: s.secret ? 'covert' : 'aware', ...(o.lost ? { lost: true } : {}), ...(kind ? { type: TYPE_OF_HOST[kind] } : {}), ...(kind === 'scene' ? { adult: true } : {}),
       ...(s.mode === 'slot' ? (s.kind === 'adult' ? { type: 'intimate', adult: true } : { type: 'daily' }) : {}), ...(slotTags.length > 0 ? { tags: [...slotTags] } : {}),
-      ...(s.faction ? { involves: { factions: [s.faction] } } : {}), ...(quality > 0 ? { quality } : {}),
+      ...(s.faction || people.length > 0 ? { involves: { ...(s.faction ? { factions: [s.faction] } : {}), ...(people.length > 0 ? { people } : {}) } } : {}), ...(quality > 0 ? { quality } : {}),
       // 開播時選的鏡頭：這一則紀錄的視角、拍的人與等級（media 讀 pov、by、grade）
       ...(s.camera ? { pov: { ...s.camera.pov }, by: s.camera.by, grade: s.camera.grade } : {}),
     }
@@ -86,10 +108,15 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
     }
   }
 
+  // 收播放一則關於主角的閒話（M7-media-followups CR；冷清與不進頻道的不放）。效果 buzz 沒有人註冊、驗不過就沒有，不擋收播
+  const buzzed = buzzOfSettle(k, state, { tier: viewers.tier, toChannel, by: s.by, where: s.where, adult: isAdultSession(s), tags: slotTags })
+  const buzzMade = buzzed ? buzzChanges(k, state, buzzed) : []
+  if (buzzMade.length > 0) changes.push(...buzzMade)
+
   const entry: Settled = {
     id: s.id, at: toMinutes(num.time), mode: s.mode, template: s.template, heat, subs, tips, goals_done: done.length,
     goals: goals.map((g) => ({ text: g.text, done: g.done })),
-    ...(recorded ? { record: true as const } : {}), ...(o.lost ? { lost: true as const } : {}),
+    ...(recorded ? { record: true as const } : {}), ...(buzzed && buzzMade.length > 0 ? { buzz: buzzed } : {}), ...(o.lost ? { lost: true as const } : {}),
     viewers: viewers.viewers, tier: viewers.tier, ...(s.grade !== undefined ? { grade: s.grade } : {}), ...(toChannel ? {} : { off_channel: true as const }),
   }
   const result: Record<string, unknown> = {
@@ -106,6 +133,7 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
   if (subs > 0 && tips > 0) lines.push('訂閱漲了，打賞也入了帳。')
   else if (subs > 0) lines.push('訂閱漲了。')
   else if (tips > 0) lines.push('收到了一些打賞。')
+  if (buzzMade.length > 0) lines.push('直播的事在城裡傳開了。')
   lines.push(...end.lines)
 
   return {
@@ -157,7 +185,10 @@ export function onActivityEnd(k: Kernel, p: EndPayload): ActivityEndReturn | und
   const s = liveSession(p.state)
   if (s?.mode === 'slot') return onSceneEnd(k, p, s)
   if (!s || s.mode !== 'activity' || !s.host || s.host.kind !== p.kind || s.host.id !== p.id) return undefined
-  const st = settleSession(k, p.state, s, { outcome: p.outcome, early: false, lost: LOST_OUTCOMES.includes(p.outcome) })
+  // 場景結束時 result 帶的對象（with、pairs）也算拍到的人
+  const r = p.result ?? {}
+  const scenePeople = p.kind === 'scene' ? [...(typeof r.with === 'string' ? [r.with] : []), ...Object.keys(typeof r.pairs === 'object' && r.pairs !== null ? (r.pairs as Record<string, unknown>) : {})] : []
+  const st = settleSession(k, p.state, s, { outcome: p.outcome, early: false, lost: LOST_OUTCOMES.includes(p.outcome), scenePeople })
   // 收播那一拍（live.end）：宿主結束時收播併在宿主結束的那一份裡，畫面與事件靠這一拍認得這一場的數字（和提早收播同一個格式）
   return { changes: [...st.changes, st.close], lines: st.lines, beats: [endBeat(p.state, st, false)] }
 }

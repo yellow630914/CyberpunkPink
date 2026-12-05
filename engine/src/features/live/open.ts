@@ -69,7 +69,7 @@ export function houseOfEnter(state: GameState): House | undefined {
 }
 
 /** 場景開場那一拍（scene.start：對象、單人、層）。 */
-function sceneStart(state: GameState): { solo: boolean; people: string[]; net: boolean } {
+export function sceneStart(state: GameState): { solo: boolean; people: string[]; net: boolean } {
   const b = beatOf(lastReport(state, (r) => r.action === 'scene.start'), 'scene.start')
   const d = isRecord(b?.data) ? b!.data! : {}
   const people = Array.isArray(d.people) ? d.people.filter(isText) : isText(d.with) ? [d.with] : []

@@ -14,7 +14,7 @@
 import type { BattleActionDef, BattleInput, BattleOverlay, BattlePick, BattleTarget, BattleTargetOption, BattleUnit, BattleView, Feature } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, actionCost, otherSide, overlayAt, poolShort, unitsOf } from '../../core'
 import type { Layer } from './drones'
-import { DRONE_CAP_BY_SYNC, DRONE_STATS, NEEDS_FOE, NET_CAP_BASE, OWNER, STUN_BLOCK, capBlock, capSentence, driveOnce, fielded, hang, isDrone, isKind, isStunned, kindName, layerOf, modelsFor, moveSlots, moveTo, noneSentence, ramOfOverlay, stateOf, usedSentence, vehicleOf, widestCap } from './drones'
+import { DRONE_CAP_BY_SYNC, DRONE_STATS, NEEDS_FOE, NET_CAP_BASE, OWNER, capBlock, capSentence, driveOnce, fielded, hang, isDrone, isKind, isStunned, kindName, layerOf, modelsFor, moveSlots, moveTo, noneSentence, ramOfOverlay, stateOf, stunBlock, usedSentence, vehicleOf, widestCap } from './drones'
 import { registerHooks } from './hooks'
 import { registerOps } from './ops'
 import { coverTag, installVehicle } from './vehicle'
@@ -125,7 +125,7 @@ function droneActions(layer: Layer): BattleActionDef[] {
     has: hasModels,
     cost: commandCost,
     targets: (view, u) => fielded(view, u).map((o) => {
-      const blocks = o.used ? [usedSentence(layer)] : isStunned(o) ? [STUN_BLOCK] : []
+      const blocks = o.used ? [usedSentence(layer)] : isStunned(o) ? [stunBlock(o)] : []
       // RAM 要看是哪一台才知道（花費與別人的減免都算進去）：不夠的那一台灰掉
       const ram = actionCost(view, u, command, { action: command.id, target: { overlay: o.id } }).ram ?? 0
       const have = u.pools.ram?.now ?? 0

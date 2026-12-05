@@ -128,7 +128,8 @@
       ],
       "hows": [
         "post",
-        "upload"
+        "upload",
+        "episode"
       ]
     }
   }

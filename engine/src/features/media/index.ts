@@ -23,7 +23,7 @@
 // 館方授權的料（M5-live-houses；V53）：素材與片的 tags 有 house: 開頭的（簾後館的內場帶：效果 footage 的 tags），upload 要選 via——house 只上內場（只有打賞）、public 過限幅上萬華鏡（訂閱與打賞 ×0.6）；
 //   沒選擋下。規則 media_rule.upload.house_tip、public_mult。
 //
-// 擅自發布（M7-post-media；ADR 0026 第六節，暫定）：紀錄、素材、片記 unconsented（取得時沒有同意的人；record.ts）與 charged（已扣過的人）；media.spend 的 how 是 post、upload 時（規則表 consent.hows）
+// 擅自發布（M7-post-media；ADR 0026 第六節，暫定）：紀錄、素材、片記 unconsented（取得時沒有同意的人；record.ts）與 charged（已扣過的人）；media.spend 的 how 是 post、upload、episode 時（規則表 consent.hows；節目算發布是 M7-media-followups CP）
 //   回答多一欄 consent，扣分的變更接在 media.use 之後（consent.ts）。
 //
 // 不碰別的功能：不讀別的功能的 state.ext；副本、場景、事件的資訊只從 activity.end 的 origin 與 result、報告的那一拍、核心的狀態拿。

@@ -146,6 +146,7 @@ import battleDroneMove from './battle/drone.move.json'
 import battleDroneRam from './battle/drone.ram.json'
 import battleDroneRepair from './battle/drone.repair.json'
 import battleDroneSmoke from './battle/drone.smoke.json'
+import battleDroneStun from './battle/drone.stun.json'
 import battleDrug from './battle/drug.json'
 import battleField from './battle/field.json'
 import battleHackCheck from './battle/hack.check.json'
@@ -179,12 +180,14 @@ import battleNetRam from './battle/net.ram.json'
 import battleNetSync from './battle/net.sync.json'
 import battleNetTether from './battle/net.tether.json'
 import battleNetTrace from './battle/net.trace.json'
+import battleNetUnpin from './battle/net.unpin.json'
 import battleOneOf from './battle/one_of.json'
 import battleOrder from './battle/order.json'
 import battleOut from './battle/out.json'
 import battleOverloadExtra from './battle/overload_extra.json'
 import battlePickRandom from './battle/pick_random.json'
 import battlePool from './battle/pool.json'
+import battleReveal from './battle/reveal.json'
 import battleRevive from './battle/revive.json'
 import battleShift from './battle/shift.json'
 import battleSink from './battle/sink.json'
@@ -295,6 +298,7 @@ import conditionRecordLeak from './condition/record_leak.json'
 import conditionRelationTag from './condition/relation_tag.json'
 import conditionRep from './condition/rep.json'
 import conditionRosterFixed from './condition/roster_fixed.json'
+import conditionRosterHas from './condition/roster_has.json'
 import conditionSatisfaction from './condition/satisfaction.json'
 import conditionScanOption from './condition/scan_option.json'
 import conditionSkill from './condition/skill.json'
@@ -462,6 +466,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleDroneRam as ParamTable,
   battleDroneRepair as ParamTable,
   battleDroneSmoke as ParamTable,
+  battleDroneStun as ParamTable,
   battleDrug as ParamTable,
   battleField as ParamTable,
   battleHackCheck as ParamTable,
@@ -495,12 +500,14 @@ export const PARAM_TABLES: ParamTable[] = [
   battleNetSync as ParamTable,
   battleNetTether as ParamTable,
   battleNetTrace as ParamTable,
+  battleNetUnpin as ParamTable,
   battleOneOf as ParamTable,
   battleOrder as ParamTable,
   battleOut as ParamTable,
   battleOverloadExtra as ParamTable,
   battlePickRandom as ParamTable,
   battlePool as ParamTable,
+  battleReveal as ParamTable,
   battleRevive as ParamTable,
   battleShift as ParamTable,
   battleSink as ParamTable,
@@ -611,6 +618,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionRelationTag as ParamTable,
   conditionRep as ParamTable,
   conditionRosterFixed as ParamTable,
+  conditionRosterHas as ParamTable,
   conditionSatisfaction as ParamTable,
   conditionScanOption as ParamTable,
   conditionSkill as ParamTable,

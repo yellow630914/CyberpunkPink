@@ -180,7 +180,7 @@ export const DEFAULT_MEDIA_RULES: MediaRules = {
   grade_default: 2,
   pov: { pov_draw: 1, drone_draw: 1, cctv_draw: -1, cctv_trust: 2, other_trust: 2, multi_draw: 1, cctv_grade: 1, other_grade: 3 },
   cam: { clamp_minutes: 240, pinhole_minutes: 10, arm_ap: 1 },
-  consent: { min: 60, affinity: -6, loyalty: -10, types: ['intimate', 'scandal'], hows: ['post', 'upload'] },
+  consent: { min: 60, affinity: -6, loyalty: -10, types: ['intimate', 'scandal'], hows: ['post', 'upload', 'episode'] },
 }
 
 /** 新加的幾組數字：每一格的合法範圍（有小數的）。 */

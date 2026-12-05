@@ -2421,7 +2421,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1801 | **channel 的 `channelEvents`、`channelEventCount`**：問導演的 `director.pending`（範圍 `channel`），沒有導演是空陣列與 0；別的範圍的事件不混進來；回答的格式不對（不是物件、列缺 id、state 不認得、數字欄位型別不對）略過或補 null；只用第一個回答；件數等於列數 | dev/work/M7-media-gaps.md 第一節 | `engine/tests/features/M7-media-gaps.test.ts`「channel 的 channelEvents（1801）」 |
 | 1802 | **真的由頻道開一集抽到事件**：觸發點 `episode` 抽到範圍 `channel` 的事件，事件視窗開著時 `channelEvents` 列出 open、處理完就空；播出前 `episodePreview.events` 已經問得到 | MEDIA 4.7；dev/work/M7-media-gaps.md 第一節 | `engine/tests/features/M7-media-gaps.test.ts`「真的由頻道開一集（觸發點 episode）抽到事件」 |
 | 1803 | **重來這一場退回素材次數**：media 回到快照時問唯讀掛點 `media.refund`（`{ current, restored }`，回 `string[]`），要退的素材（`ft…`）與片（`cl…`）各 +1，不超過回去之後那份素材庫裡那件的次數（快照裡沒有就 20）、已經不小於上限的不動、同一件只退一次、查不到與非字串的略過；沒有人回答、回答不是陣列都不退；opinion 在這一步裡有一份沒被收回的、`rewind.kind` 是 `opinion` 的報告時才回答，答最近一份 `opinion` 快照 `setup.bring` | OPINION 第 3 節；dev/work/M7-media-gaps.md 第二節 | `engine/tests/features/M7-media-gaps.test.ts`「回到快照退回素材的次數（1803～1805）」 |
-| 1804 | **不該退的與不會越退越多**：回到階段（`stage` 快照）、撤退、失敗、被收回的重來報告都不退；重來之後照快照的 setup 再開一次再扣 1 次、再重來再退 1 次，次數不越退越多也不越扣越多 | OPINION 第 3 節；dev/work/M7-media-gaps.md 第二節 | `engine/tests/features/M7-media-gaps.test.ts`「回到快照退回素材的次數（1803～1805）」 |
+| 1804 | **不該退的與不會越退越多**：撤退、失敗、被收回的重來報告、別的報告回到 `stage` 快照都不退（輿論戰的「回到這個階段開始」`opinion.back` 改成退，見 1905）；重來之後照快照的 setup 再開一次再扣 1 次、再重來再退 1 次，次數不越退越多也不越扣越多 | OPINION 第 3 節；dev/work/M7-media-gaps.md 第二節 | `engine/tests/features/M7-media-gaps.test.ts`「回到快照退回素材的次數（1803～1805）」 |
 | 1805 | **`retryRefunds` 與重來那一拍的 `data.refund`**：`retryRefunds(state)` 回最近一份 `opinion` 快照 `setup.bring`（去重、只留非空字串；沒有快照、沒帶料、快照壞掉是空陣列）；`retryWar` 那一拍的 `data` 有退料時是 `{ kind, refund }`，沒帶料時逐位元組是 `{ kind }` | dev/work/M7-media-gaps.md 第二節 | `engine/tests/features/M7-media-gaps.test.ts`「回到快照退回素材的次數（1803～1805）」 |
 | 1806 | **簽公司的偶像：誰才減**：`channel.episode` 的答案多選填 `cost_mult`；idol 只在上鏡的是偶像、`sing.flag` 旗標立著（存在而且不是 false）、節目在 `signed.shows`（預設 `concert`）時答 `cost_mult`（`signed.cost_pct ÷ 100`）與一句不帶數字的說明；沒簽約、不是偶像上鏡、不在 `signed.shows` 的節目都不答 | MEDIA 4.3a；ADR 0020 回報 a、c；dev/work/M7-media-gaps.md 第三節 | `engine/tests/features/M7-media-gaps.test.ts`「簽公司的偶像：製作費公司出一半（1806～1808）」 |
 | 1807 | **channel 套用減免**：玩家實付 `ceil(製作費 × 乘數)`、差額是 `company`；預覽、`showOptions`、開一集的報告（有減免才多 `cost_base`、`company`）、預算扣款、預算不夠的原因都用實付的數字；沒有減免時各處和以前逐位元組一樣；規則表蓋掉 `signed.cost_pct`、`signed.shows` 照改 | MEDIA 4.3a；dev/work/M7-media-gaps.md 第三節 | `engine/tests/features/M7-media-gaps.test.ts`「簽公司的偶像：製作費公司出一半（1806～1808）」 |
@@ -2518,3 +2518,30 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1877 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
 | 1878 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
 | 1879 | （保留給 M7-skill-netrunner-meat 的後續，還沒用） | — | — |
+
+## M7-media-followups（媒體、直播、輿論的小項一次做掉：直播帶子記人與偷播、節目算發布、直播收播的閒話、回到階段退素材、找上門與外包的任務鏈、提早收播的鏈；CQ 的 `buzz.end` 卡在核心，這張沒有做；dev/work/M7-media-followups.md）
+
+不變式號碼 1900～1908（保留到 1919）。測試在 `engine/tests/features/M7-media-followups.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1900 | **直播收播的帶子記下拍到了誰**：場景宿主取開場那一拍（`scene.start`）與場景結束的 result（`with`、`pairs`）裡的人，戰鬥宿主取敵方單位的 `actor`，委託與網內的行程不帶；主角不算、單人場景沒有人；紀錄的 `involves.people` 有這些人，偷播（對象親密度不到 60）時 `unconsented` 有他們、非偷播是空的；提早收播（`live.cut`）算法相同；沒有人因此變成「沒錄到」 | MEDIA 2.3、13.1；dev/work/M7-media-followups.md 一（H）；ADR 0026 第六節 | `engine/tests/features/M7-media-followups.test.ts`「H：直播的帶子記下拍到了誰」 |
+| 1901 | **偷播的帶子發出去會被扣擅自發布**：偷播那捲帶子轉成素材後，發文、上架、節目三種發布都列出沒有同意的人，賣斷不算；60 以上原諒、算過了的不重複；實扣是親密度 −6 | MEDIA 13.1；dev/work/M7-media-followups.md 一（H） | `engine/tests/features/M7-media-followups.test.ts`「H：偷播的帶子發出去會被扣擅自發布」 |
+| 1902 | **節目（`how: episode`）算發布**：`media_rule.consent.hows` 預設與資料檔、欄位表範例都含 `episode`；開一集用沒有同意的料，名單上的人被扣、記 `media.charge`，報告那一拍的 `data.consent` 與一句不帶數字的話；60 以上原諒；沒有同意問題的料，報告的 `data` 沒有 `consent` 這一欄；同一件料之後再上架不重複扣；規則表把 `episode` 拿掉就不扣 | MEDIA 13.1；dev/work/M7-media-followups.md 二（CP） | `engine/tests/features/M7-media-followups.test.ts`「CP：節目（how episode）算發布」 |
+| 1903 | **直播收播放一則關於主角的閒話**：只有進頻道的直播；熱放熱度 1、爆放熱度 2、冷清不放（照 `live_rule.buzz`）；關於主角、來源 `live`、產生在開播的區、成人的帶 `adult`；`Settled.buzz` 記下放的內容、收播那一句多「直播的事在城裡傳開了。」；提早收播相同；回到快照補回直播的結果時閒話一起補回；沒有註冊 `buzz` 效果就不放、不擋收播；區查不到時去掉區再放 | MEDIA 13.3；dev/work/M7-media-followups.md 四（CR）；ADR 0026 7.3 | `engine/tests/features/M7-media-followups.test.ts`「CR：直播收播放一則關於主角的閒話」 |
+| 1904 | **`live_rule.buzz`**：`{ cold, hot, blast }` 各 0～3 的整數，預設 `{ 0, 1, 2 }`；`ruleProblems` 擋壞的格式且內容載入時就擋下；資料檔 `live_rules.json` 與欄位表 `live_rule.json`（含範例）與預設一致；規則表蓋掉的熱度照用、全部 0 就沒有閒話 | DATA 第 11 節；dev/work/M7-media-followups.md 四（CR） | `engine/tests/features/M7-media-followups.test.ts`「CR：live_rule.buzz 的格式、預設、資料檔」 |
+| 1905 | **回到這個階段開始也退素材次數**：`opinion.back` 回到階段（不論有沒有階段快照），media 問 `media.refund` 時 opinion 答開戰時帶進牌庫的料，各退 1 次、不超過回去之後的次數；`data.refund` 列出退的料，沒帶料時 `data` 逐位元組只有 `kind`；只有 `opinion.back` 的 stage 回退才退，別的報告回到 stage 快照、被收回的不退；重來照舊；再開再回不越退越多 | OPINION 第 3 節；dev/work/M7-media-followups.md 五（CV）；M7-media-gaps 的 1803～1805 | `engine/tests/features/M7-media-followups.test.ts`「CV：回到這個階段開始也退素材次數」 |
+| 1906 | **找上門被帶走收掉戰役**：`opinion.visit` 收掉戰役而且沒有 `defeat.entry` 的 launch → `pr_end`；帶戰敗入口（戰敗那段會寫正文）、沒收掉戰役（擋住、牽制）→ `pr_round`；`relate.cast` 在收掉戰役時回對手（對手是狀態裡的角色）、其餘不回答；對手只是內容的一筆不回答 | AI_TASKS 3.11；dev/work/M7-media-followups.md 六（DG） | `engine/tests/features/M7-media-followups.test.ts`「DG：找上門被帶走收掉戰役」 |
+| 1907 | **外包的輿論戰帶對手 id**：`opinion.outsource` 那一拍的 `data.foe` 是對手 id；`relate.cast` 在狀態裡沒有戰役時從草稿讀；對手只是內容的一筆、`foe` 不是字串、沒有那一拍都不回答；其他欄位不變 | AI_TASKS 3.11；dev/work/M7-media-followups.md 七（DH） | `engine/tests/features/M7-media-followups.test.ts`「DH：外包的輿論戰帶對手 id」 |
+| 1908 | **提早收播走收播的鏈**：`live.cut` 與 `live.end` 一樣登記 `stream_end`；`live.go`、`live.start` 照舊不登記 | AI_TASKS 3.21；dev/work/M7-media-followups.md 八（DI） | `engine/tests/features/M7-media-followups.test.ts`「DI：提早收播（live.cut）走收播的鏈」 |
+| 1909 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1910 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1911 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1912 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1913 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1914 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1915 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1916 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1917 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1918 | （保留給 M7-media-followups 的後續，還沒用） | — | — |
+| 1919 | （保留給 M7-media-followups 的後續，還沒用） | — | — |

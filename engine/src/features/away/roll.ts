@@ -78,6 +78,8 @@ export interface AwaySum {
   skill_level: number
   path: number
   face_tier: number
+  /** 主角的衍生數值 away_roll（掮客共鳴 5 的 +2；M7-skill-keys K5），是 0 時不寫 */
+  pc?: number
   /** 骰面以外的加值合計 */
   bonus: number
   dc: number
@@ -86,14 +88,25 @@ export interface AwaySum {
   mishap_up_to: number
 }
 
+/** 派工擲骰的加值（主角的衍生數值，away 定義、基礎 0；共鳴與裝備加 provider）。 */
+export const AWAY_ROLL = 'away_roll'
+
+/** 主角的 away_roll（數值沒定義或沒有主角是 0）。 */
+function pcAwayBonus(k: Pick<Kernel, 'stats'>, state: GameState): number {
+  const pc = state.pc
+  if (!pc || !own(state.actors, pc) || !k.stats.hasStat(AWAY_ROLL)) return 0
+  return k.stats.stat(state, pc, AWAY_ROLL)
+}
+
 /** 這個人做這一件事的算式（不含骰面）。 */
 export function sumOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, who: string, e: Pick<OutEntry, 'skills' | 'face' | 'grade'>, rules: AwayRules): AwaySum {
   const s = bestSkill(state, who, e.skills)
   const path = pathBonus(k, state, who, e.face, rules)
   const faceTier = pcFaceTier(k, state, rules)
   const reliability = reliabilityOf(k, state, who, rules)
+  const pc = pcAwayBonus(k, state)
   return {
-    skill: s.skill, skill_level: s.level, path, face_tier: faceTier, bonus: s.level + path + faceTier, dc: dcOf(rules, e.grade),
+    skill: s.skill, skill_level: s.level, path, face_tier: faceTier, ...(pc ? { pc } : {}), bonus: s.level + path + faceTier + pc, dc: dcOf(rules, e.grade),
     reliability, mishap_up_to: reliability < rules.reliability_low ? 2 : 1,
   }
 }

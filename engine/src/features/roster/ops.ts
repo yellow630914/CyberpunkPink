@@ -6,7 +6,7 @@ import type { Change, GameState, GameTime, Kernel, ReportDraft } from '../../cor
 import { ActionBlocked, attrMod, clone, countCrossings, deriveRng, effectCtx, isRecord, joinSentences, makeCheck, meterOf, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import type { CandidateSource, Member, PayKind } from './model'
 import {
-  busyReasons, isRunner, nameOf, readRoster, reliabilityOf, rosterCap, rosterRules, startLoyalty,
+  busyReasons, isRunner, nameOf, readRoster, reliabilityOf, capOf, rosterRules, startLoyalty,
 } from './model'
 
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
@@ -38,7 +38,7 @@ export function joinBlock(k: Pick<Kernel, 'content' | 'stats'>, state: GameState
   const name = state.actors[id]!.name
   const r = readRoster(state)
   if (own(r.members, id)) return `${name}已經在你的名冊上了。`
-  const cap = rosterCap(k, state)
+  const cap = capOf(k, state)
   const size = Object.keys(r.members).length
   if (size >= cap) return `名冊滿了（${size}／${cap}）：要先騰出位子，${name}才進得來。`
   return null

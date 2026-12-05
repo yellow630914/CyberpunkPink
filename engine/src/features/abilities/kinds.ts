@@ -3,11 +3,10 @@
 
 import type { Kernel } from '../../core'
 import { aiProblems, applySet, meatProblems, modsProblems, onlyKeys, poolProblems, prepProblems, statsListProblems, useProblems } from './format'
-import { isActionCol } from './column'
 import { allAbilities, NIGHT_KIND, outsideProblems } from './outside'
 import { dailyStatProblems } from './dailystat'
 import { opinionColumnProblems, resonanceProblems } from './opinion'
-import type { AbilityEntry, MeatDef, PathEntry } from './types'
+import type { AbilityEntry, PathEntry } from './types'
 import { CATEGORIES, DOMAIN_LEVELS, KINDS, LAYERS, OWNER } from './types'
 
 export { CALL_OPTIONS } from './format'
@@ -16,12 +15,6 @@ const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
-
-/** 主動技能的 target 對到行動的目標種類（battle.ts 的 TARGET_KIND 同一張：兩欄的行動要選同一種目標）。 */
-const TARGET_KINDS: Record<string, string> = {
-  enemy: 'foe', ally: 'ally', self: 'none', none: 'none', ally_slot: 'ally_slot', enemy_slot: 'foe_slot', foe_slot: 'foe_slot',
-  ally_or_self: 'unit', near: 'unit', downed_near: 'unit', own_overlay: 'overlay', foe_overlay: 'overlay',
-}
 
 const RESONANCE_KEYS = ['initiative', 'free_move', 'mods', 'pool', 'load_max', 'hp_max', 'stats', 'pending'] as const
 
@@ -223,11 +216,7 @@ export function checkAbilities(k: Pick<Kernel, 'content' | 'battle' | 'hooks' | 
         for (const msg of changed) problems.push(`${a.id}：${col}.alter[${i}] 改過 ${alt.ability} 之後不合格：${msg}`)
       }
     }
-    // 兩欄都有主動的行動時是同一個行動（照戰場選欄）：目標的種類要一樣，圓環才對得上
-    if (a.kind === 'active' && isActionCol(a.meat) && isActionCol(a.net)) {
-      const kindOf = (m: MeatDef): string => TARGET_KINDS[m.tease || m.lure ? 'enemy' : (m.target ?? 'none')] ?? 'none'
-      if (kindOf(a.meat) !== kindOf(a.net)) problems.push(`${a.id}：meat 與 net 兩欄都是主動的行動，目標的種類要一樣（meat 是 ${kindOf(a.meat)}、net 是 ${kindOf(a.net)}）；目標不同的寫成兩個技能`)
-    }
+    // 兩欄都是主動的行動時，目標的種類可以不一樣（M7-skill-keys K1：行動的 targetIn 照這一場的戰場回答，dev/adr/0031 第一節）
   }
   // 夜課的 outside（night_skill 這個內容種類由別的功能定義；沒有人定義就沒有這一段）
   if (k.content.hasKind(NIGHT_KIND)) for (const e of k.content.list(NIGHT_KIND)) problems.push(...outsideProblems(e, k))

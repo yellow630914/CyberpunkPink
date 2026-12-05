@@ -18,7 +18,7 @@
 //   候補  k.battle.bench：名冊上不在這一場裡的人；沒空的列出來帶原因（blocks）
 //   狀態  state.ext.roster：{ members, tagalong, candidates, thinking }（形狀見 model.ts）
 // 報告：roster.join、roster.leave、roster.muster、roster.weekly（連續沒召集的忠誠）、roster.pay（改出場費或週薪）；招募走行動 npc_recruit。
-// 對外：muster、join、leave、setPay、recruitInput、recruitDc、recruitBlock、feeOf、payOf、weeklyPay、rosterCap、rosterView、candidatesOf、availability。
+// 對外：muster、join、leave、setPay、recruitInput、recruitDc、recruitBlock、feeOf、payOf、weeklyPay、rosterCap、capOf（主角現在的容量：讀衍生數值 roster_cap）、rosterView、candidatesOf、availability。
 //
 // 沉溺到 100（M4-followups；NPC_SYSTEM 10.6 節）：每週結帳（time.passed）時，名冊上的人自己的沉溺到 100 就離開（原因 sunk，旗標 sunk_away:<npc>）；
 // 主角看起來的沉溺到 100（藏著的時候，這一週被召集過的人各擲一次看穿，hide 問 scan.person）：忠誠 70 以下離開（pc_sunk）、親密度 80 以上而且自己沉溺 40 以上的跟著走
@@ -26,16 +26,16 @@
 //
 // 不在這裡（NPC_SYSTEM 第 10 節）：關係線的五段、被挖走、牆報徵人、拿掉人時的親密度 −5。
 
-import type { ActionInput, ActionKindEntry, Change, Condition, Effect, EffectCtx, Feature, GameState, Kernel } from '../../core'
+import type { ActionInput, ActionKindEntry, Change, Condition, ContentEntry, Effect, EffectCtx, Feature, GameState, Kernel } from '../../core'
 import { ContentError, actionKindToDef, blankState, isRecord, isSafeInt, isValidTime, meterOf } from '../../core'
 import { pendingAnswer } from './pending'
 import { joinBlock, joinChanges, originRosterDrafts, weeklyDrafts } from './ops'
 import type { Candidate, PayKind } from './model'
 import {
-  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, recruitBlock, recruitDc, rosterCap, rosterRules, ruleProblems, weeklyPay, writeRoster,
+  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, pathsOf, recruitBlock, recruitDc, capOf, rosterCap, rosterRules, ruleProblems, weeklyPay, writeRoster,
 } from './model'
 
-export { DEFAULT_ROSTER_RULES, SOURCES, feeOf, mainTier, faceTier, isRunner, payOf, readRoster, recruitBlock, recruitDc, reliabilityOf, rosterCap, rosterRules, rosterSize, weeklyPay } from './model'
+export { DEFAULT_ROSTER_RULES, SOURCES, feeOf, mainTier, faceTier, isRunner, payOf, readRoster, recruitBlock, recruitDc, reliabilityOf, capOf, rosterCap, rosterRules, rosterSize, weeklyPay } from './model'
 export type { Candidate, CandidateSource, DcMod, Member, PathRow, PayKind, RosterRules, RosterState } from './model'
 export { pendingAnswer as rosterPending } from './pending'
 export { PC_SUNK_DONE, followsDownFlag, join, joinBlock, joinChanges, leave, leaveChanges, memberOf, muster, musterBlocks, originRosterDrafts, setPay, sunkAwayFlag, weeklyDrafts } from './ops'
@@ -87,7 +87,14 @@ export function rosterView(k: Pick<Kernel, 'content' | 'stats' | 'meters'>, stat
       in_party: state.party.includes(id), tagalong: r.tagalong.includes(id),
     }
   })
-  return { cap: rosterCap(k, state), size: Object.keys(r.members).length, members, candidates: r.candidates, tagalong: r.tagalong }
+  return { cap: capOf(k, state), size: Object.keys(r.members).length, members, candidates: r.candidates, tagalong: r.tagalong }
+}
+
+/** 名冊上（不含主角）帶 paths 其中一條路數（階數 1 以上；沒寫 paths 是任何人）的人有沒有 min 個（條件 roster_has）。 */
+export function rosterHas(state: GameState, paths: readonly string[] | undefined, min = 1): boolean {
+  const r = readRoster(state)
+  const n = Object.keys(r.members).filter((id) => id !== state.pc && own(state.actors, id) && (!paths?.length || pathsOf(state, id).some((row) => row.tier >= 1 && paths.includes(row.path)))).length
+  return n >= min
 }
 
 /** 候選人名單（照加進來的順序）。 */
@@ -277,6 +284,22 @@ export const rosterFeature: Feature = {
       kind: 'in_tagalong', owner: OWNER,
       validate: (raw) => (isText(raw.who) ? [] : ['who 要是角色的 id']),
       test: (c, ctx) => isMember(ctx.state, c.who) && readRoster(ctx.state).tagalong.includes(c.who),
+    })
+    // 名冊上有某種人（M7-skill-keys K10：掮客增援、總攻令的輿論欄）：名冊上（不含主角）帶 paths 其中一條路數（階數 1 以上）的人至少 min 個（預設 1）；沒寫 paths 是任何人
+    k.conditions.register<Condition & { paths?: string[]; min?: number }>({
+      kind: 'roster_has', owner: OWNER,
+      validate: (raw) => {
+        const p: string[] = []
+        if (raw.paths !== undefined && !(Array.isArray(raw.paths) && raw.paths.length > 0 && raw.paths.every(isText))) p.push('paths 要是路數 id 的陣列（不能是空的）')
+        if (raw.min !== undefined && !(isSafeInt(raw.min) && raw.min >= 1)) p.push('min 要是 1 以上的整數')
+        return p
+      },
+      test: (c, ctx) => rosterHas(ctx.state, c.paths, c.min ?? 1),
+      describe: (c) => {
+        const who = c.paths?.length ? c.paths.map((id) => (k.content.get<ContentEntry & { name?: string }>('path', id)?.name) ?? id).join('或') : ''
+        const n = c.min ?? 1
+        return `名冊上要有${n > 1 ? ` ${n} 個` : ''}${who ? `${who}的人` : '人'}`
+      },
     })
     k.conditions.register<Condition & { who: string }>({
       kind: 'in_party', owner: OWNER,

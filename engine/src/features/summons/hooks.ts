@@ -106,7 +106,11 @@ export function registerHooks(k: Kernel): void {
     }
   })
   k.battle.on('turn.end', OWNER, ({ unit, run }) => {
-    for (const o of run.battle.overlays) if (o.owner === unit.id && o.ext?.stun === 2) setExt(o, 'stun', undefined)
+    for (const o of run.battle.overlays) {
+      if (o.owner !== unit.id || o.ext?.stun !== 2) continue
+      setExt(o, 'stun', undefined)
+      setExt(o, 'stun_why', undefined)
+    }
   })
 
   // 臨時機到期：自己收回（不是被擊落：不發 overlay.down，操作者不受灌）；單位上的第 N 台回到手上

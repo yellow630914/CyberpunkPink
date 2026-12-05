@@ -58,7 +58,11 @@ export const isFixed = (o: BattleOverlay): boolean => o.kind === TURRET || o.ext
  * features/enemies 的 enemy.command 讀同一個鍵（STUNNED = 2）來灰掉那一台。
  */
 export const isStunned = (o: BattleOverlay): boolean => o.ext?.stun === 2
+/** 停機的原因（M7-skill-keys K8：drone.stun 寫的 ext.stun_why，例如「收了錢，站到一邊」）；沒寫是電磁。接在那一台的名字後面的一句。 */
+export const stunWhy = (o: BattleOverlay): string => (typeof o.ext?.stun_why === 'string' && o.ext.stun_why ? o.ext.stun_why : '被電磁打到')
 export const STUN_BLOCK = '這一台被電磁打到，這個回合動不了。'
+/** 停著的那一台不能指揮的原因（原因句跟著 stunWhy）。 */
+export const stunBlock = (o: BattleOverlay): string => (o.ext?.stun_why ? `這一台${stunWhy(o)}，這個回合動不了。` : STUN_BLOCK)
 /** 指揮時要另外選一個敵人的那幾型（攻擊、干擾、偵察）；醫療型照顧同一格的人，護盾型守著同一格的人。 */
 export const NEEDS_FOE: readonly string[] = ['attack', 'jammer', 'scout']
 
@@ -228,7 +232,7 @@ export function driveOnce(run: BattleRun, u: BattleUnit, o: BattleOverlay, a: Dr
     if (!t || t.side === u.side || t.slot < 1 || t.out) throw new BattleBlocked(['要選一個敵人。'])
     return t
   }
-  if (isStunned(o)) throw new BattleBlocked([STUN_BLOCK])
+  if (isStunned(o)) throw new BattleBlocked([stunBlock(o)])
   const extra = { ...(a.hit ? { hit: a.hit } : {}), ...(a.pierce ? { pierce: a.pierce } : {}) }
   const layer = layerOf(run)
   if (o.weapon) return run.overlayAttack(o, foeOf(), { spend: 0, label: '射擊', tags: ['drone'], ...extra })

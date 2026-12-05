@@ -2452,6 +2452,73 @@
           "flow_tier": 1
         }
       }
+    },
+    {
+      "id": "sk_demo_slot",
+      "name": "示範slot",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "active",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "target": "any_slot",
+        "picks": [
+          {
+            "key": "way",
+            "label": "用法",
+            "kind": "choice",
+            "required": true
+          },
+          {
+            "key": "at",
+            "label": "放在哪一格",
+            "kind": "ally_slot",
+            "for_choice": "door"
+          }
+        ],
+        "choose": [
+          {
+            "key": "door",
+            "label": "放下防爆門",
+            "side": "ally",
+            "use": {
+              "ap": 1,
+              "ram": 1,
+              "cash": "grade*300",
+              "favor": "small"
+            },
+            "do": [
+              {
+                "op": "cover",
+                "levels": 1,
+                "at": "at"
+              }
+            ]
+          },
+          {
+            "key": "strip",
+            "label": "拆掉掩體",
+            "side": "foe",
+            "do": [
+              {
+                "op": "cover",
+                "levels": -1
+              }
+            ]
+          }
+        ]
+      },
+      "net": null,
+      "opinion": null,
+      "use": {
+        "ap": 1
+      }
     }
   ],
   "$defs": {
@@ -3208,7 +3275,10 @@
             "downed_near",
             "foe_slot",
             "own_overlay",
-            "foe_overlay"
+            "foe_overlay",
+            "any_slot",
+            "foe_any",
+            "pinned_near"
           ],
           "x-cpp": {
             "label": "目標",
@@ -4000,6 +4070,14 @@
                 "x-cpp": {
                   "label": "路數"
                 }
+              },
+              "for_choice": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "只有選了這個用法",
+                  "help": "choose 的 key：選了那個用法才要選這一項（封鎖：防爆門放在哪一格）。"
+                }
               }
             },
             "x-cpp": {
@@ -4013,7 +4091,7 @@
           },
           "x-cpp": {
             "label": "選擇",
-            "help": "[{ key, label, kind, required }]。"
+            "help": "[{ key, label, kind, required, for_choice? }]。"
           }
         },
         "do": {
@@ -4060,6 +4138,73 @@
                 "x-cpp": {
                   "label": "條件"
                 }
+              },
+              "use": {
+                "type": "object",
+                "properties": {
+                  "ap": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-cpp": {
+                      "label": "行動點"
+                    }
+                  },
+                  "ram": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "x-cpp": {
+                      "label": "RAM"
+                    }
+                  },
+                  "cash": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "x-cpp": {
+                      "label": "現金",
+                      "help": "數字或公式（grade*300）。"
+                    }
+                  },
+                  "favor": {
+                    "type": "string",
+                    "enum": [
+                      "small",
+                      "mid",
+                      "big"
+                    ],
+                    "x-cpp": {
+                      "label": "人情",
+                      "labels": {
+                        "small": "小",
+                        "mid": "中",
+                        "big": "大"
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "這一項的花費",
+                  "help": "蓋過這一欄 use 的同名鍵（代理三選一的價錢各不同）。"
+                }
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "ally",
+                  "foe"
+                ],
+                "x-cpp": {
+                  "label": "哪一方的格子",
+                  "help": "目標是 any_slot 時：這一項只對那一方的格子適用。",
+                  "labels": {
+                    "ally": "我方",
+                    "foe": "敵方"
+                  }
+                }
               }
             },
             "x-cpp": {
@@ -4073,7 +4218,7 @@
           },
           "x-cpp": {
             "label": "二選一",
-            "help": "[{ key, label, do, when?, needs? }]。"
+            "help": "[{ key, label, do, when?, needs?, use?, side? }]。"
           }
         },
         "mods": {

@@ -141,7 +141,7 @@ export function outsourceDraft(k: Kernel, state: GameState, setup: FaceSetup, ac
   w.turn = 'ended'
   if (w.face) w.face.outsourced = true
   run.note(`你把這一場外包給${name}，沒有開棋盤：骰 ${natural}，加上他的基本功 ${odds.skill.level}、分量 ${odds.weight}，合計 ${total}，對 DC ${odds.dc}，結果是${outcomeName(outcome)}。`, {
-    tag: 'opinion.outsource', actor, data: { actor, roll: natural, total, dc: odds.dc, skill: odds.skill, weight: odds.weight, outcome },
+    tag: 'opinion.outsource', actor, data: { actor, roll: natural, total, dc: odds.dc, skill: odds.skill, weight: odds.weight, outcome, foe: w.foe.id },
     plain: `${name}替你上場打了這一仗。`,
   })
   const decisive = setup.decisive === true

@@ -93,7 +93,12 @@
         "cells": 1,
         "text": "名冊的容量多 1 個人。",
         "effect": {
-          "pending": true
+          "stats": [
+            {
+              "stat": "roster_cap",
+              "amount": 1
+            }
+          ]
         }
       },
       {
@@ -146,7 +151,16 @@
         "cells": 1,
         "text": "輔助面與派工的擲骰 +2。",
         "effect": {
-          "pending": true
+          "stats": [
+            {
+              "stat": "aux_roll",
+              "amount": 2
+            },
+            {
+              "stat": "away_roll",
+              "amount": 2
+            }
+          ]
         }
       }
     ]

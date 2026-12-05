@@ -371,7 +371,7 @@
 
 **戰役結束**：程式結算分數與差距（[OPINION](../systems/OPINION.md) 第 9 節）→ 算關係（有具名的對手時）→ 寫正文（AI `narrate`，整場一次）→ 套用。對手「找上門」的那一隊人由程式生成，接 3.9 節。
 
-**實作（M7-chains；dev/adr/0029；暫定）**：每一步是鏈 `pr_round`（只有套用，不算一樓）；戰役結束是 `pr_end`（算關係、寫正文）。認輸、收買、接受、外包只有收掉戰役的那一份走 `pr_end`（路由的 `when`：草稿的變更帶清掉戰役的那一筆，暫定）；找上門被帶走的那一份（`opinion.visit`）也收掉戰役，但不在路由表裡，照每一步 `pr_round`（待決）。算關係的人選：有具名的對手是狀態裡的角色時才有（opinion 回答 `relate.cast`；外包沒有棋盤，不回答）。路由由 opinion 登記（dev/work/M7-chains-a.md，已接）。
+**實作（M7-chains；dev/adr/0029；暫定）**：每一步是鏈 `pr_round`（只有套用，不算一樓）；戰役結束是 `pr_end`（算關係、寫正文）。認輸、收買、接受、外包只有收掉戰役的那一份走 `pr_end`（路由的 `when`：草稿的變更帶清掉戰役的那一筆，暫定）；找上門被帶走的那一份（`opinion.visit`）：收掉戰役而且沒有戰敗入口（`launch` 沒有 `defeat.entry`）時也走 `pr_end`（M7-media-followups DG，暫定）；帶戰敗入口的照每一步 `pr_round`——那一段的正文由戰敗的 `defeat_cliffhanger` 寫，不寫兩次；因為外殼沒有「算關係不寫正文」的鏈，那一種的關係由戰敗的選擇那一步算（需要時再加外殼的鏈，待決）。算關係的人選：有具名的對手是狀態裡的角色時才有（opinion 回答 `relate.cast`；外包的草稿帶對手 id——`opinion.outsource` 那一拍的 `data.foe`——所以外包也回答，M7-media-followups DH）。路由由 opinion 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.12 事件的選項
 
@@ -562,7 +562,7 @@
 
 **收播**：程式結算（目標逐條檢查、熱度換成訂閱與打賞、存一則帶高品質記號的紀錄）→ 寫正文（`broadcast`，短篇）→ 套用。
 
-**實作（M7-chains；dev/adr/0029）**：收播是鏈 `stream_end`（寫正文用 `broadcast` 模式）。開播照舊。路由由 live 登記（dev/work/M7-chains-a.md，已接）。
+**實作（M7-chains；dev/adr/0029）**：收播是鏈 `stream_end`（寫正文用 `broadcast` 模式）。開播照舊。路由由 live 登記（dev/work/M7-chains-a.md，已接）。提早收播（`live.cut`）也走 `stream_end`（M7-media-followups DI，暫定）；收播另放一則閒話（MEDIA 第 6 節）。
 
 ### 3.22 把紀錄做成素材
 

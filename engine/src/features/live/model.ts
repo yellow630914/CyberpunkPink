@@ -90,6 +90,8 @@ export interface LiveRules {
   adult_rounds_per_hour: number
   /** 場景結束換成熱度的加減（看場景結算的節奏 pace：best_min 以上加 best、worst_below 以下加 worst；暫定 85 與 30 對應場景評價的最好與最差一級） */
   scene_heat: { best_min: number; best: number; worst_below: number; worst: number }
+  /** 收播時放一則關於主角的閒話（M7-media-followups CR；MEDIA 13.3）：照這一場的級（冷清、熱、爆）查閒話的熱度 0～3，0 是不放；不進頻道的直播不放（暫定 { 0, 1, 2 }） */
+  buzz: { cold: number; hot: number; blast: number }
 }
 
 export const DEFAULT_LIVE_RULES: LiveRules = {
@@ -100,6 +102,7 @@ export const DEFAULT_LIVE_RULES: LiveRules = {
   first_person: { subs_mult: 0.8, adult_heat: 1 },
   trace_round: 1, adult_scene: true, adult_rounds_per_hour: 4,
   scene_heat: { best_min: 85, best: 2, worst_below: 30, worst: -1 },
+  buzz: { cold: 0, hot: 1, blast: 2 },
 }
 
 const RULE_SPECS: Array<[path: string, lo: number, hi: number, int: boolean]> = [
@@ -107,6 +110,7 @@ const RULE_SPECS: Array<[path: string, lo: number, hi: number, int: boolean]> = 
   ['viewers.base_pct', 0, 100, false], ['viewers.base_min', 0, 100000, true], ['viewers.per_heat', 0, 10, false], ['viewers.heat_cap', 1, 1000, true],
   ['first_person.subs_mult', 0, 1, false], ['first_person.adult_heat', 0, 10, true],
   ['trace_round', 0, 20, true], ['adult_rounds_per_hour', 1, 100, true],
+  ['buzz.cold', 0, 3, true], ['buzz.hot', 0, 3, true], ['buzz.blast', 0, 3, true],
   ['scene_heat.best_min', 0, 100, true], ['scene_heat.best', -20, 20, true], ['scene_heat.worst_below', 0, 100, true], ['scene_heat.worst', -20, 20, true], ['adult_cap', 0, 1000, true], ['consent', -100, 100, true], ['fame_step', 1, 1000, true], ['exposure_step', 1, 100, true], ['highlight_keep', 1, 1000, true], ['log_keep', 1, 200, true],
 ]
 
@@ -119,6 +123,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.viewers !== undefined && !isRecord(e.viewers)) p.push('viewers 要是一組設定（物件）')
   if (e.first_person !== undefined && !isRecord(e.first_person)) p.push('first_person 要是一組設定（物件）')
   if (e.scene_heat !== undefined && !isRecord(e.scene_heat)) p.push('scene_heat 要是一組設定（物件）')
+  if (e.buzz !== undefined && !isRecord(e.buzz)) p.push('buzz 要是一組設定（物件）')
   if (e.adult_scene !== undefined && typeof e.adult_scene !== 'boolean') p.push('adult_scene 要是 true 或 false')
   for (const spec of RULE_SPECS) {
     const v = getPath(e, spec[0])
@@ -132,7 +137,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
 /** 現在生效的規則：資料 live_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。 */
 export function liveRules(k: Pick<Kernel, 'content'>): LiveRules {
   const d = DEFAULT_LIVE_RULES
-  const out: LiveRules = { ...d, viewers: { ...d.viewers }, tiers: [...d.tiers], slot: cloneSlot(d.slot), first_person: { ...d.first_person }, scene_heat: { ...d.scene_heat } }
+  const out: LiveRules = { ...d, viewers: { ...d.viewers }, tiers: [...d.tiers], slot: cloneSlot(d.slot), first_person: { ...d.first_person }, scene_heat: { ...d.scene_heat }, buzz: { ...d.buzz } }
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
   for (const spec of RULE_SPECS) {
@@ -408,6 +413,9 @@ export const CHAT_DONE_KEEP = 40
 export interface SlotPlan { tags: string[]; direction?: SlotDirection }
 export interface SlotRoll { natural: number; total: number; dc: number; degree: string; gain: number }
 
+/** 收播放出的那一則閒話的樣子（效果 buzz 的欄位；關於主角、來源 live）。 */
+export interface SettledBuzz { heat: number; text: string; district?: string; adult?: true; tags?: string[] }
+
 export interface Settled {
   id: string
   at: number
@@ -421,6 +429,8 @@ export interface Settled {
   goals?: Array<{ text: string; done: boolean }>
   /** 留下了一則紀錄 */
   record?: true
+  /** 收播時放出的閒話（M7-media-followups CR；回到快照補回直播的結果時原樣再放一次） */
+  buzz?: SettledBuzz
   lost?: true
   // 以下是補回去（回到快照）時要原樣再發一次 activity.end 用的
   viewers?: number
@@ -519,6 +529,14 @@ function readSlotFields(v: Record<string, unknown>): Partial<Session> {
   return out
 }
 
+function readSettledBuzz(v: unknown): SettledBuzz | null {
+  if (!isRecord(v) || !isSafeInt(v.heat) || v.heat < 1 || v.heat > 3 || !isText(v.text)) return null
+  return {
+    heat: v.heat, text: v.text, ...(isText(v.district) ? { district: v.district } : {}), ...(v.adult === true ? { adult: true as const } : {}),
+    ...(Array.isArray(v.tags) && v.tags.length > 0 ? { tags: v.tags.filter(isText).slice(0, 8) } : {}),
+  }
+}
+
 function readSettled(v: unknown): Settled | null {
   if (!isRecord(v) || !isText(v.id) || !isSafeInt(v.at) || !(MODES as readonly unknown[]).includes(v.mode) || !isText(v.template)) return null
   return {
@@ -526,6 +544,7 @@ function readSettled(v: unknown): Settled | null {
     ...(v.record === true ? { record: true as const } : {}), ...(v.lost === true ? { lost: true as const } : {}),
     ...(isSafeInt(v.viewers) && v.viewers >= 0 ? { viewers: v.viewers } : {}), ...(isText(v.tier) ? { tier: v.tier } : {}), ...(isSafeInt(v.grade) && v.grade >= 1 ? { grade: v.grade } : {}),
     ...(v.off_channel === true ? { off_channel: true as const } : {}),
+    ...(readSettledBuzz(v.buzz) ? { buzz: readSettledBuzz(v.buzz)! } : {}),
     ...(Array.isArray(v.goals) ? { goals: v.goals.filter((g): g is { text: string; done: boolean } => isRecord(g) && typeof g.text === 'string' && typeof g.done === 'boolean').map((g) => ({ text: g.text, done: g.done })) } : {}),
   }
 }

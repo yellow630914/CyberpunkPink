@@ -20,6 +20,7 @@
 
 import type { Change, Condition, Effect, EffectCtx, Feature, GameState, Kernel } from '../../core'
 import { isSafeInt } from '../../core'
+import { AWAY_ROLL } from './roll'
 import { collectIncome, settledChanges, troubleDraft } from './settle'
 import type { LastRow, OutEntry } from './model'
 import { DEFAULT_AWAY_JOBS, EXT, JOB_KIND, OUTCOMES, OWNER, RULE_KIND, TROUBLES, awayRules, awayValue, blankAway, isText, jobProblems, readAway, ruleProblems } from './model'
@@ -29,7 +30,7 @@ export type { AwayChance, AwayJobView, AwayRow, AwayView } from './view'
 export { assign, assignBlock, assignBlocks, awayOptions, currentWeek, gradeCap, payAt, personBlocks, recall, recallBlock, returnsAt, termsOf } from './jobs'
 export type { AssignInput, AwayOption } from './jobs'
 export { collectIncome, settledChanges, troubleDraft } from './settle'
-export { bestSkill, dcOf, naturalOf, outcomeOf, pathBonus, payoutOf, pcFaceTier, reliabilityOf, rollOf, sumOf } from './roll'
+export { AWAY_ROLL, bestSkill, dcOf, naturalOf, outcomeOf, pathBonus, payoutOf, pcFaceTier, reliabilityOf, rollOf, sumOf } from './roll'
 export type { AwayRoll, AwaySum, Payout } from './roll'
 export {
   ASSIGN_ACTION as AWAY_ASSIGN_ACTION, DEFAULT_AWAY_JOBS, DEFAULT_AWAY_RULES, EXT as AWAY_EXT, JOB_KIND as AWAY_JOB_KIND, MARCH_ID as AWAY_MARCH_ID, OWNER as AWAY_OWNER, RECALL_ACTION as AWAY_RECALL_ACTION, RULE_KIND as AWAY_RULE_KIND,
@@ -74,6 +75,8 @@ export const awayFeature: Feature = {
     // 沒有人加時每個人都是基礎 50（和以前沒有這個數值時一樣）；加了之後可靠度低於 reliability_low（40）的人出事（自然 1～2 都算）真的會發生。
     // 已經有人定義了（名冊裝在前面、或測試的替身）就不重複定義，用它的
     if (!k.stats.hasStat('roster_reliability')) k.stats.defineStat({ id: 'roster_reliability', owner: OWNER, name: '可靠度', min: 0, max: 100, base: () => awayRules(k).reliability_default })
+    // 派工擲骰的加值（問主角；基礎 0，共鳴與裝備加 provider：掮客共鳴 5 的 +2，M7-skill-keys K5）
+    if (!k.stats.hasStat(AWAY_ROLL)) k.stats.defineStat({ id: AWAY_ROLL, owner: OWNER, name: '派工擲骰', base: () => 0 })
 
     // ---- 變更：只動 state.ext.away ----
     k.changes.register<Change & { who: string; entry: OutEntry }>({

@@ -136,6 +136,13 @@
         "label": "no_move"
       }
     },
+    "hold_slot": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "hold_slot",
+        "help": "帶著的人不補位、隊友不能和他換位、推拉不動（傀儡的定住；M7-skill-keys K13）"
+      }
+    },
     "turn_start": {
       "type": "object",
       "properties": {
@@ -219,7 +226,8 @@
       "no_move": true,
       "until": "own_turn_end",
       "turns": 1,
-      "kind": "debuff"
+      "kind": "debuff",
+      "hold_slot": true
     },
     {
       "id": "dazed",

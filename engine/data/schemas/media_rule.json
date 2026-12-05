@@ -798,7 +798,7 @@
           "x-cpp": {
             "label": "hows",
             "readonly": true,
-            "help": "哪幾種用法算發布（media.spend 的 how）：預設發文 post 與上架 upload"
+            "help": "哪幾種用法算發布（media.spend 的 how）：預設發文 post、上架 upload 與節目 episode（M7-media-followups CP）；賣斷、勒索、輿論戰的牌不算"
           }
         }
       },
@@ -946,7 +946,8 @@
         ],
         "hows": [
           "post",
-          "upload"
+          "upload",
+          "episode"
         ]
       }
     }

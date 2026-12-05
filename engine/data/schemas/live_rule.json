@@ -695,6 +695,42 @@
         "label": "scene_heat",
         "help": "場景結束換成熱度的加減（看場景結算的節奏 pace：best_min 以上加 best、worst_below 以下加 worst；暫定 85 與 30 對應場景評價的最好與最差一級）"
       }
+    },
+    "buzz": {
+      "type": "object",
+      "properties": {
+        "cold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "cold",
+            "readonly": true
+          }
+        },
+        "hot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "hot",
+            "readonly": true
+          }
+        },
+        "blast": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "blast",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "收播的閒話",
+        "help": "收播時照這一場的級（冷清 cold、熱 hot、爆 blast）放一則關於主角的閒話，格子是閒話的熱度 0～3（0 是不放；1 只在那一區傳，2 滿 24 小時傳到全城，3 當下全城；MEDIA 13.3 節；M7-media-followups CR；暫定）。不進頻道的直播（館的內場）不放"
+      }
     }
   },
   "required": [
@@ -826,6 +862,11 @@
         "best": 2,
         "worst_below": 30,
         "worst": -1
+      },
+      "buzz": {
+        "cold": 0,
+        "hot": 1,
+        "blast": 2
       }
     }
   ]

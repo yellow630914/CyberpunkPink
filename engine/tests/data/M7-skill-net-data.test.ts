@@ -2,6 +2,7 @@
 // 正式資料（engine/data/rules/abilities.json、paths.json）和測試夾具（tests/fixtures/skills，M3-skill-net-a/b、M5-skill-opinion-a/b 逐筆翻好的）是同一份。
 // 規格：SKILL_TREES 八棵樹；dev/work/skill-gaps.md（D6 盤點；使用者 2026-12-05 對擋、代理、全城欠我三個技能的改設計）。
 // 三個改設計的技能夾具（broker.ts）已經照新設計改過；內海的擋不破損、代理三選一、全城欠我的行為在 M3-skill-net-b.test.ts 打過一次，這裡證明正式資料和夾具一樣。
+// M7-skill-keys（dev/work/M7-skill-keys.md）補了小鍵之後：原本被格式擋下的六筆（兩欄目標種類不同）與 B 類的幾筆寫上了，pending 清單同步縮短。
 
 import { describe, expect, it } from 'vitest'
 import abilitiesJson from '../../data/rules/abilities.json'
@@ -21,17 +22,18 @@ const NET: Record<string, Tree> = { ...NET_TREES, ...NET_TREES_B }
 const OPINION: Record<string, Tree> = { ...OPINION_TREES_A, ...OPINION_TREES_B }
 const TREES = ['gunner', 'fixer', 'medic', 'netrunner', 'pilot', 'socialite', 'streamer', 'idol']
 
-// 內海欄保留 pending 的（夾具 status 是 none，或差小鍵、差機制、被引擎的格式擋下）。每一筆的原因在 dev/work/M7-skill-net-data.md 與回報。
+// 內海欄保留 pending 的（夾具 status 是 none 或 wait：差機制）。每一筆的原因在 dev/work/M7-skill-keys.md 的「保留 pending 的」與 dev/work/skill-gaps.md 的 C。
 const NET_PENDING = [
-  'sk_gunner_watch_me', 'sk_gunner_covering_retreat', 'sk_fixer_black_market',
-  'sk_medic_pull_back', 'sk_medic_not_sleep_yet', 'sk_medic_chief_surgeon', 'sk_medic_extreme_overclock',
+  'sk_medic_not_sleep_yet', 'sk_medic_chief_surgeon',
   'sk_netrunner_puppet', 'sk_netrunner_wrong_person',
-  'sk_pilot_ram_in', 'sk_pilot_resonant_pilot', 'sk_pilot_swarm',
-  'sk_socialite_sober', 'sk_socialite_disguise', 'sk_socialite_city_fall', 'sk_socialite_curtain_call', 'sk_socialite_everyone',
+  'sk_pilot_resonant_pilot',
+  'sk_socialite_sober', 'sk_socialite_disguise', 'sk_socialite_everyone',
   'sk_streamer_spotlight', 'sk_idol_chorus',
 ]
-// 夾具有翻成內海欄、但引擎的格式（kinds.ts：現實與內海都是主動行動時目標的種類要一樣）擋下的：夾具和正式資料不同的就是這幾筆
-const FORMAT_BLOCKED = ['sk_gunner_watch_me', 'sk_gunner_covering_retreat', 'sk_pilot_ram_in', 'sk_pilot_swarm', 'sk_socialite_city_fall', 'sk_socialite_curtain_call']
+// 以前被引擎的格式（kinds.ts：兩欄都是主動行動時目標的種類要一樣）擋下的六筆：M7-skill-keys K1 放寬之後照夾具寫上，兩欄的目標種類不同
+const ONCE_BLOCKED = ['sk_gunner_watch_me', 'sk_gunner_covering_retreat', 'sk_pilot_ram_in', 'sk_pilot_swarm', 'sk_socialite_city_fall', 'sk_socialite_curtain_call']
+// M7-skill-keys 補了小鍵之後寫上的（B 類）：黑市門路（cash_pct、alter 進陣列）、拉回來（net.unpin）、極限超頻（ram_regen 的 buff）
+const KEYS_WRITTEN = ['sk_fixer_black_market', 'sk_medic_pull_back', 'sk_medic_extreme_overclock']
 const OPINION_PENDING = ['sk_socialite_read_people']
 // 現實欄的 pending：名媛兩筆（M1b 測試標的寫不出來）。潛網者的 24 筆現實欄由 M7-skill-netrunner-meat 翻完（dev/work/M7-skill-netrunner-meat.md），
 // 那一批沒有保留 pending 的（寫了可用的部分、缺的部分列在 tests/features/M7-skill-netrunner-meat.test.ts 的 APPROX）；以後有退回 pending 的把 id 寫在這裡。
@@ -78,16 +80,22 @@ describe('M7-skill-net-data：內海欄是夾具的同一份', () => {
     })
   }
 
-  it('保留 pending 的內海欄：就是上面釘死的 19 筆，每一筆都留著設計書的原文', () => {
+  it('保留 pending 的內海欄：就是上面釘死的 10 筆，每一筆都留著設計書的原文', () => {
     const now = ABILITIES.filter((a) => isPending(a.net)).map((a) => a.id)
     expect(now.sort()).toEqual([...NET_PENDING].sort())
     for (const id of NET_PENDING) expect(String((get(id).net as Rec).text).length, id).toBeGreaterThan(6)
   })
 
-  it('被引擎的格式擋下的六筆：夾具寫得出內海欄，但現實欄的目標種類和內海不同（kinds.ts），這裡保留 pending 等架構師放寬或改寫', () => {
-    for (const id of FORMAT_BLOCKED) expect(isPending(get(id).net), id).toBe(true)
-    const fixtures = new Map([...Object.values(NET)].flatMap((t) => t.abilities.map((a) => [a.id as string, a])))
-    for (const id of FORMAT_BLOCKED) expect(isPending(fixtures.get(id)!.net), `${id}（夾具）`).toBe(false)
+  it('以前被格式擋下的六筆（M7-skill-keys K1）：寫上了，現實與內海兩欄的目標種類不同；use 照戰場分（內海每場 1 次的寫在 use.net）', () => {
+    const kind = (m: Rec | null): string => (m && 'tease' in m ? 'enemy' : String((m as Rec | null)?.target ?? 'none'))
+    for (const id of ONCE_BLOCKED) {
+      const a = get(id)
+      expect(isPending(a.net), id).toBe(false)
+      expect(kind(a.meat as Rec), id).not.toBe(kind(a.net as Rec))
+      expect((a.use as Rec).net, id).toBeDefined()
+      expect((a.use as Rec).meat, id).toBeDefined()
+    }
+    for (const id of KEYS_WRITTEN) expect(isPending(get(id).net), id).toBe(false)
   })
 })
 
@@ -140,12 +148,13 @@ describe('M7-skill-net-data：共鳴', () => {
     expect(res('gunner', 4).effect).toEqual({ mods: [{ kind: 'evade', value: 1, when: { in_cover: true } }] })
   })
 
-  it('掮客 2：tags_any 含 remote_call（內海的遠端叫人吃得到共鳴）；掮客 4 寫在 opinion.mods、沒有 effect；掮客 1、5 引擎缺接口，保留 pending', () => {
+  it('掮客 2：tags_any 含 remote_call（內海的遠端叫人吃得到共鳴）；掮客 4 寫在 opinion.mods、沒有 effect；掮客 1、5 寫成衍生數值（M7-skill-keys K4、K5），和夾具一樣', () => {
     expect(res('fixer', 2).effect).toEqual({ mods: [{ kind: 'action_ap', value: -1, tags_any: ['sk_fixer_face.call', 'sk_fixer_face.remote_call'], per_fight: 1 }] })
     expect(res('fixer', 4).opinion).toEqual({ mods: [{ kind: 'open_hand', amount: 1 }] })
     expect(res('fixer', 4).effect).toBeUndefined()
-    expect(isPending(res('fixer', 1).effect)).toBe(true)
-    expect(isPending(res('fixer', 5).effect)).toBe(true)
+    expect(res('fixer', 1).effect).toEqual({ stats: [{ stat: 'roster_cap', amount: 1 }] })
+    expect(res('fixer', 5).effect).toEqual({ stats: [{ stat: 'aux_roll', amount: 2 }, { stat: 'away_roll', amount: 2 }] })
+    for (const tier of [1, 2, 3, 5]) expect(res('fixer', tier).effect, `fixer ${tier}`).toEqual(fxRes('fixer', tier).effect)
   })
 
   it('其餘六棵樹的共鳴：效果、內海與輿論的欄照夾具（機師 3 是現實欄那一份：mech_hull_bonus；夾具的內海那份標「要機甲」）', () => {
@@ -173,14 +182,15 @@ describe('M7-skill-net-data：使用者 2026-12-05 改設計的三個技能（SK
     expect((a.use as Rec).net).toEqual({ favor: 'small', per_fight: 2 })
   })
 
-  it('代理：三選一（買情報、租守衛程式、回填 RAM），價錢暫時統一等級×300；沒有「買憑證」', () => {
+  it('代理：三選一（買情報、租守衛程式、回填 RAM），各寫各的價錢（×300、×400、×200；M7-skill-keys K2）；買情報攤開敵方狀態（reveal，K3）；沒有「買憑證」', () => {
     const a = get('sk_fixer_proxy')
-    const net = a.net as { target: string; choose: Array<{ key: string; do: Rec[] }> }
-    expect((a.use as Rec).net).toMatchObject({ cash: 'grade*300' })
+    const net = a.net as { target: string; choose: Array<{ key: string; use: Rec; do: Rec[] }> }
+    expect((a.use as Rec).net).toEqual({ ap: 1 })
     expect(net.target).toBe('ally')
     expect(net.choose.map((c) => c.key)).toEqual(['intel', 'guard', 'refill'])
+    expect(net.choose.map((c) => c.use)).toEqual([{ cash: 'grade*300' }, { cash: 'grade*400' }, { cash: 'grade*200' }])
     expect(JSON.stringify(net)).not.toMatch(/憑證|gate|credential/)
-    expect(net.choose[0]!.do).toEqual([expect.objectContaining({ op: 'buff', who: 'foes', mods: [{ kind: 'hit', value: -2 }] })])
+    expect(net.choose[0]!.do).toEqual([{ op: 'reveal' }, expect.objectContaining({ op: 'buff', who: 'foes', mods: [{ kind: 'hit', value: -2 }] })])
   })
 
   it('全城欠我：開戰時用，敵方一名精英或兩名雜兵的蕾絲失去第一回合；追蹤度 −15', () => {

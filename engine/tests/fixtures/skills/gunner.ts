@@ -87,8 +87,8 @@ T.skill(g('deadline'), '死線', 3, 'front', 'reaction', 2, 7, g('loadout_master
   { use: { net: { ap: 0, per_fight: 1 } }, net: { trigger: { on: 'overload', who: 'self' }, react: { flash: { ram: 'half' } } } })
 
 T.skill(g('hunter_eye'), '獵眼', 3, 'back', 'passive', 4, 2, g('pierce'),
-  '每場第一次瞄準過的攻擊命中再 +1。', 'approx', '修正沒有「每場一次」（per_fight 只給 action_ap、action_ram）：寫成「這一場的第一次攻擊、而且是瞄準過的」命中 +1（when.first_attack、tags aimed）',
-  { net: { mods: [{ kind: 'hit', value: 1, tags: ['aimed'], when: { first_attack: true } }] } })
+  '每場第一次瞄準過的攻擊命中再 +1。', 'done', '修正 hit +1、tags aimed、per_fight 1（M7-skill-keys K6：hit 也能寫每場次數，瞄準過的攻擊做完才用掉；沒瞄準的不算）',
+  { net: { mods: [{ kind: 'hit', value: 1, tags: ['aimed'], per_fight: 1 }] } })
 
 T.skill(g('covering_retreat'), '掩護撤退', 3, 'back', 'active', 2, 3, g('run_and_gun'),
   '每場 1 次，讓一名相鄰的隊友換位不花行動點。', 'done', 'move 落在選的隊友身上；每場一次',

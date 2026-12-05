@@ -317,8 +317,8 @@ describe('回到快照退回素材的次數（1803～1805）', () => {
     }
   })
 
-  it('不該退的情況：回到階段（有階段快照）、撤退與失敗（不是重來這一場）不退（1804）', () => {
-    // 回到階段：先存一份階段快照，再開戰；backToStage 回到階段（不是 opinion）
+  it('不該退的情況：別的功能回到階段、撤退與失敗（不是重來這一場）不退（1804）；opinion.back 回到階段退（M7-media-followups CV，1905）', () => {
+    // 回到階段：先存一份階段快照，再開戰；backToStage 回到階段（M7-media-followups CV 之後也退，只有 opinion.back 這一條）
     const g = make()
     const a = addFootage(g, { uses: 3 })
     give(g, [{ op: 'snapshot.take', kind: 'stage', label: '階段開始' } as Change])
@@ -327,7 +327,7 @@ describe('回到快照退回素材的次數（1803～1805）', () => {
     const r = g.commit(backToStage(g.k, g.state))[0]!
     expect(r.rewind?.kind).toBe('stage')
     expect(readWar(g.state)).toBeNull()
-    expect(usesOf(g, a)).toBe(2)
+    expect(usesOf(g, a)).toBe(3)
     // 撤退與失敗：回到 opinion 快照的這一步裡沒有「重來這一場」的報告，opinion 不回答 media.refund
     const h = make()
     const b = addFootage(h, { uses: 3 })

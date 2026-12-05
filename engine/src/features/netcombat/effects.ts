@@ -2,6 +2,7 @@
 //   net.sync { to }      把落在的人的檔位改成某一檔（粉蕾絲的勸降）：不看上限與每回合一次的限制
 //   net.ram { amount }   加減落在的人的 RAM（數字或公式）：加的不超過上限，減的不低於 0
 //   net.pin              做效果的人對落在的人釘住一次（照釘住的規則：餘韻疊滿、近身、檢定；不花費；招牌行動用）
+//   net.unpin            落在的人是被釘住的（out 是 pinned）：拆掉釘子、拉回場上（核心 run.rejoin；改造師拉回來的內海欄，M7-skill-keys K11）
 //   net.tether           落在的人這一場倒下之後不能斷線（unit.ext.net.tethered）
 //   net.trace { amount } 追蹤度加減（數字或公式）；沒有追蹤度的場地（battle.field.trace 不是數字）不做
 // 干擾與破損的三個效果（net.jam、net.break、net.fix）在 jam.ts。
@@ -41,6 +42,12 @@ export function installEffects(k: Kernel): void {
     const t = ctx.unit
     if (!t) return
     ctx.last.ok = pinUnit(ctx.run, ctx.user, t)
+  }, { problems: (e) => only(e, []) })
+
+  k.battle.effect('net.unpin', OWNER, (ctx: BattleEffectCtx) => {
+    const t = ctx.unit
+    if (!t || ctx.run.isStandIn(t)) return
+    ctx.last.ok = ctx.run.rejoin(t, 'pinned')
   }, { problems: (e) => only(e, []) })
 
   k.battle.effect('net.tether', OWNER, (ctx: BattleEffectCtx) => {

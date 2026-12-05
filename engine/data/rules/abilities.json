@@ -173,9 +173,16 @@
     "xp": 20,
     "cells": 3,
     "use": {
-      "ap": 1,
-      "per_fight": 1,
-      "first_round": true
+      "meat": {
+        "ap": 1,
+        "per_fight": 1,
+        "first_round": true
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1,
+        "first_round": true
+      }
     },
     "text": "只能在戰鬥的第一回合使用。射擊一次只花 1 行動點，而且這一槍命中 +1。",
     "meat": {
@@ -185,8 +192,27 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "第一回合你的第一次攻擊命中 +1。"
+      "target": "none",
+      "do": [
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "watch_me",
+          "name": "看我的！",
+          "turns": 1,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 1,
+              "when": {
+                "first_attack": true,
+                "first_round": true
+              }
+            }
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -725,9 +751,7 @@
           "tags": [
             "aimed"
           ],
-          "when": {
-            "first_attack": true
-          }
+          "per_fight": 1
         }
       ]
     },
@@ -746,7 +770,13 @@
     "xp": 60,
     "cells": 3,
     "use": {
-      "ap": 2
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      }
     },
     "text": "射擊一次，同時讓一名和你相鄰的隊友立刻換位一次，不花他的行動點。這一槍命中的話，目標得到壓制，到他的下一回合結束。",
     "meat": {
@@ -781,8 +811,27 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次，讓一名相鄰的隊友換位不花行動點。"
+      "target": "none",
+      "picks": [
+        {
+          "key": "mate",
+          "label": "讓誰換位",
+          "kind": "ally",
+          "adjacent": true
+        },
+        {
+          "key": "slot",
+          "label": "換到哪一格",
+          "kind": "ally_slot"
+        }
+      ],
+      "do": [
+        {
+          "op": "move",
+          "who": "pick:mate",
+          "to": "adjacent"
+        }
+      ]
     },
     "opinion": null
   },
@@ -1670,8 +1719,7 @@
         "note": "1 行＋錢"
       },
       "net": {
-        "ap": 1,
-        "cash": "grade*300"
+        "ap": 1
       }
     },
     "text": "花等級×100 C$，叫地頭的人把彈藥送進來：一名隊友的彈匣補滿，不花他的行動點。",
@@ -1698,7 +1746,13 @@
         {
           "key": "intel",
           "label": "買情報",
+          "use": {
+            "cash": "grade*300"
+          },
           "do": [
+            {
+              "op": "reveal"
+            },
             {
               "op": "buff",
               "who": "foes",
@@ -1718,6 +1772,9 @@
         {
           "key": "guard",
           "label": "租守衛程式",
+          "use": {
+            "cash": "grade*400"
+          },
           "do": [
             {
               "op": "buff",
@@ -1738,6 +1795,9 @@
         {
           "key": "refill",
           "label": "回填 RAM",
+          "use": {
+            "cash": "grade*200"
+          },
           "do": [
             {
               "op": "net.ram",
@@ -2017,8 +2077,23 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "代理租來的守衛程式多留 1 回合；代理的價錢 −20%。"
+      "mods": [
+        {
+          "kind": "cash_pct",
+          "value": -20,
+          "tags": [
+            "sk_fixer_proxy"
+          ]
+        }
+      ],
+      "alter": [
+        {
+          "ability": "sk_fixer_proxy",
+          "set": {
+            "choose.guard.do.0.turns": 4
+          }
+        }
+      ]
     },
     "opinion": null
   },
@@ -2068,7 +2143,7 @@
       ]
     },
     "net": {
-      "target": "enemy",
+      "target": "foe_any",
       "needs": {
         "rank": [
           "minion"
@@ -2079,6 +2154,10 @@
         {
           "op": "status",
           "status": "lose_turn"
+        },
+        {
+          "op": "drone.stun",
+          "text": "收了錢"
         }
       ]
     },
@@ -2366,7 +2445,8 @@
       ],
       "do": [
         {
-          "op": "call_in"
+          "op": "call_in",
+          "turns": 3
         }
       ]
     },
@@ -2382,6 +2462,13 @@
           "scope": "war"
         }
       ],
+      "need": {
+        "kind": "roster_has",
+        "paths": [
+          "streamer",
+          "idol"
+        ]
+      },
       "reacts": [
         {
           "on": "turn.start",
@@ -2725,7 +2812,10 @@
           "kind": "voice",
           "amount": 4
         }
-      ]
+      ],
+      "need": {
+        "kind": "roster_has"
+      }
     }
   },
   {
@@ -3664,8 +3754,14 @@
     "xp": 40,
     "cells": 4,
     "use": {
-      "ap": 2,
-      "per_fight": 1
+      "meat": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      }
     },
     "text": "相鄰一格因生命值歸零而倒下的隊友回到 2d6＋醫療等級的生命值，重新回到戰鬥，從他的下一回合開始行動。餘韻疊滿再過載而倒下的人不能用這一招拉回來。",
     "meat": {
@@ -3678,8 +3774,12 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場一次，花 2 行動點，替近身一格被釘住的隊友拆掉釘子，他回到戰鬥。"
+      "target": "pinned_near",
+      "do": [
+        {
+          "op": "net.unpin"
+        }
+      ]
     },
     "opinion": null
   },
@@ -4717,8 +4817,14 @@
     "xp": 100,
     "cells": 10,
     "use": {
-      "ap": 1,
-      "per_fight": 1
+      "meat": {
+        "ap": 1,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
     },
     "text": "改變規則的終極。自己或相鄰一格的隊友全身的義體超頻 3 回合：這 3 回合他每回合回復的行動點 +1，命中 +1。結束時他得到一層餘韻。這是本樹唯一動到「每回合回復的行動點」的技能。",
     "meat": {
@@ -4750,8 +4856,23 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場一次，一名隊友兩回合內每回合多回 1 RAM。"
+      "target": "ally",
+      "do": [
+        {
+          "op": "buff",
+          "who": "target",
+          "id": "extreme_net",
+          "name": "極限超頻",
+          "turns": 2,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "ram_regen",
+              "value": 1
+            }
+          ]
+        }
+      ]
     },
     "opinion": null
   },
@@ -5404,6 +5525,10 @@
         {
           "kind": "evade",
           "value": 1
+        },
+        {
+          "kind": "trace_hack",
+          "value": -1
         }
       ]
     },
@@ -5449,7 +5574,7 @@
         "hack",
         "hack:device"
       ],
-      "target": "enemy_slot",
+      "target": "any_slot",
       "picks": [
         {
           "key": "way",
@@ -5462,6 +5587,7 @@
         {
           "key": "boom",
           "label": "引爆爆裂物",
+          "side": "foe",
           "do": [
             {
               "op": "hack.check",
@@ -5478,6 +5604,7 @@
         {
           "key": "strip",
           "label": "撤掉敵方一格的掩體",
+          "side": "foe",
           "when": {
             "node_taken": true
           },
@@ -5490,15 +5617,15 @@
         },
         {
           "key": "door",
-          "label": "放下防爆門（我方自己那一格補一級遮蔽）",
+          "label": "放下防爆門（我方選的那一格補一級遮蔽）",
+          "side": "ally",
           "when": {
             "node_taken": "door"
           },
           "do": [
             {
               "op": "cover",
-              "levels": 1,
-              "who": "self"
+              "levels": 1
             }
           ]
         }
@@ -5708,7 +5835,13 @@
             },
             {
               "op": "sink",
-              "amount": 2
+              "amount": 2,
+              "save": {
+                "attr": "resolve",
+                "skill": "composure",
+                "dc": 13,
+                "reduce": 1
+              }
             }
           ]
         }
@@ -5809,6 +5942,12 @@
           "label": "用法",
           "kind": "choice",
           "required": true
+        },
+        {
+          "key": "door_at",
+          "label": "防爆門放在哪一格",
+          "kind": "ally_slot",
+          "for_choice": "door"
         }
       ],
       "choose": [
@@ -5824,7 +5963,7 @@
         },
         {
           "key": "door",
-          "label": "關燈並放下防爆門（我方自己那一格補一級遮蔽）",
+          "label": "關燈並放下防爆門（我方選的那一格補一級遮蔽）",
           "when": {
             "node_taken": "door"
           },
@@ -5836,7 +5975,7 @@
             {
               "op": "cover",
               "levels": 1,
-              "who": "self"
+              "at": "door_at"
             }
           ]
         }
@@ -5899,7 +6038,8 @@
     "meat": {
       "trigger": {
         "on": "overload",
-        "who": "foe_by_self"
+        "who": "foe_by_self",
+        "tag": "hack:neural"
       },
       "do": [
         {
@@ -7077,7 +7217,13 @@
     "xp": 40,
     "cells": 2,
     "use": {
-      "ap": 2
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      }
     },
     "text": "機甲狀態下，你在第 1 格時才能用：用機甲的武器近戰攻擊敵方第 1 格的人，命中的話把他往後推一格，而且他那一格的遮蔽受到的傷害加倍。沒有機甲時，改成讓一台無人機撞上敵方第 1 格：無人機被擊落（感載照算），目標受 3d6 物理傷害並被往後推一格。",
     "meat": {
@@ -7132,8 +7278,23 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次：構裝體狀態下近戰攻擊命中時，把目標往後推一格。⚠ 暫定：「近戰」讀成範圍 1，用構裝體現在手上那一件武器（M7-drone-tree）。"
+      "when": {
+        "hull": true
+      },
+      "target": "enemy",
+      "attack": {},
+      "range": [
+        1,
+        1
+      ],
+      "do": [
+        {
+          "op": "shift",
+          "dir": "push",
+          "n": 1,
+          "if": "hit"
+        }
+      ]
     },
     "opinion": null
   },
@@ -7670,8 +7831,14 @@
     "xp": 100,
     "cells": 10,
     "use": {
-      "ap": 3,
-      "per_fight": 1
+      "meat": {
+        "ap": 3,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 3,
+        "per_fight": 1
+      }
     },
     "text": "進攻的終極。立刻放出兩台額外的攻擊型無人機，不算進同步的上限，持續 3 回合，被擊落時你的感載不增加；接著你所有的無人機各射擊一次，不另外花指揮的行動點。",
     "meat": {
@@ -7699,8 +7866,16 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "每場 1 次：多叫出一個守衛程式，持續 2 回合。"
+      "target": "none",
+      "do": [
+        {
+          "op": "drone.deploy",
+          "kind": "attack",
+          "turns": 2,
+          "over_cap": true,
+          "no_backlash": true
+        }
+      ]
     },
     "opinion": null
   },
@@ -9046,6 +9221,10 @@
         "per_fight": 1,
         "first_round": true
       },
+      "net": {
+        "ap": 3,
+        "per_fight": 1
+      },
       "opinion": {
         "edit": 2,
         "per_war": 1
@@ -9059,8 +9238,15 @@
       }
     },
     "net": {
-      "pending": true,
-      "text": "敵方每一個有橋的單位（含蕾絲）受到 2d6＋mod(魅力) 快感傷害，不擲命中。這是動「敵人的承受層數」的終極：這一場裡被傾城打到過載的敵人，承受層數 −1。"
+      "target": "none",
+      "do": [
+        {
+          "op": "damage",
+          "who": "foes_bridged",
+          "amount": "2d6+mod:charm",
+          "type": "pleasure"
+        }
+      ]
     },
     "opinion": {
       "effects": [
@@ -9092,6 +9278,10 @@
         "ap": 2,
         "per_fight": 1,
         "first_round": true
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
       },
       "opinion": {
         "edit": 2,
@@ -9139,8 +9329,27 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "全隊換上假身分：追蹤度 −10；到你的下一回合開始前，敵人攻擊你方任何人命中 −3。"
+      "target": "none",
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": -10
+        },
+        {
+          "op": "buff",
+          "who": "allies",
+          "id": "curtain_call",
+          "name": "謝幕",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "hit_against",
+              "value": -3
+            }
+          ]
+        }
+      ]
     },
     "opinion": {
       "effects": [

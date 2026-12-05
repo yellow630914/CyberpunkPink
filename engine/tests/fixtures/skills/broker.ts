@@ -9,11 +9,11 @@ import { buff, treeOf } from './util'
 const T = treeOf({
   id: 'fixer', name: '掮客', tree: '人面', category: 'social', signature: 'sk_fixer_face', domains: { meat: 'strong_support', net: 'mid', opinion: 'mid' },
   resonance: [
-    { tier: 1, cells: 1, text: '名冊的容量多 1 個人。' },
+    { tier: 1, cells: 1, text: '名冊的容量多 1 個人。', effect: { stats: [{ stat: 'roster_cap', amount: 1 }] } },
     { tier: 2, cells: 1, text: '每場戰鬥第一次叫人不花行動點。', effect: { mods: [{ kind: 'action_ap', value: -1, tags_any: ['sk_fixer_face.call', 'sk_fixer_face.remote_call'], per_fight: 1 }] } },
     { tier: 3, cells: 1, text: '和你相鄰的隊友迴避 +1（現實與內海）。', effect: { mods: [{ kind: 'evade', value: 1, who: 'adjacent' }] } },
     { tier: 4, cells: 1, text: '輿論戰開場的手牌多 1 張。' },
-    { tier: 5, cells: 1, text: '輔助面與派工的擲骰 +2。' },
+    { tier: 5, cells: 1, text: '輔助面與派工的擲骰 +2。', effect: { stats: [{ stat: 'aux_roll', amount: 2 }, { stat: 'away_roll', amount: 2 }] } },
   ],
 }, 'social')
 
@@ -48,16 +48,16 @@ T.skill(f('im_here'), '有我在', 1, 'back', 'passive', 2, 1, f('watch_out'),
 
 T.skill(f('proxy'), '代理', 1, 'back', 'active', 1, 1, f('prep'),
   '三選一。花等級×300 C$ 買一份情報：這一場敵方全部單位的狀態攤開，敵方下一次攻擊的命中 −2。花等級×400 C$ 租一個守衛程式掛在我方一格 3 回合：同一格的隊友迴避 +2。花等級×200 C$ 讓一名隊友回填 RAM，不花他的行動點。', 'approx',
-  '使用者 2026-12-05 改設計（「買憑證」換成「買情報」，只用戰鬥裡的機制）。做了：買情報的「敵方下一次攻擊命中 −2」（近似成敵方每個單位在他自己的下一個回合命中 −2）、租守衛程式（近似成我方那一格的人迴避 +2、3 回合的 buff）、回填 RAM（net.ram +3）。' +
-    '差的：①「敵方全部單位的狀態攤開」沒有對應的效果（沒有「攤開狀態」的 op／掛點），沒寫；②三種價錢不同（×300、×400、×200），choose 的選項沒有各自的花費（要 choose[] 能各寫花費），統一用等級×300；③目標寫 ally（和現實欄的 ally 同種，meat 與 net 兩欄的目標種類要一樣），所以只能指隊友、不能指自己',
+  '使用者 2026-12-05 改設計（「買憑證」換成「買情報」，只用戰鬥裡的機制）。做了：買情報（效果 reveal：敵方全部單位的狀態攤開，M7-skill-keys K3；「敵方下一次攻擊命中 −2」近似成敵方每個單位在他自己的下一個回合命中 −2）、租守衛程式（近似成我方那一格的人迴避 +2、3 回合的 buff）、回填 RAM（net.ram +3）。' +
+    '三種價錢各寫在 choose[].use（×300、×400、×200；M7-skill-keys K2）。差的：目標寫 ally（和現實欄的 ally 同種），所以只能指隊友、不能指自己',
   {
-    use: { net: { ap: 1, cash: 'grade*300' } },
+    use: { net: { ap: 1 } },
     net: {
       target: 'ally', picks: [{ key: 'how', label: '買什麼', kind: 'choice', required: true }],
       choose: [
-        { key: 'intel', label: '買情報', do: [buff('proxy_intel', '買到的情報', { who: 'foes', turns: 1, until: 'own_turn_end', mods: [{ kind: 'hit', value: -2 }] })] },
-        { key: 'guard', label: '租守衛程式', do: [buff('proxy_guard', '租來的守衛程式', { who: 'target', turns: 3, until: 'source_turn_start', mods: [{ kind: 'evade', value: 2 }] })] },
-        { key: 'refill', label: '回填 RAM', do: [{ op: 'net.ram', who: 'target', amount: 3 }] },
+        { key: 'intel', label: '買情報', use: { cash: 'grade*300' }, do: [{ op: 'reveal' }, buff('proxy_intel', '買到的情報', { who: 'foes', turns: 1, until: 'own_turn_end', mods: [{ kind: 'hit', value: -2 }] })] },
+        { key: 'guard', label: '租守衛程式', use: { cash: 'grade*400' }, do: [buff('proxy_guard', '租來的守衛程式', { who: 'target', turns: 3, until: 'source_turn_start', mods: [{ kind: 'evade', value: 2 }] })] },
+        { key: 'refill', label: '回填 RAM', use: { cash: 'grade*200' }, do: [{ op: 'net.ram', who: 'target', amount: 3 }] },
       ],
     },
   })
@@ -79,13 +79,13 @@ T.gap(f('buy_space'), '買版面', 2, 'front', 'active', 1, 2, f('proxy'), { use
 T.gap(f('a_bit_more'), '加碼', 2, 'back', 'active', 1, 2, f('buy_space'), { use: { per_turn: 1 } })
 
 T.skill(f('black_market'), '黑市門路', 2, 'back', 'passive', 3, 1.5, f('buy_space'),
-  '代理租來的守衛程式多留 1 回合；代理的價錢 −20%。', 'none', '代理的價錢要花費的修正（現金的百分比修正），沒有這種修正；「多留 1 回合」要 alter 到 buff 的 turns（效果清單裡的數字不能被 alter 指到）',
-  { net: { pending: true, text: '代理租來的守衛程式多留 1 回合；代理的價錢 −20%。（缺現金的修正）' } })
+  '代理租來的守衛程式多留 1 回合；代理的價錢 −20%。', 'done', '修正 cash_pct −20（tags 寫代理的 id；M7-skill-keys K7）；alter 代理的 choose.guard.do.0.turns 改成 4（alter 的路徑走得進陣列）',
+  { net: { mods: [{ kind: 'cash_pct', value: -20, tags: [f('proxy')] }], alter: [{ ability: f('proxy'), set: { 'choose.guard.do.0.turns': 4 } }] } })
 
 // ================================ 3 階 ================================
 T.skill(f('bribe'), '收買', 3, 'front', 'active', 2, 6, f('talk_down'),
-  '一個守衛程式或一隻雜兵蕾絲失去下一回合。', 'approx', '做了雜兵蕾絲（目標 enemy、needs rank minion、tag lace）；守衛程式要另一種目標（foe_overlay），一個技能只有一種目標',
-  { use: { net: { ap: 2, cash: 'grade*500', per_fight: 1 } }, net: { target: 'enemy', needs: { rank: ['minion'], tag: 'lace' }, do: [{ op: 'status', status: 'lose_turn' }] } })
+  '一個守衛程式或一隻雜兵蕾絲失去下一回合。', 'done', '目標 foe_any（敵方的人或敵方沒被擊落的一台；needs 只看人：雜兵蕾絲）；落在人身上 status lose_turn、落在一台上 drone.stun（停機一次，M7-skill-keys K8）',
+  { use: { net: { ap: 2, cash: 'grade*500', per_fight: 1 } }, net: { target: 'foe_any', needs: { rank: ['minion'], tag: 'lace' }, do: [{ op: 'status', status: 'lose_turn' }, { op: 'drone.stun', text: '收了錢' }] } })
 
 T.skill(f('bail'), '保釋', 3, 'front', 'reaction', 2, 7, f('block'),
   '一名隊友被釘住時觸發：釘子拆掉，他回到戰鬥。', 'done', '反應 out_before／ally，react.prevent how pinned；1 個中人情、每場 1 次',
@@ -109,8 +109,8 @@ T.skill(f('dispatch_net'), '派工網', 3, 'back', 'passive', 4, 2, f('intel_net
 
 // ================================ 4 階 ================================
 T.skill(f('reinforce'), '增援', 4, 'front', 'active', 2, 8, f('hit_him'),
-  '遠端叫進一名名冊上的潛網者，進到我方一個空格，當我方的化身打 3 回合。', 'approx', 'pick bench 加 path: netrunner（只列帶那條路數的人）＋ call_in；「打 3 回合」之後離場沒有（叫進來的人打到戰鬥結束）',
-  { use: { net: { ap: 2, per_fight: 1 } }, net: { picks: [{ key: 'bench', label: '叫進哪一位', kind: 'bench', path: 'netrunner' }], do: [{ op: 'call_in' }] } })
+  '遠端叫進一名名冊上的潛網者，進到我方一個空格，當我方的化身打 3 回合。', 'done', 'pick bench 加 path: netrunner（只列帶那條路數的人）＋ call_in turns 3（他自己的回合結束 3 次之後離場：核心的退出方式 dismissed；M7-skill-keys K9）',
+  { use: { net: { ap: 2, per_fight: 1 } }, net: { picks: [{ key: 'bench', label: '叫進哪一位', kind: 'bench', path: 'netrunner' }], do: [{ op: 'call_in', turns: 3 }] } })
 
 T.skill(f('formation'), '布陣', 4, 'front', 'stance', 2, 3, f('bail'),
   '開著時，和你相鄰的隊友迴避 +1。', 'done', '修正 evade +1、who adjacent',
@@ -208,14 +208,15 @@ export const BROKER_OPINION: Record<string, OpinionSkill> = {
     '寫不出來（差鍵）：同讀人——開場資料沒有「揭開對手的資訊」這一類（要 OpOpen 多一個 reveal，讓畫面在開戰前就列出對手的強度與性格）', null),
   [f('hit_him')]: NONE(),
   [f('dispatch_net')]: NONE(),
-  [f('reinforce')]: O('名冊上一名記者或主播這場戰役每回合替你發一則稿：聲量 +1。', 'approx',
-    '現在聲量 +1，並 mark reporter（scope: war）＋ 反應 on turn.start（if_mark）：每個新回合聲量 +1；編輯點 2（消耗欄只寫「2 行；每場 1」，沒有寫編輯點：照行動點的數字當編輯點）。近似：「名冊上有一名記者或主播」沒有條件可以查（in_roster 要指名一個人，沒有「名冊上有哪一種人」的條件），所以沒有名冊也用得了',
-    { effects: [{ kind: 'voice', amount: 1 }, { kind: 'mark', key: 'reporter', scope: 'war' }], reacts: [{ on: 'turn.start', if_mark: 'reporter', effects: [{ kind: 'voice', amount: 1 }] }] }, { use: { edit: 2, per_war: 1 } }),
+  [f('reinforce')]: O('名冊上一名記者或主播這場戰役每回合替你發一則稿：聲量 +1。', 'done',
+    '現在聲量 +1，並 mark reporter（scope: war）＋ 反應 on turn.start（if_mark）：每個新回合聲量 +1；編輯點 2（消耗欄只寫「2 行；每場 1」，沒有寫編輯點：照行動點的數字當編輯點）。' +
+      'need roster_has { paths: [streamer, idol] }（名冊上要有一名主播或偶像：「記者或主播」暫定讀成媒體型的兩條路數，M7-skill-keys K10、使用者題 U3）',
+    { effects: [{ kind: 'voice', amount: 1 }, { kind: 'mark', key: 'reporter', scope: 'war' }], need: { kind: 'roster_has', paths: ['streamer', 'idol'] }, reacts: [{ on: 'turn.start', if_mark: 'reporter', effects: [{ kind: 'voice', amount: 1 }] }] }, { use: { edit: 2, per_war: 1 } }),
   [f('formation')]: NONE(),
   [f('big_picture')]: O('花 2 編：這一回合多佔一格，第二次佔領的那一格防守 −1。', 'done', 'capture_extra { n: 1, def: −1 }；編輯點 2', { effects: [{ kind: 'capture_extra', n: 1, def: -1 }] }, { use: { edit: 2 } }),
   [f('i_know_someone')]: NONE(),
   [f('lets_talk')]: O('花 1 編：對手下一回合的公關點 −1，風向 +1。', 'done', 'foe_pr { −1, next }、wind 1；編輯點 1', { effects: [{ kind: 'foe_pr', amount: -1, scope: 'next' }, { kind: 'wind', amount: 1 }] }, { use: { edit: 1 } }),
-  [f('all_out')]: O('花 2 編：名冊上的人一起發聲，聲量 +4。', 'approx', 'voice 4；編輯點 2，每場 1。近似：「名冊上的人」沒有條件可以查（同增援），沒有名冊也用得了', { effects: [{ kind: 'voice', amount: 4 }] }, { use: { edit: 2, per_war: 1 } }),
+  [f('all_out')]: O('花 2 編：名冊上的人一起發聲，聲量 +4。', 'done', 'voice 4；編輯點 2，每場 1；need roster_has（名冊上要有人，M7-skill-keys K10）', { effects: [{ kind: 'voice', amount: 4 }], need: { kind: 'roster_has' } }, { use: { edit: 2, per_war: 1 } }),
   [f('hold_the_line')]: O('花 2 編：你所有的格子在這一回合與下一回合都不能被搶。', 'done', 'guard all（rounds 2）；編輯點 2，每場 1', { effects: [{ kind: 'guard', cells: 'all', rounds: 2 }] }, { use: { edit: 2, per_war: 1 } }),
   [f('city_owes_me')]: O('戰役開始時你就佔著任一格，不必相鄰，不扣聲量；對手第一回合的公關點 −2。', 'done',
     'take { cells: pick, if: empty }（玩家選一格沒人佔的）、foe_pr { −2, next }；moves 的 when: round <= 1（只能在戰役一開始用）；不花編輯點，1 個大人情（favor: big；人情的功能沒裝時灰掉：「這一招要用人情。」），每場 1（SKILL_TREES：每件委託 1）',

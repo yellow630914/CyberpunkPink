@@ -32,6 +32,7 @@
 import type { Feature, Kernel, ReportDraft } from '../../core'
 import { ContentError } from '../../core'
 import type { CommissionEntry } from './model'
+import { AUX_ROLL } from './assist'
 import { installChains } from './chains'
 import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, commissionMapProblems, commissionProblems, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
@@ -50,7 +51,7 @@ export { AIRGAP_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breathe
 export type { BranchInput, BranchView, FaceView, GoalView } from './run'
 export { REINFORCE_MARK, TRACE_MARKS, commissionView, stageEffects } from './view'
 export type { AuxFaceView, CommissionView, LinkRow, TrackNode } from './view'
-export { auxChance, auxPeople, auxSum, classify as classifyAux, pathBonus, settleAux } from './assist'
+export { AUX_ROLL, auxChance, auxPeople, auxSum, classify as classifyAux, pathBonus, settleAux } from './assist'
 export type { AuxChance, AuxPeople, AuxSettlement, AuxSum } from './assist'
 
 /**
@@ -70,6 +71,8 @@ const FACE_KINDS: readonly string[] = Object.values(FACE_ACTIVITY)
 export const commissionFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
+    // 衍生數值：輔助面擲骰的加值（問主角；基礎 0，共鳴與裝備加 provider：掮客共鳴 5 的 +2，M7-skill-keys K5）。已經有人定義就用它的
+    if (!k.stats.hasStat(AUX_ROLL)) k.stats.defineStat({ id: AUX_ROLL, owner: OWNER, name: '輔助面擲骰', base: () => 0 })
     k.content.defineKind<CommissionEntry>({
       kind: KIND, owner: OWNER,
       validate: (e) => commissionProblems(e, opinionSetupRequired(k)),

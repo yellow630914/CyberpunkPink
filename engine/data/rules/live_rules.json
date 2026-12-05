@@ -119,6 +119,11 @@
       "best": 2,
       "worst_below": 30,
       "worst": -1
+    },
+    "buzz": {
+      "cold": 0,
+      "hot": 1,
+      "blast": 2
     }
   }
 ]

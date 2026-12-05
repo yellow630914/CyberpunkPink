@@ -42,7 +42,28 @@ export interface EpisodeMaterial {
   tags: string[]
 }
 
-export type EpisodeSpend = { changes: Change[]; material: EpisodeMaterial } | { block: string }
+/** media 回答的擅自發布判定（只認形狀，不 import media；規則表 media_rule.consent.hows 含 episode 時才有，M7-media-followups CP）。 */
+export interface EpisodeConsent {
+  charged: Array<{ who: string; name: string; roster: boolean }>
+  forgiven: Array<{ who: string; name: string; why: string }>
+  done: Array<{ who: string; name: string }>
+}
+
+export type EpisodeSpend = { changes: Change[]; material: EpisodeMaterial; consent?: EpisodeConsent } | { block: string }
+
+const rowsOf = (v: unknown): Array<{ who: string; name: string }> => (Array.isArray(v) ? v.filter((x): x is { who: string; name: string } => !!x && typeof x === 'object' && isText((x as { who?: unknown }).who) && isText((x as { name?: unknown }).name)) : [])
+
+/** 幾件料的擅自發布判定合起來（同一個人只列一次）；三份清單都沒有人是 null。 */
+function mergeConsent(list: Array<EpisodeConsent | undefined>): EpisodeConsent | null {
+  const out: EpisodeConsent = { charged: [], forgiven: [], done: [] }
+  for (const c of list) {
+    if (!c) continue
+    for (const r of rowsOf(c.charged)) if (!out.charged.some((x) => x.who === r.who)) out.charged.push({ ...(r as EpisodeConsent['charged'][number]) })
+    for (const r of rowsOf(c.forgiven)) if (!out.forgiven.some((x) => x.who === r.who)) out.forgiven.push({ ...(r as EpisodeConsent['forgiven'][number]) })
+    for (const r of rowsOf(c.done)) if (!out.done.some((x) => x.who === r.who)) out.done.push({ ...r })
+  }
+  return out.charged.length + out.forgiven.length + out.done.length > 0 ? out : null
+}
 
 /** 這一集多出來的一個選項（例：握手會）。block 有寫就是灰的，寫的是原因。 */
 export interface EpisodeOption {
@@ -671,13 +692,16 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
 
   // 每件料扣一次（只走 media.spend）
   const spent: Change[] = []
+  const consents: Array<EpisodeConsent | undefined> = []
   for (const m of plan.materials) {
     const answers = askHook(k, 'media.spend', { state, ref: m.ref, how: 'episode' })
     const a = answers[0]?.result as EpisodeSpend | undefined
     if (!a) throw new ActionBlocked(NO_LIBRARY)
     if ('block' in a) throw new ActionBlocked(a.block)
     spent.push(...a.changes)
+    consents.push(a.consent)
   }
+  const consent = mergeConsent(consents)
 
   // 假料的風險
   const die = plan.risk ? deriveRng(state.rng, `${EPISODE_ACTION}/risk`).int(1, 20) : null
@@ -709,11 +733,13 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
   if (plan.plug) lines.push('你順便替金主掛了一則業配。')
   if (exposed) lines.push('藏在裡頭的假料被人拆穿了。')
   lines.push(...plan.lines)
+  // 播出去的料裡有沒有經過同意的人被扣了擅自發布（句子不帶數字）
+  if (consent && consent.charged.length > 0) lines.push(`${consent.charged.map((c) => c.name).join('、')}沒有同意被拍，你卻把他播了出去，他對你的印象變差了。`)
   const scoop = show.scoop === true ? plan.materials[0]?.ref : undefined
   const data: Record<string, unknown> = {
     show: show.id, tier: plan.tier, host, grade, views: res.views, subs: res.subs, cred: credTotal, cred_parts: res.cred_parts, reco: res.reco, fame: res.fame, ad: res.ad, tips: res.tips, tips_pc: res.tips_pc,
     plug: plan.plug?.faction ?? null, plug_pay: res.plug_pay, cost: plan.cost, ...(plan.cost !== null && plan.cost_base !== null && plan.cost_base !== plan.cost ? { cost_base: plan.cost_base, company: plan.cost_base - plan.cost } : {}), minutes: plan.minutes, materials: plan.materials.map((m) => m.ref), staff: plan.brought.map((b) => b.role),
-    options: [...(input.options ?? [])], effect_lines: effects?.lines ?? [], exposed, ...(die !== null ? { risk_die: die } : {}), ...(scoop !== undefined ? { scoop } : {}),
+    options: [...(input.options ?? [])], effect_lines: effects?.lines ?? [], exposed, ...(consent ? { consent } : {}), ...(die !== null ? { risk_die: die } : {}), ...(scoop !== undefined ? { scoop } : {}),
   }
   const beat: TimelineBeat = { layer: 'meat', actor: host, text: lines[0]!, roll, tag: EPISODE_ACTION, data }
   const summary = `「${show.name}」${plan.tier !== 'all' ? `（${TIER_NAME[plan.tier]}檔）` : ''}：${GRADE_NAME[grade]}。觀看 ${money(res.views)}，訂閱 ${res.subs >= 0 ? '+' : '−'}${money(Math.abs(res.subs))}，廣告 ${money(res.ad)}，打賞 ${money(res.tips)}。`

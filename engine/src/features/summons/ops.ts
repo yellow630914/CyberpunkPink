@@ -15,7 +15,7 @@
 
 import type { BattleEffectCtx, BattleOverlay, BattleRun, BattleUnit, Kernel } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, amount, amountProblems, isRecord, overlayAt } from '../../core'
-import { KIND_NAME, OWNER, capBlock, dronesOf, driveOnce, guard, hang, heldBy, isDrone, isKind, isShooter, isStunned, layerOf, modelLayer, moveTo, noneSentence, stateOf, usedSentence } from './drones'
+import { KIND_NAME, OWNER, capBlock, dronesOf, driveOnce, guard, hang, heldBy, isDrone, isKind, isShooter, isStunned, layerOf, modelLayer, moveTo, noneSentence, stateOf, stunWhy, usedSentence } from './drones'
 import type { DroneDef, DroneKind } from './drones'
 
 type Ctx = BattleEffectCtx
@@ -273,6 +273,20 @@ function escortOp(ctx: Ctx, e: Eff): void {
   ctx.run.say(`${u.name}的無人機排成護航編隊。`, 'skill', { unit: u.id, escort: true }, u)
 }
 
+/**
+ * 停機一次（M7-skill-keys K8：掮客收買敵方的守衛程式）：落在一台沒被擊落的東西上，和電磁一樣停一次（ext.stun；
+ * 原因句 text 記在 ext.stun_why，跳過那一輪、指揮被擋時說那一句；沒寫是電磁）。落在人身上的不做（同一串的 status 管人）；已經停著的不疊。
+ */
+function stunOp(ctx: Ctx, e: Eff): void {
+  const o = ctx.overlay
+  if (!o || o.down) return
+  ctx.last.ok = true
+  if (o.ext?.stun !== undefined) return
+  const why = typeof e.text === 'string' && e.text.trim() ? e.text.trim() : undefined
+  o.ext = { ...o.ext, stun: 1, ...(why ? { stun_why: why } : {}) }
+  ctx.run.say(`${o.name}${stunWhy(o)}，停機一回合。`, 'overlay', { overlay: o.id, kind: o.kind, slot: o.slot, stun: true }, ctx.user)
+}
+
 export function registerOps(k: Kernel): void {
   k.battle.effect('drone.act', OWNER, actOp, {
     problems: schema({ which: oneOf(WHICH), max: F, at: AT, hit: F, pierce: F, mark_used: B, ignore_used: B }, [], (e) => {
@@ -294,5 +308,6 @@ export function registerOps(k: Kernel): void {
   k.battle.effect('drone.ram', OWNER, ramOp, { problems: schema({ dice: F, type: S }) })
   k.battle.effect('drone.guard', OWNER, guardOp, { problems: schema({ which: oneOf(WHICH.filter((w) => w !== 'others')), max: F, until: oneOf(GUARD_UNTIL) }) })
   k.battle.effect('drone.escort', OWNER, escortOp, { problems: schema({ evade: F, max: F, off: B }) })
+  k.battle.effect('drone.stun', OWNER, stunOp, { problems: schema({ text: S }) })
 }
 
