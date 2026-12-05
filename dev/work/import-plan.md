@@ -426,6 +426,7 @@ tools/import/
 - 2026-12-05：第 5 步前半（IMP-5-lore，cpp-data）：`tools/import/lore.py` 讀 WORLD、CORPORATIONS、GANGS、CULTURE、NPCS、LIFE、FACTIONS、DISTRICTS，照 3.4 的單位切段並機械取出 `comment`、`key`、`mode`、出處與原文標示的成人旗標／題材（原文沒有明確標示，所以全部不寫），輸出待整理清單 `out/lore.todo.json`（原文逐字、表格與規則性文字標提示）、骨架 `out/lore.skeleton.json`、`out/lore.unresolved.json`、`out/lore.stats.json`。266 段；出骨架 143；區條目 8 筆不出（I1）；揭露後（秘密 79、真相 1）先標不出；18 個單元測試全過，工具全部 62 個過。散文整理交文件代理。新的待決見工單 IMP-5-lore 第五節（J1～J6）。
 - 2026-12-05：IMP-3-slice-a 完成（cpp-data；第 3 步切片 A）：七支轉換器＋`build_slice_a.py`，進包 286 筆、`check-pack` 對規則包＋本包（加 `--fill-legacy`）剩 21 條錯全是其他批還沒轉（網內敵人 12 個深海 id、`map_wall_ferry`）；必填欄位缺的四種只出 partial；題目 L1～L11（第 9 節格式）見工單第 4 節。
 - 2026-12-05：DOC-drafts（文件代理；S4、S5、R4 使用者裁決）：COMMISSION_TEMPLATES 十九型 `brief` 擬 19 句、類型特有連動名稱擬 81 個（皆標「（擬）」待使用者抽看）；`branches` 12 型（潛行 9、交涉 3）寫「無」；基本功 id `performance`／`seduction`／`negotiation` 改成 `perform`／`seduce`／`negotiate`（DATA、EVENTS、SKILLS、COMMISSIONS、COMMISSION_MAPS、COMMISSION_TEMPLATES）。連動 `type` 37 筆、`from`／`to`、數字、輿論對手條件、`squad`、`scouted` 情報 id 維持（待補／待平衡）。check.py 0 個問題；一覽與待補見 [DOC-drafts](DOC-drafts.md)。下一步：cpp-data 重跑（轉換器要認「（擬）」與 `branches` 的「無」）。
+- 2026-12-05（總指揮）：R4 的引擎那一半：`engine/data/world/maps.json` 3 處與 schemas 範例 3 處（defeat_event、event、job）的舊基本功 id 改成 perform／negotiate／seduce（原本指向不存在的基本功）；tests/data、tests/studio 806 條過，check-pack @base 0 錯。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 

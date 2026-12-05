@@ -683,7 +683,7 @@
       "employer": "npc_lian",
       "check": {
         "attr": "charm",
-        "skill": "performance",
+        "skill": "perform",
         "dc": 12
       },
       "wage": 40,
