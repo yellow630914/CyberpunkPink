@@ -108,3 +108,6 @@
 - 前因後果：CU2 只讓「建議 K 句」改讀表單；超過建議或上限的提醒（`descFieldNotes`）要完整的 `DescField`（軟上限 `max`、`list.max`），介面照舊從 `describers()` 找同一欄。欄位表的 `maxLength` 是硬上限 4,000，不能拿來當軟上限。
 - 選項：(a) 照現狀；(b) 欄位表再多 `x-cpp.softMax`、`listMax`，`FormField` 全部帶齊，介面不再查登錄表；(c) studio 給一個 `descFieldOf(ctx, kind, key)` 的小函式包住查找。
 - 建議：(a)。世界編輯器開著時一定有一局遊戲（登錄表在），兩份數字已經夠多；只有出現「欄位表有描述欄位、但沒有功能登記」的玩家種類時再看 (c)。
+
+## 總指揮審定 GF1～GF4（2026-12-05）
+- 全部照建議。GF1 已轉給 M7-perk-stats（以 demo.test.ts 等 4 條為驗收）；GF2 併入下一張介面單；GF3 寫進 pending 搬檔說明（下一張收尾單）。

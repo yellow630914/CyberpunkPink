@@ -26,8 +26,8 @@ export function suppressAfter(run: BattleRun, u: BattleUnit, target: BattleUnit,
   const dc = (sup.dc === 'spent' ? 10 + spent * 2 : (sup.dc ?? 10)) + (sup.dc_bonus ?? 0)
   for (const t of reach(run, target, sup.area)) {
     if (t.out || !onField(t)) continue
-    // 壓制的檢定帶 resist:suppressed 標籤：只對抵抗壓制加值的修正認得出它（dev/adr/0015 第二節）
-    if (!run.save(t, 'resolve', (sup.skill ?? 'composure') as SkillId, dc, '定力', [], ['resist:suppressed']).ok) run.applyStatus(t, 'suppressed', { by: u })
+    // 壓制的檢定帶 resist:suppressed 標籤：只對抵抗壓制加值的修正認得出它（dev/adr/0015 第二節）；另帶 provoked（一點就著；M7-perk-stats）
+    if (!run.save(t, 'resolve', (sup.skill ?? 'composure') as SkillId, dc, '定力', [], ['resist:suppressed', 'provoked']).ok) run.applyStatus(t, 'suppressed', { by: u })
   }
 }
 

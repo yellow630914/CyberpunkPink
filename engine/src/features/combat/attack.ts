@@ -102,7 +102,7 @@ const shoot: BattleActionDef = {
     if (r.cancelled !== undefined) return
     // 不管有沒有打中，目標還在場上就要過定力豁免，沒過就被壓制
     if (!t.out && t.slot >= 1) {
-      const s = run.save(t, 'resolve', 'composure', 14, '定力', [], ['resist:suppressed'])
+      const s = run.save(t, 'resolve', 'composure', 14, '定力', [], ['resist:suppressed', 'provoked'])
       if (!s.ok) run.applyStatus(t, 'suppressed', { by: u })
     }
   },

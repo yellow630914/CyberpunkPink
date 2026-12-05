@@ -1388,3 +1388,4 @@
 - 2026-12-05（cpp-architect）：M7-engine-followups-6 完成（ADR 0042；不變式 2390～2393）：CU1 `DescribeDef.name` 必填（中文名，八種補齊），`describers()` 帶出，配方卡顯示中文名；CU2 欄位表 `x-cpp.listSuggest`（npc 台詞 4、認識的人 8）、`FormField.listSuggest`，句數建議改讀它，一致性測試比對登記的 `list.suggest`；CU3 `PromptTaskInfo.prose`，任務頁「全文／短版」預設照它；ui 的紅：mascot 補示意資料（推、讀各一，範圍機率 0）不改警告、`engine.fix` 的 `over` 是 M7-engine-followups-4 第 5 項漏改的測試（引擎對）、送禮逾時是 M6-people-ui 之後要相鄰（補 `standBeside`）；剩下的 4 條紅是 M7-perk-stats 進行中的 perk 警告（GF1）；AR10 留給 DD3。問題 GF1～GF4 在工單末尾。
 - 2026-12-05（總指揮）：引擎工單 A 完成（ADR 0040）；GA1～GA7 照建議。
 - 2026-12-05（總指揮）：引擎工單 D 完成（ADR 0039）；GD1～GD6 照建議，GD2／GD3 併入 DD3。
+- 2026-12-05（總指揮）：引擎收尾第 6 批完成（ADR 0042）；GF1～GF4 照建議。
