@@ -11,9 +11,9 @@
 // 「沒人看定力 −2」寫 { check: { skills: ['composure'] }, amount: -2, if: [{ kind: 'not', of: { kind: 'watched' } }] }（E3，不另做引擎）。
 // 舞台的節目沒有「正在演」的狀態（一次提交就演完）：channel 在節目檢定自己的標籤裡帶 watched 與級距（audienceTags），條件 watched 看不到它。
 
-import type { ActorId, Condition, GameState } from '../types'
+import type { ActorId, GameState } from '../types'
 import type { AudienceAnswer, HookBus } from '../state/hooks'
-import type { ConditionRegistry } from './conditions'
+import type { Condition, ConditionRegistry } from './conditions'
 import type { StatRegistry } from './stats'
 import { AUDIENCE_TAG_PREFIX, WATCHED_TAG } from './tags'
 

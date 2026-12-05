@@ -20,7 +20,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 from lib import md, pack, schema  # noqa: E402
 from lib.ev_clauses import build_rules, directive_problems, parse_clause, parse_scene  # noqa: E402
-from lib.ev_cast import merge_versions, parse_cast, split_versions  # noqa: E402
+from lib.ev_cast import merge_versions, merge_versions_over, parse_cast, parse_cast_structured, parse_cast_text, split_versions  # noqa: E402
 from lib.ev_cond import CondError, parse_cond  # noqa: E402
 from lib.ev_lang import LangError, norm, split_top, to_int  # noqa: E402
 from lib.ev_names import Names  # noqa: E402
@@ -323,9 +323,38 @@ def _scope_line(body: str, current: str, probs: list):
     return current
 
 
+_NOCARRY = re.compile(r'（`\$([a-d])`\s*寫\s*`carry:\s*false`[^）]*）')
+_CHAIN_NO_CAST = re.compile(r'^不重寫\s*cast\s*[：:]\s*沿用')
+_CHAIN_SAME = re.compile(r'^((?:`?\$[a-d]`?\s*[、，,和與]?\s*)+)沿用')
+
+
 def _read_cast(body: str, names: Names):
-    """cast 一行 → (cast, problems, 事件要加的 requires)。有版本（default／masc／yuri）的分版本讀再合併。"""
+    """cast 一行 → (cast, problems, 事件要加的 requires, 沿用前一件的角色)。有版本（default／masc／yuri）的分版本讀再合併。
+    ADR 0056 第三節（BP3）：chain 帶出來的下一件「不重寫 cast：沿用…」不寫 cast（列出的角色沿用前一件同名的人）；「`$a`、`$b` 沿用…；`$c` …（這一件新增的角色）」只寫新增的；
+    「（`$a` 寫 `carry: false`：…）」那一位照自己的寫法重抽（cast 項帶 carry: false）。"""
     probs: list = []
+    body = norm(body).strip()
+    if _CHAIN_NO_CAST.match(body):
+        return [], probs, [], sorted(set(re.findall(r'\$([a-d])', body)))
+    carried: list = []
+    m = _CHAIN_SAME.match(body)
+    if m:
+        carried = sorted(set(re.findall(r'\$([a-d])', m.group(1))))
+        rest = body[m.end():]
+        new_segs = [sg for sg in split_top(rest, '；;。') if '這一件新增的角色' in sg]
+        txt = ';'.join(re.sub(r'（[^）]*）', '', re.sub(r'`', '', sg)) for sg in new_segs)
+        r = parse_cast_text(txt, names)
+        for p in r.problems:
+            p['hold'] = p['class'] != 'dict-miss' and p.get('hold', True)
+            probs.append(p)
+        cast = r.cast
+        for sg in new_segs:
+            for role in re.findall(r'`\$([a-d])`', sg):
+                if not any(c['role'] == role for c in cast):
+                    cast.append({'role': role, 'gen': {}})
+        return cast, probs, [], carried
+    nocarry = set(_NOCARRY.findall(body))
+    body = _NOCARRY.sub('', body).strip()
     vers = split_versions(body)
     texts = vers if vers else {'default': body}
     per: dict = {}
@@ -346,14 +375,154 @@ def _read_cast(body: str, names: Names):
         if c is None:
             per[v] = per.get(re.match(r'^同\s*(default|masc|yuri)', texts[v]).group(1)) or []
     if len(per) == 1:
-        return next(iter(per.values())), probs, reqs
-    cast, bad = merge_versions(per)
-    for r in bad:
-        probs.append({'class': 'cast-swap', 'text': body[:100], 'reason': f'角色 ${r} 各版本不是同一個人、也不只是性別不同；事件的 cast 不分版本（要分版本得把事件寫成 versions）', 'hold': True})
-        c0 = next((c for c in (per.get('default') or []) if c['role'] == r), None)
-        if c0:
-            cast.append(c0)
-    return cast, probs, reqs
+        cast = next(iter(per.values()))
+    else:
+        cast, bad = merge_versions(per)
+        for r in bad:
+            probs.append({'class': 'cast-swap', 'text': body[:100], 'reason': f'角色 ${r} 各版本不是同一個人、也不只是性別不同；事件的 cast 不分版本（要分版本得把事件寫成 versions）', 'hold': True})
+            c0 = next((c for c in (per.get('default') or []) if c['role'] == r), None)
+            if c0:
+                cast.append(c0)
+    for c in cast:
+        if c['role'] in nocarry:
+            c['carry'] = False
+    for r in sorted(nocarry):
+        if not any(c['role'] == r for c in cast):
+            cast.append({'role': r, 'gen': {}, 'carry': False})
+    return cast, probs, reqs, carried
+
+
+# ---- 版本 cast（ADR 0056 第一節；DOC-EV7）----
+
+def _split_version_cast(body: str):
+    """「版本」一行 → (「**版本 cast**」之前的原文, 之後的字，括號說明已去掉)；沒有這個標記回 None。"""
+    i = body.find('**版本 cast**')
+    if i < 0:
+        return None
+    j = i + len('**版本 cast**')
+    if body[j:j + 1] == '（':
+        depth = 0
+        for k in range(j, len(body)):
+            if body[k] == '（':
+                depth += 1
+            elif body[k] == '）':
+                depth -= 1
+                if depth == 0:
+                    j = k + 1
+                    break
+    return body[:i], body[j:].lstrip('：: ').strip()
+
+
+_VC_ITEM_OBJ = re.compile(r'^(覆蓋|新增)\s*`\$([a-d])\s*[:：]\s*(\{.*\})`\s*(?:（.*）)?$', re.S)
+_VC_ITEM_TXT = re.compile(r'^(覆蓋|新增)\s*`\$([a-d])`\s*[:：]\s*(.+?)\s*(?:（[^（）]*(?:（[^（）]*）[^（）]*)*）)?$', re.S)
+_VC_SWAP = re.compile(r'選項\s*([\d、～]+)\s*在有新增這個\s*role\s*的版本讀\s*`\$([a-d])`[：:]\s*選項[^裡]*裡的\s*`\$([a-d])`')
+
+
+def _opt_numbers(t: str) -> list:
+    out: list = []
+    for part in t.split('、'):
+        if '～' in part:
+            a, b = part.split('～')
+            out += list(range(int(a), int(b) + 1))
+        elif part.strip():
+            out.append(int(part))
+    return out
+
+
+def _swap_roles(x, a: str, b: str):
+    """物件裡每個字串的 `$a` 換成 `$b`（代號後面不接字母數字）。"""
+    if isinstance(x, str):
+        return re.sub(r'\$' + a + r'(?![a-z0-9_])', '$' + b, x)
+    if isinstance(x, list):
+        return [_swap_roles(i, a, b) for i in x]
+    if isinstance(x, dict):
+        return {k: _swap_roles(v, a, b) for k, v in x.items()}
+    return x
+
+
+def _read_version_cast(rest: str, names: Names, probs: list):
+    """版本 cast 的字 → ({ 版本: [覆蓋或新增的人] }, [(選項號, 新 role, 換掉的 role)])。讀不懂的一位記 hold（那一版不能默默照 default）。"""
+    sents = split_top(rest, '。')
+    items: dict = {}
+    if not sents:
+        return items, []
+    for seg in split_top(sents[0], '；;'):
+        m = re.match(r'^(masc|yuri)\s*[：:]\s*(.*)$', seg, re.S)
+        if not m:
+            probs.append({'class': 'version', 'text': seg[:100], 'reason': '版本 cast 的這一句不是「masc：／yuri：…」的寫法', 'hold': True})
+            continue
+        v = m.group(1)
+        verb = '覆蓋'
+        for it in split_top(m.group(2), '、'):
+            it = it.strip()
+            if not it or re.match(r'^`\$[a-d]`\s*照常', it):
+                continue
+            mv = re.match(r'^(覆蓋|新增)\s', it)
+            if mv:
+                verb = mv.group(1)
+            elif it.startswith('`$'):
+                it = verb + ' ' + it   # 「覆蓋 `$a: {…}`、`$b: {…}`」：後面的沿用前面的動詞
+            mo = _VC_ITEM_OBJ.match(it)
+            if mo:
+                r = parse_cast_structured(f'`${mo.group(2)}: {mo.group(3)}`')
+                for p in r.problems:
+                    probs.append(p)
+                items.setdefault(v, []).extend(r.cast)
+                continue
+            mt = _VC_ITEM_TXT.match(it)
+            if mt:
+                r = parse_cast_text(f'${mt.group(2)} {mt.group(3)}', names)
+                for p in r.problems:
+                    p['hold'] = False   # 生成人的說法字典沒有：同事件 cast 的舊做法（那一位照當下的區生成），不擋整件
+                    probs.append(p)
+                items.setdefault(v, []).extend(r.cast or [{'role': mt.group(2), 'gen': {}}])
+                continue
+            probs.append({'class': 'version', 'text': it[:100], 'reason': '版本 cast 的一位不是「覆蓋／新增 `$a: { … }`」的寫法', 'hold': True})
+    swaps = []
+    for sg in sents[1:]:
+        for ms in _VC_SWAP.finditer(sg):
+            for n in _opt_numbers(ms.group(1)):
+                swaps.append((n, ms.group(2), ms.group(3)))
+    return items, swaps
+
+
+def _apply_version_cast(e: dict, cast: list, items: dict, swaps: list, probs: list) -> list:
+    """版本 cast 套到事件上：回新的事件 cast；有版本物件要寫時改 e（text、options 搬進 versions.default）。"""
+    per = {'default': cast}
+    for v, its in items.items():
+        lst = [dict(c) for c in cast]
+        for it in its:
+            i = next((k for k, c in enumerate(lst) if c['role'] == it['role']), None)
+            if i is None:
+                lst.append(it)
+            else:
+                if lst[i].get('carry') is False and 'carry' not in it:
+                    it = dict(it, carry=False)   # 這一位事件 cast 寫了 carry: false（要重抽），版本換掉的那一位同樣重抽
+                lst[i] = it
+        per[v] = lst
+    new_cast, over, bad = merge_versions_over(per)
+    if not over:
+        return new_cast
+    versions: dict = {'default': {'text': e.pop('text'), 'options': e.pop('options')}}
+    for v in ('masc', 'yuri'):
+        if v not in over:
+            continue
+        ver: dict = {'cast': over[v]}
+        added = [c['role'] for c in over[v] if c['role'] not in {x['role'] for x in new_cast}]
+        opts = None
+        for n, new_role, old_role in swaps:
+            if new_role in added:
+                base_opts = versions['default']['options']
+                if not 1 <= n <= len(base_opts):
+                    probs.append({'class': 'version', 'text': f'選項 {n}', 'reason': f'版本 cast 說選項 {n} 讀 ${new_role}，但事件只有 {len(base_opts)} 個選項', 'hold': True})
+                    continue
+                opts = opts or json.loads(json.dumps(base_opts))
+                opts[n - 1] = _swap_roles(opts[n - 1], old_role, new_role)
+        if opts:
+            ver['options'] = opts
+        versions[v] = ver
+    e['versions'] = versions
+    return new_cast
 
 
 def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, un: list, stat: dict):
@@ -430,19 +599,25 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
     # 登場（BM8、GG-4、NPC_SYSTEM 4.9）：`**cast**` 或 `**登場**` 一行；沒寫的 $a… 照當下的區生成（EVENTS_CITY：沒寫的照當下的區生成）
     used = sorted(set(re.findall(r'\$([a-d])\b', json.dumps(options, ensure_ascii=False))))
     cast: list = []
+    carried: list = []
     cf = f.get('cast') or f.get('登場')
     if cf:
-        cast, cprobs, creqs = _read_cast(cf.body, names)
+        cast, cprobs, creqs, carried = _read_cast(cf.body, names)
         probs += cprobs
         if creqs:
             ex = e.get('requires')
             allr = ([ex] if isinstance(ex, dict) else list(ex or [])) + creqs
             e['requires'] = allr if len(allr) > 1 else allr[0]
     have = {c['role'] for c in cast}
-    cast += [{'role': r, 'gen': {}} for r in used if r not in have]
+    cast += [{'role': r, 'gen': {}} for r in used if r not in have and r not in carried]
     if '版本' in f:
         vprobs: list = []
-        _read_versions(f['版本'].body, cast, names, vprobs)
+        vc = _split_version_cast(f['版本'].body)
+        if vc is not None:   # 有「版本 cast」：以它為準（前面的原文是改寫前的說明），不再從原文推性別
+            items, swaps = _read_version_cast(vc[1], names, vprobs)
+            cast = _apply_version_cast(e, cast, items, swaps, vprobs)
+        else:
+            _read_versions(f['版本'].body, cast, names, vprobs)
         probs += vprobs
     if cast:
         e['cast'] = cast

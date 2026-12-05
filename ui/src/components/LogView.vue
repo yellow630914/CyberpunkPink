@@ -231,6 +231,9 @@ defineEmits<{ (e: 'record', id: string): void }>()
       <div v-if="'notices' in e && e.notices.length" class="notices">
         <p v-for="(n, i) in e.notices" :key="i">{{ n }}</p>
       </div>
+      <div v-if="'skips' in e && e.skips?.length" class="notices" data-log-skips>
+        <p v-for="(sk, i) in e.skips" :key="i" data-chain-skip :title="sk.reason">{{ sk.text }}</p>
+      </div>
       <div v-if="records?.[String(e.id)]?.length" class="recs" data-log-records>
         <button v-for="r in records[String(e.id)]" :key="r.id" type="button" class="rec" :class="{ missed: !r.got }" :data-log-record="r.id" @click="$emit('record', r.id)"><i>●</i>{{ r.got ? '錄到' : '沒錄到' }}</button>
       </div>

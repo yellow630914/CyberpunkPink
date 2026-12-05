@@ -139,6 +139,18 @@ export function descRows(v: { desc: { appearance: string; outfit: string; person
   const rows: DescRow[] = [{ key: 'appearance', label: '外觀', text: src.appearance }, { key: 'outfit', label: '穿著', text: src.outfit }, { key: 'personality', label: '性格', text: src.personality }]
   return rows.filter((r) => r.text.trim() !== '')
 }
+/**
+ * 後頸的光紋（M7-engine-I：npc.look.bridge_level、mark_covered；掃橋看到的就是它）：只把引擎記的級別轉成一個小標。
+ * 句子（限制級、管理級、遮住的）引擎已經寫進外貌的文字，這裡只給小圖示的標籤；none、read 沒有光紋、沒有生成的級別就不標。
+ */
+export interface MarkTag { level: 'limit' | 'manage'; covered: boolean; label: string }
+const MARK_LABEL = { limit: '限制級光紋', manage: '管理級光紋' } as const
+export function markTag(npc: { look?: { bridge_level?: string; mark_covered?: unknown } } | null | undefined): MarkTag | null {
+  const level = npc?.look?.bridge_level
+  if (level !== 'limit' && level !== 'manage') return null
+  const covered = npc?.look?.mark_covered === true
+  return { level, covered, label: covered ? `${MARK_LABEL[level]}（遮著）` : MARK_LABEL[level] }
+}
 export function memoryRows(list: Memory[], look: PeopleLook): MemoryRow[] {
   return list.map((m) => ({
     id: m.id, when: formatTime(m.at as GameTime), place: look.place(m.where), weight: m.weight, weightName: WEIGHT_NAME[m.weight] ?? '',

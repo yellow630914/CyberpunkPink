@@ -28,7 +28,16 @@ function done(why: string | null, ok?: string) {
   else if (ok) ui.toast(ok)
 }
 const choose = (id: string, how: 'comply' | 'resist') => done(eng.contract.choose(id, how))
-const arrive = (id: string) => done(eng.contract.arrive(id))
+/** 到了之後的結果：穿著不合規矩時（引擎的 arrived_dress）把引擎寫的那一句留在面板上，不只是一則提示 */
+const dressNote = ref('')
+function arrive(id: string) {
+  dressNote.value = ''
+  const why = eng.contract.arrive(id)
+  done(why)
+  if (why) return
+  const a = eng.contract.lastArrival()
+  if (a?.dress) { dressNote.value = a.text; ui.toast(a.text, 'warn') }
+}
 const complete = (id: string) => done(eng.contract.complete(id), '做完了。')
 function ask() {
   if (!askKind.value) return
@@ -56,6 +65,7 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
         <p class="h mt">規矩</p>
         <div v-for="(r, i) in v.rules" :key="i" class="kv" data-rule><span>{{ ruleText(r).split('：')[0] }}</span><b>{{ ruleText(r).split('：').slice(1).join('：') }}</b></div>
         <div v-if="!v.rules.length" class="empty-note">沒有規矩。</div>
+        <p v-if="dressNote" class="t-fine dress" data-arrive-dress role="status">{{ dressNote }}</p>
         <p class="h mt">光紋<Hint>後頸的記號。契約上寫著不准遮；遮了被看出來不會有好下場，遮不遮由你決定（遮要有遮標頸環、遮瑕貼這類的東西）。</Hint></p>
         <div class="go left">
           <span class="grow" data-mark>{{ v.mark.covered ? '遮著' : '露著' }}</span>
@@ -123,6 +133,7 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
 </template>
 
 <style scoped>
+.dress { color: var(--warn); font-weight: 700; margin: var(--space-2) 0 0; overflow-wrap: anywhere; }
 .mt { margin-top: var(--space-5); }
 .tag.off { opacity: .5; text-decoration: line-through; }
 .go.left { justify-content: flex-start; align-items: center; margin-top: var(--space-3); }

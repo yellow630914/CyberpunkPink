@@ -17,10 +17,13 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 from lib import md, pack, schema  # noqa: E402
 from lib.ev_clauses import build_rules, directive_problems, parse_clause, parse_scene  # noqa: E402
-from lib.ev_cast import merge_versions, parse_cast  # noqa: E402
+from lib.ev_cast import merge_versions_over, parse_cast, parse_cast_structured  # noqa: E402
+from lib.ev_gen import gen_from_phrase  # noqa: E402
+from lib import df_patch  # noqa: E402
 from lib.ev_cond import CondError, parse_cond, read_marked  # noqa: E402
 from lib.ev_lang import norm, parse_dsl, split_top, LangError  # noqa: E402
 from lib.ev_names import Names  # noqa: E402
+from lib.ev_where import need_of  # noqa: E402
 from lib.ev_parse import items_of, raw_events, split_levels  # noqa: E402
 
 TOOL = 'tools/import/defeat.py'
@@ -67,30 +70,175 @@ def _role_chunks(text: str) -> list:
     return [c for c in chunks if re.match(r'^`?\$[a-d]', c)]
 
 
-def _cast_of(f, names, un, eid, line) -> list:
-    """登場一行 → cast（各版本合併；只差性別的寫成 gen.gender；換成別人的記 unresolved 的 cast-swap）。"""
+_NOTE_PAREN = re.compile(r'（[^（）]*）')
+_PARA_LAST = re.compile(r'(\S)$')
+
+
+def _gen_item(role: str, desc: str, names: Names, un, eid, line, text: str):
+    """一位登場角色的說法 → cast 項。已知的人名（NPCS 1.5）寫 npc；其餘照 NPC_SYSTEM 4.9 的字典換成 gen；
+    括號外字典沒有的那個名詞照 ADR 0056 第一節 1.3 的例子（`$a` 特勤射手（女）→ gen { gender: female, occupation: 特勤射手 }）寫成 occupation；
+    括號裡字典沒有的註解（「第二位」「三個版本都是她」「首領」）沒有欄位，略過並記一筆（不擋）。"""
+    d = norm(desc).strip().strip('`').strip()
+    d = re.sub(r'^[：:\s]+', '', d)
+    main = _NOTE_PAREN.sub('', d).strip().strip('、，, ')
+    nid = names.npc(main) or names.npc(re.sub(r'（[^）]*）', '', d).strip())
+    if nid:
+        return {'role': role, 'npc': nid}
+    parens = _NOTE_PAREN.findall(d)
+    g = gen_from_phrase(main, names)
+    gen = dict(g.gen)
+    unk = list(g.unknown)
+    for pc in parens:
+        pg = gen_from_phrase(pc, names)
+        for k, v in pg.gen.items():
+            gen.setdefault(k, v)
+        for u in pg.unknown:
+            _p(un, eid, line, 'gen-note', text, f'${role} 括號裡的「{u}」沒有 gen 的欄位，略過（字典沒有這個說法）', hold=False)
+    conflict = [u for u in unk if '讀到兩種值' in u]
+    if conflict:
+        _p(un, eid, line, 'dict-miss', text, f'生成人的說法不在 NPC_SYSTEM 4.9 的表：{"、".join(conflict)}')
+        return None
+    unk = [u for u in unk if '讀到兩種值' not in u]
+    if unk:
+        word = unk[0]
+        if 'occupation' not in gen:
+            gen['occupation'] = word
+            _p(un, eid, line, 'gen-note', text, f'${role} 的「{word}」不在 4.9 的字典，照 ADR 0056 1.3 的例子寫成 gen.occupation（字串原樣）', hold=False)
+            unk = unk[1:]
+        for u in unk:
+            _p(un, eid, line, 'gen-note', text, f'${role} 的「{u}」不在 4.9 的字典、也沒有 gen 的欄位，略過', hold=False)
+    return {'role': role, 'gen': gen}
+
+
+def _items_of_cast(text: str, names: Names, un, eid, line) -> list:
+    """「`$a` 巡查（男）、`$b` 鎮壓班隊員（男）」或「`$a`、`$b` 兩名巡警（男）」→ cast 項（讀不懂的記 unresolved，不收）。"""
+    out: list = []
+    for chunk in _role_chunks(text):
+        for seg in split_top(chunk, '；;'):
+            seg = seg.strip()
+            if not seg.startswith('`$') and not seg.startswith('$'):
+                continue
+            m = re.match(r'^((?:`?\$[a-d]`?\s*[、，,和與]?\s*)+)(.*)$', seg, re.S)
+            if not m:
+                continue
+            roles = re.findall(r'\$([a-d])', m.group(1))
+            desc = m.group(2).strip()
+            if not desc:
+                _p(un, eid, line, 'dict-miss', seg, '登場角色只有代號沒有說法')
+                continue
+            for r in roles:
+                it = _gen_item(r, desc, names, un, eid, line, seg)
+                if it is not None:
+                    out.append(it)
+    return out
+
+
+def _split_version_cast(body: str):
+    i = body.find('**版本 cast**')
+    if i < 0:
+        return body, None
+    j = i + len('**版本 cast**')
+    if body[j:j + 1] == '（':
+        depth = 0
+        for k in range(j, len(body)):
+            if body[k] == '（':
+                depth += 1
+            elif body[k] == '）':
+                depth -= 1
+                if depth == 0:
+                    j = k + 1
+                    break
+    return body[:i], body[j:].lstrip('：: ').strip().rstrip('。')
+
+
+def _version_cast_items(post: str, names: Names, un, eid, line) -> dict:
+    """「masc：同 default（不寫 cast）；yuri：覆蓋 `$a`：特勤射手（女）；`$b` 不用」→ { 版本: [覆蓋或新增的人] }。
+    不用（版本不能移除 default 的 role）→ 沒指定性別的生成人（DOC-EV7 Q1 (a)；總指揮審定）。"""
     per: dict = {}
-    vt = _cast_by_version(f.body)
-    for v, t in vt.items():
-        if re.match(r'^同\s*(default|masc|yuri)', t):
-            continue
-        r = parse_cast(';'.join(_role_chunks(t)).replace('`', ''), names)
-        for pr in r.problems:
-            _p(un, eid, line, pr['class'], pr['text'], pr['reason'])
-        per[v] = r.cast
-    for v, t in vt.items():
-        m = re.match(r'^同\s*(default|masc|yuri)', t)
+    cur = None
+    chunks: dict = {}
+    for seg in split_top(post, '；;'):
+        m = re.match(r'^(masc|yuri)\s*[：:]\s*(.*)$', seg.strip(), re.S)
         if m:
-            per[v] = per.get(m.group(1), [])
-    if not per:
-        return []
-    cast, bad = merge_versions(per)
+            cur = m.group(1)
+            chunks.setdefault(cur, []).append(m.group(2))
+        elif cur:
+            chunks[cur].append(seg.strip())
+        else:
+            _p(un, eid, line, 'version', seg, '版本 cast 的這一句不是「masc：／yuri：…」的寫法')
+    for v, segs in chunks.items():
+        pending: list = []
+        for seg in segs:
+            for it in split_top(seg, '、'):
+                it = it.strip()
+                if not it or '不進 cast' in it or it.startswith('執事'):
+                    continue
+                if re.match(r'^同\s*(default|masc)', it):
+                    src = re.match(r'^同\s*(default|masc)', it).group(1)
+                    if src == 'masc':
+                        per.setdefault(v, []).extend(dict(c) for c in per.get('masc', []))
+                    continue
+                mo = re.match(r'^(?:覆蓋|新增)?\s*`\$([a-d])\s*[:：]\s*(\{.*\})`\s*(?:（.*）)?$', it, re.S)
+                if mo:
+                    r = parse_cast_structured(f'`${mo.group(1)}: {mo.group(2)}`')
+                    for pr in r.problems:
+                        _p(un, eid, line, pr['class'], pr['text'], pr['reason'])
+                    per.setdefault(v, []).extend(r.cast)
+                    continue
+                mr = re.match(r'^(?:覆蓋|新增)?\s*`\$([a-d])`\s*(.*)$', it, re.S)
+                if not mr:
+                    _p(un, eid, line, 'version', it, '版本 cast 的一位不是「覆蓋／新增 `$a`：…」「`$b` 不用」的寫法')
+                    continue
+                tail = mr.group(2).strip()
+                if not tail:
+                    pending.append(mr.group(1))   # 「覆蓋 `$a`、新增 `$b`：…」：前面只有代號的併進後面那一句的說法
+                    continue
+                roles = pending + [mr.group(1)]
+                pending = []
+                if tail.startswith('不用'):
+                    for r in roles:
+                        per.setdefault(v, []).append({'role': r, 'gen': {}})
+                    continue
+                md_ = re.match(r'^[：:]\s*(.+)$', tail, re.S)
+                if not md_:
+                    _p(un, eid, line, 'version', it, '版本 cast 的一位不是「覆蓋／新增 `$a`：…」「`$b` 不用」的寫法')
+                    continue
+                for r in roles:
+                    itm = _gen_item(r, md_.group(1), names, un, eid, line, it)
+                    if itm is not None:
+                        per.setdefault(v, []).append(itm)
+        for r in pending:
+            _p(un, eid, line, 'version', f'${r}', '版本 cast 的代號後面沒有說法也不是「不用」')
+    return per
+
+
+def _cast_of(f, names, un, eid, line) -> tuple:
+    """登場一行 → (事件的 cast, { 版本: [換掉或新增的人] })。
+    default 的人從「default：…」（沒有標記時整行）讀；版本換掉的人從「**版本 cast**」讀（ADR 0056 第一節 1.1；DOC-EV7）。
+    套上之後只差性別的合成 gen.gender 物件，其餘寫進 versions.<版本>.cast（merge_versions_over）。"""
+    pre, post = _split_version_cast(f.body)
+    vt = _cast_by_version(pre)
+    dtext = vt.get('default')
+    if dtext is None:
+        dtext = next(iter(vt.values()), '')
+    base = _items_of_cast(dtext, names, un, eid, line)
+    if post is None:
+        return base, {}
+    items = _version_cast_items(post, names, un, eid, line)
+    per = {'default': base}
+    for v, its in items.items():
+        lst = [dict(c) for c in base]
+        for it in its:
+            i = next((k for k, c in enumerate(lst) if c['role'] == it['role']), None)
+            if i is None:
+                lst.append(it)
+            else:
+                lst[i] = it
+        per[v] = lst
+    cast, over, bad = merge_versions_over(per)
     for r in bad:
-        _p(un, eid, line, 'cast-swap', f.body, f'角色 ${r} 在各版本是不同的人（不只是性別）：事件的 cast 不分版本，換成另一個固定的人寫不出來（GG-4）')
-        c0 = next((c for c in (per.get('default') or next(iter(per.values()))) if c['role'] == r), None)
-        if c0:
-            cast.append(c0)
-    return cast
+        _p(un, eid, line, 'cast-swap', f.body[:100], f'角色 ${r} 沒有 default 版可以蓋')
+    return cast, over
 
 
 # ---- 繼承（stage.inherit、swap）----
@@ -128,7 +276,7 @@ def _read_inherit(it, ref: str, base, names, rules, ctx, un, eid) -> dict:
     st: dict = {'inherit': ref}
     rest = norm(it.body)
     rest = rest[rest.index(ref) + len(ref):] if ref in rest else rest
-    rest = rest.lstrip('`').strip().lstrip('，,').strip().rstrip('。').strip()
+    rest = rest.lstrip('`').strip().lstrip('，,；;').strip().rstrip('。').strip()
     tm = re.search(r'開場改成[：:]\s*(.+)$', rest, re.S)
     if tm:
         st['text'] = tm.group(1).strip()
@@ -149,6 +297,11 @@ def _read_inherit(it, ref: str, base, names, rules, ctx, un, eid) -> dict:
         m = re.fullmatch(r'換掉[：:]?', pc)
         if m:
             kids_expected = True
+            continue
+        # ADR 0056 第一節 1.2 的新寫法：swap、adult_scene、patch、more（DOC-EV7）
+        m = re.match(r'^(swap|adult_scene|patch|more)\s*[：:]\s*(.*)$', pc, re.S)
+        if m:
+            _read_new_piece(st, m.group(1), m.group(2), names, rules, ctx, un, eid, it.line)
             continue
         m = re.fullmatch(r'「([^」]+)」改成「([^」]+)」', pc)
         if m:
@@ -205,6 +358,39 @@ def _read_inherit(it, ref: str, base, names, rules, ctx, un, eid) -> dict:
     return st, kids_expected
 
 
+def _read_new_piece(st: dict, key: str, val: str, names, rules, ctx, un, eid, line) -> None:
+    """段落行的 `swap：`、`adult_scene：`、`patch：`、`more：`（ADR 0056 第一節 1.2）。讀不懂的記 hold，不猜。"""
+    def eff(raw: str) -> list:
+        return _effects('`' + raw + '`', names, rules, ctx, un, eid, line)
+
+    def cond(raw: str):
+        try:
+            return parse_cond(raw, names)
+        except CondError as ex:
+            raise df_patch.PatchError(f'條件讀不懂：{ex}')
+    try:
+        if key == 'swap':
+            sw = parse_dsl_obj(val)
+            if not sw or not all(isinstance(k, str) and isinstance(v, str) for k, v in sw.items()):
+                raise df_patch.PatchError('swap 要是 { 舊代號: 新代號 }')
+            st['swap'] = sw
+        elif key == 'adult_scene':
+            st['adult_scene'] = df_patch.scene_of(val)
+        elif key == 'patch':
+            st['patch'] = df_patch.patch_of(val, eff, names.skill, cond)
+        else:
+            st['more'] = df_patch.more_of(val, eff, names.skill, cond)
+    except (df_patch.PatchError, LangError) as ex:
+        _p(un, eid, line, 'field-mismatch' if key != 'more' else 'not-expressible', f'{key}：{val[:80]}', f'{key} 讀不懂：{ex}')
+
+
+def parse_dsl_obj(val: str):
+    from lib.ev_lang import parse_loose
+    t = norm(val).strip().strip('`').strip()
+    obj = parse_loose(t)
+    return obj if isinstance(obj, dict) else None
+
+
 def _p(un, eid, line, cls, text, reason, hold=True):
     un.append({'kind': 'defeat_event', 'id': eid, 'class': cls, 'hold': hold, 'line': line, 'text': text[:160], 'reason': reason})
 
@@ -246,6 +432,33 @@ def _option(it, names, rules, ctx, un, eid, idx):
         return None
     label, rest = m.group(1), norm(m.group(2))
     opt: dict = {'id': f'o{idx}', 'text': label}
+    mi = re.match(r'^`id\s*[:：]\s*([A-Za-z0-9_:.-]{1,64})`\s*', rest)   # ADR 0056 1.3：default 的選項 id（patch 用它指）
+    if mi:
+        opt['id'] = mi.group(1)
+        rest = rest[mi.end():]
+    scene_inline = None
+    sm = re.search(r'(?:失敗的\s*)?`adult_scene`\s*[：:]\s*`?\{', rest)   # 選項裡的 `adult_scene`：`{…}`（可能在句子中間）
+    if sm:
+        depth, end = 0, None
+        for k in range(sm.end() - 1, len(rest)):
+            if rest[k] == '{':
+                depth += 1
+            elif rest[k] == '}':
+                depth -= 1
+                if depth == 0:
+                    end = k + 1
+                    break
+        if end is None:
+            _p(un, eid, it.line, 'field-mismatch', rest[sm.start():][:80], 'adult_scene 的大括號沒有關')
+            end = len(rest)
+        try:
+            scene_inline = parse_scene(rest[sm.start():end])
+        except LangError as ex:
+            _p(un, eid, it.line, 'field-mismatch', rest[sm.start():end][:80], f'adult_scene 讀不懂：{ex}')
+        if rest[end:end + 1] == '`':
+            end += 1
+        rest = (rest[:sm.start()].rstrip('，、 ') + ('' if rest[:sm.start()].rstrip().endswith('。') else '') + rest[end:]).strip()
+        rest = re.sub(r'。\s*。', '。', rest)
     needs: list = []
     for a, b, txt in sorted(read_marked(rest, 'need'), reverse=True):   # BM1：`need: 條件`、`show_locked: …`
         try:
@@ -262,9 +475,14 @@ def _option(it, names, rules, ctx, un, eid, idx):
     if needs:
         opt['need'] = needs if len(needs) > 1 else needs[0]
     rest = re.sub(r'^[、，,\s]+', '', rest)
+    rest = re.sub(r'^(?:無檢定|效果)\s*[：:]\s*', '', rest)   # 「無檢定：…」「效果：…」只是標示
     chk, body = '', rest
     if '｜' in rest:
         chk, body = rest.split('｜', 1)
+    else:   # 「交涉 DC 16。成功：…。失敗：…」：檢定後面接句號（和「｜」同義）
+        mc = re.match(r'^((?:需要[^。]*。)?\s*[一-鿿]{2,5}\s*DC\s*\d{1,2}[^。｜]*)[。]\s*(?=(?:大成功|成功|失敗|大失敗))(.*)$', rest, re.S)
+        if mc:
+            chk, body = mc.group(1), mc.group(2)
     prefix = ''
     cm = re.search(r'([一-鿿]{2,5})\s*DC\s*(\d{1,2})(.*)$', chk)
     if chk and cm:
@@ -275,7 +493,7 @@ def _option(it, names, rules, ctx, un, eid, idx):
             _p(un, eid, it.line, 'dict-miss', chk, f'基本功「{cm.group(1)}」不在 skills 表')
         else:
             opt['check'] = [sk, int(cm.group(2))]
-        if re.search(r'或|\d', tail):
+        if re.search(r'或|\d', re.sub(r'（[^）]*）', '', tail)):
             _p(un, eid, it.line, 'not-expressible', chk, '一個選項有兩種檢定（「或」）或檢定帶條件，option.check 只有一組')
     elif chk:
         _p(un, eid, it.line, 'field-mismatch', chk, '「｜」前面讀不出「基本功 DC 數字」')
@@ -284,8 +502,13 @@ def _option(it, names, rules, ctx, un, eid, idx):
     if prefix or re.match(r'^[^`]*[。：]', body) and not chk and not body.startswith('`'):
         pre = prefix or re.split(r'[。：]', body)[0]
         if re.search(r'需要|時|名冊|付不出', pre):
-            _p(un, eid, it.line, 'dict-miss', pre, '選項的出現條件寫成白話，沒有對應的 need（讀不懂，不補）')
+            nd = need_of(pre.strip().rstrip('。').strip(), names) if pre.strip().startswith('需要') else None
+            if nd is not None and 'need' not in opt:
+                opt['need'] = nd
+            else:
+                _p(un, eid, it.line, 'dict-miss', pre, '選項的出現條件寫成白話，沒有對應的 need（讀不懂，不補）')
     if opt.get('check'):
+        body = re.sub(r'。(?=(?:大成功|成功|失敗|大失敗)(?:[／/](?:大成功|成功|失敗|大失敗))*[：:，,])', '；', body)
         lv = split_levels(body)
         groups: dict = {}
         for lvs, seg in lv:
@@ -299,6 +522,8 @@ def _option(it, names, rules, ctx, un, eid, idx):
     else:
         body2 = re.sub(r'^[^`]*?[：:]', '', body) if not body.startswith('`') and '：' in body.split('`')[0] else body
         opt['outcomes'] = {'any': _effects(body2, names, rules, ctx, un, eid, it.line)}
+    if scene_inline is not None:
+        opt['adult_scene'] = scene_inline
     for ch in it.children:
         if _SCENE.match(ch.text):
             try:
@@ -308,6 +533,118 @@ def _option(it, names, rules, ctx, un, eid, idx):
     for r in directive_problems(opt):
         _p(un, eid, it.line, 'engine-limit', label, r)
     return opt
+
+
+def _stage_ids(ref: str, versions: dict, seen=None):
+    """`default.stages.0` 這一段的選項 id（解開它自己的 inherit：照 swap 不影響 id、patch 的 remove 拿掉、more 加上）；查不到回 None。"""
+    seen = seen or set()
+    if ref in seen:
+        return None
+    seen = seen | {ref}
+    m = re.fullmatch(r'([a-z]+)\.stages\.(\d+)', ref)
+    if not m:
+        return None
+    lst = (versions.get(m.group(1)) or {}).get('stages') or []
+    i = int(m.group(2))
+    if i >= len(lst):
+        return None
+    st = lst[i]
+    if st.get('options') is not None and 'inherit' not in st:
+        return [o['id'] for o in st['options']]
+    if 'inherit' in st:
+        if st.get('options') is not None:
+            return [o['id'] for o in st['options']]
+        ids = _stage_ids(st['inherit'], versions, seen)
+        if ids is None:
+            return None
+        for oid, pt in (st.get('patch') or {}).items():
+            if pt.get('remove'):
+                ids = [x for x in ids if x != oid]
+        return ids + [o['id'] for o in (st.get('more') or []) if 'id' in o]
+    return None
+
+
+def _check_patch_ids(versions: dict, un, eid, line) -> None:
+    """patch 指到的選項 id 要在被繼承的那一段裡（引擎載入時會擋）。"""
+    for vn, v in versions.items():
+        for i, st in enumerate(v.get('stages') or []):
+            if 'inherit' not in st:
+                continue
+            ids = _stage_ids(st['inherit'], versions)
+            if ids is None:
+                _p(un, eid, line, 'field-mismatch', f'{vn}.stages.{i}', f'繼承的 {st["inherit"]} 找不到（沒有那個版本或那一段）')
+                continue
+            bad = [k for k in (st.get('patch') or {}) if k not in ids]
+            if bad:
+                _p(un, eid, line, 'field-mismatch', f'{vn}.stages.{i}', f'patch 指到的選項「{"、".join(bad)}」不在 {st["inherit"]} 的選項 id 裡（{"、".join(ids)}）')
+            dup = [o['id'] for o in (st.get('more') or []) if o.get('id') in ids]
+            if dup:
+                _p(un, eid, line, 'field-mismatch', f'{vn}.stages.{i}', f'more 的 id「{"、".join(dup)}」和繼承來的選項撞到')
+
+
+_STAGE_HEAD = re.compile(r'^\*\*(第[一二三四五六七八九十]+段[^*]*)\*\*[。：:]?\s*(.*)$')
+
+
+def _read_version(doc, h, vname, versions, names, rules, ctx, un, eid) -> dict:
+    """一個版本標題（##### default／masc／yuri）底下的內容 → 版本物件。
+    段落三種寫法：段落行 `**第一段：審訊**。…` 加底下的選項（行）；條列的 `- **第一段：開價**。…` 加子條列的選項；`- **第一段**：`inherit …`…`（繼承，可 swap、patch、more…）。"""
+    v: dict = {}
+    lines = doc.lines[h.line:h.end]
+    ln0 = h.line + 1
+    para: list = []
+    for k, l in enumerate(lines):
+        m = re.match(r'^\*\*開場\*\*[：:]\s*(.*)$', l)
+        if m:
+            v['text'] = m.group(1).strip()
+        m = _STAGE_HEAD.match(l)
+        if m:
+            para.append({'text': m.group(2).strip(), '_start': ln0 + k})
+    its = items_of(doc, h.line + 1, h.end)
+    staged: list = []   # (行, 段落)
+    for si, st in enumerate(para):
+        nxt = para[si + 1]['_start'] if si + 1 < len(para) else h.end + 1
+        opts = [it for it in its if st['_start'] < it.line < nxt and not (it.label or '').startswith('第') and not _STAGE_HEAD.match(it.text)]
+        st['options'] = [o for o in (_option(it, names, rules, ctx, un, eid, i) for i, it in enumerate(opts, 1)) if o]
+        staged.append((st['_start'], {k: x for k, x in st.items() if k != '_start'}))
+    for it in its:
+        mh = _STAGE_HEAD.match(it.text)
+        if not mh:
+            continue
+        if 'inherit' in it.body:
+            im = re.search(r'`inherit\s+([a-z]+\.stages\.\d+|stages\.\d+)`', it.body)
+            if not im:
+                _p(un, eid, it.line, 'field-mismatch', it.text, '繼承寫法讀不懂')
+                continue
+            cur = dict(versions)
+            cur[vname] = {'stages': [s2 for _, s2 in sorted(staged, key=lambda x: x[0])]}
+            base = _base_stage(im.group(1), cur, cur[vname]['stages'])
+            st, kids_expected = _read_inherit(it, im.group(1), base, names, rules, ctx, un, eid)
+            kids_src = [c for c in it.children if c.text.startswith('「')]
+            if kids_src:
+                kids = [o for o in (_option(c, names, rules, ctx, un, eid, i) for i, c in enumerate(kids_src, 1)) if o]
+                if kids:
+                    st['options'] = kids
+            elif kids_expected:
+                _p(un, eid, it.line, 'not-expressible', it.text, '寫了「換掉：」但底下沒有條列的選項')
+            staged.append((it.line, st))
+        else:   # 條列的段落：`- **第一段：開價**。…` 底下的子條列是選項
+            kids_src = [c for c in it.children if c.text.startswith('「')]
+            st = {'text': mh.group(2).strip(), 'options': [o for o in (_option(c, names, rules, ctx, un, eid, i) for i, c in enumerate(kids_src, 1)) if o]}
+            staged.append((it.line, st))
+    for it in its:
+        if (it.label or '') and not it.label.startswith('第') and it.label not in ('開場', '註') and it.depth == 0 and not it.text.startswith('「'):
+            _p(un, eid, it.line, 'field-mismatch', it.text, '版本裡有讀不懂的段落（不是「第N段」也不是選項）')
+    stages = [s2 for _, s2 in sorted(staged, key=lambda x: x[0])]
+    if stages:
+        v['stages'] = stages
+    elif [i for i in its if i.text.startswith('「')]:
+        sel = [i for i in its if i.text.startswith('「')]
+        v['options'] = [o for o in (_option(it, names, rules, ctx, un, eid, i) for i, it in enumerate(sel, 1)) if o]
+    elif vname == 'default':
+        _p(un, eid, h.line, 'missing', h.title, '這個版本沒有選項也沒有分段')
+    if 'text' not in v and vname == 'default':
+        _p(un, eid, h.line, 'missing', h.title, '這個版本沒有「**開場**：」')
+    return v
 
 
 def convert(root: str = ROOT) -> dict:
@@ -343,8 +680,9 @@ def convert(root: str = ROOT) -> dict:
                 e['fallback'] = fm.group(1)
         if 'tags' in f:
             e['tags'] = [t for t in re.findall(r'`([^`]+)`', f['tags'].body)]
+        over: dict = {}
         if '登場' in f:
-            cast = _cast_of(f['登場'], names, un, eid, f['登場'].line)
+            cast, over = _cast_of(f['登場'], names, un, eid, f['登場'].line)
             if cast:
                 e['cast'] = cast
         # 版本
@@ -352,56 +690,18 @@ def convert(root: str = ROOT) -> dict:
         versions: dict = {}
         ctx = {'pronoun_cast': '$a'}
         for h in vh:
-            v: dict = {}
-            lines = doc.lines[h.line:h.end]
-            ln0 = h.line + 1
-            stages: list = []
-            cur_text = None
-            for k, l in enumerate(lines):
-                m = re.match(r'^\*\*開場\*\*[：:]\s*(.*)$', l)
-                if m:
-                    v['text'] = m.group(1).strip()
-                m = re.match(r'^\*\*(第[一二三四五六七八九十]段[^*]*)\*\*[。：:]?\s*(.*)$', l)
-                if m:
-                    stages.append({'text': m.group(2).strip(), '_start': ln0 + k})
-            its = items_of(doc, h.line + 1, h.end)
-            for si, st in enumerate(stages):
-                nxt = stages[si + 1]['_start'] if si + 1 < len(stages) else h.end + 1
-                opts = [it for it in its if st['_start'] < it.line < nxt and not (it.label or '').startswith('第')]
-                st['options'] = [o for o in (_option(it, names, rules, ctx, un, eid, i) for i, it in enumerate(opts, 1)) if o]
-                del st['_start']
-            # 「- **第一段**：`inherit default.stages.0`」：繼承前一個版本的那一段（DATA 5 stage.inherit；IMP-26A：swap、text、改字、circles）
-            inh = [it for it in its if (it.label or '').startswith('第') and 'inherit' in it.body]
-            for it in inh:
-                im = re.search(r'`inherit\s+([a-z]+\.stages\.\d+|stages\.\d+)`', it.body)
-                if not im:
-                    _p(un, eid, it.line, 'field-mismatch', it.text, '繼承寫法讀不懂')
-                    continue
-                base = _base_stage(im.group(1), versions, stages)
-                st, kids_expected = _read_inherit(it, im.group(1), base, names, rules, ctx, un, eid)
-                if it.children:
-                    kids = [o for o in (_option(c, names, rules, ctx, un, eid, i) for i, c in enumerate(it.children, 1)) if o]
-                    if kids:
-                        st['options'] = kids
-                elif kids_expected:
-                    _p(un, eid, it.line, 'not-expressible', it.text, '寫了「換掉：」但底下沒有條列的選項')
-                stages.append(st)
-            for it in its:
-                if (it.label or '') and not it.label.startswith('第') and it.label not in ('開場',) and it.depth == 0 and not it.text.startswith('「'):
-                    _p(un, eid, it.line, 'field-mismatch', it.text, '版本裡有讀不懂的段落（不是「第N段」也不是選項）')
-            if stages:
-                v['stages'] = stages
-            elif [i for i in its if i.text.startswith('「')]:
-                its = [i for i in its if i.text.startswith('「')]
-                v['options'] = [o for o in (_option(it, names, rules, ctx, un, eid, i) for i, it in enumerate(its, 1)) if o]
-            else:
-                _p(un, eid, h.line, 'missing', h.title, '這個版本沒有選項也沒有分段')
-            if 'text' not in v:
-                _p(un, eid, h.line, 'missing', h.title, '這個版本沒有「**開場**：」')
-            versions[h.title.strip()] = v
+            vname = h.title.strip()
+            v = _read_version(doc, h, vname, versions, names, rules, ctx, un, eid)
+            if vname in over:
+                v['cast'] = over[vname]
+            versions[vname] = v
+        for vname in over:
+            if vname not in versions:
+                _p(un, eid, line, 'version', vname, f'版本 cast 寫了 {vname}，但這件沒有 {vname} 的版本標題')
         if not versions:
             _p(un, eid, line, 'missing', '', '沒有「##### default」之類的版本標題')
         e['versions'] = versions
+        _check_patch_ids(versions, un, eid, line)
         for p in schema.check_entry(schema.load_schema('defeat_event'), e):
             _p(un, eid, line, 'schema', p['path'], p['msg'])
         if any(x['hold'] for x in un[nun:]):

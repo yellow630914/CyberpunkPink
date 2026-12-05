@@ -103,6 +103,8 @@ export interface EngineLogEntry {
   net?: string[]
   changes: Array<{ text: string; kind?: 'plus' | 'minus' }>
   notices: string[]
+  /** 接續的事件沒有開成（timeline 的 event.chain_skip）：text 是引擎寫的整句「（…沒有發生：原因）」，reason 是原因（UI-ENGINE-I-1）。沒有就不帶這個欄位 */
+  skips?: Array<{ text: string; reason: string }>
   /** 報告的種類（action、combat、event……） */
   kind: string
   /** 被撤退收回的經歷：內容照留，畫面標出來（SERIES 第 6 節） */
@@ -207,6 +209,11 @@ export function judgingScrollKey(v: { status: string; current?: string; failed?:
   return v ? `${v.status}|${v.current ?? ''}|${v.failed ?? ''}` : ''
 }
 
+/** 這份報告裡被跳過的接續事件（timeline 的 event.chain_skip：data { event, chain, reason }）；句子與原因都是引擎寫的，只挑出來 */
+export function chainSkips(report: Pick<Report, 'timeline'>): Array<{ text: string; reason: string }> {
+  return report.timeline.filter((b) => b.tag === 'event.chain_skip').map((b) => ({ text: b.text, reason: String((b.data as { reason?: unknown } | undefined)?.reason ?? '') }))
+}
+
 /** 一份報告轉成紀錄的一則（LogView 吃的樣子）。describe 沒給時用一個只有核心變更的核心來描述。 */
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
   const loc = report.location
@@ -239,6 +246,8 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
       ...(beat.twist ? { twist: beat.twist } : {}),
     }
   }
+  const skips = chainSkips(report)
+  if (skips.length > 0) entry.skips = skips
   if (report.retracted) entry.retracted = true
   if (paras.length > 0) entry.hasText = true
   const th = report.narration?.thinking

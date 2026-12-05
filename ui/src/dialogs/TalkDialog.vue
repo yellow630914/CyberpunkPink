@@ -11,7 +11,7 @@ import { DEAL_FAIL, DEAL_SUCCESS } from '@engine/src/features/npcs'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
-import { CATEGORY_NAME, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageList } from '../lib/peopleView'
+import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageList } from '../lib/peopleView'
 import type { InteractRow, ReadCategory } from '../lib/peopleView'
 
 /**
@@ -36,6 +36,7 @@ const log = computed(() => e.people.talkLog(props.npcId))
 const memories = computed(() => memoryRows(e.people.memoriesOf(props.npcId), e.people.look))
 /** 外觀、穿著（固定 NPC 的描述、生成的人的外貌句子；沒有就不畫）；手機版預設收起，桌機展開 */
 const looks = computed(() => descRows(e.people.view(props.npcId)).filter((r) => r.key !== 'personality'))
+const mark = computed(() => markTag(e.people.npc(props.npcId)))
 const lookOpen = ref(!(typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 720px)').matches))
 const news = computed(() => newsRows(e.people.news(props.npcId)))
 const stack = computed(() => e.gear.inventory())
@@ -152,6 +153,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <details v-if="looks.length" class="look" :open="lookOpen" data-look @toggle="lookOpen = ($event.target as HTMLDetailsElement).open">
           <summary>外觀</summary>
           <div v-for="r in looks" :key="r.key" :data-look-part="r.key"><b>{{ r.label }}</b><p>{{ r.text }}</p></div>
+          <span v-if="mark" class="tag" :class="{ off: mark.covered }" :data-mark="mark.level" :data-mark-covered="mark.covered ? '' : undefined">{{ mark.label }}</span>
         </details>
         <div class="chips mt"><span v-if="npc.faction" class="tag">{{ factionOf(npc, e.people.look) }}</span></div>
         <div v-if="isHeld" class="mt"><button type="button" class="btn sm pri" data-open-contract @click="ui.open('contract', { npcId, side: 'held' })">契約（你是持約人）</button></div>

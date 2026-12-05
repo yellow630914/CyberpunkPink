@@ -13,7 +13,7 @@ import { ChainRouteRegistry } from './action/chainRoutes'
 import { registerCoreActivities } from './action/coreActivities'
 import { registerCoreBattleActions } from './battle/actions'
 import { STATUS_TOKENS, statusTokens } from './battle/tokens'
-import { unitTracks } from './battle/field'
+import { onField, unitTracks } from './battle/field'
 import { BattleRegistry } from './battle/registry'
 import { MOD_KINDS, PUMP_JAM, battleStatusContentProblems, registerBattleKinds, registerWeaponClassKind } from './battle/rules'
 import { registerProductKinds } from './content/product'
@@ -28,6 +28,8 @@ import { districtStateText } from './rules/district'
 import { buzzText } from './rules/buzz'
 import type { Probe } from './state/probe'
 import { passiveContentProblems } from './rules/passive'
+import type { Condition, ConditionRegistry } from './rules/conditions'
+import { LACE_PINK_TAG, RESIST_LACE } from './rules/tags'
 
 export interface Kernel extends ActionKernel {
   /** 戰鬥的登錄表：行動、掛點、修正、單位的來源（現實與內海共用同一套引擎；dev/adr/0010） */
@@ -99,6 +101,8 @@ export function createKernel(features: Feature[] = [], opts: KernelOptions = {})
   // 代幣的第一個來源：核心的戰鬥狀態（M7-DD4；功能登記的來源排在它後面）
   battle.tokens(STATUS_TOKENS, 'core', statusTokens)
   registerPassiveBattle(base, battle)
+  // 條件 ally_near（M7-tuning-engine E10；共鳴「和搭檔同一場、距離 1 以內」）：讀 state.battle 的單位，現實與內海同一套
+  registerBattleConditions(base.conditions)
   // 地圖的定義（DATA 9.3 節：一個模板一筆，裡面一到幾張圖）
   base.content.defineKind({ kind: 'special_map', owner: 'core', validate: specialMapProblems })
   const activity = new ActivityRegistry(base.probe)
@@ -128,7 +132,12 @@ function registerPassiveBattle(k: Pick<Kernel, 'passives'>, battle: BattleRegist
     const parts = k.passives.modParts(state, q.unit.actor, q.kind, { layer: q.view.mode.layer, tags: q.tags, tracks: unitTracks(q.unit) })
     // 豁免（run.save）帶的情境標籤，對到被動效果 { check: { tags } } 的也算（M4-followups-2 第 6 項）：沉溺的分段、調校給的「抵抗控制」「抵抗誘惑與勸降」是檢定標籤的加減，
     // 被打的人自己擲豁免（效果 status 的 save，控制類的狀態自動帶 resist_control）時才算得進來。只認標籤，基本功與屬性對的 check 不在戰鬥的豁免裡算
-    if (q.kind === 'save' && q.tags?.length) parts.push(...k.passives.checkParts(state, q.unit.actor, { skill: undefined, tags: q.tags }))
+    // 對手帶 lace:pink（粉蕾絲）時另帶 resist_lace（M7-tuning-engine E7；冰后）。併成一次問：同一筆 check.tags 寫了兩個抵抗標籤只算一次
+    if (q.kind === 'save') {
+      const tags = [...(q.tags ?? [])]
+      if (q.other?.tags.includes(LACE_PINK_TAG) && !tags.includes(RESIST_LACE)) tags.push(RESIST_LACE)
+      if (tags.length) parts.push(...k.passives.checkParts(state, q.unit.actor, { skill: undefined, tags }))
+    }
     // 斷藥（M4-followups-2 第 1 項；ITEMS 4.2 節「戰鬥藥的效果也暫停」）：帶著狀態 pump_jam 的單位，戰鬥外吃的藥（來源 drug）經這裡進來的修正先不算，狀態一過又回來。
     // 這一場吃的藥的修正由 features/drugs 自己掛、自己看 pump_jam；unit_tag 開打時就加好了，不隨狀態收放
     return q.unit.statuses?.some((s) => s.id === PUMP_JAM) ? parts.filter((p) => p.source !== 'drug') : parts
@@ -136,6 +145,34 @@ function registerPassiveBattle(k: Pick<Kernel, 'passives'>, battle: BattleRegist
   battle.on('unit.ready', 'passives', ({ run, unit }) => {
     if (!unit.actor || !run.state.actors[unit.actor]) return
     for (const tag of k.passives.unitTags(run.state, unit.actor)) if (!unit.tags.includes(tag)) unit.tags.push(tag)
+  })
+}
+
+/** ally_near 的距離上限（同一邊的格子差；1 是相鄰）。 */
+export const ALLY_NEAR_MAX = 4
+
+/**
+ * 條件 ally_near { who, within? }（M7-tuning-engine E10；dev/adr/0059 第五節）：有進行中的戰鬥，這個人（ctx.actor，沒寫是主角）與 who（角色 id 或戰鬥單位的 id；
+ * 調校裡寫 $target）都在場上（沒退出、站在格子上）、同一邊，格子差在 within 以內（沒寫是 1：相鄰）。戰鬥外一律不成立。唯讀。
+ */
+function registerBattleConditions(conditions: ConditionRegistry): void {
+  conditions.register<Condition & { who: string; within?: number }>({
+    kind: 'ally_near', owner: 'core',
+    validate: (raw) => [
+      ...(typeof raw.who === 'string' && raw.who.trim() ? [] : ['who 要是角色的 id 或戰鬥單位的 id（調校寫 $target）']),
+      ...(raw.within === undefined || (Number.isInteger(raw.within) && (raw.within as number) >= 1 && (raw.within as number) <= ALLY_NEAR_MAX) ? [] : [`within 要是 1～${ALLY_NEAR_MAX} 的整數（同一邊的格子差）`]),
+      ...Object.keys(raw).filter((f) => !['kind', 'who', 'within'].includes(f)).map((f) => `不認得的欄位 ${f}（只有 who、within）`),
+    ],
+    test(c, ctx) {
+      const b = ctx.state.battle
+      const me = ctx.actor ?? ctx.state.pc
+      if (!b || !me || c.who === me) return false
+      const units = Object.values(b.units)
+      const mine = units.find((u) => u.actor === me && onField(u))
+      const mate = units.find((u) => (u.id === c.who || u.actor === c.who) && u.id !== mine?.id && onField(u))
+      return !!mine && !!mate && mine.side === mate.side && Math.abs(mine.slot - mate.slot) <= (c.within ?? 1)
+    },
+    describe: (c) => `要和搭檔在同一場戰鬥裡、站得夠近（格子差 ${c.within ?? 1} 以內）`,
   })
 }
 

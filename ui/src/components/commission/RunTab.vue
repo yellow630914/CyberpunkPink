@@ -16,7 +16,7 @@ import { outcomeTitle } from '../../lib/opinionView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import type { Point } from '../../data/types'
-import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, gradeRoman, hasNetStage, linkKind, linkWhere, lockedNear, mapCell, netFalloutLine, netStageLine, repForecastText, scaleName, stepPips, traceText } from '../../lib/commissionView'
+import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, gradeRoman, hasNetStage, linkKind, linkWhere, lockedNear, mapCell, netFalloutLine, netStageLine, ratingPartRows, repForecastText, scaleName, stepPips, traceText } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
 
 /**
@@ -52,6 +52,7 @@ const auxLines = computed(() => (v.value?.aux ?? []).filter(a => a.result).map(a
 /** 追蹤度條：這件委託有內海的階段才顯示；值與刻度是引擎的 commissionView().trace */
 const showTrace = computed(() => (v.value ? hasNetStage(v.value) : false))
 const factionName = (id: string): string => e.contentName('faction', id) ?? id
+const ratingParts = computed(() => (v.value ? ratingPartRows(v.value.close.parts) : []))
 const netFallout = computed(() => (v.value ? netFalloutLine(v.value.close.fallout, factionName) : null))
 /** 現在這一段是內海、而且網內的行程還開著（回到這一頁看看的時候給一個回去的按鈕） */
 const inNet = computed(() => v.value?.step === 'play' && v.value.faces.find(f => f.chosen)?.face === 'net' && e.net.view() !== null)
@@ -252,6 +253,7 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
           </template>
         </section>
         <p class="t-fine">現在做完的話預估評價 {{ v.close.rating }}，歷練點 {{ v.close.xp }}。</p>
+        <ul v-if="ratingParts.length" class="t-fine parts" data-rating-parts><li v-for="r in ratingParts" :key="r.key" :data-part="r.key" :class="r.value < 0 ? 'minus' : 'plus'">{{ r.label }} {{ r.text }}</li></ul>
         <p v-if="netFallout" class="t-fine" data-net-fallout>路線的後果：{{ netFallout }}</p>
         <p v-if="job" class="t-fine" data-rep-forecast>街頭信譽（照預估的評價）：{{ repForecastText(e.fixer.repGain(job.commission, v.close.rating), e.fixer.repFailed()) }}。</p>
       </div>
@@ -305,6 +307,8 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
 .goal { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .mapwrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--space-4); align-items: start; }
 .doorrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.parts { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-weight: 800; }
+.parts .plus { color: var(--ok); } .parts .minus { color: var(--warn); }
 .doorrow .why { flex-basis: 100%; color: var(--warn); }
 .link { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px dashed var(--line); }
 .link small { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--fs-fine); }

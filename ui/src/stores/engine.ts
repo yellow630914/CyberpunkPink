@@ -2979,6 +2979,12 @@ export const useEngine = defineStore('engine', () => {
     chooseBlock: (order: string, how: 'comply' | 'resist'): string | null => ask(() => contractFx.chooseBlock(game.k, game.state, { order, how }), null),
     arriveBlock: (order: string): string | null => ask(() => contractFx.arriveBlock(game.k, game.state, { order }), '現在去不了。'),
     arrive: (order: string): string | null => commitMade(() => contractFx.arriveDraft(game.k, game.state, { order })),
+    /** 最近一次「到了」的結果（報告 contract.arrive）：dress 是穿著不合規矩（outcome.result 是 arrived_dress，UI-ENGINE-I-1）；text 是引擎寫的那一句。沒有是 null */
+    lastArrival: (): { dress: boolean; text: string } | null => {
+      void state.value
+      const r = [...game.state.reports].reverse().find((x) => x.action === 'contract.arrive' && !x.retracted)
+      return r ? { dress: r.outcome.result === 'arrived_dress', text: r.outcome.summary } : null
+    },
     completeBlock: (order: string): string | null => ask(() => contractFx.completeBlock(game.k, game.state, { order }), '現在做不了。'),
     complete: (order: string): string | null => commitMade(() => contractFx.completeDraft(game.k, game.state, { order })),
     askBlock: (kind: contractFx.OrderKind): string | null => ask(() => contractFx.askOrderBlock(game.k, game.state, { kind }), '現在要不了。'),

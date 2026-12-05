@@ -86,6 +86,8 @@ def _tick_effect(t: str, names: Names, res: ClauseResult, ctx: dict) -> bool:
     rest = e.pop('_rest', None)
     k = e['kind']
     if k == 'flag':
+        if 'value' not in e:
+            e['value'] = True   # `flag { key: x }` 沒寫 value：同 `flag x`，立旗標（引擎載入時 value 一定要有；AU20）
         cm = _cm_flag_to_mod(e)
         if cm is not None:
             res.effects.append(cm)

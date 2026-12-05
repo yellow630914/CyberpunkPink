@@ -168,3 +168,19 @@ export function netFalloutLine(f: CommissionView['close']['fallout'], factionNam
   const watch = (f.watchers ?? []).filter(w => w.delta > 0).map(w => `${factionName(w.faction)} +${w.delta}`)
   return `內海 ${f.net.stages} 個階段、追蹤度 ${traceText(f.net.trace)}：${target}${f.net.located > 0 ? `（含被定位 +${f.net.located}）` : ''}${watch.length ? `；管網路的勢力：${watch.join('、')}` : ''}。`
 }
+
+// ---- 評價的明細（UI-ENGINE-I-1） ----
+
+const RATING_PART_LABEL: Array<[key: 'stealth' | 'links' | 'alert' | 'peak' | 'client', label: string]> = [
+  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒最後偏高'], ['peak', '警戒到過上限'], ['client', '雇主不滿'],
+]
+/**
+ * 預估評價的每一項加減（引擎的 CloseForecast.parts，即 rate 的 rating_parts）：只列不是 0 的項；client（事件讓雇主不滿，−1）只在引擎給了才有。
+ * 數字都是引擎算好的，這裡只對照名字、帶正負號。
+ */
+export function ratingPartRows(parts: { stealth: number; links: number; alert: number; peak: number; client?: number }): Array<{ key: string; label: string; value: number; text: string }> {
+  return RATING_PART_LABEL.flatMap(([key, label]) => {
+    const value = parts[key]
+    return typeof value === 'number' && value !== 0 ? [{ key, label, value, text: `${value > 0 ? '+' : '−'}${Math.abs(value)}` }] : []
+  })
+}
