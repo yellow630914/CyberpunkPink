@@ -2385,3 +2385,30 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1772 | （保留給 M7-chains 的後續，還沒用） | — | — |
 | 1773 | （保留給 M7-chains 的後續，還沒用） | — | — |
 | 1774 | （保留給 M7-chains 的後續，還沒用） | — | — |
+
+## M7-media-gaps（推遲功能補接 第 B9 批：媒體這一側四項有設計的補上——頻道的事件佇列（`director.pending`、`channelEvents`）、輿論戰重來退回素材次數（`media.refund`）、簽公司的偶像製作費公司出一半（`cost_mult`、`idol_rule.signed`）、內海開播的 `trace_round` 回歸；第五項（發文後果、傳聞）不在這張，ADR 0026 已涵蓋；dev/work/M7-media-gaps.md）
+
+不變式號碼 1800～1811（保留到 1819）。測試在 `engine/tests/features/M7-media-gaps.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1800 | **`director.pending`**：導演回答的唯讀掛點，問 `{ state, scope }` 回 `{ scope, events }`；只列指定範圍的事件：開著的事件視窗（資料裡的事件看事件內容的 scope、內嵌的看那一筆自己寫的 scope；trigger、since、until、minutes_left 是 null）、另一個活動佔著而延後的 `deferred`、排隊的通知 `notice`（帶事件的 text）；open 在最前、其餘照排進去的時刻再照事件 id；已過期（`until` 不大於現在）與事件內容查不到的略過；範圍不是字串不回答；狀態一個位元組都不動 | MEDIA 4.7；UI 6.2；dev/work/M7-media-gaps.md 第一節 | `engine/tests/features/M7-media-gaps.test.ts`「director.pending：頻道的事件佇列（1800）」 |
+| 1801 | **channel 的 `channelEvents`、`channelEventCount`**：問導演的 `director.pending`（範圍 `channel`），沒有導演是空陣列與 0；別的範圍的事件不混進來；回答的格式不對（不是物件、列缺 id、state 不認得、數字欄位型別不對）略過或補 null；只用第一個回答；件數等於列數 | dev/work/M7-media-gaps.md 第一節 | `engine/tests/features/M7-media-gaps.test.ts`「channel 的 channelEvents（1801）」 |
+| 1802 | **真的由頻道開一集抽到事件**：觸發點 `episode` 抽到範圍 `channel` 的事件，事件視窗開著時 `channelEvents` 列出 open、處理完就空；播出前 `episodePreview.events` 已經問得到 | MEDIA 4.7；dev/work/M7-media-gaps.md 第一節 | `engine/tests/features/M7-media-gaps.test.ts`「真的由頻道開一集（觸發點 episode）抽到事件」 |
+| 1803 | **重來這一場退回素材次數**：media 回到快照時問唯讀掛點 `media.refund`（`{ current, restored }`，回 `string[]`），要退的素材（`ft…`）與片（`cl…`）各 +1，不超過回去之後那份素材庫裡那件的次數（快照裡沒有就 20）、已經不小於上限的不動、同一件只退一次、查不到與非字串的略過；沒有人回答、回答不是陣列都不退；opinion 在這一步裡有一份沒被收回的、`rewind.kind` 是 `opinion` 的報告時才回答，答最近一份 `opinion` 快照 `setup.bring` | OPINION 第 3 節；dev/work/M7-media-gaps.md 第二節 | `engine/tests/features/M7-media-gaps.test.ts`「回到快照退回素材的次數（1803～1805）」 |
+| 1804 | **不該退的與不會越退越多**：回到階段（`stage` 快照）、撤退、失敗、被收回的重來報告都不退；重來之後照快照的 setup 再開一次再扣 1 次、再重來再退 1 次，次數不越退越多也不越扣越多 | OPINION 第 3 節；dev/work/M7-media-gaps.md 第二節 | `engine/tests/features/M7-media-gaps.test.ts`「回到快照退回素材的次數（1803～1805）」 |
+| 1805 | **`retryRefunds` 與重來那一拍的 `data.refund`**：`retryRefunds(state)` 回最近一份 `opinion` 快照 `setup.bring`（去重、只留非空字串；沒有快照、沒帶料、快照壞掉是空陣列）；`retryWar` 那一拍的 `data` 有退料時是 `{ kind, refund }`，沒帶料時逐位元組是 `{ kind }` | dev/work/M7-media-gaps.md 第二節 | `engine/tests/features/M7-media-gaps.test.ts`「回到快照退回素材的次數（1803～1805）」 |
+| 1806 | **簽公司的偶像：誰才減**：`channel.episode` 的答案多選填 `cost_mult`；idol 只在上鏡的是偶像、`sing.flag` 旗標立著（存在而且不是 false）、節目在 `signed.shows`（預設 `concert`）時答 `cost_mult`（`signed.cost_pct ÷ 100`）與一句不帶數字的說明；沒簽約、不是偶像上鏡、不在 `signed.shows` 的節目都不答 | MEDIA 4.3a；ADR 0020 回報 a、c；dev/work/M7-media-gaps.md 第三節 | `engine/tests/features/M7-media-gaps.test.ts`「簽公司的偶像：製作費公司出一半（1806～1808）」 |
+| 1807 | **channel 套用減免**：玩家實付 `ceil(製作費 × 乘數)`、差額是 `company`；預覽、`showOptions`、開一集的報告（有減免才多 `cost_base`、`company`）、預算扣款、預算不夠的原因都用實付的數字；沒有減免時各處和以前逐位元組一樣；規則表蓋掉 `signed.cost_pct`、`signed.shows` 照改 | MEDIA 4.3a；dev/work/M7-media-gaps.md 第三節 | `engine/tests/features/M7-media-gaps.test.ts`「簽公司的偶像：製作費公司出一半（1806～1808）」 |
+| 1808 | **`cost_mult` 只能減、不能加**：每個回答先夾在 1 以下再相乘（大於 1、NaN、負數、字串的當沒有，不吃掉別人的減免）；多個回答相乘；握手會與簽約互相獨立（選不選握手會都減，握手會的加開時段照舊） | dev/work/M7-media-gaps.md 第三節 | `engine/tests/features/M7-media-gaps.test.ts`「簽公司的偶像：製作費公司出一半（1806～1808）」 |
+| 1809 | **`idol_rule.signed`**：`{ cost_pct: 0～100 的整數, shows: 節目 id 的陣列 }`，預設 `{ 50, [concert] }`；`ruleProblems` 擋壞的格式；資料檔 `idol_rules.json`、欄位表 `idol_rule.json`（`cost_pct` 唯讀、範例帶 `signed`）與預設一致 | DATA 第 1 節；dev/work/M7-media-gaps.md 第三節 | `engine/tests/features/M7-media-gaps.test.ts`「資料檔：idol_rule.signed（1809）」；`engine/tests/data/M5-data-rules.test.ts` |
+| 1810 | **在內海開播的 `trace_round`**（M5-live-houses 已做完，回歸）：沒開播是 0、開播是規則表的 `trace_round`（預設 1，規則表蓋掉成 3 每個探索回合多 3 點、0 不加）；收播之後不再加、再開播又加；時段直播（mode slot）不算；沒裝 live 追蹤度不動 | MEDIA 第 6 節；dev/work/M7-media-gaps.md 第四節 | `engine/tests/features/M7-media-gaps.test.ts`「在內海開播的追蹤度 trace_round（回歸；1810、1811）」；`engine/tests/features/M5-live-houses.test.ts` |
+| 1811 | **`trace_round` 的資料檔**：`live_rules.json` 的 `trace_round` 是 1、欄位表有 `trace_round`（0～20 的整數） | MEDIA 第 6 節；dev/work/M7-media-gaps.md 第四節 | `engine/tests/features/M7-media-gaps.test.ts`「資料檔：live_rule 的 trace_round」 |
+| 1812 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
+| 1813 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
+| 1814 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
+| 1815 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
+| 1816 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
+| 1817 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
+| 1818 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
+| 1819 | （保留給 M7-media-gaps 的後續，還沒用） | — | — |
