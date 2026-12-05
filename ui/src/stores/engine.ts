@@ -3747,7 +3747,8 @@ export const useEngine = defineStore('engine', () => {
       const w = worldView(game.k, game.state)
       if (!w.block) return { block: [], boards: [] }
       const place = { ...(w.district ? { district: w.district.id } : {}), block: w.block.id }
-      const boards = w.facilities.filter((f) => game.k.content.get<{ id: string; board?: boolean }>('facility_type', f.type)?.board === true).map((f) => f.marker)
+      // 哪幾間是牆報板：引擎的 boardsHere（M7-ui-wire-3；介面不自己讀 facility_type.board）
+      const boards = questFx.boardsHere(game.k, game.state, w.block.id)
       return { block: questFx.questMarkers(game.k, game.state, place), boards }
     },
     /** 日誌：依線分組（引擎的 questLog） */
@@ -3911,6 +3912,8 @@ export const useEngine = defineStore('engine', () => {
     attach: (data: unknown, info: Parameters<typeof game.images.attach>[1]): Promise<ImageRef> => game.images.attach(data, info),
     /** 立繪的人物資料變了嗎（引擎的 stale；不用快取，要最新的答案時用） */
     stale: (key: string): Promise<boolean> => game.images.stale(key),
+    /** 「先不管」（DV／AL；M7-ui-wire-3）：引擎把現在的人物資料指紋記在目前那一版（記在圖庫），下次身體再變才又提醒；記完重讀 stale。回 false 是沒有可以記的 */
+    snooze: async (key: string): Promise<boolean> => { const ok = await game.images.snooze(key); await loadImageKey(key); return ok },
     /** 重讀這張圖（外面改了 meta 之後） */
     refresh: (key: string): Promise<void> => loadImageKey(key),
   }

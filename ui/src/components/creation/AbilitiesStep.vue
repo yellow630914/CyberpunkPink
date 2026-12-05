@@ -67,7 +67,7 @@ const fit = computed(() => {
 <template>
   <div class="ab" data-abilities-step>
     <h2>技能・剩 {{ summary.xp.left }}／{{ summary.xp.total }} 歷練點</h2>
-    <KnobRow k="startXp" />
+    <KnobRow k="startXp" :over="summary.xp.over" />
     <div v-if="noBridge" class="blocking" data-nobridge>
       <p>{{ eng.creation.noBridgeAbility }}</p>
       <button type="button" class="btn sm" data-act="to-cyber" @click="emit('goStep', 6)">回第 6 步選橋</button>

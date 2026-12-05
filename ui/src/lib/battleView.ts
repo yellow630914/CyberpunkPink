@@ -63,6 +63,11 @@ export interface CellUnit {
   out?: string
   control: 'player' | 'ai'
   hull?: CellHull
+  /**
+   * 對你藏起來的單位（引擎的 Game.battleShown，M7-ui-wire-3／EA）：hp、load、hull.hp 的 now 是 0～100 的比例（max 是 100），只畫條、不寫數字；
+   * 狀態、重創、姿態、監視、buff、機體的護甲回灌與部位狀態都不畫。只讀引擎給的 hidden，這裡不判斷誰該藏。
+   */
+  hidden?: true
 }
 /** 主砲充能標出來的格：誰充的、是不是已經能開火（下一個他的回合） */
 export interface CellCharge { by: string; byName: string; bySide: 'ally' | 'foe'; ready: boolean }
@@ -71,7 +76,7 @@ export interface BattleCell {
   slot: number
   cover: { level: 0 | 1 | 2; name: string; hp: number; max: number; soft?: string }
   unit: CellUnit | null
-  overlays: Array<{ id: string; name: string; kind: string; hp: { now: number; max: number } }>
+  overlays: Array<{ id: string; name: string; kind: string; hp: { now: number; max: number }; hidden?: true }>
   /** 這一格被主砲標出來（引擎的 mechView.charge；開火之後引擎清掉，標記就消失） */
   charges: CellCharge[]
 }
@@ -89,11 +94,13 @@ export type NameOf = (kind: string, id: string) => string | undefined
 
 function cellUnit(u: BattleUnit, nameOf?: NameOf): CellUnit {
   const w = u.weapons[u.wield]
+  const hidden = (u as { hidden?: true }).hidden === true
   const out: CellUnit = {
     id: u.id, name: u.name, side: u.side, rank: u.rank, layers: u.layers, layersMax: u.layersMax,
     ap: { now: u.ap.now, max: u.ap.max }, weapon: w?.name ?? '', control: u.control,
     statuses: u.statuses.map((s) => nameOf?.('battle_status', s.id) ?? s.id),
     statusIds: u.statuses.map((s) => s.id),
+    ...(hidden ? { hidden: true as const } : {}),
   }
   const ram = u.pools.ram
   if (ram) out.ram = { now: ram.now, max: ram.max }
@@ -107,8 +114,9 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf): CellUnit {
     out.hull = {
       name: h.name, hp: { now: h.hp.now, max: h.hp.max }, armor: h.armor, backlashPct: Math.round(h.backlash * 100),
       ...(h.turns !== undefined ? { turns: h.turns } : {}), track: h.track === 'load' ? 'load' : 'hp',
-      stalled: !!h.stalled, open: !!h.open,
-      weapons: u.weapons.map((x) => ({ id: x.id, name: x.name, off: off.has(x.id) })),
+      // 藏起來的機體只給名字與比例（護甲、回灌、倒數、停機、開艙、被打掉的武器都是狀態與數字，不畫）
+      stalled: hidden ? false : !!h.stalled, open: hidden ? false : !!h.open,
+      weapons: u.weapons.map((x) => ({ id: x.id, name: x.name, off: hidden ? false : off.has(x.id) })),
     }
   }
   return out
@@ -131,7 +139,7 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
       cover: { level, name: names[level], hp: c.hp, max, ...(c.soft ? { soft: c.soft.kind } : {}) },
       unit: unit ? cellUnit(unit, nameOf) : null,
       charges: [],
-      overlays: battle.overlays.filter((o) => !o.down && o.side === side && o.slot === slot).map((o) => ({ id: o.id, name: o.name, kind: o.kind, hp: { now: o.hp.now, max: o.hp.max } })),
+      overlays: battle.overlays.filter((o) => !o.down && o.side === side && o.slot === slot).map((o) => ({ id: o.id, name: o.name, kind: o.kind, hp: { now: o.hp.now, max: o.hp.max }, ...((o as { hidden?: true }).hidden ? { hidden: true as const } : {}) })),
     }
   })
   // 主砲的充能（引擎的 mechView.charge）：標在它要打的那兩格上，到開火之後引擎清掉

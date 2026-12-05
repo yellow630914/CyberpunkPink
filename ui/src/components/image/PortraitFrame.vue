@@ -32,6 +32,12 @@ const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪
 onMounted(() => { void eng.images.load(key.value) })
 watch(key, (k) => { void eng.images.load(k) })
 
+/** 「先不管」：引擎記下現在的身體（記在圖庫），身體再變才又提醒；沒有可以記的就說一聲 */
+async function snooze(): Promise<void> {
+  const ok = await eng.images.snooze(key.value)
+  if (!ok) ui.toast('現在沒有可以記的立繪。', 'warn')
+}
+
 function generate(opts: { current?: boolean } = {}): void {
   const adult = advanced.value && asAdult.value
   const id = eng.images.portrait(props.subject, { ...(adult ? { adult: true } : {}), ...(advanced.value ? { review: true } : {}), ...opts })
@@ -46,7 +52,10 @@ function generate(opts: { current?: boolean } = {}): void {
   <div v-if="view.stale" class="pf-stale" role="status" data-stale-note>
     <b>身體變了，要重畫嗎？</b>
     <span class="img-note">畫這張立繪之後，{{ name ?? '這個人' }}的身體、性別、義體或穿著變了。不會自己重畫。</span>
-    <ReasonButton free sm pri :reason="why" data-stale-redraw @go="generate({ current: true })">重畫</ReasonButton>
+    <div class="pf-stale-act">
+      <ReasonButton free sm pri :reason="why" data-stale-redraw @go="generate({ current: true })">重畫</ReasonButton>
+      <ReasonButton free sm :reason="null" data-judge-free data-stale-snooze @go="snooze">先不管</ReasonButton>
+    </div>
   </div>
 
   <ImageVersions :img-key="key" :ratio="'832 / 1216'" compact>
@@ -67,6 +76,7 @@ function generate(opts: { current?: boolean } = {}): void {
 
 <style scoped>
 .pf { display: grid; gap: var(--space-3); min-width: 0; }
+.pf-stale-act { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .pf-stale { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--ap); justify-items: start; }
 .pf-empty { display: grid; gap: var(--space-3); justify-items: center; align-content: center; width: 100%; height: 100%; padding: var(--space-4); }
 .pf-sil { width: 60%; max-height: 70%; }

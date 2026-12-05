@@ -301,6 +301,8 @@ const BLOCK_STEP = { basics: 1, origin: 2, attrs: 3, skills: 4, lifepath: 5, cyb
 
 // ---- 每一步擋住「下一步」的原因 ----
 const engineBlocks = computed(() => e.creation.blocks(draft.value))
+/** 第 4 步「超出 N」：引擎的 CreationBlock.over（點數超出幾點；單項上限擋住時是一共超出幾級），介面不自己減 */
+const skillsOver = computed(() => engineBlocks.value.find(b => b.step === 'skills')?.over ?? 0)
 const blockOf = (s: keyof typeof BLOCK_STEP) => engineBlocks.value.find(b => b.step === s)?.reason ?? null
 const block = computed<string | null>(() => {
   switch (step.value) {
@@ -619,7 +621,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
         <template v-else-if="step === 4">
           <h2>基本功・剩 {{ bLeft }}／{{ lim.skillPoints }} 點</h2>
           <div class="grid2" data-knobs-step4>
-            <KnobRow k="startSkillPoints" :over="Math.max(0, -bLeft)" />
+            <KnobRow k="startSkillPoints" :over="skillsOver" />
             <KnobRow k="startSkillMax" />
           </div>
           <p class="setgrp">單項最高 {{ lim.skillMax }} 級<Hint>一點一級；出身另外給一項 +1（可以到 {{ lim.skillMax + 1 }}）。這兩個數字就在上面調。</Hint></p>

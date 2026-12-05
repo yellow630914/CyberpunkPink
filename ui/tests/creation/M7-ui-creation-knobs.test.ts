@@ -256,14 +256,14 @@ describe('1984 基本功點數調得比已分配的少：照引擎擋住、不�
     preview()
     await nextTick()
     const why = s.engineBlocks.find((b: { step: string }) => b.step === 'skills')
-    expect(why?.reason).toBe(`建角時單項最高 ${top - 1} 級。`)
+    expect(why?.reason).toMatch(new RegExp(`^建角時單項最高 ${top - 1} 級：`))
     expect({ ...s.basics }).toEqual(before)
     h.unmount()
   })
 
   it('第 4 步擋住時，畫面把引擎的原因顯示出來（以前這一步沒有地方顯示）', () => {
     expect(screenSrc).toMatch(/data-basics-block/)
-    expect(screenSrc).toMatch(/:over="Math\.max\(0, -bLeft\)"/)
+    expect(screenSrc).toMatch(/:over="skillsOver"/)
   })
 })
 
