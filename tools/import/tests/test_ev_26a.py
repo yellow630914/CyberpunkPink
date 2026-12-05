@@ -212,10 +212,11 @@ class CastLine(unittest.TestCase):
         self.assertEqual(r.cast, [{'role': 'a', 'known': {}}])
         self.assertEqual(r.requires, [{'kind': 'affinity', 'key': '$a', 'min': 40}])
 
-    def test_pick_rules_are_not_expressible(self):
+    def test_pick_rules_go_to_pick(self):
+        # ADR 0056 第二節：cast[].pick 有了；原本的 not-expressible（GG-9）改成寫進 pick（M7-engine-I、IMP-31）
         r = parse_cast('$a: { roster: true }', NAMES)
-        self.assertEqual(r.cast, [])
-        self.assertTrue(r.problems and r.problems[0]['class'] == 'not-expressible')
+        self.assertEqual(r.problems, [])
+        self.assertEqual(r.cast, [{'role': 'a', 'pick': {'roster': True}}])
 
     def test_text_form(self):
         r = parse_cast('$a、$b 兩名保鑣（男）', NAMES)
@@ -309,10 +310,10 @@ class Bn11(unittest.TestCase):
 
     def test_new_writings_reach_the_pack(self):
         e = {x['id']: x for x in self.r['entries']}
-        self.assertTrue(any(o.get('need') for x in e.values() for o in x['options']), '沒有任何一個選項帶 need')
+        self.assertTrue(any(o.get('need') for x in e.values() for o in x.get('options', [])), '沒有任何一個選項帶 need')
         self.assertTrue(any(x.get('chain_only') for x in e.values()), '沒有任何一件 chain_only')
         self.assertTrue(any(x.get('weight_mods') for x in e.values()), '沒有任何一件 weight_mods')
-        self.assertTrue(any(o.get('show_locked') is False for x in e.values() for o in x['options']))
+        self.assertTrue(any(o.get('show_locked') is False for x in e.values() for o in x.get('options', [])))
 
     def test_held_reasons_not_swallowed(self):
         # BO5：讀不懂的 need 不能被吞掉：有 need 讀不懂的件都在 held，原因在 unresolved

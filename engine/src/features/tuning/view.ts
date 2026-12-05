@@ -2,9 +2,9 @@
 // 衍生數值 bridge_<參數> 是 features/lewd 定義的；沒有橋或沒有人定義的人，params 是 null。
 
 import type { ActorId, GameState, Kernel } from '../../core'
-import type { BridgeParam, TuningFlag, TuningLock } from './model'
-import { BRIDGE_PARAMS, FLAG_NAME, NEGATIVE_FLAGS, PARAM_NAME, entryOf, hasBridge, nameOfActor, paramStatId, readExt, requiresText, stableOf, tuningRules } from './model'
-import { filteredOut, keyText } from './install'
+import type { BridgeParam, TargetKind, TuningFlag, TuningLock } from './model'
+import { BRIDGE_PARAMS, FLAG_NAME, NEGATIVE_FLAGS, PARAM_NAME, SWAP_DC, entryOf, hasBridge, nameOfActor, paramStatId, readExt, requiresText, stableOf, tuningRules } from './model'
+import { filteredOut, fuseText, keyText } from './install'
 
 export interface ParamSource {
   /** 被動效果的來源（cyber、drug、tuning……）或衍生數值 provider 給的 source */
@@ -37,6 +37,10 @@ export interface SlotView {
   /** 裝不穩的原因（要什麼） */
   unstable_why?: string
   lock?: { by: string; by_name: string; until?: number; text: string }
+  /** 指定的人（M7-tuning-engine E5；調校寫了 target、裝的時候指定了才有） */
+  target?: { id: string; name: string }
+  /** 焊死（M7-tuning-engine，DOC2-2）：拆不下來；to 是可以換成的一般版、dc 是換的檢定難度 */
+  fused?: { to?: string; to_name?: string; dc?: number; text: string }
   /** 這一個調校現在生效的開關 */
   flags: Array<{ id: TuningFlag; name: string }>
 }
@@ -67,6 +71,10 @@ export function bridgeView(k: Kernel, state: GameState, actor: ActorId): BridgeV
       view.flags = (entry.flags ?? []).filter((f) => stable || NEGATIVE_FLAGS.includes(f)).map((f) => ({ id: f, name: FLAG_NAME[f] }))
     } else view.name = id
     if (lock) view.lock = { by: lock.by, by_name: nameOfActor(state, lock.by), ...(lock.until !== undefined ? { until: lock.until } : {}), text: keyText(state, lock) }
+    const target = ext.targets[id]
+    if (target !== undefined) view.target = { id: target, name: nameOfActor(state, target) }
+    const fuse = ext.fused[id]
+    if (fuse) view.fused = { ...(fuse.to !== undefined ? { to: fuse.to, to_name: entryOf(k, fuse.to)?.name ?? fuse.to, dc: fuse.dc ?? SWAP_DC } : {}), text: fuseText(k, view.name ?? id, fuse) }
     return view
   })
   let params: Record<BridgeParam, ParamView> | null = null
@@ -92,7 +100,7 @@ export function bridgeView(k: Kernel, state: GameState, actor: ActorId): BridgeV
 }
 
 /** 這個人現在能看到、能裝的調校（內容篩選關掉的不列）。畫面的清單用。 */
-export function tuningList(k: Kernel, state: GameState, actor: ActorId): Array<{ id: string; name: string; desc: string; price: number; installed: boolean; stable: boolean; why: string }> {
+export function tuningList(k: Kernel, state: GameState, actor: ActorId): Array<{ id: string; name: string; desc: string; price: number; installed: boolean; stable: boolean; why: string; target?: TargetKind }> {
   if (!k.content.hasKind('tuning')) return []
   const rules = tuningRules(k)
   const have = readExt(state, actor, rules.slots).slots
@@ -100,6 +108,7 @@ export function tuningList(k: Kernel, state: GameState, actor: ActorId): Array<{
     .filter((e) => !filteredOut(state, e))
     .map((e) => {
       const stable = stableOf(k, state, actor, e)
-      return { id: e.id, name: e.name, desc: e.desc, price: e.price ?? rules.install.price, installed: have.includes(e.id), stable, why: stable ? '' : requiresText(k, e) }
+      // target：裝的時候要指定一個人（畫面跳出選人；M7-tuning-engine E5）
+      return { id: e.id, name: e.name, desc: e.desc, price: e.price ?? rules.install.price, installed: have.includes(e.id), stable, why: stable ? '' : requiresText(k, e), ...(e.target ? { target: e.target } : {}) }
     })
 }

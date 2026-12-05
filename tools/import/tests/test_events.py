@@ -203,8 +203,10 @@ class Batch(unittest.TestCase):
 
     def test_options_at_most_four_and_outcomes_shape(self):
         for e in self.r['entries']:
-            self.assertLessEqual(len(e['options']), 4)
-            for o in e['options']:
+            # ADR 0056：版本物件有 cast 的事件，text 與 options 在 versions 裡（default 一定有）
+            opts = e['options'] if 'options' in e else e['versions']['default']['options']
+            self.assertLessEqual(len(opts), 4)
+            for o in opts:
                 oc = o.get('outcomes', {})
                 if 'check' in o:
                     self.assertNotIn('any', oc)

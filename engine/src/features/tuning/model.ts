@@ -98,6 +98,8 @@ export interface TuningRules {
   slots: number
   install: { price: number; minutes: number }
   remove: { price: number; minutes: number }
+  /** 焊死的調校換成一般版（M7-tuning-engine；暫定：拆加裝的價錢與時間） */
+  swap: { price: number; minutes: number }
   /** 靜室：一次調幾點、價錢、每週幾次、往上調沉溺加幾、花的時間 */
   quiet: { step: number; price: number; per_week: number; sink_up: number; minutes: number }
   /** 開關 hp_to_load（痛覺轉譯）：生命傷害的百分之幾換成感載（兩成） */
@@ -109,6 +111,7 @@ export const DEFAULT_TUNING_RULES: TuningRules = {
   slots: 2,
   install: { price: 300, minutes: 60 },
   remove: { price: 150, minutes: 60 },
+  swap: { price: 450, minutes: 120 },
   quiet: { step: 5, price: 500, per_week: 1, sink_up: 1, minutes: 120 },
   hp_to_load_pct: 20,
 }
@@ -121,7 +124,7 @@ const isPositive = (v: unknown, max = 1_000_000): v is number => isSafeInt(v) &&
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (e.slots !== undefined && !isPositive(e.slots, 8)) p.push('slots 要是 1～8 的整數')
-  for (const key of ['install', 'remove'] as const) {
+  for (const key of ['install', 'remove', 'swap'] as const) {
     const v = e[key]
     if (v === undefined) continue
     if (!isRecord(v)) { p.push(`${key} 要是 { price, minutes }`); continue }
@@ -154,6 +157,7 @@ export function tuningRules(k: Pick<Kernel, 'content'>): TuningRules {
   if (ok('slots')) out.slots = e.slots as number
   if (ok('install')) Object.assign(out.install, clone(e.install as Record<string, number>))
   if (ok('remove')) Object.assign(out.remove, clone(e.remove as Record<string, number>))
+  if (ok('swap')) Object.assign(out.swap, clone(e.swap as Record<string, number>))
   if (ok('quiet')) Object.assign(out.quiet, clone(e.quiet as Record<string, number>))
   if (ok('hp_to_load_pct')) out.hp_to_load_pct = e.hp_to_load_pct as number
   return out

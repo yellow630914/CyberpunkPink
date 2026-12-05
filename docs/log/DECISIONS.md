@@ -1521,3 +1521,4 @@
 - 2026-12-05（總指揮）：DOC-sliceC-2 審定：TRADE 2 加類別 id 欄、shop_mult 照 3.2；月台市加防空室（SITES、DISTRICTS）；鏽帶車庫可開工坊；勞軍團 weekday [4, 5]。
 - 2026-12-05（總指揮）：AU19 不另開引擎單：`stream_goal` 的事件名 M7-engine-G 已補，out/ 的 stream_goal 是舊檔，IMP-26B 全量重轉時歸零。開 UI-ENGINE-I-1（接 engine-I 的 chain_skip、光紋、arrived_dress、$chaser、委託評價明細）。
 - 2026-12-05（總指揮）：UI-ENGINE-I-1 審定：五項接上；Q1 事件正文代號沒換是 bug，和 Q2 結算明細一起交 M7-tuning-engine；Q3、Q4 維持。
+- 2026-12-05（總指揮）：IMP-31 審定：戰敗事件的效果讀法改用事件同一套（IMP-32），散文、區名、階段開頭的效果、wealth／rank、事件包 29 個內容錯交 DOC-EV8。

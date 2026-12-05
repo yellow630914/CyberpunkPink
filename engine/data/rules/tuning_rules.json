@@ -11,6 +11,10 @@
       "price": 150,
       "minutes": 60
     },
+    "swap": {
+      "price": 450,
+      "minutes": 120
+    },
     "quiet": {
       "step": 5,
       "price": 500,

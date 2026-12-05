@@ -153,7 +153,12 @@
           "sink_resist",
           "no_full_sync",
           "afterglow_double",
-          "hp_to_load"
+          "hp_to_load",
+          "fame_double",
+          "guard_target",
+          "no_intimacy_anchor",
+          "afterglow_none",
+          "partner_overload"
         ],
         "x-cpp": {
           "label": "開關",
@@ -163,7 +168,12 @@
             "sink_resist": "沉溺每次上升 −1",
             "no_full_sync": "開不了全檔",
             "afterglow_double": "餘韻的正面效果加倍",
-            "hp_to_load": "受到的生命傷害有兩成改成感載"
+            "hp_to_load": "受到的生命傷害有兩成改成感載",
+            "fame_double": "豔名的上升加倍",
+            "guard_target": "每一輪替指定的人擋傷害",
+            "no_intimacy_anchor": "親密關係不降低沉溺",
+            "afterglow_none": "餘韻沒有正面效果",
+            "partner_overload": "搭檔過載時自己也受一半"
           }
         }
       },
@@ -193,6 +203,38 @@
         "label": "場景",
         "help": "成人場景的數字。",
         "order": 8
+      }
+    },
+    "target": {
+      "type": "string",
+      "enum": [
+        "person",
+        "ally"
+      ],
+      "x-cpp": {
+        "label": "指定的人",
+        "help": "裝的時候要指定一個人：person 有名有姓的人（認識的人、夥伴、名冊上的人），ally 隊友（夥伴或名冊上的人）。effects 與 cons 裡寫 $target 指他；開關 guard_target、partner_overload 要寫它。",
+        "labels": {
+          "person": "有名有姓的人",
+          "ally": "隊友"
+        },
+        "order": 8.5
+      }
+    },
+    "cons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "一筆被動效果"
+        }
+      },
+      "x-cpp": {
+        "label": "反面的被動效果",
+        "help": "數字正負照寫，裝不穩也算（例：對指定的人的馴化 +30 寫 { stat: 'docility_vs.$target', amount: 30 }）。",
+        "widget": "json",
+        "lenient": "validate 只查 cons 是陣列；每一筆的格式要等功能都裝上才查得出（ready 階段）。",
+        "order": 3.5
       }
     }
   },

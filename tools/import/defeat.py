@@ -18,10 +18,11 @@ sys.path.insert(0, HERE)
 from lib import md, pack, schema  # noqa: E402
 from lib.ev_clauses import build_rules, directive_problems, parse_clause, parse_scene  # noqa: E402
 from lib.ev_cast import merge_versions_over, parse_cast, parse_cast_structured  # noqa: E402
-from lib.ev_gen import gen_from_phrase  # noqa: E402
+from lib.ev_gen import D as _GD, gen_from_phrase  # noqa: E402
+D_GENDER = _GD['gender_exact']
 from lib import df_patch  # noqa: E402
 from lib.ev_cond import CondError, parse_cond, read_marked  # noqa: E402
-from lib.ev_lang import norm, parse_dsl, split_top, LangError  # noqa: E402
+from lib.ev_lang import norm, parse_dsl, split_top, to_int, LangError  # noqa: E402
 from lib.ev_names import Names  # noqa: E402
 from lib.ev_where import need_of  # noqa: E402
 from lib.ev_parse import items_of, raw_events, split_levels  # noqa: E402
@@ -99,6 +100,11 @@ def _gen_item(role: str, desc: str, names: Names, un, eid, line, text: str):
         _p(un, eid, line, 'dict-miss', text, f'生成人的說法不在 NPC_SYSTEM 4.9 的表：{"、".join(conflict)}')
         return None
     unk = [u for u in unk if '讀到兩種值' not in u]
+    for k, u in enumerate(list(unk)):   # 「女性回收員」：開頭是性別詞，後面接名詞（沒有「的」）
+        mg = re.match(r'^(女性|男性|扶他|偽娘|男娘)(.{2,})$', u)
+        if mg and 'gender' not in gen and mg.group(1) in D_GENDER:
+            gen['gender'] = D_GENDER[mg.group(1)]
+            unk[k] = mg.group(2)
     if unk:
         word = unk[0]
         if 'occupation' not in gen:
@@ -418,6 +424,18 @@ def _effects(seg: str, names: Names, rules, ctx, un, eid, line) -> list:
                 continue
             out.append({'kind': 'owed', 'who': m.group(1), 'size': m.group(2)})
             continue
+        mf = re.fullmatch(r'`fame\s+(?:（這一區）|\(這一區\))\s+([+−]?\d+)`', c)   # `fame （這一區） +3`：不寫 key（這一區的豔名）
+        if mf:
+            out.append({'kind': 'fame', 'amount': to_int(mf.group(1))})
+            continue
+        mf = re.fullmatch(r'`fame\s+([一-鿿]{2,8})\s+([+−]?\d+)`', c)   # `fame 四十二番街 +3`：區名查 districts 字典
+        if mf:
+            did = names.district(mf.group(1))
+            if did is None:
+                _p(un, eid, line, 'dict-miss', c, f'fame 的區「{mf.group(1)}」查不到區 id')
+            else:
+                out.append({'kind': 'fame', 'key': did, 'amount': to_int(mf.group(2))})
+            continue
         r = parse_clause(cl, names, ctx, rules)
         out.extend(r.effects)
         for pr in r.problems:
@@ -605,7 +623,7 @@ def _read_version(doc, h, vname, versions, names, rules, ctx, un, eid) -> dict:
         nxt = para[si + 1]['_start'] if si + 1 < len(para) else h.end + 1
         opts = [it for it in its if st['_start'] < it.line < nxt and not (it.label or '').startswith('第') and not _STAGE_HEAD.match(it.text)]
         st['options'] = [o for o in (_option(it, names, rules, ctx, un, eid, i) for i, it in enumerate(opts, 1)) if o]
-        staged.append((st['_start'], {k: x for k, x in st.items() if k != '_start'}))
+        staged.append((st['_start'], {k: x for k, x in st.items() if k != '_start' and not (k == 'text' and not x)}))
     for it in its:
         mh = _STAGE_HEAD.match(it.text)
         if not mh:
@@ -629,7 +647,9 @@ def _read_version(doc, h, vname, versions, names, rules, ctx, un, eid) -> dict:
             staged.append((it.line, st))
         else:   # 條列的段落：`- **第一段：開價**。…` 底下的子條列是選項
             kids_src = [c for c in it.children if c.text.startswith('「')]
-            st = {'text': mh.group(2).strip(), 'options': [o for o in (_option(c, names, rules, ctx, un, eid, i) for i, c in enumerate(kids_src, 1)) if o]}
+            st = {'options': [o for o in (_option(c, names, rules, ctx, un, eid, i) for i, c in enumerate(kids_src, 1)) if o]}
+            if mh.group(2).strip():
+                st = dict({'text': mh.group(2).strip()}, **st)
             staged.append((it.line, st))
     for it in its:
         if (it.label or '') and not it.label.startswith('第') and it.label not in ('開場', '註') and it.depth == 0 and not it.text.startswith('「'):
@@ -653,6 +673,7 @@ def convert(root: str = ROOT) -> dict:
     doc = md.load(os.path.join(root, DOC))
     hs = md.headings(doc)
     entries, src, held, un = [], {}, [], []
+    doc_ids_set = {x.id for x in raw_events(doc, 3)}
     for ev in raw_events(doc, 3):
         eid, line = ev.id, ev.line
         nun = len(un)
@@ -677,7 +698,10 @@ def convert(root: str = ROOT) -> dict:
         if 'fallback' in f:
             fm = re.search(r'`(df_[a-z0-9_]+)`', f['fallback'].body)
             if fm:
-                e['fallback'] = fm.group(1)
+                if fm.group(1) in doc_ids_set:
+                    e['fallback'] = fm.group(1)
+                else:   # 設計書只寫了一句摘要，沒有那一件的資料：引擎載入時 fallback 要查得到，所以不寫這一格（不另外補一件）
+                    _p(un, eid, line, 'fallback-missing', fm.group(1), f'fallback 指到的 {fm.group(1)} 設計書只有一句摘要、沒有那一件的版本與選項；沒寫 fallback 這一格（不補內容）', hold=False)
         if 'tags' in f:
             e['tags'] = [t for t in re.findall(r'`([^`]+)`', f['tags'].body)]
         over: dict = {}
@@ -728,6 +752,7 @@ def rejected_of(r: dict) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='DEFEAT_EVENTS → defeat_event（IMP-25）')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
+    ap.add_argument('--include-held', action='store_true', help='診斷用：另寫 defeat-events.all.pack.json，把暫不進包的也放進去，讓 check-pack 檢查版本物件的結構（不是正式輸出）')
     a = ap.parse_args(argv)
     r = convert()
     batch = {'tool': TOOL, 'source': DOC, 'ticket': 'IMP-25', 'count': len(r['entries'])}
@@ -738,6 +763,20 @@ def main(argv=None) -> int:
         f.write(json.dumps({'_batch': batch, 'held': r['held']}, ensure_ascii=False, indent=2) + '\n')
     p = pack.new_pack('base', '基本世界（戰敗事件）', 1, 'base', {'defeat_event': r['entries']}, adult=True)
     pack.write_pack(os.path.join(a.out, 'defeat-events.pack.json'), p)
+    if a.include_held:
+        allp = pack.new_pack('base', '基本世界（戰敗事件，診斷：含暫不進包的）', 1, 'base', {'defeat_event': r['entries'] + [h['entry'] for h in r['held'] if 'entry' in h]}, adult=True)
+        pack.write_pack(os.path.join(a.out, 'defeat-events.all.pack.json'), allp)
+    # 疊在切片 A＋世界書＋切片 B（＋C）上的合併包（同 events.py 的做法）：區 id、NPC id 的引用才查得到
+    base_path = os.path.join(a.out, 'slice-abc-lore.pack.json')
+    if not os.path.exists(base_path):
+        base_path = os.path.join(a.out, 'slice-ab-lore.pack.json')
+    if os.path.exists(base_path):
+        b = pack.read_pack(base_path)
+        for name, ents in (('slice-defeat.pack.json', r['entries']),) + ((('slice-defeat.all.pack.json', r['entries'] + [h['entry'] for h in r['held'] if 'entry' in h]),) if a.include_held else ()):
+            content = dict(b['content'])
+            content['defeat_event'] = ents
+            q = pack.new_pack('base', '基本世界（切片 A＋世界書＋切片 B＋戰敗事件）', 1, 'base', content, adult=True)
+            pack.write_pack(os.path.join(a.out, name), q)
     print(f'defeat_event：{len(r["entries"])} 件進包；暫不進包 {len(r["held"])} 件；unresolved {len(r["unresolved"])} 條 → {a.out}')
     return 0
 

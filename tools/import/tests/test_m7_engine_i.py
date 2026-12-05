@@ -1,8 +1,8 @@
-"""M7-engine-I 留給轉換器（IMP-27 之後）接的驗收測試：引擎已經有的寫法，轉換器還不會讀。標「現在會失敗」的那幾條，轉換器做完要全過。
+"""M7-engine-I 留給轉換器接的驗收測試：引擎已經有的寫法，轉換器要會讀（IMP-31 做完，從 pending/ 搬進 tests/；13 條全過）。
 
 規格：dev/work/M7-engine-I.md 第 5 節「給轉換器」；dev/adr/0056（第一節版本物件、第二節 pick、第三節 carry、第五節 $role.attr、第八節 commission_mod）；
 EVENTS 2.1（cast 的 pick、carry；版本物件的 cast）、2.4（commission_mod、$a.faction）。
-跑法：cd tools/import && python3 -I pending/test_m7_engine_i.py（放在 pending/，不在 tests/ 的 discover 裡；做完搬到 tests/）
+跑法：python3 -I -m unittest discover -s tools/import/tests -t tools/import
 """
 import os
 import sys

@@ -1,13 +1,13 @@
 // L6 功能 tuning 的每週與換橋（dev/work/M4-tuning.md 第 3、7 點）。
 //   sink_weekly  裝著的調校帶這個開關（反面，裝不穩也算）：每跨過一個週一 06:00，主角沉溺 +1（走 sink 效果；沒有人註冊就略過；一次最多補最近三次）。報告 tuning.week。
-//   換橋         聽 report.after：看到 action 是 cyber.bridge 的報告，被換橋的那個人沒上鎖的槽清空（上鎖的留著），接一份 tuning.remove 說明。
+//   換橋         聽 report.after：看到 action 是 cyber.bridge 的報告，被換橋的那個人沒上鎖的槽清空（上鎖的、焊死的留著），接一份 tuning.remove 說明。
 // 句子不帶機制數字（M4-plan 規定 8）。
 
 import type { ActorId, Change, GameState, GameTime, Kernel, Report, ReportDraft } from '../../core'
 import { effectCtx, weeklyCrossings } from '../../core'
 import { extChange, tuningReport } from './install'
 import { activeFlags } from './passive'
-import { MAX_CATCH_UP, REMOVE_ACTION, SINK_EFFECT, WEEK_ACTION, installedIds, nameOfActor, readExt, tuningRules } from './model'
+import { MAX_CATCH_UP, REMOVE_ACTION, SINK_EFFECT, WEEK_ACTION, installedIds, looseSlot, nameOfActor, readExt, tuningRules } from './model'
 
 /** 換橋那一份報告的 action（features/cyberware）。 */
 export const CYBER_BRIDGE_ACTION = 'cyber.bridge'
@@ -46,13 +46,13 @@ export function bridgeChanged(k: Kernel, state: GameState, report: Report): Repo
   for (const id of ids) {
     if (!state.actors[id]) continue
     const ext = readExt(state, id, rules.slots)
-    const dropped = installedIds(ext).filter((t) => !ext.locked[t])
+    const dropped = installedIds(ext).filter((t) => looseSlot(ext, t))
     if (dropped.length === 0) continue
-    ext.slots = ext.slots.map((s) => (s !== null && !ext.locked[s] ? null : s))
+    ext.slots = ext.slots.map((s) => (s !== null && looseSlot(ext, s) ? null : s))
     const changes: Change[] = [extChange(id, ext)]
     const kept = installedIds(ext).length
     const lines = [`${nameOfActor(state, id)}換了橋，原本裝的調校都是照舊橋設定的，沒上鎖的都掉了，要重新裝。`]
-    if (kept > 0) lines.push('上了鎖的還留在槽裡。')
+    if (kept > 0) lines.push('上了鎖或焊死的還留在槽裡。')
     out.push(tuningReport(state, REMOVE_ACTION, id, changes, lines, 'bridge_changed', { removed: dropped, kept }))
   }
   return out

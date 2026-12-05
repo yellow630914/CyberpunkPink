@@ -9,7 +9,8 @@
 //         tendency（{ tag, to? }；沒有／潛在 → 有，那一軸累積一點；有或深 → 那一軸累積一點；點數到門檻軸升一級；to: 'deep' 只有內建的收，AI 與玩家要的整筆拿掉；
 //                   玩家在內容篩選關掉的標籤整筆拿掉並提醒）
 //   條件  bridge（{ param, min?, max? }，看有效值）、has_bridge、tendency_tag（{ tag, state? }，預設有或深）、tendency_axis（{ axis, min?, max? }）；看誰：ctx.actor ?? 主角
-//   量表  fame（豔名：照區、0～100、AI 的上限 ±5）
+//   量表  fame（豔名：照區、0～100、AI 的上限 ±5）；往上加的量乘區的 fame_mult，再乘 (1 + 主角的 fame_gain_pct ÷ 100)
+//   衍生  fame_gain_pct（豔名的上升多幾 %：基礎 0、0～300；調校的 fame_double 給 +100；M7-tuning-engine E10）
 //   衍生  bridge_sensitivity、bridge_tolerance、bridge_craving、bridge_docility：基礎是 ext.bridge 的值（0～100），義體、藥物、調校用被動效果（k.passives）或 addStatProvider 加上去；
 //         有效值就是這個數字（0～200，來源合計不另外夾；dev/adr/0019 P14）：核心的戰鬥單位、角色的感載上限、場景、bridgeOf 都讀它
 //         afterglow_cap 加一個 provider：耐受的效力每 40 點 +1 層。感載上限那一半（耐受 ÷ 2）角色的功能已經算了，這裡不碰
@@ -22,6 +23,10 @@ import type { Change, Condition, Effect, Feature, Kernel } from '../../core'
 import { ContentError, clone, contentAllowed, districtMods, hasHabit, isRecord, isSafeInt, meterOf } from '../../core'
 import { answerCreation, originProblems } from './creation'
 import type { Axis, BridgeParam, TagEntry, TagState } from './model'
+
+/** 豔名的上升多幾 %（主角身上的衍生數值；調校的 fame_double 給 +100）。名字是約定：tuning 照字串給，不 import 這裡。 */
+export const FAME_GAIN_STAT = 'fame_gain_pct'
+export const FAME_GAIN_MAX = 300
 import {
   AXES, AXIS_NAME, BRIDGE_EFFECTIVE_MAX, BRIDGE_PARAMS, INFILTRATE_TAG, MASKED, OWNER, PARAM_NAME, RULE_KIND, TAG_KIND, baseBridge, bridgeOf, hasCondition, isAxis, isParam, lewdRules,
   paramStatId, readBridge, ruleProblems, stepTendency, tagProblems, tagStateOf, tendencyOf,
@@ -50,8 +55,11 @@ export const lewdFeature: Feature = {
     // ---- 豔名（LEWD_SYSTEM 第 5 節）：照區、0～100、AI 一件事最多 ±5 ----
     k.meters.define({ kind: 'fame', owner: OWNER, name: '豔名', min: 0, max: 100, start: 0, keyed: 'district', cap: { down: 5, up: 5 },
       // 區域狀態的 fame_mult（祭典等；DOWNTIME 6.2 節）：只算往上加的；量表的鍵就是區，所以看那一區的狀態（不是主角所在的區）
-      adjust: (state, key, delta) => (delta > 0 ? delta * districtMods(k, state, { district: key }).fame_mult : delta),
+      // 主角的 fame_gain_pct（調校的 fame_double 給 +100）再乘上去，也只算往上加的（M7-tuning-engine E10；dev/adr/0059）
+      adjust: (state, key, delta) => (delta > 0 ? delta * districtMods(k, state, { district: key }).fame_mult * (1 + fameGainPct(state) / 100) : delta),
     })
+    k.stats.defineStat({ id: FAME_GAIN_STAT, owner: OWNER, name: '豔名的上升（%）', base: () => 0, min: 0, max: FAME_GAIN_MAX })
+    const fameGainPct = (state: Parameters<Kernel['stats']['stat']>[0]): number => (state.pc && state.actors[state.pc] ? k.stats.stat(state, state.pc, FAME_GAIN_STAT) : 0)
 
     // ---- 衍生數值 ----
     for (const p of BRIDGE_PARAMS) {

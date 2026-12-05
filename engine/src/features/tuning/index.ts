@@ -9,12 +9,19 @@
 //   掛點  scene.body（features/scene 宣告，用名字掛）：裝著的調校的 scene.sensitivity；time.passed：flags 的 sink_weekly 每週一沉溺 +1；
 //         report.after：看到 cyber.bridge（換橋）的報告，把沒上鎖的調校清掉
 //   條件  tuning（{ id }：裝著）；用到別人登記的：has_bridge、tendency_axis、tendency_tag、at_facility
-//   效果  tuning（{ id, locked_by?, days? }：強制裝上並可上鎖）、tuning_remove（{ id }：無視鎖拿掉）；都 ai: false；用到別人登記的：bridge、sink（查不到略過）
+//   效果  tuning（{ id, locked_by?, days?, target? }：強制裝上並可上鎖）、tuning_remove（{ id }：無視鎖與焊死拿掉）、tuning_fuse（焊死）；都 ai: false；用到別人登記的：bridge、sink（查不到略過）
 // 讀的：k.stats（bridge_<參數> 的組成）、k.conditions、k.content、k.activity.blockOf。
 // 狀態  actor.ext.tuning：{ slots: [id | null, …], locked: { id: { by, until? } }, quiet_week?, quiet_n? }（形狀見 model.ts）
 // 報告（kind action）：tuning.install、tuning.remove（也是換橋之後的說明）、tuning.quiet、tuning.week（sink_weekly 的每週一份）。
 // 對外：tuningOf、tuningList、installProblems／installBlock／installQuote／installDraft、removeProblems／removeBlock／removeQuote／removeDraft、quietProblems／quietBlock／quietQuote／quietDraft、bridgeView。
 //
+// M7-tuning-engine（dev/adr/0059；dev/work/M7-tuning-engine.md）：
+//   內容  tuning 多收 target（person｜ally：裝的時候指定一個人，effects 與 cons 的 $target 換成他）、cons（反面的被動效果，數字正負照寫、裝不穩也算）；
+//         flags 多五個：fame_double、guard_target、no_intimacy_anchor、afterglow_none、partner_overload（model.ts）
+//   狀態  actor.ext.tuning 多 targets（調校 id → 指定的人）、fused（調校 id → { to?, dc? }：焊死）
+//   效果  tuning 多收 target；新的 tuning_fuse（{ id, to?, dc? }：焊死；ai: false）
+//   戰鬥  round.start（guard_target 掛護衛）、overload（partner_overload）、修正（afterglow_none）；battle.ts
+//   動作  換成一般版：swapProblems／swapBlock／swapQuote／swapDraft（報告 tuning.swap）
 // 沒有做：七種調校的內容；進階效果（特質）；原型版只收資料；
 // no_load_decay 只管戰鬥內的現實戰場（戰鬥外的消退是休息的事）；價錢沒有乘區的倍率。
 
@@ -28,19 +35,24 @@ import { FACILITY_TYPE_KIND, KIND, OWNER, RULE_KIND, entryProblems, readExt, rul
 import type { TuningExt } from './model'
 import type { GameState } from '../../core'
 
-export { INSTALL_ACTION as TUNING_INSTALL_ACTION, QUIET_ACTION as TUNING_QUIET_ACTION, REMOVE_ACTION as TUNING_REMOVE_ACTION, WEEK_ACTION as TUNING_WEEK_ACTION } from './model'
-export { installBlock, installDraft, installProblems, installQuote, removeBlock, removeDraft, removeProblems, removeQuote, tuningHere } from './install'
-export type { InstallOpts, Pool as TuningPool, RemoveOpts, TuningFacility, TuningQuote } from './install'
+export { INSTALL_ACTION as TUNING_INSTALL_ACTION, QUIET_ACTION as TUNING_QUIET_ACTION, REMOVE_ACTION as TUNING_REMOVE_ACTION, SWAP_ACTION as TUNING_SWAP_ACTION, WEEK_ACTION as TUNING_WEEK_ACTION } from './model'
+export {
+  installBlock, installDraft, installProblems, installQuote, removeBlock, removeDraft, removeProblems, removeQuote, swapBlock, swapDraft, swapProblems, swapQuote, targetProblem, tuningHere,
+} from './install'
+export type { InstallOpts, Pool as TuningPool, RemoveOpts, SwapOpts, SwapQuote, TuningFacility, TuningQuote } from './install'
+export { BODYGUARD as TUNING_BODYGUARD, GUARD_TURNS as TUNING_GUARD_TURNS } from './battle'
 export { quietBlock, quietDraft, quietProblems, quietQuote } from './quiet'
 export type { QuietOpts, QuietQuote } from './quiet'
 export { bridgeView, tuningList } from './view'
 export type { BridgeViewOfTuning, ParamSource, ParamView, SlotView } from './view'
-export { activeFlags, installedEntries } from './passive'
+export { activeFlags, flagTargets, installedEntries } from './passive'
+export type { InstalledTuning } from './passive'
 export { CYBER_BRIDGE_ACTION } from './weekly'
 export {
-  BRIDGE_PARAMS as TUNING_BRIDGE_PARAMS, DEFAULT_TUNING_RULES, EXT as TUNING_EXT, FLAGS as TUNING_FLAGS, FLAG_NAME as TUNING_FLAG_NAME, KIND as TUNING_KIND, RULE_KIND as TUNING_RULE_KIND, tuningRules,
+  BRIDGE_PARAMS as TUNING_BRIDGE_PARAMS, DEFAULT_TUNING_RULES, EXT as TUNING_EXT, FAME_GAIN_STAT as TUNING_FAME_GAIN_STAT, FLAGS as TUNING_FLAGS, FLAG_NAME as TUNING_FLAG_NAME, KIND as TUNING_KIND,
+  NEGATIVE_FLAGS as TUNING_NEGATIVE_FLAGS, RULE_KIND as TUNING_RULE_KIND, SWAP_DC as TUNING_SWAP_DC, TARGET_KINDS as TUNING_TARGET_KINDS, TARGET_TOKEN as TUNING_TARGET_TOKEN, TUNING_FUSE_EFFECT, tuningRules,
 } from './model'
-export type { TuningEntry, TuningExt, TuningFlag, TuningLock, TuningRules } from './model'
+export type { TargetKind as TuningTargetKind, TuningEntry, TuningExt, TuningFlag, TuningFuse, TuningLock, TuningRules } from './model'
 
 /** 這個人的調校記錄（槽、鎖；過了期限的鎖不列）。 */
 export const tuningOf = (k: Pick<Kernel, 'content'>, state: GameState, actor: string): TuningExt => readExt(state, actor, tuningRules(k).slots)
@@ -104,7 +116,10 @@ export const tuningFeature: Feature = {
       }
     }
     // 調校的被動效果：格式照被動效果查（條件種類要等功能都裝好才查得出，所以在這裡）
-    for (const e of k.content.list<ContentEntry & { effects?: unknown }>(KIND)) problems.push(...passiveProblems(k, e.effects, 'effects').map((m) => `${KIND}/${e.id}：${m}`))
+    for (const e of k.content.list<ContentEntry & { effects?: unknown; cons?: unknown }>(KIND)) {
+      problems.push(...passiveProblems(k, e.effects, 'effects').map((m) => `${KIND}/${e.id}：${m}`))
+      if (e.cons !== undefined) problems.push(...passiveProblems(k, e.cons, 'cons').map((m) => `${KIND}/${e.id}：${m}`))
+    }
     if (problems.length > 0) throw new ContentError(problems)
   },
 }
