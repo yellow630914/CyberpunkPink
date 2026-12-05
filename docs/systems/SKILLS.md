@@ -291,7 +291,7 @@
       "cap": 1, "xp": 40, "cells": 2,
       "use": { "ap": 2, "ram": 2 },
       "meat":    null,
-      "net":     { "target": "enemy_or_node", "resolve": "check", "check": "performance",
+      "net":     { "target": "enemy_or_node", "resolve": "check", "check": "perform",
                    "choose": [
                      { "load": { "dice": "2d6", "plus": "traffic" } },
                      { "apply": [{ "status": "node_jammed", "turns": 1 }] } ] },

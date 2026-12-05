@@ -452,7 +452,7 @@
           "layer": "guest",
           "branches": [
             { "id": "assault", "kind": "assault" },
-            { "id": "borrowed_login", "kind": "talk", "need": { "basic": "seduction", "level": 2 } }
+            { "id": "borrowed_login", "kind": "talk", "need": { "basic": "seduce", "level": 2 } }
           ],
           "encounter": ["minion", "minion", "elite"],
           "gives": "staff_cred"

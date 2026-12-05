@@ -698,7 +698,7 @@
   "text": "收班之前，領班把你叫到包廂的門口，說裡面有一位客人指名要你再陪一輪。",
   "options": [
     { "text": "進去陪他。",
-      "check": ["seduction", "charm", "normal"],
+      "check": ["seduce", "charm", "normal"],
       "outcomes": {
         "success": [["cash", 400], ["fame", "kabuki42", 3], ["affinity", "$a", 3]],
         "fail":    [["cash", 100], ["affinity", "$a", -1]]
@@ -706,7 +706,7 @@
       "adult_scene": { "when": "success", "gate": "ai", "nature": "work", "role": "worker",
                        "goal": "please", "circles": [["$pc", "$a"]] } },
     { "text": "只陪他喝酒。",
-      "check": ["negotiation", "charm", "easy"],
+      "check": ["negotiate", "charm", "easy"],
       "outcomes": { "success": [["cash", 150]], "fail": [["satisfaction", "employer", -2]] } },
     { "text": "跟領班說你要下班了。",
       "outcomes": { "any": [["affinity", "employer", -2]] } }
@@ -1647,7 +1647,7 @@
           "mark": "E",
           "kind": "front",
           "name": "正門",
-          "need": {"open_hours": {"basic": "performance", "dc_plus": 0, "fail": "force"}}
+          "need": {"open_hours": {"basic": "perform", "dc_plus": 0, "fail": "force"}}
         },
         {"id": "T1", "at": [1, 1], "mark": "T", "name": "牆上的保險櫃"},
         {"id": "T2", "at": [3, 1], "mark": "T", "name": "主管室的辦公桌"},

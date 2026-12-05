@@ -2276,8 +2276,8 @@ SITES 12.4 節的權重表照舊，新的六張加在後面：
 { "id": "map_maid_cafe", "kind": "maid_cafe", "size": [11, 9], "max_maps": 1,
   "entries": [
     { "kind": "front" },
-    { "kind": "back", "need": { "any": [ { "basic": "performance", "dc_plus": 0 }, { "item": "K" } ] } },
-    { "kind": "staff_join", "need": { "scouted": "maid_hiring", "any": [ { "basic": "seduction", "dc_plus": 3 }, { "basic": "performance", "dc_plus": 3 } ] } }
+    { "kind": "back", "need": { "any": [ { "basic": "perform", "dc_plus": 0 }, { "item": "K" } ] } },
+    { "kind": "staff_join", "need": { "scouted": "maid_hiring", "any": [ { "basic": "seduce", "dc_plus": 3 }, { "basic": "perform", "dc_plus": 3 } ] } }
   ],
   "markers": { "T": 3, "D": 1, "C": 2, "G": 2, "K": 1, "X": 1 },
   "spots": [

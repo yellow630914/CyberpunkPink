@@ -111,7 +111,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
 
 欄位的定義在 [DATA](../systems/DATA.md) 9.3 節（那裡的樣本是第 2 節的小辦公室）。這裡給一筆串兩張的完整樣本：第 8 節的俱樂部。`sheets` 的每一張就是下面畫的一張圖；`layout` 與 `zones` 一列一個字串，和圖上一字不差。
 
-各節的入口表多一欄 `need`：把「走它要什麼」的散文照 [DATA](../systems/DATA.md) 9.3 節的寫法寫成欄位（`basic` 與 `dc_plus`、`any`、`item`、`scouted`、`time`、`each`、`fail_alert`、`fail`、`force_alert`、`open_hours`，鍵都取自已有的樣本）。基本功用規則表的 id（`athletics`、`mechanics`、`perform`、`negotiate`、`stealth`、`seduce`、`piloting`、`intimidate`、`interface`）；這一節與 DATA、COMMISSION_TEMPLATES 的樣本還寫著 `performance`、`seduction`、`negotiation`，規則表沒有這幾個 id，等總指揮決定要不要改齊。「沒有條件」寫 `—`；`scouted`（要踩點）揭開的是哪一則情報，原文沒寫的寫「（待補）」；付錢、只在某些時候、要有船或車這一類，現有的鍵寫不出，照原文寫並標「（待補）」。`district_weight` 屬平衡，不在這裡補。
+各節的入口表多一欄 `need`：把「走它要什麼」的散文照 [DATA](../systems/DATA.md) 9.3 節的寫法寫成欄位（`basic` 與 `dc_plus`、`any`、`item`、`scouted`、`time`、`each`、`fail_alert`、`fail`、`force_alert`、`open_hours`，鍵都取自已有的樣本）。基本功用規則表的 id（`athletics`、`mechanics`、`perform`、`negotiate`、`stealth`、`seduce`、`piloting`、`intimidate`、`interface`）；各份文件的樣本已照規則表改齊（2026-12-05，原本寫 `performance`、`seduction`、`negotiation`）。「沒有條件」寫 `—`；`scouted`（要踩點）揭開的是哪一則情報，原文沒寫的寫「（待補）」；付錢、只在某些時候、要有船或車這一類，現有的鍵寫不出，照原文寫並標「（待補）」。`district_weight` 屬平衡，不在這裡補。
 
 ```json
 {
@@ -170,7 +170,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
           "mark": "E",
           "kind": "staff",
           "name": "員工通道",
-          "need": {"any": [{"item": "K"}, {"basic": "negotiation", "dc_plus": 0}]}
+          "need": {"any": [{"item": "K"}, {"basic": "negotiate", "dc_plus": 0}]}
         },
         {
           "id": "E3",
@@ -187,7 +187,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
           "kind": "front",
           "name": "正門",
           "need": {
-            "any": [{"basic": "seduction", "dc_plus": 0}, {"basic": "performance", "dc_plus": 0}],
+            "any": [{"basic": "seduce", "dc_plus": 0}, {"basic": "perform", "dc_plus": 0}],
             "fail": "force",
             "force_alert": 20
           }

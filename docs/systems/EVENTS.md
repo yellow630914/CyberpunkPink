@@ -837,7 +837,7 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
   "weight": 3,
   "cast": [{ "role": "a", "gen": { "faction": "hizakura", "kind": "citizen", "occupation": "主管" } }],
   "options": [
-    { "text": "把憑證還給他", "check": ["negotiation", "normal"],
+    { "text": "把憑證還給他", "check": ["negotiate", "normal"],
       "outcomes": { "success": [["favor", "hizakura", 2], ["owed", "$a", "small"]], "fail": [["affinity", "$a", -2]] } },
     { "text": "收進口袋", "check": ["stealth", "normal"],
       "outcomes": { "success": [["item", "pass_crown_once"]], "fail": [["hostility", "hizakura", 3]] } },
