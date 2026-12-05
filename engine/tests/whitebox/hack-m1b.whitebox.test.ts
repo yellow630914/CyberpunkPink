@@ -344,7 +344,8 @@ describe('白箱 快駭的效果（ops.ts；NETRUNNING 2、COMBAT_SYSTEM 2.4；d
     expect(r3.run.beats.find((b) => b.roll)!.roll!.dc).toBe(9)
   })
 
-  it('hack.dot：對沒有橋的人無效並記一句；對退出的人沒有作用；新的蓋掉舊的（話裡說蓋掉了誰）；樹階沒給當 0；到期的那一次結算完就拿掉', () => {
+  // M7-DD4（dev/adr/0051 第四節）：持續型改成核心的戰鬥狀態 load_dot（帶 dose），再掛一次疊一層（最多 3 層）、公式換成新的；不再記在 ext.hack.dot
+  it('hack.dot：對沒有橋的人無效並記一句；對退出的人沒有作用；再掛一次疊一層、公式與名字換成新的；樹階沒給當 0；到期的那一次結算完就拿掉', () => {
     const a = world({ foes: [idle({ load: undefined }), idle()] })
     const nobridge = eff(a, [{ op: 'hack.dot', amount: 3, turns: 2 }], U('f1'))
     expect(nobridge.last.ok).toBe(false)
@@ -355,20 +356,21 @@ describe('白箱 快駭的效果（ops.ts；NETRUNNING 2、COMBAT_SYSTEM 2.4；d
     delete a.battle.units.f2!.out
     eff(a, [{ op: 'hack.dot', amount: 2, turns: 1 }], U('f2'), { source: { kind: 'hack', id: 'a', name: '迴圈甲' } })
     const over = eff(a, [{ op: 'hack.dot', amount: '1d4', turns: 0 }], U('f2'), { source: { kind: 'hack', id: 'b', name: '迴圈乙' } })
-    expect(over.run.beats.at(-1)!.text).toContain('蓋掉了迴圈甲')
+    expect(over.run.beats.at(-1)!.text).toContain('迴圈乙（感載持續傷害 2 層）')
     expect(over.run.beats.at(-1)!.text).toContain('之後 1 個回合')
-    const dot = (a.battle.units.f2!.ext.hack as Rec).dot as Rec
-    expect(dot.tier).toBe(0)
+    const st = a.battle.units.f2!.statuses.find((s) => s.id === 'load_dot')!
+    expect(st).toMatchObject({ stacks: 2, dose: { load: '1d4', label: '迴圈乙' } })
+    expect(st.n?.tier).toBeUndefined()
     const before = a.battle.units.f2!.load!.now
     beginTurn(a.run(dice(3)), a.battle.units.f2!)
     expect(a.battle.units.f2!.load!.now).toBeGreaterThan(before)
-    expect((a.battle.units.f2!.ext.hack as Rec).dot).toBeUndefined()
+    expect(a.battle.units.f2!.statuses.some((s) => s.id === 'load_dot')).toBe(false)
   })
 
   it('hack.dot 結算時下 dot 的人已經不在 battle.units（沒有 by）：以受感載的人自己當做的人算公式，仍加感載（不丟錯）', () => {
     const a = world()
     eff(a, [{ op: 'hack.dot', amount: 5, turns: 2 }], U('f1'))
-    ;((a.battle.units.f1!.ext.hack as Rec).dot as Rec).by = 'ghost'
+    a.battle.units.f1!.statuses.find((s) => s.id === 'load_dot')!.by = 'ghost'
     const before = a.battle.units.f1!.load!.now
     beginTurn(a.run(dice(3)), a.battle.units.f1!)
     expect(a.battle.units.f1!.load!.now).toBeGreaterThan(before)

@@ -28,6 +28,12 @@ const world = (): Arena =>
     },
   )
 
+/** 持續型（load_dot）還剩幾個回合開始（M7-DD4 起是核心的戰鬥狀態）。 */
+const turnsLeft = (a: Arena): number | undefined => {
+  const u = a.foe(1).statuses.find((s) => s.id === 'load_dot')?.until
+  return u && 'turns' in u ? u.turns : undefined
+}
+
 describe('B015：失去回合的那個回合，持續型要照常在「回合開始時」結算（NETRUNNING 2 與 SKILL_TREES 迴圈「目標每回合開始時受感載，共 3 回合」）', () => {
   it('對照（會過）：沒有失去回合時，迴圈每個回合開始結算一次、剩餘回合數減 1', () => {
     const a = world()
@@ -36,7 +42,8 @@ describe('B015：失去回合的那個回合，持續型要照常在「回合開
     const before = a.foe(1).load!.now
     beginTurn(run, a.foe(1))
     expect(a.foe(1).load!.now).toBeGreaterThan(before)
-    expect(((a.foe(1).ext.hack as Record<string, any>).dot as { turns: number }).turns).toBe(2)
+    // M7-DD4：持續型是核心的戰鬥狀態 load_dot（dev/adr/0051 第四節），剩幾回合看它的 until.turns
+    expect(turnsLeft(a)).toBe(2)
   })
 
   it('目標這個回合失去回合（過載、癱瘓）：他的回合照樣開始，迴圈照樣結算一次、剩餘回合數照樣減 1（現在整個跳過，迴圈多撐一整輪）', () => {
@@ -47,7 +54,7 @@ describe('B015：失去回合的那個回合，持續型要照常在「回合開
     const before = a.foe(1).load!.now
     expect(beginTurn(run, a.foe(1))).toBe(false)
     expect(a.foe(1).load!.now).toBeGreaterThan(before)
-    expect(((a.foe(1).ext.hack as Record<string, any>).dot as { turns: number }).turns).toBe(2)
+    expect(turnsLeft(a)).toBe(2)
   })
 })
 
