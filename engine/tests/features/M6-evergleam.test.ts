@@ -18,7 +18,7 @@ import {
 } from '../../src/features/evergleam'
 import { goLive, liveFeature, livePreview } from '../../src/features/live'
 import { descend, lossOf, logout, netrunFeature, parseSetup, readRun, unplugPlan, useNode } from '../../src/features/netrun'
-import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut, stateHash } from '../../src/testkit'
+import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut, roundTrip, stateHash } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
 
@@ -960,6 +960,17 @@ describe('湯屋：給（短休生命回滿、被照亮的人命中 +1）與取�
     const y = rigIn({}, 'sense')
     startFight(y)
     expect(allies(y).some((u) => u.uses[EVERGLEAM_SPOT])).toBe(false)
+  })
+
+  it('聚光跟著戰鬥狀態進存檔（M7-net-gaps 第 5 項）：打到一半存檔再讀檔，被照亮的還是同一個人、加成照算；一趟的狀態沒有 spot 這個欄位', async () => {
+    const g = await atBath()
+    startFight(g)
+    const lit = allies(g).find((u) => u.uses[EVERGLEAM_SPOT])!
+    roundTrip(g, '湯屋打到一半')
+    const again = allies(g).find((u) => u.uses[EVERGLEAM_SPOT])!
+    expect(again.id).toBe(lit.id)
+    expect(battleRun(g).mods('hit', again)).toEqual(expect.arrayContaining([expect.objectContaining({ value: 1, source: 'zone' })]))
+    expect(Object.keys(run(g))).not.toContain('spot')
   })
 })
 
