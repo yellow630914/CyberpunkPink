@@ -272,8 +272,9 @@ describe('第 3 項：存檔規則的 npcLifeEvery、npcLifeCatchup、npcLifeInt
     expect(DEFAULT_RULES).toMatchObject({ npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60, dressLock: true })
     expect(makeState().rules).toMatchObject({ npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60, dressLock: true })
     expect([NPC_LIFE_EVERY_RANGE, NPC_LIFE_CATCHUP_RANGE, NPC_LIFE_INTIMATE_RANGE]).toEqual([[0, 14], [0, 30], [0, 100]])
-    expect(STATE_VERSION).toBe(5)
-    expect(SAVE_VERSION).toBe(5)
+    // 第 5 版搬了存檔規則；第 6 版（M7-log-memory）多了日誌的封存
+    expect(STATE_VERSION).toBeGreaterThanOrEqual(5)
+    expect(SAVE_VERSION).toBe(STATE_VERSION)
   })
 
   it('sanitizeRules：壞值回預設（超出範圍、小數、字串、不是布林）；邊界與 null（專情關掉）收', () => {

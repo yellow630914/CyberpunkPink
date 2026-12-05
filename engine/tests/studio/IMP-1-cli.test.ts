@@ -1,6 +1,6 @@
 // IMP-1-cli 的驗收（dev/work/IMP-1-cli.md；dev/work/import-plan.md 3.3、3.5、第 5 節第 1 步）。
 // 命令列的世界包檢查：純函式（src/studio/world/cli.ts 的 runPackCheck）、命令列的外殼（scripts/check-pack.ts 的 runCli）、真正的入口（scripts/run-check-pack.mjs）。
-// 不變式 2030～2037。只查格式與引用，不查內容（最高準則）：報告裡沒有任何對內容文字的判斷；唯一的年齡規則是既有的「內容資料 age 不能低於 18」，這裡不新增。
+// 不變式 2030～2037、2048、2049、2090～2092（IMP-8-check-pack）。只查格式與引用，不查內容（最高準則）：報告裡沒有任何對內容文字的判斷；唯一的年齡規則是既有的「內容資料 age 不能低於 18」，這裡不新增。
 // 小的包用測試自帶的最小資料（複製 engine/data 現有的一筆、換 id）；自證用 engine/data 的暫定基本世界。
 
 import { spawnSync } from 'node:child_process'
@@ -238,14 +238,16 @@ describe('不變式 2034：空殼正式包（engine/packs/base/pack.json）', ()
     expect(r.load!.packs.map((p) => p.id)).toEqual(['rules', FILL_PACK_ID, 'base'])
   })
 
-  it('不補（嚴格）：attribute、skill 在規則包之後（IMP-6-rules-kinds，D10），指向 skill 的斷引用沒了；剩下規則包引用基本世界的 faction、item、enemy 共 27 條（全部列出、沒有載入報告），notes 提示加 --fill-legacy', () => {
+  it('不補（嚴格）：規則包引用基本世界的 faction、item、enemy 共 27 條（全部列出、沒有載入報告）；每條直接講哪條規則要哪個 id，notes 提示「一定要帶它或蓋掉」，--fill-legacy 說是權宜做法（IMP-8-check-pack）', () => {
     const r = run([{ path: SHELL, text: readFileSync(SHELL, 'utf8') }], 'base', [RULES], false)
     expect(r.ok).toBe(false)
     expect(r.errors.length).toBe(27)
-    expect(r.errors.every((e) => e.source === 'load' && e.pack === 'rules' && e.file === '@rules' && /的勢力 \S+ 查不到|的物品 \S+ 不在內容裡|的敵人 \S+ 不在內容裡/.test(e.msg))).toBe(true)
+    expect(r.errors.every((e) => e.source === 'load' && e.pack === 'rules' && e.file === '@rules' && /^規則包的 \S+\/\S+.*要(勢力|物品|敵人)（(faction|item|enemy)） \S+，這個基本世界（含前面疊的包）裡沒有它。正式基本世界一定要帶它，或用自己的包蓋掉這條規則。$/.test(e.msg))).toBe(true)
     expect(msgs(r).some((m) => /skill|attribute/.test(m))).toBe(false)
     expect(r.load).toBeNull()
-    // 注意：cli.ts 的「加 --fill-legacy」提示只認「引用了不存在的」那種訊息，這 27 條是「查不到」「不在內容裡」，所以現在沒有提示（IMP-6 第 4 節，等使用者決定後一併處理）
+    const n = r.notes.join('\n')
+    expect(n).toMatch(/規則包不自給自足.*共 27 條.*faction 4 個.*item 7 個.*enemy 3 個.*正式基本世界一定要帶這些 id，或用自己的包蓋掉那幾條規則/)
+    expect(n).toMatch(/--fill-legacy.*轉換期的權宜做法/)
   })
 
   it('player 模式（疊在規則包與暫定基本世界上）：過', () => {
@@ -365,5 +367,107 @@ describe('不變式 2037：真正的入口 npm run check-pack（scripts/run-chec
     const pkg = JSON.parse(readFileSync(join(ENGINE, 'package.json'), 'utf8'))
     expect(pkg.scripts['check-pack']).toBe('node scripts/run-check-pack.mjs')
     expect(existsSync(join(ENGINE, 'scripts/run-check-pack.mjs'))).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// IMP-8-check-pack（dev/work/IMP-8-check-pack.md；import-plan I7 (b)）：規則包不自給自足，規則包指名的內容不在這個基本世界裡時，報告直接講清楚。
+
+const RULE_NEEDS: Record<string, string[]> = {
+  faction: ['bare', 'doujin', 'honey', 'nectar'],
+  item: ['it_smoke_1', 'it_smoke_2', 'it_coolant_2', 'it_wake_up', 'it_bridge_lock', 'it_script_eraser_3', 'it_script_eraser_4'],
+  enemy: ['en_deep_drift', 'en_deep_vortex', 'en_deep_whalefall'],
+}
+const NEEDED = Object.values(RULE_NEEDS).flat()
+/** 暫定基本世界拿掉某一種的某一筆。 */
+const baseWithout = (kind: string, id: string): PackInput => ({ path: '@base', value: { ...BASE_PACK, content: { ...BASE_PACK.content, [kind]: (BASE_PACK.content as Rec)[kind].filter((e: Rec) => e.id !== id) } } })
+const shellInput = (): PackInput => ({ path: SHELL, text: readFileSync(SHELL, 'utf8') })
+
+describe('不變式 2048：規則包指名的內容不在基本世界裡——哪條規則（種類＋id＋欄位）要哪個 id，並提示怎麼辦', () => {
+  it('空殼：14 個 id 一個不漏地被點名；每條錯帶規則的種類、id、欄位（path）與「要 X Y」；正式基本世界一定要帶它或蓋掉那條規則', () => {
+    const r = run([shellInput()], 'base', [RULES])
+    const text = msgs(r).join('\n')
+    for (const id of NEEDED) expect(text).toContain(` ${id}，`)
+    expect(NEEDED).toHaveLength(14)
+    const sample = r.errors.find((e) => e.kind === 'deep_rule' && e.path === 'bosses.whale')!
+    expect(sample).toMatchObject({ source: 'load', pack: 'rules', id: 'default' })
+    expect(sample.msg).toBe('規則包的 deep_rule/default（欄位 bosses.whale）要敵人（enemy） en_deep_whalefall，這個基本世界（含前面疊的包）裡沒有它。正式基本世界一定要帶它，或用自己的包蓋掉這條規則。')
+    expect(r.errors.find((e) => e.kind === 'facility_type' && e.id === 'mission')!.msg).toContain('（欄位 therapy.favor）要勢力（faction） bare')
+    expect(r.errors.find((e) => e.kind === 'bodywork_rule')!.msg).toContain('（欄位 faction）要勢力（faction） nectar')
+  })
+
+  it('基本世界少一筆：只點名那一個 id（物品、敵人）；少的是勢力時別的種類（人物、敵人）也引用它，照原訊息報，不假裝是規則包的問題', () => {
+    const item = run([baseWithout('item', 'it_smoke_1')], 'base', [RULES])
+    expect(item.errors.length).toBeGreaterThan(0)
+    expect(item.errors.every((e) => e.pack === 'rules' && / it_smoke_1，/.test(e.msg))).toBe(true)
+    expect(item.notes.join()).toMatch(/item 1 個（it_smoke_1）/)
+    const enemy = run([baseWithout('enemy', 'en_deep_drift')], 'base', [RULES])
+    expect(enemy.errors.some((e) => e.kind === 'deep_rule' && e.path === 'dream_foe' && /要敵人（enemy） en_deep_drift/.test(e.msg))).toBe(true)
+    const faction = run([baseWithout('faction', 'nectar')], 'base', [RULES])
+    expect(faction.ok).toBe(false)
+    expect(msgs(faction).some((m) => m.includes('引用了不存在的 faction/nectar'))).toBe(true)
+  })
+
+  it('提示不分種類：「查不到」「不在內容裡」「引用了不存在的」都有對應提示；--fill-legacy 的提示說它是轉換期的權宜做法', () => {
+    for (const input of [shellInput(), baseWithout('item', 'it_smoke_1'), baseWithout('faction', 'nectar')]) {
+      const r = run([input], 'base', [RULES])
+      expect(r.notes.join('\n'), input.path).toMatch(/--fill-legacy.*轉換期的權宜做法.*最後的整合不補/)
+    }
+    const hinted = run([shellInput()], 'base', [RULES]).notes.join('\n')
+    expect(hinted).toContain('規則包單獨載入不是支援的用法')
+  })
+
+  it('補了或本來就齊就沒有這些提示；正式基本世界帶齊 14 個 id（暫定基本世界）0 錯、沒有提示', () => {
+    for (const r of [run([shellInput()], 'base', [RULES], true), run([BASE], 'base', [RULES])]) {
+      expect(r.errors).toEqual([])
+      expect(r.notes.join('\n')).not.toMatch(/不自給自足|--fill-legacy 可以|可以加 --fill-legacy/)
+    }
+    const ids = (kind: string): string[] => (BASE_PACK.content as Rec)[kind].map((e: Rec) => e.id)
+    for (const [kind, want] of Object.entries(RULE_NEEDS)) for (const id of want) expect(ids(kind)).toContain(id)
+  })
+})
+
+describe('不變式 2049：base 模式檢查正式基本世界時，規則包永遠疊在下面一起看', () => {
+  it('命令列預設的 stack 就是規則包（base 模式）；報告的 stackedOn 是 [rules]', () => {
+    const r = runCli(['--compact', '--fill-legacy', SHELL], ENGINE)
+    const rep = JSON.parse(r.stdout) as PackCheckReport
+    expect(rep.stackedOn[0]).toBe('rules')
+    expect(rep.stack.map((p) => p.path)).toEqual(['@rules'])
+    const strict = JSON.parse(runCli(['--compact', SHELL], ENGINE).stdout) as PackCheckReport
+    expect(strict.stackedOn).toEqual(['rules'])
+    expect(strict.errorCount).toBe(27)
+    expect(r.code).toBe(0)
+  })
+
+  it('疊在前面的內建的包裡沒有規則包時 notes 講清楚「規則包要疊在下面一起看」；有規則包就不說', () => {
+    const none = run([BASE], 'base', [])
+    expect(none.notes.join('\n')).toMatch(/沒有規則包.*規則包要疊在下面一起看/)
+    expect(run([BASE], 'base', [RULES]).notes.join('\n')).not.toMatch(/沒有規則包/)
+    expect(run([small('pp')], 'player', [RULES, BASE]).notes.join('\n')).not.toMatch(/沒有規則包/)
+  })
+})
+
+describe('不變式 2090：規則以外的斷引用照原訊息報，不改寫；提示只認引用斷了', () => {
+  it('輸入的包自己引用不存在的東西：訊息是引擎原樣的「引用了不存在的」，不說成規則包的問題；有 --fill-legacy 提示、沒有「規則包不自給自足」', () => {
+    const bad = manifest('mine', { npc: [clone('npc', 'npc_dangling', BASE_PACK as Rec, { kind: 'citizen', faction: 'no_such_faction' })] }, { role: 'base' })
+    const r = run([file('bad.json', bad)], 'base', [RULES, BASE], false)
+    expect(r.ok).toBe(false)
+    expect(msgs(r).some((m) => /npc_dangling/.test(m))).toBe(true)
+    expect(r.errors.every((e) => !/^規則包的/.test(e.msg))).toBe(true)
+    expect(r.notes.join('\n')).not.toContain('規則包不自給自足')
+  })
+
+  it('不是引用斷了的錯（格式錯、重複 id）不加這兩條提示', () => {
+    const dup = run([file('1.json', manifest('first', {}, { role: 'base' })), file('1b.json', manifest('first', {}, { role: 'base' }))], 'base', [RULES, BASE])
+    expect(dup.ok).toBe(false)
+    expect(dup.notes.join('\n')).not.toMatch(/--fill-legacy|不自給自足/)
+  })
+})
+
+describe('不變式 2091：不審核——這些提示與訊息只講規則的引用，不評斷內容', () => {
+  it('空殼、少一筆、引用斷了的報告：訊息與 notes 沒有任何針對內容文字的詞', () => {
+    for (const r of [run([shellInput()], 'base', [RULES]), run([baseWithout('item', 'it_smoke_1')], 'base', [RULES]), run([baseWithout('faction', 'nectar')], 'base', [RULES])]) {
+      expect(JSON.stringify([r.errors, r.warnings, r.notes])).not.toMatch(/不合規|違規|審核|過濾|敏感|不當/)
+    }
   })
 })

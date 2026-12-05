@@ -21,8 +21,9 @@ export const USAGE = `用法：npm run check-pack -- [選項] <包.json>...
                        player：每個包包成 role player、needs.packs 補 [rules]，疊在 --stack 上（和編輯器匯入同一條路：逐筆剔除）。
   --stack <路徑>       疊在前面的內建的包（role 要是 rules 或 base），可以重複，照順序疊；給了就取代預設。
                        預設：base 模式是 @rules；player 模式是 @rules @base（遊戲現在就是這樣疊，玩家的包看到的世界）。
-  --fill-legacy        只在 base 模式：輸入沒有寫的內容種類，從暫定的基本世界（@base）補上。給空殼與還沒做完的包用；
-                       規則包會引用基本世界的種類（例：action_kind 引用 skill），少了就整個載不進來。補的種類寫在報告的 filled。
+  --fill-legacy        只在 base 模式：輸入沒有寫的內容種類，從暫定的基本世界（@base）補上。轉換期的權宜做法，給空殼與還沒做完的包用，
+                       最後的整合不補。規則包不自給自足（規則表指名了基本世界的勢力、物品、敵人），正式基本世界一定要帶這些 id；
+                       沒補也沒帶時報告會一條一條講哪條規則要哪個 id。補的種類寫在報告的 filled。
   --out <檔案>         報告同時寫進這個檔案。
   --compact            報告印成一行。
   -h, --help           這段說明。

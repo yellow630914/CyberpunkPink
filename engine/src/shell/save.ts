@@ -14,6 +14,7 @@ import { isRunId } from '../core/state/run'
 import { battleProblems, mapPlaceProblems, underageAt, validateActor } from '../core/state/coreChanges'
 import { sanitizeRules } from '../core/state/saveRules'
 import { clone } from '../core/util/clone'
+import { logArchiveProblems } from '../core/state/archive'
 import { isRecord } from '../core/util/sanitize'
 import { formatTime, isValidTime } from '../core/util/time'
 
@@ -77,6 +78,12 @@ export const MIGRATIONS: Migration[] = [
     note: 'M6 收尾：NPC 的日子三鍵與穿著鎖搬進存檔規則（dev/work/M6-fix-core.md 甲一第 3 項）。ext.npcs.life 的 npcLifeEvery、npcLifeCatchup、npcLifeIntimate '
       + '與 ext.gear.dress_lock 搬到 rules（npcLifeEvery…、dressLock），搬完刪掉那兩個鍵；ext.npcs、ext.gear 的其餘不動。壞的值由 sanitizeRules 回預設。',
     run: migrateRulesFromExt,
+  },
+  {
+    from: 5,
+    note: 'M7（M7-log-memory；dev/adr/0034）：多了 logArchive（日誌的封存：精簡的紀錄與它們的 token 合計）。第 5 版讀進來補一份空的封存，報告一則都不動'
+      + '（超過保留數的下一步做完才整理）。',
+    run: (state) => ({ ...state, logArchive: isRecord(state.logArchive) ? state.logArchive : { entries: [], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } } }),
   },
 ]
 
@@ -176,6 +183,8 @@ export function validateState(s: unknown): string[] {
   if (!Array.isArray(s.snapshots) || s.snapshots.some((x) => !isRecord(x) || typeof x.id !== 'string' || typeof x.kind !== 'string' || typeof x.raw !== 'string' || (x.owner !== undefined && typeof x.owner !== 'string'))) p.push('snapshots：每一份要有 id、kind 與 raw（owner 有的話要是字串）')
   // 量表（第 3 版）：種類 → 鍵 → 整數。種類有沒有人定義、值在不在範圍內這裡不看（沒有 kernel）：沒有人定義的種類照樣留著
   // （那個功能這一局沒裝，之後裝上就接得起來），範圍由變更套用時夾
+  // 日誌的封存（第 6 版；M7-log-memory）：每一筆的形狀、id 不重複、用量是 0 以上的整數
+  for (const e of logArchiveProblems(s.logArchive)) p.push(e)
   if (!isRecord(s.meters)) p.push('meters：要是一個物件')
   else for (const [kind, row] of Object.entries(s.meters)) {
     if (!isRecord(row)) p.push(`meters.${kind}：要是一個物件（鍵 → 整數）`)

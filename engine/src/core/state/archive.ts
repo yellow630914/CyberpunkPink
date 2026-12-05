@@ -17,6 +17,8 @@ import { clone } from '../util/clone'
 import { isRecord } from '../util/sanitize'
 import { isValidTime } from '../util/time'
 import type { StateKernel } from './kernel'
+import { guardHooks } from './commit'
+import { addTokens, readTally, tokensEmpty, zeroTokens } from './tokens'
 
 /** 完整保留最近幾則（預設、下限、上限；ElondiaRPG SAVES 第 6 節）。 */
 export const LOG_KEEP_DEFAULT = 200
@@ -30,29 +32,7 @@ export const ARCHIVE_BATCH = 50
  */
 export const LOG_CONTEXT_KEEP = 50
 
-export const zeroTokens = (): TokenTally => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 })
-const TOKEN_KEYS = ['input', 'output', 'cacheRead', 'cacheWrite'] as const
-const count = (v: unknown): number | null => (v === undefined ? 0 : typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null)
-
-/** 讀一份用量（四種都要是 0 以上的整數；沒寫的當 0）。不是物件或有一種不合格回 null。 */
-export function readTally(v: unknown): TokenTally | null {
-  if (!isRecord(v)) return null
-  const out = zeroTokens()
-  for (const key of TOKEN_KEYS) {
-    const n = count(v[key])
-    if (n === null) return null
-    out[key] = n
-  }
-  return out
-}
-
-/** 兩份用量加起來（回新物件；b 不合格的當 0）。 */
-export function addTokens(a: TokenTally, b: unknown): TokenTally {
-  const t = readTally(b) ?? zeroTokens()
-  return { input: a.input + t.input, output: a.output + t.output, cacheRead: a.cacheRead + t.cacheRead, cacheWrite: a.cacheWrite + t.cacheWrite }
-}
-
-export const tokensEmpty = (t: TokenTally): boolean => t.input === 0 && t.output === 0 && t.cacheRead === 0 && t.cacheWrite === 0
+export { addTokens, readTally, tokensEmpty, zeroTokens } from './tokens'
 
 /** 設定「完整保留最近幾則」：整數夾在 50～5000；不是有限的數字回預設 200。小數四捨五入。 */
 export function logKeepOf(raw: unknown): number {
@@ -166,9 +146,9 @@ export function archiveKeepIds(state: Pick<GameState, 'reports' | 'battle'>, kee
 }
 
 /** 掛點 log.keep 的回答（功能說「這幾則我還要讀」）：只收字串，其餘略過。唯讀。 */
-export function logKeepAnswers(k: Pick<StateKernel, 'hooks'>, state: GameState): Set<string> {
+export function logKeepAnswers(k: StateKernel, state: GameState): Set<string> {
   const out = new Set<string>()
-  for (const { result } of k.hooks.run('log.keep', { state })) {
+  for (const { result } of guardHooks(k, state, 'log.keep', () => k.hooks.run('log.keep', { state }))) {
     if (!Array.isArray(result)) continue
     for (const id of result) if (typeof id === 'string' && id) out.add(id)
   }

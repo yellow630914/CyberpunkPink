@@ -124,6 +124,11 @@ def validate(r: dict) -> dict:
     return {'entries': ok, 'src': {i: s for i, s in r['src'].items() if i not in rejected}, 'rejected': rejected}
 
 
+def doc_ids(root: str = ROOT) -> dict:
+    r = convert(os.path.join(root, DOC))
+    return {e['id']: {'line': r['src'][e['id']]['line'], 'title': e['name']} for e in r['entries']}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='SITES 16 → facility_type')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))

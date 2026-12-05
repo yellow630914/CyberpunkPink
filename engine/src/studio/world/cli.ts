@@ -9,6 +9,9 @@
 // fillLegacy（只在 base 模式）：輸入的包沒有寫的內容種類，從暫定的基本世界（呼叫端給的 legacyBase）補上。給還沒做完的正式包用：
 // 規則包會引用基本世界的種類（例：action_kind 引用 skill），少了那個種類整個 builtin 載不進來，所以半成品與空殼要補才查得到自己的問題。
 // 補的是整個種類（輸入有寫的種類不補，一筆都不混），補了哪些種類寫在 filled；最後的整合（第 12 步）不補。
+// 規則包不自給自足（使用者 2026-12-05，import-plan I7 (b)；IMP-8-check-pack）：規則表的預設值指名了基本世界的內容（勢力 4、物品 7、敵人 3），規則包單獨載入不是支援的用法。
+// 所以 base 模式檢查正式基本世界時，規則包永遠疊在下面一起看（命令列預設的 stack 就是規則包）；規則包指名的內容不在這個基本世界裡，
+// 報告直接講「哪條規則（種類＋id＋欄位）要哪個 id」，並提示「正式基本世界一定要帶它，或用自己的包蓋掉這條規則」；--fill-legacy 只是轉換期的權宜做法。
 
 import type { ContentEntry, ContentPack, Feature, PackRef, WorldPack } from '../../core'
 import { ContentError, NEEDS_NEWER, CONTENT_FORMAT, RESERVED_PACK_IDS, createKernel, isId, isRecord, manifestProblems, parseProblem, readyFeatures } from '../../core'
@@ -204,6 +207,43 @@ function enumerateBuiltinProblems(features: Feature[], builtin: readonly Content
   return readyFeatures(k, { collect: true }).map((p) => ({ msg: p.msg, ...originOf(p.msg) }))
 }
 
+/** 引用斷了的那幾種訊息（查不到、不在內容裡、引用了不存在的）。 */
+const REF_MSG = /引用了不存在的|查不到|不在內容裡/
+const REF_NOUN: Record<string, string> = { 勢力: 'faction', 物品: 'item', 敵人: 'enemy' }
+
+interface MissingRef {
+  /** 哪一筆（種類／id）引用的 */
+  from: { kind: string; id: string }
+  /** 哪個欄位（`therapy.favor`、`sediment[3]`、`bosses.whale`；訊息沒寫是空字串） */
+  field: string
+  /** 要什麼：名稱（勢力、物品、敵人，或別的種類名）與 id */
+  noun: string
+  want: string
+  /** 內容種類（認得的才有） */
+  wantKind?: string
+}
+
+/** 把「引用斷了」的訊息拆成：誰（種類＋id）、哪個欄位、要哪個種類的哪個 id。認不得的形狀回 undefined（照原訊息報）。 */
+function parseMissingRef(msg: string): MissingRef | undefined {
+  if (!REF_MSG.test(msg)) return undefined
+  const { kind, id } = parseProblem(msg)
+  if (kind === undefined || id === undefined) return undefined
+  const generic = /：引用了不存在的 (\S+?)\/(\S+)$/.exec(msg)
+  if (generic) return { from: { kind, id }, field: '', noun: generic[1]!, want: generic[2]!, wantKind: generic[1]! }
+  const m = /：(\S*?)\s*的(\S+?) (\S+) (?:查不到|不在內容裡)/.exec(msg)
+  if (!m) return undefined
+  const r: MissingRef = { from: { kind, id }, field: m[1]!, noun: m[2]!, want: m[3]! }
+  const wantKind = REF_NOUN[m[2]!]
+  if (wantKind !== undefined) r.wantKind = wantKind
+  return r
+}
+
+/** 規則包指名了、這個基本世界裡沒有的內容：一條一條講清楚。 */
+const missingForRules = (r: MissingRef): string => {
+  const what = r.wantKind !== undefined && r.wantKind !== r.noun ? `${r.noun}（${r.wantKind}）` : r.noun
+  return `規則包的 ${r.from.kind}/${r.from.id}${r.field ? `（欄位 ${r.field}）` : ''}要${what} ${r.want}，這個基本世界（含前面疊的包）裡沒有它。正式基本世界一定要帶它，或用自己的包蓋掉這條規則。`
+}
+
 /** 內建的包（stack）：照原樣讀，不改 role；role 要是 rules 或 base。 */
 function prepareStack(input: PackInput, problems: PackCheckProblem[]): Prepared {
   const row: PackCheckInputRow = { path: input.path, wrapped: false, usable: false, entries: 0, removes: 0, dropped: 0 }
@@ -294,6 +334,9 @@ export function runPackCheck(env: PackCheckEnv, inputs: readonly PackInput[], mo
   const notes: string[] = []
   const stack = opts.stack.map((i) => prepareStack(i, problems))
   const hasRules = stack.some((p) => p.pack && (p.pack.id === 'rules' || p.pack.id === 'core'))
+  if (mode === 'base' && !stack.some((p) => p.pack?.role === 'rules')) {
+    notes.push('提示：疊在前面的內建的包裡沒有規則包（role rules）。規則包不自給自足，檢查正式基本世界時規則包要疊在下面一起看（預設的 --stack 就是 @rules）。')
+  }
   const prepared = inputs.map((i) => prepare(i, mode, hasRules, problems, notes))
   const packs = prepared.flatMap((p) => (p.pack ? [p.pack] : []))
   const stackPacks: WorldPack[] = stack.flatMap((p) => (p.pack ? [p.pack] : []))
@@ -358,6 +401,9 @@ export function runPackCheck(env: PackCheckEnv, inputs: readonly PackInput[], mo
       if (file !== undefined) mine.file = file
       problems.push(mine)
     }
+    const rulesIds = new Set(stackPacks.filter((p) => p.role === 'rules').map((p) => p.id))
+    const missing: MissingRef[] = []
+    let otherBroken = 0
     if (check.loadError !== undefined) {
       // 內建的包載入失敗：把引擎只留前幾條的訊息換成完整的一條一條
       const all = enumerateBuiltinProblems(env.features, ctx.builtin)
@@ -372,12 +418,27 @@ export function runPackCheck(env: PackCheckEnv, inputs: readonly PackInput[], mo
           if (id !== undefined) mine.id = id
           const f = a.pack !== undefined ? fileOf.get(a.pack) : undefined
           if (f !== undefined) mine.file = f
+          // 規則包指名的內容不在這個基本世界裡：換成「哪條規則要哪個 id」（不改載入規則，只改報告怎麼講）
+          const ref = a.pack !== undefined && rulesIds.has(a.pack) ? parseMissingRef(a.msg) : undefined
+          if (ref) {
+            mine.msg = missingForRules(ref)
+            mine.kind = ref.from.kind
+            mine.id = ref.from.id
+            if (ref.field) mine.path = ref.field
+            missing.push(ref)
+          } else if (REF_MSG.test(a.msg)) otherBroken++
           problems.push(mine)
         }
       }
     }
-    if (mode === 'base' && !fill && check.loadError !== undefined && /引用了不存在的/.test(check.loadError)) {
-      notes.push('提示：規則包會引用基本世界的種類（例：action_kind 引用 skill），這個包沒有寫到的種類會讓整個 builtin 載不進來。還沒做完的包可以加 --fill-legacy 從暫定的基本世界補（最後的整合不補）。')
+    if (mode === 'base' && !fill && (missing.length > 0 || otherBroken > 0)) {
+      if (missing.length > 0) {
+        const byKind = new Map<string, Set<string>>()
+        for (const r of missing) byKind.set(r.wantKind ?? r.noun, (byKind.get(r.wantKind ?? r.noun) ?? new Set()).add(r.want))
+        const list = [...byKind].map(([k, ids]) => `${k} ${ids.size} 個（${[...ids].sort().join('、')}）`).join('；')
+        notes.push(`提示：規則包不自給自足——它的規則表指名了基本世界的內容，共 ${missing.length} 條，要的 ${list}，這個基本世界裡都沒有。正式基本世界一定要帶這些 id，或用自己的包蓋掉那幾條規則。規則包單獨載入不是支援的用法，檢查正式基本世界時規則包要疊在下面一起看（預設就是）。`)
+      }
+      notes.push('提示：還沒做完的包（空殼、半成品）可以加 --fill-legacy，沒寫的內容種類從暫定的基本世界補。這只是轉換期的權宜做法，最後的整合不補。')
     }
     try {
       const w = previewWorld(ctx.packs, { features: env.features, content: ctx.builtin })

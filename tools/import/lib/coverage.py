@@ -34,12 +34,25 @@ OUT = os.path.join(os.path.dirname(HERE), 'out')
 DOC_SOURCES: dict[str, dict] = {
     'enemy': {'doc': 'docs/content/ENEMY_ROSTER.md', 'level': 4, 'prefix': 'en_', 'stop': '六、'},
     'pr_opponent': {'doc': 'docs/content/ENEMY_ROSTER.md', 'level': 4, 'prefix': 'pr_', 'start': '六、', 'stop': '七、'},
+    # 切片 A（IMP-3-slice-a）：文件這一邊的 id 由各轉換器的 doc_ids 給（標題沒有「（`id`）」的種類）。func：'模組:函式[:參數]'。
+    'special_map': {'func': 'maps:doc_ids'},
+    'faction': {'func': 'factions:doc_ids'},
+    'facility_type': {'func': 'facility:doc_ids'},
+    'stream_goal': {'func': 'commission_templates:doc_ids_of:stream_goal'},
+    'commission_modifier': {'func': 'commission_templates:doc_ids_of:commission_modifier'},
+    'commission_type': {'func': 'commission_templates:doc_ids_of:commission_type'},
+    'commission_link': {'func': 'commission_templates:doc_ids_of:commission_link'},
+    'transit_line': {'func': 'transit:doc_ids'},
 }
 
 
 def doc_ids(kind: str, root: str = ROOT) -> dict[str, dict]:
     """{ id: { line, title } }（文件順序）。"""
     s = DOC_SOURCES[kind]
+    if 'func' in s:
+        import importlib
+        mod, fn, *arg = s['func'].split(':')
+        return getattr(importlib.import_module(mod), fn)(*arg, root=root)
     doc = md.load(os.path.join(root, s['doc']))
     hs = md.headings(doc)
     start = next((h.line for h in hs if h.level == 2 and s.get('start') and h.text.lstrip('0123456789. ').startswith(s['start'])), 0) if s.get('start') else 0

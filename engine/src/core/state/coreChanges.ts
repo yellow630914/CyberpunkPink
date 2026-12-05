@@ -56,7 +56,7 @@ import { meterKeyLabel, meterKeyProblems, nextMeterValue } from './meters'
 import { BUSY_NOTE_MAX } from './busy'
 import { sanitizeRules } from './saveRules'
 import { DEFAULT_RULES } from './blank'
-import { addTokens, readTally, zeroTokens } from './archive'
+import { addTokens, readTally, zeroTokens } from './tokens'
 
 /**
  * 地圖實例自己帶的定義（MapInstance.gen）的形狀：是物件、map 是物件而且它的 id 等於實例的 def、seed 是安全整數、by 是非空的字串。

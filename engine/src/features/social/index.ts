@@ -7,7 +7,7 @@
 //   變更  social.post、social.week（ops.ts；social.post 多帶 today：這一天已經算過的人、勢力、人氣、閒話）
 //   判讀  post_take（take.ts；AI 對每個被提到的人與勢力從清單挑數字，AI 關著照素材種類的固定表）
 //   掛點  social.feed（宣告並問：動態牆多的貼文；之後的線索池、npcs 回答）；問 media 的 media.spend（how 'post'；帶 blur，回答多 consent）
-//   掛鉤  game.new（空的狀態）、time.passed（順序 11：週一 06:00 的結算）
+//   掛鉤  game.new（空的狀態）、time.passed（順序 11：週一 06:00 的結算）、log.keep（動態牆往回看的那幾天的報告不封存；M7-log-memory）
 //   狀態  state.ext.social：形狀見 model.ts 的 SocialState；只經由 social.* 變更寫
 // 報告：social.post（kind broadcast）、social.weekly（kind downtime）。
 // 對外：postPreview、postBlock、post、postTake、postTakeText、postSources、socialView、feedView。
@@ -24,6 +24,7 @@
 import type { Feature, Kernel, MeterDef } from '../../core'
 import { meterEffectDef, meterOf } from '../../core'
 import { installAi } from './ai'
+import { feedReportIds } from './feed'
 import { installOps } from './ops'
 import { weeklyDrafts } from './weekly'
 import { blankSocial, EXT, FOLLOWERS, OWNER, RULE_KIND, ruleProblems, socialRules, socialValue } from './model'
@@ -78,6 +79,9 @@ export const socialFeature: Feature = {
     installAi(k)
 
     k.hooks.on('game.new', OWNER, () => [{ op: 'ext', key: EXT, value: socialValue(blankSocial()) }])
+
+    // 動態牆照報告一則一則讀往回 feed.days 天（feed.ts）：這段期間的報告整理日誌時先不封存（M7-log-memory；dev/adr/0034 第二節）
+    k.hooks.on('log.keep', OWNER, ({ state }) => feedReportIds(k, state))
 
     // 每週的結算（順序 11：帳單 10 之後）
     k.hooks.on('time.passed', OWNER, ({ state, from, to }) => {

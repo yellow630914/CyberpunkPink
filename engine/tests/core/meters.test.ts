@@ -685,15 +685,15 @@ describe('性質：任意一串變更與效果之後，每一個值都在範圍�
 // 第 4 版（M3；dev/work/M3-core-grid.md）只多了地圖實例選填的 gen，第 3 版讀進來不用補東西；第 5 版（M6 收尾）存檔規則多了 NPC 的日子三鍵與穿著鎖。
 // 這一段的存檔版本一律照現在的版本（SAVE_VERSION）
 describe('存檔第 3 版（驗收 7）：量表', () => {
-  it('STATE_VERSION 與 SAVE_VERSION 是 5；遷移步驟表每一版一步、不缺號，第 2 版升第 3 版有一步（量表）、第 3 版升第 4 版有一步（地圖實例的 gen）、第 4 版升第 5 版有一步（存檔規則）', () => {
-    expect(STATE_VERSION).toBe(5)
-    expect(SAVE_VERSION).toBe(5)
-    expect(MIGRATIONS.map((m) => m.from)).toEqual([1, 2, 3, 4])
+  it('STATE_VERSION 與 SAVE_VERSION 是 6；遷移步驟表每一版一步、不缺號，第 2 版升第 3 版有一步（量表）、第 3 版升第 4 版有一步（地圖實例的 gen）、第 4 版升第 5 版有一步（存檔規則）、第 5 版升第 6 版有一步（日誌的封存，M7-log-memory）', () => {
+    expect(STATE_VERSION).toBe(6)
+    expect(SAVE_VERSION).toBe(6)
+    expect(MIGRATIONS.map((m) => m.from)).toEqual([1, 2, 3, 4, 5])
     expect(MIGRATIONS.find((m) => m.from === 4)!.note).toMatch(/dressLock/)
     expect(MIGRATIONS.find((m) => m.from === 2)!.note).toMatch(/meters/)
     expect(MIGRATIONS.find((m) => m.from === 3)!.note).toMatch(/gen/)
     expect(blankState(1).meters).toEqual({})
-    expect(blankState(1).version).toBe(5)
+    expect(blankState(1).version).toBe(6)
   })
 
   it('第 2 版的舊檔（tests/fixtures/saves/v2-m1.json）讀得進來、meters 是空的、其餘原樣；裡面的第 2 版快照回得去', async () => {
