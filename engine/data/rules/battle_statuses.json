@@ -37,7 +37,7 @@
   {
     "id": "bleeding",
     "name": "流血",
-    "desc": "軀幹受到重創的輕的那一級：每回合 −2 生命值，急救可停。",
+    "desc": "軀幹受到重創的輕的那一級：每回合每層 −2 生命值，最多疊 3 層，急救可停。",
     "turn_start": {
       "hp": -2
     },
@@ -46,7 +46,8 @@
     "cleansed_by": [
       "first_aid",
       "stop_bleed"
-    ]
+    ],
+    "stacks_max": 3
   },
   {
     "id": "limb_hurt",
@@ -61,13 +62,14 @@
   {
     "id": "burning",
     "name": "燃燒",
-    "desc": "熱能傷害命中後燃燒：之後兩回合各 1d6 生命值。",
+    "desc": "熱能傷害命中後燃燒：之後兩回合每層各 1d6 生命值；再燒一次多一層（最多 3 層）、重算兩回合。",
     "turn_start": {
       "hp_dice": 1
     },
     "until": "own_turn_start",
     "turns": 2,
-    "kind": "debuff"
+    "kind": "debuff",
+    "stacks_max": 3
   },
   {
     "id": "jammed",

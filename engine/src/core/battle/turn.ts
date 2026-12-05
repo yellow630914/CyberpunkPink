@@ -5,13 +5,17 @@ import type { BattleStatus, BattleUnit } from '../types'
 import { attrMod } from '../rules/check'
 import { regenTotal } from '../rules/passive'
 import { currentUnit, unitTag } from './field'
-import { LOSE_TURN } from './rules'
+import { LOSE_TURN, stackMult, stacksOf, statusTurnStart } from './rules'
 import type { BattleRun } from './run'
 
 const sum = (parts: Array<{ value: number }>): number => parts.reduce((s, p) => s + p.value, 0)
 
-/** 把「到某個人的回合開始／結束」的狀態往前算一次；到期的拿掉。fresh 裡的是這一刻才剛給上去的，這一次不算。 */
+/**
+ * 把「到某個人的回合開始／結束」的狀態往前算一次；到期的拿掉。fresh 裡的是這一刻才剛給上去的，這一次不算。
+ * 先全部數完、再一個一個到期（run.expireStatus；M7-DD1）：到期的 on_end 新給的狀態不會在同一次被數到。疊了好幾層的時間到就整個到期
+ */
 function tickStatuses(run: BattleRun, at: 'turn_start' | 'turn_end', of: string, fresh?: (s: BattleStatus) => boolean): void {
+  const due: Array<[BattleUnit, BattleStatus]> = []
   for (const u of Object.values(run.battle.units)) {
     for (const s of [...u.statuses]) {
       if (s.until.at !== at || s.until.of !== of || fresh?.(s)) continue
@@ -21,15 +25,18 @@ function tickStatuses(run: BattleRun, at: 'turn_start' | 'turn_end', of: string,
         continue
       }
       s.until.turns -= 1
-      if (s.until.turns <= 0) run.removeStatus(u, s.id, s.id === LOSE_TURN)
+      if (s.until.turns <= 0) due.push([u, s])
     }
   }
+  for (const [u, s] of due) if (u.statuses.includes(s)) run.expireStatus(u, s.id, s.id === LOSE_TURN)
 }
 
 /** 一個回合（全員輪過一次）結束：到期的狀態與煙霧。 */
 function endRound(run: BattleRun): void {
   const b = run.battle
-  for (const u of Object.values(b.units)) for (const s of [...u.statuses]) if (s.until.at === 'round_end' && s.until.round <= b.round) run.removeStatus(u, s.id)
+  const due: Array<[BattleUnit, BattleStatus]> = []
+  for (const u of Object.values(b.units)) for (const s of [...u.statuses]) if (s.until.at === 'round_end' && s.until.round <= b.round) due.push([u, s])
+  for (const [u, s] of due) if (u.statuses.includes(s)) run.expireStatus(u, s.id)
   for (const side of ['ally', 'foe'] as const) {
     b.cover[side].forEach((c, i) => {
       if (c.soft?.until === undefined || c.soft.until > b.round) return
@@ -92,22 +99,26 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
   // 回合開始前就帶著的狀態：等一下只有這些算一次到期。發作的時候才剛給上去的（發作的感載造成過載 → 失去下一個回合）
   // 不能在同一個回合開始就被算掉，不然過載了卻一個回合都沒失去
   const carried = new Set(Object.values(b.units).flatMap((x) => x.statuses))
-  // 每回合發作的狀態：流血、暈眩、燃燒（先發作，再算到期：「之後兩回合各 1d6」兩回合都要燒到）
+  // 每回合發作的狀態：流血、暈眩、燃燒（先發作，再算到期：「之後兩回合各 1d6」兩回合都要燒到）。
+  // 這一筆自己的強度（效果 status 的 turn_start）逐鍵蓋掉資料的；照層數乘的乘層數（骰子是顆數乘，M7-DD1）。一層的照舊，骰序不變
   for (const s of [...u.statuses]) {
     const rule = run.statusRule(s.id)
-    const t = rule.turnStart
+    const t = statusTurnStart(rule, s)
     if (!t) continue
-    if (t.ap) u.ap.now = Math.max(0, Math.min(u.ap.max, u.ap.now + t.ap))
-    if (t.load) run.addLoad(u, t.load, undefined, { exact: true, label: rule.name })
-    const hp = (t.hp ?? 0) - (t.hpDice ? run.d6(t.hpDice) : 0)
+    const mult = stackMult(rule, s)
+    if (t.ap) u.ap.now = Math.max(0, Math.min(u.ap.max, u.ap.now + t.ap * mult))
+    if (t.load) run.addLoad(u, t.load * mult, undefined, { exact: true, label: rule.name })
+    const hp = (t.hp ?? 0) * mult - (t.hpDice ? run.d6(t.hpDice * mult) : 0)
     if (hp < 0 && u.hp && !u.out) {
       u.hp.now = Math.max(0, u.hp.now + hp)
       const at = run.beats.length
-      run.say(`${unitTag(u)} ${rule.name}：生命 ${hp}。`, 'damage', { target: u.id, amount: -hp, status: s.id, left: u.hp.now })
+      const layers = stacksOf(s) > 1 ? `（${stacksOf(s)} 層）` : ''
+      run.say(`${unitTag(u)} ${rule.name}${layers}：生命 ${hp}。`, 'damage', { target: u.id, amount: -hp, status: s.id, left: u.hp.now, ...(stacksOf(s) > 1 ? { stacks: stacksOf(s) } : {}) })
       // 被擋下的（out.before）生命拉回 1，這一拍記的剩餘生命跟著改
       if (u.hp.now <= 0 && !run.setOut(u, 'down') && !u.out && run.beats[at]?.data) run.beats[at]!.data!.left = u.hp.now
     } else if (hp > 0) run.heal(u, hp)
-    if (rule.once) run.removeStatus(u, s.id, true)
+    // once：發作完就到期（疊了幾層都一起；M7-DD1 的 on_end 在這裡做）
+    if (rule.once) run.expireStatus(u, s.id, true)
     if (u.out) break
   }
   tickStatuses(run, 'turn_start', u.id, (st) => !carried.has(st))
@@ -118,8 +129,8 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
   }
   if (u.out || run.over) return false
   if (lost) {
-    // 這一回合用掉的是回合開始前就帶著的那一個；發作時才剛過載的，失去的是下一個回合，留著
-    for (const s of [...u.statuses]) if (carried.has(s) && run.statusRule(s.id).loseTurn) run.removeStatus(u, s.id, true)
+    // 這一回合用掉的是回合開始前就帶著的那一個；發作時才剛過載的，失去的是下一個回合，留著。疊了好幾層的一次用掉一層（M7-DD1）
+    for (const s of [...u.statuses]) if (carried.has(s) && run.statusRule(s.id).loseTurn) run.expireStatus(u, s.id, true, 1)
     run.say(`${unitTag(u)} 還動不了，失去這一回合。`, 'turn.skip', { unit: u.id })
     run.skippedTurn = u.id
     // 他的回合照樣開始（lost: true）：守著、臨時遮蔽、buff、持續型快駭、無人機的守著與停機這些聽 turn.start 計時的東西，和核心的狀態同一刻照數

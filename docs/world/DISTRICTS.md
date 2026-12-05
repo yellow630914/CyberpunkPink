@@ -122,7 +122,7 @@
 |---|---|
 | `tl_metro_red` | `crown_central`「冠冕中央」＠`b_crown_plaza` — `k42_upper`「番街上城」＠`b_kabuki42_upper` — `k42_mid`「番街中城」＠`b_kabuki42_mid_north` — `k42_lower`「番街下城」＠`b_kabuki42_lower` — `hive_atrium`「蜂巢天井」＠`b_hive_atrium` — `east_gate`「東門」＠（待街區：街區表沒有這一站） |
 | `tl_metro_sakura` | `crown_central`「冠冕中央」＠`b_crown_plaza` — `theatre`「櫻町劇場前」＠`b_sakuramachi_theater` — `senbon`「千本通」＠`b_sakuramachi_senbon` — `oldport_pier`「舊港碼頭」＠`b_oldport_pier`（入夜後沒有站務員） |
-| `tl_light_rail_loop` | `hive`「蜂巢」＠`b_hive_west` — `sakuramachi`「櫻町」＠（待街區：街區表沒有這一站） — `k42_mid`「番街中城」＠`b_kabuki42_mid_north` —（回到蜂巢） |
+| `tl_light_rail_loop` | `hive`「蜂巢」＠`b_hive_west` — `sakuramachi`「櫻町」＠`b_sakuramachi_denki`（電器街，輕軌高架的下面） — `k42_mid`「番街中城」＠`b_kabuki42_mid_north` —（回到蜂巢） |
 | `tl_bus_outer` | `east_gate`「東門」＠`b_rustbelt_east_gate` — `refinery`「精煉廠」＠（待街區：廠前鎮的設施欄沒寫巴士站） — `rose_station`「薔薇驛」＠（待街區） — `boneyard`「骨場」＠（待街區） — `glass_shore`「玻璃岸」＠（待街區）（原文寫「鏽帶各站（精煉廠、薔薇驛、骨場）」，鏽帶各站只列了這三個） |
 | `tl_ferry` | `oldport_pier`「舊港碼頭」＠`b_oldport_pier` — `crown_shore`「冠冕區濱海」＠`b_crown_shore` — `marina`「玻璃岸遊艇碼頭」＠`b_glass_shore_marina` |
 
@@ -160,7 +160,7 @@
 |---|---|---|---|---|
 | **城市圖** | 八個區與交通路線的總圖（[`art/city-map.svg`](../art/city-map.svg)） | — | 1 | — |
 | **街區** | 平常走路、逛店、遇到事的地方。主要的遊玩畫面 | 13 × 9 | 39 | 固定 |
-| **橋接區** | 區與區之間、街區與街區之間的連接段 | 大區之間 9 × 5；區內 7 × 3 | 12 ＋ 19 | 固定 |
+| **橋接區** | 區與區之間、街區與街區之間的連接段 | 大區之間 9 × 5（公路型的橋接區畫長：海岸公路 17 × 5）；區內 7 × 3 | 12 ＋ 19 | 固定 |
 | **要地** | 每區 2～3 處適合當任務舞台的地方：企業大樓、幫派的本部、軍事基地、封閉的塔。等於現實的地下城 | 每層 11 × 9，3～7 層 | 17 | 固定 |
 | **委託副本的現實面** | 一般委託的行動場景：辦公室、倉庫、診所、俱樂部、公寓。**不在地圖網上**，從街區裡的委託地點進入（[COMMISSIONS](../systems/COMMISSIONS.md)） | 9 × 9 ～ 13 × 9，每個副本 1～3 張 | 模板 30 張 | 固定的模板，換上不同的房客與保全 |
 | **任務區域** | 要地之外、沒有主的探索地圖：垃圾滑道、防空洞、走私洞、貓道迷宮。危險來自地方本身，給特殊任務當舞台，也能自己去探索（[SITES](SITES.md) 第 11 節）。這是第六種地圖 | 每層 11 × 9，1～4 層 | 10 | 固定（骨場深處每天生成，荒地邊緣幾張輪替） |

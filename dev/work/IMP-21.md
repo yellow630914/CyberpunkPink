@@ -45,7 +45,7 @@
 | 月台市的澡堂（4360） | ③ `map_bathhouse` / ①；④ `map_bathhouse` / ② |
 | 星旗「軍需庫」（4782） | ④ `map_depot` / ①；⑤ `map_depot` / ② |
 | 蜜腺「試驗田的圍牆」（4930） | ① `map_fence` / ①；② 強攻 `map_fence` / ①（墳場段仍 `map_container_yard`）；③ `map_fence` / ② |
-| 伊甸園「樂園 1F」（5116） | ③④ `map_paradise_1f` / 只有詞條帶來麻煩時才開打：①②；階段 ② 的衣帽間也在這張圖（沒有戰鬥就不用 `spot`） |
+| 伊甸園「樂園 1F」（5116） | ③④ `map_st_paradise` 的 `f1` / 只有詞條帶來麻煩時才開打：①②；階段 ② 的衣帽間也在這張圖（沒有戰鬥就不用 `spot`）（IMP-22 改；原 `map_paradise_1f`，DRAW-3 併入要地） |
 | 無宿眾「爐頂」（5369） | ⑤ `map_st_forge` 的 `f4` / ① |
 | 野良「吉祥物的肚子」（5493） | ③ `map_mascot_belly` / ①～④（遭遇用）；④ `map_mascot_belly` / ⑤⑥ |
 

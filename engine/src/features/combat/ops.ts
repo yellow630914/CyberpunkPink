@@ -3,8 +3,8 @@
 // 只用核心的基本動作（BattleRun）與公式（amount）；落在掛著的東西（ctx.overlay）上時，只有 strike、damage、對防火牆的 check 有作用，其餘跳過。
 // 每個 op 註冊時一起給格式檢查（problems）：欄位的型別、不認得的欄位、公式用 amountProblems；訊息開頭是欄位的名字。
 
-import type { AttackOpts, BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, DamageType, Kernel, RollPart } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, SIDE_NAME, STATUS_SELECTORS, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, isRecord, noteAttack, onField, otherSide, poolName, revealKey, statusMatches, statusRuleOf, unitTag, wielded } from '../../core'
+import type { AttackOpts, AttrId, BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, DamageType, Kernel, RollPart, StatusOpts, StatusTurnStart } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, isRecord, noteAttack, onField, otherSide, poolName, revealKey, statusIs, statusRuleOf, statusSelectorProblem, unitTag, wielded } from '../../core'
 import { hullPartOf } from './attack'
 import { tagsOf } from './items'
 import { ATTR, B, F, S, TYPE, UNTIL, adjacentPick, list, num, oneOf, orWord, pair, qty, schema, shape } from './schema'
@@ -201,40 +201,45 @@ function statusOp(ctx: Ctx, e: Eff): void {
   const { run, user } = ctx
   const unit = who(ctx)
   if (!unit || unit.out) return
+  // 豁免（M7-DD1：擲骰搬到核心的 applyStatus，控制類帶 resist_control、勸降帶 resist_lure 也在那裡）：
+  // 寫了 save 照它擲；寫 save: false 不擲；沒寫用狀態資料的預設豁免（資料沒寫就不擲）
   const sv = e.save
-  if (isRecord(sv)) {
-    const skill = typeof sv.skill === 'string' ? sv.skill : undefined
-    const label = skill ? run.k.stats.skillName(skill) : run.k.stats.attrName(sv.attr as keyof BattleUnit['attrs'])
-    const tags = Array.isArray(sv.tags) ? sv.tags.map(String) : []
-    // 控制類的狀態帶 resist_control、勸降（tags 寫 persuade）帶 resist_lure：沉溺的分段、調校給的「抵抗」加減才算得進來（M4-followups-2 第 6 項）
-    if (statusRuleOf(run.k.content, String(e.status))?.kind === 'control' && !tags.includes('resist_control')) tags.push('resist_control')
-    if (tags.includes('persuade') && !tags.includes(RESIST_TAGS.persuade!)) tags.push(RESIST_TAGS.persuade!)
-    const { ok } = run.save(unit, sv.attr as keyof BattleUnit['attrs'], skill, qty(ctx, sv.dc, 10), label, [], tags, unit.id !== user.id ? user : undefined)
-    if (ok) return
-  }
+  const save: StatusOpts['save'] = sv === false ? undefined : isRecord(sv)
+    ? { attr: sv.attr as AttrId, ...(typeof sv.skill === 'string' ? { skill: sv.skill } : {}), dc: qty(ctx, sv.dc, 10), ...(Array.isArray(sv.tags) ? { tags: sv.tags.map(String) } : {}) }
+    : 'default'
+  const ts = isRecord(e.turn_start) ? e.turn_start : undefined
+  const turnStart = ts ? Object.fromEntries(TURN_START_KEYS.filter(([key]) => ts[key] !== undefined).map(([key, to]) => [to, qty(ctx, ts[key], 0)])) : undefined
   run.applyStatus(unit, String(e.status), {
     by: user,
     ...(e.turns !== undefined ? { turns: Math.max(1, qty(ctx, e.turns, 1)) } : {}),
     ...(typeof e.until === 'string' ? { until: e.until as (typeof STATUS_UNTILS)[number] } : {}),
     ...(isRecord(e.data) ? { data: Object.fromEntries(Object.entries(e.data).map(([k, v]) => [k, Number(v)])) } : {}),
+    ...(e.stacks !== undefined ? { stacks: Math.max(1, qty(ctx, e.stacks, 1)) } : {}),
+    ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}),
+    ...(save ? { save } : {}),
   })
 }
+
+/** 效果 status 的 turn_start 的鍵 → 核心 StatusTurnStart 的鍵（M7-DD1）。 */
+const TURN_START_KEYS: ReadonlyArray<[string, keyof StatusTurnStart]> = [['ap', 'ap'], ['hp', 'hp'], ['hp_dice', 'hpDice'], ['load', 'load']]
 
 function unstatusOp(ctx: Ctx, e: Eff): void {
   const { run } = ctx
   const unit = who(ctx)
   if (!unit) return
+  // stacks（M7-DD1）：每一個對到的狀態拿掉幾層；沒寫整個拿掉
+  const layers = e.stacks !== undefined ? Math.max(1, qty(ctx, e.stacks, 1)) : undefined
   if (typeof e.status === 'string') {
-    run.removeStatus(unit, e.status)
+    run.removeStatus(unit, e.status, false, layers)
     return
   }
   const kinds = Array.isArray(e.kinds) ? e.kinds.map(String) : []
   let left = Math.max(0, qty(ctx, e.count, 1))
   for (const s of [...unit.statuses]) {
     if (left <= 0) break
-    // kinds 是核心的選擇子（五種 kind 與推導的 dot：解除任何持續傷害；M7-DD5）
+    // kinds 是核心的選擇子（五種 kind、推導的 dot：解除任何持續傷害；M7-DD5。tag:<字>：狀態的 tags；M7-DD1）
     const rule = statusRuleOf(run.k.content, s.id)
-    if (rule && kinds.some((k) => statusMatches(rule, k)) && run.removeStatus(unit, s.id)) left -= 1
+    if (rule && kinds.some((k) => statusIs(rule, s, k)) && run.removeStatus(unit, s.id, false, layers)) left -= 1
   }
 }
 
@@ -624,8 +629,11 @@ export function registerOps(k: Kernel): void {
     if (u) ctx.run.vent(u, qty(ctx, e.amount, 0), ctx.user, healTags(ctx))
   }, schema({ amount: F }, ['amount']))
   op('afterglow', afterglowOp, schema({ amount: F, layers: F }, [], [['amount', 'layers']]))
-  op('status', statusOp, schema({ status: S, turns: F, until: UNTIL, data: (v) => (isRecord(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x)) ? null : '要是「名字 → 數字」的物件'), save: SAVE }, ['status']))
-  op('unstatus', unstatusOp, schema({ status: S, kinds: list(oneOf(STATUS_SELECTORS)), count: F }, [], [['status', 'kinds']]))
+  op('status', statusOp, schema({
+    status: S, turns: F, until: UNTIL, data: (v) => (isRecord(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x)) ? null : '要是「名字 → 數字」的物件'),
+    save: (v) => (v === false ? null : SAVE(v)), stacks: F, turn_start: shape({ ap: F, hp: F, hp_dice: F, load: F }),
+  }, ['status']))
+  op('unstatus', unstatusOp, schema({ status: S, kinds: list(statusSelectorProblem), count: F, stacks: F }, [], [['status', 'kinds']]))
   op('cleanse', ({ run, unit }, e) => {
     if (!unit || run.isStandIn(unit)) return
     if (typeof e.by === 'string') run.cleanse(unit, e.by)

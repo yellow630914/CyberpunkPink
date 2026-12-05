@@ -60,4 +60,5 @@
 - AZ4：(b) 只留一張：任務 ⑤ 指熔爐要地 f4；灌注管與發熱格寫進要地說明，f4 補 `battle` 區塊。由下一張畫圖單合併，合併前兩張都留。
 
 - AZ4 已套用（DOC-BA）：爐頂的灌注管、發熱格、王座、灌注手併進 LAYOUTS 11.4 的熔爐 f4，第 16.6 節改成一行，專用圖 `map_furnace_top` 取消；逐筆見 [DOC-BA](DOC-BA.md)。
+- AZ3 已套用（DRAW-3；QUESTS 與 IMP-21 的 spot 對照由 IMP-22 改指）：樂園 1F 併進 LAYOUTS 第 25.1 節 `map_st_paradise` 的 `f1`，`map_paradise_1f` 不再有。
 - AX6 已套用（IMP-21）：QUESTS 7 處的 `map` 已換成正式地圖、「暫用」「舞台說明」字樣已拿掉；逐筆見 [IMP-21](IMP-21.md)。`spot` 欄還沒寫（引擎未讀），對照表在 IMP-21 第 3 節。

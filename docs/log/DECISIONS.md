@@ -1427,3 +1427,5 @@
 - 2026-12-05（總指揮）：UI-SND 完成（介面音 6 槽接到按鈕，集中監聽＋`data-sfx`）；UISND-1 灰按鈕統一改 `aria-disabled`、UISND-2 主按鈕補 `data-sfx="confirm"`，併進 UI 小修；UISND-3 遇到再標。
 - 2026-12-05：DRAW-3 完成（文件代理；AU2 第三批）：櫻町、冠冕區的街區 9、區內橋接區 4、大區橋接區 2、要地 24 層（本社、分館、緋櫻塔、夜鶯、樂園），共 39 張、3,661 格，寫進 `docs/content/LAYOUTS.md` 第 17～26 節；樂園 1F 併進要地（AZ3，16.5 改併入）；試讀 0 unresolved、`special_map` 0 錯；單元測試 8 個寫死數字待資料代理；問題 BD1～BD8 見 `dev/work/DRAW-3.md`。
 - 2026-12-05（總指揮）：DRAW-3 櫻町與冠冕版面完成（39 張、3,661 格；樂園 1F 併入伊甸園要地）；BD1～BD8 照建議；派 IMP-22、DRAW-4。
+- 2026-12-05：IMP-22 完成（cpp-data；DRAW-3 後續，BD1、BD2、BD3、BD4、BD6、BD8）：`tools/import` 測試的寫死數字改成從 LAYOUTS 標題數（8 個測試修好，234 個全過）；SITES 劇場通補本社的門、中央廣場兩個地鐵站、電器街輕軌「櫻町」、濱海渡輪「冠冕區濱海」、5 處要地「進入」括號寫回落層、服務層補維修井入口、11.1 補神社坡防空洞與維修井（grade 2；kind 名字先定）；DISTRICTS 輕軌「櫻町」標 `b_sakuramachi_denki`、1.3 補「公路型畫長」；QUESTS 5116 改指 `map_st_paradise` 的 `f1`；問題 BE1～BE5，見 dev/work/IMP-22.md。
+- 2026-12-05（總指揮）：IMP-22 完成（測試改從 LAYOUTS 數、BD1～BD4 寫回、防空洞與維修井資料、伊甸園任務換指要地 f1）；BE1～BE5 照建議。

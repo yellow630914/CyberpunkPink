@@ -353,7 +353,8 @@ describe('2446 核心的狀態選擇子', () => {
     expect(statusMatches(r('frozen'), 'control')).toBe(true)
     expect(statusMatches(r('frozen'), 'debuff')).toBe(false)
     expect(statusSelectorProblem('dot')).toBeNull()
-    expect(statusSelectorProblem('poison')).toBe('「poison」不是狀態的種類（可以寫：control、debuff、buff、wound、mark、dot）')
+    // M7-DD1 之後另外收 tag:<字>（狀態的 tags），原因句多一段
+    expect(statusSelectorProblem('poison')).toBe('「poison」不是狀態的種類（可以寫：control、debuff、buff、wound、mark、dot，或 tag:<狀態的 tags 裡的字>）')
     const f = a.foe(1)
     for (const s of ['bleeding', 'dazed', 'marked', 'tst_static']) run.applyStatus(f, s)
     expect(unitStatusesOf(a.k.content, f, 'dot').map((s) => s.id)).toEqual(['bleeding', 'tst_static'])

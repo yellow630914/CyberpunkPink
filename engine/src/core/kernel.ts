@@ -14,7 +14,7 @@ import { registerCoreActivities } from './action/coreActivities'
 import { registerCoreBattleActions } from './battle/actions'
 import { unitTracks } from './battle/field'
 import { BattleRegistry } from './battle/registry'
-import { MOD_KINDS, PUMP_JAM, registerBattleKinds, registerWeaponClassKind } from './battle/rules'
+import { MOD_KINDS, PUMP_JAM, battleStatusContentProblems, registerBattleKinds, registerWeaponClassKind } from './battle/rules'
 import { registerProductKinds } from './content/product'
 import { registerAudioKinds } from './content/audio'
 import { ContentError } from './content/registry'
@@ -148,7 +148,7 @@ export function installFeature(k: Kernel, f: Feature): void {
 /**
  * 內容載入之後呼叫：跑每個功能的第二段，再做核心自己的整體檢查。可以重複呼叫，每個功能只跑一次。
  * 核心的檢查排在所有功能的第二段之後：設計圖、零件、怪癖的 effects 是被動效果，條件種類要等功能都裝上才知道（dev/adr/0019 第二節）；
- * 背包種類（bag）的 id 不能重複（功能的種類也都登記完了；M7-engine-D）；
+ * 背包種類（bag）的 id 不能重複（功能的種類也都登記完了；M7-engine-D）；戰鬥狀態的 on_end 效果、on_max 與 opposite 指的狀態（M7-DD1；效果要等功能註冊完）；
  * 不合格的丟 ContentError，每一條以「<種類>/<id>：」開頭。
  *
  * 收集模式（`{ collect: true }`；世界包的逐筆剔除用，dev/adr/0024 D10）：不丟出，回傳問題的清單（stage 是 ready；kind、id 照 parseProblem 從訊息讀）。
@@ -163,7 +163,7 @@ export function readyFeatures(k: Kernel, opts: { collect?: boolean } = {}): Cont
       f.ready!(k)
       k.probe.emit('core/kernel', 'feature.ready', { id: f.id })
     }
-    const problems = [...passiveContentProblems(k), ...k.content.bagProblems()]
+    const problems = [...passiveContentProblems(k), ...battleStatusContentProblems(k), ...k.content.bagProblems()]
     if (problems.length > 0) throw new ContentError(problems)
     return
   }
@@ -182,7 +182,7 @@ export function readyFeatures(k: Kernel, opts: { collect?: boolean } = {}): Cont
     k.probe.emit('core/kernel', 'feature.ready', { id: f.id })
   }
   try {
-    out.push(...[...passiveContentProblems(k), ...k.content.bagProblems()].map((m) => problemOf('ready', m)))
+    out.push(...[...passiveContentProblems(k), ...battleStatusContentProblems(k), ...k.content.bagProblems()].map((m) => problemOf('ready', m)))
   } catch (e) {
     caught('core', e)
   }

@@ -371,21 +371,29 @@ class TransitTest(unittest.TestCase):
         self.assertEqual((red['kind'], red['minutes_per_stop']), ('metro', 5))
         self.assertEqual(red['stops'][0]['name'], '冠冕中央')
         self.assertEqual(len(r['skipped']), 2)
-        # AY8（IMP-20）：站照名字到 LAYOUTS 找設施 F；街區還沒畫的站 block、at 是 None，所以每一條線都還進不了包
+        # AY8（IMP-20）：站照名字到 LAYOUTS 找設施 F；街區還沒畫的站 block、at 是 None，那條線進不了包（有缺站的線帶 _state，站都找到的線沒有）
         layouts = maps.convert_layouts()
         fac = {(b, f['id']): f['name'] for b, fs in layouts['facilities'].items() for f in fs}
-        filled = 0
         for x in r['lines']:
-            self.assertIn('stops[].block、at', x['_state'])
+            missing = [s['name'] for s in x['stops'] if s['at'] is None]
+            self.assertEqual('stops[].block、at' in x['_state'], bool(missing), x['name'])   # 缺站才帶這個 _state
+            if missing:
+                self.assertEqual(sorted(x['_state']), ['stops[].block、at'])
+                self.assertTrue(all(m in x['_state']['stops[].block、at'] for m in missing))
+            else:
+                self.assertEqual(x['_state'], {}, x['name'])
             self.assertTrue(set(x['pay']) <= {'cred', 'cash'})
             for s in x['stops']:
                 self.assertEqual(s['block'] is None, s['at'] is None)
                 if s['at']:
-                    filled += 1
                     self.assertEqual(fac[(s['block'], s['at'])], f'{x["name"]}「{s["name"]}」')
-        self.assertEqual(filled, 8)   # 地鐵紅線 4、地鐵櫻線 1、輕軌環線 2、渡輪 1
-        self.assertEqual({s['name']: (s['block'], s['at']) for s in red['stops'] if s['at']},
+        # DRAW-3 之後：地鐵櫻線、輕軌環線整條進包；紅線缺「東門」、渡輪缺「玻璃岸遊艇碼頭」、巴士缺鏽帶與玻璃岸（BD2）
+        self.assertEqual({x['name'] for x in r['lines'] if not x['_state']}, {'地鐵櫻線', '輕軌環線'})
+        self.assertEqual({s['name'] for x in r['lines'] for s in x['stops'] if s['at'] is None},
+                         {'東門', '精煉廠', '薔薇驛', '骨場', '玻璃岸', '玻璃岸遊艇碼頭'})
+        self.assertEqual({s['name']: (s['block'], s['at']) for s in red['stops'] if s['at'] and s['block'] != 'b_crown_plaza'},
                          {'番街上城': ('b_kabuki42_upper', 'F9'), '番街中城': ('b_kabuki42_mid_north', 'F9'), '番街下城': ('b_kabuki42_lower', 'F8'), '蜂巢天井': ('b_hive_atrium', 'F9')})
+        self.assertEqual(red['stops'][0]['block'], 'b_crown_plaza')
 
     def test_complete_line_when_every_stop_has_a_marker(self):
         # 每一站都找得到設施 F 的線不再有 _state（街區都畫好之後的樣子）：用假的標記表驗
