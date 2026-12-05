@@ -144,13 +144,38 @@ export interface TypeEntry extends ContentEntry {
   stream_goals?: string[]
 }
 
-export interface ModifierEffect {
-  lock_face?: { stage: number; face: GenFace }
+/** 詞條效果作用的階段（M7-engine-followups-5 GP10）：第幾階段、decisive（最後一個）、pick（生成時挑一個有那一面的階段） */
+export type ModStage = number | 'decisive' | 'pick'
+/** 那一段副本自己擲的檢定改 DC：基本功對得上（沒寫是全部）、面對得上（沒寫是全部）的，DC + tier × 3 − bonus */
+export interface ModCheck { skills?: string[]; face?: GenFace; tier?: number; bonus?: number }
+/** 那一段的戰鬥裡我方的命中加減；寫了距離的只在範圍內算 */
+export interface ModAttack { bonus: number; range_min?: number; range_max?: number }
+/** 作用在一個階段（或每個階段）的那幾件事（ModifierEffect 與 also 共用） */
+export interface ModParts {
   attached?: Array<{ enemy: string; count?: number }>
   foes_plus?: number
+  /** 沒寫 stage：整件開始時的警戒加減（照舊）；寫了：那一段開始時 */
   alert_start?: number
-  stage?: number
+  foes_minus?: number
+  foes_add?: Rank[]
+  extra_encounter?: { ranks: Rank[]; faction?: string }
+  reinforce?: { faction?: string; count?: number }
+  alert_rise?: number
+  trace_start?: number
+  trace_rise?: number
+  checks?: ModCheck[]
+  attack?: ModAttack
 }
+export interface ModifierEffect extends ModParts {
+  lock_face?: { stage: number | 'pick'; face: GenFace }
+  stage?: ModStage
+  /** 同一個詞條作用在別的階段的那幾件事（stage 一定要寫；不能再有 lock_face、also） */
+  also?: Array<ModParts & { stage: ModStage }>
+}
+/** 詞條的鍵（ModParts）：哪幾個在生成時就加進遭遇（不進 mod_fx） */
+const MOD_PART_KEYS = ['attached', 'foes_plus', 'alert_start', 'foes_minus', 'foes_add', 'extra_encounter', 'reinforce', 'alert_rise', 'trace_start', 'trace_rise', 'checks', 'attack'] as const
+const MOD_GEN_KEYS = ['attached', 'foes_plus', 'foes_add'] as const
+const MOD_TOP_KEYS = [...MOD_PART_KEYS, 'lock_face', 'stage', 'also'] as const
 /** 詞條的種類（COMMISSION_TEMPLATES「詞條」共通規則）：麻煩、機會、兩面 */
 export const MODIFIER_KINDS = ['trouble', 'chance', 'both'] as const
 /** 詞條作用在哪裡：全程、某一面、指定的階段（給簡報與 AI 看；引擎照 effect 做） */
@@ -287,25 +312,78 @@ export function typeProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
+const isModStage = (v: unknown): v is ModStage => (isSafeInt(v) && v >= 1) || v === 'decisive' || v === 'pick'
+const intIn = (v: unknown, lo: number, hi: number): boolean => isSafeInt(v) && v >= lo && v <= hi
+const isModRanks = (v: unknown, max = 4): v is Rank[] => Array.isArray(v) && v.length >= 1 && v.length <= max && v.every(isRank)
+
+/** 詞條一個階段的那幾件事（ModParts）的格式（M7-engine-followups-5 GP10）。 */
+function modPartProblems(ef: Record<string, unknown>, at: string): string[] {
+  const p: string[] = []
+  if (ef.attached !== undefined) {
+    if (!Array.isArray(ef.attached) || ef.attached.length === 0 || !ef.attached.every((a) => isRecord(a) && isText(a.enemy) && (a.count === undefined || intIn(a.count, 1, 4)))) {
+      p.push(`${at}.attached 要是 [{ enemy, count? }]（至少一台；count 是 1～4，同 enemies 的 attached）`)
+    }
+  }
+  if (ef.foes_plus !== undefined && !intIn(ef.foes_plus, 1, 4)) p.push(`${at}.foes_plus 要是 1～4 的整數`)
+  if (ef.foes_minus !== undefined && !intIn(ef.foes_minus, 1, 4)) p.push(`${at}.foes_minus 要是 1～4 的整數（遭遇少幾個，至少留一個）`)
+  if (ef.foes_add !== undefined && !isModRanks(ef.foes_add)) p.push(`${at}.foes_add 要是位階的陣列（${UNIT_RANKS.join('、')}；1～4 個）`)
+  if (ef.extra_encounter !== undefined) {
+    const x = ef.extra_encounter
+    if (!isRecord(x) || !isModRanks(x.ranks) || (x.faction !== undefined && !isText(x.faction)) || Object.keys(x).some((key) => key !== 'ranks' && key !== 'faction')) {
+      p.push(`${at}.extra_encounter 要是 { ranks: 位階的陣列（1～4 個）, faction?: 勢力 }（多一場遭遇，放在第二個保全崗）`)
+    }
+  }
+  if (ef.reinforce !== undefined) {
+    const r = ef.reinforce
+    if (!isRecord(r) || Object.keys(r).length === 0 || (r.faction !== undefined && !isText(r.faction)) || (r.count !== undefined && !intIn(r.count, 0, 4)) || Object.keys(r).some((key) => key !== 'faction' && key !== 'count')) {
+      p.push(`${at}.reinforce 要是 { faction?: 勢力, count?: 0～4 }（至少寫一個；count 0 是那一段沒有增援）`)
+    }
+  }
+  if (ef.alert_start !== undefined && !intIn(ef.alert_start, -100, 100)) p.push(`${at}.alert_start 要是 −100～100 的整數`)
+  if (ef.alert_rise !== undefined && !intIn(ef.alert_rise, -20, 20)) p.push(`${at}.alert_rise 要是 −20～20 的整數（警戒每次上漲加減）`)
+  if (ef.trace_start !== undefined && !intIn(ef.trace_start, -100, 100)) p.push(`${at}.trace_start 要是 −100～100 的整數`)
+  if (ef.trace_rise !== undefined && !intIn(ef.trace_rise, -10, 10)) p.push(`${at}.trace_rise 要是 −10～10 的整數（追蹤度每次上升加減）`)
+  if (ef.checks !== undefined) {
+    const ok = Array.isArray(ef.checks) && ef.checks.length > 0 && ef.checks.every((c) => isRecord(c)
+      && Object.keys(c).every((key) => ['skills', 'face', 'tier', 'bonus'].includes(key))
+      && (c.tier !== undefined || c.bonus !== undefined)
+      && (c.skills === undefined || (isIdList(c.skills) && c.skills.length > 0)) && (c.face === undefined || isFace(c.face))
+      && (c.tier === undefined || intIn(c.tier, -2, 2)) && (c.bonus === undefined || intIn(c.bonus, -5, 5)))
+    if (!ok) p.push(`${at}.checks 要是 [{ skills?: 基本功的陣列, face?: 面, tier?: −2～2, bonus?: −5～5 }]（tier 與 bonus 至少寫一個）`)
+  }
+  if (ef.attack !== undefined) {
+    const a = ef.attack
+    const ok = isRecord(a) && intIn(a.bonus, -5, 5) && Object.keys(a).every((key) => ['bonus', 'range_min', 'range_max'].includes(key))
+      && (a.range_min === undefined || intIn(a.range_min, 1, 99)) && (a.range_max === undefined || intIn(a.range_max, 1, 99))
+      && !(isSafeInt(a.range_min) && isSafeInt(a.range_max) && a.range_min > a.range_max)
+    if (!ok) p.push(`${at}.attack 要是 { bonus: −5～5, range_min?: 格數, range_max?: 格數 }`)
+  }
+  return p
+}
+
 export function modifierProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.name)) p.push('name 要是文字')
   if (!isText(e.text)) p.push('text 要是文字（給玩家看的說明）')
   if (!isRecord(e.effect)) return [...p, 'effect 要是物件（沒有機制效果就寫空物件）']
   const ef = e.effect
-  for (const key of Object.keys(ef)) if (!['lock_face', 'attached', 'foes_plus', 'alert_start', 'stage'].includes(key)) p.push(`effect.${key} 不是可以用的鍵（lock_face、attached、foes_plus、alert_start、stage）`)
+  for (const key of Object.keys(ef)) if (!(MOD_TOP_KEYS as readonly string[]).includes(key)) p.push(`effect.${key} 不是可以用的鍵（${MOD_TOP_KEYS.join('、')}）`)
   if (ef.lock_face !== undefined) {
     const l = ef.lock_face
-    if (!isRecord(l) || !(isSafeInt(l.stage) && l.stage >= 1) || !isFace(l.face)) p.push('effect.lock_face 要是 { stage: 第幾階段, face: 面 }')
+    if (!isRecord(l) || !((isSafeInt(l.stage) && l.stage >= 1) || l.stage === 'pick') || !isFace(l.face)) p.push('effect.lock_face 要是 { stage: 第幾階段或 pick, face: 面 }（那個階段只剩這一面）')
   }
-  if (ef.attached !== undefined) {
-    if (!Array.isArray(ef.attached) || ef.attached.length === 0 || !ef.attached.every((a) => isRecord(a) && isText(a.enemy) && (a.count === undefined || (isSafeInt(a.count) && a.count >= 1 && a.count <= 4)))) {
-      p.push('effect.attached 要是 [{ enemy, count? }]（至少一台；count 是 1～4，同 enemies 的 attached）')
-    }
+  if (ef.stage !== undefined && !isModStage(ef.stage)) p.push('effect.stage 要是第幾階段（1 起算）、decisive（決定性的階段）或 pick（生成時挑一個）')
+  p.push(...modPartProblems(ef, 'effect'))
+  if (ef.also !== undefined) {
+    if (!Array.isArray(ef.also) || ef.also.length === 0) p.push('effect.also 要是 [{ stage, …鍵 }]（至少一筆）')
+    else ef.also.forEach((a: unknown, i: number) => {
+      const at = `effect.also[${i}]`
+      if (!isRecord(a)) return void p.push(`${at} 要是 { stage, …鍵 }`)
+      for (const key of Object.keys(a)) if (key !== 'stage' && !(MOD_PART_KEYS as readonly string[]).includes(key)) p.push(`${at}.${key} 不是可以用的鍵（stage、${MOD_PART_KEYS.join('、')}；lock_face、also 不能寫在這裡）`)
+      if (!isModStage(a.stage)) p.push(`${at}.stage 要寫：第幾階段、decisive 或 pick`)
+      p.push(...modPartProblems(a, at))
+    })
   }
-  if (ef.foes_plus !== undefined && !(isSafeInt(ef.foes_plus) && ef.foes_plus >= 1 && ef.foes_plus <= 4)) p.push('effect.foes_plus 要是 1～4 的整數')
-  if (ef.alert_start !== undefined && !(isSafeInt(ef.alert_start) && ef.alert_start >= 0 && ef.alert_start <= 100)) p.push('effect.alert_start 要是 0～100 的整數')
-  if (ef.stage !== undefined && !(isSafeInt(ef.stage) && ef.stage >= 1)) p.push('effect.stage 要是第幾階段（1 起算）')
   if (e.kind !== undefined && !(MODIFIER_KINDS as readonly unknown[]).includes(e.kind)) p.push(`kind 只能是 ${MODIFIER_KINDS.join('、')}（麻煩、機會、兩面）`)
   if (e.on !== undefined && !(MODIFIER_ON as readonly unknown[]).includes(e.on)) p.push(`on 只能是 ${MODIFIER_ON.join('、')}（全程、某一面、指定的階段）`)
   if (e.face !== undefined && !isFace(e.face)) p.push(`face 只能是 ${GEN_FACES.join('、')}`)

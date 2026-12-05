@@ -516,9 +516,12 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
 
 /** 判定與算回報的場景層的人（M7-context-core）：對象放第一個，再來是做的人（不是主角時）。 */
 function actionWho(state: GameState, pending: ActionPending): string[] {
+  // 預覽的範例輸入可能缺欄位：缺的略過
   const out: string[] = []
-  if (pending.input.target && state.actors[pending.input.target]) out.push(pending.input.target)
-  if (pending.actor !== state.pc && !out.includes(pending.actor)) out.push(pending.actor)
+  const target = pending?.input?.target
+  if (typeof target === 'string' && state?.actors?.[target]) out.push(target)
+  const actor = pending?.actor
+  if (typeof actor === 'string' && actor !== '' && actor !== state?.pc && !out.includes(actor)) out.push(actor)
   return out
 }
 
@@ -526,7 +529,8 @@ function actionWho(state: GameState, pending: ActionPending): string[] {
 export function narrateWho(input: Pick<NarrateInput, 'report'>): string[] {
   const out: string[] = []
   const add = (id: unknown): void => { if (typeof id === 'string' && id !== '' && !out.includes(id)) out.push(id) }
-  const r = input.report
+  const r = input?.report
+  if (!isRecord(r)) return out
   if (isRecord(r.target)) add(r.target.id)
   if (Array.isArray(r.people)) for (const p of r.people) if (isRecord(p)) add(p.id)
   return out

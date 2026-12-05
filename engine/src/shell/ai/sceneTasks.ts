@@ -135,6 +135,13 @@ function gateFallback(input: GateInput): GateOutput {
   return { enter: true, nature: f.nature, ...(f.goal ? { goal: f.goal } : {}), reason: '照行動明寫的場景設定進入。', ...(f.circles ? { circles: f.circles.map((c) => [...c]) } : {}) }
 }
 
+/** 場景層的人（M7-context-core 第 8 項）：照順序取 id、同一個只取一次；預覽的範例輸入可能缺欄位，缺的略過。 */
+function idsOf(list: ReadonlyArray<{ id?: unknown } | undefined> | undefined): string[] {
+  const out: string[] = []
+  for (const x of Array.isArray(list) ? list : []) if (x && typeof x.id === 'string' && x.id !== '' && !out.includes(x.id)) out.push(x.id)
+  return out
+}
+
 function gateTask(): TaskDef<GateInput, GateOutput> {
   return {
     id: 'scene_gate', owner: 'shell', name: '進不進場景', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
@@ -161,7 +168,7 @@ function gateTask(): TaskDef<GateInput, GateOutput> {
         ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(shown)],
       ],
       // 場景層的人（M7-context-core 第 8 項）：場景的對方，照場景的順序
-      who: input.cast.map((c) => c.id),
+      who: idsOf(input.cast),
     } },
     check: (raw, input) => gateCheck(raw, input),
     fallback: gateFallback,
@@ -310,7 +317,7 @@ function turnTask(): TaskDef<TurnInput, TurnOutput> {
         ...(input.earlier.length > 0 ? [['earlier', input.earlier.join('\n')] as [string, string]] : []), ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)],
       ],
       // 場景層的人（M7-context-core 第 8 項）：這個人在最前面，再來是場景裡的其他人（照場景的順序）
-      who: [input.actor.id, ...input.scene.people.map((p) => p.id).filter((id) => id !== input.actor.id)],
+      who: idsOf([input.actor, ...(input.scene?.people ?? [])]),
     }),
     check: (raw) => turnCheck(raw),
     // 退路：空的行動（功能照規則走）、一句話用功能那一步的中性描述（外殼套用時放進去的就是功能自己的那一句）
@@ -381,7 +388,7 @@ function talkTask(): TaskDef<TalkInput, TalkOutput | null> {
     build: (input) => ({
       sections: [['talk', `${input.talk.speaker.name}說：${input.talk.text || '（沒有寫內容）'}`], ['scene', json(input.scene)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)]],
       // 場景層的人（M7-context-core 第 8 項）：說話的雙方
-      who: [input.talk.speaker.id, ...(input.talk.target && input.talk.target.id !== input.talk.speaker.id ? [input.talk.target.id] : [])],
+      who: idsOf([input.talk?.speaker, input.talk?.target]),
     }),
     check: (raw) => talkCheck(raw),
     // 退路：不給（功能照現有的檢定：成功契合 +5、目的 +10、要求答應；失敗契合 0）

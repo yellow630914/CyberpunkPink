@@ -11,7 +11,7 @@
 **共用的約定**（框架沒寫、這裡補的，標 ※）：
 
 - **登場角色**：`$a`、`$b` 從贏的那一方最後還站著的人形敵人裡挑（機娘、人偶算人形）。非人形的機器（無人機、砲塔、警犬、獵犬）贏了，由它所屬的勢力派人來收，事件照樣走，登場角色改成「來收人的人」，各筆寫明是誰。※審訊、處置這類由機關派來的人（審訊官、法務、醫師）可以不是戰場上的人，所以 `yuri` 版可以由機關派來的女性擔任 `$a`。
-- **金額**：寫成「II／III／IV」三個數，照這場戰鬥的等級取；I 級取 II 的三分之一，V 級取 IV 的 3.2 倍。※
+- **金額**：寫成一個固定的整數，不照戰鬥等級變（總指揮 2026-12-05 審定，AUDIT-events E4：不補引擎；原本寫 II／III／IV 三個數的，一律取中間那一級 III 的數）。※
 - **在委託副本裡**：`fails_commission` 為真時，事件照樣演完，之後照 [COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 8.4 節回退到進副本之前；帶得走的只有紀錄、性經歷記錄與記憶，其餘效果作廢。在副本外（街頭的追兵、要地、自己竄網）戰敗時，效果全部生效。
 - **這裡用到的四個效果**收在 [EVENTS](../systems/EVENTS.md) 2.4 節。下面的寫法照舊，匯入時換成正式的效果名（`tuning`、`hostility_floor`、`record_leak`、`condition habit`）：
   - `flag tuning:<調校>:<對象>`：強制裝上一個調校（拆要手術，義體學 DC 19 或付錢給原廠卸載）。
@@ -54,7 +54,7 @@
 
 - 「收下禮物，走人。」`malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move 櫻町大街`。
 - 「簽刑事契約抵罪。」`order contract_signed_hizakura`（管理級，持約人：警備局，四週）、`flag bound_hizakura`、`hostility hizakura −10`。
-- 「付罰金。」`cred −[400／1,300／4,000]`、`hostility hizakura +2`；帳戶不夠時這一項變成簽契約。
+- 「付罰金。」`cred −1,300`、`hostility hizakura +2`；帳戶不夠時這一項變成簽契約。
 - 「劫囚。」需要 `rescue_window`。隱匿 DC 13（由來救你的人擲）｜成功：`owed $caller small`、`hostility hizakura +5`、`move` 回到副本或街上；失敗：`owed $caller medium`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。
 
 ##### masc
@@ -100,7 +100,7 @@
 
 - 「收下禮物。」`malware 竊聽花`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move 冠冕區`。
 - 「簽測試員的契約。」`order contract_signed_kunlun`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
-- 「付罰金。」`cred −[400／1,300／4,000]`、`hostility kunlun +2`。
+- 「付罰金。」`cred −1,300`、`hostility kunlun +2`。
 - 「劫囚。」需要名冊上有人或人情。介面 DC 16（由外面的潛網者擲，關掉問心室的門禁）｜成功：`owed $caller small`、`hostility kunlun +5`；失敗：`owed $caller medium`、`hostility kunlun +8`、`trace +20`（在副本裡）。
 
 ##### masc
@@ -144,7 +144,7 @@
 **第二段：上架或出貨**。檢查結束時，展示間的燈已經關了，技師拿著一張單子下來，說織女的法務明天才上班，你可以選今晚怎麼過。
 
 - 「收下織女的『保固晶片』。」`malware 竊聽花`、`time 10`、`move 櫻町電器街`。
-- 「付損害賠償。」`cred −[300／1,000／3,200]`、`hostility orihime +2`。
+- 「付損害賠償。」`cred −1,000`、`hostility orihime +2`。
 - 「被轉交給崑崙。」付不出錢、也不收晶片時：`chain df_arrest_kunlun`（從崑崙的第一段開始）。
 - 「劫囚。」需要名冊上有人或人情。機械 DC 13（外面的人關掉輸送帶的電源）｜成功：`owed $caller small`、`hostility orihime +3`；失敗：`owed $caller medium`，人出來了，身上的展示服脫不掉，`condition 記號`（條碼環：被織女的掃描器認出，一天）。
 
@@ -181,11 +181,11 @@
 
 **第一段：筆錄**。他說罰金照區的費率算，算出來的數字讓你自己看；你也可以打一通電話。
 
-- 「付罰金。」`cred −[300／1,000／3,200]`、`hostility police −3`、`time 4`；不進第二段。
+- 「付罰金。」`cred −1,000`、`hostility police −3`、`time 4`；不進第二段。
 - 「跟督察談，把案子改小。」交涉 DC 13｜大成功：改成口頭警告，`hostility police −5`，不進第二段；成功：罰金減半，付了就走；失敗：照原價，付不出就進第二段；大失敗：他加一條妨礙公務，`hostility police +3`。
 - 「讓督察換一種方式收。」誘惑 DC 13｜成功：他把證物袋推回給你，說今晚的筆錄可以寫得很短；失敗：他收了你的好意，但罰單照開一半。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
-- 「打電話叫人來保。」需要名冊上有人或人情：`owed $caller small`、`cred −[150／500／1,600]`、`time 4`。
+- 「打電話叫人來保。」需要名冊上有人或人情：`owed $caller small`、`cred −500`、`time 4`。
 
 **第二段：拘留夜**。付不出錢的人留兩天。半夜，值夜班的巡警打開你那一間的鐵門，說他可以替你把拘留的時數改短，條件你自己猜。
 
@@ -199,7 +199,7 @@
 
 **開場**：你在拘留所的鐵椅上醒來，雙手被銬在桌腳上，督察把你的橋 ID 唸了兩遍，說你打倒三個巡警，罰金要加倍。值夜班的巡警站在門口，一直看著你被撕破的上衣。
 
-**第一段**：罰金加倍（`cred −[600／2,000／6,400]`），其他同 default 第一段；「換一種方式收」改成 circles [[$pc, $a, $b]]。
+**第一段**：罰金加倍（`cred −2,000`），其他同 default 第一段；「換一種方式收」改成 circles [[$pc, $a, $b]]。
 
 **第二段**：半夜，巡警帶著督察一起下來。選項同 default 第二段；兩個場景改成 circles [[$pc, $a, $b]]。
 
@@ -227,7 +227,7 @@
 
 **第一段：私了**。他們把你的現金晶片擺在儀表板上，數給你看。
 
-- 「讓他們把晶片拿走。」無檢定：`cash −[200／650／2,000]`、`move` 最近的橋接區；結束。
+- 「讓他們把晶片拿走。」無檢定：`cash −650`、`move` 最近的橋接區；結束。
 - 「殺價。」交涉 DC 13｜成功：拿走一半；失敗：全拿，還多收一枚當「油錢」。
 - 「說你身上沒錢，用身體付。」誘惑 DC 10｜大成功：他們收了，還把晶片退回一半，`fame 這一區 +2`；成功：照收；失敗：他們說一個人不夠，要兩個人都滿意；大失敗：他們不收了，改成載你回分局，進第二段。
   - `adult_scene`：when success、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
@@ -236,7 +236,7 @@
 
 **第二段：載回分局**。巡邏車開上高架，駕駛說路還很長，副駕駛把後座的隔板拉開。
 
-- 「付雙倍的錢。」`cash −[400／1,300／4,000]`、`move` 橋接區。
+- 「付雙倍的錢。」`cash −1,300`、`move` 橋接區。
 - 「讓他們在高架下的停車場先處理。」無檢定：`time 2`、`move` 橋接區。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]（標 `pc_unwilling`）
 - 「讓他們真的載你去分局。」`chain df_police_cell`（從第一段開始，那一筆不能再轉交）。
@@ -290,7 +290,7 @@
 
 - 「接受夜鶯的『韌體更新』。」`malware 竊聽花`、`time 8`、`move 冠冕區`。
 - 「簽夜鶯的值班契約。」`order contract_signed_nightingale`（管理級，四週；指令以「替機房值夜班、當蕾絲的測試對象」為主）、`flag bound_nightingale`、`hostility nightingale −10`。
-- 「付罰金。」`cred −[500／1,600／5,000]`、`hostility nightingale +3`。
+- 「付罰金。」`cred −1,600`、`hostility nightingale +3`。
 - 「讓靜音者替你改處置。」誘惑 DC 16｜成功：他在紀錄上寫你自己斷線逃了，`hostility nightingale −3`，直接走；失敗：他照樣收，但處置不改。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $b]]
 
@@ -433,7 +433,7 @@
 **第三段：醒來**。你醒在分館一樓的等候室，制服還穿在身上，有一位家屬在你旁邊哭。櫃台的人說手續都辦好了，你可以回家；如果想卸載，奉公課也有提供。
 
 - 「就這樣回家。」`time 12`、`move 櫻町`、`hostility hizakura −5`。
-- 「當場付卸載費。」`cred −[1,300／4,000／12,800]`，調校拆掉；`time 24`。
+- 「當場付卸載費。」`cred −4,000`，調校拆掉；`time 24`。
 - 「自己走出去，不簽離館單。」需要 `hk_keycard`。隱匿 DC 13｜成功：`move 櫻町`，`hostility hizakura +3`，`flag hk_unregistered`（奉公課沒有你的安裝紀錄，之後找改造師拆的 DC −3）；失敗：被櫃台叫住，簽完單子才走。
 - 「替那位哭的家屬帶話進去。」無檢定：`flag hk_family_message`、`memory`；之後能開 `start_commission`（奉公課分館的救人委託，`commission_gen`：目標勢力緋櫻、類型救援）。
 
@@ -621,7 +621,7 @@
 **第二段：出院**。第三天早上，櫃台把一張出院單和一份帳單放在你面前，說費用由「臨床試驗」支付，你只要簽同意書。同意書的最後一頁寫著，你的病歷將用於研究。
 
 - 「在同意書上簽名。」`flag nectar_trial_signed`（之後蜜腺的好感 +5，委託裡會被「回診」的事件找上）、`favor nectar +5`、`move 玻璃岸`。
-- 「不簽，自己付錢。」`bill +[400／1,300／4,000]`、`move 玻璃岸`。
+- 「不簽，自己付錢。」`bill +1,300`、`move 玻璃岸`。
 - 「從護理站偷回你的病歷。」隱匿 DC 16 或介面 DC 16｜成功：病歷沒入庫（取消 `record_leak`），`hostility nectar +3`；失敗：被警衛抓到，帶回病房多住一晚。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $b]]
 - 「帶走隔壁病房的人。」需要第一段的 `nectar_suppressant_hint` 或認識那個人。運動 DC 16｜成功：`roster_add`（一位逃出的實驗體）、`hostility nectar +8`；失敗：你自己出得去，那個人被留下，`memory`。
@@ -698,7 +698,7 @@
 - **tags**：`pc_unwilling`、`tendency:恩與債`、`tendency:溺愛`、`tendency:窺視`、`male_partner`（default 的醫師）、`female_partner`。`male_partner` 關掉時 default 的醫師只開單、不進圈子。
 - **fails_commission**：true。
 - **fallback**：`df_triage_platinum_plain`：你被「順便」收進總站，醒來時帳單已經開好，病歷被賣給了出價的人；付錢、分期或逃單。
-- **共通的結果**：`bill +[500／1,600／5,000]`（手術費），`flag record_leak:angel`（天使急救會把病歷賣給蜜腺）。
+- **共通的結果**：`bill +1,600`（手術費），`flag record_leak:angel`（天使急救會把病歷賣給蜜腺）。
 
 ##### default
 
@@ -707,7 +707,7 @@
 **第一段：帳單**。班長說會員的服務是包月的，你不是會員，所以每一項都要算；她把帳單一行一行念給你聽，念到「橋的穩定處置」那一行時停下來，說這一項其實可以不收。
 
 - 「照付。」共通的結果；`time 6`、`move 冠冕區`。
-- 「分期。」無檢定：帳單改成四週，每週 `bill +[150／500／1,600]`，另加利息 20%；`grace 7`。
+- 「分期。」無檢定：帳單改成四週，每週 `bill +500`，另加利息 20%；`grace 7`。
 - 「問她那一項要怎麼才不收。」誘惑 DC 13｜成功：她說今晚的觀察由她親自做，那一項就免了，`bill` 減三成；失敗：她說你想太多，照收。
   - `adult_scene`：when success、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
 - 「說你要投訴她們綁架。」交涉 DC 19｜成功：帳單減半，`hostility angel +2`；失敗：她把投訴表給你，表上的手續費是 200。
@@ -746,7 +746,7 @@
 - **tags**：`tendency:溺愛`、`female_partner`。這一筆不是非自願的：成人的分支全部是你自己選的，`gate: ai`。
 - **fails_commission**：true（被搶救出來，委託照樣失敗）。
 - **fallback**：`df_triage_members_plain`：你在診所醒來，隊員替你換了藥、念了帳單，你回家。
-- **共通的結果**：帳單照付（會員的等級決定多少）：白銀 `bill +[300／1,000／3,200]`、黃金 `bill +[150／500／1,600]`、白金免；原本那個勢力的戰敗事件不觸發，但它的敵對值照戰鬥算。
+- **共通的結果**：帳單照付（會員的等級決定多少）：白銀 `bill +1,000`、黃金 `bill +500`、白金免；原本那個勢力的戰敗事件不觸發，但它的敵對值照戰鬥算。
 
 ##### default
 
@@ -800,7 +800,7 @@
 - 「簽字。」`order contract_signed_eden`、`flag bound_eden`（管理級，持約人：伊甸園的契約部門，十二週）、`hostility eden −10`。
 - 「拖延時間，等隊友來。」定力 DC 16｜成功：`flag rescue_window`，第二段多「被贖」；失敗：他說等的時間不能白等，先讓你試用一下橋權的感覺。
   - `adult_scene`：when fail、gate fixed、nature forced、role bound、goal obey、circles [[$pc, $a]]
-- 「打電話叫人來贖。」需要名冊上有人或人情：`cred −[1,000／3,200／10,000]`、`owed $caller medium`；結束。
+- 「打電話叫人來贖。」需要名冊上有人或人情：`cred −3,200`、`owed $caller medium`；結束。
 - 「找條款的漏洞。」調查 DC 19（有 `eden_loophole` 時自動成功）｜成功：期限縮成四週、橋權降成限制級，`contract_dom` 的指令不出現；失敗：他說律師費也算進去，期限加兩週。
 
 **第二段：試用**。不簽也不付的人，伊甸園會先「示範」管理級的橋權是什麼：回收員拿出一台平板，在上面按了一下，你的手自己伸向你的領口。
@@ -809,7 +809,7 @@
   - `adult_scene`：when fail、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
 - 「示範完就簽，被橋權控制著自慰，自慰完簽字。」無檢定：同第一段的簽字，另 `satisfaction eden +5`。
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
-- 「被贖。」需要 `rescue_window`：`owed $caller medium`、`cred −[600／2,000／6,400]`、`hostility eden +3`。
+- 「被贖。」需要 `rescue_window`：`owed $caller medium`、`cred −2,000`、`hostility eden +3`。
 
 ##### masc
 
@@ -844,8 +844,8 @@
 **第一段：算帳**。她給你兩種契約：一種是管理級，十二週，伊甸園挑你的工作；一種是限制級，兩週，你在琉璃宮上班抵債。
 
 - 「簽限制級，上班抵債。」無檢定：`order contract_signed_eden_work`（限制級，兩週）、`flag glasspalace_shift`；之後兩週每週有一件琉璃宮的上班事件（打工範圍）。
-- 「簽管理級。」無檢定：`order contract_signed_eden`、`flag bound_eden`、`hostility eden −10`、`cred +[200／650／2,000]`（簽約金）。
-- 「跟她殺價。」交涉 DC 16｜大成功：她笑著把帳打對折，付錢就走（`cred −[300／1,000／3,200]`）；成功：限制級縮成一週；失敗：她把殺價的時間也算進去；大失敗：她說你需要先上一堂課，進第二段。
+- 「簽管理級。」無檢定：`order contract_signed_eden`、`flag bound_eden`、`hostility eden −10`、`cred +650`（簽約金）。
+- 「跟她殺價。」交涉 DC 16｜大成功：她笑著把帳打對折，付錢就走（`cred −1,000`）；成功：限制級縮成一週；失敗：她把殺價的時間也算進去；大失敗：她說你需要先上一堂課，進第二段。
 - 「今晚就上第一班。」誘惑 DC 13｜成功：今晚的客人很滿意，帳打七折，`fame 四十二番街 +3`；失敗：客人不滿意，帳不打折。
   - `adult_scene`：when always、gate ai、nature work、role worker、goal please、circles [[$pc, $a]]
 
@@ -855,7 +855,7 @@
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a, $b]]
 - 「不從。」定力 DC 16｜成功：她放棄教你，帳加兩成，付錢或叫人贖；失敗：課照上。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
-- 「叫人來贖。」需要名冊上有人或人情：`owed $caller small`、`cred −[400／1,300／4,000]`。
+- 「叫人來贖。」需要名冊上有人或人情：`owed $caller small`、`cred −1,300`。
 
 ##### masc
 
@@ -942,7 +942,7 @@
 
 **第二段：工期**。白天在一望無際的燃料作物田裡收割，晚上睡在工人宿舍；其他的工人都是契約人，後頸的光紋在夜裡一排一排亮著。
 
-- 「做工。」運動 DC 13｜成功：工期照算，`time 72`、`cred +[60／200／650]`（扣掉罰金剩下的工錢）；失敗：工頭說你偷懶，工期加一天。
+- 「做工。」運動 DC 13｜成功：工期照算，`time 72`、`cred +200`（扣掉罰金剩下的工錢）；失敗：工頭說你偷懶，工期加一天。
 - 「晚上逃。」隱匿 DC 16｜大成功：你逃出去，還帶走一位工人（`roster_add`）；成功：`time 24`、`move 鏽帶`、`hostility blackspring +5`；失敗：獵犬在圍籬邊找到你，送你回懺悔室重來第一段；大失敗：同失敗，工期加兩天。
 - 「趁機查。」調查 DC 16｜成功：`flag farm_ledger`（你看到這座農場的契約登記，契約人的來源和伊甸園有關），之後能開 `start_commission`（`commission_gen`：目標黑泉，類型救援或爆料）；失敗：工頭發現你在翻東西，帶你去見修女。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
@@ -981,7 +981,7 @@
 
 **第一段：夜班**。夜班是刷油槽，又冷又長；管事每晚巡一次，巡到你的時候都停得比較久。
 
-- 「去刷油槽。」運動 DC 13｜成功：`time 120`、`cred +[80／260／800]`；失敗：`time 144`、`hp −3`（滑倒）。
+- 「去刷油槽。」運動 DC 13｜成功：`time 120`、`cred +260`；失敗：`time 144`、`hp −3`（滑倒）。
 - 「找機會發信號給岸上。」介面 DC 19（平台的訊號是黑泉自己的白網）或機械 DC 16（改一台對講機）｜成功：`owed $caller small`，第二段多「被接走」；失敗：管事收走你的對講機，說今晚到他的辦公室來。
 - 「注意管事的後頸。」調查 DC 16｜成功：`flag bs_hidden_bridge`（你看出他裝了橋，黑泉不准）；失敗：沒看出什麼。
 
@@ -1035,7 +1035,7 @@
 
 **第二段：交換或勞役**。審問完的戰俘有兩條路：有人來付錢交換，或在基地裡做雜役抵罪。
 
-- 「等人來換。」需要名冊上有人或人情：`cred −[600／2,000／6,400]`、`owed $caller medium`、`time 24`。
+- 「等人來換。」需要名冊上有人或人情：`cred −2,000`、`owed $caller medium`、`time 24`。
 - 「做雜役，晚上到營房用身體服務，被軍士長與步兵做愛。」無檢定：`time 120`；雜役包括晚上到營房「服務」。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「在雜役時偷看基地的配置。」調查 DC 16｜成功：`flag sb_base_layout`（之後星旗前進基地的委託，踩點直接開一條路）；失敗：被軍士長逮到，`time +24`。
@@ -1113,7 +1113,7 @@
 - **tags**：`pc_unwilling`、`tendency:藥`、`tendency:束縛`、`tendency:御姐`（yuri）、`male_partner`（default 的技師）、`female_partner`。`male_partner` 關掉時 default 的技師換成抑制射手。
 - **fails_commission**：true。
 - **fallback**：`df_quarantine_center_plain`：你被打了一週份的抑制劑、排了一次感載，付完療程費出來；鎮溺隊記住你了。
-- **共通的結果**：`bill +[400／1,300／4,000]`（療程費）、`condition 抑制劑療程`（7 天：別人看到的沉溺低一段、不能深同步）、`sink −3`、`flag hostility_floor:suppress:+10`。
+- **共通的結果**：`bill +1,300`（療程費）、`condition 抑制劑療程`（7 天：別人看到的沉溺低一段、不能深同步）、`sink −3`、`flag hostility_floor:suppress:+10`。
 
 ##### default
 
@@ -1205,7 +1205,7 @@
 - **tags**：`tendency:<習慣的標籤>`、`male_partner` 或 `female_partner`（看 `$a`）。這一筆不用 `pc_unwilling`：黑蕾絲不留下來，後面的成人場景都是你自己選的（`gate: ai`）。習慣抽到的標籤被關掉時重抽；全部關掉時走 fallback。
 - **fails_commission**：false：黑蕾絲不收人，隊伍醒在原地，可以在喘一口氣後重潛，或改選這個階段的另一面；沉溺與習慣帶著走。
 - **fallback**：`df_polluted_blacklace_plain`：你斷線醒來，沉溺漲了一截，整個晚上都覺得有一件事想做，忍過一週就好。
-- **共通的結果**：`sink +[1d4+2]`（3～6）；`condition habit:<標籤>`（7 天），標籤從黑蕾絲的「改寫表」抽：束縛、服從、暴露、藥、窺視、群與融合，優先抽你還沒有的那一個。
+- **共通的結果**：`sink +5`；`condition habit:<標籤>`（7 天），標籤從黑蕾絲的「改寫表」抽：束縛、服從、暴露、藥、窺視、群與融合，優先抽你還沒有的那一個。
 
 ##### default
 
@@ -1213,7 +1213,7 @@
 
 **第一段：醒來**。習慣還沒發作，你可以先處理它。
 
-- 「馬上去找改造師清。」`cred −[400／1,300／4,000]`、義體學 DC 19（改造師擲）｜成功：習慣消掉，沉溺照漲；失敗：清掉一半，習慣縮成三天。
+- 「馬上去找改造師清。」`cred −1,300`、義體學 DC 19（改造師擲）｜成功：習慣消掉，沉溺照漲；失敗：清掉一半，習慣縮成三天。
 - 「看看它是什麼。」介面 DC 16（自己進橋裡看）｜成功：你知道抽到的是哪一個標籤，第二段的定力 +2；失敗：`load +6`，看不出來。
 - 「先不管。」進第二段。
 - 「回到線上，再潛一次。」只在委託副本裡：照副本規則喘一口氣後重潛；習慣在這一趟結束後才發作。
@@ -1252,7 +1252,7 @@
 - **tags**：`tendency:<印記的標籤>`（印記生成時抽一個：溺愛、恩與債、聲音、標記）、`male_partner` 或 `female_partner`（看 `$a`）。不用 `pc_unwilling`；成人分支全部是 `gate: ai`、`nature: mutual`。
 - **fails_commission**：false（同 `df_polluted_blacklace`）。
 - **fallback**：`df_polluted_imprint_plain`：你醒來時記得一個不是你的約定，去了那個地方，見到一個人，把印記的話帶給他。
-- **共通的結果**：`sink +[1d4+2]`、`condition habit:<印記的標籤>`（7 天）、`memory`（印記的一段記憶：一個地點、一個名字、一個沒赴的約）。
+- **共通的結果**：`sink +5`、`condition habit:<印記的標籤>`（7 天）、`memory`（印記的一段記憶：一個地點、一個名字、一個沒赴的約）。
 
 ##### default
 
@@ -1296,7 +1296,7 @@
 - **tags**：`tendency:<群落的標籤>`、`male_partner` 或 `female_partner`（看 `$a`）。不用 `pc_unwilling`；成人分支全部是 `gate: ai`、`nature: mutual`。群落的標籤被關掉時改抽同一軸的另一個標籤；那一軸全部關掉時走 fallback。
 - **fails_commission**：false（同 `df_polluted_blacklace`）。
 - **fallback**：`df_polluted_deep_plain`：你醒來時手指還記得水的溫度。這一週你常常坐在潛入的椅子旁邊，最後沒有接上去。
-- **共通的結果**：`sink +[1d4+2]`（3～6；倒下時另外的沉溺 +2 照 [CYBERSPACE](../systems/CYBERSPACE.md) 8.6 節先算）；`condition habit:<群落的標籤>`（7 天）。習慣的樣子照 CYBERSPACE 8.6 節群落表的最後一欄，標籤照下表：
+- **共通的結果**：`sink +5`（3～6；倒下時另外的沉溺 +2 照 [CYBERSPACE](../systems/CYBERSPACE.md) 8.6 節先算）；`condition habit:<群落的標籤>`（7 天）。習慣的樣子照 CYBERSPACE 8.6 節群落表的最後一欄，標籤照下表：
 
 | 群落 | 標籤 |
 |---|---|

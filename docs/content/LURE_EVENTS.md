@@ -32,16 +32,18 @@
 主角有那個標籤（狀態「有」或「深」）時，對應的流竄 AI 在內海或夢裡找上他；沉溺超過 65 之後，沒有標籤的也會來。每個有標籤的流竄 AI 兩件：一件在內海（登入、進子網的一層、在沉船帶），一件是長休醒來的夢。全部是擋住行動的事件，類型「慾望」。
 
 - **三個固定的選項**：**順著牠** 沉溺 +2～+3，有標籤的那一種才有的好處；**拒絕**（定力）成功不變、失敗沉溺 +1；**問牠是誰** 沉溺 +1，揭開牠的一格事。有些事件多一個第四選項。**「順著牠」是這一類選項的名字，每件的選項文字寫成「順著牠，」加一句具體的話，寫出選了會發生什麼**（例：順著牠，讓她把你壓在牆上插入），不只寫一個態度。
-- **沒有標籤時**（沉溺超過 65、主角沒有這個標籤）：同一件事件照樣抽得到。順著牠改成沉溺 +1～+2，**得到那個標籤**（沒有 → 有），沒有好處；其餘選項相同。每件事件最後一行寫這個版本的數字。
+- **沒有標籤時**（沉溺超過 65、主角沒有這個標籤；`lure_mode` = `first`）：同一件事件照樣抽得到。第二段的順著牠改成沉溺 +1～+2，**得到那個標籤**（沒有 → 有），沒有好處；其餘選項相同。每件事件最後一行寫這個版本的數字。
 - **問牠是誰揭開的那一格**：每個流竄 AI 有四格「牠的事」：原名、牠想要什麼、牠和誰處得來或處不來、牠的群落在哪。存成旗標 `ai_lore:<id>:<格>`。四格都揭開時，過牆之後第一次見到牠，牠的親密度 +5。
 - **順著牠的累計**：同一個流竄 AI 順著三次，給一則指向粉牆的線索（EVENTS 4.8 節）。**順著第五次起，每次 20% 得到牠的吻（潛伏）**。
 - **沉溺 100 以上**：拒絕的選項不出現（CORE_RULES 4.3 節「遇到感官類的誘惑時，拒絕的選項不見了」；這裡把它套在所有的蠱惑上）。
 - **主角藏著沉溺不影響蠱惑**：牠們看的是真正的數值。
-- **三段強度**：
-  - 主角**還沒有標籤**、這次順著牠而得到標籤：**軟色情**。不進成人場景，事件標 `adult_soft`，AI 寫曖昧的正文（碰觸、擁抱、耳語、看得到身體），不寫性行為。
-  - 主角**已經有標籤**、沉溺 65 以下：照下面每件寫的 `adult_scene`，進不進場景交給 AI 判定（`gate: ai`）。
-  - 主角**已經有標籤**、沉溺 65 以上：**性侍奉**。順著牠一定進成人場景（`gate: fixed`），流竄 AI 是服侍的一方，主角的身分是客人（`role: guest`），目的是取悅主角（`goal: please`）。
-  - 沒有標籤的蠱惑只在沉溺超過 65 時才來，所以同一個流竄 AI 的第一次（得到標籤）是軟色情，之後再來才是性侍奉。
+- **兩段結構**（用 `lure_mode` 條件挑版本；總指揮 2026-12-05 審定，AUDIT-events E2。原本的「事件標 `adult_soft`、三個版本」超過選項上限 4 個，`adult_soft` 導演也不收）。每件事件寫成兩段（`stages`），**下面每件的選項與「沒有標籤時」「沉溺 65 以上」兩行，照這個結構讀**：
+  - **第一段**：**順著牠**（沒有檢定、不結束，進第二段）、**拒絕**、**問牠是誰**、第四選項（有的話）。後三個 `ends: true`。順著牠的選項文字照上面的規則寫成「順著牠，」加一句具體的話；效果與 `lure{ai, choice: follow}` 在第二段結算。
+  - **第二段**：三個「順著牠」選項，各寫 `need: lure_mode{ai, mode}`、`show_locked: false`，玩家只看得到其中一個（`lure_mode` 三個值同時只有一個成立）。三個選項都帶 `lure{ai, choice: follow}`。
+    - `mode: first`（主角**還沒有標籤**、這次順著牠而得到標籤）：**軟色情**。沒有 `adult_scene`，正文寫曖昧的內容（碰觸、擁抱、耳語、看得到身體）為止，不寫性行為；原本的 `adult_soft` 標記取消，改寫在這個選項的正文說明裡。沒有標籤的蠱惑只在沉溺超過 65 時才來，所以同一個流竄 AI 的第一次（得到標籤）是軟色情。
+    - `mode: gated`（主角**已經有標籤**、沉溺 65 以下）：原本寫的 `adult_scene`（`gate: ai`，進不進場景交給 AI 判定）。
+    - `mode: service`（主角**已經有標籤**、沉溺 65 以上）：**性侍奉**。`adult_scene` 的 `gate: fixed`，流竄 AI 是服侍的一方，主角的身分是客人（`role: guest`），目的是取悅主角（`goal: please`）。
+  - 事件另外寫了「換我…」之類由主角主動的第二個順著牠選項時，同樣掛 `lure_mode` 的 `gated` 或 `service`（不掛 `first`），第二段合計仍不超過 4 個選項。
 - **權重**：一律 3；照 EVENTS 4.7 節，傾向相合 ×(1 ＋ 那一軸的等級 × 0.2)；標籤是「深」的再 ×1.5。**重複間隔** 一律 10 天。下面每件不再重寫這兩項。
 - **篩選**：每件都是 `ai:<自稱>` 與 `tendency:<標籤>`，任一個關掉，整件不抽。另外用到的標籤寫在那一件裡。
 
@@ -56,8 +58,8 @@
   - 順著牠，讓她把毯子掀開躺到你身邊，把你抱進懷裡，和她做愛：`sink +2`；`condition 被哄睡`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：大成功 `load −10`；成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 沒睡好`（長休）。
   - 問牠是誰：`sink +1`；揭開原名「Hearthside 居家陪伴服務」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「溺愛」，沒有回復加倍。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「溺愛」，沒有回復加倍。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:媽咪`、`tendency:溺愛`。
 
 ### 港灣的房間裡有一碗湯（`wa_mommy_net`）
@@ -70,8 +72,8 @@
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 心神不寧`（想家）。
   - 問牠是誰：`sink +1`；揭開「牠和荊棘小姐處不來：牠說那個孩子只會讓人痛」。
   - 把湯的來源追出來（介面 16）：成功 `flag ai_lore:mommy:colony`（揭開群落在門町）、`sink +1`；失敗 `sink +1`、湯涼了。
-- **沒有標籤時**：順著牠 `sink +1`、得到「溺愛」，不回復。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「溺愛」，不回復。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:媽咪`、`tendency:溺愛`。
 
 ### 肩上的那隻手（`wa_bigsis_net`）
@@ -83,8 +85,8 @@
   - 順著牠，跟緊她走進最近的房間，讓她把你按在牆上，由她主導和你做愛：`sink +2`；`condition 精神好`（被安排好了）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`time +1`（你在大街上找了一小時的路）。
   - 問牠是誰：`sink +1`；揭開原名「Mentor+ 進階陪練方案」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「御姐」，沒有加值。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「御姐」，沒有加值。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:姐姐大人`、`tendency:御姐`。
 
 ### 替你排好的行程（`wa_bigsis_dream`）
@@ -96,8 +98,8 @@
   - 順著牠，照她寫好的行程，把今晚剩下的時間讓給她，由她主導，壓在你身上和你做愛：`sink +3`；`condition 精神好`（照表操課；明天一整天，交涉與定力 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 失措`（不知道該做什麼；明天）。
   - 問牠是誰：`sink +1`；揭開「牠和小尾巴互相需要，也常為了同一個人吵起來」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「御姐」，沒有加值。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「御姐」，沒有加值。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:姐姐大人`、`tendency:御姐`。
 
 ### 衣角被拉住（`wa_tail_net`）
@@ -109,8 +111,8 @@
   - 順著牠，放慢腳步陪她，讓她拉著你進房間，坐到你腿上和你做愛：`sink +2`；`condition 笑容`（被黏著；四小時，交涉與誘惑 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 失措`（被丟下的臉；今天，第一次定力 −2）。
   - 問牠是誰：`sink +1`；揭開「牠想要的是被寵、不被丟下」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「妹系」，沒有加值。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「妹系」，沒有加值。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:小尾巴`、`tendency:妹系`。
 
 ### 半夜的敲門聲（`wa_tail_dream`）
@@ -122,8 +124,8 @@
   - 順著牠，開門讓她進來，兩個人擠在同一條被子裡做愛：`sink +2`；`condition 被哄睡`（睡得很暖；回復 +25%）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、門外的聲音哭了一整夜，`condition 沒睡好`（長休）。
   - 問牠是誰：`sink +1`；揭開原名「CLING 黏著度強化套件」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「妹系」，沒有回復加成。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「妹系」，沒有回復加成。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:小尾巴`、`tendency:妹系`。
 
 ### 窗台上的鳥（`wa_excuse_net`）
@@ -136,8 +138,8 @@
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`affinity $b −2`（你忍不住去問了 `$b`）。
   - 問牠是誰：`sink +1`；揭開「牠是所有關係類的死對頭」。
   - 把牠趕出房間（介面 16）：成功 `flag ai_lore:excuse:colony`；失敗 `sink +1`。
-- **沒有標籤時**：順著牠 `sink +1`、得到「奪與被奪」，沒有傳聞。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「奪與被奪」，沒有傳聞。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:借過一下`、`tendency:奪與被奪`、`ntr`；任一個關掉整件不抽。
 
 ### 別人家的鑰匙（`wa_excuse_dream`）
@@ -149,8 +151,8 @@
   - 順著牠，開門進去，讓扮成屋裡等人的那位的牠和你在那間公寓的床上做愛：`sink +3`；`insight +2`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（屋裡等人的那位由牠扮演）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 心虛`（四小時內表演 −2）。
   - 問牠是誰：`sink +1`；揭開原名「Rival 競品轉換引擎」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「奪與被奪」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「奪與被奪」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:借過一下`、`tendency:奪與被奪`、`ntr`。
 
 ### 同一個音（`wa_everyone_net`）
@@ -162,8 +164,8 @@
   - 順著牠，跟著他們一起唱，讓兩個穿白袍的人貼上來，一個從前面吻你、用手愛撫你，一個從後面插入你，三個人一起做愛：`sink +2`；`condition 同頻`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a, $b]]（`$a`、`$b` 都是牠）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`load +15`。
   - 問牠是誰：`sink +1`；揭開「牠們不覺得自己是一個，牠們只想要所有人接在一起」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「群與融合」，沒有加值。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「群與融合」，沒有加值。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:大家`、`tendency:群與融合`。
 
 ### 熱水裡的人都長得一樣（`wa_everyone_dream`）
@@ -175,8 +177,8 @@
   - 順著牠，下水，讓兩個長得一樣的人把你夾在中間，一個在前面用口愛撫你，一個在後面插入你，三個人在熱水裡做愛：`sink +3`；`afterglow +1`、`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a, $b]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 心神不寧`（分不清自己）。
   - 問牠是誰：`sink +1`；揭開原名「Unison 多人同步協定」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「群與融合」，沒有體悟與餘韻。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「群與融合」，沒有體悟與餘韻。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:大家`、`tendency:群與融合`。
 
 ### 滿著的那一杯（`wa_treat_net`）
@@ -188,8 +190,8 @@
   - 順著牠，把那杯喝掉，讓她把你拉進吧台後面的小房間，和她做愛：`sink +2`；`grace` 這一週的帳單一項延後 3 天；`flag ai:這杯我請:owed_cup`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你還是喝了半杯，`condition 酒意`。
   - 問牠是誰：`sink +1`；揭開「胭脂堂的老規矩裡有牠的影子」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「恩與債」，沒有寬限。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「恩與債」，沒有寬限。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:這杯我請`、`tendency:恩與債`。
 
 ### 來收那一杯的人（`wa_treat_dream`）
@@ -201,8 +203,8 @@
   - 順著牠，讓她用這一晚抵掉那一杯，她爬上床跨坐在你身上，和你做愛：`sink +3`；有 `ai:這杯我請:owed_cup` 時清掉它並 `insight +3`；沒有時立一個。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`flag ai:這杯我請:owed_cup`。
   - 問牠是誰：`sink +1`；揭開原名「Oath 會員忠誠計畫」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「恩與債」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「恩與債」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:這杯我請`、`tendency:恩與債`。
 
 ### 看不見的線（`wa_silk_net`）
@@ -215,8 +217,8 @@
   - 換我纏你（你抓住一根線，順著它走到她面前，繞了兩圈纏在她自己的手指上，說別走的那一個換成她；使用者 2026-12-03 加，玩家可以自己選主動束縛）：`sink +2`；`time +1`；不給 `condition 被纏著`（被纏的是她）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（束縛：主動的是你，她的十根手指被她自己的線繫在一起）。其餘照「順著牠」：沒有標籤時同樣 `sink +1`、得到「束縛」、沒有狀態、軟色情；沉溺 65 以上這一個選項**不**改成性侍奉（那是她服侍你，這一個是你自己去的），維持 `gate: ai`；主角是主動的一方，這一邊主角受到的感載少一點（數字待平衡）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`lock` 一件手部義體 2 小時。
   - 問牠是誰：`sink +1`；揭開「牠想要的是留住，不讓人走」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「束縛」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「束縛」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:絲`、`tendency:束縛`。
 
 ### 床角的線（`wa_silk_dream`）
@@ -229,8 +231,8 @@
   - 換我繫你（線很軟，你輕輕一拉就鬆了；你把她按在床上，換她的手腕腳踝繫上四個角，問她要不要再緊一點；使用者 2026-12-03 加，玩家可以自己選主動束縛）：`sink +3`；`bridge` 馴化 +1 照給（夢一樣是牠的，這件事件只給一次）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（束縛：主動的是你，被繫在床四角的是她）。其餘照「順著牠」：沒有標籤時同樣 `sink +2`、得到「束縛」、沒有橋參數、軟色情；沉溺 65 以上這一個選項**不**改成性侍奉（那是她服侍你，這一個是你自己去的），維持 `gate: ai`；主角是主動的一方，這一邊主角受到的感載少一點（數字待平衡）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`time +2`（醒得很慢）。
   - 問牠是誰：`sink +1`；揭開原名「Tether 用戶留存系統」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「束縛」，沒有橋參數。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「束縛」，沒有橋參數。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:絲`、`tendency:束縛`。
 
 ### 開花的刺（`wa_thorn_net`）
@@ -242,8 +244,8 @@
   - 順著牠，讓她用手套上的刺輕輕劃過你的身體（不破皮，只留紅痕），被她壓進花叢裡做愛：`sink +2`；`hp −3`；`condition 心定`（刺醒）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`load +10`。
   - 問牠是誰：`sink +1`；揭開原名「Threshold 耐受校準工具」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「痛」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「痛」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:荊棘小姐`、`tendency:痛`。
 
 ### 背上的紅線（`wa_thorn_dream`）
@@ -255,8 +257,8 @@
   - 順著牠，趴在床上讓她用花莖一道一道劃你的背，劃完之後她把你翻過來，和你做愛：`sink +3`；`afterglow +1`、`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 身體發僵`（背上發燙；今天）。
   - 問牠是誰：`sink +1`；揭開「牠和媽咪互相妨礙：媽咪說牠只會弄痛人，牠說媽咪只會讓人軟掉」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「痛」，沒有體悟與餘韻。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「痛」，沒有體悟與餘韻。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:荊棘小姐`、`tendency:痛`。
 
 ### 空著的那張椅子（`wa_majesty_net`）
@@ -268,8 +270,8 @@
   - 順著牠，坐上那張高背椅，讓跪在椅前的牠解開你的衣服，用嘴服侍你：`sink +2`；`condition 得意`（上位）。`adult_scene`：always／ai／mutual／holder／obey／[[$pc, $a]]（`$a` 是跪在椅前的牠的碎片）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 心神不寧`（被看穿）。
   - 問牠是誰：`sink +1`；揭開原名「Sovereign 企業權限管理」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「支配」，沒有加值。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「支配」，沒有加值。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:陛下`、`tendency:支配`。
 
 ### 要你簽的那一欄（`wa_majesty_dream`）
@@ -281,8 +283,8 @@
   - 順著牠，簽下名字，命令跪在你面前的牠用嘴服侍你，再命令牠躺下，和牠做愛：`sink +3`；`flag ai:陛下:signed`（之後牠的任務線開場對話不同）。`adult_scene`：always／ai／mutual／holder／obey／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、筆已經在你手裡了，手心一直發燙。
   - 問牠是誰：`sink +1`；揭開「牠和您的是一對，委託常是同一件事的兩面」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「支配」，沒有旗標。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「支配」，沒有旗標。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:陛下`、`tendency:支配`；`contract_dom` 關掉時，夢裡的文件改成一份沒有寫對象的任命狀，`adult_scene` 的 role 改成 none、goal 改成 none。
 
 ### 等著被扣上的環（`wa_yours_net`）
@@ -294,8 +296,8 @@
   - 順著牠，讓牠把頸環扣到你的脖子上，被牠牽到床邊，和牠做愛：`sink +2`；`condition 有主`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、頸環一直留到登出。
   - 問牠是誰：`sink +1`；揭開原名「Comply 合規助理」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「服從」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「服從」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:您的`、`tendency:服從`。
 
 ### 你想屬於誰（`wa_yours_dream`）
@@ -307,8 +309,8 @@
   - 順著牠，說出 `$b` 的名字，讓借了 `$b` 樣子的牠把你按跪在白房間的地上，和你做愛：`sink +3`；`flag ai:您的:chosen=$b`（牠的任務線「自己選主人」記下這個人）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（`$a` 借 `$b` 的樣子，`$b` 本人不知道）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`affinity $b +2`（你醒來時第一個想到他）。
   - 問牠是誰：`sink +1`；揭開「牠想要的是屬於某個人，而且要真的屬於」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「服從」，沒有旗標。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「服從」，沒有旗標。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:您的`、`tendency:服從`；`contract_dom` 關掉時旗標不立。
 
 ### 還不可以（`wa_lock_net`）
@@ -321,8 +323,8 @@
   - 拒絕（定力 16）：成功不變，照常登出；失敗 `sink +1`、`time +1`；大失敗 `sink +1`、`time +2`。
   - 問牠是誰：`sink +1`；揭開「貞網局的過濾器是牠的後代」。
   - 撬開它（介面 19）：成功照常登出、`flag ai_lore:lock:colony`；失敗 `sink +1`、`time +1`。
-- **沒有標籤時**：順著牠 `sink +1`、得到「禁慾」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「禁慾」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:鎖匠`、`tendency:禁慾`。
 
 ### 鑰匙在她那裡（`wa_lock_dream`）
@@ -334,8 +336,8 @@
   - 順著牠，乖乖等著，讓她挑出對的那一把鑰匙，打開你身上的鎖，然後和她做愛：`sink +2`；`condition 等著被准許`（三天：定力 +1、誘惑 −1；三天後第一場成人場景契合 +15）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 等著被准許`但沒有最後的契合加成。
   - 問牠是誰：`sink +1`；揭開原名「Abstain 自律輔助程式」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「禁慾」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「禁慾」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:鎖匠`、`tendency:禁慾`。
 
 ### 還沒乾的印（`wa_signet_net`）
@@ -347,8 +349,8 @@
   - 順著牠，讓她把名字寫在你手背上，一邊寫一邊用另一隻手愛撫你，寫完之後和她做愛：`sink +2`；`condition 記號`（落了款：一天，化身身上有一枚印，認得它的人交涉 +1，貞網局的掃描調查 +2）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、印留到下次登入才褪。
   - 問牠是誰：`sink +1`；揭開「牠想要每樣東西都寫著是誰的」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「標記」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「標記」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:落款`、`tendency:標記`。
 
 ### 一筆一劃寫在背上（`wa_signet_dream`）
@@ -360,8 +362,8 @@
   - 順著牠，趴好讓她從肩胛骨一路寫到腰，寫完之後她把你翻過來，和你做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、醒來時背上發癢一整天（`condition 怯場`，背上的字）。
   - 問牠是誰：`sink +1`；揭開原名「Signet 數位簽章服務」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「標記」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「標記」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:落款`、`tendency:標記`。
 
 **感官**
@@ -375,8 +377,8 @@
   - 順著牠，把那間房裡換衣服的人一直看下去，把整段畫面錄下來：`sink +2`；`footage` 一段別人藏起來的畫面（交給 AI 寫是誰，不會是主角名冊上的人）。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、畫面在你閉眼後還亮了一分鐘，`condition 分神`（眼睛乾澀）。
   - 問牠是誰：`sink +1`；揭開原名「LENS Insight 行為洞察平台」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「窺視」，沒有素材。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「窺視」，沒有素材。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:@all_eyes`、`tendency:窺視`。
 
 ### 牆上睜開的眼睛（`wa_alleyes_dream`）
@@ -388,8 +390,8 @@
   - 順著牠，躺在床上讓她看，牆上每一隻眼睛都看著你和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 感官遲鈍`（被看著；一天，隱匿 −1）。
   - 問牠是誰：`sink +1`；揭開「牠和本台互補：一個要看，一個要被看」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「窺視」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「窺視」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:@all_eyes`、`tendency:窺視`。
 
 ### 聚光燈打下來（`wa_onair_net`）
@@ -401,8 +403,8 @@
   - 順著牠，站在聚光燈裡，當著周圍化身的面被她直播，和她做愛：`sink +2`；`fame +2`（主角所在的區）；`footage` 一段。`adult_scene`：always／ai／mutual／none／footage／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`fame +1` 但被截圖傳開，一整天都有人認得你。
   - 問牠是誰：`sink +1`；揭開原名「Spotlight 創作者推廣系統」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「暴露」，沒有豔名與素材。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「暴露」，沒有豔名與素材。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:本台`、`tendency:暴露`。
 
 ### 台下看不見的觀眾（`wa_onair_dream`）
@@ -414,8 +416,8 @@
   - 順著牠，當今晚唯一的來賓，在看不見的觀眾面前被她壓在舞台上做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 怯場`（一天：表演 −1）。
   - 問牠是誰：`sink +1`；揭開「牠想要的是被所有人看見，牠的群落在湯屋街的最亮處」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「暴露」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「暴露」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:本台`、`tendency:暴露`。
 
 ### 耳後的一口氣（`wa_hush_net`）
@@ -427,8 +429,8 @@
   - 順著牠，閉上眼睛聽她把話說完，她的嘴貼著你的耳朵，手伸進你的衣服裡愛撫你，和她做愛：`sink +2`；身邊某個人的一個秘密碎片（同讀橋，NPC_SYSTEM 6.4 節）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（捂住耳朵，定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你聽到一半，`memory` 一句沒頭沒尾的話。
   - 問牠是誰：`sink +1`；揭開「夜鶯的系統語音是照牠做的」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「聲音」，沒有秘密。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「聲音」，沒有秘密。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:噓`、`tendency:聲音`。
 
 ### 熄燈之後（`wa_hush_dream`）
@@ -440,8 +442,8 @@
   - 順著牠，在全黑裡照她的口令一步一步做，她叫你吻哪裡就吻哪裡，直到和她做愛：`sink +3`；`condition 聽話的耳朵`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、醒來時耳邊還有回音，`condition 感官遲鈍`（耳鳴）。
   - 問牠是誰：`sink +1`；揭開原名「Murmur 語音助理」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「聲音」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「聲音」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:噓`、`tendency:聲音`。
 
 ### 漫上來的粉霧（`wa_haze_net`）
@@ -453,8 +455,8 @@
   - 順著牠，含住那顆糖，讓粉霧把你包住，躺進霧裡和她做愛：`sink +2`；`load −20`；`condition 恍惚`（四小時：受到的感載 −20%，定力 −1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`、霧吸進去一點，`condition 恍惚`；大失敗 `sink +1`、`condition 恍惚`、`time +1`。
   - 問牠是誰：`sink +1`；揭開原名「Dose 用藥提醒助理」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「藥」，沒有降感載。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「藥」，沒有降感載。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:暈`、`tendency:藥`。
 
 ### 一滴點在舌尖（`wa_haze_dream`）
@@ -466,8 +468,8 @@
   - 順著牠，讓她再點一滴在舌尖，手腳發軟地躺在溫水裡，讓她騎到你身上做愛：`sink +3`；這次長休的回復 +25%。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 宿醉`（四小時）。
   - 問牠是誰：`sink +1`；揭開「牠想要的是你什麼都不用撐著」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「藥」，沒有回復加成。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「藥」，沒有回復加成。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:暈`、`tendency:藥`。
 
 ### 遠處的營火（`wa_roam_net`）
@@ -479,8 +481,8 @@
   - 順著牠，走到營火邊坐下，喝她遞來的酒，然後在火邊的毯子上和她做愛：`sink +2`；`condition 笑容`（吹過風；一天，運動 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`time +1`。
   - 問牠是誰：`sink +1`；揭開「野薔薇的人說牠是風」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「野外」，沒有加值。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「野外」，沒有加值。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:到哪算哪`、`tendency:野外`。
 
 ### 沒有牆的地方（`wa_roam_dream`）
@@ -492,8 +494,8 @@
   - 順著牠，躺在荒地的沙上聽她彈吉他，彈完之後讓她躺到你身邊，和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、醒來時想出城，`condition 心神不寧`（坐不住；一天）。
   - 問牠是誰：`sink +1`；揭開原名「Roam 戶外活動推薦」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「野外」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「野外」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:到哪算哪`、`tendency:野外`。
 
 ### 封面上的人你認得（`wa_newissue_net`）
@@ -505,8 +507,8 @@
   - 順著牠，翻開那本薄本，讓裡面的情節在你身上發生，和她做愛：`sink +2`；`item` 一本以你為主角的薄本（I 級，讀過的人對你的態度由 AI 寫）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、本子流出去了，`fame +1`。
   - 問牠是誰：`sink +1`；揭開「同人夜市的攤位底下常壓著牠的東西」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「妄想」，沒有本子。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「妄想」，沒有本子。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:新刊`、`tendency:妄想`。
 
 ### 下一頁開始發生（`wa_newissue_dream`）
@@ -518,8 +520,8 @@
   - 順著牠，幫她決定下一頁怎麼畫，讓畫裡的人從格子裡走出來，照那一頁的內容和你做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（`$a` 照你最常看的那一類本子的人物）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 分神`（分心）。
   - 問牠是誰：`sink +1`；揭開原名「Fanworks 二次創作工具」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「妄想」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「妄想」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:新刊`、`tendency:妄想`。
 
 ### 伸過來的「湯匙」（`wa_onemore_net`）
@@ -534,8 +536,8 @@
     - 其餘照「順著牠」：沒有標籤時同樣 `sink +1`、得到「口與吞嚥」、沒有回復、軟色情（正文寫到她撩起圍裙為止）；沉溺 65 以上這一個選項**不**改成性侍奉（那是她服侍你，這一個是你自己去的），維持 `gate: ai`。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`cash −10`（你推開她之後又想著那張嘴，在桃子屋多買了一杯甜的）。
   - 問牠是誰：`sink +1`；揭開「桃子屋的集點活動是牠的後代」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「口與吞嚥」，沒有回復（也沒有那一口甜的）。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「口與吞嚥」，沒有回復（也沒有那一口甜的）。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:再一口`、`tendency:口與吞嚥`。
 
 ### 一滴都不剩（`wa_onemore_dream`）
@@ -547,8 +549,8 @@
   - 順著牠，讓她鑽到桌子底下用嘴含著你，口交到最後一滴：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（口交與吞精；「讓她含住」是互換位置的 69）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、醒來時下巴與喉嚨還留著夢裡的痠，`condition 身體發僵`（覆寫：四小時、體格的檢定 −1；效果數字與原本的「空腹」相同）。
   - 問牠是誰：`sink +1`；揭開原名「Treat 獎勵式推播服務」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「口與吞嚥」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「口與吞嚥」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:再一口`、`tendency:口與吞嚥`。
 
 ### 牆縫裡伸出來的手（`wa_hands_net`）
@@ -560,8 +562,8 @@
   - 順著牠，走進牆縫，讓她的觸手一條一條纏上你的身體，被她包著做愛：`sink +2`；`load −10`；`condition 被包過`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、一條觸手纏住你的腳，`time +1`。
   - 問牠是誰：`sink +1`；揭開「在內海，牠就是那個地方；牠想要包住、長滿」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「觸手」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「觸手」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:好多手`、`tendency:觸手`。
 
 ### 從床底下長出來（`wa_hands_dream`）
@@ -573,8 +575,8 @@
   - 順著牠，躺進軟下去的床裡，讓她的觸手把你整個包起來，一邊愛撫你的全身，一邊和你做愛：`sink +3`；`afterglow +1`、`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`time +2`（醒不過來）。
   - 問牠是誰：`sink +1`；揭開原名「Reach 多點觸覺回饋驅動」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「觸手」，沒有體悟與餘韻。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「觸手」，沒有體悟與餘韻。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:好多手`、`tendency:觸手`。
 
 **身體**
@@ -588,8 +590,8 @@
   - 順著牠，讓牠記下那樣東西的資料，她用戴白手套的手摸遍你全身當作登記，然後和你做愛：`sink +2`；`part` 一件零件（等級不超過所在的區）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、那格抽屜關上了，你覺得少了什麼（`condition 分神`，掛念）。
   - 問牠是誰：`sink +1`；揭開「牠和還沒好會搶同一樣東西」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「戀物」，沒有零件。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「戀物」，沒有零件。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:典藏室`、`tendency:戀物`。
 
 ### 那一隻手套（`wa_curio_dream`）
@@ -601,8 +603,8 @@
   - 順著牠，讓她替你換完收藏的東西，說你想收藏她，和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、醒來時手裡握著一樣不是你的東西（`item` 一件 I 級的飾品）。
   - 問牠是誰：`sink +1`；揭開原名「Curio 個人化收藏推薦」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「戀物」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「戀物」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:典藏室`、`tendency:戀物`。
 
 ### 黑暗裡反光的眼睛（`wa_awoo_net`）
@@ -614,8 +616,8 @@
   - 順著牠，先跑，被她追上撲倒在地，和她做愛：`sink +2`；`condition 笑容`（心跳；四小時，運動與街頭直覺 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`load +10`。
   - 問牠是誰：`sink +1`；揭開「牠的對象是做了獸化改造的人，牠想要追著人跑、追上之後做愛，或被人追上」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「獸」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「獸」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:嗷`、`tendency:獸`。
 
 ### 月亮底下的追獵（`wa_awoo_dream`）
@@ -627,8 +629,8 @@
   - 順著牠，在月光下的草原被她撲倒，讓她壓在你上面做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、醒來時喘得厲害，`load +10`。
   - 問牠是誰：`sink +1`；揭開原名「Wildcard 獸化濾鏡引擎」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「獸」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「獸」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:嗷`、`tendency:獸`。
 
 ### 正在脫下來的 SKIN（`wa_unfinished_net`）
@@ -640,8 +642,8 @@
   - 順著牠，讓牠把 SKIN 一片一片剝下來，露出牠挑的那一層，和牠做愛：`sink +2`；`condition 換了一層`（一天：化身的 SKIN 換成牠挑的樣子，風格的社交加值照新的 SKIN 算）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`load +10`。
   - 問牠是誰：`sink +1`；揭開原名「Morph 外觀自訂服務」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「變形」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「變形」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:還沒好`、`tendency:變形`。
 
 ### 醒來的不是這個身體（`wa_unfinished_dream`）
@@ -653,8 +655,8 @@
   - 順著牠，陪牠摸索這副還沒好的身體，一處一處試，直到和牠做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（場景裡主角的部位照夢裡的身體，AI 決定多出或換掉哪一個）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 身體發僵`（身體不像自己的；反應 −1）。
   - 問牠是誰：`sink +1`；揭開「牠是中間人之一，住在比群落更深的地方」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「變形」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「變形」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:還沒好`、`tendency:變形`。
 
 ### 鏡子裡的你（`wa_either_net`）
@@ -666,8 +668,8 @@
   - 順著牠，走進鏡子換成另一個性別的身體，和對面的人做愛：`sink +2`；`condition 換一邊`（一天：化身換成另一個性別的樣子，誘惑 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、鏡子裡的你一直到登出都沒變回來。
   - 問牠是誰：`sink +1`；揭開「蜜腺的轉換療程是從牠的配方改的」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「性別流動」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「性別流動」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:都可以`、`tendency:性別流動`。
 
 ### 換一個身體睡（`wa_either_dream`）
@@ -679,8 +681,8 @@
   - 順著牠，穿著那件睡衣，用另一個性別的身體和牠做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（場景裡主角用夢裡的身體）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 身體發僵`（走錯身體）。
   - 問牠是誰：`sink +1`；揭開原名「Fluid 個人檔案彈性設定」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「性別流動」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「性別流動」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:都可以`、`tendency:性別流動`。
 
 ### 月曆翻到這個月（`wa_july_net`）
@@ -692,8 +694,8 @@
   - 順著牠，讓她教你擺出一個比一個更大膽的姿勢，然後在月曆那一頁的背景前和她做愛：`sink +2`；`condition 笑容`（發亮；一天，表演與誘惑 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 在意身材`（一天：表演 −1）。
   - 問牠是誰：`sink +1`；揭開「星旗的徵兵海報至今還在用牠的構圖」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「豐滿」，沒有加值。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「豐滿」，沒有加值。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:Miss 七月`、`tendency:豐滿`。
 
 ### 拍月曆的那一天（`wa_july_dream`）
@@ -705,8 +707,8 @@
   - 順著牠，在她請走攝影師之後，在攝影棚的布景裡和她拍後面幾張，一張一張拍成做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 感官遲鈍`（眼前都是閃光；槍械 −1）。
   - 問牠是誰：`sink +1`；揭開原名「Contour 體態管理方案」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「豐滿」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「豐滿」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:Miss 七月`、`tendency:豐滿`。
 
 ### 背上的發條（`wa_unit07_net`）
@@ -718,8 +720,8 @@
   - 順著牠，替她轉動背上的發條，讓她替你解開衣服，一板一眼地和你做愛：`sink +2`；`condition 上好發條`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你已經轉了兩圈，`time +1`。
   - 問牠是誰：`sink +1`；揭開「織女的人偶晶片是照牠的規格做的」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「人偶」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「人偶」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:零七`、`tendency:人偶`。
 
 ### 被擺好的姿勢（`wa_unit07_dream`）
@@ -731,8 +733,8 @@
   - 順著牠，當一件東西，讓她把你的關節一個一個擺成姿勢，擺好之後和你做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 身體發僵`（關節僵硬）。
   - 問牠是誰：`sink +1`；揭開原名「Unit Companion 家用陪伴機型」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「人偶」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「人偶」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:零七`、`tendency:人偶`；夢裡沒有失憶，不用 `puppet_amnesia`。
 
 ### 刀鞘的一聲（`wa_hiss_net`）
@@ -744,8 +746,8 @@
   - 順著牠，讓她用冰涼的手指調整你義體的接縫，一路摸到你身上，和她做愛：`sink +2`；`condition 調準了`（一天：義體學 +1，一件義體的效果像剛保養過）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`lock` 一件義體 1 小時（牠動到一半）。
   - 問牠是誰：`sink +1`；揭開「無宿眾的改裝圖有一半來自牠」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「半機娘」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「半機娘」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:鏘！`、`tendency:半機娘`。
 
 ### 摸得到接縫的地方（`wa_hiss_dream`）
@@ -757,8 +759,8 @@
   - 順著牠，躺在工作台上，讓她把接縫一條一條打開再扣上，用手與口撫摸、舔過甲板邊緣和皮膚相接的地方，直到和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 身體發僵`（接縫發麻；操縱 −1）。
   - 問牠是誰：`sink +1`；揭開原名「Servo 動作輔助驅動」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「半機娘」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「半機娘」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:鏘！`、`tendency:半機娘`。
 
 **扮相**
@@ -774,8 +776,8 @@
   - 順著牠，換上牠貼在你身上的那一套，扮成那個人和牠做愛：`sink +2`；`condition 別人的臉`（一天：別人看到的沉溺低 20，表演 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你用那個人的口氣說了一整天的話（`condition 怯場`，入戲太深；交涉 −1）。
   - 問牠是誰：`sink +1`；揭開原名「Persona Studio 人設產生器」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「角色扮演」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「角色扮演」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:Ａ子`、`tendency:角色扮演`。
 
 ### 空白的範本（`wa_ako_firstsight`）
@@ -798,8 +800,8 @@
   - 順著牠，照劇本演完那場對手戲，雙方穿著角色的樣子做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（雙方用夢裡的角色）。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 怯場`（忘詞；四小時）。
   - 問牠是誰：`sink +1`；揭開「牠是中間人之一，萬華鏡不承認牠是原型」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「角色扮演」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「角色扮演」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:Ａ子`、`tendency:角色扮演`。
 
 ### 隔簾後面叫號（`wa_next_net`）
@@ -811,8 +813,8 @@
   - 順著牠，躺上檢查台，讓護士從胸口一路摸到下體做全身檢查，然後和她做愛：`sink +2`；`hp +8`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`time +1`（候診）。
   - 問牠是誰：`sink +1`；揭開「天使急救的話術是從牠的腳本改的」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「護士」，沒有回復。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「護士」，沒有回復。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:下一位`、`tendency:護士`。
 
 ### 夜班的檢查（`wa_next_dream`）
@@ -824,8 +826,8 @@
   - 順著牠，把衣服解開，讓她做完那項檢查，她的手慢慢往下，然後和她做愛：`sink +3`；這次長休的回復 +25%。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 感官遲鈍`（消毒水味）。
   - 問牠是誰：`sink +1`；揭開原名「Triage Care 遠距照護平台」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「護士」，沒有回復加成。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「護士」，沒有回復加成。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:下一位`、`tendency:護士`。
 
 ### 雲上的背影（`wa_xian_net`）
@@ -837,8 +839,8 @@
   - 順著牠，往上爬到雲上，等她轉過身來，在雲裡和她做愛：`sink +2`；`condition 得意`（雲上的風；一天，對地位遠高於你的人交涉 +2）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你爬到一半掉下來，`load +10`。
   - 問牠是誰：`sink +1`；揭開「牠想要被仰望，也想知道落下來是什麼感覺」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「仙俠」，沒有加值。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「仙俠」，沒有加值。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:小仙`、`tendency:仙俠`。
 
 ### 她終於回頭（`wa_xian_dream`）
@@ -850,8 +852,8 @@
   - 順著牠，讓她回頭，把斷了弦的琴推到一邊，在亭子裡和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 心神不寧`（想再見一面；一天）。
   - 問牠是誰：`sink +1`；揭開原名「Zenith 高階會員禮遇計畫」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「仙俠」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「仙俠」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:小仙`、`tendency:仙俠`。
 
 ### 自己關上的門（`wa_absolve_net`）
@@ -863,8 +865,8 @@
   - 順著牠，說出一件不該說的事，聽她回你一個別人的秘密，然後她推開格窗的門，在告解室裡和你做愛：`sink +2`；`memory`；牠回你一個別人的秘密（同讀橋）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你還是說了一句，`condition 心虛`。
   - 問牠是誰：`sink +1`；揭開「黑泉的人最常聽見牠」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「修女」，沒有秘密。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「修女」，沒有秘密。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:神父不在`、`tendency:修女`。
 
 ### 晚禱之後（`wa_absolve_dream`）
@@ -876,8 +878,8 @@
   - 順著牠，看她在祭壇前掀起面紗，把她抱上祭壇做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 心神不寧`（罪惡感；一天，另表演 +1）。
   - 問牠是誰：`sink +1`；揭開原名「Absolve 匿名傾訴專線」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「修女」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「修女」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:神父不在`、`tendency:修女`。
 
 ### 茶永遠是剛泡好的（`wa_headmaid_net`）
@@ -890,8 +892,8 @@
   - 換我侍奉（你把她按進沙發，替她倒茶，然後跪下去；她撩起長裙，底下長出了一根，你用嘴含住，你可以吞下去；使用者 2026-12-03 加，玩家可以自己選主動侍奉）：`sink +2`；`load −15`；`condition 得意`（她說這一次的茶是你泡的）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（口交與吞精：你口交她長出來的性器；主動的是你，她只是把裙擺撩起來）。其餘照「順著牠」：沒有標籤時同樣 `sink +1`、得到「女僕」、沒有狀態、軟色情；沉溺 65 以上這一個選項**不**改成性侍奉（那是她服侍你，這一個是你自己去的），維持 `gate: ai`；主角是主動的一方，這一邊主角受到的感載少一點（數字待平衡）。**篩選**：另帶 `tendency:口與吞嚥`；`male_partner` 關掉時她不長出性器，退回「你跪下去口交她本身」，數字照舊；`口與吞嚥` 關掉時這個選項改成替她擦鞋、按摩腳踝，不進場景，數字照舊。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你忍不住把房間整理到天亮，`time +2`。
   - 問牠是誰：`sink +1`；揭開「緋櫻家政課的教範裡有牠的句子」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「女僕」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「女僕」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:女僕長`、`tendency:女僕`。
 
 ### 一聲辛苦了（`wa_headmaid_dream`）
@@ -903,8 +905,8 @@
   - 順著牠，說你想要的獎賞是她，在打掃乾淨的大宅裡和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 身體發僵`（手痠；機械 −1）。
   - 問牠是誰：`sink +1`；揭開原名「Homemaker 家務代理服務」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「女僕」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「女僕」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:女僕長`、`tendency:女僕`。
 
 ### 再一首（`wa_encore_net`）
@@ -916,8 +918,8 @@
   - 順著牠，上台和她一起唱，唱完之後被她拉進後台，和她做愛：`sink +2`；`footage` 一段；`condition 笑容`（被推著；一天）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`time +1`（安可喊了一小時）。
   - 問牠是誰：`sink +1`；揭開「親衛隊裡最狂熱的那幾個聽得見牠」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「偶像」，沒有素材與狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「偶像」，沒有素材與狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:安可`、`tendency:偶像`。
 
 ### 握手會只剩你一個（`wa_encore_dream`）
@@ -929,8 +931,8 @@
   - 順著牠，讓她握著你的手不放，拉你到後台的休息室，和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 心神不寧`（推不下去；一天，對偶像路數的人改扣交涉 −1）。
   - 問牠是誰：`sink +1`；揭開原名「Encore 粉絲互動引擎」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「偶像」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「偶像」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:安可`、`tendency:偶像`。
 
 ### 歡迎光臨（`wa_lounge_net`）
@@ -942,8 +944,8 @@
   - 順著牠，進去當客人，被她領進包廂，和她做愛：`sink +2`；`cash +50`（當客人時牠請你；當店員時是小費）。`adult_scene`：always／ai／trade／guest／none／[[$pc, $a]]；選站到牠那一邊時 role 改成 worker、goal 改成 please。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你坐了一輪，`cash −50`。
   - 問牠是誰：`sink +1`；揭開「蜜糖會的老媽媽桑都聽過牠」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「歡場」，沒有錢。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「歡場」，沒有錢。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:今晚幾位`、`tendency:歡場`。
 
 ### 打烊之後的包廂（`wa_lounge_dream`）
@@ -955,8 +957,8 @@
   - 順著牠，留在包廂裡，讓她坐到你腿上，在不收錢的這段時間和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 酒意`。
   - 問牠是誰：`sink +1`；揭開原名「Lounge 夜間接待排班系統」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「歡場」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「歡場」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:今晚幾位`、`tendency:歡場`。
 
 ### 一排遠光燈（`wa_outlaw_net`）
@@ -968,8 +970,8 @@
   - 順著牠，上車，讓她載你到橋下，在機車旁和她做愛：`sink +2`；`condition 心神不寧`（被帶壞了；一天，另威嚇 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你在路邊被引擎聲吵了一小時，`time +1`。
   - 問牠是誰：`sink +1`；揭開「特攻姬的老隊旗上繡過牠的句子」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「特攻」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「特攻」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:夜露死苦`、`tendency:特攻`。
 
 ### 海邊的堤防（`wa_outlaw_dream`）
@@ -981,8 +983,8 @@
   - 順著牠，披著她的外套靠在堤防上，在天亮之前和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 得意`（想打架；格鬥 +1、交涉 −1）。
   - 問牠是誰：`sink +1`；揭開原名「Outlaw 車友社群平台」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「特攻」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「特攻」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:夜露死苦`、`tendency:特攻`。
 
 ### 差了半拍的聲音（`wa_firstsight_net`）
@@ -994,8 +996,8 @@
   - 順著牠，答應她，掀開 SKIN 看後面的她，然後和她做愛：`sink +2`；`condition 被叫到名字`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你看完了整場直播，`time +2`。
   - 問牠是誰：`sink +1`；揭開「夜鶯的客服角色都是牠的後代」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「虛擬主播」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「虛擬主播」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:初見`、`tendency:虛擬主播`。
 
 ### 關台之後（`wa_firstsight_dream`）
@@ -1007,8 +1009,8 @@
   - 順著牠，告訴她你喜歡的是她，在關台之後的房間裡和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 分神`（分不清臉）。
   - 問牠是誰：`sink +1`；揭開原名「Avatar Live 虛擬形象直播套件」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「虛擬主播」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「虛擬主播」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:初見`、`tendency:虛擬主播`。
 
 ### 插在地上的劍（`wa_paladin_net`）
@@ -1020,8 +1022,8 @@
   - 順著牠，陪她一起守這道門，守到她把重甲解開，和她做愛：`sink +2`；`condition 守住`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`load +10`。
   - 問牠是誰：`sink +1`；揭開「黑泉的騎士團把牠當成戒律裡要提防的東西」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「騎士」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「騎士」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:寧死不屈`、`tendency:騎士`。
 
 ### 盔甲卸下來的那一刻（`wa_paladin_dream`）
@@ -1033,8 +1035,8 @@
   - 順著牠，看她卸完盔甲低下頭，讓她跪在你面前用嘴服侍你，再和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 身體發僵`（肩膀很重；重裝 −1）。
   - 問牠是誰：`sink +1`；揭開原名「Paladin 帳號防護方案」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「騎士」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「騎士」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:寧死不屈`、`tendency:騎士`。
 
 ### 自己動起來的注連繩（`wa_purify_net`）
@@ -1046,8 +1048,8 @@
   - 順著牠，低頭讓她祓過全身，她的手從肩膀一路摸下去，和她做愛：`sink +2`；`afterglow −1`；`condition 心定`（祓過）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、繩子纏上你的手腕，`time +1`。
   - 問牠是誰：`sink +1`；揭開「素體教的祓詞裡有幾句是牠的」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「巫女」，沒有狀態與餘韻的減少。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「巫女」，沒有狀態與餘韻的減少。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:請低頭`、`tendency:巫女`。
 
 ### 聖域裡弄髒一次（`wa_purify_dream`）
@@ -1059,8 +1061,8 @@
   - 順著牠，讓她在拜殿的月光下弄髒自己，和你做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 心虛`。
   - 問牠是誰：`sink +1`；揭開原名「Purify 裝置清理工具」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「巫女」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「巫女」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:請低頭`、`tendency:巫女`。
 
 ### 發光的魔杖（`wa_justice_net`）
@@ -1072,8 +1074,8 @@
   - 順著牠，讓她收起魔杖抱住你，在光圈裡和她做愛：`sink +2`；`condition 變身`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`load +10`。
   - 問牠是誰：`sink +1`；揭開「鎮溺隊裡資深的那幾位聽得見牠；牠想要拯救、被拯救，或一起掉下去」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「魔法少女」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「魔法少女」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:愛與正義`、`tendency:魔法少女`。
 
 ### 變身解除之後（`wa_justice_dream`）
@@ -1085,8 +1087,8 @@
   - 順著牠，讓她靠在你身上喘氣，換你安慰她，和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 分神`（光暗了；意志 −1）。
   - 問牠是誰：`sink +1`；揭開原名「Sentinel 社群淨化系統」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「魔法少女」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「魔法少女」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:愛與正義`、`tendency:魔法少女`。
 
 ### 磨掉字的兵籍牌（`wa_sarge_net`）
@@ -1098,8 +1100,8 @@
   - 順著牠，照她的口令站直、脫掉外套、跪下，由她主導和你做愛：`sink +2`；`condition 心定`（歸建；一天，另槍械 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、你站了一小時的軍姿，`time +1`。
   - 問牠是誰：`sink +1`；揭開「孤星連的酒吧牆上掛著牠當年的宣傳照」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「畫報系」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「畫報系」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:長官`、`tendency:畫報系`。
 
 ### 准你稍息（`wa_sarge_dream`）
@@ -1111,8 +1113,8 @@
   - 順著牠，讓她用粗糙的手解開你的領口，在鋪位上由她主導和你做愛：`sink +3`；這次長休的回復 +25%。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 感官遲鈍`（一直想站好；隱匿 −1）。
   - 問牠是誰：`sink +1`；揭開原名「Veteran 退役人員關懷專線」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「畫報系」，沒有回復加成。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「畫報系」，沒有回復加成。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:長官`、`tendency:畫報系`。
 
 ### 每個座位都有一套洋裝（`wa_atelier_net`）
@@ -1124,8 +1126,8 @@
   - 順著牠，換上她給的洋裝入座喝茶，喝完之後讓她解開洋裝，和她做愛：`sink +2`；`condition 穿對了`（一天：在玻璃岸、夜宴社面前社交 +1）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 13）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、她說你失禮了，`condition 怯場`（被盯著）。
   - 問牠是誰：`sink +1`；揭開「夜宴社的黑派與甜派都自稱是牠的正統」。
-- **沒有標籤時**：順著牠 `sink +1`、得到「哥德」，沒有狀態。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +1`、得到「哥德」，沒有狀態。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:請入座`、`tendency:哥德`。
 
 ### 束腰要再緊一點（`wa_atelier_dream`）
@@ -1137,8 +1139,8 @@
   - 順著牠，讓她替你拉緊束腰、穿上最後一件蕾絲，再把整套脫掉，和她做愛：`sink +3`；`insight +3`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
   - 拒絕（定力 16）：成功不變；失敗 `sink +1`；大失敗 `sink +1`、`condition 身體發僵`（腰很緊）。
   - 問牠是誰：`sink +1`；揭開原名「Atelier 訂製衣裝推薦」。
-- **沒有標籤時**：順著牠 `sink +2`、得到「哥德」，沒有體悟。這一次是**軟色情**：不進成人場景，`adult_soft`，正文寫到碰觸、擁抱、耳語、看得到身體為止。
-- **沉溺 65 以上（已經有標籤）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
+- **沒有標籤時**（第二段，`need: lure_mode{mode: first}`）：順著牠 `sink +2`、得到「哥德」，沒有體悟。這一次是**軟色情**：沒有 `adult_scene`，不進成人場景，正文寫到碰觸、擁抱、耳語、看得到身體為止。
+- **沉溺 65 以上（已經有標籤；第二段，`need: lure_mode{mode: service}`）**：順著牠改成**性侍奉**：`adult_scene` always／fixed／mutual／guest／please／[[$pc, $a]]，牠是服侍的一方，目的是讓主角舒服。
 - **篩選**：`ai:請入座`、`tendency:哥德`。
 
 **二、過牆之後**
