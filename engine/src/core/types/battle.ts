@@ -125,6 +125,10 @@ export interface BattleStatus {
   stacks?: number
   /** 這一筆自己的回合開始發作（效果 status 的 turn_start；M7-DD1、M42）：逐鍵蓋掉資料的 turn_start，再照層數乘 */
   turnStart?: { ap?: number; hp?: number; hpDice?: number; load?: number }
+  /** 這一層已經觸發過幾次（資料的 charges；M7-DD2）：1 以上才寫，到 charges 就用掉一層、從頭算 */
+  used?: number
+  /** 給的那一刻的數字（樹階、等級、花掉的量；M7-DD2）：狀態自己的效果的公式照它算 */
+  n?: { tier?: number; grade?: number; spent?: number }
 }
 
 /** 敵人 AI 的參數（ENEMIES 第 4 節）。 */

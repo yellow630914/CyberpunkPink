@@ -5,7 +5,7 @@ import type { BattleStatus, BattleUnit } from '../types'
 import { attrMod } from '../rules/check'
 import { regenTotal } from '../rules/passive'
 import { currentUnit, unitTag } from './field'
-import { LOSE_TURN, stackMult, stacksOf, statusTurnStart } from './rules'
+import { LOSE_TURN, stackMult, stacksOf, statusTriggerList, statusTurnStart } from './rules'
 import type { BattleRun } from './run'
 
 const sum = (parts: Array<{ value: number }>): number => parts.reduce((s, p) => s + p.value, 0)
@@ -100,26 +100,32 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
   // 不能在同一個回合開始就被算掉，不然過載了卻一個回合都沒失去
   const carried = new Set(Object.values(b.units).flatMap((x) => x.statuses))
   // 每回合發作的狀態：流血、暈眩、燃燒（先發作，再算到期：「之後兩回合各 1d6」兩回合都要燒到）。
-  // 這一筆自己的強度（效果 status 的 turn_start）逐鍵蓋掉資料的；照層數乘的乘層數（骰子是顆數乘，M7-DD1）。一層的照舊，骰序不變
+  // 這一筆自己的強度（效果 status 的 turn_start）逐鍵蓋掉資料的；照層數乘的乘層數（骰子是顆數乘，M7-DD1）。一層的照舊，骰序不變。
+  // 數字發作完，再做資料的 on_turn_start（M7-DD2：持續回復、每回合給隊友加護；run.statusTrigger，做的人是給的人）。
+  // 只有回合開始前就帶著的（迴圈開始時的那一份）會發作；發作裡新給的、已經被拿掉的不做 on_turn_start
   for (const s of [...u.statuses]) {
     const rule = run.statusRule(s.id)
     const t = statusTurnStart(rule, s)
-    if (!t) continue
-    const mult = stackMult(rule, s)
-    if (t.ap) u.ap.now = Math.max(0, Math.min(u.ap.max, u.ap.now + t.ap * mult))
-    if (t.load) run.addLoad(u, t.load * mult, undefined, { exact: true, label: rule.name })
-    const hp = (t.hp ?? 0) * mult - (t.hpDice ? run.d6(t.hpDice * mult) : 0)
-    if (hp < 0 && u.hp && !u.out) {
-      u.hp.now = Math.max(0, u.hp.now + hp)
-      const at = run.beats.length
-      const layers = stacksOf(s) > 1 ? `（${stacksOf(s)} 層）` : ''
-      run.say(`${unitTag(u)} ${rule.name}${layers}：生命 ${hp}。`, 'damage', { target: u.id, amount: -hp, status: s.id, left: u.hp.now, ...(stacksOf(s) > 1 ? { stacks: stacksOf(s) } : {}) })
-      // 被擋下的（out.before）生命拉回 1，這一拍記的剩餘生命跟著改
-      if (u.hp.now <= 0 && !run.setOut(u, 'down') && !u.out && run.beats[at]?.data) run.beats[at]!.data!.left = u.hp.now
-    } else if (hp > 0) run.heal(u, hp)
+    const fx = !!statusTriggerList(rule, 'turn_start')
+    if (!t && !fx) continue
+    if (t) {
+      const mult = stackMult(rule, s)
+      if (t.ap) u.ap.now = Math.max(0, Math.min(u.ap.max, u.ap.now + t.ap * mult))
+      if (t.load) run.addLoad(u, t.load * mult, undefined, { exact: true, label: rule.name })
+      const hp = (t.hp ?? 0) * mult - (t.hpDice ? run.d6(t.hpDice * mult) : 0)
+      if (hp < 0 && u.hp && !u.out) {
+        u.hp.now = Math.max(0, u.hp.now + hp)
+        const at = run.beats.length
+        const layers = stacksOf(s) > 1 ? `（${stacksOf(s)} 層）` : ''
+        run.say(`${unitTag(u)} ${rule.name}${layers}：生命 ${hp}。`, 'damage', { target: u.id, amount: -hp, status: s.id, left: u.hp.now, ...(stacksOf(s) > 1 ? { stacks: stacksOf(s) } : {}) })
+        // 被擋下的（out.before）生命拉回 1，這一拍記的剩餘生命跟著改
+        if (u.hp.now <= 0 && !run.setOut(u, 'down') && !u.out && run.beats[at]?.data) run.beats[at]!.data!.left = u.hp.now
+      } else if (hp > 0) run.heal(u, hp)
+    }
+    if (fx && !u.out && !run.over && u.statuses.includes(s)) run.statusTrigger(u, s.id, 'turn_start')
     // once：發作完就到期（疊了幾層都一起；M7-DD1 的 on_end 在這裡做）
     if (rule.once) run.expireStatus(u, s.id, true)
-    if (u.out) break
+    if (u.out || run.over) break
   }
   tickStatuses(run, 'turn_start', u.id, (st) => !carried.has(st))
   // 機體的時間（機甲持續「2 ＋ 同步」回合）：停機時不倒數（停的那一回合不算；COMBAT_SYSTEM 9.4 節），到 0 正常解除（dropHull 'time'）

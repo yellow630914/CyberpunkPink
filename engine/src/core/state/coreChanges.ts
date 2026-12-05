@@ -696,12 +696,16 @@ export function battleProblems(b: unknown): string[] {
     }
     if (!isInt(raw.layers) || (raw.layers as number) < 0) p.push(`units.${id}：餘韻的層數要是 0 以上的整數`)
     if (!Array.isArray(raw.weapons) || !Array.isArray(raw.statuses) || !isRecord(raw.uses)) p.push(`units.${id}：要有 weapons、statuses、uses`)
-    // 狀態的層數與這一筆的回合開始發作（M7-DD1）：stacks 是 1 以上的整數；turnStart 只收 ap、hp、hpDice、load，值是整數
+    // 狀態的層數與這一筆的回合開始發作（M7-DD1）：stacks 是 1 以上的整數；turnStart 只收 ap、hp、hpDice、load，值是整數；used、n（M7-DD2）
     if (Array.isArray(raw.statuses)) raw.statuses.forEach((st, i) => {
       if (!isRecord(st)) return
       if (st.stacks !== undefined && !(isInt(st.stacks) && (st.stacks as number) >= 1)) p.push(`units.${id}：statuses[${i}] 的 stacks 要是 1 以上的整數`)
       const ts = st.turnStart
       if (ts !== undefined && !(isRecord(ts) && Object.entries(ts).every(([key, v]) => ['ap', 'hp', 'hpDice', 'load'].includes(key) && isInt(v)))) p.push(`units.${id}：statuses[${i}] 的 turnStart 只收 ap、hp、hpDice、load（整數）`)
+      // M7-DD2：這一層觸發過幾次（used）、給的那一刻的數字（n）
+      if (st.used !== undefined && !(isInt(st.used) && (st.used as number) >= 1)) p.push(`units.${id}：statuses[${i}] 的 used 要是 1 以上的整數`)
+      const n = st.n
+      if (n !== undefined && !(isRecord(n) && Object.entries(n).every(([key, v]) => ['tier', 'grade', 'spent'].includes(key) && typeof v === 'number' && Number.isFinite(v)))) p.push(`units.${id}：statuses[${i}] 的 n 只收 tier、grade、spent（數字）`)
     })
     // 掛著的機體（M6-core-hull）：耐久、停機與開艙、被打掉的武器、saved 的形狀（hullStateProblems）
     if (raw.hull !== undefined) for (const x of hullStateProblems(raw.hull)) p.push(`units.${id}：機體（hull）${x}`)
