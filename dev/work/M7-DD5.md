@@ -101,3 +101,58 @@
 - COMBAT_SYSTEM 1.2 節：先攻開打擲一次之後，順序只有三種方式會動（對調、插到下一個、延後到這一輪最後）。
 - CORE_RULES 7.4：延後到這一輪最後 1 格（暫定）；冷卻的折算寫在 SKILLS 1.9。
 - DATA 第 2 節：`use.cooldown`、`needs` 與 `when` 的新鍵、`mods` 的 `cooldown_cut`、效果 `order { to }`、`unstatus.kinds` 收 `dot`。
+
+## 完成筆記
+
+2026-12-05 完成（cpp-architect）。ADR 0046；不變式 2440～2453；驗收 `engine/tests/features/M7-DD5.test.ts` 27 條全過。
+
+**改了什麼**
+- 核心 `battle/rules.ts`：`BATTLE_STATUS_KINDS`（`battle_status` 的 `kind` 改用它檢查）、`STATUS_DERIVED_KINDS`（`dot`）、`STATUS_SELECTORS`、`StatusSelector`、`STATUS_KIND_NAMES`、`statusMatches`、`statusSelectorProblem`、`unitStatusesOf`；`BattleStatusRule.kind` 的型別是 `BattleStatusKind`。
+- 核心 `types/battle.ts`：`BattleState.delayed?: BattleDelay[]`、`BattleDelay { unit, round, prev? }`。`battle/run.ts`：`run.delayToEnd(u)`、`run.settleDelays()`。`battle/turn.ts`：`endRound` 在 `releaseCuts` 之後、`round += 1` 之前呼叫 `settleDelays`。`state/coreChanges.ts`：`battleProblems` 查 `delayed`。
+- abilities：`types.ts`（`FEATURE_MOD_KINDS` 加 `cooldown_cut`；`AbilityUse.cooldown`；`WhenDef` 九個鍵、`NeedsDef` 五個鍵）；`format.ts`（`USE_KEYS` 加 `cooldown`、`COOLDOWN_MAX`、`PCT_NEEDS`、`PCT_OTHER`、`pctProblems`、`selectorProblems`；`use.opinion`、`prep`、`daily` 擋冷卻；內海欄擋生命的比例）；`conditions.ts`（`PCT_KEYS`、`pctBlock`、`statusKindBlock`；`whenBlocks`、`needsBlocks` 讀新鍵）；`use.ts`（`cooldownKey`、`cooldownSkipKey`、`cooldownOf`；`usageBlocks` 的冷卻原因；`bumpUses` 多帶 `run`、記冷卻；`registerCooldown` 聽 `turn.start`、`turn.end`）；`index.ts` 註冊 `registerCooldown`；`battle.ts` 兩處、`reactions.ts` 兩處、`link.ts` 一處把 `run` 傳給 `bumpUses`。
+- combat：`ops.ts`（`unstatus` 走 `statusMatches`、`kinds` 收 `STATUS_SELECTORS`；`order` 多 `to: 'last'` 與兩條格式檢查）；`schema.ts` 拿掉自己的 `STATUS_KINDS`（改用核心的）。
+- 欄位表：`ability.json`（`use`、`$defs.useSet` 的 `cooldown`；`$defs.needs`、`$defs.when` 的新鍵；例子補齊新鍵）；`params/battle/order.json`（`to`、`with` 與 `act_next` 的 `onlyWhen`／`requiredWhen`、例子）、`unstatus.json`（`dot`）、`buff.json`（`cooldown_cut`）、`branch.json`（說明）。
+- 既有測試跟著改：`M1b-skill-format.test.ts`（「use.net 裡不認得的鍵」原本拿 `cooldown` 當例子，改 `warmup`）、`M1-abilities-edge.test.ts`（`cooldown: 10` 超出範圍照樣擋）。
+- 文件：SKILLS 1.1（消耗欄「冷卻 N」）、1.2（主動、反應的次數或冷卻；冷卻的計法一段）、1.8（改變先攻的三種、條件的旋鈕一段）、1.9（冷卻的格價，暫定）；COMBAT_SYSTEM 1.2（先攻之後順序怎麼動、延後）；CORE_RULES 7.4（延後 1 格，暫定；冷卻的折算指到 SKILLS 1.9）；DATA 第 2 節（`use.cooldown`、`needs`、`when`、`mods` 的新鍵、`cooldown_cut`、「M7-DD5 加的」一段：選擇子、`order { to }`、`unstatus.kinds: dot`、`battle.delayed`）。
+
+**驗證**：`npx tsc --noEmit` 無錯；`python3 tools/docs/check.py` 0 個問題。相關測試（本檔、`M1b-skill-format`、`whitebox/abilities-m1b`、`whitebox/combat-m1b`、`M1b-skill-gunner-broker`、`M7-net-gaps`、`tests/core/battle-*`、`tests/data/schemas`、`tests/data/M7-data-params*`、`tests/core/layers`、`M1-abilities-edge`、`M7-DD3`、`M7-skill-keys`）22 個檔、1052 條全過；這一輪沒有看到已知的紅燈（M7-data-params、M7-data-params-2 這次是綠的）。
+
+**和設計時不一樣的地方**
+- 灰掉的原因沒有照 AUDIT-dd2 的「還要 N 回合才能再用。」，寫成「冷卻中：自己的回合還要再結束 N 次才能用。」：「回合」在介面上同時指一輪與自己的一回合，冷卻數的是後者（問題 GDD5-6）。
+- 同一輪延後兩個人以上、或有人「下一輪排最後」時，`prev` 記的是移動那一刻排在他前面的人（不是開打時的先攻順序）；放回時倒著做，結果就是移動之前的順序。
+- 反應的冷卻寫在 `use`（和反應的 `per_turn` 同一處），不在 `trigger` 裡。
+
+## 轉換器與介面要接的
+
+**轉換器（`tools/import/`，cpp-data）**
+- 現在的轉換器沒有技能的轉換（技能是手寫的 `engine/data` 與 `tests/fixtures/skills`），資料裡也還沒有人用這些鍵；不必改程式。
+- 寫技能、敵人招牌行動時照下面對應（AUDIT-dd2 第 5 節歸到 DD5 的缺口）：「冷卻 N 回合」→ `use.cooldown: N`（照自己的回合數，用的那一回合不算）；「目標生命低於 X%」→ `needs.hp_max_pct: X`；「對殘血的目標更痛」→ 被動 `mods[]` 的 `when.other_hp_max_pct`；「帶著任何持續傷害」→ `needs.status_kind: 'dot'`（或 `when.other_status_kind`）；「解除持續傷害」→ `{ op: 'unstatus', kinds: ['dot'], count }`；「讓對方延後行動」→ `{ op: 'order', to: 'last' }`。
+- 敵人的轉換（`tools/import/enemies.py`）寫「低於 30% 的雜兵直接投降」（M53、M54）時：招牌行動 `needs: { rank: ['minion'], hp_max_pct: 30 }`、`do: [{ op: 'out', how: 'surrendered' }]`；`ai.when.target_hp_below`（0～1 的小數）新寫的改用 `other_hp_max_pct`（問題 GDD5-2）。
+
+**介面（`ui/`，cpp-ui）**
+- `ui/src/lib/skillView.ts` 的 `useBits`：多一項 `cooldown` →「冷卻 N（自己的回合）」。條件的說明（如果有列 `needs`、`when`）多比例與「帶著某一類」：類名用核心的 `STATUS_KIND_NAMES`。
+- 技能按鈕的冷卻倒數：`cooldownOf(unit, abilityId)`（`engine/src/features/abilities/use.ts`；`{ left, skip }`，`null` 是不在冷卻）；灰掉的原因句已經在 `blocks` 裡，不必自己組。
+- 先攻條：`battle.delayed` 裡 `round` 等於現在這一輪的人是「延後」中（可以加一個小標記）；`round` 是下一輪的，這一輪照常、下一輪會排在最後。對應的兩拍 `data { unit, delay: 'now' | 'next' }`（沒有 tag，和對調、插到下一個同一類）。
+- 戰鬥紀錄與狀態列不必改（延後不是狀態）。
+
+## 問題
+
+- **GDD5-1：冷卻的那一回合算不算。** 前因：AR8 寫「用過之後，自己的回合結束 N 次才能再用」；照字面，用的那一回合的結束就算第一次，冷卻 1 等於「每回合一次」，冷卻 N 實際只隔 N − 1 回合。這張改成「在自己的回合裡用的，那一回合的結束不算」（和自己給自己的 `own_turn_end` 同一條規則）。後果：冷卻 N＝中間空過 N 個自己的回合，寫資料的人不必減一；反應這類在別人回合用的不受影響。**建議**：維持這個讀法，把 AR8 補一句「用的那一回合不算」。要改回字面只要拿掉 `cd_skip`（`use.ts` 兩處），資料不動。
+- **GDD5-2：生命比例有兩種尺度。** 前因：既有的 `ai.when.target_hp_below` 是 0～1 的小數、嚴格小於；新的 `*_hp_*_pct` 是 0～100 的整數、含等於。後果：寫敵人 AI 的人看到兩種寫法，`target_hp_below: 0.3` 和 `other_hp_max_pct: 30` 在剛好 30% 時結果不同。**建議**：新資料一律寫 `other_hp_max_pct`；等 cpp-data 下一次整理敵人資料時把現有的 `target_hp_below` 換掉，再由一張小單把這個鍵從格式拿掉（換完之前不拿，免得舊資料載入失敗）。
+- **GDD5-3：「帶著某一類」不看技能 buff 與快駭的持續型。** 前因：`statusKindBlock` 只看 `unit.statuses`；技能的 `buff`（abilities 記在 `ext`）與內海的 `hack.dot`（netcombat 記的）不是戰鬥狀態，跨功能讀不到。後果：「帶著任何持續傷害」在內海對快駭的持續傷害不成立；`unstatus { kinds: ['dot'] }` 也解不掉它。**建議**：等 DD4 的代幣登錄表（`k.battle.tokens`）做好，`statusKindBlock` 與 `unstatus` 改問登錄表，資料不必動；在那之前內海的技能別用 `status_kind: 'dot'` 指快駭。
+- **GDD5-4：重傷與反應 `hp_half` 的門檻仍是固定的一半。** 前因：這張給了任意比例的 `needs`、`when`，但反應的觸發（`on: 'hp_half'`）與 `wounded` 不在範圍。後果：「生命掉到 30% 以下時自動觸發」還寫不出來。**建議**：先不動；DD2（反擊、每回合回血這類觸發）改反應時，`trigger` 多一個 `pct`（預設 50），`hp_half` 照舊是它的簡寫。
+- **GDD5-5：延後的邊界。** 前因：放回原位是「撤銷移動」的形狀（放回 `prev` 之後）；中途有人對調（`with`）、半路進場，或已經延後的人再被延後（回傳 false、不記拍）。後果：極少數情況下放回之後和開打時的先攻順序略有不同；重複延後時玩家看不到任何訊息、行動點照花。**建議**：維持；技能的目標條件可以不管（AI 不會刻意重複），但介面在先攻條標出「延後中」讓玩家自己避開。要更嚴，再加一個 `needs.not_delayed`（abilities 讀 `battle.delayed`），等內容真的需要再做。
+- **GDD5-6：灰掉的原因句。** 前因：AUDIT-dd2 寫「還要 N 回合才能再用。」；介面上「回合」同時指一輪（先攻條的第幾回合）與自己的一回合，冷卻數的是後者，失去回合也算。後果：照 AUDIT 的句子，玩家會以為「再過 N 輪」就能用，被控制一回合之後會覺得冷卻「快了」。**建議**：用現在的「冷卻中：自己的回合還要再結束 N 次才能用。」，剛用過的那一回合加「（這一回合的結束不算）」；技能說明寫「冷卻 N（自己的回合）」。
+- **GDD5-7：冷卻與延後的格價。** 前因：SKILLS 1.9 暫定「冷卻 N 的主動照主動那一欄再多 N 格，最多到每場一次那一欄」，CORE_RULES 7.4 暫定「延後到這一輪最後 1 格」。後果：一階的冷卻 2 主動能多 3 格，和每場一次的 3 格一樣，冷卻 3 以上沒有更多好處。**建議**：先這樣寫，平衡模擬（`tools/balance`）跑一輪「冷卻 1、2、3 對每場一次」的出手次數後再定；延後的價值看先攻差，暫定 1 格，等 DD1 的「恍惚」做出來一起看。
+
+## 總指揮審定 GDD5-1～7（2026-12-05）
+
+全部照建議。
+- GDD5-1：用的那一回合不算；AUDIT-dd2 的 AR8 補一句。
+- GDD5-2：新資料寫 `other_hp_max_pct`；下一次整理敵人資料時換掉 `target_hp_below`，換完再開小單拿掉舊鍵。
+- GDD5-3：排進 DD4（代幣登錄表做好後 `statusKindBlock`、`unstatus` 改問登錄表）。
+- GDD5-4：排進 DD2（反應 `trigger.pct`，`hp_half` 為簡寫）。
+- GDD5-5：維持；介面先攻條標「延後中」，排進 UI 小修。
+- GDD5-6：用「冷卻中：自己的回合還要再結束 N 次才能用。」。
+- GDD5-7：暫定格價；平衡模擬跑過再定。
+- UI 要接的（`useBits`、`cooldownOf` 倒數、`battle.delayed`）併進 UI 小修工單。

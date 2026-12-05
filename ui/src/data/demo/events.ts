@@ -1,5 +1,6 @@
 import type { ContentPack } from '@engine/src'
 import { storyCounterKey } from '@engine/src'
+import { CORE_PACK } from '@engine/data'
 import { coreRow } from './core'
 
 /**
@@ -10,6 +11,10 @@ import { coreRow } from './core'
  * 否則載入檢查會警告（DATA 14.12）；示意包本來就照顧每一個計數器（何伯的鑰匙推、讀 wall、hizakura、contract、truth），這裡補第五個：
  * 一件照 EVENTS_CITY 吉祥物一節新寫法的樣本（回頭看＝目擊 +1；目擊 3 以上才有的選項讀計數器）。
  * 示意包把吉祥物範圍的機率關成 0：樣本只給編輯器與載入檢查看，不在示意局裡擲（很多測試在走路、搭車，固定種子的結果不受影響）。
+ *
+ * 流竄 AI 的親近（M7-red-sweep；IMP-19 把 QUESTS「流竄 AI 的線」每條一個 rogue_<id> 加進規則表 counters.json）：照 dev/adr/0042 第三節，
+ * 示意包補一件樣本推它、讀它——一個選項把規則表裡每一個 rogue_ 開頭的計數器各 +1，一個選項讀它們（任一個到 3）。同樣放在機率 0 的吉祥物範圍，
+ * 不在示意局擲。之後規則表再加 rogue_ 計數器會自動被涵蓋；別種新的計數器照舊要手補（「資料檢查沒有警告」會紅，這正是它要抓的）。
  */
 const cash = (amount: number) => ({ kind: 'cash', amount })
 const flag = (key: string) => ({ kind: 'flag', key, value: true })
@@ -23,6 +28,7 @@ export function eventContent(): NonNullable<ContentPack['content']> {
     { ...coreRow('event_scope', 'mascot'), triggers: Object.fromEntries(Object.keys(coreTriggers('mascot')).map((t) => [t, 0])) },
   ]
   const sighting = { kind: 'counters', values: { mascot: 1 } }
+  const rogue = ((CORE_PACK.content as Record<string, Array<{ id: string }>> | undefined)?.counter ?? []).map((c) => c.id).filter((id) => id.startsWith('rogue_'))
   const event = [
     {
       id: 'ev_street_tout', scope: 'street', triggers: ['walk'], category: 'trouble',
@@ -80,5 +86,17 @@ export function eventContent(): NonNullable<ContentPack['content']> {
       ],
     },
   ]
+  if (rogue.length > 0) {
+    // 流竄 AI 親近的樣本（見檔頭）：吉祥物範圍的機率是 0，不會在示意局出現
+    event.push({
+      id: 'ev_rogue_counters_sample', scope: 'mascot', triggers: ['walk'], category: 'rumor',
+      text: '視野的角落閃過一行不屬於任何廣告的字，像是有誰在網的另一頭跟你打招呼。',
+      options: [
+        { id: 'answer', text: '回它一句。', outcomes: { any: [{ kind: 'counters', values: Object.fromEntries(rogue.map((id) => [id, 1])) }] } },
+        { id: 'talk', text: '和它多聊幾句。', need: { kind: 'any', of: rogue.map((id) => ({ kind: 'counter', key: storyCounterKey(id), min: 3 })) }, show_locked: '你和它還不熟。', outcomes: { any: [] } },
+        { id: 'ignore', text: '當作沒看到。', outcomes: { any: [] } },
+      ],
+    } as unknown as (typeof event)[number])
+  }
   return { event_scope, event } as unknown as NonNullable<ContentPack['content']>
 }
