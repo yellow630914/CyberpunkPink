@@ -33,6 +33,7 @@ import { ContentError, dailyCrossings, toMinutes, weeklyCrossings } from '../../
 import type { Pass } from './flow'
 import { runPasses } from './flow'
 import { CAST_TRIGGERS } from './body'
+import { installChains } from './chains'
 import { installPreview } from './preview'
 import { installPending } from './pending'
 import { registerDirectorAi } from './ai'
@@ -78,6 +79,8 @@ export const directorFeature: Feature = {
 
     // 掛點 director.preview：唯讀的「這個範圍現在會抽到什麼」（channel 的 episodePreview 問）
     installPreview(k, OWNER)
+    // 事件的選項走任務鏈 event，算關係看事件登場的人（M7-chains-a）
+    installChains(k, OWNER)
     // 掛點 director.pending：唯讀的「這個範圍有哪些事件在等處理」（channel 的 channelEvents 問；M7-media-gaps）
     installPending(k, OWNER)
 

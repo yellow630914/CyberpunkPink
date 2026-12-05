@@ -38,6 +38,10 @@ export const restFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
 
+    // 喘口氣不寫正文、不算一樓（rest_short）；睡一覺寫正文（rest_long）（M7-chains-a）
+    k.chainRoutes.route({ action: 'rest.breath', chain: 'rest_short', owner: OWNER })
+    k.chainRoutes.route({ action: 'rest.sleep', chain: 'rest_long', owner: OWNER })
+
     // 共用的睡一覺（M7-engine-followups 第二輪第 10 項；M7-plan §9.12 AS 選 b）：誰要讓人睡一覺都先問 rest.sleep_gate，這裡回答「距上次太近」；
     // 誰睡的（這個功能的睡一覺、sites 的營地）都發 rest.done（sleep），這裡記上次睡醒的時間、喘口氣次數歸零
     k.hooks.on('rest.sleep_gate', OWNER, ({ state }) => sleepGapBlock(k, state) ?? undefined)

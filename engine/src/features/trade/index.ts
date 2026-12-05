@@ -57,6 +57,8 @@ export { shopsAt } from './model'
 export const tradeFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
+    // 交易的報告走任務鏈 trade（設定 trade_text 關掉時不寫正文，那是鏈的事；M7-chains-a）
+    k.chainRoutes.route({ action: 'trade.*', chain: 'trade', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind<ShopTypeEntry>({ kind: SHOP_TYPE_KIND, owner: OWNER, overridable: true, validate: shopTypeProblems })
     k.content.defineKind<ShopEntry>({

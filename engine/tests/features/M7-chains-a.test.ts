@@ -1,7 +1,7 @@
 // 給 cpp-feature 的驗收測試：dev/work/M7-chains-a.md（功能把自己的報告接到 AI_TASKS 第 3 節的鏈、回答 relate.cast）。不變式 1766～1768。
-// 做完之前照預期失敗。做完後把這個檔搬到 tests/features/M7-chains-a.test.ts。
+// 已經從 tests/pending/ 搬過來（M7-chains-a 做完）。
 // 規格：AI_TASKS 3.2、3.3、3.4、3.11、3.12、3.13、3.17、3.18、3.21 節；dev/adr/0029 第一、二節。
-// 跑法：npx vitest run --config vitest.pending.config.ts tests/pending/M7-chains-a.test.ts
+// 跑法：npx vitest run tests/features/M7-chains-a.test.ts
 
 import { describe, expect, it } from 'vitest'
 import type { ReportDraft } from '../../src'

@@ -230,7 +230,7 @@
 | 3 | 寫正文 | AI `narrate` | 1、2 | **只在走進新的街區或設施時**寫一段短的；其餘的移動不寫 |
 | 4 | 套用 | 套用 | 全部 | |
 
-**實作（M7-chains；dev/adr/0029；暫定）**：鏈 `move`（寫正文一步）。寫不寫看草稿：最後一筆 location 變更換了區、街區或進了別的設施才寫、才算一樓（`entersNewPlace`）；其餘的移動不寫、不算一樓。第 2 步的事件導演照舊由功能放在草稿的觸發點。路由由 world、transit 登記（dev/work/M7-chains-a.md，還沒接）。
+**實作（M7-chains；dev/adr/0029；暫定）**：鏈 `move`（寫正文一步）。寫不寫看草稿：最後一筆 location 變更換了區、街區或進了別的設施才寫、才算一樓（`entersNewPlace`）；其餘的移動不寫、不算一樓。第 2 步的事件導演照舊由功能放在草稿的觸發點。路由由 world、transit 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.3 交易
 
@@ -242,7 +242,7 @@
 
 討價還價、偷東西、想用別的東西抵帳都是自由行動（3.1 節）。
 
-**實作（M7-chains；dev/adr/0029）**：鏈 `trade`（寫正文一步；設定 `trade_text` 關掉時走退路，只留結果）。路由由 trade 登記（dev/work/M7-chains-a.md，還沒接）。
+**實作（M7-chains；dev/adr/0029）**：鏈 `trade`（寫正文一步；設定 `trade_text` 關掉時走退路，只留結果）。路由由 trade 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.4 休息與長休
 
@@ -263,7 +263,7 @@
 | 4 | 寫正文 | AI `narrate` | 1、2、3 | 醒來的一段，短篇 |
 | 5 | 套用 | 套用 | 全部 | 有擋住行動的事件時，套用之後開事件鏈 |
 
-**實作（M7-chains；dev/adr/0029；暫定）**：喘口氣是鏈 `rest_short`（只有套用，不算一樓）；睡一覺是 `rest_long`（寫正文一步）。第 3 步的 `npc_news` 是填表代辦（見 3.19 節），不在鏈上等。路由由 rest 登記（dev/work/M7-chains-a.md，還沒接）。
+**實作（M7-chains；dev/adr/0029；暫定）**：喘口氣是鏈 `rest_short`（只有套用，不算一樓）；睡一覺是 `rest_long`（寫正文一步）。第 3 步的 `npc_news` 是填表代辦（見 3.19 節），不在鏈上等。路由由 rest 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.5 可能進成人場景的行動（性交易、誘惑、蜜罐的那一步）
 
@@ -371,7 +371,7 @@
 
 **戰役結束**：程式結算分數與差距（[OPINION](../systems/OPINION.md) 第 9 節）→ 算關係（有具名的對手時）→ 寫正文（AI `narrate`，整場一次）→ 套用。對手「找上門」的那一隊人由程式生成，接 3.9 節。
 
-**實作（M7-chains；dev/adr/0029；暫定）**：每一步是鏈 `pr_round`（只有套用，不算一樓）；戰役結束是 `pr_end`（算關係、寫正文）。認輸、收買、接受、外包只有收掉戰役的那一份走 `pr_end`（路由的 `when`）。算關係的人選：有具名的對手是狀態裡的角色時才有（opinion 回答 `relate.cast`）。路由由 opinion 登記（dev/work/M7-chains-a.md，還沒接）。
+**實作（M7-chains；dev/adr/0029；暫定）**：每一步是鏈 `pr_round`（只有套用，不算一樓）；戰役結束是 `pr_end`（算關係、寫正文）。認輸、收買、接受、外包只有收掉戰役的那一份走 `pr_end`（路由的 `when`：草稿的變更帶清掉戰役的那一筆，暫定）；找上門被帶走的那一份（`opinion.visit`）也收掉戰役，但不在路由表裡，照每一步 `pr_round`（待決）。算關係的人選：有具名的對手是狀態裡的角色時才有（opinion 回答 `relate.cast`；外包沒有棋盤，不回答）。路由由 opinion 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.12 事件的選項
 
@@ -390,7 +390,7 @@
 
 **實作（M7-ai-wiring；dev/adr/0027 第三節）**：第 2 步是 director 的散文槽 `event_open`（寫正文的 `event_open` 模式，最多 600 字）。事件視窗先照模板開，字回來再換上那一份 `event.open` 的正文，不等 AI；AI 關著或失敗就一直是模板的字。已接（引擎的接縫、director 的 `ai.ts`；M7-ai-wiring-a）。事件視窗開著的時候放行 `text.fill`，字回來才寫得回去。
 
-**實作（M7-chains；dev/adr/0029）**：第 6～8 步是鏈 `event`（進不進場景：草稿帶 `gate: ai` 的場景才跑；算關係：登場的人，director 回答 `relate.cast`；寫正文）。第 3 步的「我要做別的」走自由行動，判定看設定 `judge_other`。路由由 director 登記（dev/work/M7-chains-a.md，還沒接）。
+**實作（M7-chains；dev/adr/0029）**：第 6～8 步是鏈 `event`（進不進場景：草稿帶 `gate: ai` 的場景才跑；算關係：登場的人（不含沒人認領的臨時角色），director 回答 `relate.cast`；寫正文）。第 3 步的「我要做別的」走自由行動，判定看設定 `judge_other`。路由由 director 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.13 打工的一班
 
@@ -410,7 +410,7 @@
 
 **判定可以依種類關掉**：設定 → AI → 判定裡，每一種會走 judge 的行動各有一個開關（自由行動、打工的一班、事件的「我要做別的」），預設全開。關掉的種類照骰值與參考 DC 由程式判定，和 judge 的退路相同，玩家寫了做法也一樣。這是給玩家的選擇，judge 這個任務本身不拿掉。
 
-**實作（M7-chains；dev/adr/0029；暫定）**：鏈 `work_shift`（算關係：雇主，work 回答 `relate.cast`，帶去的夥伴在報告的 party；寫正文）。**第 2 步的判定與第 5 步的小費仍照 dev/adr/0016 G15 由程式**（`judge_work` 開關還沒有東西接；等使用者，dev/work/M7-chains.md 題 1）。路由由 work 登記（dev/work/M7-chains-a.md，還沒接）。
+**實作（M7-chains；dev/adr/0029；暫定）**：鏈 `work_shift`（算關係：雇主，work 回答 `relate.cast`，帶去的夥伴在報告的 party；寫正文）。**第 2 步的判定與第 5 步的小費仍照 dev/adr/0016 G15 由程式**（`judge_work` 開關還沒有東西接；等使用者，dev/work/M7-chains.md 題 1）。路由由 work 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.14 戰敗事件（兩段）
 
@@ -485,7 +485,7 @@
 
 **實作（M7-ai-wiring；dev/adr/0027 第一、三、七節；暫定）**：第 1 步是中間人的板子照模板生成的委託（含事件開的指名委託）。第 2 步 `commission_gen` 是 fixer 的讀表：介面打開簡報時問，AI 只寫標題、簡報、每一段的名字與一句說明；報酬、詞條、未知仍是程式生成。第 3 步：接案時把 AI 交的帶進 `accept`，fixer 照表再驗一次，不合格照模板接。第 4 步是 fixer 的散文槽 `commission_pitch`（`pitch` 模式），寫在 `fixer.accept` 那一份的正文。已接（fixer 的 `ai.ts`；M7-ai-wiring-a）：`AcceptOpts.gen` 驗過才用，標題、簡報、各段的名字換掉，各段的一句說明記在 `Job.stage_lines`；注入配方多一種資料 `commission`（手上進行中的委託）。
 
-**實作（M7-chains；dev/adr/0029）**：鏈 `commission_accept`（只有套用，算一樓）：第 4 步的散文槽是這一份唯一的正文（原本 narrated 另寫一次 `new`，接上路由之後不再寫兩次）。路由由 fixer 登記（dev/work/M7-chains-a.md，還沒接）。
+**實作（M7-chains；dev/adr/0029）**：鏈 `commission_accept`（只有套用，算一樓）：第 4 步的散文槽是這一份唯一的正文（原本 narrated 另寫一次 `new`，接上路由之後不再寫兩次）。路由由 fixer 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.18 委託副本的一個階段
 
@@ -504,7 +504,7 @@
 
 **副本結束**：程式結算（評價、報酬、歷練點、路線的後果、直播目標）→ 算關係 → 寫正文（`gig`，一場團的尾聲）→ 套用。
 
-**實作（M7-chains；dev/adr/0029；暫定）**：階段是鏈 `gig_stage`（寫正文）；副本結束（`commission.finish`、`commission.failed`）是 `gig_end`（算關係：輔助面去過的人，commission 回答 `relate.cast`；寫正文用 `gig` 模式）；階段之間的喘口氣走 `rest_short`。路由由 commission 登記（dev/work/M7-chains-a.md，還沒接）。
+**實作（M7-chains；dev/adr/0029；暫定）**：階段是鏈 `gig_stage`（寫正文）；副本結束（`commission.finish`、`commission.failed`）是 `gig_end`（算關係：輔助面去過的人，commission 回答 `relate.cast`，不含委託人；失敗的那一份副本已收掉，改讀失敗記號裡的輔助面紀錄；寫正文用 `gig` 模式）；階段之間的喘口氣走 `rest_short`。路由由 commission 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.19 進店與見到新的人
 
@@ -562,7 +562,7 @@
 
 **收播**：程式結算（目標逐條檢查、熱度換成訂閱與打賞、存一則帶高品質記號的紀錄）→ 寫正文（`broadcast`，短篇）→ 套用。
 
-**實作（M7-chains；dev/adr/0029）**：收播是鏈 `stream_end`（寫正文用 `broadcast` 模式）。開播照舊。路由由 live 登記（dev/work/M7-chains-a.md，還沒接）。
+**實作（M7-chains；dev/adr/0029）**：收播是鏈 `stream_end`（寫正文用 `broadcast` 模式）。開播照舊。路由由 live 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.22 把紀錄做成素材
 

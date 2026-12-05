@@ -36,6 +36,7 @@ import type { JobEntry } from './model'
 import {
   BLOCK_KIND, FACILITY_TYPE_KIND, JOB_KIND, OWNER, RULE_KIND, effectiveStage, isText, jobProblems, jobStateOf, jobsAt, ruleProblems,
 } from './model'
+import { installChains } from './chains'
 import { announceDraft, jobBlock, onPromoteEnd } from './shift'
 import { shiftEndMarker, uniformOff, uniformReady } from './uniform'
 
@@ -83,6 +84,8 @@ export const workFeature: Feature = {
       refs: (e) => (typeof e.employer === 'string' ? [['npc', e.employer]] : []),
     })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
+    // 打工的一班走 work_shift（算關係看雇主、寫正文；M7-chains-a）
+    installChains(k, OWNER)
 
     k.conditions.register<StageCondition>({
       kind: 'job_stage', owner: OWNER,

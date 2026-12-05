@@ -32,6 +32,7 @@
 import type { Feature, Kernel, ReportDraft } from '../../core'
 import { ContentError } from '../../core'
 import type { CommissionEntry } from './model'
+import { installChains } from './chains'
 import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, commissionMapProblems, commissionProblems, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
 import { achieved, enterDraft, finish, milestone, pressureDraft } from './run'
@@ -79,6 +80,8 @@ export const commissionFeature: Feature = {
       ],
     })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
+    // 階段、結束、喘口氣各走各的鏈（算關係看輔助面去過的人；M7-chains-a）
+    installChains(k, OWNER)
 
     k.activity.define({
       kind: ACTIVITY, owner: OWNER, order: 90,

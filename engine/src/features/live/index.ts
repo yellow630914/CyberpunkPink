@@ -64,6 +64,8 @@ export const liveFeature: Feature = {
   id: OWNER,
   install(kernel) {
     const k = kernel as Kernel
+    // 收播走 stream_end（寫正文 broadcast）；開播（live.go、live.start）不登記，照舊（M7-chains-a）
+    k.chainRoutes.route({ action: 'live.end', chain: 'stream_end', owner: OWNER })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: TEMPLATE_KIND, owner: OWNER, overridable: true, validate: templateProblems })
     // 直播目標是內容（不匯入）：id 重複照舊整批擋下

@@ -119,6 +119,8 @@ function revealTargets(job: Pick<Job, 'unknowns' | 'revealed'>, c: { ids?: strin
 export const fixerFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
+    // 接委託走 commission_accept：鏈上不寫正文，正文只由散文槽 commission_pitch 寫一次（修掉 narrated 與散文槽「寫兩次」；M7-chains-a）
+    k.chainRoutes.route({ action: 'fixer.accept', chain: 'commission_accept', owner: OWNER })
     k.content.defineKind<FixerEntryDef>({ kind: KIND, owner: OWNER, validate: fixerProblems, refs: (e) => (typeof e.backer === 'string' ? [['faction', e.backer]] : []) })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     // 委託的生成（gen.ts；M2-commission-gen）：模板、詞條、常見的連動是資料；規則放在 commission_rule 的另一部分（commission 的功能只讀它自己的欄位）

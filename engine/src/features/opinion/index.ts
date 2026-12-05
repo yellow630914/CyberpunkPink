@@ -23,6 +23,7 @@ import type { Feature, Kernel, Origin, ReportDraft } from '../../core'
 import type { ContentEntry } from '../../core'
 import { clone } from '../../core'
 import { installAi } from './ai'
+import { installChains } from './chains'
 import { keepBribes } from './bribe'
 import { EP_BONUS_STAT, OPEN_HAND_STAT } from './desk'
 import { faceStartDraft } from './face'
@@ -146,6 +147,8 @@ export const opinionFeature: Feature = {
     })
     // 輿論的 AI 接縫：判讀 pr_move（對手的計畫）與文字槽 pr_line（對手的一句說法）
     installAi(k)
+    // 輿論戰的每一步走 pr_round、結束走 pr_end，算關係看對手（M7-chains-a）
+    installChains(k, OWNER)
     // 對手的一句說法（pr_line）寫回去時戰役還在進行：活動放行文字槽的提交（system 的 text.fill，不能動數字）；戰鬥與等著選的戰敗照核心的規定不收
     k.activity.allowEverywhere('commit:text.fill', OWNER, ['battle', 'defeat'])
     k.activity.allow('commission', 'commit:opinion.', OWNER)

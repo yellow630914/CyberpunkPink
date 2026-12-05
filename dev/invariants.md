@@ -2356,7 +2356,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 ## M7-chains（推遲功能補接 第 B4 批：任務鏈從 7 條擴到 AI_TASKS 第 3 節的 23 節；路由表 `k.chainRoutes`、掛點 `relate.cast`、12 條草稿鏈、談判的鏈 deal、判定的開關、戰鬥中每一回合的一小段；dev/adr/0029；dev/work/M7-chains.md 與細單 -a、-ui；AI_TASKS 3.1～3.23；PROMPTS 2.4、5.2。AI 的回應只驗格式與範圍，不看字的內容）
 
-不變式號碼 1750～1768（保留到 1774）。1750～1765 是核心與外殼的（已經做完，`engine/tests/shell/M7-chains.test.ts`）；1766～1768 的測試在 `tests/pending/`，細單 M7-chains-a 做完時搬到 `tests/features/`，並改這裡的路徑。
+不變式號碼 1750～1768（保留到 1774）。1750～1765 是核心與外殼的（已經做完，`engine/tests/shell/M7-chains.test.ts`）；1766～1768 的測試在 `tests/features/M7-chains-a.test.ts`（細單 M7-chains-a 做完，從 `tests/pending/` 搬過來）。
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
@@ -2376,9 +2376,9 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1763 | **戰鬥中每一回合的一小段**（散文槽 `battle_round`，owner shell）：設定 `combat_text` 開著、一步跨進下一回合、還沒分出結果才宣告；`<report>` 是剛打完那一回合的拍（`roundBeats`）；預設關時戰鬥中不發寫正文的請求；數字不動 | AI_TASKS 3.9 第 4 步；ADR 0029 第五節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1763」 |
 | 1764 | **AI 全關、固定種子可重現**：同一個種子、同一串草稿與行動，兩局的狀態相同 | AI_TASKS 第 1 節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1764」 |
 | 1765 | **每一條草稿鏈的步驟**：move、trade、rest_long、gig_stage 寫正文；event 進不進場景、算關係、寫正文；pr_end、work_shift 算關係、寫正文；gig_end 算關係、寫正文（gig）；stream_end 寫正文（broadcast）；rest_short、pr_round、commission_accept 只有套用 | AI_TASKS 第 3 節；ADR 0029 第三節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1765」 |
-| 1766 | **功能的報告走 AI_TASKS 第 3 節的鏈**：world、transit → move；trade → trade；rest.breath、commission.breathe → rest_short；rest.sleep → rest_long；event.choose → event；opinion.* → pr_round、opinion.end → pr_end；fixer.accept → commission_accept；commission.* → gig_stage、commission.finish／failed → gig_end；live.end → stream_end；work.shift → work_shift；每一條由那個功能自己登記 | dev/work/M7-chains-a.md 第一節 | `engine/tests/pending/M7-chains-a.test.ts`「不變式 1766」 |
-| 1767 | **`relate.cast` 的回答**：director（事件登場的人）、opinion（具名的對手）、commission（輔助面去過的人）、work（雇主）；不是自己的報告不回答；處理函式只讀 | dev/work/M7-chains-a.md 第二節 | `engine/tests/pending/M7-chains-a.test.ts`「不變式 1767」 |
-| 1768 | **接委託不寫兩次正文**：fixer.accept 走 commission_accept（鏈上沒有寫正文），正文只由散文槽 `commission_pitch` 寫 | AI_TASKS 3.17；dev/work/M7-chains-a.md 第一節 | `engine/tests/pending/M7-chains-a.test.ts`「不變式 1768」 |
+| 1766 | **功能的報告走 AI_TASKS 第 3 節的鏈**：world、transit → move；trade → trade；rest.breath、commission.breathe → rest_short；rest.sleep → rest_long；event.choose → event；opinion.* → pr_round、opinion.end → pr_end；fixer.accept → commission_accept；commission.* → gig_stage、commission.finish／failed → gig_end；live.end → stream_end；work.shift → work_shift；每一條由那個功能自己登記 | dev/work/M7-chains-a.md 第一節 | `engine/tests/features/M7-chains-a.test.ts`「不變式 1766」 |
+| 1767 | **`relate.cast` 的回答**：director（事件登場的人）、opinion（具名的對手）、commission（輔助面去過的人）、work（雇主）；不是自己的報告不回答；處理函式只讀 | dev/work/M7-chains-a.md 第二節 | `engine/tests/features/M7-chains-a.test.ts`「不變式 1767」 |
+| 1768 | **接委託不寫兩次正文**：fixer.accept 走 commission_accept（鏈上沒有寫正文），正文只由散文槽 `commission_pitch` 寫 | AI_TASKS 3.17；dev/work/M7-chains-a.md 第一節 | `engine/tests/features/M7-chains-a.test.ts`「不變式 1768」 |
 | 1769 | （保留給 M7-chains 的後續，還沒用） | — | — |
 | 1770 | （保留給 M7-chains 的後續，還沒用） | — | — |
 | 1771 | （保留給 M7-chains 的後續，還沒用） | — | — |
@@ -2474,3 +2474,30 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1847 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
 | 1848 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
 | 1849 | （保留給 M7-engine-followups 的後續，還沒用） | — | — |
+
+## M7-skill-net-data（八棵樹的內海欄、輿論欄與共鳴搬進正式資料；dev/work/M7-skill-net-data.md）
+
+不變式號碼 1850～1853（保留到 1869）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1850 | **正式的技能資料和夾具是同一份**：八棵樹各 27 筆（共 216）；每一筆夾具翻好的內海欄、`use.net`、輿論欄、`use.opinion`、`daily` 一字不差地在 abilities.json；夾具沒翻好的內海欄、輿論欄保留 `{ pending: true, text }`，清單釘死（內海 19 筆、輿論 1 筆），多一筆少一筆都要改測試與回報 | SKILL_TREES 八棵樹；dev/work/skill-gaps.md | `engine/tests/data/M7-skill-net-data.test.ts`「內海欄是夾具的同一份」「輿論欄是夾具的同一份」 |
+| 1851 | **內海的擋不破損**：隊友要被破損（內海的重創）時，擋（trigger on hit／who ally／if wound、react no_wound）把這一擊改成一般的命中，不發 wound、沒有 break 拍、沒有 dice_loss；花 1 個小人情、每場 2 次，第三次擋不下；沒有小人情也擋不下 | SKILL_TREES 掮客「擋」（使用者 2026-12-05）；CYBERSPACE 6.5 節 | `engine/tests/features/M3-skill-net-b.test.ts`「擋（2026-12-05 改設計）」；正式資料同夾具：`tests/data/M7-skill-net-data.test.ts`「使用者 2026-12-05 改設計的三個技能」 |
+| 1852 | **共鳴照夾具**：槍手 3、4 寫成 effect.mods；掮客 2 的 tags_any 含 remote_call；掮客 4 寫在 `opinion.mods`（open_hand）、沒有 effect；掮客 1、5 保留 pending（引擎缺 roster_cap 與輔助面、派工的衍生數值） | dev/work/skill-gaps.md | `engine/tests/data/M7-skill-net-data.test.ts`「共鳴」 |
+| 1853 | **現實與內海都是主動行動時，兩欄的目標種類要一樣**（kinds.ts 的檢查）：夾具寫得出、但目標種類不同的六筆（看我的！、掩護撤退、撞過去！、蜂群、傾城、謝幕）內海欄保留 pending，等架構師放寬檢查或改寫現實欄 | engine/src/features/abilities/kinds.ts | `engine/tests/data/M7-skill-net-data.test.ts`「被引擎的格式擋下的六筆」 |
+| 1854 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1855 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1856 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1857 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1858 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1859 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1860 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1861 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1862 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1863 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1864 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1865 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1866 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1867 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1868 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |
+| 1869 | （保留給 M7-skill-net-data 的後續，還沒用） | — | — |

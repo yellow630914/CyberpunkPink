@@ -71,6 +71,9 @@ export const transitFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
 
+    // 搭車的報告走任務鏈 move（M7-chains-a）。只有走 commitNarrated 的草稿會查這張表；搭車改目的地、車上能做的事（aboard.ts）用 commit，不受影響
+    k.chainRoutes.route({ action: 'transit.*', chain: 'move', owner: OWNER })
+
     k.content.defineKind<LineEntry>({
       kind: LINE_KIND, owner: OWNER, validate: lineProblems,
       refs: (e) => [...e.stops.map((s): [string, string] => ['block', s.block]), ...(e.faction !== undefined ? [['faction', e.faction] as [string, string]] : [])],

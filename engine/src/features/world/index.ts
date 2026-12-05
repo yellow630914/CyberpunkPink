@@ -227,6 +227,9 @@ export const worldFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
 
+    // 移動的報告走任務鏈 move：只有走進新的區、街區或設施的那一份寫正文（外殼看草稿裡最後一筆 location 變更判斷；M7-chains-a）
+    k.chainRoutes.route({ action: 'world.*', chain: 'move', owner: OWNER })
+
     k.content.defineKind<DistrictEntry>({
       kind: DISTRICT_KIND, owner: OWNER, validate: districtProblems,
       refs: (e) => [...e.blocks.map((b): [string, string] => ['block', b]), ...(e.factions ?? []).map((f): [string, string] => ['faction', f])],
