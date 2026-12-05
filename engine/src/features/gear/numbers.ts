@@ -1,7 +1,10 @@
 // L6 裝備：算出來的數字。全身的護甲（COMBAT_SYSTEM 第 4 節）、一把組好的武器（第 5 節）、藏匿量與掃描（EQUIPMENT 6.1、6.3 節）。
 
 import type { BattleWeapon, GameState, ItemEntry, ItemStack, Kernel, WeaponClassEntry } from '../../core'
-import { attrMod, gradeDice, weaponFromClass } from '../../core'
+import { attrMod, clone, gradeDice, partsFx, weaponFromClass } from '../../core'
+
+/** 半顆骰換成固定傷害的倍數：一顆 d6 平均 3.5，半顆照 CORE_RULES 7.4 節算 +2（0.5 × 4） */
+const DICE_FLAT = 4
 import type { BlueprintEntry, Gear } from './model'
 import { CARRY_SLOTS, blueprintOf, gearOf, num, partStat, partsOf, productOfStack, stackOf, wornPieces } from './model'
 
@@ -87,17 +90,32 @@ function buildWeapon(k: Kernel, state: GameState, actor: string, stack: ItemStac
   const melee = cls.traits.includes('melee')
   // 決定傷害的零件：槍是槍管，近戰是刃；有好幾個時看最高的等級
   const damagePart = melee ? 'blade' : 'barrel'
-  const extraDice = parts.filter((p) => p.type === damagePart).reduce((n, p) => Math.max(n, gradeDice(p.part.grade)), 0)
+  const gradeExtra = parts.filter((p) => p.type === damagePart).reduce((n, p) => Math.max(n, gradeDice(p.part.grade)), 0)
+  // 零件的 damage_dice（ITEMS 2.13 節「傷害 +1d6」）：整數加骰；小數是半顆骰，照 CORE_RULES 7.4 節換成固定傷害（半顆 ＝ +2）。
+  // 骰數加完最少 1 顆（M7-engine-D）
+  const dd = sum('damage_dice')
+  const wholeDice = Math.trunc(dd)
+  const halfFlat = Math.round((dd - wholeDice) * DICE_FLAT)
   const a = state.actors[actor]!
-  return weaponFromClass(k.content, cls.id, {
+  const w = weaponFromClass(k.content, cls.id, {
     id: uid, item: uid, name: bp.name,
-    hit: attrMod(k.stats.effectiveAttr(state, actor, cls.attr)) + (a.skills[cls.skill] ?? 0) + sum('hit'),
-    extraDice,
-    flat: sum('damage') + (melee ? attrMod(k.stats.effectiveAttr(state, actor, 'body')) : 0),
+    // 命中：DATA 7.2 寫 hit、ITEMS 2.13 寫 accuracy，兩個都讀（M7-engine-D）
+    hit: attrMod(k.stats.effectiveAttr(state, actor, cls.attr)) + (a.skills[cls.skill] ?? 0) + sum('hit') + sum('accuracy'),
+    extraDice: gradeExtra + wholeDice,
+    flat: sum('damage') + halfFlat + (melee ? attrMod(k.stats.effectiveAttr(state, actor, 'body')) : 0),
     pierce: sum('pierce'),
     range: [cls.range[0], cls.range[1] + sum('range_far')],
     ...(cls.mag ? { mag: cls.mag + sum('mag') } : {}),
   })
+  w.dice = Math.max(1, w.dice)
+  if (w.far) w.far.dice = Math.max(1, w.far.dice)
+  // 遮蔽倍率（ITEMS 2.13 節「遮蔽倍率 +0.5」）加在類型的上面，最少 0
+  const cover = sum('cover_mult')
+  if (cover) w.coverMult = Math.max(0, w.coverMult + cover)
+  // 零件的附帶效果（卡彈、炸膛、傷害類型、護甲倍率、命中後、無聲……）照零件的順序合起來：戰鬥的 combat/fx.ts 讀 ext.fx
+  const fx = info ? info.fx : partsFx(parts)
+  if (fx) w.ext = { ...w.ext, fx: clone(fx) }
+  return w
 }
 
 /** 背包裡這一件組好的武器，換成戰鬥裡的數字。找不到、或它不是武器就丟錯。 */

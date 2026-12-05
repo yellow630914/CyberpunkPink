@@ -107,5 +107,6 @@ function problemsOf(e: Record<string, unknown>, k: Pick<Kernel, 'battle'>): stri
 }
 
 export function registerKinds(k: Kernel): void {
-  k.content.defineKind<QuickhackEntry>({ kind: 'quickhack', owner: OWNER, validate: (e) => problemsOf(e, k) })
+  // 背包種類（M7-engine-D）：快駭在背包裡照 id 成疊放（裝進甲板時數背包），效果 item 給得出
+  k.content.defineKind<QuickhackEntry>({ kind: 'quickhack', owner: OWNER, validate: (e) => problemsOf(e, k), bag: true })
 }

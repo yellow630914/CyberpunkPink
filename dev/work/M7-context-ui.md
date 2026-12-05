@@ -96,7 +96,7 @@
 
 ### 測試結果
 
-- 自己的新測試 20 條全過；`npx vue-tsc --noEmit` 乾淨；`python3 tools/docs/check.py` 0 個問題。全套 `npm test` 的結果見下一行。
+- 自己的新測試 20 條全過；`npx vue-tsc --noEmit` 乾淨；`python3 tools/docs/check.py` 0 個問題。全套 `npx vitest run`（ui）：2161 條、紅 5～6（兩次跑不同）：`src/data/demo/demo.test.ts` 與 `tests/fixui/M6-fix-ui-first.test.ts`、`tests/opinion/M5-ui-opinion.test.ts` 的「資料檢查沒有警告」（計數器 `mascot` 沒有任何任務線或事件推它，引擎／內容的資料警告）、`src/stores/engine.fix.test.ts`（起始的錢多一個 cyber 的項目，疑似引擎工單 B/D 在改）、`tests/followups/M4-ui-followups.test.ts` 送禮（全套同時跑時逾時 5 秒，單跑不確定）。都不碰這張改的檔案；這張的 20 條與工坊、編輯器、服務商的既有測試全過。
 
 ### 問題與建議（CU）
 
@@ -111,3 +111,7 @@
 - 預覽：「請求的每一塊」下分成三段（每局（system）／場景／每次），每段一條標題；斷點是塊後一條「── ① 斷點 ──」「── 場景斷點 ──」；場景塊右側標「留著的」或「這一次新加的」；重排時場景段首一行提示；世界書關著時「這個任務的世界書關著。[打開]」，按鈕跳到任務頁的世界書開關。
 - 任務頁：「注入配方」一節，每類一張卡（中文名、場景層標籤、筆數、字數上限、場景層另有一筆的上限、每個描述 kind 的欄位勾選、成人欄位標「只在成人路由」）；「世界書的開關」一節（帶世界書、全文／短版、恢復預設）。
 - 世界編輯器：一般欄位之後有「描述（給 AI 看的）」一組，附說明句；每個描述欄位下一行「N／建議 S」，超過變警告色並加提醒，list 每一句各自計數；`note` 旁小字「不會送給 AI」。
+
+## 總指揮審定 CU1～CU4（2026-12-05）
+- CU1～CU3 照建議，併入 M7-engine-followups-6（`DescribeDef.name`、`FormField.listSuggest`、`PromptTaskInfo.prose`），之後介面換上。CU4 照現狀。
+- ui 全套的紅（mascot 計數器警告、engine.fix 起始錢多 cyber 項、M4 送禮逾時）併入 followups-6 查修。

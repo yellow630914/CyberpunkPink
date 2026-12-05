@@ -1381,3 +1381,4 @@
 - 2026-12-05（總指揮）：引擎工單 B 暫時狀態完成（ADR 0038，67 列狀態表）；GB1～GB13 照建議。
 - 2026-12-05｜M7-context-ui（cpp-ui；dev/work/M7-context-ui.md；不變式 2235～2239）：服務商照 `AiMessage.parts` 分塊標 `cache_control`（Anthropic、相容服務；Gemini、Vertex、DeepSeek、OpenAI 官方送字串；整份最多 `MAX_CACHE_BREAKPOINTS`）；世界編輯器描述一組與字數提示（讀 `descFieldNotes`）；預覽三段與斷點；任務頁新增配方表（`RecipePanel`、`withRecipe`）與世界書開關（`withTaskLore` 加 `on`、`form`）；用量三欄命中率；載入報告列 `dropped`。`ui/src/stores/engine.ts` 只加 `prompts.describers`、`prompts.dataName`。CU1～CU4 待審。
 - 2026-12-05（使用者）：技能機制補 DD1～DD7 七張；（總指揮）AR2～AR14、AQ1～AQ13 照建議，M7-perk-stats 合併 DD6。
+- 2026-12-05（總指揮）：M7-context-ui 完成，ADR 0036 這條線收尾；CU1～CU3 併入 followups-6。

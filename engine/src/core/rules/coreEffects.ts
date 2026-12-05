@@ -107,20 +107,24 @@ export function registerCoreEffects(reg: EffectRegistry): void {
     describe: (e) => `記下：${e.key}`,
   })
 
+  // 給的可以是任何背包種類（ContentKindDef.bag：item、part、construct、skin、quickhack；M7-engine-D、AUDIT-quests AUD-Q1）：
+  // 背包照 id 成疊放，所以檢查、名字、上限、等級都照 bagEntry 找（item 先找）。沒有 part 之類的效果名，零件也寫 item
+  const bagName = (ctx: { content: { bagEntry(id: string): { entry: { name?: unknown } } | undefined } }, id: string): string => String(ctx.content.bagEntry(id)?.entry.name ?? id)
   reg.register<Effect & { id: string; qty: number }>({
     kind: 'item', owner: 'core',
     validate: (raw, ctx) => {
       if (!isId(raw.id)) return ['id 的格式不對']
       if (!isSafeInt(raw.qty) || raw.qty === 0) return ['qty 要是不為 0 的整數（不能大到失真）']
-      if (!ctx.content.list('item').length) return ['物品的目錄還沒有載入，不能給物品']
-      if (!ctx.content.has('item', raw.id)) return [`引用了不存在的物品：${raw.id}`]
+      const kinds = ctx.content.bagKinds()
+      if (!kinds.some((kind) => ctx.content.list(kind).length > 0)) return ['物品的目錄還沒有載入，不能給物品']
+      if (!ctx.content.bagEntry(raw.id)) return [`引用了不存在的物品：${raw.id}（背包放得下的種類 ${kinds.join('、')} 裡都沒有）`]
       if (raw.qty < 0 && countItem(ctx.state.inventory, raw.id) < -raw.qty) return [`背包裡的 ${raw.id} 不夠 ${-raw.qty} 個`]
       return []
     },
     // 格式的底線：AI 交出的結果，每一種物品一件事最多拿 100 個（設定關著也照擋；內建的照寫的算）。每一種各一組
     budget: (e, ctx) => {
       if (ctx.level === 'builtin' || e.qty <= 0) return null
-      const name = String(ctx.content.get('item', e.id)?.name ?? e.id)
+      const name = bagName(ctx, e.id)
       return {
         group: `item:${e.id}`, amount: e.qty, min: -Infinity, max: ITEM_MAX_PER_KIND,
         resize: (qty) => ({ ...e, qty }),
@@ -129,12 +133,12 @@ export function registerCoreEffects(reg: EffectRegistry): void {
     },
     // 等級不超過主角所在那一區的等級；超過的整筆拿掉
     clamp: (e, ctx) => {
-      const def = ctx.content.get('item', e.id)
+      const def = ctx.content.bagEntry(e.id)?.entry
       const grade = typeof def?.grade === 'number' ? def.grade : 1
       if (ctx.level !== 'cap' || e.qty < 0 || grade <= ctx.grade) return { effect: e }
       return { effect: null, note: { from: e, to: null, limit: ctx.grade, notice: `這一區拿不到${String(def?.name ?? e.id)}這麼好的東西，所以這一樣沒有拿到。` } }
     },
     toChanges: (e): Change[] => [{ op: 'item', id: e.id, qty: e.qty }],
-    describe: (e, ctx) => `${e.qty > 0 ? '拿到' : '失去'}：${String(ctx.content.get('item', e.id)?.name ?? e.id)}${Math.abs(e.qty) > 1 ? ` ×${Math.abs(e.qty)}` : ''}`,
+    describe: (e, ctx) => `${e.qty > 0 ? '拿到' : '失去'}：${bagName(ctx, e.id)}${Math.abs(e.qty) > 1 ? ` ×${Math.abs(e.qty)}` : ''}`,
   })
 }

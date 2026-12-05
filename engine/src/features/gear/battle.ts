@@ -11,11 +11,13 @@ import { OWNER, fitQuick, gearOf, quickCapacity } from './model'
 /** 腳本的標籤（ITEMS 5.2 節；腳本由甲板帶進內海，這裡不帶）。 */
 const SCRIPT_TAG = 'script'
 
-/** 快取格裡這個戰場用得上的那幾格（現實：整份；別的戰場：use.modes 含這個戰場、而且不是腳本的消耗品）。 */
+/** 快取格裡這個戰場用得上的那幾格（現實：整份；別的戰場：use.modes 含這個戰場、而且不是腳本的消耗品，加上內海的守衛程式 drone.net）。 */
 export function quickFor(k: Pick<Kernel, 'content'>, quick: ReadonlyArray<{ item: string; qty: number }>, modeId: string): Array<{ item: string; qty: number }> {
   if (modeOf(k.content, modeId)?.layer === 'meat') return quick.map((q) => ({ ...q }))
   return quick.filter((q) => {
     const e = k.content.get<ItemEntry>('item', q.item)
+    // 內海的守衛程式（drone.net）也帶進去（M7-engine-D；summons 在 unit.ready 把它變成一個）
+    if (e?.drone?.net === true) return true
     return !!e?.use?.modes?.includes(modeId) && !(e.tags ?? []).includes(SCRIPT_TAG)
   }).map((q) => ({ ...q }))
 }

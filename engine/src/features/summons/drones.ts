@@ -7,6 +7,7 @@
 // 放出的一台帶 autonomous：操作者倒下之後自律（COMBAT_SYSTEM 9.1 節；dev/adr/0015 E6）——沒有操作者、每一輪自己動（auto.ts）、命中 −2。
 
 import type { AttackResult, BattleOverlay, ContentEntry, BattleRun, BattleUnit, BattleView, BattleWeapon, DamageType } from '../../core'
+import type { DRONE_KINDS } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, attrMod, compareText, gradeDice, overlayAt, unitAt } from '../../core'
 
 export const OWNER = 'summons'
@@ -20,12 +21,14 @@ export const BACKLASH = 5
 /** 無人機的生命與護甲，索引 0 是 I 級（ITEMS 3.2 節） */
 export const DRONE_STATS = [{ hp: 14, armor: 1 }, { hp: 17, armor: 2 }, { hp: 20, armor: 3 }, { hp: 25, armor: 4 }]
 
-export type DroneKind = 'attack' | 'shield' | 'scout' | 'medic' | 'jammer'
+/** 無人機的種類：核心的 DRONE_KINDS（物品的 drone 欄也用它；M7-engine-D）。 */
+export type DroneKind = (typeof DRONE_KINDS)[number]
 /**
  * 一個型號。net: true 是內海的守衛程式（只在內海列、現實不列；沒帶的相反）；ram 是指揮它開火時操作者花的 RAM（只有內海用，沒寫是 0）。
  */
 export interface DroneDef { kind: DroneKind; grade: 1 | 2 | 3 | 4; name?: string; item?: string; net?: true; ram?: number }
-export interface SummonsExt { drones?: DroneDef[]; vehicle?: { name: string; hp: [number, number]; ref?: string } }
+/** quick：快取格的無人機已經接進 drones 了（quick.ts；同一個單位只做一次） */
+export interface SummonsExt { drones?: DroneDef[]; vehicle?: { name: string; hp: [number, number]; ref?: string }; quick?: true }
 
 export const KIND_NAME: Record<DroneKind, string> = { attack: '攻擊無人機', shield: '護盾無人機', scout: '偵察無人機', medic: '醫療無人機', jammer: '干擾無人機' }
 export const NET_KIND_NAME: Record<DroneKind, string> = { attack: '攻擊守衛程式', shield: '護盾守衛程式', scout: '偵察守衛程式', medic: '醫療守衛程式', jammer: '干擾守衛程式' }

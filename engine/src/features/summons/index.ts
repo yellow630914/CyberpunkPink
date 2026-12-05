@@ -4,7 +4,7 @@
 // 和人重疊的東西（無人機）、控制節點、場地效果與被擊落的接口都在核心（BattleOverlay、BattleNode、battle.field、overlay.down）；
 // 這個功能只註冊行動、護盾型的被動修正與被擊落的後果；以及一台怎麼動：沒有操作者的每一輪自己動（auto.ts：敵方的無人機與砲塔、自律之後的）、
 // 被電磁打到停一回合、砲塔（不能移動）。把東西掛上去、會指揮的敵人在 features/enemies（M1b-enemy-units）。機甲在 M6。
-// 機師有哪些無人機與載具讀單位上的 ext.summons（裝備的功能之後會把它填上）；不 import 別的功能。
+// 機師有哪些無人機與載具讀單位上的 ext.summons：無人機是快取格裡有 drone 欄的物品（quick.ts，開打時接上；M7-engine-D），載具問 summons.vehicle；不 import 別的功能。
 //
 // 內海（M3-summons-net）：放出、指揮、移動、收回各有一份內海的（id 是 net_guard_*，名字與說明換成「守衛程式」；行動的名字與說明是靜態的，所以另外註冊，做的事和現實的同一份）。
 // 型號資料帶 net: true 的只在內海列；內海同時連得住 1 個（不看同步）加 overlay_cap；指揮開火花的 RAM 照型號的 ram。叫車與控制節點只有現實。
@@ -18,6 +18,7 @@ import { DRONE_CAP_BY_SYNC, DRONE_STATS, NEEDS_FOE, NET_CAP_BASE, OWNER, capBloc
 import { registerHooks } from './hooks'
 import { registerOps } from './ops'
 import { coverTag, installVehicle } from './vehicle'
+import { installQuickDrones } from './quick'
 import type { DroneDef, DroneKind, SummonsExt } from './drones'
 
 export { DRONE_CAP_BY_SYNC, DRONE_STATS, NET_CAP_BASE }
@@ -251,5 +252,7 @@ export const summonsFeature: Feature = {
     registerHooks(k)
     // 把玩家的載具叫進來：問 summons.vehicle、戰後告訴 summons.vehicle_end（vehicle.ts）
     installVehicle(k)
+    // 快取格裡的無人機物品（item.drone）開打時變成型號（quick.ts；M7-engine-D）
+    installQuickDrones(k)
   },
 }
