@@ -14,7 +14,7 @@
 // 事件怎麼開、演不演、接受怎麼結算都和戰鬥打輸同一套（openPending、settleSkipped 兩邊共用）。
 
 import type { ActivityEndReturn, Change, Effect, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, REPORT_SELF, attachActivityEnd, clone, deriveRng, effectCtx, endActivity, isRecord, modeOf, originOfBattle, sinkUpChanges } from '../../core'
+import { ActionBlocked, REPORT_SELF, attachActivityEnd, clone, deriveRng, effectCtx, endActivity, isRecord, modeOf, originOfBattle, resolveFiltered, sinkUpChanges } from '../../core'
 import type { BattleState } from '../../core'
 import { CLIFFHANGER_SLOT } from './ai'
 import { inlineEvent, playSkipped, rewriteEffects } from './body'
@@ -253,6 +253,20 @@ export function skipDefeat(_k: Kernel, state: GameState): ReportDraft {
   if (pending.view !== 'skippable') throw new ActionBlocked(pending.view === 'always' ? '存檔規則設成一律要看戰敗事件。' : '存檔規則設成不看戰敗事件，這一次本來就只列出結果。')
   if (pending.skipped || stageOf(pending) !== 'ask') throw new ActionBlocked('現在不用決定要不要看戰敗事件。')
   return draft(state, 'defeat.skip', '你選擇不看戰敗事件，直接看結果。', 'skip', [extChange({ ...pending, skipped: true, stage: 'played' })], { narration: { results: pending.lines } })
+}
+
+// ---- 戰敗事件 chain 到另一件戰敗事件（M7-small-5；dev/adr/0060 第三節） ----
+
+/**
+ * 掛點 director.chain_target 的回答：有等待中的戰敗、id 是戰敗事件時，把那一件組成內嵌的事件交給事件視窗（和戰敗開的第一件同一套改寫：扣錢上限、拿裝備的規則）。
+ * 那一件用到被關掉的標籤時沿著它的 fallback 找；都開不了照原本那一件交回去（事件視窗照篩選寫原因、不開）。版本由事件視窗照前一件的版本挑。
+ */
+export function chainTargetAnswer(k: Kernel, state: GameState, id: string, version: string | undefined): { inline: Record<string, unknown> } | undefined {
+  const pending = defeatOf(state)
+  const entry = k.content.get<DefeatEventEntry>(KIND, id)
+  if (!pending || !entry) return undefined
+  const usable = resolveFiltered(state.rules, entry, (x) => k.content.get<DefeatEventEntry>(KIND, x)) ?? entry
+  return { inline: inlineEvent(usable, version ?? pending.version, rewriteOf(k, state)) }
 }
 
 // ---- 事件做完：記下選了什麼與算不算委託失敗 ----

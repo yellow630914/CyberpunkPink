@@ -305,8 +305,9 @@ class Bn11(unittest.TestCase):
         self.assertEqual({e['id'] for e in self.r['legacy']}, want)
 
     def test_diff_is_listed(self):
-        d = self.r['skipped']['cm_party_crowd'].get('diff', {})
-        self.assertIn('options', d)
+        # IM8（IMP-33）：commission_events.py 不再自己補句尾「。」，四件的選項文字和 events.py 影子轉換的一樣，差異是空的
+        for k, v in self.r['skipped'].items():
+            self.assertEqual(v.get('diff'), {}, k)
 
     def test_new_writings_reach_the_pack(self):
         e = {x['id']: x for x in self.r['entries']}

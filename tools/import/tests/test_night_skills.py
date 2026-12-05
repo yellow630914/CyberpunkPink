@@ -257,8 +257,11 @@ class Convert(unittest.TestCase):
         self.assertIn(('nt_body_cold_hand_2', 'residual'), res)    # 對方的義體部位沒有固定 id
         self.assertIn(('nt_common_trace_1', 'residual'), res)      # 體位欄是描述
         self.assertIn(('nt_rel_handprint_3', 'residual'), res)     # 深：對方有痛時契合再 +3（要條件）
-        for sid in ('nt_rel_cutin_5', 'nt_body_clasp_1', 'nt_body_nuzzle_2', 'nt_body_cold_hand_2'):   # T8：效果欄「用的時候看對象」四句
-            self.assertTrue([u for u in self.un if u['id'] == sid and u['class'] == 'residual' and ('needs' in u['reason'] or '部位' in u['reason'])], sid)
+        # T8：效果欄「用的時候看對象」四句；M7-skill-mech-a 之後前三句寫成 scene.needs（test_m7_skill_mech_a.py），只剩冰涼的手（部位）記 residual
+        self.assertTrue([u for u in self.un if u['id'] == 'nt_body_cold_hand_2' and u['class'] == 'residual' and '部位' in u['reason']])
+        for sid in ('nt_rel_cutin_5', 'nt_body_clasp_1', 'nt_body_nuzzle_2'):
+            self.assertIn('needs', self.by[sid]['scene'], sid)
+            self.assertFalse([u for u in self.un if u['id'] == sid and '補充規則 6' in u['reason']], sid)
 
     def test_positions_resolve_to_converted_skills(self):
         c = items.Ctx()
@@ -272,7 +275,7 @@ class Convert(unittest.TestCase):
 
     def test_every_section_12_link_extra_is_used(self):
         d = json.load(open(os.path.join(IMPORT, 'dict', 'night_skill_scenes.json'), encoding='utf-8'))
-        self.assertEqual(len(d['link_extras']), 11)
+        self.assertEqual(len(d['link_extras']), 13)   # 11 + 抱緊、蹭蹭（M7-skill-mech-a 的 needs）
         names = {e['name'] for e in self.r['entries']} | {u['text'] for u in self.un if u['class'] == 'engine-gap'}
         for nm in d['link_extras']:
             self.assertIn(nm, names)
@@ -328,20 +331,20 @@ class LearnConditions(unittest.TestCase):
         req, notes, _ = ns.requires_of('要帶著一件束具（帶 `no_such_tag` 標籤的道具）')   # 標籤不在名單：不猜
         self.assertIsNone(req)
         self.assertEqual(notes[0][0], 'no-key')
-        req, notes, _ = ns.requires_of('背包裡另外帶著一件服裝')
-        self.assertIsNone(req)
-        self.assertEqual(notes[0][0], 'no-key')
+        req, notes, _ = ns.requires_of('背包裡另外帶著一件服裝')   # M7-skill-mech-a：條件 has_outfit min 2（MA10）
+        self.assertEqual([c['kind'] for c in req['conditions']], ['has_outfit'])
+        self.assertEqual(notes, [])
         self.assertEqual(ns.requires_of('一句沒見過的話')[2], ['一句沒見過的話'])
 
     def test_every_row_parses_and_requires_land_on_entries(self):
         for nm, r in self.rows.items():
             _, _, bad = ns.requires_of(r['cells']['學習條件'])
             self.assertEqual(bad, [], nm)
-        self.assertEqual(sum(1 for e in self.r['entries'] if 'requires' in e), 42)
+        self.assertEqual(sum(1 for e in self.r['entries'] if 'requires' in e), 43)   # 換成你喜歡的多了 has_outfit
         self.assertEqual(self.by['nt_rel_leash_3']['requires'], {'bridge': {'docility_max': 60}, 'experience': {'partners': 3}})
         self.assertEqual(self.by['nt_common_sandwich_4']['requires'], {'experience': {'partners': 3}})   # 體位技能也帶
         self.assertNotIn('requires', self.by['nt_rel_cutin_5'])
-        self.assertNotIn('requires', self.by['nt_costume_your_style_4'])
+        self.assertEqual(self.by['nt_costume_your_style_4']['requires']['conditions'][0]['kind'], 'has_outfit')   # M7-skill-mech-a MA10
 
     def test_insight_headings_match_engine_default_so_nothing_is_written(self):
         for nm, r in self.rows.items():
@@ -349,11 +352,11 @@ class LearnConditions(unittest.TestCase):
         self.assertFalse(any('insight' in e for e in self.r['entries']))
 
     def test_imp29_counts(self):
-        # IMP-29：設計書改成引擎的詞之後：64 筆、requires 42、assumption 0、no-key 只剩「換成你喜歡的」
+        # IMP-29：設計書改成引擎的詞之後：64 筆、requires 42、assumption 0；M7-skill-mech-a 之後換成你喜歡的也寫得出（has_outfit），no-key 0
         self.assertEqual(len(self.r['entries']), 64)
-        self.assertEqual(sum(1 for e in self.r['entries'] if 'requires' in e), 42)
+        self.assertEqual(sum(1 for e in self.r['entries'] if 'requires' in e), 43)
         self.assertEqual([u for u in self.r['unresolved'] if u['class'] == 'assumption'], [])
-        self.assertEqual([u['id'] for u in self.r['unresolved'] if u['class'] == 'no-key'], ['nt_costume_your_style_4'])
+        self.assertEqual([u['id'] for u in self.r['unresolved'] if u['class'] == 'no-key'], [])
 
     def test_no_hold_from_requires(self):
         self.assertEqual([u for u in self.r['unresolved'] if u['hold']], [])
@@ -380,11 +383,11 @@ class Extension(unittest.TestCase):
         self.assertEqual(o['daily']['on'], 'scene_end')
         self.assertEqual(o['daily']['fit_min'], 60)
         self.assertEqual(o['cells'], 1)   # T9：延伸表份量欄開頭的「1 格」
-        self.assertEqual([e['id'] for e in self.r['entries'] if 'outside' in e], ['nt_whisper'])
+        self.assertEqual([e['id'] for e in self.r['entries'] if 'outside' in e], ['nt_whisper', 'nt_rel_leash_3', 'nt_grit', 'nt_vibe'])   # M7-skill-mech-a 加了三列
 
     def test_gaps_are_listed_with_reason_and_do_not_hold(self):
         gaps = [u for u in self.r['unresolved'] if u['text'].startswith('延伸：')]
-        self.assertEqual(len(gaps), 9)
+        self.assertEqual(len(gaps), 7)   # 原本九列；M7-skill-mech-a 搬走牽著走、開震動，咬牙忍住只剩蠱惑那半（MA7）仍記一條
         for u in gaps:
             self.assertEqual((u['class'], u['hold']), ('engine-gap', False))
             self.assertIn(u['id'], self.by)

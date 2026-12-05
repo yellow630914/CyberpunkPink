@@ -86,6 +86,8 @@ tools/import/
   build_slice_c.py      out/slice-c.pack.json（切片 C 十種）與 out/slice-abc-lore.pack.json（A＋世界書＋B＋C）（IMP-30）
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lore_build.py         lore/prose.json＋lore.py 的骨架 → out/lore_entry.json（id、uid、content、key、gate）、lore.style_block.json、slice-a-lore.pack.json（見「世界書條目」）
+  lore_reref.py         設計書改過、行號跑掉時，用章節標題的文字把 lore/prose.json 的 ref 對回現行行號，寫 lore/reref.json（IMP-33；用法見檔頭）
+  rogue_ai.py           LURE_EVENTS「流竄 AI 資料表」→ out/rogue_ai.json（IMP-33；扮相軸不寫 tag、whisper 整欄略過、必填格「文件沒寫」的列 hold）
   lore/prose.json       文件代理整理的散文（224 條）加 IMP-5c 補的八個區條目；`reveal` 欄是揭露後條目的原文，這次不出
   lore_budget/          PROMPTS 9.6 預算試跑：run.mjs 用 vite 載入 budget.ts，呼叫引擎 features/lore 的 answerLore
   lib/
@@ -253,6 +255,8 @@ cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-ab-lo
 - id：`lore_<類>_<三位序號>`（類：dist、fac、rel、npc、cul、net、world、life、legend、wild）、勢力 `lore_fac_<勢力 id>`；uid 從 1001 起，依類的順序（`CLASS_ORDER`）、類內依 prose.json 的順序。
 - 拆分都在 `lore_build.py` 開頭的常數與函式（K1 `relation_sentences`、K3 `cute_behavior`、K8 `REL_LINES`、K9 `LEGEND_PLACES`、K11 的 `gate`），可以逐條審。
 - 不寫 `adult`、`topics`、`tasks`、`order`；揭露條目（`reveal`）這次不出。
+
+世界書跟著設計書改行號時（IMP-33）：先 `cp out/lore.todo.json /tmp/old.json`，跑 `lore.py` 重切，再 `lore_reref.py --old-todo /tmp/old.json --apply`（有 `_meta.reref` 時要加 `--force`），最後 `lore_build.py`。`build_all.py` 現在會跑 `lore.py`、`lore_build.py`；ref 對不上時 lore_build 失敗，總包讀 out/ 現有的 lore_entry.json。
 
 ## 網內類敵人與「無」（IMP-12）
 

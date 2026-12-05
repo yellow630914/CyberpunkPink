@@ -396,3 +396,39 @@ export function effectProblems(k: Pick<Kernel, 'content' | 'effects'>, entry: De
   }
   return out
 }
+
+// ---- chain 指到的對象（M7-small-5；dev/adr/0060 第三節） ----
+
+/** 一件戰敗事件裡每一個 chain 指的 id（每個版本、每一段的 options、more、patch 的 outcomes 與 add）。 */
+export function chainRefs(entry: DefeatEventEntry): string[] {
+  const out = new Set<string>()
+  const fromTable = (table: unknown): void => {
+    if (!isRec(table)) return
+    for (const list of Object.values(table)) {
+      if (!Array.isArray(list)) continue
+      for (const item of list) if (isRec(item) && item.kind === 'chain' && typeof item.event === 'string') out.add(item.event)
+    }
+  }
+  for (const v of Object.values(entry.versions)) {
+    for (const stage of normalVersion(v as DefeatVersion).stages ?? []) {
+      for (const opts of [stage.options, stage.more]) if (Array.isArray(opts)) for (const o of opts as Raw[]) if (isRec(o)) fromTable(o.outcomes)
+      if (isRec(stage.patch)) for (const pt of Object.values(stage.patch)) if (isRec(pt)) { fromTable(pt.outcomes); fromTable(pt.add) }
+    }
+  }
+  return [...out]
+}
+
+/**
+ * 戰敗事件的 chain 對象（載入之後查）：要是一般的事件（event）或另一件戰敗事件（defeat_event）；指到戰敗事件時，那一件自己不能再 chain（只連一層）。
+ * 一般事件的「自己不能再 chain」由事件視窗開的那一刻查（director 的 eventBodyProblems）。
+ */
+export function chainProblems(k: Pick<Kernel, 'content'>, entry: DefeatEventEntry): string[] {
+  const out: string[] = []
+  for (const id of chainRefs(entry)) {
+    if (k.content.has('event', id)) continue
+    const target = k.content.get<DefeatEventEntry>('defeat_event', id)
+    if (!target) out.push(`defeat_event/${entry.id}：chain 指到的 ${id} 查不到（要是事件 event 或戰敗事件 defeat_event 的 id）`)
+    else if (chainRefs(target).length > 0) out.push(`defeat_event/${entry.id}：chain 指到的戰敗事件 ${id} 自己也有 chain：只能連一層`)
+  }
+  return out
+}

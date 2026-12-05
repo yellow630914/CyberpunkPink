@@ -12,13 +12,13 @@
 // 不替任何一種 kind 寫專屬的程式（dev/adr/0016 G5）：kind 只是資料上的標籤，每一種都用通用的事件格式加封閉的效果清單寫。
 // 不 import features/director 與 features/commission：事件視窗只經 k.activity 開，委託失敗只把 fails_commission 交出去。
 
-import type { Condition, Feature, Launch } from '../../core'
+import type { Condition, Feature, Kernel, Launch } from '../../core'
 import { ContentError } from '../../core'
 import type { RulesKernel, GameState } from '../../core'
 import { registerDefeatAi } from './ai'
-import { effectProblems } from './body'
+import { chainProblems, effectProblems } from './body'
 import { entryActivity } from './entry'
-import { afterBattleEnd, onBattleEnd, onEventEnd } from './flow'
+import { afterBattleEnd, chainTargetAnswer, onBattleEnd, onEventEnd } from './flow'
 import { pick as pickEntry } from './choose'
 import { pendingAnswer } from './pending'
 import type { PickOpts } from './choose'
@@ -97,6 +97,8 @@ export const defeatFeature: Feature = {
 
     // 事件視窗做完：記下選了什麼與算不算委託失敗
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, result }) => (kind === EVENT_ACTIVITY ? onEventEnd(state, origin, result) : undefined))
+    // 戰敗事件 chain 到另一件戰敗事件（M7-small-5）：事件視窗在資料裡查不到時問這裡（掛點由 director 宣告；只認名字）
+    k.hooks.on('director.chain_target', OWNER, ({ state, event, version }) => chainTargetAnswer(k as Kernel, state, event, version))
 
     // 三選一的報告：等待中的戰敗只放行自己的報告（defeat.view、defeat.skip、defeat.accept、defeat.option；入口來的另有 defeat.retry、defeat.stage）
     k.activity.allow('defeat', 'commit:defeat.', OWNER)
@@ -114,7 +116,7 @@ export const defeatFeature: Feature = {
     const defaults = k.content.list<DefeatEventEntry>(KIND).filter((e) => e.default === true)
     if (defaults.length > 1) throw new Error(`戰敗事件的 default: true 整份內容裡最多一筆（現在有 ${defaults.map((e) => e.id).join('、')}）。`)
     // 每一筆效果的種類要有人註冊、格式要對：用到沒裝的功能（義體、調校、惡意韌體、契約……）的事件，載入時就指出是哪一件（M4-followups）
-    const problems = k.content.list<DefeatEventEntry>(KIND).flatMap((e) => effectProblems(k, e))
+    const problems = k.content.list<DefeatEventEntry>(KIND).flatMap((e) => [...effectProblems(k, e), ...chainProblems(k, e)])
     if (problems.length > 0) throw new ContentError(problems)
     // 等著三選一的期間，事件視窗與成人場景自己的報告要放行（所有功能都安裝之後才知道有沒有人登記這兩種活動；
     // 沒有事件視窗的一局維持 M1 的樣子：等著選的戰敗擋住自由行動，不開口子）。

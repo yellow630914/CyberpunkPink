@@ -1534,3 +1534,4 @@
 - 2026-12-05（總指揮）：DOC-AI-1 審定：長官的風格 id 照使用者先前的決定用 `pictorial`（LEWD_SYSTEM 一併改）；扮相軸不寫 tag；修掉 shell 命令替換造成的重複壞段；開 IMP-33。
 - 2026-12-05（架構代理）：M7-skill-mech-a 做完（ADR 0058；不變式 2589～2608）：遮蔽倍率與暫時升降、沒打中的狀態、優勢劣勢只看正負、改打、扣線備份、強制拔線、抵抗加在 DC、過載記在 uses、制伏、受傷與加感載之前的兩個掛點、姿態時限與選人、服裝條件、四種看對象的場景條件。K18、K26 做不了。問題 MA1～MA17 見 [M7-skill-mech-a](../../dev/work/M7-skill-mech-a.md)。
 - 2026-12-05（總指揮）：M7-skill-mech-a 審定：MA 都照建議（MA9 選 b）；開 DATA-3（27 列技能改寫、轉換器、文件）與 M7-tuning-core（TE-1、群眾、tease、afterglow、subdue 鍵、換裝風格、遮蔽寫法統一）。
+- 2026-12-05（總指揮）：DATA-3 審定：轉換器與設計書收下；27 列技能改寫（abilities.json 是手搬的）放寬由 DATA-3 直接改，排在 M7-tuning-core 之後。

@@ -14,7 +14,9 @@
   讀得懂、但要取一個意思的記 `assumption`（不 hold；DOC-NL-1 之後設計書改成引擎的詞，現在 0 條）。
   IMP-29（DOC-NL-1 第 4 節 T1～T11）：屬性 N 以上 → attr；體型是豐滿 → look build；三件以上義體（含橋）→ cyber min 3；「帶 `<tag>` 標籤的道具」→ has_item tag；
   在內海戴著某風格的 SKIN → skin_style；「（設計圖 tags 有 `<tag>`）」→ cyber tag；延伸表份量欄開頭的 N 格 → outside.cells；效果欄「用的時候看對象」記 residual。體悟：每個階的標題「**N 階**（體悟 M）」；等於引擎預設（階 × 10）就不寫 `insight`，不等才寫。
-- 延伸（IMP-28 IN9）：「延伸」表十列（每個分支三階與五階各一）→ `outside`。說悄悄話照 M7-DD7 第 10 節的 daily（dict `outside`）；其餘九個引擎現在寫不出來，記進 dict `outside_gaps` 與 unresolved（`engine-gap`，不 hold：技能本身照轉，只是沒有 outside）。
+- 延伸（IMP-28 IN9）：「延伸」表十列（每個分支三階與五階各一）→ `outside`。說悄悄話照 M7-DD7 第 10 節的 daily（dict `outside`）；
+  M7-skill-mech-a（DATA-3）之後牽著走、咬牙忍住（只寫戰鬥內的勸降，蠱惑那半記 engine-gap）、開震動也在 dict `outside`；其餘六個引擎現在寫不出來，記進 dict `outside_gaps` 與 unresolved（`engine-gap`，不 hold：技能本身照轉，只是沒有 outside）。
+- 看對象（DOC-NL-1 T8、NL1-3）：借過一下、抱緊、蹭蹭效果欄的「用的時候看對象」寫成 `scene.needs`（dict link_extras）；變身、換成你喜歡的的學習條件讀 `has_outfit`（NL1-6、MA10）。
 規矩同 events.py：照規格原樣轉寫，不改數、不補沒寫的；讀不懂、缺的值、引擎沒有對應的鍵，記進 unresolved，不猜。
 - `engine-gap`：引擎沒有對應能力的（hold：技能不轉；不 hold：技能照轉，只缺 outside 那一份）。M7-small-1（ADR 0057）之後連接技能收骰的陣列、`double` 收物件，
   所以「+1d6＋1d3」與兩邊都要都轉出；`--no-dice-array` 是舊行為（兩種骰相加的不轉）。
@@ -227,8 +229,11 @@ def _atom(text: str):
         if m.group(1) not in item_tag_names():
             return 'none', ('no-key', f'「{text[:40]}」：標籤 `{m.group(1)}` 不在物品標籤的名單（items.py item_tags：collar、remote、bondage_gear、chastity、傾向標籤 tg_*、風格 id），這一支不寫')
         return 'cond', {'kind': 'has_item', 'tag': m.group(1), 'text': text}
-    if text == '背包裡另外帶著一件服裝':
-        return 'none', ('no-key', '「背包裡另外帶著一件服裝」：服裝沒有物品標籤，條件 has_item 只收 id 與 tag，寫不出「任何一件服裝」；整條不寫（M7-skill-mech-a 補「任何服裝」，IMP-28 IP2）')
+    if text == '背包裡另外帶著一件服裝':   # M7-skill-mech-a MA10：條件 has_outfit 數背包裡的服裝（穿著的那件也算，所以另外帶著一件是 min 2）
+        return 'cond', {'kind': 'has_outfit', 'min': 2, 'text': text}
+    m = re.fullmatch(r'(?:身上帶著)?(.+)風格的服裝', text)   # M7-skill-mech-a NL1-6：條件 has_outfit 的 style（LEWD_SYSTEM 第 2 節風格表的 id）
+    if m and m.group(1) in items.STYLE:
+        return 'cond', {'kind': 'has_outfit', 'style': items.STYLE[m.group(1)][0], 'text': text}
     return None, None
 
 
@@ -569,8 +574,8 @@ def convert_link(nm: str, r: dict, extra: dict | None, link_covers: list, posn: 
     # 沒讀的句子（說明、旁註）
     for x in sents:
         if x not in (use_s, link_s):
-            if '補充規則 6' in x:   # DOC-NL-1 T8：「用的時候看對象」是場景的 needs，引擎缺條件（NL1-3，M7-skill-mech-a），先記 residual
-                note_left.append(f'{x}（用的時候看對象：場景的 needs，引擎缺對應的場景條件，等 M7-skill-mech-a 補了再寫 needs；先不寫）')
+            if '補充規則 6' in x:   # DOC-NL-1 T8：「用的時候看對象」是場景的 needs；M7-skill-mech-a 之後 dict 的 link_extras 寫 needs（covers 蓋掉這一句）；沒蓋到的才記 residual
+                note_left.append(f'{x}（用的時候看對象：場景的 needs；dict 的 link_extras 沒有這一句的 needs 寫法）')
             elif x.startswith('對方有義體部位時'):   # 冰涼的手：用的那一半是部位，不是 needs（NIGHT_LESSONS 補充規則 6）
                 note_left.append(f'{x}（是部位，不是 needs；義體部位沒有固定 id，見下一條）')
             else:
@@ -607,6 +612,23 @@ def _entry_head(e: dict, r: dict, tags: dict, prob):
         return False
     if tid != NO_TAG:   # 共通與只掛軸的不寫 tag：nightclass 與 night.ts 都當「沒有標籤」，但 scene 的 play.ts 看到 tag 就要求人有那個標籤（common、body 不是標籤）
         e['tag'] = tid
+    return True
+
+
+def attach_outside(e: dict, nm: str, sid: str, ox: dict, ext: dict, prob) -> bool:
+    """dict.outside 的一筆接到技能上（cells 讀延伸表份量欄開頭的數字，T9）。`gap` 是這一列寫不出的那一半（記 engine-gap，不 hold）。對不上回 False。"""
+    if ox['id'] != sid:
+        prob('id-mismatch', nm, f'dict.outside 的 id「{ox["id"]}」和技能表的 id 欄「{sid}」不一樣', True)
+        return False
+    e['outside'] = copy.deepcopy(ox['outside'])
+    xr = ext.get(nm)
+    if xr is not None and xr['cells_n'] is not None:
+        if 'cells' in e['outside'] and e['outside']['cells'] != xr['cells_n']:
+            prob('field-mismatch', nm, f'dict.outside 寫 cells {e["outside"]["cells"]}，延伸表份量欄開頭是 {xr["cells_n"]}', True)
+            return False
+        e['outside']['cells'] = xr['cells_n']
+    elif xr is not None:
+        prob('residual', nm, f'延伸表份量欄「{xr["cells"][:30]}」開頭不是「N 格」，outside.cells 不寫', False)
     return True
 
 
@@ -692,19 +714,8 @@ def convert(dice_array: bool = True) -> dict:
                 e['deep'] = {'scene': ds}
             e['scene'] = scene
             ox = d.get('outside', {}).get(nm)   # DATA-1：「延伸」表的日常（說悄悄話，GNS-1）接在同名技能上
-            if ox is not None:
-                if ox['id'] != sid:
-                    prob('id-mismatch', nm, f'dict.outside 的 id「{ox["id"]}」和技能表的 id 欄「{sid}」不一樣', True)
-                    continue
-                e['outside'] = copy.deepcopy(ox['outside'])
-                xr = ext.get(nm)
-                if xr is not None and xr['cells_n'] is not None:   # T9：延伸表份量欄開頭的格數
-                    if 'cells' in e['outside'] and e['outside']['cells'] != xr['cells_n']:
-                        prob('field-mismatch', nm, f'dict.outside 寫 cells {e["outside"]["cells"]}，延伸表份量欄開頭是 {xr["cells_n"]}', True)
-                        continue
-                    e['outside']['cells'] = xr['cells_n']
-                elif xr is not None:
-                    prob('residual', nm, f'延伸表份量欄「{xr["cells"][:30]}」開頭不是「N 格」，outside.cells 不寫', False)
+            if ox is not None and not attach_outside(e, nm, sid, ox, ext, prob):
+                continue
             sch = schema.check_entry(schema.load_schema('night_skill'), e)
             if sch:
                 for p in sch:
@@ -739,6 +750,9 @@ def convert(dice_array: bool = True) -> dict:
         e['scene'] = scene
         if deep:
             e['deep'] = deep
+        oxl = d.get('outside', {}).get(nm)   # M7-skill-mech-a：牽著走（連接技能）的延伸
+        if oxl is not None and not attach_outside(e, nm, sid, oxl, ext, prob):
+            continue
         cand = e
         gap = has_compound(scene) or has_compound(deep)
         for n in notes:
@@ -752,7 +766,7 @@ def convert(dice_array: bool = True) -> dict:
                 prob('schema', p['path'], p['msg'])
             continue
         entries.append(cand)
-        src[sid] = {'doc': f'{DOC}' + (f'；{SPEC}' if ex is not None else ''), 'section': section + ('；第 12 節 AUD-S7' if ex is not None else '（連接）'), 'line': r['line']}
+        src[sid] = {'doc': f'{DOC}' + (f'；{SPEC}' if ex is not None else ''), 'section': section + ('；第 12 節 AUD-S7' if ex is not None else '（連接）') + (f'；{oxl["src"]}' if oxl is not None else ''), 'line': r['line']}
     # 延伸（IMP-28 IN9）：「延伸」表的十列，每一列在 dict 的 outside（寫得出）或 outside_gaps（引擎寫不出）剛好一處
     gaps = d.get('outside_gaps', {})
     for nm, x in ext.items():
@@ -769,6 +783,8 @@ def convert(dice_array: bool = True) -> dict:
             o = ox['outside']
             if o.get('cap') != x['cap'] or o.get('kind') != KIND_OF_EXT.get(x['kind']):
                 prob('field-mismatch', nm, f'dict.outside 寫 cap {o.get("cap")}、kind {o.get("kind")}，延伸表是社交容量 {x["cap"]}、種類「{x["kind"]}」', True)
+            if ox.get('gap'):   # 寫出了一半（咬牙忍住：勸降寫得出，蠱惑寫不出，MA7）
+                prob('engine-gap', f'延伸：{nm}（{x["where"]}，{x["kind"]}，社交容量 {x["cap"]}）', ox['gap'], False)
         else:
             if gp['id'] != r['id']:
                 prob('id-mismatch', nm, f'dict.outside_gaps 的 id「{gp["id"]}」和技能表的 id 欄「{r["id"]}」不一樣', True)

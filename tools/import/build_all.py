@@ -24,7 +24,8 @@ sys.path.insert(0, HERE)
 
 from lib import pack  # noqa: E402
 
-# 世界書（lore.py、lore_build.py）不在裡面：lore_build 的 prose.json 是照行號對文件，文件改過要先由文件代理對回去（README「世界書條目」），總包讀 out/ 現有的 lore_entry.json。
+# 世界書（lore.py、lore_build.py）在 factions 之後：prose.json 的 ref 是「文件:行號」，文件改過、行號跑掉時 lore_build 會報「對不到出處」並失敗（總包這時讀 out/ 現有的 lore_entry.json）；
+# 修法是 lore_reref.py（用章節標題的文字對回現行行號，README「世界書條目」；IMP-33）。
 # (腳本, 參數)。順序照依賴：字典與世界書 → 物品 → 資料型的種類 → 切片 A → 夜課技能與調校 → 切片 B → 切片 C → 事件、戰敗事件。
 STEPS = [
     ('build_dicts.py', []),
@@ -38,6 +39,8 @@ STEPS = [
     ('base_rules.py', []),
     ('commission_events.py', []),
     ('factions.py', []),
+    ('lore.py', []),
+    ('lore_build.py', []),
     ('facility.py', []),
     ('maps.py', []),
     ('commission_templates.py', []),

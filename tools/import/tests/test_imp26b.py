@@ -160,14 +160,12 @@ class Employer(unittest.TestCase):
 
 class Im8(unittest.TestCase):
     def test_trailing_period_kept(self):
-        """IM8：句尾的「。」照原文保留。IMP-19 的四件 cm_ 選項有「。」（commission_events.py 補的，設計書那四行沒有），進包的是 IMP-19 的；
-        events.py 影子轉換的差只剩這個句尾（IMP-26B 工單第 4 節 IM8）。選項本身以「。」結尾的，events.py 不再去掉。"""
+        """IM8：句尾的「。」照原文保留。IMP-33：commission_events.py 不再自己補「。」（設計書那四行沒有），
+        進包的選項文字就是設計書的字，和 events.py 影子轉換的結果一樣（差異是空的）。"""
         d = {k: v.get('diff') for k, v in conv()['skipped'].items() if k.startswith('cm_')}
         self.assertEqual(len(d), 4)
         for k, v in d.items():
-            o = v['options']
-            self.assertEqual([x + '。' for x in o['IMP-26A']], o['IMP-19'], k)
-            self.assertEqual(set(v), {'options'}, k)
+            self.assertEqual(v, {}, k)
 
     def test_option_ending_with_period_is_kept(self):
         item = events.Item(1, 0, None, '讓它拍。')

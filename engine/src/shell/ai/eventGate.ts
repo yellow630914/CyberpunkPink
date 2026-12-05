@@ -7,7 +7,7 @@
 // 輸入照 adult_action 那一條鏈的 GateInput 一樣的形狀（共用 gateInput）。
 
 import type { ActorId, GameState, Kernel, Launch, ReportDraft } from '../../core'
-import { contentAllowed, isRecord, meterOf } from '../../core'
+import { contentAllowed, isRecord, meterOf, thenOf } from '../../core'
 import type { Goal, Nature, SceneSetup } from '../../features/scene'
 import { GOALS, GOAL_NAME, NATURE_FILTER, NATURE_NAME, startProblems, tendencyTagIds } from '../../features/scene'
 import { callsFor } from './people'
@@ -77,7 +77,8 @@ export function applyGate(k: Kernel, state: GameState, draft: ReportDraft, gate:
   const out: Launch[] = []
   for (const l of launch) {
     if (!isAiGate(l)) { out.push(l); continue }
-    if (!gate.enter || !gate.nature) continue
+    // 不進場景：場景做完才接續的那幾段（origin.then；M7-small-5）改成馬上開，不跟著場景一起不見
+    if (!gate.enter || !gate.nature) { out.push(...thenOf(l.origin)); continue }
     const spec = l.setup as Record<string, unknown>
     const setup = { ...spec, nature: gate.nature, gate: 'fixed', ...(gate.goal ? { goal: gate.goal } : {}), ...(gate.circles ? { circles: gate.circles } : {}) } as SceneSetup
     if (startProblems(k, state, setup).problems.length > 0) {

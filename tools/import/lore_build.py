@@ -220,6 +220,12 @@ def split_names(cell: str) -> list[str]:
     return [n.strip() for n in re.split('[、，,]', cell) if n.strip()]
 
 
+def rel_table_ref(doc: md.Doc) -> str:
+    """NPCS「人物關係表」標題的 ref（文件:行號）。以前寫死 NPCS:1682，文件改過就對不上（IMP-33）。"""
+    h = next((x for x in md.headings(doc) if x.text.strip() == '人物關係表'), None)
+    return f'NPCS:{h.line}' if h else 'NPCS:?'
+
+
 def relation_sentences(doc: md.Doc, key_index: dict[str, list[str]], people: set[str]) -> tuple[dict[str, list[tuple[str, str]]], list[dict]]:
     """NPCS 的「人物關係表」→ { 條目 ref: [(對方的寫法, 關係)] }；對不上的列進 unresolved。"""
     hs = md.headings(doc)
@@ -228,13 +234,14 @@ def relation_sentences(doc: md.Doc, key_index: dict[str, list[str]], people: set
         raise ValueError('NPCS 找不到「人物關係表」')
     unresolved: list[dict] = []
     rel: dict[str, list[tuple[str, str]]] = {}
+    here = rel_table_ref(doc)
 
     def resolve(name: str, line: int) -> str | None:
         full = NAME_ALIAS.get(name, name)
         cands = [r for r in key_index.get(full, []) if r in people]
         if len(cands) == 1:
             return cands[0]
-        unresolved.append({'ref': 'NPCS:1682', 'line': line, 'text': name, 'kind': 'rel-name-miss' if not cands else 'rel-name-ambiguous',
+        unresolved.append({'ref': here, 'line': line, 'text': name, 'kind': 'rel-name-miss' if not cands else 'rel-name-ambiguous',
                            'note': f'人物關係表的名字「{name}」對不到唯一的條目（{cands}）；這一列沒有放進任何條目'})
         return None
 
@@ -243,7 +250,7 @@ def relation_sentences(doc: md.Doc, key_index: dict[str, list[str]], people: set
             continue
         for r in t.rows:
             if not r.ok:
-                unresolved.append({'ref': 'NPCS:1682', 'line': r.line, 'text': ' | '.join(r.cells), 'kind': 'rel-row-bad', 'note': '欄數對不上，這一列沒轉'})
+                unresolved.append({'ref': here, 'line': r.line, 'text': ' | '.join(r.cells), 'kind': 'rel-row-bad', 'note': '欄數對不上，這一列沒轉'})
                 continue
             a_cell, b_cell, label = md.strip_md(r.cells[0]), md.strip_md(r.cells[1]), md.strip_md(r.cells[2])
             a_refs = [(n, resolve(n, r.line)) for n in split_names(a_cell)]
@@ -342,7 +349,7 @@ def build_specs(inp: dict, npcs_doc: md.Doc, culture_doc: md.Doc) -> tuple[list[
     for ref, items in rel.items():
         s = by_ref[ref]
         s['content'] = s['content'].rstrip('\n') + '\n' + relation_tail(items)
-        s['from'] = list(s['from']) + ['NPCS:1682']
+        s['from'] = list(s['from']) + [rel_table_ref(npcs_doc)]
     return specs, unresolved
 
 
@@ -486,8 +493,8 @@ def build(out_dir: str = OUT) -> dict:
          'note': '內海一條總述（keyword）已出；各層（大街、樂園島、暗礁、企業環礁）要 layer 模式的條目，但引擎的 layer 只有 net、meat（schema lore_entry、features/lore/model.ts LAYERS），沒有分區的層 id，所以沒有拆；等架構師決定分區怎麼表達（例：net_region id 或 district 模式的子網區）'},
         {'ref': 'new:ordinary_day', 'kind': 'K6-attach-to-task',
          'note': '世界書版本已保留（keyword，備援）；原文自己說這五段是給 AI 寫路人與生成 NPC 的素材，要附到生成 NPC 的任務上，不走關鍵字：交架構師（任務頁 npc_gen 的附帶資料）'},
-        {'ref': 'WORLD:170', 'kind': 'K2-style-block', 'note': '用語對照與容易混的詞放 out/lore.style_block.json，等架構師接到 shared/blocks.json（見該檔 _meta）'},
-        {'ref': 'NPCS:1682', 'kind': 'K1-labels-only',
+        {'ref': f'WORLD:{next((h.line for h in md.headings(world_doc) if h.level == 2 and h.text.startswith("7. 用語對照")), 0)}', 'kind': 'K2-style-block', 'note': '用語對照與容易混的詞放 out/lore.style_block.json，等架構師接到 shared/blocks.json（見該檔 _meta）'},
+        {'ref': rel_table_ref(npcs_doc), 'kind': 'K1-labels-only',
          'note': '各人物條目末一句「認識的人：對方（關係）、……」只放關係欄，「一句話」欄沒放（原文每列一句，部分涉及秘密；放進去每位人物平均再多約 150 字）。要放的話改 relation_tail'},
     ]
     batch = {'batch': BATCH, 'date': DATE, 'tool': TOOL, 'unresolved': len(unresolved)}
