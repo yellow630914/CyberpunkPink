@@ -34,6 +34,20 @@ export interface StatDef {
   max?: number
 }
 
+/** 一項屬性的來源明細（StatRegistry.attrBreakdown）。 */
+export interface AttrBreakdown {
+  /** 角色身上記的基礎值 */
+  base: number
+  /** 各來源的加減（義體、藥物、狀態、被動……），label 是給人看的名字，source 是來源的種類 */
+  parts: RollPart[]
+  /** 基礎加所有來源，還沒夾 */
+  raw: number
+  /** 有效值：夾在 EFFECTIVE_ATTR_MIN～EFFECTIVE_ATTR_MAX（和 effectiveAttr 一樣） */
+  value: number
+  /** raw 超出範圍、被夾過 */
+  capped: boolean
+}
+
 const ATTR_NAME_FALLBACK: Record<AttrId, string> = { body: '體格', reflex: '反應', tech: '技術', intellect: '智識', resolve: '意志', charm: '魅力' }
 
 export class StatRegistry {
@@ -56,6 +70,19 @@ export class StatRegistry {
 
   attrParts(state: GameState, actor: ActorId, attr: AttrId): RollPart[] {
     return this.attrProviders.flatMap((p) => p.fn(state, actor, attr)).filter((p) => p.value !== 0)
+  }
+
+  /**
+   * 一項屬性的來源明細（M7-engine-followups 第二輪第 6 項：角色卡的「加成從哪裡來」）：基礎值、各來源的加減（attrParts，0 的不列）、
+   * 加總（raw，沒夾）、有效值（value，夾在 1～24，和 effectiveAttr 一樣）、有沒有被夾到（capped）。沒有這個角色丟錯。唯讀。
+   */
+  attrBreakdown(state: GameState, actor: ActorId, attr: AttrId): AttrBreakdown {
+    const a = state.actors[actor]
+    if (!a) throw new Error(`沒有 ${actor} 這個角色`)
+    const parts = this.attrParts(state, actor, attr)
+    const raw = a.attrs[attr] + parts.reduce((s, p) => s + p.value, 0)
+    const value = clamp(raw, EFFECTIVE_ATTR_MIN, EFFECTIVE_ATTR_MAX)
+    return { base: a.attrs[attr], parts, raw, value, capped: value !== raw }
   }
 
   /** 有效屬性：基礎加所有來源，夾在 1～24。 */

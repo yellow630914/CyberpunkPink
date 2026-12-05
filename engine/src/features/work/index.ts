@@ -44,7 +44,7 @@ export type { JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, ModeEver
 export { AMNESIA_RESIDUE, OPTION_PROMOTE, OPTION_STAY, chancesOf, checkPlan, hourlyWage, jobBlock, modeCheck, needProgress, payBasis, promoteEvent, promotionDue, shift, shiftBlock, wageOf } from './shift'
 export type { CheckPlan, NeedProgress, PayOpts } from './shift'
 export { jobView, jobsHere } from './view'
-export { PARTNER_EXT, PARTNER_NOTE, PARTNER_ROLL_TAG, PARTNER_TAG, blankPartner, partnerBlocks, partnerShift, partnerWeekEarned, partnersFor, readPartner, rosterMembers, weekOf } from './partner'
+export { PARTNER_AFFINITY_GAIN, PARTNER_EXT, PARTNER_NOTE, PARTNER_ROLL_TAG, PARTNER_TAG, blankPartner, partnerBlocks, partnerGain, partnerShift, partnerWeekEarned, partnersFor, readPartner, rosterMembers, weekOf } from './partner'
 export type { Money, PartnerRecord, PartnerShift, PartnerView } from './partner'
 export { PARTNER_BY, SHIFT_END_ACTION, UNIFORM_OFF_ACTION, partnerGone, partnerUniformBlock, requireCondition, uniformBlock, uniformOf } from './uniform'
 export type { UniformDef } from './uniform'

@@ -120,7 +120,7 @@ export {
 export type { KindOption, ManagerInfo, ManagerOpts, OpenOpts, ShiftOpts, ShopSettle, ShopView, StageView, WeekPlan } from './shop'
 export { gateChanges, gatePatches, onShopSheet, shopSheetOf } from './shopGate'
 export { SHOP_MANAGER_JOB } from './shopInstall'
-export { PARTNER_NOTE as SHOP_PARTNER_NOTE, PARTNER_TAG as SHOP_PARTNER_TAG, readShopPartner, shopPartnerBlocks, shopPartnerViews } from './shopPartner'
+export { PARTNER_NOTE as SHOP_PARTNER_NOTE, PARTNER_TAG as SHOP_PARTNER_TAG, SHOP_PARTNER_AFFINITY_GAIN, readShopPartner, shopPartnerBlocks, shopPartnerGain, shopPartnerViews } from './shopPartner'
 export type { ShopPartnerRecord, ShopPartnerView } from './shopPartner'
 export {
   CLOSE_ACTION as SHOP_CLOSE_ACTION, DEFAULT_SHOP_KINDS, DEFAULT_SHOP_RULES, FLAG_FRANCHISE, FLAG_LICENSE, MANAGER_ACTION as SHOP_MANAGER_ACTION, OPEN_ACTION as SHOP_OPEN_ACTION,

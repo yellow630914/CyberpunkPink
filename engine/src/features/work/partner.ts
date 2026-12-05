@@ -163,12 +163,13 @@ export function partnerShift(k: Kernel, state: GameState, partner: ActorId, i: P
   // 每天第一班親密度 +1（沒有人定義親密度就略過；同一天他陪的第二班起不再加）
   const rec = readPartner(state, partner)
   let affinity = 0
-  if (rec.day !== state.time.day && k.effects.has('affinity')) {
-    const res = k.effects.resolve([{ kind: 'affinity', key: partner, amount: 1 }], effectCtx(k, state, { source: 'builtin' }))
+  const gain = partnerGain(k, state, partner)
+  if (gain > 0) {
+    const res = k.effects.resolve([{ kind: 'affinity', key: partner, amount: gain }], effectCtx(k, state, { source: 'builtin' }))
     if (res.errors.length === 0) {
       changes.push(...res.changes)
       lines.push(...res.lines)
-      affinity = 1
+      affinity = gain
     }
   }
 
@@ -192,6 +193,14 @@ export function partnerShift(k: Kernel, state: GameState, partner: ActorId, i: P
 
 // ---- 畫面 ----
 
+/** 每天第一班陪你上工，親密度加這麼多（M7-engine-followups 第二輪第 7 項：介面的「親密度 +1」由引擎給）。 */
+export const PARTNER_AFFINITY_GAIN = 1
+
+/** 他現在陪你上一班，親密度會加多少：今天還沒陪過、而且有人定義親密度是 PARTNER_AFFINITY_GAIN，否則 0。不管帶不帶得了（看 partnerBlocks）。 */
+export function partnerGain(k: Kernel, state: GameState, partner: ActorId): number {
+  return readPartner(state, partner).day !== state.time.day && k.effects.has('affinity') ? PARTNER_AFFINITY_GAIN : 0
+}
+
 export interface PartnerView {
   id: string
   name: string
@@ -199,13 +208,20 @@ export interface PartnerView {
   ok: boolean
   /** 帶不了的第一個原因（完整的句子） */
   reason?: string
+  /** 現在的親密度（量表 affinity；沒有人定義是起始值） */
+  affinity: number
+  /** 這一班陪你上工親密度會加多少（partnerGain） */
+  gain: number
 }
 
-/** 這份工作現在可以帶誰：名冊上的人各一列，帶不了的寫第一個原因。 */
+/** 這份工作現在可以帶誰：名冊上的人各一列，帶不了的寫第一個原因；帶著現在的親密度與這一班會加多少。 */
 export function partnersFor(k: Kernel, state: GameState, job: JobEntry, stage: StageDef): PartnerView[] {
   if (!state.pc || !state.actors[state.pc]) return []
   return rosterMembers(k, state).map((id) => {
     const blocks = partnerBlocks(k, state, job, id, stage)
-    return { id, name: state.actors[id]!.name, ok: blocks.length === 0, ...(blocks.length > 0 ? { reason: blocks[0]! } : {}) }
+    return {
+      id, name: state.actors[id]!.name, ok: blocks.length === 0, ...(blocks.length > 0 ? { reason: blocks[0]! } : {}),
+      affinity: meterOf(k, state, 'affinity', id), gain: partnerGain(k, state, id),
+    }
   })
 }
