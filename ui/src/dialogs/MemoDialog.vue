@@ -56,7 +56,6 @@ const groups = computed(() => CATS.map(c => ({ cat: c, items: GUIDE_LIST.filter(
 
 <style scoped>
 .mt { margin-top: var(--space-4); }
-.note small { font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-2); }
 .cat { font: 900 var(--fs-fine) var(--mono); color: var(--ram); letter-spacing: 2px; margin: var(--space-4) 0 var(--space-3); }
 .gl { margin-bottom: var(--space-2); font-family: var(--mono); }
 .sys { font: 900 var(--fs-tiny) var(--mono); padding: var(--space-1) var(--space-3); border-radius: 4px; background: var(--bg-term); color: var(--ram); flex: none; }

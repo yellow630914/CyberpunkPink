@@ -395,7 +395,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
           <p class="setgrp">世界包<Hint>世界包存在這個瀏覽器裡，不進存檔。內建的世界一定會開；玩家的包照順序疊在上面，後面的蓋前面的。不選包就是原本的流程，什麼都不會變。要做新的包，到世界編輯器。</Hint></p>
           <div class="packs" data-packs>
             <div class="prow locked" data-pack-row="builtin">
-              <span class="pinfo"><b>內建世界</b><small>緋夜城 2069・規則、基本世界與介面示意包・一定要開</small></span>
+              <span class="pinfo"><b>示意世界</b><small>緋夜城 2069・規則加上示意用的內容（街區、商店、打工、住處都是示意，正式內容之後匯入）・一定要開</small></span>
               <span class="df">一定要開</span>
             </div>
             <div v-for="p in rows" :key="p.id" class="prow" :class="{ on: chosen.includes(p.id) }" :data-pack-row="p.id">
