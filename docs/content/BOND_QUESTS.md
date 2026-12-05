@@ -174,7 +174,7 @@
    - 收下，說回去再看：親密度 +2，`bq_mugi_wait`。
    - 請她念給你聽（誘惑 10）：成功，她念到第三行就停下來，貼到主角的身邊，親密度 +4，`bq_mugi_read`。
    - 完成：`bq_mugi_1`。沒有成人場景。
-2. **水塔**｜at `block` 屋頂村（水塔頂）｜條件：`bq_mugi_1`、夜、不下雨｜kind `choice`。小麥在水塔頂鋪了一條毯子，說她在看得到天空的地方才放得開。
+2. **水塔**｜at `block` 屋頂村（水塔頂）｜條件：`bq_mugi_1`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。小麥在水塔頂鋪了一條毯子，說她在看得到天空的地方才放得開。
    - 「讓小麥躺平，你翻到她身上」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,mugi]]、`start_position`=並躺（主角是 A）。結果：親密度 +5，`bq_mugi_sky`。
    - 「讓小麥坐到你的膝上，她把臉貼在你的肩窩」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,mugi]]、`start_position`=膝上（小麥是 A，她坐上來，把臉貼在主角的肩窩）。結果：親密度 +5，`bq_mugi_sky`。
    - 只躺著看星星（定力 10）：不進場景，她靠在主角的肩上睡著，親密度 +3，`bq_mugi_sky`。
@@ -900,7 +900,7 @@
    - 讓她的指尖碰橋的接口（定力 10）：她摸了兩秒就縮回來，說這個比她想像的燙，親密度 +4，`bq_mara_scar`。
    - 什麼都不說，陪她看營火：親密度 +3，`bq_mara_fire`。
    - 完成：`bq_mara_1`。沒有成人場景。
-2. **車外**｜at `block` 鏽帶・薔薇驛，`facility`：瑪拉的卡車（旁邊的荒地；⚠ 待補設施 id）｜條件：`bq_mara_1`、夜、不下雨｜kind `choice`。瑪拉把毯子鋪在卡車的引擎蓋旁，說她的場子永遠在車外，因為在車裡只有睡覺。
+2. **車外**｜at `block` 鏽帶・薔薇驛，`facility`：瑪拉的卡車（旁邊的荒地；⚠ 待補設施 id）｜條件：`bq_mara_1`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。瑪拉把毯子鋪在卡車的引擎蓋旁，說她的場子永遠在車外，因為在車裡只有睡覺。
    - 「和瑪拉並排躺在毯子上，由你在上位，只靠皮膚的溫度」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,mara]]、`start_position`=並躺（主角是 A，兩個人躺在毯子上，沒有橋可以同步，只有皮膚的溫度）。結果：親密度 +5，`bq_mara_sand`。
    - 「讓瑪拉把你壓在卡車的側門上」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,mara]]、`start_position`=靠牆（瑪拉是 A，把主角壓在卡車的側門上，笑聲很大）。結果：親密度 +5，`bq_mara_sand`。
    - 躺著看星星，不做別的（定力 10）：不進場景，瑪拉說明天要早起，卻躺到天亮，親密度 +3，`bq_mara_sand`。
@@ -1603,7 +1603,7 @@
    - 「讓三毛跨到你身上，由她慢慢地動」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（三毛是 A，慢，尾音拖得很長；夜課「指腹游走」用得到）。結果：親密度 +5，`bq_sanmao_tail`。
    - 替她梳尾巴的毛（定力 10）：不進場景，她趴著睡著，呼嚕聲響了半個晚上，親密度 +3，`bq_sanmao_tail`。
    - 完成：`bq_sanmao_2`。
-3. **睡覺的那一團**｜at `block` 同上（村子中間的大墊子）｜條件：`bq_sanmao_2`、夜、不下雨｜kind `choice`。屋頂村的人睡覺時擠在一張大墊子上，三毛說今晚她想讓主角躺在最中間。屋頂村另外有兩位成年的野良（生成人物）也在，她問主角要不要和她們三個一起做愛。
+3. **睡覺的那一團**｜at `block` 同上（村子中間的大墊子）｜條件：`bq_sanmao_2`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。屋頂村的人睡覺時擠在一張大墊子上，三毛說今晚她想讓主角躺在最中間。屋頂村另外有兩位成年的野良（生成人物）也在，她問主角要不要和她們三個一起做愛。
    - 躺到墊子中間，和三毛、兩位野良一起做愛（交涉 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,sanmao,野良甲,野良乙]]（兩位生成人物，成年，都先徵得同意）、`start_position`=交纏。`bq_sanmao_pile`，立起 `bq_sanmao_end_pile`。
    - 只和三毛一個人做愛，請其他人背過身去睡（定力 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,sanmao]]、`start_position`=面對面。`bq_sanmao_two`，立起 `bq_sanmao_end_tail`。
    - 只躺在最中間，什麼都不做：不進場景，立起 `bq_sanmao_end_pile`。

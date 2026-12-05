@@ -115,10 +115,12 @@ describe('不變式 1459：預覽整理（逐塊的位置、來源、字數、�
     expect(upToCache(adult.rows)).toEqual(upToCache(plain.rows))
   })
 
+  // M7-context-core 第 4 項：世界書預設關（預設資料還沒寫 lore.on 的任務不送）；這裡用提示詞組把寫正文的世界書打開
+  const LORE_ON = () => setOf({ tasks: { narrate: { lore: { on: true } } } })
   it('世界書的列：每一條一列、狀態照 composed.lore；送出的字數是送出的字，沒送的是原文的約數；成人條目在一般路由是 adult', async () => {
     const g = newGame()
     const input = await narrateInput(g)
-    const v = buildPreview(g.game, 'narrate', input)
+    const v = buildPreview(g.game, 'narrate', input, { promptset: LORE_ON() })
     const hits: LoreHit[] = v.preview.composed.lore
     expect(v.lore.map((l) => [l.id, l.status])).toEqual(hits.map((h) => [h.id, h.status]))
     const by = (id: string) => v.lore.find((l) => l.id === id)!
@@ -139,7 +141,7 @@ describe('不變式 1459：預覽整理（逐塊的位置、來源、字數、�
     expect(v.budgets.every((x) => !x.over)).toBe(true)
     expect(previewProblems(v)).toEqual([])
     // 成人路由：成人常駐算進 lore_adult，不算進合計
-    const a = buildPreview(g.game, 'narrate', input, { adult: true })
+    const a = buildPreview(g.game, 'narrate', input, { adult: true, promptset: LORE_ON() })
     expect(a.lore.find((l) => l.id === 'lore_4')).toMatchObject({ status: 'constant', sent: true, adult: true })
     expect(a.budgets.find((x) => x.id === 'lore_adult')!.chars).toBe(LORE[3]!.content.length)
     expect(a.budgets.find((x) => x.id === 'lore_total')!.chars).toBe(b('lore_total').chars)
@@ -148,7 +150,7 @@ describe('不變式 1459：預覽整理（逐塊的位置、來源、字數、�
   it('預算：任務頁的 lore.maxChars 取較小的；超出預算的條目與城市常駐過長都標出來（只提醒）', async () => {
     const g = newGame()
     const input = await narrateInput(g)
-    const tight = setOf({ tasks: { narrate: { lore: { maxChars: 5 } } } })
+    const tight = setOf({ tasks: { narrate: { lore: { on: true, maxChars: 5 } } } })
     const v = buildPreview(g.game, 'narrate', input, { promptset: tight })
     expect(v.budgets.find((x) => x.id === 'lore_total')!.budget).toBe(5)
     expect(v.lore.filter((l) => l.status === 'over_budget').length).toBeGreaterThan(0)
@@ -586,6 +588,7 @@ describe('不變式 1463：全是純函式（不改輸入、不改遊戲狀態�
     for (const name of ['promptsCtx', 'buildPreview', 'previewView', 'previewProblems', 'comparePrompts', 'mergeNewDefaults', 'promptVarsView', 'checkPrompts', 'promptTexts']) {
       expect(typeof (studio as Rec)[name], name).toBe('function')
     }
-    expect(PROMPT_BUDGETS.total).toBe(12_000)
+    // M7-context-core 第 4 項：LORE_BUDGET 改成 6,000（觸發的條目改進場景層）
+    expect(PROMPT_BUDGETS.total).toBe(6_000)
   })
 })

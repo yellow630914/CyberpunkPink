@@ -5,7 +5,7 @@
 // 內海面（M3-commission-net）：整趟的追蹤度是 Run.trace（副本帶著；每個內海階段開始時交給 face.net，做完收回來）。
 // 輿論面（M5-commission-opinion）：副本的 opinion_setup 加上這一面的 rounds、opponent、分支的 open 交給 face.opinion；每一場的結果記在 Run.opinion。
 
-import type { CheckRoll, ContentEntry, GameState, GameTime, Kernel, Origin } from '../../core'
+import type { CheckRoll, ContentEntry, GameState, GameTime, Kernel, Origin, RollPart } from '../../core'
 import { UNIT_RANKS, clone, isId, isRecord, isSafeInt } from '../../core'
 
 export const OWNER = 'commission'
@@ -187,6 +187,59 @@ export interface CommissionEntry extends ContentEntry {
   opinion_setup?: OpinionSetupDef
   /** 副本直播的目標（COMMISSIONS 第 11 節；stream_goal 的 id，進副本那一拍帶給直播） */
   stream_goals?: string[]
+  /** 這件委託的目標（M7-engine-followups-5 X4）：類型的 scene 寫 with: "target" 時生成；演的時候不在就問 director.cast（targetCast） */
+  target?: { id: string; faction?: string }
+  /** 詞條在副本裡生效的部分（M7-engine-followups-5 GP10；生成時定好階段，沒寫 stage 是每個階段） */
+  mod_fx?: ModFx[]
+}
+
+/** 詞條在一個階段的效果（fixer 生成時寫；格式見 modFxProblems）。 */
+export interface ModFx {
+  /** 哪個詞條（報告與畫面的 from 記 mod:<id>） */
+  id: string
+  stage?: number
+  foes_minus?: number
+  extra_encounter?: { ranks: Rank[]; faction?: string }
+  reinforce?: { faction?: string; count?: number }
+  alert_start?: number
+  alert_rise?: number
+  trace_start?: number
+  trace_rise?: number
+  checks?: ModCheck[]
+  attack?: ModAttack
+}
+export interface ModCheck { skills?: string[]; face?: Face; tier?: number; bonus?: number }
+export interface ModAttack { bonus: number; range_min?: number; range_max?: number }
+export const MOD_FX_KEYS = ['id', 'stage', 'foes_minus', 'extra_encounter', 'reinforce', 'alert_start', 'alert_rise', 'trace_start', 'trace_rise', 'checks', 'attack'] as const
+/** 檢定每高一檔 DC 加幾（DC 的階梯一檔 3） */
+export const CHECK_TIER_DC = 3
+
+const intIn = (v: unknown, lo: number, hi: number): boolean => isSafeInt(v) && v >= lo && v <= hi
+const isRankList = (v: unknown): boolean => Array.isArray(v) && v.length >= 1 && v.length <= 4 && v.every((r) => (UNIT_RANKS as readonly unknown[]).includes(r))
+
+/** mod_fx 的格式（M7-engine-followups-5 GP10；和 fixer 的詞條同一套範圍）。 */
+export function modFxProblems(v: unknown, stagesWanted?: number): string[] {
+  if (!Array.isArray(v)) return ['mod_fx 要是 [{ id, stage?, …詞條的效果 }]']
+  const p: string[] = []
+  v.forEach((x: unknown, i: number) => {
+    const at = `mod_fx[${i}]`
+    if (!isRecord(x)) return void p.push(`${at} 要是 { id, stage?, …詞條的效果 }`)
+    for (const key of Object.keys(x)) if (!(MOD_FX_KEYS as readonly string[]).includes(key)) p.push(`${at}.${key} 不是可以用的鍵（${MOD_FX_KEYS.join('、')}）`)
+    if (!isText(x.id)) p.push(`${at}.id 要是詞條的 id`)
+    if (x.stage !== undefined && !(intIn(x.stage, 1, 99) && (stagesWanted === undefined || (x.stage as number) <= stagesWanted))) p.push(`${at}.stage 要是 1～${stagesWanted ?? '階段數'} 的整數`)
+    if (x.foes_minus !== undefined && !intIn(x.foes_minus, 1, 4)) p.push(`${at}.foes_minus 要是 1～4 的整數`)
+    if (x.extra_encounter !== undefined && !(isRecord(x.extra_encounter) && isRankList(x.extra_encounter.ranks) && (x.extra_encounter.faction === undefined || isText(x.extra_encounter.faction)))) p.push(`${at}.extra_encounter 要是 { ranks: 位階的陣列（1～4 個）, faction? }`)
+    if (x.reinforce !== undefined && !(isRecord(x.reinforce) && (x.reinforce.faction === undefined || isText(x.reinforce.faction)) && (x.reinforce.count === undefined || intIn(x.reinforce.count, 0, 4)))) p.push(`${at}.reinforce 要是 { faction?, count?: 0～4 }`)
+    if (x.alert_start !== undefined && !intIn(x.alert_start, -100, 100)) p.push(`${at}.alert_start 要是 −100～100 的整數`)
+    if (x.alert_rise !== undefined && !intIn(x.alert_rise, -20, 20)) p.push(`${at}.alert_rise 要是 −20～20 的整數`)
+    if (x.trace_start !== undefined && !intIn(x.trace_start, -100, 100)) p.push(`${at}.trace_start 要是 −100～100 的整數`)
+    if (x.trace_rise !== undefined && !intIn(x.trace_rise, -10, 10)) p.push(`${at}.trace_rise 要是 −10～10 的整數`)
+    if (x.checks !== undefined && !(Array.isArray(x.checks) && x.checks.length > 0 && x.checks.every((c) => isRecord(c)
+      && (c.skills === undefined || (isTextList(c.skills) && c.skills.length > 0)) && (c.face === undefined || (FACES as readonly unknown[]).includes(c.face))
+      && (c.tier === undefined || intIn(c.tier, -2, 2)) && (c.bonus === undefined || intIn(c.bonus, -5, 5))))) p.push(`${at}.checks 要是 [{ skills?, face?, tier?: −2～2, bonus?: −5～5 }]`)
+    if (x.attack !== undefined && !(isRecord(x.attack) && intIn(x.attack.bonus, -5, 5) && (x.attack.range_min === undefined || intIn(x.attack.range_min, 1, 99)) && (x.attack.range_max === undefined || intIn(x.attack.range_max, 1, 99)))) p.push(`${at}.attack 要是 { bonus: −5～5, range_min?, range_max? }`)
+  })
+  return p
 }
 
 // ---- 規則 ----
@@ -597,6 +650,8 @@ export function commissionProblems(e: Record<string, unknown>, requireOpinionSet
   if (!isText(e.district)) p.push('district 要是區的 id')
   for (const key of ['employer', 'client', 'defeat_event'] as const) if (e[key] !== undefined && !isText(e[key])) p.push(`${key} 要是 id（字串）`)
   for (const key of ['conditions', 'modifiers', 'stream_goals'] as const) if (e[key] !== undefined && !isTextList(e[key])) p.push(`${key} 要是字串的陣列`)
+  if (e.target !== undefined && !(isRecord(e.target) && isText(e.target.id) && (e.target.faction === undefined || isText(e.target.faction)))) p.push('target 要是 { id: 角色的 id, faction?: 勢力 }（這件委託的目標）')
+  if (e.mod_fx !== undefined) p.push(...modFxProblems(e.mod_fx, stagesWanted))
 
   const links = isRecord(e.links) ? e.links : {}
   if (!isRecord(e.links)) p.push('links 要是 { 連動的 id: { type, name, effect? } }（沒有連動就寫空物件）')
@@ -900,11 +955,27 @@ export interface StageEffects {
   nearCore: boolean
   /** 給現實階段的：開地圖時寫進 ext.controlled 的控制區（true 是那張地圖全部的）；沒有是 null */
   controls: true | string[] | null
+  // ---- 詞條的（M7-engine-followups-5 GP10；mod_fx） ----
+  /** 多一場遭遇（放在第二個保全崗）；沒有是 null（好幾個詞條都寫的，位階接在一起、勢力取第一個寫的） */
+  extra: { ranks: Rank[]; faction?: string } | null
+  /** 增援換勢力或改人數；沒有是 null */
+  reinforce: { faction?: string; count?: number } | null
+  /** 警戒每次上漲加減 */
+  alertRise: number
+  /** 追蹤度每次上升加減 */
+  traceRise: number
+  /** 副本自己擲的檢定改 DC */
+  checks: ModCheck[]
+  /** 戰鬥裡我方的命中加減 */
+  attack: ModAttack[]
 }
 
 /** 連動對第 n 階段的效果：每一個拿到的連動，effect.stage（沒寫是拿到它的下一個階段）就是 n 的才算。 */
 export function effectsFor(run: Run, n: number): StageEffects {
-  const out: StageEffects = { half: false, minus: 0, skip: false, frozen: false, alertDelta: 0, from: [], traceStart: 0, traceHalf: false, laceDown: false, gateOpen: false, nearCore: false, controls: null }
+  const out: StageEffects = {
+    half: false, minus: 0, skip: false, frozen: false, alertDelta: 0, from: [], traceStart: 0, traceHalf: false, laceDown: false, gateOpen: false, nearCore: false, controls: null,
+    extra: null, reinforce: null, alertRise: 0, traceRise: 0, checks: [], attack: [],
+  }
   for (const l of run.links) {
     const ef = run.def.links[l.id]?.effect
     if (!ef) continue
@@ -927,7 +998,42 @@ export function effectsFor(run: Run, n: number): StageEffects {
     }
     if (used) out.from.push(l.id)
   }
+  // 詞條（mod_fx）：沒寫 stage 的每個階段都算；from 記 mod:<id>
+  for (const m of run.def.mod_fx ?? []) {
+    if (m.stage !== undefined && m.stage !== n) continue
+    let used = false
+    if (m.foes_minus) { out.minus += m.foes_minus; used = true }
+    if (m.alert_start) { out.alertDelta += m.alert_start; used = true }
+    if (m.trace_start) { out.traceStart += m.trace_start; used = true }
+    if (m.alert_rise) { out.alertRise += m.alert_rise; used = true }
+    if (m.trace_rise) { out.traceRise += m.trace_rise; used = true }
+    if (m.extra_encounter) {
+      out.extra = { ranks: [...(out.extra?.ranks ?? []), ...m.extra_encounter.ranks], ...(out.extra?.faction ?? m.extra_encounter.faction ? { faction: (out.extra?.faction ?? m.extra_encounter.faction)! } : {}) }
+      used = true
+    }
+    if (m.reinforce) { out.reinforce = { ...(out.reinforce ?? {}), ...m.reinforce }; used = true }
+    if (m.checks && m.checks.length > 0) { out.checks.push(...m.checks); used = true }
+    if (m.attack) { out.attack.push(m.attack); used = true }
+    if (used && !out.from.includes(`mod:${m.id}`)) out.from.push(`mod:${m.id}`)
+  }
   return out
+}
+
+/** 詞條的 checks 改過的 DC（M7-engine-followups-5 GP10）：基本功與面都對得上的，每一筆 DC + tier × 3 − bonus。 */
+export function checkDc(base: number, checks: readonly ModCheck[], skill: string, face: Face): number {
+  let dc = base
+  for (const c of checks) {
+    if (c.skills && !c.skills.includes(skill)) continue
+    if (c.face && c.face !== face) continue
+    dc += (c.tier ?? 0) * CHECK_TIER_DC - (c.bonus ?? 0)
+  }
+  return dc
+}
+
+/** 詞條的 attack 在這個距離算到的命中加減（M7-engine-followups-5 GP10；寫了距離的只在範圍內算）。 */
+export function attackParts(list: readonly ModAttack[], dist: number): RollPart[] {
+  return list.filter((a) => a.bonus !== 0 && (a.range_min === undefined || dist >= a.range_min) && (a.range_max === undefined || dist <= a.range_max))
+    .map((a) => ({ label: '委託的狀況', value: a.bonus, source: 'situation' }))
 }
 
 /** 套上連動之後的遭遇：先少一半（進位留下），再少幾個；有遭遇的至少留一個。 */
@@ -945,6 +1051,7 @@ export function netFx(fx: StageEffects): Record<string, unknown> {
     ...(fx.half ? { half: true } : {}), ...(fx.minus > 0 ? { minus: fx.minus } : {}), ...(fx.skip ? { skip: true } : {}),
     ...(fx.traceStart !== 0 ? { trace_start: clamp(fx.traceStart, -100, 100) } : {}), ...(fx.traceHalf ? { trace_half: true } : {}),
     ...(fx.laceDown ? { lace_down: true } : {}), ...(fx.gateOpen ? { gate_open: true } : {}), ...(fx.nearCore ? { near_core: true } : {}),
+    ...(fx.traceRise !== 0 ? { trace_rise: clamp(fx.traceRise, -10, 10) } : {}),
   }
 }
 

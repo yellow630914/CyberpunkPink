@@ -5835,56 +5835,56 @@
       "grade": "IV"
     },
     "自組無人機 初版": {
-      "id": "wpn_diy_drone_v1",
+      "id": "drn_diy_drone_v1",
       "src": "docs/gear/ITEMS.md:1172",
       "section": "3.2 武器",
       "table": "設計圖",
       "grade": "I"
     },
     "自組無人機 再版": {
-      "id": "wpn_diy_drone_v2",
+      "id": "drn_diy_drone_v2",
       "src": "docs/gear/ITEMS.md:1173",
       "section": "3.2 武器",
       "table": "設計圖",
       "grade": "II"
     },
     "小蜂-200": {
-      "id": "wpn_little_bee_200",
+      "id": "drn_little_bee_200",
       "src": "docs/gear/ITEMS.md:1174",
       "section": "3.2 武器",
       "table": "設計圖",
       "grade": "II"
     },
     "小蜂-300": {
-      "id": "wpn_little_bee_300",
+      "id": "drn_little_bee_300",
       "src": "docs/gear/ITEMS.md:1175",
       "section": "3.2 武器",
       "table": "設計圖",
       "grade": "III"
     },
     "守羽-300": {
-      "id": "wpn_guard_feather_300",
+      "id": "drn_guard_feather_300",
       "src": "docs/gear/ITEMS.md:1176",
       "section": "3.2 武器",
       "table": "設計圖",
       "grade": "III"
     },
     "守羽-400": {
-      "id": "wpn_guard_feather_400",
+      "id": "drn_guard_feather_400",
       "src": "docs/gear/ITEMS.md:1177",
       "section": "3.2 武器",
       "table": "設計圖",
       "grade": "IV"
     },
     "雷鳥・參": {
-      "id": "wpn_thunderbird_3",
+      "id": "drn_thunderbird_3",
       "src": "docs/gear/ITEMS.md:1178",
       "section": "3.2 武器",
       "table": "設計圖",
       "grade": "III"
     },
     "雷鳥・肆": {
-      "id": "wpn_thunderbird_4",
+      "id": "drn_thunderbird_4",
       "src": "docs/gear/ITEMS.md:1179",
       "section": "3.2 武器",
       "table": "設計圖",

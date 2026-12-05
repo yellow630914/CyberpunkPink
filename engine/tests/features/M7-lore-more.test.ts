@@ -259,11 +259,14 @@ describe('不變式 1458：提示詞組的覆寫與新增、任務設定', () =>
     const fake = new FakeProvider()
     const { game } = makeGame({
       fake, features: [loreFeature], content: [{ id: 'lore_more', content: { lore_entry: [E(1, { key: ['招牌'], content: 'ORIG' })] as never } }],
-      promptset: { format: 'cpp-promptset', version: 1, name: 't', tasks: {}, lore: { overrides: [{ uid: 1, content: 'EDITED' }], added: [{ uid: 2, key: ['招牌'], content: 'ADDED' }] } },
+      // M7-context-core 第 4 項：世界書預設關，提示詞組的 tasks.narrate.lore.on 打開；觸發的條目進場景層（<worldbook> 拿掉）
+      promptset: { format: 'cpp-promptset', version: 1, name: 't', tasks: { narrate: { lore: { on: true } } }, lore: { overrides: [{ uid: 1, content: 'EDITED' }], added: [{ uid: 2, key: ['招牌'], content: 'ADDED' }] } },
     })
     const r = await game.act({ kind: 'free', text: '我看那塊招牌' })
     expect(r.status).toBe('applied')
-    const wb = sectionOf(fake.requestsFor('narrate').at(-1)!, 'worldbook')
+    const req = fake.requestsFor('narrate').at(-1)!
+    expect(sectionOf(req, 'worldbook')).toBeNull()
+    const wb = req.messages.map((m) => m.content).join('\n')
     expect(wb).toContain('EDITED')
     expect(wb).toContain('ADDED')
     expect(wb).not.toContain('ORIG')

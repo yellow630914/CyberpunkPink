@@ -17,11 +17,14 @@ const SAMPLES = (PROMPTS as unknown as { PROMPT_SAMPLES?: Record<string, unknown
 const game = () => makeGame({ fake: new FakeProvider(), features: allFeatures(), content: [CORE_PACK], promptDefaults: PROMPT_DEFAULTS } as never).game
 
 describe('M7-post-prompts（1558）', () => {
-  it('narrate 讀得到 {{buzz}}：寫在某一段或後段（post），不寫在前段（pre：每次都變的變數會讓快取重建）；字典裡有 buzz；narrate 沒有字典外的變數', () => {
+  // M7-context-core 第 5 項：每次都變的變數不寫進 system 的任何一段（會讓快取重建），改列在 volatile，在每次的那一層放自己一段 <buzz>；
+  // system 只留一句「<buzz>（有才有）是……」
+  it('narrate 讀得到閒話：volatile 列了 buzz，段落、前段、後段都不寫 {{buzz}}；有一句講 <buzz>；字典裡有 buzz 而且是 volatile；narrate 沒有字典外的變數', () => {
     const t = D.tasks.narrate!
     const texts = [...Object.values(t.sections), t.post]
-    expect(texts.some((x) => x.includes('{{buzz}}'))).toBe(true)
-    expect(t.pre).not.toContain('{{buzz}}')
+    expect(t.volatile).toContain('buzz')
+    for (const x of [...texts, t.pre]) expect(x).not.toContain('{{buzz}}')
+    expect(texts.some((x) => x.includes('<buzz>'))).toBe(true)
     const g = game()
     const known = g.prompts.vars().map((r) => r.id)
     expect(known).toContain('buzz')

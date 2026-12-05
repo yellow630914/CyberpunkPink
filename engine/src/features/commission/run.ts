@@ -14,7 +14,7 @@ import { netTeam, settleAux } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
 import type { BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Rank, Run, RunPick, RouteEntry } from './model'
 import {
-  ACTIVITY, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, branchName, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, faceOf, gradeOf,
+  ACTIVITY, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, faceOf, gradeOf,
   isLast, netFx, normalSetup, opinionFaceRules, opinionSetupRequired, readRun, runChange, stageName, stagesOf,
 } from './model'
 
@@ -247,14 +247,15 @@ const DEFAULT_SKILLS: Partial<Record<BranchKind, string[]>> = { stealth: ['steal
 interface Rolled { roll: ReturnType<typeof rollCheck>; skill: string }
 
 /** 擲一次檢定（主角）：幾種基本功都行時取合計最高的。骰面從存檔的亂數導出，報告裡的 rng 變更讓下一次換一顆。 */
-function rollFor(k: Kernel, state: GameState, skills: string[], dc: number, purpose: string, tags: string[]): Rolled {
+function rollFor(k: Kernel, state: GameState, skills: string[], dc: number | ((skill: string) => number), purpose: string, tags: string[]): Rolled {
   const actor = state.pc
   if (!actor || !state.actors[actor]) throw new ActionBlocked('還沒有主角。')
   let best: Rolled | undefined
   for (const skill of skills) {
     const attr = ((k.content.get('skill', skill)?.attr as string | undefined) ?? SKILL_ATTR[skill] ?? 'charm') as never
-    const roll = rollCheck(k.stats, state, { actor, attr, skill, dc, purpose, tags })
-    if (!best || roll.total > best.roll.total) best = { roll, skill }
+    // 詞條的 checks 照基本功改 DC（M7-engine-followups-5 GP10）：DC 不一樣時比「合計 − DC」
+    const roll = rollCheck(k.stats, state, { actor, attr, skill, dc: typeof dc === 'number' ? dc : dc(skill), purpose, tags })
+    if (!best || roll.total - roll.dc > best.roll.total - best.roll.dc) best = { roll, skill }
   }
   return best!
 }
@@ -270,8 +271,8 @@ const rollBeat = (k: Kernel, state: GameState, r: Rolled, text: string): ReportD
  * 這一面的那個位階的敵人（勢力是目標勢力、等級是副本的等級；seed 用委託、階段與第幾個）。
  * attached 是這一場遭遇的附屬單位（面的 attached 欄位，詞條「獵犬」那類）：只寫在第一個敵人的 UnitRef 上（enemy_pick 會照 UnitRef.attached 蓋掉兵種自己的）。
  */
-const foeRef = (def: CommissionEntry, n: number, grade: number, rank: Rank, i: number | string, attached?: unknown[]): UnitRef => ({
-  from: 'enemy_pick', faction: def.target_faction, grade, rank, seed: `${def.id}/${n}/${i}`,
+const foeRef = (def: CommissionEntry, n: number, grade: number, rank: Rank, i: number | string, attached?: unknown[], faction = def.target_faction): UnitRef => ({
+  from: 'enemy_pick', faction, grade, rank, seed: `${def.id}/${n}/${i}`,
   ...(attached && attached.length > 0 ? { attached: attached.map((a) => ({ ...(a as object) })) } : {}),
 })
 
@@ -322,7 +323,16 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const { map, sheet: sheetId } = sheetIdOf(k, face)
   const sheet = new Sheet(map.sheets.find((s) => s.id === sheetId)!)
   const post = face.post !== undefined ? sheet.marker(face.post) : firstGuard(sheet)
-  const guards = post && ranks.length > 0 ? { [post.id]: { foes: ranks.map((r, i) => foeRef(def, n, grade, r, i + 1, i === 0 ? face.attached as unknown[] | undefined : undefined)), faction: def.target_faction } } : {}
+  const guards: Record<string, { foes: UnitRef[]; faction: string }> = post && ranks.length > 0 ? { [post.id]: { foes: ranks.map((r, i) => foeRef(def, n, grade, r, i + 1, i === 0 ? face.attached as unknown[] | undefined : undefined)), faction: def.target_faction } } : {}
+  // 詞條多一場遭遇（M7-engine-followups-5 GP10）：放在第二個保全崗（不是放這一段遭遇的那一個）；版面沒有第二個 G 就不放
+  const second = fx.extra ? (sheet.def.cells ?? []).filter((c) => c.mark === 'G' && c.id !== post?.id)[0] : undefined
+  if (fx.extra && second) {
+    const faction = fx.extra.faction ?? def.target_faction
+    guards[second.id] = { foes: fx.extra.ranks.map((r, i) => foeRef(def, n, grade, r, `x${i + 1}`, undefined, faction)), faction }
+  }
+  // 增援：詞條可以換勢力、改人數（0 是這一段沒有增援）
+  const reinforceN = fx.reinforce?.count ?? rules.reinforce_count
+  const reinforceFaction = fx.reinforce?.faction ?? def.target_faction
   const scoutedGuards = (run.setup.scouted?.guards ?? []).includes(n)
   const stealth = run.route.at(-1)?.stealth === true
   // 內海那邊接管了控制節點：連動寫明的控制區（或這張地圖全部的）進 ext.controlled，探索本來就認
@@ -330,7 +340,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const ext: Record<string, unknown> = {
     commission: def.id, stage: n, grade: baseGrade, dc_base: dcBaseOf(rules, baseGrade), guards,
     ...(controlled.length > 0 ? { controlled } : {}),
-    reinforce: Array.from({ length: rules.reinforce_count }, (_, i) => foeRef(def, n, grade, 'minion', `r${i + 1}`)),
+    reinforce: Array.from({ length: reinforceN }, (_, i) => foeRef(def, n, grade, 'minion', `r${i + 1}`, undefined, reinforceFaction)),
     // 守備沒有踩到：敵人多一次先攻的機會（G7）；踩到了就沒有
     ...(scoutedGuards ? {} : { edge: 'foe' }),
     ...(stealth ? { stealth: true } : {}),
@@ -348,9 +358,11 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const changes: Change[] = [...opened.changes]
   if (k.meters.get('alert')) changes.push({ op: 'meter', kind: 'alert', key: opened.id, set: start })
   const notes: string[] = []
-  if (fx.from.length > 0) notes.push(`連動生效：${fx.from.map((id) => def.links[id]?.name ?? id).join('、')}。`)
+  const linkFrom = fx.from.filter((id) => !id.startsWith('mod:'))
+  if (linkFrom.length > 0) notes.push(`連動生效：${linkFrom.map((id) => def.links[id]?.name ?? id).join('、')}。`)
   if (ranks.length < (face.encounter?.length ?? 0)) notes.push(`守備只剩 ${ranks.length} 個。`)
   if (ranks.length > base.length) notes.push('對方認得你，守備多了人。')
+  if (fx.extra && second) notes.push(`${second.name ?? second.id}多了一組人。`)
   if (controlled.length > 0) notes.push('內海那邊接管了控制節點，那幾區的監視器與門鎖聽你的。')
   if (direct) notes.push('不必探索，直接到了遭遇的地方。')
   if (hard) notes.push('警戒滿了，這一段的敵人高了一級。')
@@ -461,8 +473,9 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
   // 潛行與交涉：選了擲一次（DC 基準 = 10 ＋ 等級 × 2；帶 infiltrate 標籤）。過了這一段是潛行的，沒過警戒 +10、照強攻走
   if (b.kind === 'stealth' || b.kind === 'talk') {
     const skills = b.need && 'basic' in b.need ? [b.need.basic] : DEFAULT_SKILLS[b.kind]!
-    const dc = dcBaseOf(rules, gradeOf(run.def.grade)!)
-    const r = rollFor(k, state, skills, dc, `commission/${run.def.id}/${n}/branch`, ['commission', 'infiltrate', b.kind])
+    const base = dcBaseOf(rules, gradeOf(run.def.grade)!)
+    const checks = effectsFor(run, n).checks
+    const r = rollFor(k, state, skills, (skill) => checkDc(base, checks, skill, run.face!), `commission/${run.def.id}/${n}/branch`, ['commission', 'infiltrate', b.kind])
     changes.push({ op: 'rng', advance: 1 })
     roll = passedRoll(r) ? 'pass' : 'fail'
     timeline.push(rollBeat(k, state, r, b.kind === 'stealth' ? '潛進去' : '交涉'))
@@ -632,7 +645,8 @@ export function checkGoal(k: Kernel, state: GameState): ReportDraft {
   const m = markerFor(k, run, goal.at)
   if (!run.map || !state.maps.instances[run.map] || !m || !standingAt(state, run.map, m.sheet, m.marker)) throw new ActionBlocked(`要先走到${m?.marker.name ?? goal.at}才能動手。`)
   const rules = commissionRules(k)
-  const r = rollFor(k, state, [goal.basic], dcBaseOf(rules, gradeOf(run.def.grade)!), `commission/${run.def.id}/${run.stage}/check`, ['commission', 'check'])
+  const checks = effectsFor(run, run.stage).checks
+  const r = rollFor(k, state, [goal.basic], checkDc(dcBaseOf(rules, gradeOf(run.def.grade)!), checks, goal.basic, run.face ?? 'meat'), `commission/${run.def.id}/${run.stage}/check`, ['commission', 'check'])
   const ok = passedRoll(r)
   const changes: Change[] = [{ op: 'rng', advance: 1 }]
   if (ok) {

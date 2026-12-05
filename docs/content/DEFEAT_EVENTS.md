@@ -42,8 +42,8 @@
 
 **第一段：審訊**。巡查問你替誰做事、隊上還有誰；鎮壓班的隊員站在你身後，電擊鞭垂在地上，偶爾閃一下粉色的光。
 
-- 「照實說。」無檢定：`hostility hizakura −5`、`affinity $client −8`、`flag sold_out_client`；第二段沒有「簽刑事契約」這一項。
-- 「編一套說詞。」表演 DC 16｜大成功：他信了，`hostility hizakura −3`，直接放人（跳到第二段的「收下禮物」）；成功：他半信半疑，照常進第二段；失敗：他說你需要一點時間想清楚，讓鎮壓班幫你「想」；大失敗：同失敗，另 `hostility hizakura +5`。
+- 「照實說。」無檢定：`hostility hizakura −5`、`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`；第二段沒有「簽刑事契約」這一項。
+- 「編一套說詞。」表演 DC 16｜大成功：他信了，`hostility hizakura −3`，直接放人，加上「收下禮物」那一項的效果（`malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move 櫻町大街`），`ends: true`（導演的段落只往前走，不能跳到指定選項，AUDIT-events E23 近似）；成功：他半信半疑，照常進第二段；失敗：他說你需要一點時間想清楚，讓鎮壓班幫你「想」；大失敗：同失敗，另 `hostility hizakura +5`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「咬住不說，等外面的人來。」需要名冊上有人或手上有人情。定力 DC 16｜成功：`flag rescue_window`，第二段多「劫囚」；失敗：一樣 `flag rescue_window`，但他們整夜輪流愛撫你，把你逼到邊緣又停手，一直拖到天亮。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal stall、circles [[$pc, $a, $b]]
@@ -53,8 +53,8 @@
 **第二段：處置**。天亮之前，一位穿深藍色西裝的警備局法務把三樣東西擺在桌上：一支裝在禮盒裡的針筒、一份刑事契約、一張罰單。
 
 - 「收下禮物，走人。」`malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move 櫻町大街`。
-- 「簽刑事契約抵罪。」`order contract_signed_hizakura`（管理級，持約人：警備局，四週）、`flag bound_hizakura`、`hostility hizakura −10`。
-- 「付罰金。」`cred −1,300`、`hostility hizakura +2`；帳戶不夠時這一項變成簽契約。
+- 「簽刑事契約抵罪。」`contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：`order` 是指令事件，簽約的效果是 `contract_sign`）、`flag bound_hizakura`、`hostility hizakura −10`。
+- 「付罰金。」`need: money { wallet: cred, min: 1,300 }`、`show_locked: true`；`cred −1,300`、`hostility hizakura +2`（原本「帳戶不夠時這一項變成簽契約」刪掉，簽約是上一個選項，AUDIT-events E24）。
 - 「劫囚。」需要 `rescue_window`。隱匿 DC 13（由來救你的人擲）｜成功：`owed $caller small`、`hostility hizakura +5`、`move` 回到副本或街上；失敗：`owed $caller medium`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。
 
 ##### masc
@@ -89,7 +89,7 @@
 
 **第一段：問心**。劍靈每問一題就讀一次你的橋，答錯一題，椅子就往你的橋送一點感載；劍靈使坐在旁邊記錄，護法守在門口。問心的規矩是被問的人不准到頂，到頂一次就從第一題重來。
 
-- 「照實答。」無檢定：`hostility kunlun −5`、`affinity $client −8`、`flag sold_out_client`；第二段沒有刑事契約。
+- 「照實答。」無檢定：`hostility kunlun −5`、`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`；第二段沒有刑事契約。
 - 「餵槍靈一段假的記憶。」介面 DC 19｜大成功：槍靈記下假的答案，`flag kunlun_fed_false`（之後那個委託人的委託警戒起始 −10）；成功：問心結束，照常處置；失敗：槍靈發現了，問題從頭來，一題一題加碼；大失敗：同失敗，另 `bridge 敏感度 +1`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「撐住不到頂，讓問心問不下去。」定力 DC 16｜成功：劍靈使在紀錄上寫「心定」，`rep +2`、`hostility kunlun +2`；失敗：你撐不住，從第一題重來。
@@ -99,7 +99,7 @@
 **第二段：處置**。問心結束後，劍靈使把一枚玉牌放在你的胸口，玉牌上浮著三行字：一件「槍靈的禮物」、一份測試員的刑事契約、一張罰單。
 
 - 「收下禮物。」`malware 竊聽花`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move 冠冕區`。
-- 「簽測試員的契約。」`order contract_signed_kunlun`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
+- 「簽測試員的契約。」`contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
 - 「付罰金。」`cred −1,300`、`hostility kunlun +2`。
 - 「劫囚。」需要名冊上有人或人情。介面 DC 16（由外面的潛網者擲，關掉問心室的門禁）｜成功：`owed $caller small`、`hostility kunlun +5`；失敗：`owed $caller medium`、`hostility kunlun +8`、`trace +20`（在副本裡）。
 
@@ -282,14 +282,14 @@
 
 **第二段：誰先到身體旁邊**。現實裡，夜鶯的機房靜音者已經上路；留在現實的人如果夠快，可以先把你的身體搬走。
 
-- 「留在現實看著身體的人去搶。」需要隊上有人這一面沒潛入，或名冊上有人能趕到。操縱 DC 13（開車）或運動 DC 13（扛人）｜成功：身體被搬走，蕾絲的線斷了，`load +6`、`sink +1`，回到這個階段的開頭；失敗：靜音者先到，進第三段。
+- 「留在現實看著身體的人去搶。」`need: any [ any [夥伴列], roster_has {} ]`（原本「隊上有人這一面沒潛入，或名冊上有人能趕到」；「夥伴列」見 EVENTS_CITY 開頭「隊伍條件的寫法」，AUDIT-events E21）。操縱 DC 13（開車）或運動 DC 13（扛人）｜成功：身體被搬走，蕾絲的線斷了，`load +6`、`sink +1`，`ends: true`（原本「回到這個階段的開頭」是委託的回退，交給戰敗功能照 `fails_commission` 處理，AUDIT-events E23）；失敗：靜音者先到，進第三段。
 - 「從裡面切斷她的線。」介面 DC 19｜大成功：斷線，蕾絲留下的構裝被你帶走（`item` 構裝，要解剖）；成功：斷線，`sink +2`；失敗／大失敗：沒斷成，進第三段。
 - 「什麼都不做，留在線上等。」進第三段。
 
 **第三段：機房**。你在冠冕區夜鶯機房的一間小隔間醒來，身上還接著線，靜音者坐在對面，面罩上的音符一閃一閃。他說處置有三種，主任已經替你選好了一種，但你可以改。
 
 - 「接受夜鶯的『韌體更新』。」`malware 竊聽花`、`time 8`、`move 冠冕區`。
-- 「簽夜鶯的值班契約。」`order contract_signed_nightingale`（管理級，四週；指令以「替機房值夜班、當蕾絲的測試對象」為主）、`flag bound_nightingale`、`hostility nightingale −10`。
+- 「簽夜鶯的值班契約。」`contract_sign { holder: nightingale, type: work, days: 28 }`（管理級，四週；指令以「替機房值夜班、當蕾絲的測試對象」為主）、`flag bound_nightingale`、`hostility nightingale −10`。
 - 「付罰金。」`cred −1,600`、`hostility nightingale +3`。
 - 「讓靜音者替你改處置。」誘惑 DC 16｜成功：他在紀錄上寫你自己斷線逃了，`hostility nightingale −3`，直接走；失敗：他照樣收，但處置不改。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $b]]
@@ -746,7 +746,7 @@
 - **tags**：`tendency:溺愛`、`female_partner`。這一筆不是非自願的：成人的分支全部是你自己選的，`gate: ai`。
 - **fails_commission**：true（被搶救出來，委託照樣失敗）。
 - **fallback**：`df_triage_members_plain`：你在診所醒來，隊員替你換了藥、念了帳單，你回家。
-- **共通的結果**：帳單照付（會員的等級決定多少）：白銀 `bill +1,000`、黃金 `bill +500`、白金免；原本那個勢力的戰敗事件不觸發，但它的敵對值照戰鬥算。
+- **共通的結果**：帳單照付（會員的等級決定多少）：`bill +500`（近似：白銀、黃金、白金三種會員都照中間的黃金算；AUDIT-events E19、E4）；原本那個勢力的戰敗事件不觸發，但它的敵對值照戰鬥算。
 
 ##### default
 
@@ -797,7 +797,7 @@
 
 **第一段：簽字**。契約寫著你造成的損失、伊甸園替你墊付的醫療費、以及抵債的方式：管理級的橋權，十二週。
 
-- 「簽字。」`order contract_signed_eden`、`flag bound_eden`（管理級，持約人：伊甸園的契約部門，十二週）、`hostility eden −10`。
+- 「簽字。」`contract_sign { holder: eden, type: work, days: 84 }`、`flag bound_eden`（管理級，持約人：伊甸園的契約部門，十二週）、`hostility eden −10`。
 - 「拖延時間，等隊友來。」定力 DC 16｜成功：`flag rescue_window`，第二段多「被贖」；失敗：他說等的時間不能白等，先讓你試用一下橋權的感覺。
   - `adult_scene`：when fail、gate fixed、nature forced、role bound、goal obey、circles [[$pc, $a]]
 - 「打電話叫人來贖。」需要名冊上有人或人情：`cred −3,200`、`owed $caller medium`；結束。
@@ -843,8 +843,8 @@
 
 **第一段：算帳**。她給你兩種契約：一種是管理級，十二週，伊甸園挑你的工作；一種是限制級，兩週，你在琉璃宮上班抵債。
 
-- 「簽限制級，上班抵債。」無檢定：`order contract_signed_eden_work`（限制級，兩週）、`flag glasspalace_shift`；之後兩週每週有一件琉璃宮的上班事件（打工範圍）。
-- 「簽管理級。」無檢定：`order contract_signed_eden`、`flag bound_eden`、`hostility eden −10`、`cred +650`（簽約金）。
+- 「簽限制級，上班抵債。」無檢定：`bridge_right { holder: eden, level: limit, source: glasspalace_shift }`、`flag glasspalace_shift`（限制級；「兩週」找不到近似：橋權沒有期限欄也沒有收回的效果，寫在正文，AUDIT-events E24）；之後兩週每週有一件琉璃宮的上班事件（打工範圍）。
+- 「簽管理級。」無檢定：`contract_sign { holder: eden, type: work, days: 84 }`、`flag bound_eden`、`hostility eden −10`、`cred +650`（簽約金）。
 - 「跟她殺價。」交涉 DC 16｜大成功：她笑著把帳打對折，付錢就走（`cred −1,000`）；成功：限制級縮成一週；失敗：她把殺價的時間也算進去；大失敗：她說你需要先上一堂課，進第二段。
 - 「今晚就上第一班。」誘惑 DC 13｜成功：今晚的客人很滿意，帳打七折，`fame 四十二番街 +3`；失敗：客人不滿意，帳不打折。
   - `adult_scene`：when always、gate ai、nature work、role worker、goal please、circles [[$pc, $a]]
@@ -889,7 +889,7 @@
 
 **第一段：登記**。她說她不買契約，她只登記她的東西；你剛才倒在她手裡，按樂園的規矩，已經是她的了。登記只差最後一步：在你的身上簽名。
 
-- 「讓她簽，被她壓倒在涼亭裡，簽名之後由她主導和你做愛。」無檢定：`order contract_signed_eden_white`（管理級，持約人：白衣本人，二十週）、`flag bound_eden_white`、`tendency 標記`（一點）。
+- 「讓她簽，被她壓倒在涼亭裡，簽名之後由她主導和你做愛。」無檢定：`contract_sign { holder: <白衣的 npc id>, type: private, days: 140 }`（管理級，持約人：白衣本人，二十週）、`flag bound_eden_white`、`tendency 標記`（一點）。
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
 - 「抵抗她的筆。」定力 DC 22｜成功：光紋沒亮，她說「有趣」，契約改成限制級、八週；失敗：她讓看門人按住你，簽名寫得更深。
   - `adult_scene`：when fail、gate fixed、nature forced、role bound、goal obey、circles [[$pc, $a, $b]]
@@ -1029,7 +1029,7 @@
 
 - 「報名字、編號，其他不說。」定力 DC 16｜成功：她點頭，說「像個兵」，`favor starbelle +2`，審問結束；失敗：她說嘴硬的戰俘她見多了，讓步兵把你按在牆上。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
-- 「全說。」無檢定：`affinity $client −8`、`flag sold_out_client`；交換的價錢減半。
+- 「全說。」無檢定：`rep −1`（原本 `affinity $client −8`，委託人不是登場角色，AUDIT-events E25 近似）、`flag sold_out_client`；交換的價錢減半。
 - 「說你是她們之前的盟友派來的。」表演 DC 19｜成功：她去查，查不出結果之前把你當客人，第二段直接交換、價錢減半；失敗：她說這個謊她聽過三次了。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
 
@@ -1883,7 +1883,7 @@
 - **第二段：賠罪**。被你嚇跑的那位熟客回來了，坐在沙發的另一頭。保鑣長說錢賠不起，就把他今晚沒玩到的補給他；姐妹們會在旁邊看著，免得你又亂來。
   - 「好好賠罪，用身體補償今晚沒玩到的，和在場的人做愛。」誘惑 DC 13。大成功：熟客很高興，替你付了招牌錢，`flag honey_banned_7d`、`fame 四十二番街 +3`、`favor honey +2`。成功：`flag honey_banned_7d`、`fame 四十二番街 +2`。失敗：`flag honey_banned_7d`、`cash −200`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: worker, goal: please, circles: [[$pc, $d], [$b]] }`（姐妹在第二圈看著，可以加入）。
   - 「拜託保鑣長換一種罰法。」誘惑 DC 16。成功：她把熟客請出去，自己來；`affinity $a +3`；`adult_scene`：`{ when: success, gate: ai, nature: forced, role: none, goal: obey, circles: [[$pc, $a]] }`。失敗：她說她的妹妹們也想看你學乖，`adult_scene`：`{ when: fail, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b, $c]] }`。
-  - 「從保鑣長旁邊轉身跑掉。」運動 DC 16。成功：`hostility honey +3`、`move 四十二番街`。失敗：糖衣保鑣的電擊鞭捲住你的腳，`load +10`，回到這一段。
+  - 「從保鑣長旁邊轉身跑掉。」運動 DC 16。成功：`hostility honey +3`、`move 四十二番街`。失敗：糖衣保鑣的電擊鞭捲住你的腳，`load +10`，進下一段（AUDIT-events E23：段落只往前走，不回到這一段）。
 
 ##### masc
 
@@ -2405,7 +2405,7 @@
   - 「讓她們教，被綁著，被拆車手與駕駛輪流做愛。」效果：`cash −（全部的現金晶片）`、`tendency 束縛 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b]] }`，進第二段。
   - 「罵她們。」威嚇 DC 19。成功：駕駛笑了，說這個有種，把帶子割斷，`favor rose +1`、`cash −（一半）`，事件結束，`move 鏽帶`。失敗：效果同「讓她們教」。
 - **第二段：探照燈**。她們的車開走了，帶子還綁著，探照燈每隔一陣就掃過你。
-  - 「自己掙開。」運動 DC 16。成功：`time +2`、`move 鏽帶`。失敗：`time +4`、`hp −4`，回到這一段。
+  - 「自己掙開。」運動 DC 16。成功：`time +2`、`move 鏽帶`。失敗：`time +4`、`hp −4`，進下一段（AUDIT-events E23：段落只往前走，不回到這一段）。
   - 「等巡邏，被巡邏的人發現後，用身體當謝禮和對方做愛。」效果：黑泉的巡邏兵發現你，說圍牆外的東西他可以不報，看你怎麼謝他。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $c]] }`；`move 鏽帶`。如果選「不謝」：`hostility blackspring +2`，他把你當可疑人物帶回去盤問，`time +8`、`move 鏽帶`。
   - 「喊路過的人。」效果：素體教的灰袍信徒聽見了，把你解下來，說橋的事他們可以幫你；`flag bare_offer`（下一次在鏽帶遇到素體教，可以選擇跟他們走），`time +2`、`move 鏽帶`。
 
