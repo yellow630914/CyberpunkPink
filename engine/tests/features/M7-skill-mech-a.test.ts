@@ -37,7 +37,7 @@ const MA_STATUSES: Rec[] = [
   // 看錯人囉的鏡像（K3）：下一次被敵人攻擊就用掉；沒打中就回敬 3 點感載
   { id: 'tst_mirror', name: '鏡像', desc: '下一次被攻擊沒打中就回敬一下。', until: 'next_attacked', kind: 'buff', on_missed: [{ op: 'load', amount: 3, exact: true, who: 'attacker' }] },
   // 兩次的鏡像（M7-small-8、MA14）：on_missed 寫 charges，沒打中也算一次
-  { id: 'tst_mirror2', name: '雙鏡', desc: '被攻擊沒打中就回敬一下，兩次。', kind: 'buff', charges: 2, on_missed: [{ op: 'load', amount: 3, exact: true, who: 'attacker' }] },
+  { id: 'tst_mirror2', name: '雙鏡', desc: '被攻擊沒打中就回敬一下，兩次。', until: 'battle_end', kind: 'buff', charges: 2, on_missed: [{ op: 'load', amount: 3, exact: true, who: 'attacker' }] },
   // 傀儡（K5）：下一次單點攻擊改打 aim
   { id: 'tst_puppet', name: '傀儡', desc: '下一次攻擊改打指定的人。', until: 'next_attack', kind: 'debuff', hijack: true },
   // 精英被重創時用（combat 的 wounds）

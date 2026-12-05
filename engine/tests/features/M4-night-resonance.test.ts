@@ -688,15 +688,17 @@ describe('「對方……」的條件：技能在場景裡的 needs（條件 tar
     expect(run('nt_need_partnered', { ext: { identity: { class: 'bound' } } }).blocks).toEqual([])
   })
 
-  it('條件自己的 text 照用；內層的條件種類沒有人註冊，說判斷不了', () => {
+  it('條件自己的 text 照用；內層的條件種類沒有人註冊，載入時就丟格式錯誤（M7-small-8、MA16；原本是用的時候才說判斷不了）', () => {
     const pack: ContentPack = { id: 'p', content: { night_skill: [
       { id: 'nt_t', name: 'T', branch: 'common', tier: 1, scene: { ap: 1, my_part: ['hand_l'], their_part: ['chest'], on_use: { fit: 1 }, needs: [{ kind: 'target', text: '對方要有義體手臂。', of: { kind: 'cyber', slot: 'arm' } }] } },
-      { id: 'nt_u', name: 'U', branch: 'common', tier: 1, scene: { ap: 1, my_part: ['hand_l'], their_part: ['chest'], on_use: { fit: 1 }, needs: [{ kind: 'target', of: { kind: 'nobody_registered' } }] } },
     ], position: POSITIONS } } as unknown as ContentPack
-    const g = game({ pack, pc: { ext: knows('nt_t', 'nt_u') } })
+    const g = game({ pack, pc: { ext: knows('nt_t') } })
     begin(g)
     expect(play(g).blocks('pc', { kind: 'skill', id: 'nt_t' })).toEqual(['對方要有義體手臂。'])
-    expect(play(g).blocks('pc', { kind: 'skill', id: 'nt_u' })).toEqual(['這個條件現在還判斷不了。'])
+    const bad: ContentPack = { id: 'p', content: { night_skill: [
+      { id: 'nt_u', name: 'U', branch: 'common', tier: 1, scene: { ap: 1, my_part: ['hand_l'], their_part: ['chest'], on_use: { fit: 1 }, needs: [{ kind: 'target', of: { kind: 'nobody_registered' } }] } },
+    ], position: POSITIONS } } as unknown as ContentPack
+    expect(() => game({ pack: bad })).toThrow(/nobody_registered/)
   })
 
   it('單人沒有對象：包著 target 的 needs 一律不成立', () => {
