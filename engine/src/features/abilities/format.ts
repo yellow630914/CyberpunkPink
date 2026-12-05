@@ -3,7 +3,7 @@
 // 訊息的開頭是欄位的路徑，裡面寫出那個不對的字（鍵、who、on、公式）。
 
 import type { Kernel } from '../../core'
-import { MOD_KINDS, STATUS_UNTILS, SYNC_GEARS, UNIT_RANKS, amountProblems, statusSelectorProblem, syncGearIndex } from '../../core'
+import { DAMAGE_TYPES, MOD_KINDS, STATUS_UNTILS, SYNC_GEARS, UNIT_RANKS, amountProblems, statusSelectorProblem, syncGearIndex } from '../../core'
 import type { SyncGear } from '../../core'
 import { FEATURE_MOD_KINDS, TRIGGER_ON } from './types'
 
