@@ -19,7 +19,7 @@
 import type { ActorId, BattleRun, BattleState, BattleUnit, Change, GameState, GridEffect, Kernel, Launch, ModQuery, ReportDraft, RollPart } from '../../core'
 import { ActionBlocked, clone, deriveRng, distance, isRecord, onField, rollCheck, sinkUpChanges, spendExplore } from '../../core'
 import type { DeepRun, DeepState, TerrainKey, TerrainRules } from './model'
-import { ACTIONS, ORIGIN_BY, OWNER, deepAfter, deepChange, deepRules, effectsOf, gradeAt, isInt, isText, nameOf, partyIds, readDeep, seaById, terrainKeys } from './model'
+import { ACTIONS, ORIGIN_BY, OWNER, deepAfter, deepChange, deepRules, effectsOf, gradeAt, isInt, isText, mirrorFoeAt, nameOf, partyIds, readDeep, seaById, terrainKeys } from './model'
 import { draftOf, rngStep } from './util'
 
 const BUSY = '正在戰鬥，先把這一場打完。'
@@ -426,7 +426,9 @@ export function mirrorRoll(state: GameState, run: Pick<DeepRun, 'id'>, sheet: st
 /** 倒影的一場戰鬥（照 netrun 開戰的格式：origin.ext.net 帶這一趟的 run、map、sheet、node；node 用一個不是標記的名字，打贏不會動到任何格子）。 */
 function mirrorBattle(k: Kernel, state: GameState, d: DeepRun, sheet: string, edge: readonly [string, string]): Launch | null {
   const t = deepRules(k).terrain
-  if (!d.map || !d.net || !k.content.hasKind('enemy') || !k.content.has('enemy', t.mirror_foe)) return null
+  // 倒影照這一趟現在的深度挑（mirror_foe 寫陣列時；AP1）
+  const foe = mirrorFoeAt(t, d.depth)
+  if (!d.map || !d.net || !k.content.hasKind('enemy') || !k.content.has('enemy', foe)) return null
   const rules = deepRules(k)
   const grade = gradeOf(k, d)
   const sea = seaById(k, d.sea)
@@ -436,7 +438,7 @@ function mirrorBattle(k: Kernel, state: GameState, d: DeepRun, sheet: string, ed
     kind: 'battle',
     setup: {
       mode: 'net', grade: grade as never, cover: clone(rules.region.cover ?? 'medium') as never, field: {},
-      allies: partyIds(state).map((id) => ({ from: 'actor', id })), foes: [{ from: 'enemy', id: t.mirror_foe, grade }],
+      allies: partyIds(state).map((id) => ({ from: 'actor', id })), foes: [{ from: 'enemy', id: foe, grade }],
       origin: { escapable: true, place: `${sea?.name ?? '海域'}・鏡面的倒影` },
     },
     origin: {

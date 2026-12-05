@@ -104,11 +104,11 @@ describe('2236 相容 OpenAI 的服務：user 分段', () => {
 })
 
 // =============================================================================================
-const fields = (name: string): FormField[] => formModel(FIELD_TABLES[name]!).fields
+const fields = (name: string): FormField[] => formModel(FIELD_TABLES[name]!)!.fields
 
 describe('2237 世界編輯器：描述一組', () => {
   it('描述欄位照 descGroup 放在一組，其餘在一般的；不是描述的種類沒有這一組', () => {
-    const m = formModel(FIELD_TABLES.npc!)
+    const m = formModel(FIELD_TABLES.npc!)!
     const s = splitFields(m)
     expect(s.label).toBe('描述（給 AI 看的）')
     expect(s.desc.map((f) => f.key)).toEqual(m.descGroup!.keys)
@@ -116,7 +116,7 @@ describe('2237 世界編輯器：描述一組', () => {
     expect(s.plain.some((f) => f.desc)).toBe(false)
     expect(s.plain.length + s.desc.length).toBe(m.fields.length)
     expect(DESC_GROUP_NOTE).toContain('短、清楚、乾淨的事實')
-    const flat = splitFields(formModel(FIELD_TABLES.item!))
+    const flat = splitFields(formModel(FIELD_TABLES.item!)!)
     expect(flat.desc).toEqual([])
   })
   it('字數超過建議時提醒、不擋；list 每一句各自計數；下限內不提醒', () => {

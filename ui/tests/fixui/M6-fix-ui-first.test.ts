@@ -86,6 +86,7 @@ const ALLOWED: Record<string, string[]> = {
   'transit_rule/default': ['taxi_same_km', 'km', 'no_taxi'],
   'event_scope/street': ['triggers', 'cooldown_hours', 'repeat_days', 'roller'],
   'event_scope/transit': ['triggers', 'repeat_days', 'roller'],
+  'event_scope/mascot': ['triggers'], // 吉祥物的示意事件只是樣本：示意包把這個範圍的機率關成 0（M7-engine-followups-6）
   'net_region/subnet': ['name'],
   'maze_rule/default': ['brackets', 'chest_table', 'prize_table'],
   'unreg_rule/default': ['sources'],

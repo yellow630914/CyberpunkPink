@@ -922,6 +922,17 @@ describe('mirror（鏡潮）：一半的鏈路是鏡面；走過鏡面的鏈路�
     expect(readRun(g.state)).not.toBeNull()
   })
 
+  it('M7-engine-A 不變式 2310：mirror_foe 寫陣列時照這一趟現在的深度挑（深度 1 用第 1 項）；陣列裡查不到的 id 在有鏡潮時載入擋', () => {
+    const g = into1(['mirror'], { content: [tune({ mirror_share: 1, mirror_roll: 6, mirror_foe: ['en_c1', 'en_deep_reflection'] })] }, hasWalkable)
+    expect(d(g).run!.depth).toBe(1)
+    const [sheet, pair] = firstMirror(g)
+    walkEdge(g, sheet, pair)
+    expect(g.state.battle).toBeTruthy()
+    expect(foes(g).map((u) => u.enemy)).toEqual(['en_c1'])
+    expect(() => setup({ content: [terr(['mirror']), tune({ mirror_foe: ['en_deep_reflection', 'en_nowhere'] })] })).toThrow(/en_nowhere/)
+    expect(() => setup({ content: [tune({ mirror_foe: ['en_deep_reflection', 'en_nowhere'] })] })).not.toThrow()
+  })
+
   it('擲不到（門檻 0）、不是鏡面（比例 0）、沒有地形：走過同一條鏈路沒有倒影', () => {
     const never = into1(['mirror'], { content: [MIRROR_ALL(0)] }, hasWalkable)
     const [sheet, pair] = firstMirror(never)

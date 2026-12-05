@@ -87,6 +87,8 @@ export interface PromptPreview {
 /** 給介面的描述欄位（describers()）：照 role（地點、人、勢力）再照 rank。 */
 export interface DescriberInfo {
   kind: string
+  /** 中文名（DescribeDef.name；配方表的欄位組標題） */
+  name: string
   owner: string
   role: DescRole
   rank: number
@@ -197,7 +199,7 @@ export class GamePrompts implements ComposeEnv {
 
   /** 描述欄位（k.prompts.desc）：照 role（地點、人、勢力）再照 rank；欄位是複製的一份。 */
   describers(): DescriberInfo[] {
-    return DESC_ROLES.flatMap((role) => this.k.prompts.desc.byRole(role).map((d) => ({ kind: d.kind, owner: d.owner, role: d.role, rank: d.rank, fields: d.fields.map((f) => ({ ...f, ...(f.list ? { list: { ...f.list } } : {}) })) })))
+    return DESC_ROLES.flatMap((role) => this.k.prompts.desc.byRole(role).map((d) => ({ kind: d.kind, name: d.name, owner: d.owner, role: d.role, rank: d.rank, fields: d.fields.map((f) => ({ ...f, ...(f.list ? { list: { ...f.list } } : {}) })) })))
   }
 
   /** 預覽、試跑用的環境：給了提示詞組或狀態時換那一份；場景備忘一律唯讀（readonlyScene 是 true 時）。 */

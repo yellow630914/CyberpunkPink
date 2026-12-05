@@ -45,14 +45,14 @@
 //   closing（結束時 AI 的收尾結果：sink、tendency、sex_record、relate；程式驗過才用，AI 關著就全照規則；M4-scene-close，結算的細節在 close.ts 與 end.ts）。
 
 import type { ActorId, Condition, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear } from '../../core'
-import { ActionBlocked, ContentError, clone, isRecord } from '../../core'
+import { ActionBlocked, ContentError, SYNC_DEEP_TAG, clone, isRecord, syncGearIndex } from '../../core'
 import type { ActivityDef } from '../../core'
 import type { Closing } from './close'
 import { endDraft, logBeats, sceneDraft, stepDraft } from './end'
 export { AMNESIA_RESIDUE } from './end'
 import type { CircleRec, Dice, Goal, Nature, PositionEntry, Role, SceneKind, SceneMode, SceneRaw, Who } from './model'
 import {
-  ACTIVITY, EXT, FIT_START_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
+  ACTIVITY, EXT, FIT_START_STAT, LEAD_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
   genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, knownAll, openingFit, openingInit, openingPace, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
 } from './model'
 import type { RevealView } from './night'
@@ -60,6 +60,7 @@ import { RESONANCE_KIND, resonanceOf, resonanceProblems, revealFor } from './nig
 import type { SceneInput, TalkEnv } from './play'
 import { MAX_MOVES, Play, diceOf, inputProblem } from './play'
 import { sceneWindow } from './window'
+import { watchedNow } from './watch'
 
 export * from './model'
 export type { SceneWindow, SceneWindowAnswer } from './window'
@@ -626,12 +627,30 @@ const sceneActivity: ActivityDef = {
   start: (k, state, setup, origin) => startScene(k, state, setup, origin),
 }
 
+/** 這個人在進行中的這一場裡嗎（主角這一圈的座位，或別的圈裡的人，含失神退出的）。 */
+const inScene = (s: SceneRaw, actor: string): boolean => s.seats.some((x) => x.id === actor) || s.circles.some((c) => c.people.includes(actor) || (c.out ?? []).includes(actor))
+
+/**
+ * 檢定的情境標籤（M7-perk-stats；CHARACTER 4.5；dev/adr/0041 第三節）：這個人在進行中的成人場景裡時發 scene；現在的體位的標籤 position:<tag>；
+ * 有人在看（watchedNow）發 watched；他在主角這一圈、同步檔位是深或全發 sync:deep。
+ */
+function sceneCheckTags(k: Kernel, state: GameState, actor: string): string[] {
+  const s = sceneRawOf(state)
+  if (!s || !inScene(s, actor)) return []
+  const out = ['scene']
+  const pos = k.content.get<PositionEntry>(POSITION_KIND, s.position)
+  for (const t of [pos?.tag, ...(pos?.tags ?? [])]) if (typeof t === 'string' && t !== '' && !out.includes(`position:${t}`)) out.push(`position:${t}`)
+  if (watchedNow(k, state, s)) out.push('watched')
+  const seat = s.seats.find((x) => x.id === actor)
+  if (seat && syncGearIndex(seat.gear) >= syncGearIndex('deep')) out.push(SYNC_DEEP_TAG)
+  return out
+}
+
 /** 來源 night：場景進行中、這個人在場時，共鳴給的感載上限（沒有共鳴的資料或 load_cap 是 0 就沒有）。 */
 function nightPassives(k: Kernel, state: GameState, actor: string): PassiveEffect[] {
   const s = sceneRawOf(state)
   if (!s || !state.actors[actor]) return []
-  const here = s.seats.some((x) => x.id === actor) || s.circles.some((c) => c.people.includes(actor) || (c.out ?? []).includes(actor))
-  if (!here) return []
+  if (!inScene(s, actor)) return []
   const n = resonanceOf(k, state, actor, s.kind === 'solo').load_cap
   return n !== 0 ? [{ stat: 'load_cap', amount: n }] : []
 }
@@ -652,6 +671,21 @@ export const sceneFeature: Feature = {
     k.passives.register(OWNER, 'night', (state, actor) => nightPassives(k, state, actor), '夜課的功夫')
     // 開場契合的加減（M7-engine-B：暫時狀態「忍著」「等著被准許」用被動效果 { stat: 'scene_fit_start' } 給）：openingFit 加上主角的值
     k.stats.defineStat({ id: FIT_START_STAT, owner: OWNER, name: '成人場景開場契合的加減', base: () => 0, min: -50, max: 50 })
+    // 開場主動權的加減（M7-perk-stats；特質「掌控全場」）：openingInit 加主角的、減對方的
+    k.stats.defineStat({ id: LEAD_STAT, owner: OWNER, name: '成人場景開場主動權的加減', base: () => 0, min: -50, max: 50 })
+    // 檢定的情境標籤 scene、position:<tag>、watched、sync:deep（M7-perk-stats）
+    k.stats.addCheckTags(OWNER, (state, actor) => sceneCheckTags(k, state, actor))
+    // 條件 in_scene { layer? }（M7-perk-stats；體力好「成人場景裡的感載上限 +4」寫成 { stat: 'load_cap', amount: 4, if: [{ kind: 'in_scene' }] }）：
+    // 這個人在進行中的成人場景裡（layer 有寫的要是那一層：meat 或 net）
+    k.conditions.register<Condition & { layer?: string }>({
+      kind: 'in_scene', owner: OWNER,
+      validate: (raw) => (raw.layer === undefined || (LAYERS as readonly unknown[]).includes(raw.layer) ? [] : [`layer 只能是 ${LAYERS.join('、')}`]),
+      test(c, ctx) {
+        const s = sceneRawOf(ctx.state)
+        const who = ctx.actor ?? ctx.state.pc ?? ''
+        return !!s && inScene(s, who) && (c.layer === undefined || s.layer === c.layer)
+      },
+    })
     // 單人姿勢（內建五個；資料寫同一個 id 換掉、寫新的 id 多一個）
     k.content.defineKind({ kind: SOLO_POSE_KIND, owner: OWNER, validate: soloPoseProblems })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })

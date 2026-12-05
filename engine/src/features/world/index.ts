@@ -231,6 +231,8 @@ export const worldFeature: Feature = {
 
     // 移動的報告走任務鏈 move：只有走進新的區、街區或設施的那一份寫正文（外殼看草稿裡最後一筆 location 變更判斷；M7-chains-a）
     k.chainRoutes.route({ action: 'world.*', chain: 'move', owner: OWNER })
+    // 檢定的情境標籤 place:<區>（M7-perk-stats；CHARACTER 4.5）：主角與隊上的人擲檢定時，主角所在的區
+    k.stats.addCheckTags(OWNER, (state, actor) => (state.location.district && (actor === state.pc || state.party.includes(actor)) ? [`place:${state.location.district}`] : []))
 
     k.content.defineKind<DistrictEntry>({
       kind: DISTRICT_KIND, owner: OWNER, validate: districtProblems, fieldProblems: districtFieldProblems,

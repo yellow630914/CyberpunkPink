@@ -89,6 +89,8 @@ export interface FieldMeta {
   desc?: true
   /** 描述欄位的建議字數（只在編輯器提醒；list 的欄位是每一句）。上限寫 maxLength（list 寫 maxItems 與每一句的 maxLength） */
   suggest?: number
+  /** 陣列的描述欄位（台詞、認識的人）的建議筆數（只在編輯器提醒；M7-engine-followups-6）。要和程式登記的 DescField.list.suggest 一樣，一致性測試比對 */
+  listSuggest?: number
   /**
    * 條件必填（M7-schema-fix）：同一個物件裡別的欄位符合條件時，這一欄要寫（例：`{ "kind": ["part"] }`、`{ "modes": "absent", "wage_formula": "absent" }`）。
    * 條件不成立時照選填。只寫在物件的欄位上（properties 底下那一格），這一欄不能同時列在 required。

@@ -160,7 +160,8 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
     setActivePinia(createPinia())
     expect(started({ cyberSpent: 8, gearSpent: 10 }).money).toEqual({ cred: 0, cash: 3000 })
     setActivePinia(createPinia())
-    expect(useEngine().newGame({ seed: 7, draft: { ...DRAFT, cyberSpent: 11 } as never })).toEqual([{ step: 'cyber', reason: '義體點數只有 10 點。' }])
+    // 擋下第 6、7、9 步時帶超出幾點（M7-engine-followups-4 第 5 項：畫面的「超出 N」；M7-engine-followups-6 補上這一條的期望）
+    expect(useEngine().newGame({ seed: 7, draft: { ...DRAFT, cyberSpent: 11 } as never })).toEqual([{ step: 'cyber', reason: '義體點數只有 10 點。', over: 1 }])
   })
 })
 

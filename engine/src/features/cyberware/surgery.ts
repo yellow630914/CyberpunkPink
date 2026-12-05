@@ -183,7 +183,7 @@ export interface SelfCheck {
 export function selfCheckOf(k: Kernel, state: GameState, by: ActorId, bp: Pick<BlueprintEntry, 'grade'>, rules: CyberRules): SelfCheck | undefined {
   if (!state.actors[by]) return undefined
   const base = rules.self_dc[Math.min(5, Math.max(1, bp.grade)) - 1] ?? rules.self_dc[0] ?? 10
-  const parts = checkParts(k.stats, state, by, { attr: SELF_ATTR, skill: rules.self_skill, tags: ['surgery'] })
+  const parts = checkParts(k.stats, state, by, { attr: SELF_ATTR, skill: rules.self_skill, tags: ['surgery', 'cyber:work'] })
   const bonus = parts.reduce((s, p) => s + p.value, 0)
   const dc = dcFor(base, state.rules)
   return { by, skill: rules.self_skill, dc, bonus, chance: checkPassChance(bonus, dc) }
@@ -359,7 +359,7 @@ export function installDraft(k: Kernel, state: GameState, o: InstallOpts): Repor
   let complication = false
   let great = false
   if (q.via === 'self') {
-    roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.self!.dc, purpose: `${INSTALL_ACTION}/${q.uid}`, tags: ['surgery'] })
+    roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.self!.dc, purpose: `${INSTALL_ACTION}/${q.uid}`, tags: ['surgery', 'cyber:work'] })
     rolled = true
     if (roll.degree === 'critical') great = true
     else if (roll.degree === 'fail') complication = true
@@ -547,7 +547,7 @@ export function removeDraft(k: Kernel, state: GameState, o: RemoveOpts): ReportD
   let roll: CheckRoll | undefined
   let ruined = false
   if (q.via === 'self') {
-    roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.self!.dc, purpose: `${REMOVE_ACTION}/${q.uid}`, tags: ['surgery'] })
+    roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.self!.dc, purpose: `${REMOVE_ACTION}/${q.uid}`, tags: ['surgery', 'cyber:work'] })
     ruined = roll.degree === 'fail' || roll.degree === 'fumble'
   }
   let kept = isDeckKind ? [] : keptParts(k, piece, allBio)

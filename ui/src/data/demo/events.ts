@@ -1,20 +1,28 @@
 import type { ContentPack } from '@engine/src'
+import { storyCounterKey } from '@engine/src'
 import { coreRow } from './core'
 
 /**
  * 示意世界包的事件部分：兩個範圍（街頭、交通）與幾件示意的街頭事件。
  * 機率、冷卻、成功率都是資料，由引擎的導演與事件視窗執行；這裡只是內容。之後的介面工單再往裡加。
+ *
+ * 吉祥物（M7-engine-followups-6）：規則表的故事計數器 mascot（IMP-17／AUDIT-events E28）在有任務線的世界裡要有人推、有人讀，
+ * 否則載入檢查會警告（DATA 14.12）；示意包本來就照顧每一個計數器（何伯的鑰匙推、讀 wall、hizakura、contract、truth），這裡補第五個：
+ * 一件照 EVENTS_CITY 吉祥物一節新寫法的樣本（回頭看＝目擊 +1；目擊 3 以上才有的選項讀計數器）。
+ * 示意包把吉祥物範圍的機率關成 0：樣本只給編輯器與載入檢查看，不在示意局裡擲（很多測試在走路、搭車，固定種子的結果不受影響）。
  */
 const cash = (amount: number) => ({ kind: 'cash', amount })
 const flag = (key: string) => ({ kind: 'flag', key, value: true })
 
 export function eventContent(): NonNullable<ContentPack['content']> {
-  // 兩個範圍用 engine/data 的 street、transit 為底，只換示意要的機率、冷卻、擲骰的人（其餘的觸發點與上限照核心）
+  // 兩個範圍用 engine/data 的 street、transit 為底，只換示意要的機率、冷卻、擲骰的人（其餘的觸發點與上限照核心）；mascot 照核心、機率全關（見檔頭）
   const coreTriggers = (id: string): Record<string, number> => (coreRow('event_scope', id).triggers ?? {}) as Record<string, number>
   const event_scope = [
     { ...coreRow('event_scope', 'street'), triggers: { ...coreTriggers('street'), walk: 0.22, enter_block: 0.08 }, cooldown_hours: 1, repeat_days: 0, roller: 'pc' },
     { ...coreRow('event_scope', 'transit'), triggers: { ...coreTriggers('transit'), transit_stop: 0.3, transit_wait: 0.2 }, repeat_days: 0, roller: 'pc' },
+    { ...coreRow('event_scope', 'mascot'), triggers: Object.fromEntries(Object.keys(coreTriggers('mascot')).map((t) => [t, 0])) },
   ]
+  const sighting = { kind: 'counters', values: { mascot: 1 } }
   const event = [
     {
       id: 'ev_street_tout', scope: 'street', triggers: ['walk'], category: 'trouble',
@@ -59,6 +67,16 @@ export function eventContent(): NonNullable<ContentPack['content']> {
       options: [
         { id: 'in', text: '推門進去。', outcomes: { any: [] }, adult_scene: { when: 'always', gate: 'fixed', nature: 'mutual', role: 'none', goal: 'none', circles: [['$pc', '$a', '$b']], tags: [] } },
         { id: 'no', text: '笑著搖頭，往樓下走。', outcomes: { any: [] } },
+      ],
+    },
+    {
+      // 吉祥物的樣本（見檔頭）：示意包的吉祥物範圍機率是 0，不會在示意局出現
+      id: 'ev_mascot_window', scope: 'mascot', triggers: ['transit_stop'], category: 'rumor',
+      text: '列車停靠。對面月台的柱子旁站著一隻粉紅色的兔子玩偶裝，手裡一把氣球，歪著頭朝你這節車廂看。',
+      options: [
+        { id: 'look', text: '看著它，直到列車開走。', outcomes: { any: [sighting] } },
+        { id: 'wave', text: '朝它揮手。', need: { kind: 'counter', key: storyCounterKey('mascot'), min: 3 }, show_locked: '你還沒見過它幾次，不會想這麼做。', outcomes: { any: [sighting, { kind: 'sink', amount: 1 }] } },
+        { id: 'away', text: '低頭看手機，不回頭。', outcomes: { any: [] } },
       ],
     },
   ]

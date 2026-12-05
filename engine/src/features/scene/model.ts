@@ -21,6 +21,8 @@ export const SKILL_KIND = 'night_skill'
 export const RULE_KIND = 'scene_rule'
 /** 衍生數值：成人場景開場契合的加減（基礎 0；暫時狀態等被動效果加上去，openingFit 讀主角的；M7-engine-B）。 */
 export const FIT_START_STAT = 'scene_fit_start'
+/** 開場主動權的加減（M7-perk-stats；CHARACTER 4.5 掌控全場）：openingInit 加主角的、減對方的。−50～50 */
+export const LEAD_STAT = 'scene_lead'
 
 // ---- 名字與固定的清單 ----
 
@@ -979,7 +981,9 @@ export function openingInit(k: Kernel, state: GameState, o: { pc: string; partne
   // 共鳴 opening（夜課）：主角那一邊多、對方有共鳴的少（照這一場的性質與身分有沒有調整、穿著的風格）
   const layer = o.layer ?? 'meat'
   const bonus = openingOf(k, state, o.pc, { adjusted: natureAdj !== 0, layer, solo: false }).init - openingOf(k, state, o.partner, { adjusted: natureAdj !== 0, layer, solo: false }).init
-  const v = r.init_base + (docilityOf(k, state, o.partner) - docilityOf(k, state, o.pc)) / r.init_docility_div + natureAdj + bonus
+  // 衍生數值 scene_lead（特質「掌控全場」；M7-perk-stats）：主角的加、對方的減（不在 actors 裡的對方算 0）
+  const lead = (id: string): number => (state.actors[id] ? statOr(k, state, id, LEAD_STAT, 0) : 0)
+  const v = r.init_base + (docilityOf(k, state, o.partner) - docilityOf(k, state, o.pc)) / r.init_docility_div + natureAdj + bonus + lead(o.pc) - lead(o.partner)
   return Math.max(0, Math.min(100, Math.round(v)))
 }
 

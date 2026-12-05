@@ -803,11 +803,24 @@
           }
         },
         "mirror_foe": {
-          "type": "string",
-          "pattern": "\\S",
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          ],
           "x-cpp": {
             "label": "mirror",
-            "help": "mirror：倒影（敵人的 id）"
+            "help": "mirror：倒影（敵人的 id）。一個（每個深度都是它），或依深度的陣列：第 1 項是深度 1，往後的深度用最後一項（和 grade_by_depth 同一個讀法；例：[en_deep_reflection, en_deep_reflection, en_deep_reflection_v]）。"
           }
         }
       },

@@ -389,8 +389,10 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
             if (res.errors.length === 0) out.changes.push(...res.changes)
           }
           if (r.flag !== undefined) {
-            out.changes.push({ op: 'flag', key: r.flag, value: true })
-            newFlags[r.flag] = true
+            // 結尾的 _$self 換成這個人的 id（nl:met_$self → 每個人一份；M7-engine-A）
+            const flag = withSelf(r.flag, s.id)
+            out.changes.push({ op: 'flag', key: flag, value: true })
+            newFlags[flag] = true
           }
           if (row.cooldown_days !== undefined) {
             const until = tm + row.cooldown_days * MINUTES_PER_DAY

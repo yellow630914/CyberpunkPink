@@ -463,6 +463,19 @@ describe('擲的規則：誰、who、p 的式子、requires、旗標', () => {
     expect(texts(g, 'npc_nana')).toEqual(['只這一次。'])
   })
 
+  it('M7-engine-A 不變式 2308：旗標名結尾的 _$self 換成那個人的 id（requires 的旗標與 result.flag）：兩個人各一份、各只中一次', () => {
+    const g = make({ rows: [row('nl_each', { who: ['npc_nana', 'npc_ray'], requires: { kind: 'not', of: { kind: 'flag', key: 'nl:once_$self' } }, result: { news: '各一次。', flag: 'nl:once_$self' } })] })
+    watch(g, 'npc_nana')
+    watch(g, 'npc_ray')
+    settings(g, { npcLifeEvery: 1 })
+    days(g, 4)
+    expect(texts(g, 'npc_nana')).toEqual(['各一次。'])
+    expect(texts(g, 'npc_ray')).toEqual(['各一次。'])
+    expect(g.state.flags['nl:once_npc_nana']).toBe(true)
+    expect(g.state.flags['nl:once_npc_ray']).toBe(true)
+    expect(g.state.flags['nl:once_$self']).toBeUndefined()
+  })
+
   it('result.effects 照內建的來源結算（$self 換成那個人）：親密度、nl: 旗標；state 給效果 npc_state', () => {
     const g = make({ rows: [row('nl_fx', { who: ['npc_nana'], result: { effects: [{ kind: 'affinity', key: '$self', amount: 3 }, { kind: 'flag', key: 'nl:fx', value: true }], state: { name: '外出', hours: 6 } } })] })
     watch(g, 'npc_nana')

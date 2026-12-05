@@ -452,9 +452,9 @@ describe('分版本與 inherit', () => {
     },
   })
 
-  it('inherit 的那一段選項和被繼承的一樣；version: masc 走那一版的文字；沒給 version 走 default', () => {
+  it('inherit 的那一段選項和被繼承的一樣；version: masc 走那一版的文字；version: default 走 default（沒給的照主角性別抽：M7-engine-A 不變式 2301）', () => {
     const g = make({ events: [versioned] })
-    open(g, 'ev_ver')
+    open(g, 'ev_ver', { version: 'default' })
     expect(view(g).version).toBe('default')
     expect(view(g).text).toBe('預設版的開頭。\n預設版的第一段。')
     const base = view(g).options.map((o) => [o.id, o.text])
@@ -754,9 +754,9 @@ describe('登場角色', () => {
     expect(meterOf(g.k, g.state, 'affinity', cast.b)).toBe(-2)
   })
 
-  it('cast 最多 2 位、代號不能重複也不能叫 pc、npc 與 gen 不能同時寫', () => {
-    const three = [{ role: 'a' }, { role: 'b' }, { role: 'c' }]
-    for (const cast of [three, [{ role: 'a' }, { role: 'a' }], [{ role: 'pc' }], [{ role: 'a', npc: 'npc_ann', gen: {} }]]) {
+  it('cast 最多 4 位（M7-engine-A）、代號不能重複也不能叫 pc、npc 與 gen 不能同時寫', () => {
+    const five = [{ role: 'a' }, { role: 'b' }, { role: 'c' }, { role: 'd' }, { role: 'e' }]
+    for (const cast of [five, [{ role: 'a' }, { role: 'a' }], [{ role: 'pc' }], [{ role: 'a', npc: 'npc_ann', gen: {} }]]) {
       expect(() => make({ events: [castEvent(cast)] })).toThrow(ContentError)
     }
   })

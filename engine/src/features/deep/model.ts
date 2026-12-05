@@ -149,9 +149,22 @@ export interface TerrainRules {
   mirror_share: number
   /** mirror：走過鏡面的鏈路擲 d6，擲到這個數字以下多一場倒影 */
   mirror_roll: number
-  /** mirror：倒影（敵人的 id） */
-  mirror_foe: string
+  /**
+   * mirror：倒影（敵人的 id）。一個（每個深度都是它），或陣列：第 1 項是深度 1，往後的深度用最後一項（和 grade_by_depth 同一個讀法；
+   * IMP-18 AP1：深一點的倒影是 V 級的那一隻；M7-engine-A 第 7 節）。用 mirrorFoeAt 讀。
+   */
+  mirror_foe: string | string[]
 }
+
+/** 這個深度的倒影是哪一隻（mirror_foe 寫陣列時照深度挑）。 */
+export function mirrorFoeAt(t: Pick<TerrainRules, 'mirror_foe'>, depth: number): string {
+  const v = t.mirror_foe
+  if (!Array.isArray(v)) return v
+  return v[Math.min(Math.max(1, depth), v.length) - 1] ?? v[v.length - 1] ?? ''
+}
+
+/** mirror_foe 指到的每一隻（載入檢查用；不重複）。 */
+export const mirrorFoes = (t: Pick<TerrainRules, 'mirror_foe'>): string[] => [...new Set(Array.isArray(t.mirror_foe) ? t.mirror_foe : [t.mirror_foe])]
 
 export const DEFAULT_TERRAIN: TerrainRules = {
   tether_hit: 1, warm_load: 2, warm_cooling_pct: 50, silent_sight: 1, silent_far: 3, silent_hit: 2, silent_exit_load: 10,
@@ -179,7 +192,7 @@ export function terrainRuleProblems(v: unknown): string[] {
     } else if (key === 'mirror_share') {
       if (!(typeof x === 'number' && x >= 0 && x <= 1)) p.push('terrain.mirror_share 要是 0～1 的數字')
     } else if (key === 'mirror_foe') {
-      if (!isText(x)) p.push('terrain.mirror_foe 要是敵人的 id')
+      if (!(isText(x) || (Array.isArray(x) && x.length >= 1 && x.length <= 20 && x.every(isText)))) p.push('terrain.mirror_foe 要是敵人的 id，或依深度的一到二十個敵人 id（第 1 項是深度 1，往後用最後一項）')
     } else p.push(`terrain.${key} 不是可以用的鍵`)
   }
   return p

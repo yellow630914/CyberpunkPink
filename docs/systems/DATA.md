@@ -23,7 +23,7 @@
 | 基本功與屬性 | 用英文 id。屬性：`body` 體格、`reflex` 反應、`tech` 技術、`intellect` 智識、`resolve` 意志、`charm` 魅力。屬性、基本功、勢力與具名 NPC 的 id 表在 1.1 節 |
 | 身體的部位 | `mouth` 口、`hand_l` 左手、`hand_r` 右手、`chest` 胸、`front` 前、`back` 後、`legs` 腿足、`addon` 加裝（加裝的器官；2026-12-05 補，體位一覽的連接用）；義體與化身多出來的部位自己取 id（`tail`、`tentacle_1`） |
 | 體型 | `masc` 陽剛、`fem` 陰柔、`andro` 中性。這是身體的樣子，和戰敗事件版本 `masc`（男性主角的寫法）是兩回事，版本不看體型 |
-| 性別 | `female`、`male`、`femboy` 偽娘與男娘、`trans_f`（TS，只有男跨女一種）、`futa` 扶他。版本照性別分：`male` 只走 `masc`；`female` 走 `default` 與 `yuri`；其他完全不限。版本只決定登場角色的性別與寫法；主被動由 `adult_scene` 的 `nature`、`role`、`start_position` 與開場主動權公式決定（[LEWD_SYSTEM](LEWD_SYSTEM.md) 3.5 節）。**M7（核心已做）**：遊戲中途改性別只有核心變更 `{ "op": "actor.gender", "id", "gender" }`（值要是這五個之一；佔用 `actor:<id>:gender`）；改身體讓查表（[CHARACTER](CHARACTER.md) 1.3 節）換了性別時由引擎在同一份報告裡接這一筆，功能與資料不直接寫 |
+| 性別 | `female`、`male`、`femboy` 偽娘與男娘、`trans_f`（TS，只有男跨女一種）、`futa` 扶他。版本照性別分：`male` 只走 `masc`；`female` 走 `default` 與 `yuri`；其他完全不限。分版本的一般事件也照這條抽（事件視窗沒拿到指定的版本時；M7-engine-A），登場角色的 `gen.gender` 照抽到的版本生人（第 4 節）。版本只決定登場角色的性別與寫法；主被動由 `adult_scene` 的 `nature`、`role`、`start_position` 與開場主動權公式決定（[LEWD_SYSTEM](LEWD_SYSTEM.md) 3.5 節）。**M7（核心已做）**：遊戲中途改性別只有核心變更 `{ "op": "actor.gender", "id", "gender" }`（值要是這五個之一；佔用 `actor:<id>:gender`）；改身體讓查表（[CHARACTER](CHARACTER.md) 1.3 節）換了性別時由引擎在同一份報告裡接這一筆，功能與資料不直接寫 |
 
 ### 1.1 id 表
 
@@ -229,6 +229,7 @@
 - **內容**：後載入的包只能加新的 id（同一個 id 重複是錯誤）。
 - **可蓋**（`isOverridable`，多半是規則表）：後載入的包可以用同一個 id 整筆取代。「可蓋」不等於「規則表」：`quest`、`npc`、`event_scope`、`show`、`counter`、`deep_sea` 這類帶清單內容的也是可蓋的。逐筆剔除與疊的順序見第 15 節「世界包」（M7-core-pack 已實作）。
 - 括號內是資料裡慣用的 id 前綴（現有資料看得到的才寫；沒寫的種類沒有固定前綴，規則表的 id 多半是 `default`）。第 1 節的前綴表是撰寫新內容時的約定，這裡是實際資料的樣子，兩者有出入時以引擎的 `validate` 為準。
+- **背包種類**（`bag`，M7-engine-D）：在背包（`state.inventory`）裡照 id 成疊放的種類——`item`、`part`（核心）、`construct`、`skin`（deck）、`quickhack`（hack）。效果 `item` 給得出、條件 `has_item` 數得到的就是這五種（`content.bagKinds()`，`item` 先找）；設計圖做成的成品與甲板要 `data.uid`，不是背包種類。兩個背包種類**不能有同一個 id**（背包的疊分不出是哪一種；載入之後擋下），只有「和同名物品同 id」可以（同一件東西在物品目錄的那一面）。
 - **在編輯器的哪一類**（`x-cpp.category`）：見下面 1.2.1 節的對照（⚠ 暫定，M7-plan Q3 照建議）；每個種類實際標哪一類，以欄位表（1.3 節）為準。
 - M7 新增：載具四種（`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule`，登記者 `vehicles`，欄位見 7.6 節；M7-vehicles 已實作）已經算進下面的表與上面的種類數：前三種是內容、`vehicle_rule` 是可蓋。區域狀態兩種（`district_state`、`district_state_rule`，登記者 `core`，都是可蓋；格式見 [DOWNTIME](DOWNTIME.md) 第 6 節與欄位表 `district_state.json`、`district_state_rule.json`；M7-district-state 已實作）也算進去了。世界書 `lore_entry`（登記者 `lore`，內容；M7-lore 已實作）也算進去了。聲音兩種（`audio_asset`、`audio_rule`，登記者 `core`，都是可蓋；格式見第 17 節；M7-audio-core 已實作）也算進去了。
 
@@ -378,7 +379,7 @@
 
 - **短、清楚、乾淨的事實**，不是文學段落。每一欄寫幾句完整、看得見的事實（照 [NPCS](../world/NPCS.md) 1.3 節的文字規則），不鋪陳、不寫氣氛句。潤色的標準只有「乾淨、不帶偏」：寫得糟的描述會帶偏玩家的 AI，讓它也寫出糟的文本。
 - **只放字**：型別是 `cpp:text`（台詞是字串的陣列）。不放規則、數字、門檻、價錢（那些是結構欄位與注入的狀態）；不寫各勢力、各區說什麼語言（[CULTURE](../world/CULTURE.md) 8.1 節）。
-- **建議字數與上限**（M7-plan 9.41 W10 (b)；M7-context-core）：世界編輯器顯示字數，超過建議字數時提醒、超過上限時提醒得更明顯（`descFieldNotes`），**都不擋**：載入照收，送出時照配方的 `each`（一筆的字數上限）截（從後面的欄位整段拿掉，只剩第一欄時截到最後一個句號；PROMPTS 3.5 節）。載入只擋格式（要是字串、字串的陣列、秘密與認識的人的形狀）與**硬上限 4,000 字**（`DESC_HARD_MAX`，一欄的總字數；防止一欄塞進一整篇），而且**只丟那一欄**：玩家的包那一筆照收、拿掉壞的那一欄，載入報告列在那個包的 `dropped`（包的狀態是 partial）；內建的資料照舊整批擋（測試要抓到）。欄位表的 `maxLength` 寫硬上限、`x-cpp.suggest` 寫建議字數。數字都暫定。
+- **建議字數與上限**（M7-plan 9.41 W10 (b)；M7-context-core）：世界編輯器顯示字數，超過建議字數時提醒、超過上限時提醒得更明顯（`descFieldNotes`），**都不擋**：載入照收，送出時照配方的 `each`（一筆的字數上限）截（從後面的欄位整段拿掉，只剩第一欄時截到最後一個句號；PROMPTS 3.5 節）。載入只擋格式（要是字串、字串的陣列、秘密與認識的人的形狀）與**硬上限 4,000 字**（`DESC_HARD_MAX`，一欄的總字數；防止一欄塞進一整篇），而且**只丟那一欄**：玩家的包那一筆照收、拿掉壞的那一欄，載入報告列在那個包的 `dropped`（包的狀態是 partial）；內建的資料照舊整批擋（測試要抓到）。欄位表的 `maxLength` 寫硬上限、`x-cpp.suggest` 寫建議字數；陣列的描述欄位（台詞、認識的人）另寫 `x-cpp.listSuggest`（建議幾句、幾筆，和程式登記的一樣；M7-engine-followups-6），編輯器的「N／建議 K 句」讀它。數字都暫定。
 - **不篩選**：玩家或世界包寫的描述原樣送，不掃詞、不改寫。成人路由的分流照舊（`adult_notes` 只在成人路由送；私處的描寫照 [AI_TASKS](../plan/AI_TASKS.md) 2.8 節）。
 - **欄位表**：描述欄位在欄位的 `x-cpp` 寫 `desc: true`（meta-schema 的新鍵，cpp-architect 加），世界編輯器把它們放在「描述（給 AI 看的）」一組。欄位表標的描述欄位和程式登記的描述欄位（`k.prompts.desc`）要一樣，一致性測試比對。
 
@@ -722,16 +723,16 @@
 | `nature` | 這一場的性質：`mutual` 兩情相悅、`trade` 交易、`work` 工作、`contract` 契約、`forced` 被迫。它決定開場的主動權與篩選 |
 | `role` | 主角在這一場的身分：`guest` 客人、`worker` 工作的人、`holder` 持約人、`bound` 契約人、`none` |
 | `goal` | 另外的目的：`none`、`info` 套話、`please` 取悅、`obey` 讓對方聽話、`stall` 拖住、`footage` 拿素材 |
-| `circles` | 分圈：每一圈列出參與的人（`$pc` 是主角，`$a`、`$b` 是事件的登場角色） |
+| `circles` | 分圈：每一圈列出參與的人（`$pc` 是主角，`$a`～`$d` 是事件的登場角色；不限人數） |
 | `start_position` | 起始的體位；不寫就由程式照人數與性質挑一個基本的 |
 
 `feed`（陣列，選填）：玩家經歷這件事之後，要在動態牆（[MEDIA](MEDIA.md) 13.2 節）出現的貼文。每一則：
 
 | 鍵 | 內容 |
 |---|---|
-| `who` | 發文的人：角色 id（`$a`、`$b` 或固定 NPC 的 id），或 `"passerby"`（路人，引擎抽一個名字） |
+| `who` | 發文的人：角色 id（`$a`～`$d` 或固定 NPC 的 id），或 `"passerby"`（路人，引擎抽一個名字） |
 | `as` | `party`（當事人分享：事件裡的人自己發）或 `witness`（路人目擊：拍到一角、說一句） |
-| `text` | 一句模板，照 [NPCS](../world/NPCS.md) 1.3 節的文字規則寫；可以用 `$pc`、`$a`、`$b` 與地名的代號 |
+| `text` | 一句模板，照 [NPCS](../world/NPCS.md) 1.3 節的文字規則寫；可以用 `$pc`、`$a`～`$d` 與地名的代號 |
 | `delay_hours` | 選填：事件結束後過幾小時才出現；沒寫就是結束時就出現。遊戲內的時間，快速移動與休息照樣算 |
 | `audience` | 選填：誰看得到。預設所有人；可以限定和某人有關係的人，例如 `{ "knows": "nana" }`（主角對那位 NPC 的親密度 20 以上，或在名冊上），也可以是 `{ "district": "oldport" }` |
 | `adult` | 選填：`true` 是成人貼文，動態牆只留社群的固定一句氛圍，不由 `feed_text` 改寫（MEDIA 13.2 節）；一個 `later` 的 `tags` 也傳給它生效時發的每一則 |
@@ -745,7 +746,7 @@
   - 事件視窗結算那一刻（玩家實際走過、結果結算）才換成效果，接在結果的效果後面。順序：那一組結果的效果 → 選項的 `feed` → 選項的 `later` → 事件本身的 `feed` → 事件本身的 `later`。
   - **事件本身的只在收尾時排一次**：多段事件的中間段不排；玩家選「我要做別的」收尾也不排。**不擋行動的通知事件**（`notice`，EVENTS 3.4 節）放行時同一條規則照樣排。
   - 沒有人註冊對應的效果（`k.effects.has('feed')`／`has('later')` 是 false，例如沒裝 later 的局）時略過、不丟錯，行為和沒寫一樣。載入檢查：有人註冊那個效果就問它的 `validate`，沒有就只查是陣列。
-  - **代號**：只換 `$a`、`$b`、`$pc`：整個字串就是代號時換成那個角色的 id（例 `who: "$a"`），夾在句子裡時換成名字。**地名的代號不在導演這邊換**，原樣留給 `later` 到時處理（later 暫定只認 `$district`、`$block`，見 `later` 的「範圍與讀法」）。
+  - **代號**：只換登場角色（`$a`～`$d`）與 `$pc`：整個字串就是代號時換成那個角色的 id（例 `who: "$a"`）；結尾是 `_$a` 的（旗標名「每個人一份」，`ntr_kuga_guilt_$a`，物件的鍵也算，例 `later` 的 `flags`）結尾換成 `_<id>`；夾在句子裡時換成名字（M7-engine-A）。**地名的代號不在導演這邊換**，原樣留給 `later` 到時處理（later 暫定只認 `$district`、`$block`，見 `later` 的「範圍與讀法」）。
   - 效果 `event_seed`（讓 `event` 長出來用）見 [EVENTS](EVENTS.md) 2.4 節；`later` 的 `event` 欄位預定走這個效果（M6-later 實作），可帶 `seq`（填那一筆 `later` 的序號）錯開亂數。
 
 ```json
@@ -757,7 +758,7 @@
   "requires": { "job_stage": ["club_overload", 2], "fame_district_min": 20 },
   "category": "desire", "weight": 3, "repeat_days": 5,
   "tags": [], "adult": true,
-  "cast": [{ "role": "a", "gen": { "kind": "citizen", "occupation": "熟客", "wealth_min": 3 } }],
+  "cast": [{ "role": "a", "gen": { "kind": "citizen", "occupation": "熟客", "wealth_min": 3, "gender": { "default": "male", "yuri": "female" } } }],
   "text": "收班之前，領班把你叫到包廂的門口，說裡面有一位客人指名要你再陪一輪。",
   "options": [
     { "text": "進去陪他。",
@@ -890,7 +891,7 @@
               "adult_scene": { "when": "fail", "gate": "ai", "nature": "forced", "role": "bound",
                                "goal": "obey", "circles": [["$pc", "$a"]] } },
             { "text": "打電話叫人來贖。", "need": { "roster_or_favor": true },
-              "outcomes": { "any": [["cash", -3000], ["owed", "$caller", "medium"]] } }
+              "outcomes": { "any": [["cash", -3000], ["owed", "$d", "medium"]] } }
           ] }
       ]
     },
@@ -904,6 +905,7 @@
 ```
 
 - `inherit` 表示這一段的選項和另一個版本相同，只換掉寫出來的欄位。上例的 `masc` 只換登場的人；`nature`、`role`、`start_position` 與選項照 `default` 的，主被動不寫在版本裡。
+- **登場的人照版本換性別**（M7-engine-A）：`cast` 的 `gen.gender` 可以寫成 `{ "default": "male", "masc": "female" }`，戰敗抽到哪一版就照那一格生人（沒寫那一格用 `default`）。上例的 `$d` 是叫來贖你的人：`cast` 多一位 `{ "role": "d", "known": { "stage": "familiar" } }`（熟人以上，[NPC_SYSTEM](NPC_SYSTEM.md) 的分段 `familiar`），登場角色最多 4 位。
 - 資料檢查：每一種 `kind` 至少要有一筆兩個版本都齊全的戰敗事件；成人向的要佔多數。
 
 ## 6. 敵人
@@ -1184,7 +1186,10 @@
 | `state` | `new`、`used`、`doujin`、`living` |
 | `stats.sink` | 機械神經元等零件對義體沉溺成本的修正（好的為負）；加總方式見 CYBERWARE 2.1 節 |
 | `split` | 只有軟體：四類（現實、內海、社交、媒體）的份數，橋的配分照它算（CRAFTING 第 7 節） |
-| `quirk`、`desc`、`unreg`、`uid`、`from` | 只有內嵌的未登錄零件（7.8 節） |
+| `effects` | 被動效果（`rules/passive.ts` 的五種）。**每一種零件都讀**：裝在穿著的護甲與服裝、攜帶格的武器上時來源是 `gear`，裝在義體上時來源是 `cyberware`（M7-engine-D）；只在背包裡的不算 |
+| `fx` | 武器的附帶效果（M7-engine-D；格式與合併在 `core/content/fx.ts`）：`hit`、`dice`、`pierce`、`cover_mult_min`（相加）、`armor_mult`（相乘）、`type`（傷害類型，後面的零件為準）、`no_cover`、`silent`（有一個就算）、`on_hit`（命中後的戰鬥效果，接起來）、`on_use`（`jam: "natural1"` 卡彈、`backfire: { dice }` 炸膛）。一件成品照零件的順序合起來，組武器時放進武器的 `ext.fx`；再裝特殊彈時兩份照同一個規則合併。只有武器讀。載入時查欄位與型別，`on_hit` 的每一筆等戰鬥的功能裝上後查 |
+| `style_tag` | 風格標籤（LEWD_SYSTEM 第 2 節風格表的 id，例：`goth`）：外皮與衣服的零件寫，裝備的外觀讀（`gear/look.ts`）。不空的字串 |
+| `quirk`、`desc`、`unreg`、`uid`、`from` | 只有內嵌的未登錄零件（7.8 節；內嵌的零件不收 `fx`、`style_tag`、`bridge`） |
 | 選填與暫定值 | 內容的零件一定要寫的只有 `id`、`name`、`type`、`material`、`brand`、`cells`。`grade`、`legal`、`price`、`weight`、`size`、`state`、`stats` 選填，沒寫的載入時補暫定值（7.9 節）。內嵌的未登錄零件照舊每一欄都要寫（它活在存檔裡，不經過載入） |
 
 ```json
@@ -1199,6 +1204,16 @@
 ```
 
 這一筆的算法：射程 +1 是 1 格，穿甲 +1 是 1 格，準度 −1 退 1 格，合計 1 格，符合 II 級的份量。
+
+武器零件的數值鍵由裝備讀（[ITEMS](../gear/ITEMS.md) 2.13 節）：`damage`、`pierce`、`range_far`、`mag`、`hit` 與 `accuracy`（兩個都加到命中）、`damage_dice`（整數加骰、半顆換成傷害 +2、加完最少 1 顆）、`cover_mult`（加到遮蔽倍率，最少 0）。
+
+```json
+{
+  "id": "pt_barrel_blazing_3", "name": "熾焰槍管", "type": "barrel", "material": "mech",
+  "brand": "kunlun", "grade": 3, "cells": 1.5, "stats": { "damage_dice": 1 },
+  "fx": { "type": "thermal", "armor_mult": 0.5, "on_hit": [{ "op": "status", "status": "burning" }], "on_use": { "jam": "natural1" } }
+}
+```
 
 ### 7.3 構裝
 
@@ -1501,6 +1516,12 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 ### 7.9 物品（`item`）與載入時補的暫定值
 
 物品（彈藥、消耗品、藥、工具、貨物、成人道具……）一筆一件：`name`、`category`（`weapon`、`armor`、`clothing`、`accessory`、`consumable`、`drug`、`ammo`、`tool`、`part`、`blueprint`、`cargo`、`misc`、`toy`；`toy` 是成人道具，3.3 節，M7-engine-followups-4 加）一定要寫；`desc`、`grade`、`size`、`legal` 選填。
+
+**無人機 `drone`**（M7-engine-D；ITEMS 3.2 節、COMBAT_SYSTEM 9.1 節）：這件物品是一台無人機的型號。`{ kind, grade, net?, ram? }`：`kind` 是 `attack`、`shield`、`scout`、`medic`、`jammer`；`grade` 1～4（I～IV 級，生命與護甲照等級）；`net: true` 是內海的守衛程式（只在內海列）；`ram` 是內海指揮它開火花的 RAM（0 以上的整數，沒寫是 0）；不認得的鍵擋下。無人機物品的 id 慣例是 `drn_`，`category` 寫 `misc`。放在快取格，開打時一件變成一台（summons 的 `DroneDef`，名字與 `item` 照物品），照 9.1 節放出、指揮、收回；不是消耗品，戰後不扣。
+
+```json
+{ "id": "drn_little_bee_200", "name": "小蜂-200", "category": "misc", "grade": 2, "size": 2, "legal": "register", "price": 2750, "drone": { "kind": "scout", "grade": 2 } }
+```
 
 **暫定值**（M7-engine-followups-4，dev/adr/0035；數字都**待平衡**）：設計書還沒寫這些數字的物品、設計圖、零件先照下表進包。載入時只補沒寫的鍵，存進登錄表的那一份有值，功能照常讀；匯出世界包照包裡原樣，補的值不寫回去。程式在 `engine/src/core/content/provisional.ts`。
 
@@ -1980,7 +2001,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `states` | 八列（下） | 海況 d8，每進一個海域擲一次。一到二十列，擲的是 1～列數；每列 `{ id, name?, effects }`，`id` 不能重複 |
 | `sediment` | 六列（下） | 沉積 d6，**恰好六列**：每列 `{ sea?: true, items?: [物品 id], name? }`，`sea: true`（取這個海域的 `deep_sea.sediment`）與 `items`（物品 id；查不到的略過）至少寫一個 |
 | `grade_by_depth` | `[4, 4, 5]` | 敵人的等級（1～5）照深度：第 1 項是深度 1，往後的深度用最後一項 |
-| `terrain` | 物件，八種地形的數字（M6-deep-seas），每個鍵都不必填，資料只蓋寫了的鍵，不認得的鍵是載入錯誤。鍵、預設、範圍：`tether_hit` 1（0～6，相鄰協助的命中加成）；`warm_load` 2（0～20，每輪雙方加的感載）、`warm_cooling_pct` 50（0～100，每回合感載消退減掉百分之幾）；`silent_sight` 1（1～9，視野半徑）、`silent_far` 3（2～4，距離到這個數字以上吃懲罰）、`silent_hit` 2（0～6，命中減幾點）、`silent_exit_load` 10（0～50，離開海域加的感載）；`shape_limit` 3（1～10，累到幾處）、`shape_sink` 2（0～20，到了之後的沉溺）、`shape_marks`（文字陣列，預設「一圈花紋」「一對鰭」「換一個顏色」）；`wardrobe_value` 4（0～10，風格值）、`wardrobe_check` 2（0～6，檢定加成）、`wardrobe_sink` 1（0～20，每場戰鬥結束的沉溺）、`wardrobe_styles`（文字陣列，預設「舞衣」「制服」「睡袍」「禮服」）、`wardrobe_skills`（預設 `['perform']`）、`wardrobe_tags`（預設 `['social']`）；`mirror_share` 0.5（0～1，鏡面的鏈路比例）、`mirror_roll` 2（0～6，d6 擲到這個數字以下多一場倒影）、`mirror_foe` `en_deep_reflection`（倒影的敵人 id，有鏡潮的海域而查不到是載入錯誤）。文字陣列都是 1～20 個文字 |
+| `terrain` | 物件，八種地形的數字（M6-deep-seas），每個鍵都不必填，資料只蓋寫了的鍵，不認得的鍵是載入錯誤。鍵、預設、範圍：`tether_hit` 1（0～6，相鄰協助的命中加成）；`warm_load` 2（0～20，每輪雙方加的感載）、`warm_cooling_pct` 50（0～100，每回合感載消退減掉百分之幾）；`silent_sight` 1（1～9，視野半徑）、`silent_far` 3（2～4，距離到這個數字以上吃懲罰）、`silent_hit` 2（0～6，命中減幾點）、`silent_exit_load` 10（0～50，離開海域加的感載）；`shape_limit` 3（1～10，累到幾處）、`shape_sink` 2（0～20，到了之後的沉溺）、`shape_marks`（文字陣列，預設「一圈花紋」「一對鰭」「換一個顏色」）；`wardrobe_value` 4（0～10，風格值）、`wardrobe_check` 2（0～6，檢定加成）、`wardrobe_sink` 1（0～20，每場戰鬥結束的沉溺）、`wardrobe_styles`（文字陣列，預設「舞衣」「制服」「睡袍」「禮服」）、`wardrobe_skills`（預設 `['perform']`）、`wardrobe_tags`（預設 `['social']`）；`mirror_share` 0.5（0～1，鏡面的鏈路比例）、`mirror_roll` 2（0～6，d6 擲到這個數字以下多一場倒影）、`mirror_foe` `en_deep_reflection`（倒影的敵人 id；也可以寫成依深度的陣列，第 1 項是深度 1、往後的深度用最後一項，和 `grade_by_depth` 同一個讀法，例 `["en_deep_reflection", "en_deep_reflection", "en_deep_reflection_v"]`：深度 3 起是 V 級的倒影；1～20 項；有鏡潮的海域而任何一個查不到是載入錯誤；M7-engine-A）。文字陣列都是 1～20 個文字 |
 
 海況的 `effects` 只收下面這些鍵（寫別的是格式錯誤；AI 與資料都寫不出別的）：
 
@@ -2412,7 +2433,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `affinity`、`loyalty`、`favor`、`hostility`、`standing`、`popularity`、`fame` | `key`（人、勢力、區的 id）、`amount` |
 | `hostility_floor` | `key`、`amount`、`days` |
 | `rep`、`insight`、`neighborhood`、`credibility`、`satisfaction`、`heat`、`highlight` | `amount` |
-| `item`、`part` | `id`、`qty`（少寫為 1） |
+| `item` | `id`、`qty`（少寫為 1）。`id` 可以是任何背包種類（物品、零件、構裝、SKIN、快駭；1.2 節）：獨特零件也寫 `item`，**沒有 `part` 這個效果**（M7-engine-D） |
 | `flag` | `key`、`value`（少寫為 true） |
 | `bridge` | `param`、`amount` |
 | `tendency` | `tag`、`to` |
@@ -2427,10 +2448,10 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `counters` | `values`（`{ id: ±n }`）、`source` |
 | **只能寫物件的一組**：`relation_tag`、`npc_desc`、`dress`、`undress`、`start_commission`、`move`、`fight`、`start`、`memory`、`feed`、`later`、`district_state`、`condition`、`order`、`link` | `["<種類>", { … }]`，第二個元素是物件、整個展開（物件裡不再寫 `kind`）；多寫或不是物件是錯誤 |
 
-- **多寫參數是錯誤**（超過那一列的個數）；**少寫的用預設**（只有 `item`／`part` 的 `qty` 是 1、`flag` 的 `value` 是 true，其餘沒寫就是沒有那個欄位，由效果自己的檢查決定缺了算不算錯）；沒列在表上的種類只能寫物件。
+- **多寫參數是錯誤**（超過那一列的個數）；**少寫的用預設**（只有 `item` 的 `qty` 是 1、`flag` 的 `value` 是 true，其餘沒寫就是沒有那個欄位，由效果自己的檢查決定缺了算不算錯）；沒列在表上的種類只能寫物件。
 - 效果的種類沒有人註冊（對應的功能沒裝、打錯了）是錯誤，在 `ready` 階段查（14.12 節）；`item`、`perk` 這兩種的檢查要看狀態，載入時略過。
 
-**報酬 `reward`**（結局的欄位；QUESTS 每一條的「完成」）：`{ xp?, effects? }`。錢、親密度、獨特零件（`["part", "<id>"]`）、世界旗標與計數器的變動寫在 `effects`／`set_flags`／`counters`（`reward` 也是一個結果，可以帶 `set_flags`、`counters`）。報酬的等級照任務點所在區的等級（QUESTS 開頭的規則）；V 級只有四件。
+**報酬 `reward`**（結局的欄位；QUESTS 每一條的「完成」）：`{ xp?, effects? }`。錢、親密度、獨特零件（`["item", "<零件 id>"]`：外皮、晶片、槍靈也一樣；AUDIT-quests AUD-Q1，M7-engine-D）、世界旗標與計數器的變動寫在 `effects`／`set_flags`／`counters`（`reward` 也是一個結果，可以帶 `set_flags`、`counters`）。報酬的等級照任務點所在區的等級（QUESTS 開頭的規則）；V 級只有四件。
 
 - **結局的世界旗標**（傳奇終幕之後城裡的事件、NPC 的處境改變）寫在結局的 `reward.set_flags`，命名見 14.7 節。
 - **失敗的結局**（M6 收尾）：結局寫 `failed: true`，走到它時 `complete` 的那一拍帶 `failed: true`（報告的 `quest.end` 資料多這個鍵），線記成 `closed`（`why: 'failed'`），日誌的條目 `kind: closed`、原因 `failed`（畫面「任務失敗」），結局的 `reward` 照給。
@@ -2441,6 +2462,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 ### 14.7 旗標的命名與存放
 
 - 旗標存在 `state.flags`，鍵是 `story:<名稱>`（布林）；資料裡不寫 `story:`，引擎加。名稱用小寫英文、數字、底線。
+- **每個人一份的旗標**（M7-engine-A；AUDIT-quests Q5／AJ3）：名稱的結尾寫代號 `_$a`（事件的登場角色、`$pc`、觸發點帶的代號）或 `_$self`（NPC 的日子的列），結算時結尾換成那個人的 id（`ntr_kuga_accept_$a` → `ntr_kuga_accept_npc_mugi`）。效果、選項的 `need`、`later` 的 `flags` 的鍵、日子的列的 `requires` 與 `result.flag` 都換；事件與任務點的表頭 `requires` 不換（挑候選時還沒有登場角色）。
 - **前綴**：線的旗標用線的前綴（`story_rule.prefixes`；內建的 16 個加上資料裡的，**同一個前綴以資料為準**，所以世界包可以改名或加新前綴；暫定，M6-quest）。內建的前綴（16 個）：`org_`、`pth_`、`fx_`、`fd_`（中間人的日常，好感度門檻的任務，QUESTS「中間人的日常」；暫定）、`cp_`、`rg_`、`fc_`、`oth_`、`ntr_`、`bq_`、`nb_`、`os_`、`ex_`、`vl_`、`lg_`（傳奇人物的伏筆，只記玩家見過什麼，只當旗標用、**沒有任務線**：`flags_only`，拿來當線的 id 前綴是錯誤）、`end_`（傳奇與終章）。**任務線的旗標寫全名**（`org_hive_lian`），**不套系列的 `s:<系列 id>:` 命名空間**（[SERIES](SERIES.md) 4.1 節那一套留給委託系列、生活系列這類沒有前綴慣例的）。
 - **世界旗標**：跨線共用或引擎讀的旗標（`org_done`、`org_rules_done`、`wall_crossed`、`end_<線>_<版>`）也存 `story:`。傳奇終幕的世界旗標命名 `end_<計數器>_<版本 id>`（例：`end_wall_open`）。
 - **誰能寫**：只有內建內容與世界包（任務點、事件、委託結局、戰敗事件、`later`）。AI 寫的旗標只能放 `ai:` 底下（`flag` 效果的檢查已是如此），**碰不到 `story:`**；AI 讀得到旗標，不能寫。

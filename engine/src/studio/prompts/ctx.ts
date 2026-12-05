@@ -22,6 +22,8 @@ export interface PromptTaskInfo {
   sections: string[]
   /** 任務自己給的變數 id（TaskPromptSpec.vars） */
   vars: string[]
+  /** 寫正文（TaskPromptSpec.prose）：世界書的「全文／短版」沒寫時寫正文的是全文（taskLoreOf 的 o.prose；M7-engine-followups-6，CU3） */
+  prose: boolean
 }
 
 export interface PromptsCtx {
@@ -79,6 +81,7 @@ export function promptsCtx(game: Game): PromptsCtx {
       id, name, group, size,
       sections: (spec?.sections ?? []).flatMap((s) => (typeof s === 'string' ? [] : [s.id])),
       vars: Object.keys(isRecord(spec?.vars) ? spec!.vars : {}),
+      prose: spec?.prose === true,
     })
     targets.set(id, { key: id, task: id, name, group, groupName: TASK_GROUP_NAMES[group], owner: def?.owner ?? '', size })
   }

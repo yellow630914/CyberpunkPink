@@ -458,7 +458,7 @@ function endChanges(k: Kernel, state: GameState, battle: { units: Record<string,
       let degree: string | undefined
       if (by) {
         const dc = dcFor(rules.self_dc[Math.min(5, Math.max(1, bp.grade)) - 1] ?? rules.self_dc[0] ?? 10, state.rules)
-        const roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc, purpose: `${FIELD_ACTION}/${f.uid}`, tags: ['surgery'] })
+        const roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc, purpose: `${FIELD_ACTION}/${f.uid}`, tags: ['surgery', 'cyber:work'] })
         degree = roll.degree
         changes.push({ op: 'rng', advance: 1 })
       }

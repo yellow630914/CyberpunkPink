@@ -131,6 +131,40 @@ export interface GenOpts {
   name?: string
   /** 已經用掉的名字（同一批裡不重複） */
   taken?: Set<string>
+  /**
+   * 以下四個是事件的登場角色指定的（cast 的 gen；M7-engine-A 第 3 節）。都沒給時抽法與以前一模一樣。
+   * 只從這幾種性別抽（被內容篩選關掉的照舊不生；這幾種在 npc_rule 的權重是 0 的當 1）；全被關掉時當沒給。
+   */
+  genders?: readonly string[]
+  /** 職業（不從這一區的職業表抽；那一次抽照樣消耗，其餘欄位和沒指定時一樣） */
+  occupation?: string
+  /** 財富至少這一級（0～5） */
+  wealthMin?: number
+  /** 年齡：固定或 [最少, 最多]；夾在 npc_rule.age 的範圍裡 */
+  age?: number | readonly [number, number]
+}
+
+/** 性別的權重：被篩選關掉的是 0；指定了幾種性別時只留那幾種（權重 0 的當 1），全被關掉時照沒指定。 */
+function genderWeights(rules: NpcRules, state: Pick<GameState, 'rules'>, only: readonly string[] | undefined): number[] {
+  const base = GENDERS.map((g) => (contentAllowed(state.rules, GENDER_TAG[g]) ? rules.gender[g] : 0))
+  if (!only || only.length === 0) return base
+  const picked = GENDERS.map((g, i) => (only.includes(g) && contentAllowed(state.rules, GENDER_TAG[g]) ? Math.max(base[i]!, 0) || 1 : 0))
+  return picked.some((w) => w > 0) ? picked : base
+}
+
+/** 財富至少 min 級：低於它的權重是 0；全是 0 時就是那一級（夾在表的長度裡）。 */
+function wealthAtLeast(rng: Rng, rules: NpcRules, min: number): number {
+  const rows = rules.wealth.map((w, i) => [i, i >= min ? w : 0] as const)
+  return rows.some((r) => r[1] > 0) ? rng.weighted(rows, (x) => x[1])[0] : Math.min(Math.max(0, min), rules.wealth.length - 1)
+}
+
+/** 指定的年齡：夾在 npc_rule.age 的範圍裡；給範圍時，照常抽到的落在範圍裡就用它，不然在範圍裡平均抽。 */
+function ageWithin(rng: Rng, rules: NpcRules, drawn: number, want: number | readonly [number, number]): number {
+  const clamp = (n: number): number => Math.min(Math.max(Math.round(n), rules.age.min), rules.age.max)
+  if (typeof want === 'number') return clamp(want)
+  const lo = clamp(Math.min(want[0], want[1]))
+  const hi = clamp(Math.max(want[0], want[1]))
+  return drawn >= lo && drawn <= hi ? drawn : rng.int(lo, hi)
 }
 
 /** 這一區的等級落在難度的哪一段（NPC_SYSTEM 4.7 節：低、中、高）。沒有等級的區當低。 */
@@ -180,17 +214,19 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
     const f = rng.weighted(entry.factions, (x) => x[1])[0]
     faction = f === 'none' ? undefined : f
   }
-  const occupation = entry && entry.occupations.length > 0 ? rng.weighted(entry.occupations, (x) => x[1])[0] : undefined
-  // 3 性別（內容篩選關掉的對象性別不生成）、體型、年齡
-  const weights = GENDERS.map((g) => (contentAllowed(state.rules, GENDER_TAG[g]) ? rules.gender[g] : 0))
+  const drawnJob = entry && entry.occupations.length > 0 ? rng.weighted(entry.occupations, (x) => x[1])[0] : undefined
+  const occupation = opts.occupation ?? drawnJob
+  // 3 性別（內容篩選關掉的對象性別不生成；事件指定的幾種只從裡面抽）、體型、年齡
+  const weights = genderWeights(rules, state, opts.genders)
   if (weights.every((w) => w <= 0)) return null
   const gender = rng.weighted(GENDERS.map((g, i) => [g, weights[i]!] as const), (x) => x[1])[0]
   const body = rng.chance(rules.andro_chance) ? 'andro' : gender === 'male' ? 'masc' : 'fem'
   const band7 = kind === 'runner' ? rules.age.runner : rules.age.main
-  const age = rng.chance(rules.age.main_chance) ? between(rng, band7) : rng.int(rules.age.min, rules.age.max)
-  // 10 警覺與財富
+  const drawnAge = rng.chance(rules.age.main_chance) ? between(rng, band7) : rng.int(rules.age.min, rules.age.max)
+  const age = opts.age !== undefined ? ageWithin(rng, rules, drawnAge, opts.age) : drawnAge
+  // 10 警覺與財富（事件指定的財富下限：低於它的權重是 0；全是 0 時就是那一級）
   const guard = between(rng, rules.guard)
-  const wealth = rng.weighted(rules.wealth.map((w, i) => [i, w] as const), (x) => x[1])[0]
+  const wealth = opts.wealthMin === undefined ? rng.weighted(rules.wealth.map((w, i) => [i, w] as const), (x) => x[1])[0] : wealthAtLeast(rng, rules, opts.wealthMin)
   // 5 屬性與性格
   const attrPool = rules.persona.attrs
   const personaAttrs = attrPool.length > 0 ? pickDistinct(rng, attrPool, Math.min(between(rng, rules.persona.attr_count), attrPool.length), () => 1) : []

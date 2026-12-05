@@ -8,7 +8,8 @@
 import type { AttrId, BattleCover, BattleHull, BattleHullInit, BattleImplant, BattleOverlay, BattleOverlayInit, BattleSide, BattleState, BattleStatus, BattleUnit, BattleUntil, BattleWeapon, CheckRoll, CoverLevel, DamageType, GameState, HullEndWhy, HullPatch, RollPart, SkillId, TimelineBeat } from '../types'
 import { ATTR_IDS, BATTLE_SLOTS, HULL_END_REASONS } from '../types'
 import { attrMod, computeDegree, verdictOf } from '../rules/check'
-import { battleAttr } from '../rules/sync'
+import { battleAttr, isSyncGear, syncGearIndex } from '../rules/sync'
+import { HURT_TAG, NET_TAG, SYNC_DEEP_TAG } from '../rules/stats'
 import { deriveRng } from '../util/rng'
 import { clamp, isRecord } from '../util/sanitize'
 import { clone } from '../util/clone'
@@ -18,7 +19,7 @@ import { runEffects } from './effects'
 import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
 import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusUntil } from './rules'
-import { ABSENT, AFTERGLOW_DOUBLE, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, SINK_RESIST, coverHpFor, damageTypeOf, modeOf, sinkRise, statusMod, statusRuleOf } from './rules'
+import { ABSENT, AFTERGLOW_DOUBLE, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, statusMod, statusRuleOf } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
 
@@ -287,6 +288,11 @@ export class BattleRun implements BattleView {
 
   /** 一個數字的所有加減：狀態、餘韻、重傷，加上功能註冊的修正（技能、義體、特質）。base：這個數字在修正之前是多少（只有 action_ap 會給）。 */
   mods(kind: ModKind, unit: BattleUnit, other?: BattleUnit, weapon?: BattleWeapon, tags: string[] = [], base?: number): RollPart[] {
+    return this.modsWith(kind, unit, other, weapon, tags, base)
+  }
+
+  /** mods 的本體；check（這次檢定的屬性與基本功）只有 save 帶（ModQuery.attr、skill；M7-perk-stats）。 */
+  private modsWith(kind: ModKind, unit: BattleUnit, other: BattleUnit | undefined, weapon: BattleWeapon | undefined, tags: string[], base: number | undefined, check?: { attr: AttrId; skill?: SkillId }): RollPart[] {
     const out: RollPart[] = []
     for (const s of unit.statuses) {
       const rule = statusRuleOf(this.k.content, s.id)
@@ -300,8 +306,32 @@ export class BattleRun implements BattleView {
     // 重傷：生命值低於一半，所有檢定 −2（CORE_RULES 4.1 節）。迴避是對方檢定的目標值，不是自己的檢定，不扣。
     // 帶著標籤 ignore_wound_penalty 的人（痛覺編輯器）不算（M4-core-gaps 第 1 項；被動效果的 { unit_tag } 給）
     if ((kind === 'hit' || kind === 'save') && isWounded(unit) && !unit.tags.includes(IGNORE_WOUND_PENALTY)) out.push({ label: '重傷', value: -2, source: 'condition' })
-    out.push(...this.k.battle.modifiers({ kind, view: this, unit, ...(other ? { other } : {}), ...(weapon ? { weapon } : {}), tags, ...(base !== undefined ? { base } : {}) }))
+    out.push(...this.k.battle.modifiers({ kind, view: this, unit, ...(other ? { other } : {}), ...(weapon ? { weapon } : {}), tags, ...(base !== undefined ? { base } : {}), ...(check ? { attr: check.attr, ...(check.skill ? { skill: check.skill } : {}) } : {}) }))
     return out.filter((p) => p.value !== 0)
+  }
+
+  /**
+   * 這個單位擲一次戰鬥裡的檢定時，情境裡有哪些標籤（BattleView.checkTags；M7-perk-stats，dev/adr/0041 第四節）。
+   * 軌道值以單位當下的為準：重傷看單位的生命，同步檔位看單位帶的 sync:<檔>；功能登記的（k.stats.addCheckTags）以 battle: true 問，
+   * 讀角色身上軌道值的 provider 那時候不發。單位沒有角色（雜魚、無人機）就只有核心這幾個
+   */
+  checkTags(unit: BattleUnit, tags: readonly string[] = [], other?: BattleUnit, check?: { attr: AttrId; skill?: SkillId }): string[] {
+    const out = [...tags]
+    const add = (t: string): void => { if (t !== '' && !out.includes(t)) out.push(t) }
+    if (this.mode.layer === 'net') add(NET_TAG)
+    if (isWounded(unit)) add(HURT_TAG)
+    for (const t of unit.tags) {
+      if (!t.startsWith('sync:')) continue
+      add(t)
+      const g = t.slice('sync:'.length)
+      if (isSyncGear(g) && syncGearIndex(g) >= syncGearIndex('deep')) add(SYNC_DEEP_TAG)
+    }
+    if (unit.actor && this.state.actors[unit.actor]) {
+      // 沒有給是哪一項檢定時以定力問（戰鬥裡的豁免最常用的；登記的 provider 答的是情境，多半不看屬性）
+      const ctx = { attr: check?.attr ?? ('resolve' as AttrId), ...(check?.skill ? { skill: check.skill } : {}), tags: [...out], ...(other?.actor ? { target: other.actor } : {}), battle: true as const }
+      for (const t of this.k.stats.checkTags(this.state, unit.actor, ctx)) add(t)
+    }
+    return out
   }
 
   /**
@@ -770,7 +800,7 @@ export class BattleRun implements BattleView {
    * 不記拍（沉溺是慢慢累積的，由呼叫的人決定要不要說）。回傳實際加了多少。對沒有 hp 與 load 的替身、已經退出的人沒有作用。
    */
   gainSink(unit: BattleUnit, amount: number, o: { type?: DamageType; by?: BattleUnit; exact?: boolean } = {}): number {
-    let v = sinkRise(Math.max(0, Math.round(amount)), unit.tags.includes(SINK_RESIST))
+    let v = sinkRise(Math.max(0, Math.round(amount)), sinkStepOf(this.k.stats, this.state, unit.actor, unit.tags))
     if (!v || unit.out || this.isStandIn(unit)) return 0
     const out = sinkBeforeOut()
     this.k.battle.emit('sink.before', { run: this, unit, amount: v, ...(o.type ? { type: o.type } : {}), ...(o.by ? { by: o.by } : {}), ...(o.exact ? { exact: true } : {}), out })
@@ -875,7 +905,7 @@ export class BattleRun implements BattleView {
     const parts: RollPart[] = [
       { label: this.k.stats.attrName(attr), value: attrMod(u.attrs[attr] ?? 10), source: 'attr' },
       ...(skill ? [{ label: this.k.stats.skillName(skill), value: u.skills[skill] ?? 0, source: 'skill' }] : []),
-      ...this.mods('save', u, other, undefined, tags), ...extra,
+      ...this.modsWith('save', u, other, undefined, tags, undefined, { attr, ...(skill ? { skill } : {}) }), ...extra,
       ...(opts.bonus ? [{ label: '反應', value: opts.bonus, source: 'reaction' }] : []),
     ].filter((p) => p.value !== 0)
     const natural = this.d20()

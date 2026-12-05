@@ -480,10 +480,11 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   }
   plan.minutes = (show.slots + plan.extra_slots) * rules.slot_minutes
 
-  // 檢定
+  // 檢定（舞台類的節目另帶 stage：台風穩、怕人多讀它；M7-perk-stats）
+  const showTags = ['episode', show.id, ...(show.venue === 'stage' ? ['stage'] : [])]
   plan.gear = gearBonus(k, state, gearOf(show), rules.gear.cap)
   const reco = meterOf(k, state, RECO)
-  const skill = best(show.skills.map((s) => ({ s, attr: skillAttr(k, s), sum: checkParts(k.stats, state, hostId as ActorId, { attr: skillAttr(k, s), skill: s, tags: ['episode', show.id] }).reduce((a, p) => a + p.value, 0) })))
+  const skill = best(show.skills.map((s) => ({ s, attr: skillAttr(k, s), sum: checkParts(k.stats, state, hostId as ActorId, { attr: skillAttr(k, s), skill: s, tags: showTags }).reduce((a, p) => a + p.value, 0) })))
   const situation: RollPart[] = []
   if (plan.gear.total !== 0) situation.push({ label: '設備', value: plan.gear.total, source: 'situation' })
   const producer = plan.brought.find((b) => b.role === 'producer')
@@ -493,7 +494,7 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   const eb = k.stats.hasStat(EPISODE_STAT) ? k.stats.stat(state, hostId as ActorId, EPISODE_STAT) : 0
   if (eb !== 0) situation.push({ label: '節目的加值', value: eb, source: 'situation' })
   for (const b of plan.bonus) situation.push({ label: b.label, value: b.value, source: 'situation' })
-  const parts = checkParts(k.stats, state, hostId as ActorId, { attr: skill.attr, skill: skill.s, tags: ['episode', show.id] }, situation)
+  const parts = checkParts(k.stats, state, hostId as ActorId, { attr: skill.attr, skill: skill.s, tags: showTags }, situation)
   const dcParts = [{ label: '基礎難度', value: rules.dc.base }, { label: '推薦權重', value: -reco }, ...(plan.media_path ? [] : [{ label: '沒有媒體型技能', value: rules.dc.no_media, warn: true }])]
   const raw = dcParts.reduce((s, p) => s + p.value, 0)
   const dc = dcFor(raw, state.rules)

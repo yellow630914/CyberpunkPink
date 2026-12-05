@@ -73,8 +73,15 @@ export interface PerkEntry extends ContentEntry {
   desc: string
   /** 某一類檢定的加值：指定基本功，或指定情境的標籤（兩個都寫就是都要符合） */
   checks?: { skills?: string[]; tags?: string[]; bonus: number }
-  /** 衍生數值的加減，鍵是數值的 id（max_hp、load_cap、ram_max……） */
+  /** 衍生數值的加減，鍵是數值的 id（max_hp、load_cap、ram_max……）：等於 effects 裡的 { stat: id, amount } */
   stats?: Record<string, number>
+  /**
+   * 被動效果（M7-perk-stats；dev/adr/0041 第一節）：和義體、藥同一套五種（attr、stat、check、mod、unit_tag，可以帶 if、label、per；core/rules/passive.ts），
+   * 來源是 perk。戰鬥的命中、迴避、先攻寫 { mod: 'hit' | 'evade' | 'initiative', amount, layer? }。格式在 features/perks 的 ready 查
+   */
+  effects?: unknown[]
+  /** 取得時結算一次的效果（內建來源、落在取得的人身上；拿掉不退回；core/rules/perkGrant.ts）。每一筆的種類在 features/perks 的 ready 查 */
+  grant?: Array<{ kind: string; [key: string]: unknown }>
   /** 受內容篩選控制的成人特質 */
   adult?: boolean
   /** 內容篩選的標籤（CONTENT_TAGS 或內容自己的標籤）：其中任何一個被玩家關掉，這個特質建角時照樣列出但灰掉、選不了（使用者 2026-11-26：保留、不選） */
@@ -271,6 +278,9 @@ export function registerCoreKinds(content: ContentRegistry): void {
         }
       }
       if (e.stats !== undefined && !(isRecord(e.stats) && Object.values(e.stats).every((v) => typeof v === 'number' && v !== 0))) p.push('stats 的值要是不為 0 的數字')
+      // effects 每一筆的格式（五種、條件、戰鬥修正的種類）要等功能都裝上才查得了：features/perks 的 ready 用 passiveProblems 查
+      if (e.effects !== undefined && !Array.isArray(e.effects)) p.push('effects 要是被動效果的陣列')
+      if (e.grant !== undefined && !(Array.isArray(e.grant) && e.grant.every((x) => isRecord(x) && isText(x.kind)))) p.push('grant 要是效果的陣列（每一筆是 { kind, … }）')
       if (e.tags !== undefined && !(Array.isArray(e.tags) && e.tags.every(isText))) p.push('tags 要是內容篩選標籤的陣列')
       return p
     },

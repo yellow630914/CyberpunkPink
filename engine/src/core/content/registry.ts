@@ -156,15 +156,19 @@ export class ContentRegistry {
     return undefined
   }
 
-  /** 兩個背包種類有同一個 id（背包的疊分不出是哪一種）：記在後面那一種上。readyFeatures 查。 */
+  /**
+   * 兩個背包種類有同一個 id（背包的疊分不出是哪一種）：記在後面那一種上。readyFeatures 查。
+   * 例外：前面那一筆是 item 而且名字一樣——那是同一件東西在物品目錄的那一面（商店、背包的顯示；舊的測試資料給構裝與 SKIN 配同名的物品），
+   * bagEntry 照順序先拿到 item 的那一筆，名字一樣就不會說錯。
+   */
   bagProblems(): string[] {
     const seen = new Map<string, string>()
     const out: string[] = []
     for (const kind of this.bagKinds()) {
-      for (const id of this.stores.get(kind)!.keys()) {
+      for (const [id, e] of this.stores.get(kind)!) {
         const first = seen.get(id)
-        if (first) out.push(`${kind}/${id}：和 ${first} 的 id 重複（背包裡分不出是哪一種）`)
-        else seen.set(id, kind)
+        if (!first) seen.set(id, kind)
+        else if (!(first === 'item' && this.get('item', id)?.[NAME_FIELD] === e[NAME_FIELD])) out.push(`${kind}/${id}：和 ${first} 的 id 重複（背包裡分不出是哪一種；只有和物品同名的一筆可以同 id）`)
       }
     }
     return out

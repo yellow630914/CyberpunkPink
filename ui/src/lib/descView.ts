@@ -3,7 +3,7 @@ import { descChars, descFieldNotes } from '@engine/src'
 
 /**
  * 世界編輯器的描述欄位（M7-context-ui；DATA 1.4、PROMPTS 3.5）：分組與字數提示。
- * 建議字數、上限、句數都是引擎給的（FormField.suggest／maxLength、描述登錄表的 DescField、descFieldNotes）；這裡只算要顯示的字，不擋、不改寫。
+ * 建議字數、上限、句數都是引擎給的（FormField.suggest／listSuggest／maxLength、描述登錄表的 DescField、descFieldNotes）；這裡只算要顯示的字，不擋、不改寫。
  */
 export const DESC_GROUP_NOTE = '短、清楚、乾淨的事實。程式依情況挑幾欄送給 AI；寫得糟的描述會帶偏 AI 的文字。'
 export const OVER_NOTE = '比建議的長，AI 可能只拿到前面幾欄'
@@ -29,7 +29,10 @@ export interface DescCountView {
   notes: string[]
 }
 
-/** 一個描述欄位現在的字數提示；不是描述欄位（沒有 desc 旗標）回 null。df 是描述登錄表裡同一欄（沒有就只看 FormField 的 suggest）。 */
+/**
+ * 一個描述欄位現在的字數提示；不是描述欄位（沒有 desc 旗標）回 null。句數的建議讀 FormField.listSuggest（M7-engine-followups-6，CU2）；
+ * df 是描述登錄表裡同一欄，只給引擎的提醒（descFieldNotes）用（沒有就只看 FormField 的 suggest）。
+ */
 export function descCountOf(field: FormField, value: unknown, df: DescField | undefined): DescCountView | null {
   if (!field.desc) return null
   const suggest = df?.suggest ?? field.suggest ?? 0
@@ -37,7 +40,7 @@ export function descCountOf(field: FormField, value: unknown, df: DescField | un
   const lineN = (x: unknown): number => (typeof x === 'string' ? descChars(x) : x && typeof x === 'object' && typeof (x as { rel?: unknown }).rel === 'string' ? descChars((x as { rel: string }).rel) : 0)
   if (Array.isArray(value)) {
     const items = value.map((x) => { const n = lineN(x); return { n, over: suggest > 0 && n > suggest } })
-    const k = df?.list?.suggest
+    const k = field.listSuggest
     const overCount = k !== undefined && value.length > k
     return { text: k !== undefined ? `${value.length}／建議 ${k} 句` : `${value.length} 句`, items, over: overCount || items.some((i) => i.over) || notes.length > 0, notes }
   }

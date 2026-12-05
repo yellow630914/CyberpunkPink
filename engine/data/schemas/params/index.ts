@@ -228,6 +228,7 @@ import conditionChannelLevel from './condition/channel_level.json'
 import conditionChannelOpen from './condition/channel_open.json'
 import conditionChannelPath from './condition/channel_path.json'
 import conditionChannelStaff from './condition/channel_staff.json'
+import conditionContentOn from './condition/content_on.json'
 import conditionContract from './condition/contract.json'
 import conditionCounter from './condition/counter.json'
 import conditionCredibility from './condition/credibility.json'
@@ -552,6 +553,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionChannelOpen as ParamTable,
   conditionChannelPath as ParamTable,
   conditionChannelStaff as ParamTable,
+  conditionContentOn as ParamTable,
   conditionContract as ParamTable,
   conditionCounter as ParamTable,
   conditionCredibility as ParamTable,

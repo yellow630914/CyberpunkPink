@@ -49,24 +49,24 @@ function descFeature(w: World): Feature {
       const folk = (id: string): Rec | undefined => w.folk[id] ?? (id.startsWith('p_') ? { name: `人${id}`, mood: `人${id}的心情。` } : undefined)
       const guild = (id: string): Rec | undefined => w.guild[id] ?? (id.startsWith('g_') ? { name: `會${id}`, creed: `會${id}的信念。` } : undefined)
       k.prompts.desc.define({
-        kind: 'zone', owner: 'test_desc', role: 'place', rank: 10, fields: ZONE_FIELDS,
+        kind: 'zone', name: '區', owner: 'test_desc', role: 'place', rank: 10, fields: ZONE_FIELDS,
         read: (_s, id) => ({ name: zone(id).name, fields: textRow(zone(id), ZONE_FIELDS) }),
         here: (s) => { w.hereCalls++; return [s.location.district ?? 'none'] },
         links: (_s, id) => (w.placeGuilds ? [{ kind: 'guild', id: zone(id).guild ?? 'g_zone' }] : []),
       })
       k.prompts.desc.define({
-        kind: 'spot', owner: 'test_desc', role: 'place', rank: 20, fields: SPOT_FIELDS,
+        kind: 'spot', name: '街', owner: 'test_desc', role: 'place', rank: 20, fields: SPOT_FIELDS,
         read: (_s, id) => ({ name: spot(id).name, fields: textRow(spot(id), SPOT_FIELDS) }),
         here: (s) => { w.hereCalls++; return [s.location.block ?? 'none'] },
         links: (_s, id) => (w.placeGuilds ? [{ kind: 'guild', id: spot(id).guild ?? 'g_spot' }] : []),
       })
       k.prompts.desc.define({
-        kind: 'folk', owner: 'test_desc', role: 'person', rank: 20, fields: FOLK_FIELDS,
+        kind: 'folk', name: '人', owner: 'test_desc', role: 'person', rank: 20, fields: FOLK_FIELDS,
         read: (_s, id) => { const e = folk(id); return e ? { name: e.name, fields: textRow(e, FOLK_FIELDS) } : null },
         links: (_s, id) => { const g = folk(id)?.guild; return g ? [{ kind: 'guild', id: g }] : [] },
       })
       k.prompts.desc.define({
-        kind: 'guild', owner: 'test_desc', role: 'faction', rank: 20, fields: GUILD_FIELDS,
+        kind: 'guild', name: '會', owner: 'test_desc', role: 'faction', rank: 20, fields: GUILD_FIELDS,
         read: (_s, id) => { const e = guild(id); return e ? { name: e.name, fields: textRow(e, GUILD_FIELDS) } : null },
       })
     },
@@ -137,7 +137,7 @@ const gridSetup = (o: Setup = {}) => setup({ ...o, content: [MAPS], features: [c
 // =================================================================================================================================
 describe('2200：描述欄位的登錄表 k.prompts.desc', () => {
   const def = (kind: string, role: DescribeDef['role'], rank: number, more: Partial<DescribeDef> = {}): DescribeDef => ({
-    kind, owner: 'test', role, rank, fields: [F('look', '樣子', { suggest: 10, max: 20 })], read: () => null, ...more,
+    kind, name: '測試', owner: 'test', role, rank, fields: [F('look', '樣子', { suggest: 10, max: 20 })], read: () => null, ...more,
   })
 
   it('同一個 kind 登記兩次丟錯（點名 kind 與 owner）；suggest > max、role 不對、欄位 id 重複、kind 不合格、read 不是函式都丟錯；byRole 照 rank 再照 kind', () => {
@@ -162,7 +162,7 @@ describe('2200：描述欄位的登錄表 k.prompts.desc', () => {
     expect(game.k.prompts.desc.get('pc')).toMatchObject({ role: 'person', rank: 10, owner: 'shell' })
     expect(game.k.prompts.desc.get('faction')).toMatchObject({ role: 'faction', rank: 10, owner: 'shell' })
     expect(game.k.prompts.desc.get('faction')!.fields.map((f) => f.id)).toEqual(FACTION_DESC_FIELDS.map((f) => f.id))
-    const own: Feature = { id: 'own_pc', install: (k) => k.prompts.desc.define({ kind: 'pc', owner: 'own_pc', role: 'person', rank: 5, fields: [F('look', '外觀')], read: () => null }) }
+    const own: Feature = { id: 'own_pc', install: (k) => k.prompts.desc.define({ kind: 'pc', name: '主角', owner: 'own_pc', role: 'person', rank: 5, fields: [F('look', '外觀')], read: () => null }) }
     expect(makeGame({ features: [own] }).game.k.prompts.desc.get('pc')!.owner).toBe('own_pc')
   })
 
@@ -207,7 +207,7 @@ describe('2204：挑法（地點、人、勢力；同一筆只算一次，再取
 
   it('同一個人問每一個 person 的描述，有回答的欄位接在一起（照 rank）；不是誰的描述都不回答就不列', () => {
     const g = setup({ actors: [makeActor({ id: 'cp_x', name: '夥伴', role: 'companion', ext: { profile: { look: { hair: '黑色短髮' } } } })] })
-    const extra: DescribeDef = { kind: 'folk2', owner: 'test', role: 'person', rank: 30, fields: [F('job', '本業')], read: (_s, id) => (id === 'p_a' ? { name: '甲', fields: [['job', '修車。']] } : null) }
+    const extra: DescribeDef = { kind: 'folk2', name: '人', owner: 'test', role: 'person', rank: 30, fields: [F('job', '本業')], read: (_s, id) => (id === 'p_a' ? { name: '甲', fields: [['job', '修車。']] } : null) }
     g.game.k.prompts.desc.define(extra)
     const p = preview(g, 'ctx_loose', { who: ['p_a', 'nobody'] })
     expect(refs(p, 'person')).toEqual(['p_a'])
@@ -260,7 +260,7 @@ describe('2206：一筆一塊', () => {
     const raw = '<b>粗口</b> 與 "引號" 照原樣'
     const w = world({ folk: { p_a: { name: '甲"<乙>', mood: raw } }, zone: {}, spot: {} })
     const g = setup({ w })
-    g.game.k.prompts.desc.define({ kind: 'talker', owner: 'test', role: 'person', rank: 40, fields: [F('lines', '台詞', { list: { suggest: 4, max: 6 } })], read: (_s, id) => (id === 'p_a' ? { name: '甲', fields: [['lines', ['第一句。', '第二句。']]] } : null) })
+    g.game.k.prompts.desc.define({ kind: 'talker', name: '說話的人', owner: 'test', role: 'person', rank: 40, fields: [F('lines', '台詞', { list: { suggest: 4, max: 6 } })], read: (_s, id) => (id === 'p_a' ? { name: '甲', fields: [['lines', ['第一句。', '第二句。']]] } : null) })
     const p = preview(g, 'ctx_loose', { who: ['p_a'] })
     const a = p.composed.scene!.blocks.find((b) => b.ref === 'p_a')!.text
     expect(a.startsWith('<person id="p_a" name="甲＂＜乙＞">\n')).toBe(true)

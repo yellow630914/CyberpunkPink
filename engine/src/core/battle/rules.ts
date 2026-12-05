@@ -4,7 +4,8 @@
 // 現實與內海是同一套戰鬥（MIGRATION 第 5 節第 2 點；CYBERSPACE 第 6 節「不另外做一套」）：兩個戰場只差在這個檔的 BattleMode 的幾個欄位，
 // 以及功能各自註冊的行動（射擊與換彈、攻擊與回填……）。dev/adr/0010。
 
-import type { AttrId, BattleStatus, DamageType, Grade, UnitRank } from '../types'
+import type { AttrId, BattleStatus, DamageType, GameState, Grade, UnitRank } from '../types'
+import type { StatRegistry } from '../rules/stats'
 import { ATTR_IDS, DAMAGE_TYPES, UNIT_RANKS } from '../types'
 import type { ContentEntry, ContentRegistry } from '../content/registry'
 import { isRecord } from '../util/sanitize'
@@ -181,7 +182,7 @@ export const WOUND_PARTS = [
  *   implant_hardened       他的義體不會被特殊效果打壞（run.implantStatus 的 off 一律不挑）；寫成 implant_hardened:<種類> 只保護那一種義體（皮下裝甲）
  *   afterglow_double       每層餘韻的正面效果加倍（沉溺 80～99、渴求）：內海的檢定 +1、兩個戰場的「造成的感載 +10%」；現實的檢定 −1 是負面的，不加倍
  *   sink_resist            沉溺每次上升 −1、最少 1（調校的 sink_resist）：戰鬥裡 run.gainSink 與戰後的昏倒 +2、角色的 sink 效果（往上加的那一邊）讀它；
- *                          下限（sink_floor）把沉溺抬上去不算「上升」，不受它影響
+ *                          下限（sink_floor）把沉溺抬上去不算「上升」，不受它影響。和衍生數值 sink_gain（特質）相加（sinkStepOf）
  */
 export const IGNORE_WOUND_PENALTY = 'ignore_wound_penalty'
 export const IMPLANT_HARDENED = 'implant_hardened'
@@ -219,8 +220,30 @@ export const PUMP_JAM = 'pump_jam'
  */
 export const RESIST_TAGS: Readonly<Record<string, string>> = { 'hack:control': 'resist_control', persuade: 'resist_lure' }
 
-/** 沉溺這一次要上升 amount 點：帶著 sink_resist 的人少 1 點、最少 1（amount 本來不到 2 的不變）。 */
-export const sinkRise = (amount: number, resist: boolean): number => (resist && amount > 1 ? amount - 1 : amount)
+/**
+ * 沉溺每一次上升的加減（衍生數值；CHARACTER 5.2 節「沉溺每次上升的量 −1（最少 1）」與缺陷的 +1；M7-perk-stats）：features/character 定義（−5～5，基礎 0），
+ * 特質、義體、藥用 { stat: 'sink_gain', amount } 給。核心讀它的地方和 sink_resist 一樣（sinkStepOf）。
+ */
+export const SINK_GAIN_STAT = 'sink_gain'
+
+/**
+ * 沉溺這一次要上升 amount 點：step 是加減（sinkStepOf 算的；舊的寫法傳布林值＝帶著 sink_resist 時 −1）。上升的量最少 1（amount 本來不到 1 的不變）。
+ */
+export const sinkRise = (amount: number, step: number | boolean): number => {
+  const d = typeof step === 'boolean' ? (step ? -1 : 0) : step
+  return amount > 0 && d !== 0 ? Math.max(1, amount + d) : amount
+}
+
+/**
+ * 這個人沉溺每一次上升的加減：帶著 sink_resist 標籤 −1，加上衍生數值 sink_gain（有人定義時；actor 不在狀態裡就不讀）。
+ * tags 是他的單位標籤（戰鬥裡的單位）或被動效果的 unit_tag（戰鬥外）。
+ */
+export function sinkStepOf(stats: Pick<StatRegistry, 'hasStat' | 'stat'>, state: GameState | undefined, actor: string | undefined, tags: readonly string[]): number {
+  const resist = tags.includes(SINK_RESIST) ? -1 : 0
+  if (!state || !actor || !Object.hasOwn(state.actors, actor) || !stats.hasStat(SINK_GAIN_STAT)) return resist
+  const v = stats.stat(state, actor, SINK_GAIN_STAT)
+  return resist + (Number.isFinite(v) ? v : 0)
+}
 
 /** 修正的種類：狀態、技能、義體用這些鍵加減戰鬥裡的數字。 */
 export const MOD_KINDS = [

@@ -69,7 +69,7 @@ describe('白箱 L6 建角（CHARACTER 第 1、2、5 節；UI 第 14 節；dev/i
     expect(perkBlock(k, s, ['loose_lips', 'old_wound', 'afraid_of_pain'])).toBe('缺陷最多 2 個。')
     expect(perkBlock(k, s, ['smooth_talker', 'tough', 'black_market'])).toBe('特質點超過了 1 點。')
     // 沒載入的特質不算進點數（perkSummary 只看找得到的）
-    expect(perkSummary(k, s, ['ghost', 'tough'])).toEqual({ left: 2, perks: 1, flaws: 0 })
+    expect(perkSummary(k, s, ['ghost', 'tough'])).toEqual({ left: 2, perks: 1, flaws: 0, over: 0 })
   })
 
   it('特質最多 8 個：creation_rule 把上限調低時擋下（CHARACTER 4.4、5.3）', () => {

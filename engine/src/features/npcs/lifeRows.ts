@@ -12,7 +12,7 @@
 // 內建的列（DEFAULT_LIFE_ROWS）的數字讀規則表 npc_life_rule（內容蓋得掉）；內容的同 id 蓋掉內建的、新的 id 加在後面。
 
 import type { Kernel } from '../../core'
-import { blankState, clone, isRecord, isSafeInt } from '../../core'
+import { blankState, clone, fillPlaceholders, isRecord, isSafeInt, usesPlaceholder } from '../../core'
 import type { LifeRoll } from './lifeRules'
 import { DEFAULT_LIFE_RULES, lifeRules } from './lifeRules'
 
@@ -136,17 +136,17 @@ export function conditionsOf(requires: unknown): Cond[] {
   return out
 }
 
-const SELF = '$self'
+/** 代號 $self 的鍵。 */
+const SELF = 'self'
 
-/** 把 '$self'（整個字串）換成那個人的 id（深層；不改傳進來的）。 */
-export function withSelf<T>(v: T, id: string): T {
-  if (v === SELF) return id as unknown as T
-  if (Array.isArray(v)) return v.map((x) => withSelf(x, id)) as unknown as T
-  if (isRecord(v)) return Object.fromEntries(Object.entries(v).map(([key, x]) => [key, withSelf(x, id)])) as unknown as T
-  return v
-}
+/**
+ * 把 '$self'（整個字串）換成那個人的 id，結尾是 _$self 的（旗標名「每個人一份」：nl:met_$self）換成 _<id>（深層；不改傳進來的）。
+ * 和導演的登場角色共用核心的 fillPlaceholders（M7-engine-A 第 5 節）。
+ */
+export const withSelf = <T>(v: T, id: string): T => fillPlaceholders(v, { [SELF]: id })
 
-export const usesSelf = (v: unknown): boolean => JSON.stringify(v ?? null).includes(`"${SELF}"`)
+/** 用到 $self 嗎（整個或結尾的 _$self）。 */
+export const usesSelf = (v: unknown): boolean => usesPlaceholder(v, SELF)
 
 // ---- 格式 ----
 

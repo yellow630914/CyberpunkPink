@@ -82,7 +82,7 @@ export function registerBuiltinDescribers(k: Kernel): void {
   const d = k.prompts.desc
   const define = (def: DescribeDef): void => { if (!d.has(def.kind)) d.define(def) }
   define({
-    kind: 'pc', owner: 'shell', role: 'person', rank: 10,
+    kind: 'pc', name: '主角與夥伴', owner: 'shell', role: 'person', rank: 10,
     fields: [{ id: 'look', name: '外觀', suggest: 300, max: PERSON_LOOK_MAX }],
     read: (s, id, q) => {
       const a = s.actors[id]
@@ -92,7 +92,7 @@ export function registerBuiltinDescribers(k: Kernel): void {
     },
   })
   define({
-    kind: 'faction', owner: 'shell', role: 'faction', rank: 10, fields: FACTION_DESC_FIELDS,
+    kind: 'faction', name: '勢力', owner: 'shell', role: 'faction', rank: 10, fields: FACTION_DESC_FIELDS,
     read: (_s, id) => {
       const e = k.content.get<FactionEntry>('faction', id) as (FactionEntry & Record<string, unknown>) | undefined
       if (!e) return null

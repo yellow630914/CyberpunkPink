@@ -11,6 +11,7 @@ import { EffectRegistry } from './effects'
 import { registerMeterRules } from './meters'
 import { PassiveRegistry } from './passive'
 import { StatRegistry } from './stats'
+import { registerIncomeFamily } from './income'
 import { registerSyncRuleKind, registerSyncStats } from './sync'
 
 export interface RulesKernel extends StateKernel {
@@ -34,6 +35,8 @@ export function createRulesKernel(probe?: Probe): RulesKernel {
   base.meters.onDefine((def) => registerMeterRules(def, base.meters, effects, conditions, base.content))
   const stats = new StatRegistry(base.probe, base.content)
   registerSyncStats(stats)
+  // 某個場合的收入加成 income_pct.<場合>（CHARACTER 5.2 節；M7-perk-stats）：數值家族，讀的人照自己的場合問（core/rules/income.ts）
+  registerIncomeFamily(stats)
   // 被動效果：屬性、衍生數值（每一個 id 都問）、檢定修正各掛一次，功能不必自己掛
   const passives = new PassiveRegistry(base.probe, stats, conditions, base)
   stats.addAttrProvider('passives', (state, actor, attr) => passives.parts(state, actor, 'attr', attr))

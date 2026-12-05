@@ -28,7 +28,8 @@ function fixInput(f: 'pre' | 'post', e: Event): void {
   const v = (e.target as HTMLTextAreaElement).value
   ws.edit((s) => withPrePost(s, props.tkey, f, v === defFix(f) ? null : v))
 }
-const lore = computed(() => taskLoreOf(ws.draft, props.tkey, { defaults: ws.ctx.defaults }))
+/** 世界書的「全文／短版」沒寫時照這個任務寫不寫正文（引擎的 PromptTaskInfo.prose；和組裝同一個讀法） */
+const lore = computed(() => taskLoreOf(ws.draft, props.tkey, { defaults: ws.ctx.defaults, prose: info.value?.prose === true }))
 /** 勾選收哪幾種方式：四個都勾回去就是沒有限制（不寫 modes） */
 function loreMode(mode: (typeof TASK_LORE_MODES)[number], on: boolean): void {
   const now = new Set<string>(lore.value.modes)

@@ -739,6 +739,7 @@
         "widget": "list",
         "desc": true,
         "suggest": 40,
+        "listSuggest": 4,
         "order": 109
       }
     },
@@ -862,6 +863,7 @@
         "widget": "list",
         "desc": true,
         "suggest": 40,
+        "listSuggest": 8,
         "order": 113
       }
     }

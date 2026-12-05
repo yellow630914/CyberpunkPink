@@ -6,7 +6,7 @@
 // 檢查回傳 string | null：null 是沒問題，字串是擋住的原因（給玩家看的完整句子）。
 
 import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, ReportDraft, SkillId } from '../../core'
-import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, DEFAULT_ORGANS, blankState, GENDER_IDS, genderBodyProblem, isGender, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, isRecord } from '../../core'
+import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, DEFAULT_ORGANS, blankState, GENDER_IDS, genderBodyProblem, isGender, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, isRecord, perkGrantChanges } from '../../core'
 import { abilitiesStepBlock, askStep, cyberStepBlock, dedupeExt, gearStepBlock, leftoverCash, pointsSpent } from './body'
 import type { BodyStep } from './body'
 import { LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary } from './lifepath'
@@ -367,7 +367,13 @@ export function buildCreationReport(k: Kernel, state: GameState, draft: Creation
   // 生命軌跡的效果清單：用內建的來源落在主角身上，沒有功能認得的一筆整筆拿掉、寫進提醒
   const fx = lifepathEffects(k, state, draft, changes)
   changes.push(...fx.changes)
-  const notes = [...notes0, ...lp.notes, ...fx.notes]
+  // 特質取得時結算一次的效果（perk.grant；欠著人情；M7-perk-stats，dev/adr/0041 第六節）：出身特質與買的特質，照順序，在生命軌跡之後。
+  // 用一份套好到目前為止所有變更的狀態算；沒有功能接得住、套不上去的寫進提醒
+  const grantWork = clone(state)
+  k.changes.applyAll(grantWork, changes)
+  const gr = perkGrantChanges(k, grantWork, 'pc', actor.perks)
+  changes.push(...gr.changes)
+  const notes = [...notes0, ...lp.notes, ...fx.notes, ...gr.notes]
   return {
     kind: 'system', action: 'creation.commit', location: clone(state.location), actor: 'pc',
     party: [], timeline: [],

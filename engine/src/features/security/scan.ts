@@ -311,7 +311,8 @@ function buildEvent(k: Kernel, p: ScanPlan): Record<string, unknown> {
     })
   }
   options.push({ id: OPTION_TURN_BACK, text: '掉頭，不過了。', outcomes: { any: [] } })
-  return { id: `scan_${p.setup.point}`, text: eventText(k, p), options }
+  // 標籤 scan：事件的檢定帶事件的 tags（導演的 checkTags），假身分這一擲吃得到「被掃描比對身分時」的特質（沒有登記的臉；M7-perk-stats）
+  return { id: `scan_${p.setup.point}`, text: eventText(k, p), tags: [SCAN_TAG], options }
 }
 
 function startScan(k: Kernel, state: GameState, setup: unknown, origin: Origin): ReportDraft[] {
@@ -440,9 +441,12 @@ function bridgeStep(p: ScanPlan): ScanStepView {
   return { ...base, state: p.person!.stop || p.person!.hostility > 0 ? 'attention' : 'pass', note: lines.join('') }
 }
 
+/** 被掃描比對身分時的檢定標籤（CHARACTER 4.5 沒有登記的臉；M7-perk-stats）：預估的機率與內嵌事件的那一擲都帶。 */
+export const SCAN_TAG = 'scan'
+
 function chanceOf(k: Kernel, state: GameState, actor: string, attr: string, dc: number): number {
   const a = (ATTR_IDS as readonly string[]).includes(attr) ? (attr as (typeof ATTR_IDS)[number]) : 'charm'
-  const bonus = checkParts(k.stats, state, actor, { attr: a, skill: FAKE_SKILL, tags: ['event'] }).reduce((s, x) => s + x.value, 0)
+  const bonus = checkParts(k.stats, state, actor, { attr: a, skill: FAKE_SKILL, tags: ['event', SCAN_TAG] }).reduce((s, x) => s + x.value, 0)
   const real = dcFor(dc, state.rules)
   let ok = 0
   for (let n = 1; n <= 20; n++) {

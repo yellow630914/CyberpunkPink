@@ -2,7 +2,7 @@
 // 「有哪些行動、每個行動做什麼」由功能註冊：現實戰鬥註冊射擊、近戰、換彈、監視、制伏……，內海戰鬥（M3）註冊它自己的那一組，
 // 技能的功能把每個主動技能註冊成一個行動。功能之間不直接 import，都接在這張表上。dev/adr/0010。
 
-import type { ActorId, BattleHull, BattleImplant, BattleInput, BattleOverlay, BattleSide, BattleState, BattleTarget, BattleUnit, BattleWeapon, Change, GameState, HullEndWhy, ReportTrigger, RollPart } from '../types'
+import type { ActorId, AttrId, BattleHull, BattleImplant, BattleInput, BattleOverlay, BattleSide, BattleState, BattleTarget, BattleUnit, BattleWeapon, Change, GameState, HullEndWhy, ReportTrigger, RollPart, SkillId } from '../types'
 import type { Probe } from '../state/probe'
 import type { RulesKernel } from '../rules/kernel'
 import { isRecord } from '../util/sanitize'
@@ -30,6 +30,12 @@ export interface BattleView {
   hitChance(attacker: BattleUnit, target: BattleUnit, weapon?: BattleWeapon, opts?: import('./run').AttackOpts): number
   /** 一個數字的所有加減（狀態、餘韻、重傷、功能註冊的修正）。base：這個數字在修正之前是多少（問 action_ap 時是行動自己算的行動點） */
   mods(kind: ModKind, unit: BattleUnit, other?: BattleUnit, weapon?: BattleWeapon, tags?: string[], base?: number): RollPart[]
+  /**
+   * 這個單位擲一次戰鬥裡的檢定時，情境裡有哪些標籤（M7-perk-stats；dev/adr/0041 第四節）：tags 在前，加上 net（內海層的戰場）、hurt（單位重傷）、
+   * 單位自己的 sync:<檔> 與 sync:deep（深或全），再加 k.stats.checkTags 登記的（ctx.battle 為真、target 是 other 的角色；check 是這次檢定的屬性與基本功，
+   * 沒給以定力問）。去重。不擲骰、不改狀態
+   */
+  checkTags(unit: BattleUnit, tags?: readonly string[], other?: BattleUnit, check?: { attr: AttrId; skill?: SkillId }): string[]
   /** 帶著「不能換位」的狀態嗎 */
   cannotMove(unit: BattleUnit): boolean
   /** 被釘在那一格嗎（狀態的 hold_slot：不補位、隊友不能和他換位；M7-skill-keys K13） */
@@ -293,6 +299,9 @@ export interface ModQuery {
   tags: string[]
   /** 這個數字在修正之前是多少。只有問 action_ap 時有：行動自己算的行動點（「改成只花 N 點」的減免要知道原價） */
   base?: number
+  /** 這次檢定用的屬性（換算過的）與基本功。只有問 save 時有（run.save 帶進來；特質的 checks 要對基本功；M7-perk-stats） */
+  attr?: AttrId
+  skill?: SkillId
 }
 
 export type BattleModifier = (q: ModQuery) => RollPart[]

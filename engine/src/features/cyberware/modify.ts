@@ -201,7 +201,7 @@ export function modifyDraft(k: Kernel, state: GameState, o: ModifyOpts): ReportD
   let complication = false
   let great = false
   if (q.via === 'self') {
-    roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.self!.dc, purpose: `${MODIFY_ACTION}/${q.uid}`, tags: ['surgery'] })
+    roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.self!.dc, purpose: `${MODIFY_ACTION}/${q.uid}`, tags: ['surgery', 'cyber:work'] })
     rolled = true
     if (roll.degree === 'critical') great = true
     else if (roll.degree === 'fail') complication = true

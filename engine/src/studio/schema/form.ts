@@ -33,6 +33,8 @@ export interface FormField {
   desc?: true
   /** 描述欄位的建議字數（x-cpp.suggest；只提醒；list 的欄位是每一句） */
   suggest?: number
+  /** 陣列的描述欄位的建議筆數（x-cpp.listSuggest；只提醒，介面的「N／建議 K 句」；M7-engine-followups-6） */
+  listSuggest?: number
   /** 字數上限（欄位的 maxLength；list 的是每一句的 maxLength，取自 items）；描述欄位是「載入的硬上限」，建議與提醒另看 suggest */
   maxLength?: number
   /** list 的句數上限（欄位的 maxItems） */
@@ -148,6 +150,7 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
   if (def !== undefined) f.default = def
   if (meta.desc === true) f.desc = true
   if (typeof meta.suggest === 'number') f.suggest = meta.suggest
+  if (typeof meta.listSuggest === 'number') f.listSuggest = meta.listSuggest
   // 字數上限：字串看欄位自己的 maxLength；list 看每一句的 maxLength 與句數 maxItems
   const itemNode = n.items ? resolveNode(root, n.items).node : undefined
   const maxLength = typeof n.maxLength === 'number' ? n.maxLength : typeof itemNode?.maxLength === 'number' ? itemNode.maxLength : undefined

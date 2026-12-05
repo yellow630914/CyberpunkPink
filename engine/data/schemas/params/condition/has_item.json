@@ -10,11 +10,18 @@
       "type": "string",
       "x-cpp": {
         "label": "物品",
-        "ref": "item",
+        "ref": [
+          "item",
+          "part",
+          "construct",
+          "skin",
+          "quickhack",
+          "blueprint"
+        ],
         "requiredWhen": {
           "tag": "absent"
         },
-        "help": "物品或設計圖的 id。"
+        "help": "背包裡那一種東西的 id：物品、零件、構裝、SKIN、快駭，或設計圖。"
       }
     },
     "tag": {

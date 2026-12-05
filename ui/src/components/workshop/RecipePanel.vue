@@ -65,7 +65,7 @@ function toggle(row: RecipeRow, descKind: string, id: string, on: boolean): void
         </label>
       </div>
       <div v-for="d in r.descs" :key="d.kind" class="rdesc" :data-recipe-desc="d.kind">
-        <small class="mono">{{ d.kind }}</small>
+        <small class="dname" data-recipe-desc-name>{{ d.name }}</small><small class="mono">{{ d.kind }}</small>
         <label v-for="f in d.fields" :key="f.id" class="tag chk" :class="{ off: !f.on }">
           <input type="checkbox" :checked="f.on" :data-recipe-field="`${d.kind}.${f.id}`" @change="toggle(r, d.kind, f.id, ($event.target as HTMLInputElement).checked)"> {{ f.name }}<small v-if="f.adult" data-field-adult>只在成人路由</small>
         </label>
@@ -87,4 +87,6 @@ function toggle(row: RecipeRow, descKind: string, id: string, on: boolean): void
 .chk.off { opacity: 0.6; }
 .chk small { color: var(--ink-3); }
 .mono { font-family: var(--mono); }
+.dname { font-weight: var(--fw-label); }
+.rdesc .mono { color: var(--ink-3); }
 </style>

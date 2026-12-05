@@ -115,7 +115,7 @@ export function describeNpc(k: Kernel, state: GameState, id: string): DescText |
 
 export function installDescribe(k: Kernel): void {
   k.prompts.desc.define({
-    kind: NPC_DESC_KIND, owner: OWNER, role: 'person', rank: 20, fields: NPC_DESC_FIELDS,
+    kind: NPC_DESC_KIND, name: '人物', owner: OWNER, role: 'person', rank: 20, fields: NPC_DESC_FIELDS,
     read: (state, id) => describeNpc(k, state, id),
     links: (state, id) => {
       const faction = npcOf(k, state, id)?.faction

@@ -155,6 +155,8 @@ describe('送禮附一句話（interact 的 note）', () => {
     const out = await untilOk(40, async (seed) => {
       const { e } = await setup({ seed })
       expect((await e.people.meet('npc_day')).status).toBe('applied')
+      // 當面的互動要相鄰（M6-people-ui）：先站過去，換種子只為了送禮的檢定（沒站過去時要換到 NPC 剛好生在旁邊，全套同跑會逾時；M7-engine-followups-6）
+      standBeside(e, 'npc_day', (x) => { const g = new Game({ features: allFeatures(), content: [CORE_PACK, PACK], fakeProvider: new FakeProvider() }); expect(g.load(x.save())).toBeNull(); return g })
       const r = await e.people.interact('npc_gift', 'npc_day', { item: 't_bun', note })
       if (r.status !== 'applied') return null
       return e.people.memoriesOf('npc_day').some((m) => m.text.includes(note)) ? { e } : null

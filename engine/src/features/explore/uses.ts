@@ -136,7 +136,7 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
     }
     default: {
       // $：打開（機械對 DC 基準 ＋ 2）
-      const r = rollFor(k, state, ['mechanics'], dc + 2, purpose, ['explore', 'open'])
+      const r = rollFor(k, state, ['mechanics'], dc + 2, purpose, ['explore', 'open', 'unlock'])
       timeline.push(rollBeat(r, `打開${marker.name}`, { marker: marker.id, dc: dc + 2 }))
       changes.push(rngChange)
       ok = passed(r)

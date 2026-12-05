@@ -1,7 +1,7 @@
 // L6 角色：衍生數值與重傷（CORE_RULES 第 1、4.1、4.2 節；COMBAT_SYSTEM 第 45 行；CYBERSPACE 第 278 行）。
 
 import type { ActorId, GameState, Kernel, StatRegistry } from '../../core'
-import { IGNORE_WOUND_PENALTY, attrMod } from '../../core'
+import { HURT_TAG, IGNORE_WOUND_PENALTY, SINK_GAIN_STAT, attrMod } from '../../core'
 
 export const OWNER = 'character'
 
@@ -37,7 +37,12 @@ export function installStats(k: Kernel): void {
   // 沉溺的下限（CORE_RULES 4.3 節「沉溺的下限」）：基礎 0，身上的義體、藥、調校加上去；sink 效果往回走的那一邊不低於它（effects.ts）。
   // 暫時或永久的下限加減由 provider 與被動效果給，這裡不自己加
   s.defineStat({ id: 'sink_floor', owner: OWNER, name: '沉溺的下限', base: () => 0, min: 0 })
+  // 沉溺每一次上升的加減（CHARACTER 5.2 節：不容易上癮 −1、容易上癮 +1；M7-perk-stats）：核心的 sinkStepOf 讀它，和調校的 sink_resist 相加，上升的量最少 1
+  s.defineStat({ id: SINK_GAIN_STAT, owner: OWNER, name: '沉溺每次上升的加減', base: () => 0, min: -5, max: 5 })
 
   // 重傷的檢定 −2；身上有 ignore_wound_penalty 的標籤（痛覺編輯器：被動效果 { unit_tag }）的人不算（戰鬥裡同一條在 run.mods；M4-core-gaps 第 1 項）
   s.addCheckModifier(OWNER, (st, a) => (isWounded(s, st, a) && !k.passives.unitTags(st, a).includes(IGNORE_WOUND_PENALTY) ? [{ label: '重傷', value: -2, source: 'condition' }] : []))
+  // 檢定的情境標籤 hurt（M7-perk-stats；怕痛這類「重傷時」的特質讀它）：重傷就發，不看痛覺編輯器（那只拿掉重傷本身的 −2）。
+  // 戰鬥裡的檢定（ctx.battle）由核心照單位的生命發，這裡不發（角色身上的生命在戰鬥結束前不會更新）
+  s.addCheckTags(OWNER, (st, a, ctx) => (!ctx.battle && isWounded(s, st, a) ? [HURT_TAG] : []))
 }

@@ -177,7 +177,7 @@ export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<Co
   // 選項寫 need: content_on＋show_locked: false；「關掉時改成…」是另一個 not content_on 的選項
   reg.register<Condition & { tag: string }>({
     kind: 'content_on', owner: 'core',
-    validate: (raw) => (typeof raw.tag === 'string' && raw.tag.trim() ? [] : ['tag 要是內容篩選的標籤（例：blacktape、female_partner、tendency:<標籤>）']),
+    validate: (raw) => (typeof raw.tag === 'string' && raw.tag.trim() ? [] : ['tag 要是內容篩選的標籤（例：blacktape、female_partner、傾向標籤的 id）']),
     test: (c, { state }) => contentAllowed(state.rules, c.tag),
     describe: (c) => `要開著內容篩選的「${contentTagName(c.tag)}」`,
   })

@@ -36,7 +36,7 @@
 //         setup.layer_decay（那一層探索回合感載不消退）、setup.lose（倒下丟東西的範圍）。
 
 import type { Feature, GameState, Kernel } from '../../core'
-import { ContentError, isRecord, toMinutes } from '../../core'
+import { ContentError, NET_TAG, isRecord, toMinutes } from '../../core'
 import { onDefeatAccepted, afterReport, peakChange } from './close'
 import { runRegion } from './common'
 import { installDescribers, regionFieldProblems } from './describe'
@@ -93,6 +93,8 @@ export const netrunFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
     k.content.defineKind({ kind: REGION_KIND, owner: OWNER, overridable: true, validate: regionProblems, fieldProblems: regionFieldProblems })
+    // 檢定的情境標籤 net（M7-perk-stats；CHARACTER 4.5）：潛網中，主角與隊上的人擲的檢定都在內海
+    k.stats.addCheckTags(OWNER, (state, actor) => (readRun(state) && (actor === state.pc || state.party.includes(actor)) ? [NET_TAG] : []))
     installDescribers(k)
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     // 自己去挖的子網（M3-netrun-dig）：設施類型（層數與名字）與詞條（封閉的鍵）

@@ -3014,3 +3014,50 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2272 | **條件 `has_condition { id, who? }`**：`id` 是列的 id、名字、`habit:<傾向>` 或任何 `actor.conditions` 的 id；`who` 沒寫看 `ctx.actor ?? 主角`；只認還沒到期的 | EVENTS 2.4.1 節末 | 「2272 …」 |
 | 2273 | **介面**：`conditionView(k, state, actor)` 每一個狀態給 `id`、`row`、`name`、`text`、`until`／`left`、`ends`、`effects`、`once`、`used`、`battle_status`、`approx`、`tags`；注入配方資料種類 `conditions`（「身上的狀態」）一人一行「主角：受驚（還有 4 小時）、笑容（到下次長休）」，不寫數字 | EVENTS 2.4.1；PROMPTS | 「2273 …」 |
 | 2274 | **登記**：欄位表 `condition_def`、參數表 `effect/condition`、`condition/has_condition`；核心 `PASSIVE_SOURCES` 與 `TEMPO_SOURCES` 有 `condition`（`被包過` 的 RAM +1 和義體、藥一起最多 +1） | DATA 1.2 節；dev/adr/0019 | 「2274 …」 |
+
+## M7-engine-D（零件 `fx`／`effects` 合併、無人機物品 `item.drone`、`part.json` 的 `fx` 與 `style_tag`、效果 `item` 給零件；dev/work/M7-engine-D.md、dev/adr/0039）
+
+不變式號碼 2275～2284。測試在 `engine/tests/features/M7-engine-D.test.ts`；跟著改的既有測試：`engine/tests/features/M4-gear-m4.test.ts`（攜帶格的武器的 effects 改成算）。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2275 | **fx 的鍵表與合併**：核心 `WEAPON_FX_KEYS`（`core/content/fx.ts`）一鍵一列 `{ check, merge }`，順序 hit、dice、pierce、armor_mult、type、cover_mult_min、no_cover、silent、on_hit、on_use；`mergeWeaponFx` 一邊沒有回傳另一邊本身；數字相加、`armor_mult` 相乘、`type` 後面的為準、旗標有一個就算（false 不留）、`on_hit` 接起來、卡彈有一個就算、炸膛骰數相加；表外的鍵不合併；`combat` 的 `mergeFx` 就是它；`partsFx` 照零件順序合併、複製 | ADR 0039 第一節 | 「2275」 |
+| 2276 | **零件 `fx` 的格式**：載入時 `partProblems` 用 `weaponFxProblems` 查（不是物件、不認得的鍵、型別不對擋，訊息同戰鬥的 `fxProblems`，前面加 `fx：`）；combat 的 ready 用效果登錄表查 `on_hit`（`part/<id>：fx：on_hit：…`，ContentError）；`style_tag` 不是不空的字串擋 | DATA 7.2 | 「2276」 |
+| 2277 | **零件的 fx 進武器**：`productOf(...).fx` 照零件順序合併（沒有零件寫就沒有鍵）；gear 組武器 `ext.fx` 是它；實戰卡彈（自然 1 清空彈匣、`ext.jammed`）、炸膛（自己受傷）、`silent`、命中、傷害類型、護甲倍率、命中後燃燒都照零件；再裝特殊彈時兩份合併 | ITEMS 2.13；COMBAT 第 5 節 | 「2277」 |
+| 2278 | **數值鍵**：`damage_dice` 整數加到傷害骰（`far.dice` 也加）、小數 ×4 四捨五入加固定傷害；骰數加完最少 1；`accuracy` 和 `hit` 一起加命中；`cover_mult` 加到遮蔽倍率、最少 0 | ITEMS 2.13；CORE_RULES 7.4 | 「2278」 |
+| 2279 | **攜帶格武器的被動效果**：來源 gear 多讀攜帶格的武器（設計圖與零件的 `effects`，label 是名字）；`gear.slots_taken` 佔掉的格、只在背包裡的不算 | ADR 0019 第二節；ITEMS 2.13 | 「2279」 |
+| 2280 | **`item.drone` 的格式**：`{ kind, grade, net?, ram? }`；`kind` 是核心 `DRONE_KINDS` 五種、`grade` 1～4、`net` 布林、`ram` 0 以上整數、不認得的鍵擋；summons 的 `DroneKind` 是 `DRONE_KINDS` | DATA 7.9；ITEMS 3.2 | 「2280」 |
+| 2281 | **快取格的無人機**：`quickBlock` 收有 `drone` 的物品（擋的句子多「無人機」）；`quickFor` 在非現實的戰場多帶 `drone.net` 是 true 的；`unit.ready`（summons/quick.ts）把有角色的單位的快取格每一件變成一台 `DroneDef`（名字、`item` 照物品，`net` 只有 true 才寫、`ram` 大於 0 才寫），接在 `ext.summons.drones` 後面、`ext.summons.quick` 標記只做一次；放出不動 `unit.quick` | COMBAT 9.1；EQUIPMENT 4.1 | 「2281」 |
+| 2282 | **背包種類**：`ContentKindDef.bag`；`bagKinds()` 照註冊順序（`item` 第一），裝了 deck、hack 時有 `item`、`part`、`construct`、`skin`、`quickhack`，沒有 `blueprint`、`deck`；`bagEntry(id)` 照順序找；`bagProblems()` 在 readyFeatures 查兩個背包種類同 id（記在後面那一種），前面是同名的 `item` 不算 | DATA 1.2 | 「2282」 |
+| 2283 | **效果 `item` 給零件**：檢查、白話、上限 100、等級上限都照 `bagEntry`；一個背包種類都沒載入 →「物品的目錄還沒有載入」；查不到 →「引用了不存在的物品：<id>（背包放得下的種類 … 裡都沒有）」；`has_item` 的白話先找背包種類再找設計圖；任務轉換的 `EFFECT_ARGS`、`EFFECT_DEFAULTS` 沒有 `part` | DATA 14.6；AUDIT-quests AUD-Q1 | 「2283」 |
+| 2284 | **欄位表**：`part.json` 有 `fx`（物件、`widget: json`、寬鬆）與 `style_tag`（字串），`effects` 的說明寫「所有零件都讀」；`item.json` 有 `drone`（`kind` 五種、`grade` 1～4、`net`、`ram`、`required: [kind, grade]`、`additionalProperties: false`）；參數表 `effect/item`、`condition/has_item` 的 `ref` 是背包種類（has_item 加設計圖） | DATA 1.3 | 「2284」 |
+
+## M7-engine-A（登場 4 位、先抽版本再生人、`gen` 收性別職業財力年齡、條件 `content_on`、結尾的代號、事件檢定的標籤、倒影依深度；dev/work/M7-engine-A.md、dev/adr/0040）
+
+不變式號碼 2300～2311（跳過 2275～2299，留給同時進行的工單 D）。測試在 `engine/tests/features/M7-engine-A.test.ts`；另有兩條用現成假資料的推演：`engine/tests/features/M6-npc-life.test.ts`（2308）、`engine/tests/features/M6-deep-seas.test.ts`（2310）。跟著改的既有測試：`engine/tests/features/M2-event-run.test.ts`（cast 上限 4；沒給版本的那一條改給 `version: 'default'`）。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2300 | **登場 0～4 位**：`MAX_CAST` 4；4 位載入得了、5 位擋（「0～4 位」）；四位都問 `director.cast`，`$a`～`$d`（整個與結尾）都換得到；欄位表 `event.json` 的 `cast.maxItems` 4 | EVENTS 2.1；AUDIT-events E3 | M7-engine-A「2300」 |
+| 2301 | **沒給版本時照主角性別抽**：事件視窗沒拿到 `setup.version` 時用核心 `pickVersion`（男 → `masc`，女抽得到 `default` 與 `yuri`），只從開得了的版本抽；`female_partner` 關掉時不抽 `yuri`；給了照給的；骰值 `deriveRng(state.rng, 'event/version/<id>')`，同一個狀態同一版、不推進亂數 | DATA 第 1 節；AUDIT-events E7 | M7-engine-A「2301」 |
+| 2302 | **版本先定再生人**：`gen.gender` 寫成 `{ default?, masc?, yuri? }` 時，問 `director.cast` 的 payload 是那一版的陣列（沒寫那一版用 `default`）；一個或陣列也整理成陣列；沒寫性別的不帶；其餘的鍵原樣；真的 npcs 生出那個性別 | EVENTS 2.1；AUDIT-events E7、E12 | M7-engine-A「2302」 |
+| 2303 | **性別被篩選關掉**：一位登場角色那一版的性別全被關掉 → 那一版不抽；全部版本都開不了 → 走 `fallback`，沒有就開不成（「不會發生」）；導演不把它當候選（`eligibleEvents`、延後與通知用 `eventOpenable`）；給了 `setup.version` 的不改走，只拿掉 `gender`（放寬） | EVENTS 第 6 節 | M7-engine-A「2303」 |
+| 2304 | **`gen` 的格式**：`gender` 只收五種性別、版本鍵只收三個、陣列與物件不空；`occupation` 非空文字；`wealth_min` 0～5 的整數；`age` 18～75 的整數或 [最少, 最多]（最少不大於最多）；錯的載入擋；不認得的鍵放行 | EVENTS 2.1；H5 | M7-engine-A「2304」 |
+| 2305 | **`generateNpc` 的四個選項**：`genders` 只從那幾種抽（被篩選關掉的不生；全被關掉時照沒指定）；`occupation` 照給的；`wealthMin` 以上；`age` 固定或範圍、夾在 `npc_rule.age`；都沒給時抽法與以前一模一樣；事件的 `cast` 一路帶到生成 | NPC_SYSTEM 第 4 節；AUDIT-events E12 | M7-engine-A「2305」 |
+| 2306 | **條件 `content_on { tag }`**：標籤不在 `contentOff` 才成立；`not` 的替代選項反過來；格式擋沒有 `tag`、空白；說明句「要開著內容篩選的「<名字>」」（`contentTagName`）；參數表 `condition/content_on` | EVENTS 2.2、第 6 節；AUDIT-events E8、AUDIT-quests Q11 | M7-engine-A「2306」 |
+| 2307 | **結尾的代號**：核心 `fillPlaceholders`：整個是 `$鍵` 或結尾是 `_$鍵`（前面不含空白與 `$`）才換，物件的鍵只認結尾；效果、選項的 `need`、`feed`／`later` 都換；換不到的結尾代號整筆略過；句子裡的 `$a` 照舊換名字、「$500」不算 | DATA 第 4 節、14.7 節；AUDIT-quests Q5／AJ3 | M7-engine-A「2307」 |
+| 2308 | **日子的列 `_$self`**：`withSelf`／`usesSelf` 用核心的同一套；`requires` 的旗標與 `result.flag` 的 `_$self` 換成那個人的 id，兩個人各一份 | NPC_SYSTEM 9.2 節；DATA 14.7 節 | M7-engine-A「2308」；M6-npc-life「2308」 |
+| 2309 | **事件檢定的標籤**：`event`＋事件的 `tags`＋`category`（原字）＋`trigger:<觸發點>`（只有 `origin.by` 是 `director` 而且 `ext.trigger` 有值）；特質讀 `rumor` 的在 `category: rumor` 的事件吃得到 | EVENTS 2.3；AUDIT-skills AQ13 | M7-engine-A「2309」 |
+| 2310 | **倒影依深度**：`terrain.mirror_foe` 是字串（每個深度都是它）或 1～20 個敵人 id 的陣列（深度 1 用第 1 項、往後用最後一項）；鏡面那一場用這一趟現在的深度；有鏡潮時陣列裡查不到的 id 載入擋 | DATA 第 10 節；IMP-18 AP1 | M7-engine-A「2310」；M6-deep-seas「2310」 |
+| 2311 | **`PARTNER_TAG`**：核心的五種性別 → 篩選標籤；`npcs` 的 `GENDER_TAG` 就是它（同一個物件） | LEWD_SYSTEM 第 9 節 | M7-engine-A「2311」 |
+
+## M7-engine-followups-6（描述的中文名、表單帶句數的建議、任務寫不寫正文；dev/work/M7-engine-followups-6.md、dev/adr/0042）
+
+不變式號碼 2390～2393（2275～2389 留給同時進行的工單 D、A 與 M7-perk-stats）。引擎的測試在 `engine/tests/features/M7-engine-followups-6.test.ts`，介面的在 `ui/tests/followups/M7-engine-followups-6-ui.test.ts`；跟著補 `name` 的舊測試：`engine/tests/shell/M7-context-core.test.ts`、`engine/tests/features/M7-context-features.test.ts`。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2390 | **描述的中文名**：`DescribeDef.name` 必填，沒寫、空字串、不是字串時 `define` 丟錯（點名 kind 與 owner）；全部功能裝好時八種的名字：`pc` 主角與夥伴、`npc` 人物、`faction` 勢力、`district` 區、`block` 街區、`site` 要地、`facility_type` 設施、`net_region` 網內的區；`describers()` 每一筆帶 `name` | PROMPTS 3.2；ADR 0036、0042 | 「2390」 |
+| 2391 | **`x-cpp.listSuggest`**：meta-schema 收正整數（0、小數、字串不收）；`formModel` 照抄成 `FormField.listSuggest`（npc 的 `lines` 4、`knows` 8）；登記的描述欄位有 `list` 的，欄位表的 `listSuggest` 等於 `list.suggest`，沒有 `list` 的不寫 | DATA 1.4；engine/schemas/README.md | 「2391」 |
+| 2392 | **`PromptTaskInfo.prose`** 等於 `TaskDef.prompt.prose === true`（`narrate`、`polish` 是 true，`judge` 是 false）；提示詞組與預設資料都沒寫 `lore.form` 時，`taskLoreOf(…, { prose })` 的 `form` 和組裝一樣（寫正文的是 `full`、其他是 `brief`） | PROMPTS 9.3、第 13 節的 `lore.form` | 「2392」 |
+| 2393 | **介面讀這三樣**：配方表每一組欄位顯示描述的中文名（`RecipeDescView.name`）；描述欄位的「N／建議 K 句」讀 `FormField.listSuggest`（不給登錄表的欄位也算得出來；提醒照舊走 `descFieldNotes`）；任務頁的「全文／短版」預設照 `PromptTaskInfo.prose`（`polish` 是全文、`judge` 是短版） | dev/work/M7-context-ui.md CU1～CU3 | ui「2393」 |

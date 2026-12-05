@@ -1,5 +1,6 @@
 // L4 規則核心：被動效果的來源（dev/adr/0019 第二節；dev/work/M4-core-passive.md）。
-// 義體、藥、調校、怪癖、惡意韌體、沉溺的分段、戒斷、傷勢、契約、裝備，都是「這個人身上有某樣東西時，一直生效的一串加減」。
+// 義體、藥、調校、怪癖、惡意韌體、沉溺的分段、戒斷、傷勢、契約、裝備、暫時狀態、特質，都是「這個人身上有某樣東西時，一直生效的一串加減」。
+// 特質（perk，M7-perk-stats；dev/adr/0041 第一節）：perk 的 stats 與 effects 都從這裡進來；perk 的 checks（基本功與標籤都要對上）另由 features/perks 掛。
 // 功能只用 k.passives.register 登記「這個人現在身上屬於我的是哪幾筆」；核心在建 kernel 時替它接到屬性、衍生數值、檢定修正（這一檔），
 // 戰鬥的修正與單位的標籤（core/kernel.ts：戰鬥是 L5）。來源拿掉，每個數字就回到原值：登記表裡沒有人，這幾個 provider 什麼都不回。
 //
@@ -32,13 +33,13 @@ import type { Condition, ConditionRegistry } from './conditions'
 import type { CheckCtx, StatRegistry } from './stats'
 
 /** 被動效果的來源（封閉）。source 會原樣寫進 RollPart.source，畫面照它分組。 */
-export const PASSIVE_SOURCES = ['cyber', 'drug', 'tuning', 'quirk', 'malware', 'sink', 'withdrawal', 'wound', 'contract', 'gear', 'night', 'condition'] as const
+export const PASSIVE_SOURCES = ['cyber', 'drug', 'tuning', 'quirk', 'malware', 'sink', 'withdrawal', 'wound', 'contract', 'gear', 'night', 'condition', 'perk'] as const
 export type PassiveSource = (typeof PASSIVE_SOURCES)[number]
 export const isPassiveSource = (v: unknown): v is PassiveSource => (PASSIVE_SOURCES as readonly unknown[]).includes(v)
 
 /** 來源的名字（沒寫 label 時給玩家看的）。 */
 export const PASSIVE_SOURCE_NAMES: Record<PassiveSource, string> = {
-  cyber: '義體', drug: '藥物', tuning: '調校', quirk: '怪癖', malware: '惡意韌體', sink: '沉溺', withdrawal: '戒斷', wound: '傷勢', contract: '契約', gear: '裝備', night: '夜課', condition: '狀態',
+  cyber: '義體', drug: '藥物', tuning: '調校', quirk: '怪癖', malware: '惡意韌體', sink: '沉溺', withdrawal: '戒斷', wound: '傷勢', contract: '契約', gear: '裝備', night: '夜課', condition: '狀態', perk: '特質',
 }
 
 /**

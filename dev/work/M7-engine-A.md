@@ -53,7 +53,7 @@
 
 ## 4. 條件 `content_on { tag }`（AUD-E8、AUD-Q11）
 
-- 核心條件（`core/rules/conditions.ts`）：`{ kind: 'content_on', tag }`，那個篩選標籤**開著**（不在存檔規則的 `contentOff` 裡）才成立。標籤是任何字串（CONTENT_TAGS 的十二個、`tendency:<標籤>`、`ai:<自稱>` 都可以）。
+- 核心條件（`core/rules/conditions.ts`）：`{ kind: 'content_on', tag }`，那個篩選標籤**開著**（不在存檔規則的 `contentOff` 裡）才成立。標籤是任何字串（CONTENT_TAGS 的十二個，或內容自己的篩選標籤：傾向標籤的 id、流竄 AI 題材的標籤）。
 - 說明句：「要開著內容篩選的「<名字>」」（名字照 `contentTagName`）。
 - 用法：選項 `need: { kind: content_on, tag }`＋`show_locked: false`；「關掉時改成…」寫成另一個選項 `need: { kind: not, of: { kind: content_on, tag } }`。任務點、選項的 `requires` 一樣能用（任務的 Q11）。
 - 參數表 `engine/data/schemas/params/condition/content_on.json` 與索引一行。
@@ -62,7 +62,7 @@
 
 - 核心 L1 `core/util/placeholders.ts`（導演與日子的列共用）：
   - `fillPlaceholders(value, ids)`：字串**整個**是 `$鍵`，或**結尾**是 `_$鍵`（前面不含空白與 `$`）時換成 id：`ntr_kuga_accept_$a` → `ntr_kuga_accept_npc_mugi`；物件的**鍵**也照結尾的規則換（`later.flags: { ntr_kuga_guilt_$a: false }`）。對不上的原樣留著。
-  - `placeholderLeft(value)`：還有沒換掉的（整個或結尾）；`usesPlaceholder(value, 鍵)`：用到某個鍵。
+  - `usesPlaceholder(value, 鍵?)`：還有沒換掉的代號（整個或結尾；給了鍵只找那一個）；`placeholderIn`、`placeholderKey`：一個字串、一個物件的鍵怎麼換。
 - 導演：`substitute` 改用它；選項的 `need`（看不看得到、選不選得了）**也換**（登場角色、`$pc` 與觸發點的代號），所以「她自己的旗標」讀得到；`feed`／`later` 的 `fillSeam` 先照結尾規則換 id，句子裡夾著的才換名字；換不到的結尾代號和整個的一樣當「換不到」（效果整筆略過）。
 - 日子的列（`npcs/lifeRows.ts`）：`withSelf`、`usesSelf` 改用同一個函式（`$self` 與 `_$self`）；`result.flag` 也換。
 - 事件的 `requires`（表頭）**不換**：挑候選時還沒有登場角色（見 GA3）。
@@ -107,6 +107,37 @@
 
 ---
 
-## 完成筆記
+## 完成筆記（2026-12-05，cpp-architect）
 
-（做完填）
+七項都做了，沒有擴範圍；E4 照指示不做。
+
+- **核心**（只加）：`core/util/placeholders.ts`（`fillPlaceholders`、`placeholderIn`、`placeholderKey`、`isPlaceholder`、`usesPlaceholder`）；`core/rules/versions.ts` 的 `PARTNER_TAG`；`core/rules/conditions.ts` 的條件 `content_on`。
+- **director**：新檔 `cast.ts`（`MAX_CAST` 4、`VERSION_IDS`、`genderFor`、`allowedGenders`、`castOpen`、`openVersions`、`eventOpenable`、`castSpecFor`、`castProblems` 從 `body.ts` 搬來並加 `gen` 的四個鍵）；`run.ts`（`eventVersion` 照主角性別抽、`chooseEntry` 取代 `allowedEntry`：標籤＋版本開不開得了＋`fallback`；`resolveCast` 帶版本；選項的 `need` 先換代號；`checkTags` 帶 `category` 與 `trigger:<點>`）；`model.ts`、`flow.ts` 挑候選與放行改用 `eventOpenable`；`body.ts` 的 `substitute`、`seams.ts` 的 `fillSeam`／`hasToken`、`tokens.ts` 的 `leftToken` 改用核心的代號函式。`index.ts` 多匯出 `TRIGGER_TAG_PREFIX`、`checkTags`、`eventVersion` 與 `cast.ts` 的純函式。
+- **npcs**：`generate.ts` 的 `GenOpts` 加 `genders`、`occupation`、`wealthMin`、`age`（都沒給時每一次抽與以前相同）；`index.ts` 的 `castGen` 讀 `gen` 的四個鍵（`castLooks`）；`model.ts` 的 `GENDER_TAG` 就是 `PARTNER_TAG`；`lifeRows.ts` 的 `withSelf`／`usesSelf` 改用核心；`life.ts` 的 `result.flag` 也換 `_$self`。
+- **deep**：`model.ts` 的 `mirror_foe` 收字串或陣列、`mirrorFoeAt`、`mirrorFoes`；`terrain.ts` 照這一趟的深度挑；`index.ts` 的載入檢查查每一個 id；匯出 `deepMirrorFoeAt`。
+- **欄位表與參數表**：`event.json`（`cast.maxItems` 4、`gen` 與代號的說明）、`defeat_event.json`（說明）、`deep_rule.json`（`mirror_foe` 一個或陣列）、新參數表 `params/condition/content_on.json` 與索引一行。
+- **測試**：`engine/tests/features/M7-engine-A.test.ts`（26 條，2300～2311）；`M6-npc-life.test.ts`、`M6-deep-seas.test.ts` 各加一條推演（2308、2310）；`M2-event-run.test.ts` 改兩條（上限 4；版本那一條改給 `version: 'default'`，因為沒給版本時現在照主角性別抽）。
+- **文件**：EVENTS 2.1（`cast`、`where` 的結尾代號）、2.2（內容篩選一類）、2.3（`need` 的代號、檢定的標籤）、第 6 節（性別被關掉時的順序）；DATA 第 1 節、第 4 節（`circles`、`feed` 的 `$a`～`$d`、代號、樣本）、第 5 節（`$caller` → `$d`、依版本換性別）、`terrain.mirror_foe`、14.7 節（每個人一份的旗標）；DEFEAT_EVENTS（`$caller` 15 處 → `$d`、共用的約定加 `$d`）；QUESTS（`$a2` 11 處 → `$c`、`$b2` 4 處 → `$d`）；dev/invariants.md（2300～2311）；dev/adr/0040。
+- **跑過**：`npx tsc --noEmit` 0 個錯；`python3 tools/docs/check.py` 0 個問題；相關的 24 個檔（本檔、M2-event-run、M2-director、M6-director-seams、M6-data-seams、M6-director.whitebox、npcs 六個、deep 三個、defeat 四個、M7-event-effects、M7-data-params、schemas、layers）919 條全過；用到 `versions` 的 35 個檔 1204 條全過；載入整份引擎資料的 M0-data、M6／M7-data-rules、M7-data-packs、M6-quest-run 全過。M4-names、M7-data-params-2、whitebox「特質：重複」照指示沒跑。
+- **近似**：「先換性別」只在 `gen.gender` 寫了幾種時有（寫一種就是一種）；`known`、`npc` 的登場角色不看性別篩選（那是指定的人）。
+
+### 轉換器與介面要接的
+
+- **基本世界包的 `deep_rule`**：`terrain.mirror_foe` 寫 `["en_deep_reflection", "en_deep_reflection", "en_deep_reflection_v"]`（和 `grade_by_depth` 的 `[4, 4, 5]` 對齊；兩隻倒影都要在敵人資料裡）。引擎資料 `deep_rules.json` 沒改（還是字串）。
+- **事件轉換**：DEFEAT 有 `owed $d` 的那幾筆，`cast` 加 `{ "role": "d", "known": { "stage": "familiar" } }`；DEFEAT 那 5 件「`masc` 版換成女性」寫 `gen.gender: { default: …, masc: "female" }`，不另寫一份 `cast`；QUESTS 奪的線的第二位夥伴、第二位常客是 `$c`、`$d`；「每個人一份」的旗標寫結尾代號（`ntr_kuga_accept_$a`），讀它的選項寫在 `need`（表頭 `requires` 不換，見 GA3）。
+- **生成的人**：事件寫的「女性的」「酒保」「有錢的」「五十幾歲的」轉成 `gen.gender`、`occupation`、`wealth_min`（NPC_SYSTEM 第 4 節的 0～5）、`age`；未滿 18 載入擋。
+- **選項的內容篩選**：「（關掉 NTR 時）改成…」轉成兩個選項：原本的 `need: { kind: content_on, tag: ntr }, show_locked: false`，替代的 `need: { kind: not, of: { kind: content_on, tag: ntr } }, show_locked: false`。
+- **介面**：事件視窗的登場角色最多 4 位（`EventView.cast` 形狀不變）；`EventView.version` 現在一般事件也會是 `masc`／`yuri`。條件 `content_on` 的說明句由核心給（`k.conditions.explain`）。世界編輯器的 `gen` 仍是 JSON 欄（說明句已寫四個鍵）；`mirror_foe` 的欄位是「一個或陣列」（`oneOf`），表單要能編陣列。
+
+### 問題
+
+- **GA1（版本給了、性別被關掉）**：戰敗事件給了 `setup.version`，那一版某位登場角色寫的性別全被關掉時，現在是**放寬**（不帶 `gender`，照這一區的比例生一個沒被關掉的性別），不改走 `fallback`。另一個做法是讓 `defeat` 抽版本時也看 `openVersions`（關掉的那一版不抽）。前因：EVENTS 第 6 節「先換登場角色，換不了才走替代」；`defeat` 已經挑好版本才開事件視窗，事件視窗再換整件會把戰敗換掉。後果：玩家關掉男性對象、男主角走 `masc` 而那一版寫的是男性時，會生出女性或其他性別的對象，寫法照 `masc`。**建議**：維持放寬；`defeat` 在 M7 收尾時改成抽版本時傳 `available: openVersions(...)`（一行，`defeat/choose.ts`），兩邊都做到「先換版本」。
+- **GA2（觸發點的標籤名）**：觸發點帶成 `trigger:<點>`（不是原字），避開 `stage`、`home`、`rest` 這類通用字。前因：觸發點有 43 種，很多是通用字。後果：特質「容易動情」寫的是 `lure`，事件檢定不會給它（流竄 AI 的事件的範圍是 `rogue_ai`，觸發點裡也沒有 `lure`）；它要靠 M7-perk-stats 的 lure 功能發標籤。**建議**：維持前綴；「容易動情」由 M7-perk-stats 的能力 1（lure 功能自己發 `lure`）接，不在導演加範圍的標籤。
+- **GA3（表頭 `requires` 的代號）**：事件與任務點的表頭 `requires` 不換代號（挑候選時登場角色還沒生）；觸發點帶的代號（`$faction`）在挑候選時其實已經有了。前因：導演 `eligibleEvents` 不知道這次的 tokens；改它要動挑候選的流程。後果：「她已經答應過了才出現」只能寫在選項的 `need`（看不到就隱藏），不能讓整件不進候選。**建議**：先不改；轉換時這類條件放選項。真的需要時開一張小單：`eligibleEvents` 接 `o.tokens`，只換觸發點的代號（登場角色仍不換）。
+- **GA4（倒影照深度或照等級）**：`mirror_foe` 陣列照深度挑；海況「牆在震」的 `grade_plus` 讓這一場變 V 級時倒影不換。前因：IMP-18 AP1 寫「依深度」；`grade_by_depth` 也是照深度。後果：深度 1、2 遇到牆在震時，是 IV 級的倒影以 V 級的數值出現（`foes[].grade` 照這一場的等級）。**建議**：維持照深度；數值上本來就照這一場的等級，差別只在外觀與名字，不值得多一條規則。
+- **GA5（計數器名的結尾代號）**：結尾代號對任何字串都換，所以 `counter` 效果的 `key: x_$a` 也會換成 `x_npc_mugi`；但計數器要在 `counters.json` 宣告，這種名字宣告不了，效果會被擋。前因：Q5／AJ3 說「旗標名、計數器名」，計數器的宣告制是 M6-quest 定的。後果：現在只有旗標能「每個人一份」。**建議**：不補；QUESTS 需要每個人一份的數字時用旗標或親密度（`affinity $a`）近似，轉換時遇到再開單（計數器宣告接受結尾 `_$` 的樣式）。
+- **GA6（基本世界包的 `mirror_foe`）**：引擎資料沒有 `en_deep_reflection_v`，所以 `deep_rules.json` 維持字串。前因：V 級的倒影是內容（ENEMIES 的轉換）。後果：沒有世界包的局裡永遠是 IV 級那一隻。**建議**：由敵人轉換那一批在基本世界包的 `deep_rule` 寫陣列（上面「轉換器要接的」第一條），引擎資料不動。
+- **GA7（選項的 `flags` 不換代號）**：選項的 `flags`（交回給發起的人的 `activity.end` 的 `result.flags`）原樣，不換代號。前因：那是給發起的功能讀的記號，不是旗標。後果：發起的人收到的是 `x_$a` 字樣。**建議**：維持原樣；要「每個人一份」的旗標寫在 `outcomes` 的 `flag` 效果。
+
+## 總指揮審定 GA1～GA7（2026-12-05）
+- 全部照建議。GA1 的一行改動（戰敗抽版本時避開開不了的版本）排進下一張引擎收尾單。轉換器與介面要接的照列，事件轉換與介面單接。

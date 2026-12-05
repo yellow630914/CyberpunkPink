@@ -249,10 +249,10 @@
       "items": {
         "$ref": "#/$defs/cast"
       },
-      "maxItems": 2,
+      "maxItems": 4,
       "x-cpp": {
         "label": "登場角色",
-        "help": "0～2 位；$a、$b 是代號。"
+        "help": "0～4 位；$a～$d 是代號。版本先定（沒指定時照主角的性別抽），再照那一版生人。"
       }
     },
     "fallback": {
@@ -435,7 +435,7 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "發文的人",
-            "help": "角色 id（$a、$b 或固定 NPC 的 id，npc_life 裡可寫 $self），或 passerby（路人，引擎抽一個名字）。"
+            "help": "角色 id（$a～$d 或固定 NPC 的 id，npc_life 裡可寫 $self），或 passerby（路人，引擎抽一個名字）。"
           }
         },
         "as": {
@@ -458,7 +458,7 @@
           "maxLength": 300,
           "x-cpp": {
             "label": "底稿",
-            "help": "一句模板，300 字以內；可以用 $pc、$a、$b 與地名的代號。AI 開著時當底稿改寫，關著時直接用。",
+            "help": "一句模板，300 字以內；可以用 $pc、$a～$d 與地名的代號。AI 開著時當底稿改寫，關著時直接用。",
             "widget": "longtext"
           }
         },
@@ -607,7 +607,7 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "對象",
-            "help": "固定 NPC 的 id（事件裡也可寫 $a、$b，結算時換成 id）。life 與 state 寫在這個人身上。",
+            "help": "固定 NPC 的 id（事件裡也可寫 $a～$d，結算時換成 id）。life 與 state 寫在這個人身上。",
             "ref": "npc"
           }
         },
@@ -873,7 +873,7 @@
           "minItems": 1,
           "x-cpp": {
             "label": "分圈",
-            "help": "每一圈列出參與的人：$pc 是主角，$a、$b 是登場角色。",
+            "help": "每一圈列出參與的人：$pc 是主角，$a～$d 是登場角色。",
             "widget": "json",
             "requiredWhen": [
               {
@@ -1183,7 +1183,7 @@
           "pattern": "^[a-z][a-z0-9_]*$",
           "x-cpp": {
             "label": "代號",
-            "help": "小寫英文開頭，不能是 pc；例：a、b（事件裡寫 $a、$b）。"
+            "help": "小寫英文開頭，不能是 pc；例：a～d（事件裡寫 $a～$d；旗標名結尾寫 _$a 是「這個人的一份」）。"
           }
         },
         "npc": {
@@ -1217,7 +1217,7 @@
           "type": "object",
           "x-cpp": {
             "label": "依當下的區新生成的人",
-            "help": "例：{ faction, kind, occupation, wealth_min }；格式由 npcs 功能解讀。",
+            "help": "例：{ kind, faction, gender, occupation, wealth_min, age }。gender：一個性別、性別的陣列，或照版本寫的 { default?, masc?, yuri? }（被內容篩選關掉的性別拿掉；全被關掉時那一版開不了）；occupation：職業文字；wealth_min：財富至少 0～5；age：18～75 或 [最少, 最多]。其餘的鍵由 npcs 功能解讀。",
             "widget": "json",
             "onlyWhen": {
               "npc": "absent",

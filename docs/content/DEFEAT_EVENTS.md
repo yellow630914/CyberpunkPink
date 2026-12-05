@@ -11,6 +11,7 @@
 **共用的約定**（框架沒寫、這裡補的，標 ※）：
 
 - **登場角色**：`$a`、`$b` 從贏的那一方最後還站著的人形敵人裡挑（機娘、人偶算人形）。非人形的機器（無人機、砲塔、警犬、獵犬）贏了，由它所屬的勢力派人來收，事件照樣走，登場角色改成「來收人的人」，各筆寫明是誰。※審訊、處置這類由機關派來的人（審訊官、法務、醫師）可以不是戰場上的人，所以 `yuri` 版可以由機關派來的女性擔任 `$a`。
+- **來救你的人 `$d`**（AUDIT-events AH11，M7-engine-A）：「叫人來贖、劫囚、說情、發信號、等人來換」這類選項的 `owed $d` 指來救你的人：`cast` 多一位 `{ role: d, known: { stage: familiar } }`（主角認識、熟人以上，[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 的分段 `familiar`）；登場角色最多 4 位，`$a`～`$c` 留給贏的那一方。
 - **金額**：寫成一個固定的整數，不照戰鬥等級變（總指揮 2026-12-05 審定，AUDIT-events E4：不補引擎；原本寫 II／III／IV 三個數的，一律取中間那一級 III 的數）。※
 - **在委託副本裡**：`fails_commission` 為真時，事件照樣演完，之後照 [COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 8.4 節回退到進副本之前；帶得走的只有紀錄、性經歷記錄與記憶，其餘效果作廢。在副本外（街頭的追兵、要地、自己竄網）戰敗時，效果全部生效。
 - **這裡用到的四個效果**收在 [EVENTS](../systems/EVENTS.md) 2.4 節。下面的寫法照舊，匯入時換成正式的效果名（`tuning`、`hostility_floor`、`record_leak`、`condition habit`）：
@@ -55,7 +56,7 @@
 - 「收下禮物，走人。」`malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move 櫻町大街`。
 - 「簽刑事契約抵罪。」`contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：`order` 是指令事件，簽約的效果是 `contract_sign`）、`flag bound_hizakura`、`hostility hizakura −10`。
 - 「付罰金。」`need: money { wallet: cred, min: 1,300 }`、`show_locked: true`；`cred −1,300`、`hostility hizakura +2`（原本「帳戶不夠時這一項變成簽契約」刪掉，簽約是上一個選項，AUDIT-events E24）。
-- 「劫囚。」需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $caller small`、`hostility hizakura +5`、`move` 回到副本或街上；失敗：`owed $caller medium`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。
+- 「劫囚。」需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility hizakura +5`、`move` 回到副本或街上；失敗：`owed $d medium`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。
 
 ##### masc
 
@@ -101,7 +102,7 @@
 - 「收下禮物。」`malware 竊聽花`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move 冠冕區`。
 - 「簽測試員的契約。」`contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
 - 「付罰金。」`cred −1,300`、`hostility kunlun +2`。
-- 「劫囚。」需要名冊上有人或人情。介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $caller small`、`hostility kunlun +5`；失敗：`owed $caller medium`、`hostility kunlun +8`、`trace +20`（在副本裡）。
+- 「劫囚。」需要名冊上有人或人情。介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility kunlun +5`；失敗：`owed $d medium`、`hostility kunlun +8`、`trace +20`（在副本裡）。
 
 ##### masc
 
@@ -146,7 +147,7 @@
 - 「收下織女的『保固晶片』。」`malware 竊聽花`、`time 10`、`move 櫻町電器街`。
 - 「付損害賠償。」`cred −1,000`、`hostility orihime +2`。
 - 「被轉交給崑崙。」付不出錢、也不收晶片時：`chain df_arrest_kunlun`（從崑崙的第一段開始）。
-- 「劫囚。」需要名冊上有人或人情。機械 DC 13（外面的人關掉輸送帶的電源）｜成功：`owed $caller small`、`hostility orihime +3`；失敗：`owed $caller medium`，人出來了，身上的展示服脫不掉，`condition 記號`（條碼環：被織女的掃描器認出，一天）。
+- 「劫囚。」需要名冊上有人或人情。機械 DC 13（外面的人關掉輸送帶的電源）｜成功：`owed $d small`、`hostility orihime +3`；失敗：`owed $d medium`，人出來了，身上的展示服脫不掉，`condition 記號`（條碼環：被織女的掃描器認出，一天）。
 
 ##### masc
 
@@ -185,7 +186,7 @@
 - 「跟督察談，把案子改小。」交涉 DC 13｜大成功：改成口頭警告，`hostility police −5`，不進第二段；成功：罰金減半，付了就走；失敗：照原價，付不出就進第二段；大失敗：他加一條妨礙公務，`hostility police +3`。
 - 「讓督察換一種方式收。」誘惑 DC 13｜成功：他把證物袋推回給你，說今晚的筆錄可以寫得很短；失敗：他收了你的好意，但罰單照開一半。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
-- 「打電話叫人來保。」需要名冊上有人或人情：`owed $caller small`、`cred −500`、`time 4`。
+- 「打電話叫人來保。」需要名冊上有人或人情：`owed $d small`、`cred −500`、`time 4`。
 
 **第二段：拘留夜**。付不出錢的人留兩天。半夜，值夜班的巡警打開你那一間的鐵門，說他可以替你把拘留的時數改短，條件你自己猜。
 
@@ -800,7 +801,7 @@
 - 「簽字。」`contract_sign { holder: eden, type: work, days: 84 }`、`flag bound_eden`（管理級，持約人：伊甸園的契約部門，十二週）、`hostility eden −10`。
 - 「拖延時間，等隊友來。」定力 DC 16｜成功：`flag rescue_window`，第二段多「被贖」；失敗：他說等的時間不能白等，先讓你試用一下橋權的感覺。
   - `adult_scene`：when fail、gate fixed、nature forced、role bound、goal obey、circles [[$pc, $a]]
-- 「打電話叫人來贖。」需要名冊上有人或人情：`cred −3,200`、`owed $caller medium`；結束。
+- 「打電話叫人來贖。」需要名冊上有人或人情：`cred −3,200`、`owed $d medium`；結束。
 - 「找條款的漏洞。」調查 DC 19（有 `eden_loophole` 時自動成功）｜成功：期限縮成四週、橋權降成限制級，`contract_dom` 的指令不出現；失敗：他說律師費也算進去，期限加兩週。
 
 **第二段：試用**。不簽也不付的人，伊甸園會先「示範」管理級的橋權是什麼：回收員拿出一台平板，在上面按了一下，你的手自己伸向你的領口。
@@ -809,7 +810,7 @@
   - `adult_scene`：when fail、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
 - 「示範完就簽，被橋權控制著自慰，自慰完簽字。」無檢定：同第一段的簽字，另 `satisfaction eden +5`。
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
-- 「被贖。」需要 `rescue_window`：`owed $caller medium`、`cred −2,000`、`hostility eden +3`。
+- 「被贖。」需要 `rescue_window`：`owed $d medium`、`cred −2,000`、`hostility eden +3`。
 
 ##### masc
 
@@ -855,7 +856,7 @@
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a, $b]]
 - 「不從。」定力 DC 16｜成功：她放棄教你，帳加兩成，付錢或叫人贖；失敗：課照上。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
-- 「叫人來贖。」需要名冊上有人或人情：`owed $caller small`、`cred −1,300`。
+- 「叫人來贖。」需要名冊上有人或人情：`owed $d small`、`cred −1,300`。
 
 ##### masc
 
@@ -982,7 +983,7 @@
 **第一段：夜班**。夜班是刷油槽，又冷又長；管事每晚巡一次，巡到你的時候都停得比較久。
 
 - 「去刷油槽。」運動 DC 13｜成功：`time 120`、`cred +260`；失敗：`time 144`、`hp −3`（滑倒）。
-- 「找機會發信號給岸上。」介面 DC 19（平台的訊號是黑泉自己的白網）或機械 DC 16（改一台對講機）｜成功：`owed $caller small`，第二段多「被接走」；失敗：管事收走你的對講機，說今晚到他的辦公室來。
+- 「找機會發信號給岸上。」介面 DC 19（平台的訊號是黑泉自己的白網）或機械 DC 16（改一台對講機）｜成功：`owed $d small`，第二段多「被接走」；失敗：管事收走你的對講機，說今晚到他的辦公室來。
 - 「注意管事的後頸。」調查 DC 16｜成功：`flag bs_hidden_bridge`（你看出他裝了橋，黑泉不准）；失敗：沒看出什麼。
 
 **第二段：辦公室**。管事關上辦公室的門，把百葉窗拉下來，說平台上的人都沒有橋，只有你有；他想知道那是什麼感覺，而他自己的橋，平台上沒有人能給他。
@@ -1035,7 +1036,7 @@
 
 **第二段：交換或勞役**。審問完的戰俘有兩條路：有人來付錢交換，或在基地裡做雜役抵罪。
 
-- 「等人來換。」需要名冊上有人或人情：`cred −2,000`、`owed $caller medium`、`time 24`。
+- 「等人來換。」需要名冊上有人或人情：`cred −2,000`、`owed $d medium`、`time 24`。
 - 「做雜役，晚上到營房用身體服務，被軍士長與步兵做愛。」無檢定：`time 120`；雜役包括晚上到營房「服務」。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「在雜役時偷看基地的配置。」調查 DC 16｜成功：`flag sb_base_layout`（之後星旗前進基地的委託，踩點直接開一條路）；失敗：被軍士長逮到，`time +24`。
@@ -1082,7 +1083,7 @@
 
 **第二段：抵罪**。孤星連不收錢，收人情或勞役：找一個她們認得的人來說情，或在營房做三天的雜役。
 
-- 「找人說情。」需要名冊上有人或人情：`owed $caller small`、`time 6`。
+- 「找人說情。」需要名冊上有人或人情：`owed $d small`、`time 6`。
 - 「做三天雜役。」無檢定：`time 72`、`favor lonestar +3`。
 - 「留下來喝，喝到天亮，用身體和排長做愛抵罪。」需要第一段的「留下來喝」。誘惑 DC 13｜成功：今晚喝到天亮，抵罪就算了，`affinity $a +5`；失敗：她說你酒量太差，但人留下了。
   - `adult_scene`：when always、gate ai、nature mutual、role none、goal none、circles [[$pc, $a]]
@@ -1380,7 +1381,7 @@
 
 - **第一段：開價**。紅紙上寫著 3,000，紅棍說這是規矩，也是看在你沒有先開槍的份上。
   - 「照價付。」need：現金或帳戶 3,000。效果：`cash −3000`、`time +4`、`favor rouge +1`（講規矩的人她們記得）。
-  - 「打電話叫人來贖。」need：名冊上有人，或有人欠你人情。效果：`cash −1500`、`owed $caller 中`、`time +6`。
+  - 「打電話叫人來贖。」need：名冊上有人，或有人欠你人情。效果：`cash −1500`、`owed $d 中`、`time +6`。
   - 「跟她講價。」交涉 DC 16。大成功：`cash −1500`、`favor rouge +2`、`memory $a 講價講得漂亮`。成功：`cash −2200`。失敗：進第二段。大失敗：進第二段，紅棍把紅紙換成 3,600。
   - 「說你付不起。」效果：進第二段。
 - **第二段：抵帳**。紅棍把刀放回桌上，說錢不夠的部分可以用陪人上床抵，賭檔有一位熟客願意替你墊錢，條件是今晚你陪他上床。茶樓的姐姐提著煙管進來，解開你一隻手腕上的紅繩，等你回答。
@@ -1426,7 +1427,7 @@
 
 - **第一段：誰付錢**。車隊長開的價是 2,400，說荒地不收帳戶，要現金晶片，或是一個她信得過的人的一句話。
   - 「照價付。」need：現金晶片 2,400。效果：`cash −2400`、`move 鏽帶`、`time +6`。
-  - 「打電話叫人來贖。」need：名冊上有人，或有人欠你人情。效果：`cash −1200`、`owed $caller 中`、`time +10`、`move 鏽帶`。
+  - 「打電話叫人來贖。」need：名冊上有人，或有人欠你人情。效果：`cash −1200`、`owed $d 中`、`time +10`、`move 鏽帶`。
   - 「替她們修車抵一部分。」機械 DC 16。大成功：價錢降到 800，`favor rose +2`，車隊長說下次可以搭她們的車。成功：價錢降到 1,400，`favor rose +1`。失敗：修了一整天，價錢沒降，`time +8`，進第二段。大失敗：把技工的車修壞了，`hostility rose +2`，進第二段。
   - 「說你不付。」效果：`chain df_stranded_rose_dustroad`。
 - **第二段：篝火**。入夜後驛站點起篝火，車族的人圍著火喝酒，驛站的老闆走過來，說差的那一筆他可以先墊，只要你今晚睡他的駕駛座。

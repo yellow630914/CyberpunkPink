@@ -51,6 +51,8 @@ export interface DescText {
 export interface DescribeDef {
   /** 內容種類（npc、faction、district……），或 pc */
   kind: string
+  /** 中文名（AI 工坊的配方表、世界編輯器顯示；例：人物、區）。必填（M7-engine-followups-6，CU1） */
+  name: string
   owner: string
   role: DescRole
   /** 同一個 role 裡的順序（小的在前） */
@@ -71,13 +73,14 @@ export class DescribeRegistry {
 
   constructor(private probe: Probe) {}
 
-  /** 登記一種描述。kind 不合格、重複、role 不對、欄位 id 不合格或重複、suggest > max、read 不是函式都丟錯（點名 kind 與 owner）。 */
+  /** 登記一種描述。kind 不合格、重複、沒有中文名（name）、role 不對、欄位 id 不合格或重複、suggest > max、read 不是函式都丟錯（點名 kind 與 owner）。 */
   define(def: DescribeDef): void {
     const who = `描述 ${String(def.kind)}（${String(def.owner)}）`
     if (typeof def.kind !== 'string' || !DESC_KIND_PATTERN.test(def.kind)) throw new Error(`${who}：kind 要是小寫英文開頭、小寫英數與底線（2～40 字）`)
     const old = this.defs.get(def.kind)
     if (old) throw new Error(`${who}：重複登記（已經由 ${old.owner} 登記）`)
     if (typeof def.owner !== 'string' || def.owner.trim() === '') throw new Error(`${who}：要有 owner`)
+    if (typeof def.name !== 'string' || def.name.trim() === '') throw new Error(`${who}：要有 name（中文名，例：人物、區）`)
     if (!(DESC_ROLES as readonly string[]).includes(def.role)) throw new Error(`${who}：role 只能是 ${DESC_ROLES.join('、')}`)
     if (typeof def.rank !== 'number' || !Number.isFinite(def.rank)) throw new Error(`${who}：rank 要是數字`)
     if (!Array.isArray(def.fields)) throw new Error(`${who}：fields 要是欄位的陣列`)

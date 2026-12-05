@@ -19,7 +19,7 @@ import { BattleBlocked, performAction } from './act'
 import { aiStep } from './ai'
 import type { BattleActionDef, BattleActionGroup, BattleKernel, BattlePick, BattleTargetKind, BattleTargetOption } from './registry'
 import { actionCost, actionIcon, actionTarget, flashBlock, hullBlock } from './registry'
-import { ABSENT, SINK_RESIST, modeOf, sinkRise } from './rules'
+import { ABSENT, modeOf, sinkRise, sinkStepOf } from './rules'
 import { BattleRun } from './run'
 import type { BattleSetup } from './setup'
 import { setupBattle } from './setup'
@@ -199,7 +199,7 @@ function writeBack(k: BattleKernel, state: GameState, b: BattleState): { changes
     // 餘韻跟著人走；餘韻疊滿再過載而倒下的：醒來時餘韻清空，沉溺 +2（CORE_RULES 4.2 節）。
     // battle.field.safe 的場地（迷宮館的熔斷保護，CYBERSPACE 8.2 節；dev/adr/0018）不加這 +2（戰鬥中自己累積的沉溺照算）
     track('afterglow', u.out === 'burnout' ? 0 : u.layers)
-    const sink = u.sink + (u.out === 'burnout' && b.field.safe !== true ? sinkRise(2, u.tags.includes(SINK_RESIST)) : 0)
+    const sink = u.sink + (u.out === 'burnout' && b.field.safe !== true ? sinkRise(2, sinkStepOf(k.stats, state, u.actor, u.tags)) : 0)
     if (sink) track('sink', a.sink + sink)
   }
   for (const u of Object.values(b.units)) if (u.side === 'foe' && u.out === 'subdued') lines.push(`制伏：${u.name}`)

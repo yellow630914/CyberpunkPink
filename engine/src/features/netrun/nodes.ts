@@ -276,7 +276,7 @@ export function gateDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt,
   if (how === 'crack') {
     const pick = pickAdmin(k, state)
     if (!pick) throw new ActionBlocked('隊上沒有人有主控，破解不了閘門：要有主控、憑證或後門鑰匙。')
-    const roll = rollPicked(k, state, pick, dc, `netrun/${w.run.id}/crack/${sheetId}`, ['netrun', 'admin', 'crack'])
+    const roll = rollPicked(k, state, pick, dc, `netrun/${w.run.id}/crack/${sheetId}`, ['netrun', 'admin', 'crack', 'unlock'])
     ok = passed(roll)
     out.beats.push(checkBeat(k, state, pick, roll, '破解閘門'))
     base.push(rngStep, ...traceChanges(k, state, w.run, rules.admin_trace + (ok ? 0 : rules.fail_trace)))

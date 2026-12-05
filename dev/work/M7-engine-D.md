@@ -5,7 +5,7 @@
 - 來由：`dev/work/DOC-items-rewrite.md` 末尾 AG1、AG2（總指揮審定）；`dev/work/IMP-16-items-syntax.md` AI1、AI5；`dev/work/IMP-17-converters.md` AL4；`dev/work/AUDIT-quests.md` AUD-Q1（AJ1）。
 - 收束（dev/project.md）：只做這四項，不擴玩法；寫不出來的用**近似**（見各節「近似」）。
 - 規格出處：ITEMS 2.13 節（數值鍵與句型）、3.2 節（無人機設計圖）；COMBAT_SYSTEM 9.1 節（放出：從快取格放一台）；EQUIPMENT 4.1 節（快取格）；CORE_RULES 7.4 節（半顆骰 ＝ +2）；DATA 1.2、7.2、7.9、14.6 節；dev/adr/0019 第二節（被動效果）；新的 dev/adr/0039。
-- 可以改的路徑：`engine/src/core/**`（只加）、`engine/src/features/{combat,gear,summons,deck,hack,quest}/**`（各改最小）、`engine/data/schemas/{part,item}.json`、`engine/tests/**`、`docs/gear/ITEMS.md`、`docs/systems/DATA.md`、`dev/**`、`docs/log/DECISIONS.md`。
+- 可以改的路徑：`engine/src/core/**`（只加）、`engine/src/features/{combat,gear,summons,deck,hack,quest}/**`（各改最小）、`engine/data/schemas/{part,item}.json` 與參數表 `params/effect/item.json`、`params/condition/has_item.json`、`engine/tests/**`、`docs/gear/ITEMS.md`、`docs/gear/EQUIPMENT.md`（4.1 節一句）、`docs/systems/DATA.md`、`dev/**`、`docs/log/DECISIONS.md`。
 - 不可以做的事：改 `ui/`、`tools/import/`；新的效果名（給零件仍是 `item`）；寫舊存檔的遷移；commit、stash、開 PR。
 - 驗收測試：`engine/tests/features/M7-engine-D.test.ts`（不變式 2275～2284）。
 - 只跑：這個測試檔、`tests/whitebox/combat-m1b.whitebox.test.ts`、`tests/features/M1b-ordnance.test.ts`、gear／summons／deck／hack／quest 相關的測試檔、`tests/data/schemas.test.ts`、`tests/core/layers.test.ts`、`npx tsc --noEmit`；`python3 tools/docs/check.py` 0 個問題。
@@ -42,10 +42,10 @@
 | 鍵 | 讀法 | 近似 |
 |---|---|---|
 | `damage_dice` | 整數部分加到傷害骰（近距與遠距的骰都加）；小數部分 ×4 四捨五入加到固定傷害 | 半顆骰 ＝ 傷害 +2（CORE_RULES 7.4 節）；骰數加完最少 1 顆 |
-| `accuracy` | 和 `hit` 一起加到命中 | ITEMS 2.13 的「命中」寫的是 `accuracy`，DATA 7.2 寫 `hit`，兩個都讀（問題 GD3） |
+| `accuracy` | 和 `hit` 一起加到命中 | ITEMS 2.13 的「命中」寫的是 `accuracy`，DATA 7.2 寫 `hit`，兩個都讀（問題 GD5） |
 | `cover_mult` | 加到武器的遮蔽倍率 | 加完最少 0 |
 
-`suppress_dc`、`recoil` 不在這張工單（問題 GD2）。
+`suppress_dc`、`recoil` 不在這張工單（問題 GD2、GD3）。
 
 ## 2. 零件的 `effects`：所有零件都讀
 
@@ -102,3 +102,38 @@
 | 2282 | **背包種類**：`bagKinds` 有 `item`、`part`、`construct`、`skin`、`quickhack`（裝了 deck、hack 時），沒有 `blueprint`；`bagEntry` 照登記順序找；兩個背包種類同 id 在 `ready` 擋 | DATA 1.2 |
 | 2283 | **`item` 效果給零件**：`["item", { id: <零件 id> }]` 收、背包多一疊、白話用零件的名字、等級超過拿掉、上限 100；查不到的 id 擋；`has_item` 的白話用零件的名字；任務轉換的參數表沒有 `part` | DATA 14.6；AUDIT-quests AUD-Q1 |
 | 2284 | **欄位表**：`part.json` 有 `fx`（物件）、`style_tag`（字串）；`item.json` 有 `drone`（`kind` 五種、`grade` 1～4、`net`、`ram`、`additionalProperties: false`）；範例合格 | DATA 1.3 |
+
+## 7. 完成筆記（cpp-architect，2026-12-05）
+
+- 狀態：**完成**。驗收 `engine/tests/features/M7-engine-D.test.ts` 25 條全過；相關的 25 個測試檔 979 條全過（combat 白箱、M1b-ordnance、gear 五檔、summons 三檔、deck 四檔、hack 兩檔、quest 兩檔、craft、cyberware、M4-followups 兩檔、layers、schemas、M0-character）。`python3 tools/docs/check.py` 0 個問題。`npx tsc --noEmit`：我動的檔 0 錯；目前樹上有一個別人進行中的錯（`features/scene/index.ts` 的 `watchedNow`，不是這張）。
+- `check-pack --fill-legacy`：`slice-b`（物品）0 錯（零件的 `fx` 全部過格式與 `on_hit` 檢查，背包種類沒有同 id）；`slice-a`、`slice-ab-lore`、`net-batch` 的錯都是原本的（委託類型、深海），沒有新的。
+- 跟著改的既有測試：`tests/features/M4-gear-m4.test.ts` 一條（「攜帶的武器不是穿戴物：effects 不算」→ 照 AG2 改成算）。
+- 跑相關測試時看到、**不是這張**的紅：`tests/core/M4-core-passive.test.ts`（被動來源變 13 種，別張加的）、`tests/core/M4-names.test.ts`（已知）、`tests/whitebox/core-battle-m1b.whitebox.test.ts` 的 revive（別人正在改 `core/battle/run.ts`）、`tests/whitebox/features.whitebox.test.ts` 的建角特質（`over`）、`tests/features/M3-lace.test.ts` 的構裝 `ram 要是 1～6`、`tests/data/M7-data-params*`（`content_on` 沒參數表、`requiredWhen`，A 與已知）。
+- 設計與工單不同的地方：
+  - 鍵表放在 `core/content/fx.ts`（L2）而不是 `core/rules`：零件的格式在載入時（L2 的 `partProblems`）就要查。`partFxContentProblems`（ready 查 `on_hit`）在 `core/rules/product.ts`，由 **combat 的 ready** 呼叫（沒裝 combat 時效果登錄表是空的，查了會全錯；沒裝也不會生效）。
+  - 背包種類同 id：前面是**同名的 `item`** 不擋（舊的 deck 測試給構裝、SKIN 配同名物品；正式資料沒有同 id）。
+  - 參數表 `effect/item` 的 `ref` 改成五個背包種類、`condition/has_item` 加設計圖（編輯器的選單選得到零件）。
+- 動的程式：核心 `content/fx.ts`（新）、`content/index.ts`、`content/product.ts`（`PartEntry.fx`、`style_tag`，`bag`）、`content/kinds.ts`（`DRONE_KINDS`、`ItemDrone`、`item.drone`、`bag`）、`content/registry.ts`（`bag`、`bagKinds`、`bagEntry`、`bagProblems`）、`rules/product.ts`（`ProductInfo.fx`、`partFxContentProblems`）、`rules/coreEffects.ts`（效果 `item`）、`rules/conditions.ts`（`has_item` 的白話）、`kernel.ts`（ready 查 `bagProblems`）；功能 `combat/fx.ts`、`combat/items.ts`、`gear/numbers.ts`、`gear/passive.ts`、`gear/quick.ts`、`gear/battle.ts`、`gear/index.ts`（註解）、`summons/quick.ts`（新）、`summons/drones.ts`、`summons/index.ts`、`deck/kinds.ts`、`hack/kinds.ts`、`quest/convert.ts`。
+- 設計書：ITEMS 2.13（數值鍵的讀法、「引擎怎麼讀」一段）、3.2（無人機的 `drone` 欄與快取格）；EQUIPMENT 4.1（快取格放無人機）；DATA 1.2（背包種類）、7.2（`effects`、`fx`、`style_tag` 三列、數值鍵與樣本）、7.9（`drone`）、14.6（零件寫 `item`、沒有 `part`）。ADR 0039；不變式 2275～2284；DECISIONS 一筆。
+
+## 8. 轉換器與介面要接的
+
+| 給誰 | 要做的 |
+|---|---|
+| cpp-data（轉換器） | `out/drone_def.json` 的每一筆把 `kind`、`grade` 寫回同 id 物品（`drn_…`）的 `drone`；之後不用旁路檔。`_raw` 的生命、護甲不寫（引擎照等級算） |
+| cpp-data（任務轉換） | 報酬是獨特零件、外皮、晶片、槍靈的寫 `["item", "<零件 id>"]`（`qty` 少寫為 1）；**不要寫 `part`**（參數表已經拿掉，寫了在 ready 被擋） |
+| cpp-data | 零件的 `fx`、`effects`、`style_tag` 照現在的寫法就好（`slice-b` 0 錯）；GD2、GD3 定了之後再改 `suppress_dc`、`recoil` |
+| cpp-ui | 快取格的選單：有 `drone` 的物品現在放得進（照 `quickBlock`，不用自己判斷）；背包、報酬、條件裡的名字用 `content.bagEntry(id)`（零件、構裝、SKIN、快駭都查得到），不要只查 `item` |
+| cpp-ui | 武器的說明可以讀 `weaponOf(...).ext.fx`（卡彈、炸膛、無聲、傷害類型、命中後）列出來；戰鬥中無人機照舊讀 `ext.summons.drones`（現在玩家也有） |
+
+## 9. 問題（GD1 起）
+
+| 編號 | 前因 → 後果 | 建議 |
+|---|---|---|
+| GD1 | ITEMS 3.2 無人機表有「帶在哪裡」（主武器／副武器），COMBAT 9.1 的行動表寫「放出：從快取格放一台」。引擎照 9.1 放快取格；表上那一欄現在沒人讀，玩家看設計書會以為無人機佔攜帶格。 | 文件代理刪掉 3.2 表的「帶在哪裡」欄（轉換器那一欄本來就只進 `_raw`）；快取格的格數本來就有限，等於「帶一台就少一個道具」，平衡上已經有代價 |
+| GD2 | `suppress_dc`（27 個零件，「壓制 DC +N」）COMBAT 第 5 節寫「加在這把槍造成的每一次壓制檢定上」，引擎沒人讀（連射、掃射的壓制 DC 是固定公式）。 | 開一張小的引擎單：`WEAPON_FX_KEYS` 加一列 `suppress_dc`（相加），gear 把 `stats.suppress_dc` 放進 `ext.fx`，combat 的壓制檢定加上它——正好照本張的加鍵方式走一次 |
+| GD3 | `recoil`（7 個致動器，「後座力 +1（連射的命中）」）沒人讀。引擎沒有「連射」的攻擊標籤可以掛修正（被動的 `mod` 只認這一擊帶的標籤），寫成無條件的命中 +N 又違反 ITEMS 2.13「條件不能放寬成無條件」。 | 和 GD2 同一張小單：combat 讓花 2 格以上彈匣的一擊（連射、掃射）帶標籤 `burst`；轉換器把 `recoil` 改寫成 `effects: [{ "mod": "hit", "amount": N, "tags": ["burst"] }]`（義體的零件 effects 已經會讀） |
+| GD4 | 零件的 `fx` 只有武器讀。現在寫了 `fx` 的 31 個零件裡，5 個是電源（`part_overclock_battery_*`、`part_firework_*` 的炸膛），電源也裝在義體上；裝在義體上時炸膛不會發生。 | 接受（ITEMS 2.13 已寫「只有武器讀」）；義體武器（臂刃之類）之後要讀時，cyberware 組戰鬥武器那一處照 gear 一樣讀 `productOf(...).fx` 一行就接上 |
+| GD5 | 命中的鍵有兩個：ITEMS 2.13 寫 `accuracy`（轉換器照寫，14 個零件、11 個代價），DATA 7.2 的樣本與舊資料寫 `hit`。現在兩個都讀、相加。 | 維持兩個都讀（不改 719 筆資料）；ITEMS 2.13 已註明。新的資料照 2.13 寫 `accuracy` |
+| GD6 | 內嵌的未登錄零件（`InlinePart`）不帶 `fx`、`style_tag`：拆下來的零件、AI 給的未登錄零件沒有卡彈、風格這些。 | 接受（未登錄零件是 AI 與拍賣生的，現在不寫這兩欄）；之後要讓未登錄零件有機制，在 `INLINE_KEYS` 加這兩個鍵並讓 `partOf` 帶過去即可 |
+

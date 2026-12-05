@@ -13,7 +13,7 @@
 // ctx.state 是「這一批前面幾筆都套上去之後」的狀態，所以拆成幾筆給，結果和合成一筆一樣。
 
 import type { Change, ClampNote, Effect, EffectBudget, EffectDef, EffectStepCtx, Kernel } from '../../core'
-import { SINK_RESIST, isSafeInt, sinkRise } from '../../core'
+import { isSafeInt, sinkRise, sinkStepOf } from '../../core'
 import { OWNER } from './stats'
 
 type TrackEffect = Effect & { amount: number }
@@ -71,7 +71,8 @@ const SPECS: TrackSpec[] = [
     // 下限是 0（沒有人加）時就是不低於 0，和以前一樣、不提醒；只降到一半被下限擋住的照實際能動的量算，另外提醒一句「只浮到 N」（M4-followups-2 第 1 項）
     bound: (amount, ctx, k) => {
       // 往上加的那一邊：帶著 sink_resist 的人（調校）每次少 1 點、最少 1（M4-core-gaps 第 13 項；戰鬥裡的同一條在 run.gainSink）
-      if (amount >= 0) return { to: sinkRise(amount, amount > 0 && k.passives.unitTags(ctx.state, ctx.actor).includes(SINK_RESIST)) }
+      // 特質的衍生數值 sink_gain（沉溺每次上升 ±1，最少 1；M7-perk-stats）和 sink_resist 相加（核心的 sinkStepOf）
+      if (amount >= 0) return { to: amount > 0 ? sinkRise(amount, sinkStepOf(k.stats, ctx.state, ctx.actor, k.passives.unitTags(ctx.state, ctx.actor))) : amount }
       const now = current(ctx, 'sink')
       const floor = k.stats.stat(ctx.state, ctx.actor, 'sink_floor')
       if (floor <= 0) return notBelowZero(amount, now)

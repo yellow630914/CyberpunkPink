@@ -10,7 +10,7 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !=
 
 export function installDescribers(k: Kernel): void {
   k.prompts.desc.define({
-    kind: REGION_KIND, owner: OWNER, role: 'place', rank: 50, fields: NET_REGION_DESC_FIELDS,
+    kind: REGION_KIND, name: '網內的區', owner: OWNER, role: 'place', rank: 50, fields: NET_REGION_DESC_FIELDS,
     read: (_s, id) => {
       const e = k.content.get(REGION_KIND, id) as Record<string, unknown> | undefined
       if (!e) return null

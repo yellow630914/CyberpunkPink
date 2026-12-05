@@ -31,8 +31,10 @@ import { installNpcsAi, meetForms } from './ai'
 import { installCells } from './cells'
 import { STREET_KIND, streetRuleProblems } from './street'
 import { answerCreation as answerLifepath } from './creation'
+import type { GenOpts } from './generate'
 import { NPC_BODY_FIELDS, NPC_BODY_GRADED, generateNpc, npcBodyIndex, planRoster, takenNames } from './generate'
 import { installInteract, registerInteractions } from './interact'
+import { installCheckTags } from './checkTags'
 import { installLife, lifeProblems } from './life'
 import { installMessages, registerMessages } from './msg'
 import type { Npc, NpcKind, PathRow } from './model'
@@ -42,7 +44,7 @@ import { installDescribe } from './describe'
 import { installRel } from './rel'
 import { ceilOf, installTemplates, templateProblems } from './templates'
 import {
-  AFFINITY, AXES, CALL_MAX, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, TEMP_FLAG,
+  AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, TEMP_FLAG,
   affinityStage, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, ruleProblems, stageIndex, STAGES,
 } from './model'
 
@@ -433,6 +435,24 @@ function castKnown(k: Kernel, state: GameState, event: string, role: string, spe
   return castOf(k, state, id)
 }
 
+/**
+ * 事件指定的性別、職業、財力、年齡（M7-engine-A 第 3 節）：導演已經把 gender 換成這一版、拿掉被篩選關掉之後的陣列。
+ * 格式不對的鍵不帶（載入時導演已經擋了；這裡是最後一道）。
+ */
+function castLooks(spec: Record<string, unknown>): Pick<GenOpts, 'genders' | 'occupation' | 'wealthMin' | 'age'> {
+  const out: Pick<GenOpts, 'genders' | 'occupation' | 'wealthMin' | 'age'> = {}
+  const g = spec.gender
+  const list = typeof g === 'string' ? [g] : Array.isArray(g) ? g.filter((x): x is string => typeof x === 'string') : []
+  const genders = list.filter((x) => (GENDERS as readonly string[]).includes(x))
+  if (genders.length > 0) out.genders = genders
+  if (isText(spec.occupation)) out.occupation = spec.occupation.trim()
+  if (isSafeInt(spec.wealth_min) && spec.wealth_min >= 0) out.wealthMin = spec.wealth_min
+  const a = spec.age
+  if (isSafeInt(a)) out.age = a
+  else if (Array.isArray(a) && a.length === 2 && isSafeInt(a[0]) && isSafeInt(a[1])) out.age = [a[0], a[1]]
+  return out
+}
+
 function castGen(k: Kernel, state: GameState, event: string, role: string, spec: Record<string, unknown>): { actor: string; changes?: Change[] } | undefined {
   const district = typeof spec.district === 'string' ? spec.district : state.location.district
   if (!district) return undefined
@@ -443,6 +463,7 @@ function castGen(k: Kernel, state: GameState, event: string, role: string, spec:
   const n = generateNpc(k, state, district, `tmp:${event}:${role}:${uid}`, {
     id, kind, taken: takenNames(k, state),
     ...(typeof spec.faction === 'string' ? { faction: spec.faction } : {}), ...(isText(spec.name) ? { name: spec.name } : {}),
+    ...castLooks(spec),
   })
   if (!n) return undefined
   const a = buildActor(k, n)
@@ -457,6 +478,8 @@ export const npcsFeature: Feature = {
   install(k: Kernel) {
     // 玩家改設定、記帳式的小動作不寫正文、不算一樓（改稱呼、關注、改記憶、關係標籤、NPC 日子的規則；M7-quiet-moves）。認識（npc.meet）有填表代辦，照舊寫
     for (const action of ['npc.call', 'npc.watch', 'npc.memory', 'npc.rel', 'npc.life_rules']) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
+    // 檢定的情境標籤 target:*（M7-perk-stats）：對象是有勢力的 NPC 時
+    installCheckTags(k)
 
     k.content.defineKind({ kind: GEN_KIND, owner: OWNER, validate: genProblems })
     k.content.defineKind({ kind: POOL_KIND, owner: OWNER, validate: poolProblems })

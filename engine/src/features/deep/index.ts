@@ -23,7 +23,7 @@ import { ContentError } from '../../core'
 import { bossDrop, calmMod, onAttack, onBattleStart, onSinkBefore } from './battle'
 import { foeRefOf } from './foes'
 import {
-  ACT_DEEP, ACT_DIVE, ACT_NETRUN, ENEMY_KIND, ITEM_KIND, OWNER, RULE_KIND, SEA_KIND, deepRuleProblems, deepRules, deepSeaProblems, readDeep, seasOf, terrainKeys,
+  ACT_DEEP, ACT_DIVE, ACT_NETRUN, ENEMY_KIND, ITEM_KIND, OWNER, RULE_KIND, SEA_KIND, deepRuleProblems, deepRules, deepSeaProblems, mirrorFoes, readDeep, seasOf, terrainKeys,
 } from './model'
 import { registerSediment } from './sediment'
 import { installTerrain } from './terrain'
@@ -44,7 +44,7 @@ export { fragmentsAll, fragmentsOpen, netrunSetup, rollSea, seaOpen, seasLeft, s
 export {
   ACTIONS as DEEP_ACTIONS, ACT_DEEP as DEEP_ACTIVITY, ATTACKED as DEEP_ATTACKED, DEFAULT_DEEP, DEFAULT_REGION as DEEP_DEFAULT_REGION, DEFEAT_EVENT as DEEP_DEFEAT_EVENT, EXT as DEEP_EXT,
   DEFAULT_TERRAIN as DEEP_DEFAULT_TERRAIN, ORIGIN_BY as DEEP_ORIGIN, RULE_KIND as DEEP_RULE_KIND, TERRAIN_KEYS as DEEP_TERRAIN_KEYS, SEA_KIND as DEEP_SEA_KIND, SEDIMENT_EFFECT as DEEP_SEDIMENT_EFFECT, USES as DEEP_USES, axisOf as deepAxisOf, deepChange, deepRuleProblems,
-  deepRules, deepSeaProblems, gradeAt as deepGradeAt, readDeep, seaById as deepSeaById, seasOf as deepSeas, terrainKeys as deepTerrainKeys, terrainRuleProblems as deepTerrainRuleProblems,
+  deepRules, deepSeaProblems, gradeAt as deepGradeAt, mirrorFoeAt as deepMirrorFoeAt, readDeep, seaById as deepSeaById, seasOf as deepSeas, terrainKeys as deepTerrainKeys, terrainRuleProblems as deepTerrainRuleProblems,
 } from './model'
 export type { BossKind, DeepLast, DeepRules, DeepRun, DeepSea, DeepState, EndHow, StateEffects, StateRow, TerrainKey, TerrainRules } from './model'
 
@@ -123,8 +123,8 @@ export const deepFeature: Feature = {
       }
     }
     // 鏡潮：倒影要查得到（沒有鏡潮的海域不查）
-    if (enemies && seasOf(k).some((sea) => terrainKeys(sea).includes('mirror')) && !k.content.has(ENEMY_KIND, rules.terrain.mirror_foe)) {
-      problems.push(`${at}：terrain.mirror_foe 的敵人 ${rules.terrain.mirror_foe} 不在內容裡（有海域的地形是鏡面）`)
+    if (enemies && seasOf(k).some((sea) => terrainKeys(sea).includes('mirror'))) {
+      for (const foe of mirrorFoes(rules.terrain)) if (!k.content.has(ENEMY_KIND, foe)) problems.push(`${at}：terrain.mirror_foe 的敵人 ${foe} 不在內容裡（有海域的地形是鏡面）`)
     }
     // 夢雨：那件事開的時候每一場遭遇多一隻浮游的殘夢（dream_foe）：有夢雨這個海況，那個敵人要查得到（B 同類：bosses、creatures）
     // （資料的規則表自己沒寫 dream_foe、用的是程式預設時不查：預設的指的是資料裡的敵人，假世界沒有它）

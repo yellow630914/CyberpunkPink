@@ -5,7 +5,7 @@
 // npcOf 讀出來都是同一個形狀（Npc）。
 
 import type { Actor, AttrId, ContentEntry, GameState, GameTime, GridKernel, Kernel, SegmentId, Weekday } from '../../core'
-import { ATTR_IDS, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
+import { ATTR_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
 
 export const OWNER = 'npcs'
 export const EXT = 'npcs'
@@ -33,10 +33,10 @@ export const NPC_KINDS = ['citizen', 'runner', 'staff'] as const
 export type NpcKind = (typeof NPC_KINDS)[number]
 export const KIND_NAME: Record<NpcKind, string> = { citizen: '街坊', runner: '行者', staff: '職員' }
 
-/** 性別的五個值（DATA 第 1 節）與各自對應的內容篩選標籤（關掉的標籤那一種不會生成）。 */
+/** 性別的五個值（DATA 第 1 節）與各自對應的內容篩選標籤（關掉的標籤那一種不會生成；核心 PARTNER_TAG，事件的登場角色用同一份，M7-engine-A）。 */
 export const GENDERS = ['female', 'male', 'femboy', 'trans_f', 'futa'] as const
 export type Gender = (typeof GENDERS)[number]
-export const GENDER_TAG: Record<Gender, string> = { female: 'female_partner', male: 'male_partner', femboy: 'femboy_partner', trans_f: 'trans_partner', futa: 'futa_partner' }
+export const GENDER_TAG: Readonly<Record<Gender, string>> = PARTNER_TAG
 export const BODIES = ['masc', 'fem', 'andro'] as const
 export type Body = (typeof BODIES)[number]
 

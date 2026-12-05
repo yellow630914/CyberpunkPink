@@ -6,7 +6,8 @@ import { SCENE_KIND_NAMES, SCENE_KIND_ROLE, charsOf, countOf, eachOf, fieldsOf, 
  * 只整理顯示：筆數、字數、欄位怎麼夾、怎麼挑都是引擎的（countOf、charsOf、eachOf、fieldsOf）；這裡不寫範圍與預設。
  */
 export interface RecipeFieldView { id: string; name: string; on: boolean; adult: boolean }
-export interface RecipeDescView { kind: string; fields: RecipeFieldView[] }
+/** 一種描述（kind）的欄位；name 是引擎的中文名（DescriberInfo.name） */
+export interface RecipeDescView { kind: string; name: string; fields: RecipeFieldView[] }
 export interface RecipeRow {
   kind: string
   name: string
@@ -38,7 +39,7 @@ function descViews(item: RecipeItem, tune: RecipeTune | undefined, describers: r
   const eff = fieldsOf(item, tune)
   return describers.filter((d) => d.role === role).map((d) => {
     const on = eff === undefined ? d.fields.map((f) => f.id) : eff[d.kind] ?? []
-    return { kind: d.kind, fields: d.fields.map((f: DescField) => ({ id: f.id, name: f.name, on: on.includes(f.id), adult: f.adult === true })) }
+    return { kind: d.kind, name: d.name, fields: d.fields.map((f: DescField) => ({ id: f.id, name: f.name, on: on.includes(f.id), adult: f.adult === true })) }
   })
 }
 

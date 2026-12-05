@@ -11,7 +11,7 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !=
 
 export function installDescribers(k: Kernel): void {
   k.prompts.desc.define({
-    kind: KIND, owner: OWNER, role: 'place', rank: 30, fields: SITE_DESC_FIELDS,
+    kind: KIND, name: '要地', owner: OWNER, role: 'place', rank: 30, fields: SITE_DESC_FIELDS,
     read: (_s, id) => {
       const e = siteOf(k, id) as (Record<string, unknown> & { name: string }) | null
       if (!e) return null

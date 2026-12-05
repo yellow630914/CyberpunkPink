@@ -297,6 +297,65 @@
         "lenient": "validate 只查是陣列與只有飾品能寫；每一筆的格式由 gear 功能在 ready 階段照 passiveProblems 檢查（DATA 7 節）。",
         "order": 13
       }
+    },
+    "drone": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "attack",
+            "shield",
+            "scout",
+            "medic",
+            "jammer"
+          ],
+          "x-cpp": {
+            "label": "種類",
+            "labels": {
+              "attack": "攻擊",
+              "shield": "護盾",
+              "scout": "偵察",
+              "medic": "醫療",
+              "jammer": "干擾"
+            }
+          }
+        },
+        "grade": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "等級",
+            "help": "I～IV 級寫成 1～4；生命與護甲照等級（I 14／1、II 17／2、III 20／3、IV 25／4）。"
+          }
+        },
+        "net": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "內海的守衛程式",
+            "help": "true：只在內海的戰場列（現實不列）；沒寫是現實的無人機。"
+          }
+        },
+        "ram": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "開火的 RAM",
+            "help": "內海指揮它開火時操作者花的 RAM；沒寫是 0。"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "grade"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "無人機",
+        "help": "這件物品是一台無人機的型號（COMBAT_SYSTEM 9.1 節；ITEMS 3.2 節）：放在快取格，開打時變成一台（summons），放出、指揮、收回照 9.1 節；不是消耗品。無人機物品的 id 慣例是前綴 drn_。",
+        "order": 14
+      }
     }
   },
   "required": [
@@ -734,6 +793,23 @@
           "label": "穩定器"
         }
       ]
+    },
+    {
+      "id": "it_drone_diy",
+      "name": "自組無人機",
+      "desc": "同人做的攻擊無人機。",
+      "category": "misc",
+      "grade": 1,
+      "size": 1,
+      "legal": "register",
+      "price": 640,
+      "weight": 1.5,
+      "drone": {
+        "kind": "attack",
+        "grade": 1,
+        "net": false,
+        "ram": 0
+      }
     }
   ]
 }

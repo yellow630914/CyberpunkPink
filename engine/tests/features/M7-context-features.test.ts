@@ -650,11 +650,11 @@ describe('2224（續）：描述讀不到（null）時外殼略過，不報錯',
       id: 'ctx_ghost',
       install(k) {
         k.prompts.desc.define({
-          kind: 'ghost', owner: 'ctx_ghost', role: 'place', rank: 5, fields: [{ id: 'look', name: '樣子', suggest: 10, max: 20 }],
+          kind: 'ghost', name: '鬼', owner: 'ctx_ghost', role: 'place', rank: 5, fields: [{ id: 'look', name: '樣子', suggest: 10, max: 20 }],
           read: () => null, here: () => ['gone'],
         })
         k.prompts.desc.define({
-          kind: 'real', owner: 'ctx_ghost', role: 'place', rank: 6, fields: [{ id: 'look', name: '樣子', suggest: 10, max: 20 }],
+          kind: 'real', name: '真的', owner: 'ctx_ghost', role: 'place', rank: 6, fields: [{ id: 'look', name: '樣子', suggest: 10, max: 20 }],
           read: (_s, id) => ({ name: '真的', fields: [['look', `真的地方 ${id}。`]] }), here: () => ['r1'],
         })
       },

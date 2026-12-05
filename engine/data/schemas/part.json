@@ -237,10 +237,29 @@
       },
       "x-cpp": {
         "label": "被動效果",
-        "help": "被動效果的陣列（rules/passive.ts）；validate 只查是陣列，內容由 gear 與 cyberware 在 ready 階段查。",
+        "help": "被動效果的陣列（rules/passive.ts）：所有零件都讀——裝在穿著的護甲與服裝、攜帶格的武器上時來源是 gear，裝在義體上時來源是 cyberware（M7-engine-D）。validate 只查是陣列，內容由 ready 階段查。",
         "widget": "json",
         "lenient": "validate 只查 effects 是陣列；每一筆的格式與條件種類要等功能都裝上才查得出（ready 階段）。",
         "order": 16
+      }
+    },
+    "fx": {
+      "type": "object",
+      "x-cpp": {
+        "label": "武器的附帶效果",
+        "help": "成品是武器時才讀（ITEMS 2.13 節；core/content/fx.ts 的 WEAPON_FX_KEYS）：hit、dice、pierce（整數，相加）、armor_mult（倍率，相乘）、type（傷害類型，後面的零件為準）、cover_mult_min、no_cover、silent（無聲）、on_hit（命中後的戰鬥效果，接起來）、on_use（jam: natural1 卡彈、backfire: { dice } 炸膛）。一件成品照零件的順序合起來，組武器時放進 ext.fx，再裝特殊彈時兩份合併。",
+        "widget": "json",
+        "lenient": "validate 查欄位與型別（不認得的欄位擋）；on_hit 每一筆效果要等戰鬥的功能裝上才查得出（ready 階段）。",
+        "order": 17
+      }
+    },
+    "style_tag": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "風格標籤",
+        "help": "外皮與衣服的零件寫：LEWD_SYSTEM 第 2 節風格表的 id（例：goth、neon_punk）。裝備的外觀讀它（gear/look.ts）。",
+        "order": 18
       }
     },
     "bridge": {
@@ -295,7 +314,7 @@
       "x-cpp": {
         "label": "橋",
         "help": "橋的零件才有：晶片的總容量與軟體的配分。",
-        "order": 17
+        "order": 19
       }
     }
   },
@@ -376,6 +395,64 @@
           "media": 2
         }
       }
+    },
+    {
+      "id": "pt_mute_1",
+      "name": "消音槍管",
+      "type": "barrel",
+      "material": "mech",
+      "brand": "hizakura",
+      "grade": 2,
+      "price": 500,
+      "legal": "register",
+      "cells": 1,
+      "stats": {
+        "damage": 1,
+        "damage_dice": 1,
+        "accuracy": 1,
+        "cover_mult": 0.25
+      },
+      "weight": 0.3,
+      "size": 1,
+      "state": "new",
+      "drawback": {
+        "accuracy": -1
+      },
+      "fx": {
+        "silent": true,
+        "type": "thermal",
+        "armor_mult": 0.5,
+        "on_hit": [
+          {
+            "op": "status",
+            "status": "burning"
+          }
+        ],
+        "on_use": {
+          "jam": "natural1",
+          "backfire": {
+            "dice": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "pt_skin_lace_1",
+      "name": "蕾絲外皮",
+      "type": "skin",
+      "material": "mech",
+      "brand": "hizakura",
+      "grade": 1,
+      "price": 150,
+      "legal": "free",
+      "cells": 1,
+      "stats": {
+        "style": 1
+      },
+      "weight": 0.1,
+      "size": 0,
+      "state": "new",
+      "style_tag": "goth"
     }
   ]
 }

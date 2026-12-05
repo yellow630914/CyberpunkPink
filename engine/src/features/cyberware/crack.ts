@@ -183,7 +183,7 @@ function planCrack(k: Kernel, state: GameState, o: CrackOpts): CrackPlan {
   const dc = dcFor((rules.self_dc[Math.min(5, Math.max(1, grade)) - 1] ?? rules.self_dc[0] ?? 10) + rules.crack_dc_bonus, state.rules)
   const unlocker = state.actors[by] ? isUnlocker(k, state, by) : false
   const situation: RollPart[] = unlocker ? [{ label: '解鎖匠', value: rules.unlock_bonus, source: 'situation' }] : []
-  const parts = state.actors[by] ? checkParts(k.stats, state, by, { attr: SELF_ATTR, skill: rules.self_skill, tags: ['crack'] }, situation) : []
+  const parts = state.actors[by] ? checkParts(k.stats, state, by, { attr: SELF_ATTR, skill: rules.self_skill, tags: ['crack', 'cyber:work'] }, situation) : []
   const isFaction = !!lock?.holder && k.content.hasKind('faction') && k.content.has('faction', lock.holder)
   const quote: CrackQuote = {
     uid: o.uid, bp: piece.bp, name, by, dc, bonus: parts.reduce((s, p) => s + p.value, 0), chance: checkPassChance(parts.reduce((s, p) => s + p.value, 0), dc), unlocker, ...(lock?.holder ? { holder: lock.holder } : {}),
@@ -220,7 +220,7 @@ export function crackDraft(k: Kernel, state: GameState, o: CrackOpts): ReportDra
   const piece = plan.piece
   const rules = cyberRules(k)
   const roll: CheckRoll = rollCheck(k.stats, state, {
-    actor: q.by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.dc, purpose: `${CRACK_ACTION}/${q.uid}`, tags: ['crack'], situation: plan.parts,
+    actor: q.by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.dc, purpose: `${CRACK_ACTION}/${q.uid}`, tags: ['crack', 'cyber:work'], situation: plan.parts,
   })
   const who = nameOf(state, q.by)
   const patient = nameOf(state, o.actor)

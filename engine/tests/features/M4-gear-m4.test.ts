@@ -761,11 +761,12 @@ describe('穿戴物的 effects 是來源 gear 的被動效果', () => {
     expect(stat(g, 'carry_cap')).toBe(base)
   })
 
-  it('攜帶的武器不是穿戴物：它的 effects 不算；超重的加減與穿戴物的效果在同一個來源裡並存', () => {
+  // M7-engine-D（AG2）改：攜帶格的武器也讀設計圖與零件的 effects（原本「攜帶的武器不是穿戴物、不算」）
+  it('攜帶格的武器：設計圖的 effects 也算（M7-engine-D）；超重的加減與穿戴物的效果在同一個來源裡並存', () => {
     const g = make({ pack: withEffects })
     g.commit(equip(g.k, g.state, 'pc', 'p1'))
-    expect(mod(g, 'evade')).toBe(0)
-    expect(gearEntries(g)).toEqual([])
+    expect(mod(g, 'evade')).toBe(5)
+    expect(gearEntries(g)).toEqual([expect.objectContaining({ mod: 'evade', amount: 5, source: 'gear', label: 'bp_pistol' })])
     wear(g, 'cap', 'heavy')
     expect(overweight(g.k, g.state, 'pc')).toBe(true)
     const entries = gearEntries(g)

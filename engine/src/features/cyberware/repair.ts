@@ -84,7 +84,7 @@ function planRepair(k: Kernel, state: GameState, o: RepairOpts): RepairPlan {
   if (mp) problems.push(mp)
   const quote: RepairQuote = { uid: o.uid, bp: piece.bp, name, via: o.via, price, fee, pay: payPool(state.money, fee, o.pay), minutes: rules.surgery_minutes }
   if (o.via === 'self' && state.actors[by]) {
-    const parts = checkParts(k.stats, state, by, { attr: SELF_ATTR, skill: rules.self_skill, tags: ['repair'] })
+    const parts = checkParts(k.stats, state, by, { attr: SELF_ATTR, skill: rules.self_skill, tags: ['repair', 'cyber:work'] })
     const bonus = parts.reduce((s, p) => s + p.value, 0)
     const dc = dcFor(rules.repair_dc, state.rules)
     quote.self = { by, skill: rules.self_skill, dc, bonus, chance: checkPassChance(bonus, dc) }
@@ -109,7 +109,7 @@ export function repairDraft(k: Kernel, state: GameState, o: RepairOpts): ReportD
   let roll: CheckRoll | undefined
   let fixed = true
   if (q.self) {
-    roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.self.dc, purpose: `${REPAIR_ACTION}/${q.uid}`, tags: ['repair'] })
+    roll = rollCheck(k.stats, state, { actor: by, attr: SELF_ATTR, skill: rules.self_skill, dc: q.self.dc, purpose: `${REPAIR_ACTION}/${q.uid}`, tags: ['repair', 'cyber:work'] })
     fixed = roll.degree === 'critical' || roll.degree === 'success'
     changes.push({ op: 'rng', advance: 1 })
   }

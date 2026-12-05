@@ -31,18 +31,18 @@ export function facilityTypeHere(k: Pick<Kernel, 'content'>, state: Pick<GameSta
 export function installDescribers(k: Kernel): void {
   const d = k.prompts.desc
   d.define({
-    kind: DISTRICT_KIND, owner: OWNER, role: 'place', rank: 10, fields: DISTRICT_DESC_FIELDS,
+    kind: DISTRICT_KIND, name: '區', owner: OWNER, role: 'place', rank: 10, fields: DISTRICT_DESC_FIELDS,
     read: (_s, id) => { const e = districtEntry(k, id); return e ? descTextOf(e as unknown as Record<string, unknown>, DISTRICT_DESC_FIELDS) : null },
     here: (s) => (s.location.district !== undefined ? [s.location.district] : []),
     links: (_s, id) => ((districtEntry(k, id) as DistrictEntry | undefined)?.factions ?? []).map((f) => ({ kind: 'faction', id: f })),
   })
   d.define({
-    kind: BLOCK_KIND, owner: OWNER, role: 'place', rank: 20, fields: BLOCK_DESC_FIELDS,
+    kind: BLOCK_KIND, name: '街區', owner: OWNER, role: 'place', rank: 20, fields: BLOCK_DESC_FIELDS,
     read: (_s, id) => { const e = blockEntry(k, id); return e ? descTextOf(e as unknown as Record<string, unknown>, BLOCK_DESC_FIELDS) : null },
     here: (s) => (s.location.block !== undefined ? [s.location.block] : []),
   })
   d.define({
-    kind: FACILITY_TYPE_KIND, owner: OWNER, role: 'place', rank: 40, fields: FACILITY_TYPE_DESC_FIELDS,
+    kind: FACILITY_TYPE_KIND, name: '設施', owner: OWNER, role: 'place', rank: 40, fields: FACILITY_TYPE_DESC_FIELDS,
     read: (_s, id) => { const e = k.content.get(FACILITY_TYPE_KIND, id) as Record<string, unknown> | undefined; return e ? descTextOf(e, FACILITY_TYPE_DESC_FIELDS) : null },
     here: (s) => { const t = facilityTypeHere(k, s); return t !== undefined ? [t] : [] },
   })

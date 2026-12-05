@@ -14,14 +14,45 @@ export const EFFECTIVE_ATTR_MIN = 1
 export interface CheckCtx {
   attr: AttrId
   skill?: SkillId
-  /** 情境的標籤：social、combat、place:hive、vs_faction:hizakura…… 由發起檢定的功能決定 */
+  /**
+   * 情境的標籤：發起檢定的功能給的（surgery、netrun、event……），問修正之前再併上 addCheckTags 登記的（place:hive、target:corp、hurt、net……；
+   * M7-perk-stats，dev/adr/0041 第二節）。修正看到的是併好的那一份
+   */
   tags: string[]
   target?: ActorId
+  /**
+   * 戰鬥裡的檢定（run.save 經 run.checkTags 問的；M7-perk-stats）：軌道值以戰鬥單位為準，核心自己發 hurt、net、sync:*。
+   * 讀角色身上軌道值的標籤 provider（角色的 hurt）這時候不發
+   */
+  battle?: true
 }
+
+/**
+ * 核心認得的幾個檢定情境標籤（M7-perk-stats；dev/adr/0041 第二節）：重傷（生命低於上限的一半）、人在內海、同步在深檔以上。
+ * 戰鬥外由各功能發（角色的 hurt、潛網與 dive 的 net、場景的 sync:deep），戰鬥裡由核心照單位發（run.checkTags）。
+ */
+export const HURT_TAG = 'hurt'
+export const NET_TAG = 'net'
+export const SYNC_DEEP_TAG = 'sync:deep'
 
 type AttrProvider = (state: GameState, actor: ActorId, attr: AttrId) => RollPart[]
 type StatProvider = (state: GameState, actor: ActorId, stat: string) => RollPart[]
 type CheckModifier = (state: GameState, actor: ActorId, ctx: CheckCtx) => RollPart[]
+/** 檢定的情境標籤：這個人現在擲這個檢定時，情境裡還有哪些標籤（各功能只答自己知道的）。 */
+type CheckTagger = (state: GameState, actor: ActorId, ctx: CheckCtx) => string[]
+
+/**
+ * 數值家族（M7-perk-stats）：id 以 prefix 開頭的任何一個衍生數值都算有定義（基礎、上下限同一組），例：income_pct.live、income_pct.black_market。
+ * 讀的人不必先知道有哪幾個場合；給的人（特質、義體）寫完整的 id。和 defineStat 定義過的同名時，defineStat 的優先。
+ */
+export interface StatFamily {
+  prefix: string
+  owner: string
+  name: string
+  base: number
+  min?: number
+  max?: number
+}
 
 export interface StatDef {
   /** 例如 max_hp、load_cap、ap_max、ram_max、afterglow_cap */
@@ -55,6 +86,8 @@ export class StatRegistry {
   private stats = new Map<string, StatDef>()
   private statProviders = new Map<string, Array<{ owner: string; fn: StatProvider }>>()
   private modifiers: Array<{ owner: string; fn: CheckModifier }> = []
+  private taggers: Array<{ owner: string; fn: CheckTagger }> = []
+  private families: StatFamily[] = []
 
   constructor(private probe: Probe, private content: ContentRegistry) {}
 
@@ -99,7 +132,27 @@ export class StatRegistry {
   }
 
   hasStat(id: string): boolean {
-    return this.stats.has(id)
+    return this.stats.has(id) || this.familyOf(id) !== undefined
+  }
+
+  /** 定義一個數值家族（見 StatFamily）。prefix 要以 . 結尾，同一個 prefix 不能定義兩次。 */
+  defineFamily(f: StatFamily): void {
+    if (!f.prefix.endsWith('.')) throw new Error(`數值家族的 prefix 要以 . 結尾：${f.prefix}`)
+    if (this.families.some((x) => x.prefix === f.prefix)) throw new Error(`數值家族重複定義：${f.prefix}`)
+    this.families.push({ ...f })
+    this.reg('statFamilies', f.prefix, f.owner)
+  }
+
+  private familyOf(id: string): StatFamily | undefined {
+    return this.families.find((f) => id.startsWith(f.prefix) && id.length > f.prefix.length)
+  }
+
+  /** 定義（defineStat 的，或家族的）；都沒有是 undefined。 */
+  private defOf(id: string): StatDef | undefined {
+    const d = this.stats.get(id)
+    if (d) return d
+    const f = this.familyOf(id)
+    return f ? { id, owner: f.owner, name: f.name, base: () => f.base, ...(f.min !== undefined ? { min: f.min } : {}), ...(f.max !== undefined ? { max: f.max } : {}) } : undefined
   }
 
   /** 衍生數值的來源：特質的「生命值上限 +5」、義體的加值。stat 給 '*' 就是每一個數值都問它（它自己看第三個參數是哪一個）。 */
@@ -112,13 +165,13 @@ export class StatRegistry {
 
   /** 一個衍生數值的組成：基礎與每個來源。 */
   statParts(state: GameState, actor: ActorId, id: string): RollPart[] {
-    const def = this.stats.get(id)
+    const def = this.defOf(id)
     if (!def) throw new Error(`沒有 ${id} 這個衍生數值（還沒有功能註冊它）`)
     return [{ label: '基礎', value: def.base(state, actor, this), source: 'base' }, ...[...(this.statProviders.get(id) ?? []), ...(this.statProviders.get('*') ?? [])].flatMap((p) => p.fn(state, actor, id)).filter((p) => p.value !== 0)]
   }
 
   stat(state: GameState, actor: ActorId, id: string): number {
-    const def = this.stats.get(id)
+    const def = this.defOf(id)
     if (!def) throw new Error(`沒有 ${id} 這個衍生數值（還沒有功能註冊它）`)
     const total = this.statParts(state, actor, id).reduce((s, p) => s + p.value, 0)
     return clamp(Math.floor(total), def.min ?? 0, def.max ?? Number.MAX_SAFE_INTEGER)
@@ -130,8 +183,30 @@ export class StatRegistry {
     this.reg('checkModifiers', owner, owner)
   }
 
+  /**
+   * 修正的合計。問之前先把 addCheckTags 登記的情境標籤併進 ctx.tags（checkTags），每一個修正看到的都是併好的那一份
+   * （特質、被動效果的 check.tags、區域狀態、暫時狀態都吃得到地點、對象、重傷、內海……；dev/adr/0041 第二節）。
+   */
   checkModifiers(state: GameState, actor: ActorId, ctx: CheckCtx): RollPart[] {
-    return this.modifiers.flatMap((m) => m.fn(state, actor, ctx)).filter((p) => p.value !== 0)
+    const full = this.taggers.length > 0 ? { ...ctx, tags: this.checkTags(state, actor, ctx) } : ctx
+    return this.modifiers.flatMap((m) => m.fn(state, actor, full)).filter((p) => p.value !== 0)
+  }
+
+  /**
+   * 檢定的情境標籤（M7-perk-stats；AUDIT-skills AQ1）：功能回答「這個人擲這個檢定時，情境裡還有哪些標籤」——world 的 place:<區>、
+   * npcs 的 target:<類>、角色的 hurt、潛網的 net、場景的 position:<體位標籤>……。fn 拿到的是原本的 ctx（看不到別人加的），只答自己知道的；
+   * 不要在裡面擲骰或改狀態。
+   */
+  addCheckTags(owner: string, fn: CheckTagger): void {
+    this.taggers.push({ owner, fn })
+    this.reg('checkTags', owner, owner)
+  }
+
+  /** 併好的情境標籤：ctx.tags 在前，各 provider 照登記的順序接上，去重。沒有人登記時就是 ctx.tags 的複製。 */
+  checkTags(state: GameState, actor: ActorId, ctx: CheckCtx): string[] {
+    const out = [...ctx.tags]
+    for (const t of this.taggers) for (const tag of t.fn(state, actor, ctx)) if (typeof tag === 'string' && tag !== '' && !out.includes(tag)) out.push(tag)
+    return out
   }
 
   /** 屬性與基本功的中文名：有載入 attribute、skill 的內容就用內容的，沒有就用 id。 */

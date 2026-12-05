@@ -1,0 +1,27 @@
+{
+  "of": "condition",
+  "kind": "content_on",
+  "label": "內容篩選開著",
+  "help": "玩家沒有關掉這個內容篩選的標籤才成立。選項寫 need 加 show_locked: false：關掉時看不到；「關掉時改成…」另寫一個選項，need 寫 { kind: not, of: { kind: content_on, tag } }。",
+  "description": "出處：EVENTS 2.2「內容篩選」、第 6 節；dev/work/M7-engine-A.md 第 4 節（AUD-E8、AUD-Q11）；欄位照 engine/src/core/rules/conditions.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "tag": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "篩選標籤",
+        "help": "內容篩選的標籤：pc_unwilling、target_unwilling、contract_dom、ntr、puppet_amnesia、blacktape、intimate_body、五種對象的性別（female_partner 等），或內容自己的篩選標籤（傾向標籤的 id、流竄 AI 題材的標籤）。"
+      }
+    }
+  },
+  "required": [
+    "tag"
+  ],
+  "examples": [
+    {
+      "kind": "content_on",
+      "tag": "ntr"
+    }
+  ]
+}
