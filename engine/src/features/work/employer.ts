@@ -1,4 +1,4 @@
-// L6 功能 work 的雇主：固定的（job.employer）與生成的（job.employer_role；M7-small-6，dev/adr/0061）。
+// L6 功能 work 的雇主：固定的（job.employer）與生成的（job.employer_role；M7-small-6，dev/adr/0062）。
 // 規格：DOWNTIME 4.1a「生成的雇主」；dev/work/IMP-33.md 第三節與總指揮審定 (b)；EVENTS 2.1（cast 的 { trigger: employer }）。
 //
 // 生成的雇主：沒有固定雇主的工作寫 employer_role { title, gen? }。這份工作**第一次需要雇主**時（上班的那一班、事件 { trigger: employer } 登場）

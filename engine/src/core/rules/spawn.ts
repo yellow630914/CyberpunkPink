@@ -1,4 +1,4 @@
-// L4 規則核心：生成一位留下來的人（M7-small-6；dev/adr/0061；DOWNTIME 4.1a「生成的雇主」）。
+// L4 規則核心：生成一位留下來的人（M7-small-6；dev/adr/0062；DOWNTIME 4.1a「生成的雇主」）。
 //
 // 掛點 npc.spawn（core/state/hooks.ts）：功能要一位固定留著的生成 NPC 時問，管人的功能（npcs）回答。功能之間不 import，所以「生一個人」走這個掛點。
 // 第一個用的人是打工（work）：job 寫 employer_role 的，第一次需要雇主時生一位，記在那份工作的狀態上，之後每次都回到他。

@@ -77,7 +77,7 @@ export interface NewPersonAnswer {
 }
 
 /**
- * 生成一位留下來的人（M7-small-6；dev/adr/0061）：功能要一位固定留著的生成 NPC（打工的生成雇主……）時，用 spawnNpc（core/rules/spawn.ts）問一次。
+ * 生成一位留下來的人（M7-small-6；dev/adr/0062）：功能要一位固定留著的生成 NPC（打工的生成雇主……）時，用 spawnNpc（core/rules/spawn.ts）問一次。
  * 管人的功能（npcs）回答：照 gen 生一個人，回傳把他放進狀態的變更——存他的資料、放進 state.actors（actor.add，不掛臨時的記號，事件結束不會被清掉）、
  * 進他那一區的名單。id 由發問的人定（要合 SPAWN_ID_PATTERN，state.actors 與資料裡都還沒有）；不認識關係（不建關係條目）。
  * 第一個回答的算數；生不出來（沒有這一區、性別全被內容篩選關掉……）就不回答。處理函式只讀；同一份輸入要得到同一個答案（亂數照 seed）。

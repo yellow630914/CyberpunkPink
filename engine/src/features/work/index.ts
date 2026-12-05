@@ -9,7 +9,7 @@
 //   條件  job_stage { job, min?, max? }：那份工作現在在第幾階段（從 1 起算；被內容篩選卡住的算前一階；沒做過是第 1 階）
 //   掛點  activity.end（升階的事件做完，選了升就換階段；只認 origin.by 是自己的）、report.after（剛升階就寫一份 work.promote）、
 //         director.cast（事件的登場角色 { trigger: 'employer' } 是觸發點 where.job 那份工作的雇主；M7-engine-H BO1。寫 employer_role 的工作還沒有雇主時在這裡生一位，M7-small-6）
-//   問的  npc.spawn（生成的雇主；employer.ts、dev/adr/0061）
+//   問的  npc.spawn（生成的雇主；employer.ts、dev/adr/0062）
 //   格子  usesOf：人站在對的設施上列「打工」（灰掉的帶原因）
 //   狀態  state.ext.work：{ jobs: { [工作 id]: { shifts, minutes, stage, asked, last, modes, employer? } }, announce }（形狀見 model.ts；只經由報告裡的 ext 變更寫；升階看 minutes 累計時數，不看班數）
 // 讀的：meterOf 的 affinity（雇主的親密度；沒有人定義時是 0）、k.effects（附帶效果與大失敗的親密度）、k.conditions（extra）、k.activity（有活動進行時擋；有人登記 event 才問升階）、

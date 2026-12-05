@@ -17,7 +17,7 @@
 //             check 沒寫就是不擲（當成功）；dc 是整數或階梯的名字（easy、normal……）；
 //             stages 兩個或三個，第一個沒有 need，其餘都要有 need: { hours, affinity, extra?: 條件 }（hours 是這份工作累計做滿幾小時：第二階 30、第三階 72，DOWNTIME 4.1a；不看班數，免得用很短的班刷次數）；
 //             adult 與 tags：這個階段用到的題材；tags 裡有被玩家關掉的，這一階不問、停在前一階
-//             employer_role（M7-small-6；dev/adr/0061）：沒有固定雇主的工作寫「生成的雇主」——title 是稱呼（店長、領班），gen 是生成的條件（寫法同事件 cast 的 gen，不分版本；
+//             employer_role（M7-small-6；dev/adr/0062）：沒有固定雇主的工作寫「生成的雇主」——title 是稱呼（店長、領班），gen 是生成的條件（寫法同事件 cast 的 gen，不分版本；
 //                    沒寫 kind 是 staff、沒寫 occupation 是 title、沒寫 district 是工作的 district）。和 employer 只能寫一個。第一次需要雇主時（上班、事件 { trigger: employer }）
 //                    經掛點 npc.spawn 生一位，id 記在 state.ext.work.jobs[工作].employer，之後同一份工作都是他（employer.ts）
 //   work_rule { id: 'default', hours, degree_mult, fumble_affinity, partner_affinity }：蓋掉下面 DEFAULT_WORK_RULES 的數字
@@ -112,7 +112,7 @@ export interface WageFormula {
 }
 
 /**
- * 生成的雇主（M7-small-6；dev/adr/0061）：沒有固定雇主的工作寫這個。title 是稱呼（店長、領班、賣乾貨的攤主），
+ * 生成的雇主（M7-small-6；dev/adr/0062）：沒有固定雇主的工作寫這個。title 是稱呼（店長、領班、賣乾貨的攤主），
  * gen 是生成的條件（寫法同事件 cast 的 gen，不分版本；核心 spawnGenProblems 驗）。
  */
 export interface EmployerRole {

@@ -542,7 +542,7 @@ function castGen(k: Kernel, state: GameState, event: string, role: string, spec:
 }
 
 /**
- * 掛點 npc.spawn 的回答（M7-small-6；dev/adr/0061）：照 gen 生一位留下來的人——存資料（npcs.gen）、放進 state.actors（不掛臨時記號，事件結束的 sweep 不清他）、
+ * 掛點 npc.spawn 的回答（M7-small-6；dev/adr/0062）：照 gen 生一位留下來的人——存資料（npcs.gen）、放進 state.actors（不掛臨時記號，事件結束的 sweep 不清他）、
  * 進他那一區的名單（npcs.promote）。不建關係條目（要認識照舊走 meet）。gen 的寫法同 cast 的 gen（castLooks 讀 gender、occupation、wealth_min、age），
  * 另外 kind（沒寫是 citizen）、faction、name、district（沒寫是主角現在這一區）。id 已經有人用了、沒有區、生不出來就不答。
  */

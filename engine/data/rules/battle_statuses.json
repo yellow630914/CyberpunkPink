@@ -453,5 +453,29 @@
       "attack",
       "group:item"
     ]
+  },
+  {
+    "id": "mirror",
+    "name": "鏡像",
+    "desc": "他下一次被攻擊時，對方擲兩次命中取低的；那一下沒打中的話他立刻反擊。",
+    "mods": {
+      "hit_adv_against": -1
+    },
+    "on_missed": [
+      {
+        "op": "attack",
+        "who": "attacker"
+      }
+    ],
+    "until": "next_attacked",
+    "kind": "buff"
+  },
+  {
+    "id": "puppet",
+    "name": "傀儡",
+    "desc": "他下一次單點攻擊改打給的人指定的目標。",
+    "hijack": true,
+    "until": "next_attack",
+    "kind": "control"
   }
 ]

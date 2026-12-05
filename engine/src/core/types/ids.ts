@@ -19,7 +19,7 @@ export type GenderId = (typeof GENDER_IDS)[number]
 
 /**
  * NPC 的身分類（NPC_SYSTEM 第 1 節：街坊、行者、職員）。npcs 的 NPC_KINDS 就是這一份；
- * 放在核心是為了掛點 npc.spawn 的 gen 能在核心驗格式（M7-small-6；dev/adr/0061）。
+ * 放在核心是為了掛點 npc.spawn 的 gen 能在核心驗格式（M7-small-6；dev/adr/0062）。
  */
 export const NPC_KIND_IDS = ['citizen', 'runner', 'staff'] as const
 export type NpcKindId = (typeof NPC_KIND_IDS)[number]
