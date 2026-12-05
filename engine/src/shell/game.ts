@@ -16,7 +16,7 @@ import { GUIDE_ACTION, guideCarryChanges, guideLog, guideWouldChange, withGuide 
 import type { PendingItem } from '../core/state/pending'
 import { pendingList } from '../core/state/pending'
 import type { LogUsage } from '../core/state/archive'
-import { LOG_KEEP_DEFAULT, archiveReports, carryArchive, logArchiveOf, logKeepAnswers, logKeepOf, logUsage } from '../core/state/archive'
+import { ARCHIVE_BATCH, LOG_KEEP_DEFAULT, archiveReports, carryArchive, logArchiveOf, logKeepAnswers, logKeepOf, logUsage } from '../core/state/archive'
 import type { ActionInput } from '../core/action/kinds'
 import { battleSetupWithOrigin } from '../core/action/coreActivities'
 import { commitTurnIn } from '../core/action/turn'
@@ -601,8 +601,6 @@ export class Game {
    * 背景寫回去的那份 text.fill 報告自己只通知畫面（notifyListeners），不再進這裡。
    */
   private notify(reports: Report[]): void {
-    // 日誌的封存（ES）：步數做完、畫面還沒畫之前整理一次（可以封存的不到 ARCHIVE_BATCH 則就不動）
-    this.archiveLog()
     this.notifyListeners(reports)
     this.flushGuides()
     for (const r of reports) if (r.texts?.length && !r.retracted) this.textFiller.request(r.texts, 'report')
@@ -2122,7 +2120,9 @@ export class Game {
   /** 打包成一份存檔的文字。savedAt 由外面給（引擎不看時鐘）。 */
   save(kind: SaveMeta['kind'] = 'manual', savedAt = '', label?: string): string {
     const originName = (id: string) => this.k.content.get('origin', id)?.name as string | undefined
-    return packSave(this.state, saveMeta(this.state, kind, savedAt, label, originName))
+    // 存檔瘦身（ES；dev/adr/0034 第一節）：寫進存檔的是日誌整理過的那一份；現在的狀態不動（玩的當中報告的位置不會變）
+    const state = this.savedState()
+    return packSave(state, saveMeta(state, kind, savedAt, label, originName))
   }
 
   /**
@@ -2372,7 +2372,7 @@ export class Game {
 
   /**
    * 改「完整保留最近幾則日誌」（設定頁；跟著瀏覽器、不進存檔，和 AI 的設定一樣由介面存）。照 logKeepOf 夾在 50～5000（不是數字回預設 200），回傳夾過的值。
-   * 只改設定，不馬上整理：下一步做完（notify）時才照新的值整理；要馬上整理叫 archiveLog。
+   * 只改設定，不馬上整理：下一次存檔（save）時照新的值整理。
    */
   setLogKeep(n: unknown): number {
     this._logKeep = logKeepOf(n)
@@ -2404,24 +2404,41 @@ export class Game {
   }
 
   /**
-   * 整理一次日誌（ES）：完整的報告超過 logKeep 則、而且可以封存的累積到 ARCHIVE_BATCH（50）則時，把它們整理成精簡的紀錄（state.logArchive），回傳封存了幾則。
-   * 不封存的見 core/state/archive.ts 的 archiveKeepIds（每一種 action 最新的、前文會讀的、進行中的戰鬥），加上功能用掛點 log.keep 說還要的、外殼的 archiveProtect。
-   * 不是一步：不提交報告、不推進流水號與亂數、不進回退步數；回退、重試最新一樓、回到快照時封存跟著現在的走（carryArchive）。
-   * Game 每一步做完（notify）自己叫；擋著（archiveBlock）或功能的掛點丟錯時什麼都不做（回 0，記一筆探針），有疑慮就留整則。
+   * 照現在的設定整理 target 的日誌（archiveReports）：回傳封存了幾則。擋著（archiveBlock）、可以封存的不到 ARCHIVE_BATCH 則、
+   * 功能的掛點丟錯（記一筆探針 log.archive_skip）時什麼都不做、回 0——有疑慮就留整則。保護的名單照現在的狀態問（target 是它本身或它的複製）。
    */
-  archiveLog(): number {
-    const why = this.archiveBlock()
-    if (why) return 0
+  private archiveInto(target: GameState, where: 'save' | 'live'): number {
+    if (this.archiveBlock()) return 0
+    if (target.reports.length - this._logKeep < ARCHIVE_BATCH) return 0
     try {
       const protect = logKeepAnswers(this.k, this.state)
       for (const id of this.archiveProtect()) protect.add(id)
-      const n = archiveReports(this.state, { keep: this._logKeep, protect })
-      if (n > 0) this.probe.emit('shell/game', 'log.archive', { archived: n, kept: this.state.reports.length, total: this.state.logArchive.entries.length })
+      const n = archiveReports(target, { keep: this._logKeep, protect })
+      if (n > 0) this.probe.emit('shell/game', 'log.archive', { where, archived: n, kept: target.reports.length, total: target.logArchive.entries.length })
       return n
     } catch (e) {
-      this.probe.emit('shell/game', 'log.archive_skip', { error: (e as Error)?.message ?? String(e) })
+      this.probe.emit('shell/game', 'log.archive_skip', { where, error: (e as Error)?.message ?? String(e) })
       return 0
     }
+  }
+
+  /** 寫進存檔的那一份（save）：日誌整理過的複製；沒有東西要整理是現在的狀態本身（不複製）。不改現在的狀態。 */
+  private savedState(): GameState {
+    if (this.archiveBlock() || this.state.reports.length - this._logKeep < ARCHIVE_BATCH) return this.state
+    const copy = clone(this.state)
+    return this.archiveInto(copy, 'save') > 0 ? copy : this.state
+  }
+
+  /**
+   * 馬上整理現在的狀態的日誌（ES），回傳封存了幾則。**平常不必叫**：存檔（save）寫的就是整理過的那一份，讀檔之後的狀態就是瘦的。
+   * 整理會讓報告的位置往前移：畫面在手上握著「做之前有幾份報告」（reports.length）再 slice 的地方不要在那段期間叫（dev/work/M7-log-memory.md 的 UI 交接）。
+   * 不封存的見 core/state/archive.ts 的 archiveKeepIds（每一種 action 最新的、前文會讀的、進行中的戰鬥），加上功能用掛點 log.keep 說還要的、外殼的 archiveProtect。
+   * 不是一步：不提交報告、不推進流水號與亂數、不進回退步數；回退、重試最新一樓、回到快照時封存跟著現在的走（carryArchive）。
+   */
+  archiveLog(): number {
+    const n = this.archiveInto(this.state, 'live')
+    if (n > 0) this.notifyListeners([])
+    return n
   }
 
   /** 封存的紀錄（舊到新）與它們的用量合計。唯讀：每次回新的一份。畫面的日誌在完整的報告前面接著顯示這些。 */
