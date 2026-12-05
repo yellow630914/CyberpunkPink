@@ -77,6 +77,33 @@ export interface NewPersonAnswer {
 }
 
 /**
+ * 生成一位留下來的人（M7-small-6；dev/adr/0061）：功能要一位固定留著的生成 NPC（打工的生成雇主……）時，用 spawnNpc（core/rules/spawn.ts）問一次。
+ * 管人的功能（npcs）回答：照 gen 生一個人，回傳把他放進狀態的變更——存他的資料、放進 state.actors（actor.add，不掛臨時的記號，事件結束不會被清掉）、
+ * 進他那一區的名單。id 由發問的人定（要合 SPAWN_ID_PATTERN，state.actors 與資料裡都還沒有）；不認識關係（不建關係條目）。
+ * 第一個回答的算數；生不出來（沒有這一區、性別全被內容篩選關掉……）就不回答。處理函式只讀；同一份輸入要得到同一個答案（亂數照 seed）。
+ */
+export interface NpcSpawnQuery {
+  state: GameState
+  /** 新的人的 id */
+  id: ActorId
+  /**
+   * 生成的條件：寫法同事件 cast 的 gen，但不分版本（spawnGenProblems 驗）：kind、faction、gender（一個或陣列）、occupation、wealth_min、age、name、district。
+   * district 沒寫是主角現在這一區；kind 沒寫是 citizen
+   */
+  gen: Record<string, unknown>
+  /** 亂數的鍵（和存檔種子一起決定這個人） */
+  seed: string
+  /** 發問的功能 id */
+  by: string
+}
+export interface NpcSpawnAnswer {
+  /** 等於問的 id */
+  actor: ActorId
+  /** 把他放進狀態的變更（接在發問的那一份報告上）；一定有那個 id 的 actor.add */
+  changes: Change[]
+}
+
+/**
  * 算關係（AI 任務 relate）這一次要看誰（dev/adr/0029 第二節；AI_TASKS 3.9～3.18 節的「算關係」）：外殼的鏈在算關係之前問一次。
  * 草稿鏈（事件、輿論戰結束、委託結束、打工……）給 draft；主動行動的鏈（自由行動、談判）給 input。
  * 知道這一份是誰的事的功能回答一串角色 id（例：事件登場的人、輿論戰具名的對手、委託帶著的人、打工的雇主）；不歸它管就不回答。
@@ -165,6 +192,8 @@ export interface HookMap {
   'action.new_person': [NewPersonQuery, NewPersonAnswer | void]
   /** 算關係要看誰（見 RelateCastQuery）：外殼的鏈在算關係之前問；每個回答都算，接起來去重 */
   'relate.cast': [RelateCastQuery, ActorId[] | void]
+  /** 生成一位留下來的人（見 NpcSpawnQuery；M7-small-6）：管人的功能回答；第一個回答的算數。用 spawnNpc 問 */
+  'npc.spawn': [NpcSpawnQuery, NpcSpawnAnswer | void]
   /**
    * 一件物品現在能不能拿去做某件事（dev/adr/0022 F3）：賣、改造、染色、給人、丟掉、寄放之前，處理物品的功能問一次（用 itemBlock）。
    * 不能時回傳給玩家看的完整一句（例：「這件衣服被鎖在身上，不能賣。」）；可以就不回。第一個非空的原因算數。
