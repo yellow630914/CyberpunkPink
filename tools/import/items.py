@@ -28,7 +28,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from lib import md, pack, pending, refs, schema  # noqa: E402
+from lib import md, pack, part_attrs, pending, refs, schema  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/gear/ITEMS.md'
@@ -330,6 +330,49 @@ def part_type(cell: str):
     return MAP['part_type'].get(t) or next((v for k, v in MAP['part_type'].items() if t.startswith(k)), None)
 
 
+def part_cells(row: Row, attr_key):
+    """份量：「份量」欄開頭的數字（'1.5 格（護甲 1＋重量 0.5）'→1.5）。沒有份量欄的表（13 節的 V 級），照屬性欄標題寫的格數：
+    「屬性（3 格、3 條）」「屬性（份量 3 格、3 條）」→ 3；「三條屬性（各 1 格）」→ 3 條 × 1 格 = 3（CRAFTING 5.5 節：V 級 3 格）。"""
+    if row.get('份量'):
+        return lead_num(row.get('份量'))
+    if attr_key:
+        m = re.search(r'(\d+(?:\.\d+)?)\s*格', attr_key)
+        if m and '各' not in attr_key:
+            v = float(m.group(1))
+            return int(v) if v == int(v) else v
+        m = re.search(r'各\s*(\d+(?:\.\d+)?)\s*格', attr_key)
+        if m and attr_key.startswith(('三條', '屬性（三條')):
+            v = 3 * float(m.group(1))
+            return int(v) if v == int(v) else v
+    return None
+
+
+def fill_part_attrs(c: Ctx, e: dict, row: Row, attr: str) -> None:
+    """屬性欄 → stats、affinity、drawback、traits、bridge（lib/part_attrs.py，ITEMS 2.13 節）；讀不了的句子進 unresolved。
+    曝露度欄是整數時也寫 stats.exposure（2.13 節：曝露度 → exposure）；風格標籤沒有欄位，記進 unresolved。"""
+    r = part_attrs.parse(attr)
+    stats = dict(r.stats)
+    ex = row.get('曝露度')
+    if ex and num(ex) is not None and 'exposure' not in stats:
+        stats['exposure'] = num(ex)
+    if stats:
+        e['stats'] = stats
+    if r.affinity:
+        e['affinity'] = r.affinity
+    if r.drawback:
+        e['drawback'] = r.drawback
+    if r.traits:
+        e['traits'] = r.traits
+    if r.bridge:
+        e['bridge'] = r.bridge
+    notes = [f'{o}（{why}）' for o, why in r.unparsed]
+    tag = txt(row.get('風格標籤'))
+    if tag:
+        notes.append(f'風格標籤：{tag}（零件欄位表沒有風格標籤的欄）')
+    if notes:
+        c.u('part', e['id'], 'field-mismatch', row.line, '；'.join(notes), '屬性欄的這些句子對不到 ITEMS 2.13 節的鍵（或欄位表沒有對應的欄），不寫進 stats')
+
+
 def do_part(c: Ctx, row: Row) -> None:
     eid = id_of(row.get('id'))
     e: dict = {'id': eid, 'name': head(row.get('零件', '名字', '名稱')), '_raw': {}, '_miss': {}}
@@ -361,16 +404,36 @@ def do_part(c: Ctx, row: Row) -> None:
         e['legal'] = lg
     elif row.get('合法'):
         e['_raw']['合法'] = txt(row.get('合法'))
-    for k in ('屬性', '屬性（三條）', '屬性（3 格、3 條）', '屬性（份量 3 格、3 條）', '三條屬性（各 1 格）', '屬性（三條，各 1 格）'):
-        if k in row.by:
-            e['_raw']['屬性'] = txt(row.by[k])
-            break
+    attr_key = next((k for k in row.by if k.startswith('屬性') or k == '三條屬性（各 1 格）'), None)
+    attr = txt(row.by[attr_key]) if attr_key else ''
+    if attr_key:
+        e['_raw']['屬性'] = attr
     for k in ('份量',):
         if row.get(k):
             e['_raw']['份量'] = txt(row.get(k))
     for k in ('風格標籤', '曝露度', '護甲（穿的／義體上）', '收贓參考價', '從哪來', '從哪裡來', '來源', '線與結局', '線', '從哪條線、哪一點', '從哪條線、哪個任務點'):
         if row.get(k):
             e['_raw'][k] = txt(row.get(k))
+    # IMP-15（AB2）：份量、大小、重量、狀態、屬性
+    cells = part_cells(row, attr_key)
+    if cells is None:
+        pass
+    elif cells * 2 != int(cells * 2):
+        c.u('part', eid, 'field-mismatch', row.line, txt(row.get('份量')), '份量不是 0.5 的倍數（欄位表 cells 以 0.5 為單位），cells 不寫')
+    else:
+        e['cells'] = cells
+    sz = num(row.get('大小'))
+    if sz is not None:
+        e['size'] = sz
+    wt = num(row.get('重量'))
+    if wt is not None:
+        e['weight'] = wt
+    stt = head(row.get('狀態'))
+    if stt in MAP['part_state']:
+        e['state'] = MAP['part_state'][stt]
+    elif stt:
+        c.u('part', eid, 'dict-miss', row.line, stt, '狀態的詞不是 新品、二手、同人、活體，state 不寫')
+    fill_part_attrs(c, e, row, attr)
     c.add('part', e, row)
 
 
@@ -393,9 +456,33 @@ def parse_covers(cell: str):
     return out
 
 
+MATS = {'機': 'mech', '生': 'bio', '皆': 'any'}
+
+
+def _need_of(word: str, tok: str, count=None):
+    """一個詞 → [need]（智慧套件＝晶片＋軟體 會變兩個）；認不得回 None。材質、等級下限讀 tok 的括號。"""
+    types = [MAP['part_type'][word]] if word in MAP['part_type'] else MAP['part_kit'].get(word)
+    if not types:
+        return None
+    mats = re.findall(r'（([機生皆])）', tok)
+    gm = re.search(r'（(I{1,3}|IV|V) 以上）', tok)
+    out = []
+    for ty in types:
+        n = {'type': ty}
+        if mats:
+            n['material'] = MATS[mats[0]]
+        if gm:
+            n['grade_min'] = ROMAN[gm.group(1)]
+        if count and count > 1:
+            n['count'] = count
+        out.append(n)
+    return out
+
+
 def parse_needs(cell: str, unresolved=None):
-    """'槍管＋機構＋板材（皆）'、'纖維（III 以上）＋外皮（III 以上）＋板材'、'板材 ×3＋纖維'、'晶片×2＋軟體'。
-    回 (list[need], 認不得的詞 list)。"""
+    """'槍管＋機構＋板材（皆）'、'纖維（III 以上）＋外皮（III 以上）＋板材'、'板材 ×3＋纖維'、'晶片×2＋軟體'、
+    '神經節（生）＋活體神經（生）＋配分的譜（生）'（生體件的名字，字典 part_type）。
+    回 (list[need], 認不得的詞 list)。「A或B」引擎的 need 沒有「或」，算認不得（字典有整個詞的例外：骨或甲殼）。"""
     t = txt(cell)
     if not t or t in ('—', '-'):
         return [], []
@@ -404,50 +491,45 @@ def parse_needs(cell: str, unresolved=None):
         tok = tok.strip()
         if not tok:
             continue
-        n = {}
         m = re.search(r'[×x]\s*(\d+)', tok)
         count = int(m.group(1)) if m else None
         base = re.sub(r'\s*[×x]\s*\d+', '', tok)
-        mats = re.findall(r'（([機生皆])）', base)
-        gm = re.search(r'（(I{1,3}|IV|V) 以上）', base)
         word = re.sub(r'（[^）]*）', '', base).strip()
-        ty = MAP['part_type'].get(word)
-        if ty is None:
+        ns = _need_of(word, base, count)
+        if ns is None:
             bad.append(tok)
             continue
-        n['type'] = ty
-        if mats:
-            n['material'] = {'機': 'mech', '生': 'bio', '皆': 'any'}[mats[0]]
-        if gm:
-            n['grade_min'] = ROMAN[gm.group(1)]
-        if count and count > 1:
-            n['count'] = count
-        out.append(n)
+        out.extend(ns)
     return out, bad
 
 
 def parse_options(cell: str):
-    """選配欄：'感測器；外皮；智慧套件' 以「；」分開的名字。認得的零件類型轉成 need，其餘（智慧套件、神經連結…）回 bad。"""
+    """選配欄：'感測器；外皮；智慧套件' 以「；」分開。回 (needs, bad, skipped, grouped)：
+    bad＝認不得的詞；skipped＝不是零件類型的槽（內藏槽、藏匿艙；字典 non_part_slot），引擎的 optional 沒有這種槽，不寫；
+    grouped＝有「槍管＋機構（武裝）」這種一組兩個的寫法，引擎的 optional 沒有成組，拆成各自一個。"""
     t = txt(cell)
     if not t or t in ('—', '-'):
-        return [], []
-    out, bad = [], []
+        return [], [], [], False
+    out, bad, skipped, grouped = [], [], [], False
     for tok in re.split(r'[；;]', t):
         tok = tok.strip()
         if not tok:
             continue
-        word = re.sub(r'（[^）]*）', '', tok).strip()
-        word = re.sub(r'[×x]\s*\d+', '', word).strip()
-        ty = MAP['part_type'].get(word)
-        if ty is None:
-            bad.append(tok)
-        else:
-            n = {'type': ty}
-            m = re.search(r'（([機生皆])）', tok)
-            if m:
-                n['material'] = {'機': 'mech', '生': 'bio', '皆': 'any'}[m.group(1)]
-            out.append(n)
-    return out, bad
+        subs = [x.strip() for x in tok.split('＋') if x.strip()]
+        grouped = grouped or len(subs) > 1
+        for sub in subs:
+            word = re.sub(r'（[^）]*）', '', sub).strip()
+            word = re.sub(r'\s*[×x]\s*\d+', '', word).strip()
+            word = re.sub(r'\s+\d+$', '', word).strip()
+            if word in MAP['non_part_slot']:
+                skipped.append(tok)
+                continue
+            ns = _need_of(word, sub)
+            if ns is None:
+                bad.append(sub)
+            else:
+                out.extend(ns)
+    return out, bad, skipped, grouped
 
 
 def do_blueprint(c: Ctx, row: Row, wclass=None) -> None:

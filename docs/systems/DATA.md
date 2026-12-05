@@ -1176,6 +1176,7 @@
 | 防護 | `guard` 防護值；`heavy`：防護 5 以上時 SKIN 風格值 −1、追蹤度多加 |
 | 工具 | `ap`、`ram`、`passive`（被動的寫 true）、`effect` |
 | 構裝體 | `durability` 耐久（一個數，或依甲板等級取的陣列，第 1 項是 I 級）、`guard_bonus`（機體護甲）、`weapon`（一件構裝的 id 或內嵌）、`needs`（`["unique:cockpit"]`）、`repair_fee`、`repair_coef`（沒寫 `repair_fee` 時算修復費用，預設 1）、`traits`（暫定，封閉：`gate_trace_5`、`lasting_plus_1`、`deep_only`、`no_move`、`backlash_plus_10`）。**載入時都不必填**；啟動時缺耐久或武器就擋下。打爛的記號存在甲板的狀態（那一件 `wrecked: true`），不寫在資料檔。設施另有 `construct_shop: true`（構裝店，可以修構裝體）與 `construct_factory`（牌子 id 的陣列，至少一個：這些牌子的構裝體可以在這裡原廠修）；規則表 `netcombat_rule.body`（編隊技能 id 等）、`deck_rule.body_repair`（自己修的比例 `self_pct` 50%、`minutes` 480、原廠修的倍率 `factory_mult` 1～10，預設 1.5）。存檔：角色 `ext.deck.registered`（原廠修過的構裝體 id，暫定只記不讀）。以上暫定；M6-data-rules 沒有補構裝體的資料（現有資料裡沒有任何一件寫 `durability`、`weapon`，⚠ 仍待補） |
+| 駭入程式 | `admin`：`{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }`，管理行動是 `wall`、`breach`、`cut`、`seize`、`crack`、`wipe`、`mark`（ITEMS 11.5 節「管理動作」欄；表上的陣列是一級一格，轉成每一級一筆時取單一值） |
 | 共通 | `quirk`（同人的怪癖）、`advanced`（深檔的進階效果，III 起）、`ultimate`（全檔的終極效果，IV） |
 
 ```json
@@ -1242,22 +1243,25 @@
 | `class` | `device`、`cyberware`、`neural`、`control`、`support` |
 | `ram`、`ap`、`trace` | RAM、行動點、追蹤度（被發現時也是加給那個勢力的敵對值） |
 | `check` | 預設 `1d20 + mod(int) + interface` 對目標的防火牆；控制類對精英 +2、首領 +4 |
-| `effect`、`by_grade` | 效果；各級不同的地方寫在 `by_grade` |
+| `name`、`desc`、`brand`、`grades` | 名字、說明、牌子、有哪幾級（1～4，不重複） |
+| `target` | 對誰用：`foe` 一個敵人、`ally` 一個隊友、`self` 自己、`foe_overlay` 敵方掛著的東西、`node` 網內節點（必填；ITEMS 11.9 節「對象」欄） |
+| `needs` | 目標的條件，不寫是照類的預設（神經要有橋、義體要有義體、控制要有標記）：`bridged`、`cyber`、`marked`、`machine`、`explosive`；寫了的是例外（ITEMS 11.9 節「需要」欄） |
+| `do`、`by_grade` | 效果：`{ op, … }` 的陣列，至少一筆（必填），檢定那一筆是 `hack.check`，寫的是最低那一級的基本效果；各級不同的地方寫在 `by_grade`：`{ "<級>": { ram?, ap?, do?, bonus? } }`（ITEMS 11.9 節「效果碼」「各級蓋掉」欄） |
+| `legal`、`price` | 合法性、價錢：一個值或照 `grades` 順序的逐級陣列（長度一樣） |
 | `script_twin` | 有腳本版時寫腳本的 id（[ITEMS](../gear/ITEMS.md) 5.2 節） |
 | `mech_firewall` | 選填，**機甲快駭**用（暫定，M6-mech-counter）：機甲鏈路的防火牆基底，預設 15；檢定的 DC ＝ 這個值 ＋ 機體的級，不加對精英、首領的 +2／+4，也不吃甲板的防火牆 |
 
 ```json
 {
-  "id": "qh_cam_loop", "kind": "quickhack", "class": "device", "name": "迴圈攝影機",
+  "id": "cs_loop_camera", "kind": "quickhack", "class": "device", "name": "程式「迴圈攝影機」",
   "brand": "kaleido", "grades": [1, 2, 3], "ram": 1, "ap": 1, "trace": 0,
   "legal": ["register", "register", "permit"], "price": [180, 600, 1920],
-  "effect": { "target": "camera", "loop": "scene", "stealth_bonus": 2 },
-  "by_grade": { "3": { "targets": 2, "stealth_bonus": 3 } },
-  "script_twin": "sc_cam_loop"
+  "target": "node",
+  "do": [ { "op": "hack.check", "class": "device", "stop": true } ]
 }
 ```
 
-快駭程式的價錢與合法性照等級寫成陣列，因為效果幾乎不變；構裝的每一級差得多，所以一級一筆。`legal` 寫一個值（每一級都一樣）或逐級的陣列，`price` 寫一個 0 以上的整數或逐級的陣列；陣列的長度要和 `grades` 一樣（M7-engine-followups-4 起載入時檢查，引擎仍不讀）。
+id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；上面 1 節的 `qh_` 是舊寫法，沒有資料用到）。快駭程式的價錢與合法性照等級寫成陣列，因為效果幾乎不變；構裝的每一級差得多，所以一級一筆。`legal` 寫一個值（每一級都一樣）或逐級的陣列，`price` 寫一個 0 以上的整數或逐級的陣列；陣列的長度要和 `grades` 一樣（M7-engine-followups-4 起載入時檢查，引擎仍不讀）。
 
 機甲快駭的效果名（暫定，M6-mech-counter）：`hack.mech_link`（駭鏈路，`modes` 神經 `neural` 或控制 `control`，施放時選）、`hack.mech_lock`（機甲鎖槍，`pick.weapon` 是那一件武器的位置）、`hack.mech_push`（推檔，`steps` 依等級：I～II 1、III 起 2）。三支只在現實戰鬥用，目標條件的原因句寫在 [ENEMIES](ENEMIES.md) 11.2 節。它們上的戰鬥狀態寫在 `battle_statuses`：
 

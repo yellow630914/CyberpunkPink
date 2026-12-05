@@ -436,6 +436,7 @@ tools/import/
 - 2026-12-05（總指揮）：R4 的引擎那一半：`engine/data/world/maps.json` 3 處與 schemas 範例 3 處（defeat_event、event、job）的舊基本功 id 改成 perform／negotiate／seduce（原本指向不存在的基本功）；tests/data、tests/studio 806 條過，check-pack @base 0 錯。
 - 2026-12-05：DOC-net-gaps 完成（文件代理；U6、U8、U9、U12）：渡口格子圖（COMMISSION_MAPS 第 33 節）、12 筆蕾絲顏色、守衛程式動作改寫進招牌行動、19 型 `decisive`／`opinion` 欄位；轉換器讀不到的與拿不準的見 `dev/work/DOC-net-gaps.md`（X1～X7）。
 - 2026-12-05：IMP-13-converters 完成（cpp-data；DOC-net-gaps X1、X2）：`commission_templates.py` 讀 `decisive`／`opinion` 行，`commission_type` 0 → 19 筆進包；`maps.py` 讀標記屬性與「引擎讀的地圖種類是 `X`」，`map_wall_ferry` 的 kind 成 `subnet`；敵人的招牌行動與顏色本來就讀得到。測試 153 → 161；check-pack 切片 A＋世界書 6 → 131 條（新增的 126 條全是 commission_type 指向還沒進包的連動與直播目標）。見 [IMP-13-converters](IMP-13-converters.md)。
+- 2026-12-05：DOC-slice-b 完成（文件代理；IMP-4 的 T4、T5、T7、T9、T10）：體位解鎖技能 id、機甲三支快駭、二手車三筆與改裝／車店表、霰彈砲傷害類型、駭入程式的管理動作欄都補進設計書；`items.py` 重跑 vehicle 12 → 15，其餘等工具改（IMP-15）；問題 AA1～AA10 見 `dev/work/DOC-slice-b.md`。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 
@@ -512,8 +513,13 @@ tools/import/
   - AC1 原規則讓最後一格與「其餘」同為 1：總指揮已把 30 個對手列出的格子全部 +1（列 N 格就 N+1…2，其餘 1）。
   - AC2「夜鶯直播或萬華鏡（看東家）」兩格同給：照代理的做法。AC3 `offer_per_grade` 2000／3000 是預設：照做。
   - AC4 `pr_opponent.py` 不讀權重 JSON 與 `once` 的 `offer_per_grade`：派 cpp-data（IMP-14-pr-opponent）。
-  - AC5（等使用者）30 個對手裡 25 個的行動有條件或派誰沒寫，進不了包：約 49 條條件 `when` 寫不進文法（佔著哪一格約 15、你上一回合做了什麼約 8、剩幾點約 4、收買沒寫條件約 11、收買被拒之後約 3 等），29 條「找上門派誰」（`squad`）沒寫。
+  - AC5 **使用者 2026-12-05：(a)。** 引擎在 `when` 加變數（誰佔著哪格、你上一回合出了什麼、剩餘點數、收買是否被拒等，併進 M7-engine-followups-5），文件代理再補收買條件、找上門的 `squad` 與招牌招式的 `signature`（AD2、AD5）。原題：30 個對手裡 25 個的行動有條件或派誰沒寫，進不了包：約 49 條條件 `when` 寫不進文法（佔著哪一格約 15、你上一回合做了什麼約 8、剩幾點約 4、收買沒寫條件約 11、收買被拒之後約 3 等），29 條「找上門派誰」（`squad`）沒寫。
 
 - **ITEMS 缺欄逐筆補（DOC-items-fill 回報，2026-12-05）**，詳見 `dev/work/DOC-items-fill.md`：設計書補完（合法性逐筆、零件材質／大小／重量／狀態、2.13 屬性→stats 對照）。轉換器讀不到新欄（AB1～AB7），派 cpp-data（IMP-15-items）。代理拿不準的 11 項判斷（第四節，例如 V 級獎勵零件一律違禁、貓之手許可、不賣的授權寫參考價）照它的判斷，屬平衡範圍。
 
 - **輿論對手轉換器（IMP-14 回報，2026-12-05）AD1～AD5**，詳見 `dev/work/IMP-14-pr-opponent.md`：權重與收買價讀到了，仍 0 筆進包。AD1（＝AC5）等使用者；AD2 5 個對手只缺找上門的 `squad`、AD5「招牌招式」要寫成 `signature` JSON：跟 AC5 的文件代理一起補；AD3 `once` 有待補時整筆留 partial（不讓漏掉的找上門悄悄進包）：照代理的做法；AD4「一句話」當 `desc`：照做。
+
+## 匯入流程追加：轉換前的內容覆蓋稽核（使用者 2026-12-05 同意）
+- 前因：輿論對手（AC5）、委託詞條（GP10）都是「引擎照 DATA 的一個樣本做，設計書其餘內容從沒逐筆核對」，匯入時才一題一題冒出來。
+- 做法：每一種內容轉換之前，先派 cpp-architect 做稽核：把設計書裡那一種的全部文字逐筆對照引擎現有能力（欄位、條件文法、效果種類、掛點），寫不出來的一次列出（附前因後果、選項、建議），使用者一次決定，引擎一次補，再轉。
+- 順序：事件 → 任務 → 技能 → 切片 C → 街區版面。事件的稽核排下一個空位。
