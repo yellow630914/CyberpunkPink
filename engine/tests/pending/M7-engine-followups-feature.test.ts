@@ -12,11 +12,10 @@ import { nextMondayMinutes } from '../../src/features/bills'
 import { arrive } from '../../src/features/world'
 import { board, rideUses, wait } from '../../src/features/transit'
 import { makeActor, makeGame } from '../../src/testkit'
-import { CORE_PACK } from '../../data'
 
 type Rec = Record<string, any>
 const fullGame = (o: { content?: ContentPack[]; scenario?: 'withMoney' } = {}) =>
-  makeGame({ features: allFeatures(), content: [CORE_PACK, ...(o.content ?? [])], ...(o.scenario ? { scenario: o.scenario } : {}), patch: { time: { day: 3, hour: 10, minute: 0 } } } as never).game
+  makeGame({ features: allFeatures(), content: o.content ?? [], ...(o.scenario ? { scenario: o.scenario } : {}), patch: { time: { day: 3, hour: 10, minute: 0 } } } as never).game
 const T = (day: number, hour = 0) => ({ day, hour, minute: 0 })
 const put = (state: GameState, key: string, value: unknown): void => { state.ext[key] = clone(value) as never }
 

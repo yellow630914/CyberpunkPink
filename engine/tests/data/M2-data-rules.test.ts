@@ -316,7 +316,8 @@ describe('M2-data-rules：補（M2-abilities-m2 的回報）', () => {
     expect(m.pending).toBeUndefined()
     expect(m.picks).toEqual([expect.objectContaining({ kind: 'bench' })])
     expect(m.do).toEqual([{ op: 'call_in' }])
-    expect(ab('sk_fixer_reinforce').net).toMatchObject({ pending: true })
+    // 內海欄（M7-skill-net-data 搬進來）：叫進名冊上帶 netrunner 路數的人
+    expect(ab('sk_fixer_reinforce').net).toMatchObject({ do: [{ op: 'call_in' }], picks: [{ kind: 'bench', path: 'netrunner' }] })
   })
 
   it('sk_fixer_intel_net：每件委託 1 次；預備多一個 scout_reveal', () => {

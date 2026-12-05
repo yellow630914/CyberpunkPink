@@ -137,8 +137,8 @@ describe('不變式 1630：認識的人的近況 npc_news（npcs 的填表；重
     const def = game.k.forms.get('npc_news')
     expect(def).toMatchObject({ owner: 'npcs', group: 'on_demand', size: 'S', submit: 'submit_news' })
     expect(typeof def!.apply).toBe('function')
-    // upto 是一個時間（數字）：「數字不能變」的檢查會擋掉，所以 npc_news 宣告 numbers: true（暫定，見 ai.ts 的註解與回報）
-    expect(def!.numbers).toBe(true)
+    // upto 是一個時間（數字）：「數字不能變」的檢查會擋掉，所以 npc_news 只放行這個人的 npc_news 那一格（窄版放行；M7-engine-followups 第二輪，不變式 1838）
+    expect(def!.numbers).toEqual(['actors.{ref}.ext.npc_news.**'])
     expect(def!.fields(game.state, { ref: FRIEND })).toEqual({ text: { type: 'text', name: expect.any(String), max: 200 } })
   })
 

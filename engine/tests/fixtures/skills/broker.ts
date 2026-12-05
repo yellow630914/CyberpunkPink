@@ -49,15 +49,15 @@ T.skill(f('im_here'), '有我在', 1, 'back', 'passive', 2, 1, f('watch_out'),
 T.skill(f('proxy'), '代理', 1, 'back', 'active', 1, 1, f('prep'),
   '三選一。花等級×300 C$ 買一份情報：這一場敵方全部單位的狀態攤開，敵方下一次攻擊的命中 −2。花等級×400 C$ 租一個守衛程式掛在我方一格 3 回合：同一格的隊友迴避 +2。花等級×200 C$ 讓一名隊友回填 RAM，不花他的行動點。', 'approx',
   '使用者 2026-12-05 改設計（「買憑證」換成「買情報」，只用戰鬥裡的機制）。做了：買情報的「敵方下一次攻擊命中 −2」（近似成敵方每個單位在他自己的下一個回合命中 −2）、租守衛程式（近似成我方那一格的人迴避 +2、3 回合的 buff）、回填 RAM（net.ram +3）。' +
-    '差的：①「敵方全部單位的狀態攤開」沒有對應的效果（沒有「攤開狀態」的 op／掛點），沒寫；②三種價錢不同（×300、×400、×200），choose 的選項沒有各自的花費（要 choose[] 能各寫花費），統一用等級×300',
+    '差的：①「敵方全部單位的狀態攤開」沒有對應的效果（沒有「攤開狀態」的 op／掛點），沒寫；②三種價錢不同（×300、×400、×200），choose 的選項沒有各自的花費（要 choose[] 能各寫花費），統一用等級×300；③目標寫 ally（和現實欄的 ally 同種，meat 與 net 兩欄的目標種類要一樣），所以只能指隊友、不能指自己',
   {
     use: { net: { ap: 1, cash: 'grade*300' } },
     net: {
-      target: 'ally_or_self', picks: [{ key: 'how', label: '買什麼', kind: 'choice', required: true }],
+      target: 'ally', picks: [{ key: 'how', label: '買什麼', kind: 'choice', required: true }],
       choose: [
         { key: 'intel', label: '買情報', do: [buff('proxy_intel', '買到的情報', { who: 'foes', turns: 1, until: 'own_turn_end', mods: [{ kind: 'hit', value: -2 }] })] },
         { key: 'guard', label: '租守衛程式', do: [buff('proxy_guard', '租來的守衛程式', { who: 'target', turns: 3, until: 'source_turn_start', mods: [{ kind: 'evade', value: 2 }] })] },
-        { key: 'refill', label: '回填 RAM', do: [{ op: 'net.ram', amount: 3 }] },
+        { key: 'refill', label: '回填 RAM', do: [{ op: 'net.ram', who: 'target', amount: 3 }] },
       ],
     },
   })

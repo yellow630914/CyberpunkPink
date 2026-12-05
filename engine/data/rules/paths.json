@@ -150,5 +150,480 @@
         }
       }
     ]
+  },
+  {
+    "id": "medic",
+    "name": "改造師",
+    "tree": "改造師：手術刀",
+    "category": "meat",
+    "signature": "sk_medic_scalpel",
+    "domains": {
+      "meat": "strong",
+      "net": "weak",
+      "opinion": "none"
+    },
+    "resonance": [
+      {
+        "tier": 1,
+        "cells": 1,
+        "text": "你用的醫療道具效果多 4 點：回的生命值多 4，或排掉的感載多 4。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "heal_dealt",
+              "value": 4,
+              "tags": [
+                "medical"
+              ]
+            },
+            {
+              "kind": "vent_dealt",
+              "value": 4,
+              "tags": [
+                "medical"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "tier": 2,
+        "cells": 1,
+        "text": "每場戰鬥你第一次換位不花行動點。",
+        "effect": {
+          "free_move": {
+            "per_fight": 1
+          }
+        }
+      },
+      {
+        "tier": 3,
+        "cells": 1,
+        "text": "醫療檢定 +2。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "save",
+              "value": 2,
+              "tags": [
+                "medicine"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "tier": 4,
+        "cells": 1,
+        "text": "感載上限 +4。",
+        "effect": {
+          "load_max": 4
+        }
+      },
+      {
+        "tier": 5,
+        "cells": 1,
+        "text": "生命上限 +5。",
+        "effect": {
+          "hp_max": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "netrunner",
+    "name": "潛網者",
+    "tree": "主控",
+    "category": "net",
+    "signature": "sk_netrunner_master",
+    "domains": {
+      "meat": "mid",
+      "net": "strong",
+      "opinion": "none"
+    },
+    "resonance": [
+      {
+        "tier": 1,
+        "cells": 1,
+        "text": "介面檢定 +2（快駭與管理行動都用介面）。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "save",
+              "value": 2,
+              "tags_any": [
+                "admin",
+                "hack"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "tier": 2,
+        "cells": 1,
+        "text": "每場網內戰鬥你第一次換位不花行動點。",
+        "effect": {
+          "free_move": {
+            "per_fight": 1
+          }
+        }
+      },
+      {
+        "tier": 3,
+        "cells": 1,
+        "text": "RAM 上限 +1。",
+        "effect": {
+          "pool": {
+            "ram": {
+              "max": 1
+            }
+          }
+        }
+      },
+      {
+        "tier": 4,
+        "cells": 1,
+        "text": "感載上限 +4。",
+        "effect": {
+          "load_max": 4
+        }
+      },
+      {
+        "tier": 5,
+        "cells": 1,
+        "text": "釘住的檢定 +2。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "save",
+              "value": 2,
+              "tags": [
+                "pin"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "pilot",
+    "name": "機師",
+    "tree": "機師：編隊",
+    "category": "meat",
+    "signature": "sk_pilot_formation",
+    "domains": {
+      "meat": "strong",
+      "net": "weak",
+      "opinion": "none"
+    },
+    "resonance": [
+      {
+        "tier": 1,
+        "cells": 1,
+        "text": "你的無人機耐久 +5。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "overlay_hp",
+              "value": 5
+            }
+          ]
+        }
+      },
+      {
+        "tier": 2,
+        "cells": 1,
+        "text": "你的無人機護甲 +1。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "overlay_armor",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "tier": 3,
+        "cells": 1,
+        "text": "你的機甲的機體耐久 +5。",
+        "effect": {
+          "stats": [
+            {
+              "stat": "mech_hull_bonus",
+              "amount": 5
+            }
+          ]
+        }
+      },
+      {
+        "tier": 4,
+        "cells": 1,
+        "text": "你指揮無人機時，命中 +1。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 1,
+              "tags": [
+                "drone"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "tier": 5,
+        "cells": 1,
+        "text": "你的無人機迴避 +1。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "overlay_evade",
+              "value": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "socialite",
+    "name": "名媛",
+    "tree": "名媛：入戲",
+    "category": "social",
+    "signature": "sk_socialite_in_character",
+    "domains": {
+      "meat": "weak",
+      "net": "mid",
+      "opinion": "mid"
+    },
+    "resonance": [
+      {
+        "tier": 1,
+        "cells": 1,
+        "text": "誘惑與表演的檢定 +2。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "save",
+              "value": 2,
+              "tags": [
+                "tease"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "tier": 2,
+        "cells": 1,
+        "text": "感載上限 +4。",
+        "effect": {
+          "load_max": 4
+        }
+      },
+      {
+        "tier": 3,
+        "cells": 1,
+        "text": "每場戰鬥第一次換位不花行動點（現實與內海）。",
+        "effect": {
+          "free_move": {
+            "per_fight": 1
+          }
+        }
+      },
+      {
+        "tier": 4,
+        "cells": 1,
+        "text": "輿論戰開場的手牌多 1 張。",
+        "opinion": {
+          "mods": [
+            {
+              "kind": "open_hand",
+              "amount": 1
+            }
+          ]
+        }
+      },
+      {
+        "tier": 5,
+        "cells": 1,
+        "text": "誘惑攻擊的命中 +1（現實與內海）。",
+        "effect": {
+          "mods": [
+            {
+              "kind": "tease_hit",
+              "value": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "streamer",
+    "name": "主播",
+    "tree": "主播：聚光燈",
+    "category": "media",
+    "signature": "sk_streamer_spotlight",
+    "domains": {
+      "meat": "none",
+      "net": "mid",
+      "opinion": "strong"
+    },
+    "resonance": [
+      {
+        "tier": 1,
+        "cells": 1,
+        "text": "輿論戰的開場手牌 +1。",
+        "opinion": {
+          "mods": [
+            {
+              "kind": "open_hand",
+              "amount": 1
+            }
+          ]
+        }
+      },
+      {
+        "tier": 2,
+        "cells": 1,
+        "text": "每場內海戰鬥第一次用曝光時，不花 RAM。",
+        "net": {
+          "mods": [
+            {
+              "kind": "ram_free",
+              "value": 1,
+              "tags": [
+                "sk_streamer_expose"
+              ],
+              "per_fight": 1
+            }
+          ]
+        }
+      },
+      {
+        "tier": 3,
+        "cells": 1,
+        "text": "每場輿論戰第一次佔沒人的格子時，那一格的防守當作 1。",
+        "opinion": {
+          "mods": [
+            {
+              "kind": "def_first_empty",
+              "amount": 1
+            }
+          ]
+        }
+      },
+      {
+        "tier": 4,
+        "cells": 1,
+        "text": "輿論戰每回合抽牌時多抽 1 張，再從手上棄掉 1 張。",
+        "opinion": {
+          "mods": [
+            {
+              "kind": "draw_extra",
+              "amount": 1
+            }
+          ]
+        }
+      },
+      {
+        "tier": 5,
+        "cells": 1,
+        "text": "公信力 50 以上，「說法」牌的效果就 +1（原本要 60）。",
+        "opinion": {
+          "mods": [
+            {
+              "kind": "cred_line_at",
+              "amount": 50
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "idol",
+    "name": "偶像",
+    "tree": "偶像：應援",
+    "category": "media",
+    "signature": "sk_idol_cheer_on",
+    "domains": {
+      "meat": "none",
+      "net": "mid",
+      "opinion": "strong"
+    },
+    "resonance": [
+      {
+        "tier": 1,
+        "cells": 1,
+        "text": "每場內海戰鬥第一次用應援接上隊友時，不花行動點。",
+        "net": {
+          "mods": [
+            {
+              "kind": "action_ap",
+              "value": -1,
+              "tags": [
+                "sk_idol_cheer_on.link"
+              ],
+              "per_fight": 1
+            }
+          ]
+        }
+      },
+      {
+        "tier": 2,
+        "cells": 1,
+        "text": "每場輿論戰第一次佔應援圈時，防守 −1（最少 0）。",
+        "opinion": {
+          "mods": [
+            {
+              "kind": "def_cell",
+              "cell": "fanclub",
+              "amount": -1,
+              "once": true
+            }
+          ]
+        }
+      },
+      {
+        "tier": 3,
+        "cells": 1,
+        "text": "感載上限 +4。",
+        "net": {
+          "load_max": 4
+        }
+      },
+      {
+        "tier": 4,
+        "cells": 1,
+        "text": "輿論戰的開場手牌 +1。",
+        "opinion": {
+          "mods": [
+            {
+              "kind": "open_hand",
+              "amount": 1
+            }
+          ]
+        }
+      },
+      {
+        "tier": 5,
+        "cells": 1,
+        "text": "同步檔位的上限 +1 級（照 CORE_RULES 第 5 節，最高是全檔）。",
+        "net": {
+          "mods": [
+            {
+              "kind": "sync_cap",
+              "value": 1
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

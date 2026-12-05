@@ -645,9 +645,9 @@ describe('掮客：指揮在內海每回合最多 1 點、遠端叫人', () => {
     expect(modsOf(b, 'evade', 'a2') - evade0).toBe(2)
     const c = mk()
     turnTo(c, 'a1')
-    const ram = c.a(1).pools.ram!.now
-    doAct(c, 'a1', { action: F('proxy'), target: { unit: 'a1' }, pick: { how: 'refill' } })
-    expect(c.a(1).pools.ram!.now).toBe(ram + 3)
+    const ram = c.a(2).pools.ram!.now
+    doAct(c, 'a1', { action: F('proxy'), target: { unit: 'a2' }, pick: { how: 'refill' } })
+    expect(c.a(2).pools.ram!.now).toBe(Math.min(c.a(2).pools.ram!.max, ram + 3))
   })
 
   it('保釋：隊友要被釘住時擋下（1 個中人情，每場 1 次）；第二次擋不下', () => {

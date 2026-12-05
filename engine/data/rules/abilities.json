@@ -173,16 +173,9 @@
     "xp": 20,
     "cells": 3,
     "use": {
-      "meat": {
-        "ap": 1,
-        "per_fight": 1,
-        "first_round": true
-      },
-      "net": {
-        "ap": 1,
-        "per_fight": 1,
-        "first_round": true
-      }
+      "ap": 1,
+      "per_fight": 1,
+      "first_round": true
     },
     "text": "只能在戰鬥的第一回合使用。射擊一次只花 1 行動點，而且這一槍命中 +1。",
     "meat": {
@@ -192,27 +185,8 @@
       }
     },
     "net": {
-      "target": "none",
-      "do": [
-        {
-          "op": "buff",
-          "who": "self",
-          "id": "watch_me",
-          "name": "看我的！",
-          "turns": 1,
-          "until": "own_turn_end",
-          "mods": [
-            {
-              "kind": "hit",
-              "value": 1,
-              "when": {
-                "first_attack": true,
-                "first_round": true
-              }
-            }
-          ]
-        }
-      ]
+      "pending": true,
+      "text": "第一回合你的第一次攻擊命中 +1。"
     },
     "opinion": null
   },
@@ -772,13 +746,7 @@
     "xp": 60,
     "cells": 3,
     "use": {
-      "meat": {
-        "ap": 2
-      },
-      "net": {
-        "ap": 2,
-        "per_fight": 1
-      }
+      "ap": 2
     },
     "text": "射擊一次，同時讓一名和你相鄰的隊友立刻換位一次，不花他的行動點。這一槍命中的話，目標得到壓制，到他的下一回合結束。",
     "meat": {
@@ -813,27 +781,8 @@
       ]
     },
     "net": {
-      "target": "none",
-      "picks": [
-        {
-          "key": "mate",
-          "label": "讓誰換位",
-          "kind": "ally",
-          "adjacent": true
-        },
-        {
-          "key": "slot",
-          "label": "換到哪一格",
-          "kind": "ally_slot"
-        }
-      ],
-      "do": [
-        {
-          "op": "move",
-          "who": "pick:mate",
-          "to": "adjacent"
-        }
-      ]
+      "pending": true,
+      "text": "每場 1 次，讓一名相鄰的隊友換位不花行動點。"
     },
     "opinion": null
   },
@@ -1736,7 +1685,7 @@
       ]
     },
     "net": {
-      "target": "ally_or_self",
+      "target": "ally",
       "picks": [
         {
           "key": "how",
@@ -1792,6 +1741,7 @@
           "do": [
             {
               "op": "net.ram",
+              "who": "target",
               "amount": 3
             }
           ]
@@ -3193,6 +3143,7684 @@
         {
           "kind": "ep_cap",
           "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_medic_scalpel",
+    "name": "手術刀",
+    "path": "medic",
+    "category": "meat",
+    "tier": 1,
+    "layer": "signature",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 20,
+    "cells": 0,
+    "use": {
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "用快取格的醫療道具急救只花 1 行動點，對象可以是自己或相鄰一格的隊友，回的生命值另外 +樹階。對有義體的目標打近戰時，可以用義體學代替格鬥。日常：自己動刀安裝義體時，沉溺成本 −5%×樹階（最多 −25%，CYBERWARE 第 2 節）。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "action_ap",
+          "to": 1,
+          "tags": [
+            "item:medical"
+          ],
+          "when": {
+            "target_near": true
+          }
+        },
+        {
+          "kind": "heal_dealt",
+          "value": "tier",
+          "tags": [
+            "medical"
+          ],
+          "when": {
+            "target_near": true
+          }
+        },
+        {
+          "kind": "hit",
+          "value": "mod:tech+skill:cyberware+mod:body*-1+skill:brawl*-1",
+          "min": 0,
+          "when": {
+            "wield": "melee",
+            "other_cyber": true
+          }
+        }
+      ]
+    },
+    "net": {
+      "action": true,
+      "target": "near",
+      "choose": [
+        {
+          "key": "vent",
+          "label": "排 4 點感載",
+          "do": [
+            {
+              "op": "vent",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "key": "fix",
+          "label": "修好一個破損的構裝槽",
+          "do": [
+            {
+              "op": "net.fix"
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_first_aid",
+    "name": "戰場急救",
+    "path": "medic",
+    "category": "meat",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_medic_scalpel",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "per_turn": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "不用道具：自己或相鄰一格的一名隊友回 2d6＋醫療等級的生命值，並解除流血。",
+    "meat": {
+      "target": "near",
+      "action_tags": [
+        "heal"
+      ],
+      "do": [
+        {
+          "op": "heal",
+          "amount": "2d6+skill:medicine"
+        },
+        {
+          "op": "cleanse",
+          "by": "first_aid"
+        }
+      ]
+    },
+    "net": {
+      "target": "near",
+      "do": [
+        {
+          "op": "unstatus",
+          "status": "jam_weapon"
+        },
+        {
+          "op": "unstatus",
+          "status": "jam_defense"
+        },
+        {
+          "op": "unstatus",
+          "status": "jam_tool"
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_dismantle",
+    "name": "拆解",
+    "path": "medic",
+    "category": "meat",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_medic_scalpel",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
+    },
+    "text": "近身：用義體學對目標的迴避打一次近戰，不造成傷害。命中時目標一件義體受到干擾，失效到他下一回合結束（義肢：用那一邊的攻擊 −2；義眼或智慧槍：命中 −2；反射加速器：下一回合少回 1 點行動點）。對無人機與機器一樣有效。",
+    "meat": {
+      "target": "enemy",
+      "range": [
+        1,
+        1
+      ],
+      "needs": {
+        "cyber": true
+      },
+      "do": [
+        {
+          "op": "check",
+          "attr": "tech",
+          "skill": "cyberware",
+          "vs": "evade",
+          "tags": [
+            "dismantle"
+          ],
+          "label": "拆解",
+          "stop": true
+        },
+        {
+          "op": "implant",
+          "mode": "off",
+          "if": "ok"
+        }
+      ]
+    },
+    "net": {
+      "target": "enemy",
+      "when": {
+        "wield": "melee"
+      },
+      "range": [
+        1,
+        1
+      ],
+      "picks": [
+        {
+          "key": "jam",
+          "label": "停用哪一類構裝",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "attack"
+        }
+      ],
+      "choose": [
+        {
+          "key": "weapon",
+          "label": "武器構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "if": "hit"
+            }
+          ]
+        },
+        {
+          "key": "defense",
+          "label": "防護構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "if": "hit"
+            }
+          ]
+        },
+        {
+          "key": "tool",
+          "label": "工具構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "if": "hit"
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_cool_down",
+    "name": "冷卻處理",
+    "path": "medic",
+    "category": "meat",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_medic_scalpel",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "per_turn": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "自己或相鄰一格的一名隊友排 8 點感載，或消一層餘韻。",
+    "meat": {
+      "target": "near",
+      "choose": [
+        {
+          "key": "vent",
+          "label": "排 8 點感載",
+          "needs": {
+            "bridged": true
+          },
+          "do": [
+            {
+              "op": "vent",
+              "amount": 8
+            }
+          ]
+        },
+        {
+          "key": "afterglow",
+          "label": "消一層餘韻",
+          "needs": {
+            "afterglow": 1
+          },
+          "do": [
+            {
+              "op": "afterglow",
+              "amount": -1
+            }
+          ]
+        }
+      ]
+    },
+    "net": {
+      "target": "near",
+      "do": [
+        {
+          "op": "afterglow",
+          "amount": -1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_suture",
+    "name": "縫合手",
+    "path": "medic",
+    "category": "meat",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_medic_first_aid",
+    "kind": "passive",
+    "cap": 2,
+    "xp": 20,
+    "cells": 1,
+    "text": "你造成的每一次生命回復多 4 點（急救、戰場急救、其他治療技能都算）。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "heal_dealt",
+          "value": 4
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "vent_dealt",
+          "value": 2,
+          "tags": [
+            "skill"
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_painless",
+    "name": "止痛針",
+    "path": "medic",
+    "category": "meat",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_medic_first_aid",
+    "kind": "reaction",
+    "cap": 1,
+    "xp": 20,
+    "cells": 4,
+    "use": {
+      "ap": 0,
+      "per_fight": 1
+    },
+    "text": "自己或相鄰一格的隊友第一次進入重傷時，自動打一針：他回 2d6 生命值、解除流血，到他下一回合結束前不吃重傷的 −2。不花行動點。",
+    "meat": {
+      "trigger": {
+        "on": "hp_half",
+        "who": "near"
+      },
+      "do": [
+        {
+          "op": "heal",
+          "amount": "2d6"
+        },
+        {
+          "op": "cleanse",
+          "by": "first_aid"
+        },
+        {
+          "op": "buff",
+          "id": "painless",
+          "name": "止痛針",
+          "turns": 1,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 2,
+              "when": {
+                "wounded": true
+              }
+            },
+            {
+              "kind": "save",
+              "value": 2,
+              "when": {
+                "wounded": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_surgery",
+    "name": "手術",
+    "path": "medic",
+    "category": "meat",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_medic_dismantle",
+    "kind": "daily",
+    "cap": 1,
+    "xp": 20,
+    "cells": 0,
+    "daily": {
+      "text": "自己動刀安裝、拆卸、修理義體（M4）。"
+    },
+    "use": {
+      "slot": 1
+    },
+    "text": "自己動刀安裝、拆卸、修理義體（M4）。",
+    "meat": null,
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_overclock",
+    "name": "超頻",
+    "path": "medic",
+    "category": "meat",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_medic_cool_down",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "per_turn": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "自己或相鄰一格的隊友，一件義體超頻到他下一回合結束。義肢或智慧槍：他下一次攻擊命中 +2。義眼：他下一次攻擊把目標那一格的遮蔽當成低一級。皮下裝甲：護甲 +2。超頻結束時那名隊友感載 +4。",
+    "meat": {
+      "target": "near",
+      "needs": {
+        "cyber": true
+      },
+      "do": [
+        {
+          "op": "implant",
+          "mode": "boost"
+        },
+        {
+          "op": "buff",
+          "if": "ok",
+          "id": "overclock",
+          "name": "超頻",
+          "turns": 1,
+          "until": "own_turn_end",
+          "on_end": [
+            {
+              "op": "load",
+              "amount": 4,
+              "exact": true
+            }
+          ]
+        }
+      ]
+    },
+    "net": {
+      "target": "near",
+      "do": [
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "medic_overclock",
+          "name": "超頻",
+          "turns": 1,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_pull_back",
+    "name": "拉回來",
+    "path": "medic",
+    "category": "meat",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_medic_first_aid",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 4,
+    "use": {
+      "ap": 2,
+      "per_fight": 1
+    },
+    "text": "相鄰一格因生命值歸零而倒下的隊友回到 2d6＋醫療等級的生命值，重新回到戰鬥，從他的下一回合開始行動。餘韻疊滿再過載而倒下的人不能用這一招拉回來。",
+    "meat": {
+      "target": "downed_near",
+      "do": [
+        {
+          "op": "revive",
+          "hp": "2d6+skill:medicine"
+        }
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "每場一次，花 2 行動點，替近身一格被釘住的隊友拆掉釘子，他回到戰鬥。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_find_gap",
+    "name": "找縫",
+    "path": "medic",
+    "category": "meat",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_medic_dismantle",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
+    },
+    "text": "近身：用義體學打一次近戰，傷害照武器，無視目標 2 點護甲。目標身上已經有一件被干擾的義體時，改成無視 4 點。",
+    "meat": {
+      "target": "enemy",
+      "range": [
+        1,
+        1
+      ],
+      "when": {
+        "wield": "melee"
+      },
+      "do": [
+        {
+          "op": "branch",
+          "needs": {
+            "implant_off": true
+          },
+          "do": [
+            {
+              "op": "attack",
+              "as": {
+                "attr": "tech",
+                "skill": "cyberware"
+              },
+              "pierce": 4,
+              "tags": [
+                "dismantle"
+              ]
+            }
+          ],
+          "else": [
+            {
+              "op": "attack",
+              "as": {
+                "attr": "tech",
+                "skill": "cyberware"
+              },
+              "pierce": 2,
+              "tags": [
+                "dismantle"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "net": {
+      "target": "enemy",
+      "when": {
+        "wield": "melee"
+      },
+      "range": [
+        1,
+        1
+      ],
+      "do": [
+        {
+          "op": "attack",
+          "pierce": 1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_dismantle_fun",
+    "name": "拆解癖",
+    "path": "medic",
+    "category": "meat",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_medic_find_gap",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 40,
+    "cells": 1.5,
+    "text": "拆解、找縫、卸下、短路、拆光的命中 +1；你動手制伏時，格鬥檢定 +1。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1,
+          "tags": [
+            "dismantle"
+          ]
+        },
+        {
+          "kind": "save",
+          "value": 1,
+          "tags": [
+            "dismantle"
+          ]
+        },
+        {
+          "kind": "save",
+          "value": 1,
+          "tags": [
+            "subdue"
+          ]
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1,
+          "when": {
+            "first_round": true,
+            "wield": "melee"
+          }
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_rounds",
+    "name": "巡房",
+    "path": "medic",
+    "category": "meat",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_medic_pull_back",
+    "kind": "stance",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "ap": 1
+    },
+    "text": "開著時，每回合你第一次對相鄰隊友用急救或戰場急救不花行動點。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "action_ap",
+          "to": 0,
+          "tags": [
+            "other"
+          ],
+          "tags_any": [
+            "heal",
+            "item:medical"
+          ],
+          "per_turn": 1,
+          "when": {
+            "target_near": true
+          }
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_take_off",
+    "name": "卸下",
+    "path": "medic",
+    "category": "meat",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_medic_find_gap",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 6,
+    "use": {
+      "meat": {
+        "ap": 3,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 3,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
+    },
+    "text": "近身：用義體學打一次近戰，不造成傷害。命中時目標一件義體到戰鬥結束都失效（效果照拆解）；戰後這件義體算戰利品，是受損的二手件。",
+    "meat": {
+      "target": "enemy",
+      "range": [
+        1,
+        1
+      ],
+      "needs": {
+        "cyber": true
+      },
+      "do": [
+        {
+          "op": "check",
+          "attr": "tech",
+          "skill": "cyberware",
+          "vs": "evade",
+          "tags": [
+            "dismantle"
+          ],
+          "label": "拆解",
+          "stop": true
+        },
+        {
+          "op": "implant",
+          "mode": "off",
+          "take": true,
+          "if": "ok"
+        }
+      ]
+    },
+    "net": {
+      "target": "enemy",
+      "when": {
+        "wield": "melee"
+      },
+      "range": [
+        1,
+        1
+      ],
+      "picks": [
+        {
+          "key": "jam",
+          "label": "停用哪一類構裝",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "attack"
+        }
+      ],
+      "choose": [
+        {
+          "key": "weapon",
+          "label": "武器構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "if": "hit",
+              "turns": 2
+            }
+          ]
+        },
+        {
+          "key": "defense",
+          "label": "防護構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "if": "hit",
+              "turns": 2
+            }
+          ]
+        },
+        {
+          "key": "tool",
+          "label": "工具構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "if": "hit",
+              "turns": 2
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_line_up",
+    "name": "排隊領藥",
+    "path": "medic",
+    "category": "meat",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_medic_rounds",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 3,
+    "use": {
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      }
+    },
+    "text": "你這一格與相鄰兩格的隊友各回 2d6＋醫療等級的生命值。",
+    "meat": {
+      "target": "none",
+      "action_tags": [
+        "heal",
+        "other"
+      ],
+      "do": [
+        {
+          "op": "heal",
+          "who": "near",
+          "amount": "2d6+skill:medicine"
+        }
+      ]
+    },
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "vent",
+          "who": "near",
+          "amount": 4
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_flash_freeze",
+    "name": "急凍",
+    "path": "medic",
+    "category": "meat",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_medic_overclock",
+    "kind": "reaction",
+    "cap": 2,
+    "xp": 60,
+    "cells": 7,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
+    },
+    "text": "任何一格的隊友過載時，你從上回合留下的行動點扣 1，替他打一針：他照樣得到一層餘韻，但不失去下一個回合，機甲與加速義體的同步也不斷開。",
+    "meat": {
+      "trigger": {
+        "on": "overload",
+        "who": "ally"
+      },
+      "react": {
+        "keep_turn": true
+      }
+    },
+    "net": {
+      "trigger": {
+        "on": "overload",
+        "who": "ally"
+      },
+      "react": {
+        "flash": {
+          "ram": "before",
+          "end": true
+        }
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_dissection",
+    "name": "解剖",
+    "path": "medic",
+    "category": "meat",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_medic_take_off",
+    "kind": "daily",
+    "cap": 2,
+    "xp": 60,
+    "cells": 0,
+    "daily": {
+      "text": "戰後從倒下的敵人身上拆下義體或零件（M4）。"
+    },
+    "use": {
+      "slot": 1
+    },
+    "text": "解剖。內海：被打倒的蕾絲二選一：取得它的一個構裝（和蕾絲同等級），或一份憑證，這次潛入的下一道閘門不必破解（戰後 1 小時；每場戰鬥只能解剖一次）。",
+    "meat": null,
+    "net": {
+      "tags": [
+        "dissect"
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_locksmith",
+    "name": "解鎖匠",
+    "path": "medic",
+    "category": "meat",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_medic_take_off",
+    "kind": "passive",
+    "cap": 4,
+    "xp": 60,
+    "cells": 2,
+    "text": "對有義體的敵人，你的近戰命中 +1；拆解、找縫、卸下打契約義體（遠端可控的）時命中再 +2。日常的部分寫在下面。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1,
+          "when": {
+            "wield": "melee",
+            "other_cyber": true
+          }
+        },
+        {
+          "kind": "hit",
+          "value": 2,
+          "tags": [
+            "dismantle"
+          ],
+          "when": {
+            "other_contract": true
+          }
+        },
+        {
+          "kind": "save",
+          "value": 2,
+          "tags": [
+            "dismantle"
+          ],
+          "when": {
+            "other_contract": true
+          }
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1,
+          "when": {
+            "first_round": true,
+            "wield": "melee"
+          }
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_short_circuit",
+    "name": "短路",
+    "path": "medic",
+    "category": "meat",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_medic_take_off",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "use": {
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
+    },
+    "text": "近身：用義體學打一次近戰，傷害照武器並改成電磁。命中時目標暈眩（下一回合行動點 −2）。目標沒有義體時只有電磁傷害，沒有暈眩。",
+    "meat": {
+      "target": "enemy",
+      "range": [
+        1,
+        1
+      ],
+      "when": {
+        "wield": "melee"
+      },
+      "do": [
+        {
+          "op": "attack",
+          "as": {
+            "attr": "tech",
+            "skill": "cyberware"
+          },
+          "type": "em",
+          "tags": [
+            "dismantle"
+          ]
+        },
+        {
+          "op": "branch",
+          "if": "hit",
+          "needs": {
+            "cyber": true
+          },
+          "do": [
+            {
+              "op": "status",
+              "status": "dazed"
+            }
+          ]
+        }
+      ]
+    },
+    "net": {
+      "target": "enemy",
+      "when": {
+        "wield": "melee"
+      },
+      "range": [
+        1,
+        1
+      ],
+      "do": [
+        {
+          "op": "attack"
+        },
+        {
+          "op": "status",
+          "status": "dazed",
+          "if": "hit"
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_field_surgery",
+    "name": "戰地手術",
+    "path": "medic",
+    "category": "meat",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_medic_line_up",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "use": {
+      "meat": {
+        "ap": 3
+      },
+      "net": {
+        "ap": 3,
+        "per_fight": 1
+      }
+    },
+    "text": "相鄰一格的一名隊友：處理一個重創（輕的直接解除；重的降成輕的），並回 2d6 生命值。也可以改成替他裝上快取格裡的一件義體，這場戰鬥立刻能用。",
+    "meat": {
+      "target": "near",
+      "action_tags": [
+        "heal"
+      ],
+      "choose": [
+        {
+          "key": "wound",
+          "label": "處理重創",
+          "do": [
+            {
+              "op": "wound_treat"
+            },
+            {
+              "op": "heal",
+              "amount": "2d6"
+            }
+          ]
+        },
+        {
+          "key": "implant",
+          "label": "裝上快取格裡的義體",
+          "do": [
+            {
+              "op": "implant_install"
+            }
+          ]
+        }
+      ]
+    },
+    "net": {
+      "target": "near",
+      "do": [
+        {
+          "op": "net.fix"
+        },
+        {
+          "op": "net.fix"
+        },
+        {
+          "op": "net.fix"
+        },
+        {
+          "op": "net.fix"
+        },
+        {
+          "op": "net.fix"
+        },
+        {
+          "op": "net.fix"
+        },
+        {
+          "op": "net.fix"
+        },
+        {
+          "op": "net.fix"
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_not_sleep_yet",
+    "name": "還不准睡",
+    "path": "medic",
+    "category": "meat",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_medic_flash_freeze",
+    "kind": "reaction",
+    "cap": 2,
+    "xp": 80,
+    "cells": 9,
+    "use": {
+      "ap": 1,
+      "per_fight": 1
+    },
+    "text": "任何一格的隊友即將倒下時（生命值歸零，或餘韻疊滿再過載），你從上回合留下的行動點扣 1：他改成停在生命 1，或感載停在上限 −1、不疊餘韻，留在戰鬥裡。",
+    "meat": {
+      "trigger": {
+        "on": "out_before",
+        "who": "ally"
+      },
+      "react": {
+        "prevent": {
+          "how": [
+            "down",
+            "burnout"
+          ]
+        }
+      }
+    },
+    "net": {
+      "pending": true,
+      "text": "每場一次，隊友在網內倒下時，他一定斷線回到現實，不會被扣線。不花行動點。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_chief_surgeon",
+    "name": "主刀",
+    "path": "medic",
+    "category": "meat",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_medic_field_surgery",
+    "kind": "passive",
+    "cap": 5,
+    "xp": 80,
+    "cells": 2.5,
+    "text": "你造成的每一次生命回復多 4 點（和縫合手疊加）。相鄰一格的隊友受到重創時，重的那一級一律改成輕的。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "heal_dealt",
+          "value": 4
+        },
+        {
+          "kind": "wound_grade",
+          "value": -1,
+          "who": "adjacent"
+        }
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "相鄰隊友的破損一律算輕的。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_workshop",
+    "name": "工坊",
+    "path": "medic",
+    "category": "meat",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_medic_short_circuit",
+    "kind": "daily",
+    "cap": 2,
+    "xp": 80,
+    "cells": 0,
+    "daily": {
+      "text": "組裝義體、武器、護甲時檢定 +2（M4）。"
+    },
+    "use": {
+      "slot": 1
+    },
+    "text": "組裝義體、武器、護甲時檢定 +2（M4）。",
+    "meat": null,
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_strip_all",
+    "name": "拆光",
+    "path": "medic",
+    "category": "meat",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_medic_short_circuit",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "meat": {
+        "ap": 3,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 3,
+        "per_fight": 1,
+        "weapon_ram": true
+      }
+    },
+    "text": "進攻的終極。近身：用義體學打一次近戰，不造成傷害。命中時目標失去下一個回合，而且他身上兩件義體到戰鬥結束都失效（效果照拆解）。",
+    "meat": {
+      "target": "enemy",
+      "range": [
+        1,
+        1
+      ],
+      "needs": {
+        "cyber": true
+      },
+      "do": [
+        {
+          "op": "check",
+          "attr": "tech",
+          "skill": "cyberware",
+          "vs": "evade",
+          "tags": [
+            "dismantle"
+          ],
+          "label": "拆解",
+          "stop": true
+        },
+        {
+          "op": "status",
+          "status": "lose_turn",
+          "if": "ok"
+        },
+        {
+          "op": "implant",
+          "mode": "off",
+          "take": true,
+          "if": "ok"
+        },
+        {
+          "op": "implant",
+          "mode": "off",
+          "take": true,
+          "if": "ok"
+        }
+      ]
+    },
+    "net": {
+      "target": "enemy",
+      "when": {
+        "wield": "melee"
+      },
+      "range": [
+        1,
+        1
+      ],
+      "picks": [
+        {
+          "key": "jam",
+          "label": "停用哪一類構裝",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "attack"
+        }
+      ],
+      "choose": [
+        {
+          "key": "weapon_defense",
+          "label": "武器與防護構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "slot": "weapon",
+              "if": "hit"
+            },
+            {
+              "op": "net.jam",
+              "slot": "defense",
+              "if": "hit"
+            }
+          ]
+        },
+        {
+          "key": "weapon_tool",
+          "label": "武器與工具構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "slot": "weapon",
+              "if": "hit"
+            },
+            {
+              "op": "net.jam",
+              "slot": "tool",
+              "if": "hit"
+            }
+          ]
+        },
+        {
+          "key": "defense_tool",
+          "label": "防護與工具構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "slot": "defense",
+              "if": "hit"
+            },
+            {
+              "op": "net.jam",
+              "slot": "tool",
+              "if": "hit"
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_overhaul",
+    "name": "全面翻修",
+    "path": "medic",
+    "category": "meat",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_medic_field_surgery",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "meat": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      }
+    },
+    "text": "支援的終極。相鄰一格的一名隊友：生命值至少回到上限的一半（已經超過一半的再回 2d6），清掉他所有的重創，消兩層餘韻。",
+    "meat": {
+      "target": "near",
+      "action_tags": [
+        "heal"
+      ],
+      "do": [
+        {
+          "op": "branch",
+          "needs": {
+            "wounded": true
+          },
+          "do": [
+            {
+              "op": "branch",
+              "needs": {
+                "wounded": true
+              },
+              "do": [
+                {
+                  "op": "heal",
+                  "amount": 8
+                }
+              ]
+            },
+            {
+              "op": "branch",
+              "needs": {
+                "wounded": true
+              },
+              "do": [
+                {
+                  "op": "heal",
+                  "amount": 8
+                }
+              ]
+            },
+            {
+              "op": "branch",
+              "needs": {
+                "wounded": true
+              },
+              "do": [
+                {
+                  "op": "heal",
+                  "amount": 8
+                }
+              ]
+            },
+            {
+              "op": "branch",
+              "needs": {
+                "wounded": true
+              },
+              "do": [
+                {
+                  "op": "heal",
+                  "amount": 4
+                }
+              ]
+            },
+            {
+              "op": "branch",
+              "needs": {
+                "wounded": true
+              },
+              "do": [
+                {
+                  "op": "heal",
+                  "amount": 2
+                }
+              ]
+            },
+            {
+              "op": "branch",
+              "needs": {
+                "wounded": true
+              },
+              "do": [
+                {
+                  "op": "heal",
+                  "amount": 1
+                }
+              ]
+            },
+            {
+              "op": "branch",
+              "needs": {
+                "wounded": true
+              },
+              "do": [
+                {
+                  "op": "heal",
+                  "amount": 1
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "op": "heal",
+              "amount": "2d6"
+            }
+          ]
+        },
+        {
+          "op": "wound",
+          "mode": "clear"
+        },
+        {
+          "op": "afterglow",
+          "amount": -2
+        }
+      ]
+    },
+    "net": {
+      "target": "near",
+      "do": [
+        {
+          "op": "vent",
+          "amount": 8
+        },
+        {
+          "op": "afterglow",
+          "amount": -1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_extreme_overclock",
+    "name": "極限超頻",
+    "path": "medic",
+    "category": "meat",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_medic_not_sleep_yet",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "ap": 1,
+      "per_fight": 1
+    },
+    "text": "改變規則的終極。自己或相鄰一格的隊友全身的義體超頻 3 回合：這 3 回合他每回合回復的行動點 +1，命中 +1。結束時他得到一層餘韻。這是本樹唯一動到「每回合回復的行動點」的技能。",
+    "meat": {
+      "target": "near",
+      "do": [
+        {
+          "op": "buff",
+          "id": "extreme",
+          "name": "極限超頻",
+          "turns": 3,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "ap_regen",
+              "value": 1
+            },
+            {
+              "kind": "hit",
+              "value": 1
+            }
+          ],
+          "on_end": [
+            {
+              "op": "afterglow",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "每場一次，一名隊友兩回合內每回合多回 1 RAM。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_famed_doctor",
+    "name": "名醫",
+    "path": "medic",
+    "category": "meat",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_medic_overhaul",
+    "kind": "passive",
+    "cap": 6,
+    "xp": 100,
+    "cells": 3,
+    "text": "你造成的每一次生命回復多 4 點（和縫合手、主刀疊加）。每回合你第一次治療隊友（急救、戰場急救、排隊領藥、戰地手術）退還 1 點行動點。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "heal_dealt",
+          "value": 4
+        },
+        {
+          "kind": "action_ap",
+          "value": -1,
+          "tags": [
+            "other"
+          ],
+          "tags_any": [
+            "heal",
+            "item:medical"
+          ],
+          "per_turn": 1
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "use_extra",
+          "value": 1,
+          "tags": [
+            "sk_medic_scalpel"
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_medic_hands_off",
+    "name": "別碰我",
+    "path": "medic",
+    "category": "meat",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_medic_strip_all",
+    "kind": "reaction",
+    "cap": 3,
+    "xp": 100,
+    "cells": 6,
+    "use": {
+      "ap": 1,
+      "per_turn": 1
+    },
+    "text": "近身的敵人攻擊你或相鄰的隊友之後，你從上回合留下的行動點扣 1，立刻反擊：照拆解打一次，命中時那件義體失效兩回合，並且他被推後一格。",
+    "meat": {
+      "trigger": {
+        "on": "after",
+        "who": "near",
+        "if": "melee"
+      },
+      "do": [
+        {
+          "op": "check",
+          "attr": "tech",
+          "skill": "cyberware",
+          "vs": "evade",
+          "tags": [
+            "dismantle"
+          ],
+          "label": "拆解",
+          "stop": false,
+          "who": "attacker"
+        },
+        {
+          "op": "implant",
+          "who": "attacker",
+          "mode": "off",
+          "turns": 2,
+          "if": "ok"
+        },
+        {
+          "op": "shift",
+          "who": "attacker",
+          "dir": "push",
+          "n": 1,
+          "if": "ok"
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_master",
+    "name": "主控",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 1,
+    "layer": "signature",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 20,
+    "cells": 0,
+    "text": "快駭檢定 +⌈樹階×⅔⌉。只有主控能快駭：能裝快駭程式（ITEMS 11.9 節），能跑的最高等級等於樹階（4 階以上是 IV 級）。快駭程式裝在構裝槽裡（現實與內海共用同一副甲板的槽）。RAM 照內海欄的加值，因為現實與內海是同一池，數字相同。沒有甲板時這一欄沒有效果。",
+    "meat": {
+      "pending": true,
+      "text": "快駭檢定 +⌈樹階×⅔⌉。只有主控能快駭：能裝快駭程式（ITEMS 11.9 節），能跑的最高等級等於樹階（4 階以上是 IV 級）。快駭程式裝在構裝槽裡（現實與內海共用同一副甲板的槽）。RAM 照內海欄的加值，因為現實與內海是同一池，數字相同。沒有甲板時這一欄沒有效果。"
+    },
+    "net": {
+      "unique": true,
+      "admin": "tier",
+      "tags": [
+        "admin"
+      ],
+      "slots": 2,
+      "pool": {
+        "ram": {
+          "max": 3,
+          "regen": 1
+        }
+      },
+      "mods": [
+        {
+          "kind": "refill",
+          "value": 1
+        },
+        {
+          "kind": "save",
+          "value": "half_tier_up",
+          "tags": [
+            "admin"
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_break_ice",
+    "name": "破冰",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_netrunner_master",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 2
+      }
+    },
+    "text": "對一個目標丟破冰程式：到你的下一回合結束前，全隊對他的快駭檢定 +2。",
+    "meat": {
+      "pending": true,
+      "text": "對一個目標丟破冰程式：到你的下一回合結束前，全隊對他的快駭檢定 +2。"
+    },
+    "net": {
+      "target": "enemy",
+      "do": [
+        {
+          "op": "attack",
+          "pierce": 2,
+          "cover_mult_min": 1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_no_peeking",
+    "name": "非請勿看",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_netrunner_master",
+    "kind": "reaction",
+    "cap": 1,
+    "xp": 20,
+    "cells": 2,
+    "use": {
+      "net": {
+        "ram": 1,
+        "per_turn": 1
+      }
+    },
+    "text": "你或一名隊友被快駭時，這一次那個人的防火牆 +2。",
+    "meat": {
+      "pending": true,
+      "text": "你或一名隊友被快駭時，這一次那個人的防火牆 +2。"
+    },
+    "net": {
+      "trigger": {
+        "on": "attacked",
+        "who": "self"
+      },
+      "react": {
+        "damage": -4
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_seize",
+    "name": "接管",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_netrunner_master",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "net": {
+        "admin": 1,
+        "ram": 3
+      }
+    },
+    "text": "快駭視線內的一台砲塔或無人機（對它的防火牆）：成功的話它 2 回合是我方的，和人重疊、不佔格，由你花 1 行動點指揮。也可以改成只改寫它的敵我名單：到你的下一回合結束，它攻擊它原本的隊友，目標由它自己選，不必你指揮。",
+    "meat": {
+      "pending": true,
+      "text": "快駭視線內的一台砲塔或無人機（對它的防火牆）：成功的話它 2 回合是我方的，和人重疊、不佔格，由你花 1 行動點指揮。也可以改成只改寫它的敵我名單：到你的下一回合結束，它攻擊它原本的隊友，目標由它自己選，不必你指揮。"
+    },
+    "net": {
+      "target": "foe_overlay",
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": 1
+        },
+        {
+          "op": "check",
+          "attr": "intellect",
+          "skill": "interface",
+          "vs": {
+            "firewall": true,
+            "elite": 2,
+            "boss": 4
+          },
+          "tags": [
+            "admin",
+            "admin:seize"
+          ],
+          "label": "接管",
+          "stop": true
+        },
+        {
+          "op": "hack.takeover",
+          "turns": 3
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_loop",
+    "name": "迴圈",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_netrunner_break_ice",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 3
+      }
+    },
+    "text": "神經快駭，持續型：目標每回合開始時受 1d6＋1 感載，共 3 回合。同一個目標身上同時只能掛一個持續型的快駭。",
+    "meat": {
+      "pending": true,
+      "text": "神經快駭，持續型：目標每回合開始時受 1d6＋1 感載，共 3 回合。同一個目標身上同時只能掛一個持續型的快駭。"
+    },
+    "net": {
+      "target": "enemy",
+      "action_tags": [
+        "hack"
+      ],
+      "do": [
+        {
+          "op": "hack.check",
+          "class": "neural",
+          "stop": true
+        },
+        {
+          "op": "hack.dot",
+          "amount": "2d6",
+          "turns": 3
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_not_home",
+    "name": "我不在家喔",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_netrunner_no_peeking",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "net": {
+        "admin": 1,
+        "ram": 1
+      }
+    },
+    "text": "我不在家喔。內海：擦痕跡的管理行動加強：追蹤度 −10（原本 −5）。",
+    "meat": null,
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": 1
+        },
+        {
+          "op": "check",
+          "attr": "intellect",
+          "skill": "interface",
+          "vs": {
+            "base": 7,
+            "per_grade": 3
+          },
+          "tags": [
+            "admin",
+            "admin:wipe"
+          ],
+          "label": "擦痕跡",
+          "stop": true
+        },
+        {
+          "op": "net.trace",
+          "amount": -10
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_bandwidth",
+    "name": "頻寬",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_netrunner_seize",
+    "kind": "passive",
+    "cap": 2,
+    "xp": 20,
+    "cells": 1.5,
+    "text": "RAM 是同一池，所以現實也多 1；構裝槽 +1，多裝一個快駭程式。",
+    "meat": {
+      "pending": true,
+      "text": "RAM 是同一池，所以現實也多 1；構裝槽 +1，多裝一個快駭程式。"
+    },
+    "net": {
+      "pool": {
+        "ram": {
+          "max": 1
+        }
+      },
+      "slots": 1
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_overheat",
+    "name": "過熱",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_netrunner_loop",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 2
+      }
+    },
+    "text": "神經快駭：目標受 2d6 感載，並且他一件義體受到干擾，失效到他下一回合結束。",
+    "meat": {
+      "pending": true,
+      "text": "神經快駭：目標受 2d6 感載，並且他一件義體受到干擾，失效到他下一回合結束。"
+    },
+    "net": {
+      "target": "enemy",
+      "picks": [
+        {
+          "key": "jam",
+          "label": "停用哪一類構裝",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "attack"
+        }
+      ],
+      "choose": [
+        {
+          "key": "weapon",
+          "label": "武器構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "if": "hit"
+            }
+          ]
+        },
+        {
+          "key": "defense",
+          "label": "防護構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "if": "hit"
+            }
+          ]
+        },
+        {
+          "key": "tool",
+          "label": "工具構裝",
+          "do": [
+            {
+              "op": "net.jam",
+              "if": "hit"
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_silence",
+    "name": "靜默",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_netrunner_not_home",
+    "kind": "stance",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "開著時你的迴避 +1：敵人的瞄具抓不到你的訊號源。你的快駭追蹤各少 1（最低 0）。",
+    "meat": {
+      "pending": true,
+      "text": "開著時你的迴避 +1：敵人的瞄具抓不到你的訊號源。你的快駭追蹤各少 1（最低 0）。"
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "trace_round",
+          "value": -2
+        },
+        {
+          "kind": "trace_admin",
+          "value": -1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_rewrite_terrain",
+    "name": "改寫地形",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_netrunner_seize",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "net": {
+        "admin": 1,
+        "ram": 2
+      }
+    },
+    "text": "這一區的控制節點已經在我方手上時（接管或連動拿到的）：放下防爆門，替我方一格補一級遮蔽；或撤掉敵方一格的掩體，降一級。另外，不需要控制節點也能引爆視線內一件爆裂物（敵人身上的手榴彈、場景裡的油桶與電源箱）：熱能 2d6 打那一格，那一格的遮蔽降一級。",
+    "meat": {
+      "pending": true,
+      "text": "這一區的控制節點已經在我方手上時（接管或連動拿到的）：放下防爆門，替我方一格補一級遮蔽；或撤掉敵方一格的掩體，降一級。另外，不需要控制節點也能引爆視線內一件爆裂物（敵人身上的手榴彈、場景裡的油桶與電源箱）：熱能 2d6 打那一格，那一格的遮蔽降一級。"
+    },
+    "net": {
+      "target": "enemy_slot",
+      "picks": [
+        {
+          "key": "also",
+          "label": "另一格（同時拆）",
+          "kind": "foe_slot",
+          "required": false
+        }
+      ],
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": 1
+        },
+        {
+          "op": "check",
+          "attr": "intellect",
+          "skill": "interface",
+          "vs": {
+            "base": 7,
+            "per_grade": 3
+          },
+          "tags": [
+            "admin",
+            "admin:breach"
+          ],
+          "label": "拆牆",
+          "stop": true
+        },
+        {
+          "op": "cover",
+          "who": "area",
+          "levels": -1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_stare",
+    "name": "盯上",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_netrunner_overheat",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 40,
+    "cells": 1.5,
+    "text": "神經快駭的檢定 +1。",
+    "meat": {
+      "pending": true,
+      "text": "神經快駭的檢定 +1。"
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1
+        },
+        {
+          "kind": "hit",
+          "value": 1,
+          "when": {
+            "other_status": "flash"
+          }
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_backflow",
+    "name": "逆流",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_netrunner_silence",
+    "kind": "reaction",
+    "cap": 1,
+    "xp": 40,
+    "cells": 5,
+    "use": {
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
+    },
+    "text": "你過載時 RAM 回滿（下一回合照樣失去）。",
+    "meat": {
+      "pending": true,
+      "text": "你過載時 RAM 回滿（下一回合照樣失去）。"
+    },
+    "net": {
+      "trigger": {
+        "on": "overload",
+        "who": "self"
+      },
+      "react": {
+        "flash": {
+          "ram": "full",
+          "end": true
+        }
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_inject",
+    "name": "灌頂",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_netrunner_overheat",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 3,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 4
+      }
+    },
+    "text": "神經快駭：目標受 2d6＋2 感載。現實裡這是收尾的一下，要隊友先灌（NETRUNNING 第 2 節）。也可以改成快感版：目標受 2d6 感載，沉溺 +2，定力檢定成功可以擋掉其中 1 點。",
+    "meat": {
+      "pending": true,
+      "text": "神經快駭：目標受 2d6＋2 感載。現實裡這是收尾的一下，要隊友先灌（NETRUNNING 第 2 節）。也可以改成快感版：目標受 2d6 感載，沉溺 +2，定力檢定成功可以擋掉其中 1 點。"
+    },
+    "net": {
+      "target": "enemy",
+      "action_tags": [
+        "hack"
+      ],
+      "do": [
+        {
+          "op": "hack.check",
+          "class": "neural",
+          "stop": true
+        },
+        {
+          "op": "load",
+          "amount": "4d6"
+        },
+        {
+          "op": "branch",
+          "needs": {
+            "status": "flash"
+          },
+          "do": [
+            {
+              "op": "load",
+              "amount": "1d6"
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_backdoor",
+    "name": "後門",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_netrunner_silence",
+    "kind": "prep",
+    "cap": 2,
+    "xp": 60,
+    "cells": 3,
+    "use": {
+      "slot": 1
+    },
+    "text": "後門。內海：（預備，踩點時 1 時段，每件委託一次）這次潛入的追蹤度從 −15 起算（追蹤度要先漲回 0 才開始累積），而且下次可以從這一層的後門直接進來，不必從訪客層走。",
+    "meat": null,
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_lockdown",
+    "name": "封鎖",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_netrunner_rewrite_terrain",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 6,
+    "use": {
+      "net": {
+        "admin": 1,
+        "ram": 4,
+        "per_fight": 1
+      }
+    },
+    "text": "關燈（全場黑暗，COMBAT_SYSTEM 2.5 節），這一下不需要控制節點。這一區的控制節點在我方手上時，另外放下一道防爆門，我方一格補一級遮蔽。",
+    "meat": {
+      "pending": true,
+      "text": "關燈（全場黑暗，COMBAT_SYSTEM 2.5 節），這一下不需要控制節點。這一區的控制節點在我方手上時，另外放下一道防爆門，我方一格補一級遮蔽。"
+    },
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": 1
+        },
+        {
+          "op": "check",
+          "attr": "intellect",
+          "skill": "interface",
+          "vs": {
+            "base": 7,
+            "per_grade": 3
+          },
+          "tags": [
+            "admin",
+            "admin:cut"
+          ],
+          "label": "封鎖",
+          "stop": true
+        },
+        {
+          "op": "cover",
+          "who": "foes",
+          "levels": -1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_thanks",
+    "name": "謝謝招待",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_netrunner_inject",
+    "kind": "passive",
+    "cap": 4,
+    "xp": 60,
+    "cells": 2,
+    "use": {
+      "net": {
+        "ap": 0,
+        "per_turn": 1
+      }
+    },
+    "text": "你的神經快駭讓目標過載時，你回 1 RAM，每回合一次。",
+    "meat": {
+      "pending": true,
+      "text": "你的神經快駭讓目標過載時，你回 1 RAM，每回合一次。"
+    },
+    "net": {
+      "trigger": {
+        "on": "overload",
+        "who": "foe_by_self"
+      },
+      "do": [
+        {
+          "op": "net.ram",
+          "who": "self",
+          "amount": 2
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_watch_duty",
+    "name": "值機",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_netrunner_lockdown",
+    "kind": "stance",
+    "cap": 2,
+    "xp": 60,
+    "cells": 2.5,
+    "use": {
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "開著時，裝置類快駭（迴圈攝影機、誤報、接管砲塔、封鎖的關燈）的檢定 +2。",
+    "meat": {
+      "pending": true,
+      "text": "開著時，裝置類快駭（迴圈攝影機、誤報、接管砲塔、封鎖的關燈）的檢定 +2。"
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "save",
+          "value": 2,
+          "tags": [
+            "admin"
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_puppet",
+    "name": "傀儡",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_netrunner_inject",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "text": "有標記的目標，他的義肢動一下：他下一回合少 1 點行動點，並且被你推或拉一格。也可以改成定住他：到他的下一回合結束，他不能換位、不能補位，他的隊友也不能和他交換位置。",
+    "meat": {
+      "pending": true,
+      "text": "有標記的目標，他的義肢動一下：他下一回合少 1 點行動點，並且被你推或拉一格。也可以改成定住他：到他的下一回合結束，他不能換位、不能補位，他的隊友也不能和他交換位置。"
+    },
+    "net": {
+      "pending": true,
+      "text": "有標記的化身或蕾絲，他下一回合的第一次攻擊由你指定目標，可以是他自己的隊友。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_wrong_person",
+    "name": "看錯人囉",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_netrunner_backdoor",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "text": "一名隊友（含自己）的迴避 +2，到你的下一回合開始（你在敵人的瞄具裡塞了雜訊）。",
+    "meat": {
+      "pending": true,
+      "text": "一名隊友（含自己）的迴避 +2，到你的下一回合開始（你在敵人的瞄具裡塞了雜訊）。"
+    },
+    "net": {
+      "pending": true,
+      "text": "一名隊友（含自己）掛上一層鏡像：他下一次被攻擊時，對方擲兩次命中取低的；那一下沒打中的話，他立刻反擊一次（照他手上的武器構裝，不花行動點與 RAM）。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_multitask",
+    "name": "多工",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_netrunner_watch_duty",
+    "kind": "passive",
+    "cap": 5,
+    "xp": 80,
+    "cells": 3,
+    "text": "每回合你的第一個快駭不花行動點；構裝槽 +1。",
+    "meat": {
+      "pending": true,
+      "text": "每回合你的第一個快駭不花行動點；構裝槽 +1。"
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "admin_uses",
+          "value": 1
+        },
+        {
+          "kind": "action_ram",
+          "value": -1,
+          "tags": [
+            "admin"
+          ],
+          "per_turn": 1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_broadcast",
+    "name": "群播",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_netrunner_puppet",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 8,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 6,
+        "per_fight": 1
+      }
+    },
+    "text": "敵方整排有橋的人，下一回合各少 1 點行動點。",
+    "meat": {
+      "pending": true,
+      "text": "敵方整排有橋的人，下一回合各少 1 點行動點。"
+    },
+    "net": {
+      "target": "none",
+      "action_tags": [
+        "hack"
+      ],
+      "do": [
+        {
+          "op": "load",
+          "who": "foes",
+          "amount": 4
+        },
+        {
+          "op": "buff",
+          "who": "foes",
+          "id": "broadcast",
+          "name": "群播",
+          "turns": 1,
+          "until": "own_turn_end",
+          "mods": [
+            {
+              "kind": "ap_regen",
+              "value": -1
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_not_taking",
+    "name": "不讓你帶走",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_netrunner_wrong_person",
+    "kind": "reaction",
+    "cap": 2,
+    "xp": 80,
+    "cells": 9,
+    "use": {
+      "net": {
+        "ram": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "任何一格的隊友即將被制伏時，你讓他身上的鎖橋器短路：這次制伏自動失敗。",
+    "meat": {
+      "pending": true,
+      "text": "任何一格的隊友即將被制伏時，你讓他身上的鎖橋器短路：這次制伏自動失敗。"
+    },
+    "net": {
+      "trigger": {
+        "on": "out_before",
+        "who": "self_or_ally"
+      },
+      "react": {
+        "prevent": {
+          "how": [
+            "pinned"
+          ]
+        }
+      },
+      "do": [
+        {
+          "op": "load",
+          "who": "attacker",
+          "amount": "2d6+mod:charm"
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_black_ice",
+    "name": "黑冰",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_netrunner_puppet",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram_all_min": 5,
+        "per_fight": 1
+      }
+    },
+    "text": "進攻的終極。神經快駭：每花 1 點 RAM，目標受 1d6 感載。",
+    "meat": {
+      "pending": true,
+      "text": "進攻的終極。神經快駭：每花 1 點 RAM，目標受 1d6 感載。"
+    },
+    "net": {
+      "target": "enemy",
+      "attack": {
+        "spend": "all",
+        "dice": "spent_minus_1"
+      },
+      "do": [
+        {
+          "op": "branch",
+          "needs": {
+            "status": "flash"
+          },
+          "do": [
+            {
+              "op": "status",
+              "status": "lose_turn"
+            },
+            {
+              "op": "status",
+              "status": "flash",
+              "turns": 2
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_backup",
+    "name": "備份",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_netrunner_not_taking",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "net": {
+        "admin": 1,
+        "ram": 6,
+        "per_fight": 1
+      }
+    },
+    "text": "防守的終極。我方整排的迴避 +1 到你的下一回合開始，並且每個人解除一個狀態（壓制、干擾或標記）。",
+    "meat": {
+      "pending": true,
+      "text": "防守的終極。我方整排的迴避 +1 到你的下一回合開始，並且每個人解除一個狀態（壓制、干擾或標記）。"
+    },
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": 1
+        },
+        {
+          "op": "vent",
+          "who": "allies",
+          "amount": 8
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_sysadmin",
+    "name": "管理員",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_netrunner_multitask",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "net": {
+        "admin": 1,
+        "ram_all_min": 6,
+        "per_fight": 1
+      }
+    },
+    "text": "改變規則的終極。這一區的控制節點在我方手上時，整區聽你的：關燈（全場黑暗）、敵方整排的遮蔽降一級、場上的一台砲塔或無人機到戰鬥結束都是我方的。",
+    "meat": {
+      "pending": true,
+      "text": "改變規則的終極。這一區的控制節點在我方手上時，整區聽你的：關燈（全場黑暗）、敵方整排的遮蔽降一級、場上的一台砲塔或無人機到戰鬥結束都是我方的。"
+    },
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": 1
+        },
+        {
+          "op": "cover",
+          "who": "foes",
+          "levels": -2
+        },
+        {
+          "op": "cover",
+          "who": "allies",
+          "levels": 1
+        },
+        {
+          "op": "hack.takeover",
+          "who": "foe_overlays",
+          "turns": 2
+        },
+        {
+          "op": "net.trace",
+          "amount": -20
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_root",
+    "name": "根權限",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_netrunner_sysadmin",
+    "kind": "passive",
+    "cap": 6,
+    "xp": 100,
+    "cells": 3,
+    "text": "每回合你的第一個快駭 RAM −1（最低 1）。",
+    "meat": {
+      "pending": true,
+      "text": "每回合你的第一個快駭 RAM −1（最低 1）。"
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "action_ram",
+          "value": -1,
+          "tags": [
+            "admin"
+          ]
+        },
+        {
+          "kind": "save",
+          "value": 2,
+          "tags": [
+            "admin"
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_netrunner_deep_dive",
+    "name": "深潛",
+    "path": "netrunner",
+    "category": "net",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_netrunner_black_ice",
+    "kind": "stance",
+    "cap": 3,
+    "xp": 100,
+    "cells": 3.5,
+    "use": {
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "深潛。內海：開著時，你的同步檔位上限 +1 級（最高「全」），換檔每回合可以兩次（仍然只在自己的回合）。",
+    "meat": null,
+    "net": {
+      "mods": [
+        {
+          "kind": "sync_cap",
+          "value": 1
+        },
+        {
+          "kind": "sync_shifts",
+          "value": 1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_formation",
+    "name": "編隊",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 1,
+    "layer": "signature",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 20,
+    "cells": 0,
+    "text": "你能連結並指揮無人機：同時連得住的台數看同步（0～1 一台、2～3 兩台、4～5 三台、6 四台）；放出、指揮、移動、收回各花 1 行動點，每台每回合指揮一次，命中用你的操縱，再加這棵樹已開階數的一半（無條件進位）。你能把載具叫來當掩體：2 行動點、每場一次，讓我方一格變成耐久 45 的掩體。你能啟動機甲：3 行動點、每場一次、持續「2＋同步」回合；回灌是機體受到傷害的 20%，再乘同步檔位的倍率（淺 10%、標準 20%、深 30%、全 50%）。",
+    "meat": {
+      "tags": [
+        "drone_link"
+      ],
+      "mods": [
+        {
+          "kind": "hit",
+          "value": "half_tier_up",
+          "tags": [
+            "drone"
+          ]
+        }
+      ]
+    },
+    "net": {
+      "tags": [
+        "drone_link"
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_good_kid",
+    "name": "出擊",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_pilot_formation",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 3,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "放出一台無人機，並立刻指揮它一次，兩件事一共 1 行動點（原本 2）；這一次動作命中 +1。",
+    "meat": {
+      "target": "ally_slot",
+      "picks": [
+        {
+          "key": "at",
+          "label": "打誰",
+          "kind": "foe",
+          "required": false
+        },
+        {
+          "key": "drone",
+          "label": "放出哪一台",
+          "kind": "drone",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "drone.deploy",
+          "drone": "drone"
+        },
+        {
+          "op": "drone.act",
+          "which": "target",
+          "at": "pick:at",
+          "hit": 1
+        }
+      ]
+    },
+    "net": {
+      "target": "ally_slot",
+      "picks": [
+        {
+          "key": "at",
+          "label": "打誰",
+          "kind": "foe",
+          "required": false
+        },
+        {
+          "key": "drone",
+          "label": "放出哪一個",
+          "kind": "drone",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "drone.deploy",
+          "drone": "drone"
+        },
+        {
+          "op": "drone.act",
+          "which": "target",
+          "at": "pick:at",
+          "hit": 1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_cover_flight",
+    "name": "掩護飛行",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_pilot_formation",
+    "kind": "reaction",
+    "cap": 1,
+    "xp": 20,
+    "cells": 2,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "per_turn": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "和你的無人機同一格的隊友被攻擊時，無人機擋到前面：那次攻擊的命中 −2。",
+    "meat": {
+      "trigger": {
+        "on": "attacked",
+        "who": "with_own_overlay"
+      },
+      "react": {
+        "hit": -2
+      }
+    },
+    "net": {
+      "trigger": {
+        "on": "attacked",
+        "who": "with_own_overlay"
+      },
+      "react": {
+        "hit": -1
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_multitask",
+    "name": "多工連結",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_pilot_formation",
+    "kind": "passive",
+    "cap": 2,
+    "xp": 20,
+    "cells": 1,
+    "text": "同時連得住的無人機 +1 台；多的這一台只能是護盾型、偵察型或醫療型。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "overlay_cap",
+          "value": 1,
+          "tags": [
+            "support"
+          ]
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_one_more",
+    "name": "再來一輪",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_pilot_good_kid",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "ap": 2
+    },
+    "text": "指揮一台無人機在這一回合動作兩次（原本每台每回合一次），兩次的指揮都算在這 2 行動點裡；第二次動作命中 +1。",
+    "meat": {
+      "target": "own_overlay",
+      "picks": [
+        {
+          "key": "at",
+          "label": "打誰",
+          "kind": "foe",
+          "required": false
+        }
+      ],
+      "do": [
+        {
+          "op": "drone.act",
+          "which": "target",
+          "at": "pick:at"
+        },
+        {
+          "op": "drone.act",
+          "which": "target",
+          "at": "pick:at",
+          "hit": 1,
+          "ignore_used": true
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_accompany",
+    "name": "派駐",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_pilot_cover_flight",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "把一台無人機移到我方任何一格，不必相鄰。到你的下一回合開始前，那一格的人迴避 +1。",
+    "meat": {
+      "target": "own_overlay",
+      "picks": [
+        {
+          "key": "to",
+          "label": "移到哪一格",
+          "kind": "ally_slot",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "drone.move",
+          "to": "to",
+          "any": true
+        },
+        {
+          "op": "buff",
+          "who": "slot",
+          "id": "accompany",
+          "name": "派駐",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "evade",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    "net": {
+      "target": "own_overlay",
+      "picks": [
+        {
+          "key": "to",
+          "label": "移到哪一格",
+          "kind": "ally_slot",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "drone.move",
+          "to": "to",
+          "any": true
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_dual_fire",
+    "name": "雙聯火控",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_pilot_one_more",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "ap": 2
+    },
+    "text": "你射擊一次，和你同一格的無人機同時射擊同一個目標，不另外花指揮的行動點（那台這一回合算已經指揮過）。機甲狀態下改成機甲的兩件武器一起開火，各自擲命中，兩下的命中都 −1。",
+    "meat": {
+      "target": "enemy",
+      "attack": {},
+      "do": [
+        {
+          "op": "drone.act",
+          "which": "same_slot",
+          "at": "target"
+        }
+      ],
+      "alter": [
+        {
+          "ability": "sk_pilot_dual_fire",
+          "set": {
+            "attack": {
+              "each_weapon": true,
+              "hit": -1
+            },
+            "do": []
+          },
+          "when": {
+            "hull": true
+          }
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_escort",
+    "name": "護航編隊",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_pilot_accompany",
+    "kind": "stance",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1,
+        "first_round": true
+      }
+    },
+    "text": "開著時，每一台和隊友同一格的無人機，讓那個隊友迴避 +1；最多兩格受惠。",
+    "meat": {
+      "do_on": [
+        {
+          "op": "drone.escort",
+          "evade": 1,
+          "max": 2
+        }
+      ],
+      "do_off": [
+        {
+          "op": "drone.escort",
+          "off": true
+        }
+      ]
+    },
+    "net": {
+      "do_on": [
+        {
+          "op": "drone.escort",
+          "evade": 1,
+          "max": 2
+        }
+      ],
+      "do_off": [
+        {
+          "op": "drone.escort",
+          "off": true
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_feedback_buffer",
+    "name": "回灌緩衝",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_pilot_multitask",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 40,
+    "cells": 1.5,
+    "text": "機甲的回灌 −5 個百分點，最低 10%（機甲的回灌是骨架 `backlash` 陣列逐檔位的百分比，技能 −5、輔助槽的機械神經元也 −5，疊起來最低 10%）。無人機被擊落時，你的感載只 +2（原本 +5）。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "overlay_backlash",
+          "value": -3
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "hull_backlash",
+          "value": -2
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_quick_repair",
+    "name": "就地維修",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_pilot_escort",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "ap": 1
+    },
+    "text": "讓一台還沒被擊落的無人機回復 10 點耐久，並可以順便移到相鄰的一格。",
+    "meat": {
+      "target": "own_overlay",
+      "picks": [
+        {
+          "key": "to",
+          "label": "順便移到哪一格",
+          "kind": "ally_slot",
+          "required": false
+        }
+      ],
+      "do": [
+        {
+          "op": "drone.repair",
+          "amount": 10
+        },
+        {
+          "op": "drone.move",
+          "to": "to"
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_ram_in",
+    "name": "撞過去！",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_pilot_feedback_buffer",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "ap": 2
+    },
+    "text": "機甲狀態下，你在第 1 格時才能用：用機甲的武器近戰攻擊敵方第 1 格的人，命中的話把他往後推一格，而且他那一格的遮蔽受到的傷害加倍。沒有機甲時，改成讓一台無人機撞上敵方第 1 格：無人機被擊落（感載照算），目標受 3d6 物理傷害並被往後推一格。",
+    "meat": {
+      "target": "own_overlay",
+      "picks": [
+        {
+          "key": "at",
+          "label": "撞誰",
+          "kind": "foe",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "drone.ram",
+          "who": "pick:at",
+          "dice": "3d6",
+          "type": "physical"
+        }
+      ],
+      "alter": [
+        {
+          "ability": "sk_pilot_ram_in",
+          "set": {
+            "target": "enemy",
+            "picks": [],
+            "do": [
+              {
+                "op": "shift",
+                "dir": "push",
+                "n": 1,
+                "if": "hit"
+              }
+            ],
+            "attack": {
+              "any_weapon": "melee",
+              "cover_double": true
+            },
+            "range": [
+              1,
+              1
+            ],
+            "when": {
+              "hull": true,
+              "slot": 1
+            }
+          },
+          "when": {
+            "hull": true
+          }
+        }
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "每場 1 次：構裝體狀態下近戰攻擊命中時，把目標往後推一格。⚠ 暫定：「近戰」讀成範圍 1，用構裝體現在手上那一件武器（M7-drone-tree）。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_assault",
+    "name": "突擊姿態",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_pilot_dual_fire",
+    "kind": "stance",
+    "cap": 2,
+    "xp": 60,
+    "cells": 2.5,
+    "use": {
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "開著時，你和你的無人機命中 +1；機甲狀態下你的近戰傷害多一顆骰。代價是你的迴避 −1。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1
+        },
+        {
+          "kind": "evade",
+          "value": -1
+        },
+        {
+          "kind": "dice",
+          "value": 1,
+          "when": {
+            "hull": true,
+            "wield": "melee"
+          }
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1,
+          "when": {
+            "hull": true
+          }
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_bastion",
+    "name": "堡壘姿態",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_pilot_escort",
+    "kind": "stance",
+    "cap": 2,
+    "xp": 60,
+    "cells": 2.5,
+    "use": {
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "開著時你不能自己換位（被推、被拉照算）。你的護甲 +1（機甲狀態下的上限 8 照算），你後面那一格（往第 4 格的方向）的遮蔽高一級，最高到掩體。「不能自己換位」用既有的 `rooted` 狀態。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "armor",
+          "value": 1,
+          "when": {
+            "hull": false
+          }
+        },
+        {
+          "kind": "armor",
+          "value": 1,
+          "armor_cap": 8,
+          "when": {
+            "hull": true
+          }
+        },
+        {
+          "kind": "cover_level",
+          "value": 1,
+          "who": "behind"
+        }
+      ],
+      "do_on": [
+        {
+          "op": "status",
+          "status": "rooted"
+        }
+      ],
+      "do_off": [
+        {
+          "op": "unstatus",
+          "status": "rooted"
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "armor",
+          "value": 1,
+          "who": "behind",
+          "when": {
+            "hull": true
+          }
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_sync_dash",
+    "name": "同步衝刺",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_pilot_ram_in",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 6,
+    "use": {
+      "meat": {
+        "ap": 0,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
+    },
+    "text": "機甲狀態下才能用。立刻得到 2 點行動點，可以超過上限，回合結束時多出來的消失；機甲的持續時間 +1 回合。回灌加倍，持續到你下一個自己的回合開始前（不是只到這個回合結束：機甲挨打都在敵人的回合，只算到回合結束代價幾乎是零）。",
+    "meat": {
+      "when": {
+        "hull": true
+      },
+      "target": "none",
+      "do": [
+        {
+          "op": "ap",
+          "who": "self",
+          "amount": 2,
+          "over_cap": true
+        },
+        {
+          "op": "hull.turns",
+          "who": "self",
+          "amount": 1
+        },
+        {
+          "op": "hull.backlash_mult",
+          "who": "self",
+          "mult": 2
+        }
+      ]
+    },
+    "net": {
+      "when": {
+        "hull": true
+      },
+      "target": "none",
+      "do": [
+        {
+          "op": "ap",
+          "who": "self",
+          "amount": 1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_saturation",
+    "name": "飽和攻擊",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_pilot_assault",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 3,
+    "use": {
+      "ap": 2,
+      "per_turn": 1
+    },
+    "text": "最多三台無人機各對同一個目標射擊一次，不另外花指揮的行動點（這幾台這一回合算已經指揮過），每一下命中 +1。",
+    "meat": {
+      "target": "enemy",
+      "do": [
+        {
+          "op": "drone.act",
+          "which": "all",
+          "max": 3,
+          "at": "target",
+          "hit": 1
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_smoke_cover",
+    "name": "煙幕護航",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_pilot_bastion",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 3,
+    "use": {
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "一台無人機在它掛的那一格放出煙霧：那一格變成打不破的半掩體，持續 2 回合。本來就是掩體的格子，在煙散掉之前被打壞也不會低於半掩體。",
+    "meat": {
+      "target": "own_overlay",
+      "do": [
+        {
+          "op": "drone.smoke",
+          "rounds": 2
+        }
+      ]
+    },
+    "net": {
+      "target": "own_overlay",
+      "do": [
+        {
+          "op": "drone.smoke",
+          "rounds": 2
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_neural_hardening",
+    "name": "神經硬化",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_pilot_sync_dash",
+    "kind": "passive",
+    "cap": 4,
+    "xp": 60,
+    "cells": 2,
+    "text": "機甲狀態下，你的感載上限 +8。拿下機甲時還原，現有的感載最多壓成「上限 − 1」，不算過載。",
+    "meat": {
+      "hull_load_max": 8
+    },
+    "net": {
+      "hull_hp": 4
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_remote_fire",
+    "name": "遠端火力",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_pilot_saturation",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 8,
+    "use": {
+      "ap": 2,
+      "per_fight": 1
+    },
+    "text": "機甲還沒啟動時才能用。待命中的機甲從遠處開火：指定敵方相鄰的兩格，到你的下一回合開始時，兩格上的人各受一次 4d6 物理的攻擊（各自擲命中，命中用機師的反應修正加操縱，不吃機甲的檔位），遮蔽倍率 ×2。標出的是敵方相鄰的兩格，換了人就打換上來的人。這一場機甲照樣可以啟動。",
+    "meat": {
+      "when": {
+        "hull_idle": true
+      },
+      "target": "none",
+      "picks": [
+        {
+          "key": "cells",
+          "label": "標出哪兩格",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "choose": [
+        {
+          "key": "c1",
+          "label": "敵方第 1、2 格",
+          "do": [
+            {
+              "op": "strike_later",
+              "who": "self",
+              "cells": [
+                1,
+                2
+              ],
+              "dice": 4,
+              "type": "physical",
+              "cover_mult": 2
+            }
+          ]
+        },
+        {
+          "key": "c2",
+          "label": "敵方第 2、3 格",
+          "do": [
+            {
+              "op": "strike_later",
+              "who": "self",
+              "cells": [
+                2,
+                3
+              ],
+              "dice": 4,
+              "type": "physical",
+              "cover_mult": 2
+            }
+          ]
+        },
+        {
+          "key": "c3",
+          "label": "敵方第 3、4 格",
+          "do": [
+            {
+              "op": "strike_later",
+              "who": "self",
+              "cells": [
+                3,
+                4
+              ],
+              "dice": 4,
+              "type": "physical",
+              "cover_mult": 2
+            }
+          ]
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_intercept",
+    "name": "攔截",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_pilot_bastion",
+    "kind": "reaction",
+    "cap": 2,
+    "xp": 80,
+    "cells": 5,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "per_turn": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_fight": 1
+      }
+    },
+    "text": "一名隊友被攻擊時，和他同一格或相鄰一格的一台無人機擋到前面：那一下改打這台無人機，照無人機的迴避與護甲算。",
+    "meat": {
+      "trigger": {
+        "on": "attacked",
+        "who": "with_own_overlay"
+      },
+      "react": {
+        "redirect": "overlay",
+        "reach": 1
+      }
+    },
+    "net": {
+      "trigger": {
+        "on": "attacked",
+        "who": "with_own_overlay"
+      },
+      "react": {
+        "redirect": "overlay",
+        "reach": 0
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_resonant_pilot",
+    "name": "共鳴駕駛",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_pilot_neural_hardening",
+    "kind": "passive",
+    "cap": 5,
+    "xp": 80,
+    "cells": 2.5,
+    "text": "機甲狀態下，和你相鄰的一名隊友可以花 1 行動點接上你的同步，當副駕到機甲結束：之後機甲的回灌有一半算在他身上（照你的檔位；回灌是奇數時，副駕吃無條件捨去的一半，剩下的是你的），他可以花 2 行動點用機甲的副武器射擊一次（雙座的機甲只花 1 點）。副駕要有橋；開著機甲的人不能當副駕（兩具同場時，副駕只能是沒開機甲的人）；一具機甲一名副駕；副駕過載時斷開，回灌全回機師。",
+    "meat": {
+      "tags": [
+        "copilot_link"
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "構裝體受到攻擊時，溢出的感載可以分一半給相鄰的一名隊友。⚠ 這一批不做：要「回灌分給別人」的通用做法，等使用者決定（ADR 0028 第九節第 3 題）。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_precision",
+    "name": "精準導引",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_pilot_remote_fire",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "use": {
+      "ap": 1
+    },
+    "text": "指揮一台無人機射擊，這一下命中 +2、穿甲 +2。",
+    "meat": {
+      "target": "own_overlay",
+      "picks": [
+        {
+          "key": "at",
+          "label": "打誰",
+          "kind": "foe",
+          "required": true
+        }
+      ],
+      "do": [
+        {
+          "op": "drone.act",
+          "which": "target",
+          "at": "pick:at",
+          "hit": 2,
+          "pierce": 2
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_overhaul",
+    "name": "整備",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_pilot_intercept",
+    "kind": "prep",
+    "cap": 2,
+    "xp": 80,
+    "cells": 2.5,
+    "prep": {
+      "slot": 1,
+      "scope": "next_battle",
+      "meat": {
+        "mods": [
+          {
+            "kind": "overlay_hp",
+            "value": 6
+          },
+          {
+            "kind": "overlay_armor",
+            "value": 1
+          }
+        ]
+      },
+      "stats": [
+        {
+          "stat": "mech_hull_battle",
+          "amount": 10
+        }
+      ]
+    },
+    "use": {
+      "slot": 1
+    },
+    "text": "整備。內海：—",
+    "meat": null,
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_swarm",
+    "name": "蜂群",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_pilot_remote_fire",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "ap": 3,
+      "per_fight": 1
+    },
+    "text": "進攻的終極。立刻放出兩台額外的攻擊型無人機，不算進同步的上限，持續 3 回合，被擊落時你的感載不增加；接著你所有的無人機各射擊一次，不另外花指揮的行動點。",
+    "meat": {
+      "target": "enemy",
+      "do": [
+        {
+          "op": "drone.deploy",
+          "kind": "attack",
+          "turns": 3,
+          "over_cap": true,
+          "no_backlash": true
+        },
+        {
+          "op": "drone.deploy",
+          "kind": "attack",
+          "turns": 3,
+          "over_cap": true,
+          "no_backlash": true
+        },
+        {
+          "op": "drone.act",
+          "which": "all",
+          "at": "target"
+        }
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "每場 1 次：多叫出一個守衛程式，持續 2 回合。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_dome",
+    "name": "穹頂",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_pilot_intercept",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "meat": {
+        "ap": 3,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 3,
+        "per_fight": 1
+      }
+    },
+    "text": "防守的終極。到你的下一回合開始前，我方每一格的迴避 +2，而且每一台無人機替同一格的人擋下第一次攻擊（那一下改打無人機）。",
+    "meat": {
+      "target": "none",
+      "do": [
+        {
+          "op": "buff",
+          "who": "allies",
+          "id": "dome",
+          "name": "穹頂",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "evade",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "op": "drone.guard",
+          "which": "all"
+        }
+      ]
+    },
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "buff",
+          "who": "allies",
+          "id": "dome",
+          "name": "穹頂",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "evade",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_valkyrie",
+    "name": "女武神",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_pilot_resonant_pilot",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "meat": {
+        "ap": 0,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
+    },
+    "text": "改變規則的終極，這一招動到「每回合回復的行動點」。機甲狀態下才能用：同步立刻換到你能開的最高檔，不算這一回合的換檔次數；到機甲結束為止（機甲剩餘的回合最多 3），你每回合回復的行動點再 +1，疊在機甲的 +2 上；機甲的命中 +2，超過迴避 3 以上就算要害。機甲結束時你過載一次，沉溺 +2：時間到、機體損毀、手動解除時照做；機師退出（過載停機以外的退出）與戰鬥結束時不做。換檔不算這個回合的換檔次數。",
+    "meat": {
+      "when": {
+        "hull": true
+      },
+      "target": "none",
+      "do": [
+        {
+          "op": "hull.gear_max",
+          "who": "self"
+        },
+        {
+          "op": "hull.turns",
+          "who": "self",
+          "cap": 3
+        },
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "valkyrie",
+          "name": "女武神",
+          "hull": true,
+          "until": "battle_end",
+          "mods": [
+            {
+              "kind": "ap_regen",
+              "value": 1
+            },
+            {
+              "kind": "hit",
+              "value": 2,
+              "when": {
+                "hull": true
+              }
+            },
+            {
+              "kind": "crit_margin",
+              "to": 3
+            }
+          ],
+          "on_end": [
+            {
+              "op": "load",
+              "amount": "load_max",
+              "exact": true
+            },
+            {
+              "op": "sink",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    },
+    "net": {
+      "when": {
+        "hull": true
+      },
+      "target": "none",
+      "do": [
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "valkyrie_net",
+          "name": "女武神",
+          "turns": 1,
+          "until": "own_turn_start",
+          "mods": [
+            {
+              "kind": "ap_regen",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_defend_kids",
+    "name": "敢打我家孩子？",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_pilot_swarm",
+    "kind": "reaction",
+    "cap": 3,
+    "xp": 100,
+    "cells": 6,
+    "use": {
+      "ap": 1,
+      "per_turn": 1
+    },
+    "text": "敵人攻擊你的一台無人機之後，你其餘的無人機各朝他射擊一次（最多兩下），不另外花指揮的行動點。",
+    "meat": {
+      "trigger": {
+        "on": "after",
+        "who": "own_overlay"
+      },
+      "do": [
+        {
+          "op": "drone.act",
+          "who": "self",
+          "which": "others",
+          "max": 2,
+          "at": "attacker"
+        }
+      ]
+    },
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_pilot_man_machine",
+    "name": "人機一體",
+    "path": "pilot",
+    "category": "meat",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_pilot_valkyrie",
+    "kind": "passive",
+    "cap": 6,
+    "xp": 100,
+    "cells": 3,
+    "text": "機甲的持續時間 +1 回合；機甲狀態下你的命中 +1。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1,
+          "when": {
+            "hull": true
+          }
+        }
+      ]
+    },
+    "net": {
+      "hull_turns": 1
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_in_character",
+    "name": "入戲",
+    "path": "socialite",
+    "category": "social",
+    "tier": 1,
+    "layer": "signature",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 20,
+    "cells": 0,
+    "text": "開打前戴上一個人格面具。戴著面具時，第一回合敵人不以你為目標，除非你是他打得到的唯一目標，或你在這一回合已經攻擊過他。面具抵消豔名「被認出來」的懲罰。整場都能用誘惑攻擊：2 行，每回合 1 次，對距離 2 以內一名有橋的目標擲 1d20＋mod(魅力)＋誘惑，對 10＋目標的 mod(意志)＋定力；命中造成 2d6 快感傷害，不看護甲與遮蔽。",
+    "meat": {
+      "mask": {
+        "rounds": 1
+      },
+      "tease": {}
+    },
+    "net": {
+      "masked": true,
+      "lure": {},
+      "mods": [
+        {
+          "kind": "save",
+          "value": 1,
+          "tags": [
+            "tease"
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_look_here",
+    "name": "看這邊♡",
+    "path": "socialite",
+    "category": "social",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_socialite_in_character",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "meat": {
+        "ap": 2,
+        "per_turn": 1,
+        "group": "tease"
+      },
+      "net": {
+        "ap": 2,
+        "per_turn": 1,
+        "group": "tease"
+      }
+    },
+    "text": "做一次誘惑攻擊，命中 +1。",
+    "meat": {
+      "tease": {
+        "hit": 1
+      }
+    },
+    "net": {
+      "lure": {
+        "hit": 1
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_stand_in",
+    "name": "替身",
+    "path": "socialite",
+    "category": "social",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_socialite_in_character",
+    "kind": "reaction",
+    "cap": 1,
+    "xp": 20,
+    "cells": 4,
+    "use": {
+      "meat": {
+        "ap": 0,
+        "per_fight": 1,
+        "first_round": true
+      },
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      }
+    },
+    "text": "只在第一回合：你第一次被命中時，這一擊打在全息替身上，你不受傷害，並換到相鄰的一格，不花行動點。",
+    "meat": {
+      "trigger": {
+        "on": "hit",
+        "who": "self"
+      },
+      "react": {
+        "negate": true,
+        "then_move": true
+      }
+    },
+    "net": {
+      "trigger": {
+        "on": "hit",
+        "who": "self"
+      },
+      "react": {
+        "negate": true
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_read_people",
+    "name": "讀人",
+    "path": "socialite",
+    "category": "social",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_socialite_in_character",
+    "kind": "prep",
+    "cap": 1,
+    "xp": 20,
+    "cells": 3,
+    "prep": {
+      "slot": 1,
+      "scope": "next_battle",
+      "text": "觀察一個人，知道他傾向裡的一個標籤。"
+    },
+    "use": {
+      "slot": 1
+    },
+    "text": "讀人。內海：— 輿論：—（預備，見「預備與日常」：讀的是對手的公關時，輿論戰第一回合開始前，你知道它這一回合會用哪兩種行動）",
+    "meat": {
+      "pending": true
+    },
+    "net": null,
+    "opinion": {
+      "pending": true,
+      "text": "—"
+    }
+  },
+  {
+    "id": "sk_socialite_poke",
+    "name": "戳戳你",
+    "path": "socialite",
+    "category": "social",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_socialite_look_here",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "per_turn": 1
+      },
+      "net": {
+        "ap": 1,
+        "per_turn": 1
+      }
+    },
+    "text": "對距離 2 以內一名有橋的敵人灌 4 點快感感載，不擲骰；在第一回合用時改成 8 點。",
+    "meat": {
+      "target": "enemy",
+      "needs": {
+        "bridged": true
+      },
+      "range": [
+        1,
+        2
+      ],
+      "do": [
+        {
+          "op": "load",
+          "amount": 4,
+          "type": "pleasure",
+          "exact": true,
+          "if": "not_first_round"
+        },
+        {
+          "op": "load",
+          "amount": 8,
+          "type": "pleasure",
+          "exact": true,
+          "if": "first_round"
+        }
+      ]
+    },
+    "net": {
+      "target": "enemy",
+      "range": [
+        1,
+        3
+      ],
+      "needs": {
+        "bridged": true
+      },
+      "do": [
+        {
+          "op": "load",
+          "amount": 6,
+          "type": "pleasure",
+          "exact": true
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_sober",
+    "name": "我很清醒",
+    "path": "socialite",
+    "category": "social",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_socialite_stand_in",
+    "kind": "passive",
+    "cap": 2,
+    "xp": 20,
+    "cells": 1,
+    "text": "抵抗控制類快駭的檢定 +2。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "firewall",
+          "value": 2,
+          "tags": [
+            "hack:control"
+          ]
+        }
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "抵抗粉蕾絲的勸降與釘住的檢定 +1。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_tell_me",
+    "name": "說來聽聽",
+    "path": "socialite",
+    "category": "social",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_socialite_read_people",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "first_round": true
+      },
+      "net": {
+        "ap": 1
+      },
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "只在第一回合：對距離 2 以內一名有橋的敵人擲交涉，對 10＋他的 mod(意志)＋定力；成功的話他被標記到你的下一回合（全隊打他命中 +2）。",
+    "meat": {
+      "target": "enemy",
+      "needs": {
+        "bridged": true
+      },
+      "range": [
+        1,
+        2
+      ],
+      "do": [
+        {
+          "op": "check",
+          "attr": "charm",
+          "skill": "negotiate",
+          "vs": "will",
+          "tags": [
+            "negotiate"
+          ],
+          "label": "交涉"
+        },
+        {
+          "op": "status",
+          "status": "marked",
+          "if": "ok"
+        }
+      ]
+    },
+    "net": {
+      "target": "enemy",
+      "range": [
+        1,
+        3
+      ],
+      "needs": {
+        "persona": true
+      },
+      "do": [
+        {
+          "op": "check",
+          "attr": "charm",
+          "skill": "negotiate",
+          "vs": "will",
+          "tags": [
+            "negotiate"
+          ],
+          "label": "交涉"
+        },
+        {
+          "op": "buff",
+          "who": "target",
+          "id": "tell_me",
+          "name": "說來聽聽",
+          "turns": 1,
+          "until": "source_turn_start",
+          "if": "ok",
+          "mods": [
+            {
+              "kind": "hit_against",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "draw",
+          "n": 2,
+          "then_discard": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_stay",
+    "name": "留下來",
+    "path": "socialite",
+    "category": "social",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_socialite_look_here",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "meat": {
+        "ap": 2,
+        "per_turn": 1,
+        "group": "tease"
+      },
+      "net": {
+        "ap": 2,
+        "per_turn": 1,
+        "group": "tease"
+      }
+    },
+    "text": "做一次誘惑攻擊；命中的話，到目標下一回合結束前，他攻擊你的命中 −2。",
+    "meat": {
+      "tease": {
+        "on_ok": [
+          {
+            "op": "buff",
+            "id": "stay",
+            "name": "留下來",
+            "turns": 1,
+            "until": "own_turn_end",
+            "mods": [
+              {
+                "kind": "hit",
+                "value": -2,
+                "vs_source": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "net": {
+      "lure": {
+        "on_ok": [
+          {
+            "op": "status",
+            "status": "suppressed",
+            "until": "own_turn_end"
+          }
+        ]
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_disguise",
+    "name": "偽裝",
+    "path": "socialite",
+    "category": "social",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_socialite_stand_in",
+    "kind": "stance",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "ap": 1
+    },
+    "text": "戰鬥之前的滲透：冒充一個身分過門禁與盤問，表演 +2。開打時還開著的話，你在第一回合的第一次攻擊命中 +2。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 2,
+          "when": {
+            "first_round": true,
+            "first_attack": true
+          }
+        }
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "化身冒充一個身分（員工、管理員、某一隻蕾絲）：白蕾絲不拉警報，閘門把你當成那個身分。要看穿你得擲調查，對 10＋你的表演＋入戲的階數。你攻擊之後這個身分就被看穿。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_false_identity",
+    "name": "假身分",
+    "path": "socialite",
+    "category": "social",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_socialite_read_people",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "meat": {
+        "ap": 0
+      },
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "假身分。內海：— 輿論：扮成員工、當事人或路人放話：這一回合你出的下一張「說法」牌風向多 +1。這場戰役裡你的牌第一次因為擲骰被拆穿時，掉的是這個假身分：不扣公信力，風向也不反推。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "card_mod",
+          "card": "line",
+          "amount": 1,
+          "scope": "next"
+        },
+        {
+          "kind": "bust_shield",
+          "n": 1,
+          "mode": "first"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_honey_pot",
+    "name": "蜜罐",
+    "path": "socialite",
+    "category": "social",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_socialite_false_identity",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "meat": {
+        "ap": 0
+      },
+      "opinion": {
+        "edit": 1,
+        "per_war": 2
+      }
+    },
+    "text": "蜜罐。內海：— 輿論：用一個假身分約對手的人出來：對手下一回合的公關點 −2。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "foe_pr",
+          "amount": -2,
+          "scope": "next"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_good_actor",
+    "name": "演技派",
+    "path": "socialite",
+    "category": "social",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_socialite_disguise",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 40,
+    "cells": 1.5,
+    "text": "開打前被識破（面具、偽裝）的難度 +2。",
+    "meat": {
+      "pending": true
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "save",
+          "value": 1,
+          "tags": [
+            "perform"
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_charm_pose",
+    "name": "媚態",
+    "path": "socialite",
+    "category": "social",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_socialite_stay",
+    "kind": "stance",
+    "cap": 2,
+    "xp": 60,
+    "cells": 2.5,
+    "use": {
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "開著時，誘惑攻擊的傷害多 1d3。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "tease_bonus",
+          "value": "1d3"
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "tease_bonus",
+          "value": "1d6"
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_new_face",
+    "name": "換臉",
+    "path": "socialite",
+    "category": "social",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_socialite_disguise",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 3,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "not_first_round": true
+      },
+      "net": {
+        "ap": 1,
+        "not_first_round": true
+      },
+      "opinion": {
+        "edit": 0
+      }
+    },
+    "text": "換上另一個面具：入戲的「不被當成目標」重新生效，到你的下一回合開始為止；這個面具在戰鬥中被識破，效果不跟著失效，照時間跑完。",
+    "meat": {
+      "target": "self",
+      "do": [
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "new_face",
+          "name": "換臉",
+          "turns": 1,
+          "until": "own_turn_start",
+          "mask": true
+        }
+      ]
+    },
+    "net": {
+      "target": "self",
+      "do": [
+        {
+          "op": "unstatus",
+          "who": "self",
+          "status": "marked"
+        },
+        {
+          "op": "unstatus",
+          "who": "self",
+          "status": "focused"
+        },
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "new_face",
+          "name": "換臉",
+          "turns": 1,
+          "until": "own_turn_start",
+          "mask": true
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "bust_shield",
+          "n": 1,
+          "mode": "regain"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_persuade_lace",
+    "name": "說服蕾絲",
+    "path": "socialite",
+    "category": "social",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_socialite_false_identity",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 6,
+    "use": {
+      "meat": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      }
+    },
+    "text": "說服蕾絲。內海：對距離 3 以內一隻有人格的蕾絲擲誘惑或交涉，對 10＋它的等級×2（精英再 +2，首領再 +4，黑蕾絲再 +6）。成功的話它失去下一回合；在戰鬥之外成功，它替你開一道閘門。",
+    "meat": null,
+    "net": {
+      "target": "enemy",
+      "range": [
+        1,
+        3
+      ],
+      "needs": {
+        "tag": "persona"
+      },
+      "picks": [
+        {
+          "key": "how",
+          "label": "用哪一種",
+          "kind": "choice",
+          "required": true
+        }
+      ],
+      "choose": [
+        {
+          "key": "seduce",
+          "label": "誘惑",
+          "do": [
+            {
+              "op": "check",
+              "attr": "charm",
+              "skill": "seduce",
+              "vs": {
+                "base": 10,
+                "per_grade": 2,
+                "elite": 2,
+                "boss": 4
+              },
+              "tags": [
+                "persuade"
+              ],
+              "label": "說服蕾絲"
+            },
+            {
+              "op": "status",
+              "status": "lose_turn",
+              "if": "ok"
+            }
+          ]
+        },
+        {
+          "key": "negotiate",
+          "label": "交涉",
+          "do": [
+            {
+              "op": "check",
+              "attr": "charm",
+              "skill": "negotiate",
+              "vs": {
+                "base": 10,
+                "per_grade": 2,
+                "elite": 2,
+                "boss": 4
+              },
+              "tags": [
+                "persuade"
+              ],
+              "label": "說服蕾絲"
+            },
+            {
+              "op": "status",
+              "status": "lose_turn",
+              "if": "ok"
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_swoon",
+    "name": "銷魂",
+    "path": "socialite",
+    "category": "social",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_socialite_charm_pose",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 3,
+    "use": {
+      "meat": {
+        "ap": 2,
+        "per_turn": 1,
+        "group": "tease"
+      },
+      "net": {
+        "ap": 2,
+        "per_turn": 1,
+        "group": "tease"
+      }
+    },
+    "text": "做一次誘惑攻擊；這一下讓目標過載的話，他多疊一層餘韻。",
+    "meat": {
+      "tease": {
+        "on_overload": [
+          {
+            "op": "afterglow",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "net": {
+      "lure": {
+        "bonus": "1d6",
+        "on_overload": [
+          {
+            "op": "afterglow",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_second_face",
+    "name": "第二張臉",
+    "path": "socialite",
+    "category": "social",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_socialite_new_face",
+    "kind": "passive",
+    "cap": 4,
+    "xp": 60,
+    "cells": 2,
+    "text": "第一回合裡，打在你身上的重創改成一般的命中。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "no_wound",
+          "value": 1,
+          "when": {
+            "first_round": true
+          }
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "evade",
+          "value": 1
+        }
+      ]
+    },
+    "opinion": {
+      "mods": [
+        {
+          "kind": "open_hand",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_dizzy",
+    "name": "暈乎乎",
+    "path": "socialite",
+    "category": "social",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_socialite_swoon",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "use": {
+      "meat": {
+        "ap": 2,
+        "per_turn": 1,
+        "group": "tease"
+      },
+      "net": {
+        "ap": 2,
+        "per_turn": 1,
+        "group": "tease"
+      }
+    },
+    "text": "做一次誘惑攻擊，傷害多 1d6；在第一回合用時，命中的目標同時暈眩（下一回合行動點 −2）。",
+    "meat": {
+      "tease": {
+        "bonus": "1d6",
+        "on_ok": [
+          {
+            "op": "status",
+            "status": "dazed",
+            "if": "first_round"
+          }
+        ]
+      }
+    },
+    "net": {
+      "lure": {
+        "bonus": "1d6",
+        "on_ok": [
+          {
+            "op": "status",
+            "status": "drowsy"
+          }
+        ]
+      }
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_deep_in_role",
+    "name": "入骨",
+    "path": "socialite",
+    "category": "social",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_socialite_new_face",
+    "kind": "passive",
+    "cap": 5,
+    "xp": 80,
+    "cells": 2.5,
+    "text": "開打前被識破的難度 +4；第一回合迴避 +2。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "evade",
+          "value": 2,
+          "when": {
+            "first_round": true
+          }
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "save",
+          "value": 2,
+          "tags_any": [
+            "perform",
+            "negotiate",
+            "tease"
+          ]
+        }
+      ]
+    },
+    "opinion": {
+      "mods": [
+        {
+          "kind": "bust_narrow",
+          "amount": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_stand_in_for",
+    "name": "頂替",
+    "path": "socialite",
+    "category": "social",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_socialite_persuade_lace",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "use": {
+      "meat": {
+        "ap": 2
+      },
+      "net": {
+        "ap": 2
+      },
+      "opinion": {
+        "edit": 2
+      }
+    },
+    "text": "頂替。內海：冒充這個子網的管理員：追蹤度 −10；到這場戰鬥結束前，這一層的閘門把你當成管理員，不必破解。被看穿的難度照偽裝。 輿論：花 2 編：扮成對手內部的人放話，風向 +1，對手下一回合的公關點 −1。",
+    "meat": null,
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": -10
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "wind",
+          "amount": 1
+        },
+        {
+          "kind": "foe_pr",
+          "amount": -1,
+          "scope": "next"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_payback",
+    "name": "討債",
+    "path": "socialite",
+    "category": "social",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_socialite_dizzy",
+    "kind": "reaction",
+    "cap": 2,
+    "xp": 80,
+    "cells": 5,
+    "use": {
+      "meat": {
+        "ap": 1,
+        "per_fight": 2
+      },
+      "net": {
+        "ap": 1,
+        "per_turn": 1
+      }
+    },
+    "text": "被距離 2 以內一名有橋的敵人攻擊之後觸發：對他做一次誘惑攻擊當反擊，不算在每回合 1 次裡。",
+    "meat": {
+      "trigger": {
+        "on": "after",
+        "who": "self",
+        "by": {
+          "needs": {
+            "bridged": true
+          },
+          "range": [
+            1,
+            2
+          ]
+        }
+      },
+      "do": [
+        {
+          "op": "tease",
+          "who": "attacker"
+        }
+      ]
+    },
+    "net": {
+      "trigger": {
+        "on": "after",
+        "who": "self",
+        "by": {
+          "needs": {
+            "bridged": true
+          },
+          "range": [
+            1,
+            3
+          ]
+        }
+      },
+      "do": [
+        {
+          "op": "tease",
+          "who": "attacker"
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_thousand_faces",
+    "name": "千面",
+    "path": "socialite",
+    "category": "social",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_socialite_deep_in_role",
+    "kind": "prep",
+    "cap": 2,
+    "xp": 80,
+    "cells": 8,
+    "prep": {
+      "slot": 1,
+      "scope": "commission",
+      "meat": {
+        "do": [
+          {
+            "op": "buff",
+            "who": "self",
+            "id": "thousand_faces",
+            "name": "千面",
+            "until": "battle_end",
+            "mask": {
+              "rounds": 2
+            }
+          }
+        ]
+      }
+    },
+    "use": {
+      "slot": 1
+    },
+    "text": "千面。內海：進副本前一個時段，整個副本有效：每一場內海戰鬥，第一次有人想看穿你的偽裝時自動失敗。",
+    "meat": null,
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_city_fall",
+    "name": "傾城",
+    "path": "socialite",
+    "category": "social",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_socialite_dizzy",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "meat": {
+        "ap": 3,
+        "per_fight": 1,
+        "first_round": true
+      },
+      "opinion": {
+        "edit": 2,
+        "per_war": 1
+      }
+    },
+    "text": "只在第一回合：對距離 2 以內兩名有橋的目標各做一次誘惑攻擊，傷害各多 1d6。",
+    "meat": {
+      "tease": {
+        "bonus": "1d6",
+        "targets": 2
+      }
+    },
+    "net": {
+      "pending": true,
+      "text": "敵方每一個有橋的單位（含蕾絲）受到 2d6＋mod(魅力) 快感傷害，不擲命中。這是動「敵人的承受層數」的終極：這一場裡被傾城打到過載的敵人，承受層數 −1。"
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 4
+        },
+        {
+          "kind": "wind",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_curtain_call",
+    "name": "謝幕",
+    "path": "socialite",
+    "category": "social",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_socialite_deep_in_role",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "meat": {
+        "ap": 2,
+        "per_fight": 1,
+        "first_round": true
+      },
+      "opinion": {
+        "edit": 2,
+        "per_war": 1
+      }
+    },
+    "text": "只在第一回合：你和一名隊友在這一回合不會被敵人當成目標。",
+    "meat": {
+      "target": "ally",
+      "do": [
+        {
+          "op": "buff",
+          "who": "self",
+          "id": "curtain",
+          "name": "謝幕",
+          "turns": 1,
+          "until": "own_turn_start",
+          "mods": [
+            {
+              "kind": "ai_target_pct",
+              "value": -100,
+              "when": {
+                "first_round": true
+              }
+            }
+          ]
+        },
+        {
+          "op": "buff",
+          "who": "target",
+          "id": "curtain",
+          "name": "謝幕",
+          "turns": 1,
+          "until": "own_turn_start",
+          "mods": [
+            {
+              "kind": "ai_target_pct",
+              "value": -100,
+              "when": {
+                "first_round": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "全隊換上假身分：追蹤度 −10；到你的下一回合開始前，敵人攻擊你方任何人命中 −3。"
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "guard",
+          "cells": "all"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_everyone",
+    "name": "眾生相",
+    "path": "socialite",
+    "category": "social",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_socialite_stand_in_for",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "meat": {
+        "ap": 0,
+        "per_fight": 1,
+        "first_round": true
+      },
+      "opinion": {
+        "edit": 0,
+        "per_war": 1
+      }
+    },
+    "text": "只在第一回合：你的面具讓一名有橋的敵人把你當成他的上司，他失去這一回合。",
+    "meat": {
+      "target": "enemy",
+      "needs": {
+        "bridged": true
+      },
+      "do": [
+        {
+          "op": "status",
+          "status": "lose_turn"
+        }
+      ]
+    },
+    "net": {
+      "pending": true,
+      "text": "這場戰鬥裡你的偽裝被看穿時，自動換成下一個身分，最多兩次，不花行動點。每換一次，你身上的標記與干擾全部解除；到你的下一回合開始前，敵人不以你為目標，除非你是他打得到的唯一目標。"
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "card_mod",
+          "card": "line",
+          "amount": 1,
+          "scope": "war",
+          "first_each_turn": true
+        },
+        {
+          "kind": "bust_shield",
+          "n": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_socialite_silk",
+    "name": "繞指柔",
+    "path": "socialite",
+    "category": "social",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_socialite_city_fall",
+    "kind": "stance",
+    "cap": 3,
+    "xp": 100,
+    "cells": 3.5,
+    "use": {
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "開著時，誘惑攻擊命中 +1，傷害多 1d3。",
+    "meat": {
+      "mods": [
+        {
+          "kind": "tease_hit",
+          "value": 1
+        },
+        {
+          "kind": "tease_bonus",
+          "value": "1d3"
+        }
+      ]
+    },
+    "net": {
+      "mods": [
+        {
+          "kind": "turn_extra",
+          "value": 1,
+          "tags": [
+            "tease"
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_socialite_the_real_me",
+    "name": "這才是真的我",
+    "path": "socialite",
+    "category": "social",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_socialite_curtain_call",
+    "kind": "passive",
+    "cap": 6,
+    "xp": 100,
+    "cells": 3,
+    "text": "感載上限 +8；第一回合迴避 +1。",
+    "meat": {
+      "pool": {
+        "load": {
+          "max": 8
+        }
+      },
+      "mods": [
+        {
+          "kind": "evade",
+          "value": 1,
+          "when": {
+            "first_round": true
+          }
+        }
+      ]
+    },
+    "net": {
+      "pool": {
+        "load": {
+          "max": 8
+        }
+      }
+    },
+    "opinion": {
+      "mods": [
+        {
+          "kind": "ep_cap",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_spotlight",
+    "name": "聚光燈",
+    "path": "streamer",
+    "category": "media",
+    "tier": 1,
+    "layer": "signature",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 20,
+    "cells": 0,
+    "daily": {
+      "kind": "studio",
+      "stat": {
+        "footage_quality": 1,
+        "cut_pick": {
+          "amount": -2,
+          "per_tier": 1,
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "text": "聚光燈。內海：能用本樹的導流技能（曝光、灌流、洗版、圍觀、插播、直擊）。導流階照 MEDIA 4.1 節算：訂閱的位數減 3，公信力 60 以上再 +1，沒有頻道是 0。 輿論：坐上編輯台時，每回合的編輯點是 2＋聚光燈的樹階的一半（無條件進位），照 OPINION 4.3b。能用本樹的輿論技能，也能把偽造素材剪成的片（假料）放進牌庫。",
+    "meat": null,
+    "net": {
+      "pending": true,
+      "text": "能用本樹的導流技能（曝光、灌流、洗版、圍觀、插播、直擊）。導流階照 MEDIA 4.1 節算：訂閱的位數減 3，公信力 60 以上再 +1，沒有頻道是 0。"
+    },
+    "opinion": {
+      "mods": [
+        {
+          "kind": "forged_ok"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_expose",
+    "name": "曝光",
+    "path": "streamer",
+    "category": "media",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_streamer_spotlight",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "net": {
+        "ap": 1,
+        "ram": 1
+      },
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "曝光。內海：標記一個敵人到你的下個回合，全隊打他命中 +1。隱形的敵人被標記之後，也可以被選為目標。 輿論：聲量 +3。",
+    "meat": null,
+    "net": {
+      "target": "enemy",
+      "do": [
+        {
+          "op": "status",
+          "status": "focused",
+          "until": "source_turn_start"
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_check_it",
+    "name": "我查查看",
+    "path": "streamer",
+    "category": "media",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_streamer_spotlight",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "net": {
+        "ap": 1
+      },
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "我查查看。內海：解除一名隊友身上的標記或干擾。 輿論：風向 +1，並抽 1 張牌。",
+    "meat": null,
+    "net": {
+      "target": "ally_or_self",
+      "do": [
+        {
+          "op": "cleanse",
+          "status": "marked"
+        },
+        {
+          "op": "cleanse",
+          "status": "focused"
+        },
+        {
+          "op": "cleanse",
+          "status": "jam_weapon"
+        },
+        {
+          "op": "cleanse",
+          "status": "jam_defense"
+        },
+        {
+          "op": "cleanse",
+          "status": "jam_tool"
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "wind",
+          "amount": 1
+        },
+        {
+          "kind": "draw",
+          "n": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_live_link",
+    "name": "現場連線",
+    "path": "streamer",
+    "category": "media",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_streamer_spotlight",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 3,
+    "use": {
+      "opinion": {
+        "edit": 1,
+        "per_war": 1
+      }
+    },
+    "text": "現場連線。內海：— 輿論：在委託副本裡：選這個副本前面階段拿到的一個連動，把它當場再用一次，換成聲量 +5。不在副本裡：擲一次表演對 13，成功聲量 +5，失敗聲量 +2。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "link_voice",
+          "amount": 5,
+          "pick": true,
+          "else": {
+            "skill": "perform",
+            "dc": 13,
+            "pass": 5,
+            "fail": 2
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_edit_paste",
+    "name": "剪接手",
+    "path": "streamer",
+    "category": "media",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_streamer_expose",
+    "kind": "passive",
+    "cap": 2,
+    "xp": 20,
+    "cells": 1,
+    "text": "剪接手。內海：— 輿論：每回合你打出的第一張「料」，數字 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "mods": [
+        {
+          "kind": "fuel_first",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_hold_back",
+    "name": "留一手",
+    "path": "streamer",
+    "category": "media",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_streamer_check_it",
+    "kind": "reaction",
+    "cap": 1,
+    "xp": 20,
+    "cells": 4,
+    "use": {
+      "opinion": {
+        "per_war": 1
+      }
+    },
+    "text": "留一手。內海：— 輿論：對手第一次對你用降流或下架時，那個手段無效，而且風向 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "on": [
+        "foe.mute",
+        "foe.takedown"
+      ],
+      "effects": [
+        {
+          "kind": "negate"
+        },
+        {
+          "kind": "wind",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_go_live",
+    "name": "開台囉～",
+    "path": "streamer",
+    "category": "media",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_streamer_live_link",
+    "kind": "daily",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "daily": {
+      "kind": "live",
+      "stat": {
+        "live_goal_extra": 1,
+        "live_record_quality": 1
+      }
+    },
+    "text": "開台囉～。內海：— 輿論：—（日常，見「預備與日常」：開播的那一刻直播目標多抽一個再挑掉一個；收播存下的那則紀錄品質再 +1）",
+    "meat": null,
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_streamer_flood",
+    "name": "灌流",
+    "path": "streamer",
+    "category": "media",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_streamer_expose",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 2
+      },
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "灌流。內海：用手上的武器構裝攻擊一個化身，傷害加上導流階（最多 +3）。也可以改打一個節點：命中時那個節點被干擾一回合。 輿論：聲量 +3，對手的聲量 −1。",
+    "meat": null,
+    "net": {
+      "target": "enemy",
+      "flow": {
+        "cap": 3
+      },
+      "do": [
+        {
+          "op": "attack",
+          "damage": "tier"
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 3
+        },
+        {
+          "kind": "foe_voice",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_host",
+    "name": "主持",
+    "path": "streamer",
+    "category": "media",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_streamer_check_it",
+    "kind": "stance",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "text": "主持。內海：— 輿論：開著時，每回合你打出的第一張「說法」，風向多 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "stance": true,
+      "mods": [
+        {
+          "kind": "line_first",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_spam",
+    "name": "洗版",
+    "path": "streamer",
+    "category": "media",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_streamer_live_link",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "net": {
+        "ap": 1,
+        "ram": 1,
+        "per_fight": 2
+      },
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "洗版。內海：用雜訊蓋住隊伍的痕跡，追蹤度 −10。（內海 1 行＋1 RAM，每場 2） 輿論：對手的聲量 −2，你的聲量 +1，並抽 1 張牌。",
+    "meat": null,
+    "net": {
+      "target": "none",
+      "when": {
+        "flow_min": 1
+      },
+      "do": [
+        {
+          "op": "net.trace",
+          "amount": -10
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "foe_voice",
+          "amount": -2
+        },
+        {
+          "kind": "voice",
+          "amount": 1
+        },
+        {
+          "kind": "draw",
+          "n": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_exclusive",
+    "name": "獨家",
+    "path": "streamer",
+    "category": "media",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_streamer_flood",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "獨家。內海：— 輿論：這回合你打出的下一張「料」，數字加倍（最多多 +4）。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "card_mod",
+          "card": "fuel",
+          "mult": 2,
+          "cap": 4,
+          "scope": "next"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_old_fans",
+    "name": "老粉都在",
+    "path": "streamer",
+    "category": "media",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_streamer_host",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 40,
+    "cells": 1.5,
+    "text": "老粉都在。內海：導流階 +1（灌流的上限仍是 +3）。 輿論：開場聲量 +1。每回合第一次有格子被對手搶走時，你的聲量 +1。",
+    "meat": null,
+    "net": {
+      "flow_bonus": 1
+    },
+    "opinion": {
+      "mods": [
+        {
+          "kind": "open_voice",
+          "amount": 1
+        }
+      ],
+      "reacts": [
+        {
+          "on": "cell.lost",
+          "limit": {
+            "per": "turn",
+            "n": 1
+          },
+          "effects": [
+            {
+              "kind": "voice",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_scoop_king",
+    "name": "爆料王",
+    "path": "streamer",
+    "category": "media",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_streamer_exclusive",
+    "kind": "passive",
+    "cap": 4,
+    "xp": 60,
+    "cells": 2,
+    "text": "爆料王。內海：— 輿論：編輯點的上限 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "mods": [
+        {
+          "kind": "ep_cap",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_lead_rhythm",
+    "name": "帶節奏",
+    "path": "streamer",
+    "category": "media",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_streamer_host",
+    "kind": "stance",
+    "cap": 2,
+    "xp": 60,
+    "cells": 2.5,
+    "text": "帶節奏。內海：— 輿論：開著時，每回合你打出的第一張「說法」風向多 +1；對手的發稿每次只讓它的聲量 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "stance": true,
+      "mods": [
+        {
+          "kind": "line_first",
+          "amount": 1
+        },
+        {
+          "kind": "foe_release",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_bystanders",
+    "name": "圍觀",
+    "path": "streamer",
+    "category": "media",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_streamer_spam",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 6,
+    "use": {
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 2,
+        "per_war": 1
+      }
+    },
+    "text": "圍觀。內海：把這場戰鬥變成全城在看的事，到戰鬥結束為止：企業的蕾絲不能釘住人（粉蕾絲改照白蕾絲的行為），其他敵人的釘住檢定 −4。代價是追蹤度立刻 +10。 輿論：聲量 +3，風向 +1。到這場結束為止，你每回合第一次佔領時，那一格的防守 −1。",
+    "meat": null,
+    "net": {
+      "target": "none",
+      "when": {
+        "flow_min": 1
+      },
+      "do": [
+        {
+          "op": "net.crowd",
+          "kind": "watch",
+          "trace": 10
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 3
+        },
+        {
+          "kind": "wind",
+          "amount": 1
+        },
+        {
+          "kind": "def_mod",
+          "amount": -1,
+          "scope": "war",
+          "first_each_turn": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_chase",
+    "name": "追擊",
+    "path": "streamer",
+    "category": "media",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_streamer_bystanders",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 3,
+    "use": {
+      "opinion": {
+        "edit": 1,
+        "per_turn": 1
+      }
+    },
+    "text": "追擊。內海：— 輿論：這回合多佔一格（照付聲量），這一次佔領的防守 −2（最少 0）。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "capture_extra",
+          "n": 1,
+          "def": -2
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_fake_workshop",
+    "name": "假料工坊",
+    "path": "streamer",
+    "category": "media",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_streamer_scoop_king",
+    "kind": "daily",
+    "cap": 2,
+    "xp": 60,
+    "cells": 2,
+    "daily": {
+      "kind": "forge",
+      "stat": {
+        "forge_bonus": 2,
+        "forge_quality": 1,
+        "forge_risk": -3
+      }
+    },
+    "text": "假料工坊。內海：— 輿論：—（日常，見「預備與日常」：偽造擲介面 +2、偽造素材的品質 +1、用偽造素材剪的片風險 −3）",
+    "meat": null,
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_streamer_headline",
+    "name": "頭條",
+    "path": "streamer",
+    "category": "media",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_streamer_chase",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "use": {
+      "opinion": {
+        "edit": 2,
+        "per_turn": 1
+      }
+    },
+    "text": "頭條。內海：— 輿論：聲量 +5，這回合多佔一格（照付聲量）。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 5
+        },
+        {
+          "kind": "capture_extra",
+          "n": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_rebound",
+    "name": "倒打一耙",
+    "path": "streamer",
+    "category": "media",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_streamer_lead_rhythm",
+    "kind": "reaction",
+    "cap": 2,
+    "xp": 80,
+    "cells": 5,
+    "use": {
+      "opinion": {
+        "edit": 1,
+        "per_turn": 1
+      }
+    },
+    "text": "倒打一耙。內海：— 輿論：對手打出否認或反爆料時，那一次的風向反過來，往你這邊推同樣的格數。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "on": [
+        "foe.deny",
+        "foe.counter"
+      ],
+      "effects": [
+        {
+          "kind": "reverse"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_cut_in",
+    "name": "插播",
+    "path": "streamer",
+    "category": "media",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_streamer_bystanders",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 8,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 2,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 1,
+        "per_war": 1
+      }
+    },
+    "text": "插播。內海：敵方整排都被標記到你的下個回合，全隊打他們命中 +1；追蹤度 −5。（內海 2 行＋2 RAM，每場 1） 輿論：對手下一回合的公關點 −3，你的聲量 +2，並抽 2 張牌。",
+    "meat": null,
+    "net": {
+      "target": "none",
+      "when": {
+        "flow_min": 1
+      },
+      "do": [
+        {
+          "op": "status",
+          "status": "focused",
+          "until": "source_turn_start",
+          "who": "foes"
+        },
+        {
+          "op": "net.trace",
+          "amount": -5
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "foe_pr",
+          "amount": -3,
+          "scope": "next"
+        },
+        {
+          "kind": "voice",
+          "amount": 2
+        },
+        {
+          "kind": "draw",
+          "n": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_traffic_code",
+    "name": "流量密碼",
+    "path": "streamer",
+    "category": "media",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_streamer_headline",
+    "kind": "passive",
+    "cap": 5,
+    "xp": 80,
+    "cells": 2.5,
+    "text": "流量密碼。內海：— 輿論：每回合你打出的前兩張「料」，數字各 +1；開場聲量 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "mods": [
+        {
+          "kind": "fuel_first2",
+          "amount": 1
+        },
+        {
+          "kind": "open_voice",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_strike",
+    "name": "直擊",
+    "path": "streamer",
+    "category": "media",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_streamer_cut_in",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 1
+      },
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "直擊。內海：用手上的武器構裝攻擊一個被標記的敵人，傷害骰多 1 顆，無視 2 點防護。（內海 2 行＋1 RAM） 輿論：聲量 +2，對手的聲量 −2；這回合你搶對手的一格時，防守再 −2（最少 0）。",
+    "meat": null,
+    "net": {
+      "target": "enemy",
+      "needs": {
+        "status": [
+          "marked",
+          "focused"
+        ]
+      },
+      "do": [
+        {
+          "op": "attack",
+          "dice": 1,
+          "pierce": 2
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 2
+        },
+        {
+          "kind": "foe_voice",
+          "amount": -2
+        },
+        {
+          "kind": "def_mod",
+          "amount": -2,
+          "scope": "turn",
+          "vs": "foe"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_extra",
+    "name": "號外",
+    "path": "streamer",
+    "category": "media",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_streamer_headline",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "opinion": {
+        "edit": 3,
+        "per_war": 1
+      }
+    },
+    "text": "號外。內海：— 輿論：終極（進攻）。聲量 +7，這回合多佔兩格（照付聲量），這回合的每一次佔領防守 −1（最少 0）。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 7
+        },
+        {
+          "kind": "capture_extra",
+          "n": 2
+        },
+        {
+          "kind": "def_mod",
+          "amount": -1,
+          "scope": "turn"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_fix_tone",
+    "name": "定調",
+    "path": "streamer",
+    "category": "media",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_streamer_rebound",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 3,
+        "per_war": 1
+      }
+    },
+    "text": "定調。內海：這一回合全隊用灌流、曝光、直擊不花 RAM。（內海 2 行，每場 1） 輿論：終極（防守）。風向 +3；你所有的格子這回合設防；對手這回合的否認與反爆料無效。",
+    "meat": null,
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "buff",
+          "who": "allies",
+          "id": "fix_tone",
+          "name": "定調",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "ram_free",
+              "value": 1,
+              "tags_any": [
+                "sk_streamer_flood",
+                "sk_streamer_expose",
+                "sk_streamer_strike"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "wind",
+          "amount": 3
+        },
+        {
+          "kind": "guard",
+          "cells": "all"
+        },
+        {
+          "kind": "mark",
+          "key": "tone"
+        }
+      ],
+      "reacts": [
+        {
+          "on": [
+            "foe.deny",
+            "foe.counter"
+          ],
+          "if_mark": "tone",
+          "effects": [
+            {
+              "kind": "negate"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_network_broadcast",
+    "name": "全網聯播",
+    "path": "streamer",
+    "category": "media",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_streamer_cut_in",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "opinion": {
+        "edit": 2,
+        "per_war": 1
+      }
+    },
+    "text": "全網聯播。內海：— 輿論：終極（改變規則）。到這場結束為止，你每回合的編輯點 +1，而且你的佔領不必和自己的格子相鄰。這是本樹唯一會改到每回合編輯點的技能。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "ep",
+          "amount": 1,
+          "scope": "war"
+        },
+        {
+          "kind": "free_adjacency",
+          "scope": "war"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_number_one",
+    "name": "今天也第一名",
+    "path": "streamer",
+    "category": "media",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_streamer_extra",
+    "kind": "passive",
+    "cap": 6,
+    "xp": 100,
+    "cells": 3,
+    "text": "今天也第一名。內海：— 輿論：開場聲量 +2，開場手牌 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "mods": [
+        {
+          "kind": "open_voice",
+          "amount": 2
+        },
+        {
+          "kind": "open_hand",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_streamer_cant_stop",
+    "name": "還不能下播",
+    "path": "streamer",
+    "category": "media",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_streamer_fix_tone",
+    "kind": "reaction",
+    "cap": 3,
+    "xp": 100,
+    "cells": 11,
+    "use": {
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      },
+      "opinion": {
+        "per_war": 1
+      }
+    },
+    "text": "還不能下播。內海：你過載時不閃斷：RAM 不歸零，反而回滿。（每場 1） 輿論：對手要搶你最後一個格子時，那一次佔領無效，而且風向 +2。",
+    "meat": null,
+    "net": {
+      "trigger": {
+        "on": "overload",
+        "who": "self"
+      },
+      "react": {
+        "flash": {
+          "ram": "full",
+          "end": true
+        }
+      }
+    },
+    "opinion": {
+      "on": "foe.capture_last",
+      "effects": [
+        {
+          "kind": "negate"
+        },
+        {
+          "kind": "wind",
+          "amount": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_cheer_on",
+    "name": "應援",
+    "path": "idol",
+    "category": "media",
+    "tier": 1,
+    "layer": "signature",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 20,
+    "cells": 0,
+    "use": {
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "應援。內海：花 1 行動點接上最多「樹階＋1」名隊友，之後每回合自動維持。被接上的隊友受到感載時，你可以替他承受一半。你過載時全部的同步斷開，每個被接上的隊友各吃一次脫鉤衝擊（NETRUNNING 第 3 節）。開著時追蹤度每回合 +1。曲目是姿態，同時只能開一首；你的同步檔位在淺檔時曲目的數字減半（無條件捨去），在深檔以上改用曲目寫的「深檔以上」那一條。 輿論：坐上編輯台時，每回合的編輯點是 2＋應援的樹階的一半（無條件進位），照 OPINION 4.3b。能用本樹的輿論技能；本樹寫著人氣門檻的技能，看的是 MEDIA 9.2 節的人氣。",
+    "meat": null,
+    "net": {
+      "link": true
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_march",
+    "name": "進行曲",
+    "path": "idol",
+    "category": "media",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_idol_cheer_on",
+    "kind": "stance",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1.5,
+    "use": {
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "進行曲。內海：曲目。開著時，同步中的隊友命中 +1；深檔以上，迴避也 +1。",
+    "meat": null,
+    "net": {
+      "song": true,
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 1,
+          "who": "linked"
+        },
+        {
+          "kind": "evade",
+          "value": 1,
+          "who": "linked",
+          "when": {
+            "sync_min": "deep"
+          }
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_stance",
+    "name": "表態",
+    "path": "idol",
+    "category": "media",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_idol_cheer_on",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "表態。內海：— 輿論：風向 +2。這一場之後對手每用一次反爆料，你的人氣 −1（說錯話的代價）。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "wind",
+          "amount": 2
+        },
+        {
+          "kind": "mark",
+          "key": "speak_out",
+          "scope": "war"
+        }
+      ],
+      "reacts": [
+        {
+          "on": "foe.counter",
+          "if_mark": "speak_out",
+          "effects": [
+            {
+              "kind": "out",
+              "effect": {
+                "kind": "popularity",
+                "key": "$actor",
+                "amount": -1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_support",
+    "name": "聲援",
+    "path": "idol",
+    "category": "media",
+    "tier": 1,
+    "layer": "front",
+    "after": "sk_idol_cheer_on",
+    "kind": "active",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "use": {
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "聲援。內海：— 輿論：親衛隊替你造勢，聲量 +2；人氣 40 以上改成聲量 +3。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 2
+        },
+        {
+          "kind": "voice",
+          "amount": 1,
+          "need": {
+            "kind": "popularity",
+            "key": "$actor",
+            "min": 40
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_lullaby",
+    "name": "搖籃曲",
+    "path": "idol",
+    "category": "media",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_idol_march",
+    "kind": "stance",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1.5,
+    "use": {
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "搖籃曲。內海：曲目。開著時，同步中的隊友每回合多消退 3 點感載；深檔以上多消退 5 點。",
+    "meat": null,
+    "net": {
+      "song": true,
+      "mods": [
+        {
+          "kind": "decay",
+          "value": 3,
+          "who": "linked",
+          "when": {
+            "sync_max": "standard"
+          }
+        },
+        {
+          "kind": "decay",
+          "value": 5,
+          "who": "linked",
+          "when": {
+            "sync_min": "deep"
+          }
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_im_ok",
+    "name": "我還可以！",
+    "path": "idol",
+    "category": "media",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_idol_stance",
+    "kind": "passive",
+    "cap": 2,
+    "xp": 20,
+    "cells": 1,
+    "text": "我還可以！。內海：感載上限 +3；替隊友分擔感載時，你自己受到的再少 1 點。",
+    "meat": null,
+    "net": {
+      "pool": {
+        "load": {
+          "max": 3
+        }
+      },
+      "mods": [
+        {
+          "kind": "link_relief",
+          "value": 1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_handshake",
+    "name": "握握手",
+    "path": "idol",
+    "category": "media",
+    "tier": 1,
+    "layer": "back",
+    "after": "sk_idol_support",
+    "kind": "daily",
+    "cap": 1,
+    "xp": 20,
+    "cells": 1,
+    "daily": {
+      "kind": "handshake"
+    },
+    "text": "握握手。內海：— 輿論：—（日常，見「預備與日常」：半天辦一場握手會，入口是 M5-idol）",
+    "meat": null,
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_encore",
+    "name": "安可",
+    "path": "idol",
+    "category": "media",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_idol_march",
+    "kind": "stance",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "安可。內海：曲目。開著時，同步中的隊友讓敵人過載，那名隊友退還 1 點行動點（全隊每回合一次）。深檔以上，換上這首歌的那一刻再給一名同步中的隊友 1 點行動點，只能在這一回合用（每場 1）。",
+    "meat": null,
+    "net": {
+      "song": true,
+      "on_link_overload": [
+        {
+          "op": "ap",
+          "amount": 1
+        }
+      ],
+      "do_on": [
+        {
+          "op": "branch",
+          "when": {
+            "sync_min": "deep"
+          },
+          "do": [
+            {
+              "op": "pick_random",
+              "key": "mate",
+              "from": "ally"
+            },
+            {
+              "op": "ap",
+              "who": "pick:mate",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_rally",
+    "name": "動員",
+    "path": "idol",
+    "category": "media",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_idol_stance",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "動員。內海：— 輿論：親衛隊上場，一次替你的兩格設防，這回合對手不能搶。每次動員擲一次 d20，擲出 1～2 是親衛隊做過頭：你對目標勢力的敵對值 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "guard",
+          "cells": 2
+        },
+        {
+          "kind": "roll",
+          "skill": "d20",
+          "dc": 3,
+          "pass": [],
+          "fail": [
+            {
+              "kind": "out",
+              "effect": {
+                "kind": "hostility",
+                "key": "$foe_faction",
+                "amount": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_sing_to_me",
+    "name": "聽我唱",
+    "path": "idol",
+    "category": "media",
+    "tier": 2,
+    "layer": "front",
+    "after": "sk_idol_support",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "net": {
+        "ap": 1
+      },
+      "opinion": {
+        "edit": 1
+      }
+    },
+    "text": "聽我唱。內海：一名同步中的隊友這回合下一次攻擊命中 +2。 輿論：聲量 +2，風向 +1。",
+    "meat": null,
+    "net": {
+      "target": "ally",
+      "needs": {
+        "tag": "linked"
+      },
+      "do": [
+        {
+          "op": "buff",
+          "who": "target",
+          "id": "sing_to_me",
+          "name": "聽我唱",
+          "turns": 1,
+          "until": "source_turn_start",
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 2
+        },
+        {
+          "kind": "wind",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_soothe",
+    "name": "安撫",
+    "path": "idol",
+    "category": "media",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_idol_encore",
+    "kind": "active",
+    "cap": 1,
+    "xp": 40,
+    "cells": 2,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 1
+      }
+    },
+    "text": "安撫。內海：對一個蕾絲或遺魂唱歌，擲表演對 10＋它的等級×2（精英再 +2）：成功的話，它下一回合不攻擊（還是會移動與用工具）。對黑蕾絲與首領無效。",
+    "meat": null,
+    "net": {
+      "target": "enemy",
+      "needs": {
+        "any": [
+          {
+            "tag": "persona"
+          },
+          {
+            "tag": "program"
+          }
+        ],
+        "no_rank": [
+          "boss"
+        ],
+        "no_tag": "lace:black"
+      },
+      "do": [
+        {
+          "op": "check",
+          "attr": "charm",
+          "skill": "perform",
+          "vs": {
+            "base": 10,
+            "per_grade": 2,
+            "elite": 2
+          },
+          "tags": [
+            "soothe"
+          ],
+          "label": "安撫"
+        },
+        {
+          "op": "status",
+          "status": "pacified",
+          "until": "own_turn_end",
+          "if": "ok"
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_everyone_here",
+    "name": "大家都在喔",
+    "path": "idol",
+    "category": "media",
+    "tier": 2,
+    "layer": "back",
+    "after": "sk_idol_rally",
+    "kind": "passive",
+    "cap": 3,
+    "xp": 40,
+    "cells": 1.5,
+    "text": "大家都在喔。內海：— 輿論：開場手牌 +1。你設防的格子在設防結束後的下一回合，對手搶它的防守再 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "mods": [
+        {
+          "kind": "open_hand",
+          "amount": 1
+        },
+        {
+          "kind": "def_after_guard",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_chorus",
+    "name": "合唱",
+    "path": "idol",
+    "category": "media",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_idol_encore",
+    "kind": "stance",
+    "cap": 2,
+    "xp": 60,
+    "cells": 2.5,
+    "text": "合唱。內海：曲目。開著時，同步中的隊友互相協力不需要相同的基本功，協力的加值從 +2 變成 +3。深檔以上，同步中的隊友打同一個敵人時，從第二個人起傷害骰多半顆（無條件進位成 1 點）。",
+    "meat": null,
+    "net": {
+      "pending": true,
+      "text": "曲目。開著時，同步中的隊友互相協力不需要相同的基本功，協力的加值從 +2 變成 +3。深檔以上，同步中的隊友打同一個敵人時，從第二個人起傷害骰多半顆（無條件進位成 1 點）。"
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_one_line",
+    "name": "一句話",
+    "path": "idol",
+    "category": "media",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_idol_rally",
+    "kind": "passive",
+    "cap": 4,
+    "xp": 60,
+    "cells": 2,
+    "text": "一句話。內海：— 輿論：每回合你第一次讓風向往你這邊推時，多推 1。表態害你掉的人氣減半（無條件捨去）。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "mods": [
+        {
+          "kind": "wind_first",
+          "amount": 1
+        },
+        {
+          "kind": "out_half",
+          "what": "popularity"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_summon",
+    "name": "召集",
+    "path": "idol",
+    "category": "media",
+    "tier": 3,
+    "layer": "front",
+    "after": "sk_idol_sing_to_me",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 6,
+    "use": {
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 1,
+        "per_war": 1
+      }
+    },
+    "text": "召集。內海：親衛隊的化身湧進來，到你的第二個回合結束：我方每一格的遮蔽升一級（暴露→半掩體→掩體），而且每回合對敵方第 1 格的人灌 4 點感載。追蹤度 +5。（人氣 40 以上，每場 1） 輿論：聲量 +4，風向 +1，並替你的一格設防。",
+    "meat": null,
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "net.crowd",
+          "kind": "rally",
+          "rounds": 2,
+          "load": 4,
+          "trace": 5
+        }
+      ]
+    },
+    "opinion": {
+      "need": {
+        "kind": "popularity",
+        "key": "$actor",
+        "min": 40
+      },
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 4
+        },
+        {
+          "kind": "wind",
+          "amount": 1
+        },
+        {
+          "kind": "guard",
+          "cells": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_concert",
+    "name": "公演",
+    "path": "idol",
+    "category": "media",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_idol_one_line",
+    "kind": "active",
+    "cap": 2,
+    "xp": 60,
+    "cells": 3,
+    "use": {
+      "opinion": {
+        "edit": 2,
+        "per_turn": 1
+      }
+    },
+    "text": "公演。內海：— 輿論：應援圈，以及和它相鄰的帶子街與夜鶯直播，凡是你的格子這回合都設防；聲量 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "effects": [
+        {
+          "kind": "guard",
+          "cells": [
+            "fanclub",
+            "tape",
+            "nightingale"
+          ]
+        },
+        {
+          "kind": "voice",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_sing_out",
+    "name": "唱出來",
+    "path": "idol",
+    "category": "media",
+    "tier": 3,
+    "layer": "back",
+    "after": "sk_idol_one_line",
+    "kind": "daily",
+    "cap": 2,
+    "xp": 60,
+    "cells": 2,
+    "daily": {
+      "kind": "sing"
+    },
+    "text": "唱出來。內海：— 輿論：—（日常，見「預備與日常」：花一個時段與一支片，把片唱成歌發布，入口是 M5-idol）",
+    "meat": null,
+    "net": null,
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_swan_song",
+    "name": "絕唱",
+    "path": "idol",
+    "category": "media",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_idol_chorus",
+    "kind": "stance",
+    "cap": 2,
+    "xp": 80,
+    "cells": 3,
+    "use": {
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "絕唱。內海：曲目。開著時，你替隊友分擔感載改成全額承受。關掉或換掉這首歌的時候，把你目前的感載一次灌給一個敵人（最多 20 點，深檔以上最多 30 點），你的感載歸零並疊一層餘韻；這一下每場一次。",
+    "meat": null,
+    "net": {
+      "song": true,
+      "link_full": true,
+      "do_off": [
+        {
+          "op": "pick_random",
+          "key": "foe",
+          "from": "foe"
+        },
+        {
+          "op": "link.dump",
+          "who": "pick:foe",
+          "max": 20,
+          "deep_max": 30
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_ill_take_it",
+    "name": "我來擋！",
+    "path": "idol",
+    "category": "media",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_idol_one_line",
+    "kind": "reaction",
+    "cap": 2,
+    "xp": 80,
+    "cells": 5,
+    "use": {
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 1,
+        "per_turn": 1
+      }
+    },
+    "text": "我來擋！。內海：同步中的隊友要被釘住時，你替他擋，那一次釘住的檢定 −5。（內海每場 1） 輿論：對手要搶你的格子時，那一次佔領無效（對手不扣聲量），而且風向 +1。",
+    "meat": null,
+    "net": {
+      "trigger": {
+        "on": "out_before",
+        "who": "linked"
+      },
+      "react": {
+        "prevent": {
+          "how": [
+            "pinned"
+          ]
+        }
+      }
+    },
+    "opinion": {
+      "on": "foe.capture",
+      "effects": [
+        {
+          "kind": "negate"
+        },
+        {
+          "kind": "wind",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_dome",
+    "name": "巨蛋",
+    "path": "idol",
+    "category": "media",
+    "tier": 4,
+    "layer": "front",
+    "after": "sk_idol_concert",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 8,
+    "use": {
+      "opinion": {
+        "edit": 3,
+        "per_war": 1
+      }
+    },
+    "text": "巨蛋。內海：— 輿論：一場大公演。帶子街、應援圈、夜鶯直播三格裡沒人的，你直接佔下（不必相鄰、不花聲量）；是對手的，那一格這回合的防守當作 0。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "need": {
+        "kind": "popularity",
+        "key": "$actor",
+        "min": 60
+      },
+      "effects": [
+        {
+          "kind": "take",
+          "cells": [
+            "tape",
+            "fanclub",
+            "nightingale"
+          ],
+          "if": "empty",
+          "foe_def_zero": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_rest_a_bit",
+    "name": "休息一下下",
+    "path": "idol",
+    "category": "media",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_idol_swan_song",
+    "kind": "active",
+    "cap": 2,
+    "xp": 80,
+    "cells": 4,
+    "use": {
+      "net": {
+        "ap": 2,
+        "ram": 1
+      }
+    },
+    "text": "休息一下下。內海：一名同步中的隊友排掉 8 點感載，並消一層餘韻。",
+    "meat": null,
+    "net": {
+      "target": "ally",
+      "needs": {
+        "tag": "linked"
+      },
+      "do": [
+        {
+          "op": "vent",
+          "amount": 8
+        },
+        {
+          "op": "afterglow",
+          "amount": -1
+        }
+      ]
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_center",
+    "name": "C 位是我的",
+    "path": "idol",
+    "category": "media",
+    "tier": 4,
+    "layer": "back",
+    "after": "sk_idol_ill_take_it",
+    "kind": "passive",
+    "cap": 5,
+    "xp": 80,
+    "cells": 2.5,
+    "text": "C 位是我的。內海：— 輿論：對手搶你的格子時，防守 +1。每場第一次被下架丟掉手牌時，抽 1 張。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "mods": [
+        {
+          "kind": "def_own",
+          "amount": 1
+        }
+      ],
+      "reacts": [
+        {
+          "on": "foe.takedown_done",
+          "limit": {
+            "per": "war",
+            "n": 1
+          },
+          "effects": [
+            {
+              "kind": "draw",
+              "n": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_graduation",
+    "name": "畢業公演",
+    "path": "idol",
+    "category": "media",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_idol_dome",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 3,
+        "per_war": 1
+      }
+    },
+    "text": "畢業公演。內海：同步中的隊友各排掉 8 點感載，下一次攻擊的傷害骰多 1 顆。（內海 2 行，每場 1） 輿論：終極（進攻）。聲量 +6，風向 +2，這回合多佔兩格（照付聲量）。",
+    "meat": null,
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "link.each",
+          "do": [
+            {
+              "op": "vent",
+              "amount": 8
+            },
+            {
+              "op": "buff",
+              "who": "target",
+              "id": "graduation",
+              "name": "畢業公演",
+              "turns": 1,
+              "until": "source_turn_start",
+              "mods": [
+                {
+                  "kind": "dice",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "voice",
+          "amount": 6
+        },
+        {
+          "kind": "wind",
+          "amount": 2
+        },
+        {
+          "kind": "capture_extra",
+          "n": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_for_you",
+    "name": "為你而唱",
+    "path": "idol",
+    "category": "media",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_idol_ill_take_it",
+    "kind": "active",
+    "cap": 3,
+    "xp": 100,
+    "cells": 10,
+    "use": {
+      "net": {
+        "ap": 2,
+        "per_fight": 1
+      },
+      "opinion": {
+        "edit": 2,
+        "per_war": 1
+      }
+    },
+    "text": "為你而唱。內海：終極（支援）。同步中的隊友各消一層餘韻、排掉 8 點感載；到你的下個回合為止，他們不會被釘住。（內海 2 行，每場 1） 輿論：你所有的格子這回合與下一回合都設防；風向 +2。",
+    "meat": null,
+    "net": {
+      "target": "none",
+      "do": [
+        {
+          "op": "link.each",
+          "do": [
+            {
+              "op": "afterglow",
+              "amount": -1
+            },
+            {
+              "op": "vent",
+              "amount": 8
+            },
+            {
+              "op": "buff",
+              "who": "target",
+              "id": "for_you",
+              "name": "為你而唱",
+              "turns": 1,
+              "until": "source_turn_start",
+              "mods": [
+                {
+                  "kind": "no_pin",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "opinion": {
+      "effects": [
+        {
+          "kind": "guard",
+          "cells": "all",
+          "rounds": 2
+        },
+        {
+          "kind": "wind",
+          "amount": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_all_sync",
+    "name": "全員同步",
+    "path": "idol",
+    "category": "media",
+    "tier": 5,
+    "layer": "front",
+    "after": "sk_idol_swan_song",
+    "kind": "stance",
+    "cap": 3,
+    "xp": 100,
+    "cells": 3.5,
+    "use": {
+      "net": {
+        "ap": 1
+      }
+    },
+    "text": "全員同步。內海：終極（改變規則），曲目。開著時，同步中的隊友套用你現在的同步檔位，照同步原則的四檔。隊友不看自己的同步基本功與敏感度，也不能自己換檔，跟著你換。全檔多回的那 1 點行動點，是本樹唯一會改到每回合回復行動點的效果。",
+    "meat": null,
+    "net": {
+      "song": true,
+      "link_gear": true
+    },
+    "opinion": null
+  },
+  {
+    "id": "sk_idol_legend",
+    "name": "傳說",
+    "path": "idol",
+    "category": "media",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_idol_graduation",
+    "kind": "passive",
+    "cap": 6,
+    "xp": 100,
+    "cells": 3,
+    "text": "傳說。內海：— 輿論：編輯點的上限 +1；開場手牌 +1。",
+    "meat": null,
+    "net": null,
+    "opinion": {
+      "mods": [
+        {
+          "kind": "ep_cap",
+          "amount": 1
+        },
+        {
+          "kind": "open_hand",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "sk_idol_dont_go",
+    "name": "大家不要走",
+    "path": "idol",
+    "category": "media",
+    "tier": 5,
+    "layer": "back",
+    "after": "sk_idol_for_you",
+    "kind": "reaction",
+    "cap": 3,
+    "xp": 100,
+    "cells": 11,
+    "use": {
+      "net": {
+        "ap": 0,
+        "per_fight": 1
+      },
+      "opinion": {
+        "per_war": 1
+      }
+    },
+    "text": "大家不要走。內海：你過載時，同步不斷開、被接上的隊友不吃脫鉤衝擊，而且你不閃斷（RAM 不歸零）。（每場 1） 輿論：你的格子被對手搶走的那一刻，親衛隊立刻搶回來，那一格回到你手上。",
+    "meat": null,
+    "net": {
+      "trigger": {
+        "on": "overload",
+        "who": "self"
+      },
+      "react": {
+        "keep_link": true,
+        "flash": {
+          "ram": "before",
+          "end": true
+        }
+      }
+    },
+    "opinion": {
+      "on": "cell.lost",
+      "effects": [
+        {
+          "kind": "retake"
         }
       ]
     }

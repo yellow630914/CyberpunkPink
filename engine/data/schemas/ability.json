@@ -500,11 +500,16 @@
           }
         },
         "on": {
-          "type": "string",
-          "pattern": "\\S",
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
           "x-cpp": {
             "label": "觸發點",
-            "help": "反應用。"
+            "help": "反應用。一個觸發點的名字，或幾個（任何一個發生都觸發，例：掮客的擋）。"
           }
         },
         "if_mark": {

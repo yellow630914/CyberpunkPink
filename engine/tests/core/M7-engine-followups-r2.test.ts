@@ -16,7 +16,7 @@ describe('不變式 1828：屬性來源（k.stats.attrBreakdown）', () => {
   const sources: Feature = {
     id: 'src_test',
     install(k: Kernel) {
-      k.stats.addAttrProvider('src_test', (state, actor, attr) => (attr === 'reflex' ? [{ label: '反射增幅器', value: 3, source: 'cyberware' }, { label: '沒效的', value: 0 }] : attr === 'body' ? [{ label: '藥', value: 20, source: 'drug' }] : []))
+      k.stats.addAttrProvider('src_test', (_state, _actor, attr) => (attr === 'reflex' ? [{ label: '反射增幅器', value: 3, source: 'cyberware' }, { label: '沒效的', value: 0 }] : attr === 'body' ? [{ label: '藥', value: 20, source: 'drug' }] : []))
     },
   }
 

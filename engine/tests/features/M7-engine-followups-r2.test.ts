@@ -19,7 +19,6 @@ import { campBlock, sitesFeature } from '../../src/features/sites'
 import { DEST_ACTION, RIDE_ACTION_KINDS, advance, board, destBlock, rideUses, setDest, transitFeature, transitOf, wait } from '../../src/features/transit'
 import { PARTNER_AFFINITY_GAIN, partnerGain } from '../../src/features/work'
 import { arrive, worldFeature, worldView } from '../../src/features/world'
-import { CORE_PACK } from '../../data'
 import { TEST_COMBAT, TEST_NET_COMBAT, makeActor, makeGame, meterFeature, testMeter } from '../../src/testkit'
 
 type Rec = Record<string, any>
@@ -176,7 +175,7 @@ describe('不變式 1826：設施種類的功能清單（worldView 的 functions
 describe('不變式 1827：mech 匯出 servicesHere', () => {
   it('從功能的入口拿得到；沒有整備的地方是空的', () => {
     expect(typeof servicesHere).toBe('function')
-    const g = makeGame({ features: allFeatures(), content: [CORE_PACK] }).game
+    const g = makeGame({ features: allFeatures().filter((f) => f.id === 'mech') }).game
     expect(servicesHere(g.k, g.state)).toEqual([])
   })
 })
@@ -327,7 +326,7 @@ describe('不變式 1834：營地睡也算睡（rest 與 sites 共用間隔與�
 // =================================================================================================================================
 describe('不變式 1838：npc_news 的窄版放行（只放行這個人的 npc_news 那一格）', () => {
   it('表的 numbers 是路徑樣式，不是 true；放行範圍只有那個人的 actor.ext.npc_news', () => {
-    const g = makeGame({ features: allFeatures(), content: [CORE_PACK] }).game
+    const g = makeGame({ features: allFeatures().filter((f) => f.id === 'npcs') }).game
     const def = g.k.forms.get('npc_news')!
     expect(def.numbers).toEqual(['actors.{ref}.ext.npc_news.**'])
     const allow = numbersAllow(def.numbers as string[], 'npc_a')
