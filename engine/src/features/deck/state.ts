@@ -209,7 +209,7 @@ export function activeSlots(k: Pick<Kernel, 'content'>, state: GameState, actor:
 }
 
 /** 一副自己的甲板的槽：等級、槽數、被佔掉的、能用的。 */
-function slotsOf(k: Pick<Kernel, 'stats'>, state: GameState, actor: string): { grade: number; slotsTotal: number; reserved: number; capacity: number } {
+export function slotsOf(k: Pick<Kernel, 'stats'>, state: GameState, actor: string): { grade: number; slotsTotal: number; reserved: number; capacity: number } {
   const slotsTotal = stat(k, state, actor, 'deck_slots')
   const reserved = stat(k, state, actor, 'deck_slots_reserved')
   return { grade: stat(k, state, actor, 'deck_grade'), slotsTotal, reserved, capacity: Math.max(0, slotsTotal - reserved) }

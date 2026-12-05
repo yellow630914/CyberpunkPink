@@ -1069,6 +1069,8 @@
 }
 ```
 
+**甲板的帶潛欄位**（暫定，M7-netrun-ext 第一節）：規則表 `deck_rule` 多 `carry_slots`（整數 1～8，預設 2，一次最多借幾槽）；角色的 `ext.deck` 多 `lend`：`{ "to": "<隊友的角色 id>", "ids": ["<構裝 id>", …] }`（借給誰、借哪幾件；ids 去重、只收字串，空的不寫）。被帶的人的 `deckOf` 回 `source: "borrowed"`（`from` 是帶的人）。
+
 ### 7.4 SKIN
 
 | 欄位 | 內容 |

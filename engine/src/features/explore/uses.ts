@@ -6,9 +6,10 @@
 import type { Change, CheckRoll, GameState, GridCtx, GridKernel, GridUse, MarkerDef, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, DEGREE_NAME, clone, closeMap, gridHere, isHomeMapKind, isNetMapKind, isRideMapKind, pointKey, rollCheck } from '../../core'
 import type { Ext } from './ext'
-import { dcBase, extChange, extOf, hasKey, isControlled, strList, zoneKey } from './ext'
+import { dcBase, extChange, extOf, hasKey, isControlled, isLooped, strList, zoneKey } from './ext'
+import { SURVEILLANCE_ALERT } from './walk'
 
-export const OPEN_ALERT = { pick_fail: 5, break: 10 }
+export const OPEN_ALERT = { pick_fail: 5, break: 10, hack_fail: 5 }
 
 interface UseSpec { mark: string; id: string; name: string }
 const USES: UseSpec[] = [
@@ -36,9 +37,27 @@ export function usesAt(_k: GridKernel, ctx: GridCtx, marker: MarkerDef): GridUse
 
 interface Rolled { roll: CheckRoll; skill: string; roller: string }
 
-/** 擲一次檢定（誰擲：主角）。骰面從存檔的亂數導出：同一個狀態同一個用途一定一樣，報告裡的 rng 變更讓下一次換一顆。 */
-function rollFor(k: GridKernel, state: GameState, skills: string[], dc: number, purpose: string, tags: string[]): Rolled {
-  const roller = state.pc
+const NO_MASTER = '沒有人會快駭（要有「主控」）。'
+
+/**
+ * 隊上會快駭的那一位（M7-netrun-ext 第二節）：衍生數值 master_tier（abilities 定義，沒有人定義就當沒有）最高、而且 ≥ 1 的人，同分取隊伍順序前面的；沒有是 null。
+ * 數值夾在 0～5、取整數，不是有限數當 0。不看甲板與快駭程式，戰鬥外不算 RAM；netrun 另外讀 ext.paths 的備援，這裡不讀（explore 不認得 netrun 的規則表）。
+ */
+export function masterOf(k: GridKernel, state: GameState): string | null {
+  if (!k.stats.hasStat('master_tier')) return null
+  let best: string | null = null
+  let top = 0
+  for (const id of state.party) {
+    if (!state.actors[id]) continue
+    const v = k.stats.stat(state, id, 'master_tier')
+    const tier = Number.isFinite(v) ? Math.max(0, Math.min(5, Math.floor(v))) : 0
+    if (tier > top) { best = id; top = tier }
+  }
+  return best
+}
+
+/** 擲一次檢定（誰擲：主角，或給的 roller）。骰面從存檔的亂數導出：同一個狀態同一個用途一定一樣，報告裡的 rng 變更讓下一次換一顆。 */
+function rollFor(k: GridKernel, state: GameState, skills: string[], dc: number, purpose: string, tags: string[], roller: string | null = state.pc): Rolled {
   if (!roller || !state.actors[roller]) throw new ActionBlocked('還沒有主角。')
   let best: Rolled | undefined
   for (const skill of skills) {
@@ -137,11 +156,11 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
 
 /**
  * 對身邊一格上鎖的門動手（SITES 12.5 節「門鎖」）：
- * pick 撬鎖：機械對 DC 基準，失敗警戒 +5；break 破門：運動對 DC 基準，不論成敗警戒 +10。成功門改成開的。
+ * pick 撬鎖：機械對 DC 基準，失敗警戒 +5；break 破門：運動對 DC 基準，不論成敗警戒 +10；hack 駭開：要有人會主控，智識＋介面對 DC 基準，失敗警戒 +5。成功門改成開的。
  * at 是那一格門的座標，要在身邊（上下左右）。已經有憑證或那一區被接管的門不必動手。
  */
-export function unlock(k: GridKernel, state: GameState, at: [number, number], how: 'pick' | 'break'): ReportDraft {
-  if (how !== 'pick' && how !== 'break') throw new ActionBlocked('只能撬鎖（pick）或破門（break）。')
+export function unlock(k: GridKernel, state: GameState, at: [number, number], how: 'pick' | 'break' | 'hack'): ReportDraft {
+  if (how !== 'pick' && how !== 'break' && how !== 'hack') throw new ActionBlocked('只能撬鎖（pick）、破門（break）或駭開（hack）。')
   const here = gridHere(k, state)
   if (!here) throw new ActionBlocked('現在不在格子地圖上。')
   const [x, y] = at
@@ -151,19 +170,69 @@ export function unlock(k: GridKernel, state: GameState, at: [number, number], ho
   const ext = extOf(state, map)
   if (hasKey(ext) || isControlled(ext, here.at.sheet, here.sheet.zoneAt(x, y))) throw new ActionBlocked('你有憑證、或這一區已經接管了，門會直接放行，不必動手。')
 
+  // 駭開（M7-netrun-ext 第二節）：隊上要有人會「主控」，那一位擲智識＋介面；不加追蹤度，被發現就是失敗，加警戒
+  const hacker = how === 'hack' ? masterOf(k, state) : null
+  if (how === 'hack' && !hacker) throw new ActionBlocked(NO_MASTER)
   const dc = dcBase(ext)
   const pick = how === 'pick'
-  const r = rollFor(k, state, [pick ? 'mechanics' : 'athletics'], dc, `explore/unlock/${map}/${x},${y}/${how}`, ['explore', how])
+  const r = how === 'hack'
+    ? rollFor(k, state, ['interface'], dc, `explore/unlock/${map}/${x},${y}/hack`, ['explore', 'hack'], hacker!)
+    : rollFor(k, state, [pick ? 'mechanics' : 'athletics'], dc, `explore/unlock/${map}/${x},${y}/${how}`, ['explore', how])
   const ok = passed(r)
-  const raise = pick ? (ok ? 0 : OPEN_ALERT.pick_fail) : OPEN_ALERT.break
+  const raise = how === 'hack' ? (ok ? 0 : OPEN_ALERT.hack_fail) : pick ? (ok ? 0 : OPEN_ALERT.pick_fail) : OPEN_ALERT.break
   const changes: Change[] = [rngChange]
   if (raise) changes.push(alertChange(map, raise))
   if (ok) changes.push({ op: 'map.sheet', map, sheet: here.at.sheet, cells: { [pointKey(x, y)]: { kind: 'door' } } })
-  const name = pick ? '撬鎖' : '破門'
+  const name = how === 'hack' ? '駭開' : pick ? '撬鎖' : '破門'
   const summary = `${name}${ok ? '成功，門開了' : '沒成功，門還鎖著'}${raise ? `，警戒 +${raise}` : ''}。`
   return {
     kind: 'action', action: 'grid.unlock', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [rollBeat(r, name, { at: [x, y], how, dc, ok }), { layer: 'meat', actor: r.roller, text: summary, tag: ok ? 'unlock' : 'unlock_fail', data: { at: [x, y], how, alert: raise } }],
     changes, outcome: { result: ok ? 'unlocked' : 'failed', summary },
+  }
+}
+
+// ---- 迴圈監視器（戰鬥外快駭；M7-netrun-ext 第二節）----
+
+/**
+ * 不能迴圈這支監視器（S 標記的 id）的原因，一條一句，照順序回第一條；可以是 null：
+ * 不在格子地圖上、這張圖沒有這支、沒有人會快駭、那一區已經接管或迴圈了、主角不在那一區。
+ */
+export function loopBlock(k: GridKernel, state: GameState, markerId: string): string | null {
+  const here = gridHere(k, state)
+  if (!here) return '現在不在格子地圖上。'
+  const cam = (here.sheet.def.cells ?? []).find((m) => m.mark === 'S' && m.id === markerId)
+  if (!cam) return '這裡沒有這支監視器。'
+  if (!masterOf(k, state)) return NO_MASTER
+  const zone = here.sheet.zoneAt(cam.at[0], cam.at[1])
+  const ext = extOf(state, here.at.map)
+  if (isControlled(ext, here.at.sheet, zone) || isLooped(ext, here.at.sheet, zone)) return '這支監視器已經迴圈了。'
+  if (here.sheet.zoneAt(here.at.x, here.at.y) !== zone) return `要站在「${cam.name}」拍得到的那一區。`
+  return null
+}
+
+/**
+ * 把這一區的監視器駭成迴圈：隊上主控最高的人擲智識＋介面對 DC 基準。成功：那一區記進 ext.looped，走進去不再加警戒；失敗：警戒 +2。
+ * 不花網內的探索回合、不加追蹤度。介面直接呼叫這個函式（這一格能做的事不列它）。
+ */
+export function loopCamera(k: GridKernel, state: GameState, markerId: string): ReportDraft {
+  const block = loopBlock(k, state, markerId)
+  if (block) throw new ActionBlocked(block)
+  const here = gridHere(k, state)!
+  const cam = (here.sheet.def.cells ?? []).find((m) => m.mark === 'S' && m.id === markerId)!
+  const zone = here.sheet.zoneAt(cam.at[0], cam.at[1])!
+  const map = here.at.map
+  const ext = extOf(state, map)
+  const dc = dcBase(ext)
+  const r = rollFor(k, state, ['interface'], dc, `explore/loop/${map}/${markerId}`, ['explore', 'hack'], masterOf(k, state)!)
+  const ok = passed(r)
+  const changes: Change[] = [rngChange]
+  if (ok) changes.push(extChange(map, { ...clone(ext), looped: [...strList(ext.looped), zoneKey(here.at.sheet, zone)] }))
+  else changes.push(alertChange(map, SURVEILLANCE_ALERT))
+  const summary = ok ? `你把${cam.name}駭成迴圈，這一區不會再拍到你。` : `駭${cam.name}沒有成功，被拍到了，警戒 +${SURVEILLANCE_ALERT}。`
+  return {
+    kind: 'action', action: 'explore.loop', location: clone(state.location), actor: r.roller, party: [],
+    timeline: [rollBeat(r, `迴圈${cam.name}`, { marker: markerId, dc, ok }), { layer: 'meat', actor: r.roller, text: summary, tag: ok ? 'loop' : 'loop_fail', data: { marker: markerId, zone, alert: ok ? 0 : SURVEILLANCE_ALERT } }],
+    changes, outcome: { result: ok ? 'looped' : 'failed', summary },
   }
 }

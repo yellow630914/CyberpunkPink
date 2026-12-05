@@ -11,6 +11,9 @@
 //   掛點   creation.step（features/creation 宣告）：建角第 9 步的構裝、SKIN、快駭程式與出身白給的那幾類（creation.ts）
 //   效果   deck_rental（只有內建的來源能給）
 //   狀態   actor.ext.deck：{ uid?, rental?: { deck }, slots: string[], skin?, scripts: [{ item, qty }], wrecked?: string[] }（只經由報告裡的 actor.ext 變更寫）
+// M7-netrun-ext 第一節「帶潛」（lend.ts）：有甲板的人把自己甲板上裝著的幾件構裝借給沒有甲板的隊友（actor.ext.deck.lend = { to, ids }；規則表 carry_slots，暫定 2 槽；報告 deck.lend）。
+//   被帶的人的 deckOf 回 source: 'borrowed'（from 是帶的人）：等級、防火牆、RAM 加值照帶的人那一副（一份複本），槽數就是借的槽數，裝著借來的那幾件，不能帶腳本與快駭程式；
+//   帶的人自己的 equipped 少借出去的那幾件、capacity 少借出去的槽數。衍生數值（deck_grade、deck_firewall、ram_max）與戰鬥的 unit.ext.deck 都經過 rawDeck／deckOf。
 // 讀的：k.stats、k.content、k.activity.active（戰鬥、face.net、netrun、dive 進行中不能換）、背包。不 import 別的功能：快駭程式只認內容種類 quickhack 的 id，沒有人定義那個種類時不收。
 // 報告（kind action）：deck.equip、deck.install、deck.remove、deck.skin、deck.scripts。
 // M4-scene-net：化身的身體（avatar.ts；actor.ext.deck.avatar、報告 deck.avatar、掛點 scene.body 在內海那一層回答化身開著的部位）與 SKIN 的風格與曝露度（skin.ts；
@@ -18,7 +21,7 @@
 // 設施種類多讀一個欄位 avatar（布林；站在 avatar: true 的設施才能改化身的詞條，ready 檢查格式）。
 // M6-construct：構裝體（class: body；格式 durability、guard_bonus、weapon、needs、repair_fee、repair_coef、traits 四款，佔 2 槽；model.ts）。打爛的記號 actor.ext.deck.wrecked（戰鬥結束時 onEnd 寫，
 //   開打時單位的 ext.deck.constructs 那一件多帶 wrecked: true；battle.ts）；修復 deck.body_repair（送修、自己修；站在設施種類帶 construct_shop: true 的地方；原廠修：設施種類帶 construct_factory 的牌子陣列，表價 × factory_mult、當場修好、記 ext.deck.registered；body.ts；規則 deck_rule 的 body_repair）。
-// 對外：deckOf、equipDraft／installDraft／removeDraft／skinDraft／scriptsDraft（以及各自的 …Block）、deckView、avatarOf／avatarDraft／avatarBlock、bodyRepairDraft／bodyRepairBlock。
+// 對外：deckOf、lendDraft／lendBlock、equipDraft／installDraft／removeDraft／skinDraft／scriptsDraft（以及各自的 …Block）、deckView、avatarOf／avatarDraft／avatarBlock、bodyRepairDraft／bodyRepairBlock。
 
 import type { Feature } from '../../core'
 import { ContentError } from '../../core'
@@ -40,7 +43,8 @@ export { AVATAR_ACTION, AVATAR_FACILITY_FIELD, AVATAR_GENDERS, AVATAR_PARTS, AVA
 export type { Avatar, AvatarLook, AvatarOpts, AvatarPart, SavedAvatar } from './avatar'
 export { skinExposureOf, skinStyleOf, skinStyleValue, wornSkin } from './skin'
 export { deckOf, pieceKind } from './state'
-export type { DeckInfo, Piece, PieceKind } from './state'
+export { lendBlock, lendDraft, lentTo } from './lend'
+export type { DeckInfo, Lent, Piece, PieceKind } from './state'
 export { BODY_REPAIR_ACTION, CONSTRUCT_FACTORY_FIELD, CONSTRUCT_SHOP_FIELD, atConstructShop, bodyRepairBlock, bodyRepairDraft, bodyRepairPrice, bodyRepairRows, bodySelfDc, bodySelfPrice, constructFactoryFieldProblems, constructShopFieldProblems, factoryHere, wreckedOf } from './body'
 export type { BodyRepairRow, RepairHow } from './body'
 export { BODY_NEEDS_PATTERN, BODY_SLOTS, BODY_TRAITS, DEFAULT_BODY_REPAIR, bodyRepairProblems, bodyRepairRules } from './model'

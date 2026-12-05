@@ -2333,10 +2333,10 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1727 | **被動的新鍵 `hull_hp`、`hull_turns`**：整數、不能是 0；只能寫在被動；現實與內海欄都收 | ADR 0028 第七節 | 同上「三」 |
 | 1728 | （保留給 M7-drone-tree 的後續，還沒用） | — | — |
 | 1729 | （保留給 M7-drone-tree 的後續，還沒用） | — | — |
-| 1730 | **帶潛：被帶的人**：借了之後 `deckOf` 回 `borrowed`（from 是帶的人）；甲板的等級與防火牆照帶的人的；槽數＝借的槽數；裝的就是借的那幾件；不能帶腳本 | NETRUNNING 第 3 節；CYBERSPACE 第 2 節；dev/work/M7-netrun-ext.md 第一節 | `engine/tests/pending/M7-netrun-ext.test.ts`「一、帶潛」 |
+| 1730 | **帶潛：被帶的人**：借了之後 `deckOf` 回 `borrowed`（from 是帶的人）；甲板的等級與防火牆照帶的人的；槽數＝借的槽數；裝的就是借的那幾件；不能帶腳本 | NETRUNNING 第 3 節；CYBERSPACE 第 2 節；dev/work/M7-netrun-ext.md 第一節 | `engine/tests/features/M7-netrun-ext.test.ts`「一、帶潛」 |
 | 1731 | **帶潛：帶的人**：借出去的那幾件不算在自己身上、能用的槽少借出去的數目；借空陣列收回來 | 同上 | 同上 |
 | 1732 | **帶潛擋下的原因**：快駭程式不能借；超過規則表 `carry_slots`（預設 2）；沒裝在甲板上的；自己有甲板的；不在隊伍裡的 | ITEMS 11.9 | 同上 |
-| 1733 | **駭開上鎖的門**（`unlock` 的 `hack`）：要有主控（隊上 `master_tier` ≥ 1）；智識＋介面對 DC 基準；成功門開、不加警戒；失敗警戒 ＋5 | NETRUNNING 第 2 節；SITES 12.5；dev/work/M7-netrun-ext.md 第二節 | `engine/tests/pending/M7-netrun-ext.test.ts`「二、戰鬥外對裝置快駭」 |
+| 1733 | **駭開上鎖的門**（`unlock` 的 `hack`）：要有主控（隊上 `master_tier` ≥ 1）；智識＋介面對 DC 基準；成功門開、不加警戒；失敗警戒 ＋5 | NETRUNNING 第 2 節；SITES 12.5；dev/work/M7-netrun-ext.md 第二節 | `engine/tests/features/M7-netrun-ext.test.ts`「二、戰鬥外對裝置快駭」 |
 | 1734 | **迴圈監視器**（`loopCamera`、`loopBlock`）：站在那支監視器的區裡；成功記 `ext.looped`（`"<圖>:<區>"`），之後那一區走路不加警戒；失敗警戒 ＋2；已經迴圈的、沒有這支的原因 | 同上 | 同上 |
 | 1735 | **沒有主控的局**：迴圈的原因「沒有人會快駭（要有「主控」）。」 | 同上 | 同上 |
 | 1736 | （保留給 M7-netrun-ext 第三節：控制節點連到要地，還沒用） | — | — |

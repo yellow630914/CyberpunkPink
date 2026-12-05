@@ -5,16 +5,20 @@
 // 保全崗放誰、潛行、DC、遭遇點、增援與帶進戰鬥的 origin 都由開地圖的功能寫在這份實例的 ext 上（見 ext.ts），
 // 這個功能不知道委託是什麼，也不知道敵人的資料。
 //
+// 戰鬥外快駭（M7-netrun-ext 第二節；NETRUNNING 第 2 節裝置類）：隊上有人會「主控」（衍生數值 master_tier ≥ 1，最高的那一位擲）就能駭開上鎖的門（unlock 的 'hack'：智識＋介面對 DC 基準，失敗警戒 +5）
+// 與迴圈監視器（loopCamera／loopBlock：站在那一區，成功記進 ext.looped、那一區走路不再加警戒，失敗警戒 +2）；不看甲板與程式、不加追蹤度。
+// 這一格能做的事（usesAt）不列這兩件，介面直接呼叫這兩個函式。
+//
 // 還沒做的（SITES 12.5 節）：黑暗時察覺陷阱 DC +3（沒有陷阱）、「巡邏減半」以外的連動效果。
 
 import type { Feature, GameState, GridKernel, ReportDraft } from '../../core'
 import { clone, pointKey } from '../../core'
-import { unlock, useAt, usesAt } from './uses'
+import { loopBlock, loopCamera, masterOf, unlock, useAt, usesAt } from './uses'
 import { arrive, installWalk } from './walk'
 
 export type { GuardPost } from './ext'
 export { placeGuards } from './ext'
-export { arrive, unlock }
+export { arrive, loopBlock, loopCamera, masterOf, unlock }
 
 const OWNER = 'explore'
 

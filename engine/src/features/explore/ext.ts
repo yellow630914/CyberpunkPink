@@ -2,7 +2,7 @@
 //
 // 開地圖的人填、這個功能讀：guards、reinforce、origin、stealth、dc_base、grade、spot、edge、patrol_half。
 // 這個功能自己寫：keys（拿到的憑證點 id）、controlled（接管的區，寫成 "<圖的 id>:<區塊>"）、carry（帶著的人，& 的 id）、
-// seen_by（已經看到你的保全崗 id，潛行時只算一次）、reinforced（增援已經加過了）。
+// seen_by（已經看到你的保全崗 id，潛行時只算一次）、reinforced（增援已經加過了）、looped（迴圈了的監視器那一區，寫法同 controlled）。
 // 讀的時候一律當作不可信的資料：壞掉的就當沒寫。
 
 import type { Change, GameState, UnitRef } from '../../core'
@@ -62,6 +62,11 @@ export const zoneKey = (sheet: string, zone: string): string => `${sheet}:${zone
 
 export function isControlled(ext: Ext, sheet: string, zone: string | undefined): boolean {
   return zone !== undefined && strList(ext.controlled).includes(zoneKey(sheet, zone))
+}
+
+/** 迴圈（戰鬥外快駭，M7-netrun-ext 第二節）：那一區的監視器被駭成迴圈了，走進去不再加警戒。寫成 ext.looped: ["<圖的 id>:<區塊>"]。 */
+export function isLooped(ext: Ext, sheet: string, zone: string | undefined): boolean {
+  return zone !== undefined && strList(ext.looped).includes(zoneKey(sheet, zone))
 }
 
 /** 拿到了任何一把憑證。 */

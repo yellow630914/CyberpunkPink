@@ -9,7 +9,7 @@
 import type { BattleSetup, Change, GameState, GridCtx, GridEffect, GridKernel, MarkerDef, ReportDraft, SpotDef, UnitRef } from '../../core'
 import { clone, gridHere, isHomeMapKind, isNetMapKind, isRideMapKind, meterOf, pointKey } from '../../core'
 import type { Ext, GuardPost } from './ext'
-import { extChange, extOf, guardOf, hasKey, isControlled, isRec, strList } from './ext'
+import { extChange, extOf, guardOf, hasKey, isControlled, isLooped, isRec, strList } from './ext'
 import type { Mover, Patrol, Pt } from './sight'
 import { patrolOf, samePt, sees, startMover, stepMover } from './sight'
 
@@ -167,9 +167,9 @@ function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, arrival: boolean): GridE
     // 站上上鎖的門（鑰匙或接管讓它放行）：門改成開的
     if (sheet.kindAt(me[0], me[1]) === 'door_locked') cells[pointKey(me[0], me[1])] = { kind: 'door' }
 
-    // 1 監視器：走進有 S 的區塊，而那一區沒被接管，每走一格警戒 +2
+    // 1 監視器：走進有 S 的區塊，而那一區沒被接管、也沒被迴圈（駭成迴圈，M7-netrun-ext），每走一格警戒 +2
     const zone = sheet.zoneAt(me[0], me[1])
-    if (zone !== undefined && !isControlled(w.ext, ctx.at.sheet, zone) && (sheet.def.cells ?? []).some((m) => m.mark === 'S' && sheet.zoneAt(m.at[0], m.at[1]) === zone)) {
+    if (zone !== undefined && !isControlled(w.ext, ctx.at.sheet, zone) && !isLooped(w.ext, ctx.at.sheet, zone) && (sheet.def.cells ?? []).some((m) => m.mark === 'S' && sheet.zoneAt(m.at[0], m.at[1]) === zone)) {
       addAlert(SURVEILLANCE_ALERT)
       if (!w.watched) lines.push('監視器拍到你了。')
       w.watched = true
