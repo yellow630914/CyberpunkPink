@@ -40,7 +40,7 @@
   1. 和他合照、簽名，然後走人（表演 13）。大成功：豔名 +3、現金 +80（他硬塞的打賞）；成功：豔名 +2；失敗：他跟著你走了一整條街，時間 +1；大失敗：他偷拍的照片流到帶子街，豔名 +3、旗標 `leaked_snap`。
   2. 問他在哪裡買到那捲帶子（街頭直覺 13）。成功：一則傳聞（誰在轉賣你的帶子），旗標 `tape_reseller`；失敗：他以為你在調情，`$a` 的親密度 +2、`chain { event: ev_ad_recog_fan }`（整件再來一次，近似原本的「再問一次」；只連一層，最多重來一次；AUDIT-events E23）。
   3. 答應他（誘惑 10）。大成功：現金 +200、豔名 +2、`roster_add { who: $a }`；成功：豔名 +2、`$a` 的親密度 +5；失敗：他臨陣退縮，跑掉了；大失敗：他帶了朋友來，`event_seed { id: ev_ad_recog_honey_sister }`（那一件的「三個人」版本放回候選；一個選項不能同時有指示與成人場景）。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 3：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。
+- **版本**：選項 3：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [female, futa] } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 3 在有新增這個 role 的版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：對象的性別照第 5 條改抽。
 
 ### 帶子街的常客（`ev_ad_recog_tape_buyer`）
@@ -54,7 +54,7 @@
   2. 開一個高價讓他知難而退（交涉 16）。大成功：他照付，現金 +600，之後再談錄帶；成功：現金 +300 的訂金、旗標 `private_tape_order`（之後在片場做）；失敗：他把價錢壓回一般行情，現金 +150；大失敗：他記住你，豔名 +2。
   3. 跟他去試聽間後面的錄音室（誘惑 13）。成功：現金 +400、素材一段（親密）（品質照鏡頭的等級）；失敗：現金 +150、他嫌你不夠投入，`$a` 的親密度 −2。`adult_scene`：`{ when: always, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $a]], place_kind: 'private' }`
   4. 他壓低聲音說要一捲「不能上架的」，答應他（`need: content_on { tag: blacktape }`）：現金 +900、沉溺 +2、旗標 `blacktape_made`（伊甸園與貞網局之後可以從這捲帶找到你）。
-- **版本**：選項 3：男性主角（masc）：$a 改成扶他或女性收藏家。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [futa, female], occupation: 收藏家, wealth_min: 3 } }`。
+- **版本**：選項 3：男性主角（masc）：$a 改成扶他或女性收藏家。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [futa, female], occupation: 收藏家, wealth_min: 3 } }`。 選項 3 在有新增這個 role 的版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：選項 4 帶 `blacktape`，關掉時不出現。夜課：會「對著鏡頭笑」的人，選項 3 拿到的素材品質 +1。
 
 ### 冠冕門外的女主管（`ev_ad_recog_exec`）
@@ -80,7 +80,7 @@
   1. 幫他去和室友談（交涉 13）。成功：鄰里 +2、`$a` 的親密度 +3；失敗：室友把音量開得更大，鄰里 −1。
   2. 笑一笑，把話題岔開（表演 10）。成功：沒事，`$a` 的親密度 +1；失敗：消息在樓裡傳開，蜂巢豔名 +2、鄰里 −1。
   3. 問他要不要進來喝杯茶（誘惑 10）。成功：`$a` 的親密度 +6；失敗：他落荒而逃，`$a` 的親密度 −2。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 3：玩家選：主角主導（起手體位面對面，主角是 A），或讓他主導（起手體位騎乘，他在上面）；選項 3：男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$a 是女大學生，「讓他主導」寫成讓她主導，他在上面改成她在上面。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$a: { gen: { gender: female, age: 22, occupation: 大學生 } }`（女大學生）。
+- **版本**：選項 3：玩家選：主角主導（起手體位面對面，主角是 A），或讓他主導（起手體位騎乘，他在上面）；選項 3：男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$a 是女大學生，「讓他主導」寫成讓她主導，他在上面改成她在上面。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：yuri：新增 `$b: { gen: { gender: female, age: 22, occupation: 大學生 } }`（女大學生）。 選項 3 在有新增這個 role 的版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：`femboy_partner` 關掉時 $a 改成女大學生。`weight_mods: [{ if: tendency_tag { tag: 性別流動, state: has }, mult: 1.2 }]`（原本「有 `tendency:性別流動` 的主角權重 ×(1 ＋ 等級 × 0.2)」，固定取 1.2；AUDIT-events E33）；夜課的「讓我看看你」在這一場用得到。
 
 ### 地下二階的同行（`ev_ad_recog_rival_idol`）
@@ -226,7 +226,7 @@
   2. 拿著酒走進去，說你走錯房間（表演 16）。大成功：他留你下來，一則情報、一則情報、`$a` 的親密度 +3；成功：坐了二十分鐘，一則情報；失敗：他叫保全，伊甸園好感 −2。
   3. 塞錢給人偶的領班，換她今晚的錄音（交涉 16）。成功：素材一段（醜聞，品質 2）、現金 −400；失敗：領班報給園方，伊甸園敵對值 +3。
   4. 留在包廂陪他和人偶，三個人一起做愛，趁他鬆口時套他的話（誘惑 13）。成功：一則情報、現金 +200；失敗：他睡著了，一則傳聞。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: info, circles: [[$pc, $a, $b]], place_kind: 'private' }`
-- **版本**：選項 4：百合（yuri）：$a 改成女性主管。男性主角（masc）：$a 改成女性主管，$b 照常。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管；`$b` 照常）；yuri：覆蓋 `$a: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管）。
+- **版本**：選項 4：百合（yuri）：$a 改成女性主管。男性主角（masc）：$a 改成女性主管，$b 照常。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4：新增 role `$c` 給選項 4 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$c: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管；`$b` 照常）；yuri：新增 `$c: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管）。 選項 4 在有新增這個 role 的版本讀 `$c`：選項 4 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$c`。
 - **篩選**：$b 是戴著晶片的人偶，`puppet_amnesia` 關掉時她改成清醒模式的人偶，circles 不變。
 
 ### 逃出來的人偶（`ev_ad_venue_hanmu_runaway`）
@@ -335,7 +335,7 @@
   1. 照拍（表演 13）。大成功：現金 +500、豔名 +3、素材一段（親密，品質 3）；成功：現金 +350、豔名 +2；失敗：現金 +150，導演說要重拍。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: footage, circles: [[$pc, $b]], place_kind: 'private' }`
   2. 要求換一位你認識的演員（交涉 13）。成功：現金 +350（照選項 1 的成功；你名冊上的一個人來代替 $b）；失敗：導演說今天不拍了。
   3. 叫導演自己下來演（誘惑 16）。成功：`$a` 的親密度 +6，現金 +450，素材一段（親密）。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 1：男性主角（masc）：$b 改成扶他或女性。百合（yuri）：$b 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$b: { gen: { gender: [futa, female] } }`；yuri：覆蓋 `$b: { gen: { gender: female } }`。
+- **版本**：選項 1：男性主角（masc）：$b 改成扶他或女性。百合（yuri）：$b 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1：新增 role `$c` 給選項 1 用，不蓋 `$b`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$c: { gen: { gender: [futa, female] } }`；yuri：新增 `$c: { gen: { gender: female } }`。 選項 1 在有新增這個 role 的版本讀 `$c`：選項 1 裡的 `$b`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$c`。
 - **篩選**：`male_partner`、`futa_partner` 都關掉時 $b 是女性。選項 1 帶 `tendency:暴露`。夜課「對著鏡頭笑」讓這一場的素材品質 +1。
 
 ### 簾子後面的第二台攝影機（`ev_ad_venue_studio_blacktape`）
@@ -468,7 +468,7 @@
   2. 拿枕頭塞住冷氣孔，繼續睡（機械 10）。成功：沒事（照常休息）；失敗：冷氣孔掉下來，`bill { amount: 40, name: '旅館的賠償', weeks: 1, pay: either }`。
   3. 和同住的人一起過去喝一杯，四個人在鄰房各自做愛，可以換對象（誘惑 13）。成功：`$c` 的親密度 +3、`$a` 的親密度 +4、`$b` 的親密度 +4。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a], [$c, $b]], place_kind: 'private' }`
   4. 只有你一個人過去，被那對鄰客夾在中間，三個人一起做愛（誘惑 13）。成功：`$a` 的親密度 +4、`$b` 的親密度 +4、`$c` 的親密度 −3（他是戀人時多扣一倍）。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a, $b]], start_position: 夾在中間, place_kind: 'private' }`
-- **版本**：選項 3：兩圈，玩家可以換圈；男性主角（masc）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`。
+- **版本**：選項 3：兩圈，玩家可以換圈；男性主角（masc）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$d` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$d: { gen: { gender: female } }`。 選項 3 在有新增這個 role 的版本讀 `$d`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$d`。
 - **篩選**：選項 3 在 $c 是主角的戀人時標 `ntr`（交換對象），關掉時改成四個人同一圈、各自只和自己的伴侶連接（circles=[[$pc,$c],[$a,$b]]，兩圈在同一個房間）。`tendency:群與融合`、`tendency:窺視` 相合時權重加成。
 
 ---
@@ -602,7 +602,7 @@
   1. 等你的人找過來（街頭直覺 9，`need: npc_here { npc: $b }`）。成功：`$b` 找到你，$a 被趕走，`$b` 的親密度 +3；失敗：`$b` 晚到，你的口袋被翻過，現金 −150。
   2. 認了（不擲，`need: content_on { tag: pc_unwilling }`）：沒事。`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]], place_kind: 'public' }`
   3. 認了（不擲，`need: not content_on { tag: pc_unwilling }`）：他翻走你的錢包就跑了，現金 −150（原寫 −50%、上限 C$300）。
-- **版本**：選項 2：男性主角（masc）：$a 改成扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: futa } }`。
+- **版本**：選項 2：男性主角（masc）：$a 改成扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2：新增 role `$c` 給選項 2 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$c: { gen: { gender: futa } }`。 選項 2 在有新增這個 role 的版本讀 `$c`：選項 2 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$c`。
 - **篩選**：選項 2 標 `pc_unwilling`，關掉時只看得到選項 3。
 
 ### 胭脂堂的人情（`ev_ad_downed_oldport`）
@@ -1029,7 +1029,7 @@
   1. 接過外套，謝謝他（交涉 10）。成功：`$a` 的親密度 +4，他留了聯絡方式，`roster_add { who: $a }`（他是行者時）；失敗：他說外套下次還就好，走了。
   2. 婉拒，自己跑回去（運動 13）。成功：沒事；失敗：狀態「著涼」，生命值 −5。
   3. 跟他回他住的地方等雨停（誘惑 10）。成功：`$a` 的親密度 +5、時間 +4。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 3：男性主角（masc）：$a 改成女性。百合（yuri）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。
+- **版本**：選項 3：男性主角（masc）：$a 改成女性。百合（yuri）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: female } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 3 在有新增這個 role 的版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：對象照性別篩選改抽。`tendency:歡場` 相合時權重加成。
 
 ---
@@ -1644,7 +1644,7 @@
   1. 照規矩擺姿勢，讓瑪姬畫（表演 13）。大成功：現金 +400、`$a` 的親密度 +3、旗標 `nose_art_nude`（那架機會帶著你的樣子飛過前進基地）；成功：現金 +300；失敗：現金 +150，瑪姬說你太緊張，畫出來的線條是硬的。
   2. 讓機師走近一點看（誘惑 13）。成功：現金 +300、`$a` 的親密度 +5、`owed_to_pc { who: $a, size: small, note: '前進基地的換班時間表' }`；失敗：她看完就走，現金 +150。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: worker, goal: none, circles: [[$pc, $a]], start_position: 面對面, place_kind: 'private' }`
   3. 先講好只准畫、不准拍（交涉 13）。成功：這張畫不會外流，`chain { event: ev_ad_am_nose_art_pose }`（接「只准畫」）；失敗：她還是偷拍了一張，旗標 `nose_art_leak`、這一區豔名 +2（原本三天後才漲，改成當下）。
-- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性機師。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`（女性機師）；yuri：覆蓋 `$a: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`。
+- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性機師。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2：新增 role `$b` 給選項 2 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`（女性機師）；yuri：新增 `$b: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`。 選項 2 在有新增這個 role 的版本讀 `$b`：選項 2 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：選項 1、2 帶 `tendency:暴露`；選項 2 另帶 `tendency:畫報系`。
 
 ### 只准畫（`ev_ad_am_nose_art_pose`）
@@ -1719,7 +1719,7 @@
   2. 換到皮卡的車斗上，蓋同一條毯子看完（交涉 10）。成功：`$a` 的親密度 +4、感載 −10；失敗：起風了，你們只好回車裡，`$a` 的親密度 +2。
   3. 專心看電影（定力 10）。成功：一則傳聞（片子裡拍到舊星旗機場的跑道）、旗標 `drive_in_newsreel`；失敗：你睡著了，$a 把外套蓋在你身上，`$a` 的親密度 +2。
   4. 午夜場放的是舊時代的成人片，老闆只在這一場開，全停車場的車燈都關了（誘惑 13，`need: flag { key: drive_in_pass }`）。成功：`$a` 的親密度 +5、`tendency { tag: tg_voyeur }`。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 1：玩家選：主角主導，或讓對方主導。百合（yuri）、男性主角（masc）：`inherit` default；生成的觀眾照第 5 條改抽，男性主角（masc）改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`。
+- **版本**：選項 1：玩家選：主角主導，或讓對方主導。百合（yuri）、男性主角（masc）：`inherit` default；生成的觀眾照第 5 條改抽，男性主角（masc）改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1：新增 role `$b` 給選項 1 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [female, futa] } }`。 選項 1 在有新增這個 role 的版本讀 `$b`：選項 1 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：帶 `tendency:野外`；選項 4 另帶 `tendency:窺視`。
 
 ### 起霧的車窗：一起來的那一晚（`ev_ad_am_drive_in_date`）
@@ -1747,7 +1747,7 @@
   2. 喝完啤酒，聽她講荒地（交涉 10）。成功：野薔薇好感 +1、一則傳聞；失敗：她說城裡人聽不懂荒地的事。
   3. 先看一眼十二號房的牆（街頭直覺 13）。成功：你在冷氣口裡找到一台針孔攝影機，當著她的面拆下來，`$a` 的親密度 +4、旗標 `motel_cam`（藍月的老闆有事瞞著你）、`chain { event: ev_ad_am_motel_after_cam }`；失敗：沒有發現，`chain { event: ev_ad_am_motel_after_cam }`。
   4. 回自己的房間（不擲）：照常休息，沒事。
-- **版本**：選項 1：玩家選：主角主導，或讓她主導。百合（yuri）：`inherit` default，$a 改成女性。男性主角（masc）：`inherit` default，$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。
+- **版本**：選項 1：玩家選：主角主導，或讓她主導。百合（yuri）：`inherit` default，$a 改成女性。男性主角（masc）：`inherit` default，$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1：新增 role `$b` 給選項 1 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: female } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 1 在有新增這個 role 的版本讀 `$b`：選項 1 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：選項 3 是把攝影機拆掉，不帶 `target_unwilling`。
 
 ### 藍月的十二號房：夜班櫃檯（`ev_ad_am_motel_shift`）
@@ -1825,7 +1825,7 @@
   2. 爬上花車，換你來丟（運動 13）。成功：孤星連好感 +2、`$a` 的親密度 +3；遊行結束時，$a 問你要不要一起去彈殼續攤。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 拿自己的珠子去換別人的（交涉 10）。成功：物品「串珠」、`roster_add { who: $a }`（換珠子的人留下了聯絡方式）；失敗：沒事。
   4. 只看，不掀（不擲）：感載 −5。
-- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。
+- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2：新增 role `$b` 給選項 2 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [female, futa] } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 2 在有新增這個 role 的版本讀 `$b`：選項 2 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。
 - **篩選**：選項 1 帶 `tendency:暴露`。串珠夜的兩天東側的曝露度容忍 +1（[LIFE](../world/LIFE.md) 8.2 節），所以掀上衣這一下不會觸發「穿出門」那一組的事件。「孤星連或野薔薇」的好感暫定寫孤星連（BP8）。
 
 ---

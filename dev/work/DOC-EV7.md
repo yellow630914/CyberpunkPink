@@ -1,7 +1,7 @@
 # DOC-EV7：DEFEAT_EVENTS 照 ADR 0056 第一節改版本物件，加上 M7-engine-I 第 4 節與 DOC-EV6 交下來的內容改動
 
 > 指派：文件代理。分支 `claude/stoic-gauss-lqlz0t`。依據：[M7-engine-I](M7-engine-I.md) 第 4 節與總指揮審定、[DOC-EV6](DOC-EV6.md) 第 4 節與總指揮審定（BR4 (c)、BR5 (b)、BR6～BR11）、[ADR 0056](../adr/0056-版本物件繼承default-cast照role蓋-pick挑人同分照種子-chain沿用同名的人並先驗條件-角色屬性代號-commission_mod-逾期的指令拉得回來.md) 第一～十節。
-> 狀態：做完。只改 `docs/content/` 的四個檔（`DEFEAT_EVENTS.md`、`ADULT_EVENTS.md`、`EVENTS_CITY.md`、`LURE_EVENTS.md`）；沒有動 engine/、ui/、tools/；沒有 commit、沒有 stash。`python3 tools/docs/check.py`：63 個檔案，0 個問題。
+> 狀態：做完（含總指揮審定 Q1～Q14 之後的修改，見第 7 節）。只改 `docs/content/` 的四個檔（`DEFEAT_EVENTS.md`、`ADULT_EVENTS.md`、`EVENTS_CITY.md`、`LURE_EVENTS.md`）；沒有動 engine/、ui/、tools/；沒有 commit、沒有 stash。`python3 tools/docs/check.py`：63 個檔案，0 個問題。
 > 原則：照規格原樣轉寫，不改數值、不補沒寫的東西；規格寫不出的用近似並寫在段落的「註」，不刪；看不懂、互相矛盾或缺的值列在第 5 節，沒有猜。所有角色都是成年人；沒有加血腥或懷孕的內容。
 
 ## 1. 做了什麼
@@ -55,6 +55,8 @@
 | BR6、BR7、BR8、BR10 | 照建議、列進總表 | 沒有內容要改（DOC-EV6 已經做了或已列總表）；沒有動 |
 
 ## 5. 問題（規格看不懂、互相矛盾或缺的值）
+
+> 總指揮已審定（見第 7 節）；以下是審定前的問題原文，處理結果以第 7 節為準，DEFEAT_EVENTS.md 裡的「見問題清單」都已改成審定的結果。
 
 沒有猜；每一處都用近似寫好、不刪，段落的「註」寫了「見問題清單」的就是這一節。
 
@@ -465,3 +467,121 @@
 | EVENTS_CITY.md 新增 `ct_negotiate_refused`；DOC-EV6 BR5 (b)｜（沒有）｜新的一件：`negotiate`、`satisfaction { max: 69 }`、機會、手動觸發、七天；兩個選項｜滿意不到 70 時談判面板那七天照樣用掉，補「他不想談」；文字是補的，見 Q13 |
 | EVENTS_CITY.md `wk_promote_forge_3` 登場與兩個選項；DOC-EV6 BR9｜選項寫「葛蕾塔 的親密度 +3／+5／+3」，登場沒有寫｜登場加 `$a: { npc: npc_greta }`；選項寫 `$a 的親密度`｜開場親自來的是熔爐的幹部葛蕾塔，不是那份打工的雇主 |
 | ADULT_EVENTS.md 冠冕區禮儀官（企業保全）；M7-engine-I 第 4 節；BP8、ADR 0056 第五節｜敵對值寫死緋櫻重工（`hostility` 的 key 是 hizakura）｜登場註明 `gen.faction` 是 `hizakura` 或 `kaleido` 其中一家；選項 3 的兩處敵對值寫 `key: $a.faction`｜那個人是登場角色、有勢力 |
+
+## 7. 總指揮審定後的修改
+
+審定日：2026-12-05（總指揮訊息）。`python3 tools/docs/check.py`：63 個檔案，0 個問題。沒有 commit。
+
+### 7.1 每個 Q 的審定結果
+
+| Q | 審定 | 這一輪做了什麼 |
+|---|---|---|
+| Q1 | (a)：寫「不用」，轉換器讀成沒指定性別的生成人 | 沒有改 |
+| Q2 | 一律近似：patch 只寫成功的成人場景，失敗的沿用 default；`df_chrome_road` 拿掉 `when: fail` | 改了，見 7.3 |
+| Q3 | 拿不掉成人場景就留著，affinity 也留著 | 沒有改寫法；`df_afterparty_festival_morning` masc 的註寫明審定 |
+| Q4 | +5 是暫定值，平衡時再調 | 沒有改數字；兩處註寫明暫定 |
+| Q5 | 維持；`$b` 寫「不用」時還有一位生成人可以談 | 沒有改寫法；註寫明 |
+| Q6 | 疊加 | 改了：`df_lab_field` masc 加 `sample` 的 `add`，見 7.3 |
+| Q7 | 照現在，沒有 owed | 沒有改；註寫明 |
+| Q8 | 保留 | 沒有改；註寫明 |
+| Q9 | `df_pow_lonestar` yuri 的 stay_b 改 `affinity $b +5` | 改了，見 7.3 |
+| Q10 | 掛在講到壓下王牌號碼的選項的成功格；找不到就掛第一個選項的成功格並寫註 | 改了，見 7.3（找不到對應的選項） |
+| Q11 | 維持 | 沒有改；註寫明 |
+| Q12 | 疊加成 +7 | 沒有改（原本就是 add 疊加）；註寫明 +7 |
+| Q13 | 收下 | 沒有改 |
+| Q14 | 逐件檢查；會換掉別的選項的人的，原文限的那個選項改用新 role，`$a` 不蓋 | 12 件改了，20 件照現在；見 7.2 |
+
+### 7.2 Q14：32 件逐件的結果
+
+判斷的方法：版本 cast 蓋掉的 role（`$a` 等），在原文限的那幾個選項之外的選項裡有沒有被讀（寫在效果、親密度、`roster_add`、adult_scene 的 circles 或敘事裡）。有讀的是「會」：蓋掉 `$a` 會連那些選項的人一起換。限制：只認寫了 `$a` 之類 role 代號的地方；選項只用「她們」「他」指同一個人、沒有寫 role 的，我沒有算進去（例如 `ev_ad_recog_chrome_whistle` 的選項 1、2）。新 role 的字母取該件事件登場裡下一個沒用過的（chain 後續事件看母事件的 role）；每件都沒超過 4 位。
+
+| 事件 | 原文限 | 結果 | 理由或改法 |
+|---|---|---|---|
+| `ev_ad_recog_fan` | 選項 3 | 會 | 選項 2 也讀 `$a`（親密度、`chain` 再來一次）；版本 cast 改成新增 `$b`、選項 3 讀 `$b`，`$a` 不蓋 |
+| `ev_ad_recog_tape_buyer` | 選項 3 | 會 | 選項 1 也讀 `$a`（親密度 −3）；版本 cast 改成新增 `$b`、選項 3 讀 `$b`，`$a` 不蓋 |
+| `ev_ad_recog_neighbor` | 選項 3 | 會 | 選項 1、2 也讀 `$a`；版本 cast 改成新增 `$b`、選項 3 讀 `$b`，`$a` 不蓋 |
+| `ev_ad_recog_chrome_whistle` | 選項 3 | 不會，照現在 | `$a` 只在選項 3 被讀（選項 1、2 寫「她們」，沒有 role 代號） |
+| `ev_ad_recog_doujin` | 選項 4 | 不會，照現在 | `$a` 只在選項 4 被讀 |
+| `ev_ad_venue_ruri_regular` | 選項 1、2 | 不會，照現在 | `$a` 只在選項 1、2 被讀，就是原文限的那兩個 |
+| `ev_ad_venue_ruri_exec` | 選項 4 | 會 | 選項 2 也讀 `$a`（親密度 +3）；版本 cast 改成新增 `$c`、選項 4 讀 `$c`，`$a` 不蓋 |
+| `ev_ad_venue_hanmu_chip_glitch` | 選項 3 | 不會，照現在 | `$a`、`$b` 只在選項 3 被讀 |
+| `ev_ad_venue_overload_floor` | 選項 3 | 不會，照現在 | `$a` 只在選項 3 被讀 |
+| `ev_ad_venue_studio_costar` | 選項 1 | 會 | 選項 2 也讀 `$b`（「代替 `$b`」）；版本 cast 改成新增 `$c`、選項 1 讀 `$c`，`$b` 不蓋 |
+| `ev_ad_venue_well_invite` | 選項 1 | 不會，照現在 | 其他選項沒有寫 `$a`（用「對手」「別人」），不讀 role |
+| `ev_ad_venue_well_wager_won` | 選項 1 | 不會，照現在 | 事件只有一個選項 |
+| `ev_ad_venue_well_wager_lost` | 選項 1 | 不會，照現在 | 事件只有一個選項 |
+| `ev_ad_venue_mirrorhall` | 選項 3 | 不會，照現在 | 其他選項沒有寫 `$b`，不讀 role |
+| `ev_ad_venue_mirrorhall_both` | 選項 1 | 不會，照現在 | 事件只有一個選項 |
+| `ev_ad_venue_lovehotel` | 選項 3 | 會 | 選項 4 也讀 `$a`（親密度、circles）；版本 cast 改成新增 `$d`、選項 3 讀 `$d`，`$a` 不蓋 |
+| `ev_ad_downed_lantern_after` | 選項 2 | 會 | 選項 1 也讀 `$a`（「被趕走」）；版本 cast 改成新增 `$c`、選項 2 讀 `$c`，`$a` 不蓋 |
+| `ev_ad_mw_puppet_onset` | 無 | 不會，照現在 | 原文沒有限選項（版本換的是整件事件的人） |
+| `ev_ad_drug_spiked_honey` | 選項 3 | 不會，照現在 | `$a` 只在選項 3 被讀（其他選項用 `$b`） |
+| `ev_ad_drug_pink_bubble` | 無 | 不會，照現在 | 原文沒有限選項（版本換的是整件事件的人） |
+| `ev_ad_drug_nectar_trial` | 選項 4 | 不會，照現在 | `$b` 只在選項 4 被讀 |
+| `ev_ad_out_oldport_provoke` | 選項 4 | 不會，照現在 | `$a`、`$b` 只在選項 4 被讀 |
+| `ev_ad_out_hive_aunties` | 選項 4 | 不會，照現在 | `$b` 只在選項 4 被讀 |
+| `ev_ad_out_mistaken_worker` | 選項 2 | 不會，照現在 | `$a` 只在選項 2 被讀 |
+| `ev_ad_out_bunny_rain` | 選項 3 | 會 | 選項 1 也讀 `$a`（親密度、`roster_add`）；版本 cast 改成新增 `$b`、選項 3 讀 `$b`，`$a` 不蓋 |
+| `ev_ad_live_collab` | 無 | 不會，照現在 | 原文沒有限選項（版本換的是整件事件的人） |
+| `ev_ad_am_nose_art_private` | 選項 2 | 會 | 選項 1 也讀 `$a`（親密度）；版本 cast 改成新增 `$b`、選項 2 讀 `$b`，`$a` 不蓋 |
+| `ev_ad_am_uso_tent_stay` | 選項 1、2 | 不會，照現在 | `$a`、`$b` 只在選項 1、2 被讀，就是原文限的那兩個 |
+| `ev_ad_am_drive_in` | 選項 1 | 會 | 選項 2、3、4 也讀 `$a`；版本 cast 改成新增 `$b`、選項 1 讀 `$b`，`$a` 不蓋 |
+| `ev_ad_am_motel` | 選項 1 | 會 | 選項 3 也讀 `$a`（親密度）；版本 cast 改成新增 `$b`、選項 1 讀 `$b`，`$a` 不蓋 |
+| `ev_ad_am_mud_bout` | 選項 1～4 | 不會，照現在 | 原文限的就是全部選項 |
+| `ev_ad_am_beads` | 選項 2 | 會 | 選項 3 也讀 `$a`（`roster_add`）；版本 cast 改成新增 `$b`、選項 2 讀 `$b`，`$a` 不蓋 |
+
+### 7.3 逐列記錄
+
+格式：出處｜原本｜改成什麼｜為什麼。每格最多 500 字。
+
+| 出處｜原本｜改成什麼｜為什麼 |
+|---|
+| DEFEAT_EVENTS.md `df_police_patrol_car yuri 註`；審定 Q2｜patch 的 `adult_scene` 只能寫一份，這裡只寫 success 的，fail 的見問題清單。｜patch 的 `adult_scene` 只能寫一份，這裡只寫 success 的，fail 的沿用 default（近似；總指揮審定 Q2）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_chrome_forge_pit masc 註`；審定 Q2｜這裡只寫 heat；見問題清單。｜這裡只寫 heat（近似；總指揮審定 Q2：patch 只寫成功的場景，失敗的沿用 default）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_chrome_forge_pit yuri 註`；審定 Q2｜只有成功時的寫法，沒寫失敗時；見問題清單。｜只有成功時的寫法，沒寫失敗時，失敗的沿用 default（近似；總指揮審定 Q2）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_chrome_road masc patch`；審定 Q2｜ask: { adult_scene: { when: fail, circles: [[$pc, $a, $b]] } }｜ask: { adult_scene: { circles: [[$pc, $a, $b]] } }｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_chrome_road yuri patch`；審定 Q2｜ask: { adult_scene: { when: fail, circles: [[$pc, $a]] } }｜ask: { adult_scene: { circles: [[$pc, $a]] } }｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_chrome_road masc 註`；審定 Q2｜註：ask 有 success、fail 兩個場景，只有最後一個（fail）能用 patch 寫；失敗的 `circles` 改成 [[$pc, $a, $b]]。｜註：ask 有 success、fail 兩個場景，patch 只寫成功的：`circles` 改成 [[$pc, $a, $b]]；失敗的沿用 default（近似；總指揮審定 Q2，原本寫的是 `when: fail` 的那一個，已拿掉）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_chrome_road yuri 註`；審定 Q2｜註：ask 的失敗場景同上（只寫 fail 那一個）。｜註：ask 同上：只寫成功的場景，失敗的沿用 default（近似；總指揮審定 Q2）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_lesson_tokko masc patch`；審定 Q2｜, only: { adult_scene: { when: fail, circles: [[$pc, $a, $b, $c]] } } }｜}｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_lesson_tokko yuri patch`；審定 Q2｜, only: { adult_scene: { when: fail, circles: [[$pc, $a, $c]] } } }｜}｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_lesson_tokko masc 註`；審定 Q2｜有 success、fail 兩個場景，只有最後一個（fail）能用 patch 寫；失敗的 `circles` 改成 [[$pc, $a, $b, $c]]，成功的不變。｜有 success、fail 兩個場景；成功的 `circles` 不變（同 default），失敗的 `circles` 原本要改成 [[$pc, $a, $b, $c]]，現在沿用 default 的失敗場景（近似；總指揮審定 Q2：patch 只寫成功的場景，所以 `only` 不寫進 patch）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_lesson_tokko yuri 註`；審定 Q2｜成功的 `circles` 是 [[$pc, $a]]（同 default），失敗的改成 [[$pc, $a, $c]]；兩個場景只能寫最後一個（fail）。｜成功的 `circles` 是 [[$pc, $a]]（同 default），失敗的原本要改成 [[$pc, $a, $c]]，現在沿用 default 的失敗場景（近似；總指揮審定 Q2：patch 只寫成功的場景，所以 `only` 不寫進 patch）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_exposed_guard_corps masc、yuri patch（兩處）`；審定 Q2｜, captain: { adult_scene: { when: fail, circles: [[$pc, $a, $c]] } } }｜}｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_exposed_guard_corps masc 註`；審定 Q2｜有 success、fail 兩個場景，只寫 fail 的；失敗的 `circles` 改成 [[$pc, $a, $c]]。｜有 success、fail 兩個場景；成功的同 default，失敗的 `circles` 原本要改成 [[$pc, $a, $c]]，現在沿用 default 的失敗場景（近似；總指揮審定 Q2，所以 `captain` 不寫進 patch）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_exposed_guard_corps yuri 註`；審定 Q2｜只寫 fail 那個場景；失敗的 `circles` 改成 [[$pc, $a, $c]]。｜成功的同 default，失敗的 `circles` 原本要改成 [[$pc, $a, $c]]，現在沿用 default 的失敗場景（近似；總指揮審定 Q2，所以 `captain` 不寫進 patch）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_drained_sweet_teaparty masc patch`；審定 Q2｜, host: { adult_scene: { when: fail, circles: [[$pc, $a], [$b]] } } }｜}｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_drained_sweet_teaparty masc 註`；審定 Q2｜只寫 fail 的（失敗時同「讓她們看」的圈子）；成功的 `circles` [[$pc, $a]] 不變。｜成功的 `circles` [[$pc, $a]] 不變；失敗的原本要同「讓她們看」的圈子，現在沿用 default 的失敗場景（近似；總指揮審定 Q2，所以 `host` 不寫進 patch）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_afterparty_festival_morning masc patch`；審定 Q2、Q3｜, adult_scene: { when: fail, circles: [[$pc, $c, $b]] } } }｜} }｜總指揮審定 Q2、Q3 |
+| DEFEAT_EVENTS.md `df_afterparty_festival_morning masc 註`；審定 Q2、Q3｜default 的成功場景沒辦法用 patch 拿掉，見問題清單；成功格的 `affinity $c +3` 這裡保留，也是待問的。｜default 的成功場景沒辦法用 patch 拿掉，就留著；成功格的 `affinity $c +3` 也保留（總指揮審定 Q3）。失敗場景原本寫的 `circles` [[$pc, $c, $b]] 拿掉，沿用 default 的失敗場景（近似；總指揮審定 Q2）。｜總指揮審定 Q2、Q3 |
+| DEFEAT_EVENTS.md `df_afterparty_festival_morning yuri 註`；審定 Q2｜失敗的 `circles` 沒寫，維持 default（含 `$a`），見問題清單。｜失敗的 `circles` 沒寫，維持 default（含 `$a`）（近似；總指揮審定 Q2）。｜總指揮審定：一律近似，patch 只寫成功的成人場景，失敗的沿用 default |
+| DEFEAT_EVENTS.md `df_bridge_lock_censor masc 註`；審定 Q4｜近似成單次 DC 21（16 + 5），見問題清單。｜近似成單次 DC 21（16 + 5；+5 是暫定值，平衡時再調，總指揮審定 Q4）。｜總指揮審定：+5 暫定，平衡時再調 |
+| DEFEAT_EVENTS.md `df_quarantine_field masc 註`；審定 Q4｜近似成單次 DC 18（13 + 5），見問題清單。｜近似成單次 DC 18（13 + 5；+5 是暫定值，平衡時再調，總指揮審定 Q4）。｜總指揮審定：+5 暫定，平衡時再調 |
+| DEFEAT_EVENTS.md `df_pinned_eden yuri 註`；審定 Q5｜這一版沒有他，見問題清單。｜這一版沒有他；`$b` 寫「不用」時還有一位生成人，對象就是那一位，維持（總指揮審定 Q5）。｜總指揮審定：維持 |
+| DEFEAT_EVENTS.md `df_lab_field masc 註`；審定 Q6｜這個 +6 不知是另加還是取代，見問題清單。｜default 的 `load +10` 照留，另加 +6（疊加，總指揮審定 Q6；寫在 patch 的 `add`）。｜總指揮審定：疊加 |
+| DEFEAT_EVENTS.md `df_lab_field masc 第一段 patch`；審定 Q6｜adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；開場改成：採樣員先對著吊床噴一次霧｜adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；patch：`{ sample: { add: { any: [load +6] } } }`；開場改成：採樣員先對著吊床噴一次霧｜總指揮審定：疊加 |
+| DEFEAT_EVENTS.md `df_farm_fields masc 註`；審定 Q7｜default 的 `owed $b small` 是否保留，見問題清單。｜default 的 `owed $b small` 這一版沒有（總指揮審定 Q7：照現在，沒有 owed）。｜總指揮審定：照現在 |
+| DEFEAT_EVENTS.md `df_farm_platform yuri 註`；審定 Q8｜是否還在，見問題清單。｜保留（總指揮審定 Q8）。｜總指揮審定：保留 |
+| DEFEAT_EVENTS.md `df_pow_lonestar yuri more 的 stay_b`；審定 Q9｜outcomes: 同 stay, adult_scene｜outcomes: 同 stay（affinity $a +5 換成 affinity $b +5）, adult_scene｜總指揮審定：stay_b 改 `affinity $b +5` |
+| DEFEAT_EVENTS.md `df_pow_lonestar yuri 註`；審定 Q9｜但 `affinity $a +5` 該換成 `affinity $b +5` 與否，見問題清單。｜`affinity $a +5` 換成 `affinity $b +5`（總指揮審定 Q9）。｜總指揮審定：stay_b 改 `affinity $b +5` |
+| DEFEAT_EVENTS.md `df_quarantine_center yuri 第二段 patch`；審定 Q10｜開場改成：她親手把通報單交給你，另外寫了一個私人的號碼在背面（`flag suppress_ace_number`）。｜patch：`{ pay: { add: { any: [flag suppress_ace_number] } } }`；開場改成：她親手把通報單交給你，另外寫了一個私人的號碼在背面（`flag suppress_ace_number`）。｜總指揮審定：掛在講到壓下王牌號碼的選項的成功格；找不到就第一個選項並寫註（default 沒有選項講到，掛在這一段第一個「付錢，走。」；它沒有檢定，所以只有 `any` 一格） |
+| DEFEAT_EVENTS.md `df_quarantine_center yuri 註`；審定 Q10｜不知道掛在哪一個選項的哪一格，見問題清單，這裡不寫進 patch。｜default 的選項裡沒有一個講到壓下王牌號碼，照總指揮審定 Q10 掛在這一段第一個選項「付錢，走。」；那個選項沒有檢定，只有 `any` 一格，所以寫在 `any`（不是成功格；近似）。｜總指揮審定：掛在講到壓下王牌號碼的選項的成功格；找不到就第一個選項並寫註（default 沒有選項講到，掛在這一段第一個「付錢，走。」；它沒有檢定，所以只有 `any` 一格） |
+| DEFEAT_EVENTS.md `df_debtwork_rouge_den masc 註`；審定 Q11｜「只陪他喝酒聊天」的字沒有被要求改，見問題清單。｜「只陪他喝酒聊天」的字沒有被要求改，維持（總指揮審定 Q11）。｜總指揮審定：維持 |
+| DEFEAT_EVENTS.md `df_debtwork_rouge_stake masc 註`；審定 Q11｜其他兩個選項的「他」沒有被要求改字，見問題清單。｜其他兩個選項的「他」沒有被要求改字，維持（總指揮審定 Q11）。｜總指揮審定：維持 |
+| DEFEAT_EVENTS.md `df_lesson_honey yuri 註`；審定 Q12｜用 add 疊加，見問題清單）｜用 add 疊加成 +7，總指揮審定 Q12）｜總指揮審定：疊加成 +7 |
+| ADULT_EVENTS.md `ev_ad_recog_fan` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [female, futa] } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 3 在這兩個版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_recog_tape_buyer` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [futa, female], occupation: 收藏家, wealth_min: 3 } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [futa, female], occupation: 收藏家, wealth_min: 3 } }`。 選項 3 在這兩個版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_recog_neighbor` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$a: { gen: { gender: female, age: 22, occupation: 大學生 } }`（女大學生）。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：yuri：新增 `$b: { gen: { gender: female, age: 22, occupation: 大學生 } }`（女大學生）。 選項 3 在這兩個版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_venue_ruri_exec` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管；`$b` 照常）；yuri：覆蓋 `$a: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管）。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4：新增 role `$c` 給選項 4 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$c: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管；`$b` 照常）；yuri：新增 `$c: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管）。 選項 4 在這兩個版本讀 `$c`：選項 4 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$c`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_venue_lovehotel` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$d` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$d: { gen: { gender: female } }`。 選項 3 在這兩個版本讀 `$d`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$d`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_downed_lantern_after` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: futa } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2：新增 role `$c` 給選項 2 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$c: { gen: { gender: futa } }`。 選項 2 在這兩個版本讀 `$c`：選項 2 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$c`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_venue_studio_costar` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$b: { gen: { gender: [futa, female] } }`；yuri：覆蓋 `$b: { gen: { gender: female } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1：新增 role `$c` 給選項 1 用，不蓋 `$b`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$c: { gen: { gender: [futa, female] } }`；yuri：新增 `$c: { gen: { gender: female } }`。 選項 1 在這兩個版本讀 `$c`：選項 1 裡的 `$b`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$c`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_am_drive_in` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1：新增 role `$b` 給選項 1 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [female, futa] } }`。 選項 1 在這兩個版本讀 `$b`：選項 1 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_am_motel` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1：新增 role `$b` 給選項 1 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: female } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 1 在這兩個版本讀 `$b`：選項 1 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_am_beads` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2：新增 role `$b` 給選項 2 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: [female, futa] } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 2 在這兩個版本讀 `$b`：選項 2 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_out_bunny_rain` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3：新增 role `$b` 給選項 3 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: female } }`；yuri：新增 `$b: { gen: { gender: female } }`。 選項 3 在這兩個版本讀 `$b`：選項 3 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+| ADULT_EVENTS.md `ev_ad_am_nose_art_private` 的版本 cast；審定 Q14｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`（女性機師）；yuri：覆蓋 `$a: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`。｜**版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2：新增 role `$b` 給選項 2 用，不蓋 `$a`，其他選項照 default（總指揮審定 Q14）；沒有寫的版本同 default）：masc：新增 `$b: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`（女性機師）；yuri：新增 `$b: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`。 選項 2 在這兩個版本讀 `$b`：選項 2 裡的 `$a`（親密度、roster_add、adult_scene 的 circles 等）都換成 `$b`。｜版本 cast 蓋掉 `$a` 會換掉別的選項的人，改用新 role，其他選項照 default |
+
+## 總指揮審定（第二輪，2026-12-05）
+
+- 第 7 節的修改收下。Q14 有 12 件改成新增 role，20 件照現在。Q10 掛在「付錢，走。」的 `any` 格，算近似。Q2 失敗場景的人數只留在註裡。全部列進總表。

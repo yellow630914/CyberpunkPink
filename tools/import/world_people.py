@@ -31,13 +31,14 @@ def _occupations(doc, hs) -> dict[str, str]:
     for h in hs:
         if h.level != 3 or '——' not in h.text:
             continue
-        name = re.split(r'[（(]', h.text, maxsplit=1)[0].strip().strip('「」')
-        occ = h.text.split('——', 1)[1].split('｜', 1)[0].strip()
-        if name and occ:
-            out.setdefault(name, occ)
-            m = re.search(r'「([^」]+)」', h.text.split('——', 1)[0])
-            if m:
-                out.setdefault(m.group(1), occ)
+        head, tail = h.text.split('——', 1)
+        head = re.sub(r'^\d+(?:\.\d+\w?)?\s*', '', head)          # 10.2 嵐（…）→ 嵐（…）
+        name = re.split(r'[（(]', head, maxsplit=1)[0].strip()
+        plain = re.sub(r'「[^」]*」', '', name).strip()               # 「南門」黑爾 → 黑爾
+        occ = tail.split('｜', 1)[0].strip()
+        for key in (name, plain):
+            if key and occ:
+                out.setdefault(key, occ)
     return out
 
 

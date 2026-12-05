@@ -77,6 +77,13 @@ tools/import/
   base_rules.py         基本世界包蓋掉的規則列（deep_rule 的 mirror_foe 陣列）（IMP-19）
   commission_events.py  EVENTS_CITY 委託副本內四件新事件 → event（規則在 dict/commission_events.json）（IMP-19）
   npc_gen.py            NPC_SYSTEM 13.1～13.11 → name_pool（女名、男名、中性名分開，勢力先於區）、每區的 npc_gen（13.8 的職業列：類、勢力、義體列、身分；DISTRICTS 第 2 節的獸化態度與主場風格）、npc_rule 的文字表（綽號詞、部位句子、年紀、鬍子、牌子的外觀）；規格沒給的對照（綽號與職業、風格的單品）不猜，留在 npc_rules.json 由人維護（NPC-GEN-1、ADR 0053）
+  world_common.py       切片 C 共用：讀設計書與 out/、出處、欄位表驗證、寫 out/<種類>.json（IMP-30）
+  world_geo.py          DISTRICTS、SITES、LAYOUTS → district、block（含橋接區）；facilities 照 dict/facility_names.json；mods 讀 out/district_mods.json、block_mods.json（IMP-30）
+  world_sites.py        SITES、LAYOUTS → site（要地）、area（任務區域；SITES 11.1 的資料行與表）（IMP-30）
+  world_trade.py        TRADE 2 → shop_type（含 `_cash` 變體）；街區的商店設施 → shop（IMP-30）
+  world_life.py         DOWNTIME 4.1、4.1a、7.2；EVENTS_CITY 打工階段表 → job、residence（IMP-30）
+  world_people.py       NPCS 1.5 → npc 骨架；DISTRICTS 12 → fixer（IMP-30）
+  build_slice_c.py      out/slice-c.pack.json（切片 C 十種）與 out/slice-abc-lore.pack.json（A＋世界書＋B＋C）（IMP-30）
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lore_build.py         lore/prose.json＋lore.py 的骨架 → out/lore_entry.json（id、uid、content、key、gate）、lore.style_block.json、slice-a-lore.pack.json（見「世界書條目」）
   lore/prose.json       文件代理整理的散文（224 條）加 IMP-5c 補的八個區條目；`reveal` 欄是揭露後條目的原文，這次不出
@@ -207,7 +214,7 @@ cd /home/user/CyberpunkPink
 for m in factions facility maps commission_templates enemies pr_opponent transit; do python3 -I tools/import/$m.py; done
 python3 -I tools/import/build_slice_a.py          # out/slice-a.pack.json
 for k in enemy faction facility_type special_map stream_goal commission_modifier commission_type commission_link pr_opponent transit_line; do python3 -I tools/import/lib/coverage.py $k; done
-cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-a.pack.json   # 規則包＋本包，沒轉的種類用暫定世界補
+cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-a.pack.json   # 規則包＋本包，沒轉的種類用暫定世界補；transit_line 引用 block（切片 C），單獨查有 21 條「查不到 block」，改查 slice-abc-lore（IMP-30）
 ```
 
 - **必填欄位設計書沒有成欄的種類不進包，只出 `<種類>.partial.json`**（機械取得的欄位）與 `unresolved.json` 的 `rejected`：`commission_link`（部分）、`pr_opponent`、`transit_line`（`commission_type` 在 IMP-13 之後 19 型都進包），以及 `stream_goal` 的 38 筆、`special_map` 的 11 個單張模板。缺什麼、為什麼，列在工單第 4 節（L1～L11，等使用者）。
@@ -265,6 +272,26 @@ cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-event
 - 一件事件（或戰敗事件）有任何一處讀不懂（地點、條件、檢定、效果、成人場景、登場角色）就**整件不進包**，連同已讀得懂的部分放 `<種類>.partial.json`，每一處的原因在 `<種類>.unresolved.json`（`hold: true` 整件放著、`hold: false` 只有那個欄位不寫）。純敘述的小句不寫效果，只在 `stat.narrative` 計數。
 - 讀法與詞表：`lib/ev_lang.py`（切分與小語言）、`lib/ev_parse.py`（結構）、`lib/ev_names.py`（名字 → id；查不到回 None，不編）、`lib/ev_clauses.py`（效果小句、成人場景）、`lib/ev_where.py`（在哪、條件、類型）；範圍、類型字、時段字在 `dict/events.json`，每一批寫出處。
 - 補的值只有三種，都逐列記在工單第 4 節：街頭事件的觸發點（`enter_block`、`walk`）、`$a` 出現時的 `cast`（`gen: {}`）、選項括號裡的「付現金 N」寫成每個結果組開頭的 `cash −N`。其他一律不補。
-- 帶區 id 的豔名效果整件放著（`ref-pending`）：`district` 種類還沒進包，引擎載入時查不到（切片 C 之後自動可放）。
+- 帶區 id 的豔名效果：`out/district.json` 有那個區 id（或 key 是 `any`，引擎的「任一區」）才放行；查不到的整件放著（`ref-pending`）。切片 C 轉出 district 之後自動可放（IMP-30 BQ11）。
 - 結果（2026-12-05）：事件 679 件進包 10、戰敗事件 64 件進包 0；check-pack 31 個錯誤不變（原因在 `stream_goal` 的列舉，不在事件，見工單 BL1）。
 
+## 切片 C（世界與人；import-plan 第 5 節第 7 步，工單 [IMP-30](../../dev/work/IMP-30.md)）
+
+```
+cd /home/user/CyberpunkPink
+python3 -I tools/import/maps.py            # 版面（區域的圖在 light 是 dark／night 時每張寫 dark: true）
+python3 -I tools/import/world_geo.py       # district、block（先有 out/block_exits.json、transit_line.json、district_mods.json、block_mods.json）
+python3 -I tools/import/world_sites.py     # site、area
+python3 -I tools/import/world_trade.py     # shop_type、shop
+python3 -I tools/import/world_life.py      # job、residence
+python3 -I tools/import/world_people.py    # npc、fixer
+python3 -I tools/import/build_slice_a.py --with-lore && python3 -I tools/import/build_slice_b.py
+python3 -I tools/import/build_slice_c.py   # out/slice-c.pack.json、out/slice-abc-lore.pack.json
+python3 -I tools/import/events.py          # 帶區 id 豔名的事件在 district 進包後放行（BQ11）；疊在 slice-abc-lore 上
+cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-abc-lore.pack.json
+```
+
+- 切片 C 的種類引用地圖、勢力、設施種類、敵人（切片 A、B），單獨一個包查不完整：用 `slice-abc-lore.pack.json` 查。
+- 字典（都是手寫、逐筆有出處）：`dict/facility_names.json`（設施名字 → 設施種類）、`dict/fixer_places.json`（中間人的場所）、`dict/site_entries.json`（要地入口的 from／requires／alarm_minutes）、`dict/site_owners.json`、`dict/job_places.json`、`dict/jobs.json`、`dict/residences.json`、`dict/shop_types.json`、`dict/shop_places.json`。
+- 不寫的欄位與近似的寫法，每個轉換器開頭的說明與 `out/<種類>.unresolved.json` 逐項列出；文件沒寫的值不猜。
+- 結果（2026-12-05）：district 8、block 69（街區 39、橋接區 30）、site 17、area 10、job 19、residence 8（防空室放著）、shop_type 21、shop 50、fixer 8、npc 80；check-pack 在 `slice-abc-lore` 上只剩切片 A 的 31 個 `stream_goal` 錯誤（IMP-25 BL1，不是切片 C 的）。

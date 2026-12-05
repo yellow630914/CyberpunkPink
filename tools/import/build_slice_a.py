@@ -5,7 +5,7 @@
 只收轉換器已過欄位表的筆（進包的筆就是 <種類>.json 裡的）；沒進包的在各 <種類>.unresolved.json 的 rejected。
 種類：enemy、faction、facility_type、special_map、stream_goal、commission_modifier、commission_link（欄位都齊的）。
 commission_type、commission_link、pr_opponent、transit_line：只收欄位都齊的筆，不寫空陣列進包。
-transit_line 直接讀 `transit.convert()`，引用檢查照做，但 `INCLUDE_TRANSIT = False` 時不寫進包（BG1(b)，切片 C 之後打開）（BE4：整條線每一站都找到設施 F 的才進包），並做引用檢查（`transit.ref_problems`：站的 block、at 在 LAYOUTS 與包的 special_map 裡找得到）；有問題退出碼 1。
+transit_line 直接讀 `transit.convert()`，引用檢查照做，`INCLUDE_TRANSIT = True`（BG1(b)；IMP-30 切片 C 轉出 block 之後打開）時寫進包。站引用 block，所以 slice-a／slice-ab-lore 單獨查會有 21 條「查不到 block」，疊上切片 C（slice-abc-lore）才是 0（BE4：整條線每一站都找到設施 F 的才進包），並做引用檢查（`transit.ref_problems`：站的 block、at 在 LAYOUTS 與包的 special_map 裡找得到）；有問題退出碼 1。
 
 用法：python3 -I tools/import/build_slice_a.py [--out DIR]
 """
@@ -23,7 +23,7 @@ from lib import pack  # noqa: E402
 import maps  # noqa: E402
 import transit  # noqa: E402
 
-# BG1(b)：交通線的站引用 `block`，切片 C 轉出 block 之前進包會有 21 條引用錯蓋住別的錯。切片 C 完成後把這個開關改成 True。
+# BG1(b)：交通線的站引用 `block`；切片 C（IMP-30）轉出 block 之後打開。單獨查 slice-a／slice-ab-lore 會有 21 條引用錯，查 slice-abc-lore。
 INCLUDE_TRANSIT = True
 
 KINDS = ('enemy', 'enemy_trait', 'faction', 'facility_type', 'tendency_tag', 'special_map', 'stream_goal', 'commission_modifier',

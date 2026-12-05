@@ -258,7 +258,7 @@
 **開場**：你在巡邏車的後座醒來，駕駛座上的女巡警正從後照鏡看你，她的搭檔坐在你旁邊，把你的現金晶片一枚一枚疊在你的大腿上。她們說今晚的業績還差一點。
 
 - **第一段**：`inherit default.stages.0`；patch：`{ body: { adult_scene: { circles: [[$pc, $a]] } } }`
-  - 註：body 選項有兩個場景：success 改成 [[$pc, $a]]，fail 維持 [[$pc, $a, $b]]；patch 的 `adult_scene` 只能寫一份，這裡只寫 success 的，fail 的見問題清單。對象改成兩位女巡警：由版本 cast 的 `$a`、`$b` 換。
+  - 註：body 選項有兩個場景：success 改成 [[$pc, $a]]，fail 維持 [[$pc, $a, $b]]；patch 的 `adult_scene` 只能寫一份，這裡只寫 success 的，fail 的沿用 default（近似；總指揮審定 Q2）。對象改成兩位女巡警：由版本 cast 的 `$a`、`$b` 換。
 - **第二段**：`inherit default.stages.1`；開場改成：車停在高架下的停車場，搭檔先下了車，繞到你這一側。
 
 ### 客服專線的等候音樂（`df_pinned_nightingale`）
@@ -399,7 +399,7 @@
 **開場**：禮賓蕾絲把你安置在一張很軟的扶手椅裡，親手把條款放在你的膝上，項圈上的蕾絲垂下來，繞過你的手腕。牠說簽約之前的這一段時間，你是牠一個人的客人。
 
 - **第一段**：`inherit default.stages.0`；adult_scene：`adult_scene: { circles: [[$pc, $a]] }`
-  - 註：`$b` 不登場；「跟潛網者談」（tape）的對象是 `$b`，這一版沒有他，見問題清單。
+  - 註：`$b` 不登場；「跟潛網者談」（tape）的對象是 `$b`，這一版沒有他；`$b` 寫「不用」時還有一位生成人，對象就是那一位，維持（總指揮審定 Q5）。
 - **第二段**：`inherit default.stages.1`
 
 ### 奉公課的安裝室（`df_tuning_hokouka`）
@@ -537,7 +537,7 @@
 **開場**：你的化身被兩道光索吊在法庭中央，腳離地面一點點，審查官從檯子上低頭看你，探員站在你身後。她說這樣的橋負載她還沒看過，測試要多做一輪。
 
 - **第一段**：`inherit default.stages.0`；adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；patch：`{ endure: { check: [定力, 21] } }`
-  - 註：「撐過容量測試」要成功兩次（擲兩次，各 DC 16）：引擎一個選項只擲一次，近似成單次 DC 21（16 + 5），見問題清單。
+  - 註：「撐過容量測試」要成功兩次（擲兩次，各 DC 16）：引擎一個選項只擲一次，近似成單次 DC 21（16 + 5；+5 是暫定值，平衡時再調，總指揮審定 Q4）。
 - **第二段**：`inherit default.stages.1`
 
 ##### yuri
@@ -675,8 +675,8 @@
 
 **開場**：你在帳篷裡醒來，被吊在支柱之間的吊床網裡，採樣員和流形保全一人一邊，看著你身上的監測貼片一閃一閃。採樣員說這麼大的樣本很少見，她要多採幾管。
 
-- **第一段**：`inherit default.stages.0`；adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；開場改成：採樣員先對著吊床噴一次霧（`load +6`），流形保全負責把你的手腳拉開。
-  - 註：開場改成的文字裡有一次霧（`load +6`）；default 的 sample 已有 `load +10`，這個 +6 不知是另加還是取代，見問題清單。
+- **第一段**：`inherit default.stages.0`；adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；patch：`{ sample: { add: { any: [load +6] } } }`；開場改成：採樣員先對著吊床噴一次霧（`load +6`），流形保全負責把你的手腳拉開。
+  - 註：開場改成的文字裡有一次霧（`load +6`）；default 的 sample 已有 `load +10`，default 的 `load +10` 照留，另加 +6（疊加，總指揮審定 Q6；寫在 patch 的 `add`）。
 - **第二段**：`inherit default.stages.1`；adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；開場改成：裝生體件的時候，流形保全的生體鞭纏住你的手臂，採樣員把它放在你的胸口。
 
 ##### yuri
@@ -940,7 +940,7 @@
 
 - **第一段**：`inherit default.stages.0`；adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；開場改成：修女與衛隊一起聽你懺悔。
 - **第二段**：`inherit default.stages.1`；patch：`{ foreman: { text: 讓衛隊替你減工期, check: [誘惑, 19], add: { success: [affinity $b +3] } } }`；開場改成：田裡的工頭換成衛隊親自看守你。
-  - 註：誘惑 DC 19（她是禁慾的）；主角自己選的交易（`gate: ai`），開場主動權照公式。成功時另加 `affinity $b +3`：default 的 `owed $b small` 是否保留，見問題清單。
+  - 註：誘惑 DC 19（她是禁慾的）；主角自己選的交易（`gate: ai`），開場主動權照公式。成功時另加 `affinity $b +3`：default 的 `owed $b small` 這一版沒有（總指揮審定 Q7：照現在，沒有 owed）。
 
 ##### yuri
 
@@ -994,7 +994,7 @@
 **開場**：你在工人艙醒來，管事是一位很高的女人，風衣底下是一件扣到喉嚨的黑色長裙，她把值班表從牆上撕下來折好，放進口袋。她說你不用排夜班，你只要每晚來她的辦公室。
 
 - **第一段**：`inherit default.stages.0`；patch：`{ tank: { text: 在辦公室替她整理文件, check: [調查, 13], add: { success: [flag bs_hidden_bridge] } } }`
-  - 註：成功時「直接拿到 `bs_hidden_bridge`」：寫成加在 default 成功格之後；default 成功格的 `time 120`、`cred +260`（刷油槽的工錢）是否還在，見問題清單。
+  - 註：成功時「直接拿到 `bs_hidden_bridge`」：寫成加在 default 成功格之後；default 成功格的 `time 120`、`cred +260`（刷油槽的工錢）保留（總指揮審定 Q8）。
 - **第二段**：`inherit default.stages.1`；adult_scene：`adult_scene: { circles: [[$pc, $a]] }`
 
 ### 前進基地的禁閉室（`df_pow_starbelle`）
@@ -1088,8 +1088,8 @@
 
 - **第一段**：`inherit default.stages.0`；patch：`{ silent: { adult_scene: { circles: [[$pc, $b]] } } }`
   - 註：排長在旁邊看，不進圈子。
-- **第二段**：`inherit default.stages.1`；more：`[ { id: stay_b, text: 留下來喝，喝到天亮，用身體和前哨兵做愛抵罪, need: 第一段的「留下來喝」, check: [誘惑, 13], outcomes: 同 stay, adult_scene: { when: always, gate: ai, nature: mutual, role: none, goal: none, circles: [[$pc, $b]] } } ]`
-  - 註：「留下來喝」的對象可以選排長或前哨兵：原本的 stay 保持（對象 `$a`），另加 stay_b 選前哨兵（`$b`）；stay_b 的 outcomes 與 stay 相同，但 `affinity $a +5` 該換成 `affinity $b +5` 與否，見問題清單。
+- **第二段**：`inherit default.stages.1`；more：`[ { id: stay_b, text: 留下來喝，喝到天亮，用身體和前哨兵做愛抵罪, need: 第一段的「留下來喝」, check: [誘惑, 13], outcomes: 同 stay（affinity $a +5 換成 affinity $b +5）, adult_scene: { when: always, gate: ai, nature: mutual, role: none, goal: none, circles: [[$pc, $b]] } } ]`
+  - 註：「留下來喝」的對象可以選排長或前哨兵：原本的 stay 保持（對象 `$a`），另加 stay_b 選前哨兵（`$b`）；stay_b 的 outcomes 與 stay 相同，`affinity $a +5` 換成 `affinity $b +5`（總指揮審定 Q9）。
 
 ### 隔離所的冷卻療程（`df_quarantine_center`）
 
@@ -1134,8 +1134,8 @@
 **開場**：你在隔離室醒來，首席淨化官坐在處置床邊，白金色的變身裝甲已經解除，只穿著一件白色的隊服，淨化杖靠在牆上。她說你的數字很接近那條線，她看過太多越過去的人，所以這一次她要自己來。
 
 - **第一段**：`inherit default.stages.0`；adult_scene：`adult_scene: { circles: [[$pc, $a]] }`；patch：`{ deny: { check: [表演, 22] } }`；開場改成：她的動作很慢，一邊做一邊看儀器上的線。
-- **第二段**：`inherit default.stages.1`；開場改成：她親手把通報單交給你，另外寫了一個私人的號碼在背面（`flag suppress_ace_number`）。
-  - 註：背面的私人號碼（`flag suppress_ace_number`）：不知道掛在哪一個選項的哪一格，見問題清單，這裡不寫進 patch。
+- **第二段**：`inherit default.stages.1`；patch：`{ pay: { add: { any: [flag suppress_ace_number] } } }`；開場改成：她親手把通報單交給你，另外寫了一個私人的號碼在背面（`flag suppress_ace_number`）。
+  - 註：背面的私人號碼（`flag suppress_ace_number`）：default 的選項裡沒有一個講到壓下王牌號碼，照總指揮審定 Q10 掛在這一段第一個選項「付錢，走。」；那個選項沒有檢定，只有 `any` 一格，所以寫在 `any`（不是成功格；近似）。
 
 ### 現場的隔離帳篷（`df_quarantine_field`）
 
@@ -1171,7 +1171,7 @@
 **開場**：你在帳篷裡醒來，被泡沫黏成仰躺的姿勢，前衛跨坐在你的腰上檢查你的橋埠，抑制射手在旁邊架著槍。射手說這個人的數字很高，處置要做兩輪。
 
 - **第一段**：`inherit default.stages.0`；adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；patch：`{ endure: { check: [定力, 18] } }`；開場改成：射手把注射器交給前衛，自己按住你的肩膀。
-  - 註：「撐過去」擲兩次定力 DC 13、兩次都成功才算成功：一個選項只擲一次，近似成單次 DC 18（13 + 5），見問題清單。
+  - 註：「撐過去」擲兩次定力 DC 13、兩次都成功才算成功：一個選項只擲一次，近似成單次 DC 18（13 + 5；+5 是暫定值，平衡時再調，總指揮審定 Q4）。
 - **第二段**：`inherit default.stages.1`；adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；開場改成：她們沒有討論，前衛直接說「當場再做一次」，射手去拉帳篷的門簾。
 
 ##### yuri
@@ -1453,7 +1453,7 @@
 
 - **第一段**：`inherit default.stages.0`
 - **第二段**：`inherit default.stages.1`；patch：`{ company: { text: 好好陪她, adult_scene: { circles: [[$pc, $c]] } }, slip: { text: 趁她醉了溜走, adult_scene: { nature: forced, circles: [[$pc, $a, $b]] } } }`；開場改成：茶樓的姐姐帶你上樓，包廂裡坐著一位包下整層樓的女老闆，旗袍上繡著金線，她看了你一眼，叫姐姐把門關上。`$c` 換成女性的客人，III 級的富裕。
-  - 註：`$c` 換成女性的客人（III 級的富裕）：由版本 cast 覆蓋 `$c`。「只陪他喝酒聊天」的字沒有被要求改，見問題清單。
+  - 註：`$c` 換成女性的客人（III 級的富裕）：由版本 cast 覆蓋 `$c`。「只陪他喝酒聊天」的字沒有被要求改，維持（總指揮審定 Q11）。
 
 ##### yuri
 
@@ -1493,7 +1493,7 @@
 
 - **第一段**：`inherit default.stages.0`
 - **第二段**：`inherit default.stages.1`；swap：`{ b: c }`；patch：`{ here: { text: 要她在這裡收，當著整桌的人和她做愛 } }`；開場改成：押中你的女人把木牌取下來掛在自己的手腕上，用鞋尖點了點你的膝蓋，叫你跪好。
-  - 註：三個選項的 `circles` 改成 [[$pc, $c]]：由 swap 把 `$b` 換成 `$c` 帶過去。其他兩個選項的「他」沒有被要求改字，見問題清單。
+  - 註：三個選項的 `circles` 改成 [[$pc, $c]]：由 swap 把 `$b` 換成 `$c` 帶過去。其他兩個選項的「他」沒有被要求改字，維持（總指揮審定 Q11）。
 
 ##### yuri
 
@@ -1541,7 +1541,7 @@
 - **第一段**：`inherit default.stages.0`
 - **第二段**：`inherit default.stages.1`
 - **第三段**：`inherit default.stages.2`；patch：`{ heat: { adult_scene: { circles: [[$pc, $a, $c], [$pc, $b]] } } }`；開場改成：熱從胃裡往上爬，黑拳手把你按在圈子的鐵板上，看台上押贏的女人一個個走下來，幹部說今晚你是熔爐的彩頭。
-  - 註：「咬著牙撐過去」成功的 `circles` 是 [[$pc, $a]]（同 default），失敗的 `circles` 同「讓熱帶著走」：endure 只有一個 `adult_scene`，沒辦法分成功與失敗兩種 circles，這裡只寫 heat；見問題清單。
+  - 註：「咬著牙撐過去」成功的 `circles` 是 [[$pc, $a]]（同 default），失敗的 `circles` 同「讓熱帶著走」：endure 只有一個 `adult_scene`，沒辦法分成功與失敗兩種 circles，這裡只寫 heat（近似；總指揮審定 Q2：patch 只寫成功的場景，失敗的沿用 default）。
 - **第四段**：`inherit default.stages.3`；patch：`{ heat4: { adult_scene: { circles: [[$pc, $a, $c], [$pc, $b]] } } }`
   - 註：兩個選項的 `circles` 照本版第三段的寫法（endure4 的失敗同 heat4，同上）。
 
@@ -1552,7 +1552,7 @@
 - **第一段**：`inherit default.stages.0`
 - **第二段**：`inherit default.stages.1`
 - **第三段**：`inherit default.stages.2`；patch：`{ heat: { adult_scene: { circles: [[$pc, $a, $b]] } } }`；開場改成：幹部把看台上的客人都趕出去，只留下灌注手；她把你從圈子裡抱起來，冷卻液的光照在你的臉上。
-  - 註：「咬著牙撐過去」成功的 `circles` 是 [[$pc, $a]]（同 default），只有成功時的寫法，沒寫失敗時；見問題清單。
+  - 註：「咬著牙撐過去」成功的 `circles` 是 [[$pc, $a]]（同 default），只有成功時的寫法，沒寫失敗時，失敗的沿用 default（近似；總指揮審定 Q2）。
 - **第四段**：`inherit default.stages.3`；patch：`{ heat4: { adult_scene: { circles: [[$pc, $a, $b]] } } }`
   - 註：兩個選項的 `circles` 照本版第三段的寫法。
 
@@ -1591,8 +1591,8 @@
 - **第一段**：`inherit default.stages.0`
 - **第二段**：`inherit default.stages.1`
   - 註：改裝師換成熔接手（`en_chrome_welder`，女性）：版本 cast 覆蓋 `$c`。
-- **第三段**：`inherit default.stages.2`；patch：`{ follow: { adult_scene: { circles: [[$pc, $a, $b]] } }, ask: { adult_scene: { when: fail, circles: [[$pc, $a, $b]] } } }`；開場改成：熱驅動的熱上來的時候，獵手和騎手一左一右坐到你身邊，騎手把你的手按在她甲板的膝關節上，說這一副由她們兩個試甲。
-  - 註：ask 有 success、fail 兩個場景，只有最後一個（fail）能用 patch 寫；失敗的 `circles` 改成 [[$pc, $a, $b]]。
+- **第三段**：`inherit default.stages.2`；patch：`{ follow: { adult_scene: { circles: [[$pc, $a, $b]] } }, ask: { adult_scene: { circles: [[$pc, $a, $b]] } } }`；開場改成：熱驅動的熱上來的時候，獵手和騎手一左一右坐到你身邊，騎手把你的手按在她甲板的膝關節上，說這一副由她們兩個試甲。
+  - 註：ask 有 success、fail 兩個場景，patch 只寫成功的：`circles` 改成 [[$pc, $a, $b]]；失敗的沿用 default（近似；總指揮審定 Q2，原本寫的是 `when: fail` 的那一個，已拿掉）。
 
 ##### yuri
 
@@ -1601,8 +1601,8 @@
 - **第一段**：`inherit default.stages.0`
 - **第二段**：`inherit default.stages.1`
   - 註：改裝師換成熔接手（女性）：版本 cast 覆蓋 `$c`。
-- **第三段**：`inherit default.stages.2`；patch：`{ follow: { adult_scene: { circles: [[$pc, $a]] } }, ask: { adult_scene: { when: fail, circles: [[$pc, $a]] } } }`；開場改成：獵手把其他人趕去守路，自己把你拉到馬的另一側，背對著火；她說她想先看看裝在你身上好不好看。
-  - 註：ask 的失敗場景同上（只寫 fail 那一個）。
+- **第三段**：`inherit default.stages.2`；patch：`{ follow: { adult_scene: { circles: [[$pc, $a]] } }, ask: { adult_scene: { circles: [[$pc, $a]] } } }`；開場改成：獵手把其他人趕去守路，自己把你拉到馬的另一側，背對著火；她說她想先看看裝在你身上好不好看。
+  - 註：ask 同上：只寫成功的場景，失敗的沿用 default（近似；總指揮審定 Q2）。
 
 ---
 
@@ -1804,16 +1804,16 @@
 **開場**：你在櫻町一條巷子的鐵捲門前醒來，臉頰貼著柏油，特攻隊長的靴子踩在你的背上，後輩蹲在你面前吹出一個泡泡。隊長說男人輸給女人，要認得更大聲。
 
 - **第一段**：`inherit default.stages.0`
-- **第二段**：`inherit default.stages.1`；patch：`{ teach: { adult_scene: { circles: [[$pc, $a, $b, $c]] } }, only: { adult_scene: { when: fail, circles: [[$pc, $a, $b, $c]] } } }`；開場改成：隊長叫人把鐵捲門拉起來，裡面是她們的據點，牆上掛著隊旗；她坐在一台重機的座墊上，叫隊員和後輩把你按跪在她面前。
-  - 註：「跟她說你只認她一個人」有 success、fail 兩個場景，只有最後一個（fail）能用 patch 寫；失敗的 `circles` 改成 [[$pc, $a, $b, $c]]，成功的不變。
+- **第二段**：`inherit default.stages.1`；patch：`{ teach: { adult_scene: { circles: [[$pc, $a, $b, $c]] } } }`；開場改成：隊長叫人把鐵捲門拉起來，裡面是她們的據點，牆上掛著隊旗；她坐在一台重機的座墊上，叫隊員和後輩把你按跪在她面前。
+  - 註：「跟她說你只認她一個人」有 success、fail 兩個場景；成功的 `circles` 不變（同 default），失敗的 `circles` 原本要改成 [[$pc, $a, $b, $c]]，現在沿用 default 的失敗場景（近似；總指揮審定 Q2：patch 只寫成功的場景，所以 `only` 不寫進 patch）。
 
 ##### yuri
 
 **開場**：你在櫻町一條巷子的鐵捲門前醒來，特攻隊長蹲在你面前，把你的頭髮從臉上撥開，說長得這麼好看還來找麻煩，可惜了。
 
 - **第一段**：`inherit default.stages.0`
-- **第二段**：`inherit default.stages.1`；patch：`{ teach: { adult_scene: { circles: [[$pc, $a, $c]] } }, only: { adult_scene: { when: fail, circles: [[$pc, $a, $c]] } } }`；開場改成：隊長叫人把鐵捲門拉起來，裡面是她們的據點；她把木刀插回腰帶，叫後輩在門口看著，自己解開了特攻服的前襟。
-  - 註：「跟她說你只認她一個人」成功的 `circles` 是 [[$pc, $a]]（同 default），失敗的改成 [[$pc, $a, $c]]；兩個場景只能寫最後一個（fail）。
+- **第二段**：`inherit default.stages.1`；patch：`{ teach: { adult_scene: { circles: [[$pc, $a, $c]] } } }`；開場改成：隊長叫人把鐵捲門拉起來，裡面是她們的據點；她把木刀插回腰帶，叫後輩在門口看著，自己解開了特攻服的前襟。
+  - 註：「跟她說你只認她一個人」成功的 `circles` 是 [[$pc, $a]]（同 default），失敗的原本要改成 [[$pc, $a, $c]]，現在沿用 default 的失敗場景（近似；總指揮審定 Q2：patch 只寫成功的場景，所以 `only` 不寫進 patch）。
 
 ---
 
@@ -1854,7 +1854,7 @@
 
 - **第一段**：`inherit default.stages.0`
 - **第二段**：`inherit default.stages.1`；patch：`{ atone: { adult_scene: { nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b]] } }, ask: { add: { success: [affinity $a +4] } } }`；開場改成：保鑣長說錢賠不起不要緊，今晚你留在姐妹這裡，讓大家教你蜜糖會的規矩。
-  - 註：「拜託保鑣長換一種罰法」成功的 `circles` [[$pc, $a]]、失敗的 [[$pc, $a, $b, $c]]，和 default 相同；成功另 `affinity $a +4`（default 已有 `affinity $a +3`，用 add 疊加，見問題清單）。
+  - 註：「拜託保鑣長換一種罰法」成功的 `circles` [[$pc, $a]]、失敗的 [[$pc, $a, $b, $c]]，和 default 相同；成功另 `affinity $a +4`（default 已有 `affinity $a +3`，用 add 疊加成 +7，總指揮審定 Q12）。
 
 ---
 
@@ -1971,16 +1971,16 @@
 
 - **第一段**：`inherit default.stages.0`
   - 註：拍照的人換成女性的隊員：版本 cast 覆蓋 `$b`。
-- **第二段**：`inherit default.stages.1`；patch：`{ shoot: { text: 讓她們拍，被她們按在透明盾上插入, adult_scene: { circles: [[$pc, $a, $c]] } }, captain: { adult_scene: { when: fail, circles: [[$pc, $a, $c]] } } }`；開場改成：隊長從引擎蓋上下來，把平板交給應援指揮，說會員限定版由她親自出鏡。
-  - 註：`$c` 是應援指揮（版本 cast 新增）；「跟隊長說會員版你自己拍給她」有 success、fail 兩個場景，只寫 fail 的；失敗的 `circles` 改成 [[$pc, $a, $c]]。
+- **第二段**：`inherit default.stages.1`；patch：`{ shoot: { text: 讓她們拍，被她們按在透明盾上插入, adult_scene: { circles: [[$pc, $a, $c]] } } }`；開場改成：隊長從引擎蓋上下來，把平板交給應援指揮，說會員限定版由她親自出鏡。
+  - 註：`$c` 是應援指揮（版本 cast 新增）；「跟隊長說會員版你自己拍給她」有 success、fail 兩個場景；成功的同 default，失敗的 `circles` 原本要改成 [[$pc, $a, $c]]，現在沿用 default 的失敗場景（近似；總指揮審定 Q2，所以 `captain` 不寫進 patch）。
 
 ##### yuri
 
 **開場**：你在劇場的地下停車場醒來，手腕綁在一面透明盾上，應援指揮正用一條應援毛巾替你擦臉，說髒髒的拍起來不好看。
 
 - **第一段**：`inherit default.stages.0`
-- **第二段**：`inherit default.stages.1`；patch：`{ shoot: { text: 讓她們拍，被她們按在透明盾上插入, adult_scene: { circles: [[$pc, $a, $c]] } }, captain: { adult_scene: { when: fail, circles: [[$pc, $a, $c]] } } }`；開場改成：隊長把隊員都趕出停車場，只留下應援指揮掌鏡；她解開你的一隻手，讓你自己扶著盾牌的邊。
-  - 註：「跟隊長說會員版你自己拍給她」只寫 fail 那個場景；失敗的 `circles` 改成 [[$pc, $a, $c]]。
+- **第二段**：`inherit default.stages.1`；patch：`{ shoot: { text: 讓她們拍，被她們按在透明盾上插入, adult_scene: { circles: [[$pc, $a, $c]] } } }`；開場改成：隊長把隊員都趕出停車場，只留下應援指揮掌鏡；她解開你的一隻手，讓你自己扶著盾牌的邊。
+  - 註：「跟隊長說會員版你自己拍給她」成功的同 default，失敗的 `circles` 原本要改成 [[$pc, $a, $c]]，現在沿用 default 的失敗場景（近似；總指揮審定 Q2，所以 `captain` 不寫進 patch）。
 
 ---
 
@@ -2103,8 +2103,8 @@
 **開場**：你在一間粉白色的茶室裡醒來，脖子上繫著一個大蝴蝶結，坐在一張圓桌的主位上，茶會客們抱著熊玩偶圍坐在旁邊，捂著嘴笑。茶會主人說今天的主客是一位先生，大家要特別照顧。
 
 - **第一段**：`inherit default.stages.0`
-- **第二段**：`inherit default.stages.1`；patch：`{ watch: { text: 讓她們看，在茶會客的注視下被茶會主人壓著做愛, adult_scene: { circles: [[$pc, $a], [$b]] } }, host: { adult_scene: { when: fail, circles: [[$pc, $a], [$b]] } } }`；開場改成：茶會主人說餘興節目開始，她撩起裙擺跨坐到你的腿上，客人們把椅子轉過來。
-  - 註：「說你要當主人，不當主客」有 success、fail 兩個場景，只寫 fail 的（失敗時同「讓她們看」的圈子）；成功的 `circles` [[$pc, $a]] 不變。
+- **第二段**：`inherit default.stages.1`；patch：`{ watch: { text: 讓她們看，在茶會客的注視下被茶會主人壓著做愛, adult_scene: { circles: [[$pc, $a], [$b]] } } }`；開場改成：茶會主人說餘興節目開始，她撩起裙擺跨坐到你的腿上，客人們把椅子轉過來。
+  - 註：「說你要當主人，不當主客」有 success、fail 兩個場景，成功的 `circles` [[$pc, $a]] 不變；失敗的原本要同「讓她們看」的圈子，現在沿用 default 的失敗場景（近似；總指揮審定 Q2，所以 `host` 不寫進 patch）。
 
 ##### yuri
 
@@ -2147,8 +2147,8 @@
 **開場**：你倒在祭典的攤子後面，煙火手跨坐在你的腰上，把一壺摻了藥的酒倒進你的嘴裡；酒客裡的幾個女人在旁邊拍手，說罰酒罰到站起來為止。
 
 - **第一段**：`inherit default.stages.0`
-- **第二段**：`inherit default.stages.1`；swap：`{ a: c }`；patch：`{ fireworks: { text: 叫太鼓手幫你, outcomes: { success: [ '他把你送到河堤上就走了，沒有成人場景', affinity $c +3, time +4 ] }, adult_scene: { when: fail, circles: [[$pc, $c, $b]] } } }`；開場改成：煙火手拉著你往河邊走，酒客裡的女人一個個跟上來，說後半場要你陪。`$a` 換成煙火手，`$b` 換成女性的酒客。
-  - 註：`$a` 換成煙火手（swap a→c）、`$b` 換成女性的酒客（版本 cast 覆蓋 `$b`）。「叫太鼓手幫你」成功時沒有成人場景：default 的成功場景沒辦法用 patch 拿掉，見問題清單；成功格的 `affinity $c +3` 這裡保留，也是待問的。
+- **第二段**：`inherit default.stages.1`；swap：`{ a: c }`；patch：`{ fireworks: { text: 叫太鼓手幫你, outcomes: { success: [ '他把你送到河堤上就走了，沒有成人場景', affinity $c +3, time +4 ] } } }`；開場改成：煙火手拉著你往河邊走，酒客裡的女人一個個跟上來，說後半場要你陪。`$a` 換成煙火手，`$b` 換成女性的酒客。
+  - 註：`$a` 換成煙火手（swap a→c）、`$b` 換成女性的酒客（版本 cast 覆蓋 `$b`）。「叫太鼓手幫你」成功時沒有成人場景：default 的成功場景沒辦法用 patch 拿掉，就留著；成功格的 `affinity $c +3` 也保留（總指揮審定 Q3）。失敗場景原本寫的 `circles` [[$pc, $c, $b]] 拿掉，沿用 default 的失敗場景（近似；總指揮審定 Q2）。
 - **第三段**：`inherit default.stages.2`
 
 ##### yuri
@@ -2158,7 +2158,7 @@
 - **第一段**：`inherit default.stages.0`
   - 註：罰酒由煙火手倒（敘事）。
 - **第二段**：`inherit default.stages.1`；patch：`{ join: { text: 跟著鬧，和煙火手在河堤上做愛, adult_scene: { circles: [[$pc, $c]] } }, sober: { adult_scene: { when: success, circles: [[$pc, $c]] } }, fireworks: { text: 叫她放慢一點, check: [交涉, 13] } }`；開場改成：煙火手把你帶到河堤的另一頭，祭典的燈從水面上反射過來，她說後半場她只帶你一個。
-  - 註：「叫煙火手幫你」成功的 `nature` 是 `mutual`，default 本來就是 mutual，不必寫；失敗的 `circles` 沒寫，維持 default（含 `$a`），見問題清單。
+  - 註：「叫煙火手幫你」成功的 `nature` 是 `mutual`，default 本來就是 mutual，不必寫；失敗的 `circles` 沒寫，維持 default（含 `$a`）（近似；總指揮審定 Q2）。
 - **第三段**：`inherit default.stages.2`
 
 ---
