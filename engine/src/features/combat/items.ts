@@ -1,7 +1,7 @@
 // L6 功能 combat：使用道具（只能用快取格裡的）。道具的效果是效果登錄表上的 op（ops.ts）。COMBAT_SYSTEM 1.3 節；ITEMS 5.2 節。
 
 import type { BattleActionDef, BattleInput, BattleKernel, BattlePick, BattleSide, BattleTarget, BattleUnit, BattleView, ItemEntry, Kernel } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, distance, isRecord, otherSide, overlayAt, sameTarget, unitsOf } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, ContentError, distance, isRecord, otherSide, overlayAt, partFxContentProblems, sameTarget, unitsOf } from '../../core'
 import { ammoProblems, fxProblems } from './fx'
 import { throwBlock } from './throw'
 
@@ -206,7 +206,7 @@ export const ITEM_ACTIONS: BattleActionDef[] = [item]
 
 /**
  * 內容裡的道具與敵人的武器格式不對：載入時擋下（格式錯誤）。道具：用了沒有人註冊的效果（或欄位不對）、ammo 欄位、投擲物與立牌的 use；
- * 敵人：weapons[].fx（效果由敵人的功能帶進單位，格式在這裡查）。
+ * 敵人：weapons[].fx（效果由敵人的功能帶進單位，格式在這裡查）；零件：fx 的 on_hit（M7-engine-D）。
  */
 export function checkItems(k: Kernel): void {
   for (const e of k.content.list<ItemEntry>('item')) {
@@ -221,6 +221,9 @@ export function checkItems(k: Kernel): void {
       if (problems.length) throw new Error(`enemy/${e.id}：weapons[${i}].fx：${problems.join('；')}`)
     })
   }
+  // 零件的 fx（M7-engine-D）：格式在載入時查過，這裡查 on_hit 的每一筆效果（效果由戰鬥的功能註冊）
+  const parts = partFxContentProblems(k.content, (list) => k.battle.effectProblems(list))
+  if (parts.length) throw new ContentError(parts)
 }
 
 /** 投擲物（throw）要丟在敵方的一格、2 點行動點；立牌（decoy）放在我方的一格。 */

@@ -1,5 +1,5 @@
 // L6 功能 combat：武器的附帶效果 fx 與特殊彈（dev/work/M1b-ordnance.md 第一、二節；ITEMS 5.1 節）。
-// fx 放在 BattleWeapon.ext.fx（敵人資料的武器寫 fx，之後零件也給得出來），特殊彈的物品寫 ammo: { fits, fx }；兩個同時有就合起來
+// fx 放在 BattleWeapon.ext.fx（敵人資料的武器寫 fx；玩家的武器是零件的 fx 合起來，gear 放進去），特殊彈的物品寫 ammo: { fits, fx }；兩個同時有就合起來
 // （數字相加、清單接起來、type 以彈為準）。全部讀格式，不看武器的類型或物品的 id。
 //
 // - 每一擊都帶的（hit、dice、pierce、armor_mult、type、cover_mult_min、no_cover、silent）：在 attack.before 加進這一擊的 opts。
@@ -9,26 +9,15 @@
 //   看這一擊的自然骰面，所以每一種打人的方式都吃得到（技能效果清單的 { op: 'attack' }、反應、打掛著的東西）；沒有彈匣的武器不卡彈。
 // - 特殊彈打空了，weapon.ammo 清掉（那一件已經在換彈時用掉了）；戰鬥結束時沒打完的作廢（BattleWeapon 不寫回快取格）。
 
-import type { AttackOpts, AttackResult, BattleRun, BattleUnit, BattleWeapon, ItemEntry, Kernel } from '../../core'
-import { isRecord, unitTag } from '../../core'
-import { B, S, TYPE, list, num, oneOf, shape } from './schema'
+import type { AttackOpts, AttackResult, BattleRun, BattleUnit, BattleWeapon, ItemEntry, Kernel, WeaponFx } from '../../core'
+import { isRecord, mergeWeaponFx, unitTag, weaponFxProblems } from '../../core'
+import { S, list, shape } from './schema'
 
 const OWNER = 'combat'
 type Eff = Record<string, unknown>
 
-/** 武器的附帶效果（資料的格式）。 */
-export interface Fx {
-  hit?: number
-  dice?: number
-  pierce?: number
-  armor_mult?: number
-  type?: string
-  cover_mult_min?: number
-  no_cover?: boolean
-  on_hit?: Eff[]
-  on_use?: { jam?: 'natural1'; backfire?: { dice: number } }
-  silent?: boolean
-}
+/** 武器的附帶效果（資料的格式；鍵表與合併在核心 content/fx.ts 的 WEAPON_FX_KEYS，零件也寫它；M7-engine-D）。 */
+export type Fx = WeaponFx
 
 /** 物品的 ammo 欄位：能裝在哪幾類武器上，與裝上之後的附帶效果。 */
 export interface AmmoDef {
@@ -39,24 +28,12 @@ export type AmmoItem = ItemEntry & { ammo?: AmmoDef }
 
 // ---- 格式檢查 ----
 
-const int: (v: unknown) => string | null = (v) => (typeof v === 'number' && Number.isInteger(v) ? null : '要是整數')
-
 /**
  * 檢查一份 fx：欄位的型別、不認得的欄位、on_hit 的每一筆效果（op 查得到、欄位對）。回傳每一個問題，空的就是合格。
- * k.battle.effectProblems 只有在內容載入完（功能都裝好）之後才完整，所以由 ready 呼叫。
+ * 格式在核心（weaponFxProblems）；k.battle.effectProblems 只有在內容載入完（功能都裝好）之後才完整，所以由 ready 呼叫。
  */
 export function fxProblems(k: Kernel, fx: unknown): string[] {
-  const out: string[] = []
-  const spec = {
-    hit: int, dice: int, pierce: int, armor_mult: num(0), type: TYPE, cover_mult_min: num(0), no_cover: B, silent: B,
-    on_hit: list((v) => (isRecord(v) ? null : '每一筆要是 { op, ... }')),
-    on_use: shape({ jam: oneOf(['natural1']), backfire: shape({ dice: (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 ? null : '要是 1 以上的整數（骰幾顆 d6）') }, ['dice']) }),
-  }
-  const why = shape(spec)(fx)
-  if (why) return [why]
-  const e = fx as Fx
-  if (e.on_hit !== undefined) out.push(...k.battle.effectProblems(e.on_hit).map((m) => `on_hit：${m}`))
-  return out
+  return weaponFxProblems(fx, (l) => k.battle.effectProblems(l))
 }
 
 /** 一件物品的 ammo 欄位格式：fits 是武器類型的清單（至少一個）、fx 是一份 fx。沒有 ammo 欄位的物品沒有問題。 */
@@ -80,30 +57,11 @@ export function ammoOf(k: Pick<Kernel, 'content'>, w: BattleWeapon): { id: strin
   return item?.ammo ? { id: w.ammo, item, def: item.ammo } : undefined
 }
 
-const sum = (a: number | undefined, b: number | undefined): number | undefined => (a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0))
-
-/** 兩份 fx 合起來：數字相加（armor_mult 是倍率，相乘；炸膛的骰數相加）、on_hit 接起來、type 以後面（彈）為準、旗標與卡彈有一個就算。 */
-export function mergeFx(a: Fx | undefined, b: Fx | undefined): Fx | undefined {
-  if (!a) return b
-  if (!b) return a
-  const jam = a.on_use?.jam ?? b.on_use?.jam
-  const bf = a.on_use?.backfire || b.on_use?.backfire ? { dice: sum(a.on_use?.backfire?.dice, b.on_use?.backfire?.dice)! } : undefined
-  const out: Fx = {}
-  for (const key of ['hit', 'dice', 'pierce', 'cover_mult_min'] as const) {
-    const v = sum(a[key], b[key])
-    if (v !== undefined) out[key] = v
-  }
-  // 護甲倍率是倍率：武器自己的 ×2 加上空尖彈的 ×2 是 ×4，不是 ×4 的巧合（×2 加 ×1.5 是 ×3，不是 ×3.5）
-  if (a.armor_mult !== undefined || b.armor_mult !== undefined) out.armor_mult = (a.armor_mult ?? 1) * (b.armor_mult ?? 1)
-  const type = b.type ?? a.type
-  if (type !== undefined) out.type = type
-  if (a.no_cover || b.no_cover) out.no_cover = true
-  if (a.silent || b.silent) out.silent = true
-  const on_hit = [...(a.on_hit ?? []), ...(b.on_hit ?? [])]
-  if (on_hit.length) out.on_hit = on_hit
-  if (jam !== undefined || bf) out.on_use = { ...(jam !== undefined ? { jam } : {}), ...(bf ? { backfire: bf } : {}) }
-  return out
-}
+/**
+ * 兩份 fx 合起來：數字相加（armor_mult 是倍率，相乘；炸膛的骰數相加）、on_hit 接起來、type 以後面（彈）為準、旗標與卡彈有一個就算。
+ * 就是核心的 mergeWeaponFx（零件合進成品也用同一份；新的鍵加在 WEAPON_FX_KEYS）。
+ */
+export const mergeFx: (a: Fx | undefined, b: Fx | undefined) => Fx | undefined = mergeWeaponFx
 
 /** 這把武器現在的 fx：自己的（ext.fx）加上裝著的特殊彈的。都沒有就是 undefined。 */
 export function fxOf(k: Pick<Kernel, 'content'>, w: BattleWeapon): Fx | undefined {

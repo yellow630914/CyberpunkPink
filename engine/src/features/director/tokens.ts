@@ -5,7 +5,7 @@
 //   觸發點 where { face: 'net', region: 'subnet', faction: 'starbelle', layer: '員工層' }
 //   → 代號 { face: 'net', region: 'subnet', faction: 'starbelle', layer: '員工層' }
 //   → 事件寫 { kind: 'hostility', key: '$faction', amount: 2 } 結算成 { kind: 'hostility', key: 'starbelle', amount: 2 }
-// 登場角色（$a、$b、$pc）優先：同名時用角色。只收字串值、鍵是小寫英數與底線（數字與布林不當代號）。
+// 登場角色（$a～$d、$pc）優先：同名時用角色。結尾的 _$鍵（`ntr_kuga_accept_$a`）也換（核心 fillPlaceholders；M7-engine-A）。只收字串值、鍵是小寫英數與底線（數字與布林不當代號）。
 // 代號跟著事件走：排隊（Queued.tokens）、開事件視窗（setup.tokens → OpenEvent.tokens）、chain 帶出來的下一件。
 //
 // 換不到（這件事不是從帶這個鍵的觸發點來的，例：測試直接開事件視窗）：
@@ -13,16 +13,16 @@
 //   戰鬥指示裡敵人的 faction 換成 none（「那家的雜兵」退成沒有勢力的雜兵）、指示自己的 faction 拿掉；指示裡別的還換不到的鍵原樣留著。
 
 import type { Kernel } from '../../core'
-import { isRecord } from '../../core'
+import { isRecord, usesPlaceholder } from '../../core'
 
 export type Tokens = Record<string, string>
 
 const TOKEN_KEY = /^[a-z][a-z0-9_]*$/
-/** 整個字串剛好是一個代號（$faction、$a）：換過之後還是這個樣子就是換不到。句子裡夾著的 $（例：「$500」）不算。 */
-const TOKEN_VALUE = /^\$[a-z][a-z0-9_]*$/
-
-/** 這個值（整份結構往下找）還有沒有換不到的代號。 */
-export const leftToken = (v: unknown): boolean => (typeof v === 'string' ? TOKEN_VALUE.test(v) : Array.isArray(v) ? v.some(leftToken) : isRecord(v) ? Object.values(v).some(leftToken) : false)
+/**
+ * 這個值（整份結構往下找）還有沒有換不到的代號：整個字串剛好是一個代號（$faction、$a），或結尾是 _$鍵（旗標名「每個人一份」；物件的鍵也算；M7-engine-A）。
+ * 換過之後還是這個樣子就是換不到。句子裡夾著的 $（例：「$500」）不算。
+ */
+export const leftToken = (v: unknown): boolean => usesPlaceholder(v)
 
 /** 觸發點的 where 裡可以當代號的（字串值、鍵是小寫英數與底線）；一個都沒有是 undefined。 */
 export function tokensOf(where: unknown): Tokens | undefined {
