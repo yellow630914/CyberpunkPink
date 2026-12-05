@@ -78,6 +78,7 @@
   - `layerHits(record)`：把整份的輸入 token（`input + cacheRead + cacheWrite`）照每一層的字數比例分給每一層；`cacheRead` 從第一層往後蓋，回每一層的命中比例（0～1）。
   - 彙整的每個任務多「每局」（system＋adult＋tail）、「場景」、「每次」三個命中率（照 token 加權的平均）。
   - 沒有 `layers` 的舊紀錄不算進這三欄。
+  - `UsageHint.code` 多 `low_system_hit` 與 `low_scene_hit`（門檻照 `CACHE_HINT_RATE`、`CACHE_HINT_MIN_REQUESTS`）：每局偏低時「system 在請求之間變了（看是不是用了每次不同的變數）」；場景偏低時「場景常常重排（場景層太長，或換場景太頻繁）」（PROMPTS 2.11）。只看有標場景斷點的任務的場景欄。
 - `schema/form.ts`：`FormField` 多 `desc?: true`、`suggest?: number`、`maxLength?: number`（list 是 `maxItems` 與每一句的 `maxLength`），從欄位表讀。`FormModel` 多一個「描述（給 AI 看的）」的分組資訊：描述欄位照欄位表的順序列在一組，其餘照舊。
 
 ## 驗收測試
