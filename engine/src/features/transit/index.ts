@@ -12,10 +12,13 @@
 //   乘客  宣告掛點 transit.passengers（riders.ts；誰回答由別的功能決定）、k.grid.peopleOn 回答 ride 地圖（人數照 transit_rule.passengers 的時段）
 //   掛點  activity.end（掃橋做完：過了才上車、車資這時才扣；沒過就沒有上車；車上的事件結果要開戰鬥或場景：這一趟先結束，人在下一站，interruptRide）
 //         report.after（人已經不在這一趟的車廂上：事件的 move 把人帶走之類；這一趟結束、關掉車廂，報告 transit.left，leftRide）
-// 報告：transit.board、transit.wait、transit.stop、transit.alight、transit.left（被帶離車廂）、transit.taxi（出發與抵達各一份）。
+// 報告：transit.board、transit.wait、transit.stop、transit.alight、transit.left（被帶離車廂）、transit.taxi（出發與抵達各一份）、transit.dest（途中換目的地）。
 // 觸發點：transit_wait、transit_stop（where: line、kind、stop、block、district、period 是 peak／night／day）、transit_taxi（where.phase 是 depart 或 arrive）。
 // 狀態 state.ext.transit：{ visited, trips, trip }。位置本身用核心的 location（block 與 facility 是站的街區與標記）。
-// 對外：DEFAULT_RIDE_MAP、passengersOf、board、wait、advance、alight、taxi（回傳報告草稿）、taxiArrival（只做抵達那一份）、boardBlock／waitBlock／advanceBlock／alightBlock／taxiBlock（只問不做）、transitView。
+// 途中改目的地與車上能做的事（aboard.ts；M7-engine-followups 第二輪第 3 項）：setDest／destBlock（報告 transit.dest，只改這一趟的 dest）、rideUses（一列一件，含主動行動與
+//   別的功能回答掛點 transit.ride_uses 的；這個功能宣告，誰回答由別的功能決定）。
+// 對外：DEFAULT_RIDE_MAP、passengersOf、board、wait、advance、alight、taxi、setDest（回傳報告草稿）、taxiArrival（只做抵達那一份）、boardBlock／waitBlock／advanceBlock／alightBlock／taxiBlock／destBlock（只問不做）、
+//   rideUses、transitView。
 
 import type { Change, Feature, GameState, GridUse, Kernel } from '../../core'
 import { ContentError, isRecord, isRideMapKind, isSafeInt } from '../../core'
@@ -34,6 +37,8 @@ export { DEFAULT_RIDE_MAP, DEFAULT_RIDE_MAP_ID } from './rideMap'
 export { passengersOf } from './riders'
 export type { Passenger } from './riders'
 export { transitView } from './view'
+export { DEST_ACTION, RIDE_ACTION_KINDS, destBlock, rideUses, setDest } from './aboard'
+export type { RideUse, RideUseAnswer } from './aboard'
 export type { DirectionView, RideStopView, RideView, StationLineView, TaxiDestinationView, TransitView } from './view'
 export {
   DEFAULT_TRANSIT_RULES, KIND_NAME, LINE_KINDS, PAY_KINDS, PAY_NAME, RIDE_ACTIVITY, fareFor, lineClosed, nextIndex, periodAt, stationHere, stationKey, stationsOf, stopsBetween, taxiFare, terminalOf, transitOf, transitRules,

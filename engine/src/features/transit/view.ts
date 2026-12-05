@@ -71,7 +71,7 @@ export interface RideView {
   paid: number
   /** 下一站的車資（錢不夠時下一步會被擋） */
   nextFare: number
-  /** 這個時候能做的事：等車、坐一站、下車；做不到的帶原因 */
+  /** 這個時候能做的事：等車、坐一站；做不到的帶原因。完整的清單（下車、換目的地、主動行動、別的功能的）用 rideUses */
   actions: { wait: string | null; advance: string | null }
   /** 付款有沒有留紀錄：帳戶刷卡留下，現金不留 */
   recorded: boolean
