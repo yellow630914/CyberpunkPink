@@ -3158,6 +3158,13 @@
     "cap": 3,
     "xp": 20,
     "cells": 0,
+    "stats": [
+      {
+        "stat": "surgery_sink_pct",
+        "per_tier": -5,
+        "min": -25
+      }
+    ],
     "use": {
       "net": {
         "ap": 1,
@@ -3562,6 +3569,7 @@
     "xp": 20,
     "cells": 0,
     "daily": {
+      "kind": "surgery",
       "text": "自己動刀安裝、拆卸、修理義體（M4）。"
     },
     "use": {
@@ -4070,7 +4078,8 @@
     "xp": 60,
     "cells": 0,
     "daily": {
-      "text": "戰後從倒下的敵人身上拆下義體或零件（M4）。"
+      "kind": "dissect",
+      "text": "現實：戰後 1 小時，從被打倒的敵人身上拆下義體（M4）。內海：被打倒的蕾絲二選一，構裝或憑證。"
     },
     "use": {
       "slot": 1
@@ -4096,6 +4105,10 @@
     "cap": 4,
     "xp": 60,
     "cells": 2,
+    "daily": {
+      "kind": "unlock",
+      "text": "解授權鎖的檢定 +2，失敗時不觸發回報（M4）。"
+    },
     "text": "對有義體的敵人，你的近戰命中 +1；拆解、找縫、卸下打契約義體（遠端可控的）時命中再 +2。日常的部分寫在下面。",
     "meat": {
       "mods": [
@@ -4389,6 +4402,7 @@
     "xp": 80,
     "cells": 0,
     "daily": {
+      "kind": "workshop",
       "text": "組裝義體、武器、護甲時檢定 +2（M4）。"
     },
     "use": {
@@ -5438,6 +5452,13 @@
     "cap": 2,
     "xp": 60,
     "cells": 3,
+    "prep": {
+      "slot": 1,
+      "scope": "commission",
+      "net": {
+        "trace_start": -15
+      }
+    },
     "use": {
       "slot": 1
     },
@@ -6384,6 +6405,12 @@
     "cap": 3,
     "xp": 40,
     "cells": 1.5,
+    "stats": [
+      {
+        "stat": "mech_backlash_pct",
+        "amount": -5
+      }
+    ],
     "text": "機甲的回灌 −5 個百分點，最低 10%（機甲的回灌是骨架 `backlash` 陣列逐檔位的百分比，技能 −5、輔助槽的機械神經元也 −5，疊起來最低 10%）。無人機被擊落時，你的感載只 +2（原本 +5）。",
     "meat": {
       "mods": [
@@ -7296,6 +7323,12 @@
     "cap": 6,
     "xp": 100,
     "cells": 3,
+    "stats": [
+      {
+        "stat": "mech_turns_bonus",
+        "amount": 1
+      }
+    ],
     "text": "機甲的持續時間 +1 回合；機甲狀態下你的命中 +1。",
     "meat": {
       "mods": [
@@ -8376,20 +8409,7 @@
     "prep": {
       "slot": 1,
       "scope": "commission",
-      "meat": {
-        "do": [
-          {
-            "op": "buff",
-            "who": "self",
-            "id": "thousand_faces",
-            "name": "千面",
-            "until": "battle_end",
-            "mask": {
-              "rounds": 2
-            }
-          }
-        ]
-      }
+      "text": "進副本前備好三張面具。"
     },
     "use": {
       "slot": 1
