@@ -57,6 +57,9 @@ DOC_SOURCES: dict[str, dict] = {
     'vehicle_mod': {'func': 'items:doc_ids_of:vehicle_mod'},
     'vehicle_shop': {'func': 'items:doc_ids_of:vehicle_shop'},
     'position': {'func': 'items:doc_ids_of:position'},
+    # 事件（IMP-25）：LURE_EVENTS、ADULT_EVENTS、EVENTS_CITY 三份的「（`id`）」標題；戰敗事件另一份。
+    'event': {'func': 'events:doc_ids'},
+    'defeat_event': {'func': 'defeat:doc_ids'},
 }
 
 

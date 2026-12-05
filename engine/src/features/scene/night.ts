@@ -9,9 +9,10 @@ import type { Actor, ActorId, ContentEntry, GameState, Kernel } from '../../core
 import { clone, deriveRng, isRecord } from '../../core'
 import type { Condition } from '../../core'
 import type { KnowRec, SceneDef, SceneRules } from './model'
-import { NO_DIE, SKILL_KIND, POSITION_KIND, DEFAULT_SCENE_RULES, knowOf, knownSkills, parseDie } from './model'
-import type { PartBonus, RevealKind, TriggerEntry } from './skills'
-import { PASSIVE_KEYS, REVEALS, diceList, diceOk, passiveExtraProblems, readPartBonus, readTriggers, useOfScene, whenOf, whenProblems } from './skills'
+import { NO_DIE, SKILL_KIND, POSITION_KIND, DEFAULT_SCENE_RULES, knowOf, knownSkills, parseDie, partName } from './model'
+import type { PartBonus, RevealKind, SceneCondEnv, SceneLike, TriggerEntry } from './skills'
+import { PASSIVE_KEYS, REVEALS, diceList, diceOk, mostSensitive, passiveExtraProblems, readPartBonus, readTriggers, sceneCondHolds, useOfScene, whenOf, whenProblems, withVs } from './skills'
+import { watchedNow } from './watch'
 
 export const BRANCHES = ['common', 'relation', 'sense', 'body', 'costume'] as const
 export type Branch = (typeof BRANCHES)[number]
@@ -221,16 +222,28 @@ export function styleMatches(k: StyleKernel, state: GameState, me: ActorId, othe
   return !!o && Object.keys(isRecord(o.ext.tendency) && isRecord(o.ext.tendency.tags) ? o.ext.tendency.tags : {}).some((t) => (tagStateOf(o, t) === 'has' || tagStateOf(o, t) === 'deep') && wearsStyle(k, state, me, layer, t))
 }
 
+/** 場景的條件（skills.ts 的 sceneCondHolds）要的環境：有沒有人在看、風格一致（穿著的風格可以被效果蓋上：wear 回答「這個人現在算是穿著這個風格」）、標籤的狀態。 */
+export function condEnv(k: Pick<Kernel, 'content' | 'stats' | 'conditions' | 'timeRules'>, state: GameState, s: SceneLike, wear?: (id: ActorId, tag: string) => boolean): SceneCondEnv {
+  return {
+    k, state, s, tagState: tagStateOf,
+    watched: (x) => watchedNow(k, state, x) || (x.kind !== 'solo' && x.seats.filter((y) => !y.out).length >= 3),
+    styleMatch: (me, vs) => styleMatches(k, state, me, vs, s.layer) || (!!wear && tagsOf(state.actors[vs]).some((t) => wear(me, t))),
+  }
+}
+const tagsOf = (a: Actor | undefined): string[] => Object.keys(a && isRecord(a.ext.tendency) && isRecord(a.ext.tendency.tags) ? a.ext.tendency.tags : {}).filter((t) => tagStateOf(a, t) === 'has' || tagStateOf(a, t) === 'deep')
+
 /**
  * 開場時共鳴給這個人的主動權與契合（opening）：adjusted 是這一場的性質或身分有沒有調整開場的主動權（if: nature 看它）、if: own_style 看穿著。
  * 主動權加在這個人那一邊；契合是這一對的（任何一邊的共鳴都加）。
+ * when（M7-night-skills）：場景的條件，scene 是開場前用設定拼出來的一份、vs 是這一對的另一個人；沒給 scene 時寫了 when 的那一筆不算。
  */
-export function openingOf(k: Pick<Kernel, 'content' | 'stats'> & StyleKernel, state: GameState, id: ActorId, o: { adjusted: boolean; layer: 'meat' | 'net'; solo: boolean }): { init: number; fit: number } {
+export function openingOf(k: Pick<Kernel, 'content' | 'stats'> & StyleKernel, state: GameState, id: ActorId, o: { adjusted: boolean; layer: 'meat' | 'net'; solo: boolean; scene?: SceneLike; vs?: ActorId }): { init: number; fit: number } {
   let init = 0
   let fit = 0
   for (const e of resonanceOf(k, state, id, o.solo).opening) {
     if (e.if === 'nature' && !o.adjusted) continue
     if (e.if === 'own_style' && !wearsOwnStyle(k, state, id, o.layer)) continue
+    if (e.when && !(o.scene && e.when.every((c) => sceneCondHolds(condEnv(k as Kernel, state, o.scene!), withVs(c, o.vs), id)))) continue
     init += e.init
     fit += e.fit
   }
@@ -265,12 +278,12 @@ export interface PerRoundEntry {
   effect: { fit: number; init: number; load_self: number; load_other: number; goal?: number }
 }
 export interface LinkBonusEntry { part?: string; extra: boolean; fit: number; solo: boolean; when?: Condition[] }
-/** 每場（scene）或每回合（round）一次的特殊動作：set_init（主動權直接設成 values 其中一個；行動）、fit_floor（契合不到 value 的拉到 value；行動）、free_tease（每回合第一次挑逗不花行動點）、no_glow（高潮不疊餘韻）、free_dress（脫換衣服的第一次不花行動點；dress 這個行動）。 */
-export const ONCE_KINDS = ['set_init', 'fit_floor', 'free_tease', 'no_glow', 'free_dress'] as const
+/** 每場（scene）或每回合（round）一次的特殊動作：set_init（主動權直接設成 values 其中一個；行動）、fit_floor（契合不到 value 的拉到 value；行動）、free_tease（每回合第一次挑逗不花行動點）、no_glow（高潮不疊餘韻）、free_dress（脫換衣服的第一次不花行動點；dress 這個行動）、free_talk（每回合第一次說話不花行動點；M7-night-skills「整夜開麥」）。 */
+export const ONCE_KINDS = ['set_init', 'fit_floor', 'free_tease', 'no_glow', 'free_dress', 'free_talk'] as const
 export type OnceKind = (typeof ONCE_KINDS)[number]
 export const isOnceKind = (v: unknown): v is OnceKind => (ONCE_KINDS as readonly unknown[]).includes(v)
 /** 每種 once 一場用一次，還是每回合用一次。 */
-export const ONCE_SCOPE: Record<OnceKind, 'scene' | 'round'> = { set_init: 'scene', fit_floor: 'scene', free_tease: 'round', no_glow: 'scene', free_dress: 'scene' }
+export const ONCE_SCOPE: Record<OnceKind, 'scene' | 'round'> = { set_init: 'scene', fit_floor: 'scene', free_tease: 'round', no_glow: 'scene', free_dress: 'scene', free_talk: 'round' }
 export interface OnceEntry { kind: OnceKind; values: number[]; value: number; ap: number }
 /** 開場的數值：init 加在這個人那一邊的主動權、fit 加在契約合；if：nature（這一場的性質或身分有調整主動權時）、own_style（穿著自己「有」的風格時）。 */
 export interface OpeningEntry { init: number; fit: number; if?: 'nature' | 'own_style'; when?: Condition[] }
@@ -387,7 +400,7 @@ export function resonanceSceneProblems(s: Record<string, unknown>, passive: bool
   return p
 }
 
-/** 一個人這一場生效的共鳴合起來。 */
+/** 一個人這一場生效的共鳴（與學會的被動夜課技能，M7-night-skills）合起來。 */
 export interface Resonance {
   rules: Record<string, number>
   /** 每回合條件式的效果 */
@@ -412,71 +425,113 @@ export interface Resonance {
   free_switch: number
   first_link_fit: number
   end_fit: number
-  reveal: Array<'axis' | 'tag'>
-  /** 生效的共鳴的 id */
+  reveal: RevealKind[]
+  /** 被動技能的觸發（克制時、高潮時、說話時、每回合第一次主導或挑逗、每次主導；src 是哪一個技能） */
+  on: Array<TriggerEntry & { src: string }>
+  /** 部位的加成（開場指定的、揭開的、義體、寫明的部位） */
+  part_bonus: PartBonus[]
+  /** 說話建立的連接每回合的值（整夜開麥）；沒有是 null */
+  talk_link: { their_load: string[]; fit: number } | null
+  /** 開場指定對方的一個部位（只看這裡） */
+  focus: boolean
+  /** 生效的共鳴的 id；passives 是生效的被動技能的 id */
   ids: string[]
+  passives: string[]
 }
 
 const blankResonance = (): Resonance => ({
   rules: {}, per_round: [], link_bonus: [], keep_extra_links: false, once: [], opening: [], tease_flat: 0, restrain_dice: [], load_cap: 0, tease_exposure: null,
-  free_switch: 0, first_link_fit: 0, end_fit: 0, reveal: [], ids: [],
+  free_switch: 0, first_link_fit: 0, end_fit: 0, reveal: [], on: [], part_bonus: [], talk_link: null, focus: false, ids: [], passives: [],
 })
-/** 單人也生效的 once：高潮不疊餘韻、脫換衣服（單人只有自己）。 */
-const SOLO_ONCE: readonly OnceKind[] = ['no_glow', 'free_dress']
+/** 單人也生效的 once：高潮不疊餘韻、脫換衣服（單人只有自己）、說話不花行動點（單人對看著的人說）。 */
+const SOLO_ONCE: readonly OnceKind[] = ['no_glow', 'free_dress', 'free_talk']
 
 export const EMPTY_RESONANCE: Resonance = blankResonance()
 
 interface ResonanceRaw extends ContentEntry { branch?: unknown; tier?: unknown; scene?: unknown }
 
+/** 一份共鳴（或被動技能）的 scene 併進 out（同一套結算；單人只收落在自己身上的與看觀眾的）。src 是被動技能的 id（共鳴不給）。 */
+function mergeScene(out: Resonance, s: Record<string, unknown>, solo: boolean, src?: string): void {
+  if (isRecord(s.rules)) for (const [path, n] of Object.entries(s.rules)) if (RESONANCE_RULES.includes(path) && typeof n === 'number') out.rules[path] = (out.rules[path] ?? 0) + n
+  // 單人也生效的：只落在自己身上的（感載上限、克制、多出來的部位的連接、脫換衣服、高潮不疊餘韻）與看觀眾的（watched）；其餘看對象
+  if (isInt(s.load_cap)) out.load_cap += s.load_cap
+  if (isText(s.restrain_dice)) out.restrain_dice.push(s.restrain_dice)
+  if (s.keep_extra_links === true) out.keep_extra_links = true
+  if (Array.isArray(s.link_bonus)) for (const b of s.link_bonus) if (isRecord(b) && isInt(b.fit) && (!solo || b.solo === true)) out.link_bonus.push({ ...(isText(b.part) ? { part: b.part } : {}), extra: b.extra_part === true, fit: b.fit, solo: b.solo === true, ...(whenOf(b.when).length > 0 ? { when: whenOf(b.when) } : {}) })
+  if (isRecord(s.once) && isOnceKind(s.once.kind) && (!solo || SOLO_ONCE.includes(s.once.kind))) {
+    out.once.push({ kind: s.once.kind, values: Array.isArray(s.once.values) ? s.once.values.filter(isInt) : [], value: isInt(s.once.value) ? s.once.value : 0, ap: isInt(s.once.ap) ? s.once.ap : 0 })
+  }
+  for (const o of Array.isArray(s.opening) ? s.opening : [s.opening]) {
+    if (!isRecord(o) || (solo && o.if !== 'own_style')) continue
+    out.opening.push({ init: isInt(o.init) ? o.init : 0, fit: isInt(o.fit) ? o.fit : 0, ...(o.if === 'nature' || o.if === 'own_style' ? { if: o.if } : {}), ...(whenOf(o.when).length > 0 ? { when: whenOf(o.when) } : {}) })
+  }
+  if (Array.isArray(s.per_round)) {
+    for (const e of s.per_round) {
+      if (!isRecord(e) || !isRecord(e.effect)) continue
+      const ifs = (e.if === undefined ? [] : Array.isArray(e.if) ? e.if : [e.if]).filter(isPerRoundIf)
+      if (solo && !ifs.every((x) => x === 'watched')) continue
+      if (solo && ifs.length === 0) continue
+      const f = e.effect
+      const load = isRecord(f.load) ? f.load : {}
+      out.per_round.push({
+        if: ifs, ...(isText(e.tag) ? { tag: e.tag } : {}), ...(whenOf(e.when).length > 0 ? { when: whenOf(e.when) } : {}),
+        effect: { fit: isInt(f.fit) ? f.fit : 0, init: isInt(f.init) ? f.init : 0, load_self: isInt(load.self) ? load.self : 0, load_other: isInt(load.other) ? load.other : 0, ...(isInt(f.goal) ? { goal: f.goal } : {}) },
+      })
+    }
+  }
+  if (!solo && isRecord(s.tease_exposure) && isInt(s.tease_exposure.per) && isInt(s.tease_exposure.max)) {
+    out.tease_exposure = { per: Math.max(out.tease_exposure?.per ?? 0, s.tease_exposure.per), max: (out.tease_exposure?.max ?? 0) + s.tease_exposure.max }
+  }
+  if (!solo && isInt(s.tease_flat)) out.tease_flat += s.tease_flat
+  // 被動技能多的鍵（M7-night-skills）：觸發與說話的連接單人也收（自己克制、高潮、對看著的人說話）；部位的加成、開場指定部位看對象
+  for (const t of readTriggers(s.on)) out.on.push({ ...t, src: src ?? '' })
+  if (isRecord(s.talk_link) && !solo) {
+    const prev = out.talk_link ?? { their_load: [], fit: 0 }
+    out.talk_link = { their_load: [...prev.their_load, ...(diceOk(s.talk_link.their_load) ? diceList(s.talk_link.their_load) : [])], fit: prev.fit + (isInt(s.talk_link.fit) ? s.talk_link.fit : 0) }
+  }
+  if (solo) return
+  out.part_bonus.push(...readPartBonus(s.part_bonus))
+  if (s.focus === true) out.focus = true
+  if (isInt(s.free_switch)) out.free_switch += s.free_switch
+  if (isInt(s.first_link_fit)) out.first_link_fit += s.first_link_fit
+  if (isInt(s.end_fit)) out.end_fit += s.end_fit
+  for (const r of Array.isArray(s.reveal) ? s.reveal : [s.reveal]) if ((REVEALS as readonly unknown[]).includes(r) && !out.reveal.includes(r as RevealKind)) out.reveal.push(r as RevealKind)
+}
+
+/** 一筆夜課技能這個人用的那一份 scene：標籤是「深」而且資料有 deep.scene 時換成它（非連接的用法；連接的照 applyDeep）。 */
+export function sceneFor(e: { tag?: unknown; scene?: unknown; deep?: unknown }, actor: Actor | undefined): unknown {
+  const tag = isText(e.tag) ? e.tag : null
+  return isRecord(e.deep) && isRecord(e.deep.scene) && isDeepTag(actor, tag) ? e.deep.scene : e.scene
+}
+
 /**
- * 這個人這一場生效的共鳴：每個分支開到第幾階（night_tier_*），那一支 tier 不超過它的每一筆。
- * 單人的場景只有 rules 生效（free_switch、first_link_fit、end_fit、reveal 都跟對象有關）。
+ * 這個人這一場生效的共鳴：每個分支開到第幾階（night_tier_*），那一支 tier 不超過它的每一筆；再加上他學會的被動夜課技能（scene.use: passive，學會就生效；M7-night-skills）。
+ * 單人的場景只有落在自己身上的生效（free_switch、first_link_fit、end_fit、reveal 都跟對象有關）。
  */
 export function resonanceOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: ActorId, solo: boolean): Resonance {
-  if (!k.content.hasKind(RESONANCE_KIND)) return EMPTY_RESONANCE
   const out: Resonance = blankResonance()
-  const tiers = new Map<Branch, number>()
-  for (const e of k.content.list<ResonanceRaw>(RESONANCE_KIND)) {
-    if (!isBranch(e.branch) || !isInt(e.tier) || !isRecord(e.scene)) continue
-    let have = tiers.get(e.branch)
-    if (have === undefined) tiers.set(e.branch, (have = tierOf(k, state, id, e.branch)))
-    if (e.tier > have) continue
-    out.ids.push(e.id)
-    const s = e.scene
-    if (isRecord(s.rules)) for (const [path, n] of Object.entries(s.rules)) if (RESONANCE_RULES.includes(path) && typeof n === 'number') out.rules[path] = (out.rules[path] ?? 0) + n
-    // 單人也生效的：只落在自己身上的（感載上限、克制、多出來的部位的連接、脫換衣服、高潮不疊餘韻）與看觀眾的（watched）；其餘看對象
-    if (isInt(s.load_cap)) out.load_cap += s.load_cap
-    if (isText(s.restrain_dice)) out.restrain_dice.push(s.restrain_dice)
-    if (s.keep_extra_links === true) out.keep_extra_links = true
-    if (Array.isArray(s.link_bonus)) for (const b of s.link_bonus) if (isRecord(b) && isInt(b.fit) && (!solo || b.solo === true)) out.link_bonus.push({ ...(isText(b.part) ? { part: b.part } : {}), extra: b.extra_part === true, fit: b.fit, solo: b.solo === true })
-    if (isRecord(s.once) && isOnceKind(s.once.kind) && (!solo || SOLO_ONCE.includes(s.once.kind))) {
-      out.once.push({ kind: s.once.kind, values: Array.isArray(s.once.values) ? s.once.values.filter(isInt) : [], value: isInt(s.once.value) ? s.once.value : 0, ap: isInt(s.once.ap) ? s.once.ap : 0 })
+  if (k.content.hasKind(RESONANCE_KIND)) {
+    const tiers = new Map<Branch, number>()
+    for (const e of k.content.list<ResonanceRaw>(RESONANCE_KIND)) {
+      if (!isBranch(e.branch) || !isInt(e.tier) || !isRecord(e.scene)) continue
+      let have = tiers.get(e.branch)
+      if (have === undefined) tiers.set(e.branch, (have = tierOf(k, state, id, e.branch)))
+      if (e.tier > have) continue
+      out.ids.push(e.id)
+      mergeScene(out, e.scene, solo)
     }
-    if (isRecord(s.opening) && (!solo || s.opening.if === 'own_style')) {
-      out.opening.push({ init: isInt(s.opening.init) ? s.opening.init : 0, fit: isInt(s.opening.fit) ? s.opening.fit : 0, ...(s.opening.if === 'nature' || s.opening.if === 'own_style' ? { if: s.opening.if } : {}) })
-    }
-    if (Array.isArray(s.per_round)) {
-      for (const e of s.per_round) {
-        if (!isRecord(e) || !isRecord(e.effect)) continue
-        const ifs = (e.if === undefined ? [] : Array.isArray(e.if) ? e.if : [e.if]).filter(isPerRoundIf)
-        if (solo && !ifs.every((x) => x === 'watched')) continue
-        if (solo && ifs.length === 0) continue
-        const f = e.effect
-        const load = isRecord(f.load) ? f.load : {}
-        out.per_round.push({ if: ifs, ...(isText(e.tag) ? { tag: e.tag } : {}), effect: { fit: isInt(f.fit) ? f.fit : 0, init: isInt(f.init) ? f.init : 0, load_self: isInt(load.self) ? load.self : 0, load_other: isInt(load.other) ? load.other : 0 } })
-      }
-    }
-    if (!solo && isRecord(s.tease_exposure) && isInt(s.tease_exposure.per) && isInt(s.tease_exposure.max)) {
-      out.tease_exposure = { per: Math.max(out.tease_exposure?.per ?? 0, s.tease_exposure.per), max: (out.tease_exposure?.max ?? 0) + s.tease_exposure.max }
-    }
-    if (!solo && isInt(s.tease_flat)) out.tease_flat += s.tease_flat
-    if (solo) continue
-    if (isInt(s.free_switch)) out.free_switch += s.free_switch
-    if (isInt(s.first_link_fit)) out.first_link_fit += s.first_link_fit
-    if (isInt(s.end_fit)) out.end_fit += s.end_fit
-    if ((s.reveal === 'axis' || s.reveal === 'tag') && !out.reveal.includes(s.reveal)) out.reveal.push(s.reveal)
   }
-  return out.ids.length > 0 ? out : EMPTY_RESONANCE
+  if (k.content.hasKind(SKILL_KIND) && state.actors[id]) {
+    for (const sid of knownSkills(k, state, id)) {
+      const e = k.content.get<ContentEntry & { tag?: unknown; scene?: unknown; deep?: unknown }>(SKILL_KIND, sid)
+      if (!e || useOfScene(e.scene) !== 'passive') continue
+      const s = sceneFor(e, state.actors[id])
+      if (!isRecord(s)) continue
+      out.passives.push(sid)
+      mergeScene(out, s, solo, sid)
+    }
+  }
+  return out.ids.length > 0 || out.passives.length > 0 ? out : EMPTY_RESONANCE
 }
 
 /** 把共鳴加的數字落在規則的一份複製上（只加 RESONANCE_RULES 裡的、已經存在的數字路徑；行動點花費最少 0）。沒有要加的回傳原本那一份。 */
@@ -512,11 +567,18 @@ export interface RevealView {
   axis?: { id: Axis; name: string; level: number }
   /** 他有的一個標籤 */
   tag?: { id: string; name: string }
+  /** 他最敏感的部位（M7-night-skills：sensitive、tag_or_sensitive 在他沒有標籤時） */
+  sensitive?: { id: string; name: string }
+  /** 他身上所有的部位（含加裝的；parts） */
+  parts?: Array<{ id: string; name: string }>
 }
 
-/** 場景開始時主角看得到的：每個對象最高的那一條軸（reveal: axis）或他有的一個標籤（reveal: tag）。沒有共鳴給這個、沒有對象時回傳 null。 */
-export function revealFor(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, pc: ActorId, others: readonly ActorId[]): RevealView[] | null {
-  const kinds = resonanceOf(k, state, pc, false).reveal
+/**
+ * 場景開始時主角看得到的：每個對象最高的那一條軸（reveal: axis）、他有的一個標籤（tag）、最敏感的部位（sensitive；tag_or_sensitive 沒有標籤時）、所有的部位（parts）。
+ * 部位問 body（每個人的部位清單與敏感度修正；index.ts 用掛點 scene.body 問）。沒有共鳴或被動給這個、沒有對象時回傳 null。load_band 是每回合的畫面，不在這裡。
+ */
+export function revealFor(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, pc: ActorId, others: readonly ActorId[], body?: (id: ActorId) => { parts: string[]; mod: (part: string) => number }): RevealView[] | null {
+  const kinds = resonanceOf(k, state, pc, false).reveal.filter((x) => x !== 'load_band')
   if (kinds.length === 0 || others.length === 0) return null
   const out: RevealView[] = []
   for (const id of others) {
@@ -528,12 +590,17 @@ export function revealFor(k: Pick<Kernel, 'content' | 'stats'>, state: GameState
       for (const ax of AXES) if (axisLevelOf(a, ax) > (best ? axisLevelOf(a, best) : 0)) best = ax
       if (best) v.axis = { id: best, name: AXIS_NAME[best], level: axisLevelOf(a, best) }
     }
-    if (kinds.includes('tag') && isRecord(a.ext.tendency) && isRecord(a.ext.tendency.tags)) {
+    if ((kinds.includes('tag') || kinds.includes('tag_or_sensitive')) && isRecord(a.ext.tendency) && isRecord(a.ext.tendency.tags)) {
       const tag = Object.keys(a.ext.tendency.tags).sort().find((t) => tagStateOf(a, t) === 'has' || tagStateOf(a, t) === 'deep')
       if (tag) v.tag = { id: tag, name: (k.content.get('tendency_tag', tag)?.name as string | undefined) ?? tag }
     }
+    const b = body?.(id)
+    if (b && (kinds.includes('sensitive') || (kinds.includes('tag_or_sensitive') && !v.tag))) {
+      const part = mostSensitive(b.parts, b.mod)
+      if (part) v.sensitive = { id: part, name: partName(part) }
+    }
+    if (b && kinds.includes('parts')) v.parts = b.parts.map((x) => ({ id: x, name: partName(x) }))
     out.push(v)
   }
   return out
 }
-

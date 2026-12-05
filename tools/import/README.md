@@ -243,3 +243,20 @@ cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-ab-lo
 
 - `dict/enemy_net.json`：網內類的詞對欄位值，`_meta.sources` 註明設計書出處；`tests/test_net_batch.py` 32 個測試。
 - `commission_templates.py` 的 `_branches`：格子寫「無」不寫 key、不算待補。
+
+## 事件與戰敗事件（`events.py`、`defeat.py`，工單 [IMP-25](../../dev/work/IMP-25.md)）
+
+```
+cd /home/user/CyberpunkPink
+python3 -I tools/import/events.py      # LURE_EVENTS → ADULT_EVENTS → EVENTS_CITY；出 out/event*.json、out/slice-events.pack.json
+python3 -I tools/import/defeat.py      # DEFEAT_EVENTS；出 out/defeat_event*.json
+for k in event defeat_event; do python3 -I tools/import/lib/coverage.py $k; done
+cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-events.pack.json   # 切片 A＋世界書＋切片 B＋事件
+```
+
+- 一件事件（或戰敗事件）有任何一處讀不懂（地點、條件、檢定、效果、成人場景、登場角色）就**整件不進包**，連同已讀得懂的部分放 `<種類>.partial.json`，每一處的原因在 `<種類>.unresolved.json`（`hold: true` 整件放著、`hold: false` 只有那個欄位不寫）。純敘述的小句不寫效果，只在 `stat.narrative` 計數。
+- 讀法與詞表：`lib/ev_lang.py`（切分與小語言）、`lib/ev_parse.py`（結構）、`lib/ev_names.py`（名字 → id；查不到回 None，不編）、`lib/ev_clauses.py`（效果小句、成人場景）、`lib/ev_where.py`（在哪、條件、類型）；範圍、類型字、時段字在 `dict/events.json`，每一批寫出處。
+- 補的值只有三種，都逐列記在工單第 4 節：街頭事件的觸發點（`enter_block`、`walk`）、`$a` 出現時的 `cast`（`gen: {}`）、選項括號裡的「付現金 N」寫成每個結果組開頭的 `cash −N`。其他一律不補。
+- 帶區 id 的豔名效果整件放著（`ref-pending`）：`district` 種類還沒進包，引擎載入時查不到（切片 C 之後自動可放）。
+- 結果（2026-12-05）：事件 679 件進包 10、戰敗事件 64 件進包 0；check-pack 31 個錯誤不變（原因在 `stream_goal` 的列舉，不在事件，見工單 BL1）。
+

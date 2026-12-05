@@ -533,11 +533,12 @@
 | `hit` | 同上，再加 `foe_by_self` | `wound`、`crit` | `negate`、`no_wound`、`pierce`、`then_move` |
 | `after` | `self`、`adjacent`、`near`、`ally`、`self_or_ally`、`own_overlay`、`with_own_overlay`、`foe_by_self` | `miss`、`hit`、`crit`、`melee`、`bridged` | — |
 | `hp_half` | `self`、`near` | — | — |
+| `hp_below`（M7-DD2） | `self`、`near` | — | — |
 | `overload` | `self`、`ally`、`self_or_ally`、`foe_by_self` | — | `keep_turn`、`flash`、`keep_link` |
 | `checked` | `self`、`ally`、`self_or_ally`、`linked` | 檢定的標籤 | `dc` |
 | `out_before` | `self`、`ally`、`self_or_ally`、`linked` | — | `prevent` |
 
-`tag`：`attacked`、`hit`、`after` 看這一擊的標籤；`overload` 看讓他過載的那一下是哪一種行動的標籤（謝謝招待：`hack:neural`）。`by { needs?, range? }`：做這件事的人要符合的。
+`tag`：`attacked`、`hit`、`after` 看這一擊的標籤；`overload` 看讓他過載的那一下是哪一種行動的標籤（謝謝招待：`hack:neural`）。`by { needs?, range? }`：做這件事的人要符合的。`pct`（M7-DD2，只有 `hp_below`）：生命第一次低於上限的百分之幾（1～99 的整數，沒寫 50），每個人每個門檻一場一次；`hp_half` 就是 `{ on: 'hp_below', pct: 50 }`（記號同一個）。一下子跨過好幾個門檻的，大的門檻先觸發。
 
 **輿論欄（`opinion`）**：照 `kind` 分鍵。`active`：`effects`、`need`（條件，例 `{ kind: 'roster_has', paths: ['streamer', 'idol'] }`）、`reacts`、`when`；`passive`：`mods`、`reacts`；`reaction`：`on`、`effects`、`when`、`if_mark`；`stance`：`mods`、`stance`；`prep`：`open`。每一種都可以寫 `pending`、`text`。`use.opinion` 的 `cash`、`favor` 翻成 need 與戰後的花費。
 
@@ -567,7 +568,7 @@
 
 - **`battle_status` 的新欄位**（都選填；舊的狀態不寫就照舊）：
   - `stacks_max`：最多疊幾層，1～9（預設 1：再得一次只重新計時）。2 以上：再得一次多一層、夾在這裡、重新計時、給的人換成這一次的；時間到整疊結束，用一次就掉的（`next_attack`、`next_hit_taken`、`next_overload`、失去回合）一次掉一層。
-  - `per_stack`：`mods` 與 `turn_start` 照層數乘（預設：`stacks_max` 2 以上就乘）。`turn_start.hp_dice` 是骰子顆數乘層數。
+  - `per_stack`：`mods` 與 `turn_start` 照層數乘（預設：`stacks_max` 2 以上就乘；`until` 是 `next_attack`、`next_hit_taken`、`next_overload` 的預設不乘，M7-DD2）。`turn_start.hp_dice` 是骰子顆數乘層數。
   - `on_max`：疊到 `stacks_max` 時換成的狀態 id（`stacks_max` 要 2 以上、不能是自己；可以是核心的 `lose_turn`、`flash`）。拿掉自己、記一拍「疊滿了」、給它一層（首領的控制保護、免疫照算，不擲豁免）。
   - `on_end`：自然到期時做的效果（效果的寫法同技能的 `meat`，`who` 不能寫 `attacker`、`victim`）。做的人是給的人（不在場上了就是帶著的人），沒寫 `who` 落在帶著的人身上；來源是 `{ kind: 'status', id }`。被解除（`unstatus`、`cleanse`）、被相反的抵掉、疊滿換掉、帶著的人退出、給的人離場而提早結束的不做。
   - `opposite`：相反的狀態 id（不能是自己；兩邊寫一邊就夠）。給上時先一層抵一層，抵完還有剩的才上身。
@@ -581,6 +582,19 @@
 - 戰鬥狀態裡的一筆（`unit.statuses[]`）多兩個欄位：`stacks`（2 以上才寫）、`turnStart`（這一筆自己的每回合強度，鍵是 `ap`、`hp`、`hpDice`、`load`）。
 - 紀錄多的幾拍：「某某：流血（2 層）。」（`data.stacks`）、「某某的恍惚疊滿了（3 層）。」（`data { full: true, to, stacks }`）、「某某的流血少了 1 層（剩 2 層）。」（`tag: 'status.end'`，`data.left`）、「某某的易傷被格擋抵掉了。」（`tag: 'status.end'`，`data { cancel, left, stacks }`）；每回合發作的那一拍兩層以上多「（N 層）」與 `data.stacks`。
 - 資料：流血（`bleeding`）、燃燒（`burning`）`stacks_max: 3`（AUDIT-dd2 AR2）。
+
+**M7-DD2 加的**（dev/adr/0049；規則在 COMBAT_SYSTEM 第 4 節「狀態自己帶的效果」）：
+
+- **`battle_status` 的新欄位**（都選填）：
+  - `on_turn_start`：帶著的人每個自己的回合開始時做的效果（`turn_start` 的數字發作完之後、`once` 到期之前；失去回合也做）。做的人是給的人（不在場上了就是帶著的人），沒寫 `who` 落在帶著的人身上；`who` 不能寫 `attacker`、`victim`。
+  - `on_attacked`：被敵人攻擊、擲命中之前（技能的反應之後）做的效果。做的人是帶著的人；`who: attacker` 是攻擊的人、`victim` 是帶著的人。
+  - `on_hit_taken`：被敵人打到、生命或感載真的扣了之後（`damage.taken` 之後、`next_hit_taken` 用掉之前）做的效果。做的人、`who` 同上。這一筆傷害裡才上身的狀態不算。
+  - `charges`：每一層發動幾次（三個觸發任何一個都算一次）就用掉一層，1～9；要和三個觸發其中一個一起寫。最後一層用掉算自然到期（做 `on_end`）。
+  - 來源是 `{ kind: 'status', id }`；公式的 `tier` 等照給的那一刻的（`unit.statuses[].n`；效果 `status` 與技能的 `apply` 會記，只有帶著效果的狀態記）。
+- **不觸發**：沒有打他的人、自己人或自己打的、正在做反應（技能反應的 `do`、狀態的 `on_attacked`、`on_hit_taken` 裡面的攻擊與傷害）、這一擊帶 `reaction` 標籤。
+- 戰鬥狀態裡的一筆多兩個欄位：`used`（這一層發動過幾次，1 以上才寫）、`n`（給的那一刻的 `tier`、`grade`、`spent`）。
+- 紀錄多一拍：「某某的反擊架式發動（這一層還能再發動 N 次）。」（`tag: 'status'`，`data { target, status, trigger, charges? }`；`trigger` 是 `turn_start`、`attacked`、`hit_taken`）。
+- 技能的條件「帶著某一類狀態」寫 `tag:<字>` 時，灰掉的原因列出帶著那個記號的狀態名（「要帶著恍惚或恐懼才能用。」）。
 
 ```json
 {

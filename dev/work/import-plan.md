@@ -409,6 +409,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：第 8 步（IMP-25，cpp-data）轉換器完成、進包少：`events.py`（LURE→ADULT→CITY）、`defeat.py`、`lib/ev_*.py`、`dict/events.json`、27 個測試（共 264 個過）；事件 679 件進包 10、戰敗事件 64 件進包 0，其餘整件放 `*.partial.json` 並列原因；check-pack 31 個錯誤不變（原因是 `stream_goal.check.event` 列舉太窄，不是事件）；BL1～BL12 待裁決（沉溺範圍條件、觸發點對照、`district`／`job` 等切片 C 的 id、代名詞、必填欄位、戰敗事件的登場與繼承）。見 [IMP-25](IMP-25.md)。
 - 2026-12-05：DRAW-5 完成（文件代理；AU2 第五批）：地下層與垃圾滑道 29 張（街區 6、橋接區 6、要地 7 層、任務區域 10 層）、2,511 格，寫進 `docs/content/LAYOUTS.md` 第 41～48 節；`special_map` 132 份 0 錯、出口 148 個全相反、佔位 0；`area.partial` 10 筆（垃圾滑道的入口設施四號塔沒有，BH4）；單元測試 `test_area_data_ay7` 等資料代理改。見 [DRAW-5](DRAW-5.md)。
 - 2026-12-05：IMP-23 完成（cpp-data；DRAW-4 後續）：橋接區的 F 進設施表、`build_slice_a.py` 讀 `transit.convert()` 讓 5 條交通線整條進包並做引用檢查、單元測試改驗新狀態（236 個全過）；SITES 7、8 節 15 個要地入口寫回落層、BF5／BF7 的名字與站表寫回、11.1 補走私洞／骨場深處／荒地邊緣；覆蓋盤點（地下層與垃圾滑道、布丁的遊樂場未畫）；`special_map` 115 份 check-pack 0 錯，交通線引用 `block` 要等切片 C（BG1）；問題 BG1～BG7，見 [IMP-23](IMP-23.md)。
 - 2026-12-05：IMP-22 完成（cpp-data；DRAW-3 後續）：單元測試的寫死數字改成從 LAYOUTS 數（234 個全過）；SITES／DISTRICTS 照 DRAW-3 的站名、設施與要地落層改寫，11.1 補神社坡防空洞與維修井；QUESTS 5116 改指 `map_st_paradise` 的 `f1`；重轉切片 A 後 check-pack 31 錯 9 警（31 錯全是已知 `commission_type`），`special_map` 0 錯；問題 BE1～BE5，見 [IMP-22](IMP-22.md)。

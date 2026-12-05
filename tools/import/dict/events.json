@@ -1,0 +1,41 @@
+{
+  "_meta": {
+    "name": "事件轉換用的詞表",
+    "tool": "tools/import/events.py",
+    "ticket": "IMP-25",
+    "sources": {
+      "scope_by_h2": "EVENTS_CITY 各大節的標題與開頭句（「街頭、吉祥物的目擊、要地、子網與內海、家園、委託副本內、契約指令、打工八個範圍」）；ADULT_EVENTS 開頭「成人事件」；LURE_EVENTS 開頭「流竄 AI 的接觸」；範圍 id 照 engine/data/rules/event_scopes.json",
+      "category_words": "engine/data/schemas/event.json 的 category 欄；dict/commission_events.json 的 category_words（IMP-19）",
+      "time_words": "EVENTS 2.1 的 when 與 4.1：白天＝清晨到下午（dawn、morning、noon、afternoon），夜晚＝黃金時段與深夜（prime、late）；深夜＝late；DATA 2.1／CORE_RULES 7.4 的六個時段 id",
+      "weekday_words": "EVENTS 2.1：0 是週一；深夜跨午夜算前一天",
+      "street_trigger_by_place": "EVENTS_CITY 街頭節開頭：「觸發點 enter_block、walk、enter_bridge、enter_facility、transit_stop、sleep_out」；每件沒寫觸發點時，照地點的種類挑（街區與區 → enter_block、walk；橋接區 → enter_bridge）。這是轉換器補的，IMP-25.md 逐列記為改寫",
+      "scope_default_triggers": "engine/data/rules/event_scopes.json 各範圍的 triggers 表：委託副本內（commission）只有 stage；打工（work）只有 work；吉祥物（mascot）walk／transit_stop"
+    },
+    "scope_by_h2": {
+      "街頭": "street",
+      "吉祥物的目擊": "mascot",
+      "要地": "site",
+      "子網與內海": "net",
+      "家園": "home",
+      "委託副本內": "commission",
+      "契約指令": "contract",
+      "打工": "work",
+      "成人事件": "adult",
+      "流竄 AI 的接觸": "rogue_ai"
+    },
+    "category_words": {"人情": "favor", "麻煩": "trouble", "機會": "opportunity", "傳聞": "rumor", "買賣": "trade", "慾望": "desire"},
+    "time_words": {
+      "白天": ["dawn", "morning", "noon", "afternoon"],
+      "夜晚": ["prime", "late"],
+      "夜": ["prime", "late"],
+      "夜或深夜": ["prime", "late"],
+      "夜晚與深夜": ["prime", "late"],
+      "深夜": ["late"],
+      "白天與夜晚": ["dawn", "morning", "noon", "afternoon", "prime", "late"],
+      "任何時段": ["dawn", "morning", "noon", "afternoon", "prime", "late"]
+    },
+    "weekday_words": {"週一": 0, "週二": 1, "週三": 2, "週四": 3, "週五": 4, "週六": 5, "週日": 6},
+    "block_alias": {},
+    "skill_alias": {}
+  }
+}

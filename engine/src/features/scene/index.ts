@@ -53,10 +53,11 @@ export { AMNESIA_RESIDUE } from './end'
 import type { CircleRec, Dice, Goal, Nature, PositionEntry, Role, SceneKind, SceneMode, SceneRaw, Who } from './model'
 import {
   ACTIVITY, EXT, FIT_START_STAT, LEAD_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
-  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, knownAll, openingFit, openingInit, openingPace, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
+  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, knownAll, openingFit, openingInit, openingPace, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
 } from './model'
 import type { RevealView } from './night'
-import { RESONANCE_KIND, resonanceOf, resonanceProblems, revealFor } from './night'
+import { RESONANCE_KIND, condEnv, resonanceOf, resonanceProblems, revealFor } from './night'
+import { PLACE_KINDS, SCENE_CONDS, SCENE_COND_TEXT, sceneCondHolds, sceneCondProblems, useOfScene } from './skills'
 import type { SceneInput, TalkEnv } from './play'
 import { MAX_MOVES, Play, diceOf, inputProblem } from './play'
 import { sceneWindow } from './window'
@@ -138,6 +139,12 @@ export interface SceneSetup {
   solo?: boolean
   /** 單人時有沒有人在看（直播開著）：要有觀眾的技能與說話才用得出來。M5 之前沒有人會給 true */
   audience?: boolean
+  /** 情境（M7-night-skills；事件寫明的：treat 請客、favor 還人情……）：條件 scene_occasion 讀 */
+  occasion?: string[]
+  /** 場所的種類（private、public、outside）：條件 scene_place 與體位的 requires 讀（靠牆只在 public、outside） */
+  place_kind?: 'private' | 'public' | 'outside'
+  /** 主角開場指定的部位（被動「只看這裡」）：對象 → 部位；沒給是那個人最敏感的部位 */
+  focus?: Record<string, string>
   [more: string]: unknown
 }
 
@@ -165,6 +172,9 @@ interface Parsed {
   layer: 'meat' | 'net'
   dream?: boolean
   amnesia?: boolean
+  occasion?: string[]
+  place_kind?: string
+  focus?: Record<string, string>
 }
 
 /** 開場的摘要（確認框用：不必自己判斷第 0 步）：誰、性質、身分、目的、會碰到的標籤。 */
@@ -285,6 +295,10 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
   const wantsNtr = Array.isArray(s.tags) && (s.tags as unknown[]).includes(NTR_FILTER.tag)
   if (wantsNtr && state.rules.contentOff.includes(NTR_FILTER.tag)) p.push(`「${NTR_FILTER.name}」被你的內容篩選關掉了，這一場開不起來。`)
   if (s.max_rounds !== undefined && !(typeof s.max_rounds === 'number' && Number.isSafeInteger(s.max_rounds) && s.max_rounds >= 1)) p.push('max_rounds 要是 1 以上的整數。')
+  // M7-night-skills：情境、場所的種類、主角開場指定的部位
+  if (s.occasion !== undefined && !(Array.isArray(s.occasion) && s.occasion.every((x) => typeof x === 'string' && x.trim()))) p.push('occasion 要是字串的陣列（這一場的情境：treat、favor……）。')
+  if (s.place_kind !== undefined && !(PLACE_KINDS as readonly unknown[]).includes(s.place_kind)) p.push(`place_kind 要是 ${PLACE_KINDS.join('、')} 其中一個。`)
+  if (s.focus !== undefined && !(isRecord(s.focus) && Object.values(s.focus).every((x) => typeof x === 'string' && x.trim()))) p.push('focus 要是 { 對象: 部位 }。')
   // 精簡版固定一對一（P37）：只展開主角這一圈的第一個人，這一圈其餘的人收成一個不展開的圈
   const simple = mode === 'simple'
   const seated = simple ? main.slice(0, 1) : main
@@ -300,6 +314,8 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
     ...(solo ? { solo: true, audience: s.audience === true } : {}),
     ...(typeof s.place === 'string' && s.place ? { place: s.place } : {}), ...(typeof s.start_position === 'string' ? { start: s.start_position } : {}),
     ...(typeof s.max_rounds === 'number' ? { max_rounds: s.max_rounds } : {}),
+    ...(Array.isArray(s.occasion) && s.occasion.length > 0 ? { occasion: [...(s.occasion as string[])] } : {}), ...(typeof s.place_kind === 'string' ? { place_kind: s.place_kind } : {}),
+    ...(isRecord(s.focus) && Object.keys(s.focus).length > 0 ? { focus: { ...(s.focus as Record<string, string>) } } : {}),
   }
   // 開場的摘要：性質是工作而沒寫身分，主角就是工作的人（和開場的主動權同一個算法）
   const role: Role = parsed.role === 'none' && parsed.nature === 'work' ? 'worker' : parsed.role
@@ -313,7 +329,10 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
     ...(parsed.solo ? { audience: parsed.audience === true } : {}),
   }
   if (!solo) {
-    const reveal = revealFor(k, state, pc!, [...seated, ...circles.flat()])
+    const reveal = revealFor(k, state, pc!, [...seated, ...circles.flat()], (id) => {
+      const b = bodyOf(k, state, id, layer)
+      return { parts: [...new Set([...partsOf(state.actors[id]), ...b.parts])], mod: (part) => b.sensitivity[part] ?? 0 }
+    })
     if (reveal) summary.reveal = reveal
   }
   return { problems: [], parsed, summary }
@@ -344,7 +363,8 @@ function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   }))
   const pairs: SceneRaw['pairs'] = {}
   const solo = o.solo === true
-  for (const id of o.seated) pairs[id] = { fit: openingFit(k, state, { pc: o.pc, partner: id, nature: o.nature, role: o.role, layer: o.layer }), init: openingInit(k, state, { pc: o.pc, partner: id, nature: o.nature, role: o.role, layer: o.layer }), first: sexRecordOf(state.actors[o.pc]).people[id] === undefined }
+  const more = { ...(o.occasion ? { occasion: o.occasion } : {}), ...(o.place_kind ? { place_kind: o.place_kind } : {}), goal: o.goal, kind: kindOf(o), others: o.seated }
+  for (const id of o.seated) pairs[id] = { fit: openingFit(k, state, { pc: o.pc, partner: id, nature: o.nature, role: o.role, layer: o.layer, ...more }), init: openingInit(k, state, { pc: o.pc, partner: id, nature: o.nature, role: o.role, layer: o.layer, ...more }), first: sexRecordOf(state.actors[o.pc]).people[id] === undefined }
   const scene: SceneRaw = {
     v: 2, id: `sc${state.seq.uid + 1}`, mode: o.mode, kind: kindOf(o), layer: o.layer, pc: o.pc, nature: o.nature, role: o.role, goal: o.goal, ...(o.place ? { place: o.place } : {}), tags: o.tags,
     round: 1, turn: o.pc, step: 0, seats: [seat(o.pc), ...o.seated.map(seat)], pairs,
@@ -352,8 +372,11 @@ function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin)
     used_positions: [], touched: [...o.tags], lines: [], origin: clone(origin), circles, ...(o.max_rounds !== undefined ? { max_rounds: o.max_rounds } : {}),
     ...(solo ? { pace: openingPace(k, state, { pc: o.pc, layer: o.layer }), audience: o.audience === true } : {}),
     ...(o.dream ? { dream: true as const } : {}), ...(o.amnesia ? { amnesia: true as const } : {}),
+    ...(o.occasion ? { occasion: [...o.occasion] } : {}), ...(o.place_kind ? { place_kind: o.place_kind } : {}),
   }
   const p = new Play(k, state, scene, diceOf(state, scene))
+  // 被動「只看這裡」（focus）：開場時每個有它的人對每個別人指定一個部位（主角照 setup.focus，沒給或不是他的部位是他最敏感的部位）
+  if (!solo) p.pickFocus(o.focus ?? {})
   for (const id of p.ids) p.seat(id).ap = p.apMax[id]!
   // 起始的檔位是標準；上限不到標準的人是淺（Play 把欄位補齊時已算；這裡是起始的明確寫入）
   for (const id of p.ids) {
@@ -552,6 +575,7 @@ export function sceneSetupOf(raw: SceneRaw): Record<string, unknown> {
   const common: Record<string, unknown> = {
     role: raw.role, goal: raw.goal ?? 'none', tags: [...raw.tags], mode: raw.mode, layer: raw.layer,
     ...(raw.place ? { place: raw.place } : {}), ...(raw.dream ? { dream: true } : {}), ...(raw.amnesia ? { amnesia: true } : {}), ...(raw.max_rounds !== undefined ? { max_rounds: raw.max_rounds } : {}),
+    ...(raw.occasion ? { occasion: [...raw.occasion] } : {}), ...(raw.place_kind ? { place_kind: raw.place_kind } : {}),
   }
   if (raw.kind === 'solo') return { ...common, solo: true, audience: raw.audience === true }
   const circles = raw.circles.map((c) => [...c.people, ...(c.out ?? [])])
@@ -696,6 +720,22 @@ export const sceneFeature: Feature = {
 
     k.activity.define(sceneActivity)
 
+    // 場景的條件 scene_*（M7-night-skills，NK4）：技能的 needs、被動的 when、體位的 requires 共用。進行中的場景讀 state.ext.scene；
+    // 「對方」是 vs（技能的 needs 由場景自動填這一次的對象），沒寫時一對一是另一個人、主角在多人裡是任何一個人、NPC 是主角；場景以外一律不成立
+    for (const kind of SCENE_CONDS) {
+      k.conditions.register<Condition>({
+        kind, owner: OWNER,
+        validate: (raw) => sceneCondProblems(kind, raw),
+        test(c, ctx) {
+          const s = sceneRawOf(ctx.state)
+          const who = ctx.actor ?? ctx.state.pc ?? ''
+          if (!s || !inScene(s, who)) return false
+          return sceneCondHolds(condEnv(k, ctx.state, s), c, who)
+        },
+        describe: () => SCENE_COND_TEXT[kind],
+      })
+    }
+
     // 條件 partnered { not? }（M4-night-resonance）：這個人有固定的伴——性經歷裡有「最喜歡的人」而且不是 not、或是契約人（actor.ext.identity.class 是 bound）。
     // 技能的 needs 用 { kind: 'target', of: { kind: 'partnered' } } 問對方（not 自動是用的那個人）。交往的關係（親密度的階段）這裡看不到，不算
     k.conditions.register<Condition & { not?: string }>({
@@ -744,7 +784,12 @@ export const sceneFeature: Feature = {
     }
     // 物品的 scene 欄位（核心的 item 種類不認得它，這裡補查）
     for (const e of k.content.list('item')) if (e.scene !== undefined) check('item', e.id, e.scene, true)
-    for (const e of k.content.list(SKILL_KIND)) if (e.scene !== undefined) check(SKILL_KIND, e.id, e.scene, false)
+    for (const e of k.content.list(SKILL_KIND)) {
+      if (e.scene === undefined) continue
+      // 非連接的用法（M7-night-skills）：格式照用法查（載入時已查過，這裡只補體位的引用）；連接照舊
+      if (useOfScene(e.scene) !== 'link') continue
+      check(SKILL_KIND, e.id, isRecord(e.scene) && e.scene.use === 'link' ? Object.fromEntries(Object.entries(e.scene).filter(([key]) => key !== 'use')) : e.scene, false)
+    }
     if (problems.length > 0) throw new ContentError(problems)
   },
 }

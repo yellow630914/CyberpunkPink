@@ -9,7 +9,9 @@
 
 import type { Actor, ActorId, Condition, ContentEntry, GameState, Kernel, Origin, SyncGear, TimelineBeat } from '../../core'
 import { BASE_SCENE_PARTS, SYNC_GEARS, clone, isRecord, isSyncGear, syncCapOf, syncGearIndex } from '../../core'
-import { applyDeep, isDeepTag, knowFor, nightFieldProblems, openingOf } from './night'
+import { applyDeep, isDeepTag, knowFor, nightFieldProblems, openingOf, resonanceSceneProblems, sceneFor } from './night'
+import type { NightUse, NightUseDef, PartBonus, SceneLike, TimedKind } from './skills'
+import { NIGHT_USES, isUse, markOf, passiveExtraProblems, readPartBonus, readUseDef, useOfScene } from './skills'
 
 export const OWNER = 'scene'
 /** state.ext 的鍵、活動的種類。 */
@@ -418,6 +420,10 @@ export interface PositionEntry extends ContentEntry {
   tags?: string[]
   unlocked_by?: string | null
   text?: string
+  /** 每個位置每回合的契合與自己的感載（M7-night-skills，AUD-S9：膝上的上位 fit +1、抱起來 a 的 load +1） */
+  per_round?: Record<string, { fit?: number; load?: number }>
+  /** 換進這個體位要符合的條件（看決定體位的人；靠牆：scene_place 是 public 或 outside） */
+  requires?: Condition[]
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -463,6 +469,14 @@ export function positionProblems(e: Record<string, unknown>): string[] {
   if (e.tag !== undefined && !isText(e.tag)) p.push('tag 要是標籤的 id')
   if (e.tags !== undefined && !textList(e.tags)) p.push('tags 要是標籤的陣列')
   if (e.unlocked_by !== undefined && e.unlocked_by !== null && !isText(e.unlocked_by)) p.push('unlocked_by 要是 null（基本體位）或夜課技能的 id')
+  if (e.per_round !== undefined) {
+    if (!isRecord(e.per_round) || Object.keys(e.per_round).length === 0) p.push('per_round 要是物件：位置 → { fit?, load? }（每回合）')
+    else for (const [role, v] of Object.entries(e.per_round)) {
+      if (roleIds.length === people && !roleIds.includes(role)) p.push(`per_round.${role} 要是 roles 裡的 id`)
+      if (!isRecord(v) || Object.keys(v).length === 0 || Object.entries(v).some(([key, n]) => (key !== 'fit' && key !== 'load') || !isInt(n))) p.push(`per_round.${role} 要是 { fit?, load? }（整數）`)
+    }
+  }
+  if (e.requires !== undefined && !(Array.isArray(e.requires) && e.requires.length > 0 && e.requires.every((c) => isRecord(c) && isText(c.kind)))) p.push('requires 要是條件的陣列：{ kind, ... }')
   return p
 }
 
@@ -473,7 +487,14 @@ export interface SceneDef {
   their_part: string[]
   /** 道具自己算一個部位（脈衝環的 toy）：寫了它，my_part 就是它 */
   as_part?: string
-  on_use: { my_load: Die; their_load: Die; fit: number; init: number }
+  on_use: {
+    my_load: Die; their_load: Die; fit: number; init: number
+    /** M7-night-skills（AUD-S7）：對方的餘韻加減幾層（抱進懷裡 −1）、這一下算幾次服務（再一口）、條件成立時契合改成 fit（留個手印）、揭開對方最敏感的部位（聽診） */
+    afterglow?: number
+    service?: number
+    fit_if?: Array<{ when: Condition[]; fit: number }>
+    reveal?: 'sensitive'
+  }
   /** 連接持續的時候每回合生效的數值；沒寫就是沒有連接（只有 on_use） */
   link: { my_load: Die; their_load: Die; fit: number } | null
   positions: string[] | null
@@ -484,6 +505,26 @@ export interface SceneDef {
   double: boolean
   /** 單人模式能不能用（M4-scene-solo 讀）：ok、audience、no；沒寫是 null（照用法推） */
   solo: 'ok' | 'audience' | 'no' | null
+  // ---- M7-night-skills（dev/adr/0050）：以下只在有寫時才有 ----
+  /** 用法（scene.use）：沒有這個鍵是連接；非連接的用法 ud 是讀好的那一份（被動沒有 ud，效果併在 resonanceOf） */
+  use?: NightUse
+  ud?: NightUseDef
+  /** 每場、每回合最多用幾次 */
+  limit?: { scene?: number; round?: number }
+  /** 這一場對每個對象只能用一次（抱進懷裡） */
+  once_per_target?: true
+  /** 一次接兩個不同的對象（一手一個）：第一個部位接 target、第二個接另一個人 */
+  targets?: 2
+  /** 接對方哪個部位由對方選（你說哪裡就哪裡）：their_part 是對方的任何部位 */
+  by_target?: true
+  /** 對方下一次克制的效果乘這個數（牽著走 0.5） */
+  their_next_restrain?: number
+  /** 這一場用過之後，部位的加成（聽診：揭開的部位每回合多 1d3） */
+  part_bonus?: PartBonus[]
+  /** 落款：場景結束時對方帶著你的落款，之後你們每一場開場契合 +mark */
+  mark?: number
+  /** 這一場評價是最高那一級時，收尾可以把你記成對方最喜歡的人（借過一下） */
+  favorite?: true
 }
 
 export const SOLO_VALUES = ['ok', 'audience', 'no'] as const
@@ -504,15 +545,18 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
     return v
   }
   const myPart = list('my_part')
-  const theirPart = list('their_part')
+  // their_part: 'by_target'（M7-night-skills）：接對方哪個部位由對方選
+  const byTarget = raw.their_part === 'by_target'
+  const theirPart = byTarget ? [] : list('their_part')
   let asPart: string | undefined
   if (raw.as_part !== undefined) {
     if (!isText(raw.as_part)) p.push('scene.as_part 要是部位的 id')
     else asPart = raw.as_part
   }
   const hasLink = myPart.length > 0 || asPart !== undefined
-  if (hasLink && theirPart.length === 0) p.push('scene 有自己的部位（my_part 或 as_part），就要寫 their_part')
-  if (!hasLink && theirPart.length > 0) p.push('scene 寫了 their_part，就要有 my_part 或 as_part')
+  if (hasLink && theirPart.length === 0 && !byTarget) p.push('scene 有自己的部位（my_part 或 as_part），就要寫 their_part')
+  if (!hasLink && (theirPart.length > 0 || byTarget)) p.push('scene 寫了 their_part，就要有 my_part 或 as_part')
+  if (raw.use !== undefined && raw.use !== 'link') p.push('scene.use：這裡只讀連接的寫法（其他用法由 skillProblems 照用法查）')
   if (!item && !hasLink) p.push('夜課技能的 scene 要寫 my_part 與 their_part')
   const dice = (src: unknown, where: string, keys: string[]): Record<string, Die> => {
     const out: Record<string, Die> = {}
@@ -555,16 +599,86 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
   if (raw.double !== undefined && typeof raw.double !== 'boolean') p.push('scene.double 要是布林')
   if (raw.double === true && !hasLink) p.push('scene.double 要有部位才有連接')
   if (raw.solo !== undefined && !(SOLO_VALUES as readonly unknown[]).includes(raw.solo)) p.push(`scene.solo 要是 ${SOLO_VALUES.join('、')} 其中一個`)
+  const extra = linkExtras(raw, item, hasLink, p)
   if (p.length > 0) return { problems: p }
   return {
     def: {
       ap: ap as number, my_part: myPart, their_part: theirPart, ...(asPart !== undefined ? { as_part: asPart } : {}),
-      on_use: { my_load: use.my_load ?? NO_DIE, their_load: use.their_load ?? NO_DIE, fit: num(raw.on_use, 'scene.on_use', 'fit'), init: num(raw.on_use, 'scene.on_use', 'initiative') },
+      on_use: { my_load: use.my_load ?? NO_DIE, their_load: use.their_load ?? NO_DIE, fit: num(raw.on_use, 'scene.on_use', 'fit'), init: num(raw.on_use, 'scene.on_use', 'initiative'), ...extra.use },
       link: link ? { my_load: link.my_load ?? NO_DIE, their_load: link.their_load ?? NO_DIE, fit: num(raw.link, 'scene.link', 'fit') } : null,
       positions, match_bonus: isInt(raw.match_bonus) ? raw.match_bonus : null,
       needs: needs.map((c) => clone(c)), double: raw.double === true, solo: (raw.solo as SceneDef['solo'] | undefined) ?? null,
+      ...extra.def,
     },
   }
+}
+
+/** 連接技能多的鍵（M7-night-skills，AUD-S7）：格式問題推進 p；回傳要併進 SceneDef 的（只有寫了才有）與 on_use 多的。道具不收這些鍵。 */
+function linkExtras(raw: Record<string, unknown>, item: boolean, hasLink: boolean, p: string[]): { def: Partial<SceneDef>; use: Partial<SceneDef['on_use']> } {
+  const def: Partial<SceneDef> = {}
+  const use: Partial<SceneDef['on_use']> = {}
+  if (item) {
+    for (const key of ['limit', 'once_per_target', 'targets', 'their_next_restrain', 'part_bonus', 'mark', 'favorite']) if (raw[key] !== undefined) p.push(`scene.${key}：道具不收這個鍵（夜課技能才有）`)
+    if (raw.their_part === 'by_target') p.push('scene.their_part：道具不收 by_target')
+  }
+  if (raw.their_part === 'by_target') def.by_target = true
+  if (raw.limit !== undefined) {
+    const l = raw.limit
+    if (!isRecord(l) || Object.keys(l).length === 0 || Object.entries(l).some(([key, n]) => (key !== 'scene' && key !== 'round') || !(isInt(n) && n >= 1))) p.push('scene.limit 要是 { scene?, round? }（每場、每回合最多幾次，1 以上的整數）')
+    else def.limit = { ...(isInt(l.scene) ? { scene: l.scene } : {}), ...(isInt(l.round) ? { round: l.round } : {}) }
+  }
+  if (raw.once_per_target !== undefined) {
+    if (raw.once_per_target !== true) p.push('scene.once_per_target 要是 true')
+    else def.once_per_target = true
+  }
+  if (raw.targets !== undefined) {
+    if (raw.targets !== 2) p.push('scene.targets 只能是 2（一次接兩個不同的對象）')
+    else if (!textList(raw.my_part) || raw.my_part.length < 2) p.push('scene.targets: 2 要寫兩個以上的 my_part（第一個接 target、第二個接另一個人）')
+    else def.targets = 2
+  }
+  if (raw.their_next_restrain !== undefined) {
+    if (!(typeof raw.their_next_restrain === 'number' && raw.their_next_restrain >= 0 && raw.their_next_restrain < 1)) p.push('scene.their_next_restrain 要是 0 以上、小於 1 的倍率（對方下一次克制的效果乘它）')
+    else def.their_next_restrain = raw.their_next_restrain
+  }
+  if (raw.part_bonus !== undefined) {
+    const bad = passiveExtraProblems({ part_bonus: raw.part_bonus })
+    if (bad.length > 0) p.push(...bad)
+    else def.part_bonus = readPartBonus(raw.part_bonus)
+  }
+  if (raw.mark !== undefined) {
+    if (!(isInt(raw.mark) && raw.mark > 0)) p.push('scene.mark 要是 1 以上的整數（落款之後每一場的開場契合）')
+    else def.mark = raw.mark
+  }
+  if (raw.favorite !== undefined) {
+    if (raw.favorite !== true) p.push('scene.favorite 要是 true')
+    else def.favorite = true
+  }
+  if ((raw.mark !== undefined || raw.part_bonus !== undefined || raw.targets !== undefined) && !hasLink) p.push('scene 的 mark、part_bonus、targets 要有部位才有連接')
+  const u = raw.on_use
+  if (isRecord(u)) {
+    const allowed = ['my_load', 'their_load', 'fit', 'initiative', 'afterglow', 'service', 'fit_if', 'reveal']
+    for (const key of Object.keys(u)) if (!allowed.includes(key)) p.push(`scene.on_use.${key}：只能寫 ${allowed.join('、')}`)
+    if (item) for (const key of ['afterglow', 'service', 'fit_if', 'reveal']) if (u[key] !== undefined) p.push(`scene.on_use.${key}：道具不收這個鍵（夜課技能才有）`)
+    if (u.afterglow !== undefined) {
+      if (!(isInt(u.afterglow) && u.afterglow !== 0)) p.push('scene.on_use.afterglow 要是不是 0 的整數（對方的餘韻加減幾層）')
+      else use.afterglow = u.afterglow
+    }
+    if (u.service !== undefined) {
+      if (!(isInt(u.service) && u.service >= 1)) p.push('scene.on_use.service 要是 1 以上的整數（算幾次服務）')
+      else use.service = u.service
+    }
+    if (u.reveal !== undefined) {
+      if (u.reveal !== 'sensitive') p.push('scene.on_use.reveal 只能是 sensitive（揭開對方最敏感的部位）')
+      else use.reveal = 'sensitive'
+    }
+    if (u.fit_if !== undefined) {
+      const list: unknown[] = Array.isArray(u.fit_if) ? u.fit_if : [u.fit_if]
+      const good = list.length > 0 && list.every((x) => isRecord(x) && Array.isArray(x.when) && x.when.length > 0 && x.when.every((c) => isRecord(c) && isText(c.kind)) && isInt(x.fit) && Object.keys(x).every((key) => key === 'when' || key === 'fit'))
+      if (!good) p.push('scene.on_use.fit_if 要是 { when: 條件的陣列, fit }（或這樣的陣列；條件成立時用出去的契合改成 fit，對方是 vs）')
+      else use.fit_if = (list as Array<{ when: Condition[]; fit: number }>).map((x) => ({ when: clone(x.when), fit: x.fit }))
+    }
+  }
+  return { def, use }
 }
 
 export interface SkillEntry extends ContentEntry {
@@ -581,11 +695,28 @@ export function skillProblems(e: Record<string, unknown>): string[] {
   if (e.tag !== undefined && !isText(e.tag)) p.push('tag 要是標籤的 id')
   if (e.tags !== undefined && !textList(e.tags)) p.push('tags 要是標籤的陣列')
   p.push(...nightFieldProblems(e))
-  if (e.scene !== undefined) {
-    const r = readSceneDef(e.scene, false)
-    if ('problems' in r) p.push(...r.problems)
+  if (e.scene !== undefined) p.push(...nightSceneProblems(e.scene))
+  // deep.scene（M7-night-skills）：非連接的用法，「深」的時候整份換掉；用法要和 scene 一樣
+  if (isRecord(e.deep) && isRecord(e.deep.scene)) {
+    if (useOfScene(e.scene) === 'link') p.push('deep.scene 只給非連接的用法（連接的寫 deep.on_use、deep.link）')
+    else if (useOfScene(e.deep.scene) !== useOfScene(e.scene)) p.push('deep.scene.use 要和 scene.use 一樣')
+    else p.push(...nightSceneProblems(e.deep.scene).map((x) => `deep.${x}`))
   }
   return p
+}
+
+/** 一份夜課技能的 scene 照用法（scene.use）查格式：連接走 readSceneDef、被動走共鳴的讀法（多 on、part_bonus、talk_link、focus）、其餘走 readUseDef。 */
+export function nightSceneProblems(scene: unknown): string[] {
+  if (isRecord(scene) && scene.use !== undefined && !isUse(scene.use)) return [`scene.use 要是 ${NIGHT_USES.join('、')} 其中一個`]
+  const use = useOfScene(scene)
+  if (use === 'link') {
+    const raw = isRecord(scene) && scene.use === 'link' ? Object.fromEntries(Object.entries(scene).filter(([key]) => key !== 'use')) : scene
+    const r = readSceneDef(raw, false)
+    return 'problems' in r ? r.problems : []
+  }
+  if (use === 'passive') return resonanceSceneProblems(scene as Record<string, unknown>, true)
+  const r = readUseDef(scene)
+  return 'problems' in r ? r.problems : []
 }
 
 /**
@@ -595,13 +726,25 @@ export function skillProblems(e: Record<string, unknown>): string[] {
 export function sceneDefOf(k: Pick<Kernel, 'content'>, kind: 'skill' | 'item', id: string, actor?: Actor): { name: string; def: SceneDef; tag: string | null; tags: string[]; consumable: boolean } | null {
   const e = k.content.get<ContentEntry & { name?: unknown; tag?: unknown; tags?: unknown; scene?: unknown; consumable?: unknown; deep?: unknown }>(kind === 'skill' ? SKILL_KIND : 'item', id)
   if (!e || e.scene === undefined) return null
-  const r = readSceneDef(e.scene, kind === 'item')
-  if ('problems' in r) return null
   const tag = isText(e.tag) ? e.tag : null
-  const def = kind === 'skill' && actor && e.deep !== undefined && isDeepTag(actor, tag) ? applyDeep(r.def, e.deep) : r.def
-  return {
-    name: typeof e.name === 'string' ? e.name : id, def, tag, tags: textList(e.tags) ? e.tags : [], consumable: e.consumable === true,
+  const base = { name: typeof e.name === 'string' ? e.name : id, tag, tags: textList(e.tags) ? e.tags : [], consumable: e.consumable === true }
+  // 非連接的用法（M7-night-skills）：def 是沒有部位的一份（ap、needs、solo 照 scene），讀好的在 def.ud；被動沒有 ud（效果在 resonanceOf）
+  const use = kind === 'skill' ? useOfScene(e.scene) : 'link'
+  if (use !== 'link') {
+    const scene = sceneFor(e, actor)
+    if (nightSceneProblems(scene).length > 0) return null
+    const ud = use === 'passive' ? undefined : (readUseDef(scene) as { def: NightUseDef }).def
+    const def: SceneDef = {
+      ap: ud?.ap ?? 0, my_part: [], their_part: [], on_use: { my_load: NO_DIE, their_load: NO_DIE, fit: 0, init: 0 }, link: null, positions: null, match_bonus: null,
+      needs: ud ? ud.needs.map((c) => clone(c)) : [], double: false, solo: ud?.solo ?? (use === 'passive' ? 'ok' : null), use, ...(ud ? { ud } : {}), ...(ud && Object.keys(ud.limit).length > 0 ? { limit: { ...ud.limit } } : {}),
+    }
+    return { ...base, def }
   }
+  const raw = isRecord(e.scene) && e.scene.use === 'link' ? Object.fromEntries(Object.entries(e.scene).filter(([key]) => key !== 'use')) : e.scene
+  const r = readSceneDef(raw, kind === 'item')
+  if ('problems' in r) return null
+  const def = kind === 'skill' && actor && e.deep !== undefined && isDeepTag(actor, tag) ? applyDeep(r.def, e.deep) : r.def
+  return { ...base, def }
 }
 
 // ---- 場景狀態（state.ext.scene，第二版） ----
@@ -627,6 +770,8 @@ export interface LinkRec {
   round: number
   /** 觸手那一種：同一個部位可以再接一條（LEWD_SYSTEM 3.5 節第四點） */
   double?: true
+  /** 部位的加成與說話的連接多的每回合對方感載（骰的陣列；M7-night-skills） */
+  bonus?: string[]
 }
 
 export interface SceneLine { round: number; who: ActorId; text: string }
@@ -656,7 +801,31 @@ export interface Seat {
   /** 這個人用過幾次主導與迎合（結算橋參數落在哪一項要看；只在用過時才寫，舊存檔沒有） */
   dom_used?: number
   yield_used?: number
+  // ---- M7-night-skills（dev/adr/0050）：只在用到時才寫 ----
+  /** 夜課技能用了幾次：n 是這一場、rn 是第 round 回合；to 是用在誰身上（每個對象一次、借過一下的最喜歡的人） */
+  used?: Record<string, { n: number; round: number; rn: number; to?: ActorId[] }>
+  /** 有回合數的效果（受到的感載倍率、借標籤、「有人在看」加倍、只能迎合、克制減半、用技能時契合、算是穿著那個風格） */
+  fx?: SeatFx[]
+  /** 開著的姿態（by 是放的人；放在對象身上時 by 不是自己） */
+  stances?: Array<{ id: string; by: ActorId }>
+  /** 揭開的部位：對象 → 部位（聽診、目光不放） */
+  revealed?: Record<ActorId, string[]>
+  /** 這一場多的部位（多長一個）、任何部位都可以當成需要的部位（都可以） */
+  parts_extra?: string[]
+  any_part?: true
+  /** 下一次主導多幾顆骰（咬牙忍住）、克制那一回合連接完全不生效（記回合）、每回合第一次主導或挑逗用過了（記回合）、對方切換時拿到的免費切換（換我在上面） */
+  dom_dice?: number
+  restrain_full?: number
+  first_basic?: number
+  free_grant?: number
+  /** 用過之後這一場生效的部位加成（連接技能的 part_bonus） */
+  bonus?: Array<PartBonus & { src: string }>
+  /** 這一場算了幾次服務（on_use.service） */
+  service?: number
 }
+
+/** 座位上一筆有回合數的效果：until 是到第幾回合為止（含）、uses 是還能用幾次；by 是給的人。 */
+export interface SeatFx { kind: TimedKind; by: ActorId; value?: number; tag?: string; until?: number; uses?: number }
 
 /** 主角對這一圈某個人的：契合 0～100、主動權 0～100（50 以上在主角手上）、第一次的記號（開始時主角的性經歷裡沒有這個人）。 */
 export interface PairRec { fit: number; init: number; first: boolean }
@@ -712,6 +881,11 @@ export interface SceneRaw {
   dream?: true
   /** 記憶被抹掉的場景（SceneSetup.amnesia）：結束時不寫性經歷、不長傾向、不加沉溺累計，報告的 outcome 多 amnesia: true */
   amnesia?: true
+  /** 情境（M7-night-skills；SceneSetup.occasion：請客、還人情……；條件 scene_occasion 讀）、場所的種類（private、public、outside；條件 scene_place 與體位的 requires 讀） */
+  occasion?: string[]
+  place_kind?: string
+  /** 開場指定的部位（只看這裡）：用的人 → 對象 → 部位 */
+  focus?: Record<ActorId, Record<ActorId, string>>
 }
 
 export const MAX_LINES = 300
@@ -973,14 +1147,27 @@ export function poseReaches(pose: SoloPose, mine: string, theirs: string, asPart
 export const poseHasPart = (pose: SoloPose, part: string): boolean => HANDS.includes(part) || pose.reach.includes(part) || pose.hand_only.includes(part)
 
 /** 開場的主動權：50 ＋（對方的馴化 − 自己的馴化）÷ 4，再照性質與身分調整（LEWD_SYSTEM 3.5 節第二點）。多人時主角對每個人各算一次。 */
-export function openingInit(k: Kernel, state: GameState, o: { pc: string; partner: string; nature: Nature; role: Role; layer?: SceneLayer }): number {
+/** 開場的設定多給的（M7-night-skills）：情境、場所的種類、目的，給共鳴與被動的 opening.when 判斷場景的條件。 */
+export interface OpeningMore { occasion?: string[]; place_kind?: string; goal?: Goal | null; kind?: SceneKind; others?: string[] }
+
+/** 開場前用設定拼出來的一份場景（條件 scene_* 讀；主動權還沒有，pairs 是空的）。 */
+function openingScene(o: { pc: string; partner: string; nature: Nature; role: Role; layer?: SceneLayer } & OpeningMore): SceneLike {
+  const others = o.others ?? [o.partner]
+  return {
+    pc: o.pc, kind: o.kind ?? (others.length > 1 ? 'group' : 'pair'), layer: o.layer ?? 'meat', nature: o.nature, role: o.role, goal: o.goal ?? null,
+    ...(o.occasion ? { occasion: o.occasion } : {}), ...(o.place_kind ? { place_kind: o.place_kind } : {}), seats: [{ id: o.pc }, ...others.map((id) => ({ id }))], pairs: {},
+  }
+}
+
+export function openingInit(k: Kernel, state: GameState, o: { pc: string; partner: string; nature: Nature; role: Role; layer?: SceneLayer } & OpeningMore): number {
   const r = sceneRules(k)
   // 性質是工作而沒寫身分，主角就是工作的人；work 的 −20 由身分給，不算兩次
   const role: Role = o.role === 'none' && o.nature === 'work' ? 'worker' : o.role
   const natureAdj = (r.nature_init[o.nature as PairNature] ?? 0) + r.role_init[role]
   // 共鳴 opening（夜課）：主角那一邊多、對方有共鳴的少（照這一場的性質與身分有沒有調整、穿著的風格）
   const layer = o.layer ?? 'meat'
-  const bonus = openingOf(k, state, o.pc, { adjusted: natureAdj !== 0, layer, solo: false }).init - openingOf(k, state, o.partner, { adjusted: natureAdj !== 0, layer, solo: false }).init
+  const scene = openingScene(o)
+  const bonus = openingOf(k, state, o.pc, { adjusted: natureAdj !== 0, layer, solo: false, scene, vs: o.partner }).init - openingOf(k, state, o.partner, { adjusted: natureAdj !== 0, layer, solo: false, scene, vs: o.pc }).init
   // 衍生數值 scene_lead（特質「掌控全場」；M7-perk-stats）：主角的加、對方的減（不在 actors 裡的對方算 0）
   const lead = (id: string): number => (state.actors[id] ? statOr(k, state, id, LEAD_STAT, 0) : 0)
   const v = r.init_base + (docilityOf(k, state, o.partner) - docilityOf(k, state, o.pc)) / r.init_docility_div + natureAdj + bonus + lead(o.pc) - lead(o.partner)
@@ -988,13 +1175,18 @@ export function openingInit(k: Kernel, state: GameState, o: { pc: string; partne
 }
 
 /** 開場的契合：fit_start 加上這一對任何一邊的共鳴 opening.fit（主角與對象；單人用 openingPace），再加主角的衍生數值 scene_fit_start（暫時狀態；M7-engine-B）。 */
-export function openingFit(k: Kernel, state: GameState, o: { pc: string; partner: string; nature: Nature; role: Role; layer?: SceneLayer }): number {
+export function openingFit(k: Kernel, state: GameState, o: { pc: string; partner: string; nature: Nature; role: Role; layer?: SceneLayer } & OpeningMore): number {
   const r = sceneRules(k)
   const role: Role = o.role === 'none' && o.nature === 'work' ? 'worker' : o.role
   const adjusted = (r.nature_init[o.nature as PairNature] ?? 0) + r.role_init[role] !== 0
   const layer = o.layer ?? 'meat'
   const extra = state.actors[o.pc] ? statOr(k, state, o.pc, FIT_START_STAT, 0) : 0
-  return Math.max(0, Math.min(100, r.fit_start + openingOf(k, state, o.pc, { adjusted, layer, solo: false }).fit + openingOf(k, state, o.partner, { adjusted, layer, solo: false }).fit + extra))
+  const scene = openingScene(o)
+  // 落款（M7-night-skills，S7「落款」）：對方帶著主角的落款、或主角帶著對方的落款，這一對開場契合加落款寫的數
+  const markA = markOf(state.actors[o.partner])
+  const markB = markOf(state.actors[o.pc])
+  const marks = (markA && markA.by === o.pc ? markA.fit : 0) + (markB && markB.by === o.partner ? markB.fit : 0)
+  return Math.max(0, Math.min(100, r.fit_start + openingOf(k, state, o.pc, { adjusted, layer, solo: false, scene, vs: o.partner }).fit + openingOf(k, state, o.partner, { adjusted, layer, solo: false, scene, vs: o.pc }).fit + extra + marks))
 }
 
 /** 單人開場的節奏：pace_start 加共鳴 opening.fit（單人的契合讀成節奏）。 */

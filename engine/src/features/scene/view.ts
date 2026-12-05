@@ -9,6 +9,8 @@ import { SYNC_GEARS, ACTION_NAME, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS,
 import type { Preview, SceneInput } from './play'
 import { Play, candOf, costOf, diceOf } from './play'
 import { watchedNow } from './watch'
+import type { LoadBand } from './skills'
+import { LOAD_BAND_NAME, loadBand } from './skills'
 import { sceneWindow } from './window'
 
 export interface PartView {
@@ -47,6 +49,13 @@ export interface PersonView {
    * 體位是基本的加上這些技能開放的（單人沒有體位）。內容篩選關掉的不列。
    */
   known?: { skills: string[]; positions: string[] }
+  /**
+   * M7-night-skills（只在有的時候才有）：主角看得到他的感載在三段的哪一段（共鳴或被動的 reveal: load_band；far 遠、near 近、close 快到）、
+   * 主角揭開了他的哪些部位（聽診、目光不放）、他開著的姿態（技能 id 與名字）、這一場多的部位
+   */
+  load_band?: { id: LoadBand; name: string }
+  revealed?: string[]
+  stances?: Array<{ id: string; name: string }>
 }
 
 export interface GearView {
@@ -189,7 +198,23 @@ function personView(p: Play, w: string): PersonView {
     id: a.id, name: a.name, load: { now: p.load[w]!, max: p.loadMax[w]! }, glow: { now: p.glow[w]!, max: p.glowMax[w]! }, ap: { now: p.seat(w).ap, max: p.apMax[w]! }, sensitivity: p.sens[w]!,
     role: p.s.roles[w] ?? '', upper: p.isUpper(w), parts, tags: p.isPc(w) ? tendencyTagIds(a) : [], climax: p.seat(w).climax, out: p.seat(w).out === true, gear: gearView(p, w),
     known: { skills: knownSkills(p.k, p.state, w), positions: p.solo ? [] : knownPositions(p.k, p.state, w, p.activeIds().length).map((x) => x.id) },
+    ...nightView(p, w),
   }
+}
+
+/** PersonView 的夜課那幾項（M7-night-skills）：沒有就不寫，舊的畫面資料不變。 */
+function nightView(p: Play, w: string): Pick<PersonView, 'load_band' | 'revealed' | 'stances'> {
+  const out: Pick<PersonView, 'load_band' | 'revealed' | 'stances'> = {}
+  const pc = p.s.pc
+  if (!p.isPc(w) && p.res[pc]?.reveal.includes('load_band')) {
+    const band = loadBand(p.load[w]!, p.loadMax[w]!)
+    out.load_band = { id: band, name: LOAD_BAND_NAME[band] }
+  }
+  const seen = p.s.seats.find((x) => x.id === pc)?.revealed?.[w]
+  if (seen && seen.length > 0) out.revealed = [...seen]
+  const st = p.stancesOf(w)
+  if (st.length > 0) out.stances = st.map((x) => ({ id: x.id, name: x.name }))
+  return out
 }
 
 /** 畫面要的全部（沒有場景是 null）。selected 給一個行動就多一份它的原因與預覽。 */
@@ -373,11 +398,35 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
   // 單人說話不選部位（對看著的人說，不建立連接）
   const talkTheirs = solo ? [] : p.partsOf(p.autoTarget(w, talkInput))
   const talkPairs = solo ? [] : pairsOf(p, w, talkInput, [...TALK_PARTS], talkTheirs)
-  const skills = knownSkills(k, state, s.pc).map((id) => {
-    const info = sceneDefOf(k, 'skill', id)!
-    const cand = candOf(info.def, info.tag)!
-    return choice({ kind: 'skill', id }, id, info.name, info.def.ap, cand.mine, cand.theirs)
-  })
+  // 夜課技能（M7-night-skills）：被動與反應不列（學會就生效、時機到了自己用上）；說話的技能選說話的部位；要選對方一個標籤的每個標籤一個選項；
+  // 姿態開著時是「收起」（不花行動點），可以放在對象身上的另外一個選項
+  const skills: ChoiceOption[] = []
+  const plainChoice = (input: SceneInput, id: string, name: string, ap: number): ChoiceOption => ({ id, name, ap, blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: p.preview(w, input), input })
+  for (const id of knownSkills(k, state, s.pc)) {
+    const info = sceneDefOf(k, 'skill', id, p.actor(w))
+    if (!info || info.def.use === 'passive' || info.def.use === 'reaction') continue
+    const ud = info.def.ud
+    if (!ud) {
+      const cand = candOf(info.def, info.tag)
+      skills.push(choice({ kind: 'skill', id }, id, info.name, info.def.ap, cand?.mine ?? [], cand?.theirs ?? []))
+      continue
+    }
+    if (ud.use === 'stance') {
+      const on = p.stanceOn(w, id, w)
+      skills.push(plainChoice({ kind: 'skill', id, ...(solo ? {} : { target: w }) }, id, on ? `收起「${info.name}」` : info.name, on ? 0 : info.def.ap))
+      const t = at ?? p.activeOthers(w)[0]
+      if (ud.on_target && !solo && t !== undefined) {
+        const onT = p.stanceOn(w, id, t)
+        skills.push(plainChoice({ kind: 'skill', id, target: t }, `${id}:${t}`, `${onT ? '收起' : ''}「${info.name}」（${state.actors[t]?.name ?? t}）`, onT ? 0 : info.def.ap))
+      }
+      continue
+    }
+    const mine = ud.use === 'talk' && !solo ? [...TALK_PARTS] : []
+    const theirs = ud.use === 'talk' && !solo ? talkTheirs : []
+    const tags = ud.pick === 'their_tag' && !solo ? p.pickTags(at ?? p.autoTarget(w, { kind: 'skill', id })) : []
+    if (tags.length === 0) skills.push(choice({ kind: 'skill', id }, id, info.name, info.def.ap, mine, theirs))
+    for (const tag of tags) skills.push(choice({ kind: 'skill', id, tag }, `${id}:${tag}`, `${info.name}（${p.tagName(tag)}）`, info.def.ap, mine, theirs))
+  }
   const items: ChoiceOption[] = []
   for (const stack of state.inventory) {
     if (items.some((x) => x.id === stack.id)) continue
