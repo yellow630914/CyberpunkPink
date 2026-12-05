@@ -15,7 +15,7 @@ const props = defineProps<{ base: string }>()
 const e = useEngine()
 const ui = useUi()
 const v = computed(() => e.shop.view(props.base))
-/** 一起顧店的夥伴（名冊上的人；引擎的 shopView.partners 給名單、帶不帶得了與原因；夥伴不領薪，親密度每天第一班 +1） */
+/** 一起顧店的夥伴（名冊上的人；引擎的 shopView.partners 給名單、帶不帶得了與原因；夥伴不領薪；這一班親密度會加多少是引擎給的 gain，0 就不顯示） */
 const partner = ref('')
 const partners = computed(() => v.value?.partners ?? [])
 const partnerWhy = computed(() => partners.value.find((p) => p.id === partner.value)?.reason ?? null)
@@ -40,9 +40,9 @@ async function shift(hours: number) {
       <label for="shift-with" class="k">一起顧店</label>
       <select id="shift-with" v-model="partner" class="sel" data-shift-with>
         <option value="">自己一個人</option>
-        <option v-for="p in partners" :key="p.id" :value="p.id">{{ p.name }}<template v-if="!p.ok">（{{ p.reason }}）</template></option>
+        <option v-for="p in partners" :key="p.id" :value="p.id" :data-partner-gain="p.gain">{{ p.name }}<template v-if="p.gain > 0">・親密度 +{{ p.gain }}</template><template v-if="!p.ok">（{{ p.reason }}）</template></option>
       </select>
-      <Hint title="帶夥伴顧店">名冊上的夥伴陪你顧這一班：他忙到下班，不領薪，每天第一班會多一點親密度。</Hint>
+      <Hint title="帶夥伴顧店">名冊上的夥伴陪你顧這一班：他忙到下班，不領薪。今天還沒陪過你的，這一班會加親密度，加多少標在名字後面；已經陪過的不再加。</Hint>
     </div>
     <p v-if="partnerWhy" class="k" data-partner-why>{{ partnerWhy }}</p>
     <div class="opts">
