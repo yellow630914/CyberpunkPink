@@ -83,7 +83,7 @@ describe('白箱 quickhack 的格式檢查（DATA 7.5 節；載入時擋下，�
   const ok = prog('qh_ok', 'neural')
 
   it('寫對的合格（含 needs、by_grade、bonus 與收下不讀的 trace、legal、price、script_twin、brand）', () => {
-    expect(loadErr({ ...ok, needs: { bridged: true }, bonus: '1+1', by_grade: { '2': { ram: 3, ap: 2, bonus: 1, do: [{ op: 'load', amount: 5, type: 'neural' }] } }, trace: 1, legal: 'illegal', price: 100, script_twin: 'x', brand: 'y' })).toBe('')
+    expect(loadErr({ ...ok, needs: { bridged: true }, bonus: '1+1', by_grade: { '2': { ram: 3, ap: 2, bonus: 1, do: [{ op: 'load', amount: 5, type: 'neural' }] } }, trace: 1, legal: 'banned', price: 100, script_twin: 'x', brand: 'y' })).toBe('')
   })
 
   it('name 與 desc 缺了、class、grades、ram、ap、target 寫錯各一條：訊息指出欄位', () => {

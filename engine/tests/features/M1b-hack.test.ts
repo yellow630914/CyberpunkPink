@@ -191,7 +191,7 @@ describe('內容種類 quickhack 的格式', () => {
   const bad = (o: Rec) => (a: Arena) => a.k.content.validate('quickhack', [{ ...prog('qh_x', 'neural'), ...o }])
   const a = world()
   it('合格的程式沒有問題；trace、legal、price、script_twin、brand 收下不讀', () => {
-    expect(a.k.content.validate('quickhack', [{ ...prog('qh_ok', 'neural'), trace: 5, legal: ['free', 'free'], price: [150, 500], script_twin: 'sc_x', brand: 'kaleido' }])).toEqual([])
+    expect(a.k.content.validate('quickhack', [{ ...prog('qh_ok', 'neural'), trace: 5, legal: ['free', 'free', 'register', 'banned'], price: [150, 500, 1600, 6000], script_twin: 'sc_x', brand: 'kaleido' }])).toEqual([])
   })
   it('寫壞的每一個欄位各一條訊息，訊息裡有欄位與那個字', () => {
     expect(bad({ class: 'magic' })(a).join()).toContain('class 只能是')

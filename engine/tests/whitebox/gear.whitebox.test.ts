@@ -74,7 +74,7 @@ describe('白箱 blueprint 的格式（DATA 7.1 節；EQUIPMENT 第 2、4、6 �
   it.each([
     ['kind', 'toy', /kind 只能是 weapon、armor/],
     ['name', '', /要有 name/],
-    ['desc', '', /要有 desc（完整的句子）/],
+    ['desc', '', /desc 要是完整的句子（選填）/],
     ['brand', undefined, /要有 brand/],
     ['grade', 0, /grade 要是 1～5/],
     ['grade', 2.5, /grade 要是 1～5/],
@@ -130,7 +130,8 @@ describe('白箱 part 的格式（DATA 7.2 節）', () => {
     ['grade', 6, /grade 要是 1～5/],
     ['price', -1, /price 要是 0 以上的整數/],
     ['legal', 'x', /legal 只能是/],
-    ['cells', -1, /cells（份量）要是 0 以上的整數/],
+    ['cells', -1, /cells（份量）要是 0 以上、以 0.5 為單位的數字/],
+    ['cells', 0.3, /cells（份量）要是 0 以上、以 0.5 為單位的數字/],
     ['stats', 'x', /stats 要是「數字的名字 → 數字」/],
     ['stats', { armor: 'x' }, /stats 要是「數字的名字 → 數字」/],
     ['weight', -1, /weight 要是 0 以上的數字/],

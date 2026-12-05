@@ -90,10 +90,11 @@ describe('三種內容載得進（不裝任何功能的 kernel）', () => {
     expect(edit('slot', undefined)).toMatch(/slot（部位）只能是 bridge、brain、eye、ear_throat、torso、skin、arm、leg、intimate/)
     expect(edit('slot', 'arm_l')).toMatch(/slot（部位）/)
     expect(edit('invasiveness', 'deep')).toMatch(/invasiveness（侵入度）只能是 surface、light、invasive、heavy、extreme/)
-    expect(edit('invasiveness', undefined)).toMatch(/invasiveness/)
+    // 侵入度與沉溺成本選填（缺的時候載入填暫定值，ADR 0035）；寫了就要寫對
+    expect(edit('invasiveness', undefined)).toBe('')
     expect(edit('sink_cost', -1)).toMatch(/sink_cost（沉溺成本）要是 0 以上的整數/)
     expect(edit('sink_cost', 1.5)).toMatch(/sink_cost/)
-    expect(edit('sink_cost', undefined)).toMatch(/sink_cost/)
+    expect(edit('sink_cost', undefined)).toBe('')
   })
 
   it.each([
@@ -145,10 +146,12 @@ describe('三種內容載得進（不裝任何功能的 kernel）', () => {
     expect(k.content.checkRefs()).toEqual(['blueprint/bp_arm：引用了不存在的 part/pt_nope'])
   })
 
-  it('武器與護甲的舊規則照舊（義體以外 size 與 weight 一定要寫）', () => {
+  it('武器與護甲：size 與 weight 選填（缺的時候載入填暫定值，ADR 0035）；寫了就照舊檢查', () => {
     const W = BLUEPRINTS[0]!
-    expect(problems('blueprint', { ...W, size: undefined })).toMatch(/size 要是 0～4/)
-    expect(problems('blueprint', { ...W, weight: undefined })).toMatch(/weight 要是 0 以上的數字/)
+    expect(problems('blueprint', { ...W, size: undefined })).toBe('')
+    expect(problems('blueprint', { ...W, weight: undefined })).toBe('')
+    expect(problems('blueprint', { ...W, size: 9 })).toMatch(/size 要是 0～4/)
+    expect(problems('blueprint', { ...W, weight: -1 })).toMatch(/weight 要是 0 以上的數字/)
     expect(problems('blueprint', { ...W, kind: 'toy' })).toMatch(/kind 只能是 weapon、armor、cyberware/)
     expect(problems('blueprint', { ...W, class: undefined })).toMatch(/武器要寫 class/)
   })
