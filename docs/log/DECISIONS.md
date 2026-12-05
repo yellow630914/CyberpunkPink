@@ -1516,3 +1516,5 @@
 - 2026-12-05（文件代理）：DOC-EV7 做完：DEFEAT_EVENTS 64 件、128 版改成 ADR 0056 版本物件（default 選項補 434 個 id、拿掉千分位）；ADULT 32 件版本 cast、26 件 chain 後續拿掉重複 cast；EVENTS_CITY 22 件 `cm:` 旗標改 `commission_mod`、BR4(c)／BR5(b)／BR11(b)、`wk_promote_forge_3` 改葛蕾塔；問題 Q1～Q14 見 [DOC-EV7](../../dev/work/DOC-EV7.md)。
 - 2026-12-05（總指揮）：DOC-EV7 審定：Q2 成功與失敗兩個成人場景時，patch 只換成功的（近似）；Q14 會多換人的改用新 role；Q9、Q10 改；其餘照現在，列總表。
 - 2026-12-05（總指揮）：DOC-EV7 第二輪審定：Q14 有 12 件改成新增 role；Q2、Q10 的近似列進總表；開 IMP-31（轉換器跟上 ADR 0056）。
+- 2026-12-05（資料代理）：IMP-30 做完：切片 C 轉換（district 8、block 69、site 17、area 10、job 19、residence 8、shop_type 21、shop 50、fixer 8、npc 80）；合併包裡 transit_line 歸零；BQ11 帶區 id 的 fame 放行（成人事件 21 件進包）；問題 AU1～AU23 見 [IMP-30](../../dev/work/IMP-30.md)。
+- 2026-12-05（總指揮）：IMP-30 審定：文件面（AU1～4、AU7、AU8 鏽帶車庫例外、AU10 週五六）交 DOC-sliceC-2；AU20、AU21 交 IMP-31；AU19 另開引擎小單；其餘近似列總表。

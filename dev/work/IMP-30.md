@@ -84,3 +84,20 @@ check-pack 的警告裡切片 C 有兩條：`st_tower9` 有入口寫了 `alarm_m
 1. 要查完整的 A＋B＋C 只用 `slice-abc-lore.pack.json`；`--fill-legacy` 補回的種類是 `ability`、`arena_foe`、`deep_sea`、`defeat_event`、`encounter`、`event`、`maze_table`、`net_site`、`npc_life`、`origin`、`path`（切片 C 的 `npc`、`area`、`district`、`shop_type` 已取代暫定的）。
 2. 重轉順序：`maps.py` → `world_geo.py` → `world_sites.py` → `world_trade.py` → `world_life.py` → `world_people.py` → `build_slice_a.py --with-lore` → `build_slice_b.py` → `build_slice_c.py` → `events.py`（README 切片 C 一節）。
 3. 平衡會碰的數字（都是設計書原值，不是我的）：打工的時薪與 DC、住處的租買、`fixer.cut` 0.1（AS7）、NPC 路數的階（AT14）。
+
+## 總指揮審定（2026-12-05）
+
+- 切片 C 收下：world、life、trade、people 共 389 筆；合併包裡 transit_line 的 21 個錯誤歸零；BQ11 放行 21 件成人事件。
+- AU1：維持（診所是服務）。TRADE 2 表尾的件數改成實際數字，交 DOC-sliceC-2。
+- AU2：照 3.2。TRADE 2「一律 1」那句改成「照 3.2」，交 DOC-sliceC-2。
+- AU3、AU4：照近似；TRADE 2 的表加一欄「類別 id」，交 DOC-sliceC-2。
+- AU5、AU6、AU11、AU13、AU16、AU17、AU18、AU22、AU23：照近似或不寫，列進總表。
+- AU7：SITES 在月台市加一格設施「防空室」，交 DOC-sliceC-2；轉換器之後補回 `rs_under_bunker`。
+- AU8：不刪，給鏽帶車庫開例外：DOWNTIME 7.11 加一句「鏽帶車庫住處的店面可以開工坊」，交 DOC-sliceC-2。
+- AU9：近似收下。
+- AU10：資料表照 4.1 正文的「週五、六」，改成 `weekday: [4, 5]`（引擎 0 是週一）；文件那一格由 DOC-sliceC-2 改，轉換器之後跟上。
+- AU12：三處都確認。
+- AU14（GH-7）：近似，設施的勢力看所在街區的勢力，不加欄位。
+- AU15：照 AS8 延後。
+- AU19：引擎放寬 `stream_goal`，另開小單。
+- AU20、AU21：交 IMP-31（事件、戰敗轉換器正在跟上新寫法）。內容和欄位表對不上的，由 IMP-31 逐件列出。
