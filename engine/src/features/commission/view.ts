@@ -42,6 +42,8 @@ export interface LinkRow {
   effect: LinkEffect
   /** 已經用在哪個階段了（生效的那個階段已經開始） */
   used: boolean
+  /** 大勝才給（M7-engine-followups-5 HE1；連動寫了 major_only 才帶） */
+  major_only?: true
 }
 
 /** 輔助面的一面（UI 7.4 節的「輔助結算」、召集的畫面）：誰在那裡、這個階段擲了什麼、成功率。 */
@@ -146,7 +148,7 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
   const links: LinkRow[] = run.links.map((l) => {
     const def = run.def.links[l.id]
     const target = def?.effect?.stage ?? (l.aux ? l.from : l.from + 1)
-    return { id: l.id, name: def?.name ?? l.id, type: def?.type ?? 'open', from: l.from, face: l.face, stage: target, effect: def?.effect ? { ...def.effect } : {}, used: target < stage || (target === stage && run.step !== 'face' && !done) }
+    return { id: l.id, name: def?.name ?? l.id, type: def?.type ?? 'open', from: l.from, face: l.face, stage: target, effect: def?.effect ? { ...def.effect } : {}, used: target < stage || (target === stage && run.step !== 'face' && !done), ...(def?.major_only ? { major_only: true as const } : {}) }
   })
   const breatheWhy = breatheBlock(state, run) ?? k.activity.blockOf(state, 'commit:commission.breathe')
   const retreatWhy = k.activity.blockOf(state, 'commit:commission.retreat')

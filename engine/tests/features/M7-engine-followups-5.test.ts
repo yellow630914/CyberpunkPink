@@ -10,7 +10,7 @@ import { chooseBranch, chooseFace, commissionView, readRun, stageEffects, target
 import { attackParts } from '../../src/features/commission/model'
 import { directorFeature, eventRunFeature } from '../../src/features/director'
 import { acceptDefeat, defeatFeature, defeatOf, winnersOf } from '../../src/features/defeat'
-import { enemyMode } from '../../src/features/enemies'
+import { enemyMode, unitMode } from '../../src/features/enemies'
 import { enemyUnit } from '../../src/features/enemies/stats'
 import type { FixerEntry, Offer } from '../../src/features/fixer'
 import { generate, modifierProblems } from '../../src/features/fixer'
@@ -26,17 +26,16 @@ const worldWith = (patch: (c: Record<string, Rec[]>) => void) => {
   patch(pack.content as unknown as Record<string, Rec[]>)
   return makeWorldGame({ world: pack }).game
 }
-const loads = (patch: (c: Record<string, Rec[]>) => void): string => {
-  try { worldWith(patch) } catch (e) { if (e instanceof ContentError || e instanceof Error) return e.message; throw e }
-  return ''
-}
+let base: ReturnType<typeof worldWith> | undefined
+/** 一筆敵人的格式問題（照載入時的檢查；寫了 base 的照 base 展開）。 */
+const problems = (e: Rec): string => (base ??= worldWith(() => {})).k.content.validate('enemy', [e]).join('；')
 /** 一隻網內的敵人（照 worldNet 的蕾絲改）。 */
 const netFoe = (id: string, o: Rec = {}): Rec => ({
   id, name: id, desc: '測試用的網內敵人。', faction: 'none', rank: 'minion', grades: [1, 5], kind: 'program',
   position: { prefer: [1, 2], cover_use: 0.5 }, ai: { prefer: 'overloaded', focus: 1, flee_below: 0 },
   constructs: [{ id: `cs_${id}`, class: 'pistol', type: 'neural', ram: 1 }], ...o,
 })
-const addFoe = (e: Rec) => (c: Record<string, Rec[]>) => { c.enemy = [...(c.enemy ?? []), e] }
+const withFoe = (e: Rec) => (c: Record<string, Rec[]>) => { c.enemy = [...(c.enemy ?? []), e] }
 const unitOf = (g: ReturnType<typeof worldWith>, id: string) => enemyUnit(g.k as never, g.state, { id }, { grade: 2, allyCount: 1, mode: 'net' })
 
 // =================================================================================================================================
@@ -44,18 +43,18 @@ const unitOf = (g: ReturnType<typeof worldWith>, id: string) => enemyUnit(g.k as
 // =================================================================================================================================
 describe('不變式 2150：構裝的 ram 收 0～6（0 是不花 RAM）', () => {
   it('ram 0 收、7 不收；單位的那一件 RAM 是 0', () => {
-    expect(loads(addFoe(netFoe('en_t_ram0', { constructs: [{ id: 'cs_r0', class: 'pistol', type: 'neural', ram: 0 }] })))).toBe('')
-    expect(loads(addFoe(netFoe('en_t_ram7', { constructs: [{ id: 'cs_r7', class: 'pistol', type: 'neural', ram: 7 }] })))).toContain('ram')
-    const g = worldWith(addFoe(netFoe('en_t_ram0', { constructs: [{ id: 'cs_r0', class: 'pistol', type: 'neural', ram: 0 }] })))
+    expect(problems((netFoe('en_t_ram0', { constructs: [{ id: 'cs_r0', class: 'pistol', type: 'neural', ram: 0 }] })))).toBe('')
+    expect(problems((netFoe('en_t_ram7', { constructs: [{ id: 'cs_r7', class: 'pistol', type: 'neural', ram: 7 }] })))).toContain('ram')
+    const g = worldWith(withFoe(netFoe('en_t_ram0', { constructs: [{ id: 'cs_r0', class: 'pistol', type: 'neural', ram: 0 }] })))
     expect((unitOf(g, 'en_t_ram0').weapons[0] as Rec).pool).toEqual({ ram: 0 })
   })
 })
 
 describe('不變式 2151：ai.flee_below 選填，沒寫當 0（不撤退）', () => {
   it('沒寫照樣收；單位的 fleeBelow 是 0；寫錯照舊擋', () => {
-    expect(loads(addFoe(netFoe('en_t_nf', { ai: { prefer: 'weakest', focus: 1 } })))).toBe('')
-    expect(loads(addFoe(netFoe('en_t_nf2', { ai: { focus: 1, flee_below: 2 } })))).toContain('flee_below')
-    const g = worldWith(addFoe(netFoe('en_t_nf', { ai: { prefer: 'weakest', focus: 1 } })))
+    expect(problems((netFoe('en_t_nf', { ai: { prefer: 'weakest', focus: 1 } })))).toBe('')
+    expect(problems((netFoe('en_t_nf2', { ai: { focus: 1, flee_below: 2 } })))).toContain('flee_below')
+    const g = worldWith(withFoe(netFoe('en_t_nf', { ai: { prefer: 'weakest', focus: 1 } })))
     expect(unitOf(g, 'en_t_nf').ai!.fleeBelow).toBe(0)
   })
 })
@@ -63,10 +62,10 @@ describe('不變式 2151：ai.flee_below 選填，沒寫當 0（不撤退）', (
 describe('不變式 2152：copy（開場複製一個入侵者）：寫了就可以不寫站位與武器', () => {
   it('copy 收 { pick: intruder, damage_type? }；單位先用預設站位、沒有武器；寫錯的擋', () => {
     const copy = netFoe('en_t_copy', { copy: { pick: 'intruder', damage_type: 'pleasure' }, position: undefined, constructs: undefined })
-    expect(loads(addFoe(copy))).toBe('')
-    expect(loads(addFoe(netFoe('en_t_copy2', { position: undefined })))).toContain('position')
-    expect(loads(addFoe(netFoe('en_t_copy3', { copy: { pick: 'someone' } })))).toContain('copy')
-    const g = worldWith(addFoe(copy))
+    expect(problems((copy))).toBe('')
+    expect(problems((netFoe('en_t_copy2', { position: undefined })))).toContain('position')
+    expect(problems((netFoe('en_t_copy3', { copy: { pick: 'someone' } })))).toContain('copy')
+    const g = worldWith(withFoe(copy))
     const u = unitOf(g, 'en_t_copy')
     expect(u.weapons).toEqual([])
     expect(u.ai!.prefer_slots).toEqual([1, 2])
@@ -75,27 +74,28 @@ describe('不變式 2152：copy（開場複製一個入侵者）：寫了就可�
 
 describe('不變式 2153：打法多 none（不攻擊）與 employer（照雇主；這一批當 lethal）', () => {
   it('none：不能有武器構裝；employer：現實的敵人照 lethal', () => {
-    expect(loads(addFoe(netFoe('en_t_none', { mode: 'none', constructs: undefined })))).toBe('')
-    expect(loads(addFoe(netFoe('en_t_none2', { mode: 'none' })))).toContain('none')
-    expect(loads(addFoe(netFoe('en_t_none3', { ai: { focus: 1, mode: 'none' }, constructs: undefined })))).toBe('')
-    expect(enemyMode({ kind: 'human', ai: { focus: 1, flee_below: 0 }, mode: 'employer' } as never)).toBe('lethal')
+    expect(problems((netFoe('en_t_none', { mode: 'none', constructs: undefined })))).toBe('')
+    expect(problems((netFoe('en_t_none2', { mode: 'none' })))).toContain('none')
+    expect(problems((netFoe('en_t_none3', { ai: { focus: 1, mode: 'none' }, constructs: undefined })))).toBe('')
+    expect(enemyMode({ kind: 'human', ai: { focus: 1, flee_below: 0 }, mode: 'employer' } as never)).toBe('employer')
+    expect(unitMode({ kind: 'human', ai: { focus: 1, flee_below: 0 }, mode: 'employer' } as never)).toBe('lethal')
     expect(enemyMode({ kind: 'program', ai: { focus: 1, flee_below: 0 }, mode: 'none' } as never)).toBe('none')
   })
 })
 
 describe('不變式 2154：化身寫 kind human、human: true 加 constructs 維持合法', () => {
   it('收；沒有 weapons 也收', () => {
-    expect(loads(addFoe(netFoe('en_t_avatar', { kind: 'human', human: true, mode: 'capture' })))).toBe('')
+    expect(problems((netFoe('en_t_avatar', { kind: 'human', mode: 'capture' })))).toBe('')
   })
 })
 
 describe('不變式 2155：ai.prefer_by_color：單位照身上的 lace:<顏色> 標籤挑偏好（核心 preferOf）', () => {
   it('格式：鍵是蕾絲顏色、值是偏好；單位帶 ai.prefer_by_tag；preferOf 照標籤', () => {
     const flux = netFoe('en_t_flux', { kind: 'lace', color: 'pink', ai: { prefer: 'overloaded', prefer_by_color: { pink: 'overloaded', black: 'weakest' }, focus: 1.2, flee_below: 0 } })
-    expect(loads(addFoe(flux))).toBe('')
-    expect(loads(addFoe(netFoe('en_t_flux2', { ai: { focus: 1, prefer_by_color: { red: 'weakest' } } })))).toContain('prefer_by_color')
-    expect(loads(addFoe(netFoe('en_t_flux3', { ai: { focus: 1, prefer_by_color: { pink: 'kindest' } } })))).toContain('prefer_by_color')
-    const g = worldWith(addFoe(flux))
+    expect(problems((flux))).toBe('')
+    expect(problems((netFoe('en_t_flux2', { ai: { focus: 1, prefer_by_color: { red: 'weakest' } } })))).toContain('prefer_by_color')
+    expect(problems((netFoe('en_t_flux3', { ai: { focus: 1, prefer_by_color: { pink: 'kindest' } } })))).toContain('prefer_by_color')
+    const g = worldWith(withFoe(flux))
     const u = unitOf(g, 'en_t_flux')
     expect(u.ai!.prefer_by_tag).toEqual({ 'lace:pink': 'overloaded', 'lace:black': 'weakest' })
     const as = (tags: string[]) => ({ tags, ai: { ...u.ai } }) as unknown as BattleUnit
@@ -135,7 +135,7 @@ const DEFEAT_PACK: ContentPack = {
       { id: 'f_dc', name: '斷線的', kind: 'program', defeat: { disconnect: true, sink: 5, deposit: true } },
       { id: 'f_two', name: '兩段的', kind: 'program', defeat: { event: 'pinned', then: 'lab' } },
     ],
-    defeat_event: [ev('ev_pinned', { kind: 'pinned' }), ev('ev_lab_b', { kind: 'lab', factions: ['b'] }), ev('ev_lab_a', { kind: 'lab', factions: ['a'] }), ev('df_a', { factions: ['a'] }), ev('df_generic', { default: true })],
+    defeat_event: [ev('df_a', { factions: ['a'] }), ev('ev_pinned', { kind: 'pinned' }), ev('ev_lab_b', { kind: 'lab', factions: ['b'] }), ev('ev_lab_a', { kind: 'lab', factions: ['a'] }), ev('df_generic', { default: true })],
   },
 } as unknown as ContentPack
 const netSetup = (...foes: string[]): BattleSetup => {
@@ -224,10 +224,10 @@ describe('不變式 2159：兩段 { event, then }：先演 event；接受之後�
 describe('不變式 2160：defeat 的格式（敵人的檢查與欄位表）', () => {
   it('收：事件或種類、陣列、inherit、none、disconnect、{ disconnect }、{ event, then }；不收：別的', () => {
     for (const d of ['lab', ['lab', 'fed'], 'inherit', 'none', 'disconnect', { disconnect: true }, { disconnect: true, sink: [5, 10], deposit: true }, { event: 'pinned', then: 'lab' }, { event: ['pinned'] }]) {
-      expect(loads(addFoe(netFoe('en_t_df', { defeat: d }))), JSON.stringify(d)).toBe('')
+      expect(problems((netFoe('en_t_df', { defeat: d }))), JSON.stringify(d)).toBe('')
     }
     for (const d of [3, ['inherit'], { disconnect: false }, { disconnect: true, sink: -1 }, { disconnect: true, sink: [9, 2] }, { event: 'pinned', then: 3 }, { then: 'lab' }, { event: 'x', extra: 1 }]) {
-      expect(loads(addFoe(netFoe('en_t_df', { defeat: d }))), JSON.stringify(d)).toContain('defeat')
+      expect(problems((netFoe('en_t_df', { defeat: d }))), JSON.stringify(d)).toContain('defeat')
     }
     const schema = JSON.parse(readFileSync(new URL('../../data/schemas/enemy.json', import.meta.url), 'utf8')) as Rec
     expect(JSON.stringify(schema.properties.defeat)).toContain('disconnect')

@@ -19,12 +19,12 @@ export type DescRole = (typeof DESC_ROLES)[number]
 
 /** 場景層的三種配方種類（注入配方的 kind；不進 <data>，PromptDataRegistry 不收這三個 id）。 */
 export const SCENE_KINDS = ['place_desc', 'person_desc', 'faction_desc'] as const
-export type SceneKind = (typeof SCENE_KINDS)[number]
+export type SceneRecipeKind = (typeof SCENE_KINDS)[number]
 /** 三種的中文名（AI 工坊的配方表） */
-export const SCENE_KIND_NAMES: Readonly<Record<SceneKind, string>> = { place_desc: '地點', person_desc: '人', faction_desc: '勢力' }
+export const SCENE_KIND_NAMES: Readonly<Record<SceneRecipeKind, string>> = { place_desc: '地點', person_desc: '人', faction_desc: '勢力' }
 /** 配方的種類對到描述的角色 */
-export const SCENE_KIND_ROLE: Readonly<Record<SceneKind, DescRole>> = { place_desc: 'place', person_desc: 'person', faction_desc: 'faction' }
-export const isSceneKind = (kind: string): kind is SceneKind => (SCENE_KINDS as readonly string[]).includes(kind)
+export const SCENE_KIND_ROLE: Readonly<Record<SceneRecipeKind, DescRole>> = { place_desc: 'place', person_desc: 'person', faction_desc: 'faction' }
+export const isSceneKind = (kind: string): kind is SceneRecipeKind => (SCENE_KINDS as readonly string[]).includes(kind)
 
 /** 指到一筆描述：描述的 kind 與那一筆的 id（地點、勢力是內容的 id；人是 actor id）。 */
 export interface DescRef {

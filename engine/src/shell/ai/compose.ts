@@ -48,7 +48,7 @@ import { IMAGE_H5_RULE } from '../image/prompts'
 import type { RecipeItem } from './recipe'
 import { dataBody, recipeData, sanitizeRecipeTune } from './recipe'
 import type { SceneBlock, SceneMemo, SceneMemoReader } from './scene'
-import { SCENE_LORE_CHARS, SCENE_MAX_BLOCKS, SCENE_NOTE, hasSceneKinds, pickScene, planScene, sceneHere, sceneKey, sceneSlot } from './scene'
+import { SCENE_LORE_CHARS, SCENE_MAX_BLOCKS, SCENE_NOTE, hasSceneKinds, pickScene, planScene, sceneHere, sceneKeyOf, sceneSlot } from './scene'
 import type { SceneHere } from './scene'
 
 /** 規則裡硬規則的槽位。 */
@@ -422,7 +422,7 @@ export function composePrompt(
   let key = ''
   if (sticky && env?.k && state) {
     here = sceneHere(env.k, state)
-    key = sceneKey(target, o.adult, here)
+    key = sceneKeyOf(target, o.adult, here)
     const m = env.scene?.get(slot)
     if (m && m.key === key) memo = m
   }

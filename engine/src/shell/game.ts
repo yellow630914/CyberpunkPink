@@ -69,7 +69,7 @@ import { registerPromptReviewTask } from './ai/promptReview'
 import { TextFiller } from './texts'
 import { FormFiller } from './forms'
 import { registerFormTasks, formTaskInput } from './ai/formTask'
-import { registerBuiltinData } from './ai/promptData'
+import { registerBuiltinData, registerBuiltinDescribers } from './ai/promptData'
 import { GameImages } from './image/images'
 import { registerImageTasks } from './image/tasks'
 import type { ImageProviderFactory, ImageProviderId, ImageSource, ImageStore } from './image/types'
@@ -521,6 +521,8 @@ export class Game {
     registerBuiltinVars(k)
     // 注入配方的資料種類：外殼內建的幾類（主角、出場的人、所在地、上一段的結尾；功能登記過同名的就用功能的；dev/adr/0027 第六節）
     registerBuiltinData(k)
+    // 描述欄位：外殼內建的 pc（主角與夥伴的外觀）與 faction（勢力的描述欄位）；功能登記過同一個 kind 就用功能的（M7-context-core；dev/adr/0036）
+    registerBuiltinDescribers(k)
     // 戰鬥中每一回合的一小段（散文槽 battle_round；設定 combat_text 開著才宣告；dev/adr/0029 第五節）
     k.texts.define(battleRoundProse())
     // 功能登記的路由（k.chainRoutes）要指到外殼有的、收報告草稿的鏈：寫錯是功能的程式錯，建遊戲時就丟出來
@@ -693,6 +695,8 @@ export class Game {
     this.dropFills()
     this.stopAllText()
     this.guideHeld = []
+    // 場景備忘只在記憶體、不進存檔（M7-context-core）：開新局清空
+    this.prompts.scene.clear()
     replaceInPlace(this.state, fresh)
     this.undo.clear()
     this.last = null
@@ -2177,6 +2181,8 @@ export class Game {
     this.dropFills()
     this.stopAllText()
     this.guideHeld = []
+    // 場景備忘只在記憶體、不進存檔（M7-context-core）：讀檔清空
+    this.prompts.scene.clear()
     replaceInPlace(this.state, next)
     this.undo.clear()
     this.last = null

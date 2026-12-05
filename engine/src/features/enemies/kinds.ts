@@ -321,7 +321,7 @@ const sinkOk = (v: unknown): boolean => (isInt(v) && v >= 1 && v <= 100) || (Arr
 
 /** 戰敗欄的格式：事件或種類的 id（字串或陣列）、inherit、none、disconnect、{ disconnect, sink?, deposit? }、{ event, then? }。 */
 export function defeatProblems(v: unknown): string[] {
-  const msg = 'defeat 要是戰敗事件（或種類）的 id、id 的陣列、inherit、none、disconnect、{ disconnect: true, sink?, deposit? } 或 { event, then? }'
+  const msg = 'defeat 要是字串（戰敗事件或種類的 id，或 inherit、none、disconnect）、字串的陣列、{ disconnect: true, sink?, deposit? } 或 { event, then? }'
   if (typeof v === 'string') return isText(v) ? [] : [msg]
   if (Array.isArray(v)) return v.length > 0 && isTextList(v) && !v.some((x) => (DEFEAT_WORDS as readonly string[]).includes(x)) ? [] : [`${msg}（陣列裡不能寫保留字）`]
   if (!isRec(v)) return [msg]

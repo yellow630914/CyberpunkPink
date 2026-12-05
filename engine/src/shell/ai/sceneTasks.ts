@@ -142,8 +142,8 @@ function gateTask(): TaskDef<GateInput, GateOutput> {
       sections: ruleSections({
         role: '你判斷一件事是不是走到了成人場景那一步，只交出一份判斷。不確定就不進。',
         framework: '性質只能從 <natures> 選，目的從 <goals> 選（可以沒有）；開場的主動權由程式算，你不決定誰主導。',
-        // 「被迫」那一句只在清單裡有被迫時才送（被內容篩選關掉的性質不出現在請求的任何地方）
-        extra: [{ id: 'forced', text: '「被迫」只在 <input> 的 forced 是 true（情境本來就是被迫的）時才可以選。', when: 'forced' }],
+        // 「被迫」那一句只在清單裡有被迫時才送（被內容篩選關掉的性質不出現在請求的任何地方）。條件只跟內容篩選走（這一局的設定），stable（M7-context-core）
+        extra: [{ id: 'forced', text: '「被迫」只在 <input> 的 forced 是 true（情境本來就是被迫的）時才可以選。', when: 'forced', stable: true }],
         execution: '多人時用 circles 給分圈：每圈最多四人、每個人只在一圈、主角在其中一圈。理由寫成一句完整的句子。',
       }),
       hard: hardList(HARD_ALL, ['H12'], HARD_WRITES), output: '用 submit_scene_gate 的格式交出。',
@@ -160,6 +160,8 @@ function gateTask(): TaskDef<GateInput, GateOutput> {
         ['trigger', `${input.trigger.action}：${input.trigger.summary}`], ['natures', input.natures.map((n) => `${n.id}：${n.name}`).join('\n')], ['goals', input.goals.map((g) => `${g.id}：${g.name}`).join('\n') || '（沒有）'],
         ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(shown)],
       ],
+      // 場景層的人（M7-context-core 第 8 項）：場景的對方，照場景的順序
+      who: input.cast.map((c) => c.id),
     } },
     check: (raw, input) => gateCheck(raw, input),
     fallback: gateFallback,
@@ -307,6 +309,8 @@ function turnTask(): TaskDef<TurnInput, TurnOutput> {
         ['scene', json(input.scene)], ['legal', json(input.legal)], ['recent', input.recent.join('\n') || '（這一場才剛開始）'],
         ...(input.earlier.length > 0 ? [['earlier', input.earlier.join('\n')] as [string, string]] : []), ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)],
       ],
+      // 場景層的人（M7-context-core 第 8 項）：這個人在最前面，再來是場景裡的其他人（照場景的順序）
+      who: [input.actor.id, ...input.scene.people.map((p) => p.id).filter((id) => id !== input.actor.id)],
     }),
     check: (raw) => turnCheck(raw),
     // 退路：空的行動（功能照規則走）、一句話用功能那一步的中性描述（外殼套用時放進去的就是功能自己的那一句）
@@ -376,6 +380,8 @@ function talkTask(): TaskDef<TalkInput, TalkOutput | null> {
     schema: { name: 'submit_scene_talk', schema: { type: 'object', required: ['fit', 'reason'], properties: { fit: { type: 'number' }, goal: { type: 'number' }, agree: { type: 'boolean' }, reason: { type: 'string' } } } },
     build: (input) => ({
       sections: [['talk', `${input.talk.speaker.name}說：${input.talk.text || '（沒有寫內容）'}`], ['scene', json(input.scene)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)]],
+      // 場景層的人（M7-context-core 第 8 項）：說話的雙方
+      who: [input.talk.speaker.id, ...(input.talk.target && input.talk.target.id !== input.talk.speaker.id ? [input.talk.target.id] : [])],
     }),
     check: (raw) => talkCheck(raw),
     // 退路：不給（功能照現有的檢定：成功契合 +5、目的 +10、要求答應；失敗契合 0）

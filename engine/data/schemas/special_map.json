@@ -326,6 +326,27 @@
                     "label": "流竄 AI 的門",
                     "help": "群落居民的門：住在這扇門後面的流竄 AI 的 id。"
                   }
+                },
+                "rogue_spot": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "渡口的 AI 站位",
+                    "help": "只寫 true（渡口的地圖：流竄 AI 站的格子，至少 colony_rule.wall_ais 個）。"
+                  }
+                },
+                "colony_rest": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "渡口的長休格",
+                    "help": "只寫 true；渡口的地圖至少要一個。"
+                  }
+                },
+                "colony_stall": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "渡口的攤位",
+                    "help": "只寫 true。"
+                  }
                 }
               },
               "required": [
@@ -736,7 +757,10 @@
               "need": {
                 "basic": "athletics",
                 "dc_plus": 3
-              }
+              },
+              "rogue_spot": true,
+              "colony_rest": true,
+              "colony_stall": true
             },
             {
               "id": "T1",

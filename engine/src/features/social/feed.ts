@@ -110,10 +110,14 @@ const fromBuzz = (k: Kernel, state: GameState, since: number): Raw[] =>
 /**
  * 動態牆往回看的那幾天裡的報告 id（掛點 log.keep 的回答；M7-log-memory，dev/adr/0034 第二節）：feedView 照報告一則一則讀，
  * 這段期間的報告整理日誌時先不封存。被收回的不算（動態牆也不讀）。
+ * 只留 action 對得上規則表 feed.sources 的（M7-engine-followups-5 HC1）：對不上的動態牆本來就不讀，不必留。
  */
 export function feedReportIds(k: Kernel, state: GameState): string[] {
-  const since = toMinutes(state.time) - socialRules(k).feed.days * DAY
-  return state.reports.filter((r) => r.retracted !== true && toMinutes(r.time.end) >= since).map((r) => r.id)
+  const rules = socialRules(k)
+  const since = toMinutes(state.time) - rules.feed.days * DAY
+  return state.reports
+    .filter((r) => r.retracted !== true && toMinutes(r.time.end) >= since && rules.feed.sources.some((row) => matches(row, r.action)))
+    .map((r) => r.id)
 }
 
 /** 動態牆（純函式）：新的在前，最多 feed.max 則。 */

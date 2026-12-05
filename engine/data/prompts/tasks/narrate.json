@@ -1,6 +1,6 @@
 {
   "task": "narrate",
-  "source": "direction、bystanders 搬自 freeAction.ts 的 NARRATE_PROMPT 與 BYSTANDERS_RULE；role、framework 搬自 NARRATE_PROMPT 並依 PROMPTS 5.2 節擴寫；execution、negative 是暫定：PROMPTS 5.2 節的規則要點與 6.2～6.5 節（第 16～19 條的網內、直播、軟色情寫法併在 execution）；execution 最後一條的「城裡最近在傳的事」是暫定：dev/adr/0026 第八節「NPC 嘴裡」、PROMPTS 2.9 節（{{buzz}} 寫在段落、不寫在 pre）；recipe：PROMPTS 5.2 節的注入配方（暫定的字；continuity 的兩個參數合成一個行數，條件類的 commission、stream、net 沒有寫，見回報）",
+  "source": "direction、bystanders 搬自 freeAction.ts 的 NARRATE_PROMPT 與 BYSTANDERS_RULE；role、framework 搬自 NARRATE_PROMPT 並依 PROMPTS 5.2 節擴寫；execution、negative 是暫定：PROMPTS 5.2 節的規則要點與 6.2～6.5 節（第 16～19 條的網內、直播、軟色情寫法併在 execution）；execution 最後一條的「城裡最近在傳的事」是暫定：dev/adr/0026 第八節「NPC 嘴裡」、PROMPTS 2.9 節；閒話本身是每次不同的變數，放在每次的那一層的 <buzz>（volatile，M7-context-core：寫在 system 會讓快取每次重建）；recipe：PROMPTS 5.2 節的注入配方（暫定的字；continuity 的兩個參數合成一個行數，條件類的 commission、stream、net 沒有寫，見回報）",
   "sections": {
     "role": [
       "你是{{city}}這一場團的主持人兼敘事者。玩家隔著一台終端機看這座城市，你把引擎的報告寫成小說式的經過。",
@@ -20,7 +20,7 @@
       "layer 是 net 的節拍，用網內的質感寫，包在 <net> 標記裡。現實寫身體的重量、溫度、氣味與痛，網內寫訊號的顏色、聲音的形狀、壓力與粉色的雜訊。",
       "報告有 narration.stream 時，這一幕正在直播：主角知道自己被看著，熱度高時寫成人群推著主角往前，熱度低時寫成冷場的尷尬；不照抄彈幕，不寫數字。",
       "報告有 narration.soft 時，只寫到碰觸、擁抱、耳語、靠近時的體溫與氣味為止；曖昧留在曖昧，停在一個還沒發生的瞬間。",
-      "城裡最近在傳的事（可能是真的，也可能是假的；路人或對方想到時可以順口提一句，不要每次都提；沒有就不提）：\n{{buzz}}"
+      "<buzz>（有才有）是城裡最近在傳的事，可能是真的，也可能是假的：路人或對方想到時可以順口提一句，不要每次都提；沒有就不提。"
     ],
     "negative": [
       "不寫標題與 Markdown，不寫數字，不用總結式的收尾，不追問玩家，不重複使用同一種套話，不用後設的語氣，不用一句話帶過關鍵時刻。",
@@ -32,6 +32,9 @@
   "hard": {},
   "pre": "",
   "post": "",
+  "volatile": [
+    "buzz"
+  ],
   "recipe": [
     { "kind": "actor", "count": [4, 4, 4], "chars": 800 },
     { "kind": "cast", "count": [8, 2, 12], "chars": 1600 },

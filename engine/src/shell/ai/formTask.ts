@@ -5,6 +5,7 @@
 // 輸出：每一欄的值（只收 <fields> 有的欄）。驗證照 k.forms.check：格式與範圍（超過不截斷，算不過）、清單外的具名角色（功能給了 names 時）、功能自己的 refine；
 // 不看字的內容、不比對詞表。重試照設定的次數；退路是功能宣告的 fallback（讀）或 null（填：不寫回）。
 
+import type { DescRef } from '../../core/action/describe'
 import type { GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import type { FormCtx, FormDef, FormFieldDef, FormFields, FormLeaf, FormOut } from '../../core/action/forms'
@@ -26,8 +27,11 @@ export interface FormTaskInput {
   names?: string[]
   /** 遊戲裡所有已知的名字（只拿來驗證） */
   roster?: string[]
-  /** 這一次涉及的人（注入配方挑資料用） */
+  /** 這一次涉及的人（注入配方與場景層挑資料用） */
   who?: string[]
+  /** 這一次講的地方與勢力（場景層的地點與勢力排在最前面；M7-context-core） */
+  where?: DescRef[]
+  factions?: string[]
   /** 驗證用：呼叫當下的狀態與情境（試跑的樣本沒有：只驗格式，不跑 refine） */
   state?: GameState
   ctx?: FormCtx
@@ -86,6 +90,8 @@ export function formTask(def: FormDef): TaskDef<FormTaskInput, FormOut | null> {
     build: (input) => ({
       sections: [...input.sections, ['fields', formFieldsText(input.fields)], ['input', JSON.stringify(formInputJson(input), null, 1)]],
       ...(input.who?.length ? { who: [...input.who] } : {}),
+      ...(input.where?.length ? { where: input.where.map((r) => ({ kind: r.kind, id: r.id })) } : {}),
+      ...(input.factions?.length ? { factions: [...input.factions] } : {}),
     }),
     // 欄位用問的那一刻算好的（input.fields；等的時候狀態變了也不重算）；refine 看問的那一刻的狀態。試跑的樣本沒有狀態：只驗格式
     check: (raw, input) => {
@@ -121,6 +127,8 @@ export function formTaskInput(def: FormDef, state: GameState, ctx: FormCtx, fall
     form: def.id, fields, sections: inp.sections.map(([t, b]) => [t, b] as [string, string]),
     ...(inp.names ? { names: [...inp.names], roster: Object.values(state.actors).map((a) => a.name) } : {}),
     ...(inp.who?.length ? { who: [...inp.who] } : {}),
+    ...(Array.isArray(inp.where) && inp.where.length ? { where: inp.where.filter((r) => isRecord(r) && typeof r.kind === 'string' && typeof r.id === 'string').map((r) => ({ kind: r.kind, id: r.id })) } : {}),
+    ...(Array.isArray(inp.factions) && inp.factions.length ? { factions: inp.factions.filter((f): f is string => typeof f === 'string' && f !== '') } : {}),
     state, ctx, fallback,
   }
 }

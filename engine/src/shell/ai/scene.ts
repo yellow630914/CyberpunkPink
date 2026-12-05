@@ -18,7 +18,7 @@ import type { GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import type { DescField, DescRef, DescRole, DescText, DescribeDef } from '../../core/action/describe'
 import { SCENE_KINDS, SCENE_KIND_ROLE } from '../../core/action/describe'
-import type { SceneKind } from '../../core/action/describe'
+import type { SceneRecipeKind } from '../../core/action/describe'
 import { gridPeople } from '../../core/grid/people'
 import type { LoreHit } from '../../core/state/hooks'
 import { readGuard } from '../../core/util/clone'
@@ -157,7 +157,7 @@ export const loreBlock = (h: Pick<LoreHit, 'name' | 'text'>): string => renderBl
 // ---- 挑法 ------------------------------------------------------------------------------------
 
 /** 場景層要的：kernel 與狀態、任務、路由、配方與玩家的調整、這一次的 who／where／factions、觸發的世界書。 */
-export interface SceneInput {
+export interface ScenePickInput {
   k: Kernel
   state: GameState
   task: string
@@ -191,7 +191,7 @@ export function sceneHere(k: Kernel, state: GameState): SceneHere[] {
 }
 
 /** 場景鍵：[target, 路由, ...所有 place 描述 here() 的結果]（不含 where）。 */
-export const sceneKey = (target: string, adult: boolean, here: readonly SceneHere[]): string => JSON.stringify([target, adult ? 'adult' : 'general', ...here.flatMap((h) => h.ids)])
+export const sceneKeyOf = (target: string, adult: boolean, here: readonly SceneHere[]): string => JSON.stringify([target, adult ? 'adult' : 'general', ...here.flatMap((h) => h.ids)])
 
 /** 場景備忘的 slot：`${target}|general` 或 `${target}|adult`。 */
 export const sceneSlot = (target: string, adult: boolean): string => `${target}|${adult ? 'adult' : 'general'}`
@@ -232,7 +232,7 @@ function guarded<T>(k: Kernel, state: GameState, what: string, fn: () => T): T {
 }
 
 function classOf(k: Kernel, item: RecipeItem, tune: RecipeTune | undefined, adult: boolean): SceneClass {
-  const role = SCENE_KIND_ROLE[item.kind as SceneKind]
+  const role = SCENE_KIND_ROLE[item.kind as SceneRecipeKind]
   const pick = fieldsOf(item, tune)
   const describers: SceneClass['describers'] = []
   for (const def of k.prompts.desc.byRole(role)) {
@@ -263,7 +263,7 @@ function linesOf(text: DescText | null, fields: readonly DescField[]): string[] 
  * 挑這一次的場景層（照 PROMPTS 3.5 節）：回傳場景鍵、照固定順序（地點 → 勢力 → 人 → 世界書）的每一塊、重讀一筆的函式與字數上限。
  * 配方沒有場景層的種類而且沒有觸發的世界書時 items 是空的。
  */
-export function pickScene(inp: SceneInput): ScenePicked {
+export function pickScene(inp: ScenePickInput): ScenePicked {
   const { k, state } = inp
   const q = { task: inp.task, target: inp.target, adult: inp.adult }
   const classes = new Map<SceneBlockKind, SceneClass>()
@@ -277,7 +277,7 @@ export function pickScene(inp: SceneInput): ScenePicked {
   // here()：每一個 place 描述照 rank 問一次（外到內），場景鍵與地點的挑法共用；用得到才問
   let hereCache: SceneHere[] | null = inp.here ?? null
   const hereAll = (): SceneHere[] => (hereCache ??= sceneHere(k, state))
-  const key = inp.sticky ? sceneKey(inp.target, inp.adult, hereAll()) : ''
+  const key = inp.sticky ? sceneKeyOf(inp.target, inp.adult, hereAll()) : ''
 
   // 一筆的塊（照 each 截）；讀不到或沒有欄位是 null
   const placeText = (c: SceneClass, kind: string, id: string): { text: string; links: DescRef[] } | null => {

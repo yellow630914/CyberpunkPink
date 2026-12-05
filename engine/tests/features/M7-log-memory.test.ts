@@ -390,15 +390,17 @@ describe('不變式 2058：這一則用掉的 token（narration.usage）', () =>
 
 // =================================================================================================================================
 describe('不變式 2059：功能用掛點 log.keep 說還要的（social 的動態牆）', () => {
-  it('動態牆往回看的那幾天裡、沒被收回的報告都在 social 的回答裡；更早的不在', () => {
+  it('動態牆往回看的那幾天裡、沒被收回、action 對得上 feed.sources 的報告都在 social 的回答裡；更早的、對不上的不在（M7-engine-followups-5 HC1）', () => {
     const { game } = makeCityGame()
+    game.commit({ kind: 'event', action: 'event.close', location: {}, party: [], timeline: [], changes: [], outcome: { result: 'ok', summary: '事件收尾。' } } as never)
     const answer = game.k.hooks.run('log.keep', { state: game.state }).find((x) => x.owner === 'social')
     expect(answer).toBeDefined()
     const got = new Set(answer!.result as string[])
     expect(got.size).toBeGreaterThan(0)
-    // 這一天之內的一定在（往回看的天數至少一天）；開局那一份在開局的時間（第 1 天），比動態牆看的早
+    // 這一天之內、對得上動態牆來源的一定在（往回看的天數至少一天）；對不上的不在；開局那一份在開局的時間（第 1 天），比動態牆看的早
     const now = toMinutes(game.state.time)
-    for (const r of game.state.reports) if (!r.retracted && toMinutes(r.time.end) >= now - 1440) expect(got.has(r.id), r.id).toBe(true)
+    const fed = (a: string | undefined) => a === 'npc.life' || a === 'commission.finish' || a === 'event.close'
+    for (const r of game.state.reports) if (!r.retracted && toMinutes(r.time.end) >= now - 1440) expect(got.has(r.id), r.id).toBe(fed(r.action))
     expect(got.has('r1')).toBe(false)
     const old = clone(game.state)
     old.time = { day: old.time.day + 60, hour: 0, minute: 0 }
