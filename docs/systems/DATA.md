@@ -1063,7 +1063,7 @@
 
 | 欄位 | 內容 |
 |---|---|
-| `strength` | 1～3，對應雜兵、精英、首領。每回合的公關點是它 × 2。這個值由委託副本或議題指定；沒有指定時照這場的等級：I～II 是 1，III～IV 是 2，V 是 3，八家主要企業再 +1（最多 3） |
+| `strength` | 1～3，對應雜兵、精英、首領。每回合的公關點是它 × 2。這個值由委託副本或議題指定；沒有指定時照這場的等級：I～II 是 1，III～IV 是 2，V 是 3，八家主要企業再 +1（最多 3）。對手資料的這一欄**選填**（M7-engine-followups-4，import-plan S1）：引擎的順序是這一場指定的 → 對手資料寫的 → 規則表 `opinion_rule.generic.strength` 照等級（預設 1、1、2、2、3）；「八家主要企業再 +1」引擎還沒做 |
 | `start` | 開場的位置：`opposite` 是玩家的對面，`center` 只有萬華鏡 |
 | `cell_priority` | 它先搶哪些格子：九個格子各一個權重，再乘上這一場的分數 |
 | `actions` | 行動的優先順序，每個寫什麼條件下用 |
@@ -1109,6 +1109,7 @@
 | 護甲與服裝 | `armor` 基礎護甲值、`covers` 蓋住哪些穿著的欄位、`weight_class` 重量級、`style` 與 `exposure`（由外皮零件決定時寫 `from_skin`） |
 | 義體 | `slot` 部位（id 見 CYBERWARE 2.2 節）、`invasiveness` 侵入度、`sink_cost` 沉溺成本（直接寫死的數字，牌子的倍率已算在裡面）、`needs_bridge`（預設 true；板材、義肢、皮下裝甲這類寫 false 才裝得上沒有橋的人）、`creation_points`（建角的點數，沒寫照原廠組合的成品價 × 1.5 ÷ 500 進位，最少 1）、`scene_parts`（3.4 節） |
 | 三種共通 | `grade`、`brand`、`require` 必要的零件、`optional` 選配、`legal` 合法性、`price`、`size` 大小、`weight`；武器與護甲、服裝另有 `primary_color`、`secondary_color`（目錄上的預設顏色，7.7 節） |
+| 選填與暫定值 | 一定要寫的只有 `id`、`kind`、`name`、`brand`、`require`（武器另有 `class`、義體另有 `slot`）。`desc`、`grade`、`legal`、`price`、`size`、`weight`、`optional`，武器的 `carry`，義體的 `invasiveness`、`sink_cost` 都選填，沒寫的載入時補暫定值（7.9 節）；寫了就照原來的範圍檢查 |
 
 ```json
 {
@@ -1138,7 +1139,7 @@
 |---|---|
 | `type`、`material` | 十二種零件之一；`mech` 機械或 `bio` 生體 |
 | `grade`、`brand`、`price`、`legal` | 等級、牌子、價錢、合法性 |
-| `cells` | 份量。要等於 `stats`、`affinity`、`traits` 加起來的格數，減掉代價 |
+| `cells` | 份量。要等於 `stats`、`affinity`、`traits` 加起來的格數，減掉代價。0 以上、以 0.5 為單位（M7-engine-followups-4：設計書有半格的零件） |
 | `stats` | 數值。只能用這種零件能帶的那幾項（[CRAFTING](../gear/CRAFTING.md) 5.5 節） |
 | `affinity` | 四類的親和 |
 | `traits`、`drawback` | 特性與代價 |
@@ -1147,6 +1148,7 @@
 | `stats.sink` | 機械神經元等零件對義體沉溺成本的修正（好的為負）；加總方式見 CYBERWARE 2.1 節 |
 | `split` | 只有軟體：四類（現實、內海、社交、媒體）的份數，橋的配分照它算（CRAFTING 第 7 節） |
 | `quirk`、`desc`、`unreg`、`uid`、`from` | 只有內嵌的未登錄零件（7.8 節） |
+| 選填與暫定值 | 內容的零件一定要寫的只有 `id`、`name`、`type`、`material`、`brand`、`cells`。`grade`、`legal`、`price`、`weight`、`size`、`state`、`stats` 選填，沒寫的載入時補暫定值（7.9 節）。內嵌的未登錄零件照舊每一欄都要寫（它活在存檔裡，不經過載入） |
 
 ```json
 {
@@ -1170,7 +1172,7 @@
 | `class` | `weapon`、`defense`、`tool`、`hack`（駭入程式，要主控）、`body`（構裝體）、`unique`（專屬構裝，不賣） |
 | `series`、`grade`、`brand`、`legal`、`price` | 系列、等級、牌子、合法性、價錢 |
 | `slots` | 佔幾個構裝槽（構裝體 2，其餘 1） |
-| 武器 | `archetype` 原型、`dice`、`range`、`ram`、`cover_mult`、`type`（`neural`、`pleasure`、`jam`）、`traits` |
+| 武器 | `archetype` 原型、`dice`、`range`、`ram`、`cover_mult`、`type`（`neural`、`pleasure`、`jam`）、`traits`；`far` 選填（M7-engine-followups-4）：`{ beyond, dice }`，距離超過 `beyond`（1～7）時改用 `dice` 顆（1～30），和武器類、機甲武器的 `far` 同一個意思；甲板等級多給的骰照樣加 |
 | 防護 | `guard` 防護值；`heavy`：防護 5 以上時 SKIN 風格值 −1、追蹤度多加 |
 | 工具 | `ap`、`ram`、`passive`（被動的寫 true）、`effect` |
 | 構裝體 | `durability` 耐久（一個數，或依甲板等級取的陣列，第 1 項是 I 級）、`guard_bonus`（機體護甲）、`weapon`（一件構裝的 id 或內嵌）、`needs`（`["unique:cockpit"]`）、`repair_fee`、`repair_coef`（沒寫 `repair_fee` 時算修復費用，預設 1）、`traits`（暫定，封閉：`gate_trace_5`、`lasting_plus_1`、`deep_only`、`no_move`、`backlash_plus_10`）。**載入時都不必填**；啟動時缺耐久或武器就擋下。打爛的記號存在甲板的狀態（那一件 `wrecked: true`），不寫在資料檔。設施另有 `construct_shop: true`（構裝店，可以修構裝體）與 `construct_factory`（牌子 id 的陣列，至少一個：這些牌子的構裝體可以在這裡原廠修）；規則表 `netcombat_rule.body`（編隊技能 id 等）、`deck_rule.body_repair`（自己修的比例 `self_pct` 50%、`minutes` 480、原廠修的倍率 `factory_mult` 1～10，預設 1.5）。存檔：角色 `ext.deck.registered`（原廠修過的構裝體 id，暫定只記不讀）。以上暫定；M6-data-rules 沒有補構裝體的資料（現有資料裡沒有任何一件寫 `durability`、`weapon`，⚠ 仍待補） |
@@ -1255,7 +1257,7 @@
 }
 ```
 
-快駭程式的價錢與合法性照等級寫成陣列，因為效果幾乎不變；構裝的每一級差得多，所以一級一筆。
+快駭程式的價錢與合法性照等級寫成陣列，因為效果幾乎不變；構裝的每一級差得多，所以一級一筆。`legal` 寫一個值（每一級都一樣）或逐級的陣列，`price` 寫一個 0 以上的整數或逐級的陣列；陣列的長度要和 `grades` 一樣（M7-engine-followups-4 起載入時檢查，引擎仍不讀）。
 
 機甲快駭的效果名（暫定，M6-mech-counter）：`hack.mech_link`（駭鏈路，`modes` 神經 `neural` 或控制 `control`，施放時選）、`hack.mech_lock`（機甲鎖槍，`pick.weapon` 是那一件武器的位置）、`hack.mech_push`（推檔，`steps` 依等級：I～II 1、III 起 2）。三支只在現實戰鬥用，目標條件的原因句寫在 [ENEMIES](ENEMIES.md) 11.2 節。它們上的戰鬥狀態寫在 `battle_statuses`：
 
@@ -1455,6 +1457,22 @@
 
 設施資料另有 `unreg_desk`（有同人委託台）與 `weekdays`（攤位哪幾天開）；`commission_type` 與勢力資料可以選填 `part_types`、`brand`、`leader`，給委託報酬與勢力窗口用。
 
+### 7.9 物品（`item`）與載入時補的暫定值
+
+物品（彈藥、消耗品、藥、工具、貨物、成人道具……）一筆一件：`name`、`category`（`weapon`、`armor`、`clothing`、`accessory`、`consumable`、`drug`、`ammo`、`tool`、`part`、`blueprint`、`cargo`、`misc`、`toy`；`toy` 是成人道具，3.3 節，M7-engine-followups-4 加）一定要寫；`desc`、`grade`、`size`、`legal` 選填。
+
+**暫定值**（M7-engine-followups-4，dev/adr/0035；數字都**待平衡**）：設計書還沒寫這些數字的物品、設計圖、零件先照下表進包。載入時只補沒寫的鍵，存進登錄表的那一份有值，功能照常讀；匯出世界包照包裡原樣，補的值不寫回去。程式在 `engine/src/core/content/provisional.ts`。
+
+| 種類 | 沒寫的欄位 → 補的值 |
+|---|---|
+| 共通 | `grade` → 1；`legal` → `free`；`desc` → 空字串（零件不補 `desc`） |
+| 物品 | `size` → 藥、消耗品、彈藥、零件、設計圖 0，其餘 1 |
+| 設計圖 | `price` → 等級基準 × 2（等級基準 I～V：150、500、1,600、6,000、20,000，ITEMS 1.3 節；V 不賣，暫定）；`optional` → 空 |
+| 武器的設計圖 | `size` 照武器類（近戰、手槍、神經手槍、神經近戰、鞭、干擾 1，衝鋒槍 2，步槍、霰彈槍 3，狙擊、機槍、重型 4；查不到 1）；`weight` → 1；`carry` → 近戰類 `melee`、手槍類 `side`、其餘 `main` |
+| 護甲的設計圖 | `size` → 2；`weight` → 2 |
+| 義體的設計圖 | `invasiveness` → `light`；`sink_cost` → 2 |
+| 零件 | `price` → 等級基準；`weight` → 0.2；`size` → 0；`state` → `new`；`stats` → 空 |
+
 ## 8. NPC
 
 照 [NPC_SYSTEM](NPC_SYSTEM.md) 第 12 節的樣本，改兩處、加六樣。主角的外觀用同一組欄位（`look`），所以 `look.private` 主角也有：
@@ -1607,6 +1625,32 @@
 
 事件、遭遇（`encounter`）與發起功能的 `origin` 可以帶一筆 `record`，告訴媒體這件事留下的紀錄長什麼樣（暫定）。只認這幾個鍵，其餘忽略：`type`（戰鬥 `battle`、醜聞、罪證 `crime`、親密 `intimate`、名人、日常 `daily`）、`involves`（勢力與人）、`celebrity`、`hq`（高畫質）、`live`（直播過的）、`lost`（敗的畫面）、`adult`、`self`（畫面裡有你）、`exclusive`、`no_rec`（不准錄）、`tags`（題材標籤，內容篩選用）。沒寫的類型預設：戰鬥 `battle`、場景 `intimate`、事件 `daily`、委託階段的現實 `battle`、內海 `crime`。事件的 `footage` 效果另外可以直接給一段素材（品質預設 2、來歷預設 `event`、標題最多 60 字）。
 
+### 9.1b 連動與詞條的資料（`commission_link`、`commission_modifier`）
+
+連動（`commission_link`）是生成委託時挑的那一張表（COMMISSIONS 第 5 節；欄位照 M7-engine-followups-4，import-plan S2、S3）：
+
+| 欄位 | 內容 |
+|---|---|
+| `id` | **全域**：所有類型共用一張表。同一個意思的連動只寫一筆；不同意思撞名時，類型特有的那一筆改名「<類型 id 去掉 `ct_type_`>_<原 id>」（例：心智的 `panic_off` → `mind_panic_off`，暗殺的照舊） |
+| `name` | 給玩家看的短名 |
+| `from`、`to` | 哪一面做了這件事、幫到後面哪一面：`meat`、`net`、`opinion` 一個，或不重複的陣列（兩面都給、兩面都受惠的寫陣列）。生成時每一組（做的面、幫的面）各算一個候選；類型的 `gives` 再照面限制給得出哪幾個 |
+| `type` | `skip` 代勞、`ease` 減壓、`open` 開路（目標階段多一條借助它的分支 `via_<id>`）、`trouble` 麻煩（不利的結果連動，只套效果、不開分支；一般的挑選不挑它） |
+| `effect` | 效果，只收 `stage`、`encounter_half`、`foes_minus`、`skip_explore`、`alert_frozen`、`alert_start` |
+| `major_only` | 只能寫 `true`：輿論面給這個連動時，小勝不給（照平手）；階段的訊息說「這場輿論戰只是小勝，連動「…」要大勝才拿得到。」委託類型的 `links`、具體委託的連動也收這一欄 |
+
+- id 是 `op_major`、`op_minor`、`op_lost` 的三筆是**輿論戰結果連動的共用預設**：類型的 `opinion.results` 沒寫那一列時用它（`op_lost` 通常寫 `trouble`）；一般的挑選不挑。
+- COMMISSION_TEMPLATES 表上的「必要」連動（沒拿到後面的階段做不了）引擎還沒有擋的機制，先照一般的連動進包（GP，見 dev/work/M7-engine-followups-4.md）。
+
+詞條（`commission_modifier`）除了 `name`、`text`、`effect`（`lock_face`、`attached`、`foes_plus`、`alert_start`、`stage`），另有這幾欄（都選填，M7-engine-followups-4，import-plan 的 DOC-L-fields 第 6 項）：
+
+| 欄位 | 內容 |
+|---|---|
+| `kind` | `trouble` 麻煩、`chance` 機會、`both` 兩面。第一個抽到麻煩時，第二個從機會與兩面裡抽的權重 ×2 |
+| `on`、`face` | 作用在 `all` 全程、`face` 某一面、`stage` 某個階段；某一面的另外寫 `face`。只給簡報與 AI 看，引擎照 `effect` 做（「生成時定哪一個階段」還沒做） |
+| `applies` | 適用：`types`（委託類型 id）、`factions`（目標勢力 id）、`districts`（中間人所在的區）、`grade_min`、`grade_max`。不符合的不進籤筒；每一項沒寫是不限。地圖的條件（俱樂部、戶外……）引擎還不看，寫在 `text` |
+| `weight` | 權重，沒寫是 1、0 是不抽。有任何詞條寫了 `weight` 或 `kind` 時照權重一個一個抽；都沒寫時照舊洗牌（同一個種子的結果不變） |
+| `excludes` | 互斥的詞條 id：同一件不一起抽（寫在任何一邊都算） |
+
 ### 9.2 直播目標
 
 直播目標是一張清單裡的 id，戰鬥、成人場景與副本共用同一種格式：
@@ -1619,9 +1663,23 @@
 | 欄位 | 內容 |
 |---|---|
 | `scope` | 可以用在哪些直播：`combat`、`adult`、`commission` |
-| `check` | 怎麼算達成：看哪一種引擎事件、最少或最多幾次 |
+| `check` | 怎麼算達成：看哪一種引擎事件（`event`）、最少或最多幾次（`count_min`、`count_max`；兩個都沒寫是「至少一次」）、`value`（下面） |
 | `heat`、`tip_per_grade` | 達成時加的熱度與打賞（乘上等級） |
 | `channel` | 不寫就是都可以；寫了的話只有那種定位的頻道會抽到（`adult`、`news`、`gossip`、`underground`） |
+
+事件（`check.event`）：`crit`、`overload_foe`、`foe_down`、`ally_down`、`battle_won`、`battle_lost`、`stage_done`、`branch`、`scene_act`、`scene_end`、`layer_done`，加上 M7-engine-followups-4 的六個（都從報告現有的資料算，沒有新掛點）：
+
+| 事件 | 算一次的時候 | `value` |
+|---|---|---|
+| `lethal_down` | 戰鬥裡敵人血量歸零被打倒（不是昏過去、被制伏、投降、逃走） | 不能寫 |
+| `alert_reach` | 這一場到過的最高警戒在門檻以上（算一次） | **必填**，整數門檻 |
+| `trace_reach` | 這一場到過的最高追蹤度在門檻以上（算一次） | **必填**，整數門檻 |
+| `opinion_result` | 輿論戰分出結果 | 選填：`major`、`minor`、`draw`、`lost`；沒寫是任何結果 |
+| `fake_card_played` | 輿論戰裡打出假料（假的牌） | 不能寫 |
+| `opinion_cell_lost` | 輿論戰裡對手搶走你佔著的一格（沒被擋下；任何一場，不只決定性的那一場） | 不能寫 |
+
+- 門檻型的事件記「這一場到過的最高值」（直播狀態的 `peak`），`count_max: 0` 的意思是「沒有到過門檻」（例：警戒沒到過 60）。結果型的事件記成 `opinion_result:major` 這樣的次數。
+- 能寫成這幾個事件的直播目標：`goal_no_lethal`、`goal_alert_under_60`、`goal_never_suspected`、`goal_trace_under_30`、`goal_op_major`、`goal_no_fake`、`goal_hold_all`。其餘要新掛點或新資料的目標列在 import-plan 第 8 節的路線圖。
 
 ### 9.3 現實面的地圖版面
 
@@ -1637,7 +1695,7 @@
 | `zones`、`zone_names` | 和 `layout` 一樣大的字串陣列；小寫字母是區塊，`#` 是牆，`~` 是水。`zone_names` 是每個字母的名字 |
 | `cells` | 每個標記一筆：`id`（照「由上到下、由左到右」編號，`E1`、`T2`、`$1`、`&1`）、`at`（[x, y]，左上角是 [0, 0]）、`mark`、`name`。控制面板 `C` 也各一筆，名字寫成「<區塊>的控制面板」（範圍跨幾區時用面板所在的那一區）。入口另外有 `kind` 與 `need`（寫法同 COMMISSION_TEMPLATES 的 `entries[].need`：基本功與 `dc_plus`、`item`、`scouted`、`any`） |
 | `spots` | 遭遇點：`id` 是模板的編號（`!1`）、`at`、`cover`（`dense`、`medium`、`sparse`、`one_sided`，或八格逐格寫） |
-| `controls` | 控制區：`id`（`C1`）、`at`（面板的格）、`zones`（範圍是哪幾個區塊）、`node`（子網裡對應的控制節點 id，`cn_` 開頭，[NETRUNNING](NETRUNNING.md) 第 4 節）、`devices`（門、攝影機、燈、砲塔、防爆門……） |
+| `controls` | 控制區：`id`（`C1`）、`at`（面板的格）、`zones`（範圍是哪幾個區塊）、`node`（子網裡對應的控制節點 id，`cn_` 開頭，[NETRUNNING](NETRUNNING.md) 第 4 節）、`devices`（門、攝影機、燈、砲塔、防爆門……；文字陣列，引擎不讀，沒有代碼表：寫 id 或照原文的中文都收，M7-engine-followups-4） |
 | `patrols` | 選填。`guard`（哪一個 `G`）、`route`（照順序走過的區塊） |
 | `links` | 串多張時這一張接到哪裡：`at`（一格或幾格，樓梯、電梯、相通的門）、`to`（另一張的 `id`） |
 | `scout` | 選填。踩點揭開的東西在哪：`reveal`（FIXER 第 2 節的七類之一）、`at`（標記的 `id` 或區塊字母） |
