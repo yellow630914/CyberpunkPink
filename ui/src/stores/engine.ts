@@ -2980,6 +2980,9 @@ export const useEngine = defineStore('engine', () => {
     complete: (order: string): string | null => commitMade(() => contractFx.completeDraft(game.k, game.state, { order })),
     askBlock: (kind: contractFx.OrderKind): string | null => ask(() => contractFx.askOrderBlock(game.k, game.state, { kind }), '現在要不了。'),
     askOrder: (kind: contractFx.OrderKind): string | null => commitMade(() => contractFx.askOrderDraft(game.k, game.state, { kind })),
+    /** 向持約人提出談判（M7-engine-H 5.2；同一份契約 7 天一次）：null 是現在談得了，字串是引擎的原因（例「再等 N 天」） */
+    negotiateBlock: (): string | null => ask(() => contractFx.negotiateBlock(game.k, game.state), '現在談不了。'),
+    negotiate: (): string | null => commitMade(() => contractFx.negotiateDraft(game.k, game.state)),
     payoffQuote: (): contractFx.PayoffQuote | null => ask(() => contractFx.payoffQuote(game.k, game.state), null),
     payoffBlock: (o: contractFx.PayoffOpts = {}): string | null => ask(() => contractFx.payoffBlock(game.k, game.state, o), '現在還不了。'),
     payoff: (o: contractFx.PayoffOpts = {}): string | null => commitMade(() => contractFx.payoffDraft(game.k, game.state, o)),

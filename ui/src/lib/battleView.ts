@@ -60,8 +60,10 @@ export interface StatusChip {
   kind: string
   /** 算持續傷害（引擎推的 BattleToken.dot）：牌子上標記號 */
   dot: boolean
-  /** 反轉過的 buff（名字前面引擎已經加了「反」，kind 已經互換） */
+  /** 反轉過的 buff（引擎的 BattleToken.flipped；名字前面引擎已經加了「反」，kind 已經互換） */
   flipped: boolean
+  /** 目標規則的旗標（引擎的 BattleToken.flags：guard 護衛、taunt 嘲諷、stealth 潛行）：牌子上畫圖示；沒有是空的 */
+  flags: string[]
   /** 可以被反轉成什麼（引擎的 BattleToken.flipTo）；反轉不了是 null */
   flipTo: string | null
   /** 副標：感載持續傷害是哪一招（dose.label）；沒有是 null */
@@ -97,6 +99,8 @@ export interface CellUnit {
    * 層數讀引擎的 BattleStatus.stacks（沒寫是 1），次數是狀態資料的 charges 減已經用掉的 used。
    */
   statusChips: StatusChip[]
+  /** 身上有帶潛行旗標的狀態（引擎的 BattleToken.flags）：畫面半透明；只讀旗標，不判斷誰指定得到 */
+  stealth?: true
   out?: string
   control: 'player' | 'ai'
   hull?: CellHull
@@ -132,6 +136,9 @@ export type TokensOf = (u: BattleUnit) => BattleToken[]
 /** 查名字用（狀態的 id → 名字）；沒給就顯示 id。 */
 export type NameOf = (kind: string, id: string) => string | undefined
 
+/** 旗標的名字（牌子的提示用；字是這裡的標籤，旗標本身與規則是引擎的） */
+export const FLAG_NAMES: Record<string, string> = { guard: '護衛', taunt: '嘲諷', stealth: '潛行' }
+
 /** 一個狀態的小牌子（純整理：層數與用掉的次數都是引擎記的，這裡只排字） */
 export function statusChip(s: BattleUnit['statuses'][number], name: string, rule?: ReturnType<StatusRuleOf>): StatusChip {
   const stacks = s.stacks ?? 1
@@ -141,13 +148,7 @@ export function statusChip(s: BattleUnit['statuses'][number], name: string, rule
   if (stacks >= 2 || (rule?.stacksMax ?? 1) > 1) bits.push(`現在 ${stacks} 層${rule?.stacksMax && rule.stacksMax > 1 ? `（最多 ${rule.stacksMax} 層）` : ''}`)
   if (charges !== null) bits.push(`這一層還能發動 ${charges} 次`)
   if (rule?.desc) bits.push(rule.desc)
-  return { id: s.id, name, stacks, charges, source: 'status', kind: '', dot: false, flipped: false, flipTo: null, sub: s.dose?.label ?? null, text, title: bits.join('\n') }
-}
-
-/** 身上的 buff 有沒有被反轉過（引擎記在 UnitBuff.flipped）；token 沒帶這一欄，從單位的 ext 讀（只讀，不判斷） */
-function flippedBuffs(u: BattleUnit): Set<string> {
-  const d = (u.ext as { abilities?: { buffs?: Array<{ id: string; flipped?: boolean }> } }).abilities
-  return new Set((d?.buffs ?? []).filter((b) => b.flipped).map((b) => b.id))
+  return { id: s.id, name, stacks, charges, source: 'status', kind: '', dot: false, flipped: false, flags: [], flipTo: null, sub: s.dose?.label ?? null, text, title: bits.join('\n') }
 }
 
 /**
@@ -155,18 +156,18 @@ function flippedBuffs(u: BattleUnit): Set<string> {
  * 名字、種類、層數、持續傷害、可反轉成什麼都是 BattleToken；戰鬥狀態另外查規則表補「剩幾次」與說明，buff 沒有。
  */
 export function tokenChips(u: BattleUnit, tokens: readonly BattleToken[], ruleOf?: StatusRuleOf): StatusChip[] {
-  const flipped = flippedBuffs(u)
   return tokens.map((t): StatusChip => {
     const st = t.source === 'status' ? u.statuses.find((x) => x.id === t.id) : undefined
     const base = st ? statusChip(st, t.name, ruleOf?.(t.id)) : undefined
-    const isFlipped = t.source === 'buff' && flipped.has(t.id)
+    const isFlipped = t.flipped === true
+    const flags = t.flags ?? []
     const stacks = t.stacks
     const bits = base?.title ? base.title.split('\n') : stacks >= 2 ? [`現在 ${stacks} 層`] : []
     const kindName = STATUS_KIND_NAMES[t.kind as keyof typeof STATUS_KIND_NAMES]
-    const head = [kindName ? `${kindName}${t.dot ? '・持續傷害' : ''}` : '', isFlipped ? '被反轉過' : ''].filter(Boolean).join('・')
+    const head = [flags.map((f) => FLAG_NAMES[f] ?? f).join('・'), kindName ? `${kindName}${t.dot ? '・持續傷害' : ''}` : '', isFlipped ? '被反轉過' : ''].filter(Boolean).join('・')
     const tail = t.flipTo ? [`可被反轉成「${t.flipTo}」`] : []
     return {
-      id: t.id, name: t.name, stacks, charges: base?.charges ?? null, source: t.source, kind: t.kind, dot: t.dot, flipped: isFlipped, flipTo: t.flipTo ?? null,
+      id: t.id, name: t.name, stacks, charges: base?.charges ?? null, source: t.source, kind: t.kind, dot: t.dot, flipped: isFlipped, flags: [...flags], flipTo: t.flipTo ?? null,
       sub: st?.dose?.label ?? null,
       text: `${t.name}${stacks >= 2 ? ` ×${stacks}` : ''}${base?.charges != null ? `（剩 ${base.charges} 次）` : ''}`,
       title: [head, ...bits, ...tail].filter(Boolean).join('\n'),
@@ -186,6 +187,7 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf, ruleOf?: StatusRuleOf, tokensO
     statusChips: hidden ? [] : tokensOf ? tokenChips(u, tokensOf(u), ruleOf) : u.statuses.map((s) => statusChip(s, nameOf?.('battle_status', s.id) ?? s.id, ruleOf?.(s.id))),
     ...(hidden ? { hidden: true as const } : {}),
   }
+  if (out.statusChips.some((c) => c.flags.includes('stealth'))) out.stealth = true
   const ram = u.pools.ram
   if (ram) out.ram = { now: ram.now, max: ram.max }
   if (u.hp) out.hp = { now: u.hp.now, max: u.hp.max }

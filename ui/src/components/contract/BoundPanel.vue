@@ -34,6 +34,7 @@ function ask() {
   if (!askKind.value) return
   done(eng.contract.askOrder(askKind.value), '你請持約人派一條指令下來。')
 }
+const negotiate = () => done(eng.contract.negotiate(), '你約持約人談了一談。')
 const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true } : {}))
 </script>
 
@@ -98,6 +99,12 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
             <option v-for="k in askKinds" :key="k.kind" :value="k.kind">{{ k.name }}{{ k.block ? '（不行）' : '' }}</option>
           </select>
           <ReasonButton sm :reason="askReason" data-ask @go="ask">要一條</ReasonButton>
+        </div>
+
+        <p class="h mt">談判<Hint>向持約人提出談一談契約的事；同一份契約 7 天只能談一次，不花時間。談什麼、成不成由接著發生的事決定。</Hint></p>
+        <div class="go left">
+          <ReasonButton sm :reason="eng.contract.negotiateBlock()" data-negotiate @go="negotiate">談判</ReasonButton>
+          <span v-if="eng.contract.negotiateBlock()" class="grow" data-negotiate-why>{{ eng.contract.negotiateBlock() }}</span>
         </div>
 
         <p class="h mt">脫身<Hint>還沒發現的路不列出來。目前引擎只做了還清。</Hint></p>
