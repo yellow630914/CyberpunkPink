@@ -201,3 +201,13 @@ function aiCandidates(view, by, list: BattleUnit[], reach?: (t) => boolean): Bat
 - **GDD7-13：狀態表新增了一列。** 前因：EVENTS 2.4.1「`condition` 只能用這張表裡的名稱，不能新創名稱」是給事件的規定；GNS-1 要「下一次對那個人的調查或交涉 +2」，表上沒有合適的一列。後果：狀態表 71 列，多「枕邊話」（`cd_whisper`）。選項：(a) 照現在；(b) 用現有的一列加覆寫（名字會不對）。**建議** (a)，請總指揮確認表可以這樣擴。
 - **GDD7-14：同一份報告裡兩個 `activity.end` 處理函式都寫整個 `actor.ext.condition`。** 前因：condition 的 `gainPlan` 用「整格寫回」，每個處理函式都從同一個報告前的狀態算。後果：場景結束時，若另一個處理函式也給主角暫時狀態（現在沒有：condition 自己的場景結束只拿掉 `until: scene` 的兩列，它們沒有 `again` 與 `on_end`），後寫的會蓋掉先寫的附註（例：`vs` 不見，變成對誰都 +2）。選項：(a) 照現在；(b) condition 的附註改成逐鍵寫（`actor.ext` 支援路徑）。**建議** (a)，記著；有第二個場景結束時給狀態的內容時做 (b)。
 - **GDD7-15（不是這張的，已經有人改好）：`effect/order_state.json` 的格式。** 做這張時 `properties.hours.x-cpp.onlyWhen.to` 寫的是 `"delay"`（要是陣列或 absent／present），`tests/data/M7-data-params.test.ts` 兩條、`M7-data-params-2.test.ts`「改完的表照樣合格」紅（91847eb 進來的；`order_state` 是 contract 的效果，M7-engine-H 的範圍）。回報前工作區裡已經改成 `["delay"]`（不是這張改的），兩個檔重跑 8 條全過。不必處理，只是記下來。
+
+## 總指揮審定（2026-12-05）
+- GDD7-1：(c)。加一行格式檢查，禁止 taunt、stealth、guard 當狀態 id。排進下一張戰鬥小單。
+- GDD7-2～GDD7-11：(a) 照現在。GDD7-6、GDD7-8 併入平衡模擬。
+- GDD7-12：(b)。下次動 `addLoad` 時補 `data.status`，排進同一張戰鬥小單。
+- GDD7-13：可以擴，「枕邊話」留著。EVENTS 2.4.1 指的是事件不能自創名稱，狀態表本身由引擎維護。
+- GDD7-14：(a) 先記著。
+- GDD7-15：已處理。
+- 回報裡的紅燈 B022：M7-engine-H 新加的契約效果沒加進「AI 不能用」清單，交給 M7-engine-I 在改名時一起修。
+- ui 要接的部分開 UI-BATTLE-TOKEN-2：圖示、擋下與解除兩種拍子、`turnStart`、`flipped`、`guard`、`vs`。
