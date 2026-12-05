@@ -17,13 +17,21 @@ import { hullInitProblems, hullPatchProblems } from '../state/coreChanges'
 import { BattleBlocked } from './act'
 import { runEffects } from './effects'
 import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
-import type { BattleEffectInput, BattleEffectLast, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
-import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusSave, StatusTurnStart, StatusUntil } from './rules'
-import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf } from './rules'
+import type { BattleEffectInput, BattleEffectLast, BattleEffectNumbers, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
+import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusSave, StatusTriggerOn, StatusTurnStart, StatusUntil } from './rules'
+import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
 
 const sum = (parts: RollPart[]): number => parts.reduce((s, p) => s + p.value, 0)
+
+/** 給的那一刻的數字（StatusOpts.n）留下有限數的 tier、grade、spent；一個都沒有回傳 undefined（M7-DD2）。 */
+function numbersOf(n: BattleEffectNumbers | undefined): BattleEffectNumbers | undefined {
+  if (!n) return undefined
+  const out: BattleEffectNumbers = {}
+  for (const key of ['tier', 'grade', 'spent'] as const) if (typeof n[key] === 'number' && Number.isFinite(n[key])) out[key] = n[key]
+  return Object.keys(out).length ? out : undefined
+}
 
 /**
  * 兩筆數字逐鍵合起來：同一個鍵留絕對值大的（一樣大留後來的）。疊層的狀態再得一次時 data 與 turnStart 這樣合（M7-DD1：
@@ -180,6 +188,11 @@ export interface StatusOpts {
   force?: boolean
   /** 不記「某某：狀態名」那一拍（呼叫的人自己記一拍，例如 run.implantStatus 要寫是哪一件義體）；免疫擋下的那一拍照記 */
   quiet?: boolean
+  /**
+   * 給的那一刻的數字（樹階、等級、花掉的量；M7-DD2）：記在這一筆（BattleStatus.n），狀態自己的效果（on_end、on_turn_start、on_attacked、on_hit_taken）的公式照它算。
+   * 效果 status 給 ctx.n；沒給的公式裡 tier 是 0。疊層時跟著給的人換成這一次的
+   */
+  n?: BattleEffectNumbers
 }
 
 /** run.implantStatus 的選項（dev/adr/0015 第三節）。 */
@@ -231,6 +244,26 @@ export class BattleRun implements BattleView {
   opening = false
   /** 正在做的事（誰、帶哪些標籤）：withActing 推進來、做完拿掉；overload 掛點的 tags 讀它。不是戰鬥狀態，不存檔（M7-skill-keys K13） */
   private acting: Array<{ unit: string; tags: string[] }> = []
+  /** 正在做反應（run.reaction 包著的）的層數。不是戰鬥狀態，不存檔（M7-DD2） */
+  private reactDepth = 0
+
+  /**
+   * 正在做反應嗎（M7-DD2，dev/adr/0049）：技能的反應（features/abilities 的 do）、狀態的 on_attacked、on_hit_taken 做效果的期間是 true。
+   * 這段時間裡發生的攻擊與傷害不再觸發反應，也不再觸發狀態的 on_attacked、on_hit_taken（反擊不會引來反擊）。兩邊都問這一個
+   */
+  get reacting(): boolean {
+    return this.reactDepth > 0
+  }
+
+  /** 把 fn 當成反應來做（M7-DD2）：做的期間 run.reacting 是 true；可以疊，做完（丟錯也一樣）還原。 */
+  reaction<T>(fn: () => T): T {
+    this.reactDepth += 1
+    try {
+      return fn()
+    } finally {
+      this.reactDepth -= 1
+    }
+  }
 
   /**
    * 讓 unit 帶著這些標籤做一件事（M7-skill-keys K13）：fn 裡 unit 讓別人過載時，overload 掛點帶 tags（反應分得出「神經快駭讓目標過載」）。
@@ -511,6 +544,10 @@ export class BattleRun implements BattleView {
     if (opts.cancel !== undefined) return this.cancelStrike(attacker, target, w, opts, { ...none, aborted: true })
     // 攻擊的人在反應裡被打下來了（替身是那一台被擊落或收走）：這一擊沒有發生
     if (this.gone(attacker) || target.out || this.over) return { ...none, aborted: true }
+    // 被攻擊的人身上狀態的 on_attacked（M7-DD2）：反應之後、擲命中之前；反擊把攻擊的人打下來了，這一擊一樣沒有發生
+    if (this.statusReact(target, 'attacked', attacker, opts.tags)) {
+      if (this.gone(attacker) || target.out || this.over) return { ...none, aborted: true }
+    }
     // 改打掛著的東西（擋槍）：照它的迴避與護甲算，原本的目標不受影響；彈匣上面已經扣過了，不再扣。結算之後發 attack.redirected（不發 attack.after）
     const diverted = opts.redirect ? this.battle.overlays.find((x) => x.id === opts.redirect!.overlay && !x.down) : undefined
     if (diverted) {
@@ -755,10 +792,16 @@ export class BattleRun implements BattleView {
   damage(target: BattleUnit, raw: number, typeId: DamageType, by?: BattleUnit, o: DamageOpts = {}): { dealt: number; track: AttackResult['track'] } {
     // 「被命中一次就用掉」：先記下這一筆之前就帶著的（這一筆裡才上身的，例如傷害類型的 on_hit，不在這一次拿掉）
     const held = target.statuses.filter((s) => s.until.at === 'hit_taken').map((s) => s.id)
+    // on_hit_taken（M7-DD2）也只看這一筆之前就帶著的
+    const had = target.statuses.map((s) => s.id)
     const r = this.damageOn(target, raw, typeId, by, o)
     if (r.dealt > 0 && r.track !== 'none') {
       this.k.battle.emit('damage.taken', { run: this, target, ...(by ? { by } : {}), type: typeId, amount: r.dealt, track: r.track, ...(o.tags?.length ? { tags: [...o.tags] } : {}) })
-      if (r.track === 'hp' || r.track === 'load') this.endHitStatuses(target, held)
+      if (r.track === 'hp' || r.track === 'load') {
+        // 先觸發、再用掉：「下一次被打到」的狀態自己的 on_hit_taken 看得到它還在（M7-DD3 第 8 節）
+        this.statusReact(target, 'hit_taken', by, o.tags, had)
+        this.endHitStatuses(target, held)
+      }
     }
     return r
   }
@@ -1069,9 +1112,11 @@ export class BattleRun implements BattleView {
     const stacks = Math.min(max, (old ? stacksOf(old) : 0) + n)
     const data = old ? strongerEach(old.data, o.data) : o.data ? { ...o.data } : undefined
     const turnStart = old ? strongerEach(old.turnStart, o.turnStart) : o.turnStart ? { ...o.turnStart } : undefined
+    // 給的那一刻的數字跟著給的人（M7-DD2）；疊層時這一層已經觸發過幾次（charges）留著，整筆換新的從頭算
+    const n = numbersOf(o.n)
     const status: BattleStatus = {
       id, until, ...byData, ...(data && Object.keys(data).length ? { data } : {}), ...(stacks > 1 ? { stacks } : {}),
-      ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}),
+      ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}), ...(n ? { n } : {}), ...(old?.used ? { used: old.used } : {}),
     }
     target.statuses = [...target.statuses.filter((s) => s.id !== id), status]
     if (rule.onMax && max > 1 && stacks >= max) {
@@ -1156,20 +1201,69 @@ export class BattleRun implements BattleView {
   private statusDepth = 0
 
   /**
-   * 狀態自己帶的效果（M7-DD1 的 on_end；DD2 的 on_turn_start、on_attacked、on_hit_taken 也走這裡）：
-   * 做的人是給的人（還在場上），不在了就是帶著的人；目標是帶著的人；來源 { kind: 'status', id, name }。
-   * more 可以補 attacker、victim、last、n（DD2）。一層套一層超過 STATUS_EFFECT_DEPTH 的不做（回傳 undefined），戰鬥分出結果之後也不做。
+   * 狀態自己帶的效果（M7-DD1 的 on_end；M7-DD2 的 on_turn_start、on_attacked、on_hit_taken 也走這裡）：
+   * 做的人是給的人（還在場上），不在了就是帶著的人（more.user 可以指定）；目標是帶著的人；來源 { kind: 'status', id, name }；
+   * 公式的數字是這一筆記著的給的那一刻的（st.n；M7-DD2），沒有記是 {}。
+   * more 可以補 user、attacker、victim、last、n、pick。一層套一層超過 STATUS_EFFECT_DEPTH 的不做（回傳 undefined），戰鬥分出結果之後也不做。
    */
-  statusEffects(holder: BattleUnit, st: BattleStatus, list: readonly Record<string, unknown>[], more: Partial<Pick<BattleEffectInput, 'attacker' | 'victim' | 'last' | 'n' | 'pick'>> = {}): BattleEffectLast | undefined {
+  statusEffects(holder: BattleUnit, st: BattleStatus, list: readonly Record<string, unknown>[], more: Partial<Pick<BattleEffectInput, 'user' | 'attacker' | 'victim' | 'last' | 'n' | 'pick'>> = {}): BattleEffectLast | undefined {
     if (this.over || this.statusDepth >= STATUS_EFFECT_DEPTH) return undefined
     const giver = st.by ? this.battle.units[st.by] : undefined
     const user = giver && !giver.out ? giver : holder
     this.statusDepth += 1
     try {
-      return this.effects(list, { user, target: { unit: holder.id }, source: { kind: 'status', id: st.id, name: statusRuleOf(this.k.content, st.id)?.name ?? st.id }, n: {}, ...more })
+      return this.effects(list, { user, target: { unit: holder.id }, source: { kind: 'status', id: st.id, name: statusRuleOf(this.k.content, st.id)?.name ?? st.id }, n: st.n ? { ...st.n } : {}, ...more })
     } finally {
       this.statusDepth -= 1
     }
+  }
+
+  /**
+   * 一個狀態觸發一次（M7-DD2，dev/adr/0049）：on 是 turn_start（beginTurn 呼叫）、attacked、hit_taken（run.attack、run.damage 經 statusReact 呼叫）。
+   * 身上沒有這個狀態、資料沒寫這個時候的效果、帶著的人退出了、戰鬥分出結果了，回傳 false、什麼都不做。
+   * 記一拍「某某的反擊架式發動。」（tag status，data { target, status, trigger: on, charges? }），再做效果（run.statusEffects）：
+   * turn_start 的做的人是給的人（不在了就是帶著的人）；attacked、hit_taken 的做的人是帶著的人，attacker 是打他的人、victim 是帶著的人，
+   * 而且當成反應做（run.reaction：裡面的攻擊與傷害不再觸發反應與狀態）。
+   * 寫了 charges 的：這一層觸發過的次數（BattleStatus.used）加一，到 charges 就用掉一層（run.expireStatus(…, 1)：最後一層做 on_end）。
+   */
+  statusTrigger(holder: BattleUnit, id: string, on: StatusTriggerOn, attacker?: BattleUnit): boolean {
+    const st = holder.statuses.find((s) => s.id === id)
+    const rule = statusRuleOf(this.k.content, id)
+    const list = rule && statusTriggerList(rule, on)
+    if (!st || !rule || !list || holder.out || this.over) return false
+    const left = rule.charges ? rule.charges - (st.used ?? 0) - 1 : undefined
+    const note = left !== undefined && left > 0 ? `（這一層還能再發動 ${left} 次）` : ''
+    this.say(`${unitTag(holder)} 的${rule.name}發動${note}。`, 'status', { target: holder.id, status: id, trigger: on, ...(left !== undefined ? { charges: left } : {}) }, holder)
+    if (on === 'turn_start') this.statusEffects(holder, st, list)
+    else this.reaction(() => this.statusEffects(holder, st, list, { user: holder, victim: holder, ...(attacker ? { attacker } : {}) }))
+    if (rule.charges) {
+      const cur = holder.statuses.find((s) => s.id === id)
+      if (cur) {
+        const used = (cur.used ?? 0) + 1
+        if (used < rule.charges) cur.used = used
+        else {
+          delete cur.used
+          this.expireStatus(holder, id, false, 1)
+        }
+      }
+    }
+    return true
+  }
+
+  /**
+   * 被敵人攻擊、被敵人打到時，問他身上的狀態（M7-DD2）：on_attacked、on_hit_taken 照身上的順序各觸發一次（statusTrigger）。
+   * 不觸發：沒有打他的人、打他的是自己人（誤傷）或自己、他是替身、正在做反應（run.reacting）、這一擊帶 reaction 標籤（反應的攻擊）。
+   * only 給了的話只問這幾個 id（run.damage 給的是這一筆傷害之前就帶著的）。打他的人倒下、他退出、戰鬥分出結果就停。回傳有沒有觸發任何一個
+   */
+  private statusReact(target: BattleUnit, on: 'attacked' | 'hit_taken', by: BattleUnit | undefined, tags: readonly string[] | undefined, only?: readonly string[]): boolean {
+    if (!by || by.side === target.side || this.reacting || this.isStandIn(target) || tags?.includes('reaction')) return false
+    let fired = false
+    for (const s of [...target.statuses]) {
+      if (only && !only.includes(s.id)) continue
+      if (this.statusTrigger(target, s.id, on, by)) fired = true
+      if (target.out || this.over || this.gone(by)) break
+    }
+    return fired
   }
 
   /** 解掉可以被 by 解的狀態（急救止血：first_aid）。回傳解掉了哪幾個。 */

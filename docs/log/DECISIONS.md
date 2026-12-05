@@ -1437,3 +1437,5 @@
 - 2026-12-05：UI-FIX-1 完成（cpp-ui）：GF2「筆／句」、mirror_foe 一個或一串編輯、區的規矩 customs 顯示、輿論開場預覽對手合計、特質 effects 與 grant 編輯元件、rest.load 睡一覺「剛才」、DD5（冷卻 N、冷卻倒數、先攻條延後中）、UISND-1 灰按鈕全改 aria-disabled（StageTrack 例外）與 UISND-2 主按鈕 confirm；事件視窗 4 位登場、income 步驟本來就照列。測試 17 條（ui/tests/fixui/UI-FIX-1.test.ts）。
 - 2026-12-05（總指揮）：M7-DD1 完成（狀態層數、疊滿換、到期效果、相反抵消、免疫、豁免搬進核心；ADR 0048）；GDD1-1～8 審定，GDD1-4 改選 (b)；同一人接 DD2。
 - 2026-12-05（總指揮）：UI-FIX-1 完成（9 項：筆／句、事件 4 位換行、mirror_foe 一個或一串、區的規矩、開場合計、被動效果與 grant 編輯、休息「剛才」、冷卻與延後中、灰按鈕 aria-disabled 與主按鈕確認音）；UIF-1 (a) 交 DD2 匯出 `cooldownOf`；UIF-2 (a)、UIF-4 欄位表標 `ref: enemy` 排進 M7-engine-F；UIF-3 之後做 passive 參數表。
+- 2026-12-05：DRAW-5 完成（文件代理；AU2 第五批）：地下層與垃圾滑道 29 張（街區 6、橋接區 6、要地 7 層〔廢棄資料中心、聖堂〕、任務區域 10 層〔貓道迷宮、雨季的排水道、垃圾滑道〕）、2,511 格，寫進 `docs/content/LAYOUTS.md` 第 41～48 節；垃圾滑道逐格照引擎 `map_chute`；布丁的遊樂場建議不畫；地面各圖沒有動。`special_map` 132 份 0 錯、出口 148 個全相反；單元測試 1 個失敗（`test_area_data_ay7`，等資料代理）；垃圾滑道找不到入口設施（四號塔沒有投口，BH4）。見 [DRAW-5](../../dev/work/DRAW-5.md)。
+- 2026-12-05（總指揮）：DRAW-5 地下層與垃圾滑道版面完成（29 張、2,511 格；132 份專用地圖）；BH1～BH9 照建議；派 IMP-24。地圖版面全部畫完。

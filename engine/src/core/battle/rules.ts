@@ -376,6 +376,14 @@ export interface BattleStatusRule {
   save?: StatusSave
   /** 給條件讀的記號（M7-DD1）：選擇子寫 tag:<字>（STATUS_TAG_PREFIX），免疫寫 immune:tag:<字> */
   tags?: string[]
+  /** 帶著的人每個自己的回合開始時做的效果（M7-DD2）：做的人是給的人（不在了就是帶著的人），目標是帶著的人 */
+  onTurnStart?: Record<string, unknown>[]
+  /** 帶著的人被敵人攻擊、擲命中之前做的效果（M7-DD2）：做的人是帶著的人，attacker 是打他的人 */
+  onAttacked?: Record<string, unknown>[]
+  /** 帶著的人被敵人打到、生命或感載真的扣了之後做的效果（M7-DD2）：做的人是帶著的人，attacker 是打他的人 */
+  onHitTaken?: Record<string, unknown>[]
+  /** 每一層觸發幾次（on_turn_start、on_attacked、on_hit_taken 任何一個發動都算一次）就用掉一層（M7-DD2）；1～STATUS_CHARGES_MAX */
+  charges?: number
 }
 
 /** 狀態的豁免（M7-DD1）：帶著的人擲 1d20 ＋ 屬性 ＋ 基本功 對 dc，過了就沒有上身。tags 是這次檢定的標籤（控制類自動帶 resist_control）。 */
@@ -399,19 +407,36 @@ export const IMMUNE_PREFIX = 'immune:'
 const STATUS_TAG_RE = /^[a-z][a-z0-9_]{0,39}$/
 /** 狀態效果（on_end；DD2 的 on_turn_start 等也用）一層套一層最多幾層：超過的不做（防止互相觸發停不下來） */
 export const STATUS_EFFECT_DEPTH = 4
+/** 每一層最多觸發幾次（battle_status.charges 收 1～這個數；M7-DD2）。 */
+export const STATUS_CHARGES_MAX = 9
+/** 「用一次就掉」的時機（M7-DD2，GDD1-4 (b)）：until 是這幾種的狀態，層數是次數，per_stack 沒寫時不照層數乘。 */
+export const STATUS_UNTILS_ONCE = ['next_attack', 'next_hit_taken', 'next_overload'] as const
+/** 狀態會在哪幾個時候觸發（M7-DD2）：回合開始、被攻擊（擲命中之前）、被打到之後。資料的鍵是 on_<這個字>。 */
+export const STATUS_TRIGGERS = ['turn_start', 'attacked', 'hit_taken'] as const
+export type StatusTriggerOn = (typeof STATUS_TRIGGERS)[number]
+
+/** 這個狀態在這個時候要做的效果（沒有是 undefined）。 */
+export function statusTriggerList(rule: Pick<BattleStatusRule, 'onTurnStart' | 'onAttacked' | 'onHitTaken'>, on: StatusTriggerOn): Record<string, unknown>[] | undefined {
+  const list = on === 'turn_start' ? rule.onTurnStart : on === 'attacked' ? rule.onAttacked : rule.onHitTaken
+  return list?.length ? list : undefined
+}
 
 /** 這一筆疊了幾層（沒寫是 1）。 */
 export function stacksOf(s: Pick<BattleStatus, 'stacks'>): number {
   return s.stacks ?? 1
 }
 
-/** 這個狀態的 mods 與 turnStart 照不照層數乘：perStack 沒寫時 stacksMax 大於 1 就乘。 */
-export function perStackOf(rule: Pick<BattleStatusRule, 'perStack' | 'stacksMax'>): boolean {
-  return rule.perStack ?? (rule.stacksMax ?? 1) > 1
+/**
+ * 這個狀態的 mods 與 turnStart 照不照層數乘：perStack 沒寫時 stacksMax 大於 1 就乘，
+ * 但 until 是用一次就掉的（STATUS_UNTILS_ONCE：格擋、蓄勢這類，層數是次數）不乘（M7-DD2，GDD1-4 (b)）。
+ */
+export function perStackOf(rule: Pick<BattleStatusRule, 'perStack' | 'stacksMax'> & { until?: StatusUntil }): boolean {
+  if (rule.perStack !== undefined) return rule.perStack
+  return (rule.stacksMax ?? 1) > 1 && !(STATUS_UNTILS_ONCE as readonly string[]).includes(rule.until ?? '')
 }
 
 /** 這一筆的強度乘幾倍：照層數乘的狀態是層數，其餘是 1。 */
-export function stackMult(rule: Pick<BattleStatusRule, 'perStack' | 'stacksMax'> | undefined, s: Pick<BattleStatus, 'stacks'>): number {
+export function stackMult(rule: (Pick<BattleStatusRule, 'perStack' | 'stacksMax'> & { until?: StatusUntil }) | undefined, s: Pick<BattleStatus, 'stacks'>): number {
   return rule && perStackOf(rule) ? stacksOf(s) : 1
 }
 
@@ -445,6 +470,23 @@ export const STATUS_KIND_NAMES: Record<StatusSelector, string> = { control: '控
 /** 選擇子給人看的名字：種類用 STATUS_KIND_NAMES；tag:<字> 是那個字（tags 沒有中文名；M7-DD1）。 */
 export function statusSelectorName(sel: string): string {
   return STATUS_KIND_NAMES[sel as StatusSelector] ?? (sel.startsWith(STATUS_TAG_PREFIX) ? sel.slice(STATUS_TAG_PREFIX.length) : sel)
+}
+
+/**
+ * 「要帶著……」那一句的受詞（M7-DD2，GDD1-7 (c)）：種類寫「任何一種控制或減益類的狀態」；記號 tag:<字> 列出帶著那個記號的狀態名
+ * （資料裡照順序，「恍惚或恐懼」），沒有任何狀態帶那個記號時寫「帶 <字> 記號的狀態」。兩種都有時用「或」接起來。
+ */
+export function statusSelectorPhrase(content: ContentRegistry, sels: readonly string[]): string {
+  const kinds = sels.filter((x) => !x.startsWith(STATUS_TAG_PREFIX))
+  const parts = kinds.length ? [`任何一種${kinds.map(statusSelectorName).join('或')}類的狀態`] : []
+  const names: string[] = []
+  for (const sel of sels) {
+    if (!sel.startsWith(STATUS_TAG_PREFIX)) continue
+    const tag = sel.slice(STATUS_TAG_PREFIX.length)
+    const found = content.list<BattleStatusEntry>('battle_status').filter((e) => e.tags?.includes(tag)).map((e) => e.name)
+    for (const n of found.length ? found : [`帶 ${tag} 記號的狀態`]) if (!names.includes(n)) names.push(n)
+  }
+  return [...parts, ...names].join('或')
 }
 
 /** 這個狀態算不算這一類：kind 就是它、推導的種類成立，或選擇子是 tag:<字> 而 tags 裡有那個字（M7-DD1）。 */
@@ -598,7 +640,20 @@ export interface BattleStatusEntry extends ContentEntry {
   save?: StatusSave
   /** M7-DD1：給條件讀的記號 */
   tags?: string[]
+  /** M7-DD2：回合開始時做的效果 */
+  on_turn_start?: Record<string, unknown>[]
+  /** M7-DD2：被攻擊（擲命中之前）時做的效果 */
+  on_attacked?: Record<string, unknown>[]
+  /** M7-DD2：被打到之後做的效果 */
+  on_hit_taken?: Record<string, unknown>[]
+  /** M7-DD2：每一層觸發幾次就用掉一層（1～9） */
+  charges?: number
 }
+
+/** 狀態觸發的三個鍵（M7-DD2）：資料的鍵 → STATUS_TRIGGERS。 */
+const TRIGGER_KEYS = [['on_turn_start', 'turn_start'], ['on_attacked', 'attacked'], ['on_hit_taken', 'hit_taken']] as const
+/** 效果的陣列（on_end 與三個觸發）的形狀：非空、每一筆 { op, ... }。 */
+const effectListOk = (v: unknown): boolean => Array.isArray(v) && v.length > 0 && v.every((x) => isRecord(x) && isText(x.op))
 
 /** battle_status 的豁免（save）寫得對不對（M7-DD1）：{ attr, skill?, dc（1～40 的整數）, tags? }，不認得的鍵擋。 */
 function statusSaveProblems(v: unknown): string[] {
@@ -700,7 +755,14 @@ export function registerBattleKinds(content: ContentRegistry): void {
         else if (e.on_max === e.id) p.push('on_max 不能是自己')
         if (!(Number.isInteger(max) && (max as number) >= 2)) p.push('on_max 要和 stacks_max 2 以上一起寫（疊滿才換）')
       }
-      if (e.on_end !== undefined && !(Array.isArray(e.on_end) && e.on_end.length > 0 && e.on_end.every((x) => isRecord(x) && isText(x.op)))) p.push('on_end 要是效果的陣列（每一筆 { op, ... }，至少一筆）')
+      if (e.on_end !== undefined && !effectListOk(e.on_end)) p.push('on_end 要是效果的陣列（每一筆 { op, ... }，至少一筆）')
+      // M7-DD2：回合開始、被攻擊、被打到時做的效果；每一層觸發幾次就用掉。效果本身與 who 在 ready 查（battleStatusContentProblems）
+      for (const [key] of TRIGGER_KEYS) if (e[key] !== undefined && !effectListOk(e[key])) p.push(`${key} 要是效果的陣列（每一筆 { op, ... }，至少一筆）`)
+      if (e.charges !== undefined) {
+        const c: unknown = e.charges
+        if (!(typeof c === 'number' && Number.isInteger(c) && c >= 1 && c <= STATUS_CHARGES_MAX)) p.push(`charges 要是 1～${STATUS_CHARGES_MAX} 的整數（每一層觸發幾次就用掉）`)
+        if (!TRIGGER_KEYS.some(([key]) => e[key] !== undefined)) p.push('charges 要和 on_turn_start、on_attacked、on_hit_taken 其中一個一起寫（觸發才會用掉）')
+      }
       if (e.opposite !== undefined) {
         if (!isText(e.opposite)) p.push('opposite 要是狀態的 id')
         else if (e.opposite === e.id) p.push('opposite 不能是自己')
@@ -734,6 +796,15 @@ export function battleStatusContentProblems(k: { content: ContentRegistry; battl
       for (const m of k.battle.effectProblems(e.on_end)) out.push(`${at}on_end：${m}`)
       e.on_end.forEach((x, i) => {
         if (x.who === 'attacker' || x.who === 'victim') out.push(`${at}on_end 第 ${i + 1} 筆：到期的時候沒有攻擊的人與被打的人（who 不能寫 ${String(x.who)}）`)
+      })
+    }
+    // M7-DD2：三個觸發的效果；回合開始沒有攻擊的人（who 不能寫 attacker、victim），被攻擊、被打到的可以寫 attacker（打他的人）與 victim（帶著的人）
+    for (const [key, on] of TRIGGER_KEYS) {
+      const list = e[key]
+      if (list === undefined) continue
+      for (const m of k.battle.effectProblems(list)) out.push(`${at}${key}：${m}`)
+      if (on === 'turn_start') list.forEach((x, i) => {
+        if (x.who === 'attacker' || x.who === 'victim') out.push(`${at}${key} 第 ${i + 1} 筆：回合開始的時候沒有攻擊的人與被打的人（who 不能寫 ${String(x.who)}）`)
       })
     }
     for (const key of ['on_max', 'opposite'] as const) {
@@ -792,6 +863,8 @@ export function statusRuleOf(content: ContentRegistry, id: string): BattleStatus
     ...(e.stacks_max !== undefined && e.stacks_max !== 1 ? { stacksMax: e.stacks_max } : {}), ...(e.per_stack !== undefined ? { perStack: e.per_stack } : {}),
     ...(e.on_max ? { onMax: e.on_max } : {}), ...(e.on_end ? { onEnd: e.on_end.map((x) => ({ ...x })) } : {}), ...(e.opposite ? { opposite: e.opposite } : {}),
     ...(e.save ? { save: { ...e.save, ...(e.save.tags ? { tags: [...e.save.tags] } : {}) } } : {}), ...(e.tags ? { tags: [...e.tags] } : {}),
+    ...(e.on_turn_start ? { onTurnStart: e.on_turn_start.map((x) => ({ ...x })) } : {}), ...(e.on_attacked ? { onAttacked: e.on_attacked.map((x) => ({ ...x })) } : {}),
+    ...(e.on_hit_taken ? { onHitTaken: e.on_hit_taken.map((x) => ({ ...x })) } : {}), ...(e.charges !== undefined ? { charges: e.charges } : {}),
   }
 }
 
