@@ -857,7 +857,7 @@
 ```json
 "feed": [
   { "who": "$a", "as": "party", "text": "今晚的酒，比我想的好喝。", "delay_hours": 3 },
-  { "who": "passerby", "as": "witness", "text": "在彈殼的吧台看到一個熟面孔，旁邊坐著一個女生。", "delay_hours": 8,
+  { "who": "passerby", "as": "witness", "text": "在彈殼的吧台看到一個熟面孔，旁邊坐著一個女子。", "delay_hours": 8,
     "audience": { "knows": "nana" } }
 ]
 ```

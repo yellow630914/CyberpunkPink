@@ -203,7 +203,8 @@ export interface ModEntry {
   to?: number
 }
 
-export const TRIGGER_ON = ['attacked', 'hit', 'after', 'hp_half', 'overload', 'checked', 'out_before'] as const
+/** 反應的 on。hp_below（M7-DD5 GDD5-4，M7-DD2）：生命第一次低於上限的 pct%（沒寫 50）；hp_half 是它的簡寫（pct 50）。 */
+export const TRIGGER_ON = ['attacked', 'hit', 'after', 'hp_half', 'hp_below', 'overload', 'checked', 'out_before'] as const
 export type TriggerOn = (typeof TRIGGER_ON)[number]
 export interface TriggerDef {
   on: TriggerOn
@@ -217,6 +218,8 @@ export interface TriggerDef {
   tag?: string
   /** 做這件事的人（攻擊的人、讓他過載的人、擲檢定的人、讓他退出的人）要符合的條件：needs 同技能的 needs，range 是和反應的人的距離（討債：有橋、距離 2 以內）。沒帶 by 的事不觸發 */
   by?: { needs?: NeedsDef; range?: [number, number] }
+  /** hp_below 專用（M7-DD5 GDD5-4，M7-DD2）：生命第一次低於上限的百分之幾（1～99，沒寫 50） */
+  pct?: number
 }
 
 /** 反應能改的東西（看 trigger.on）。 */

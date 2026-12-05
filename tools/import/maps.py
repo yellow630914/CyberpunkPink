@@ -562,6 +562,8 @@ def _area_info(doc: md.Doc, h, sheets: list, dist: dict, unresolved: list) -> di
     rm = re.search(r'刷新：[^｜（(]*[（(]`(never|leave|days|week|state|regen)`', head)
     if rm:
         e['refresh'] = {'mode': rm.group(1)}
+        if (dm := re.search(r'`days:\s*(\d+)`', head)):    # 「`days: 28`」「`days: 1`」（SITES 11 的 refresh.days，IMP-24 BJ3）
+            e['refresh']['days'] = int(dm.group(1))
     else:
         st['refresh'] = '標題段讀不出「刷新：…（`never`／`leave`…）」'
     keys: dict[str, dict] = {'encounters': {}, 'traps': {}, 'caches': {}}

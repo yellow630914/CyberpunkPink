@@ -2,7 +2,7 @@
 // 只讀戰鬥狀態，不改任何東西。mods 的 when 也用同一組（只看成不成立）。
 
 import type { BattleUnit, BattleView, ItemEntry, UnitRank } from '../../core'
-import { distance, hasStatus, isWounded, meterOf, onField, statusRuleOf, statusSelectorName, syncGearIndex, unitStatusesOf, wielded } from '../../core'
+import { distance, hasStatus, isWounded, meterOf, onField, statusRuleOf, statusSelectorPhrase, syncGearIndex, unitStatusesOf, wielded } from '../../core'
 
 /** 人氣的量表（features/media 定義；這裡只認名字） */
 const POPULARITY = 'popularity'
@@ -63,7 +63,8 @@ function pctBlocks(u: BattleUnit | undefined, raw: Record<string, unknown>, who:
 export function statusKindBlock(view: Pick<BattleView, 'k'>, t: BattleUnit | undefined, sel: string | string[], who: string): string | null {
   const want = list(sel)
   if (t && want.some((s) => unitStatusesOf(view.k.content, t, s).length > 0)) return null
-  return `${who}要帶著任何一種${orJoin(want.map(statusSelectorName))}類的狀態才能用。`
+  // 種類寫「任何一種控制類的狀態」；記號 tag:<字> 列出帶著它的狀態名（「恍惚或恐懼」；M7-DD2，GDD1-7 (c)）
+  return `${who}要帶著${statusSelectorPhrase(view.k.content, want)}才能用。`
 }
 
 /** 這個單位有人格嗎：帶 persona 標籤的，或不是蕾絲也不是程式的（化身）。 */

@@ -65,6 +65,7 @@ export const TRIGGER_WHO: Record<string, readonly string[]> = {
   hit: ['self', 'adjacent', 'ally', 'self_or_ally', 'own_overlay', 'with_own_overlay', 'foe_by_self'],
   after: ['self', 'adjacent', 'near', 'ally', 'self_or_ally', 'own_overlay', 'with_own_overlay', 'foe_by_self'],
   hp_half: ['self', 'near'],
+  hp_below: ['self', 'near'],
   overload: ['self', 'ally', 'self_or_ally', 'foe_by_self'],
   checked: ['self', 'ally', 'self_or_ally', 'linked'],
   out_before: ['self', 'ally', 'self_or_ally', 'linked'],
@@ -352,7 +353,12 @@ function triggerProblems(m: Record<string, unknown>): string[] {
     return p
   }
   if (!isRec(t)) return [`meat.trigger 要是 { on, who, if? }（或舊的字串 ${LEGACY_TRIGGERS.join('、')}）`]
-  const p = onlyKeys('meat.trigger', t, ['on', 'who', 'if', 'by', 'tag'])
+  const p = onlyKeys('meat.trigger', t, ['on', 'who', 'if', 'by', 'tag', 'pct'])
+  // pct（M7-DD5 GDD5-4，M7-DD2）：hp_below 的門檻，生命低於上限的百分之幾；沒寫是 50（hp_half 就是 { on: 'hp_below', pct: 50 }）
+  if (t.pct !== undefined) {
+    if (t.on !== 'hp_below') p.push('meat.trigger.pct 只有 hp_below 用（生命第一次低於上限的百分之幾；hp_half 就是 50）')
+    else if (!(isInt(t.pct) && t.pct >= 1 && t.pct <= 99)) p.push('meat.trigger.pct 要是 1～99 的整數（生命第一次低於上限的百分之幾）')
+  }
   if (t.tag !== undefined) {
     if (!isText(t.tag)) p.push('meat.trigger.tag 要是標籤（這一擊帶著這個標籤才算）')
     else if (!['attacked', 'hit', 'after', 'overload'].includes(t.on as string)) p.push('meat.trigger.tag 只有 attacked、hit、after（看這一擊的標籤）與 overload（讓他過載的那一下的標籤）用')

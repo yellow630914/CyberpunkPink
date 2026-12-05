@@ -14,9 +14,11 @@ import type { AbilityEntry, ReactDef, TriggerDef } from './types'
 import { OWNER } from './types'
 import { equippedOf, isRec, linkedIds, tierIn } from './unitdata'
 
-/** 正在做某個反應的效果：這段時間裡發生的攻擊不再觸發反應。 */
-const reacting = new WeakSet<BattleRun>()
-export const inReaction = (run: BattleRun): boolean => reacting.has(run)
+/**
+ * 正在做某個反應的效果：這段時間裡發生的攻擊不再觸發反應。旗標在核心（run.reacting、run.reaction；M7-DD2）：
+ * 狀態的 on_attacked、on_hit_taken 做效果時也立起來，兩邊互相不觸發（反擊不會引來反擊）。
+ */
+export const inReaction = (run: BattleRun): boolean => run.reacting
 
 interface Event {
   /** 遇到這件事的人：被打的、過載的、檢定是對他擲的（拿 DC 的那一方：被快駭、被誘惑的人）、要退出的 */
@@ -33,6 +35,8 @@ interface Event {
   weapon?: BattleWeapon
   /** overload 專用：內海的閃斷（歸零的是哪一池、歸零之前有多少；現實的過載沒有） */
   flash?: { pool: string; before: number }
+  /** hp_below 專用（M7-DD5 GDD5-4，M7-DD2）：這一次跨過的是生命的百分之幾 */
+  pct?: number
 }
 
 const sideMates = (run: BattleRun, a: BattleUnit): BattleUnit[] => unitsOf(run.battle, a.side)
@@ -160,7 +164,7 @@ function hasWork(run: BattleRun, holder: BattleUnit, on: string, m: { react?: Re
 
 /** 對一件事，每個裝著對應反應的人各問一次。 */
 function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
-  if (reacting.has(run) || run.over) return
+  if (run.reacting || run.over) return
   if (e.opts?.tags?.includes('reaction')) return
   // 攻擊類的事只對敵人的攻擊（隊友誤傷不算）
   if ((on === 'attacked' || on === 'hit' || on === 'after') && e.by && e.by.side === e.subject.side) return
@@ -170,8 +174,10 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       // 照戰場選欄；專屬構裝淺檔不生效（沒有欄就是沒有反應）
       const m = colIn(run, holder, ab)
       const t = m?.trigger
-      if (!m || !isRec(t) || (t as TriggerDef).on !== on) continue
+      if (!m || !isRec(t) || triggerOn(t as TriggerDef) !== on) continue
       const trig = t as TriggerDef
+      // hp_below：門檻要是這一次跨過的那一個（hp_half 是 50）
+      if (on === 'hp_below' && triggerPct(trig) !== e.pct) continue
       // 掛著的東西被打也會發掛點（target 是替身）：只有 who: own_overlay 的反應管它；管人的（self、adjacent、near、ally、with_own_overlay）不管替身
       if (run.isStandIn(e.subject) && trig.who !== 'own_overlay' && trig.who !== 'foe_by_self') continue
       const reach = reachOf(trig, m.react)
@@ -191,16 +197,11 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       run.say(`${holder.name}：${ab.name}。`, 'skill', { unit: holder.id, ability: ab.id, ally: e.subject.id }, holder)
       applyReact(run, holder, ab, on, m.react, e, reach)
       if (m.do?.length) {
-        reacting.add(run)
-        try {
-          const standIn = run.isStandIn(e.subject)
-          run.effects(m.do, {
-            user: holder, target: standIn ? { overlay: e.subject.id } : { unit: e.subject.id }, source: { kind: 'ability', id: ab.id, name: ab.name },
-            n: { tier: tierIn(holder, ab.path) }, ...(e.by ? { attacker: e.by } : {}), victim: e.subject,
-          })
-        } finally {
-          reacting.delete(run)
-        }
+        const standIn = run.isStandIn(e.subject)
+        run.reaction(() => run.effects(m.do!, {
+          user: holder, target: standIn ? { overlay: e.subject.id } : { unit: e.subject.id }, source: { kind: 'ability', id: ab.id, name: ab.name },
+          n: { tier: tierIn(holder, ab.path) }, ...(e.by ? { attacker: e.by } : {}), victim: e.subject,
+        }))
       }
       if (run.over || (e.by && run.gone(e.by)) || e.subject.out) return
     }
@@ -211,7 +212,7 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
 
 /** 隊友被攻擊、擲命中之前（SKILL_TREES：掩護射擊、小心後面！）。 */
 function legacy(run: BattleRun, attacker: BattleUnit, target: BattleUnit, opts: AttackOpts): void {
-  if (opts.tags?.includes('reaction') || attacker.side === target.side || reacting.has(run) || run.isStandIn(target)) return
+  if (opts.tags?.includes('reaction') || attacker.side === target.side || run.reacting || run.isStandIn(target)) return
   for (const mate of sideMates(run, target)) {
     if (mate.id === target.id) continue
     for (const ab of equippedOf(run, mate)) {
@@ -239,11 +240,27 @@ function legacy(run: BattleRun, attacker: BattleUnit, target: BattleUnit, opts: 
   }
 }
 
-// ---- 第一次低於一半生命 ----
+// ---- 第一次低於某個比例的生命（hp_half、hp_below） ----
 
-/** 場上有沒有人裝著 hp_half 的反應（沒有就不用看：也不在單位身上記號）。 */
-function anyHalfReaction(run: BattleRun): boolean {
-  return Object.values(run.battle.units).some((u) => equippedOf(run, u).some((ab) => { const m = colIn(run, u, ab); return isRec(m?.trigger) && (m!.trigger as TriggerDef).on === 'hp_half' }))
+/** 反應實際的 on：hp_half 是 hp_below 的簡寫（門檻 50；M7-DD5 GDD5-4，M7-DD2）。 */
+const triggerOn = (t: TriggerDef): TriggerDef['on'] => (t.on === 'hp_half' ? 'hp_below' : t.on)
+/** hp_below 的門檻（生命的百分之幾）：hp_half 與沒寫 pct 的是 50。 */
+const triggerPct = (t: TriggerDef): number => (t.on === 'hp_below' ? (t.pct ?? 50) : 50)
+/** 單位身上「已經低於這個門檻過」的記號：50 沿用原本的 hp_half，其餘是 hp_below_<門檻>。 */
+const belowKey = (pct: number): string => (pct === 50 ? 'hp_half' : `hp_below_${pct}`)
+/** 生命低於上限的百分之 pct（剛好不算；50 和核心的 isWounded 一樣）。 */
+const below = (u: BattleUnit, pct: number): boolean => !!u.hp && (pct === 50 ? isWounded(u) : u.hp.now * 100 < u.hp.max * pct)
+
+/** 場上裝著的 hp_half、hp_below 反應用到哪幾個門檻（大的在前；沒有就不用看：也不在單位身上記號）。 */
+function belowPcts(run: BattleRun): number[] {
+  const out = new Set<number>()
+  for (const u of Object.values(run.battle.units)) {
+    for (const ab of equippedOf(run, u)) {
+      const m = colIn(run, u, ab)
+      if (isRec(m?.trigger) && triggerOn(m!.trigger as TriggerDef) === 'hp_below') out.add(triggerPct(m!.trigger as TriggerDef))
+    }
+  }
+  return [...out].sort((a, b) => b - a)
 }
 
 /**
@@ -255,14 +272,21 @@ function foeOf(run: BattleRun, u: BattleUnit, by?: BattleUnit): BattleUnit | und
   return unitsOf(run.battle, u.side === 'ally' ? 'foe' : 'ally')[0]
 }
 
-/** 看一遍：還沒標過、而且生命低於一半的人，標上「已經低於一半過」，再問 hp_half 的反應。by 是剛打過的人（有就帶給反應）。 */
+/**
+ * 看一遍：每個用到的門檻（大的先），還沒標過、而且生命低於那個比例的人，標上「已經低於過」，再問那個門檻的 hp_half、hp_below 反應。
+ * by 是剛打過的人（有就帶給反應）。一下子跨過好幾個門檻的，從大的門檻依序各觸發一次
+ */
 function scanHalf(run: BattleRun, by?: BattleUnit): void {
-  if (!anyHalfReaction(run)) return
-  for (const u of Object.values(run.battle.units)) {
-    if (!u.hp || u.out || !onField(u) || u.uses.hp_half || !isWounded(u)) continue
-    u.uses.hp_half = 1
-    const foe = foeOf(run, u, by)
-    fire(run, 'hp_half', { subject: u, ...(foe ? { by: foe } : {}) })
+  const pcts = belowPcts(run)
+  if (!pcts.length) return
+  for (const pct of pcts) {
+    const key = belowKey(pct)
+    for (const u of Object.values(run.battle.units)) {
+      if (!u.hp || u.out || !onField(u) || u.uses[key] || !below(u, pct)) continue
+      u.uses[key] = 1
+      const foe = foeOf(run, u, by)
+      fire(run, 'hp_below', { subject: u, pct, ...(foe ? { by: foe } : {}) })
+    }
   }
 }
 
