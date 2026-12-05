@@ -99,4 +99,4 @@ NPC 自動的一步（沒有 AI 時）只用連接技能（要先建立一條連
 
 ## 補記（2026-12-05，M7-small-1）
 
-連接技能多三件，寫在 [ADR 0057](0057-連接技能收骰的陣列-double寫成物件是同一個人兩條連接-tag寫共通或軸不算標籤-夜課的outside進欄位表-狀態id不能是三個旗標-感載與命中的拍帶狀態與護衛.md)：`on_use`、`link`、`deep.on_use`、`deep.link` 的骰收骰的陣列（加起來，同 `SceneFx`）；`double` 寫成物件 `{ my_part?, their_part? }` 是「一次對同一個人兩條連接」（第二條兩端都和第一條不同；`double: true` 照舊是同一個部位再接一條）；`tag` 寫 `common` 或軸在場景裡不算標籤。`night_skill` 欄位表多 `outside`。
+連接技能多三件，寫在 [ADR 0057](0057-連接技能收骰的陣列-double寫成物件是同一個人兩條連接-tag寫共通或軸不算標籤-夜課的outside進欄位表-狀態id不能是三個旗標-感載與命中的拍帶狀態與護衛.md)：`on_use`、`link`、`deep.on_use`、`deep.link` 的骰收骰的陣列（加起來，同 `SceneFx`）；`double` 寫成物件 `{ my_part?, their_part? }` 是「一次對同一個人兩條連接」（第二條兩端都和第一條不同；`double: true` 照舊是同一個部位再接一條）；`tag` 寫 `common` 或軸在場景裡不算標籤。`night_skill` 欄位表多 `outside`。M7-small-2 再補：`double` 的物件多 `same_part: true`（第二條用同一個自己的部位，纏身）；部位 id 統一成 DATA 第 1 節（加裝 `addon`、觸手 `tentacle`）。見 ADR 0057 的補記。

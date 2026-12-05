@@ -152,10 +152,10 @@ describe('回合開始的發作排在「輪到」之後', () => {
 })
 
 describe('私密部位由引擎給', () => {
-  it('引擎的名單是原本那五個；isIntimatePart 與名單一致', () => {
-    expect([...INTIMATE_PARTS]).toEqual(['chest', 'front', 'back', 'tail', 'tentacle'])
-    expect(['chest', 'front', 'back', 'tail', 'tentacle'].every(isIntimatePart)).toBe(true)
-    expect(['mouth', 'hand_l', 'extra', 'legs'].some(isIntimatePart)).toBe(false)
+  it('引擎的名單是原本那五個加上加裝（M7-small-2 SM1：addon）；isIntimatePart 與名單一致', () => {
+    expect([...INTIMATE_PARTS]).toEqual(['chest', 'front', 'back', 'addon', 'tail', 'tentacle'])
+    expect(['chest', 'front', 'back', 'addon', 'tail', 'tentacle'].every(isIntimatePart)).toBe(true)
+    expect(['mouth', 'hand_l', 'hand_r', 'legs', 'extra'].some(isIntimatePart)).toBe(false)
   })
   it('PartView.intimate 照引擎；介面收起來的是引擎標的，不看自己的名單', () => {
     const v = { seats: [{ parts: [{ id: 'mouth', name: '口', intimate: false }, { id: 'chest', name: '胸', intimate: true }, { id: 'zz', name: '怪', intimate: true }] }], links: [] } as never

@@ -690,6 +690,14 @@
                     "label": "第二條接的對方的部位",
                     "help": "沒寫照 their_part（by_target 是對方的任何部位）；挑和第一條不同的那一個。"
                   }
+                },
+                "same_part": {
+                  "type": "boolean",
+                  "const": true,
+                  "x-cpp": {
+                    "label": "第二條用同一個自己的部位",
+                    "help": "只寫 true：第二條用第一條的那個自己的部位（纏身：一條觸手一次纏兩個地方），只有對方的部位和第一條不同；寫了就不寫 my_part（M7-small-2）。"
+                  }
                 }
               },
               "additionalProperties": false,
@@ -700,7 +708,7 @@
           ],
           "x-cpp": {
             "label": "再接一條",
-            "help": "true：同一個部位再接一條（觸手）。物件 { my_part?, their_part? }：一次對同一個人建立兩條連接，第二條用另一個自己的部位接對方另一個部位（兩邊都要；M7-small-1）。要有部位；物件不和 targets、as_part 一起寫。",
+            "help": "true：同一個部位再接一條（觸手的容量，用一次還是一條）。物件 { my_part?, their_part?, same_part? }：一次對同一個人建立兩條連接，第二條用另一個自己的部位接對方另一個部位（兩邊都要；M7-small-1）；寫 same_part: true 時第二條用同一個自己的部位接對方另一個部位（纏身；M7-small-2）。要有部位；物件不和 targets、as_part 一起寫。",
             "onlyWhen": [
               {
                 "use": "absent"
@@ -2856,6 +2864,45 @@
           ],
           "fit": 11
         }
+      }
+    },
+    {
+      "id": "ns_demo_entangle",
+      "name": "纏身示範",
+      "branch": "sense",
+      "tier": 3,
+      "tag": "tg_tentacle",
+      "scene": {
+        "ap": 2,
+        "my_part": [
+          "tentacle"
+        ],
+        "their_part": [
+          "mouth",
+          "hand_l",
+          "hand_r",
+          "chest",
+          "front",
+          "back",
+          "legs",
+          "addon"
+        ],
+        "double": {
+          "same_part": true
+        },
+        "on_use": {
+          "my_load": "1d3",
+          "their_load": [
+            "2d6",
+            "1d3"
+          ],
+          "fit": 4,
+          "initiative": 10
+        },
+        "link": {
+          "their_load": "1d3"
+        },
+        "solo": "ok"
       }
     },
     {

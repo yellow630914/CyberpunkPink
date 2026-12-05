@@ -5,17 +5,18 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { isIntimatePart } from '@engine/src/features/scene'
+import { AVATAR_PART_NAME } from '@engine/src/features/deck'
 import { hidesIntimate } from '../../lib/scene/sceneView'
 
 /**
  * 化身（角色的內海分頁，M4-scene-net；CYBERSPACE 第 4 節）：內海的成人場景裡的樣子。性別、三個可以自由開關的部位（加裝、尾、觸手）、存幾套。
  * 外觀不改任何數值。改化身的樣子（性別、詞條、加裝、尾、觸手）要站在 SKIN 店（設施帶 avatar），自由描述隨時能改；戰鬥與場景進行中不能改；能不能改與原因、最多存幾套都是引擎的（stores/engine.ts 的 deck.avatar 只轉接）。
- * 部位的名字是畫面的中性文字標籤；內容篩選關掉「身體的私密描寫」時尾與觸手的名字收起來換成編號。
+ * 部位的名字是畫面的中性文字標籤（引擎的 AVATAR_PART_NAME；部位 id 是 addon、tail、tentacle）；內容篩選關掉「身體的私密描寫」時加裝、尾與觸手的名字收起來換成編號。
  */
 const e = useEngine()
 const ui = useUi()
 const av = computed(() => e.deck.avatar.get())
-const PART_NAME: Record<string, string> = { extra: '加裝', tail: '尾', tentacle: '觸手' }
+const PART_NAME: Record<string, string> = AVATAR_PART_NAME
 const GENDER_NAME: Record<string, string> = { male: '男', female: '女', femboy: '偽娘（含男娘）', trans_f: 'TS', futa: '扶他' }
 const name = ref('')
 const hidden = computed(() => hidesIntimate(e.scene.contentOff()))

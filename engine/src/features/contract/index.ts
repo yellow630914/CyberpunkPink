@@ -54,7 +54,7 @@ export { pendingAnswer as contractPending } from './pending'
 export { resistPlan } from './draft'
 export type { ResistPlan } from './draft'
 export {
-  arriveBlock, arriveDraft, askOrderBlock, askOrderDraft, chooseBlock, chooseDraft, completeBlock, completeDraft, coverMarkBlock, coverMarkDraft, negotiateBlock, negotiateDraft, payoffBlock, payoffDraft,
+  DRESS_CHECKED, arriveBlock, arriveDraft, askOrderBlock, askOrderDraft, chooseBlock, chooseDraft, completeBlock, completeDraft, coverMarkBlock, coverMarkDraft, negotiateBlock, negotiateDraft, payoffBlock, payoffDraft,
   payoffQuote, resistQuote,
 } from './play'
 export { bindAnswer as contractBind, holderFaction, holderWhere, npcFaction, sideOf as contractSideOf } from './bind'

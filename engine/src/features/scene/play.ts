@@ -790,9 +790,22 @@ export class Play {
       if (l.kind === 'talk') cand = { mine: [...TALK_PARTS], theirs: this.partsOf(t), tag: null }
       else {
         const info = sceneDefOf(this.k, l.kind === 'skill' ? 'skill' : 'item', l.source)
-        // 一次兩條連接的第二條（M7-small-1 IN3）：照第二條的部位挑（第一條已經先接回去，autoPick 優先挑空著的）
-        const sec = l.second && info?.def.second
-        if (info) cand = sec ? { mine: [...sec.my_part], theirs: sec.their_part.length > 0 ? [...sec.their_part] : this.partsOf(t), tag: info.tag } : this.candFor(info.def, info.tag, t)
+        // 一次兩條連接的第二條（M7-small-1 IN3、M7-small-2 SM2）：第一條已經先接回去，照它現在的部位用 secondPair 挑（兩端都和第一條不同，不會擠掉第一條；
+        // same_part 用同一個自己的部位）；挑不到就不接。第一條沒接回去：第二條照第二條的部位自己挑（same_part 用原本的部位）
+        const sec = l.second ? info?.def.second : undefined
+        if (info && sec) {
+          const first = this.s.links.filter((x) => x.by === w && x.to === t && x.kind === l.kind && x.source === l.source && !x.second).at(-1)
+          if (first) {
+            const r = this.secondPair(w, t, info.def, info.tag, first)
+            if (r) {
+              const rec = this.addLink(w, t, l.kind, l.source, l.name, r, l.link, sec.same_part === true, true)
+              if (l.bonus) rec.bonus = [...l.bonus]
+              rec.second = true
+            }
+            continue
+          }
+          cand = { mine: sec.same_part ? [l.mine] : [...sec.my_part], theirs: sec.their_part.length > 0 ? [...sec.their_part] : this.partsOf(t), tag: info.tag, ...(sec.same_part ? { double: true } : {}) }
+        } else if (info) cand = this.candFor(info.def, info.tag, t)
       }
       if (!cand) continue
       const r = this.pairFor(w, cand, undefined, true, t)
@@ -1068,7 +1081,11 @@ export class Play {
           if ('reasons' in r) out.push(...r.reasons)
           else if (info.def.targets === 2 && this.secondTarget(w, t, cand) === null) out.push('要有另一個對象接得上第二個部位（一次接兩個不同的人）。')
           // 一次兩條連接（double 寫成物件；M7-small-1 IN3）：第二條也要接得上
-          else if (info.def.second && this.secondPair(w, t, info.def, info.tag, r) === null) out.push(`要有第二組接得上的部位（一次接兩條：${this.solo ? '你另一個部位接自己另一個部位' : '你另一個部位接對方另一個部位'}）。`)
+          else if (info.def.second && this.secondPair(w, t, info.def, info.tag, r) === null) {
+            // same_part（M7-small-2 SM2）：同一個部位再接對方另一個部位
+            const how = info.def.second.same_part ? (this.solo ? `你的${partName(r.mine)}再接自己另一個部位` : `你的${partName(r.mine)}再接對方另一個部位`) : this.solo ? '你另一個部位接自己另一個部位' : '你另一個部位接對方另一個部位'
+            out.push(`要有第二組接得上的部位（一次接兩條：${how}）。`)
+          }
         }
         break
       }
@@ -1102,15 +1119,16 @@ export class Play {
   /**
    * 一次兩條連接（double 寫成物件；M7-small-1 IN3「兩邊都要」；dev/adr/0057 第二節）的第二條：w 另一個部位接 t 另一個部位，由程式挑（同 pairFor 的精簡版）。
    * 自己的部位從 def.second.my_part、對方的部位從 def.second.their_part（空的是 t 的任何部位）挑，兩端都不能是第一條用到的部位（單人兩端都是自己的部位，一起排除）。挑不到是 null。
+   * same_part（M7-small-2 SM2，纏身）：自己那一端就是第一條的部位（容量的例外：挑的時候與建立時都不算佔著第一條），只有對方那一端要和第一條不同。
    */
   secondPair(w: ActorId, t: ActorId, def: SceneDef, tag: string | null, first: Pair): Pair | null {
     const sec = def.second
     if (!sec) return null
     const used = w === t ? [first.mine, first.theirs] : []
-    const mine = sec.my_part.filter((x) => x !== first.mine && !used.includes(x))
+    const mine = sec.same_part ? [first.mine] : sec.my_part.filter((x) => x !== first.mine && !used.includes(x))
     const theirs = (sec.their_part.length > 0 ? sec.their_part : this.partsOf(t)).filter((x) => x !== first.theirs && !used.includes(x))
     if (mine.length === 0 || theirs.length === 0) return null
-    const r = this.pairFor(w, { mine, theirs, tag }, undefined, true, t)
+    const r = this.pairFor(w, { mine, theirs, tag, ...(sec.same_part ? { double: true } : {}) }, undefined, true, t)
     return 'reasons' in r ? null : r
   }
 
@@ -1412,9 +1430,9 @@ export class Play {
     const keep = linked !== null && !this.ended && this.inCircle(t) && this.inCircle(w)
     const spec = def.link ? { my_load: dieSpec(def.link.my_load), their_load: dieSpec(def.link.their_load), fit: def.link.fit } : { my_load: 0, their_load: 0, fit: 0 }
     if (linked && keep) this.addLink(w, t, kind, id, info.name, linked, spec, def.double)
-    // 一次兩條連接：用出去的那一下只算一次（上面），第二條照同一份持續值另接一條
+    // 一次兩條連接：用出去的那一下只算一次（上面），第二條照同一份持續值另接一條（same_part：同一個部位，容量的例外，不中斷第一條）
     if (pair2 && keep) {
-      this.addLink(w, t, kind, id, info.name, pair2, spec).second = true
+      this.addLink(w, t, kind, id, info.name, pair2, spec, def.second?.same_part === true).second = true
       more.second_pair = { my_part: pair2.mine, their_part: pair2.theirs }
     }
     // 一手一個：第二個人另外受到用出去的那一下，契合各算一次，另接一條
@@ -1456,7 +1474,7 @@ export class Play {
     const keep = linked !== null && !this.ended
     const spec = def.link ? { my_load: 0, their_load: dieSpec(def.link.their_load), fit: def.link.fit } : { my_load: 0, their_load: 0, fit: 0 }
     if (linked && keep) this.addLink(w, w, kind, id, info.name, linked, spec, def.double)
-    if (pair2 && keep) this.addLink(w, w, kind, id, info.name, pair2, spec).second = true
+    if (pair2 && keep) this.addLink(w, w, kind, id, info.name, pair2, spec, def.second?.same_part === true).second = true
     const verb = kind === 'skill' ? '施展' : '用上'
     const text = linked && keep ? `你用${partName(linked.mine)}${verb}「${info.name}」，接上自己的${partName(linked.theirs)}${pair2 ? `，另一條用${partName(pair2.mine)}接上${partName(pair2.theirs)}` : ''}。` : `你${verb}「${info.name}」。`
     this.line(w, text, kind, { id, my_load: a + b, pace, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(pair2 && keep ? { second_pair: { my_part: pair2.mine, their_part: pair2.theirs } } : {}) })

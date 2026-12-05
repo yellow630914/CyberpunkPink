@@ -46,15 +46,16 @@ import type { EventEntry } from './model'
 import { EVENT_KIND, MAX_CATCH_UP, OWNER, RULE_KIND, SCOPE_KIND, directorProblems, directorWarnings, eventProblems, noticeBodyProblems, ruleProblems, runBodyChecks, scopeProblems } from './model'
 
 export { EVENT_ACTIVITY, EVENT_RUN_OWNER, FREE_OPTION, TRIGGER_TAG_PREFIX, checkTags, chooseOption, eventActivity, eventRunFeature, eventVersion, eventView, openEventOf } from './run'
-export { GEN_AGE, WEALTH_MAX, allowedGenders, castOpen, castSpecFor, eventOpenable, genderFor, openVersions } from './cast'
+export { GEN_AGE, PICK_KEYS, RELATION_STEP_MAX, WEALTH_MAX, allowedGenders, castForVersion, castOpen, castProblems, castSpecFor, eventOpenable, genderFor, openVersions, pickProblems, versionCastProblems } from './cast'
+export { roleAttrs, usesRoleAttr, withRoleAttrs } from './roles'
 export type { EventView, OpenEvent, OptionView } from './run'
-export { CAST_TRIGGERS, DC_MAX, DC_MIN, MAX_CAST, MAX_OPTIONS, MOVE_TARGETS, askMove, eventBodyProblems, isMoveDirective, normalCheck, outcomeList, resolveBody, substitute } from './body'
-export type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, StageDef } from './body'
+export { CAST_TRIGGERS, DC_MAX, DC_MIN, MAX_CAST, MAX_OPTIONS, MOVE_TARGETS, PATCH_KEYS, askMove, eventBodyProblems, isMoveDirective, normalCheck, outcomeList, resolveBody, substitute } from './body'
+export type { CheckSpec, EventBodyFields, OptionDef, OptionPatch, ResolvedBody, ResolvedStage, StageDef, VersionDef } from './body'
 export { callBlock as callEventBlock, callDeferred as callEvent, runPasses } from './flow'
 export type { Pass, RunOpts } from './flow'
 export {
   CATEGORIES, DEFAULT_DEFER_HOURS, DEFAULT_EVENT_RULES, EVENT_KIND, MAX_CATCH_UP, RULE_KIND, SCOPE_KIND, SINK_ZONE_STEP,
-  addEventBodyCheck, categoryFactor, directorOf, directorProblems, directorView, directorWarnings, emptyDirector, eligibleEvents, eventRules, eventWeight, isWhereValue, matchesWhen, matchesWhere, scopeOf, scopesOf, seededOf,
+  addEventBodyCheck, categoryFactor, directorOf, requiresOk, versionsOpen, directorProblems, directorView, directorWarnings, emptyDirector, eligibleEvents, eventRules, eventWeight, isWhereValue, matchesWhen, matchesWhere, scopeOf, scopesOf, seededOf,
 } from './model'
 export type { DirectorState, DirectorView, EligibleOpts, EventBodyCheck, EventCategory, EventEntry, EventRules, Queued, Scope, ScopeEntry, ScopeState, Seeded, WhereValue } from './model'
 export { EVENT_SEED } from './seed'

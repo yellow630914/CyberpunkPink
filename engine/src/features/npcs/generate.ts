@@ -332,8 +332,8 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
       hairEnd = t.hairEnd
     }
     // 後頸的光紋（M7-engine-I Q9／DN7；13.11）：有橋的人照身分欄抽身上最高的橋權級別，存在 look.bridge_level（給 AI 與事件看）；
-    // 外貌那一條亂數、在句子都抽完之後才抽（前面的句子不變）；限制級、管理級寫一句，插在髮那一句後面
-    const mark = bridge ? drawBridgeLevel(lr, rules.looks.contract, row?.status ?? []) : null
+    // 外貌那一條亂數、在句子都抽完之後才抽（前面的句子不變）；限制級、管理級寫一句，插在髮那一句後面。照他自己抽到的身分（沒有才看那一列的身分欄）
+    const mark = bridge ? drawBridgeLevel(lr, rules.looks.contract, status !== undefined ? [status] : (row?.status ?? [])) : null
     if (mark) {
       look.bridge_level = mark.level
       if (mark.covered) look.mark_covered = true

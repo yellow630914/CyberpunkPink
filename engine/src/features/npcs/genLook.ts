@@ -190,7 +190,8 @@ export function drawLookText(rng: Rng, rules: LookRules, o: LookInput): LookText
 }
 
 /**
- * 後頸光紋的級別（M7-engine-I Q9／DN7；NPC_SYSTEM 13.11，總指揮暫定）：身分欄裡有 manage_status 的一律管理級；其餘照身分欄的第一個查 by_status 抽；
+ * 後頸光紋的級別（M7-engine-I Q9／DN7；NPC_SYSTEM 13.11，總指揮暫定）：statuses 是他的身分（生成時傳他抽到的那一個；沒抽到才傳那一列的身分欄）：
+ * 裡面有 manage_status 的一律管理級；其餘照第一個查 by_status 抽；
  * 表上沒有那個身分、沒有身分回 null（不抽）。管理級再擲 cover_chance 看遮不遮。呼叫的人用外貌那一條亂數、在外貌的句子都抽完之後才抽（不改到前面的句子）。
  */
 export function drawBridgeLevel(rng: Rng, rules: LookContract, statuses: readonly string[]): { level: BridgeLevel; covered: boolean } | null {

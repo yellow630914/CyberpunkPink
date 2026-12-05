@@ -292,7 +292,7 @@ describe('W90：化身的詞條只在 avatar: true 的設施換，自由描述�
     const g = makeAvatar()
     for (const fac of [null, 'ft_pod', 'ft_shop']) {
       at(g, fac)
-      for (const o of [{ gender: 'male' }, { body: { 髮: '黑' } }, { parts: ['tail'] }, { parts: ['extra'] }, { parts: ['tentacle'] }, { load: '日常' }]) {
+      for (const o of [{ gender: 'male' }, { body: { 髮: '黑' } }, { parts: ['tail'] }, { parts: ['addon'] }, { parts: ['tentacle'] }, { load: '日常' }]) {
         expect(avatarBlock(g.k, g.state, 'pc', o), `${fac}/${JSON.stringify(o)}`).toBe(SKIN_ONLY)
         expect(reasonOf(() => avatarDraft(g.k, g.state, 'pc', o))).toBe(SKIN_ONLY)
       }
@@ -334,7 +334,7 @@ describe('W90：化身的詞條只在 avatar: true 的設施換，自由描述�
     expect(avatarOf(g.state, 'pc')).toMatchObject({ gender: 'futa', parts: ['tail'] })
     at(g, 'ft_skin')
     g.startBattle({ ...BATTLE_SETUPS.encounter(), allies: [{ from: 'actor', id: 'pc' }] } as never)
-    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['extra'] })).toBe('戰鬥中不能改化身。')
+    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['addon'] })).toBe('戰鬥中不能改化身。')
   })
 
   it('資料檢查：設施種類的 avatar 要是布林；寫 "yes" 或 1 載入被擋；沒寫、true、false 都收', () => {

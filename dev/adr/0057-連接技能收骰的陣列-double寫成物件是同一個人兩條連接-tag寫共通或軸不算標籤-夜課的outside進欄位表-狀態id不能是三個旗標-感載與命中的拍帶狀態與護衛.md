@@ -64,3 +64,39 @@ IMP-27 把夜課技能表轉成 `night_skill`，有 11 筆連接技能進不了�
 
 - 「深」的其他缺口（IN7：留個手印、一手一個、落款、纏身一次三條）：平衡階段一起看。聽診的「對方再 +1d3」現在可以寫成 `deep.on_use.their_load: [原本的骰, '1d3']`，交轉換器。
 - 第二條連接的部位讓玩家選：完整版只選第一條，第二條由程式挑（兩端和第一條不同）；要選再加 `SceneInput` 的欄位。
+
+## 補記（2026-12-05，M7-small-2）
+
+總指揮審定 M7-small-1 的 SM1 (a)、SM2 (a)，交 [M7-small-2](../work/M7-small-2.md)（不變式 2584～2586）。
+
+### 七、部位 id 統一成 DATA 第 1 節（SM1）
+
+**背景**：DATA 第 1 節、NIGHT_LESSONS、體位一覽與轉換器寫加裝 `addon`、觸手 `tentacle_1`；引擎的內海化身寫 `extra`、`tentacle`。化身開了加裝，體位一覽寫 `addon` 的連接接不上；`addon` 不在 `INTIMATE_PARTS`。
+
+**選項**：(a) 引擎統一成 DATA 的 id（化身 `extra` → `addon`，觸手一律 `tentacle`）；(b) 引擎在 `partsOf` 認別名；(c) 內容改寫引擎的 id。
+
+**決定**：(a)。
+- 化身能開的部位（`deck/avatar.ts` 的 `AVATAR_PARTS`）是 `addon`、`tail`、`tentacle`；名字表 `AVATAR_PART_NAME` 由 deck 匯出，介面的化身編輯器與生圖的人物資料都讀它（不再各寫一份）。
+- 場景的 `PART_NAME` 拿掉 `extra`；`INTIMATE_PARTS` 加 `addon`（`['chest', 'front', 'back', 'addon', 'tail', 'tentacle']`）：內容篩選「身體的私密描寫」關掉時加裝的名字也收起來。
+- 觸手一律 `tentacle`（引擎原本就是）；DATA 第 1 節的例子改成 `tentacle`。轉換器（`tools/import`）與 NIGHT_LESSONS 部位 id 那一段的 `tentacle_1` 交 IMP-28 與總指揮。
+- 舊存檔：照專案的讀檔修復慣例（掛鉤 `save.loaded`，同 home 的 `migrateLegacy`、media 的 `migrateCams`），deck 的 `migrateAvatarParts` 把 `actor.ext.deck.avatar` 目前的與存著的每一套部位裡的 `extra` 改寫成 `addon`（重複的合併，其餘欄位原樣），有改才提交一份 `save.repair`。舊 id 的對照是 `LEGACY_AVATAR_PARTS`（`{ extra: 'addon' }`）。不升 `STATE_VERSION`：這是功能 ext 裡的值，不是狀態的形狀。
+
+**後果**：只有一套名字，不留別名（選項 b 會讓 `extra` 與 `addon` 兩個名字一直並存）。進行中的場景存檔裡連接寫 `extra` 的不改寫（場景不跨讀檔長存，見 M7-small-2 的問題）。
+
+### 八、double 的 same_part：一個部位用一次建立兩條連接（SM2）
+
+**背景**：纏身（LEWD_SYSTEM 3.5 節第四點、NIGHT_LESSONS 纏身的效果欄）是「觸手一個部位用一次建立兩條連接」。`double: true` 只是容量（用一次一條）；第二節的物件寫法要第二條用另一個自己的部位，寫不出「同一個部位一次兩條」。
+
+**選項**：(a) 物件多一個鍵 `same_part: true`；(b) 照現在（容量），內容改寫；(c) 化身的觸手給兩個部位 id。
+
+**決定**：(a)（技能保留機制）。
+- 寫法：`double: { same_part: true, their_part? }`。`same_part` 只收 `true`；寫了就不寫 `double.my_part`（第二條就是第一條的部位）。格式檢查（`secondOf`）：自己那邊不要求兩個部位，對方那邊照舊要兩個以上（`by_target` 免）；其餘（道具不收、不和 `targets`、`as_part` 一起寫）同第二節。
+- 讀成 `SceneDef.second { my_part: [], their_part, same_part: true }`，`double` 是 `false`。
+- 第二條（`Play.secondPair`）：自己那一端就是第一條的部位，對方那一端照 `their_part` 挑和第一條不同的、接得上的；挑的時候當作容量的例外（`pairFor` 的候選帶 `double`）。
+- 建立：第一條照一般的規則（那個自己的部位上原本的連接中斷）；第二條是容量的例外（`addLink(…, double: true)`，不中斷第一條），`LinkRec` 帶 `double: true` 與 `second: true`。用完那個部位上剛好是這兩條。之後別的技能用同一個部位（一般的一條）兩條都讓出來。
+- 用出去的那一下只算一次；兩條各照 `link` 每回合生效；拍子 `skill` 的 `data.second_pair { my_part, their_part }`（`my_part` 與第一條相同），句子「，另一條用觸手接上前」。
+- 接不上：`blocks` 回「要有第二組接得上的部位（一次接兩條：你的觸手再接對方另一個部位）。」（單人：「…再接自己另一個部位」）。
+- 換體位（`relink`）：第一條先接回去，第二條照**接回去的第一條**用 `secondPair` 挑（same_part 用同一個部位、對方那一端避開第一條的），挑不到就不接；第一條沒接回去，第二條照第二條的部位自己挑（same_part 用原本的部位）。第二節「兩邊都要」那一型的第二條也改走這一條（順手修：原本第二條照清單挑，清單裡有第一條的部位時可能把剛接回去的第一條擠掉）。
+- 欄位表 `night_skill.json` 的 `double` 物件多 `same_part`（`const: true`），示範 `ns_demo_entangle`。
+
+**後果**：轉換器的 `_double_true` 讀欄位表看到 `same_part` 之後，纏身自動寫 `{ same_part: true }`（IMP-28）。「深」的「一次三條」仍留給平衡階段（IN7）。

@@ -291,7 +291,7 @@ describe('2565 IN3：double 寫成物件，一次對同一個人兩條連接（�
     }
     expect(bad({ ...base, double: {} })).toBe('')
     expect(bad({ ...base, double: { their_part: ['back'] } })).toBe('')
-    expect(bad({ ...base, double: { x: 1 } })).toMatch(/scene\.double\.x：只能寫 my_part、their_part/)
+    expect(bad({ ...base, double: { x: 1 } })).toMatch(/scene\.double\.x：只能寫 my_part、their_part/) // M7-small-2 多了 same_part
     expect(bad({ ...base, my_part: ['front'], double: {} })).toMatch(/第二條要用另一個自己的部位/)
     expect(bad({ ...base, my_part: ['front'], double: { my_part: ['mouth'] } })).toBe('')
     expect(bad({ ...base, their_part: ['front'], double: {} })).toMatch(/第二條要接對方另一個部位/)
@@ -300,7 +300,7 @@ describe('2565 IN3：double 寫成物件，一次對同一個人兩條連接（�
     expect(bad({ ...base, targets: 2, double: {} })).toMatch(/不能和 targets/)
     expect(bad({ ...base, as_part: 'toy', double: {} })).toMatch(/不收 as_part/)
     expect(bad({ ...base, double: {} }, true)).toMatch(/道具不收物件的 double/)
-    expect(bad({ ...base, double: 'yes' })).toMatch(/scene\.double 要是 true.*或 \{ my_part\?, their_part\? \}/)
+    expect(bad({ ...base, double: 'yes' })).toMatch(/scene\.double 要是 true.*或 \{ my_part\?, their_part\?, same_part\? \}/)
     expect(bad({ ...base, double: true })).toBe('')
     expect(bad({ ...base, double: true }, true)).toBe('')
   })

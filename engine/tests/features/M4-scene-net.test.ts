@@ -226,11 +226,11 @@ describe('改化身：SKIN 店（設施種類帶 avatar）、不花錢不花時�
     // 潛入中站在 SKIN 店（網內街區）：放行清單放行，改得了
     flag(g, 't.fac', 'ft_skin')
     flag(g, 't.dive', true)
-    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['extra'] })).toBeNull()
+    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['addon'] })).toBeNull()
     // 網內的行程裡（活動自己擋）
     flag(g, 't.dive', null)
     flag(g, 't.netrun', true)
-    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['extra'] })).toBe('netrun 進行中。')
+    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['addon'] })).toBe('netrun 進行中。')
   })
 
   it('亂寫的部位、性別、詞條被擋；重複的部位收成一個；三種部位都收', () => {
@@ -243,12 +243,12 @@ describe('改化身：SKIN 店（設施種類帶 avatar）、不花錢不花時�
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { body: { hair: 3 } as never }))).toBe('外觀的詞條要寫成 { 欄位: 文字 }。')
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', {}))).toBe('沒有要改的東西。')
     expect(blocked(() => avatarDraft(g.k, g.state, 'nobody', { parts: ['tail'] }))).toBe('沒有 nobody 這個角色。')
-    g.commit(avatarDraft(g.k, g.state, 'pc', { parts: ['tail', 'tail', 'extra', 'tentacle'], gender: 'male', body: { 髮: '銀白色的長髮', 眼: '琥珀色' } }))
-    expect(avatarOf(g.state, 'pc')).toEqual({ gender: 'male', body: { 髮: '銀白色的長髮', 眼: '琥珀色' }, parts: ['tail', 'extra', 'tentacle'], saved: [] })
-    expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { parts: ['tail', 'extra', 'tentacle'] }))).toBe('化身已經是這個樣子了。')
+    g.commit(avatarDraft(g.k, g.state, 'pc', { parts: ['tail', 'tail', 'addon', 'tentacle'], gender: 'male', body: { 髮: '銀白色的長髮', 眼: '琥珀色' } }))
+    expect(avatarOf(g.state, 'pc')).toEqual({ gender: 'male', body: { 髮: '銀白色的長髮', 眼: '琥珀色' }, parts: ['tail', 'addon', 'tentacle'], saved: [] })
+    expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { parts: ['tail', 'addon', 'tentacle'] }))).toBe('化身已經是這個樣子了。')
     // gender: null 回到照角色自己的
     g.commit(avatarDraft(g.k, g.state, 'pc', { gender: null, body: null }))
-    expect(avatarOf(g.state, 'pc')).toEqual({ parts: ['tail', 'extra', 'tentacle'], saved: [] })
+    expect(avatarOf(g.state, 'pc')).toEqual({ parts: ['tail', 'addon', 'tentacle'], saved: [] })
   })
 
   it('存一套、載回來一樣；同名蓋掉；最多五套；載入不能和別的選項一起；沒有那一套被擋', () => {
@@ -257,18 +257,18 @@ describe('改化身：SKIN 店（設施種類帶 avatar）、不花錢不花時�
     g.commit(avatarDraft(g.k, g.state, 'pc', { gender: 'male', parts: ['tail'], body: { 髮: '黑' }, save: '狐狸' }))
     const before = avatarOf(g.state, 'pc')
     expect(before.saved).toEqual([{ name: '狐狸', gender: 'male', body: { 髮: '黑' }, parts: ['tail'] }])
-    g.commit(avatarDraft(g.k, g.state, 'pc', { gender: 'futa', parts: ['extra', 'tentacle'], body: { 髮: '白' } }))
-    expect(avatarOf(g.state, 'pc')).toMatchObject({ gender: 'futa', parts: ['extra', 'tentacle'] })
+    g.commit(avatarDraft(g.k, g.state, 'pc', { gender: 'futa', parts: ['addon', 'tentacle'], body: { 髮: '白' } }))
+    expect(avatarOf(g.state, 'pc')).toMatchObject({ gender: 'futa', parts: ['addon', 'tentacle'] })
     g.commit(avatarDraft(g.k, g.state, 'pc', { load: '狐狸' }))
     expect(avatarOf(g.state, 'pc')).toEqual(before)
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { load: '貓' }))).toBe('沒有存著叫「貓」的那一套化身。')
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { load: '狐狸', parts: [] }))).toBe('載入一套化身時，不能同時改別的。')
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { load: '狐狸' }))).toBe('化身已經是這個樣子了。')
     // 同名蓋掉
-    g.commit(avatarDraft(g.k, g.state, 'pc', { parts: ['extra'], save: '狐狸' }))
-    expect(avatarOf(g.state, 'pc').saved).toEqual([{ name: '狐狸', gender: 'male', body: { 髮: '黑' }, parts: ['extra'] }])
+    g.commit(avatarDraft(g.k, g.state, 'pc', { parts: ['addon'], save: '狐狸' }))
+    expect(avatarOf(g.state, 'pc').saved).toEqual([{ name: '狐狸', gender: 'male', body: { 髮: '黑' }, parts: ['addon'] }])
     // 最多五套
-    for (let i = 1; i < AVATAR_SAVES_MAX; i++) g.commit(avatarDraft(g.k, g.state, 'pc', { save: `第${i}套`, parts: ['extra'] }))
+    for (let i = 1; i < AVATAR_SAVES_MAX; i++) g.commit(avatarDraft(g.k, g.state, 'pc', { save: `第${i}套`, parts: ['addon'] }))
     expect(avatarOf(g.state, 'pc').saved).toHaveLength(AVATAR_SAVES_MAX)
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { save: '第六套' }))).toBe(`最多存 ${AVATAR_SAVES_MAX} 套化身，要先蓋掉一套（用同樣的名字）。`)
     g.commit(avatarDraft(g.k, g.state, 'pc', { save: '第1套', parts: ['tail'] }))

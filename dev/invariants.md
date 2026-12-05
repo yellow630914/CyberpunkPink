@@ -3356,6 +3356,16 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2569 | **狀態造成的感載帶 data.status**：`load_dot` 的 `dose` 與狀態的 `turn_start.load` 那一拍（`tag: 'load'`）`data.status` 是狀態 id（`turnStart` 照舊）；攻擊、回灌的感載不帶 | M7-DD7 GDD7-12 (b)；ADR 0057 第六節；DATA 第 2 節 | `tests/features/M7-small-1.test.ts`「2569」 |
 | 2570 | **命中、落空帶 data.guard**：被護衛改打時，命中與落空那一拍的 `data.guard` 是原本的目標（`target` 是替他挨打的人）；沒被改打的（沒有護衛、範圍的一擊）不帶 | UI-BATTLE-TOKEN-2 UT2-1 (b)；ADR 0057 第六節；DATA 第 2 節 | `tests/features/M7-small-1.test.ts`「2570」 |
 
+## M7-small-2（成人場景的引擎小單：部位 id 統一成 DATA 第 1 節、舊存檔化身的 extra 改寫成 addon、`double` 的 `same_part`；總指揮 2026-12-05）
+
+不變式號碼 2584～2586（M7-small-1 用到 2570；2571～2583 是同時進行的 M7-engine-I 先佔的）。測試在 `engine/tests/features/M7-small-2.test.ts`；跟著改的既有測試：`engine/tests/features/M4-scene-net.test.ts`、`M6-fix-carry.test.ts`（化身的 `extra` 改 `addon`）、`M7-small-1.test.ts`（`double` 格式訊息多 `same_part`），`ui/tests/scene/M4-ui-scene.test.ts`（化身與內海部位改 `addon`）、`ui/tests/battle/UI-BATTLE-TOKEN-1.test.ts`（`INTIMATE_PARTS` 多 `addon`）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2584 | **部位 id 一套**：化身能開的部位是 `addon`、`tail`、`tentacle`（`AVATAR_PARTS`；`extra` 讀不進來）；場景的 `PART_NAME` 沒有 `extra`、`addon` 是「加裝」；`INTIMATE_PARTS` 收 `addon` 與 `tentacle`；內海場景裡化身開的加裝、觸手接得上寫 `addon`、`tentacle` 的技能，現實不算；生圖的人物資料與條件 `avatar` 用同一套 id | M7-small-1 SM1 (a)；ADR 0057 補記第七節；DATA 第 1 節 | `tests/features/M7-small-2.test.ts`「2584」；`ui/tests/battle/UI-BATTLE-TOKEN-1.test.ts`、`ui/tests/scene/M4-ui-scene.test.ts` |
+| 2585 | **舊存檔的化身 extra → addon**：讀檔（`save.loaded`）時 `actor.ext.deck.avatar` 目前的與存著的每一套部位的 `extra` 改寫成 `addon`（重複合併、其餘欄位原樣），有改才有一份 `save.repair`；沒有 `extra` 的不修 | M7-small-1 SM1 (a)；ADR 0057 補記第七節 | `tests/features/M7-small-2.test.ts`「2585」 |
+| 2586 | **double 的 same_part**：`double { same_part: true, their_part? }` 讀成 `SceneDef.second { my_part: [], their_part, same_part: true }`；用一次建立兩條連接到同一個人，兩條用同一個自己的部位、對方的部位不同；第一條照一般規則中斷那個部位原本的連接，第二條是容量的例外（`double: true`、`second: true`），用完那個部位上剛好這兩條；`on_use` 一次、兩條各照 `link`；接不上就擋（原因寫清楚）；換體位時第二條照接回去的第一條挑（same_part 接回同一個部位、對方那一端不同），挑不到就不接、不擠掉第一條（兩邊都要那一型也一樣）；格式：只收 `true`、不和 `double.my_part` 一起寫、對方要兩個以上的部位（`by_target` 免） | M7-small-1 SM2 (a)；ADR 0057 補記第八節；DATA 3.1；LEWD_SYSTEM 3.5 節第四點 | `tests/features/M7-small-2.test.ts`「2586」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

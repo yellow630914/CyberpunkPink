@@ -177,7 +177,8 @@ describe('內建的列：照規則表的數字（行為不變的資料版）', (
     days(g, 3)
     expect(g.state.actors.npc_ann!.conditions.find((c) => c.id === 'injured')).toBeDefined()
     expect(texts(g, 'npc_ann')).toEqual(['受傷了，要養 3 天。'])
-    expect(lifeReports(g).at(-1)!.triggers).toEqual([{ point: 'npc_life', where: { npc: 'npc_ann', what: 'injured' } }])
+    // M7-engine-I GG-6：where 多 chaser（受傷照預設是他勢力的對頭裡敵對值最高的那個；這個世界是 f_y）
+    expect(lifeReports(g).at(-1)!.triggers).toEqual([{ point: 'npc_life', where: { npc: 'npc_ann', what: 'injured', chaser: 'f_y' } }])
     expect(CONDITION_IDS).toEqual(['injured', 'arrested', 'debt'])
   })
 })
