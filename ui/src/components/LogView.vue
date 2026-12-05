@@ -6,12 +6,14 @@ import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { LOG_PAGE, anchorShift, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
 import type { Band, LogOrder } from '../lib/logWindow'
+import type { TextInfo } from '@engine/src/shell/game'
 import { groupAfter } from '../lib/imageView'
 import { liveParagraphs } from '../lib/engineView'
 import IllustrateBar from './image/IllustrateBar.vue'
 import SceneFigure from './image/SceneFigure.vue'
 import MoreTextBar from './MoreTextBar.vue'
 import LogLiveText from './LogLiveText.vue'
+import UncheckedNote from './UncheckedNote.vue'
 /**
  * 紀錄（UI.md 3.2 節）：系統行、正文、網內的段落、擲骰行、變化。
  * illustrate（主畫面才開；M7-ui-image-b）：每一則多一顆「插圖」，圖插在分鏡指定的段落之後（段落照引擎的分法）。
@@ -130,10 +132,24 @@ onBeforeUnmount(() => {
 // 換方向：馬上換擺法，再把最新那一頭帶進畫面
 watch(order, async () => { await nextTick(); revealLatest() })
 /**
- * 插圖與續寫／重寫的工具列：只有「寫了正文」的那一則才畫。喘口氣、輿論戰的每一步、同街區的移動、委託中的喘口氣（任務鏈路由接上之後不寫正文、併進上一樓）
- * 沒有正文（紀錄上只有一句摘要），畫出來按下去沒有東西可以插圖、接著寫，所以整排不畫；寫沒寫正文看引擎那份報告的 narration.text（textOf）。
+ * 插圖與續寫／重寫的工具列：只有引擎說「有正文」的那一則才畫（M7-ui-wire-3／8a；取代「沒有正文就收起來」的暫定判斷）。
+ * 這一份是怎麼回事全讀引擎的 textInfo（status、merged、why、chainName）：written 畫工具列；quiet（這一種照設計不寫：日常、輿論戰的一步、同地方的走動、接委託）
+ * 與 off（AI 或寫正文關著）在系統行標「不寫正文」「沒有正文」，原因（why）放進說明；merged 標「併進上一樓」；none（系統紀錄）什麼都不標。
+ * 寫作中、沒寫成的重寫在 LogLiveText；沒過格式檢查（narration.unchecked）在 UncheckedNote。
  */
-const canIllustrate = (e: LogEntry | EngineLogEntry): boolean => !!props.illustrate && !('retracted' in e && e.retracted) && 'kind' in e && eng.textOf(String(e.id)) !== null
+const infoOf = (e: LogEntry | EngineLogEntry): TextInfo | null => ('kind' in e && !('retracted' in e && e.retracted) ? eng.textInfo(String(e.id)) : null)
+const canIllustrate = (e: LogEntry | EngineLogEntry): boolean => !!props.illustrate && infoOf(e)?.status === 'written'
+/** 系統行上的標記：[字, 說明, 種類]；說明是引擎的 why 與鏈名 */
+const marksOf = (e: LogEntry | EngineLogEntry): Array<{ text: string; title: string; key: string }> => {
+  const i = infoOf(e)
+  if (!i || i.status === 'none') return []
+  const chain = i.chainName ? `（${i.chainName}）` : ''
+  const out: Array<{ text: string; title: string; key: string }> = []
+  if (i.status === 'quiet') out.push({ text: '不寫正文', title: `${i.why ?? '這一種不寫正文。'}${chain}`, key: 'quiet' })
+  else if (i.status === 'off') out.push({ text: '沒有正文', title: `${i.why ?? ''}${chain}`, key: 'off' })
+  if (i.merged) out.push({ text: '併進上一樓', title: `這一份沒有算新的一樓，併進上一樓${chain}。`, key: 'merged' })
+  return out
+}
 /**
  * 寫正文在背景（M7-live-text）：那一則有即時正文而且已經有字時，用它換掉摘要（或上一版）顯示，寫作中最後一段帶游標。
  * 字是引擎的（store 的 liveOf；結尾的 <covered> 引擎已經拿掉），段落照換行分；只是顯示，不改寫。
@@ -153,7 +169,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
     <div v-if="order === 'newTop'" ref="edge" class="edge" data-log-edge aria-hidden="true" />
     <div v-if="order === 'newTop'" class="latest" data-log-latest><slot name="latest" /></div>
     <article v-for="e in rows" :key="e.id" class="entry" :data-log-id="String(e.id)" :class="{ retracted: 'retracted' in e && e.retracted }">
-      <div class="sys">{{ e.time }} · <b>{{ e.place }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span></div>
+      <div class="sys">{{ e.time }} · <b>{{ e.place }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span><span v-for="m in marksOf(e)" :key="m.key" class="tag-text" :title="m.title" :data-text-mark="m.key">{{ m.text }}</span></div>
       <div class="prose">
         <div v-if="liveParas(e)" class="live" :class="{ writing: liveParas(e)!.writing }" data-live-prose>
           <p v-for="(p, i) in liveParas(e)!.paras" :key="'l' + i">{{ p }}</p>
@@ -176,6 +192,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
           <span v-if="e.roll.twist" class="twist">✦ {{ e.roll.twist }}</span>
         </div>
       </div>
+      <UncheckedNote v-if="'kind' in e && !('retracted' in e && e.retracted)" :report-id="String(e.id)" />
       <LogLiveText v-if="'kind' in e && !('retracted' in e && e.retracted)" :report-id="String(e.id)" :thinking="'thinking' in e ? e.thinking : undefined" />
       <div v-if="canIllustrate(e)" class="tools" data-log-tools>
         <IllustrateBar :report-id="String(e.id)" :paragraphs="e.prose.length" />
@@ -204,6 +221,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .entry.retracted { opacity: .55; }
 .tools { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
 .tools > * { min-width: 0; }
+.tag-text { margin-left: var(--space-3); font-size: var(--fs-fine); font-weight: 800; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line); padding: 0 var(--space-2); }
 .tag-retracted { margin-left: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--bg-2); color: var(--ink-3); font-weight: 800; box-shadow: inset 0 0 0 1px var(--line-2); }
 .sys { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-3); margin-bottom: var(--space-3); }
 .sys b { color: var(--accent); }
