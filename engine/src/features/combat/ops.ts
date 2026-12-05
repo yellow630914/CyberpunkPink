@@ -27,7 +27,8 @@ function who(ctx: Ctx): BattleUnit | undefined {
 function healTags(ctx: Ctx): string[] {
   const s = ctx.source
   if (s.kind === 'item') return ['item', ...tagsOf(ctx.run.k, s.id)]
-  if (s.kind === 'ability') return ['skill']
+  // 技能的回復與排感載多帶技能的 id（M7-skill-mech-a K20）：修正可以只限某一個技能（縫合手：除錯是手術刀的 id）
+  if (s.kind === 'ability') return ['skill', s.id]
   return [s.kind]
 }
 
@@ -118,6 +119,9 @@ function attackOp(ctx: Ctx, e: Eff): void {
     ...(e.pierce !== undefined ? { pierce: qty(c, e.pierce, 0) } : {}),
     ...(e.cover_shift !== undefined ? { coverShift: qty(c, e.cover_shift, 0) } : {}),
     ...(typeof e.cover_mult_min === 'number' ? { coverMultMin: e.cover_mult_min } : {}),
+    // 遮蔽倍率再乘幾倍（M7-skill-mech-a K2，破冰 ×2）、優勢與劣勢（K4：正的取高、負的取低）
+    ...(typeof e.cover_mult === 'number' ? { coverMultX: e.cover_mult } : {}),
+    ...(e.adv !== undefined ? { adv: qty(c, e.adv, 0) } : {}),
     ...(typeof e.armor_mult === 'number' ? { armorMult: e.armor_mult } : {}),
     ...(typeof e.type === 'string' ? { type: e.type as DamageType } : {}),
     ...(e.aimed === true ? { aimed: true } : {}),
@@ -191,7 +195,8 @@ function loadOp(ctx: Ctx, e: Eff): void {
     return
   }
   const before = unit.load.now
-  const got = run.addLoad(unit, qty(ctx, e.amount, 0), user, { exact: e.exact === true })
+  // 帶 type（M7-skill-mech-a）：先發 damage.before（開震動、媚態看得到效果直接打的快感）
+  const got = run.addLoad(unit, qty(ctx, e.amount, 0), user, { exact: e.exact === true, type, tags: healTags(ctx) })
   // 快感：照核心的規則加沉溺（傷害類型資料的 sink；走 gainSink，sink.before 擋得下）
   if (got > 0 && rule.sink) run.gainSink(unit, rule.sink, { type, by: user })
   ctx.last.overloaded = got > 0 && before + got >= unit.load.max
@@ -228,9 +233,23 @@ function statusOp(ctx: Ctx, e: Eff): void {
     ...(e.stacks !== undefined ? { stacks: Math.max(1, qty(ctx, e.stacks, 1)) } : {}),
     ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}),
     ...(save ? { save } : {}),
+    // 改打的目標（M7-skill-mech-a K5，傀儡）：user 是做的人、attacker 是打他的人、pick:<鍵> 是選的那個人；找不到就不帶
+    ...(aimOf(ctx, e.aim) ? { aim: aimOf(ctx, e.aim)! } : {}),
     // 給的那一刻的數字（樹階等）記在狀態上：狀態自己的效果（on_end、on_turn_start……）的公式照它算（M7-DD2）
     n: ctx.n,
   })
+}
+
+/** 效果 status 的 aim（M7-skill-mech-a K5）：user、attacker、pick:<鍵> → 單位 id；寫錯或找不到是 undefined。 */
+function aimOf(ctx: Ctx, v: unknown): string | undefined {
+  if (v === 'user') return ctx.user.id
+  if (v === 'attacker') return ctx.attacker?.id
+  if (typeof v === 'string' && v.startsWith('pick:')) {
+    const p = ctx.pick[v.slice(5)]
+    const id = typeof p === 'string' ? p : isRecord(p) && typeof p.unit === 'string' ? p.unit : undefined
+    return id && ctx.run.battle.units[id] ? id : undefined
+  }
+  return undefined
 }
 
 /** 效果 status 的 turn_start 的鍵 → 核心 StatusTurnStart 的鍵（M7-DD1）。 */
@@ -429,23 +448,35 @@ function swapOp(ctx: Ctx, e: Eff): void {
   ctx.run.move(unit, mate.slot)
 }
 
+/**
+ * 遮蔽：levels 正的升、負的降。造的人記成做的人（M7-skill-mech-a K2：值機讀 BattleCover.by）。
+ * rounds（M7-skill-mech-a K1、K2）：暫時的升降（run.shiftCover），到第 rounds 回合結束拿掉，不動那一格本身（煙幕護航 +1 兩回合、灌流的節點干擾 −2 一回合）；
+ *   目標是掛著的一台時落在它那一格（煙幕護航：守衛程式掛的那一格）。
+ * also（M7-skill-mech-a K1，改寫地形的「一次做相鄰的兩格」）：再對 pick[also] 那一格（同一方）做一次；沒選、選的不相鄰、不在 1～4 就只做一格。
+ */
 function coverOp(ctx: Ctx, e: Eff): void {
-  if (ctx.overlay) return
+  const rounds = typeof e.rounds === 'number' ? Math.max(1, Math.round(e.rounds)) : undefined
+  if (ctx.overlay && rounds === undefined) return
+  const levels = qty(ctx, e.levels, 0)
+  const max: [number, number] | undefined = Array.isArray(e.max) ? [Number(e.max[0]), Number(e.max[1])] : undefined
+  const apply = (side: 'ally' | 'foe', slot: number): void => {
+    if (rounds !== undefined) ctx.run.shiftCover(side, slot, levels, rounds, ctx.user)
+    else if (levels > 0) ctx.run.raiseCover(side, slot, levels, max, undefined, ctx.user)
+    else if (levels < 0) ctx.run.lowerCover(side, slot, -levels, ctx.user)
+  }
+  let cell: { side: 'ally' | 'foe'; slot: number } | null
   // at：落在 pick[at] 選的那一格（值是第幾格；side 是做的人的我方 ally〔預設〕或敵方 foe）。封鎖的防爆門放在選的那一格（M7-skill-keys K13）
   if (typeof e.at === 'string') {
     const slot = ctx.pick[e.at]
     if (typeof slot !== 'number') return
-    const levels = qty(ctx, e.levels, 0)
-    const side = e.side === 'foe' ? otherSide(ctx.user.side) : ctx.user.side
-    if (levels > 0) ctx.run.raiseCover(side, slot, levels, Array.isArray(e.max) ? [Number(e.max[0]), Number(e.max[1])] : undefined)
-    else if (levels < 0) ctx.run.lowerCover(side, slot, -levels, ctx.user)
-    return
-  }
-  const cell = cellOf(ctx)
-  const levels = qty(ctx, e.levels, 0)
+    cell = { side: e.side === 'foe' ? otherSide(ctx.user.side) : ctx.user.side, slot }
+  } else cell = cellOf(ctx)
   if (!cell || !levels) return
-  if (levels > 0) ctx.run.raiseCover(cell.side, cell.slot, levels, Array.isArray(e.max) ? [Number(e.max[0]), Number(e.max[1])] : undefined)
-  else ctx.run.lowerCover(cell.side, cell.slot, -levels, ctx.user)
+  apply(cell.side, cell.slot)
+  if (typeof e.also === 'string') {
+    const also = ctx.pick[e.also]
+    if (typeof also === 'number' && Number.isInteger(also) && also >= 1 && also <= BATTLE_SLOTS && Math.abs(also - cell.slot) === 1) apply(cell.side, also)
+  }
 }
 
 // ---- 行動點、彈匣、資源池 ----
@@ -696,7 +727,7 @@ export function registerOps(k: Kernel): void {
   const op = (name: string, fn: (ctx: Ctx, e: Eff) => void, problems: (e: Eff) => string[]): void => k.battle.effect(name, OWNER, fn, { problems })
 
   op('attack', attackOp, schema({
-    hit: F, dice: F, damage: F, pierce: F, type: TYPE, aimed: B, spend: orWord('all'), cover_shift: F, cover_mult_min: num(0), no_cover: B, no_wound: B, auto_crit: B,
+    hit: F, dice: F, damage: F, pierce: F, type: TYPE, aimed: B, spend: orWord('all'), cover_shift: F, cover_mult_min: num(0), cover_mult: num(0), adv: F, no_cover: B, no_wound: B, auto_crit: B,
     armor_mult: num(0), as: shape({ attr: ATTR, skill: S }, ['attr', 'skill']), label: S, tags: list(S),
   }))
   op('strike', strikeOp, schema({
@@ -718,6 +749,7 @@ export function registerOps(k: Kernel): void {
   op('status', statusOp, schema({
     status: S, turns: F, until: UNTIL, data: (v) => (isRecord(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x)) ? null : '要是「名字 → 數字」的物件'),
     save: (v) => (v === false ? null : SAVE(v)), stacks: F, turn_start: shape({ ap: F, hp: F, hp_dice: F, load: F }),
+    aim: (v) => (v === 'user' || v === 'attacker' || (typeof v === 'string' && v.startsWith('pick:') && v.length > 5) ? null : 'aim 要是 user、attacker 或 pick:<鍵>（改打的目標）'),
   }, ['status']))
   op('unstatus', unstatusOp, schema({ status: S, kinds: list(statusSelectorProblem), count: F, stacks: F }, [], [['status', 'kinds']]))
   // by：資料寫了 cleansed_by 那個字的戰鬥狀態；status：那個 id 的代幣（戰鬥狀態優先，再來是技能的 buff；M7-DD4）
@@ -748,7 +780,7 @@ export function registerOps(k: Kernel): void {
   op('shift', shiftOp, schema({ dir: oneOf(['push', 'pull']), n: F }, ['dir']))
   op('move', moveOp, schema({ to: oneOf(['pick', 'adjacent']) }, ['to']))
   op('swap', swapOp, schema({ with: S }, ['with']))
-  op('cover', coverOp, schema({ levels: F, max: pair, at: S, side: oneOf(['ally', 'foe']) }, ['levels']))
+  op('cover', coverOp, schema({ levels: F, max: pair, at: S, side: oneOf(['ally', 'foe']), rounds: num(1), also: S }, ['levels']))
   op('ap', apOp, schema({ amount: F, over_cap: B }, ['amount']))
   op('mag', magOp, schema({ amount: orWord('full'), over_cap: B }, ['amount']))
   op('mag_cap', magCapOp, schema({ amount: F, max: num(1) }, ['amount']))
