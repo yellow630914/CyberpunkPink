@@ -42,7 +42,7 @@
       "maximum": 3,
       "x-cpp": {
         "label": "強度",
-        "help": "1～3。"
+        "help": "1～3，選填。每一場通常由委託指定（委託給的強度優先）；委託沒給、這裡也沒寫時，照規則表 generic.strength 依戰役等級。"
       }
     },
     "start": {
@@ -715,7 +715,6 @@
   "required": [
     "id",
     "name",
-    "strength",
     "start",
     "cell_priority",
     "actions"
@@ -724,7 +723,6 @@
     {
       "id": "op_demo_min",
       "name": "示範對手",
-      "strength": 1,
       "start": "opposite",
       "cell_priority": {},
       "actions": [

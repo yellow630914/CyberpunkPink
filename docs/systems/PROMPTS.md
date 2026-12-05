@@ -437,10 +437,62 @@ messages
 
 ### 3.4 快取
 
-- 斷點①在前段自訂之後，斷點②在成人區塊之後（輸出格式與 H5 在斷點之後，是引擎的常數），斷點③跟著工具迴圈的最後一則訊息走。
-- **最多 3 個斷點**（2.13 節的「快取分段」）：system 分成 `systemParts`，標 `cache` 的最多留前 3 個。
-- 會讓快取失效的改動：任務規則、內容界線（改了篩選）、文風、城市常駐條目、常駐世界書、前段自訂。這些改了之後，下一次請求重建快取一次；用量統計會看到那一次命中率掉下來。
-- **前段不放會變的東西**：檢查會警告前段自訂裡用了 `{{time}}`、`{{district}}` 這類每次不同的變數，建議移到後段。
+- 斷點①在前段自訂之後，斷點②在成人區塊之後（輸出格式與 H5 在斷點之後，是引擎的常數），斷點③跟著工具迴圈的最後一則訊息走。**（M7-context-design，⚠ 待實作）多一個場景斷點**：在場景層的最後一塊（3.5 節）。
+- **最多 3 個斷點**（2.13 節的「快取分段」）：system 分成 `systemParts`，標 `cache` 的最多留前 3 個。**（M7-context-design，⚠ 待實作）改成 system 最多 2 個（①②）、整份請求最多 4 個**（Anthropic 的上限）：①、②（成人路由）、場景斷點、③（Agent，roadmap）。
+- 會讓快取失效的改動：任務規則、內容界線（改了篩選）、文風、城市常駐條目、常駐世界書、前段自訂。這些改了之後，下一次請求重建快取一次；用量統計會看到那一次命中率掉下來。場景層換場景或重排時重建一次（3.5 節）。
+- **前段不放會變的東西**：檢查會警告前段自訂裡用了 `{{time}}`、`{{district}}` 這類每次不同的變數，建議移到後段。**（M7-context-design，⚠ 待實作）**檢查擴到整個 system：任務規則裡用了每次不同的變數（含 `{{buzz}}`）或帶 `when` 的條件區塊，也警告。
+
+**各家怎麼標（M7-context-design，⚠ 待實作；照 ElondiaRPG 的做法，差異與理由見 dev/adr/0036）**：
+
+| 服務 | 做法 |
+|---|---|
+| Anthropic | system 的①②加 `cache_control: {type: 'ephemeral'}`（照舊）；場景層的最後一塊另加一個（user 的內容拆成區塊）。斷點之前的長度要超過模型的最短長度才會寫入（Claude 現在的模型 512 tokens，較舊的 1,024～4,096）；場景斷點的前面一定包含 system，所以只要 system 夠長，場景斷點就夠長。快取 5 分鐘 |
+| 相容 OpenAI 的服務（`cacheMark`，2.13 節） | 照 Elondia：`auto` 只在模型名稱有 gemini、claude、anthropic，或百煉的千問時標。標的時候 system 照分段標①②，user 拆成內容陣列、場景層的最後一塊標 `cache_control`。**模型名稱有 gemini 時只標 system、不標場景層**（Elondia 記的：OpenRouter 上的 Gemini 只認最後一個斷點，最後一個放在場景層會讓換場景時整份沒中）。`on_1h` 的 `ttl: '1h'` 只加在 system 的斷點，場景斷點維持 5 分鐘（Anthropic 規定長的 TTL 要排在短的前面；場景換得快） |
+| DeepSeek、OpenAI | 不標（照 Elondia），user 照舊是一個字串（各段接起來的字和分段送的一模一樣）；命中靠開頭穩定 |
+| Gemini、Vertex | 只用隱式快取（自動的前綴），不建顯式的快取物件（照 Elondia；要不要之後做見 dev/work/M7-context-design.md W6） |
+
+- **待實測**：場景斷點在實際遊玩的命中率；OpenRouter 上的 Claude 收不收 user 內容陣列裡的 `cache_control`；OpenRouter 上的 Gemini 是不是只認最後一個斷點；DeepSeek 命中的單位與最短長度；OpenAI 要不要帶快取的路由參數。不編數字，用量統計的每層命中率（2.11 節）出來再定。
+
+### 3.5 場景層（M7-context-design，⚠ 待實作；dev/adr/0036）
+
+**放什麼**：配方裡標「場景層」的三種（`place_desc`、`person_desc`、`faction_desc`，3.2 節），寫正文另有依區、依層與關鍵字觸發的世界書（第 9 節）。每一筆是一塊，用自己的標籤：`<place id kind name>`、`<faction id name>`、`<person id name>`、`<lore name>`；不包外層的標籤。
+
+**排法與黏著**：
+
+- **場景鍵**：任務的鍵（`target`）、路由（一般或成人）、主角所在的區、街區、要地、子網。場景鍵沒變就是同一個場景。
+- 外殼為每個任務、每個路由記一份**場景備忘**（只在記憶體裡，不進存檔；同樣的請求順序一定得到同樣的內容）：
+  1. 場景鍵變了：清空，照固定的順序重排（地點 → 勢力 → 人 → 世界書；各類照挑法）。
+  2. 場景鍵沒變：之前的每一筆**照原本的順序留著**（人走了也留著），這一次新挑到的接在最後面。
+  3. 合計超過這個任務場景層的字數上限，或超過 **12 塊**（暫定；Anthropic 往回找 20 塊）：清空重排一次。
+  4. 一筆的字在場景中改了（`npc_desc` 效果、flavor 補上）：照新的字送，備忘不重排。
+- **只有 `scene.cache` 開的任務黏著並標場景斷點**：judge、reward、relate、narrate、scene_gate、scene_turn、scene_talk（同一個場景會連著問好幾次）。其他任務的描述照樣放在 user 最前面、照固定的順序，但每次重排、不標斷點。
+- AI 工坊的預覽讀備忘、不改備忘；預覽裡每一塊標「留著的」「這一次新加的」，會重排時整層標「重排」（2.2 節）。
+
+**各任務的預設**（暫定；「欄位」是 [DATA](DATA.md) 1.4 節的描述欄位；數字是「預設筆數（下限～上限），一筆的字數上限，這一類的字數上限」；沒列的種類不帶）：
+
+| 任務 | 地點 `place_desc` | 勢力 `faction_desc` | 人 `person_desc` | 世界書（第 9 節） |
+|---|---|---|---|---|
+| judge | 區 `summary`、街區與要地 `summary`／`look`、設施 `desc`：4（0～4），300，800 | `business`：2（0～4），300，600 | 對象與在場的人 `personality`、`wants`、`fears`：4（0～8），500，2,000 | 不帶（開關） |
+| narrate | 區 `summary`、`look`；街區、要地、網內的區 `look`；設施 `desc`：4（0～5），800，2,000 | `look`、`voice`：3（0～5），400，1,200 | 主角 `look`；報告裡的人與在場的人 `appearance`、`outfit`、`personality`、`lines`、`leanings`（成人路由多 `adult_notes`）：6（2～10），900，5,000 | 帶：常駐在 system、依區與依層與關鍵字在場景層（黏著）、全文 |
+| reward | 區 `summary`、設施 `desc`：2（0～3），200，400 | — | — | 不帶（開關） |
+| relate | — | — | 出場的具名 NPC `personality`、`wants`：4（0～8），400，1,600 | 不帶（開關） |
+| scene_gate | 要地或街區 `look`：1（0～2），400，400 | — | 對方 `personality`、`leanings`、`adult_notes`：4（1～6），500，2,000 | 不帶（開關；成人常駐也跟著開關，見 dev/work/M7-context-design.md W7） |
+| scene_turn | — | — | 這個人 `personality`、`leanings`、`lines`：1（1～4），600，1,200 | 不帶（開關） |
+| scene_talk | — | — | 說話的雙方 `personality`、`leanings`：2（1～4），400，800 | 不帶（開關） |
+| sex_record、sink、tendency | — | — | — | 不帶（開關） |
+| pr_move | — | 對手的勢力 `voice`、`business`：1（0～1），500，500 | — | 不帶（開關） |
+| commission_gen | 委託所在的區 `summary`、`look`，要地 `look`：2（0～3），600，1,200 | 委託人與目標的勢力 `business`、`inside`、`hold`、`rivals`：2（0～4），600，1,600 | 中間人 `personality`、`lines`、`pitch`；委託人與目標的人 `background`、`wants`：3（1～6），600，2,000 | 不帶（開關；流竄 AI 當中間人時的口吻改由中間人的 `pitch`） |
+| npc_act | — | 對象的勢力 `business`：1（0～2），400，400 | 對象 `personality`、`wants`、`fears`、`work`：1（1～2），800，800 | 不帶（開關） |
+| flavor_roster | 那一區 `summary`：1（0～2），300，300 | 這個人的勢力 `look`、`culture`：1（0～1），500，500 | — | 不帶（開關） |
+| flavor_shop | 那一區 `summary`、設施 `desc`：2（0～2），200，400 | — | 店主 `personality`、`lines`：1（0～1），500，500 | 不帶（開關） |
+| npc_news | — | — | 每個人 `personality`、`lines`：4（1～8），400，1,600 | 不帶（開關） |
+| design_part | — | 牌子的勢力 `business`、`look`：1（0～1），500，500 | — | 不帶（開關） |
+| memory_merge | — | — | — | 不帶（GL 照 (b)） |
+| polish、媒體（stream_goal、stream_chat、footage_caption） | — | — | — | 不帶（開關） |
+| Agent 支線（5.10 節） | 留給 Agent 模式 | | | |
+
+- 判斷類的任務只拿判斷用得到的欄位（性格、想要、怕、本業）；寫正文才拿外觀、穿著、台詞、樣子、說話的方式。
+- 城市常駐條目（6.1 節）不是世界書，每個任務照舊都帶，在 system。
 
 ## 4. 硬規則
 
