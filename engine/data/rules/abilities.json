@@ -9241,10 +9241,23 @@
       "target": "none",
       "do": [
         {
-          "op": "damage",
+          "op": "branch",
           "who": "foes_bridged",
-          "amount": "2d6+mod:charm",
-          "type": "pleasure"
+          "needs": {
+            "bridged": true
+          },
+          "do": [
+            {
+              "op": "damage",
+              "amount": "2d6+mod:charm",
+              "type": "pleasure"
+            },
+            {
+              "op": "layers_max",
+              "amount": -1,
+              "if": "overloaded"
+            }
+          ]
         }
       ]
     },

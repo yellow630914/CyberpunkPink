@@ -163,6 +163,7 @@ import battleHullGearMax from './battle/hull.gear_max.json'
 import battleHullTurns from './battle/hull.turns.json'
 import battleImplant from './battle/implant.json'
 import battleImplantInstall from './battle/implant_install.json'
+import battleLayersMax from './battle/layers_max.json'
 import battleLinkDump from './battle/link.dump.json'
 import battleLinkEach from './battle/link.each.json'
 import battleLoad from './battle/load.json'
@@ -483,6 +484,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleHullTurns as ParamTable,
   battleImplant as ParamTable,
   battleImplantInstall as ParamTable,
+  battleLayersMax as ParamTable,
   battleLinkDump as ParamTable,
   battleLinkEach as ParamTable,
   battleLoad as ParamTable,

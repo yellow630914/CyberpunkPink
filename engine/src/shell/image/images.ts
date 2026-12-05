@@ -25,7 +25,7 @@ import { askSubject, sheetView, subjectLine, subjectPrint } from './subject'
 import type { ImagePromptInput, ImagePromptOutput, StoryboardImage, StoryboardInput, StoryboardPlan } from './tasks'
 import { imagePromptFallback, storyboardFallback } from './tasks'
 import type { ImageCaps, ImageFrom, ImageProviderFactory, ImageProviderId, ImageRating, ImageRef, ImageRequest, ImageSource, ImageStore, ImageVersionMeta } from './types'
-import { MemoryImageStore, addVersion, attachKey, parseImageKey, portraitKey, removeVersion, requestOf, runOf, sceneKey, setCurrentVersion } from './versions'
+import { MemoryImageStore, addVersion, attachKey, parseImageKey, portraitKey, removeVersion, requestOf, runOf, sceneKey, setCurrentVersion, updateMeta } from './versions'
 
 export const REPORT_MISSING = '找不到這段紀錄。'
 export const VERSION_MISSING = '找不到這一版。'
@@ -402,7 +402,8 @@ export class GameImages {
 
   /**
    * 立繪的人物資料變了嗎（介面在立繪上顯示「身體變了，要重畫嗎？」；不自動重畫）：目前那一版的 sheet 和現在的指紋不同就是 true。
-   * 沒有 sheet 的舊版本、插圖、沒有人回答的人物都是 false。
+   * 沒有 sheet 的舊版本、插圖、沒有人回答的人物都是 false。玩家按過「先不管」（snoozed）而且現在的指紋還等於那時的，也是 false；
+   * 身體再變（指紋和 snoozed 不同）就照舊 true。重畫出的新一版沒有 snoozed，照舊比 sheet。
    */
   async stale(key: string): Promise<boolean> {
     const parsed = parseImageKey(key)
@@ -410,7 +411,24 @@ export class GameImages {
     const cur = await this.current(key)
     if (!cur?.sheet) return false
     const ask = askSubject(this.host.k, this.host.state, { kind: parsed.kind, id: parsed.id })
-    return ask.ok ? subjectPrint(ask.sheet) !== cur.sheet : false
+    if (!ask.ok) return false
+    const now = subjectPrint(ask.sheet)
+    return now !== cur.sheet && now !== cur.snoozed
+  }
+
+  /**
+   * 「先不管」（M7-engine-followups-3 第 3 項；dev/work/M7-small-al-p.md 第二節）：把現在的人物資料指紋記進目前那一版的 snoozed，
+   * 之後 stale 在指紋沒再變之前回 false。只對立繪；目前那一版存在、人物答得出來才做。回 false 是沒有可以記的。不進存檔（圖庫本來就不進）。
+   */
+  async snooze(key: string): Promise<boolean> {
+    const parsed = parseImageKey(key)
+    if (parsed?.type !== 'p') return false
+    const cur = await this.current(key)
+    if (!cur) return false
+    const ask = askSubject(this.host.k, this.host.state, { kind: parsed.kind, id: parsed.id })
+    if (!ask.ok) return false
+    await updateMeta(this.store, { ...cur, snoozed: subjectPrint(ask.sheet) })
+    return true
   }
 
   /** 試跑：只預處理（或分鏡）、組好提示詞、不送出（給進階模式與工坊）。 */

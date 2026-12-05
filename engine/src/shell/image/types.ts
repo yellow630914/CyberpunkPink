@@ -143,6 +143,11 @@ export interface ImageVersionMeta {
   mime?: string
   /** 立繪：畫的時候人物資料的指紋（subjectPrint）。插圖不記 */
   sheet?: string
+  /**
+   * 立繪：玩家按「先不管」那一刻的人物資料指紋（GameImages.snooze；M7-engine-followups-3 第 3 項，M7-plan DV (a)）。
+   * 現在的指紋還等於它時 stale 回 false；身體再變、指紋又不同就照舊提醒。和 sheet 一樣跟著這一版走，不進存檔。
+   */
+  snoozed?: string
 }
 
 /** 存圖的地方：介面用 IndexedDB 實作；測試用 MemoryImageStore。key 都是版本的鍵。 */

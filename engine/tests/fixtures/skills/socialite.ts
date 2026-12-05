@@ -136,9 +136,9 @@ T.skill(s('thousand_faces'), '千面', 4, 'back', 'prep', 2, 8, s('deep_in_role'
 
 // ================================ 5 階 ================================
 T.skill(s('city_fall'), '傾城', 5, 'front', 'active', 3, 10, s('dizzy'),
-  '敵方每一個有橋的單位（含蕾絲）受到 2d6＋mod(魅力) 快感傷害，不擲命中。這一場裡被傾城打到過載的敵人，承受層數 −1。', 'approx',
-  'damage who foes_bridged（2d6＋mod:charm、pleasure）；「承受層數 −1」要改 layersMax，沒有效果可以叫',
-  { use: { net: { ap: 3, per_fight: 1 } }, net: { target: 'none', do: [{ op: 'damage', who: 'foes_bridged', amount: '2d6+mod:charm', type: 'pleasure' }] } })
+  '敵方每一個有橋的單位（含蕾絲）受到 2d6＋mod(魅力) 快感傷害，不擲命中。這一場裡被傾城打到過載的敵人，承受層數 −1。', 'done',
+  'branch who foes_bridged（needs bridged）：每一個各自 damage（2d6＋mod:charm、pleasure），打到過載的（if overloaded）layers_max −1（M7-engine-followups-3 第 2 項）',
+  { use: { net: { ap: 3, per_fight: 1 } }, net: { target: 'none', do: [{ op: 'branch', who: 'foes_bridged', needs: { bridged: true }, do: [{ op: 'damage', amount: '2d6+mod:charm', type: 'pleasure' }, { op: 'layers_max', amount: -1, if: 'overloaded' }] }] } })
 
 T.skill(s('curtain_call'), '謝幕', 5, 'front', 'active', 3, 10, s('deep_in_role'),
   '全隊換上假身分：追蹤度 −10；到你的下一回合開始前，敵人攻擊你方任何人命中 −3。', 'done', 'net.trace −10；我方每個人掛 buff：hit_against −3，到我方下一回合開始（source_turn_start）',
