@@ -5,14 +5,15 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { pendingDue, pendingKindColor, pendingKindName, pendingTarget } from '../lib/pendingView'
+import { pendingCallable, pendingDue, pendingKindColor, pendingKindName, pendingTarget } from '../lib/pendingView'
+import ReasonButton from '../components/ReasonButton.vue'
 import type { PendingItem } from '@engine/src'
 
 /**
  * 待處理（UI 3.3 節）：要玩家回應的事。每件一列：種類的色塊、一句標題、一兩句說明、期限（橘字）、處理或稍後。
  * 擋住行動的左邊一條紅線。清單、排序、擋不擋路都是引擎的（pendingList）；元件只管顯示、「處理」開哪個畫面與「稍後」（只記在介面這一側）。
  */
-defineProps<{ entryId: number; stacked?: boolean }>()
+const props = defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
 const ui = useUi()
 const router = useRouter()
@@ -26,6 +27,14 @@ function act(p: PendingItem) {
   if (!t) return
   if (t.route) { ui.closeAll(); void router.push(t.route); return }
   if (t.dialog) ui.open(t.dialog, t.props ?? {})
+}
+/** 排隊的擋住型事件現在叫不叫得出來：原因是引擎的 callEventBlock（null 是可以） */
+const callWhy = (p: PendingItem): string | null => (pendingCallable(p) ? e.event.callBlock(p.ref!) : null)
+/** 叫出來：commitDrafts(() => callEvent(…))；事件視窗由全域的事件對話框接手，這個對話框關掉讓路 */
+async function call(p: PendingItem): Promise<void> {
+  const r = await e.event.call(p.ref!)
+  if (r.status === 'refused') ui.toast(r.reason ?? '現在叫不出來。', 'warn')
+  else ui.close(props.entryId)
 }
 function later(p: PendingItem) {
   if (!ui.pendingLater.includes(p.id)) ui.pendingLater.push(p.id)
@@ -48,6 +57,7 @@ function later(p: PendingItem) {
         <span v-if="p.due !== null" class="due mono" data-due>{{ pendingDue(p.due) }}</span>
         <div class="acts">
           <button v-if="targetOf(p)" type="button" class="btn sm pri" data-act @click="act(p)">{{ targetOf(p)!.label }}</button>
+          <ReasonButton v-if="pendingCallable(p)" sm pri :reason="callWhy(p)" data-call-event :data-call-ref="p.ref" @go="call(p)">叫出來</ReasonButton>
           <button type="button" class="btn sm" data-later @click="later(p)">稍後</button>
         </div>
       </div>

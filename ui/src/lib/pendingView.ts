@@ -17,15 +17,20 @@ export const pendingDue = (due: number | null): string => (due === null ? '' : f
 export interface PendingTarget { label: string; dialog?: DialogName; props?: Record<string, unknown>; route?: string }
 /**
  * 照回答的功能（owner）與 ref 找畫面：defeat 回戰鬥頁、bills 帳單、roster 名冊、fixer 手上的委託（找得到那件的中間人就開那位）、contract 契約、director 的事件視窗（引擎開著就已經蓋在上面，不用另開）。
- * jobFixer 是「這件委託的中間人是誰」的查詢（引擎的 fixer.job），找不到就開第一位。
+ * 列上有 who（引擎的 PendingItem.who，M7-ui-wire-3／8c）就直接開那位中間人的店；沒有才用 jobFixer（引擎的 fixer.job：這件委託的中間人是誰），再找不到就開第一位。
+ * `director:deferred:` 開頭的列（排隊的擋住型事件）另外有「叫出來」（pendingCallable／pendingEvent），不走這裡。
  */
-export function pendingTarget(p: { owner: string; ref?: string }, jobFixer: (job: string) => string | null): PendingTarget | null {
+export function pendingTarget(p: { owner: string; ref?: string; who?: string }, jobFixer: (job: string) => string | null): PendingTarget | null {
   switch (p.owner) {
     case 'defeat': return { label: '處理', route: '/combat' }
     case 'bills': return { label: '看帳單', dialog: 'bills' }
     case 'roster': return { label: '看名冊', dialog: 'roster' }
-    case 'fixer': { const f = p.ref ? jobFixer(p.ref) : null; return { label: '看委託', dialog: 'fixer', ...(f ? { props: { fixerId: f } } : {}) } }
+    case 'fixer': { const f = p.who ?? (p.ref ? jobFixer(p.ref) : null); return { label: '看委託', dialog: 'fixer', ...(f ? { props: { fixerId: f } } : {}) } }
     case 'contract': return { label: '看契約', dialog: 'contract' }
     default: return null
   }
 }
+
+/** 這一列是導演排隊的擋住型事件嗎（id 以 director:deferred: 開頭；ref 是事件 id）：多一顆「叫出來」 */
+export const DEFERRED_PREFIX = 'director:deferred:'
+export const pendingCallable = (p: { id: string; ref?: string }): boolean => p.id.startsWith(DEFERRED_PREFIX) && typeof p.ref === 'string' && p.ref !== ''

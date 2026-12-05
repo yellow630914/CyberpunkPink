@@ -417,8 +417,8 @@ tools/import/
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 
-- I1. **區 id 用哪一組**（卡第 3 步以後所有帶區的轉換、世界書的區條目）：設計書互相矛盾（櫻町 sakura／sakuramachi；四十二番街 kabuki42／street42／42nd；舊港 oldport／old_port／old_port_corp；鏽帶 rust／rustbelt；冠冕區只有 crown；地下層沒有統一）。(a) 以 DATA 1945 行的清單為底（hive、kabuki42、oldport、sakuramachi、rustbelt、glass_shore），補冠冕區與地下層，再派文件代理把其餘寫法改齊／(b) 照引擎暫定資料或示意包的 id／(c) 使用者自訂。建議：(a)。
-- I2. **物品 id**（卡第 4 步，1,729 個物品只有中文名）：(a) cpp-data 自動產生英文 id／(b) 設計書 ITEMS 各表第一欄後加 `id` 欄（文件代理）／(c) 沿用引擎現有 id，沒有的才補。建議：(b)。
+- I1. **區 id 用哪一組**（卡第 3 步以後所有帶區的轉換、世界書的區條目）：設計書互相矛盾（櫻町 sakura／sakuramachi；四十二番街 kabuki42／street42／42nd；舊港 oldport／old_port／old_port_corp；鏽帶 rust／rustbelt；冠冕區只有 crown；地下層沒有統一）。(a) 以 DATA 1945 行的清單為底（hive、kabuki42、oldport、sakuramachi、rustbelt、glass_shore），補冠冕區與地下層，再派文件代理把其餘寫法改齊／(b) 照引擎暫定資料或示意包的 id／(c) 使用者自訂。建議：(a)。 **【完成 2026-12-05：IMP-doc-ids。八個區 id＝hive、kabuki42、sakuramachi、crown、oldport、glass_shore、rustbelt、under；17 處設計書改齊；見 [IMP-doc-ids](IMP-doc-ids.md) 第 1 節。】**
+- I2. **物品 id**（卡第 4 步，1,729 個物品只有中文名）：(a) cpp-data 自動產生英文 id／(b) 設計書 ITEMS 各表第一欄後加 `id` 欄（文件代理）／(c) 沿用引擎現有 id，沒有的才補。建議：(b)。 **【完成 2026-12-05：IMP-doc-ids。ITEMS 83 張表加 `id` 欄，1,729 列、1,700 個 id（沿用引擎 18、新產生 1,682）；分類粗體列 19 列留空；見 [IMP-doc-ids](IMP-doc-ids.md) 第 2 節。】**
 - I3. 引擎示意的 enemies.json 不重跑（D1 正式包另開，engine/data 留給測試）。建議：不動。
 - I4. 網內敵人（83 筆：蕾絲、程式、化身等）與打法欄不在選項裡的 18 格：排在切片 A 之後單獨一張。建議：照這樣。
 - I5. 暫定讀法：敵人只轉有橋的人、沒橋的人、機器、吉祥物（從引擎現有資料反推）；跟班的數值是舊腳本手訂的，原樣搬成資料檔；舊的 tools/data_enemies_gen.py 等匯入完成再刪。建議：照暫定。
@@ -434,6 +434,9 @@ tools/import/
 - I7（IMP-6 的發現）. 規則包單獨載入還剩 27 條斷引用：`facility_type`（3 條）→ `faction` bare／doujin／honey；`bodywork_rule` → `faction` nectar；`wreck_rule`、`deep_rule`、`evergleam_rule`（20 條）→ `item` 7 個 id；`deep_rule` → `enemy` 3 個 id（原本被 `skill` 的錯擋在後面）。選項：(a) 規則表裡的預設引用改成不指向內容（改欄位值，要動 engine 資料與可能的功能 `ready`，屬架構師）／(b) 正式基本世界不得缺這三種、這些 id 由匯入保證存在（規則包不自給自足，規則包單獨載入不是支援的用法，check-pack 的規則包檢查改成疊在基本世界上）／(c) 轉換期一律 `--fill-legacy`，第 12 步再選。建議：(b)，並把 check-pack 的嚴格檢查改成「規則包＋正式基本世界」一起看；(a) 的做法等內容穩了再說。
 - I8（IMP-6 的發現）. 玩家的包能不能蓋 `attribute`、`skill`：工單原本寫「玩家的包和基本世界照樣不能蓋」，實際上只有基本世界不能蓋（內建包之間同 id 整批擋下）；玩家的包本來就能整筆取代任何內建的東西（DATA 15.3），挪包前後行為相同（不變式 2047），這次沒改。選項：(a) 維持，玩家的包照樣能蓋（和其他內建內容一致）／(b) 改成玩家的包不能蓋這兩種（要動核心，屬架構師）。建議：(a)，玩家改自己的遊戲不由我們擋，和最高準則一致；工單那句是我寫錯。
   - **使用者 2026-12-05：I8 照建議 (a)，維持。** I7 使用者要求詳細說明，待回。
+- I9（IMP-doc-ids 的發現）. FACTIONS 394 的 `old_port_corp` 改成 `oldport`、值 0，但 DATA 說 `district_mult` 是正數，0 不合；「舊港不加」也只對企業與市警成立。建議：架構師對 `district_mult` 能不能寫 0（或改成用 1 表示不加），轉換第 3 步之前定。（總指揮處理，不問使用者）
+- I10（IMP-doc-ids 的發現）. 介面程式的區 id 還是舊的（`ui/src/styles/tokens.css`、`ui/src/data/districts.ts` 用 `ave42`、`sakura`、`glass`、`rust`）；引擎 `maps.json` 的 `district_weight` 用 `sakura`，`origins.json` 出身 `oldport`、`pleasure` 對 QUESTS 的 `port`、`redlight`。處理：介面跟著改（另開小單，避開 `engine.ts`）；引擎資料照 I3 不重跑，第 3 步轉換時對齊。（總指揮處理，文件與實作同步）
+- I11（IMP-doc-ids 的小事，留給文件代理）：3.1 四列只寫「一分咲／三分咲／五分咲／滿開」沒寫系列（id 暫給 `cyb_hizakura_arm_*`）；CRAFTING 14 耳肌範例從二級換成 `part_ear_muscle_bloom`（ITEMS 沒有二級）。
 - **使用者 2026-12-05：I1～I6 全照建議。**（I1 (a)、I2 (b)、I3 不動、I4 另開、I5 照暫定、I6 (a)）
 - **使用者 2026-12-05：J1、J3～J6 照建議**（J1 (a)、J3 (a)、J4 照這樣、J5 (a)、J6 (a)）。**J2 使用者 2026-12-05 選 (a)**：題材 id 先不寫，等有完整的題材 id 表再批次補；在那之前世界書條目照送。
 - 2026-12-05：派 IMP-doc-ids（文件代理；I1 區 id 統一、I2 ITEMS 加 id 欄）與 IMP-6-rules-kinds（cpp-data；I6 屬性與基本功搬進規則包）。第 3 步等這兩張回來。

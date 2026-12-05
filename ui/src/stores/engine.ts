@@ -91,7 +91,7 @@ import type { BoardInput, TransitView, RideUse } from '@engine/src/features/tran
 import { destBlock as transitDestBlock, rideUses as transitRideUses, setDest as transitSetDest } from '@engine/src/features/transit'
 import * as vehFx from '@engine/src/features/vehicles'
 import { settleOf, type EvergleamSettleData } from '../lib/outsideView'
-import { chooseOption, directorView, eventView, windowDraft as directorWindowDraft } from '@engine/src/features/director'
+import { callEvent, callEventBlock, chooseOption, directorView, eventView, windowDraft as directorWindowDraft } from '@engine/src/features/director'
 import type { DirectorView, EventView } from '@engine/src/features/director'
 import { signed } from '../lib/format'
 import { toMinutes, fromMinutes, formatTime, weekdayOf, GUIDE_ACTION } from '@engine/src'
@@ -1921,6 +1921,10 @@ export const useEngine = defineStore('engine', () => {
     view: (): EventView | null => { void state.value; return eventView(game.k, game.state) },
     /** 延後的事件、排隊的通知有幾件 */
     director: (): DirectorView => { void state.value; return directorView(game.state) },
+    /** 排隊的擋住型事件現在能不能手動叫出來（引擎的 callEventBlock；null 是可以，字串是原因）。待處理清單的「叫出來」用（M7-ui-wire-3／8d） */
+    callBlock: (event: string): string | null => { void state.value; return ask(() => callEventBlock(game.k, game.state, event), null) },
+    /** 叫出來：引擎照導演放行的同一套開事件視窗（callEvent），報告交給提交；被擋下回傳原因。事件視窗開著就由全域的事件對話框接手 */
+    call: (event: string): Promise<ActOutcome> => commitDrafts(() => callEvent(game.k, game.state, event), '叫出來'),
     /** 選一個選項；做完回傳這一步提交的報告（擲骰與結果在裡面）。被擋下回傳原因。 */
     async choose(id: string): Promise<ActOutcome & { reports?: Report[] }> {
       const before = game.state.reports.length
