@@ -30,6 +30,7 @@ import { districtStateText } from './rules/district'
 import { buzzText } from './rules/buzz'
 import type { Probe } from './state/probe'
 import { passiveContentProblems } from './rules/passive'
+import { styleWarnings } from './rules/styleRefs'
 import type { Condition, ConditionRegistry } from './rules/conditions'
 import { LACE_PINK_TAG, RESIST_LACE } from './rules/tags'
 
@@ -245,7 +246,10 @@ export function readyFeatures(k: Kernel, opts: { collect?: boolean } = {}): Cont
   return out
 }
 
-/** 內容載入之後問每個功能有沒有警告（資料檢查；Feature.warnings）：照功能安裝的順序、每個功能內部的順序接起來。沒有警告是空陣列。 */
+/**
+ * 內容載入之後問每個功能有沒有警告（資料檢查；Feature.warnings）：照功能安裝的順序、每個功能內部的順序接起來，
+ * 最後接核心自己的：寫到的風格查不到（core/rules/styleRefs.ts；M7-small-7，dev/adr/0062）。沒有警告是空陣列。
+ */
 export function contentWarnings(k: Kernel): string[] {
-  return k.warners.flatMap((f) => f.warnings!(k))
+  return [...k.warners.flatMap((f) => f.warnings!(k)), ...styleWarnings(k)]
 }

@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BattleInput, BattleOptions, BattleSetup, BattleUnit, ContentPack, Feature, GameState, Kernel, TimelineBeat } from '../../src'
-import { BattleBlocked, BattleRun, advance, battleAct, battleOptions, beginTurn, clone, createKernel, performAction, readyFeatures, setupBattle } from '../../src'
+import { BattleBlocked, BattleRun, advance, battleAct, battleOptions, beginTurn, clone, coverLevel, createKernel, performAction, readyFeatures, setupBattle } from '../../src'
 import { MASTER_TIER_STAT, abilitiesFeature, allocOf, masterTierOf } from '../../src/features/abilities'
 import { combatFeature } from '../../src/features/combat'
 import { deckFeature } from '../../src/features/deck'
@@ -877,7 +877,7 @@ describe('改造師：除錯（招牌）與每場一次的小招', () => {
       return x.f(1).load!.now
     }
     expect(gap(['sk_medic_find_gap']) - gap(['sk_medic_dismantle_fun'])).toBe(1)
-    const c = arena(setup([medic(['sk_medic_dismantle_fun', 'sk_medic_locksmith'], melee())], [lace()]))
+    const c = arena(setup([medic(['sk_medic_dismantle_fun', 'sk_medic_locksmith'], melee())], [lace({ tags: ['lace', 'lace:white'] })]))
     expect(modsOf(c, 'hit', 'a1', [], c.f(1))).toBe(2)   // DATA-3：解鎖匠只對帶蕾絲標籤的對手（other_tag lace:）
     c.battle.round = 2
     expect(modsOf(c, 'hit', 'a1', [], c.f(1))).toBe(0)
@@ -1243,11 +1243,11 @@ describe('槍手與潛網者：其餘每場一次、只在第一回合的小招'
     expect(opt(c, 'sk_netrunner_rewrite_terrain')!.cost).toEqual({ ap: 0, ram: 2 })
     doAct(c, 'a1', { action: 'sk_netrunner_rewrite_terrain', target: { side: 'foe', slot: 1 }, pick: { way: 'breach', also_foe: 2 } }, [20])
     expect(c.battle.cover.foe.map((x) => x.level)).toEqual([1, 1, 2, 0])
-    // 封鎖：每場一次，敵方每一格降一級
+    // 封鎖：每場一次，敵方整排斷路一輪、每一格的遮蔽暫時降一級（DATA-3：net.cut row＋cover rounds 1，看有效的級數）
     const d = arena(setup([master(['sk_netrunner_lockdown'])], [lace(), lace()], { cover: { ally: [0, 0, 0, 0], foe: [2, 2, 1, 0] } }))
     turnTo(d, 'a1')
     doAct(d, 'a1', { action: 'sk_netrunner_lockdown' }, [20])
-    expect(d.battle.cover.foe.map((x) => x.level).slice(0, 2)).toEqual([1, 1])
+    expect(d.battle.cover.foe.map((x) => coverLevel(x)).slice(0, 2)).toEqual([1, 1])
     expect(opt(d, 'sk_netrunner_lockdown')!.blocks.join('')).toMatch(/用過了/)
   })
 })

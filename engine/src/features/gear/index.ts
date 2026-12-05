@@ -17,7 +17,7 @@
 // 對外：styleOf、carryLoadOf、carryCapBase、overweight、dyeBlock、dyeDraft、dyeOf、gearRules。
 
 import type { Condition, ConditionCtx, ContentEntry, Feature, Kernel } from '../../core'
-import { ContentError, isRecord, isSafeInt, passiveProblems } from '../../core'
+import { ContentError, isRecord, isSafeInt, passiveProblems, styleName } from '../../core'
 import { installBattle } from './battle'
 import { installChanges } from './changes'
 import { answerCreation, catalogAnswer, lookAnswer } from './creation'
@@ -113,11 +113,13 @@ export const gearFeature: Feature = {
         if (!id || !state.actors[id]) return false
         return styleTagValue(k, state, id, c.tag) >= (c.min ?? 1)
       },
-      // 風格標籤沒有自己的內容表（現在）：有人登記了 style_tag 這個種類就用它的名字，否則用通用句，不露標籤 id（M6 收尾修正批・乙 10）
+      // 名字查風格表（核心的規則表 style_tag；M7-small-7），查不到用通用句，不露標籤 id（M6 收尾修正批・乙 10）
       describe(c) {
-        const name = k.content.hasKind('style_tag') ? (k.content.get<{ id: string; name?: string }>('style_tag', c.tag)?.name ?? null) : null
+        const name = styleName(k.content, c.tag)
         return name ? `要有「${name}」的打扮` : '要有合適風格的打扮'
       },
+      // 寫到的風格：核心的載入檢查對風格表（M7-small-7）
+      styles: (raw) => (typeof raw.tag === 'string' ? [raw.tag] : []),
     })
     // 背包裡有服裝（M7-skill-mech-a）：換成你喜歡的「背包裡任何一件服裝」、變身「帶著魔法少女的服裝」
     k.conditions.register<Condition & { style?: string; min?: number }>({
@@ -125,9 +127,10 @@ export const gearFeature: Feature = {
       validate: (raw) => outfitProblems(raw),
       test: (c, { state }: ConditionCtx) => outfitCount(k, state, c.style) >= (c.min ?? 1),
       describe(c) {
-        const name = c.style === undefined ? null : k.content.hasKind('style_tag') ? (k.content.get<{ id: string; name?: string }>('style_tag', c.style)?.name ?? null) : null
+        const name = c.style === undefined ? null : styleName(k.content, c.style)
         return c.style === undefined ? '背包裡要有一件服裝' : name ? `要帶著「${name}」風格的服裝` : '要帶著那個風格的服裝'
       },
+      styles: (raw) => (typeof raw.style === 'string' ? [raw.style] : []),
     })
     installBattle(k)
     // 建角的第 9 步（M4-creation-body）：物品與武器、護甲的設計圖（掛點 creation.step 由 features/creation 宣告，這裡只認名字）

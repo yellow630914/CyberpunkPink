@@ -65,6 +65,22 @@ export function wearingProblems(raw: unknown, at = ''): string[] {
   return p
 }
 
+/**
+ * 子句（或子句的陣列、all／any）寫到的風格 id（M7-small-7：核心的載入檢查對風格表）：style 寫成字串、字串的陣列或 { tag, value_min } 都算；
+ * 巢狀的 all、any 也往下找。格式不對的略過（格式由 wearingProblems 管）。
+ */
+export function wearingStyles(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.flatMap(wearingStyles)
+  if (!isRecord(raw)) return []
+  const out: string[] = []
+  const s = raw.style
+  if (typeof s === 'string') out.push(s)
+  else if (Array.isArray(s)) for (const x of s) if (typeof x === 'string') out.push(x)
+  else if (isRecord(s) && typeof s.tag === 'string') out.push(s.tag)
+  for (const f of ['all', 'any'] as const) out.push(...wearingStyles(raw[f]))
+  return out.filter((x) => x.trim().length > 0)
+}
+
 /** 設計書的寫法（物件、子句的陣列、{ any }）轉成條件：給打工的 uniform.require、契約規矩這些「一個 wearing 條件」的地方用。 */
 export function wearingCondition(raw: unknown): Condition {
   if (Array.isArray(raw)) return { kind: 'wearing', all: raw }
