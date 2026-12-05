@@ -63,7 +63,7 @@ export type TaskCheck<O> =
     errors: string[]
     /**
      * 試到最後都沒過時可以照用的結果（M7-engine-followups-3 第 6 項；M7-plan 9.28 EP (c)）：寫正文的硬規則沒過時，這一次的原文照樣存成正文、標「沒過格式檢查」。
-     * 只有 onExhausted 是 wait 的任務會用（runTask 自動重試都失敗之後拿最近一次的 salvage，回 done、marks 加 unchecked）；其他錯誤（空的、格式壞掉）不給
+     * 只有 onExhausted 是 wait 的任務會用（runTask 自動重試都失敗、而且最後一次給了 salvage 才用它，回 done、marks 加 unchecked）；其他錯誤（空的、格式壞掉）不給，最後一次是這類錯誤時照舊失敗
      */
     salvage?: O
   }
@@ -370,10 +370,12 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
   // switched：連線類的錯誤之後改用備用（規則 2）；extra：規則 3 的那一次已經給過；waitMs：下一次送出前要等多久（rate_limit）
   let limit = maxAttempts, switched = false, extra = false, usedBackup = false, waitMs = 0
   let lastKind: AiErrorKind | undefined
-  // 最近一次驗證不過、但可以照用的結果（TaskCheck.salvage）：自動重試都失敗之後拿它（EP (c)）
+  // 最後一次驗證不過、但可以照用的結果（TaskCheck.salvage）：自動重試都失敗之後拿它（EP (c)「最後一次的原文」）。
+  // 每一次開始先清掉：最後一次是空的、格式壞掉、逾時或被拒絕時沒有可以照用的，照舊失敗
   let salvage: { value: O; attempt: number } | undefined
 
   for (let n = 1; n <= limit; n++) {
+    salvage = undefined
     const onBackup = !!backup && (switched || (maxAttempts > 1 && n === maxAttempts))
     const provider = onBackup ? backup! : primary
     if (onBackup && !usedBackup) {
@@ -473,7 +475,7 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
   }
   // 自動重試都失敗：判定與寫正文停下來等玩家，其他任務自動用規則代替
   if (def.onExhausted === 'fallback') return { ...out, status: 'fallback', value: def.fallback(input, ctx) }
-  // 等玩家的任務：有可以照用的結果（寫正文的硬規則沒過，EP (c)）就照用最近一次的，標 unchecked；錯誤留在 attempts 裡
+  // 等玩家的任務：最後一次有可以照用的結果（寫正文的硬規則沒過，EP (c)）就照用它，標 unchecked；錯誤留在 attempts 裡
   if (salvage) {
     env.probe.emit('shell/ai/tasks', 'task.salvage', () => ({ task: def.id, attempt: salvage!.attempt, errors: out.error?.details ?? [] }))
     const { error: _e, ...rest } = out

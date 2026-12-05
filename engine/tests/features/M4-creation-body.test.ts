@@ -372,7 +372,9 @@ describe('第 8 步：技能', () => {
     expect(reasons(g, draft({ ...base, abilities: ['sk_nothing'] }))).toEqual([{ step: 'abilities', reason: '沒有功能認得這一件：sk_nothing。' }])
     // 歷練點是存檔規則的 startXp
     const poor = makeGame({ scenario: 'beforeCreation', features: ALL, content: [MINI_PACK, PACK, FEATURE_PACK], patch: { rules: { startXp: 30 } as never } }).game
-    expect(reasons(poor, draft({ ...base, abilities: ['sk_instinct', 'sk_aimed'] }))).toEqual([{ step: 'abilities', reason: '要害射擊：歷練點不夠（要 20 點，現在 10 點）。' }])
+    // 選的加起來超過：先說一共超出幾點（M7-engine-followups-3 第 4 項），學不起的那一個的原因在總覽的 blocks
+    expect(reasons(poor, draft({ ...base, abilities: ['sk_instinct', 'sk_aimed'] }))).toEqual([{ step: 'abilities', reason: '歷練點不夠：選的技能一共要 40 點，只有 30 點，超出 10 點。', over: 10 }])
+    expect(creationSummary(poor.k, poor.state, draft({ ...base, abilities: ['sk_instinct', 'sk_aimed'] })).xp).toEqual({ spent: 20, left: 10, total: 30, asked: 40, over: 10 })
     const s = creationSummary(g.k, g.state, draft({ ...base, abilities: ['sk_instinct', 'sk_aimed'] }))
     expect(s.xp).toEqual({ spent: 40, left: 160, total: 200, asked: 40, over: 0 })
   })
