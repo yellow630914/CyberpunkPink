@@ -6,7 +6,7 @@ import type { BuzzQuery, BuzzRow } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
 import { buildPreview, stepStateOf, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
 import type { StepRecord, JudgingView, LiveText } from '@engine/src'
-import { JUDGING_BLOCK } from '@engine/src'
+import { JUDGING_BLOCK, LOG_KEEP_DEFAULT } from '@engine/src'
 import { CORE_PACK, IMAGE_DEFAULTS, PROMPT_DEFAULTS, PROMPT_HISTORY } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, unequipBlock as gearUnequipBlock, dressLockChange, dressRules, dyeQuote as gearDyeQuote, weaponOf } from '@engine/src/features/gear'
@@ -218,6 +218,8 @@ export const useEngine = defineStore('engine', () => {
   // 開局站在哪（示意包的起點）是 game.new 掛點給的變更（demoStartFeature），不另開一份報告，所以紀錄一開始是空的。
   // 成人場景的模式（設定 scene_mode，預設精簡；下一場生效）：每個新建的引擎都套上現在的設定
   let sceneModeNow: SceneMode = 'simple'
+  // 完整保留最近幾則日誌（M7-log-ui-2；設定「顯示」頁）：玩家的設定、跟著這台機器；每個新建的引擎都再設一次（引擎夾在 50～5000）
+  let logKeepNow: number = LOG_KEEP_DEFAULT
   // 模型來源（設定的「AI 來源」頁）：存在這台機器的 localStorage，金鑰不進存檔。每次建新的 Game 都帶著真的服務商與目前的來源（M7-ai-providers）
   const aiSources = ref<StoredSource[]>(loadSources())
   // 生圖來源與設定（設定的「生圖來源」頁；M7-image-providers）：同樣存在這台機器的 localStorage，金鑰不進存檔。圖放 IndexedDB，佇列快照放 localStorage。
@@ -328,7 +330,7 @@ export const useEngine = defineStore('engine', () => {
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
   let promptsetNow: unknown
   const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = []): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(demo ? [demoStartFeature()] : []), ...features], content: [...(demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
-  const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); return g }
+  const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); return g }
   let game = build()
   // ---- 世界包（M7-ui-editor-io；UI 15.3）：疊哪些包、載入報告都是引擎的（Game.setPacks、loadReport）；這裡只轉接與記「現在疊的是哪一組」 ----
   /** 載入報告（開新局、換包、讀檔之後換成引擎現在的那一份；元件讀這個，不直接拿 game） */
@@ -1090,14 +1092,14 @@ export const useEngine = defineStore('engine', () => {
   const sceneNotices = ref<string[]>([])
   /** 場景的一步（sceneBegin、sceneStep、sceneFinish 共用）：走 run（上一條鏈還在跑就不送）、記下結束的那一份報告與提醒 */
   async function sceneRun(f: () => Promise<SceneResult>): Promise<ActOutcome & { ended: boolean }> {
-    const before = game.state.reports.length
+    const before = latestReportId()
     let ended = false
     const r = await run(async () => {
       const x = await f()
       ended = x.ended
       return x
     })
-    const fresh = game.state.reports.slice(before)
+    const fresh = reportsAfter(game.state.reports, before)
     const end = fresh.find((x) => x.action === 'scene.end')
     if (end) sceneEnded.value = structuredClone(end)
     sceneNotices.value = r.notices ?? []
@@ -1927,12 +1929,12 @@ export const useEngine = defineStore('engine', () => {
     call: (event: string): Promise<ActOutcome> => commitDrafts(() => callEvent(game.k, game.state, event), '叫出來'),
     /** 選一個選項；做完回傳這一步提交的報告（擲骰與結果在裡面）。被擋下回傳原因。 */
     async choose(id: string): Promise<ActOutcome & { reports?: Report[] }> {
-      const before = game.state.reports.length
+      const before = latestReportId()
       // 戰敗事件在演的時候，玩家在戰敗畫面寫的「想怎麼發生」跟著這一步的正文一起送（原樣；引擎截到 200 字、AI 關著時回提醒）
       const direction = defeatOf(game.state) && defeatDirection.value ? defeatDirection.value : undefined
       const r = await commitDrafts(() => chooseOption(game.k, game.state, id), undefined, undefined, direction ? { direction } : undefined)
       await drainQueued()
-      return { ...r, reports: structuredClone(game.state.reports.slice(before)) }
+      return { ...r, reports: structuredClone(reportsAfter(game.state.reports, before)) }
     },
     /** 事件開著時直接做自由行動（「我要做別的」）；做完事件以 free 收尾，留著的草稿接著提交 */
     free: (text: string) => act({ kind: 'free', text }),
