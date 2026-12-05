@@ -65,6 +65,8 @@ $ echo $?
 
 ## 4. 發現（規格問題與要使用者決定的事）
 
+> 2026-12-05 追記（IMP-8-check-pack）：I7 使用者選 (b)，規則包不自給自足；嚴格檢查本來就是「規則包＋基本世界」一起看，現在「規則包指名的內容不在基本世界裡」每條直接講哪條規則要哪個 id，提示改成「一定要帶它或蓋掉」，`--fill-legacy` 說成轉換期的權宜做法，見 [IMP-8-check-pack](IMP-8-check-pack.md)；2034 的「不補」那一條跟著改。下面第 1 點是當時的狀況。
+
 > 2026-12-05 追記（IMP-6-rules-kinds）：第 1 點的建議 (a) 已做，`attribute`、`skill` 在規則包；但規則包還引用基本世界的 `faction`、`item`、`enemy`（27 條），空殼不補仍過不了，見 [IMP-6-rules-kinds](IMP-6-rules-kinds.md) 第 4 節與 import-plan I7。下面第 1 點與不變式 2034 的描述是當時的狀況。
 
 1. **規則包不是自給自足的：它引用基本世界的 `skill`。** 規則包單獨載入有 39 條引用斷了（`action_kind/beg` 引用 `skill/perform` 等，全是 `skill`；`attribute` 與 `skill` 放在 `BASE_PACK`，因為它們不可蓋）。所以：
