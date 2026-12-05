@@ -1263,7 +1263,7 @@
 
 id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；上面 1 節的 `qh_` 是舊寫法，沒有資料用到）。快駭程式的價錢與合法性照等級寫成陣列，因為效果幾乎不變；構裝的每一級差得多，所以一級一筆。`legal` 寫一個值（每一級都一樣）或逐級的陣列，`price` 寫一個 0 以上的整數或逐級的陣列；陣列的長度要和 `grades` 一樣（M7-engine-followups-4 起載入時檢查，引擎仍不讀）。
 
-機甲快駭的效果名（暫定，M6-mech-counter）：`hack.mech_link`（駭鏈路，`modes` 神經 `neural` 或控制 `control`，施放時選）、`hack.mech_lock`（機甲鎖槍，`pick.weapon` 是那一件武器的位置）、`hack.mech_push`（推檔，`steps` 依等級：I～II 1、III 起 2）。三支只在現實戰鬥用，目標條件的原因句寫在 [ENEMIES](ENEMIES.md) 11.2 節。它們上的戰鬥狀態寫在 `battle_statuses`：
+機甲快駭的效果名（暫定，M6-mech-counter）：`hack.mech_link`（駭鏈路，只有神經版；控制版已刪，使用者 2026-12-05）、`hack.mech_lock`（機甲鎖槍，`pick.weapon` 是那一件武器的位置）、`hack.mech_push`（推檔，`steps` 依等級：I～II 1、III 起 2）。三支只在現實戰鬥用，目標條件的原因句寫在 [ENEMIES](ENEMIES.md) 11.2 節。它們上的戰鬥狀態寫在 `battle_statuses`：
 
 | 狀態 | 意思 |
 |---|---|

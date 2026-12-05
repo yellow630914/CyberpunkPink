@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py；153 個）
+# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py；188 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -62,6 +62,7 @@ tools/import/
   lore/prose.json       文件代理整理的散文（224 條）加 IMP-5c 補的八個區條目；`reveal` 欄是揭露後條目的原文，這次不出
   lore_budget/          PROMPTS 9.6 預算試跑：run.mjs 用 vite 載入 budget.ts，呼叫引擎 features/lore 的 answerLore
   lib/
+    part_attrs.py       零件「屬性」欄的句子 → stats、affinity、drawback、traits、bridge（ITEMS 2.13 節的對照；對不上的句子回 unparsed，不猜；IMP-15）
     md.py               讀 Markdown：標題（含「（`id`）」）、表格、條列、JSON 圍欄；每個回傳值帶行號
     pack.py             寫世界包（欄位順序固定、種類照字母排，和 engine 的 packToJson 逐字相同）；<種類>.json＋.src.json
     coverage.py         設計書的 id 與包的 id 雙向對帳
@@ -205,6 +206,13 @@ cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-ab-lo
 - 欄位表要什麼、設計書沒寫的，不猜；成人道具照原文轉，不刪、不改、不加旗標。
 - 引擎已有的 id（`rules/items.json`、`constructs.json`、`world/vehicles.json`、`mech_frames.json`）沿用同一個 id；逐欄差異寫在工單第 3 節，引擎資料不改。
 - 一列涵蓋好幾級的，`id` 是系列名，資料是 `<id>_<n>`（ITEMS 1.6）。
+
+**IMP-15（物品欄位補齊後的讀法，工單 [IMP-15-items](../../dev/work/IMP-15-items.md)）**
+
+- 物品：7.3 成人道具 → `toy`（照原文轉，不加旗標）。零件：份量→`cells`（0.5 為單位；沒有份量欄的 13 節照屬性欄標題的格數）、大小、重量、狀態、屬性→`stats`／`affinity`／`drawback`／`traits`／`bridge`（`lib/part_attrs.py`；對不上 2.13 節的句子進 `unresolved`，每個零件一條）。
+- 設計圖：選配的「智慧套件」＝晶片＋軟體、「神經連結」＝機械神經元、「屏蔽襯裡」＝外皮（`dict/items_map.json` 的 `part_kit`）；「內藏槽」「藏匿艙」不是零件類型，不寫進 `optional`（記進 `unresolved`）；「同上」照同一張表上一列；侵入度、武器的重量與帶在哪裡、護甲的大小；7.1 補的五張設計圖。
+- 快駭：對象→`target`、需要→`needs`、效果碼→`do`、各級蓋掉→`by_grade`（欄值是反引號包的 JSON，原樣收）；`legal`、`price` 逐級陣列，每級一樣的寫單一值。駭入程式（11.5）：管理動作→`admin`，陣列一級一格，每一級各一筆取單一值。
+- 14.3 改裝一覽、車店 → `vehicle_mod`、`vehicle_shop`；NIGHT_LESSONS 體位一覽 → `position`（連接欄的「↔」寫兩個方向、「→」一個方向；「手」展開成左右手）。`position` 的 `unlocked_by` 引用 night_skill，夜課技能還沒轉，所以 `build_slice_b.py` 不把它放進合成包（單獨在 `out/position.json`）。
 
 ## 世界書條目（`lore_build.py`，工單 [IMP-5c-lore-entries](../../dev/work/IMP-5c-lore-entries.md)）
 

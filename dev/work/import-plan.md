@@ -437,6 +437,7 @@ tools/import/
 - 2026-12-05：DOC-net-gaps 完成（文件代理；U6、U8、U9、U12）：渡口格子圖（COMMISSION_MAPS 第 33 節）、12 筆蕾絲顏色、守衛程式動作改寫進招牌行動、19 型 `decisive`／`opinion` 欄位；轉換器讀不到的與拿不準的見 `dev/work/DOC-net-gaps.md`（X1～X7）。
 - 2026-12-05：IMP-13-converters 完成（cpp-data；DOC-net-gaps X1、X2）：`commission_templates.py` 讀 `decisive`／`opinion` 行，`commission_type` 0 → 19 筆進包；`maps.py` 讀標記屬性與「引擎讀的地圖種類是 `X`」，`map_wall_ferry` 的 kind 成 `subnet`；敵人的招牌行動與顏色本來就讀得到。測試 153 → 161；check-pack 切片 A＋世界書 6 → 131 條（新增的 126 條全是 commission_type 指向還沒進包的連動與直播目標）。見 [IMP-13-converters](IMP-13-converters.md)。
 - 2026-12-05：DOC-slice-b 完成（文件代理；IMP-4 的 T4、T5、T7、T9、T10）：體位解鎖技能 id、機甲三支快駭、二手車三筆與改裝／車店表、霰彈砲傷害類型、駭入程式的管理動作欄都補進設計書；`items.py` 重跑 vehicle 12 → 15，其餘等工具改（IMP-15）；問題 AA1～AA10 見 `dev/work/DOC-slice-b.md`。
+- 2026-12-05：IMP-15-items 完成（cpp-data；DOC-items-fill AB1～AB7、DOC-slice-b AA1、AA2、AA5、AA6、AA7(1)）：`items.py` 讀 ITEMS 補的欄（成人道具 `toy`、零件 cells／大小／重量／狀態／屬性、設計圖的選配詞與侵入度／重量／帶在哪裡／大小、7.1 五張設計圖、快駭的對象／需要／效果碼／各級蓋掉與逐級 legal／price、駭入程式 `admin`、霰彈砲、改裝與車店、體位一覽）；item 447→556、blueprint 210→291、part 0→719、quickhack 0→19、mech_weapon 14→15、vehicle 12→15、vehicle_mod 0→4、vehicle_shop 0→3、position 0→14（不進合成包）；`check-pack`（只切片 B）0 錯；單元測試 188 個過。題目 AE1 起見 [IMP-15-items](IMP-15-items.md)。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 
@@ -529,4 +530,4 @@ tools/import/
   3. 少量的：評估直接改寫內容成引擎現有能做的寫法，逐筆列「原文 → 改寫後（出處）」給使用者看，同意後才動手。
   4. 大量的：列出引擎各要補哪幾種能力，評估能否合併成較少的通用機制，寫合併方案與工作量。
 
-- **切片 B 補欄（DOC-slice-b 回報，2026-12-05）AA1～AA10**，詳見 `dev/work/DOC-slice-b.md`：載具 12→15 進包。AA1、AA2、AA5、AA6、AA7(1) 轉換器的事，追加給 IMP-15；AA3 `hack.mech_link` 補 `modes`，追加給 M7-engine-followups-5；AA7(2) 斷路「持續到敵人的下一回合結束」寫 `turns` 2：照代理（語意對應，不是設計）；AA8 14.2 加「說明」欄（a）、AA9 兩個非牌子名不寫 `brand`（a）、AA10 騾子座位 2、車斗 4 人寫在特性（a）：小事，照建議。
+- **切片 B 補欄（DOC-slice-b 回報，2026-12-05）AA1～AA10**，詳見 `dev/work/DOC-slice-b.md`：載具 12→15 進包。AA1、AA2、AA5、AA6、AA7(1) 轉換器的事，追加給 IMP-15；AA3 **使用者 2026-12-05：刪掉駭鏈路的控制版，不改引擎**（ITEMS、DATA、ENEMIES 已改；引擎 `mech_link_jam` 狀態仍留給其他用途）；AA7(2) 斷路「持續到敵人的下一回合結束」寫 `turns` 2：照代理（語意對應，不是設計）；AA8 14.2 加「說明」欄（a）、AA9 兩個非牌子名不寫 `brand`（a）、AA10 騾子座位 2、車斗 4 人寫在特性（a）：小事，照建議。
