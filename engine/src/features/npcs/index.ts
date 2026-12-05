@@ -26,7 +26,7 @@
 //   遠端傳訊三種行動 npcs.msg.chat／news／meet（msg.ts；認識的人不在身邊也能傳訊，當面的互動仍要相鄰）；規則表 npc_interact_rule 多 far_kinds 與 msg。
 
 import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf } from '../../core'
+import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf, thenOf } from '../../core'
 import { installNpcsAi, meetForms } from './ai'
 import { installCells } from './cells'
 import { STREET_KIND, streetRuleProblems } from './street'
@@ -714,9 +714,11 @@ export const npcsFeature: Feature = {
     // ---- 事件結束：臨時角色有條目的升格、沒有的清掉。要等這一份報告的變更都套上去才知道有沒有條目（結局的效果可能正好 meet），所以是一筆照套用時的狀態整理的變更 ----
     // 這件事接著開了別的活動（把俘虜帶走：成人場景；劫囚：戰鬥）時先不清：臨時的登場角色就是那段活動的對象，
     // 等場景做完（kind scene）或下一件事件結束再清（M2-closeout 第 9 項：不然場景開不起來，「找不到對象」）
-    k.hooks.on('activity.end', OWNER, ({ state, kind, result }) => {
+    // 做完還有下一段（origin.then：場景做完再接續 chain；M7-small-5）也先不清：下一件沿用同一批登場角色
+    k.hooks.on('activity.end', OWNER, ({ state, kind, origin, result }) => {
       if (kind !== 'event' && kind !== 'scene') return
       if (kind === 'event' && Array.isArray(result.launch) && result.launch.length > 0) return
+      if (thenOf(origin).length > 0) return
       return Object.values(state.actors).some((a) => a.ext[TEMP_FLAG] === true) ? { changes: [{ op: 'npcs.sweep' }] } : undefined
     })
 
