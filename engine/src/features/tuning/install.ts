@@ -8,7 +8,7 @@
 // 價錢還沒有乘區的倍率（和 features/medical 一樣）。
 
 import type { ActorId, Change, CheckRoll, Condition, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, DEGREE_NAME, clone, contentAllowed, formatAmount, isRecord, rollCheck } from '../../core'
+import { ActionBlocked, DEGREE_NAME, clone, contentAllowed, formatAmount, isRecord, rollCheck, sinkFloorLift } from '../../core'
 import type { TargetKind, TuningEntry, TuningExt, TuningFuse, TuningLock } from './model'
 import { AT_FACILITY, EXT, FACILITY_TYPE_KIND, INSTALL_ACTION, NO_BRIDGE_TEXT, REMOVE_ACTION, SWAP_ACTION, SWAP_ATTR, SWAP_DC, SWAP_SKILL, entryOf, hasBridge, nameOfActor, readExt, requiresText, stableOf, tuningRules, writeExt } from './model'
 
@@ -149,7 +149,13 @@ function common(k: Kernel, state: GameState, actor: ActorId | undefined, action:
   return { who, problems }
 }
 
-function planInstall(k: Kernel, state: GameState, o: InstallOpts): Plan {
+/** 要指定人的調校、可以指定的人一個都沒有時的那一句（tuningList 的 block；M7-small-5，dev/work/UI-TUNING-1.md Q1）。 */
+export const NO_TARGET_TEXT = '沒有可以指定的人。'
+
+/**
+ * anyTarget：不看指定的是誰（tuningList 的 block 用）：要指定人的調校不要求 o.target，改成「可以指定的人至少一個」，一個都沒有是 NO_TARGET_TEXT。
+ */
+function planInstall(k: Kernel, state: GameState, o: InstallOpts, anyTarget = false): Plan {
   const c = common(k, state, o.actor, INSTALL_ACTION)
   if (c.who === null) return { problems: c.problems, quote: null }
   const who = c.who
@@ -169,7 +175,9 @@ function planInstall(k: Kernel, state: GameState, o: InstallOpts): Plan {
   const pay = payPool(state.money, price, o.pay)
   if (price > 0 && pay === null) problems.push(`錢不夠：裝${entry.name}要 ${formatAmount(price)}，${o.pay ? POOL_NAME[o.pay] : '帳戶與現金'}付不起。`)
   // 指定的人：調校寫了 target 才收、才要
-  if (entry.target) {
+  if (entry.target && anyTarget) {
+    if (targetChoices(k, state, who, entry.target).length === 0) problems.push(NO_TARGET_TEXT)
+  } else if (entry.target) {
     if (o.target === undefined) problems.push(`「${entry.name}」要指定一個人。`)
     else {
       const why = targetProblem(k, state, who, entry.target, o.target)
@@ -216,6 +224,11 @@ function planRemove(k: Kernel, state: GameState, o: RemoveOpts): Plan {
 export const installProblems = (k: Kernel, state: GameState, o: InstallOpts): string[] => planInstall(k, state, o).problems
 /** 裝得了嗎：第一條原因；行是 null。 */
 export const installBlock = (k: Kernel, state: GameState, o: InstallOpts): string | null => planInstall(k, state, o).problems[0] ?? null
+/**
+ * 不看指定的是誰時裝不裝得了（M7-small-5；dev/work/UI-TUNING-1.md Q1）：和 installBlock 一樣，只是要指定人的調校不問 target，
+ * 改問「可以指定的人有沒有」（一個都沒有是 NO_TARGET_TEXT）。裝得了是 null。tuningList 每一列的 block 就是它。
+ */
+export const installBlockAnyTarget = (k: Kernel, state: GameState, o: Omit<InstallOpts, 'target'>): string | null => planInstall(k, state, o, true).problems[0] ?? null
 /** 這一次裝的報價；人不存在或查不到調校是 null。 */
 export const installQuote = (k: Kernel, state: GameState, o: InstallOpts): TuningQuote | null => planInstall(k, state, o).quote
 
@@ -287,6 +300,17 @@ export function tuningReport(state: GameState, action: string, actor: ActorId, c
 }
 
 /**
+ * 裝上（或換上）調校之後沉溺的下限可能變高（反面寫了 { stat: 'sink_floor', amount }：原型的「裝著時沉溺的下限 +2」；M7-small-5，dev/adr/0060 第四節）：
+ * 把 changes 套在一份複製的狀態上算新的下限，沉溺不到就補一筆抬上去（和裝義體一樣，不算「上升」）。回傳要接在後面的變更與一句話（沒有是 null）。
+ */
+export function floorLiftAfter(k: Kernel, state: GameState, actor: ActorId, changes: Change[]): { changes: Change[]; line: string | null } {
+  const sim = clone(state)
+  k.changes.applyAll(sim, changes)
+  const lift = sinkFloorLift(k, sim, actor)
+  return { changes: lift, line: lift.length > 0 ? `${nameOfActor(state, actor)}的沉溺被它往下拉，到了新的底線。` : null }
+}
+
+/**
  * 裝一個調校。不成立丟 ActionBlocked。
  * 寫進狀態：付錢、調校放進第一個空槽、時間加 minutes。報告 tuning.install（outcome.result 是 stable 或 unstable）。
  */
@@ -302,6 +326,9 @@ export function installDraft(k: Kernel, state: GameState, o: InstallOpts): Repor
   changes.push(extChange(q.actor, ext), { op: 'time', minutes: q.minutes })
   const lines = [`${nameOfActor(state, q.actor)}在${q.facility}把「${q.name}」裝進了橋的調校槽${q.target !== undefined ? `，指定的人是${nameOfActor(state, q.target)}` : ''}。`]
   if (!q.stable) lines.push(`不過橋還沒有準備好（要${q.unstable_why}），這個調校裝得不穩，好的那一面現在發揮不出來。`)
+  const floor = floorLiftAfter(k, state, q.actor, changes)
+  changes.push(...floor.changes)
+  if (floor.line) lines.push(floor.line)
   return tuningReport(state, INSTALL_ACTION, q.actor, changes, lines, q.stable ? 'stable' : 'unstable', { id: q.id, slot: q.slot, price: q.price, minutes: q.minutes, stable: q.stable, ...(q.target !== undefined ? { target: q.target } : {}) })
 }
 
@@ -346,6 +373,9 @@ export function swapDraft(k: Kernel, state: GameState, o: SwapOpts): ReportDraft
     if (target !== undefined && entryOf(k, q.to)?.target) ext.targets[q.to] = target
     changes.push(extChange(q.actor, ext))
     lines.push(`${nameOfActor(state, q.roller)}在${q.facility}把${who}橋上焊死的「${q.name}」解開，換成了「${q.to_name}」。`)
+    const floor = floorLiftAfter(k, state, q.actor, changes)
+    changes.push(...floor.changes)
+    if (floor.line) lines.push(floor.line)
   } else {
     lines.push(`${nameOfActor(state, q.roller)}在${q.facility}試著把${who}橋上焊死的「${q.name}」解開，沒有成功，它還焊在那裡。`)
   }

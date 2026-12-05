@@ -1,13 +1,13 @@
 // 驗收測試：dev/work/M1b-core-fix3.md 的後續（features/abilities 套用核心的新規則；dev/adr/0015 補記 M1b-core-fix3）。
 // 一、buff 的 own_turn_end：他在自己的回合裡給自己的，這個回合的結束不算（UnitBuff.skip，和狀態同一個規則 run.skipsOwnTurnEnd）；
-// 二、守著（ward）與臨時遮蔽（cover_temp）的 until: own_turn_end 給自己時照同一個規則；
+// 二、守著（ward）與臨時遮蔽（原本的 cover_temp，M7-tuning-core MA17 起是核心的 cover 的 until）的 until: own_turn_end 給自己時照同一個規則；
 // 三、條件 in_cover、other_exposed 問有效的遮蔽（run.coverOf、isExposed：堡壘姿態的 cover_level 算在內）；
 // 四、skill picks 的 kind: foe_overlay 的格式檢查（列選項與選了之後的行動在 M1b-hack.test.ts）；
 // 五、branch 不再有 self 欄位。內容一律是測試自帶的假資料。
 
 import { describe, expect, it } from 'vitest'
 import type { BattleRun, BattleUnit, ContentPack, Kernel } from '../../src'
-import { beginTurn, readyFeatures } from '../../src'
+import { beginTurn, coverLevel, readyFeatures } from '../../src'
 import { abilitiesFeature } from '../../src/features/abilities'
 import { unitBuffs } from '../../src/features/abilities/unitdata'
 import { combatFeature } from '../../src/features/combat'
@@ -153,29 +153,32 @@ describe('守著與臨時遮蔽：until: own_turn_end 給自己時照同一個�
     expect(wardsOf(b.ally(1))[0]!.skip).toBeUndefined()
   })
 
-  const cover = (a: Arena): number => a.battle.cover.ally[0]!.level
+  // M7-tuning-core MA17：臨時遮蔽改走核心的暫時升降（cover 的 until；run.shiftCover），算的是有效的遮蔽；回合結束時拿掉的是 turn.ts 呼叫的 run.expireShifts
+  const cover = (a: Arena): number => coverLevel(a.battle.cover.ally[0]!)
+  const endCover = (a: Arena, id: string): void => a.run().expireShifts(id, 'turn_end')
+  const temp = (until?: string): Rec => ({ op: 'cover', who: 'self', levels: 1, until: until ?? 'own_turn_start' })
 
-  it('臨時遮蔽（cover_temp）：自己的回合裡升、到自己的回合結束：這個回合的結束不算，下一個自己的回合結束才拿回來', () => {
+  it('臨時遮蔽（cover 的 until）：自己的回合裡升、到自己的回合結束：這個回合的結束不算，下一個自己的回合結束才拿回來', () => {
     const a = world()
     startTurn(a, 'a1')
-    a.run().effects([{ op: 'cover_temp', who: 'self', levels: 1, until: 'own_turn_end' }], { user: a.ally(1), target: { unit: 'a1' }, source: SRC, n: { tier: 1 } })
+    a.run().effects([temp('own_turn_end')], { user: a.ally(1), target: { unit: 'a1' }, source: SRC, n: { tier: 1 } })
     expect(cover(a)).toBe(1)
-    endTurn(a, 'a1')
+    endCover(a, 'a1')
     expect(cover(a)).toBe(1)
-    endTurn(a, 'a1')
+    endCover(a, 'a1')
     expect(cover(a)).toBe(0)
   })
 
-  it('臨時遮蔽：不在自己的回合裡升，第一個自己的回合結束就拿回來；預設（own_turn_start）不受影響', () => {
+  it('臨時遮蔽：不在自己的回合裡升，第一個自己的回合結束就拿回來；own_turn_start 不受影響', () => {
     const a = world()
     startTurn(a, 'a2')
-    a.run().effects([{ op: 'cover_temp', who: 'self', levels: 1, until: 'own_turn_end' }], { user: a.ally(1), target: { unit: 'a1' }, source: SRC, n: { tier: 1 } })
-    endTurn(a, 'a1')
+    a.run().effects([temp('own_turn_end')], { user: a.ally(1), target: { unit: 'a1' }, source: SRC, n: { tier: 1 } })
+    endCover(a, 'a1')
     expect(cover(a)).toBe(0)
     const b = world()
     startTurn(b, 'a1')
-    b.run().effects([{ op: 'cover_temp', who: 'self', levels: 1 }], { user: b.ally(1), target: { unit: 'a1' }, source: SRC, n: { tier: 1 } })
-    endTurn(b, 'a1')
+    b.run().effects([temp()], { user: b.ally(1), target: { unit: 'a1' }, source: SRC, n: { tier: 1 } })
+    endCover(b, 'a1')
     expect(cover(b)).toBe(1)
     startTurn(b, 'a1')
     expect(cover(b)).toBe(0)

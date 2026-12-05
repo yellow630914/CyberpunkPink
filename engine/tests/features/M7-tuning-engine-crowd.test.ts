@@ -1,4 +1,4 @@
-// M7-tuning-engine 給 netcombat 的驗收（pending；交 cpp-feature，dev/work/M7-tuning-engine.md 第 4.2 節、dev/adr/0059 第一節）。
+// M7-tuning-engine 給 netcombat 的驗收（原本在 tests/pending；M7-tuning-core 做完、搬到 tests/features/，dev/work/M7-tuning-core.md；出處 dev/work/M7-tuning-engine.md 第 4.2 節、dev/adr/0059 第一節）。
 // 「人群中」＝成人場景有人在看或三人以上的場，以及戰鬥裡場上有圍觀的人（LEWD_SYSTEM 第 4 節第 1 條）。前兩種 scene 已經回答掛點 audience；
 // 內海戰鬥的群眾（net.crowd 的「圍觀」與「召集」，CYBERSPACE 6.9 節）還沒有。這張單讓 netcombat 回答：
 //   掛點 audience（core/state/hooks.ts）：state.battle 是內海的戰鬥（mode.layer net）、battle.field 有 crowd:watch 或 crowd:rally，

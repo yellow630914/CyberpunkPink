@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { BattleUnit, ContentPack, Kernel } from '../../src'
-import { beginTurn, readyFeatures } from '../../src'
+import { beginTurn, coverLevel, readyFeatures } from '../../src'
 import { abilitiesFeature } from '../../src/features/abilities'
 import { combatFeature } from '../../src/features/combat'
 import { testWeapon } from '../../src/testkit'
@@ -60,9 +60,10 @@ describe('W011：失去的那一個回合也是「下一回合開始」（SKILL_
     const a = field(fx.setup)
     const run = a.run()
     apply(a, run, fx.cases[0])
-    expect(a.battle.cover.ally[0]!.level).toBe(2)
+    // M7-tuning-core MA17：臨時遮蔽是核心的暫時升降（cover 的 until），看的是有效的遮蔽（coverLevel）；失去回合也算他的回合開始（turn.ts 的 expireShifts）
+    expect(coverLevel(a.battle.cover.ally[0]!)).toBe(2)
     beginTurn(run, unit(a, 'a1'))
-    expect(a.battle.cover.ally[0]!.level).toBe(fx.cases[0].expect['cover.ally[0]'])
+    expect(coverLevel(a.battle.cover.ally[0]!)).toBe(fx.cases[0].expect['cover.ally[0]'])
   })
 
   it('buff（own_turn_start）照核心狀態的規則：失去的那一個回合開始也數一次', () => {

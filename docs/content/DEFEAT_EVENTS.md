@@ -2471,8 +2471,8 @@
   - 「乖乖讓她們整理。」`id: tidy` 效果：`favor maids +1`、`load −6`（她們手很輕），進第二段。
   - 「掙扎。」`id: struggle` 格鬥 DC 19。成功：束帶斷了，你跑到走廊盡頭，金章女僕沒有追，只說合約上寫的是交人，跑掉的人不算她們的責任，`hostility maids +2`、`move { block: b_glass_shore_club_street }`，事件結束。失敗：銀章女僕的電擊鞭纏上你的手腕，`flag maid_struggle_failed`、`load +10`，進第二段的「被綁好」。
 - **第二段：檢查**。金章女僕說交貨前要做最後的檢查，雇主要的是完好的人；銀章女僕和執事一左一右站到你身邊。
-  - 「讓她們檢查，被她們用手與口檢查全身，之後交貨。」`id: check` 效果：`tendency 服從`。（之後交貨：引擎不允許 chain 與成人場景放在同一個選項，這個選項不寫 chain，見問題）`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: obey, circles: [[$pc, $b, $c]] }`
-  - 「被綁好，被金章與銀章兩位女僕一左一右用手與口玩弄。」`id: bound` `need: flag maid_struggle_failed`；效果：`tendency 束縛`。（之後交貨：引擎不允許 chain 與成人場景放在同一個選項，這個選項不寫 chain，見問題）`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b]] }`
+  - 「讓她們檢查，被她們用手與口檢查全身，之後交貨。」`id: check` 效果：`tendency 服從`。`chain df_handedover_private`（場景做完再接續，M7-small-5／ADR 0060）`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: obey, circles: [[$pc, $b, $c]] }`
+  - 「被綁好，被金章與銀章兩位女僕一左一右用手與口玩弄。」`id: bound` `need: flag maid_struggle_failed`；效果：`tendency 束縛`。`chain df_handedover_private`（場景做完再接續，M7-small-5／ADR 0060）`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: obey, circles: [[$pc, $a, $b]] }`
   - 「問雇主是誰。」`id: ask` 調查 DC 13。成功：交貨單上的名字你看到了，`flag knows_employer`（接手的戰敗事件裡，交涉與威嚇 +2），然後 `chain df_handedover_private`，不進成人場景。失敗：金章女僕把交貨單翻過去，進第三段（AUDIT-quests Q18）。
 - **第三段：再檢查一次**（只在「問雇主是誰」失敗時進來）。金章女僕說既然問完了，最後的檢查照舊。
   - 「讓她們檢查，被她們用手與口檢查全身，之後交貨。」`id: check3` （同第二段的第一個選項，照抄。）
@@ -2507,7 +2507,7 @@
 - **tags**：`pc_unwilling`★、`female_partner`、`male_partner`、`tendency:支配`、`tendency:戀物`
 - **fails_commission**：true
 - **fallback**：`df_handedover_private_plain`：被交到一位富人的沙龍，他要你賠一筆錢、簽一份保證不再靠近的文件，天亮放人。
-- **登場**：`$a`（default）雇主，男性的街坊，IV 級的富裕；`$b`（masc、yuri）雇主，女性的街坊，IV 級的富裕；`$c` 金章女僕（`en_maid_gold`）。 **版本 cast**（ADR 0056 §1.1）：masc：`$a` 不用；yuri：`$a` 不用。
+- **登場**：`$a`（default）雇主，男性的街坊，IV 級的富裕；`$b`（masc、yuri）雇主，女性的街坊，IV 級的富裕；`$c` 金章女僕（`en_maid_gold`）。 **版本 cast**（ADR 0056 §1.1）：masc：`$a` 不用；yuri：`$a` 不用。三位都寫 `carry: false`（從〈交貨之前〉接過來時，那邊的 `$a`、`$b` 是兩位女僕，不能沿用成雇主；M7-small-5 問題 6）。
 - 從 `df_handedover_maids_delivery` 連過來時，跳過開場直接進第一段；單獨出現時（雇主就在場），從開場開始。
 
 ##### default

@@ -1,7 +1,7 @@
 // L6 角色：衍生數值與重傷（CORE_RULES 第 1、4.1、4.2 節；COMBAT_SYSTEM 第 45 行；CYBERSPACE 第 278 行）。
 
 import type { ActorId, GameState, Kernel, StatRegistry } from '../../core'
-import { HURT_TAG, IGNORE_WOUND_PENALTY, SINK_GAIN_STAT, attrMod } from '../../core'
+import { HURT_TAG, IGNORE_WOUND_PENALTY, SINK_GAIN_STAT, SINK_WEEKLY_STAT, attrMod } from '../../core'
 
 export const OWNER = 'character'
 
@@ -39,6 +39,9 @@ export function installStats(k: Kernel): void {
   s.defineStat({ id: 'sink_floor', owner: OWNER, name: '沉溺的下限', base: () => 0, min: 0 })
   // 沉溺每一次上升的加減（CHARACTER 5.2 節：不容易上癮 −1、容易上癮 +1；M7-perk-stats）：核心的 sinkStepOf 讀它，和調校的 sink_resist 相加，上升的量最少 1
   s.defineStat({ id: SINK_GAIN_STAT, owner: OWNER, name: '沉溺每次上升的加減', base: () => 0, min: -5, max: 5 })
+  // 每週一沉溺往上加幾點（M7-small-5；dev/adr/0060 第四節）：基礎 0；調校的 sink_weekly 給 +1，原型的「沉溺每週 +2」寫 cons { stat, amount: 2 }。
+  // 每週一的那一份由 tuning 結算（報告 tuning.week）
+  s.defineStat({ id: SINK_WEEKLY_STAT, owner: OWNER, name: '沉溺每週的上升', base: () => 0, min: 0, max: 10 })
 
   // 重傷的檢定 −2；身上有 ignore_wound_penalty 的標籤（痛覺編輯器：被動效果 { unit_tag }）的人不算（戰鬥裡同一條在 run.mods；M4-core-gaps 第 1 項）
   s.addCheckModifier(OWNER, (st, a) => (isWounded(s, st, a) && !k.passives.unitTags(st, a).includes(IGNORE_WOUND_PENALTY) ? [{ label: '重傷', value: -2, source: 'condition' }] : []))

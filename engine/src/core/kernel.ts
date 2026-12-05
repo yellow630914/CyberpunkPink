@@ -133,7 +133,7 @@ function registerPassiveBattle(k: Pick<Kernel, 'passives'>, battle: BattleRegist
     const state = q.view.state
     const tracks = unitTracks(q.unit)
     const parts = k.passives.modParts(state, q.unit.actor, q.kind, { layer: q.view.mode.layer, tags: q.tags, tracks })
-    // 豁免（run.save：戰鬥裡自己擲的每一個檢定）也算被動效果的 { check }（M4-followups-2 第 6 項；M7-tuning-core TE-1，dev/adr/0060 第一節）：
+    // 豁免（run.save：戰鬥裡自己擲的每一個檢定）也算被動效果的 { check }（M4-followups-2 第 6 項；M7-tuning-core TE-1，dev/adr/0061 第一節）：
     // 基本功、屬性、情境標籤、對象都看（saveCheckCtx），per 用單位當下的軌道值。沉溺分段的「抵抗控制」、聚光的 watched、共鳴的 carry 與「機甲中操縱 +2」、
     // 藥的「定力 −1」都從這裡進來
     if (q.kind === 'save') parts.push(...k.passives.checkParts(state, q.unit.actor, saveCheckCtx(q), tracks))
@@ -148,7 +148,7 @@ function registerPassiveBattle(k: Pick<Kernel, 'passives'>, battle: BattleRegist
 }
 
 /**
- * 戰鬥裡一次豁免（run.save）的檢定情境，給被動效果的 { check } 對（M7-tuning-core TE-1，dev/adr/0060 第一節；照特質 features/perks 的做法）：
+ * 戰鬥裡一次豁免（run.save）的檢定情境，給被動效果的 { check } 對（M7-tuning-core TE-1，dev/adr/0061 第一節；照特質 features/perks 的做法）：
  *   tags    run.checkTags（這次檢定自己的標籤，加核心發的 net、hurt、sync:*，與 k.stats.addCheckTags 登記的 watched、audience:*、carry、mech……）
  *           再加對手的單位標籤（lace、lace:pink……）；對手帶 lace:pink（粉蕾絲）時另帶 resist_lace（M7-tuning-engine E7；冰后）。併成一份去重：
  *           同一筆 check.tags 寫了兩個抵抗標籤只算一次

@@ -34,9 +34,21 @@ export interface BattleCover {
   /**
    * 暫時的升降（M7-skill-mech-a K1、K2；run.shiftCover）：levels 是升（正）或降（負）幾級、until 是第幾回合結束時拿掉。
    * 算遮蔽（coverLevel）時加上去、夾在暴露～掩體；不是那一格本身的級數：打不破、拆不掉，耐久也照本身的級數算。
-   * 煙幕護航的「防火牆節點升一級 2 回合」、灌流的「節點被干擾一回合」（降到暴露）
+   * 煙幕護航的「防火牆節點升一級 2 回合」、灌流的「節點被干擾一回合」（降到暴露）。
+   * turn（M7-tuning-core MA17；dev/adr/0061 第六節）：照某一個人的回合拿掉，不照輪（這時沒有 until）——到 of 這個單位的下一個回合開始（turn_start）
+   * 或結束（turn_end）；skip 是「這一次的回合結束不算」（他在自己的回合裡給、到回合結束：run.skipsOwnTurnEnd）；他退出戰鬥時也拿掉。
+   * 跑位射擊的「到你的下一回合開始前遮蔽高一級」（原本 abilities 的 cover_temp）
    */
-  shift?: { levels: number; until: number }
+  shift?: { levels: number; until?: number; turn?: BattleShiftTurn }
+}
+
+/** 暫時的升降照某一個人的回合拿掉（BattleCover.shift.turn）。 */
+export interface BattleShiftTurn {
+  /** 單位 id（給的人） */
+  of: string
+  at: 'turn_start' | 'turn_end'
+  /** 這一次的回合結束不算（在他自己的回合裡給、到回合結束） */
+  skip?: true
 }
 
 /** 五種傷害類型（COMBAT_SYSTEM 第 5 節；DATA 第 1 節的 id）。每一種怎麼算是資料（內容種類 damage_type）。 */

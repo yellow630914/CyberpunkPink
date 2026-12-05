@@ -10,6 +10,7 @@ import { ATTR_IDS, BATTLE_SLOTS, HULL_END_REASONS } from '../types'
 import { attrMod, computeDegree, verdictOf } from '../rules/check'
 import { battleAttr, isSyncGear, syncGearIndex } from '../rules/sync'
 import { HURT_TAG, NET_TAG, SYNC_DEEP_TAG } from '../rules/stats'
+import { AFTERGLOW_NONE, RESIST_CONTROL } from '../rules/tags'
 import { deriveRng } from '../util/rng'
 import { clamp, isRecord } from '../util/sanitize'
 import { clone } from '../util/clone'
@@ -18,9 +19,9 @@ import { BattleBlocked } from './act'
 import { amount, runEffects } from './effects'
 import { SIDE_NAME, afterglowFull, coverAt, coverBaseLevel, coverLevel, coverOf, currentUnit, cutKey, distance, hostileSide, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleEffectNumbers, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
-import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusSave, StatusTriggerOn, StatusTurnStart, StatusUntil } from './rules'
+import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, ShiftOwnTurn, StatusSave, StatusTriggerOn, StatusTurnStart, StatusUntil } from './rules'
 import { IGNORE_GUARD, isAreaStrike, targetBlocks } from './targeting'
-import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, OUT_AS_ALLOWED, OVERLOADS, OVERLOAD_ROUND, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_BREAK_ATTACK, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stackMult, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
+import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, OUT_AS_ALLOWED, OVERLOADS, OVERLOAD_ROUND, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, SHIFT_OWN_TURNS, STATUS_BREAK_ATTACK, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stackMult, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
 
@@ -447,7 +448,7 @@ export class BattleRun implements BattleView {
    * 每層餘韻的一個數字（檢定加減、造成感載的百分比）：帶著標籤 afterglow_double 的人，正的（正面效果）加倍，負的照舊
    * （CORE_RULES 4.3 節 80～99「餘韻的正面效果加倍」；LEWD_SYSTEM 渴求；M4-core-gaps 第 8 項）。
    * 帶著標籤 afterglow_none 的人，正的一律是 0（冰后「餘韻沒有正面」；優先於 afterglow_double），負的照舊
-   * （M7-tuning-engine E9；M7-tuning-core 從 features/tuning 的戰鬥修正搬回這裡，dev/adr/0060 第二節）。
+   * （M7-tuning-engine E9；M7-tuning-core 從 features/tuning 的戰鬥修正搬回這裡，dev/adr/0061 第二節）。
    */
   afterglowPer(u: BattleUnit, n: number): number {
     if (n > 0 && u.tags.includes(AFTERGLOW_NONE)) return 0
@@ -1626,6 +1627,8 @@ export class BattleRun implements BattleView {
       // 已經退出的人身上的不再記拍（沒有人看得到）
       for (const st of [...holder.statuses]) if ((st.until.at === 'turn_start' || st.until.at === 'turn_end') && st.until.of === u.id) this.removeStatus(holder, st.id, !!holder.out)
     }
+    // 照他的回合拿掉的暫時升降也一樣（M7-tuning-core MA17；原本 abilities 的 cover_temp，W012）
+    this.expireShifts(u.id)
     this.k.battle.emit('out', { run: this, unit: u, how, ...(by ? { by } : {}) })
     this.compact(u.side)
     this.checkResult()
@@ -2144,23 +2147,60 @@ export class BattleRun implements BattleView {
   }
 
   /**
-   * 一格的遮蔽暫時升降幾級（M7-skill-mech-a K1、K2；BattleCover.shift）：levels 正的是升、負的是降，到第 round ＋ rounds − 1 回合結束時拿掉
-   * （turn.ts 的 endRound；和煙霧一樣）。算遮蔽時加在那一格本身的級數上、夾在暴露～掩體；本身的級數與耐久不動（打不破、拆不掉）。
-   * 同一格再給一次就換成這一次的。levels 是 0、rounds 不到 1、格子不在 1～4 什麼都不做。記一拍 field（data 帶 kind: shift、levels、until）
+   * 一格的遮蔽暫時升降幾級（M7-skill-mech-a K1、K2；BattleCover.shift）：levels 正的是升、負的是降。算遮蔽時加在那一格本身的級數上、夾在暴露～掩體；
+   * 本身的級數與耐久不動（打不破、拆不掉）；補位時跟著格子走。同一格再給一次就換成這一次的。
+   * span 是多久：數字是輪數，到第 round ＋ span − 1 回合結束時拿掉（turn.ts 的 endRound；和煙霧一樣）；
+   * 'own_turn_start'／'own_turn_end' 是照 by 的回合（M7-tuning-core MA17，原本 abilities 的 cover_temp）：到他的下一個回合開始／結束時拿掉
+   * （在他自己的回合裡給、到回合結束的，這個回合的結束不算：skipsOwnTurnEnd），他退出戰鬥時也拿掉；沒有 by 不做。
+   * levels 是 0、輪數不到 1、格子不在 1～4 什麼都不做。記一拍 field（data 帶 kind: shift、levels、照輪的 until 或照回合的 turn、現在的 level）
    */
-  shiftCover(side: BattleSide, slot: number, levels: number, rounds: number, by?: BattleUnit): void {
+  shiftCover(side: BattleSide, slot: number, levels: number, span: number | ShiftOwnTurn, by?: BattleUnit): void {
     const c = this.battle.cover[side][slot - 1]
     const lv = Math.round(levels)
-    const n = Math.round(rounds)
-    if (!c || !lv || !(n >= 1)) return
+    if (!c || !lv) return
     const before = coverLevel(c)
-    c.shift = { levels: lv, until: this.battle.round + n - 1 }
+    let when: string
+    if (typeof span === 'number') {
+      const n = Math.round(span)
+      if (!(n >= 1)) return
+      c.shift = { levels: lv, until: this.battle.round + n - 1 }
+      when = n === 1 ? '這一輪' : `到第 ${c.shift.until} 回合結束前`
+    } else {
+      if (!by || !(SHIFT_OWN_TURNS as readonly string[]).includes(span)) return
+      const at = span === 'own_turn_start' ? 'turn_start' : 'turn_end'
+      c.shift = { levels: lv, turn: { of: by.id, at, ...(at === 'turn_end' && this.skipsOwnTurnEnd(by, by) ? { skip: true as const } : {}) } }
+      when = `到 ${by.name} 的下一回合${at === 'turn_start' ? '開始' : '結束'}`
+    }
     const now = coverLevel(c)
-    const when = n === 1 ? '這一輪' : `到第 ${c.shift.until} 回合結束前`
-    this.say(`${SIDE_NAME[side]}第 ${slot} 格的${this.mode.coverWord}${lv > 0 ? `暫時升了 ${lv} 級` : '暫時失效'}（${when}）：現在算${this.mode.coverNames[now]}。`, 'field', { side, slot, kind: 'shift', levels: lv, until: c.shift.until, level: now, ...(by ? { by: by.id } : {}) }, by)
+    this.say(`${SIDE_NAME[side]}第 ${slot} 格的${this.mode.coverWord}${lv > 0 ? `暫時升了 ${lv} 級` : '暫時失效'}（${when}）：現在算${this.mode.coverNames[now]}。`, 'field', { side, slot, kind: 'shift', levels: lv, ...(c.shift.until !== undefined ? { until: c.shift.until } : {}), ...(c.shift.turn ? { turn: { ...c.shift.turn } } : {}), level: now, ...(by ? { by: by.id } : {}) }, by)
     if (before > 0 && now === 0) {
       const u = unitAt(this.battle, side, slot)
       if (u) this.exposed(u)
+    }
+  }
+
+  /**
+   * 照某一個人的回合拿掉的暫時升降（BattleCover.shift.turn；M7-tuning-core MA17）：of 的回合開始（turn_start）或結束（turn_end）時，turn.ts 呼叫；
+   * 他退出戰鬥時（at 不寫）全部拿掉。turn_end 帶 skip 的這一次只拿掉記號。拿掉的記一拍 field（kind: unshift）；那一格因此變成暴露的，站在上面的人排進監視（run.exposed）。
+   */
+  expireShifts(of: string, at?: 'turn_start' | 'turn_end'): void {
+    for (const side of ['ally', 'foe'] as const) {
+      this.battle.cover[side].forEach((c, i) => {
+        const t = c.shift?.turn
+        if (!t || t.of !== of || (at !== undefined && t.at !== at)) return
+        if (at === 'turn_end' && t.skip) {
+          delete t.skip
+          return
+        }
+        const before = coverLevel(c)
+        delete c.shift
+        this.say(`${SIDE_NAME[side]}第 ${i + 1} 格的${this.mode.coverWord}恢復原狀。`, 'field', { side, slot: i + 1, kind: 'unshift' })
+        // 和原本 cover_temp 用 lowerCover 拿回來一樣：站在上面的人變成暴露的，排進監視
+        if (before > 0 && coverLevel(c) === 0) {
+          const u = unitAt(this.battle, side, i + 1)
+          if (u) this.exposed(u)
+        }
+      })
     }
   }
 

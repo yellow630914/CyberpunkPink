@@ -798,11 +798,10 @@ describe('不變式 2626：commission.finish 的評價明細與雇主不滿留�
     expect(jobOf(h.state, 'o_rp')!.payout).not.toHaveProperty('client_upset')
   })
 
-  it('失敗：照樣記 client_upset（評價明細有帶才記）', () => {
+  it('失敗：照樣記 client_upset；明細沒帶時補 client −1（M7-small-5 起：雇主不滿一定有 client 項，UI-TUNING-1 Q2）', () => {
     const g = fixerGame()
     endWith(g, 'failed', { client_upset: true })
-    expect(jobOf(g.state, 'o_rp')!.payout).toMatchObject({ outcome: 'failed', client_upset: true })
-    expect(jobOf(g.state, 'o_rp')!.payout).not.toHaveProperty('rating_parts')
+    expect(jobOf(g.state, 'o_rp')!.payout).toMatchObject({ outcome: 'failed', client_upset: true, rating_parts: { client: -1 } })
   })
 })
 

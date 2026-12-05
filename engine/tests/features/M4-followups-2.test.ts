@@ -325,7 +325,8 @@ describe('第 6 項：沉溺的「抵抗」與「感知」加減真的算得進�
   }
 
   it('對防火牆擲的控制類快駭（標籤 hack:control）：沉溺迷醉（60）的主角「抵抗控制 −2」，DC 低 2；沒有這個標籤、沉溺清明的人不變', () => {
-    expect(RESIST_TAGS).toEqual({ 'hack:control': 'resist_control', persuade: 'resist_lure' })
+    // M7-tuning-core（dev/adr/0061 第二節）：誘惑攻擊 tease 從 features/combat 搬進核心的表
+    expect(RESIST_TAGS).toEqual({ 'hack:control': 'resist_control', persuade: 'resist_lure', tease: 'resist_lure' })
     const drunk = fightWith(60)
     const clear = fightWith(0)
     const plain = dcOf(clear, { firewall: true }, ['hack', 'hack:control'])

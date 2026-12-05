@@ -1,7 +1,7 @@
 // L6 功能 trade 給畫面看的商店（UI 3.8 節：抬頭、貨架、背包裡這間店收的東西）。唯讀；改狀態走 checkout.ts。
 
-import type { ContentEntry, DistrictStateRow, GameState, Kernel } from '../../core'
-import { districtStateView, meterOf } from '../../core'
+import type { ContentEntry, DistrictStateRow, GameState, Kernel, StylePick } from '../../core'
+import { clone, districtStateView, meterOf } from '../../core'
 import type { Pay, Quote, ShopEntry } from './model'
 import type { BargainView } from './bargain'
 import { bargainView, temperOf } from './bargain'
@@ -43,6 +43,8 @@ export interface ShelfRow {
   pay: Record<Pay, string | null>
   /** 月台市：付現金晶片的價（價錢已乘 cash_mult；price 是付人情時的面額價）；別的店沒有這一格 */
   price_cash?: number
+  /** 買的時候要選風格（物品的 style_pick：選幾個、從哪幾個選；M7-tuning-core MA13）：購物車的列要帶 styles */
+  style_pick?: StylePick
 }
 
 export interface SellRow {
@@ -81,6 +83,8 @@ export interface DealView {
   left: number
   /** 買不了的原因（一句話）；能買是 null */
   block: string | null
+  /** 買的時候要選風格（同 ShelfRow.style_pick） */
+  style_pick?: StylePick
 }
 
 export interface ShopView {
@@ -149,6 +153,7 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
       price: q.price, quote: q, total: row.total, left: row.left, block, pay,
       tradeCategory: tradeCategoryOf(k, it), tradeCategoryName: categoryName(k, tradeCategoryOf(k, it)), cargo: isCargo(it),
       ...(type.platform === true ? { price_cash: quote(k, state, entry, row.item, 'buy', { pay: 'cash' }).price } : {}),
+      ...(it.style_pick ? { style_pick: clone(it.style_pick) } : {}),
     })
   }
 
@@ -157,7 +162,7 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
     const it = itemOf(k, row.item)
     const price = dealPrice(k, state, entry, row.item)
     if (!priced(it) || price === null) continue
-    deals.push({ item: row.item, name: it.name, off: row.off, title: row.title, line: row.line, price, left: row.sold ? 0 : 1, block: dealBlock(k, state, entry, row.item, 1) })
+    deals.push({ item: row.item, name: it.name, off: row.off, title: row.title, line: row.line, price, left: row.sold ? 0 : 1, block: dealBlock(k, state, entry, row.item, 1), ...(it.style_pick ? { style_pick: clone(it.style_pick) } : {}) })
   }
 
   const sell: SellRow[] = []

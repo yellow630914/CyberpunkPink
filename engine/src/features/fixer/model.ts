@@ -501,6 +501,11 @@ export interface Job {
   borrow_n: number
   /** 入帳之後留下的紀錄（分帳的數字；進行中是 null） */
   payout: PayoutRecord | null
+  /**
+   * 做完之後要跑的效果（事件開出的指名委託帶來的：start_commission 的 on_done；M7-small-5，dev/adr/0060 第五節）。
+   * 只有成功了結（入帳的 outcome 是 done）才跑；失敗、放棄不跑。沒有就沒有這個欄位
+   */
+  on_done?: OnDone
 }
 
 /** 入帳之後記在手上那一件的分帳紀錄（給畫面與之後的帳單看）。 */
@@ -586,7 +591,12 @@ export interface PushedOffer {
   offer: Offer
   until: number
   why?: string
+  /** 做完這件委託之後要跑的效果（start_commission 的 on_done；M7-small-5，dev/adr/0060 第五節）。接案時抄進 Job.on_done */
+  on_done?: OnDone
 }
+
+/** 委託做完之後要跑的效果（start_commission 的 on_done）：內建的效果陣列，入帳的那一份（fixer.payout，done）裡照寫的跑。 */
+export type OnDone = Array<Record<string, unknown> & { kind: string }>
 
 export interface FixerState {
   seq: number
@@ -597,7 +607,10 @@ export interface FixerState {
   pushed?: PushedOffer[]
 }
 
-const isPushed = (v: unknown): v is PushedOffer => isRecord(v) && isText(v.fixer) && isRecord(v.offer) && offerProblems(v.offer).length === 0 && isSafeInt(v.until) && (v.why === undefined || typeof v.why === 'string')
+const isPushed = (v: unknown): v is PushedOffer => isRecord(v) && isText(v.fixer) && isRecord(v.offer) && offerProblems(v.offer).length === 0 && isSafeInt(v.until) && (v.why === undefined || typeof v.why === 'string') && (v.on_done === undefined || isOnDone(v.on_done))
+
+/** on_done 的形狀：非空的陣列，每一筆是帶 kind 的物件（內容在寫進去之前已經照效果驗過）。 */
+export const isOnDone = (v: unknown): v is OnDone => Array.isArray(v) && v.length > 0 && v.every((e) => isRecord(e) && isText(e.kind))
 
 export const DEGREES: readonly Degree[] = ['critical', 'success', 'fail', 'fumble']
 /** 放棄這一件委託信譽會掉多少（負數）：出發過了（含撤退回來）用 rep_abandon，還沒出發用 rep_abandon_early。畫面的確認框與 drop 共用。 */

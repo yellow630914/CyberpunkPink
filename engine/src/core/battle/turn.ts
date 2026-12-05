@@ -39,8 +39,8 @@ function endRound(run: BattleRun): void {
   for (const [u, s] of due) if (u.statuses.includes(s)) run.expireStatus(u, s.id)
   for (const side of ['ally', 'foe'] as const) {
     b.cover[side].forEach((c, i) => {
-      // 暫時的升降（M7-skill-mech-a；run.shiftCover）到這一輪結束為止
-      if (c.shift && c.shift.until <= b.round) {
+      // 暫時的升降（M7-skill-mech-a；run.shiftCover）照輪的到這一輪結束為止（照某人回合的 shift.turn 由 run.expireShifts 拿掉）
+      if (c.shift?.until !== undefined && c.shift.until <= b.round) {
         delete c.shift
         run.say(`${side === 'ally' ? '我方' : '敵方'}第 ${i + 1} 格的${run.mode.coverWord}恢復原狀。`, 'field', { side, slot: i + 1, kind: 'unshift' })
       }
@@ -142,6 +142,8 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
     beat.data = { ...(beat.data ?? {}), turnStart: true }
   }
   tickStatuses(run, 'turn_start', u.id, (st) => !carried.has(st))
+  // 照他的回合拿掉的暫時升降（BattleCover.shift.turn；M7-tuning-core MA17）：失去回合也算他的回合開始
+  run.expireShifts(u.id, 'turn_start')
   // 機體的時間（機甲持續「2 ＋ 同步」回合）：停機時不倒數（停的那一回合不算；COMBAT_SYSTEM 9.4 節），到 0 正常解除（dropHull 'time'）
   if (u.hull?.turns !== undefined && !u.hull.stalled && !u.out) {
     u.hull.turns -= 1
@@ -187,6 +189,7 @@ export function advance(run: BattleRun): void {
       // 失去回合的那一個（beginTurn 記在 run.skippedTurn）：turn.end 帶 lost: true
       if (!cur.out) run.k.battle.emit('turn.end', { run, unit: cur, ...(run.skippedTurn === cur.id ? { lost: true } : {}) })
       tickStatuses(run, 'turn_end', cur.id)
+      run.expireShifts(cur.id, 'turn_end')
       // 被遠端操控、由 AI 接手的回合到這裡結束：操縱的人還原（只一回合）
       if (cur.puppet) {
         cur.control = cur.puppet.control

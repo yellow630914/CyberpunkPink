@@ -23,6 +23,8 @@ import { isId, isRecord } from '../util/sanitize'
 import type { ContentEntry, ContentRegistry } from './registry'
 import { fillItem } from './provisional'
 import { FACTION_DESC_FIELDS, NPC_DESC_FIELDS, descFieldIssues } from './desc'
+import type { StylePick } from './styles'
+import { stylePickProblems } from './styles'
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -235,6 +237,11 @@ export interface ItemEntry extends ContentEntry {
   effects?: Array<Record<string, unknown>>
   /** 無人機的型號（放在快取格，開打時變成一台；COMBAT_SYSTEM 9.1 節） */
   drone?: ItemDrone
+  /**
+   * 拿到的時候要選風格（M7-tuning-core MA13；ITEMS 第 9 節：一夜限定的換裝包選一個、快速換裝存三套）：count 個，from 寫了只能從裡面選。
+   * 選的寫進那一疊的實例資料 data.style／data.styles（core/content/styles.ts），features/gear 的 has_outfit 讀
+   */
+  style_pick?: StylePick
 }
 
 function lookRuleProblems(v: unknown): string[] {
@@ -366,6 +373,7 @@ export function registerCoreKinds(content: ContentRegistry): void {
       if (e.consumable !== undefined && typeof e.consumable !== 'boolean') p.push('consumable 要是布林值')
       if (e.available !== undefined) p.push(...availableProblems(e.available))
       if (e.drone !== undefined) p.push(...droneProblems(e.drone))
+      if (e.style_pick !== undefined) p.push(...stylePickProblems(e.style_pick))
       if (e.effects !== undefined && !Array.isArray(e.effects)) p.push('effects 要是陣列')
       else if (e.effects !== undefined && e.category !== 'accessory') p.push('effects 只有飾品能寫（戴著才一直生效）；武器與護甲的 effects 寫在設計圖與零件上')
       if (e.use !== undefined) {

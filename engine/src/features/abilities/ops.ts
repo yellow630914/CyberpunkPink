@@ -1,4 +1,5 @@
-// 這個功能註冊的通用效果（dev/adr/0015 第一節：features/abilities 註冊 buff；這一張加 branch 與 cover_temp。buff 在 mods.ts、ward 在 ward.ts）。
+// 這個功能註冊的通用效果（dev/adr/0015 第一節：features/abilities 註冊 buff；這一張加 branch。buff 在 mods.ts、ward 在 ward.ts）。
+// 原本的 cover_temp（臨時遮蔽）M7-tuning-core 拿掉，改寫成核心的效果 cover 的 until（run.shiftCover 照做的人的回合；dev/adr/0061 第六節）。
 //
 // branch：{ op: 'branch', needs?, when?, do, else? }——看這一筆落在的人（needs，條件同技能的 meat.needs）與做的人（when，條件同 meat.when），
 //   成立做 do，不成立做 else（沒寫就什麼都不做）。效果自己的 if 看上一筆的結果（hit、ok……）；branch 補的是「看對象是誰」：
@@ -16,59 +17,15 @@
 //   turns（M7-skill-keys K9）：他自己的回合結束 turns 次之後離場（核心的退出方式 dismissed：「支援的時間到了，離開了戰場」）；沒寫打到戰鬥結束。
 //   剩幾次記在他的 uses['call_in.left']。
 //   沒選、選的不在候補裡、或是現在叫不了的（有 blocks）擋下整個行動（BattleBlocked）。
-// cover_temp：{ op: 'cover_temp', levels, until? }——這個人那一格的遮蔽升幾級（最高到掩體），到期（預設自己的下一回合開始）時把升上去的那幾級拿回來（跑位射擊）。
 
 import type { BattleEffectCtx, BattleRun, BattleTarget, BattleUnit, Kernel } from '../../core'
-import { BattleBlocked, DISMISSED, coverAt, deriveRng, onField, otherSide, unitTag, unitsOf } from '../../core'
+import { BattleBlocked, DISMISSED, deriveRng, onField, otherSide, unitTag, unitsOf } from '../../core'
 import { needsBlocks, whenBlocks } from './conditions'
 import { needsProblems, whenProblems, WHEN_MEAT } from './format'
 import { OWNER } from './types'
-import { dataOf, isRec } from './unitdata'
+import { isRec } from './unitdata'
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
-
-interface TempCover {
-  by: string
-  side: 'ally' | 'foe'
-  slot: number
-  /** 實際升了幾級（已經是掩體就沒有升） */
-  levels: number
-  until: 'own_turn_start' | 'own_turn_end'
-  /** true：在自己的回合裡升的、until 是 own_turn_end：這個回合的結束不算（核心 run.skipsOwnTurnEnd 的規則），數到第一次時拿掉記號 */
-  skip?: true
-}
-const TEMP_UNTIL = ['own_turn_start', 'own_turn_end'] as const
-
-const tempsOf = (u: BattleUnit): TempCover[] => {
-  const d = u.ext.abilities
-  return isRec(d) && Array.isArray(d.coverTemps) ? (d.coverTemps as TempCover[]) : []
-}
-
-/** 到期的臨時遮蔽：升上去的拿回來（那一格現在的遮蔽不夠就拿到沒有為止）。 */
-function expireTemps(run: BattleRun, unit: BattleUnit, at: TempCover['until']): void {
-  const list = tempsOf(unit)
-  if (!list.some((t) => t.until === at)) return
-  const skipped = list.filter((t) => t.until === at && t.skip)
-  for (const t of skipped) delete t.skip
-  const due = list.filter((t) => t.until === at && !skipped.includes(t))
-  dataOf(unit).coverTemps = list.filter((t) => !due.includes(t))
-  for (const t of due) {
-    const now = coverAt(run.battle, t.side, t.slot).level
-    const down = Math.min(t.levels, now)
-    if (down > 0) run.lowerCover(t.side, t.slot, down)
-  }
-}
-
-/** 做的人退出了：他再也沒有回合，升上去的遮蔽現在拿回來（W012：和守著、監視一樣，退出時結束）。 */
-function expireAllTemps(run: BattleRun, unit: BattleUnit): void {
-  const due = tempsOf(unit)
-  if (!due.length) return
-  dataOf(unit).coverTemps = []
-  for (const t of due) {
-    const down = Math.min(t.levels, coverAt(run.battle, t.side, t.slot).level)
-    if (down > 0) run.lowerCover(t.side, t.slot, down)
-  }
-}
 
 export const RANDOM_FROM = ['ally', 'member', 'foe', 'minion'] as const
 type RandomFrom = (typeof RANDOM_FROM)[number]
@@ -219,26 +176,5 @@ export function registerOps(k: Kernel): void {
     },
   })
 
-  k.battle.effect('cover_temp', OWNER, (ctx, e) => {
-    const unit = ctx.unit
-    if (!unit || ctx.run.isStandIn(unit) || unit.slot < 1) return
-    const until = (typeof e.until === 'string' ? e.until : 'own_turn_start') as TempCover['until']
-    const levels = Math.max(1, Math.round(isNum(e.levels) ? e.levels : 1))
-    const before = coverAt(ctx.run.battle, unit.side, unit.slot).level
-    ctx.run.raiseCover(unit.side, unit.slot, levels)
-    const raised = coverAt(ctx.run.battle, unit.side, unit.slot).level - before
-    if (raised > 0) dataOf(ctx.user).coverTemps = [...tempsOf(ctx.user), { by: ctx.user.id, side: unit.side, slot: unit.slot, levels: raised, until, ...(until === 'own_turn_end' && ctx.run.skipsOwnTurnEnd(ctx.user, ctx.user) ? { skip: true as const } : {}) }]
-  }, {
-    problems: (e) => {
-      const p = Object.keys(e).filter((key) => !['op', 'who', 'if', 'levels', 'until'].includes(key)).map((key) => `${key}：不認得的欄位（可以寫：levels、until）`)
-      if (e.levels !== undefined && !(Number.isInteger(e.levels) && (e.levels as number) >= 1)) p.push('levels：要是 1 以上的整數')
-      if (e.until !== undefined && !(TEMP_UNTIL as readonly unknown[]).includes(e.until)) p.push(`until：「${String(e.until)}」不在清單裡（可以寫：${TEMP_UNTIL.join('、')}）`)
-      return p
-    },
-  })
-
-  k.battle.on('turn.start', OWNER, ({ run, unit }) => expireTemps(run, unit, 'own_turn_start'))
-  k.battle.on('turn.end', OWNER, ({ run, unit }) => expireTemps(run, unit, 'own_turn_end'))
   k.battle.on('turn.end', OWNER, ({ run, unit }) => countCallIn(run, unit))
-  k.battle.on('out', OWNER, ({ run, unit }) => expireAllTemps(run, unit))
 }

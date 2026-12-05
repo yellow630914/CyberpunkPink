@@ -367,18 +367,19 @@ describe('不變式 2328：戰鬥裡的豁免讀特質（AQ4、S2）', () => {
     expect(a.run().checkTags(a.ally(1))).toContain(NET_TAG)
   })
 
-  it('豁免：基本功要對上；標籤在 run.checkTags＋對手的單位標籤裡（前綴）；被動效果在戰鬥裡照舊只認標籤', () => {
+  it('豁免：基本功要對上；標籤在 run.checkTags＋對手的單位標籤裡（前綴）；被動效果在豁免裡也看對手的單位標籤（M7-tuning-core TE-1）', () => {
     const a = mk(['pk_cool_headed', 'fl_short_fuse', 'pk_lace_numb', 'weak_to_pink_lace', 'pk_passive_lace'], [foe(), laceUnit('minion', 1, { tags: ['lace', 'lace:pink'] })])
     const run = a.run(Array(12).fill(10))
     const parts = (skill: string | undefined, tags: string[], other?: BattleUnit) => labels(run.save(a.ally(1), 'resolve', skill, 10, '定力', [], tags, other).roll.parts.filter((p) => p.source === 'perk'))
     expect(parts('composure', [])).toEqual(['臨危不亂'])
     expect(parts('composure', ['resist:suppressed', 'provoked']).sort()).toEqual(['一點就著', '臨危不亂'].sort())
     expect(parts(undefined, ['provoked'])).toEqual([])
-    expect(parts('composure', [], a.foe(2)).sort()).toEqual(['對粉蕾絲沒抵抗力', '對蕾絲遲鈍', '臨危不亂'].sort())
+    // 特質的被動效果 { check: { tags: ['lace'] } }（來源也是 perk）：M7-tuning-core TE-1 起豁免照特質的做法看 run.checkTags＋對手的單位標籤，對蕾絲也算
+    expect(parts('composure', [], a.foe(2)).sort()).toEqual(['對粉蕾絲沒抵抗力', '對蕾絲遲鈍', '臨危不亂', '被動的蕾絲'].sort())
     expect(parts('composure', [], a.foe(1))).toEqual(['臨危不亂'])
-    // 被動效果 { check: { tags: ['lace'] } }：對手的單位標籤不算進去（只認 save 自己帶的標籤；dev/adr/0019）
     const passive = run.save(a.ally(1), 'resolve', 'composure', 10, '定力', [], [], a.foe(2)).roll.parts.filter((p) => p.label === '被動的蕾絲')
-    expect(passive).toEqual([])
+    expect(passive.map((p) => p.value)).toEqual([1])
+    expect(run.save(a.ally(1), 'resolve', 'composure', 10, '定力', [], [], a.foe(1)).roll.parts.filter((p) => p.label === '被動的蕾絲')).toEqual([])
   })
 })
 

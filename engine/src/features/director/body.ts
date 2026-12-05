@@ -13,6 +13,7 @@
 //   fallback        用到的標籤被關掉時改走哪一件（事件的 id）
 //   cast            [{ role, npc? | known? | gen? | trigger? }]，最多 4 位（M7-engine-A）；role 是 $a～$d 的 a～d；trigger: 'with' 是觸發點帶的人（打工帶的夥伴）、'employer' 是那份工作的雇主（work 答；BO1）；gen 的格式與依版本的性別在 cast.ts
 //   選項            { id?, text, need?, show_locked?, check?: [基本功, 屬性?, 難度], outcomes: { critical?, success?, fail?, fumble?, any? }, adult_scene?, flags?, ends? }
+//                   adult_scene 不和 chain 以外的指示同寫；和 chain 同寫是「場景做完再接續」（M7-small-5；dev/adr/0060 第二節）
 //   難度            階梯的名字（easy、normal、hard、extreme、legendary、mythic）或一個整數的 DC（問話 10 ＋ 等級 × 2 這類）
 //   結果的每一筆    效果 { kind, ... }（由 k.effects 管），或指示 { kind: 'fight', foes, cover?, faction? }（簡寫 { kind: 'fight', faction?, grade?, ranks?, cover? }：
 //                   沒寫 foes，敵人照預設組；M7-engine-G BL7，dev/adr/0052 第五節、run.ts 的 defaultFoes）、{ kind: 'chain', event }、{ kind: 'start', activity, setup? }、

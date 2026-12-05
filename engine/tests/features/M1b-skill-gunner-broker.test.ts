@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BattleActionOption, BattleInput, BattleSetup, BattleUnit, ContentPack, Kernel } from '../../src'
-import { BattleBlocked, BattleRun, battleAct, pickApplies, pickProblems, readyFeatures } from '../../src'
+import { BattleBlocked, BattleRun, battleAct, coverLevel, pickApplies, pickProblems, readyFeatures } from '../../src'
 import { abilitiesFeature, defaultAlloc, fitAlloc } from '../../src/features/abilities'
 import { combatFeature } from '../../src/features/combat'
 import { chooseDefeatOption, defeatFeature, defeatOf, defeatOptions } from '../../src/features/defeat'
@@ -54,7 +54,7 @@ const GUNNER: Rec[] = [
   g('sk_gunner_pierce', 3, 'active', { name: '穿透', use: { ap: 2 }, meat: { target: 'enemy', do: [{ op: 'attack', cover_shift: 1, pierce: 1 }] } }),
   g('sk_gunner_run_and_gun', 3, 'active', {
     name: '跑位射擊', use: { ap: 2 },
-    meat: { target: 'enemy', picks: [{ key: 'slot', label: '換到哪一格', kind: 'ally_slot' }], do: [{ op: 'move', who: 'self', to: 'adjacent' }, { op: 'cover_temp', who: 'self', levels: 1 }, { op: 'attack' }] },
+    meat: { target: 'enemy', picks: [{ key: 'slot', label: '換到哪一格', kind: 'ally_slot' }], do: [{ op: 'move', who: 'self', to: 'adjacent' }, { op: 'cover', who: 'self', levels: 1, until: 'own_turn_start' }, { op: 'attack' }] },
   }),
   g('sk_gunner_deadline', 3, 'reaction', {
     name: '死線', use: { ap: 0, per_fight: 1 },
@@ -358,7 +358,8 @@ describe('三十八個 pending 的技能：用假資料寫得出來、載得進�
     expect(load(bad({ target: 'enemy', do: [{ op: 'branch', do: [{ op: 'out', how: 'fled' }] }] }))).toThrow(/needs、when/)
     expect(load(bad({ target: 'foe_slot', do: [{ op: 'ward', slot: 'self', do: [{ op: 'attack' }] }] }))).toThrow(/slot/)
     expect(load(bad({ target: 'foe_slot', do: [{ op: 'ward', slot: 'target', on: ['teleport'], do: [{ op: 'attack' }] }] }))).toThrow(/teleport/)
-    expect(load(bad({ do: [{ op: 'cover_temp', levels: 0 }] }))).toThrow(/levels/)
+    expect(load(bad({ do: [{ op: 'cover', levels: 1, rounds: 1, until: 'own_turn_start' }] }))).toThrow(/rounds、until/)
+    expect(load(bad({ do: [{ op: 'cover', levels: 1, until: 'next_round' }] }))).toThrow(/until/)
     expect(load(bad({ mods: [{ kind: 'luck_points', value: 1 }] }, 'passive'))).toThrow(/luck_points/)
     expect(load(bad({ mods: [{ kind: 'call_uses', value: '1d6' }] }, 'passive'))).toThrow(/1d6/)
     expect(load(bad({ mods: [{ kind: 'damage_roll', value: '1d3' }] }, 'passive'))).not.toThrow()
@@ -1321,15 +1322,18 @@ describe('其餘的技能只用通則：寫得出來、動得起來', () => {
     perform(a, run, 'a1', 'sk_gunner_run_and_gun', { target: { unit: 'f1' }, pick: { slot: 2 } })
     expect(a.ally(1).slot).toBe(2)
     expect(attacksBy(run, 'a1')).toBe(1)
-    expect(a.battle.cover.ally[1]!.level).toBe(2)
-    a.k.battle.emit('turn.start', { run, unit: a.ally(1) })
+    // M7-tuning-core MA17：改走核心的暫時升降（cover 的 until）——那一格本身不動，算遮蔽時高一級；他的回合開始時（turn.ts 呼叫 run.expireShifts）拿掉
+    expect(coverLevel(a.battle.cover.ally[1]!)).toBe(2)
     expect(a.battle.cover.ally[1]!.level).toBe(1)
-    // 已經是掩體的那一格：沒有升，到期也不會被拿掉
+    run.expireShifts('a1', 'turn_start')
+    expect(coverLevel(a.battle.cover.ally[1]!)).toBe(1)
+    // 已經是掩體的那一格：算起來還是掩體，到期也不會被拿掉
     const b = field(ids, { allies: [me(ids, { weapons: [mag(3, 3, 'pistol', 30)] }), one({ weapon: 'pistol' }, 2)], foes: [tough(), tough()], cover: { ally: [0, 2, 0, 0], foe: [0, 0, 0, 0] } })
     const rb = b.run(dice(15, 3, 3, 3, 1, 1))
     perform(b, rb, 'a1', 'sk_gunner_run_and_gun', { target: { unit: 'f1' }, pick: { slot: 2 } })
-    b.k.battle.emit('turn.start', { run: rb, unit: b.ally(1) })
-    expect(b.battle.cover.ally[1]!.level).toBe(2)
+    expect(coverLevel(b.battle.cover.ally[1]!)).toBe(2)
+    rb.expireShifts('a1', 'turn_start')
+    expect(coverLevel(b.battle.cover.ally[1]!)).toBe(2)
     // 花費與宣告
     const game = play(ids, { me: { weapons: [mag(3, 3, 'pistol', 30)] } })
     turnTo(game, 'a1')

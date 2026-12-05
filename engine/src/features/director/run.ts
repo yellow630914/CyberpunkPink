@@ -17,6 +17,9 @@
 //         （M7-engine-A 第 2 節；cast.ts）。版本物件寫的 cast 照 role 合併（M7-engine-I IM5；dev/adr/0056 第一節）
 //   chain 帶出來的下一件（M7-engine-I BP3、BP13；dev/adr/0056 第三、四節）：同名的登場角色沿用（setup.cast；那一位寫 carry: false 的照自己的寫法重抽）、
 //         版本盡量照前一件（setup.prefer_version）；下一件的 requires 先照選了之後的狀態驗、內容篩選開不了也先看，不成立就不開，寫一句原因（timeline 的 event.chain_skip）
+//   場景做完再接續（M7-small-5；dev/adr/0060 第二節）：同一個選項寫了 adult_scene 與 chain、場景開得成時，只開場景，chain 放進場景的 origin.then
+//         （核心在場景的 activity.end 接著開）。帶出來的那一件（setup.chained）開的那一刻再驗一次條件（chainBlockOf），不成立回一份 event.chain_skip 報告，不丟錯
+//   chain 的對象（chainTarget.ts）：資料裡沒有那一件時問掛點 director.chain_target（戰敗把同一次戰敗裡的另一件戰敗事件組成內嵌的事件交回來）
 //   屬性代號 $a.faction（M7-engine-I BP8；roles.ts）：換代號的表多問掛點 director.role
 //   狀態  state.ext.director.open（OpenEvent）：和導演的狀態在同一個 ext 鍵，導演改寫自己的部分時原樣帶著（flow.ts 的 takeOpen）
 // 報告：event.open、event.choose、event.close（kind 都是 event）；activity.end 的 result：{ event, option, degree?, flags, stage, version }。

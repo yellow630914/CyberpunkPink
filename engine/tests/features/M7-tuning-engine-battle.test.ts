@@ -1,4 +1,4 @@
-// M7-tuning-engine 的戰鬥收尾（pending；交 cpp-architect，排在 M7-skill-mech-a 之後；dev/work/M7-tuning-engine.md 第 4.3 節、dev/adr/0059 第四節）。
+// M7-tuning-engine 的戰鬥收尾（原本在 tests/pending；M7-tuning-core 做完、搬到 tests/features/，dev/work/M7-tuning-core.md；出處 dev/work/M7-tuning-engine.md 第 4.3 節、dev/adr/0059 第四節）。
 // M7-tuning-engine 做的時候 core/battle/** 正由 M7-skill-mech-a 改動，所以有兩件先放在功能裡，這裡驗它們搬回核心：
 // - 誘惑攻擊 tease → resist_lure：現在是 features/combat/ops.ts 的 RESIST_TAGS_EXTRA；搬進 core/battle/rules.ts 的 RESIST_TAGS，RESIST_TAGS_EXTRA 拿掉。
 // - afterglow_none：現在是 features/tuning/battle.ts 的戰鬥修正把正面效果抵掉；改成核心的 BattleRun.afterglowPer 認得它（帶 afterglow_none 的正數一律 0，

@@ -2,8 +2,8 @@
   "of": "battle",
   "kind": "subdue",
   "label": "制伏",
-  "help": "做的人對落在的人做一次制伏（現實的戰場）：條件照行動「制伏」（束帶或鎖橋器、對方過載失去回合、雙方都在第 1 格、精英與首領餘韻疊滿），不符合的不擲。",
-  "description": "出處：AUDIT-skills K10、DATA 3.1 的牽著走、dev/work/M7-skill-mech-a.md、dev/adr/0058；欄位照 engine/src/features/combat/tactics.ts 的檢查函式。",
+  "help": "做的人對落在的人做一次制伏（現實的戰場）：條件照行動「制伏」（束帶或鎖橋器、對方過載失去回合、雙方都在第 1 格、精英與首領餘韻疊滿），不符合的不擲。waive 放掉其中幾條。",
+  "description": "出處：AUDIT-skills K10、DATA 3.1 的牽著走、dev/work/M7-skill-mech-a.md、dev/adr/0058；waive：M7-skill-mech-a MA9、dev/work/M7-tuning-core.md、dev/adr/0061；欄位照 engine/src/features/combat/tactics.ts 的檢查函式。",
   "type": "object",
   "properties": {
     "who": {
@@ -38,6 +38,23 @@
         "label": "檢定加值",
         "help": "這一次制伏檢定的加值（不是 0 的整數；牽著走 +4）。"
       }
+    },
+    "waive": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "lose_turn"
+        ]
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "放掉的條件",
+        "help": "lose_turn：不用等對方過載、失去回合（牽著走「這一場過載過的敵人」，配技能的 needs.overloaded: battle）。不重複。束帶、近身、精英與首領的餘韻照舊。",
+        "labels": {
+          "lose_turn": "對方過載、失去回合"
+        }
+      }
     }
   },
   "required": [],
@@ -46,6 +63,13 @@
     {
       "op": "subdue",
       "bonus": 4
+    },
+    {
+      "op": "subdue",
+      "bonus": 4,
+      "waive": [
+        "lose_turn"
+      ]
     }
   ]
 }

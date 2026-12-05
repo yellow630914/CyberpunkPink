@@ -143,7 +143,6 @@ import battleCallIn from './battle/call_in.json'
 import battleCheck from './battle/check.json'
 import battleCleanse from './battle/cleanse.json'
 import battleCover from './battle/cover.json'
-import battleCoverTemp from './battle/cover_temp.json'
 import battleDamage from './battle/damage.json'
 import battleDecoy from './battle/decoy.json'
 import battleDetonate from './battle/detonate.json'
@@ -501,7 +500,6 @@ export const PARAM_TABLES: ParamTable[] = [
   battleCheck as ParamTable,
   battleCleanse as ParamTable,
   battleCover as ParamTable,
-  battleCoverTemp as ParamTable,
   battleDamage as ParamTable,
   battleDecoy as ParamTable,
   battleDetonate as ParamTable,

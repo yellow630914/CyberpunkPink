@@ -1,6 +1,7 @@
 {
   "id": "W012-timers-outlive-leaving-unit",
   "note": "W012：計時看的是某個人的回合，那個人退出（倒下、昏過去、被制伏）之後再也沒有回合：臨時遮蔽升上去的那一級整場留著；他在自己的回合裡退出時，核心照樣替他數一次 turn_end（狀態會到期），技能的 buff 不數（advance 不對退出的人發 turn.end）。",
+  "later": "M7-tuning-core MA17：臨時遮蔽原本是 abilities 的 cover_temp，現在是核心 cover 的 until（run.shiftCover 照做的人的回合；dev/adr/0061 第六節）；cover.ally[0] 是有效的遮蔽（coverLevel）。",
   "seed": null,
   "dice": "不擲骰（setOut 直接讓人退出；advance 只輪回合，雙方都沒有行動點）",
   "setup": {
@@ -12,7 +13,7 @@
   "cases": [
     {
       "name": "跑位射擊的人在下一回合之前倒下",
-      "apply": [{ "user": "a1", "target": { "unit": "a1" }, "effect": { "op": "cover_temp", "levels": 1 } }],
+      "apply": [{ "user": "a1", "target": { "unit": "a1" }, "effect": { "op": "cover", "levels": 1, "until": "own_turn_start" } }],
       "step": "run.setOut(a1, 'down', f1)，之後 advance 六次（到第 3 回合以後）",
       "expect": { "cover.ally[0]": 0, "why": "跑位射擊「到你的下一回合開始前」：他已經不會再有回合；比照守著（ward.ts 的 out 掛點）與監視（核心 leave 刪 watch），退出時結束" },
       "actual": { "cover.ally[0]": 1 }

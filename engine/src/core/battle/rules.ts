@@ -226,7 +226,7 @@ export const PUMP_JAM = 'pump_jam'
 export const BURST_TAG = 'burst'
 
 /**
- * 檢定的標籤 → 抵抗標籤（M4-followups-2 第 6 項；CORE_RULES 4.3 節「兩種抵抗」；dev/adr/0060 第三節）。沉溺的分段、調校、藥給的是被動效果
+ * 檢定的標籤 → 抵抗標籤（M4-followups-2 第 6 項；CORE_RULES 4.3 節「兩種抵抗」；dev/adr/0061 第三節）。沉溺的分段、調校、藥給的是被動效果
  * { check: { tags: ['resist_lure'] } } 這類抵抗標籤的加減，由「被打的人」擲檢定（豁免）或「打的人」對他的防守值擲檢定時算：
  *   被打的人自己擲（狀態的豁免 run.statusSave）：控制類（kind: control）的狀態帶 resist_control；save.tags 寫了這張表的鍵就帶對應的抵抗標籤（persuade、tease → resist_lure）。
  *   對他的防守值擲（效果 check 的 vs: will、firewall；features/combat）：檢定的標籤對到這張表，他身上對應標籤的檢定加減就加進他的防守值
@@ -367,6 +367,13 @@ export type ModKind = (typeof MOD_KINDS)[number]
  * （run.damage 實際扣到他的生命或感載；被機體吃下、被護甲擋光、持續傷害不算）之後。next_attacked（M7-skill-mech-a K3）：帶著它的人下一次被敵人攻擊
  * （擲過命中、結算完，命中與否都算；被護衛改打時算原本被瞄準的人）之後。「下一次」沒有發生就留到整場結束。
  */
+/**
+ * 暫時的升降（run.shiftCover、效果 cover 的 until）照給的人的回合拿掉的兩種（M7-tuning-core MA17；dev/adr/0061 第六節）：
+ * own_turn_start 到他的下一個回合開始、own_turn_end 到他的回合結束（在他自己的回合裡給的，這個回合的結束不算）。原本 abilities 的 cover_temp
+ */
+export const SHIFT_OWN_TURNS = ['own_turn_start', 'own_turn_end'] as const
+export type ShiftOwnTurn = (typeof SHIFT_OWN_TURNS)[number]
+
 export const STATUS_UNTILS = ['own_turn_end', 'own_turn_start', 'source_turn_start', 'source_turn_end', 'battle_end', 'next_overload', 'next_attack', 'next_hit_taken', 'next_attacked'] as const
 export type StatusUntil = (typeof STATUS_UNTILS)[number]
 

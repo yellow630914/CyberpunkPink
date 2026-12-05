@@ -230,7 +230,7 @@ export class PassiveRegistry {
 
   /**
    * 檢定修正：check.skills 對檢定的基本功、check.tags 對檢定的標籤、check.attrs 對檢定用的屬性，有一邊對上就算；check.vs 寫了還要對象（ctx.target）是那個人。
-   * tracks：軌道值的覆蓋（戰鬥裡的豁免用單位當下的值；M7-tuning-core TE-1，dev/adr/0060 第一節），per 照它算；沒給讀角色的。
+   * tracks：軌道值的覆蓋（戰鬥裡的豁免用單位當下的值；M7-tuning-core TE-1，dev/adr/0061 第一節），per 照它算；沒給讀角色的。
    */
   checkParts(state: GameState, actor: ActorId, ctx: Pick<CheckCtx, 'skill' | 'tags'> & Partial<Pick<CheckCtx, 'attr' | 'target'>>, tracks?: PassiveTracks): RollPart[] {
     const out: RollPart[] = []

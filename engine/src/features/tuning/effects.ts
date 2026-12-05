@@ -13,7 +13,7 @@ import type { Condition, Effect, EffectStepCtx, Kernel } from '../../core'
 
 import type { TuningEntry, TuningExt } from './model'
 import { KIND, MAX_LOCK_DAYS, MINUTES_PER_DAY, OWNER, SWAP_DC, TUNING_CONDITION, TUNING_EFFECT, TUNING_FUSE_EFFECT, TUNING_REMOVE_EFFECT, entryOf, hasBridge, installedIds, looseSlot, nameOfActor, nowOf, readExt, tuningRules } from './model'
-import { extChange, targetProblem } from './install'
+import { extChange, floorLiftAfter, targetProblem } from './install'
 
 interface TuningEffect extends Effect { id: string; locked_by?: string; days?: number; target?: string }
 interface RemoveEffect extends Effect { id: string }
@@ -94,7 +94,10 @@ export function installEffects(k: Kernel): void {
     },
     toChanges(e, ctx) {
       const r = forced(k, ctx, e)
-      return r ? [extChange(ctx.actor, r.ext)] : []
+      if (!r) return []
+      const changes = [extChange(ctx.actor, r.ext)]
+      // 反面帶 sink_floor 的（原型）：裝上去的同時沉溺抬到新的下限（M7-small-5；dev/adr/0060 第四節）
+      return [...changes, ...floorLiftAfter(k, ctx.state, ctx.actor, changes).changes]
     },
     describe(e, ctx) {
       const name = entryOf(k, e.id)?.name ?? e.id

@@ -37,15 +37,16 @@ import type { GameState } from '../../core'
 
 export { INSTALL_ACTION as TUNING_INSTALL_ACTION, QUIET_ACTION as TUNING_QUIET_ACTION, REMOVE_ACTION as TUNING_REMOVE_ACTION, SWAP_ACTION as TUNING_SWAP_ACTION, WEEK_ACTION as TUNING_WEEK_ACTION } from './model'
 export {
-  installBlock, installDraft, installProblems, installQuote, removeBlock, removeDraft, removeProblems, removeQuote, swapBlock, swapDraft, swapProblems, swapQuote, targetChoices, targetProblem, tuningHere,
+  NO_TARGET_TEXT as TUNING_NO_TARGET_TEXT, floorLiftAfter as tuningFloorLift, installBlock, installBlockAnyTarget, installDraft, installProblems, installQuote, removeBlock, removeDraft, removeProblems, removeQuote, swapBlock, swapDraft, swapProblems, swapQuote, targetChoices, targetProblem, tuningHere,
 } from './install'
 export type { InstallOpts, Pool as TuningPool, RemoveOpts, SwapOpts, SwapQuote, TuningFacility, TuningQuote } from './install'
 export { BODYGUARD as TUNING_BODYGUARD, GUARD_TURNS as TUNING_GUARD_TURNS } from './battle'
 export { quietBlock, quietDraft, quietProblems, quietQuote } from './quiet'
 export type { QuietOpts, QuietQuote } from './quiet'
 export { bridgeView, tuningList } from './view'
-export type { BridgeViewOfTuning, ParamSource, ParamView, SlotView } from './view'
+export type { BridgeViewOfTuning, ParamSource, ParamView, SlotView, TuningRow } from './view'
 export { activeFlags, flagTargets, installedEntries } from './passive'
+export { weeklyGain as tuningWeeklyGain } from './weekly'
 export type { InstalledTuning } from './passive'
 export { CYBER_BRIDGE_ACTION } from './weekly'
 export {

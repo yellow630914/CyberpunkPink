@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { BattleUnit, ContentPack, Kernel } from '../../src'
-import { advance, readyFeatures } from '../../src'
+import { advance, coverLevel, readyFeatures } from '../../src'
 import { abilitiesFeature } from '../../src/features/abilities'
 import { combatFeature } from '../../src/features/combat'
 import { testWeapon } from '../../src/testkit'
@@ -41,10 +41,11 @@ describe('W012：計時看的那個人退出之後（SKILL_TREES 跑位射擊；
     const run = a.run(Array(300).fill(1))
     const c = fx.cases[0]
     apply(a, run, c)
-    expect(a.battle.cover.ally[0]!.level).toBe(1)
+    // M7-tuning-core MA17：臨時遮蔽是核心的暫時升降（cover 的 until），看的是有效的遮蔽（coverLevel）；做的人退出時核心 leave 拿掉
+    expect(coverLevel(a.battle.cover.ally[0]!)).toBe(1)
     run.setOut(unit(a, 'a1'), 'down', unit(a, 'f1'))
     for (let i = 0; i < 6 && !run.over; i++) advance(run)
-    expect(a.battle.cover.ally[0]!.level).toBe(c.expect['cover.ally[0]'])
+    expect(coverLevel(a.battle.cover.ally[0]!)).toBe(c.expect['cover.ally[0]'])
   })
 
   it('source_turn_end 的 buff：給的人在自己的回合裡倒下，這個回合結束照樣到期（核心的狀態會）', () => {

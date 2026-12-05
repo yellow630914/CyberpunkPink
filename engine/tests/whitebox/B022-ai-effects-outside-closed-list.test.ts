@@ -5,6 +5,7 @@
 // 同一張表裡的錢（cred、cash）是照信譽階夾的（新手 120），所以這三個是漏洞：AI 回的結果在驗證與夾值之後照樣把玩家的帳弄壞。
 // 重現：tests/whitebox/fixtures/B022-ai-effects-outside-closed-list.json。已修（M2-fix-bugs）：EffectDef.ai: false（debt、bargain），來源不是 builtin 時整批驗證不過；
 // bill 新項目的總額（每週的金額 × 週數）一件事合計照 cred 的上限夾（features/bills）。
+// M7-small-5：start_commission（ai: false）多了 on_done（做完委託要跑的效果），等於 AI 能間接給任何效果，所以也列進來：AI 寫了整批驗證不過。
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'

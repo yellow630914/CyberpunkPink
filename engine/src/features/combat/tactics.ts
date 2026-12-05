@@ -30,9 +30,9 @@ const SUBDUE_SCORE = 4
  * 這個人從 slot 那一格制伏不了 t 的原因，一條一個條件（COMBAT_SYSTEM 第 7 節）；空的就是制伏得了。
  * 畫面的灰掉原因（targets）與 AI 的位置分（aiSlotScore）共用。
  */
-function subdueBlocks(slot: number, t: BattleUnit): string[] {
+function subdueBlocks(slot: number, t: BattleUnit, waive: readonly SubdueWaive[] = []): string[] {
   const blocks: string[] = []
-  if (!losingTurn(t)) blocks.push('對方沒有在過載、失去回合。')
+  if (!waive.includes('lose_turn') && !losingTurn(t)) blocks.push('對方沒有在過載、失去回合。')
   if (slot !== 1 || t.slot !== 1) blocks.push('要在近身：雙方都站在第 1 格。')
   if (t.rank !== 'minion' && t.layers < t.layersMax) blocks.push(`精英與首領要餘韻疊滿才制伏得了（現在 ${t.layers}／${t.layersMax} 層）。`)
   return blocks
@@ -79,15 +79,25 @@ export function trySubdue(run: BattleRun, u: BattleUnit, t: BattleUnit, extra: R
 }
 
 /**
- * 效果 subdue { bonus? }（M7-skill-mech-a K10，牽著走「制伏檢定 +4」；DATA 3.1 的範例）：做的人對落在的人做一次制伏，條件照行動（要有束帶或鎖橋器、
+ * 效果 subdue 的 waive 能放掉的條件（M7-tuning-core MA9；dev/adr/0061 第五節）：lose_turn 是「對方過載、失去回合」那一條
+ * （牽著走「近身、這一場已經過載過的敵人」：過載的那一回合之外也制伏得了；「這一場過載過」由技能的 needs.overloaded 擋）。
+ * 寫成清單，之後別的技能要放掉別的條件（例：近身）時加一個值。
+ */
+export const SUBDUE_WAIVES = ['lose_turn'] as const
+export type SubdueWaive = (typeof SUBDUE_WAIVES)[number]
+
+/**
+ * 效果 subdue { bonus?, waive? }（M7-skill-mech-a K10，牽著走「制伏檢定 +4」；DATA 3.1 的範例）：做的人對落在的人做一次制伏，條件照行動（要有束帶或鎖橋器、
  * 對方過載失去回合、雙方都在第 1 格、精英與首領餘韻疊滿）；不符合的記一拍、不擲（last.ok 是 false）。bonus 是這一次檢定的加值（整數）。
+ * waive（M7-tuning-core MA9）：放掉的條件（SUBDUE_WAIVES；lose_turn 是「對方過載、失去回合」）。束帶、近身、精英與首領的餘韻照舊。
  * 只在現實的戰場（內海的釘住是 netcombat 的 net.pin）
  */
 function subdueEffect(ctx: BattleEffectCtx, e: Record<string, unknown>): void {
   const { run, user } = ctx
   const t = ctx.unit
   if (!t || t.out || run.isStandIn(t) || t.side === user.side || run.mode.layer !== 'meat') return
-  const why = [...(restraints(run.k, user).length ? [] : ['快取格裡沒有束帶或鎖橋器。']), ...subdueBlocks(user.slot, t)]
+  const waive = Array.isArray(e.waive) ? e.waive.filter((w): w is SubdueWaive => (SUBDUE_WAIVES as readonly unknown[]).includes(w)) : []
+  const why = [...(restraints(run.k, user).length ? [] : ['快取格裡沒有束帶或鎖橋器。']), ...subdueBlocks(user.slot, t, waive)]
   if (why.length) {
     run.say(`${user.name} 制伏不了 ${t.name}：${why.join('')}`, undefined, { unit: user.id, target: t.id, blocked: why }, user)
     ctx.last.ok = false
@@ -101,8 +111,16 @@ function subdueEffect(ctx: BattleEffectCtx, e: Record<string, unknown>): void {
 export function registerSubdueEffect(k: Kernel): void {
   k.battle.effect('subdue', OWNER, subdueEffect, {
     problems: (e) => {
-      const p = Object.keys(e).filter((key) => !['op', 'who', 'if', 'bonus'].includes(key)).map((key) => `${key}：不認得的欄位（可以寫：bonus）`)
+      const p = Object.keys(e).filter((key) => !['op', 'who', 'if', 'bonus', 'waive'].includes(key)).map((key) => `${key}：不認得的欄位（可以寫：bonus、waive）`)
       if (e.bonus !== undefined && !(Number.isInteger(e.bonus) && (e.bonus as number) !== 0)) p.push('bonus：要是不是 0 的整數（這一次制伏檢定的加值）')
+      if (e.waive !== undefined) {
+        const w = e.waive
+        if (!Array.isArray(w) || w.length === 0) p.push(`waive：要是放掉的條件的清單（可以寫：${SUBDUE_WAIVES.join('、')}）`)
+        else {
+          for (const x of w) if (!(SUBDUE_WAIVES as readonly unknown[]).includes(x)) p.push(`waive：「${String(x)}」不是放得掉的條件（可以寫：${SUBDUE_WAIVES.join('、')}；lose_turn 是「對方過載、失去回合」）`)
+          if (new Set(w).size !== w.length) p.push('waive：同一個條件寫了兩次')
+        }
+      }
       return p
     },
   })

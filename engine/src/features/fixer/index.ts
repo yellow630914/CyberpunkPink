@@ -74,8 +74,8 @@ export {
   abandonRepOf, activeJobs, favorSizeOf, fixerNetRules, fixerProblems, fixerRules, gradeOf, hiddenUnknowns, jobByRef, jobOf, jobsOf, latestJob, methodOf, offerProblems, opinionRewardOf, ratingPartsOf, readFixer, repBlock, ruleProblems, scoutDc, scoutedOf, tableOf,
 } from './model'
 export { cleanExtra, rewardExtraProblems } from './model'
-export type { PushedOffer } from './model'
-export { PUSH_DAYS, PUSH_WHY_MAX, defaultFixer, pushedFor } from './push'
+export type { OnDone, PushedOffer } from './model'
+export { ON_DONE_MAX, PUSH_DAYS, PUSH_WHY_MAX, defaultFixer, pushedFor } from './push'
 export { pendingAnswer as fixerPending } from './pending'
 export type {
   RewardExtra,
@@ -88,7 +88,7 @@ export { buyIntel, buyable, go, goBlock, hasNetStage, intelOptions, scout, scout
 export type { IntelOption, IntelWith, MethodRow, ScoutView, UnknownRow } from './scout'
 export { auxSetup, bondDc, bondPurpose, borrowOption, borrowPrice, feeOf as hireFeeOf, hire, hireBlocks, hireOptions, retreatRefund, unhire, unhireChanges } from './hire'
 export type { HireInput, HireOption } from './hire'
-export { WALLET_NAME, payoutDraft, splitOf, splitPreview } from './pay'
+export { CLIENT_UPSET_PART, WALLET_NAME, payoutDraft, splitOf, splitPreview } from './pay'
 export { repChanges, repGainOf, repNonCommissionCeil } from './rep'
 export type { RepGain, RepRelation } from './rep'
 export {

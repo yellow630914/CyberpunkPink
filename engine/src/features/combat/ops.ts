@@ -3,8 +3,8 @@
 // 只用核心的基本動作（BattleRun）與公式（amount）；落在掛著的東西（ctx.overlay）上時，只有 strike、damage、對防火牆的 check 有作用，其餘跳過。
 // 每個 op 註冊時一起給格式檢查（problems）：欄位的型別、不認得的欄位、公式用 amountProblems；訊息開頭是欄位的名字。
 
-import type { AttackOpts, AttrId, BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, DamageType, Kernel, RollPart, StatusOpts, StatusTurnStart } from '../../core'
-import { AREA_TAG, BATTLE_SLOTS, BattleBlocked, LACE_PINK_TAG, RESIST_LACE, RESIST_LURE, RESIST_TAGS, TEASE_TAG, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, detonateStatus, findToken, flipToken, isRecord, noteAttack, onField, otherSide, poolName, removeToken, revealKey, statusIs, statusRuleOf, statusSelectorProblem, stealToken, tokenMatches, unitTag, wielded } from '../../core'
+import type { AttackOpts, AttrId, BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, DamageType, Kernel, RollPart, ShiftOwnTurn, StatusOpts, StatusTurnStart } from '../../core'
+import { AREA_TAG, BATTLE_SLOTS, BattleBlocked, LACE_PINK_TAG, RESIST_LACE, RESIST_TAGS, SHIFT_OWN_TURNS, SIDE_NAME, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, detonateStatus, findToken, flipToken, isRecord, noteAttack, onField, otherSide, poolName, removeToken, revealKey, statusIs, statusRuleOf, statusSelectorProblem, stealToken, tokenMatches, unitTag, wielded } from '../../core'
 import { hullPartOf, reachBlock } from './attack'
 import { tagsOf } from './items'
 import { ATTR, B, F, S, TYPE, UNTIL, adjacentPick, list, num, oneOf, orWord, pair, qty, schema, shape } from './schema'
@@ -354,25 +354,21 @@ function detonateOp(ctx: Ctx, e: Eff): void {
 const DEFENSES = ['firewall', 'evade', 'will'] as const
 
 /**
- * 核心的 RESIST_TAGS 還沒有、先在這裡對的（M7-tuning-engine E7；dev/adr/0059 第四節）：誘惑攻擊 tease → resist_lure。
- * core/battle/rules.ts 在 M7-skill-mech-a 改動中；它收了之後這一張表拿掉（engine/tests/pending/M7-tuning-engine-battle.test.ts 驗）。
- */
-const RESIST_TAGS_EXTRA: Readonly<Record<string, string>> = { [TEASE_TAG]: RESIST_LURE }
-
-/**
- * 被打的人的「抵抗」加減（RESIST_TAGS；M4-followups-2 第 6 項）：檢定的標籤對到抵抗的標籤，單位有對到角色就讀他身上被動效果 check.tags 含那些標籤的合計
- * （沉溺迷醉的「抵抗控制 −2」就是 −2）。加進他的防守值：抵抗變差，DC 就低。
+ * 被打的人的抵抗標籤加減（CORE_RULES 4.3 節「兩種抵抗」的抵抗標籤 resist_*；RESIST_TAGS；M4-followups-2 第 6 項）：檢定的標籤照核心的 RESIST_TAGS
+ * 對到抵抗標籤（勸降 persuade、誘惑攻擊 tease → resist_lure，快駭的控制類 hack:control → resist_control），單位有對到角色就讀他身上被動效果
+ * check.tags 含那些標籤的合計（沉溺迷醉的「抵抗控制 −2」就是 −2）。加進他的防守值：抵抗變差，DC 就低。
  * 出手的人帶 lace:pink（粉蕾絲）時另帶 resist_lace（冰后；M7-tuning-engine E7）。所有抵抗標籤一次問齊：同一筆被動效果對上兩個也只算一次。
+ * 戰鬥修正 resist（抵抗修正）不在這裡：它由 run.save 加在 DC 上（checkOp 帶 other）。
  */
-function resistOf(ctx: Ctx, unit: BattleUnit, tags: string[]): number {
+function resistTagBonus(ctx: Ctx, unit: BattleUnit, tags: string[]): number {
   const { run, user } = ctx
   if (!unit.actor || !run.state.actors[unit.actor]) return 0
   const wanted = [...new Set([
-    ...tags.flatMap((t) => [RESIST_TAGS[t], RESIST_TAGS_EXTRA[t]].filter((x): x is string => typeof x === 'string')),
+    ...tags.flatMap((t) => (typeof RESIST_TAGS[t] === 'string' ? [RESIST_TAGS[t]] : [])),
     ...(user?.tags?.includes(LACE_PINK_TAG) ? [RESIST_LACE] : []),
   ])]
   if (wanted.length === 0) return 0
-  return run.k.passives.checkParts(run.state, unit.actor, { tags: wanted }).reduce((s, p) => s + p.value, 0)
+  return run.k.passives.checkParts(run.state, unit.actor, { skill: undefined, tags: wanted }).reduce((s, p) => s + p.value, 0)
 }
 
 /** 一種防守值（check 的 vs）。掛著的東西只有防火牆（等於它的迴避，E5）；沒有對象、這一種算不出來回傳 null（整筆跳過）。 */
@@ -381,12 +377,12 @@ function defenseOf(ctx: Ctx, key: string, unit: BattleUnit | undefined, tags: st
   if (ctx.overlay) return key === 'firewall' ? run.standIn(ctx.overlay).evade : null
   if (!unit) return null
   if (key === 'evade') return run.evadeOf(unit, user).total
-  if (key === 'will') return 10 + attrMod(unit.attrs.resolve ?? 10) + (unit.skills.composure ?? 0) + resistOf(ctx, unit, tags)
+  if (key === 'will') return 10 + attrMod(unit.attrs.resolve ?? 10) + (unit.skills.composure ?? 0) + resistTagBonus(ctx, unit, tags)
   // 防火牆（dev/adr/0015 E5）：有甲板（unit.ext.deck，有 grade）用甲板的（沒寫是 10），沒有的用不含遮蔽與狀態的迴避；再加修正 firewall（問的是目標，帶這次檢定的標籤）
   const deck = unit.ext.deck
   const hasDeck = isRecord(deck) && typeof deck.grade === 'number' && Number.isFinite(deck.grade)
   const base = hasDeck ? (typeof deck.firewall === 'number' && Number.isFinite(deck.firewall) ? deck.firewall : 10) : unit.evade
-  return base + run.mods('firewall', unit, user, undefined, tags).reduce((sum, p) => sum + p.value, 0) + resistOf(ctx, unit, tags)
+  return base + run.mods('firewall', unit, user, undefined, tags).reduce((sum, p) => sum + p.value, 0) + resistTagBonus(ctx, unit, tags)
 }
 
 /** 加值：一個數字或公式（標成「加值」），或一串 { label, value }（每一項各自標名字，檢定的明細才分得出來源）。 */
@@ -463,15 +459,19 @@ function swapOp(ctx: Ctx, e: Eff): void {
  * 遮蔽：levels 正的升、負的降。造的人記成做的人（M7-skill-mech-a K2：值機讀 BattleCover.by）。
  * rounds（M7-skill-mech-a K1、K2）：暫時的升降（run.shiftCover），到第 rounds 回合結束拿掉，不動那一格本身（煙幕護航 +1 兩回合、灌流的節點干擾 −2 一回合）；
  *   目標是掛著的一台時落在它那一格（煙幕護航：守衛程式掛的那一格）。
+ * until（M7-tuning-core MA17；取代 abilities 的 cover_temp）：暫時的升降照做的人的回合拿掉——own_turn_start 到他的下一個回合開始、own_turn_end 到他的回合結束
+ *   （在自己的回合裡做的，這個回合的結束不算）；他退出戰鬥時也拿掉。跑位射擊寫 { op: cover, who: self, levels: 1, until: own_turn_start }。和 rounds 只能寫一個。
  * also（M7-skill-mech-a K1，改寫地形的「一次做相鄰的兩格」）：再對 pick[also] 那一格（同一方）做一次；沒選、選的不相鄰、不在 1～4 就只做一格。
  */
 function coverOp(ctx: Ctx, e: Eff): void {
   const rounds = typeof e.rounds === 'number' ? Math.max(1, Math.round(e.rounds)) : undefined
-  if (ctx.overlay && rounds === undefined) return
+  const until = (SHIFT_OWN_TURNS as readonly unknown[]).includes(e.until) ? (e.until as ShiftOwnTurn) : undefined
+  const span = rounds ?? until
+  if (ctx.overlay && span === undefined) return
   const levels = qty(ctx, e.levels, 0)
   const max: [number, number] | undefined = Array.isArray(e.max) ? [Number(e.max[0]), Number(e.max[1])] : undefined
   const apply = (side: 'ally' | 'foe', slot: number): void => {
-    if (rounds !== undefined) ctx.run.shiftCover(side, slot, levels, rounds, ctx.user)
+    if (span !== undefined) ctx.run.shiftCover(side, slot, levels, span, ctx.user)
     else if (levels > 0) ctx.run.raiseCover(side, slot, levels, max, undefined, ctx.user)
     else if (levels < 0) ctx.run.lowerCover(side, slot, -levels, ctx.user)
   }
@@ -791,7 +791,8 @@ export function registerOps(k: Kernel): void {
   op('shift', shiftOp, schema({ dir: oneOf(['push', 'pull']), n: F }, ['dir']))
   op('move', moveOp, schema({ to: oneOf(['pick', 'adjacent']) }, ['to']))
   op('swap', swapOp, schema({ with: S }, ['with']))
-  op('cover', coverOp, schema({ levels: F, max: pair, at: S, side: oneOf(['ally', 'foe']), rounds: num(1), also: S }, ['levels']))
+  const coverSchema = schema({ levels: F, max: pair, at: S, side: oneOf(['ally', 'foe']), rounds: num(1), until: oneOf(SHIFT_OWN_TURNS), also: S }, ['levels'])
+  op('cover', coverOp, (e) => [...coverSchema(e), ...(e.rounds !== undefined && e.until !== undefined ? ['rounds、until 只能寫一個（rounds 照輪、until 照做的人的回合）'] : [])])
   op('ap', apOp, schema({ amount: F, over_cap: B }, ['amount']))
   op('mag', magOp, schema({ amount: orWord('full'), over_cap: B }, ['amount']))
   op('mag_cap', magCapOp, schema({ amount: F, max: num(1) }, ['amount']))

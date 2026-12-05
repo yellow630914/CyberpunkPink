@@ -1,6 +1,7 @@
 {
   "id": "W011-lost-turn-skips-feature-timers",
   "note": "W011：失去回合（過載、癱瘓）的那一個回合開始時，核心只數狀態的計時、清監視，不發 turn.start；技能這邊掛在 turn.start 上到期的東西（守著、臨時遮蔽、own_turn_start 與 source_turn_start 的 buff）多留一整輪。",
+  "later": "M7-tuning-core MA17：臨時遮蔽原本是 abilities 的 cover_temp，現在是核心 cover 的 until（run.shiftCover 照做的人的回合；dev/adr/0061 第六節）；cover.ally[0] 是有效的遮蔽（coverLevel）。",
   "seed": null,
   "dice": "不擲骰（beginTurn 只做到期；沒有攻擊）",
   "setup": {
@@ -16,7 +17,7 @@
       "apply": [
         { "user": "a1", "target": { "side": "foe", "slot": 1 }, "effect": { "op": "ward", "slot": "target", "do": [{ "op": "attack" }] } },
         { "user": "a1", "target": { "unit": "a1" }, "effect": { "op": "buff", "id": "own_start", "until": "own_turn_start", "turns": 1, "mods": [{ "kind": "hit", "value": 1 }] } },
-        { "user": "a1", "target": { "unit": "a1" }, "effect": { "op": "cover_temp", "levels": 1 } }
+        { "user": "a1", "target": { "unit": "a1" }, "effect": { "op": "cover", "levels": 1, "until": "own_turn_start" } }
       ],
       "statuses": [
         { "unit": "a1", "status": "guarded", "by": "a1" },

@@ -2,7 +2,7 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿：介面交給 Game.commit（或 commitNarrated）。任何一條不成立整車不結。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock } from '../../core'
+import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, styleData } from '../../core'
 import type { BlueprintEntry, ProductData } from '../../core'
 import { blackBlock, blackVisible, hiddenReason } from './black'
 import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
@@ -18,6 +18,11 @@ export interface CartLine {
   uid?: string
   /** 買今天的優惠（M7-ai-wiring-c）：true 就是買優惠那一筆（不查架上、只能 1 個、照優惠價）；只對買有意義 */
   deal?: boolean
+  /**
+   * 買要選風格的東西（物品寫了 style_pick：一夜限定的換裝包、快速換裝；M7-tuning-core MA13）時選的風格，剛好 style_pick.count 個；
+   * 結帳時寫進買到的那一疊的 data.style／data.styles（features/gear 的 has_outfit 讀）。同一樣東西選不同風格的是不同的列。只對買有意義
+   */
+  styles?: string[]
 }
 /** 付款方式：帳戶、現金晶片，或（只有月台市）人情。 */
 export type CartPay = Pay | 'favor'
@@ -200,6 +205,8 @@ export interface PricedLine {
   quote: Quote
   /** 買今天的優惠的那一列 */
   deal?: true
+  /** 買要選風格的東西時選的風格（CartLine.styles） */
+  styles?: string[]
 }
 
 export interface CheckoutPlan {
@@ -222,12 +229,13 @@ function merge(lines: CartLine[] | undefined, problems: string[], sell = false):
     if (!Number.isSafeInteger(l.qty) || l.qty < 1) { problems.push(`${l.item} 的數量要是 1 以上的整數。`); continue }
     if (l.uid !== undefined && (typeof l.uid !== 'string' || !l.uid || !sell)) { problems.push(`${l.item} 的 uid 只有賣帶記號的那一件時才寫，要是非空的字串。`); continue }
     if (l.deal !== undefined && (typeof l.deal !== 'boolean' || sell)) { problems.push(`${l.item} 的 deal 只有買的時候才寫，要是 true 或 false。`); continue }
+    if (l.styles !== undefined && (sell || !Array.isArray(l.styles) || !l.styles.every((x) => typeof x === 'string'))) { problems.push(`${l.item} 的 styles 只有買要選風格的東西時才寫，要是風格的陣列。`); continue }
     const deal = l.deal === true
-    // 一般的買與買優惠是不同的兩列（同一樣貨可以一列一般、一列優惠）
-    const key = `${l.item}\u0000${l.uid ?? ''}\u0000${deal ? 'deal' : ''}`
+    // 一般的買與買優惠是不同的兩列（同一樣貨可以一列一般、一列優惠）；選了不同風格的也是不同的列
+    const key = `${l.item}\u0000${l.uid ?? ''}\u0000${deal ? 'deal' : ''}\u0000${l.styles?.join('\u0001') ?? ''}`
     const old = by.get(key)
     if (old) old.qty += l.qty
-    else by.set(key, { item: l.item, qty: l.qty, ...(l.uid !== undefined ? { uid: l.uid } : {}), ...(deal ? { deal: true } : {}) })
+    else by.set(key, { item: l.item, qty: l.qty, ...(l.uid !== undefined ? { uid: l.uid } : {}), ...(deal ? { deal: true } : {}), ...(l.styles !== undefined ? { styles: [...l.styles] } : {}) })
   }
   return [...by.values()]
 }
@@ -301,16 +309,24 @@ export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEnt
     const why = l.deal === true ? dealBlock(k, state, entry, l.item, l.qty, pay) : buyBlock(k, state, entry, l.item, l.qty, pay)
     // 付款不收的那一句已經在上面講過一次
     if (why && !plan.problems.includes(why)) plan.problems.push(why)
-    if (why || !priceable) continue
+    if (why) continue
+    // 要選風格的東西（物品的 style_pick）：沒選、選錯的擋下；不用選的寫了 styles 也擋下（M7-tuning-core MA13）
+    const pick = itemOf(k, l.item)?.style_pick
+    if (pick || l.styles !== undefined) {
+      const bad = chosenStyleProblems(pick, l.styles, itemName(k, l.item))
+      if (bad.length) { plan.problems.push(...bad); continue }
+    }
+    if (!priceable) continue
+    const styled = l.styles !== undefined ? { styles: [...l.styles] } : {}
     if (l.deal === true) {
       // 買優惠：價錢用 dealPrice（一般買價已經含殺價等，不再乘），只能 1 個
       const price = dealPrice(k, state, entry, l.item, pay ?? 'favor')
       if (price === null) { plan.problems.push(`今天這間店沒有「${itemName(k, l.item)}」的優惠。`); continue }
-      plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: price, total: price * l.qty, prices: Array<number>(l.qty).fill(price), quote: quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' }), deal: true })
+      plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: price, total: price * l.qty, prices: Array<number>(l.qty).fill(price), quote: quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' }), deal: true, ...styled })
       continue
     }
     const q = quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' })
-    plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: q.price, total: q.price * l.qty, prices: Array<number>(l.qty).fill(q.price), quote: q })
+    plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: q.price, total: q.price * l.qty, prices: Array<number>(l.qty).fill(q.price), quote: q, ...styled })
   }
   // 賣：同一個貿易類別照購物車的順序一件一件遞減（TRADE 3.2），先前累計收的件數（含每天回復）也算進去
   const taken: Record<string, number> = {}
@@ -346,12 +362,13 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
   const pay = cart.pay
   const changes: Change[] = []
   for (const l of plan.sell) changes.push({ op: 'item', id: l.item, qty: -l.qty, ...(l.uid !== undefined ? { data: { uid: l.uid } } : {}) })
-  // 買到的：一般的東西疊在一起；組好的成品（貨架上的設計圖加原廠組合）一件一疊，各帶完整的 ProductData 與自己的 uid（核心的流水號 pr<N>）
+  // 買到的：一般的東西疊在一起；組好的成品（貨架上的設計圖加原廠組合）一件一疊，各帶完整的 ProductData 與自己的 uid（核心的流水號 pr<N>）；
+  // 選了風格的（style_pick）那一列是一疊，實例資料寫 data.style／data.styles（M7-tuning-core MA13）
   let minted = 0
   for (const l of plan.buy) {
     const bp = isProductId(k, l.item) ? k.content.get<BlueprintEntry>('blueprint', l.item) : undefined
     if (!bp) {
-      changes.push({ op: 'item', id: l.item, qty: l.qty })
+      changes.push({ op: 'item', id: l.item, qty: l.qty, ...(l.styles?.length ? { data: styleData(l.styles) } : {}) })
       continue
     }
     for (let i = 0; i < l.qty; i++) {
@@ -417,7 +434,7 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
     layer: 'meat' as const, ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: 'trade.checkout',
     data: {
       shop: entry.id, pay, net: plan.net, ...(plan.favor ? { favors: { small: plan.favor.small, mid: plan.favor.mid } } : {}),
-      buy: plan.buy.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.deal === true ? { deal: true } : {}) })), sell: plan.sell.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.uid !== undefined ? { uid: l.uid } : {}) })),
+      buy: plan.buy.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.deal === true ? { deal: true } : {}), ...(l.styles ? { styles: [...l.styles] } : {}) })), sell: plan.sell.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.uid !== undefined ? { uid: l.uid } : {}) })),
     },
   })
   return {

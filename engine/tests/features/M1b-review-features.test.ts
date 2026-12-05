@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BattleTarget, BattleUnit, ContentPack, Kernel } from '../../src'
-import { coverAt, readyFeatures } from '../../src'
+import { coverAt, coverLevel, readyFeatures } from '../../src'
 import { abilitiesFeature } from '../../src/features/abilities'
 import { syncWallet, walletOf } from '../../src/features/abilities/wallet'
 import { endChanges } from '../../src/features/abilities/end'
@@ -230,18 +230,20 @@ describe('W012：計時看的那個人退出之後，他給的東西結束（SKI
   })
   const buffsOf = (u: BattleUnit): string[] => (((u.ext.abilities as Rec | undefined)?.buffs ?? []) as Rec[]).map((b) => b.id as string)
 
-  it('臨時遮蔽（cover_temp）：做的人在下一回合之前倒下，升上去的那一級當場拿回來', () => {
+  it('臨時遮蔽（M7-tuning-core MA17：cover 的 until，原本的 cover_temp）：做的人在下一回合之前倒下，升上去的那一級當場拿回來', () => {
     const a = field()
     const run = a.run(dice())
-    run.effects([{ op: 'cover_temp', levels: 1 }], { user: a.ally(1), target: { unit: 'a1' }, source: SRC })
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(1)
-    run.setOut(a.ally(1), 'down', a.foe(1))
+    const temp = { op: 'cover', who: 'self', levels: 1, until: 'own_turn_start' }
+    run.effects([temp], { user: a.ally(1), target: { unit: 'a1' }, source: SRC })
+    expect(coverLevel(coverAt(a.battle, 'ally', 1))).toBe(1)
     expect(coverAt(a.battle, 'ally', 1).level).toBe(0)
+    run.setOut(a.ally(1), 'down', a.foe(1))
+    expect(coverLevel(coverAt(a.battle, 'ally', 1))).toBe(0)
     // 做的人還在：照舊留到他的下一回合開始
     const b = field()
-    b.run(dice()).effects([{ op: 'cover_temp', levels: 1 }], { user: b.ally(1), target: { unit: 'a1' }, source: SRC })
+    b.run(dice()).effects([temp], { user: b.ally(1), target: { unit: 'a1' }, source: SRC })
     b.run(dice()).setOut(b.ally(2), 'down', b.foe(1))
-    expect(coverAt(b.battle, 'ally', 1).level).toBe(1)
+    expect(coverLevel(coverAt(b.battle, 'ally', 1))).toBe(1)
   })
 
   it('source_turn_end 與 source_turn_start 的 buff：給的人退出就結束（做 on_end）；給別人的、他自己身上的 own_turn_end 不在這裡處理', () => {

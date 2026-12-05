@@ -6,7 +6,7 @@
 //   audience:1／audience:2   觀眾的級距 1、2 以上（累加式：級距 2 同時發兩個；core/rules/audience.ts 的 audienceTags）
 //   carry              借槽中的帶潛與被帶潛、人在內海（features/deck 發）
 //   mech               開著機甲（features/mech 發，戰鬥裡）
-// 抵抗標籤（resist_*；CORE_RULES 4.3 節「兩種抵抗」，dev/adr/0060 第三節）：被動效果 { check: { tags: ['resist_lure'] } } 的加減，
+// 抵抗標籤（resist_*；CORE_RULES 4.3 節「兩種抵抗」，dev/adr/0061 第三節）：被動效果 { check: { tags: ['resist_lure'] } } 的加減，
 // 加在「你自己擲的檢定」（豁免帶了那個標籤）或「別人對你的防守值（will、firewall）擲」（檢定的標籤照 RESIST_TAGS 對過來；features/combat）上。
 // 和戰鬥修正 resist（抵抗修正：別人對你擲時加在 DC 上；core/battle/rules.ts 的 MOD_KINDS）是兩件事，名字分開：
 //   resist_lure        抵抗誘惑與勸降（沉溺的分段、冰后）：勸降 persuade、誘惑攻擊 tease 由核心的 RESIST_TAGS 對

@@ -1,21 +1,25 @@
 // L6 功能 fixer：事件開出委託（M7-event-effects；EVENTS 第 3 節的表、FIXER 第 2 節、dev/adr/0025「後果」；不變式 1516）。
-//   效果  start_commission { fixer?, type?, why? }（ai: false；接案時帶 gen（M7-ai-wiring-a））：生成一件委託，放進那位中間人的「指名的委託」七天；
+//   效果  start_commission { fixer?, type?, why?, on_done? }（ai: false；接案時帶 gen（M7-ai-wiring-a））：生成一件委託，放進那位中間人的「指名的委託」七天；
 //         沒寫 fixer 是主角所在那一區的中間人（照 id 排第一位），沒有就整筆拿掉
+//         on_done（M7-small-5；dev/adr/0060 第五節）：做完這件委託之後要跑的效果陣列（照效果驗；指示不行）。跟著指名的委託存，接案時抄進手上的委託，
+//         成功了結（入帳的 done）時在 fixer.payout 裡照寫的跑（pay.ts）；失敗、放棄不跑
 //   變更  fixer.push { entry }：把一件指名的委託加在最後，順手清掉到期的；接案（fixer.take）時同 id 的指名委託拿掉（index.ts）
 //   板子  pushedFor：fixer.offers 的回答先列這位中間人沒過期的指名委託（照加進來的順序），再列每天的三件（index.ts）
 // 同一份存檔同一刻結果一樣：亂數只看種子與 seed 字串（push/<中間人>/<現在的分鐘>/<已經指名的件數>）。
 
 import type { Change, Effect, EffectCtx, EffectStepCtx, GameState, Kernel } from '../../core'
-import { clone, isSafeInt, toMinutes } from '../../core'
+import { clone, isRecord, isSafeInt, toMinutes } from '../../core'
 import { pushedOffer, TYPE_KIND } from './gen'
-import type { FixerEntry, Offer, PushedOffer } from './model'
-import { KIND, OWNER, offerProblems, readFixer } from './model'
+import type { FixerEntry, Offer, OnDone, PushedOffer } from './model'
+import { KIND, OWNER, isOnDone, offerProblems, readFixer } from './model'
 import { EXT } from './model'
 
 export const PUSH_DAYS = 7
 export const PUSH_WHY_MAX = 80
+/** on_done 最多幾筆效果 */
+export const ON_DONE_MAX = 12
 
-interface StartEffect extends Effect { fixer?: string; type?: string; why?: string }
+interface StartEffect extends Effect { fixer?: string; type?: string; why?: string; on_done?: OnDone }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -41,10 +45,23 @@ function entryOf(k: Kernel, state: GameState, fixer: FixerEntry, e: StartEffect)
   const now = toMinutes(state.time)
   const offer = pushedOffer(k, state, fixer, `push/${fixer.id}/${now}/${readFixer(state).pushed?.length ?? 0}`, e.type)
   if (!offer) return null
-  return { fixer: fixer.id, offer, until: now + PUSH_DAYS * 24 * 60, ...(e.why !== undefined ? { why: e.why } : {}) }
+  return { fixer: fixer.id, offer, until: now + PUSH_DAYS * 24 * 60, ...(e.why !== undefined ? { why: e.why } : {}), ...(e.on_done !== undefined ? { on_done: clone(e.on_done) } : {}) }
 }
 
 const nameOf = (f: FixerEntry): string => f.name ?? f.id
+
+/** on_done 的格式：1～ON_DONE_MAX 筆、每一筆是登錄過的效果（照效果自己的驗證；chain、fight 這類指示不是效果，不能寫）。 */
+function onDoneProblems(k: Kernel, raw: unknown, ctx: EffectCtx): string[] {
+  if (!Array.isArray(raw) || raw.length === 0) return ['on_done 要是效果的陣列（至少一筆）']
+  if (raw.length > ON_DONE_MAX) return [`on_done 最多 ${ON_DONE_MAX} 筆`]
+  const p: string[] = []
+  raw.forEach((e, i) => {
+    if (!isRecord(e) || !isText(e.kind)) p.push(`on_done[${i}] 要是帶 kind 的效果`)
+    else if (!k.effects.has(e.kind)) p.push(`on_done[${i}]：${e.kind} 不是效果（chain、fight、start 這類指示不能寫在 on_done）`)
+  })
+  if (p.length > 0) return p
+  return k.effects.validate(raw, ctx, 'on_done')
+}
 
 export function installPush(k: Kernel): void {
   k.changes.register<Change & { entry: PushedOffer }>({
@@ -59,6 +76,7 @@ export function installPush(k: Kernel): void {
       if (bad.length > 0) p.push(...bad.map((m) => `entry.offer：${m}`))
       if (!isSafeInt(r.until)) p.push('entry.until 要是整數')
       if (r.why !== undefined && typeof r.why !== 'string') p.push('entry.why 要是文字')
+      if (r.on_done !== undefined && !isOnDone(r.on_done)) p.push('entry.on_done 要是效果的陣列（每一筆帶 kind）')
       return p
     },
     apply(state, c) {
@@ -73,7 +91,8 @@ export function installPush(k: Kernel): void {
   k.effects.register<StartEffect>({
     kind: 'start_commission', owner: OWNER, ai: false,
     validate(raw, ctx: EffectCtx) {
-      const p = Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !['fixer', 'type', 'why'].includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：fixer、type、why）`)
+      const p = Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !['fixer', 'type', 'why', 'on_done'].includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：fixer、type、why、on_done）`)
+      if (raw.on_done !== undefined) p.push(...onDoneProblems(k, raw.on_done, ctx))
       if (raw.fixer !== undefined && !isText(raw.fixer)) p.push('fixer 要是中間人的 id')
       else if (isText(raw.fixer) && k.content.hasKind(KIND) && !k.content.has(KIND, raw.fixer)) p.push(`fixer：查不到中間人 ${raw.fixer}`)
       if (raw.why !== undefined) {

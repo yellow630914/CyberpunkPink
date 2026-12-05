@@ -255,10 +255,30 @@ function releaseChanges(state: GameState, entries: readonly AuxEntry[]): Change[
   return out
 }
 
-/** 等著結算的事帶的評價明細與雇主不滿，原樣寫進結算記錄（M7-tuning-engine Q2；做完與失敗都寫，沒有的不寫）。 */
-const ratingNotes = (pend: PendingEnd): Pick<PayoutRecord, 'rating_parts' | 'client_upset'> => ({
-  ...(pend.rating_parts ? { rating_parts: { ...pend.rating_parts } } : {}), ...(pend.client_upset ? { client_upset: true as const } : {}),
-})
+/** 雇主不滿時評價明細的 client 項（M7-small-5；dev/work/UI-TUNING-1.md Q2）。 */
+export const CLIENT_UPSET_PART = -1
+
+/**
+ * 等著結算的事帶的評價明細與雇主不滿，寫進結算記錄（M7-tuning-engine Q2；做完與失敗都寫，沒有的不寫）。
+ * 雇主不滿（client_upset）時保證明細有 client 項：副本交回的明細沒有這一項（或根本沒有明細）就補 CLIENT_UPSET_PART（M7-small-5；UI-TUNING-1 Q2）。
+ */
+const ratingNotes = (pend: PendingEnd): Pick<PayoutRecord, 'rating_parts' | 'client_upset'> => {
+  const parts = pend.rating_parts || pend.client_upset ? { ...(pend.rating_parts ?? {}) } : undefined
+  if (parts && pend.client_upset && parts.client === undefined) parts.client = CLIENT_UPSET_PART
+  return { ...(parts ? { rating_parts: parts } : {}), ...(pend.client_upset ? { client_upset: true as const } : {}) }
+}
+
+/**
+ * 做完的委託帶的 on_done（事件開出的指名委託：start_commission 的 on_done；M7-small-5，dev/adr/0060 第五節）：內建的來源、主角是行動者，照寫的跑。
+ * 驗不過或有錯就整批不給，多一句「委託說好的後續這一次沒有接上。」（不讓它擋住整份入帳）。
+ */
+function onDoneOutcome(k: Kernel, state: GameState, job: Job): { changes: Change[]; lines: string[] } {
+  if (!job.on_done || job.on_done.length === 0) return { changes: [], lines: [] }
+  const ctx = effectCtx(k, state, { source: 'builtin', ...(state.pc ? { actor: state.pc } : {}) })
+  const res = k.effects.resolve(clone(job.on_done), ctx, 'on_done')
+  if (res.errors.length > 0) return { changes: [], lines: ['委託說好的後續這一次沒有接上。'] }
+  return { changes: res.changes, lines: res.lines }
+}
 
 /**
  * 副本交回來（activity.end 記下了 pending）之後的入帳（報告 fixer.payout）。
@@ -303,6 +323,10 @@ export function payoutDraft(k: Kernel, state: GameState, pend: PendingEnd): Repo
   const extra = extraOutcome(k, state, job, s.rating)
   changes.push(...extra.changes)
   lines.push(...extra.lines)
+  // 事件開出的委託說好的後續（on_done）：只在成功了結時跑
+  const done = onDoneOutcome(k, state, job)
+  changes.push(...done.changes)
+  lines.push(...done.lines)
   for (const f of s.segments.filter((x) => x.kind === 'fee' && (x.debt ?? 0) > 0)) lines.push(`${f.name}的出場費還欠 ${formatAmount(f.debt!)}（報酬不夠，你身上也補不出來），這一筆記成欠；忠誠照沒付算。`)
   // 街頭信譽：看委託的級和主角現在的級（rep.ts）；比主角低級的不變
   const rep = repChanges(k, state, repGainOf(k, state, job, s.rating).amount)

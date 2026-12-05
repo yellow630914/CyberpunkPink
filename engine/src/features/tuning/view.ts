@@ -4,7 +4,7 @@
 import type { ActorId, GameState, Kernel } from '../../core'
 import type { BridgeParam, TargetKind, TuningFlag, TuningLock } from './model'
 import { BRIDGE_PARAMS, FLAG_NAME, NEGATIVE_FLAGS, PARAM_NAME, SWAP_DC, entryOf, hasBridge, nameOfActor, paramStatId, readExt, requiresText, stableOf, tuningRules } from './model'
-import { filteredOut, fuseText, keyText } from './install'
+import { filteredOut, fuseText, installBlockAnyTarget, keyText, targetChoices } from './install'
 
 export interface ParamSource {
   /** 被動效果的來源（cyber、drug、tuning……）或衍生數值 provider 給的 source */
@@ -99,8 +99,28 @@ export function bridgeView(k: Kernel, state: GameState, actor: ActorId): BridgeV
   return { actor, has_bridge: bridge, params, slots, locked: ext.locked }
 }
 
+/** tuningList 的一列。 */
+export interface TuningRow {
+  id: string
+  name: string
+  desc: string
+  price: number
+  installed: boolean
+  stable: boolean
+  why: string
+  /** 裝的時候要指定一個人（畫面跳出選人；M7-tuning-engine E5） */
+  target?: TargetKind
+  /**
+   * 現在裝不裝得了（不看指定的是誰；M7-small-5，dev/work/UI-TUNING-1.md Q1）：裝不了的原因（一句），裝得了是 null。
+   * 要指定人的調校、可以指定的人一個都沒有時是「沒有可以指定的人。」。選了人之後那個人合不合格，照舊問 installBlock 帶 target。
+   */
+  block: string | null
+  /** 可以指定的人有幾個（targetChoices 的數量；只有寫了 target 的調校有這個欄位） */
+  targets?: number
+}
+
 /** 這個人現在能看到、能裝的調校（內容篩選關掉的不列）。畫面的清單用。 */
-export function tuningList(k: Kernel, state: GameState, actor: ActorId): Array<{ id: string; name: string; desc: string; price: number; installed: boolean; stable: boolean; why: string; target?: TargetKind }> {
+export function tuningList(k: Kernel, state: GameState, actor: ActorId): TuningRow[] {
   if (!k.content.hasKind('tuning')) return []
   const rules = tuningRules(k)
   const have = readExt(state, actor, rules.slots).slots
@@ -109,6 +129,10 @@ export function tuningList(k: Kernel, state: GameState, actor: ActorId): Array<{
     .map((e) => {
       const stable = stableOf(k, state, actor, e)
       // target：裝的時候要指定一個人（畫面跳出選人；M7-tuning-engine E5）
-      return { id: e.id, name: e.name, desc: e.desc, price: e.price ?? rules.install.price, installed: have.includes(e.id), stable, why: stable ? '' : requiresText(k, e), ...(e.target ? { target: e.target } : {}) }
+      return {
+        id: e.id, name: e.name, desc: e.desc, price: e.price ?? rules.install.price, installed: have.includes(e.id), stable, why: stable ? '' : requiresText(k, e),
+        ...(e.target ? { target: e.target, targets: targetChoices(k, state, actor, e.target).length } : {}),
+        block: installBlockAnyTarget(k, state, { actor, id: e.id }),
+      }
     })
 }

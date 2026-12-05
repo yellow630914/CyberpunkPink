@@ -4,9 +4,9 @@
 // 每個入口都是純函式：讀狀態、回傳報告草稿或畫面要的資料；不成立丟 ActionBlocked（原因是給玩家看的完整句子，一條一個條件）。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, isRecord, meterOf } from '../../core'
+import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, isRecord, meterOf, toMinutes } from '../../core'
 import type { Degree, FixerEntry, FixerRules, Job, Offer, PayKind, Rating, RewardExtra, TableEntry, UnknownItem } from './model'
-import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, repBlock, rollBest, stageCount, tableOf } from './model'
+import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, readFixer, repBlock, rollBest, stageCount, tableOf } from './model'
 import { repChanges } from './rep'
 
 declare module '../../core' {
@@ -398,11 +398,15 @@ export function accept(k: Kernel, state: GameState, offer: Pick<Offer, 'id' | 'f
   const commission = clone(o.commission)
   if (g) commission.stages.forEach((st, i) => { st.name = g.stages[i]!.name })
   const title = g ? g.title : o.title
+  // 事件開出的指名委託帶的 on_done（M7-small-5；dev/adr/0060 第五節）：跟著抄進手上的委託，做完入帳時跑
+  const now = toMinutes(state.time)
+  const pushed = (readFixer(state).pushed ?? []).find((p) => p.fixer === row.fixer && p.offer.id === o.id && p.until > now)
   const job: Omit<Job, 'seq'> = {
     id: o.id, fixer: fixer.id, npc: fixer.npc, title, brief: g ? g.brief : o.brief, commission, unknowns: clone(o.unknowns),
     ...(g ? { stage_lines: g.stages.map((s) => s.line) } : {}),
     terms: { reward: o.reward, pay: option.id, cut: fixer.cut, ...(o.extra ? { extra: clone(o.extra) } : {}) }, haggled: row.haggled, status: 'active', day: state.time.day,
     revealed: [], scouts: 0, alert_start: 0, trace_start: 0, log: [], aux: {}, bond_failed: [], borrow_n: 0, payout: null,
+    ...(pushed?.on_done ? { on_done: clone(pushed.on_done) } : {}),
   }
   const lines = [`接了「${title}」：報酬 ${formatAmount(o.reward)}，${option.name}，到手 ${formatAmount(option.amount)}${option.favor ? `，另外多一個${SIZE_NAME[option.favor.size]}人情` : ''}${o.extra ? `，另外有${o.extra.label}` : ''}。`, option.cost]
   return draft(state, 'fixer.accept', 'accepted', `接了「${title}」。`, [{ op: 'fixer.take', job }], { narration: { results: lines }, texts: [{ slot: PITCH_SLOT, ref: REPORT_SELF }] })

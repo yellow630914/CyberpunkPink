@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BattleState, BattleUnit, ContentPack, GameState, Kernel } from '../../src'
-import { BattleBlocked, clone, coverAt, createKernel, readyFeatures } from '../../src'
+import { BattleBlocked, clone, coverAt, coverLevel, createKernel, readyFeatures } from '../../src'
 import { abilitiesFeature } from '../../src/features/abilities'
 import { whenBlocks, needsBlocks, rangeBlock } from '../../src/features/abilities/conditions'
 import { endChanges } from '../../src/features/abilities/end'
@@ -49,7 +49,6 @@ function field(allies: unknown[] = [shooter(), shooter({}, 2)], foes: unknown[] 
 }
 const attacksBy = (_a: Arena, run: ReturnType<Arena['run']>, id: string): number => run.beats.filter((b) => ['hit', 'miss', 'crit'].includes(b.tag ?? '') && (b.data as Rec | undefined)?.attacker === id).length
 const wards = (u: BattleUnit): Array<Rec> => (((u.ext.abilities as Rec | undefined)?.wards ?? []) as Rec[])
-const temps = (u: BattleUnit): Array<Rec> => (((u.ext.abilities as Rec | undefined)?.coverTemps ?? []) as Rec[])
 const buffs = (u: BattleUnit): Array<Rec> => (((u.ext.abilities as Rec | undefined)?.buffs ?? []) as Rec[])
 /** 讓 u 進入他自己的回合（核心 beginTurn 之後的樣子：輪到他、acting 是他）。 */
 const inTurn = (a: Arena, u: BattleUnit): void => {
@@ -173,76 +172,80 @@ describe('白箱 守著一格（SKILL_TREES 不准動；dev/adr/0015 補記 M1b-
 })
 
 // =====================================================================================================================
-// 臨時遮蔽（cover_temp）與 branch
+// 臨時遮蔽（原本的 cover_temp；M7-tuning-core MA17 起是核心的 cover 的 until，run.shiftCover）與 branch
 // =====================================================================================================================
 
-describe('白箱 臨時遮蔽（SKILL_TREES 跑位射擊「到你的下一回合開始前遮蔽高一級，最高到掩體」；features/abilities/ops.ts）', () => {
+describe('白箱 臨時遮蔽（SKILL_TREES 跑位射擊「到你的下一回合開始前遮蔽高一級，最高到掩體」；core run.shiftCover 照做的人的回合）', () => {
   const raise = (a: Arena, run: ReturnType<Arena['run']>, e: Rec = {}, target: unknown = { unit: 'a1' }) =>
-    run.effects([{ op: 'cover_temp', ...e }], { user: a.ally(1), target: target as never, source: SRC })
+    run.effects([{ op: 'cover', levels: 1, until: 'own_turn_start', ...e }], { user: a.ally(1), target: target as never, source: SRC })
+  const eff = (a: Arena, slot = 1): number => coverLevel(coverAt(a.battle, 'ally', slot))
 
-  it('跑位射擊「最高到掩體」：已經是掩體的格升不上去，不記帳；到期時也不會把那一格本來的掩體拿掉', () => {
+  it('跑位射擊「最高到掩體」：已經是掩體的格算起來還是掩體；那一格本身不動，到期時也不會把本來的掩體拿掉', () => {
     const a = field(undefined, undefined, { ally: [2, 0, 0, 0], foe: [0, 0, 0, 0] })
     const run = a.run(dice())
     raise(a, run)
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(2)
-    expect(temps(a.ally(1))).toEqual([])
-    a.k.battle.emit('turn.start', { run, unit: a.ally(1) })
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(2)
+    expect(eff(a)).toBe(2)
+    run.expireShifts('a1', 'turn_start')
+    expect(eff(a)).toBe(2)
+    expect(coverAt(a.battle, 'ally', 1).shift).toBeUndefined()
   })
 
-  it('跑位射擊：半掩體升一級到掩體、只記實際升的 1 級；levels 沒寫是 1；到自己的回合開始拿回來', () => {
+  it('跑位射擊：半掩體升兩級夾在掩體；那一格本身還是半掩體；別人的回合開始不算，到自己的回合開始拿掉', () => {
     const a = field(undefined, undefined, { ally: [1, 0, 0, 0], foe: [0, 0, 0, 0] })
     const run = a.run(dice())
     raise(a, run, { levels: 2 })
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(2)
-    expect(temps(a.ally(1)).map((t) => t.levels)).toEqual([1])
-    // 別人的回合開始不算
-    a.k.battle.emit('turn.start', { run, unit: a.ally(2) })
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(2)
-    a.k.battle.emit('turn.start', { run, unit: a.ally(1) })
+    expect(eff(a)).toBe(2)
     expect(coverAt(a.battle, 'ally', 1).level).toBe(1)
-    expect(temps(a.ally(1))).toEqual([])
+    expect(coverAt(a.battle, 'ally', 1).shift).toEqual({ levels: 2, turn: { of: 'a1', at: 'turn_start' } })
+    run.expireShifts('a2', 'turn_start')
+    expect(eff(a)).toBe(2)
+    run.expireShifts('a1', 'turn_end')
+    expect(eff(a)).toBe(2)
+    run.expireShifts('a1', 'turn_start')
+    expect(eff(a)).toBe(1)
   })
 
-  it('跑位射擊：升上去的那一級在到期前被打穿了，到期時不會再往下扣（那一格現在的遮蔽不夠就拿到沒有為止）', () => {
+  it('和原本的 cover_temp 不同：暫時升的那一級打不破（lowerCover 只動那一格本身），到期才拿掉', () => {
     const a = field()
     const run = a.run(dice())
     raise(a, run)
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(1)
+    expect(eff(a)).toBe(1)
     run.lowerCover('ally', 1, 1)
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(0)
-    a.k.battle.emit('turn.start', { run, unit: a.ally(1) })
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(0)
+    expect(eff(a)).toBe(1)
+    run.expireShifts('a1', 'turn_start')
+    expect(eff(a)).toBe(0)
   })
 
-  it('cover_temp：沒有落在人身上（目標是一格、或沒有目標）什麼都不做', () => {
+  it('落在哪一格照 cover 的規則（目標那一格；who: self 是做的人那一格）；沒有目標什麼都不做', () => {
     const a = field()
     const run = a.run(dice())
     raise(a, run, {}, { side: 'ally', slot: 2 })
+    expect([1, 2, 3, 4].map((i) => eff(a, i))).toEqual([0, 1, 0, 0])
     raise(a, run, {}, null)
-    expect(a.battle.cover.ally.map((c) => c.level)).toEqual([0, 0, 0, 0])
-    expect(temps(a.ally(1))).toEqual([])
+    expect([1, 2, 3, 4].map((i) => eff(a, i))).toEqual([0, 1, 0, 0])
+    raise(a, run, { who: 'self' }, { side: 'foe', slot: 1 })
+    expect([1, 2, 3, 4].map((i) => eff(a, i))).toEqual([1, 1, 0, 0])
   })
 
-  it('dev/adr/0015 補記 fix3 第二節（cover_temp 套用 skip）：在自己的回合裡升、until 是 own_turn_end：這個回合的結束不算', () => {
+  it('dev/adr/0015 補記 fix3 第二節（套用 skip）：在自己的回合裡升、until 是 own_turn_end：這個回合的結束不算', () => {
     const a = field()
     const run = a.run(dice())
     inTurn(a, a.ally(1))
     raise(a, run, { until: 'own_turn_end' })
-    expect(temps(a.ally(1))[0]!.skip).toBe(true)
-    a.k.battle.emit('turn.end', { run, unit: a.ally(1) })
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(1)
-    a.k.battle.emit('turn.end', { run, unit: a.ally(1) })
-    expect(coverAt(a.battle, 'ally', 1).level).toBe(0)
+    expect(coverAt(a.battle, 'ally', 1).shift?.turn?.skip).toBe(true)
+    run.expireShifts('a1', 'turn_end')
+    expect(eff(a)).toBe(1)
+    run.expireShifts('a1', 'turn_end')
+    expect(eff(a)).toBe(0)
   })
 
-  it('cover_temp 的格式：until 只能是 own_turn_start、own_turn_end；levels 要是 1 以上的整數', () => {
+  it('cover 的 until 的格式：只能是 own_turn_start、own_turn_end；和 rounds 只能寫一個', () => {
     const k = createKernel(FEATURES)
-    const p = (e: Rec) => k.battle.effectProblems([{ op: 'cover_temp', ...e }]).join('\n')
+    const p = (e: Rec) => k.battle.effectProblems([{ op: 'cover', levels: 1, ...e }]).join('\n')
     expect(p({ until: 'own_turn_end', levels: 2 })).toBe('')
-    expect(p({ until: 'battle_end' })).toMatch(/until：「battle_end」不在清單裡/)
-    expect(p({ levels: 1.5 })).toMatch(/levels：要是 1 以上的整數/)
-    expect(p({ soft: true })).toMatch(/soft：不認得的欄位/)
+    expect(p({ until: 'battle_end' })).toMatch(/until/)
+    expect(p({ until: 'own_turn_start', rounds: 2 })).toMatch(/rounds、until 只能寫一個/)
+    expect(k.battle.effectProblems([{ op: 'cover_temp', levels: 1 }]).join('\n')).toMatch(/cover_temp/)
   })
 })
 

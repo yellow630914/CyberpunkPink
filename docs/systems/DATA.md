@@ -856,6 +856,8 @@
 | `circles` | 分圈：每一圈列出參與的人（`$pc` 是主角，`$a`～`$d` 是事件的登場角色；不限人數） |
 | `start_position` | 起始的體位；不寫就由程式照人數與性質挑一個基本的 |
 
+**`adult_scene` 與 `chain` 同一個選項**（M7-small-5；[dev/adr/0060](../../dev/adr/0060-場景做完再接續-origin-then-chain到戰敗事件-沉溺下限與每週上升-委託的on_done.md) 第二節）：同一個選項可以同時寫 `adult_scene` 與指示 `chain`，意思是**先演場景，場景結束才開下一件**。場景沒開（`when` 對不上、AI 判斷不進）時 `chain` 照常馬上開。下一件的 `requires` 與內容篩選在**場景結束的那一刻**驗（EVENTS 第 5 節 BP13）：不成立就不開，留一份報告 `event.chain_skip`（`data` 是 `{ event: 前一件, chain: 下一件, reason }`），場景照常結束。場景進行中存檔、讀檔，接續照樣在（記在場景的 `origin.then`）。其他指示（`fight`、`start`、`move` 到要地等）仍然不能和 `adult_scene` 寫在同一個選項（同一時間只開一段活動）。戰敗事件的選項同樣適用。
+
 `feed`（陣列，選填）：玩家經歷這件事之後，要在動態牆（[MEDIA](MEDIA.md) 13.2 節）出現的貼文。每一則：
 
 | 鍵 | 內容 |
@@ -1042,6 +1044,7 @@
 }
 ```
 
+- **戰敗事件的 `chain`**（M7-small-5；dev/adr/0060 第三節）：可以指到一般事件（`event`），也可以指到**另一件戰敗事件**（`defeat_event`）：同一次戰敗裡接著演那一件（照目前的版本與內容篩選組成內嵌的事件，金額上限照開的那一刻算），演完照常回到接受或重來。被指到的戰敗事件自己不能再寫 `chain`（只能連一層）；指到查不到的 id 載入就擋下。一般事件不能 `chain` 到戰敗事件（沒有等待中的戰敗）。和 `adult_scene` 同寫的規則見第 4 節。
 - `inherit` 表示這一段的選項和另一個版本相同，只換掉寫出來的欄位。上例的 `masc` 只換登場的人；`nature`、`role`、`start_position` 與選項照 `default` 的，主被動不寫在版本裡。
 - **`swap`**（M7-engine-G，和 `inherit` 一起寫；事件的多段也收）：`{ "a": "b" }` 是把繼承來的正文與選項裡的 `$a` 換成 `$b`（整個字串、結尾的 `_$a`、句子裡夾著的、物件的鍵都換；選項的 `id` 不換）；`{ "a": "b", "b": "a" }` 是對調，一次換完。只換繼承來的：這一段自己寫的 `text`、`options` 不換；這一段的 `adult_scene` 在換過之後才蓋上去，所以 `circles` 本來就會跟著換，不必再寫一次。鍵與值都要是 `cast` 的 `role` 或 `pc`，不能換成自己。設計書的「`$a` 換成 `$b`」就寫這個；另外改了文字的（「開場改成…」「某人換成女性的…」）是這一段自己寫 `text` 或 `options`。
 - **版本物件怎麼繼承 default、怎麼覆寫**（M7-engine-I IM5；[dev/adr/0056](../../dev/adr/0056-版本物件繼承default-cast照role蓋-pick挑人同分照種子-chain沿用同名的人並先驗條件-角色屬性代號-commission_mod-逾期的指令拉得回來.md) 第一節；事件視窗與戰敗事件都已實作，戰敗事件的做法見 [dev/work/M7-defeat-versions.md](../../dev/work/M7-defeat-versions.md)）：
@@ -2641,7 +2644,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `hostility_floor` | `key`、`amount`、`days` |
 | `rep`、`insight`、`neighborhood`、`credibility`、`satisfaction`、`heat`、`highlight` | `amount` |
 | `item` | `id`、`qty`（少寫為 1）。`id` 可以是任何背包種類（物品、零件、構裝、SKIN、快駭；1.2 節）：獨特零件也寫 `item`，**沒有 `part` 這個效果**（M7-engine-D） |
-| `flag` | `key`、`value`（少寫為 true） |
+| `flag` | `key`、`value`（少寫為 true；`false` 是存一個 false、`null` 是清掉，見 14.7 節） |
 | `bridge` | `param`、`amount` |
 | `tendency` | `tag`、`to` |
 | `perk` | `id`、`remove` |
@@ -2669,6 +2672,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 ### 14.7 旗標的命名與存放
 
 - 旗標存在 `state.flags`，鍵是 `story:<名稱>`（布林）；資料裡不寫 `story:`，引擎加。名稱用小寫英文、數字、底線。
+- **寫成 `false` 與清掉不一樣**（M7-small-5，DOC-EV8 Q18；dev/adr/0060 第六節）：效果 `flag { key, value: false }` 是在 `state.flags` **存一個 `false`**（鍵還在）；要清掉寫 `value: null`（鍵拿掉）。條件這邊：`flag`（沒寫 `eq`）把 `false` 當成沒有，所以 `flag` 不成立、`not flag` 成立，寫 `false` 和清掉看起來一樣；**只有 `flag { eq: false }` 分得出來**：存了 `false` 才成立，從沒設過或清掉了都不成立。要表達「不是那樣」用 `not flag`；要表達「明確說過不」才用 `eq: false`。
 - **每個人一份的旗標**（M7-engine-A；AUDIT-quests Q5／AJ3）：名稱的結尾寫代號 `_$a`（事件的登場角色、`$pc`、觸發點帶的代號）或 `_$self`（NPC 的日子的列），結算時結尾換成那個人的 id（`ntr_kuga_accept_$a` → `ntr_kuga_accept_npc_mugi`）。效果、選項的 `need`、`later` 的 `flags` 的鍵、日子的列的 `requires` 與 `result.flag` 都換；事件與任務點的表頭 `requires` 不換（挑候選時還沒有登場角色）。
 - **前綴**：線的旗標用線的前綴（`story_rule.prefixes`；內建的 16 個加上資料裡的，**同一個前綴以資料為準**，所以世界包可以改名或加新前綴；暫定，M6-quest）。內建的前綴（16 個）：`org_`、`pth_`、`fx_`、`fd_`（中間人的日常，好感度門檻的任務，QUESTS「中間人的日常」；暫定）、`cp_`、`rg_`、`fc_`、`oth_`、`ntr_`、`bq_`、`nb_`、`os_`、`ex_`、`vl_`、`lg_`（傳奇人物的伏筆，只記玩家見過什麼，只當旗標用、**沒有任務線**：`flags_only`，拿來當線的 id 前綴是錯誤）、`end_`（傳奇與終章）。**任務線的旗標寫全名**（`org_hive_lian`），**不套系列的 `s:<系列 id>:` 命名空間**（[SERIES](SERIES.md) 4.1 節那一套留給委託系列、生活系列這類沒有前綴慣例的）。
 - **世界旗標**：跨線共用或引擎讀的旗標（`org_done`、`org_rules_done`、`wall_crossed`、`end_<線>_<版>`）也存 `story:`。傳奇終幕的世界旗標命名 `end_<計數器>_<版本 id>`（例：`end_wall_open`）。

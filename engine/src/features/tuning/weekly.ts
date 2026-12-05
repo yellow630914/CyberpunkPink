@@ -1,10 +1,11 @@
 // L6 功能 tuning 的每週與換橋（dev/work/M4-tuning.md 第 3、7 點）。
-//   sink_weekly  裝著的調校帶這個開關（反面，裝不穩也算）：每跨過一個週一 06:00，主角沉溺 +1（走 sink 效果；沒有人註冊就略過；一次最多補最近三次）。報告 tuning.week。
+//   sink_weekly  每跨過一個週一 06:00，主角沉溺加衍生數值 sink_weekly_gain 的量（調校的開關 sink_weekly 給 +1、原型的 cons 可以再加；M7-small-5，dev/adr/0060 第四節）；
+//                沒有人定義這個衍生數值時照舊：帶開關就 +1。走 sink 效果（沒有人註冊就略過；一次最多補最近三次）。報告 tuning.week。
 //   換橋         聽 report.after：看到 action 是 cyber.bridge 的報告，被換橋的那個人沒上鎖的槽清空（上鎖的、焊死的留著），接一份 tuning.remove 說明。
 // 句子不帶機制數字（M4-plan 規定 8）。
 
 import type { ActorId, Change, GameState, GameTime, Kernel, Report, ReportDraft } from '../../core'
-import { effectCtx, weeklyCrossings } from '../../core'
+import { SINK_WEEKLY_STAT, effectCtx, weeklyCrossings } from '../../core'
 import { extChange, tuningReport } from './install'
 import { activeFlags } from './passive'
 import { MAX_CATCH_UP, REMOVE_ACTION, SINK_EFFECT, WEEK_ACTION, installedIds, looseSlot, nameOfActor, readExt, tuningRules } from './model'
@@ -16,12 +17,13 @@ export const CYBER_BRIDGE_ACTION = 'cyber.bridge'
 export function weeklyDrafts(k: Kernel, state: GameState, from: GameTime, to: GameTime): ReportDraft[] {
   const pc = state.pc
   if (!pc || !state.actors[pc] || !k.effects.has(SINK_EFFECT)) return []
-  if (!activeFlags(k, state, pc).has('sink_weekly')) return []
+  const amount = weeklyGain(k, state, pc)
+  if (amount <= 0) return []
   const crossed = weeklyCrossings(from, to, k.timeRules).slice(-MAX_CATCH_UP)
   const out: ReportDraft[] = []
   for (let i = 0; i < crossed.length; i++) {
     const ctx = effectCtx(k, state, { source: 'builtin', actor: pc })
-    const fx = [{ kind: SINK_EFFECT, amount: 1 }]
+    const fx = [{ kind: SINK_EFFECT, amount }]
     if (k.effects.validate(fx, ctx).length > 0) continue
     const res = k.effects.resolve(fx, ctx)
     if (res.errors.length > 0 || res.changes.length === 0) continue
@@ -29,6 +31,12 @@ export function weeklyDrafts(k: Kernel, state: GameState, from: GameTime, to: Ga
     out.push(tuningReport(state, WEEK_ACTION, pc, res.changes, [text], 'week', {}))
   }
   return out
+}
+
+/** 每週一沉溺往上加幾點：衍生數值 sink_weekly_gain（有人定義時）；沒有定義時帶 sink_weekly 開關就是 1。 */
+export function weeklyGain(k: Kernel, state: GameState, actor: ActorId): number {
+  if (k.stats.hasStat(SINK_WEEKLY_STAT)) return Math.max(0, Math.floor(k.stats.stat(state, actor, SINK_WEEKLY_STAT)))
+  return activeFlags(k, state, actor).has('sink_weekly') ? 1 : 0
 }
 
 /** report.after：換橋之後沒上鎖的調校清掉。 */

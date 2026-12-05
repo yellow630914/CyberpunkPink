@@ -63,6 +63,8 @@ export const AXIS_NAME: Record<Axis, string> = { relation: '關係', sense: '感
  *   no_intimacy_anchor 成人場景結算的沉溺變化是負的就改成 0（單位標籤，features/scene 讀）
  *   afterglow_none     餘韻的正面效果一律不算（單位標籤；戰鬥修正抵掉，優先於 afterglow_double）
  *   partner_overload   搭檔過載時，自己的感載加上自己感載上限的一半（無條件捨去），不連鎖（戰鬥掛點 overload；要寫 target）
+ * M7-small-5（dev/adr/0060 第四節）：sink_weekly 改成一筆 { stat: 'sink_weekly_gain', amount: 1 }（每週一沉溺加這個衍生數值的量）；
+ *   「沉溺每週 +2」寫 cons { stat: 'sink_weekly_gain', amount: 2 }，「裝著時沉溺的下限 +2」寫 cons { stat: 'sink_floor', amount: 2 }（裝上去時沉溺抬到新的下限）。
  */
 export const FLAGS = ['no_load_decay', 'sink_weekly', 'sink_resist', 'no_full_sync', 'afterglow_double', 'hp_to_load', 'fame_double', 'guard_target', 'no_intimacy_anchor', 'afterglow_none', 'partner_overload'] as const
 export type TuningFlag = (typeof FLAGS)[number]

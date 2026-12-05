@@ -9,11 +9,10 @@
 //                     到自己第二次回合開始，下一輪開始時重掛，所以整輪都有、每輪兩次）。指定的人身上已經有別人給的護衛不蓋。資料沒有 bodyguard 這個狀態就不做。
 //   partner_overload  掛點 overload：指定的人過載的那一刻，帶著它的人（在場上、有感載）感載加上自己感載上限的一半（無條件捨去；照實數加，不再乘敏感度）。
 //                     這一下讓他過載就照常過載，但不回傳給搭檔（不連鎖：處理這一下的時候發的 overload 不理）。
-//   afterglow_none    戰鬥修正：抵掉餘韻的正面效果——內海的檢定（hit、evade、save）每層 +1、兩個戰場的「造成的感載 +10%」（load_dealt_pct），
-//                     加倍的（afterglow_double）也一起抵掉；現實的檢定 −1 是負面的，照算。之後核心的 afterglowPer 認得它時拿掉這一段（mech-a 做完再接）。
+//   afterglow_none    單位標籤（開打時由被動效果加上）；餘韻的正面效果由核心的 run.afterglowPer 認得它、一律算 0（M7-tuning-core 搬回核心，這裡不另抵）。
 
 import type { BattleUnit, Kernel } from '../../core'
-import { AFTERGLOW_DOUBLE, AFTERGLOW_NONE, attrMod, onField, statusRuleOf } from '../../core'
+import { attrMod, onField, statusRuleOf } from '../../core'
 import { OWNER, FLAG_NAME, tuningRules } from './model'
 import { activeFlags, flagTargets } from './passive'
 
@@ -21,9 +20,6 @@ import { activeFlags, flagTargets } from './passive'
 export const BODYGUARD = 'bodyguard'
 /** 掛一次護衛的回合數（到給的人第二次回合開始；下一輪開頭重掛）。 */
 export const GUARD_TURNS = 2
-
-/** 一層餘韻的正面效果（核心 afterglowPer 的同一條：帶 afterglow_double 的正數加倍）。 */
-const perLayer = (u: BattleUnit, n: number): number => (n > 0 && u.tags.includes(AFTERGLOW_DOUBLE) ? n * 2 : n)
 
 /** 正在替搭檔加感載（partner_overload）：這段時間發的 overload 不理，不連鎖。 */
 let echoing = false
@@ -39,16 +35,6 @@ export function installBattle(k: Kernel): void {
     if (!state.actors[q.unit.actor] || !activeFlags(k, state, q.unit.actor).has('no_load_decay')) return []
     const natural = q.view.n.decayBase + attrMod(q.unit.attrs.resolve ?? 10)
     return natural > 0 ? [{ label: FLAG_NAME.no_load_decay, value: -natural, source: 'tuning' }] : []
-  })
-
-  // afterglow_none：抵掉餘韻的正面效果（單位標籤，開打時由被動效果加上）
-  k.battle.modifier(OWNER, (q) => {
-    const u = q.unit
-    if (!u.tags.includes(AFTERGLOW_NONE) || u.layers <= 0 || !q.view.mode?.afterglow) return []
-    const ag = q.view.mode.afterglow
-    const n = q.kind === 'hit' || q.kind === 'evade' || q.kind === 'save' ? ag.roll : q.kind === 'load_dealt_pct' ? ag.loadDealtPct : 0
-    if (!(n > 0)) return []
-    return [{ label: FLAG_NAME.afterglow_none, value: -u.layers * perLayer(u, n), source: 'tuning' }]
   })
 
   // guard_target：每一輪開始時替指定的人掛一層護衛

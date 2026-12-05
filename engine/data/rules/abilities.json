@@ -608,9 +608,10 @@
           "to": "adjacent"
         },
         {
-          "op": "cover_temp",
+          "op": "cover",
           "who": "self",
-          "levels": 1
+          "levels": 1,
+          "until": "own_turn_start"
         },
         {
           "op": "attack"

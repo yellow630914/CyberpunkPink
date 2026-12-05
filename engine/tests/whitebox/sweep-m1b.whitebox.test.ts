@@ -40,7 +40,7 @@ const ABILITIES: Rec[] = [
   ab('sk_buff', 'active', { use: { ap: 1, per_turn: 1 }, meat: { target: 'self', do: [{ op: 'buff', id: 'cheer', turns: 2, mods: [{ kind: 'hit', value: 1 }] }] } }),
   ab('sk_stance', 'stance', { use: { ap: 1 }, meat: { mods: [{ kind: 'evade', value: 2 }] } }),
   ab('sk_ward', 'active', { use: { ap: 1 }, meat: { target: 'foe_slot', do: [{ op: 'ward', slot: 'target', until: 'own_turn_start', on: ['move', 'compact', 'attack'], do: [{ op: 'attack' }] }] } }),
-  ab('sk_cover_temp', 'active', { use: { ap: 1 }, meat: { target: 'self', do: [{ op: 'cover_temp', levels: 1 }, { op: 'ap', amount: 1, who: 'self' }] } }),
+  ab('sk_cover_temp', 'active', { use: { ap: 1 }, meat: { target: 'self', do: [{ op: 'cover', who: 'self', levels: 1, until: 'own_turn_start' }, { op: 'ap', amount: 1, who: 'self' }] } }),
   ab('sk_counter', 'reaction', { use: { ap: 1, per_turn: 1 }, meat: { trigger: { on: 'attacked', who: 'self' }, react: { hit: -1 } } }),
   ab('sk_deploy', 'active', { use: { ap: 1 }, meat: { target: 'ally_slot', picks: [AT, DRONE_PICK], do: [{ op: 'drone.deploy', drone: 'drone' }, { op: 'drone.act', which: 'target', at: 'pick:at', hit: 1 }] } }),
   ab('sk_swarm', 'active', { use: { ap: 2 }, meat: { target: 'enemy', do: [{ op: 'drone.act', which: 'all', max: 3, at: 'target' }] } }),

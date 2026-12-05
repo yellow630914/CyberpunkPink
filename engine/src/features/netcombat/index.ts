@@ -9,6 +9,7 @@
 //   追蹤度 戰鬥裡的追蹤度、增援、定位、扣線與倒下的後果在 out.ts（只認 battle.field.trace 這個數字；規則表的 trace、burn_minutes）
 //   規則   內容種類 netcombat_rule（id: default；refill、各行動的行動點、干擾對防火牆的倍率、換檔的次數與會換檔的敵人的分界；可以被後載入的包取代）
 //   狀態   jam_weapon、jam_defense、jam_tool（規則表 battle_status 要有，各一回合；正式的由 M3-data-rules 寫）
+// 掛點  audience：群眾（圍觀、召集）在場時，場上的人被看著，級距 0（audience.ts；M7-tuning-core）
 // 讀的：unit.ext.deck.constructs（features/deck 放的）、內容種類 construct 與 item；不 import 別的功能。
 // 報告：戰鬥的每一步照常是 combat 報告；結束時重創的（破損又中一次）寫角色的狀況 net_broken 與 actor.ext.net_broken（記是哪幾件，下一場帶進來、不能用）；修好：睡一覺、付錢修（repair.ts 的 netcombat.repair，kind action）、戰鬥裡的 net.fix。
 // 對外：netBattleView（給畫面）、DEFAULT_NETCOMBAT_RULES、netcombatRules。
@@ -17,6 +18,7 @@ import type { Feature } from '../../core'
 import { statusRuleOf } from '../../core'
 import { installActions } from './actions'
 import { installAdmin } from './admin'
+import { installAudience } from './audience'
 import { BODY_STATUS, installBody } from './body'
 import { installCrowd } from './crowd'
 import { installEffects } from './effects'
@@ -68,6 +70,8 @@ export const netcombatFeature: Feature = {
     installEffects(k)
     installOut(k)
     installCrowd(k)
+    // 群眾讓場上的人被看著：回答核心的掛點 audience（M7-tuning-core；LEWD_SYSTEM 第 4 節第 1 條）
+    installAudience(k)
     installAdmin(k)
     installRepair(k)
     installBody(k)

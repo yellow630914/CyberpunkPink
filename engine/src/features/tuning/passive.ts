@@ -3,7 +3,7 @@
 // flags 各自接到現有的地方：
 //   no_full_sync   一筆 { stat: 'sync_cap_max', amount: -1 }（核心的衍生數值「最高檔」：最高到深檔，不再借 sync_cap_bonus 的 −1；負的，裝不穩也算；M4-core-gaps 第 10 項）
 //   no_load_decay  戰鬥的修正 decay（battle.ts，只在現實的戰場）
-//   sink_weekly    每週一沉溺 +1（weekly.ts）
+//   sink_weekly    一筆 { stat: 'sink_weekly_gain', amount: 1 }（反面，裝不穩也算；每週一沉溺加這個衍生數值的量，weekly.ts；M7-small-5）
 //   sink_resist、afterglow_double   各給一筆 { unit_tag }（核心的標籤 SINK_RESIST、AFTERGLOW_DOUBLE：戰鬥與 sink 效果讀；正的，裝不穩不算；M4-core-gaps 第 8、13 項）
 //   hp_to_load     戰鬥的掛點 damage.hp（battle.ts：兩成生命傷害換成感載；M4-core-gaps 第 11 項）
 // M7-tuning-engine（dev/adr/0059 第二、三節）：
@@ -16,7 +16,7 @@
 // 沒有橋的人什麼都不給（調校槽在橋上）。
 
 import type { ActorId, GameState, Kernel, PassiveEffect } from '../../core'
-import { AFTERGLOW_DOUBLE, AFTERGLOW_NONE, NO_INTIMACY_ANCHOR, SINK_RESIST, SYNC_CAP_MAX_STAT, isRecord } from '../../core'
+import { AFTERGLOW_DOUBLE, AFTERGLOW_NONE, NO_INTIMACY_ANCHOR, SINK_RESIST, SINK_WEEKLY_STAT, SYNC_CAP_MAX_STAT, isRecord } from '../../core'
 import type { TuningEntry, TuningFlag } from './model'
 import { FAME_GAIN_STAT, NEGATIVE_FLAGS, entryOf, hasBridge, installedIds, isPositiveEffect, readExt, stableOf, tuningRules, usesTarget, withTarget } from './model'
 
@@ -84,6 +84,7 @@ export function tuningPassives(k: Kernel, state: GameState, actor: ActorId): Pas
     if (flags.includes('no_full_sync')) out.push({ stat: SYNC_CAP_MAX_STAT, amount: -1, label: entry.name })
     // 反面的開關（裝不穩也算）
     if (flags.includes('fame_double')) out.push({ stat: FAME_GAIN_STAT, amount: 100, label: entry.name })
+    if (flags.includes('sink_weekly')) out.push({ stat: SINK_WEEKLY_STAT, amount: 1, label: entry.name })
     if (flags.includes('no_intimacy_anchor')) out.push({ unit_tag: NO_INTIMACY_ANCHOR, label: entry.name })
     if (flags.includes('afterglow_none')) out.push({ unit_tag: AFTERGLOW_NONE, label: entry.name })
     // 正面的開關：裝得穩才給（和 activeFlags 同一個規矩）
