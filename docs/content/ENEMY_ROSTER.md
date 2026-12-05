@@ -8,6 +8,8 @@
 
 敵人倒下都是被打倒、失去意識，不會死，文字不寫血腥與斷肢（ENEMIES 1.4 節）。「成人場景」那一欄是這個兵種進成人場景時用的標籤：他贏了時的戰敗事件，或者你俘虜了他（ENEMIES 6.1 節）。非人形的機器（無人機、砲塔）與吉祥物不進成人場景；機娘、人偶這類人形的機器有自己的成人場景。
 
+「成人場景」那一欄與網內敵人的戰敗，進資料時寫成 `defeat`（[DATA](../systems/DATA.md) 6.2 節的「戰敗欄」）：寫「斷線」的是 `"disconnect"`（「斷線，扣押金」是 `{ "disconnect": true, "deposit": true }`；「斷線，沉溺暴漲」寫 `sink`）；「照主人」「照雇主」的是 `"inherit"`；不打敗人的（白蕾絲那一類）是 `"none"`；先扣線、再由保全收走的是 `{ "event": "pinned", "then": 種類 id }`；寫種類的（例：`lab`）可以直接寫種類 id。粉、黑兩色下場不同的寫成兩個變體。
+
 招牌行動的份量照 [SKILLS](../systems/SKILLS.md) 1.9 節與 [CORE_RULES](../systems/CORE_RULES.md) 7.4 節的「格」算：雜兵沒有招牌行動或只有一個 1 格的小動作；精英的招牌行動每個 2～3 格（II 級最多一個 2 格的）；首領有兩到三個招牌行動，另有一個份量可到 6 格的低血大招與控制保護。名單用到的幾樣額外效果（餘韻、行動點、推拉、追蹤度）的價錢已經補進 CORE_RULES 7.4 節。
 
 ## 一、主要企業
@@ -3793,7 +3795,7 @@
 
 行動只用 OPINION 5.2 節的那一張表：發稿（1）、否認（1）、降流（1）、反爆料（2）、律師函（2）、下架（2）、追擊（2，強度 2 以上）；收買與找上門每場一次、不花點。「它落後 N 分」指結算分數的差。風向的正負照玩家這一邊（正的偏你）。
 
-每個對手底下多一塊「**欄位**」，是 `pr_opponent` 的資料（[DATA](../systems/DATA.md) 6.3 節，樣本是 `pr_hizakura`）。行動的中文照 `do` 的代碼：發稿 `release`、否認 `deny`、降流 `mute`、反爆料 `counter`、律師函 `lawyer`、下架 `takedown`、追擊 `chase`；收買 `bribe`、找上門 `visit` 寫在 `once`。條件照 `when` 的文法（變數 `round`、`wind`、`voice`、`your_voice`、`score_gap`、`can_capture`、`hand`、`cred`）：「第 N 回合起」是 `round >= N`、「風向偏你」是 `wind > 0`、「你手上有 N 張以上的牌」是 `hand >= N`、「你的聲量 N 以上」是 `your_voice >= N`、「它落後 N 分」是 `score_gap <= -N`、「落後」是 `score_gap < 0`、「其他時候」是 `always`。文法寫不出的條件（強度、佔著哪一格、上一回合發生了什麼）照原文寫「（待補）」。`cell_priority` 照原文的先後給預設權重（列出的格子由大到小遞減，最後一格 1；「其餘」的格子 1），`offer_per_grade` 給預設價（2000，第二次收買 3000），兩者都寫「（預設，待平衡）」；`strength` 每一場指定，不寫。
+每個對手底下多一塊「**欄位**」，是 `pr_opponent` 的資料（[DATA](../systems/DATA.md) 6.3 節，樣本是 `pr_hizakura`）。行動的中文照 `do` 的代碼：發稿 `release`、否認 `deny`、降流 `mute`、反爆料 `counter`、律師函 `lawyer`、下架 `takedown`、追擊 `chase`；收買 `bribe`、找上門 `visit` 寫在 `once`。條件照 `when` 的文法（[DATA](../systems/DATA.md) 6.3 節；變數另有強度、佔著哪一格、你上一回合出了什麼、`or`，M7-engine-followups-5 AC5 (a) 起）：「第 N 回合起」是 `round >= N`、「風向偏你」是 `wind > 0`、「你手上有 N 張以上的牌」是 `hand >= N`、「你的聲量 N 以上」是 `your_voice >= N`、「它落後 N 分」是 `score_gap <= -N`、「落後」是 `score_gap < 0`、「其他時候」是 `always`；「強度 N 以上」是 `strength >= N`、「它佔著地下轉播站」是 `foe_relay == 1`、「你出了說法牌之後的下一回合」是 `you_line >= 1`、「你佔了它的格子之後」是 `you_took >= 1`。下面還寫「（待補）」的條件，新寫法照 dev/work/M7-engine-followups-5.md 9.1 節的對照表改；招牌招式照 9.2 節的近似做法改。`cell_priority` 照原文的先後給預設權重（列出的格子由大到小遞減，最後一格 1；「其餘」的格子 1），`offer_per_grade` 給預設價（2000，第二次收買 3000），兩者都寫「（預設，待平衡）」；`strength` 每一場指定，不寫。
 
 ### 企業
 
