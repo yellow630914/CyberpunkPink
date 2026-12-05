@@ -12,7 +12,7 @@
 - 不可以做的事：改 `ui/`、`tools/import/`；狀態的層數、疊滿、到期效果、免疫（DD1）；狀態掛效果（DD2）；寫舊存檔的遷移；commit、stash、開 PR。
 - 同時進行的工單：M7-perk-stats（也改 `core/battle/{registry,run,rules,step}.ts`）、M7-engine-C、M7-engine-followups-6。同檔只做小塊的編輯、不整檔覆蓋。
 - 驗收測試：`engine/tests/features/M7-DD3.test.ts`（不變式 2394～2404）。
-- 只跑：這個測試檔、`tests/features/M7-engine-D.test.ts`、`tests/features/M7-engine-A.test.ts`、combat 與 abilities 裡和壓制、buff、`next_attack` 有關的測試、defeat 的測試、`tests/core/M4-core-gaps.test.ts`、`tests/core/M4-names.test.ts`、`tests/data/schemas.test.ts`、`tests/core/layers.test.ts`、`npx tsc --noEmit`；`python3 tools/docs/check.py` 0 個問題。
+- 只跑：這個測試檔、`tests/features/M7-engine-D.test.ts`、`tests/features/M7-engine-A.test.ts`、combat 與 abilities 裡和壓制、buff、`next_attack` 有關的測試、defeat 的測試、`tests/features/M4-core-gaps.test.ts`、`tests/core/M4-names.test.ts`、`tests/data/schemas.test.ts`、`tests/core/layers.test.ts`、`npx tsc --noEmit`；`python3 tools/docs/check.py` 0 個問題。
 
 ## 1. 生命傷害的百分比（DD3、AR5）
 
@@ -94,4 +94,49 @@
 
 ## 完成筆記
 
-（做完後填）
+2026-12-05 完成（cpp-architect）。ADR 0043；不變式 2394～2404；驗收 `engine/tests/features/M7-DD3.test.ts` 19 條全過。
+
+**改了什麼**
+- 核心 `battle/rules.ts`：`MOD_KINDS` 加 `hp_dealt_pct`、`hp_taken_pct`；`STATUS_UNTILS` 加 `next_hit_taken`；`BattleNumbers.hpPct`（預設 `{ min: -50, max: 100 }`，`battle_mode` 蓋得掉、載入時查格式）；`BURST_TAG`。`types/battle.ts`：`BattleUntil` 多 `{ at: 'hit_taken' }`。
+- 核心 `battle/run.ts`：`run.damage` 外層記下「這一筆之前就帶著的」`hit_taken` 狀態 → 本體 `damageOn`（生命段：位階倍率之後乘做的人那一邊、機體吃下就停、再乘被打的人那一邊；那一拍帶 `dealt_pct`、`taken_pct`）→ 扣到東西就發 `damage.taken` → `track` 是 `hp`、`load` 才 `endHitStatuses`。新的公開方法 `run.hpPct(unit, kind, other?, extra?, weapon?, tags?)`；`DamageOpts` 型別（多 `hpDealtPct`、`weapon`、`tags`）；`AttackOpts.hpDealtPct`；`run.attack`、`attackOverlay` 在有彈匣、`spend >= 2` 時標 `burst`。
+- 核心 `battle/registry.ts`：掛點 `damage.taken`。`content/fx.ts`：鍵 `suppress_dc`、`hp_dealt_pct`；`weaponFxOf(content, w)`。`rules/versions.ts`：`genderFor`、`allowedGenders`、`castOpen`、`openVersions`、`CastLike`。`rules/names.ts`：兩個修正的名字、成品數值鍵 `suppress_dc`「壓制 DC」；順手補 `trace_hack`「快駭的追蹤度」（M7-skill-keys 加的修正沒有名字，`tests/core/M4-names.test.ts` 原本就紅）。
+- 功能：combat `fx.ts`（`fxOf` 就是 `weaponFxOf`；`applyFx` 加 `hpDealtPct`）、`attack.ts`（`SWEEP_DC = 13` ＋ 武器的 `suppress_dc`）；abilities `mods.ts`（`endUntil`：`next_attack` 在 `attack.after`、`attack.redirected`，`next_hit_taken` 在 `damage.taken`；過載的也改走它）、`suppress.ts`（`suppressAfter` 多收 `weapon`）、`battle.ts`（`free_mag` 照算的格數 2 以上帶 `burst`；壓制傳開火的那一把）；gear `numbers.ts`（`stats.suppress_dc` 合進 `ext.fx`）；defeat `choose.ts`（`pick` 只在 `openVersions` 裡抽，一版都開不了照全部）；director `cast.ts`（四個函式改成引用核心、照舊匯出）。
+- 資料：`engine/data/rules/battle_modes.json` 的 meat 補 `numbers.hpPct`（同預設）；欄位表 `battle_mode.json`（`numbers.hpPct` 與例子）、五張表的 `until` enum、`params/battle/buff.json` 的 `mods[].kind`。
+- 既有測試跟著改：`M7-engine-D.test.ts`（鍵表多兩列）、掃射 DC 14 → 13 三處（`M1-combat.test.ts`、`whitebox/combat.whitebox.test.ts`、`boundary/combat-weapons.boundary.test.ts`）。
+- 文件：COMBAT_SYSTEM 第 4 節（百分比、用一次就掉的兩種時機）、第 5 節（壓制 DC 的讀法、連發與後座力）；CORE_RULES 7.4（±10% 一格、夾值，暫定）；SKILLS 1.8、1.9；DATA 第 2 節（`mods` 的 kind、`until` 全表）、7.2 節（fx 兩鍵、數值鍵、後座力的寫法）；ITEMS 2.13 兩列與「引擎怎麼讀」。
+
+**驗證**：`npx tsc --noEmit` 無錯（`features/scene/index.ts` 的 `watchedNow` 這次沒有報錯）；`python3 tools/docs/check.py` 0 個問題。相關測試（combat、abilities、defeat、director、netcombat、mech、summons、cyber-battle、whitebox、boundary 的戰鬥類、`tests/core`、`tests/data/schemas.test.ts`）：本工單的都過；剩下 3 條紅燈不是這張造成的，見下。
+
+**不是這張的紅燈**（核心的程式在別的工單裡改了，測試沒有跟上）：
+- `tests/core/M4-core-passive.test.ts`「來源是封閉的十二種」：來源清單多一種（M7-perk-stats 的 `perk`）。
+- `tests/core/battle-m1b-effects.test.ts`「掃射的抵抗壓制 resist:suppressed」：壓制檢定多帶 `provoked`（M7-perk-stats）。
+- `tests/whitebox/core-battle-m1b.whitebox.test.ts`「revive……不是有限數當 1」：`revive` 改走 `rejoin`，不是有限數時照退出時的生命（M7-skill-keys K11）。
+
+**和設計時不一樣的地方**
+- `damage.taken` 的 `amount` 是 `run.damage` 回傳的 `dealt`：打倒人的那一下是算好的量，不截在剩下的生命（和 `AttackResult.dealt` 一致）。
+- 被打的人那一邊問修正時不帶做的人的武器（`weapon` 是「這個人自己的武器」的意思），帶這一擊的標籤（「受到連發的傷害 −20%」寫得出來）。
+
+## 轉換器與介面要接的
+
+**轉換器（`tools/import/`，cpp-data）**
+- `tools/import/lib/part_attrs.py` 第 51 行把「後座力」寫成 `stats.recoil`：改成零件的 `effects` 一筆 `{ "mod": "hit", "amount": N, "tags": ["burst"] }`（ITEMS 2.13 已改），`stats` 不留 `recoil`（引擎不讀）。`slice-b.pack.json` 現有 7 筆要重轉。
+- 「壓制 DC」照舊寫 `stats.suppress_dc`（gear 合進 `ext.fx`），不必改；也可以直接寫在 `fx.suppress_dc`（兩個相加）。
+- 寫格擋、易傷、強化、虛弱這類狀態時：`battle_status` 的 `mods` 用 `hp_dealt_pct`、`hp_taken_pct`，`until` 用 `next_attack`、`next_hit_taken`；技能 buff 同。
+
+**介面（`ui/`，cpp-ui）**
+- 戰鬥紀錄的 `damage` 拍多 `dealt_pct`、`taken_pct`（夾過的值、不是 0 才有）：可以在數字後面標「（+50%）」。
+- 狀態的時機多 `next_hit_taken`（`BattleUntil { at: 'hit_taken' }`）：狀態列與技能說明的時機文字補「到下一次受傷」；技能 buff 的 `until: next_hit_taken` 同。
+- 修正名字表（`MOD_NAMES`）多兩個、成品數值鍵（`STAT_NAMES`）多 `suppress_dc`「壓制 DC」：組裝與身體畫面照問名字表就有。
+- 命中的擲骰拆項可能多一項後座力（來源是被動效果，只在帶 `burst` 的那一擊）。
+
+## 問題
+
+- **GDD3-1：兩邊各自夾，最壞是 ×4。** 前因：照感載的做法，做的人那一邊與被打的人那一邊各自合計、各自夾，再相乘；強化 +100% 碰上易傷 +100% 是 ×4（合在一起夾是 ×3）。後果：寫資料的人只要記一種讀法，兩邊的效果互不吃掉；代價是兩個上限同時頂到時一下打很痛。**建議**：維持各自夾。平衡跑出尖峰時，先把 `numbers.hpPct.max` 調到 +50（×2.25），不改成合起來夾（那會讓「我的強化」被「他身上的易傷」佔掉額度，玩家看不懂）。
+- **GDD3-2：生命的格擋會被一下神經傷害用掉。** 前因：`next_hit_taken` 看的是「扣到生命或感載」，這樣內海（只有感載）也結束得了，兩個戰場同一套。後果：現實裡掛著「受到的生命傷害 −50%」的人，被感官彈打一下（扣感載）格擋就沒了，卻沒擋到任何東西。**建議**：先維持（規則單純，現實裡神經傷害少）；等內容真的寫出「只擋生命」的格擋時，再加一個狀態欄位指定看哪一條（`hit_track: hp`），由 DD1 改狀態格式時一起做。
+- **GDD3-3：感載沒有武器 fx 的百分比鍵。** 前因：這張只加了 `hp_dealt_pct`；感載的「造成的感載 %」只在修正（`load_dealt_pct`）。後果：感官彈、構裝要寫「這把打出的感載 +20%」只能寫成被動修正。**建議**：等有內容要用再加（鍵表一列、型別一欄、`applyFx` 一行、`run.damage` 感載段讀一個 `loadDealtPct`），現在不加，免得多一個沒人用的鍵。
+- **GDD3-4：用一次就掉的百分比怎麼算格。** 前因：CORE_RULES 7.4 寫了 ±10% 一格，但「下一擊 +50%」只用一次，照五格算太貴，照「到回合結束」打折又沒有依據。後果：寫技能的人不知道「強化：下一擊 +50%」該放在幾階。**建議**：用一次就掉的照「一下的量」算：+50% 下一擊 ≈ 那一擊多半顆到一顆骰，記 2 格；寫進 SKILLS 1.9 的「狀態與其他效果怎麼算」，平衡模擬（tools/balance）再驗。
+- **GDD3-5：打無人機、砲塔不吃百分比。** 前因：打和人重疊的東西走 `damageOverlay`，固定傷害的修正 `damage` 本來就不問，這張照同一個讀法。後果：強化的「下一擊 +50%」打在砲塔上不加（但 `next_attack` 照樣用掉）。**建議**：維持；無人機與砲塔的耐久本來就照「打幾下」設計（COMBAT 9.1 節），要加強打機器的是電磁的倍率與 `overlay_*` 修正，不再多開一條路。
+
+
+## 總指揮審定 GDD3-1～5（2026-12-05）
+- 全部照建議。轉換器 `part_attrs.py` 的 `recoil` 改成 `effects {mod: hit, tags: [burst]}`，併入下一張轉換器單。剩下的 3 條紅（M4-core-passive、battle-m1b-effects、core-battle-m1b revive）併入紅燈清查。

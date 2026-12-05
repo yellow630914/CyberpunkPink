@@ -759,6 +759,171 @@
                   "label": "命中",
                   "help": "那一段的戰鬥裡我方的命中加減。"
                 }
+              },
+              "opinion": {
+                "type": "object",
+                "properties": {
+                  "voice": {
+                    "type": "integer",
+                    "minimum": -10,
+                    "maximum": 10,
+                    "x-cpp": {
+                      "label": "你的聲量",
+                      "help": "−10～10：開場你的聲量加減。"
+                    }
+                  },
+                  "wind": {
+                    "type": "integer",
+                    "minimum": -5,
+                    "maximum": 5,
+                    "x-cpp": {
+                      "label": "風向",
+                      "help": "−5～5：開場風向（正的偏你）。"
+                    }
+                  },
+                  "cells": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "doujin",
+                        "tape",
+                        "fanclub",
+                        "sakura",
+                        "kaleido",
+                        "nightingale",
+                        "wall",
+                        "whisper",
+                        "relay",
+                        "murmur"
+                      ],
+                      "x-cpp": {
+                        "label": "格子",
+                        "labels": {
+                          "doujin": "同人圈",
+                          "tape": "帶子街",
+                          "fanclub": "應援圈",
+                          "sakura": "緋櫻映畫",
+                          "kaleido": "萬華鏡",
+                          "nightingale": "夜鶯直播",
+                          "wall": "牆報",
+                          "whisper": "街上的耳語",
+                          "relay": "地下轉播站",
+                          "murmur": "街上的耳語（whisper 的別名）"
+                        }
+                      }
+                    },
+                    "x-cpp": {
+                      "label": "你開場佔著的格子",
+                      "help": "沒人的才佔。"
+                    }
+                  },
+                  "add_card": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "加的牌",
+                      "help": "牌庫多一張（牌的 id）。",
+                      "ref": "opinion_card"
+                    }
+                  },
+                  "opponent_pr_first_round": {
+                    "type": "integer",
+                    "minimum": -6,
+                    "maximum": 6,
+                    "x-cpp": {
+                      "label": "對手第一回合的公關點",
+                      "help": "−6～6：正的是對手多。"
+                    }
+                  },
+                  "strength": {
+                    "type": "integer",
+                    "minimum": -2,
+                    "maximum": 2,
+                    "x-cpp": {
+                      "label": "對手強度",
+                      "help": "−2～2：加完夾在 1～3。"
+                    }
+                  },
+                  "opponent_pr_per_round": {
+                    "type": "integer",
+                    "minimum": -3,
+                    "maximum": 3,
+                    "x-cpp": {
+                      "label": "對手每回合的公關點",
+                      "help": "−3～3：正的是對手多；加完每回合最少 1。"
+                    }
+                  },
+                  "opponent_voice": {
+                    "type": "integer",
+                    "minimum": -10,
+                    "maximum": 10,
+                    "x-cpp": {
+                      "label": "對手的聲量",
+                      "help": "−10～10：開場對手的聲量加減。"
+                    }
+                  },
+                  "opponent_cells": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "doujin",
+                        "tape",
+                        "fanclub",
+                        "sakura",
+                        "kaleido",
+                        "nightingale",
+                        "wall",
+                        "whisper",
+                        "relay",
+                        "murmur"
+                      ],
+                      "x-cpp": {
+                        "label": "格子",
+                        "labels": {
+                          "doujin": "同人圈",
+                          "tape": "帶子街",
+                          "fanclub": "應援圈",
+                          "sakura": "緋櫻映畫",
+                          "kaleido": "萬華鏡",
+                          "nightingale": "夜鶯直播",
+                          "wall": "牆報",
+                          "whisper": "街上的耳語",
+                          "relay": "地下轉播站",
+                          "murmur": "街上的耳語（whisper 的別名）"
+                        }
+                      }
+                    },
+                    "x-cpp": {
+                      "label": "對手開場佔著的格子",
+                      "help": "沒人的才佔；排在前面的你的格子先佔。"
+                    }
+                  },
+                  "opponent_cost": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "x-cpp": {
+                        "label": "點數",
+                        "help": "0～10。"
+                      }
+                    },
+                    "x-cpp": {
+                      "label": "對手行動的花費",
+                      "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "輿論戰的開場",
+                  "help": "輿論開場的一列（DATA 9.1b；M7-engine-C）：寫它的那一筆只能有它（別的鍵寫進 also）；沒寫 stage 是每一場輿論戰。"
+                }
               }
             },
             "required": [
@@ -773,6 +938,171 @@
           "x-cpp": {
             "label": "另外的階段",
             "help": "同一個詞條作用在別的階段的那幾件事（不能寫 lock_face、also）。"
+          }
+        },
+        "opinion": {
+          "type": "object",
+          "properties": {
+            "voice": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "你的聲量",
+                "help": "−10～10：開場你的聲量加減。"
+              }
+            },
+            "wind": {
+              "type": "integer",
+              "minimum": -5,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "風向",
+                "help": "−5～5：開場風向（正的偏你）。"
+              }
+            },
+            "cells": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "doujin",
+                  "tape",
+                  "fanclub",
+                  "sakura",
+                  "kaleido",
+                  "nightingale",
+                  "wall",
+                  "whisper",
+                  "relay",
+                  "murmur"
+                ],
+                "x-cpp": {
+                  "label": "格子",
+                  "labels": {
+                    "doujin": "同人圈",
+                    "tape": "帶子街",
+                    "fanclub": "應援圈",
+                    "sakura": "緋櫻映畫",
+                    "kaleido": "萬華鏡",
+                    "nightingale": "夜鶯直播",
+                    "wall": "牆報",
+                    "whisper": "街上的耳語",
+                    "relay": "地下轉播站",
+                    "murmur": "街上的耳語（whisper 的別名）"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "你開場佔著的格子",
+                "help": "沒人的才佔。"
+              }
+            },
+            "add_card": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "加的牌",
+                "help": "牌庫多一張（牌的 id）。",
+                "ref": "opinion_card"
+              }
+            },
+            "opponent_pr_first_round": {
+              "type": "integer",
+              "minimum": -6,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "對手第一回合的公關點",
+                "help": "−6～6：正的是對手多。"
+              }
+            },
+            "strength": {
+              "type": "integer",
+              "minimum": -2,
+              "maximum": 2,
+              "x-cpp": {
+                "label": "對手強度",
+                "help": "−2～2：加完夾在 1～3。"
+              }
+            },
+            "opponent_pr_per_round": {
+              "type": "integer",
+              "minimum": -3,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "對手每回合的公關點",
+                "help": "−3～3：正的是對手多；加完每回合最少 1。"
+              }
+            },
+            "opponent_voice": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "對手的聲量",
+                "help": "−10～10：開場對手的聲量加減。"
+              }
+            },
+            "opponent_cells": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "doujin",
+                  "tape",
+                  "fanclub",
+                  "sakura",
+                  "kaleido",
+                  "nightingale",
+                  "wall",
+                  "whisper",
+                  "relay",
+                  "murmur"
+                ],
+                "x-cpp": {
+                  "label": "格子",
+                  "labels": {
+                    "doujin": "同人圈",
+                    "tape": "帶子街",
+                    "fanclub": "應援圈",
+                    "sakura": "緋櫻映畫",
+                    "kaleido": "萬華鏡",
+                    "nightingale": "夜鶯直播",
+                    "wall": "牆報",
+                    "whisper": "街上的耳語",
+                    "relay": "地下轉播站",
+                    "murmur": "街上的耳語（whisper 的別名）"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "對手開場佔著的格子",
+                "help": "沒人的才佔；排在前面的你的格子先佔。"
+              }
+            },
+            "opponent_cost": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "x-cpp": {
+                  "label": "點數",
+                  "help": "0～10。"
+                }
+              },
+              "x-cpp": {
+                "label": "對手行動的花費",
+                "help": "{ 行動 id: 點數 }（release、deny、mute、counter、lawyer、takedown、chase、bribe、visit、fuel、line、guard、shift、army、host）：蓋掉行動表與招牌的（例：律師函只花 1 點）。"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "輿論戰的開場",
+            "help": "輿論開場的一列（DATA 9.1b；M7-engine-C）：寫它的那一筆只能有它（別的鍵寫進 also）；沒寫 stage 是每一場輿論戰。"
           }
         }
       },
@@ -1073,6 +1403,54 @@
               "bonus": 1,
               "range_min": 1,
               "range_max": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "md_demo_op",
+      "name": "示範：輿論面的詞條",
+      "text": "對手的公關室準備好了。",
+      "effect": {
+        "opinion": {
+          "voice": 2,
+          "wind": -1,
+          "cells": [
+            "wall"
+          ],
+          "add_card": "card_boost",
+          "opponent_pr_first_round": 2,
+          "strength": -1,
+          "opponent_pr_per_round": 1,
+          "opponent_voice": 2,
+          "opponent_cells": [
+            "fanclub"
+          ],
+          "opponent_cost": {
+            "lawyer": 1
+          }
+        },
+        "also": [
+          {
+            "stage": "decisive",
+            "opinion": {
+              "voice": 1,
+              "wind": 1,
+              "cells": [
+                "tape"
+              ],
+              "add_card": "card_boost",
+              "opponent_pr_first_round": -1,
+              "strength": 1,
+              "opponent_pr_per_round": -1,
+              "opponent_voice": -1,
+              "opponent_cells": [
+                "kaleido"
+              ],
+              "opponent_cost": {
+                "chase": 2
+              }
             }
           }
         ]

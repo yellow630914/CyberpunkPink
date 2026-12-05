@@ -504,11 +504,13 @@
 
 **修正（`mods[]`）**：`{ kind, value | to, tags?, tags_any?, min?, who?, when?, per_fight?, per_turn?, vs_source?, armor_cap? }`
 
-- `kind`：核心的修正（`engine/src/core/battle/rules.ts` 的 `MOD_KINDS`：`hit`、`hit_against`、`evade`、`dice`、`damage`、`pierce`、`armor`、`crit_margin`、`save`、`initiative`、`ap_regen`、`ram_regen`、`action_ap`、`action_ram`、`cover_level`、`trace_hack`……）與功能的修正（`instinct_points`、`instinct_cap`、`instinct_free`、`call_uses`、`call_hit`、`aim_all`、`no_wound`、`damage_roll`、`give_ap_cap`、`tease_hit`、`tease_bonus`、`use_extra`、`remote_uses`、`no_flash`、`ram_free`、`no_pin`、`link_relief`、`turn_extra`、`cash_pct`）。
+- `kind`：核心的修正（`engine/src/core/battle/rules.ts` 的 `MOD_KINDS`：`hit`、`hit_against`、`evade`、`dice`、`damage`、`pierce`、`armor`、`crit_margin`、`save`、`initiative`、`ap_regen`、`ram_regen`、`load_dealt_pct`、`load_taken_pct`、`hp_dealt_pct`、`hp_taken_pct`、`action_ap`、`action_ram`、`cover_level`、`trace_hack`……）與功能的修正（`instinct_points`、`instinct_cap`、`instinct_free`、`call_uses`、`call_hit`、`aim_all`、`no_wound`、`damage_roll`、`give_ap_cap`、`tease_hit`、`tease_bonus`、`use_extra`、`remote_uses`、`no_flash`、`ram_free`、`no_pin`、`link_relief`、`turn_extra`、`cash_pct`）。
 - `value`：數字、公式（不准擲骰；`damage_roll`、`tease_bonus` 可以），或 `{ by_tier: [五個數字] }`。`to` 只有 `crit_margin`、`action_ap` 用。
 - `who`：`self`、`adjacent`、`allies`、`behind`、`linked`。`when`：上面的 `when` 再加 `first_round`、`in_cover`、`other_exposed`、`other_cyber`、`other_status`、`other_contract`、`target_near`、`first_attack`、`not_spotted`。
 - `per_fight`、`per_turn`：`action_ap`、`action_ram`、`ram_free` 在行動做完時記一次；`hit` 在攻擊做完時記一次（獵眼：每場第一次瞄準過的攻擊 +1）。
 - `cash_pct`：花錢的百分比，`tags` 寫技能的 id（黑市門路：代理 −20）。`trace_hack`：每次快駭的追蹤度加減，最少 0（靜默 −1）。
+- `hp_dealt_pct`、`hp_taken_pct`（M7-DD3）：造成、受到的生命傷害 ±%。同一個人、同一個方向的合計（狀態、技能、被動、武器的 `fx.hp_dealt_pct`）夾在戰場的 `numbers.hpPct`（預設 −50～+100），兩邊相乘；±10% 是一格（COMBAT_SYSTEM 第 4 節、CORE_RULES 7.4 節）。
+- `buff` 效果與戰鬥狀態（`battle_status`、`status` 效果、義體的 `apply`）的 `until`：`own_turn_end`、`own_turn_start`、`source_turn_start`、`source_turn_end`、`battle_end`、`next_overload`、`next_attack`（他自己的下一次攻擊結算完，打中與否都算）、`next_hit_taken`（M7-DD3：一筆傷害實際扣到他的生命或感載；擋光、被機體吃下、持續傷害不算）。用一次就掉的兩種不數 `turns`。
 
 **反應（`trigger { on, who, if?, tag?, by? }` 與 `react`）**
 
@@ -1203,7 +1205,7 @@
 | `stats.sink` | 機械神經元等零件對義體沉溺成本的修正（好的為負）；加總方式見 CYBERWARE 2.1 節 |
 | `split` | 只有軟體：四類（現實、內海、社交、媒體）的份數，橋的配分照它算（CRAFTING 第 7 節） |
 | `effects` | 被動效果（`rules/passive.ts` 的五種）。**每一種零件都讀**：裝在穿著的護甲與服裝、攜帶格的武器上時來源是 `gear`，裝在義體上時來源是 `cyberware`（M7-engine-D）；只在背包裡的不算 |
-| `fx` | 武器的附帶效果（M7-engine-D；格式與合併在 `core/content/fx.ts`）：`hit`、`dice`、`pierce`、`cover_mult_min`（相加）、`armor_mult`（相乘）、`type`（傷害類型，後面的零件為準）、`no_cover`、`silent`（有一個就算）、`on_hit`（命中後的戰鬥效果，接起來）、`on_use`（`jam: "natural1"` 卡彈、`backfire: { dice }` 炸膛）。一件成品照零件的順序合起來，組武器時放進武器的 `ext.fx`；再裝特殊彈時兩份照同一個規則合併。只有武器讀。載入時查欄位與型別，`on_hit` 的每一筆等戰鬥的功能裝上後查 |
+| `fx` | 武器的附帶效果（M7-engine-D；格式與合併在 `core/content/fx.ts`）：`hit`、`dice`、`pierce`、`cover_mult_min`（相加）、`armor_mult`（相乘）、`type`（傷害類型，後面的零件為準）、`no_cover`、`silent`（有一個就算）、`on_hit`（命中後的戰鬥效果，接起來）、`on_use`（`jam: "natural1"` 卡彈、`backfire: { dice }` 炸膛）、`suppress_dc`（壓制檢定的 DC，相加；掃射與技能的壓制讀）、`hp_dealt_pct`（這一擊造成的生命傷害 ±%，相加；和做的人的修正一起夾）。一件成品照零件的順序合起來，組武器時放進武器的 `ext.fx`；再裝特殊彈時兩份照同一個規則合併。只有武器讀。載入時查欄位與型別，`on_hit` 的每一筆等戰鬥的功能裝上後查 |
 | `style_tag` | 風格標籤（LEWD_SYSTEM 第 2 節風格表的 id，例：`goth`）：外皮與衣服的零件寫，裝備的外觀讀（`gear/look.ts`）。不空的字串 |
 | `quirk`、`desc`、`unreg`、`uid`、`from` | 只有內嵌的未登錄零件（7.8 節；內嵌的零件不收 `fx`、`style_tag`、`bridge`） |
 | 選填與暫定值 | 內容的零件一定要寫的只有 `id`、`name`、`type`、`material`、`brand`、`cells`。`grade`、`legal`、`price`、`weight`、`size`、`state`、`stats` 選填，沒寫的載入時補暫定值（7.9 節）。內嵌的未登錄零件照舊每一欄都要寫（它活在存檔裡，不經過載入） |
@@ -1221,7 +1223,7 @@
 
 這一筆的算法：射程 +1 是 1 格，穿甲 +1 是 1 格，準度 −1 退 1 格，合計 1 格，符合 II 級的份量。
 
-武器零件的數值鍵由裝備讀（[ITEMS](../gear/ITEMS.md) 2.13 節）：`damage`、`pierce`、`range_far`、`mag`、`hit` 與 `accuracy`（兩個都加到命中）、`damage_dice`（整數加骰、半顆換成傷害 +2、加完最少 1 顆）、`cover_mult`（加到遮蔽倍率，最少 0）。
+武器零件的數值鍵由裝備讀（[ITEMS](../gear/ITEMS.md) 2.13 節）：`damage`、`pierce`、`range_far`、`mag`、`hit` 與 `accuracy`（兩個都加到命中）、`damage_dice`（整數加骰、半顆換成傷害 +2、加完最少 1 顆）、`cover_mult`（加到遮蔽倍率，最少 0）、`suppress_dc`（合進武器的 `fx.suppress_dc`；M7-DD3）。零件的「後座力」不是數值鍵：寫成 `effects` 的 `{ mod: 'hit', amount: N, tags: ['burst'] }`（引擎把一次花 2 格以上彈匣的射擊標 `burst`）。
 
 ```json
 {
@@ -2179,7 +2181,6 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `functions` | 點進來之後的選項：`buy`、`sell`、`work`、`rest`、`heal`、`modify`、`info`、`job_board`（委託）、`train`、`travel`、`dive`（潛入內海）。載入檢查收字串陣列；world 的 `worldView` 把它帶給畫面（現在那一間與這一塊的每一間都有，沒寫是空的；M7-engine-followups 第二輪）。街區那一邊的店寫了 `npc` 時，fixer 的 `fixersHere` 照它找店主是哪幾位中間人（暫定） |
 | `shop` | 對應 [TRADE](TRADE.md) 第 2 節的商店種類；不賣東西的設施沒有這一欄 |
 | `jobs`、`train` | 這一種設施可以開的打工（[DOWNTIME](DOWNTIME.md) 4.1 節）與機構課程的基本功（[CORE_RULES](CORE_RULES.md) 7.5 節）；個別的店從裡面挑 |
-| （打工 `job` 的 `kinds`） | 不是設施的欄位，寫在打工那一筆：選填字串陣列（工作的種類，例 `pleasure`）；打工的收入加成問 `income_pct.work`、設施種類與這幾個（2.1 節） |
 | `hours` | 六個時段的 id；可以依店的類別分開寫（例：正規、黑的） |
 | `districts` | 預設出現在哪些區，給世界包新增街區時參考；實際的位置看街區的清單 |
 | `avatar` | 選填布林（暫定，W90）。`true` 的設施才能改化身的詞條（網內街區的 SKIN 店），[CYBERSPACE](CYBERSPACE.md) 4.1 節；載入檢查收布林 |

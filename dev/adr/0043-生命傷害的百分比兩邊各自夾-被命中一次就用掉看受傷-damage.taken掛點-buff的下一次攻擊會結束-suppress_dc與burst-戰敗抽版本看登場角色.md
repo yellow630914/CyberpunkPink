@@ -34,7 +34,7 @@ AUDIT-dd2 的 DD3：感載有 `load_dealt_pct`、`load_taken_pct`，生命沒有
 
 ## 三、`damage.taken` 掛點
 
-`run.damage` 實際扣到東西（`hp`、`load`、`hull`）時發一次：`{ run, target, by?, type, amount, track, tags? }`，發的時候傷害、倒下、過載都結算完，`next_hit_taken` 的狀態還在，掛點之後才拿掉。
+`run.damage` 實際扣到東西（`hp`、`load`、`hull`）時發一次：`{ run, target, by?, type, amount, track, tags? }`，發的時候傷害、倒下、過載都結算完，`next_hit_taken` 的狀態還在，掛點之後才拿掉。`amount` 就是 `run.damage` 回傳的 `dealt`（打倒人的那一下是算好的量，不截在剩下的生命；和 `AttackResult.dealt` 一致）。
 
 **為什麼要新掛點**：`damage.hp` 是扣之前、只有生命、而且是給痛覺轉譯改量的；`attack.after` 只有攻擊、看不到效果直接打的。技能 buff 的 `next_hit_taken`（abilities）與之後 DD2 的 `on_hit_taken`（反擊、荊棘）都要「他受了傷」這一刻。`track` 帶著，聽的人自己決定要不要算機體。
 

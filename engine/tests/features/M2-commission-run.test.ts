@@ -384,7 +384,8 @@ describe('每個階段：選面 → 選分支 → 玩這一段 → 里程碑', (
     enter(game)
     const [r] = face(game)
     expect(r!.changes[0]).toMatchObject({ op: 'snapshot.take', kind: 'stage', owner: 'cm_t1', replace: true })
-    expect(r!.triggers).toEqual([{ point: 'stage', where: { kind: 'steal_item', face: 'meat', faction: 'hizakura', tags: ['shift_change'] } }])
+    // M7-engine-C（AUD-E9）：where 另帶第幾階段（stage）與是不是最後一個（last）
+    expect(r!.triggers).toEqual([{ point: 'stage', where: { kind: 'steal_item', face: 'meat', faction: 'hizakura', stage: 1, last: false, tags: ['shift_change'] } }])
     expect(runOf(game)).toMatchObject({ step: 'branch', face: 'meat' })
     expect(() => chooseFace(game.k, game.state, 'meat')).toThrow(/選分支/)
     expect(() => chooseBranch(game.k, game.state, 'nope')).toThrow(/沒有這條路/)

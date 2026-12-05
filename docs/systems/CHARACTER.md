@@ -351,7 +351,7 @@
 
 **怎麼讀**：
 - `id`：特質 `pk_<英文>`，缺陷 `fl_<英文>`；原本引擎暫定的 29 筆沿用舊 id（見 4.5.4）。點數照 5.3 節（特質花、缺陷退）。
-- 效果欄是 `perk` 資料的欄位（[DATA](../reference/DATA.md)「perk」）：
+- 效果欄是 `perk` 資料的欄位（[DATA](DATA.md)「perk」）：
   - `checks{skills,tags,bonus}`：檢定的加值。skills 用基本功 id；tags 是檢定的情境標籤，兩個都寫是都要符合，tags 要**全部**在情境裡。tags 用**階層前綴**比對：寫 `lace` 時情境裡有 `lace` 或任何 `lace:…` 都算；寫 `lace:pink` 只對 `lace:pink`。戰鬥外的檢定與戰鬥裡的豁免都讀（戰鬥裡，對手的單位標籤也算情境）。
   - `stats{衍生數值 id:加減}`：等於 `effects` 裡的 `{ stat }`。只能寫衍生數值；命中、迴避、先攻這些戰鬥修正寫在 `effects`（寫在 `stats` 會載入失敗）。
   - `effects[…]`：被動效果，和義體、藥同一套五種（`{ attr }`、`{ stat }`、`{ check }`、`{ mod, layer? }`、`{ unit_tag }`；每一筆可帶 `if`、`label`、`per`；[CYBERWARE](../gear/CYBERWARE.md)「被動效果」）。被動效果的 `check.tags` 逐字比對，和 `checks` 不同。

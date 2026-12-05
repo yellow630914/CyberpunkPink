@@ -299,7 +299,8 @@ describe('開場表（OPINION 4.5、DATA 9.1）', () => {
       ['base', null, true], ['link', 'inside_mail', false], ['link', 'live_footage', true], ['link', 'bought_slot', true], ['link', 'caught_lying', false], ['link', 'leak_delayed', false], ['branch', null, true],
     ])
     expect(pv.items.filter((i) => !i.got).every((i) => i.voice === 0 && i.cells.length === 0 && i.card === undefined)).toBe(true)
-    expect(pv.total).toEqual({ voice: 5, wind: 1, cells: ['sakura'], cards: [], foe_pr_first: 0 })
+    // M7-engine-C：合計多對手強度、每回合的公關點、對手的聲量、格子、行動的花費（沒有加減是 0 或空的）
+    expect(pv.total).toEqual({ voice: 5, wind: 1, cells: ['sakura'], cards: [], foe_pr_first: 0, strength: 0, foe_pr_round: 0, foe_voice: 0, foe_cells: [], foe_cost: {} })
     enter(g, s)
     expect(W(g).voice.you).toBe(pv.total.voice)
     expect(W(g).wind).toBe(pv.total.wind)
