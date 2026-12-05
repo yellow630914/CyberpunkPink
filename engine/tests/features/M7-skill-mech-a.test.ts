@@ -36,6 +36,8 @@ type Rec = Record<string, any>
 const MA_STATUSES: Rec[] = [
   // 看錯人囉的鏡像（K3）：下一次被敵人攻擊就用掉；沒打中就回敬 3 點感載
   { id: 'tst_mirror', name: '鏡像', desc: '下一次被攻擊沒打中就回敬一下。', until: 'next_attacked', kind: 'buff', on_missed: [{ op: 'load', amount: 3, exact: true, who: 'attacker' }] },
+  // 兩次的鏡像（M7-small-8、MA14）：on_missed 寫 charges，沒打中也算一次
+  { id: 'tst_mirror2', name: '雙鏡', desc: '被攻擊沒打中就回敬一下，兩次。', kind: 'buff', charges: 2, on_missed: [{ op: 'load', amount: 3, exact: true, who: 'attacker' }] },
   // 傀儡（K5）：下一次單點攻擊改打 aim
   { id: 'tst_puppet', name: '傀儡', desc: '下一次攻擊改打指定的人。', until: 'next_attack', kind: 'debuff', hijack: true },
   // 精英被重創時用（combat 的 wounds）
@@ -403,6 +405,16 @@ describe('2593 on_missed、until next_attacked、反應的 on_miss（K3：非請
     expect(ids(a.ally(1))).toContain('tst_mirror')
     expect(STATUS_UNTILS).toContain('next_attacked')
     expect(STATUS_TRIGGERS).toContain('missed')
+  })
+
+  it('M7-small-8（MA14）：on_missed 的次數句說清楚「沒打中也算一次」；其他觸發的句子不變', () => {
+    const a = world([], [], { a1: { evade: 100 } })
+    const run = a.run(dice(5))
+    run.applyStatus(a.ally(1), 'tst_mirror2', { by: a.ally(1) })
+    run.attack(a.foe(1), a.ally(1))
+    const beat = run.beats.filter((b) => b.tag === 'status' && b.data?.trigger === 'missed').at(-1)!
+    expect(beat.text).toContain('（這一層還能再發動 1 次；沒打中也算一次）')
+    expect(beat.data).toMatchObject({ charges: 1 })
   })
 
   it('「2593」反應的 on_miss：被攻擊時記下，那一擊沒打中才做（目標是攻擊的人）；打中不做', () => {

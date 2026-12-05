@@ -1430,7 +1430,8 @@ export class BattleRun implements BattleView {
     const list = rule && statusTriggerList(rule, on)
     if (!st || !rule || !list || holder.out || this.over) return false
     const left = rule.charges ? rule.charges - (st.used ?? 0) - 1 : undefined
-    const note = left !== undefined && left > 0 ? `（這一層還能再發動 ${left} 次）` : ''
+    // M7-small-8（MA14）：on_missed 沒打中也算一次，次數句要說清楚
+    const note = left !== undefined && left > 0 ? `（這一層還能再發動 ${left} 次${on === 'missed' ? '；沒打中也算一次' : ''}）` : ''
     this.say(`${unitTag(holder)} 的${rule.name}發動${note}。`, 'status', { target: holder.id, status: id, trigger: on, ...(left !== undefined ? { charges: left } : {}) }, holder)
     if (on === 'turn_start') this.statusEffects(holder, st, list)
     else this.reaction(() => this.statusEffects(holder, st, list, { user: holder, victim: holder, ...(attacker ? { attacker } : {}) }))

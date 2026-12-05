@@ -20,3 +20,9 @@
 
 - 無缺的引擎函式。
 - 觀察：`ui/src/data/demo/*` 的假資料仍有 `tendency_tag` 的 costume 條目，沒有 `style_tag`；示範模式若要顯示風格清單，示範資料要補 `style_tag`（規則包通常已帶）。
+
+## 總指揮審定（2026-12-05）
+
+- 收下。介面的風格選擇和風格名改讀引擎；裝備頁顯示風格名，不顯示 id。
+- 示範資料 9 件物品和 2 個 skin 的中文風格名，總指揮已直接換成 id（creation.ts、net.ts）。家具的 style（home.ts 的「工裝」）不在風格表的檢查範圍，沒動，列進白箱規劃。
+- tests/fixui、tests/life、tests/gear 共 220 項全過。

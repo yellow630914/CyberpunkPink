@@ -39,8 +39,8 @@ const construct: Rec[] = [
 ]
 
 const skin: Rec[] = [
-  { id: 'it_64cfe6', name: '預設化身', style: '街頭', style_value: 1, exposure: 0, cut: 'neutral', adult: false, price: 0 },
-  { id: 'it_d212f6', name: '應援 T', style: '偶像', style_value: 2, exposure: 0, cut: 'neutral', adult: false, price: 130 },
+  { id: 'it_64cfe6', name: '預設化身', style: 'street', style_value: 1, exposure: 0, cut: 'neutral', adult: false, price: 0 },
+  { id: 'it_d212f6', name: '應援 T', style: 'idol', style_value: 2, exposure: 0, cut: 'neutral', adult: false, price: 130 },
 ]
 
 

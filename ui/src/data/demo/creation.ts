@@ -157,9 +157,9 @@ export const BLUEPRINT_LOOK: Record<string, CyberLook> = {
 }
 /** 物品與設計圖 id → 風格（標籤與值） */
 export const ITEM_STYLE: Record<string, { tag: string; value: number }> = {
-  it_wear_hive: { tag: '工裝', value: 1 }, it_wear_corp: { tag: '企業', value: 1 }, it_wear_nomad: { tag: '荒地', value: 1 }, it_wear_pleasure: { tag: '歡場', value: 1 },
-  it_wear_oldport: { tag: '特攻', value: 1 }, it_wear_sakura: { tag: '櫻町系', value: 1 }, it_wear_under: { tag: '工裝', value: 1 },
-  it_jacket_street: { tag: '街頭', value: 1 }, it_coat_corp: { tag: '企業', value: 1 }, it_7d6ad2: { tag: '特攻', value: 1 }, bp_vest: { tag: '街頭', value: 1 }, it_d212f6: { tag: '偶像', value: 2 },
+  it_wear_hive: { tag: 'workwear', value: 1 }, it_wear_corp: { tag: 'corporate', value: 1 }, it_wear_nomad: { tag: 'wasteland', value: 1 }, it_wear_pleasure: { tag: 'nightlife', value: 1 },
+  it_wear_oldport: { tag: 'tokko', value: 1 }, it_wear_sakura: { tag: 'sakuramachi', value: 1 }, it_wear_under: { tag: 'workwear', value: 1 },
+  it_jacket_street: { tag: 'street', value: 1 }, it_coat_corp: { tag: 'corporate', value: 1 }, it_7d6ad2: { tag: 'tokko', value: 1 }, bp_vest: { tag: 'street', value: 1 }, it_d212f6: { tag: 'idol', value: 2 },
 }
 /** 把 look 與 style 寫到對應的設計圖與物品上（示意包載入時用；已經有自己的就不蓋） */
 export function withDemoLooks(merged: Record<string, unknown[]>): void {

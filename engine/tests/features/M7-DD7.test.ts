@@ -415,7 +415,7 @@ describe('2544 格式', () => {
     expect(validate({ ...base, stealth: 'yes' })).toEqual(['stealth 要是布林值'])
     expect(validate({ ...base, stealth: true, breaks_on: 'attack' })[0]).toMatch(/^breaks_on 要是字的陣列/)
     expect(validate({ ...base, stealth: true, breaks_on: ['attack', 'attack'] })).toEqual(['breaks_on 有重複的字'])
-    expect(validate({ ...base, charges: 2 })).toEqual(['charges 要和 on_turn_start、on_attacked、on_hit_taken、guard 其中一個一起寫（觸發或擋下才會用掉）'])
+    expect(validate({ ...base, charges: 2 })).toEqual(['charges 要和 on_turn_start、on_attacked、on_hit_taken、on_missed、guard 其中一個一起寫（觸發或擋下才會用掉；on_missed 是沒打中也算一次）'])
     const k = createKernel([])
     k.content.loadPack({ id: 'x', content: { battle_status: [{ ...base, id: 's1', stealth: true }, { ...base, id: 's2', stealth: true, breaks_on: [] }, { ...base, id: 's3', guard: true, breaks_on: ['group:item'] }] } } as unknown as ContentPack)
     expect(statusRuleOf(k.content, 's1')).toMatchObject({ stealth: true, breaksOn: ['attack'] })

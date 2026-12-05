@@ -880,7 +880,7 @@ export function registerBattleKinds(content: ContentRegistry): void {
       if (e.charges !== undefined) {
         const c: unknown = e.charges
         if (!(typeof c === 'number' && Number.isInteger(c) && c >= 1 && c <= STATUS_CHARGES_MAX)) p.push(`charges 要是 1～${STATUS_CHARGES_MAX} 的整數（每一層觸發幾次就用掉）`)
-        if (!TRIGGER_KEYS.some(([key]) => e[key] !== undefined) && e.guard !== true) p.push('charges 要和 on_turn_start、on_attacked、on_hit_taken、guard 其中一個一起寫（觸發或擋下才會用掉）')  // on_missed（M7-skill-mech-a）也算；句子沿用（既有測試鎖著）
+        if (!TRIGGER_KEYS.some(([key]) => e[key] !== undefined) && e.guard !== true) p.push('charges 要和 on_turn_start、on_attacked、on_hit_taken、on_missed、guard 其中一個一起寫（觸發或擋下才會用掉；on_missed 是沒打中也算一次）')  // M7-small-8（MA14）：句子提 on_missed
       }
       // M7-DD7：護衛、嘲諷、潛行三個旗標與 breaks_on（attack 或行動的標籤）
       for (const f of STATUS_FLAGS) if (e[f] !== undefined && typeof e[f] !== 'boolean') p.push(`${f} 要是布林值`)

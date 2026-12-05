@@ -706,6 +706,19 @@ function delegateProblems(k: Kernel, kind: string, raw: Record<string, unknown>)
   return k.conditions.validate(d, kind).map((m) => m.replace(/^[^：]*：/, ''))
 }
 
+/**
+ * scene.needs 每一條的條件格式檢查（M7-small-8、MA16）：照 k.conditions.validate 查，和其他內容種類的 requires 同一套（種類不存在、欄位多寫都算格式錯）。
+ * 最外層的 { kind: 'target', of } 是場景自己讀的包裝（play.ts，不是登記的條件種類），查裡面的 of。只是格式檢查，不看條件的內容。
+ */
+function needsProblems(k: Kernel, needs: unknown, at: string): string[] {
+  if (!Array.isArray(needs)) return []  // 不是陣列由 readSceneDef／nightSceneProblems 說
+  return needs.flatMap((c, i) => {
+    const where = `${at}.needs[${i}]`
+    if (isRecord(c) && c.kind === 'target') return k.conditions.validate(c.of, `${where}.of`)
+    return k.conditions.validate(c, where)
+  })
+}
+
 export const sceneFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
@@ -816,6 +829,12 @@ export const sceneFeature: Feature = {
     }
     // 物品的 scene 欄位（核心的 item 種類不認得它，這裡補查）
     for (const e of k.content.list('item')) if (e.scene !== undefined) check('item', e.id, e.scene, true)
+    // scene.needs 的條件細節（MA16）：物品與夜課技能（含 deep.scene）每一條都查一次
+    for (const e of k.content.list('item')) if (isRecord(e.scene)) problems.push(...needsProblems(k, e.scene.needs, 'scene').map((x) => `item/${e.id}：${x}`))
+    for (const e of k.content.list(SKILL_KIND)) {
+      if (isRecord(e.scene)) problems.push(...needsProblems(k, e.scene.needs, 'scene').map((x) => `${SKILL_KIND}/${e.id}：${x}`))
+      if (isRecord(e.deep) && isRecord(e.deep.scene)) problems.push(...needsProblems(k, e.deep.scene.needs, 'deep.scene').map((x) => `${SKILL_KIND}/${e.id}：${x}`))
+    }
     for (const e of k.content.list(SKILL_KIND)) {
       if (e.scene === undefined) continue
       // 非連接的用法（M7-night-skills）：格式照用法查（載入時已查過，這裡只補體位的引用）；連接照舊
