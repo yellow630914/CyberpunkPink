@@ -15,7 +15,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { BASE_PACK, CORE_PACK, RULES_PACK, RULES_PACK_FIXED } from '../../data'
-import { Game, isWorldPack, manifestProblems } from '../../src'
+import { Game, isWorldPack, manifestProblems, runPackCheck } from '../../src'
+import { FIELD_TABLES } from '../../data/schemas'
 import { allFeatures } from '../../src/features'
 import { makePack } from '../../src/testkit'
 
@@ -90,19 +91,29 @@ describe('M7-data-packs：規則包與基本世界', () => {
     expect(RULES_FIXED.reduce((n, k) => n + (RULES_PACK.content[k] ?? []).length, 0)).toBe(24)
   })
 
-  it('2046 規則包單獨載入：ok、沒有任何斷掉的引用（以前有 39 條指向 skill）；每一筆的 originOf 是 rules', () => {
-    const g = new Game({ features: allFeatures(), content: [RULES_PACK] })
-    expect(g.loadReport.packs.map((r) => [r.id, r.role, r.status])).toEqual([['rules', 'rules', 'ok']])
+  it('2046 規則包單獨載入：指向 skill、attribute 的引用都接得上（以前 39 條全指向 skill）；剩下的斷引用只指向 faction、item、enemy（見工單 IMP-6 第 4 節，要使用者決定）', () => {
+    const r = runPackCheck({ tables: FIELD_TABLES, features: allFeatures() }, [{ path: '@rules', value: RULES_PACK }], 'base', { stack: [] })
+    const msgs = r.errors.map((e) => e.msg)
+    expect(msgs.filter((m) => /skill|attribute/.test(m))).toEqual([])
+    expect(r.errors.every((e) => e.source === 'load' && /的勢力 \S+ 查不到|的物品 \S+ 不在內容裡|的敵人 \S+ 不在內容裡/.test(e.msg))).toBe(true)
+    expect(r.errors.length).toBe(27)
+    const g = new Game({ features: allFeatures(), content: [RULES_PACK, { ...BASE_PACK, content: { faction: BASE_PACK.content.faction!, item: BASE_PACK.content.item!, enemy: BASE_PACK.content.enemy! } }] })
     for (const kind of RULES_FIXED) for (const e of g.k.content.list(kind)) expect([kind, e.id, g.k.content.originOf(kind, e.id)]).toEqual([kind, e.id, 'rules'])
   })
 
-  it('2047 玩家的包仍然不能蓋 attribute、skill：同 id 的筆被剔除（partial），內建的那一筆不變；基本世界（base 角色）也不能再放同 id', () => {
-    const mine = (kind: string, id: string) => makePack('player', { [kind]: [{ ...(CORE_PACK.content[kind]![0] as Record<string, unknown>), id, name: '蓋掉' }] }, { id: `ov_${kind}` })
+  it('2047 attribute、skill 換到規則包之後，疊法的行為和以前（放在基本世界）一樣：玩家的包照舊整筆取代同 id（DATA 15.3，玩家的包可取代任何內建的東西）；基本世界再放同 id 的 attribute／skill 照舊整批擋下', () => {
+    const oldRules = { ...RULES_PACK, content: Object.fromEntries(Object.entries(RULES_PACK.content).filter(([k]) => !RULES_FIXED.includes(k))) }
+    const oldBase = { ...BASE_PACK, content: { ...BASE_PACK.content, ...Object.fromEntries(RULES_FIXED.map((k) => [k, RULES_PACK.content[k]!])) } }
+    const mine = (kind: string) => makePack('player', { [kind]: [{ ...(CORE_PACK.content[kind]![0] as Record<string, unknown>), name: '蓋掉' }] }, { id: `ov_${kind}` })
     for (const kind of RULES_FIXED) {
       const first = CORE_PACK.content[kind]![0]!
-      const g = new Game({ features: allFeatures(), content: [RULES_PACK, BASE_PACK], packs: [mine(kind, first.id)] })
-      expect(g.k.content.get(kind, first.id)).toEqual(first)
-      expect(g.loadReport.packs.at(-1)!.status).not.toBe('ok')
+      const seen = (builtin: typeof oldBase[]): unknown => {
+        const g = new Game({ features: allFeatures(), content: builtin, packs: [mine(kind)] })
+        return [g.k.content.get(kind, first.id), g.loadReport.packs.at(-1)!.status]
+      }
+      expect([kind, seen([RULES_PACK, BASE_PACK])]).toEqual([kind, seen([oldRules, oldBase])])
+      const dup = { ...BASE_PACK, id: 'base2', content: { [kind]: [first] } }
+      expect(() => new Game({ features: allFeatures(), content: [RULES_PACK, BASE_PACK, dup] })).toThrow()
     }
   })
 

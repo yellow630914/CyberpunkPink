@@ -238,12 +238,14 @@ describe('不變式 2034：空殼正式包（engine/packs/base/pack.json）', ()
     expect(r.load!.packs.map((p) => p.id)).toEqual(['rules', FILL_PACK_ID, 'base'])
   })
 
-  it('不補（嚴格）：attribute、skill 在規則包（IMP-6-rules-kinds，import-plan D10），規則包自給自足，空殼不補也過（0 錯、載入報告規則包與基本世界都 ok）', () => {
+  it('不補（嚴格）：attribute、skill 在規則包之後（IMP-6-rules-kinds，D10），指向 skill 的斷引用沒了；剩下規則包引用基本世界的 faction、item、enemy 共 27 條（全部列出、沒有載入報告），notes 提示加 --fill-legacy', () => {
     const r = run([{ path: SHELL, text: readFileSync(SHELL, 'utf8') }], 'base', [RULES], false)
-    expect(r.errors).toEqual([])
-    expect(r.ok).toBe(true)
-    expect(r.filled).toEqual([])
-    expect(r.load!.packs.map((p) => [p.id, p.status])).toEqual([['rules', 'ok'], ['base', 'ok']])
+    expect(r.ok).toBe(false)
+    expect(r.errors.length).toBe(27)
+    expect(r.errors.every((e) => e.source === 'load' && e.pack === 'rules' && e.file === '@rules' && /的勢力 \S+ 查不到|的物品 \S+ 不在內容裡|的敵人 \S+ 不在內容裡/.test(e.msg))).toBe(true)
+    expect(msgs(r).some((m) => /skill|attribute/.test(m))).toBe(false)
+    expect(r.load).toBeNull()
+    expect(r.notes.join()).toContain('--fill-legacy')
   })
 
   it('player 模式（疊在規則包與暫定基本世界上）：過', () => {
@@ -350,13 +352,13 @@ describe('不變式 2036：命令列的外殼（參數、退出碼、輸出、--
 describe('不變式 2037：真正的入口 npm run check-pack（scripts/run-check-pack.mjs）', () => {
   const node = (args: string[], cwd = ENGINE) => spawnSync(process.execPath, [join(ENGINE, 'scripts/run-check-pack.mjs'), ...args], { cwd, encoding: 'utf8', env: { ...process.env, INIT_CWD: cwd }, timeout: 60_000 })
 
-  it('自證：@base 退出碼 0、stdout 是一份 JSON 報告；正式包空殼不補也是 0（D10：skill 在規則包）、報告印在 stdout（每次啟動要幾秒：vite 轉整個引擎，所以只跑兩次；退出碼 2 與 stderr 在 2036 直接叫 runCli 驗）', () => {
+  it('自證：@base 退出碼 0、stdout 是一份 JSON 報告；正式包空殼不補是 1、報告照樣印在 stdout（每次啟動要幾秒：vite 轉整個引擎，所以只跑兩次；退出碼 2 與 stderr 在 2036 直接叫 runCli 驗）', () => {
     const ok = node(['--compact', '@base'])
     expect(ok.status).toBe(0)
     expect(JSON.parse(ok.stdout)).toMatchObject({ format: PACK_CHECK_FORMAT, ok: true, errorCount: 0 })
     const shell = node(['--compact', 'packs/base/pack.json'])
-    expect(shell.status).toBe(0)
-    expect(JSON.parse(shell.stdout)).toMatchObject({ ok: true, mode: 'base', errorCount: 0 })
+    expect(shell.status).toBe(1)
+    expect(JSON.parse(shell.stdout)).toMatchObject({ ok: false, mode: 'base' })
   }, 60_000)
 
   it('package.json 有 check-pack 這個 script，指到 scripts/run-check-pack.mjs', () => {
