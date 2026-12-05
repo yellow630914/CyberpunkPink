@@ -77,6 +77,23 @@ export interface NewPersonAnswer {
 }
 
 /**
+ * 算關係（AI 任務 relate）這一次要看誰（dev/adr/0029 第二節；AI_TASKS 3.9～3.18 節的「算關係」）：外殼的鏈在算關係之前問一次。
+ * 草稿鏈（事件、輿論戰結束、委託結束、打工……）給 draft；主動行動的鏈（自由行動、談判）給 input。
+ * 知道這一份是誰的事的功能回答一串角色 id（例：事件登場的人、輿論戰具名的對手、委託帶著的人、打工的雇主）；不歸它管就不回答。
+ * 外殼把每個回答接在鏈自己的人選後面，去重、只留 role 是 npc 的角色、最多 8 位（relateCast）。處理函式只讀，不改狀態；同一份輸入要得到同一個答案。
+ * 沒有人回答、人選又是空的，算關係這一步略過（照常結算）。
+ */
+export interface RelateCastQuery {
+  state: GameState
+  /** 這一次的報告 action（草稿的 action，或行動種類的 id） */
+  action: string
+  /** 功能算好的報告草稿（草稿鏈才有） */
+  draft?: ReportDraft
+  /** 玩家送出的行動（主動行動的鏈才有） */
+  input?: ActionInput
+}
+
+/**
  * 核心定義的掛點。功能可以用 declare module 擴充這張表，加上自己的掛點（例如戰鬥結束）。
  * 每一項是 [收到的東西, 可以回傳的東西]。
  */
@@ -130,6 +147,8 @@ export interface HookMap {
   'action.window': [{ state: GameState; input: ActionInput }, ActionWindowAnswer | void]
   /** 判定帶出一個新的人（見 NewPersonQuery）：管人的功能回答；第一個回答的算數。外殼的自由行動鏈的 new_person 這一步問 */
   'action.new_person': [NewPersonQuery, NewPersonAnswer | void]
+  /** 算關係要看誰（見 RelateCastQuery）：外殼的鏈在算關係之前問；每個回答都算，接起來去重 */
+  'relate.cast': [RelateCastQuery, ActorId[] | void]
   /**
    * 一件物品現在能不能拿去做某件事（dev/adr/0022 F3）：賣、改造、染色、給人、丟掉、寄放之前，處理物品的功能問一次（用 itemBlock）。
    * 不能時回傳給玩家看的完整一句（例：「這件衣服被鎖在身上，不能賣。」）；可以就不回。第一個非空的原因算數。

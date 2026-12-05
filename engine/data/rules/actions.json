@@ -436,7 +436,8 @@
     "dc": "extreme",
     "minutes": 30,
     "max_minutes": 120,
-    "owner": "npcs"
+    "owner": "npcs",
+    "chain": "deal"
   },
   {
     "id": "npc_intimidate",

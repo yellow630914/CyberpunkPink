@@ -45,11 +45,12 @@ import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, ca
 import type { InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
-import { bodyRepairDraft } from '@engine/src/features/deck'
+import { bodyRepairBlock, bodyRepairDraft, bodyRepairRows, lendBlock, lendDraft, lentTo } from '@engine/src/features/deck'
+import type { BodyRepairRow, RepairHow } from '@engine/src/features/deck'
 import { mechView } from '@engine/src/features/mech'
 import * as mechFx from '@engine/src/features/mech'
 import type { MechView } from '@engine/src/features/mech'
-import { exploreFeature, unlock as exploreUnlock } from '@engine/src/features/explore'
+import { exploreFeature, loopBlock as exploreLoopBlock, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
 import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
 import type { SceneInput, SceneMode, SceneOptions, SceneView, StartSummary } from '@engine/src/features/scene'
@@ -61,7 +62,7 @@ import type { SceneResult } from '@engine/src'
 import { setupFromEncounter } from '@engine/src/features/enemies'
 import { netBattleView, repairBlock as netRepairBlock, repairDraft as netRepairDraft, repairHere as netRepairHere, repairRows as netRepairRows } from '@engine/src/features/netcombat'
 import type { RepairRow as NetRepairRow } from '@engine/src/features/netcombat'
-import { deckOf, deckView, equipDraft as deckEquipDraft, installDraft as deckInstallDraft, removeDraft as deckRemoveDraft, scriptsBlock as deckScriptsBlock, scriptsDraft as deckScriptsDraft, skinDraft as deckSkinDraft, deckExtOf } from '@engine/src/features/deck'
+import { deckOf, deckView, equipDraft as deckEquipDraft, installBlock as deckInstallBlock, installDraft as deckInstallDraft, removeDraft as deckRemoveDraft, scriptsBlock as deckScriptsBlock, scriptsDraft as deckScriptsDraft, skinDraft as deckSkinDraft, deckExtOf } from '@engine/src/features/deck'
 import type { ConstructEntry, DeckView, ScriptEntry } from '@engine/src/features/deck'
 import type { NetBattleView } from '@engine/src/features/netcombat'
 import * as sitesFx from '@engine/src/features/sites'
@@ -1728,8 +1729,8 @@ export const useEngine = defineStore('engine', () => {
   const deep = {
     view: (): DeepView => { void state.value; return deepView(game.k, game.state) },
     use: (id: string): Promise<ActOutcome> => commitDrafts(() => useDeep(game.k, game.state, id)),
-    changeBackBlock: (): string | null => { void state.value; return deepChangeBackBlock(game.state) },
-    changeBack: (): Promise<ActOutcome> => commitDrafts(() => deepChangeBackDraft(game.state)),
+    changeBackBlock: (): string | null => { void state.value; return deepChangeBackBlock(game.state, game.k) },
+    changeBack: (): Promise<ActOutcome> => commitDrafts(() => deepChangeBackDraft(game.state, game.k)),
     resetShapeBlock: (): string | null => { void state.value; return deepResetShapeBlock(game.k, game.state) },
     resetShape: (): Promise<ActOutcome> => commitDrafts(() => deepResetShapeDraft(game.k, game.state)),
   }
@@ -1977,7 +1978,23 @@ export const useEngine = defineStore('engine', () => {
     /** 這一格能做的事（引擎的 grid.here.uses；id 對應 explore 的 take、plug、key、seize、open、carry、leave） */
     use: (id: string) => commitDrafts(() => exploreFeature.useHere(game.k as unknown as GridKernel, game.state, id), '這一格'),
     /** 身邊上鎖的門：撬鎖（pick）或破門（break） */
-    unlock: (at: [number, number], how: 'pick' | 'break') => commitDrafts(() => exploreUnlock(game.k as unknown as GridKernel, game.state, at, how), how === 'pick' ? '撬鎖' : '破門'),
+    unlock: (at: [number, number], how: 'pick' | 'break' | 'hack') => commitDrafts(() => exploreUnlock(game.k as unknown as GridKernel, game.state, at, how), how === 'pick' ? '撬鎖' : how === 'hack' ? '駭開' : '破門'),
+    /** 戰鬥外會快駭的那一位（引擎的 masterOf：隊上主控最高、至少一級；沒有人會是 null）；名字是角色的名字 */
+    master: (): { id: string; name: string } | null => ask(() => {
+      const id = exploreMasterOf(game.k as unknown as GridKernel, game.state)
+      return id === null ? null : { id, name: game.state.actors[id]?.name ?? id }
+    }, null),
+    /** 駭開這一扇門現在行不行：不行是引擎的原因（沒有人會快駭、不在旁邊、已經有憑證……）；行是 null。不提交（草稿丟掉） */
+    hackDoorBlock: (at: [number, number]): string | null => ask(() => { exploreUnlock(game.k as unknown as GridKernel, game.state, at, 'hack'); return null }, '現在駭不了。'),
+    /** 這張圖上看得到的監視器（S 標記；格子已經看過的才列），每支帶迴圈的原因（引擎的 loopBlock；可以是 null） */
+    cameras: (): Array<{ id: string; name: string; block: string | null }> => ask(() => {
+      const h = gridHere(game.k, game.state)
+      if (!h) return []
+      return (h.sheet.def.cells ?? []).filter((m) => m.mark === 'S' && h.sheetState.seen[m.at[1]]?.[m.at[0]] === '1')
+        .map((m) => ({ id: m.id, name: m.name, block: exploreLoopBlock(game.k as unknown as GridKernel, game.state, m.id) }))
+    }, []),
+    /** 把一支監視器駭成迴圈 */
+    loop: (id: string) => commitDrafts(() => exploreLoopCamera(game.k as unknown as GridKernel, game.state, id), '迴圈監視器'),
   }
 
   // ---- 過日子（M2-ui-life）：全部轉接 features/trade、bills、work、rest，畫面不算價錢、報酬、回復量，也不判斷能不能做 ----
@@ -2487,6 +2504,8 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 帶著的腳本（原樣，改的時候整份換） */
     scriptList: (): ScriptEntry[] => { void state.value; return game.state.pc === null ? [] : deckExtOf(game.state, game.state.pc).scripts.map((s) => ({ ...s })) },
+    /** 這一件現在裝不裝得上：不行是引擎的原因（借來的槽不能自己換、槽滿了……） */
+    installBlock: (item: string): string | null => ask(() => (game.state.pc === null ? NO_PC : deckInstallBlock(game.k, game.state, game.state.pc, item)), NO_PC),
     install: (item: string): string | null => commitGear((pc) => deckInstallDraft(game.k, game.state, pc, item)),
     remove: (item: string): string | null => commitGear((pc) => deckRemoveDraft(game.k, game.state, pc, item)),
     equip: (uid: string | null): string | null => commitGear((pc) => deckEquipDraft(game.k, game.state, pc, uid)),
@@ -2506,6 +2525,32 @@ export const useEngine = defineStore('engine', () => {
       /** 這樣改現在行不行：不行是引擎的原因，行是 null */
       block: (o: AvatarOpts): string | null => { void state.value; return game.state.pc === null ? '還沒有主角。' : avatarBlock(game.k, game.state, game.state.pc, o) },
       set: (o: AvatarOpts): string | null => commitGear((pc) => avatarDraft(game.k, game.state, pc, o)),
+    },
+    /**
+     * 帶潛（M7-ui-net；NETRUNNING 第 3 節）：主角有自己的甲板時，把甲板上裝著的構裝借給沒有甲板的隊友。
+     * 能不能借、原因、一次借幾槽都是引擎的 lendBlock、lendDraft、lentTo；這裡只轉接、排名字。
+     */
+    lend: {
+      /** 現在借出去的（給誰、哪幾件、幾槽）；沒有是 null */
+      now: (): { to: string; toName: string; ids: string[]; names: string[]; slots: number } | null => ask(() => {
+        const pc = game.state.pc
+        const l = pc === null ? null : lentTo(game.k, game.state, pc)
+        return l ? { ...l, toName: game.state.actors[l.to]?.name ?? l.to, names: l.ids.map((id) => game.k.content.get<{ id: string; name?: string }>('construct', id)?.name ?? id) } : null
+      }, null),
+      /** 隊友（不含主角），每人現在的甲板：自己有、借來的（from 是帶他的人）、沒有 */
+      mates: (): Array<{ id: string; name: string; deck: 'own' | 'borrowed' | 'none'; from: string | null; fromName: string | null }> => ask(() => game.state.party.filter((id) => id !== game.state.pc && game.state.actors[id]).map((id) => {
+        const d = deckOf(game.k, game.state, id)
+        return { id, name: game.state.actors[id]!.name, deck: d.source === 'borrowed' ? 'borrowed' as const : d.has ? 'own' as const : 'none' as const, from: d.from ?? null, fromName: d.from ? (game.state.actors[d.from]?.name ?? d.from) : null }
+      }), []),
+      /** 某人的甲板是不是借來的（角色卡、名冊顯示「借來的」用）；from 是帶他的人 */
+      borrowedOf: (id: string): { from: string; fromName: string; slots: number } | null => ask(() => {
+        const d = deckOf(game.k, game.state, id)
+        return d.source === 'borrowed' && d.from ? { from: d.from, fromName: game.state.actors[d.from]?.name ?? d.from, slots: d.capacity } : null
+      }, null),
+      /** 借給他這幾件現在行不行（空陣列是收回）：不行是引擎的原因 */
+      block: (to: string, ids: string[]): string | null => ask(() => (game.state.pc === null ? NO_PC : lendBlock(game.k, game.state, game.state.pc, to, ids)), NO_PC),
+      /** 借出（空陣列是收回）；被擋下回傳引擎的原因，做完是 null */
+      set: (to: string, ids: string[]): string | null => commitGear((pc) => lendDraft(game.k, game.state, pc, to, ids)),
     },
   }
 
@@ -2951,7 +2996,11 @@ export const useEngine = defineStore('engine', () => {
     /** 付錢修；被擋下回傳引擎的原因，修好是 null */
     fix: (id?: string): string | null => commitMade(() => netRepairDraft(game.k, game.state, game.state.pc ?? '', id)),
     /** 修內海的構裝體（M6-construct；格子上「送修」「自己修」的項目，deck.body_repair）：付錢、過一夜；被擋下回傳引擎的原因，做完（自己修失敗也算做完，錢照扣）是 null */
-    body: (how: 'shop' | 'self', id: string): string | null => commitMade(() => bodyRepairDraft(game.k, game.state, game.state.pc ?? '', how, id)),
+    body: (how: RepairHow, id: string): string | null => commitMade(() => bodyRepairDraft(game.k, game.state, game.state.pc ?? '', how, id)),
+    /** 打爛的構裝體，一件一列（送修價、自修價、原廠價〔站在它的原廠才有〕、DC、時間；引擎的 bodyRepairRows） */
+    bodyRows: (): BodyRepairRow[] => ask(() => (game.state.pc === null ? [] : bodyRepairRows(game.k, game.state, game.state.pc)), []),
+    /** 這樣修現在行不行：不行是引擎的原因（不是構裝店時送修與自修灰掉、不是原廠時原廠修灰掉、現金不夠……） */
+    bodyBlock: (how: RepairHow, id: string): string | null => ask(() => (game.state.pc === null ? NO_BODY : bodyRepairBlock(game.k, game.state, game.state.pc, how, id)), NO_BODY),
   }
 
 

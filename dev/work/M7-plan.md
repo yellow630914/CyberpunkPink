@@ -673,6 +673,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-05：細單 M7-net-gaps 完成：輔助槽器靈晶片、原廠修（×1.5、只記登記）、天使像回灌 +10%；11 個測試。總指揮另修 shell-m2 舊測試（<mode> 改送「id：寫法」是 B3 的刻意改動）。待決 CC、CI、CJ。B5 全部完成。
 - 2026-12-05：細單 M7-drone-tree（B6）完成：機師樹現實欄 27 筆、內海欄 8 筆（共鳴駕駛標 wait）、被動新鍵 hull_hp／hull_turns、alter 空陣列、內海欄 when.hull；24 個測試。待決 CA、CB、CK。
 - 2026-12-05：細單 M7-netrun-ext 第一、二節（B7）完成：帶潛（借構裝 carry_slots 2、RAM 複本、被帶的人不能自己換槽）、探索地圖上駭門與迴圈監視器（要主控）；6＋8 個測試。總指揮同意一處與細單字面不同：收回借出不看被帶的人在不在隊伍（否則同伴離隊收不回來）。第三節等 CH。轉介面：lendBlock／lendDraft／lentTo、unlock(hack)、loopBlock／loopCamera、masterOf。
+- 2026-12-05：M7-ui-net 完成：迴廊「換回」扣探索回合、構裝體啟動與修復畫面（含原廠修）、戰鬥中拔線說明、輔助槽效果句、帶潛借出收回、委託頁的駭門與迴圈監視器、機體耐久／持續回合的技能卡；26 個測試。轉架構師（後續單）：借來甲板的 removeBlock 原因、`unlockBlock`、監視器清單查詢；之後地點畫面也可加駭門。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。

@@ -10,7 +10,7 @@
 // build 只給變動後段：每一段一個標籤，其中 <input> 是機器讀的 JSON（假的服務商與測試靠它）。
 
 import type { Change, ClampNote, GameState, ReportForm } from '../../core/types'
-import type { NewPersonAnswer } from '../../core/state/hooks'
+import type { NewPersonAnswer, RelateCastQuery } from '../../core/state/hooks'
 import { clone, readGuard } from '../../core/util/clone'
 import type { Kernel } from '../../core/kernel'
 import type { ActionInput } from '../../core/action/kinds'
@@ -120,6 +120,25 @@ export function relateCast(state: GameState, ids: readonly (string | undefined)[
 }
 
 /**
+ * 掛點 relate.cast 的回答（dev/adr/0029 第二節）：每個回答都收，接起來（照功能安裝的順序）。回答要是一串字串，不是就丟錯點名是誰；
+ * 處理函式只讀（嚴格模式替它把關）。人選的去重、只留 NPC、上限由 relateCast 做。
+ */
+export function relateCastAnswers(k: Kernel, q: RelateCastQuery): string[] {
+  if (k.hooks.owners('relate.cast').length === 0) return []
+  const changed = k.strict ? readGuard(q.state) : null
+  const answers = k.hooks.run('relate.cast', q)
+  const paths = changed?.() ?? []
+  if (paths.length) throw new Error(`relate.cast 的掛鉤直接改了狀態：${paths.join('、')}`)
+  const out: string[] = []
+  for (const { owner, result } of answers) {
+    if (result === undefined || result === null) continue
+    if (!Array.isArray(result) || !result.every((x) => typeof x === 'string' && x !== '')) throw new Error(`relate.cast（${owner}）回的格式不對：要是一串角色 id（字串）`)
+    out.push(...result)
+  }
+  return out
+}
+
+/**
  * 算關係一般的鏈的驗證（PROMPTS 5.4 節；dev/adr/0027 第四節）：只驗格式與範圍，不看字的內容。
  * raw 是 { items: [{ id, amount?, tag?, memory? }] }：不能有別的欄；id 要在 <cast> 裡、不重複；amount 是整數；tag 是關係標籤的 id（效果 relation_tag 驗）；
  * memory 是一句話（1～RELATE_MEMORY_MAX 字，超過不截斷、算不過）。每一筆換成效果（affinity、relation_tag、memory；這一局沒有那種效果的欄不收），
@@ -201,6 +220,10 @@ export const NARRATE_MODES: Readonly<Record<string, string>> = {
   defeat_cliffhanger: '寫戰敗之後的前半：停在對方動手之前，不寫結果。',
   pitch: '用中間人的口吻開口，介紹 report 裡的委託；內容照它寫，不加條件、不改報酬。',
   deal: '寫話裡的角力；選項與結果照程式結算的寫。',
+  // M7-chains（dev/adr/0029 第三節）：委託結束、收播、戰鬥中每一回合的一小段
+  gig: '寫成一場團的尾聲：這一趟的評價、報酬與路線的後果照 results 寫，帶到每一個去了的人。',
+  broadcast: '寫收播：觀眾的反應、這一場的目標與熱度照 results 寫，短篇。',
+  combat_round: '只寫 report 裡這一回合的幾拍，三到五句；照 timeline 的順序，不寫回合以外的事、不預告結果。',
 }
 
 /** <mode> 那一段的內容：表裡有寫法的送「id：寫法」，其餘只送 id。 */
@@ -284,6 +307,29 @@ function checkProse(raw: unknown, results: string[], max?: number): { ok: true; 
   return { ok: true, value: { text, uncovered }, marks: uncovered.length ? ['uncovered'] : [] }
 }
 
+/**
+ * 算回報的驗證情境：這一批回報是一次行動的結算，判定已經花掉的時間算進總時間（合計後受行動種類的時間上限管），
+ * 行動其餘的變更（時間、亂數的游標）當成 tail 一起驗，套用才不會失敗。
+ */
+function rewardEffectCtx(k: Kernel, input: RewardInput, clampAsked: boolean, source: EffectCtx['source']): EffectCtx {
+  return makeEffectCtx(k, input.state, {
+    source, clampAsked, actor: input.pending.actor, grade: input.pending.grade, playerInput: input.pending.input.text,
+    action: { minutes: input.judgment.minutes, maxMinutes: input.pending.maxMinutes }, tail: actionTailChanges(input.judgment),
+  })
+}
+
+/**
+ * 算回報只照規則（reward 的退路；談判的鏈的 reward_by_rules 這一步直接用它；dev/adr/0029 第三節）：行動種類自己給的（ActionKindDef.fallback：規則表，照內建的來源驗，
+ * 不受 AI 的上限管）；沒有就照參考範圍的一半，物品給模板的標準品（當成 AI 的來源夾）。參考範圍與規則表都是資料與程式寫的，照理一定合格；
+ * 萬一套不上去（例：付不出來），退成什麼都不給。
+ */
+export function rulesReward(k: Kernel, input: RewardInput): ResolvedEffects {
+  const own = kindFallback(k, input.state, input.pending, input.judgment, input.hint)
+  const source = own ? 'builtin' : 'ai'
+  const r = k.effects.resolve(own ?? fallbackReward(input.hint), rewardEffectCtx(k, input, true, source), 'reward.items')
+  return r.errors.length ? k.effects.resolve([], rewardEffectCtx(k, input, true, source), 'reward.items') : r
+}
+
 /** 把自由行動用到的任務註冊進去。 */
 export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   const judge: TaskDef<JudgeInput, JudgeOutput> = {
@@ -314,12 +360,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     fallback: ({ pending }) => ({ judgment: fallbackJudgment(pending), clamps: [] }),
   }
 
-  // 這一批回報是一次行動的結算：判定已經花掉的時間算進總時間（合計後受行動種類的時間上限管），
-  // 行動其餘的變更（時間、亂數的游標）當成 tail 一起驗，套用才不會失敗
-  const effectCtx = (input: RewardInput, clampAsked: boolean, source: EffectCtx['source']): EffectCtx => makeEffectCtx(k, input.state, {
-    source, clampAsked, actor: input.pending.actor, grade: input.pending.grade, playerInput: input.pending.input.text,
-    action: { minutes: input.judgment.minutes, maxMinutes: input.pending.maxMinutes }, tail: actionTailChanges(input.judgment),
-  })
+  const effectCtx = (input: RewardInput, clampAsked: boolean, source: EffectCtx['source']): EffectCtx => rewardEffectCtx(k, input, clampAsked, source)
 
   const reward: TaskDef<RewardInput | SceneRewardInput, ResolvedEffects> = {
     id: 'reward', owner: 'shell', name: '算回報', group: 'turn', size: 'S', output: 'json', onExhausted: 'fallback',
@@ -365,13 +406,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     },
     // 退路：行動種類自己給的（ActionKindDef.fallback：規則表，照內建的來源驗，不受 AI 的上限管）；沒有就照參考範圍的一半，物品給模板的標準品（當成 AI 的來源夾）。
     // 參考範圍與規則表都是資料與程式寫的，照理一定合格；萬一套不上去（例：付不出來），退成什麼都不給
-    fallback: (input) => {
-      if (isSceneReward(input)) return sceneRewardFallback(k, input)
-      const own = kindFallback(k, input.state, input.pending, input.judgment, input.hint)
-      const source = own ? 'builtin' : 'ai'
-      const r = k.effects.resolve(own ?? fallbackReward(input.hint), effectCtx(input, true, source), 'reward.items')
-      return r.errors.length ? k.effects.resolve([], effectCtx(input, true, source), 'reward.items') : r
-    },
+    fallback: (input) => (isSceneReward(input) ? sceneRewardFallback(k, input) : rulesReward(k, input)),
   }
 
   // 算關係：自由行動與戰鬥結束的鏈在場上有具名的人時都會跑這一步（M7-ai-wiring 接上一般的鏈的 AI 那一半；relateCheck）。
@@ -466,10 +501,23 @@ function peoplePart(k: Kernel, state: GameState, ids: string[]): { people?: Retu
 /** 新的人這一步的結果（掛點 action.new_person 的第一個回答；沒有人回答是 null）。 */
 export type NewPersonResult = NewPersonAnswer | null
 
-/** 自由行動這一次真的在場的人：行動的對象、隊伍（relateCast）。新的人不算（他還不在鏈開始時的狀態裡）。 */
+/**
+ * 自由行動這一次真的在場的人：行動的對象、隊伍，再接掛點 relate.cast 的回答（事件裡登場的人；dev/adr/0029 第二節）（relateCast）。
+ * 新的人不算（他還不在鏈開始時的狀態裡）。
+ */
 function freeCast(ctx: ChainCtx): RelateInput['cast'] {
   const pending = ctx.draft.roll as ActionPending
-  return relateCast(ctx.state, [pending.input.target, ...ctx.state.party])
+  return relateCast(ctx.state, [pending.input.target, ...ctx.state.party, ...relateCastAnswers(ctx.k, { state: ctx.state, action: pending.input.kind, input: clone(pending.input) })])
+}
+
+/**
+ * 判定用哪一個開關（AI_TASKS 3.13 節最後一段；dev/adr/0029 第四節；暫定）：事件或等著回應的戰敗進行中做的自由行動（「我要做別的」）看 judge_other，其餘看 judge_free。
+ * 事件的活動 id 是 event（director 登記；defeat、work 也用這個字），等著回應的戰敗是核心的 defeat。
+ */
+export const OTHER_JUDGE_ACTIVITIES: readonly string[] = ['event', 'defeat']
+export function judgeSettingOn(ctx: Pick<ChainCtx, 'k' | 'state' | 'settings'>): boolean {
+  const other = ctx.k.activity.active(ctx.state).some((a) => OTHER_JUDGE_ACTIVITIES.includes(a.kind))
+  return other ? ctx.settings.judge_other : ctx.settings.judge_free
 }
 
 /** 回報之外的定案結果：新的人、算關係（照這個順序；寫正文的 <results> 與報告的結果都這樣排）。 */
@@ -509,6 +557,7 @@ export function freeActionChain(): ChainDef {
   return {
     template: FREE_ACTION_TEMPLATE,
     code: 'free',
+    takes: 'action',
     hasText: true,
     rerollable: ['roll'],
     codeSteps: {
@@ -529,7 +578,7 @@ export function freeActionChain(): ChainDef {
     },
     aiEnabled: (step, ctx) => {
       switch (step.task) {
-        case 'judge': return ctx.settings.judge_free
+        case 'judge': return judgeSettingOn(ctx)
         case 'narrate': return ctx.settings.narrate
         case 'polish': return ctx.settings.narrate && !!(ctx.draft.text as NarrateOutput | undefined)?.text
         // 這種行動算回報只照規則（ActionKindDef.rewardByRules）：不問 AI，直接走退路
@@ -602,4 +651,45 @@ function newPersonStep(ctx: ChainCtx): NewPersonResult {
     return clone(result)
   }
   return null
+}
+
+/** 談判的鏈（AI_TASKS 3.16 節；dev/adr/0029 第三節）。 */
+export const DEAL_CHAIN = 'deal'
+
+/**
+ * 談判：只有一輪（多輪談判不做；使用者 2026-12-04）。對方的選項是讀表 npc_act（玩家選之前問，不在鏈上）；選了之後擲骰、照成功程度給那個選項寫的結果，
+ * 都由程式結算（判定與算回報是程式的兩步：不問 AI judge、reward），AI 只算關係與寫正文（deal：話裡的角力）。
+ * 行動種類的資料寫 chain: deal 的走這一條（npc_ask_big；Game.act 照 ActionKindDef.chain 轉）。AI 關著時和自由行動的鏈結算出同一份報告（只差任務鏈的紀錄）。
+ */
+export const DEAL_TEMPLATE: ChainTemplate = {
+  chain: DEAL_CHAIN,
+  name: '談判',
+  steps: [
+    { id: 'roll', kind: 'code', run: 'roll_check' },
+    { id: 'judge', kind: 'code', run: 'judge_by_rules', needs: ['roll'] },
+    { id: 'hint', kind: 'code', run: 'reward_hint', needs: ['judge'] },
+    { id: 'reward', kind: 'code', run: 'reward_by_rules', needs: ['judge', 'hint'] },
+    { id: 'relate', kind: 'ai', task: 'relate', needs: ['judge'], when: 'cast_present' },
+    { id: 'text', kind: 'ai', task: 'narrate', needs: ['judge', 'reward', 'relate'], mode: 'deal' },
+    { id: 'apply', kind: 'apply' },
+  ],
+}
+
+export function dealChain(): ChainDef {
+  const free = freeActionChain()
+  return {
+    ...free,
+    template: DEAL_TEMPLATE,
+    code: DEAL_CHAIN,
+    codeSteps: {
+      ...free.codeSteps,
+      // 判定照骰值與參考 DC（和 judge 的退路同一個）
+      judge_by_rules: (ctx): JudgeOutput => ({ judgment: fallbackJudgment(ctx.draft.roll as ActionPending), clamps: [] }),
+      // 結果照規則表（ActionKindDef.fallback；和算回報的退路同一個）
+      reward_by_rules: (ctx): ResolvedEffects => {
+        const pending = ctx.draft.roll as ActionPending
+        return rulesReward(ctx.k, { state: actionPrelude(ctx.k, ctx.state, pending.input).after, pending, judgment: (ctx.draft.judge as JudgeOutput).judgment, hint: ctx.draft.hint as Effect[] })
+      },
+    },
+  }
 }

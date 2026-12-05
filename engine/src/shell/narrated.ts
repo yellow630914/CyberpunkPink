@@ -92,6 +92,7 @@ export function narratedChain(withGate = false): ChainDef {
   return {
     template: withGate ? NARRATED_GATE_TEMPLATE : NARRATED_TEMPLATE,
     code: NARRATED_CHAIN,
+    takes: 'draft',
     hasText: true,
     codeSteps: {
       // scene_gate 交回來的（status 是 done）才換進 launch；走了退路（AI 關著、被拒絕、交不出合格的結果）launch 不動，等於 gate: fixed

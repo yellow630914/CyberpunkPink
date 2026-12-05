@@ -88,6 +88,17 @@ export function useLine(ab: AbilityEntry): string {
   return lines.map((g) => (g.field ? `${FIELD_NAME[g.field]}：${g.text}` : g.text)).join('；')
 }
 
+/**
+ * 被動技能的機體欄位（hull_hp、hull_turns；M7-drone-tree）寫成一句：機體掛上時的耐久與持續回合加減。數字照內容，不算；沒有這兩欄是空字串。
+ */
+export function hullLine(v: Record<string, unknown>): string {
+  const sign = (n: number): string => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
+  const bits: string[] = []
+  if (typeof v.hull_hp === 'number' && v.hull_hp !== 0) bits.push(`機體耐久 ${sign(v.hull_hp)}`)
+  if (typeof v.hull_turns === 'number' && v.hull_turns !== 0) bits.push(`持續 ${sign(v.hull_turns)} 回合`)
+  return bits.join('／')
+}
+
 export interface LaneView { key: string; label: string; level: string; dim: boolean; pending: boolean; line: string }
 /** 三個戰場各一列：值是 null 的變淡；標 pending 的寫「還沒有做成機制」，有說明就接在後面。 */
 export function lanesOf(ab: AbilityEntry, path: PathEntry | undefined): LaneView[] {
@@ -97,7 +108,8 @@ export function lanesOf(ab: AbilityEntry, path: PathEntry | undefined): LaneView
     if (v === null || v === undefined) return { key: l.key, label: l.label, level, dim: true, pending: false, line: '沒有效果' }
     const pending = v.pending === true
     const text = typeof v.text === 'string' ? v.text : ''
-    return { key: l.key, label: l.label, level, dim: false, pending, line: pending ? `${PENDING_LINE}${text ? ` ${text}` : ''}` : text }
+    const hull = ab.kind === 'passive' && !pending ? hullLine(v) : ''
+    return { key: l.key, label: l.label, level, dim: false, pending, line: pending ? `${PENDING_LINE}${text ? ` ${text}` : ''}` : hull ? `${text}${text ? '　' : ''}${hull}` : text }
   })
 }
 

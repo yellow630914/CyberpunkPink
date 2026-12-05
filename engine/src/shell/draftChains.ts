@@ -1,0 +1,219 @@
+// L7 外殼：功能算好的報告草稿走的那幾條任務鏈（AI_TASKS 第 3 節；dev/adr/0029；dev/work/M7-chains.md）。
+//
+//   （進不進場景）→（算關係）→（寫正文）→（潤色）→ 套用
+//
+// 功能用純函式算好結算（報告草稿），交給 Game.commitNarrated；外殼照核心的路由表（k.chainRoutes，功能登記「我的哪一種報告走哪一條」）挑一條：
+//   移動 move、交易 trade、喘口氣 rest_short、睡一覺 rest_long、事件的選項 event、輿論戰的一步 pr_round、輿論戰結束 pr_end、
+//   接委託 commission_accept、委託的一個階段 gig_stage、委託結束 gig_end、收播 stream_end、打工的一班 work_shift。
+// 沒登記的照舊走通用的 narrated（narrated.ts）。每一條只是這幾個可選步驟的組合，草稿原樣套用：
+//   - 進不進場景（scene_gate）：草稿的 launch 帶 gate: ai 的場景才跑（hasAiGate），答案換進 launch（和 narrated_gate 同一套）；
+//   - 算關係（relate）：這一次有具名的 NPC 才跑（草稿的 actor 與 party，加上掛點 relate.cast 的回答）；交的變更與句子接在草稿後面；
+//   - 寫正文（narrate）：這一份要寫（writes）才跑；AI 關著、設定關掉、記憶被抹掉的報告不寫。
+// AI 全部關著時，套用的草稿和功能交的逐位元組相同（只多任務鏈的紀錄）；寫不寫正文、算不算一樓只看草稿，不看設定（固定種子可重現）。
+
+import type { Kernel } from '../core/kernel'
+import type { GameState, ReportDraft, ReportLocation } from '../core/types'
+import { clone } from '../core/util/clone'
+import { clipBeats } from './battle'
+import type { ChainCtx, ChainDef, ChainTemplate, StepTemplate } from './ai/chain'
+import type { NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
+import { relateCast, relateCastAnswers, relateEnabled } from './ai/freeAction'
+import type { GateOutput } from './ai/sceneTasks'
+import type { AiSettings } from './ai/settings'
+import { sceneAiOf } from './ai/settings'
+import type { EventGateResult } from './ai/eventGate'
+import { applyGate, eventGateInput, hasAiGate } from './ai/eventGate'
+import type { NarratedInput } from './narrated'
+import { narrateInputOf } from './narrated'
+
+/** 一條草稿鏈的寫法。 */
+export interface DraftChainSpec {
+  /** 鏈的 id（路由表的 chain） */
+  chain: string
+  /** AI 工坊任務鏈分頁的名字 */
+  name: string
+  /** 設定裡的代號（潤色的開關；AiSettings.polish 的鍵） */
+  code: string
+  /** 有沒有「進不進場景」（scene_gate 與把答案換進 launch 兩步）；只在草稿帶 gate: ai 的場景時跑 */
+  gate?: boolean
+  /** 有沒有「算關係」這一步 */
+  relate?: boolean
+  /** 寫正文：mode 是寫正文的模式（沒寫照呼叫的那一個，平常是 new）；false 是這條鏈沒有寫正文 */
+  text: { mode?: string } | false
+  /** 這一份要不要寫正文（沒寫是每一份都寫）：只看草稿與鏈開始時的狀態，不看設定。純函式 */
+  writes?(state: GameState, draft: ReportDraft): boolean
+  /** 這條鏈的報告算不算新的一樓（沒寫：有寫正文的那幾份算）。散文槽寫正文的報告（接委託）沒有寫正文這一步，但算一樓 */
+  floor?: boolean
+  /** 寫正文另外要看的設定開關（交易的 trade_text：關掉只留一行紀錄） */
+  textSetting?: 'trade_text'
+}
+
+/** 寫正文的 when 名字（模板裡的）。 */
+const WRITES = 'writes'
+/** 進不進場景的 when 名字。 */
+const AI_GATE = 'ai_gate'
+/** 算關係的 when 名字。 */
+const CAST_PRESENT = 'cast_present'
+
+/** 照寫法組出模板：每一步只依賴前面的步驟；判定類的任務不在這幾條鏈上（AI_TASKS 2.2 節）。 */
+export function draftTemplate(spec: DraftChainSpec): ChainTemplate {
+  const steps: StepTemplate[] = []
+  const done: string[] = []
+  if (spec.gate) {
+    steps.push({ id: 'gate', kind: 'ai', task: 'scene_gate', when: AI_GATE }, { id: 'setup', kind: 'code', run: 'gate_setup', needs: ['gate'] })
+    done.push('setup')
+  }
+  if (spec.relate) {
+    steps.push({ id: 'relate', kind: 'ai', task: 'relate', when: CAST_PRESENT, ...(done.length ? { needs: [...done] } : {}) })
+    done.push('relate')
+  }
+  if (spec.text) {
+    steps.push({
+      id: 'text', kind: 'ai', task: 'narrate', ...(done.length ? { needs: [...done] } : {}),
+      ...(spec.writes ? { when: WRITES } : {}), ...(spec.text.mode ? { mode: spec.text.mode } : {}),
+    })
+  }
+  steps.push({ id: 'apply', kind: 'apply' })
+  return { chain: spec.chain, name: spec.name, steps }
+}
+
+/** 走到這一條鏈的報告草稿：最後一筆 location 變更的去處（沒有就是 null）。 */
+function destination(draft: ReportDraft): ReportLocation | null {
+  for (let i = draft.changes.length - 1; i >= 0; i--) {
+    const c = draft.changes[i] as { op: string; to?: unknown }
+    if (c.op === 'location' && c.to && typeof c.to === 'object') return c.to as ReportLocation
+  }
+  return null
+}
+
+/**
+ * 走進新的地方（AI_TASKS 3.2 節第 3 步「只在走進新的街區或設施時寫」）：草稿把人帶到另一區、另一個街區或另一個設施。
+ * 從設施走回同一個街區、在同一個街區裡走動、搭車還沒到站，都不算。
+ */
+export function entersNewPlace(state: GameState, draft: ReportDraft): boolean {
+  const to = destination(draft)
+  if (!to) return false
+  const from = state.location
+  return (!!to.facility && to.facility !== from.facility) || (!!to.block && to.block !== from.block) || (!!to.district && to.district !== from.district)
+}
+
+/** 這一次算關係看的人：草稿的 actor 與 party，再接掛點 relate.cast 的回答（relateCast：去重、只留 NPC、最多 8 位）。 */
+export function draftCast(k: Kernel, state: GameState, draft: ReportDraft): RelateInput['cast'] {
+  return relateCast(state, [draft.actor, ...draft.party.map((p) => p.id), ...relateCastAnswers(k, { state, action: draft.action ?? '', draft: clone(draft) })])
+}
+
+const inputOf = (ctx: ChainCtx): NarratedInput => ctx.input as NarratedInput
+const relateOf = (ctx: ChainCtx): RelateOutput | undefined => ctx.draft.relate as RelateOutput | undefined
+
+/** 草稿接上算關係交的（變更接在後面、句子接在結果與摘要後面）；沒有算關係就是原本的那一份。 */
+function withRelate(draft: ReportDraft, rel: RelateOutput | undefined): ReportDraft {
+  if (!rel || (rel.changes.length === 0 && rel.lines.length === 0)) return draft
+  const out = clone(draft)
+  if (rel.changes.length) out.changes = [...out.changes, ...clone(rel.changes)]
+  if (rel.lines.length) {
+    out.narration = { ...out.narration, results: [...(out.narration?.results ?? []), ...rel.lines] }
+    out.outcome = { ...out.outcome, summary: `${out.outcome.summary}${rel.lines.map((l) => `${l}。`).join('')}` }
+  }
+  return out
+}
+
+/** 照寫法做一條草稿鏈。 */
+export function draftChain(spec: DraftChainSpec): ChainDef {
+  const template = draftTemplate(spec)
+  const writes = (ctx: ChainCtx): boolean => !spec.writes || spec.writes(ctx.state, inputOf(ctx).draft)
+  const cast = (ctx: ChainCtx): RelateInput['cast'] => draftCast(ctx.k, ctx.state, inputOf(ctx).draft)
+  const textOn = (s: AiSettings, ctx: ChainCtx): boolean => s.narrate && inputOf(ctx).draft.outcome.amnesia !== true && (spec.textSetting ? s[spec.textSetting] : true)
+  return {
+    template,
+    code: spec.code,
+    takes: 'draft',
+    hasText: spec.floor !== undefined ? spec.floor : spec.text ? writes : false,
+    codeSteps: {
+      // 和 narrated_gate 同一套：scene_gate 交回來的（status 是 done）才換進 launch；走了退路 launch 不動
+      gate_setup: (ctx): EventGateResult => {
+        if (ctx.records.gate?.status !== 'done') return { launch: null }
+        return applyGate(ctx.k, ctx.state, inputOf(ctx).draft, ctx.draft.gate as GateOutput | undefined)
+      },
+    },
+    whens: {
+      [AI_GATE]: (ctx) => hasAiGate(inputOf(ctx).draft) && !!ctx.state.pc,
+      // 算關係要等管人的功能（npcs：好感、關係標籤、共同記憶的效果是它登記的）
+      [CAST_PRESENT]: (ctx) => ctx.k.features.includes('npcs') && cast(ctx).length > 0,
+      [WRITES]: writes,
+    },
+    softFail: (step) => step.task === 'scene_gate',
+    aiEnabled: (step, ctx) => {
+      if (step.task === 'scene_gate') return sceneAiOf(ctx.settings) !== 'off'
+      if (step.task === 'relate') return relateEnabled && cast(ctx).length > 0
+      if (step.task === 'narrate') return textOn(ctx.settings, ctx)
+      if (step.task === 'polish') return textOn(ctx.settings, ctx) && !!(ctx.draft.text as NarrateOutput | undefined)?.text
+      return true
+    },
+    adult: (ctx) => !!inputOf(ctx).draft.adult,
+    aiInput: (step, ctx) => {
+      const { draft, mode, direction } = inputOf(ctx)
+      if (step.task === 'scene_gate') return eventGateInput(ctx.k, ctx.state, draft)
+      if (step.task === 'relate') {
+        return {
+          cast: cast(ctx),
+          report: {
+            ...(draft.action ? { action: draft.action } : {}), outcome: draft.outcome.result, summary: draft.outcome.summary,
+            ...(draft.narration?.results?.length ? { results: draft.narration.results } : {}), timeline: clipBeats(draft.timeline.map((b) => b.text)),
+          },
+          state: ctx.state,
+        } satisfies RelateInput
+      }
+      const merged = withRelate(draft, relateOf(ctx))
+      if (step.task === 'narrate') return narrateInputOf(ctx.k, ctx.state, merged, step.mode ?? mode, direction)
+      if (step.task === 'polish') return { ...narrateInputOf(ctx.k, ctx.state, merged, 'polish', direction), text: (ctx.draft.text as NarrateOutput).text ?? '' }
+      throw new Error(`${spec.chain} 這條鏈不認得 ${String(step.task)} 這個任務`)
+    },
+    apply: (ctx) => {
+      const out = clone(withRelate(inputOf(ctx).draft, relateOf(ctx)))
+      const gated = ctx.draft.setup as EventGateResult | undefined
+      if (gated?.launch) {
+        if (gated.launch.length > 0) out.launch = clone(gated.launch)
+        else delete out.launch
+      }
+      const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
+      if (text?.text) out.narration = { ...out.narration, text: text.text, ...(text.uncovered.length ? { uncovered: text.uncovered } : {}) }
+      return out
+    },
+  }
+}
+
+/**
+ * AI_TASKS 第 3 節那幾條草稿鏈（dev/adr/0029 第三節）。功能用 k.chainRoutes.route 把自己的報告接過來（dev/work/M7-chains-a.md）。
+ * 暫定的地方（等使用者；dev/work/M7-chains.md）：喘口氣與輿論戰的一步不寫正文、也不算一樓；移動只在走進新的地方時寫；接委託的正文只有中間人的開場（散文槽）。
+ */
+export const DRAFT_CHAIN_SPECS: readonly DraftChainSpec[] = [
+  // 3.2 移動：只在走進新的街區或設施時寫一段短的；其餘的移動不寫，也不算一樓
+  { chain: 'move', name: '移動', code: 'move', text: {}, writes: entersNewPlace },
+  // 3.3 交易：短篇；設定 trade_text 可以關掉，只留一行紀錄
+  { chain: 'trade', name: '交易', code: 'trade', text: {}, textSetting: 'trade_text' },
+  // 3.4 喘口氣：不寫正文，只留一行紀錄
+  { chain: 'rest_short', name: '喘口氣', code: 'rest', text: false },
+  // 3.4 睡一覺：醒來的一段（重逢的近況 npc_news 是填表代辦，不在鏈上等；dev/adr/0027 第一節）
+  { chain: 'rest_long', name: '睡一覺', code: 'rest', text: {} },
+  // 3.12 事件的選項（戰敗的後半、俘虜的收尾也走它）：進不進場景 → 算關係 → 寫正文
+  { chain: 'event', name: '事件的選項', code: 'event', gate: true, relate: true, text: {} },
+  // 3.11 輿論戰的一步：結算寫進戰役狀態，不寫正文（對手的一句公關說法是散文槽 pr_line）
+  { chain: 'pr_round', name: '輿論戰的一步', code: 'pr', text: false },
+  // 3.11 戰役結束：算關係（有具名的對手時）→ 寫正文（整場一次）
+  { chain: 'pr_end', name: '輿論戰結束', code: 'pr', relate: true, text: {} },
+  // 3.17 接委託：中間人的開場是散文槽 commission_pitch（寫在這一份的正文），鏈上不另寫
+  { chain: 'commission_accept', name: '接委託', code: 'commission', text: false, floor: true },
+  // 3.18 委託的一個階段：這個階段的經過
+  { chain: 'gig_stage', name: '委託的一個階段', code: 'commission', text: {} },
+  // 3.18 委託結束：算關係 → 寫正文（gig：一場團的尾聲）
+  { chain: 'gig_end', name: '委託結束', code: 'commission', relate: true, text: { mode: 'gig' } },
+  // 3.21 收播：寫正文（broadcast，短篇）
+  { chain: 'stream_end', name: '收播', code: 'live', text: { mode: 'broadcast' } },
+  // 3.13 打工的一班：算關係（雇主、帶去的夥伴）→ 寫正文。判定與小費的算回報照 dev/adr/0016 G15 仍由程式（等使用者；dev/work/M7-chains.md 題 1）
+  { chain: 'work_shift', name: '打工的一班', code: 'work', relate: true, text: {} },
+]
+
+/** 上面每一條的 ChainDef（Game 建構時登記）。 */
+export function draftChains(): ChainDef[] {
+  return DRAFT_CHAIN_SPECS.map(draftChain)
+}

@@ -117,7 +117,10 @@ function onEnter() {
   else ui.toast(uses.value[0]?.block ?? '這一格沒有可以做的事。', 'warn')
 }
 const doors = computed(() => lockedNear(grid.value))
-const unlock = (at: [number, number], how: 'pick' | 'break') => run(() => e.commission.unlock(at, how))
+const unlock = (at: [number, number], how: 'pick' | 'break' | 'hack') => run(() => e.commission.unlock(at, how))
+// 戰鬥外快駭（M7-ui-net）：隊上有人會主控才亮；灰掉的原因逐字是引擎的（unlock 的 hack、loopBlock）
+const master = computed(() => e.commission.master())
+const cameras = computed(() => (grid.value ? e.commission.cameras() : []))
 const needText = (b: NonNullable<typeof v.value>['branches'][number]): string => {
   const n = b.need
   if (!n) return '沒有條件'
@@ -214,17 +217,27 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
             <div v-if="grid" class="mapwrap">
               <GridMap :w="grid.size[0]" :h="grid.size[1]" :cell="cell" :fog="fog" :tokens="tokens" :max-cell="44" :label="`${grid.name}的地圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
               <div class="here panel pad">
-                <p class="h">這裡<Hint>走到標記上就列出能做的事，按了才做。上鎖的門要站在旁邊撬鎖或破門。</Hint></p>
+                <p class="h">這裡<Hint>走到標記上就列出能做的事，按了才做。上鎖的門要站在旁邊撬鎖、破門，或由會快駭的人駭開。</Hint></p>
                 <div v-if="grid.here.marker" class="t-fine">{{ grid.here.marker.name }}</div>
                 <div class="row-list">
                   <ReasonButton v-for="u in uses" :key="u.id" :reason="u.block" :data-use="u.id" @go="run(() => e.commission.use(u.id))">{{ u.name }}</ReasonButton>
                   <span v-if="!uses.length" class="empty-note">這一格沒有可以做的事。</span>
                 </div>
+                <p v-if="master && (doors.length || cameras.length)" class="t-fine" style="margin-top: var(--space-4)" data-hacker>快駭由{{ master.name }}出手。</p>
                 <template v-if="doors.length">
                   <p class="h" style="margin-top: var(--space-4)">身邊上鎖的門</p>
                   <div v-for="d in doors" :key="d.join(',')" class="doorrow" data-door>
                     <ReasonButton sm :reason="null" data-unlock="pick" @go="unlock(d, 'pick')">撬鎖</ReasonButton>
                     <ReasonButton sm :reason="null" data-unlock="break" @go="unlock(d, 'break')">破門</ReasonButton>
+                    <ReasonButton sm :reason="e.commission.hackDoorBlock(d)" data-unlock="hack" @go="unlock(d, 'hack')">駭開</ReasonButton>
+                  </div>
+                </template>
+                <template v-if="cameras.length">
+                  <p class="h" style="margin-top: var(--space-4)">看得到的監視器<Hint>會快駭的人站在它拍得到的那一區，可以把它駭成迴圈：這一區就不會再拍到你。沒成功會被拍到。</Hint></p>
+                  <div v-for="c in cameras" :key="c.id" class="doorrow" data-camera :data-camera-id="c.id">
+                    <span class="t-fine">{{ c.name }}</span>
+                    <ReasonButton sm :reason="c.block" data-loop @go="run(() => e.commission.loop(c.id))">迴圈</ReasonButton>
+                    <span v-if="c.block" class="t-fine why" data-loop-why>{{ c.block }}</span>
                   </div>
                 </template>
                 <div v-if="v.goal?.kind === 'check'" class="go left"><ReasonButton :reason="null" data-check @go="run(() => e.commission.check())">動手（擲一次）</ReasonButton></div>
@@ -289,7 +302,8 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
 .tag.mint { background: var(--ram); color: var(--bg); } .tag.gold { background: var(--ap); color: var(--bg); }
 .goal { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .mapwrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--space-4); align-items: start; }
-.doorrow { display: flex; gap: var(--space-2); margin-bottom: var(--space-2); }
+.doorrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.doorrow .why { flex-basis: 100%; color: var(--warn); }
 .link { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px dashed var(--line); }
 .link small { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--fs-fine); }
 .link.used { opacity: .55; }

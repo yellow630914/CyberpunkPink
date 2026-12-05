@@ -5,7 +5,7 @@ import { onBeforeUnmount, ref } from 'vue'
  * 要長按才生效的按鈕（COMBAT_SYSTEM 第 10 節：脫離、投降、拔線）：按住約 0.6 秒，按鈕上跑一條進度，放開就取消。
  * 點一下不生效，提示「要長按」。做不到時 reason 有值：灰掉（.is-unavailable），點了說原因。
  */
-const props = defineProps<{ reason?: string | null; ms?: number }>()
+const props = defineProps<{ reason?: string | null; ms?: number; /** 引擎給的行動說明（拔線在沉溺區要擲意志，說明在這裡）；有的話滑過與點一下都顯示它 */ desc?: string }>()
 const emit = defineEmits<{ (e: 'fire'): void; (e: 'hint', text: string): void }>()
 const on = ref(false)
 let t: ReturnType<typeof setTimeout> | null = null
@@ -18,7 +18,7 @@ function go() {
 function stop() { if (t) { clearTimeout(t); t = null } on.value = false }
 function click() {
   if (fired) { fired = false; return }
-  emit('hint', props.reason ? `現在做不到：${props.reason}。` : '這個要長按，免得誤觸。')
+  emit('hint', props.reason ? `現在做不到：${props.reason}。` : props.desc || '這個要長按，免得誤觸。')
 }
 function kd(e: KeyboardEvent) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) go() } }
 function ku(e: KeyboardEvent) { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); stop() } }
@@ -26,7 +26,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <button type="button" class="btn hold" :class="{ on }" :aria-disabled="reason ? 'true' : undefined" :title="reason || '長按約 0.6 秒'"
+  <button type="button" class="btn hold" :class="{ on }" :aria-disabled="reason ? 'true' : undefined" :title="reason || desc || '長按約 0.6 秒'"
     @pointerdown.prevent="go" @pointerup="stop" @pointerleave="stop" @pointercancel="stop" @contextmenu.prevent @click="click" @keydown="kd" @keyup="ku">
     <slot /><i :style="{ transitionDuration: `${props.ms ?? 600}ms` }" />
   </button>

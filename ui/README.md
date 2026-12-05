@@ -294,3 +294,7 @@ AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components
 - AI 的字原樣顯示（文字插值）；戰敗、事件、接案有 `narration.text` 就用它，沒有用引擎的摘要。
 - 新元件：`MoreTextBar`（續寫、重寫）、`shop/ShopBlack`、`shop/ShopLaunder`。
 - 測試：`tests/gaps/`。
+
+## 網內補接（M7-ui-net，2026-12-05）
+
+接上引擎 B5～B7：換回花探索輪、構裝體原廠修（`dialogs/BodyRepairDialog.vue`）、帶潛（`NetTab` 的「帶潛」；`stores/engine.ts` 的 `deck.lend`）、輔助槽效果句（`SlotsPanel`）、探索駭開與監視器迴圈（`RunTab`；`commission.master/hackDoorBlock/cameras/loop`）、`skillView.hullLine`、`HoldButton` 的 `desc`。只編排；原因句全是引擎的。測試：`tests/net/M7-ui-net.test.ts`。細節見 dev/work/M7-ui-net.md。

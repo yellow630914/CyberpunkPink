@@ -130,10 +130,8 @@ async function runUse(id: string) {
   }
   else if (life) ui.openRoot(life.name, life.props)
   else if (bodyRepairUse(id)) {
-    // 構裝店修構裝體（引擎的 deck.body_repair）：錢、時間、成不成功都是引擎的；被擋下顯示引擎的原因
-    const u = bodyRepairUse(id)!
-    const why = e.repair.body(u.how, u.id)
-    ui.toast(why ?? e.state.reports[e.state.reports.length - 1]?.outcome.summary ?? '做完了。', why ? 'warn' : undefined)
+    // 構裝體的修復（引擎的 deck.body_repair）：開修復畫面，三種修法一起列；錢、時間、成不成功與灰掉的原因都是引擎的
+    ui.openRoot('bodyrepair', { pick: bodyRepairUse(id)!.id })
   }
   else if (isSiteUse(id)) {
     // 進入要地或任務區域（引擎的 sites.enter、sites.area：站在入口設施上列的「進入…」）：開成了 App 就換到地點畫面；被擋下顯示引擎的原因

@@ -33,6 +33,28 @@ async function resetShape() {
   else if (r.reports.at(-1)?.outcome.summary) ui.toast(r.reports.at(-1)!.outcome.summary)
 }
 
+// ---- 帶潛（把裝著的構裝借給沒有甲板的隊友；能不能借、原因、一次借幾槽都是引擎的） ----
+const borrowed = computed(() => (eng.deck.actor ? eng.deck.lend.borrowedOf(eng.deck.actor) : null))
+const lentNow = computed(() => eng.deck.lend.now())
+const mates = computed(() => eng.deck.lend.mates())
+const lendOn = computed(() => !!deck.value?.has && deck.value.source !== 'borrowed')
+const toPick = ref<string | null>(null)
+const idsPick = ref<string[] | null>(null)
+const target = computed(() => toPick.value ?? lentNow.value?.to ?? mates.value[0]?.id ?? null)
+const chosen = computed(() => idsPick.value ?? lentNow.value?.ids ?? [])
+/** 借得出去的候選：甲板上現在生效的構裝（快駭程式也列，引擎會說它不能借）加上已經借出去的那幾件（整份換掉時可以再選） */
+const lendRows = computed(() => {
+  const own = (view.value?.equipped ?? []).map((x) => ({ id: x.piece.id, name: x.piece.name, size: x.piece.size as number | null }))
+  const out = lentNow.value ? lentNow.value.ids.map((id, i) => ({ id, name: lentNow.value!.names[i]!, size: null as number | null })) : []
+  return [...own, ...out].map((r) => ({ ...r, why: target.value ? eng.deck.lend.block(target.value, [r.id]) : null }))
+})
+const lendWhy = computed(() => (!target.value ? '隊伍裡沒有可以帶的人。' : !chosen.value.length ? '先點要借出去的構裝。' : eng.deck.lend.block(target.value, chosen.value)))
+const recallWhy = computed(() => (lentNow.value ? eng.deck.lend.block(lentNow.value.to, []) : '現在沒有借出去的構裝。'))
+const toggle = (id: string) => { const now = chosen.value; idsPick.value = now.includes(id) ? now.filter((x) => x !== id) : [...now, id] }
+const matePick = (id: string) => { toPick.value = id; idsPick.value = null }
+function lend() { if (target.value) say(eng.deck.lend.set(target.value, chosen.value), '借出去了。'); idsPick.value = null }
+function recall() { if (lentNow.value) say(eng.deck.lend.set(lentNow.value.to, []), '收回來了。'); idsPick.value = null }
+
 /** 選到的槽（格的編號）；新甲板或裝卸之後，選到的格不見了就回到沒選 */
 const sel = ref<number | null>(null)
 watch(() => view.value?.cells.length, () => { if (sel.value !== null && sel.value >= (view.value?.cells.length ?? 0)) sel.value = null })
@@ -44,6 +66,8 @@ const pick = (i: number, c: { reserved?: boolean }) => { if (c.reserved) { ui.to
 const say = (why: string | null, ok?: string) => { if (why) ui.toast(why, 'warn'); else if (ok) ui.toast(ok) }
 const swapNote = '（裝與卸都要花一點時間）'
 const reasonOf = (own: string | null) => lock.value ?? own
+/** 卸下的原因：借來的槽整排不能自己換，引擎的 removeBlock 只管「有沒有裝在自己的槽裡」，所以這時讀裝上的原因（借來的槽不能自己換，要請某人收回去） */
+const removeWhy = (pieceId: string, own: string | null) => reasonOf(borrowed.value ? eng.deck.installBlock(pieceId) : own)
 const install = (item: string) => say(eng.deck.install(item), '裝上了。')
 const remove = (item: string) => { say(eng.deck.remove(item), '卸下了。'); sel.value = null }
 
@@ -75,9 +99,10 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       <div v-if="deck?.has" class="dh">
         <ItemSlot :item="deckSlot({ item: deck.deck!, name: deck.name!, grade: deck.grade })" size="md" inert />
         <div>
-          <div class="k">{{ deck.source === 'rental' ? '租來的甲板' : '腦的甲板' }}</div>
+          <div class="k" data-deck-source :data-source="deck.source">{{ deck.source === 'rental' ? '租來的甲板' : deck.source === 'borrowed' ? '借來的甲板' : '腦的甲板' }}</div>
           <h3 :style="{ color: `var(--g${deck.grade})` }">{{ deck.name }}</h3>
           <div class="chips"><GradeBadge :grade="grade(deck.grade)" /><span class="tag">構裝槽 {{ deck.slotsTotal }}</span><span class="tag">防火牆 {{ deck.firewall }}</span></div>
+          <p v-if="borrowed" class="t-fine warn-t" data-borrowed>{{ borrowed.fromName }}帶你潛，這幾槽是借來的：不能自己換，也不能帶腳本與快駭程式。要請{{ borrowed.fromName }}收回去。</p>
         </div>
       </div>
       <div v-else class="nodeck" data-testid="no-deck">沒有甲板：沒有 RAM、不能在網內戰鬥</div>
@@ -105,7 +130,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
           <div class="kv"><span>{{ selPiece.piece.name }}</span><b><GradeBadge :grade="grade(selPiece.piece.grade)" /></b></div>
           <div v-for="l in constructLines(selEntry)" :key="l[0]" class="kv"><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
           <p v-if="selPiece.note" class="warn-t note" data-testid="over-note">{{ selPiece.note }}</p>
-          <div class="go"><ReasonButton sm :reason="reasonOf(selPiece.removeBlock)" data-remove @go="remove(selPiece.piece.id)">卸下</ReasonButton></div>
+          <div class="go"><ReasonButton sm :reason="removeWhy(selPiece.piece.id, selPiece.removeBlock)" data-remove @go="remove(selPiece.piece.id)">卸下</ReasonButton></div>
         </template>
         <template v-else>
           <p class="h">背包裡裝得上的<Hint>灰掉的裝不上，點了會說原因。{{ swapNote }}</Hint></p>
@@ -119,6 +144,28 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
           </div>
         </template>
       </div>
+
+      <template v-if="lendOn">
+        <p class="h mt" data-lend-head>帶潛<Hint>把甲板上裝著的構裝借給沒有甲板的隊友，他就能跟你進內海：用你這副甲板的等級與防火牆，槽數就是借的槽數。借出去的那幾件你自己不能用，快駭程式不能借。收回來再換人。</Hint></p>
+        <p v-if="lentNow" class="t-fine" data-lent-now>借給{{ lentNow.toName }}：{{ lentNow.names.join('、') }}，{{ lentNow.slots }} 槽。</p>
+        <p v-if="!mates.length" class="empty-note" data-lend-nomate>隊伍裡沒有別人。</p>
+        <div v-else class="mates" data-lend-mates>
+          <button v-for="m in mates" :key="m.id" type="button" class="mate" :class="{ on: target === m.id }" :aria-pressed="target === m.id" :data-mate="m.id" @click="matePick(m.id)">
+            {{ m.name }}<small>{{ m.deck === 'borrowed' ? `借來的${m.fromName ? `（${m.fromName}帶）` : ''}` : m.deck === 'own' ? '自己有甲板' : '沒有甲板' }}</small>
+          </button>
+        </div>
+        <div class="list" data-lend-rows>
+          <div v-for="r in lendRows" :key="r.id" class="row two" :class="{ 'is-unavailable': !!r.why }" :data-lend-row="r.id">
+            <span class="nm">{{ r.name }}<small v-if="r.size">佔 {{ r.size }} 槽</small><small v-if="r.why" class="why">{{ r.why }}</small></span>
+            <button type="button" class="btn sm" :class="{ pri: chosen.includes(r.id) }" :aria-pressed="chosen.includes(r.id)" :aria-disabled="r.why ? 'true' : undefined" :data-lend-pick="r.id" @click="r.why ? ui.toast(r.why, 'warn') : toggle(r.id)">{{ chosen.includes(r.id) ? '借' : '不借' }}</button>
+          </div>
+          <p v-if="!lendRows.length" class="empty-note">甲板上沒有裝著的構裝。</p>
+        </div>
+        <div class="go left">
+          <ReasonButton sm pri :reason="lendWhy" data-lend @go="lend">借出去</ReasonButton>
+          <ReasonButton v-if="lentNow" sm :reason="recallWhy" data-recall @go="recall">收回來</ReasonButton>
+        </div>
+      </template>
 
       <p class="h mt">腳本・帶 {{ view?.scripts.carried.reduce((n, s) => n + s.qty, 0) ?? 0 }}／{{ view?.scripts.limit ?? 0 }}<Hint>一次性的程式，不佔構裝槽；帶得上幾支有上限（標題寫帶幾支／上限）。打完用掉的從背包扣。沒有甲板不能帶。</Hint></p>
       <div v-if="!scriptRows.length" class="empty-note">背包裡沒有腳本。</div>
@@ -182,6 +229,11 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
 .step { display: inline-flex; gap: var(--space-3); }
 .note { font-size: var(--fs-sm); margin: var(--space-3) 0; }
 .reserved { opacity: .6; }
+.mates { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.mate { display: grid; text-align: left; padding: var(--space-2) var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); font: 800 var(--fs-sm) var(--font); cursor: pointer; box-shadow: inset 0 0 0 2px var(--g3); }
+.mate.on { box-shadow: inset 0 0 0 3px var(--a); }
+.mate small { color: var(--ink-3); font-size: var(--fs-tiny); font-weight: 600; }
+.row.is-unavailable { opacity: .75; }
 .cont { opacity: .7; }
 .blocking { margin: 0 0 var(--space-4); }
 @media (max-width: 1100px) { .net { grid-template-columns: 1fr; } }

@@ -5,7 +5,10 @@
 // 戰鬥中的每一步不經過任務鏈：玩家與 AI 的行動由程式結算，直接提交（Game.battleAct、Game.battleNext）；
 // 寫正文預設不跑，戰鬥結束時整場寫一次。AI 關閉時只顯示戰報（報告的摘要）。
 
-import type { ReportDraft } from '../core/types'
+import type { GameState, Report, ReportDraft } from '../core/types'
+import type { TextSlotDef } from '../core/action/texts'
+import { reportProse } from '../core/action/texts'
+import { isRecord } from '../core/util/sanitize'
 import { OUTCOME_NAME, endBattle } from '../core/battle/step'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
@@ -95,4 +98,43 @@ export function battleEndChain(): ChainDef {
       }
     },
   }
+}
+
+/** 戰鬥中每一回合的一小段正文（AI_TASKS 3.9 節第 4 步「設定可以改成每回合一小段」；dev/adr/0029 第五節）：散文槽的 id。 */
+export const BATTLE_ROUND_SLOT = 'battle_round'
+/** 一回合的那一小段最多幾個字。 */
+export const BATTLE_ROUND_MAX = 300
+
+const roundOf = (beat: { tag?: string; data?: unknown }): number | null => (beat.tag === 'round' && isRecord(beat.data) && typeof beat.data.round === 'number' ? beat.data.round : null)
+
+/**
+ * 剛打完的那一回合的每一拍（照順序）：這場戰鬥每一步的報告接起來，取「第 N−1 回合」那一拍之後、「第 N 回合」那一拍之前的；
+ * report 是開始第 N 回合的那一步（它的 timeline 有第 N 回合的那一拍）。戰鬥已經結束（每一步收成一份）、對不上，回 null。
+ */
+export function roundBeats(state: GameState, report: Report): { round: number; beats: string[] } | null {
+  const b = state.battle
+  if (!b || report.action !== 'battle.step' || !b.steps.includes(report.id)) return null
+  const next = report.timeline.map(roundOf).find((n): n is number => n !== null)
+  if (next === undefined || next < 2) return null
+  const ids = new Set(b.steps)
+  const all = state.reports.filter((r) => ids.has(r.id)).flatMap((r) => (r.id === report.id ? r.timeline.slice(0, r.timeline.findIndex((x) => roundOf(x) === next)) : r.timeline))
+  const from = all.findIndex((x) => roundOf(x) === next - 1)
+  if (from < 0) return null
+  const beats = all.slice(from + 1).filter((x) => roundOf(x) === null).map((x) => x.text)
+  return beats.length > 0 ? { round: next - 1, beats: clipBeats(beats) } : null
+}
+
+/**
+ * 每一回合的一小段（外殼登記的散文槽；寫正文的 combat_round 模式）：寫在開始下一回合的那一步的報告上（narration 變更，結果與數字都不動）。
+ * 設定的 combat_text 開著（預設關）時，Game 在一步跨過回合時宣告；戰鬥結束時每一步收成一份，這幾段不留（整場另外寫一次）。
+ */
+export function battleRoundProse(): TextSlotDef {
+  return reportProse({
+    id: BATTLE_ROUND_SLOT, owner: 'shell', name: '戰鬥的一回合', mode: 'combat_round', max: BATTLE_ROUND_MAX,
+    describe: '戰鬥中剛打完的那一回合：照這一回合的幾拍寫三到五句，不寫回合以外的事。',
+    context: (state, report) => {
+      const r = roundBeats(state, report)
+      return r ? { 回合: r.round, 經過: r.beats } : null
+    },
+  })
 }

@@ -42,10 +42,10 @@ export function lifeDialogOf(useId: string): LifeDialog | null {
   return null
 }
 
-/** 格子上的「送修構裝體」「自己修構裝體」（引擎的 deck.body_repair:shop|self:<構裝體 id>）；不是這一類是 null */
-export function bodyRepairUse(useId: string): { how: 'shop' | 'self'; id: string } | null {
-  const m = /^deck\.body_repair:(shop|self):(.+)$/.exec(useId)
-  return m ? { how: m[1] as 'shop' | 'self', id: m[2]! } : null
+/** 格子上的「送修構裝體」「自己修構裝體」「原廠修構裝體」（引擎的 deck.body_repair:shop|self|factory:<構裝體 id>）；不是這一類是 null */
+export function bodyRepairUse(useId: string): { how: 'shop' | 'self' | 'factory'; id: string } | null {
+  const m = /^deck\.body_repair:(shop|self|factory):(.+)$/.exec(useId)
+  return m ? { how: m[1] as 'shop' | 'self' | 'factory', id: m[2]! } : null
 }
 
 // ---- 購物車（買與賣同一台）----

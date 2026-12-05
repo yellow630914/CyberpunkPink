@@ -38,12 +38,13 @@ import { ChainRegistry, ChainRun } from './ai/chain'
 import type { SceneInput, SceneSetup } from '../features/scene'
 import { sceneAct, sceneInterrupt, sceneNext, sceneRawOf, sceneSkip } from '../features/scene'
 import type { BattleEndInput } from './battle'
-import { battleEndChain, clipBeats } from './battle'
+import { BATTLE_ROUND_SLOT, battleEndChain, battleRoundProse, clipBeats } from './battle'
+import { draftChains } from './draftChains'
 import type { NarratedInput } from './narrated'
 import { NARRATED_CHAIN, NARRATED_GATE_CHAIN, narratedChain } from './narrated'
 import { hasAiGate } from './ai/eventGate'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { freeActionChain, registerFreeActionTasks } from './ai/freeAction'
+import { dealChain, freeActionChain, registerFreeActionTasks } from './ai/freeAction'
 import type { AdultActionInput, SceneRoundInput, SceneRoundMode } from './ai/sceneChains'
 import { ADULT_ACTION_CHAIN, DIRECTION_MAX, SCENE_ROUND_CHAIN, adultActionChain, aiTurnNeeded, sceneRoundChain } from './ai/sceneChains'
 import { registerSceneTasks } from './ai/sceneTasks'
@@ -356,6 +357,17 @@ export class Game {
       hub: this.hub, limiter: this.limiter, probe: this.probe, now: opts.now ?? (() => Date.now()), idleTimeoutMs: opts.idleTimeoutMs ?? IDLE_TIMEOUT_MS,
       ...(opts.sleep ? { sleep: opts.sleep } : {}),
     }
+    // 任務鏈（AI_TASKS 第 3 節）：先登記，接上 kernel 時要用它們檢查功能登記的路由（k.chainRoutes；dev/adr/0029 第一節）
+    this.chains.register(freeActionChain())
+    this.chains.register(adultActionChain())
+    this.chains.register(sceneRoundChain())
+    this.chains.register(battleEndChain())
+    this.chains.register(narratedChain())
+    this.chains.register(narratedChain(true))
+    this.chains.register(partChain())
+    // M7-chains：談判（行動種類的 chain: deal）與功能算好的草稿走的那幾條（draftChains.ts）
+    this.chains.register(dealChain())
+    for (const def of draftChains()) this.chains.register(def)
     this.useKernel(world.k)
     const game = this
     // kernel 與任務的登錄表換包時會換：環境用 getter 讀現在的
@@ -399,13 +411,6 @@ export class Game {
       taskEnv: this.taskEnv, settings: () => this.settings, runs: () => this.runs, onImage: (raw) => this.images.setPrompts(raw),
     }, { defaults: opts.promptDefaults, history: opts.promptHistory, promptset: opts.promptset })
     this.taskEnv.prompts = this.prompts
-    this.chains.register(freeActionChain())
-    this.chains.register(adultActionChain())
-    this.chains.register(sceneRoundChain())
-    this.chains.register(battleEndChain())
-    this.chains.register(narratedChain())
-    this.chains.register(narratedChain(true))
-    this.chains.register(partChain())
     this.state = blankState(0)
   }
 
@@ -424,6 +429,13 @@ export class Game {
     registerBuiltinVars(k)
     // 注入配方的資料種類：外殼內建的幾類（主角、出場的人、所在地、上一段的結尾；功能登記過同名的就用功能的；dev/adr/0027 第六節）
     registerBuiltinData(k)
+    // 戰鬥中每一回合的一小段（散文槽 battle_round；設定 combat_text 開著才宣告；dev/adr/0029 第五節）
+    k.texts.define(battleRoundProse())
+    // 功能登記的路由（k.chainRoutes）要指到外殼有的、收報告草稿的鏈：寫錯是功能的程式錯，建遊戲時就丟出來
+    for (const r of k.chainRoutes.list()) {
+      const def = this.chains.get(r.chain)
+      if (!def || def.takes !== 'draft') throw new Error(`任務鏈的路由 ${r.action}（${r.owner}）：指到 ${r.chain}，外殼沒有這條收報告草稿的鏈（可以用的：${this.chains.list().filter((d) => d.takes === 'draft').map((d) => d.template.chain).join('、')}）`)
+    }
     const tasks = new TaskRegistry(this.probe)
     registerFreeActionTasks(k, tasks)
     registerSceneTasks(k, tasks)
@@ -754,8 +766,42 @@ export class Game {
    * 和 sceneBegin({ action }) 同一條，對象是 input.target）。
    */
   act(input: ActionInput, opts: ActOptions = {}): Promise<ActResult> {
-    if (this.k.actions.get(input.kind)?.chain === ADULT_ACTION_CHAIN) return this.runChain(ADULT_ACTION_CHAIN, { action: input }, opts, input.text || input.kind)
-    return this.runChain('free_action', input, opts, input.text || input.kind)
+    return this.runChain(...this.actionChain(input), opts, input.text || input.kind)
+  }
+
+  /**
+   * 主動行動走哪一條鏈（dev/adr/0029 第一節）：行動種類的 chain 是 adult_action 轉到那一條（輸入包成 { action }）；是外殼有的、收行動的鏈（takes: action；談判 deal）轉到那一條；
+   * 沒寫、寫 free_action、或外殼沒有那一條（世界包寫錯了）走自由行動（後者記一筆探針 chain.route_missing，不擋玩家）。
+   */
+  private actionChain(input: ActionInput): [string, unknown] {
+    const chain = this.k.actions.get(input.kind)?.chain
+    if (chain === ADULT_ACTION_CHAIN) return [ADULT_ACTION_CHAIN, { action: input }]
+    if (chain && chain !== 'free_action') {
+      if (this.chains.get(chain)?.takes === 'action') return [chain, input]
+      this.probe.emit('shell/game', 'chain.route_missing', { kind: input.kind, chain })
+    }
+    return ['free_action', input]
+  }
+
+  /**
+   * 報告草稿走哪一條鏈（dev/adr/0029 第一節）：核心的路由表（k.chainRoutes）有登記這個 action 的走那一條；沒有的走通用的 narrated。
+   * 草稿帶 gate: ai 的場景（要問 scene_gate）而那一條沒有「進不進場景」這一步時，改走 narrated_gate（不讓場景少問一次）。
+   */
+  chainFor(draft: ReportDraft): string {
+    const gated = hasAiGate(draft) && !!this.state.pc
+    const route = draft.action ? this.k.chainRoutes.of(draft.action) : undefined
+    const def = route ? this.chains.get(route.chain) : undefined
+    if (def?.takes === 'draft' && (!gated || def.template.steps.some((s) => s.task === 'scene_gate'))) return def.template.chain
+    return gated ? NARRATED_GATE_CHAIN : NARRATED_CHAIN
+  }
+
+  /**
+   * 一條鏈用在哪（AI 工坊的任務鏈分頁；PROMPTS 2.4 節「用在哪」；dev/adr/0029 第六節）：路由到它的報告 action（k.chainRoutes）與資料寫了 chain 是它的行動種類。
+   * 自由行動另外收「沒寫 chain」的每一種行動，narrated 收沒登記路由的每一種報告：這兩條不列舉，回 any: true。
+   */
+  chainUses(chain: string): { actions: string[]; kinds: string[]; any: boolean } {
+    const kinds = this.k.actions.list().filter((d) => d.chain === chain || (chain === 'free_action' && d.chain === undefined)).map((d) => d.id)
+    return { actions: this.k.chainRoutes.uses(chain).map((r) => r.action), kinds: chain === 'free_action' ? [] : kinds, any: chain === 'free_action' || chain === NARRATED_CHAIN }
   }
 
   /**
@@ -780,7 +826,7 @@ export class Game {
     const dir = this.directionFor(opts.direction, this.narrateLive())
     const input: NarratedInput = { draft, mode: opts.mode, ...(dir.text ? { direction: dir.text } : {}) }
     // 事件的場景要問 scene_gate（adult_scene.gate: ai）：走 narrated_gate（多 gate、setup 兩步；M4-followups-2 第 7 項）；AI 關著時那兩步走退路，launch 不動
-    const r = await this.startChain(hasAiGate(draft) && !!this.state.pc ? NARRATED_GATE_CHAIN : NARRATED_CHAIN, input, opts, opts.label ?? draft.outcome.summary, { doing: `commit:${draft.action}`, draft, attach: opts.attach === true })
+    const r = await this.startChain(this.chainFor(draft), input, opts, opts.label ?? draft.outcome.summary, { doing: `commit:${draft.action}`, draft, attach: opts.attach === true })
     return dir.notices.length > 0 ? { ...r, notices: dir.notices } : r
   }
 
@@ -1171,8 +1217,23 @@ export class Game {
       throw e
     }
     // 併進最新一樓：戰鬥裡的每一步不另留回退（回退回到開打之前）；也不算一個回合
+    const round = this.state.battle?.round
     const reports = this.commitNow(draft, { attach: true, turn: false })
+    this.roundProse(round, reports)
     return { status: 'applied', reports, over: !!this.state.battle?.result }
+  }
+
+  /**
+   * 每一回合的一小段（AI_TASKS 3.9 節第 4 步；dev/adr/0029 第五節）：設定 combat_text 開著（預設關）、這一步跨進下一回合、戰鬥還沒分出結果時，
+   * 替開始新回合的那一份報告宣告散文槽 battle_round（背景寫，不擋玩家；AI 關著、寫正文關掉時不寫）。數字都不動。
+   */
+  private roundProse(before: number | undefined, reports: Report[]): void {
+    const b = this.state.battle
+    if (!this.settings.combat_text || before === undefined || !b || b.result || b.round <= before) return
+    const ref = [...reports].reverse().find((r) => r.action === 'battle.step' && r.timeline.some((x) => x.tag === 'round'))
+    if (!ref) return
+    this.textFiller.request([{ slot: BATTLE_ROUND_SLOT, ref: ref.id }], 'report')
+    this.textFiller.flush()
   }
 
   /** 玩家的一步。做不成回傳 refused 與每一條原因（缺的是哪個條件），狀態不變。 */

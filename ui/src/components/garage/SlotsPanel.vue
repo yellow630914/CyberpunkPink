@@ -20,6 +20,17 @@ const hover = ref<string | null | undefined>(undefined)
 type GarageSlot = GarageView['slots']['weapons'][number]
 const slotList = (s: RefitSlot): GarageSlot[] => props.view.slots[s]
 const choices = computed(() => (sel.value ? e.garage.refitChoices(props.view.id, sel.value.slot, sel.value.index) : []))
+/** 輔助槽的候選每一件的效果一句（引擎的 garageView 套在換上去之後的複本上，spirit_chip 也在內）；換不上去或不是輔助槽沒有 */
+const effects = computed<Record<string, string>>(() => {
+  if (!sel.value || sel.value.slot !== 'aux') return {}
+  const { slot, index } = sel.value
+  const out: Record<string, string> = {}
+  for (const c of choices.value) {
+    const text = e.garage.refitPreview(props.view.id, slot, index, c.item)?.slots.aux[index]?.effect
+    if (text) out[c.item] = text
+  }
+  return out
+})
 const current = computed(() => (sel.value ? slotList(sel.value.slot)[sel.value.index] : null))
 const preview = computed(() => (sel.value && hover.value !== undefined ? e.garage.refitPreview(props.view.id, sel.value.slot, sel.value.index, hover.value) : null))
 const rows = computed(() => (preview.value ? previewRows(props.view, preview.value) : []))
@@ -50,7 +61,7 @@ const removeWhy = computed(() => (sel.value ? e.garage.refitBlock(props.view.id,
         <button v-if="current?.item" type="button" class="lrow" :class="{ off: !!removeWhy }" data-swap-empty :title="removeWhy ?? undefined" @mouseenter="hover = null" @focus="hover = null" @click="removeWhy ? ui.toast(removeWhy, 'warn') : apply(null)">拆下（空著）</button>
         <p v-if="!choices.length" class="empty-note">背包裡沒有放得進這一格的東西。</p>
         <button v-for="c in choices" :key="c.item" type="button" class="lrow" :class="{ off: !!c.block }" :data-swap-item="c.item" :title="c.block ?? undefined" @mouseenter="hover = c.item" @focus="hover = c.item" @click="c.block ? ui.toast(c.block, 'warn') : apply(c.item)">
-          <span class="grow"><b>{{ c.name }}</b><small v-if="c.grade">{{ gradeName(c.grade) }} 級</small></span><span class="mono">×{{ c.qty }}</span><small v-if="c.block" class="warn-t why">{{ c.block }}</small>
+          <span class="grow"><b>{{ c.name }}</b><small v-if="c.grade">{{ gradeName(c.grade) }} 級</small><small v-if="effects[c.item]" data-swap-effect>{{ effects[c.item] }}</small></span><span class="mono">×{{ c.qty }}</span><small v-if="c.block" class="warn-t why">{{ c.block }}</small>
         </button>
       </div>
       <div class="pv" data-preview>
@@ -77,6 +88,7 @@ const removeWhy = computed(() => (sel.value ? e.garage.refitBlock(props.view.id,
 .lrow .why { flex-basis: 100%; }
 .lrow { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
+.grow small { margin-left: var(--space-3); }
 .row-list { display: grid; gap: var(--space-2); }
 .pv { margin-top: var(--space-3); }
 </style>

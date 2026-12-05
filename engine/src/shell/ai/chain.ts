@@ -84,6 +84,11 @@ export interface ChainDef {
   template: ChainTemplate
   /** 設定裡這種鏈的代號（潤色的開關用）：free、move、trade…… */
   code: string
+  /**
+   * 這條鏈收什麼（dev/adr/0029 第一節；M7-chains）：draft 是功能算好的報告草稿（Game.commitNarrated 照核心的路由表 k.chainRoutes 轉過來的；輸入是 NarratedInput），
+   * action 是玩家送出的主動行動（Game.act 照行動種類的 chain 轉過來的；輸入是 ActionInput）。沒寫是外殼自己叫的（戰鬥結束、場景的一回合、未登錄零件）：路由與行動種類都不能指到它。
+   */
+  takes?: 'draft' | 'action'
   /** 這條鏈有沒有正文（有的話算一樓）。可以是函式：同一條鏈有時有正文、有時沒有（場景的一步：結束的那一步才有）；套用之前問，看這條鏈已經算好的草稿 */
   hasText: boolean | ((ctx: ChainCtx) => boolean)
   codeSteps: Record<string, (ctx: ChainCtx, step: StepTemplate) => unknown | Promise<unknown>>
