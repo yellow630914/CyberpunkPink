@@ -463,7 +463,8 @@ describe('格甲一 8：寫正文的 <bystanders>（視野內、依距離、最�
     expect(lines).toEqual(['名字npc_t（npc）', '名字b_d', '名字b_c（passenger）', `${'長'.repeat(PERSON_NAME_MAX)}`])
   })
 
-  it('不變式 1323：沒有人（沒有回答者、或回答的人都看不到）時沒有這一段、沒有那一句、輸入沒有這個鍵；兩份請求逐位元組相同', async () => {
+  // M7-context-core 第 5 項：那一句改成固定在 system（「<bystanders>（有才有）……」），有沒有人 system 都一樣（快取不漏）
+  it('不變式 1323：沒有人（沒有回答者、或回答的人都看不到）時沒有這一段、輸入沒有這個鍵；那一句照樣在 system；兩份請求逐位元組相同', async () => {
     const none = makeGame({ content: [MAPS], actors: ACTORS, fake: true })
     none.game.enterMap('map_yard')
     const hidden = yard(() => [P('hid', 2, 4)])
@@ -471,7 +472,7 @@ describe('格甲一 8：寫正文的 <bystanders>（視野內、依距離、最�
     const a = narrateReq(none.fake!)
     const b = narrateReq(hidden.fake)
     expect(sectionOf(a, 'bystanders')).toBeNull()
-    expect(a.system).not.toContain('bystanders')
+    expect(a.system).toContain(BYSTANDERS_RULE)
     expect(Object.keys(inputOf(a))).toEqual(['mode', 'report', 'results'])
     expect(JSON.stringify({ system: b.system, messages: b.messages })).toBe(JSON.stringify({ system: a.system, messages: a.messages }))
   })

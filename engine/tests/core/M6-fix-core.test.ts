@@ -21,7 +21,7 @@ import { DEFAULT_RULES as DEFAULT_CURTAIN_RULES } from '../../src/features/curta
 import { eventsOf } from '../../src/features/live/events'
 import { mechView } from '../../src/features/mech'
 import { meetNpc, npcsFeature } from '../../src/features/npcs'
-import { PERSON_DESC_MAX, PERSON_LOOK_MAX, peopleFor } from '../../src/shell/ai/people'
+import { PERSON_DESC_MAX, PERSON_LOOK_MAX, peopleFor, profileFor } from '../../src/shell/ai/people'
 import { M6_SETUPS, makeActor, makeBattleGame, makeGame, makeKernel, makeState, worldFor } from '../../src/testkit'
 import { arena, duel, foe, one } from '../helpers/battle'
 
@@ -580,7 +580,7 @@ describe('第 11 項：Game.battleView（唯讀的戰鬥視圖；mechView 收的
 // 第 12 項：給 AI 的人物描述（report.people）
 // ===================================================================================================================
 
-describe('第 12 項：寫正文的請求帶人物描述（NPC 的三段描述與關係、主角與夥伴的外觀；篩選關掉或不是成人路由時沒有私處）', () => {
+describe('第 12 項：寫正文的請求帶人物（report.people 只有 id、名字、關係；主角與夥伴的外觀在 pc 描述；篩選關掉或不是成人路由時沒有私處）', () => {
   const STUBS: Feature = { id: 'test_stubs', install: (k) => { for (const kind of ['district', 'block', 'path']) if (!k.content.hasKind(kind)) k.content.defineKind({ kind, owner: 'test', validate: () => [] }) } }
   const HERE = { district: 'd_hive', block: 'b_market' }
   const content = {
@@ -615,44 +615,49 @@ describe('第 12 項：寫正文的請求帶人物描述（NPC 的三段描述�
     return (inputOf<{ report: { people?: Rec[] } }>(req as never).report.people ?? [])
   }
 
-  it('成人路由、篩選開著：主角與夥伴的外觀含私處；NPC 有三段描述與關係標籤；每人一筆', async () => {
+  // M7-context-core 第 8 項：描述與數字分開。report.people 只留 id、名字、關係；主角與夥伴的外觀改由外殼內建的 pc 描述（場景層）送，
+  // NPC 的三段描述由 npcs 的描述（M7-context-features）送。外觀的規則（私處只在成人路由而且篩選開著）照舊，改在 pc 描述上驗。
+  const lookOf = (game: ReturnType<typeof make>['game'], id: string, adult: boolean): string | undefined => {
+    const t = game.k.prompts.desc.get('pc')!.read(game.state, id, { task: 'narrate', target: adult ? 'adult' : 'general', adult })
+    return t?.fields.find(([f]) => f === 'look')?.[1] as string | undefined
+  }
+
+  it('成人路由、篩選開著：pc 描述的主角與夥伴外觀含私處；report.people 每人一筆，只有 id、名字、關係', async () => {
     const { game, fake } = make()
     expect(game.state.actors.npc_ann).toBeDefined()
     expect((await game.commitNarrated(scene(true), { mode: 'new' })).status).toBe('applied')
     const people = peopleIn(fake)
     expect(people.map((p) => p.id)).toEqual(['pc', 'npc_ann', 'cp_mio'])
-    const pc = people.find((p) => p.id === 'pc')!
-    expect(pc.look).toBe(adultLookText(LOOK, 'female'))
-    expect(pc.look).toContain('PRIV')
-    expect(people.find((p) => p.id === 'cp_mio')!.look).toContain('PRIV')
-    const ann = people.find((p) => p.id === 'npc_ann')!
-    expect(ann).toMatchObject({ name: '安', desc: { appearance: '她留著灰藍的短髮。', outfit: '她穿著一件舊工裝。', personality: '她話少，記仇。' }, rel: '朋友' })
-    expect(ann).not.toHaveProperty('look')
+    for (const p of people) for (const key of Object.keys(p)) expect(['id', 'name', 'rel']).toContain(key)
+    expect(people.find((p) => p.id === 'npc_ann')).toEqual({ id: 'npc_ann', name: '安', rel: '朋友' })
+    expect(lookOf(game, 'pc', true)).toBe(adultLookText(LOOK, 'female'))
+    expect(lookOf(game, 'pc', true)).toContain('PRIV')
+    expect(lookOf(game, 'cp_mio', true)).toContain('PRIV')
+    // NPC 不歸 pc 描述管
+    expect(game.k.prompts.desc.get('pc')!.read(game.state, 'npc_ann', { task: 'narrate', target: 'adult', adult: true })).toBeNull()
   })
 
-  it('不是成人路由，或篩選關掉「身體的私密描寫」：外觀用不含私處的 bodyText', async () => {
+  it('不是成人路由，或篩選關掉「身體的私密描寫」：pc 描述的外觀用不含私處的 bodyText；report.people 沒有外觀', async () => {
     const plain = make()
     await plain.game.commitNarrated(scene(false), { mode: 'new' })
     const off = make(['intimate_body'])
     await off.game.commitNarrated(scene(true), { mode: 'new' })
-    for (const people of [peopleIn(plain.fake), peopleIn(off.fake)]) {
-      const pc = people.find((p) => p.id === 'pc')!
-      expect(pc.look).toBe(bodyText(LOOK))
-      for (const p of people) expect(JSON.stringify(p)).not.toContain('PRIV')
-    }
+    expect(lookOf(plain.game, 'pc', false)).toBe(bodyText(LOOK))
+    expect(lookOf(off.game, 'pc', true)).toBe(bodyText(LOOK))
+    for (const people of [peopleIn(plain.fake), peopleIn(off.fake)]) for (const p of people) expect(JSON.stringify(p)).not.toContain('PRIV')
   })
 
-  it('peopleFor：重複的 id 只列一次、不在狀態裡的略過、沒有描述的人不列；長度照上限截；純讀', () => {
+  it('peopleFor：重複的 id 只列一次、不在狀態裡的略過、沒有描述的人也列（只要名字）；profileFor 的長度照上限截；純讀', () => {
     const { game } = make()
     const before = JSON.stringify(game.state)
     expect(peopleFor(game.k, game.state, ['npc_ann', 'npc_ann', 'ghost']).map((p) => p.id)).toEqual(['npc_ann'])
     const bare = makeGame({ actors: [makeActor({ id: 'cp_bare', name: '空', role: 'companion' })] }).game
-    expect(peopleFor(bare.k, bare.state, ['pc', 'cp_bare'])).toEqual([])
+    expect(peopleFor(bare.k, bare.state, ['pc', 'cp_bare']).map((p) => p.id)).toEqual(['pc', 'cp_bare'])
     expect(JSON.stringify(game.state)).toBe(before)
     // 長度照上限截（在一份複製的狀態上把描述寫長）
     const long = clone(game.state)
     ;(long.ext.npcs as Rec).desc = { npc_ann: { appearance: { base: '長'.repeat(PERSON_DESC_MAX + 50) } } }
-    expect(Array.from(peopleFor(game.k, long, ['npc_ann'])[0]!.desc!.appearance!).length).toBe(PERSON_DESC_MAX)
+    expect(Array.from(profileFor(game.k, long, 'npc_ann').desc!.appearance!).length).toBe(PERSON_DESC_MAX)
     expect(PERSON_LOOK_MAX).toBe(600)
   })
 })

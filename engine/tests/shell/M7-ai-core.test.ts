@@ -274,10 +274,11 @@ describe('M7-ai-core 第 3 項：每個任務的參數', () => {
 })
 
 describe('M7-ai-core 第 4 項：joinSystem（PROMPTS 3.1 的快取斷點）', () => {
-  it('照順序接起來；超過 3 個斷點只留前 3 個；空的段落拿掉', () => {
+  // M7-context-core 第 6 項：system 的斷點上限從 3 改成 MAX_SYSTEM_BREAKPOINTS = 2（第三個留給場景層）
+  it('照順序接起來；超過 2 個斷點只留前 2 個；空的段落拿掉', () => {
     const out = joinSystem([{ text: 'A', cache: true }, { text: '' }, { text: 'B', cache: true }, { text: 'C', cache: true }, { text: 'D', cache: true }, { text: 'E' }])
     expect(out.system).toBe('A\n\nB\n\nC\n\nD\n\nE')
-    expect(out.systemParts).toEqual([{ text: 'A', cache: true }, { text: 'B', cache: true }, { text: 'C', cache: true }, { text: 'D' }, { text: 'E' }])
+    expect(out.systemParts).toEqual([{ text: 'A', cache: true }, { text: 'B', cache: true }, { text: 'C' }, { text: 'D' }, { text: 'E' }])
     expect(joinSystem(out.systemParts).system).toBe(out.system)
   })
 })

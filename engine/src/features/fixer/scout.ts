@@ -247,8 +247,8 @@ export function traceStartOf(k: Kernel, state: GameState, job: Job): number {
   return Math.min(100, Math.max(hostile, job.trace_start))
 }
 
-/** 詞條讓警戒一開始就比較高：生成的副本帶 alert_start 欄位（gen.ts），沒寫是 0。 */
-const startBonus = (c: Record<string, unknown>): number => (typeof c.alert_start === 'number' && Number.isSafeInteger(c.alert_start) && c.alert_start > 0 ? c.alert_start : 0)
+/** 詞條讓警戒一開始就比較高（或低；M7-engine-followups-5 GP10 收負的）：生成的副本帶 alert_start 欄位（gen.ts），沒寫是 0。 */
+const startBonus = (c: Record<string, unknown>): number => (typeof c.alert_start === 'number' && Number.isSafeInteger(c.alert_start) ? Math.max(-100, Math.min(100, c.alert_start)) : 0)
 
 /**
  * 出發（FIXER 第 2 節③的開頭）：這份報告開一場副本（launch commission），帶著這件委託的副本、踩到的東西（scouted）、警戒的起始值與談好的條件（terms）。
@@ -269,7 +269,7 @@ export function go(k: Kernel, state: GameState, jobId: string): ReportDraft {
   const trace = traceStartOf(k, state, job)
   const setup = {
     // 警戒的起始值：踩點驚動的加上詞條帶的（生成的副本的 alert_start 欄位）、追捕的加成
-    def: clone(job.commission), scouted: s.scouted, alert_start: Math.min(100, s.alert_start + startBonus(job.commission) + (pursued ? rules.hostile_alert : 0)), terms: clone(job.terms),
+    def: clone(job.commission), scouted: s.scouted, alert_start: Math.max(0, Math.min(100, s.alert_start + startBonus(job.commission) + (pursued ? rules.hostile_alert : 0))), terms: clone(job.terms),
     ...(plus > 0 ? { encounter_plus: plus } : {}),
     ...(trace > 0 ? { trace_start: trace } : {}),
     ...(aux ? { aux } : {}),

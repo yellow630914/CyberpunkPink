@@ -213,6 +213,19 @@ function modifierApplies(m: ModifierEntry, o: { type: string; faction: string; d
 
 const modifiersClash = (a: ModifierEntry, b: ModifierEntry): boolean => (a.excludes ?? []).includes(b.id) || (b.excludes ?? []).includes(a.id)
 
+/** 一筆效果定好的階段（undefined 是每個階段） */
+interface ModPlaced { stage: number | undefined; parts: ModParts }
+const partsOf = (ef: ModParts & { stage?: unknown; lock_face?: unknown; also?: unknown }): ModParts =>
+  Object.fromEntries(Object.entries(ef).filter(([key]) => (MOD_PART_KEYS as readonly string[]).includes(key))) as ModParts
+/** 這筆效果要哪一面（挑 pick、decisive 的階段時看）：有現實的鍵要現實；只有追蹤度的鍵要內海；檢定只寫了一種面的照那一面；別的不限 */
+function faceNeeded(p: ModParts): GenFace | undefined {
+  const MEAT: Array<keyof ModParts> = ['attached', 'foes_plus', 'foes_minus', 'foes_add', 'extra_encounter', 'reinforce', 'alert_start', 'alert_rise', 'attack']
+  if (MEAT.some((key) => p[key] !== undefined)) return 'meat'
+  if (p.trace_start !== undefined || p.trace_rise !== undefined) return 'net'
+  const faces = new Set((p.checks ?? []).map((c) => c.face))
+  return faces.size === 1 ? [...faces][0] : undefined
+}
+
 export interface LinkEntry extends ContentEntry {
   name: string
   /** 哪一面做了這件事：一個面或幾個面（M7-engine-followups-4，import-plan S2：兩面都給的寫陣列；類型的 gives 再照面限制） */
@@ -800,23 +813,62 @@ function build(c: Ctx): Offer | string {
       yield m
     }
   })() : shuffle(rng, mods)
+  // 詞條的階段（M7-engine-followups-5 GP10）：pick 與 lock_face 的 pick 用另一顆亂數挑（沒有 pick 的詞條，抽籤和以前一樣）
+  const mrng = deriveRng(c.state.rng, `commission_gen/${c.label}/mods`)
+  const modCache = new Map<string, boolean>()
+  /** 這一筆效果放得下的階段：數字要在範圍內、有它要的那一面；decisive 是最後一個；pick 從有那一面的階段挑。放不下是 null */
+  const placeAt = (want: ModStage | undefined, parts: ModParts): number | undefined | null => {
+    if (want === undefined) return undefined
+    const need = faceNeeded(parts)
+    const fits = (n: number): boolean => n >= 1 && n <= total && (need === undefined || stages[n - 1]!.faces.includes(need))
+    if (want === 'pick') {
+      const cands = stages.map((_, i) => i + 1).filter(fits)
+      return cands.length > 0 ? mrng.pick(cands) : null
+    }
+    const n = want === 'decisive' ? total : want
+    return fits(n) ? n : null
+  }
+  /** 寫了別的勢力的遭遇與增援：那個勢力挑得到雜兵（與那幾個位階）才放 */
+  const partsPickable = (parts: ModParts): boolean => {
+    const x = parts.extra_encounter
+    if (x?.faction && !x.ranks.every((r) => pickable(k, state, x.faction!, grade, r, modCache))) return false
+    const r = parts.reinforce
+    return !(r?.faction && (r.count ?? 1) > 0 && !pickable(k, state, r.faction, grade, 'minion', modCache))
+  }
+  const placed = new Map<ModifierEntry, ModPlaced[]>()
   for (const m of order) {
     if (chosenMods.length >= wantMods) break
     if (chosenMods.some((x) => modifiersClash(x, m))) continue
     const ef = m.effect
-    if (ef.stage !== undefined && (ef.stage > total || !stages[ef.stage - 1]!.faces.includes('meat'))) continue
+    const partList: Array<{ want: ModStage | undefined; parts: ModParts }> = [{ want: ef.stage, parts: partsOf(ef) }, ...(ef.also ?? []).map((a) => ({ want: a.stage, parts: partsOf(a) }))]
+    if (!partList.every((x) => partsPickable(x.parts))) continue
     if (ef.lock_face) {
-      const { stage, face } = ef.lock_face
-      const st = stages[stage - 1]
-      if (!st || stage >= total || st.faces.length < 2 || !st.faces.includes(face) || !regT.includes(face)) continue
-      const after = stages.map((s, i) => (i === stage - 1 ? { ...s, faces: [face] } : s))
-      if (multi && !hasMulti(after)) continue
-      if (pickLinks(rng, type, allLinks, after.map((x) => x.faces), LINKS_MIN).length < LINKS_MIN) continue
-      st.faces = [face]
+      const { face } = ef.lock_face
+      const lockable = (stage: number): boolean => {
+        const st = stages[stage - 1]
+        if (!st || stage >= total || st.faces.length < 2 || !st.faces.includes(face) || !regT.includes(face)) return false
+        const after = stages.map((s, i) => (i === stage - 1 ? { ...s, faces: [face] } : s))
+        if (multi && !hasMulti(after)) return false
+        return pickLinks(rng, type, allLinks, after.map((x) => x.faces), LINKS_MIN).length >= LINKS_MIN
+      }
+      const at = ef.lock_face.stage === 'pick' ? shuffle(mrng, stages.map((_, i) => i + 1)).find(lockable) : lockable(ef.lock_face.stage) ? ef.lock_face.stage : undefined
+      if (at === undefined) continue
+      stages[at - 1]!.faces = [face]
     }
+    // 鎖完面再定階段（pick 看鎖過的面）；放不下的詞條不用
+    const out: ModPlaced[] = []
+    let ok = true
+    for (const x of partList) {
+      const at = placeAt(x.want, x.parts)
+      if (at === null) { ok = false; break }
+      out.push({ stage: at, parts: x.parts })
+    }
+    if (!ok) continue
+    placed.set(m, out)
     chosenMods.push(m)
   }
   if (chosenMods.length < MODIFIERS_MIN && mods.length > 0) return '詞條都用不上這一件。'
+  const placedParts = chosenMods.flatMap((m) => (placed.get(m) ?? []).map((x) => ({ id: m.id, ...x })))
 
   // 內海面用另一顆亂數：沒有內海面的委託，上面與下面的抽籤一個都不變
   const nrng = deriveRng(c.state.rng, `commission_gen/${c.label}/net`)
@@ -879,7 +931,8 @@ function build(c: Ctx): Offer | string {
   const netLive = reg.includes('net')
   const scoutNet = new Set<number>(netLive ? [...netIdx.filter((i) => scoutStages.includes(i)), ...shuffle(nrng, netOnly).slice(0, Math.max(0, SCOUT_BRANCH_MAX - scoutStages.length))] : [])
   const enc = rules.encounters[grade] ?? DEFAULT_GEN_RULES.encounters[grade]!
-  const alertTotal = chosenMods.reduce((s, m) => s + (m.effect.alert_start ?? 0), 0)
+  // 沒寫階段的 alert_start 加總是整件開始時的（照舊；現在收負的）；寫了階段的進 mod_fx
+  const alertTotal = placedParts.reduce((s, x) => s + (x.stage === undefined ? (x.parts.alert_start ?? 0) : 0), 0)
   // 主面是輿論的類型可以不寫 decisive：決定性的一步是贏下最後一場輿論戰，不用面上的 goal（輿論面不寫 goal）
   const decisive: DecisiveDef = type.decisive ?? { kind: 'fight' }
   // 場景的對象寫 target（M7-engine-followups-5 X4）：換成這件委託的目標，id 是「委託 id_target」；演的時候不在才請人生（commission 的 targetCast）
@@ -973,10 +1026,11 @@ function build(c: Ctx): Offer | string {
       }
       // 詞條：多幾個敵人、帶附屬單位
       if (meat) {
-        for (const m of chosenMods) {
-          const ef = m.effect
-          if (ef.stage !== undefined && ef.stage !== n) continue
+        for (const { stage: at, parts: ef } of placedParts) {
+          if (at !== undefined && at !== n) continue
           if (ef.foes_plus) (f.encounter as Rank[]).push(...Array.from({ length: ef.foes_plus }, (): Rank => 'minion'))
+          if (ef.foes_add) (f.encounter as Rank[]).push(...ef.foes_add)
+          if (ef.extra_encounter) for (const r of ef.extra_encounter.ranks) used.push({ stage: n, faction: ef.extra_encounter.faction ?? faction, rank: r })
           if (ef.attached) {
             // 同一種合併、總數夾到 4（enemies 的 attached 每筆最多 4）
             const merged = new Map<string, number>()
@@ -1057,6 +1111,11 @@ function build(c: Ctx): Offer | string {
     streamGoals = shuffle(grng, goalPool).slice(0, want)
   }
 
+  // 詞條在副本裡生效的部分（M7-engine-followups-5 GP10）：生成時已經加進遭遇的（attached、foes_plus、foes_add）與整件開始的 alert_start 不寫
+  const modFx = placedParts.flatMap(({ id, stage, parts }) => {
+    const rest = Object.fromEntries(Object.entries(parts).filter(([key]) => !(MOD_GEN_KEYS as readonly string[]).includes(key) && !(key === 'alert_start' && stage === undefined)))
+    return Object.keys(rest).length > 0 ? [{ id, ...(stage !== undefined ? { stage } : {}), ...clone(rest) }] : []
+  })
   const commission: CommissionDef = {
     id: commissionIdOf(c.seed), name: title, kind: type.id, main: type.main, scale, grade, target_faction: faction, district: fixer.district,
     ...(isText(fixer.block) ? { block: fixer.block } : {}),
@@ -1064,7 +1123,8 @@ function build(c: Ctx): Offer | string {
     ...(employer !== undefined ? { employer } : {}),
     ...(targetId ? { target: { id: targetId, faction } } : {}),
     ...(chosenMods.length > 0 ? { modifiers: chosenMods.map((m) => m.id) } : {}),
-    ...(alertTotal > 0 ? { alert_start: clamp(alertTotal, 0, 100) } : {}),
+    ...(alertTotal !== 0 ? { alert_start: clamp(alertTotal, -100, 100) } : {}),
+    ...(modFx.length > 0 ? { mod_fx: modFx } : {}),
     stages: stages.map((s) => ({ name: s.name, faces: s.built as Record<string, unknown> })),
     links,
     ...(opinionBuilt ? { opinion_setup: opinionBuilt.setup } : {}),

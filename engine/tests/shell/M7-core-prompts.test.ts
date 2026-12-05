@@ -177,13 +177,16 @@ describe('不變式 1441：段落的取法', () => {
     expect(game.prompts.preview('text', textInput('pr_line')).target).toBe('text:pr_line')
   })
 
-  it('條件段落：寫正文的 direction、bystanders 只在 on 有時送；場景收尾的 reward 用 scene 那一段', async () => {
+  // M7-context-core 第 5 項：system 不隨請求變。direction、bystanders 兩句拿掉 when，改成「<direction>（有才有）……」固定在 system；
+  // 導演意圖本身在每次的那一層（<direction> 段落）
+  it('寫正文的 direction、bystanders 兩句固定在 system；有沒有導演意圖 system 逐字相同，意圖本身只在每次的那一層', async () => {
     const { game, input } = await narrateInput()
-    const plain = game.prompts.preview('narrate', input).composed.blocks.map((b) => b.id)
-    expect(plain).not.toContain('rules.direction')
-    const withDir = game.prompts.preview('narrate', { ...(input as Rec), direction: '慢慢寫' }).composed.blocks.map((b) => b.id)
-    expect(withDir).toContain('rules.direction')
-    expect(withDir).not.toContain('rules.bystanders')
+    const plain = game.prompts.preview('narrate', input)
+    expect(plain.composed.blocks.map((b) => b.id)).toEqual(expect.arrayContaining(['rules.direction', 'rules.bystanders']))
+    const withDir = game.prompts.preview('narrate', { ...(input as Rec), direction: '慢慢寫' })
+    expect(withDir.request.system).toBe(plain.request.system)
+    expect(sectionOf(withDir.request, 'direction')).toBe('慢慢寫')
+    expect(sectionOf(plain.request, 'direction')).toBeNull()
   })
 
   it('生圖：提示詞組的差異 → 玩家的生圖提示詞（rules）→ 預設資料 → 程式；hard.* 的覆寫不收', async () => {
@@ -307,15 +310,19 @@ describe('不變式 1446：世界書的掛點 ai.lore', () => {
       })
     },
   }
-  it('常駐進 system 的 <lore>、觸發進 messages 的 <worldbook>、成人的常駐只在成人路由（第 6 項）；其他狀態不送、預覽列得到', async () => {
+  // M7-context-core 第 4 項：世界書預設關（預設資料的 tasks[].lore.on 打開）；觸發的條目進場景層（一條一塊 <lore name>），<worldbook> 拿掉；預算 6,000
+  const LORE_ON = { version: '0.1.0', shared: {}, tasks: [{ task: 'narrate', lore: { on: true } }] }
+  it('常駐進 system 的 <lore>、觸發進場景層的 <lore name>（沒有 <worldbook>）、成人的常駐只在成人路由（第 6 項）；其他狀態不送、預覽列得到', async () => {
     asked.length = 0
-    const { game, fake } = freeGame({ features: [LORE] })
+    const { game, fake } = freeGame({ features: [LORE], promptDefaults: LORE_ON })
     await game.act({ kind: 'free', text: '看看四周' })
     const req = lastOf(fake, 'narrate')
     expect(req.system).toContain('<lore>\nL_CONST\n</lore>')
-    expect(sectionOf(req, 'worldbook')).toBe('L_HIT')
+    expect(sectionOf(req, 'worldbook')).toBeNull()
+    expect(userOf(req)).toContain('<lore name="觸發">\nL_HIT\n</lore>')
+    expect(req.system).not.toContain('L_HIT')
     for (const t of ['L_ADULT', 'L_IDLE', 'L_OVER']) expect(JSON.stringify(req), t).not.toContain(t)
-    expect(asked.find((q) => q.task === 'narrate')).toMatchObject({ target: 'narrate', adult: false, budget: 12_000, explain: false })
+    expect(asked.find((q) => q.task === 'narrate')).toMatchObject({ target: 'narrate', adult: false, budget: 6_000, explain: false, form: 'full' })
     const input = game.prompts.recent('narrate')[0]!.input
     const adult = game.prompts.preview('narrate', input, { adult: true })
     expect(adult.request.system).toContain('L_ADULT')
