@@ -87,8 +87,8 @@ export interface Look {
    * 年紀與鬍子接在臉後面，耳與喉的義體、獸耳接在髮後面，獸尾接在臀後面。只有規則表帶了部位句子（looks.parts）時才有。
    */
   parts?: string[]
-  /** 獸化（機械派或生體派、哪一系）；沒有是 null。只有 parts 有的人才寫 */
-  beast?: { school: BeastSchool; line: string } | null
+  /** 獸化（機械派或生體派、哪一系；locked 是機械耳裝了抑制器）；沒有是 null。只有 parts 有的人才寫 */
+  beast?: { school: BeastSchool; line: string; locked?: boolean } | null
   /** 風格（LIFE 5.4 的那幾種）；穿著每週照它換一套（npcOutfit） */
   style?: string
   [part: string]: unknown
@@ -121,8 +121,10 @@ export interface Npc {
   attrs: Record<AttrId, number>
   skills: Record<string, number>
   look: Look
-  /** 身上的義體（NPC-GEN-1；NPC_SYSTEM 4.6、第 12 節）：[部位, 牌子, 等級]。只有用 13.8 寫法（職業列帶 cyber）的名單生成的人才有 */
+  /** 身上的義體（NPC-GEN-1；NPC_SYSTEM 4.6、第 12 節）：[部位（核心的 CYBER_SLOTS）, 牌子 id（設計圖的 brand）, 等級]。只有用 13.8 寫法（職業列是物件）的名單生成的人才有 */
   cyberware?: Array<[string, string, number]>
+  /** 身分（LIFE 2.2、2.4 節；13.8 職業列的 status 抽一個）。只有用 13.8 寫法的名單生成的人才有 */
+  status?: string
 }
 
 /** 內容種類 npc 的一筆（固定 NPC）。只有 id 與名字的是舊的 id 表（DATA 1.1 節）。 */

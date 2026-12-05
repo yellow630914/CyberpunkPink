@@ -219,6 +219,13 @@
         "help": "預設 true：要回應才能繼續。false 是通知：放行時當場結算 text 與 effects。"
       }
     },
+    "chain_only": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "只由別的事件帶出",
+        "help": "true：範圍的機率擲不到，只有指示 chain 與效果 event_seed 開得了（triggers 仍要寫：event_seed 長出來之後等哪一個觸發點）。"
+      }
+    },
     "repeat_days": {
       "type": "integer",
       "minimum": 0,
@@ -1621,7 +1628,8 @@
             }
           ]
         }
-      ]
+      ],
+      "chain_only": false
     },
     {
       "id": "ev_demo_stages",

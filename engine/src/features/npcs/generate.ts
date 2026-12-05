@@ -1,18 +1,32 @@
-// L6 功能 npcs：生成一個人、建一區的名單（NPC_SYSTEM 3.1～3.3、4.1、4.4～4.7）。純函式，不改狀態。
+// L6 功能 npcs：生成一個人、建一區的名單（NPC_SYSTEM 3.1～3.3、4.1～4.7、13.1～13.11）。純函式，不改狀態。
 //
 // 全部用固定的亂數：存檔種子＋區＋名單序號（臨時生成的人是種子＋區＋事件與代號），重新整理不會變，加人不會改到前面的人。
 // 步驟照 4.1 節的順序：身分類、勢力與職業、性別、年齡、警覺與財富、屬性與性格、傾向、橋參數與沉溺、基本功、路數（行者）、出沒表，名字最後。
-// 外貌（4.3）、綽號、AI 寫的部分（4.8）、義體只留空的欄位；名字與素材都是內容（npc_gen、name_pool、npc_rule）。
+// 名字與素材都是內容（npc_gen、name_pool、npc_rule）；AI 寫的部分（4.8）不在這裡。
+//
+// NPC-GEN-1（dev/adr/0053）：
+//   - 名字照性別抽（genName.ts），勢力有自己的池時先用勢力的池；這一區的 npc_gen.gender 蓋掉 npc_rule.gender 的那幾格（篩選關掉的照樣是 0，其餘照比例重新分配）。
+//     舊的池（只有 given、沒有 factions）抽數和以前一樣。
+//   - 名單是 13.8 寫法（職業列是物件，見 isStructured）時：先照身分類抽職業列，再照那一列的勢力欄（沒寫照這一區街坊或行者的那一行）抽勢力；
+//     橋與沉溺照那一列的義體列（4.6）；另外抽身分、義體（自己的一條亂數 npcs/gen/cyber）、綽號與叫法（名字之後）、
+//     外貌的句子與風格（自己的一條亂數 npcs/gen/look；規則表有 looks.parts 時才寫）。舊的寫法（[名字, 權重]）一樣都不抽，生成的人和以前一模一樣。
 
-import type { AttrId, Change, GameState, Kernel } from '../../core'
-import { ATTR_IDS, BODY_FIELDS, BODY_GRADED, Rng, bodyIndex, contentAllowed, hash32, isBodyField } from '../../core'
-import type { Axis, BridgeParam, GenEntry, Haunt, Npc, NpcKind, NpcRules, PathRow, PoolEntry, TagState } from './model'
-import { AXES, BRIDGE_PARAMS, GENDERS, GENDER_TAG, GEN_KIND, NPC_KIND, POOL_KIND, TAG_STATES, normalizeHaunt, npcRules, readNpcs } from './model'
+import type { AttrId, Change, GameState, GameTime, Kernel } from '../../core'
+import { ATTR_IDS, BODY_FIELDS, BODY_GRADED, Rng, bodyIndex, contentAllowed, hash32, isBodyField, weekNumberOf } from '../../core'
+import type { Axis, BridgeParam, GenEntry, Haunt, Look, Npc, NpcKind, NpcRules, OccupationRow, PathRow, TagState } from './model'
+import { AXES, BRIDGE_PARAMS, GENDERS, GENDER_TAG, GEN_KIND, NPC_KIND, TAG_STATES, normalizeHaunt, npcRules, occupationRowOf, readNpcs } from './model'
+import type { CyberRow } from './genRules'
+import { drawCall, drawName } from './genName'
+import type { CyberPiece } from './genLook'
+import { drawCyberware, drawLookText, outfitLine } from './genLook'
 
 type Cx = Pick<Kernel, 'content'>
 
 /** 這一區的名單規則（npc_gen 每區一筆）。 */
 export const genEntryOf = (k: Cx, district: string): GenEntry | undefined => k.content.list<GenEntry>(GEN_KIND).find((g) => g.district === district)
+
+/** 13.8 的寫法：職業列至少有一列是物件（{ name, weight, kind, factions, cyber, status }）。這種名單才抽身分、義體、綽號與外貌的句子。 */
+export const isStructured = (entry: GenEntry | undefined): boolean => entry !== undefined && entry.occupations.some((r) => !Array.isArray(r))
 
 const pad = (n: number): string => String(n).padStart(4, '0')
 /** 生成的人的 id：gen_<區>_<序號>。 */
@@ -144,9 +158,12 @@ export interface GenOpts {
   age?: number | readonly [number, number]
 }
 
-/** 性別的權重：被篩選關掉的是 0；指定了幾種性別時只留那幾種（權重 0 的當 1），全被關掉時照沒指定。 */
-function genderWeights(rules: NpcRules, state: Pick<GameState, 'rules'>, only: readonly string[] | undefined): number[] {
-  const base = GENDERS.map((g) => (contentAllowed(state.rules, GENDER_TAG[g]) ? rules.gender[g] : 0))
+/**
+ * 性別的權重：這一區的 npc_gen.gender 蓋掉 npc_rule.gender 的那幾格；被篩選關掉的是 0（加權抽自然照比例分給其餘的）；
+ * 指定了幾種性別時只留那幾種（權重 0 的當 1），全被關掉時照沒指定。
+ */
+export function genderWeights(rules: Pick<NpcRules, 'gender'>, state: Pick<GameState, 'rules'>, only: readonly string[] | undefined, entry?: Pick<GenEntry, 'gender'>): number[] {
+  const base = GENDERS.map((g) => (contentAllowed(state.rules, GENDER_TAG[g]) ? (entry?.gender?.[g] ?? rules.gender[g]) : 0))
   if (!only || only.length === 0) return base
   const picked = GENDERS.map((g, i) => (only.includes(g) && contentAllowed(state.rules, GENDER_TAG[g]) ? Math.max(base[i]!, 0) || 1 : 0))
   return picked.some((w) => w > 0) ? picked : base
@@ -174,26 +191,14 @@ function band(k: Cx, rules: NpcRules, district: string): 'low' | 'mid' | 'high' 
   return grade >= rules.paths.high_from ? 'high' : grade >= rules.paths.mid_from ? 'mid' : 'low'
 }
 
-function drawName(k: Cx, rules: NpcRules, rng: Rng, entry: GenEntry | undefined, taken: Set<string>): string | null {
-  const pools = (entry?.names ?? []).map((n) => (Array.isArray(n) ? n : ([n, 1] as [string, number]))).filter(([id]) => k.content.has(POOL_KIND, id))
-  if (pools.length === 0) return null
-  const make = (): string => {
-    const [id] = rng.weighted(pools, (p) => p[1])
-    const pool = k.content.require<PoolEntry>(POOL_KIND, id)
-    const given = rng.pick(pool.given)
-    if (!pool.family) return given
-    const family = rng.pick(pool.family)
-    return pool.order === 'given_first' ? `${given}·${family}` : `${family}${given}`
-  }
-  for (let i = 0; i < rules.name_tries; i++) {
-    const name = make()
-    if (!taken.has(name)) return name
-  }
-  // 池用完了才加編號
-  const base = make()
-  let n = 2
-  while (taken.has(`${base}${n}`)) n++
-  return `${base}${n}`
+/** 13.8 的職業列：這一類（街坊或行者）的列；事件指定了勢力時，先留勢力欄寫了它或沒寫勢力欄的列。都沒有就用全部。 */
+function rowsFor(entry: GenEntry, kind: NpcKind, faction: string | undefined): OccupationRow[] {
+  const all = entry.occupations.map(occupationRowOf)
+  const mine = all.filter((r) => r.kind === undefined || r.kind === kind)
+  const list = mine.length > 0 ? mine : all
+  if (faction === undefined) return list
+  const fit = list.filter((r) => !r.factions || r.factions.some(([f]) => f === faction))
+  return fit.length > 0 ? fit : list
 }
 
 /**
@@ -209,15 +214,35 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
   // 1 身分類（臨時生成時指定；名單裡的由 buildRoster 照人數指定）
   const kind: NpcKind = opts.kind ?? 'citizen'
   // 2 勢力與職業
+  const sEntry = isStructured(entry) ? entry : undefined
+  const structured = sEntry !== undefined
   let faction = opts.faction
-  if (faction === undefined && entry && entry.factions.length > 0) {
-    const f = rng.weighted(entry.factions, (x) => x[1])[0]
-    faction = f === 'none' ? undefined : f
+  let occupation: string | undefined
+  /** 13.8 寫法：這個人的職業列（指定的職業在表上時是那一列） */
+  let row: OccupationRow | undefined
+  if (sEntry) {
+    // 先抽職業列，再照那一列的勢力欄（沒寫的照這一區街坊或行者的那一行）抽勢力
+    const rows = rowsFor(sEntry, kind, opts.faction)
+    const drawn = rows.length > 0 ? rng.weighted(rows, (r) => r.weight) : undefined
+    if (faction === undefined) {
+      const table = drawn?.factions ?? (kind === 'runner' ? (sEntry.runner_factions ?? sEntry.factions) : sEntry.factions)
+      if (table.length > 0) {
+        const f = rng.weighted(table, (x) => x[1])[0]
+        faction = f === 'none' ? undefined : f
+      }
+    }
+    occupation = opts.occupation ?? drawn?.name
+    row = opts.occupation !== undefined ? sEntry.occupations.map(occupationRowOf).find((r) => r.name === opts.occupation) : drawn
+  } else {
+    if (faction === undefined && entry && entry.factions.length > 0) {
+      const f = rng.weighted(entry.factions, (x) => x[1])[0]
+      faction = f === 'none' ? undefined : f
+    }
+    const drawnJob = entry && entry.occupations.length > 0 ? occupationRowOf(rng.weighted(entry.occupations, (x) => occupationRowOf(x).weight)).name : undefined
+    occupation = opts.occupation ?? drawnJob
   }
-  const drawnJob = entry && entry.occupations.length > 0 ? rng.weighted(entry.occupations, (x) => x[1])[0] : undefined
-  const occupation = opts.occupation ?? drawnJob
-  // 3 性別（內容篩選關掉的對象性別不生成；事件指定的幾種只從裡面抽）、體型、年齡
-  const weights = genderWeights(rules, state, opts.genders)
+  // 3 性別（這一區的比例；內容篩選關掉的對象性別不生成；事件指定的幾種只從裡面抽）、體型、年齡
+  const weights = genderWeights(rules, state, opts.genders, entry)
   if (weights.every((w) => w <= 0)) return null
   const gender = rng.weighted(GENDERS.map((g, i) => [g, weights[i]!] as const), (x) => x[1])[0]
   const body = rng.chance(rules.andro_chance) ? 'andro' : gender === 'male' ? 'masc' : 'fem'
@@ -245,10 +270,12 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
       axes[axis] = rng.int(st === 'deep' ? 2 : 1, rules.tendency.axis_max)
     } else if (rng.chance(0.25)) axes[axis] = 1
   }
-  // 7 橋參數與沉溺
-  const bridgeless = (faction !== undefined && rules.bridge.bridgeless.includes(faction)) || rng.chance(rules.bridge.none_chance)
+  // 7 橋參數與沉溺（13.8 寫法：照職業列的義體列；「無橋」的列與 bridge.bridgeless 的勢力沒有橋，不另外擲 none_chance）
+  const cyberRow: CyberRow | undefined = structured ? (rules.cyber.rows[row?.cyber ?? rules.cyber.default_row] ?? rules.cyber.rows[rules.cyber.default_row]) : undefined
+  const factionBridgeless = faction !== undefined && rules.bridge.bridgeless.includes(faction)
+  const bridgeless = structured ? cyberRow?.bridgeless === true || factionBridgeless : factionBridgeless || rng.chance(rules.bridge.none_chance)
   const bridge = bridgeless ? null : (Object.fromEntries(BRIDGE_PARAMS.map((b) => [b, between(rng, rules.bridge.range)])) as Record<BridgeParam, number>)
-  const sink = bridge ? between(rng, rules.bridge.sink) : 0
+  const sink = bridge ? between(rng, cyberRow?.sink ?? rules.bridge.sink) : 0
   // 路數與階數（只有行者）：一條 60%、兩條 30%、三條 10%；階數照這一區的難度
   const paths: PathRow[] = []
   if (kind === 'runner') {
@@ -281,18 +308,56 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
   const figure = lookRng.weighted(figureWeights(rules, faction, occupation), (f) => f[1])[0]
   const lookBody = drawLookBody(lookRng, gender, body, figure)
   const taken = opts.taken ?? new Set<string>()
-  const name = opts.name ?? drawName(k, rules, rng, entry, taken) ?? `${kind === 'runner' ? '行者' : kind === 'staff' ? '職員' : '街坊'}${typeof key === 'number' ? key : ''}`
+  const drawn = opts.name !== undefined ? null : drawName(k, { ...rules.names, tries: rules.name_tries }, rng, entry, gender, faction, taken)
+  const name = opts.name ?? drawn?.name ?? `${kind === 'runner' ? '行者' : kind === 'staff' ? '職員' : '街坊'}${typeof key === 'number' ? key : ''}`
   taken.add(name)
+
+  // 13.8 寫法才有的：綽號與叫法（名字之後，主亂數）、身分與義體（npcs/gen/cyber）、外貌的句子與風格（npcs/gen/look）
+  let nick: string | undefined
+  let status: string | undefined
+  let cyberware: CyberPiece[] | undefined
+  const look: Look = { figure, body: lookBody }
+  if (structured) {
+    nick = drawCall(k, rules.names, rng, { kind, faction, occupation, entry, drawn })
+    const cy = new Rng(hash32(state.rng.seed, 'npcs/gen/cyber', district, key))
+    status = row?.status && row.status.length > 0 ? cy.pick(row.status) : undefined
+    cyberware = bridge && cyberRow ? drawCyberware(cy, rules.cyber, cyberRow, faction) : []
+    if (Object.keys(rules.looks.parts).length > 0) {
+      const lr = new Rng(hash32(state.rng.seed, 'npcs/gen/look', district, key))
+      const t = drawLookText(lr, rules.looks, { gender, age, figure, body: lookBody, district, faction, occupation, entry, cyberware })
+      look.parts = t.parts
+      look.beast = t.beast
+      if (t.style !== undefined) look.style = t.style
+    }
+  }
 
   const home = { district, ...(haunts[0]?.block !== undefined ? { block: haunts[0].block } : {}) }
   return {
-    id, name, kind, source: 'gen', age, gender, body,
-    ...(faction !== undefined ? { faction } : {}), ...(occupation !== undefined ? { occupation } : {}),
+    id, name, ...(nick !== undefined ? { nick } : {}), kind, source: 'gen', age, gender, body,
+    ...(faction !== undefined ? { faction } : {}), ...(occupation !== undefined ? { occupation } : {}), ...(status !== undefined ? { status } : {}),
     guard, wealth, home, haunts,
     persona: { attrs: personaAttrs, quadrants },
     tendencies: { axes, tags: tendTags },
-    bridge, sink, paths, flags: [], attrs, skills, look: { figure, body: lookBody },
+    bridge, sink, paths, flags: [], attrs, skills, look,
+    ...(cyberware !== undefined ? { cyberware } : {}),
   }
+}
+
+/**
+ * 這一週的穿著（13.11：每週換一套）：照 look.style 從 npc_rule.looks.styles 抽，亂數是（存檔種子、人、第幾週），同一週看到的都一樣。
+ * 沒有風格的人（固定 NPC、舊存檔、舊寫法的名單）回空字串。
+ */
+export function npcOutfit(k: Cx, state: Pick<GameState, 'rng' | 'time'>, npc: Pick<Npc, 'id' | 'gender' | 'occupation' | 'status' | 'look'>, at: GameTime = state.time): string {
+  const style = typeof npc.look.style === 'string' ? npc.look.style : undefined
+  if (style === undefined) return ''
+  const rng = new Rng(hash32(state.rng.seed, 'npcs/outfit', npc.id, weekNumberOf(at)))
+  return outfitLine(rng, npcRules(k).looks, { gender: npc.gender ?? '', style, ...(npc.occupation !== undefined ? { occupation: npc.occupation } : {}), ...(npc.status !== undefined ? { status: npc.status } : {}) })
+}
+
+/** 外貌的文字（13.9）：部位的句子連成一段、這一週的穿著另一段。沒有句子的人兩段都是空字串（畫面照舊用身體細節）。 */
+export function npcLookText(k: Cx, state: Pick<GameState, 'rng' | 'time'>, npc: Pick<Npc, 'id' | 'gender' | 'occupation' | 'status' | 'look'>): { body: string; outfit: string } {
+  const parts = Array.isArray(npc.look.parts) ? npc.look.parts.filter((x): x is string => typeof x === 'string') : []
+  return { body: parts.join(''), outfit: parts.length > 0 ? npcOutfit(k, state, npc) : '' }
 }
 
 /** 一區的名單要有的人與他們的名字（已經用掉的）。 */

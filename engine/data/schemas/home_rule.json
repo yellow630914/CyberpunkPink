@@ -1213,6 +1213,15 @@
         "label": "三級一樓選的店面種類",
         "help": "三級一樓選的店面種類（升級時選的；開店的時候照它，shop.open 可以改選；M5-shop）"
       }
+    },
+    "rent_creditor": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "房租的債權人",
+        "help": "討債的 weekly 觸發點帶 where.creditor（事件用 $creditor 指那一方）；沒寫是緋櫻銀行（hizakura）。勢力查不到就不帶。",
+        "ref": "faction"
+      }
     }
   },
   "required": [
@@ -1479,7 +1488,8 @@
         "franchise_cut": 0.3,
         "black_clinic": 20,
         "partner_affinity": 40
-      }
+      },
+      "rent_creditor": "hizakura"
     }
   ]
 }

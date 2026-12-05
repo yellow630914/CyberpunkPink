@@ -1,7 +1,7 @@
 // L6 功能 npcs：生成素材的規則（npc_rule 的 names、looks、cyber 三段；NPC_SYSTEM 4.2、4.3、4.6、13.1～13.11；dev/work/NPC-GEN-1.md；dev/adr/0053）。
 //
 // - names：取名的權重（勢力先於區的機率、各性別從女名／男名／中性名抽的比例）、保留名、綽號的詞與規則。
-// - cyber：4.6 節義體的列（件數、牌子、沉溺；「無橋」的列沒有橋）、勢力對牌子、部位的槽數。只有用 13.8 節寫法（職業列帶 cyber）的名單才抽。
+// - cyber：4.6 節義體的列（件數、牌子、沉溺；「無橋」的列沒有橋）、自己做義體的勢力、部位的槽數。只有用 13.8 節寫法（職業列是物件）的名單才抽。
 // - looks：13.10 的部位句子、13.11 的外露義體、獸化、年紀、鬍子，與風格的單品（LIFE 5.4）。
 // 內建預設（DEFAULT_*）只有數字與結構，**文字表是空的**：沒載資料的測試與世界生成出來的人和以前一樣（沒有句子、沒有綽號）；
 // 規則包 engine/data/rules/npc_rules.json 帶完整的詞庫（tools/import/npc_gen.py 由設計書產生）。
@@ -76,7 +76,7 @@ export const DEFAULT_NAME_RULES: NameRules = {
 export interface CyberRow {
   /** 件數 */
   count: [number, number]
-  /** 牌子（$faction：這個人的勢力的牌子，沒有就用 fallback_brand） */
+  /** 牌子的 id（和設計圖的 brand 同一套，就是做那一家義體的勢力 id；$faction：這個人的勢力在 makers 裡就用它，不然用 fallback_brand） */
   brands: string[]
   /** 沉溺的範圍；沒寫照 npc_rule.bridge.sink */
   sink?: [number, number]
@@ -86,7 +86,10 @@ export interface CyberRow {
 
 export interface CyberRules {
   rows: Record<string, CyberRow>
-  faction_brand: Record<string, string>
+  /** 職業列沒寫義體列、或指定的職業不在表上時用的列 */
+  default_row: string
+  /** 自己做義體的勢力（社畜那一列的 $faction 用它自己的牌子） */
+  makers: string[]
   fallback_brand: string
   /** 部位（核心 CYBER_SLOTS 去掉 bridge）的槽數：抽的權重，抽滿就不再抽 */
   slots: Record<string, number>
@@ -96,16 +99,17 @@ export interface CyberRules {
 
 export const DEFAULT_CYBER_RULES: CyberRules = {
   rows: {
-    一般街坊: { count: [0, 2], brands: ['織女'], sink: [5, 20] },
+    一般街坊: { count: [0, 2], brands: ['orihime'], sink: [5, 20] },
     社畜: { count: [1, 3], brands: ['$faction'], sink: [10, 30] },
-    '人偶、舞者': { count: [1, 3], brands: ['伊甸園'], sink: [20, 40] },
-    孤星連: { count: [2, 4], brands: ['星旗'], sink: [20, 40] },
-    無宿眾: { count: [4, 8], brands: ['無宿改'], sink: [50, 95] },
-    牆語者: { count: [1, 3], brands: ['聖堂'], sink: [60, 130] },
+    '人偶、舞者': { count: [1, 3], brands: ['eden'], sink: [20, 40] },
+    孤星連: { count: [2, 4], brands: ['starbelle'], sink: [20, 40] },
+    無宿眾: { count: [4, 8], brands: ['chrome'], sink: [50, 95] },
+    牆語者: { count: [1, 3], brands: ['whisper'], sink: [60, 130] },
     無橋: { count: [0, 0], brands: [], bridgeless: true },
   },
-  faction_brand: { hizakura: '緋櫻', starbelle: '星旗', nectar: '蜜腺', eden: '伊甸園', orihime: '織女', chrome: '無宿改', doujin: '同人' },
-  fallback_brand: '織女',
+  default_row: '一般街坊',
+  makers: ['hizakura', 'starbelle', 'kunlun', 'nectar', 'nightingale', 'kaleido', 'eden', 'blackspring', 'angel', 'orihime', 'netvigil', 'sweetheart'],
+  fallback_brand: 'orihime',
   slots: { brain: 3, eye: 2, ear_throat: 2, torso: 3, skin: 2, arm: 4, leg: 4, intimate: 2 },
   grade: [1, 2],
 }
@@ -132,7 +136,9 @@ export interface LookCyber {
   /** 二手的外觀（任何牌子） */
   used: string
   used_chance: number
-  /** 牌子 → 外觀 */
+  /** 牌子 id → 句子裡的牌子（織女、緋櫻…） */
+  names: Record<string, string>
+  /** 牌子 id → 外觀（13.11 的表）；沒有外觀的牌子（崑崙、聖堂…）不寫成句子 */
   brands: Record<string, string>
   views: CyberView[]
 }
@@ -146,16 +152,18 @@ export interface LookBeast {
   schools: Record<BeastSchool, number>
   /** 系 → 情緒與動作（貓：不高興／往後貼平……） */
   lines: Record<string, { mood: string; move: string }>
-  /** 模板：耳、鎖住的耳、櫻町的那一句、尾；派別的樣子 */
+  /** 模板：耳、裝了抑制器的耳（{註} 換成 locked_note 或空的）、櫻町的那一句、尾；派別的樣子（耳與尾各一份） */
   ear: string
   ear_locked: string
   locked_note: string
   locked_districts: string[]
+  /** 機械耳裝了抑制器的機率（規格沒寫，暫定） */
   locked_chance: number
   tail: string
   mech: string
   mech_tail: string
   bio: string
+  bio_tail: string
   colors: string[]
   /** 系 → 毛色 */
   furs: Record<string, string[]>
@@ -168,13 +176,11 @@ export interface StyleSet {
 }
 
 export interface LookOutfit {
-  /** 「{他}今天穿著{衣服}，腳上是{鞋}，{飾品}。」 */
+  /** 「{他}今天穿著{衣服}，腳上是{鞋}，{飾品}。」（風格的 wear、shoes、extras 都是寫好的片語） */
   template: string
-  /** 飾品那一段（「身上戴著{飾品}」） */
-  extra: string
   /** 隨身的東西（「{他}身上帶著{東西}。」） */
   carry: string
-  /** [職業含這幾段字, 東西]，由上而下第一個對上的 */
+  /** [職業或身分含這幾段字, 東西]，由上而下第一個對上的 */
   carry_by_occupation: Array<[string[], string]>
   /** 勢力、職業、區都對不到風格時用的 */
   fallback_style: string
@@ -214,15 +220,15 @@ export const DEFAULT_LOOK_RULES: LookRules = {
   marks: ['疤', '刺青', '痣'],
   age: { male_from: 35, other_from: 50, lines: [] },
   beard: { chance: 0.4, genders: ['male'], lines: [] },
-  cyber: { template: '', show: 1, used: '', used_chance: 0.15, brands: {}, views: [] },
+  cyber: { template: '', show: 1, used: '', used_chance: 0.15, names: {}, brands: {}, views: [] },
   beast: {
     chance: { welcome: 0.3, normal: 0.12, hostile: 0.04 }, always: ['nora'], schools: { mech: 1, bio: 1 },
-    lines: {}, ear: '', ear_locked: '', locked_note: '', locked_districts: [], locked_chance: 0.2, tail: '', mech: '', mech_tail: '', bio: '', colors: [], furs: {},
+    lines: {}, ear: '', ear_locked: '', locked_note: '', locked_districts: [], locked_chance: 0.2, tail: '', mech: '', mech_tail: '', bio: '', bio_tail: '', colors: [], furs: {},
   },
   styles: {},
   style_by_faction: {},
   style_by_occupation: [],
-  outfit: { template: '', extra: '', carry: '', carry_by_occupation: [], fallback_style: '' },
+  outfit: { template: '', carry: '', carry_by_occupation: [], fallback_style: '' },
 }
 
 // ---- 格式 ----
@@ -257,7 +263,7 @@ export function nameRuleProblems(v: unknown): string[] {
 
 export function cyberRuleProblems(v: unknown): string[] {
   if (!isRecord(v)) return ['cyber 要是物件']
-  const p = keysOnly(v, 'cyber', ['rows', 'faction_brand', 'fallback_brand', 'slots', 'grade'])
+  const p = keysOnly(v, 'cyber', ['rows', 'default_row', 'makers', 'fallback_brand', 'slots', 'grade'])
   if (v.rows !== undefined) {
     if (!isRecord(v.rows)) p.push('cyber.rows 要是 { 列名: { count, brands, sink?, bridgeless? } }')
     else for (const [name, r] of Object.entries(v.rows)) {
@@ -270,8 +276,10 @@ export function cyberRuleProblems(v: unknown): string[] {
       if (r.bridgeless !== undefined && typeof r.bridgeless !== 'boolean') p.push(`${at}.bridgeless 要是 true 或 false`)
     }
   }
-  if (v.faction_brand !== undefined && !(isRecord(v.faction_brand) && Object.values(v.faction_brand).every(isText))) p.push('cyber.faction_brand 要是 { 勢力 id: 牌子 }')
-  if (v.fallback_brand !== undefined && !isText(v.fallback_brand)) p.push('cyber.fallback_brand 要是牌子')
+  if (v.default_row !== undefined && !isText(v.default_row)) p.push('cyber.default_row 要是義體列的名字')
+  else if (v.default_row !== undefined && isRecord(v.rows) && !(v.default_row in v.rows)) p.push(`cyber.default_row：${v.default_row} 不在 cyber.rows 裡`)
+  if (v.makers !== undefined && !isTexts(v.makers)) p.push('cyber.makers 要是勢力 id 的陣列')
+  if (v.fallback_brand !== undefined && !isText(v.fallback_brand)) p.push('cyber.fallback_brand 要是牌子的 id')
   if (v.slots !== undefined && !(isRecord(v.slots) && Object.values(v.slots).every((n) => isSafeInt(n) && n >= 0))) p.push('cyber.slots 要是 { 部位: 槽數（0 以上的整數） }')
   if (v.grade !== undefined && !isRange(v.grade, 1)) p.push('cyber.grade 要是 [最低, 最高]（1 以上）')
   return p
@@ -310,11 +318,12 @@ export function lookRuleProblems(v: unknown): string[] {
     const c = v.cyber
     if (!isRecord(c)) p.push('looks.cyber 要是物件')
     else {
-      p.push(...keysOnly(c, 'looks.cyber', ['template', 'show', 'used', 'used_chance', 'brands', 'views']))
+      p.push(...keysOnly(c, 'looks.cyber', ['template', 'show', 'used', 'used_chance', 'names', 'brands', 'views']))
       for (const f of ['template', 'used']) if (c[f] !== undefined && typeof c[f] !== 'string') p.push(`looks.cyber.${f} 要是字串`)
       if (c.show !== undefined && !(isSafeInt(c.show) && c.show >= 0)) p.push('looks.cyber.show 要是 0 以上的整數')
       if (c.used_chance !== undefined && !isChance(c.used_chance)) p.push('looks.cyber.used_chance 要是 0～1 的數字')
-      if (c.brands !== undefined && !isTextMap(c.brands)) p.push('looks.cyber.brands 要是 { 牌子: 外觀 }')
+      if (c.names !== undefined && !isTextMap(c.names)) p.push('looks.cyber.names 要是 { 牌子 id: 句子裡的牌子 }')
+      if (c.brands !== undefined && !isTextMap(c.brands)) p.push('looks.cyber.brands 要是 { 牌子 id: 外觀 }')
       if (c.views !== undefined && !(Array.isArray(c.views) && c.views.every((x) => isRecord(x) && isText(x.slot) && isText(x.part) && isText(x.noun) && (LOOK_PARTS as readonly unknown[]).includes(x.at) && (x.after === undefined || typeof x.after === 'boolean')))) p.push(`looks.cyber.views 要是 [{ slot, part, noun, at（${LOOK_PARTS.join('、')}）, after? }]`)
     }
   }
@@ -322,11 +331,11 @@ export function lookRuleProblems(v: unknown): string[] {
     const b = v.beast
     if (!isRecord(b)) p.push('looks.beast 要是物件')
     else {
-      p.push(...keysOnly(b, 'looks.beast', ['chance', 'always', 'schools', 'lines', 'ear', 'ear_locked', 'locked_note', 'locked_districts', 'locked_chance', 'tail', 'mech', 'mech_tail', 'bio', 'colors', 'furs']))
+      p.push(...keysOnly(b, 'looks.beast', ['chance', 'always', 'schools', 'lines', 'ear', 'ear_locked', 'locked_note', 'locked_districts', 'locked_chance', 'tail', 'mech', 'mech_tail', 'bio', 'bio_tail', 'colors', 'furs']))
       if (b.chance !== undefined && !(isRecord(b.chance) && Object.entries(b.chance).every(([a, x]) => (BEAST_ATTITUDES as readonly string[]).includes(a) && isChance(x)))) p.push(`looks.beast.chance 要是 { ${BEAST_ATTITUDES.join('、')}: 0～1 }`)
       if (b.schools !== undefined && !(isRecord(b.schools) && Object.entries(b.schools).every(([s, x]) => (BEAST_SCHOOLS as readonly string[]).includes(s) && isNum(x) && x >= 0))) p.push('looks.beast.schools 要是 { mech, bio } 的權重')
       for (const f of ['always', 'locked_districts', 'colors']) if (b[f] !== undefined && !(Array.isArray(b[f]) && (b[f] as unknown[]).every(isText))) p.push(`looks.beast.${f} 要是字串的陣列`)
-      for (const f of ['ear', 'ear_locked', 'locked_note', 'tail', 'mech', 'mech_tail', 'bio']) if (b[f] !== undefined && typeof b[f] !== 'string') p.push(`looks.beast.${f} 要是字串`)
+      for (const f of ['ear', 'ear_locked', 'locked_note', 'tail', 'mech', 'mech_tail', 'bio', 'bio_tail']) if (b[f] !== undefined && typeof b[f] !== 'string') p.push(`looks.beast.${f} 要是字串`)
       if (b.locked_chance !== undefined && !isChance(b.locked_chance)) p.push('looks.beast.locked_chance 要是 0～1 的數字')
       if (b.lines !== undefined && !(isRecord(b.lines) && Object.values(b.lines).every((x) => isRecord(x) && isText(x.mood) && isText(x.move)))) p.push('looks.beast.lines 要是 { 系: { mood, move } }')
       if (b.furs !== undefined && !(isRecord(b.furs) && Object.values(b.furs).every(isTexts))) p.push('looks.beast.furs 要是 { 系: [毛色] }')
@@ -334,7 +343,7 @@ export function lookRuleProblems(v: unknown): string[] {
   }
   if (v.styles !== undefined) {
     if (!isRecord(v.styles)) p.push('looks.styles 要是 { 風格: { wear, shoes, extras } }')
-    else for (const [s, set] of Object.entries(v.styles)) if (!(isRecord(set) && isTexts(set.wear) && set.wear.length > 0 && isTexts(set.shoes) && isTexts(set.extras))) p.push(`looks.styles.${s} 要是 { wear（至少一件）, shoes, extras }`)
+    else for (const [s, set] of Object.entries(v.styles)) if (!(isRecord(set) && (['wear', 'shoes', 'extras'] as const).every((f) => isTexts(set[f]) && (set[f] as string[]).length > 0) && Object.keys(set).every((f) => ['wear', 'shoes', 'extras'].includes(f)))) p.push(`looks.styles.${s} 要是 { wear, shoes, extras }（各至少一個片語）`)
   }
   if (v.style_by_faction !== undefined && !(isRecord(v.style_by_faction) && Object.values(v.style_by_faction).every(isText))) p.push('looks.style_by_faction 要是 { 勢力 id: 風格 }')
   if (v.style_by_occupation !== undefined && !isPairList(v.style_by_occupation)) p.push('looks.style_by_occupation 要是 [[職業裡的字], 風格] 的陣列')
@@ -342,8 +351,8 @@ export function lookRuleProblems(v: unknown): string[] {
     const o = v.outfit
     if (!isRecord(o)) p.push('looks.outfit 要是物件')
     else {
-      p.push(...keysOnly(o, 'looks.outfit', ['template', 'extra', 'carry', 'carry_by_occupation', 'fallback_style']))
-      for (const f of ['template', 'extra', 'carry', 'fallback_style']) if (o[f] !== undefined && typeof o[f] !== 'string') p.push(`looks.outfit.${f} 要是字串`)
+      p.push(...keysOnly(o, 'looks.outfit', ['template', 'carry', 'carry_by_occupation', 'fallback_style']))
+      for (const f of ['template', 'carry', 'fallback_style']) if (o[f] !== undefined && typeof o[f] !== 'string') p.push(`looks.outfit.${f} 要是字串`)
       if (o.carry_by_occupation !== undefined && !isPairList(o.carry_by_occupation)) p.push('looks.outfit.carry_by_occupation 要是 [[職業裡的字], 東西] 的陣列')
     }
   }

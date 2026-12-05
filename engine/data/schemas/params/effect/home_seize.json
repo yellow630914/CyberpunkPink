@@ -39,6 +39,15 @@
         "label": "最多幾種",
         "help": "1 以上的整數；沒寫是對上的全部。超過時照固定亂數挑。"
       }
+    },
+    "n_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "最多幾種",
+        "help": "寫了就是沒收 n～n_max 種（n 沒寫是 1），固定亂數擲；不能小於 n。"
+      }
     }
   },
   "required": [],
@@ -51,6 +60,17 @@
         "permit"
       ],
       "n": 2
+    },
+    {
+      "kind": "home_seize",
+      "legal": [
+        "free",
+        "register",
+        "permit",
+        "banned"
+      ],
+      "n": 1,
+      "n_max": 3
     }
   ]
 }

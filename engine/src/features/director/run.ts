@@ -518,7 +518,7 @@ function fightSetupOf(k: Kernel, state: GameState, event: string, base: BattleSe
  *   勢力：指示的 faction（$faction 換不到的已經拿掉）→ none；那個勢力挑不到這個位階的兵種時整場退成 none
  *   每一個是 enemy_pick，seed 是 event/<事件 id>/r<報告序號>/<第幾個>。setup.grade 也寫成這個等級（遮蔽的耐久照它）。
  */
-function defaultFoes(k: Kernel, state: GameState, event: string, d: Record<string, unknown>, setup: BattleSetup): BattleSetup {
+export function defaultFoes(k: Kernel, state: GameState, event: string, d: Record<string, unknown>, setup: BattleSetup): BattleSetup {
   const asked = k.hooks.run('director.grade', { state, event }).flatMap(({ result }) => (isRecord(result) && isSafeInt(result.grade) && result.grade >= 1 && result.grade <= 5 ? [result.grade] : []))
   const grade = (isSafeInt(d.grade) ? d.grade : setup.grade ?? (asked.length > 0 ? Math.max(...asked) : areaGrade(k, state))) as Grade
   const entry = k.content.get<{ id: string; scope?: unknown }>('event', event)

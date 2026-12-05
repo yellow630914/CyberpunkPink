@@ -48,7 +48,14 @@ import {
   affinityStage, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, ruleProblems, stageIndex, STAGES,
 } from './model'
 
-export { FIGURES, figureWeights, genEntryOf, genId, generateNpc, planRoster } from './generate'
+export { FIGURES, figureWeights, genEntryOf, genId, generateNpc, genderWeights, isStructured, npcLookText, npcOutfit, planRoster } from './generate'
+// NPC-GEN-1：取名、義體與外貌的句子（dev/adr/0053）
+export { bucketsOf, drawCall, drawName, drawNick, nickEligible, pickGiven } from './genName'
+export type { DrawnName } from './genName'
+export { attitudeOf, chooseStyle, drawBeast, drawCyberware, drawLookText, fillTemplate, outfitLine, resolveBrand } from './genLook'
+export type { CyberPiece, LookInput, LookText } from './genLook'
+export { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, LOOK_PARTS, NAME_BUCKETS, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
+export type { BeastAttitude, BeastSchool, CyberRow, CyberRules, CyberView, LookBeast, LookCyber, LookOutfit, LookPart, LookRules, NameBucket, NameRules, NickRules, StyleSet } from './genRules'
 export { DESC_TEXT_MAX, descState, isFixed, npcDescOf } from './desc'
 export { NPC_DESC_KIND, describeNpc } from './describe'
 export type { DescView } from './desc'
@@ -94,7 +101,7 @@ export {
   FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, hauntBlocks, hauntHere, pickBlock, resolveHaunt, whereNow, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
 } from './model'
 export type { DescField, DescPart, GateState, LifeSettingsPatch, Memory, MemoryMerge, MemoryWhere, NewsItem, RelPending } from './model'
-export type { Axis, BridgeParam, FigureBand, FigureMod, FigureRules, Gender, GenEntry, Haunt, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
+export type { Axis, BridgeParam, FigureBand, FigureMod, FigureRules, Gender, GenEntry, Haunt, OccupationRow, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)

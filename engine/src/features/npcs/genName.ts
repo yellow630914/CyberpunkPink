@@ -10,12 +10,12 @@
 // 綽號（drawNick，13.7）：行者與幫派的人有 nick.chance（50%）的機率；街頭用語與職業詞合起來抽，職業詞和職業對得上（nick.match）的權重 ×match_mult。
 // 叫法（13.2、13.4）：沒有綽號時，舊港與蜂巢（npc_gen.call_ah）的街坊用「阿」加名字的最後一個字；星旗與孤星連（池的 call_family）只叫姓。存在 nick。
 
-import type { Rng } from '../../core'
+import type { Kernel, Rng } from '../../core'
 import type { NameBucket, NameRules } from './genRules'
 import type { GenEntry, NpcKind, PoolEntry } from './model'
 import { POOL_KIND } from './model'
 
-type Cx = { content: { list<T>(kind: string): T[]; has(kind: string, id: string): boolean; require<T>(kind: string, id: string): T; get(kind: string, id: string): Record<string, unknown> | undefined } }
+type Cx = Pick<Kernel, 'content'>
 
 /** 抽到的名字與它的來處（叫法要知道是哪個池、名是哪一段）。 */
 export interface DrawnName {
@@ -45,13 +45,17 @@ export function pickGiven(rng: Rng, rules: Pick<NameRules, 'gender'>, pool: Pool
   return rng.pick(list)
 }
 
-/** 這個人可以用的池與權重：勢力先於區。 */
+/**
+ * 這個人可以用的池與權重：勢力先於區（勢力有自己的池時擲 faction_chance；這一區沒有池時直接用勢力的）。
+ * 沒有任何池寫 factions 的世界（舊的寫法）不擲，抽數和以前一樣。
+ */
 function poolChoices(k: Cx, rules: Pick<NameRules, 'faction_chance'>, rng: Rng, entry: GenEntry | undefined, faction: string | undefined): Array<[string, number]> {
+  const local = (entry?.names ?? []).map((n) => (Array.isArray(n) ? n : ([n, 1] as [string, number]))).filter(([id]) => k.content.has(POOL_KIND, id))
   if (faction !== undefined) {
     const own = k.content.list<PoolEntry>(POOL_KIND).filter((p) => (p.factions ?? []).includes(faction)).map((p): [string, number] => [p.id, 1])
-    if (own.length > 0 && rng.chance(rules.faction_chance)) return own
+    if (own.length > 0 && (local.length === 0 || rng.chance(rules.faction_chance))) return own
   }
-  return (entry?.names ?? []).map((n) => (Array.isArray(n) ? n : ([n, 1] as [string, number]))).filter(([id]) => k.content.has(POOL_KIND, id))
+  return local
 }
 
 /**
@@ -63,7 +67,8 @@ export function drawName(k: Cx, rules: NameRules & { tries: number }, rng: Rng, 
   const make = (): DrawnName | null => {
     const pools = poolChoices(k, rules, rng, entry, faction)
     if (pools.length === 0) return null
-    const [id] = pools.length === 1 ? pools[0]! : rng.weighted(pools, (p) => p[1])
+    // 只有一個池也擲（和以前的抽數一樣）
+    const [id] = rng.weighted(pools, (p) => p[1])
     const pool = k.content.require<PoolEntry>(POOL_KIND, id)
     const given = pickGiven(rng, rules, pool, gender)
     if (!pool.family) return { name: given, pool, given }
@@ -71,15 +76,14 @@ export function drawName(k: Cx, rules: NameRules & { tries: number }, rng: Rng, 
     return { name: pool.order === 'given_first' ? `${given}·${family}` : `${family}${given}`, pool, given, family }
   }
   const bad = (d: DrawnName): boolean => taken.has(d.name) || reserved.has(d.name) || (d.given !== undefined && reserved.has(d.given))
-  let last: DrawnName | null = null
   for (let i = 0; i < rules.tries; i++) {
     const d = make()
     if (!d) return null
     if (!bad(d)) return d
-    last = d
   }
-  // 池用完了才加編號
-  const base = last!
+  // 池用完了才加編號（再抽一次當底，和以前一樣）
+  const base = make()
+  if (!base) return null
   let n = 2
   while (taken.has(`${base.name}${n}`)) n++
   return { ...base, name: `${base.name}${n}` }

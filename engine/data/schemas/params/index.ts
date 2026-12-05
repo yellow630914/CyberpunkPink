@@ -264,6 +264,7 @@ import conditionHasVehicle from './condition/has_vehicle.json'
 import conditionHomeExposed from './condition/home_exposed.json'
 import conditionHomeHasItem from './condition/home_has_item.json'
 import conditionHomeLevel from './condition/home_level.json'
+import conditionHomeMod from './condition/home_mod.json'
 import conditionHomeLocked from './condition/home_locked.json'
 import conditionHomeResident from './condition/home_resident.json'
 import conditionHomeRoom from './condition/home_room.json'
@@ -606,6 +607,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionHomeExposed as ParamTable,
   conditionHomeHasItem as ParamTable,
   conditionHomeLevel as ParamTable,
+  conditionHomeMod as ParamTable,
   conditionHomeLocked as ParamTable,
   conditionHomeResident as ParamTable,
   conditionHomeRoom as ParamTable,

@@ -222,7 +222,7 @@
 - `view.ts`：`PersonView.load_band`、`revealed`、`stances`、`focus`；skill choices（被動與反應不列、姿態開關、說話的部位、選標籤）。`close.ts`：`favoritesOf`、`sex_record.favorite`。`end.ts`：服務、最喜歡的人、落款。`index.ts`：`SceneSetup` 的 `occasion`、`place_kind`、`focus`，十二種條件的註冊，`startProblems` 的揭露帶部位。
 - 欄位表、參數表：第 14 節。文件：第 17 節。
 
-**驗證**：`npx tsc --noEmit` 無錯；`python3 tools/docs/check.py` 0 個問題。相關測試（引用 scene、nightclass、夜課的 44 個檔，加上欄位表、參數表、invariants-doc、layers）48 個檔 1909 條：5 條紅，都不是這張的（`event`、`defeat_event` 的 `$defs.stage.properties.swap.minProperties`（DOC-EV1／事件那邊正在改）、`battle:steal`、`flip`、`detonate` 沒有參數表（戰鬥那邊正在加））。
+**驗證**：`python3 tools/docs/check.py` 0 個問題。`npx tsc --noEmit`：scene 與這張動到的檔案無錯；最後一次跑時有 4 個錯在 `features/npcs/generate.ts`、`features/world/index.ts`（別的代理正在改，不是這張的）。相關測試（引用 scene、nightclass、夜課的 44 個檔，加上欄位表、參數表、invariants-doc、layers）48 個檔 1909 條，紅 5，都不是這張的：`npc_rule` 的資料與預設（npcs 正在改）、參數表 `params/140` 的 onlyWhen 與戰鬥新效果的參數表（戰鬥那邊正在加）、`M2-scene`「六十個種子」在滿載時超過自己的 60 秒逾時（單獨跑 29 秒過；同一條在這張之前的版本單獨跑 36 秒，不是這張變慢）。
 
 **和設計時不一樣的地方**
 - 反應不問玩家，自動用上（ADR 0050 第四節；GNS-3）。
@@ -262,3 +262,13 @@
 - **GNS-8：多人時「連著你的」近似成「和你有連接的人」。** 前因：「不可以喔」「要看好喔」寫「連著你的每個人」；多人的連接有方向（誰接誰），`linkedWith` 不分方向。後果：你接別人的連接也算「連著你」。**建議**：照現在（兩邊都碰著）；要分方向時在 `SceneFx` 多 `linked_dir`。
 - **GNS-9：場所的種類、SKIN 從哪裡來。** 前因：`scene_place` 讀開場的設定 `place_kind`（沒給是 `private`）；`scene_skin` 看「在內海、有化身」。後果：內容沒寫 `place_kind` 的公共場所場景，靠牆換不過去、對著鏡頭笑不觸發；化身就算沒有套 SKIN 也算。選項：(a) 照現在，轉換器與內容寫明；(b) 沒給時從地點推（地點或設施的標籤 `public`、`outside`）；(c) `scene_skin` 改看身上真的套了 SKIN（deck 的 `skin`）。**建議** (a)＋(b)：場景開場時沒給就問地點（cpp-feature 小單，讀 `state.location` 的種類）；(c) 等 deck 有「套著的 SKIN」這個欄位再改一行。
 - **GNS-10：NPC 自動的一步只用連接技能。** 前因：沒有 AI 時 NPC 的 `choiceFor` 只挑連接技能。後果：AI 關閉時 NPC 不會說話、主動、開姿態、用道具；被動與反應照樣生效。**建議**：照現在；這些交給 AI 的 `scene_turn`（合法行動已經列出來）。
+
+## 總指揮審定（2026-12-05）
+- GNS-1（說悄悄話（日常））：(a)。開小單：abilities 加 `on: 'scene_end'`、B 的狀態加 `vs`、近況用 `npc_news`；排在 DD4 之後（abilities 範圍釋出後）。
+- GNS-2：(a) 照現在。
+- GNS-3：(b) 每個反應技能一個開關，預設開。交 NS-FOLLOW-1。
+- GNS-4：cyberware 的 `sceneBody` 回答 `tags`（含 `cyber`）。交 NS-FOLLOW-1。
+- GNS-5：(b) 來源是技能的最喜歡不被次數推算蓋掉；搬資料時再確認重要度，先記著，排進切片 C 前的小單。
+- GNS-6、GNS-7、GNS-8、GNS-10：照現在。
+- GNS-9：兩步都採用。第一步交 IMP-26／DOC-EV2（內容與轉換器寫明 `place_kind`）；第二步「沒給時從地點推」交 NS-FOLLOW-1；`scene_skin` 等 deck 有套著的 SKIN 欄位再改。
+- 介面接線（withTarget 不蓋掉已帶的 target、PersonView 四個新鍵、開場 focus）交 NS-FOLLOW-1。
