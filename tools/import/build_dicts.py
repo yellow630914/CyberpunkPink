@@ -117,6 +117,9 @@ def build_factions() -> tuple[dict, list]:
             name = r.by['勢力']
             entries[name] = {'id': fid, 'kind': 'name', 'class': CLASS_ZH_TO_ID.get(r.by['類']), 'src': f'{path}:{r.line}'}
             by_id[fid] = (name, r.line)
+            ab = r.by.get('簡稱', '').strip()
+            if ab and ab != name and '待補' not in ab:   # 簡稱欄（DOC-L-fields L1）
+                entries[ab] = {'id': fid, 'kind': 'short', 'src': f'{path}:{r.line}（簡稱欄）'}
             follows.add(r.by['跟誰'])
             if r.by['類'] not in CLASS_ZH_TO_ID:
                 unresolved.append({'doc': path, 'line': r.line, 'text': r.by['類'], 'reason': '類別不在 企業／街頭／公家'})

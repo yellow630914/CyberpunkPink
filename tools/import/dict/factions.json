@@ -283,6 +283,96 @@
       "id": "eden",
       "kind": "en",
       "src": "docs/world/CORPORATIONS.md:374"
+    },
+    "萬華": {
+      "id": "kaleido",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:21（簡稱欄）"
+    },
+    "伊甸": {
+      "id": "eden",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:22（簡稱欄）"
+    },
+    "天使": {
+      "id": "angel",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:24（簡稱欄）"
+    },
+    "貞網": {
+      "id": "netvigil",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:26（簡稱欄）"
+    },
+    "甜心": {
+      "id": "sweetheart",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:27（簡稱欄）"
+    },
+    "蜜糖": {
+      "id": "honey",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:28（簡稱欄）"
+    },
+    "胭脂": {
+      "id": "rouge",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:29（簡稱欄）"
+    },
+    "特攻": {
+      "id": "tokko",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:31（簡稱欄）"
+    },
+    "牆語": {
+      "id": "whisper",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:33（簡稱欄）"
+    },
+    "薔薇": {
+      "id": "rose",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:34（簡稱欄）"
+    },
+    "祭典": {
+      "id": "festival",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:35（簡稱欄）"
+    },
+    "女僕": {
+      "id": "maids",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:36（簡稱欄）"
+    },
+    "拆體": {
+      "id": "strippers",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:37（簡稱欄）"
+    },
+    "同人": {
+      "id": "doujin",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:38（簡稱欄）"
+    },
+    "親衛": {
+      "id": "guard",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:39（簡稱欄）"
+    },
+    "孤星": {
+      "id": "lonestar",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:40（簡稱欄）"
+    },
+    "素體": {
+      "id": "bare",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:41（簡稱欄）"
+    },
+    "夜宴": {
+      "id": "banquet",
+      "kind": "short",
+      "src": "docs/world/FACTIONS.md:42（簡稱欄）"
     }
   }
 }

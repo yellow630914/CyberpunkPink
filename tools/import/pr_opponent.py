@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""ENEMY_ROSTER 第六部分「輿論戰的對手」 → `pr_opponent`（import-plan 第 5 節第 3 步，工單 IMP-3-slice-a）。
+"""ENEMY_ROSTER 第六部分「輿論戰的對手」 → `pr_opponent`（import-plan 第 5 節第 3 步，工單 IMP-3-slice-a、IMP-3b-slice-a-rerun）。
 
-**這一步轉不進包，只出 partial**：欄位表必填的三欄設計書沒有成欄的寫法——
-- `strength`：設計書的強度是「每一場由委託指定」（DATA 6.3：沒指定時照等級；潔絲委託以外 3），沒有每個勢力一個固定的數字。
-- `cell_priority`：九個格子各一個權重（DATA 6.3 樣本 `pr_hizakura` 是 3、2、1…）；ENEMY_ROSTER 只寫「先搶的格子」的**順序**（有序清單），沒有權重。
-- `actions`：行動的優先順序要寫成 `{ do, when }`，`when` 是封閉的小文法（`round <= 3`、`wind > -3`、`can_capture >= 2`……）；ENEMY_ROSTER 是中文條件句（「第一到第三回合，只發稿」）。
-  兩邊不是一對一（DATA 樣本的緋櫻第 4 回合起的條件和 ENEMY_ROSTER 的句子也對不齊），翻譯是 C 類，不在機械切片。
-所以每個對手都進 rejected；機械取得到的欄位寫進 `pr_opponent.partial.json`：
-  id、faction、start（開場：對面→opposite；中央→center）、cell_order（先搶的格子，轉成九個格子 id，順序照原文）、actions_text（行動的優先順序的條列原文）、
-  signature_text（招牌招式）、once_text（收買與找上門）、desc（一句話）、belongs（潔絲的「所屬」）。
-格子名→id 取自 ENEMY_ROSTER 第六部分開頭的棋盤與 DATA 6.3 的格子 id 清單。
+文件補了每個對手底下的「**欄位**」塊（DOC-L-fields L8）：`start`、`strength`（每一場指定，不寫）、`cell_priority`（只寫先後，權重（待平衡））、
+`actions`（`{ "do", "when" }`，寫不出 `when` 的是（待補））、`once`（`bribe`、`visit`；`offer_per_grade`（待平衡）、`squad`（待補））。
+轉換器讀這一塊：
+
+- `start`、`actions`（`do`＋`when` 都有的）、`once`（同）取文件的值；（待補）（待平衡）的不寫。
+- `cell_priority`：九個格子各一個權重（0～20），文件的權重全是（待平衡）→ 不寫（只把先後記在 partial 的 `cell_order`）。
+- `strength`：文件寫「每一場指定，不寫在這裡」→ 不寫。
+
+必填欄 `strength`、`cell_priority`（及有待補 `when` 的 `actions`）設計書沒有值，**整筆不進包**：進 rejected、unresolved 標原因，
+機械取得的欄位寫進 `pr_opponent.partial.json`（含 `_state`：哪一欄待補、哪一欄是架構師的事）。
 
 用法：python3 -I tools/import/pr_opponent.py [--out DIR]
 """
@@ -24,7 +25,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from lib import md, pack  # noqa: E402
+from lib import md, pack, pending, schema  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/content/ENEMY_ROSTER.md'
@@ -35,13 +36,121 @@ CELLS = {'同人圈': 'doujin', '帶子街': 'tape', '應援圈': 'fanclub', '�
 START = {'對面': 'opposite', '中央': 'center', '中間': 'center'}
 
 
+_DO = re.compile(r'`(\w+)`')
+
+
+def _fields_block(doc, h, e: dict, unresolved: list) -> None:
+    """讀「**欄位**」塊（只讀不改）：start、cell_priority 的先後、actions、once。把結果與待補放進 e。"""
+    lines = [(i, l) for i, l in doc.span(h.line + 1, h.end)]
+    i0 = next((k for k, (_, l) in enumerate(lines) if l.startswith('- **欄位**')), None)
+    state: dict = {}
+    e['_state'] = state
+    if i0 is None:
+        state['fields'] = '設計書沒有「欄位」塊'
+        return
+    blk = lines[i0 + 1:]
+    # 「- **一句話**」之類頂層條列結束這一塊
+    for k, (_, l) in enumerate(blk):
+        if re.match(r'^- ', l):
+            blk = blk[:k]
+            break
+    mode = None
+    actions, once = [], []
+    for ln, l in blk:
+        t = l.strip()
+        m = re.match(r'^- `start`：`(\w+)`', t)
+        if m:
+            e['start_doc'] = m.group(1)
+            continue
+        if t.startswith('- `cell_priority`'):
+            first = t.split('權重', 1)[0].split('先後', 1)[-1]
+            e['cell_order_doc'] = _DO.findall(first)
+            if re.search(r'先後[^；]*?或', first):
+                unresolved.append({'kind': 'pr_opponent', 'id': h.id, 'class': 'ambiguous', 'hold': False, 'line': ln, 'text': first.strip()[:80],
+                                   'reason': '先搶的格子有「甲或乙（看條件）」，cell_order 只記有代碼的，條件的那一格不記'})
+            e['cell_weights'] = '（待平衡）' if '待平衡' in t else t
+            state['cell_priority'] = '設計書待平衡：九格的權重全是（待平衡）；只有先後'
+            continue
+        if t.startswith('- `actions`'):
+            mode = 'actions'
+            continue
+        if t.startswith('- `once`'):
+            mode = 'once'
+            continue
+        if mode == 'actions' and re.match(r'^\d+\.\s', t):
+            actions.append((ln, re.sub(r'^\d+\.\s+', '', t)))
+        elif mode == 'once' and t.startswith('- '):
+            once.append((ln, t[2:]))
+
+    def one(ln: int, t: str, allowed_do: tuple, kind: str):
+        """一條 → ({do, when} 或 None, 待補原因 list)。"""
+        why: list[str] = []
+        m = re.search(r'`(\{.*?\})`', t)
+        obj = None
+        if m:
+            try:
+                obj = json.loads(m.group(1))
+            except ValueError:
+                why.append('JSON 讀不出來')
+        else:
+            md_ = _DO.match(t)
+            if md_ and md_.group(1) in allowed_do:
+                obj = {'do': md_.group(1)}
+        if pending.has_pending(t):
+            why.append('待補：' + re.sub(r'\s+', ' ', t)[:120])
+        return obj, why
+
+    # 「欄位」塊是 pr_opponent 的資料，先後與開場以它為準（散文那兩條只當對照）
+    sd = e.pop('start_doc', None)
+    if sd in ('opposite', 'center'):
+        if e.get('start') not in (None, sd):
+            unresolved.append({'kind': 'pr_opponent', 'id': h.id, 'class': 'ambiguous', 'hold': False, 'line': h.line, 'text': f'{e.get("start")} ≠ {sd}', 'reason': '「開場」散文與「欄位」塊的 start 不同；取「欄位」塊'})
+        e['start'] = sd
+        unresolved[:] = [u for u in unresolved if not (u['id'] == h.id and u['class'] == 'dict-miss' and u['reason'].startswith('開場'))]
+    cod = e.pop('cell_order_doc', None)
+    if cod:
+        e['cell_order'] = [c for c in cod if c in CELLS.values()]
+        unresolved[:] = [u for u in unresolved if not (u['id'] == h.id and u['class'] == 'dict-miss' and u['reason'].startswith('先搶的格子'))]
+    acts = []
+    for ln, t in actions:
+        obj, why = one(ln, t, ('release', 'deny', 'mute', 'counter', 'lawyer', 'takedown', 'chase'), 'actions')
+        if obj and 'when' in obj and not why:
+            acts.append(obj)
+        else:
+            acts.append({'do': (obj or {}).get('do'), 'when': None, '_pending': why or ['沒有 when']})
+            unresolved.append({'kind': 'pr_opponent', 'id': h.id, 'class': 'design-pending', 'hold': True, 'line': ln, 'text': t[:80],
+                               'reason': '設計書待補：actions 的 `when` 寫不出文法（原文標待補）；`actions` 必填，這個對手不進包'})
+    e['actions'] = acts
+    if any('_pending' in a for a in acts):
+        state['actions'] = '有 when 待補的行動'
+    if not acts:
+        state['actions'] = '設計書沒有 actions'
+    onc = []
+    for ln, t in once:
+        obj, why = one(ln, t, ('bribe', 'visit'), 'once')
+        ent = dict(obj) if obj else {}
+        note = []
+        if 'when' not in ent:
+            note.append('when 待補')
+        if re.search(r'squad`?（待補', t):
+            note.append('squad 待補')
+        if note:
+            ent['_pending'] = note
+            unresolved.append({'kind': 'pr_opponent', 'id': h.id, 'class': 'design-pending', 'hold': False, 'line': ln, 'text': t[:80],
+                               'reason': '設計書待補：once 的 ' + '、'.join(note) + '；這一條 once 不寫（once 選填）'})
+        onc.append(ent)
+    e['once'] = onc
+    # strength：文件寫「每一場指定」→ 不寫；必填，所以整筆不進包（架構師：欄位表 strength 必填）
+    state['strength'] = '每一場由委託指定，文件不寫（架構師：欄位表 strength 必填、設計書不給固定值）'
+
+
 def convert(doc_path: str | None = None) -> dict:
     doc = md.load(doc_path or os.path.join(ROOT, DOC))
     hs = md.headings(doc)
     a = next(h for h in hs if h.level == 2 and h.text.startswith('六、'))
     b = next((h for h in hs if h.level == 2 and h.text.startswith('七、')), None)
     end = b.line if b else len(doc.lines) + 1
-    fact_ids = {r.cells[0].strip('`') for t in md.tables(md.load(os.path.join(ROOT, 'docs/world/FACTIONS.md')), 1) for r in t.rows if t.header[:3] == ['id', '勢力', '類'] and r.ok}
+    fact_ids = {r.cells[0].strip('`') for t in md.tables(md.load(os.path.join(ROOT, 'docs/world/FACTIONS.md')), 1) for r in t.rows if t.header[:2] == ['id', '勢力'] and r.ok}
     ents, src, unresolved = [], {}, []
     for h in hs:
         if not (h.level == 4 and h.id and h.id.startswith('pr_') and a.line < h.line < end):
@@ -78,12 +187,10 @@ def convert(doc_path: str | None = None) -> dict:
         for lab, key in (('招牌招式', 'signature_text'), ('收買與找上門', 'once_text'), ('一句話', 'desc')):
             x = get(lab)
             e[key] = md.strip_md(x.body) if x else None
-        ents.append(e)
         sec2 = md.section_of(hs, h.line, 3)
         src[h.id] = {'doc': DOC, 'section': f'六、輿論戰的對手 / {sec2.text if sec2 else ""} / {h.text}', 'line': h.line}
-        for need, why in (('strength', '強度每一場由委託指定，沒有每個勢力固定的數字'), ('cell_priority', '設計書只有先搶的格子的順序，沒有九格的權重'),
-                          ('actions', '行動的優先順序是中文條件句，`when` 的小文法沒有逐句的對照（C 類翻譯）')):
-            unresolved.append({'kind': 'pr_opponent', 'id': h.id, 'class': 'missing-required', 'line': h.line, 'text': need, 'reason': f'欄位表必填的 `{need}`：{why}'})
+        _fields_block(doc, h, e, unresolved)
+        ents.append(e)
     return {'entries': ents, 'src': src, 'unresolved': unresolved}
 
 
@@ -101,16 +208,20 @@ def main(argv=None) -> int:
     ap.add_argument('--doc', default=None)
     a = ap.parse_args(argv)
     r = convert(a.doc)
-    rejected = {e['id']: {'kind': 'unresolved', 'problems': [{'path': f'行 {r["src"][e["id"]]["line"]}', 'msg': '必填的 strength、cell_priority、actions 設計書沒有成欄；機械取得的欄位在 pr_opponent.partial.json'}]} for e in r['entries']}
+    rejected = {e['id']: {'kind': 'unresolved', 'problems': [{'path': f'行 {r["src"][e["id"]]["line"]}', 'msg': '；'.join(f'{k}：{v}' for k, v in e['_state'].items())}]} for e in r['entries']}
+    for e in r['entries']:
+        for k, v in e['_state'].items():
+            r['unresolved'].append({'kind': 'pr_opponent', 'id': e['id'], 'class': 'design-pending' if k in ('cell_priority', 'actions') else 'missing-required',
+                                    'hold': True, 'line': r['src'][e['id']]['line'], 'text': k, 'reason': v})
     batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
     pack.write_kind(a.out, 'pr_opponent', [], {}, batch)
     with open(os.path.join(a.out, 'pr_opponent.unresolved.json'), 'w', encoding='utf-8') as f:
         json.dump({'_batch': batch, 'unresolved': r['unresolved'], 'skipped': {}, 'rejected': rejected}, f, ensure_ascii=False, indent=2)
         f.write('\n')
     with open(os.path.join(a.out, 'pr_opponent.partial.json'), 'w', encoding='utf-8') as f:
-        json.dump({'_note': '機械取得的欄位；缺 strength、cell_priority、actions（必填）。src 見 partial_src。', 'entries': r['entries'], 'partial_src': r['src']}, f, ensure_ascii=False, indent=2)
+        json.dump({'_note': '機械取得的欄位（含「欄位」塊的 start、actions、once）；_state 標必填欄沒有值的原因。src 見 partial_src。', 'entries': r['entries'], 'partial_src': r['src']}, f, ensure_ascii=False, indent=2)
         f.write('\n')
-    print(f'pr_opponent：0 筆進包（文件 {len(r["entries"])} 個對手，partial 檔已寫；必填欄位設計書沒有成欄）')
+    print(f'pr_opponent：0 筆進包（文件 {len(r["entries"])} 個對手，partial 檔已寫；strength 每場指定、cell_priority 權重待平衡）')
     return 0
 
 

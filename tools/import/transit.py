@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""DISTRICTS 1.2.1「公共交通」 → `transit_line`（import-plan 第 5 節第 3 步，工單 IMP-3-slice-a）。
+"""DISTRICTS 1.2.1「公共交通」 → `transit_line`（import-plan 第 5 節第 3 步，工單 IMP-3-slice-a、IMP-3b-slice-a-rerun）。
 
-**這一步轉不進包，只出 partial**：
-- 設計書沒有線的 id；站只有名字（「冠冕中央 — 番街上城 — …」），而欄位表要每一站有 `id`、`block`（街區 id）、`at`（那塊街區上的標記）。
-  街區（`block`）要等切片 C（D5：版面與街區）才有 id，站和標記對不起來（L7）。
-- 車資、等車、收哪種錢、掃橋強度散在條列的散文裡（「地鐵 C$2 ＋ 每站 1；輕軌 C$3；……」「地鐵、輕軌 2～6 分鐘，巴士 20 分鐘，渡輪 30 分鐘」），
-  沒有逐線的結構（輕軌的每站車資沒寫；渡輪收「人情」，`pay` 只收 cred、cash）。
-所以五條線（地鐵紅線、地鐵櫻線、輕軌環線、外環巴士、渡輪）全進 rejected；機械取得的欄位在 `transit_line.partial.json`：
-name、kind（地鐵 metro、輕軌 light_rail、巴士 bus、渡輪 ferry）、stops_text（站名依序）、minutes_per_stop、features（特性欄原文）。
-「浮空計程車」與「自己的車」不是線，不轉。
+文件補了「線的資料」兩張表（DOC-L-fields L7）：欄位表（線 id、名字、`kind`、每站、`wait`、`fare`、`pay`、`scan`、`faction`、`night`、`loop`）與站表（站 id「站名」；`block`、`at` 全是（待街區））。
+轉換器讀這兩張表，（待補）（待平衡）（待街區）、「原文沒寫」的格子不寫：
 
-`transit_rule`（計程車的數字、尖峰與深夜、乘客數）本來就在規則包（engine/data/rules/transit_rules.json，規則表不走匯入，import-plan 1.9），不轉。
+- `stops[].block`、`stops[].at` 是必填，文件全是（待街區）（要等切片 C）→ **五條線都不進包**，進 rejected、unresolved 標「設計書待街區」。
+- 其他欄位取表上的值，寫進 `transit_line.partial.json`：id、name、kind、stops（id、name）、minutes_per_stop、wait、fare、pay（只收 cred、cash；渡輪的「人情」不是合法的值，記 unresolved，架構師）、
+  scan（強度（待平衡）、原文沒寫的不寫）、faction（待補的不寫）、night（原文沒寫的不寫）、loop。
+- 浮空計程車與自己的車不是線，不轉。`transit_rule` 在規則包，不轉。
 
 用法：python3 -I tools/import/transit.py [--out DIR]
 """
@@ -25,7 +22,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from lib import md, pack  # noqa: E402
+from lib import md, pack, pending  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/world/DISTRICTS.md'
@@ -34,32 +31,114 @@ BATCH = 3
 KIND = {'地鐵': 'metro', '輕軌': 'light_rail', '巴士': 'bus', '渡輪': 'ferry'}
 
 
+def _tick(cell: str) -> str:
+    return md.strip_md(cell).strip().strip('`').strip()
+
+
 def convert(doc_path: str | None = None) -> dict:
     doc = md.load(doc_path or os.path.join(ROOT, DOC))
     hs = md.headings(doc)
     h = next(x for x in hs if x.level == 3 and x.text.startswith('1.2.1'))
-    t = next(x for x in md.tables(doc, h.line, h.end, hs) if x.header[:2] == ['交通', '路線'])
+    tabs = md.tables(doc, h.line, h.end, hs)
+    t = next(x for x in tabs if x.header[:2] == ['交通', '路線'])
+    ft = next((x for x in tabs if x.header[:2] == ['線 id', '名字']), None)
+    st = next((x for x in tabs if x.header[:2] == ['線', '站（照行車順序：站 id「站名」，`block`／`at` 都是（待街區））'] or (x.header and x.header[0] == '線' and len(x.header) == 2)), None)
     lines, unresolved, skipped = [], [], {}
+    # 散文表：略過不是線的交通（浮空計程車、自己的車）
     for r in t.rows:
         if not r.ok:
             continue
         name = md.strip_md(r.by['交通'])
-        kind = next((v for k, v in KIND.items() if k in name), None)
-        if kind is None:
+        if not any(k in name for k in KIND):
             skipped[name] = {'line': r.line, 'reason': '不是固定的線（浮空計程車與自己的車：transit_rule 與 vehicles 處理）'}
+    if ft is None:
+        unresolved.append({'kind': 'transit_line', 'id': '*', 'class': 'design-pending', 'hold': True, 'line': h.line, 'text': '線的資料', 'reason': '設計書待補：1.2.1 沒有「線的資料」欄位表'})
+        return {'lines': [], 'unresolved': unresolved, 'skipped': skipped}
+    stops_by: dict[str, list] = {}
+    for r in (st.rows if st else []):
+        if not r.ok:
             continue
-        mins = re.match(r'^\s*(\d+)\s*分鐘', r.by['時間（每站）'])
-        stops = [re.sub(r'（.*?）', '', s).strip() for s in re.split(r'—', md.strip_md(r.by['路線']))]
-        e = {'name': name, 'kind': kind, 'stops_text': stops, 'minutes_per_stop': int(mins.group(1)) if mins else None, 'features': md.strip_md(r.by['特性']), 'line': r.line}
+        lid = _tick(r.cells[0])
+        out = []
+        for m in re.finditer(r'`([a-z0-9_]+)`「(.+?)」', r.cells[1]):
+            out.append({'id': m.group(1), 'name': m.group(2)})
+        stops_by[lid] = out
+    for r in ft.rows:
+        if not r.ok:
+            continue
+        g = {k: r.by[k] for k in r.by}
+        key = lambda *w: next(k for k in g if all(x in k for x in w))  # noqa: E731
+        lid = _tick(r.cells[0])
+        e: dict = {'id': lid, 'name': md.strip_md(r.cells[1]), 'line': r.line, '_state': {}}
+
+        def bad(field, cls, why, hold=True):
+            e['_state'][field] = why
+            unresolved.append({'kind': 'transit_line', 'id': lid, 'class': cls, 'hold': hold, 'line': r.line, 'text': field, 'reason': why})
+
+        k = _tick(g[key('kind')])
+        if k in ('metro', 'light_rail', 'bus', 'ferry'):
+            e['kind'] = k
+        else:
+            bad('kind', 'dict-miss', f'kind「{k}」不是 metro、light_rail、bus、ferry')
+        m = re.match(r'^\s*(\d+)', _tick(g[key('每站（分）')]))
+        if m:
+            e['minutes_per_stop'] = int(m.group(1))
+        else:
+            bad('minutes_per_stop', 'design-pending', '設計書待補：每站的分鐘讀不出來')
+        wc = g[key('wait')]
+        mw = re.search(r'\[\s*(\d+)\s*,\s*(\d+)\s*\]', wc)
+        if mw and not pending.has_pending(wc):
+            e['wait'] = [int(mw.group(1)), int(mw.group(2))]
+        else:
+            bad('wait', 'design-pending', '設計書待補：wait 沒有 [最少, 最多]')
+        fc = g[key('fare')]
+        mf = re.search(r'起跳\s*(\d+)、每站\s*(\d+)', fc)
+        if mf and not pending.has_pending(fc):
+            e['fare'] = {'base': int(mf.group(1)), 'per_stop': int(mf.group(2))}
+        else:
+            bad('fare', 'design-pending', '設計書待補：fare 讀不出「起跳 N、每站 M」')
+        pc = g[key('pay')]
+        toks = [x for x in re.findall(r'`([a-z]+)`', re.sub(r'（.*?）', '', pc)) if x in ('cred', 'cash')]
+        if toks:
+            e['pay'] = list(dict.fromkeys(toks))
+        else:
+            bad('pay', 'design-pending', '設計書待補：pay 沒有 cred、cash')
+        if '人情' in pc:
+            unresolved.append({'kind': 'transit_line', 'id': lid, 'class': 'field-mismatch', 'hold': False, 'line': r.line, 'text': '人情',
+                               'reason': '原文收「人情」，`pay` 只有 cred、cash（架構師：要不要加付款方式）；pay 只寫 cred、cash 的部分'})
+        sc = g[key('scan')]
+        ms = re.match(r'^\s*`?(\d)`?', sc)
+        if ms and not sc.strip().startswith('有'):
+            e['scan'] = int(ms.group(1))
+        else:
+            unresolved.append({'kind': 'transit_line', 'id': lid, 'class': 'design-pending', 'hold': False, 'line': r.line, 'text': 'scan', 'reason': f'掃橋強度不寫（{md.strip_md(sc)[:30]}）：待平衡或原文沒寫（scan 選填）'})
+        fa = g[key('faction')]
+        mfa = re.search(r'`([a-z]+)`', fa)
+        if mfa and '待補' not in fa:
+            e['faction'] = mfa.group(1)
+        else:
+            unresolved.append({'kind': 'transit_line', 'id': lid, 'class': 'design-pending', 'hold': False, 'line': r.line, 'text': 'faction', 'reason': 'faction 不寫（待補或沒有；選填）'})
+        nc = g[key('night')]
+        mn = re.match(r'^\s*`(true|false)`', nc)
+        if mn:
+            e['night'] = mn.group(1) == 'true'
+        else:
+            unresolved.append({'kind': 'transit_line', 'id': lid, 'class': 'design-pending', 'hold': False, 'line': r.line, 'text': 'night', 'reason': 'night 不寫（原文沒寫；選填）'})
+        lc = _tick(g[key('loop')])
+        if lc in ('是', '否'):
+            e['loop'] = lc == '是'
+        stops = stops_by.get(lid)
+        if stops and len(stops) >= 2:
+            e['stops'] = [{**s_, 'block': None, 'at': None} for s_ in stops]
+            bad('stops[].block、at', 'design-pending', '設計書待街區：每一站的 block、at 都是（待街區）（切片 C 的街區版面）；stops 必填，這條線不進包')
+        else:
+            bad('stops', 'design-pending', '設計書待補：站表讀不出至少兩站')
         lines.append(e)
-        for need, why in (('id', '設計書沒有線的 id'), ('stops[].id、block、at', '站只有名字；街區（block）要等切片 C，標記沒有對照'),
-                          ('wait', '等車的分鐘在條列散文裡，不是逐線的 [最少, 最多]'), ('fare', '車資在條列散文裡'), ('pay', '收哪種錢在條列散文裡（渡輪收「人情」，pay 沒有這個值）')):
-            unresolved.append({'kind': 'transit_line', 'id': name, 'class': 'missing-required', 'line': r.line, 'text': need, 'reason': f'欄位表必填的 `{need}`：{why}'})
     return {'lines': lines, 'unresolved': unresolved, 'skipped': skipped}
 
 
 def doc_ids(root: str = ROOT) -> dict:
-    return {x['name']: {'line': x['line'], 'title': x['name']} for x in convert(os.path.join(root, DOC))['lines']}
+    return {x['id']: {'line': x['line'], 'title': x['name']} for x in convert(os.path.join(root, DOC))['lines']}
 
 
 def main(argv=None) -> int:
@@ -70,12 +149,12 @@ def main(argv=None) -> int:
     r = convert(a.doc)
     batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
     pack.write_kind(a.out, 'transit_line', [], {}, batch)
-    rejected = {x['name']: {'kind': 'unresolved', 'problems': [{'path': f'行 {x["line"]}', 'msg': '必填的 id、stops（街區與標記）、wait、fare、pay 設計書沒有成欄；機械取得的欄位在 transit_line.partial.json'}]} for x in r['lines']}
+    rejected = {x['id']: {'kind': 'design-pending', 'problems': [{'path': f'行 {x["line"]}', 'msg': '；'.join(f'{k}：{v}' for k, v in x['_state'].items())}]} for x in r['lines'] if x['_state']}
     with open(os.path.join(a.out, 'transit_line.unresolved.json'), 'w', encoding='utf-8') as f:
         json.dump({'_batch': batch, 'unresolved': r['unresolved'], 'skipped': r['skipped'], 'rejected': rejected}, f, ensure_ascii=False, indent=2)
         f.write('\n')
     with open(os.path.join(a.out, 'transit_line.partial.json'), 'w', encoding='utf-8') as f:
-        json.dump({'_note': '機械取得的欄位；缺 id、stops（block、at）、wait、fare、pay（必填）。', 'entries': r['lines']}, f, ensure_ascii=False, indent=2)
+        json.dump({'_note': '機械取得的欄位；_state 標必填欄沒有值的原因（stops 的 block、at 是（待街區））。', 'entries': r['lines']}, f, ensure_ascii=False, indent=2)
         f.write('\n')
     print(f'transit_line：0 筆進包（文件 {len(r["lines"])} 條線，partial 檔已寫；略過 {len(r["skipped"])} 種不是線的交通）')
     return 0

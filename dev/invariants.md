@@ -2791,3 +2791,30 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2081 | **待處理的委託列有 `who` 直接開那位中間人的店**；沒有 `who` 才用 `fixer.job`，再沒有開第一位 | dev/adr/0033 第八節 (c) | 同上「2081」 |
 | 2082 | **`director:deferred:` 的列多「叫出來」**：只有這種列（有 `ref`）才有；灰掉的原因是引擎的 `callEventBlock`；按了走 `commitDrafts(() => callEvent(…))`，被擋下回原因、狀態不動；判定中照 `ReasonButton` 灰掉（它是送行動） | dev/adr/0033 第八節 (d)；M7-plan FC | 同上「2082」 |
 | 2083～2089 | （保留給 M7-ui-wire-3 的後續，還沒用） | — | — |
+
+## M7-log-memory（日誌的封存、報告記用量、合併記憶的 AI 摘要；dev/work/M7-log-memory.md、dev/adr/0034）
+
+不變式號碼 2050～2063（2064～2069 保留）。測試在 `engine/tests/features/M7-log-memory.test.ts`（每一條一個 `describe('不變式 N：…')`）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2050 | **設定「完整保留最近幾則日誌」**：`logKeepOf` 把整數夾在 50～5000、小數四捨五入、不是有限的數字回預設 200；`Game.logKeep` 預設 200，`setLogKeep` 回夾過的值；這個設定不進存檔 | GAME_DESIGN 第 9 節「日誌的封存」；dev/adr/0034 第一節 | `engine/tests/features/M7-log-memory.test.ts`「不變式 2050」 |
+| 2051 | **整理的時機與精簡的紀錄**：超過保留數不到 `ARCHIVE_BATCH`（50）則不動，到了就把可以封存的一次整理完（最舊的先、剩下的報告照原順序）；一筆封存原樣照抄 id、種類、行動、時間、地點、簡述、玩家那一句、任務鏈、正文與沒過檢查的記號、思考、用量、成人、收回，拿掉隊伍、拍子、變更；`logArchiveProblems` 驗形狀、id 不重複、用量是 0 以上的整數，`logArchiveOf` 壞的當空的 | 同上 | 同上「2051」 |
+| 2052 | **用量另外合計，總數不因封存變少**：封存只是把用量從日誌搬到封存，`logUsage().total` 不變，封存的合計是封存進來的每一筆的 `usage` 加起來；`usageOfAttempts` 每一次嘗試都算，沒有用量是 null | dev/adr/0034 第四節 | 同上「2052」 |
+| 2053 | **整份換狀態時封存跟著走**（`carryArchive`）：undo 時回去的那一份裡已封存的報告拿掉、之後才發生又封存的拿掉；rewind 時之後才發生又封存的標 `retracted`、用量照算；Game 整理之後回退、重試、回到快照，報告與封存沒有重複、沒有遺失 | dev/adr/0034 第三節 | 同上「2053」 |
+| 2054 | **不封存的**（有疑慮的一律留整則）：`LOG_CONTEXT_KEEP` 不小於 `RECIPE_MAX_COUNT` 與 `ST_HISTORY_FLOORS`；每一種 action 最新的、前文的「上一段的結尾」、進行中的戰鬥的每一步、外殼給的、`log.keep` 回答的都留著；整理前後寫正文的前文（continuity）一樣；`log.keep` 丟錯整個不整理（探針 `log.archive_skip`）；有戰鬥時不整理 | dev/adr/0034 第二節 | 同上「2054」 |
+| 2055 | **存檔瘦身**：`save` 寫整理過的那一份，現在的狀態（報告的位置）不動；讀回來是瘦的，再存一次一樣；不到整理的量時存檔逐位元組和以前一樣；讀回來之後回到存檔前的快照照樣回得去 | dev/adr/0034 第一、三節 | 同上「2055」 |
+| 2056 | **存檔第 6 版**：`SAVE_VERSION` 是 6（`state.logArchive`）；壞掉的封存讀不進來（`validateState`） | dev/adr/0034 第一節 | 同上「2056」 |
+| 2057 | **插圖的鍵照封存的紀錄算**：`sceneKey` 對封存了的那一則和封存之前同一個鍵；不在報告也不在封存的是 null | dev/adr/0034 第二節 | 同上「2057」 |
+| 2058 | **`narration.usage`**：AI 開著時任務鏈套用的那一份帶四種整數的用量，寫正文寫完再往上加；續寫、重寫往上加（不換掉）；AI 關著報告沒有這個鍵（和以前一樣）；`narration` 變更的 usage 四種要是 0 以上的整數；`numericDiff` 不比它 | GAME_DESIGN 第 9 節；dev/adr/0034 第四節 | 同上「2058」 |
+| 2059 | **social 回答 `log.keep`**：動態牆往回看的那幾天裡、沒被收回的報告都在回答裡；更早的不在 | dev/adr/0034 第二節 | 同上「2059」 |
+| 2060 | **合併照舊是程式做的**：字是「合併 N 筆：……等」；合併出來的排進等摘要的佇列（被合併的原本的字、參與人；最多 8 筆）；那一份報告宣告 `memory_merge`（ref `queue`）；不會合併的不宣告；AI 關著不發請求 | NPC_SYSTEM 8.3 節；dev/adr/0034 第五節 | 同上「2060」 |
+| 2061 | **AI 寫的摘要原樣寫回**（不篩選；只有通用的填表檢查去掉頭尾空白）：佇列裡每一筆換成 AI 那一句、佇列清空、一份 `form.fill` 帶這一次的用量；請求只有 `<merged>`、`<people>`（沒有 `<data>`）；AI 失敗、被拒絕留程式的字、佇列留著；等 AI 時玩家改寫或刪掉的不再等、AI 回來不蓋；回到快照時佇列跟著記憶 | 同上；dev/project.md 最高準則 | 同上「2061」 |
+| 2062 | **`memory_merge` 這張表**：npcs 的、`on_demand`、S、`submit_memory_summary`；退路 null（不寫回）；只能回 `npcs.memory.summary`；佇列空時不問；輸入沒有 names、沒有 who；同一筆寫兩次 `refine` 不收 | AI_TASKS 4.4 節；PROMPTS 5.8 節 | 同上「2062」 |
+| 2063 | **`FormDef.ops`**：只能是自己的變更（op 以「功能 id.」開頭，不合 `define` 丟錯）；`formChangeProblems` 只多收宣告的那幾種；預設資料 `tasks/memory_merge.json`（沒有 recipe）與兩個樣本 | dev/adr/0034 第五節 | 同上「2063」 |
+| 2064 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
+| 2065 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
+| 2066 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
+| 2067 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
+| 2068 | （保留給 M7-log-memory 的後續，還沒用） | — | — |
+| 2069 | （保留給 M7-log-memory 的後續，還沒用） | — | — |

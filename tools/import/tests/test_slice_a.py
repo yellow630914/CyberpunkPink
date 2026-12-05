@@ -1,4 +1,8 @@
-"""切片 A 轉換器（IMP-3-slice-a）：每個轉換器的單元測試。數字是目前設計書的現況（文件改了要一起改）。"""
+"""切片 A 轉換器（IMP-3-slice-a、IMP-3b）：每個轉換器的單元測試。
+
+不寫死設計書的行號或筆數：筆數與設計書裡數得出來的東西對（標題、表的列數），其餘比結構（欄位在不在、值合不合欄位表）。
+待補的格子（（待補）（待平衡）（待街區））的檢查是用暫存的假文件，不依賴現在文件寫了什麼。
+"""
 import json
 import os
 import tempfile
@@ -14,36 +18,79 @@ from lib import coverage, pack, refs, schema
 from tests.helpers import ROOT
 
 
+ROSTER_HEAD = '| id | 勢力 | 簡稱 | 類 | 級別 | 跟誰 | 文化分支 | 地盤 |\n|---|---|---|---|---|---|---|---|\n'
+
+
+def write_tmp(text: str) -> str:
+    f = tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8')
+    f.write(text)
+    f.close()
+    return f.name
+
+
 class FactionsTest(unittest.TestCase):
-    def test_roster(self):
+    def test_roster_matches_doc_table(self):
+        from lib import md
+        doc = md.load(os.path.join(ROOT, factions.DOC))
+        hs = md.headings(doc)
+        sec = next(h for h in hs if h.level == 2 and h.text.startswith('1. 名單'))
+        t = next(x for x in md.tables(doc, sec.line, sec.end, hs) if x.header[:2] == ['id', '勢力'])
+        rows = [r for r in t.rows if r.ok]
         r = factions.convert()
-        ids = [e['id'] for e in r['entries']]
-        self.assertEqual(len(ids), 29)
-        self.assertEqual(len(set(ids)), 29)
-        self.assertEqual({e['class'] for e in r['entries']}, {'corp', 'street', 'public'})
         v = factions.validate(r)
         self.assertEqual(v['rejected'], {})
-        e = next(x for x in r['entries'] if x['id'] == 'hizakura')
-        self.assertEqual((e['name'], e['short'], e['class']), ('緋櫻重工', '緋櫻', 'corp'))
+        got = {e['id']: e for e in r['entries']}
+        # 名單表每一列都轉了（簡稱不是（待補））；id、全名、簡稱都照表
+        for row in rows:
+            fid = row.by['id'].strip('`')
+            if fid in got:
+                self.assertEqual(got[fid]['name'], md.strip_md(row.by['勢力']))
+                self.assertEqual(got[fid]['short'], md.strip_md(row.by['簡稱']))
+        self.assertEqual(len(got) + sum(1 for u in r['unresolved'] if u['class'] == 'design-pending'), len(rows))
+        self.assertEqual(len(set(got)), len(got))
+        self.assertTrue({e['class'] for e in got.values()} <= {'corp', 'street', 'public'})
         self.assertTrue(all(s['doc'] == 'docs/world/FACTIONS.md' and s['section'] and s['line'] for s in r['src'].values()))
 
-    def test_no_abbreviation_is_reported_not_guessed(self):
-        r = factions.convert()
-        amb = [u for u in r['unresolved'] if u['class'] == 'ambiguous']
-        self.assertTrue(amb)
-        for u in amb:
-            e = next(x for x in r['entries'] if x['id'] == u['id'])
-            self.assertEqual(e['short'], e['name'])
+    def test_pending_short_is_not_written_and_reported(self):
+        path = write_tmp('## 1. 名單\n\n' + ROSTER_HEAD + '| `a` | 甲公司 | 甲 | 企業 | 主要 | — | — | — |\n| `b` | 乙幫 | （待補） | 街頭 | 主要 | — | — | — |\n')
+        try:
+            r = factions.convert(path)
+        finally:
+            os.unlink(path)
+        self.assertEqual([(e['id'], e['short']) for e in r['entries']], [('a', '甲')])
+        pend = [u for u in r['unresolved'] if u['class'] == 'design-pending']
+        self.assertEqual([u['id'] for u in pend], ['b'])
+        self.assertIn('設計書待補', pend[0]['reason'])   # 不用全名湊
 
 
 class FacilityTest(unittest.TestCase):
-    def test_sites_16(self):
+    def test_sites_16_ids_come_from_the_table(self):
+        from lib import md
+        doc = md.load(os.path.join(ROOT, facility.DOC))
+        hs = md.headings(doc)
+        sec = next(h for h in hs if h.level == 2 and h.text.startswith('16. 設施總表'))
+        want = []
+        for t in md.tables(doc, sec.line, sec.end, hs):
+            if t.header[:3] == ['設施', 'id', '功能']:
+                want += [r.by['id'].strip('`') for r in t.rows if r.ok]
         r = facility.convert()
-        self.assertEqual(len(r['entries']), 43)
+        self.assertEqual([e['id'] for e in r['entries']], [w for w in want if not w.startswith('（')])
+        self.assertEqual(len(set(want)), len(want))
         self.assertEqual(facility.validate(r)['rejected'], {})
-        c = next(x for x in r['entries'] if x['id'] == 'convenience_store')
-        self.assertEqual(c['functions'], ['buy', 'work'])
+        c = next((x for x in r['entries'] if x['id'] == 'convenience_store'), None)
+        if c is not None:
+            self.assertEqual(c['functions'], ['buy', 'work'])
         self.assertTrue(any(u['class'] == 'dict-miss' for u in r['unresolved']))
+
+    def test_pending_id_is_not_written_and_reported(self):
+        head = '## 16. 設施總表\n\n### 16.1 買賣\n\n| 設施 | id | 功能 | 出現在哪些區 | 營業時段 | 出處 |\n|---|---|---|---|---|---|\n'
+        path = write_tmp(head + '| **超商** | `convenience_store` | 買 | x | 全天 | y |\n| **新店** | （待補） | 買 | x | 全天 | y |\n')
+        try:
+            r = facility.convert(path)
+        finally:
+            os.unlink(path)
+        self.assertEqual([e['id'] for e in r['entries']], ['convenience_store'])
+        self.assertTrue(any(u['class'] == 'design-pending' and '新店' in u['text'] for u in r['unresolved']))
 
     def test_split_top_keeps_parentheses(self):
         self.assertEqual(facility.split_top('買（藥、食）、賣', '、'), ['買（藥、食）', '賣'])
@@ -58,14 +105,45 @@ class MapsTest(unittest.TestCase):
         cls.v = maps.validate(cls.r)
 
     def test_counts(self):
-        self.assertEqual(len(self.r['doc_ids']) if isinstance(self.r['doc_ids'], (list, dict)) else 0, 30)
-        self.assertEqual(len(self.v['entries']), 19)
-        self.assertEqual(sum(len(e['sheets']) for e in self.v['entries']), 41)
+        # 模板數與圖數對設計書的標題：## 有 map_ id 的、### 有圖 id 的（單張的模板一張）
+        from lib import md
+        doc = md.load(os.path.join(ROOT, maps.DOC))
+        hs = md.headings(doc)
+        temps = [h for h in hs if h.level == 2 and h.id and h.id.startswith('map_')]
+        n_sheets = {h.id: len([x for x in hs if x.level == 3 and x.id and h.line < x.line <= h.end]) or 1 for h in temps}
+        self.assertEqual(len(self.r['doc_ids']), len(temps))
+        # 每個模板不是進包就是在 rejected（有理由），不會憑空少
+        self.assertEqual(len(self.v['entries']) + len(self.v['rejected']), len(temps))
+        for e in self.v['entries']:
+            self.assertEqual(len(e['sheets']), n_sheets[e['id']], e['id'])
 
-    def test_single_sheet_templates_held_not_invented(self):
-        held = set(maps.doc_ids()) - {e['id'] for e in self.v['entries']}
-        self.assertEqual(len(held), 11)
-        self.assertIn('map_clinic', held)
+    def test_single_sheet_ids_come_from_the_doc_line(self):
+        # 單張的模板：圖 id 與名稱讀「**圖**：id `…`，名稱「…」」，沒有就不進包、不自己取名
+        import re as _re
+        text = open(os.path.join(ROOT, maps.DOC), encoding='utf-8').read()
+        lines = _re.findall(r'^\*\*圖\*\*：id `([a-z0-9_]+)`，名稱「(.+?)」', text, _re.M)
+        singles = {e['sheets'][0]['id']: e['sheets'][0]['name'] for e in self.v['entries'] if len(e['sheets']) == 1}
+        for sid, nm in singles.items():
+            self.assertIn((sid, nm), lines)
+
+    def test_need_comes_from_the_table_and_pending_is_not_written(self):
+        need, why = maps.parse_need('`{"basic": "stealth", "dc_plus": 0}`')
+        self.assertEqual((need, why), ({'basic': 'stealth', 'dc_plus': 0}, None))
+        self.assertEqual(maps.parse_need('—'), (None, None))
+        need, why = maps.parse_need('`{"scouted": "（待補）", "basic": "athletics", "dc_plus": 0}`')
+        self.assertIsNone(need)
+        self.assertEqual(why[0], 'design-pending')
+        need, why = maps.parse_need('`{"basic": "negotiate", "dc_plus": 0}`；「或冒充司機」（待補）')
+        self.assertEqual(need, {'basic': 'negotiate', 'dc_plus': 0})
+        self.assertEqual(why[0], 'design-pending')
+        need, why = maps.parse_need('—；有拍攝時可以擲表演混進去 `{"basic": "perform", "dc_plus": 0}`（「有拍攝時」的鍵待補）')
+        self.assertIsNone(need)
+        self.assertEqual(why[0], 'design-pending')
+        # 進包的入口：need 都過欄位表，待補的值不會漏進去
+        for e in self.v['entries']:
+            for sh in e['sheets']:
+                for c in sh.get('cells', []):
+                    self.assertNotIn('待補', json.dumps(c.get('need', {}), ensure_ascii=False))
 
     def test_layout_rows_square(self):
         for e in self.v['entries']:
@@ -84,13 +162,15 @@ class MapsTest(unittest.TestCase):
             norm = lambda x: json.loads(json.dumps(x))  # noqa: E731
             for k, val in want.items():
                 if k in ('name', 'need', '_src'):
-                    continue
+                    continue   # need：設計書入口表的 need 用規則表的基本功 id，樣本寫舊的 performance（DOC-L-fields R4）
                 if k == 'sheets':  # cells 的順序：樣本照格子排，表照出現順序；順序不是欄位的意思，照 id 排再比
                     for gs, ws in zip(got['sheets'], val):
                         for kk, vv in ws.items():
                             a, b = gs.get(kk), vv
                             if kk == 'cells':
                                 a, b = sorted(a, key=lambda c: c['id']), sorted(b, key=lambda c: c['id'])
+                                a = [{k_: v_ for k_, v_ in c.items() if k_ != 'need'} for c in a]
+                                b = [{k_: v_ for k_, v_ in c.items() if k_ != 'need'} for c in b]
                             self.assertEqual(norm(a), norm(b), f'{mid}.sheets.{kk}')
                     continue
                 self.assertEqual(got.get(k), val, f'{mid}.{k}')
@@ -114,21 +194,60 @@ class CommissionTemplatesTest(unittest.TestCase):
         self.assertEqual(objs, [{'a': 1}, {'b': [2]}])
         self.assertEqual(bad, [])
 
-    def test_doc_ids(self):
-        self.assertEqual(len(commission_templates.doc_ids_of('stream_goal')), 46)
-        self.assertEqual(len(commission_templates.doc_ids_of('commission_modifier')), 50)
-        self.assertEqual(len(commission_templates.doc_ids_of('commission_type')), 19)
-        self.assertEqual(len(commission_templates.doc_ids_of('commission_link')), 95)
+    def test_doc_ids_match_headings(self):
+        from lib import md
+        doc = md.load(os.path.join(ROOT, commission_templates.DOC))
+        hs = md.headings(doc)
+        types = [h for h in hs if h.level == 3 and h.id and h.id.startswith('ct_type_')]
+        mods = [h for h in hs if h.level == 4 and h.id and h.line > next(x.line for x in hs if x.level == 2 and x.text.startswith('詞條'))
+                and h.line < next(x.line for x in hs if x.level == 2 and x.text.startswith('現實面的地圖模板'))]
+        self.assertEqual(len(commission_templates.doc_ids_of('commission_type')), len(types))
+        self.assertEqual(len(commission_templates.doc_ids_of('commission_modifier')), len(mods))
+        self.assertGreater(len(commission_templates.doc_ids_of('stream_goal')), 0)
+        self.assertGreaterEqual(len(commission_templates.doc_ids_of('commission_link')), 20)
 
-    def test_modifier_text_is_verbatim_and_effect_empty(self):
+    def test_modifier_text_is_verbatim_and_effect_has_only_derivable_keys(self):
         from lib import md
         doc = md.load(os.path.join(ROOT, commission_templates.DOC))
         r = commission_templates.convert_modifiers(doc, md.headings(doc))
         v = commission_templates.validate_simple('commission_modifier', r)
-        self.assertEqual(len(v['entries']), 50)
+        self.assertEqual(v['rejected'], {})
+        self.assertEqual(len(v['entries']), len(commission_templates.doc_ids_of('commission_modifier')))
         e = next(x for x in v['entries'] if x['id'] == 'party_tonight')
-        self.assertEqual(e['effect'], {})
         self.assertIn('混進賓客', e['text'])
+        for x in v['entries']:
+            self.assertNotIn('待補', json.dumps(x['effect'], ensure_ascii=False))
+            self.assertTrue(set(x['effect']) <= {'lock_face', 'attached', 'foes_plus', 'alert_start', 'stage'})
+
+    def test_parse_effect(self):
+        pe = commission_templates.parse_effect
+        self.assertEqual(pe('- **效果的欄位**（`effect`）：`{ "alert_start": 20 }`（警戒起始 +20）')[0], {'alert_start': 20})
+        eff, notes = pe('- **效果的欄位**（`effect`）：`{ "lock_face": { "stage": （生成時定）, "face": "net" } }`')
+        self.assertEqual(eff, {})
+        self.assertEqual(notes[0][0], 'design-pending')
+        eff, notes = pe('- **效果的欄位**（`effect`）：`{ "foes_plus": 1, "stage": （決定性階段，數字隨規模，待補） }`')
+        self.assertEqual(eff, {})   # stage 待補：只加在那一階段的 foes_plus 也不寫
+        eff, notes = pe('- **效果的欄位**（`effect`）：`{ "attached": [ { "enemy": （待補：哪一台機甲）, "count": 1 } ] }`')
+        self.assertEqual(eff, {})
+        self.assertEqual(pe('- **效果的欄位**（`effect`）：（欄位表沒有對應的鍵，待架構師）。'), ({}, []))
+
+    def test_type_and_link_pending_not_written(self):
+        from lib import md
+        doc = md.load(os.path.join(ROOT, commission_templates.DOC))
+        r = commission_templates.convert_types_links(doc, md.headings(doc))
+        for t in r['types']:
+            if 'brief' in t['_state']:
+                self.assertNotIn('brief', t)
+        for l in r['links']:
+            for fld in ('from', 'to', 'type', 'name'):
+                if fld in l['_state']:
+                    self.assertNotIn(fld, l)
+                else:
+                    self.assertIn(fld, l)
+        row = commission_templates._link_row({'名稱': '（待補）', '`from`': '`meat`、`net`（兩面都給，欄位只收一個）', '`to`': '`meat`', '`type`': '（待補）'}, 'x')
+        self.assertEqual(row['_state'], {'name': 'pending', 'from': 'multi', 'type': 'pending'})
+        self.assertEqual(row['to'], 'meat')
+        self.assertEqual(commission_templates._branches('潛行 `stealth` → `stealth`（隱匿）；交涉 `talk` → （待補）；x'), ({'stealth': 'stealth'}, ['talk']))
 
     def test_goals_with_unknown_events_are_not_written(self):
         from lib import md
@@ -140,19 +259,26 @@ class CommissionTemplatesTest(unittest.TestCase):
 
 
 class PrOpponentTest(unittest.TestCase):
-    def test_partial_only(self):
+    def test_partial_only_and_fields_block(self):
         r = pr_opponent.convert()
-        self.assertEqual(len(r['entries']), 30)
+        self.assertEqual(len(r['entries']), len(pr_opponent.doc_ids()))
         e = next(x for x in r['entries'] if x['id'] == 'pr_hizakura')
         self.assertEqual(e['faction'], 'hizakura')
-        self.assertIn(e.get('start'), ('opposite', 'center', None))
+        self.assertIn(e.get('start'), ('opposite', 'center'))
         for x in r['entries']:
             self.assertTrue(set(x['cell_order']) <= set(pr_opponent.CELLS.values()))
-        miss = [u for u in r['unresolved'] if u['class'] == 'missing-required']
-        self.assertEqual(len(miss), 90)
+            # strength 每一場指定、權重待平衡：必填欄沒有值，所以每個都不進包
+            self.assertIn('strength', x['_state'])
+            self.assertIn('cell_priority', x['_state'])
+            for a in x['actions']:
+                self.assertTrue(a['when'] is None or isinstance(a['when'], str))
+                self.assertNotIn('待補', json.dumps(a.get('when'), ensure_ascii=False))
+        self.assertTrue(any(u['class'] == 'design-pending' for u in r['unresolved']))
 
     def test_doc_ids(self):
-        self.assertEqual(len(pr_opponent.doc_ids()), 30)
+        from lib import md
+        doc = md.load(os.path.join(ROOT, pr_opponent.DOC))
+        self.assertEqual(len(pr_opponent.doc_ids()), len([h for h in md.headings(doc) if h.level == 4 and h.id and h.id.startswith('pr_')]))
 
 
 class TransitTest(unittest.TestCase):
@@ -160,9 +286,15 @@ class TransitTest(unittest.TestCase):
         r = transit.convert()
         self.assertEqual([x['name'] for x in r['lines']], ['地鐵紅線', '地鐵櫻線', '輕軌環線', '外環巴士', '渡輪'])
         red = r['lines'][0]
+        self.assertTrue(red['id'].startswith('tl_'))
         self.assertEqual((red['kind'], red['minutes_per_stop']), ('metro', 5))
-        self.assertEqual(red['stops_text'][0], '冠冕中央')
+        self.assertEqual(red['stops'][0]['name'], '冠冕中央')
         self.assertEqual(len(r['skipped']), 2)
+        # 站的街區是（待街區）：不寫，所以每一條線都進不了包
+        for x in r['lines']:
+            self.assertTrue(all(s['block'] is None and s['at'] is None for s in x['stops']))
+            self.assertIn('stops[].block、at', x['_state'])
+            self.assertTrue(set(x['pay']) <= {'cred', 'cash'})
 
 
 class CoverageSliceATest(unittest.TestCase):

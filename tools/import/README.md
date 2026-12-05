@@ -9,11 +9,14 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore 18 個、lore_build 21 個、切片 A 的 test_slice_a.py）
+# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py；107 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
 python3 -I tools/import/build_dicts.py
+
+# 切片 A：各轉換器（factions、facility、maps、commission_templates、pr_opponent、transit、enemies）各跑一次，再合成包
+python3 -I tools/import/build_slice_a.py --with-lore   # out/slice-a.pack.json 與 out/slice-a-lore.pack.json
 
 # 敵人：ENEMY_ROSTER → out/enemy.json、enemy.src.json、enemy.unresolved.json
 python3 -I tools/import/enemies.py
@@ -39,13 +42,13 @@ tools/import/
   README.md
   build_dicts.py        從設計書取字典骨架（合併式重跑，不蓋掉人補的 id）
   enemies.py            ENEMY_ROSTER → enemy（舊 tools/data_enemies_gen.py 的欄位對照搬到這裡）
-  factions.py           FACTIONS 1 名單 → faction（切片 A）
-  facility.py           SITES 16 設施總表 → facility_type（切片 A；id 取 dict/facility.json）
-  maps.py               COMMISSION_MAPS（加 DATA、SITES 的 JSON 樣本）→ special_map（切片 A）
-  commission_templates.py  COMMISSION_TEMPLATES → stream_goal、commission_modifier；commission_type、commission_link 只出 partial（切片 A）
-  pr_opponent.py        ENEMY_ROSTER 六 → pr_opponent（只出 partial；必填欄位設計書沒有成欄）
-  transit.py            DISTRICTS 1.2.1 → transit_line（只出 partial）
-  build_slice_a.py      把切片 A 的 out/<種類>.json 合成 out/slice-a.pack.json
+  factions.py           FACTIONS 1 名單（含「簡稱」欄）→ faction（切片 A）
+  facility.py           SITES 16 設施總表（讀每張表的 `id` 欄）→ facility_type（切片 A）
+  maps.py               COMMISSION_MAPS（單張模板的「**圖**：id、名稱」、入口表的 `need` 欄；加 DATA、SITES 的 JSON 樣本取 district_weight）→ special_map（切片 A）
+  commission_templates.py  COMMISSION_TEMPLATES → stream_goal、commission_modifier（讀「效果的欄位」）、commission_link（共用表＋每型的小表）、commission_type（`brief`、`branches`）；欄位都齊的才進包，其餘出 partial（切片 A）
+  pr_opponent.py        ENEMY_ROSTER 六（每個對手的「欄位」塊）→ pr_opponent；`strength`、權重沒有值，只出 partial
+  transit.py            DISTRICTS 1.2.1（「線的資料」兩張表）→ transit_line；站的街區（待街區），只出 partial
+  build_slice_a.py      把切片 A 的 out/<種類>.json 合成 out/slice-a.pack.json；`--with-lore` 再加現有的 out/lore_entry.json 合成 out/slice-a-lore.pack.json（不重跑 lore.py）
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lore_build.py         lore/prose.json＋lore.py 的骨架 → out/lore_entry.json（id、uid、content、key、gate）、lore.style_block.json、slice-a-lore.pack.json（見「世界書條目」）
   lore/prose.json       文件代理整理的散文（224 條）加 IMP-5c 補的八個區條目；`reveal` 欄是揭露後條目的原文，這次不出
@@ -66,11 +69,17 @@ tools/import/
     enemy.json          ENEMY_ROSTER 的詞對欄位值（武器類型、傷害類型、…）
     enemy_followers.json  跟班（attached／overlay 兵種；舊腳本的 FOLLOWERS）
     enemy_overrides.json  手補的武器（舊腳本的 OVERRIDE_W）
-    facility.json       設施名→id（取自引擎暫定資料）與功能詞→functions 代碼（切片 A）
-    commission_types.json  委託中文名→special_map.fits 的代碼（切片 A）
+    facility.json       功能詞→functions 代碼（切片 A；設施 id 改讀 SITES 16 的 id 欄，不在字典裡）
+    commission_types.json  委託中文名→special_map.fits 的代碼（切片 A；maps.py 再用 COMMISSION_TEMPLATES 的類型標題蓋過去）
   tests/                unittest
   out/                  轉換輸出（產物，已在 .gitignore）
 ```
+
+## 設計書的「（待補）」「（待平衡）」「（待街區）」（IMP-3b）
+
+這三個標記是設計書故意留空的格子（DOC-L-fields）。轉換器的規則：**該欄不寫；必填欄待補就整筆不進包**（進 `rejected`、放 partial，`unresolved` 標 `design-pending`「設計書待補」）；不用預設值或別的欄位湊。
+判斷寫在 `lib/pending.py`（`is_pending`、`has_pending`）。測試不寫死設計書的行號與筆數：用標題找段落、比結構，待補的行為用暫存的假文件驗（`tests/test_slice_a.py`）。
+partial 檔（`commission_type`、`commission_link`、`pr_opponent`、`transit_line`）帶 `_state`：哪一欄待補（pending）、寫了兩面（multi，欄位只收一個）、或是架構師的事。
 
 ## 輸出的樣子
 

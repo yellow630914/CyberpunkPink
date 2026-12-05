@@ -4987,28 +4987,28 @@
       "table": "設計圖",
       "grade": "IV"
     },
-    "一分咲": {
+    "緋櫻義臂・一分咲": {
       "id": "cyb_hizakura_arm_s1",
       "src": "docs/gear/ITEMS.md:1022",
       "section": "3.1 義體",
       "table": "設計圖",
       "grade": "I"
     },
-    "三分咲": {
+    "緋櫻義臂・三分咲": {
       "id": "cyb_hizakura_arm_s3",
       "src": "docs/gear/ITEMS.md:1023",
       "section": "3.1 義體",
       "table": "設計圖",
       "grade": "II"
     },
-    "五分咲": {
+    "緋櫻義臂・五分咲": {
       "id": "cyb_hizakura_arm_s5",
       "src": "docs/gear/ITEMS.md:1024",
       "section": "3.1 義體",
       "table": "設計圖",
       "grade": "III"
     },
-    "滿開": {
+    "緋櫻義臂・滿開": {
       "id": "cyb_hizakura_arm_full",
       "src": "docs/gear/ITEMS.md:1025",
       "section": "3.1 義體",

@@ -298,7 +298,9 @@ describe('邊界 A5～A7：自由行動的鏈 × M6 的效果 ×「玩家要求�
           const tag = `${mode} × ${tasks.join('/')}`
           expect(violations, tag).toEqual([])
           expect(result.status, tag).toBe('applied')
-          for (const st of result.run.steps.filter((x) => x.kind === 'ai' && x.status !== 'skipped')) expect(['done', 'fallback'], `${tag} ${st.id}`).toContain(st.status)
+          // 寫正文挪到套用之後在背景跑（M7-live-text）：等它寫完再看；寫正文那一步失敗是允許的（結果已經套用，正文留在即時正文等重寫）
+          await g.textIdle()
+          for (const st of result.run.steps.filter((x) => x.kind === 'ai' && x.status !== 'skipped')) expect(st.id === 'text' ? ['done', 'fallback', 'failed'] : ['done', 'fallback'], `${tag} ${st.id}`).toContain(st.status)
           expect(m6Snapshot(g), tag).toEqual(before)
           const saved = g.save('manual', 't')
           const snap = clone(g.state)
@@ -327,6 +329,7 @@ describe('邊界 A5～A7：自由行動的鏈 × M6 的效果 ×「玩家要求�
     const { run, status } = await g.act({ kind: 'free', text: TEXT })
     expect(status).toBe('applied')
     expect(g.state.money.cash).toBeGreaterThan(cash)
+    await g.textIdle()
     expect(run.step('text').marks).toContain('uncovered')
     expect(fake!.requestsFor('narrate')).toHaveLength(1)
   })

@@ -1,6 +1,6 @@
 // 驗收測試：dev/work/M7-log-memory.md（cpp-architect 寫的引擎部分）。不變式 2050～2063（2064～2069 保留）。
 // 規格：M7-plan 9.32 ES（日誌存檔瘦身與封存）、ET（共同記憶合併時 AI 寫摘要）；GAME_DESIGN 第 9 節「日誌的封存」；NPC_SYSTEM 8.3 節；
-// AI_TASKS 3.23 節、4.4 節的表；PROMPTS 5.8 節 memory_merge；dev/adr/0034。
+// AI_TASKS 4.4、4.7 節的表；PROMPTS 5.8 節 memory_merge；dev/adr/0034。
 // 最高準則：玩家的東西不審核；AI 寫的摘要原樣存，不篩選（不變式 2061 用帶空白、角括號、別的名字的字驗）。
 
 import { describe, expect, it } from 'vitest'

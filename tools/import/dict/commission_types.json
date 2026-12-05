@@ -4,7 +4,7 @@
     "tool": "手寫（IMP-3-slice-a）",
     "purpose": "special_map.fits：「適合：」裡的委託中文名→委託種類的字串。",
     "rule": "樣本（DATA 9.3 小辦公室、COMMISSION_MAPS 1.6 俱樂部、COMMISSION_TEMPLATES 女僕咖啡廳、SITES 15 人偶館）的 fits 證明的詞：竊密 steal_data、抹除 erase、竄改 tamper、蜜罐 honeypot、討債 collect、暗殺 assassinate、挖角 poach、爆料 expose、接待 entertain、救援 rescue、護送 escort。其餘用 COMMISSION_TEMPLATES 類型標題 `ct_type_<x>` 去掉前綴（破壞 sabotage、奪取 seize、獵溺 hunt_drowned、心智 mind、網內打撈 salvage、抹黑 smear、滅火 firefight、造勢 promote）。",
-    "conflict": "文件互相矛盾：類型標題是 `ct_type_extract`（挖角／綁架）與 `ct_type_host`（接待），fits 樣本寫 poach 與 entertain（L4）。這裡 fits 跟樣本；綁架和挖角是同一個類型（COMMISSIONS 7 表「挖角／綁架」一列），一律 poach。"
+    "conflict": "L4 已由文件解決（COMMISSION_TEMPLATES 類型標題改成 `ct_type_poach`、`ct_type_entertain`）。maps.py 先讀這份字典，再用 COMMISSION_TEMPLATES 的類型標題（名字→`ct_type_` 之後的字）蓋過去；這份只剩標題裡沒有的詞（討債與回收、網內打撈……）。"
   },
   "fits": {
     "竊密": "steal_data",

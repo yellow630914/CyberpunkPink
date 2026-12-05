@@ -16,17 +16,15 @@
 地圖層的欄位：id、name（標題的名稱）、kind（id 去掉 `map_`）、size、max_maps（「一個副本用 N 張」「最多串 N 張」）、fits（「適合：」的委託）、sheets。
 
 **照原樣、不補**：
-- 入口的 `need` 在文件裡是散文（「運動對 DC 基準＋3，全隊每人都要擲……」），只有 DATA 9.3（小辦公室）與 COMMISSION_MAPS 1.6（俱樂部）給了完整的 JSON 樣本。
-  只有這兩個模板的 `need` 取自樣本，其餘的入口不寫 `need`，每個模板記一行 unresolved（need-prose-only）。
-- 單張的模板（12 個）文件沒有圖的 id 與名字（只有小辦公室的樣本有：`office`、二樓的辦公室）。其餘的單張模板不轉（hold），要使用者決定（L3）；
-  `--single-sheet-fallback` 可以機械地用「kind 當圖 id、模板名稱當圖名」先轉出來（預設關閉；用了的每一筆記 unresolved）。
+- 單張的模板（11 個加小辦公室）的圖 id 與名稱讀「**圖**：id `…`，名稱「…」」那一行（DOC-L-fields L3）；沒有或是（待補）就整個模板不進包。
+- 入口的 `need` 讀入口表的 `need` 欄（L9 (b)）：第一個 `{…}` 照寫；JSON 裡有（待補）、或欄位是散文／`—；…（待補）` 的不寫（見 parse_need）。
 - `district_weight` 的數字只有四個樣本（小辦公室、俱樂部、人偶館、女僕咖啡廳）有；其餘的模板不寫，每個模板記一行 unresolved。
 - 控制區的 `devices`：只轉有樣本證明的詞（燈／燈光 light、音響 sound、門禁 door、攝影機 camera、保險櫃的電子鎖 safe_lock）；
   一個控制區的詞沒有全部對得上就整欄不寫，把沒對上的詞列進 unresolved。
 - `fits`：委託的中文名對照 dict/commission_types.json；對不上的詞列進 unresolved，其餘照轉。
 - 圖上的遭遇點場地效果（黑暗、人群）、`indoor`、`legend`、`dark`、`sight`：文件沒有結構化的寫法，不寫。
 
-用法：python3 -I tools/import/maps.py [--out DIR] [--single-sheet-fallback]
+用法：python3 -I tools/import/maps.py [--out DIR]
 """
 from __future__ import annotations
 
@@ -39,7 +37,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from lib import md, pack, schema  # noqa: E402
+from lib import md, pack, pending, schema  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/content/COMMISSION_MAPS.md'
@@ -123,6 +121,37 @@ def _split_blocks(doc: md.Doc, a: int, b: int):
     return out
 
 
+_NEED_JSON = re.compile(r'`(\{.*?\})`')
+
+
+def parse_need(cell: str):
+    """入口表 `need` 欄（DOC-L-fields L9 (b)）→ (need 物件或 None, (class, 原因) 或 None)。
+
+    - 整格是 `—`：沒有條件，need 不寫（沒有說明）。
+    - 開頭是 `{...}`：照寫；JSON 裡有（待補）的值，整個 need 不寫（少一個 scouted 就變成沒條件，不能留一半）；
+      JSON 之後的說明裡有（待補）（現有的鍵寫不出的條件），need 照寫，另記一行。
+    - 「—；……」或其他散文開頭：這是文件還沒能寫成鍵的條件，need 不寫。
+    """
+    t = cell.strip()
+    if t in ('—', '-', ''):
+        return None, None
+    m = _NEED_JSON.match(t)
+    if m and t.startswith('`{'):
+        raw = m.group(1)
+        if pending.has_pending(raw) or '待補' in raw:
+            return None, ('design-pending', '設計書待補：need 的 JSON 裡有（待補）的值（例：scouted 揭開哪一則情報），整個 need 不寫')
+        try:
+            v = json.loads(raw)
+        except ValueError as e:
+            return None, ('field-mismatch', f'need 的 JSON 讀不出來：{e}')
+        tail = t[m.end():]
+        if pending.has_pending(tail):
+            return v, ('design-pending', '設計書待補：need 之外還有現有的鍵寫不出的條件（見原文說明）；JSON 部分照寫')
+        return v, None
+    return None, ('design-pending' if pending.has_pending(t) else 'need-prose-only',
+                  '設計書待補：這個入口的條件現有的鍵寫不出（照原文標待補），need 不寫' if pending.has_pending(t) else 'need 是散文，不寫')
+
+
 def parse_sheet(doc: md.Doc, hs: list, a: int, b: int, width: int, unresolved: list, map_id: str, sheet_hint: str) -> dict | None:
     """a～b 是這一張圖的範圍（標題之後到下一個標題之前）。回 sheet 的欄位（沒有 id、name）或 None（版面讀不出來）。"""
     def bad(cls, line, text, reason, hold=True):
@@ -187,6 +216,13 @@ def parse_sheet(doc: md.Doc, hs: list, a: int, b: int, width: int, unresolved: l
             c['kind'] = kind
         c['name'] = name
         check_mark(p, r.cells[0], r.line)
+        ncol = next((k for k in r.by if 'need' in k), None)
+        if ncol is not None:
+            need, why = parse_need(r.by[ncol])
+            if need is not None:
+                c['need'] = need
+            if why:
+                bad(why[0], r.line, r.cells[0], f'{r.cells[0]} 的 need：{why[1]}', hold=False)
         cells.append(c)
     for r in (by['標記'].rows if '標記' in by else []):
         if not r.ok:
@@ -301,12 +337,28 @@ def parse_sheet(doc: md.Doc, hs: list, a: int, b: int, width: int, unresolved: l
 DEV = {'燈': 'light', '燈光': 'light', '音響': 'sound', '門禁': 'door', '攝影機': 'camera', '保險櫃的電子鎖': 'safe_lock'}
 
 
+def fits_from_templates(root: str = ROOT) -> dict:
+    """COMMISSION_TEMPLATES 的類型標題「### 挖角／綁架（`ct_type_poach`）」→ { 挖角: poach, 綁架: poach }（L4 之後文件與 fits 的詞一致）。"""
+    p = os.path.join(root, 'docs', 'content', 'COMMISSION_TEMPLATES.md')
+    if not os.path.exists(p):
+        return {}
+    out: dict[str, str] = {}
+    for h in md.headings(md.load(p)):
+        if h.level == 3 and h.id and h.id.startswith('ct_type_'):
+            code = h.id[len('ct_type_'):]
+            for w in re.split(r'[／/]', re.sub(r'[（(].*?[）)]', '', h.title)):
+                if w.strip():
+                    out[w.strip()] = code
+    return out
+
+
 # ---- 一個模板 ----
 
-def convert(doc_path: str | None = None, single_sheet_fallback: bool = False) -> dict:
+def convert(doc_path: str | None = None) -> dict:
     D = load_dict('commission_types')
     doc = md.load(doc_path or os.path.join(ROOT, DOC))
     hs = md.headings(doc)
+    D = {**D, 'fits': {**D['fits'], **fits_from_templates()}}
     samp = samples()
     entries: list[dict] = []
     src: dict = {}
@@ -365,16 +417,11 @@ def convert(doc_path: str | None = None, single_sheet_fallback: bool = False) ->
             if shd is None:
                 s_ok = False
             else:
-                sm = samp.get(mid)
-                ssheets = (sm or {}).get('sheets') if sm else None
-                if ssheets and len(ssheets) == 1 and ssheets[0].get('id') and ssheets[0].get('name'):
-                    sheets.append({'id': ssheets[0]['id'], 'name': ssheets[0]['name'], **shd})
-                elif single_sheet_fallback:
-                    kind = mid[len('map_'):]
-                    sheets.append({'id': kind, 'name': title, **shd})
-                    bad('ambiguous', h.line, title, f'單張的模板：文件沒有圖的 id 與名字；用了 --single-sheet-fallback：id={kind}、name={title}（L3）', hold=False)
+                idm = next((re.match(r'^\*\*圖\*\*：id\s*`([a-z0-9_]+)`，名稱「(.+?)」', l) for _, l in doc.span(h.line + 1, h.end) if l.startswith('**圖**')), None)
+                if idm:
+                    sheets.append({'id': idm.group(1), 'name': idm.group(2), **shd})
                 else:
-                    bad('field-mismatch', h.line, title, '單張的模板：文件沒有圖的 id 與名字（只有小辦公室的樣本有）；沒有轉（L3）')
+                    bad('design-pending', h.line, title, '設計書待補：單張的模板沒有「**圖**：id `…`，名稱「…」」那一行（或是（待補））；這個模板不進包')
                     s_ok = False
         if not s_ok or not sheets:
             continue
@@ -383,25 +430,7 @@ def convert(doc_path: str | None = None, single_sheet_fallback: bool = False) ->
                 bad('field-mismatch', h.line, f'{sh_["id"]} {sh_["size"]}', f'這一張的版面大小 {sh_["size"]} 和模板開頭寫的 {W}×{H} 不同')
         if len(sheets) > maxm:
             bad('field-mismatch', h.line, intro[:40], f'圖有 {len(sheets)} 張，超過「最多 {maxm} 張」')
-        # 樣本：need 與 district_weight
         sm = samp.get(mid)
-        need_from_sample = False
-        if sm and isinstance(sm.get('sheets'), list):
-            sc = {c['id']: c for s_ in sm['sheets'] for c in s_.get('cells', []) if 'need' in c}
-            for sh_, ssh in zip(sheets, sm['sheets']):
-                if sh_['id'] != ssh.get('id'):
-                    continue
-                by_id = {c['id']: c for c in ssh.get('cells', [])}
-                for c in sh_.get('cells', []):
-                    sc_ = by_id.get(c['id'])
-                    if c['mark'] == 'E' and sc_ and 'need' in sc_:
-                        c['need'] = sc_['need']
-                        need_from_sample = True
-            if need_from_sample:
-                unresolved.append({'kind': 'special_map', 'id': mid, 'class': 'ambiguous', 'hold': False, 'line': h.line, 'text': mid,
-                                   'reason': f'入口的 need 取自文件裡的完整 JSON 樣本（{sm["_src"]["doc"]}:{sm["_src"]["line"]}）'})
-        if not need_from_sample and any(c['mark'] == 'E' for s_ in sheets for c in s_.get('cells', [])):
-            bad('need-prose-only', h.line, mid, '入口的 need（進入條件）在文件裡是散文，沒有結構化的寫法；這個模板的入口不寫 need', hold=False)
         e: dict = {'id': mid, 'name': title, 'kind': mid[len('map_'):], 'size': [W, H], 'max_maps': maxm}
         dw = (sm or {}).get('district_weight') if sm else None
         if isinstance(dw, dict):
@@ -449,9 +478,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='COMMISSION_MAPS → special_map')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
     ap.add_argument('--doc', default=None)
-    ap.add_argument('--single-sheet-fallback', action='store_true', help='單張的模板：用 kind 當圖 id、模板名稱當圖名（預設不轉，L3）')
     a = ap.parse_args(argv)
-    r = convert(a.doc, a.single_sheet_fallback)
+    r = convert(a.doc)
     v = validate(r)
     batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
     pack.write_kind(a.out, 'special_map', v['entries'], v['src'], batch)

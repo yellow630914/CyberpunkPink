@@ -37,6 +37,10 @@ class LoreTest(unittest.TestCase):
         cls.r = lore.run(write=False)
         cls.items = cls.r['items']
         cls.by_ref = {i['ref']: i for i in cls.items}
+        # 不寫死行號：用文件名＋標題找（設計書加行之後行號會變）
+        pick = lambda doc, head: next(i for i in cls.items if i['doc'].endswith('/' + doc) and i['heading'].startswith(head))   # noqa: E731
+        cls.alian = pick('NPCS.md', '阿蓮（')
+        cls.hizakura = pick('CORPORATIONS.md', '緋櫻重工（')
 
     # ---- 切段的數量 ----
     def test_heading_counts_match_independent_count(self):
@@ -86,8 +90,13 @@ class LoreTest(unittest.TestCase):
 
     def test_three_entries_verbatim(self):
         # 逐字比對：阿蓮（NPCS）、緋櫻重工（CORPORATIONS）、蜂巢（DISTRICTS）；拿原檔的行自己切，不經過 lore.py 的塊
-        for ref, first_label in [('NPCS:59', '外觀'), ('CORPORATIONS:81', '級別'), ('DISTRICTS:250', '一句話')]:
-            it = self.by_ref[ref]
+        # 用文件名＋標題找段落，不寫死行號（設計書加行之後行號會變）
+        want = [('NPCS.md', '阿蓮（林秋蓮，37）——蜂巢的中間人', '外觀'), ('CORPORATIONS.md', '緋櫻重工（Hizakura）', '級別'), ('DISTRICTS.md', '3. 蜂巢', '一句話')]
+        for docname, heading, first_label in want:
+            found = [i for i in self.items if i['doc'].endswith('/' + docname) and i['heading'] == heading]
+            self.assertEqual(len(found), 1, f'{docname} 「{heading}」')
+            it = found[0]
+            ref = it['ref']
             lines = read_lines(os.path.basename(it['doc'])[:-3])
             end = it['line_end']
             # 每個塊的文字原樣出現在原檔那一段裡，順序相同
@@ -98,14 +107,14 @@ class LoreTest(unittest.TestCase):
                 self.assertGreaterEqual(at, 0, f"{ref} 塊 {b['idx']} 不在原檔")
                 pos = at + len(b['text'])
             self.assertEqual(it['blocks'][0]['label'], first_label)
-        a = self.by_ref['NPCS:59']
+        a = next(i for i in self.items if i['doc'].endswith('/NPCS.md') and i['heading'].startswith('阿蓮（'))
         sample = '她留著栗色的長髮，平常編成一條鬆鬆的辮子搭在左肩上'
         self.assertTrue(any(sample in b['text'] for b in a['blocks']))
         self.assertIn(sample, '\n'.join(read_lines('NPCS')))
 
     # ---- 機械欄位 ----
     def test_faction_keys_from_dict(self):
-        it = self.by_ref['CORPORATIONS:81']
+        it = self.hizakura
         self.assertEqual(it['key'], ['緋櫻重工', '緋櫻', 'Hizakura'])
         self.assertEqual(it['faction'], 'hizakura')
         self.assertEqual(it['mode'], 'keyword')
@@ -119,8 +128,8 @@ class LoreTest(unittest.TestCase):
         self.assertTrue(any(u['kind'] == 'dict-miss' and u['ref'] == it['ref'] for u in self.r['unresolved']))
 
     def test_person_keys(self):
-        self.assertEqual(self.by_ref['NPCS:59']['key'], ['阿蓮', '林秋蓮'])
-        self.assertEqual(self.by_ref['NPCS:59']['marks']['tendency_tags'], ['溺愛', '豐滿'])
+        self.assertEqual(self.alian['key'], ['阿蓮', '林秋蓮'])
+        self.assertEqual(self.alian['marks']['tendency_tags'], ['溺愛', '豐滿'])
         nn = next(i for i in self.items if i['heading'].startswith('奈奈'))
         self.assertEqual(nn['key'], ['奈奈', '九'])
         rabbit = next(i for i in self.items if i['heading'].startswith('兔子'))
@@ -147,7 +156,7 @@ class LoreTest(unittest.TestCase):
             st = i['stats']
             self.assertEqual(st['chars_public_est'], st['chars_prose_est'] - st['chars_hold_reveal'])
         # 秘密的塊不在公開字數裡
-        a = self.by_ref['NPCS:59']
+        a = self.alian
         self.assertGreater(a['stats']['chars_hold_reveal'], 0)
 
     def test_districts_resolved_from_dict(self):
@@ -175,7 +184,7 @@ class LoreTest(unittest.TestCase):
                 if b['kind'] == 'table':
                     self.assertEqual(b['action_hint'], 'drop')
                     self.assertEqual(b['chars'], 0)
-        corp = self.by_ref['CORPORATIONS:81']
+        corp = self.hizakura
         self.assertTrue(any(b['kind'] == 'table' for b in corp['blocks']))
         self.assertTrue(any(h['kind'] == 'ruleish_label' for b in corp['blocks'] for h in b['hints']))   # 玩法
 

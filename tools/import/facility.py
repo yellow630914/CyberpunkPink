@@ -3,7 +3,7 @@
 
 表（16.1～16.4）每一列一種設施：設施（粗體名字＋括號裡的店名）、功能、出現在哪些區、營業時段、出處。
 
-- id：設計書沒有 id 欄。取 dict/facility.json 的「設施名→id」（引擎暫定資料名稱完全相同的那一筆；L2）。
+- id：每張表第二欄 `id`（DOC-L-fields L2，不帶前綴、沿用引擎 id）。欄位是（待補）或空的，整筆不進包（id 必填）。
 - name：粗體的設施名（括號裡的店名不進 name）。
 - functions：「功能」欄的詞照 dict/facility.json 的 functions 對到 DATA 12 的代碼（買 buy、賣 sell、打工 work、休息 rest、治療 heal、
   改造 modify、學 train、情報 info、委託 job_board、交通 travel、潛入內海 dive）；沒有代碼的詞（修護甲、代工、娛樂、戰鬥、下注……）不轉，逐一列進 unresolved。
@@ -24,7 +24,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from lib import md, pack, schema  # noqa: E402
+from lib import md, pack, pending, schema  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/world/SITES.md'
@@ -84,7 +84,7 @@ def convert(doc_path: str | None = None) -> dict:
     sec = next(h for h in hs if h.level == 2 and h.text.startswith('16. 設施總表'))
     entries, src, unresolved, doc_ids = [], {}, [], []
     for t in md.tables(doc, sec.line, sec.end, hs):
-        if t.header[:2] != ['設施', '功能']:
+        if t.header[:3] != ['設施', 'id', '功能']:
             continue
         sub = t.section.text if t.section else ''
         for r in t.rows:
@@ -92,12 +92,11 @@ def convert(doc_path: str | None = None) -> dict:
                 unresolved.append({'kind': 'facility_type', 'id': None, 'class': 'field-mismatch', 'line': r.line, 'text': r.cells[0] if r.cells else '', 'reason': '欄數和表頭不同'})
                 continue
             name = re.sub(r'（.*$', '', md.strip_md(r.by['設施'])).strip()
-            ent = D['names'].get(name)
-            if ent is None:
-                unresolved.append({'kind': 'facility_type', 'id': None, 'class': 'dict-miss', 'line': r.line, 'text': name,
-                                   'reason': '設施名不在 dict/facility.json（沒有 id）；這一筆不轉（L2）'})
+            fid = md.strip_md(r.by['id']).strip().strip('`').strip()
+            if not fid or pending.is_pending(fid) or not re.match(r'^[a-z0-9][a-z0-9_.:-]*$', fid):
+                unresolved.append({'kind': 'facility_type', 'id': None, 'class': 'design-pending', 'line': r.line, 'text': name,
+                                   'reason': f'設計書待補：SITES 16 的 id 欄是空的或（待補）（{fid or "空"}）；id 必填，這一筆不進包'})
                 continue
-            fid = ent['id']
             doc_ids.append(fid)
             codes, miss = functions_of(r.by['功能'], D['functions'], D.get('prefix'))
             for w in miss:

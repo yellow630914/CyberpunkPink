@@ -10,7 +10,7 @@ import {
   countCrossings, createKernel, createStateKernel, crossings, dailyCrossings, fromMinutes, inputOf, restDone, sectionOf, snapshotText, toMinutes, unpackSave, weekdayOf, weeklyCrossings, weeklyRule,
 } from '../../src'
 import { BATTLE_SETUPS, TEST_ACTIVITY, TEST_COMBAT, TEST_SERIALIZE, makeBattleGame, makeGame, makeKernel, makeState, makeStateKernel, observed, playOut, stateHash, toyEnd, toyOf, toyStep } from '../../src/testkit'
-import { modeLine } from '../../src/shell/ai/freeAction'
+import { UNCHECKED_STATUS_BAR, modeLine } from '../../src/shell/ai/freeAction'
 
 const BUSY = '玩具活動進行中，先把它做完。'
 const FIGHTING = '正在戰鬥，先把這一場打完。'
@@ -582,15 +582,17 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     expect(violations).toEqual([])
   })
 
-  it('FakeProvider 的對抗模式：正文違反硬規則（寫了 HP 數字）時驗證不過、重試之後還是不過：結果已經套用，正文失敗、沒有寫進報告（M7-live-text）', async () => {
+  it('FakeProvider 的對抗模式：正文違反硬規則（寫了 HP 數字）時驗證不過、重試之後還是不過：結果已經套用，最後一次的原文照樣存成正文、標 unchecked（M7-live-text；EP (c)）', async () => {
     const bad = new FakeProvider({ byTask: { narrate: [{ text: 'HP: 10/40\n<covered></covered>' }, { text: 'HP: 10/40\n<covered></covered>' }] } })
     const { game } = makeGame({ features: [TEST_ACTIVITY], scenario: 'withMoney', fake: bad })
     const r = await game.commitNarrated(spend(), { mode: 'new' })
     expect(r.status).toBe('applied')
     await game.textIdle()
-    expect(r.run.textStatus).toBe('failed')
+    expect(r.run.textStatus).toBe('done')
     expect(game.state.money.cash).toBe(450)
-    expect(JSON.stringify(game.state.reports)).not.toContain('HP: 10/40')
+    const n = game.state.reports.at(-1)!.narration!
+    expect(n.text).toBe('HP: 10/40')
+    expect(n.unchecked).toEqual([UNCHECKED_STATUS_BAR])
   })
 })
 

@@ -9,12 +9,11 @@
   **effect 是 `{}` 不是「沒有效果」**：效果寫在 text 的散文裡（鎖面、附帶敵人、遭遇多幾個、警戒起始值只有少數對得上 `lock_face`／`attached`／`foes_plus`／`alert_start`／`stage` 五個鍵，
   而且「指定的階段」是生成時才決定的），翻成鍵值是 C 類（散文→結構）的下一步。每一筆在出處檔記 note。種類（麻煩／機會／兩面）、作用在、適用、權重、互斥沒有欄位，不轉（一條 unresolved 總括）。
 
-做不到的（欄位表的必填欄位文件沒有；不猜、不補）：
-- `commission_type`：必填的 `brief`（簡介，帶 {faction} 之類空格的一句話）與 `branches`（潛行與交涉用哪一項基本功）文件沒有。
-  整份轉不進包；機械取得到的欄位（id、name、main、stages、extra、gives、階段的遭遇、直播目標、附帶條件、常配的詞條）寫進 `commission_type.partial.json`，
-  讓之後的 C 類步驟接手；每個類型進 rejected。
-- `commission_link`：必填的 `from`、`to`、`type` 文件沒有成欄（`種類` 欄是代勞／減壓／開路／→ 輿論／麻煩，`效果` 是散文）；類型特有的連動連 `name` 都沒有。
-  同樣只出 `commission_link.partial.json`，全進 rejected。
+設計書補了欄位之後（DOC-L-fields L6）：
+- `commission_type`：`brief`（簡介）、`branches`（路的基本功）讀每一型「主面」底下那兩行；（待補）的不寫，必填欄待補整型不進包（進 rejected、unresolved 標「設計書待補」）。
+  機械取得的欄位全部寫進 `commission_type.partial.json`（含 `_state` 標哪一欄待補）。
+- `commission_link`：共用的連動表與每一型底下的小表（連動、名稱、`from`、`to`、`type`）；任一欄待補、或 from／to 寫了兩面（欄位只收一個）的不進包。
+- `commission_modifier.effect`：讀每個詞條「效果的欄位」那一行的 `{…}`，只收推得出的鍵（見 parse_effect）。
 
 用法：python3 -I tools/import/commission_templates.py [--out DIR]
 """
@@ -29,7 +28,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from lib import md, pack, schema  # noqa: E402
+from lib import md, pack, pending, schema  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/content/COMMISSION_TEMPLATES.md'
@@ -135,6 +134,53 @@ def validate_simple(kind: str, r: dict, extra_ok=None) -> dict:
 
 # ---- commission_modifier ----
 
+_SENT = '@@PENDING@@'
+
+
+def parse_effect(line: str) -> tuple[dict, list]:
+    """「**效果的欄位**（`effect`）：`{ … }`…」→ (effect, [(class, 原因)])。
+
+    只取第一個 `{…}`。值是全形括號的（生成時定）（待補）：那一個鍵不寫；鎖面／附帶敵人缺了必填的子欄位就整個鍵不寫；
+    `stage` 待補時，只加在那一階段的 `attached`、`foes_plus` 也不寫（沒有 stage 的意思是「每一場」，和原文不同）。
+    """
+    notes: list = []
+    m = re.search(r'`(\{.*?\})`', line)
+    if not m:
+        return {}, []
+    raw = re.sub(r'（[^（）]*）', lambda x: f'"{_SENT}"', m.group(1))
+    # 「（決定性階段，待補）」這種有括號的巢狀：上面一層一層換
+    while '（' in raw:
+        raw2 = re.sub(r'（[^（）]*）', f'"{_SENT}"', raw)
+        if raw2 == raw:
+            break
+        raw = raw2
+    try:
+        v = json.loads(raw)
+    except ValueError as e:
+        return {}, [('field-mismatch', f'「效果的欄位」的 JSON 讀不出來：{e}')]
+
+    def has(x) -> bool:
+        return x == _SENT or (isinstance(x, dict) and any(has(y) for y in x.values())) or (isinstance(x, list) and any(has(y) for y in x))
+
+    eff: dict = {}
+    for k, val in v.items():
+        if val == _SENT:
+            notes.append(('design-pending', f'設計書待補：effect.{k} 的值待補或要生成時才定；這個鍵不寫'))
+            continue
+        if k == 'lock_face' and isinstance(val, dict) and has(val):
+            notes.append(('design-pending', '設計書待補：effect.lock_face 的 stage 待補或要生成時才定（必填），整個鍵不寫'))
+            continue
+        if k == 'attached' and has(val):
+            notes.append(('design-pending', '設計書待補：effect.attached 的敵人（哪一台）待補，整個鍵不寫'))
+            continue
+        eff[k] = val
+    if 'stage' not in eff and 'stage' in v:
+        for k in ('foes_plus', 'attached'):
+            if k in eff:
+                del eff[k]
+                notes.append(('design-pending', f'設計書待補：effect.stage（決定性階段）待補，只加在那一階段的 {k} 不寫（沒有 stage 會變成每一場）'))
+    return eff, notes
+
 def convert_modifiers(doc: md.Doc, hs: list) -> dict:
     h = sec(hs, '詞條')
     h_end = sec(hs, '現實面的地圖模板')
@@ -149,13 +195,18 @@ def convert_modifiers(doc: md.Doc, hs: list) -> dict:
             unresolved.append({'kind': 'commission_modifier', 'id': x.id, 'class': 'field-mismatch', 'line': x.line, 'text': x.title, 'reason': '沒有「**效果**：」條列，`text` 沒有來源'})
             continue
         sub = md.section_of(hs, x.line, 3)
-        entries.append({'id': x.id, 'name': x.title, 'text': md.strip_md(eff.body), 'effect': {}})
+        ef_b = next((b for b in bs if b.text.startswith('**效果的欄位**')), None)
+        effect, notes = parse_effect(ef_b.text if ef_b else '')
+        for cls, why in notes:
+            unresolved.append({'kind': 'commission_modifier', 'id': x.id, 'class': cls, 'hold': False, 'line': ef_b.line if ef_b else x.line, 'text': x.title, 'reason': why})
+        entries.append({'id': x.id, 'name': x.title, 'text': md.strip_md(eff.body), 'effect': effect})
         src[x.id] = {'doc': DOC, 'section': f'詞條 / {sub.text if sub else ""} / {x.title}', 'line': x.line,
-                     'note': 'effect 是 {}：效果在 text 的散文裡，沒有結構化（C 類，下一步）'}
+                     'note': 'effect 取「效果的欄位」那一行的 `{…}`（只有推得出的鍵）；沒有鍵的效果只在 text 的散文裡'}
     unresolved.append({'kind': 'commission_modifier', 'id': '*', 'class': 'field-skipped', 'hold': False, 'line': h.line if h else 0, 'text': '種類（麻煩／機會／兩面）、作用在、適用、權重、互斥、有名字的對頭',
                        'reason': 'commission_modifier 欄位表只有 id、name、text、effect；這些詞條屬性沒有欄位，不轉（L6）'})
-    unresolved.append({'kind': 'commission_modifier', 'id': '*', 'class': 'effect-prose-only', 'hold': False, 'line': h.line if h else 0, 'text': f'{len(entries)} 筆',
-                       'reason': 'effect 一律寫 {}（文件的效果是散文；鎖面／附帶敵人／遭遇／警戒起始值的鍵值化是下一步）'})
+    n_eff = sum(1 for e in entries if e['effect'])
+    unresolved.append({'kind': 'commission_modifier', 'id': '*', 'class': 'effect-prose-only', 'hold': False, 'line': h.line if h else 0, 'text': f'{len(entries) - n_eff} 筆',
+                       'reason': f'{n_eff} 筆的 effect 有鍵；其餘 {len(entries) - n_eff} 筆文件寫「欄位表沒有對應的鍵」，effect 寫 {{}}，效果只在 text 的散文裡（架構師：commission_modifier 的屬性欄位）'})
     return {'entries': entries, 'src': src, 'unresolved': unresolved, 'skipped': {}, 'doc_ids': doc_ids}
 
 
@@ -184,6 +235,58 @@ def _gives(cell: str) -> dict:
     return g
 
 
+def _enum_cell(cell: str, allowed: tuple) -> tuple[str | None, str | None]:
+    """`from`、`to`、`type` 格 → (值, 狀態)。狀態：None（單一的合法值）、'pending'（待補）、'multi'（寫了不只一個）、'bad'。"""
+    t = md.strip_md(cell) if False else cell.strip()
+    if pending.has_pending(t) or not t:
+        return None, 'pending'
+    toks = re.findall(r'`([a-z_]+)`', re.sub(r'（.*?）', '', t))
+    if len(toks) > 1:
+        return None, 'multi'
+    if len(toks) == 1 and toks[0] in allowed:
+        return toks[0], None
+    return None, 'bad'
+
+
+FACES = ('meat', 'net', 'opinion')
+LTYPES = ('skip', 'ease', 'open')
+
+
+def _link_row(by: dict, lid: str) -> dict:
+    """一列連動 → { name?, from?, to?, type?, _state: { 欄: 狀態 } }。待補、不只一個值的欄不寫。"""
+    out: dict = {'id': lid, '_state': {}}
+    nm = by.get('名稱', '').strip()
+    if nm and not pending.has_pending(nm):
+        out['name'] = md.strip_md(nm)
+    else:
+        out['_state']['name'] = 'pending'
+    for fld, allowed in (('from', FACES), ('to', FACES), ('type', LTYPES)):
+        key = next((k for k in by if k.strip('`') == fld), None)
+        v, st = _enum_cell(by.get(key, ''), allowed) if key else (None, 'pending')
+        if v is not None:
+            out[fld] = v
+        else:
+            out['_state'][fld] = st
+    return out
+
+
+def _branches(text: str) -> tuple[dict, list[str]]:
+    """「潛行 `stealth` → `stealth`（隱匿）；交涉 `talk` → （待補）；…」→ ({stealth?, talk?}, 待補的鍵)。"""
+    out: dict = {}
+    pend: list[str] = []
+    for key in ('stealth', 'talk'):
+        m = re.search(r'`' + key + r'`\s*→\s*([^；。]*)', text)
+        if not m:
+            pend.append(key)
+            continue
+        val = re.match(r'^\s*`([a-z_]+)`', m.group(1))
+        if val:
+            out[key] = val.group(1)
+        else:
+            pend.append(key)
+    return out, pend
+
+
 def convert_types_links(doc: md.Doc, hs: list) -> dict:
     h0 = sec(hs, '十九種類型的模板')
     h1 = sec(hs, '詞條')
@@ -196,7 +299,8 @@ def convert_types_links(doc: md.Doc, hs: list) -> dict:
                 for r in t.rows:
                     m = re.match(r'^`([a-z_0-9]+)`$', r.cells[0]) if r.ok else None
                     if m:
-                        links.append({'id': m.group(1), 'name': r.by['名稱'], 'kind_word': r.by['種類'], 'effect_text': r.by['效果']})
+                        row = _link_row(r.by, m.group(1))
+                        links.append({**row, 'kind_word': r.by['種類'], 'effect_text': r.by['效果']})
                         link_src[m.group(1)] = {'doc': DOC, 'section': '共通的約定 / 共用的連動', 'line': r.line}
     for h in hs:
         if not (h.level == 3 and h.id and h.id.startswith('ct_type_') and h0 and h0.line < h.line < (h1.line if h1 else h.end)):
@@ -216,10 +320,15 @@ def convert_types_links(doc: md.Doc, hs: list) -> dict:
                 for i in ids:
                     if i not in gives.setdefault(face, []):
                         gives[face].append(i)
-        spec = next((b for b in bs if b.label == '類型特有的連動'), None)
-        for lid, desc in (_parens_items(spec.body) if spec else []):
-            links.append({'id': lid, 'name': None, 'kind_word': desc.split('：', 1)[0] if '：' in desc else None, 'effect_text': desc.split('：', 1)[1] if '：' in desc else desc, 'type_id': h.id})
-            link_src[lid] = {'doc': DOC, 'section': f'{h.text} / 類型特有的連動', 'line': spec.line}
+        # 類型特有的連動：底下的小表（連動、名稱、from、to、type）
+        for lt in md.tables(doc, h.line, h.end, hs):
+            if lt.header[:2] == ['連動', '名稱']:
+                for r in lt.rows:
+                    m = re.match(r'^`([a-z_0-9]+)`$', r.cells[0]) if r.ok else None
+                    if m:
+                        links.append({**_link_row(r.by, m.group(1)), 'kind_word': None, 'effect_text': None, 'type_id': h.id})
+                        link_src[m.group(1)] = link_src.get(m.group(1)) or {'doc': DOC, 'section': f'{h.text} / 類型特有的連動', 'line': r.line}
+                        links[-1]['_line'] = r.line
         goals = []
         gb = next((b for b in bs if b.label == '直播目標'), None)
         if gb:
@@ -229,14 +338,36 @@ def convert_types_links(doc: md.Doc, hs: list) -> dict:
         cond = next((b for b in bs if b.label == '附帶條件'), None)
         mods = next((b for b in bs if b.label == '常配的詞條'), None)
         ent: dict = {'id': h.id, 'name': h.title, 'main': main, 'stages': stages, 'extra': extra, 'gives': gives}
+        # 簡介、路的基本功（DOC-L-fields L6）
+        brief_b = next((b for b in bs if b.text.startswith('**簡介**')), None)
+        state: dict = {}
+        if brief_b:
+            bt = re.sub(r'^\*\*簡介\*\*（`brief`）[：:]\s*', '', brief_b.text).strip()
+            if not bt or pending.has_pending(bt):
+                state['brief'] = 'pending'
+            else:
+                ent['brief'] = bt
+        else:
+            state['brief'] = 'missing'
+        br_b = next((b for b in bs if b.text.startswith('**路的基本功**')), None)
+        if br_b:
+            br, pend = _branches(br_b.text)
+            ent['branches'] = br
+            if pend:
+                state['branches'] = pend
+        else:
+            state['branches'] = ['stealth', 'talk']
         if goals:
             ent['stream_goals'] = goals
-        types.append({**ent, '_conditions': list(dict.fromkeys(re.findall(r'`([a-z_]+)`', cond.body))) if cond else [],
+        types.append({**ent, '_state': state, '_conditions': list(dict.fromkeys(re.findall(r'`([a-z_]+)`', cond.body))) if cond else [],
                       '_modifiers': list(dict.fromkeys(re.findall(r'`([a-z_]+)`', mods.body))) if mods else []})
         type_src[h.id] = {'doc': DOC, 'section': f'十九種類型的模板 / {h.text}', 'line': h.line}
-        for need in ('brief', 'branches'):
-            unresolved.append({'kind': 'commission_type', 'id': h.id, 'class': 'missing-required', 'line': h.line, 'text': need,
-                               'reason': f'欄位表必填的 `{need}` 設計書沒有寫（{"簡介：帶 {faction}、{district}、{place}、{fixer} 空格的一句話" if need == "brief" else "潛行與交涉用哪一項基本功：階段表只在散文裡提到「隱匿 3 級」「交涉，標準 DC」"}）'})
+        if 'brief' in state:
+            unresolved.append({'kind': 'commission_type', 'id': h.id, 'class': 'design-pending', 'line': brief_b.line if brief_b else h.line, 'text': 'brief',
+                               'reason': '設計書待補：`brief`（簡介）必填，文件寫（待補）；這一型不進包'})
+        if 'branches' in state:
+            unresolved.append({'kind': 'commission_type', 'id': h.id, 'class': 'design-pending', 'line': br_b.line if br_b else h.line, 'text': '、'.join(state['branches']),
+                               'reason': '設計書待補：`branches` 的 ' + '、'.join(state['branches']) + ' 寫（待補）（這一型有沒有那種分支等使用者定）；寫了的鍵放 partial，這一型不進包'})
     return {'types': types, 'type_src': type_src, 'links': links, 'link_src': link_src, 'unresolved': unresolved}
 
 
@@ -251,7 +382,7 @@ def doc_ids_of(kind: str, root: str = ROOT) -> dict:
     if kind == 'commission_type':
         return {t['id']: {'line': r['type_src'][t['id']]['line'], 'title': t['name']} for t in r['types']}
     if kind == 'commission_link':
-        return {l['id']: {'line': r['link_src'][l['id']]['line'], 'title': l['name'] or l['id']} for l in r['links']}
+        return {l['id']: {'line': r['link_src'][l['id']]['line'], 'title': l.get('name') or l['id']} for l in r['links']}
     raise KeyError(kind)
 
 
@@ -273,21 +404,57 @@ def main(argv=None) -> int:
     vm = validate_simple('commission_modifier', m)
     _write(a.out, 'commission_modifier', vm['entries'], vm['src'], m['unresolved'], {}, vm['rejected'])
     print(f'commission_modifier：寫出 {len(vm["entries"])} 筆（文件 {len(m["doc_ids"])}；沒過欄位表 {len(vm["rejected"])}）')
-    # type、link
+    # type、link：欄位都齊（沒有待補）、過欄位表的進包；其餘進 partial 與 rejected
     t = convert_types_links(doc, hs)
-    rej_t = {x['id']: {'kind': 'unresolved', 'problems': [{'path': f'行 {t["type_src"][x["id"]]["line"]}', 'msg': '欄位表必填的 brief、branches 設計書沒有寫；機械取得的欄位在 commission_type.partial.json'}]} for x in t['types']}
-    _write(a.out, 'commission_type', [], {}, t['unresolved'], {}, rej_t)
+    ok_t, rej_t, src_t, part_t = [], {}, {}, []
+    for x in t['types']:
+        ent = {k: v for k, v in x.items() if not k.startswith('_')}
+        part_t.append(x)
+        if x['_state']:
+            rej_t[x['id']] = {'kind': 'design-pending', 'problems': [{'path': f'行 {t["type_src"][x["id"]]["line"]}', 'msg': '設計書待補：' + '、'.join(f'{k}（{v}）' for k, v in x['_state'].items())}]}
+            continue
+        probs = schema.check_entry(schema.load_schema('commission_type'), ent)
+        if probs:
+            rej_t[x['id']] = {'kind': 'schema', 'problems': probs}
+            continue
+        ok_t.append(ent)
+        src_t[x['id']] = t['type_src'][x['id']]
+    _write(a.out, 'commission_type', ok_t, src_t, t['unresolved'], {}, rej_t)
     with open(os.path.join(a.out, 'commission_type.partial.json'), 'w', encoding='utf-8') as f:
-        json.dump({'_note': '機械取得的欄位；缺 brief、branches（必填）。_conditions、_modifiers 是文件寫的附帶條件與常配的詞條（commission_type 沒有欄位）。', 'entries': t['types']}, f, ensure_ascii=False, indent=2)
+        json.dump({'_note': '機械取得的欄位（含沒進包的）；_state 是待補的欄（brief、branches）。_conditions、_modifiers 是文件寫的附帶條件與常配的詞條（commission_type 沒有欄位）。', 'entries': part_t}, f, ensure_ascii=False, indent=2)
         f.write('\n')
-    rej_l = {x['id']: {'kind': 'unresolved', 'problems': [{'path': f'行 {t["link_src"][x["id"]]["line"]}', 'msg': '欄位表必填的 from、to、type 設計書沒有成欄' + ('；也沒有 name' if not x['name'] else '')}]} for x in t['links']}
-    unres_l = [{'kind': 'commission_link', 'id': x['id'], 'class': 'missing-required', 'line': t['link_src'][x['id']]['line'], 'text': x['id'],
-                'reason': '必填的 from、to、type 設計書沒有成欄（種類欄：' + str(x['kind_word']) + '；效果是散文）' + ('；name 也沒有' if not x['name'] else '')} for x in t['links']]
-    _write(a.out, 'commission_link', [], {}, unres_l, {}, rej_l)
+    ok_l, rej_l, src_l, unres_l, seen = [], {}, {}, [], set()
+    for x in t['links']:
+        ent = {k: v for k, v in x.items() if k in ('id', 'name', 'from', 'to', 'type')}
+        line = x.get('_line') or t['link_src'][x['id']]['line']
+        key = x['id']   # 同 id 跨類型重複的（hyped、cornered…）合成一筆 rejected，原因疊在 problems
+        if x['_state']:
+            pend = [k for k, v in x['_state'].items() if v != 'multi']
+            multi = [k for k, v in x['_state'].items() if v == 'multi']
+            if pend:
+                unres_l.append({'kind': 'commission_link', 'id': x['id'], 'class': 'design-pending', 'line': line, 'text': x['id'],
+                                'reason': '設計書待補：' + '、'.join(pend) + (f'（{x["type_id"]} 的連動）' if x.get('type_id') else '') + '；這一筆不進包'})
+            if multi:
+                unres_l.append({'kind': 'commission_link', 'id': x['id'], 'class': 'multi-value', 'line': line, 'text': x['id'],
+                                'reason': '原文 ' + '、'.join(multi) + ' 寫了兩面，欄位只收一個值（架構師）；這一筆不進包'})
+            rj = rej_l.setdefault(key, {'kind': 'design-pending' if pend else 'multi-value', 'problems': []})
+            rj['problems'].append({'path': f'行 {line}', 'msg': (f'{x["type_id"]}：' if x.get('type_id') else '') + str(x['_state'])})
+            continue
+        if x['id'] in seen:
+            rej_l[key] = {'kind': 'duplicate-id', 'problems': [{'path': f'行 {line}', 'msg': f'連動 id {x["id"]} 重複（跨類型，commission_link 是全域的種類）'}]}
+            continue
+        probs = schema.check_entry(schema.load_schema('commission_link'), ent)
+        if probs:
+            rej_l[key] = {'kind': 'schema', 'problems': probs}
+            continue
+        seen.add(x['id'])
+        ok_l.append(ent)
+        src_l[x['id']] = t['link_src'][x['id']]
+    _write(a.out, 'commission_link', ok_l, src_l, unres_l, {}, rej_l)
     with open(os.path.join(a.out, 'commission_link.partial.json'), 'w', encoding='utf-8') as f:
-        json.dump({'_note': '機械取得的欄位；缺 from、to、type（必填），類型特有的連動缺 name。', 'entries': t['links']}, f, ensure_ascii=False, indent=2)
+        json.dump({'_note': '機械取得的欄位（含沒進包的）；_state 是待補（pending）或寫了兩面（multi）的欄。', 'entries': t['links']}, f, ensure_ascii=False, indent=2)
         f.write('\n')
-    print(f'commission_type：0 筆進包（文件 {len(t["types"])} 型，partial 檔已寫）；commission_link：0 筆進包（文件 {len(t["links"])} 個，partial 檔已寫）')
+    print(f'commission_type：{len(ok_t)} 筆進包（文件 {len(t["types"])} 型；待補 {len(rej_t)}）；commission_link：{len(ok_l)} 筆進包（文件 {len(t["links"])} 列；沒進包 {len(rej_l)}）')
     return 0
 
 
