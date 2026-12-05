@@ -158,9 +158,12 @@ function damageOp(ctx: Ctx, e: Eff): void {
   const unit = who(ctx)
   if (!unit) return
   const before = !!unit.out
+  const loadBefore = unit.load?.now
   const r = run.damage(unit, raw, type, user, { pierce })
   ctx.last.dealt = r.dealt
   ctx.last.downed = !before && !!unit.out
+  // 感載類的直接傷害打到過載（同 load 的算法；機體吃下的不算本人過載）：後面的 if: overloaded 與 branch 才看得準（傾城；M7-engine-followups-3 第 2 項）
+  ctx.last.overloaded = r.track === 'load' && loadBefore !== undefined && r.dealt > 0 && loadBefore + r.dealt >= unit.load!.max
 }
 
 // ---- 感載、回復、餘韻、狀態 ----
@@ -388,6 +391,23 @@ function magCapOp(ctx: Ctx, e: Eff): void {
   mag.max += delta
   mag.now += delta
   ctx.run.say(`${unitTag(unit)} 的彈匣容量 +${delta}（現在 ${mag.max} 格）。`, undefined, { target: unit.id, mag: delta, magMax: mag.max })
+}
+
+/**
+ * 承受層數（餘韻疊到幾層再過載就昏過去；BattleUnit.layersMax）加減（傾城：被打到過載的敵人這一場 −1；M7-engine-followups-3 第 2 項）。
+ * 只動戰鬥單位，戰鬥結束不寫回角色（「這一場」）。最低到 min（沒寫是 0）；降到比已經疊的層數低時，層數跟著降到上限（等於疊滿，下一次過載就昏過去）。
+ * 沒有橋（沒有感載）的人沒有承受層數可言，不做。
+ */
+function layersMaxOp(ctx: Ctx, e: Eff): void {
+  const unit = who(ctx)
+  if (!unit || !unit.load || unit.out) return
+  const floor = typeof e.min === 'number' ? Math.max(0, Math.trunc(e.min)) : 0
+  const want = Math.max(floor, unit.layersMax + Math.trunc(qty(ctx, e.amount, 0)))
+  const delta = want - unit.layersMax
+  if (!delta) return
+  unit.layersMax = want
+  if (unit.layers > want) unit.layers = want
+  ctx.run.say(`${unitTag(unit)} 這一場能承受的餘韻 ${delta > 0 ? '+' : '−'}${Math.abs(delta)} 層（現在 ${want} 層）。`, undefined, { target: unit.id, layersMax: want, delta })
 }
 
 function poolOp(ctx: Ctx, e: Eff): void {
@@ -621,6 +641,7 @@ export function registerOps(k: Kernel): void {
   op('ap', apOp, schema({ amount: F, over_cap: B }, ['amount']))
   op('mag', magOp, schema({ amount: orWord('full'), over_cap: B }, ['amount']))
   op('mag_cap', magCapOp, schema({ amount: F, max: num(1) }, ['amount']))
+  op('layers_max', layersMaxOp, schema({ amount: F, min: num(0) }, ['amount']))
   op('pool', poolOp, schema({ pool: S, amount: orWord('full') }, ['pool', 'amount']))
   const implantSchema = schema({ mode: oneOf(['off', 'boost']), kind: S, turns: F, until: UNTIL, take: B }, ['mode'])
   op('implant', implantOp, (e) => [
