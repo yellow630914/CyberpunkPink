@@ -1493,3 +1493,4 @@
 - 2026-12-05（文件代理）：DOC-EV6 做完：EVENTS_CITY 契約段照 M7-engine-H 第 4 節改寫（逾期三件改 `overdue`、規矩三件改 `rule`、面板動作改 `ask_order`／`negotiate`，與引擎重複的處置拿掉；`ct:*` 換成 `contract_term`、`order_state`、`contract_relation`，換不到的留旗標），連帶 BN1 地圖與區加回、`ct_type_rescue`、BO7 兩個 `$faction`、BO8 `on_win`、BO1 雇主 44 件、BO10 扣憑證、勢力持約人不用 `$a`；96 處逐列記在 [DOC-EV6](../../dev/work/DOC-EV6.md) 第 3 節，事件進包 693 → 695（轉換器貢獻 0），check-pack 少 2 條錯誤；問題 BR1～BR12 待總指揮審定。
 - 2026-12-05（總指揮）：DOC-EV6 審定 BR1～BR12；BR3 (b) 交 engine-I，BR4c/BR5/BR11 與內容改動交 DOC-EV7。
 - 2026-12-05（總指揮）：DATA-1 審定：DA4/DA5 文件/DA8 開 DOC-DATA-1；DA9 交 engine-I。
+- 2026-12-05（總指揮）：M7-small-1 審定：SM1 (a) 部位 id 統一成 DATA 的 addon/tentacle、SM2 (a) same_part，交 M7-small-2；轉換器配合交 IMP-28。

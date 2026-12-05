@@ -9,6 +9,10 @@
   「深」欄讀得懂的寫 `deep.on_use`／`deep.link`，體位欄寫了體位名的轉成 `positions`，單人欄轉成 `solo`，用法欄的「每場／每回合 N 次」轉成 `limit`。
   AUD-S7 多出來的那一句（dict 的 `link_extras`）照第 12 節併進去。
 - 開放體位的十個技能：只有 id、名字、分支、階、掛的標籤（體位本身在 items.py 的 position；`unlocked_by` 指到這裡）。
+- 學習條件與體悟（IMP-28 IN8）：技能表「學習條件」欄 → `requires`（`bridge`、`experience`、`conditions`；寫法照 engine/src/features/nightclass 的 readRequires，條件的種類照 DATA 3.1「requires」那一列）；
+  「學：…；用：…」只轉學的那一半，用的那一半是場景的 `needs`，記 residual。寫不出的子句（沒有固定標籤的義體、背包裡任何一件服裝）不寫、記 `no-key`（不 hold，其他條件照轉）。
+  讀得懂、但要取一個意思的（豐滿的詞條、義體部位、調整值）記 `assumption`（不 hold）。體悟：每個階的標題「**N 階**（體悟 M）」；等於引擎預設（階 × 10）就不寫 `insight`，不等才寫。
+- 延伸（IMP-28 IN9）：「延伸」表十列（每個分支三階與五階各一）→ `outside`。說悄悄話照 M7-DD7 第 10 節的 daily（dict `outside`）；其餘九個引擎現在寫不出來，記進 dict `outside_gaps` 與 unresolved（`engine-gap`，不 hold：技能本身照轉，只是沒有 outside）。
 規矩同 events.py：照規格原樣轉寫，不改數、不補沒寫的；讀不懂、缺的值、引擎沒有對應的鍵，記進 unresolved，不猜。
 - `engine-gap`（hold）：效果欄的「+1d6＋1d3」是兩種骰相加，引擎連接技能的 `on_use`／`link` 只收一顆骰（readSceneDef 的 parseDie）。
   預設這一筆不轉；`--dice-array` 才寫成陣列（欄位表收，引擎載入會擋下，等引擎改了再開）。
@@ -103,10 +107,12 @@ def _rows() -> dict:
         sec = md.section_of(hs, t.line, 2)
         br = BRANCH.get((sec.text if sec else '').strip())
         tier = 0
-        for i in range(t.line - 1, 0, -1):   # 表的上面最近的「**N 階**」
-            m = re.match(r'^\*\*(\d) 階\*\*', doc.lines[i - 1])
+        heading_insight = None
+        for i in range(t.line - 1, 0, -1):   # 表的上面最近的「**N 階**（體悟 M）」
+            m = re.match(r'^\*\*(\d) 階\*\*(?:（體悟 (\d+)）)?', doc.lines[i - 1])
             if m:
                 tier = int(m.group(1))
+                heading_insight = int(m.group(2)) if m.group(2) else None
                 break
         for r in t.rows:
             if not r.ok:
@@ -114,7 +120,28 @@ def _rows() -> dict:
             nm = re.sub(r'（延伸）$', '', md.strip_md(r.by['技能']).strip())
             cells = {k: md.strip_md(v).strip() for k, v in r.by.items()}
             out.setdefault(nm, {'id': cells.get('id', '').strip('`').strip(), 'branch': br, 'tier': tier, 'tag': cells['掛在'], 'use': cells['用法'],
-                                'line': r.line, 'cells': cells})
+                                'line': r.line, 'cells': cells, 'insight': heading_insight})
+    return out
+
+
+KIND_OF_EXT = {'日常': 'daily', '主動': 'active', '反應': 'reaction', '預備': 'prep', '被動': 'passive'}
+
+
+def _extension_rows() -> dict:
+    """各分支的「延伸」表（技能、用在哪、種類、社交容量、效果、份量）→ { 名字: { branch, kind, cap, where, effect, cells, line } }。"""
+    doc = md.load(os.path.join(ROOT, DOC))
+    hs = md.headings(doc)
+    out: dict = {}
+    for t in md.tables(doc, 1, len(doc.lines), hs):
+        if not t.header or t.header[0] != '技能' or '社交容量' not in t.header:
+            continue
+        sec = md.section_of(hs, t.line, 2)
+        br = BRANCH.get((sec.text if sec else '').strip())
+        for r in t.rows:
+            if not r.ok:
+                continue
+            c = {k: md.strip_md(v).strip() for k, v in r.by.items()}
+            out[c['技能']] = {'branch': br, 'where': c['用在哪'], 'kind': c['種類'], 'cap': int(c['社交容量']), 'effect': c['效果'], 'cells': c['份量'], 'line': r.line}
     return out
 
 
@@ -128,6 +155,185 @@ def _position_names() -> dict:
             for r in t.rows:
                 if r.ok:
                     out[md.strip_md(r.by['體位']).strip()] = md.strip_md(r.by['id']).strip('`').strip()
+    return out
+
+
+# ---- 學習條件與體悟（IMP-28 IN8） ----
+
+# 橋參數（NIGHT_LESSONS 的字 → features/nightclass 的 PARAM_NAME 鍵）；「N 以下」是 _max，沒寫是 _min
+BRIDGE_PARAM = {'耐受': 'tolerance', '馴化': 'docility', '慾求': 'craving', '敏感度': 'sensitivity'}
+ATTR_OF = {'體格': 'body', '意志': 'resolve', '智識': 'intellect'}
+CN_NUM = {'二': 2, '三': 3, '四': 4, '五': 5}
+DEFAULT_INSIGHT_PER_TIER = 10   # engine/src/features/nightclass/model.ts 的 insight_per_tier 預設（NIGHT_LESSONS 開頭「階 × 10」）
+USE_SIDE = '（用的時候看對象）'
+
+NOTE_USE = '用的那一半是技能在場景裡的 needs（M4-night-resonance 第 2 項：「對方……」的條件不是學習條件），不寫進 requires'
+
+
+def _atom(text: str):
+    """學習條件的一個詞 → (種類, 內容)。種類：bridge { 鍵: 數 }、exp { 鍵: 值 }、cond 條件 dict、none (class, 原因)（讀得懂但寫不出）、assume (條件 dict, 原因)、None（讀不懂）。"""
+    m = re.fullmatch(r'(耐受|馴化|慾求|敏感度) (\d+)( 以下)?', text)
+    if m:
+        return 'bridge', {f'{BRIDGE_PARAM[m.group(1)]}_{"max" if m.group(3) else "min"}': int(m.group(2))}
+    m = re.fullmatch(r'對象 (\d+) 人', text)
+    if m:
+        return 'exp', {'partners': int(m.group(1))}
+    m = re.fullmatch(r'對象 (\d+) 人，其中有(.)種以上不同的身體', text)
+    if m and m.group(2) in CN_NUM:
+        return 'exp', {'partners': int(m.group(1)), 'bodies': CN_NUM[m.group(2)]}
+    if text == '性經歷裡有「最喜歡的人」':
+        return 'exp', {'favorite': True}
+    if text == '性經歷裡有身體和外表的性別不同的對象':
+        return 'exp', {'look_mismatch': True}
+    m = re.fullmatch(r'(體格|意志|智識)調整值 \+(\d+) 以上', text)
+    if m:   # 調整值 = (屬性 − 10) ÷ 2 無條件捨去（CHARACTER 建角）：+N 以上就是屬性 ≥ 10 + 2N
+        n = int(m.group(2))
+        return 'assume', ({'kind': 'attr', 'attr': ATTR_OF[m.group(1)], 'min': 10 + 2 * n, 'text': text},
+                          f'「{text}」：條件 attr 比的是屬性值，調整值 +{n} 換成屬性 {10 + 2 * n}（調整值 = (屬性 − 10) ÷ 2 無條件捨去，CHARACTER 第 3 節）')
+    m = re.fullmatch(r'豔名在任一區 (\d+) 以上', text)
+    if m:
+        return 'cond', {'kind': 'fame', 'key': 'any', 'min': int(m.group(1)), 'text': text}
+    m = re.fullmatch(r'穿著(.+)風格', text)
+    if m and m.group(1) in items.STYLE:
+        return 'cond', {'kind': 'style', 'tag': items.STYLE[m.group(1)][0], 'text': text}
+    if text == '穿著虛擬主播風格（戴著 SKIN）':
+        vt = items.STYLE['虛擬主播'][0]
+        return 'assume', ({'kind': 'any', 'of': [{'kind': 'style', 'tag': vt}, {'kind': 'skin_style', 'tag': vt}], 'text': text},
+                          '「穿著虛擬主播風格（戴著 SKIN）」：風格 vtuber 是從 SKIN 來的（LEWD_SYSTEM 第 2 節），條件 style 讀穿在身上的衣物、skin_style 讀內海的 SKIN；兩個都收，任何一個成立就算')
+    if text in ('自己有手臂義體', '有手臂義體'):
+        return 'cond', {'kind': 'cyber', 'slot': 'arm', 'min': 1, 'text': text}
+    if text == '自己有獸化改造':
+        return 'cond', {'kind': 'beast', 'text': text}
+    if text == '自己的外觀有豐滿的詞條':
+        return 'assume', ({'kind': 'look', 'field': 'build', 'value': '豐滿', 'text': text},
+                          '「豐滿的詞條」：建角的外觀欄位裡叫豐滿的只有體型 build（CHARACTER 第 1 節；另有身材帶「豐腴」與胸圍 body.bust_size），取體型')
+    if text == '身上有三個以上的義體部位':
+        return 'assume', ({'kind': 'cyber', 'min': 3, 'text': text},
+                          '「三個以上的義體部位」：條件 cyber 數的是身上的義體件數，一件佔一個部位，取 min: 3（不分部位）')
+    if text == '內海化身多出的觸手':
+        return 'cond', {'kind': 'avatar', 'part': 'tentacle', 'text': text}
+    if text == '在內海用化身':
+        return 'cond', {'kind': 'avatar', 'layer': 'net', 'text': text}
+    if text == '觸手道具':
+        return 'cond', {'kind': 'has_item', 'tag': 'tg_tentacle', 'text': text}
+    if text == '要帶著束具（繩、束帶、磁鎖）':
+        return 'assume', ({'kind': 'has_item', 'tag': 'bondage_gear', 'text': text},
+                          '「束具」：ITEMS 7.3 節一的十二件與同步環帶 bondage_gear 標籤（items.py item_tags）；`restraint` 是戰鬥的束帶與鎖橋器，不用')
+    if text == '要帶著催情的藥或香氛噴霧（道具）':
+        return 'assume', ({'kind': 'has_item', 'tag': 'tg_drug', 'text': text},
+                          '「催情的藥或香氛」：ITEMS 7.3 節十「藥與香氛」七件帶 tg_drug 標籤（items.py item_tags）')
+    if text == '身上帶著魔法少女的服裝':
+        return 'assume', ({'kind': 'has_item', 'tag': 'magical_girl', 'text': text},
+                          '「魔法少女的服裝」：只有道具「閃亮亮」帶 magical_girl 標籤；服裝本身（wear_*_magical_girl_*）沒有標籤，has_item 找不到')
+    if text == '自己有觸手類的義體':
+        return 'none', ('no-key', '「自己有觸手類的義體」：設計圖（blueprint）沒有 tags，條件 cyber 的 tag 沒有可對的字；這一支不寫，其他支照寫')
+    if text == '有變形類的改造':
+        return 'none', ('no-key', '「變形類的改造」：設計圖（blueprint）沒有 tags，條件 cyber 的 tag 沒有可對的字；這一支不寫，其他支照寫')
+    if text == '背包裡另外帶著一件服裝':
+        return 'none', ('no-key', '「背包裡另外帶著一件服裝」：服裝沒有物品標籤，條件 has_item 只收 id 與 tag，寫不出「任何一件服裝」；整條不寫')
+    return None, None
+
+
+def _split_top(text: str, sep: str) -> list:
+    """照 sep 切，全形括號裡面的不切。"""
+    out, depth, cur, i = [], 0, '', 0
+    while i < len(text):
+        if text[i] == '（':
+            depth += 1
+        elif text[i] == '）':
+            depth -= 1
+        if depth == 0 and text.startswith(sep, i):
+            out.append(cur.strip())
+            cur = ''
+            i += len(sep)
+            continue
+        cur += text[i]
+        i += 1
+    out.append(cur.strip())
+    return [x for x in out if x]
+
+
+def requires_of(cell: str):
+    """技能表「學習條件」欄 → (requires dict 或 None, notes [(class, 原因)], bad [讀不懂的子句])。"""
+    notes: list = []
+    bad: list = []
+    cell = cell.strip()
+    if cell in ('', '—'):
+        return None, notes, bad
+    if cell.endswith(USE_SIDE):   # 借過一下：整句是用的時候看對象
+        notes.append(('residual', f'學習條件欄「{cell}」整句是用的時候看對象，不是學習條件，不寫 requires；{NOTE_USE}'))
+        return None, notes, bad
+    m = re.fullmatch(r'學：(.+?)；用：(.+)', cell)
+    if m:
+        cell = m.group(1)
+        notes.append(('residual', f'學習條件欄的「用：{m.group(2)}」：{NOTE_USE}'))
+    bridge: dict = {}
+    exp: dict = {}
+    conds: list = []
+    for clause in cell.split('；'):
+        clause = clause.strip()
+        # 「，或」與「、」把一個子句分成幾支（任何一支成立就算）；括號裡的頓號不切
+        branches = [b for part in _split_top(clause, '，或') for b in _split_top(part, '、')] if '，或' in clause else _split_top(clause, '、')
+        if len(branches) == 1:
+            kind, v = _atom(branches[0])
+            if kind == 'bridge':
+                bridge.update(v)
+            elif kind == 'exp':
+                exp.update(v)
+            elif kind == 'cond':
+                conds.append(v)
+            elif kind == 'assume':
+                conds.append(v[0])
+                notes.append(('assumption', v[1]))
+            elif kind == 'none':
+                notes.append(v)
+            else:
+                bad.append(clause)
+            continue
+        ofs: list = []
+        for b in branches:
+            kind, v = _atom(b)
+            if kind == 'cond':
+                ofs.append(v)
+            elif kind == 'assume':
+                ofs.append(v[0])
+                notes.append(('assumption', v[1]))
+            elif kind == 'none':
+                notes.append(v)
+            else:
+                bad.append(b)
+        if len(ofs) == 1:
+            conds.append(dict(ofs[0], text=clause))
+        elif ofs:
+            conds.append({'kind': 'any', 'of': ofs, 'text': clause})
+    req: dict = {}
+    if bridge:
+        req['bridge'] = bridge
+    if exp:
+        req['experience'] = exp
+    if conds:
+        req['conditions'] = conds
+    return (req or None), notes, bad
+
+
+def learn_fields(r: dict, prob) -> dict | None:
+    """一列技能 → { requires?, insight? }；讀不懂的子句記 field-mismatch（hold）回 None。notes 都不 hold。"""
+    req, notes, bad = requires_of(r['cells'].get('學習條件', '—'))
+    for b in bad:
+        prob('field-mismatch', b, '學習條件欄的這一句不在轉換器認得的句型裡（橋參數、對象人數、性經歷、屬性調整值、豔名、穿著風格、義體、外觀、道具）', True)
+    if bad:
+        return None
+    for cls, why in notes:
+        prob(cls, r['cells'].get('學習條件', ''), why, False)
+    out: dict = {}
+    if req:
+        out['requires'] = req
+    ins = r.get('insight')
+    if ins is None:
+        prob('field-mismatch', r['tier'], f'{r["branch"]} {r["tier"]} 階的標題沒有「（體悟 N）」', True)
+        return None
+    if ins != r['tier'] * DEFAULT_INSIGHT_PER_TIER:   # 和引擎預設（階 × 10）不一樣才寫
+        out['insight'] = ins
     return out
 
 
@@ -421,6 +627,10 @@ def convert(dice_array: bool = False) -> dict:
         if use_cell.startswith('體位'):
             if not _entry_head(e, r, tags, prob):
                 continue
+            lf = learn_fields(r, prob)
+            if lf is None:
+                continue
+            e.update(lf)
             sch = schema.check_entry(schema.load_schema('night_skill'), e)
             if sch:
                 for p in sch:
@@ -443,6 +653,10 @@ def convert(dice_array: bool = False) -> dict:
                 continue
             if not _entry_head(e, r, tags, prob):
                 continue
+            lf = learn_fields(r, prob)
+            if lf is None:
+                continue
+            e.update(lf)
             if nm == '聽你擺佈' and use == 'stance':   # 第 12 節：深 `deep.scene` 的 linked_fit: 4（整份換掉，use 一樣）
                 ds = copy.deepcopy(scene)
                 ds['while']['linked_fit'] = 4
@@ -481,6 +695,10 @@ def convert(dice_array: bool = False) -> dict:
         e.update({k: v for k, v in e0.items() if k not in e})
         if not _entry_head(e, r, tags, prob):
             continue
+        lf = learn_fields(r, prob)
+        if lf is None:
+            continue
+        e.update(lf)
         e['scene'] = scene
         if deep:
             e['deep'] = deep
@@ -501,6 +719,32 @@ def convert(dice_array: bool = False) -> dict:
             continue
         entries.append(cand)
         src[sid] = {'doc': f'{DOC}' + (f'；{SPEC}' if ex is not None else ''), 'section': section + ('；第 12 節 AUD-S7' if ex is not None else '（連接）'), 'line': r['line']}
+    # 延伸（IMP-28 IN9）：「延伸」表的十列，每一列在 dict 的 outside（寫得出）或 outside_gaps（引擎寫不出）剛好一處
+    gaps = d.get('outside_gaps', {})
+    ext = _extension_rows()
+    for nm, x in ext.items():
+        r = rows.get(nm)
+        if r is None:
+            prob_for(f'({nm})', x['line'])('missing-id', nm, f'延伸表的「{nm}」在技能表裡找不到同名的技能', True)
+            continue
+        prob = prob_for(r['id'], x['line'])
+        ox, gp = d.get('outside', {}).get(nm), gaps.get(nm)
+        if (ox is None) == (gp is None):
+            prob('field-mismatch', nm, 'dict 的 outside 與 outside_gaps 裡要剛好一處寫了這一列', True)
+            continue
+        if ox is not None:
+            o = ox['outside']
+            if o.get('cap') != x['cap'] or o.get('kind') != KIND_OF_EXT.get(x['kind']):
+                prob('field-mismatch', nm, f'dict.outside 寫 cap {o.get("cap")}、kind {o.get("kind")}，延伸表是社交容量 {x["cap"]}、種類「{x["kind"]}」', True)
+        else:
+            if gp['id'] != r['id']:
+                prob('id-mismatch', nm, f'dict.outside_gaps 的 id「{gp["id"]}」和技能表的 id 欄「{r["id"]}」不一樣', True)
+                continue
+            prob('engine-gap', f'延伸：{nm}（{x["where"]}，{x["kind"]}，社交容量 {x["cap"]}）', gp['reason'], False)
+    for key in ('outside', 'outside_gaps'):
+        for nm in d.get(key, {}):
+            if nm not in ext:
+                un.append({'kind': 'night_skill', 'id': f'({nm})', 'class': 'field-mismatch', 'hold': True, 'line': 0, 'text': nm, 'reason': f'dict.{key} 的「{nm}」不在延伸表裡'})
     # 兩邊都要：部位欄「自己的兩個部位（前、加裝、手、口） → 對方的前與加裝，或前與後」讀不了（parts_of 回 bad），已在上面記成 field-mismatch；這裡改記成更清楚的 no-key
     for u in un:
         if u['class'] == 'field-mismatch' and u['text'].startswith('自己的兩個部位'):

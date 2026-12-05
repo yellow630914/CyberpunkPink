@@ -74,7 +74,7 @@ export function planMod(run: Run | null, e: CommissionModEffect): ModPlan {
   const keep: StagedKey[] = []
   if (staged.length > 0) {
     const st = target <= total ? run.def.stages[target - 1] : undefined
-    const started = target === cur && (run.step === 'play' || run.step === 'done')
+    const started = target === cur && run.step === 'play'
     for (const key of staged) {
       const fight = (FIGHT_KEYS as readonly string[]).includes(key)
       let no: string | null = null

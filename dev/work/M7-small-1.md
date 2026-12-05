@@ -172,3 +172,9 @@ if __name__ == '__main__':
 ## 5. 紅燈（不是這張造成的）
 
 `engine/tests/data/schemas.test.ts` 的 `event`（`versions.masc.text` 等三條）與 `npc_life_rule`（例子沒寫到 `chasers`）不過：這兩份欄位表與 `core/rules/versions.ts`、`npcs/*` 是同時進行的別張單在改，這張沒碰。
+
+## 總指揮審定（2026-12-05）
+- SM1：採 (a)，統一用 DATA 第 1 節的 id。化身改用 `addon`，`INTIMATE_PARTS` 加 `addon`，觸手統一寫 `tentacle`。交 M7-small-2；轉換器的部分交 IMP-28。
+- SM2：採 (a)，加 `same_part: true`。交 M7-small-2。
+- SM3、SM4、SM5：採 (a)，照現在做。
+- 3.1 節要轉換器配合的 9 項：轉給 IMP-28。
