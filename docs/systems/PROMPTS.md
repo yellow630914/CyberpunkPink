@@ -396,9 +396,9 @@ messages
 
 | id | 內容 | 對應的查詢 |
 |---|---|---|
-| `actor` | 主角摘要：名字、稱呼、外觀一行（穿著與武器帶著染的主色調與副色調，[EQUIPMENT](../gear/EQUIPMENT.md) 第 9 節）、出身、六屬性與相關的基本功、裝備與快取格、明顯的義體、沉溺分段、餘韻層數 | `get_character('pc')` |
+| `actor` | 主角摘要：名字、稱呼、外觀一行（穿著與武器帶著染的主色調與副色調，[EQUIPMENT](../gear/EQUIPMENT.md) 第 9 節）、出身、六屬性與相關的基本功、裝備與快取格、明顯的義體、沉溺分段、餘韻層數。**（M7-context-design，⚠ 待實作）外觀那一行搬到場景層**（`person_desc` 的 `pc`），這裡只留名字、身分與數字 | `get_character('pc')` |
 | `actor_adult` | 主角的成人摘要：橋參數、傾向（軸與標籤）、性經歷摘要、會的體位與夜課技能（只在成人路由） | `get_character('pc','full')`、`get_sex_record` |
-| `cast` | 出場的人：id、名字、一句身分、和主角的關係一行 | `get_character` |
+| `cast` | 出場的人：id、名字、一句身分、和主角的關係一行。**（M7-context-design，⚠ 待實作）性格與外觀不放這裡**（現在的程式有帶，改由 `person_desc` 放在場景層） | `get_character` |
 | `cast_adult` | 出場的人的成人摘要：傾向、橋參數、性經歷摘要、會的體位與夜課技能、身上的道具 | 同上（成人路由） |
 | `relations` | 每個人和主角的關係：好感、親密度、關係描述、共同記憶 | `get_relationship` |
 | `memories` | 相關的記憶：照參與者、地點、關鍵字挑 | `search_memories` |

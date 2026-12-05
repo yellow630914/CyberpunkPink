@@ -430,6 +430,7 @@ tools/import/
 - 2026-12-05：DOC-drafts（文件代理；S4、S5、R4 使用者裁決）：COMMISSION_TEMPLATES 十九型 `brief` 擬 19 句、類型特有連動名稱擬 81 個（皆標「（擬）」待使用者抽看）；`branches` 12 型（潛行 9、交涉 3）寫「無」；基本功 id `performance`／`seduction`／`negotiation` 改成 `perform`／`seduce`／`negotiate`（DATA、EVENTS、SKILLS、COMMISSIONS、COMMISSION_MAPS、COMMISSION_TEMPLATES）。連動 `type` 37 筆、`from`／`to`、數字、輿論對手條件、`squad`、`scouted` 情報 id 維持（待補／待平衡）。check.py 0 個問題；一覽與待補見 [DOC-drafts](DOC-drafts.md)。下一步：cpp-data 重跑（轉換器要認「（擬）」與 `branches` 的「無」）。
 - 2026-12-05（總指揮）：R4 的引擎那一半：`engine/data/world/maps.json` 3 處與 schemas 範例 3 處（defeat_event、event、job）的舊基本功 id 改成 perform／negotiate／seduce（原本指向不存在的基本功）；tests/data、tests/studio 806 條過，check-pack @base 0 錯。
 - 2026-12-05：DOC-net-gaps 完成（文件代理；U6、U8、U9、U12）：渡口格子圖（COMMISSION_MAPS 第 33 節）、12 筆蕾絲顏色、守衛程式動作改寫進招牌行動、19 型 `decisive`／`opinion` 欄位；轉換器讀不到的與拿不準的見 `dev/work/DOC-net-gaps.md`（X1～X7）。
+- 2026-12-05：IMP-13-converters 完成（cpp-data；DOC-net-gaps X1、X2）：`commission_templates.py` 讀 `decisive`／`opinion` 行，`commission_type` 0 → 19 筆進包；`maps.py` 讀標記屬性與「引擎讀的地圖種類是 `X`」，`map_wall_ferry` 的 kind 成 `subnet`；敵人的招牌行動與顏色本來就讀得到。測試 153 → 161；check-pack 切片 A＋世界書 6 → 131 條（新增的 126 條全是 commission_type 指向還沒進包的連動與直播目標）。見 [IMP-13-converters](IMP-13-converters.md)。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 
@@ -493,3 +494,9 @@ tools/import/
   - X5 討債、蜜罐、造勢、洗白欄位只收一個值，各取一個：建議接受（另一種做法留在散文，交給玩家的 AI）。
   - X6 `decisive.at` 與地圖 `fits` 是否都有 T／X：匯入後白箱或探針查。
   - X7 流形蕾絲的 `ai.prefer` 粉黑不同：併進 U 系列引擎工單。
+
+- **轉換器讀新格式（IMP-13-converters 回報，2026-12-05）Y1～Y5**，詳見 `dev/work/IMP-13-converters.md`：
+  - Y1 `commission_type` 19 型進包後，126 條引用指到還沒進包的連動（101 列只進 49）與直播目標：建議不擋，等連動與直播目標補好自然消失。
+  - Y2 內海型缺 `net` 欄位行：之後派文件代理補一行，轉換器再讀。
+  - Y3（＝X4）`scene` 的 `with: target`、Y5 地圖標記鍵 `rogue_spot`／`colony_rest`／`colony_stall` 補成選填鍵：併進 U 系列引擎工單。
+  - Y4 COMMISSION_MAPS 33 節「轉換器目前讀不到」的說明過時：已刪（總指揮）。

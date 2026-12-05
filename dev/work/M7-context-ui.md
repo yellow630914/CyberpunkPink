@@ -4,7 +4,7 @@
 - 目標：服務商把 user 分段送、標場景斷點；世界編輯器顯示描述欄位與字數；AI 工坊的預覽分三層、標快取段；配方的新調整與世界書的開關；用量統計看每一層的命中率。
 - 規格出處：dev/adr/0036 第四、五、六節；docs/systems/PROMPTS.md 2.2（預覽）、2.11（用量）、2.13（快取分段）、3.4（各家怎麼標）、3.5 節、13.2 節；docs/systems/DATA.md 1.4 節；docs/systems/UI.md 的 AI 工坊與世界編輯器的版面（照現有的元件風格）。
 - 先決：
-  - 第 1、3、4、5、6 項：**M7-context-core 做完**（`AiMessage.parts`、`MAX_CACHE_BREAKPOINTS`、`GamePrompts.describers()`、`SCENE_KIND_NAMES`、`RecipeTune` 的新欄位、提示詞組的 `lore.on`／`form`）與 **M7-context-features 做完**（預覽列的 `layer`、`scene`、`sceneRebuilt`；`TaskLoreView.on`／`form`；`layerHits` 與用量的三欄；表單的 `desc`、`suggest`、`maxLength`）。
+  - 第 1、3、4、5 項：**M7-context-core 做完**（`AiMessage.parts`、`MAX_CACHE_BREAKPOINTS`、`GamePrompts.describers()`、`SCENE_KIND_NAMES`、`RecipeTune` 的新欄位、提示詞組的 `lore.on`／`form`）與 **M7-context-features 做完**（預覽列的 `layer`、`scene`、`sceneRebuilt`；`TaskLoreView.on`／`form`；`layerHits` 與用量的三欄；表單的 `desc`、`suggest`、`maxLength`）。
   - 第 2 項（世界編輯器）另外要等 **M7-context-data**（欄位表標了 `desc`）。
   - `ui/src/stores/engine.ts` 一次只給一張單改（dev/project.md）：派工前確認沒有別張單在改它。
 - 建議的不變式號碼：2235～2239。

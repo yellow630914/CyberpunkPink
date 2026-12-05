@@ -186,7 +186,7 @@ for k in enemy faction facility_type special_map stream_goal commission_modifier
 cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/slice-a.pack.json   # 規則包＋本包，沒轉的種類用暫定世界補
 ```
 
-- **必填欄位設計書沒有成欄的種類不進包，只出 `<種類>.partial.json`**（機械取得的欄位）與 `unresolved.json` 的 `rejected`：`commission_type`、`commission_link`、`pr_opponent`、`transit_line`，以及 `stream_goal` 的 38 筆、`special_map` 的 11 個單張模板。缺什麼、為什麼，列在工單第 4 節（L1～L11，等使用者）。
+- **必填欄位設計書沒有成欄的種類不進包，只出 `<種類>.partial.json`**（機械取得的欄位）與 `unresolved.json` 的 `rejected`：`commission_link`（部分）、`pr_opponent`、`transit_line`（`commission_type` 在 IMP-13 之後 19 型都進包），以及 `stream_goal` 的 38 筆、`special_map` 的 11 個單張模板。缺什麼、為什麼，列在工單第 4 節（L1～L11，等使用者）。
 - 轉換器不補值、不猜：字典查不到的詞進 `unresolved`（`hold: false` 是「這個欄位不寫、整筆仍進包」，`hold: true` 是整筆不進包）。
 - 網內敵人（83 筆）與 18 格打法照 I4 不在這一批，對帳裡的理由是「網內類，本步不轉」。
 - `lib/coverage.py` 的 `DOC_SOURCES` 新增八種；文件標題沒有「（`id`）」的種類用 `func`（`模組:函式[:參數]`）指到轉換器的 `doc_ids`。

@@ -3425,5 +3425,5 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
 | $4 | (6,3) | 淺灘 | 長休的墊子 |
 | $5 | (10,3) | 淺灘 | 攤子 |
 
-- 標記的屬性（轉換器目前讀不到，資料要另外補上）：這五格的版面字元借用 `$`（圖例的 `$` 是保險箱；網內沒有保險箱，所以不衝突）。資料裡不是 `safe`，而是各自帶一個值為 `true` 的鍵：`$1`～`$3` 寫 `rogue_spot: true`，`$4` 寫 `colony_rest: true`，`$5` 寫 `colony_stall: true`（DATA 第 10 節「標記的慣例」）。第 i 位流竄 AI 站第 i 個 `rogue_spot`（照 `$1`～`$3` 的順序）。
+- 標記的屬性：這五格的版面字元借用 `$`（圖例的 `$` 是保險箱；網內沒有保險箱，所以不衝突）。資料裡不是 `safe`，而是各自帶一個值為 `true` 的鍵：`$1`～`$3` 寫 `rogue_spot: true`，`$4` 寫 `colony_rest: true`，`$5` 寫 `colony_stall: true`（DATA 第 10 節「標記的慣例」）。第 i 位流竄 AI 站第 i 個 `rogue_spot`（照 `$1`～`$3` 的順序）。
 - 數量的下限：`rogue_spot` ≥ `colony_rule.wall_ais`（3）、`colony_rest` ≥ 1、`E` 恰好 1；`colony_stall` 選填。不能畫 `colony_door`、`rogue_door`。
