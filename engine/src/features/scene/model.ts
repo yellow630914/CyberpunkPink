@@ -19,6 +19,8 @@ export const ACTIVITY = 'scene'
 export const POSITION_KIND = 'position'
 export const SKILL_KIND = 'night_skill'
 export const RULE_KIND = 'scene_rule'
+/** 衍生數值：成人場景開場契合的加減（基礎 0；暫時狀態等被動效果加上去，openingFit 讀主角的；M7-engine-B）。 */
+export const FIT_START_STAT = 'scene_fit_start'
 
 // ---- 名字與固定的清單 ----
 
@@ -981,13 +983,14 @@ export function openingInit(k: Kernel, state: GameState, o: { pc: string; partne
   return Math.max(0, Math.min(100, Math.round(v)))
 }
 
-/** 開場的契合：fit_start 加上這一對任何一邊的共鳴 opening.fit（主角與對象；單人用 openingPace）。 */
+/** 開場的契合：fit_start 加上這一對任何一邊的共鳴 opening.fit（主角與對象；單人用 openingPace），再加主角的衍生數值 scene_fit_start（暫時狀態；M7-engine-B）。 */
 export function openingFit(k: Kernel, state: GameState, o: { pc: string; partner: string; nature: Nature; role: Role; layer?: SceneLayer }): number {
   const r = sceneRules(k)
   const role: Role = o.role === 'none' && o.nature === 'work' ? 'worker' : o.role
   const adjusted = (r.nature_init[o.nature as PairNature] ?? 0) + r.role_init[role] !== 0
   const layer = o.layer ?? 'meat'
-  return Math.max(0, Math.min(100, r.fit_start + openingOf(k, state, o.pc, { adjusted, layer, solo: false }).fit + openingOf(k, state, o.partner, { adjusted, layer, solo: false }).fit))
+  const extra = state.actors[o.pc] ? statOr(k, state, o.pc, FIT_START_STAT, 0) : 0
+  return Math.max(0, Math.min(100, r.fit_start + openingOf(k, state, o.pc, { adjusted, layer, solo: false }).fit + openingOf(k, state, o.partner, { adjusted, layer, solo: false }).fit + extra))
 }
 
 /** 單人開場的節奏：pace_start 加共鳴 opening.fit（單人的契合讀成節奏）。 */

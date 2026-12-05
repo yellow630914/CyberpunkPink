@@ -4,6 +4,7 @@
 //               只是給畫面與測試對照，實際的抽選是導演照事件的 weight 與 where
 
 import type { GameState, Kernel } from '../../core'
+import { HABIT_WEIGHT_MULT, hasHabit } from '../../core'
 import type { LoreSlot, Mode } from './model'
 import { LORE_SLOTS, MALWARE_CONDITION, allEntries, axisLevel, clueFlag, isOpen, lureOf, lureRules, modeOf, tagState } from './model'
 
@@ -57,7 +58,9 @@ export function candidates(k: Kernel, state: GameState): Candidate[] {
   for (const e of allEntries(k)) {
     if (!isOpen(state, pc, e, rules)) continue
     const deep = e.tag !== undefined && tagState(state, pc, e.tag) === 'deep'
-    const weight = rules.weight * (1 + axisLevel(state, pc, e.axis) * rules.axis_step) * (deep ? rules.deep_mult : 1)
+    // 暫時的習慣 habit:<牠的標籤>：那一類的蠱惑權重 ×2（EVENTS 2.4 節；M7-engine-B）
+    const habit = e.tag !== undefined && hasHabit(state, pc, e.tag)
+    const weight = rules.weight * (1 + axisLevel(state, pc, e.axis) * rules.axis_step) * (deep ? rules.deep_mult : 1) * (habit ? HABIT_WEIGHT_MULT : 1)
     out.push({ id: e.id, name: e.name, weight, mode: modeOf(state, pc, e, rules) })
   }
   return out

@@ -2,7 +2,7 @@
 // 規格：EVENTS 第 1 節、2.1、2.2 節（欄位與條件）、第 3 節（導演）、第 6 節（內容篩選）、第 7 節（設定的樣子）；dev/adr/0016 第四、六節。
 
 import type { ConditionCtx, ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import { clone, districtEventMult, isRecord, isSafeInt, tagsAllowed, toMinutes } from '../../core'
+import { HABIT_WEIGHT_MULT, clone, districtEventMult, habitTags, isRecord, isSafeInt, tagsAllowed, toMinutes } from '../../core'
 import { SEAM_KINDS, dropIdleSeams, seamProblems } from './seams'
 import type { Condition } from '../../core'
 
@@ -472,14 +472,17 @@ export function categoryFactor(k: Pick<Kernel, 'content'>, state: GameState, cat
 }
 
 /**
- * 一件候選事件現在的權重 ＝ weight ×（成立的 weight_mods 的倍率）× 類型平衡 × 區域狀態的事件倍率。敵對值、豔名這類共通的修正寫在資料的 weight_mods 裡。
+ * 一件候選事件現在的權重 ＝ weight ×（成立的 weight_mods 的倍率）× 類型平衡 × 區域狀態的事件倍率 × 暫時習慣的倍率（tags 對上主角的 habit:<傾向>）。敵對值、豔名這類共通的修正寫在資料的 weight_mods 裡。
  * 區域狀態（火拼、扒手、祭典……的 events；EVENTS 3.7 節；dev/adr/0025）照主角所在的區與街區算：事件發生在主角身邊；沒有狀態是 1。
  */
 export function eventWeight(k: Kernel, state: GameState, e: EventEntry): number {
   let w = e.weight ?? 1
   for (const m of e.weight_mods ?? []) if (k.conditions.test(m.if, condCtx(k, state))) w *= m.mult
   const mult = districtEventMult(k, state, { id: e.id, scope: e.scope, ...(e.category ? { category: e.category } : {}), ...(e.tags ? { tags: e.tags } : {}) })
-  return w * categoryFactor(k, state, e.category) * mult
+  // 暫時的習慣 habit:<傾向>（EVENTS 2.4 節；M7-engine-B）：事件的 tags 有主角正在養的那個傾向標籤，權重 ×2（幾個習慣都對上也只乘一次）
+  const habits = e.tags?.length ? habitTags(state, state.pc) : []
+  const habit = habits.length > 0 && e.tags!.some((t) => habits.includes(t)) ? HABIT_WEIGHT_MULT : 1
+  return w * categoryFactor(k, state, e.category) * mult * habit
 }
 
 // ---- 載入之後的整體檢查 ----

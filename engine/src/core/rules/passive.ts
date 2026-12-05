@@ -32,21 +32,22 @@ import type { Condition, ConditionRegistry } from './conditions'
 import type { CheckCtx, StatRegistry } from './stats'
 
 /** 被動效果的來源（封閉）。source 會原樣寫進 RollPart.source，畫面照它分組。 */
-export const PASSIVE_SOURCES = ['cyber', 'drug', 'tuning', 'quirk', 'malware', 'sink', 'withdrawal', 'wound', 'contract', 'gear', 'night'] as const
+export const PASSIVE_SOURCES = ['cyber', 'drug', 'tuning', 'quirk', 'malware', 'sink', 'withdrawal', 'wound', 'contract', 'gear', 'night', 'condition'] as const
 export type PassiveSource = (typeof PASSIVE_SOURCES)[number]
 export const isPassiveSource = (v: unknown): v is PassiveSource => (PASSIVE_SOURCES as readonly unknown[]).includes(v)
 
 /** 來源的名字（沒寫 label 時給玩家看的）。 */
 export const PASSIVE_SOURCE_NAMES: Record<PassiveSource, string> = {
-  cyber: '義體', drug: '藥物', tuning: '調校', quirk: '怪癖', malware: '惡意韌體', sink: '沉溺', withdrawal: '戒斷', wound: '傷勢', contract: '契約', gear: '裝備', night: '夜課',
+  cyber: '義體', drug: '藥物', tuning: '調校', quirk: '怪癖', malware: '惡意韌體', sink: '沉溺', withdrawal: '戒斷', wound: '傷勢', contract: '契約', gear: '裝備', night: '夜課', condition: '狀態',
 }
 
 /**
  * 節奏資源的來源（RollPart.source）：每回合回復的行動點（ap_regen）與 RAM（ram_regen）這兩種修正，這幾個來源的正值合計全身最多算 +1
  * （CRAFTING 5.5 節、ITEMS 4.1 節；dev/adr/0019 P13）。其餘來源（技能、同步檔位、機甲、掮客讓出來的）照舊不限。construct 是甲板裡的工具構裝（features/deck）；
  * quirk 是義體與成品帶著的怪癖（M4 收尾修正批 建議 1：怪癖掛在義體上，一筆 ap_regen +1 的怪癖不能繞過全身合計）。
+ * condition 是暫時狀態（features/condition；M7-engine-B：「被包過」的 RAM +1 和義體、藥一起最多 +1）。
  */
-export const TEMPO_SOURCES = ['cyber', 'drug', 'gear', 'construct', 'quirk'] as const
+export const TEMPO_SOURCES = ['cyber', 'drug', 'gear', 'construct', 'quirk', 'condition'] as const
 /** 節奏資源的正值合計最多算幾點。 */
 export const TEMPO_CAP = 1
 /**

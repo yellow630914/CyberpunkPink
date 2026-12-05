@@ -19,7 +19,7 @@
 //   掛鉤  report.before：報告裡新增主角而沒有 bridge 這一欄，補預設值；save.loaded：讀進來的主角沒有 bridge 這一欄也補（有欄位而是 null 的是沒有橋，不動）
 
 import type { Change, Condition, Effect, Feature, Kernel } from '../../core'
-import { ContentError, clone, contentAllowed, districtMods, isRecord, isSafeInt, meterOf } from '../../core'
+import { ContentError, clone, contentAllowed, districtMods, hasHabit, isRecord, isSafeInt, meterOf } from '../../core'
 import { answerCreation, originProblems } from './creation'
 import type { Axis, BridgeParam, TagEntry, TagState } from './model'
 import {
@@ -181,7 +181,9 @@ export const lewdFeature: Feature = {
         ...(raw.state === undefined || ['latent', 'has', 'deep', 'none'].includes(raw.state as string) ? [] : ["state 要是 'latent'、'has'、'deep'、'none' 其中一個（沒寫是有或深）"]),
       ],
       test: (c, ctx) => {
-        const st = tagStateOf(tendencyOf(ctx.state, whose(ctx), lewdRules(k)), c.tag)
+        const raw = tagStateOf(tendencyOf(ctx.state, whose(ctx), lewdRules(k)), c.tag)
+        // 暫時的習慣 habit:<傾向>（EVENTS 2.4 節；M7-engine-B）：一週內那個標籤視為「有」（深的照深）
+        const st = raw !== 'deep' && hasHabit(ctx.state, whose(ctx), c.tag) ? 'has' : raw
         return c.state === undefined ? st === 'has' || st === 'deep' : c.state === 'none' ? st === null : st === c.state
       },
       // 名字從內容種類 tendency_tag 查，查不到用通用句，不露 id（M6 收尾修正批・乙 10）

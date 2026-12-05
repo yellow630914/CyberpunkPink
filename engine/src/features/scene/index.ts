@@ -52,7 +52,7 @@ import { endDraft, logBeats, sceneDraft, stepDraft } from './end'
 export { AMNESIA_RESIDUE } from './end'
 import type { CircleRec, Dice, Goal, Nature, PositionEntry, Role, SceneKind, SceneMode, SceneRaw, Who } from './model'
 import {
-  ACTIVITY, EXT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
+  ACTIVITY, EXT, FIT_START_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
   genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, knownAll, openingFit, openingInit, openingPace, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
 } from './model'
 import type { RevealView } from './night'
@@ -650,6 +650,8 @@ export const sceneFeature: Feature = {
     // 數字和 Play 用的是同一個（resonanceOf）；場景以外不給（設計書：共鳴只在成人場景裡有效）。Play 自己算場景的感載上限時先把這一筆扣掉、再加共鳴，所以兩邊不會算兩次。
     // 曝露度的加成（扮相 4 階 tease_exposure）是挑逗時才算的一個式子，不是屬性、衍生數值、檢定、戰鬥修正或標籤其中一種，仍直接算在場景裡
     k.passives.register(OWNER, 'night', (state, actor) => nightPassives(k, state, actor), '夜課的功夫')
+    // 開場契合的加減（M7-engine-B：暫時狀態「忍著」「等著被准許」用被動效果 { stat: 'scene_fit_start' } 給）：openingFit 加上主角的值
+    k.stats.defineStat({ id: FIT_START_STAT, owner: OWNER, name: '成人場景開場契合的加減', base: () => 0, min: -50, max: 50 })
     // 單人姿勢（內建五個；資料寫同一個 id 換掉、寫新的 id 多一個）
     k.content.defineKind({ kind: SOLO_POSE_KIND, owner: OWNER, validate: soloPoseProblems })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })

@@ -4,7 +4,7 @@
 // 不碰登錄表（登記在 index.ts）。傾向（actor.ext.tendency）只認格式：標籤的狀態、軸的等級；不 import lewd。
 
 import type { ActorId, ContentEntry, GameState, Kernel } from '../../core'
-import { clone, contentAllowed, isRecord, isSafeInt, toMinutes } from '../../core'
+import { clone, contentAllowed, hasHabit, isRecord, isSafeInt, toMinutes } from '../../core'
 
 export const OWNER = 'lure'
 export const KIND = 'rogue_ai'
@@ -233,11 +233,11 @@ export function axisLevel(state: Pick<GameState, 'actors'>, actor: ActorId, axis
 /** 真正的沉溺（角色身上的軌；不是別人看到的 sink_shown）。 */
 export const realSink = (state: Pick<GameState, 'actors'>, actor: ActorId): number => state.actors[actor]?.sink ?? 0
 
-/** 主角「有」牠的標籤（有或深）。牠沒有標籤（夜后）永遠不算有。 */
-export function ownsTag(state: Pick<GameState, 'actors'>, actor: ActorId, e: RogueAiEntry): boolean {
+/** 主角「有」牠的標籤（有或深；暫時的習慣 habit:<傾向> 在身上的一週也算有，EVENTS 2.4 節）。牠沒有標籤（夜后）永遠不算有。 */
+export function ownsTag(state: Pick<GameState, 'actors' | 'time'>, actor: ActorId, e: RogueAiEntry): boolean {
   if (e.tag === undefined) return false
   const s = tagState(state, actor, e.tag)
-  return s === 'has' || s === 'deep'
+  return s === 'has' || s === 'deep' || hasHabit(state, actor, e.tag)
 }
 
 /** 牠的 filter 與 tag 都沒被玩家關掉。 */
@@ -245,7 +245,7 @@ export const allowed = (state: Pick<GameState, 'rules'>, e: RogueAiEntry): boole
   contentAllowed(state.rules, e.filter) && (e.tag === undefined || contentAllowed(state.rules, e.tag))
 
 /** 這個流竄 AI 現在可以來：沒被篩選關掉，而且（主角有牠的標籤，或真正的沉溺超過 open_sink）。 */
-export function isOpen(state: Pick<GameState, 'actors' | 'rules'>, actor: ActorId, e: RogueAiEntry, rules: LureRules): boolean {
+export function isOpen(state: Pick<GameState, 'actors' | 'rules' | 'time'>, actor: ActorId, e: RogueAiEntry, rules: LureRules): boolean {
   return allowed(state, e) && (ownsTag(state, actor, e) || realSink(state, actor) > rules.open_sink)
 }
 
