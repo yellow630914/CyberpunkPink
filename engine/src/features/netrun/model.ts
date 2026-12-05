@@ -296,6 +296,8 @@ export interface Fx {
   skip?: boolean
   trace_start?: number
   trace_half?: boolean
+  /** 詞條：這一段追蹤度每次上升加減（M7-engine-followups-5 GP10；先減半再加減，最少 0） */
+  trace_rise?: number
   lace_down?: boolean
   gate_open?: boolean
   near_core?: boolean

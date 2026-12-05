@@ -227,6 +227,8 @@ class Ctx:
         self.src: dict[str, dict] = {k: {} for k in KINDS}
         self.seen: dict[str, dict] = {k: {} for k in KINDS}   # kind → id → line（同一個 id 在兩張表的，取第一次）
         self.dups: list[dict] = []
+        self.drones: list[dict] = []   # IMP-16：無人機設計圖 → DroneDef（不是世界包的種類；寫 out/drone_def.json）
+        self.drone_src: dict[str, dict] = {}
 
     def u(self, kind, id_, cls, line, text, reason, hold=False):
         self.unresolved.append({'kind': kind, 'id': id_, 'class': cls, 'hold': hold, 'line': line, 'text': text, 'reason': reason})
@@ -242,13 +244,16 @@ class Ctx:
 
     def rows(self):
         for t in md.tables(self.doc, 1, None, self.hs):
-            if 'id' not in t.header:
+            idcol = next((h for h in t.header if h == 'id' or h.startswith('id（')), None)   # 「id（＝型號的物品 id）」（3.2 無人機設計圖；IMP-16）
+            if idcol is None:
                 continue
             h2 = md.section_of(self.hs, t.line, 2)
             h3 = md.section_of(self.hs, t.line, 3)
             h4 = md.section_of(self.hs, t.line, 4)
             for r in t.rows:
                 if r.ok:
+                    if idcol != 'id':
+                        r.by['id'] = r.by[idcol]
                     yield t, Row(r, t, h2, h3, h4, t.header)
 
 
@@ -263,11 +268,11 @@ REASONS = {
         'legal': '設計書這一列沒有合法欄',
     },
     'part': {
-        'cells': '設計書這一列沒有份量欄（12 節「獨特的設計圖」的型表只有「型的內容」）',
+        'cells': '設計書這一列沒有份量欄',
         'price': '設計書這一列沒有可以讀的價',
         'legal': '設計書這一列沒有合法欄',
         'grade': '設計書這一列沒有級欄',
-        'type': '12 節型表的「型」（手槍、智慧手槍、機甲的武裝掛點、醫療器材、甲板）不是零件類型，引擎的 part.type 沒有對應的 id',
+        'type': '「型」「類型」的詞不在 items_map.json 的 part_type、part_special_type 裡',
         'material': '設計書這一列沒有材質欄',
         'brand': '牌子不在 ITEMS 1.2 的牌子表裡',
     },
@@ -276,8 +281,8 @@ REASONS = {
         'covers': '「欄位」欄寫「A或B」「任何欄位」或「通用飾品（展開時佔…）」，covers 要明確的穿著格，不猜',
         'weight_class': '「另外」欄沒有以輕／中／重開頭',
         'armor': '「護甲」欄不是 0 或 1',
-        'class': '武器設計圖所在的分類（能量武器、無人機）沒有對到 weapon_class（引擎的武器類沒有這兩類）',
-        'slot': '部位寫「軀幹／腿」「頸後」「口腔」或表上沒有部位欄，不是單一個 CYBERWARE 部位 id',
+        'class': '武器設計圖所在的分類（粗體列）與基礎欄的「類：…」都沒有對到 weapon_class',
+        'slot': '部位的詞不在 items_map.json 的 slot 裡，或表上沒有部位欄、類欄也沒有「設計圖（…，部位）」',
         'sink_cost': '沉溺欄不是數字',
         'price': '設計書這一列沒有可以讀的價',
         'legal': '設計書這一列沒有合法欄',
@@ -357,6 +362,10 @@ def fill_part_attrs(c: Ctx, e: dict, row: Row, attr: str) -> None:
         e['traits'] = r.traits
     if r.bridge:
         e['bridge'] = r.bridge
+    if r.fx:
+        e['fx'] = r.fx          # IMP-16（AG1）：零件的 fx；part.json 沒有這個欄，引擎在組武器時合併（另開工單）
+    if r.effects:
+        e['effects'] = r.effects   # IMP-16（AG2）：被動效果
     notes = [f'{o}（{why}）' for o, why in r.unparsed]
     tag = txt(row.get('風格標籤'))
     if tag:
@@ -370,6 +379,8 @@ def do_part(c: Ctx, row: Row) -> None:
     e: dict = {'id': eid, 'name': head(row.get('零件', '名字', '名稱')), '_raw': {}, '_miss': {}}
     sec = sec_no(row.h3)
     t = PART_TYPE_BY_SEC.get(sec) if sec_no(row.h2) == '2' else part_type(row.get('類型', '類', '種類'))
+    if not t and row.get('型'):   # 12 節型表（獨特的設計圖）：型 → 字典 part_special_type（IMP-16）
+        t = MAP['part_special_type'].get(head(row.get('型')))
     if t:
         e['type'] = t
     mat = head(row.get('材質'))
@@ -403,6 +414,8 @@ def do_part(c: Ctx, row: Row) -> None:
     for k in ('份量',):
         if row.get(k):
             e['_raw']['份量'] = txt(row.get(k))
+    if row.get('型'):
+        e['_raw']['型'] = txt(row.get('型'))
     for k in ('風格標籤', '曝露度', '護甲（穿的／義體上）', '收贓參考價', '從哪來', '從哪裡來', '來源', '線與結局', '線', '從哪條線、哪一點', '從哪條線、哪個任務點'):
         if row.get(k):
             e['_raw'][k] = txt(row.get(k))
@@ -595,7 +608,10 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
                 e['carry'] = MAP['carry'][cw]
             elif cw:
                 c.u('blueprint', eid, 'dict-miss', row.line, cw, '帶在哪裡的詞不是 主武器、副武器、近戰，carry 不寫')
-            if wclass:
+            base_cls = re.match(r'^類：([^；。]+)', txt(row.get('基礎')))   # 「類：干擾」「類：步槍」（2.13 之後的寫法；比分類列優先）
+            if base_cls and head(base_cls.group(1)) in MAP['weapon_class']:
+                e['class'] = MAP['weapon_class'][head(base_cls.group(1))]
+            elif wclass:
                 e['class'] = wclass
             elif wname:
                 e['_raw']['武器類'] = wname
@@ -622,11 +638,18 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
             e['_raw']['另外'] = note
         else:
             slot = MAP['slot'].get(head(row.get('部位')))
+            if not slot and not row.get('部位'):
+                # 13 節的表沒有部位欄：類欄寫「設計圖（甲板，腦）」，括號最後一個詞是部位（cyb_no_trace；IMP-16）
+                m = re.search(r'設計圖（[^）]*[，,]\s*([^，,）]+)）\s*$', txt(row.get('類')))
+                slot = MAP['slot'].get(m.group(1).strip()) if m else None
             if slot:
                 e['slot'] = slot
             else:
-                e['_raw']['部位'] = txt(row.get('部位'))
-            inv = head(row.get('侵入度'))
+                e['_raw']['部位'] = txt(row.get('部位')) or txt(row.get('類'))
+            inv_cell = txt(row.get('侵入度'))
+            if inv_cell.startswith('位置：') and '。' in inv_cell:   # 「位置：頸後，橋旁的副處理器。一般」：位置寫在前面，侵入度是最後一句
+                inv_cell = inv_cell.rsplit('。', 1)[1]
+            inv = head(inv_cell)
             if inv in MAP['invasiveness']:
                 e['invasiveness'] = MAP['invasiveness'][inv]
             elif inv:
@@ -684,6 +707,55 @@ def do_item(c: Ctx, row: Row) -> None:
         c.add('item', e, row)
 
 
+DRONE_KINDS = ('attack', 'shield', 'scout', 'medic', 'jammer')   # engine/src/features/summons/drones.ts 的 DroneKind
+
+
+def do_drone(c: Ctx, row: Row, state: dict) -> None:
+    """3.2 的無人機設計圖表 → DroneDef（kind、grade、name、item）＋同名的背包物品（AG7：id 前綴 drn_）。
+    物品：category misc；價錢讀「成品」（背包裡的是組好的那一台）；說明欄寫「同上」照同一系列上一列。生命與護甲是 DRONE_STATS（引擎照等級給），不重複寫。
+    表上的必要的槽、選配、授權沒有地方放（引擎沒有無人機設計圖的種類），原文留在 drone_def.json 的 `_raw`。"""
+    sid = id_of(row.get('id'))
+    name = head(row.get('設計圖'))
+    kind = txt(row.get('型號 kind')).strip('`')
+    grade = lead_num(row.get('等級'))
+    desc = txt(row.get('說明'))
+    last = state.setdefault('drone_desc', {})
+    if desc.startswith('同上') and last.get('v'):
+        desc = last['v']
+    else:
+        last['v'] = desc
+    if kind not in DRONE_KINDS:
+        c.u('item', sid, 'dict-miss', row.line, kind, f'型號 kind 不是 {"、".join(DRONE_KINDS)}，這一筆不轉')
+        return
+    if grade not in (1, 2, 3, 4):
+        c.u('item', sid, 'field-mismatch', row.line, txt(row.get('等級')), '等級不是 1～4，這一筆不轉')
+        return
+    e: dict = {'id': sid, 'name': name, 'category': 'misc', '_raw': {}, '_miss': {}}
+    if desc:
+        e['desc'] = desc
+    e['grade'] = grade
+    price = price_of(row.get('成品'))
+    if price is not None:
+        e['price'] = price
+    lg = legal_of(row.get('合法'))
+    if lg:
+        e['legal'] = lg
+    sz = num(row.get('大小'))
+    if sz is not None:
+        e['size'] = sz
+    wv = num(row.get('重量'))
+    if wv is not None:
+        e['weight'] = wv
+    brand = brand_of(row.get('牌子'))
+    if brand:
+        e['brand_doc'] = brand
+    c.add('item', e, row, '無人機設計圖')
+    if sid in c.seen['item'] and c.seen['item'][sid] == row.line:
+        raw = {k: txt(row.get(k)) for k in ('必要的槽', '選配', '生命', '護甲', '帶在哪裡', '授權', '成品') if row.get(k)}
+        c.drones.append({'kind': kind, 'grade': grade, 'name': name, 'item': sid, '_raw': raw})
+        c.drone_src[sid] = {'doc': DOC, 'section': row.section, 'line': row.line}
+
+
 # ---- 構裝與駭入程式 ----
 
 def admin_for_grade(adm: dict, i: int) -> dict:
@@ -736,7 +808,7 @@ def do_construct(c: Ctx, row: Row) -> None:
             if ac:
                 e['archetype'] = ac
             else:
-                e['_miss']['archetype'] = f'原型「{at}」沒有對到 weapon_class（引擎只有 melee、shotgun、pistol、smg、rifle、sniper、lmg、heavy、neural_gun、neural_melee）'
+                e['_miss']['archetype'] = f'原型「{at}」沒有對到 weapon_class（引擎的 weapon_class 沒有這個原型）'
             dtxt = txt(row.get('傷害'))
             m = re.match(r'^(\d+d6)', dtxt)
             if m:
@@ -1243,6 +1315,8 @@ def classify(row: Row) -> str | None:
     if h2n == '3':
         if h3n == '3.1' and '晶片' in hdr:
             return 'dup:blueprint'   # 邊緣橋的十個型號／其他等級的原廠組合：同一個 id 在後面的設計圖表也有
+        if h3n == '3.2' and hdr[0] == '設計圖' and '型號 kind' in hdr:
+            return 'drone'   # 3.2 的無人機設計圖表：不歸任何 weapon_class，對到 DroneDef（AE6、AG7；IMP-16）
         if hdr[0] == '設計圖' or row.h4 and row.h4.text.startswith('補的設計圖'):
             return 'blueprint'
     if h2n == '4' and hdr[0].startswith('藥'):
@@ -1331,7 +1405,7 @@ def convert(doc_path: str | None = None) -> Ctx:
         sid = id_of(row.get('id'))
         for col, val in row.by.items():
             if k and pending.is_pending(val):
-                c.u(k.split(':')[-1].replace('construct_v', 'construct'), sid, 'design-pending', row.line, f'{col}：{txt_raw(val)}', '設計書這一格寫「待補／待平衡」，該欄不寫；必填欄的話整筆進 partial')
+                c.u(k.split(':')[-1].replace('construct_v', 'construct').replace('drone', 'item'), sid, 'design-pending', row.line, f'{col}：{txt_raw(val)}', '設計書這一格寫「待補／待平衡」，該欄不寫；必填欄的話整筆進 partial')
         if k is None:
             if sid:
                 name = txt(row.get('名字', '設計圖', '零件', '名稱', '飾品', '道具'))
@@ -1347,6 +1421,8 @@ def convert(doc_path: str | None = None) -> Ctx:
             do_blueprint(c, row, wc_, wn_)
         elif k == 'item':
             do_item(c, row)
+        elif k == 'drone':
+            do_drone(c, row, state)
         elif k == 'construct':
             do_construct(c, row)
         elif k == 'construct_v':
@@ -1615,6 +1691,10 @@ def main(argv=None) -> int:
                 json.dump({'_note': '機械取得的欄位；_state 標必填欄沒有值的原因，_raw 是原文的格子（給之後翻譯）。出處見 partial_src。', 'entries': r['partial'], 'partial_src': r['psrc']}, f, ensure_ascii=False, indent=2)
                 f.write('\n')
         summary.append((kind, len(r['ok']), len(r['partial']), sum(1 for v in r['rejected'].values() if v['kind'] == 'schema')))
+    with open(os.path.join(a.out, 'drone_def.json'), 'w', encoding='utf-8') as f:   # IMP-16（AE6、AG7）：DroneDef（engine/src/features/summons/drones.ts）；不是世界包的種類
+        json.dump({'_batch': batch, '_note': '無人機設計圖（ITEMS 3.2）→ DroneDef { kind, grade, name, item }；item 是同名物品（out/item.json 的 drn_ 開頭）。_raw 是表上沒地方放的欄（必要的槽、選配、生命、護甲、授權、成品）。出處見 src。',
+                   'drones': c.drones, 'src': c.drone_src}, f, ensure_ascii=False, indent=2)
+        f.write('\n')
     with open(os.path.join(a.out, 'slice-b.skipped.json'), 'w', encoding='utf-8') as f:
         json.dump({'_batch': batch, 'skipped': c.skipped, 'duplicates': c.dups}, f, ensure_ascii=False, indent=2)
         f.write('\n')

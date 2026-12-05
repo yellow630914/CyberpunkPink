@@ -78,7 +78,7 @@ export function parseSetup(raw: unknown): { parsed: Parsed; problems: string[] }
   if (s.fx !== undefined && !isRecord(s.fx)) p.push('fx 要是一個物件。')
   const fx: Fx = {}
   for (const key of ['half', 'skip', 'trace_half', 'lace_down', 'gate_open', 'near_core'] as const) if (fxRaw[key] === true) fx[key] = true
-  for (const key of ['minus', 'trace_start'] as const) {
+  for (const key of ['minus', 'trace_start', 'trace_rise'] as const) {
     if (fxRaw[key] === undefined) continue
     if (isInt(fxRaw[key])) fx[key] = fxRaw[key] as number
     else p.push(`fx.${key} 要是整數。`)

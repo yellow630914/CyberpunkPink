@@ -213,7 +213,10 @@ export function addTrace(run: BattleRun, amount: number, o: { by?: BattleUnit; t
   const from = traceOf(b)
   if (from === undefined || run.over || !Number.isFinite(amount)) return 0
   const halved = Math.round(amount) > 0 && originNet(b).trace_half === true
-  const add = halved ? Math.ceil(Math.round(amount) / 2) : Math.round(amount)
+  // 詞條的 trace_rise（M7-engine-followups-5 GP10；開戰的人在 origin.ext.net.trace_rise 給）：減半之後再加減，最少 0
+  const riseRaw = originNet(b).trace_rise
+  const rise = Math.round(amount) > 0 && typeof riseRaw === 'number' && Number.isFinite(riseRaw) ? riseRaw : 0
+  const add = Math.round(amount) > 0 ? Math.max(0, (halved ? Math.ceil(Math.round(amount) / 2) : Math.round(amount)) + rise) : Math.round(amount)
   const to = Math.max(TRACE_MIN, Math.min(TRACE_MAX, from + add))
   if (to === from) return 0
   b.field.trace = to

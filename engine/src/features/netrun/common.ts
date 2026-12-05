@@ -9,11 +9,18 @@ import { traceMod } from './tracemod'
 import { layerLabel, partyOf, setupOf } from './start'
 
 /**
- * 追蹤度加減的量照連動：這一段的 fx.trace_half 讓「上升」減半（進位；M3 審查應修 2）。減少的不動。
- * 所有自己寫的追蹤度變更（下載、警報節點、探索中的管理行動）都要經過這裡；從效果進來的量由量表的 adjust 減半，戰鬥裡的由 netcombat 的 addTrace 看 origin.ext.net.trace_half。
+ * 追蹤度加減的量照連動：這一段的 fx.trace_half 讓「上升」減半（進位；M3 審查應修 2）；再加上詞條的 fx.trace_rise（M7-engine-followups-5 GP10），最少 0。減少的不動。
+ * 所有自己寫的追蹤度變更（下載、警報節點、探索中的管理行動）都要經過這裡；從效果進來的量由量表的 adjust 照同樣的算法，戰鬥裡的由 netcombat 的 addTrace 看 origin.ext.net.trace_half、trace_rise。
  */
 export function traceDelta(run: NetRun, delta: number): number {
-  return delta > 0 && setupOf(run).fx.trace_half ? Math.ceil(delta / 2) : delta
+  return riseOf(setupOf(run).fx, delta)
+}
+
+/** 往上的量：先減半（進位）再加減 trace_rise，最少 0；往下的不動。 */
+export function riseOf(fx: { trace_half?: boolean; trace_rise?: number }, delta: number): number {
+  if (delta <= 0) return delta
+  const half = fx.trace_half ? Math.ceil(delta / 2) : delta
+  return fx.trace_rise ? Math.max(0, half + fx.trace_rise) : half
 }
 
 /**

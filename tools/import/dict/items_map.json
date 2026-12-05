@@ -15,6 +15,7 @@
     "神經節": "chip", "活體神經": "neuron", "基因譜": "software", "配分的譜": "software", "骨或甲殼": "plate", "骨": "plate", "甲殼": "plate",
     "培養肌": "actuator", "感官": "sensor", "代謝腺": "power", "活皮": "skin", "毛皮": "skin", "爪": "blade", "棘": "blade", "蛛絲": "fiber"
   },
+  "part_special_type": {"手槍": "pistol", "智慧手槍": "smart_pistol", "機甲的武裝掛點": "mech_hardpoint", "醫療器材": "medical_gear", "甲板": "deck"},
   "part_kit": {"智慧套件": ["chip", "software"], "神經連結": ["neuron"], "屏蔽襯裡": ["skin"]},
   "non_part_slot": ["內藏槽", "藏匿艙"],
   "part_state": {"新品": "new", "二手": "used", "同人": "doujin", "活體": "living"},
@@ -24,13 +25,13 @@
   "weapon_class": {
     "近戰": "melee", "霰彈槍": "shotgun", "手槍": "pistol", "衝鋒槍": "smg", "步槍": "rifle",
     "狙擊槍": "sniper", "輕機槍": "lmg", "重武器": "heavy", "重型": "heavy",
-    "感官彈槍": "neural_gun", "電擊器與電擊鞭": "neural_melee"
+    "感官彈槍": "neural_gun", "電擊器與電擊鞭": "neural_melee", "干擾": "jam", "鞭": "whip"
   },
   "damage_type": {"物理": "physical", "熱能": "thermal", "電磁": "em", "神經": "neural", "快感": "pleasure"},
   "cut": {"女": "female", "男": "male", "男娘": "femboy", "中性": "neutral", "自選": "custom"},
   "vehicle_class": {"機車": "motorcycle", "汽車": "car", "浮空車": "hover"},
   "slot": {
-    "橋": "bridge", "腦": "brain", "眼": "eye", "耳": "ear_throat", "喉": "ear_throat", "軀幹": "torso",
+    "橋": "bridge", "腦": "brain", "眼": "eye", "耳": "ear_throat", "喉": "ear_throat", "耳與喉": "ear_throat", "軀幹": "torso",
     "皮膚": "skin", "臂": "arm", "腿": "leg", "私密": "intimate"
   },
   "covers": {

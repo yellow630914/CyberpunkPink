@@ -8,9 +8,9 @@
 import { describe, expect, it } from 'vitest'
 import type { AiRequest, ContentPack, DescField, DescribeDef, Feature, GameState, LoreHit, LoreQuery, Presence, SheetDef, SpecialMapEntry, TaskDef } from '../../src'
 import {
-  FACTION_DESC_FIELDS, FakeProvider, LORE_BUDGET, Limiter, MAX_CACHE_BREAKPOINTS, MAX_SYSTEM_BREAKPOINTS, NPC_DESC_FIELDS, SCENE_KINDS, SCENE_KIND_NAMES, SCENE_LORE_CHARS,
-  SCENE_MAX_BLOCKS, SCENE_NOTE, SceneMemoStore, USER_PART_SEPARATOR, charsOf, clone, descFieldProblems, eachOf, effectCtx, fieldTableProblems, fieldsOf, gateHolds,
-  joinSystem, knowsProblems, markersInLayout, planScene, ruleSections, runTask, sanitizeRecipe, sanitizeRecipeTune, secretProblems,
+  FACTION_DESC_FIELDS, FakeProvider, LORE_BUDGET, Limiter, MAX_CACHE_BREAKPOINTS, MAX_SYSTEM_BREAKPOINTS, SCENE_KINDS, SCENE_KIND_NAMES, SCENE_LORE_CHARS,
+  SCENE_MAX_BLOCKS, SCENE_NOTE, SceneMemoStore, USER_PART_SEPARATOR, charsOf, eachOf, effectCtx, fieldsOf,
+  joinSystem, markersInLayout, planScene, ruleSections, runTask, sanitizeRecipe, sanitizeRecipeTune,
 } from '../../src'
 import { inputOf, sectionOf } from '../../src/shell/ai/fakeProvider'
 import { makeActor, makeGame } from '../../src/testkit'

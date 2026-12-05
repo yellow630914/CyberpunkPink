@@ -118,7 +118,11 @@ export const netrunFeature: Feature = {
       },
       adjust: (state, _key, delta) => {
         const run = readRun(state)
-        return run && delta > 0 && setupOf(run).fx.trace_half ? delta / 2 : delta
+        if (!run || delta <= 0) return delta
+        // 連動減半（不進位，量表照它的規則化成整數）、詞條的 trace_rise 再加減（M7-engine-followups-5 GP10；最少 0）
+        const fx = setupOf(run).fx
+        const half = fx.trace_half ? delta / 2 : delta
+        return fx.trace_rise ? Math.max(0, half + fx.trace_rise) : half
       },
     })
 

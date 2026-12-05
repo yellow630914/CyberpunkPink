@@ -87,6 +87,7 @@ export function battleLaunch(k: Kernel, state: GameState, run: NetRun, net: NetE
     reinforce: noPursuit ? {} : reinforceOf(k, state, run), locate_rounds: rules.locate_rounds, ...(noPursuit ? { pursuit: false } : {}), ...(target.patrol ? { patrol: true } : {}), ...(ambush ? { ambush: true } : {}),
     // 連動讓這一段的追蹤度上升減半：戰鬥裡的每一次上升也減半（M3 審查應修 2）
     ...(setupOf(run).fx.trace_half ? { trace_half: true } : {}),
+    ...(setupOf(run).fx.trace_rise ? { trace_rise: setupOf(run).fx.trace_rise } : {}),
   }
   // 沉溺區：戰鬥中拔線也要過檢定（netcombat 讀 unplug；dev/adr/0028 第二節）
   const unplug = battleUnplug(k, state, run, sheetId)
@@ -126,6 +127,7 @@ export function eventFightPart(k: Kernel, state: GameState, event: string): Part
     run: run.id, map: run.map, sheet: at.sheet, node: `event:${event}`, region: run.region, dc: net.dc,
     reinforce: noPursuit ? {} : reinforceOf(k, state, run), locate_rounds: rules.locate_rounds, ...(noPursuit ? { pursuit: false } : {}),
     ...(setupOf(run).fx.trace_half ? { trace_half: true } : {}),
+    ...(setupOf(run).fx.trace_rise ? { trace_rise: setupOf(run).fx.trace_rise } : {}),
   }
   const unplug = battleUnplug(k, state, run, at.sheet)
   if (unplug) (ext.net as Record<string, unknown>).unplug = unplug

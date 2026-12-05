@@ -323,6 +323,8 @@ const officeWith = (modFx: Rec[], links: Rec = {}) => worldWith((c) => {
   c.commission = c.commission!.map((m) => (m.id === 'cm_tw_office' ? { ...m, mod_fx: modFx, links: { ...m.links, ...links } } : m))
 })
 const enter = (g: ReturnType<typeof worldWith>, branch = 'assault'): Report[] => {
+  // 潛行的分支要隱匿 2 級
+  g.state.actors[g.state.pc!]!.skills.stealth = 2
   g.launch('commission', { def: 'cm_tw_office' }, { by: 'fixer', ref: 'fx_1' })
   g.commit(chooseFace(g.k, g.state, 'meat'))
   return g.commit(chooseBranch(g.k, g.state, branch, {}))
@@ -422,9 +424,9 @@ describe('不變式 2168：alert_rise、trace_rise：每次上漲加減（最少
     enter(g)
     const map = readRun(g.state)!.map!
     const before = meterOf(g.k, g.state, 'alert', map)
-    g.commit({ kind: 'event', action: 'test.alert', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'alert', key: map, delta: 10 }], outcome: { result: 'ok', summary: '警戒' } })
+    g.commit({ kind: 'event', action: 'grid.test_alert', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'alert', key: map, delta: 10 }], outcome: { result: 'ok', summary: '警戒' } })
     expect(meterOf(g.k, g.state, 'alert', map)).toBe(before + 15)
-    g.commit({ kind: 'event', action: 'test.alert', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'alert', key: map, delta: -4 }], outcome: { result: 'ok', summary: '警戒' } })
+    g.commit({ kind: 'event', action: 'grid.test_alert', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'alert', key: map, delta: -4 }], outcome: { result: 'ok', summary: '警戒' } })
     expect(meterOf(g.k, g.state, 'alert', map)).toBe(before + 11)
   })
 

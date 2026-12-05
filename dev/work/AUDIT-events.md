@@ -503,3 +503,72 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 - DEFEAT 開頭列的四種寫法（`flag tuning:`、`flag hostility_floor:`、`flag record_leak:`、`condition habit:`）前三種照 G5 換成正式效果名；第四種屬於 AUD-E11。
 - 「需要名冊上有人或人情」寫成 `need: any [ roster_has {}, has_favor { dir: owed_to_pc } ]`，現有能力就寫得出來（轉換規則）。
 - BOND_QUESTS 的 `bond`、`outfit` 步驟、「不下雨」與任務結構，交給任務稽核。
+
+---
+
+# 套用紀錄（DOC-events-apply，文件代理，2026-12-05）
+
+照「總指揮審定」套用改內容的部分，只動 `docs/content/` 的 EVENTS_CITY、ADULT_EVENTS、LURE_EVENTS、DEFEAT_EVENTS、BOND_QUESTS。每處改寫在原句留「AUDIT-events E**」或「原本…」的標記，轉換器讀得到出處。`python3 tools/docs/check.py` 0 個問題。
+
+## 各題改了幾件
+
+| 題 | 改了 | 說明 |
+|---|---|---|
+| E2 蠱惑兩段 | LURE 82 件 | 「三段強度」改寫成「兩段結構」（第一段：順著牠不結束、拒絕、問牠是誰、第四選項；第二段：三個順著牠各掛 `lure_mode{ai, mode: first／gated／service}`、`show_locked: false`）；每件的「沒有標籤時」「沉溺 65 以上」兩行標明掛哪個 mode；`adult_soft` 全部拿掉，改成「沒有 `adult_scene`，正文寫到碰觸、擁抱、耳語為止」。每件的選項沒有逐件重拆成兩段的正文，轉換規則照開頭的「兩段結構」做 |
+| E4 金額 | DEFEAT 24 處（17 件）＋ ADULT 1、CITY 2 | `[a／b／c]` 全取中間值 b；DEFEAT 開頭「共用的約定」與 1.3 節「金額」兩條改寫成固定值；CITY 143（借他 400）、680（去贖 1,500）、ADULT 1170（賠錢 1,000）取 II 級那個數 |
+| E5 擲骰 | 29 處 | 1d6 → 4（CITY 15、ADULT 6）、2d6 → 7（CITY 4）、`1d4+2` → 5（DEFEAT 3）、CITY 2117 的 1d20 分成敗改成固定結果（帳戶 C$180，淨賺 C$80，見 AH3） |
+| E14 沒人發的觸發點 | LURE `wall_crossed` 29、LURE `malware` 6、ADULT `malware` 7、ADULT `bond` 17 | `wall_crossed` → 觸發點 `colony` ＋ `requires: flag wall_crossed`；`malware` → `daily`／`rest`／`login` ＋ `malware{id, stage}`（潛伏 0、發作 1、擴散 2）；`bond` → `rest`／`home`（`cast` 寫 `known{stage: 交心}`） |
+| E15 倍率 | 15 處 | 琉璃宮晶片事件、契約工作、第七棚、電器街稽核、桃子屋／潛艙店／月台市的加成改成 `cash` 固定增減（基準：半夢清醒模式一班 144、晶片一班 240、第七棚約 100、電器街一班 80，四捨五入到 10） |
+| E17 未知沒揭開 | CITY 13 件＋2 處效果 | 12 件照表，另補 3123（抹除，同類），效果 2787、3192 改 `scout_reveal { cat: employer }` |
+| E18 NPC 狀況 | CITY 5 件 | `npc_life` ＋ `where.what`，`$a` → `$npc`；「被挖走」留 `enter_block` |
+| E19 會員資格 | 4 件 | 照表 |
+| E20 天氣 | CITY 3、ADULT 1、BOND_QUESTS 3 步 | 改 `district_state{flood}`；BOND_QUESTS 只動「不下雨」那一個詞，結構沒碰 |
+| E21 獨自／隊上有人 | 10 件 | 在 EVENTS_CITY 共用寫法補「夥伴列」（十二位夥伴 id：`npc_xiaomai`、`npc_jo`、`npc_zero`、`npc_cheng`、`npc_penny`、`npc_nana`、`npc_amber`、`npc_akari`、`npc_mashiro`、`npc_ray`、`npc_yuzu`、`npc_shiori`），各件引用 |
+| E22 曝露度容忍 | 1 件 | `exposure { max: 1 }` |
+| E23 跳段 | 6 件 | ADULT 2、DEFEAT 4 |
+| E24 `order contract_signed_*` | 8 件 | `contract_sign`／`bridge_right` |
+| E25 `$client` | 3 件 | `rep −1` |
+| E26 開別的活動 | 8 件 | 照表；街區 id 留角括號 |
+| E27 鎖 | 14 處 | 13 件照表，另補 CITY 3303（同樣的「鎖義體 24 小時」） |
+| E28 吉祥物 | CITY 吉祥物一節（目擊 +N 共 22 處、門檻 7 處、0 以上刪 5 處） | 全改計數器 `mascot` |
+| E29 馴化 | 15 處 | 照表 |
+| E30 由別人擲 | 13 件 | DC 降 4、費用照付；`$caller` 沒動（見 AH11） |
+| E31 沒人發的觸發點 | ADULT 約 40 件 ＋ CITY 3 件 | `downed`、`drug`、`outfit`、`captive`、`stream` 全部改寫；CITY 網內 `open` → `enter_floor`（並刪掉兩句「netrun 不發 open」的警示） |
+| E32 掃描 | 4 件 | `start { activity: scan, setup }` |
+| E33 下一次權重 | 6 件 | 旗標＋`weight_mods`；CITY 2765 改權重 4 |
+| E34 升階、少一樣東西 | 2 件 | 照表 |
+| E11 表外 11 處 | 8 處改、3 處不用改 | 一身酒味、封街、淹水、凍傷、鎮溺隊、斷電、心不在焉、車隊回來；DEFEAT 三處 `condition habit:<標籤>` 本來就是表裡的寫法，沒動 |
+
+## 沒套成的與原因
+
+- **E1、E6、E16**（規則資料、轉換字典、轉換規則）：不在設計書，沒動。
+- **E3、E7、E8、E11（表內）、E12、E9、E13、E10**：照指示不碰。E17 的 `where.stage`／`where.last` 寫法是 E9 引擎補了才讀得到。
+- **要資料代理改的規則資料**（文件裡已經照新寫法寫了）：`engine/data/rules/event_scopes.json`（E1：adult、rogue_ai、street 的 sleep_out 與 npc_life、home 的 npc_life、live 的 live_secret）；`engine/data/rules/counters.json` 加 `mascot`（0～20）並刪掉 `mascot` 範圍的 `flags_at`（E28）；`event_rules.startable` 加 `scan`（E32）；E31 的 ADULT 事件改到 `live` 範圍。
+- **E2 沒有逐件重寫成兩段的完整正文**：每件原本就有「順著牠／拒絕／問牠是誰」「沒有標籤時」「沉溺 65 以上」這幾行，我在開頭寫了統一結構、並在每件的兩行上掛 `lure_mode`，沒有把 82 件各自重排成 `stages`；轉換器照結構做。
+- **E32 要先確認事件裡開掃描不會撞上事件視窗**：沒跑（需要引擎）。
+
+## 問題（AH，每題一個建議）
+
+- **AH1（E2）** `adult_soft` 在 DATA 第 4 節欄位定義與 PROMPTS 7.5 節（軟色情路由）還在，LURE 事件不再標它。建議：保留 PROMPTS 7.5 的規則，路由改由「第二段的 `mode: first` 選項」觸發；DATA 的 `adult_soft` 欄加一句「只留給 AI 提議的事件」。
+- **AH2（E4）** 固定值取中間那一級後，I 級區付不起、V 級區形同不罰（DEFEAT 開頭原本的理由）。建議：先照做，平衡時看玩家資金曲線，必要時改成按區的等級分兩組固定值（不補引擎）。
+- **AH3（E5）** CITY 2117 買賭徒內幕本來是 1d20 分成敗，審定表的 1d20 → 11 會變成必成功，所以改成固定「帳戶 C$180（淨賺 C$80）」。建議：維持；若要保留賭的感覺，改成一個街頭直覺檢定（DC 10）。
+- **AH4（E14）** 惡意韌體的 id 沒定案，條件寫成 `malware{id: <發情蠕蟲>／<傀儡絲>／<竊聽花>／<妖精的吻>, stage}`；`bond` 的 `known{stage: 交心}` 是照 NPC_SYSTEM 的階段名（交心 = 親密度 40～59），沒查到引擎認的階段 id。建議：等惡意韌體資料與 NPC 階段 id 定案時填。
+- **AH5（E15）** 基準工錢是估的（半夢清醒模式 144、晶片 240、第七棚約 100、電器街 80、桃子屋與潛艙店的加成各一個整數）。建議：平衡時整批對一遍，轉換時不要自己重算。
+- **AH6（E17）** 「權重 ×0.5」寫在「在哪、條件」那一行，而不是「類型」的權重欄。建議：轉換規則把這個倍率乘進 `weight`，不要另開欄位。
+- **AH7（E21）** 十二位夥伴的 id 是從 `engine/data/world/npcs.json` 對出來的（小麥是 `npc_xiaomai`、澄是 `npc_cheng`）；潛網者的四位是零、澄、潘妮、燈。建議：照這個，轉換字典放「夥伴列」。
+- **AH8（E23）** DEFEAT 另有五處「回到這一段的其他選項」（約 1568、1754、2066、2487、2533 行）和 ADULT 兩處 `chain 到選項 3`（約 499、842 行）也是跳段，審定表沒列，沒動。建議：照 E23 同樣改成「進下一段」或 `ends: true`，這七處交下一輪。
+- **AH9（E24、E26）** 缺 id：`<白衣的 npc id>`（DEFEAT 892）；限制級橋權的「兩週」找不到近似，寫進正文；`well_champion` 改由 `arena_result` 而且有 `well_rematch` 的事件給，但那件事件沒寫。建議：ADULT 補一件 `ev_ad_well_champion`（觸發點 `arena_result`、`requires: flag well_rematch`、效果 `flag well_champion`、豔名 +4），白衣的 id 等 NPC 資料。
+- **AH10（E26、E27、E34）** 街區與格位 id 還沒有（`<熔爐的街區>`、`<井的街區>`、`<另一區的醒來街區>`、`<無人機的格位>`）。建議：街區 id 等 G1′ 的街區資料，轉換字典填；無人機那一件改成 `gear_take { group: carry }`（從背包拿一件）就不需要格位。
+- **AH11（E30、E3）** DEFEAT 58、104 的 `$caller`（工單 A 的 E3）沒動，E30 只改了 DC。建議：A 工單做完 E3 時同批把 `$caller` → `$d`。
+- **AH12（E28）** STORY_QUESTS 第 8 節的「看到氣球不要回頭」原本讀 `mascot_3`、`mascot_6` 旗標，旗標取消了。建議：改成 `counter{key: mascot, min: 3／6}`，一行改，交任務稽核一起做（我沒動 STORY_QUESTS）。
+- **AH13（E31）** 標籤 id 沒有：`style` 的 `<歡場>`、`wearing` 的 `<遙控道具>`、`<貞操具>`、`<束具>`、`<項圈>`、`<人偶晶片 id>`；蜜腺人類保全的兵種 id 只有候選（`en_nc_orderly`、`en_nc_shifter`）。建議：ITEMS 標籤定案後一起填；兵種 id 請 ENEMY_ROSTER 確認是哪一個。
+- **AH14（E19）** 新增了三個要有人立的旗標：`eden_guest`、`angel_member`、`mirrorhall_guest`。建議：轉換時登記進旗標清單，給它們的事件（買會員、受邀）在對應的事件裡加 `flag`。
+- **AH15（E11）** DEFEAT 開頭列的 `condition habit:<標籤>` 與表內 66 個狀態名（181 件）都留給工單 B；表外 8 處已改成 `condition 酒意／著涼／分神`、`district_state`、`flag convoy_back`。建議：B 做完後轉換器對一次狀態名。
+
+## 總指揮審定 AH1～AH15（2026-12-05）
+- 全部照建議。補充：
+  - AH2：先照中間值；平衡時若 I 級區付不起，改成按區的等級分兩組固定值，不補引擎。
+  - AH3：維持固定結果 C$180。
+  - AH8、AH9（補 `ev_ad_well_champion`）、AH12：併入任務稽核後的文件套用一起做。
+  - AH4、AH10、AH13：id 等資料定案；轉換時先保留角括號並標 pending。
+  - AH11、AH15：併入引擎工單 A、B。
