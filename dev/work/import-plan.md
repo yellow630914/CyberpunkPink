@@ -531,3 +531,5 @@ tools/import/
   4. 大量的：列出引擎各要補哪幾種能力，評估能否合併成較少的通用機制，寫合併方案與工作量。
 
 - **切片 B 補欄（DOC-slice-b 回報，2026-12-05）AA1～AA10**，詳見 `dev/work/DOC-slice-b.md`：載具 12→15 進包。AA1、AA2、AA5、AA6、AA7(1) 轉換器的事，追加給 IMP-15；AA3 **使用者 2026-12-05：刪掉駭鏈路的控制版，不改引擎**（ITEMS、DATA、ENEMIES 已改；引擎 `mech_link_jam` 狀態仍留給其他用途）；AA7(2) 斷路「持續到敵人的下一回合結束」寫 `turns` 2：照代理（語意對應，不是設計）；AA8 14.2 加「說明」欄（a）、AA9 兩個非牌子名不寫 `brand`（a）、AA10 騾子座位 2、車斗 4 人寫在特性（a）：小事，照建議。
+
+- **物品轉換器（IMP-15 回報，2026-12-05）**：item 556、blueprint 291、part 719、quickhack 19、vehicle_mod 4、vehicle_shop 3 進包；切片 B 0 錯。AE1～AE10 照收束原則走「改寫內容」：派文件代理先列「原文 → 改寫後」給使用者看（DOC-items-rewrite），同意後才動。AE11 已因 AA3 刪控制版而消失。construct 的鞭／干擾字典與 `far` 留給下一張轉換器工單。
