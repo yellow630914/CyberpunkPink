@@ -5,7 +5,7 @@
 
 import type { BattleActionDef, BattleInput, BenchEntry, BattlePick, BattlePickOption, BattleRun, BattleTarget, BattleTargetKind, BattleTargetOption, BattleUnit, BattleView, BattleWeapon, Kernel, RollPart } from '../../core'
 import type { AttackResult } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, WOUND_PARTS, coverAt, gradeDice, noteAttack, onField, otherSide, poolName, poolShort, unitAt, unitsOf, wielded } from '../../core'
+import { BATTLE_SLOTS, BURST_TAG, BattleBlocked, WOUND_PARTS, coverAt, gradeDice, noteAttack, onField, otherSide, poolName, poolShort, unitAt, unitsOf, wielded } from '../../core'
 import { aiDefsOf, registerAiStance } from './ai'
 import type { Layer } from './column'
 import { OVERCLOCK, colIn, colOf, gearBlocks, layerOf, liveCols } from './column'
@@ -233,19 +233,25 @@ function doAttack(run: BattleRun, u: BattleUnit, ab: AbilityEntry, m: MeatDef, t
   const spent = atk.spend === 'all' ? (spentRam ?? w?.mag?.now ?? 1) : typeof atk.spend === 'number' ? atk.spend : 1
   const weapons = atk.each_weapon ? liveWeapons(u) : typeof atk.any_weapon === 'string' ? [typedWeapon(u, atk.any_weapon)] : [undefined]
   let result: AttackResult | undefined
+  // 壓制的 DC 加開火那一把的 suppress_dc（each_weapon 是最後一件）
+  let fired: BattleWeapon | undefined
   for (const each of weapons) {
     if (result && (target.out || u.out)) break
     const base = each ?? w
+    fired = base
     const weapon = atk.cover_double && base ? { ...base, coverMult: base.coverMult * 2 } : each
+    // free_mag 不扣彈匣，核心看不到花了幾格：照算的格數 2 以上、武器有彈匣，自己帶 burst（M7-DD3，GD3；扣彈匣的由核心標）
+    const burst = atk.free_mag && spent >= 2 && !!base?.mag
+    const tags = m.tags?.includes(OVERCLOCK) ? ['skill', OVERCLOCK] : ['skill']
     result = run.attack(u, target, {
-      aimed: atk.aimed, hit: atk.hit, label: ab.name, tags: m.tags?.includes(OVERCLOCK) ? ['skill', OVERCLOCK] : ['skill'],
+      aimed: atk.aimed, hit: atk.hit, label: ab.name, tags: burst ? [...tags, BURST_TAG] : tags,
       ...(weapon ? { weapon } : {}),
       ...(atk.spend !== undefined ? { spend: atk.free_mag ? 0 : spent } : {}),
       ...(atk.dice === 'spent_minus_1' ? { dice: spent - 1 } : {}),
       ...(typeof part === 'string' ? { part } : {}),
     })
   }
-  if (result && atk.suppress && !atk.suppress.auto && !result.aborted) suppressAfter(run, u, target, atk.suppress, spent)
+  if (result && atk.suppress && !atk.suppress.auto && !result.aborted) suppressAfter(run, u, target, atk.suppress, spent, fired)
   return result
 }
 

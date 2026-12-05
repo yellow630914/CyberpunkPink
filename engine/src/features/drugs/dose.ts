@@ -10,7 +10,7 @@ import type { ActorId, Change, Effect, EffectStepCtx, GameState, Kernel, ReportD
 import { ActionBlocked, clone, countItem, effectCtx, isSafeInt } from '../../core'
 import type { DrugDef, DrugsExt } from './model'
 import {
-  MAX_ADDICTION, USE_ACTION, drugDef, drugRules, isLive, isUnbridged, nameOfDrug, nextMonday, nowOf, readDrugs, writeDrugs,
+  ADDICTION_GAIN_STAT, MAX_ADDICTION, USE_ACTION, drugDef, drugRules, isLive, isUnbridged, nameOfDrug, nextMonday, nowOf, readDrugs, writeDrugs,
 } from './model'
 
 export interface DoseSpec {
@@ -87,7 +87,9 @@ export function doseResult(k: Kernel, state: GameState, actor: ActorId, doses: D
     if (def.addiction && def.addiction.per_dose > 0 && !def.suppressant) {
       const row = d.addiction[spec.id] ?? { value: 0, last: now, used_week: false }
       const from = row.value
-      row.value = Math.min(MAX_ADDICTION, row.value + def.addiction.per_dose * n)
+      // 每一劑 max(1, per_dose ＋ addiction_gain)（酒量好、貪杯；M7-perk-stats）
+      const gain = k.stats.hasStat(ADDICTION_GAIN_STAT) && state.actors[actor] ? k.stats.stat(state, actor, ADDICTION_GAIN_STAT) : 0
+      row.value = Math.min(MAX_ADDICTION, row.value + Math.max(1, def.addiction.per_dose + gain) * n)
       row.last = now
       row.used_week = true
       d.addiction[spec.id] = row

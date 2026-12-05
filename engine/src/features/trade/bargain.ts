@@ -377,7 +377,8 @@ export function negotiateLong(k: Kernel, state: GameState, shop: string | ShopEn
   const entry = shopEntry(k, shop)!
   const rules = tradeRules(k)
   const pc = state.pc!
-  const roll = rollCheck(k.stats, state, { actor: pc, attr: 'charm', skill: 'negotiate', dc: dcFor(longDc(k, state, entry), state.rules), tags: [], purpose: `trade.long/${entry.id}/${state.time.day}` })
+  // 標籤照殺價這個行動種類寫的（trade：殺價高手讀它；M7-perk-stats、AUDIT-skills S1 能力 3）；對象是店主（有勢力的話發 target:*）
+  const roll = rollCheck(k.stats, state, { actor: pc, attr: 'charm', skill: 'negotiate', dc: dcFor(longDc(k, state, entry), state.rules), tags: [...(k.actions.get(BARGAIN_KIND)?.tags ?? [])], ...(entry.owner ? { target: entry.owner } : {}), purpose: `trade.long/${entry.id}/${state.time.day}` })
   const gain = roll.degree === 'critical' ? rules.long.critical : roll.degree === 'success' ? rules.long.success : 0
   const trade = tradeOf(state)
   const old = trade.long[entry.id]?.pct ?? 0

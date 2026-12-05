@@ -291,7 +291,7 @@ describe('邊界 COMBAT_SYSTEM 第 5 節：彈匣', () => {
     expect(spend(testWeapon('pistol', 20), 0)).toMatchObject({ status: 'refused', left: 0 })
   })
 
-  it('輕機槍的掃射：要彈匣裡有 2 格（1 格不行、2 格可以）、花 2 格；不是輕機槍不能掃射；打完目標要過定力 DC 14', () => {
+  it('輕機槍的掃射：要彈匣裡有 2 格（1 格不行、2 格可以）、花 2 格；不是輕機槍不能掃射；打完目標要過定力 DC 13（M7-DD3：對齊 COMBAT 第 5 節）', () => {
     const lmg = (now: number) => ({ ...testWeapon('rifle', 30), name: '輕機槍', class: 'lmg', mag: { now, max: 4 }, traits: ['sweep', 'heavy'] })
     const g1 = game(lmg(1))
     turn(g1)
@@ -302,7 +302,7 @@ describe('邊界 COMBAT_SYSTEM 第 5 節：彈匣', () => {
     expect(r.status).toBe('applied')
     expect(mag(g2).now).toBe(0)
     const save = r.reports[0]!.timeline.map((b) => b.roll).find((x) => x?.skill === 'composure')
-    expect(save?.dc).toBe(14)
+    expect(save?.dc).toBe(13)
     const g4 = game(lmg(4))
     turn(g4)
     g4.battleAct({ action: 'shoot', target: { unit: 'f1' }, pick: { sweep: true } })

@@ -888,7 +888,7 @@ export interface War {
   city_fx?: CityEffect
   /** 這一場某一格的分數加成（偶像的畢業公演） */
   bonus: Partial<Record<Cell, number>>
-  foe_state: { bribes: number; visited: boolean; visit_stun?: boolean; ep_penalty?: number; open?: string[]; last?: string[]; pr_mod?: number; guard?: number; first_done?: boolean; line?: string; line_ref?: string; refused?: number }
+  foe_state: { bribes: number; visited: boolean; visit_stun?: boolean; ep_penalty?: number; open?: string[]; last?: string[]; pr_mod?: number; guard?: number; first_done?: boolean; line?: string; line_ref?: string; refused?: number; pr_round?: number; cost?: Record<string, number> }
   /** 你的起始格（開場時記；對手的 when 的 near_your_start 看；M7-engine-followups-5 AC5 (a)。舊的存檔沒有） */
   you_start?: Cell[]
   /** 開戰時問回來的被動（修正與反應；戰役中途不再問，免得中途換裝備改變規則） */
@@ -998,6 +998,12 @@ export function warProblems(w: unknown): string[] {
   if (!isRecord(w.used)) p.push('used 要是物件')
   if (!isRecord(w.bonus)) p.push('bonus 要是物件')
   if (!isRecord(w.foe_state) || !intIn(w.foe_state.bribes, 0, 9) || typeof w.foe_state.visited !== 'boolean') p.push('foe_state 要是 { bribes, visited, … }')
+  // 開場表留下的（M7-engine-C）：每回合的公關點加減、行動的花費
+  else {
+    const fs = w.foe_state as Record<string, unknown>
+    if (fs.pr_round !== undefined && !intIn(fs.pr_round, -30, 30)) p.push('foe_state.pr_round 要是整數（對手每回合的公關點加減）')
+    if (fs.cost !== undefined && !(isRecord(fs.cost) && Object.entries(fs.cost).every(([id, n]) => (ACTION_IDS as readonly string[]).includes(id) && intIn(n, 0, 10)))) p.push('foe_state.cost 要是 { 行動 id: 0～10 }')
+  }
   if (!isRecord(w.origin) || !isText(w.origin.by)) p.push('origin 要是 { by, … }')
   if (w.result !== undefined && !(isRecord(w.result) && (OUTCOMES as unknown[]).includes(w.result.outcome))) p.push('result 要是 { outcome, … }')
   if (w.turn === 'ended' && w.result === undefined) p.push('turn 是 ended 就要有 result')

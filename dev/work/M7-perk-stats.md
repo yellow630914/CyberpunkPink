@@ -17,7 +17,7 @@
   - `grant`：效果的陣列，取得時結算一次（第 6 節）。
 - `stats{ id: n }` 照舊收，等於 `effects` 裡的 `{ stat: id, amount: n }`。`checks` 照舊（基本功要對上、標籤要全部對上；和被動效果的 `check`「有一邊對上就算」不同，所以不併進 `effects`）。
 - `features/perks` 用 `k.passives.register('perks', 'perk', …)` 登記：每個人身上每個特質的 `stats`（轉成 `{ stat }`）加上 `effects`，`label` 是特質的名字。原本自己掛的 `'*'` 衍生數值 provider 拿掉（走被動效果的那一條；來源照樣是 `perk`、名字照樣是特質名）。
-- 載入檢查（perks 的 `ready`）：`effects` 用 `passiveProblems(k, e.effects, 'effects', 'perk')`；`stats` 與 `effects` 不准給 `ap_max`、`ap_regen`、`ram_regen`、`ep_bonus` 這四個衍生數值與 `ap_regen`、`ram_regen` 這兩種戰鬥修正（CHARACTER 5.2：特質不給行動點、每回合的編輯點與 RAM 回復）。`grant` 的每一筆要是有人註冊的效果種類。
+- 載入檢查（perks 的 `ready`）：`effects` 用 `passiveProblems(k, e.effects, 'effects', 'perk')`；`stats` 與 `effects` 不准給 `ap_max`、`ap_regen`、`ram_regen`、`ep_bonus` 這四個衍生數值與 `ap_regen`、`ram_regen` 這兩種戰鬥修正（CHARACTER 5.2：特質不給行動點、每回合的編輯點與 RAM 回復）。`stats` 寫了戰鬥修正的名字（`hit`、`evade`、`initiative`……，不是衍生數值）擋下，訊息說要寫成 `effects: { mod }`。`grant` 的效果種類沒有人註冊、`stats` 的數值沒有功能定義：警告（`warnings`），不擋（世界包可能比功能早；沒裝人情功能的小局也載得進 29 筆）。
 - 戰鬥的命中、迴避、先攻：寫在 `effects`，經核心既有的被動效果戰鬥修正（`registerPassiveBattle`）生效，不另寫程式：
   - 手穩 `{ mod: 'hit', amount: 1, layer: 'meat' }`、手抖 −1；破冰手 `{ mod: 'hit', amount: 1, layer: 'net' }`。
   - 身手矯健 `{ mod: 'evade', amount: 1, layer: 'meat' }`（原本的 `dodge` 是純詞彙，引擎讀的是 `evade`；只在現實，內海是網影）；網影 `{ mod: 'evade', amount: 1, layer: 'net' }`。
@@ -48,6 +48,8 @@
 | `footage` | media | 素材品質的基本功那一項改成問檢定修正（第 3.1 點） |
 | `write` | media | 發稿（`deal`）的檢定 |
 | `provoked` | combat、abilities | 壓制的定力豁免（`resist:suppressed`）另帶 `provoked` |
+| `live`、`live:<種類>` 的那一格 | live（既有） | 直播檢定本來就帶 `['live', kind]`（聲音好聽讀它） |
+| `lace`、`lace:<色>` | 戰鬥單位的標籤（既有） | 戰鬥裡的豁免把對手的單位標籤併進情境（第 4 節；對粉蕾絲沒抵抗力讀 `lace:pink`） |
 | `steal`、`trade`、`rumor`、`flee`、`repair`、`first_aid` | 行動種類的資料 | `pickpocket`／`npc_steal`、`bargain`、`rumor`、`escape`、`repair`、`first_aid`；trade 的長期議價改讀 `bargain` 的 `tags` |
 
 - 3.1 媒體的素材品質：原本「隊上 perform／investigate 的最高等級」查 `skill_steps`；改成每個人每一項的「等級＋`checkModifiers(attr, skill, tags: ['footage'])`」取最高。
@@ -57,8 +59,8 @@
 
 ## 4. 戰鬥裡的檢定讀特質（AQ4、S2）
 
-- `ModQuery` 多 `skill?`（只有 `save` 有）。`run.save` 把基本功帶進去。
-- 核心 `run.checkTags(unit, tags, other?)`（`BattleView` 上）：這次的標籤＋`net`（內海層）＋`hurt`（單位重傷）＋單位自己的 `sync:<檔>` 與 `sync:deep`＋`k.stats.checkTags(…, { battle: true, target: other?.actor })`。
+- `ModQuery` 多 `attr?`、`skill?`（只有 `save` 有；attr 是換算過的屬性）。`run.save` 把兩個都帶進去。
+- 核心 `run.checkTags(unit, tags?, other?, check?)`（`BattleView` 上）：這次的標籤＋`net`（內海層）＋`hurt`（單位重傷）＋單位自己的 `sync:<檔>` 與 `sync:deep`＋`k.stats.checkTags(…, { attr: check?.attr ?? 'resolve', skill: check?.skill, battle: true, target: other?.actor })`（單位有角色才問）。
 - perks 掛戰鬥修正（`k.battle.modifier('perks', …)`，只答 `save`）：單位有角色時讀他的特質 `checks`，基本功要對上，標籤要全部在「`run.checkTags`＋對手的單位標籤」裡（階層前綴）。
 - 被動效果在戰鬥裡維持 dev/adr/0019：`check` 只認標籤（逐字），基本功與屬性對的不算。
 
@@ -92,7 +94,12 @@
 
 ## 8. 資料
 
-- `engine/data/rules/perks.json`：29 筆照 CHARACTER 4.5 改成引擎現在讀得到的寫法（手穩、嗅得到麻煩改 `effects`；收入、成癮、認床、敏感體質、欠著人情、看起來可靠、看得懂合約、懂碼頭的規矩、沒有登記的臉、聲音好聽、怕痛、對粉蕾絲沒抵抗力補上欄位）。
+- `engine/data/rules/perks.json`：29 筆照 CHARACTER 4.5 改成引擎現在讀得到的寫法：
+  - `steady_hands` → `effects: [{ mod: 'hit', amount: 1, layer: 'meat' }]`；`smells_trouble` → `effects: [{ mod: 'initiative', amount: 3 }]`（拿掉 `stats`）。
+  - `black_market_regular` `income_pct.black_market: 15`；`photogenic` `income_pct.live: 15`；`origin_pleasure` `income_pct.pleasure: 15`。
+  - `holds_liquor` `addiction_gain: -1`（描述改「酒與藥每一劑加的成癮 −1（最少 1）」）；`picky_sleeper` `rest_load_away_pct: -50`；`sensitive_body` `scene_fit_start: 2`。
+  - `looks_reliable` `checks { tags: ['target:authority'], bonus: 2 }`；`origin_corp` `target:corp`；`afraid_of_pain` `checks { tags: ['hurt'], bonus: -2 }`；`good_voice` `checks perform／live`（描述改「直播時，表演檢定 +2」）；`weak_to_pink_lace` `checks composure／lace:pink／−2`；`origin_oldport` 改名「懂碼頭的規矩」、`checks negotiate／place:oldport`；`origin_under` `checks { tags: ['scan'], bonus: 2 }`（描述改「被掃描比對身分時」）。
+  - `owes_a_favor` `grant: [{ kind: 'owed', who: 'npc_lian', size: 'small' }]`。`provisional` 照留（轉換器那邊的事）。
 - `engine/data/rules/actions.json`：第 3 節表格最後一列的 `tags`。
 - 欄位表：`perk.json` 加 `effects`、`grant`；`job.json` 加 `kinds`。
 

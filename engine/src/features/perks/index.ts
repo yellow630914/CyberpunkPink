@@ -50,20 +50,21 @@ export function perkPassives(p: PerkEntry): PassiveEffect[] {
   return out
 }
 
-/** 特質資料的整體問題（ready 查；每一條以「perk/<id>：」開頭）。 */
+/** 特質資料的整體問題（ready 查；每一條以「perk/<id>：」開頭）。grant 的效果種類沒有人註冊的不在這裡（是警告，見 warnings）。 */
 export function perkProblems(k: Kernel): string[] {
   const problems: string[] = []
   for (const p of k.content.list<PerkEntry>('perk')) {
     const at = `perk/${p.id}`
     if (p.effects !== undefined) problems.push(...passiveProblems(k, p.effects, 'effects', 'perk').map((m) => `${at}：${m}`))
-    for (const stat of Object.keys(p.stats ?? {})) if ((PERK_BLOCKED_STATS as readonly string[]).includes(stat)) problems.push(`${at}：stats.${stat}：特質不給行動點、編輯點與每回合的 RAM 回復（CHARACTER 5.2 節）`)
+    for (const stat of Object.keys(p.stats ?? {})) {
+      if ((PERK_BLOCKED_STATS as readonly string[]).includes(stat)) problems.push(`${at}：stats.${stat}：特質不給行動點、編輯點與每回合的 RAM 回復（CHARACTER 5.2 節）`)
+      // 戰鬥的命中、迴避、先攻……是戰鬥修正，不是衍生數值（DD6、AQ5）：寫在 stats 戰鬥讀不到，擋下來並說怎麼寫
+      else if (!k.stats.hasStat(stat) && k.passives.modKinds()?.includes(stat)) problems.push(`${at}：stats.${stat}：${stat} 是戰鬥修正，不是衍生數值；要寫在 effects：{ mod: '${stat}', amount: ${p.stats![stat]} }（只在現實或內海的加 layer: 'meat' 或 'net'）`)
+    }
     ;(p.effects ?? []).forEach((e, i) => {
       if (!isRecord(e)) return
       if (typeof e.stat === 'string' && (PERK_BLOCKED_STATS as readonly string[]).includes(e.stat)) problems.push(`${at}：effects[${i}].stat：特質不給行動點、編輯點與每回合的 RAM 回復（CHARACTER 5.2 節）`)
       if (typeof e.mod === 'string' && (PERK_BLOCKED_MODS as readonly string[]).includes(e.mod)) problems.push(`${at}：effects[${i}].mod：特質不給每回合的行動點與 RAM 回復（CHARACTER 5.2 節）`)
-    })
-    ;(p.grant ?? []).forEach((g, i) => {
-      if (!k.effects.has(g.kind)) problems.push(`${at}：grant[${i}].kind：「${g.kind}」不是有人註冊的效果種類`)
     })
   }
   return problems
@@ -146,6 +147,10 @@ export const perksFeature: Feature = {
     const out: string[] = []
     for (const p of k.content.list<PerkEntry>('perk')) {
       for (const e of perkPassives(p)) if ('stat' in e && !k.stats.hasStat(e.stat)) out.push(`perk/${p.id}：衍生數值 ${e.stat} 沒有功能定義，這一筆現在不會生效。`)
+      // grant 的效果種類沒有人註冊（例如沒裝人情的功能）：不擋，取得時那一筆寫提醒不算（core/rules/perkGrant.ts）
+      ;(p.grant ?? []).forEach((g, i) => {
+        if (!k.effects.has(g.kind)) out.push(`perk/${p.id}：grant[${i}].kind「${g.kind}」沒有功能接得住，取得時這一筆不會算。`)
+      })
     }
     return out
   },

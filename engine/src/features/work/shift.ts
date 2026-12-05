@@ -4,7 +4,7 @@
 // 改狀態的入口都是「匯出一個純函式，回傳報告草稿」，不成立丟 ActionBlocked（原因一句一條）：介面交給 Game.commit（或 commitNarrated 寫正文）。
 
 import type { ActivityEndReturn, Change, CheckRoll, Condition, Degree, GameState, Kernel, Launch, Origin, ReportDraft, ReportOutcome, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, districtMods, effectCtx, formatAmount, formatDuration, meterOf, rollCheck, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, districtMods, effectCtx, formatAmount, formatDuration, incomeMult, meterOf, rollCheck, toMinutes } from '../../core'
 import type { JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, StageDef, WorkRules } from './model'
 import {
   EXT, OWNER, POOL_NAME, PROMOTE_ACTION, SHIFT_ACTION, WORK_POINT,
@@ -72,6 +72,8 @@ export interface PayOpts {
   wage?: number
   /** 店家的分帳（沒給用工作的 cut） */
   cut?: JobCut
+  /** 收入加成的倍率（M7-perk-stats；income_pct 的 work、設施種類、工作的 kinds；沒給是 1）：最後乘 */
+  income?: number
 }
 
 /**
@@ -83,7 +85,13 @@ export function wageOf(rules: WorkRules, job: JobEntry, stage: StageDef, hours: 
   const cut = o.cut ?? job.cut
   const gross = hours * wage
   const net = cut ? Math.max(0, gross * (1 - cut.house) - (cut.rent ?? 0)) : gross
-  return Math.round(net * stage.mult * rules.degree_mult[degree])
+  return Math.round(net * stage.mult * rules.degree_mult[degree] * (o.income ?? 1))
+}
+
+/** 打工收入加成問的場合（M7-perk-stats；CHARACTER 5.2 節）：work、現在站的設施的種類、工作的 kinds（歡場的工作寫 pleasure：看人臉色）。 */
+export function workIncomeKeys(k: Kernel, state: GameState, job: Pick<JobEntry, 'kinds'>): string[] {
+  const here = facilityHere(k, state)?.type
+  return ['work', ...(here ? [here] : []), ...(job.kinds ?? [])]
 }
 
 /** 公式型時薪的值（每一項查得到才加；查不到當 0）。 */
@@ -115,7 +123,9 @@ export function hourlyWage(k: Kernel, state: GameState, job: JobEntry, mode?: Mo
 
 /** 一班的付法與檢定（view 與 shift 共用）：時薪、分帳、擲什麼。 */
 export function payBasis(k: Kernel, state: GameState, job: JobEntry, mode?: ModeDef): { pay: PayOpts; plan: CheckPlan | null } {
-  return { pay: { wage: hourlyWage(k, state, job, mode), ...(job.cut ? { cut: job.cut } : {}) }, plan: checkPlan(k, state, job, mode) }
+  // 收入加成是主角的（帶夥伴時他那一份照他自己的，見 shift）
+  const income = incomeMult(k.stats, state, state.pc, workIncomeKeys(k, state, job))
+  return { pay: { wage: hourlyWage(k, state, job, mode), ...(job.cut ? { cut: job.cut } : {}), ...(income !== 1 ? { income } : {}) }, plan: checkPlan(k, state, job, mode) }
 }
 
 // ---- 模式 ----
@@ -254,7 +264,7 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   // 帶夥伴（M6-partner-work）：他的制服排在主角的後面，他那一份的結算（擲骰、錢、busy、親密度、帳）跟著
   const partner = withId === undefined ? null : partnerShift(k, state, withId, {
     job, hours, shifts: js.shifts, plan: checkPlan(k, state, job, mode?.[1], withId),
-    amountOf: (d) => wageOf(rules, job, stage, hours, d, payOpts),
+    amountOf: (d) => wageOf(rules, job, stage, hours, d, { ...payOpts, income: incomeMult(k.stats, state, withId, workIncomeKeys(k, state, job)) }),
   })
   const partnerDress = withId === undefined ? { changes: [] as Change[], lines: [] as string[] } : issueDress(k, state, job, withId)
   const changes: Change[] = [...dressed.changes, ...partnerDress.changes, { op: 'time', minutes }]

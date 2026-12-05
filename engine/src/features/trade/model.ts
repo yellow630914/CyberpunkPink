@@ -25,7 +25,7 @@
 // M7-economy-gaps 多讀：shop_type.black（黑市：進出要資格、價格每天浮動、收贓）、shop_type.platform（月台市集：人情與現金晶片）、shop.launder（洗錢據點 id）；規則 black、platform、long、launder。
 
 import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
-import { QUALITY_PRICE_MULT, USED_PRICE_MULT, deriveRng, districtPriceMults, findByUid, fittedPrice, isRecord, meterOf, productOf, productPrice, readProduct, stackPart } from '../../core'
+import { QUALITY_PRICE_MULT, USED_PRICE_MULT, deriveRng, districtPriceMults, findByUid, fittedPrice, incomeMult, isRecord, meterOf, productOf, productPrice, readProduct, stackPart } from '../../core'
 
 export const OWNER = 'trade'
 export const EXT = 'trade'
@@ -659,7 +659,7 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
 // ---- 價格與拆解（TRADE 3.2、9） ----
 
 export interface QuoteStep {
-  id: 'catalog' | 'shop' | 'district' | 'category' | 'district_state' | 'discount' | 'hostility' | 'ratio' | 'sell_district' | 'decay' | 'sell_bonus' | 'bargain' | 'black_swing' | 'fence' | 'platform'
+  id: 'catalog' | 'shop' | 'district' | 'category' | 'district_state' | 'discount' | 'hostility' | 'ratio' | 'sell_district' | 'decay' | 'sell_bonus' | 'bargain' | 'black_swing' | 'fence' | 'platform' | 'income'
   name: string
   /** 這一步乘多少（目錄價那一步是 1） */
   mult: number
@@ -906,6 +906,12 @@ export function quote(k: Kernel, state: GameState, shop: string | ShopEntry, ite
     if (decay < 1) push('decay', '收購遞減', decay)
     push('sell_bonus', '折扣加成', 1 + discount.total / 2)
     if (bargain) push('bargain', '殺價', Number((1 / bargain.mult).toFixed(6)))
+  }
+  // 收入加成（M7-perk-stats；CHARACTER 5.2 節「某個場合的收入 +15%」）：賣東西是主角的收入，場合是 trade、這間店的設施種類、黑市的店另加 black_market
+  // （黑市熟客）。合計不是 0 才有這一步，最後乘（殺價之後）
+  if (side === 'sell') {
+    const m = incomeMult(k.stats, state, state.pc, ['trade', facilityType, black ? 'black_market' : undefined])
+    if (m !== 1) push('income', '收入加成', Number(m.toFixed(6)))
   }
   return { item, side, price: v, steps, discount }
 }

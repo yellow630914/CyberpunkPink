@@ -7,6 +7,8 @@
 //   偽娘、TS、扶他三個都會抽到，預設各三分之一。設定可以手動指定版本、調比例。
 
 import type { GenderId, SaveRules } from '../types'
+import { GENDER_IDS } from '../types'
+import { isRecord } from '../util/sanitize'
 
 /** 內容篩選的標籤（DATA 第 1 節的 tags；LEWD_SYSTEM 第 9 節「可關閉的細項」）。流竄 AI 的題材各有自己的標籤，由內容載入時加。 */
 export const CONTENT_TAGS = [
@@ -110,4 +112,52 @@ export function resolveFiltered<T extends { id: string; tags?: string[]; fallbac
     cur = cur.fallback ? get(cur.fallback) : undefined
   }
   return undefined
+}
+
+// ---- 登場角色的性別與開得了的版本（M7-engine-A 寫在 director；M7-DD3 搬進核心，戰敗事件抽版本也用：GA1） ----
+
+const isGenderId = (v: unknown): v is GenderId => typeof v === 'string' && (GENDER_IDS as readonly string[]).includes(v)
+
+/** 一格性別的寫法（一個或陣列）整理成陣列；格式不對回 null。 */
+function genderList(v: unknown): GenderId[] | null {
+  if (isGenderId(v)) return [v]
+  if (Array.isArray(v) && v.length > 0 && v.every(isGenderId)) return [...new Set(v)]
+  return null
+}
+
+/** gen.gender 照版本取那一格（沒寫那一格用 default；都沒寫是 undefined＝不限）。格式不對當不限（載入時已經擋了）。 */
+export function genderFor(raw: unknown, version: string): GenderId[] | undefined {
+  if (raw === undefined) return undefined
+  if (isRecord(raw)) {
+    const cell = raw[version] !== undefined ? raw[version] : raw.default
+    return cell === undefined ? undefined : (genderList(cell) ?? undefined)
+  }
+  return genderList(raw) ?? undefined
+}
+
+/** 拿掉被內容篩選關掉的性別（那一種對象的標籤，PARTNER_TAG）。 */
+export const allowedGenders = (rules: Pick<SaveRules, 'contentOff'>, list: readonly GenderId[]): GenderId[] => list.filter((g) => !rules.contentOff.includes(PARTNER_TAG[g]))
+
+/** 登場角色的一位（只看 gen.gender；其餘的鍵由回答 director.cast 的功能讀）。 */
+export interface CastLike {
+  gen?: unknown
+}
+
+/** 這一版的登場角色都生得出來嗎：寫了性別的每一位，至少留一種沒被關掉。沒寫性別、不是 gen 的都算生得出來。 */
+export function castOpen(rules: Pick<SaveRules, 'contentOff'>, cast: readonly CastLike[] | undefined, version: string): boolean {
+  for (const c of cast ?? []) {
+    if (!isRecord(c) || !isRecord(c.gen)) continue
+    const list = genderFor(c.gen.gender, version)
+    if (list && allowedGenders(rules, list).length === 0) return false
+  }
+  return true
+}
+
+/**
+ * 一筆分版本的內容開得了的版本（照寫的順序；沒分版本的只有 default）：登場角色的性別沒有全被關掉的那幾版。
+ * 導演的事件（director）與戰敗事件（defeat 的 pick：抽版本時只在開得了的裡面抽）共用
+ */
+export function openVersions(rules: Pick<SaveRules, 'contentOff'>, e: { versions?: unknown; cast?: readonly CastLike[] }): string[] {
+  const all = isRecord(e.versions) ? Object.keys(e.versions).filter((v) => (VERSIONS as readonly string[]).includes(v)) : ['default']
+  return all.filter((v) => castOpen(rules, e.cast, v))
 }

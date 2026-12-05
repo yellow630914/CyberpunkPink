@@ -10,6 +10,7 @@ import { CELLS, CELL_NAME, SLOTS, WAR_OP, cardCatalog, cityCatalog, opinionRules
 import type { Who } from './model'
 import type { Env } from './mods'
 import { modSum } from './mods'
+import { EP_MAX, firstEditBonus } from './desk'
 
 export const credOf = (k: Pick<Kernel, 'meters'>, state: GameState): number => (k.meters.has('credibility') ? meterOf(k, state, 'credibility') : 50)
 
@@ -157,6 +158,13 @@ export class Run {
       const cut = Math.min(pen, s.ep)
       s.ep -= cut
       pen -= cut
+    }
+    // 帶風向（M7-perk-stats）：每場第一回合，每個座位多 opinion_first_edit 點（不受座位的 ep_max 夾，仍不超過 EP_MAX；被牽制住時一樣歸零）
+    if (w.round === 1) {
+      for (const s of w.desk) {
+        const n = firstEditBonus(this.k, this.state, s.actor)
+        if (n > 0) s.ep = Math.min(EP_MAX, s.ep + n)
+      }
     }
     // 找上門擋不住（V35）：這一回合你的人手被牽制住，編輯點 0、不能佔領
     if (w.foe_state.visit_stun) {

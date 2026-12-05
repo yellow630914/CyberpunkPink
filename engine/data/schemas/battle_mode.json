@@ -356,6 +356,36 @@
           "x-cpp": {
             "label": "fleeDc"
           }
+        },
+        "hpPct": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 0,
+              "x-cpp": {
+                "label": "min",
+                "help": "一個人同一個方向的生命傷害百分比合計最少多少（預設 −50）"
+              }
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "max",
+                "help": "最多多少（預設 +100）"
+              }
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "x-cpp": {
+            "label": "hpPct",
+            "help": "生命傷害的百分比（hp_dealt_pct、hp_taken_pct）兩邊各自的合計夾在這裡（M7-DD3）"
+          }
         }
       },
       "x-cpp": {
@@ -545,6 +575,10 @@
         "fleeDc": {
           "base": 10,
           "perGrade": 2
+        },
+        "hpPct": {
+          "min": -50,
+          "max": 100
         }
       },
       "guard_stat": "armor"

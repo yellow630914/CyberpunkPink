@@ -52,6 +52,11 @@ export interface BattleNumbers {
   subdueDc: { base: number; perGrade: number; elite: number; boss: number }
   /** 脫離的 DC：base ＋ 敵方最高的等級 × perGrade */
   fleeDc: { base: number; perGrade: number }
+  /**
+   * 生命傷害的百分比（修正 hp_dealt_pct、hp_taken_pct，加上這一擊自己帶的 AttackOpts.hpDealtPct）：一個人同一個方向的合計夾在 min～max
+   * （暫定 −50～+100；CORE_RULES 7.4 節、AUDIT-dd2 AR5；M7-DD3）。做的人那一邊與被打的人那一邊各自夾、各自乘
+   */
+  hpPct: { min: number; max: number }
 }
 
 export const DEFAULT_NUMBERS: BattleNumbers = {
@@ -73,6 +78,7 @@ export const DEFAULT_NUMBERS: BattleNumbers = {
   rankDamage: { minion: 0.4, elite: 0.6, boss: 1 },
   subdueDc: { base: 10, perGrade: 2, elite: 2, boss: 4 },
   fleeDc: { base: 10, perGrade: 2 },
+  hpPct: { min: -50, max: 100 },
 }
 
 /** 一個戰場（現實、內海）。 */
@@ -211,6 +217,13 @@ export const BREAKER_CRUDE_CHANCE = 0.1
 export const PUMP_JAM = 'pump_jam'
 
 /**
+ * 連射的標籤（M7-DD3；M7-engine-D GD3）：武器有彈匣、這一擊花 2 格以上（連射、掃射）時，run.attack 與 run.attackOverlay 在 attack.before 之前
+ * 替這一擊的 opts.tags 加上它（不重複）；技能的 free_mag（花掉的格數照算、不扣彈匣）由 abilities 自己帶。
+ * 零件的「後座力」寫成被動效果 { mod: 'hit', amount: N, tags: ['burst'] }，只在這一擊算。
+ */
+export const BURST_TAG = 'burst'
+
+/**
  * 抵抗的標籤（M4-followups-2 第 6 項；CORE_RULES 4.3 節沉溺分段的「抵抗誘惑與勸降」「抵抗控制類快駭」）：沉溺的分段、調校、藥給的是被動效果 { check: { tags: ['resist_lure'] } }
  * 這類「抵抗」的加減，由「被打的人」擲檢定（豁免）或「打的人」對他的防守值擲檢定時算：
  *   被打的人自己擲（效果 status 的 save）：這個狀態是控制類（kind: control）就帶 resist_control；save.tags 寫了 persuade（社交勸降）就帶 resist_lure。
@@ -261,6 +274,14 @@ export const MOD_KINDS = [
   /** 每回合回復的 RAM（夾法同 ap_regen：dev/adr/0019 P13） */ 'ram_regen',
   /** 自己造成的感載（百分比） */ 'load_dealt_pct',
   /** 自己受到的感載（百分比；同步檔位的 ×0.5 是 −50） */ 'load_taken_pct',
+  /**
+   * 自己造成的生命傷害（百分比；問的是做傷害的人，other 是被打的人）。run.damage 扣完護甲與倍率之後乘，合計夾在 numbers.hpPct（M7-DD3；AUDIT-dd2 DD3）。
+   * 強化「下一擊 +50%」寫成 { hp_dealt_pct: 50 } 加 until: next_attack
+   */ 'hp_dealt_pct',
+  /**
+   * 自己受到的生命傷害（百分比；問的是被打的人，other 是做傷害的人）。做的人那一邊乘完、機體沒有吃下時再乘，合計夾在 numbers.hpPct。
+   * 格擋「被命中一次 −50%」寫成 { hp_taken_pct: -50 } 加 until: next_hit_taken
+   */ 'hp_taken_pct',
   /** 感載每回合的自然消退 */ 'decay',
   /** 換位花的行動點（負的是減免） */ 'move_ap',
   /**
@@ -307,8 +328,12 @@ export const MOD_KINDS = [
 ] as const
 export type ModKind = (typeof MOD_KINDS)[number]
 
-/** 狀態什麼時候結束的幾種寫法（資料用）。next_overload：帶著它的人下一次過載的時候，沒有過載就到整場結束。 */
-export const STATUS_UNTILS = ['own_turn_end', 'own_turn_start', 'source_turn_start', 'source_turn_end', 'battle_end', 'next_overload', 'next_attack'] as const
+/**
+ * 狀態什麼時候結束的幾種寫法（資料用）。next_overload：帶著它的人下一次過載的時候，沒有過載就到整場結束。
+ * next_attack：帶著它的人自己的下一次攻擊結算完（命中與否都算）。next_hit_taken（M7-DD3）：帶著它的人下一次受了傷
+ * （run.damage 實際扣到他的生命或感載；被機體吃下、被護甲擋光、持續傷害不算）之後。兩個「下一次」沒有發生就留到整場結束。
+ */
+export const STATUS_UNTILS = ['own_turn_end', 'own_turn_start', 'source_turn_start', 'source_turn_end', 'battle_end', 'next_overload', 'next_attack', 'next_hit_taken'] as const
 export type StatusUntil = (typeof STATUS_UNTILS)[number]
 
 /** 一個戰鬥中的狀態（壓制、暈眩、流血、標記、失去回合……）：資料驅動，核心照這幾個欄位算。 */
@@ -442,6 +467,11 @@ export function registerBattleKinds(content: ContentRegistry): void {
       if (e.numbers !== undefined) {
         if (!isRecord(e.numbers)) p.push('numbers 要是一個物件')
         else for (const key of Object.keys(e.numbers)) if (!(key in DEFAULT_NUMBERS)) p.push(`numbers.${key}：沒有這個數字（可以寫的：${Object.keys(DEFAULT_NUMBERS).join('、')}）`)
+        // 生命傷害百分比的夾值（M7-DD3）：{ min, max } 兩個整數，−100 ≤ min ≤ 0 ≤ max
+        const hp = isRecord(e.numbers) ? e.numbers.hpPct : undefined
+        if (hp !== undefined && !(isRecord(hp) && Number.isInteger(hp.min) && Number.isInteger(hp.max) && (hp.min as number) >= -100 && (hp.min as number) <= 0 && (hp.max as number) >= 0)) {
+          p.push('numbers.hpPct 要是 { min, max } 兩個整數，−100 ≤ min ≤ 0 ≤ max（生命傷害的百分比一個人同一個方向的合計夾在這裡）')
+        }
       }
       if (e.attr_as !== undefined) {
         if (!isRecord(e.attr_as)) p.push('attr_as 要是 { 屬性: 屬性 }（例：{ body: "resolve" }）')

@@ -24,6 +24,8 @@ export const SUPPRESSANT_BILL_ID = 'drug.suppressant'
 export const SUPPRESSANT_BILL_ORDER = 3
 
 export const MAX_ADDICTION = 100
+/** 衍生數值：每一劑加的成癮再加減幾點（M7-perk-stats；AUDIT-skills AQ3；酒量好 −1、貪杯 +1）。每劑 max(1, per_dose + n)。−5～5 */
+export const ADDICTION_GAIN_STAT = 'addiction_gain'
 
 // ---- 規則 ----
 

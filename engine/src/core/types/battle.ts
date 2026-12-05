@@ -107,6 +107,11 @@ export type BattleUntil =
   | { at: 'overload' }
   /** 帶著它的人下一次攻擊（擲過命中、結算完）之後（M4-core-gaps：挑的「下一次命中 −1」）；沒有攻擊就留到整場結束 */
   | { at: 'attack' }
+  /**
+   * 帶著它的人下一次受了傷之後（until: next_hit_taken；M7-DD3）：run.damage 這一筆實際扣到他的生命或感載。被機體吃下、被護甲擋光、
+   * 每回合發作的持續傷害不算；沒有受傷就留到整場結束
+   */
+  | { at: 'hit_taken' }
 
 export interface BattleStatus {
   /** 狀態的 id（內容種類 battle_status） */

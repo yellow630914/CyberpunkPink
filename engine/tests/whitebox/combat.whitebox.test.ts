@@ -211,7 +211,7 @@ describe('白箱 射擊、打遮蔽、換武器的細節（COMBAT_SYSTEM 1.3、2
     expect(shoot.picks!(a.run(), a.ally(1))).toEqual([])
   })
 
-  it('掃射：做完之後目標還在場上才過定力（DC 14），沒過被壓制；被打倒就不擲；彈匣不夠 2 格擋下', () => {
+  it('掃射：做完之後目標還在場上才過定力（DC 13），沒過被壓制；被打倒就不擲；彈匣不夠 2 格擋下', () => {
     const w = { ...testWeapon('rifle', 4), traits: ['sweep'], mag: { now: 4, max: 4 } }
     const a = field([one({ weapons: [w], wield: 0 })], [foe('minion', { evade: 10 })])
     const shoot = act(a, 'shoot')

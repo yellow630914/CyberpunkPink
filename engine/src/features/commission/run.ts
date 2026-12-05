@@ -222,8 +222,13 @@ export function chooseFace(k: Kernel, state: GameState, face: Face): ReportDraft
   })
 }
 
-/** 導演篩事件用的 where：委託的類型、這一面、目標勢力、詞條（EVENTS 4.4 節）。stage 與 pressure 兩個觸發點共用。 */
-const stageWhere = (run: Run, face: Face): Record<string, unknown> => ({ kind: run.def.kind, face, faction: run.def.target_faction, ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}) })
+/**
+ * 導演篩事件用的 where：委託的類型、這一面、目標勢力、第幾階段與是不是最後一個（M7-engine-C，AUD-E9）、詞條（EVENTS 4.4 節）。
+ * stage 與 pressure 兩個觸發點、內海與輿論面的 setup.where 共用。
+ */
+const stageWhere = (run: Run, face: Face): Record<string, unknown> => ({
+  kind: run.def.kind, face, faction: run.def.target_faction, stage: run.stage, last: isLast(run), ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}),
+})
 
 /**
  * 詞條的 alert_rise（M7-engine-followups-5 GP10）：這一段現實面的地圖上，報告裡每一筆往上加的警戒照它加減（最少 0；往下的不動）。
@@ -399,6 +404,15 @@ function opinionOf(run: Run, face: FaceDef): Record<string, unknown> {
   const base = run.def.opinion_setup
   if (!base && face.rounds === undefined && face.opponent === undefined) throw new ActionBlocked('這件委託沒有寫輿論戰的設定。')
   const out: Record<string, unknown> = base ? clone(base) as unknown as Record<string, unknown> : {}
+  // from_links 寫了 stage 的列（事件效果 commission_link 給的；M7-engine-C）只在那個階段算：別的階段的拿掉，這一段的刪掉 stage 再交給 opinion
+  if (base?.from_links) {
+    const rows = base.from_links.filter((l) => l.stage === undefined || l.stage === run.stage).map(({ stage: _s, ...row }) => clone(row))
+    if (rows.length > 0) out.from_links = rows
+    else delete out.from_links
+  }
+  // 詞條的 opinion（mod_fx；GQ6 (a)）：這一段生效的列
+  const mods = effectsFor(run, run.stage).opinion
+  if (mods.length > 0) out.mods = mods
   if (face.rounds !== undefined) out.rounds = face.rounds
   if (face.opponent !== undefined) {
     const mine = typeof face.opponent === 'string' ? { id: face.opponent } : face.opponent

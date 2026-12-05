@@ -2,7 +2,8 @@
 // fx 放在 BattleWeapon.ext.fx（敵人資料的武器寫 fx；玩家的武器是零件的 fx 合起來，gear 放進去），特殊彈的物品寫 ammo: { fits, fx }；兩個同時有就合起來
 // （數字相加、清單接起來、type 以彈為準）。全部讀格式，不看武器的類型或物品的 id。
 //
-// - 每一擊都帶的（hit、dice、pierce、armor_mult、type、cover_mult_min、no_cover、silent）：在 attack.before 加進這一擊的 opts。
+// - 每一擊都帶的（hit、dice、pierce、armor_mult、type、cover_mult_min、no_cover、silent、hp_dealt_pct）：在 attack.before 加進這一擊的 opts。
+// - suppress_dc：不是一擊的加減，是壓制檢定的 DC（掃射 attack.ts、技能的壓制 abilities/suppress.ts 讀 weaponFxOf）。
 // - on_hit：命中而且造成傷害之後做的效果清單（attack.after）；on_use：命中骰擲出自然 1 時的代價（ITEMS 2.9、2.10 節；ENEMY_ROSTER）：
 //   `jam: 'natural1'` 卡彈——那一擊照常結算（自然 1 本來就失手），之後彈匣清空、標 ext.jammed，要換彈才能再射（換彈清掉）；
 //   `backfire: { dice }` 炸膛——開槍的人自己受 dice 顆 d6 的物理傷害。兩個都寫就都發生。在 attack.after（改打掛著的東西是 attack.redirected）
@@ -10,7 +11,7 @@
 // - 特殊彈打空了，weapon.ammo 清掉（那一件已經在換彈時用掉了）；戰鬥結束時沒打完的作廢（BattleWeapon 不寫回快取格）。
 
 import type { AttackOpts, AttackResult, BattleRun, BattleUnit, BattleWeapon, ItemEntry, Kernel, WeaponFx } from '../../core'
-import { isRecord, mergeWeaponFx, unitTag, weaponFxProblems } from '../../core'
+import { mergeWeaponFx, unitTag, weaponFxOf, weaponFxProblems } from '../../core'
 import { S, list, shape } from './schema'
 
 const OWNER = 'combat'
@@ -63,10 +64,9 @@ export function ammoOf(k: Pick<Kernel, 'content'>, w: BattleWeapon): { id: strin
  */
 export const mergeFx: (a: Fx | undefined, b: Fx | undefined) => Fx | undefined = mergeWeaponFx
 
-/** 這把武器現在的 fx：自己的（ext.fx）加上裝著的特殊彈的。都沒有就是 undefined。 */
+/** 這把武器現在的 fx：自己的（ext.fx）加上裝著的特殊彈的。都沒有就是 undefined。就是核心的 weaponFxOf（abilities 也讀；M7-DD3）。 */
 export function fxOf(k: Pick<Kernel, 'content'>, w: BattleWeapon): Fx | undefined {
-  const own = isRecord(w.ext?.fx) ? (w.ext!.fx as Fx) : undefined
-  return mergeFx(own, ammoOf(k, w)?.def.fx)
+  return weaponFxOf(k.content, w)
 }
 
 /** 每一擊都帶的欄位加進這一擊的 opts（attack.before 與打掛著的東西的射擊共用）。 */
@@ -80,6 +80,7 @@ export function applyFx(opts: AttackOpts, fx: Fx): void {
   if (fx.cover_mult_min !== undefined) opts.coverMultMin = Math.max(opts.coverMultMin ?? 0, fx.cover_mult_min)
   if (fx.no_cover) opts.noCoverDamage = true
   if (fx.silent) opts.tags = [...(opts.tags ?? []), 'silent']
+  if (fx.hp_dealt_pct) opts.hpDealtPct = (opts.hpDealtPct ?? 0) + fx.hp_dealt_pct
   if (ownsSink(fx.on_hit)) opts.noSink = true
 }
 

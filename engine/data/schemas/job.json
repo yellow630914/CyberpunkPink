@@ -52,6 +52,18 @@
         "ref": "npc"
       }
     },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "場合",
+        "help": "這份工作算哪幾種場合：收入加成 income_pct.<種類> 讀它（歡場的工作寫 pleasure：特質「看人臉色」）。",
+        "widget": "tags"
+      }
+    },
     "check": {
       "type": "object",
       "properties": {
@@ -681,6 +693,9 @@
       "facility": "b_hive_1/F2",
       "district": "hive",
       "employer": "npc_lian",
+      "kinds": [
+        "pleasure"
+      ],
       "check": {
         "attr": "charm",
         "skill": "perform",

@@ -23,6 +23,8 @@
 // 詞條（M7-engine-followups-5 GP10）：副本的 mod_fx 和連動一起算進那一段的效果（effectsFor；from 記 mod:<id>）：遭遇少幾個、多一場遭遇（第二個保全崗）、增援換勢力或人數、
 //   警戒與追蹤度的起始與每次上漲（警戒的上漲由 report.before 補差額；追蹤度交給 netrun 的 fx.trace_rise）、副本自己擲的檢定改 DC、戰鬥裡我方的命中（battle 的修正）。
 // 目標（X4）：副本有 target 而場景的對象是它時，playScene 先問 director.cast 生出那個人（targetCast）。
+// 事件（M7-engine-C；link.ts）：效果 commission_link 給連動（種類先挑現成的、沒有就做一個近似的；指定 id；輿論的一列綁在一場）；
+//   觸發點 stage、pressure 與兩個面的 setup.where 帶 stage（第幾階段）、last（最後一個）；詞條的 opinion 交給輿論面的 setup.opinion.mods。
 // 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、playScene、replay、milestone、finish、targetCast。
 // 輔助面每個階段的結算（assist.ts，M2-commission-aux）寫在 commission.face 那一份報告裡（每個擲了的面一拍，標籤 aux）；
 // 做完之後的結算（M2-commission-close）聽 activity.end（result.aux_log 有每一次輔助結算）。
@@ -40,6 +42,7 @@ import { installChains } from './chains'
 import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, effectsFor, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
 import { achieved, alertRiseChanges, enterDraft, finish, milestone, pressureDraft } from './run'
+import { registerLinkEffect } from './link'
 
 export {
   ACTIVITY, BRANCH_KINDS, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RULE_KIND, SCALE_STAGES, TRACE_MIN,
@@ -55,6 +58,8 @@ export type { BranchInput, BranchView, FaceView, GoalView } from './run'
 export { REINFORCE_MARK, TRACE_MARKS, commissionView, stageEffects } from './view'
 export type { AuxFaceView, CommissionView, LinkRow, TrackNode } from './view'
 export { AUX_ROLL, auxChance, auxPeople, auxSum, classify as classifyAux, pathBonus, settleAux } from './assist'
+export { EVENT_LINK_EFFECT, LINK_EFFECT, LINK_STAGES, LINK_WORDS, LINK_WORD_NAME, linkTargets, planLink } from './link'
+export type { LinkGrantEffect, LinkPlan, LinkStage, LinkWord } from './link'
 export type { AuxChance, AuxPeople, AuxSettlement, AuxSum } from './assist'
 
 /**
@@ -76,6 +81,8 @@ export const commissionFeature: Feature = {
   install(k: Kernel) {
     // 衍生數值：輔助面擲骰的加值（問主角；基礎 0，共鳴與裝備加 provider：掮客共鳴 5 的 +2，M7-skill-keys K5）。已經有人定義就用它的
     if (!k.stats.hasStat(AUX_ROLL)) k.stats.defineStat({ id: AUX_ROLL, owner: OWNER, name: '輔助面擲骰', base: () => 0 })
+    // 事件效果 commission_link（M7-engine-C，AUD-E13）：委託副本內的事件給連動或「這一趟」輿論戰的開場加減
+    registerLinkEffect(k)
     k.content.defineKind<CommissionEntry>({
       kind: KIND, owner: OWNER,
       validate: (e) => commissionProblems(e, opinionSetupRequired(k)),

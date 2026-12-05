@@ -10,7 +10,7 @@ import type { GameState, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
 import { parseWhen } from './when'
 import type { War, WarFoe, WarTopic } from './model'
-import { CELLS, isCell } from './model'
+import { ACTION_IDS, CELLS, isCell } from './model'
 
 // ---- 格式 ----
 
@@ -99,6 +99,14 @@ export interface OpOpen {
   hand?: number
   /** 對手第一回合少幾點公關點 */
   foe_pr_first?: number
+  /** 對手每回合少幾點公關點（負的是多；M7-engine-C：輿論開場一列的 opponent_pr_per_round 反過來）；加完每回合最少 1 */
+  foe_pr_round?: number
+  /** 對手的開場聲量加減 */
+  foe_voice?: number
+  /** 對手開場就佔著的格子（沒人的才佔；和 cells 同一個迴圈，照開場表的順序） */
+  foe_cells?: string[]
+  /** 對手那一種行動花幾點（蓋掉行動表與招牌的；後面的蓋前面的） */
+  foe_cost?: Record<string, number>
   /** 牌庫多放的牌（牌目錄的 id） */
   cards?: string[]
   /** 進開場紀錄的一句話 */
@@ -378,6 +386,12 @@ export function openProblems(raw: unknown): string[] {
   if (raw.cells !== undefined && !(Array.isArray(raw.cells) && raw.cells.length > 0 && raw.cells.every(isCell))) p.push(`${who}的 cells 要是格子 id 的陣列（${list(CELLS)}）`)
   if (raw.hand !== undefined && !intIn(raw.hand, 0, 5)) p.push(`${who}的 hand 要是 0～5 的整數`)
   if (raw.foe_pr_first !== undefined && !intIn(raw.foe_pr_first, 0, 6)) p.push(`${who}的 foe_pr_first 要是 0～6 的整數`)
+  if (raw.foe_pr_round !== undefined && !intIn(raw.foe_pr_round, -3, 3)) p.push(`${who}的 foe_pr_round 要是 −3～3 的整數`)
+  if (raw.foe_voice !== undefined && !intIn(raw.foe_voice, -10, 10)) p.push(`${who}的 foe_voice 要是 −10～10 的整數`)
+  if (raw.foe_cells !== undefined && !(Array.isArray(raw.foe_cells) && raw.foe_cells.length > 0 && raw.foe_cells.every(isCell))) p.push(`${who}的 foe_cells 要是格子 id 的陣列（${list(CELLS)}）`)
+  if (raw.foe_cost !== undefined && !(isRecord(raw.foe_cost) && Object.keys(raw.foe_cost).length > 0 && Object.entries(raw.foe_cost).every(([id, n]) => (ACTION_IDS as readonly string[]).includes(id) && intIn(n, 0, 10)))) {
+    p.push(`${who}的 foe_cost 要是 { 行動 id: 0～10 }（行動：${list(ACTION_IDS)}）`)
+  }
   if (raw.cards !== undefined && !(Array.isArray(raw.cards) && raw.cards.length > 0 && raw.cards.every(isText))) p.push(`${who}的 cards 要是牌的 id 的陣列`)
   return p
 }

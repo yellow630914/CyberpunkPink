@@ -24,7 +24,7 @@ import { installBills } from './bill'
 import { installBattle } from './battle'
 import { registerEffects } from './dose'
 import { drugPassives, hideOf, withdrawalPassives } from './passive'
-import { FACILITY_TYPE_KIND, ITEM_KIND, OWNER, RULE_KIND, drugProblems, drugRules, liveDrugs, readDrugs, ruleProblems } from './model'
+import { ADDICTION_GAIN_STAT, FACILITY_TYPE_KIND, ITEM_KIND, OWNER, RULE_KIND, drugProblems, drugRules, liveDrugs, readDrugs, ruleProblems } from './model'
 import { noticeDrafts, restDone, timePassed } from './time'
 
 export { detoxBlock, detoxDraft, detoxHere, detoxProblems, detoxQuote } from './detox'
@@ -50,6 +50,8 @@ export const drugsFeature: Feature = {
     const k = kernel as Kernel
 
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
+    // 每一劑加的成癮再加減幾點（M7-perk-stats；酒量好、貪杯）：每劑 max(1, per_dose + n)
+    k.stats.defineStat({ id: ADDICTION_GAIN_STAT, owner: OWNER, name: '每劑成癮的加減', base: () => 0, min: -5, max: 5 })
 
     // ---- 被動效果 ----
     k.passives.register(OWNER, 'drug', (state, actor) => drugPassives(k, state, actor), '藥物')

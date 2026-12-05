@@ -135,8 +135,47 @@
       },
       "x-cpp": {
         "label": "衍生數值",
-        "help": "{ 衍生數值的 id: 不為 0 的數字 }，例：{ max_hp: 2 }。",
+        "help": "{ 衍生數值的 id: 不為 0 的數字 }，例：{ max_hp: 2 }。等於 effects 裡的 { stat: id, amount }；不能寫 ap_max、ap_regen、ram_regen、ep_bonus，也不能寫戰鬥修正（hit、evade、initiative……要寫在 effects 的 { mod }）。收入加成寫 income_pct.<場合>（black_market、live、pleasure、trade、work……）。",
         "widget": "json"
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "一筆被動效果"
+        }
+      },
+      "x-cpp": {
+        "label": "被動效果",
+        "help": "和義體、藥同一套五種（attr、stat、check、mod、unit_tag；可以帶 if、label、per；rules/passive.ts），來源是特質。戰鬥的命中、迴避、先攻寫 { mod: 'hit' | 'evade' | 'initiative', amount, layer? }（例：手穩 { mod: 'hit', amount: 1, layer: 'meat' }）；不能寫 mod ap_regen、ram_regen。",
+        "widget": "json",
+        "lenient": "validate 只查 effects 是陣列；每一筆的格式與條件種類在 features/perks 的 ready 才查（passiveProblems，來源 perk）。"
+      }
+    },
+    "grant": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "x-cpp": {
+          "label": "一筆效果"
+        }
+      },
+      "x-cpp": {
+        "label": "取得時的效果",
+        "help": "取得這個特質的那一刻結算一次的效果陣列（內建來源、落在取得的人身上；拿掉不退回；core/rules/perkGrant.ts）。例：欠著人情 [{ kind: 'owed', who: 'npc_lian', size: 'small' }]。",
+        "widget": "json",
+        "lenient": "validate 只查是 { kind, … } 的陣列；種類有沒有人註冊在 features/perks 的 ready 查，每一筆的欄位在結算時由那個效果查（套不上去寫進提醒、不擋）。"
       }
     },
     "adult": {
@@ -202,6 +241,19 @@
       "stats": {
         "max_hp": 2
       },
+      "effects": [
+        {
+          "mod": "hit",
+          "amount": 1,
+          "layer": "meat"
+        }
+      ],
+      "grant": [
+        {
+          "kind": "cash",
+          "amount": 10
+        }
+      ],
       "adult": true,
       "tags": [
         "lewd"

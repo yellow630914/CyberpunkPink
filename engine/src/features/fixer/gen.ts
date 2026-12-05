@@ -35,8 +35,8 @@
 //   - 連動的效果 stage 一律換成「這個連動接上的那個階段」（生成時才知道是哪一個）。
 //   - 同一個 seed 的結果一模一樣；fixer.offers 的亂數把存檔亂數的游標固定在 0，這樣同一天之內不管中間擲了幾次骰，今天的委託都不變。
 
-import type { ContentEntry, GameState, Kernel } from '../../core'
-import { UNIT_RANKS, clone, compareText, deriveRng, isRecord, isSafeInt, repGrade, repTierOf, meterOf } from '../../core'
+import type { ContentEntry, GameState, Kernel, OpinionOpenRow } from '../../core'
+import { UNIT_RANKS, clone, compareText, deriveRng, isRecord, isSafeInt, opinionOpenProblems, repGrade, repTierOf, meterOf } from '../../core'
 import type { CommissionDef, FixerEntry, Offer, Reveal, UnknownItem } from './model'
 import { CATS, cleanExtra, factionName, fixerNetRules, gradeOf, offerProblems, rewardExtraProblems } from './model'
 import type { Cat } from './model'
@@ -169,6 +169,8 @@ export interface ModParts {
   trace_rise?: number
   checks?: ModCheck[]
   attack?: ModAttack
+  /** 輿論戰的開場（M7-engine-C，GQ6 (a)；一列，格式見核心 opinionOpenProblems）：寫它的那一筆只能有它（別的鍵寫進 also） */
+  opinion?: OpinionOpenRow
 }
 export interface ModifierEffect extends ModParts {
   lock_face?: { stage: number | 'pick'; face: GenFace }
@@ -177,7 +179,7 @@ export interface ModifierEffect extends ModParts {
   also?: Array<ModParts & { stage: ModStage }>
 }
 /** 詞條的鍵（ModParts）：哪幾個在生成時就加進遭遇（不進 mod_fx） */
-const MOD_PART_KEYS = ['attached', 'foes_plus', 'alert_start', 'foes_minus', 'foes_add', 'extra_encounter', 'reinforce', 'alert_rise', 'trace_start', 'trace_rise', 'checks', 'attack'] as const
+const MOD_PART_KEYS = ['attached', 'foes_plus', 'alert_start', 'foes_minus', 'foes_add', 'extra_encounter', 'reinforce', 'alert_rise', 'trace_start', 'trace_rise', 'checks', 'attack', 'opinion'] as const
 const MOD_GEN_KEYS = ['attached', 'foes_plus', 'foes_add'] as const
 const MOD_TOP_KEYS = [...MOD_PART_KEYS, 'lock_face', 'stage', 'also'] as const
 /** 詞條的種類（COMMISSION_TEMPLATES「詞條」共通規則）：麻煩、機會、兩面 */
@@ -221,8 +223,9 @@ const modifiersClash = (a: ModifierEntry, b: ModifierEntry): boolean => (a.exclu
 interface ModPlaced { stage: number | undefined; parts: ModParts }
 const partsOf = (ef: ModParts & { stage?: unknown; lock_face?: unknown; also?: unknown }): ModParts =>
   Object.fromEntries(Object.entries(ef).filter(([key]) => (MOD_PART_KEYS as readonly string[]).includes(key))) as ModParts
-/** 這筆效果要哪一面（挑 pick、decisive 的階段時看）：有現實的鍵要現實；只有追蹤度的鍵要內海；檢定只寫了一種面的照那一面；別的不限 */
+/** 這筆效果要哪一面（挑 pick、decisive 的階段時看）：輿論的一列要輿論（M7-engine-C；那一筆只有它）；有現實的鍵要現實；只有追蹤度的鍵要內海；檢定只寫了一種面的照那一面；別的不限 */
 function faceNeeded(p: ModParts): GenFace | undefined {
+  if (p.opinion !== undefined) return 'opinion'
   const MEAT: Array<keyof ModParts> = ['attached', 'foes_plus', 'foes_minus', 'foes_add', 'extra_encounter', 'reinforce', 'alert_start', 'alert_rise', 'attack']
   if (MEAT.some((key) => p[key] !== undefined)) return 'meat'
   if (p.trace_start !== undefined || p.trace_rise !== undefined) return 'net'
@@ -374,6 +377,11 @@ function modPartProblems(ef: Record<string, unknown>, at: string): string[] {
       && (a.range_min === undefined || intIn(a.range_min, 1, 99)) && (a.range_max === undefined || intIn(a.range_max, 1, 99))
       && !(isSafeInt(a.range_min) && isSafeInt(a.range_max) && a.range_min > a.range_max)
     if (!ok) p.push(`${at}.attack 要是 { bonus: −5～5, range_min?: 格數, range_max?: 格數 }`)
+  }
+  if (ef.opinion !== undefined) {
+    p.push(...opinionOpenProblems(ef.opinion, `${at}.opinion`))
+    const others = (MOD_PART_KEYS as readonly string[]).filter((key) => key !== 'opinion' && ef[key] !== undefined)
+    if (others.length > 0) p.push(`${at}.opinion 要單獨寫在一筆（${others.join('、')} 寫進 also）：作用的面不同`)
   }
   return p
 }

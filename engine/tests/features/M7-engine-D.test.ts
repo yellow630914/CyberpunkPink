@@ -100,7 +100,7 @@ const commitChanges = (g: G, changes: unknown[]) =>
 
 describe('2275 fx 的鍵表與合併（core/content/fx.ts）', () => {
   it('鍵表一鍵一列；combat 的 mergeFx 就是核心的 mergeWeaponFx', () => {
-    expect(Object.keys(WEAPON_FX_KEYS)).toEqual(['hit', 'dice', 'pierce', 'armor_mult', 'type', 'cover_mult_min', 'no_cover', 'silent', 'on_hit', 'on_use'])
+    expect(Object.keys(WEAPON_FX_KEYS)).toEqual(['hit', 'dice', 'pierce', 'armor_mult', 'type', 'cover_mult_min', 'no_cover', 'silent', 'on_hit', 'on_use', 'suppress_dc', 'hp_dealt_pct'])
     expect(Object.values(WEAPON_FX_KEYS).every((d) => typeof d.check === 'function' && d.merge !== undefined)).toBe(true)
     expect(mergeFx).toBe(mergeWeaponFx)
   })

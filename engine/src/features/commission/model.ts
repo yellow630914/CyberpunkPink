@@ -5,8 +5,8 @@
 // 內海面（M3-commission-net）：整趟的追蹤度是 Run.trace（副本帶著；每個內海階段開始時交給 face.net，做完收回來）。
 // 輿論面（M5-commission-opinion）：副本的 opinion_setup 加上這一面的 rounds、opponent、分支的 open 交給 face.opinion；每一場的結果記在 Run.opinion。
 
-import type { CheckRoll, ContentEntry, GameState, GameTime, Kernel, Origin, RollPart } from '../../core'
-import { UNIT_RANKS, clone, isId, isRecord, isSafeInt } from '../../core'
+import type { CheckRoll, ContentEntry, GameState, GameTime, Kernel, OpinionOpenRow, Origin, RollPart } from '../../core'
+import { UNIT_RANKS, clone, isId, isRecord, isSafeInt, opinionOpenProblems } from '../../core'
 
 export const OWNER = 'commission'
 /** state.ext 的鍵 */
@@ -79,7 +79,8 @@ export interface OpinionSetupDef {
   topic: string | Record<string, unknown>
   opponent: string | (Record<string, unknown> & { id?: string; strength?: number; named?: string })
   base?: OpenSpec
-  from_links?: Array<OpenSpec & { link: string; add_card?: string; opponent_pr_first_round?: number }>
+  /** 拿到那個連動才算的一列（格式見核心 opinionOpenProblems；M7-engine-C）。stage：只在那個階段的輿論面算（事件效果 commission_link 給的帶它） */
+  from_links?: Array<OpinionOpenRow & { link: string; stage?: number }>
   rounds?: number
   [extra: string]: unknown
 }
@@ -207,10 +208,12 @@ export interface ModFx {
   trace_rise?: number
   checks?: ModCheck[]
   attack?: ModAttack
+  /** 輿論戰的開場（M7-engine-C，GQ6 (a)；一列，格式見核心 opinionOpenProblems）：這一段開輿論面時交給 face.opinion 的 setup.opinion.mods */
+  opinion?: OpinionOpenRow
 }
 export interface ModCheck { skills?: string[]; face?: Face; tier?: number; bonus?: number }
 export interface ModAttack { bonus: number; range_min?: number; range_max?: number }
-export const MOD_FX_KEYS = ['id', 'stage', 'foes_minus', 'extra_encounter', 'reinforce', 'alert_start', 'alert_rise', 'trace_start', 'trace_rise', 'checks', 'attack'] as const
+export const MOD_FX_KEYS = ['id', 'stage', 'foes_minus', 'extra_encounter', 'reinforce', 'alert_start', 'alert_rise', 'trace_start', 'trace_rise', 'checks', 'attack', 'opinion'] as const
 /** 檢定每高一檔 DC 加幾（DC 的階梯一檔 3） */
 export const CHECK_TIER_DC = 3
 
@@ -238,6 +241,7 @@ export function modFxProblems(v: unknown, stagesWanted?: number): string[] {
       && (c.skills === undefined || (isTextList(c.skills) && c.skills.length > 0)) && (c.face === undefined || (FACES as readonly unknown[]).includes(c.face))
       && (c.tier === undefined || intIn(c.tier, -2, 2)) && (c.bonus === undefined || intIn(c.bonus, -5, 5))))) p.push(`${at}.checks 要是 [{ skills?, face?, tier?: −2～2, bonus?: −5～5 }]`)
     if (x.attack !== undefined && !(isRecord(x.attack) && intIn(x.attack.bonus, -5, 5) && (x.attack.range_min === undefined || intIn(x.attack.range_min, 1, 99)) && (x.attack.range_max === undefined || intIn(x.attack.range_max, 1, 99)))) p.push(`${at}.attack 要是 { bonus: −5～5, range_min?, range_max? }`)
+    if (x.opinion !== undefined) p.push(...opinionOpenProblems(x.opinion, `${at}.opinion`))
   })
   return p
 }
@@ -526,8 +530,11 @@ function opponentProblems(o: unknown, at: string, partial = false): string[] {
   return p
 }
 
-/** DATA 9.1 的 opinion_setup：topic、opponent 一定要有；from_links 指到的連動要在 links 裡，或是三個保留的鍵（op_major、op_minor、op_lost）。 */
-function opinionSetupProblems(s: unknown, links: Record<string, unknown>): string[] {
+/**
+ * DATA 9.1 的 opinion_setup：topic、opponent 一定要有；from_links 指到的連動要在 links 裡，或是三個保留的鍵（op_major、op_minor、op_lost）。
+ * from_links 的一列照核心的格式（M7-engine-C），另收 link 與 stage（1～階段數：只在那個階段的輿論面算）。
+ */
+function opinionSetupProblems(s: unknown, links: Record<string, unknown>, stages?: number): string[] {
   if (!isRecord(s)) return ['opinion_setup 要是 { topic, opponent, base?, from_links? }']
   const p: string[] = []
   if (!(isText(s.topic) || (isRecord(s.topic) && Object.keys(s.topic).length > 0))) p.push('opinion_setup.topic 要寫（議題的 id，或整筆的議題）')
@@ -539,12 +546,11 @@ function opinionSetupProblems(s: unknown, links: Record<string, unknown>): strin
     if (!Array.isArray(s.from_links)) p.push('opinion_setup.from_links 要是陣列')
     else s.from_links.forEach((l: unknown, i: number) => {
       const at = `opinion_setup.from_links[${i}]`
-      if (!isRecord(l)) return void p.push(`${at} 要是 { link, voice?, wind?, cells?, add_card?, opponent_pr_first_round? }`)
+      if (!isRecord(l)) return void p.push(`${at} 要是 { link, stage?, …輿論開場的一列 }`)
       if (!isText(l.link)) p.push(`${at}.link 要是連動的 id`)
       else if (!own(links, l.link) && !(OPINION_LINKS as readonly string[]).includes(l.link)) p.push(`${at}.link 寫了 ${l.link}，links 裡沒有這個連動（結果連動 ${OPINION_LINKS.join('、')} 也可以寫）`)
-      p.push(...openSpecProblems(l, at))
-      if (l.add_card !== undefined && !isText(l.add_card)) p.push(`${at}.add_card 要是牌的 id`)
-      if (l.opponent_pr_first_round !== undefined && !isSafeInt(l.opponent_pr_first_round)) p.push(`${at}.opponent_pr_first_round 要是整數`)
+      if (l.stage !== undefined && !(intIn(l.stage, 1, 99) && (stages === undefined || (l.stage as number) <= stages))) p.push(`${at}.stage 要是 1～${stages ?? '階段數'} 的整數（只在那個階段的輿論面算）`)
+      p.push(...opinionOpenProblems(l, at, ['link', 'stage']))
     })
   }
   return p
@@ -679,7 +685,7 @@ export function commissionProblems(e: Record<string, unknown>, requireOpinionSet
 
   // 輿論戰的設定：有階段開了輿論面就一定要有 opinion_setup（topic、opponent）；寫了就查格式
   const opinionOpen = Array.isArray(e.stages) && e.stages.some((s: unknown) => isRecord(s) && isRecord(s.faces) && own(s.faces, 'opinion'))
-  if (e.opinion_setup !== undefined) p.push(...opinionSetupProblems(e.opinion_setup, links))
+  if (e.opinion_setup !== undefined) p.push(...opinionSetupProblems(e.opinion_setup, links, Array.isArray(e.stages) ? e.stages.length : undefined))
   else if (opinionOpen && requireOpinionSetup) p.push('opinion_setup 要寫：有階段開了輿論面，要有輿論戰的設定（topic、opponent；DATA 9.1 節）')
 
   if (!Array.isArray(e.stages) || e.stages.length === 0) p.push('stages 要有至少一個階段')
@@ -968,13 +974,15 @@ export interface StageEffects {
   checks: ModCheck[]
   /** 戰鬥裡我方的命中加減 */
   attack: ModAttack[]
+  /** 輿論戰的開場（M7-engine-C）：這一段生效的詞條列（開輿論面時放進 setup.opinion.mods）；不記進 from（選了別的面時它不生效） */
+  opinion: Array<OpinionOpenRow & { mod: string }>
 }
 
 /** 連動對第 n 階段的效果：每一個拿到的連動，effect.stage（沒寫是拿到它的下一個階段）就是 n 的才算。 */
 export function effectsFor(run: Run, n: number): StageEffects {
   const out: StageEffects = {
     half: false, minus: 0, skip: false, frozen: false, alertDelta: 0, from: [], traceStart: 0, traceHalf: false, laceDown: false, gateOpen: false, nearCore: false, controls: null,
-    extra: null, reinforce: null, alertRise: 0, traceRise: 0, checks: [], attack: [],
+    extra: null, reinforce: null, alertRise: 0, traceRise: 0, checks: [], attack: [], opinion: [],
   }
   for (const l of run.links) {
     const ef = run.def.links[l.id]?.effect
@@ -1014,6 +1022,7 @@ export function effectsFor(run: Run, n: number): StageEffects {
     if (m.reinforce) { out.reinforce = { ...(out.reinforce ?? {}), ...m.reinforce }; used = true }
     if (m.checks && m.checks.length > 0) { out.checks.push(...m.checks); used = true }
     if (m.attack) { out.attack.push(m.attack); used = true }
+    if (m.opinion) out.opinion.push({ mod: m.id, ...clone(m.opinion) })
     if (used && !out.from.includes(`mod:${m.id}`)) out.from.push(`mod:${m.id}`)
   }
   return out

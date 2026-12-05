@@ -14,7 +14,7 @@
 // 版本：照主角的性別與骰值（pickVersion）。
 
 import type { BattleState, BattleUnit, RulesKernel } from '../../core'
-import { pickVersion, resolveFiltered } from '../../core'
+import { openVersions, pickVersion, resolveFiltered } from '../../core'
 import type { GameState, VersionId } from '../../core'
 import type { DefeatEventEntry, PickTier } from './model'
 import { KIND } from './model'
@@ -93,7 +93,10 @@ export function chooseEntry(k: Pick<RulesKernel, 'content'>, state: Pick<GameSta
 export function pick(k: Pick<RulesKernel, 'content'>, state: Pick<GameState, 'rules' | 'flags' | 'actors' | 'pc'>, o: PickOpts): Picked | undefined {
   const c = chooseEntry(k, state, o)
   if (!c) return undefined
-  const available = Object.keys(c.entry.versions) as VersionId[]
+  // 只在開得了的版本裡抽：登場角色的性別全被內容篩選關掉的那一版不抽（M7-engine-A GA1，M7-DD3）；一版都開不了照寫了的全部（放寬，事件視窗那邊拿掉 gender）
+  const all = Object.keys(c.entry.versions) as VersionId[]
+  const open = openVersions(state.rules, c.entry).filter((v): v is VersionId => (all as string[]).includes(v))
+  const available = open.length ? open : all
   const gender = state.pc ? state.actors[state.pc]?.gender : undefined
   return { entry: c.entry, tier: c.tier, version: pickVersion(gender, o.roll, { available }), ...(c.from !== undefined ? { from: c.from } : {}) }
 }

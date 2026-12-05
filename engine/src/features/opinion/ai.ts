@@ -11,7 +11,7 @@
 import type { Change, GameState, Kernel } from '../../core'
 import { clone } from '../../core'
 import { capturable, scoreOf } from './board'
-import { discardable, foePlanOf, openSet, prPoints, whenVars } from './foe'
+import { actionCost, discardable, foePlanOf, openSet, prPoints, whenVars } from './foe'
 import type { FoePlan } from './foe'
 import type { Cell } from './model'
 import { CELL_NAME, EXT, OWNER, extValue, prActions, readWar } from './model'
@@ -48,7 +48,6 @@ export function foePreview(k: Kernel, state: GameState): FoePreview | null {
   const pts = prPoints(run)
   const open = openSet(run)
   const defs = new Map(prActions(k).map((d) => [d.id, d]))
-  const sig = w.foe.signature?.effect
   const vars = whenVars(run)
   const out: FoePreview['actions'] = []
   for (const a of w.foe.actions) {
@@ -56,7 +55,7 @@ export function foePreview(k: Kernel, state: GameState): FoePreview | null {
     if (open && !open.has(a.do)) continue
     const def = defs.get(a.do)
     if (!def) continue
-    const cost = sig?.cost?.[a.do] ?? def.cost
+    const cost = actionCost(w, a.do, def.cost)
     if (cost > pts || (def.min_strength !== undefined && w.foe.strength < def.min_strength)) continue
     if (def.limit?.per === 'war' && (w.used[`war:${a.do}`] ?? 0) >= def.limit.n) continue
     if (!whenHolds(a.when, vars)) continue

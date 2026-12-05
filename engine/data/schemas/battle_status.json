@@ -49,7 +49,8 @@
         "source_turn_end",
         "battle_end",
         "next_overload",
-        "next_attack"
+        "next_attack",
+        "next_hit_taken"
       ],
       "x-cpp": {
         "label": "until"

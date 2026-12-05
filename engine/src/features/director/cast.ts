@@ -9,7 +9,8 @@
 // 版本先定，再問 director.cast：gen.gender 換成「這一版、拿掉被篩選關掉的」陣列（空的不帶 gender）。一位登場角色的性別全被關掉，那一版就開不了（openVersions）。
 
 import type { GenderId, SaveRules } from '../../core'
-import { GENDER_IDS, MIN_AGE, PARTNER_TAG, contentAllowed, isGender, isRecord, isSafeInt, tagsAllowed } from '../../core'
+import { GENDER_IDS, MIN_AGE, allowedGenders, castOpen, genderFor, isGender, isRecord, isSafeInt, openVersions, tagsAllowed } from '../../core'
+import type { CastLike } from '../../core'
 
 /** 登場角色最多幾位（EVENTS 2.1；M7-engine-A 從 2 改 4：$a～$d）。 */
 export const MAX_CAST = 4
@@ -29,38 +30,8 @@ function genderList(v: unknown): GenderId[] | null {
   return null
 }
 
-/** gen.gender 照版本取那一格（沒寫那一格用 default；都沒寫是 undefined＝不限）。格式不對當不限（載入時已經擋了）。 */
-export function genderFor(raw: unknown, version: string): GenderId[] | undefined {
-  if (raw === undefined) return undefined
-  if (isRecord(raw)) {
-    const cell = raw[version] !== undefined ? raw[version] : raw.default
-    return cell === undefined ? undefined : (genderList(cell) ?? undefined)
-  }
-  return genderList(raw) ?? undefined
-}
-
-/** 拿掉被內容篩選關掉的性別（那一種對象的標籤，PARTNER_TAG）。 */
-export const allowedGenders = (rules: Pick<SaveRules, 'contentOff'>, list: readonly GenderId[]): GenderId[] => list.filter((g) => contentAllowed(rules, PARTNER_TAG[g]))
-
-interface CastLike {
-  gen?: unknown
-}
-
-/** 這一版的登場角色都生得出來嗎：寫了性別的每一位，至少留一種沒被關掉。沒寫性別、不是 gen 的都算生得出來。 */
-export function castOpen(rules: Pick<SaveRules, 'contentOff'>, cast: readonly CastLike[] | undefined, version: string): boolean {
-  for (const c of cast ?? []) {
-    if (!isRecord(c) || !isRecord(c.gen)) continue
-    const list = genderFor(c.gen.gender, version)
-    if (list && allowedGenders(rules, list).length === 0) return false
-  }
-  return true
-}
-
-/** 這件事件開得了的版本（照寫的順序；沒分版本的事件只有 default）：登場角色的性別沒有全被關掉的那幾版。 */
-export function openVersions(rules: Pick<SaveRules, 'contentOff'>, e: { versions?: unknown; cast?: readonly CastLike[] }): string[] {
-  const all = isRecord(e.versions) ? Object.keys(e.versions).filter((v) => (VERSION_IDS as readonly string[]).includes(v)) : ['default']
-  return all.filter((v) => castOpen(rules, e.cast, v))
-}
+// genderFor、allowedGenders、castOpen、openVersions 搬進核心（core/rules/versions.ts；M7-DD3：戰敗事件抽版本也用），這裡照舊匯出
+export { allowedGenders, castOpen, genderFor, openVersions }
 
 /**
  * 這件事件現在開得了嗎（導演挑候選、放行延後的與通知時用）：標籤沒被關掉，而且至少一個版本開得了。

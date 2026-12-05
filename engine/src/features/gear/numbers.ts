@@ -1,7 +1,7 @@
 // L6 裝備：算出來的數字。全身的護甲（COMBAT_SYSTEM 第 4 節）、一把組好的武器（第 5 節）、藏匿量與掃描（EQUIPMENT 6.1、6.3 節）。
 
 import type { BattleWeapon, GameState, ItemEntry, ItemStack, Kernel, WeaponClassEntry } from '../../core'
-import { attrMod, clone, gradeDice, partsFx, weaponFromClass } from '../../core'
+import { attrMod, clone, gradeDice, mergeWeaponFx, partsFx, weaponFromClass } from '../../core'
 
 /** 半顆骰換成固定傷害的倍數：一顆 d6 平均 3.5，半顆照 CORE_RULES 7.4 節算 +2（0.5 × 4） */
 const DICE_FLAT = 4
@@ -113,7 +113,9 @@ function buildWeapon(k: Kernel, state: GameState, actor: string, stack: ItemStac
   const cover = sum('cover_mult')
   if (cover) w.coverMult = Math.max(0, w.coverMult + cover)
   // 零件的附帶效果（卡彈、炸膛、傷害類型、護甲倍率、命中後、無聲……）照零件的順序合起來：戰鬥的 combat/fx.ts 讀 ext.fx
-  const fx = info ? info.fx : partsFx(parts)
+  // 零件的「壓制 DC」（stats.suppress_dc，ITEMS 2.13 節）是 fx 的鍵：合進 ext.fx，掃射與技能的壓制讀它（M7-DD3，GD2）
+  const sdc = sum('suppress_dc')
+  const fx = mergeWeaponFx(info ? info.fx : partsFx(parts), sdc ? { suppress_dc: sdc } : undefined)
   if (fx) w.ext = { ...w.ext, fx: clone(fx) }
   return w
 }

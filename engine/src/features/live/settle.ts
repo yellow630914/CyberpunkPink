@@ -6,7 +6,7 @@
 // 沒有頻道（量表 subs 沒人定義、或這一場不進頻道）就沒有訂閱，只有打賞；沒有 media 就沒有紀錄。
 
 import type { ActivityEndReturn, Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, endActivity, meterOf, toMinutes } from '../../core'
+import { ActionBlocked, clone, endActivity, incomeMult, meterOf, toMinutes } from '../../core'
 import type { GoalRow, HostKind, Session, Settled, Viewers } from './model'
 import { CUT_ACTION, HOST_NAME, LOST_OUTCOMES, OWNER, RECORD_QUALITY_STAT, capOnly, goalMet, liveRules, liveSession, partyMax, subsOfHeat, templateById, viewersFrom, viewsMultOf } from './model'
 import { SLOT_KIND_NAME } from './slotrules'
@@ -79,7 +79,9 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
   const fpMult = s.camera?.first_person === true && !isAdultSession(s) ? rules.first_person.subs_mult : 1
   const subs = toChannel && k.meters.has('subs') ? Math.floor(subsOfHeat(rules, heat, viewers.viewers) * nicheMult * fpMult + 1e-9) : 0
   // 館的打賞：直播自己那一筆乘館的倍率（內場是 0：內場的打賞只有館方照場熱算的那一筆，V56），再被館方抽成
-  const tips = Math.floor((heat * rules.heat_tips + goalTips) * (s.house?.tips_mult ?? 1) * (1 - (s.house?.cut ?? 0)) + 1e-9)
+  // 收入加成（M7-perk-stats；上鏡、怕鏡頭）：主角在場合 live 的 income_pct 合計，乘在館方抽成之後
+  const income = incomeMult(k.stats, num, num.pc, ['live'])
+  const tips = Math.floor((heat * rules.heat_tips + goalTips) * (s.house?.tips_mult ?? 1) * (1 - (s.house?.cut ?? 0)) * income + 1e-9)
 
   const changes: Change[] = []
   if (subs !== 0) changes.push({ op: 'meter', kind: 'subs', key: '_', delta: subs })

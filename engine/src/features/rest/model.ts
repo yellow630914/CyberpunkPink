@@ -18,6 +18,10 @@ export const RULE_KIND = 'rest_rule'
 export const BLOCK_KIND = 'block'
 /** 衍生數值：睡一覺的回復率再加這麼多個百分點（基礎 0，−50～100；藥的被動效果加 provider；家的舒適度走掛點 rest.sleep_bonus，因為它要看這一覺睡在哪） */
 export const SLEEP_RECOVER_PCT = 'sleep_recover_pct'
+/** 衍生數值：休息（睡一覺、喘口氣）回的生命值再多幾 %（M7-perk-stats；特質「好得快」+50）：回的量 × (1 + n ÷ 100)，無條件捨去。−90～200 */
+export const REST_HEAL_PCT = 'rest_heal_pct'
+/** 衍生數值：不在自己的住處睡時，感載只退 (100 + n)%（M7-perk-stats；缺陷「認床」−50）。−100～0 */
+export const REST_LOAD_AWAY_PCT = 'rest_load_away_pct'
 export const FACILITY_TYPE_KIND = 'facility_type'
 export type Pool = 'cred' | 'cash'
 export type Level = 0 | 1 | 2 | 3

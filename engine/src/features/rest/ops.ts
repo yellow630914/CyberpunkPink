@@ -5,7 +5,7 @@
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
 import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, guardHooks, isRecord, restDone, sleepChanges, sleepGate, toMinutes } from '../../core'
 import type { Pool, RestState } from './model'
-import { BLOCK_KIND, EXT, POOL_NAME, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
+import { BLOCK_KIND, EXT, POOL_NAME, REST_HEAL_PCT, REST_LOAD_AWAY_PCT, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
 
 const writeRest = (r: RestState): Change => ({ op: 'ext', key: EXT, value: clone(r) as unknown as Record<string, unknown> })
 
@@ -29,18 +29,24 @@ const partyOf = (state: GameState): string[] => [...new Set(state.party)].filter
 /** 活動（委託副本、戰鬥……）擋住時的原因；沒擋是 null。 */
 const activityBlock = (k: Pick<Kernel, 'activity'>, state: GameState, action: string, draft?: ReportDraft): string | null => k.activity.blockOf(state, `commit:${action}`, draft)
 
-/** 每個人的感載與餘韻歸零的變更。 */
-function clearChanges(state: GameState, ids: string[]): Change[] {
+/**
+ * 每個人的感載與餘韻歸零的變更。loadPct 給了的話，感載只退那個人的 (loadPct ÷ 100)（無條件捨去；認床：不在自己的住處睡；M7-perk-stats）。
+ */
+function clearChanges(state: GameState, ids: string[], loadPct?: (id: string) => number): Change[] {
   const out: Change[] = []
   for (const id of ids) {
     const a = state.actors[id]!
-    if (a.load > 0) out.push({ op: 'actor.track', id, track: 'load', delta: -a.load })
+    const pct = loadPct ? Math.max(0, Math.min(100, loadPct(id))) : 100
+    const cleared = pct >= 100 ? a.load : Math.floor((a.load * pct) / 100)
+    if (cleared > 0) out.push({ op: 'actor.track', id, track: 'load', delta: -cleared })
     if (a.afterglow > 0) out.push({ op: 'actor.track', id, track: 'afterglow', delta: -a.afterglow })
   }
   return out
 }
 
 const hpChange = (id: string, delta: number): Change[] => (delta > 0 ? [{ op: 'actor.track', id, track: 'hp', delta }] : [])
+/** 休息回的生命值乘上 rest_heal_pct（好得快；無條件捨去；沒有這個數值就是原本的）。 */
+const healMult = (k: Kernel, state: GameState, id: string, hp: number): number => (hp > 0 && k.stats.hasStat(REST_HEAL_PCT) ? Math.max(0, Math.floor((hp * (100 + k.stats.stat(state, id, REST_HEAL_PCT))) / 100)) : hp)
 const nameOf = (state: GameState, id: string): string => state.actors[id]?.name ?? id
 
 /**
@@ -77,7 +83,7 @@ export function breathDraft(k: Kernel, state: GameState): ReportDraft {
   if (heals) {
     for (const id of ids) {
       const a = state.actors[id]!
-      const want = Math.max(rules.breath_hp_min, rules.breath_hp + attrMod(k.stats.effectiveAttr(state, id, 'body')))
+      const want = healMult(k, state, id, Math.max(rules.breath_hp_min, rules.breath_hp + attrMod(k.stats.effectiveAttr(state, id, 'body'))))
       const hp = Math.max(0, Math.min(want, maxHpOf(k, state, id) - a.hp))
       if (hp > 0) {
         changes.push(...hpChange(id, hp))
@@ -245,7 +251,9 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   const ids = partyOf(state)
   const changes: Change[] = []
   if (pool && spot.cost > 0) changes.push({ op: pool, delta: -spot.cost })
-  changes.push({ op: 'time', minutes: rules.sleep_minutes }, ...clearChanges(state, ids))
+  // 不在自己的住處睡：感載只退 (100 + rest_load_away_pct)%（認床；沒有這個數值就全退）
+  const awayPct = spot.id !== 'home' && k.stats.hasStat(REST_LOAD_AWAY_PCT) ? (who: string) => 100 + k.stats.stat(state, who, REST_LOAD_AWAY_PCT) : undefined
+  changes.push({ op: 'time', minutes: rules.sleep_minutes }, ...clearChanges(state, ids, awayPct))
 
   const lines: string[] = []
   const gained: Array<{ id: string; hp: number; capped: boolean }> = []
@@ -255,7 +263,7 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
     // 睡一覺的回復率再加 sleep_recover_pct 個百分點（藥的被動效果；基礎 0）與掛點 rest.sleep_bonus 的回答（住處的舒適度：只在睡在那一處時才答）
     // 回復率可以是負的（藥的副作用）：加總之後夾在 −50%～100%（使用者 2026-12-03）；負的不會讓人睡一覺還掉血，只是這一覺一點都沒回
     const rate = Math.min(1, Math.max(-0.5, spot.rate + (k.stats.stat(state, who, SLEEP_RECOVER_PCT) + sleepBonusOf(k, state, who, spot.id)) / 100))
-    let target = Math.min(max, a.hp + Math.floor(Math.round(max * rate * 1e6) / 1e6))
+    let target = Math.min(max, a.hp + healMult(k, state, who, Math.floor(Math.round(max * rate * 1e6) / 1e6)))
     let capped = false
     // 重傷限制：低於一半、傷口沒處理過，最多回到一半（睡在醫療床上算處理過：診所的病床，DOWNTIME 2.3 節）
     if (a.hp < max * rules.hurt_ratio && !spot.treated && !hasCondition(state, who, 'treated')) {
@@ -287,6 +295,15 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: i === 0 ? 'rest.sleep' : 'rest.heal',
     ...(i === 0 ? { data: { spot: spot.id, rate: spot.rate, cost: spot.cost } } : { data: { ...gained[i - 1] } }),
   }))
+  // 認床的人：感載沒有全退（不帶數字；拍子 rest.load，data 是誰）
+  if (awayPct) {
+    for (const who of ids) {
+      if ((state.actors[who]?.load ?? 0) <= 0 || awayPct(who) >= 100) continue
+      const text = `${nameOf(state, who)}不是睡在自己的床上，睡得不沉，感載沒有全退。`
+      lines.push(text)
+      beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: 'rest.load', data: { id: who } })
+    }
+  }
 
   const where = whereOf(state)
   const triggers: ReportTrigger[] = [{ point: 'rest', where }]

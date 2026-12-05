@@ -25,7 +25,7 @@ import { clone } from '../../core'
 import { installAi } from './ai'
 import { installChains } from './chains'
 import { keepBribes } from './bribe'
-import { EP_BONUS_STAT, OPEN_HAND_STAT } from './desk'
+import { EP_BONUS_STAT, FIRST_EDIT_STAT, OPEN_HAND_STAT } from './desk'
 import { faceStartDraft } from './face'
 import { answerCheck } from './hooks'
 import type { War } from './model'
@@ -70,7 +70,7 @@ export { applyEffects, fireReactions, reservables } from './fx'
 export type { FxCtx, FxFlags, FxInput, Reservable } from './fx'
 export { DEFAULT_ENV, livePassives, modHas, modSum, modsOf, stanceOn } from './mods'
 export type { Env } from './mods'
-export { EP_BONUS_STAT, OPEN_HAND_STAT, deskOptions, epBonusOf, epOf, openHandBonus, pathBonus, seatsBlock, seatsOf } from './desk'
+export { EP_BONUS_STAT, FIRST_EDIT_STAT, OPEN_HAND_STAT, firstEditBonus, deskOptions, epBonusOf, epOf, openHandBonus, pathBonus, seatsBlock, seatsOf } from './desk'
 export type { DeskOption, EpPart } from './desk'
 export { bringOptions, cardOfMaterial, isFake, planBring, relationOf } from './bring'
 export type { BringCard, BringOption, BringPlan, BroughtMaterial, Relation, TopicLike } from './bring'
@@ -105,6 +105,7 @@ export const opinionFeature: Feature = {
     // 義體、藥、裝備給的編輯點與開場手牌（M4 對帳 D8）：資料用被動效果 { stat: 'ep_bonus', amount: 1 } 寫；編輯點的合計夾法在 desk.ts（regenTotal）
     k.stats.defineStat({ id: EP_BONUS_STAT, owner: OWNER, name: '輿論戰每回合的編輯點加值', base: () => 0, min: -6, max: 6 })
     k.stats.defineStat({ id: OPEN_HAND_STAT, owner: OWNER, name: '輿論戰的開場手牌加值', base: () => 0, min: -3, max: 5 })
+    k.stats.defineStat({ id: FIRST_EDIT_STAT, owner: OWNER, name: '輿論戰每場第一回合多的編輯點', base: () => 0, min: 0, max: 3 })
     // 一筆招、被動或開場的格式問題：opinion 自己回答（abilities 在內容載入之後把每個技能的輿論欄交過來）
     k.hooks.on('opinion.check', OWNER, ({ what, data }) => answerCheck(k, what, data))
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })

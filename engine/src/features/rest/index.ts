@@ -24,7 +24,7 @@
 import type { Condition, ConditionCtx, ContentEntry, Feature, GridUse, Kernel } from '../../core'
 import { ContentError, isHomeMapKind, toMinutes } from '../../core'
 import { breathBlock, sleepBlock, sleepGapBlock, sleepOptions, sleptChanges } from './ops'
-import { FACILITY_TYPE_KIND, OWNER, RULE_KIND, SLEEP_RECOVER_PCT, readRest, ruleProblems, ruleWarnings, sleepProblems } from './model'
+import { FACILITY_TYPE_KIND, OWNER, REST_HEAL_PCT, REST_LOAD_AWAY_PCT, RULE_KIND, SLEEP_RECOVER_PCT, readRest, ruleProblems, ruleWarnings, sleepProblems } from './model'
 
 export { breathBlock, breathDraft, sleepBlock, sleepDraft, sleepGapBlock, sleepOptions } from './ops'
 export type { SleepOption, SleepOpts, SleepSpotId } from './ops'
@@ -51,6 +51,9 @@ export const restFeature: Feature = {
 
     // 睡一覺的回復率再加幾個百分點（可以是負的，最低 −50；使用者 2026-12-03）：基礎 0，M4 的藥（被動效果、成癮的懲罰）加 provider；home 的舒適度走掛點 rest.sleep_bonus
     k.stats.defineStat({ id: SLEEP_RECOVER_PCT, owner: OWNER, name: '睡眠回復加成（百分點）', base: () => 0, min: -50, max: 100 })
+    // 休息回的生命值多幾 %、不在自己的住處睡時感載退幾 %（M7-perk-stats；特質「好得快」、缺陷「認床」）
+    k.stats.defineStat({ id: REST_HEAL_PCT, owner: OWNER, name: '休息回復的生命值加成（%）', base: () => 0, min: -90, max: 200 })
+    k.stats.defineStat({ id: REST_LOAD_AWAY_PCT, owner: OWNER, name: '不在自己住處睡時感載少退（%）', base: () => 0, min: -100, max: 0 })
 
     // ---- 條件 ----
     k.conditions.register<Condition & { hours: number }>({

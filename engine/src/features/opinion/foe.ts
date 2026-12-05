@@ -14,12 +14,20 @@ import type { Run } from './run'
 import type { WhenVars } from './when'
 import { whenHolds } from './when'
 
-/** 對手每回合的公關點：強度 × 2，加難度的加減（BALANCE 7.2；最少 1），再加效果 foe_pr 與開場表留下的加減（最少 0）。 */
+/**
+ * 對手每回合的公關點：強度 × 2，加難度的加減與開場表的每回合加減（foe_state.pr_round；M7-engine-C）（BALANCE 7.2；最少 1），
+ * 再加效果 foe_pr 與開場表留下的、只算這一回合的加減（pr_mod；最少 0）。
+ */
 export function prPoints(run: Run): number {
   // 自訂難度讀存檔規則的 prOffset（M7-gaps-core；玩家自己調）；其餘的難度照規則表（預設表的 custom: 0 不再用到）
   const dif = run.state.rules.difficulty
   const mod = dif === 'custom' ? run.state.rules.prOffset : (run.rules.pr_by_difficulty[dif] ?? 0)
-  return Math.max(0, Math.max(1, run.w.foe.strength * 2 + mod) + (run.w.foe_state.pr_mod ?? 0))
+  return Math.max(0, Math.max(1, run.w.foe.strength * 2 + mod + (run.w.foe_state.pr_round ?? 0)) + (run.w.foe_state.pr_mod ?? 0))
+}
+
+/** 對手的一種行動花幾點：開場表留下的（foe_state.cost；M7-engine-C）→ 招牌的 cost → 行動表。對手的回合、AI 的合法行動、foePreview 都照它。 */
+export function actionCost(w: War, id: ActionId, base: number): number {
+  return w.foe_state.cost?.[id] ?? w.foe.signature?.effect?.cost?.[id] ?? base
 }
 
 /**
@@ -137,14 +145,13 @@ export function foeTurn(run: Run, plan: FoePlan | null = null): void {
   const open = openSet(run)
   const used: Record<string, number> = {}
   let extraCaps = 0
-  const sig = w.foe.signature?.effect
 
   /** 試著做表上的一列：條件、花費、次數都過了才做；做了回 true */
   const attempt = (a: (typeof w.foe.actions)[number]): boolean => {
     if (open && !open.has(a.do)) return false
     const def = defs.get(a.do)
     if (!def) return false
-    const cost = sig?.cost?.[a.do] ?? def.cost
+    const cost = actionCost(w, a.do, def.cost)
     if (cost > pts || (def.min_strength !== undefined && w.foe.strength < def.min_strength)) return false
     if (def.limit?.per === 'turn' && (used[a.do] ?? 0) >= def.limit.n) return false
     if (def.limit?.per === 'war' && (w.used[`war:${a.do}`] ?? 0) >= def.limit.n) return false

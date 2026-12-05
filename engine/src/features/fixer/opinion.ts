@@ -5,8 +5,8 @@
 // 這個檔只組骨架（議題的類型、分數、涉及的勢力、對手的 id 與強度、開場表），不生成具名的議題與對手；不 import 別的功能（opinion、commission），
 // 也不 import 同一個功能裡的 model／gen（它們 import 這個檔）。副本那一邊的格式（opinion_setup、links 的 op_*、faces.opinion）照 features/commission 的資料檢查。
 
-import type { ContentEntry, Kernel } from '../../core'
-import { clone, isRecord, isSafeInt } from '../../core'
+import type { ContentEntry, Kernel, OpinionOpenRow } from '../../core'
+import { clone, isRecord, isSafeInt, opinionOpenProblems } from '../../core'
 
 const RULE_KIND = 'fixer_rule'
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -41,13 +41,9 @@ export interface ResultLink {
   major_only?: true
 }
 
-export interface FromLinkTemplate {
+/** 拿到那個連動，輿論戰的開場多什麼：一列（格式見核心 opinionOpenProblems；M7-engine-C 多 strength、opponent_pr_per_round、opponent_voice、opponent_cells、opponent_cost） */
+export interface FromLinkTemplate extends OpinionOpenRow {
   link: string
-  add_card?: string
-  voice?: number
-  wind?: number
-  cells?: string[]
-  opponent_pr_first_round?: number
 }
 
 /** 模板的輿論欄（選填；階段的面列了 opinion 才生成輿論面，而且類型要有這一欄） */
@@ -67,7 +63,6 @@ export interface OpinionTemplate {
 }
 
 const OPINION_KEYS = ['topic_kind', 'scores', 'target_cell', 'types', 'from_links', 'base', 'results'] as const
-const FROM_LINK_KEYS = ['link', 'add_card', 'voice', 'wind', 'cells', 'opponent_pr_first_round'] as const
 const RESULT_KEYS = ['major', 'minor', 'lost'] as const
 const RESULT_LINK_TYPES = ['skip', 'ease', 'open', 'trouble'] as const
 const RESULT_EFFECT_KEYS = ['stage', 'encounter_half', 'foes_minus', 'skip_explore', 'alert_frozen', 'alert_start'] as const
@@ -108,12 +103,9 @@ export function opinionTemplateProblems(o: unknown): string[] {
     if (!Array.isArray(o.from_links)) p.push('opinion.from_links 要是陣列')
     else o.from_links.forEach((l: unknown, i: number) => {
       const at = `opinion.from_links[${i}]`
-      if (!isRecord(l)) return void p.push(`${at} 要是 { link, voice?, wind?, cells?, add_card?, opponent_pr_first_round? }`)
-      for (const key of Object.keys(l)) if (!(FROM_LINK_KEYS as readonly string[]).includes(key)) p.push(`${at}.${key} 不是可以用的鍵（${FROM_LINK_KEYS.join('、')}）`)
+      if (!isRecord(l)) return void p.push(`${at} 要是 { link, …輿論開場的一列 }`)
       if (!isText(l.link)) p.push(`${at}.link 要是連動的 id`)
-      p.push(...openProblems({ voice: l.voice, wind: l.wind, cells: l.cells }, at))
-      if (l.add_card !== undefined && !isText(l.add_card)) p.push(`${at}.add_card 要是牌的 id`)
-      if (l.opponent_pr_first_round !== undefined && !isSafeInt(l.opponent_pr_first_round)) p.push(`${at}.opponent_pr_first_round 要是整數`)
+      p.push(...opinionOpenProblems(l, at, ['link']))
     })
   }
   if (o.base !== undefined) p.push(...openProblems(o.base, 'opinion.base'))

@@ -5,7 +5,10 @@
 // 一個鍵一列（WEAPON_FX_KEYS）：格式檢查與兩份合起來的規則。**之後加鍵**（例：DD3 的生命百分比）只要
 //   ① 這張表加一列、② WeaponFx 加一個欄位、③ features/combat/fx.ts 的 applyFx（或 attack.after）加一行讀它；
 // mergeWeaponFx、weaponFxProblems、partsFx 不用改。表外的鍵：格式檢查擋下，合併時略過。
+// M7-DD3 照這個做法加了 suppress_dc（壓制檢定的 DC，掃射與技能的壓制讀）與 hp_dealt_pct（這一擊造成的生命傷害 %）。
+// 武器「現在」的 fx（自己的＋特殊彈的）是 weaponFxOf：combat 與 abilities 都讀它（abilities 不能 import combat，所以放核心）。
 
+import type { BattleWeapon } from '../types/battle'
 import { DAMAGE_TYPES } from '../types/battle'
 import { isRecord } from '../util/sanitize'
 import { clone } from '../util/clone'
@@ -24,6 +27,10 @@ export interface WeaponFx {
   on_hit?: Eff[]
   on_use?: { jam?: 'natural1'; backfire?: { dice: number } }
   silent?: boolean
+  /** 用這把武器壓制時，對方壓制檢定的 DC 加減（掃射、技能的壓制；COMBAT_SYSTEM 第 5 節；M7-DD3，GD2）。零件寫 stats.suppress_dc，gear 合進這裡 */
+  suppress_dc?: number
+  /** 這一擊造成的生命傷害多（少）幾 %（AttackOpts.hpDealtPct；和做的人的 hp_dealt_pct 修正合計，一起夾在 numbers.hpPct；M7-DD3） */
+  hp_dealt_pct?: number
 }
 
 /** 一個值的格式檢查：合格回傳 null，否則一句給資料作者看的話。 */
@@ -73,7 +80,7 @@ function mergeOnUse(a: unknown, b: unknown): WeaponFx['on_use'] {
 
 /**
  * fx 的鍵表：格式與合併。順序就是格式檢查列出「可以寫」的順序。
- * - 數字相加：命中、骰、穿甲、遮蔽倍率的下限。
+ * - 數字相加：命中、骰、穿甲、遮蔽倍率的下限、壓制 DC、生命傷害 %（M7-DD3）。
  * - 護甲倍率是倍率，相乘：×2 再 ×2 是 ×4（×2 加 ×1.5 是 ×3，不是 ×3.5）。
  * - 傷害類型後面的為準：特殊彈蓋武器、後面的零件蓋前面的。
  * - 旗標有一份就算；命中後的效果接起來；卡彈有一份就算、炸膛的骰相加。
@@ -89,6 +96,8 @@ export const WEAPON_FX_KEYS: Readonly<Record<keyof WeaponFx, FxKey>> = {
   silent: { check: bool, merge: 'any' },
   on_hit: { check: onHitList, merge: 'concat' },
   on_use: { check: onUse, merge: mergeOnUse },
+  suppress_dc: { check: int, merge: 'sum' },
+  hp_dealt_pct: { check: int, merge: 'sum' },
 }
 
 function mergeValue(how: FxMerge, a: unknown, b: unknown): unknown {
@@ -138,4 +147,15 @@ export function partsFx(parts: ReadonlyArray<{ part: { fx?: unknown } }>): Weapo
   let out: WeaponFx | undefined
   for (const { part } of parts) if (isRecord(part.fx)) out = mergeWeaponFx(out, clone(part.fx) as WeaponFx)
   return out
+}
+
+/**
+ * 一把武器現在的 fx：自己的（ext.fx：敵人資料的 fx、gear 合好的零件 fx）加上裝著的特殊彈的（item.ammo.fx）。都沒有是 undefined。
+ * 不複製（合併只在兩邊都有時產生新物件）；讀的人不要改它。combat 的 fxOf 就是這一個（M7-DD3：abilities 的壓制也讀 suppress_dc）
+ */
+export function weaponFxOf(content: { get(kind: string, id: string): unknown }, w: BattleWeapon): WeaponFx | undefined {
+  const own = isRecord(w.ext?.fx) ? (w.ext!.fx as WeaponFx) : undefined
+  const item = w.ammo ? content.get('item', w.ammo) : undefined
+  const ammo = isRecord(item) && isRecord(item.ammo) && isRecord(item.ammo.fx) ? (item.ammo.fx as WeaponFx) : undefined
+  return mergeWeaponFx(own, ammo)
 }

@@ -51,6 +51,8 @@ export interface OpinionSetup {
   bribe_favor?: number
   /** 開場表（face.ts 照 opinion_setup 的 base、from_links 與分支的 open 算好的）：排在 opinion.open 掛點的回答前面 */
   opens?: OpOpen[]
+  /** 對手強度的加減（開場表每一項的 strength 加總；M7-engine-C）：強度照舊算完再加，夾在 1～3 */
+  strength_mod?: number
 }
 
 const fail = (msg: string): never => {
@@ -112,8 +114,10 @@ export function skeleton(k: Kernel, state: GameState, setup: OpinionSetup, origi
   const scores = Object.fromEntries(CELLS.map((c) => [c, 0])) as Record<Cell, number>
   for (const [c, n] of Object.entries(normalizeCellMap<number>(topic.scores))) scores[c as Cell] = n as number
   // 強度：這一場指定的（委託給的）→ 對手資料寫的 → 規則表照戰役等級（generic.strength；對手的 strength 選填，M7-engine-followups-4）
-  const strength = setup.strength ?? foe.strength ?? rules.generic.strength[grade - 1] ?? 1
-  if (!isSafeInt(strength) || strength < 1 || strength > 3) fail('強度要是 1～3 的整數。')
+  const baseStrength = setup.strength ?? foe.strength ?? rules.generic.strength[grade - 1] ?? 1
+  if (!isSafeInt(baseStrength) || baseStrength < 1 || baseStrength > 3) fail('強度要是 1～3 的整數。')
+  if (setup.strength_mod !== undefined && !isSafeInt(setup.strength_mod)) fail('strength_mod 要是整數。')
+  const strength = Math.min(3, Math.max(1, baseStrength + (setup.strength_mod ?? 0)))
   const rounds = setup.rounds ?? topic.rounds ?? rules.rounds
   if (!isSafeInt(rounds) || rounds < 1 || rounds > 12) fail('回合數要是 1～12 的整數。')
   if (setup.mode !== undefined && setup.mode !== 'solo' && setup.mode !== 'face') fail('mode 要是 solo 或 face。')
@@ -231,6 +235,11 @@ export function startDraft(k: Kernel, state: GameState, setup: OpinionSetup, ori
   w.deck = run.shuffle([...basics, ...w.brought.map((b) => b.card), ...extra])
   run.changes.push(...bring.changes)
   const kindName = kindEntry.name ?? kindEntry.id
+  // 開場表留下、整場都算的（M7-engine-C）：每回合的公關點、行動的花費。先寫進去，「每回合 N 點」那一句才算得對
+  for (const o of opens.items) {
+    if (o.foe_pr_round) w.foe_state.pr_round = (w.foe_state.pr_round ?? 0) - o.foe_pr_round
+    if (o.foe_cost) w.foe_state.cost = { ...(w.foe_state.cost ?? {}), ...clone(o.foe_cost) }
+  }
   const pr = prPoints(run)
   run.note(`輿論戰開始：議題「${w.topic.name}」（${kindName}），${w.rounds} 回合。對手「${w.foe.name}」，強度 ${w.foe.strength}，每回合 ${pr} 點公關點。`, {
     tag: 'opinion.start', data: { topic: w.topic.id, kind: w.topic.kind, foe: w.foe.id, strength: w.foe.strength, pr, grade: w.grade, rounds: w.rounds, mode: w.mode, desk: deskIds, brought: w.brought.map((b) => b.ref) },
@@ -263,11 +272,27 @@ export function startDraft(k: Kernel, state: GameState, setup: OpinionSetup, ori
         taken.push(c)
       }
     }
+    // 對手開場佔著的（M7-engine-C）：一樣沒人的才佔；前面的項給你的先佔
+    const foeTaken: Cell[] = []
+    for (const raw of o.foe_cells ?? []) {
+      const c = cellKey(raw)
+      if (isCell(c) && w.cells[c].owner === null) {
+        w.cells[c] = { owner: 'foe' }
+        foeTaken.push(c)
+      }
+    }
     run.addVoice('you', o.voice ?? 0)
+    run.addVoice('foe', o.foe_voice ?? 0)
     run.addWind(o.wind ?? 0)
     hand += o.hand ?? 0
     if (o.foe_pr_first) w.foe_state.pr_mod = (w.foe_state.pr_mod ?? 0) - o.foe_pr_first
-    run.note(`${o.line}。`.replace(/。+$/, '。'), { tag: 'opinion.open', data: { owner: o.owner, ...(o.voice ? { voice: o.voice } : {}), ...(o.wind ? { wind: o.wind } : {}), ...(taken.length > 0 ? { cells: taken } : {}), ...(o.foe_pr_first ? { foe_pr_first: o.foe_pr_first } : {}) } })
+    run.note(`${o.line}。`.replace(/。+$/, '。'), {
+      tag: 'opinion.open',
+      data: {
+        owner: o.owner, ...(o.voice ? { voice: o.voice } : {}), ...(o.wind ? { wind: o.wind } : {}), ...(taken.length > 0 ? { cells: taken } : {}), ...(o.foe_pr_first ? { foe_pr_first: o.foe_pr_first } : {}),
+        ...(o.foe_pr_round ? { foe_pr_round: o.foe_pr_round } : {}), ...(o.foe_voice ? { foe_voice: o.foe_voice } : {}), ...(foeTaken.length > 0 ? { foe_cells: foeTaken } : {}), ...(o.foe_cost ? { foe_cost: clone(o.foe_cost) } : {}),
+      },
+    })
   }
   const dealt = run.draw(Math.max(0, hand), { cap: false }) // 開場手牌可以超過手牌上限（只有每回合抽牌那一步受上限管）
   run.note(`開場的手牌：${dealt.map((id) => `「${run.cardName(id)}」`).join('、') || '（沒有牌）'}。`, { tag: 'opinion.draw', data: { cards: dealt } })

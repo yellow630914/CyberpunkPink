@@ -382,6 +382,14 @@ export interface BattleHookMap {
    */
   'damage.hp': { run: BattleRun; target: BattleUnit; by?: BattleUnit; type: import('../types').DamageType; amount: number; out: { toLoad?: number } }
   /**
+   * 一筆傷害實際扣到東西之後（run.damage 結算完：扣血、倒下、過載都做過了；M7-DD3，dev/adr/0043 第三節）。
+   * amount 是實際扣掉的（> 0 才發）；track 是扣在哪：hp、load（本人）或 hull（被機體吃下）。tags 是那一擊的情境標籤（攻擊帶過來的才有）。
+   * 發的時候這一筆之前就帶著的 until: next_hit_taken 狀態還在，掛點之後才拿掉（track 是 hp、load 才拿）。
+   * 持續傷害（turn_start）、addLoad 直接加的感載、打掛著的東西不發。「他受了傷」這一刻：技能 buff 的 next_hit_taken、反擊與荊棘（DD2）聽這裡；
+   * 處理函式自己再打傷害會再發一次，防連鎖由處理函式自己做
+   */
+  'damage.taken': { run: BattleRun; target: BattleUnit; by?: BattleUnit; type: import('../types').DamageType; amount: number; track: 'hp' | 'load' | 'hull'; tags?: string[] }
+  /**
    * 一個單位的回合開始之前（行動點與狀態都算過了、輪到他而且沒有失去回合；發 turn.start 之前）：問有沒有人要遠端操控他這一回合
    * （傀儡絲「義肢偶爾不聽使喚、最後階段可以被遠端操控一回合」）。處理函式設 out.puppet = true（可帶 out.why：一句給玩家看的話）：
    * 他這一回合由敵方 AI 替他做（control 變成 ai，目標挑他自己這一方的別人，不挑自己；做完回合結束時還原）。已經是 AI 在操縱的單位也問，

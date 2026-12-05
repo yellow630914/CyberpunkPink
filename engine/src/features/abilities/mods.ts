@@ -139,7 +139,19 @@ export function endBuff(run: BattleRun, holder: BattleUnit, b: UnitBuff): void {
   }
 }
 
-/** 某個人的回合開始或結束：數所有 buff 的回合，到期的拿掉。 */
+/**
+ * 這個人身上「到某件事發生」的 buff（next_overload、next_attack、next_hit_taken）現在結束：拿掉、記一拍、做 on_end。
+ * 不數回合（turns 不看）；DD1 的疊層要「每次掉一層」改這裡
+ */
+function endUntil(run: BattleRun, unit: BattleUnit, until: 'next_overload' | 'next_attack' | 'next_hit_taken'): void {
+  const buffs = unitBuffs(unit)
+  const ended = buffs.filter((b) => b.until === until)
+  if (!ended.length) return
+  setBuffs(unit, buffs.filter((b) => !ended.includes(b)))
+  for (const b of ended) endBuff(run, unit, b)
+}
+
+/** 某個人的回合開始或結束：數所有 buff 的回合，到期的拿掉（到某件事發生的 buff 不在這裡：endUntil）。 */
 function tickBuffs(run: BattleRun, at: 'turn_start' | 'turn_end', of: BattleUnit): void {
   for (const holder of Object.values(run.battle.units)) {
     const buffs = unitBuffs(holder)
@@ -262,6 +274,17 @@ export function registerMods(k: Kernel): void {
     for (const st of [...attacker.statuses]) {
       if (st.id.startsWith('boost_') && (statusRuleOf(run.k.content, st.id)?.mods?.hit ?? 0) > 0) run.removeStatus(attacker, st.id)
     }
+    // 到下一次攻擊（until: next_attack）的 buff：這一次攻擊結算完就結束（AR10，M7-DD3；和核心狀態的 next_attack 一致：命中與否都算）
+    endUntil(run, attacker, 'next_attack')
+  })
+  // 改打掛著的東西（擋槍）也是一次攻擊：核心發 attack.redirected、不發 attack.after
+  k.battle.on('attack.redirected', OWNER, ({ run, attacker, result }) => {
+    if (run.isStandIn(attacker) || result.aborted) return
+    endUntil(run, attacker, 'next_attack')
+  })
+  // 到下一次受傷（until: next_hit_taken）的 buff：一筆傷害實際扣到他的生命或感載就結束（被機體吃下的不算；M7-DD3，dev/adr/0043 第二節）
+  k.battle.on('damage.taken', OWNER, ({ run, target, track }) => {
+    if (track === 'hp' || track === 'load') endUntil(run, target, 'next_hit_taken')
   })
 
   k.battle.on('turn.start', OWNER, ({ run, unit }) => tickBuffs(run, 'turn_start', unit))
@@ -287,13 +310,7 @@ export function registerMods(k: Kernel): void {
 
   // 到下次過載（until: next_overload）：過載的那一刻結束；沒有過載就留到戰鬥結束（不變式第 69 條）
   // 一般的過載發 overload；餘韻疊滿再過載（昏過去）不論有沒有人擋下都先發 out.before { how: 'burnout' }，擋下的那一次沒有 overload（dev/adr/0015 補記 M1b-review-core）
-  const endOnOverload = (run: BattleRun, unit: BattleUnit): void => {
-    const buffs = unitBuffs(unit)
-    const ended = buffs.filter((b) => b.until === 'next_overload')
-    if (!ended.length) return
-    setBuffs(unit, buffs.filter((b) => !ended.includes(b)))
-    for (const b of ended) endBuff(run, unit, b)
-  }
+  const endOnOverload = (run: BattleRun, unit: BattleUnit): void => endUntil(run, unit, 'next_overload')
   k.battle.on('overload', OWNER, ({ run, unit }) => endOnOverload(run, unit))
   k.battle.on('out.before', OWNER, ({ run, unit, how }) => {
     if (how === 'burnout') endOnOverload(run, unit)

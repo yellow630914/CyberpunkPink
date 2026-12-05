@@ -3061,3 +3061,21 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2391 | **`x-cpp.listSuggest`**：meta-schema 收正整數（0、小數、字串不收）；`formModel` 照抄成 `FormField.listSuggest`（npc 的 `lines` 4、`knows` 8）；登記的描述欄位有 `list` 的，欄位表的 `listSuggest` 等於 `list.suggest`，沒有 `list` 的不寫 | DATA 1.4；engine/schemas/README.md | 「2391」 |
 | 2392 | **`PromptTaskInfo.prose`** 等於 `TaskDef.prompt.prose === true`（`narrate`、`polish` 是 true，`judge` 是 false）；提示詞組與預設資料都沒寫 `lore.form` 時，`taskLoreOf(…, { prose })` 的 `form` 和組裝一樣（寫正文的是 `full`、其他是 `brief`） | PROMPTS 9.3、第 13 節的 `lore.form` | 「2392」 |
 | 2393 | **介面讀這三樣**：配方表每一組欄位顯示描述的中文名（`RecipeDescView.name`）；描述欄位的「N／建議 K 句」讀 `FormField.listSuggest`（不給登錄表的欄位也算得出來；提醒照舊走 `descFieldNotes`）；任務頁的「全文／短版」預設照 `PromptTaskInfo.prose`（`polish` 是全文、`judge` 是短版） | dev/work/M7-context-ui.md CU1～CU3 | ui「2393」 |
+
+## M7-DD3（生命傷害的百分比、「被命中一次就用掉」、技能 buff 的 `next_attack`、武器 fx 的 `suppress_dc` 與 `hp_dealt_pct`、`burst` 標籤、戰敗抽版本避開開不了的；dev/work/M7-DD3.md、dev/adr/0043）
+
+不變式號碼 2394～2404。測試在 `engine/tests/features/M7-DD3.test.ts`；跟著改的既有測試：`engine/tests/features/M7-engine-D.test.ts`（fx 鍵表多兩列）、掃射的 DC 13（`engine/tests/features/M1-combat.test.ts`、`engine/tests/whitebox/combat.whitebox.test.ts`、`engine/tests/boundary/combat-weapons.boundary.test.ts`）。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2394 | **生命百分比的修正種類**：`MOD_KINDS` 有 `hp_dealt_pct`、`hp_taken_pct`（名字「造成的生命傷害％」「受到的生命傷害％」）；狀態資料的 `mods`、技能的 `mods`／`buff`、被動效果的 `{ mod }` 都寫得進去、`run.mods` 問得到 | AUDIT-dd2 DD3 | 「2394」 |
+| 2395 | **生命百分比的算法**：`run.damage` 的生命那一段在扣護甲、類型倍率、位階倍率之後，先乘做的人那一邊（`hp_dealt_pct` 的合計＋`AttackOpts.hpDealtPct`），被機體吃下的到此為止，打在本人身上的再乘被打的人那一邊（`hp_taken_pct` 的合計）；兩邊各自夾在 `numbers.hpPct`、各自四捨五入、最少 1，相乘不相加；那一拍帶 `dealt_pct`／`taken_pct`（不是 0 才寫）；感載軌、每回合發作的持續傷害、打和人重疊的東西不吃 | COMBAT_SYSTEM 第 4 節；AR5 | 「2395」 |
+| 2396 | **`numbers.hpPct`**：`DEFAULT_NUMBERS.hpPct` 是 `{ min: -50, max: 100 }`；`battle_mode.numbers.hpPct` 蓋得掉；格式不是 `{ min, max }` 兩個整數、或不符合 `-100 <= min <= 0 <= max` 擋 | CORE_RULES 7.4；AR5 | 「2396」 |
+| 2397 | **`until: next_hit_taken`**：`STATUS_UNTILS` 有它，給上去是 `{ at: 'hit_taken' }`；帶著的人下一次 `run.damage` 實際扣到生命或感載之後拿掉（記一拍結束）；沒打中、`negate`、被護甲擋光、被機體吃下、持續傷害、`addLoad` 不算；同一筆傷害裡才給的（類型的 `on_hit`）不在這一次拿掉 | COMBAT_SYSTEM 第 4 節；DD3 | 「2397」 |
+| 2398 | **掛點 `damage.taken`**：`run.damage` 實際扣到東西（`hp`、`load`、`hull`，量大於 0）時發一次，payload 有 `target`、`by`、`type`、`amount`、`track`、`tags`（攻擊帶的）；發的時候 `next_hit_taken` 的狀態還在；扣不到、持續傷害不發；倒下的那一下也發 | dev/adr/0043 | 「2398」 |
+| 2399 | **技能 buff 的 `next_attack`、`next_hit_taken`**（AR10）：`next_attack` 的 buff 在帶著的人自己的一次攻擊結算完（`attack.after`、`attack.redirected`；`aborted` 不算、替身開火不算）結束、記一拍、做 `on_end`，不留到整場；`next_hit_taken` 的 buff 在他的 `damage.taken`（`hp`、`load`）結束；別人的攻擊、他沒有受傷不結束 | AUDIT-dd2 AR10、M57 | 「2399」 |
+| 2400 | **fx 鍵 `suppress_dc`**：`WEAPON_FX_KEYS` 有 `suppress_dc`（整數、相加）；核心 `weaponFxOf` ＝自己的 `ext.fx`＋特殊彈的 `ammo.fx`，combat 的 `fxOf` 就是它；gear 把零件的數值鍵 `stats.suppress_dc` 合進 `ext.fx`；輕機槍掃射的定力 DC 是 13 ＋ `suppress_dc`，技能的壓制（`suppressAfter`）原本的 DC ＋ 打出那一擊的武器的 `suppress_dc` | COMBAT_SYSTEM 第 5 節；ITEMS 2.13；GD2 | 「2400」 |
+| 2401 | **`burst` 標籤**：核心 `BURST_TAG`；`run.attack`、`run.attackOverlay` 在武器有彈匣、這一擊花 2 格以上時 `opts.tags` 帶 `burst`（不重複、在 `attack.before` 之前）；`free_mag` 的技能花掉 2 格以上也帶；被動效果 `{ mod: 'hit', tags: ['burst'] }` 只在這一擊算；花 1 格、0 格、沒有彈匣的不帶 | COMBAT_SYSTEM 第 5 節；GD3 | 「2401」 |
+| 2402 | **fx 鍵 `hp_dealt_pct`**：`WEAPON_FX_KEYS` 有 `hp_dealt_pct`（整數、相加）；combat 的 `applyFx` 加進 `AttackOpts.hpDealtPct`；和做的人的 `hp_dealt_pct` 修正合計一起夾 | DD3 | 「2402」 |
+| 2403 | **戰敗抽版本**（GA1）：核心 `openVersions`、`castOpen`、`genderFor`、`allowedGenders`（director 匯出的就是核心的）；defeat 的 `pick` 只從開得了的版本抽；一版都開不了時照寫了的全部版本 | EVENTS 第 6 節；M7-engine-A GA1 | 「2403」 |
+| 2404 | **欄位表與參數表**：`until` 的 enum（`battle_status.json`、`ability.json`、`params/battle/{buff,status,implant}.json`）有 `next_hit_taken`；`params/battle/buff.json` 的 `mods[].kind` 有 `hp_dealt_pct`、`hp_taken_pct`；`battle_mode.json` 的 `numbers` 有 `hpPct` | DATA 1.3 | 「2404」 |

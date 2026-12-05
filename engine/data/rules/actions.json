@@ -57,6 +57,9 @@
     "dc": "normal",
     "minutes": 60,
     "max_minutes": 240,
+    "tags": [
+      "rumor"
+    ],
     "hint_note": {
       "success": "一則情報（程式預取的資料）",
       "narrow": "一則傳聞，真假參半",
@@ -117,6 +120,9 @@
     "dc": "hard",
     "minutes": 15,
     "max_minutes": 60,
+    "tags": [
+      "steal"
+    ],
     "hint": {
       "success": [
         {
@@ -167,6 +173,9 @@
     "dc": "normal",
     "minutes": 15,
     "max_minutes": 60,
+    "tags": [
+      "unlock"
+    ],
     "hint_note": {
       "success": "打開",
       "narrow": "打開，但鎖壞了、看得出來被開過",
@@ -232,6 +241,9 @@
     "dc": "hard",
     "minutes": 15,
     "max_minutes": 60,
+    "tags": [
+      "flee"
+    ],
     "hint": {
       "narrow": [
         {
@@ -335,6 +347,9 @@
     "dc": "normal",
     "minutes": 60,
     "max_minutes": 240,
+    "tags": [
+      "repair"
+    ],
     "hint_note": {
       "success": "修好；替人修時現金約 20",
       "narrow": "修好，但多花一倍時間",
@@ -350,6 +365,9 @@
     "dc": "normal",
     "minutes": 10,
     "max_minutes": 30,
+    "tags": [
+      "first_aid"
+    ],
     "hint_note": {
       "success": "照 DOWNTIME 3.1 節：回 1d6 + 醫療等級、算處理過",
       "narrow": "同成功",
@@ -459,6 +477,9 @@
     "dc": "normal",
     "minutes": 15,
     "max_minutes": 60,
+    "tags": [
+      "steal"
+    ],
     "owner": "npcs"
   },
   {
@@ -492,6 +513,9 @@
     "dc": "normal",
     "minutes": 15,
     "max_minutes": 60,
+    "tags": [
+      "trade"
+    ],
     "owner": "trade"
   }
 ]

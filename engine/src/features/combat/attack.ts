@@ -2,9 +2,14 @@
 // 只用核心的基本動作與唯讀的 BattleView；不碰 GameState。
 
 import type { BattleActionDef, BattlePick, BattleTarget, BattleUnit, BattleView, BattleWeapon } from '../../core'
-import { BattleBlocked, distance, hostiles, otherSide, unitsOf, wielded } from '../../core'
+import { BattleBlocked, distance, hostiles, otherSide, unitsOf, weaponFxOf, wielded } from '../../core'
 import type { AmmoItem } from './fx'
 import { clearJam, isJammed } from './fx'
+
+/**
+ * 輕機槍掃射的壓制檢定 DC（COMBAT_SYSTEM 第 5 節；2026-12-02 使用者裁決 14 → 13）。武器 fx 的 suppress_dc（零件的「壓制 DC」、特殊彈）加在上面（M7-DD3，GD2）
+ */
+export const SWEEP_DC = 13
 
 const OWNER = 'combat'
 const MODES = ['meat']
@@ -97,12 +102,15 @@ const shoot: BattleActionDef = {
       run.attack(u, t, hullPart ? { hullPart } : {})
       return
     }
+    // 壓制的 DC 看開火的那一把（攻擊之前記下：卡彈、炸膛之後 fx 還在，但特殊彈打空會清掉）
+    const gun = wielded(u)
+    const dc = SWEEP_DC + (gun ? weaponFxOf(run.k.content, gun)?.suppress_dc ?? 0 : 0)
     const r = run.attack(u, t, { spend: 2, label: '掃射', tags: ['sweep'], ...(hullPart ? { hullPart } : {}) })
     // 卡彈或炸膛：這一擊沒有打出去，也就沒有壓制
     if (r.cancelled !== undefined) return
     // 不管有沒有打中，目標還在場上就要過定力豁免，沒過就被壓制
     if (!t.out && t.slot >= 1) {
-      const s = run.save(t, 'resolve', 'composure', 14, '定力', [], ['resist:suppressed', 'provoked'])
+      const s = run.save(t, 'resolve', 'composure', dc, '定力', [], ['resist:suppressed', 'provoked'])
       if (!s.ok) run.applyStatus(t, 'suppressed', { by: u })
     }
   },

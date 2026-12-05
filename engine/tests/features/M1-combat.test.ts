@@ -302,7 +302,7 @@ describe('道具：戰鬥中只能用快取格裡的（EQUIPMENT 4.1 節；ITEMS
 })
 
 describe('武器的特性與重創（COMBAT_SYSTEM 第 5、6 節）', () => {
-  it('輕機槍的掃射：多花彈匣 1 格（一共 2 格）；不管有沒有打中，目標過定力 DC 14，失敗就被壓制', () => {
+  it('輕機槍的掃射：多花彈匣 1 格（一共 2 格）；不管有沒有打中，目標過定力 DC 13（2026-12-02 使用者裁決 14 → 13；M7-DD3），失敗就被壓制', () => {
     const lmg = one({ weapon: 'rifle' })
     lmg.weapons[0] = { ...testWeapon('rifle', 4), id: 'lmg', name: '輕機槍', class: 'lmg', range: [3, 6], pierce: 0, mag: { now: 4, max: 4 }, coverMult: 1, traits: ['sweep', 'heavy'] }
     const g = game(duel([one({ weapon: 'pistol' }), one({ weapon: 'pistol' }, 2), lmg], [foe('minion', { skills: { composure: -40 } })]))
@@ -311,7 +311,7 @@ describe('武器的特性與重創（COMBAT_SYSTEM 第 5、6 節）', () => {
     expect(r.status).toBe('applied')
     expect(g.battle!.units.a3!.weapons[0]!.mag!.now).toBe(2)
     const save = r.reports[0]!.timeline.filter((b) => b.roll).at(-1)!.roll!
-    expect(save).toMatchObject({ dc: 14, skill: 'composure' })
+    expect(save).toMatchObject({ dc: 13, skill: 'composure' })
     if (save.natural !== 20 && !g.battle!.units.f1!.out) expect(g.battle!.units.f1!.statuses.map((s) => s.id)).toContain('suppressed')
     // 只剩一格時不能掃射
     turnTo(g, 'a3').weapons[0]!.mag!.now = 1

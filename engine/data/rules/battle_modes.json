@@ -71,6 +71,10 @@
       "fleeDc": {
         "base": 10,
         "perGrade": 2
+      },
+      "hpPct": {
+        "min": -50,
+        "max": 100
       }
     },
     "guard_stat": "armor"

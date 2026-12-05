@@ -65,7 +65,8 @@
         "source_turn_end",
         "battle_end",
         "next_overload",
-        "next_attack"
+        "next_attack",
+        "next_hit_taken"
       ],
       "x-cpp": {
         "label": "到什麼時候"
@@ -93,6 +94,8 @@
               "ram_regen",
               "load_dealt_pct",
               "load_taken_pct",
+              "hp_dealt_pct",
+              "hp_taken_pct",
               "decay",
               "move_ap",
               "heal_dealt",

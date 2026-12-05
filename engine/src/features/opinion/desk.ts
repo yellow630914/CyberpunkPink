@@ -14,6 +14,13 @@ import { stanceOn } from './mods'
 
 export const EP_BONUS_STAT = 'ep_bonus'
 export const OPEN_HAND_STAT = 'open_hand_bonus'
+/** 每場第一回合，這個座位多幾點編輯點（M7-perk-stats；特質「帶風向」）。0～3 */
+export const FIRST_EDIT_STAT = 'opinion_first_edit'
+
+/** 第一回合多的編輯點（沒有人定義這個數值、不在 actors 裡是 0）。 */
+export function firstEditBonus(k: Pick<Kernel, 'stats'>, state: GameState, actor: string): number {
+  return k.stats.hasStat(FIRST_EDIT_STAT) && Object.hasOwn(state.actors, actor) ? k.stats.stat(state, actor, FIRST_EDIT_STAT) : 0
+}
 /** 一個座位每回合的編輯點最多幾點（setup 自己給的也不超過）。 */
 export const EP_MAX = 12
 

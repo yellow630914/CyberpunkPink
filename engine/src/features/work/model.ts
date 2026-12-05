@@ -124,6 +124,8 @@ export interface JobEntry extends ContentEntry {
   modes?: Record<string, ModeDef>
   cut?: JobCut
   wage_formula?: WageFormula
+  /** 這份工作算哪幾種場合（M7-perk-stats）：收入加成 income_pct.<種類> 讀它（歡場的工作寫 pleasure） */
+  kinds?: string[]
 }
 
 // ---- 規則 ----
@@ -223,6 +225,7 @@ export function jobProblems(e: Record<string, unknown>): string[] {
   if (!isText(e.facility)) p.push('要有 facility（設施的種類，或「街區 id/標記 id」）')
   if (e.district !== undefined && !isText(e.district)) p.push('district 要是區的 id')
   if (e.employer !== undefined && !isText(e.employer)) p.push('employer 要是 NPC 的 id')
+  if (e.kinds !== undefined && !(Array.isArray(e.kinds) && e.kinds.every(isText))) p.push('kinds 要是場合的陣列（例：["pleasure"]；收入加成 income_pct.<種類> 讀它）')
   if (e.check !== undefined) p.push(...checkProblems(e.check))
   p.push(...uniformProblems(e.uniform))
   if (e.wage === undefined && (isRecord(e.modes) || isRecord(e.wage_formula))) {

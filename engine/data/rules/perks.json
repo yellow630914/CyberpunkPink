@@ -35,9 +35,12 @@
     "cost": 2,
     "flaw": false,
     "desc": "先攻 +3。",
-    "stats": {
-      "initiative": 3
-    },
+    "effects": [
+      {
+        "mod": "initiative",
+        "amount": 3
+      }
+    ],
     "provisional": true
   },
   {
@@ -47,6 +50,9 @@
     "cost": 1,
     "flaw": false,
     "desc": "黑市的交易收入 +15%。",
+    "stats": {
+      "income_pct.black_market": 15
+    },
     "provisional": true
   },
   {
@@ -56,6 +62,12 @@
     "cost": 2,
     "flaw": false,
     "desc": "對市警與企業的人，所有社交檢定 +2。",
+    "checks": {
+      "tags": [
+        "target:authority"
+      ],
+      "bonus": 2
+    },
     "provisional": true
   },
   {
@@ -92,9 +104,13 @@
     "cost": 2,
     "flaw": false,
     "desc": "現實的命中 +1。",
-    "stats": {
-      "hit": 1
-    },
+    "effects": [
+      {
+        "mod": "hit",
+        "amount": 1,
+        "layer": "meat"
+      }
+    ],
     "provisional": true
   },
   {
@@ -103,7 +119,10 @@
     "category": "body",
     "cost": 1,
     "flaw": false,
-    "desc": "酒與藥的成癮檢定 +2。",
+    "desc": "酒與藥每一劑加的成癮 −1（最少 1）。",
+    "stats": {
+      "addiction_gain": -1
+    },
     "provisional": true
   },
   {
@@ -170,6 +189,9 @@
     "cost": 2,
     "flaw": false,
     "desc": "直播的打賞 +15%。",
+    "stats": {
+      "income_pct.live": 15
+    },
     "provisional": true
   },
   {
@@ -178,7 +200,16 @@
     "category": "media",
     "cost": 1,
     "flaw": false,
-    "desc": "唱歌與直播的表演檢定 +2。",
+    "desc": "直播時，表演檢定 +2。",
+    "checks": {
+      "skills": [
+        "perform"
+      ],
+      "tags": [
+        "live"
+      ],
+      "bonus": 2
+    },
     "provisional": true
   },
   {
@@ -188,6 +219,9 @@
     "cost": 2,
     "flaw": false,
     "desc": "成人場景裡的契合 +2。",
+    "stats": {
+      "scene_fit_start": 2
+    },
     "adult": true,
     "provisional": true
   },
@@ -198,6 +232,12 @@
     "cost": 1,
     "flaw": true,
     "desc": "重傷檢定 −2。",
+    "checks": {
+      "tags": [
+        "hurt"
+      ],
+      "bonus": -2
+    },
     "provisional": true
   },
   {
@@ -234,6 +274,9 @@
     "cost": 1,
     "flaw": true,
     "desc": "不在自己的床上睡覺時，感載少退一半。",
+    "stats": {
+      "rest_load_away_pct": -50
+    },
     "provisional": true
   },
   {
@@ -243,6 +286,15 @@
     "cost": 2,
     "flaw": true,
     "desc": "面對粉蕾絲時，定力檢定 −2。",
+    "checks": {
+      "skills": [
+        "composure"
+      ],
+      "tags": [
+        "lace:pink"
+      ],
+      "bonus": -2
+    },
     "adult": true,
     "provisional": true
   },
@@ -253,6 +305,13 @@
     "cost": 1,
     "flaw": true,
     "desc": "開場就欠阿蓮一個小人情。",
+    "grant": [
+      {
+        "kind": "owed",
+        "who": "npc_lian",
+        "size": "small"
+      }
+    ],
     "provisional": true
   },
   {
@@ -280,6 +339,12 @@
     "cost": 2,
     "flaw": false,
     "desc": "對企業的人，所有社交檢定 +2。",
+    "checks": {
+      "tags": [
+        "target:corp"
+      ],
+      "bonus": 2
+    },
     "provisional": true
   },
   {
@@ -304,15 +369,27 @@
     "cost": 2,
     "flaw": false,
     "desc": "在歡場工作的收入 +15%。",
+    "stats": {
+      "income_pct.pleasure": 15
+    },
     "provisional": true
   },
   {
     "id": "origin_oldport",
-    "name": "黑市熟客",
+    "name": "懂碼頭的規矩",
     "category": "origin",
     "cost": 2,
     "flaw": false,
-    "desc": "黑市的交易收入 +15%。",
+    "desc": "在舊港的交涉檢定 +2。",
+    "checks": {
+      "skills": [
+        "negotiate"
+      ],
+      "tags": [
+        "place:oldport"
+      ],
+      "bonus": 2
+    },
     "provisional": true
   },
   {
@@ -339,7 +416,13 @@
     "category": "origin",
     "cost": 2,
     "flaw": false,
-    "desc": "被掃到時，認出你的臉的檢定 −2。",
+    "desc": "被掃描比對身分時，檢定 +2。",
+    "checks": {
+      "tags": [
+        "scan"
+      ],
+      "bonus": 2
+    },
     "provisional": true
   }
 ]
