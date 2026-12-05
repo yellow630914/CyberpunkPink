@@ -130,6 +130,7 @@ describe('M0-data：出身（CHARACTER 第 2 節）', () => {
 })
 
 describe('M0-data：特質（CHARACTER 第 4、5.2、5.3、6 節）', () => {
+  const LOWER_IS_BETTER = ['addiction_gain', 'sink_gain']
   it('設計書的樣本「能言善道」照原樣：交涉 +2，不是缺陷', () => {
     const p = loaded().require<PerkEntry>('perk', 'smooth_talker')
     expect(p).toMatchObject({ name: '能言善道', category: 'social', cost: 2, flaw: false, checks: { skills: ['negotiate'], bonus: 2 } })
@@ -152,10 +153,18 @@ describe('M0-data：特質（CHARACTER 第 4、5.2、5.3、6 節）', () => {
       if (p.checks) expect(Math.sign(p.checks.bonus), p.id).toBe(p.flaw ? -1 : 1)
       if (p.checks) expect(Math.abs(p.checks.bonus), p.id).toBeLessThanOrEqual(2)
       for (const [stat, v] of Object.entries(p.stats ?? {})) {
-        expect(Math.sign(v), p.id).toBe(p.flaw ? -1 : 1)
+        // 越小越好的（每劑的成癮、沉溺每次上升；M7-perk-stats AQ3）：特質給負的、缺陷給正的
+        expect(Math.sign(v) * (LOWER_IS_BETTER.includes(stat) ? -1 : 1), p.id).toBe(p.flaw ? -1 : 1)
         if (stat === 'max_hp') expect(Math.abs(v), p.id).toBe(5)
         if (stat === 'load_cap') expect(Math.abs(v), p.id).toBe(4)
         if (stat === 'ram_max') expect(Math.abs(v), p.id).toBe(1)
+      }
+      // 戰鬥修正寫在 effects（M7-perk-stats，DD6）：命中、迴避一格 1、先攻一格 3
+      for (const e of (p.effects ?? []) as Array<{ mod?: string; amount?: number }>) {
+        if (e.mod === undefined || typeof e.amount !== 'number') continue
+        expect(Math.sign(e.amount), p.id).toBe(p.flaw ? -1 : 1)
+        if (e.mod === 'hit' || e.mod === 'evade') expect(Math.abs(e.amount), p.id).toBe(1)
+        if (e.mod === 'initiative') expect(Math.abs(e.amount), p.id).toBe(3)
       }
     }
     expect(loaded().require<PerkEntry>('perk', 'tough')).toMatchObject({ name: '耐打', stats: { max_hp: 5 }, cost: 2 })

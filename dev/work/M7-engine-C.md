@@ -12,6 +12,7 @@
   `engine/src/features/opinion/{faceopen,start,foe,ai,hooks,model,index}.ts`（`index.ts`、`run.ts`、`desk.ts` 另有工單在改：只加不動別人的行）；
   `engine/data/schemas/{commission,commission_type,commission_modifier}.json`、`engine/data/schemas/params/effect/commission_link.json`（新）、`engine/data/schemas/params/index.ts`（加一行）；
   `engine/tests/**`；`docs/systems/{EVENTS,COMMISSIONS,DATA}.md`、`docs/content/COMMISSION_TEMPLATES.md`；`dev/**`、`docs/log/DECISIONS.md`。
+  （做的時候多改了 `engine/src/features/quest/convert.ts` 一個字：效果陣列寫法表的 `link` → `commission_link`；見第 9 節。）
 - 可以用的介面：效果登錄表 `k.effects.register`（`engine/src/core/rules/effects.ts`）；`readRun`、`runChange`、`stagesOf`、`effectsFor`（`engine/src/features/commission/model.ts`）；導演的 `matchesWhere`（`engine/src/features/director/model.ts`，只讀）。
 - 不可以做的事：改 `ui/`、`tools/import/`；寫舊存檔的遷移；commit、stash、開 PR；動 M7-perk-stats、M7-DD3、工單 D 改到的行。
 - 驗收測試：`engine/tests/features/M7-engine-C.test.ts`（不變式 2410～2425；2405～2409 留給同時進行的工單）。
@@ -154,4 +155,85 @@
 
 ## 9. 完成筆記
 
-（做完後補）
+### 改了的檔
+
+- 核心：`engine/src/core/content/opinionOpen.ts`（新：鍵表、範圍、格子與行動 id、`opinionOpenProblems`、`opinionOpenHelps`）、`core/content/index.ts`（一行 export）。
+- commission：`model.ts`（`from_links` 的一列與 `stage`、`mod_fx[].opinion`、`effectsFor().opinion`）、`run.ts`（`stageWhere` 多 `stage`、`last`；`opinionOf` 照階段篩 `from_links`、交 `mods`）、`link.ts`（新：`commission_link`）、`index.ts`（登記與匯出）。
+- fixer：`gen.ts`（`opinion` 進 `ModParts`、一筆只寫它、`faceNeeded` 回 `opinion`）、`opinion.ts`（模板的 `from_links` 改用核心的檢查）。
+- opinion：`hooks.ts`（`OpOpen` 多 `foe_pr_round`、`foe_voice`、`foe_cells`、`foe_cost`）、`model.ts`（`foe_state.pr_round`、`cost`）、`foe.ts`（`prPoints` 加每回合、`actionCost`）、`ai.ts`（`foePreview` 用 `actionCost`）、`start.ts`（`strength_mod`、開場套新欄位）、`faceopen.ts`（`mod` 項、新欄位、預覽合計）、`index.ts`（只加匯出）。
+- quest：`convert.ts` 的陣列寫法表 `link: 'object'` 改 `commission_link: 'object'`（原本的 `link` 沒有人註冊；第 5 節的 `["commission_link", {…}]` 要靠它。**不在第 0 節列的路徑裡**，一個字，記在這裡）。
+- 欄位表與參數表：`engine/data/schemas/{commission,commission_type,commission_modifier}.json`、`params/effect/commission_link.json`（新）、`params/index.ts`（一行）。`from_links` 的那一格寫了 `x-cpp.lenient`（十個鍵「至少一個」寫成 `requiredWhen` 要十筆例子，由 `opinionOpenProblems` 擋）。
+- 測試：`engine/tests/features/M7-engine-C.test.ts`（30 個）；跟著改：`M2-commission-run`（`where` 多兩個鍵）、`M5-opinion-face`（`total` 多五欄）。中途試做的 `engine/tests/tmpc/` 已刪（總指揮先前的 commit 帶進了 `proto2.test.ts`，工作區是刪除的狀態）。
+- 文件：EVENTS 2.4（`commission_link`）、3.1（`stage` 的 `where`）、4.4；COMMISSIONS 第 5 節；DATA 9.1（一列的表）、9.1b（`opinion`）、效果的陣列寫法表與新效果那一行（`link` → `commission_link`）；COMMISSION_TEMPLATES（1349 段、七個詞條、`opponent_strength` → `strength`）；`dev/invariants.md`（2410～2425）；`dev/adr/0044`；`dev/work/M7-engine-followups-5.md` 末尾的近似建議。
+
+### 行為改變
+
+- `stage`、`pressure` 觸發點與內海、輿論面的 `setup.where` 多 `stage`、`last`。寫 `where` 沒用到這兩個鍵的事件不受影響。
+- `from_links`（副本與模板）**不認得的鍵與超出範圍的數字現在是載入錯誤**（以前副本不查鍵、模板查舊的五個鍵）。現有的資料與測試都在範圍內；COMMISSION_TEMPLATES 還有 `deny_first_null`、`opponent_fuel`、`reveal_opponent` 三種（GC5）。
+- 對手每回合的公關點多加 `foe_state.pr_round`；行動的花費多一層 `foe_state.cost`（蓋掉招牌與行動表）。沒寫的戰役一樣。
+- `faceStartPreview().total` 多五欄（介面讀它要跟著加，見下面）。
+
+### 檢查
+
+- `npx tsc --noEmit` 無錯；`python3 tools/docs/check.py` 62 個檔案 0 個問題；分層檢查（`tests/core/layers.test.ts`）過。
+- 這個測試檔與 M2-commission-aux／close／gen／order、M2-run、M2-fixer、M3-commission-net、M3-fixer-net／boundary、M5-ai-media、M5-commission-opinion、M5-fixer-opinion、M5-opinion／desk／face／walk、M7-engine-followups-4／5、M6-quest、`tests/data/schemas.test.ts` 都過。
+- 已知、不是這張工單的失敗：`tests/data/M7-data-params.test.ts` 兩個（`condition:in_scene` 沒有參數表，M7-perk-stats）；`M7-data-params-2` 的「至少寫一個」剩 6 格（followups-5 的 `reinforce`、`checks`；本工單的兩格已補 `lenient`）；`tests/core/M4-core-passive`、`battle-m1b-effects` 各一個（M7-perk-stats 的來源 `perk`、標籤 `provoked`）。
+
+### 轉換器要接的（`tools/import`，本工單不動）
+
+- 事件的「連動」改寫照 EVENTS 2.4：AUD-E13 的表寫 `commission_link { link: <那件委託的連動 id> }`，**改成寫種類**（`{ link: 'skip' | 'ease' | 'open' }`，「最後一個階段」的加 `stage: 'last'`）；事件是通用的，不知道那件委託的 id。輿論面的「開場風向、聲量、對手公關點」寫 `{ opinion: { … } }`。
+- 「第二階段以後」「最後一個階段」「第一或第二階段」寫 `where.stage` 的陣列與 `where.last: true`（AUD-E9）。
+- 詞條 `effect.opinion`：IMP-18 的「`opinion` 待工單 C 略過」拿掉，照 DATA 9.1 的十個鍵轉；`opponent_strength` 讀成 `strength`；寫 `opinion` 的那一筆只能有它（`idol_involved` 的親衛隊進 `also`）。
+- 模板與副本的 `from_links`：不認得的鍵現在擋載入，轉換時照 GC5 處理那三種。
+
+### 介面要接的（`ui/`，本工單不動）
+
+- 輿論面開場的預覽（`faceStartPreview`）：`items` 多 `source: 'mod'`（帶 `mod`，開頭「委託的狀況」）；`total` 多 `strength`、`foe_pr_round`（正的是對手少）、`foe_voice`、`foe_cells`、`foe_cost`，要列出來（「對手強度 +1」「對手每回合多 1 點公關點」「對手開場就佔著萬華鏡」「對手的律師函花 1 點」，`describe` 已經有現成的句子在每一項的 `line`）。
+- 委託的畫面：事件給的連動（`ev_<種類>_s<n>`、`ev_op_<n>`）和一般的連動一樣出現在 `commissionView().links`，名字是中文；不用另外處理，但 `ev_op_*` 的「作用在」是那一場輿論戰。
+- 對手的預覽（`foePreview`）的花費已經照 `actionCost`。
+
+### 問題（GC）
+
+**GC1：`opponent_strength` 改名 `strength`**
+- 前因後果：GQ6 (a) 寫「另加 `strength`」，COMMISSION_TEMPLATES 1243 寫的是 `opponent_strength`；同一列裡別的對手鍵都是 `opponent_` 開頭，只有它不是。
+- 選項：(a) 用 `strength`（GQ6 的字）；(b) 用 `opponent_strength`（和其他對手鍵一致）；(c) 兩個都收。
+- 建議：(a)，已經照 (a) 做、文件也改了。選 (b) 要改核心的鍵表、四張欄位表與 COMMISSION_TEMPLATES 的七處，引擎沒有別的影響。
+
+**GC2：事件新做的連動，效果是程式裡的小表**
+- 前因後果：`EVENT_LINK_EFFECT`（代勞：不必探索；減壓：遭遇少 1、追蹤度上升減半；開路：閘門不用破解、警戒起始 −10）寫在 `commission/link.ts`，規則表 `commission_rule` 沒有這一欄；平衡時要改程式。
+- 選項：(a) 留在程式；(b) 搬進 `commission_rule`（欄位表與 DATA 跟著加）。
+- 建議：(a)，等平衡真的要調再搬（搬的時候只有 `planLink` 讀它）。
+
+**GC3：開路的近似**
+- 前因後果：COMMISSIONS 的開路是「目標階段多一條借助它的分支」；事件新做的連動沒有寫好的分支，加不出來，所以用「閘門不用破解＋警戒起始 −10」（現實與內海都有一點用）。這件委託有現成的開路連動（`need.link` 的分支）時會先挑它，分支照常開。
+- 選項：(a) 照現在；(b) 新做的開路在目標階段複製第一條分支、改成不用檢定（`via_<id>`）。
+- 建議：(a)。(b) 要動副本的階段資料與畫面的分支列，等內容真的需要。
+
+**GC4：AI 只能寫種類、一件事最多一筆**
+- 前因後果：EVENTS 2.4 原本 `link` 沒寫上限。指定 id 要知道這一件的連動（AI 不知道）；`opinion` 的數字範圍比 2.4 其他效果大（聲量 ±10）。
+- 選項：(a) 照現在；(b) AI 也可以寫 `opinion`，數字夾小（例：聲量、風向 ±2）。
+- 建議：(a)。AI 給輿論加成的需求出現時再開 (b)。
+
+**GC5：`from_links` 現在擋不認得的鍵；COMMISSION_TEMPLATES 還有三種**
+- 前因後果：核心的格式不收 `deny_first_null`（1102、1173）、`opponent_fuel`（1244）、`reveal_opponent`（1245）；轉換時那幾列會載入失敗。
+- 選項：(a) 文件代理照近似改寫：`deny_first_null` → `opponent_cost: { deny: 10 }`（整場否認實際上用不了，比「第一次否認無效」強）或 `opponent_pr_first_round: -1`（較弱）；`opponent_fuel: -1` → `opponent_cost: { fuel: 2 }`（料貴 1 點）；`reveal_opponent` → 沒有對應，改 `wind: 1`（看穿對手的路數）；(b) 加這三個鍵（另開工單）；(c) 轉換時略過那幾列。
+- 建議：(a)，`deny_first_null` 用 `opponent_pr_first_round: -1`（不改變整場的打法）。
+
+**GC6：事件給的輿論加成綁在一場**
+- 前因後果：輿論面的事件寫「開場聲量 +2」，指的是這一場；副本的 `from_links` 原本是整趟。現在事件給的列帶 `stage`，只在那一場算（dev/adr/0044 第三節）。作者想要「後面每一場都算」只能寫 id 的形式（委託本身要有那一列）。
+- 選項：(a) 照現在；(b) `commission_link` 多 `stage: 'all'`（不帶 `stage` 的列）。
+- 建議：(a)，等第一件要「整趟」的事件。
+
+**GC7：開場表的詞條項不寫詞條名**
+- 前因後果：`mod` 項的開頭是「委託的狀況」，沒寫哪一個詞條（opinion 讀不到詞條的名字，只有 id；名字在 fixer 的內容裡）。
+- 選項：(a) 照現在；(b) 生成時把詞條名寫進 `mod_fx[].name`，開場表用它。
+- 建議：(a)；畫面已經另外列出這件委託的詞條。
+
+**GC8：格子與行動的 id 在核心與 opinion 各一份**
+- 前因後果：核心的 `OPINION_CELL_IDS`、`OPINION_ACTION_IDS` 和 opinion 的 `CELLS`、`ACTION_IDS` 由測試比對（2411），沒有把 opinion 的表改成讀核心的（避免動到別的工單正在改的 opinion 檔）。
+- 選項：(a) 照現在；(b) 之後 opinion 的 `CELLS`、`ACTION_IDS` 改成 re-export 核心的。
+- 建議：(b)，等 opinion 沒有別的工單在改的時候做（一行換掉，測試照舊）。
+
+
+## 總指揮審定 GC1～GC8（2026-12-05）
+- 全部照建議。GC5 的三種鍵（`deny_first_null`、`opponent_fuel`、`reveal_opponent`）與 followups-5 末尾的近似建議，轉給文件代理 DOC-followups 套用。介面要接的併入介面小改單。

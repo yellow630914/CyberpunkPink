@@ -273,6 +273,7 @@ import conditionInBlock from './condition/in_block.json'
 import conditionInDistrict from './condition/in_district.json'
 import conditionInParty from './condition/in_party.json'
 import conditionInRoster from './condition/in_roster.json'
+import conditionInScene from './condition/in_scene.json'
 import conditionInTagalong from './condition/in_tagalong.json'
 import conditionInsight from './condition/insight.json'
 import conditionJobStage from './condition/job_stage.json'
@@ -599,6 +600,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionInDistrict as ParamTable,
   conditionInParty as ParamTable,
   conditionInRoster as ParamTable,
+  conditionInScene as ParamTable,
   conditionInTagalong as ParamTable,
   conditionInsight as ParamTable,
   conditionJobStage as ParamTable,

@@ -64,9 +64,9 @@ describe('M4 收尾修正批 建議 1：怪癖的節奏資源也算進全身合�
 })
 
 describe('M4-core-passive：來源登記與五種效果', () => {
-  it('來源是封閉的十二種；登記不在清單裡的來源丟錯；同一個來源可以由不同的人各登記一個', () => {
-    // M7-engine-B：暫時狀態（features/condition）加一個來源 condition，也算節奏來源
-    expect([...PASSIVE_SOURCES]).toEqual(['cyber', 'drug', 'tuning', 'quirk', 'malware', 'sink', 'withdrawal', 'wound', 'contract', 'gear', 'night', 'condition'])
+  it('來源是封閉的十三種；登記不在清單裡的來源丟錯；同一個來源可以由不同的人各登記一個', () => {
+    // M7-engine-B：暫時狀態（features/condition）加一個來源 condition，也算節奏來源；M7-perk-stats：特質 perk（不是節奏來源）
+    expect([...PASSIVE_SOURCES]).toEqual(['cyber', 'drug', 'tuning', 'quirk', 'malware', 'sink', 'withdrawal', 'wound', 'contract', 'gear', 'night', 'condition', 'perk'])
     expect([...TEMPO_SOURCES]).toEqual(['cyber', 'drug', 'gear', 'construct', 'quirk', 'condition'])
     const k = createKernel([])
     expect(() => k.passives.register('test', 'nope' as never, () => [])).toThrow(/不在清單裡/)

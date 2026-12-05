@@ -1,0 +1,34 @@
+{
+  "of": "condition",
+  "kind": "in_scene",
+  "label": "在成人場景裡",
+  "help": "這個人（被動效果的帶著的人；沒有時是主角）在進行中的成人場景裡。寫了 layer 時，那一場要在那一層。",
+  "description": "出處：CHARACTER 4.5.1「體力好」、dev/work/M7-perk-stats.md 第 5 節；欄位照 engine/src/features/scene/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "layer": {
+      "type": "string",
+      "enum": [
+        "meat",
+        "net"
+      ],
+      "x-cpp": {
+        "label": "哪一層",
+        "labels": {
+          "meat": "現實",
+          "net": "內海"
+        }
+      }
+    }
+  },
+  "required": [],
+  "examples": [
+    {
+      "kind": "in_scene"
+    },
+    {
+      "kind": "in_scene",
+      "layer": "net"
+    }
+  ]
+}

@@ -730,7 +730,8 @@ describe('回復的來源、檢定的標籤與掛點（dev/adr/0015 第二節）
     expect(seen).toEqual([['subdue']])
     seen.length = 0
     act('shoot').run(a.run(dice(1)), a.ally(2), { unit: 'f1' }, { action: 'shoot', target: { unit: 'f1' }, pick: { sweep: true } })
-    expect(seen).toEqual([['resist:suppressed']])
+    // M7-perk-stats（AQ2）：壓制的定力豁免另帶 provoked（一點就著）
+    expect(seen).toEqual([['resist:suppressed', 'provoked']])
   })
 
   it('有 other 的檢定在擲之前發 check.before（處理函式可以改 DC 與加值）；沒有 other 的檢定不發；掛點拿得到是誰、對誰、什麼標籤', () => {
