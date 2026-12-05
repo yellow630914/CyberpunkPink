@@ -2,7 +2,8 @@
 // 規格：EVENTS 第 1 節、2.1、2.2 節（欄位與條件）、第 3 節（導演）、第 6 節（內容篩選）、第 7 節（設定的樣子）；dev/adr/0016 第四、六節。
 
 import type { ConditionCtx, ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import { HABIT_WEIGHT_MULT, clone, districtEventMult, habitTags, isRecord, isSafeInt, tagsAllowed, toMinutes } from '../../core'
+import { HABIT_WEIGHT_MULT, clone, districtEventMult, habitTags, isRecord, isSafeInt, toMinutes } from '../../core'
+import { eventOpenable } from './cast'
 import { SEAM_KINDS, dropIdleSeams, seamProblems } from './seams'
 import type { Condition } from '../../core'
 
@@ -455,7 +456,8 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
     if (e.scope !== scope.id || !(e.triggers.includes(point) || (as !== undefined && e.triggers.includes(as)))) return false
     if (done.includes(e.id)) return false
     if (o.exclude?.has(e.id)) return false
-    if (!tagsAllowed(state.rules, e.tags)) return false
+    // 標籤被關掉、或登場角色的性別全被關掉（沒有一個版本開得了；M7-engine-A）
+    if (!eventOpenable(state.rules, e)) return false
     const repeat = e.repeat_days ?? scope.repeat_days
     const last = d.seen[e.id]
     if (last !== undefined && day - last < repeat) return false

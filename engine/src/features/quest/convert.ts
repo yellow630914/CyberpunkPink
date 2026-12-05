@@ -305,8 +305,8 @@ export const EFFECT_ARGS: Readonly<Record<string, readonly string[] | 'object'>>
   affinity: ['key', 'amount'], loyalty: ['key', 'amount'], favor: ['key', 'amount'], hostility: ['key', 'amount'], standing: ['key', 'amount'], popularity: ['key', 'amount'], fame: ['key', 'amount'],
   hostility_floor: ['key', 'amount', 'days'],
   rep: ['amount'], insight: ['amount'], neighborhood: ['amount'], credibility: ['amount'], satisfaction: ['amount'], heat: ['amount'], highlight: ['amount'],
-  // 東西與旗標
-  item: ['id', 'qty'], part: ['id', 'qty'], flag: ['key', 'value'],
+  // 東西與旗標（零件、構裝、SKIN、快駭也寫 item：背包種類都收；M7-engine-D，沒有 part 這個效果）
+  item: ['id', 'qty'], flag: ['key', 'value'],
   // 角色與關係
   bridge: ['param', 'amount'], tendency: ['tag', 'to'], perk: ['id', 'remove'],
   meet: ['npc'], npc_known: ['npc', 'fact'], gate_clear: ['npc'], roster_add: ['who', 'source'],
@@ -320,7 +320,7 @@ export const EFFECT_ARGS: Readonly<Record<string, readonly string[] | 'object'>>
 
 /** 少寫的位置參數的預設。 */
 export const EFFECT_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
-  item: { qty: 1 }, part: { qty: 1 }, flag: { value: true },
+  item: { qty: 1 }, flag: { value: true },
 }
 
 /** 載入時不問效果自己的 validate 的種類：它的檢查要看狀態（背包夠不夠、有沒有這個特質），用空白的狀態跑會誤報。 */

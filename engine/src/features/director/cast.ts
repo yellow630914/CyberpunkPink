@@ -9,7 +9,7 @@
 // 版本先定，再問 director.cast：gen.gender 換成「這一版、拿掉被篩選關掉的」陣列（空的不帶 gender）。一位登場角色的性別全被關掉，那一版就開不了（openVersions）。
 
 import type { GenderId, SaveRules } from '../../core'
-import { GENDER_IDS, MIN_AGE, PARTNER_TAG, contentAllowed, isGender, isRecord, isSafeInt } from '../../core'
+import { GENDER_IDS, MIN_AGE, PARTNER_TAG, contentAllowed, isGender, isRecord, isSafeInt, tagsAllowed } from '../../core'
 
 /** 登場角色最多幾位（EVENTS 2.1；M7-engine-A 從 2 改 4：$a～$d）。 */
 export const MAX_CAST = 4
@@ -61,6 +61,13 @@ export function openVersions(rules: Pick<SaveRules, 'contentOff'>, e: { versions
   const all = isRecord(e.versions) ? Object.keys(e.versions).filter((v) => (VERSION_IDS as readonly string[]).includes(v)) : ['default']
   return all.filter((v) => castOpen(rules, e.cast, v))
 }
+
+/**
+ * 這件事件現在開得了嗎（導演挑候選、放行延後的與通知時用）：標籤沒被關掉，而且至少一個版本開得了。
+ * 開不了的不進候選、排著的拿掉（和標籤被關掉一樣；改走 fallback 的只在事件視窗開的時候）。
+ */
+export const eventOpenable = (rules: Pick<SaveRules, 'contentOff'>, e: { tags?: readonly string[]; versions?: unknown; cast?: readonly CastLike[] }): boolean =>
+  tagsAllowed(rules, e.tags) && openVersions(rules, e).length > 0
 
 /**
  * 問 director.cast 的 spec：gen.gender 換成這一版、拿掉被關掉的之後的陣列；拿掉之後是空的（呼叫的人指定了版本，那一版的性別又全被關掉）就不帶 gender（放寬）。

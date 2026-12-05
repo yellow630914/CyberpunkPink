@@ -9,7 +9,8 @@
 // 回合的記號是那個行動的報告 id，存在 state.ext.director.turn。
 
 import type { Change, GameState, GameTime, Kernel, Launch, ReportDraft, ReportTrigger } from '../../core'
-import { ActionBlocked, clone, deriveRng, effectCtx, isRecord, tagsAllowed, toMinutes } from '../../core'
+import { ActionBlocked, clone, deriveRng, effectCtx, isRecord, toMinutes } from '../../core'
+import { eventOpenable } from './cast'
 import type { DirectorState, EventEntry, EventRules, Queued, Scope } from './model'
 import {
   EVENT_KIND, EXT, cityBlockingToday, directorOf, eligibleEvents, eventRules, eventWeight, scopeCountToday, scopeOf, scopesOf,
@@ -313,7 +314,7 @@ function releaseNotices(run: Run, fresh: Candidate[], at: GameTime): void {
     const scope = scopeOf(k, q.scope)
     // 合成的候選（掛點 director.pool）不在資料裡：再問一次，那個功能現在還要給才放（id 的格式是「功能:…」）
     const event = k.content.get<EventEntry>(EVENT_KIND, q.event) ?? (scope && q.event.includes(':') ? pooled(run, scope, q.trigger).find((x) => x.id === q.event) : undefined)
-    if (!event || !scope || !tagsAllowed(run.state.rules, event.tags)) { run.changed = true; continue }
+    if (!event || !scope || !eventOpenable(run.state.rules, event)) { run.changed = true; continue }
     if (!allowedHere(run, scope)) { kept.push(q); continue }
     if (d.turn.notices + mine.length < limit) { mine.push({ scope, event, trigger: q.trigger, ...tokenField(q.tokens) }); run.changed = true } else kept.push(q)
   }
@@ -377,7 +378,7 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
   for (const q of [...d.deferred]) {
     const event = k.content.get<EventEntry>(EVENT_KIND, q.event)
     const scope = scopeOf(k, q.scope)
-    if (!event || !scope || !tagsAllowed(run.state.rules, event.tags)) {
+    if (!event || !scope || !eventOpenable(run.state.rules, event)) {
       d.deferred = d.deferred.filter((x) => x !== q && x.event !== q.event)
       run.changed = true
       continue
@@ -429,7 +430,7 @@ export function callBlock(k: Kernel, state: GameState, event: string): string | 
   if (!q) return '這件事已經不在排隊了。'
   const entry = k.content.hasKind(EVENT_KIND) ? k.content.get<EventEntry>(EVENT_KIND, q.event) : undefined
   const scope = scopeOf(k, q.scope)
-  if (!entry || !scope || !tagsAllowed(state.rules, entry.tags)) return '這件事已經不在了。'
+  if (!entry || !scope || !eventOpenable(state.rules, entry)) return '這件事已經不在了。'
   if (!k.activity.get('event')) return '現在沒有辦法打開事件。'
   const active = k.activity.active(state)
   if (active.some((a) => a.kind === 'commission') && !scope.in_commission) return '委託進行中，這件事要等委託結束再處理。'
