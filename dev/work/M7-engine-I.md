@@ -105,7 +105,9 @@
 
 ## 完成筆記
 
-- `npx vitest run tests/features/M7-engine-I.test.ts`：48 條全過。`tests/data`：31 個檔、588 條全過。
+- `npx vitest run tests/features/M7-engine-I.test.ts`：48 條全過。
+- 相關的 features 測試（director、event、npc、contract、commission、scene、defeat、M7-engine-G／H／I、M2-fix-bugs、NPC-GEN-1，共 45 個檔）、`tests/data`、`tests/smoke/invariants-doc.test.ts`：77 個檔、2161 條，2 條紅：`tests/data/M7-data-params.test.ts` 的「涵蓋」與「索引」，原因是戰鬥效果 `net.untether`、`net.cut`（`features/netcombat`，別的工單新加的）還沒有參數表，不是這一張。這一張自己讓 `tests/data` 轉紅的三條（event 的 examples[3]、npc_life_rule 的 examples[1] 兩處）已經改好。
+- `npx tsc --noEmit` 0 個錯；`python3 tools/docs/check.py` 0 個問題。
 - pending：`tests/pending/M7-engine-I-defeat.test.ts` 4 條照預期失敗；`tools/import/pending/test_m7_engine_i.py` 13 條、8 條照預期失敗。
 
 ## 問題
@@ -151,4 +153,16 @@
 - **建議**：(a)，委託的難度不給 AI 動。
 
 ### GI-9　其他工單造成的紅燈
-- `tests/features/M4-scene-net.test.ts` 的化身部位（`addon`、`tail`、`tentacle`）是 M7-small-2 的改動造成，不是這一張；M7-small-2 已經改了那個測試（見 dev/invariants.md 的 M7-small-2 那一段）。
+- `tests/data/M7-data-params.test.ts` 兩條：戰鬥效果 `net.untether`、`net.cut`（`features/netcombat`）沒有參數表，要補 `engine/data/schemas/params/battle/` 兩張並加進 `params/index.ts`（給動 netcombat 的那一張）。
+- 開工時 `tests/features/M4-scene-net.test.ts` 的化身部位紅燈是 M7-small-2 造成的，M7-small-2 已經改了那個測試，現在是綠的。
+
+## 總指揮審定（2026-12-05）
+
+- IM4、IM5、BP3、BP8、BP13、GG-6、GH-1、GH-2、GH-4、GH-11、IM6、B022、BR3、Q9／DN7 收下。
+- GI-1：照暫定，規則表可以蓋，試玩再調。
+- GI-2：照建議，背刺檢查實作時再讀 `client_upset`。
+- GI-3：照建議，`director.role` 多答 `quest`，事件寫 `$a.quest`。開小單 M7-small-3；做完前維持 `rg_mommy`。
+- GI-4：確認「看條件」。chain 開不成就不開，不會讓整份報告丟錯，比較安全。`chain { pool }` 不做，內容寫成選項分支。
+- GI-5～GI-8：照建議。GI-7 交 defeat 版本物件那張單（M7-defeat-versions），在格式檢查裡擋掉。
+- tests/data 的 2 條紅燈是 M7-skill-mech-a 進行中的 `net.untether`、`net.cut` 缺參數表造成的，已通知 mech-a。
+- 內容改寫（第 4 節）交 DOC-EV7；defeat 收版本物件（5.1）交 M7-defeat-versions；轉換器（5.2）等 IMP-30 做完後開；介面（5.4）之後開。

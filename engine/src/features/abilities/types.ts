@@ -32,10 +32,12 @@ export const TREE_XP: readonly number[] = [0, 40, 120, 240, 400]
  * link_relief 偶像替隊友分擔感載時自己少受幾點（我還可以！）；turn_extra 寫了 per_turn 的技能（或同一組）每回合多幾次（tags 寫技能的 id 或組的名字；繞指柔：誘惑攻擊每回合 2 次）。
  * M7-skill-keys：cash_pct 這個人用技能花的現金加減幾 %（tags 寫技能的 id；黑市門路：代理 −20）。算完的錢四捨五入，最少 0。
  * M7-DD5：cooldown_cut 寫了 use.cooldown 的技能冷卻少幾回合（tags 寫技能的 id）；用的那一刻算，最少 0（0 就是這一次不進冷卻）。
+ * M7-skill-mech-a K21：dealt_bonus 這個人造成的傷害（每一筆，受傷之前）加減幾點；問的標籤是 [傷害類型, ...那一下的標籤]（媚態：tags ['pleasure']，
+ * 你造成的快感傷害 +1d6）。數字或公式（可以擲骰：每一筆傷害問一次）。
  */
 export const FEATURE_MOD_KINDS = [
   'instinct_points', 'instinct_cap', 'instinct_free', 'call_uses', 'call_hit', 'aim_all', 'no_wound', 'damage_roll', 'give_ap_cap', 'tease_hit', 'tease_bonus', 'use_extra',
-  'remote_uses', 'no_flash', 'ram_free', 'no_pin', 'link_relief', 'turn_extra', 'cash_pct', 'cooldown_cut',
+  'remote_uses', 'no_flash', 'ram_free', 'no_pin', 'link_relief', 'turn_extra', 'cash_pct', 'cooldown_cut', 'dealt_bonus',
 ] as const
 export type FeatureModKind = (typeof FEATURE_MOD_KINDS)[number]
 export type AnyModKind = ModKind | FeatureModKind
@@ -145,6 +147,19 @@ export interface WhenDef {
   other_load_min_pct?: number
   /** 只有 mods、ai.when：對手帶著這一類的戰鬥狀態（核心的選擇子：五種 kind 與推導的 dot；陣列是任何一類） */
   other_status_kind?: string | string[]
+  /**
+   * 只有 mods、ai.when（M7-skill-mech-a K11）：對手帶著這個標籤（陣列是任何一個）。結尾是冒號的比對開頭：'lace:' 是任何一種蕾絲（解鎖匠：對蕾絲）
+   */
+  other_tag?: string | string[]
+  /** 只有 mods、ai.when（K12）：對手這一回合（這一輪）攻擊過自己（看這邊♡：「目標這一回合攻擊過你的話，再 +1」） */
+  other_attacked_me?: true
+  /** 只有 mods、ai.when（K10）：對手這一輪（round）／這一場（battle）過載過（核心的 overloadedIn；牽著走：這一場過載過的敵人） */
+  other_overloaded?: 'round' | 'battle'
+  /**
+   * 只有 mods（K14）：自己這一回合用了 group 這一組（use.group；沒有組的寫技能 id）至少 min 次才算。用的時候次數先加過，
+   * 所以「第二次」寫 min 2（繞指柔：第二次誘惑攻擊的傷害少 1d6）
+   */
+  turn_use?: { group: string; min: number }
 }
 
 /** 目標的條件（每一項一句灰掉的原因）。 */
@@ -175,6 +190,8 @@ export interface NeedsDef {
   load_min_pct?: number
   /** 目標帶著這一類的戰鬥狀態（核心的選擇子：control、debuff、buff、wound、mark、dot；陣列是任何一類；M7-DD5） */
   status_kind?: string | string[]
+  /** 目標這一輪（round）／這一場（battle）過載過（M7-skill-mech-a K10，核心的 overloadedIn；牽著走、灌頂） */
+  overloaded?: 'round' | 'battle'
   /** 幾組條件成立任何一組就算（「重傷，或疊著餘韻」）；每一組裡不能再寫 any */
   any?: Array<Omit<NeedsDef, 'any'>>
 }
@@ -204,7 +221,7 @@ export interface ModEntry {
 }
 
 /** 反應的 on。hp_below（M7-DD5 GDD5-4，M7-DD2）：生命第一次低於上限的 pct%（沒寫 50）；hp_half 是它的簡寫（pct 50）。 */
-export const TRIGGER_ON = ['attacked', 'hit', 'after', 'hp_half', 'hp_below', 'overload', 'checked', 'out_before'] as const
+export const TRIGGER_ON = ['attacked', 'hit', 'after', 'hp_half', 'hp_below', 'overload', 'checked', 'out_before', 'damaged'] as const
 export type TriggerOn = (typeof TRIGGER_ON)[number]
 export interface TriggerDef {
   on: TriggerOn
@@ -220,6 +237,11 @@ export interface TriggerDef {
   by?: { needs?: NeedsDef; range?: [number, number] }
   /** hp_below 專用（M7-DD5 GDD5-4，M7-DD2）：生命第一次低於上限的百分之幾（1～99，沒寫 50） */
   pct?: number
+  /**
+   * attacked、hit、after、damaged 專用（M7-skill-mech-a，開震動）：這一下的傷害類型是這一種（陣列是任何一種）才算。
+   * 攻擊看這一擊的類型（攻擊效果的 type，沒寫是武器的）；damaged 看這一筆傷害的類型
+   */
+  type?: string | string[]
 }
 
 /** 反應能改的東西（看 trigger.on）。 */
@@ -236,7 +258,7 @@ export interface ReactDef {
   prevent?: { how: string[] }
   /** hit 專用：這一擊的穿甲加減（獵殺節奏） */
   pierce?: number | string
-  /** attacked 專用：這一擊的傷害加減（負的是少；非請勿看：感載 −4）。傷害不會低於 0 */
+  /** attacked、damaged 專用：這一擊（damaged：這一筆傷害）的傷害加減（負的是少；非請勿看：感載 −4；開震動：快感的那一下 −8）。傷害不會低於 0 */
   damage?: number | string
   /**
    * overload 專用（內海的閃斷；M3-skill-net-a）：改寫這一次過載的閃斷。ram：歸零的那一池補回去多少（half 是歸零之前的一半，進位；before 是全部補回；full 是補滿）；
@@ -247,6 +269,18 @@ export interface ReactDef {
   keep_link?: true
   /** hit 專用：這一擊結算完之後，被打的人換到相鄰的一格（有空格先去空格，沒有就和相鄰的隊友交換），不花行動點（替身）。要和 negate 一起寫 */
   then_move?: true
+  /**
+   * attacked 專用（M7-skill-mech-a K3）：這一擊沒打中的話，結算完做這些效果（做的人是反應的人；who: attacker 是打他的人、victim 是被打的人）。
+   * 和 react 的其他鍵、do 一起寫：do 在擲命中之前做，on_miss 在沒打中之後做（非請勿看：這一下感載 −4，沒打中就回打）
+   */
+  on_miss?: Array<Record<string, unknown>>
+  /** attacked 專用（K4）：這一擊的命中優勢加減（正的擲兩次取高、負的擲兩次取低；和狀態的 hit_adv、hit_adv_against 加在一起看正負） */
+  adv?: number
+  /**
+   * out_before 專用（K7，還不准睡）：內海裡這一次倒下（how 是 down、burnout）改成拔線退出（jacked_out：不會被扣線，也不算被打倒）。
+   * 核心的 out.before 的 out.as；現實裡不做
+   */
+  jack_out?: true
 }
 
 export interface PickDecl {
@@ -446,6 +480,14 @@ export interface MeatDef {
   link_full?: true
   /** 曲目：開著時，同步中的隊友套用偶像現在的同步檔位（全員同步） */
   link_gear?: true
+  // ---- 姿態（M7-skill-mech-a K15、K16） ----
+  /** 姿態只開到第幾輪（含）：之後那一輪開始時自動收起（做 do_off；護航編隊：1，只在第一回合） */
+  stance_rounds?: number
+  /**
+   * 姿態開、關時要選的人（K16）：on 是開這個姿態時選（安可：給一名同步中的隊友行動點）、off 是收起或換掉這個姿態時選（絕唱：灌給哪個敵人）。
+   * 只收 foe、ally（kind）；沒寫 required 是不必選（選了才做落在 pick:<key> 的效果）。換別的姿態時，那個行動也會列出這個姿態的 off
+   */
+  stance_picks?: { on?: PickDecl[]; off?: PickDecl[] }
 }
 
 /** 內海欄的戰鬥直覺（見 MeatDef.instinct）。 */
@@ -653,4 +695,9 @@ export interface UnitBuff {
   span?: number
   /** 被反轉過（M7-DD4，AR3）：每一筆修正取負號（名字已經加了「反」、kind 增益與減益互換）；再反轉一次拿掉 */
   flipped?: true
+  /**
+   * true（M7-skill-mech-a K13，代理）：同一個人同一次給的、同 id 的 buff 是一份（「敵方下一次攻擊的命中 −2」掛在每個敵人身上）：
+   * 其中一個到某件事發生而結束（next_attack、next_attacked、next_hit_taken、next_overload），其餘的人身上的也一起結束
+   */
+  shared?: true
 }

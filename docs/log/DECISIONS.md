@@ -1509,3 +1509,5 @@
 - 2026-12-05（總指揮）：ENEMY-NET-1 審定：10 個網內程式不攻擊，不補 `constructs`；`netEnemyWarnings` 改成略過打法 `none` 的（總指揮直接修，附測試）。
 - 2026-12-05（總指揮）：設計書四本重新發布（design-book v395、quests v59、events v43、catalog v45）；開 IMP-30（切片 C 轉換）、UI-BATTLE-TOKEN-3（護衛紀錄讀 data.guard）。
 - 2026-12-05（總指揮）：UI-BATTLE-TOKEN-3 審定：戰鬥紀錄「被 X 擋下」改讀命中、落空的 `data.guard`，UT2-1 結案。
+- 2026-12-05（架構代理）：M7-engine-I 做完（ADR 0056；不變式 2571～2583）：版本物件寫 `cast`／`requires`、照 role 蓋；cast `pick`（同分照種子）；chain 沿用同名的人並先驗下一件的條件（開不成就跳過、記 `event.chain_skip`）；`$a.faction`；`contract_term` 改名；`commission_mod`；`order_state now` 拉回剛逾期的；契約穿著檢查；生成的人帶光紋。問題 GI-1～8 見 [M7-engine-I](../../dev/work/M7-engine-I.md)。
+- 2026-12-05（總指揮）：M7-engine-I 審定：GI-4 確認 chain 先驗條件；GI-3 開 M7-small-3（`$a.quest`）；其餘照建議；派 DOC-EV7 與 M7-defeat-versions。
