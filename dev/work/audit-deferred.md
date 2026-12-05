@@ -74,4 +74,4 @@
 
 ## 設計書過時
 - UI.md:192 MarkerView 的 ⚠ 可拿掉；SkillTreeDialog.vue:11 註解；ITEMS.md:3176 `has_vehicle` 沒寫入者（已有）。
-- 任務鏈：引擎只登記 7 條（free_action、adult_action、scene_round、battle_end、narrated、narrated_gate、part_unreg），AI_TASKS 規劃 23 條（第 25 張回報）。M～L
+- 任務鏈：引擎只登記 7 條（free_action、adult_action、scene_round、battle_end、narrated、narrated_gate、part_unreg），AI_TASKS 規劃 23 條（第 25 張回報）。M～L。**B4（M7-chains）核心與外殼已做**：登記 20 條、23 節都有對照（dev/work/M7-chains.md 第二節）；功能登記路由在 dev/work/M7-chains-a.md，介面在 dev/work/M7-chains-ui.md。

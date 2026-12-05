@@ -10,7 +10,7 @@
 import type { Change, Effect, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, SEGMENT_HOURS, clone, effectCtx, meterOf } from '../../core'
 import type { IdolRules } from './model'
-import { SING_ACTION, actorName, conditionHolds, idolRules } from './model'
+import { SING_ACTION, actorName, conditionHolds, idolRules, isSigned } from './model'
 
 export interface SingInput {
   /** 唱哪一支片（cl…） */
@@ -49,7 +49,7 @@ function clipsOf(k: Kernel, state: GameState): ClipRow[] {
 }
 
 /** 簽約的旗標是不是立著（核心的旗標：存在而且不是 false）。 */
-const signed = (state: GameState, rules: IdolRules): boolean => state.flags[rules.sing.flag] !== undefined && state.flags[rules.sing.flag] !== false
+const signed = (state: GameState, rules: IdolRules): boolean => isSigned(state, rules)
 
 /** 這一首的數字：訂閱與人氣（看點照素材庫回的那件料）。 */
 export function singNumbers(rules: IdolRules, subsNow: number, draw: number): { subs: number; pop: number } {

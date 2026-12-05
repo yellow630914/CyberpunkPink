@@ -5,6 +5,7 @@
 //   channel.episode   節目是公演（規則 handshake.shows）而且上鏡的是偶像：多一個選項「握手會」；選了的那一集多一個時段、打賞 ×1.5、
 //                     各評價多給人氣 +2 與上鏡的人感載 +5（握握手裝著時：收入再 +50%、人氣多 +1、感載 −30%）。公演爆的那一集這週親衛隊的動用次數 +1（MEDIA 4.3a；不管有沒有握手會）。
 //                     選項沒被選就不回 extra_slots、tips_mult、握手會那幾筆（channel-shows 的約定）。
+//                     簽公司的偶像（旗標 idol_rule.sing.flag 立著）上鏡的公演（signed.shows）：另外回 cost_mult（玩家付 signed.cost_pct %，預設 50）與一句說明；和握手會互相獨立（M7-media-gaps）。
 //   opinion.open      坐編輯台的偶像親衛隊 open.tier 級以上：開場佔應援圈（那一格沒人時）、風向 +1。
 //   opinion.passives  親衛隊 army.tier 級以上而且這一週還有動用次數：free_army（每場一次不花點的水軍，拆穿的門檻 army.risk）。
 //   activity.end      live（收播；內場直播不算）：開播的是偶像，記「這一週露過面」，熱度到 live.heat：人氣 +live.pop；
@@ -16,7 +17,7 @@
 import type { Change, Effect, GameState, Kernel, ReportDraft } from '../../core'
 import { effectCtx, isRecord } from '../../core'
 import { MARCH_ID, marchAnswer } from './march'
-import { actorName, conditionHolds, guardTier, idolRules, isIdol, popularityOf, POPULARITY, usesLeft } from './model'
+import { actorName, conditionHolds, guardTier, idolRules, isIdol, isSigned, popularityOf, POPULARITY, usesLeft } from './model'
 
 // ---- 掛點的格式（只認用得到的欄位） ----
 
@@ -35,6 +36,7 @@ interface EpisodeAnswer {
   on_grade?: Partial<Record<'flop' | 'ok' | 'good' | 'hit', Effect[]>>
   extra_slots?: number
   tips_mult?: number
+  cost_mult?: number
   lines?: string[]
   triggers?: Array<{ point: string; where?: Record<string, unknown> }>
 }
@@ -76,12 +78,18 @@ export function handshakeNumbers(k: Kernel, state: GameState, who: string): { sk
 export function episodeAnswer(k: Kernel, ask: EpisodeAsk): EpisodeAnswer | undefined {
   const rules = idolRules(k)
   const { state, host } = ask
-  if (!rules.handshake.shows.includes(ask.show.id) || !isIdol(k, state, host)) return undefined
+  if (!isIdol(k, state, host)) return undefined
+  // 簽公司的偶像（旗標立著）上鏡的公演：製作費公司出一半（MEDIA 4.3a；M7-media-gaps）。握手會的回答另外算，兩邊互相獨立
+  const company: EpisodeAnswer | undefined = isSigned(state, rules) && rules.signed.shows.includes(ask.show.id)
+    ? { owner: 'idol', cost_mult: rules.signed.cost_pct / 100, lines: ['簽了公司的偶像，製作費由公司出一半。'] }
+    : undefined
+  if (!rules.handshake.shows.includes(ask.show.id)) return company
   const chosen = (ask.options ?? []).includes(HANDSHAKE_OPTION)
   const grade: Partial<Record<(typeof GRADES)[number], Effect[]>> = {}
   // 公演爆的那一集：這週親衛隊的動用次數 +1（不管有沒有握手會）
   if (rules.concert_bonus > 0) grade.hit = [{ kind: 'guard_bonus', who: '$host', amount: rules.concert_bonus }]
   const answer: EpisodeAnswer = { owner: 'idol', options: [{ id: HANDSHAKE_OPTION, name: '握手會', block: null }] }
+  if (company) { answer.cost_mult = company.cost_mult; answer.lines = [...company.lines!] }
   if (!chosen) {
     if (grade.hit) answer.on_grade = grade
     return answer
@@ -97,7 +105,7 @@ export function episodeAnswer(k: Kernel, ask: EpisodeAsk): EpisodeAnswer | undef
   answer.tips_mult = n.tips_mult
   // 握手會的觸發點（EVENTS 3.1：handshake）：開一集的報告接上它，事件才接得到
   answer.triggers = [{ point: 'handshake', where: { show: ask.show.id, host } }]
-  answer.lines = [`加開一場握手會：多花一個時段，一個一個握手，打賞更多、人氣漲得更快，${actorName(state, host)}也要承受一些感載。${n.skill ? '握握手讓這一場更順。' : ''}`]
+  answer.lines = [...(answer.lines ?? []), `加開一場握手會：多花一個時段，一個一個握手，打賞更多、人氣漲得更快，${actorName(state, host)}也要承受一些感載。${n.skill ? '握握手讓這一場更順。' : ''}`]
   return answer
 }
 

@@ -13,6 +13,7 @@ import type { Involves, Mark, Miss, RecordEntry, RecordHint, RecordSource } from
 import { EXT, MARKS, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia } from './model'
 import type { Lens, LensAdjust } from './lens'
 import { adjustOf, downedDrones, lensesOf } from './lens'
+import { USES_CAP, refundedUses } from './refund'
 import type { Pov } from './pov'
 import { legacyPov, povSelf, readPov } from './pov'
 
@@ -278,8 +279,11 @@ export function onRecord(k: Kernel, p: { state: GameState; source: RecordSource;
 
 // ---- 回到快照 ----
 
-/** 掛點 rewind.keep：current 是回去之前、restored 是快照那一刻。 */
-export function onRewind(current: GameState, restored: GameState, reason?: 'retreat' | 'fail'): Change[] | undefined {
+/**
+ * 掛點 rewind.keep：current 是回去之前、restored 是快照那一刻。
+ * refunds 是要退回一次使用次數的料（掛點 media.refund 的回答，refund.ts）：回去之後那件 +1，不超過快照那一刻那件的次數（快照裡沒有就是 20）。
+ */
+export function onRewind(current: GameState, restored: GameState, reason?: 'retreat' | 'fail', refunds: readonly string[] = []): Change[] | undefined {
   if (current.ext?.[EXT] === undefined) return undefined
   const now = readMedia(current)
   const before = readMedia(restored)
@@ -293,5 +297,13 @@ export function onRewind(current: GameState, restored: GameState, reason?: 'retr
       ? { ...r, marks: union(r.marks, ['lost' as Mark]) }
       : { ...r, retracted: true, ...(retreat ? { retreat: true as const } : {}) }
   }
-  return [{ op: 'ext', key: EXT, value: mediaValue({ ...now, records, stage: before.stage }) }]
+  const footage = { ...now.footage }
+  const clips = { ...now.clips }
+  for (const ref of new Set(refunds)) {
+    const f = footage[ref]
+    if (f) { footage[ref] = { ...f, uses: refundedUses(f.uses, (before.footage[ref] ?? before.clips[ref])?.uses ?? USES_CAP) }; continue }
+    const c = clips[ref]
+    if (c) clips[ref] = { ...c, uses: refundedUses(c.uses, (before.clips[ref] ?? before.footage[ref])?.uses ?? USES_CAP) }
+  }
+  return [{ op: 'ext', key: EXT, value: mediaValue({ ...now, records, footage, clips, stage: before.stage }) }]
 }

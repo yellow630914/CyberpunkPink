@@ -114,6 +114,18 @@ describe('不變式 1750：路由表 k.chainRoutes', () => {
     expect(reg.list().map((r) => r.action)).toEqual(['a.b.c', 'a.*', 'a.b.*'])
     expect(reg.uses('move').map((r) => r.action)).toEqual(['a.b.*'])
   })
+
+  it('when：給了狀態與草稿才問；回 false 接著查下一個（完整的之後是前綴）；when 不是函式丟錯', () => {
+    const reg = new ChainRouteRegistry(new Probe())
+    reg.route({ action: 'pr.*', chain: 'pr_round', owner: 'x' })
+    reg.route({ action: 'pr.bribe', chain: 'pr_end', owner: 'x', when: (_s, d) => d.outcome.result === 'closed' })
+    expect(() => reg.route({ action: 'pr.other', chain: 'pr_end', owner: 'x', when: 1 as never })).toThrow(/when/)
+    const { game } = make()
+    const at = (result: string) => ({ state: game.state, draft: draft('pr.bribe', [], { outcome: { result, summary: '。' } }) })
+    expect(reg.of('pr.bribe', at('closed'))?.chain).toBe('pr_end')
+    expect(reg.of('pr.bribe', at('declined'))?.chain).toBe('pr_round')
+    expect(reg.of('pr.bribe')?.chain).toBe('pr_end')
+  })
 })
 
 // =================================================================================================================================

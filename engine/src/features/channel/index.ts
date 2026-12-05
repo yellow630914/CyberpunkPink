@@ -6,7 +6,7 @@
 //   內容  channel_rule（規則表，overridable；id: default；model.ts 的 DEFAULT_CHANNEL_RULES）、show（節目，overridable；shows.ts 的 DEFAULT_SHOWS 六筆）
 //   衍生數值  studio_slots（住處放得下每類幾件棚內設備；基礎：有住處 1、沒有 0）、episode_bonus（開一集的檢定加值；基礎 0，abilities 的技能加）、
 //             stream_gear_bonus（直播讀：收音、鏡頭、串流各取裝著的最高一件相加，最多 +3；gear.ts）
-//   掛點  channel.episode（宣告並問：這一集多的選項、檢定的加值、各評價多給的效果、多花的時段；只有 idol 回答，技能的加值走衍生數值 episode_bonus）、opinion.passives 與 opinion.open（回答，不 import opinion：製作、公關、串流伺服器、線人，opinion.ts）；問 media 的 media.materials、media.spend（how 'episode'）
+//   掛點  channel.episode（宣告並問：這一集多的選項、檢定的加值、各評價多給的效果、多花的時段；只有 idol 回答，技能的加值走衍生數值 episode_bonus）、opinion.passives 與 opinion.open（回答，不 import opinion：製作、公關、串流伺服器、線人，opinion.ts）；問 media 的 media.materials、media.spend（how 'episode'）、問導演的 director.pending（events.ts：待處理的事件，M7-media-gaps）
 //   變更  channel.staff、channel.staff_set、channel.gear_add、channel.gear_remove（編制與設備；ops.ts）
 //   量表  subs（訂閱，0 起、沒有上限）、credibility（公信力，0～100，起始 50）、reco（推薦權重，−3～3）：同名的效果與條件自動有（effects.ts）
 //   衍生數值  flow_tier 的 provider（abilities 定義這個數值；沒裝 abilities 就不加）：訂閱的位數 −3，公信力 60 以上 +1，沒有頻道是 0；給主角的隊伍（主角與夥伴）
@@ -16,7 +16,7 @@
 //   狀態  state.ext.channel：形狀見 model.ts 的 ChannelState；只經由 channel.* 變更寫
 // 報告：channel.open、channel.fund（補貼）、channel.withdraw、channel.sponsor_end、channel.weekly（kind downtime，帶觸發點 channel_week）；
 //       channel.episode（kind broadcast，帶觸發點 episode）、channel.hire、channel.dismiss、channel.gear（裝上、拆下）。
-// 對外：channelView、openChannel、fund、withdraw、withdrawPreview、endSponsor、payFromBudget（開銷的扣法）、channelLevel；
+// 對外：channelView、channelEvents、channelEventCount、openChannel、fund、withdraw、withdrawPreview、endSponsor、payFromBudget（開銷的扣法）、channelLevel；
 //       showOptions、episodePreview、airEpisode、seatStaff、dismissStaff、mountGear、unmountGear、staffSlots。
 //
 // 不碰別的功能：不讀別的功能的 state.ext；直播收播的資訊只從 activity.end 的 result 拿；好感與敵對值只問量表有沒有人定義。
@@ -36,6 +36,8 @@ export { endSponsor, endSponsorBlock, fund, fundBlock, payFromBudget, poolOrder,
 export type { FundInput, Paid, PayAnswer, Purse as ChannelPurse, WithdrawInput, WithdrawPreview } from './budget'
 export { channelLevel, channelSeats, openBlock, openChannel } from './open'
 export { channelView } from './view'
+export { channelEventCount, channelEvents } from './events'
+export type { ChannelEvent } from './events'
 export type { ChannelView, PoolRow, SponsorRow, StaffRowView } from './view'
 export { DEFAULT_SHOWS, acceptedTypes, showOf, showsOf } from './shows'
 export type { ShowEntry } from './shows'

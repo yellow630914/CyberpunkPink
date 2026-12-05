@@ -12,6 +12,7 @@
 //         rewind.keep（回到快照）、game.new（空的庫、錄影開著）
 //         defeat.options（既有的掛點，留著當保命符：publish.ts 的 keepOptions）
 //   掛點  media.materials、media.spend、media.record（這個功能宣告並回答；格式在 model.ts 的 declare module；素材與片都答）
+//   掛點  media.refund（這個功能宣告並詢問；refund.ts）：回到快照時問誰要退素材的使用次數（opinion 的重來這一場；M7-media-gaps）
 //   狀態  state.ext.media：形狀見 model.ts 的 MediaState；只經由 media.* 變更（與回到快照時的 ext 變更）寫
 // 報告（kind broadcast）：media.rec（開關錄影）、media.convert（轉成素材）、media.cut、media.recut、media.forge、media.upload、media.sell、media.deal；media.retitle（kind system，不花時間）。
 // AI（M5-ai-media；ai.ts）：判讀 cut_angle（剪輯的自由行動：選得了的角度裡挑一個）、文字槽 footage_caption（素材的標題與說明）與 clip_caption（片的標題與簡介，玩家兩格都空著才寫）；
@@ -35,6 +36,7 @@ import { keepOptions } from './publish'
 import { installOps } from './ops'
 import { installEffects } from './effects'
 import { onActivityEnd, onMilestone, onRecord, onRewind } from './record'
+import { refundsOf } from './refund'
 import { materialsOf, spend } from './chain'
 import { lensInfos } from './lens'
 import { armAction, endChanges } from './battle'
@@ -111,7 +113,7 @@ export const mediaFeature: Feature = {
     k.hooks.on('save.loaded', OWNER, ({ state }) => migrateCams(k, state))
     // 回到放著攝影臂或針孔的地點：列「收回攝影臂」「拆掉針孔」（不在那個地點沒有）
     k.grid.usesOf(OWNER, (ctx, marker) => usesOfPlace(ctx.k as Kernel, ctx.state, marker))
-    k.hooks.on('rewind.keep', OWNER, ({ current, restored, reason }) => onRewind(current, restored, reason))
+    k.hooks.on('rewind.keep', OWNER, ({ current, restored, reason }) => onRewind(current, restored, reason, refundsOf(k, current, restored)))
     k.hooks.on('media.materials', OWNER, ({ state, kinds }) => materialsOf(k, state, kinds))
     k.hooks.on('media.spend', OWNER, ({ state, ref, how, all, blur }) => spend(k, state, { ref, how, ...(all !== undefined ? { all } : {}), ...(blur !== undefined ? { blur } : {}) }))
     k.hooks.on('media.record', OWNER, (p) => onRecord(k, p))

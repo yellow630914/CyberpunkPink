@@ -55,6 +55,8 @@ export interface IdolRules {
   concert_bonus: number
   /** 唱出來（MEDIA 9.4）：花 slots 個時段與一支片；訂閱 +看點 × subs_pct %（最少看點 × subs_min 人）、人氣 +看點 ÷ pop_div 進位、最多 pop_cap；daily 是技能的日常種類、flag 是簽約的旗標 */
   sing: { slots: number; subs_pct: number; subs_min: number; pop_div: number; pop_cap: number; daily: string; flag: string }
+  /** 簽公司的偶像（旗標 sing.flag 立著）上鏡的公演，製作費公司出一半（MEDIA 4.3a；M7-media-gaps）：玩家付 cost_pct %（預設 50）、shows 是適用的節目；套用在所有舞台大小（暫定） */
+  signed: { cost_pct: number; shows: string[] }
   /** 打聽的結果：這些效果有人註冊就給一個（照順序第一個合格的） */
   ask: { effects: string[] }
   /** 親衛隊各級的樣子（0～4 級；MEDIA 9.3 的表） */
@@ -68,6 +70,7 @@ export const DEFAULT_IDOL_RULES: IdolRules = {
   live: { heat: 10, pop: 1 }, weekly: { unseen: -1 },
   open: { tier: 2, cell: 'fanclub', wind: 1 }, army: { tier: 1, risk: 3 }, concert_bonus: 1,
   sing: { slots: 1, subs_pct: 0.5, subs_min: 2, pop_div: 2, pop_cap: 3, daily: 'sing', flag: 'idol_signed' },
+  signed: { cost_pct: 50, shows: ['concert'] },
   ask: { effects: ['clue', 'rumor'] },
   looks: ['還沒有人替你跑腿。', '十幾個熟面孔。', '有隊長、有制服。', '一區之內叫得動上百人。', '有地盤、有收入。'],
 }
@@ -81,7 +84,7 @@ const NUM_SPECS: NumSpec[] = [
   ['handshake.skill.income_pct', 0, 1000], ['handshake.skill.pop', -100, 100, true], ['handshake.skill.load_pct', 0, 100],
   ['live.heat', 0, 1000, true], ['live.pop', -100, 100, true], ['weekly.unseen', -100, 0, true],
   ['open.tier', 1, 4, true], ['open.wind', -5, 5, true], ['army.tier', 1, 4, true], ['army.risk', 0, 20, true], ['concert_bonus', 0, 10, true],
-  ['sing.slots', 0, 6, true], ['sing.subs_pct', 0, 100], ['sing.subs_min', 0, 1000, true], ['sing.pop_div', 1, 100, true], ['sing.pop_cap', 0, 100, true],
+  ['signed.cost_pct', 0, 100, true], ['sing.slots', 0, 6, true], ['sing.subs_pct', 0, 100], ['sing.subs_min', 0, 1000, true], ['sing.pop_div', 1, 100, true], ['sing.pop_cap', 0, 100, true],
 ]
 const TEXT_SPECS = ['path', 'open.cell', 'handshake.daily', 'sing.daily', 'sing.flag'] as const
 
@@ -97,7 +100,7 @@ const textList = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 
 const tierList = (v: unknown): v is number[] => Array.isArray(v) && v.length === 4 && v.every((n) => isSafeInt(n) && n >= 1 && n <= 100) && v.every((n, i) => i === 0 || n > (v as number[])[i - 1]!)
 const looksOk = (v: unknown): v is string[] => Array.isArray(v) && v.length === 5 && v.every((x) => isText(x))
 
-const GROUPS = ['far', 'handshake', 'live', 'weekly', 'open', 'army', 'sing', 'ask'] as const
+const GROUPS = ['far', 'handshake', 'live', 'weekly', 'open', 'army', 'sing', 'signed', 'ask'] as const
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -111,6 +114,8 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.tiers !== undefined && !tierList(e.tiers)) p.push('tiers 要是由小到大的四個 1～100 的整數（1～4 級的人氣門檻）')
   const shows = getPath(e, 'handshake.shows')
   if (shows !== undefined && !textList(shows)) p.push('handshake.shows 要是節目 id 的陣列')
+  const signedShows = getPath(e, 'signed.shows')
+  if (signedShows !== undefined && !textList(signedShows)) p.push('signed.shows 要是節目 id 的陣列')
   const effects = getPath(e, 'ask.effects')
   if (effects !== undefined && !textList(effects)) p.push('ask.effects 要是效果種類的陣列')
   if (e.looks !== undefined && !looksOk(e.looks)) p.push('looks 要是五句話（0～4 級各一句）')
@@ -122,7 +127,7 @@ export function idolRules(k: Pick<Kernel, 'content'>): IdolRules {
   const d = DEFAULT_IDOL_RULES
   const out: IdolRules = {
     ...d, tiers: [...d.tiers], far: { ...d.far }, handshake: { ...d.handshake, shows: [...d.handshake.shows], skill: { ...d.handshake.skill } }, live: { ...d.live }, weekly: { ...d.weekly },
-    open: { ...d.open }, army: { ...d.army }, sing: { ...d.sing }, ask: { effects: [...d.ask.effects] }, looks: [...d.looks],
+    open: { ...d.open }, army: { ...d.army }, sing: { ...d.sing }, signed: { ...d.signed, shows: [...d.signed.shows] }, ask: { effects: [...d.ask.effects] }, looks: [...d.looks],
   }
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
@@ -137,11 +142,16 @@ export function idolRules(k: Pick<Kernel, 'content'>): IdolRules {
   if (tierList(e.tiers)) out.tiers = [...e.tiers]
   const shows = getPath(e, 'handshake.shows')
   if (textList(shows)) out.handshake.shows = [...shows]
+  const signedShows = getPath(e, 'signed.shows')
+  if (textList(signedShows)) out.signed.shows = [...signedShows]
   const effects = getPath(e, 'ask.effects')
   if (textList(effects)) out.ask.effects = [...effects]
   if (looksOk(e.looks)) out.looks = [...e.looks]
   return out
 }
+
+/** 簽公司的旗標是不是立著（核心的旗標：存在而且不是 false；旗標名字在 sing.flag）。全域旗標，唱出來與公演製作費都看它。 */
+export const isSigned = (state: Pick<GameState, 'flags'>, rules: IdolRules): boolean => state.flags[rules.sing.flag] !== undefined && state.flags[rules.sing.flag] !== false
 
 // ---- 狀態 ----
 

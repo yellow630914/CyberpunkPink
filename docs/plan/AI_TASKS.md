@@ -2,7 +2,7 @@
 
 > 上層：[IMPLEMENTATION](IMPLEMENTATION.md) 第 2 節。依據：ElondiaRPG 的 Agent 模式計畫（那邊的 `docs/plan/roadmap/AGENT_MODE_PLAN.md`）與它現有 AI 呼叫的盤點（[CODESCAN](CODESCAN.md) 2.7 節）。被依賴：[PROMPTS](../systems/PROMPTS.md)（每個任務送出去的提示詞）、[UI](../art/UI.md)（任務鏈列）。
 > 現行規則的來源：[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 3.5 節（成人場景）、[OPINION](../systems/OPINION.md) 第 3～5 節（輿論戰）、[COMMISSIONS](../systems/COMMISSIONS.md)（副本的階段與生成）、[EVENTS](../systems/EVENTS.md)（事件導演）、[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md)、[CYBERSPACE](../systems/CYBERSPACE.md) 第 6 節、[DOWNTIME](../systems/DOWNTIME.md)（休息與打工）、[ENEMIES](../systems/ENEMIES.md) 第 6 節（戰敗事件與俘虜）、[MEDIA](../systems/MEDIA.md) 第 1 節（素材與直播）。
-> 預定資料：`data/ai/chains.json`（任務鏈的模板）、`data/ai/tasks.json`（每個任務的輸出格式、驗證、退路、模型大小）、`data/prompts/tasks.json`（每個任務的提示詞區塊，見 [PROMPTS](../systems/PROMPTS.md)）。數值上限都是暫定，動工後依實際的費用與穩定度調。
+> 預定資料：`data/ai/chains.json`（任務鏈的模板；**實作改成寫在外殼的程式裡**，不放資料，dev/adr/0029 第一節）、`data/ai/tasks.json`（每個任務的輸出格式、驗證、退路、模型大小）、`data/prompts/tasks.json`（每個任務的提示詞區塊，見 [PROMPTS](../systems/PROMPTS.md)）。數值上限都是暫定，動工後依實際的費用與穩定度調。
 
 這份寫三件事：每一種行動由哪幾個步驟組成（任務鏈），每個 AI 任務收什麼、交什麼、錯了怎麼辦（任務），以及玩家在畫面上怎麼看到、怎麼修這些步驟（任務鏈列）。提示詞的內容在 [PROMPTS](../systems/PROMPTS.md)，這裡不重複。
 
@@ -156,7 +156,9 @@
 
 ## 3. 任務鏈的模板：每一種行動一條
 
-下面每一條都是 `chains.json` 的一筆。表裡的「種類」：**程式**、**AI**（後面是任務的 id，第 4 節）、**套用**。「依賴」寫的是步驟的編號。
+下面每一條都是一條鏈的模板（規劃時寫成 `chains.json` 的一筆）。表裡的「種類」：**程式**、**AI**（後面是任務的 id，第 4 節）、**套用**。「依賴」寫的是步驟的編號。
+
+**實作（M7-chains；dev/adr/0029；dev/work/M7-chains.md 第二節有 23 節的對照）**：模板寫在外殼（`engine/src/shell/`），引擎登記 20 條：free_action、adult_action、scene_round、battle_end、narrated、narrated_gate、part_unreg、deal，與 12 條「功能算好結算、交給外殼寫正文」的草稿鏈（`draftChains.ts`：move、trade、rest_short、rest_long、event、pr_round、pr_end、commission_accept、gig_stage、gig_end、stream_end、work_shift）。功能用核心的路由表 `k.chainRoutes` 登記「我的哪一種報告走哪一條」（`Game.commitNarrated` 照它挑；沒登記的走 narrated）；主動行動照行動種類的 `chain`（`Game.act`）。草稿鏈只是「進不進場景、算關係、寫正文」這幾個可選步驟的組合，AI 全關時套用的和功能交的逐位元組相同。算關係要看誰，由功能回答掛點 `relate.cast`。新的鏈都不帶 Agent 的掛點（第 6 節，延後）。
 
 **每一條有結果的鏈都照同一個順序**（第 1 節第 13 條）：擲骰與判定 → 程式的結算與參考範圍 → 結果任務（算回報、算關係、收尾段的算性經歷、算沉溺、算傾向），各自驗證與夾值 → 寫正文（收到定案的結果）→ 潤色（選用）→ 套用。寫正文的對照是它自己的驗證，表裡不另列。
 
@@ -228,6 +230,8 @@
 | 3 | 寫正文 | AI `narrate` | 1、2 | **只在走進新的街區或設施時**寫一段短的；其餘的移動不寫 |
 | 4 | 套用 | 套用 | 全部 | |
 
+**實作（M7-chains；dev/adr/0029；暫定）**：鏈 `move`（寫正文一步）。寫不寫看草稿：最後一筆 location 變更換了區、街區或進了別的設施才寫、才算一樓（`entersNewPlace`）；其餘的移動不寫、不算一樓。第 2 步的事件導演照舊由功能放在草稿的觸發點。路由由 world、transit 登記（dev/work/M7-chains-a.md，還沒接）。
+
 ### 3.3 交易
 
 | # | 步驟 | 種類 | 依賴 | 說明 |
@@ -237,6 +241,8 @@
 | 3 | 套用 | 套用 | 全部 | |
 
 討價還價、偷東西、想用別的東西抵帳都是自由行動（3.1 節）。
+
+**實作（M7-chains；dev/adr/0029）**：鏈 `trade`（寫正文一步；設定 `trade_text` 關掉時走退路，只留結果）。路由由 trade 登記（dev/work/M7-chains-a.md，還沒接）。
 
 ### 3.4 休息與長休
 
@@ -256,6 +262,8 @@
 | 3 | NPC 的近況 | AI `npc_news` | 1 | 程式擲出名冊上有人的日常有變化時才跑 |
 | 4 | 寫正文 | AI `narrate` | 1、2、3 | 醒來的一段，短篇 |
 | 5 | 套用 | 套用 | 全部 | 有擋住行動的事件時，套用之後開事件鏈 |
+
+**實作（M7-chains；dev/adr/0029；暫定）**：喘口氣是鏈 `rest_short`（只有套用，不算一樓）；睡一覺是 `rest_long`（寫正文一步）。第 3 步的 `npc_news` 是填表代辦（見 3.19 節），不在鏈上等。路由由 rest 登記（dev/work/M7-chains-a.md，還沒接）。
 
 ### 3.5 可能進成人場景的行動（性交易、誘惑、蜜罐的那一步）
 
@@ -336,6 +344,8 @@
 | 3 | 寫正文 | AI `narrate` | 1、2 | `combat`：照 timeline 寫到細節；timeline 太長時保留頭尾 |
 | 4 | 套用 | 套用 | 全部 | 全隊倒下時，套用之後開戰敗事件鏈（3.14 節）；有俘虜可以帶走時，開俘虜鏈（3.15 節） |
 
+**實作（M7-chains；dev/adr/0029 第五節；暫定）**：第 4 步「每回合一小段」是外殼的散文槽 `battle_round`（寫正文的 `combat_round` 模式，最多 300 字）：設定 `combat_text` 開著時，一步跨進下一回合就替開始新回合的那一份報告在背景寫，`<report>` 是剛打完那一回合的每一拍；不擋玩家、數字不動。戰鬥結束時每一步收成一份，這幾段不留，整場另外寫一次。介面的顯示還沒接（dev/work/M7-chains-ui.md）。
+
 ### 3.10 內海戰鬥
 
 和 3.9 節同一個骨架，結算換成網內的規則（[CYBERSPACE](../systems/CYBERSPACE.md) 第 6 節）：RAM、同步檔位、閃斷、釘住、追蹤度與增援都在第 2 步。寫正文用網內的質感，網內的段落包在 `<net>` 裡。戰敗依贏的蕾絲顏色接戰敗事件（白：被踢出去；粉：扣線；黑：沉溺上升、帶著惡意韌體醒來）。
@@ -361,6 +371,8 @@
 
 **戰役結束**：程式結算分數與差距（[OPINION](../systems/OPINION.md) 第 9 節）→ 算關係（有具名的對手時）→ 寫正文（AI `narrate`，整場一次）→ 套用。對手「找上門」的那一隊人由程式生成，接 3.9 節。
 
+**實作（M7-chains；dev/adr/0029；暫定）**：每一步是鏈 `pr_round`（只有套用，不算一樓）；戰役結束是 `pr_end`（算關係、寫正文）。認輸、收買、接受、外包只有收掉戰役的那一份走 `pr_end`（路由的 `when`）。算關係的人選：有具名的對手是狀態裡的角色時才有（opinion 回答 `relate.cast`）。路由由 opinion 登記（dev/work/M7-chains-a.md，還沒接）。
+
 ### 3.12 事件的選項
 
 | # | 步驟 | 種類 | 依賴 | 說明 |
@@ -377,6 +389,8 @@
 事件的效果全部由程式依模板結算；AI 只寫經過，沒有算回報這一步。
 
 **實作（M7-ai-wiring；dev/adr/0027 第三節）**：第 2 步是 director 的散文槽 `event_open`（寫正文的 `event_open` 模式，最多 600 字）。事件視窗先照模板開，字回來再換上那一份 `event.open` 的正文，不等 AI；AI 關著或失敗就一直是模板的字。已接（引擎的接縫、director 的 `ai.ts`；M7-ai-wiring-a）。事件視窗開著的時候放行 `text.fill`，字回來才寫得回去。
+
+**實作（M7-chains；dev/adr/0029）**：第 6～8 步是鏈 `event`（進不進場景：草稿帶 `gate: ai` 的場景才跑；算關係：登場的人，director 回答 `relate.cast`；寫正文）。第 3 步的「我要做別的」走自由行動，判定看設定 `judge_other`。路由由 director 登記（dev/work/M7-chains-a.md，還沒接）。
 
 ### 3.13 打工的一班
 
@@ -395,6 +409,8 @@
 派別人去打工時只有第 1、3、9 步。
 
 **判定可以依種類關掉**：設定 → AI → 判定裡，每一種會走 judge 的行動各有一個開關（自由行動、打工的一班、事件的「我要做別的」），預設全開。關掉的種類照骰值與參考 DC 由程式判定，和 judge 的退路相同，玩家寫了做法也一樣。這是給玩家的選擇，judge 這個任務本身不拿掉。
+
+**實作（M7-chains；dev/adr/0029；暫定）**：鏈 `work_shift`（算關係：雇主，work 回答 `relate.cast`，帶去的夥伴在報告的 party；寫正文）。**第 2 步的判定與第 5 步的小費仍照 dev/adr/0016 G15 由程式**（`judge_work` 開關還沒有東西接；等使用者，dev/work/M7-chains.md 題 1）。路由由 work 登記（dev/work/M7-chains-a.md，還沒接）。
 
 ### 3.14 戰敗事件（兩段）
 
@@ -421,6 +437,8 @@
 | 7 | 套用 | 套用 | 全部 | **委託失敗時**：先寫進紀錄、性經歷與記憶，再回退到進副本之前（[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 8.4 節） |
 
 吉祥物的 `taken` 沒有成人場景，第 4、5 步略過。
+
+**實作（M7-chains）**：後半是事件的選項，走 3.12 節的鏈 `event`。
 
 ### 3.15 俘虜
 
@@ -449,7 +467,9 @@
 | 7 | 寫正文 | AI `narrate`（`deal`） | 5、6 | 話裡的角力 |
 | 8 | 套用 | 套用 | 全部 | |
 
-**實作（M7-ai-wiring；dev/adr/0027 第一、七節；暫定）**：`npc_act` 是 npcs 的讀表（`Game.readForm('npc_act', { npc, goal })`），用在「請他幫一個大忙」。第 2 步是表的驗證：基本功從技能清單挑、DC 在參考值 ±3、成功的結果從 `agree`、`agree_owe` 挑，失敗的從 `refuse`、`refuse_cold` 挑。AI 關著時是三個模板選項。玩家選的那一列帶進行動的輸入（`dealInput`），npcs 再驗一次；不合格照原本的 DC 與結果。`agree_owe` 記旗標 `npc_owe:<人>`，`refuse_cold` 親密度 −2。第 6 步走一般的鏈的算關係；第 7 步的 `deal` 模式還沒有功能用（照一般的寫正文）。npcs 那一半已接（dev/work/M7-ai-wiring-b.md）。
+**實作（M7-ai-wiring；dev/adr/0027 第一、七節；暫定）**：`npc_act` 是 npcs 的讀表（`Game.readForm('npc_act', { npc, goal })`），用在「請他幫一個大忙」。第 2 步是表的驗證：基本功從技能清單挑、DC 在參考值 ±3、成功的結果從 `agree`、`agree_owe` 挑，失敗的從 `refuse`、`refuse_cold` 挑。AI 關著時是三個模板選項。玩家選的那一列帶進行動的輸入（`dealInput`），npcs 再驗一次；不合格照原本的 DC 與結果。`agree_owe` 記旗標 `npc_owe:<人>`，`refuse_cold` 親密度 −2。第 6 步走一般的鏈的算關係。npcs 那一半已接（dev/work/M7-ai-wiring-b.md）。
+
+**實作（M7-chains；dev/adr/0029 第三節）**：鏈 `deal`（行動種類的資料寫 `chain: deal`：`npc_ask_big`）。第 4、5 步是程式的兩步：判定照骰值與參考 DC（和 judge 的退路同一個）、結果照行動種類的規則表（和 reward 的退路同一個），不問 AI judge、reward；第 6 步算關係；第 7 步寫正文用 `deal` 模式。AI 關著時和走自由行動的鏈結算出同一份報告。
 
 ### 3.17 接委託
 
@@ -464,6 +484,8 @@
 只有當中間人的五個流竄 AI 會發委託（[CORE_RULES](../systems/CORE_RULES.md) 4.3 節）；牠們發的委託一樣走這條鏈。
 
 **實作（M7-ai-wiring；dev/adr/0027 第一、三、七節；暫定）**：第 1 步是中間人的板子照模板生成的委託（含事件開的指名委託）。第 2 步 `commission_gen` 是 fixer 的讀表：介面打開簡報時問，AI 只寫標題、簡報、每一段的名字與一句說明；報酬、詞條、未知仍是程式生成。第 3 步：接案時把 AI 交的帶進 `accept`，fixer 照表再驗一次，不合格照模板接。第 4 步是 fixer 的散文槽 `commission_pitch`（`pitch` 模式），寫在 `fixer.accept` 那一份的正文。已接（fixer 的 `ai.ts`；M7-ai-wiring-a）：`AcceptOpts.gen` 驗過才用，標題、簡報、各段的名字換掉，各段的一句說明記在 `Job.stage_lines`；注入配方多一種資料 `commission`（手上進行中的委託）。
+
+**實作（M7-chains；dev/adr/0029）**：鏈 `commission_accept`（只有套用，算一樓）：第 4 步的散文槽是這一份唯一的正文（原本 narrated 另寫一次 `new`，接上路由之後不再寫兩次）。路由由 fixer 登記（dev/work/M7-chains-a.md，還沒接）。
 
 ### 3.18 委託副本的一個階段
 
@@ -481,6 +503,8 @@
 | 8 | 套用 | 套用 | 全部 | 副本的快照保留到副本結束，撤退與委託失敗時回退 |
 
 **副本結束**：程式結算（評價、報酬、歷練點、路線的後果、直播目標）→ 算關係 → 寫正文（`gig`，一場團的尾聲）→ 套用。
+
+**實作（M7-chains；dev/adr/0029；暫定）**：階段是鏈 `gig_stage`（寫正文）；副本結束（`commission.finish`、`commission.failed`）是 `gig_end`（算關係：輔助面去過的人，commission 回答 `relate.cast`；寫正文用 `gig` 模式）；階段之間的喘口氣走 `rest_short`。路由由 commission 登記（dev/work/M7-chains-a.md，還沒接）。
 
 ### 3.19 進店與見到新的人
 
@@ -537,6 +561,8 @@
 **戰鬥中的直播文字**（使用者 2026-12-02 定案）：戰鬥中也放行 AI 補寫的文字（`commit:text.fill`）：它是 `system` 報告、已保證動不了數字，所以戰鬥直播的 `stream_goal`、`stream_chat` 照常寫回。**已實作**（M5 收尾修正批・甲組）：核心登記的 `battle`、`defeat` 兩個活動的 `allow` 各多 `commit:text.fill`，戰鬥與戰敗事件進行中**唯一多收的報告就是 system 的 `text.fill`**。
 
 **收播**：程式結算（目標逐條檢查、熱度換成訂閱與打賞、存一則帶高品質記號的紀錄）→ 寫正文（`broadcast`，短篇）→ 套用。
+
+**實作（M7-chains；dev/adr/0029）**：收播是鏈 `stream_end`（寫正文用 `broadcast` 模式）。開播照舊。路由由 live 登記（dev/work/M7-chains-a.md，還沒接）。
 
 ### 3.22 把紀錄做成素材
 

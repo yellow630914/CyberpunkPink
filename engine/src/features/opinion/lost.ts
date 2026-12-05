@@ -1,6 +1,7 @@
 // 委託副本決定性的一步沒贏（平手或敗）的三選一（COMBAT_SYSTEM 8.4 的三個選項；dev/adr/0020 V37）：戰役留在狀態裡（pending: 'lost'），不交回，
 // 出牌、佔領、走路都被擋；做得了的只有這三個——
-//   重來這一場（opinion.retry）：回到種類 opinion 的快照（開戰前）。帶進牌庫的料扣掉的次數**不退**（media 的 `rewind.keep` 保留回去之前的素材庫；退次數是之後的事）。報告帶 rewind（fresh：回去之後骰子換一批）；
+//   重來這一場（opinion.retry）：回到種類 opinion 的快照（開戰前）。帶進牌庫的料扣掉的次數退回一次（media 的 `rewind.keep` 保留回去之前的素材庫，
+//                                  退次數由 media 問掛點 media.refund、opinion 在 refund.ts 回答；M7-media-gaps）。報告帶 rewind（fresh：回去之後骰子換一批）；
 //                                  回去之後這一段還沒開，由介面照快照 data 帶的 setup 與 origin 再開一次（報告不能同時帶 launch 與 rewind）。
 //   回到這個階段開始（opinion.back）：回到種類 stage 的快照（副本在選面之前存的）；副本沒有存的話就等於重來這一場。委託沒有失敗，可以換一面、換一條分支。
 //   接受結果（opinion.accept）：這時才發 activity.end（outcome lost；result.board 是棋盤上的結果），副本照「戰敗被接受而且算失敗」處理。
@@ -10,6 +11,7 @@ import type { GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone } from '../../core'
 import { OPINION_SNAPSHOT } from './faceopen'
 import { ACCEPT_ACTION, BACK_ACTION, RETRY_ACTION, readWar } from './model'
+import { retryRefunds } from './refund'
 import { Run } from './run'
 import { closeDraft } from './turn'
 
@@ -47,10 +49,10 @@ export function lostChoices(k: Kernel, state: GameState): { retry: string | null
   return { retry: retryBlock(k, state), back: backBlock(k, state), accept: acceptBlock(k, state) }
 }
 
-function rewindDraft(state: GameState, action: string, kind: string, summary: string, text: string, fresh: boolean): ReportDraft {
+function rewindDraft(state: GameState, action: string, kind: string, summary: string, text: string, fresh: boolean, refund: string[] = []): ReportDraft {
   return {
     kind: 'broadcast', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
-    timeline: [{ layer: 'meat', text, tag: action, data: { kind } }], changes: [],
+    timeline: [{ layer: 'meat', text, tag: action, data: { kind, ...(refund.length > 0 ? { refund } : {}) } }], changes: [],
     outcome: { result: 'rewound', summary: text }, rewind: { kind, summary, ...(fresh ? { fresh: true } : {}) },
     narration: { results: [text] },
   }
@@ -60,7 +62,8 @@ function rewindDraft(state: GameState, action: string, kind: string, summary: st
 export function retryWar(k: Kernel, state: GameState): ReportDraft {
   const block = retryBlock(k, state)
   if (block) throw new ActionBlocked(block)
-  return rewindDraft(state, RETRY_ACTION, OPINION_SNAPSHOT, '你回到這一場輿論戰開打之前。剛才那一場像一段太真的預演。', '你決定把這一場重打一次。', true)
+  // 開戰時帶進牌庫的料各退一次次數（沒帶料就沒有 refund，報告和以前逐位元組一樣）
+  return rewindDraft(state, RETRY_ACTION, OPINION_SNAPSHOT, '你回到這一場輿論戰開打之前。剛才那一場像一段太真的預演。', '你決定把這一場重打一次。', true, retryRefunds(state))
 }
 
 /** 回到這個階段開始：委託沒有失敗，可以換一面、換一條分支再走；副本沒有存階段的快照就等於重來這一場。 */

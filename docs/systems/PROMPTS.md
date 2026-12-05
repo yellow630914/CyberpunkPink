@@ -79,7 +79,7 @@ AI 工坊是設定裡的一區，所有和 AI 有關的管理都放在這裡。�
 
 - 每條鏈顯示成一張圖：步驟照依賴排，程式、AI、套用三種顏色；分支寫出每一種結果接哪幾步；引用的共用段（成人場景的收尾段）可以展開。
 - 點一個 AI 步驟，跳到那個任務的頁。點一個程式步驟，看它做什麼（文字說明，只讀）。
-- 每條鏈也有「用在哪」：哪幾種行動會開這條鏈。
+- 每條鏈也有「用在哪」：哪幾種行動會開這條鏈。**實作（M7-chains；dev/adr/0029 第六節）**：引擎給 `Game.chainUses(鏈)`（路由到它的報告 action、資料寫了它的行動種類；自由行動與 narrated 收「其餘的」）；分頁的顯示還沒接（dev/work/M7-chains-ui.md）。
 - **玩家不能新增 AI 任務**。任務的清單由遊戲決定。
 - **調整任務鏈只能錦上添花**：
   - 開關**選用的步驟**（例：交易要不要寫正文、戰鬥要不要每回合寫一小段，這些本來就是設定）；
@@ -543,10 +543,13 @@ messages
 | `defeat_cliffhanger` | 戰敗的前半（3.14 節） | 停在對方動手之前（7.6 節） |
 | `pitch` | 中間人的開場（3.17 節） | 用中間人的口吻開口；委託的內容照 commission_gen 交的 |
 | `deal` | 談判（3.16 節；只有一輪，多輪談判不做） | 寫話裡的角力；選項與結果照程式結算的 |
+| `gig` | 委託結束（3.18 節） | 寫成一場團的尾聲；評價、報酬與路線的後果照 `<results>` |
+| `broadcast` | 收播（3.21 節） | 觀眾的反應、這一場的目標與熱度照 `<results>`，短篇 |
+| `combat_round` | 戰鬥中每一回合的一小段（3.9 節第 4 步；設定可開） | 只寫這一回合的幾拍，三到五句；不預告結果 |
 
-**實作（M7-ai-wiring；dev/adr/0027 第三節）**：`new`（一般的鏈、自由行動與成人場景收尾的 `text` 步驟）、`polish`（潤色）照舊。`continue`、`rewrite` 由 `Game.moreText` 跑（續寫帶 `<written>`，重寫要有 `<direction>`；寫回用 text.fill，不進回退）。`event_open`、`defeat_cliffhanger`、`pitch` 是功能的**散文槽**：寫一份已經提交的報告自己的正文，字回來之前畫面顯示模板的摘要；引擎的接縫與三個槽都已接（M7-ai-wiring-a：director 的 `event_open`、defeat 的 `defeat_cliffhanger`、fixer 的 `commission_pitch`）。`deal` 在模式表裡，但還沒有功能宣告用它的散文槽（暫定）。
+**實作（M7-ai-wiring；dev/adr/0027 第三節）**：`new`（一般的鏈、自由行動與成人場景收尾的 `text` 步驟）、`polish`（潤色）照舊。`continue`、`rewrite` 由 `Game.moreText` 跑（續寫帶 `<written>`，重寫要有 `<direction>`；寫回用 text.fill，不進回退）。`event_open`、`defeat_cliffhanger`、`pitch` 是功能的**散文槽**：寫一份已經提交的報告自己的正文，字回來之前畫面顯示模板的摘要；引擎的接縫與三個槽都已接（M7-ai-wiring-a：director 的 `event_open`、defeat 的 `defeat_cliffhanger`、fixer 的 `commission_pitch`）。`deal`、`gig`、`broadcast` 是鏈上寫正文那一步的模式（M7-chains；dev/adr/0029 第三節）：談判的鏈 `deal`、委託結束 `gig_end`、收播 `stream_end`；`combat_round` 是外殼的散文槽 `battle_round`（設定「戰鬥的正文」選每回合一小段時才寫）。
 
-**報告的種類**各有一行寫法提示（還沒接：程式現在沒有依種類送這一行提示）：`gig` 寫成一場團的尾聲、`combat` 照 timeline 寫到細節、`netrun` 用網內的質感、`broadcast` 寫觀眾的反應與收播、`deal` 寫話裡的角力、`downtime` 短而安靜、`move` 只寫走進新地方的第一眼、`craft` 寫做東西的人與手上的活。
+**報告的種類**各有一行寫法提示（還沒接：程式現在沒有依種類送這一行提示；`gig`、`broadcast`、`deal` 三種由上面同名的模式代替，M7-chains）：`gig` 寫成一場團的尾聲、`combat` 照 timeline 寫到細節、`netrun` 用網內的質感、`broadcast` 寫觀眾的反應與收播、`deal` 寫話裡的角力、`downtime` 短而安靜、`move` 只寫走進新地方的第一眼、`craft` 寫做東西的人與手上的活。
 
 **`{{buzz}}`（暫定；使用者 2026-12-04；dev/adr/0026）**：預設資料把「城裡最近在傳的事」寫在 execution 最後一條（不寫在前段；`direction`、`bystanders` 有沒有才送，放在那兩段會常常沒有），沒有閒話時整句只剩說明、讀得通；成人任務不加。
 

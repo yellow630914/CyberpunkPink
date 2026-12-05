@@ -756,7 +756,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 | 批 | 工單（暫名） | 交給 | 大小 | 內容（audit-deferred 的條目） | 前置 |
 |---|---|---|---|---|---|
 | B3 | M7-ai-wiring | 架構師寫細單 → cpp-feature | L | relate 一般鏈的 AI 半邊；登記 commission_gen、npc_act（單輪）、flavor_roster、flavor_shop（AI 當日優惠）、npc_news、pr_move；narrate 的 continue／rewrite／event_open／defeat_cliffhanger；注入配方 recipe；PROMPTS 第 5 節「還沒接」的標籤；事件開頭由 AI 改寫、AI 提出的事件 | B2（start_commission 用 commission_gen） |
-| B4 | M7-chains | 架構師 | M～L | 任務鏈 7 → 23 條（AI_TASKS 規劃的）；和 B3 同一位架構師接續 | B3 |
+| B4 | M7-chains | 架構師 | M～L | 任務鏈 7 → 23 條（AI_TASKS 規劃的）；和 B3 同一位架構師接續。**核心與外殼已做**（dev/adr/0029；登記 20 條，23 節的對照在 dev/work/M7-chains.md）；細單 M7-chains-a（cpp-feature：十個功能登記路由）、M7-chains-ui（cpp-ui，併進 B12） | B3 |
 | B5 | M7-net-gaps | cpp-feature（架構師先補核心的 setOut、扣探索回合入口） | M | 內海拔線走拔線檢定；net-gaps 其餘四項；器靈與輔助槽第一次換彈免行動點；戰鬥中的 `pop_min`；原廠修復、天使像回灌 +10%、構裝體啟動鈕與修復畫面 | — |
 | B6 | M7-drone-tree | cpp-feature | M | 機師樹與無人機相關的鍵（召喚、同格、被擊落、預備加值、突擊姿態 +1、神經硬化） | B5 |
 | B7 | M7-netrun-ext | 架構師寫細單 → cpp-feature | L | 帶潛、戰鬥外對裝置快駭、控制節點連到現實 | B5 |

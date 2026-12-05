@@ -789,7 +789,7 @@ export class Game {
    */
   chainFor(draft: ReportDraft): string {
     const gated = hasAiGate(draft) && !!this.state.pc
-    const route = draft.action ? this.k.chainRoutes.of(draft.action) : undefined
+    const route = draft.action ? this.k.chainRoutes.of(draft.action, { state: this.state, draft: clone(draft) }) : undefined
     const def = route ? this.chains.get(route.chain) : undefined
     if (def?.takes === 'draft' && (!gated || def.template.steps.some((s) => s.task === 'scene_gate'))) return def.template.chain
     return gated ? NARRATED_GATE_CHAIN : NARRATED_CHAIN

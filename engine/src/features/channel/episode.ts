@@ -76,6 +76,11 @@ export interface EpisodeAnswer {
   extra_slots?: number
   /** 打賞再乘（例：握手會 ×1.5） */
   tips_mult?: number
+  /**
+   * 製作費再乘（0～1；例：簽公司的偶像公演，公司出一半 → 0.5；M7-media-gaps）。多個回答相乘，只能減、不能加（大於 1 的當 1），形狀不對的略過。
+   * 玩家付 ceil(製作費 × 乘數)，差額是回答者那一邊出的（預覽的 company）。
+   */
+  cost_mult?: number
   /** 給預覽看的說明句 */
   lines?: string[]
   /** 這一集的報告多帶的觸發點（例：握手會的 handshake；M5 收尾修正批乙 13①）。格式不對（point 不是非空字串、where 不是物件）的略過，不擋整集 */
@@ -227,7 +232,10 @@ interface Plan {
   home: boolean
   materials: EpisodeMaterial[]
   brought: Array<{ role: Role; who: string }>
+  /** 玩家實付的製作費（掛點答了 cost_mult 之後；沒有減免時等於 cost_base） */
   cost: number | null
+  /** 節目的製作費（還沒減免） */
+  cost_base: number | null
   paid: Paid[] | null
   pay: Change[]
   extra_slots: number
@@ -253,6 +261,22 @@ export function costOf(show: ShowEntry, stage: StageInfo | null): number | null 
   if (!stage) return null
   const v = show.cost[stage.size]
   return typeof v === 'number' ? v : null
+}
+
+/** 各功能的答案裡的製作費乘數（cost_mult）：相乘、夾在 0～1（只能減）；沒有人答是 1。 */
+function costMultOf(answers: readonly EpisodeAnswer[]): number {
+  const m = answers.reduce((acc, a) => (typeof a.cost_mult === 'number' && Number.isFinite(a.cost_mult) && a.cost_mult >= 0 ? acc * a.cost_mult : acc), 1)
+  return Math.min(1, m)
+}
+
+/** 玩家實付的製作費：ceil(製作費 × 乘數)（零頭算玩家的；1e-9 擋浮點誤差）。 */
+const payable = (base: number, mult: number): number => (mult >= 1 ? base : Math.max(0, Math.ceil(base * mult - 1e-9)))
+
+/** 只問製作費的減免（節目的清單用：還沒選料與編制；回答者只看節目、上鏡的人與舞台）。 */
+function askCostMult(k: Kernel, state: GameState, show: ShowEntry, tier: TierId, host: string | null, stage: StageInfo | null): number {
+  if (host === null || !Object.hasOwn(state.actors, host)) return 1
+  const ask: EpisodeAsk = { state, show, tier, host, staff: [], where: { home: atHome(k, state), stage }, materials: [], options: [] }
+  return costMultOf(k.hooks.run('channel.episode', ask).map((r) => ({ ...r.result, owner: r.result.owner ?? r.owner })))
 }
 
 /** 節目與成人檔本身的限制（和料、編制無關）：頻道、活動、誰上鏡、條件、內容篩選、成人檔、舞台、製作費。一條一個原因。 */
@@ -288,7 +312,7 @@ function showBlocks(k: Kernel, state: GameState, show: ShowEntry, tier: TierId, 
     const cost = costOf(show, stage)
     if (cost === null) out.push(stage ? `${stage.name}（${stage.size}）沒有訂價，開不了「${show.name}」。` : `「${show.name}」要先站上舞台才知道製作費。`)
     else {
-      const pay = payFromBudget(state, cost)
+      const pay = payFromBudget(state, payable(cost, askCostMult(k, state, show, tier, host, stage)))
       if ('block' in pay) out.push(pay.block)
     }
   }
@@ -343,7 +367,7 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   const stage = stageHere(k, state)
   const home = atHome(k, state)
   const plan: Plan = {
-    input, show, tier, host: hostId, blocks: [], stage, home, materials: [], brought: [], cost: null, paid: null, pay: [], extra_slots: 0, minutes: 0, tips_mult: 1,
+    input, show, tier, host: hostId, blocks: [], stage, home, materials: [], brought: [], cost: null, cost_base: null, paid: null, pay: [], extra_slots: 0, minutes: 0, tips_mult: 1,
     answers: [], options: [], bonus: [], gear: { total: 0, raw: 0, capped: false, parts: [] }, roll: null, on_grade: {}, lines: [], risk: null, plug: null, media_path: false,
   }
   if (input.tier !== undefined && !(TIER_IDS as readonly unknown[]).includes(input.tier)) plan.blocks.push('成人檔只有全年齡、擦邊、成人三種。')
@@ -354,9 +378,11 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
 
   // 製作費
   plan.cost = costOf(show, stage)
+  plan.cost_base = plan.cost
+  let costBlock: string | null = null
   if (plan.cost !== null) {
     const pay = payFromBudget(state, plan.cost)
-    if ('block' in pay) plan.blocks.push(pay.block)
+    if ('block' in pay) { costBlock = pay.block; plan.blocks.push(pay.block) }
     else { plan.pay = pay.changes; plan.paid = pay.paid }
   } else if (show.venue !== 'stage' || stage) plan.blocks.push(stage ? `${stage.name}（${stage.size}）沒有訂價，開不了「${show.name}」。` : `「${show.name}」沒有訂價。`)
 
@@ -416,6 +442,15 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   plan.extra_slots = Math.min(slotsRaw, rules.cap.extra_slots)
   plan.tips_mult = Math.min(multRaw, rules.cap.tips_mult)
   plan.lines = plan.answers.flatMap((a) => a.lines ?? [])
+  // 製作費的減免（cost_mult；簽公司的偶像公演）：預算不夠的原因與付的錢都用實付的數字，重算一次
+  const costMult = costMultOf(plan.answers)
+  if (plan.cost !== null && costMult < 1) {
+    plan.cost = payable(plan.cost, costMult)
+    if (costBlock !== null) plan.blocks.splice(plan.blocks.indexOf(costBlock), 1)
+    const pay = payFromBudget(state, plan.cost)
+    if ('block' in pay) { plan.blocks.push(pay.block); plan.pay = []; plan.paid = null }
+    else { plan.pay = pay.changes; plan.paid = pay.paid }
+  }
   if (plan.extra_slots < slotsRaw) plan.lines.push(`多出來的時段最多算 ${rules.cap.extra_slots} 個，多的沒有算。`)
   if (plan.tips_mult < multRaw) plan.lines.push(`打賞的加成最多算到 ×${rules.cap.tips_mult}，多的沒有算。`)
   for (const g of GRADES) {
@@ -546,7 +581,12 @@ export interface EpisodePreview {
   tier: TierId
   host: string | null
   where: { home: boolean; stage: StageInfo | null }
+  /** 玩家實付的製作費（有減免時是減免之後的；公演站上舞台才知道，其餘 null） */
   cost: number | null
+  /** 節目的製作費（還沒減免）；沒有減免時等於 cost */
+  cost_base: number | null
+  /** 減免的那一份（cost_mult 的回答者出的，簽公司的偶像是公司）；沒有減免是 0 */
+  company: number
   paid: Paid[] | null
   /** 這一集花幾分鐘 */
   minutes: number
@@ -596,7 +636,7 @@ export function episodePreview(k: Kernel, state: GameState, input: EpisodeInput)
   const rollOk = plan.roll !== null && plan.show !== null && plan.host !== null
   return {
     ok: plan.blocks.length === 0, block: plan.blocks[0] ?? null, blocks: [...plan.blocks], show: plan.show ? { id: plan.show.id, name: plan.show.name } : null, tier: plan.tier, host: plan.host,
-    where: { home: plan.home, stage: plan.stage }, cost: plan.cost, paid: plan.paid, minutes: plan.minutes,
+    where: { home: plan.home, stage: plan.stage }, cost: plan.cost, cost_base: plan.cost_base, company: plan.cost_base !== null && plan.cost !== null ? plan.cost_base - plan.cost : 0, paid: plan.paid, minutes: plan.minutes,
     materials: plan.materials.map((m) => ({ ref: m.ref, title: m.title, types: [...m.types], quality: m.quality, draw: m.draw, trust: m.trust, forged: m.forged })),
     brought: plan.brought.map((b) => ({ ...b, name: actorName(state, b.who) })), roll: plan.roll, gear: plan.gear,
     chance: rollOk ? gradeChances(plan.roll!.bonus, plan.roll!.dc) : null,
@@ -672,7 +712,7 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
   const scoop = show.scoop === true ? plan.materials[0]?.ref : undefined
   const data: Record<string, unknown> = {
     show: show.id, tier: plan.tier, host, grade, views: res.views, subs: res.subs, cred: credTotal, cred_parts: res.cred_parts, reco: res.reco, fame: res.fame, ad: res.ad, tips: res.tips, tips_pc: res.tips_pc,
-    plug: plan.plug?.faction ?? null, plug_pay: res.plug_pay, cost: plan.cost, minutes: plan.minutes, materials: plan.materials.map((m) => m.ref), staff: plan.brought.map((b) => b.role),
+    plug: plan.plug?.faction ?? null, plug_pay: res.plug_pay, cost: plan.cost, ...(plan.cost !== null && plan.cost_base !== null && plan.cost_base !== plan.cost ? { cost_base: plan.cost_base, company: plan.cost_base - plan.cost } : {}), minutes: plan.minutes, materials: plan.materials.map((m) => m.ref), staff: plan.brought.map((b) => b.role),
     options: [...(input.options ?? [])], effect_lines: effects?.lines ?? [], exposed, ...(die !== null ? { risk_die: die } : {}), ...(scoop !== undefined ? { scoop } : {}),
   }
   const beat: TimelineBeat = { layer: 'meat', actor: host, text: lines[0]!, roll, tag: EPISODE_ACTION, data }
@@ -695,8 +735,12 @@ export interface ShowOption {
   why: string | null
   /** 每一條原因（一條一個條件） */
   reasons: string[]
-  /** 全年齡的製作費（公演站上舞台才知道；null） */
+  /** 全年齡的製作費，玩家實付的（上鏡的人有減免時是減免之後的；公演站上舞台才知道；null） */
   cost: number | null
+  /** 節目的製作費（還沒減免）；沒有減免時等於 cost */
+  cost_base: number | null
+  /** 減免的那一份（簽公司的偶像是公司出的）；沒有減免是 0 */
+  company: number
   minutes: number
   /** 要放幾件料：[最少, 最多] */
   materials: [number, number]
@@ -741,8 +785,11 @@ export function showOptions(k: Kernel, state: GameState, o: { host?: string } = 
       const why = t === 'all' ? null : showBlocks(k, state, show, t, host, stage, false).filter((r) => !reasons.includes(r))[0] ?? null
       return { id: t, name: TIER_NAME[t], can: reasons.length === 0 && why === null, why: reasons[0] ?? why }
     })
+    const base = costOf(show, stage)
+    const pays = base === null ? null : payable(base, askCostMult(k, state, show, 'all', host, stage))
     return {
-      id: show.id, name: show.name, can: reasons.length === 0, why: reasons[0] ?? null, reasons, cost: costOf(show, stage), minutes: show.slots * rules.slot_minutes, materials: [...show.materials],
+      id: show.id, name: show.name, can: reasons.length === 0, why: reasons[0] ?? null, reasons, cost: pays, cost_base: base, company: base !== null && pays !== null ? base - pays : 0,
+      minutes: show.slots * rules.slot_minutes, materials: [...show.materials],
       accepts: `${typeText(acceptedTypes(show, false))}類、品質 ${show.min_quality} 以上`, fits, venue: show.venue ?? null, tiers,
       ...(pathLocked(k, state, show, host) ? { path_locked: true, hidden: true } : {}),
     }

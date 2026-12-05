@@ -2353,3 +2353,35 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1747 | （保留給 B5～B7 的後續，還沒用） | — | — |
 | 1748 | （保留給 B5～B7 的後續，還沒用） | — | — |
 | 1749 | （保留給 B5～B7 的後續，還沒用） | — | — |
+
+## M7-chains（推遲功能補接 第 B4 批：任務鏈從 7 條擴到 AI_TASKS 第 3 節的 23 節；路由表 `k.chainRoutes`、掛點 `relate.cast`、12 條草稿鏈、談判的鏈 deal、判定的開關、戰鬥中每一回合的一小段；dev/adr/0029；dev/work/M7-chains.md 與細單 -a、-ui；AI_TASKS 3.1～3.23；PROMPTS 2.4、5.2。AI 的回應只驗格式與範圍，不看字的內容）
+
+不變式號碼 1750～1768（保留到 1774）。1750～1765 是核心與外殼的（已經做完，`engine/tests/shell/M7-chains.test.ts`）；1766～1768 的測試在 `tests/pending/`，細單 M7-chains-a 做完時搬到 `tests/features/`，並改這裡的路徑。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1750 | **路由表 `k.chainRoutes`**：`route({ action, chain, owner })`，action 是完整的或前綴加 `.*`；格式不對、owner 空白、同一個 action（同一個前綴）重複登記都丟錯（點名先登記的人與鏈）；`of` 完整的優先，其次最長的前綴（前綴不含自己）；寫了 `when` 的給了狀態與草稿才問，回 false 接著查下一個；`of`、`list`、`uses` 回複本；登記記 `registry.register` | ADR 0029 第一節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1750」 |
+| 1751 | **路由要指到收報告草稿的鏈**：建遊戲時每一條路由的 chain 要是外殼登記的、`takes: 'draft'` 的鏈，不然丟錯（點名 action、owner 與鏈）；收草稿的是 narrated、narrated_gate 與 12 條草稿鏈，收行動的是 free_action 與 deal；登記的 20 條鏈的模板都過 `validateTemplate` | ADR 0029 第一節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1751」 |
+| 1752 | **commitNarrated 照路由選鏈**（`Game.chainFor`）：有路由走那一條；沒有走 narrated；草稿帶 `gate: ai` 的場景而那一條沒有 scene_gate 時改走 narrated_gate | ADR 0029 第一節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1752」 |
+| 1753 | **草稿鏈在 AI 全關時**：套用的報告和沒登記路由（走 narrated）的那一份相同，只差任務鏈的紀錄（chain 變更與 chain 欄） | ADR 0029 第三節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1753」 |
+| 1754 | **移動只在走進新的地方時寫正文、算一樓**（`entersNewPlace`：最後一筆 location 變更換了區、街區或進了別的設施）；其餘的移動寫正文這一步略過、不問 AI、不多一樓；樓數不看 AI 的設定 | AI_TASKS 3.2 第 3 步；ADR 0029 第三節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1754」 |
+| 1755 | **沒有寫正文的鏈**：rest_short、pr_round 的模板只有套用、不算一樓；commission_accept 只有套用但算一樓（正文是散文槽 `commission_pitch`） | AI_TASKS 3.4、3.11、3.17；ADR 0029 第三節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1755」 |
+| 1756 | **交易的正文另外看 `trade_text`**：關掉時寫正文走退路、不發請求；樓數不變 | AI_TASKS 3.3 第 2 步 | `engine/tests/shell/M7-chains.test.ts`「不變式 1756」 |
+| 1757 | **草稿鏈的算關係**：人選是草稿的 actor、party，再接 `relate.cast` 的回答（`relateCast`：去重、只留 NPC、最多 8 位）；沒有人略過、不問 AI；交的變更接在草稿後面、句子接在結果與摘要後面，寫正文的 `<results>` 收到它們；`relateCastAnswers` 回答格式不對丟錯點名、嚴格模式下改狀態丟錯 | ADR 0029 第二、三節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1757」 |
+| 1758 | **自由行動的人選多 `relate.cast` 的回答**：query 帶 input（不帶 draft）；回答的人進算關係的 `<cast>` | ADR 0029 第二節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1758」 |
+| 1759 | **`Game.act` 照行動種類的 chain 選鏈**：收行動的鏈（deal）走那一條；沒寫走自由行動；外殼沒有的走自由行動並記探針 `chain.route_missing`；`Game.chainUses` 回路由到它的 action 與寫了它的行動種類（free_action、narrated 回 `any: true`） | ADR 0029 第一、六節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1759」 |
+| 1760 | **談判的鏈 deal**：判定與結果是程式的兩步（不發 judge、reward 請求）；算關係與寫正文照常，寫正文的模式是 deal；AI 關著時和同一種行動走自由行動的鏈結算出同一份報告 | AI_TASKS 3.16；ADR 0029 第三節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1760」 |
+| 1761 | **判定看哪一個開關**：事件（活動 id `event`）或等著回應的戰敗進行中的自由行動看 `judge_other`，其餘看 `judge_free` | AI_TASKS 3.13 最後一段；ADR 0029 第四節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1761」 |
+| 1762 | **寫正文的模式多三種**：`gig`、`broadcast`、`combat_round` 在 `NARRATE_MODES` 裡；gig_end、stream_end 的寫正文用前兩種；`draftTemplate` 的步驟只依賴前面的 | PROMPTS 5.2；ADR 0029 第三節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1762」；`engine/tests/shell/M7-ai-wiring.test.ts`「不變式 1612」 |
+| 1763 | **戰鬥中每一回合的一小段**（散文槽 `battle_round`，owner shell）：設定 `combat_text` 開著、一步跨進下一回合、還沒分出結果才宣告；`<report>` 是剛打完那一回合的拍（`roundBeats`）；預設關時戰鬥中不發寫正文的請求；數字不動 | AI_TASKS 3.9 第 4 步；ADR 0029 第五節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1763」 |
+| 1764 | **AI 全關、固定種子可重現**：同一個種子、同一串草稿與行動，兩局的狀態相同 | AI_TASKS 第 1 節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1764」 |
+| 1765 | **每一條草稿鏈的步驟**：move、trade、rest_long、gig_stage 寫正文；event 進不進場景、算關係、寫正文；pr_end、work_shift 算關係、寫正文；gig_end 算關係、寫正文（gig）；stream_end 寫正文（broadcast）；rest_short、pr_round、commission_accept 只有套用 | AI_TASKS 第 3 節；ADR 0029 第三節 | `engine/tests/shell/M7-chains.test.ts`「不變式 1765」 |
+| 1766 | **功能的報告走 AI_TASKS 第 3 節的鏈**：world、transit → move；trade → trade；rest.breath、commission.breathe → rest_short；rest.sleep → rest_long；event.choose → event；opinion.* → pr_round、opinion.end → pr_end；fixer.accept → commission_accept；commission.* → gig_stage、commission.finish／failed → gig_end；live.end → stream_end；work.shift → work_shift；每一條由那個功能自己登記 | dev/work/M7-chains-a.md 第一節 | `engine/tests/pending/M7-chains-a.test.ts`「不變式 1766」 |
+| 1767 | **`relate.cast` 的回答**：director（事件登場的人）、opinion（具名的對手）、commission（輔助面去過的人）、work（雇主）；不是自己的報告不回答；處理函式只讀 | dev/work/M7-chains-a.md 第二節 | `engine/tests/pending/M7-chains-a.test.ts`「不變式 1767」 |
+| 1768 | **接委託不寫兩次正文**：fixer.accept 走 commission_accept（鏈上沒有寫正文），正文只由散文槽 `commission_pitch` 寫 | AI_TASKS 3.17；dev/work/M7-chains-a.md 第一節 | `engine/tests/pending/M7-chains-a.test.ts`「不變式 1768」 |
+| 1769 | （保留給 M7-chains 的後續，還沒用） | — | — |
+| 1770 | （保留給 M7-chains 的後續，還沒用） | — | — |
+| 1771 | （保留給 M7-chains 的後續，還沒用） | — | — |
+| 1772 | （保留給 M7-chains 的後續，還沒用） | — | — |
+| 1773 | （保留給 M7-chains 的後續，還沒用） | — | — |
+| 1774 | （保留給 M7-chains 的後續，還沒用） | — | — |

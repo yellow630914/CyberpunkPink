@@ -386,6 +386,34 @@
         "help": "唱出來（MEDIA 9.4）：花 slots 個時段與一支片；訂閱 +看點 × subs_pct %（最少看點 × subs_min 人）、人氣 +看點 ÷ pop_div 進位、最多 pop_cap；daily 是技能的日常種類、flag 是簽約的旗標"
       }
     },
+    "signed": {
+      "type": "object",
+      "properties": {
+        "cost_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "cost_pct",
+            "readonly": true
+          }
+        },
+        "shows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "shows"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "簽了公司",
+        "help": "簽了公司的偶像（sing.flag 立著）上鏡的公演：製作費玩家只付 cost_pct %，其餘由公司出（M7-media-gaps）；shows 是適用的節目 id"
+      }
+    },
     "ask": {
       "type": "object",
       "properties": {
@@ -483,6 +511,12 @@
         "pop_cap": 3,
         "daily": "sing",
         "flag": "idol_signed"
+      },
+      "signed": {
+        "cost_pct": 50,
+        "shows": [
+          "concert"
+        ]
       },
       "ask": {
         "effects": [

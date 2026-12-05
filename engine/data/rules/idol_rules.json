@@ -57,6 +57,12 @@
       "daily": "sing",
       "flag": "idol_signed"
     },
+    "signed": {
+      "cost_pct": 50,
+      "shows": [
+        "concert"
+      ]
+    },
     "ask": {
       "effects": [
         "clue",

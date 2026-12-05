@@ -1,0 +1,34 @@
+// 「重來這一場」把開戰時扣掉的素材次數退回去（M7-media-gaps 第二節；OPINION 第 3 節；暫定）。
+// 開戰時 bring 的每件料經 media.spend（how 'deck'）扣一次，扣的變更在 opinion 快照之後；重來回到快照時 media 保留回去之前的素材庫，次數不會自己回來，
+// 介面再用快照的 setup 開一次又扣一次。這裡回答 media 的掛點 media.refund（字串名字掛，不 import media）：
+//   這一步裡有一份沒被收回的報告帶 rewind、種類是 opinion 快照（= 重來這一場；回到階段而副本沒有階段快照時也是這種），就答最近一份 opinion 快照 setup 的 bring。
+// 其他的回到快照（撤退、失敗、回到階段 stage、讀檔回退）不退。
+
+import type { GameState, Kernel } from '../../core'
+import { isRecord } from '../../core'
+import { OPINION_SNAPSHOT } from './model'
+
+type OnAny = (name: string, owner: string, fn: (payload: unknown) => unknown, order?: number) => void
+
+/** 最近一份 opinion 快照的 setup.bring（字串陣列；沒有快照、沒帶料是空陣列）。 */
+export function retryRefunds(state: Pick<GameState, 'snapshots'>): string[] {
+  const slot = [...state.snapshots].reverse().find((s) => s.kind === OPINION_SNAPSHOT)
+  const setup = slot?.data?.setup
+  const bring = isRecord(setup) ? setup.bring : undefined
+  return Array.isArray(bring) ? [...new Set(bring.filter((x): x is string => typeof x === 'string' && x !== ''))] : []
+}
+
+/** 回答 media.refund：回到快照的這一步裡有「重來這一場」的報告，才退。 */
+export function refundAnswer(current: GameState, restored: GameState): string[] | undefined {
+  const asked = current.reports.slice(restored.reports.length).some((r) => !r.retracted && r.rewind?.kind === OPINION_SNAPSHOT)
+  if (!asked) return undefined
+  const refs = retryRefunds(current)
+  return refs.length > 0 ? refs : undefined
+}
+
+export function installRefund(k: Kernel, owner: string): void {
+  ;(k.hooks.on as unknown as OnAny).call(k.hooks, 'media.refund', owner, (p) => {
+    const a = p as { current: GameState; restored: GameState }
+    return isRecord(a) && isRecord(a.current) && isRecord(a.restored) ? refundAnswer(a.current, a.restored) : undefined
+  })
+}

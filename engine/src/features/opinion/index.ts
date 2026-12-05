@@ -15,6 +15,7 @@
 //   opinion.bribe、opinion.concede、opinion.end（結算；發 activity.end：outcome 是 major、minor、draw、lost）。
 // M5-opinion-face：活動 face.opinion（委託副本開的那一段；同一份狀態，war.mode 是 face）：開場表（faceopen.ts）、收買的錢與公信力與好感（bribe.ts；回到快照之後還在）、
 //   找上門的數值結算（visit.ts）、決定性的一步沒贏時的三選一（lost.ts）、外包給名冊上的記者（outsource.ts）。報告 opinion.visit、.retry、.back、.accept、.outsource。
+//   重來這一場退回帶進牌庫的料的次數（refund.ts：回答 media 的掛點 media.refund；M7-media-gaps）。
 // 對外：opinionView、startDraft（開場的草稿；活動的 start 也用它）、playCard、capture、endTurn、answerBribe、concede、settle（各有一個 …Block 回答原因）、defenseOf、scoreOf、parseWhen。
 // 不碰別的功能：不用戰鬥引擎、不讀別的功能的 state.ext；公信力只問量表有沒有人定義（meterOf）。
 
@@ -35,6 +36,7 @@ import {
 export { SLOTS as OPINION_SLOTS } from './model'
 import type { OpinionSetup } from './start'
 import { startDraft } from './start'
+import { installRefund } from './refund'
 
 export { FOE_DOABLE, LINE_MAX as OPINION_LINE_MAX, LINE_SLOT as OPINION_LINE_SLOT, MOVE_INTENT as OPINION_MOVE_INTENT, NO_CELL as OPINION_NO_CELL, foePlanFromPicks, foePlanText, foePreview } from './ai'
 export type { FoePreview } from './ai'
@@ -46,6 +48,7 @@ export type { FaceLinkSpec, FaceOpenItem, FaceOpenSpec, FaceOpinion, FaceSetup, 
 export { faceStartDraft } from './face'
 export { VISIT_LIVE_CARD, combatSkill, resolveVisit, stayOf, visitBlock } from './visit'
 export { acceptBlock, acceptLoss, backBlock, backToStage, lostChoices, retryBlock, retryWar } from './lost'
+export { retryRefunds } from './refund'
 export { outsourceBlock, outsourceChance, outsourceDraft as outsource, outsourceOutcome } from './outsource'
 export type { OutsourceOdds } from './outsource'
 export type { DeskSetup, OpinionSetup, Skeleton } from './start'
@@ -149,6 +152,8 @@ export const opinionFeature: Feature = {
     k.activity.allow('commission', `${FACE_ACTIVITY}.start`, OWNER)
     // 收買被接受之後回到快照（委託失敗、撤退、重來）：錢、公信力與委託人的好感留著，各套一次（bribe.ts）
     k.hooks.on('rewind.keep', OWNER, ({ current, restored }) => keepBribes(current, restored))
+    // 重來這一場：回答 media 的掛點 media.refund，開戰時帶進牌庫的料各退一次次數（refund.ts；M7-media-gaps）
+    installRefund(k, OWNER)
   },
 
   // 資料裡寫 murmur 的：載入時當 whisper 收，這裡提醒（不擋）
