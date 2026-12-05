@@ -16,7 +16,7 @@ import { assign, awayOptions } from '../../src/features/away'
 import { join } from '../../src/features/roster'
 import { slotEnd, slotStart } from '../../src/features/live'
 import type { Game } from '../../src/shell/game'
-import { IDOL_BUDDY, ANCHOR_BUDDY, MEDIA_SETUPS, passTime, setMeter, standAt, applyEffects } from '../../src/testkit'
+import { IDOL_BUDDY, ANCHOR_BUDDY, MEDIA_SETUPS, makeActor, passTime, setMeter, standAt, applyEffects } from '../../src/testkit'
 import { short, tracer } from './trace'
 import type { Tracer } from './trace'
 
@@ -54,8 +54,8 @@ describe('探針：偶像', () => {
     const k0 = g0.k
     const DOC = tracer(g0, () => `人氣 ${pop(g0, IDOL_BUDDY)}、ext.idol ${idolRaw(g0)}`)
     const absorb = (T: Tracer): void => { DOC.lines.push(...T.lines); DOC.mismatches.push(...T.mismatches); DOC.notes.push(...T.notes) }
-    const fresh = (label: string, popv = 45, at: [string, string] = ['tw_smoke_stage', 'E1']): { g: Game; T: Tracer } => {
-      const { game } = MEDIA_SETUPS.idol()
+    const fresh = (label: string, popv = 45, at: [string, string] = ['tw_smoke_stage', 'E1'], actors: ReturnType<typeof makeActor>[] = []): { g: Game; T: Tracer } => {
+      const { game } = MEDIA_SETUPS.idol({ actors })
       standAt(game, at[0], at[1])
       setPop(game, IDOL_BUDDY, popv)
       const T = tracer(game, () => `人氣 ${pop(game, IDOL_BUDDY)}、ext.idol ${idolRaw(game)}`)
@@ -345,23 +345,23 @@ describe('探針：偶像', () => {
     // =================================================================================================
     DOC.head('S8 出征（人氣 80、away.jobs）')
     {
-      const { g, T } = fresh('S8 出征', 79)
+      const { g, T } = fresh('S8 出征', 79, ['tw_smoke_stage', 'E1'], [makeActor({ id: 'a_hand', name: '阿手', role: 'npc', skills: { streetwise: 2, perform: 1 } })])
       const run = (name: string, p: unknown): Array<{ owner: string; result: any }> => (g.k.hooks.run as unknown as (n: string, p: unknown) => Array<{ owner: string; result: any }>)(name, p)
       const who = IDOL_BUDDY
       const ans = (ask: string): any => run('away.jobs', { state: g.state, who: ask }).find((a) => a.owner === 'idol')?.result
-      T.same('S8.79', '人氣 79：沒有出征', undefined, ans(ANCHOR_BUDDY), 'MEDIA 9.3「80 … 出征」')
+      T.same('S8.79', '人氣 79：沒有出征', undefined, ans('a_hand'), 'MEDIA 9.3「80 … 出征」')
       setPop(g, who, 80)
-      const a = ans(ANCHOR_BUDDY)?.[0]
-      T.line(`- 人氣 80 時給主播夥伴的選項：${short(a, 500)}`)
+      const a = ans('a_hand')?.[0]
+      T.line(`- 人氣 80 時給阿手的選項：${short(a, 500)}`)
       T.same('S8.80', '人氣 80：有出征，免出場費（free）、錢同小委託', { id: 'guard_march', free: true, like: 'small_gig', pay: 0 }, a ? { id: a.id, free: a.free, like: a.like, pay: a.pay } : a, 'MEDIA 9.3「出征的讀法」')
       T.same('S8.self', '偶像本人不能被派', undefined, ans(who), 'MEDIA 9.3「偶像本人不能被派」')
-      const opts = awayOptions(g.k, g.state, ANCHOR_BUDDY)
-      T.line(`- awayOptions（主播夥伴）：${short(opts.map((o) => `${o.id}${o.block ? '（灰：' + o.block + '）' : ''}`), 400)}`)
+      const opts = awayOptions(g.k, g.state, 'a_hand')
+      T.line(`- awayOptions（阿手）：${short(opts.map((o) => `${o.id}${o.block ? '（灰：' + o.block + '）' : ''}`), 400)}`)
       // 真的派一次（先讓主播夥伴進名冊）
       let assigned = false
-      try { g.commit(join(g.k, g.state, ANCHOR_BUDDY, { pay: 'share' })) } catch (e) { T.line(`- 進名冊失敗：${(e as Error).message}`) }
+      try { g.commit(join(g.k, g.state, 'a_hand', { pay: 'share' })) } catch (e) { T.line(`- 進名冊失敗：${(e as Error).message}`) }
       try {
-        await T.step('S8.1 派主播夥伴去親衛隊出征', () => assign(g.k, g.state, { who: ANCHOR_BUDDY, job: 'guard_march' } as never))
+        await T.step('S8.1 派名冊上的阿手去親衛隊出征', () => assign(g.k, g.state, { who: 'a_hand', job: 'guard_march' } as never))
         assigned = true
       } catch (e) {
         T.line(`- 派不出去：${(e as Error).message}`)
@@ -379,7 +379,7 @@ describe('探針：偶像', () => {
       for (let i = 0; i < 4 - spent; i++) await T.step(`S8.use${i} 帶話`, () => useGuard(g.k, g.state, { who, what: 'errand' }))
       const left = idolView(g.k, g.state, who).uses
       T.line(`- 用到的次數：${short(left)}`)
-      const greyed = ans(ANCHOR_BUDDY)?.[0]?.block
+      const greyed = ans('a_hand')?.[0]?.block
       T.same('S8.grey', '次數用完：出征列出但灰掉，原因提到次數', true, typeof greyed === 'string' && greyed.includes('次數'), 'MEDIA 9.3「次數用完這一件灰掉，原因寫次數用完」')
       absorb(T)
     }

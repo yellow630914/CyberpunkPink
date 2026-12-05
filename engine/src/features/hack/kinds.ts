@@ -3,6 +3,7 @@
 // trace（追蹤：內海加追蹤度、現實被發現時加敵對值，M3-hack-net 讀）；legal、price、script_twin（還有 brand）收下不讀（合法與價格是 M2 以後的事）。
 
 import type { ContentEntry, Kernel } from '../../core'
+import { LEGALITIES } from '../../core'
 import { OWNER, HACK_CLASSES } from './deck'
 import type { HackClass } from './deck'
 import { hasMechOp } from './mech'
@@ -36,6 +37,10 @@ export interface QuickhackEntry extends ContentEntry {
   bonus?: number | string
   /** 追蹤：每用一次，內海的追蹤度加這麼多；現實被發現時那個勢力的敵對值加這麼多（沒寫是 0） */
   trace?: number
+  /** 合法性：一個值，或逐級的陣列（照 grades 的順序，一級一個；M7-engine-followups-4，import-plan T4）。引擎還不讀 */
+  legal?: string | string[]
+  /** 價錢：一個值，或逐級的陣列（照 grades 的順序）。引擎還不讀 */
+  price?: number | number[]
   /** 對機甲的防火牆（M6-mech-counter；ENEMIES 11.2）：目標有機體時，檢定的 DC ＝ 這個數字 ＋ 機體的級（取代甲板的防火牆與控制類對精英、首領的加成）。只對 target: foe 有意思 */
   mech_firewall?: number
 }
@@ -69,6 +74,10 @@ function problemsOf(e: Record<string, unknown>, k: Pick<Kernel, 'battle'>): stri
   else p.push(...k.battle.effectProblems(e.do).map((m) => `do：${m}`))
   if (e.bonus !== undefined && F(e.bonus)) p.push(`bonus：${F(e.bonus)}`)
   if (e.trace !== undefined && !(isInt(e.trace) && e.trace >= 0)) p.push('trace 要是 0 以上的整數（追蹤）')
+  // legal、price：一個值，或逐級的陣列（一級一個，照 grades 的順序；M7-engine-followups-4）
+  const perGrade = (v: unknown, ok: (x: unknown) => boolean): boolean => ok(v) || (Array.isArray(v) && v.length > 0 && v.every(ok) && (!Array.isArray(e.grades) || v.length === e.grades.length))
+  if (e.legal !== undefined && !perGrade(e.legal, (x) => (LEGALITIES as readonly unknown[]).includes(x))) p.push(`legal 要是 ${LEGALITIES.join('、')} 其中一個，或逐級的陣列（一級一個，和 grades 一樣長）`)
+  if (e.price !== undefined && !perGrade(e.price, (x) => isInt(x) && x >= 0)) p.push('price 要是 0 以上的整數，或逐級的陣列（一級一個，和 grades 一樣長）')
   if (e.mech_firewall !== undefined && !(isInt(e.mech_firewall) && e.mech_firewall >= 0 && e.mech_firewall <= 60)) p.push('mech_firewall 要是 0～60 的整數（對機甲的防火牆，再加機體的級）')
   if (hasMechOp(e) && e.target !== 'foe') p.push('hack.mech_link、hack.mech_lock、hack.mech_push 只能用在 target 是 foe 的程式（打一個開著機甲的敵人）')
   if (e.by_grade !== undefined) {
