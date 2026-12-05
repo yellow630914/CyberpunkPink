@@ -336,6 +336,16 @@ function swapOp(ctx: Ctx, e: Eff): void {
 
 function coverOp(ctx: Ctx, e: Eff): void {
   if (ctx.overlay) return
+  // at：落在 pick[at] 選的那一格（值是第幾格；side 是做的人的我方 ally〔預設〕或敵方 foe）。封鎖的防爆門放在選的那一格（M7-skill-keys K13）
+  if (typeof e.at === 'string') {
+    const slot = ctx.pick[e.at]
+    if (typeof slot !== 'number') return
+    const levels = qty(ctx, e.levels, 0)
+    const side = e.side === 'foe' ? otherSide(ctx.user.side) : ctx.user.side
+    if (levels > 0) ctx.run.raiseCover(side, slot, levels, Array.isArray(e.max) ? [Number(e.max[0]), Number(e.max[1])] : undefined)
+    else if (levels < 0) ctx.run.lowerCover(side, slot, -levels, ctx.user)
+    return
+  }
   const cell = cellOf(ctx)
   const levels = qty(ctx, e.levels, 0)
   if (!cell || !levels) return
@@ -491,6 +501,20 @@ function fieldOp(ctx: Ctx, e: Eff): void {
 }
 
 /**
+ * 攤開狀態（M7-skill-keys K3：代理的「買情報」）：那一方（side：做的人的敵方 foe〔預設〕或我方 ally）全部單位的狀態對另一方攤開，到戰鬥結束。
+ * 寫 battle.field 的 reveal:<方>（核心 revealed 讀）；已經攤開的不再記。
+ */
+function revealOp(ctx: Ctx, e: Eff): void {
+  const side = e.side === 'ally' ? ctx.user.side : otherSide(ctx.user.side)
+  const key = revealKey(side)
+  const field = ctx.run.battle.field
+  ctx.last.ok = true
+  if (field[key] === true) return
+  field[key] = true
+  ctx.run.say(`${SIDE_NAME[side]}全部單位的狀態攤開了：到戰鬥結束都看得一清二楚。`, 'field', { key, value: true, side }, ctx.user)
+}
+
+/**
  * 先攻對調：對象和 pick[with] 兩個人換順位。act_next（dev/adr/0015 E7）：被換到前面的那一個（對調之前排比較後面的），
  * **對調之前**這一輪還沒動過的話馬上輪到他（排在現在這一位後面）；已經動過的只換順位；兩種都讓他拿回 1 點行動點（不超過上限）。
  * 「一個動過、一個沒動過」的對調：動過的那一個被換到後面，原本沒動過、被換到前面的那一個接著動。
@@ -515,14 +539,17 @@ function sinkOp(ctx: Ctx, e: Eff): void {
   const { run, user } = ctx
   const unit = who(ctx)
   if (!unit) return
+  let reduce = 0
   const sv = e.save
   if (isRecord(sv)) {
     const skill = typeof sv.skill === 'string' ? sv.skill : undefined
     const attr = sv.attr as keyof BattleUnit['attrs']
     const { ok } = run.save(unit, attr, skill, qty(ctx, sv.dc, 10), skill ? run.k.stats.skillName(skill) : run.k.stats.attrName(attr), [], ['sink'], unit.id !== user.id ? user : undefined)
-    if (ok) return
+    // reduce：成功只擋掉幾點（灌頂的快感版：擋掉其中 1 點；M7-skill-keys K13）；沒寫是整筆擋掉
+    if (ok && sv.reduce === undefined) return
+    if (ok) reduce = Math.max(0, qty(ctx, sv.reduce, 0))
   }
-  const add = Math.max(0, qty(ctx, e.amount, 0))
+  const add = Math.max(0, qty(ctx, e.amount, 0) - reduce)
   if (!add) return
   // 沉溺只經由 run.gainSink 加（sink.before 擋得下；已經退出的人、替身加不上；不變式第 68 條）
   const got = run.gainSink(unit, add, { by: user })
@@ -532,7 +559,7 @@ function sinkOp(ctx: Ctx, e: Eff): void {
 // ---- 登錄 ----
 
 const SAVE = shape({ attr: ATTR, skill: S, dc: F, tags: list(S) }, ['attr', 'dc'])
-const SINK_SAVE = shape({ attr: ATTR, skill: S, dc: F }, ['attr', 'dc'])
+const SINK_SAVE = shape({ attr: ATTR, skill: S, dc: F, reduce: F }, ['attr', 'dc'])
 const VS = (v: unknown): string | null => {
   if (typeof v === 'number') return Number.isFinite(v) ? null : '要是有限的數字'
   if (typeof v === 'string') return oneOf(DEFENSES)(v)
@@ -590,7 +617,7 @@ export function registerOps(k: Kernel): void {
   op('shift', shiftOp, schema({ dir: oneOf(['push', 'pull']), n: F }, ['dir']))
   op('move', moveOp, schema({ to: oneOf(['pick', 'adjacent']) }, ['to']))
   op('swap', swapOp, schema({ with: S }, ['with']))
-  op('cover', coverOp, schema({ levels: F, max: pair }, ['levels']))
+  op('cover', coverOp, schema({ levels: F, max: pair, at: S, side: oneOf(['ally', 'foe']) }, ['levels']))
   op('ap', apOp, schema({ amount: F, over_cap: B }, ['amount']))
   op('mag', magOp, schema({ amount: orWord('full'), over_cap: B }, ['amount']))
   op('mag_cap', magCapOp, schema({ amount: F, max: num(1) }, ['amount']))
@@ -613,6 +640,7 @@ export function registerOps(k: Kernel): void {
   op('wound', woundOp, schema({ mode: oneOf(['treat', 'clear']), part: oneOf(WOUND_PARTS.map((p) => p.id)) }, ['mode']))
   op('out', outOp, schema({ how: oneOf(['surrendered', 'fled']) }, ['how']))
   op('field', fieldOp, schema({ key: oneOf(['dark']), value: B }, ['key']))
+  op('reveal', revealOp, schema({ side: oneOf(['ally', 'foe']) }))
   op('order', orderOp, schema({ with: S, act_next: B }, ['with']))
   op('sink', sinkOp, schema({ amount: F, save: SINK_SAVE }, ['amount']))
 }

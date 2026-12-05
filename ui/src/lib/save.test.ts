@@ -9,7 +9,7 @@ describe('存檔的打包與讀回', () => {
     const g = useGame()
     g.money.acc = 1234
     g.learned.push('gun:看我的！')
-    g.addItem('it_57e531', 3)
+    g.basics['bs_resolve'] = 7
     const raw = packSave(g.serialize(), g.saveMeta())
     const before = g.serialize()
     setActivePinia(createPinia())

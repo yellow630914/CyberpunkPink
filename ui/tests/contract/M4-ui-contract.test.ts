@@ -322,13 +322,16 @@ describe('持約人這一面：事件頁、契約頁', () => {
   })
 
   it('面板開關前後引擎的狀態沒有變（深比較）：對話框、名冊鈕、說話頁的契約鈕只讀', async () => {
+    // 打開契約頁會記下一張指南（g_contract，寫進存檔的 guide.mark 報告）：那是指南的紀錄不是遊戲的狀態，先記好再比
     const { e, pinia } = startDemo('holder')
+    e.guides.mark('g_contract', 'got')
     const before = JSON.stringify(e.state)
     await render(pinia, ContractDialog, { entryId: 1, npcId: DEMO_HOLDER_NPC, side: 'held' })
     await render(pinia, HolderPanel, { npc: DEMO_HOLDER_NPC })
     await render(pinia, ContractDialog, { entryId: 2 })
     expect(JSON.stringify(e.state)).toBe(before)
     const bound = startDemo('bound')
+    bound.e.guides.mark('g_contract', 'got')
     const b0 = JSON.stringify(bound.e.state)
     await render(bound.pinia, ContractDialog, { entryId: 1 })
     await render(bound.pinia, BoundPanel)

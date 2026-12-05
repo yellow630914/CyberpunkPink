@@ -18,7 +18,7 @@ import { currentUnit, distancesFrom, poolShort, sameTarget, unitTag } from './fi
 import { BattleBlocked, performAction } from './act'
 import { aiStep } from './ai'
 import type { BattleActionDef, BattleActionGroup, BattleKernel, BattlePick, BattleTargetKind, BattleTargetOption } from './registry'
-import { actionCost, actionIcon, flashBlock, hullBlock } from './registry'
+import { actionCost, actionIcon, actionTarget, flashBlock, hullBlock } from './registry'
 import { ABSENT, SINK_RESIST, modeOf, sinkRise } from './rules'
 import { BattleRun } from './run'
 import type { BattleSetup } from './setup'
@@ -79,12 +79,14 @@ function optionOf(run: BattleRun, u: BattleUnit, def: BattleActionDef): BattleAc
   const jam = hullBlock(u, def)
   if (jam) blocks.push(jam)
   blocks.push(...(def.blocks?.(run, u) ?? []))
-  const targets = def.target === 'none' ? [] : (def.targets?.(run, u) ?? [])
-  if (def.target !== 'none' && targets.length === 0) blocks.push('沒有可以選的目標。')
-  const ok = blocks.length === 0 && (def.target === 'none' || targets.some((t) => t.blocks.length === 0))
+  // 目標種類照這一場的戰場（同一個技能的現實欄與內海欄可以不同；M7-skill-keys K1）
+  const kind = actionTarget(def, run)
+  const targets = kind === 'none' ? [] : (def.targets?.(run, u) ?? [])
+  if (kind !== 'none' && targets.length === 0) blocks.push('沒有可以選的目標。')
+  const ok = blocks.length === 0 && (kind === 'none' || targets.some((t) => t.blocks.length === 0))
   return {
     id: def.id, name: def.name, desc: def.desc, group: def.group, icon: actionIcon(def), ...(def.hold ? { hold: true } : {}),
-    target: def.target, picks: def.picks?.(run, u) ?? [], cost, ok, blocks, targets,
+    target: kind, picks: def.picks?.(run, u) ?? [], cost, ok, blocks, targets,
   }
 }
 
@@ -150,7 +152,7 @@ export function battleAct(k: BattleKernel, state: GameState, input: BattleInput)
   const opt = optionOf(run, unit, def)
   if (opt.blocks.length) throw new BattleBlocked(opt.blocks)
   let target: BattleTarget | null = null
-  if (def.target !== 'none') {
+  if (opt.target !== 'none') {
     if (!input.target) throw new BattleBlocked(['要選一個目標。'])
     const t = opt.targets.find((o) => sameTarget(o.target, input.target!))
     if (!t) throw new BattleBlocked(['這個目標不能選。'])

@@ -26,7 +26,7 @@ export function registerCoreBattleActions(reg: BattleRegistry): void {
     targets: (view, u) => {
       const noMove = view.cannotMove(u)
       return [u.slot - 1, u.slot + 1].filter((s) => s >= 1 && s <= BATTLE_SLOTS).map((slot) => {
-        const why = moveBlock(view.battle, u, slot, noMove)
+        const why = moveBlock(view.battle, u, slot, noMove, (x) => view.holdsSlot(x))
         return { target: { side: u.side, slot }, blocks: why ? [why] : [] }
       })
     },

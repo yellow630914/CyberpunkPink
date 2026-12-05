@@ -473,8 +473,7 @@
 - 計程車不進這個畫面：選目的地、付錢、直接到，出發與抵達各擲一次事件。
 - 搭車時被事件用 `move` 帶離車廂（月台或車廂裡都算）：這一趟到此為止，車廂的格子圖關掉，報告 `transit.left`，人留在被帶到的地方，沒坐完的車票作廢（[DISTRICTS](../world/DISTRICTS.md) 1.2.1 節）；畫面照引擎的活動結束，回到主畫面。
 - **改目的地**：transit 的 `destBlock`、`setDest`（報告 `transit.dest`）只改這一趟的記號，不花時間、不付錢、不擲骰，也不寫正文（M7-engine-followups 第二輪；dev/adr/0030 第六節）。
-- ⚠ 還沒接齊（暫定）：
-  - 畫面還沒接「車上能做的」與「點一站改目的地」，在介面細單 M7-engine-followups-ui 第 3 項。
+- 車上能做的與改目的地已接上（M7-engine-followups-ui 第 3 項）：動作列讀 `e.transit.uses()`（引擎的 `rideUses`），每顆是 `ReasonButton`，做不到的灰掉、原因照引擎；「做」的對照在 `lib/rideUses.ts`（只對照 id 與畫面，不判斷能不能做）；路線條上點一站走 `e.transit.setDest`（先讀 `destBlock`）；打聽與傳聞用一行輸入框送 `act`。
   - 引擎已有各功能的回答（掛點 `transit.ride_uses`；M7-engine-followups-feature；暫定）：`gear.sort` 整理背包（一直都可以，介面打開背包）、`media.tapes` 看帶子（身上沒有素材時灰掉）、`live.start` 開直播（照開播前的檢查，頻道沒開等原因照引擎；車上與月台上都可以）、`director.window` 看窗外（輕軌與渡輪在車上才可以；不花時間、不擲骰，揭開那一站所在區的一則傳聞，同一站同一天看一次；其他線灰掉「這條線看不到外面。」、月台上「車還沒開。」、看過「這一站的窗外你已經看過了。」；做的時候呼叫 director 的 `windowDraft(k, state, { line, kind, stop })`，報告 `director.window`）。委託地點之後再說。
 - 上車的地方是街區圖上的**車站**設施：走過去按 E（或點「這裡」的「搭車」），選線、在路線條上點一站。互動版第三版先快轉到目的地（照每站的時間與車資），車廂與逐站的事件之後補上。
 - **車站的掃描**（使用者 2026-12-04；DOWNTIME 6.2 節）：每一條線自己帶掃描——畫面讀引擎 `transitView().station.lines[]` 的 `scanTotal`（這一站閘門現在的掃描強度：線的 `scan` 加區域狀態，夾 0～3，清查時至少 1；和上車用同一個函式，所以畫面與上車對得上）與 `sinkCheck`（鎮溺隊清查的沉溺門檻，沒有清查是 `null`）。`scanTotal` 大於 0 時寫「進站要過掃描（強度 N）」，0 不寫；`scanTotal` 和線自己的 `scan` 不同時另寫「這站加掃／減掃（區域狀態）」；`sinkCheck` 不是 `null` 時寫「鎮溺隊清查」。畫面不自己加區域狀態、不自己夾值、不自己判斷有沒有清查（介面程式由 M7-engine-followups-2-ui 做）。
@@ -1495,10 +1494,12 @@
 
 ## 還沒做（M7-ui-gaps B12b 之後）
 
-- 車上能做的事、點一站改目的地：引擎已有入口（`rideUses`、`destBlock`、`setDest`），畫面還沒接（介面細單 M7-engine-followups-ui 第 3 項）；各功能的回答（整理背包、看帶子、開直播、看窗外）引擎已接上。
-- 指南收集與「待處理」清單：引擎已有查詢（`Game.guides`、`markGuide`、`pendingList`；各功能的回答已接上），畫面還沒接（介面細單第 1、2 項）；存檔外層 `legacy` 的 `guides`、`pending`、`character` 接上之後照 M7-plan §9.16 BX (b) 一起清。
-- 中間人的店與機甲整備仍讀示意資料：引擎已有 worldView 的 `functions`、`npc`，fixer 的 `fixersHere`，mech 入口匯出的 `servicesHere`；畫面還沒接（介面細單第 4、5 項）。
-- 角色卡屬性的來源（`k.stats.attrBreakdown`）、帶夥伴的親密度數字（`gain`）、插圖的場景（`images.scenesOf`）、AI 工坊預覽用那一步開始時的狀態（`stepStateOf`）：引擎已有，畫面還沒接（介面細單第 6、7、10、11 項）。
+- 已做（M7-engine-followups-ui，ADR 0030）：
+  - 指南收集（`game.markGuide` 寫系統報告 `guide.mark`，不是回合、不能回退、跟著存檔；`useGuides` 讀 `e.guides.log()`）與「待處理」清單（`PendingDialog` 與工具列徽章讀 `e.pending.list()`；種類名與色在 `lib/pendingView.ts`；擋路的自動開；「稍後」只記在介面這一側，不寫存檔、不減徽章）。存檔外層 `legacy` 的 guides、pending、inventory、equip 等第四版殘留照 M7-plan §9.16 BX (b) 清掉，讀到就略過。
+  - 車上能做的事、改目的地（第 3 項）。
+  - 主畫面的中間人與整備店：`e.fixer.here()`、`e.garage.here()`，店家資料用引擎的 `functions`、`npc`。
+  - 角色卡屬性的來源（`attrBreakdown`）、帶夥伴的親密度 `+gain`、插圖的場景（`scenesOf`，載入與重載）、AI 工坊預覽用那一步開始時的狀態（`stepStateOf`）。
+  - 還沒有引擎查詢的：任務標記還在讀設施的 `board` 旗標（引擎的 `functions` 有 `job_board`，意思不同）；中間人推來的待處理只帶委託編號、沒有中間人編號；沒有「這則報告不寫正文、併進上一層」的查詢，所以 LogView 目前以「沒有正文」為準把「寫出經過／續寫」收起來（暫定）。
 - 已做：這裡的診所、療養院、修車廠、染色改讀引擎；存檔的紀錄回退與最新一步重試；診所偽造授權；藥泵裝藥。
 - 已做（M7-ui-net）：赤蟻走廊「換回」花一輪探索；構裝體修復畫面（送修、自己修、原廠修，不在構裝店時灰掉）；帶潛（借出、收回、借來的甲板標示且不能自己換）；輔助槽零件的效果句；探索地圖的駭開門與監視器迴圈（RunTab）；被動技能的機體耐久與持續回合；網內戰鬥長按鈕的灰掉原因。
 - 還沒做（M7-ui-net）：探索地圖的駭開只在委託頁（RunTab），地點畫面沒有門按鈕；監視器清單只列看過的 S 標記。引擎已有 explore 的 `cameras`（每一支帶看過沒、已迴圈、已接管）與 `unlockBlock`，deck 的 `removeBlock` 也會擋借來的；畫面改用它們在介面細單 M7-engine-followups-ui 第 8、9 項。

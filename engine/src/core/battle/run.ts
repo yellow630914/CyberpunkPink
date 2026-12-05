@@ -18,7 +18,7 @@ import { runEffects } from './effects'
 import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
 import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusUntil } from './rules'
-import { ABSENT, AFTERGLOW_DOUBLE, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, SINK_RESIST, coverHpFor, damageTypeOf, modeOf, sinkRise, statusMod, statusRuleOf } from './rules'
+import { ABSENT, AFTERGLOW_DOUBLE, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, SINK_RESIST, coverHpFor, damageTypeOf, modeOf, sinkRise, statusMod, statusRuleOf } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
 
@@ -181,6 +181,28 @@ export class BattleRun implements BattleView {
   skippedTurn?: string
   /** 開場的那一刻：setupBattle 發 battle.start 的期間是 true（sitOut 只在這時候能用）。不是戰鬥狀態，不存檔 */
   opening = false
+  /** 正在做的事（誰、帶哪些標籤）：withActing 推進來、做完拿掉；overload 掛點的 tags 讀它。不是戰鬥狀態，不存檔（M7-skill-keys K13） */
+  private acting: Array<{ unit: string; tags: string[] }> = []
+
+  /**
+   * 讓 unit 帶著這些標籤做一件事（M7-skill-keys K13）：fn 裡 unit 讓別人過載時，overload 掛點帶 tags（反應分得出「神經快駭讓目標過載」）。
+   * performAction 把行動本身與 action.done 包在裡面（行動的標籤）；持續型快駭每回合跳的時候由 hack 包（施放時的標籤）。可以疊：問的是最裡層的那一件。
+   */
+  withActing<T>(unit: BattleUnit, tags: readonly string[], fn: () => T): T {
+    this.acting.push({ unit: unit.id, tags: [...tags] })
+    try {
+      return fn()
+    } finally {
+      this.acting.pop()
+    }
+  }
+
+  /** 這個人正在做的事的標籤（最裡層的那一件）；他現在沒有在做事（或沒給人）是空的。 */
+  actingTags(u?: BattleUnit): string[] {
+    if (!u) return []
+    for (let i = this.acting.length - 1; i >= 0; i--) if (this.acting[i]!.unit === u.id) return [...this.acting[i]!.tags]
+    return []
+  }
 
   /** battle 是工作副本：呼叫的人先複製好；state 是這一步開始時的遊戲狀態，只讀。 */
   constructor(readonly k: BattleKernel, readonly state: GameState, readonly battle: BattleState) {
@@ -293,6 +315,11 @@ export class BattleRun implements BattleView {
   /** 帶著「不能換位」的狀態嗎。 */
   cannotMove(u: BattleUnit): boolean {
     return u.statuses.some((s) => statusRuleOf(this.k.content, s.id)?.noMove)
+  }
+
+  /** 被釘在那一格嗎（帶著 hold_slot 的狀態：不補位、隊友不能和他換位；M7-skill-keys K13）。 */
+  holdsSlot(u: BattleUnit): boolean {
+    return u.statuses.some((s) => statusRuleOf(this.k.content, s.id)?.holdSlot)
   }
 
   /**
@@ -803,7 +830,8 @@ export class BattleRun implements BattleView {
         if (st && st.until.at === 'turn_end') delete st.until.skip
       }
     }
-    this.k.battle.emit('overload', { run: this, unit: target, ...(by ? { by } : {}), ...(flash ? { flash } : {}) })
+    const tags = this.actingTags(by)
+    this.k.battle.emit('overload', { run: this, unit: target, ...(by ? { by } : {}), ...(flash ? { flash } : {}), ...(tags.length ? { tags } : {}) })
   }
 
   /**
@@ -1016,8 +1044,8 @@ export class BattleRun implements BattleView {
       this.battle.reserve[u.side] = this.battle.reserve[u.side].filter((id) => id !== u.id)
     }
     u.statuses = u.statuses.filter((s) => s.id !== LOSE_TURN)
-    const words: Record<string, string> = { down: u.side === 'foe' ? '被打倒了' : '倒下了', burnout: '昏了過去', subdued: '被制伏，退出戰鬥', surrendered: '投降了', fled: '逃走了', removed: '被帶走了', jacked_out: '拔線離開了', pinned: '被釘住了，退出戰鬥，登不出去' }
-    const tag = how === 'subdued' ? 'subdue' : how === 'surrendered' ? 'surrender' : how === 'fled' ? 'flee' : how === 'jacked_out' ? 'jack_out' : how === 'pinned' ? 'pin' : 'down'
+    const words: Record<string, string> = { down: u.side === 'foe' ? '被打倒了' : '倒下了', burnout: '昏了過去', subdued: '被制伏，退出戰鬥', surrendered: '投降了', fled: '逃走了', removed: '被帶走了', jacked_out: '拔線離開了', pinned: '被釘住了，退出戰鬥，登不出去', dismissed: '支援的時間到了，離開了戰場' }
+    const tag = how === 'subdued' ? 'subdue' : how === 'surrendered' ? 'surrender' : how === 'fled' ? 'flee' : how === 'jacked_out' ? 'jack_out' : how === 'pinned' ? 'pin' : how === DISMISSED ? 'leave' : 'down'
     if (how !== 'burnout') this.say(`${unitTag(u)} ${words[how] ?? '退出了戰鬥'}。`, tag, { target: u.id, how, rank: u.rank, side: u.side, ...(by ? { by: by.id } : {}) }, by)
     else this.say(`${unitTag(u)} 倒下了。`, 'down', { target: u.id, how, rank: u.rank, side: u.side, ...(by ? { by: by.id } : {}) }, by)
     // 開著機體的人退出：機體跟著拿下（dev/adr/0021 第一節）。發的時候 out 已經記了，處理函式對他加感載不會再讓他過載一次
@@ -1046,11 +1074,22 @@ export class BattleRun implements BattleView {
    * 最後發 revive 掛點：功能記在他身上的限時的東西（buff、持續型快駭）在那裡清（dev/adr/0015 補記 M1b-review-core）。
    */
   revive(u: BattleUnit, hp: number): boolean {
-    if (this.over || u.out !== 'down' || !u.hp) return false
+    if (!u.hp) return false
+    return this.rejoin(u, 'down', { hp })
+  }
+
+  /**
+   * 把以 from 這種方式退出的人拉回場上（M7-skill-keys K11；revive 是 from 為 down 的這一種）：out 不是 from 的回傳 false。
+   * 回到場上的做法和 revive 一樣（最後面的空格或後方的最前面、行動點 0、狀態與姿態清空、先攻的順位不變）；
+   * 給了 hp 才改生命（最少 1、不超過上限），沒給就照他退出時的生命（至少 1）。戰鬥已經分出結果之後不能拉。
+   * 記一拍 revive（data 帶 from）；最後發 revive 掛點（帶 from）。
+   */
+  rejoin(u: BattleUnit, from: string, o: { hp?: number } = {}): boolean {
+    if (this.over || !u.out || u.out !== from || this.isStandIn(u)) return false
     const b = this.battle
     delete u.out
     u.slot = 0
-    u.hp.now = clamp(Number.isFinite(hp) ? Math.round(hp) : 1, 1, u.hp.max)
+    if (u.hp) u.hp.now = clamp(o.hp !== undefined && Number.isFinite(o.hp) ? Math.round(o.hp) : Math.max(1, u.hp.now), 1, u.hp.max)
     u.ap.now = 0
     u.statuses = []
     delete u.stance
@@ -1058,13 +1097,14 @@ export class BattleRun implements BattleView {
     const slot = this.lastFreeSlot(u.side)
     if (slot) u.slot = slot
     else b.reserve[u.side].unshift(u.id)
-    this.say(`${unitTag(u)} 重新站了起來（生命 ${u.hp.now}）${slot ? `，回到第 ${slot} 格` : '，在後方等著補上來'}。`, 'revive', { unit: u.id, hp: u.hp.now, slot, side: u.side }, u)
+    const back = from === 'down' ? `重新站了起來（生命 ${u.hp?.now ?? 0}）` : from === 'pinned' ? '身上的釘子拆掉了，回到戰鬥' : '回到戰鬥'
+    this.say(`${unitTag(u)} ${back}${slot ? `，回到第 ${slot} 格` : '，在後方等著補上來'}。`, 'revive', { unit: u.id, ...(u.hp ? { hp: u.hp.now } : {}), slot, side: u.side, ...(from !== 'down' ? { from } : {}) }, u)
     if (slot) {
       this.exposed(u)
       this.compact(u.side)
     }
     // 功能自己記在他身上的限時的東西（buff、持續型快駭）也屬於「狀態清空」：由功能在這個掛點清
-    this.k.battle.emit('revive', { run: this, unit: u })
+    this.k.battle.emit('revive', { run: this, unit: u, from })
     return true
   }
 
@@ -1519,6 +1559,8 @@ export class BattleRun implements BattleView {
   move(u: BattleUnit, to: number): boolean {
     if (isCut(this.battle, u.side, u.slot) || isCut(this.battle, u.side, to)) return false
     const other = unitAt(this.battle, u.side, to)
+    // 被定住的人換不了位，隊友也不能和他交換（moveBlock 先擋；這裡是保險）
+    if (this.holdsSlot(u) || (other && this.holdsSlot(other))) return false
     const from = u.slot
     if (other) other.slot = from
     u.slot = to
@@ -1544,6 +1586,12 @@ export class BattleRun implements BattleView {
       return false
     }
     const other = unitAt(this.battle, u.side, to)
+    // 被定住的人推拉不動，也不和隊友交換位置（傀儡的定住）
+    const held = this.holdsSlot(u) ? u : other && this.holdsSlot(other) ? other : undefined
+    if (held) {
+      this.say(`${unitTag(held)} 被定住了，${held === u ? '推拉都動不了他' : `${u.name}換不到他那一格`}。`, 'field', { unit: u.id, kind: 'hold', held: held.id, from: u.slot, to }, by)
+      return false
+    }
     const from = u.slot
     if (other) other.slot = from
     u.slot = to
@@ -1571,6 +1619,8 @@ export class BattleRun implements BattleView {
         if (!back.length) continue
         // 被斷路的格子（run.cutSlot）出不去也進不來：這一排只要有一格被斷路，這一次就不補（整排連同遮蔽往前移會動到它）
         if (this.anyCut(side, s)) continue
+        // 被定住的人不補位（整排連同遮蔽一起往前移，會動到他）：同樣跳過
+        if (back.some((u) => this.holdsSlot(u))) continue
         for (const u of back) {
           if (!from.has(u.id)) from.set(u.id, u.slot)
           u.slot -= 1

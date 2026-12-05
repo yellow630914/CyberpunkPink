@@ -13,7 +13,7 @@ import type { BattleInput, BattleTarget, BattleUnit } from '../types'
 import { BATTLE_SLOTS } from '../types'
 import { coverAt, coverLevel, distance, hostiles, isWounded, losingTurn, moveBlock, otherSide, sameTarget, unitAt, unitsOf, wielded } from './field'
 import type { BattleActionDef, BattleView } from './registry'
-import { actionCost, flashBlock, hullBlock } from './registry'
+import { actionCost, actionTarget, flashBlock, hullBlock } from './registry'
 import type { BattleRun } from './run'
 import { performAction } from './act'
 
@@ -103,7 +103,7 @@ function tryReposition(run: BattleRun, u: BattleUnit): boolean {
   if (u.uses['turn:ai_moved'] || u.ap.now < MOVE_AP) return false
   const here = positionScore(run, u, u.slot)
   const options = [u.slot - 1, u.slot + 1]
-    .filter((s) => s >= 1 && s <= BATTLE_SLOTS && !moveBlock(run.battle, u, s, run.cannotMove(u)))
+    .filter((s) => s >= 1 && s <= BATTLE_SLOTS && !moveBlock(run.battle, u, s, run.cannotMove(u), (x) => run.holdsSlot(x)))
     // 不把隊友擠出他比較好的位置：只換到空格，或和隊友交換之後他不會變差
     .filter((s) => {
       const mate = unitAt(run.battle, u.side, s)
@@ -125,7 +125,7 @@ function usable(run: BattleRun, u: BattleUnit, def: BattleActionDef, enemy: Batt
   const cost = actionCost(run, u, def)
   if (!run.canAfford(u, cost) || flashBlock(run, u, cost) || hullBlock(u, def)) return null
   if (def.blocks?.(run, u).length) return null
-  if (def.target === 'none') return { target: null }
+  if (actionTarget(def, run) === 'none') return { target: null }
   const want = def.aiTarget ? def.aiTarget(run, u, enemy) : enemy ? { unit: enemy.id } : null
   if (!want) return null
   const ok = (def.targets?.(run, u) ?? []).find((o) => sameTarget(o.target, want))

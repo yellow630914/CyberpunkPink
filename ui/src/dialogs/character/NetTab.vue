@@ -66,8 +66,8 @@ const pick = (i: number, c: { reserved?: boolean }) => { if (c.reserved) { ui.to
 const say = (why: string | null, ok?: string) => { if (why) ui.toast(why, 'warn'); else if (ok) ui.toast(ok) }
 const swapNote = '（裝與卸都要花一點時間）'
 const reasonOf = (own: string | null) => lock.value ?? own
-/** 卸下的原因：借來的槽整排不能自己換，引擎的 removeBlock 只管「有沒有裝在自己的槽裡」，所以這時讀裝上的原因（借來的槽不能自己換，要請某人收回去） */
-const removeWhy = (pieceId: string, own: string | null) => reasonOf(borrowed.value ? eng.deck.installBlock(pieceId) : own)
+/** 卸下的原因：引擎的 removeBlock（借來的槽也在裡面：和裝上同一句「借來的槽不能自己換，要請某人收回去」）；進行中的活動擋住時先說那一句 */
+const removeWhy = (own: string | null) => reasonOf(own)
 const install = (item: string) => say(eng.deck.install(item), '裝上了。')
 const remove = (item: string) => { say(eng.deck.remove(item), '卸下了。'); sel.value = null }
 
@@ -130,7 +130,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
           <div class="kv"><span>{{ selPiece.piece.name }}</span><b><GradeBadge :grade="grade(selPiece.piece.grade)" /></b></div>
           <div v-for="l in constructLines(selEntry)" :key="l[0]" class="kv"><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
           <p v-if="selPiece.note" class="warn-t note" data-testid="over-note">{{ selPiece.note }}</p>
-          <div class="go"><ReasonButton sm :reason="removeWhy(selPiece.piece.id, selPiece.removeBlock)" data-remove @go="remove(selPiece.piece.id)">卸下</ReasonButton></div>
+          <div class="go"><ReasonButton sm :reason="removeWhy(selPiece.removeBlock)" data-remove @go="remove(selPiece.piece.id)">卸下</ReasonButton></div>
         </template>
         <template v-else>
           <p class="h">背包裡裝得上的<Hint>灰掉的裝不上，點了會說原因。{{ swapNote }}</Hint></p>

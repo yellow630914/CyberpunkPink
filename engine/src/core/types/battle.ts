@@ -449,6 +449,7 @@ export interface BattleState {
   nodes: BattleNode[]
   /**
    * 場地效果（COMBAT_SYSTEM 2.5 節）：dark 黑暗；safe 這一場倒下不加沉溺（迷宮館的熔斷保護）；cut:<方>:<格> 被斷路到第幾輪結束（run.cutSlot）；
+   * reveal:<方> 那一方的狀態對另一方攤開（core/battle/field.ts 的 revealed；M7-skill-keys K3）；
    * 內海的 trace、t30、t60、located 由 features/netcombat 與開戰的人用（dev/adr/0018 第十三節）；其餘由功能加
    */
   field: Record<string, boolean | number | string>

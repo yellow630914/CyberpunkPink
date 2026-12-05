@@ -76,15 +76,16 @@ export interface KeepOnRollback {
   /** npc id → 共同記憶 */
   memories: Record<string, unknown[]>
 }
-export interface RollbackState { log: unknown[]; sexRecord: unknown; npcs: Record<string, { memories: unknown[] } & Record<string, unknown>> }
+/** sexRecord 與 npcs 是舊假存檔的欄位（成人與 NPC 都在引擎之後介面的存檔不再有）：有才保留 */
+export interface RollbackState { log: unknown[]; sexRecord?: unknown; npcs?: Record<string, { memories: unknown[] } & Record<string, unknown>> }
 
 /** 把快照套回去，但紀錄、性經歷記錄與共同記憶用現在的（紀錄另外加一行交代這是被收回的經歷）。 */
 export function rollbackKeeping<S extends RollbackState>(current: S, snapshot: S, note?: unknown): S {
   const out = structuredClone(snapshot)
   out.log = note ? [note, ...structuredClone(current.log)] : structuredClone(current.log)
-  out.sexRecord = structuredClone(current.sexRecord)
-  for (const [id, n] of Object.entries(current.npcs)) {
-    if (out.npcs[id]) out.npcs[id].memories = structuredClone(n.memories)
+  if (current.sexRecord !== undefined) out.sexRecord = structuredClone(current.sexRecord)
+  for (const [id, n] of Object.entries(current.npcs ?? {})) {
+    if (out.npcs?.[id]) out.npcs[id].memories = structuredClone(n.memories)
   }
   return out
 }

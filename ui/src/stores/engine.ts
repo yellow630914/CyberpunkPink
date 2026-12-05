@@ -4,7 +4,7 @@ import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, Co
 import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
 import type { BuzzQuery, BuzzRow } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
-import { buildPreview, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
+import { buildPreview, stepStateOf, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK, IMAGE_DEFAULTS, PROMPT_DEFAULTS, PROMPT_HISTORY } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
@@ -50,7 +50,7 @@ import type { BodyRepairRow, RepairHow } from '@engine/src/features/deck'
 import { mechView } from '@engine/src/features/mech'
 import * as mechFx from '@engine/src/features/mech'
 import type { MechView } from '@engine/src/features/mech'
-import { exploreFeature, loopBlock as exploreLoopBlock, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock } from '@engine/src/features/explore'
+import { exploreFeature, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock, unlockBlock as exploreUnlockBlock, cameras as exploreCameras } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
 import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
 import type { SceneInput, SceneMode, SceneOptions, SceneView, StartSummary } from '@engine/src/features/scene'
@@ -270,39 +270,21 @@ export const useEngine = defineStore('engine', () => {
     if (cur && version in cur.urls) imageCache.value = { ...imageCache.value, [key]: { ...cur, urls: { ...cur.urls, [version]: u } } }
   }
   const sceneAfter = (k: string): number => { const p = parseImageKey(k); return p?.type === 'r' ? p.n : 0 }
-  /** 一次把這一局所有紀錄的插圖鍵列出來（只讀 meta，一趟掃描）；每張圖的版本也進快取 */
-  async function loadImageScenesAll(): Promise<void> {
+  /**
+   * 把要顯示的幾則紀錄的插圖鍵列出來：逐則問引擎的 scenesOf（照插在第幾段之後排好的），不掃整個圖庫、也不自己切鍵的前綴；每張圖的版本也進快取。
+   * 已經問過的（imageScenes 裡有）略過，除非 force（工作做完、換局時用）。沒給 ids 就是這一局所有紀錄。
+   */
+  async function loadImageScenesFor(ids?: readonly string[], force = false): Promise<void> {
     const g = game
-    const metas = await g.images.store.list('')
+    const want = (ids ?? state.value.reports.map((r) => r.id)).filter((id) => force || !(id in imageScenes.value))
+    if (want.length === 0) return
+    const found = await Promise.all(want.map(async (id) => [id, await g.images.scenesOf(id)] as const))
     if (g !== game) return
-    const next: Record<string, string[]> = { ...imageScenes.value }
-    const cache = { ...imageCache.value }
-    for (const r of state.value.reports) {
-      const base = g.images.sceneKey(r.id, 0)
-      if (!base) continue
-      const prefix = base.slice(0, -1)
-      const mine = metas.filter((m) => m.key.startsWith(prefix))
-      const keys = [...new Set(mine.map((m) => m.key))].sort((a, b) => sceneAfter(a) - sceneAfter(b))
-      next[r.id] = keys
-      for (const k of keys) {
-        const old = cache[k]
-        const versions = mine.filter((m) => m.key === k).sort((a, b) => a.time - b.time)
-        cache[k] = { versions, stale: false, urls: Object.fromEntries(versions.map((m) => [m.version, old?.urls[m.version] ?? null])) }
-      }
-    }
-    imageScenes.value = next
-    imageCache.value = cache
-  }
-  async function loadImageScenes(reportId: string): Promise<void> {
-    const g = game
-    const base = g.images.sceneKey(reportId, 0)
-    if (!base) { imageScenes.value = { ...imageScenes.value, [reportId]: [] }; return }
-    const prefix = base.slice(0, -1)
-    const keys = [...new Set((await g.images.store.list(prefix)).map((m) => m.key))]
+    for (const [, list] of found) for (const sc of list) await loadImageKey(sc.key)
     if (g !== game) return
-    for (const k of keys) await loadImageKey(k)
-    imageScenes.value = { ...imageScenes.value, [reportId]: keys.sort((a, b) => sceneAfter(a) - sceneAfter(b)) }
+    imageScenes.value = { ...imageScenes.value, ...Object.fromEntries(found.map(([id, list]) => [id, list.map((sc) => sc.key)])) }
   }
+  const loadImageScenes = (reportId: string): Promise<void> => loadImageScenesFor([reportId], true)
   /** 工作做完了：重讀那張圖與那則紀錄的插圖清單（每一件只讀一次） */
   function imageDone(jobs: ImageJobView[]): void {
     imageTick.value++
@@ -2004,15 +1986,11 @@ export const useEngine = defineStore('engine', () => {
       const id = exploreMasterOf(game.k as unknown as GridKernel, game.state)
       return id === null ? null : { id, name: game.state.actors[id]?.name ?? id }
     }, null),
-    /** 駭開這一扇門現在行不行：不行是引擎的原因（沒有人會快駭、不在旁邊、已經有憑證……）；行是 null。不提交（草稿丟掉） */
-    hackDoorBlock: (at: [number, number]): string | null => ask(() => { exploreUnlock(game.k as unknown as GridKernel, game.state, at, 'hack'); return null }, '現在駭不了。'),
-    /** 這張圖上看得到的監視器（S 標記；格子已經看過的才列），每支帶迴圈的原因（引擎的 loopBlock；可以是 null） */
-    cameras: (): Array<{ id: string; name: string; block: string | null }> => ask(() => {
-      const h = gridHere(game.k, game.state)
-      if (!h) return []
-      return (h.sheet.def.cells ?? []).filter((m) => m.mark === 'S' && h.sheetState.seen[m.at[1]]?.[m.at[0]] === '1')
-        .map((m) => ({ id: m.id, name: m.name, block: exploreLoopBlock(game.k as unknown as GridKernel, game.state, m.id) }))
-    }, []),
+    /** 對身邊這一扇上鎖的門，這個方式現在行不行：不行是引擎的原因（方式不對、不在旁邊、有憑證或已經接管、駭開要有人會主控）；行是 null。引擎的 unlockBlock，不提交 */
+    unlockBlock: (at: [number, number], how: 'pick' | 'break' | 'hack'): string | null => ask(() => exploreUnlockBlock(game.k as unknown as GridKernel, game.state, at, how), '現在開不了這扇門。'),
+    /** 這張圖上看得到的監視器（引擎的 cameras 每一支都列，這裡只濾掉格子還沒看過的）：每支帶迴圈的原因（loopBlock；可以是 null）、這一區已經迴圈或接管了沒有 */
+    cameras: (): Array<{ id: string; name: string; block: string | null; looped: boolean; controlled: boolean; zoneName?: string }> => ask(() => exploreCameras(game.k as unknown as GridKernel, game.state)
+      .filter((c) => c.seen).map((c) => ({ id: c.id, name: c.name, block: c.block, looped: c.looped, controlled: c.controlled, ...(c.zoneName !== undefined ? { zoneName: c.zoneName } : {}) })), []),
     /** 把一支監視器駭成迴圈 */
     loop: (id: string) => commitDrafts(() => exploreLoopCamera(game.k as unknown as GridKernel, game.state, id), '迴圈監視器'),
   }
@@ -3454,8 +3432,15 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 最近五樓的鏈裡這個任務的輸入（新的在前；只在記憶體） */
     recent: (task?: string): RecentInput[] => { void state.value; return game.prompts.recent(task) },
-    /** 照這份輸入、這組提示詞把請求排出來（不送）。輸入不合這個任務時引擎丟錯，由呼叫的人處理 */
-    preview: (task: string, input: unknown, opts: PromptRunOpts = {}) => { void state.value; return buildPreview(game, task, input, opts) },
+    /**
+     * 照這份輸入、這組提示詞把請求排出來（不送）。輸入是「最近的輸入」（source 給那一份的鏈與步驟）時，帶那一步開始時的狀態（引擎的 stepStateOf）：
+     * 排出來的 continuity 和原本那一次一樣，沒有這一次自己寫進去的那一則。樣本（沒有 source）照現在的狀態。
+     */
+    preview: (task: string, input: unknown, opts: PromptRunOpts = {}, source?: { task: string; chain: string; step: string }) => {
+      void state.value
+      const at = source ? stepStateOf(game, { kind: 'recent', ...source }) : undefined
+      return buildPreview(game, task, input, at ? { ...opts, state: at } : opts)
+    },
     /** 引擎登記的任務鏈模板，照註冊的順序（任務鏈分頁用；ChainRegistry.list） */
     chains: (): ChainTemplate[] => game.chains.list().map((d) => d.template),
     /** 一條鏈用在哪（M7-chains；dev/adr/0029 第六節）：路由到它的報告 action、行動種類（有名字顯示名字）、是不是收「其餘的」、這條鏈收什麼（draft 功能算好的結果、action 玩家的行動、沒有是引擎自己叫的）。全部是引擎的回答，只轉成畫面的形狀 */
@@ -3825,7 +3810,9 @@ export const useEngine = defineStore('engine', () => {
     /** 這則紀錄所有的插圖讀進快取 */
     loadScenes: (reportId: string): Promise<void> => loadImageScenes(reportId),
     /** 這一局所有紀錄的插圖一次列出（主畫面打開時） */
-    loadAllScenes: (): Promise<void> => loadImageScenesAll(),
+    loadAllScenes: (): Promise<void> => loadImageScenesFor(undefined, true),
+    /** 要顯示的這幾則紀錄的插圖（逐則問引擎的 scenesOf；問過的略過） */
+    loadScenesFor: (ids: readonly string[], force = false): Promise<void> => loadImageScenesFor(ids, force),
     /** 要顯示哪一版就先讀那一版的圖（換成網址） */
     ensureUrl: (key: string, version: string): Promise<void> => ensureImageUrl(key, version),
     /** 同步讀快取（還沒載入是空的） */

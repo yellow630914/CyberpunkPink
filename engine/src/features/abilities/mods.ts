@@ -249,8 +249,16 @@ export function registerMods(k: Kernel): void {
   // 超頻的「下一次攻擊」（SKILL_TREES 超頻：義肢或智慧槍「他下一次攻擊命中 +2」）：規則表的 boost_limb、boost_smartgun 只寫得出「到他下一回合結束」的 +2，
   // 所以這裡補上「用掉」：帶著 boost_ 開頭、而且有命中加值的狀態的人，打完一次攻擊（擲過命中；卡彈、被取消的不算）就把那個狀態拿掉。
   // 「一次攻擊」是一次 run.attack：連射、掃射是一次，反應裡的攻擊也算；沒有命中加值的超頻（皮下裝甲的護甲、其他種類）不受影響，照樣到回合結束
-  k.battle.on('attack.after', OWNER, ({ run, attacker, result }) => {
+  k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, opts, result }) => {
     if (run.isStandIn(attacker) || result.aborted) return
+    // 命中的修正寫了 per_fight、per_turn 的（獵眼：每場第一次瞄準過的攻擊 +1；M7-skill-keys K6）：這一擊算過了，記一次。
+    // 次數還沒加，照擲命中時同樣的標籤（瞄準過的多一個 aimed）再問一次，拿到的就是剛才算進命中的那幾筆
+    const tags = opts.aimed || weapon.traits.includes('aimed') ? [...(opts.tags ?? []), 'aimed'] : (opts.tags ?? [])
+    for (const a of applied(run, attacker, 'hit', tags, run.isStandIn(target) ? undefined : target)) {
+      if (a.value === 0) continue
+      if (a.entry.per_fight !== undefined) attacker.uses[counterKey(a.src, a.index, false)] = (attacker.uses[counterKey(a.src, a.index, false)] ?? 0) + 1
+      if (a.entry.per_turn !== undefined) attacker.uses[counterKey(a.src, a.index, true)] = (attacker.uses[counterKey(a.src, a.index, true)] ?? 0) + 1
+    }
     for (const st of [...attacker.statuses]) {
       if (st.id.startsWith('boost_') && (statusRuleOf(run.k.content, st.id)?.mods?.hit ?? 0) > 0) run.removeStatus(attacker, st.id)
     }

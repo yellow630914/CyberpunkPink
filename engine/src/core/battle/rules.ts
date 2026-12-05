@@ -278,6 +278,7 @@ export const MOD_KINDS = [
   /** 回填多回幾點 RAM（問的是回填的人；負的是少） */ 'refill',
   /** 戰鬥每回合加的追蹤度加減幾點（問的是開戰的那一方的人；netcombat 每回合問一次） */ 'trace_round',
   /** 每次管理行動加的追蹤度加減幾點（問的是做管理行動的人） */ 'trace_admin',
+  /** 每次快駭（帶 hack 標籤的行動）加的追蹤度加減幾點（問的是做快駭的人，標籤是行動的標籤；算出來最少 0；features/hack 問；M7-skill-keys K13 靜默） */ 'trace_hack',
   /** 同步檔位的上限加減幾級（問的是換檔的人；和 rules/sync.ts 的 syncCapOf 算出來的上限相加，最高到全檔） */ 'sync_cap',
   /** 每回合可以換檔幾次的加減（基本 1 次；問的是換檔的人） */ 'sync_shifts',
 ] as const
@@ -296,6 +297,8 @@ export interface BattleStatusRule {
   mods?: Partial<Record<ModKind, number>>
   /** 不能換位（壓制） */
   noMove?: boolean
+  /** 釘在那一格（M7-skill-keys K13，傀儡的定住）：他不補位（他那一排的補位跳過），隊友也不能和他交換位置（換位、推拉都擋） */
+  holdSlot?: boolean
   /** 失去回合：輪到他時直接跳過，並拿掉這個狀態（過載、癱瘓） */
   loseTurn?: boolean
   /** 帶著它的人，回合開始時這幾池不回復（池的 id：ram；ap 是行動點）。閃斷用它：RAM 斷了，到他的回合結束前不回 */
@@ -318,6 +321,12 @@ export interface BattleStatusRule {
  * 和其他的 out 不同：沒發 out.before、out，不算「全隊拔線」的那一隊，戰鬥結束時核心不把他的三條軌寫回角色。
  */
 export const ABSENT = 'absent'
+
+/**
+ * 叫來支援的人時間到了、自己離開戰場的 out（M7-skill-keys K9：增援的 call_in turns）。和逃走一樣不是倒下：
+ * 照一般的 setOut 走（out.before、out 都發），紀錄標籤 leave。
+ */
+export const DISMISSED = 'dismissed'
 
 /** 核心一定有的狀態：過載之後的失去回合（現實）、閃斷（內海）。其餘（壓制、暈眩、流血、標記、燃燒……）由資料給。 */
 export const LOSE_TURN = 'lose_turn'
@@ -381,6 +390,8 @@ export interface BattleStatusEntry extends ContentEntry {
   desc: string
   mods?: Partial<Record<ModKind, number>>
   no_move?: boolean
+  /** 釘在那一格：不補位、隊友不能和他換位（holdSlot） */
+  hold_slot?: boolean
   lose_turn?: boolean
   /** 帶著它的人，回合開始時這幾池不回復 */
   no_regen?: string[]
@@ -464,7 +475,7 @@ export function registerBattleKinds(content: ContentRegistry): void {
       if (!(STATUS_UNTILS as readonly unknown[]).includes(e.until)) p.push(`until 只能是 ${STATUS_UNTILS.join('、')}`)
       if (e.turns !== undefined && !(Number.isInteger(e.turns) && (e.turns as number) >= 1)) p.push('turns 要是 1 以上的整數')
       if (!['control', 'debuff', 'buff', 'wound', 'mark'].includes(e.kind as string)) p.push('kind 只能是 control、debuff、buff、wound、mark')
-      for (const f of ['no_move', 'lose_turn', 'once'] as const) if (e[f] !== undefined && typeof e[f] !== 'boolean') p.push(`${f} 要是布林值`)
+      for (const f of ['no_move', 'hold_slot', 'lose_turn', 'once'] as const) if (e[f] !== undefined && typeof e[f] !== 'boolean') p.push(`${f} 要是布林值`)
       if (e.no_regen !== undefined && !(Array.isArray(e.no_regen) && e.no_regen.every(isText))) p.push('no_regen 要是池的 id 的陣列（ram、ap）')
       return p
     },
@@ -512,7 +523,7 @@ export function statusRuleOf(content: ContentRegistry, id: string): BattleStatus
   if (!e) return DEFAULT_STATUSES[id]
   const t = e.turn_start
   return {
-    id: e.id, name: e.name, desc: e.desc, ...(e.mods ? { mods: { ...e.mods } } : {}), ...(e.no_move ? { noMove: true } : {}), ...(e.lose_turn ? { loseTurn: true } : {}),
+    id: e.id, name: e.name, desc: e.desc, ...(e.mods ? { mods: { ...e.mods } } : {}), ...(e.no_move ? { noMove: true } : {}), ...(e.hold_slot ? { holdSlot: true } : {}), ...(e.lose_turn ? { loseTurn: true } : {}),
     ...(e.no_regen ? { noRegen: [...e.no_regen] } : {}),
     ...(t ? { turnStart: { ...(t.ap !== undefined ? { ap: t.ap } : {}), ...(t.hp !== undefined ? { hp: t.hp } : {}), ...(t.hp_dice !== undefined ? { hpDice: t.hp_dice } : {}), ...(t.load !== undefined ? { load: t.load } : {}) } } : {}),
     ...(e.once ? { once: true } : {}), until: e.until, turns: e.turns ?? 1, kind: e.kind, ...(e.cleansed_by ? { cleansedBy: [...e.cleansed_by] } : {}),

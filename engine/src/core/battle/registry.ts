@@ -32,6 +32,8 @@ export interface BattleView {
   mods(kind: ModKind, unit: BattleUnit, other?: BattleUnit, weapon?: BattleWeapon, tags?: string[], base?: number): RollPart[]
   /** 帶著「不能換位」的狀態嗎 */
   cannotMove(unit: BattleUnit): boolean
+  /** 被釘在那一格嗎（狀態的 hold_slot：不補位、隊友不能和他換位；M7-skill-keys K13） */
+  holdsSlot(unit: BattleUnit): boolean
   /** 這個單位現在吃到幾級遮蔽：他站的那一格本身的遮蔽，加上 cover_level 的修正（最高到掩體）；開著機體的人用不了遮蔽（永遠 0）。迴避、暴露、AI 都問它，不直接看那一格（技能的 in_cover、other_exposed 條件還看那一格本身的，見 dev/adr/0015 補記） */
   coverOf(unit: BattleUnit): import('../types').CoverLevel
   /** 站在暴露的格子上（有效遮蔽是 0；監視看的就是這個） */
@@ -116,6 +118,11 @@ export interface BattlePick {
    */
   required: boolean
   options: BattlePickOption[]
+  /**
+   * 這一項只在另一項選了某個值時才要選（M7-skill-keys：封鎖選了「放防爆門」才要選放在哪一格）：
+   * 另一項（pick[when.key]）不是 when.value 時，這一項不必選、選了也不算（pickProblems 不問它）。沒寫就是一直算數。
+   */
+  when?: { key: string; value: string | number | boolean }
 }
 
 /** 這個選項對這個目標適不適用（看 for）。還沒選目標（target 是空的）時每個選項都算適用：還沒有東西可以把它排除。 */
@@ -130,6 +137,7 @@ export function pickApplies(option: BattlePickOption, target: BattleTarget | nul
 export function pickProblems(picks: readonly BattlePick[], target: BattleTarget | null | undefined, chosen: Record<string, unknown> | undefined): string[] {
   const out: string[] = []
   for (const p of picks) {
+    if (p.when && chosen?.[p.when.key] !== p.when.value) continue
     const options = p.options.filter((o) => pickApplies(o, target))
     const value = chosen?.[p.key]
     // 開關：沒開（沒送，或送 false）就是不選
@@ -166,6 +174,11 @@ export interface BattleActionDef {
   /** 哪些戰場可以用；沒寫就是每一個戰場 */
   modes?: string[]
   target: BattleTargetKind
+  /**
+   * 照這一場的戰場回答目標的種類（M7-skill-keys K1：同一個技能的現實欄與內海欄可以選不同種類的目標）。沒寫就是 target。
+   * 讀目標種類的地方一律問 actionTarget(def, view)，不直接讀 target。
+   */
+  targetIn?(view: Pick<BattleView, 'mode'>): BattleTargetKind
   /** 圓環上排第幾個（同一圈裡小的在前）；數字鍵照這個順序 */
   order?: number
   /** 長按才生效（脫離、投降） */
@@ -230,6 +243,11 @@ export function actionTags(unit: BattleUnit, def: BattleActionDef, input?: Battl
  * 畫面顯示的、核心檢查夠不夠的、實際扣的、AI 算的，都是這一個數字。
  * 問修正時帶著：行動的標籤（actionTags）、手上那一把武器、行動自己算的行動點或 RAM（base）。
  */
+/** 這個行動在這一場的目標種類：行動有 targetIn 就問它（照戰場），沒有就是 target。 */
+export function actionTarget(def: Pick<BattleActionDef, 'target' | 'targetIn'>, view: Pick<BattleView, 'mode'>): BattleTargetKind {
+  return def.targetIn?.(view) ?? def.target
+}
+
 export function actionCost(view: BattleView, unit: BattleUnit, def: BattleActionDef, input?: BattleInput): { ap: number; [pool: string]: number } {
   const base = def.cost(view, unit, input)
   const tags = actionTags(unit, def, input, view)
@@ -377,9 +395,10 @@ export interface BattleHookMap {
    * 餘韻已經疊滿再過載（昏過去）的那一次不發這個，先發 out.before（how: burnout），有人擋下就到此為止：
    * 功能自己記的「到下次過載」的東西（until: next_overload）兩個都要聽（核心的狀態在 overload() 一開頭就拿掉了，不必管）。
    * flash：這個戰場的過載是閃斷（內海）時才有——歸零的是哪一池（pool）、歸零之前有多少（before）；那一池已經歸零、單位已經帶著狀態 flash。
-   * 處理函式可以把池補回去（過載時 RAM 回滿、只減半：補的留著，flash 的 noRegen 只管下個回合開始的回復）、改 flash 的時間（閃斷持續兩回合）、拿掉它
+   * 處理函式可以把池補回去（過載時 RAM 回滿、只減半：補的留著，flash 的 noRegen 只管下個回合開始的回復）、改 flash 的時間（閃斷持續兩回合）、拿掉它。
+   * tags（M7-skill-keys K13）：讓他過載的那一下是 by 正在做的哪一種事（run.actingTags(by)：行動的標籤，或持續型快駭每回合跳的時候帶的標籤）；不知道是空的
    */
-  'overload': { run: BattleRun; unit: BattleUnit; by?: BattleUnit; flash?: { pool: string; before: number } }
+  'overload': { run: BattleRun; unit: BattleUnit; by?: BattleUnit; flash?: { pool: string; before: number }; tags?: string[] }
   /**
    * 有人即將退出（how：down、burnout、subdued、surrendered、fled……）。處理函式把 out.prevent 設成 true 就擋下：setOut 回傳 false、什麼都不做。
    * 因為生命歸零而來的（how 是 down），核心保證擋下之後生命至少 1；其餘的數字（感載、餘韻、狀態）由處理函式自己改
@@ -392,9 +411,10 @@ export interface BattleHookMap {
   'out': { run: BattleRun; unit: BattleUnit; how: string; by?: BattleUnit }
   /**
    * 倒下的人被救回來了（run.revive）：發的時候他已經回到場上（或排在後方）、生命已經給了、行動點 0、核心的狀態與姿態已經清空。
-   * 「狀態清空」包括功能自己記在他身上的限時的東西（buff、持續型快駭……）：功能在這裡清自己的
+   * 「狀態清空」包括功能自己記在他身上的限時的東西（buff、持續型快駭……）：功能在這裡清自己的。
+   * from（M7-skill-keys K11）：他原本是怎麼退出的（down 是救回來；pinned 是拆掉釘子拉回來，run.rejoin）
    */
-  'revive': { run: BattleRun; unit: BattleUnit }
+  'revive': { run: BattleRun; unit: BattleUnit; from?: string }
   /**
    * 一個帶著 other（對誰擲的）的檢定（run.save）擲之前。**unit 是擲骰的人**（run.save 的 u：快駭與誘惑是丟程式、出手的人；
    * 對效果擲的豁免是被打的人），**other 是這個檢定對他擲的那個人**（拿 DC 的那一方：被快駭、被誘惑的人；豁免則是下手的人）。

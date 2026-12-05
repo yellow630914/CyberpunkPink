@@ -2,7 +2,7 @@
 // 單獨一個檔：step.ts（對外的函式）與 ai.ts（敵人 AI）都要用它，放在這裡兩邊才不會互相 import。
 
 import type { BattleInput, BattleTarget, BattleUnit } from '../types'
-import { wielded } from './field'
+import { poolShort, wielded } from './field'
 import type { BattleActionDef } from './registry'
 import { actionCost, actionTags, flashBlock, hullBlock } from './registry'
 import type { BattleRun } from './run'
@@ -28,13 +28,23 @@ export function performAction(run: BattleRun, unit: BattleUnit, def: BattleActio
   // 機體的武器不能開火（停機、被打掉）：用武器攻擊一次的行動做不了（M6-core-hull）
   const jam = hullBlock(unit, def)
   if (jam) throw new BattleBlocked([jam])
-  if (!run.canAfford(unit, cost)) throw new BattleBlocked([`行動點不夠（要 ${cost.ap} 點，現在 ${unit.ap.now} 點）。`])
+  if (!run.canAfford(unit, cost)) {
+    // 哪一池不夠就說哪一池（M7-skill-keys K2：用法各有價錢時，錢不夠也會走到這裡）
+    const short = [
+      ...(cost.ap > unit.ap.now ? [`行動點不夠（要 ${cost.ap} 點，現在 ${unit.ap.now} 點）。`] : []),
+      ...Object.entries(cost).filter(([pool, v]) => pool !== 'ap' && v > (unit.pools[pool]?.now ?? 0)).map(([pool, v]) => poolShort(pool, v, unit.pools[pool]?.now ?? 0)),
+    ]
+    throw new BattleBlocked(short.length ? short : [`行動點不夠（要 ${cost.ap} 點，現在 ${unit.ap.now} 點）。`])
+  }
   const base = def.cost(run, unit, input)
   // 標籤帶上行動自己的 costTags（用的是哪一類道具：item:medical），和問花費時的標籤一致；要在 def.run 之前問：用掉道具之後快取格可能空了
   const tags = actionTags(unit, def, input, run)
   // 行動開始時手上那一把（換武器會把它換掉；掛點要的是「這一步用的那一把」）
   const weapon = wielded(unit)
   run.spend(unit, cost)
-  def.run(run, unit, target, input)
-  run.k.battle.emit('action.done', { run, unit, action: def.id, tags, target, input, cost, base, ...(weapon ? { weapon } : {}) })
+  // 行動本身與做完的掛點都帶著行動的標籤（這一下讓誰過載時，overload 的 tags 就是它們；M7-skill-keys K13）
+  run.withActing(unit, tags, () => {
+    def.run(run, unit, target, input)
+    run.k.battle.emit('action.done', { run, unit, action: def.id, tags, target, input, cost, base, ...(weapon ? { weapon } : {}) })
+  })
 }

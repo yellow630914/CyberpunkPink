@@ -19,9 +19,11 @@ export function onlyKeys(at: string, v: Record<string, unknown>, keys: readonly 
 
 // ---- 清單 ----
 
-export const MEAT_TARGETS = ['enemy', 'ally', 'self', 'ally_slot', 'enemy_slot', 'none', 'ally_or_self', 'near', 'downed_near', 'foe_slot', 'own_overlay', 'foe_overlay'] as const
-/** 目標是人的幾種（needs 只對它們有意思） */
-export const UNIT_TARGETS: readonly string[] = ['enemy', 'ally', 'ally_or_self', 'near', 'downed_near']
+export const MEAT_TARGETS = ['enemy', 'ally', 'self', 'ally_slot', 'enemy_slot', 'none', 'ally_or_self', 'near', 'downed_near', 'foe_slot', 'own_overlay', 'foe_overlay', 'any_slot', 'foe_any', 'pinned_near'] as const
+/** 目標是人的幾種（needs 只對它們有意思；foe_any 是人或一台，needs 只看人） */
+export const UNIT_TARGETS: readonly string[] = ['enemy', 'ally', 'ally_or_self', 'near', 'downed_near', 'foe_any', 'pinned_near']
+/** choose[].use 能寫的鍵（這一項自己的消耗，蓋過技能這一欄 use 的同名鍵；M7-skill-keys K2） */
+export const CHOOSE_USE_KEYS = ['ap', 'ram', 'cash', 'favor'] as const
 export const MEAT_KEYS = [
   'target', 'attack', 'apply', 'free_move', 'cost', 'weapon_cost', 'trigger', 'evade', 'on_hit', 'give_ap', 'call', 'instinct', 'pending',
   'needs', 'when', 'range', 'picks', 'do', 'choose', 'mods', 'react', 'do_on', 'do_off', 'tags', 'action_tags', 'pool', 'alter', 'ransom', 'on_start', 'on_give_ap',
@@ -230,7 +232,7 @@ export function modsProblems(at: string, list: unknown): string[] {
     for (const key of ['per_fight', 'per_turn'] as const) {
       if (m[key] === undefined) continue
       if (!(isInt(m[key]) && (m[key] as number) >= 1)) p.push(`${here}.${key} 要是 1 以上的整數`)
-      else if (m.kind !== 'action_ap' && m.kind !== 'action_ram' && m.kind !== 'ram_free') p.push(`${here}.${key} 只有 action_ap、action_ram、ram_free 的修正用（次數在行動做完時記）`)
+      else if (m.kind !== 'action_ap' && m.kind !== 'action_ram' && m.kind !== 'ram_free' && m.kind !== 'hit') p.push(`${here}.${key} 只有 action_ap、action_ram、ram_free（次數在行動做完時記）與 hit（次數在攻擊做完時記）的修正用`)
     }
   })
   return p
@@ -316,7 +318,7 @@ function triggerProblems(m: Record<string, unknown>): string[] {
   const p = onlyKeys('meat.trigger', t, ['on', 'who', 'if', 'by', 'tag'])
   if (t.tag !== undefined) {
     if (!isText(t.tag)) p.push('meat.trigger.tag 要是標籤（這一擊帶著這個標籤才算）')
-    else if (!['attacked', 'hit', 'after'].includes(t.on as string)) p.push('meat.trigger.tag 只有 attacked、hit、after 用（看這一擊的標籤）')
+    else if (!['attacked', 'hit', 'after', 'overload'].includes(t.on as string)) p.push('meat.trigger.tag 只有 attacked、hit、after（看這一擊的標籤）與 overload（讓他過載的那一下的標籤）用')
   }
   if (t.by !== undefined) {
     const b = t.by
@@ -620,7 +622,12 @@ function columnProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kern
       m.picks.forEach((x, i) => {
         const at = `meat.picks[${i}]`
         if (!isRec(x)) return void p.push(`${at} 要是 { key, label, kind, required }`)
-        p.push(...onlyKeys(at, x, ['key', 'label', 'kind', 'required', 'adjacent', 'apart', 'needs', 'range', 'path']))
+        p.push(...onlyKeys(at, x, ['key', 'label', 'kind', 'required', 'adjacent', 'apart', 'needs', 'range', 'path', 'for_choice']))
+        if (x.for_choice !== undefined) {
+          if (!isText(x.for_choice)) p.push(`${at}.for_choice 要是用法的 key（選了那個用法才要選這一項）`)
+          else if (x.kind === 'choice') p.push(`${at}.for_choice 不能寫在 kind 是 choice 的那一項（它就是選用法的那一項）`)
+          else if (!(Array.isArray(m.choose) && m.choose.some((c) => isRec(c) && c.key === x.for_choice))) p.push(`${at}.for_choice「${x.for_choice}」不是 meat.choose 裡的 key`)
+        }
         if (x.path !== undefined && (!isText(x.path) || x.kind !== 'bench')) p.push(`${at}.path 要是路數的 id，而且只有 kind 是 bench 的用（只列名冊上帶這條路數的人）`)
         if (x.needs !== undefined) {
           if (x.kind !== 'foe' && x.kind !== 'ally') p.push(`${at}.needs 只有 kind 是 foe、ally 的用`)
@@ -655,8 +662,22 @@ function columnProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kern
       const keys = new Set<string>()
       m.choose.forEach((x, i) => {
         const at = `meat.choose[${i}]`
-        if (!isRec(x)) return void p.push(`${at} 要是 { key, label, do, when?, needs? }`)
-        p.push(...onlyKeys(at, x, ['key', 'label', 'do', 'when', 'needs']))
+        if (!isRec(x)) return void p.push(`${at} 要是 { key, label, do, when?, needs?, use?, side? }`)
+        p.push(...onlyKeys(at, x, ['key', 'label', 'do', 'when', 'needs', 'use', 'side']))
+        if (x.use !== undefined) {
+          if (!isRec(x.use) || Object.keys(x.use).length === 0) p.push(`${at}.use 要是 { ${CHOOSE_USE_KEYS.join('?, ')}? }（這一項自己的消耗，蓋過技能 use 的同名鍵）`)
+          else {
+            p.push(...onlyKeys(`${at}.use`, x.use, CHOOSE_USE_KEYS))
+            if (x.use.ap !== undefined && !(isInt(x.use.ap) && x.use.ap >= 0)) p.push(`${at}.use.ap 要是 0 以上的整數`)
+            if (x.use.ram !== undefined && !(isInt(x.use.ram) && x.use.ram >= 0)) p.push(`${at}.use.ram 要是 0 以上的整數`)
+            if (x.use.cash !== undefined) p.push(...plainFormula(`${at}.use.cash`, x.use.cash))
+            if (x.use.favor !== undefined && !(FAVORS as readonly unknown[]).includes(x.use.favor)) p.push(`${at}.use.favor 只能是 ${FAVORS.join('、')}（拿到 ${String(x.use.favor)}）`)
+          }
+        }
+        if (x.side !== undefined) {
+          if (x.side !== 'ally' && x.side !== 'foe') p.push(`${at}.side 只能是 ally、foe（這一項只對那一方的格子適用）`)
+          else if (m.target !== 'any_slot') p.push(`${at}.side 只有 target 是 any_slot 的技能用`)
+        }
         if (!isText(x.key)) p.push(`${at}.key 要是選項的鍵（字串）`)
         else if (keys.has(x.key)) p.push(`${at}.key「${x.key}」重複了`)
         else keys.add(x.key)
@@ -887,17 +908,49 @@ export function prepProblems(prep: unknown, kind: unknown, k?: Pick<Kernel, 'bat
 
 // ---- alter：把改動套在那個技能的 meat 上 ----
 
-/** 把 { '路徑': 值 } 套在一份 meat 的複本上（路徑用點分隔，中間缺的物件補出來；值是 null 就拿掉那一項）。 */
+/**
+ * 陣列裡的一項（alter 的路徑走進陣列；M7-skill-keys K7）：數字是索引；其餘的字在物件的陣列裡找 key 相同的那一項（choose、picks 都有 key）。
+ * 找不到回傳 -1。
+ */
+function arrayIndex(list: unknown[], seg: string): number {
+  if (/^\d+$/.test(seg)) return Number(seg) < list.length ? Number(seg) : -1
+  return list.findIndex((x) => isRec(x) && x.key === seg)
+}
+
+/**
+ * 把 { '路徑': 值 } 套在一份 meat 的複本上（路徑用點分隔，中間缺的物件補出來；值是 null 就拿掉那一項）。
+ * 路徑可以走進陣列（M7-skill-keys K7）：數字是索引，其餘的字是那個陣列裡 key 相同的那一項（'choose.guard.do.0.turns'：用法 guard 的第一個效果的 turns）。
+ * 陣列裡指到不存在的項目時，這一條不做（不補出陣列的項目）；值是 null 時把那一項從陣列拿掉。
+ */
 export function applySet(meat: Record<string, unknown>, set: Record<string, unknown>): Record<string, unknown> {
   const out = structuredClone(meat)
   for (const [path, value] of Object.entries(set)) {
     const keys = path.split('.')
-    let at: Record<string, unknown> = out
+    let at: Record<string, unknown> | unknown[] = out
+    let lost = false
     for (const key of keys.slice(0, -1)) {
-      if (!isRec(at[key])) at[key] = {}
-      at = at[key] as Record<string, unknown>
+      if (Array.isArray(at)) {
+        const i = arrayIndex(at, key)
+        const next: unknown = i < 0 ? undefined : at[i]
+        if (!(isRec(next) || Array.isArray(next))) {
+          lost = true
+          break
+        }
+        at = next
+        continue
+      }
+      if (!isRec(at[key]) && !Array.isArray(at[key])) at[key] = {}
+      at = at[key] as Record<string, unknown> | unknown[]
     }
+    if (lost) continue
     const last = keys[keys.length - 1]!
+    if (Array.isArray(at)) {
+      const i = arrayIndex(at, last)
+      if (i < 0) continue
+      if (value === null) at.splice(i, 1)
+      else at[i] = structuredClone(value)
+      continue
+    }
     // do、picks 是空陣列：這個版本沒有額外效果、不用選（拿掉那個鍵；格式檢查不收空的 do、picks）
     if (value === null || (Array.isArray(value) && value.length === 0 && keys.length === 1 && (last === 'do' || last === 'picks'))) delete at[last]
     else at[last] = structuredClone(value)

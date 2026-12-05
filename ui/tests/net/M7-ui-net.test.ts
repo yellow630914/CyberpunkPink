@@ -459,7 +459,9 @@ describe('五、帶潛', () => {
     const src = (await import('../../src/dialogs/character/NetTab.vue?raw')).default as string
     expect(src).toContain('eng.deck.lend.block(')
     expect(src).not.toMatch(/carry_slots|isHackPiece|class === 'hack'/)
-    expect(src).toContain('eng.deck.installBlock(pieceId)')
+    // 卸下的原因讀引擎的 removeBlock（借來的槽也是它回的，和裝上同一句），元件不再自己改讀裝上的原因
+    expect(src).toContain('selPiece.removeBlock')
+    expect(src).not.toContain('eng.deck.installBlock(pieceId)')
   })
 })
 
@@ -490,10 +492,10 @@ describe('六、探索地圖上的快駭', () => {
   it('隊上有人會主控：master() 回那一位；駭門沒有擋、也不必有甲板或程式；沒有人會：master 是 null，駭門的原因是引擎的', async () => {
     const yes = await startOffice()
     expect(yes.e.commission.master()).toEqual({ id: 'm1', name: '小葵' })
-    expect(yes.e.commission.hackDoorBlock(DOOR)).toBeNull()
+    expect(yes.e.commission.unlockBlock(DOOR, 'hack')).toBeNull()
     const no = await startOffice({ master: false })
     expect(no.e.commission.master()).toBeNull()
-    expect(no.e.commission.hackDoorBlock(DOOR)).toBe('沒有人會快駭（要有「主控」）。')
+    expect(no.e.commission.unlockBlock(DOOR, 'hack')).toBe('沒有人會快駭（要有「主控」）。')
   })
 
   it('駭開上鎖的門：按了就是引擎的 unlock(…, hack)：門開了、報告是 grid.unlock「駭開」；站得不對時原因是引擎的', async () => {
@@ -504,7 +506,7 @@ describe('六、探索地圖上的快駭', () => {
     expect(e.state.reports.at(-1)!.outcome.summary).toContain('駭開成功，門開了')
     expect(e.state.maps.instances[map]!.sheets.office!.cells['4,6']).toMatchObject({ kind: 'door' })
     const far = await startOffice({ at: [6, 7] })
-    expect(far.e.commission.hackDoorBlock(DOOR)).toBe('要站在上鎖的門旁邊才能動手。')
+    expect(far.e.commission.unlockBlock(DOOR, 'hack')).toBe('要站在上鎖的門旁邊才能動手。')
   })
 
   it('看得到的監視器列出來，每支的原因是引擎的 loopBlock：站得不對、沒有人會快駭；站在那一區的可以迴圈，成功後再按就說已經迴圈了', async () => {
@@ -555,7 +557,7 @@ describe('六、探索地圖上的快駭', () => {
   it('原始碼：RunTab 的駭開與迴圈鈕只讀 store；沒有 master_tier、擲骰、DC 的判斷', async () => {
     const src = (await import('../../src/components/commission/RunTab.vue?raw')).default as string
     expect(src).toContain('data-unlock="hack"')
-    expect(src).toContain('e.commission.hackDoorBlock(d)')
+    expect(src).toContain("e.commission.unlockBlock(d, 'hack')")
     expect(src).toContain('data-loop')
     expect(src).toContain('e.commission.loop(c.id)')
     expect(src).not.toMatch(/master_tier|rollCheck|dcBase/)

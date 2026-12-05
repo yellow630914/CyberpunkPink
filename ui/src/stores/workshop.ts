@@ -318,7 +318,7 @@ export const useWorkshop = defineStore('workshop', () => {
       const at = (pick.value + i) % inputs.length
       const rec = inputs[at]!
       try {
-        const view = eng.prompts.preview(task, rec.input, { promptset: draft.value, ...(adult.value ? { adult: true } : {}) })
+        const view = eng.prompts.preview(task, rec.input, { promptset: draft.value, ...(adult.value ? { adult: true } : {}) }, { task, chain: rec.chain, step: rec.step })
         const res: PreviewResult = { ok: true, view, label: `第 ${rec.floor} 樓之後的 ${rec.template}／${rec.step}`, count: inputs.length }
         if (view.target === key) return res
         fallback ??= res
@@ -466,11 +466,11 @@ export const useWorkshop = defineStore('workshop', () => {
   /** 預覽時每一條的狀態與字數、預算：用這個任務最近的輸入或樣本排一份請求（引擎的預覽）。 */
   const lorePreview = computed<PreviewResult>(() => {
     const task = loreTask.value
-    const inputs = [...eng.prompts.recent(task).map((r) => ({ input: r.input, label: `第 ${r.floor} 樓之後的 ${r.template}／${r.step}` })), ...samplesOf(task).map((x) => ({ input: x.input, label: `樣本：${x.name}` }))]
+    const inputs: Array<{ input: unknown; label: string; source?: { task: string; chain: string; step: string } }> = [...eng.prompts.recent(task).map((r) => ({ input: r.input, label: `第 ${r.floor} 樓之後的 ${r.template}／${r.step}`, source: { task, chain: r.chain, step: r.step } })), ...samplesOf(task).map((x) => ({ input: x.input, label: `樣本：${x.name}` }))]
     let why = ''
     for (const it of inputs) {
       try {
-        const view = eng.prompts.preview(task, it.input, { promptset: draft.value, ...(loreAdult.value ? { adult: true } : {}) })
+        const view = eng.prompts.preview(task, it.input, { promptset: draft.value, ...(loreAdult.value ? { adult: true } : {}) }, it.source)
         return { ok: true, view, label: it.label, count: inputs.length }
       } catch (e) { why ||= (e as Error).message }
     }

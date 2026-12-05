@@ -227,15 +227,17 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
                 <template v-if="doors.length">
                   <p class="h" style="margin-top: var(--space-4)">身邊上鎖的門</p>
                   <div v-for="d in doors" :key="d.join(',')" class="doorrow" data-door>
-                    <ReasonButton sm :reason="null" data-unlock="pick" @go="unlock(d, 'pick')">撬鎖</ReasonButton>
-                    <ReasonButton sm :reason="null" data-unlock="break" @go="unlock(d, 'break')">破門</ReasonButton>
-                    <ReasonButton sm :reason="e.commission.hackDoorBlock(d)" data-unlock="hack" @go="unlock(d, 'hack')">駭開</ReasonButton>
+                    <ReasonButton sm :reason="e.commission.unlockBlock(d, 'pick')" data-unlock="pick" @go="unlock(d, 'pick')">撬鎖</ReasonButton>
+                    <ReasonButton sm :reason="e.commission.unlockBlock(d, 'break')" data-unlock="break" @go="unlock(d, 'break')">破門</ReasonButton>
+                    <ReasonButton sm :reason="e.commission.unlockBlock(d, 'hack')" data-unlock="hack" @go="unlock(d, 'hack')">駭開</ReasonButton>
                   </div>
                 </template>
                 <template v-if="cameras.length">
                   <p class="h" style="margin-top: var(--space-4)">看得到的監視器<Hint>會快駭的人站在它拍得到的那一區，可以把它駭成迴圈：這一區就不會再拍到你。沒成功會被拍到。</Hint></p>
                   <div v-for="c in cameras" :key="c.id" class="doorrow" data-camera :data-camera-id="c.id">
-                    <span class="t-fine">{{ c.name }}</span>
+                    <span class="t-fine">{{ c.name }}<template v-if="c.zoneName">・{{ c.zoneName }}</template></span>
+                    <span v-if="c.looped" class="tag" data-camera-looped>已迴圈</span>
+                    <span v-if="c.controlled" class="tag" data-camera-controlled>已接管</span>
                     <ReasonButton sm :reason="c.block" data-loop @go="run(() => e.commission.loop(c.id))">迴圈</ReasonButton>
                     <span v-if="c.block" class="t-fine why" data-loop-why>{{ c.block }}</span>
                   </div>

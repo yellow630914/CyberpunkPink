@@ -15,10 +15,16 @@ const props = defineProps<{ entries: Array<LogEntry | EngineLogEntry>; /** 報�
 const eng = useEngine()
 /** 這則紀錄的圖：段落序號（1 起算）→ 圖的鍵 */
 const figuresOf = (e: LogEntry | EngineLogEntry): Map<number, Array<{ key: string; after: number }>> => (props.illustrate ? groupAfter(eng.images.figuresOf(String(e.id)), e.prose.length) : new Map())
-// 打開時（和換局、讀檔之後）一次把這一局所有紀錄的插圖列出來
-onMounted(() => { if (props.illustrate) void eng.images.loadAllScenes() })
-watch(() => eng.state.run, () => { if (props.illustrate) void eng.images.loadAllScenes() })
-const canIllustrate = (e: LogEntry | EngineLogEntry): boolean => !!props.illustrate && !('retracted' in e && e.retracted) && 'kind' in e
+// 打開時、新的紀錄進來時、換局讀檔之後：對畫面上的每一則問引擎有沒有插圖（問過的不再問）
+const loadScenes = (force = false): void => { if (props.illustrate) void eng.images.loadScenesFor(props.entries.map((e) => String(e.id)), force) }
+onMounted(() => loadScenes())
+watch(() => props.entries.length, () => loadScenes())
+watch(() => eng.state.run, () => loadScenes(true))
+/**
+ * 插圖與續寫／重寫的工具列：只有「寫了正文」的那一則才畫。喘口氣、輿論戰的每一步、同街區的移動、委託中的喘口氣（任務鏈路由接上之後不寫正文、併進上一樓）
+ * 沒有正文（紀錄上只有一句摘要），畫出來按下去沒有東西可以插圖、接著寫，所以整排不畫；寫沒寫正文看引擎那份報告的 narration.text（textOf）。
+ */
+const canIllustrate = (e: LogEntry | EngineLogEntry): boolean => !!props.illustrate && !('retracted' in e && e.retracted) && 'kind' in e && eng.textOf(String(e.id)) !== null
 defineEmits<{ (e: 'record', id: string): void }>()
 </script>
 

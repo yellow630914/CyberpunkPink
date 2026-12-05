@@ -80,6 +80,8 @@ interface Dot {
   turns: number
   by: string
   tier: number
+  /** 施放時那個行動的標籤（hack、hack:neural……）：每回合跳的時候帶上，讓他過載的那一下分得出是哪一種快駭（M7-skill-keys K13） */
+  tags?: string[]
 }
 
 export const extOf = (o: { ext?: Record<string, unknown> }): Record<string, unknown> => {
@@ -99,7 +101,8 @@ function dotOp(ctx: Ctx, e: Eff): void {
   }
   const old = dotOf(u)
   const turns = Math.max(1, qty(ctx, e.turns, 1))
-  const dot: Dot = { name: ctx.source.name, amount: e.amount as number | string, turns, by: user.id, tier: ctx.n.tier ?? 0 }
+  const tags = run.actingTags(user)
+  const dot: Dot = { name: ctx.source.name, amount: e.amount as number | string, turns, by: user.id, tier: ctx.n.tier ?? 0, ...(tags.length ? { tags } : {}) }
   extOf(u).dot = dot
   run.say(`${unitTag(u)}：${dot.name}${old ? `（蓋掉了${old.name}）` : ''}，之後 ${turns} 個回合開始時各受一次感載。`, 'status', { target: u.id, hack: ctx.source.id, turns, by: user.id }, user)
   ctx.last.ok = true
@@ -110,7 +113,11 @@ function tickDot(run: BattleRun, u: BattleUnit): void {
   if (!dot || !u.load || u.out) return
   const by = run.battle.units[dot.by]
   const v = Math.max(0, Math.round(amount({ run, user: by ?? u, n: { tier: dot.tier } }, dot.amount)))
-  if (v > 0) run.addLoad(u, v, by, { label: dot.name })
+  // 施放的人帶著施放時的標籤（他讓目標過載時，overload 的 tags 是它們）
+  if (v > 0) {
+    if (by) run.withActing(by, dot.tags ?? [], () => run.addLoad(u, v, by, { label: dot.name }))
+    else run.addLoad(u, v, by, { label: dot.name })
+  }
   dot.turns -= 1
   if (dot.turns <= 0 && isRecord(u.ext.hack)) {
     delete u.ext.hack.dot

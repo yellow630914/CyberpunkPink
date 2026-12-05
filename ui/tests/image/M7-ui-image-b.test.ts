@@ -326,7 +326,11 @@ describe('4 正文插圖：每則紀錄一顆「插圖」、圖插在分鏡指�
     report(e, ['只有一段。'])
     const entries = e.log
     const on = await render(pinia, LogView, { entries, illustrate: true })
-    expect((on.match(/data-illustrate-toggle/g) ?? []).length).toBe(entries.length)
+    // 只有寫了正文的那幾則有「插圖」：沒有正文的（開局、喘口氣這類只有一句摘要）整排工具列不畫
+    const withText = entries.filter((x) => e.textOf(String(x.id)) !== null)
+    expect(withText.length).toBe(2)
+    expect(withText.length).toBeLessThan(entries.length)
+    expect((on.match(/data-illustrate-toggle/g) ?? []).length).toBe(withText.length)
     expect(await render(pinia, LogView, { entries })).not.toContain('data-illustrate-toggle')
   })
   it('段落的分法和引擎一致：單換行的正文，紀錄的段數 = 引擎數的段數（插圖的 after 才對得上）', async () => {

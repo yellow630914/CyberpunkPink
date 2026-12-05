@@ -30,10 +30,11 @@ export const TREE_XP: readonly number[] = [0, 40, 120, 240, 400]
  * M3-skill-net-b：remote_uses 遠端叫人每場次數加減（內海欄的叫人；現實的 call_uses 在內海欄寫不了）；no_flash 大於 0 時這個人過載不閃斷（RAM 不歸零、閃斷拿掉：護盤）；
  * ram_free 帶這些標籤的行動花掉的 RAM 做完退回來（定調、曝光的共鳴；tags 或 tags_any 寫行動的 id，per_fight 每場只退幾次）；no_pin 大於 0 時這個人釘不住（為你而唱）；
  * link_relief 偶像替隊友分擔感載時自己少受幾點（我還可以！）；turn_extra 寫了 per_turn 的技能（或同一組）每回合多幾次（tags 寫技能的 id 或組的名字；繞指柔：誘惑攻擊每回合 2 次）。
+ * M7-skill-keys：cash_pct 這個人用技能花的現金加減幾 %（tags 寫技能的 id；黑市門路：代理 −20）。算完的錢四捨五入，最少 0。
  */
 export const FEATURE_MOD_KINDS = [
   'instinct_points', 'instinct_cap', 'instinct_free', 'call_uses', 'call_hit', 'aim_all', 'no_wound', 'damage_roll', 'give_ap_cap', 'tease_hit', 'tease_bonus', 'use_extra',
-  'remote_uses', 'no_flash', 'ram_free', 'no_pin', 'link_relief', 'turn_extra',
+  'remote_uses', 'no_flash', 'ram_free', 'no_pin', 'link_relief', 'turn_extra', 'cash_pct',
 ] as const
 export type FeatureModKind = (typeof FEATURE_MOD_KINDS)[number]
 export type AnyModKind = ModKind | FeatureModKind
@@ -80,6 +81,8 @@ export interface PathEntry {
 export type MeatTarget =
   | 'enemy' | 'ally' | 'self' | 'ally_slot' | 'enemy_slot' | 'none'
   | 'ally_or_self' | 'near' | 'downed_near' | 'foe_slot' | 'own_overlay' | 'foe_overlay'
+  // M7-skill-keys：any_slot 任何一方的一格（改寫地形）；foe_any 敵方的人或敵方沒被擊落的一台（收買）；pinned_near 相鄰一格被釘住的隊友（拉回來的內海欄）
+  | 'any_slot' | 'foe_any' | 'pinned_near'
 export type CallOption = 'shot' | 'cover_up' | 'cover_down' | 'heal' | 'vent'
 
 /** 自己的條件（每一項一句灰掉的原因）。mods 的 when 可以多用 first_round、in_cover、other_*。 */
@@ -181,7 +184,10 @@ export interface TriggerDef {
   who: string
   /** attacked 沒有；hit：wound；after：miss、hit、melee、bridged；checked：檢定的標籤 */
   if?: string
-  /** attacked、hit、after 專用：這一擊帶著這個標籤才算（攻擊效果的 tags，例如超頻的 overclock；M3-skill-net-a：點放「每場第一次超頻之後」） */
+  /**
+   * attacked、hit、after 專用：這一擊帶著這個標籤才算（攻擊效果的 tags，例如超頻的 overclock；M3-skill-net-a：點放「每場第一次超頻之後」）。
+   * overload 也能寫（M7-skill-keys K13）：讓他過載的那一下帶著這個標籤才算（謝謝招待：hack:neural；overload 掛點的 tags）
+   */
   tag?: string
   /** 做這件事的人（攻擊的人、讓他過載的人、擲檢定的人、讓他退出的人）要符合的條件：needs 同技能的 needs，range 是和反應的人的距離（討債：有橋、距離 2 以內）。沒帶 by 的事不觸發 */
   by?: { needs?: NeedsDef; range?: [number, number] }
@@ -233,6 +239,8 @@ export interface PickDecl {
   /** kind 是 foe、ally 時：選的人要符合這些條件（不符合的選項灰掉，寫出原因）；range 是和自己的距離（傾城的第二個目標：有橋、距離 2 以內） */
   needs?: NeedsDef
   range?: [number, number]
+  /** 只有選了這個用法（choose 的 key）才要選這一項；選了別的用法這一項不算（封鎖：選了放防爆門才要選放在哪一格；M7-skill-keys K13） */
+  for_choice?: string
 }
 export interface ChooseEntry {
   key: string
@@ -240,6 +248,10 @@ export interface ChooseEntry {
   do: Array<Record<string, unknown>>
   when?: WhenDef
   needs?: NeedsDef
+  /** 這一項自己的消耗（M7-skill-keys K2）：蓋過技能這一欄 use 的同名鍵（代理三選一的價錢各不同） */
+  use?: Pick<AbilityUse, 'ap' | 'ram' | 'cash' | 'favor'>
+  /** 目標是 any_slot 時：這一項只對那一方的格子適用（改寫地形：引爆與拆掩體是敵方的格，防爆門是我方的格；M7-skill-keys K13） */
+  side?: 'ally' | 'foe'
 }
 export interface AlterEntry {
   ability: string

@@ -46,9 +46,13 @@ function ramAfterDiscount(view: BattleView, u: BattleUnit, ab: AbilityEntry, ram
   return d > 0 ? Math.max(1, ram - d) : ram
 }
 
-/** 一個技能要花的：行動點（沒寫行動點、也沒寫別的池時是 1，和舊的一樣）、RAM、現金、人情。 */
-export function costOf(view: BattleView, u: BattleUnit, ab: AbilityEntry): Cost {
-  const use = useOf(ab, layerOf(view))
+/**
+ * 一個技能要花的：行動點（沒寫行動點、也沒寫別的池時是 1，和舊的一樣）、RAM、現金、人情。
+ * over 是這一步選的用法自己的消耗（choose[].use；M7-skill-keys K2）：同名的鍵蓋過技能這一欄的 use。
+ * 現金算完再吃修正 cash_pct（tags 是技能的 id；黑市門路：代理 −20%），四捨五入、最少 0。
+ */
+export function costOf(view: BattleView, u: BattleUnit, ab: AbilityEntry, over?: Pick<AbilityUse, 'ap' | 'ram' | 'cash' | 'favor'>): Cost {
+  const use: AbilityUse = over ? { ...useOf(ab, layerOf(view)), ...over } : useOf(ab, layerOf(view))
   const cost: Cost = { ap: use.ap ?? (poolCost(use) ? 0 : 1) }
   if (use.ram) cost.ram = ramAfterDiscount(view, u, ab, use.ram)
   if (use.ram_all_min !== undefined) {
@@ -57,7 +61,9 @@ export function costOf(view: BattleView, u: BattleUnit, ab: AbilityEntry): Cost 
   // 內海：照常花手上武器構裝的 RAM（武器自己寫的 pool.ram，沒寫是 1）；現實的武器沒有 RAM，不算
   if (use.weapon_ram && layerOf(view) === 'net' && wielded(u)) cost.ram = (cost.ram ?? 0) + (wielded(u)!.pool?.ram ?? 1)
   if (use.cash !== undefined) {
-    const v = Math.max(0, Math.round(amount({ run: view as unknown as BattleRun, user: u, n: { tier: tierIn(u, ab.path) } }, use.cash)))
+    const raw = Math.max(0, Math.round(amount({ run: view as unknown as BattleRun, user: u, n: { tier: tierIn(u, ab.path) } }, use.cash)))
+    const pct = raw ? featureTotal(view, u, 'cash_pct', [ab.id]) : 0
+    const v = pct ? Math.max(0, Math.round((raw * (100 + pct)) / 100)) : raw
     if (v) cost.cash = v
   }
   if (use.favor) cost[`favor_${use.favor}`] = 1

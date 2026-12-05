@@ -1,18 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, computed, reactive } from 'vue'
-import type { DistrictId, EquipSlotId, ItemStack, Point, Condition } from '../data/types'
-import { PROTAGONIST, PARTY, START_INVENTORY, START_EQUIP, START_QUICK } from '../data/character'
-import { NPCS } from '../data/npcs'
+import type { DistrictId } from '../data/types'
+import { PROTAGONIST, PARTY } from '../data/character'
 import { DISTRICTS } from '../data/districts'
 import { legacyFacilityAt } from '../data/demo'
-import { ITEMS, itemDef } from '../data/items'
-import { EQUIP_SLOTS } from '../data/character'
-import { MORE_NPCS } from '../data/roster'
-import { START_BASICS, START_LEARNED, START_NIGHT, START_PARAMS, START_TENDENCY, START_FAME, START_SEX } from '../data/profile'
+import { START_BASICS, START_LEARNED } from '../data/profile'
 import { useEngine } from './engine'
 import { useUi } from './ui'
 import { packSave, rollbackKeeping, type Snapshot } from '../lib/save'
-import { sanitizeDyes, type Dye } from '../lib/craftView'
 
 /**
  * 假存檔：主角、背包、裝備、所在地、時間、錢、紀錄（義體、沉溺、藥是引擎的：stores/engine.ts 的 body）。
@@ -24,10 +19,10 @@ export interface LogEntry { id: number | string; time: string; place: string; pr
 /** 存檔裡的狀態的樣子（serialize() 回傳的）。 */
 export interface SaveShape {
   day: number; minutes: number; money: { fav: number }; hostility: Record<string, number>
-  character: typeof PROTAGONIST; party: typeof PARTY; inventory: ItemStack[]; equip: Partial<Record<EquipSlotId, string>>
-  quick: Array<string | null>; coatClosed: boolean; npcs: Record<string, import('../data/types').Npc>; loc: { district: DistrictId; block: string; pos?: Point; facility: string | null }; log: LogEntry[]
-  basics: Record<string, number>; learned: string[]; nightLearned: string[]; params: typeof START_PARAMS; tendency: typeof START_TENDENCY
-  fame: Record<string, number>; sexRecord: typeof START_SEX
+  character: typeof PROTAGONIST; party: typeof PARTY; loc: { district: DistrictId; block: string; pos?: { x: number; y: number }; facility: string | null }; log: LogEntry[]
+  basics: Record<string, number>; learned: string[]
+  /** 舊存檔的假背包、裝備、快捷列、NPC、夜課、參數、傾向、名聲、性經歷記錄、染色（背包與裝備、NPC、夜課、成人、名聲都在引擎之後不再使用；讀到就略過） */
+  inventory?: unknown; equip?: unknown; quick?: unknown; coatClosed?: unknown; npcs?: unknown; nightLearned?: unknown; params?: unknown; tendency?: unknown; fame?: unknown; sexRecord?: unknown
   /** 舊存檔的假頻道（頻道搬進引擎之後不再使用；讀到就略過） */
   channel?: unknown
   /** 舊存檔的假契約（契約搬進引擎之後不再使用；讀到就略過） */
@@ -46,8 +41,7 @@ export interface SaveShape {
   /** 第 3 版：家園的 store（家園搬進引擎之後不再使用，讀到就略過）。subnet 是舊存檔留下的欄位（子網搬進引擎之後不再使用，讀到就略過） */
   home?: Record<string, unknown> | null
   subnet?: Record<string, unknown> | null
-  /** 第 4 版：染色（key 是「uid:背包那一疊」或「slot:穿著的格子」） */
-  dyes?: Record<string, Dye>
+  dyes?: unknown
 }
 
 const WEEKDAYS = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
@@ -83,27 +77,14 @@ export const useGame = defineStore('game', () => {
   const hostility = reactive<Record<string, number>>({ 緋櫻: 62, 野良: 30, 伊甸園: 18 })
   const character = reactive(structuredClone(PROTAGONIST))
   const party = reactive(structuredClone(PARTY))
-  const inventory = ref<ItemStack[]>(structuredClone(START_INVENTORY))
-  const equip = reactive<Partial<Record<EquipSlotId, string>>>({ ...START_EQUIP })
-  const quick = ref<Array<string | null>>([...START_QUICK])
-  const coatClosed = ref(true)
-  const npcs = reactive(structuredClone({ ...NPCS, ...MORE_NPCS }))
   // ---- 第二版 ----
   const basics = reactive<Record<string, number>>({ ...START_BASICS })
   const learned = ref<string[]>([...START_LEARNED])
-  const nightLearned = ref<string[]>([...START_NIGHT])
-  const params = reactive({ ...START_PARAMS })
-  const tendency = reactive(structuredClone(START_TENDENCY))
-  const fame = reactive({ ...START_FAME })
-  const sexRecord = reactive(structuredClone(START_SEX))
   /** 最近一場戰鬥的結果：戰鬥畫面離開時寫，委託頁讀了推進階段（不進存檔） */
   const lastBattle = ref<{ kind: 'real' | 'net' | 'opinion' | 'subnet' | 'scene'; result: string; text: string; rounds?: number; crits?: number; downs?: number; lethal?: number } | null>(null)
-  /** 染色（EQUIPMENT 第 9 節）：背包裡的一疊或穿著的一格染成的主色調與副色調；沒有就是預設的顏色 */
-  const dyes = reactive<Record<string, Dye>>({})
   const snapshots = ref<Snapshot[]>([])
   /** 紀錄：引擎的報告轉成的（最新的在最前面） */
   const log = computed<LogEntry[]>(() => eng.log)
-  let uidSeq = 100
 
   const timeLabel = computed(() => {
     const h = Math.floor(minutes.value / 60) % 24, m = minutes.value % 60
@@ -128,16 +109,6 @@ export const useGame = defineStore('game', () => {
   /** 狀態列的敵對值：引擎的量表（舊的 hostility 只剩舊系統自己讀寫） */
   const topHostility = computed(() => eng.hostilityTop(2))
 
-  const carriedWeight = computed(() => {
-    // 家具直接送到家裡，不算身上的重量
-    let w = inventory.value.reduce((s, st) => s + (ITEMS[st.def]?.kind === 'furniture' ? 0 : ITEMS[st.def]?.weight ?? 0) * st.qty, 0)
-    for (const id of Object.values(equip)) if (id) w += ITEMS[id]?.weight ?? 0
-    return Math.round(w * 10) / 10
-  })
-  /** 快取格：每個人 2 格＋腰帶 1＋戰術背心 2（EQUIPMENT 4.1 節） */
-  const quickCap = computed(() => 2 + 1 + (equip.armor === 'it_7d6ad2' ? 2 : 0))
-  const coveredSlots = computed(() => new Set(coatClosed.value && equip.coat ? EQUIP_SLOTS.filter(s => s.coveredByCoat).map(s => s.id) : []))
-
   function advance(mins: number) {
     if (mins <= 0) return
     const why = eng.commit({ summary: '時間過去', action: 'ui.time', changes: [{ op: 'time', minutes: mins }] }, { attach: true })
@@ -149,96 +120,31 @@ export const useGame = defineStore('game', () => {
     const why = eng.commit({ summary: e.prose[0] ?? '', prose, results: (e.changes ?? []).map(c => c.text), place: e.place ?? placeLabel.value })
     if (why) useUi().toast(why, 'warn')
   }
-  function addItem(def: string, qty = 1, condition: Condition = '全新', dye?: Dye | null) {
-    // 染過的那一疊不和沒染的合併
-    const st = dye ? null : inventory.value.find(s => s.def === def && s.condition === condition && !s.unknown && !dyes[`uid:${s.uid}`])
-    if (st) { st.qty += qty; return st.uid }
-    const uid = `u${uidSeq++}`
-    inventory.value.push({ uid, def, qty, condition })
-    if (dye) dyes[`uid:${uid}`] = { ...dye }
-    return uid
-  }
-  function removeItem(uid: string, qty = 1) {
-    const i = inventory.value.findIndex(s => s.uid === uid)
-    if (i < 0) return
-    inventory.value[i].qty -= qty
-    if (inventory.value[i].qty <= 0) { delete dyes[`uid:${uid}`]; inventory.value.splice(i, 1) }
-  }
-  function stackOf(uid: string) { return inventory.value.find(s => s.uid === uid) ?? null }
-
-  /** 把背包裡的一件穿上；原本那一件回背包。 */
-  function equipItem(slot: EquipSlotId, uid: string) {
-    const st = stackOf(uid)
-    if (!st) return
-    const prev = equip[slot]
-    const prevDye = dyes[`slot:${slot}`] ?? null
-    const newDye = dyes[`uid:${uid}`] ?? null
-    equip[slot] = st.def
-    removeItem(uid)
-    if (newDye) dyes[`slot:${slot}`] = { ...newDye }
-    else delete dyes[`slot:${slot}`]
-    if (prev) addItem(prev, 1, '全新', prevDye)
-  }
-  function unequip(slot: EquipSlotId) {
-    const prev = equip[slot]
-    if (!prev) return
-    const d = dyes[`slot:${slot}`] ?? null
-    delete equip[slot]
-    delete dyes[`slot:${slot}`]
-    addItem(prev, 1, '全新', d)
-  }
-  /** 染一疊或一格（key：「uid:…」或「slot:…」）；null 是換回預設的顏色 */
-  function setDye(key: string, d: Dye | null) {
-    if (d) dyes[key] = { primary: d.primary, secondary: d.secondary }
-    else delete dyes[key]
-  }
-  function itemName(def: string) { return itemDef(def).name }
-
-  function setQuick(i: number, def: string | null) {
-    const q = [...quick.value]
-    while (q.length <= i) q.push(null)
-    q[i] = def
-    quick.value = q
-  }
-
   // ---- 存檔（lib/save.ts） ----
   /** 存檔裡的狀態：全部是可以 JSON 化的東西。 */
   function serialize() {
     return JSON.parse(JSON.stringify({
       money: { fav: money.fav }, hostility: { ...hostility }, character: { ...character }, party: [...party],
-      inventory: inventory.value, equip: { ...equip }, quick: quick.value, coatClosed: coatClosed.value, npcs: { ...npcs }, loc: { ...loc },
-      basics: { ...basics }, learned: learned.value, nightLearned: nightLearned.value, params: { ...params }, tendency: { ...tendency },
-      fame: { ...fame }, sexRecord: { ...sexRecord },
-      dyes: { ...dyes },
+      loc: { ...loc },
+      basics: { ...basics }, learned: learned.value,
     })) as SaveShape
   }
   type SaveState = SaveShape
   /** 讀回一份狀態。v1 的存檔少了第二版的欄位：少的保留現在的值。 */
   function hydrate(d: Partial<SaveState>) {
-    const put = <T extends object>(target: T, v: unknown) => { if (v && typeof v === 'object') { for (const k of Object.keys(target)) if (!(k in (v as object))) delete (target as Record<string, unknown>)[k]; Object.assign(target, structuredClone(v)) } }
     // 帳戶與現金是引擎管的，讀檔不碰（舊存檔裡的 acc、cash 忽略）；這裡只有好感點
     if (typeof d.money?.fav === 'number') money.fav = d.money.fav
     if (d.hostility) Object.assign(hostility, d.hostility)
     if (d.character) Object.assign(character, structuredClone(d.character))
     if (d.party) party.splice(0, party.length, ...structuredClone(d.party))
-    if (d.inventory) inventory.value = structuredClone(d.inventory)
-    if (d.equip) put(equip, d.equip)
-    if (d.quick) quick.value = [...d.quick]
-    if (typeof d.coatClosed === 'boolean') coatClosed.value = d.coatClosed
-    if (d.npcs) Object.assign(npcs, structuredClone(d.npcs))
     // 所在地在引擎的存檔裡（loc 是舊存檔的欄位，讀的時候不碰）
     if (d.basics) Object.assign(basics, d.basics)
     if (d.learned) learned.value = [...d.learned]
-    if (d.nightLearned) nightLearned.value = [...d.nightLearned]
-    if (d.params) Object.assign(params, d.params)
-    if (d.tendency) Object.assign(tendency, structuredClone(d.tendency))
-    if (d.fame) Object.assign(fame, d.fame)
-    if (d.sexRecord) Object.assign(sexRecord, structuredClone(d.sexRecord))
+    // d.inventory、d.equip、d.quick、d.coatClosed、d.npcs、d.nightLearned、d.params、d.tendency、d.fame、d.sexRecord、d.dyes 是舊存檔的假背包、裝備、快捷列、NPC、夜課、參數、傾向、名聲、性經歷記錄與染色（都在引擎裡了）：讀到就略過
     // d.pending、d.guides 是舊存檔的假待處理與假指南紀錄：待處理由引擎排（pendingList）、指南紀錄在引擎的存檔裡（guides），讀到就略過
     // d.vehicles 與 d.wrecked 是舊存檔的假載具（自己的車搬進引擎的 ext.vehicles 之後不再存在畫面的 store）：讀到就略過，不搬進引擎
     // d.mech 是舊存檔的假機甲：機甲搬進引擎之後不再存在畫面的 store，讀到就略過
     // d.home 是舊存檔（第 3 版）的家園：家園搬進引擎之後不再存在畫面的 store，讀到就略過
-    if (d.dyes) { for (const k of Object.keys(dyes)) delete dyes[k]; Object.assign(dyes, sanitizeDyes(d.dyes)) }
   }
   function saveMeta(kind: '手動' | '自動' | '快照' = '手動') {
     return { label: `第 ${day.value} 天 ${timeLabel.value}・${placeLabel.value}`, day: day.value, time: timeLabel.value, place: placeLabel.value, savedAt: new Date().toISOString(), kind }
@@ -270,10 +176,10 @@ export const useGame = defineStore('game', () => {
   }
 
   return {
-    day, minutes, money, hostility, character, party, inventory, equip, quick, coatClosed, npcs, loc, log,
-    timeLabel, weekday, billIn, district, facility, placeLabel, topHostility, carriedWeight, quickCap, coveredSlots,
-    advance, addLog, addItem, removeItem, stackOf, equipItem, unequip, itemName,
-    basics, learned, nightLearned, params, tendency, fame, sexRecord, lastBattle, snapshots,
-    dyes, setDye, setQuick, serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,
+    day, minutes, money, hostility, character, party, loc, log,
+    timeLabel, weekday, billIn, district, facility, placeLabel, topHostility,
+    advance, addLog,
+    basics, learned, lastBattle, snapshots,
+    serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,
   }
 })

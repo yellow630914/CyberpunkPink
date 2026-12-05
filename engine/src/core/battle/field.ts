@@ -202,8 +202,9 @@ const cutWhen = (b: BattleState, until: number): string => (until <= b.round ? '
  * - 只能換到相鄰的格：和那一格的隊友交換，或移到空格。
  * - 往後退到空格、讓原本那一格空著：原本那一格要有遮蔽（掩體、半掩體或煙霧）。沒有遮蔽的空格撐不住線，退了也會被補位推回來。
  * - 被斷路的那一格（run.cutSlot）不能換位進出：站在上面的人出不去，別人也換不進去。
+ * - holds（傳 run.holdsSlot）：那一格的隊友被定住了（狀態 hold_slot），不能和他交換位置（M7-skill-keys K13）。
  */
-export function moveBlock(b: BattleState, u: BattleUnit, to: number, noMove: boolean): string | null {
+export function moveBlock(b: BattleState, u: BattleUnit, to: number, noMove: boolean, holds?: (x: BattleUnit) => boolean): string | null {
   if (to < 1 || to > BATTLE_SLOTS) return '沒有這一格。'
   if (Math.abs(to - u.slot) !== 1) return '只能換到相鄰的格。'
   const from = cutUntil(b, u.side, u.slot)
@@ -211,10 +212,20 @@ export function moveBlock(b: BattleState, u: BattleUnit, to: number, noMove: boo
   const into = cutUntil(b, u.side, to)
   if (into !== undefined) return `第 ${to} 格被斷路了，${cutWhen(b, into)}換不進這一格。`
   if (noMove) return '被壓制了，這一回合不能換位。'
-  if (unitAt(b, u.side, to)) return null
+  const other = unitAt(b, u.side, to)
+  // 那一格的隊友被定住了（hold_slot；傳 run.holdsSlot 進來才問）：不能和他交換位置
+  if (other && holds?.(other)) return `${other.name}被定住了，不能和他交換位置。`
+  if (other) return null
   if (to > u.slot && coverLevel(coverAt(b, u.side, u.slot)) === 0) return '往後退、讓前面空著的時候，原本那一格要有遮蔽（掩體、半掩體或煙霧）；沒有遮蔽的空格撐不住線。'
   return null
 }
+
+/**
+ * 攤開狀態（M7-skill-keys K3：代理的「買情報」）：battle.field 的 `reveal:<side>` 是 true 時，那一方全部單位的狀態對另一方攤開。
+ * 效果 reveal（features/combat）寫它；畫面要藏敵方資訊的那一天照它決定攤不攤（現在畫面全部看得到，dev/adr/0031）。
+ */
+export const revealKey = (side: BattleSide): string => `reveal:${side}`
+export const revealed = (b: Pick<BattleState, 'field'>, side: BattleSide): boolean => b.field[revealKey(side)] === true
 
 export function overlayAt(b: BattleState, side: BattleSide, slot: number): BattleOverlay | undefined {
   return b.overlays.find((o) => !o.down && o.side === side && o.slot === slot)

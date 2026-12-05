@@ -3,9 +3,9 @@
 // 被動與共鳴變成修正（mods.ts）、反應（reactions.ts）、花費的減免是 action_ap 的修正（次數在 action.done 記）。
 // 不 import 別的功能：技能自己用 run.attack 與 run.effects，不呼叫 features/combat 的行動。
 
-import type { BattleActionDef, BattleInput, BenchEntry, BattlePick, BattlePickOption, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, BattleWeapon, Kernel, RollPart } from '../../core'
+import type { BattleActionDef, BattleInput, BenchEntry, BattlePick, BattlePickOption, BattleRun, BattleTarget, BattleTargetKind, BattleTargetOption, BattleUnit, BattleView, BattleWeapon, Kernel, RollPart } from '../../core'
 import type { AttackResult } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, WOUND_PARTS, coverAt, gradeDice, noteAttack, onField, otherSide, unitAt, unitsOf, wielded } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, WOUND_PARTS, coverAt, gradeDice, noteAttack, onField, otherSide, poolName, poolShort, unitAt, unitsOf, wielded } from '../../core'
 import { aiDefsOf, registerAiStance } from './ai'
 import type { Layer } from './column'
 import { OVERCLOCK, colIn, colOf, gearBlocks, layerOf, liveCols } from './column'
@@ -26,7 +26,7 @@ import { adminNeed, bumpUses, costOf, setupResources, usageBlocks, useOf } from 
 import { flowTierOf } from './stats'
 import { syncWallet } from './wallet'
 import { teaseEntry, teaseOf } from './social'
-import type { AbilityEntry, MeatDef, PathEntry, PickDecl, UnitAbilities } from './types'
+import type { AbilityEntry, AbilityUse, ChooseEntry, MeatDef, PathEntry, PickDecl, UnitAbilities } from './types'
 import { OWNER } from './types'
 import { equippedOf, hasAbility, isRec, tierIn, unitAbilities } from './unitdata'
 import { linkAction, registerLink } from './link'
@@ -118,7 +118,11 @@ function effectiveMeat(view: Pick<BattleView, 'k' | 'mode'>, u: BattleUnit, ab: 
 const TARGET_KIND = {
   enemy: 'foe', ally: 'ally', self: 'none', none: 'none', ally_slot: 'ally_slot', enemy_slot: 'foe_slot', foe_slot: 'foe_slot',
   ally_or_self: 'unit', near: 'unit', downed_near: 'unit', own_overlay: 'overlay', foe_overlay: 'overlay',
+  any_slot: 'mixed', foe_any: 'mixed', pinned_near: 'unit',
 } as const
+
+/** 一欄的目標在核心是哪一種（誘惑攻擊、誘導打的是敵人）。 */
+const kindOfCol = (m: MeatDef): BattleTargetKind => TARGET_KIND[m.tease || m.lure ? 'enemy' : (m.target ?? 'none')] ?? 'none'
 
 /** 目標是人的技能：現在可以選的候選（不看 needs 與距離）。 */
 function candidates(view: BattleView, u: BattleUnit, m: MeatDef): BattleUnit[] {
@@ -130,6 +134,10 @@ function candidates(view: BattleView, u: BattleUnit, m: MeatDef): BattleUnit[] {
     case 'near': return unitsOf(b, u.side)
     // 倒下的：生命歸零（down）與餘韻疊滿昏過去（burnout）都列出來；昏過去的選不了（targetsOf 寫出原因），拉回來只收 down
     case 'downed_near': return Object.values(b.units).filter((t) => t.side === u.side && (t.out === 'down' || t.out === 'burnout') && t.id !== u.id && t.slot >= 1)
+    // 被釘住的隊友（內海；拉回來的內海欄，M7-skill-keys K11）
+    case 'pinned_near': return Object.values(b.units).filter((t) => t.side === u.side && t.out === 'pinned' && t.id !== u.id && t.slot >= 1)
+    // 敵方的人（敵方掛著的一台另外列：targetsOf）
+    case 'foe_any': return unitsOf(b, otherSide(u.side))
     default: return []
   }
 }
@@ -146,11 +154,14 @@ function targetsOf(view: BattleView, u: BattleUnit, m: MeatDef): BattleTargetOpt
     case 'ally':
     case 'ally_or_self':
     case 'near':
-    case 'downed_near': {
-      return candidates(view, u, m).map((t) => {
+    case 'downed_near':
+    case 'pinned_near':
+    case 'foe_any': {
+      const people = candidates(view, u, m).map((t): BattleTargetOption => {
         const blocks: string[] = []
         if (m.target === 'near' && t.id !== u.id && !adjacentTo(u, t)) blocks.push(`${t.name}不在相鄰的格子，只能對自己或相鄰的隊友用。`)
         if (m.target === 'downed_near' && !adjacentTo(u, t)) blocks.push(`${t.name}不在相鄰的格子，只能對相鄰倒下的隊友用。`)
+        if (m.target === 'pinned_near' && !adjacentTo(u, t)) blocks.push(`${t.name}不在相鄰的格子，只能對相鄰被釘住的隊友用。`)
         if (m.target === 'downed_near' && t.out === 'burnout') blocks.push(`${t.name}是餘韻疊滿再過載才昏過去的，不是因為生命值歸零倒下，這一招拉不回來。`)
         blocks.push(...needsBlocks(view, t, m.needs))
         const far = rangeBlock(u, t.slot, m.range)
@@ -163,6 +174,24 @@ function targetsOf(view: BattleView, u: BattleUnit, m: MeatDef): BattleTargetOpt
           ...(m.target === 'enemy' && atk && w ? { hint: { hit: view.hitChance(u, t, w, { aimed: atk.aimed, hit: atk.hit, tags: ['skill'] }) } } : {}),
         }
       })
+      if (m.target !== 'foe_any') return people
+      // 敵方的人或敵方沒被擊落的一台（收買：一隻雜兵蕾絲或一個守衛程式；needs 只看人）
+      const things = view.battle.overlays
+        .filter((o) => !o.down && o.side !== u.side)
+        .map((o): BattleTargetOption => ({ target: { overlay: o.id }, blocks: rangeBlock(u, o.slot, m.range) ? [rangeBlock(u, o.slot, m.range)!] : [] }))
+      return [...people, ...things]
+    }
+    case 'any_slot': {
+      // 任何一方的一格（改寫地形）：用法寫了 side 的，那一方的格子才有用法可選；一種都用不上的格子灰掉
+      const sides = [otherSide(u.side), u.side] as const
+      return sides.flatMap((side) => Array.from({ length: BATTLE_SLOTS }, (_, i) => i + 1).map((slot) => {
+        const blocks: string[] = []
+        if (needsUnit && !unitAt(view.battle, side, slot)) blocks.push('那一格沒有人。')
+        const far = side !== u.side ? rangeBlock(u, slot, m.range) : null
+        if (far) blocks.push(far)
+        if (m.choose?.length && m.choose.every((c) => c.side !== undefined && c.side !== (side === u.side ? 'ally' : 'foe'))) blocks.push(`${side === u.side ? '我方' : '敵方'}的格子沒有用法可以選。`)
+        return { target: { side, slot }, blocks }
+      }))
     }
     case 'ally_slot':
     case 'enemy_slot':
@@ -302,14 +331,51 @@ function benchBlocks(view: BattleView, u: BattleUnit, m: MeatDef): string[] {
   return []
 }
 
-/** 幾種用法挑一種：選項的條件（when）灰掉自己的原因；目標的條件（needs）只讓適用的目標看到這一項。 */
-function chooseOptions(view: BattleView, u: BattleUnit, m: MeatDef): BattlePickOption[] {
-  const units = candidates(view, u, m)
-  return (m.choose ?? []).map((c) => ({
-    value: c.key, label: c.label, blocks: whenBlocks(view, u, c.when),
-    ...(c.needs ? { for: units.filter((t) => needsBlocks(view, t, c.needs).length === 0).map((t): BattleTarget => ({ unit: t.id })) } : {}),
-  }))
+/** 一個數字加千分位（「3,600」）。 */
+const grouped = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+
+/** 用法自己的價錢寫在名字後面的那一段（「900 C$」「3 RAM」）：只列這一項自己寫的鍵（M7-skill-keys K2）。 */
+function priceText(cost: Record<string, number>, own: Pick<AbilityUse, 'ap' | 'ram' | 'cash' | 'favor'>): string {
+  const parts: string[] = []
+  if (own.cash !== undefined) parts.push(`${grouped(cost.cash ?? 0)} C$`)
+  if (own.ram !== undefined) parts.push(`${cost.ram ?? 0} RAM`)
+  if (own.ap !== undefined) parts.push(`${cost.ap} 點行動點`)
+  if (own.favor !== undefined) parts.push(`1 個${poolName(`favor_${own.favor}`)}`)
+  return parts.join('、')
 }
+
+/**
+ * 幾種用法挑一種：選項的條件（when）灰掉自己的原因；目標的條件（needs）只讓適用的目標看到這一項；
+ * 目標是任何一方的一格（any_slot）時，寫了 side 的只對那一方的格子適用（for）。
+ * 有自己的價錢的（choose[].use；給了 ab 才算）：名字後面接算好的價錢，付不起的灰掉並寫缺多少（M7-skill-keys K2）。
+ */
+function chooseOptions(view: BattleView, u: BattleUnit, m: MeatDef, ab?: AbilityEntry): BattlePickOption[] {
+  const units = candidates(view, u, m)
+  const slotsOf = (side: 'ally' | 'foe'): BattleTarget[] => Array.from({ length: BATTLE_SLOTS }, (_, i): BattleTarget => ({ side: side === 'ally' ? u.side : otherSide(u.side), slot: i + 1 }))
+  return (m.choose ?? []).map((c) => {
+    const blocks = whenBlocks(view, u, c.when)
+    let label = c.label
+    if (ab && c.use) {
+      const cost = costOf(view, u, ab, c.use)
+      const price = priceText(cost, c.use)
+      if (price) label = `${c.label}（${price}）`
+      for (const [pool, v] of Object.entries(cost)) {
+        if (pool === 'ap' || !(pool in c.use || (pool.startsWith('favor_') && c.use.favor !== undefined))) continue
+        const have = u.pools[pool]?.now ?? 0
+        if (v > have) blocks.push(poolShort(pool, v, have))
+      }
+      if (c.use.ap !== undefined && cost.ap > u.ap.now) blocks.push(`行動點不夠（要 ${cost.ap} 點，現在 ${u.ap.now} 點）。`)
+    }
+    return {
+      value: c.key, label, blocks,
+      ...(c.needs ? { for: units.filter((t) => needsBlocks(view, t, c.needs).length === 0).map((t): BattleTarget => ({ unit: t.id })) } : {}),
+      ...(m.target === 'any_slot' && c.side ? { for: slotsOf(c.side) } : {}),
+    }
+  })
+}
+
+/** 這一步選的那一個用法（choose 裡 key 等於 pick[choiceKey] 的那一項）；沒選、沒有用法是 undefined。 */
+const chosenEntry = (m: MeatDef | null | undefined, input?: BattleInput): ChooseEntry | undefined => (m?.choose?.length ? m.choose.find((c) => c.key === input?.pick?.[choiceKey(m)]) : undefined)
 
 /** 這個技能會打出瞄準過的一擊（attack.aimed，或 do 裡有 aimed 的 attack）：打出重創時部位由玩家選（pick.part）。 */
 const wantsPart = (m: MeatDef, layer: Layer = 'meat'): boolean => layer === 'meat' && !!(m.attack?.aimed || m.do?.some((e) => e.op === 'attack' && e.aimed === true) || m.choose?.some((c) => c.do.some((e) => e.op === 'attack' && e.aimed === true)))
@@ -340,13 +406,15 @@ function picksOf(view: BattleView, u: BattleUnit, ab: AbilityEntry, m: MeatDef):
     out.push({ key: 'with', label: '和誰交換', kind: 'ally', required: true, options })
   }
   for (const d of m.picks ?? []) {
-    if (d.kind === 'choice') out.push({ key: d.key, label: d.label, kind: 'choice', required: d.required ?? true, options: chooseOptions(view, u, m) })
-    else if (d.kind === 'drone') out.push({ key: d.key, label: d.label, kind: 'choice', required: d.required ?? true, options: droneOptions(u) })
-    else if (d.kind === 'foe_overlay') out.push({ key: d.key, label: d.label, kind: 'choice', required: d.required ?? true, options: overlayOptions(view, u) })
-    else if (d.kind === 'bench') out.push({ key: d.key, label: d.label, kind: 'choice', required: d.required ?? true, options: benchOptions(view, u, d.path) })
-    else out.push({ key: d.key, label: d.label, kind: d.kind, required: d.required ?? true, options: declaredOptions(view, u, d.kind, d.adjacent === true, d.apart ? pickTargets(view, u, m, d.kind) : [], d) })
+    // 只有選了某個用法才要選的（for_choice）：宣告帶 when，畫面的「還缺什麼」照它（核心 pickProblems）
+    const when = d.for_choice !== undefined ? { when: { key: choiceKey(m), value: d.for_choice } } : {}
+    if (d.kind === 'choice') out.push({ key: d.key, label: d.label, kind: 'choice', required: d.required ?? true, options: chooseOptions(view, u, m, ab) })
+    else if (d.kind === 'drone') out.push({ key: d.key, label: d.label, kind: 'choice', required: d.required ?? true, options: droneOptions(u), ...when })
+    else if (d.kind === 'foe_overlay') out.push({ key: d.key, label: d.label, kind: 'choice', required: d.required ?? true, options: overlayOptions(view, u), ...when })
+    else if (d.kind === 'bench') out.push({ key: d.key, label: d.label, kind: 'choice', required: d.required ?? true, options: benchOptions(view, u, d.path), ...when })
+    else out.push({ key: d.key, label: d.label, kind: d.kind, required: d.required ?? true, options: declaredOptions(view, u, d.kind, d.adjacent === true, d.apart ? pickTargets(view, u, m, d.kind) : [], d), ...when })
   }
-  if (m.choose?.length && !m.picks?.some((p) => p.kind === 'choice')) out.push({ key: 'choice', label: '用法', kind: 'choice', required: true, options: chooseOptions(view, u, m) })
+  if (m.choose?.length && !m.picks?.some((p) => p.kind === 'choice')) out.push({ key: 'choice', label: '用法', kind: 'choice', required: true, options: chooseOptions(view, u, m, ab) })
   for (const other of equippedOf(view, u)) {
     for (const alt of colIn(view, u, other)?.alter ?? []) {
       if (alt.ability === ab.id && alt.as_pick) out.push({ key: alt.as_pick.key, label: alt.as_pick.label, kind: 'toggle', required: false, options: [{ value: true, label: alt.as_pick.label, blocks: [] }] })
@@ -356,9 +424,11 @@ function picksOf(view: BattleView, u: BattleUnit, ab: AbilityEntry, m: MeatDef):
 }
 
 /** 做的時候照宣告查：一定要選的有沒有選、選的在不在選項裡、選的用法條件成不成立。 */
-function checkPicks(run: BattleRun, u: BattleUnit, m: MeatDef, input: BattleInput, target: BattleUnit | undefined): void {
+function checkPicks(run: BattleRun, u: BattleUnit, m: MeatDef, input: BattleInput, target: BattleUnit | undefined, ab?: AbilityEntry, at?: BattleTarget | null): void {
   for (const d of m.picks ?? []) {
-    const options = d.kind === 'choice' ? chooseOptions(run, u, m) : d.kind === 'drone' ? droneOptions(u) : d.kind === 'foe_overlay' ? overlayOptions(run, u) : d.kind === 'bench' ? benchOptions(run, u, d.path) : declaredOptions(run, u, d.kind, d.adjacent === true, [], d)
+    // 只有選了某個用法才要選的：選的不是那個用法就不看它（M7-skill-keys K13）
+    if (d.for_choice !== undefined && input.pick?.[choiceKey(m)] !== d.for_choice) continue
+    const options = d.kind === 'choice' ? chooseOptions(run, u, m, ab) : d.kind === 'drone' ? droneOptions(u) : d.kind === 'foe_overlay' ? overlayOptions(run, u) : d.kind === 'bench' ? benchOptions(run, u, d.path) : declaredOptions(run, u, d.kind, d.adjacent === true, [], d)
     const v = input.pick?.[d.key]
     if (d.apart && v !== undefined && target && v === target.id && pickTargets(run, u, m, d.kind).length) throw new BattleBlocked([`${d.label}不能選${target.name}（和目標是同一個人）。`])
     if (v === undefined) {
@@ -380,6 +450,8 @@ function checkPicks(run: BattleRun, u: BattleUnit, m: MeatDef, input: BattleInpu
     const entry = m.choose.find((c) => c.key === v)
     if (!entry) throw new BattleBlocked(['用法：沒有這個選項。'])
     const why = [...whenBlocks(run, u, entry.when), ...(target ? needsBlocks(run, target, entry.needs) : [])]
+    // 目標是任何一方的一格：寫了 side 的用法只能選那一方的格子（改寫地形：防爆門放在我方、引爆與拆掩體在敵方）
+    if (m.target === 'any_slot' && entry.side && at && 'side' in at && (at.side === u.side ? 'ally' : 'foe') !== entry.side) why.push(`「${entry.label}」只能選${entry.side === 'ally' ? '我方' : '敵方'}的格子。`)
     if (why.length) throw new BattleBlocked(why)
   }
 }
@@ -429,10 +501,16 @@ function skillAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleAc
   return {
     id: ab.id, owner: OWNER, name: ab.name, desc: ab.text, group: 'skill', icon: iconFor(ab), modes: [...layers],
     ...(actionTags.length ? { tags: actionTags } : {}),
-    target: TARGET_KIND[m0.target ?? 'none'], order,
+    // 目標種類：註冊時寫第一層的；實際照這一場的戰場選欄回答（M7-skill-keys K1：現實欄與內海欄可以不同，例：撞過去！現實打一台、內海打人）
+    target: kindOfCol(m0), order,
+    targetIn: (v) => {
+      const m = colNow(v)
+      return m ? kindOfCol(m) : kindOfCol(m0)
+    },
     has: (v, u) => hasAbility(u, ab.id) && !!colNow(v),
-    // 技能自己的消耗（行動點、RAM、現金、人情；照戰場選 use.meat 或 use.net）；別的被動技能給的減免（meat.cost）是花費的修正，核心會加上去
-    cost: (v, u) => costOf(v, u, ab),
+    // 技能自己的消耗（行動點、RAM、現金、人情；照戰場選 use.meat 或 use.net）；選了有自己價錢的用法，蓋過同名的鍵（choose[].use）；
+    // 別的被動技能給的減免（meat.cost）是花費的修正，核心會加上去
+    cost: (v, u, input) => costOf(v, u, ab, colNow(v) ? chosenEntry(effectiveMeat(v, u, ab, input), input)?.use : undefined),
     blocks: (v, u) => blocksOf(v, u),
     targets: (v, u) => (colNow(v) ? targetsOf(v, u, effectiveMeat(v, u, ab)) : []),
     picks: (v, u) => (hasPicks(v, u) ? picksOf(v, u, ab, effectiveMeat(v, u, ab)) : []),
@@ -448,7 +526,7 @@ function skillAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleAc
       const m = effectiveMeat(run, u, ab, input)
       const t = unitOfTarget(run, u, m, target)
       if ((m.attack || m.apply || m.free_move) && !t) throw new BattleBlocked(['那一格沒有人。'])
-      checkPicks(run, u, m, input, t)
+      checkPicks(run, u, m, input, t, ab, target)
       // 花掉全部 RAM 的技能：攻擊與效果要代「實際花了多少」（RAM 的減免之後），行動做完才知道（action.done 的 cost.ram），攻擊與效果留到那時再做
       const allRam = useOf(ab, layer).ram_all_min !== undefined
       const attacked = m.attack && !allRam ? doAttack(run, u, ab, m, t!, input.pick?.part) : undefined

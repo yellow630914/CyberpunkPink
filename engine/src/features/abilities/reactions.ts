@@ -176,7 +176,8 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       if (run.isStandIn(e.subject) && trig.who !== 'own_overlay' && trig.who !== 'foe_by_self') continue
       const reach = reachOf(trig, m.react)
       if (!whoMatches(run, holder, trig.who, e, reach) || !ifHolds(trig.if, on, e)) continue
-      if (trig.tag !== undefined && !(e.opts?.tags ?? []).includes(trig.tag)) continue
+      // 標籤：攻擊類的事看這一擊的標籤；過載看讓他過載的那一下的標籤（overload 掛點的 tags；M7-skill-keys K13 謝謝招待）
+      if (trig.tag !== undefined && !((on === 'overload' ? e.tags : e.opts?.tags) ?? []).includes(trig.tag)) continue
       if (trig.by && !byHolds(run, holder, trig.by, e)) continue
       if (whenBlocks(run, holder, m.when).length) continue
       if (!hasWork(run, holder, on, m, e, reach)) continue
@@ -277,7 +278,7 @@ export function registerReactions(k: Kernel): void {
   })
   // 改打掛著的東西（擋槍）的那一擊不發 attack.after：自己的無人機替人挨了一擊，也算「自己的一台被打之後」（敢打我家孩子？）
   k.battle.on('attack.redirected', OWNER, ({ run, attacker, overlay, weapon, opts, result }) => fire(run, 'after', { subject: run.standIn(overlay), by: attacker, opts, result, weapon }))
-  k.battle.on('overload', OWNER, ({ run, unit, by, flash }) => fire(run, 'overload', { subject: unit, ...(by ? { by } : {}), ...(flash ? { flash } : {}) }))
+  k.battle.on('overload', OWNER, ({ run, unit, by, flash, tags }) => fire(run, 'overload', { subject: unit, ...(by ? { by } : {}), ...(flash ? { flash } : {}), ...(tags ? { tags } : {}) }))
   // check.before 的 unit 是擲骰的人、other 是檢定對他擲的那個人（dev/adr/0015 補記）：反應的主角是 other，擲骰的 unit 是對他下手的人
   k.battle.on('check.before', OWNER, ({ run, unit, other, tags, opts }) => fire(run, 'checked', { subject: other, by: unit, tags, check: opts }))
   k.battle.on('out.before', OWNER, ({ run, unit, how, by, out }) => fire(run, 'out_before', { subject: unit, ...(by ? { by } : {}), how, out }))

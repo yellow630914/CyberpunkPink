@@ -110,7 +110,10 @@ export function registerTrace(k: Kernel): void {
     const base = traceOfAction(run.k, action, layer)
     if (base <= 0) return
     // 義體問一次（駭入接頭：不經無線、追蹤度不漲；回報後門：每用一次 +1）；沒有角色的單位照程式的數字
-    const trace = unit.actor && run.state.actors[unit.actor] ? modTrace(run.k, run.state, unit.actor, layer, action, factionOf(run.k, run.state, run.battle.origin), base) : base
+    const byImplant = unit.actor && run.state.actors[unit.actor] ? modTrace(run.k, run.state, unit.actor, layer, action, factionOf(run.k, run.state, run.battle.origin), base) : base
+    // 戰鬥的修正 trace_hack（靜默：你的快駭追蹤各少 1，最低 0；M7-skill-keys K13）：問做快駭的人，標籤是行動的標籤
+    const adj = byImplant > 0 ? run.mods('trace_hack', unit, undefined, undefined, tags).reduce((sum, p) => sum + p.value, 0) : 0
+    const trace = Math.max(0, byImplant + adj)
     if (trace <= 0) return
     if (layer === 'net') {
       // 內海：每用一次（不論成敗）追蹤度加 trace。沒有人註冊 net.trace，或這一場沒有追蹤度，就不加
