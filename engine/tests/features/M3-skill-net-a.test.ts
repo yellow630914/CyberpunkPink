@@ -218,11 +218,11 @@ describe('四棵樹的內海欄資料：格式檢查過、用到的效果都查�
   })
 
   it('標 pending 的技能（共鳴駕駛、寫不出來的）裝得上、沒有效果、不出現在圓環上', () => {
-    const ids = ['sk_pilot_formation', 'sk_pilot_resonant_pilot', 'sk_netrunner_master', 'sk_netrunner_puppet', 'sk_medic_chief_surgeon']
+    const ids = ['sk_pilot_formation', 'sk_pilot_resonant_pilot', 'sk_netrunner_master']   // DATA-3：傀儡、主刀寫上了，不再是 pending
     const a = arena(setup([avatar(1, { pilot: 5, netrunner: 5, medic: 5 }, ids)], [lace()]))
     turnTo(a, 'a1')
     const ring = ringIds(a)
-    for (const id of ['sk_pilot_resonant_pilot', 'sk_netrunner_puppet']) expect(ring, id).not.toContain(id)
+    for (const id of ['sk_pilot_resonant_pilot']) expect(ring, id).not.toContain(id)
     // 沒有效果：共鳴駕駛（構裝體的被動，還沒做）沒有給修正、主控以外的 pending 沒有標籤
     expect(modsOf(a, 'hit', 'a1')).toBe(0)
     expect(modsOf(a, 'evade', 'a1')).toBe(0)
@@ -775,11 +775,10 @@ describe('潛網者：破冰、迴圈、靜默、逆流、多工、黑冰與其�
     expect(modsOf(b, 'ap_regen', 'f2')).toBe(-1)
   })
 
-  it('寫不出來的幾個（傀儡、看錯人囉）標了 pending：圓環上沒有；後門是預備（內海：追蹤度從 −15 起算）', () => {
+  it('傀儡、看錯人囉（DATA-3 寫上了）在圓環上；後門是預備（內海：追蹤度從 −15 起算）', () => {
     const a = arena(setup([master(['sk_netrunner_puppet', 'sk_netrunner_wrong_person'])], [lace()]))
     turnTo(a, 'a1')
-    expect(ringIds(a)).not.toContain('sk_netrunner_puppet')
-    expect(ringIds(a)).not.toContain('sk_netrunner_wrong_person')
+    expect(ringIds(a)).toContain('sk_netrunner_wrong_person')
     const backdoor = NET_TREES.netrunner!.abilities.find((x) => x.id === 'sk_netrunner_backdoor')!
     expect(backdoor.prep).toMatchObject({ scope: 'commission', net: { trace_start: -15 } })
     expect(NR_ALL).toHaveLength(27)
@@ -879,9 +878,9 @@ describe('改造師：除錯（招牌）與每場一次的小招', () => {
     }
     expect(gap(['sk_medic_find_gap']) - gap(['sk_medic_dismantle_fun'])).toBe(1)
     const c = arena(setup([medic(['sk_medic_dismantle_fun', 'sk_medic_locksmith'], melee())], [lace()]))
-    expect(modsOf(c, 'hit', 'a1')).toBe(2)
+    expect(modsOf(c, 'hit', 'a1', [], c.f(1))).toBe(2)   // DATA-3：解鎖匠只對帶蕾絲標籤的對手（other_tag lace:）
     c.battle.round = 2
-    expect(modsOf(c, 'hit', 'a1')).toBe(0)
+    expect(modsOf(c, 'hit', 'a1', [], c.f(1))).toBe(0)
   })
 
   it('排隊領藥（自己與相鄰兩格各排 4）、冷卻處理（消一層餘韻）、戰場急救（解除干擾）、全面翻修（排 8 並消一層餘韻）、戰地手術（修好所有破損）', () => {
@@ -1225,14 +1224,15 @@ describe('槍手與潛網者：其餘每場一次、只在第一回合的小招'
     expect(c.f(1).load!.now).toBeGreaterThan(0)
   })
 
-  it('灌頂：4d6 感載，目標帶著閃斷時再 +1d6；改寫地形（拆牆一次兩格）與封鎖（敵方整排遮蔽降一級）', () => {
+  it('灌頂：4d6 感載，目標這一回合已經過載過時再 +1d6；改寫地形（拆牆一次兩格）與封鎖（敵方整排遮蔽降一級）', () => {
     const a = arena(setup([master(['sk_netrunner_inject'])], [lace({ load: { now: 0, max: 100 } })]))
     turnTo(a, 'a1')
     expect(opt(a, 'sk_netrunner_inject')!.cost).toEqual({ ap: 2, ram: 4 })
     doAct(a, 'a1', { action: 'sk_netrunner_inject', target: { unit: 'f1' } }, [20, 5, 5, 5, 5])
     expect(a.f(1).load!.now).toBe(20)
     a.f(1).load!.now = 0
-    a.run().applyStatus(a.f(1), 'flash', { quiet: true })
+    a.f(1).uses.overloads = 1   // DATA-3：「這一回合已經過載過」讀過載的紀錄（needs.overloaded round），不再看閃斷
+    a.f(1).uses.overload_round = a.battle.round
     a.a(1).ap.now = 20
     a.a(1).pools.ram!.now = 8
     doAct(a, 'a1', { action: 'sk_netrunner_inject', target: { unit: 'f1' } }, [20, 5, 5, 5, 5, 5])
@@ -1241,7 +1241,7 @@ describe('槍手與潛網者：其餘每場一次、只在第一回合的小招'
     const c = arena(setup([master(['sk_netrunner_rewrite_terrain'])], [lace(), lace()], { cover: { ally: [0, 0, 0, 0], foe: [2, 2, 2, 0] } }))
     turnTo(c, 'a1')
     expect(opt(c, 'sk_netrunner_rewrite_terrain')!.cost).toEqual({ ap: 0, ram: 2 })
-    doAct(c, 'a1', { action: 'sk_netrunner_rewrite_terrain', target: { side: 'foe', slot: 1 }, pick: { also: 2 } }, [20])
+    doAct(c, 'a1', { action: 'sk_netrunner_rewrite_terrain', target: { side: 'foe', slot: 1 }, pick: { way: 'breach', also_foe: 2 } }, [20])
     expect(c.battle.cover.foe.map((x) => x.level)).toEqual([1, 1, 2, 0])
     // 封鎖：每場一次，敵方每一格降一級
     const d = arena(setup([master(['sk_netrunner_lockdown'])], [lace(), lace()], { cover: { ally: [0, 0, 0, 0], foe: [2, 2, 1, 0] } }))

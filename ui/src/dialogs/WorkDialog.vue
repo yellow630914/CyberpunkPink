@@ -59,7 +59,8 @@ async function shift(job: string, hours: number) {
     <section v-for="j in jobs" :key="j.id" class="panel cut pad job" :data-job="j.id">
       <header class="jh">
         <b class="jn">{{ j.name }}</b>
-        <span v-if="j.employer" class="tag">雇主：{{ j.employer.name }}・親密度 {{ j.employer.affinity }}</span>
+        <span v-if="j.employer" class="tag" data-employer>雇主：<template v-if="j.employer_role">{{ j.employer_role }} </template>{{ j.employer.name }}・親密度 {{ j.employer.affinity }}</span>
+        <span v-else-if="j.employer_role" class="tag" data-employer>雇主：{{ j.employer_role }}（還沒見過）</span>
         <span class="tag">付<MoneyTag :kind="moneyKind(j.pay)" icon-only :size="12" /></span>
         <span class="tag">累計 {{ j.hours }} 小時（{{ j.shifts }} 班）</span>
         <span v-if="j.check" class="tag" data-check>檢定：{{ nm('attribute', j.check.attr) }}<template v-if="j.check.skill">・{{ nm('skill', j.check.skill) }}</template> DC {{ j.check.dc }}（加值 {{ j.check.bonus >= 0 ? '+' : '' }}{{ j.check.bonus }}）</span>

@@ -14,6 +14,7 @@ import { isRecord } from '../util/sanitize'
 import { LEGALITIES, availableProblems, availableRefs } from './kinds'
 import type { ContentEntry, ContentRegistry } from './registry'
 import { fillBlueprint, fillPart } from './provisional'
+import { styleTagOf } from './styles'
 import type { WeaponFx } from './fx'
 import { weaponFxProblems } from './fx'
 
@@ -430,9 +431,18 @@ export function registerProductKinds(content: ContentRegistry): void {
       ...(e.tattoo?.faction ? [['faction', e.tattoo.faction] as [string, string]] : []),
       ...availableRefs(e.available),
     ],
+    // 寫到的風格（M7-small-7；查不到只警告）：護甲與服裝的 style { tag, value }（'from_skin' 讀外皮零件，不算）
+    styles: (e) => {
+      const tag = styleTagOf((e as unknown as Record<string, unknown>).style)
+      return tag ? [['style.tag', tag]] : []
+    },
   })
   // 零件在背包裡照 id 成疊放（item 效果給得出零件；M7-engine-D）
-  content.defineKind<PartEntry>({ kind: 'part', owner: 'core', validate: partProblems, fill: fillPart, bag: true })
+  content.defineKind<PartEntry>({
+    kind: 'part', owner: 'core', validate: partProblems, fill: fillPart, bag: true,
+    // 外皮與衣服的零件寫的風格（M7-small-7；查不到只警告）
+    styles: (e) => (isText(e.style_tag) ? [['style_tag', e.style_tag]] : []),
+  })
   content.defineKind<QuirkEntry>({ kind: 'quirk', owner: 'core', validate: quirkProblems })
 }
 

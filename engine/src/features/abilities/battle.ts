@@ -1024,11 +1024,13 @@ export function registerBattle(k: Kernel): void {
     if (!ab || !colOf(ab, layerOf(run)) || useOf(ab, layerOf(run)).ram_all_min === undefined || !hasAbility(unit, ab.id) || run.over || unit.out) return
     const m = effectiveMeat(run, unit, ab, input)
     const spent = cost.ram ?? 0
+    let attacked: AttackResult | undefined
     if (m.attack) {
       const t = unitOfTarget(run, unit, m, target)
-      if (t) doAttack(run, unit, ab, m, t, input.pick?.part, spent)
+      if (t) attacked = doAttack(run, unit, ab, m, t, input.pick?.part, spent)
     }
-    skillEffects(run, unit, ab, m, target, input, spent)
+    // 這一擊的結果寫進 last（黑冰的 if: overloaded 要讀；DATA-3）
+    skillEffects(run, unit, ab, m, target, input, spent, attacked)
   })
 
   // 共鳴：這棵樹的階數到了 N，tier <= N 的共鳴都生效（要裝著這棵樹的招牌才算）

@@ -13,6 +13,7 @@
 // | faction | factions.json | DATA 1.1 節的勢力表（FACTIONS 第 1 節的 id） |
 // | npc | npcs.json | DATA 1.1 節的具名 NPC 與流竄 AI 的 id 表。現在只有 id 與名字；NPC 的完整格式（DATA 第 8 節）在 M2 補 |
 // | item | items.json | ITEMS 第 5 節（消耗品、彈藥、日用品）；EQUIPMENT 第 4、6 節（大小、合法性、快取格）。M1 加 |
+// | style_tag | style_tags.json | LEWD_SYSTEM 第 2 節的風格表。M7-small-7 加（規則表，可蓋；在 core/content/styles.ts） |
 // | battle_mode、damage_type、battle_status | 在 core/battle/rules.ts | COMBAT_SYSTEM 第 1～7 節。M1 加 |
 // | special_map | 在 core/grid/model.ts | DATA 9.3 節；COMMISSION_MAPS。M1 加 |
 // | sync_rule | 在 core/rules/sync.ts | CORE_RULES 第 5 節；CYBERSPACE 6.4 節。M3 加（規則表） |
@@ -24,7 +25,7 @@ import type { ContentEntry, ContentRegistry } from './registry'
 import { fillItem } from './provisional'
 import { FACTION_DESC_FIELDS, NPC_DESC_FIELDS, descFieldIssues } from './desc'
 import type { StylePick } from './styles'
-import { stylePickProblems } from './styles'
+import { registerStyleKind, stylePickProblems, styleTagOf } from './styles'
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -253,6 +254,9 @@ function lookRuleProblems(v: unknown): string[] {
 }
 
 export function registerCoreKinds(content: ContentRegistry): void {
+  // 風格表（規則表 style_tag；M7-small-7，dev/adr/0062）：別的種類寫到的風格 id 對這一張（core/content/styles.ts）
+  registerStyleKind(content)
+
   content.defineKind<AttributeEntry>({
     kind: 'attribute', owner: 'core',
     validate: (e) => [...(isAttr(e.id) ? [] : [`id 只能是 ${ATTR_IDS.join('、')}`]), ...(isText(e.name) ? [] : ['要有 name']), ...(isText(e.desc) ? [] : ['要有 desc'])],
@@ -393,6 +397,13 @@ export function registerCoreKinds(content: ContentRegistry): void {
     // 背包種類的第一個（效果 item、條件 has_item 先找它；M7-engine-D）
     bag: true,
     refs: (e) => availableRefs(e.available),
+    // 寫到的風格（M7-small-7；查不到只警告）：style_pick 的 from，與飾品的 style.tag（features/gear 讀的 { tag, value }）
+    styles: (e) => {
+      const out: Array<[string, string]> = Array.isArray(e.style_pick?.from) ? e.style_pick.from.map((s, i): [string, string] => [`style_pick.from[${i}]`, s]) : []
+      const tag = styleTagOf((e as Record<string, unknown>).style)
+      if (tag) out.push(['style.tag', tag])
+      return out
+    },
   })
 
   const CREATION_INTS = ['attr_free', 'attr_max', 'attr_min', 'skill_points', 'skill_max', 'perk_points', 'perk_max', 'flaw_max', 'min_age', 'start_money'] as const

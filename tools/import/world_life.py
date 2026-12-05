@@ -4,7 +4,7 @@
 job（DOWNTIME 4.1 表、4.1a 資料表；EVENTS_CITY 打工「各工作的階段」表）
 - id、名字（EVENTS_CITY 那張表的「工作」欄）、check（屬性＋基本功＋DC）、wage、pay、kinds：dict/jobs.json 逐份手轉自 DOWNTIME 4.1。
 - facility、district：dict/job_places.json（4.1 地點欄對 LAYOUTS 的 F 標記；沒種類可用的格子由 world_geo 改成 workplace，AT6）。
-- stages：2 或 3 個，倍率 ×1／×1.5／×2.5，need 階段二 30 小時、階段三 72 小時（4.1a）；雇主親密度：有雇主 20／40，沒有雇主 0（AS4）；
+- stages：2 或 3 個，倍率 ×1／×1.5／×2.5，need 階段二 30 小時、階段三 72 小時（4.1a）；雇主親密度：有雇主（固定或 employer_role 生成）20／40，沒有雇主 0（AS4）；
   need.extra 階段二、三照 dict/jobs.json（好感型：DOWNTIME 4.1a 資料表；階段三另外的條件：EVENTS_CITY 那張表）。名字取 EVENTS_CITY 那張表每格第一段（到「：」或「；」，去掉「（成人）」）。
   三階段的階段二、三寫 `adult: true`（4.1a：有成人內容的打工從第二階段開始有成人內容）。不寫階段的 `tags`、`perks`（設計書沒有逐階段的列表）。
 - 機率型附帶（夜市碼頭掃蕩、月台市小人情、藍月傳聞）、深夜事件、鉤子：4.1a 說寫成事件，不寫在工作上。
@@ -111,6 +111,8 @@ def convert_jobs(out: str = OUT) -> dict:
             e['district'] = pl['district']
         if j.get('employer'):
             e['employer'] = j['employer']
+        elif j.get('employer_role'):
+            e['employer_role'] = {'title': j['employer_role']}   # DOWNTIME 4.1a「角色：X（生成）」；不寫 gen（IMP-33 總指揮審定、M7-small-6 Q2）
         e['kinds'] = j['kinds']
         if j.get('check'):
             e['check'] = j['check']
@@ -128,7 +130,7 @@ def convert_jobs(out: str = OUT) -> dict:
         for i in range(j['stages_n']):
             st: dict = {'name': _stage_name(er[1][1 + i]), 'mult': MULT[i]}
             if i > 0:
-                st['need'] = {'hours': HOURS[i], 'affinity': AFF[i] if j.get('employer') else 0}
+                st['need'] = {'hours': HOURS[i], 'affinity': AFF[i] if (j.get('employer') or j.get('employer_role')) else 0}
                 x = j.get(f'extra{i + 1}')
                 if x:
                     st['need']['extra'] = copy.deepcopy(x)
@@ -145,8 +147,7 @@ def convert_jobs(out: str = OUT) -> dict:
         if j.get('wage_missing'):
             unresolved.append(unres('job', jid, 'missing', dl, '時薪 — ／付 —', '4.1 表月台市帶路的時薪與付哪種錢都寫「—」（報酬是小人情），欄位表 `pay` 必填；寫 wage 0、pay cash 近似'))
         if j.get('employer_role') and not j.get('employer'):
-            # 引擎 job.employer 是固定 NPC 的 id（ref npc；work/shift.ts 用它的親密度）：沒有「角色」寫法，生成的雇主不寫 employer（IMP-33）
-            unresolved.append(unres('job', jid, 'engine-gap', dl, f'employer：角色：{j["employer_role"]}（生成）', f'DOWNTIME 4.1a 寫「角色：{j["employer_role"]}（生成）」；引擎 job.employer 只收固定 NPC id（ref npc），沒有生成雇主的寫法，所以不寫 employer；事件的 {{ trigger: employer }} 照臨時角色，階段二、三的 need.affinity 寫 0（只看時數與 extra）'))
+            # 生成的雇主寫 employer_role（ADR 0062；DOWNTIME 4.1a「雇主的兩種寫法」），階段二、三的 need.affinity 20／40
             src[jid]['employer_role'] = j['employer_role']
         if jid == 'jb_denki_repair':
             unresolved.append(unres('job', jid, 'missing', dl, '那間店的零件 −5%', '附帶「零件 −5%」在 4.1a 資料表近似為 `affinity <店主> +1`，但電器街沒有店主的店表（AT8）；不寫 perks'))

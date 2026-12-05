@@ -1,7 +1,7 @@
 // M7-small-6 給轉換器的驗收（pending；交給轉換器的負責人，dev/work/M7-small-6.md 第三節）。
 // 引擎這一半已經做完（dev/adr/0062）：job 多了 employer_role { title, gen? }，沒有固定雇主的工作第一次需要雇主時引擎生一位、之後一直是他，
 // 「雇主親密度 20／40」照他算（IMP-33 第三節與總指揮審定 (b)）。這裡驗轉換器的產出（tools/import/out/job.json、job.unresolved.json）照下面寫。
-// 轉換器改完、重跑之後這個檔全綠，搬到 tests/data/。
+// 轉換器改完、重跑之後這個檔全綠，已搬到 tests/features/。
 //
 // 要做的（tools/import/world_life.py 的 _data_table；DOWNTIME 4.1a 的資料表）：
 // - employer 欄寫「角色：X（生成）」的十三份：不寫 employer，寫 employer_role: { title: X }（X 是括號前的稱呼原文，不加不減）。
