@@ -351,3 +351,312 @@
 - 前因：網內街區與店要掛在一個區底下（`block.district` 必填），八個區 id 裡沒有內海；import-plan 的 `block` 列本來就只寫 SITES 2～9。
 - 建議：**延後到內海那一批**（和 `net_site` 一起），切片 C 的 `shop` 只做現實的店。
 - 後果：切片 C 不必決定「內海要不要是第九個區」。大街的構裝店、皮店要等內海那一批進包，修構裝與改化身的設施在那之前只在示意包裡有。
+
+
+## 套用紀錄（DOC-sliceC-apply，2026-12-05，文件代理）
+
+審定的「改內容」部分套到設計書：共 142 筆改動，按題分組如下，每筆都是「出處｜原文 → 改寫後」。純轉換規則（AS4 的轉換方式、AS5 的機率寫法等）沒有寫進文件，只把結果落在資料欄與表。`python3 tools/docs/check.py`：0 個問題。
+
+動到的檔：`docs/world/SITES.md`、`docs/world/DISTRICTS.md`、`docs/world/NPCS.md`、`docs/systems/DOWNTIME.md`、`docs/systems/TRADE.md`、`docs/systems/DATA.md`、`docs/content/EVENTS_CITY.md`、`docs/content/ADULT_EVENTS.md`、`docs/content/QUESTS.md`、`docs/log/DECISIONS.md`、`dev/work/import-plan.md`、本檔。
+
+
+### S1（18）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| SITES 2～9 街區表 | 39 塊街區只有名字 → 加 id 欄：蜂巢 b_hive_atrium、b_hive_tower4、b_hive_west、b_hive_east、b_hive_rooftop；四十二番街 b_kabuki42_upper、_mid_north、_mid_south、_knife_alley、_lower、_hotel_slope；櫻町 b_sakuramachi_theater、_senbon、_denki、_dorms、_shrine_hill；冠冕區 b_crown_plaza、_garden、_shore、_service；舊港 b_oldport_pier、_night_market、_container_city、_warehouse、_crater_bay；玻璃岸 b_glass_shore_villas、_club_street、_marina；鏽帶 b_rustbelt_east_gate、_factory_town、_rose_station、_mech_graveyard、_boneyard；地下層 b_under_platform_market、_drain_hall、_relay、_bookstreet、_backbone、_sanctum_front |
+| SITES 2.1～9.2 要地小節的資訊行 | 17 處要地（加 4.3 布丁的遊樂場）沒有 id → 資訊行開頭加「id：…｜旗標前綴：…」：st_tower9／t9、st_mech_layer／mech、st_ruri／ruri、st_well／well、st_hizakura_hq／hzk、st_service_annex／annex、st_pudding_arcade／pudding_arcade、st_hizakura_tower／tower、st_night_core／ngc、st_paradise／eden、st_forge／forge、st_wreck／wreck、st_sanatorium／nectar、st_platform／platform、st_refinery／refinery、st_starbase／star、st_datacenter／dc、st_cathedral／cathedral（旗標前綴沿用 EVENTS_CITY 已用的 t9、mech、ruri、well、hzk、tower、ngc、eden、star、refinery、dc；新取 annex、forge、wreck、nectar、platform、cathedral） |
+| SITES 10 要地一覽 | 17 處要地沒有 id → 加 id 欄（同第 2～9 節資訊行的 id） |
+| SITES 11 任務區域表 | 9 個任務區域沒有 id（只有垃圾滑道有 `ar_chute`） → 加 id 欄：ar_chute（已有）、ar_empire_basement（帝國座的地下）、ar_shrine_bunker（神社坡的防空洞）、ar_service_shaft（維修井）、ar_container_maze（貨櫃迷宮）、ar_smuggler_cave（懸崖下的走私洞）、ar_boneyard_deep（骨場深處）、ar_wasteland_edge（荒地邊緣）、ar_cat_maze（貓道迷宮）、ar_rain_drain（雨季的排水道） |
+| SITES 15 資料範例 | id 寫 `hive_atrium`、`hive_tower9`、`hive_mech_layer`、`hive_rooftop`，屋頂入口條件 `favor nora 20` → 範例換成 `b_hive_atrium`、`st_tower9`、`st_mech_layer`、`b_hive_rooftop`（橋接區 `br_hive_outer_stairs`），屋頂入口條件 `flag site:t9:nora_guide`，與正文一致 |
+| DISTRICTS 1.2、1.3 橋接區兩張表 | 12 處大區之間的橋接區、19 處區內的橋接區沒有 id（共 31） → 加 id 欄（前綴 `br_`，`kind: bridge`）：冠冕門・南 br_crown_gate_south、櫻門 br_sakura_gate、海岸公路 br_coast_road、燈籠巷 br_lantern_alley、鏽梯 br_rust_stairs、下城口 br_lower_gate、高架橋下 br_overpass、運河橋 br_canal_bridge、千本通南口 br_senbon_south、東門 br_east_gate、南門 br_south_gate、外環公路 br_ring_road；外牆樓梯 br_hive_outer_stairs、暗巷 br_kabuki42_back_alley、坡道 br_kabuki42_slope、拱廊 br_sakuramachi_arcade、石階 br_sakuramachi_stone_steps、空橋電梯 br_crown_sky_lift、貨梯 br_crown_freight_lift、棧橋 br_oldport_boardwalk、林蔭道 br_glass_shore_avenue、接駁船 br_glass_shore_shuttle、公路 ×3 br_rustbelt_road_factory／_rose／_graveyard、貓道 br_under_catways、豎井 ×4 br_under_shaft_relay／_books／_backbone／_sanctum、隧道 br_under_tunnel |
+| DISTRICTS 12 中間人一覽 | 八位中間人沒有 `fixer` id → 加資料欄：fx_alian、fx_monroe、fx_chihaya、fx_kuga、fx_lubo、fx_vivian、fx_mara、fx_bookshop（前 7 個沿用示意包與 QUESTS 的寫法，伊萊莎照欄位表範例 `fx_bookshop`） |
+| DOWNTIME 7.2 四號塔的單位 | 沒有 id → `rs_hive_tower4` |
+| DOWNTIME 7.2 屋頂村的鐵皮屋 | 沒有 id → `rs_hive_roof_shack` |
+| DOWNTIME 7.2 高樓層的打通戶 | 沒有 id → `rs_hive_high_unit` |
+| DOWNTIME 7.2 千本通的老公寓 | 沒有 id → `rs_sakura_senbon_flat` |
+| DOWNTIME 7.2 貨櫃屋 | 沒有 id → `rs_oldport_container` |
+| DOWNTIME 7.2 下城的臨街公寓 | 沒有 id → `rs_kabuki42_lower_flat` |
+| DOWNTIME 7.2 防空室 | 沒有 id → `rs_under_bunker` |
+| DOWNTIME 7.2 薔薇驛的車庫 | 沒有 id → `rs_rustbelt_garage` |
+| DOWNTIME 7.2 臨海的別墅 | 沒有 id → `rs_glass_shore_villa` |
+| DATA.md 範例 | `job_stitch_assistant` → `jb_stitch_assistant`（與 jb_ 前綴一致） |
+| DATA 1.1 NPC id 表 | 缺 11 位（奧黛特、阿蟹、菫、潔絲、嵐、黑爾、宵、赤鳶、諾瓦、卡門、莫里森） → 補 npc_odette、npc_axie、npc_sumire、npc_jess、npc_arashi、npc_hale、npc_yoi、npc_akatobi、npc_nova、npc_carmen、npc_morrison |
+
+### S4/AS1（1）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| SITES 1.2 | 事件傾向「生活³ 交易² 衝突¹」只有寫法，沒有資料欄 → 補「資料寫法（待工單 E）」：`block.mods.events: [{ when?, categories, mult }]`；九個主題換六類（生活→favor；衝突、盤查、勢力→trouble；交易→trade；媒體→opportunity；網路、怪談→rumor；誘惑→desire），同類取高；權重 2、3 寫 mult 1.5、2（暫定）；夜晚用 `when: night`；街區先不寫，等工單 E |
+
+### S14/AS2（1）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| SITES:424、425、426、433、434、439 | 機電層「I～II 級」、琉璃宮「II～IV 級」、井「I～II 級」、水下殘骸「III～IV 級」、蜜腺療養院「III～IV 級」、聖堂「III～IV 級」 → 要地一覽加「資料的 `grade`」欄取下限：機電層 1、琉璃宮 2、井 1、水下殘骸 3、蜜腺療養院 3、聖堂 3（其餘單一級照原文：九號塔 2、緋櫻映畫 3、奉公課 4、緋櫻塔 5、夜鶯 4、樂園 4、熔爐 3、外海 4、精煉廠 3、星旗 4、資料中心 3）；琉璃宮 3F 以上的守衛用 III～IV 級的敵人 |
+
+### S7（7）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| SITES:87 九號塔 | 屋頂的門（野良帶路）；機電層的管線（何伯的圖）；破壞正門（警備局 10 分鐘到） → 屋頂的門 `requires: flag site:t9:nora_guide`；機電層的管線 `requires: flag site:t9:hebo_map`；破壞正門 `alarm_minutes: 10` |
+| SITES:101 機電層 | 四號塔的檢修門、九號塔地下、地下層月台市的豎井 → 三個入口不設條件；`from` 指到 b_hive_tower4 的檢修門、st_tower9 的地下通道、b_under_platform_market 的豎井 |
+| SITES:185 奉公課分館 | 預約一次卸載（要假的社員身分）；說服榊帶你下去 → 預約 `site:annex:booked`；說服榊 `site:annex:toka_guide` |
+| SITES:227 緋櫻塔 | 社員證（緋櫻線 ④）；被邀請（緋櫻線 ⑤） → `fc_hizakura_member`；`site:tower:invited`；`site:tower:fake_id` |
+| SITES:257 樂園 | 會員資格（伊甸園好感，或白槌的推薦）；被拍賣 → `favor eden` 門檻或旗標 `site:eden:member`；`site:eden:auctioned` 加 `contract` |
+| SITES:367 精煉廠 | 跟著野薔薇的油罐車；契約工的班車；管線 → `site:refinery:tanker_ride`、`site:refinery:shift_bus`、`site:refinery:pipe` |
+| SITES:424 聖堂 | 牆語者的好感；零帶你來；沉溺 60 以上 → `favor whisper` ≥ 20（暫定）；`site:cathedral:zero_guide`；沉溺 ≥ 60 |
+
+### S14（10）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| SITES:122 琉璃宮 | 正門（1F～2F 誰都進得去，往上要會員等級） → 兩個入口：正門落 1F、不設條件；會員入口落 3F，`requires` 會員旗標 `site:ruri:member`；2F 往 3F 的樓梯口放一個 G 守衛。員工門 `site:ruri:as_doll`、後門 `site:ruri:escape_route`（S7） |
+| SITES:135 井 | 坑裡的規矩是不准帶槍 → 「報名當選手」入口加 `requires: not has_item`（槍類）、`blocked_text` 寫規矩；壞了規矩的後果由事件寫；報名旗標 `site:well:registered`（S7） |
+| SITES:162 緋櫻映畫本社 | 屋頂（浮空車） → `requires: vehicle_owned`（浮空車那一型）；從冠冕區或櫻町有停機坪的設施進。正門 `site:hzk:audition`、服務口 favor maids ≥ 20（S7） |
+| SITES:234 夜鶯核心機房 | 從內海正面打穿企業環礁的夜鶯島 → 入口從服務層的設施進，`requires: flag nightingale_island_open`；內海那一段的任務或事件寫這個旗標。工程師的憑證 `site:ngc:engineer_pass`（S7） |
+| SITES:274 熔爐 | 交過路費從大門進 → `requires: money`；扣錢由第 1 層的 `enter_floor` 事件做（入口本身不扣錢） |
+| SITES:287 水下殘骸 | 要潛水裝備；氧氣每走一格消耗 1；只能用近戰與魚叉類；槍械命中 −4 → 入口 `requires: has_item`（潛水裝備）；氧氣改成各層 `hazard.resist`（體格＋運動，失敗加感載）近似；武器限制寫進 `look` |
+| SITES:313 蜜腺療養院 | 掛號（要錢） → `requires: money`；掛號費由 `enter_floor` 事件扣。送醫材 `site:nectar:delivery`、轉送車 `site:nectar:transfer`、舊門禁 `site:nectar:old_pass`（S7） |
+| SITES:329 外海平台 | 自己的船 → `requires: vehicle_owned`（船）；從遊艇碼頭的設施進。邀請 `site:platform:invited`（S7） |
+| SITES:374 星旗前進基地 | 荒地那側的圍牆缺口 → 入口從機甲墳場那塊街區的設施進（和荒地邊緣同一處），`requires: flag starbase_gap_known`（入口不能從任務區域來）。舊識別證、招募、補給車 `site:star:…`（S7） |
+| SITES:92 機電層 | 蒸氣與漏電是陷阱 → 各層 `hazard.resist`（反應＋運動 DC 13，失敗加感載）；動了配電由事件加區域狀態 `power_out` |
+
+### S15（10）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| SITES:500 懸崖下的走私洞 入口 | 廢教堂的地下、遊艇碼頭的海蝕洞 → `entrance` 寫廢教堂的地下；海蝕洞寫成漲潮會淹的下層，在 `look` 裡交代（`entrance` 只能一個） |
+| SITES:503 貓道迷宮 | 要野良好感才讀得懂記號 → `requires: favor nora ≥ 20`（近似） |
+| NPCS:67 阿蓮 | 討債、找人和護送 → `kinds: [ct_type_collect, ct_type_rescue, ct_type_escort]`；不寫 `backer`；`cut: 0.1`（AS7） |
+| NPCS:90 夢露 | 蜜罐、挖角，以及幫人偶逃出契約 → `kinds: [ct_type_honeypot, ct_type_poach, ct_type_rescue]`；`backer: honey` |
+| NPCS:113 千早 | 保鑣、滲透、和偶像有關 → `kinds: [ct_type_escort, ct_type_steal_data, ct_type_promote]`；`backer: maids` |
+| NPCS:136 久我 | 緋櫻不方便自己做的事（DISTRICTS 12「背刺率也高」） → `kinds: [ct_type_assassinate, ct_type_sabotage, ct_type_seize, ct_type_steal_data]`；`backer: hizakura`；背刺率寫進 `pitch` |
+| NPCS:159 陸伯 | 幫派糾紛、走私、仲裁和借錢 → `kinds: [ct_type_collect, ct_type_escort, ct_type_sabotage]`；`backer: rouge` |
+| NPCS:182 薇薇安 | 醜聞、偷拍和公關滅火 → `kinds: [ct_type_expose, ct_type_smear, ct_type_firefight]`；不寫 `backer`（已離職） |
+| NPCS:205 瑪拉 | 走私、護送和載具 → `kinds: [ct_type_escort, ct_type_seize]`；`backer: rose` |
+| NPCS:228 伊萊莎 | 竄網的委託，以及所有和牆有關的事 → `kinds: [ct_type_steal_data, ct_type_erase, ct_type_tamper, ct_type_mind, ct_type_salvage]`；不寫 `backer` |
+
+### S2/AS6（4）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| SITES 16（新增 16.5） | 菜園、水塔、鴿舍、神龕、壞掉的電梯這類沒有功能的地方，`facility_type` 沒有種類可用 → 新增 `landmark`（只顯示名字，`functions: []`），資料新增一筆 `facility_type`，不碰引擎；名字 → 種類字典由 cpp-data 建 |
+| ADULT_EVENTS.md <井的街區> | <井的街區> → `b_kabuki42_mid_south`（2 處） |
+| EVENTS_CITY.md <井的街區> | <井的街區> → `b_kabuki42_mid_south`（3 處） |
+| EVENTS_CITY.md <熔爐的街區> | <熔爐的街區> → `b_oldport_warehouse`（1 處） |
+
+### S1/R5·R6（1）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DISTRICTS 1.2.1 站表 | 站「（待街區）」×21（5 條線的站位） → 填 15 個站位的 `block`：冠冕中央 b_crown_plaza（紅線、櫻線共用）、番街上城 b_kabuki42_upper、番街中城 b_kabuki42_mid_north（紅線與輕軌共用）、番街下城 b_kabuki42_lower、蜂巢天井 b_hive_atrium、櫻町劇場前 b_sakuramachi_theater、千本通 b_sakuramachi_senbon、舊港碼頭 b_oldport_pier（地鐵與渡輪）、輕軌「蜂巢」b_hive_west、外環巴士「東門」b_rustbelt_east_gate、冠冕區濱海 b_crown_shore、玻璃岸遊艇碼頭 b_glass_shore_marina。查不到的仍寫（待街區）：地鐵紅線「東門」、輕軌「櫻町」、外環巴士的精煉廠、薔薇驛、骨場、玻璃岸；`at` 改寫（待版面） |
+
+### AS1（1）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DISTRICTS 1.1 | 區的欄位表沒有常駐修正 → 加一列「常駐修正 `mods`」與說明段（待工單 E；`hostility_mult` 不收；讀者不用改） |
+
+### 矛盾（1）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DISTRICTS 1.3「要地的設計規則」第二條 | 每一處都有對應的子網，樓層與子網的權限層對應，控制節點連著各層的門、攝影機、砲塔 → 要地沒有子網（與 SITES 1.3 一致）：權限層只存不讀、控制節點不連到要地的門與監視器、沒有 `subnet` 欄位；SITES 10 節的「蕾絲」欄只剩文字 |
+
+### S10/AS2（3）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DISTRICTS:231 舊港 等級 | I～II → `grade: 1`（取下限）；II 級的部分由委託與遭遇的敵人等級帶 |
+| DISTRICTS:234 鏽帶 等級 | II～III → `grade: 2` |
+| DISTRICTS:235 地下層 等級 | 淺層 II，中層與深層 III → `grade: 2`；中深層的難度由要地與任務區域自己的等級帶（廢棄資料中心 III、聖堂 III～IV、貓道迷宮、排水道） |
+
+### S10（7）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DISTRICTS:243 蜂巢 主要勢力 | 孤星連、野良、緋櫻銀行（房東） → `factions: [lonestar, nora, hizakura]` |
+| DISTRICTS:246 冠冕區 主要勢力 | 理事會各家 → `factions: [hizakura, starbelle, nectar, kaleido, nightingale, eden]`（CORPORATIONS 第 1 節的七席，緋櫻兩席） |
+| DISTRICTS:248 玻璃岸 主要勢力 | 富人、夜宴社、黑泉 → `factions: [banquet, blackspring]`；「富人」寫進 `rulers` |
+| DISTRICTS:250 地下層 物價 | 人情與現金晶片 → 不寫 `price_mult`：月台市集的付法（`shop_type.platform`，TRADE 4.4）付現金晶片已乘 `cash_mult` 1.5，寫了會乘兩次 |
+| TRADE:113 地下層物價 | 人情與現金晶片 ×1.5 → 區的 `price_mult` 不寫（`platform.cash_mult` 1.5 已涵蓋），TRADE 4.2 註明 |
+| EVENTS_CITY `ev_st_sakura_checkpoint` | 街頭；櫻町劇場通；白天 → 櫻町劇場通、電器街（大街那幾塊，`requires: in_block`） |
+| EVENTS_CITY 玻璃岸・白天 | （沒有天使急救白金隊的後續） → 加一段說明：打鬥後白金隊到場，`after_fight` 多抽一件 |
+
+### S10（連帶）（1）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DISTRICTS 各區的等級表 | 其餘五區的 `factions`、`price_mult` 沒有資料欄 → 同一張表加「資料的 `grade`／`price_mult`／`factions`」三欄；`factions` 其餘五區照 2 節「主要勢力」對 id（舊港 [rouge, chrome, strippers]、四十二番街 [honey, eden, kaleido]、櫻町 [hizakura, tokko, guard]、鏽帶 [blackspring, starbelle, bare, rose]、地下層 [whisper, nora]；稽核只指定了蜂巢、冠冕區、玻璃岸三區） |
+
+### S17（13）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DISTRICTS:330 番街 | 不查身分、不問來歷 → `district.mods: { scan: -1 }`；敵對值減半那一半已在 FACTIONS 6.2 |
+| DISTRICTS:331 番街 | 豔名漲得快 → `mods: { fame_mult: 1.5 }`（數字暫定） |
+| DISTRICTS:396 冠冕 | 全程掃描 → `mods: { scan: 2 }`；曝露度與風格那一半照 D4 |
+| DISTRICTS:398 冠冕 | 直播無效：訊號被擋，除非先拿下一個控制節點 → `mods: { live_audience: 0.01, reach_mult: 0.01 }`；控制節點那一半由要地裡的委託自己寫 |
+| DISTRICTS:429 舊港 | 過載倒在路邊很危險：拆體客的事件機率大幅提高 → `mods: { events: [{ ids: [拆體客的街頭事件], mult: 2 }] }`；拆體客的街頭事件 id 查到三件（EVENTS_CITY：ev_st_port_stripper_van、ev_st_transit_oldport_platform、ev_st_sleep_strippers）；「倒在路邊」由事件自己的條件管 |
+| DISTRICTS:489 鏽帶 | 訊號差：網路時有時無；快駭的距離縮短；直播斷斷續續；天使急救不保證到 → `mods: { live_audience: 0.5, checks: [{ tags: [快駭的檢定標籤], amount: -2 }] }`（距離縮短改成難度近似；標籤由工單確認）；急救那一半寫進 `customs` |
+| DISTRICTS:491 鏽帶 | 豔名與風格的效果大減 → `mods: { fame_mult: 0.5 }`；風格那一半寫進 `customs`，列入 D4 (b) |
+| DISTRICTS:365 櫻町 | 觀光客稅：風格不是櫻町系時，物價再 ×1.2 → 寫進 `customs`；交易不讀主角的風格，列入 D4 (b) |
+| DISTRICTS:428 舊港 | 天使急救加收費：到場時間加倍，帳單加倍 → 寫進 `customs`；引擎沒有急救時間與帳單，列入 D4 (b) |
+| DISTRICTS:526 地下層 | 沒有治安，也沒有急救 → 治安：`district.hostility_mult: { police: 0 }`；急救寫進 `customs` |
+| DISTRICTS:460 玻璃岸 | 打倒一個住戶，就開始倒數：他們幾乎都有白金會員 → 寫進 `customs`；街頭打架的事件結局加一則「天使急救的白金隊趕到」的後續（EVENTS_CITY 玻璃岸・白天開頭補一段） |
+| DISTRICTS:362 櫻町 | 兩套治安：大街來警備局，巷子來特攻姬 → 盤查事件分兩組：大街（劇場通、電器街）`in_block`、警備局；巷子（千本通、神社坡）特攻姬。EVENTS_CITY `ev_st_sakura_checkpoint` 的地點補上電器街，特攻姬的事件本來就在千本通、神社坡 |
+| DISTRICTS:528 地下層 | 越深越怪：深層的舊網節點會主動連上你的橋 → 深層幾塊街區寫 `block.mods: { events: [{ tags: [舊網], mult: 2 }] }`（搭 AS1） |
+
+### S16（10）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DISTRICTS:50 冠冕門・南 | 沒有憑證會被攔 → 橋接區的 `enter_bridge` 事件「閘門」（`ev_st_bridge_crown_gate`）：`requires: not flag crown_pass`；選項：假身分（表演檢定）、掉頭（`move` 回來處）、硬闖（`hostility hizakura +10`）；坐地鐵的閘門照常掃橋 |
+| DISTRICTS:51 櫻門 | 同上 → 同上 |
+| DISTRICTS:52 海岸公路 | 車才順；走路的人會被問 → `ev_st_bridge_road_walker`：`requires: not has_vehicle`，私人保全問話 |
+| DISTRICTS:61 外環公路 | 車才走得了 → 同上；走路要很久的部分交給版面（橋接區畫長） |
+| DISTRICTS:59 東門 | 查貨不查人 → `ev_st_bridge_east_inspect`：`requires: has_item`（違禁標籤）；選項：交出（`gear_take`）、賄賂（`cash −`）、跑（反應檢定） |
+| DISTRICTS:60 南門 | 無宿眾收過路費 → `ev_st_bridge_south_toll`：付錢（`cash −20`）或打（`fight`，無宿眾） |
+| DISTRICTS:50~51 冠冕門・南、櫻門 | 沒有憑證會被攔 → 新增 `ev_st_bridge_crown_gate` |
+| DISTRICTS:52,61 海岸公路、外環公路 | 車才順／車才走得了 → 新增 `ev_st_bridge_road_walker` |
+| DISTRICTS:59 東門 | 查貨不查人 → 新增 `ev_st_bridge_east_inspect` |
+| DISTRICTS:60 南門 | 無宿眾收過路費 → 新增 `ev_st_bridge_south_toll` |
+
+### AS7（1）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| FIXER／NPCS 中間人的抽成 | `fixer.cut` 必填，文件沒寫每一位抽幾成 → 八位一律 `cut: 0.1`（暫定，待平衡），寫在 DISTRICTS 12 說明；`min_rep` 八位都沒寫，不寫 |
+
+### S9/AS4（20）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DOWNTIME:139 4.1a 暫用 id | 勢力暫用 f_star／f_rose、區 d_hive／d_rust → 勢力 starbelle／rose、區 hive／rustbelt（tg_voyeur 引擎沒有，保留並列問題） |
+| DOWNTIME:100 | 天井市場 搬貨 → `jb_hive_haul`；`affinity: 0`，兩階段只看時數 |
+| DOWNTIME:101 | 桃子屋 夜班 → `jb_peach_night`；`affinity: 0`；三階段 |
+| DOWNTIME:102 | 縫縫診所 助手 → `jb_stitch_assistant`；`employer: npc_fengfeng` |
+| DOWNTIME:103 | 潛艙店 → `jb_pod_cs`；`affinity: 0` |
+| DOWNTIME:104 | 過載 → `jb_overload_bar`；`affinity: 0`；第三階 `extra` 用番街豔名 |
+| DOWNTIME:105 | 半夢 人偶館 → `jb_hanmu_doll`；`employer: npc_monroe` |
+| DOWNTIME:106 | 第七棚 → `jb_studio7`；`affinity: 0` |
+| DOWNTIME:107 | 白手套（女僕公會好感） → `jb_white_gloves`；`employer: npc_chihaya` |
+| DOWNTIME:108 | 電器街 修理鋪 → `jb_denki_repair`；`affinity: 0` |
+| DOWNTIME:109 | 夜市碼頭（胭脂堂好感） → `jb_night_market_dock`；`affinity: 0`；`extra: favor rouge ≥ 20`（兩階段只有階段二） |
+| DOWNTIME:110 | 熔爐（無宿眾好感） → `jb_forge_sparring`；`affinity: 0`；`extra: favor chrome ≥ 20／40` |
+| DOWNTIME:111 | 薔薇驛 → `jb_rose_garage`；`employer: npc_mara` |
+| DOWNTIME:112 | 月台市 帶路 → `jb_platform_guide`；`affinity: 0` |
+| DOWNTIME:113 | 露露餐館 → `jb_lulu_diner`；`employer: npc_lulu`（原本就看得出雇主） |
+| DOWNTIME:114 | 月曆工坊 → `jb_calendar_studio`；`employer: npc_maggie` |
+| DOWNTIME:115 | 自由鐘勞軍團（星旗好感） → `jb_uso_troupe`；`affinity: 0`；`extra: favor starbelle ≥ 20／40` |
+| DOWNTIME:116 | 墳場表演場（星旗好感） → `jb_graveyard_cheer`；`affinity: 0`；`extra: favor starbelle ≥ 20／40` |
+| DOWNTIME:117 | 帝國座 → `jb_empire_hall`；`affinity: 0`；第三階 `extra` 用番街豔名 |
+| DOWNTIME:118 | 藍月汽車旅館（野薔薇好感） → `jb_blue_moon_motel`；`affinity: 0`；`extra: favor rose ≥ 20／40` |
+
+### S11（9）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DOWNTIME:113 露露餐館 | 每班另有小費 1d6×5 → `perks: [cash +20]`（4×5） |
+| DOWNTIME:110 熔爐 | 生命值 −2d6 → `perks: [hp −7]` |
+| DOWNTIME:108 電器街 | 那間店的零件 −5% → `perks: [affinity <店主> +1]`；店主待店表（問題） |
+| DOWNTIME:114 月曆工坊 | 畫好的機鼻會開出城 → `perks: [flag nose_art_model]` |
+| DOWNTIME:115 勞軍團 | 只在勞軍團巡演的那幾天開 → `days: { weekday: [5, 6] }`；巡演改成城市大事後換條件（E10） |
+| DOWNTIME:116 墳場 | 只在有表演賽的週日 → `days: { weekday: [6] }` |
+| DOWNTIME:117 帝國座 | 只在週四深夜 → `days: { weekday: [3] }`、`time: late`（週四深夜原文，本批順手寫進資料表） |
+| DOWNTIME:112 月台市「每 8 小時 30% 得一個小人情」 | 只寫在打工表的附帶欄 → 新增打工事件 `wk_platform_favor`（`work`、`job_stage { job: jb_platform_guide }`、機率 30%，效果 `owed_to_pc`） |
+| DOWNTIME:118 藍月「每班 20% 記下一則傳聞」 | 只寫在打工表的附帶欄 → 新增打工事件 `wk_motel_rumor`（`work`、`job_stage { job: jb_blue_moon_motel }`、機率 20%，效果 `rumor`） |
+
+### AS4（5）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| EVENTS_CITY 各工作的階段：熔爐・陪練 | 無宿眾好感 20 → 無宿眾好感 40（階段三 = 親密度 40，與升階門檻一致） |
+| EVENTS_CITY 各工作的階段：月曆工坊・機鼻畫報的模特兒 | 星旗好感 20 → 星旗好感 40（階段三 = 親密度 40，與升階門檻一致） |
+| EVENTS_CITY 各工作的階段：自由鐘勞軍團・舞者與歌手 | 星旗好感 20 → 星旗好感 40（階段三 = 親密度 40，與升階門檻一致） |
+| EVENTS_CITY 各工作的階段：墳場表演場・啦啦隊 | 星旗好感 20 → 星旗好感 40（階段三 = 親密度 40，與升階門檻一致） |
+| EVENTS_CITY 各工作的階段：藍月汽車旅館・夜班櫃檯 | 野薔薇好感 20 → 野薔薇好感 40（階段三 = 親密度 40，與升階門檻一致） |
+
+### S12（3）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DOWNTIME:398 防空室 | 週租「300，或每月一個中人情」、收「現金、人情」 → `rent: 300, pay: cash`；人情那一條寫進 `look` |
+| DOWNTIME:392 四號塔的單位 | 樓長收 → `pay: either`（何伯收現金） |
+| DOWNTIME:394 高樓層的打通戶 | 樓長收 → `pay: either` |
+
+### S18（3）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DOWNTIME:396 貨櫃屋 | 拆體客事件 + → 居家事件拆體客幾件加 `weight_mods` `all [at_home, in_district oldport]` ×2 |
+| DOWNTIME:398 防空室 | 自帶獨立電源；沒有天使急救 → 寫進 `look`；停電照常影響，急救照地下層 `customs` |
+| DOWNTIME:395 千本通的老公寓 | 特攻姬的町費含在房租裡 → 寫進 `look`；引擎沒有町費 |
+
+### S13（6）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| TRADE:19～35 十七種店 | 引擎只有 4 種 shop_type → 轉換器照表出其餘 13 種（欄位 catalog／buys／grade_max／cash／scan_registered；shop_mult 1、temper 不寫），寫進 TRADE 2 節 |
+| TRADE:23 槍店 | 收現金「熔爐收」 → 拆成 `gun_shop` 與 `gun_shop_cash`，熔爐用後者 |
+| TRADE:24 義體店 | 刀巷裡黑的那幾間收 → 拆 `cyber_shop`／`cyber_shop_cash`，刀巷黑店用後者 |
+| TRADE:25 電器街 | 一半的店收 → 拆 `electronics_row`／`electronics_row_cash`，各店照店表選（店表仍缺，問題） |
+| TRADE:26 服飾店 | 依區 → 拆 `apparel_shop`／`apparel_shop_cash`，舊港、四十二番街、天井市場用後者 |
+| TRADE:28 家具行 | 天井市場收 → 拆 `furniture_store`／`furniture_store_cash`，天井市場用後者 |
+
+### S1/S15/AS3（1）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| NPCS 1.5（新增） | NPC 沒有 kind、gender、faction、home、paths 的對照；沒有 id 的 11 位 → 新增 1.5 資料對照表 80 列：id、kind、gender、age、faction、home、paths（階為暫定）；結構欄位（bridge、sink、tendencies、haunts、affinity_gates、secret.gate）註明文件沒寫 |
+
+### AS5（1）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| DOWNTIME:109／EVENTS_CITY `wk_dock_s1_raid` | 打工；夜市碼頭；階段一；這一班擲到 10% 的掃蕩。 → 打工；`work`；`requires: job_stage { job: jb_night_market_dock }`；機率 10% |
+
+### S2（5）
+
+| 出處 | 原文 → 改寫後 |
+|---|---|
+| QUESTS <地下層的 id> | <地下層的 id> → `under`（1 處） |
+| QUESTS 住處「縫縫隔壁的診所」 | 街區 id 待補（沒有街區） → `b_hive_tower4` |
+| QUESTS 住處「半夢的後間」 | 街區 id 待補（沒有街區） → `b_kabuki42_mid_north` |
+| QUESTS 住處「月見草」 | 街區 id 待補（沒有街區） → `b_kabuki42_mid_south` |
+| QUESTS 住處「書店」 | 街區 id 待補（沒有街區） → `b_under_bookstreet` |
+
+### 沒有套用的項目與原因
+
+| 項目 | 原因 |
+|---|---|
+| AS1 常駐修正的引擎部分 | 屬工單 E（M7-engine-E）；文件只照建議的寫法寫了 `mods` 的格式與各條規則的「（資料：…）」，並標「待工單 E」 |
+| AS8 內海固定地點 | 總指揮審定：延後到內海那一批，這批不動 |
+| 所有純轉換規則（AS4 的 `employer`／`extra` 推導、AS5 的機率、AS2 取下限等） | 工單明定只落結果、不把規則寫進文件 |
+| `<另一區的醒來街區>`（EVENTS_CITY 約 1375） | E6 的區與醒來街區的字典沒定，查不到；保留尖括號，列為問題 AT4 |
+| 設施 id 待補（QUESTS 的「⚠ 待補設施 id」十幾處） | 不在 S1～S18 的範圍（那是設施 id，不是街區 id），保留 |
+| DOWNTIME 4.1 的設施種類 | 十九份打工沒有一份能一對一對上現有 46 種設施，不編；列為問題 AT6 |
+| 結構欄位（NPC 的 `bridge`、`sink`、`tendencies`、`haunts`、`affinity_gates`、`secret.gate`） | 文件本來就沒寫；NPCS 1.5 註明「文件沒寫」，不編 |
+
+### 問題（AT1 起，每條一個建議）
+
+- **AT1　橋接區用 `br_` 前綴。** 引擎的 `block.kind` 只有 `block`、`bridge`，沒有規定前綴。建議：照現在寫，`br_<名>`，並在 DATA 12 加一行說明。
+- **AT2　十二座跨區橋的 `block.district`。** 橋連兩個區，`district` 必填只能放一個。建議：放來路較窮的那一區（地價低的），另用 `link` 寫出對岸；由工單 E 順便定。
+- **AT3　車站有六格沒有街區（DISTRICTS 1.2.1）。** 外環巴士的幾站落在沒有畫出來的路段。建議：整理版面時補街區，補不出的站拿掉，不為站編街區。
+- **AT4　`<另一區的醒來街區>`。** 醒來街區的字典（E6）沒定。建議：每區選一個「睡得著的街區」（蜂巢 `b_hive_tower4`、舊港 `b_oldport_container_city`、……），寫進 DISTRICTS 一張表。
+- **AT5　`tg_voyeur` 與其他傾向標籤引擎資料沒有。** DOWNTIME 4.1a 的三階段條件與 NPC 的 `tendencies` 都用到。建議：匯入傾向標籤時一併建立，id 沿用設計書的 `tg_` 前綴。
+- **AT6　打工的設施種類。** 現有 46 種沒有「打工的場所」。建議：新增一種 `workplace`（沒有功能，像 `landmark`），打工的設施用它，雇主與營業日寫在工作上。
+- **AT7　新加的 `site:*` 旗標沒人設。** SITES 的進入條件讀旗標，設旗標的事件部分還沒寫。建議：旗標的設定交各要地的任務線，規定任務寫完才算進入條件有效，先不編。
+- **AT8　電器街的店主。** 打工 `perks` 的 `affinity <店主> +1` 要一份店表（AUDIT-sliceC S1 的店表）。建議：店表補進 SHOPS 後再補，先用「電器街的店長」佔位。
+- **AT9　20 與 40 的好感衝突。** AS4 把階段三好感型 `extra` 定為 40，原 EVENTS_CITY 寫 20，已改為 40；但月曆工坊、墳場的「風格」那一條 OR 仍是原樣。建議：維持，若平衡覺得太難只改這一個數字。
+- **AT10　五個區的 `factions` 對應是我推導的。** 蜂巢、舊港、櫻町、鏽帶、冠冕區的清單來自「主要勢力」欄與審定。建議：總指揮抽看一次 DISTRICTS 的「各區的等級」表。
+- **AT11　`mods` 的倍率換算（權重 2／3 → 1.5／2）。** 暫定值。建議：待工單 E 做完，由平衡統一調。
+- **AT12　外環巴士的站不在街區的設施清單。** 站與街區對不上。建議：站用 `transit_stop`，街區清單不重複列。
+- **AT13　勞軍團、墳場、帝國座的營業日換成 `weekday`。** 巡演與「表演賽」的概念暫時沒有了。建議：之後有城市大事再換成條件（E10）。
+- **AT14　NPCS 1.5 的傳奇人物路數與階（暫定）。** 文件沒寫七位傳奇人物的路數，我依職稱填。建議：總指揮抽看一次。
+- **AT15　`price_mult` 不寫地下層。** 月台市集的 `platform.cash_mult` 已 1.5。建議：保持。
+
+
+## 總指揮審定 AT1～AT15（2026-12-05）
+- 全部照建議。AT5（`tg_voyeur`）、AT6（設施種類 `workplace`）交 cpp-data 加規則資料；AT4 醒來街區字典與 E6 字典一起定（轉換器單）；AT10、AT14 標暫定，平衡時再看。

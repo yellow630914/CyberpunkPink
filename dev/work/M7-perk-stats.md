@@ -128,7 +128,7 @@
 
 - 特質：照 CHARACTER 4.5.1／4.5.2 的效果欄出 `effects`（命中、迴避、先攻、感載消退、體力好的 `in_scene`）、`stats`（V3 的 id）、`grant`（欠著人情）；標籤用 AQ2 的詞彙（`flee`、`unlock`、`target:street`、`scene`、`position:束縛`）；消息可靠、筆快、沒有登記的臉不寫 `skills`；`provisional` 拿掉。`stats` 寫戰鬥修正的名字會載入失敗，訊息說怎麼改。
 - 打工：歡場的工作寫 `kinds: ["pleasure"]`（看人臉色的收入加成靠它）。
-- 事件：被流竄 AI 蠱惑的事件帶 `tags: ["lure"]`、挑釁的帶 `provoked`（導演把事件的 `tags` 併進檢定；類型與觸發點是工單 A 的）。
+- 事件：被流竄 AI 蠱惑的事件寫 `category: "lure"`（或 `tags` 帶 `lure`）、挑釁的 `tags` 帶 `provoked`（導演把 `event`、事件的 `tags`、`category`、`trigger:<點>` 併進檢定，M7-engine-A 已做；容易動情、一點就著在事件裡靠它）。
 
 **介面要接的**
 

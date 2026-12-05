@@ -351,7 +351,7 @@
 
 **怎麼讀**：
 - `id`：特質 `pk_<英文>`，缺陷 `fl_<英文>`；原本引擎暫定的 29 筆沿用舊 id（見 4.5.4）。點數照 5.3 節（特質花、缺陷退）。
-- 效果欄是 `perk` 資料的欄位（[DATA](DATA.md)「perk」）：
+- 效果欄是 `perk` 資料的欄位（[DATA](DATA.md) 2.1 節）：
   - `checks{skills,tags,bonus}`：檢定的加值。skills 用基本功 id；tags 是檢定的情境標籤，兩個都寫是都要符合，tags 要**全部**在情境裡。tags 用**階層前綴**比對：寫 `lace` 時情境裡有 `lace` 或任何 `lace:…` 都算；寫 `lace:pink` 只對 `lace:pink`。戰鬥外的檢定與戰鬥裡的豁免都讀（戰鬥裡，對手的單位標籤也算情境）。
   - `stats{衍生數值 id:加減}`：等於 `effects` 裡的 `{ stat }`。只能寫衍生數值；命中、迴避、先攻這些戰鬥修正寫在 `effects`（寫在 `stats` 會載入失敗）。
   - `effects[…]`：被動效果，和義體、藥同一套五種（`{ attr }`、`{ stat }`、`{ check }`、`{ mod, layer? }`、`{ unit_tag }`；每一筆可帶 `if`、`label`、`per`；[CYBERWARE](../gear/CYBERWARE.md)「被動效果」）。被動效果的 `check.tags` 逐字比對，和 `checks` 不同。
@@ -375,7 +375,7 @@
   | `stage`、`live` | 舞台的節目；直播 | channel；live |
   | `write`、`footage` | 發稿；挑素材與剪片 | media |
   | `provoked` | 被壓制時的定力豁免；事件標了挑釁的 | 戰鬥；事件的 `tags` |
-  | `lure` | 被流竄 AI 蠱惑的事件 | 事件的類型與觸發點（工單 A） |
+  | `lure` | 被流竄 AI 蠱惑的事件 | 事件的 `category`（或 `tags`）：導演把 `event`、事件的 `tags`、`category`、`trigger:<點>` 併進檢定（M7-engine-A） |
 
 - **取得**：「建角可選，之後也能學」＝建角用特質點買，或之後從機會裡學（4.4 節）；「只在建角」＝只有該出身的人在建角時拿到，不佔 8 個名額；缺陷建角最多 2 個，之後只會從事件與特殊任務染上，可以克服（4.3 節）。
 - **內容篩選**：沒有成人內容的總開關（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 9 節），所以慾望類一律帶 `adult`；和某個傾向標籤有關的另外帶 `tags: ["tendency:<標籤>"]`，那個標籤被關掉，建角時照樣列出但灰掉、選不了。

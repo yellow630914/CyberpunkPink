@@ -609,7 +609,7 @@
 **結局**
 
 - **執照**（`pth_ripper_end_license`）：你成為天使急救的社員：旗標 `angel_member`（AUDIT-events E19；會籍的週費折扣與倒下時的搶救照會員等級走，由那個旗標讀）；天使急救好感 +10。報酬：天使急救的設計圖「白銀出勤包」（醫療器材，III 級，見一覽）；歷練點 60。
-- **無照的診所**（`pth_ripper_end_clinic`）：你有了一間三級據點的店面：診所（DOWNTIME 7.11 節），在蜂巢。縫縫偶爾來罵你的縫線。報酬：住處「縫縫隔壁的診所」（AUDIT-quests Q22：沒有「給住處」的效果；cpp-data 加一筆有條件的住處，蜂巢、`level: 3`、`rent: 0`、`buy: 0`、`shop_ok: [clinic]`、`requires: flag pth_ripper_end_clinic`，玩家照一般的「租」入住）；蜂巢的鄰里 +3；歷練點 60。
+- **無照的診所**（`pth_ripper_end_clinic`）：你有了一間三級據點的店面：診所（DOWNTIME 7.11 節），在蜂巢。縫縫偶爾來罵你的縫線。報酬：住處「縫縫隔壁的診所」（AUDIT-quests Q22：沒有「給住處」的效果；cpp-data 加一筆有條件的住處，蜂巢（街區 `b_hive_tower4`）、`level: 3`、`rent: 0`、`buy: 0`、`shop_ok: [clinic]`、`requires: flag pth_ripper_end_clinic`，玩家照一般的「租」入住）；蜂巢的鄰里 +3；歷練點 60。
 - **白袍**（`pth_ripper_end_nectar`）：你在療養院有一張識別證，地上樓層可以自由進出；蜜腺好感 +15；蜜腺的生體件設計圖 III 級以內可以用員工價買。報酬：獨特零件「白袍」（活體神經，III 級）；歷練點 60。這一條和其他寫到蜜腺療養院的線交會時，那些線讀 `pth_ripper_end_nectar`。
 - 三個結局都設 `pth_ripper_done`。計數器：無。
 
@@ -1120,7 +1120,7 @@
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 半夢存續 | `fx_monroe_kept` | 四十二番街的伊甸園敵對值 +10；半夢在玩家的據點列表裡多一個「可以藏人」的去處（住處「半夢的後間」，cpp-data 加一筆：`level: 0`、`rent: 0`、`conceal` 照藏身處、`requires: flag fx_monroe_kept`；AUDIT-quests Q22） | `contract` −1 | 獨特零件「半夢・備用鎖」（II）；夢露給主角一格晶片保管櫃（安全的快取，戰敗不會被搜走） |
+| 半夢存續 | `fx_monroe_kept` | 四十二番街的伊甸園敵對值 +10；半夢在玩家的據點列表裡多一個「可以藏人」的去處（住處「半夢的後間」，cpp-data 加一筆：四十二番街（街區 `b_kabuki42_mid_north`）、`level: 0`、`rent: 0`、`conceal` 照藏身處、`requires: flag fx_monroe_kept`；AUDIT-quests Q22） | `contract` −1 | 獨特零件「半夢・備用鎖」（II）；夢露給主角一格晶片保管櫃（安全的快取，戰敗不會被搜走） |
 | 遷到月台市 | `fx_monroe_moved` | 半夢在月台市重開，客人少了一半；琥珀跟著搬 | — | 同上的零件；一次 `cash +500`（夢露的委託報酬 +10% 的差額；地下層的門路） |
 | 被收走 | `fx_monroe_lost`，或 `fx_monroe_burned` 之後 ④ 輸了 | 半夢成了伊甸園的分店；夢露留在四十二番街發委託，不再收人偶的委託；琥珀的線照她的離開條件走 | `contract` +1 | — |
 
@@ -1452,7 +1452,7 @@
 |---|---|---|---|---|
 | 看過了 | `fx_eliza_saw` | 伊萊莎拆掉冰后調校，說話多了一點；之後的流竄 AI 線可以讀這個旗標 | `wall` +1 | **V 級**晶片「冰后的鑰匙」 |
 | 留在書店 | `fx_eliza_stay` | 她繼續教主角，潛網者的基本功 5、6 級可以跟她學 | — | 舊網節點的地圖（物品：書店街的舊網節點不留追蹤度的潛入多兩處） |
-| 她過去了 | `fx_eliza_crossed` | 書店成為主角的三級據點（店面：書店；住處「書店」，cpp-data 加一筆：`level: 3`、`rent: 0`、`requires: flag fx_eliza_crossed`，AUDIT-quests Q22）；橘貓留下來；之後偶爾從牆外收到一張紙條 | `wall` +1 | 書店（據點）；**V 級**晶片「冰后的鑰匙」 |
+| 她過去了 | `fx_eliza_crossed` | 書店成為主角的三級據點（店面：書店；住處「書店」，cpp-data 加一筆：地下層（街區 `b_under_bookstreet`）、`level: 3`、`rent: 0`、`requires: flag fx_eliza_crossed`，AUDIT-quests Q22）；橘貓留下來；之後偶爾從牆外收到一張紙條 | `wall` +1 | 書店（據點）；**V 級**晶片「冰后的鑰匙」 |
 
 **可錯過／互斥／期限**：◌ ② 告發則 ⑤ 不能一起過去；③ 綁在淹水上，錯過了照「沒找到」；✕ ② 三選一、⑤ 三選一。
 
@@ -3548,7 +3548,7 @@
    - 戰敗事件 `lab`；直播目標：拿到樣品時不觸發試驗田的封鎖。
    - 成功：`rg_haze_want_done`、`sink +3`、`hostility nectar +5`、`item` 「軟著陸」樣品三劑（III 級的藥：一次長休就過完一次戒斷，醒來 `sink +1`）。
 4. **③ 散出去，或毀掉**（`end`）：`net`，湯屋街；`rg_haze_want_done`；choice。
-   - **把配方散出去**：交給蜜糖會的互助診所與地下層的溺感者。`rg_haze_end_spread`、`favor honey +5`、`hostility nectar +5`、`district_state { district: <地下層的 id>, state: clearance, days: 7 }`（清倉＝藥便宜；AUDIT-quests Q16；⚠ 街區 id 待補）、旗標 `rg_haze_pinkfog`（街頭的成癮事件 `weight_mods` 讀它 ×1.5，E33；一週後由 `later` 清掉）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 暈]]（配方散出去之後，暈在粉霧裡等你，你跟著霧躺下，兩個人做愛）。
+   - **把配方散出去**：交給蜜糖會的互助診所與地下層的溺感者。`rg_haze_end_spread`、`favor honey +5`、`hostility nectar +5`、`district_state { district: under, state: clearance, days: 7 }`（清倉＝藥便宜；AUDIT-quests Q16；⚠ 街區 id 待補）、旗標 `rg_haze_pinkfog`（街頭的成癮事件 `weight_mods` 讀它 ×1.5，E33；一週後由 `later` 清掉）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 暈]]（配方散出去之後，暈在粉霧裡等你，你跟著霧躺下，兩個人做愛）。
    - **毀掉它**：`rg_haze_end_burn`、`rogue_haze −1`、`favor suppress +3`。
 
 **結局**
@@ -4256,7 +4256,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 | 結局 | 條件 | 效果 | 計數器 | 報酬 |
 |---|---|---|---|---|
-| 客滿 | `rg_lounge_end_full` | 月見草多撐半年，之後是你在番街的零級據點（住處「月見草」，cpp-data 加一筆：四十二番街、`level: 0`、`rent: 0`、`requires: flag rg_lounge_end_full`；可以過夜、不收錢；AUDIT-quests Q22）；`favor honey +5` | — | 獨特零件「排班表」 |
+| 客滿 | `rg_lounge_end_full` | 月見草多撐半年，之後是你在番街的零級據點（住處「月見草」，cpp-data 加一筆：四十二番街（街區 `b_kabuki42_mid_south`）、`level: 0`、`rent: 0`、`requires: flag rg_lounge_end_full`；可以過夜、不收錢；AUDIT-quests Q22）；`favor honey +5` | — | 獨特零件「排班表」 |
 | 一半 | `rg_lounge_end_half` | 月見草多撐兩個月 | — | 獨特零件「排班表」 |
 | 打烊 | `rg_lounge_end_close` | 百合媽媽回老家；今晚幾位第一次休息，說今晚不接客了、`rogue_lounge +1` | — | 獨特零件「排班表」；`insight +5` |
 

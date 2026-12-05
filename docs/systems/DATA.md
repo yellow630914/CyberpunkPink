@@ -172,6 +172,17 @@
 | `npc_pudding` | 布丁（Pudding） | 第 6 節 |  |
 | `npc_nagi` | 凪（Nagi） | 第 6 節 |  |
 | `npc_dolly` | 多莉（Dolly） | 第 6 節 |  |
+| `npc_odette` | 奧黛特（Odette） | NPCS 第 9 節 |  |
+| `npc_axie` | 阿蟹 | NPCS 第 9 節 |  |
+| `npc_sumire` | 菫（Sumire） | NPCS 第 9 節 |  |
+| `npc_jess` | 潔絲（Jess） | NPCS 第 9 節 |  |
+| `npc_arashi` | 嵐（東雲嵐） | NPCS 第 10 節 |  |
+| `npc_hale` | 「南門」黑爾 | NPCS 第 10 節 |  |
+| `npc_yoi` | 宵（Yoi） | NPCS 第 10 節 |  |
+| `npc_akatobi` | 赤鳶（葉淺） | NPCS 第 10 節 |  |
+| `npc_nova` | 諾瓦（Nova） | NPCS 第 10 節 |  |
+| `npc_carmen` | 卡門（Carmen） | NPCS 第 10 節 |  |
+| `npc_morrison` | 「雷鳥」莫里森 | NPCS 第 10 節 |  |
 | `npc_crow` | 老鴉（拆體客的具名精英） | [QUESTS](../content/QUESTS.md) | ✓ |
 | `npc_shirayuri` | 白百合（鎮溺隊越線的隊員） | [QUESTS](../content/QUESTS.md) | ✓ |
 
@@ -2169,7 +2180,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 {
   "id": "clinic", "name": "診所", "group": "body",
   "functions": ["heal", "modify", "rest", "sell", "train"],
-  "shop": "clinic", "jobs": ["job_stitch_assistant"], "train": ["medicine", "cyberware"],
+  "shop": "clinic", "jobs": ["jb_stitch_assistant"], "train": ["medicine", "cyberware"],
   "hours": { "default": ["morning", "noon", "afternoon"], "black": ["evening", "late"] },
   "districts": ["hive", "kabuki42", "oldport", "sakuramachi", "rustbelt", "glass_shore"],
   "desc": "替人治療與動手術的地方。正規的在白天開，灰色與黑的在夜晚開。"

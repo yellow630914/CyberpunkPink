@@ -556,3 +556,4 @@ tools/import/
 - 2026-12-05：DOC-items-gaps 完成（文件代理；AI2～AI4、AI7、AI8）：LEWD 風格表加 id、6 零件代價改「命中 −1」、型表 5 件改設計圖（blueprint 進包 320→325、part 724→719）、沉船帶 4 件構裝補欄（轉換器 `do_construct_v` 還不讀新欄，partial 仍 4）；unresolved 127→114。見 [IMP-16-items-syntax](IMP-16-items-syntax.md) 末尾。
 
 - 2026-12-05：使用者要求全部稽核與改寫完成後給一張總表（出處｜原本｜改成什麼｜為什麼），見 dev/project.md。各套用紀錄要保留逐筆原文與改寫後。
+- 2026-12-05：DOC-sliceC-apply 完成（文件代理；AUDIT-sliceC 的內容改動）：設計書補 id、打工雇主與階段、NPC 資料對照表、橋接區限制事件；問題 AT1～AT15 見 [AUDIT-sliceC](AUDIT-sliceC.md) 套用紀錄。

@@ -52,6 +52,101 @@
 
 最先照這套寫法完成的是第 2 節的白鷺千早與第 4 節的小麥，其他人都照他們的格式寫。
 
+### 1.5 資料對照表（匯入用）
+
+匯入 `npcs.json` 時，每個人的 `id`、`kind`、`gender`、`age`、`faction`、`home` 與 `paths` 照下表（AUDIT-sliceC S1、S15、AS3；使用者 2026-12-05 審定。第 1.4 節的文字欄位照原樣進 `appearance`、`outfit`、`personality` 等欄）。
+
+- **kind**：有「路數」的夥伴與傳奇人物是 `runner`；八位中間人與在固定店面、場所上班的人（縫縫、桃桃七號、露露、瑪姬、布丁、凪、西奧、白薇）是 `staff`；其餘是 `citizen`。
+- **路數的階**（暫定，待平衡）：照 [NPC_SYSTEM](../systems/NPC_SYSTEM.md) 4.7 節的「地區定階」，主職的階 = 住處所在區的階（蜂巢、舊港 2；四十二番街、櫻町、鏽帶、地下層 3；玻璃岸、冠冕區 4），副職與第三路數依序少 1（最低 1）；七位傳奇人物（第 10 節）主職一律 5。路數的 id 是 `gunner`、`fixer`、`medic`、`netrunner`、`pilot`、`socialite`、`streamer`、`idol`；文件裡的「改造師」對成 `medic`（近似）。傳奇人物文件沒寫路數，依職稱暫定。
+- **性別**：`female`、`male`、`femboy`、`trans_f`、`futa`；兔子與狐面文件沒寫，留空。年齡沒寫的（桃桃七號、蕾諾拉、兔子、狐面、澪）留空，不編。
+- **家**：`home.district` 與 `home.block`。住在要地裡的人，`block` 用那處要地的入口街區（[SITES](SITES.md) 第 10 節）；沒有住處的（兔子、狐面、澪）不寫。
+- **勢力**：「—」是文件沒有指定一個勢力，不寫 `faction`；不是每個人都要有勢力。
+
+| 名字 | `id` | `kind` | `gender` | 年齡 | `faction` | `home`（區／街區） | `paths`（路數、位置、階） |
+|---|---|---|---|---|---|---|---|
+| 阿蓮 | `npc_lian` | staff | female | 37 | — | `hive`／`b_hive_atrium` | — |
+| 夢露 | `npc_monroe` | staff | female | 39 | `honey` | `kabuki42`／`b_kabuki42_mid_north` | — |
+| 白鷺千早 | `npc_chihaya` | staff | female | 31 | `maids` | `sakuramachi`／`b_sakuramachi_senbon` | — |
+| 久我課長 | `npc_kuga` | staff | male | 46 | `hizakura` | `crown`／`b_crown_plaza` | — |
+| 陸伯 | `npc_lubo` | staff | male | 67 | `rouge` | `oldport`／`b_oldport_pier` | — |
+| 薇薇安·柯爾 | `npc_vivian_cole` | staff | female | 38 | — | `glass_shore`／`b_glass_shore_villas` | — |
+| 瑪拉 | `npc_mara` | staff | female | 29 | `rose` | `rustbelt`／`b_rustbelt_rose_station` | — |
+| 伊萊莎·瓦爾加 | `npc_eliza_varga` | staff | trans_f | 42 | — | `under`／`b_under_bookstreet` | — |
+| 何伯 | `npc_hebo` | citizen | male | 71 | — | `hive`／`b_hive_tower4` | — |
+| 縫縫 | `npc_fengfeng` | staff | female | 35 | — | `hive`／`b_hive_tower4` | — |
+| 佐伯遙 | `npc_haruka` | citizen | female | 29 | `hizakura` | `hive`／`b_hive_tower4` | — |
+| 桃桃七號 | `npc_peachy_7` | staff | female | — | `sweetheart` | `hive`／`b_hive_atrium` | — |
+| 黛比·瑞德 | `npc_debbie_reed` | citizen | female | 43 | `lonestar` | `hive`／`b_hive_east` | — |
+| 露露 | `npc_lulu` | staff | female | 34 | — | `hive`／`b_hive_east` | — |
+| 瑪姬 | `npc_maggie` | staff | female | 40 | `lonestar` | `hive`／`b_hive_east` | — |
+| 三毛 | `npc_sanmao` | citizen | female | 39 | `nora` | `hive`／`b_hive_rooftop` | — |
+| Min | `npc_min` | citizen | female | 27 | `doujin` | `hive`／`b_hive_tower4` | — |
+| 蒲公英 | `npc_dandelion` | citizen | female | 24 | `doujin` | `hive`／`b_hive_tower4` | — |
+| K | `npc_k` | citizen | trans_f | 31 | `doujin` | `hive`／`b_hive_tower4` | — |
+| 久我玲 | `npc_kuga_rei` | citizen | female | 22 | `hizakura` | `hive`／`b_hive_tower4` | — |
+| 小麥 | `npc_xiaomai` | runner | female | 22 | — | `hive`／`b_hive_tower4` | `fixer` 主職 2 / `socialite` 副職 1 |
+| 喬 | `npc_jo` | runner | female | 42 | — | `oldport`／`b_oldport_container_city` | `gunner` 主職 2 / `pilot` 副職 1 |
+| 零 | `npc_zero` | runner | female | 24 | — | `under`／`b_under_platform_market` | `netrunner` 主職 3 / `medic` 副職 2 |
+| 澄 | `npc_cheng` | runner | femboy | 24 | — | `hive`／`b_hive_tower4` | `medic` 主職 2 / `netrunner` 副職 1 |
+| 潘妮 | `npc_penny` | runner | female | 25 | — | `hive`／`b_hive_west` | `streamer` 主職 2 / `netrunner` 副職 1 |
+| 奈奈 | `npc_nana` | runner | female | 23 | `rouge` | `oldport`／`b_oldport_pier` | `fixer` 主職 2 / `socialite` 副職 1 / `gunner` 第三 1 |
+| 琥珀 | `npc_amber` | runner | female | 32 | `honey` | `kabuki42`／`b_kabuki42_lower` | `socialite` 主職 3 / `fixer` 副職 2 |
+| 燈 | `npc_akari` | runner | female | 23 | — | `sakuramachi`／`b_sakuramachi_senbon` | `idol` 主職 3 / `netrunner` 副職 2 |
+| 真白 | `npc_mashiro` | runner | female | 22 | — | `oldport`／`b_oldport_pier` | `pilot` 主職 2 / `idol` 副職 1 / `gunner` 第三 1 |
+| 雷 | `npc_ray` | runner | male | 27 | — | `kabuki42`／`b_kabuki42_mid_south` | `fixer` 主職 3 / `gunner` 副職 2 |
+| 柚 | `npc_yuzu` | runner | femboy | 20 | — | `hive`／`b_hive_tower4` | `socialite` 主職 2 / `idol` 副職 1 |
+| 詩織 | `npc_shiori` | runner | female | 24 | — | `kabuki42`／`b_kabuki42_hotel_slope` | `streamer` 主職 3 / `socialite` 副職 2 |
+| 緋櫻千歲 | `npc_chitose` | citizen | female | 61 | `hizakura` | `crown`／`b_crown_plaza` | — |
+| 緋櫻正嗣 | `npc_masatsugu` | citizen | male | 40 | `hizakura` | `crown`／`b_crown_plaza` | — |
+| 緋櫻綾女 | `npc_ayame` | citizen | female | 36 | `hizakura` | `sakuramachi`／`b_sakuramachi_theater` | — |
+| 緋櫻朔 | `npc_saku` | citizen | female | 31 | `hizakura` | `sakuramachi`／`b_sakuramachi_dorms` | — |
+| 橘靜 | `npc_shizuka` | citizen | female | 33 | `hizakura` | `crown`／`b_crown_plaza` | — |
+| 天羽光 | `npc_hikari` | citizen | female | 24 | `hizakura` | `crown`／`b_crown_plaza` | — |
+| 榊冬華 | `npc_touka` | citizen | female | 41 | `hizakura` | `sakuramachi`／`b_sakuramachi_dorms` | — |
+| 凱特·沃克 | `npc_kate_walker` | citizen | female | 38 | `starbelle` | `crown`／`b_crown_plaza` | — |
+| 沈棠 | `npc_shen_tang` | citizen | female | 34 | `kunlun` | `crown`／`b_crown_shore` | — |
+| 諾拉·辛 | `npc_nora_sin` | citizen | female | 33 | `angel` | `crown`／`b_crown_garden` | — |
+| 伊蓮娜·莫雷蒂 | `npc_elena_moretti` | citizen | female | 44 | `nectar` | `glass_shore`／`b_glass_shore_villas` | — |
+| 鈴蘭 | `npc_suzuran` | citizen | femboy | 31 | `nectar` | `glass_shore`／`b_glass_shore_villas` | — |
+| 霜 | `npc_frost` | citizen | female | 33 | `netvigil` | `under`／`b_under_bookstreet` | — |
+| 蕾諾拉 | `npc_lenora` | citizen | female | — | `nightingale` | `crown`／`b_crown_service` | — |
+| 賽琳·吳 | `npc_selene_wu` | citizen | female | 35 | `kaleido` | `crown`／`b_crown_shore` | — |
+| 以西結·霍爾 | `npc_ezekiel_hall` | citizen | male | 64 | `blackspring` | `glass_shore`／`b_glass_shore_villas` | — |
+| 白薇 | `npc_baiwei` | staff | female | 38 | `eden` | `crown`／`b_crown_garden` | — |
+| 蘿莎 | `npc_rosa` | citizen | female | 39 | `sweetheart` | `kabuki42`／`b_kabuki42_mid_south` | — |
+| 金恩雅 | `npc_eunah` | citizen | female | 27 | `sweetheart` | `kabuki42`／`b_kabuki42_mid_south` | — |
+| 九姑 | `npc_jiugu` | citizen | female | 79 | `rouge` | `oldport`／`b_oldport_pier` | — |
+| 紅綃 | `npc_hongxiao` | citizen | female | 35 | `rouge` | `oldport`／`b_oldport_pier` | — |
+| 沈克 | `npc_shen_ke` | citizen | male | 28 | `rouge` | `kabuki42`／`b_kabuki42_upper` | — |
+| 葛蕾塔 | `npc_greta` | citizen | female | 40 | `chrome` | `oldport`／`b_oldport_warehouse` | — |
+| 鬼塚凜 | `npc_rin` | citizen | female | 25 | `tokko` | `sakuramachi`／`b_sakuramachi_shrine_hill` | — |
+| 布丁 | `npc_pudding` | staff | femboy | 33 | — | `sakuramachi`／`b_sakuramachi_senbon` | — |
+| 兔子 | `npc_rabbit` | citizen | 文件沒寫 | — | `festival` | —／— | — |
+| 阿徹 | `npc_che` | citizen | male | 31 | `guard` | `sakuramachi`／`b_sakuramachi_denki` | — |
+| 卡蜜拉 | `npc_camilla` | citizen | futa | 27 | `banquet` | `glass_shore`／`b_glass_shore_villas` | — |
+| 凪 | `npc_nagi` | staff | femboy | 28 | — | `glass_shore`／`b_glass_shore_club_street` | — |
+| 狐面 | `npc_kitsune` | citizen | 文件沒寫 | — | `festival` | —／— | — |
+| 約拿 | `npc_jonah` | citizen | male | 55 | `bare` | `rustbelt`／`b_rustbelt_factory_town` | — |
+| 多莉 | `npc_dolly` | citizen | femboy | 29 | `rose` | `rustbelt`／`b_rustbelt_rose_station` | — |
+| 回聲 | `npc_echo` | citizen | female | 30 | `whisper` | `under`／`b_under_sanctum_front` | — |
+| 澪 | `npc_mio` | citizen | female | — | — | —／— | — |
+| 西奧 | `npc_theo_mensah` | staff | male | 36 | — | `kabuki42`／`b_kabuki42_upper` | — |
+| 梶原沙耶 | `npc_saya` | citizen | female | 36 | `police` | `kabuki42`／`b_kabuki42_hotel_slope` | — |
+| 水城瑠奈 | `npc_runa` | citizen | female | 34 | `suppress` | `crown`／`b_crown_plaza` | — |
+| 奧黛特 | `npc_odette` | runner | female | 33 | — | `crown`／`b_crown_shore` | `gunner` 主職 4 / `fixer` 副職 3 |
+| 阿蟹 | `npc_axie` | runner | female | 30 | — | `oldport`／`b_oldport_container_city` | `gunner` 主職 2 / `medic` 副職 1 |
+| 菫 | `npc_sumire` | runner | female | 26 | — | `kabuki42`／`b_kabuki42_mid_north` | `netrunner` 主職 3 |
+| 潔絲 | `npc_jess` | runner | female | 28 | — | `glass_shore`／`b_glass_shore_club_street` | `streamer` 主職 4 / `socialite` 副職 3 |
+| 嵐 | `npc_arashi` | runner | female | 47 | `hizakura` | `crown`／`b_crown_plaza` | `pilot` 主職 5 |
+| 黑爾 | `npc_hale` | runner | female | 46 | `starbelle` | `rustbelt`／`b_rustbelt_mech_graveyard` | `gunner` 主職 5 |
+| 宵 | `npc_yoi` | runner | female | 48 | `nightingale` | `crown`／`b_crown_service` | `netrunner` 主職 5 |
+| 赤鳶 | `npc_akatobi` | runner | female | 43 | — | `oldport`／`b_oldport_crater_bay` | `gunner` 主職 5 |
+| 諾瓦 | `npc_nova` | runner | female | 45 | — | `under`／`b_under_relay` | `netrunner` 主職 5 |
+| 卡門 | `npc_carmen` | runner | female | 44 | — | `oldport`／`b_oldport_night_market` | `idol` 主職 5 |
+| 莫里森 | `npc_morrison` | runner | female | 44 | `starbelle` | `rustbelt`／`b_rustbelt_mech_graveyard` | `pilot` 主職 5 |
+
+- **這張表沒有的欄位**（文件沒寫，匯入時另補或留空；AUDIT-sliceC G6′）：`bridge`（橋上的表現）、`sink`（沉溺）、`tendencies`（`tg_` 傾向標籤）、`haunts`（行程出沒的街區）、`affinity_gates`（好感門檻）、`secret.gate`（秘密的解鎖條件）。其中八十位的「秘密」目前都只有文字，沒有旗標，七十九處 `secret.gate` 要等任務線寫完才補。
+
 ## 2. 八位中間人
 
 每區一位（[DISTRICTS](DISTRICTS.md) 第 12 節）。他們是玩家最常見到的人，各有一條關係線。

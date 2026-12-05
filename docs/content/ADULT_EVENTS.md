@@ -355,7 +355,7 @@
 - **登場**：$a 擂台的對手（性別照存檔的篩選，II 級的行者）、$b 莊家。
 - **開場**：圓形的坑底只亮著一盞燈，上面一圈觀眾已經在押注。莊家把一條接線遞給你，另一頭接在坑底那個已經熱完身的人的後頸上，他說上一個人撐了不到三分鐘。
 - **選項**：
-  1. 上場：`move { block: <井的街區> }`；擂台由玩家在井報名，擂台的獎金與輸的後續照擂台規則（LEWD 第 6 節；近似原本的「贏：現金 +400、豔名 +3；輸：現金 0」，AUDIT-events E26）。輸的一方的後續：
+  1. 上場：`move { block: b_kabuki42_mid_south }`；擂台由玩家在井報名，擂台的獎金與輸的後續照擂台規則（LEWD 第 6 節；近似原本的「贏：現金 +400、豔名 +3；輸：現金 0」，AUDIT-events E26）。輸的一方的後續：
      `adult_scene`：when=fail（主角輸）或 success（主角贏，對方輸），gate=ai，nature=trade，role=guest（贏）或 worker（輸），goal=none，circles=[[$pc,$a]]。
      男性主角（masc）：$a 是女性或扶他時照常。百合（yuri）：$a 改成女性。
   2. 押別人（街頭直覺 13）。大成功：現金 +300；成功：現金 +150；失敗：現金 −100；大失敗：現金 −200。
@@ -369,7 +369,7 @@
 - **登場**：$a 上次輸給你的人（同一位，照旗標）。
 - **開場**：坑邊的欄杆上有人用口紅寫了你的名字，旁邊畫了一個叉。上次輸給你的那個人換了一副新的接線，坐在坑底等你，她說這一次賭注要加倍。
 - **選項**：
-  1. 接受她的挑戰：`move { block: <井的街區> }`、`flag well_rematch`（賭注加倍的獎金照擂台規則）；`well_champion` 改由觸發點 `arena_result`（`won: true`）而且有 `well_rematch` 的事件 `ev_ad_well_champion` 給（AUDIT-events E26；AUDIT-quests Q24）。
+  1. 接受她的挑戰：`move { block: b_kabuki42_mid_south }`、`flag well_rematch`（賭注加倍的獎金照擂台規則）；`well_champion` 改由觸發點 `arena_result`（`won: true`）而且有 `well_rematch` 的事件 `ev_ad_well_champion` 給（AUDIT-events E26；AUDIT-quests Q24）。
      `adult_scene`：同 `ev_ad_venue_well_invite`，nature=trade。
   2. 讓她先說要什麼，答應不賭，直接和她做愛（交涉 13）。成功：她要的是一場不賭的；親密度 +5，`adult_scene` nature=mutual；失敗：她說打了才知道。
   3. 拒絕，走人（威嚇 13）。成功：沒事；失敗：觀眾噓你，四十二番街豔名 −2。
