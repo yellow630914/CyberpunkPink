@@ -16,7 +16,7 @@ import type { RulesKernel } from '../rules/kernel'
 import { DEGREE_NAME, checkParts, computeDegree, dcFor, makeCheck, verdictOf } from '../rules/check'
 import type { Effect, ResolvedEffects } from '../rules/effects'
 import { askedMatches } from '../rules/effects'
-import { areaGrade } from '../rules/grades'
+import { areaGrade, effectCtx } from '../rules/grades'
 import { actionTargetBlock } from '../state/hooks'
 import type { ActionKindDef, ActionRegistry, HintCtx } from './kinds'
 
@@ -240,6 +240,37 @@ function hintCtx(state: GameState, pending: ActionPending, judgment: Judgment): 
 export function rewardHint(k: ActionKernel, state: GameState, pending: ActionPending, judgment: Judgment): Effect[] {
   const def = k.actions.get(pending.input.kind)!
   return def.hint?.(hintCtx(state, pending, judgment)) ?? []
+}
+
+/** 一種成功程度大概會怎樣（degreeOutcomes）。 */
+export interface DegreeOutcome {
+  degree: Degree
+  /** 白話：大成功、成功、失敗、大失敗 */
+  name: string
+  /** 照參考範圍算的白話幾行（「拿到：現金 12」）；沒有參考範圍、或驗不過，是空的 */
+  lines: string[]
+}
+
+/**
+ * 每一種成功程度大概會怎樣（判定卡；M7-live-text、dev/adr/0032 第四節）：照行動種類的參考範圍（ActionKindDef.hint），用內建的來源驗過、寫成白話的幾行。
+ * **只是參考**：AI 算回報可以不照它（hint 本來就是給 AI 的預設，不是上限）。種類沒有 hint 每一種都是空的；hint 丟錯或驗不過的那一種是空的。
+ * 純函式：不改狀態、不碰亂數（成功時差距算「不窄」）。
+ */
+export function degreeOutcomes(k: ActionKernel, state: GameState, pending: ActionPending): DegreeOutcome[] {
+  const def = k.actions.get(pending.input.kind)
+  return DEGREES.map((degree) => {
+    let lines: string[] = []
+    if (def?.hint) {
+      try {
+        const effects = def.hint({ state, input: pending.input, actor: pending.actor, degree, narrow: false, grade: pending.grade })
+        const r = k.effects.resolve(effects, effectCtx(k, state, { source: 'builtin', actor: pending.actor, grade: pending.grade }), 'hint')
+        if (r.errors.length === 0) lines = [...r.lines]
+      } catch {
+        lines = []
+      }
+    }
+    return { degree, name: DEGREE_NAME[degree], lines }
+  })
 }
 
 /**

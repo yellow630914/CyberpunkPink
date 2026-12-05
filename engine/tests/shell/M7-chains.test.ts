@@ -204,6 +204,7 @@ describe('不變式 1754：移動只在走進新的地方時寫正文、算一�
       const { game, fake: f } = make(fake ? { fake } : {})
       const floor = game.state.seq.floor
       const moved = await game.commitNarrated(draft('toy.walk', [{ op: 'location', to: { district: 'd1', block: 'b2' } }]), { mode: 'new' })
+      await game.textIdle()
       expect(stepOf(moved, 'text')?.status).toBe(fake ? 'done' : 'fallback')
       expect(game.state.seq.floor).toBe(floor + 1)
       const n = f?.requestsFor('narrate').length ?? 0

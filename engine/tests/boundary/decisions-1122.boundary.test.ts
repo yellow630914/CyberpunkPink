@@ -180,6 +180,7 @@ describe('7. 正文的硬規則（AI_TASKS 4.1 節）：世界裡的數字放行
   const stored = async (reply: string) => {
     const g = lost(`${reply}\n<covered>1</covered>`)
     await g.finishBattle()
+    await g.textIdle()
     return g.state.reports.map((r) => r.narration?.text ?? '').join('\n')
   }
 

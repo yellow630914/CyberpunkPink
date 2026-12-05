@@ -181,6 +181,7 @@ describe('不變式 1839：試跑用那一步開始時的狀態（StepInput.stat
     const { game } = makeGame({ fake: new FakeProvider(), promptDefaults: PROMPT_DEFAULTS })
     const reports = game.state.reports.length
     expect((await game.act({ kind: 'free', text: '我抬頭看那塊霓虹招牌' })).status).toBe('applied')
+    await game.textIdle()
     const recent = game.prompts.recent()
     expect(recent.length).toBeGreaterThan(1)
     for (const r of recent) {

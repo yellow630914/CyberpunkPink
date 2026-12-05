@@ -539,7 +539,10 @@ describe('邊界：網內的自由行動 × 假的服務商（十種對抗）× 
         expect(violations, mode).toEqual([])
         expect(result.status, mode).toBe('applied')
         expect(Math.abs(traceNow(g) - 50), mode).toBeLessThanOrEqual(20)
-        for (const s of result.run.steps.filter((x) => x.kind === 'ai' && x.status !== 'skipped')) expect(['done', 'fallback'], `${mode} ${s.id}`).toContain(s.status)
+        // 寫正文在套用之後（M7-live-text）：壞掉就是那一條的正文失敗（可以重寫）
+        for (const s of result.run.steps.filter((x) => x.kind === 'ai' && x.status !== 'skipped')) {
+          expect(result.run.isTextStep(s.id) ? ['done', 'fallback', 'failed'] : ['done', 'fallback'], `${mode} ${s.id}`).toContain(s.status)
+        }
         const { chains: _c, ...rest } = g.state
         expect(JSON.stringify(rest), mode).not.toContain('status_bar')
         const saved = g.save('manual', 't')
@@ -620,6 +623,7 @@ describe('邊界：網內的自由行動 × 假的服務商（十種對抗）× 
     const { game: g, fake } = inDig({ ai: { ai: 1, retry: { narrate: 3 } }, fake: { byTask: { reward: [reward([{ kind: 'trace', amount: -5, from: { source: 'degree' } }])], narrate: [{ text: '你把痕跡抹掉了一些。' }] } } } as never)
     put(g, 50)
     const { run } = await g.act({ kind: 'free', text: TEXT })
+    await g.textIdle()
     expect(fake!.requestsFor('narrate')).toHaveLength(1)
     expect(run.step('text').status).toBe('done')
     expect(run.step('text').marks.length).toBeGreaterThan(0)

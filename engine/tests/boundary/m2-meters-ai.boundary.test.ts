@@ -391,6 +391,7 @@ describe('邊界：自由行動的鏈 × 量表的效果 × 「玩家要求的�
       fake: { byTask: { judge: [judgeOk()], reward: [{ json: { items: [item({ kind: 'favor', key: 'f_gang', amount: 30 })] } }], narrate: [{ text: '野良的人拍了拍你的肩膀。' }] } },
     })
     const { run, reports } = await g.act({ kind: 'schmooze', text: TEXT })
+    await g.textIdle()
     expect(fake!.requestsFor('narrate')).toHaveLength(1)
     expect(run.step('text').status).toBe('done')
     expect(run.step('text').marks).toEqual(['uncovered'])

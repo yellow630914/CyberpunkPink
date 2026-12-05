@@ -17,6 +17,7 @@ import type { AiErrorKind } from './provider'
 import type { AiSettings } from './settings'
 import type { AttemptLog, TaskEnv, TaskRegistry, TaskStreamEvent } from './tasks'
 import { runTask } from './tasks'
+import type { ComposeEnv } from './compose'
 
 export interface StepTemplate {
   id: string
@@ -306,6 +307,10 @@ export class ChainRun {
   status: ChainStatus = 'idle'
   /** 套用時提交的報告（第一份是這條鏈自己的） */
   reports: Report[] = []
+  /** 寫正文那一段（套用之後在背景跑的；M7-live-text）的狀態 */
+  textStatus: TextPhaseStatus = 'none'
+  /** 寫正文那一段開始過幾次（每開始一次加一；ChainEnv.textBegin、textEnd 帶著它，Game 用它認結果是不是這一次的） */
+  textPhase = 0
   private ctx: ChainCtx
   private abort = new AbortController()
   private retryNotes: Record<string, string[]> = {}
@@ -315,11 +320,24 @@ export class ChainRun {
   private inputs = new Map<string, StepInput>()
   /** 輸入裡的狀態的複本、也是每一步記下的「那一步開始時的狀態」：一條鏈只複製一次（鏈開始時的狀態套用之前不會變） */
   private stateCopy?: GameState
+  /** 鏈開始時收到的狀態（Game 的那一份）。寫正文挪到套用之後時 ctx.state 換成套用前的複本（frozen），打開重來（reopen）時換回來 */
+  private readonly live: GameState
+  /** 寫正文那一段的步驟（textPhaseSteps） */
+  private readonly tail: ReadonlySet<string>
+  /** 這一次套用有沒有把寫正文那一段挪到後面（AI 真的會寫才挪） */
+  private deferred = false
+  /** 套用前的狀態（挪到後面的寫正文讀它；套用之後才有） */
+  private frozen?: GameState
+  /** 寫正文那一段這一次的取消：停掉（stopText）、重寫（retryText 換一個新的）、打開重來（reopen） */
+  private textAbort: AbortController | null = null
+  private textJob: Promise<void> = Promise.resolve()
 
   constructor(private env: ChainEnv, readonly def: ChainDef, state: GameState, input: unknown, settings: AiSettings) {
     this.id = `c${state.seq.chain + 1}`
     this.floor = state.seq.floor
     this.template = withPolish(def, settings, env.tasks)
+    this.tail = textPhaseSteps(this.template)
+    this.live = state
     this.steps = this.template.steps.map((s) => ({ id: s.id, kind: s.kind, ...(s.task ? { task: s.task } : {}), status: 'waiting' as StepStatus, marks: [] }))
     this.ctx = { k: env.k, state, settings, input: clone(input), draft: {}, rerolls: {}, chainId: this.id, records: Object.fromEntries(this.steps.map((s) => [s.id, s])) }
     env.track?.(this)
@@ -359,6 +377,26 @@ export class ChainRun {
     return s
   }
 
+  /** 這一步的白話名字（stepName；判定卡、任務鏈列）。 */
+  stepName(id: string): string {
+    return stepName(this.tpl(id), this.env.tasks)
+  }
+
+  /** 這一步是不是寫正文那一段的（套用之後背景跑的那幾步；textPhaseSteps）。 */
+  isTextStep(id: string): boolean {
+    return this.tail.has(id)
+  }
+
+  /** 這一次套用有沒有把寫正文那一段挪到套用之後（AI 真的會寫）。還沒套用是 false。 */
+  get textDeferred(): boolean {
+    return this.deferred
+  }
+
+  /** 寫正文那一段這一次跑完（寫好、失敗、被停掉）；沒有在跑就是已經完成的。永遠不丟錯。 */
+  get textDone(): Promise<void> {
+    return this.textJob
+  }
+
   private tpl(id: string): StepTemplate {
     return this.template.steps.find((s) => s.id === id)!
   }
@@ -369,21 +407,23 @@ export class ChainRun {
   }
 
   private needsMet(s: StepRecord): boolean {
-    if (s.kind === 'apply') return this.steps.every((x) => x === s || SETTLED.has(x.status))
+    // 套用：其餘每一步都完成；寫正文挪到後面時不等那一段
+    if (s.kind === 'apply') return this.steps.every((x) => x === s || SETTLED.has(x.status) || (this.deferred && this.tail.has(x.id)))
     return (this.tpl(s.id).needs ?? []).every((n) => SETTLED.has(this.step(n).status))
   }
 
-  /** 跑到不能再跑：全部完成就套用（applied）；有一步失敗、等玩家處理就停下（paused）。 */
-  async run(): Promise<ChainStatus> {
-    if (this.status === 'applied') return this.status
-    this.status = 'running'
+  /**
+   * 跑步驟直到不能再跑（include 選這一輪跑哪幾步）。程式步驟出錯丟出去（其餘在跑的等它們結束）。
+   * current：這一輪是不是還算數（重寫換了新的一輪時，舊的那一輪回來的結果不寫進步驟）。
+   */
+  private async pump(include: (s: StepRecord) => boolean, signal: AbortSignal, taskEnv: TaskEnv, current: () => boolean = () => true): Promise<void> {
     const inflight = new Map<string, Promise<void>>()
     let codeError: unknown
     for (;;) {
-      if (this.abort.signal.aborted) break
+      if (signal.aborted || !current()) break
       let progressed = false
       for (const s of this.steps) {
-        if (s.status !== 'waiting' || s.kind === 'apply' || !this.needsMet(s)) continue
+        if (s.status !== 'waiting' || s.kind === 'apply' || !include(s) || !this.needsMet(s)) continue
         const t = this.tpl(s.id)
         const when = t.when ? this.def.whens?.[t.when] : undefined
         if (t.when && !when) throw new Error(`任務鏈 ${this.template.chain}：沒有 ${t.when} 這個條件`)
@@ -393,7 +433,7 @@ export class ChainRun {
           continue
         }
         this.set(s, 'running')
-        inflight.set(s.id, this.exec(s, t).catch((e) => { codeError ??= e }).finally(() => { inflight.delete(s.id) }))
+        inflight.set(s.id, this.exec(s, t, signal, taskEnv, current).catch((e) => { codeError ??= e }).finally(() => { inflight.delete(s.id) }))
       }
       if (progressed) continue
       if (inflight.size === 0) break
@@ -401,34 +441,199 @@ export class ChainRun {
       if (codeError) break
     }
     await Promise.allSettled(inflight.values())
-    if (codeError) {
+    if (codeError) throw codeError
+  }
+
+  /**
+   * 寫正文那一段這一次會不會真的問 AI（決定要不要挪到套用之後）：第一個寫正文的步驟還沒跑、條件成立、AI 開著、沒有改用規則、有服務商。
+   * 不會問的（走退路，一瞬間就完成）照舊在套用之前跑完：AI 全關時套用的草稿和以前逐位元組相同。
+   */
+  private tailLive(): boolean {
+    const text = this.template.steps.find((t) => this.tail.has(t.id) && t.kind === 'ai' && TEXT_TASKS.includes(t.task ?? ''))
+    if (!text) return false
+    const s = this.step(text.id)
+    if (s.status !== 'waiting' || s.byRules || !(this.tpl(text.id).needs ?? []).every((n) => SETTLED.has(this.step(n).status))) return false
+    const when = text.when ? this.def.whens?.[text.when] : undefined
+    if (when && !when(this.ctx)) return false
+    if (!(this.def.aiEnabled?.(text, this.ctx) ?? true)) return false
+    const def = this.env.tasks.get(text.task!)
+    if (!def) return false
+    const adult = def.adult === true || (this.def.adult?.(this.ctx, text) ?? false)
+    return this.env.taskEnv.hub.resolve(this.ctx.settings, def.id, { adult }) !== null
+  }
+
+  /**
+   * 跑到不能再跑：全部完成就套用（applied）；有一步失敗、等玩家處理就停下（paused）。
+   * 寫正文那一段會問 AI 時，先跑決定結果的步驟、套用，寫正文在背景接著跑（textStatus；結果由 ChainEnv.textEnd 交給 Game），這裡不等它。
+   */
+  async run(): Promise<ChainStatus> {
+    if (this.status === 'applied') return this.status
+    this.status = 'running'
+    try {
+      // 第一段：決定結果的步驟（寫正文那一段先不跑）
+      await this.pump((s) => !this.tail.has(s.id), this.abort.signal, this.env.taskEnv)
+      if (!this.abort.signal.aborted && this.steps.every((x) => x.kind === 'apply' || this.tail.has(x.id) || SETTLED.has(x.status))) {
+        this.deferred = this.tail.size > 0 && this.tailLive()
+        // 不會問 AI：寫正文那一段（退路）照舊在套用之前跑完
+        if (!this.deferred) await this.pump(() => true, this.abort.signal, this.env.taskEnv)
+      }
+    } catch (e) {
+      this.deferred = false
       this.status = 'paused'
-      throw codeError
+      throw e
     }
-    if (this.abort.signal.aborted) return (this.status = 'cancelled')
+    if (this.abort.signal.aborted) {
+      this.deferred = false
+      return (this.status = 'cancelled')
+    }
     const apply = this.steps[this.steps.length - 1]!
-    if (!this.needsMet(apply)) return (this.status = 'paused')
+    if (!this.needsMet(apply)) {
+      this.deferred = false
+      return (this.status = 'paused')
+    }
     this.set(apply, 'running')
     const hasText = typeof this.def.hasText === 'function' ? this.def.hasText(this.ctx) : this.def.hasText
     const floor = hasText ? this.ctx.state.seq.floor + 1 : Math.max(1, this.ctx.state.seq.floor)
+    // 寫正文挪到後面：先留一份套用前的狀態（寫正文讀它，和沒挪的時候讀到的一樣）。
+    // 前面的步驟已經留了一份、而且到現在都沒變（判定中別的事都不能做）就用同一份：同一條鏈的步驟共用一份（不變式 1839）
+    const frozen = this.deferred ? this.preApply() : undefined
     const draft = this.def.apply(this.ctx)
     apply.status = 'done'
     draft.chain = this.id
-    draft.changes.push({ op: 'chain', slot: { id: this.id, floor, detail: { chain: this.template.chain, steps: clone(this.steps) } } })
+    // 套用之前每一步的思考（判定、算回報、進不進場景……）跟著報告存（ReportNarration.thinking.judge）；沒有思考就沒有這個鍵
+    const judge = this.thinkingOf((s) => !this.tail.has(s.id))
+    if (judge !== undefined) draft.narration = { ...draft.narration, thinking: { ...draft.narration?.thinking, judge } }
+    draft.changes.push({ op: 'chain', slot: { id: this.id, floor, detail: this.detail() } })
     try {
       this.reports = this.env.commit ? this.env.commit(draft) : commitTurn(this.env.k, this.ctx.state, draft)
     } catch (e) {
       // 套用只寫驗證過的草稿，照理不會失敗；真的失敗時（例：掛鉤接著提交的報告不合法）整個回合不套、狀態完全沒變，這條鏈停下來
       apply.error = { kind: 'code', message: (e as Error).message, details: [] }
       this.set(apply, 'failed')
+      this.deferred = false
       this.status = 'paused'
       throw e
     }
     this.set(apply, 'done')
-    return (this.status = 'applied')
+    this.status = 'applied'
+    if (this.deferred) {
+      this.frozen = frozen
+      this.startText()
+    }
+    return this.status
   }
 
-  private async exec(s: StepRecord, t: StepTemplate): Promise<void> {
+  /**
+   * 存進任務鏈細節的那一份（state.chains 的 detail）：每一步的紀錄，不帶思考（思考在報告上）。寫正文那一段寫完時 Game 用它更新細節。
+   */
+  detail(): { chain: string; steps: StepRecord[] } {
+    return { chain: this.template.chain, steps: this.steps.map((s) => { const { thinking: _t, ...rest } = s; return clone(rest) }) }
+  }
+
+  /** 寫正文那一段到目前為止的思考（串流中即時；thinkingOf 的接法）。沒有是 undefined。 */
+  textThinking(): string | undefined {
+    return this.thinkingOf((s) => this.tail.has(s.id))
+  }
+
+  /** 這幾步的思考接起來：只有一步有就是它的原文，好幾步有就每一段前面標【步驟的名字】。都沒有是 undefined。 */
+  private thinkingOf(pick: (s: StepRecord) => boolean): string | undefined {
+    const parts = this.steps.filter((s) => pick(s) && typeof s.thinking === 'string' && s.thinking !== '')
+    if (parts.length === 0) return undefined
+    if (parts.length === 1) return parts[0]!.thinking!
+    return parts.map((s) => `【${this.stepName(s.id)}】\n${s.thinking}`).join('\n\n')
+  }
+
+  /** 套用前的狀態：前面的步驟留的那一份和現在一樣就用它，不一樣（例：重試已經套用的鏈時更早那幾條的正文寫好了）就另外複製。 */
+  private preApply(): GameState {
+    const copy = this.stateCopy
+    if (copy && JSON.stringify(copy) === JSON.stringify(this.ctx.state)) return copy
+    return clone(this.ctx.state)
+  }
+
+  /** 讀套用前的狀態組提示詞的環境（寫正文挪到後面時：continuity、世界書、變數讀的和沒挪時一樣）。 */
+  private frozenEnv(frozen: GameState): TaskEnv {
+    const p = this.env.taskEnv.prompts
+    if (!p) return this.env.taskEnv
+    const prompts: ComposeEnv = {
+      get k() { return p.k }, state: frozen, get defaults() { return p.defaults }, get promptset() { return p.promptset },
+    }
+    return { ...this.env.taskEnv, prompts }
+  }
+
+  /** 寫正文那一段在背景開始（套用之後、或重寫）。 */
+  private startText(): void {
+    const frozen = this.frozen!
+    const ac = new AbortController()
+    this.textAbort = ac
+    const phase = ++this.textPhase
+    this.textStatus = 'writing'
+    this.ctx.state = frozen
+    this.stateCopy = frozen
+    const taskEnv = this.frozenEnv(frozen)
+    const current = (): boolean => this.textAbort === ac
+    try { this.env.textBegin?.(this, phase) } catch { /* 觀察者的錯不影響鏈 */ }
+    this.textJob = (async () => {
+      let end: TextPhaseEnd
+      try {
+        await this.pump((s) => this.tail.has(s.id), ac.signal, taskEnv, current)
+        end = this.textOutcome(ac.signal.aborted)
+      } catch (e) {
+        const thinking = this.thinkingOf((s) => this.tail.has(s.id))
+        end = { status: 'failed', error: { kind: 'code', message: (e as Error)?.message ?? String(e), details: [] }, ...(thinking !== undefined ? { thinking } : {}) }
+      }
+      // 換了新的一輪（重寫）或打開重來了：這一輪的結果不算
+      if (!current() || phase !== this.textPhase) return
+      this.textAbort = null
+      this.textStatus = end.status
+      this.env.k.probe.emit('shell/ai/chain', 'chain.text', () => ({ chain: this.id, template: this.template.chain, phase, status: end.status }))
+      try { this.env.textEnd?.(this, end, phase) } catch { /* Game 的錯不影響鏈 */ }
+    })()
+  }
+
+  /** 寫正文那一段跑完之後的結果：寫好（最後一步的正文：潤色有就是潤色的）、失敗、被停掉。 */
+  private textOutcome(aborted: boolean): TextPhaseEnd {
+    const tail = this.steps.filter((s) => this.tail.has(s.id))
+    const thinking = this.thinkingOf((s) => this.tail.has(s.id))
+    const th = thinking !== undefined ? { thinking } : {}
+    if (aborted) return { status: 'cancelled', ...th }
+    const failed = tail.find((s) => s.status === 'failed')
+    if (failed || tail.some((s) => !SETTLED.has(s.status))) return { status: 'failed', ...(failed?.error ? { error: clone(failed.error) } : {}), ...th }
+    // 和每一條鏈的 apply 同一個取法（polish ?? text）：最後一個有結果的寫正文步驟
+    const last = [...tail].reverse().find((s) => this.ctx.draft[s.id] !== undefined)
+    const out = (last ? this.ctx.draft[last.id] : undefined) as { text?: unknown; uncovered?: unknown } | undefined
+    const text = typeof out?.text === 'string' && out.text !== '' ? out.text : undefined
+    const uncovered = Array.isArray(out?.uncovered) ? (out!.uncovered as number[]).filter((n) => typeof n === 'number') : []
+    return { status: 'done', ...(text !== undefined ? { text, uncovered } : { uncovered: [] }), ...th }
+  }
+
+  /**
+   * 重寫（M7-live-text）：寫正文那一段整段重跑（同一份套用前的狀態、同一份輸入；上一次漏寫的行帶進請求）。正在寫的那一輪先停掉、結果不算。
+   * 只有套用時把寫正文挪到後面的鏈可以（textDeferred）；不能回傳 false。
+   */
+  retryText(): boolean {
+    if (this.status !== 'applied' || !this.deferred || !this.frozen) return false
+    this.textAbort?.abort()
+    this.textAbort = null
+    for (const id of this.tail) {
+      const s = this.step(id)
+      const notes = [...(s.error?.details ?? [])]
+      const uncovered = (s.result as { uncovered?: number[] } | undefined)?.uncovered
+      if (uncovered?.length) notes.push(`正文沒有寫到 <results> 的第 ${uncovered.join('、')} 行`)
+      if (notes.length) this.retryNotes[id] = notes
+      s.byRules = false
+      delete s.thinking
+      this.reset(s)
+    }
+    this.startText()
+    return true
+  }
+
+  /** 停掉寫正文那一段（玩家按停止、回退、讀檔、關掉 AI）：在跑的請求取消，結果是 cancelled（ChainEnv.textEnd）。沒有在寫就什麼都不做。 */
+  stopText(): void {
+    this.textAbort?.abort()
+  }
+
+  private async exec(s: StepRecord, t: StepTemplate, signal: AbortSignal, taskEnv: TaskEnv, current: () => boolean): Promise<void> {
     if (t.kind === 'code') {
       const fn = this.def.codeSteps[t.run!]
       if (!fn) throw new Error(`任務鏈 ${this.template.chain}：沒有 ${t.run} 這個程式步驟`)
@@ -449,15 +654,26 @@ export class ChainRun {
       const adult = this.def.adult?.(this.ctx, t) ?? false
       const input = this.def.aiInput(t, this.ctx)
       this.remember(s.id, def.id, input, adult || def.adult === true)
-      const outcome = await runTask(this.env.taskEnv, def, input, { settings: this.ctx.settings, chain: this.id, step: s.id, ...(adult ? { adult: true } : {}) }, {
-        signal: this.abort.signal, forceFallback: !enabled || !!s.byRules, previousError: this.retryNotes[s.id], softFail: this.def.softFail?.(t, this.ctx) ?? false,
+      delete s.thinking
+      // 串流（M7-live-text）：思考接在這一步上（換一次嘗試就重來），每一個事件都告訴 Game
+      const onStream = (ev: TaskStreamEvent): void => {
+        if (!current()) return
+        if (ev.type === 'attempt') delete s.thinking
+        else if (ev.type === 'thinking') s.thinking = (s.thinking ?? '') + ev.text
+        this.env.stream?.(this, s, ev)
+      }
+      const outcome = await runTask(taskEnv, def, input, { settings: this.ctx.settings, chain: this.id, step: s.id, ...(adult ? { adult: true } : {}) }, {
+        signal, forceFallback: !enabled || !!s.byRules, previousError: this.retryNotes[s.id], softFail: this.def.softFail?.(t, this.ctx) ?? false, onStream,
       })
+      // 換了新的一輪（重寫）：這一次的結果不寫進步驟
+      if (!current()) return
       delete this.retryNotes[s.id]
       s.attempts = outcome.attempts
       s.model = outcome.model
       s.error = outcome.error
       s.clamps = outcome.clamps.length ? outcome.clamps : undefined
       s.marks = [...(outcome.clamps.length ? ['clamped'] : []), ...outcome.marks]
+      if (outcome.thinking !== undefined) s.thinking = outcome.thinking
       if (outcome.status === 'failed') return void this.set(s, 'failed')
       if (outcome.status === 'done') delete s.error
       s.result = outcome.value
@@ -503,12 +719,17 @@ export class ChainRun {
   /**
    * 這個請求本身成不成立（不看這條鏈是不是已經套用：已經套用的由 Game 先回退那一次套用再打開）。
    * 不成立就回傳原因（給玩家看的句子）。純粹的檢查，什麼都不改：Game 在動任何東西之前先問這個。
+   * 寫正文挪到套用之後的那幾步（M7-live-text）：重試就是重寫（Game.rewriteText，不回退套用）；不能用規則代替、不能重擲。
    */
   requestBlock(kind: StepRequest, id: string): string | null {
     const s = this.steps.find((x) => x.id === id)
     if (!s) return `任務鏈 ${this.template.chain} 沒有 ${id} 這一步`
     if (this.status === 'running') return '這條鏈還在跑。'
     if (this.status === 'cancelled') return '這條鏈已經取消了。'
+    if (this.status === 'applied' && this.deferred && this.tail.has(id)) {
+      if (kind !== 'retry') return '正文在套用之後才寫：可以停止或重寫，不能用規則代替或重擲。'
+      return this.frozen ? null : '這一段正文不能重寫。'
+    }
     if (kind === 'reroll') return (this.def.rerollable ?? []).includes(id) ? null : '這一步不是擲骰，不能重擲。'
     if (kind === 'rules') return s.kind === 'ai' ? null : '只有 AI 的步驟可以用規則代替。'
     return s.kind === 'apply' ? '套用不能單獨重試。' : null
@@ -559,15 +780,26 @@ export class ChainRun {
     return this.run()
   }
 
-  /** 已經套用的鏈要重試：呼叫的人先把狀態回退到套用前，再用這個把鏈打開。 */
+  /**
+   * 已經套用的鏈要重試：呼叫的人先把狀態回退到套用前，再用這個把鏈打開。
+   * 寫正文挪到後面的（M7-live-text）：那一段停掉、結果不算（不會再叫 textEnd），那幾步回到等著，下一次套用時重新決定挪不挪。
+   */
   reopen(): void {
     if (this.status !== 'applied') return
+    this.textAbort?.abort()
+    this.textAbort = null
+    this.textPhase++
+    this.textStatus = 'none'
+    if (this.deferred) for (const id of this.tail) { const s = this.step(id); delete s.thinking; this.reset(s) }
+    this.deferred = false
+    this.frozen = undefined
+    this.ctx.state = this.live
     this.status = 'paused'
     this.reports = []
     this.step(this.steps[this.steps.length - 1]!.id).status = 'waiting'
   }
 
-  /** 取消：玩家回退、離開這個畫面、關掉 AI。進行中的步驟標成失敗，原因是「取消」。 */
+  /** 取消：玩家回退、離開這個畫面、關掉 AI。進行中的步驟標成失敗，原因是「取消」。寫正文那一段（套用之後的）用 stopText。 */
   cancel(): void {
     this.abort.abort()
   }

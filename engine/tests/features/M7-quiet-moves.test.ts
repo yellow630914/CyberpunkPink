@@ -146,6 +146,7 @@ describe('不變式 1934：開車過去走移動那一條（出發不寫、抵�
     expect(fake!.requestsFor('narrate')).toHaveLength(asked)
     expect(floorOf(game)).toBe(floor)
     const arrive = await game.commitNarrated(bare('vehicle.drive', { changes: [{ op: 'location', to: { district: 'd1', block: 'b2' } }] }), { mode: 'new' })
+    await game.textIdle()
     expect(arrive.run.steps.find((s) => s.id === 'text')?.status).toBe('done')
     expect(fake!.requestsFor('narrate')).toHaveLength(asked + 1)
     expect(floorOf(game)).toBe(floor + 1)

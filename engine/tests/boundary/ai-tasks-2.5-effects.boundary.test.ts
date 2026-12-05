@@ -590,6 +590,7 @@ describe('邊界：整條自由行動的鏈 × M4 的效果 × 「玩家要求�
   it('少交 <covered>：只標記號，不算失敗、不重試、不改結果（歷練點照夾過的值）', async () => {
     const { game: g, fake } = city({ ai: { ai: 1, clamp_asked: 1 }, fake: { byTask: { judge: [judgeOk()], reward: [{ json: { items: [said({ kind: 'xp', amount: 30, asked: ASKED })] } }] }, adversarial: { mode: 'no_covered', tasks: ['narrate'] } } })
     const { run, status } = await g.act({ kind: 'plead', text: TEXT })
+    await g.textIdle()
     expect(status).toBe('applied')
     expect(xpOf(g)).toBe(10)
     expect(run.step('text').status).toBe('done')

@@ -135,6 +135,7 @@ describe('不變式 1440：硬規則是開關（預設開）；關掉只是不�
     const fake = new FakeProvider({ byTask: { narrate: [{ text: '你擲出 17，成功了。\n<covered>1</covered>' }] } })
     const { game } = freeGame({ fake, promptset: { format: 'cpp-promptset', name: 'off', hard: { H4: false, H10: false } } })
     await game.act({ kind: 'free', text: '看看四周' })
+    await game.textIdle()
     const reqs = fake.requestsFor('narrate')
     expect(reqs.length).toBeGreaterThan(1)
     expect(sectionOf(reqs[1]!, 'previous_error')).toMatch(/H4/)
@@ -345,6 +346,7 @@ describe('不變式 1447：正文正則與輸出清理', () => {
     const { game } = freeGame({ fake })
     const r = await game.act({ kind: 'free', text: '看看四周' })
     expect(r.status).toBe('applied')
+    await game.textIdle()
     const text = r.reports[0]!.narration!.text!
     expect(text).toContain('他走進來。')
     expect(text).toContain(`${NET_MARK}訊號是粉色的。`)

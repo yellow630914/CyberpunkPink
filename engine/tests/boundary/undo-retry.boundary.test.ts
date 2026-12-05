@@ -308,6 +308,8 @@ describe('邊界 AI_TASKS 2.4：只有最新一樓可以在套用之後重試（
       const { game } = setup()
       await game.act({ kind: 'beg', text: '我伸手' })
       game.commit(REST, { attach })
+      // 寫正文在背景（M7-live-text）：寫好時悄悄寫回那一份報告（不是新的提交），先等它寫完再比狀態
+      await game.textIdle()
       const h = stateHash(game.state)
       const reports = game.state.reports.length
       for (const call of [() => game.reroll(), () => game.retryStep('judge'), () => game.useRules('judge'), () => game.retryStep('text')]) {

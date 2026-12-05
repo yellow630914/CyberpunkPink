@@ -32,6 +32,8 @@ function setup(o: { promptset?: Rec; fake?: FakeProvider; ai?: Rec; actors?: Ret
 async function act(g: ReturnType<typeof setup>, text: string, target?: string): Promise<void> {
   const r = await g.game.act({ kind: 'free', text, ...(target ? { target } : {}) })
   expect(r.status, text).toBe('applied')
+  // 寫正文在套用之後背景跑（M7-live-text）：等它寫完，下一步的對話紀錄才有這一段
+  await g.game.textIdle()
 }
 const lastReq = (fake: FakeProvider, task: string): AiRequest => fake.requestsFor(task).at(-1)!
 const all = (r: AiRequest): string => r.messages.map((m) => m.content).join('\n')
@@ -174,8 +176,10 @@ describe('messages 的排法與對話紀錄', () => {
     const g = setup({ promptset: withBlock(b) })
     const draft = (action: string, kind = 'event') => ({ kind, action, location: {}, party: [], timeline: [], changes: [], outcome: { result: 'ok', summary: '結束了。' } }) as any
     expect((await g.game.commitNarrated(draft('ev_no_such_event'), { mode: 'new' })).status).toBe('applied')
+    await g.game.textIdle()
     expect(lastUser(lastReq(g.fake, 'narrate'))).toContain('LUM=[（事件）]')
     expect((await g.game.commitNarrated(draft('戰鬥', 'combat'), { mode: 'new', direction: '寫得冷一點' })).status).toBe('applied')
+    await g.game.textIdle()
     expect(lastUser(lastReq(g.fake, 'narrate'))).toContain('LUM=[寫得冷一點]')
     // 前一份紀錄沒有玩家原話：對話紀錄裡那一樓的 user 是行動摘要
     await act(g, '看看四周')
@@ -297,12 +301,15 @@ describe('預填', () => {
   it('預設改成本次要求最後一段（<previous_error> 之前）；巨集照算', async () => {
     const g = setup({ promptset: withBlock(block([HISTORY()], { prefill: { text: '「{{user}}走進來。」' } })), fake: new FakeProvider({ byTask: { narrate: [{ error: { kind: 'auth' } }] } }) })
     const r = await g.game.act({ kind: 'free', text: '看看四周' })
-    expect(r.status).toBe('paused')
+    // 寫正文失敗（M7-live-text）：結果已經套用，那一條的正文失敗
+    expect(r.status).toBe('applied')
+    await g.game.textIdle()
+    expect(r.run.textStatus).toBe('failed')
     const sent = lastReq(g.fake, 'narrate')
     expect(sent.messages.at(-1)!.role).toBe('user')
     expect(lastUser(sent).endsWith(`${ST_PREFILL_LEAD}\n「測試主角走進來。」`)).toBe(true)
-    const input = g.game.prompts.recent('narrate')[0]!.input
-    const p = g.game.prompts.preview('narrate', input, { previousError: ['錯在 x'] })
+    const recent = g.game.prompts.recent('narrate')[0]!
+    const p = g.game.prompts.preview('narrate', recent.input, { previousError: ['錯在 x'], ...(recent.state ? { state: recent.state } : {}) })
     expect(lastUser(p.request).endsWith(`${ST_PREFILL_LEAD}\n「測試主角走進來。」\n\n<previous_error>\n錯在 x\n</previous_error>`)).toBe(true)
   })
 
@@ -382,10 +389,12 @@ describe('預覽和真的送出去的一樣', () => {
     const fake = new FakeProvider({ byTask: { narrate: [{ text: '（劇本）第一段。\n<covered></covered>' }, { error: { kind: 'auth' } }] } })
     const g = setup({ promptset: withBlock(b), fake })
     await act(g, '第一句')
-    expect((await g.game.act({ kind: 'free', text: '第二句' })).status).toBe('paused')
+    // 寫正文失敗（M7-live-text）：結果已經套用；預覽用那一步開始時的狀態（RecentInput.state），和送出去的一樣
+    expect((await g.game.act({ kind: 'free', text: '第二句' })).status).toBe('applied')
+    await g.game.textIdle()
     const sent = lastReq(fake, 'narrate')
-    const input = g.game.prompts.recent('narrate')[0]!.input
-    const p = g.game.prompts.preview('narrate', input)
+    const recent = g.game.prompts.recent('narrate')[0]!
+    const p = g.game.prompts.preview('narrate', recent.input, recent.state ? { state: recent.state } : {})
     expect(p.request.system).toBe(sent.system)
     expect(p.request.systemParts).toEqual(sent.systemParts)
     expect(p.request.messages).toEqual(sent.messages)

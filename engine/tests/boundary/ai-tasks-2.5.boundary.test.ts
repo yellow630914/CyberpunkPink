@@ -654,8 +654,13 @@ describe('邊界：整條自由行動的鏈 × 對抗模式 × 「玩家要求�
         const { chains: _chains, ...rest } = g.state
         expect(JSON.stringify(rest), mode).not.toContain('status_bar')
         expect(JSON.stringify(result.run.draft), mode).not.toContain('status_bar')
-        // 每一個 AI 步驟不是完成就是用了退路（有夾值的照樣是完成）
-        for (const s of result.run.steps.filter((x) => x.kind === 'ai' && x.status !== 'skipped')) expect(['done', 'fallback'], `${mode} ${s.id}`).toContain(s.status)
+        // 每一個決定結果的 AI 步驟不是完成就是用了退路（有夾值的照樣是完成）；寫正文那一段在套用之後，壞掉就是那一條的正文失敗（M7-live-text：報告上沒有正文，可以重寫）
+        await g.textIdle()
+        for (const s of result.run.steps.filter((x) => x.kind === 'ai' && x.status !== 'skipped')) {
+          if (result.run.isTextStep(s.id)) expect(['done', 'fallback', 'failed'], `${mode} ${s.id}`).toContain(s.status)
+          else expect(['done', 'fallback'], `${mode} ${s.id}`).toContain(s.status)
+        }
+        if (result.run.textStatus === 'failed') expect(g.state.reports.find((r) => r.id === result.reports[0]!.id)?.narration?.text, mode).toBeUndefined()
         // 存讀檔之後一模一樣
         const saved = g.save('manual', 't')
         const before = clone(g.state)
@@ -765,12 +770,14 @@ describe('邊界 AI_TASKS 5.3／2.6：自動重試的次數、逾時、拒絕', 
     })
   }
 
-  it('拒絕：retry = 3 也只送一次，不換備用模型；判定與寫正文都一樣', async () => {
+  it('拒絕：retry = 3 也只送一次，不換備用模型；判定與寫正文都一樣（判定停下來等玩家；寫正文在套用之後，那一條的正文失敗；M7-live-text）', async () => {
     for (const task of ['judge', 'narrate']) {
       const { game: g, fake } = game({ ai: { ai: 1, retry: { [task]: 3 } }, fake: { adversarial: { mode: 'refusal', tasks: [task] } } })
       const r = await g.act({ kind: 'beg', text: TEXT })
+      await g.textIdle()
       expect(fake!.requestsFor(task), task).toHaveLength(1)
-      expect(r.status, task).toBe('paused')
+      expect(r.status, task).toBe(task === 'judge' ? 'paused' : 'applied')
+      if (task === 'narrate') expect(r.run.textStatus).toBe('failed')
       expect(r.run.step(task === 'judge' ? 'judge' : 'text').error?.kind, task).toBe('refusal')
     }
   })
@@ -811,6 +818,7 @@ describe('邊界 AI_TASKS 4.1：<covered> 的對照', () => {
     it(`${name}：沒寫到 = [${uncovered.join(',')}]；不算失敗、不自動重試、不改任何結果`, async () => {
       const { game: g, fake } = game({ ai: { ai: 1, retry: { narrate: 3 } }, fake: { byTask: { judge: [judgeOk()], reward: [twoItems], narrate: [{ text: `路人丟下東西。\n${tail}` }] } } })
       const { run, reports } = await g.act({ kind: 'beg', text: TEXT })
+      await g.textIdle()
       expect(run.step('text').status).toBe('done')
       expect(run.step('text').marks).toEqual(uncovered.length ? ['uncovered'] : [])
       expect(fake!.requestsFor('narrate')).toHaveLength(1)
@@ -824,13 +832,16 @@ describe('邊界 AI_TASKS 4.1：<covered> 的對照', () => {
   it('沒有結果的時候（<results> 是空的），沒交 <covered> 也不標記號', async () => {
     const { game: g } = game({ ai: { ai: 1 }, fake: { byTask: { judge: [judgeOk()], reward: [{ json: { items: [] } }], narrate: [{ text: '什麼都沒有發生。' }] } } })
     const { run } = await g.act({ kind: 'beg', text: TEXT })
+    await g.textIdle()
     expect(run.step('text').marks).toEqual([])
   })
 
   it('手動重試一個「沒寫到」的寫正文：漏掉的那幾行帶進 <previous_error>；結果的步驟不重跑', async () => {
     const { game: g, fake } = game({ ai: { ai: 1 }, fake: { byTask: { judge: [judgeOk()], reward: [twoItems], narrate: [{ text: '只寫了一半。\n<covered>1</covered>' }] } } })
     await g.act({ kind: 'beg', text: TEXT })
+    await g.textIdle()
     await g.retryStep('text')
+    await g.textIdle()
     const reqs = fake!.requestsFor('narrate')
     expect(reqs).toHaveLength(2)
     expect(sectionOf(reqs[1]!, 'previous_error')).toMatch(/第 2 行/)

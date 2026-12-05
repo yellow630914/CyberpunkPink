@@ -32,6 +32,7 @@ const newGame = (fake: FakeProvider = new FakeProvider(), o: { promptset?: unkno
 /** 跑一次自由行動，讓最近五樓裡有一份寫正文的輸入。 */
 async function played(g: ReturnType<typeof newGame>, text = '我抬頭看那塊霓虹招牌') {
   expect((await g.game.act({ kind: 'free', text })).status).toBe('applied')
+  await g.game.textIdle()
   return trialSources(g.game, 'narrate')
 }
 

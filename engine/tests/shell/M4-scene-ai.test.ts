@@ -294,6 +294,8 @@ describe('closing 模式（預設）：進場、收尾五個任務、正文在�
     const sinkBefore = pcOf(g).sink
     g.k.probe.start()
     const done = await g.sceneFinish()
+    // 寫正文在套用之後背景跑（M7-live-text）：等它寫完再收探針
+    await g.textIdle()
     const events = g.k.probe.stop().filter((e) => e.type === 'chain.step').map((e) => e.data as { step: string; status: string; template: string })
     expect(done.status, done.reason).toBe('applied')
     expect(done.ended).toBe(true)
@@ -357,6 +359,7 @@ describe('closing 模式（預設）：進場、收尾五個任務、正文在�
     expect(taskCounts(fake).polish).toBeUndefined()
     const r = await g.sceneFinish()
     expect(r.status, r.reason).toBe('applied')
+    await g.textIdle()
     expect(by(fake, 'polish')).toHaveLength(1)
     expect(by(fake, 'polish')[0]!.adult).toBe(true)
     expect(lastReport(g).narration!.text).toBeTruthy()
@@ -385,6 +388,7 @@ describe('closing 模式（預設）：進場、收尾五個任務、正文在�
     expect(r.started).toBe(false)
     expect(sceneRawOf(g.state)).toBeNull()
     expect(r.run!.steps.find((s) => s.id === 'setup')!.status).toBe('done')
+    await g.textIdle()
     expect(r.run!.steps.find((s) => s.id === 'text')!.status).toBe('done')
     expect(r.reports.map((x) => x.action)).toEqual(['flirt'])
     // AI 關著：沒有明寫的設定就不進；有明寫的就照它進
@@ -540,13 +544,12 @@ describe('略過時的指令（direction）', () => {
     const g = game({ fake: refuse })
     await g.sceneBegin({ action: FLIRT, scene: { nature: 'mutual' } })
     const r = await g.sceneFinish({ how: 'skip', direction: text })
-    // 寫正文被拒絕：任務鏈停在這一步等玩家（狀態還沒有被改）；用規則代替就是沒有正文，其餘照常
-    expect(r.status).toBe('paused')
+    // 寫正文被拒絕（M7-live-text：寫正文在套用之後）：場景照常結束、結果套用了；那一條的正文標成失敗、沒有正文，可以重寫
+    expect(r.status).toBe('applied')
     expect(r.notices).toEqual([])
-    expect(sceneRawOf(g.state)).not.toBeNull()
-    const again = await g.useRules('text')
-    expect(again.status, again.reason).toBe('applied')
     expect(sceneRawOf(g.state)).toBeNull()
+    await g.textIdle()
+    expect(g.liveText(lastReport(g).id)).toMatchObject({ status: 'failed' })
     expect(lastReport(g).narration?.text).toBeUndefined()
   })
 
@@ -1245,6 +1248,7 @@ describe('記憶被抹掉的報告不寫正文（outcome.amnesia；M4-followups-
     expect(lastReport(g).outcome.amnesia).toBe(true)
     const h = await g.commitNarrated(noted(false), { mode: 'new' })
     expect(h.status, h.reason).toBe('applied')
+    await g.textIdle()
     expect(by(fake, 'narrate')).toHaveLength(1)
     expect(lastReport(g).narration?.text).toBeTruthy()
   })

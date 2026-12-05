@@ -62,16 +62,21 @@ describe('L7 Game：行動的三種結果分開（審查 E4）', () => {
     expect(game.lastRun).toBeNull()
   })
 
-  it('訂閱的人：套用時收到報告；重試已經套用的鏈時先收到一次回到套用前的通知', async () => {
+  it('訂閱的人：套用時收到報告；背景寫好的正文寫回時收到一次（沒有新的報告）；重試已經套用的鏈時先收到一次回到套用前的通知', async () => {
     const { game } = makeGame({ features: [actions], ai: { ai: 1 }, fake: true })
     const seen: Array<[number, number]> = []
     game.subscribe((state, reports) => seen.push([state.reports.length, reports.length]))
     await game.act({ kind: 'beg', text: '我伸手' })
     expect(seen).toEqual([[2, 1]])
-    await game.retryStep('text')
-    expect(seen).toEqual([[2, 1], [1, 0], [2, 1]])
+    // 寫正文在套用之後（M7-live-text）：寫好時悄悄寫回那一份報告，訂閱的人收到一次「沒有新的報告」的通知
+    await game.textIdle()
+    expect(seen).toEqual([[2, 1], [2, 0]])
+    await game.retryStep('judge')
+    expect(seen).toEqual([[2, 1], [2, 0], [1, 0], [2, 1]])
+    await game.textIdle()
+    expect(seen).toEqual([[2, 1], [2, 0], [1, 0], [2, 1], [2, 0]])
     await game.act({ kind: 'never' })
-    expect(seen).toHaveLength(3)
+    expect(seen).toHaveLength(5)
   })
 })
 

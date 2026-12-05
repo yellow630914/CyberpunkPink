@@ -19,7 +19,7 @@ import { numbersAllow } from '../core/action/forms'
 import { commitAtomic, guardHooks } from '../core/state/commit'
 import { clone } from '../core/util/clone'
 import type { AiSettings, ProviderHub } from './ai/settings'
-import type { TaskEnv, TaskRegistry } from './ai/tasks'
+import type { TaskEnv, TaskRegistry, TaskStreamEvent } from './ai/tasks'
 import { runTask } from './ai/tasks'
 
 /** Game 交給背景執行器的東西。 */
@@ -36,6 +36,16 @@ export interface FillHost {
   busy(): boolean
   /** 一份提交成功了：Game 補最新一樓的流水號、通知畫面 */
   filled(reports: Report[], seqBefore: number): void
+  /**
+   * 這一格開始在背景寫（只有宣告 live 的那一種：散文槽；M7-live-text）：回傳收串流與結果的回呼（Game 的日誌即時正文）。沒給、或回 undefined 就不追。
+   */
+  track?(job: { kind: string; id: string; ref: string }): FillTrack | undefined
+}
+
+/** 一格背景寫的即時追蹤（FillHost.track）：串流進來的事件、最後的結果（done：寫回去了；failed：沒寫成或寫不回去；cancelled：被丟掉）。 */
+export interface FillTrack {
+  stream(ev: TaskStreamEvent): void
+  end(o: { status: 'done' | 'failed' | 'cancelled'; text?: string; thinking?: string; error?: string }): void
 }
 
 /** 為什麼沒有寫回（探針 <prefix>.skip、.drop、.reject 的 reason）。 */
@@ -71,6 +81,11 @@ export interface FillKind<D extends { id: string }> {
   problems(changes: unknown): string[]
   /** 這一種可以動數字：true 哪裡都可以、路徑樣式的清單只有比對得上的地方可以（numbersAllow）、false 都不行（沒有宣告就是不行） */
   numbers(d: D): boolean | readonly string[]
+  /**
+   * 這一格要不要即時追蹤（FillHost.track；散文槽：日誌那一條的正文一段一段進來）。追蹤的那一種，模型回傳的思考也寫進 narration 變更的 thinking.text（跟著存檔；M7-live-text）。
+   * 沒寫是不追
+   */
+  live?(d: D): boolean
 }
 
 class NumbersChanged extends Error {
@@ -84,6 +99,13 @@ interface Held<D> {
   ref: string
   value: unknown
   epoch: number
+  thinking?: string
+  track?: FillTrack
+}
+
+/** 追蹤的回呼丟錯不影響背景的寫（觀察者）。 */
+function tell(fn: () => void): void {
+  try { fn() } catch { /* 觀察者的錯不算 */ }
 }
 
 const keyOf = (id: string, ref: string): string => `${id}\u0000${ref}`
@@ -147,6 +169,7 @@ export class Filler<D extends { id: string }> {
     for (const ac of this.aborts) ac.abort()
     this.aborts.clear()
     this.queued.clear()
+    for (const h of this.held) if (h.track) tell(() => h.track!.end({ status: 'cancelled' }))
     this.held = []
   }
 
@@ -154,7 +177,22 @@ export class Filler<D extends { id: string }> {
   flush(): void {
     if (this.held.length === 0 || this.host.busy()) return
     const held = this.held.splice(0)
-    for (const h of held) if (h.epoch === this.epoch) this.settle(h.def, h.ref, h.value)
+    for (const h of held) {
+      if (h.epoch !== this.epoch) {
+        if (h.track) tell(() => h.track!.end({ status: 'cancelled' }))
+        continue
+      }
+      this.finish(h.def, h.ref, h.value, h.thinking, h.track)
+    }
+  }
+
+  /** 寫回去，告訴追蹤的人結果。 */
+  private finish(def: D, ref: string, value: unknown, thinking: string | undefined, track: FillTrack | undefined): void {
+    const why = this.settle(def, ref, value, thinking)
+    if (!track) return
+    const text = isText(value) ? value.text : undefined
+    const th = thinking !== undefined ? { thinking } : {}
+    tell(() => track.end(why === null ? { status: 'done', ...(text !== undefined ? { text } : {}), ...th } : { status: 'failed', error: why, ...th }))
   }
 
   private start(key: string, def: D, ref: string): void {
@@ -174,15 +212,30 @@ export class Filler<D extends { id: string }> {
     const epoch = this.epoch
     this.aborts.add(ac)
     this.running.add(key)
+    // 即時追蹤（散文槽；M7-live-text）：串流進來的正文與思考交給 Game
+    let track: FillTrack | undefined
+    if (this.kind.live?.(def)) {
+      try { track = this.host.track?.({ kind: this.kind.prefix, id: def.id, ref }) } catch { track = undefined }
+    }
+    const onStream = track ? (ev: TaskStreamEvent) => tell(() => track!.stream(ev)) : undefined
     const run: Promise<void> = (async () => {
       try {
-        const out = await runTask(this.host.taskEnv, task, job.input, { settings, ...(job.adult ? { adult: true } : {}) }, { signal: ac.signal, softFail: true })
-        if (epoch !== this.epoch) return void this.probe('drop', this.tag(def.id, ref, { reason: 'stale' satisfies FillSkip }))
+        const out = await runTask(this.host.taskEnv, task, job.input, { settings, ...(job.adult ? { adult: true } : {}) }, { signal: ac.signal, softFail: true, ...(onStream ? { onStream } : {}) })
+        const thinking = this.kind.live?.(def) ? out.thinking : undefined
+        const th = thinking !== undefined ? { thinking } : {}
+        if (epoch !== this.epoch) {
+          if (track) tell(() => track!.end({ status: 'cancelled', ...th }))
+          return void this.probe('drop', this.tag(def.id, ref, { reason: 'stale' satisfies FillSkip }))
+        }
         const value = out.status === 'done' && out.value ? this.kind.value(def, out.value) : null
-        if (value === null || value === undefined) return void this.probe('skip', this.tag(def.id, ref, { reason: 'failed' satisfies FillSkip, status: out.status, ...(out.error ? { error: out.error.kind } : {}) }))
-        if (this.host.busy()) this.held.push({ def, ref, value, epoch })
-        else this.settle(def, ref, value)
+        if (value === null || value === undefined) {
+          if (track) tell(() => track!.end({ status: ac.signal.aborted ? 'cancelled' : 'failed', ...(out.error ? { error: out.error.message } : {}), ...th }))
+          return void this.probe('skip', this.tag(def.id, ref, { reason: 'failed' satisfies FillSkip, status: out.status, ...(out.error ? { error: out.error.kind } : {}) }))
+        }
+        if (this.host.busy()) this.held.push({ def, ref, value, epoch, ...th, ...(track ? { track } : {}) })
+        else this.finish(def, ref, value, thinking, track)
       } catch (e) {
+        if (track) tell(() => track!.end({ status: 'failed', error: (e as Error)?.message ?? String(e) }))
         this.probe('skip', this.tag(def.id, ref, { reason: 'failed' satisfies FillSkip, error: (e as Error)?.message ?? String(e) }))
       } finally {
         this.aborts.delete(ac)
@@ -207,25 +260,30 @@ export class Filler<D extends { id: string }> {
     }
   }
 
-  /** 回來了：問放行、問那一格還在不在、問 apply、驗變更、提交並檢查數字。任何一關不過就丟掉（記探針），不丟錯。 */
-  private settle(def: D, ref: string, value: unknown): void {
+  /**
+   * 回來了：問放行、問那一格還在不在、問 apply、驗變更、提交並檢查數字。任何一關不過就丟掉（記探針），不丟錯。
+   * 回傳沒寫回去的原因（FillSkip）；寫回去了是 null。thinking 是追蹤的那一種的思考：併進 narration 變更的 thinking.text。
+   */
+  private settle(def: D, ref: string, value: unknown, thinking?: string): FillSkip | null {
     const { k, state } = this.host
     const block = this.host.blockOf(`commit:${this.kind.action}`)
-    if (block) return void this.probe('drop', this.tag(def.id, ref, { reason: 'blocked' satisfies FillSkip, why: block }))
-    if (!this.alive(def, ref)) return void this.probe('drop', this.tag(def.id, ref, { reason: 'gone' satisfies FillSkip }))
+    if (block) return this.skip('drop', def, ref, 'blocked', { why: block })
+    if (!this.alive(def, ref)) return this.skip('drop', def, ref, 'gone')
     let changes: unknown
     try {
       changes = guardHooks(k, state, `${this.kind.prefix}.apply`, () => this.kind.apply(state, def, ref, clone(value)))
     } catch (e) {
-      return void this.probe('reject', this.tag(def.id, ref, { reason: 'bad_apply' satisfies FillSkip, error: (e as Error).message }))
+      return this.skip('reject', def, ref, 'bad_apply', { error: (e as Error).message })
     }
     const bad = this.kind.problems(changes)
-    if (bad.length > 0) return void this.probe('reject', this.tag(def.id, ref, { reason: 'bad_ops' satisfies FillSkip, problems: bad }))
+    if (bad.length > 0) return this.skip('reject', def, ref, 'bad_ops', { problems: bad })
     // 沒有東西要寫（apply 回 []）：不提交空報告、不推進流水號
-    if ((changes as unknown[]).length === 0) return void this.probe('drop', this.tag(def.id, ref, { reason: 'empty' satisfies FillSkip }))
+    if ((changes as unknown[]).length === 0) return this.skip('drop', def, ref, 'empty')
+    // 思考跟著正文存（M7-live-text）：只加在 narration 變更上
+    const withThinking = thinking ? (changes as Array<Record<string, unknown>>).map((c) => (c.op === 'narration' ? { ...c, thinking: { text: thinking } } : c)) : changes
     const draft: ReportDraft = {
       kind: 'system', action: this.kind.action, location: clone(state.location), party: [], timeline: [],
-      changes: clone(changes as ReportDraft['changes']),
+      changes: clone(withThinking as ReportDraft['changes']),
       outcome: { result: 'filled', summary: `${this.kind.prefix === 'text' ? '文字換成新寫的' : '照表補上了'}（${def.id}）。` },
     }
     const kept = state.reports.length, seqBefore = state.seq.report
@@ -244,9 +302,21 @@ export class Filler<D extends { id: string }> {
       })
       this.probe('fill', this.tag(def.id, ref, { report: reports[0]!.id }))
       this.host.filled(reports, seqBefore)
+      return null
     } catch (e) {
-      if (e instanceof NumbersChanged) return void this.probe('reject', this.tag(def.id, ref, { reason: 'numbers' satisfies FillSkip, paths: e.paths }))
-      this.probe('reject', this.tag(def.id, ref, { reason: 'rejected' satisfies FillSkip, error: (e as Error)?.message ?? String(e) }))
+      if (e instanceof NumbersChanged) return this.skip('reject', def, ref, 'numbers', { paths: e.paths })
+      return this.skip('reject', def, ref, 'rejected', { error: (e as Error)?.message ?? String(e) })
     }
   }
+
+  /** 記一筆沒寫回去（探針 <prefix>.drop 或 .reject），回傳原因。 */
+  private skip(type: 'drop' | 'reject', def: D, ref: string, reason: FillSkip, more: Record<string, unknown> = {}): FillSkip {
+    this.probe(type, this.tag(def.id, ref, { reason, ...more }))
+    return reason
+  }
+}
+
+/** 散文槽交回來的值（{ text }）。 */
+function isText(v: unknown): v is { text: string } {
+  return typeof v === 'object' && v !== null && typeof (v as { text?: unknown }).text === 'string'
 }

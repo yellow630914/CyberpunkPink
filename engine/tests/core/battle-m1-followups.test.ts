@@ -303,6 +303,7 @@ describe('假的服務商寫戰鬥的正文不會寫出 undefined（AI_TASKS 3.9
     const r = playOut(game)
     const end = await game.finishBattle()
     expect(end.status).toBe('applied')
+    await game.textIdle()
     const text = end.reports[0]!.narration!.text!
     expect(text).not.toMatch(/undefined/)
     expect(text).toMatch(new RegExp(`^（假的服務商）戰鬥，${r.outcome === 'win' ? '勝利' : '戰敗'}。`))

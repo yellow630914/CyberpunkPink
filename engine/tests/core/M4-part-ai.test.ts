@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature, InlinePart, Report, ReportDraft } from '../../src'
 import {
-  ActionBlocked, DEFAULT_AI_SETTINGS, DEFAULT_TASK_SOURCE, FakeProvider, PART_ADVERSARIES, UNREG_STACK_ID, effectCtx, partAdversary, partAiOf, partScript, sanitizeAiSettings, sectionOf,
+  JUDGING_BLOCK, ActionBlocked, DEFAULT_AI_SETTINGS, DEFAULT_TASK_SOURCE, FakeProvider, PART_ADVERSARIES, UNREG_STACK_ID, effectCtx, partAdversary, partAiOf, partScript, sanitizeAiSettings, sectionOf,
 } from '../../src'
 import type { PartAdversary } from '../../src'
 import { characterFeature } from '../../src/features/character'
@@ -185,7 +185,8 @@ describe('假服務商自動回應：名字是 AI 給的、數字與 AI 關著�
     expect(/\d/.test(`${p.name}${p.desc}${p.quirk_text}`)).toBe(false)
     expect(withoutTexts(p)).toEqual(withoutTexts(base))
     for (const f of ['stats', 'affinity', 'price', 'grade', 'legal', 'quirk'] as const) expect(p[f], f).toEqual(base[f])
-    // 一段正文；套用之後 pending 拿掉、名字記下
+    // 一段正文（M7-live-text：套用之後背景寫，寫完才寫回報告）；套用之後 pending 拿掉、名字記下
+    await game.textIdle()
     const report = r.reports[0]!
     expect(report.action).toBe('unreg.deliver')
     expect(report.narration?.text).toMatch(/（假的服務商）/)
@@ -435,13 +436,15 @@ describe('同一筆同時只跑一條；回退或讀檔時丟掉還在跑的', (
     expect(new Set(bag(game).map((p) => p.name)).size).toBe(2)
   })
 
-  it('還在跑的時候回退：那一條被取消、狀態回到交貨之前、pending 還在；再叫一次成功', async () => {
+  it('還在跑的時候不能回退（M7-live-text：判定中）；取消判定：那一條被取消、狀態回到交貨之前、pending 還在；再叫一次成功', async () => {
     const fake = new FakeProvider({ byTask: { design_part: [{ json: { name: '慢慢來', desc: '一件慢慢寫的零件。', quirk: '它總是慢半拍才響。' }, delayMs: 60 }] } })
     const { game } = make({ fake })
     const id = idsOf(game)[0]!
     const p = game.unregDeliver(id)
     await requested(fake)
-    expect(game.undoSteps(1)).toBe(true)
+    expect(game.undoBlock()).toBe(JUDGING_BLOCK)
+    expect(game.undoSteps(1)).toBe(false)
+    expect(game.cancelJudging()).toBe(true)
     const r = await p
     expect(r.status).toBe('cancelled')
     expect(bag(game)).toEqual([])
@@ -467,33 +470,30 @@ describe('同一筆同時只跑一條；回退或讀檔時丟掉還在跑的', (
 })
 
 // ======================================================================
-describe('寫正文失敗：鏈停在半路、狀態沒變；再叫一次或用規則代替', () => {
-  it('寫正文被拒絕：鏈 paused、pending 還在、零件沒進背包；useRules 之後套用（沒有正文）、名字仍是 AI 給的', async () => {
+describe('寫正文失敗（M7-live-text：寫正文在套用之後）：交貨已經成立，那一條的正文標成失敗、可以重寫', () => {
+  it('寫正文被拒絕：交貨套用了（零件進背包、pending 拿掉、名字是 AI 給的），正文失敗、報告沒有正文；重寫之後有', async () => {
     const fake = new FakeProvider({ byTask: { narrate: Array.from({ length: 4 }, () => ({ refusal: true })) } })
     const { game } = make({ fake })
     const id = idsOf(game)[0]!
     const r = await game.unregDeliver(id)
-    expect(r.status).toBe('paused')
+    expect(r.status).toBe('applied')
     expect(r.run.step('design').status).toBe('done')
-    expect(r.run.step('text').status).toBe('failed')
-    expect(bag(game)).toEqual([])
-    expect(idsOf(game)).toEqual([id])
-    const done = await game.useRules('text')
-    expect(done.status).toBe('applied')
     expect(partOfBag(game)!.name).toBe('測試件一')
-    expect(done.reports[0]!.narration?.text).toBeUndefined()
     expect(idsOf(game)).toEqual([])
+    await game.textIdle()
+    expect(r.run.step('text').status).toBe('failed')
+    expect(game.liveText(r.reports[0]!.id)).toMatchObject({ status: 'failed' })
+    expect(r.reports[0]!.narration?.text).toBeUndefined()
+    expect(game.unregPaused()).toEqual([])
   })
 
-  it('Game.unregPaused：停在半路的那一筆的 id（畫面不用自己記哪一筆卡住）；用規則代替之後、沒有卡住時是空的', async () => {
+  it('Game.unregPaused：寫正文失敗不再卡住交貨（空的）；沒有卡住時是空的', async () => {
     const fake = new FakeProvider({ byTask: { narrate: Array.from({ length: 4 }, () => ({ refusal: true })) } })
     const { game } = make({ fake })
     expect(game.unregPaused()).toEqual([])
     const id = idsOf(game)[0]!
     const r = await game.unregDeliver(id)
-    expect(r.status).toBe('paused')
-    expect(game.unregPaused()).toEqual([id])
-    await game.useRules('text')
+    expect(r.status).toBe('applied')
     expect(game.unregPaused()).toEqual([])
     // 別的鏈（不是交貨）停在半路不算
     const { game: g2 } = make({ fake: new FakeProvider(), ai: { ai: 0 } })

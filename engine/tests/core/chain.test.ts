@@ -130,20 +130,25 @@ describe('L7 任務鏈：自由行動', () => {
     expect(done.status).toBe('applied')
     expect(done.run.step('judge')).toMatchObject({ status: 'fallback', byRules: true })
     expect(done.run.step('reward').status).toBe('fallback')
+    // 寫正文在套用之後背景跑（M7-live-text）
+    await game.textIdle()
     expect(done.run.step('text').status).toBe('done')
   })
 
-  it('被服務商拒絕：不自動重試；玩家可以重試或用規則代替', async () => {
+  it('被服務商拒絕：不自動重試；數值在寫正文之前已經定案、先套用了，那一條的正文標成失敗，可以重寫（M7-live-text）', async () => {
     const { game, fake } = setup({ ai: { ai: 1, retry: { narrate: 3 } }, fake: { byTask: { narrate: [{ refusal: true }] } } })
-    const paused = await game.act({ kind: 'beg', text: TEXT })
-    expect(paused.status).toBe('paused')
-    expect(fake!.requestsFor('narrate')).toHaveLength(1)
-    expect(paused.run.step('text').error?.kind).toBe('refusal')
-    // 數值在寫正文之前已經定案：改用規則照樣套用
-    const done = await game.useRules('text')
-    expect(done.status).toBe('applied')
-    expect(done.reports[0]!.narration?.text).toBeUndefined()
+    const r = await game.act({ kind: 'beg', text: TEXT })
+    expect(r.status).toBe('applied')
     expect(game.state.money.cash).toBeGreaterThan(0)
+    await game.textIdle()
+    expect(fake!.requestsFor('narrate')).toHaveLength(1)
+    expect(r.run.step('text').error?.kind).toBe('refusal')
+    expect(r.run.textStatus).toBe('failed')
+    expect(game.liveText(r.reports[0]!.id)).toMatchObject({ status: 'failed' })
+    expect(game.state.reports.at(-1)!.narration?.text).toBeUndefined()
+    // 寫正文在套用之後：不能用規則代替；重試就是重寫
+    expect(game.stepActions('text').useRules).toMatch(/重寫/)
+    expect(game.stepActions('text').retry).toBeNull()
   })
 
   it('逾時：閒置太久算失敗，會自動重試；取消的不重試', async () => {
@@ -205,6 +210,7 @@ describe('L7 任務鏈：自由行動', () => {
     const { game, fake } = setup({ fake: { byTask: { judge: [judgeOk()], narrate: [{ text: '只有一段正文，沒有交 covered。' }] } } })
     const { run, reports, status } = await game.act({ kind: 'beg', text: TEXT })
     expect(status).toBe('applied')
+    await game.textIdle()
     expect(fake!.requestsFor('narrate')).toHaveLength(1)
     expect(run.step('text').status).toBe('done')
     expect(run.step('text').marks).toEqual(['uncovered'])
@@ -213,15 +219,18 @@ describe('L7 任務鏈：自由行動', () => {
     expect(splitCovered('正文\n<covered>1, 3</covered>')).toEqual({ text: '正文', covered: [1, 3] })
     expect(splitCovered('正文\n<covered>2')).toEqual({ text: '正文', covered: [2] })
     expect(splitCovered('正文')).toEqual({ text: '正文', covered: null })
-    // 手動重試「沒寫到」的寫正文：漏掉的那幾行帶進 <previous_error>
+    // 手動重試「沒寫到」的寫正文（重寫）：漏掉的那幾行帶進 <previous_error>
     await game.retryStep('text')
+    await game.textIdle()
     expect(sectionOf(fake!.requestsFor('narrate')[1]!, 'previous_error')).toBe('正文沒有寫到 <results> 的第 1 行')
   })
 
-  it('寫正文不能寫標題（H10）、不能是空的', async () => {
+  it('寫正文不能寫標題（H10）、不能是空的（試到最後都不過：已經套用，那一條的正文失敗）', async () => {
     const { game, fake } = setup({ ai: { ai: 1, retry: { narrate: 1 } }, fake: { byTask: { narrate: [{ text: '# 狀態\nHP 10\n<covered>1</covered>' }, { text: '\n<covered>1</covered>' }] } } })
     const r = await game.act({ kind: 'beg', text: TEXT })
-    expect(r.status).toBe('paused')
+    expect(r.status).toBe('applied')
+    await game.textIdle()
+    expect(r.run.textStatus).toBe('failed')
     expect(r.run.step('text').attempts!.map((a) => a.error?.details[0])).toEqual(['H10：正文不寫標題、狀態欄、系統訊息', '正文是空的'])
     expect(sectionOf(fake!.requestsFor('narrate')[1]!, 'previous_error')).toContain('H10')
   })
@@ -229,6 +238,7 @@ describe('L7 任務鏈：自由行動', () => {
   it('重試一步：這一步與依賴它的後面幾步重跑；沒有依賴它的保留結果；擲骰不重擲', async () => {
     const { game, fake } = setup({ fake: true })
     const first = await game.act({ kind: 'beg', text: TEXT })
+    await game.textIdle()
     const natural = first.reports[0]!.timeline[0]!.roll!.natural
     expect(first.run.dependents('reward')).toEqual(['text', 'apply'])
     expect(first.run.dependents('judge')).toEqual(['hint', 'person', 'reward', 'relate', 'text', 'apply'])
@@ -236,12 +246,14 @@ describe('L7 任務鏈：自由行動', () => {
     // 已經套用的最新一樓：先回退這一次套用，再重跑
     const again = await game.retryStep('reward')
     expect(again.status).toBe('applied')
+    await game.textIdle()
     expect(fake!.requests.map((r) => r.task)).toEqual(['judge', 'reward', 'narrate', 'reward', 'narrate'])
     expect(again.reports[0]!.timeline[0]!.roll!.natural).toBe(natural)
     expect(game.state.reports.filter((r) => r.action === 'beg')).toHaveLength(1)
     expect(game.state.chains).toHaveLength(1)
-    // 只重試寫正文：結果的步驟在它前面，保留原本的結果
+    // 只重試寫正文（M7-live-text：就是重寫，不回退套用）：結果的步驟在它前面，保留原本的結果
     await game.retryStep('text')
+    await game.textIdle()
     expect(fake!.requests.map((r) => r.task).slice(5)).toEqual(['narrate'])
     expect(() => game.lastRun!.retry('apply')).toThrow()
   })
@@ -274,6 +286,7 @@ describe('L7 任務鏈：自由行動', () => {
   it('潤色：開了的鏈在寫正文之後、套用之前多一步，只改文字', async () => {
     const { game, fake } = setup({ ai: { ai: 1, polish: { free: 1 } }, fake: { byTask: { polish: [{ text: '潤過的正文。\n<covered>1</covered>' }] } } })
     const { run, reports } = await game.act({ kind: 'beg', text: TEXT })
+    await game.textIdle()
     expect(run.steps.map((s) => s.id)).toEqual(['roll', 'judge', 'hint', 'person', 'reward', 'relate', 'text', 'polish', 'apply'])
     expect(fake!.requests.map((r) => r.task)).toEqual(['judge', 'reward', 'narrate', 'polish'])
     expect(reports[0]!.narration!.text).toBe('潤過的正文。')
@@ -298,7 +311,9 @@ describe('L7 任務鏈：自由行動', () => {
     const { events } = await observed(game, () => game.act({ kind: 'beg', text: TEXT }))
     const steps = events.filter((e) => e.type === 'chain.step').map((e) => `${(e.data as { step: string }).step}:${(e.data as { status: string }).status}`)
     expect(steps.slice(0, 4)).toEqual(['roll:running', 'roll:done', 'judge:running', 'judge:done'])
-    expect(steps.at(-1)).toBe('apply:done')
+    // 在套用切開（M7-live-text）：套用在前，寫正文在背景接著跑
+    expect(steps.indexOf('apply:done')).toBeLessThan(steps.indexOf('text:running'))
+    expect(steps.at(-1)).toBe('text:done')
     expect(steps).toContain('person:skipped')
   })
 })
@@ -373,6 +388,7 @@ describe('L7 任務鏈的引擎：依賴、同時跑、分支', () => {
     // 手動重試：這次假的服務商自己回合格的
     const done = await game.retryStep('judge')
     expect(done.status).toBe('applied')
+    await game.textIdle()
     expect((done.run.draft.judge as JudgeOutput).judgment.reason).toBe('照骰子與情境判斷。')
     expect((done.run.draft.reward as ResolvedEffects).errors).toEqual([])
     expect((done.run.draft.text as NarrateOutput).uncovered).toEqual([])

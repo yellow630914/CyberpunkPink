@@ -399,6 +399,8 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     expect(r.status).toBe('applied')
     expect(r.run.template.chain).toBe(NARRATED_CHAIN)
     expect(r.reports).toHaveLength(1)
+    // 寫正文在套用之後背景跑（M7-live-text）：寫完才寫回報告
+    await game.textIdle()
     expect(r.reports[0]!.narration?.text).toContain('假的服務商')
     expect(game.state.reports.at(-1)!.narration?.text).toBe(r.reports[0]!.narration!.text)
     expect(game.state.money.cash).toBe(450)
@@ -486,26 +488,25 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     expect(game.state.money.cash).toBe(500)
   })
 
-  it('重試、用規則代替照現有的鏈：停在半路時狀態還沒改；用規則代替之後套用、沒有正文', async () => {
+  it('寫正文被拒絕（M7-live-text）：結果先套用了、那一條的正文標成失敗；不能用規則代替，重試就是重寫（不回退套用）', async () => {
     const { game } = makeGame({ features: [TEST_ACTIVITY], scenario: 'withMoney', fake: { byTask: { narrate: [{ refusal: true }] } } })
-    const h = stateHash(game.state)
-    const paused = await game.commitNarrated(spend(), { mode: 'new' })
-    expect(paused.status).toBe('paused')
-    expect(stateHash(game.state)).toBe(h)
-    expect(game.undo.size).toBe(1)
-    expect(game.stepActions('text')).toEqual({ retry: null, useRules: null, reroll: '這一步不是擲骰，不能重擲。' })
-    const applied = await game.useRules('text')
-    expect(applied.status).toBe('applied')
-    expect(applied.reports[0]!.narration).toBeUndefined()
+    const r = await game.commitNarrated(spend(), { mode: 'new' })
+    expect(r.status).toBe('applied')
     expect(game.state.money.cash).toBe(450)
     expect(game.undo.size).toBe(1)
-
-    // 重試：第二次服務商給得出正文
-    const again = makeGame({ features: [TEST_ACTIVITY], scenario: 'withMoney', fake: { byTask: { narrate: [{ refusal: true }] } } })
-    expect((await again.game.commitNarrated(spend(), { mode: 'new' })).status).toBe('paused')
-    const retried = await again.game.retryStep('text')
-    expect(retried.status).toBe('applied')
-    expect(retried.reports[0]!.narration?.text).toContain('假的服務商')
+    await game.textIdle()
+    expect(game.liveText(r.reports[0]!.id)).toMatchObject({ status: 'failed' })
+    expect(r.reports[0]!.narration?.text).toBeUndefined()
+    const after = '正文在套用之後才寫：可以停止或重寫，不能用規則代替或重擲。'
+    expect(game.stepActions('text')).toEqual({ retry: null, useRules: after, reroll: after })
+    // 重試（重寫）：第二次服務商給得出正文；結果、回退步數都不動
+    const again = await game.retryStep('text')
+    expect(again.status).toBe('applied')
+    await game.textIdle()
+    expect(game.state.reports.at(-1)!.narration?.text).toContain('假的服務商')
+    expect(game.liveText(r.reports[0]!.id)).toBeNull()
+    expect(game.state.money.cash).toBe(450)
+    expect(game.undo.size).toBe(1)
   })
 
   it('已經套用的最新一樓可以重試（回到套用之前再跑一次）；之後做了別的事就只能回退', async () => {
@@ -516,6 +517,7 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     expect(game.stepActions('text').retry).toBeNull()
     const r = await game.retryStep('text')
     expect(r.status).toBe('applied')
+    await game.textIdle()
     expect(game.state.money).toEqual(money)
     expect(game.state.reports).toHaveLength(count)
     expect(fake!.requestsFor('narrate')).toHaveLength(2)
@@ -523,16 +525,17 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     expect(game.stepActions('text').retry).toMatch(/之後已經做了別的事/)
   })
 
-  it('attach 的鏈停在半路又被別的事丟下：不多拿掉別人的回退步數', async () => {
+  it('attach 的鏈寫正文被拒絕也已經套用（M7-live-text：寫正文在套用之後）：不另留回退，之後的提交不多拿掉別人的回退步數', async () => {
     const { game } = makeGame({ features: [TEST_ACTIVITY], scenario: 'withMoney', fake: { byTask: { narrate: [{ refusal: true }] } } })
     game.commit(draft([{ op: 'flag', key: 'a', value: 1 }]))
     expect(game.undo.size).toBe(1)
-    const paused = await game.commitNarrated(spend(), { mode: 'new', attach: true })
-    expect(paused.status).toBe('paused')
+    const r = await game.commitNarrated(spend(), { mode: 'new', attach: true })
+    expect(r.status).toBe('applied')
     expect(game.undo.size).toBe(1) // attach：沒有另留
     game.commit(draft([{ op: 'flag', key: 'b', value: 1 }]))
-    expect(game.undo.size).toBe(2) // 丟下那條鏈時沒有誤丟前一步的回退
-    expect(game.lastRun).toBeNull()
+    expect(game.undo.size).toBe(2)
+    await game.textIdle()
+    expect(game.liveText(r.reports[0]!.id)).toMatchObject({ status: 'failed' })
   })
 
   it('草稿帶 launch：套用之後照常開活動，開出來的報告接在後面；開不成整步不成立（refused）', async () => {
@@ -556,6 +559,7 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     game.commit(draft([take('entry')], 'dungeon.enter'))
     const r = await game.commitNarrated(spend({ rewind: { kind: 'entry', summary: '你退出來了。' } }), { mode: 'new' })
     expect(r.status).toBe('applied')
+    await game.textIdle()
     expect(r.reports.map((x) => [x.action, x.retracted ?? false])).toEqual([['trade.checkout', true], ['rewind', false]])
     expect(game.state.money.cash).toBe(500)
     expect(game.state.reports.find((x) => x.action === 'trade.checkout')).toMatchObject({ retracted: true, narration: { text: expect.stringContaining('假的服務商') } })
@@ -578,13 +582,15 @@ describe('Game.commitNarrated：結算之後寫正文（通用的鏈 narrated；
     expect(violations).toEqual([])
   })
 
-  it('FakeProvider 的對抗模式：正文違反硬規則（寫了 HP 數字）時驗證不過、重試之後停在半路，不改狀態；改用規則代替就套用', async () => {
+  it('FakeProvider 的對抗模式：正文違反硬規則（寫了 HP 數字）時驗證不過、重試之後還是不過：結果已經套用，正文失敗、沒有寫進報告（M7-live-text）', async () => {
     const bad = new FakeProvider({ byTask: { narrate: [{ text: 'HP: 10/40\n<covered></covered>' }, { text: 'HP: 10/40\n<covered></covered>' }] } })
     const { game } = makeGame({ features: [TEST_ACTIVITY], scenario: 'withMoney', fake: bad })
-    const h = stateHash(game.state)
-    expect((await game.commitNarrated(spend(), { mode: 'new' })).status).toBe('paused')
-    expect(stateHash(game.state)).toBe(h)
-    expect((await game.useRules('text')).status).toBe('applied')
+    const r = await game.commitNarrated(spend(), { mode: 'new' })
+    expect(r.status).toBe('applied')
+    await game.textIdle()
+    expect(r.run.textStatus).toBe('failed')
+    expect(game.state.money.cash).toBe(450)
+    expect(JSON.stringify(game.state.reports)).not.toContain('HP: 10/40')
   })
 })
 

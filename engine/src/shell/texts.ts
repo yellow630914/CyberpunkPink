@@ -74,6 +74,8 @@ export const TEXT_KIND: FillKind<TextSlotDef> = {
   apply: (state, def, ref, value) => def.apply(state, ref, value as TextOut),
   problems: textChangeProblems,
   numbers: () => false,
+  // 散文槽（寫正文的那一種）即時追蹤：日誌那一條的正文一段一段進來，思考跟著存（M7-live-text）
+  live: (d) => d.narrate !== undefined,
 }
 
 export class TextFiller {

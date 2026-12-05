@@ -29,13 +29,17 @@ export function commitViolations(k: StateKernel, events: ProbeEvent[]): string[]
   return out
 }
 
-/** 跑一段動作並檢查：提交的不變式、同時跑的請求數。回傳動作的結果、探針的事件與違規的清單。 */
+/**
+ * 跑一段動作並檢查：提交的不變式、同時跑的請求數。回傳動作的結果、探針的事件與違規的清單。
+ * 等到背景寫的正文都結束才收（M7-live-text：套用之後寫正文在背景跑；Game.textIdle）：回傳時報告的正文已經寫回去了。
+ */
 export async function observed<T>(game: Game, fn: () => T | Promise<T>): Promise<{ result: T; events: ProbeEvent[]; violations: string[] }> {
   game.k.probe.start()
   let result: T
   let events: ProbeEvent[] = []
   try {
     result = await fn()
+    await game.textIdle()
   } finally {
     events = game.k.probe.stop()
   }

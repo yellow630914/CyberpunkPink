@@ -479,6 +479,7 @@ describe('不變式 1613、1614：Game.moreText（續寫、重寫一份報告的
   async function withText(o: Setup = {}) {
     const t = make({ fake: true, ...o })
     const r = await t.game.act({ kind: 'free', text: '看看貨架' })
+    await t.game.textIdle()
     expect(r.reports[0]!.narration?.text).toBeTruthy()
     t.fake!.requests.length = 0
     return { ...t, report: r.reports[0]! }

@@ -1,7 +1,7 @@
 // 白箱測試：M2-core-shell 新增的分支與錯誤路徑（snapshot.take、報告的 rewind、commitNarrated、走地圖與開活動帶 rewind）。
 // 補 tests/core/shell-m2.test.ts 沒有走到的地方。規格：dev/adr/0016 第二節；dev/invariants.md 第 89～92 條。
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ActivityDef, Change, Feature, ReportDraft, SpecialMapEntry } from '../../src'
 import { ActionBlocked, ChangeError, clone, commitReport, unpackSave } from '../../src'
 import { TEST_ACTIVITY, makeGame, makeState, makeStateKernel, observed, stateHash } from '../../src/testkit'
@@ -178,15 +178,29 @@ describe('白箱：Game.launch 與走地圖碰到帶 rewind 的報告', () => {
 })
 
 describe('白箱：commitNarrated 的邊角', () => {
-  it('上一條鏈還在跑時丟錯；沒有 narrated 以外的鏈被它影響（自由行動的鏈照樣在）', async () => {
-    const { game } = makeGame({ features: [TEST_ACTIVITY], fake: { byTask: { narrate: [{ hang: true }, { hang: true }] } }, idleTimeoutMs: 20 })
-    const running = game.commitNarrated(draft([{ op: 'flag', key: 'a', value: 1 }]), { mode: 'new' })
-    await expect(game.commitNarrated(draft([]), { mode: 'new' })).rejects.toThrow('上一條任務鏈還在跑。')
-    expect(() => game.commit(draft([]))).toThrow('上一條任務鏈還在跑。')
-    const r = await running // 逾時之後停在半路（等玩家）
-    expect(r.status).toBe('paused')
-    expect(game.chains.get('free_action')).toBeDefined()
-    expect(game.chains.get('narrated')).toBeDefined()
+  it('寫正文在背景時不擋下一個提交（M7-live-text）；上一條鏈還在判定時丟錯；沒有 narrated 以外的鏈被它影響（自由行動的鏈照樣在）', async () => {
+    const { game, fake } = makeGame({ features: [TEST_ACTIVITY], ai: { ai: 1, retry: { narrate: 0 } }, fake: { byTask: { narrate: [{ hang: true }] } }, idleTimeoutMs: 20 })
+    const first = await game.commitNarrated(draft([{ op: 'flag', key: 'a', value: 1 }]), { mode: 'new' })
+    expect(first.status).toBe('applied')
+    expect(game.liveText(first.reports[0]!.id)?.status).toBe('writing')
+    await vi.waitFor(() => expect(fake!.requestsFor('narrate')).toHaveLength(1))
+    // 寫正文在背景：下一個提交照樣可以
+    const second = await game.commitNarrated(draft([]), { mode: 'new' })
+    expect(second.status).toBe('applied')
+    await game.textIdle()
+    expect(game.liveText(first.reports[0]!.id)).toMatchObject({ status: 'failed' }) // 逾時：那一條的正文失敗，可以重寫
+    expect(game.state.reports.find((r) => r.id === first.reports[0]!.id)!.narration?.text).toBeUndefined()
+    expect(game.state.reports.find((r) => r.id === second.reports[0]!.id)!.narration?.text).toBeTruthy()
+    // 判定中（決定結果的步驟還在跑）：別的提交一律丟錯
+    const { game: g2 } = makeGame({ features: [TEST_ACTIVITY], fake: { byTask: { judge: [{ hang: true }] } }, idleTimeoutMs: 20 })
+    const running = g2.act({ kind: 'free', text: '看看四周' })
+    await expect(g2.commitNarrated(draft([]), { mode: 'new' })).rejects.toThrow('上一條任務鏈還在跑。')
+    expect(() => g2.commit(draft([]))).toThrow('上一條任務鏈還在跑。')
+    const r = await running // 逾時之後走判定的退路（或停在半路等玩家），總之不再是判定中
+    expect(['applied', 'paused']).toContain(r.status)
+    expect(g2.judging()?.status).not.toBe('running')
+    expect(g2.chains.get('free_action')).toBeDefined()
+    expect(g2.chains.get('narrated')).toBeDefined()
   })
 
   it('草稿原樣套用：草稿自己帶的 narration.results 進寫正文的請求；草稿沒有的 narration 欄位不多出一個空的', async () => {
@@ -204,6 +218,7 @@ describe('白箱：commitNarrated 的邊角', () => {
     const { game, fake } = makeGame({ fake: true, ai: { ai: 1, polish: { narrated: 1 } } })
     const r = await game.commitNarrated(draft([{ op: 'flag', key: 'a', value: 1 }], 'wb.note', { adult: true }), { mode: 'new' })
     expect(r.status).toBe('applied')
+    await game.textIdle()
     expect(r.run.steps.map((s) => s.id)).toEqual(['text', 'polish', 'apply'])
     expect(fake!.requests.map((q) => [q.task, q.adult])).toEqual([['narrate', true], ['polish', true]])
   })

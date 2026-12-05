@@ -165,7 +165,10 @@ describe('邊界 AI_TASKS 3.9／2.5：戰鬥結束的寫正文收到壞掉的回
         expect(violations, mode).toEqual([])
         expect(result.status, mode).toBe('applied')
         expect(settled(game.state), mode).toEqual(expected)
-        for (const s of result.run.steps.filter((x) => x.kind === 'ai' && x.status !== 'skipped')) expect(['done', 'fallback'], `${mode} ${s.id}`).toContain(s.status)
+        // 寫正文在套用之後（M7-live-text）：壞掉就是那一條的正文失敗（結算照樣套用，報告上沒有正文，可以重寫）
+        for (const s of result.run.steps.filter((x) => x.kind === 'ai' && x.status !== 'skipped')) {
+          expect(result.run.isTextStep(s.id) ? ['done', 'fallback', 'failed'] : ['done', 'fallback'], `${mode} ${s.id}`).toContain(s.status)
+        }
         expect(fake!.requestsFor('narrate').length, mode).toBeGreaterThanOrEqual(1)
         // 多出來的欄位、大數字都不在狀態裡（任務鏈細節以外）
         const { chains: _c, ...rest } = game.state
@@ -178,31 +181,33 @@ describe('邊界 AI_TASKS 3.9／2.5：戰鬥結束的寫正文收到壞掉的回
     }, 60_000)
   }
 
-  it('拒絕：只送一次、不自動重試；鏈停下來等玩家，戰鬥還沒收（狀態不變）；「用規則代替」之後照樣套用同一份結算', async () => {
+  it('拒絕：只送一次、不自動重試；結算照樣套用（寫正文在套用之後，M7-live-text），那一條的正文失敗、可以重寫，不能用規則代替', async () => {
     const base = lostBattle()
     await base.game.finishBattle()
     const { game, fake } = lostBattle({ ai: { ai: 1, narrate: 1, retry: { narrate: 3 } }, fake: { adversarial: { mode: 'refusal', tasks: ['narrate'] } } })
-    const before = clone(game.state)
     const r = await game.finishBattle()
-    expect(r.status).toBe('paused')
+    expect(r.status).toBe('applied')
+    await game.textIdle()
+    expect(r.run.textStatus).toBe('failed')
     expect(r.run.step('text').error?.kind).toBe('refusal')
     expect(fake!.requestsFor('narrate')).toHaveLength(1)
-    expect(game.state.battle).toEqual(before.battle)
-    expect(game.state.actors).toEqual(before.actors)
-    const ruled = await game.useRules('text')
-    expect(ruled.status).toBe('applied')
     expect(settled(game.state)).toEqual(settled(base.game.state))
+    expect(game.liveText(r.reports[0]!.id)?.status).toBe('failed')
+    expect(game.stepActions('text')).toMatchObject({ retry: null, useRules: expect.stringMatching(/套用之後/) })
   })
 
-  it('逾時、串流中斷、壞掉的回應（空的正文）：照設定自動重試（retry 0 → 1 次、2 → 3 次），都失敗後停下來等玩家', async () => {
+  it('逾時、串流中斷、壞掉的回應（空的正文）：照設定自動重試（retry 0 → 1 次、2 → 3 次），都失敗後那一條的正文失敗（結算已經套用，M7-live-text）', async () => {
+    const base = lostBattle()
+    await base.game.finishBattle()
     for (const mode of ['timeout', 'stream_break', 'bad_json'] as const) {
       for (const [retry, sends] of [[0, 1], [2, 3]] as const) {
         const { game, fake } = lostBattle({ ai: { ai: 1, narrate: 1, retry: { narrate: retry } }, idleTimeoutMs: 20, fake: { adversarial: { mode, tasks: ['narrate'] } } })
-        const before = clone(game.state)
         const r = await game.finishBattle()
+        expect(r.status, `${mode} retry ${retry}`).toBe('applied')
+        await game.textIdle()
         expect(fake!.requestsFor('narrate').length, `${mode} retry ${retry}`).toBe(sends)
-        expect(r.status, `${mode} retry ${retry}`).toBe('paused')
-        expect(game.state.actors, mode).toEqual(before.actors)
+        expect(r.run.textStatus, `${mode} retry ${retry}`).toBe('failed')
+        expect(settled(game.state), mode).toEqual(settled(base.game.state))
       }
     }
   })
@@ -211,6 +216,7 @@ describe('邊界 AI_TASKS 3.9／2.5：戰鬥結束的寫正文收到壞掉的回
     const { game, fake } = lostBattle({ ai: { ai: 1, narrate: 1 }, fake: { adversarial: { mode: 'no_covered', tasks: ['narrate'] } } })
     const r = await game.finishBattle()
     expect(r.status).toBe('applied')
+    await game.textIdle()
     expect(fake!.requestsFor('narrate')).toHaveLength(1)
     const end = r.reports[0]!
     expect(end.narration!.results!.length).toBeGreaterThan(0)

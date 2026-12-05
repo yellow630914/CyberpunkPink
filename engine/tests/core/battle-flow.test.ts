@@ -349,6 +349,7 @@ describe('戰鬥結束（AI_TASKS 3.9 節；COMBAT_SYSTEM 8.1 節；CORE_RULES 4
     playOut(game)
     const r = await game.finishBattle()
     expect(r.status).toBe('applied')
+    await game.textIdle()
     expect(r.reports[0]!.outcome.result).toBe('lose')
     expect(r.reports[0]!.narration!.text).toBeTruthy()
     const req = fake!.requests.find((x) => x.task === 'narrate')!

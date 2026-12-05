@@ -141,6 +141,7 @@ describe('邊界 AI_TASKS 2.2：判定與寫正文之間隔著程式；結果在
       })
       const r = await game.act({ kind: 'free', text: '我要錢' })
       expect(r.status).toBe('applied')
+      await game.textIdle()
       const results = sectionOf(fake!.requestsFor('narrate')[0]!, 'results')!
       expect(results).toContain('120')
       expect(results).not.toContain('500')
