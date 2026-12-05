@@ -5,7 +5,8 @@ import type { BattleActionOption, BattleInput, BattleStepResult, BattleTarget, B
 import type { RingItem } from '../components/combat/ActionRing.vue'
 import { COMBAT_ICONS } from '../data/combatIcons'
 import { pickFlow, type PickOptionView, type PickView } from './battlePicks'
-import { RING_KEYS, battleView, disabledReason, ringOf, slotLayout, type BattleCell, type SlotPos } from './battleView'
+import { RING_KEYS, battleView, cooldownTag, disabledReason, ringOf, slotLayout, type BattleCell, type SlotPos } from './battleView'
+import { cooldownOf } from '@engine/src/features/abilities/use'
 import { combatKey, isTyping } from './keys'
 import { liveEventsOf } from './liveEvents'
 import { danmakuOf } from './liveView'
@@ -102,7 +103,7 @@ export function useBattle(opts: BattleOpts) {
   /** 圓環外那一列：結束回合、拔線、投降（換檔畫在同步檔位那一排，不在這裡） */
   const systemActions = computed(() => (ring.value?.system ?? []).filter((a) => a.id !== NET_SHIFT && !MECH_PANEL_ACTIONS.includes(a.id)))
   /** 技能清單：管理行動畫在自己的面板，不重複列；花管理行動的技能標出幾次 */
-  const skillList = computed(() => (ring.value?.skill ?? []).filter((a) => !isAdminAction(a.id)).map((a) => ({ a, admin: isNet.value ? engine.skillAdminCost(a.id) : 0 })))
+  const skillList = computed(() => (ring.value?.skill ?? []).filter((a) => !isAdminAction(a.id)).map((a) => ({ a, admin: isNet.value ? engine.skillAdminCost(a.id) : 0, cd: cur.value ? cooldownTag(cooldownOf(cur.value, a.id)) : null })))
 
   // ---- 內海的三塊 ----
   const gears = computed(() => gearPanel(netUnit.value, actionOf(NET_SHIFT), myTurn.value))

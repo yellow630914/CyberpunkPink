@@ -61,7 +61,7 @@ function rewrite(): void {
       <span v-else-if="live?.status === 'cancelled'" class="st" data-live-cancelled>已經停掉了；寫到的字不會存進存檔。</span>
       <span v-else class="st" data-live-missing>這一段還沒有正文。</span>
       <button v-if="canStop" type="button" class="btn sm ghost" data-live-stop @click="stop">停止</button>
-      <button v-if="canRewrite" type="button" class="btn sm" :disabled="why !== null" :title="why ?? ''" data-live-rewrite @click="rewrite">重寫</button>
+      <button v-if="canRewrite" type="button" class="btn sm" :aria-disabled="why !== null ? 'true' : undefined" :title="why ?? ''" data-live-rewrite @click="why === null && rewrite()">重寫</button>
       <span v-if="canRewrite && why" class="t-fine">{{ why }}</span>
     </div>
     <details v-if="judgeThink || textThink" class="think" data-live-thinking @toggle="onToggle">

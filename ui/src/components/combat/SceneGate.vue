@@ -37,7 +37,7 @@ async function skip(): Promise<void> {
     <DirectionField v-model="direction" :live="aiLive" />
     <div class="go">
       <button type="button" class="btn" :class="{ 'is-unavailable': !!engine.judgeWhy }" :aria-disabled="engine.judgeWhy ? 'true' : undefined" :title="engine.judgeWhy ?? undefined" data-scene-skip @click="skip">略過</button>
-      <button type="button" class="btn pri" data-scene-enter @click="router.push({ path: '/scene', query: { from: router.currentRoute.value.fullPath } })">進入場景</button>
+      <button data-sfx="confirm" type="button" class="btn pri" data-scene-enter @click="router.push({ path: '/scene', query: { from: router.currentRoute.value.fullPath } })">進入場景</button>
     </div>
   </section>
   <section v-else-if="result" class="gate done" data-scene-result>

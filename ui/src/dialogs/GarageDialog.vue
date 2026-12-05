@@ -70,7 +70,7 @@ const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?
               <div class="kv"><span>機甲</span><b>{{ mechCarryText(v.mech_carry) }}</b></div>
             </div>
             <div class="go">
-              <ReasonButton sm pri :reason="v.why" :data-buy="v.id" @go="say(e.vehicles.buy(v.id))">買 <MoneyTag kind="acc" :amount="v.price" :size="12" /></ReasonButton>
+              <ReasonButton data-sfx="confirm" sm pri :reason="v.why" :data-buy="v.id" @go="say(e.vehicles.buy(v.id))">買 <MoneyTag kind="acc" :amount="v.price" :size="12" /></ReasonButton>
             </div>
           </article>
         </div>
@@ -87,7 +87,7 @@ const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?
                 <select :id="`mt-${m.id}`" class="inp" :value="targetOf(m.id)" @change="target[m.id] = ($event.target as HTMLSelectElement).value">
                   <option v-for="o in owned" :key="o.uid" :value="o.uid">{{ o.name }}</option>
                 </select>
-                <ReasonButton sm pri :reason="e.vehicles.modBlock({ uid: targetOf(m.id), add: m.id })" :data-mod-add="m.id" @go="say(e.vehicles.mod({ uid: targetOf(m.id), add: m.id }))">裝上</ReasonButton>
+                <ReasonButton data-sfx="confirm" sm pri :reason="e.vehicles.modBlock({ uid: targetOf(m.id), add: m.id })" :data-mod-add="m.id" @go="say(e.vehicles.mod({ uid: targetOf(m.id), add: m.id }))">裝上</ReasonButton>
               </template>
             </div>
           </div>

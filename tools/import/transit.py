@@ -161,13 +161,9 @@ def doc_ids(root: str = ROOT) -> dict:
     return {x['id']: {'line': x['line'], 'title': x['name']} for x in convert(os.path.join(root, DOC))['lines']}
 
 
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description='DISTRICTS 1.2.1 → transit_line（站照 LAYOUTS 的 F 填；有站還沒畫的線只出 partial）')
-    ap.add_argument('--out', default=os.path.join(HERE, 'out'))
-    ap.add_argument('--doc', default=None)
-    a = ap.parse_args(argv)
-    r = convert(a.doc)
-    batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
+def pack_entries(r: dict) -> tuple[list, dict, dict]:
+    """`convert()` 的結果 → (進包的筆, 出處, 沒進包的)。整條線每一站都找到設施、欄位表過了的才進包（有 `_state` 的整條不進）。
+    `main()` 與 `build_slice_a.py` 共用（IMP-23、BE4）。"""
     table = schema.load_schema('transit_line')
     entries, src, rejected = [], {}, {}
     for x in r['lines']:
@@ -181,6 +177,43 @@ def main(argv=None) -> int:
             continue
         entries.append(e)
         src[x['id']] = {'doc': DOC, 'section': '1.2.1 公共交通（線的資料＋站；站的街區與標記取自 docs/content/LAYOUTS.md）', 'line': x['line']}
+    return entries, src, rejected
+
+
+def ref_problems(entries: list, layouts: dict | None = None, special_map_ids: set | None = None) -> list[str]:
+    """交通線的引用檢查（IMP-23、BE4）：每一站的 `block` 是 LAYOUTS 畫好的街區或橋接區（有對應的 `map_<id>`；給了 `special_map_ids` 就
+    查它在不在包裡）、`at` 是那張圖上的設施 F、F 的名字是「線名「站名」」、同一條線的站 id 不重複。引擎的 `block` 內容要等切片 C，
+    check-pack 看不到這一層，這裡先補。回傳問題清單（空的就是都過）。"""
+    layouts = layouts or maps.convert_layouts()
+    fac = {b: {f['id']: f['name'] for f in fs} for b, fs in layouts['facilities'].items()}
+    out: list[str] = []
+    for e in entries:
+        seen: set[str] = set()
+        for s in e['stops']:
+            at = f'{e["id"]}／{s["name"]}'
+            if s['id'] in seen:
+                out.append(f'{at}：站 id {s["id"]} 重複')
+            seen.add(s['id'])
+            if s['block'] not in fac:
+                out.append(f'{at}：block {s["block"]} 不是 LAYOUTS 畫好的街區或橋接區')
+                continue
+            if special_map_ids is not None and f'map_{s["block"]}' not in special_map_ids:
+                out.append(f'{at}：包裡沒有 map_{s["block"]}')
+            if s['at'] not in fac[s['block']]:
+                out.append(f'{at}：{s["block"]} 沒有設施 {s["at"]}')
+            elif fac[s['block']][s['at']] != f'{e["name"]}「{s["name"]}」':
+                out.append(f'{at}：{s["block"]} 的 {s["at"]} 叫「{fac[s["block"]][s["at"]]}」，不是「{e["name"]}「{s["name"]}」」')
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description='DISTRICTS 1.2.1 → transit_line（站照 LAYOUTS 的 F 填；有站還沒畫的線只出 partial）')
+    ap.add_argument('--out', default=os.path.join(HERE, 'out'))
+    ap.add_argument('--doc', default=None)
+    a = ap.parse_args(argv)
+    r = convert(a.doc)
+    batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
+    entries, src, rejected = pack_entries(r)
     pack.write_kind(a.out, 'transit_line', entries, src, batch)
     with open(os.path.join(a.out, 'transit_line.unresolved.json'), 'w', encoding='utf-8') as f:
         json.dump({'_batch': batch, 'unresolved': r['unresolved'], 'skipped': r['skipped'], 'rejected': rejected}, f, ensure_ascii=False, indent=2)

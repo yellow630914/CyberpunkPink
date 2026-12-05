@@ -70,8 +70,10 @@ class LayoutsTest(unittest.TestCase):
         for k, size in (('block', [13, 9]), ('site', [11, 9]), ('area', [11, 9])):
             # 樂園 1F 照第二批的 13×9（DRAW-3 BD5），其餘照一種大小
             self.assertTrue(all(s['size'] == ([13, 9] if (e['id'], s['id']) == ('map_st_paradise', 'f1') else size) for e in by[k] for s in e['sheets']), k)
-        # 海岸公路畫長（DRAW-3 BD3：公路型的橋接區 17×5），其餘 7×3 或 9×5
-        self.assertTrue(all(s['size'] == [17, 5] if e['id'] == 'map_br_coast_road' else s['size'] in ([7, 3], [9, 5]) for e in by['bridge'] for s in e['sheets']))
+        # 公路型的橋接區畫長（DRAW-3 BD3 海岸公路 17×5、DRAW-4 外環公路 25×5），其餘 7×3 或 9×5
+        long_roads = {'map_br_coast_road': [17, 5], 'map_br_ring_road': [25, 5]}
+        self.assertTrue(all(s['size'] == long_roads[e['id']] if e['id'] in long_roads else s['size'] in ([7, 3], [9, 5]) for e in by['bridge'] for s in e['sheets']))
+        self.assertTrue(set(long_roads) <= {e['id'] for e in by['bridge']})
 
     def test_ids_follow_ay6(self):
         for e in self.v['entries']:
@@ -87,7 +89,7 @@ class LayoutsTest(unittest.TestCase):
             self.assertTrue(s['section'] and s['line'] > 0)
 
     def test_legend_chars_and_marks(self):
-        # 版面上的 F、X 只在街區；要地與任務區域不畫 F、X（SITE_FORBIDDEN）
+        # 版面上的 F 在街區與橋接區（DRAW-4 BF2：外環公路的休息站「半途」、藍月汽車旅館）；X 只在街區；要地與任務區域不畫 F、X（SITE_FORBIDDEN）
         for e in self.v['entries']:
             for s in e['sheets']:
                 text = ''.join(s['layout'])
@@ -95,7 +97,22 @@ class LayoutsTest(unittest.TestCase):
                     self.assertNotIn('F', text)
                     self.assertNotIn('X', text)
                 if e['kind'] in ('bridge', 'site', 'area'):
+                    self.assertNotIn('X', text)
+                if e['kind'] in ('site', 'area'):
                     self.assertTrue(all(c['mark'] != 'F' for c in s.get('cells', [])))
+        # BF2：街區與橋接區的 F 都進設施表（鍵是 id）；要地與任務區域沒有
+        fac = self.r['facilities']
+        for e in self.v['entries']:
+            f_cells = [c['id'] for s in e['sheets'] for c in s.get('cells', []) if c['mark'] == 'F']
+            i = e['id'].removeprefix('map_')
+            if e['kind'] in ('block', 'bridge'):
+                self.assertEqual([f['id'] for f in fac[i]], f_cells, e['id'])
+            else:
+                self.assertNotIn(i, fac)
+        # 橋接區的設施照名字進得了交通站的標記表（外環公路的 F 不是死的名字）
+        ring = {f['name']: f['id'] for f in fac['br_ring_road']}
+        self.assertTrue(ring)
+        self.assertTrue(all(any(m['block'] == 'br_ring_road' and m['at'] == fid for m in maps.stop_markers(self.r).get(n, [])) for n, fid in ring.items()))
 
     def test_kind_in_names(self):
         """F、M、P、L 名字後面的「（`kind`）」拆成 kind；名字裡不留反引號。"""
@@ -135,41 +152,73 @@ class LayoutsTest(unittest.TestCase):
                 self.assertEqual(marks, set(ex[e['id'].removeprefix('map_')]), e['id'])
 
     def test_placeholders_ay5(self):
-        """AY5：通往還沒畫的街區，用佔位補對面的 E，不報「對面沒有出口」。DRAW-3 之後還剩 3 個（玻璃岸、鏽帶）。"""
+        """AY5：通往還沒畫的街區，用佔位補對面的 E，不報「對面沒有出口」。DRAW-4 之後街區都畫好了，佔位是 0 個。
+        佔位的機制仍照舊驗：畫好的街區不是佔位、佔位都有出口；出口通往的對面都是畫好的圖。"""
         ph = self.r['placeholders']
-        self.assertEqual(sorted(ph), ['b_glass_shore_club_street', 'b_rustbelt_east_gate', 'b_rustbelt_rose_station'])
         drawn = {e['id'].removeprefix('map_') for e in self.v['entries']}
+        self.assertEqual(sorted(ph), [])   # DRAW-3 剩 3 個，DRAW-4 畫了玻璃岸與鏽帶之後 0 個
         self.assertFalse(set(ph) & drawn)   # 畫好的街區不再是佔位
         self.assertTrue(all(p['exits'] for p in ph.values()))
         self.assertTrue(all(p['placeholder'] and p['kind'] == 'block' for p in ph.values()))
         self.assertEqual([u for u in self.r['unresolved'] if u['kind'] == 'block_exits'], [])
+        # 每個出口通往的對面都是畫好的街區或橋接區（沒有出口通往還沒畫的）
+        self.assertTrue(all(x['to'] in drawn for es in self.r['exits'].values() for x in es.values()))
+
+    def test_placeholder_mechanism_ay5(self):
+        """用假文件驗佔位：把一個出口改成通往沒畫的街區，對面補一個 E、記在 placeholders（AY5 的機制不因為真的文件沒有佔位而失去檢查）。"""
+        old = '| `b_glass_shore_club_street` | — |'
+        r = self._with(lambda t: t.replace(old, '| `b_not_drawn_yet` | — |', 1))
+        self.assertEqual(list(r['placeholders']), ['b_not_drawn_yet'])
+        p = r['placeholders']['b_not_drawn_yet']
+        self.assertTrue(p['placeholder'] and p['kind'] == 'block' and len(p['exits']) == 1)
+        (pe, back), = p['exits'].items()
+        self.assertEqual(r['exits'][back['to']][back['arrive']], {'to': 'b_not_drawn_yet', 'arrive': pe})
 
     def test_area_data_ay7(self):
         areas = {a['id']: a for a in self.r['areas']}
-        self.assertEqual(sorted(areas), ['ar_container_maze', 'ar_empire_basement'])
+        hs = md.headings(md.load(LAYOUTS))
+        self.assertEqual(sorted(areas), sorted(h.id for h in hs if h.level == 2 and h.id and h.id.startswith('ar_')))   # 文件有幾個任務區域就幾筆（DRAW-4 後 7 個）
+        self.assertTrue(areas)
         emp, cm = areas['ar_empire_basement'], areas['ar_container_maze']
         self.assertEqual((sorted(emp['encounters']), sorted(emp['traps']), sorted(emp['caches'])), (['automaton', 'scav'], ['wire'], ['prop', 'relic']))
         self.assertEqual((sorted(cm['encounters']), sorted(cm['traps']), sorted(cm['caches'])), (['knocker', 'scav'], ['wire'], ['junk']))
         self.assertEqual((emp['light'], emp['refresh']), ('dark', {'mode': 'never'}))
         self.assertEqual((cm['light'], cm['refresh']), ('night', {'mode': 'leave'}))
         self.assertEqual((emp['district'], cm['district']), ('kabuki42', 'oldport'))
-        self.assertEqual(emp['entrance'], {'block': 'b_kabuki42_upper', 'facility': 'F3'})
-        self.assertEqual(cm['entrance'], {'block': 'b_oldport_container_city', 'facility': 'F6'})
-        # 沒寫的不猜：grade 與 foes、fail、give 留在 _state，不寫值
+        # 入口：每個區域的 entrance 都找到剛好一個 F（DRAW-4 後 7 處）
+        self.assertEqual({i: a.get('entrance') for i, a in areas.items()}, {
+            'ar_empire_basement': {'block': 'b_kabuki42_upper', 'facility': 'F3'},
+            'ar_container_maze': {'block': 'b_oldport_container_city', 'facility': 'F6'},
+            'ar_smuggler_cave': {'block': 'b_glass_shore_villas', 'facility': 'F4'},
+            'ar_boneyard_deep': {'block': 'b_rustbelt_boneyard', 'facility': 'F7'},
+            'ar_wasteland_edge': {'block': 'b_rustbelt_mech_graveyard', 'facility': 'F8'},
+            'ar_shrine_bunker': {'block': 'b_sakuramachi_shrine_hill', 'facility': 'F7'},
+            'ar_service_shaft': {'block': 'b_crown_service', 'facility': 'F10'}})
+        self.assertEqual([u for u in self.r['unresolved'] if u['kind'] == 'area'], [])
+        fac = {(b, f['id']): f['name'] for b, fs in self.r['facilities'].items() for f in fs}
+        for a in areas.values():
+            self.assertIn((a['entrance']['block'], a['entrance']['facility']), fac)
+        # 沒寫的不猜：grade 與 foes、fail、give 留在 _state，不寫值（SITES 11.1 的資料由切片 C 讀）
         for a in areas.values():
             self.assertNotIn('grade', a)
             self.assertIn('grade', a['_state'])
+            self.assertNotIn('entrance', a['_state'])
             self.assertTrue(all(v == {} for k in ('encounters', 'traps', 'caches') for v in a[k].values()))
-        # 版面上每個 M、P、L 的 kind 都在區域資料的鍵裡
+            self.assertIn(a['light'], ('dark', 'lit', 'night'))
+            self.assertIn(a['refresh']['mode'], ('never', 'leave', 'days', 'week', 'state', 'regen'))
+        # 版面上每個 M、P、L 的 kind 都在區域資料的鍵裡，反過來區域資料的每個鍵都在版面上
         for e in self.v['entries']:
             if e['kind'] != 'area':
                 continue
             a = areas[e['id'].removeprefix('map_')]
+            used = {'encounters': set(), 'traps': set(), 'caches': set()}
             for s in e['sheets']:
                 for c in s['cells']:
                     key = {'M': 'encounters', 'P': 'traps', 'L': 'caches'}.get(c['mark'])
                     if key:
                         self.assertIn(c['kind'], a[key])
+                        used[key].add(c['kind'])
+            self.assertEqual({k: set(a[k]) for k in used}, used, e['id'])
 
     def test_quest_maps_az1(self):
         """DRAW-2 的任務專用地圖（7 張，爐頂 AZ4 併進熔爐 f4 後 6 張）：kind quest；有撤離格或遭遇點（一般檢查），多層的是 mascot_belly。"""

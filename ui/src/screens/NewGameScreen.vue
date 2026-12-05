@@ -416,8 +416,8 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
               </span>
               <span class="rowacts">
                 <template v-if="chosen.includes(p.id)">
-                  <button type="button" class="btn sm" :aria-label="`${p.name} 上移`" :disabled="chosen.indexOf(p.id) === 0" data-up @click="shift(p.id, -1)">上移</button>
-                  <button type="button" class="btn sm" :aria-label="`${p.name} 下移`" :disabled="chosen.indexOf(p.id) === chosen.length - 1" data-down @click="shift(p.id, 1)">下移</button>
+                  <button type="button" class="btn sm" :aria-label="`${p.name} 上移`" :aria-disabled="chosen.indexOf(p.id) === 0 ? 'true' : undefined" data-up @click="chosen.indexOf(p.id) > 0 && shift(p.id, -1)">上移</button>
+                  <button type="button" class="btn sm" :aria-label="`${p.name} 下移`" :aria-disabled="chosen.indexOf(p.id) === chosen.length - 1 ? 'true' : undefined" data-down @click="chosen.indexOf(p.id) < chosen.length - 1 && shift(p.id, 1)">下移</button>
                 </template>
                 <button type="button" class="switch" role="switch" :aria-label="p.name" :aria-checked="chosen.includes(p.id)" :class="{ on: chosen.includes(p.id) }" data-pack-toggle @click="toggle(p.id)" />
               </span>
@@ -426,7 +426,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
           </div>
           <div class="go left packgo">
             <label class="btn sm file"><input type="file" accept=".json,application/json" data-pack-import @change="importPack">從檔案匯入</label>
-            <button type="button" class="btn sm" :disabled="!chosen.length" data-pack-check @click="check()">檢查</button>
+            <button type="button" class="btn sm" :aria-disabled="!chosen.length ? 'true' : undefined" data-pack-check @click="chosen.length && check()">檢查</button>
             <span v-if="skippedNote" class="tag warn" data-skipped-note>{{ skippedNote }} 筆沒套用</span>
           </div>
           <p v-if="preview.error" class="blocking" data-pack-error>{{ preview.error }}</p>
@@ -716,7 +716,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
       <ReasonButton free :reason="stepIdx === 0 ? '這是第一步。' : null" @go="stepIdx--">上一步</ReasonButton>
       <span class="grow mono">{{ stepIdx + 1 }}／{{ STEPS.length }}・{{ STEPS[stepIdx].name }}</span>
       <ReasonButton free v-if="stepIdx < STEPS.length - 1" pri :reason="block" @go="next">下一步</ReasonButton>
-      <ReasonButton free v-else pri :reason="firstBlocked ? firstBlocked[1] : null" @go="start">開始</ReasonButton>
+      <ReasonButton data-sfx="confirm" free v-else pri :reason="firstBlocked ? firstBlocked[1] : null" @go="start">開始</ReasonButton>
     </footer>
   </div>
 </template>

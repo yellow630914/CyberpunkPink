@@ -37,7 +37,7 @@ function dissect(key: string) {
           <small v-if="o.items.length">可能拆到：{{ o.items.map((i) => i.name).join('、') }}</small>
           <small>代價：{{ o.sink > 0 ? `沉溺 +${o.sink}` : '沒有沉溺' }}<template v-if="o.hostility">；{{ o.hostility.faction }}的敵對值 +{{ o.hostility.amount }}</template>・{{ minutesText(DISSECT_MINUTES) }}</small>
         </span>
-        <ReasonButton sm pri :reason="o.block" data-dissect-go @go="dissect(o.key)">解剖</ReasonButton>
+        <ReasonButton data-sfx="confirm" sm pri :reason="o.block" data-dissect-go @go="dissect(o.key)">解剖</ReasonButton>
       </div>
     </section>
     <ResultNote v-if="done" :result="done.result" :lines="done.lines" />

@@ -32,7 +32,7 @@ async function open(): Promise<void> {
     </label>
     <small class="cnt mono" :class="{ over }" data-count>{{ used }}／{{ rules.name_max }}</small>
     <small v-if="over" class="over" data-over>超過了：照樣送出，由引擎只留前 {{ rules.name_max }} 個字並告訴你。</small>
-    <div class="go"><ReasonButton pri :reason="reason" data-open @go="open">開頻道</ReasonButton></div>
+    <div class="go"><ReasonButton data-sfx="confirm" pri :reason="reason" data-open @go="open">開頻道</ReasonButton></div>
   </section>
 </template>
 

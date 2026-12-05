@@ -97,7 +97,7 @@ async function order() {
           <p v-else class="empty-note" data-no-dir>這一類沒有可以指定的方向，社團自己決定。</p>
           <div v-if="want.length > 1" class="order" data-want-order>
             <span v-for="(id, i) in want" :key="id" class="tag">{{ i + 1 }}. {{ dirName(id) }}
-              <button type="button" class="mv" aria-label="往前" :disabled="i === 0" @click="want = moveWant(want, id, -1)">↑</button><button type="button" class="mv" aria-label="往後" :disabled="i === want.length - 1" @click="want = moveWant(want, id, 1)">↓</button>
+              <button type="button" class="mv" aria-label="往前" :aria-disabled="i === 0 ? 'true' : undefined" @click="i > 0 && (want = moveWant(want, id, -1))">↑</button><button type="button" class="mv" aria-label="往後" :aria-disabled="i === want.length - 1 ? 'true' : undefined" @click="i < want.length - 1 && (want = moveWant(want, id, 1))">↓</button>
             </span>
           </div>
         </div>
@@ -117,7 +117,7 @@ async function order() {
           <div class="kv"><span>訂單</span><b data-open>{{ view.open }}／{{ view.max_open }} 張</b></div>
         </div>
         <div v-if="reason" class="blocking" data-order-reason>{{ reason }}</div>
-        <div class="go"><ReasonButton pri :reason="reason" data-order-go @go="order">下單</ReasonButton></div>
+        <div class="go"><ReasonButton data-sfx="confirm" pri :reason="reason" data-order-go @go="order">下單</ReasonButton></div>
       </section>
 
       <aside class="stack">

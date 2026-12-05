@@ -91,7 +91,7 @@ function enter(foe: string): void {
               <div><dt>贏了拿到</dt><dd class="mono" data-foe-payout><template v-if="stake > 0"><MoneyTag kind="cash" :amount="r.quote.payout" /></template><template v-else>—</template></dd></div>
             </dl>
             <p v-else class="why" data-foe-why>{{ r.block }}</p>
-            <ReasonButton pri :reason="r.block" :data-enter="r.foe" @go="enter(r.foe)">報名開打</ReasonButton>
+            <ReasonButton data-sfx="confirm" pri :reason="r.block" :data-enter="r.foe" @go="enter(r.foe)">報名開打</ReasonButton>
           </article>
         </div>
         <div v-if="!rows.length" class="empty-note">今天沒有對手。</div>

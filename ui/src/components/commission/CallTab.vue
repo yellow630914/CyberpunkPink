@@ -133,7 +133,7 @@ async function go() {
         <div class="kv"><span>你實拿</span><b data-pc-net><MoneyTag :kind="split.wallet === 'cred' ? 'acc' : 'cash'" :amount="split.pc_net" :size="13" /></b></div>
       </template>
       <div class="go">
-        <ReasonButton pri :reason="goReason" data-go @go="go">出發</ReasonButton>
+        <ReasonButton data-sfx="confirm" pri :reason="goReason" data-go @go="go">出發</ReasonButton>
       </div>
       <p class="t-fine">委託地點：{{ where || '？' }}。進去之後城裡的事全部暫停；撤退會回到現在。</p>
     </section>

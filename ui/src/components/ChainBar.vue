@@ -19,9 +19,9 @@ const STATUS: Record<StepStatus, string> = { waiting: '等待', running: '進行
       <span class="stt">{{ STATUS[s.status] }}</span>
       <!-- 哪些按鈕能按由引擎說了算（stepActions）：null 是可以，字串是不能的原因，不能的不顯示 -->
       <span v-if="actions(s.id).retry === null || actions(s.id).useRules === null || actions(s.id).reroll === null" class="acts">
-        <button v-if="actions(s.id).retry === null" type="button" class="btn sm" :disabled="busy" @click="emit('retry', s.id)">重試</button>
-        <button v-if="actions(s.id).useRules === null" type="button" class="btn sm" :disabled="busy" @click="emit('rules', s.id)">用規則</button>
-        <button v-if="actions(s.id).reroll === null" type="button" class="btn sm" :disabled="busy" @click="emit('reroll')">重擲</button>
+        <button v-if="actions(s.id).retry === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('retry', s.id)">重試</button>
+        <button v-if="actions(s.id).useRules === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('rules', s.id)">用規則</button>
+        <button v-if="actions(s.id).reroll === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('reroll')">重擲</button>
       </span>
     </div>
   </div>

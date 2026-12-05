@@ -61,9 +61,9 @@ const managerText = computed(() => {
         <div v-if="!c.ok" class="why" data-kind-why>{{ c.why }}</div>
         <div v-if="confirmKind === c.id" class="confirm" data-open-confirm>
           <p>在這裡開{{ c.name }}：付裝潢費 {{ fmt(c.fitting) }}，不退。</p>
-          <div class="go left"><button type="button" class="btn sm" @click="confirmKind = null">再想想</button><button type="button" class="btn sm pri" :data-open-yes="c.id" @click="open(c.id)">開店</button></div>
+          <div class="go left"><button type="button" class="btn sm" @click="confirmKind = null">再想想</button><button data-sfx="confirm" type="button" class="btn sm pri" :data-open-yes="c.id" @click="open(c.id)">開店</button></div>
         </div>
-        <ReasonButton v-else sm pri :reason="c.ok ? e.shop.openBlock({ base, kind: c.id }) : c.why" :data-open="c.id" @go="confirmKind = c.id">開店</ReasonButton>
+        <ReasonButton data-sfx="confirm" v-else sm pri :reason="c.ok ? e.shop.openBlock({ base, kind: c.id }) : c.why" :data-open="c.id" @go="confirmKind = c.id">開店</ReasonButton>
       </div>
     </template>
     <template v-else>

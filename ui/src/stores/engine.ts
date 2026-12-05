@@ -4,6 +4,8 @@ import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, Co
 import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
+import { effectKinds as studioEffectKinds, paramIndex, type KindInfo } from '@engine/src'
+import { PARAM_TABLES } from '@engine/data/schemas/params'
 import { buildPreview, stepStateOf, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
 import type { StepRecord, JudgingView, LiveText } from '@engine/src'
 import { JUDGING_BLOCK, LOG_KEEP_DEFAULT } from '@engine/src'
@@ -212,6 +214,7 @@ export interface HomeView { id: string; name: string; rent: number; level: Level
 /** 內容裡的一處住處：押金照引擎的規則（週租 × 週數）；block_reason 是現在租不了的原因（引擎的 rentBlock），租得了是 null */
 export interface ResidenceView { id: string; name: string; rent: number; level: Level; deposit: number; pools: Array<'cred' | 'cash'>; block: string | null; block_reason: string | null }
 
+const EFFECT_PARAMS = paramIndex(PARAM_TABLES)
 export const useEngine = defineStore('engine', () => {
   // 示意世界包（ui/src/data/demo；dev/work/M2-plan.md 使用者定案第 5 項）：引擎不再匯入內容，所以畫面自己帶一份，開新局時載入。
   // 測試自帶最小假資料（testContent）時不載入它。
@@ -3699,6 +3702,8 @@ export const useEngine = defineStore('engine', () => {
     /** 規則表的數字（聲量與風向的範圍、手牌上限、一次最多帶幾件料）：畫面畫量條用 */
     rules: (): opinionFx.OpinionRules => ask(() => opinionFx.opinionRules(game.k), opinionFx.DEFAULT_OPINION_RULES),
     /** 一次最多帶幾件（規則表 bring_max） */
+    /** 公關行動的名字（對手的行動花費那一行用；沒有就是 id） */
+    actionName: (id: string): string => ask(() => opinionFx.prActions(game.k).find((a) => a.id === id)?.name ?? id, id),
     bringMax: (): number => ask(() => opinionFx.opinionRules(game.k).bring_max, opinionFx.DEFAULT_OPINION_RULES.bring_max),
     /** 準備：自己發起的議題與對手（引擎的 skeleton，純函式） */
     prep: (setup: opinionFx.OpinionSetup): OpinionPrep => ask(() => prepOf(setup, { by: 'shell' }), NO_PREP),
@@ -3989,5 +3994,12 @@ export const useEngine = defineStore('engine', () => {
     manifest: () => game.audio.manifest(),
   }
 
-  return { images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  /**
+   * 世界編輯器要的登錄表資訊（M7-ui-editor；UI 15.2）：事件效果的每一種（引擎的 effectKinds 加參數表）；子編輯器照 fields 畫表單、照 blank 加一筆。
+   * 登錄表在遊戲裡，所以編輯器開著時一定有一局（沒有主角也行，核心與功能是開局就裝好的）。
+   */
+  const studio = {
+    effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
+  }
+  return { studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

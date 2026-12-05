@@ -126,7 +126,7 @@ const reason = computed(() => (preview.value ? preview.value.block : '先選要�
         </div>
       </div>
       <ul v-if="preview?.problems.length" class="problems" data-problems><li v-for="(p, i) in preview.problems" :key="i" class="blocking">{{ p }}</li></ul>
-      <div class="go"><ReasonButton pri :reason="reason" data-swap @go="swap">換零件</ReasonButton></div>
+      <div class="go"><ReasonButton data-sfx="confirm" pri :reason="reason" data-swap @go="swap">換零件</ReasonButton></div>
     </section>
     <ResultNote v-if="done" :result="done.result" :lines="done.lines" />
   </div>

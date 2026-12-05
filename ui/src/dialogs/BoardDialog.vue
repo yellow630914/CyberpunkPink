@@ -38,7 +38,7 @@ async function take(id: string) {
         <article v-for="p in posts" :key="p.quest" class="post" data-board-post="quest" :data-quest="p.quest">
           <span class="kind q">任務</span>
           <div class="txt"><b>{{ eng.quest.titleOf(p.quest) }}</b><small>{{ p.text }}</small></div>
-          <ReasonButton pri sm :reason="p.block" data-board-take @go="take(p.quest)">接</ReasonButton>
+          <ReasonButton data-sfx="confirm" pri sm :reason="p.block" data-board-take @go="take(p.quest)">接</ReasonButton>
         </article>
       </section>
       <section>

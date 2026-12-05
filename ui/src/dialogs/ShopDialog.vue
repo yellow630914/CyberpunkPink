@@ -200,7 +200,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         </div>
         <div class="total"><span>{{ plan && plan.net < 0 ? '收進' : '合計' }}</span><MoneyTag :kind="moneyKind(pay)" :amount="Math.abs(plan?.net ?? 0)" :size="16" /></div>
         <div v-for="p in plan?.problems ?? []" :key="p" class="blocking" data-problem>{{ p }}</div>
-        <div class="go"><ReasonButton pri :reason="checkoutReason" data-checkout @go="checkout">結帳</ReasonButton></div>
+        <div class="go"><ReasonButton data-sfx="confirm" pri :reason="checkoutReason" data-checkout @go="checkout">結帳</ReasonButton></div>
         <ShopLaunder v-if="launderSite" :site="launderSite" />
       </aside>
     </div>

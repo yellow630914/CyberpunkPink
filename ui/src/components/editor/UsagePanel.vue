@@ -33,7 +33,7 @@ const refName = (r: WorldRef): string => `${ed.tables[r.kind]?.['x-cpp'].label ?
 
     <p class="h">它引用的<Hint>這一筆的欄位裡，值是另一筆內容的 id 的地方（欄位表的引用與 later 的對象、事件）。</Hint></p>
     <div v-if="!ed.usage.refs.length" class="empty-note">沒有引用別的內容。</div>
-    <button v-for="(r, i) in ed.usage.refs" :key="i" type="button" class="row btnish" data-ref :disabled="!r.exists" @click="ed.select(r.kind, r.id)">
+    <button v-for="(r, i) in ed.usage.refs" :key="i" type="button" class="row btnish" data-ref :aria-disabled="!r.exists ? 'true' : undefined" @click="r.exists && ed.select(r.kind, r.id)">
       <span class="tag">{{ ed.tables[r.kind]?.['x-cpp'].label ?? r.kind }}</span><span class="grow mono">{{ r.id }}</span><small class="mono">{{ r.path }}</small><small v-if="!r.exists" class="miss">世界裡沒有這一筆</small>
     </button>
     <p class="h">引用它的</p>

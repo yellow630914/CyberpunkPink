@@ -33,7 +33,7 @@ import UndoButton from '../components/live/UndoButton.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
-import { exitList, hereItems } from '../lib/worldView'
+import { customsOf, exitList, hereItems } from '../lib/worldView'
 import { isSiteUse } from '../lib/siteView'
 import { favorTotals } from '../lib/peopleView'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
@@ -159,6 +159,8 @@ async function runUse(id: string) {
   } else ui.toast('這一項的畫面還沒有接上引擎。')
 }
 const districtRows = computed(() => e.world.districtStates().rows)
+/** 這一區的規矩（district 的 customs；M7-engine-E GE4） */
+const customs = computed(() => (w.value.district ? customsOf(e.world.entry<Record<string, unknown>>('district', w.value.district.id)) : ''))
 async function rentHere(id: string) {
   const r = await e.home.rent(id)
   ui.toast(r.status === 'applied' ? (lastReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
@@ -277,6 +279,7 @@ const billDue = computed(() => e.bills.preview())
 // ---- 行動列 ----
 /** 自由行動：交給引擎（擲骰、DC、結算都在引擎；判定開著時由 AI 選屬性與基本功）。被擋下時顯示引擎給的原因。 */
 async function freeAction() {
+  if (e.busy) return
   const text = freeText.value.trim()
   if (!text) { ui.toast('先寫下想做什麼。', 'warn'); return }
   freeText.value = ''
@@ -319,6 +322,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn sm" title="城市地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />城市<kbd>M</kbd></button>
             <Hint title="地圖">地圖是固定大小的視窗，街區比視窗大時視窗跟著你捲動，按「完整地圖」（Shift+M）看整張、點格子走過去；地圖上畫出附近的人，站到人旁邊（含斜角）才能說話，右欄「附近的人」只列現在能互動的人，其他人收在下面（有細框的是現在能說話的；同一格好幾個人畫一個加數字，點那一格列出他們）。點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。城市地圖（M）看你在哪裡，從那裡只能叫計程車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>
           </div>
+          <p v-if="customs" class="customs t-fine" data-customs>規矩：{{ customs }}</p>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="30" :label="`${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <div v-else class="empty-note">現在不在街區上。</div>
@@ -350,15 +354,15 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <span class="die" aria-hidden="true" />
             <label class="sr-only" for="free">自由行動</label>
             <input id="free" v-model="freeText" placeholder="自由行動：想做什麼……" autocomplete="off" :disabled="e.busy" :title="e.judgeWhy ?? ''">
-            <button class="btn pri sm" type="submit" :disabled="e.busy" :title="e.judgeWhy ?? ''">擲骰</button>
+            <button class="btn pri sm" type="submit" :aria-disabled="e.busy ? 'true' : undefined" :title="e.judgeWhy ?? ''">擲骰</button>
           </form>
           <p v-if="e.judgeWhy" class="judge-why" role="status" data-judge-why>{{ e.judgeWhy }}</p>
           <div class="ctx">
-            <button type="button" class="btn" data-rest :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? ''" @click="ui.openRoot('rest')">休息</button>
-            <button type="button" class="btn" :class="{ pri: diving }" data-dive :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? ''" @click="toNet">{{ netOn ? '回到子網' : diving ? '去處與登出' : '潛入' }}</button>
-            <button v-if="reefOn" type="button" class="btn" data-reef-entry :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? '暗礁：水道圖與過礁'" @click="ui.openRoot('reef')">暗礁</button>
-            <button type="button" class="btn" :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? ''" @click="ui.openRoot('live')">直播</button>
-            <button type="button" class="btn" :class="{ pri: e.opinion.view().active }" data-opinion-entry :disabled="!!e.judgeWhy" :title="e.judgeWhy ?? (e.opinion.view().active ? '輿論戰進行中：回到編輯台' : '自己發起一場輿論戰：選議題的類型與目標勢力')" @click="router.push({ path: '/opinion', query: { from: '/' } })">輿論戰{{ e.opinion.view().active ? '（進行中）' : '' }}</button>
+            <button type="button" class="btn" data-rest :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && ui.openRoot('rest')">休息</button>
+            <button type="button" class="btn" :class="{ pri: diving }" data-dive :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && toNet()">{{ netOn ? '回到子網' : diving ? '去處與登出' : '潛入' }}</button>
+            <button v-if="reefOn" type="button" class="btn" data-reef-entry :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? '暗礁：水道圖與過礁'" @click="!e.judgeWhy && ui.openRoot('reef')">暗礁</button>
+            <button type="button" class="btn" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && ui.openRoot('live')">直播</button>
+            <button type="button" class="btn" :class="{ pri: e.opinion.view().active }" data-opinion-entry :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? (e.opinion.view().active ? '輿論戰進行中：回到編輯台' : '自己發起一場輿論戰：選議題的類型與目標勢力')" @click="!e.judgeWhy && router.push({ path: '/opinion', query: { from: '/' } })">輿論戰{{ e.opinion.view().active ? '（進行中）' : '' }}</button>
             <button type="button" class="btn rec-btn" :class="{ off: !e.media.view().rec }" data-rec-entry :title="e.media.view().rec ? '錄影開著：打開素材與剪片' : '錄影關著：關著的時候發生的事不會留下素材'" @click="ui.openRoot('cut', { tab: 'records' })"><i class="rdot" aria-hidden="true">●</i>錄影{{ e.media.view().rec ? '' : '（關）' }}</button>
           </div>
         </section>
@@ -429,6 +433,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .maphd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .maphd .h { margin: 0; }
 .maphd .grow { flex: 1; }
+.customs { margin: 0 0 var(--space-3); color: var(--ink-2); overflow-wrap: anywhere; }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); vertical-align: -1px; }
 .lg.qs { background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .lg.qr { background: var(--b); border-radius: 50%; }

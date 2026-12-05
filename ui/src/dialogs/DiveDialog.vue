@@ -74,7 +74,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
         <div class="kv"><span>一共付</span><b data-total><template v-if="opts.cost > 0 || opts.here.type !== 'home'"><MoneyTag kind="cash" :amount="opts.cost" /></template><template v-else>不用錢</template></b></div>
       </template>
       <div v-if="opts.block" class="blocking" data-enter-why>{{ opts.block }}</div>
-      <div class="go left"><ReasonButton pri :reason="opts.block" data-dive-enter @go="enter">潛入</ReasonButton></div>
+      <div class="go left"><ReasonButton data-sfx="confirm" pri :reason="opts.block" data-dive-enter @go="enter">潛入</ReasonButton></div>
     </section>
 
     <template v-else-if="dive">
@@ -106,7 +106,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
               <small>押金 <MoneyTag kind="cash" :amount="b.deposit" />・破關獎金 <MoneyTag kind="cash" :amount="b.prize" />（乘評價）</small>
               <small data-rule>{{ bracketRule(b) }}</small>
               <small v-if="b.block" class="why" data-why>{{ b.block }}</small></span>
-            <ReasonButton sm pri :reason="b.block" :data-enroll="bracketKey(b)" @go="mazeEnter(b)">報名</ReasonButton>
+            <ReasonButton data-sfx="confirm" sm pri :reason="b.block" :data-enroll="bracketKey(b)" @go="mazeEnter(b)">報名</ReasonButton>
           </div>
         </div>
       </section>

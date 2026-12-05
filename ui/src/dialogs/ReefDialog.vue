@@ -55,7 +55,7 @@ function start() {
       <p class="h">過礁</p>
       <p class="note">{{ view.start.here ? '你站在暗礁的水道口。' : '要站在暗礁的水道口才能開始。' }}</p>
       <div v-if="view.start.block" class="blocking" data-start-why>{{ view.start.block }}</div>
-      <div class="go left"><ReasonButton pri :reason="view.start.block" data-start @go="start">開始過礁</ReasonButton></div>
+      <div class="go left"><ReasonButton data-sfx="confirm" pri :reason="view.start.block" data-start @go="start">開始過礁</ReasonButton></div>
     </section>
   </Dialog>
 </template>

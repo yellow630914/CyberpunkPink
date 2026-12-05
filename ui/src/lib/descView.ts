@@ -19,7 +19,7 @@ export function splitFields(model: Pick<FormModel, 'fields' | 'descGroup'>): { p
 }
 
 export interface DescCountView {
-  /** 「N／建議 S」；list 是「N／建議 K 句」 */
+  /** 「N／建議 S」；list 是「N／建議 K 句」（一筆是物件的寫「筆」） */
   text: string
   /** list 或認識的人：每一句各自的字數與有沒有超過建議 */
   items: Array<{ n: number; over: boolean }>
@@ -27,6 +27,12 @@ export interface DescCountView {
   over: boolean
   /** 引擎 descFieldNotes 的訊息（超過建議或上限；可能空） */
   notes: string[]
+}
+
+/** 陣列欄位一筆的單位（M7-engine-followups-6 GF2）：一筆是物件（認識的人＝人＋一句關係）寫「筆」，字串寫「句」。 */
+export function descUnitOf(field: FormField): '筆' | '句' {
+  const it = field.item
+  return it && (it.widget === 'group' || (it.fields?.length ?? 0) > 0) ? '筆' : '句'
 }
 
 /**
@@ -42,7 +48,8 @@ export function descCountOf(field: FormField, value: unknown, df: DescField | un
     const items = value.map((x) => { const n = lineN(x); return { n, over: suggest > 0 && n > suggest } })
     const k = field.listSuggest
     const overCount = k !== undefined && value.length > k
-    return { text: k !== undefined ? `${value.length}／建議 ${k} 句` : `${value.length} 句`, items, over: overCount || items.some((i) => i.over) || notes.length > 0, notes }
+    const unit = descUnitOf(field)
+    return { text: k !== undefined ? `${value.length}／建議 ${k} ${unit}` : `${value.length} ${unit}`, items, over: overCount || items.some((i) => i.over) || notes.length > 0, notes }
   }
   const text = typeof value === 'string' ? value : value && typeof value === 'object' && typeof (value as { text?: unknown }).text === 'string' ? (value as { text: string }).text : ''
   const n = descChars(text)

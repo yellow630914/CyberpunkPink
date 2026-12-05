@@ -409,6 +409,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：IMP-23 完成（cpp-data；DRAW-4 後續）：橋接區的 F 進設施表、`build_slice_a.py` 讀 `transit.convert()` 讓 5 條交通線整條進包並做引用檢查、單元測試改驗新狀態（236 個全過）；SITES 7、8 節 15 個要地入口寫回落層、BF5／BF7 的名字與站表寫回、11.1 補走私洞／骨場深處／荒地邊緣；覆蓋盤點（地下層與垃圾滑道、布丁的遊樂場未畫）；`special_map` 115 份 check-pack 0 錯，交通線引用 `block` 要等切片 C（BG1）；問題 BG1～BG7，見 [IMP-23](IMP-23.md)。
 - 2026-12-05：IMP-22 完成（cpp-data；DRAW-3 後續）：單元測試的寫死數字改成從 LAYOUTS 數（234 個全過）；SITES／DISTRICTS 照 DRAW-3 的站名、設施與要地落層改寫，11.1 補神社坡防空洞與維修井；QUESTS 5116 改指 `map_st_paradise` 的 `f1`；重轉切片 A 後 check-pack 31 錯 9 警（31 錯全是已知 `commission_type`），`special_map` 0 錯；問題 BE1～BE5，見 [IMP-22](IMP-22.md)。
 - 2026-12-05：IMP-21 完成（cpp-data；BB2、AX6）：`maps.py` 讀 LAYOUTS 的 `battle:` 固定寫法寫進 `special_map.battle`（熔爐 f4 `{ cover: "medium" }`）；QUESTS 7 處任務階段的 `map` 從暫用模板換成正式地圖（`map_pylon`、`map_bathhouse`、`map_depot`、`map_fence`、`map_paradise_1f`、`map_st_forge` 的 `f4`、`map_mascot_belly`），`spot` 欄未寫；單元 234 個過、check-pack `special_map` 0 錯；問題 BC1～BC4，見 [IMP-21](IMP-21.md)。
 - 2026-12-05：IMP-20 完成（cpp-data；讀 LAYOUTS）：`maps.py` 新入口 `convert_layouts`，街區 16、橋接區 13、要地 6、任務區域 2、任務專用 `quest` 7 共 44 份進 `special_map`（切片 A 包 31 → 75，引擎 `specialMapProblems` 0 錯 0 警）；`block_exits.json`（AY2，AY5 佔位 5 塊）、`area.partial.json`（AY7，缺等級與敵人）、交通站填 `block`／`at` 8／21（AY8，仍 0 條線進包）；AW2 四件委託事件 `category: opportunity`；AY3、AY4 入口落層寫回 SITES；單元 232 個過；問題 BA1～BA7，見 [IMP-20](IMP-20.md)。

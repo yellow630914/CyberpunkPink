@@ -62,7 +62,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
           <p class="t-fine">直播進行中先收播才能做別的事；直播裡出了事件，會有事件視窗疊上來，回應完才能收播。</p>
           <div v-if="sceneState" class="scene" data-slot-scene :data-scene="sceneState">
             <p class="t-fine" data-scene-text>{{ sceneState === 'pending' ? '這一場是單人場景：先開始表演，把它演完才能收播（場景開不起來才能直接收播，熱度只有起始值）。' : sceneState === 'on' ? '表演進行中。' : '表演結束了：熱度已經照場景的節奏加減，可以收播。' }}</p>
-            <ReasonButton v-if="sceneState === 'pending'" sm pri :reason="sceneWhy" data-slot-perform @go="perform">開始表演</ReasonButton>
+            <ReasonButton data-sfx="confirm" v-if="sceneState === 'pending'" sm pri :reason="sceneWhy" data-slot-perform @go="perform">開始表演</ReasonButton>
             <button v-else-if="sceneState === 'on'" type="button" class="btn sm pri" data-slot-back @click="router.push({ path: '/scene', query: { from: '/' } })">回到場景</button>
           </div>
           <div class="go"><ReasonButton pri :reason="endWhy" data-slot-end @go="end">收播</ReasonButton></div>

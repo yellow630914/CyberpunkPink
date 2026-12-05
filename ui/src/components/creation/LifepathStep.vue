@@ -84,7 +84,7 @@ const kinkBlock = (tag: string) => (!kinkOn(tag) && props.kinks.length >= kinkMa
     <section v-if="kinkList.length" class="kinks" data-kinks>
       <div class="lh">
         <p class="setgrp">潛在性癖（最多 {{ kinkMax }} 個）<Hint>可以自己勾選，也可以按「擲」隨機加一個。「潛在」是建角時只記下來，第一次碰到時才揭開；取消勾選的「潛在」就直接是「有」。題材被內容篩選關掉的不出現。</Hint></p>
-        <button type="button" class="btn sm" data-roll="kink" :disabled="kinkFull" :title="kinkFull ? `潛在性癖最多選 ${kinkMax} 個。` : undefined" @click="rollKink">擲</button>
+        <button type="button" class="btn sm" data-roll="kink" :aria-disabled="kinkFull ? 'true' : undefined" :title="kinkFull ? `潛在性癖最多選 ${kinkMax} 個。` : undefined" @click="rollKink">擲</button>
       </div>
       <small v-if="kinkNote" class="note" data-kink-note>{{ kinkNote }}</small>
       <div class="grid2">

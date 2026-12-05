@@ -127,9 +127,9 @@ const modeName = (m: ComfyMode): string => COMFY_MODE_NAME[m]
       <select class="inp grow" :value="prof.name" aria-label="目前的設定組" data-comfy-profile @change="commit(selectComfyProfile(opts, val($event)))">
         <option v-for="p in opts.profiles" :key="p.name" :value="p.name">{{ p.name }}（{{ modeName(p.mode) }}）</option>
       </select>
-      <button type="button" class="btn sm" :disabled="opts.profiles.length >= MAX_COMFY_PROFILES" data-comfy-add @click="op(addComfyProfile(opts))">新增</button>
-      <button type="button" class="btn sm ghost" :disabled="opts.profiles.length >= MAX_COMFY_PROFILES" data-comfy-dup @click="op(duplicateComfyProfile(opts, prof.name))">複製</button>
-      <button type="button" class="btn sm ghost" :disabled="opts.profiles.length <= 1" data-comfy-remove @click="op(removeComfyProfile(opts, prof.name))">刪除</button>
+      <button type="button" class="btn sm" :aria-disabled="opts.profiles.length >= MAX_COMFY_PROFILES ? 'true' : undefined" data-comfy-add @click="!(opts.profiles.length >= MAX_COMFY_PROFILES) && op(addComfyProfile(opts))">新增</button>
+      <button type="button" class="btn sm ghost" :aria-disabled="opts.profiles.length >= MAX_COMFY_PROFILES ? 'true' : undefined" data-comfy-dup @click="!(opts.profiles.length >= MAX_COMFY_PROFILES) && op(duplicateComfyProfile(opts, prof.name))">複製</button>
+      <button type="button" class="btn sm ghost" :aria-disabled="opts.profiles.length <= 1 ? 'true' : undefined" data-comfy-remove @click="opts.profiles.length > 1 && op(removeComfyProfile(opts, prof.name))">刪除</button>
     </div>
     <div class="f">
       <label :for="uid('name')">這組的名字</label>
@@ -217,7 +217,7 @@ const modeName = (m: ComfyMode): string => COMFY_MODE_NAME[m]
         <button type="button" class="btn sm ghost" :aria-label="`拿掉 LoRA ${i + 1}`" @click="removeLora(i)">拿掉</button>
       </div>
       <datalist :id="uid('loras')"><option v-for="n in list('loras')" :key="n" :value="n" /></datalist>
-      <div class="row"><button type="button" class="btn sm ghost" :disabled="prof.loras.length >= MAX_COMFY_LORAS" data-comfy-add-lora @click="addLora">新增 LoRA</button></div>
+      <div class="row"><button type="button" class="btn sm ghost" :aria-disabled="prof.loras.length >= MAX_COMFY_LORAS ? 'true' : undefined" data-comfy-add-lora @click="prof.loras.length < MAX_COMFY_LORAS && addLora()">新增 LoRA</button></div>
 
       <p class="sgrp sub">高解析修復<Hint>只用在文生圖：先畫一張小的，放大潛空間，再用第二個取樣器修一次。圖生圖與局部重繪不做。</Hint></p>
       <div class="srow">
@@ -269,8 +269,8 @@ const modeName = (m: ComfyMode): string => COMFY_MODE_NAME[m]
             <ul><li v-for="s in imported.skipped" :key="s.id"><code>{{ s.id }}</code> {{ s.type }}<small v-if="s.title">（{{ s.title }}）</small></li></ul>
           </div>
           <div class="row">
-            <button type="button" class="btn sm" :disabled="!imported.profile" data-comfy-take-profile @click="takeImported('profile')">轉成設定組</button>
-            <button type="button" class="btn sm ghost" :disabled="!imported.custom" data-comfy-take-custom @click="takeImported('custom')">存成自訂工作流程</button>
+            <button type="button" class="btn sm" :aria-disabled="!imported.profile ? 'true' : undefined" data-comfy-take-profile @click="imported.profile && takeImported('profile')">轉成設定組</button>
+            <button type="button" class="btn sm ghost" :aria-disabled="!imported.custom ? 'true' : undefined" data-comfy-take-custom @click="imported.custom && takeImported('custom')">存成自訂工作流程</button>
           </div>
         </template>
       </template>

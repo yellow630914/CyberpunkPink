@@ -103,7 +103,7 @@ async function shift(job: string, hours: number) {
           <div v-if="j.check" class="degs">
             <span v-for="d in DEGREES" :key="d">{{ DEGREE_NAME[d] }} {{ pctText(j.check.chances[d]) }}・{{ fmt(o.by_degree[d]) }}</span>
           </div>
-          <ReasonButton sm pri :reason="shiftReason(j.id, j.block, o.hours)" :data-shift="o.hours" @go="shift(j.id, o.hours)">上班</ReasonButton>
+          <ReasonButton data-sfx="confirm" sm pri :reason="shiftReason(j.id, j.block, o.hours)" :data-shift="o.hours" @go="shift(j.id, o.hours)">上班</ReasonButton>
         </div>
       </div>
 

@@ -90,6 +90,15 @@ export function stepLine(s: QuoteStep): string {
   return `${t.name}${mid} → ${fmt(t.value)}`
 }
 
+// ---- 睡一覺的結果 ----
+
+export interface RestBeat { text: string; kind: 'sleep' | 'heal' | 'load' | 'other' }
+const REST_KIND: Record<string, RestBeat['kind']> = { 'rest.sleep': 'sleep', 'rest.heal': 'heal', 'rest.load': 'load' }
+/** 睡一覺的時間軸一拍一行（引擎寫好的句子，照順序）；rest.load 是「不在自己的床上睡、感載沒有全退」（認床；M7-perk-stats），畫面標成提醒。 */
+export function restBeats(rep: Pick<Report, 'timeline'> | undefined): RestBeat[] {
+  return (rep?.timeline ?? []).filter((b) => b.text).map((b) => ({ text: b.text, kind: REST_KIND[b.tag ?? ''] ?? 'other' }))
+}
+
 // ---- 每週帳單 ----
 
 export interface BillRow {

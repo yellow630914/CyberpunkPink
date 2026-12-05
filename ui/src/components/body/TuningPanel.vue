@@ -60,7 +60,7 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
       <div v-for="t in list" :key="t.id" class="slot" :class="{ on: t.installed }" :data-tuning-item="t.id">
         <span class="grow"><b>{{ t.name }}</b><small>{{ t.desc }}</small><small v-if="!t.stable" class="warn-t">你現在裝上會裝不穩（{{ t.why }}）。</small></span>
         <span v-if="t.installed" class="tag hot">裝著</span>
-        <ReasonButton v-else sm pri :reason="eng.tuning.installBlock(t.id)" :data-install="t.id" @go="install(t.id)">裝（C${{ fmt(t.price) }}）</ReasonButton>
+        <ReasonButton data-sfx="confirm" v-else sm pri :reason="eng.tuning.installBlock(t.id)" :data-install="t.id" @go="install(t.id)">裝（C${{ fmt(t.price) }}）</ReasonButton>
       </div>
       <div v-if="!list.length" class="empty-note" data-none>這個世界沒有調校可以裝。</div>
     </section>

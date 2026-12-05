@@ -44,7 +44,7 @@ async function byRules(id: string) {
         <small v-else-if="r.block" class="why" data-block>{{ r.block }}</small>
       </span>
       <span class="acts">
-        <ReasonButton v-if="r.order" sm pri :reason="r.block" data-pickup @go="pick(r.id)">取貨</ReasonButton>
+        <ReasonButton data-sfx="confirm" v-if="r.order" sm pri :reason="r.block" data-pickup @go="pick(r.id)">取貨</ReasonButton>
         <template v-else-if="r.paused">
           <ReasonButton sm :reason="r.block" data-retry @go="pick(r.id)">重試</ReasonButton>
           <ReasonButton sm pri :reason="r.block" data-rules @go="byRules(r.id)">用規則代替</ReasonButton>

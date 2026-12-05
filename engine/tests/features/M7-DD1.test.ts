@@ -231,7 +231,7 @@ describe('2457 照層數乘', () => {
     expect(f.ap.now).toBe(2)
     expect(f.load!.now).toBe(3)
     const dmg = beatsOf(run, 'damage')
-    expect(dmg[0]).toMatchObject({ text: '敵・保全 割傷（2 層）：生命 −4。'.replace('−', '-'), data: { target: 'f1', amount: 4, status: 'tst_cut', left: 96, stacks: 2 } })
+    expect(dmg[0]).toMatchObject({ text: '敵・保全 割傷（2 層）：生命 -4。', data: { target: 'f1', amount: 4, status: 'tst_cut', left: 96, stacks: 2 } })
     expect(dmg[1]).toMatchObject({ data: { amount: 6, status: 'tst_burn', stacks: 3 } })
     const b = world()
     const r2 = b.run()

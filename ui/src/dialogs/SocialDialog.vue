@@ -132,7 +132,7 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
           <p v-if="preview.fame" class="t-fine" data-fame>這一區（{{ e.social.districtName(preview.fame) }}）的豔名 +1（這週還能加 {{ fameLeft }} 次）</p>
           <p class="t-fine" data-cost>會扣 1 次、花 {{ preview.minutes }} 分鐘</p>
         </div>
-        <ReasonButton pri :reason="reason" data-post @go="doPost">發文</ReasonButton>
+        <ReasonButton data-sfx="confirm" pri :reason="reason" data-post @go="doPost">發文</ReasonButton>
 
         <h3 class="h">最近的貼文</h3>
         <p v-if="view.posts.length === 0" class="empty-note" data-no-posts>{{ POSTS_EMPTY }}</p>

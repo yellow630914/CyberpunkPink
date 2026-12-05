@@ -47,8 +47,8 @@ async function run(mode: 'continue' | 'rewrite') {
       <label class="sr-only" :for="`more-dir-${reportId}`">想怎麼寫</label>
       <input :id="`more-dir-${reportId}`" v-model="direction" class="inp" type="text" maxlength="200" placeholder="想怎麼寫（續寫可以不寫；重寫一定要寫）" autocomplete="off" data-more-direction>
       <div class="row">
-        <button type="button" class="btn sm" :disabled="working" data-more-continue @click="run('continue')">續寫</button>
-        <button type="button" class="btn sm" :disabled="working" data-more-rewrite @click="run('rewrite')">重寫</button>
+        <button type="button" class="btn sm" :aria-disabled="working ? 'true' : undefined" data-more-continue @click="run('continue')">續寫</button>
+        <button type="button" class="btn sm" :aria-disabled="working ? 'true' : undefined" data-more-rewrite @click="run('rewrite')">重寫</button>
       </div>
       <p v-if="note" class="t-fine" data-more-note>{{ note }}</p>
       <details v-if="prev" class="prev" data-more-prev>

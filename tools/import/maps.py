@@ -31,6 +31,7 @@
   - 街區與橋接區的入口表「通往」欄 → `exits`（`{ E 標記: { to, arrive } }`），以 LAYOUTS 為準（AY2）；通往還沒畫的街區（AY5）用佔位補對面的 `E`。
   - 任務區域的 M、P、L 標記名字後面「（`kind`）」→ 標記的 `kind`；區域資料（encounters、traps、caches 的鍵）進 `area.partial.json`（AY7）。
   - 設施 F 名字後面的「（`kind`）」（例：`landmark`）→ 標記的 `kind`，名字不帶括號。
+  - 橋接區的設施 F（BF2）和街區的一樣收進 `facilities`（鍵是橋接區 id）。
   - 交通站：F 的名字是「線名「站名」」→ `stop_markers()` 給 transit.py 填 `stops[].block`、`at`（AY8）。
 
 用法：python3 -I tools/import/maps.py [--out DIR] [--doc COMMISSION_MAPS] [--layouts LAYOUTS]
@@ -639,7 +640,7 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
     skipped: dict = {}
     doc_ids: list[str] = []
     raw_exits: dict[str, dict] = {}   # 街區／橋接區 id → { kind, line, rows: [(E id, 通往, 行號)] }
-    facilities: dict[str, list] = {}  # 街區 id → [{ id, name, kind? }]
+    facilities: dict[str, list] = {}  # 街區或橋接區 id（BF2）→ [{ id, name, kind? }]
     areas: list[dict] = []
     quest_done: set[str] = set()
     parents = {h.line: next((p for p in reversed(hs) if p.level == 2 and p.line < h.line), None) for h in hs if h.level == 3}
@@ -673,8 +674,8 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
             sec = parents[h.line]
             src[mid] = {'doc': LAYOUTS, 'section': f'{sec.text} / {h.text}', 'line': h.line}
             raw_exits[h.id] = {'kind': kind, 'line': h.line, 'section': f'{sec.text} / {h.text}', 'rows': _entry_targets(doc, hs, h.line + 1, h.end)}
-            if kind == 'block':
-                facilities[h.id] = [{k: c[k] for k in ('id', 'name', 'kind') if k in c} for c in s.get('cells', []) if c['mark'] == 'F']
+            # IMP-23（BF2）：橋接區也收 F（外環公路的休息站「半途」、藍月汽車旅館…）；表的鍵是街區或橋接區的 id
+            facilities[h.id] = [{k: c[k] for k in ('id', 'name', 'kind') if k in c} for c in s.get('cells', []) if c['mark'] == 'F']
         elif h.level == 3 and h.id and _prefix_kind(h.id) is None and parents.get(h.line) is not None and parents[h.line].id is None \
                 and (qk := _quest_kind(doc, h)):
             # DRAW-2 的任務專用地圖（AZ1：kind `quest`；一張一份 special_map，圖 id 是 `map_<id>`；有 #### 的是多層，沒有的是單張 `main`）

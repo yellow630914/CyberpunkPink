@@ -95,8 +95,8 @@ function cancel(): void {
     <div v-if="view.status === 'paused'" class="fail" data-judging-failed>
       <p v-if="failedStep" class="why">「{{ failedStep.name }}」沒有成{{ failedStep.error ? `：${failedStep.error}` : '。' }}</p>
       <div class="acts">
-        <button type="button" class="btn sm pri" :disabled="e.busy || failedActs?.retry !== null" :title="failedActs?.retry ?? ''" data-judging-retry @click="retry">重試</button>
-        <button type="button" class="btn sm" :disabled="e.busy || failedActs?.useRules !== null" :title="failedActs?.useRules ?? ''" data-judging-rules @click="rules">照規則判</button>
+        <button type="button" class="btn sm pri" :aria-disabled="e.busy || failedActs?.retry !== null ? 'true' : undefined" :title="failedActs?.retry ?? ''" data-judging-retry @click="!(e.busy || failedActs?.retry !== null) && retry()">重試</button>
+        <button type="button" class="btn sm" :aria-disabled="e.busy || failedActs?.useRules !== null ? 'true' : undefined" :title="failedActs?.useRules ?? ''" data-judging-rules @click="!(e.busy || failedActs?.useRules !== null) && rules()">照規則判</button>
         <button type="button" class="btn sm ghost" data-judging-cancel @click="cancel">取消</button>
       </div>
     </div>

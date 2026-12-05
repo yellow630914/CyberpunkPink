@@ -110,7 +110,7 @@ async function remove(id: string) {
         </header>
         <div v-if="r.info.block" class="note" data-block>{{ r.info.block }}</div>
         <footer class="acts">
-          <ReasonButton sm pri :reason="r.info.block" :data-recruit-go="r.id" @go="recruit(r.id)">招募</ReasonButton>
+          <ReasonButton data-sfx="confirm" sm pri :reason="r.info.block" :data-recruit-go="r.id" @go="recruit(r.id)">招募</ReasonButton>
           <button type="button" class="btn sm ghost" @click="ui.open('talk', { npcId: r.id })">說話</button>
         </footer>
       </article>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
@@ -8,7 +8,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
-import { POOL_NAME, failText, moneyKind, ratePct } from '../lib/lifeView'
+import { POOL_NAME, failText, moneyKind, ratePct, restBeats, type RestBeat } from '../lib/lifeView'
 
 /**
  * 休息與住處（UI.md 3.12 節與第 12 節的住處抬頭）：睡一覺與喘口氣的選項照引擎的 sleepOptions（回復率、價錢、選不了的原因）；
@@ -27,9 +27,12 @@ const breaths = computed(() => e.rest.breaths())
 const residences = computed(() => e.rest.residences())
 const leaveWhy = computed(() => e.rest.leaveBlock())
 
+/** 剛才睡的一覺：引擎時間軸的每一拍（含認床的 rest.load） */
+const lastBeats = ref<RestBeat[]>([])
 function done(r: ActOutcome, fallback: string) {
   const why = failText(r, fallback)
   if (why) { ui.toast(why, 'warn'); return }
+  lastBeats.value = restBeats(lastReport(r))
   ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
 }
 const sleep = async (spot: 'home' | 'facility' | 'wild') => done(await e.rest.sleep(spot), '現在睡不了。')
@@ -64,6 +67,11 @@ async function openHome() {
       <div v-else class="empty-note">你現在沒有租任何住處。下面挑一處租。</div>
     </section>
 
+    <section v-if="lastBeats.length" class="panel cut pad mt" data-rest-result aria-live="polite">
+      <p class="h">剛才</p>
+      <p v-for="(b, i) in lastBeats" :key="i" class="beat" :class="{ warn: b.kind === 'load' }" data-rest-beat :data-kind="b.kind">{{ b.text }}</p>
+    </section>
+
     <section class="panel cut pad mt" data-sleep>
       <p class="h">睡一覺</p>
       <div v-if="sleepWhy" class="blocking" data-sleep-why>{{ sleepWhy }}</div>
@@ -72,14 +80,14 @@ async function openHome() {
           <b>{{ o.name }}</b><span v-if="o.current" class="tag hot">你在這裡</span><span v-if="o.treated" class="tag" data-treated>算傷口處理過</span>
           <div class="kvl"><span>回復</span><b>生命上限的 {{ ratePct(o.rate) }}</b></div>
           <div class="kvl"><span>價錢</span><MoneyTag v-if="o.cost > 0" :kind="moneyKind(o.pay ?? 'cred')" :amount="o.cost" :size="13" /><b v-else>不用錢</b></div>
-          <ReasonButton sm pri :reason="o.block" :data-sleep="o.id" @go="sleep(o.id)">睡一覺</ReasonButton>
+          <ReasonButton data-sfx="confirm" sm pri :reason="o.block" :data-sleep="o.id" @go="sleep(o.id)">睡一覺</ReasonButton>
         </div>
       </div>
     </section>
 
     <section class="panel cut pad mt" data-breath>
       <p class="h">喘口氣</p>
-      <div class="go left"><ReasonButton sm pri :reason="breathWhy" data-breath-btn @go="breath">喘口氣（1 小時）</ReasonButton></div>
+      <div class="go left"><ReasonButton data-sfx="confirm" sm pri :reason="breathWhy" data-breath-btn @go="breath">喘口氣（1 小時）</ReasonButton></div>
       <div class="empty-note">兩次睡一覺之間，前 {{ breaths.heals }} 次喘口氣會回生命值（已經用了 {{ breaths.used }} 次）。</div>
     </section>
 
@@ -98,6 +106,8 @@ async function openHome() {
 <style scoped>
 .mt { margin-top: var(--space-4); }
 .warn-t { color: var(--warn); }
+.beat { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.beat.warn { color: var(--warn); font-weight: 700; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: var(--space-3); }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
 .opt { padding: var(--space-3) var(--space-4); background: var(--bg-2); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }

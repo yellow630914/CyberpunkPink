@@ -559,9 +559,28 @@
 
 **M7-DD5 加的**（dev/adr/0046）：
 
-- **狀態的選擇子**（核心 `engine/src/core/battle/rules.ts`）：`control`、`debuff`、`buff`、`wound`、`mark`（`battle_status.kind` 的五種，`BATTLE_STATUS_KINDS`），加上推導的 `dot`（持續傷害：`turn_start` 扣生命、`hp_dice` 擲骰扣生命或加感載的狀態，資料不必標）。`needs.status_kind`、`when.other_status_kind`、效果 `unstatus { kinds }` 都收這六個字，字串或陣列（任何一類）。只看戰鬥狀態；技能的 buff、內海快駭的持續型不算。DD1 的 `tags` 做好之後 `tags` 裡的字也收。
+- **狀態的選擇子**（核心 `engine/src/core/battle/rules.ts`）：`control`、`debuff`、`buff`、`wound`、`mark`（`battle_status.kind` 的五種，`BATTLE_STATUS_KINDS`），加上推導的 `dot`（持續傷害：`turn_start` 扣生命、`hp_dice` 擲骰扣生命或加感載的狀態，資料不必標）。`needs.status_kind`、`when.other_status_kind`、效果 `unstatus { kinds }` 都收這六個字，字串或陣列（任何一類）。只看戰鬥狀態；技能的 buff、內海快駭的持續型不算。M7-DD1 起另外收 `tag:<字>`（見下面的 M7-DD1）。
 - 效果 `order { to: 'last' }`：落點那個人延後到這一輪最後（這一輪已經動過或正在動的，下一輪排最後）；那一輪結束時放回原來的位置。`with`（對調）與 `to` 只寫一個；`act_next` 只和 `with` 一起。戰鬥狀態多一個欄位 `delayed: [{ unit, round, prev? }]`（沒有人延後時沒有）。
 - 效果 `unstatus { kinds: ['dot'], count? }`：解除持續傷害（`count` 預設 1）。
+
+**M7-DD1 加的**（dev/adr/0048；規則在 COMBAT_SYSTEM 第 4 節「狀態的層數、疊滿、到期、相反與免疫」）：
+
+- **`battle_status` 的新欄位**（都選填；舊的狀態不寫就照舊）：
+  - `stacks_max`：最多疊幾層，1～9（預設 1：再得一次只重新計時）。2 以上：再得一次多一層、夾在這裡、重新計時、給的人換成這一次的；時間到整疊結束，用一次就掉的（`next_attack`、`next_hit_taken`、`next_overload`、失去回合）一次掉一層。
+  - `per_stack`：`mods` 與 `turn_start` 照層數乘（預設：`stacks_max` 2 以上就乘）。`turn_start.hp_dice` 是骰子顆數乘層數。
+  - `on_max`：疊到 `stacks_max` 時換成的狀態 id（`stacks_max` 要 2 以上、不能是自己；可以是核心的 `lose_turn`、`flash`）。拿掉自己、記一拍「疊滿了」、給它一層（首領的控制保護、免疫照算，不擲豁免）。
+  - `on_end`：自然到期時做的效果（效果的寫法同技能的 `meat`，`who` 不能寫 `attacker`、`victim`）。做的人是給的人（不在場上了就是帶著的人），沒寫 `who` 落在帶著的人身上；來源是 `{ kind: 'status', id }`。被解除（`unstatus`、`cleanse`）、被相反的抵掉、疊滿換掉、帶著的人退出、給的人離場而提早結束的不做。
+  - `opposite`：相反的狀態 id（不能是自己；兩邊寫一邊就夠）。給上時先一層抵一層，抵完還有剩的才上身。
+  - `save`：`{ attr, skill?, dc（1～40 的整數）, tags? }`，預設的豁免。效果 `status` 沒寫 `save`、傷害類型的 `on_hit` 給的時候先擲；功能自己擲過豁免的（掃射、壓制）不擲。
+  - `tags`：給條件讀的記號（小寫英文開頭，小寫英文、數字、底線；不能和種類、`dot` 同名，不重複）。
+  - `turn_start` 多寫明 `load`（回合開始時加的準確感載）。
+- **選擇子 `tag:<字>`**：`needs.status_kind`、`when.other_status_kind`、`unstatus.kinds` 收 `tag:<字>`（`tags` 裡有那個字的狀態）。載入時只看字的形狀，寫錯的字擋不到。
+- **免疫**：單位標籤 `immune:<狀態 id>` 或 `immune:<選擇子>`（`immune:control`、`immune:dot`、`immune:tag:<字>`）。敵人特徵的 `tags`、被動效果的 `{ unit_tag }` 給。擋下時記一拍「某某不吃某某」（`tag: 'status'`，`data { target, status, blocked: true, immune }`）。過載的失去回合、閃斷不看免疫。
+- 效果 `status` 多三個鍵：`stacks`（一次給幾層，數字或公式）、`turn_start { ap?, hp?, hp_dice?, load? }`（這一次的每回合強度，數字或公式，給的那一刻算好；疊層時同一個鍵留絕對值大的）、`save: false`（不擲，連資料的預設豁免也不擲）。
+- 效果 `unstatus` 多 `stacks`：每一個對到的狀態拿掉幾層（沒寫整個拿掉）。
+- 戰鬥狀態裡的一筆（`unit.statuses[]`）多兩個欄位：`stacks`（2 以上才寫）、`turnStart`（這一筆自己的每回合強度，鍵是 `ap`、`hp`、`hpDice`、`load`）。
+- 紀錄多的幾拍：「某某：流血（2 層）。」（`data.stacks`）、「某某的恍惚疊滿了（3 層）。」（`data { full: true, to, stacks }`）、「某某的流血少了 1 層（剩 2 層）。」（`tag: 'status.end'`，`data.left`）、「某某的易傷被格擋抵掉了。」（`tag: 'status.end'`，`data { cancel, left, stacks }`）；每回合發作的那一拍兩層以上多「（N 層）」與 `data.stacks`。
+- 資料：流血（`bleeding`）、燃燒（`burning`）`stacks_max: 3`（AUDIT-dd2 AR2）。
 
 ```json
 {

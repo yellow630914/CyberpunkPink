@@ -130,7 +130,7 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
         <div class="go">
           <button type="button" class="btn" @click="emit('leave')">不接</button>
           <ReasonButton :reason="row.haggle_block" data-haggle @go="haggle">再談一輪（交涉）</ReasonButton>
-          <ReasonButton pri :reason="acceptReason" data-accept @go="accept">接案</ReasonButton>
+          <ReasonButton data-sfx="confirm" pri :reason="acceptReason" data-accept @go="accept">接案</ReasonButton>
         </div>
       </template>
       <div v-else class="empty-note">{{ board.open ? '左邊沒有可以看的簡報。' : '她不肯見你。' }}</div>

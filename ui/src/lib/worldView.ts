@@ -86,7 +86,12 @@ const BRIDGE_SPLIT: Record<string, Array<[string, string]>> = {
 
 // ---- 城市地圖 ----
 
-export interface CityDistrictView { id: string; name: string; grade: number; x: number; y: number; price: number | null; security: string; style: string; blocks: Array<{ id: string; name: string; kind: 'block' | 'bridge' }>; states: DistrictStateRow[] }
+export interface CityDistrictView { id: string; name: string; grade: number; x: number; y: number; price: number | null; security: string; style: string; customs: string; blocks: Array<{ id: string; name: string; kind: 'block' | 'bridge' }>; states: DistrictStateRow[] }
+
+/** 區的規矩（district 的 customs 描述欄；M7-engine-E GE4）：常駐的規則不列在區域狀態裡，玩家從這一句讀到。沒寫是空字串。 */
+export function customsOf(entry: Record<string, unknown> | undefined): string {
+  return typeof entry?.customs === 'string' ? entry.customs.trim() : ''
+}
 
 /** 區與街區怎麼連（cityGraph）加上區的資料（地圖位置 map_x／map_y、物價、治安 security 與風格 style：district 內容的欄位，沒寫就空著）。 */
 export function cityMapView(graph: CityGraph, entry: (kind: string, id: string) => Record<string, unknown> | undefined, states: DistrictStateViewData[] = []): CityDistrictView[] {
@@ -95,7 +100,7 @@ export function cityMapView(graph: CityGraph, entry: (kind: string, id: string) 
     const num = (v: unknown, dflt: number) => (typeof v === 'number' && Number.isFinite(v) ? v : dflt)
     return {
       id: d.id, name: d.name, grade: d.grade, x: num(e.map_x, 800), y: num(e.map_y, 500), price: typeof e.price_mult === 'number' ? e.price_mult : null,
-      security: typeof e.security === 'string' ? e.security : '', style: typeof e.style === 'string' ? e.style : '',
+      security: typeof e.security === 'string' ? e.security : '', style: typeof e.style === 'string' ? e.style : '', customs: customsOf(e),
       blocks: d.blocks.flatMap(id => graph.blocks.filter(b => b.id === id).map(b => ({ id: b.id, name: b.name, kind: b.kind }))),
       // 這一區現在的區域狀態（DOWNTIME 6.3 節）：引擎的 cityStateView 同一區那一份的列
       states: states.find(s => s.district === d.id)?.rows ?? [],

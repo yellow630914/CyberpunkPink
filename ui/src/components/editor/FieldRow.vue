@@ -6,8 +6,13 @@ import Hint from '../Hint.vue'
 import JsonBox from './JsonBox.vue'
 import FeedList from './FeedList.vue'
 import LaterList from './LaterList.vue'
+import OneOrMany from './OneOrMany.vue'
+import PassiveList from './PassiveList.vue'
+import GrantList from './GrantList.vue'
 import { useEditor } from '../../stores/editor'
 import { useEngine } from '../../stores/engine'
+import { isOneOrMany } from '../../lib/oneOrMany'
+import { isGrantField, isPassiveField } from '../../lib/passiveEdit'
 import { NOTE_NOT_SENT, OVER_NOTE, descCountOf } from '../../lib/descView'
 
 /**
@@ -48,11 +53,16 @@ const refIds = computed(() => (f.value.ref ? ed.idsOf(f.value.ref) : []))
 /** 動態（feed）與之後的結果（later）用專用的列表元件，不用 JSON 格（M7-ui-editor-graph）；任何一層的 feed／later 都一樣 */
 const isFeed = computed(() => f.value.key === 'feed' && (f.value.widget === 'list' || f.value.widget === 'json'))
 const isLater = computed(() => f.value.key === 'later' && (f.value.widget === 'list' || f.value.widget === 'json'))
+/** 字串或字串陣列（oneOf；例：深海地形的 mirror_foe）：用一個或一串的元件，不用 JSON 格 */
+const isOneMany = computed(() => f.value.widget === 'json' && isOneOrMany(f.value.node))
+/** 被動效果（特質、義體、零件、怪癖、狀態的 effects）與特質的 grant 用專用的列表元件（M7-perk-stats） */
+const isPassive = computed(() => isPassiveField(f.value, props.at.length))
+const isGrant = computed(() => isGrantField(f.value, ed.kind, props.at.length))
 const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6}$/.test(props.value))
 </script>
 
 <template>
-  <div v-if="!hidden" class="ff" :class="[{ bad: problems.some(p => p.level === 'error'), bare, nest: f.widget === 'group' || f.widget === 'list' || isFeed || isLater }, `w-${f.widget}`]" :data-path="pathStr">
+  <div v-if="!hidden" class="ff" :class="[{ bad: problems.some(p => p.level === 'error'), bare, nest: f.widget === 'group' || f.widget === 'list' || isFeed || isLater || isPassive || isGrant }, `w-${f.widget}`]" :data-path="pathStr">
     <label v-if="!bare" :for="id" class="fl">
       <span>{{ f.label }}<b v-if="required" class="req" :title="f.editorRequired ? '必填（編輯器要求；沒填只是提醒，遊戲照樣收）' : '必填'">＊</b></span>
       <span class="mono t-fine">{{ f.key }}</span>
@@ -71,7 +81,7 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
         <option v-if="value === undefined" value="">（沒寫）</option>
         <option v-for="o in f.options" :key="String(o.value)" :value="String(o.value)">{{ o.label }}</option>
       </select>
-      <button v-else-if="f.widget === 'toggle'" :id="id" type="button" class="switch" :class="{ on: value === true }" :aria-pressed="value === true" :aria-label="f.label" :disabled="ro" @click="set(value !== true)" />
+      <button v-else-if="f.widget === 'toggle'" :id="id" type="button" class="switch" :class="{ on: value === true }" :aria-pressed="value === true" :aria-label="f.label" :aria-disabled="ro ? 'true' : undefined" @click="!ro && set(value !== true)" />
       <input v-else-if="f.widget === 'number'" :id="id" class="inp" type="number" :min="f.node.minimum" :max="f.node.maximum" :step="f.node.type === 'integer' || (Array.isArray(f.node.type) && f.node.type.includes('integer')) ? 1 : 'any'" :readonly="ro" :value="value === undefined || value === null ? '' : String(value)" @change="setNumber(($event.target as HTMLInputElement).value)">
       <textarea v-else-if="f.widget === 'longtext'" :id="id" class="inp" rows="4" :readonly="ro" :value="typeof value === 'string' ? value : ''" @change="set(($event.target as HTMLTextAreaElement).value)" />
       <div v-else-if="f.widget === 'color'" class="colorrow">
@@ -89,6 +99,9 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
       </template>
       <FeedList v-else-if="isFeed" :at="at" :value="value" :readonly="ro" :self="ed.kind === 'npc_life'" @commit="set($event)" />
       <LaterList v-else-if="isLater" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
+      <PassiveList v-else-if="isPassive" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
+      <GrantList v-else-if="isGrant" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
+      <OneOrMany v-else-if="isOneMany" :id="id" :value="value" :readonly="ro" :ids="[]" @commit="set($event)" />
       <JsonBox v-else-if="f.widget === 'effects' || f.widget === 'requires' || f.widget === 'json'" :id="id" :value="value" :readonly="ro" :rows="f.widget === 'json' ? 4 : 6" @commit="set($event)" />
       <div v-else-if="f.widget === 'group'" class="group">
         <FieldRow v-for="c in f.fields ?? []" :key="c.key" :field="c" :at="child(c.key)" :value="obj[c.key]" :parent="obj" :readonly="ro" />

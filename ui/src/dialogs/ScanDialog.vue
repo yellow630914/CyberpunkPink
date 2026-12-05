@@ -52,7 +52,7 @@ const person = computed(() => personRows(props.view.person))
 
     <p class="h">怎麼過</p>
     <div class="opts" role="group" aria-label="怎麼過">
-      <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!o.locked }" :aria-disabled="o.locked ? 'true' : undefined" :title="o.locked ?? undefined" :disabled="busy" :data-opt="o.id" @click="o.locked ? emit('locked', o.locked) : emit('choose', o.id)">
+      <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!o.locked }" :aria-disabled="o.locked || busy ? 'true' : undefined" :title="o.locked ?? undefined" :data-opt="o.id" @click="busy ? undefined : o.locked ? emit('locked', o.locked) : emit('choose', o.id)">
         <span class="ot">{{ o.text }}</span>
         <small v-if="o.check">表演檢定 DC {{ o.check.dc }}・成功率 {{ o.check.chance }}%</small>
         <small v-if="o.locked" class="why">{{ o.locked }}</small>

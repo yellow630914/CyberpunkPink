@@ -112,7 +112,7 @@ const importReason = computed(() => (!imp.value?.result.pack ? '這份讀不進�
       </div>
       <label class="sr-only" for="pk-paste">貼上世界包的 JSON</label>
       <textarea id="pk-paste" v-model="pasted" class="inp code" rows="4" spellcheck="false" placeholder="{ &quot;format&quot;: &quot;cpp-worldpack&quot;, … }" data-import-text />
-      <div class="go"><button type="button" class="btn sm" :disabled="!pasted.trim()" data-import-read @click="readPasted()">讀這段文字</button></div>
+      <div class="go"><button type="button" class="btn sm" :aria-disabled="!pasted.trim() ? 'true' : undefined" data-import-read @click="pasted.trim() && readPasted()">讀這段文字</button></div>
 
       <div v-if="imp" class="result" data-import-result>
         <p class="h2">讀「{{ imp.name }}」的結果<span v-if="imp.result.ok" class="tag" data-import-ok>沒有問題</span></p>

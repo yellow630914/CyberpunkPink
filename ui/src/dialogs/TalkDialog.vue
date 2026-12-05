@@ -121,6 +121,7 @@ async function sendRead() {
   await send('npc_read_bridge', { category: category.value })
 }
 async function freeSay() {
+  if (e.busy) return
   const t = free.value.trim()
   if (!t) { ui.toast('先寫下想說或想做的事。', 'warn'); return }
   free.value = ''
@@ -196,7 +197,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
           </div>
           <div v-else-if="pane === 'big'" class="gifts" data-big>
             <label class="note"><span>想請他幫什麼（寫一句，不寫也行；原樣交給 AI，不篩選）</span><textarea v-model="bigGoal" rows="2" maxlength="200" data-big-goal /></label>
-            <div class="go left"><button type="button" class="btn sm" :disabled="bigAsking" data-big-ask @click="askBig">{{ big ? '重新問做法' : '問做法' }}</button></div>
+            <div class="go left"><button type="button" class="btn sm" :aria-disabled="bigAsking ? 'true' : undefined" data-big-ask @click="askBig">{{ big ? '重新問做法' : '問做法' }}</button></div>
             <p v-if="bigAsking" class="k" data-big-loading>正在想有哪些做法……</p>
             <template v-else-if="big">
               <p class="says" data-big-attitude>{{ big.attitude }}<small class="tag">{{ big.source === 'ai' ? 'AI 寫的' : '預設做法' }}</small></p>
@@ -224,7 +225,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
             <span class="die" aria-hidden="true" />
             <label class="sr-only" :for="`free-${entryId}`">我要做別的</label>
             <input :id="`free-${entryId}`" v-model="free" placeholder="我要做別的……" autocomplete="off" :disabled="e.busy">
-            <button type="submit" class="btn sm pri" :disabled="e.busy">說</button>
+            <button type="submit" class="btn sm pri" :aria-disabled="e.busy ? 'true' : undefined">說</button>
           </form>
         </div>
       </section>

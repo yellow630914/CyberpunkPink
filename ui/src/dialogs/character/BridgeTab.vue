@@ -84,7 +84,7 @@ const barOf = (c: (typeof CATEGORIES)[number]) => capCells(cap.value[c].max, use
       <span v-if="minutes > 0" class="k mono" data-minutes>套用要花 {{ minutes }} 分鐘</span>
       <button type="button" class="btn sm" @click="ui.open('skills')">打開技能樹</button>
       <ReasonButton sm :reason="lock ?? (changed ? null : '沒有改動。')" @go="reset">還原</ReasonButton>
-      <ReasonButton pri :reason="lock ?? place ?? (changed ? null : '沒有改動。')" data-act="apply" @go="apply">套用</ReasonButton>
+      <ReasonButton data-sfx="confirm" pri :reason="lock ?? place ?? (changed ? null : '沒有改動。')" data-act="apply" @go="apply">套用</ReasonButton>
     </footer>
     <h3 class="sec" data-sec="tuning">調校</h3>
     <TuningPanel />

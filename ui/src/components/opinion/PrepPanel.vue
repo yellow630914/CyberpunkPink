@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import Hint from '../Hint.vue'
 import { useUi } from '../../stores/ui'
 import { useEngine } from '../../stores/engine'
-import { CELLS, CELL_NAME, KIND_NAME, ROW_LABEL, signed } from '../../lib/opinionView'
+import { CELLS, CELL_NAME, KIND_NAME, ROW_LABEL, signed, faceTotalLines } from '../../lib/opinionView'
 import type { Cell, FaceSetup, FaceStartPreview } from '@engine/src/features/opinion'
 
 /**
@@ -23,6 +23,8 @@ const deskList = computed(() => e.opinion.desk())
 const maxBring = computed(() => bringList.value[0]?.max ?? e.opinion.bringMax())
 const bringList = computed(() => (props.prep.topic ? e.opinion.bring(props.prep.topic, props.pick.desk.length > 0 ? props.pick.desk : undefined) : []))
 const outsourceList = computed(() => (props.face?.setup ? e.opinion.outsourceList(props.face.setup) : []))
+/** 開場預覽的對手那邊合計（引擎 faceStartPreview 的 total；沒有加減的不列） */
+const totalLines = computed(() => (props.face?.preview ? faceTotalLines(props.face.preview.total, e.opinion.actionName) : []))
 const REL: Record<string, string> = { full: '全額', half: '減半', none: '只能當燃料' }
 
 const emit = defineEmits<{ (e: 'update:pick', v: Pick): void }>()
@@ -85,6 +87,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
       <div v-if="face?.preview" class="panel cut pad" data-prep-open>
         <p class="h">開場會是什麼<Hint title="開場">底子、前面階段拿到的連動、這條路的加成，各自換成這一場開場的聲量、風向、佔著的格子或多放的牌。沒拿到的連動沒有效果。</Hint></p>
         <p v-for="(it, i) in face.preview.items" :key="i" class="open-line" :class="{ off: !it.got }" data-open-item :data-got="it.got ? '1' : '0'">{{ it.line }}</p>
+        <div v-if="totalLines.length" class="open-total" data-open-total><b>對手那邊合計</b><p v-for="(l, i) in totalLines" :key="i" class="open-line" data-open-total-line>{{ l }}</p></div>
         <p v-if="face.preview.decisive" class="t-fine" data-decisive>這是決定性的一步：沒贏要三選一（重來、回到這個階段開始、接受結果）。</p>
       </div>
 
@@ -138,4 +141,5 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
 .part { white-space: nowrap; }
 .open-line { margin: 0 0 var(--space-2); font-size: var(--fs-sm); line-height: 1.6; }
 .open-line.off { color: var(--ink-3); }
+.open-total { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 2px solid var(--line); }
 </style>

@@ -173,7 +173,7 @@ const tabView = computed(() => account.value.tab)
         <div class="kv"><span>現金一共付</span><b data-total><MoneyTag kind="cash" :amount="quote.total" /></b></div>
       </div>
       <div v-for="(b, i) in blocks" :key="i" class="blocking" data-enter-block>{{ b }}</div>
-      <div class="go left"><ReasonButton pri :reason="enterReason" data-enter-go @go="enter">報名</ReasonButton></div>
+      <div class="go left"><ReasonButton data-sfx="confirm" pri :reason="enterReason" data-enter-go @go="enter">報名</ReasonButton></div>
     </section>
 
     <BoardPanel v-if="tab === 'board' && e.curtain.board()?.active" />

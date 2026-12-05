@@ -73,7 +73,7 @@ async function go(): Promise<void> {
       <p class="t-fine">沒有委託人、沒有報酬：得到的是訂閱、公信力與勢力的聲望。</p>
     </section>
     <PrepPanel :prep="prep" :pick="pick" @update:pick="(p) => Object.assign(pick, p)">
-      <div class="go"><ReasonButton pri :reason="why" data-self-start @go="go">開戰</ReasonButton></div>
+      <div class="go"><ReasonButton data-sfx="confirm" pri :reason="why" data-self-start @go="go">開戰</ReasonButton></div>
     </PrepPanel>
   </div>
 </template>

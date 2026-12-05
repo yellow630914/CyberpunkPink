@@ -209,7 +209,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
       </div>
       <ul v-if="preview.problems.length" class="problems" data-problems><li v-for="(p, i) in preview.problems" :key="i" class="blocking">{{ p }}</li></ul>
       <div class="go">
-        <ReasonButton pri :reason="preview.block" data-assemble @go="assemble">組裝</ReasonButton>
+        <ReasonButton data-sfx="confirm" pri :reason="preview.block" data-assemble @go="assemble">組裝</ReasonButton>
       </div>
     </section>
     <ResultNote v-if="done" :result="done.result" :lines="done.lines" />

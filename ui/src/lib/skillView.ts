@@ -68,6 +68,8 @@ function useBits(u: AbilityUse): string[] {
   if (u.per_turn !== undefined) bits.push(`每回合 ${u.per_turn} 次`)
   if (u.per_fight !== undefined) bits.push(`每場 ${u.per_fight} 次`)
   if (u.per_commission !== undefined) bits.push(`每件委託 ${u.per_commission} 次`)
+  // 冷卻數的是自己的回合（不是先攻條的一輪；M7-DD5 GDD5-6）
+  if (u.cooldown !== undefined) bits.push(`冷卻 ${u.cooldown}（自己的回合）`)
   if (u.first_round) bits.push('只能在第一回合')
   if (u.not_first_round) bits.push('第一回合不能用')
   if (u.note) bits.push(u.note)

@@ -27,7 +27,7 @@ function rewrite(): void {
         <li v-for="(r, i) in reasons" :key="i">{{ r }}</li>
       </ul>
     </details>
-    <button type="button" class="btn sm" data-judge-free :disabled="why !== null" :title="why ?? ''" data-unchecked-rewrite @click="rewrite">重寫</button>
+    <button type="button" class="btn sm" data-judge-free :aria-disabled="why !== null ? 'true' : undefined" :title="why ?? ''" data-unchecked-rewrite @click="why === null && rewrite()">重寫</button>
     <span v-if="why" class="t-fine" data-unchecked-block>{{ why }}</span>
   </div>
 </template>

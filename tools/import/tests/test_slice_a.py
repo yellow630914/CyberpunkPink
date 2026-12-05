@@ -5,6 +5,7 @@
 """
 import json
 import os
+import re
 import tempfile
 import unittest
 
@@ -387,13 +388,45 @@ class TransitTest(unittest.TestCase):
                 self.assertEqual(s['block'] is None, s['at'] is None)
                 if s['at']:
                     self.assertEqual(fac[(s['block'], s['at'])], f'{x["name"]}「{s["name"]}」')
-        # DRAW-3 之後：地鐵櫻線、輕軌環線整條進包；紅線缺「東門」、渡輪缺「玻璃岸遊艇碼頭」、巴士缺鏽帶與玻璃岸（BD2）
-        self.assertEqual({x['name'] for x in r['lines'] if not x['_state']}, {'地鐵櫻線', '輕軌環線'})
-        self.assertEqual({s['name'] for x in r['lines'] for s in x['stops'] if s['at'] is None},
-                         {'東門', '精煉廠', '薔薇驛', '骨場', '玻璃岸', '玻璃岸遊艇碼頭'})
-        self.assertEqual({s['name']: (s['block'], s['at']) for s in red['stops'] if s['at'] and s['block'] != 'b_crown_plaza'},
-                         {'番街上城': ('b_kabuki42_upper', 'F9'), '番街中城': ('b_kabuki42_mid_north', 'F9'), '番街下城': ('b_kabuki42_lower', 'F8'), '蜂巢天井': ('b_hive_atrium', 'F9')})
+        # DRAW-4 之後：五條線整條進包（沒有缺站、`_state` 空）；每一站的 block、at 指到畫好的街區或橋接區上的 F
+        self.assertEqual({x['name'] for x in r['lines'] if not x['_state']}, {x['name'] for x in r['lines']})
+        self.assertEqual([s['name'] for x in r['lines'] for s in x['stops'] if s['at'] is None], [])
+        self.assertEqual({s['name']: (s['block'], s['at']) for s in red['stops'] if s['block'] != 'b_crown_plaza'},
+                         {'番街上城': ('b_kabuki42_upper', 'F9'), '番街中城': ('b_kabuki42_mid_north', 'F9'), '番街下城': ('b_kabuki42_lower', 'F8'), '蜂巢天井': ('b_hive_atrium', 'F9'),
+                          '東門': ('b_rustbelt_east_gate', red['stops'][-1]['at'])})   # 紅線東門放東門外（DRAW-4 BF7）
         self.assertEqual(red['stops'][0]['block'], 'b_crown_plaza')
+        # 站數照 DISTRICTS 的站表（每一站有一個 `id`「名」），不寫死
+        from lib import md
+        doc = md.load(os.path.join(ROOT, transit.DOC))
+        want = sum(len(re.findall(r'`[a-z0-9_]+`「.+?」', row.cells[1])) for t in md.tables(doc, 1, len(doc.lines), md.headings(doc)) if t.header and t.header[0] == '線' and len(t.header) == 2 for row in t.rows if row.ok)
+        self.assertEqual(sum(len(x['stops']) for x in r['lines']), want)
+        self.assertGreater(want, 0)
+        # 四種交通都有線
+        self.assertEqual({x['kind'] for x in r['lines']}, {'metro', 'light_rail', 'bus', 'ferry'})
+
+    def test_pack_entries_and_refs(self):
+        """BE4：整條進包的線全部進 pack_entries；引用檢查（block、at 在 LAYOUTS 與包的 special_map 裡找得到）0 個問題，壞的引用抓得到。"""
+        r = transit.convert()
+        entries, src, rejected = transit.pack_entries(r)
+        self.assertEqual(rejected, {})
+        self.assertEqual([e['name'] for e in entries], [x['name'] for x in r['lines']])
+        self.assertEqual(sorted(src), sorted(e['id'] for e in entries))
+        layouts = maps.convert_layouts()
+        v = maps.validate(layouts)
+        ids = {e['id'] for e in v['entries']}
+        self.assertEqual(transit.ref_problems(entries, layouts, ids), [])
+        import copy
+        bad = copy.deepcopy(entries)
+        bad[0]['stops'][0]['block'] = 'b_no_such_block'
+        bad[1]['stops'][0]['at'] = 'F99'
+        bad[2]['stops'][1]['id'] = bad[2]['stops'][0]['id']
+        got = transit.ref_problems(bad, layouts, ids)
+        self.assertEqual(len(got), 3, got)
+        self.assertTrue(transit.ref_problems(entries, layouts, ids - {'map_b_crown_plaza'}))
+        # 有缺站的線不進包：假的標記表只給紅線
+        part, _, rej = transit.pack_entries(transit.convert(markers={}))
+        self.assertEqual(part, [])
+        self.assertEqual(len(rej), len(r['lines']))
 
     def test_complete_line_when_every_stop_has_a_marker(self):
         # 每一站都找得到設施 F 的線不再有 _state（街區都畫好之後的樣子）：用假的標記表驗

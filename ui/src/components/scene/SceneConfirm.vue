@@ -37,7 +37,7 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
       <div class="go">
         <LiveGo />
         <button type="button" class="btn sm" data-skip :class="{ 'is-unavailable': busy }" @click="emit('skip', direction)">略過</button>
-        <button type="button" class="btn sm pri" data-enter @click="emit('enter')">進入場景</button>
+        <button data-sfx="confirm" type="button" class="btn sm pri" data-enter @click="emit('enter')">進入場景</button>
       </div>
     </div>
   </div>

@@ -61,3 +61,20 @@ export type ActiveView = Extract<OpinionView, { active: true }>
 export const activeOf = (v: OpinionView): ActiveView | null => (v.active ? v : null)
 
 export { signed }
+
+/**
+ * 開場預覽的「對手那邊的合計」（引擎 faceStartPreview().total 的五個新欄位；M7-engine-C）：一個一句，沒有加減就沒有那一句。
+ * 數字與格子都是引擎算好的（後面的蓋前面的）；這裡只寫成字。pr 的 round 是「正的是對手少」。
+ */
+export function faceTotalLines(
+  total: { strength: number; foe_pr_round: number; foe_voice: number; foe_cells: string[]; foe_cost: Record<string, number> },
+  actionName: (id: string) => string = (id) => id,
+): string[] {
+  const out: string[] = []
+  if (total.strength !== 0) out.push(`對手強度 ${signed(total.strength)}`)
+  if (total.foe_pr_round !== 0) out.push(`對手每回合${total.foe_pr_round > 0 ? '少' : '多'} ${Math.abs(total.foe_pr_round)} 點公關點`)
+  if (total.foe_voice !== 0) out.push(`對手的聲量 ${signed(total.foe_voice)}`)
+  if (total.foe_cells.length > 0) out.push(`對手開場就佔著${total.foe_cells.map((c) => `「${CELL_NAME[c as Cell] ?? c}」`).join('、')}`)
+  for (const [id, n] of Object.entries(total.foe_cost)) out.push(`對手的「${actionName(id)}」花 ${n} 點`)
+  return out
+}

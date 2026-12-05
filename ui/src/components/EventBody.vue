@@ -69,7 +69,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
     <template v-if="view">
       <ScanDialog v-if="scan" :view="scan" :busy="!!why" @choose="choose" @locked="warn" />
       <template v-else>
-        <div v-if="view.cast.length" class="cast"><span v-for="c in view.cast" :key="c.role" class="tag">{{ c.name }}</span></div>
+        <div v-if="view.cast.length" class="cast" role="group" :data-cast="view.cast.length" aria-label="登場的人"><span v-for="c in view.cast" :key="c.role" class="tag" :data-cast-role="c.role">{{ c.name }}</span></div>
         <p v-for="(p, i) in bodyText.split('\n')" :key="i" class="prose" data-text>{{ p }}</p>
         <LogLiveText v-if="openId" :report-id="openId" />
         <div class="opts" role="group" aria-label="選項">
@@ -92,7 +92,9 @@ const warn = (why: string) => ui.toast(why, 'warn')
 
 <style scoped>
 .ev-body { min-width: 0; }
-.cast { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.cast { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); min-width: 0; }
+/* 登場角色最多 4 位（M7-engine-A）：窄螢幕一個一個往下排，長名字在標籤裡換行，不撐破視窗 */
+.cast .tag { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 .prose { margin: 0 0 var(--space-3); line-height: var(--lh-prose); overflow-wrap: anywhere; }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-3); margin: var(--space-4) 0; }
 .opt { display: grid; gap: var(--space-1); text-align: left; padding: var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; font: inherit; min-width: 0; box-shadow: inset 3px 0 0 var(--line-2); }

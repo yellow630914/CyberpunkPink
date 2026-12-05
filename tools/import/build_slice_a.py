@@ -4,7 +4,8 @@
 包：id `base`、role `base`（整份基本世界的一部分；和規則包疊在一起查，缺的種類用 `--fill-legacy` 補，見 README）。
 只收轉換器已過欄位表的筆（進包的筆就是 <種類>.json 裡的）；沒進包的在各 <種類>.unresolved.json 的 rejected。
 種類：enemy、faction、facility_type、special_map、stream_goal、commission_modifier、commission_link（欄位都齊的）。
-commission_type、commission_link、pr_opponent、transit_line：只收欄位都齊的筆；這一批 commission_link 有、其餘 0 筆（必填欄設計書待補），不寫空陣列進包。
+commission_type、commission_link、pr_opponent、transit_line：只收欄位都齊的筆，不寫空陣列進包。
+transit_line 直接讀 `transit.convert()`（BE4：整條線每一站都找到設施 F 的才進包），並做引用檢查（`transit.ref_problems`：站的 block、at 在 LAYOUTS 與包的 special_map 裡找得到）；有問題退出碼 1。
 
 用法：python3 -I tools/import/build_slice_a.py [--out DIR]
 """
@@ -19,6 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from lib import pack  # noqa: E402
+import maps  # noqa: E402
+import transit  # noqa: E402
 
 KINDS = ('enemy', 'faction', 'facility_type', 'tendency_tag', 'special_map', 'stream_goal', 'commission_modifier',
          'commission_type', 'commission_link', 'pr_opponent', 'transit_line', 'deep_rule', 'perk')
@@ -31,10 +34,19 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     content, counts = {}, {}
     for k in KINDS:
-        entries, _ = pack.read_kind(a.out, k)
+        if k == 'transit_line':
+            # BE4：整條線每一站都找到設施的才進包，直接讀 transit.convert()（不靠 out/transit_line.json 有沒有跑過）
+            entries, _, rejected = transit.pack_entries(transit.convert())
+            if rejected:
+                print('transit_line 沒進包：' + '、'.join(rejected))
+        else:
+            entries, _ = pack.read_kind(a.out, k)
         counts[k] = len(entries)
         if entries:
             content[k] = entries
+    bad = transit.ref_problems(content.get('transit_line', []), maps.convert_layouts(), {e['id'] for e in content.get('special_map', [])})
+    for b in bad:
+        print('交通線引用問題：' + b)
     p = pack.new_pack('base', '基本世界（切片 A：機械轉換）', 1, 'base', content, adult=True)
     path = os.path.join(a.out, 'slice-a.pack.json')
     pack.write_pack(path, p)
@@ -46,7 +58,7 @@ def main(argv=None) -> int:
         q['name'] = '基本世界（切片 A＋世界書）'
         pack.write_pack(os.path.join(a.out, 'slice-a-lore.pack.json'), q)
         print(f'slice-a-lore.pack.json：上面加 lore_entry {len(lore)}')
-    return 0
+    return 1 if bad else 0
 
 
 if __name__ == '__main__':

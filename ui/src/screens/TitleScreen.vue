@@ -64,7 +64,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <p class="sub">緋　夜　城</p>
         <p class="yr mono">2069 · 自由市</p>
         <nav class="menu" aria-label="標題選單">
-          <button type="button" class="mi pri" :disabled="!canContinue" data-continue @click="goOn">
+          <button type="button" class="mi pri" :aria-disabled="!canContinue ? 'true' : undefined" data-continue @click="canContinue && goOn()">
             <b>繼續</b>
             <small v-if="playing">第 {{ g.day }} 天 {{ g.timeLabel }}・{{ g.district.name }}</small>
             <small v-else-if="newest">讀最新的存檔：{{ newest.s.label }}</small>
@@ -94,7 +94,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <p class="h">還沒有進行中的局<Hint>開新遊戲建一個角色，或從存檔繼續。</Hint></p>
           <p class="place">緋夜城</p>
           <h2>從這裡開始</h2>
-          <div class="go"><button type="button" class="btn pri" @click="router.push('/newgame')">新遊戲</button></div>
+          <div class="go"><button data-sfx="confirm" type="button" class="btn pri" @click="router.push('/newgame')">新遊戲</button></div>
         </template>
       </aside>
     </main>

@@ -83,7 +83,7 @@ export interface BattleCell {
 export interface BattleViewModel {
   round: number
   cells: BattleCell[]
-  order: Array<{ id: string; name: string; side: 'ally' | 'foe'; now: boolean; out?: string }>
+  order: Array<{ id: string; name: string; side: 'ally' | 'foe'; now: boolean; out?: string; delayed?: true }>
   distances: Array<{ id: string; name: string; distance: number }>
   field: { dark: boolean }
   nodes: Array<{ id: string; name: string; taken: boolean; used: boolean }>
@@ -153,7 +153,9 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
   }
   const order = battle.order.map((id) => {
     const u = battle.units[id]!
-    return { id, name: u.name, side: u.side, now: id === options.current, ...(u.out ? { out: u.out } : {}) }
+    // 延後中（M7-DD5 GDD5-5）：battle.delayed 裡 round 是這一輪的；下一輪才排到最後的這一輪照常，不標
+    const delayed = (battle.delayed ?? []).some((d) => d.unit === id && d.round === battle.round)
+    return { id, name: u.name, side: u.side, now: id === options.current, ...(u.out ? { out: u.out } : {}), ...(delayed ? { delayed: true as const } : {}) }
   })
   const distances: BattleViewModel['distances'] = []
   if (options.waiting === 'player') {
@@ -170,6 +172,12 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
     field: { dark: battle.field.dark === true },
     nodes: battle.nodes.map((n) => ({ id: n.id, name: n.name, taken: n.taken, used: n.used })),
   }
+}
+
+/** 技能按鈕上的冷卻倒數（引擎的 cooldownOf：left 是自己的回合還要再結束幾次；skip 是剛在這一回合用過）；不在冷卻是 null。灰掉的原因句在行動的 blocks 裡（引擎寫好的）。 */
+export function cooldownTag(cd: { left: number; skip: boolean } | null): { text: string; title: string } | null {
+  if (!cd) return null
+  return { text: `冷卻 ${cd.left}`, title: `自己的回合還要再結束 ${cd.left} 次才能用${cd.skip ? '（這一回合的結束不算）' : ''}。` }
 }
 
 export type RingGroup = 'skill' | 'attack' | 'supply' | 'tactic' | 'system'

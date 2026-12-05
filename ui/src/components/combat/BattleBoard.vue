@@ -98,12 +98,12 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
           <span v-else class="tag" :class="{ hot: n.taken && !n.used }" :data-node="n.id">{{ n.name }}・{{ n.used ? '用過了' : n.taken ? '拿下了' : '沒拿下' }}</span>
         </template>
         <LiveGo v-if="!isNet" />
-        <button type="button" class="btn sm" :disabled="liveOn" :class="{ 'is-unavailable': !!engine.judgeWhy }" :aria-disabled="engine.judgeWhy ? 'true' : undefined" :title="engine.judgeWhy ?? (liveOn ? '直播中不能重新開始' : undefined)" data-restart @click="retry">重新開始</button>
+        <button type="button" class="btn sm" :class="{ 'is-unavailable': !!engine.judgeWhy || liveOn }" :aria-disabled="engine.judgeWhy || liveOn ? 'true' : undefined" :title="engine.judgeWhy ?? (liveOn ? '直播中不能重新開始' : undefined)" data-restart @click="!liveOn && retry()">重新開始</button>
         <Hint v-if="isNet" title="內海戰鬥">和現實同一個版面：卡片上只有感載一條，遮蔽換成防火牆。攻擊花 RAM；同步檔位每回合換一次：越深檢定越高、受到的感載越重。餘韻在內海裡是加成。感載在內海不會自己消退（基礎是 0）：只有技能與甲板的散熱、休息點與腳本會把它降下來。追蹤度隨回合往上，過了刻度對方會增援，被定位就會被強制斷線。過載的人會閃斷：RAM 斷了，到狀態結束才回復。拔線（長按）讓這個人登出，在沉溺的區域要先過一次意志檢定，沒過就留在戰鬥裡；全隊都拔線就是撤退。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</Hint>
         <Hint v-else title="現實戰鬥">雙方各一排四格，面對面；格子底下是那一格的遮蔽。卡片上紅的是生命、粉的是感載，圓點是餘韻（疊滿之後再過載就倒下）。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。脫離與投降要長按。手機上敵人在上排、我方在下排，兩排的第 1 格都在左邊。</Hint>
         <LiveBar v-if="liveOn" class="bt-live" style="flex-basis: 100%" />
         <div class="bt-order" aria-label="先攻條" style="flex-basis: 100%">
-          <span v-for="o in view.order" :key="o.id" class="bt-chip" :class="{ e: o.side === 'foe', now: o.now, gone: !!o.out, pinned: o.out === 'pinned' }" :title="o.out ? outLabel(o.out) : undefined" :data-out="o.out || undefined">{{ nameOf(o) }}<small v-if="o.out === 'pinned' || o.out === 'jacked_out'">　{{ outLabel(o.out) }}</small></span>
+          <span v-for="o in view.order" :key="o.id" class="bt-chip" :class="{ e: o.side === 'foe', now: o.now, gone: !!o.out, pinned: o.out === 'pinned' }" :title="o.out ? outLabel(o.out) : undefined" :data-out="o.out || undefined" :data-delayed="o.delayed ? '1' : undefined">{{ nameOf(o) }}<small v-if="o.out === 'pinned' || o.out === 'jacked_out'">　{{ outLabel(o.out) }}</small><small v-if="o.delayed" class="dly" title="這一輪他延後行動，排在最後。" data-delayed-mark>　延後中</small></span>
         </div>
       </section>
 
@@ -167,7 +167,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
         <p data-end-text>{{ battle.result?.text }}</p>
         <DirectionField v-if="!retreat" v-model="direction" :live="engine.scene.route() !== 'pure'" label="想怎麼寫這一場（選填）" hint="寫給 AI 的寫法指令：照它寫這一場的經過與文風。它不會改變戰鬥的結果與任何數字。" />
         <div class="bt-btns">
-          <button type="button" class="btn pri" :disabled="settling" :class="{ 'is-unavailable': !!engine.judgeWhy }" :aria-disabled="engine.judgeWhy ? 'true' : undefined" :title="engine.judgeWhy ?? undefined" data-settle @click="settle(direction)">{{ retreat ? '回去' : '結算' }}</button>
+          <button type="button" class="btn pri" :class="{ 'is-unavailable': !!engine.judgeWhy || settling }" :aria-disabled="engine.judgeWhy || settling ? 'true' : undefined" :title="engine.judgeWhy ?? undefined" data-settle @click="!settling && settle(direction)">{{ retreat ? '回去' : '結算' }}</button>
         </div>
         <div class="bt-hint" aria-live="polite">{{ hint }}</div>
       </section>
@@ -201,8 +201,8 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
             <div v-if="skillOpen" class="bt-skl" data-skills>
               <b>技能清單・{{ cur?.name }}</b>
               <div v-if="!skillList.length" class="t-fine">{{ cur?.name }}沒有可以在戰鬥裡用的主動技能。</div>
-              <button v-for="{ a, admin: adm } in skillList" :key="a.id" type="button" class="bt-sk" :class="{ on: selId === a.id, 'is-unavailable': !a.ok }" :title="disabledReason(a) ?? a.desc" :data-skill="a.id" @click="chooseAction(a.id)">
-                <svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg><b>{{ a.name }}</b><small class="mono">{{ a.cost.ap }} 點<template v-if="a.cost.ram">・RAM {{ a.cost.ram }}</template></small><small v-if="adm" class="mono adm" data-skill-admin>管理行動 {{ adm }} 次</small><span class="t-fine sd">{{ a.desc }}</span><span v-if="!a.ok" class="t-fine sd no">{{ disabledReason(a) }}</span>
+              <button v-for="{ a, admin: adm, cd } in skillList" :key="a.id" type="button" class="bt-sk" :class="{ on: selId === a.id, 'is-unavailable': !a.ok }" :title="disabledReason(a) ?? a.desc" :data-skill="a.id" @click="chooseAction(a.id)">
+                <svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg><b>{{ a.name }}</b><small class="mono">{{ a.cost.ap }} 點<template v-if="a.cost.ram">・RAM {{ a.cost.ram }}</template></small><small v-if="adm" class="mono adm" data-skill-admin>管理行動 {{ adm }} 次</small><small v-if="cd" class="mono cd" :title="cd.title" data-skill-cd>{{ cd.text }}</small><span class="t-fine sd">{{ a.desc }}</span><span v-if="!a.ok" class="t-fine sd no">{{ disabledReason(a) }}</span>
               </button>
             </div>
           </div>
@@ -224,6 +224,8 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
 .bt-chip.gone { opacity: .45; text-decoration: line-through; }
 .bt-chip.pinned { opacity: .8; color: var(--warn); box-shadow: inset 0 0 0 2px var(--warn); }
 .bt-chip small { font-weight: 700; }
+.bt-chip .dly { color: var(--warn); }
+.bt-sk .cd { color: var(--warn); }
 .bt-field.d { grid-template-columns: repeat(4, minmax(0, 1fr)) 26px repeat(4, minmax(0, 1fr)); }
 .bt-field.m { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto auto auto; }
 /* 目標：能選的是綠框，選不了的（有原因）是灰框 */

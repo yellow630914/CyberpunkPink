@@ -73,7 +73,7 @@ async function board(andRide: boolean) {
         </ol>
         <div v-if="line.pay.length > 1" class="filters" role="group" aria-label="付款"><button v-for="p in line.pay" :key="p" type="button" :class="{ on: p === payKind, 'is-unavailable': !line.affordable.includes(p) }" @click="pay = p">{{ PAY_NAME[p] }}</button></div>
         <div class="go">
-          <ReasonButton pri :reason="why" @go="board(false)">上車</ReasonButton>
+          <ReasonButton data-sfx="confirm" pri :reason="why" @go="board(false)">上車</ReasonButton>
           <ReasonButton :reason="dest ? why : '先在路線上點一站當目的地。'" @go="board(true)">上車並坐到{{ destName ?? '目的地' }}</ReasonButton>
         </div>
       </section>

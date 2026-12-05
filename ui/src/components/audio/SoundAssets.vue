@@ -73,7 +73,7 @@ async function recheck(): Promise<void> { checking.value = true; try { await a.c
     <p class="snd-grp">找不到的檔<Hint>播的時候讀不到、解碼失敗的素材會列在這裡（每一槽最近一則）。「重新檢查」把每個群組的素材讀一遍；沒有列的就是都讀得到。</Hint></p>
     <div v-if="missing.length === 0" class="snd-note" data-snd-missing-none>目前沒有讀不到的檔。</div>
     <div v-for="w in missing" :key="w.slot" class="snd-warn" data-snd-missing><b>{{ nameOf(w.slot) }}</b>　<span class="snd-sub">{{ w.slot }}</span><br>{{ w.msg }}</div>
-    <div class="snd-go"><button type="button" class="btn sm" :disabled="checking" data-snd-check @click="recheck">{{ checking ? '檢查中…' : '重新檢查' }}</button><button v-if="missing.length" type="button" class="btn sm" data-snd-clear-warn @click="a.clearWarnings()">清除</button></div>
+    <div class="snd-go"><button type="button" class="btn sm" :aria-disabled="checking ? 'true' : undefined" data-snd-check @click="!checking && recheck()">{{ checking ? '檢查中…' : '重新檢查' }}</button><button v-if="missing.length" type="button" class="btn sm" data-snd-clear-warn @click="a.clearWarnings()">清除</button></div>
 
     <p class="snd-grp">每一槽<Hint>每一槽是遊戲裡的一個時機（按按鈕、命中、換地方……）。世界包只改「這一槽放哪個檔」；你換上的檔優先。音樂與環境音試聽時會暫時蓋過遊戲正在放的，按停止就回來。</Hint></p>
     <div class="snd-filter">

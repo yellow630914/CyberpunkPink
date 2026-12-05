@@ -89,7 +89,7 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
         <ul class="lines" data-upload-lines><li v-for="(l, i) in up.lines" :key="i">{{ l }}</li></ul>
         <ul v-if="up.hit_lines.length" class="lines hit" data-upload-hit><li v-for="(l, i) in up.hit_lines" :key="i">出事的話：{{ l }}</li></ul>
       </template>
-      <ReasonButton pri :reason="uploadReason" data-upload @go="doUpload">上架（用掉 1 次）</ReasonButton>
+      <ReasonButton data-sfx="confirm" pri :reason="uploadReason" data-upload @go="doUpload">上架（用掉 1 次）</ReasonButton>
     </section>
 
     <section class="way" data-way="sell">

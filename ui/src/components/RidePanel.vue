@@ -78,6 +78,7 @@ async function use(u: RideUse) {
   }
 }
 async function doAction() {
+  if (e.busy) return
   const u = doing.value
   const text = doText.value.trim()
   if (!u?.kind) return
@@ -131,7 +132,7 @@ const destWhy = computed(() => (props.ride.dest === null ? '上車時沒有選�
     <form v-if="doing" class="doing" data-ride-doing @submit.prevent="doAction">
       <label class="sr-only" for="ride-do">{{ doing.name }}</label>
       <input id="ride-do" v-model="doText" :placeholder="`${doing.name}：想做什麼……`" autocomplete="off" :disabled="e.busy">
-      <button class="btn pri sm" type="submit" :disabled="e.busy">{{ doing.name }}</button>
+      <button class="btn pri sm" type="submit" :aria-disabled="e.busy ? 'true' : undefined">{{ doing.name }}</button>
     </form>
   </section>
 </template>

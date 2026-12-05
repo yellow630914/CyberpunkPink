@@ -59,7 +59,7 @@ const toWar = (): void => { if (scoopRef.value) void router.push({ path: '/opini
     <p v-for="l in pv.lines" :key="l" class="t-fine" data-line>{{ l }}</p>
     <div v-if="pv.events.length" class="kv" data-events-preview><span>這一集可能遇到的事</span><b><span v-for="(ev, i) in pv.events" :key="ev.id" :data-event="ev.id">{{ i > 0 ? '、' : '' }}{{ ev.name }}（{{ ev.chance }}%）</span></b></div>
     <div class="go">
-      <ReasonButton pri :reason="pv.block" data-air @go="d.air()">開拍</ReasonButton>
+      <ReasonButton data-sfx="confirm" pri :reason="pv.block" data-air @go="d.air()">開拍</ReasonButton>
     </div>
 
     <div v-if="result && grade" class="result" :style="{ '--c': GRADE_COLOR[grade] }" data-result>
