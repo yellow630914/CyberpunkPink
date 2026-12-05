@@ -163,8 +163,8 @@ describe('只裝 creation：沒有功能認得選的東西；舊的草稿行為�
     for (const features of [[characterFeature, creationFeature], ALL]) {
       const g = setup(features)
       expect(reasons(g, draft({ cyberSpent: 10, gearSpent: 12 }))).toEqual([])
-      expect(reasons(g, draft({ cyberSpent: 11 }))).toEqual([{ step: 'cyber', reason: '義體點數只有 10 點。' }])
-      expect(reasons(g, draft({ gearSpent: 13 }))).toEqual([{ step: 'gear', reason: '裝備點數只有 12 點。' }])
+      expect(reasons(g, draft({ cyberSpent: 11 }))).toEqual([{ step: 'cyber', reason: '義體點數只有 10 點。', over: 1 }])
+      expect(reasons(g, draft({ gearSpent: 13 }))).toEqual([{ step: 'gear', reason: '裝備點數只有 12 點。', over: 1 }])
       expect(startMoney(g.k, g.state, draft({ cyberSpent: 7, gearSpent: 11 }))).toEqual({ base: 1500, cyber: 1500, gear: 250, total: 3250 })
       const report = buildCreationReport(g.k, g.state, draft({ cyberSpent: 9 }))
       expect(report.changes.map((c) => c.op)).toEqual(['actor.add', 'pc', 'cash'])
@@ -176,7 +176,7 @@ describe('第 6 步：橋與義體的點數（P52、P53）', () => {
   it('選一座 3 點的橋加一隻義眼：義體點數是 3 加義眼算出來的（成品價 480 × 1.5 ÷ 500 進位 ＝ 2）；沒寫點數、成品價 1,200 的橋是 4 點', () => {
     const g = setup()
     const s = creationSummary(g.k, g.state, draft({ bridge: 'bp_bridge_a', cyber: [{ blueprint: 'bp_eye' }] }))
-    expect(s.cyber).toEqual({ spent: 5, left: 5, total: 10, cash: 2500 })
+    expect(s.cyber).toEqual({ spent: 5, left: 5, total: 10, cash: 2500, over: 0 })
     expect(s.blocks.cyber).toEqual([])
     expect(creationSummary(g.k, g.state, draft({ bridge: 'bp_bridge_b', cyber: [] })).cyber.spent).toBe(4)
     expect(reasons(g, draft({ bridge: 'bp_bridge_a', cyber: [{ blueprint: 'bp_eye' }] }))).toEqual([])
@@ -186,12 +186,12 @@ describe('第 6 步：橋與義體的點數（P52、P53）', () => {
     const g = setup()
     // 3（橋）＋ 4 ＋ 4（兩條義臂）＋ 2（義眼）＝ 13
     const d = draft({ bridge: 'bp_bridge_a', cyber: [{ blueprint: 'bp_arm', side: 'l' }, { blueprint: 'bp_arm', side: 'r' }, { blueprint: 'bp_eye' }] })
-    expect(cyberStepBlock(g.k, g.state, d)).toEqual({ step: 'cyber', reason: '義體點數超過了 3 點（選了 13 點，只有 10 點）。' })
+    expect(cyberStepBlock(g.k, g.state, d)).toEqual({ step: 'cyber', reason: '義體點數超過了 3 點（選了 13 點，只有 10 點）。', over: 3 })
     // 剛好 10 點可以
     expect(cyberStepBlock(g.k, g.state, draft({ bridge: 'bp_bridge_b', cyber: [{ blueprint: 'bp_arm', side: 'l' }, { blueprint: 'bp_eye' }] }))).toBeNull()
     // 存檔規則可以調義體點數
     const g6 = makeGame({ scenario: 'beforeCreation', features: ALL, content: [MINI_PACK, PACK, FEATURE_PACK], patch: { rules: { startCyberPoints: 6 } as never } }).game
-    expect(cyberStepBlock(g6.k, g6.state, draft({ bridge: 'bp_bridge_a', cyber: [{ blueprint: 'bp_eye' }, { blueprint: 'bp_arm', side: 'l' }] }))).toEqual({ step: 'cyber', reason: '義體點數超過了 3 點（選了 9 點，只有 6 點）。' })
+    expect(cyberStepBlock(g6.k, g6.state, draft({ bridge: 'bp_bridge_a', cyber: [{ blueprint: 'bp_eye' }, { blueprint: 'bp_arm', side: 'l' }] }))).toEqual({ step: 'cyber', reason: '義體點數超過了 3 點（選了 9 點，只有 6 點）。', over: 3 })
   })
 
   it('一定要選橋或明寫沒有橋；橋最多一座；選了沒有橋又選橋也被擋', () => {
@@ -399,7 +399,7 @@ describe('第 9 步：裝備點數與限制', () => {
     expect(spent({ id: 'dk_small' })).toBe(4) // 900 ÷ 250 進位
     // 12 點剛好可以；13 點被擋
     expect(gearStepBlock(g.k, g.state, gear({ id: 'bp_rifle2' }, { id: 'bp_vest' }))).toBeNull()
-    expect(gearStepBlock(g.k, g.state, gear({ id: 'bp_rifle2' }, { id: 'bp_vest' }, { id: 'it_gel' }))).toEqual({ step: 'gear', reason: '裝備點數超過了 1 點（選了 13 點，只有 12 點）。' })
+    expect(gearStepBlock(g.k, g.state, gear({ id: 'bp_rifle2' }, { id: 'bp_vest' }, { id: 'it_gel' }))).toEqual({ step: 'gear', reason: '裝備點數超過了 1 點（選了 13 點，只有 12 點）。', over: 1 })
   })
 
   it('III 級的槍、藥、帶 adult 的物品、不在類別裡的東西被擋，原因各一句', () => {

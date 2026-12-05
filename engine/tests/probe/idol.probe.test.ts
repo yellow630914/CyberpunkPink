@@ -428,11 +428,15 @@ describe('探針：偶像', () => {
       absorb(T)
     }
 
+    DOC.note('沒走到的：真的輿論戰裡的開場佔圈與水軍扣次數（只問了 opinion.open、opinion.passives 的回答；activity.end 扣次數的那一段要整場輿論戰，見 dev/probes/opinion-2026-12-02.md 的情境）；握握手（技能）的加成數字（測試世界沒有載入技能資料，只對了規則表的數字 R7）；唱出來整趟（同上，只對了算式）；委託副本的「圍觀」連動（COMMISSIONS 第 5 節，不在 idol 這一側）。')
+    DOC.note('guard_trouble 觸發點（MEDIA 9.3「親衛隊出事」）：報告有帶，但 EVENTS 3.1 的觸發點表沒有列它、資料裡也沒有任何事件掛它（idol/model.ts 註解自己寫「EVENTS 3.1 要補的；沒有對應的範圍」），所以現在發出去沒有人接。規格那一句只要求發出，不算不一致；MEDIA 9.3「親衛隊裡的人會出事，會變成委託」還沒有東西接。')
+    DOC.note('testkit 的檔頭（scenariosMedia.ts）寫 MEDIA_SETUPS.idol 有「一個帶舞台的設施（主角站在那裡）」，實際 idolGame 只加夥伴與人氣 45，沒有站位；舞台在 SMOKE_STAGE（tw_smoke_stage F1），本探針自己 standAt。測試基礎建設的註解問題，不是規格。')
+    DOC.note('開局的 state.ext.idol 是 undefined（makeBodyGame 的開局不跑 game.new 種子）：readIdol 容忍沒有，不影響行為；讀檔的存檔也會是沒有這個鍵。')
     DOC.write(OUT, '探針紀錄：偶像（人氣、親衛隊、每週、直播、公演與握手會、輿論戰與出征的回答、唱出來）', [
       '- 規格：MEDIA 9.2～9.4、4.3a；dev/adr/0020 V42、V43。',
       '- 情境：MEDIA_SETUPS.idol（真的功能、真的提交；夥伴偶像小星偶像路數 3 階；地下室街區 tw_smoke 勢力 f_gang）；種子固定；每一節各開一局。',
       '- 做法：骰面用核心的 deriveRng 自己抽、數字用規格的算式獨立算，不呼叫 features/idol 的算式；對不上的記在最後。',
-      '- 重跑：`PROBE_OUT=dev/probes/idol-<日期>.md npx vitest run tests/probe/idol.probe.test.ts`（在 engine/ 底下；路徑相對 engine/）。',
+      '- 重跑：`cd engine && PROBE_OUT=../dev/probes/idol-<日期>.md npx vitest run tests/probe/idol.probe.test.ts`。',
     ])
     // 每一步的不變式（報告的 changes 套用後 = 狀態）由 tracer.step 擋；其餘對照寫在紀錄裡
     void hookNamesOf

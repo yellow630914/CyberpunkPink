@@ -179,5 +179,39 @@
     "traits": [],
     "attr": "body",
     "skill": "brawl"
+  },
+  {
+    "id": "whip",
+    "name": "鞭",
+    "dice": 2,
+    "type": "physical",
+    "range": [
+      1,
+      2
+    ],
+    "cover_mult": 0,
+    "pierce": 0,
+    "traits": [
+      "pull"
+    ],
+    "attr": "body",
+    "skill": "brawl"
+  },
+  {
+    "id": "jam",
+    "name": "干擾",
+    "dice": 1,
+    "type": "em",
+    "range": [
+      2,
+      5
+    ],
+    "cover_mult": 0,
+    "pierce": 0,
+    "traits": [
+      "jam"
+    ],
+    "attr": "reflex",
+    "skill": "firearms"
   }
 ]

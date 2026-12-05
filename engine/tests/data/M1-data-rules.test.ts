@@ -49,10 +49,10 @@ describe('M1-data-rules：戰鬥的規則數值', () => {
     expect(k.content.get('damage_type', 'pleasure')).toMatchObject({ name: '快感', track: 'load', needs_bridge: true, sink: 1 })
   })
 
-  it('武器的類型（COMBAT_SYSTEM 第 5 節的表）：十種，骰、適用距離、彈匣、遮蔽倍率、特性逐項照表', () => {
+  it('武器的類型（COMBAT_SYSTEM 第 5 節的表）：十二種（M7-engine-followups-4 加了 whip、jam），骰、適用距離、彈匣、遮蔽倍率、特性逐項照表', () => {
     const k = kernel()
     const rows = Object.fromEntries(k.content.list<WeaponClassEntry>('weapon_class').map((e) => [e.id, e]))
-    expect(Object.keys(rows).sort()).toEqual(['heavy', 'lmg', 'melee', 'neural_gun', 'neural_melee', 'pistol', 'rifle', 'shotgun', 'smg', 'sniper'])
+    expect(Object.keys(rows).sort()).toEqual(['heavy', 'jam', 'lmg', 'melee', 'neural_gun', 'neural_melee', 'pistol', 'rifle', 'shotgun', 'smg', 'sniper', 'whip'])
     const row = (id: string) => { const { id: _id, name: _n, ...rest } = rows[id]!; return rest }
     expect(row('melee')).toEqual({ dice: 3, type: 'physical', range: [1, 1], cover_mult: 0, pierce: 0, traits: ['melee', 'silent'], attr: 'body', skill: 'brawl' })
     expect(row('shotgun')).toEqual({ dice: 5, far: { beyond: 2, dice: 3 }, type: 'physical', range: [1, 3], mag: 2, cover_mult: 1.5, pierce: 0, traits: ['push'], attr: 'reflex', skill: 'firearms' })

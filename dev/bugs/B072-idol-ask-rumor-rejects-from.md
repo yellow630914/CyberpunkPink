@@ -1,0 +1,12 @@
+# B072：偶像的親衛隊「打聽」在真的遊戲裡永遠只有一句閒話；問傳聞效果時多帶了 `from`，被 rumor 的驗證擋掉
+- 發現者：cpp-tester-probe（偶像探針）
+- 嚴重度：小問題（沒有壞狀態、沒有錯數字；少了一項規格寫的結果）
+- 規格出處：docs/systems/MEDIA.md 第 9.3 節「動用的是「打聽」（結果是一則線索或傳聞，沒有對應的效果時只有一句話）與「帶話、排隊」」。
+- 實際行為：
+  - 規則表 `idol_rule.ask.effects` 預設是 `['clue', 'rumor']`；`features/idol/guard.ts` 的 `planGuard` 對每一種組出 `{ kind, from: 'idol.guard', district? }` 再問 `validEffect`。
+  - 真的遊戲裡 `clue` 沒有人註冊（`k.effects.has('clue')` 是 false）；`rumor` 有（director，M7-event-effects）。但 rumor 的驗證只收 `text`、`district`：`from` 被擋，驗證回 `effects[0]：from：沒有這個欄位（可以寫：text、district）`，這一筆整個被略過。
+  - 結果：真的遊戲裡每一次打聽都只有「他們帶回來的多半是些閒話，沒有什麼能抓的。」，changes 只有 `idol.guard`、`rng`，沒有 `counter rumor:heard`。同一筆拿掉 `from` 驗證是通過的。
+  - M5-idol 的驗收測試用替身的 `clue`（驗證不挑欄位）所以看不出來。
+- 重現：`engine/tests/probe/idol.probe.test.ts` 最後一個測試（`it.fails`，修好之後改成 `it`）；追蹤紀錄 dev/probes/idol-2026-12-05.md 的 S2.1b、S2.1c。情境 `MEDIA_SETUPS.idol()`，站在 tw_smoke_stage，夥伴小星人氣 45，骰面 ≥ 4，打聽一次。
+- 可能的位置（只寫推測，不改）：`features/idol/guard.ts` 的 `planGuard`（約 94～100 行）組效果的那一行：`from` 是給未來的 `clue`（SERIES 線索池）用的欄位，rumor 不收。兩條路：只在效果有宣告 `from` 時才帶（例如先 `validate` 一次不帶 `from` 的、不通過再帶），或請 director 的 rumor 容忍 `from`（它是 `ai: true` 的效果，容忍多餘欄位要看 B050 一類的規則）。先決定是哪一邊改。
+- 狀態：開著。

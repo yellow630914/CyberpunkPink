@@ -199,6 +199,7 @@
   | `panic_off` | 切斷求救訊號 | `net` | `meat` | `ease` |
   | `press_at_gate` | 記者守在大門 | `opinion` | `meat` | `ease` |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（打倒目標）。
 - **決定性的一步**：目標站在首領的位置（小型是精英，中大型是首領；不是戰鬥型的目標，數值照位階、行動照勢力的雜兵），旁邊是護衛。打倒目標就算達成，其餘護衛會撤。踩點開出狙擊位時，可以改成一次動手的檢定：槍械，標準 DC 高一檔；成功即達成，失敗進首領戰而且警戒 +20。
 - **附帶條件**：`no_trace`、`no_exposure`、`no_collateral`、`make_it_public`（和 `no_exposure` 互斥）。
 - **戰敗**：`faction_default`；`fails_commission: true`。
@@ -260,6 +261,7 @@
   | `demo_kit` | 備妥炸藥 | `meat` | `meat` | `ease` |
   | `inspection_called` | 臨檢清場 | `opinion` | `meat` | （待補；原文「輿論大勝時才給」） |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（目標物是一個單位，毀掉它＝打倒它）。
 - **決定性的一步**：目標物是一個不會動的單位，佔一格，生命是同級精英的兩倍，護甲照等級。兩種做法擇一：
   - 打爛它：在戰鬥中把它的生命打到 0。
   - 裝炸藥：站在相鄰的格子花 2 行動點，過一次機械，標準 DC；成功之後那一回合結束起算，第二回合結束時引爆。引爆前那一格要守住，敵人可以花 2 行動點拆（不擲）。
@@ -321,6 +323,7 @@
   | `vault_located` | 找到保險庫 | `meat` | `meat` | `skip` |
   | `vault_code` | 拿到保險庫密碼 | `net` | `meat` | `open` |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "take", "at": "T"}`（拿到東西；站上目標點 `T`（保險庫或貨櫃那一格））。
 - **決定性的一步**：先打開保險庫或貨櫃（機械或介面，標準 DC；失敗警戒 +20，可以再擲），拿到東西之後才開打；戰鬥裡要把拿著東西的人送到地圖的出口格。拿東西的人被打倒時東西掉在那一格，誰撿到算誰的。
 - **附帶條件**：`intact`、`no_kill`、`no_trace`、`no_exposure`。
 - **戰敗**：`faction_default`；`fails_commission: true`。
@@ -370,6 +373,7 @@
   | `fake_id` | 偽造的通行證 | `net` | `meat` | `open` |
   | `bridge_cleared` | 解除橋上遠端鎖 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | （待補；原文「必要」） |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "reach", "at": "X"}`（把人送到出口格 `X`）。
 - **決定性的一步**：綁架要先制伏目標（制伏的 DC 照 ENEMIES 1.4 節），挖角有 `target_willing` 就不必；之後把他帶到出口格。目標有生命，被實彈打倒算違反 `alive`。
 - **附帶條件**：`alive`（預設就有）、`no_trace`、`no_exposure`、`no_kill`。
 - **戰敗**：`faction_default`（伊甸園是 `contract`、緋櫻是 `arrest`）；`fails_commission: true`。
@@ -431,6 +435,7 @@
   | `decoy_signal` | 假訊號引開 | `net` | `meat` | `ease` |
   | `checkpoint_cleared` | 關卡打通 | `meat` | `meat` | `skip` |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "reach", "at": "X"}`（把人送到終點格 `X`）。
 - **決定性的一步**：被護送的人是一個不打仗的同行，有生命，站在隊伍的後排。終點的埋伏開打後，把他送到終點格並撐到敵人倒下或撤走。**被護送的人倒下等於委託失敗**（本稿補的規則：它不是戰敗，但和戰敗一樣回退）。護送的是貨時，貨佔一格，不會動，由一名隊員帶著。
 - **附帶條件**：`no_kill`、`no_exposure`（他的臉不能被拍到）、`intact`（護送貨時）、`no_collateral`。
 - **戰敗**：來攔那一方的勢力預設；`fails_commission: true`。
@@ -492,6 +497,7 @@
   | `captive_status` | 掌握他的狀況 | `net` | `meat` | （待補；原文「知道他的狀況」） |
 
 - **自投羅網**（刻意戰敗的分支）：目標勢力的預設戰敗是 `arrest`、`pow`、`contract` 時，第 2 階段的現實多一條分支：故意被抓。這一場戰敗走那個戰敗事件的「被關進去」那一段，`fails_commission: false`；醒來直接進決定性階段，起始位置在牢房旁邊，身上只剩一件藏好的武器或道具（隱匿 3 級才藏得住），警戒從 0 開始。
+- **決定性的欄位**（`decisive`）：`{"kind": "reach", "at": "X"}`（把人送到出口格 `X`）。
 - **決定性的一步**：被救的人是一個不打仗的同行，有生命，可能走不動（詞條 `captive_weak`）。把他送到出口格並撐到敵人倒下或撤走。被救的人倒下等於委託失敗。
 - **附帶條件**：`alive`、`no_kill`、`no_trace`、`no_collateral`。
 - **戰敗**：`faction_default`；`fails_commission: true`（自投羅網那一條除外）。
@@ -553,6 +559,7 @@
   | `accounts_frozen` | 帳戶被凍結 | `net` | `meat` | `ease` |
   | `cornered` | 逼到牆角 | `meat` | `meat` | `skip` |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "check", "at": "T", "basic": "intimidate"}`（對峙的檢定；威嚇或交涉擇一，欄位只收一個，寫威嚇（`intimidate`），交涉那一條路由生成時另外開）。
 - **決定性的一步**：先對峙，擇一擲一次：威嚇或交涉，標準 DC。成功就收到，不打；失敗或選強攻，開一場一般遭遇，打贏之後收走。回收義體時要拆：義體學，標準 DC，或把人帶回委託人那裡（他算一個不打仗的同行）。
 - **成人的分支**（🔞）：`cm_db_offer_body` 會讓欠債的人提出拿身體抵；接受時進一場成人場景，債由主角自己替他墊上（付委託的報酬那麼多）或回報委託人「收不到」（委託失敗）。篩選關掉時這個事件不出現。
 - **附帶條件**：`alive`（他還要繼續還）、`no_kill`、`no_collateral`（他的家人）。
@@ -600,6 +607,7 @@
   | `invited` | 受邀入席 | `meat` | `meat` | `skip` |
   | `rig_ready` | 設備就緒 | `meat` | `meat` | （待補） |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "scene", "with": "target", "goal": "footage"}`（目的是「錄下來」或「套出話」，欄位只收一個，寫錄下來（`footage`）；`with` 寫 `target`＝這件委託的目標（生成時換成那個人的 id））。
 - **決定性的一步**：成人場景的「目的」是讓他說出某件事或拍下某件事；場景裡每做到一個「目的」的行動，把柄的品質 +1（1～4）。品質 2 以上算達成，3 以上是好評價。成人內容的細項篩選關掉了這一類時改成套話的對峙：擲三次，從誘惑、交涉、表演裡選，每次標準 DC，兩次成功算達成，三次成功品質 3。任何一次大失敗代表被識破，保鑣進場，開一場一般遭遇，打贏之後把柄的品質 −1（最少 1）。
 - **附帶條件**：`no_exposure`（你的臉不能出現在把柄裡）、`no_trace`、`on_record`、`no_kill`。
 - **戰敗**：`faction_default`；`fails_commission: true`。
@@ -660,6 +668,7 @@
   | `dressed_up` | 打扮妥當 | `meat` | `meat` | （待補） |
   | `warmed_up` | 先熱過身 | `meat` | `meat` | （待補） |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "scene", "with": "target", "goal": "please", "nature": "work"}`（目的是取悅（`please`），受雇陪人（`work`）；`with` 寫 `target`＝這件委託的客人（生成時換成那個人的 id））。
 - **決定性的一步**：成人場景的目的是「取悅」，結算看契合：很滿意（報酬 ×1.3，客人勢力好感上升）、滿意（達成）、不滿意（達成，但報酬 ×0.6、客人勢力好感下降；不算失敗）。篩選關掉時改成陪伴的對峙：擲三次，從表演、交涉、誘惑裡選，每次標準 DC；兩次成功算滿意，三次成功算很滿意。
 - **附帶條件**：`client_rules`、`no_exposure`。
 - **戰敗**：只在詞條帶來的遭遇裡發生（跟蹤狂、客人的保鑣起疑、另一方來搶人）；用那一方的勢力預設，沒有就是 `lesson`；`fails_commission: true`。
@@ -719,6 +728,7 @@
   | `suppress_delayed` | 鎮溺隊被拖住 | `opinion` | `meat` | `ease` |
   | `wall_muted` | 壓低牆的聲音 | `meat`、`net`（兩面都給，欄位只收一個） | `meat` | `ease` |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "reach", "at": "X"}`（制伏之後把溺感者送到出口格 `X`）。
 - **決定性的一步**：沒有 `suppress_delayed` 時，鎮溺隊在第 3 回合從後方進場，每三回合補一個班（ENEMIES 12.2 節），所以拖不得。制伏他（DC 照 ENEMIES 1.4 節）並把他送到出口格就算達成；他被鎮溺隊帶走就是委託失敗。
 - **附帶條件**：`alive`（預設就有）、`no_kill`、`no_exposure`。
 - **戰敗**：贏的那一方決定：溺感者這邊贏了走 `spread`，鎮溺隊贏了走 `quarantine`；兩者都是 `fails_commission: true`。
@@ -776,6 +786,7 @@
   | `file_marked` | 標出目標檔案 | `net` | `net` | `ease` |
 
 - **隔離區**：生成時三成有（III 級以上五成，詞條 `airgapped` 也會開出來）。有隔離區時第 2 階段只有現實、是必經的；沒有 `airgap_open`，決定性階段做不了，這是寫在簡報上的。
+- **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（核心層的戰鬥（主面不是現實時只能寫 fight 或 scene；下載、撐住那條路由內海的參數寫））。
 - **決定性的一步**：核心層的戰鬥；守閘的是首領（蕾絲或值班潛網者）加雜兵。兩種達成方式：打贏這一場；或讓一個人站在資料節點上撐完下載（3 回合，有 `file_marked` 是 2 回合），下載中每回合追蹤度 +5，那個人被打到過載就中斷、要重來。
 - **附帶條件**：`no_trace`、`no_copy`、`no_kill`（現實的階段）。
 - **戰敗**：`faction_default`（夜鶯是 `pinned`，網內被黑蕾絲打倒是 `polluted`）；`fails_commission: true`，`polluted` 照 ENEMIES 第 6 節是 `false`。
@@ -824,6 +835,7 @@
   | `story_buried` | 壓下風聲 | `opinion` | （待補） | `ease` |
   | `log_wiped` | 抹掉紀錄 | `net` | `net` | `ease` |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（核心層的戰鬥（刪除那一步由內海的參數寫））。
 - **決定性的一步**：核心層的戰鬥，加上在核心節點做一次刪除：介面，標準 DC，花一回合；失敗可以再擲，每次失敗追蹤度 +10。**沒有 `backup_destroyed` 時**，刪除之後資料會從備份還原：決定性階段多一個精英（還原程式），而且要再刪一次才算達成。
 - **附帶條件**：`no_trace`、`no_copy`（不准私留被刪的東西）、`no_exposure`。
 - **戰敗**：`faction_default`；`fails_commission: true`（`polluted` 除外）。
@@ -884,6 +896,7 @@
   | `cross_refs` | 對上交叉紀錄 | `net` | `net` | `ease` |
   | `witness_handled` | 擺平證人 | `meat`、`opinion`（兩面都給，欄位只收一個） | （待補） | （待補） |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（核心層的戰鬥（改紀錄那一步由內海的參數寫））。
 - **決定性的一步**：核心層的戰鬥中，在紀錄節點連續過兩次介面，標準 DC（各花一回合）。兩次都成功才算改好；有 `original_found` 與 `cross_refs` 時各低一檔。
 - **附帶條件**：`no_trace`、`no_copy`、`no_exposure`。
 - **戰敗**：`faction_default`；`fails_commission: true`（`polluted` 除外）。
@@ -943,6 +956,7 @@
   | `bridge_entered` | 進入他的橋 | `net` | `net` | `skip` |
   | `memory_marked` | 標出目標記憶 | `net` | `net` | `ease` |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（打化身；做介面那一步由內海的參數寫）。
 - **決定性的一步**：他的化身是首領，守著的構裝是雜兵。先把他的化身釘住（CYBERSPACE 的釘住），再在相鄰的格子做一次介面，標準 DC，花一回合：忘記（刪掉一段記憶）、崩潰（他的沉溺 +20、過載兩次）、聽話（種一個調校，照 CYBERWARE 的調校規則）。失敗時他掙脫一次，要重新釘住。
 - **成人的標記**：「聽話」是 🔞 題材，標 `target_unwilling`、`puppet_amnesia`（忘記的版本）或 `contract_dom`（聽話的版本）；篩選關掉時，簡報只會開出「忘記」與「崩潰」。
 - **附帶條件**：`no_trace`（他不能知道有人動過）、`no_exposure`。
@@ -1003,6 +1017,7 @@
   | `item_found` | 找到目標物 | `net` | `net` | `skip` |
   | `shortcut_taken` | 預留捷徑 | `net` | `net` | `skip` |
 
+- **決定性的欄位**（`decisive`）：`{"kind": "fight"}`（守著東西的首領戰）。
 - **決定性的一步**：守著那樣東西的是首領（遺魂或野生的高階蕾絲）。打贏、或拿到東西後撐到登出點（3 回合）都算達成。
 - **附帶條件**：`intact`、`no_copy`；印記類的打撈另有 `imprint_untouched`（不准和印記說話以外的事，本稿新增，違反條件是對印記用了管理行動）。
 - **戰敗**：`polluted`，`fails_commission: false`，醒在這個階段的開頭。
@@ -1051,6 +1066,7 @@
   | `verified` | 料都查證過 | `meat` | `opinion` | （待補） |
   | `caught_on_mic` | 失言被錄到 | `meat` | `opinion` | （待補） |
 
+- **輿論的欄位**（`opinion`）：`{"topic_kind": "smear", "types": ["scandal", "crime"], "base": {"voice": 2, "wind": 0, "cells": ["murmur"]}, "from_links": [{"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "live_footage", "voice": 3}, {"link": "ledger", "add_card": "card_ledger"}, {"link": "victim_found", "add_card": "card_testimony"}, {"link": "aide_turned", "opponent_pr_first_round": -2}, {"link": "platform_hacked", "cells": ["nightingale"]}, {"link": "bought_slot", "cells": ["sakura"]}, {"link": "caught_on_mic", "wind": 2}, {"link": "op_major", "cells": ["tape"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`verified` 的「對手的否認第一次無效」欄位表沒有鍵，沒有寫進來（仍在上面的 `opinion_setup` 骨架）。`scores` 沒有 id，不寫（照議題的類型的預設）。
 - **決定性的一步**：六回合的輿論戰，小勝以上算達成；平手或敗就是委託失敗。對手落後 4 分以上時會「找上門」：玩家在編輯台時用數值結算（OPINION 第 6 節）。
 - **附帶條件**：`no_exposure`（委託人不能被扯出來）、`make_it_public`（要大勝）、`no_copy`。
 - **戰敗**：現實與內海的階段用 `faction_default`；找上門擋不住時，幫派與星旗是主播被抓，進那一方的戰敗事件；`fails_commission: true`。
@@ -1123,6 +1139,7 @@
   | `verified` | 料都查證過 | `meat`、`net`（兩面都給，欄位只收一個） | `opinion` | （待補） |
   | `second_source` | 第二個消息來源 | `meat`、`net`（兩面都給，欄位只收一個） | `opinion` | （待補） |
 
+- **輿論的欄位**（`opinion`）：`{"topic_kind": "ignite", "types": ["crime", "scandal"], "base": {"voice": 1, "wind": 0, "cells": ["relay"]}, "from_links": [{"link": "live_footage", "voice": 3}, {"link": "inside_mail", "add_card": "card_inside_scoop"}, {"link": "second_source", "add_card": "card_second_source"}, {"link": "source_credible", "wind": 1}, {"link": "op_major", "cells": ["wall"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`verified` 的「對手的否認第一次無效」欄位表沒有鍵，沒有寫進來。`scores` 沒有 id，不寫。沒有拿到 `live_footage`、`inside_mail`、`second_source` 任何一個時只有基本牌、開場風向 −1：欄位表沒有鍵，沒有寫進來。
 - **決定性的一步**：六回合，小勝以上算達成。
 - **附帶條件**：`on_record`、`no_exposure`（消息來源不能曝光）、`no_copy`（委託人要獨家）。
 - **戰敗**：同抹黑。
@@ -1193,6 +1210,7 @@
   | `leaker_quiet` | 洩料的人噤聲 | `meat` | `opinion` | （待補） |
   | `leaker_discredited` | 洩料的人信用破產 | `opinion` | `opinion` | （待補） |
 
+- **輿論的欄位**（`opinion`）：`{"topic_kind": "douse", "types": ["scandal", "gossip"], "base": {"voice": 2, "wind": 0, "cells": ["sakura", "nightingale"]}, "from_links": [{"link": "op_major", "cells": ["kaleido"]}, {"link": "op_minor", "wind": 1}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。`source_destroyed`、`leaker_quiet`、`leaker_discredited`、`leak_contents` 的效果（對手的公關點、強度、燃料、揭開對手）欄位表沒有鍵，沒有寫進來（仍在上面的 `opinion_setup` 骨架）。`scores` 沒有 id，不寫。
 - **決定性的一步**：六回合守住。開場你佔主流那一排的兩格（緋櫻映畫與夜鶯直播，或萬華鏡與其中一格），對手從街頭打上來。
 - **附帶條件**：`no_exposure`（委託人不能和這件事扯上關係）、`no_copy`（不准私留那份料）、`no_kill`。
 - **戰敗**：現實與內海的階段用手上有料那一方的勢力預設，狗仔是 `exposed`；`fails_commission: true`。
@@ -1259,6 +1277,7 @@
   | `endorsement` | 圈內背書 | `meat` | `opinion` | （待補） |
   | `old_dirt_cleared` | 舊汙點洗淨 | `net` | `opinion` | （待補） |
 
+- **輿論的欄位**（`opinion`）：`{"topic_kind": "ignite", "types": ["idol", "event"], "base": {"voice": 2, "wind": 0, "cells": ["wall"]}, "from_links": [{"link": "good_footage", "add_card": "card_hero_clip"}, {"link": "crowd_shot", "voice": 3}, {"link": "platform_hacked", "cells": ["nightingale"]}, {"link": "endorsement", "cells": ["fanclub"]}, {"link": "old_dirt_cleared", "wind": 2}, {"link": "op_major", "cells": ["doujin"], "voice": 2}, {"link": "op_minor", "voice": 2}, {"link": "op_lost", "wind": -2}]}`。決定性的一步是贏下最後一場輿論戰，所以不寫 `decisive`。這一型有造勢（`ignite`）與洗白（`whitewash`）兩種：欄位只收一個 `topic_kind`，寫造勢；洗白的開場（`base_whitewash`：聲量 1、風向 −3、佔對手對面的一格）欄位表沒有鍵，沒有寫進來。`scores` 沒有 id，不寫。
 - **決定性的一步**：造勢是分數比對手高；洗白是分數反超。
 - **附帶條件**：`no_exposure`（不能讓人知道是買來的）、`no_copy`、`on_record`。
 - **戰敗**：現實與內海的階段用對手的勢力預設，親衛隊是 `exposed` 或 `lesson`；`fails_commission: true`。

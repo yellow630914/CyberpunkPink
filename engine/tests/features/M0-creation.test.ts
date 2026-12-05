@@ -80,8 +80,8 @@ describe('M0-creation：每一步的檢查（CHARACTER 第 1、5 節；UI 第 14
   it('特質：4 點（存檔規則可以調）；缺陷退點數，最多 2 個；特質最多 8 個；出身特質不能買', () => {
     const game = setup()
     const { k, state } = game
-    expect(perkSummary(k, state, [])).toEqual({ left: 4, perks: 0, flaws: 0 })
-    expect(perkSummary(k, state, ['smooth_talker', 'tough', 'loose_lips'])).toEqual({ left: 2, perks: 2, flaws: 1 })
+    expect(perkSummary(k, state, [])).toEqual({ left: 4, over: 0, perks: 0, flaws: 0 })
+    expect(perkSummary(k, state, ['smooth_talker', 'tough', 'loose_lips'])).toEqual({ left: 2, over: 0, perks: 2, flaws: 1 })
     expect(perkBlock(k, state, ['smooth_talker', 'tough'])).toBeNull()
     expect(perkBlock(k, state, ['smooth_talker', 'tough', 'black_market'])).toMatch(/點/)
     expect(perkBlock(k, state, ['smooth_talker', 'tough', 'black_market', 'afraid_of_pain'])).toBeNull()
@@ -90,7 +90,7 @@ describe('M0-creation：每一步的檢查（CHARACTER 第 1、5 節；UI 第 14
     expect(perkBlock(k, state, ['origin_hive'])).not.toBeNull()
     expect(perkBlock(k, state, ['tough', 'tough'])).not.toBeNull()
     const rich = setup({ startPerkPoints: 6 })
-    expect(perkSummary(rich.k, rich.state, ['corp_reader'])).toEqual({ left: 3, perks: 1, flaws: 0 })
+    expect(perkSummary(rich.k, rich.state, ['corp_reader'])).toEqual({ left: 3, over: 0, perks: 1, flaws: 0 })
   })
 
   it('特質帶內容標籤（M4-fix-2；使用者 2026-11-26：保留、disable）：標籤被篩選關掉的特質照樣在目錄裡，perkFilterBlock 回原因、perkBlock 與整份檢查擋下，選不了', () => {

@@ -429,6 +429,7 @@ tools/import/
 - 2026-12-05：IMP-3-slice-a 完成（cpp-data；第 3 步切片 A）：七支轉換器＋`build_slice_a.py`，進包 286 筆、`check-pack` 對規則包＋本包（加 `--fill-legacy`）剩 21 條錯全是其他批還沒轉（網內敵人 12 個深海 id、`map_wall_ferry`）；必填欄位缺的四種只出 partial；題目 L1～L11（第 9 節格式）見工單第 4 節。
 - 2026-12-05：DOC-drafts（文件代理；S4、S5、R4 使用者裁決）：COMMISSION_TEMPLATES 十九型 `brief` 擬 19 句、類型特有連動名稱擬 81 個（皆標「（擬）」待使用者抽看）；`branches` 12 型（潛行 9、交涉 3）寫「無」；基本功 id `performance`／`seduction`／`negotiation` 改成 `perform`／`seduce`／`negotiate`（DATA、EVENTS、SKILLS、COMMISSIONS、COMMISSION_MAPS、COMMISSION_TEMPLATES）。連動 `type` 37 筆、`from`／`to`、數字、輿論對手條件、`squad`、`scouted` 情報 id 維持（待補／待平衡）。check.py 0 個問題；一覽與待補見 [DOC-drafts](DOC-drafts.md)。下一步：cpp-data 重跑（轉換器要認「（擬）」與 `branches` 的「無」）。
 - 2026-12-05（總指揮）：R4 的引擎那一半：`engine/data/world/maps.json` 3 處與 schemas 範例 3 處（defeat_event、event、job）的舊基本功 id 改成 perform／negotiate／seduce（原本指向不存在的基本功）；tests/data、tests/studio 806 條過，check-pack @base 0 錯。
+- 2026-12-05：DOC-net-gaps 完成（文件代理；U6、U8、U9、U12）：渡口格子圖（COMMISSION_MAPS 第 33 節）、12 筆蕾絲顏色、守衛程式動作改寫進招牌行動、19 型 `decisive`／`opinion` 欄位；轉換器讀不到的與拿不準的見 `dev/work/DOC-net-gaps.md`（X1～X7）。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 
@@ -475,5 +476,6 @@ tools/import/
 - **網內敵人（IMP-12-net-batch 回報，2026-12-05）U1～U13**，詳見 `dev/work/IMP-12-net-batch.md` 第 7 節。我的整理：
   - 引擎欄位（併進引擎工單）：U2 構裝 `ram` 允許 0（建議）；U3「鞭」「干擾」武器類別：T 系列 (c) 已在 M7-engine-followups-4 裡做，回來後重跑即可；U4 `flee_below` 改選填（建議）；U5 動態複製的寫法交架構師；U7 打法加 `none`（「不攻擊」），capture／neural 與「照雇主」交架構師對應；U10 化身 `human`＋`constructs` 維持（建議）。
   - 文件要補（派文件代理，照「寫個大概」）：U6 `map_wall_ferry` 格子圖；U8 9 筆蕾絲顏色；U9 守衛程式的「動作」放哪個欄位；U12 19 型委託的結構化 decisive／opinion。
-  - 照建議：U1 構裝 id 機械產生 c1…；U11 defeat 括號說明不帶入（交給玩家的 AI 潤色）。
+  - U1 構裝 id 機械產生 c1…：**使用者 2026-12-05：照建議。**
+  - 照建議（待使用者確認）：U11 defeat 括號說明不帶入（交給玩家的 AI 潤色）。
   - U13 順序：切片 B 的 5 條錯先修（等 followups-4 後的文件補欄與 B 重跑），再看網內 6 條。

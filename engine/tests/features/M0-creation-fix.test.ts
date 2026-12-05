@@ -178,8 +178,8 @@ describe('建角：起始的錢（CHARACTER 5.4 節：全部是現金；沒花�
     expect(money({ cyberSpent: 7, gearSpent: 11 })).toEqual({ base: 1500, cyber: 1500, gear: 250, total: 3250 })
     expect(money({ cyberSpent: 9 })).toEqual({ base: 1500, cyber: 500, gear: 0, total: 2000 })
     expect(creationBlocks(game.k, game.state, draft({ cyberSpent: 10, gearSpent: 12 }))).toEqual([])
-    expect(creationBlocks(game.k, game.state, draft({ cyberSpent: 11 }))).toEqual([{ step: 'cyber', reason: '義體點數只有 10 點。' }])
-    expect(creationBlocks(game.k, game.state, draft({ gearSpent: 13 }))).toEqual([{ step: 'gear', reason: '裝備點數只有 12 點。' }])
+    expect(creationBlocks(game.k, game.state, draft({ cyberSpent: 11 }))).toEqual([{ step: 'cyber', reason: '義體點數只有 10 點。', over: 1 }])
+    expect(creationBlocks(game.k, game.state, draft({ gearSpent: 13 }))).toEqual([{ step: 'gear', reason: '裝備點數只有 12 點。', over: 1 }])
     expect(creationBlocks(game.k, game.state, draft({ cyberSpent: -1 }))[0]).toEqual({ step: 'cyber', reason: '花掉的義體點數要是 0 以上的整數。' })
     expect(creationBlocks(game.k, game.state, draft({ gearSpent: 1.5 }))[0]).toEqual({ step: 'gear', reason: '花掉的裝備點數要是 0 以上的整數。' })
     // 步驟照建角的順序排：義體（第 6 步）在特質（第 7 步）之前，裝備（第 9 步）在最後
@@ -194,7 +194,7 @@ describe('建角：起始的錢（CHARACTER 5.4 節：全部是現金；沒花�
       expect(report.changes.filter((c) => c.op === 'cash' || c.op === 'cred')).toEqual([{ op: 'cash', delta: 2500 }])
     }
     const game = setup({ startCyberPoints: 6 })
-    expect(creationBlocks(game.k, game.state, draft({ cyberSpent: 7 }))).toEqual([{ step: 'cyber', reason: '義體點數只有 6 點。' }])
+    expect(creationBlocks(game.k, game.state, draft({ cyberSpent: 7 }))).toEqual([{ step: 'cyber', reason: '義體點數只有 6 點。', over: 1 }])
   })
 
   it('性質：花 c 點義體、g 點裝備，現金＝起始的錢 + (義體點數 − c) × 500 + (12 − g) × 150', () => {
