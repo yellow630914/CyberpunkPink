@@ -55,7 +55,7 @@ T.skill(f('proxy'), '代理', 1, 'back', 'active', 1, 1, f('prep'),
     net: {
       target: 'ally', picks: [{ key: 'how', label: '買什麼', kind: 'choice', required: true }],
       choose: [
-        { key: 'intel', label: '買情報', use: { cash: 'grade*300' }, do: [{ op: 'reveal' }, buff('proxy_intel', '買到的情報', { who: 'foes', turns: 1, until: 'own_turn_end', mods: [{ kind: 'hit', value: -2 }] })] },
+        { key: 'intel', label: '買情報', use: { cash: 'grade*300' }, do: [{ op: 'reveal' }, buff('proxy_intel', '買到的情報', { who: 'foes', until: 'next_attack', shared: true, mods: [{ kind: 'hit', value: -2 }] })] },
         { key: 'guard', label: '租守衛程式', use: { cash: 'grade*400' }, do: [buff('proxy_guard', '租來的守衛程式', { who: 'target', turns: 3, until: 'source_turn_start', mods: [{ kind: 'evade', value: 2 }] })] },
         { key: 'refill', label: '回填 RAM', use: { cash: 'grade*200' }, do: [{ op: 'net.ram', who: 'target', amount: 3 }] },
       ],

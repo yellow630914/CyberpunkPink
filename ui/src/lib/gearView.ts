@@ -32,6 +32,20 @@ export interface GearLookup {
   quickBlock(id: string): string | null
   /** 外套扣上時被蓋住的穿著格（引擎的 styleOf 說看不到的那幾格；沒給就是沒有被蓋住的） */
   covered?(): readonly string[]
+  /** 風格標籤的名字（引擎內容的傾向標籤；沒給就顯示標籤 id） */
+  styleName?(id: string): string
+}
+
+/** 背包裡那一疊的風格（實例資料 data.style 一個、data.styles 多個）；沒有是空的 */
+export function stackStyles(stack: ItemStack): string[] {
+  const d = stack.data as Record<string, unknown> | undefined
+  if (Array.isArray(d?.styles)) return d.styles.filter((x): x is string => typeof x === 'string')
+  return typeof d?.style === 'string' ? [d.style] : []
+}
+/** 名字後面接風格：一夜限定（女僕）；多個用、隔開 */
+export function styledName(look: GearLookup, name: string, stack: ItemStack): string {
+  const st = stackStyles(stack)
+  return st.length ? `${name}（${st.map((x) => look.styleName?.(x) ?? x).join('、')}）` : name
 }
 
 export type GearGroupId = 'worn' | 'acc' | 'carry'
@@ -144,10 +158,11 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
   const item = look.item(stack.id)
   if (item) {
     const legal = legalName(item.legal)
+    const nm = styledName(look, item.name, stack)
     return {
       key: stack.id, what: item.category === 'accessory' ? stack.id : null, stack, qty: stack.qty, category: item.category, filter: CATEGORY_FILTER[item.category] ?? 'misc', type: CATEGORY_NAMES[item.category] ?? item.category,
-      name: item.name, grade: clampGrade(item.grade), legal, size: item.size, crafted: false, ...quick(look, stack),
-      slotItem: { id: stack.id, name: item.name, grade: clampGrade(item.grade), icon: iconOf(item.category, undefined, item), legality: legal },
+      name: nm, grade: clampGrade(item.grade), legal, size: item.size, crafted: false, ...quick(look, stack),
+      slotItem: { id: stack.id, name: nm, grade: clampGrade(item.grade), icon: iconOf(item.category, undefined, item), legality: legal },
     }
   }
   const part = look.stackPart?.(stack) ?? look.part(stack.id)

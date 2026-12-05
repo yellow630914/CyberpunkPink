@@ -51,13 +51,14 @@ T.gap(s('handshake'), '握握手', 1, 'back', 'daily', 1, 1, s('support'))
 
 // ================================ 2 階 ================================
 T.skill(s('encore'), '安可', 2, 'front', 'stance', 1, 2, s('march'),
-  '曲目。開著時，同步中的隊友讓敵人過載，那名隊友退還 1 點行動點（全隊每回合一次）。深檔以上，換上這首歌的那一刻再給一名同步中的隊友 1 點行動點，只能在這一回合用（每場 1）。', 'approx',
-  'song；新鍵 net.on_link_overload（隊友讓敵人過載：行動點 +1，全隊每輪一次）；深檔的「換上那一刻給一名同步中的隊友」用 do_on＋隨機挑人（不限同步中、沒有每場 1 次的限制）',
+  '曲目。開著時，同步中的隊友讓敵人過載，那名隊友退還 1 點行動點（全隊每回合一次）。深檔以上，換上這首歌的那一刻再給一名同步中的隊友 1 點行動點，只能在這一回合用（每場 1）。', 'done',
+  'song；新鍵 net.on_link_overload（隊友讓敵人過載：行動點 +1，全隊每輪一次）；深檔的「換上那一刻給一名隊友」：stance_picks.on 選人（K16），do_on 用 branch { once } 包 ap { over_cap, who pick:mate }（每場一次）。選的人不限同步中',
   {
     use: { net: { ap: 1 } },
     net: {
       song: true, on_link_overload: [{ op: 'ap', amount: 1 }],
-      do_on: [{ op: 'branch', when: { sync_min: 'deep' }, do: [{ op: 'pick_random', key: 'mate', from: 'ally' }, { op: 'ap', who: 'pick:mate', amount: 1 }] }],
+      stance_picks: { on: [{ key: 'mate', label: '給誰 1 點行動點', kind: 'ally' }] },
+      do_on: [{ op: 'branch', when: { sync_min: 'deep' }, once: 'encore', do: [{ op: 'ap', who: 'pick:mate', amount: 1, over_cap: true }] }],
     },
   })
 
@@ -97,13 +98,13 @@ T.gap(s('sing_out'), '唱出來', 3, 'back', 'daily', 2, 2, s('one_line'))
 
 // ================================ 4 階 ================================
 T.skill(s('swan_song'), '絕唱', 4, 'front', 'stance', 2, 3, s('chorus'),
-  '曲目。開著時，你替隊友分擔感載改成全額承受。關掉或換掉這首歌的時候，把你目前的感載一次灌給一個敵人（最多 20 點，深檔以上最多 30 點），你的感載歸零並疊一層餘韻；這一下每場一次。', 'approx',
-  'song；link_full（全額分擔）；do_off：隨機挑一個敵人、新效果 link.dump（灌 max 20、深檔 30，歸零、餘韻 +1；每場一次）；灌給誰是隨機的（stance 的行動沒有目標可以選）',
-  { use: { net: { ap: 1 } }, net: { song: true, link_full: true, do_off: [{ op: 'pick_random', key: 'foe', from: 'foe' }, { op: 'link.dump', who: 'pick:foe', max: 20, deep_max: 30 }] } })
+  '曲目。開著時，你替隊友分擔感載改成全額承受。關掉或換掉這首歌的時候，把你目前的感載一次灌給一個敵人（最多 20 點，深檔以上最多 30 點），你的感載歸零並疊一層餘韻；這一下每場一次。', 'done',
+  'song；link_full（全額分擔）；stance_picks.off（required）關掉時選一個敵人（K16）；do_off 用 branch { once } 包 link.dump（灌 max 20、深檔 30，歸零、餘韻 +1；每場一次）',
+  { use: { net: { ap: 1 } }, net: { song: true, link_full: true, stance_picks: { off: [{ key: 'foe', label: '灌給誰', kind: 'foe', required: true }] }, do_off: [{ op: 'branch', once: 'swan_song', do: [{ op: 'link.dump', who: 'pick:foe', max: 20, deep_max: 30 }] }] } })
 
 T.skill(s('ill_take_it'), '我來擋！', 4, 'front', 'reaction', 2, 5, s('one_line'),
-  '同步中的隊友要被釘住時，你替他擋，那一次釘住的檢定 −5。（內海每場 1）', 'approx', '釘住的檢定沒有被擲的一方（見我很清醒）：改成同步中的隊友要被釘住時直接擋下（out_before 的 prevent），比 −5 強',
-  { use: { net: { ap: 0, per_fight: 1 } }, net: { trigger: { on: 'out_before', who: 'linked' }, react: { prevent: { how: ['pinned'] } } } })
+  '同步中的隊友要被釘住時，你替他擋，那一次釘住的檢定 −5。（內海每場 1）', 'done', '反應 checked：同步中的隊友被釘住（trigger who linked、if pin）時，釘住的檢定 DC +5（react.dc 5，等於釘的人的檢定 −5，K9）；取代原本的「直接擋下」',
+  { use: { net: { ap: 0, per_fight: 1 } }, net: { trigger: { on: 'checked', who: 'linked', if: 'pin' }, react: { dc: 5 } } })
 
 T.gap(s('dome'), '巨蛋', 4, 'front', 'active', 2, 8, s('concert'), { use: { per_fight: 1 } })
 

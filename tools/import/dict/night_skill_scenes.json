@@ -1023,12 +1023,15 @@
      "do": [
       {
        "op": "subdue",
-       "bonus": 4
+       "bonus": 4,
+       "waive": [
+        "lose_turn"
+       ]
       }
      ]
     }
    },
-   "src": "NIGHT_LESSONS「延伸」表「牽著走」（現實的主動，2 行每場 1 次：近身、這一場已經過載過的敵人，制伏檢定 +4）；dev/work/M7-skill-mech-a.md 第 7 節、dev/adr/0058；DATA-3（K10、IP4：DATA 3.1 的範例）"
+   "src": "NIGHT_LESSONS「延伸」表「牽著走」（現實的主動，2 行每場 1 次：近身、這一場已經過載過的敵人，制伏檢定 +4）；dev/work/M7-skill-mech-a.md 第 7 節、dev/adr/0058；DATA-3（K10、IP4：DATA 3.1 的範例）；M7-tuning-core 下游 A（ADR 0061、MA9）：制伏加 waive: [lose_turn]（放掉「對方過載、失去回合」那一條）"
   },
   "咬牙忍住": {
    "id": "nt_grit",

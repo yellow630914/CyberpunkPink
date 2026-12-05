@@ -46,8 +46,17 @@ T.gap(s('go_live'), '開台囉～', 1, 'back', 'daily', 1, 1, s('live_link'))
 // ================================ 2 階 ================================
 T.skill(s('flood'), '灌流', 2, 'front', 'active', 1, 2, s('expose'),
   '用手上的武器構裝攻擊一個化身，傷害加上導流階（最多 +3）。也可以改打一個節點：命中時那個節點被干擾一回合。', 'approx',
-  'net.flow { cap: 3 }：attack 的 damage 公式 tier 讀導流階（0 階加 0）；改打節點沒有（攻擊的目標是人，一個技能只有一種目標）',
-  { use: { net: { ap: 2, ram: 2 } }, net: { target: 'enemy', flow: { cap: 3 }, do: [{ op: 'attack', damage: 'tier' }] } })
+  'net.flow { cap: 3 }：attack 的 damage 公式 tier 讀導流階（0 階加 0）；改打節點（MA1 (a)）：choose 二選一，節點那邊命中時 cover { levels: −2, rounds: 1 }（那一格的遮蔽暫時降 2 級一輪，數字留平衡），不加傷害',
+  {
+    use: { net: { ap: 2, ram: 2 } },
+    net: {
+      target: 'enemy', flow: { cap: 3 }, picks: [{ key: 'way', label: '打什麼', kind: 'choice', required: true }],
+      choose: [
+        { key: 'avatar', label: '打化身', do: [{ op: 'attack', damage: 'tier' }] },
+        { key: 'node', label: '打節點', do: [{ op: 'attack', damage: 0 }, { op: 'cover', levels: -2, rounds: 1, if: 'hit' }] },
+      ],
+    },
+  })
 
 T.gap(s('host'), '主持', 2, 'front', 'stance', 1, 2, s('check_it'), { use: { ap: 1 } })
 

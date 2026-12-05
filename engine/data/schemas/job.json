@@ -230,7 +230,7 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "生成的雇主",
-        "help": "沒有固定雇主的工作寫這個（和「雇主」只能寫一個）：第一次上班或事件 { trigger: employer } 登場時引擎生一位，之後這份工作一直是他，親密度照他算（M7-small-6）。",
+        "help": "沒有固定雇主的工作寫這個（寫了「雇主」就不寫這一格）：第一次上班或事件 { trigger: employer } 登場時引擎生一位，之後這份工作一直是他，親密度照他算（M7-small-6）。",
         "onlyWhen": {
           "employer": "absent"
         }

@@ -791,6 +791,34 @@ def item_tags(c: Ctx, row: Row, cat: str | None, sid: str, effect: str) -> list[
     return out
 
 
+def style_pick_of(c: Ctx, row: Row, sid: str, line: int):
+    """M7-tuning-core 下游 A（ADR 0061）：換裝道具的 `style_pick`（拿到的時候選風格）。
+    「標籤」欄寫「（買的時候選一個風格）」→ count 1，from 是「一夜限定的十四款」表的風格（LEWD_SYSTEM 第 2 節的 id）；
+    效果欄寫「存三套風格」→ count 3（任何風格，不寫 from）。其餘的物品回 None。"""
+    tag, eff = row.get('標籤') or '', row.get('效果') or ''
+    if '買的時候選一個風格' in tag:
+        names, on = [], False
+        for ln in c.doc.lines:
+            cells = [x.strip() for x in ln.strip().strip('|').split('|')]
+            if len(cells) >= 2 and cells[0] == '風格' and cells[1] == '款':
+                on = True
+                continue
+            if on:
+                if not ln.strip().startswith('|'):
+                    break
+                if not set(cells[0]) <= set('-:'):
+                    names.append(md.strip_md(cells[0]).strip())
+        bad = [n for n in names if n not in STYLE]
+        if not names or bad:
+            c.u('item', sid, 'dict-miss', line, tag, f'一夜限定的十四款表的風格「{"、".join(bad) or "（表找不到）"}」不在 LEWD_SYSTEM 第 2 節的風格表，style_pick 不寫', False)
+            return None
+        return {'count': 1, 'from': [STYLE[n][0] for n in names]}
+    m = re.search(r'存([一二三])套風格', eff)
+    if m:
+        return {'count': {'一': 1, '二': 2, '三': 3}[m.group(1)]}
+    return None
+
+
 def do_item(c: Ctx, row: Row) -> None:
     sid = id_of(row.get('id'))
     sec = sec_no(row.h3) if row.h3 and sec_no(row.h2) == '7' else sec_no(row.h2) if sec_no(row.h2) == '6' else sec_no(row.h3)
@@ -828,6 +856,9 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['use'] = json.loads(json.dumps(df['use']))   # 讓玩家從背包吃（Q-D3；寫法照 testkit 的 USE）
             for g in df['gaps']:
                 c.u('item', ids[i], 'engine-gap', row.line, ids[i], f'drug：{g}')
+        sp = style_pick_of(c, row, ids[i], row.line) if cat == 'toy' else None
+        if sp:
+            e['style_pick'] = sp
         if cat in ('toy', 'accessory', 'clothing'):
             tg = item_tags(c, row, cat, ids[i], effect)
             if tg:

@@ -44,8 +44,8 @@ T.skill(s('poke'), '戳戳你', 1, 'back', 'active', 1, 1, s('look_here'),
   { use: { net: { ap: 1, per_turn: 1 } }, net: { target: 'enemy', range: [1, 3], needs: { bridged: true }, do: [{ op: 'load', amount: 6, type: 'pleasure', exact: true }] } })
 
 T.skill(s('sober'), '我很清醒', 1, 'back', 'passive', 2, 1, s('stand_in'),
-  '抵抗粉蕾絲的勸降與釘住的檢定 +1。', 'none', '釘住的檢定是釘人的一方擲（pinUnit 的 run.save 沒有 other），被釘的人沒有檢定可以加；粉蕾絲的勸降是效果 net.sync、沒有檢定。要 netcombat 在釘住之前發 check.before',
-  { net: { pending: true, text: '抵抗粉蕾絲的勸降與釘住的檢定 +1。（釘住與勸降沒有被擲檢定的一方：缺掛點）' } })
+  '抵抗粉蕾絲的勸降與釘住的檢定 +1。', 'done', '修正 resist +1（K9：別人對你擲的檢定，DC 加 1；釘住、制伏、效果 check 對人擲都帶 other），標籤 persuade、pin。勸降要寫成粉蕾絲對你擲（效果 check，tags persuade），這個修正才吃得到（MA6）',
+  { net: { mods: [{ kind: 'resist', value: 1, tags_any: ['persuade', 'pin'] }] } })
 
 T.skill(s('tell_me'), '說來聽聽', 1, 'back', 'active', 1, 1, s('read_people'),
   '對距離 3 以內一個化身或有人格的蕾絲擲交涉，難度同左；成功的話它被標記到你的下一回合，加值是 +1。', 'done', '交涉對意志（vs will）；成功掛 buff：hit_against +1，到我方下一回合開始（source_turn_start）',
@@ -79,8 +79,8 @@ T.skill(s('good_actor'), '演技派', 2, 'back', 'passive', 3, 1.5, s('disguise'
 
 // ================================ 3 階 ================================
 T.skill(s('charm_pose'), '媚態', 3, 'front', 'stance', 2, 2.5, s('stay'),
-  '開著時，你造成的快感傷害多 1d6。', 'approx', '修正 tease_bonus 1d6（內海欄現在放行 tease_hit、tease_bonus）；只算誘惑攻擊的傷害，戳戳你的 6 點不算',
-  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'tease_bonus', value: '1d6' }] } })
+  '開著時，你造成的快感傷害多 1d6。', 'done', '修正 dealt_bonus 1d6，標籤 pleasure（K21：你造成的每一筆快感傷害，受傷之前加；誘惑攻擊與戳戳你都算）',
+  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'dealt_bonus', value: '1d6', tags: ['pleasure'] }] } })
 
 T.skill(s('new_face'), '換臉', 3, 'front', 'active', 2, 3, s('disguise'),
   '換一個身分：你身上的標記與鎖定全部解除；到你的下一回合開始前，敵人不以你為目標，除非你是唯一的目標；這個身分被看穿，效果不跟著失效，照時間跑完。', 'approx',
@@ -153,8 +153,8 @@ T.skill(s('everyone'), '眾生相', 5, 'front', 'active', 3, 10, s('stand_in_for
   { use: { net: { ap: 0, per_fight: 1 } }, net: { pending: true, text: '偽裝被看穿時自動換成下一個身分。（戰鬥裡沒有識破這件事）' } })
 
 T.skill(s('silk'), '繞指柔', 5, 'back', 'stance', 3, 3.5, s('city_fall'),
-  '開著時，誘惑攻擊每回合可以用 2 次（多一次攻擊）；第二次的傷害少 1d6。', 'approx', '新修正 turn_extra（tags 寫組的名字 tease：每回合次數加 1）；「第二次少 1d6」沒有',
-  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'turn_extra', value: 1, tags: ['tease'] }] } })
+  '開著時，誘惑攻擊每回合可以用 2 次（多一次攻擊）；第二次的傷害少 1d6。', 'done', '修正 turn_extra（tags 寫組的名字 tease：每回合次數加 1）；第二次少 1d6：修正 dealt_bonus −1d6（標籤 pleasure），when.turn_use { group tease, min 2 }（K14：use.per_turn 的技能才計數，組名 tease）',
+  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'turn_extra', value: 1, tags: ['tease'] }, { kind: 'dealt_bonus', value: '-1d6', tags: ['pleasure'], when: { turn_use: { group: 'tease', min: 2 } } }] } })
 
 T.skill(s('the_real_me'), '這才是真的我', 5, 'back', 'passive', 6, 3, s('curtain_call'),
   '感載上限 +8；偽裝被看穿的那一回合，你過載時不閃斷。', 'approx', 'pool.load max +8；「被看穿那一回合不閃斷」同偽裝，寫不出來',

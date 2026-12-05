@@ -51,12 +51,12 @@ export function bodyRepairUse(useId: string): { how: 'shop' | 'self' | 'factory'
 
 // ---- 購物車（買與賣同一台）----
 
-export interface CartRow { mode: 'buy' | 'sell'; item: string; qty: number; /** 賣帶記號的那一件時指名是哪一件 */ uid?: string; /** 買今天的優惠那一筆（M7-ai-wiring-c；一般的買與買優惠是不同的兩列） */ deal?: boolean }
-export const rowKey = (r: Pick<CartRow, 'mode' | 'item' | 'uid' | 'deal'>): string => `${r.mode}:${r.item}:${r.uid ?? ''}${r.deal ? ':deal' : ''}`
+export interface CartRow { mode: 'buy' | 'sell'; item: string; qty: number; /** 賣帶記號的那一件時指名是哪一件 */ uid?: string; /** 買今天的優惠那一筆（M7-ai-wiring-c；一般的買與買優惠是不同的兩列） */ deal?: boolean; /** 買要選風格的東西（style_pick）選的風格；選不同風格的是不同的列 */ styles?: string[] }
+export const rowKey = (r: Pick<CartRow, 'mode' | 'item' | 'uid' | 'deal' | 'styles'>): string => `${r.mode}:${r.item}:${r.uid ?? ''}${r.deal ? ':deal' : ''}${r.styles?.length ? `:s=${r.styles.join(',')}` : ''}`
 
 /** 放一件進車：同一列就加個數（要不要超過今天剩的，由引擎的 buyBlock 在結帳前說） */
-export function addRow(rows: CartRow[], mode: CartRow['mode'], item: string, qty = 1, uid?: string, deal = false): CartRow[] {
-  const row: CartRow = { mode, item, qty, ...(uid !== undefined ? { uid } : {}), ...(deal ? { deal: true } : {}) }
+export function addRow(rows: CartRow[], mode: CartRow['mode'], item: string, qty = 1, uid?: string, deal = false, styles?: string[]): CartRow[] {
+  const row: CartRow = { mode, item, qty, ...(uid !== undefined ? { uid } : {}), ...(deal ? { deal: true } : {}), ...(styles?.length ? { styles: [...styles] } : {}) }
   const key = rowKey(row)
   const old = rows.find((r) => rowKey(r) === key)
   if (!old) return [...rows, row]
@@ -67,7 +67,7 @@ export const setQty = (rows: CartRow[], key: string, qty: number): CartRow[] => 
 
 /** 車裡的東西換成引擎收的購物車（買與賣各一串，用哪一種錢付） */
 export function toCart(rows: CartRow[], pay: Pool | 'favor', favors?: { small?: number; mid?: number }): Cart {
-  const line = (r: CartRow): CartLine => ({ item: r.item, qty: r.qty, ...(r.uid !== undefined ? { uid: r.uid } : {}), ...(r.deal ? { deal: true } : {}) })
+  const line = (r: CartRow): CartLine => ({ item: r.item, qty: r.qty, ...(r.uid !== undefined ? { uid: r.uid } : {}), ...(r.deal ? { deal: true } : {}), ...(r.styles?.length ? { styles: [...r.styles] } : {}) })
   const buy = rows.filter((r) => r.mode === 'buy').map(line)
   const sell = rows.filter((r) => r.mode === 'sell').map(line)
   return { ...(buy.length ? { buy } : {}), ...(sell.length ? { sell } : {}), pay, ...(pay === 'favor' && favors ? { favors: { ...(favors.small ? { small: favors.small } : {}), ...(favors.mid ? { mid: favors.mid } : {}) } } : {}) }

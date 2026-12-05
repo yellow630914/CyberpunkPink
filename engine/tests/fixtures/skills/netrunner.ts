@@ -37,13 +37,13 @@ T.skill(MA, '主控', 1, 'sig', 'passive', 3, 0, undefined,
   })
 
 T.skill(n('break_ice'), '破冰', 1, 'front', 'active', 1, 1, MA,
-  '用手上的武器構裝打一次攻擊，這一擊無視 2 點防護；打防火牆節點時遮蔽倍率 ×2。', 'approx', 'attack.pierce 2；遮蔽倍率 ×2 寫成 cover_mult_min 1（武器預設遮蔽倍率 0.5 的兩倍；武器自己是別的倍率時不對）',
-  { use: { net: { ap: 2, ram: 2 } }, net: { target: 'enemy', do: [{ op: 'attack', pierce: 2, cover_mult_min: 1 }] } })
+  '用手上的武器構裝打一次攻擊，這一擊無視 2 點防護；打防火牆節點時遮蔽倍率 ×2。', 'done', 'attack.pierce 2；遮蔽倍率 ×2 寫成 attack.cover_mult 2（遮蔽倍率再乘，M7-skill-mech-a K2；取代原本的 cover_mult_min 1）',
+  { use: { net: { ap: 2, ram: 2 } }, net: { target: 'enemy', do: [{ op: 'attack', pierce: 2, cover_mult: 2 }] } })
 
 T.skill(n('no_peeking'), '非請勿看', 1, 'front', 'reaction', 1, 2, MA,
-  '你被程式、蕾絲或潛網者攻擊時：這一下的感載 −4；對方沒打中的話，你立刻回打一次 1d6＋魅力調整值的感載。', 'approx',
-  '新鍵：react.damage（attacked 的傷害加減）寫了「感載 −4」；「沒打中就回打」要同一個反應做兩個時機（attacked 與 after），一個技能只有一個 trigger：沒做',
-  { use: { net: { ram: 1, per_turn: 1 } }, net: { trigger: { on: 'attacked', who: 'self' }, react: { damage: -4 } } })
+  '你被程式、蕾絲或潛網者攻擊時：這一下的感載 −4；對方沒打中的話，你立刻回打一次 1d6＋魅力調整值的感載。', 'done',
+  'react.damage −4（attacked 的傷害加減）；沒打中就回打：react.on_miss（M7-skill-mech-a K3，被攻擊時記下、那一擊沒打中才做；做的人是你、目標是攻擊的人），1d6＋魅力調整值的感載',
+  { use: { net: { ram: 1, per_turn: 1 } }, net: { trigger: { on: 'attacked', who: 'self' }, react: { damage: -4, on_miss: [{ op: 'load', who: 'attacker', amount: '1d6+mod:charm' }] } } })
 
 T.skill(n('seize'), '接管', 1, 'front', 'active', 1, 1, MA,
   '接管的管理行動加強：接管來的守衛程式 3 回合是我方的（原本一回合），照守衛程式的規則掛在我方一格，由你花 1 行動點指揮。', 'done',
@@ -88,13 +88,22 @@ T.skill(n('silence'), '靜默', 2, 'front', 'stance', 1, 2, n('not_home'),
   { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'trace_round', value: -2 }, { kind: 'trace_admin', value: -1 }] } })
 
 T.skill(n('rewrite_terrain'), '改寫地形', 2, 'front', 'active', 1, 2, n('seize'),
-  '造牆或拆牆一次做相鄰的兩格；或斷路持續到對方的下一回合結束。', 'approx',
-  '只做了「拆牆一次兩格」：檢定（admin:breach）成功就 cover −1 落在 area（目標那一格加玩家選的另一格）。「造牆」要目標是我方的一格（技能的目標一次只有一種）、「斷路」沒有效果可以叫（缺 net.cut）',
+  '造牆或拆牆一次做相鄰的兩格；或斷路持續到對方的下一回合結束。', 'done',
+  '三選一（目標是任何一格：choose 的 side 分我方與敵方）：拆牆、造牆都是檢定（admin:breach、admin:wall）成功就 cover 一級，加玩家選的相鄰的另一格（cover.also，M7-skill-mech-a K1）；斷路是檢定（admin:cut）成功就 net.cut { rounds: 1 }。「到對方的下一回合結束」照輪數近似成一輪（MA2）',
   {
     use: { net: { admin: 1, ram: 2 } },
     net: {
-      target: 'enemy_slot', picks: [{ key: 'also', label: '另一格（同時拆）', kind: 'foe_slot', required: false }],
-      do: [ADMIN_TRACE, ADMIN_CHECK('breach', '拆牆'), { op: 'cover', who: 'area', levels: -1 }],
+      target: 'any_slot',
+      picks: [
+        { key: 'way', label: '用法', kind: 'choice', required: true },
+        { key: 'also_foe', label: '相鄰的另一格（同時拆）', kind: 'foe_slot', required: false, for_choice: 'breach' },
+        { key: 'also_ally', label: '相鄰的另一格（同時造）', kind: 'ally_slot', required: false, for_choice: 'wall' },
+      ],
+      choose: [
+        { key: 'breach', label: '拆牆（可以同時拆相鄰的另一格）', side: 'foe', do: [ADMIN_TRACE, ADMIN_CHECK('breach', '拆牆'), { op: 'cover', levels: -1, also: 'also_foe' }] },
+        { key: 'wall', label: '造牆（可以同時造相鄰的另一格）', side: 'ally', do: [ADMIN_TRACE, ADMIN_CHECK('wall', '造牆'), { op: 'cover', levels: 1, also: 'also_ally' }] },
+        { key: 'cut', label: '斷路（到下一輪結束）', side: 'foe', do: [ADMIN_TRACE, ADMIN_CHECK('cut', '斷路'), { op: 'net.cut', rounds: 1 }] },
+      ],
     },
   })
 
@@ -108,10 +117,10 @@ T.skill(n('backflow'), '逆流', 2, 'back', 'reaction', 1, 5, n('silence'),
 
 // ================================ 3 階 ================================
 T.skill(n('inject'), '灌頂', 3, 'front', 'active', 2, 3, n('overheat'),
-  '一次攻擊造成 4d6 感載；目標這一回合已經過載過的話，再 +1d6。', 'approx', '快駭：hack.check（神經）＋ load 4d6；「這一回合已經過載」寫成「現在帶著閃斷」（branch needs.status flash，過載之後才有）',
+  '一次攻擊造成 4d6 感載；目標這一回合已經過載過的話，再 +1d6。', 'done', '快駭：hack.check（神經）＋ branch needs.overloaded round（目標這一輪已經過載過，M7-skill-mech-a K10）：是的話 4d6＋1d6，不是 4d6',
   {
     use: { net: { ap: 2, ram: 4 } },
-    net: { target: 'enemy', action_tags: ['hack'], do: [{ op: 'hack.check', class: 'neural', stop: true }, { op: 'load', amount: '4d6' }, { op: 'branch', needs: { status: 'flash' }, do: [{ op: 'load', amount: '1d6' }] }] },
+    net: { target: 'enemy', action_tags: ['hack'], do: [{ op: 'hack.check', class: 'neural', stop: true }, { op: 'branch', needs: { overloaded: 'round' }, do: [{ op: 'load', amount: '4d6' }, { op: 'load', amount: '1d6' }], else: [{ op: 'load', amount: '4d6' }] }] },
   })
 
 T.skill(n('backdoor'), '後門', 3, 'front', 'prep', 2, 3, n('silence'),
@@ -120,26 +129,34 @@ T.skill(n('backdoor'), '後門', 3, 'front', 'prep', 2, 3, n('silence'),
   { use: { slot: 1 }, prep: { slot: 1, scope: 'commission', net: { trace_start: -15 } } })
 
 T.skill(n('lockdown'), '封鎖', 3, 'front', 'active', 2, 6, n('rewrite_terrain'),
-  '敵方整排這一回合不能換位、不能補位，而且每一格的遮蔽降一級。', 'approx', '做了「每一格的遮蔽降一級」（cover who: foes −1）；「不能換位、不能補位」要斷路（缺 net.cut）',
-  { use: { net: { admin: 1, ram: 4, per_fight: 1 } }, net: { target: 'none', do: [ADMIN_TRACE, ADMIN_CHECK('cut', '封鎖'), { op: 'cover', who: 'foes', levels: -1 }] } })
+  '敵方整排這一回合不能換位、不能補位，而且每一格的遮蔽降一級。', 'done', '檢定（admin:cut）成功：敵方整排斷路一輪（net.cut { row, rounds: 1 }，K1）、每一格的遮蔽暫時降一級一輪（cover.rounds，K2）。「這一回合」照輪數近似成一輪（MA2）',
+  { use: { net: { admin: 1, ram: 4, per_fight: 1 } }, net: { target: 'none', do: [ADMIN_TRACE, ADMIN_CHECK('cut', '封鎖'), { op: 'net.cut', who: 'foes', row: true, rounds: 1 }, { op: 'cover', who: 'foes', levels: -1, rounds: 1 }] } })
 
 T.skill(n('thanks'), '謝謝招待', 3, 'back', 'passive', 4, 2, n('inject'),
   '你的攻擊讓目標過載時，你回 2 RAM，每回合一次。', 'done', '被動掛反應：overload／foe_by_self，use.net.per_turn 1，效果 net.ram +2',
   { use: { net: { ap: 0, per_turn: 1 } }, net: { trigger: { on: 'overload', who: 'foe_by_self' }, do: [{ op: 'net.ram', who: 'self', amount: 2 }] } })
 
 T.skill(n('watch_duty'), '值機', 3, 'back', 'stance', 2, 2.5, n('lockdown'),
-  '開著時，管理行動的檢定 +2；你造出來的牆（防火牆節點）受到的傷害減半。', 'approx', '做了「管理行動的檢定 +2」（save，tags admin）；「自己造的牆受傷減半」沒有對應的修正（缺：遮蔽耐久的傷害倍率）',
-  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'save', value: 2, tags: ['admin'] }] } })
+  '開著時，管理行動的檢定 +2；你造出來的牆（防火牆節點）受到的傷害減半。', 'done', '管理行動的檢定 +2（save，tags admin）；自己造的牆受傷減半：修正 cover_taken_pct −50（K2：遮蔽記做的人，受傷時照他的修正乘）',
+  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'save', value: 2, tags: ['admin'] }, { kind: 'cover_taken_pct', value: -50 }] } })
 
 // ================================ 4 階 ================================
 T.skill(n('puppet'), '傀儡', 4, 'front', 'active', 2, 4, n('inject'),
-  '有標記的化身或蕾絲，他下一回合的第一次攻擊由你指定目標，可以是他自己的隊友。', 'none', '沒有「指定敵人下一次攻擊的目標」的效果（缺：攻擊目標改寫）；標記（unit.ext.net.marked）也不能當 needs 的條件',
-  { use: { net: { ap: 2, ram: 5 } }, net: { pending: true, text: '有標記的化身或蕾絲，他下一回合的第一次攻擊由你指定目標，可以是他自己的隊友。' } })
+  '有標記的化身或蕾絲，他下一回合的第一次攻擊由你指定目標，可以是他自己的隊友。', 'done',
+  '需要目標帶標記（needs.status_kind mark，K5）；給一個傀儡狀態（hijack：下一次單點攻擊改打 aim；status.aim pick:to），目標是玩家選的人（敵方或我方都可以選）。「下一回合的第一次攻擊」寫成下一次攻擊（until next_attack）',
+  {
+    use: { net: { ap: 2, ram: 5 } },
+    net: {
+      target: 'enemy', needs: { status_kind: 'mark' },
+      picks: [{ key: 'to', label: '改打誰', kind: 'foe', required: true }],
+      do: [{ op: 'status', status: 'puppet', aim: 'pick:to' }],
+    },
+  })
 
 T.skill(n('wrong_person'), '看錯人囉', 4, 'front', 'active', 2, 4, n('backdoor'),
-  '一名隊友（含自己）掛上一層鏡像：他下一次被攻擊時，對方擲兩次命中取低的；那一下沒打中的話，他立刻反擊一次（照他手上的武器構裝，不花行動點與 RAM）。', 'none',
-  '沒有「擲兩次取低」的修正或反應（缺：命中的劣勢）；反擊要在被攻擊之後做（attacked 與 after 兩個時機）',
-  { use: { net: { ap: 2, ram: 3 } }, net: { pending: true, text: '鏡像：下一次被攻擊時對方擲兩次命中取低的；沒打中就反擊一次。' } })
+  '一名隊友（含自己）掛上一層鏡像：他下一次被攻擊時，對方擲兩次命中取低的；那一下沒打中的話，他立刻反擊一次（照他手上的武器構裝，不花行動點與 RAM）。', 'done',
+  '給一個鏡像狀態（mods.hit_adv_against −1：攻擊他的人命中擲兩次取低；on_missed：沒打中他就反擊攻擊的人；until next_attacked：被敵人打一次就用掉，K3、K4）；目標寫 ally_or_self（含自己，和現實欄同種）',
+  { use: { net: { ap: 2, ram: 3 } }, net: { target: 'ally_or_self', do: [{ op: 'status', status: 'mirror' }] } })
 
 T.skill(n('multitask'), '多工', 4, 'front', 'passive', 5, 3, n('watch_duty'),
   '管理行動每回合的次數 +1；每回合第一個管理行動的 RAM −1（最低 1）。', 'done', '修正 admin_uses +1、action_ram −1（tags admin、per_turn 1）',
@@ -155,19 +172,19 @@ T.skill(n('not_taking'), '不讓你帶走', 4, 'back', 'reaction', 2, 9, n('wron
 
 // ================================ 5 階 ================================
 T.skill(n('black_ice'), '黑冰', 5, 'front', 'active', 3, 10, n('puppet'),
-  '進攻的終極。一次攻擊，每花 1 點 RAM 擲一顆傷害骰；目標因為這一擊過載的話，他失去下一個回合，而且閃斷持續兩回合。', 'approx',
-  '花全部 RAM（至少 5）：傷害骰多（花掉的 RAM − 1）顆（和超頻同一個算法）；「因為這一擊過載」攻擊沒有回報，寫成「這一擊之後帶著閃斷」（branch needs.status flash）',
+  '進攻的終極。一次攻擊，每花 1 點 RAM 擲一顆傷害骰；目標因為這一擊過載的話，他失去下一個回合，而且閃斷持續兩回合。', 'done',
+  '花全部 RAM（至少 5）：傷害骰多（花掉的 RAM − 1）顆（和超頻同一個算法）；「因為這一擊過載」讀這一擊的 last.overloaded（K10）：後面兩個效果寫 if overloaded',
   {
     use: { net: { ap: 2, ram_all_min: 5, per_fight: 1 } },
     net: {
       target: 'enemy', attack: { spend: 'all', dice: 'spent_minus_1' },
-      do: [{ op: 'branch', needs: { status: 'flash' }, do: [{ op: 'status', status: 'lose_turn' }, { op: 'status', status: 'flash', turns: 2 }] }],
+      do: [{ op: 'status', status: 'lose_turn', if: 'overloaded' }, { op: 'status', status: 'flash', turns: 2, if: 'overloaded' }],
     },
   })
 
 T.skill(n('backup'), '備份', 5, 'front', 'active', 3, 10, n('not_taking'),
-  '防守的終極。我方整排每人排 8 點感載；到戰鬥結束，我方的人不會被釘住，倒下時也不會被扣線。', 'approx', '做了「每人排 8 點感載」；「不會被釘住、不會被扣線」要整場的保護（缺：免疫釘住與扣線的效果）',
-  { use: { net: { admin: 1, ram: 6, per_fight: 1 } }, net: { target: 'none', do: [ADMIN_TRACE, { op: 'vent', who: 'allies', amount: 8 }] } })
+  '防守的終極。我方整排每人排 8 點感載；到戰鬥結束，我方的人不會被釘住，倒下時也不會被扣線。', 'done', '每人排 8 點感載；到戰鬥結束不會被釘住、倒下不被扣線：net.untether { who: allies, pin: true }（K6）',
+  { use: { net: { admin: 1, ram: 6, per_fight: 1 } }, net: { target: 'none', do: [ADMIN_TRACE, { op: 'vent', who: 'allies', amount: 8 }, { op: 'net.untether', who: 'allies', pin: true }] } })
 
 T.skill(n('sysadmin'), '管理員', 5, 'front', 'active', 3, 10, n('multitask'),
   '改變規則的終極。接管這一場的地形：敵方整排的遮蔽降成暴露、我方整排的遮蔽升一級，場上所有的守衛程式 2 回合是我方的，追蹤度 −20。', 'done',

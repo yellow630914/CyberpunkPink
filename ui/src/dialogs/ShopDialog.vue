@@ -50,7 +50,7 @@ watch(() => props.shopId, (id) => { void e.trade.fillDeals(id) }, { immediate: t
 const launderSite = computed(() => e.trade.launderSite(props.shopId))
 const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? e.contentName('item', id) ?? id
 const gradeOf = (id: string): number => look.item(id)?.grade ?? 1
-const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true))
+const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true) && (l.styles ?? []).join(',') === (r.styles ?? []).join(','))
 
 const focusQuote = computed(() => {
   const f = focus.value
@@ -65,9 +65,40 @@ function slotOf(item: string, name: string) {
   const d = look.item(item)
   return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : {}) })
 }
-function addBuy(item: string) { rows.value = addRow(rows.value, 'buy', item); focus.value = { mode: 'buy', item } }
+/** 要選風格的東西（引擎的 style_pick）：先開選風格的面板，選好才放進車；不用選的直接放 */
+const picking = ref<{ item: string; deal: boolean; count: number; from?: readonly string[] } | null>(null)
+const picked = ref<string[]>([])
+const pickChoices = computed(() => (picking.value ? e.trade.styleChoices(picking.value) : []))
+function ask(item: string, deal: boolean, pick: { count: number; from?: readonly string[] } | undefined): boolean {
+  if (!pick) return false
+  picking.value = { item, deal, count: pick.count, ...(pick.from ? { from: pick.from } : {}) }
+  picked.value = []
+  focus.value = { mode: 'buy', item }
+  return true
+}
+function togglePick(id: string) {
+  const p = picking.value
+  if (!p) return
+  if (p.count === 1) { picked.value = [id]; return }
+  if (picked.value.includes(id)) picked.value = picked.value.filter((x) => x !== id)
+  else if (picked.value.length < p.count) picked.value = [...picked.value, id]
+}
+function confirmPick() {
+  const p = picking.value
+  if (!p || picked.value.length !== p.count) return
+  rows.value = addRow(rows.value, 'buy', p.item, 1, undefined, p.deal, picked.value)
+  picking.value = null
+}
+const styleText = (st?: readonly string[]): string => (st ?? []).map((x) => look.styleName?.(x) ?? x).join('、')
+function addBuy(item: string) {
+  if (ask(item, false, view.value?.shelf.find((r) => r.item === item)?.style_pick)) return
+  rows.value = addRow(rows.value, 'buy', item); focus.value = { mode: 'buy', item }
+}
 /** 買今天的優惠：購物車的列寫 deal（只能一個；價錢與能不能買是引擎的） */
-function addDeal(item: string) { rows.value = addRow(rows.value, 'buy', item, 1, undefined, true); focus.value = { mode: 'buy', item } }
+function addDeal(item: string) {
+  if (ask(item, true, view.value?.deals.find((d) => d.item === item)?.style_pick)) return
+  rows.value = addRow(rows.value, 'buy', item, 1, undefined, true); focus.value = { mode: 'buy', item }
+}
 function addSell(item: string, uid?: string) { rows.value = addRow(rows.value, 'sell', item, 1, uid); focus.value = { mode: 'sell', item, ...(uid !== undefined ? { uid } : {}) } }
 function remove(r: CartRow) { rows.value = removeRow(rows.value, rowKey(r)) }
 function payClick(p: Pool) {
@@ -156,9 +187,20 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
       <aside class="panel cut pad cart">
         <p class="h">購物車</p>
         <div v-if="!rows.length" class="empty-note">還沒有東西。</div>
+        <div v-if="picking" class="pick" data-style-pick>
+          <p class="h">選風格<Hint>選 {{ picking.count }} 個再放進車；可選的風格是引擎給的。</Hint></p>
+          <div class="opts" :role="picking.count === 1 ? 'radiogroup' : 'group'">
+            <button v-for="c in pickChoices" :key="c.id" type="button" class="opt" :class="{ on: picked.includes(c.id) }" :role="picking.count === 1 ? 'radio' : 'checkbox'" :aria-checked="picked.includes(c.id)" :data-style-opt="c.id" @click="togglePick(c.id)">{{ c.name }}</button>
+          </div>
+          <div class="go left">
+            <small class="k" data-pick-count>{{ picked.length }} / {{ picking.count }}</small>
+            <ReasonButton sm :reason="picked.length === picking.count ? null : `要選 ${picking.count} 個風格。`" data-style-confirm @go="confirmPick">放進車</ReasonButton>
+            <button type="button" class="btn sm" data-style-cancel @click="picking = null">取消</button>
+          </div>
+        </div>
         <div v-for="r in rows" :key="rowKey(r)" class="ln" data-cart-line>
           <span class="lm">{{ r.mode === 'buy' ? (r.deal ? '優惠' : '買') : '賣' }}</span>
-          <button type="button" class="lnm" :style="{ color: `var(--g${gradeOf(r.item)})` }" @click="focus = { mode: r.mode, item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }">{{ nameOf(r.item) }}<template v-if="r.qty > 1"> ×{{ r.qty }}</template></button>
+          <button type="button" class="lnm" :style="{ color: `var(--g${gradeOf(r.item)})` }" @click="focus = { mode: r.mode, item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }">{{ nameOf(r.item) }}<template v-if="r.styles?.length">（{{ styleText(r.styles) }}）</template><template v-if="r.qty > 1"> ×{{ r.qty }}</template></button>
           <b class="mono" :class="{ plus: r.mode === 'sell' }">{{ lineOf(r) ? `${r.mode === 'sell' ? '+' : ''}${fmt(lineOf(r)!.total)}` : '—' }}</b>
           <button type="button" class="rm" :aria-label="`拿掉${nameOf(r.item)}`" @click="remove(r)">✕</button>
         </div>
@@ -208,6 +250,10 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 </template>
 
 <style scoped>
+.pick { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--a); margin-bottom: var(--space-3); }
+.opts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.opt { padding: var(--space-2) var(--space-3); background: var(--bg-term); color: var(--ink-3); border: 0; cursor: pointer; font: 700 var(--fs-sm) var(--font); }
+.opt.on { background: var(--a); color: var(--on-a); }
 .deals { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
 .gd.deal { box-shadow: inset 0 0 0 1px var(--a); }
 .favor { display: grid; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--fs-sm); }

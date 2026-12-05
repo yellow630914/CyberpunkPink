@@ -64,8 +64,8 @@ T.skill(m('cool_down'), '冷卻處理', 1, 'front', 'active', 1, 1, SC,
   { use: { net: { ap: 1, per_fight: 1 } }, net: { target: 'near', do: [{ op: 'afterglow', amount: -1 }] } })
 
 T.skill(m('suture'), '縫合手', 1, 'back', 'passive', 2, 1, m('first_aid'),
-  '你的除錯排感載時多排 2 點。', 'approx', '修正 vent_dealt +2（tags skill）：技能做的排感載都吃得到，不只除錯（排隊領藥、全面翻修也多排 2 點）',
-  { net: { mods: [{ kind: 'vent_dealt', value: 2, tags: ['skill'] }] } })
+  '你的除錯排感載時多排 2 點。', 'done', '修正 vent_dealt +2，限定手術刀（tags sk_medic_scalpel：除錯是手術刀的內海欄；技能的 heal、vent 帶 [skill, 技能 id]，K20）',
+  { net: { mods: [{ kind: 'vent_dealt', value: 2, tags: ['sk_medic_scalpel'] }] } })
 
 T.gap(m('painless'), '止痛針', 1, 'back', 'reaction', 1, 4, m('first_aid'), { use: { ap: 0, per_fight: 1 } })
 T.gap(m('surgery'), '手術', 1, 'back', 'daily', 1, 0, m('dismantle'), { use: { slot: 1 }, daily: { kind: 'surgery', text: '自己動刀安裝、拆卸、修理義體（M4）。' } })
@@ -108,8 +108,8 @@ T.skill(m('dissection'), '解剖', 3, 'back', 'daily', 2, 0, m('take_off'),
   { use: { slot: 1 }, daily: { kind: 'dissect', text: '現實：戰後 1 小時，從被打倒的敵人身上拆下義體（M4）。內海：被打倒的蕾絲二選一，構裝或憑證。' }, net: { tags: ['dissect'] } })
 
 T.skill(m('locksmith'), '解鎖匠', 3, 'back', 'passive', 4, 2, m('take_off'),
-  '第一回合對蕾絲的近身構裝攻擊命中 +1。', 'approx', '修正 hit +1（when first_round、wield melee）；「對蕾絲」沒有條件可以寫（對手標籤不在 when 裡），內海的敵人幾乎都是蕾絲',
-  { daily: { kind: 'unlock', text: '解授權鎖的檢定 +2，失敗時不觸發回報（M4）。' }, net: { mods: [{ kind: 'hit', value: 1, when: { first_round: true, wield: 'melee' } }] } })
+  '第一回合對蕾絲的近身構裝攻擊命中 +1。', 'done', '修正 hit +1（when first_round、wield melee、other_tag lace:：對手帶任何一種蕾絲的標籤，K11）',
+  { daily: { kind: 'unlock', text: '解授權鎖的檢定 +2，失敗時不觸發回報（M4）。' }, net: { mods: [{ kind: 'hit', value: 1, when: { first_round: true, wield: 'melee', other_tag: 'lace:' } }] } })
 
 // ================================ 4 階 ================================
 T.skill(m('short_circuit'), '短路', 4, 'front', 'active', 2, 4, m('take_off'),
@@ -121,12 +121,12 @@ T.skill(m('field_surgery'), '戰地手術', 4, 'front', 'active', 2, 4, m('line_
   { use: { net: { ap: 3, per_fight: 1 } }, net: { target: 'near', do: FIX_ALL } })
 
 T.skill(m('not_sleep_yet'), '還不准睡', 4, 'front', 'reaction', 2, 9, m('flash_freeze'),
-  '每場一次，隊友在網內倒下時，他一定斷線回到現實，不會被扣線。不花行動點。', 'none', '反應擋得下倒下（out_before），但沒有「讓他拔線退出」的效果（缺：net.jack_out）；擋下之後留在戰鬥裡不是設計書要的',
-  { use: { net: { ap: 0, per_fight: 1 } }, net: { pending: true, text: '每場一次，隊友在網內倒下時，他一定斷線回到現實，不會被扣線。不花行動點。' } })
+  '每場一次，隊友在網內倒下時，他一定斷線回到現實，不會被扣線。不花行動點。', 'done', '反應 out_before／ally：react.jack_out（倒下改成拔線退出，K7，只在內海）；身上已經被扣上的線另外用 net.untether 清掉（MA5 (a)，兩件事分開）',
+  { use: { net: { ap: 0, per_fight: 1 } }, net: { trigger: { on: 'out_before', who: 'ally' }, react: { jack_out: true }, do: [{ op: 'net.untether' }] } })
 
 T.skill(m('chief_surgeon'), '主刀', 4, 'back', 'passive', 5, 2.5, m('field_surgery'),
-  '相鄰隊友的破損一律算輕的。', 'none', '破損的輕重在 netcombat 的 breakOne 裡（本來就有破損再中一次是重的），沒有修正可以問（現實的 wound_grade 內海不問）',
-  { net: { pending: true, text: '相鄰隊友的破損一律算輕的。' } })
+  '相鄰隊友的破損一律算輕的。', 'done', '修正 wound_grade −1，標籤 net_break，落在相鄰的隊友（who adjacent；netcombat 的破損問它，K8）',
+  { net: { mods: [{ kind: 'wound_grade', value: -1, tags: ['net_break'], who: 'adjacent' }] } })
 
 T.gap(m('workshop'), '工坊', 4, 'back', 'daily', 2, 0, m('short_circuit'), { use: { slot: 1 }, daily: { kind: 'workshop', text: '組裝義體、武器、護甲時檢定 +2（M4）。' } })
 

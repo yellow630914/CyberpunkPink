@@ -25,7 +25,7 @@ class MechA(unittest.TestCase):
     def test_outside_three_rows(self):
         o = self.by['nt_rel_leash_3']['outside']
         self.assertEqual((o['cap'], o['kind'], o['cells'], o['use']), (2, 'active', 2, {'ap': 2, 'per_fight': 1}))
-        self.assertEqual(o['meat'], {'target': 'enemy', 'range': [1, 1], 'needs': {'overloaded': 'battle'}, 'do': [{'op': 'subdue', 'bonus': 4}]})
+        self.assertEqual(o['meat'], {'target': 'enemy', 'range': [1, 1], 'needs': {'overloaded': 'battle'}, 'do': [{'op': 'subdue', 'bonus': 4, 'waive': ['lose_turn']}]})
         o = self.by['nt_grit']['outside']
         self.assertEqual((o['cap'], o['kind'], o['cells'], o['use']), (3, 'reaction', 3.5, {'ap': 0, 'per_fight': 1}))
         self.assertEqual(o['net'], {'trigger': {'on': 'checked', 'who': 'self', 'if': 'persuade'}, 'react': {'dc': 6}})

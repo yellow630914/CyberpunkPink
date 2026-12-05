@@ -53,8 +53,8 @@ T.skill(p('accompany'), '派駐', 1, 'back', 'active', 1, 1, p('cover_flight'),
 T.gap(p('dual_fire'), '雙聯火控', 2, 'front', 'active', 1, 2, p('one_more'), { use: { ap: 2 } })
 
 T.skill(p('escort'), '護航編隊', 2, 'front', 'stance', 1, 2, p('accompany'),
-  '只在第一回合：和守衛程式同一格的隊友迴避 +1。', 'approx', '姿態：drone.escort evade +1；開得了的條件是第一回合（use.net.first_round），開了就一直有效（沒有「第二回合起自己關掉」的寫法）',
-  { use: { net: { ap: 1, first_round: true } }, net: { do_on: [{ op: 'drone.escort', evade: 1, max: 2 }], do_off: [{ op: 'drone.escort', off: true }] } })
+  '只在第一回合：和守衛程式同一格的隊友迴避 +1。', 'done', '姿態：drone.escort evade +1；stance_rounds 1（到第 1 輪結束自動收起、做 do_off，不花行動點，K15）；開得了的條件仍是第一回合（use.net.first_round）',
+  { use: { net: { ap: 1, first_round: true } }, net: { stance_rounds: 1, do_on: [{ op: 'drone.escort', evade: 1, max: 2 }], do_off: [{ op: 'drone.escort', off: true }] } })
 
 T.skill(p('feedback_buffer'), '回灌緩衝', 2, 'front', 'passive', 3, 1.5, p('multitask'),
   '構裝體受到攻擊時，溢到你身上的感載每次 −2。', 'done', '修正 hull_backlash −2（核心：構裝體每吃一下，照比例算出來的回灌再減 2、最少 0；ADR 0028 第四節）',
@@ -79,8 +79,8 @@ T.skill(p('sync_dash'), '同步衝刺', 3, 'front', 'active', 2, 6, p('ram_in'),
 T.gap(p('saturation'), '飽和攻擊', 3, 'back', 'active', 2, 3, p('assault'), { use: { ap: 2, per_turn: 1 } })
 
 T.skill(p('smoke_cover'), '煙幕護航', 3, 'back', 'active', 2, 3, p('bastion'),
-  '每場 1 次：守衛程式掛的那一格，防火牆節點升一級，持續 2 回合。', 'approx', 'drone.smoke 2 回合：現實的煙霧是「打不破的半掩體」，防火牆節點「升一級」寫成同一個東西（掛在那一格的半掩體）',
-  { use: { net: { ap: 1, per_fight: 1 } }, net: { target: 'own_overlay', do: [{ op: 'drone.smoke', rounds: 2 }] } })
+  '每場 1 次：守衛程式掛的那一格，防火牆節點升一級，持續 2 回合。', 'done', '效果 cover { levels: 1, rounds: 2 }（暫時升一級兩輪，不動那一格本身，K2；目標是掛著的一台時落在它那一格）；取代原本的 drone.smoke',
+  { use: { net: { ap: 1, per_fight: 1 } }, net: { target: 'own_overlay', do: [{ op: 'cover', levels: 1, rounds: 2 }] } })
 
 T.skill(p('neural_hardening'), '神經硬化', 3, 'back', 'passive', 4, 2, p('sync_dash'),
   '構裝體狀態下，構裝體的感載上限 +4。', 'approx', '暫定讀法（ADR 0028 第九節第 2 題）：ITEMS 11.6「耐久就是構裝體自己的感載上限」，所以寫成被動 hull_hp +4（機體掛上時耐久的現在與上限一起加）；另一個讀法是機師本人的感載上限 +4（hull_load_max）', { net: { hull_hp: 4 } })
