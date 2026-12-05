@@ -1489,3 +1489,4 @@
 - 2026-12-05（總指揮）：IMP-27 審定：IN2/3/4b/9 交 M7-small-1（引擎小單），IN8 開 IMP-28，IN11 併進合成包。
 - 2026-12-05（文件代理）：DOC-EV5 停在 LURE_EVENTS 結尾：做完 ADULT_EVENTS 第七～十一節、IM7 七項、BP12（`wk_uso_s1_stage_gap`）、M7-engine-H 補充的寫法與 LURE_EVENTS 四節，逐列記在 [DOC-EV5](../../dev/work/DOC-EV5.md) 第 3 節；事件進包 515 → 693（轉換器貢獻 0，全部是改寫），LURE 137 件全部進包；DEFEAT_EVENTS 沒有動（0／64）；問題 BQ1～BQ19。
 - 2026-12-05（總指揮）：DOC-EV5 審定 BQ1～BQ19；契約段開 DOC-EV6；DEFEAT 等 engine-I 版本物件後開 DOC-EV7。
+- 2026-12-05（總指揮）：UI-BATTLE-TOKEN-2 審定：UT2-1 (b) 交 M7-small-1；開 DATA-1 資料單。

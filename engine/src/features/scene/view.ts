@@ -5,7 +5,7 @@ import type { GameState, Kernel } from '../../core'
 import type { SyncGear } from '../../core'
 import { clone } from '../../core'
 import type { ActionId, CircleRec, LinkRec, PositionEntry, SceneKind, SceneLayer, SceneRaw, Who } from './model'
-import { SYNC_GEARS, ACTION_NAME, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, knownPositions, knownSkills, parseDie, partName, isIntimatePart, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
+import { NO_DIE, SYNC_GEARS, ACTION_NAME, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, dieText, knownPositions, knownSkills, parseDice, partName, isIntimatePart, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
 import type { Preview, SceneInput } from './play'
 import { Play, candOf, costOf, diceOf } from './play'
 import { watchedNow } from './watch'
@@ -163,11 +163,15 @@ function playOf(k: Kernel, state: GameState, scene: SceneRaw): Play {
 
 function linkView(p: Play, l: LinkRec): LinkView {
   const t = l.to
-  const their = parseDie(l.link.their_load)!
-  const mine = parseDie(l.link.my_load)!
+  // 骰可以是骰的陣列（M7-small-1 IN2：1d6+1d3）
+  const their = parseDice(l.link.their_load) ?? NO_DIE
+  const mine = parseDice(l.link.my_load) ?? NO_DIE
   const mult = (id: string, part: string): number => (p.rules.load_base + p.sensAt(id, part) / p.rules.load_div) * p.mult(id) * p.boost(l.by) * p.gearMult(id)
-  const avg = (d: typeof their, id: string, part: string): number => round1(dieRange(d).avg * (d.sign > 0 ? mult(id, part) : 1))
-  const text = (d: typeof their): string => (d.n === 0 && d.flat === 0 ? '0' : (d.sign < 0 ? '−' : '') + (d.n > 0 ? `${d.n}d${d.sides}` : String(d.flat)))
+  const avg = (d: typeof their, id: string, part: string): number => {
+    const a = dieRange(d).avg
+    return round1(a * (a > 0 ? mult(id, part) : 1))
+  }
+  const text = (d: typeof their): string => dieText(d)
   return {
     id: l.id, by: p.who(l.by), by_id: l.by, to_id: l.to, kind: l.kind, source: l.source, name: l.name, mine: l.mine, mine_name: partName(l.mine), theirs: l.theirs, theirs_name: partName(l.theirs),
     per_round: { target_load: text(their), my_load: text(mine), fit: l.link.fit, target_avg: avg(their, t, l.theirs), my_avg: avg(mine, l.by, l.mine) }, fresh: l.round === p.s.round,
