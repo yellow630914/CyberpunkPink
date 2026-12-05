@@ -1,18 +1,19 @@
 // L6 功能 deck：化身的身體（M4-scene-net；dev/adr/0019 第九節與 P42；CHARACTER 1.1 節、CYBERSPACE 4 節）。
-// 化身是內海裡的那一份外觀：性別、外觀的詞條、三個可以自由開關的部位（加裝 extra、尾 tail、觸手 tentacle），外觀不改任何數值（CYBERSPACE 4.1 節）。
+// 化身是內海裡的那一份外觀：性別、外觀的詞條、三個可以自由開關的部位（加裝 addon、尾 tail、觸手 tentacle；DATA 第 1 節的部位 id），外觀不改任何數值（CYBERSPACE 4.1 節）。
 // 存在 actor.ext.deck.avatar：{ gender?, body?, parts, saved? }。沒有這一欄的人，化身照現實的那一份：性別照角色的、沒有多的部位。
 // 改化身的樣子（性別、外觀的詞條、加裝、尾、觸手，載入存著的一套）要站在設施種類帶 avatar: true 的地方（網內街區的 SKIN 店這一類；資料的欄位，M6-fix-carry W90），
 // 不花錢、不花時間；外觀描述（text）與只存檔（save）隨時可以改；戰鬥中、成人場景進行中都不能改。建角時的化身不走這個入口，不受影響。
 // 掛點 scene.body（features/scene 宣告，這裡只認名字與格式）：內海那一層回答化身的 parts；不給敏感度的修正（P42）；現實那一層不回答（現實的部位是義體的事）。
 // 報告 deck.avatar。對外：avatarOf、avatarBlock、avatarDraft、avatarBody。
+// 舊存檔（M7-small-2 SM1）：加裝原本寫 extra，讀檔時（save.loaded）由 migrateAvatarParts 改寫成 addon（目前的與存著的每一套）。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone, isRecord } from '../../core'
 import { EXT, extValue, isText } from './model'
 
 export const AVATAR_ACTION = 'deck.avatar'
-/** 化身可以自由開關的部位（場景的部位 id）。 */
-export const AVATAR_PARTS = ['extra', 'tail', 'tentacle'] as const
+/** 化身可以自由開關的部位（場景的部位 id，DATA 第 1 節；M7-small-2 SM1 把加裝從 extra 改成 addon）。 */
+export const AVATAR_PARTS = ['addon', 'tail', 'tentacle'] as const
 export type AvatarPart = (typeof AVATAR_PARTS)[number]
 /** 五個性別值（DATA 第 1 節）。 */
 export const AVATAR_GENDERS = ['male', 'female', 'femboy', 'trans_f', 'futa'] as const
@@ -24,7 +25,10 @@ const BODY_TEXT_MAX = 200
 /** 外觀描述（CYBERSPACE 4；使用者 2026-11-25）：玩家自己寫的一段話，最多這麼多字；我們這端不篩選、不改寫、不提示，原樣進 AI 的角色資料，不合規的由服務商擋 */
 export const AVATAR_TEXT_MAX = 200
 
-const PART_NAME: Record<AvatarPart, string> = { extra: '加裝', tail: '尾', tentacle: '觸手' }
+/** 化身部位的名字（給玩家看的中性文字）。 */
+export const AVATAR_PART_NAME: Record<AvatarPart, string> = { addon: '加裝', tail: '尾', tentacle: '觸手' }
+/** 舊的部位 id → 現在的（M7-small-2 SM1）：讀檔時改寫。 */
+export const LEGACY_AVATAR_PARTS: Readonly<Record<string, AvatarPart>> = { extra: 'addon' }
 
 /** 一套化身的樣子（目前的與存起來的都是這個形狀）。 */
 export interface AvatarLook {
@@ -85,6 +89,46 @@ export function avatarBody(state: Pick<GameState, 'actors'>, actor: string, laye
   return parts.length > 0 ? { parts: [...parts] } : undefined
 }
 
+// ---- 舊存檔（M7-small-2 SM1） ----
+
+/** 一串部位裡舊的 id 換成現在的（重複的只留第一個）；沒有舊 id 回 null。不是陣列的原樣不動。 */
+function renamedParts(raw: unknown): unknown[] | null {
+  if (!Array.isArray(raw) || !raw.some((p) => typeof p === 'string' && Object.hasOwn(LEGACY_AVATAR_PARTS, p))) return null
+  const out: unknown[] = []
+  for (const p of raw) {
+    const id = typeof p === 'string' && Object.hasOwn(LEGACY_AVATAR_PARTS, p) ? LEGACY_AVATAR_PARTS[p]! : p
+    if (!out.includes(id)) out.push(id)
+  }
+  return out
+}
+
+/**
+ * 讀檔修復（掛鉤 save.loaded）：化身的部位寫舊 id 的（加裝 extra），目前的與存著的每一套都改寫成現在的 id（addon）。
+ * 只改部位這一欄，其餘原樣；沒有要改的回 undefined。每個要改的人一筆 actor.ext 變更。
+ */
+export function migrateAvatarParts(state: Pick<GameState, 'actors'>): Change[] | undefined {
+  const out: Change[] = []
+  for (const [id, actor] of Object.entries(state.actors)) {
+    const ext = actor.ext[EXT]
+    const av = isRecord(ext) ? ext.avatar : undefined
+    if (!isRecord(av)) continue
+    let touched = false
+    const next: Record<string, unknown> = { ...av }
+    const parts = renamedParts(av.parts)
+    if (parts) (next.parts = parts), (touched = true)
+    if (Array.isArray(av.saved)) {
+      next.saved = av.saved.map((s) => {
+        const p = isRecord(s) ? renamedParts(s.parts) : null
+        if (!p) return s
+        touched = true
+        return { ...(s as Record<string, unknown>), parts: p }
+      })
+    }
+    if (touched) out.push({ op: 'actor.ext', id, key: EXT, value: { ...(ext as Record<string, unknown>), avatar: next } })
+  }
+  return out.length > 0 ? out : undefined
+}
+
 // ---- 改化身 ----
 
 export interface AvatarOpts {
@@ -94,7 +138,7 @@ export interface AvatarOpts {
   body?: Record<string, string> | null
   /** 外觀描述（玩家自己寫，最多 200 字，原樣存）；null 或空字串是清空 */
   text?: string | null
-  /** 開著的部位（整份換掉）：只收 extra、tail、tentacle */
+  /** 開著的部位（整份換掉）：只收 addon、tail、tentacle */
   parts?: string[]
   /** 把改完的樣子存成這個名字的一套（同名蓋掉；最多五套） */
   save?: string
@@ -181,7 +225,7 @@ function plan(avatar: Avatar, o: AvatarOpts): { next: Avatar; problem?: string }
   if (o.parts !== undefined) {
     if (!Array.isArray(o.parts)) return { problem: `部位要寫成一串（只收 ${AVATAR_PARTS.join('、')}）。` }
     const bad = o.parts.filter((p) => !isPart(p))
-    if (bad.length > 0) return { problem: `化身只能開 ${AVATAR_PARTS.map((p) => `${PART_NAME[p]}（${p}）`).join('、')} 這幾個部位，「${bad.map(String).join('、')}」不行。` }
+    if (bad.length > 0) return { problem: `化身只能開 ${AVATAR_PARTS.map((p) => `${AVATAR_PART_NAME[p]}（${p}）`).join('、')} 這幾個部位，「${bad.map(String).join('、')}」不行。` }
     next.parts = [...new Set(o.parts as AvatarPart[])]
   }
   if (o.save !== undefined) {
