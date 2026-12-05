@@ -51,7 +51,7 @@
   - scene_gate：place `{ block: [look], site: [look] }`；person `{ npc: [personality, leanings, adult_notes] }`。
   - scene_turn：person `{ npc: [personality, leanings, lines] }`。scene_talk：person `{ npc: [personality, leanings] }`。
   - `intent__pr_move.json`：faction `{ faction: [voice, business] }`。
-  - commission_gen：place `{ district: [summary, look], site: [look] }`；faction `{ faction: [business, inside, hold, rivals] }`；person `{ npc: [background, work, wants, hook, lines, pitch] }`（中間人與委託人共用一份欄位，`each` 會截掉後面的欄位；回報裡記下要不要分開）。
+  - commission_gen：place `{ district: [summary, look], site: [look] }`；faction `{ faction: [business, inside, hold, rival_notes] }`；person `{ npc: [background, work, wants, hook, lines, pitch] }`（中間人與委託人共用一份欄位，`each` 會截掉後面的欄位；回報裡記下要不要分開）。
   - npc_act：faction `{ faction: [business] }`；person `{ npc: [personality, work, wants, fears, secret] }`。
   - flavor_roster：place `{ district: [summary] }`；faction `{ faction: [look, culture] }`。flavor_shop：place `{ district: [summary], facility_type: [desc] }`；person `{ npc: [personality, lines] }`。
   - npc_news：person `{ npc: [personality, lines, knows] }`。design_part：faction `{ faction: [business, look] }`。

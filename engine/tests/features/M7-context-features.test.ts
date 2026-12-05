@@ -644,6 +644,33 @@ describe('2228：工坊的預覽、檢查、用量', () => {
   })
 })
 
+describe('2224（續）：描述讀不到（null）時外殼略過，不報錯', () => {
+  it('here 回了一個內容裡沒有的地點（例：網內內建的區）：read 回 null，場景層略過那一筆、其餘照送，請求照常成立', async () => {
+    const ghost: Feature = {
+      id: 'ctx_ghost',
+      install(k) {
+        k.prompts.desc.define({
+          kind: 'ghost', owner: 'ctx_ghost', role: 'place', rank: 5, fields: [{ id: 'look', name: '樣子', suggest: 10, max: 20 }],
+          read: () => null, here: () => ['gone'],
+        })
+        k.prompts.desc.define({
+          kind: 'real', owner: 'ctx_ghost', role: 'place', rank: 6, fields: [{ id: 'look', name: '樣子', suggest: 10, max: 20 }],
+          read: (_s, id) => ({ name: '真的', fields: [['look', `真的地方 ${id}。`]] }), here: () => ['r1'],
+        })
+      },
+    }
+    const defaults = { version: '0.1.0', shared: {}, tasks: [{ task: 'narrate', recipe: [{ kind: 'place_desc', count: [4, 0, 4], chars: 2000, each: 400 }] }] }
+    const { game, fake } = makeGame({ fake: new FakeProvider(), features: [ghost], promptDefaults: defaults as never })
+    const r = await game.act({ kind: 'free', text: '我看看四周' })
+    expect(r.status).toBe('applied')
+    const user = fake!.requestsFor('narrate').at(-1)!.messages.map((m) => m.content).join('\n')
+    expect(user).toContain('真的地方 r1。')
+    expect(user).not.toContain('ghost')
+    const p = game.prompts.preview('narrate', game.prompts.recent('narrate')[0]!.input)
+    expect((p.composed.scene?.blocks ?? []).map((b) => b.ref)).toEqual(['real:r1'])
+  })
+})
+
 describe('2229：表單：描述欄位的 desc、suggest、maxLength 與「描述（給 AI 看的）」分組', () => {
   /** 用一份描述欄位表（DescField[]）組出一張假的欄位表：desc、suggest、maxLength（list 是每一句、maxItems 是句數）。 */
   const tableOf = (fields: readonly DescField[], extra: Rec = {}): FieldTable => ({

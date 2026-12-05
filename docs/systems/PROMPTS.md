@@ -484,7 +484,7 @@ messages
 | scene_talk | — | — | 說話的雙方 `personality`、`leanings`：2（1～4），250，500 | 不帶（開關） |
 | sex_record、sink、tendency | — | — | — | 不帶（開關） |
 | pr_move | — | 對手的勢力 `voice`、`business`：1（0～1），300，300 | — | 不帶（開關） |
-| commission_gen | 委託所在的區 `summary`、`look`，要地 `look`：2（0～3），300，600 | 委託人與目標的勢力 `business`、`inside`、`hold`、`rivals`：2（0～4），400，800 | 中間人 `personality`、`hook`、`lines`、`pitch`；委託人與目標的人 `background`、`wants`：3（1～6），350，1,000 | 不帶（開關；流竄 AI 當中間人時的口吻改由中間人的 `pitch`） |
+| commission_gen | 委託所在的區 `summary`、`look`，要地 `look`：2（0～3），300，600 | 委託人與目標的勢力 `business`、`inside`、`hold`、`rival_notes`：2（0～4），400，800 | 中間人 `personality`、`hook`、`lines`、`pitch`；委託人與目標的人 `background`、`wants`：3（1～6），350，1,000 | 不帶（開關；流竄 AI 當中間人時的口吻改由中間人的 `pitch`） |
 | npc_act | — | 對象的勢力 `business`：1（0～2），150，300 | 對象 `personality`、`work`、`wants`、`fears`、`secret`（揭露之後才有）：1（1～2），400，800 | 不帶（開關） |
 | flavor_roster | 那一區 `summary`：1（0～2），100，200 | 這個人的勢力 `look`、`culture`：1（0～1），250，250 | — | 不帶（開關） |
 | flavor_shop | 那一區 `summary`、設施 `desc`：2（0～2），100，200 | — | 店主 `personality`、`lines`：1（0～1），300，300 | 不帶（開關） |

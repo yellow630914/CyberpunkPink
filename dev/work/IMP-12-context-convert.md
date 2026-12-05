@@ -39,7 +39,7 @@
 |---|---|---|---|
 | NPCS 第 2～7、9、10 節的人 | 外觀→`appearance`、穿著→`outfit`、性格→`personality`、她是誰／他是誰→`background`、門路→`work`、想要→`wants`、怕→`fears`、秘密→`secret.text`、傾向→`leanings`、鉤子→`hook`、台詞→`lines`（照「」切句）、關係→`knows`（「名字（關係）」，名字照字典對 id） | 住處、行程（切片 C 的結構欄位） | 職能、打起來、成員、在委託裡、和主角的關係、在哪、招募，與任何不在表上的標題 |
 | NPCS 8.2、8.4 節的流竄 AI（表格） | 樣子→`appearance`、牠是哪一種→`leanings`、想要→`wants`、原名→`background`（「原名是……」一句）、台詞→`lines` | — | 門路（W5：蠱惑留在世界書、委託的部分寫進 `pitch`；分不開的不猜）、在哪 |
-| CORPORATIONS、GANGS 的勢力 | 本業／做什麼→`business`、樣子→`look`、來歷→`history`、信什麼→`creed`、在緋夜城的負責人→`leader`、內部的矛盾→`inside`、怎麼拴住你→`hold`、和誰有仇→`rivals`、文化分支→`culture` | 部門（結構性的清單） | 家風、規矩、街上怎麼說、風格、賣點、問題、分級、各方案，與任何不在表上的標題；`voice` 沒有來源 |
+| CORPORATIONS、GANGS 的勢力 | 本業／做什麼→`business`、樣子→`look`、來歷→`history`、信什麼→`creed`、在緋夜城的負責人→`leader`、內部的矛盾→`inside`、怎麼拴住你→`hold`、和誰有仇→`rival_notes`、文化分支→`culture` | 部門（結構性的清單） | 家風、規矩、街上怎麼說、風格、賣點、問題、分級、各方案，與任何不在表上的標題；`voice` 沒有來源 |
 | DISTRICTS 的區 | 第一段沒有標題的第一句→`summary`、樣子→`look`、誰管→`rulers`、鄰里→`customs`、街上常有的事→`street`、街區與地標→有自己一筆 `block` 的寫進那個街區的 `look`，其餘寫進 `landmarks` | — | 分不開的街區與地標段落、兩套治安、進出、結構、事件舉例等 |
 | SITES 的要地 | 介紹段的第一句→`summary`、其餘→`look` | 進入、守備、可以做（機制） | 沒有介紹段的要地 |
 | 內海各區（IMP-5c P2 的那幾段） | 一段→`net_region.look` | — | 對不上 `net_region` id 的段落 |

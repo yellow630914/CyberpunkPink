@@ -21,7 +21,7 @@ describe('2201：npc 與 faction 的描述欄位與檢查（只看格式與字�
     expect(NPC_DESC_FIELDS.find((f) => f.id === 'adult_notes')!.adult).toBe(true)
     expect(NPC_DESC_FIELDS.find((f) => f.id === 'secret')).toMatchObject({ special: 'secret', name: '秘密', suggest: 120, max: 300 })
     expect(NPC_DESC_FIELDS.find((f) => f.id === 'knows')).toMatchObject({ special: 'knows', name: '認識', max: 40, list: { max: 8 } })
-    expect(FACTION_DESC_FIELDS.map((f) => f.id)).toEqual(['business', 'look', 'history', 'creed', 'leader', 'inside', 'hold', 'rivals', 'culture', 'voice'])
+    expect(FACTION_DESC_FIELDS.map((f) => f.id)).toEqual(['business', 'look', 'history', 'creed', 'leader', 'inside', 'hold', 'rival_notes', 'culture', 'voice'])
     for (const f of [...NPC_DESC_FIELDS, ...FACTION_DESC_FIELDS]) expect(f.suggest, f.id).toBeLessThanOrEqual(f.max)
   })
 

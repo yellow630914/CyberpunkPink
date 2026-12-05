@@ -62,7 +62,7 @@ export const FACTION_DESC_FIELDS: readonly DescField[] = [
   { id: 'leader', name: '負責人', suggest: 60, max: 150 },
   { id: 'inside', name: '內部的矛盾', suggest: 80, max: 200 },
   { id: 'hold', name: '怎麼拴住人', suggest: 80, max: 200 },
-  { id: 'rivals', name: '仇家與生意', suggest: 80, max: 200 },
+  { id: 'rival_notes', name: '仇家與生意', suggest: 80, max: 200 },
   { id: 'culture', name: '文化', suggest: 80, max: 200 },
   { id: 'voice', name: '說話的方式', suggest: 80, max: 200 },
 ]

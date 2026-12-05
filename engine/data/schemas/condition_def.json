@@ -221,6 +221,14 @@
   },
   "examples": [
     {
+      "id": "cd_bruise",
+      "name": "瘀傷",
+      "text": "外觀記號（AI 讀得到），不影響檢定",
+      "duration": {
+        "days": 1
+      }
+    },
+    {
       "id": "cd_shaken",
       "name": "受驚",
       "text": "定力 −1、先攻 −2",

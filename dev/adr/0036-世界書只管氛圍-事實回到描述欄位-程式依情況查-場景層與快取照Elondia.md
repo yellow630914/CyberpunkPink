@@ -57,7 +57,7 @@
 | `npc`（固定 NPC） | `appearance` 外觀、`outfit` 穿著、`personality` 性格、`background` 公開的來歷、`work` 做什麼營生（中間人的門路）、`wants` 想要、`fears` 怕、`leanings` 傾向的樣子、`hook` 把人拉進什麼事、`lines` 台詞（最多 4 句）、`pitch` 發委託的口吻（流竄 AI 與中間人）、`adult_notes` 成人向的細節（只在成人路由）、`secret` 秘密（`{ text, gate }`，揭露之後才送） | NPCS 1.2 的欄位：外觀、穿著、性格、門路、想要、怕、秘密、傾向、鉤子、台詞（「她是誰」一段是 `background`）。「住處」「行程」是結構欄位（`home`、`haunts`），不另開散文欄位 |
 | 生成的人 | 讀 `actor.ext.flavor`（flavor_roster 交的 `appearance`、`personality`、`background`、`job`、`quirk`、`hook`）；沒有 flavor 時由 `persona` 與 `look` 組一行外觀與個性 | 已有的 flavor_roster |
 | 主角（`pc`） | `look`：外觀一段（現在 `people.ts` 的 `look`，私處只在成人路由而且篩選沒關） | 已有 |
-| `faction` | `business` 本業、`look` 樣子、`history` 來歷、`creed` 信什麼、`leader` 在緋夜城的負責人、`inside` 內部的矛盾、`hold` 怎麼拴住你、`rivals` 和誰有仇、`culture` 文化分支的樣子、`voice` 說話的方式 | CORPORATIONS、GANGS 各勢力的段落；「玩法」「級別」「部門」不搬（設計備註與結構性的清單） |
+| `faction` | `business` 本業、`look` 樣子、`history` 來歷、`creed` 信什麼、`leader` 在緋夜城的負責人、`inside` 內部的矛盾、`hold` 怎麼拴住你、`rival_notes` 和誰有仇、`culture` 文化分支的樣子、`voice` 說話的方式 | CORPORATIONS、GANGS 各勢力的段落；「玩法」「級別」「部門」不搬（設計備註與結構性的清單） |
 | `district` | `summary` 一句話、`look` 樣子、`rulers` 誰管、`customs` 鄰里與區域的規矩、`street` 街上常有的事、`landmarks` 沒有自己一筆內容的地標 | DISTRICTS 各區的段落 |
 | `block` | `look` 樣子 | DISTRICTS 的「街區與地標」 |
 | `site` | `summary` 一句話、`look` 樣子 | SITES 各要地的介紹段；「進入」「守備」「可以做」是機制，不搬 |

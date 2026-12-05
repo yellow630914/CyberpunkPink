@@ -90,7 +90,7 @@
 3. **認識的人**：`knows` 組成最後一行；指到不存在的 npc 時那一筆略過，`ready` 檢查回錯。（2222）
 4. **生成的人**：有 flavor 時 `job` 對到 `work`、`quirk` 對到 `lines`；沒有 flavor 時有一行外觀；不是 npcs 的人回 null。（2223）
 5. **地點**：在要地裡時 `here` 的順序是區、街區、要地、設施；在網內時有網內的區；要地的 `links` 是擁有者；區的 `links` 照 `district.factions` 的順序。（2224）
-6. **欄位的上限**：`district.look` 401 字、`site.summary` 101 字 validate 回錯；400、100 字沒有；任何字詞都不回錯。（2225）
+6. **欄位的格式與硬上限（W10）**：`district.look`、`site.summary` 等描述欄位超過建議與上限（401 字、101 字）照收；4,001 字或格式不對（不是字串）只拿掉那一欄（`validateEntries` 回帶 `field` 的問題）、不丟整筆；任何字詞都不回錯。（2225）
 7. **世界書的排序與預算**：兩條關鍵字條目、命中次數多的 `order` 大：送的順序照 `order`；關鍵字組超過 3,000 字的那一條與之後的是 `over_budget`。（2226）
 8. **短版、開關、黏著**：`form: 'brief'` 時有 `brief` 的送短版、沒有的送全文，變體的 `brief` 優先；`off` 時每一條 `idle`；`keep` 裡的條目這一次沒命中仍是 `triggered` 而且排在前面；被篩選關掉的題材即使在 `keep` 也是 `filtered`。（2227）
 9. **工坊**：預覽的列有 `layer` 與 `scene`；`volatile_in_rules` 在 execution 用了 `{{buzz}}` 時出現；`layerHits` 在 cacheRead 等於前兩層的 token 時，前兩層是 1、場景是 0。（2228）
