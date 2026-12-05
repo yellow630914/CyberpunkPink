@@ -63,3 +63,17 @@
 
 ## 總指揮審定 AO1～AO10（2026-12-05）
 - 全部照建議。AO1、AO2、AO3、AO6 由同一個代理接著做（文件改寫、字典加 `鞭 → whip`、拆變體條目）後重轉；AO8 等區的轉換器。
+
+## 5. AO1、AO2、AO3、AO6 的後續（2026-12-05，同一代理）
+
+| 項目 | 做法 | 結果 |
+|---|---|---|
+| AO1 | ENEMY_ROSTER 夜鶯、鎮壓的 `cred_def` 改 `{ "lt": 101, "amount": 1 }` | 輿論對手 **30／30** 進包 |
+| AO2 | `dict/enemy_net.json`：`鞭 → whip`（`干擾` 仍沒有對應） | `en_ed_lace_collar`、`en_lace_wild_nest`、`en_deep_tether`、`en_deep_garment` 進包；deep_sea 兩個錯消失 |
+| AO3 | ENEMY_ROSTER 拆出 `en_lace_gatekeeper_black`（蕾絲黑、武器門閂改快感、`neural`、戰敗 `polluted`）與 `en_nc_lace_flux_black`（起始黑色、`neural`、`polluted`）；基本款戰敗單寫 `"pinned"`，流形蕾絲基本款打法寫 `capture` | 兩個新條目進包 |
+| AO6 | `en_deep_reflection` 只留 IV 級（`grades` IV）；新增 `en_deep_reflection_v`（V 級：兩把構裝、同步 `deep`） | 兩筆都進包。注意：引擎規則表 `deep_rule.terrain.mirror_foe` 只認 `en_deep_reflection`（IV），V 級的不會被鏡潮抽到，要抽到得由規則表或深海資料另指（交架構師） |
+
+- 網內敵人 **86／86** 進包（文件多了 3 個條目；83／83 的 83 已全進）；敵人整體進包 231（文件 227 個 id＋跟班 6，剩 2 筆現實類沒過：`en_drone_patrol` 認不出「小口徑槍」、`en_drone_shield` 站位「掛在它保護的人那一格」，不在這批）。
+- `check-pack --fill-legacy` slice-a、slice-ab-lore：**31 錯**，全是 `commission_type` 的 `goal_*` 直播目標查不到（AL3，等事件轉換）；沒有別的錯。
+- 測試 204 個全過（`鞭` 的測試改用 `干擾`、輿論對手改 30／30）；`check.py` 0 個問題。
+- 問題 AP1：`mirror_foe` 只指 `en_deep_reflection`，V 級倒影進不了鏡潮。建議規則表 `mirror_foe` 收陣列或依深度挑（架構師）；先不處理。
