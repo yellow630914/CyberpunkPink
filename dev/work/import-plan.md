@@ -442,6 +442,7 @@ tools/import/
 - I10（IMP-doc-ids 的發現）. 介面程式的區 id 還是舊的（`ui/src/styles/tokens.css`、`ui/src/data/districts.ts` 用 `ave42`、`sakura`、`glass`、`rust`）；引擎 `maps.json` 的 `district_weight` 用 `sakura`，`origins.json` 出身 `oldport`、`pleasure` 對 QUESTS 的 `port`、`redlight`。處理：介面跟著改（另開小單，避開 `engine.ts`）；引擎資料照 I3 不重跑，第 3 步轉換時對齊。（總指揮處理，文件與實作同步）**介面部分 2026-12-05 完成**（[IMP-10-ui-districts](IMP-10-ui-districts.md)）；引擎資料的區 id 還沒對齊，見該單第 3 節。
 - I11（IMP-doc-ids 的小事，留給文件代理）：3.1 四列只寫「一分咲／三分咲／五分咲／滿開」沒寫系列（id 暫給 `cyb_hizakura_arm_*`）；CRAFTING 14 耳肌範例從二級換成 `part_ear_muscle_bloom`（ITEMS 沒有二級）。
 - K1～K11（IMP-5-lore-prose 的發現，2026-12-05）：全文（前因、選項、建議）在 [IMP-5-lore-prose](IMP-5-lore-prose.md) 第六節。摘要：K1 關係表拆進各人物、鉤子不放／K2 用語規定放共用文風區塊／K3 萌的行為另出一條／K4 藥條目改成感覺描述，接受／K5 內海總述＋各層／K6 一般人的一天附在生成 NPC 的任務上／K7 共用關鍵字先維持／K8 勢力關係拆三條、魔法少女拿掉「鎮溺隊」key／K9 傳聞依地方拆／K10 橋接區一條、各區談身體拆進區條目／K11 流竄 AI 一律 minSink 50。**使用者 2026-12-05：K1～K11 全照建議。**
+- L1～L11（IMP-3-slice-a 的發現，2026-12-05）：全文在 [IMP-3-slice-a](IMP-3-slice-a.md) 第 4 節。多數是設計書缺欄位（勢力簡稱、設施 id、單張模板圖 id、委託三種的欄位、交通線、輿論戰對手、地圖裝置詞），建議由文件代理補；L4 類型詞以 `fits` 樣本為準；L5 直播目標要的事件請架構師加；L10（＝I9）「舊港不加」改寫成 1；L11 出身 id 以規則表為準、改 QUESTS。等使用者。
 - **使用者 2026-12-05：I1～I6 全照建議。**（I1 (a)、I2 (b)、I3 不動、I4 另開、I5 照暫定、I6 (a)）
 - **使用者 2026-12-05：J1、J3～J6 照建議**（J1 (a)、J3 (a)、J4 照這樣、J5 (a)、J6 (a)）。**J2 使用者 2026-12-05 選 (a)**：題材 id 先不寫，等有完整的題材 id 表再批次補；在那之前世界書條目照送。
 - 2026-12-05：派 IMP-doc-ids（文件代理；I1 區 id 統一、I2 ITEMS 加 id 欄）與 IMP-6-rules-kinds（cpp-data；I6 屬性與基本功搬進規則包）。第 3 步等這兩張回來。

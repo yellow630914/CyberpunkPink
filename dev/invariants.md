@@ -2749,15 +2749,15 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 ## IMP-6-rules-kinds（attribute、skill 挪進規則包；匯入計畫 D10／I6）
 
-不變式號碼 2045～2049（2048、2049 保留）。測試在 `engine/tests/data/M7-data-packs.test.ts`；`engine/tests/studio/IMP-1-cli.test.ts` 2034、2037 跟著改。
+不變式號碼 2045～2049（2048、2049 由 IMP-8-check-pack 用掉，見下一節）。測試在 `engine/tests/data/M7-data-packs.test.ts`；`engine/tests/studio/IMP-1-cli.test.ts` 2034、2037 跟著改。
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
 | 2045 | `attribute`、`skill` 共 24 筆在規則包、不在基本世界；筆與順序和 `CORE_PACK` 一模一樣；仍是不可蓋的種類；一個種類只在一個包；規則包只收「可蓋的種類（扣掉 npc、deep_sea、npc_life）加 attribute、skill」 | import-plan D10；DATA 15.1 | `engine/tests/data/M7-data-packs.test.ts`「2045」與分包那一條 |
 | 2046 | 規則包單獨載入：任何訊息都不再指向 `skill`／`attribute`（以前 39 條）；剩下的只有指向 `faction`、`item`、`enemy` 的 27 條（已知，等使用者決定）；兩包疊起來每一筆的 `originOf` 是 `rules` | import-plan I7 | 同上「2046」 |
 | 2047 | 換包之後疊法的行為和以前一樣：玩家的包照舊整筆取代同 id 的 attribute／skill（結果與載入狀態和舊的分法逐項相同）；內建的第三個包再放同 id 照舊整批擋下 | DATA 15.3、1.2 | 同上「2047」 |
-| 2048 | （保留給 IMP-6-rules-kinds 的後續，還沒用） | — | — |
-| 2049 | （保留給 IMP-6-rules-kinds 的後續，還沒用） | — | — |
+| 2048 | （IMP-8-check-pack 用掉，見下一節） | — | — |
+| 2049 | （IMP-8-check-pack 用掉，見下一節） | — | — |
 
 ## M7-ui-wire-3（把 M7-engine-followups-3 的引擎介面接進 ui/；dev/work/M7-ui-wire-3.md）
 
