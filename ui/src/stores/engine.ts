@@ -3,7 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
 import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
-import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
+import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
 import { buildPreview, stepStateOf, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
 import type { StepRecord, JudgingView, LiveText } from '@engine/src'
 import { JUDGING_BLOCK, LOG_KEEP_DEFAULT } from '@engine/src'
@@ -3527,6 +3527,10 @@ export const useEngine = defineStore('engine', () => {
       aiTick.value++
       return notes
     },
+    /** 描述欄位的登錄表（M7-context-ui；配方表勾欄位用）：照 role 再照 rank，欄位是複製的一份 */
+    describers: (): DescriberInfo[] => { void aiTick.value; return game.prompts.describers() },
+    /** 注入配方一類資料的中文名（k.prompts.data 登記的 name）；沒登記是 undefined */
+    dataName: (kind: string): string | undefined => game.k.prompts.data.get(kind)?.name,
     /** 最近五樓的鏈裡這個任務的輸入（新的在前；只在記憶體） */
     recent: (task?: string): RecentInput[] => { void state.value; return game.prompts.recent(task) },
     /**

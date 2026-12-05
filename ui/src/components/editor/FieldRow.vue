@@ -7,6 +7,8 @@ import JsonBox from './JsonBox.vue'
 import FeedList from './FeedList.vue'
 import LaterList from './LaterList.vue'
 import { useEditor } from '../../stores/editor'
+import { useEngine } from '../../stores/engine'
+import { NOTE_NOT_SENT, OVER_NOTE, descCountOf } from '../../lib/descView'
 
 /**
  * 表單的一格（照引擎 formModel 的 FormField 畫；13 種元件）。只編排：寫值走 store.setField，條件、必填、唯讀都用引擎算好的欄位模型與 whenHolds。
@@ -14,6 +16,7 @@ import { useEditor } from '../../stores/editor'
  */
 const props = defineProps<{ field: FormField; at: PathKey[]; value: unknown; parent: Record<string, unknown>; readonly?: boolean; bare?: boolean }>()
 const ed = useEditor()
+const eng = useEngine()
 const f = computed(() => props.field)
 const ro = computed(() => props.readonly || f.value.readonly || !ed.canEdit)
 const pathStr = computed(() => pathText(props.at))
@@ -25,6 +28,12 @@ const set = (v: unknown): void => ed.setField(props.at, v)
 const child = (key: PathKey): PathKey[] => [...props.at, key]
 const obj = computed<Record<string, unknown>>(() => (props.value !== null && typeof props.value === 'object' && !Array.isArray(props.value) ? (props.value as Record<string, unknown>) : {}))
 const arr = computed<unknown[]>(() => (Array.isArray(props.value) ? props.value : []))
+/** 描述欄位的字數提示（只有標了 desc 的欄位）：建議、上限、句數都讀引擎（FormField、描述登錄表、descFieldNotes）；不擋存 */
+const descCount = computed(() => {
+  if (!f.value.desc || props.at.length !== 1) return null
+  const df = eng.prompts.describers().find((d) => d.kind === ed.kind)?.fields.find((x) => x.id === f.value.key)
+  return descCountOf(f.value, props.value, df)
+})
 const isNull = computed(() => props.value === null)
 const tagText = computed(() => arr.value.map(String).join('、'))
 function setNumber(raw: string): void { set(raw === '' ? undefined : Number(raw)) }
@@ -50,6 +59,7 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
       <Hint v-if="f.help" :text="f.help" />
       <span v-if="readonly || f.readonly" class="tag">唯讀</span>
       <span v-if="f.lenient" class="tag warn" :title="f.lenient">只提醒</span>
+      <small v-if="f.key === 'note' && at.length === 1" class="t-fine" data-note-not-sent>{{ NOTE_NOT_SENT }}</small>
     </label>
     <small v-if="f.whenText" class="t-fine when">{{ f.whenText }}</small>
 
@@ -94,6 +104,11 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
       <input v-else :id="id" class="inp" type="text" :readonly="ro" :value="typeof value === 'string' || typeof value === 'number' ? String(value) : ''" @change="set(($event.target as HTMLInputElement).value)">
       <div v-if="f.nullable && !ro && value !== undefined && f.widget !== 'group'" class="go left"><button type="button" class="btn sm ghost" @click="set(null)">清成空</button></div>
     </template>
+    <div v-if="descCount" class="dcount" :class="{ over: descCount.over }" data-desc-count>
+      <span data-desc-text>{{ descCount.text }}</span>
+      <small v-for="(it, i) in descCount.items" :key="i" :class="{ over: it.over }" data-desc-item>第 {{ i + 1 }} 項 {{ it.n }} 字</small>
+      <small v-if="descCount.over" data-desc-over>{{ OVER_NOTE }}</small>
+    </div>
     <small v-for="p in problems" :key="p.msg" class="msg" :class="{ warn: p.level === 'warning' }">{{ p.msg }}</small>
   </div>
 </template>
@@ -111,6 +126,9 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
 textarea.inp { resize: vertical; }
 .swatch { width: 40px; height: 36px; padding: 0; border: 0; background: none; flex: none; }
 .colorrow { display: flex; gap: var(--space-3); align-items: center; }
+.dcount { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: baseline; font-size: var(--fs-fine); color: var(--ink-3); }
+.dcount.over { color: var(--warn); font-weight: 800; }
+.dcount small.over { color: var(--warn); }
 .msg { color: var(--danger); font-size: var(--fs-fine); font-weight: 800; }
 .msg.warn { color: var(--warn); }
 .group { display: grid; gap: var(--space-3); padding: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }

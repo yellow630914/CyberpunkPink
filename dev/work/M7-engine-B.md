@@ -54,7 +54,7 @@
 - 落在 `ctx.actor`（通常是主角）。寫 `actor.condition`（id ＝ 列的 id；`habit:<傾向>` 照原樣；`until` ＝ 到期的總分鐘，只有事件型的沒有）與 `actor.ext.condition[<id>]`（得到的時間、事件型的到期、覆寫、`again`、`once` 用過沒）。
 - **再得一次只重算時間**（2.4.1）：還在身上時只換到期的時間（從現在重算），效果不疊；覆寫照這一次寫的（沒寫的照表）；`once` 用過的不回來。有 `again` 的列記下「到期時換成那一列」。
 - 夾值（AI 與要夾的玩家）：一件事最多一個 `condition`（2.4 節）；`ai: false` 的列、`end`、`effects`、`once` 拿掉；`amount` 夾在 −2～+2；時間最多 24 小時（`days` 換成 24 小時）。`habit:<傾向>` 的傾向被內容篩選關掉時，任何來源都整筆拿掉並提醒。
-- 白話：「狀態：受驚（4 小時）」「真白的狀態：酒意（到下次休息）」「受驚：重新算時間（4 小時）」「燙傷好了」；不露 id、不寫數字。
+- 白話：「狀態：受驚（4 小時）」「真白的狀態：酒意（到下次休息）」「受驚：重新算時間（4 小時）」「酒意又加深了（4 小時；之後會變成宿醉）」「「燙傷」解除了」；不露 id、不寫數字。
 
 ## 3. 條件 `has_condition { id, who? }`
 
@@ -77,7 +77,7 @@
 
 - 變更：`actor.condition`（得到、重算、拿掉）與 `actor.ext`（`condition` 那一格）；報告的 `narration.results` 有白話。
 - `condition.end` 報告：每拍 `tag: condition.end`、`data: { condition, why: 'time' | 'again' }`。
-- 對外：`conditionView(k, state, actor)`（名字、效果欄原文、剩多久、到期的寫法、被動效果算出來的加減、下一次的用過沒）、`conditionDefs(k)`、`conditionDef(k, idOrName)`；注入配方的資料種類 `conditions`（身上的狀態；名字與剩多久，不寫數字）。
+- 對外：`conditionView(k, state, actor)`（名字、效果欄原文、剩多久、到期的寫法、現在生效的被動效果、下一次的用過沒、近似的說明）、`conditionDefs(k)`、`resolveCondition(k, idOrName)`、`conditionEntries(k, state, actor)`、`conditionEndsAt`；注入配方的資料種類 `conditions`（身上的狀態；名字與剩多久，不寫數字）。
 
 ## 7. 對照表（EVENTS 2.4.1 → `condition_def`）
 
@@ -172,3 +172,44 @@
 | 2272 | 條件 `has_condition` |
 | 2273 | 介面：conditionView、注入配方 `conditions` |
 | 2274 | 欄位表、參數表；PASSIVE_SOURCES、TEMPO_SOURCES 加 condition |
+
+## 完成筆記（cpp-architect，2026-12-05）
+
+- 改的檔：
+  - 核心：`engine/src/core/rules/passive.ts`（`PASSIVE_SOURCES`、`PASSIVE_SOURCE_NAMES`、`TEMPO_SOURCES` 加 `condition`）、新 `engine/src/core/state/liveConditions.ts`（`liveConditions`、`hasLiveCondition`、`habitTags`、`hasHabit`、`HABIT_PREFIX`、`HABIT_WEIGHT_MULT`；由 `core/state/index.ts` 匯出）。
+  - 新功能：`engine/src/features/condition/`（`index.ts`、`model.ts`、`ops.ts`、`effect.ts`、`time.ts`、`view.ts`）；`engine/src/features/index.ts` 加一行（放在 drugs 後面）。
+  - 讀習慣的四處：`features/lewd/index.ts`（條件 `tendency_tag`）、`features/lure/model.ts`（`ownsTag`；`modeOf` 的 `first` 照真的標籤）、`features/lure/view.ts`（`candidates` 權重）、`features/director/model.ts`（`eventWeight`）；成人場景：`features/scene/model.ts`（`FIT_START_STAT`、`openingFit`）、`features/scene/index.ts`（定義衍生數值）。
+  - 資料：`engine/data/rules/condition_defs.json`（67 列）、`engine/data/rules/battle_statuses.json`（多 `weak_spot`）、`engine/data/index.ts`（`CORE_CONTENT` 加 `condition_def`、`SOURCES_M7_CONDITION`）、`engine/data/schemas/condition_def.json`、`engine/data/schemas/index.ts`、`engine/data/schemas/params/effect/condition.json`、`engine/data/schemas/params/condition/has_condition.json`、`engine/data/schemas/params/index.ts`。
+  - 測試：新 `engine/tests/features/M7-engine-B.test.ts`（22 則）；跟著改 `engine/tests/core/M4-core-passive.test.ts`（來源十二種）、`engine/tests/data/M1b-data-rules.test.ts`（戰鬥狀態多一個）。
+  - 文件：EVENTS 2.4 節兩行、2.4.1 節表頭一句與表後的「實作」；DATA 第 1 節（`Actor.conditions` 那一列、1.2 節的數目 159／64／95、擁有者 `condition`、1.2.1 的規則清單與種類表的組）；`dev/invariants.md` 新的一節；`dev/adr/0038-…`；`docs/log/DECISIONS.md` 一行。
+- 和工單本文不同的地方：名字的長度不設上限（原本 20 字；`tests/core/M7-names-core.test.ts` 把每一列的名字換成長名字仍要載得起來，名字只查不空、不以 `habit:` 開頭、全表不重複）。對外的查列函式叫 `resolveCondition`（不是 `conditionDef`）。
+- 跑過的測試（都過）：`tests/features/M7-engine-B.test.ts` 22；`tests/core/M4-core-passive.test.ts`、`tests/core/` 的分層與缺口；`tests/data/schemas.test.ts`、`M7-data-params.test.ts`、`M1b-data-rules.test.ts`、資料包與 M0／M1；`tests/core/M7-names-core.test.ts`；lewd（M2-lewd、boundary）、lure（M4-lure）、director（M2-director、M6-director-seams、白箱）、scene（M2-scene、M4-scene 白箱）、drugs（M4-drugs）、休息（M2-rest-housing）、M6-evergleam、`tests/smoke/m2-world.test.ts`（逐一拿掉功能，149）；B022 與邊界的效果測試。`npx tsc --noEmit` 無錯；`python3 tools/docs/check.py` 0 個問題。
+- 不相關的紅：`tests/whitebox/features.whitebox.test.ts`「特質：重複…」（`perkSummary` 多回一個 `over` 欄，不是這一批動的）；已知的 M4-names（trace_hack）、M7-data-params-2（requiredWhen）。
+
+## 介面與轉換器要接的
+
+- **轉換器**（`tools/import/`，這一批沒動）：事件的 `condition <名字>` 寫成 `["condition", { "id": "<名字>" }]`；括號裡的覆寫對到欄位：指定技能 → `skills`、改數字 → `amount`、改時間 → `hours`／`days`／`until`、「好了」「看醫生」→ `end: true`；`condition habit:<傾向>` 寫成 `{ "id": "habit:<傾向標籤 id>" }`（傾向要用標籤 id，例 `tg_…`）。表外的名字照 2.4.1「不能新創」擋下列進未解決。
+- **事件資料**：要吃「習慣 ×2」的事件在 `tags` 寫那個傾向標籤 id（導演只看事件的 `tags`）。
+- **提示詞組**（`engine/data/prompts/`）：narrate、judge、scene 類任務的 `recipe` 加資料種類 `conditions`（身上的狀態與剩多久）。這一批沒改配方（M7-context-data 正在動）。
+- **介面**（`ui/`）：角色面板讀 `conditionView(k, state, actor)`：名字、`text`（表的原文）、`ends`／`left`（剩多久）、`used`（下一次用過沒）、`approx`（近似的說明，可以放在提示裡）；報告照常讀 `narration.results` 與 `condition.end` 報告（kind `downtime`）。被動效果在檢定明細裡的來源是「狀態」、label 是狀態的名字。
+- **還沒人讀的記號與事件型結束**：`tags` 的 `scene_gate`（蜜：開場確認框交給 `scene_gate`）、`no_leave`（被下藥：不能自己離開場景）、`no_impulse`（鎖著：沉溺的衝動事件不發生，該由 sink 讀）；內疚由任務線用條件 `has_condition` 讀；拔橋的重裝、燙傷的看醫生由事件寫 `end: true`（重裝的帳單另外寫 `bill`）。
+- 成人場景自己的 `hasTendencyTag`（雙方共同的傾向算契合）不算習慣（GB8）。
+
+## 問題
+
+- **GB1**：「隔天第一個時段」（宿醉）讀成下一個遊戲日的上午結束（11:00）；另一個讀法是隔天 7:00（第一個時段開始就退）。建議：照現在（11:00），醒來那個上午還帶著宿醉才有感覺。
+- **GB2**：拔橋表上是「到重裝」，現在是「事件拿掉，或 30 天」，30 天是怕重裝的事件還沒寫、狀態永遠掛著。建議：保留 30 天，等重裝的事件做好再拿掉保險。
+- **GB3**：鎖橋「技能容量 −50%」近似成四類容量各 −4（容量下限 8 的一半），不是真的減半。建議：照現在；真的要按比例再給容量加一個倍率的衍生數值。
+- **GB4**：沒睡好（長休回復 −25 個百分點）、被哄睡（+50）、吃得好（+10）都是加在長休回復的百分點上；短休不受影響。建議：照現在。
+- **GB5**：戰鬥裡不會用掉「下一次」：戰鬥只有抵抗（`resistOf`，照標籤）讀檢定的被動效果，表上的「下一次」都是照基本功或屬性，戰鬥裡吃不到也用不掉，留到戰鬥外的下一次檢定。建議：先照現在，戰鬥要用的「第一次攻擊」類寫成戰鬥狀態（像 `weak_spot`），不寫 `once`。
+- **GB6**：一份報告算一次：同一份報告裡好幾個檢定都吃到「下一次」的加減，送出前才記用掉。建議：照現在；多數行動一份報告只有一個主要檢定。
+- **GB7**：AI 給的狀態，表上的時間照表（被吸 7 天、鎖著 7 天），只有 AI 自己寫的時間夾 24 小時。建議：照現在；要更嚴就把那幾列標 `ai: false`。
+- **GB8**：成人場景開場契合的「共同傾向」不算習慣。建議：照現在（契合讀的是兩個人真的有的），2.4 節「視為有」只管事件與蠱惑。
+- **GB9**：蠱惑判斷「第一次」照真的傾向標籤（有習慣不算有過）。建議：照現在，習慣消退之後第一次照舊是第一次。
+- **GB10**：被記下「這一區被盤查的 DC +2」近似成隱匿與潛入檢定 −2、不分區。建議：照現在；要分區需要盤查的檢定帶區的條件。
+- **GB11**：吻痕只在冠冕區、穿對了在玻璃岸（`in_district`）與夜宴社的對手檢定（`vs_faction:banquet`）時生效；兩個都成立時各算一次（+2）。建議：照現在。
+- **GB12**：知道近路的「離開這一區」沒接，只照時間（一天）與用掉。建議：照現在；之後世界的移動掛鉤做好再加 `until: leave_district`。
+- **GB13**：被動來源 `condition` 也算節奏來源：被包過的 RAM +1 和義體、藥一起最多 +1。建議：照現在，避免疊出比設計更快的節奏。
+
+## 總指揮審定 GB1～GB13（2026-12-05）
+- 全部照建議。whitebox「特質：重複…」的紅（`perkSummary` 多 `over` 欄）交給特質數值單（M7-perk-stats）一起修。

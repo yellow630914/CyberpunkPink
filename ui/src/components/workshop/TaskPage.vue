@@ -10,6 +10,7 @@ import Hint from '../Hint.vue'
 import SectionEdit from './SectionEdit.vue'
 import HardSwitches from './HardSwitches.vue'
 import TrialPanel from './TrialPanel.vue'
+import RecipePanel from './RecipePanel.vue'
 
 /** 一個任務的頁（PROMPTS 2.3）：任務規則的各段、硬規則的開關、前段與後段自訂；來自引擎的段落清單與預設，改的內容存進提示詞組草稿。 */
 const props = defineProps<{ tkey: string }>()
@@ -27,7 +28,7 @@ function fixInput(f: 'pre' | 'post', e: Event): void {
   const v = (e.target as HTMLTextAreaElement).value
   ws.edit((s) => withPrePost(s, props.tkey, f, v === defFix(f) ? null : v))
 }
-const lore = computed(() => taskLoreOf(ws.draft, props.tkey))
+const lore = computed(() => taskLoreOf(ws.draft, props.tkey, { defaults: ws.ctx.defaults }))
 /** 勾選收哪幾種方式：四個都勾回去就是沒有限制（不寫 modes） */
 function loreMode(mode: (typeof TASK_LORE_MODES)[number], on: boolean): void {
   const now = new Set<string>(lore.value.modes)
@@ -40,6 +41,13 @@ function loreMax(text: string): void {
   const n = text.trim() === '' ? NaN : Math.floor(Number(text))
   ws.edit((s) => withTaskLore(s, props.tkey, { ...(lore.value.modesSet ? { modes: lore.value.modes } : {}), ...(Number.isFinite(n) && n >= 0 ? { maxChars: n } : {}) }))
 }
+const loreOnWritten = computed(() => lore.value.onFrom === 'promptset')
+const loreFormWritten = computed(() => (ws.draft.tasks[props.tkey]?.lore as { form?: unknown } | undefined)?.form !== undefined)
+/** 預設是關的任務被玩家打開時多送的字：只提示，不判斷要不要 */
+const loreExtra = computed(() => lore.value.on && lore.value.onFrom === 'promptset' && ws.ctx.defaults.tasks[props.tkey]?.lore?.on !== true)
+function loreOn(on: boolean): void { ws.edit((s) => withTaskLore(s, props.tkey, { on })) }
+function loreForm(form: 'full' | 'brief'): void { ws.edit((s) => withTaskLore(s, props.tkey, { form })) }
+function loreRestore(): void { ws.edit((s) => withTaskLore(s, props.tkey, { on: null, form: null })) }
 function toChain(id: string): void { ws.cat = 'chains'; ws.chainId = id }
 </script>
 
@@ -62,6 +70,20 @@ function toChain(id: string): void { ws.cat = 'chains'; ws.chainId = id }
 
     <p class="setgrp">硬規則<Hint title="硬規則">每一條可以關（關掉只是不送那一句）。全員成年（H5）是引擎固定的規則，沒有開關。</Hint></p>
     <HardSwitches />
+
+    <p class="setgrp">注入配方<Hint title="注入配方">這個任務送出去的資料有哪幾類、各幾筆、字數上限。場景層的三種（地點、人、勢力）放在每次請求的最前面，另有一筆的上限與要送哪些描述欄位。</Hint></p>
+    <RecipePanel :tkey="tkey" />
+
+    <p id="task-lore-switch" class="setgrp">世界書的開關<Hint title="世界書的開關">預設是關的（寫正文的任務在預設資料裡開著）。開了之後，觸發到的條目放在場景層。全文是條目的完整內容，短版是條目的簡述。</Hint></p>
+    <div class="lore" data-task-lore-switch>
+      <label class="tag chk"><input type="checkbox" :checked="lore.on" data-lore-on @change="loreOn(($event.target as HTMLInputElement).checked)"> 這個任務帶世界書</label>
+      <div class="chips" data-lore-form>
+        <label class="tag chk"><input type="radio" :name="`lf-${tkey}`" :checked="lore.form === 'full'" :disabled="!lore.on" data-lore-form-full @change="loreForm('full')"> 全文</label>
+        <label class="tag chk"><input type="radio" :name="`lf-${tkey}`" :checked="lore.form === 'brief'" :disabled="!lore.on" data-lore-form-brief @change="loreForm('brief')"> 短版</label>
+        <button v-if="loreOnWritten || loreFormWritten" type="button" class="btn sm" data-lore-restore @click="loreRestore">恢復預設</button>
+      </div>
+      <small v-if="loreExtra" class="note" data-lore-extra>會多送世界書的字（{{ lore.form === 'full' ? '全文' : '短版' }}）。</small>
+    </div>
 
     <p class="setgrp">世界書的範圍<Hint title="世界書的範圍">這個任務送出去的世界書收哪幾種注入方式，合計字數最多多少（預設上限 {{ lore.defaultBudget }} 字，寫的和預設取較小的）。四個都勾是沒有限制。</Hint></p>
     <div class="lore" data-task-lore>

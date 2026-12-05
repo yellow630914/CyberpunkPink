@@ -25,6 +25,9 @@ export function saveNotes(save: SaveCompare | undefined, nameOf: (id: string) =>
 }
 
 /** 一筆被剔除的動作的標題 */
+/** 這份報告裡只丟了某一欄的筆數（描述欄位的格式或硬上限；那一筆照套上） */
+export const droppedTotal = (r: LoadReport): number => r.packs.reduce((n, p) => n + (p.dropped?.length ?? 0), 0)
+
 export const excludedTitle = (e: { kind: string; id: string; op: string }): string => `${e.kind}/${e.id}（${e.op}）`
 
 /** 清單順序：往上或往下挪一格（到頭就原樣）；回傳新陣列 */

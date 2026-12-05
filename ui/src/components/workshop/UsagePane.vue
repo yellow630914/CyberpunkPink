@@ -44,22 +44,26 @@ const scope = computed({ get: () => ws.usageScope, set: (v: UsageScope) => ws.se
       </div>
 
       <div v-if="sum.hints.length" class="hints" data-usage-hints>
-        <p v-for="h in sum.hints" :key="h.task" class="hint-row" data-usage-hint>{{ h.message }}</p>
+        <p v-for="h in sum.hints" :key="`${h.task}:${h.code}`" class="hint-row" data-usage-hint>{{ h.message }}</p>
       </div>
 
       <div class="tbl" role="table" :aria-label="`用量：${BYS.find((b) => b.id === by)?.label}`" data-usage-table :data-by="by">
-        <div class="tr th" role="row"><span>{{ by === 'day' ? '日期' : by === 'task' ? '任務' : '來源／模型' }}</span><span>請求</span><span>輸入</span><span>輸出</span><span>快取</span><span>失敗</span><span>延遲</span><span>退路／夾值</span></div>
+        <div class="tr th" role="row"><span>{{ by === 'day' ? '日期' : by === 'task' ? '任務' : '來源／模型' }}</span><span>請求</span><span>輸入</span><span>輸出</span><span>快取</span><span data-hit-col="game">每局（估計）</span><span data-hit-col="scene">場景（估計）</span><span data-hit-col="request">每次（估計）</span><span>失敗</span><span>延遲</span><span>退路／夾值</span></div>
         <div v-for="r in rows" :key="r.key" class="tr" role="row" :data-row="r.key">
           <span class="k">{{ by === 'task' ? ws.label(r.key).name : r.key }}<small v-if="by === 'task'" class="mono">{{ r.key }}</small></span>
           <span data-label="請求">{{ r.requests }}<small v-if="r.trialRequests">＋試跑 {{ r.trialRequests }}</small></span>
           <span data-label="輸入">{{ fmtNum(r.input) }}</span>
           <span data-label="輸出">{{ fmtNum(r.output) }}</span>
           <span data-label="快取">{{ fmtPct(r.cacheHitRate) }}</span>
+          <span data-label="每局（估計）" data-hit="game">{{ fmtPct(r.hitGame) }}</span>
+          <span data-label="場景（估計）" data-hit="scene">{{ fmtPct(r.hitScene) }}</span>
+          <span data-label="每次（估計）" data-hit="request">{{ fmtPct(r.hitRequest) }}</span>
           <span data-label="失敗">{{ fmtPct(r.failureRate) }}<small v-if="r.failures">{{ failText(r) }}</small></span>
           <span data-label="延遲">{{ fmtMs(r.avgMs) }}<small>p90 {{ fmtMs(r.p90Ms) }}</small></span>
           <span data-label="退路／夾值">{{ fmtPct(r.fallbackRate) }}／{{ fmtPct(r.clampRate) }}</span>
         </div>
       </div>
+      <p class="note">每局、場景、每次的命中率是估計：照每一層的字數比例分輸入的 token，前面的層先命中；沒有分層資料的列顯示「—」。</p>
       <p class="note">沒有設價目，所以不估花費。</p>
     </template>
   </div>
@@ -75,7 +79,7 @@ const scope = computed({ get: () => ws.usageScope, set: (v: UsageScope) => ws.se
 .hints { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
 .hint-row { margin: 0; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--ap); font-size: var(--fs-sm); line-height: 1.6; }
 .tbl { display: grid; gap: var(--space-1); }
-.tr { display: grid; grid-template-columns: minmax(150px, 2fr) repeat(7, minmax(0, 1fr)); gap: var(--space-3); align-items: baseline; padding: var(--space-3); background: var(--bg-2); font-size: var(--fs-sm); min-width: 0; }
+.tr { display: grid; grid-template-columns: minmax(150px, 2fr) repeat(10, minmax(0, 1fr)); gap: var(--space-3); align-items: baseline; padding: var(--space-3); background: var(--bg-2); font-size: var(--fs-sm); min-width: 0; }
 .tr > span { min-width: 0; overflow-wrap: anywhere; }
 .tr small { display: block; color: var(--ink-3); font-size: var(--fs-tiny); }
 .tr.th { background: transparent; font-size: var(--fs-fine); font-weight: 800; color: var(--ink-3); }

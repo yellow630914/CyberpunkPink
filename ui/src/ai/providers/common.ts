@@ -1,7 +1,7 @@
 // 三家服務商共用的小東西。不 import 任何 SDK（SDK 只在 request() 裡才 await import）。
 
-import type { ProviderSource, TaskEffort } from '@engine/src'
-import { TASK_EFFORTS } from '@engine/src'
+import type { AiMessage, ProviderSource, TaskEffort } from '@engine/src'
+import { MAX_CACHE_BREAKPOINTS, TASK_EFFORTS } from '@engine/src'
 
 /** 測試注入用：假的 fetch 與網頁的協定（連不上時的提示要看）。沒給用全域的。 */
 export interface ProviderDeps {
@@ -47,3 +47,29 @@ export function jsonOnlyHint(schema: { name: string; schema: Record<string, unkn
 }
 
 export const DEFAULT_MAX_TOKENS = 64000
+
+type Block = Record<string, unknown>
+
+/** user 訊息的 parts 轉成內容陣列：每一段一個 text 區塊，cache 的那一段加 cache_control（不帶 ttl；ttl 只加在 system）。 */
+export function userBlocks(m: Pick<AiMessage, 'parts'>): Block[] | null {
+  if (!m.parts || m.parts.length === 0) return null
+  return m.parts.filter((p) => p.text !== '').map((p) => (p.cache ? { type: 'text', text: p.text, cache_control: { type: 'ephemeral' } } : { type: 'text', text: p.text }))
+}
+
+let warned = false
+/**
+ * 整份請求標了 cache_control 的區塊不超過引擎的 MAX_CACHE_BREAKPOINTS：照順序（system 先、再 messages）多的從後面拿掉，主控台警告一次。
+ * 就地改。傳進來的是 system 區塊的陣列與組好的 messages（content 是陣列的才看）。
+ */
+export function capCacheBreakpoints(system: Block[] | undefined, messages: Array<{ content?: unknown }>, max = MAX_CACHE_BREAKPOINTS): void {
+  const marked: Block[] = []
+  const take = (blocks: unknown): void => {
+    if (!Array.isArray(blocks)) return
+    for (const b of blocks as Block[]) if (b && typeof b === 'object' && 'cache_control' in b) marked.push(b)
+  }
+  take(system)
+  for (const m of messages) take(m.content)
+  if (marked.length <= max) return
+  for (const b of marked.slice(max)) delete b.cache_control
+  if (!warned) { warned = true; console.warn(`cache_control 超過 ${max} 個，後面的已拿掉。`) }
+}

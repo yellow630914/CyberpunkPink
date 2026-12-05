@@ -2980,3 +2980,25 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2232 | **開關、黏著、共用區塊**：只有 narrate 寫 `lore.on: true`；`scene.cache` 正好是 judge、reward、relate、narrate、scene_gate、scene_turn、scene_talk；只有 narrate、polish 的 `shared` 是 `["terms"]`；`blocks.json` 有非空的 `terms` 與 `scene_note`，沒有叫 `style` 的區塊（W12） | PROMPTS 6.1、3.5 | 「2232」 |
 | 2233 | **system 不隨請求變（資料）**：任務檔的段落、前段、後段不含每次不同的變數；narrate 的 `volatile` 是 `buzz`、sink 的是 `sink_kinds`、`sink_range`（W11）；用外殼組 narrate（有沒有導演意圖與身邊的人、閒話不同）`systemParts` 逐字相同；`direction`、`bystanders`、sink 的 role 與 framework 的說明句開頭寫「（有才有）」 | ADR 0036 第四節 | 「2233」 |
 | 2234 | **世界書的短版欄位**：`lore_entry` 欄位表有 `extensions.cpp.brief`（`maxLength` 300、`x-cpp.suggest` 150），變體也有；301 字被欄位表擋、300 字不擋 | DATA 1.3；PROMPTS 9.3 | 「2234」 |
+
+## M7-engine-B（暫時狀態：狀態表 `condition_def`、效果 `condition`、到期、下一次檢定、`habit:<傾向>`；dev/work/M7-engine-B.md、dev/adr/0038）
+
+不變式號碼 2260～2274。測試在 `engine/tests/features/M7-engine-B.test.ts`；跟著改的既有測試：`engine/tests/core/M4-core-passive.test.ts`（被動來源十二種）、`engine/tests/data/M1b-data-rules.test.ts`（戰鬥狀態多一個 `weak_spot`）。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2260 | **狀態表**：`condition_def`（可蓋、規則包）67 列＝EVENTS 2.4.1 的 66 個名字加 `habit`（`param: tendency_tag`），順序同表、名字不重複；格式檢查擋沒有的欄位、id 帶冒號、名字以 `habit:` 開頭、`duration` 一個都沒寫、`once` 是空的、`ai` 不是 `false`、`param` 寫在 `habit` 以外；載入之後（`ready`）用 `passiveProblems`（來源 `condition`）查 `effects`／`once`、用效果登錄表查 `on_gain`／`on_end`、查得到 `battle_status`／`again`、名字不重複；`if` 用到沒人登記的條件種類、效果沒人登記的那幾筆不查也不生效（逐一拿掉功能時） | EVENTS 2.4.1；dev/adr/0038 | 「2260 …」三則 |
+| 2261 | **效果 `condition` 的格式**：`id` 是列的 id、名字或 `habit:<傾向標籤>`（只寫 `habit` 擋、傾向標籤查不到擋）；`hours` 1～720、`days` 1～60、`until` 是 `day_end`／`next_morning`／`rest`／`sleep`／`battle`／`scene`／`removed`；`skills`、`amount` 只給有主要檢定效果的列（`amount` 不是 0、絕對值 ≤ 20）；`end` 只能是 `true` 而且只配 `id`；沒有的欄位擋 | EVENTS 2.4、2.4.1 | 「2261 格式」 |
+| 2262 | **得到**：`actor.condition { id: 列的 id（habit 是 habit:<傾向>）, until?, by: 'condition', note: 名字 }`，`until` 是時間與事件型取先到的總分鐘（「今天結束」＝下一個清晨 3 點，凌晨 3 點以前算前一天；「明天上午」＝下一個遊戲日 11:00），只有事件型的沒有 `until`；`actor.ext.condition[id]` 記 `since`、`dur`、覆寫、`again`、`used`；白話是名字與時間、不露 id；`end: true` 拿掉（不跑 `on_end`），身上沒有的那一筆拿掉並提醒 | EVENTS 2.4.1 | 「2262 …」三則 |
+| 2263 | **再得一次只重算時間**：還在身上時從現在重算 `until`，被動效果不疊；覆寫照這一次寫的（沒寫的照表）；用過的「下一次」不回來；有 `again` 的列（酒意）記下來，到期時換成那一列（宿醉），宿醉的時間從酒意退的那一刻算 | EVENTS 2.4.1 | 「2263 …」兩則 |
+| 2264 | **被動效果**：來源 `condition`（名字「狀態」），label 是列的名字（habit 是「習慣（傾向名）」），「下一次」的 label 是「名字（下一次）」；檢定、屬性、衍生數值、戰鬥修正都吃；`until` 過了還沒清掉的不算；別的功能直接寫的 `habit:<傾向>` 也照表 | EVENTS 2.4.1；dev/adr/0019 第二節 | 「2264 …」 |
+| 2265 | **時間到**：`time.passed` 拿掉 `until <= 現在` 的（對得到狀態表的）、跑 `on_end`、有 `again` 的換成下一列；每個人一份 `condition.end` 報告（kind `downtime`，每拍 `tag: condition.end`、`data: { condition, why: 'time' \| 'again' }`，`outcome.result` 是 `ended`／`again`） | EVENTS 2.4.1 | 「2265 …」 |
+| 2266 | **休息**：`rest.done` 對主角與隊伍：任何休息拿掉 `until: rest` 的、長休再拿掉 `until: sleep` 的；那一份休息報告多一行「名字退了。」（別人的前面加「名字：」） | EVENTS 2.4.1 | 「2266 …」 |
+| 2267 | **下一次檢定**：一份報告的檢定 `roll.parts` 有「名字（下一次）」才記用掉（`ext.condition[id].used`）；沒擲到的不算；`once` 用完又沒有 `effects`、`battle_status` 的整個拿掉；同一份報告又得到同一個狀態的不算用掉；報告多一行「「名字」的那一下用掉了。」 | EVENTS 2.4.1 | 「2267 …」 |
+| 2268 | **戰鬥**：開打時我方有 `battle_status` 的狀態的人掛上那個戰鬥狀態（`被壓住` → `pinned_down`、`知道弱點` → 新的 `weak_spot`：命中 +2、下一次攻擊）；戰鬥結束拿掉我方 `until: battle` 的，結束報告多一行 | EVENTS 2.4.1；COMBAT 戰鬥狀態 | 「2268 …」 |
+| 2269 | **成人場景**：衍生數值 `scene_fit_start`（基礎 0、−50～50）加進開場契合（`忍著` +10）；場景結束（`activity.end` 種類 `scene`）拿掉主角與對象 `until: scene` 的 | EVENTS 2.4.1、4.7 節 | 「2269 …」 |
+| 2270 | **`habit:<傾向>`**：一週、定力 −1；核心 `habitTags`／`hasHabit`（`HABIT_PREFIX`、`HABIT_WEIGHT_MULT` ＝ 2）給四處讀：lewd 的條件 `tendency_tag` 視為「有」（本來是深的照深）、lure 的 `ownsTag` 視為有（牠可以來；`first` 照真的標籤）、lure 的候選權重 ×2、導演的 `eventWeight` 在事件 `tags` 有那個標籤時 ×2；那個傾向被內容篩選關掉時任何來源都整筆拿掉並提醒 | EVENTS 2.4 節 `habit:<傾向>` 那一行 | 「2270 …」三則 |
+| 2271 | **夾值**（`cap` 層：AI 與要夾的玩家）：一件事最多一個 `condition`；`ai: false` 的列（拔橋）與 `end` 拿掉；`effects`、`once` 的覆寫拿掉；`amount` 夾 ±2；`days`、超過 24 小時的 `hours`、`until: removed` 換成最多 24 小時；每一筆都有提醒 | EVENTS 2.4 節 `condition` 那一行；AI_TASKS 2.5 節 | 「2271 …」 |
+| 2272 | **條件 `has_condition { id, who? }`**：`id` 是列的 id、名字、`habit:<傾向>` 或任何 `actor.conditions` 的 id；`who` 沒寫看 `ctx.actor ?? 主角`；只認還沒到期的 | EVENTS 2.4.1 節末 | 「2272 …」 |
+| 2273 | **介面**：`conditionView(k, state, actor)` 每一個狀態給 `id`、`row`、`name`、`text`、`until`／`left`、`ends`、`effects`、`once`、`used`、`battle_status`、`approx`、`tags`；注入配方資料種類 `conditions`（「身上的狀態」）一人一行「主角：受驚（還有 4 小時）、笑容（到下次長休）」，不寫數字 | EVENTS 2.4.1；PROMPTS | 「2273 …」 |
+| 2274 | **登記**：欄位表 `condition_def`、參數表 `effect/condition`、`condition/has_condition`；核心 `PASSIVE_SOURCES` 與 `TEMPO_SOURCES` 有 `condition`（`被包過` 的 RAM +1 和義體、藥一起最多 +1） | DATA 1.2 節；dev/adr/0019 | 「2274 …」 |

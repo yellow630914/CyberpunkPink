@@ -5,6 +5,7 @@ import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import FieldRow from '../components/editor/FieldRow.vue'
+import { DESC_GROUP_NOTE, splitFields } from '../lib/descView'
 import EntryList from '../components/editor/EntryList.vue'
 import CheckPanel from '../components/editor/CheckPanel.vue'
 import UsagePanel from '../components/editor/UsagePanel.vue'
@@ -38,6 +39,7 @@ const rightTabs = computed(() => [{ id: 'check', label: '檢查' }, { id: 'uses'
 watch(() => ed.kind, k => { if (k !== 'npc_life' && (ed.rightTab as string) === 'reach') ed.rightTab = 'check' })
 const title = computed(() => (ed.draft && ed.model ? String(ed.draft[ed.model.title] ?? ed.draft.id) : ed.draft ? String(ed.draft.name ?? ed.draft.id) : ''))
 const statusText = computed(() => (ed.isNew ? '新增，還沒存' : ed.dirty ? '改過，還沒存' : ed.mine ? (ed.mine.status === 'override' ? '這個世界包覆寫了它' : '這個世界包新增的') : '內建'))
+const split = computed(() => (ed.model ? splitFields(ed.model) : { plain: [], desc: [], label: '' }))
 const showForm = computed(() => ed.mode === 'form' && !!ed.model)
 const pane = ref<'list' | 'edit' | 'side'>('list')
 const panes = [{ id: 'list', label: '清單' }, { id: 'edit', label: '編輯' }, { id: 'side', label: '檢查' }]
@@ -99,7 +101,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <div v-if="showForm && ed.model" class="form" data-form>
                 <NpcLifeForm v-if="ed.kind === 'npc_life'" />
                 <template v-else>
-                <FieldRow v-for="f in ed.model.fields" :key="f.key" :field="f" :at="[f.key]" :value="ed.draft[f.key]" :parent="ed.draft" :readonly="!ed.canEdit || (f.key === 'id' && !ed.isNew)" />
+                <FieldRow v-for="f in split.plain" :key="f.key" :field="f" :at="[f.key]" :value="ed.draft[f.key]" :parent="ed.draft" :readonly="!ed.canEdit || (f.key === 'id' && !ed.isNew)" />
+                <section v-if="split.desc.length" class="descgrp" data-desc-group>
+                  <p class="setgrp" data-desc-group-label>{{ split.label }}</p>
+                  <p class="note" data-desc-group-note>{{ DESC_GROUP_NOTE }}</p>
+                  <FieldRow v-for="f in split.desc" :key="f.key" :field="f" :at="[f.key]" :value="ed.draft[f.key]" :parent="ed.draft" :readonly="!ed.canEdit" />
+                </section>
                 </template>
               </div>
               <template v-else>
@@ -151,6 +158,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .edh small { display: block; color: var(--ink-3); overflow-wrap: anywhere; }
 .form { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .form > :is(.w-group, .w-list, .w-longtext, .w-effects, .w-requires, .w-json) { grid-column: 1 / -1; }
+.descgrp { grid-column: 1 / -1; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); padding: var(--space-3); background: var(--bg-1); }
+.descgrp > :is(.setgrp, .note, .w-longtext, .w-list, .w-group) { grid-column: 1 / -1; }
 .side { display: grid; gap: var(--space-3); align-content: start; }
 .note { font-size: var(--fs-fine); color: var(--ink-3); line-height: 1.6; margin: 0 0 var(--space-3); }
 @media (max-width: 1200px) { .cols { grid-template-columns: 240px minmax(0, 1fr); } .c-side { grid-column: 1 / -1; } }

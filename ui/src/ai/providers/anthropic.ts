@@ -6,7 +6,7 @@ import { AiError, serverFallbackOf } from '@engine/src'
 import type Anthropic from '@anthropic-ai/sdk'
 import { claudeModelInfo } from './claudeModels'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, jsonOnlyHint, reasoningOf, showThinkingOf, sourceKey, streamOf } from './common'
+import { DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks } from './common'
 import type { ProviderDeps, UnstructuredSet } from './common'
 import { classifyError } from './errors'
 
@@ -28,7 +28,7 @@ function toMessages(messages: AiMessage[]): Rec[] {
       // 思考區塊原樣帶回去（現在的任務都是單輪，用不到；只保證不丟）
       if (m.blocks && m.blocks.length > 0) out.push({ role: 'assistant', content: m.blocks })
       else if (m.content !== '') out.push({ role: 'assistant', content: m.content })
-    } else if (m.content !== '') out.push({ role: 'user', content: m.content })
+    } else if (m.content !== '') out.push({ role: 'user', content: userBlocks(m) ?? m.content })
   }
   // 最後一則一定是 user：現在的模型不收預填（會 400）。收預填的舊模型也不送，行為一致
   if (out.length === 0 || out.at(-1)!.role !== 'user') out.push({ role: 'user', content: '請繼續。' })
@@ -56,6 +56,7 @@ export function buildAnthropicBody(source: ProviderSource, req: AiRequest, o: { 
   const useSchema = !!req.schema && o.structured
   const system = systemBlocks(req, req.schema && !o.structured ? jsonOnlyHint(req.schema) : null)
   if (system.length > 0) body.system = system
+  capCacheBreakpoints(system, body.messages as Array<{ content?: unknown }>)
   const outputConfig: Rec = {}
   let thinkingOn = false
   if (info.thinking === 'adaptive') {

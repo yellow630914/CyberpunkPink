@@ -39,6 +39,15 @@ const tone = (s: string) => (s === 'ok' ? '' : s === 'partial' ? 'warn' : 'bad')
             </li>
           </ul>
         </details>
+        <details v-if="p.dropped?.length" class="ex" open data-dropped>
+          <summary data-dropped-count>{{ p.dropped.length }} 筆照常套上，但拿掉了某一欄</summary>
+          <ul>
+            <li v-for="d in p.dropped" :key="d.kind + d.id + d.field" data-dropped-row>
+              <span class="mono">{{ d.kind }}/{{ d.id }}・{{ d.field }}</span>
+              <span class="why">{{ d.msg }}</span>
+            </li>
+          </ul>
+        </details>
       </li>
     </ul>
     <template v-if="report.warnings.length">

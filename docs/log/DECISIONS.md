@@ -1377,3 +1377,5 @@
 - 2026-12-05（總指揮）：M7-context-features 完成；CF1 勢力描述欄位改名 rival_notes，CF6 null 略過，其餘照建議。
 - 2026-12-05（總指揮）：M7-context-data 完成（cpp-data）；欄位表加 desc／suggest、場景層預設配方、`terms` 與 `scene_note`、sink volatile（W11）、提示詞組版本 0.3.0；CD1～CD6 待審。
 - 2026-12-05（總指揮）：M7-context-data 完成；CD1～CD6 照建議。
+- 2026-12-05｜暫時狀態（M7-engine-B，cpp-architect；dev/work/M7-engine-B.md、dev/adr/0038；不變式 2260～2274；AUD-E11、AH15）：新功能 `condition`，EVENTS 2.4.1 的 66 個狀態加 `habit` 成為可蓋的規則資料 `condition_def`（67 列，`engine/data/rules/condition_defs.json`）；效果 `condition { id, hours?, days?, until?, skills?, amount?, effects?, once?, end? }`、條件 `has_condition`；被動來源 `condition`（也進節奏來源）；時間與事件型（`day_end`、`next_morning`＝隔天 11:00、`rest`、`sleep`、`battle`、`scene`、`removed`）取先到；再得一次只重算時間，酒意用 `again` 換宿醉；「下一次檢定」照報告裡檢定的名字認、一份報告算一次；`habit:<傾向>` 由核心 `habitTags` 給 lewd、lure、導演讀；AI 一件一個、數字 ±2、自己寫的時間 24 小時；寫不出的寫在每一列的 `approx`。新戰鬥狀態 `weak_spot`、衍生數值 `scene_fit_start`。問題 GB1～GB13 待裁決。
+- 2026-12-05（總指揮）：引擎工單 B 暫時狀態完成（ADR 0038，67 列狀態表）；GB1～GB13 照建議。

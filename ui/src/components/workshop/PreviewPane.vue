@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useWorkshop } from '../../stores/workshop'
 import { sentEntries, stInfo } from '../../lib/stView'
+import { REBUILT_NOTE, breakMark, layerSections, sceneMark } from '../../lib/previewLayers'
 import Hint from '../Hint.vue'
 
 /**
@@ -16,6 +17,7 @@ const fmt = (n: number): string => n.toLocaleString('en-US')
 /** 匯入的酒館預設（M7-st-chat）：這一次送了哪些條目；預覽一律照「不收預填」排 */
 const st = computed(() => (p.value.ok ? p.value.view.preview.composed.st : undefined))
 const sent = computed(() => sentEntries(st.value, new Map((stInfo(ws.draft.imported)?.rows ?? []).map((r) => [r.id, r.name]))))
+const sections = computed(() => (p.value.ok ? layerSections(p.value.view.rows) : []))
 const roleOf = (i: number): string => (p.value.ok ? p.value.view.preview.composed.blocks[i]?.role ?? '' : '')
 function step(d: number): void {
   const r = p.value
@@ -50,17 +52,22 @@ function step(d: number): void {
       </div>
 
       <p class="setgrp">請求的每一塊（{{ p.view.rows.length }}）</p>
-      <template v-for="r in p.view.rows" :key="r.index">
-        <button type="button" class="pblk" :class="{ cache: r.cache, adult: r.adult }" :data-block="r.id" :aria-expanded="open === r.id" @click="open = open === r.id ? null : r.id">
-          <small class="mono">{{ r.index + 1 }}</small>
-          <span class="nm">{{ r.id }}<small> ・{{ r.where === 'system' ? 'system' : 'messages' }}・{{ r.sourceLabel }}<template v-if="roleOf(r.index)">・{{ roleOf(r.index) }}</template><template v-if="r.adult">・成人區塊</template></small></span>
-          <small>{{ fmt(r.chars) }} 字</small>
-        </button>
-        <pre v-if="open === r.id" class="ptext">{{ r.text }}</pre>
-        <div v-if="r.cache" class="cut-mark" data-cache-mark>── 快取斷點 {{ r.cacheNo === 1 ? '①' : r.cacheNo === 2 ? '②' : r.cacheNo }} ──</div>
-      </template>
+      <section v-for="sec in sections" :key="sec.section + sec.rows[0]!.index" class="pv-sec" :data-layer-section="sec.section">
+        <p class="pv-title" data-layer-title>{{ sec.title }}<small>・{{ sec.rows.length }} 塊</small></p>
+        <p v-if="sec.section === 'scene' && p.view.sceneRebuilt" class="note" data-scene-rebuilt>{{ REBUILT_NOTE }}</p>
+        <template v-for="r in sec.rows" :key="r.index">
+          <button type="button" class="pblk" :class="{ cache: r.cache, adult: r.adult }" :data-block="r.id" :aria-expanded="open === r.id" @click="open = open === r.id ? null : r.id">
+            <small class="mono">{{ r.index + 1 }}</small>
+            <span class="nm">{{ r.id }}<small> ・{{ r.where === 'system' ? 'system' : 'messages' }}・{{ r.sourceLabel }}<template v-if="roleOf(r.index)">・{{ roleOf(r.index) }}</template><template v-if="r.adult">・成人區塊</template><template v-if="r.sceneKindLabel">・{{ r.sceneKindLabel }}</template></small></span>
+            <small>{{ fmt(r.chars) }} 字<template v-if="sceneMark(r)"> ・<b class="scene-tag" :class="r.scene" data-scene-mark>{{ sceneMark(r) }}</b></template></small>
+          </button>
+          <pre v-if="open === r.id" class="ptext">{{ r.text }}</pre>
+          <div v-if="breakMark(r)" class="cut-mark" data-cache-mark>── {{ breakMark(r) }} ──</div>
+        </template>
+      </section>
 
       <p class="setgrp">世界書（{{ p.view.lore.length }}）</p>
+      <p v-if="p.view.loreOff" class="note" data-lore-off>{{ p.view.loreOffLabel }}。<button type="button" class="btn sm" data-lore-open @click="ws.jump({ cat: 'task', key: ws.selected, focus: 'task-lore-switch' })">打開</button></p>
       <p v-if="p.view.lore.length === 0" class="empty-note">沒有世界書的條目。</p>
       <div v-for="h in p.view.lore" :key="h.id" class="lore-row" :class="{ off: !h.sent }" :data-lore="h.id">
         <span>{{ h.name }}<small v-if="h.adult"> ・成人</small></span><small :class="{ 'warn-t': h.status === 'over_budget' }">{{ h.statusLabel }}</small><small>{{ h.chars === null ? '—' : `${h.approx ? '約 ' : ''}${fmt(h.chars)} 字` }}</small>
@@ -74,5 +81,11 @@ function step(d: number): void {
 /* 預覽裡匯入的酒館預設那一段（M7-ui-st） */
 .aw .st-pv { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--b); }
 .aw .st-sent { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.aw .pv-sec { display: grid; gap: var(--space-1); margin-bottom: var(--space-3); }
+.aw .pv-title { margin: 0; font-weight: 800; font-size: var(--fs-label); padding: var(--space-2) var(--space-3); background: var(--bg-3, var(--bg-2)); }
+.aw .pv-title small { color: var(--ink-3); font-weight: 500; }
+.aw .scene-tag { font-weight: 800; }
+.aw .scene-tag.kept { color: var(--ink-3); }
+.aw .scene-tag.new { color: var(--ap); }
 .aw .st-sent .tag small { font-weight: 500; color: var(--ink-3); }
 </style>

@@ -5,7 +5,7 @@ import type { AiEvent, AiMessage, AiRequest, Provider, ProviderFactory, Provider
 import { AiError } from '@engine/src'
 import type OpenAI from 'openai'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, jsonOnlyHint, optionOf, reasoningOf, showThinkingOf, sourceKey, streamOf } from './common'
+import { DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, optionOf, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks } from './common'
 import type { ProviderDeps, ReasoningLevel, UnstructuredSet } from './common'
 import { classifyError } from './errors'
 
@@ -89,10 +89,13 @@ function toMessages(req: AiRequest, source: ProviderSource, jsonHint: string | n
     const text = [req.system, jsonHint].filter((x): x is string => !!x).join('\n\n')
     if (text !== '') out.push({ role: 'system', content: text })
   }
+  // user 的分段：標了快取、而且不是 Gemini（它只用隱式快取）才送成內容陣列；場景那一塊不帶 ttl
+  const splitUser = !!mark && !source.model.toLowerCase().includes('gemini')
   for (const m of req.messages as AiMessage[]) {
     if (m.role === 'tool') out.push({ role: 'tool', tool_call_id: m.toolCallId ?? '', content: m.content })
-    else if (m.content !== '') out.push({ role: m.role, content: m.content })
+    else if (m.content !== '') out.push({ role: m.role, content: (m.role === 'user' && splitUser ? userBlocks(m) : null) ?? m.content })
   }
+  capCacheBreakpoints(out[0]?.role === 'system' && Array.isArray(out[0].content) ? (out[0].content as Rec[]) : undefined, out as Array<{ content?: unknown }>)
   return out
 }
 

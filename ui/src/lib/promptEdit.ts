@@ -1,5 +1,5 @@
-import type { CleanTag, PromptCustom, PromptDefaults, Promptset, RegexRule, SwitchableHardId } from '@engine/src'
-import { BUILTIN_REGEX, PROMPT_ID_PATTERN, effectiveRegex } from '@engine/src'
+import type { CleanTag, PromptCustom, PromptDefaults, Promptset, RecipeItem, RecipeTune, RegexRule, SwitchableHardId } from '@engine/src'
+import { BUILTIN_REGEX, PROMPT_ID_PATTERN, effectiveRegex, sanitizeRecipeTune } from '@engine/src'
 
 /**
  * 提示詞組的編輯（AI 工坊）：每個函式收一份提示詞組、回一份新的（原物件不動）。
@@ -52,25 +52,70 @@ export function withPrePost(set: Promptset, key: string, field: 'pre' | 'post', 
 }
 
 /**
- * 改一個鍵的世界書範圍（PROMPTS 第 9 節；tasks[鍵].lore）：modes 是收哪幾種注入方式（不寫是全部），maxChars 是合計上限（字，不寫是不限）。
- * lore 是 null 或兩欄都沒有就拿掉（原本寫的 match 照留；整筆任務空了也拿掉）。
+ * 改一個鍵的世界書設定（PROMPTS 第 9 節；tasks[鍵].lore）：modes 是收哪幾種注入方式（不寫是全部），maxChars 是合計上限（字，不寫是不限）；
+ * on（這個任務帶不帶世界書）與 form（full 全文、brief 短版）：不給是沿用原來寫的，給 null 是拿掉（恢復預設）。
+ * lore 是 null 或沒有任何一欄就拿掉（原本寫的 match 照留；整筆任務空了也拿掉）。
  */
-export function withTaskLore(set: Promptset, key: string, lore: { modes?: string[]; maxChars?: number } | null): Promptset {
+export function withTaskLore(set: Promptset, key: string, lore: { modes?: string[]; maxChars?: number; on?: boolean | null; form?: 'full' | 'brief' | null } | null): Promptset {
   const out = copy(set)
   const t = out.tasks[key]
-  const match = (t?.lore as { match?: unknown } | undefined)?.match
+  const old = (t?.lore ?? {}) as { match?: unknown; on?: unknown; form?: unknown }
   const next: Record<string, unknown> = {}
   if (lore?.modes !== undefined) next.modes = [...lore.modes]
   if (lore?.maxChars !== undefined) next.maxChars = lore.maxChars
+  const keep = (name: 'on' | 'form', v: unknown, was: unknown): void => {
+    const val = v === undefined ? (lore === null ? undefined : was) : v
+    if (val !== undefined && val !== null) next[name] = val
+  }
+  keep('on', lore?.on, old.on)
+  keep('form', lore?.form, old.form)
   if (Object.keys(next).length === 0) {
     if (!t) return out
-    if (match === undefined) delete t.lore
-    else t.lore = { match }
+    if (old.match === undefined) delete t.lore
+    else t.lore = { match: old.match }
     prune(out, key)
     return out
   }
-  if (match !== undefined) next.match = match
+  if (old.match !== undefined) next.match = old.match
   taskOf(out, key).lore = next
+  return out
+}
+
+const sameSet = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x) => b.includes(x))
+
+/**
+ * 改一類注入配方的調整（tasks[鍵].recipe[種類]）：tune 是 null 就恢復預設（拿掉那一類）。
+ * 給了預設的那一筆（item）時只寫和預設不同的欄位：筆數、字數上限、一筆的上限和預設一樣就不寫，off 只在關掉時寫，欄位照描述的 kind 比（同一組欄位不看順序）。
+ * 一類什麼都沒剩就拿掉；recipe 空了也拿掉。範圍夾值是引擎的事（sanitizeRecipeTune 與 countOf）。
+ */
+export function withRecipe(set: Promptset, key: string, kind: string, tune: RecipeTune | null, item?: RecipeItem): Promptset {
+  const out = copy(set)
+  const t = out.tasks[key]
+  const all = sanitizeRecipeTune(t?.recipe)
+  delete all[kind]
+  if (tune) {
+    const w: RecipeTune = {}
+    if (tune.count !== undefined && tune.count !== item?.count[0]) w.count = tune.count
+    if (tune.off === true) w.off = true
+    if (tune.chars !== undefined && tune.chars !== item?.chars) w.chars = tune.chars
+    if (tune.each !== undefined && tune.each !== (item?.each ?? item?.chars)) w.each = tune.each
+    if (tune.fields) {
+      const f: Record<string, string[]> = {}
+      for (const [k, ids] of Object.entries(tune.fields)) {
+        const def = item?.fields?.[k]
+        if (!def || !sameSet(def, ids)) f[k] = [...ids]
+      }
+      if (item?.fields ? Object.keys(f).length > 0 : Object.keys(tune.fields).length > 0) w.fields = item?.fields ? f : copy(tune.fields)
+    }
+    if (Object.keys(w).length > 0) all[kind] = w
+  }
+  if (Object.keys(all).length === 0) {
+    if (!t) return out
+    delete t.recipe
+    prune(out, key)
+    return out
+  }
+  taskOf(out, key).recipe = all
   return out
 }
 
