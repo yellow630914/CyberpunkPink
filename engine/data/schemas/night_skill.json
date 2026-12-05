@@ -265,24 +265,72 @@
           "x-cpp": {
             "label": "連接持續時"
           }
+        },
+        "scene": {
+          "type": "object",
+          "x-cpp": {
+            "label": "「深」的時候的 scene",
+            "help": "非連接的用法：「深」的時候整份 scene 換成它（用法要和 scene 一樣）。",
+            "widget": "json"
+          }
         }
       },
       "additionalProperties": false,
       "x-cpp": {
         "label": "「深」時的數字",
-        "help": "掛在標籤上的技能，用的人那個標籤是「深」，這裡寫的數字蓋掉 scene 裡對應的。"
+        "help": "掛在標籤上的技能，用的人那個標籤是「深」，這裡寫的數字蓋掉 scene 裡對應的。 非連接的用法寫 scene（整份換掉）。"
       }
     },
     "scene": {
       "type": "object",
       "properties": {
+        "use": {
+          "type": "string",
+          "enum": [
+            "link",
+            "passive",
+            "reaction",
+            "talk",
+            "active",
+            "stance",
+            "item"
+          ],
+          "x-cpp": {
+            "label": "用法",
+            "help": "沒寫是連接。",
+            "labels": {
+              "link": "連接（預設）",
+              "passive": "被動",
+              "reaction": "反應",
+              "talk": "說話",
+              "active": "主動",
+              "stance": "姿態",
+              "item": "道具"
+            }
+          }
+        },
         "ap": {
           "type": "integer",
           "minimum": 0,
           "maximum": 5,
           "x-cpp": {
             "label": "行動點",
-            "help": "0～5；沒寫是 1。"
+            "help": "0～5；沒寫是 1（反應是 0）。",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link",
+                  "reaction",
+                  "talk",
+                  "active",
+                  "stance",
+                  "item"
+                ]
+              }
+            ]
           }
         },
         "my_part": {
@@ -294,28 +342,73 @@
           "minItems": 1,
           "x-cpp": {
             "label": "自己的部位",
-            "help": "部位 id 的陣列，至少一個。夜課技能一定要有部位。",
-            "requiredWhen": {
-              "as_part": "absent"
-            }
+            "help": "部位 id 的陣列，至少一個。連接的夜課技能一定要有部位（一手一個寫兩個：第一個接對象、第二個接另一個人）。",
+            "requiredWhen": [
+              {
+                "use": "absent",
+                "as_part": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ],
+                "as_part": "absent"
+              }
+            ],
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
           }
         },
         "their_part": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          },
-          "minItems": 1,
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "minItems": 1
+            },
+            {
+              "type": "string",
+              "enum": [
+                "by_target"
+              ],
+              "x-cpp": {
+                "label": "由對方選",
+                "labels": {
+                  "by_target": "由對方選"
+                }
+              }
+            }
+          ],
           "x-cpp": {
             "label": "對方的部位",
-            "help": "部位 id 的陣列，至少一個。",
+            "help": "部位 id 的陣列，至少一個；寫 by_target 是接對方哪個部位由對方選（他的任何部位）。",
             "requiredWhen": [
               {
                 "my_part": "present"
               },
               {
                 "as_part": "present"
+              }
+            ],
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
               }
             ]
           }
@@ -325,24 +418,36 @@
           "pattern": "\\S",
           "x-cpp": {
             "label": "自己當一個部位",
-            "help": "道具自己算一個部位時寫；寫了 my_part 就是它。"
+            "help": "道具自己算一個部位時寫；寫了 my_part 就是它。",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
           }
         },
         "on_use": {
           "type": "object",
           "properties": {
             "my_load": {
-              "$ref": "#/$defs/die",
+              "$ref": "#/$defs/dice",
               "x-cpp": {
                 "label": "自己的感載",
-                "widget": "text"
+                "widget": "json",
+                "help": "一顆骰；主動與道具可以寫骰的陣列。"
               }
             },
             "their_load": {
-              "$ref": "#/$defs/die",
+              "$ref": "#/$defs/dice",
               "x-cpp": {
                 "label": "對方的感載",
-                "widget": "text"
+                "widget": "json",
+                "help": "一顆骰；主動與道具可以寫骰的陣列。"
               }
             },
             "fit": {
@@ -356,11 +461,90 @@
               "x-cpp": {
                 "label": "主動權"
               }
+            },
+            "afterglow": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "對方的餘韻",
+                "help": "加減幾層（抱進懷裡 −1）；連接技能才有。"
+              }
+            },
+            "service": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "算幾次服務",
+                "help": "記進性經歷的服務次數；連接技能才有。"
+              }
+            },
+            "reveal": {
+              "type": "string",
+              "enum": [
+                "sensitive"
+              ],
+              "x-cpp": {
+                "label": "揭開",
+                "help": "連接技能才有。",
+                "labels": {
+                  "sensitive": "對方最敏感的部位"
+                }
+              }
+            },
+            "fit_if": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "x-cpp": {
+                      "label": "條件",
+                      "help": "對方是 vs。",
+                      "widget": "json"
+                    }
+                  },
+                  "fit": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "契合改成"
+                    }
+                  }
+                },
+                "required": [
+                  "when",
+                  "fit"
+                ],
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "一條"
+                }
+              },
+              "minItems": 1,
+              "x-cpp": {
+                "label": "條件成立時契合改成",
+                "help": "第一條成立的那一條；連接技能才有。",
+                "widget": "json"
+              }
             }
           },
           "x-cpp": {
             "label": "用出去的當下",
-            "help": "{ my_load, their_load, fit, initiative }"
+            "help": "{ my_load, their_load, fit, initiative }",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link",
+                  "active",
+                  "item"
+                ]
+              }
+            ]
           }
         },
         "link": {
@@ -389,7 +573,17 @@
           },
           "x-cpp": {
             "label": "連接持續時",
-            "help": "每回合生效的數值；沒寫就沒有連接。"
+            "help": "每回合生效的數值；沒寫就沒有連接。",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
           }
         },
         "positions": {
@@ -401,13 +595,33 @@
           "x-cpp": {
             "label": "體位",
             "help": "能用的體位（position 的 id）。",
-            "ref": "position"
+            "ref": "position",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
           }
         },
         "match_bonus": {
           "type": "integer",
           "x-cpp": {
-            "label": "對上體位的加成"
+            "label": "對上體位的加成",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
           }
         },
         "needs": {
@@ -418,14 +632,39 @@
           "x-cpp": {
             "label": "要有的東西",
             "help": "條件的陣列：{ kind, ... }。",
-            "widget": "json"
+            "widget": "json",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link",
+                  "reaction",
+                  "talk",
+                  "active",
+                  "stance",
+                  "item"
+                ]
+              }
+            ]
           }
         },
         "double": {
           "type": "boolean",
           "x-cpp": {
             "label": "再接一條",
-            "help": "同一個部位再接一條（觸手）；要有部位。"
+            "help": "同一個部位再接一條（觸手）；要有部位。",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
           }
         },
         "solo": {
@@ -441,14 +680,1221 @@
               "ok": "單人可用",
               "audience": "要有觀眾",
               "no": "單人不可用"
+            },
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link",
+                  "reaction",
+                  "talk",
+                  "active",
+                  "stance",
+                  "item"
+                ]
+              }
+            ]
+          }
+        },
+        "limit": {
+          "type": "object",
+          "properties": {
+            "scene": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "每場"
+              }
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "每回合"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "次數",
+            "help": "每場、每回合最多幾次。",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link",
+                  "reaction",
+                  "talk",
+                  "active",
+                  "item"
+                ]
+              }
+            ]
+          }
+        },
+        "once_per_target": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "每個對象一次",
+            "labels": {
+              "true": "是"
+            },
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
+          }
+        },
+        "targets": {
+          "type": "integer",
+          "enum": [
+            2
+          ],
+          "x-cpp": {
+            "label": "一次接兩個人",
+            "help": "只能是 2；my_part 寫兩個。",
+            "labels": {
+              "2": "兩個"
+            },
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
+          }
+        },
+        "their_next_restrain": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 1,
+          "x-cpp": {
+            "label": "對方下一次克制的倍率",
+            "help": "0 以上、小於 1（牽著走 0.5）。",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
+          }
+        },
+        "mark": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "落款的開場契合",
+            "help": "場景結束時對方帶著你的落款：之後兩個人每一場開場契合加這麼多。",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
+          }
+        },
+        "favorite": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "可以被記成最喜歡的人",
+            "help": "這一場評價是最高一級時，收尾可以把你記成對方最喜歡的人。",
+            "labels": {
+              "true": "是"
+            },
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link"
+                ]
+              }
+            ]
+          }
+        },
+        "part_bonus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "哪個部位",
+                  "help": "focus（開場指定的）、revealed（揭開的）、cyber（義體部位）或部位的 id。"
+                }
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "mine",
+                  "theirs"
+                ],
+                "x-cpp": {
+                  "label": "誰的部位",
+                  "help": "沒寫是對方的。",
+                  "labels": {
+                    "mine": "自己的",
+                    "theirs": "對方的"
+                  }
+                }
+              },
+              "their_load": {
+                "$ref": "#/$defs/dice",
+                "x-cpp": {
+                  "label": "每回合對方多的骰",
+                  "widget": "json"
+                }
+              },
+              "fit": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "每回合的契合"
+                }
+              },
+              "use_fit": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "用出時的契合"
+                }
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "一條",
+              "help": "their_load、fit、use_fit 至少寫一個。"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "部位的加成",
+            "help": "被動：學會就生效；連接技能：這一場用過之後生效。",
+            "widget": "json",
+            "onlyWhen": [
+              {
+                "use": "absent"
+              },
+              {
+                "use": [
+                  "link",
+                  "passive"
+                ]
+              }
+            ]
+          }
+        },
+        "at": {
+          "type": "string",
+          "enum": [
+            "their_switch",
+            "load_cap",
+            "their_restrain"
+          ],
+          "x-cpp": {
+            "label": "什麼時候觸發",
+            "labels": {
+              "their_switch": "對方要切換體位",
+              "load_cap": "感載要到上限",
+              "their_restrain": "對方克制"
+            },
+            "onlyWhen": {
+              "use": [
+                "reaction"
+              ]
+            },
+            "requiredWhen": {
+              "use": [
+                "reaction"
+              ]
+            }
+          }
+        },
+        "to": {
+          "type": "string",
+          "enum": [
+            "links",
+            "circle",
+            "self",
+            "target"
+          ],
+          "x-cpp": {
+            "label": "作用在誰",
+            "help": "沒寫是連著的每個人。",
+            "labels": {
+              "links": "連著的每個人",
+              "circle": "這一圈每個人",
+              "self": "自己",
+              "target": "一個對象"
+            },
+            "onlyWhen": {
+              "use": [
+                "active"
+              ]
+            }
+          }
+        },
+        "effect": {
+          "$ref": "#/$defs/fx",
+          "x-cpp": {
+            "label": "效果",
+            "widget": "json",
+            "onlyWhen": {
+              "use": [
+                "reaction",
+                "talk",
+                "active",
+                "item"
+              ]
+            },
+            "requiredWhen": {
+              "use": [
+                "reaction",
+                "active"
+              ]
+            }
+          }
+        },
+        "talk_fit": {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "大成功"
+              }
+            },
+            "success": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "成功"
+              }
+            },
+            "fail": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "失敗"
+              }
+            },
+            "fumble": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "大失敗"
+              }
+            }
+          },
+          "required": [
+            "critical",
+            "success",
+            "fail",
+            "fumble"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "說話的契合表",
+            "help": "換掉說話的契合表。",
+            "onlyWhen": {
+              "use": [
+                "talk"
+              ]
+            }
+          }
+        },
+        "goal_add": {
+          "type": "object",
+          "properties": {
+            "info": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "套話"
+              }
+            },
+            "please": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "取悅"
+              }
+            },
+            "obey": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "讓他聽話"
+              }
+            },
+            "stall": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "拖時間"
+              }
+            },
+            "footage": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "拿素材"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "目的的進度另外加",
+            "onlyWhen": {
+              "use": [
+                "talk"
+              ]
+            }
+          }
+        },
+        "pick": {
+          "type": "string",
+          "enum": [
+            "their_tag"
+          ],
+          "x-cpp": {
+            "label": "要選的",
+            "labels": {
+              "their_tag": "對方有的一個標籤"
+            },
+            "onlyWhen": {
+              "use": [
+                "talk",
+                "active"
+              ]
+            }
+          }
+        },
+        "self_ok": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "可以用在自己身上",
+            "labels": {
+              "true": "是"
+            },
+            "onlyWhen": {
+              "use": [
+                "item"
+              ]
+            }
+          }
+        },
+        "while": {
+          "type": "object",
+          "properties": {
+            "no": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "dominate",
+                  "yield",
+                  "tease",
+                  "restrain",
+                  "talk",
+                  "skill",
+                  "item",
+                  "switch"
+                ]
+              },
+              "x-cpp": {
+                "label": "開著時不能做的行動"
+              }
+            },
+            "init_drift": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "主動權每回合"
+              }
+            },
+            "load_mult": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "受到的感載倍率"
+              }
+            },
+            "linked_fit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "連著的每個人契合每回合"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "開著時",
+            "help": "至少寫一項。",
+            "onlyWhen": {
+              "use": [
+                "stance"
+              ]
+            },
+            "requiredWhen": {
+              "use": [
+                "stance"
+              ]
+            }
+          }
+        },
+        "on_target": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "可以放在對象身上",
+            "help": "對象要符合這些條件（vs 是放的人）。",
+            "widget": "json",
+            "onlyWhen": {
+              "use": [
+                "stance"
+              ]
+            }
+          }
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "x-cpp": {
+            "label": "規則數字",
+            "help": "{ 規則的路徑: 加減 }，只能是這個人自己用的規則數字。",
+            "widget": "json",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "free_switch": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "免費換位",
+            "help": "1 以上。",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "first_link_fit": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "第一條連接的契合",
+            "help": "1 以上。",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "end_fit": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "收尾的契合",
+            "help": "1 以上。",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "keep_extra_links": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "保留額外的連接",
+            "labels": {
+              "true": "是"
+            },
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "tease_flat": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "挑逗多幾點",
+            "help": "挑逗時對方的感載多幾點，1 以上。",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "restrain_dice": {
+          "type": "string",
+          "pattern": "^-?\\d*d\\d+$",
+          "x-cpp": {
+            "label": "克制多減的骰",
+            "help": "例：1d3。",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "load_cap": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "感載上限",
+            "help": "成人場景裡的加減，不能是 0。",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "tease_exposure": {
+          "type": "object",
+          "properties": {
+            "per": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "每一點",
+                "help": "曝露度每高 1，挑逗時對方的感載多幾點，1 以上。"
+              }
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "最多",
+                "help": "1 以上。"
+              }
+            }
+          },
+          "required": [
+            "per",
+            "max"
+          ],
+          "x-cpp": {
+            "label": "曝露度的加成",
+            "help": "{ per, max }",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "reveal": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "axis",
+                "tag",
+                "sensitive",
+                "parts",
+                "tag_or_sensitive",
+                "load_band"
+              ],
+              "x-cpp": {
+                "label": "一個",
+                "labels": {
+                  "axis": "軸",
+                  "tag": "標籤",
+                  "sensitive": "最敏感的部位",
+                  "parts": "所有部位",
+                  "tag_or_sensitive": "標籤，沒有時最敏感的部位",
+                  "load_band": "感載在三段的哪一段"
+                }
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "axis",
+                  "tag",
+                  "sensitive",
+                  "parts",
+                  "tag_or_sensitive",
+                  "load_band"
+                ],
+                "x-cpp": {
+                  "label": "一個",
+                  "labels": {
+                    "axis": "軸",
+                    "tag": "標籤",
+                    "sensitive": "最敏感的部位",
+                    "parts": "所有部位",
+                    "tag_or_sensitive": "標籤，沒有時最敏感的部位",
+                    "load_band": "感載在三段的哪一段"
+                  }
+                }
+              },
+              "minItems": 1
+            }
+          ],
+          "x-cpp": {
+            "label": "揭開",
+            "help": "一個或一個陣列。",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "per_round": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "if": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "bind_link",
+                    "contract_partner",
+                    "init_extreme",
+                    "watched",
+                    "style_match"
+                  ]
+                },
+                "x-cpp": {
+                  "label": "條件",
+                  "help": "bind_link 有束縛連接、contract_partner 有契約對象在場、init_extreme 主動權在極端、watched 有人在看、style_match 風格一致；一個或一個陣列。",
+                  "widget": "json"
+                }
+              },
+              "tag": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "標籤",
+                  "help": "傾向標籤的 id。"
+                }
+              },
+              "effect": {
+                "type": "object",
+                "properties": {
+                  "fit": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "契合"
+                    }
+                  },
+                  "init": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "主動權"
+                    }
+                  },
+                  "load": {
+                    "type": "object",
+                    "properties": {
+                      "self": {
+                        "type": "integer",
+                        "x-cpp": {
+                          "label": "自己的感載"
+                        }
+                      },
+                      "other": {
+                        "type": "integer",
+                        "x-cpp": {
+                          "label": "對方的感載"
+                        }
+                      }
+                    },
+                    "additionalProperties": false,
+                    "x-cpp": {
+                      "label": "感載"
+                    }
+                  },
+                  "goal": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "目的的進度",
+                      "help": "只算一次。"
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "效果",
+                  "help": "至少寫一項。"
+                }
+              },
+              "when": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "x-cpp": {
+                  "label": "場景的條件",
+                  "help": "對每一個對象各判斷一次（vs 是那個對象）。",
+                  "widget": "json"
+                }
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "一條"
+            }
+          },
+          "x-cpp": {
+            "label": "每回合的條件式效果",
+            "widget": "json",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "link_bonus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "部位",
+                  "help": "連到這個部位時。",
+                  "requiredWhen": {
+                    "extra_part": "absent"
+                  },
+                  "onlyWhen": {
+                    "extra_part": "absent"
+                  }
+                }
+              },
+              "extra_part": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "x-cpp": {
+                  "label": "額外的連接",
+                  "help": "多出來的那條連接。",
+                  "labels": {
+                    "true": "是"
+                  },
+                  "onlyWhen": {
+                    "part": "absent"
+                  }
+                }
+              },
+              "fit": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "持續契合"
+                }
+              },
+              "solo": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "x-cpp": {
+                  "label": "單人也生效",
+                  "help": "沒寫單人不生效。",
+                  "labels": {
+                    "true": "是"
+                  }
+                }
+              },
+              "when": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "x-cpp": {
+                  "label": "場景的條件",
+                  "help": "建立連接時判斷（vs 是對象）。",
+                  "widget": "json"
+                }
+              }
+            },
+            "required": [
+              "fit"
+            ],
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "一條",
+              "help": "part 與 extra_part 寫其中一個。"
+            }
+          },
+          "x-cpp": {
+            "label": "依連接的部位加持續契合",
+            "widget": "json",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "once": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "set_init",
+                "fit_floor",
+                "free_tease",
+                "no_glow",
+                "free_dress",
+                "free_talk"
+              ],
+              "x-cpp": {
+                "label": "種類",
+                "labels": {
+                  "set_init": "設定主動權",
+                  "fit_floor": "契合拉到",
+                  "free_tease": "免費挑逗",
+                  "no_glow": "不疊餘韻",
+                  "free_dress": "免費換衣",
+                  "free_talk": "免費說話"
+                }
+              }
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "x-cpp": {
+                "label": "數值",
+                "help": "主動權可以直接設成哪幾個數（0～100）。",
+                "requiredWhen": {
+                  "kind": [
+                    "set_init"
+                  ]
+                }
+              }
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "契合",
+                "help": "拉到幾（1～100）。",
+                "requiredWhen": {
+                  "kind": [
+                    "fit_floor"
+                  ]
+                }
+              }
+            },
+            "ap": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "行動點",
+                "help": "0 以上。"
+              }
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "特殊動作",
+            "help": "每場或每回合一次。",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "opening": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "init": {
+                  "type": "integer",
+                  "x-cpp": {
+                    "label": "主動權"
+                  }
+                },
+                "fit": {
+                  "type": "integer",
+                  "x-cpp": {
+                    "label": "契合"
+                  }
+                },
+                "if": {
+                  "type": "string",
+                  "enum": [
+                    "nature",
+                    "own_style"
+                  ],
+                  "x-cpp": {
+                    "label": "條件",
+                    "labels": {
+                      "nature": "性質調整時",
+                      "own_style": "穿自己有的風格時"
+                    }
+                  }
+                },
+                "when": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "x-cpp": {
+                    "label": "場景的條件",
+                    "help": "開場時判斷（vs 是對方）。",
+                    "widget": "json"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "x-cpp": {
+                "label": "一條",
+                "help": "init 與 fit 至少寫一個。"
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "init": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "主動權"
+                    }
+                  },
+                  "fit": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "契合"
+                    }
+                  },
+                  "if": {
+                    "type": "string",
+                    "enum": [
+                      "nature",
+                      "own_style"
+                    ],
+                    "x-cpp": {
+                      "label": "條件",
+                      "labels": {
+                        "nature": "性質調整時",
+                        "own_style": "穿自己有的風格時"
+                      }
+                    }
+                  },
+                  "when": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    },
+                    "x-cpp": {
+                      "label": "場景的條件",
+                      "help": "開場時判斷（vs 是對方）。",
+                      "widget": "json"
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "一條",
+                  "help": "init 與 fit 至少寫一個。"
+                }
+              },
+              "minItems": 1
+            }
+          ],
+          "x-cpp": {
+            "label": "開場的數值",
+            "help": "一條或一個陣列。",
+            "widget": "json",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "on": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "enum": [
+                  "restrain",
+                  "climax",
+                  "talk",
+                  "first_basic",
+                  "dominate"
+                ],
+                "x-cpp": {
+                  "label": "什麼時候",
+                  "labels": {
+                    "restrain": "自己克制",
+                    "climax": "自己高潮",
+                    "talk": "自己說話",
+                    "first_basic": "每回合第一次主導或挑逗",
+                    "dominate": "每次主導"
+                  }
+                }
+              },
+              "when": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "x-cpp": {
+                  "label": "條件",
+                  "help": "vs 是觸發的那個人或行動的對象。",
+                  "widget": "json"
+                }
+              },
+              "effect": {
+                "$ref": "#/$defs/fx",
+                "x-cpp": {
+                  "label": "效果",
+                  "widget": "json"
+                }
+              }
+            },
+            "required": [
+              "at",
+              "effect"
+            ],
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "一條"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "觸發",
+            "widget": "json",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "talk_link": {
+          "type": "object",
+          "properties": {
+            "their_load": {
+              "$ref": "#/$defs/dice",
+              "x-cpp": {
+                "label": "每回合對方多的骰",
+                "widget": "json"
+              }
+            },
+            "fit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "每回合的契合"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "說話的連接",
+            "help": "說話建立的連接每回合的值；至少寫一項。",
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
+            }
+          }
+        },
+        "focus": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "開場指定對方的一個部位",
+            "labels": {
+              "true": "是"
+            },
+            "onlyWhen": {
+              "use": [
+                "passive"
+              ]
             }
           }
         }
       },
       "x-cpp": {
         "label": "場景",
-        "help": "DATA 3.1 的 scene：部位、當下與連接的數值、體位、條件。"
-      }
+        "help": "DATA 3.1 的 scene：use 是用法（沒寫是連接）。連接寫部位、當下與連接的數值；被動寫共鳴的鍵加觸發、部位的加成；其他用法照各自的鍵（dev/adr/0050、dev/work/M7-night-skills.md）。"
+      },
+      "additionalProperties": false
     }
   },
   "required": [
@@ -465,6 +1911,278 @@
       "description": "骰：2d6、1d6、-1d6，或整數 0",
       "x-cpp": {
         "label": "骰"
+      }
+    },
+    "dice": {
+      "type": [
+        "string",
+        "integer",
+        "array"
+      ],
+      "pattern": "^-?(\\d+|\\d*d\\d+)$",
+      "items": {
+        "$ref": "#/$defs/die"
+      },
+      "minItems": 1,
+      "description": "一顆骰（2d6、-3d6、2）或骰的陣列（加起來）",
+      "x-cpp": {
+        "label": "骰"
+      }
+    },
+    "timed": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "load_mult",
+            "borrow_tag",
+            "watched_x2",
+            "only_yield",
+            "restrain_mult",
+            "skill_fit",
+            "wear_style"
+          ],
+          "x-cpp": {
+            "label": "種類",
+            "labels": {
+              "load_mult": "受到的感載倍率",
+              "borrow_tag": "借一個標籤",
+              "watched_x2": "有人在看加倍",
+              "only_yield": "只能迎合",
+              "restrain_mult": "克制的效果倍率",
+              "skill_fit": "用技能時契合",
+              "wear_style": "算是穿著那個風格"
+            }
+          }
+        },
+        "on": {
+          "type": "string",
+          "enum": [
+            "self",
+            "target"
+          ],
+          "x-cpp": {
+            "label": "落在誰身上",
+            "help": "沒寫是自己。",
+            "labels": {
+              "self": "自己",
+              "target": "對象"
+            }
+          }
+        },
+        "value": {
+          "type": "number",
+          "x-cpp": {
+            "label": "數值",
+            "help": "load_mult、restrain_mult 是 0 以上的倍率；skill_fit 是整數；其他種類不寫。"
+          }
+        },
+        "tag": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "標籤",
+            "help": "borrow_tag、wear_style 要寫：標籤的 id，或 @pick（用的時候選的那一個）；其他種類不寫。"
+          }
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "幾回合",
+            "help": "1 以上；沒寫是這一場。"
+          }
+        },
+        "uses": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "幾次",
+            "help": "1 以上；用完就沒了。"
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "有回合數的效果"
+      }
+    },
+    "fx": {
+      "type": "object",
+      "properties": {
+        "my_load": {
+          "$ref": "#/$defs/dice",
+          "x-cpp": {
+            "label": "自己的感載",
+            "widget": "json",
+            "help": "負的是減輕。"
+          }
+        },
+        "their_load": {
+          "$ref": "#/$defs/dice",
+          "x-cpp": {
+            "label": "對象的感載",
+            "widget": "json"
+          }
+        },
+        "linked_load": {
+          "$ref": "#/$defs/dice",
+          "x-cpp": {
+            "label": "連著自己的每個人的感載",
+            "widget": "json"
+          }
+        },
+        "fit": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "和對象的契合"
+          }
+        },
+        "linked_fit": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "和連著的每個人的契合"
+          }
+        },
+        "circle_fit": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "和這一圈每個人的契合"
+          }
+        },
+        "init": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "主動權",
+            "help": "對對象；沒有對象時對連著的每個人。"
+          }
+        },
+        "goal": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "目的的進度"
+          }
+        },
+        "climax_init": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "讓誰高潮，對他的主動權"
+          }
+        },
+        "next_dominate_dice": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "下一次主導多幾顆骰"
+          }
+        },
+        "afterglow": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "對象的餘韻加減幾層"
+          }
+        },
+        "restrain_full": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "那一回合連接完全不生效",
+            "labels": {
+              "true": "是"
+            }
+          }
+        },
+        "cancel": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "觸發的行動無效（反應）",
+            "labels": {
+              "true": "是"
+            }
+          }
+        },
+        "halve": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "這一下受到的減半（反應）",
+            "labels": {
+              "true": "是"
+            }
+          }
+        },
+        "take_switch": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "改由自己選體位（反應）",
+            "labels": {
+              "true": "是"
+            }
+          }
+        },
+        "any_part": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "任何部位都可以當成需要的部位",
+            "labels": {
+              "true": "是"
+            }
+          }
+        },
+        "extra_part": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "這一場多一個部位",
+            "help": "部位的 id。"
+          }
+        },
+        "reveal": {
+          "type": "string",
+          "enum": [
+            "sensitive",
+            "parts"
+          ],
+          "x-cpp": {
+            "label": "揭開對象的",
+            "labels": {
+              "sensitive": "最敏感的部位",
+              "parts": "所有部位"
+            }
+          }
+        },
+        "fx": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/timed"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "有回合數的效果",
+            "widget": "json"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "效果",
+        "help": "至少寫一項。"
       }
     }
   },
@@ -559,6 +2277,393 @@
         "their_part": [
           "front"
         ]
+      }
+    },
+    {
+      "id": "ns_demo_passive",
+      "name": "被動示範",
+      "scene": {
+        "use": "passive",
+        "rules": {
+          "talk_fit.fumble": 1
+        },
+        "free_switch": 1,
+        "first_link_fit": 1,
+        "end_fit": 1,
+        "keep_extra_links": true,
+        "tease_flat": 1,
+        "restrain_dice": "1d3",
+        "load_cap": 8,
+        "tease_exposure": {
+          "per": 1,
+          "max": 3
+        },
+        "reveal": [
+          "tag_or_sensitive",
+          "load_band"
+        ],
+        "opening": [
+          {
+            "init": 5,
+            "fit": 3,
+            "if": "own_style"
+          },
+          {
+            "fit": 3,
+            "when": [
+              {
+                "kind": "scene_style_match"
+              }
+            ]
+          }
+        ],
+        "per_round": [
+          {
+            "if": "watched",
+            "when": [
+              {
+                "kind": "scene_goal",
+                "is": [
+                  "please"
+                ]
+              }
+            ],
+            "effect": {
+              "fit": 1,
+              "goal": 5,
+              "init": 1,
+              "load": {
+                "self": 1,
+                "other": 2
+              }
+            },
+            "tag": "tg_demo"
+          }
+        ],
+        "link_bonus": [
+          {
+            "part": "mouth",
+            "fit": 1,
+            "when": [
+              {
+                "kind": "scene_watched"
+              }
+            ]
+          },
+          {
+            "extra_part": true,
+            "fit": 1,
+            "solo": true
+          }
+        ],
+        "once": {
+          "kind": "set_init",
+          "values": [
+            30,
+            70
+          ],
+          "ap": 1
+        },
+        "on": [
+          {
+            "at": "restrain",
+            "when": [
+              {
+                "kind": "scene_init",
+                "max": 29
+              }
+            ],
+            "effect": {
+              "my_load": [
+                -2
+              ],
+              "linked_load": "1d6",
+              "linked_fit": 2,
+              "fx": [
+                {
+                  "kind": "load_mult",
+                  "on": "self",
+                  "value": 0.75,
+                  "rounds": 2
+                },
+                {
+                  "kind": "borrow_tag",
+                  "on": "target",
+                  "tag": "@pick",
+                  "uses": 1
+                }
+              ]
+            }
+          },
+          {
+            "at": "climax",
+            "effect": {
+              "their_load": "1d6",
+              "fit": 2,
+              "circle_fit": 1,
+              "goal": 3,
+              "next_dominate_dice": 1,
+              "afterglow": -1,
+              "restrain_full": true,
+              "cancel": true,
+              "halve": true,
+              "any_part": true,
+              "extra_part": "tail",
+              "reveal": "parts"
+            }
+          }
+        ],
+        "part_bonus": [
+          {
+            "at": "focus",
+            "their_load": "1d6",
+            "use_fit": 3
+          },
+          {
+            "at": "cyber",
+            "side": "mine",
+            "their_load": [
+              "1d3"
+            ],
+            "fit": 1
+          }
+        ],
+        "talk_link": {
+          "their_load": "1d3",
+          "fit": 1
+        },
+        "focus": true
+      }
+    },
+    {
+      "id": "ns_demo_passive_floor",
+      "name": "被動拉契合",
+      "scene": {
+        "use": "passive",
+        "once": {
+          "kind": "fit_floor",
+          "value": 60
+        }
+      }
+    },
+    {
+      "id": "ns_demo_passive_talk",
+      "name": "被動免費說話",
+      "scene": {
+        "use": "passive",
+        "once": {
+          "kind": "free_talk"
+        },
+        "reveal": "load_band"
+      }
+    },
+    {
+      "id": "ns_demo_reaction",
+      "name": "反應示範",
+      "scene": {
+        "use": "reaction",
+        "ap": 2,
+        "at": "their_switch",
+        "limit": {
+          "scene": 1
+        },
+        "needs": [
+          {
+            "kind": "scene_init",
+            "max": 49
+          }
+        ],
+        "effect": {
+          "init": 20,
+          "take_switch": true
+        },
+        "solo": "no"
+      }
+    },
+    {
+      "id": "ns_demo_talk",
+      "name": "說話示範",
+      "tag": "tg_demo",
+      "scene": {
+        "use": "talk",
+        "ap": 2,
+        "talk_fit": {
+          "critical": 12,
+          "success": 8,
+          "fail": 3,
+          "fumble": 0
+        },
+        "goal_add": {
+          "info": 10,
+          "please": 2,
+          "obey": 2,
+          "stall": 2,
+          "footage": 2
+        },
+        "pick": "their_tag",
+        "effect": {
+          "fx": [
+            {
+              "kind": "borrow_tag",
+              "on": "self",
+              "tag": "@pick",
+              "rounds": 4
+            },
+            {
+              "kind": "skill_fit",
+              "on": "self",
+              "value": 3,
+              "rounds": 4
+            }
+          ]
+        },
+        "solo": "audience"
+      },
+      "deep": {
+        "scene": {
+          "use": "talk",
+          "ap": 2,
+          "pick": "their_tag",
+          "effect": {
+            "fx": [
+              {
+                "kind": "borrow_tag",
+                "on": "self",
+                "tag": "@pick",
+                "rounds": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ns_demo_active",
+      "name": "主動示範",
+      "scene": {
+        "use": "active",
+        "ap": 2,
+        "to": "links",
+        "limit": {
+          "scene": 1
+        },
+        "on_use": {
+          "their_load": [
+            "3d6"
+          ],
+          "fit": 8
+        },
+        "effect": {
+          "climax_init": 15
+        }
+      }
+    },
+    {
+      "id": "ns_demo_stance",
+      "name": "姿態示範",
+      "scene": {
+        "use": "stance",
+        "ap": 1,
+        "while": {
+          "no": [
+            "dominate",
+            "tease"
+          ],
+          "init_drift": -5,
+          "load_mult": 0.75,
+          "linked_fit": 3
+        },
+        "on_target": [
+          {
+            "kind": "scene_vs_tag",
+            "tag": "tg_doll"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ns_demo_item",
+      "name": "道具示範",
+      "scene": {
+        "use": "item",
+        "ap": 1,
+        "self_ok": true,
+        "on_use": {
+          "fit": 4
+        },
+        "effect": {
+          "fx": [
+            {
+              "kind": "load_mult",
+              "on": "target",
+              "value": 1.25,
+              "rounds": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ns_demo_link_more",
+      "name": "連接多的鍵",
+      "scene": {
+        "use": "link",
+        "my_part": [
+          "hand_l",
+          "hand_r"
+        ],
+        "their_part": [
+          "chest"
+        ],
+        "targets": 2,
+        "limit": {
+          "round": 1
+        },
+        "once_per_target": true,
+        "their_next_restrain": 0.5,
+        "mark": 5,
+        "favorite": true,
+        "part_bonus": [
+          {
+            "at": "revealed",
+            "their_load": "1d3"
+          }
+        ],
+        "on_use": {
+          "their_load": "1d6",
+          "fit": 4,
+          "initiative": 5,
+          "afterglow": -1,
+          "service": 1,
+          "reveal": "sensitive",
+          "fit_if": [
+            {
+              "when": [
+                {
+                  "kind": "not",
+                  "of": {
+                    "kind": "scene_vs_tag",
+                    "tag": "pain"
+                  }
+                }
+              ],
+              "fit": -6
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ns_demo_by_target",
+      "name": "由對方選",
+      "scene": {
+        "my_part": [
+          "mouth"
+        ],
+        "their_part": "by_target",
+        "on_use": {
+          "their_load": "1d6"
+        }
       }
     }
   ]

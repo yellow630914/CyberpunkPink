@@ -706,13 +706,18 @@ export function skillProblems(e: Record<string, unknown>): string[] {
 }
 
 /** 一份夜課技能的 scene 照用法（scene.use）查格式：連接走 readSceneDef、被動走共鳴的讀法（多 on、part_bonus、talk_link、focus）、其餘走 readUseDef。 */
+/** 連接的夜課技能的 scene 收的鍵（use 寫 link 時也收 use）。 */
+export const LINK_SCENE_KEYS: readonly string[] = ['ap', 'my_part', 'their_part', 'as_part', 'on_use', 'link', 'positions', 'match_bonus', 'needs', 'double', 'solo', 'limit', 'once_per_target', 'targets', 'their_next_restrain', 'part_bonus', 'mark', 'favorite']
+
 export function nightSceneProblems(scene: unknown): string[] {
   if (isRecord(scene) && scene.use !== undefined && !isUse(scene.use)) return [`scene.use 要是 ${NIGHT_USES.join('、')} 其中一個`]
   const use = useOfScene(scene)
   if (use === 'link') {
     const raw = isRecord(scene) && scene.use === 'link' ? Object.fromEntries(Object.entries(scene).filter(([key]) => key !== 'use')) : scene
     const r = readSceneDef(raw, false)
-    return 'problems' in r ? r.problems : []
+    // 連接只收連接的鍵（M7-night-skills：被動、說話這些用法的鍵寫在連接上是寫錯了用法）
+    const extra = isRecord(raw) ? Object.keys(raw).filter((key) => !LINK_SCENE_KEYS.includes(key)) : []
+    return [...('problems' in r ? r.problems : []), ...extra.map((key) => `scene.${key}：連接的技能只能寫 ${LINK_SCENE_KEYS.join('、')}（別的用法要寫 scene.use）`)]
   }
   if (use === 'passive') return resonanceSceneProblems(scene as Record<string, unknown>, true)
   const r = readUseDef(scene)

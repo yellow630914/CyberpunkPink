@@ -5,7 +5,7 @@
 import type { ActorId, ClampNote, Kernel } from '../../core'
 import { contentAllowed, isRecord, meterOf } from '../../core'
 import type { Nature, RatingBand, SceneRules } from './model'
-import { NATURE_NAME, NOTE_LEN, gearIndexOf, isNature } from './model'
+import { NATURE_NAME, NOTE_LEN, gearIndexOf, isNature, sceneDefOf } from './model'
 import type { Play } from './play'
 
 export type Fx = Record<string, unknown>

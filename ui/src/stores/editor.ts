@@ -12,6 +12,7 @@ import { BASE_PACK, CORE_PACK, RULES_PACK } from '@engine/data'
 import { DEMO_PACK_ID, demoPack } from '../data/demo'
 import type { PackStorage, StoredPack } from '../lib/packStore'
 import { defaultStorage, freshPackId, readPrefs, writePrefs } from '../lib/packStore'
+import { selectorOptions as selectorOptionsOf, statusTagsOf } from '../lib/statusTags'
 
 /**
  * 世界編輯器的 store（M7-ui-editor；UI 15.2）。只編排：資料、檢查、用在哪、搜尋、差異、存、還原、複製、新增全是引擎 studio 的純函式；
@@ -383,6 +384,8 @@ export const useEditor = defineStore('editor', () => {
 
   /** x-cpp.ref 的選項：這幾種的 id（給 ref 欄位的清單） */
   function idsOf(kinds: readonly string[]): string[] { return kinds.flatMap(k => (view.value.kinds[k] ?? []).map(e => e.id)) }
+  /** 狀態選擇子的選項（種類加上這個世界的狀態裡出現過的記號 tag:<字>；GDD1-2 (a)）：世界編輯器的條件、解狀態欄位的下拉 */
+  const selectorOptions = computed(() => selectorOptionsOf(statusTagsOf(view.value)))
   const titleOfItem = (it: ListItem): string => it.title
   const valueIn = (at: readonly PathKey[]): unknown => (draft.value ? valueAt(draft.value, at) : undefined)
   const pathOf = pathText
@@ -399,6 +402,6 @@ export const useEditor = defineStore('editor', () => {
     page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
     usageIndex, usage, searchOpen, query, hits,
     load, flush, useStorage, storedPacks, open, create, rename, remove, importText, clearImport, commitImport, refreshList,
-    setCategory, setKind, select, add, copy, setField, setJson, save, discard, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, titleOfItem, valueIn, pathOf, init,
+    setCategory, setKind, select, add, copy, setField, setJson, save, discard, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, selectorOptions, titleOfItem, valueIn, pathOf, init,
   }
 })

@@ -1449,3 +1449,5 @@
 - 2026-12-05：IMP-25 完成（cpp-data；匯入第 8 步）：`events.py`、`defeat.py` 與事件字典、27 個測試；事件 679 件進包 10、戰敗事件 64 件進包 0（其餘整件放著並列原因）；check-pack 31 個錯誤不變，原因是 `stream_goal` 欄位表的 `check.event` 列舉，不是事件；BL1～BL12 待總指揮裁決。
 - 2026-12-05（總指揮）：M7-DD2 完成（狀態掛效果：回合開始、被攻擊、被打到；charges；反應旗標放核心；hp_below；ADR 0049）；GDD2-1～8 審定；派 DD4（含 GDD1-1、GDD5-3、GDD2-2）與 UI-FIX-2。
 - 2026-12-05（總指揮）：IMP-25 第一輪事件轉換（679 件進 10、戰敗 64 件進 0，全有原因）；31 錯是 `stream_goal` 列舉，不是事件；BL 審定：開 M7-engine-G 補引擎、DOC-EV1 改內容，之後 IMP-26 重轉。
+- 2026-12-05：UI-FIX-2 完成（cpp-ui；M7-DD1、DD2 介面項）：B043 `stores/engine.ts` 不再 import 引擎的參數表檔案（改 `lib/paramTables.ts` 用資料夾 glob，等引擎公開匯出，UIF2-1）、冷卻改用引擎的 `cooldownOf`、狀態小牌子顯示層數與剩餘次數、紀錄的狀態拍子分種類且「發動」併進效果那一行（GDD2-7）、技能詳情的條件句（`hp_below`、`statusSelectorPhrase`）、世界編輯器選擇子下拉只列出現過的記號（GDD1-2 (a)）；測試 12 條（ui/tests/fixui/UI-FIX-2.test.ts）；問題 UIF2-1～3。
+- 2026-12-05（總指揮）：UI-FIX-2 完成（B043 轉綠、cooldownOf、狀態層數小牌子與紀錄拍子、發動併行、剩餘次數、條件句、選擇子下拉）；UIF2-1 公開參數表匯出排進 M7-engine-F；UIF2-2 恆真測試保留（不刪測試），之後隨 M7 收尾整理；UIF2-3 等內容。

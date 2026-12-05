@@ -25,7 +25,7 @@ import { isOneOrMany, modeOf, moveAt, setAt, switchMode } from '../../src/lib/on
 import { blankPassive, kindOfPassive, patchRow, splitList, withAmountMode, withKind } from '../../src/lib/passiveEdit'
 import { stepLine, restBeats } from '../../src/lib/lifeView'
 import { useLine } from '../../src/lib/skillView'
-import { battleView, cooldownOfUnit, cooldownTag } from '../../src/lib/battleView'
+import { battleView, cooldownOf as viewCooldownOf, cooldownTag } from '../../src/lib/battleView'
 import { slotFor } from '../../src/lib/uiSound'
 
 let pinia = createPinia()
@@ -177,7 +177,7 @@ describe('DD5：技能的冷卻與先攻條的延後中', () => {
     expect(cooldownTag(cooldownOf({ uses: { [cooldownKey('ab_x')]: 1 } }, 'ab_x'))!.title).toBe('自己的回合還要再結束 1 次才能用。')
     expect(cooldownOf({ uses: {} }, 'ab_x')).toBeNull()
     // 介面自己讀的和引擎的 cooldownOf 一致
-    for (const uses of [u.uses, { [cooldownKey('ab_x')]: 1 }, {}]) expect(cooldownOfUnit({ uses }, 'ab_x')).toEqual(cooldownOf({ uses }, 'ab_x'))
+    for (const uses of [u.uses, { [cooldownKey('ab_x')]: 1 }, {}]) expect(viewCooldownOf({ uses }, 'ab_x')).toEqual(cooldownOf({ uses }, 'ab_x'))
   })
   it('先攻條：battle.delayed 裡 round 是這一輪的人標「延後中」，下一輪才延後的不標', () => {
     const e = useEngine()

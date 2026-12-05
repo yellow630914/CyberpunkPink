@@ -86,6 +86,52 @@ export function beatText(b: { text: string; tag?: string; data?: Record<string, 
   return b.tag === 'trace' && b.data?.halved === true && !b.text.includes('連動讓上升減半') ? `${b.text}（連動讓上升減半）` : b.text
 }
 
+/**
+ * 戰鬥狀態的拍子（核心記成 tag status／status.end；M7-DD1、DD2）分成哪一種：
+ * trigger＝狀態發動（data.trigger 有值，不是新給的狀態）、blocked＝免疫或剛被控制過而沒上身（immune 是不吃的那個記號）、
+ * full＝疊滿換成另一種（data.to）、stack＝上身或又疊了一層（data.stacks）、cancel＝被相反的狀態抵掉（data.cancel）、
+ * drop＝少了幾層但狀態還在（data.left 大於 0）、end＝結束了；不是這幾種回傳 null。
+ */
+export type StatusBeatKind = 'trigger' | 'blocked' | 'full' | 'stack' | 'cancel' | 'drop' | 'end'
+export function statusBeat(b: { tag?: string; data?: Record<string, unknown> }): StatusBeatKind | null {
+  const d = b.data ?? {}
+  if (b.tag === 'status') {
+    if (d.trigger !== undefined) return 'trigger'
+    if (d.blocked === true) return 'blocked'
+    if (d.full === true) return 'full'
+    if (typeof d.stacks === 'number') return 'stack'
+    return null
+  }
+  if (b.tag === 'status.end') {
+    if (d.cancel !== undefined) return 'cancel'
+    return typeof d.left === 'number' && d.left > 0 ? 'drop' : 'end'
+  }
+  return null
+}
+
+/** 紀錄的一行：文字、帶過來的事件標籤與資料（上色與機體圖示照它），狀態拍子的種類 */
+export interface LogBeat { text: string; tag?: string; data?: Record<string, unknown>; status: StatusBeatKind | null }
+
+/**
+ * 一份報告的拍子整理成紀錄的行（GDD2-7 (a)）：狀態「發動」那一拍和緊接的效果那一拍併成一行（「回春發動：甲 回復 3 點。」）。
+ * 緊接的是下一個回合的分隔、或另一個發動、或沒有下一拍時，發動那一拍照樣自己一行。其餘每一拍一行，字照 beatText。
+ */
+export function logBeats(timeline: ReadonlyArray<{ text: string; tag?: string; data?: Record<string, unknown> }>): LogBeat[] {
+  const out: LogBeat[] = []
+  for (let i = 0; i < timeline.length; i++) {
+    const b = timeline[i]!
+    const kind = statusBeat(b)
+    const next = timeline[i + 1]
+    if (kind === 'trigger' && next && next.tag !== 'round' && statusBeat(next) !== 'trigger') {
+      out.push({ text: `${b.text.replace(/[。.]$/, '')}：${beatText(next)}`, ...(next.tag ? { tag: next.tag } : {}), ...(next.data ? { data: next.data } : {}), status: 'trigger' })
+      i++
+      continue
+    }
+    out.push({ text: beatText(b), ...(b.tag ? { tag: b.tag } : {}), ...(b.data ? { data: b.data } : {}), status: kind })
+  }
+  return out
+}
+
 /** 這一份報告裡追蹤度變了多少（那一拍的 trace 事件的 data.amount 合計）；沒有變是 0 */
 export function traceDelta(reports: ReadonlyArray<{ timeline: ReadonlyArray<{ tag?: string; data?: Record<string, unknown> }> }>): number {
   let d = 0

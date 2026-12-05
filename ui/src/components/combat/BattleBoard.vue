@@ -18,7 +18,7 @@ import NetTrace from './NetTrace.vue'
 import NetAdmin from './NetAdmin.vue'
 import MechPanel from './MechPanel.vue'
 import { COMBAT_ICONS } from '../../data/combatIcons'
-import { disabledReason, type CellUnit } from '../../lib/battleView'
+import { disabledReason, type CellUnit, type StatusChip } from '../../lib/battleView'
 import { outLabel, unitMarks, type UnitMark } from '../../lib/netView'
 import { useBattle } from '../../lib/useBattle'
 import { hpBlur } from '../../lib/bodyView'
@@ -50,10 +50,10 @@ function marksOf(u: CellUnit): UnitMark[] {
   if (!isNet.value || u.hidden) return []
   return unitMarks(u, battle.value?.units[u.id], net.value?.units.find((x) => x.unit === u.id))
 }
-/** 卡片上其餘的狀態：已經畫成標記的不重複 */
-function plainStatuses(u: CellUnit): string[] {
+/** 卡片上其餘的狀態小牌子（兩層以上寫「流血 ×2」、有次數的寫「剩 N 次」；M7-DD1、DD2）：已經畫成標記的不重複 */
+function plainStatuses(u: CellUnit): StatusChip[] {
   const shown = new Set(marksOf(u).map((m) => m.key))
-  return u.statuses.filter((_, i) => !shown.has(`st:${u.statusIds[i]}`))
+  return u.statusChips.filter((c) => !shown.has(`st:${c.id}`))
 }
 /**
  * 有雙形象的敵人（CYBERSPACE 8.7 節）：名牌與立繪的鍵讀引擎的 unitFormView（對它鎖定的目標是 A 還是擲到的那一個；沒鎖定照主角）。
@@ -145,7 +145,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
                   <div class="bt-row" style="color: var(--ap)"><svg class="bt-i" viewBox="0 0 512 512" aria-label="行動點"><path :d="COMBAT_ICONS.ap" /></svg><span class="bt-pips"><i v-for="n in cellOf(p)!.unit!.ap.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.ap.now }" /></span></div>
                   <div v-if="cellOf(p)!.unit!.ram" class="bt-row" style="color: var(--ram)" data-row="ram" :title="`RAM ${cellOf(p)!.unit!.ram!.now}／${cellOf(p)!.unit!.ram!.max}`"><svg class="bt-i" viewBox="0 0 512 512" aria-label="RAM"><path :d="COMBAT_ICONS.ram" /></svg><span v-if="cellOf(p)!.unit!.ram!.max <= 12" class="bt-pips r"><i v-for="n in cellOf(p)!.unit!.ram!.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.ram!.now }" /></span><span v-else class="mono">{{ cellOf(p)!.unit!.ram!.now }}/{{ cellOf(p)!.unit!.ram!.max }}</span></div>
                   <div class="bt-row wpn">{{ cellOf(p)!.unit!.weapon }}<template v-if="cellOf(p)!.unit!.mag"><span v-if="cellOf(p)!.unit!.mag!.max <= 12" class="bt-pips m"><i v-for="n in cellOf(p)!.unit!.mag!.max" :key="n" :class="{ f: n <= cellOf(p)!.unit!.mag!.now }" /></span><span v-else class="mono">{{ cellOf(p)!.unit!.mag!.now }}/{{ cellOf(p)!.unit!.mag!.max }}</span></template></div>
-                  <div class="bt-st"><span v-for="m in marksOf(cellOf(p)!.unit!)" :key="m.key" :class="`m-${m.tone}`" :title="m.title" :data-mark="m.key">{{ m.text }}</span><span v-for="t in plainStatuses(cellOf(p)!.unit!)" :key="t">{{ t }}</span></div>
+                  <div class="bt-st"><span v-for="m in marksOf(cellOf(p)!.unit!)" :key="m.key" :class="`m-${m.tone}`" :title="m.title" :data-mark="m.key">{{ m.text }}</span><span v-for="t in plainStatuses(cellOf(p)!.unit!)" :key="t.id" :title="t.title || undefined" :data-status="t.id" :data-stacks="t.stacks" :data-charges="t.charges ?? undefined">{{ t.text }}</span></div>
                 </div>
                 <div v-else class="bt-down">空格</div>
                 <template v-for="o in cellOf(p)!.overlays" :key="o.id">

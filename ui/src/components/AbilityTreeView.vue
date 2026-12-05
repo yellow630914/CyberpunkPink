@@ -30,7 +30,7 @@ const open = computed(() => tree.value?.tier ?? 1)
 const lock = computed(() => src.lock())
 const cardFor = (ab: Parameters<typeof cardOf>[0]) => cardOf(ab, mine.value, open.value, src.learnBlock(ab.id))
 const selCard = computed(() => (sel.value ? cardFor(sel.value) : null))
-const lanes = computed(() => (sel.value ? lanesOf(sel.value, path.value) : []))
+const lanes = computed(() => (sel.value ? lanesOf(sel.value, path.value, eng.skills.statusPhrase) : []))
 const after = computed(() => (sel.value?.after ? src.abilities().find((a) => a.id === sel.value!.after) ?? null : null))
 const xpMax = computed(() => src.treeXp[src.treeXp.length - 1] ?? 1)
 const progress = computed(() => ({ pct: `${Math.min(100, ((tree.value?.spent ?? 0) / xpMax.value) * 100)}%`, marks: src.treeXp.slice(1).map((x) => ({ x, left: `${(x / xpMax.value) * 100}%` })) }))
@@ -115,7 +115,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       <div class="kv"><span>前置</span><b data-after>{{ after ? `${after.name}${mine.learned.includes(after.id) ? ' ✓' : ''}` : '沒有' }}</b></div>
       <div class="kv"><span>花費</span><b class="mono" style="color: var(--ap)">{{ sel.xp }} 歷練點</b></div>
       <ul class="lanes">
-        <li v-for="l in lanes" :key="l.key" :class="{ dim: l.dim }" :data-lane="l.key" :data-dim="l.dim ? 'true' : 'false'"><b>{{ l.label }}</b><span class="lv">{{ l.level }}</span><span class="lt">{{ l.line }}</span></li>
+        <li v-for="l in lanes" :key="l.key" :class="{ dim: l.dim }" :data-lane="l.key" :data-dim="l.dim ? 'true' : 'false'"><b>{{ l.label }}</b><span class="lv">{{ l.level }}</span><span class="lt">{{ l.line }}</span><span v-for="(c, ci) in l.conds" :key="ci" class="lc" data-cond>{{ c }}</span></li>
       </ul>
       <ReasonButton v-if="selCard.state !== 'learned'" pri :reason="selCard.why" data-act="learn" @go="learn">學</ReasonButton>
       <button v-if="selCard.state === 'learned' && src.forget" type="button" class="btn sm" data-act="forget" @click="forget">退掉</button>
@@ -184,6 +184,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
 .lanes li { display: grid; grid-template-columns: 38px 56px minmax(0, 1fr); gap: var(--space-2); font-size: var(--fs-sm); }
 .lanes li.dim { opacity: .4; }
 .lanes .lv { color: var(--ink-3); }
+.lanes .lc { grid-column: 3; color: var(--ink-3); font-size: var(--fs-fine); }
 .why { color: var(--warn); margin: 0; }
 @media (max-width: 900px) {
   .stv { grid-template-columns: minmax(0, 1fr); }

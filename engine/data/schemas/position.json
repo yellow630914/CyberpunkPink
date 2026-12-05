@@ -184,6 +184,48 @@
         "label": "說明",
         "widget": "longtext"
       }
+    },
+    "per_round": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "fit": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "契合"
+            }
+          },
+          "load": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "自己的感載"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一個位置",
+          "help": "fit、load 至少寫一個。"
+        }
+      },
+      "x-cpp": {
+        "label": "每個位置每回合",
+        "help": "{ 位置 id: { fit?, load? } }：在這個位置的人每回合的契合（對每個別人）與自己的感載（AUD-S9：膝上、抱起來）。",
+        "widget": "json"
+      }
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "換進來的條件",
+        "help": "條件的陣列：{ kind, ... }；看要換的人（靠牆：scene_place 是 public 或 outside）。條件寫 text 時，換不過去的原因用它。",
+        "widget": "json"
+      }
     }
   },
   "required": [
@@ -266,7 +308,23 @@
         "lewd"
       ],
       "unlocked_by": "ns_demo_min",
-      "text": "示範的體位。"
+      "text": "示範的體位。",
+      "per_round": {
+        "top": {
+          "fit": 1,
+          "load": 1
+        }
+      },
+      "requires": [
+        {
+          "kind": "scene_place",
+          "is": [
+            "public",
+            "outside"
+          ],
+          "text": "只在場所外或公共場所換得過去。"
+        }
+      ]
     }
   ]
 }

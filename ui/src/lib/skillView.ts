@@ -101,17 +101,44 @@ export function hullLine(v: Record<string, unknown>): string {
   return bits.join('／')
 }
 
-export interface LaneView { key: string; label: string; level: string; dim: boolean; pending: boolean; line: string }
+/**
+ * 反應的觸發寫成一句（只有生命低於某個比例的兩種；M7-DD2、GDD5-4）：hp_below 寫「生命第一次低於 X% 時」，pct 沒寫是 50；
+ * hp_half 是 hp_below 的簡寫（50）。別的觸發沒有這一句（回 null）。數字讀資料，不算。
+ */
+export function triggerLine(v: Record<string, unknown>): string | null {
+  const t = v.trigger
+  if (typeof t !== 'object' || t === null) return null
+  const on = (t as { on?: unknown }).on
+  if (on === 'hp_half') return '生命第一次低於 50% 時'
+  if (on !== 'hp_below') return null
+  const pct = (t as { pct?: unknown }).pct
+  return `生命第一次低於 ${typeof pct === 'number' ? pct : 50}% 時`
+}
+
+/**
+ * 「要帶著某類狀態才能用」的條件（needs.status_kind，字串或字串的陣列）寫成一句。受詞由引擎的 statusSelectorPhrase 組
+ * （種類寫「任何一種控制類的狀態」，記號 tag:<字> 列出帶著它的狀態名），這裡不自己組；沒有這個條件、或沒給 phrase 是 null。
+ */
+export function statusNeedLine(v: Record<string, unknown>, phrase?: (sels: readonly string[]) => string): string | null {
+  const needs = v.needs
+  if (typeof needs !== 'object' || needs === null || !phrase) return null
+  const k = (needs as { status_kind?: unknown }).status_kind
+  const sels = (typeof k === 'string' ? [k] : Array.isArray(k) ? k : []).filter((x): x is string => typeof x === 'string')
+  return sels.length ? `要帶著${phrase(sels)}才能用。` : null
+}
+
+export interface LaneView { key: string; label: string; level: string; dim: boolean; pending: boolean; line: string; /** 觸發與條件的句子（反應的觸發、要帶著某類狀態） */ conds: string[] }
 /** 三個戰場各一列：值是 null 的變淡；標 pending 的寫「還沒有做成機制」，有說明就接在後面。 */
-export function lanesOf(ab: AbilityEntry, path: PathEntry | undefined): LaneView[] {
+export function lanesOf(ab: AbilityEntry, path: PathEntry | undefined, phrase?: (sels: readonly string[]) => string): LaneView[] {
   return LANES.map((l) => {
     const v = ab[l.key] as Record<string, unknown> | null
     const level = DOMAIN_NAME[path?.domains[l.domain] ?? 'none'] ?? '—'
-    if (v === null || v === undefined) return { key: l.key, label: l.label, level, dim: true, pending: false, line: '沒有效果' }
+    if (v === null || v === undefined) return { key: l.key, label: l.label, level, dim: true, pending: false, line: '沒有效果', conds: [] }
     const pending = v.pending === true
     const text = typeof v.text === 'string' ? v.text : ''
     const hull = ab.kind === 'passive' && !pending ? hullLine(v) : ''
-    return { key: l.key, label: l.label, level, dim: false, pending, line: pending ? `${PENDING_LINE}${text ? ` ${text}` : ''}` : hull ? `${text}${text ? '　' : ''}${hull}` : text }
+    const conds = pending ? [] : [triggerLine(v), statusNeedLine(v, phrase)].filter((x): x is string => x !== null)
+    return { key: l.key, label: l.label, level, dim: false, pending, conds, line: pending ? `${PENDING_LINE}${text ? ` ${text}` : ''}` : hull ? `${text}${text ? '　' : ''}${hull}` : text }
   })
 }
 

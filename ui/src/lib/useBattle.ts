@@ -5,13 +5,13 @@ import type { BattleActionOption, BattleInput, BattleStepResult, BattleTarget, B
 import type { RingItem } from '../components/combat/ActionRing.vue'
 import { COMBAT_ICONS } from '../data/combatIcons'
 import { pickFlow, type PickOptionView, type PickView } from './battlePicks'
-import { RING_KEYS, battleView, cooldownOfUnit, cooldownTag, disabledReason, ringOf, slotLayout, type BattleCell, type SlotPos } from './battleView'
+import { RING_KEYS, battleView, cooldownOf, cooldownTag, disabledReason, ringOf, slotLayout, type BattleCell, type SlotPos } from './battleView'
 import { combatKey, isTyping } from './keys'
 import { liveEventsOf } from './liveEvents'
 import { danmakuOf } from './liveView'
 import { netBattleLeaveTo } from './netrunView'
 import { MECH_PANEL_ACTIONS, hullBeat, mechPanel } from './mechPanel'
-import { NET_SHIFT, adminPanel, beatText, gearPanel, isAdminAction, netUnitOf, shiftInput, traceBar, traceDelta } from './netView'
+import { NET_SHIFT, adminPanel, gearPanel, isAdminAction, logBeats, netUnitOf, shiftInput, traceBar, traceDelta } from './netView'
 import { useAfterBattle } from './useAfterBattle'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
@@ -75,7 +75,7 @@ export function useBattle(opts: BattleOpts) {
   /** 戰場在哪一層（引擎的戰場資料）：內海是 net */
   const isNet = computed(() => mode.value?.layer === 'net')
   const nameOf = (kind: string, id: string): string | undefined => (kind === 'battle_status' ? engine.statusName(id) : undefined) ?? engine.contentName(kind, id)
-  const view = computed(() => (battle.value && options.value && mode.value ? battleView(battle.value, options.value, mode.value, nameOf, (id) => engine.mechOf(id)) : null))
+  const view = computed(() => (battle.value && options.value && mode.value ? battleView(battle.value, options.value, mode.value, nameOf, (id) => engine.mechOf(id), engine.statusRule) : null))
   const net = computed(() => (isNet.value ? engine.netBattle() : null))
   const netUnit = computed(() => netUnitOf(net.value, options.value))
   const myTurn = computed(() => options.value?.waiting === 'player')
@@ -102,7 +102,7 @@ export function useBattle(opts: BattleOpts) {
   /** 圓環外那一列：結束回合、拔線、投降（換檔畫在同步檔位那一排，不在這裡） */
   const systemActions = computed(() => (ring.value?.system ?? []).filter((a) => a.id !== NET_SHIFT && !MECH_PANEL_ACTIONS.includes(a.id)))
   /** 技能清單：管理行動畫在自己的面板，不重複列；花管理行動的技能標出幾次 */
-  const skillList = computed(() => (ring.value?.skill ?? []).filter((a) => !isAdminAction(a.id)).map((a) => ({ a, admin: isNet.value ? engine.skillAdminCost(a.id) : 0, cd: cur.value ? cooldownTag(cooldownOfUnit(cur.value, a.id)) : null })))
+  const skillList = computed(() => (ring.value?.skill ?? []).filter((a) => !isAdminAction(a.id)).map((a) => ({ a, admin: isNet.value ? engine.skillAdminCost(a.id) : 0, cd: cur.value ? cooldownTag(cooldownOf(cur.value, a.id)) : null })))
 
   // ---- 內海的三塊 ----
   const gears = computed(() => gearPanel(netUnit.value, actionOf(NET_SHIFT), myTurn.value))
@@ -137,13 +137,15 @@ export function useBattle(opts: BattleOpts) {
   function after(r: BattleStepResult, fresh = true): void {
     const reports = r.reports ?? []
     for (const rep of reports) {
-      for (const b of rep.timeline) {
+      // 狀態的「發動」與緊接的效果併成一行（GDD2-7）；狀態的拍子帶 st-<種類> 的樣式（免疫、抵掉、結束變淡，疊滿標警示）
+      for (const b of logBeats(rep.timeline)) {
         // 每回合一小段：回合的分隔之前放開始新回合的這份報告的正文（字還沒回來就沒有，由畫面讀報告）
         if (b.tag === 'round') lines.value.push({ t: '', c: 'prose', prose: rep.id })
         const hull = hullBeat(b)
         const good = b.tag === 'crit' || b.tag === 'down' || b.tag === 'subdue' || b.tag === 'overload' || hull === 'mount'
         const bad = b.tag === 'wound' || hull === 'break'
-        lines.value.push({ t: beatText(b), c: good ? 'h' : bad ? 'r' : '', ...(hull ? { i: 'mech' } : {}) })
+        const c = [good ? 'h' : bad ? 'r' : '', b.status ? `st-${b.status}` : ''].filter(Boolean).join(' ')
+        lines.value.push({ t: b.text, c, ...(hull ? { i: 'mech' } : {}) })
       }
     }
     if (!fresh) return

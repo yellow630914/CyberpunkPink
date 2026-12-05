@@ -1,0 +1,48 @@
+{
+  "of": "condition",
+  "kind": "scene_body",
+  "label": "場景：對方的身體",
+  "help": "mismatch：對方的身體和外表的性別不同（男娘、偽娘、TS、扶他）；same：和自己是同一種身體。",
+  "description": "出處：NIGHT_LESSONS（夜課技能）、dev/work/M7-night-skills.md、dev/adr/0050；欄位照 engine/src/features/scene/skills.ts 的 sceneCondProblems。",
+  "type": "object",
+  "properties": {
+    "is": {
+      "type": "string",
+      "enum": [
+        "mismatch",
+        "same"
+      ],
+      "x-cpp": {
+        "label": "哪一種",
+        "labels": {
+          "mismatch": "身體與外表不同",
+          "same": "和自己同一種身體"
+        }
+      }
+    },
+    "vs": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "對方（角色 id）",
+        "help": "技能的 needs 由場景自動填這一次的對象；被動與體位沒寫時一對一是對方、主角在多人裡是任何一個人、NPC 是主角。"
+      }
+    },
+    "text": {
+      "type": "string",
+      "x-cpp": {
+        "label": "不成立時的一句",
+        "help": "畫面上「不能用」的原因；沒寫照種類的預設一句。"
+      }
+    }
+  },
+  "required": [
+    "is"
+  ],
+  "examples": [
+    {
+      "kind": "scene_body",
+      "is": "mismatch"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "of": "condition",
+  "kind": "scene_role",
+  "label": "場景：身分",
+  "help": "這個人在這一場的身分是其中一個（主角照場景記的；對方看相反的那一邊：客人對工作的人、持約人對契約人）。",
+  "description": "出處：NIGHT_LESSONS（夜課技能）、dev/work/M7-night-skills.md、dev/adr/0050；欄位照 engine/src/features/scene/skills.ts 的 sceneCondProblems。",
+  "type": "object",
+  "properties": {
+    "is": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": [
+          "guest",
+          "worker",
+          "holder",
+          "bound",
+          "none"
+        ],
+        "x-cpp": {
+          "label": "身分",
+          "labels": {
+            "guest": "客人（被請的、付錢的）",
+            "worker": "工作的人",
+            "holder": "持約人",
+            "bound": "契約人",
+            "none": "沒有"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "身分",
+        "help": "至少一個。"
+      }
+    },
+    "text": {
+      "type": "string",
+      "x-cpp": {
+        "label": "不成立時的一句",
+        "help": "畫面上「不能用」的原因；沒寫照種類的預設一句。"
+      }
+    }
+  },
+  "required": [
+    "is"
+  ],
+  "examples": [
+    {
+      "kind": "scene_role",
+      "is": [
+        "worker"
+      ]
+    }
+  ]
+}

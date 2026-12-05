@@ -103,17 +103,59 @@
           }
         },
         "reveal": {
-          "type": "string",
-          "enum": [
-            "axis",
-            "tag"
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "axis",
+                "tag",
+                "sensitive",
+                "parts",
+                "tag_or_sensitive",
+                "load_band"
+              ],
+              "x-cpp": {
+                "label": "一個",
+                "labels": {
+                  "axis": "軸",
+                  "tag": "標籤",
+                  "sensitive": "最敏感的部位",
+                  "parts": "所有部位",
+                  "tag_or_sensitive": "標籤，沒有時最敏感的部位",
+                  "load_band": "感載在三段的哪一段"
+                }
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "axis",
+                  "tag",
+                  "sensitive",
+                  "parts",
+                  "tag_or_sensitive",
+                  "load_band"
+                ],
+                "x-cpp": {
+                  "label": "一個",
+                  "labels": {
+                    "axis": "軸",
+                    "tag": "標籤",
+                    "sensitive": "最敏感的部位",
+                    "parts": "所有部位",
+                    "tag_or_sensitive": "標籤，沒有時最敏感的部位",
+                    "load_band": "感載在三段的哪一段"
+                  }
+                }
+              },
+              "minItems": 1
+            }
           ],
           "x-cpp": {
             "label": "揭開",
-            "labels": {
-              "axis": "軸",
-              "tag": "標籤"
-            }
+            "help": "一個或一個陣列。"
           }
         },
         "per_round": {
@@ -185,12 +227,30 @@
                     "x-cpp": {
                       "label": "感載"
                     }
+                  },
+                  "goal": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "目的的進度",
+                      "help": "只算一次。"
+                    }
                   }
                 },
                 "additionalProperties": false,
                 "x-cpp": {
                   "label": "效果",
                   "help": "至少寫一項。"
+                }
+              },
+              "when": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "x-cpp": {
+                  "label": "場景的條件",
+                  "help": "對每一個對象各判斷一次（vs 是那個對象）。",
+                  "widget": "json"
                 }
               }
             },
@@ -260,6 +320,17 @@
                     "true": "是"
                   }
                 }
+              },
+              "when": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "x-cpp": {
+                  "label": "場景的條件",
+                  "help": "建立連接時判斷（vs 是對象）。",
+                  "widget": "json"
+                }
               }
             },
             "required": [
@@ -298,7 +369,8 @@
                 "fit_floor",
                 "free_tease",
                 "no_glow",
-                "free_dress"
+                "free_dress",
+                "free_talk"
               ],
               "x-cpp": {
                 "label": "種類",
@@ -307,7 +379,8 @@
                   "fit_floor": "契合拉到",
                   "free_tease": "免費挑逗",
                   "no_glow": "不疊餘韻",
-                  "free_dress": "免費換衣"
+                  "free_dress": "免費換衣",
+                  "free_talk": "免費說話"
                 }
               }
             },
@@ -395,6 +468,17 @@
                   "nature": "性質調整時",
                   "own_style": "穿自己有的風格時"
                 }
+              }
+            },
+            "when": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "x-cpp": {
+                "label": "場景的條件",
+                "help": "開場時判斷（vs 是對方）。",
+                "widget": "json"
               }
             }
           },
@@ -506,15 +590,29 @@
               "load": {
                 "self": 1,
                 "other": 2
+              },
+              "goal": 2
+            },
+            "when": [
+              {
+                "kind": "scene_watched"
               }
-            }
+            ]
           }
         ],
         "link_bonus": [
           {
             "part": "front",
             "fit": 2,
-            "solo": true
+            "solo": true,
+            "when": [
+              {
+                "kind": "scene_place",
+                "is": [
+                  "public"
+                ]
+              }
+            ]
           },
           {
             "extra_part": true,
@@ -533,7 +631,15 @@
         "opening": {
           "init": 5,
           "fit": 3,
-          "if": "nature"
+          "if": "nature",
+          "when": [
+            {
+              "kind": "scene_nature",
+              "is": [
+                "trade"
+              ]
+            }
+          ]
         },
         "tease_flat": 2,
         "restrain_dice": "1d3",

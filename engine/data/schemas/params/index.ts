@@ -308,6 +308,18 @@ import conditionRosterFixed from './condition/roster_fixed.json'
 import conditionRosterHas from './condition/roster_has.json'
 import conditionSatisfaction from './condition/satisfaction.json'
 import conditionScanOption from './condition/scan_option.json'
+import conditionSceneInit from './condition/scene_init.json'
+import conditionSceneNature from './condition/scene_nature.json'
+import conditionSceneRole from './condition/scene_role.json'
+import conditionSceneGoal from './condition/scene_goal.json'
+import conditionSceneOccasion from './condition/scene_occasion.json'
+import conditionScenePlace from './condition/scene_place.json'
+import conditionSceneWatched from './condition/scene_watched.json'
+import conditionSceneVsExp from './condition/scene_vs_exp.json'
+import conditionSceneVsTag from './condition/scene_vs_tag.json'
+import conditionSceneStyleMatch from './condition/scene_style_match.json'
+import conditionSceneBody from './condition/scene_body.json'
+import conditionSceneSkin from './condition/scene_skin.json'
 import conditionSkill from './condition/skill.json'
 import conditionSkinExposure from './condition/skin_exposure.json'
 import conditionSkinStyle from './condition/skin_style.json'
@@ -635,6 +647,18 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionRosterHas as ParamTable,
   conditionSatisfaction as ParamTable,
   conditionScanOption as ParamTable,
+  conditionSceneInit as ParamTable,
+  conditionSceneNature as ParamTable,
+  conditionSceneRole as ParamTable,
+  conditionSceneGoal as ParamTable,
+  conditionSceneOccasion as ParamTable,
+  conditionScenePlace as ParamTable,
+  conditionSceneWatched as ParamTable,
+  conditionSceneVsExp as ParamTable,
+  conditionSceneVsTag as ParamTable,
+  conditionSceneStyleMatch as ParamTable,
+  conditionSceneBody as ParamTable,
+  conditionSceneSkin as ParamTable,
   conditionSkill as ParamTable,
   conditionSkinExposure as ParamTable,
   conditionSkinStyle as ParamTable,

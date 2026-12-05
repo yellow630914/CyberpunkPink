@@ -449,7 +449,7 @@ export function sceneCondHolds(env: SceneCondEnv, c: Condition, me: ActorId): bo
     case 'scene_role': return list(c.is).includes(me === s.pc ? s.role : ROLE_FLIP[s.role] ?? s.role)
     case 'scene_goal': return s.goal !== null && list(c.is).includes(s.goal)
     case 'scene_occasion': return (s.occasion ?? []).some((x) => list(c.is).includes(x))
-    case 'scene_place': return s.place_kind !== undefined && list(c.is).includes(s.place_kind)
+    case 'scene_place': return list(c.is).includes(s.place_kind ?? 'private')
     case 'scene_watched': return env.watched(s)
     case 'scene_skin': {
       const a = st.actors[me]

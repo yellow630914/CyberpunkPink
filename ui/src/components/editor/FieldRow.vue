@@ -13,6 +13,7 @@ import { useEditor } from '../../stores/editor'
 import { useEngine } from '../../stores/engine'
 import { isOneOrMany } from '../../lib/oneOrMany'
 import { isGrantField, isPassiveField } from '../../lib/passiveEdit'
+import { SELECTOR_KEYS } from '../../lib/statusTags'
 import { NOTE_NOT_SENT, OVER_NOTE, descCountOf } from '../../lib/descView'
 
 /**
@@ -49,6 +50,9 @@ function blank(field: FormField, notNull = false): unknown { return ed.table ? b
 function addItem(): void { if (f.value.item) set([...arr.value, blank(f.value.item)]) }
 function removeItem(i: number): void { set(arr.value.filter((_, j) => j !== i)) }
 const refListId = computed(() => `dl-${pathStr.value}`)
+/** 狀態選擇子的欄位（status_kind、other_status_kind、kinds）：下拉列種類與「這個世界的狀態裡出現過的記號」（GDD1-2 (a)）；寫別的字照樣收，只是下拉不列 */
+const isSelector = computed(() => SELECTOR_KEYS.includes(f.value.key) && (f.value.widget === 'tags' || f.value.widget === 'text'))
+const selListId = computed(() => `sl-${pathStr.value}`)
 const refIds = computed(() => (f.value.ref ? ed.idsOf(f.value.ref) : []))
 /** 動態（feed）與之後的結果（later）用專用的列表元件，不用 JSON 格（M7-ui-editor-graph）；任何一層的 feed／later 都一樣 */
 const isFeed = computed(() => f.value.key === 'feed' && (f.value.widget === 'list' || f.value.widget === 'json'))
@@ -94,7 +98,8 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
         <small v-if="f.ref" class="t-fine">引用：{{ f.ref.join('、') }}</small>
       </template>
       <template v-else-if="f.widget === 'tags'">
-        <input :id="id" class="inp" type="text" :readonly="ro" :value="tagText" placeholder="用逗號或頓號分開" @change="setTags(($event.target as HTMLInputElement).value)">
+        <input :id="id" class="inp" type="text" :list="isSelector ? selListId : undefined" :readonly="ro" :value="tagText" placeholder="用逗號或頓號分開" @change="setTags(($event.target as HTMLInputElement).value)">
+        <datalist v-if="isSelector" :id="selListId" data-selectors><option v-for="o in ed.selectorOptions" :key="o.value" :value="o.value">{{ o.label }}</option></datalist>
         <span v-if="arr.length" class="chips"><span v-for="(t, i) in arr" :key="i" class="tag">{{ t }}</span></span>
       </template>
       <FeedList v-else-if="isFeed" :at="at" :value="value" :readonly="ro" :self="ed.kind === 'npc_life'" @commit="set($event)" />
@@ -114,7 +119,10 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
         <div v-if="!arr.length" class="empty-note">（空）</div>
         <div v-if="!ro && f.item" class="go left"><button type="button" class="btn sm" @click="addItem">加一筆</button></div>
       </div>
-      <input v-else :id="id" class="inp" type="text" :readonly="ro" :value="typeof value === 'string' || typeof value === 'number' ? String(value) : ''" @change="set(($event.target as HTMLInputElement).value)">
+      <template v-else>
+        <input :id="id" class="inp" type="text" :list="isSelector ? selListId : undefined" :readonly="ro" :value="typeof value === 'string' || typeof value === 'number' ? String(value) : ''" @change="set(($event.target as HTMLInputElement).value)">
+        <datalist v-if="isSelector" :id="selListId" data-selectors><option v-for="o in ed.selectorOptions" :key="o.value" :value="o.value">{{ o.label }}</option></datalist>
+      </template>
       <div v-if="f.nullable && !ro && value !== undefined && f.widget !== 'group'" class="go left"><button type="button" class="btn sm ghost" @click="set(null)">清成空</button></div>
     </template>
     <div v-if="descCount" class="dcount" :class="{ over: descCount.over }" data-desc-count>
