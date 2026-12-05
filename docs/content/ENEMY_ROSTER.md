@@ -3811,7 +3811,7 @@
 - **收買與找上門**：會收買，在它落後 3 分時開價；第四回合以後落後 4 分以上時找上門，派家政課。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `sakura`、`fanclub`、`tape`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 2, "fanclub": 3, "sakura": 4, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`nightingale`、`wall`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `sakura`、`fanclub`、`tape`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 4, "sakura": 5, "kaleido": 2, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`nightingale`、`wall`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "round <= 3" }`
     2. `{ "do": "chase", "when": "round >= 4 and can_capture >= 2" }`
@@ -3836,7 +3836,7 @@
 - **收買與找上門**：很少收買；它落後 2 分就找上門，派一隊傭兵，擋不住時主播被抓。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `kaleido`、`wall`、`sakura`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 3, "nightingale": 1, "wall": 2, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`nightingale`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `kaleido`、`wall`、`sakura`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 2, "kaleido": 4, "nightingale": 1, "wall": 3, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`nightingale`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "lawyer", "when": "round <= 1" }`
     2. `lawyer`，`when`（待補：原文「你出了說法牌之後的下一回合」寫不進 `when` 的文法）
@@ -3860,7 +3860,7 @@
 - **收買與找上門**：落後 3 分時收買，開的是一份免費的槍靈終身訂閱加現金；很少找上門，落後 5 分以上才派劍靈使。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `nightingale`、`doujin`、`tape`，權重（預設，待平衡）`{ "doujin": 2, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 3, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `fanclub`、`sakura`、`kaleido`、`wall`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `nightingale`、`doujin`、`tape`，權重（預設，待平衡）`{ "doujin": 3, "tape": 2, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 4, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `fanclub`、`sakura`、`kaleido`、`wall`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "takedown", "when": "hand >= 3" }`
     2. `{ "do": "mute", "when": "your_voice >= 4" }`
@@ -3884,7 +3884,7 @@
 - **收買與找上門**：落後 3 分時收買；落後 4 分以上時找上門，派療養院的保全，擋不住時改走 `lab`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `kaleido`、`sakura`、`nightingale`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 2, "kaleido": 3, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`wall`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `kaleido`、`sakura`、`nightingale`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 3, "kaleido": 4, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`wall`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "counter", "when": "wind > 0" }`
     2. `{ "do": "deny", "when": "wind <= 0 and wind >= -2" }`
@@ -3908,7 +3908,7 @@
 - **收買與找上門**：很少收買；落後 4 分以上時找上門，先派值班潛網者從網內鎖你的編輯台，擋不住時你下一回合不能行動。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `nightingale`、`relay`、`doujin`、`fanclub`，權重（預設，待平衡）`{ "doujin": 2, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 4, "wall": 1, "whisper": 1, "relay": 3 }`；其餘 `tape`、`sakura`、`kaleido`、`wall`、`whisper`各給 1。
+  - `cell_priority`：先後 `nightingale`、`relay`、`doujin`、`fanclub`，權重（預設，待平衡）`{ "doujin": 3, "tape": 1, "fanclub": 2, "sakura": 1, "kaleido": 1, "nightingale": 5, "wall": 1, "whisper": 1, "relay": 4 }`；其餘 `tape`、`sakura`、`kaleido`、`wall`、`whisper`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "mute", "when": "your_voice >= 3" }`
     2. `{ "do": "takedown", "when": "hand > 3" }`
@@ -3932,7 +3932,7 @@
 - **收買與找上門**：會收買，開價是一個好時段的版面加現金；落後 4 分以上時找上門，派狗仔與棚內保全，整個過程它自己播。它不當滅火的對手。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`center`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `kaleido`、`sakura`、`nightingale`、`tape`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 3, "kaleido": 4, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`wall`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `kaleido`、`sakura`、`nightingale`、`tape`，權重（預設，待平衡）`{ "doujin": 1, "tape": 2, "fanclub": 1, "sakura": 4, "kaleido": 5, "nightingale": 3, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`wall`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "mute", "when": "always" }`（原文：每一回合，降流一次）
     2. `chase`，`when`（待補：原文「你佔著主流那一排的任何一格時（強度 2 以上）」寫不進 `when` 的文法）
@@ -3956,7 +3956,7 @@
 - **收買與找上門**：收買是它最愛用的一招，落後 2 分就開第一次價，落後 4 分再開第二次；落後 5 分以上才找上門，派回收員，擋不住時改走 `contract`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `tape`、`kaleido`、`sakura`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 1, "sakura": 1, "kaleido": 2, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`nightingale`、`wall`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `tape`、`kaleido`、`sakura`，權重（預設，待平衡）`{ "doujin": 1, "tape": 4, "fanclub": 1, "sakura": 2, "kaleido": 3, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`nightingale`、`wall`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "takedown", "when": "hand >= 3" }`
     2. `{ "do": "deny", "when": "wind > 0" }`
@@ -3981,7 +3981,7 @@
 - **收買與找上門**：很少收買；落後 4 分以上時找上門，派沒有橋的私兵，擋不住時改走 `farm`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `whisper`、`relay`、`wall`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`各給 1。
+  - `cell_priority`：先後 `whisper`、`relay`、`wall`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 2, "nightingale": 1, "wall": 3, "whisper": 5, "relay": 4 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`各給 1。
   - `actions`（由上往下）：
     1. `release`，`when`（待補：原文「它還沒碰到街頭那一排時，往中間推」寫不進 `when` 的文法）
     2. `chase`，`when`（待補：原文「強度 2 以上、它和你的起始格相鄰時」寫不進 `when` 的文法）
@@ -4004,7 +4004,7 @@
 - **收買與找上門**：它的收買開的不是現金，是一年份的黃金會員；落後 5 分以上、第五回合以後才找上門，派急救小隊，擋不住時改走 `triage`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `kaleido`、`nightingale`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 3, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`wall`、`relay`各給 1。
+  - `cell_priority`：先後 `kaleido`、`nightingale`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 4, "nightingale": 3, "wall": 1, "whisper": 2, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`wall`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `chase`，`when`（待補：原文「你剛搶走它一格的下一回合，強度 2 以上時」寫不進 `when` 的文法）
     2. `{ "do": "counter", "when": "wind > 0" }`
@@ -4026,7 +4026,7 @@
 - **收買與找上門**：很少收買；落後 4 分以上時找上門，派保全機娘，擋不住時改走 `arrest`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `sakura`、`wall`、`doujin`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 3, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 1, "relay": 1 }`；其餘 `tape`、`fanclub`、`kaleido`、`nightingale`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `sakura`、`wall`、`doujin`，權重（預設，待平衡）`{ "doujin": 2, "tape": 1, "fanclub": 1, "sakura": 4, "kaleido": 1, "nightingale": 1, "wall": 3, "whisper": 1, "relay": 1 }`；其餘 `tape`、`fanclub`、`kaleido`、`nightingale`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `release`，`when`（待補：原文「每一回合先發稿，花到只剩 1 點（剩下的公關點寫不進 `when`）」寫不進 `when` 的文法）
     2. `deny`，`when`（待補：原文「剩 1 點時」寫不進 `when` 的文法）
@@ -4049,7 +4049,7 @@
 - **收買與找上門**：不收買，探員裝著冰后，對這種事沒有興趣；你佔著地下轉播站、而且它落後 3 分以上時找上門，派戒律隊員，擋不住時改走 `bridge_lock`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `relay`、`doujin`、`nightingale`，權重（預設，待平衡）`{ "doujin": 2, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 3 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`wall`、`whisper`各給 1。
+  - `cell_priority`：先後 `relay`、`doujin`、`nightingale`，權重（預設，待平衡）`{ "doujin": 3, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 4 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`wall`、`whisper`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "takedown", "when": "hand >= 2" }`
     2. `lawyer`，`when`（待補：原文「你佔著地下轉播站或同人圈時」寫不進 `when` 的文法）
@@ -4071,7 +4071,7 @@
 - **收買與找上門**：會收買，開價很低，附一年份的糰糧兌換券；很少找上門，落後 5 分以上才派損失防治專員，擋不住時改走 `fed`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `whisper`、`wall`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 3, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`relay`各給 1。
+  - `cell_priority`：先後 `whisper`、`wall`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 2, "nightingale": 1, "wall": 3, "whisper": 4, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "deny", "when": "always" }`（原文：每一回合，否認一次）
     2. `{ "do": "deny", "when": "wind >= 2" }`（原文：再否認一次）
@@ -4095,7 +4095,7 @@
 - **收買與找上門**：不收買；第二回合起只要落後就找上門，派糖衣保鑣，擋不住時改走 `lesson`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `tape`、`whisper`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 2, "relay": 1 }`；其餘 `doujin`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`relay`各給 1。
+  - `cell_priority`：先後 `tape`、`whisper`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 4, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 3, "relay": 1 }`；其餘 `doujin`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `deny`，`when`（待補：原文「你的料打在某個姐妹身上的下一回合」寫不進 `when` 的文法）
     2. `deny`，`when`（待補：原文「風向偏你 2 以上、而且它佔著帶子街時（`wind >= 2` 寫得出，佔格寫不出）」寫不進 `when` 的文法）
@@ -4116,7 +4116,7 @@
 - **收買與找上門**：第二回合就收買，開的價是你欠它的債一筆勾銷，或一筆現金；被拒絕之後，落後就找上門，派堂口打仔，擋不住時改走 `ransom` 或 `debt_work`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `whisper`、`wall`、`relay`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 3, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `cell_priority`：先後 `whisper`、`wall`、`relay`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 3, "whisper": 4, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "round <= 1" }`
     2. `deny`，`when`（待補：原文「它收買被拒絕之前，風向偏你時（收買被拒絕寫不進 `when`）」寫不進 `when` 的文法）
@@ -4138,7 +4138,7 @@
 - **收買與找上門**：不收買；第二回合就找上門，派騎手，擋不住時主播被抓，改走 `chrome`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 3, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
     2. `mute`，`when`（待補：原文「點數用不完時」寫不進 `when` 的文法）
@@ -4158,7 +4158,7 @@
 - **收買與找上門**：不收買，嫌髒；第二回合起落後就找上門，派特攻隊員，擋不住時改走 `lesson`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `wall`、`whisper`、`doujin`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 3, "whisper": 2, "relay": 1 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`relay`各給 1。
+  - `cell_priority`：先後 `wall`、`whisper`、`doujin`，權重（預設，待平衡）`{ "doujin": 2, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 4, "whisper": 3, "relay": 1 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
     2. `mute`，`when`（待補：原文「你出了抹黑櫻町的料之後」寫不進 `when` 的文法）
@@ -4179,7 +4179,7 @@
 - **收買與找上門**：不收買；落後 3 分時找上門，派扒手，擋不住時改走 `robbed`。打不過就跑，所以它的找上門只要被擋下一次就收手。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 3, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
     2. `mute`，`when`（待補：原文「它被你搶走一格的那一回合」寫不進 `when` 的文法）
@@ -4200,7 +4200,7 @@
 - **收買與找上門**：不收買；第三回合起落後 3 分以上時找上門，派白兜帽信徒，擋不住時改走 `communion`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `relay`、`whisper`、`doujin`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 2, "relay": 3 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`wall`各給 1。
+  - `cell_priority`：先後 `relay`、`whisper`、`doujin`，權重（預設，待平衡）`{ "doujin": 2, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 3, "relay": 4 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`wall`各給 1。
   - `actions`（由上往下）：
     1. `release`，`when`（待補：原文「它還沒佔到地下轉播站時，往那裡推」寫不進 `when` 的文法）
     2. `release`，`when`（待補：原文「它佔著地下轉播站時，每一回合」寫不進 `when` 的文法）
@@ -4221,7 +4221,7 @@
 - **收買與找上門**：不收買；落後 3 分時找上門，開車來，擋不住時改走 `stranded` 或 `ransom`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 3, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
     2. `mute`，`when`（待補：原文「它的一格被你搶走的下一回合」寫不進 `when` 的文法）
@@ -4242,7 +4242,7 @@
 - **收買與找上門**：不收買；第三回合起落後就找上門，整個祭典開到你的編輯台，擋不住時改走 `afterparty`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `whisper`、`tape`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 2, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 3, "relay": 1 }`；其餘 `doujin`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`relay`各給 1。
+  - `cell_priority`：先後 `whisper`、`tape`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 1 }`；其餘 `doujin`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
     2. `mute`，`when`（待補：原文「點數用不完時」寫不進 `when` 的文法）
@@ -4263,7 +4263,7 @@
 - **收買與找上門**：替雇主開價時才收買，開的是雇主的錢；落後 4 分以上時找上門，派公會女僕，擋不住時改走 `handed_over`。合約到期的那一回合起，它不再行動。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `sakura`、`tape`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 2, "fanclub": 1, "sakura": 3, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`kaleido`、`nightingale`、`wall`、`relay`各給 1。
+  - `cell_priority`：先後 `sakura`、`tape`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 1, "sakura": 4, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 2, "relay": 1 }`；其餘 `doujin`、`fanclub`、`kaleido`、`nightingale`、`wall`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `lawyer`，`when`（待補：原文「它被雇用、而且雇主被你打中的下一回合」寫不進 `when` 的文法）
     2. `{ "do": "deny", "when": "wind > 0" }`
@@ -4284,7 +4284,7 @@
 - **收買與找上門**：不收買；第二回合起落後就找上門，三五個人開一輛廂型車來，擋不住時改走 `stripped`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 3, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
     2. `release`，`when`（待補：原文「點數用不完時，再發稿」寫不進 `when` 的文法）
@@ -4304,7 +4304,7 @@
 - **收買與找上門**：收買時開的不是錢，是一件替你改好的裝備；很少找上門，落後 5 分以上才來，擋不住時改走 `tinkered`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `doujin`、`tape`、`relay`，權重（預設，待平衡）`{ "doujin": 3, "tape": 2, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `fanclub`、`sakura`、`kaleido`、`nightingale`、`wall`、`whisper`各給 1。
+  - `cell_priority`：先後 `doujin`、`tape`、`relay`，權重（預設，待平衡）`{ "doujin": 4, "tape": 3, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 2 }`；其餘 `fanclub`、`sakura`、`kaleido`、`nightingale`、`wall`、`whisper`各給 1。
   - `actions`（由上往下）：
     1. `release`，`when`（待補：原文「它還沒佔到同人圈時，往那裡推」寫不進 `when` 的文法）
     2. `{ "do": "deny", "when": "wind > 0" }`
@@ -4326,7 +4326,7 @@
 - **收買與找上門**：不收買；第二回合起落後就找上門，一大群同擔衝到編輯台，擋不住時改走 `exposed` 或 `lesson`。偶像本人公開表態時，它立刻停手。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `fanclub`、`tape`、nightingale 或 kaleido（看東家），權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 4, "sakura": 1, "kaleido": 2, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 1 }`（看東家，nightingale、kaleido 預設都給 2）；其餘 `doujin`、`sakura`、`wall`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `fanclub`、`tape`、nightingale 或 kaleido（看東家），權重（預設，待平衡）`{ "doujin": 1, "tape": 4, "fanclub": 5, "sakura": 1, "kaleido": 2, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 1 }`（看東家，nightingale、kaleido 預設都給 2）；其餘 `doujin`、`sakura`、`wall`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
     2. `chase`，`when`（待補：原文「你的料打在它的「上面」身上的下一回合，強度 2 以上時」寫不進 `when` 的文法）
@@ -4347,7 +4347,7 @@
 - **收買與找上門**：不收買；落後 3 分時找上門，派一個班，擋不住時主播被抓，改走 `pow`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `whisper`、`wall`、`relay`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 3, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `cell_priority`：先後 `whisper`、`wall`、`relay`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 3, "whisper": 4, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
     2. `release`，`when`（待補：原文「你降流或轉移焦點之後的那一回合，再發稿」寫不進 `when` 的文法）
@@ -4368,7 +4368,7 @@
 - **收買與找上門**：不收買；第二回合起落後就找上門，派灰袍信徒，擋不住時改走 `unbridged`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `wall`、`whisper`、`relay`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 3, "whisper": 2, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `cell_priority`：先後 `wall`、`whisper`、`relay`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 4, "whisper": 3, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
   - `actions`（由上往下）：
     1. `release`，`when`（待補：原文「它還沒佔到牆報時，往那裡推」寫不進 `when` 的文法）
     2. `deny`，`when`（待補：原文「它佔著牆報時」寫不進 `when` 的文法）
@@ -4390,7 +4390,7 @@
 - **收買與找上門**：收買時開的是一場茶會的邀請加一捲帶子；只有你用了水軍或假素材、而且它落後 4 分以上時才找上門，擋不住時改走 `drained`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `kaleido`、`tape`、`nightingale`，權重（預設，待平衡）`{ "doujin": 1, "tape": 2, "fanclub": 1, "sakura": 1, "kaleido": 3, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`sakura`、`wall`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `kaleido`、`tape`、`nightingale`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 1, "sakura": 1, "kaleido": 4, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`sakura`、`wall`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `counter`，`when`（待補：原文「你用了假素材之後的下一回合」寫不進 `when` 的文法）
     2. `{ "do": "deny", "when": "wind > 0" }`
@@ -4416,7 +4416,7 @@
 - **收買與找上門**：它自己很少收買你；落後 4 分以上時找上門，派巡警，擋不住時改走 `police`。這一區繳的治安費越少，它越晚到。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `kaleido`、`wall`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 3, "nightingale": 1, "wall": 2, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`relay`各給 1。
+  - `cell_priority`：先後 `kaleido`、`wall`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 4, "nightingale": 1, "wall": 3, "whisper": 2, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "round <= 1" }`
     2. `{ "do": "deny", "when": "wind > 0" }`
@@ -4440,7 +4440,7 @@
 - **收買與找上門**：不收買，也不能被收買；落後 3 分以上時找上門，派一個班，擋不住時改走 `quarantine`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
-  - `cell_priority`：先後 `kaleido`、`relay`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 3, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`wall`各給 1。
+  - `cell_priority`：先後 `kaleido`、`relay`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 4, "nightingale": 1, "wall": 1, "whisper": 2, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`wall`各給 1。
   - `actions`（由上往下）：
     1. `counter`，`when`（待補：原文「你的料和溺感者有關時」寫不進 `when` 的文法）
     2. `takedown`，`when`（待補：原文「你佔了地下轉播站時」寫不進 `when` 的文法）
@@ -4467,7 +4467,7 @@
 - **收買與找上門**：會收買，開價是她下一週節目裡的一段專訪加現金；不找上門，她不派人，輸了的話下一週在節目裡把主角捧成話題（NPCS 第 9 節）。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：具名首領：委託裡照共通規則，委託以外 3（見上面「強度」）。
-  - `cell_priority`：先後 `kaleido`、`nightingale`、`fanclub`、`tape`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 2, "sakura": 1, "kaleido": 4, "nightingale": 3, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`sakura`、`wall`、`whisper`、`relay`各給 1。
+  - `cell_priority`：先後 `kaleido`、`nightingale`、`fanclub`、`tape`，權重（預設，待平衡）`{ "doujin": 1, "tape": 2, "fanclub": 3, "sakura": 1, "kaleido": 5, "nightingale": 4, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`sakura`、`wall`、`whisper`、`relay`各給 1。
   - `actions`（由上往下）：
     1. `counter`，`when`（待補：原文「你剛搶下一格時」寫不進 `when` 的文法）
     2. `{ "do": "deny", "when": "wind >= 2" }`

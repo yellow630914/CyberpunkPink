@@ -505,3 +505,9 @@ tools/import/
   - Y4 COMMISSION_MAPS 33 節「轉換器目前讀不到」的說明過時：已刪（總指揮）。
 
 - **內海型 net 欄位（DOC-net-field 回報，2026-12-05）Z1～Z3**，詳見 `dev/work/DOC-net-field.md`：Z1 設施／目標是推的，建議維持；Z2 `employers` 不補（補了會收窄委託人）；Z3 主面不是內海的型不寫 `net`，用預設。三題都照建議，小事，不另問使用者。轉換器下一次重跑時讀 `net` 行（併入下一張 cpp-data 工單）。
+
+- **輿論對手預設權重（DOC-cell-priority 回報，2026-12-05）AC1～AC5**，詳見 `dev/work/DOC-cell-priority.md`：
+  - AC1 原規則讓最後一格與「其餘」同為 1：總指揮已把 30 個對手列出的格子全部 +1（列 N 格就 N+1…2，其餘 1）。
+  - AC2「夜鶯直播或萬華鏡（看東家）」兩格同給：照代理的做法。AC3 `offer_per_grade` 2000／3000 是預設：照做。
+  - AC4 `pr_opponent.py` 不讀權重 JSON 與 `once` 的 `offer_per_grade`：派 cpp-data（IMP-14-pr-opponent）。
+  - AC5（等使用者）30 個對手裡 25 個的行動有條件或派誰沒寫，進不了包：約 49 條條件 `when` 寫不進文法（佔著哪一格約 15、你上一回合做了什麼約 8、剩幾點約 4、收買沒寫條件約 11、收買被拒之後約 3 等），29 條「找上門派誰」（`squad`）沒寫。
