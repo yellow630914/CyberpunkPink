@@ -187,10 +187,18 @@ function hasNumeric(v: unknown): boolean {
   return Array.isArray(v) ? v.some(hasNumeric) : Object.values(v).some(hasNumeric)
 }
 
+/** 一份報告拿掉 narration.usage 的淺複製（numericDiff 不比它）；沒有 usage 的原樣回傳。 */
+function withoutUsage(r: unknown): unknown {
+  if (!isBranch(r) || !isBranch(r.narration) || !('usage' in r.narration)) return r
+  const { usage: _u, ...narration } = r.narration
+  return { ...r, narration }
+}
+
 /**
  * 兩份狀態裡「所有的數字與布林」有沒有不一樣（文字槽的提交不能改任何數字）：把兩邊的每一個數字與布林依路徑對起來比，
  * 只有字串（與 null）的差別不算；多出來或少掉的東西只要裡面有數字或布林就算不一樣。回傳不一樣的路徑（最多 max 條），沒有就是空的。
- * 兩個例外：流水號 seq.report（提交一份報告就加一）、報告紀錄裡 keptReports 以後的（這一次新提交的報告自己：時間、結果）。
+ * 三個例外：流水號 seq.report（提交一份報告就加一）、報告紀錄裡 keptReports 以後的（這一次新提交的報告自己：時間、結果）、
+ * 報告的 narration.usage（這一則用掉的 token：AI 的帳，不是遊戲的數字；M7-log-memory，dev/adr/0034 第四節）。
  * 不複製任何東西、不替每個路徑配字串：成本是走一遍兩份狀態（只在不一樣時才組路徑）。
  */
 export function numericDiff(before: unknown, after: unknown, keptReports: number, max = 8): string[] {
@@ -226,7 +234,7 @@ export function numericDiff(before: unknown, after: unknown, keptReports: number
     path.push(k)
     if (k === 'reports') {
       const ra = (a[k] as unknown as unknown[]) ?? [], rb = (b[k] as unknown as unknown[]) ?? []
-      for (let i = 0; i < keptReports; i++) { path.push(String(i)); walk(ra[i], rb[i]); path.pop() }
+      for (let i = 0; i < keptReports; i++) { path.push(String(i)); walk(withoutUsage(ra[i]), withoutUsage(rb[i])); path.pop() }
     } else if (k === 'seq') {
       const sa = (a[k] ?? {}) as Record<string, unknown>, sb = (b[k] ?? {}) as Record<string, unknown>
       for (const s of new Set([...Object.keys(sa), ...Object.keys(sb)])) if (s !== 'report') { path.push(s); walk(sa[s], sb[s]); path.pop() }

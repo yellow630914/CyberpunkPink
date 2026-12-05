@@ -58,7 +58,7 @@ const DRAFT = {
 }
 function started(seed = 7, hull = false) {
   const e = useEngine()
-  e.newGame({ seed, ...(hull ? { testFeatures: [TEST_HULL] } : {}) })
+  e.newGame({ seed, ...(hull ? { testContent: [], testFeatures: [TEST_HULL] } : {}) })
   expect(e.createCharacter(DRAFT)).toEqual([])
   return e
 }

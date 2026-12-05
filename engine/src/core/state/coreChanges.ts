@@ -40,7 +40,7 @@
 // | snapshot.drop | id 或 kind | 丟掉一份（或一種）快照 |
 // | snapshot.mark | id 或 kind、data | 在一份（或一種）快照的 data 上補幾個鍵（打輸之後標上「這一場輸了，等玩家三選一」）；找不到就不合法 |
 
-import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, ReportThinking, SaveRules, SnapshotSlot } from '../types'
+import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, ReportThinking, SaveRules, SnapshotSlot, TokenTally } from '../types'
 import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS, GENDER_IDS, GENDER_LABELS, HULL_PATCH_KEYS, MAP_PLACE_WHERES } from '../types'
 import type { GenderId } from '../types'
 import type { ContentRegistry } from '../content/registry'
@@ -56,6 +56,7 @@ import { meterKeyLabel, meterKeyProblems, nextMeterValue } from './meters'
 import { BUSY_NOTE_MAX } from './busy'
 import { sanitizeRules } from './saveRules'
 import { DEFAULT_RULES } from './blank'
+import { addTokens, readTally, zeroTokens } from './archive'
 
 /**
  * 地圖實例自己帶的定義（MapInstance.gen）的形狀：是物件、map 是物件而且它的 id 等於實例的 def、seed 是安全整數、by 是非空的字串。
@@ -424,10 +425,12 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
     },
   })
 
-  reg.register<Change & { report: string; text?: string; results?: string[]; uncovered?: number[]; unchecked?: string[]; thinking?: ReportThinking }>({
+  reg.register<Change & { report: string; text?: string; results?: string[]; uncovered?: number[]; unchecked?: string[]; thinking?: ReportThinking; usage?: TokenTally }>({
     op: 'narration', owner: 'core',
     validate: (s, c) => [
       ...(s.reports.some((r) => r.id === c.report) ? [] : [`沒有 ${String(c.report)} 這份報告`]),
+      // 這一則用掉的 token（M7-log-memory；dev/adr/0034 第四節）：往上加，不是換掉
+      ...(c.usage === undefined || readTally(c.usage) !== null ? [] : ['usage 的四種用量要是 0 以上的整數']),
       ...(c.thinking === undefined || (isRecord(c.thinking) && Object.entries(c.thinking).every(([k, v]) => (k === 'judge' || k === 'text') && typeof v === 'string')) ? [] : ['thinking 只能有 judge、text 兩個字串']),
       ...(c.unchecked === undefined || (Array.isArray(c.unchecked) && c.unchecked.every((x) => typeof x === 'string')) ? [] : ['unchecked 要是文字的陣列']),
       ...(c.unchecked === undefined || c.text !== undefined ? [] : ['unchecked 跟著 text 寫（換正文時一起給）']),
@@ -438,6 +441,7 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
         ...r.narration, ...(c.text !== undefined ? { text: c.text } : {}), ...(c.results ? { results: [...c.results] } : {}), ...(c.uncovered ? { uncovered: [...c.uncovered] } : {}),
         // 思考（M7-live-text）：照段落併進去（寫正文的那一段不蓋掉判定的那一段）
         ...(c.thinking ? { thinking: { ...r.narration?.thinking, ...c.thinking } } : {}),
+        ...(c.usage !== undefined ? { usage: addTokens(readTally(r.narration?.usage) ?? zeroTokens(), c.usage) } : {}),
       }
       // 沒過格式檢查（M7-engine-followups-3 第 6 項）跟著正文：換了正文就換成這一次給的，沒給（或空的）就拿掉
       if (c.text !== undefined) {

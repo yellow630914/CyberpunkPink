@@ -151,6 +151,11 @@ export interface HookMap {
    */
   'pending.list': [{ state: GameState }, unknown[] | void]
   /**
+   * 日誌的封存（M7-log-memory；dev/adr/0034 第二節）：整理舊報告之前問「這幾則你還要讀整份嗎」。功能回答還要讀的報告 id（例：social 的動態牆讀往回幾天的報告）；
+   * 不回的就照核心的規則（core/state/archive.ts 的 archiveKeepIds）。唯讀。「最近一次的某某」那種讀者不必回答：每一種 action 最新的那一則核心本來就留。
+   */
+  'log.keep': [{ state: GameState }, string[] | void]
+  /**
    * 玩家要做一個主動行動（prepareAction 擲骰之前）的視窗：功能可以插一個選項（option；畫面用 actionWindow 取來列出）、
    * 或替玩家選（replace：這一次的行動換成它，換了之後的行動種類要存在、而且沒被擋；pending.replaced 記著原本的與原因）。
    * 處理函式只讀，不改狀態；沒有人回答就什麼都不變。成人場景裡的同一種視窗是 features/scene 宣告的 scene.window。
