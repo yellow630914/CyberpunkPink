@@ -11,16 +11,18 @@
 // 原因句：這一層有安全點（版面上的 b 標記、不是訊號死角）寫「只能走到安全點」；沒有安全點的層寫「這一層不能再拔線。」（永晝園的休息室不是安全點）。
 
 import type { ActorId, Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, attrMod, instanceDef, meterOf } from '../../core'
+import { ActionBlocked, attrMod, meterOf } from '../../core'
 import { checkBeat, passed, pickOf, rollPicked } from './checks'
 import type { Picked } from './checks'
 import { closeDraft, logoutBlock } from './close'
 import { draft, runRegion } from './common'
 import type { NetExt, NetRun, SinkRule, UnplugRow } from './model'
 import { ACT_FACE, TRACE, netExt, readRun } from './model'
+
+export { hasSafePoint } from './sink'
 import { advanceRound, loadRoom, newOut, workChanges, workOf } from './rounds'
 import { netrunRules } from './rules'
-import { sinkRuleOf, sinkRunOf, unplugDc } from './sink'
+import { hasSafePoint, namesOf, sinkRuleOf, sinkRunOf, unplugDc } from './sink'
 import { partyOf } from './start'
 import { sinkUpChanges } from '../../core'
 
@@ -43,18 +45,6 @@ function rowOf(k: Kernel, state: GameState, run: NetRun): UnplugRow | undefined 
   if (!table || !k.meters.has(TRACE)) return undefined
   const v = meterOf(k, state, TRACE, run.map)
   return table.find((r) => v <= r.max)
-}
-
-const namesOf = (state: GameState, ids: readonly ActorId[]): string => ids.map((id) => state.actors[id]?.name ?? id).join('、')
-
-/** 這一層（現在站的這一張圖）有沒有安全點：版面上有 b 標記，而且不是訊號死角（死角也是 b，ext.net.blind 認它）。 */
-export function hasSafePoint(k: Kernel, state: GameState, run: NetRun): boolean {
-  const inst = state.maps.instances[run.map]
-  const sheetId = run.layers[run.layer]
-  if (!inst || !sheetId) return false
-  const def = instanceDef(k, inst).sheets.find((x) => x.id === sheetId)
-  const blind = netExt(state, run.map)?.blind?.[sheetId] ?? []
-  return (def?.cells ?? []).some((m) => m.mark === 'b' && !blind.includes(m.id))
 }
 
 /** 這一趟現在拔線的規則（只看區與這一趟的帳，不看戰鬥中：戰鬥裡走 logoutBlock）。 */

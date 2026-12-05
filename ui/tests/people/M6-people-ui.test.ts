@@ -170,7 +170,9 @@ describe('附近的人（NearbyPeople；不變式 1348）', () => {
     }
     // 順序照引擎給的（near 在前、folded 在後；同一份陣列順著 v-for）
     expect(nearbySrc).toContain('v-for="p in list.near"')
-    expect(nearbySrc).toContain('v-for="p in list.folded"')
+    // 收起來的名單照引擎的順序，只分成「有名字的」與「路人」兩組（splitPassers，M7-ui-gaps）
+    expect(nearbySrc).toContain('splitPassers(list.value.folded)')
+    expect(nearbySrc).toContain('v-for="p in named"')
   })
 
   it('真引擎：people.nearby() 就是引擎的 nearbyPeople（示意世界、另一個引擎讀同一份存檔）', () => {

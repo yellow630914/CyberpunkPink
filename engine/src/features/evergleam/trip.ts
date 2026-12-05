@@ -5,12 +5,12 @@
 //   進園        報告 evergleam.enter：記 run、launch netrun；netrun.enter 那份報告（report.before）給地圖實例記 no_live 與 taint
 //   往下一層    netrun.descend（report.before）：記第幾層、層主的標籤、這一層探索回合的起點
 //   帳          歡迎回來廳這一層拿到的每一件沉積一筆帳（run.toll）：在閘門那一格逐筆結清（evergleam.toll:item 交出那一件、evergleam.toll:sink 沉溺 +N）
-//   湯屋        短休生命回滿（netrun.use rest 的那份報告 report.before 補）、每 3 個探索回合沉溺 +1（netrun.round）、探索回合不消退感載（衍生數值 net_load_decay，index.ts）
+//   湯屋        短休生命回滿（netrun.use rest 的那份報告 report.before 補）、每 3 個探索回合沉溺 +1（netrun.round）、探索回合不消退感載（netrun 的 setup.layer_decay）
 //   開戰        歡迎回來廳：發起戰鬥的那份報告 report.before 補全隊生命 +10%（戰鬥裡內海的單位沒有生命值）；其餘在 battle.ts
 //   休息室      區的 rest 是 netrun 的；多一個「留一會兒」（evergleam.stay）：生命全滿、清一個負面狀況、沉溺 +2、這一軸的傾向經驗 +1；每一層一次
 //   出口鈴      區的 handled: ['b']：netrun 不列安全點的用途，這裡列「敲出口鈴」（層 1、2）：站上去免檢定登出，東西全帶（evergleam.bell；要求 netrun 以 done 收掉）
 //   收尾        出口鈴、通關（打贏接待員：散場）、拔線登出、戰敗被接受：清掉 run、記 last；run 清掉的那一份報告之後接一份 evergleam.end（通關）或 evergleam.close
-//   戰敗        每人沉溺 +1d4＋4（固定亂數）＋倒下的 2（核心已經替倒下的人加過就不重複）、主角帶回 habit:<層主的標籤>（14 天）；倒下丟東西 d6 1～4（netrun.close 補 loss 範圍裡 netrun 沒丟的）
+//   戰敗        每人沉溺 +1d4＋4（固定亂數）＋倒下的 2（核心已經替倒下的人加過就不重複）、主角帶回 habit:<層主的標籤>（7 天）；倒下丟東西 d6 1～4（netrun 照 setup.lose 丟）
 // 和別的功能的交界只認名字與格式：活動 colony 與 netrun、地圖實例的 owner 與 ext.net、enemy 的 fragment 欄位、效果 tendency、條件 tendency_tag。
 
 import type { ActivityEndReturn, Change, GameState, GridCtx, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft } from '../../core'
@@ -55,6 +55,10 @@ export function netrunSetup(k: Kernel, run: Pick<EvRun, 'zones' | 'seed' | 'bell
     // 每一層的等級（拔線前的 lock 檢定的 DC 照現在這一層的等級；netrun 的 setup.layer_grades）
     layer_grades: rules.layers.map((l) => l.grade),
     layer_counts: names.map((_, i) => ({ ...(i === 0 ? { foe: [1, 2], archive: [1, 1] } : {}), safe: run.bells.includes(i + 1) ? [1, 1] : [0, 0] })),
+    // 湯屋那種「這一層探索回合感載不消退」的層（netrun 的 setup.layer_decay；M7-net-gaps 第 4 項）
+    layer_decay: names.map((_, i) => zoneOf(k, zoneAtLayer(run, i + 1))?.take.no_load_decay !== true),
+    // 倒下丟東西的 d6 範圍（netrun 的 setup.lose；規則表 defeat.loss，預設 1～4）
+    lose: [...rules.defeat.loss],
   }
 }
 
@@ -518,80 +522,9 @@ function tripGot(k: Kernel, state: GameState, ending: Report): EvItemRow[] {
   return rowsOf(k, net)
 }
 
-/** 收尾這份報告丟掉的：報告裡 item 變更的負數（netrun 戰敗丟的、closeLoss 補丟的都在同一份報告裡）。 */
+/** 收尾這份報告丟掉的：報告裡 item 變更的負數（netrun 戰敗照 setup.lose 丟的）。 */
 function reportLost(k: Kernel, report: Report): EvItemRow[] {
   const gone = new Map<string, number>()
   for (const c of report.changes) if (c.op === 'item' && typeof c.id === 'string' && typeof c.qty === 'number' && c.qty < 0) gone.set(c.id, (gone.get(c.id) ?? 0) - c.qty)
   return rowsOf(k, gone)
 }
-
-// ---- 戰敗丟東西 ----
-
-interface LootLite {
-  kind: string
-  id?: string
-  qty: number
-  name?: string
-  goal?: boolean
-}
-
-/**
- * 掛點 netrun.close（戰敗）：倒下丟東西 d6 擲到 defeat.loss（預設 1～4）。netrun 自己照 lose_max（預設 1～3）丟、而且帶出來的那一件（goal）一定丟；這裡用 netrun 同一個固定亂數鍵
- * （netrun/<id>/lose/<第幾件>）看每一件的骰面：netrun 丟掉的那幾件（從它回報的 lost 的件數反推它的上限，不比對內容，因為兩件一模一樣的東西分不出哪一件）不再丟，
- * 其餘落在 loss 範圍裡的補丟（背包裡沒有那麼多就拿走剩下的，把 netrun 已經拿走的算進去）。其餘結局不管。
- */
-export function closeLoss(k: Kernel, p: { state: GameState; run: { id: string; origin: Origin; loot: unknown[] }; outcome: string; lost?: unknown[] }): { changes: Change[]; lines: string[] } | undefined {
-  if (p.outcome !== 'defeat' || p.run.origin.by !== OWNER) return undefined
-  const { state } = p
-  const rules = evRules(k)
-  const loot = p.run.loot.filter(isRecord) as unknown as LootLite[]
-  const rolls = loot.map((_, i) => deriveRng(state.rng, `netrun/${p.run.id}/lose/${i}`).int(1, 6))
-  const lostN = Array.isArray(p.lost) ? p.lost.length : 0
-  // netrun 的丟法：goal 一定丟、其餘擲到不大於它的上限（預設 3）丟；從回報的件數反推上限（沒有符合的當預設）
-  const droppedAt = (max: number): boolean[] => loot.map((e, i) => e.goal === true || rolls[i]! <= max)
-  let max = 3
-  for (let m = 0; m <= 6; m++) {
-    if (droppedAt(m).filter(Boolean).length === lostN) {
-      max = m
-      break
-    }
-  }
-  const byNetrun = droppedAt(max)
-  const items = new Map<string, number>()
-  let cred = state.money.cred
-  let cash = state.money.cash
-  const changes: Change[] = []
-  const gone = new Map<string, { kind: string; name: string; qty: number }>()
-  const take = (e: LootLite, emit: boolean): void => {
-    if (e.kind === 'item' && e.id) {
-      const have = items.get(e.id) ?? countItem(state.inventory, e.id)
-      const n = Math.min(e.qty, have)
-      items.set(e.id, have - n)
-      if (emit && n > 0) changes.push({ op: 'item', id: e.id, qty: -n })
-    } else if (e.kind === 'cred') {
-      const n = Math.min(e.qty, cred)
-      cred -= n
-      if (emit && n > 0) changes.push({ op: 'cred', delta: -n })
-    } else if (e.kind === 'cash') {
-      const n = Math.min(e.qty, cash)
-      cash -= n
-      if (emit && n > 0) changes.push({ op: 'cash', delta: -n })
-    }
-  }
-  const [lo, hi] = rules.defeat.loss
-  loot.forEach((e, i) => {
-    if (byNetrun[i]) {
-      take(e, false)
-      return
-    }
-    if (rolls[i]! < lo || rolls[i]! > hi) return
-    take(e, true)
-    const name = e.kind === 'item' ? (e.name ?? e.id ?? '') : (e.name ?? e.kind)
-    const row = gone.get(`${e.kind}:${name}`) ?? { kind: e.kind, name, qty: 0 }
-    row.qty += e.qty
-    gone.set(`${e.kind}:${name}`, row)
-  })
-  const text = [...gone.values()].map((r) => (r.kind === 'item' ? `${r.name}${r.qty > 1 ? ` ×${r.qty}` : ''}` : `${r.name}（${r.qty}）`))
-  return gone.size ? { changes, lines: [`永晝園的水退得很快，又沖走了：${text.join('、')}。`] } : undefined
-}
-

@@ -103,7 +103,9 @@ export const beatOf = (actor: string | undefined, text: string, extra: Partial<T
  * 消退量 = 規則表的 decay（預設 0）＋ 這個戰場讀的那個衍生數值（內海 net_load_decay：甲板的散熱 deck_cooling、技能、構裝、藥、狀態都可以加；沒有人定義是 0）。戰鬥裡的消退是同一個數值（核心的 turn.ts）。
  * 預設只替感載還大於 0 的人產生變更；force 是不看現在的感載（一段路好幾格、或戰鬥結算之前讀到的是舊的感載時）。
  */
-export function decayChanges(k: Kernel, state: GameState, force = false): Change[] {
+export function decayChanges(k: Kernel, state: GameState, force = false, run?: Pick<NetRun, 'setup' | 'layer'>): Change[] {
+  // 這一層探索回合感載不消退（setup.layer_decay 是 false；永晝園的湯屋）
+  if (run && setupOf(run as NetRun).layerDecay?.[run.layer] === false) return []
   const rules = netrunRules(k)
   const stat = modeOf(k.content, NET_MODE)?.decayStat ?? 'net_load_decay'
   const out: Change[] = []

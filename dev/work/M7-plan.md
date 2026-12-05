@@ -667,6 +667,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：細單 M7-ai-wiring-c 完成：今天的優惠 flavor_shop、`ShopView.deals`、`dealPrice`、購物車 `deal: true`；6＋5 個測試。待決 BE（AI 關著要不要程式挑的優惠）、BQ、BR。
 - 2026-12-04：細單 M7-ai-wiring-b 完成：新的人（程式生成成年人）、flavor_roster、npc_news、npc_act 談判（四種結果）、relations／memories／rel_tags；26 個測試。暫定：npc_news 宣告 `numbers: true`（它寫回的 `upto` 是程式算的時間，否則核心的數字防線會整份丟掉），之後若核心加窄版放行再換（架構師後續單）；驗收測試加 `formsIdle` 修背景填表的競態。剩細單 data。
 - 2026-12-04：細單 M7-ai-wiring-data 完成：五個新任務與 intent__pr_move 的提示詞、各任務 recipe、relate 的 general、樣本、README 配方一節、版本 0.2.0（不變式 1635、1636 搬出 pending）。B3 全部完成。待決 BS～BV；BD（資料重疊）現在實際發生，只多花 token。
+- 2026-12-05：B12 M7-ui-gaps 的 A 組完成：B3 六項畫面（委託簡報、今日優惠、請他幫忙、正文、續寫重寫、NPC 細節與委託階段）、B11 淹水與警報、B10 夥伴顧店／黑市／洗錢／月台市／拍賣喊價、B8 路人與小字／換韌體／看門勢力、角色卡改讀引擎；35 個測試。B 組八項另開 B12b。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -953,3 +954,10 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - BT. 規格說「依條件才必要」的資料（副本裡的委託、直播中、內海、打聽）先不列進配方，因為配方沒有條件欄，列了會不分場合都送。建議：等有條件機制再補。
 - BU. 委託生成多列了「手上進行中的委託」一類（避免 AI 寫出重複的委託），規格原本只有「最近接過的委託標題」。建議：兩個都列。
 - BV. 有兩類規格是兩個參數（上一段結尾字數＋紀錄行數；每人記憶字數），配方只有一個筆數，先用總數近似。要精確得改引擎。建議：先這樣。
+
+### 9.16 等使用者：介面缺口（B12 M7-ui-gaps 回報，2026-12-05；不卡開工）
+
+- BW. 戰敗開頭有 AI 正文時要不要再顯示引擎的摘要當標題：(a) 只顯示正文（現在）／(b) 正文加摘要。建議：(a)。
+- （總指揮已處理，不用決定）B12 原本那列還有八項沒做（指南收集、「待處理」清單、「這裡」的舊服務、存檔外層 legacy、車上能做的事與改目的地、橋參數效果句、讀檔每一樓重試／回退、偽造授權與藥泵裝藥），另開 B12b；其中指南與待處理清單要架構師先給查詢。
+
+轉給架構師（後續單）：角色卡屬性加成的來源查詢；指南收集「碰過哪些系統」的查詢；「待處理」清單的查詢；帶夥伴顧店的親密度數字由引擎給。

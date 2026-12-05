@@ -334,7 +334,7 @@ export function evRules(k: Pick<Kernel, 'content'>): EvRules {
 /**
  * 一趟。id 是 e<seq>；door 是哪一扇門進來的、zones 是 [園區 A, 園區 B]；layer 現在在第幾層（1～4）；bells 有出口鈴的層；seed 這一趟用的固定亂數；
  * map、net 是這一趟的 netrun 開的地圖實例與行程 id（沒有在走的時候沒有）；toll 這一層還沒結清的帳（每一筆是一件這一層拿到的沉積）；
- * spot 這一輪被照亮的人（戰鬥裡的記號，這一版只活在戰鬥單位上，不寫進存檔）；boss_tag 層主那一位的傾向標籤（進園區那一層時記）；
+ * boss_tag 層主那一位的傾向標籤（進園區那一層時記）；（湯屋這一輪被照亮的人記在戰鬥單位的 uses['evergleam.spot']，跟著戰鬥狀態進存檔，這裡不另記；M7-net-gaps 第 5 項）
  * leaving 已經要求 netrun 收掉這一趟（站上出口鈴）；stayed 留過一會兒的層；steps0 進這一層時 netrun 累計的探索回合數（每 N 個探索回合的起點）；
  * downed 打輸那一場倒下的人（核心已經替他們加過倒下的沉溺）；
  * sink0 進場時全隊每個人的沉溺（散場結算頁的「從」；舊的存檔沒有，散場的 sink 是空陣列）；max_layer 這一趟到過最深的一層（舊的存檔沒有，用 layer）。
@@ -349,7 +349,6 @@ export interface EvRun {
   map?: string
   net?: string
   toll?: Array<{ item: string }>
-  spot?: { round: number; unit: string }
   boss_tag?: string
   leaving?: 'bell'
   stayed?: number[]
@@ -419,7 +418,8 @@ export function readEvergleam(state: Pick<GameState, 'ext'>): EvState {
     if (Array.isArray(r.toll)) run.toll = r.toll.filter((x): x is { item: string } => isObj(x) && isText(x.item)).map((x) => ({ item: x.item }))
     else delete run.toll
     if (run.toll && !run.toll.length) delete run.toll
-    if (!(isObj(r.spot) && isInt(r.spot.round) && isText(r.spot.unit))) delete run.spot
+    // 舊的存檔可能有沒用到的 spot（M7-net-gaps 之前留的欄位）：拿掉
+    delete (run as { spot?: unknown }).spot
     if (!isText(r.boss_tag)) delete run.boss_tag
     if (r.leaving !== 'bell') delete run.leaving
     if (Array.isArray(r.stayed)) run.stayed = r.stayed.filter((n): n is number => isInt(n))

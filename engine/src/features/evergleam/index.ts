@@ -10,30 +10,29 @@
 //   效果  evergleam_sediment（ai: false，只有內建的來源收）：站的這一格擲一份沉積（區的檔案庫表只有這一列）
 //   狀態  state.ext.evergleam：形狀見 model.ts；地圖實例的 ext 多 no_live: true、taint: true（資料慣例：live 與 netcombat 讀）
 //   放行  netrun、colony、deep、dive 進行中放行 commit:evergleam.
-//   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人）、netrun.finish_request（出口鈴、打贏接待員收掉這一趟）、netrun.round（湯屋每 3 個探索回合）、netrun.close（戰敗丟東西 d6 1～4）、netrun.descend_block（帳沒結清不能往下一層）；
+//   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人）、netrun.finish_request（出口鈴、打贏接待員收掉這一趟）、netrun.round（湯屋每 3 個探索回合）、netrun.descend_block（帳沒結清不能往下一層）；
 //         report.before（記地圖、湯屋短休回滿、歡迎回來廳開戰前補生命）、report.after（evergleam.layer、evergleam.end、evergleam.close）、activity.end（netrun 收掉、戰敗被接受）、
 //         k.battle.on('battle.start' | 'round.start' | 'attack.after')、k.battle.modifier（hit、load_taken_pct、ai_target_pct）、k.battle.onEnd、k.grid.usesOf（園門、出口鈴、休息室、閘門）
-//   衍生數值  net_load_decay：湯屋這一層（不在戰鬥裡）一律 0（探索回合不消退感載；戰鬥裡照常，battle.start 把單位的消退量抄回真正的值）
+//   湯屋      探索回合不消退感載：進園時的 setup.layer_decay（netrun 照它跳過那一層的消退；戰鬥裡照常）
 //   條件  不登記
 // 報告（kind netrun）：evergleam.enter、.layer、.stay、.toll、.bell、.close、.end。
 // 對外：evergleamView、useHere、doorOpen、enterDraft／stayDraft／bellDraft／tollDraft、foeRefOf／pickLord／pickReceptionist、rollSediment、readEvergleam、evRules。
 
 import type { Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ContentError } from '../../core'
-import { mods, onAttack, onBattleStart, onEnd, onRoundStart, linkOf } from './battle'
+import { mods, onAttack, onBattleStart, onEnd, onRoundStart } from './battle'
 import { foeRefOf } from './foes'
 import {
-  ACT_COLONY, ACT_DEEP, ACT_DIVE, ACT_NETRUN, ENEMY_KIND, ITEM_KIND, OWNER, RULE_KIND, SEDIMENT_EFFECT, ZONE_KIND, evRules, readEvergleam, ruleProblems, zoneAtLayer, zoneOf, zoneProblems,
+  ACT_COLONY, ACT_DEEP, ACT_DIVE, ACT_NETRUN, ENEMY_KIND, ITEM_KIND, OWNER, RULE_KIND, SEDIMENT_EFFECT, ZONE_KIND, evRules, ruleProblems, zoneProblems,
 } from './model'
 import { registerSediment } from './sediment'
-import { afterReport, beforeReport, closeLoss, descendHold, finishRequest, onActivityEnd, roundSink, usesOf, useHere } from './trip'
-import { layerNow } from './view'
+import { afterReport, beforeReport, descendHold, finishRequest, onActivityEnd, roundSink, usesOf, useHere } from './trip'
 
 export { evergleamView, stayLine, zoneLine } from './view'
 export type { EvergleamView } from './view'
 export { doorOpen, doorUses, doorZoneOf, enterBlock, inColony, ownsTagOfAxis, rogueOfAxis, colonyDoorRules } from './doors'
 export type { DoorOpen } from './doors'
-export { bellBlock, bellDraft, closeLoss, enterDraft, netrunSetup, stayBlock, stayDraft, tollDraft, tollItemBlock, useHere } from './trip'
+export { bellBlock, bellDraft, enterDraft, netrunSetup, stayBlock, stayDraft, tollDraft, tollItemBlock, useHere } from './trip'
 export { fragmentsAll, fragmentsOpen, foeRefOf, pickLord, pickOriginFoe, pickReceptionist, sourceAllowed, tagsOf } from './foes'
 export { calmCount, itemOpen, lootDrops, rollSediment, sedimentChanges, sedimentCount, sedimentLine, withToll, zoneItems } from './sediment'
 export { linkOf as evergleamLinkOf } from './battle'
@@ -47,9 +46,6 @@ export {
 export type { EndHow as EvergleamEndHow, EvLast, EvRules, EvRun, EvState, EvZone, SedimentRow, Zone as EvergleamZone, ZoneGive, ZoneTake } from './model'
 
 type AnyHook = (name: string, owner: string, fn: (payload: never) => unknown) => void
-
-/** 湯屋那種「這一層探索回合感載不消退」的衍生數值（deck 定義，這裡只給一個把它壓成 0 的來源）。 */
-const DECAY_STAT = 'net_load_decay'
 
 export const evergleamFeature: Feature & { useHere(k: Kernel, state: GameState, id: string): ReportDraft } = {
   id: OWNER,
@@ -68,34 +64,14 @@ export const evergleamFeature: Feature & { useHere(k: Kernel, state: GameState, 
     on('netrun.finish_request', OWNER, (({ state, run }: { state: GameState; run: Parameters<typeof finishRequest>[1] }) => finishRequest(state, run)) as never)
     on('netrun.descend_block', OWNER, (({ state, run }: { state: GameState; run: Parameters<typeof descendHold>[1] }) => descendHold(state, run)) as never)
     on('netrun.round', OWNER, (({ state, run }: { state: GameState; run: Parameters<typeof roundSink>[2] }) => roundSink(k, state, run)) as never)
-    on('netrun.close', OWNER, ((p: Parameters<typeof closeLoss>[1]) => closeLoss(k, p)) as never)
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome }) => onActivityEnd(k, state, kind, origin, outcome))
     k.hooks.on('report.before', OWNER, ({ state, draft }) => beforeReport(k, state, draft))
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
 
-    // ---- 湯屋：這一層（不在戰鬥裡）感載不消退 ----
-    let suspended = false
-    const noDecayHere = (state: GameState): boolean => {
-      const ev = readEvergleam(state).run
-      if (!ev?.map || state.battle) return false
-      return zoneOf(k, zoneAtLayer(ev, layerNow(state, ev)))?.take.no_load_decay === true
-    }
-    k.stats.addStatProvider(DECAY_STAT, OWNER, (state) => (!suspended && noDecayHere(state) ? [{ label: '湯屋的水不讓感載退', value: -1_000_000, source: 'zone' }] : []))
+    // 湯屋「這一層探索回合感載不消退」交給 netrun 的 setup.layer_decay（trip.ts 的 netrunSetup；M7-net-gaps 第 4 項），戰鬥裡照常消退
 
     // ---- 戰鬥 ----
-    k.battle.on('battle.start', OWNER, ({ run }) => {
-      onBattleStart(k, run)
-      // 戰鬥裡的消退是戰鬥自己的事：單位開打時抄的消退量若被上面的來源壓成 0，抄回真正的值（探索回合不消退，戰鬥裡照常）
-      if (!k.stats.hasStat(DECAY_STAT) || !linkOf(run.battle)) return
-      suspended = true
-      try {
-        for (const u of Object.values(run.battle.units)) {
-          if (u.side === 'ally' && u.actor && u.decay !== undefined) u.decay = Math.floor(k.stats.stat(run.state, u.actor, DECAY_STAT))
-        }
-      } finally {
-        suspended = false
-      }
-    })
+    k.battle.on('battle.start', OWNER, ({ run }) => onBattleStart(k, run))
     k.battle.on('round.start', OWNER, ({ run, round }) => onRoundStart(run, round))
     k.battle.on('attack.after', OWNER, ({ run, attacker }) => onAttack(run, attacker))
     k.battle.modifier(OWNER, (q) => mods(q as never))

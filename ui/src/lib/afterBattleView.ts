@@ -12,11 +12,11 @@ import { fmt } from './price'
 export const TIER_NAME: Record<string, string> = { angel: '天使急救', origin: '這一場指定的', enemy: '敵人自己的', faction: '勢力的預設', generic: '通用' }
 export const DEFEAT_NAME: Record<string, string> = { lose: '戰敗', surrender: '投降' }
 
-/** 開頭的敘事：最後一份 defeat.pending 報告的摘要（引擎放的是選到那一版的開頭）；沒有是空字串 */
+/** 開頭的敘事：最後一份 defeat.pending 報告的正文（AI 寫的 narration.text，原樣）；沒有就是摘要（引擎放的是選到那一版的開頭）；都沒有是空字串 */
 export function defeatStory(reports: readonly Report[]): string {
   for (let i = reports.length - 1; i >= 0; i--) {
     const r = reports[i]!
-    if (r.action === 'defeat.pending' && !r.retracted) return r.outcome.summary
+    if (r.action === 'defeat.pending' && !r.retracted) return r.narration?.text ? r.narration.text : r.outcome.summary
   }
   return ''
 }

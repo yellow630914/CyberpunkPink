@@ -148,7 +148,13 @@ export function setupBattle(k: BattleKernel, state: GameState, setup: BattleSetu
   run.say(`戰鬥開始${place}。${setup.ambush ? (setup.ambush === 'ally' ? '我方埋伏：敵人的遮蔽降一級、排列被打亂。' : '被埋伏了：我方的遮蔽降一級、排列被打亂，第一回合的行動點少 2 點。') : ''}`, 'battle.start', { battle: battle.id, mode: modeId, ...(setup.ambush ? { ambush: setup.ambush } : {}) })
   if (battle.origin.capture?.length) run.say(`條件：要活的。${battle.origin.capture.map((id) => battle.units[id]?.name ?? id).join('、')}要制伏，不能打倒。`, undefined, { capture: battle.origin.capture })
   for (const { unit: u, dice } of edgeRolls) run.say(`${unitTag(u)} 佔了先機：先攻擲兩顆取高（${dice[0]}、${dice[1]}），取 ${Math.max(...dice)}，先攻 ${u.initiative}。`, undefined, { unit: u.id, edge: u.side, dice, initiative: u.initiative })
-  k.battle.emit('battle.start', { run })
+  // 開場的那一刻：處理函式可以用 run.sitOut 讓人這一場不上場（dev/adr/0028 第一節）
+  run.opening = true
+  try {
+    k.battle.emit('battle.start', { run })
+  } finally {
+    run.opening = false
+  }
   run.say(`—— 第 1 回合 ——`, 'round', { round: 1 })
   startRound(run)
   if (run.over) return run

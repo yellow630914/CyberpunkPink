@@ -309,6 +309,12 @@ export interface BattleStatusRule {
   cleansedBy?: string[]
 }
 
+/**
+ * 開戰時留在場外的人（run.sitOut；dev/adr/0028 第一節）的 out：他沒有打這一場。
+ * 和其他的 out 不同：沒發 out.before、out，不算「全隊拔線」的那一隊，戰鬥結束時核心不把他的三條軌寫回角色。
+ */
+export const ABSENT = 'absent'
+
 /** 核心一定有的狀態：過載之後的失去回合（現實）、閃斷（內海）。其餘（壓制、暈眩、流血、標記、燃燒……）由資料給。 */
 export const LOSE_TURN = 'lose_turn'
 /** 閃斷（CYBERSPACE 6.2 節；dev/adr/0018 N3）：內海過載之後的狀態。RAM 歸零，到他下一個自己的回合結束前不回復（那個回合照樣能做不花 RAM 的事）。 */

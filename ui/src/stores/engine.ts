@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
+import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
 import type { BuzzQuery, BuzzRow } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
 import { buildPreview, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
@@ -93,8 +93,11 @@ import type { DirectorView, EventView } from '@engine/src/features/director'
 import { toMinutes, fromMinutes, formatTime, weekdayOf } from '@engine/src'
 import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
-import { bargainByFavor, bargainInput, checkout as tradeCheckout, planCheckout, routesHint, sellHere, shopView } from '@engine/src/features/trade'
-import type { BargainMethod, Cart, CheckoutPlan, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
+import { bargainByFavor, bargainInput, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, routesHint, sellHere, shopView } from '@engine/src/features/trade'
+import type { BargainMethod, Cart, CheckoutPlan, LaunderOpts, LaunderRow, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
+import { alarmLeft as sitesAlarmLeft } from '@engine/src/features/sites'
+import { dealInput as npcDealInput } from '@engine/src/features/npcs'
+import type { FormResult, MoreTextMode, MoreTextResult } from '@engine/src'
 import { billPreview, setBill } from '@engine/src/features/bills'
 import type { BillPreview, BillSetting } from '@engine/src/features/bills'
 import { jobsHere, shift as workShift, shiftBlock as workShiftBlock } from '@engine/src/features/work'
@@ -787,6 +790,33 @@ export const useEngine = defineStore('engine', () => {
     const r = await run(() => game.act(input))
     await drainQueued() // 事件用自由行動收掉之後，留著的草稿（計程車的抵達）接著提交
     return r
+  }
+  /** 續寫、重寫一份報告的正文（引擎的 moreText；玩家寫的意圖原樣送出、不篩選）。結果的 status 照引擎的說明顯示 */
+  const moreText = async (reportId: string, o: { mode: MoreTextMode; direction?: string }): Promise<MoreTextResult> => {
+    try { return await game.moreText(reportId, o) } finally { refresh() }
+  }
+  /** 這份報告現在的正文（續寫與重寫之前暫存上一版用）；沒有是 null */
+  const textOf = (reportId: string): string | null => { void state.value; return game.state.reports.find((r) => r.id === reportId && !r.retracted)?.narration?.text ?? null }
+  /**
+   * 角色卡（M7-ui-gaps B12）：名字、出身、街頭信譽與稱號（引擎的 rep 量表與 repTierOf）、特質與缺陷（主角的 perks 查內容）、六屬性的基礎值與有效值（引擎的 effectiveAttr）。
+   * 還沒有主角是 null。加成的來源引擎沒有查詢，src 一律是 null（暫定，回報給架構師）。
+   */
+  interface CharacterCard { name: string; origin: string; rep: number; repTitle: string; traits: { good: string[]; bad: string[] }; attrs: Array<{ id: string; name: string; base: number; eff: number; src: string | null }> }
+  const characterCard = (): CharacterCard | null => {
+    void state.value
+    const pcId = game.state.pc
+    const a = pcId ? game.state.actors[pcId] : undefined
+    if (!pcId || !a) return null
+    const o = a.ext.origin as { id?: string } | undefined
+    const rep = game.k.meters.has('rep') ? meterOf(game.k, game.state, 'rep') : 0
+    const perks = a.perks.map((id) => game.k.content.get<PerkEntry>('perk', id)).filter((p): p is PerkEntry => !!p)
+    return {
+      name: a.name,
+      origin: o?.id ? (game.k.content.get<OriginEntry>('origin', o.id)?.name ?? '') : '',
+      rep, repTitle: REP_TIER_NAME[REP_TIERS[repTierOf(rep)]!],
+      traits: { good: perks.filter((p) => !p.flaw).map((p) => p.name), bad: perks.filter((p) => p.flaw).map((p) => p.name) },
+      attrs: game.k.content.list<AttributeEntry>('attribute').map((at) => ({ id: at.id, name: at.name, base: (a.attrs as Record<string, number>)[at.id] ?? 0, eff: game.k.stats.effectiveAttr(game.state, pcId, at.id as never), src: null })),
+    }
   }
   const retryStep = (id: string) => run(() => game.retryStep(id))
   const useRules = (id: string) => run(() => game.useRules(id))
@@ -1607,6 +1637,8 @@ export const useEngine = defineStore('engine', () => {
   const sites = {
     /** 在要地裡：地點、第幾層、入口（引擎的 siteView）；不在是 null */
     site: (): SiteView | null => { void state.value; return sitesFx.siteView(game.k, game.state) },
+    /** 警報還剩幾分鐘增援到（引擎的 alarmLeft）；沒有進行中的警報是 null */
+    alarmLeft: (): number | null => { void state.value; return sitesAlarmLeft(game.state) },
     /** 在任務區域裡：區、第幾層、光線、視野、刷新、還沒處理的遭遇與藏貨（引擎的 areaView）；不在是 null */
     area: (): AreaView | null => { void state.value; return sitesFx.areaView(game.k, game.state) },
     /** 這一層的格子（看過的、站的位置、這一格能做的事）；不在要地或任務區域是 null */
@@ -1795,6 +1827,23 @@ export const useEngine = defineStore('engine', () => {
     free: (text: string) => act({ kind: 'free', text }),
     /** 掃橋的事件開著時：四步、身上會被掃到的東西、怎麼過；沒有是 null */
     scan: (): ScanView | null => { void state.value; return scanView(game.k, game.state) },
+    /**
+     * 開頭的正文（M7-ai-wiring-a）：事件剛開（第一段）而且 event.open 那一份有 AI 寫的 narration.text 時，顯示它取代模板的開頭；沒有是 null（顯示模板的字）。
+     * 原樣回傳、不改寫、不篩選；找哪一份只看報告的動作與事件 id。
+     */
+    openText: (): string | null => {
+      void state.value
+      const v = eventView(game.k, game.state)
+      if (!v || v.stage.index !== 0) return null
+      for (let i = game.state.reports.length - 1; i >= 0; i--) {
+        const r = game.state.reports[i]!
+        if (r.retracted || r.action !== 'event.open') continue
+        const d = r.timeline.find((b) => b.tag === 'event.open')?.data as { event?: string } | undefined
+        if (d?.event !== v.event) continue
+        return r.narration?.text ? r.narration.text : null
+      }
+      return null
+    },
   }
 
 
@@ -1810,7 +1859,21 @@ export const useEngine = defineStore('engine', () => {
     job: (id: string): Job | null => { void state.value; const j = jobOf(game.state, id); return j ? structuredClone(j) : null },
     /** 接案前的一輪交涉 */
     haggle: (offer: Pick<Offer, 'id' | 'fixer'>) => commitDrafts(() => fixerHaggle(game.k, game.state, offer), '交涉'),
-    accept: (offer: Pick<Offer, 'id' | 'fixer'>, pay: PayKind) => commitDrafts(() => fixerAccept(game.k, game.state, offer, { pay }), '接案'),
+    /** 簡報打開時問一次 AI 寫的委託內容（標題、簡報、各階段一句；引擎的讀表 commission_gen）。AI 關著或沒成：value 是 null，接案照模板 */
+    gen: (offer: Pick<Offer, 'id' | 'fixer'>): Promise<FormResult> => game.readForm('commission_gen', { fixer: offer.fixer, offer: offer.id }),
+    /** 接案；gen 是 gen() 拿到的 value（null 或沒給就不帶；引擎會再驗一次） */
+    accept: (offer: Pick<Offer, 'id' | 'fixer'>, pay: PayKind, gen?: unknown) => commitDrafts(() => fixerAccept(game.k, game.state, offer, { pay, ...(gen !== undefined && gen !== null ? { gen } : {}) }), '接案'),
+    /** 接案那一份報告的正文（中間人的開場；AI 寫的，沒有是 null）：找 fixer.accept 帶這件委託的那一份 */
+    pitch: (jobId: string): string | null => {
+      void state.value
+      for (let i = game.state.reports.length - 1; i >= 0; i--) {
+        const r = game.state.reports[i]!
+        if (r.retracted || r.action !== 'fixer.accept') continue
+        const take = (r.changes ?? []).find((c) => c.op === 'fixer.take') as { job?: { id?: string } } | undefined
+        if (take?.job?.id === jobId) return r.narration?.text ? r.narration.text : null
+      }
+      return null
+    },
     /** 放棄一件委託信譽掉多少（負數；引擎的 abandonRepOf：出發前 rep_abandon_early、出發過 rep_abandon；沒給 id 或找不到那件就是出發前的），確認框寫給玩家看 */
     abandonRep: (jobId?: string): number => {
       void state.value
@@ -1909,6 +1972,20 @@ export const useEngine = defineStore('engine', () => {
       try { return routesHint(game.k, game.state, item) } catch { return null }
     },
     checkout: (id: string, cart: Cart) => commitDrafts(() => tradeCheckout(game.k, game.state, id, cart), '結帳'),
+    /** 進店時請外殼背景填一次今天的優惠（flavor_shop；不等它；AI 關著或這張表關掉不發請求）。填好之後狀態提交，shopView().deals 自己出現 */
+    fillDeals: (id: string): Promise<void> => game.fillForms('flavor_shop', [id]),
+    /** 黑市：請中間人帶進去（用掉一個小人情，當天有效）的原因與動作 */
+    escortBlock: (id: string): string | null => ask(() => tradeEscortBlock(game.k, game.state, id), '現在查不到。'),
+    escort: (id: string) => commitDrafts(() => tradeEscortDraft(game.k, game.state, id), '帶路'),
+    /** 洗錢：每個據點的現況（手續費、上限、這一週洗了多少、現在洗不了的原因） */
+    launderRows: (): LaunderRow[] => ask(() => tradeLaunderRows(game.k, game.state), []),
+    /** 腳下這間店是哪一個洗錢據點的店（內容的 shop.launder；不是是 null） */
+    launderSite: (shopId: string): string | null => { void state.value; const s = game.k.content.get<{ id: string; launder?: string }>('shop', shopId); return typeof s?.launder === 'string' ? s.launder : null },
+    launderBlock: (o: LaunderOpts): string | null => ask(() => tradeLaunderBlock(game.k, game.state, o), '現在查不到。'),
+    launder: (o: LaunderOpts) => commitDrafts(() => tradeLaunderDraft(game.k, game.state, o), '洗錢'),
+    /** 長期折扣：現在談不談得起的原因（null 是談得起）與談一次（魅力＋交涉，引擎擲） */
+    longBlock: (id: string): string | null => ask(() => tradeLongBlock(game.k, game.state, id), '現在查不到。'),
+    negotiateLong: (id: string) => commitDrafts(() => tradeNegotiateLong(game.k, game.state, id), '長期折扣'),
     /** 殺價（整車、每間店每天一次）：擲骰的送主動行動，用人情的直接提交 */
     bargain: (id: string, method: BargainMethod): Promise<ActOutcome> =>
       method === 'favor' ? commitDrafts(() => bargainByFavor(game.k, game.state, id), '殺價') : act(bargainInput(game.k, game.state, id, method)),
@@ -2083,6 +2160,24 @@ export const useEngine = defineStore('engine', () => {
     /** 家務的職位表（引擎的 staffJobs：名字、工錢、效果、要什麼家具） */
     jobs: (): homeFx.StaffJobEntry[] => ask(() => homeFx.staffJobs(game.k), []),
     hireBlock: (job: string, o: homeFx.HireOpts = {}): string | null => ask(() => homeFx.hireBlock(game.k, game.state, job, o), '現在查不到。'),
+    /** 這個家務職位的資料（有沒有「看門」的效果，要不要選付保護費的勢力；有沒有可換的韌體）；查不到是 null。只讀職位的資料欄位，不判斷能不能雇 */
+    jobTraits: (job: string): { guard: boolean; hackable: boolean } | null => {
+      void state.value
+      const j = homeFx.staffJob(game.k, job)
+      return j ? { guard: j.effect.key === 'guard' || j.alt?.key === 'guard', hackable: j.hackable === true } : null
+    },
+    /** 可以付保護費的勢力（內容裡的勢力，id 與名字）；看門的雇用時要選 */
+    factions: (): Array<{ id: string; name: string }> => { void state.value; return game.k.content.list<{ id: string; name?: string; short?: string }>('faction').map((f) => ({ id: f.id, name: f.short ?? f.name ?? f.id })) },
+    /** 家務這一筆是不是換過同人韌體（耳目、被駭的旗標不給畫面看，只給換過沒有） */
+    reflashed: (staffId: string): boolean => {
+      void state.value
+      const h = homeFx.readHome(game.state)
+      const b = h.main ? h.bases[h.main] : undefined
+      return b?.staff.find((x) => x.id === staffId)?.firmware === 'doujin'
+    },
+    /** 換同人韌體：現在行不行（引擎的 reflashBlock）與做（花多少、清掉什麼是引擎的） */
+    reflashBlock: (id: string): string | null => ask(() => homeFx.reflashBlock(game.k, game.state, id), '現在查不到。'),
+    reflash: (id: string): Promise<ActOutcome> => commitDrafts(() => homeFx.reflashDraft(game.k, game.state, id), '換韌體'),
     hire: (job: string, o: homeFx.HireOpts = {}): Promise<ActOutcome> => commitDrafts(() => homeFx.hire(game.k, game.state, job, o), '雇人'),
     fireBlock: (id: string): string | null => ask(() => homeFx.fireBlock(game.k, game.state, id), '現在查不到。'),
     fire: (id: string): Promise<ActOutcome> => commitDrafts(() => homeFx.fire(game.k, game.state, id), '辭掉'),
@@ -2150,8 +2245,9 @@ export const useEngine = defineStore('engine', () => {
     }, {}),
     /** 人現在站在自己的店裡的那一處（引擎的 ownShopHere）；不在是 null */
     hereBase: (): string | null => { void state.value; return ask(() => homeFx.ownShopHere(game.k, game.state)?.id ?? null, null) },
-    shiftBlock: (hours: number, base?: string): string | null => ask(() => homeFx.shopShiftBlock(game.k, game.state, hours, base ? { base } : {}), '現在查不到。'),
-    shift: (hours: number, base?: string): Promise<ActOutcome> => commitDrafts(() => homeFx.workShift(game.k, game.state, hours, base ? { base } : {}), '在自己的店工作'),
+    shiftBlock: (hours: number, base?: string, withId?: string): string | null => ask(() => homeFx.shopShiftBlock(game.k, game.state, hours, { ...(base ? { base } : {}), ...(withId ? { with: withId } : {}) }), '現在查不到。'),
+    /** 在自己的店工作；with 是名冊上要一起顧店的人（引擎的 shopShiftBlock 說帶不帶得了） */
+    shift: (hours: number, base?: string, withId?: string): Promise<ActOutcome> => commitDrafts(() => homeFx.workShift(game.k, game.state, hours, { ...(base ? { base } : {}), ...(withId ? { with: withId } : {}) }), '在自己的店工作'),
     /** 一樓店面那張圖的 id（版面的第二張圖）；這一處不是三級是 null */
     sheet: (base?: string): string | null => { void state.value; const b = homeBase(base); return b ? homeFx.shopSheetOf(game.k, b) : null },
   }
@@ -2228,6 +2324,31 @@ export const useEngine = defineStore('engine', () => {
     editMemory: (id: string, patch: MemoryPatch) => commitDrafts(() => editMemory(game.k, game.state, id, patch), '改記憶'),
     forgetMemory: (id: string) => commitDrafts(() => forgetMemory(game.k, game.state, id), '刪記憶'),
     news: (id: string): NewsItem[] => { void state.value; return newsOf(game.state, id) },
+    /** 生成的人的細節（填表 flavor_roster 寫進 actor.ext.flavor；沒有是 null）：欄位原樣給，空字串的不給 */
+    flavor: (id: string): Array<{ key: string; label: string; text: string }> | null => {
+      void state.value
+      const f = game.state.actors[id]?.ext.flavor
+      if (!f || typeof f !== 'object') return null
+      const LABEL: Array<[string, string]> = [['appearance', '外觀'], ['personality', '性格'], ['background', '背景'], ['job', '職業'], ['quirk', '口癖'], ['hook', '鉤子']]
+      const rows = LABEL.flatMap(([key, label]) => { const v = (f as Record<string, unknown>)[key]; return typeof v === 'string' && v !== '' ? [{ key, label, text: v }] : [] })
+      return rows.length ? rows : null
+    },
+    /** 重逢時 AI 寫的近況（填表 npc_news 寫進 actor.ext.npc_news.text；沒有是 null） */
+    newsText: (id: string): string | null => {
+      void state.value
+      const n = game.state.actors[id]?.ext.npc_news as { text?: unknown } | undefined
+      return n && typeof n.text === 'string' && n.text !== '' ? n.text : null
+    },
+    /** 「請他幫一個大忙」之前：問 AI 列談判的做法（讀表 npc_act；goal 是玩家寫的一句，原樣給，可以不寫）。AI 關著用引擎的退路三條 */
+    askBigOptions: (id: string, goal?: string): Promise<FormResult> => game.readForm('npc_act', { npc: id, ...(goal !== undefined && goal !== '' ? { goal } : {}) }),
+    /** 照選的那一列做「請他幫一個大忙」（引擎的 dealInput 組輸入，主動行動先擲骰再判定）；row 是 askBigOptions 的 options 其中一列 */
+    askBig: (id: string, row: unknown): Promise<ActOutcome> => {
+      try {
+        return act(npcDealInput(game.k, game.state, id, row))
+      } catch (e) {
+        return Promise.resolve({ status: 'refused', reason: reasonOf(e) ?? '現在做不了。', reports: [] })
+      }
+    },
     /** 和這個人的互動紀錄（引擎的報告，照時間，最新的在最下面） */
     talkLog: (id: string, limit = 12): EngineLogEntry[] => {
       void state.value
@@ -2868,6 +2989,9 @@ export const useEngine = defineStore('engine', () => {
     routes: (): mechFx.RouteOffers | null => ask(() => mechFx.routeOffers(game.k, game.state), null),
     buyBlock: (o: MechBuy): string | null => ask(() => mechFx.buyBlock(game.k, game.state, o), '現在買不了。'),
     buy: (o: MechBuy): Done => commitDone(() => mechFx.buyDraft(game.k, game.state, o)),
+    /** 黑市拍賣喊價（一階一階加，對手當場回應；引擎的 bidDraft）；不付錢，買下是 buy */
+    bidBlock: (key: string, pay?: 'cred' | 'cash'): string | null => ask(() => mechFx.bidBlock(game.k, game.state, { key, ...(pay ? { pay } : {}) }), '現在不能出價。'),
+    bid: (key: string, pay?: 'cred' | 'cash'): Done => commitDone(() => mechFx.bidDraft(game.k, game.state, { key, ...(pay ? { pay } : {}) })),
     rebootBlock: (id: string): string | null => ask(() => mechFx.rebootBlock(game.k, game.state, { id }), '現在不能重啟。'),
     reboot: (id: string): Done => commitDone(() => mechFx.rebootDraft(game.k, game.state, { id })),
     /** 帳單那一行（mech_upkeep:<id>）對應的機甲欠了幾週整備費；不是整備費的那一行是 null */
@@ -3636,5 +3760,5 @@ export const useEngine = defineStore('engine', () => {
     manifest: () => game.audio.manifest(),
   }
 
-  return { images, audio, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { images, audio, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

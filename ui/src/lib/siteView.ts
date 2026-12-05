@@ -99,19 +99,24 @@ export function floorTabs(head: SiteHead | null): Array<{ id: string; label: str
 }
 
 const LIGHT_NAME: Record<string, string> = { dark: '黑暗', lit: '有光', night: '夜裡才暗' }
-const REFRESH_TEXT = (r: AreaView['refresh']): string => {
+const REFRESH_TEXT = (r: AreaView['refresh'], stateName: (id: string) => string = (id) => id): string => {
   if (r.mode === 'never') return '不會重擺'
   if (r.mode === 'leave') return '離開之後重擺'
+  if (r.mode === 'week') return '每週輪替另一張圖'
+  if (r.mode === 'regen') return r.nextDay !== null ? `整張重新生成（每 ${r.days ?? 1} 天，第 ${r.nextDay} 天）` : '整張重新生成'
+  if (r.mode === 'state') return r.state ? `「${stateName(r.state)}」這個狀態一出現就重擺` : '區域狀態出現時重擺'
   return r.nextDay !== null ? `每 ${r.days ?? 1} 天重擺（第 ${r.nextDay} 天）` : `每 ${r.days ?? 1} 天重擺`
 }
 
 /** 任務區域的光線與刷新（SITES 第 11 節）：全是 areaView 的欄位，這裡只排字 */
-export function areaFacts(a: AreaView): Array<{ id: string; label: string; text: string; tone?: 'ok' | 'warn' }> {
+export function areaFacts(a: AreaView, stateName: (id: string) => string = (id) => id): Array<{ id: string; label: string; text: string; tone?: 'ok' | 'warn' }> {
   const rows: Array<{ id: string; label: string; text: string; tone?: 'ok' | 'warn' }> = [
     { id: 'light', label: '光線', text: a.dark ? (a.hasLight ? '暗，你有光' : '暗，你沒有光') : (LIGHT_NAME[a.light] ?? a.light), ...(a.dark && !a.hasLight ? { tone: 'warn' as const } : a.dark && a.hasLight ? { tone: 'ok' as const } : {}) },
     { id: 'sight', label: '看得到', text: `${a.sight} 格` },
-    { id: 'refresh', label: '刷新', text: REFRESH_TEXT(a.refresh) },
+    { id: 'refresh', label: '刷新', text: REFRESH_TEXT(a.refresh, stateName) },
   ]
+  // 漲潮與淹水（M7-world-gaps）：現在淹不淹、被擋的是哪幾層（圖的 id；換成層的名字由呼叫的人給）
+  if (a.flood) rows.push({ id: 'flood', label: a.flood.mode === 'sink' ? '淹水' : '漲潮', text: a.flood.active ? (a.flood.blocked.length ? `現在淹著，${a.flood.blocked.length} 層過不去` : '現在淹著') : '現在退潮', tone: a.flood.active ? 'warn' : 'ok' })
   if (a.pending.encounters > 0 || a.pending.caches > 0) rows.push({ id: 'pending', label: '看過沒處理', text: `遭遇 ${a.pending.encounters}、藏貨 ${a.pending.caches}` })
   return rows
 }
@@ -146,3 +151,9 @@ export function siteLog(reports: Array<{ id: string; action?: string; outcome: {
 
 /** 這個項目 id 是不是 sites 的（街上的「進入…」與地點裡的離開、前往、翻找、短休） */
 export const isSiteUse = (id: string): boolean => id.startsWith('sites.')
+
+/** 警報增援倒數（引擎的 alarmLeft；沒有警報是 null）：一行字 */
+export function alarmText(left: number | null): string | null {
+  if (left === null) return null
+  return left <= 0 ? '警報響了，增援到了。' : `警報響了：增援還有 ${left} 分鐘到。`
+}

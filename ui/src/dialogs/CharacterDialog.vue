@@ -59,22 +59,25 @@ function raiseBasic(id: string, name: string) {
 
 // ---- 角色卡的生命與沉溺：讀引擎（痛覺編輯器讓生命值只剩模糊的分段） ----
 const me = computed(() => eng.partyRows().find((m) => m.me) ?? null)
+/** 角色卡（名字、出身、街頭信譽、特質、六屬性）讀引擎的主角；還沒有主角時才用示意的舊資料 */
+const card = computed(() => eng.characterCard())
+const ch = computed(() => card.value ?? { name: g.character.name, origin: g.character.origin, rep: g.character.rep, repTitle: g.character.repTitle, traits: g.character.traits, attrs: g.character.attrs.map((a) => ({ id: a.name, name: a.name, base: a.base, eff: a.eff, src: a.src ?? null })) })
 /** 體悟：和成人分頁的夜課同一份（引擎的 nightList） */
 const insight = computed(() => eng.night.list()?.insight ?? 0)
 const sinkNow = computed(() => eng.body.sink())
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="角色與義體" :sub="[g.character.origin, ...openTrees].join('・')" size="xl">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="角色與義體" :sub="[ch.origin, ...openTrees].join('・')" size="xl">
     <template #header><Tabs v-model="tab" :tabs="TABS" @update:model-value="v => v === 'gear' && guides.trigger('g_gear')" /></template>
     <div class="ch">
       <!-- 角色卡 -->
       <aside class="panel cut pad card">
-        <div class="who"><div><b>{{ g.character.name }}</b><div class="k" data-trees>{{ openTrees.join('・') || '還沒有開的樹' }}</div></div></div>
-        <PortraitFrame v-if="eng.state.pc" :subject="{ kind: 'player', id: eng.state.pc }" :name="g.character.name" class="pf-card" />
+        <div class="who"><div><b>{{ ch.name }}</b><div class="k" data-trees>{{ openTrees.join('・') || '還沒有開的樹' }}</div></div></div>
+        <PortraitFrame v-if="eng.state.pc" :subject="{ kind: 'player', id: eng.state.pc }" :name="ch.name" class="pf-card" />
         <div class="kv"><span>歷練點</span><b style="color: var(--ap)" data-xp>{{ myXp }}</b></div>
         <div class="kv"><span>體悟</span><b style="color: var(--a)" data-card-insight>{{ insight }}</b></div>
-        <div class="kv"><span>街頭信譽</span><b>{{ g.character.rep }}・{{ g.character.repTitle }}</b></div>
+        <div class="kv"><span>街頭信譽</span><b>{{ ch.rep }}・{{ ch.repTitle }}</b></div>
         <GuardPanel />
         <HpBar v-if="me" label="生命" :hp="me.hp[0]" :max="me.hp[1]" :blur="eng.body.painBlind()" class="mt" data-card-hp />
         <TrackBar v-else label="生命" :value="g.character.hp[0]" :max="g.character.hp[1]" color="var(--hp)" class="mt" />
@@ -84,14 +87,14 @@ const sinkNow = computed(() => eng.body.sink())
         <div class="k sinkk" data-card-floor>下限 {{ sinkNow?.floor ?? 0 }}<Hint title="沉溺的下限">裝上的義體每一件都墊高下限（沉溺成本），拆掉拿回來。抑制劑讓下限暫時降低。下限左邊那一段是鎖住的。</Hint></div>
         <BodyworkStatus />
         <p class="h mt">特質</p>
-        <div class="chips"><span v-for="t in g.character.traits.good" :key="t" class="tag" style="color: var(--ram)">{{ t }}</span><span v-for="t in g.character.traits.bad" :key="t" class="tag warn">{{ t }}</span></div>
+        <div class="chips"><span v-for="t in ch.traits.good" :key="t" class="tag" style="color: var(--ram)">{{ t }}</span><span v-for="t in ch.traits.bad" :key="t" class="tag warn">{{ t }}</span></div>
       </aside>
 
       <!-- 概要 -->
       <section v-if="tab === 'sum'" class="panel cut pad">
         <p class="h">六屬性<Hint>大字是有效值，小字是基礎值；有加成的是薄荷色，來源寫在下面。</Hint></p>
         <div class="attrs">
-          <div v-for="a in g.character.attrs" :key="a.name" class="at cut-sm">
+          <div v-for="a in ch.attrs" :key="a.id" class="at cut-sm">
             <div class="k">{{ a.name }}</div>
             <div class="v" :class="{ up: a.eff > a.base }">{{ a.eff }}<small v-if="a.eff !== a.base"> ←{{ a.base }}</small></div>
             <div class="src">{{ a.src ?? '—' }}</div>

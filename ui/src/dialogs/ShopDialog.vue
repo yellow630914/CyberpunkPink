@@ -4,6 +4,8 @@ import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
 import DistrictStateTags from '../components/DistrictStateTags.vue'
+import ShopBlack from '../components/shop/ShopBlack.vue'
+import ShopLaunder from '../components/shop/ShopLaunder.vue'
 import ItemSlot from '../components/ItemSlot.vue'
 import GradeBadge from '../components/GradeBadge.vue'
 import MoneyTag from '../components/MoneyTag.vue'
@@ -36,10 +38,19 @@ const method = ref('haggle')
 const pay = ref<Pool>('cash')
 watch(view, (v) => { if (v && v.pay[pay.value] !== null && v.pay[pay.value === 'cash' ? 'cred' : 'cash'] === null) pay.value = pay.value === 'cash' ? 'cred' : 'cash' }, { immediate: true })
 
-const plan = computed(() => (view.value && rows.value.length ? e.trade.plan(props.shopId, toCart(rows.value, pay.value)) : null))
+/** 月台市付人情：用掉幾個小人情、幾個中人情（面額與夠不夠是引擎的；M7-economy-gaps） */
+const favorOn = ref(false)
+const favSmall = ref(0)
+const favMid = ref(0)
+const cartPay = computed(() => (favorOn.value && view.value?.platform ? 'favor' as const : pay.value))
+const cartOf = (): ReturnType<typeof toCart> => toCart(rows.value, cartPay.value, { small: favSmall.value, mid: favMid.value })
+const plan = computed(() => (view.value && rows.value.length ? e.trade.plan(props.shopId, cartOf()) : null))
+/** 進店背景填一次今天的優惠（AI 的；不等它，填好之後 view.deals 自己出現） */
+watch(() => props.shopId, (id) => { void e.trade.fillDeals(id) }, { immediate: true })
+const launderSite = computed(() => e.trade.launderSite(props.shopId))
 const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? e.contentName('item', id) ?? id
 const gradeOf = (id: string): number => look.item(id)?.grade ?? 1
-const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? ''))
+const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true))
 
 const focusQuote = computed(() => {
   const f = focus.value
@@ -55,6 +66,8 @@ function slotOf(item: string, name: string) {
   return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : {}) })
 }
 function addBuy(item: string) { rows.value = addRow(rows.value, 'buy', item); focus.value = { mode: 'buy', item } }
+/** 買今天的優惠：購物車的列寫 deal（只能一個；價錢與能不能買是引擎的） */
+function addDeal(item: string) { rows.value = addRow(rows.value, 'buy', item, 1, undefined, true); focus.value = { mode: 'buy', item } }
 function addSell(item: string, uid?: string) { rows.value = addRow(rows.value, 'sell', item, 1, uid); focus.value = { mode: 'sell', item, ...(uid !== undefined ? { uid } : {}) } }
 function remove(r: CartRow) { rows.value = removeRow(rows.value, rowKey(r)) }
 function payClick(p: Pool) {
@@ -65,7 +78,7 @@ function payClick(p: Pool) {
 
 const checkoutReason = computed(() => lock.value ?? view.value?.closed ?? (!rows.value.length ? '車是空的。' : plan.value?.problems[0] ?? null))
 async function checkout() {
-  const r = await e.trade.checkout(props.shopId, toCart(rows.value, pay.value))
+  const r = await e.trade.checkout(props.shopId, cartOf())
   const why = failText(r, '結不了帳。')
   if (why) { ui.toast(why, 'warn'); return }
   ui.toast(lastReport(r)?.outcome.summary ?? '結帳完成。')
@@ -81,6 +94,7 @@ async function bargain() {
   if (why) { ui.toast(why, 'warn'); return }
   ui.toast(lastReport(r)?.outcome.summary ?? '殺價做完了。')
 }
+const favorLabel = computed(() => { const v = view.value?.platform; return v ? `小人情 ${v.have_small}・中人情 ${v.have_mid}` : '' })
 const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) => o.method === m)?.name ?? m
 </script>
 
@@ -97,6 +111,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
     <div v-if="!view" class="empty-note">這間店還沒有開放。</div>
     <div v-else class="shop">
       <section class="panel cut pad">
+        <ShopBlack :shop-id="shopId" :view="view" />
         <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
         <div v-else-if="view.closed" class="blocking" data-closed>{{ view.closed }}</div>
         <div v-if="discountPct > 0 || view.markup !== 1 || view.market.length || view.districtStates.length" class="meta">
@@ -107,6 +122,15 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <DistrictStateTags :rows="view.districtStates" />
         </div>
         <Tabs v-model="tab" :tabs="[{ id: 'buy', label: '買' }, { id: 'sell', label: '賣' }]" />
+        <div v-if="tab === 'buy' && view.deals.length" class="deals" data-deals>
+          <p class="h">今天的優惠<Hint title="今天的優惠">店主今天挑出來的幾樣，一個人只能買一個；價錢、剩幾份、買不了的原因都是引擎的。</Hint></p>
+          <div v-for="d in view.deals" :key="d.item" class="gd deal" :class="{ 'is-unavailable': !!(d.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(d.item)})` }" :data-deal="d.item">
+            <ItemSlot :item="slotOf(d.item, d.name)" size="sm" @select="focus = { mode: 'buy', item: d.item }" />
+            <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}・打 {{ 100 - d.off }} 折<template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
+            <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" /><small>剩 {{ d.left }}</small></div>
+            <ReasonButton sm :reason="d.block ?? lock" :data-add-deal="d.item" @go="addDeal(d.item)">放進車</ReasonButton>
+          </div>
+        </div>
         <div v-if="tab === 'buy'" class="goods" data-shelf>
           <div v-if="!view.shelf.length" class="empty-note">今天沒有上架的東西。</div>
           <div v-for="r in view.shelf" :key="r.item" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock), sel: focus?.mode === 'buy' && focus.item === r.item }" :style="{ '--gc': `var(--g${r.grade})` }" :data-item="r.item">
@@ -115,7 +139,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
               <b>{{ r.name }}</b>
               <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ r.tradeCategoryName }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template></small>
             </div>
-            <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price" :size="13" /><small>剩 {{ r.left }}</small></div>
+            <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price_cash !== undefined && !favorOn ? r.price_cash : r.price" :size="13" /><small>剩 {{ r.left }}<template v-if="r.price_cash !== undefined">・{{ favorOn ? '人情面額' : '現金價' }}</template></small></div>
             <ReasonButton sm :reason="r.block ?? lock" :data-add="r.item" @go="addBuy(r.item)">放進車</ReasonButton>
           </div>
         </div>
@@ -133,7 +157,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <p class="h">購物車</p>
         <div v-if="!rows.length" class="empty-note">還沒有東西。</div>
         <div v-for="r in rows" :key="rowKey(r)" class="ln" data-cart-line>
-          <span class="lm">{{ r.mode === 'buy' ? '買' : '賣' }}</span>
+          <span class="lm">{{ r.mode === 'buy' ? (r.deal ? '優惠' : '買') : '賣' }}</span>
           <button type="button" class="lnm" :style="{ color: `var(--g${gradeOf(r.item)})` }" @click="focus = { mode: r.mode, item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }">{{ nameOf(r.item) }}<template v-if="r.qty > 1"> ×{{ r.qty }}</template></button>
           <b class="mono" :class="{ plus: r.mode === 'sell' }">{{ lineOf(r) ? `${r.mode === 'sell' ? '+' : ''}${fmt(lineOf(r)!.total)}` : '—' }}</b>
           <button type="button" class="rm" :aria-label="`拿掉${nameOf(r.item)}`" @click="remove(r)">✕</button>
@@ -162,6 +186,14 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
             <small v-if="view.pay[p]" class="why">{{ view.pay[p] }}</small>
           </button>
         </div>
+        <div v-if="view.platform" class="favor" data-platform>
+          <label class="chk"><input v-model="favorOn" type="checkbox" data-favor-on> 付人情（{{ favorLabel }}）<Hint title="月台市付人情">面額加起來不少於這一車的價，不找零。付現金晶片價錢另算。{{ view.platform.block ?? '' }}</Hint></label>
+          <div v-if="favorOn" class="fv">
+            <label>小人情 <input v-model.number="favSmall" type="number" min="0" :max="view.platform.have_small" class="inp n" data-favor-small></label>
+            <label>中人情 <input v-model.number="favMid" type="number" min="0" :max="view.platform.have_mid" class="inp n" data-favor-mid></label>
+          </div>
+          <p v-if="plan?.favor" class="t-fine" data-favor-sum>用掉小 {{ plan.favor.small }}、中 {{ plan.favor.mid }}，面額 {{ plan.favor.value }}</p>
+        </div>
         <div v-if="plan" class="sum">
           <div v-if="plan.buy.length" class="kv"><span>買</span><b class="mono">{{ fmt(plan.buyTotal) }}</b></div>
           <div v-if="plan.sell.length" class="kv"><span>賣</span><b class="mono plus">+{{ fmt(plan.sellTotal) }}</b></div>
@@ -169,12 +201,18 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <div class="total"><span>{{ plan && plan.net < 0 ? '收進' : '合計' }}</span><MoneyTag :kind="moneyKind(pay)" :amount="Math.abs(plan?.net ?? 0)" :size="16" /></div>
         <div v-for="p in plan?.problems ?? []" :key="p" class="blocking" data-problem>{{ p }}</div>
         <div class="go"><ReasonButton pri :reason="checkoutReason" data-checkout @go="checkout">結帳</ReasonButton></div>
+        <ShopLaunder v-if="launderSite" :site="launderSite" />
       </aside>
     </div>
   </Dialog>
 </template>
 
 <style scoped>
+.deals { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.gd.deal { box-shadow: inset 0 0 0 1px var(--a); }
+.favor { display: grid; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--fs-sm); }
+.fv { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+.inp.n { width: 5em; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-1) var(--space-2); font: 700 var(--fs-sm) var(--font); }
 .meta { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .waysel { max-width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 700 var(--fs-sm) var(--font); }
 .shop { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }

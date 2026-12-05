@@ -65,7 +65,7 @@ export function advanceRound(k: Kernel, state: GameState, w: Work, out: Out, o: 
       out.lines.push('定位的倒數到了。')
     }
   }
-  out.changes.push(...decayChanges(k, state), ...roundHook(k, state, w.run), ...roundTime(k, w.run, 1))
+  out.changes.push(...decayChanges(k, state, false, w.run), ...roundHook(k, state, w.run), ...roundTime(k, w.run, 1))
   if (w.run.round % rules.patrol_every === 0) {
     const sheet = w.run.layers[w.run.layer]!
     const moved = stepPatrols(w.net, sheet)

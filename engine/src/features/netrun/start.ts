@@ -58,6 +58,13 @@ export interface Parsed {
   route: boolean
   /** 每一層各自的等級（1～5，最多八層）：拔線前的 lock 檢定的 DC 照「現在這一層」的等級（永晝園每層等級不同；M6 收尾修正批・丁）；沒寫的層用這一趟的 grade */
   layerGrades?: number[]
+  /**
+   * 每一層探索回合的感載消退（setup.layer_decay，最多八層；M7-net-gaps 第 4 項）：false 的那一層探索回合感載不消退（永晝園的湯屋）；
+   * 沒寫的層照常。戰鬥裡的消退是戰鬥自己的事，不看它
+   */
+  layerDecay?: boolean[]
+  /** 倒下丟東西（setup.lose，[最小, 最大]、都是 1～6）：每一件擲 d6、落在這個範圍就丟（M7-net-gaps 第 4 項；永晝園 [1, 4]）；沒寫照規則表 [1, lose_max] */
+  lose?: [number, number]
 }
 
 /** 這一趟的設定：照格式讀；不合格的欄位寫成一條一句，讀得出來的照樣回傳（沒有問題時 problems 是空的）。 */
@@ -150,6 +157,17 @@ export function parseSetup(raw: unknown): { parsed: Parsed; problems: string[] }
     if (Array.isArray(s.layer_grades) && s.layer_grades.length <= 8 && s.layer_grades.every((g) => isInt(g) && g >= 1 && g <= 5)) layerGrades = [...(s.layer_grades as number[])]
     else p.push('layer_grades 要是每一層一個 1～5 的整數的陣列（最多八個）。')
   }
+  let layerDecay: boolean[] | undefined
+  if (s.layer_decay !== undefined) {
+    if (Array.isArray(s.layer_decay) && s.layer_decay.length <= 8 && s.layer_decay.every((v) => typeof v === 'boolean')) layerDecay = [...(s.layer_decay as boolean[])]
+    else p.push('layer_decay 要是每一層一個 true 或 false 的陣列（最多八個；false 是這一層探索回合感載不消退）。')
+  }
+  let lose: [number, number] | undefined
+  if (s.lose !== undefined) {
+    const v = s.lose
+    if (Array.isArray(v) && v.length === 2 && v.every((x) => isInt(x) && x >= 1 && x <= 6) && (v[0] as number) <= (v[1] as number)) lose = [v[0] as number, v[1] as number]
+    else p.push('lose 要是 [最小, 最大]（1～6 的整數，最小不大於最大；倒下時每一件擲 d6，落在這個範圍就丟）。')
+  }
   let layerCounts: Array<Partial<LayerCounts>> | undefined
   if (s.layer_counts !== undefined) {
     if (!Array.isArray(s.layer_counts) || s.layer_counts.length > 8) p.push('layer_counts 要是每一層一份的陣列（最多八份）。')
@@ -169,6 +187,7 @@ export function parseSetup(raw: unknown): { parsed: Parsed; problems: string[] }
       stealth: s.stealth === true, decisive: s.decisive === true, prepDone: s.prep_done === true,
       ...(isRecord(s.where) ? { where: clone(s.where) } : {}), ...(objective ? { objective } : {}), controls, ...(layerCounts ? { layerCounts } : {}),
       ...(isText(s.fixed) ? { fixed: s.fixed } : {}), route: s.route === true, ...(layerGrades ? { layerGrades } : {}),
+      ...(layerDecay ? { layerDecay } : {}), ...(lose ? { lose } : {}),
     },
   }
 }

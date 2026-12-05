@@ -11,7 +11,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { pressE, type HereOption } from '../lib/here'
 import { hereItems } from '../lib/worldView'
-import { SITE_KINDS, areaFacts, floorTabs, kindsOn, siteCellOf, siteFogOf, siteHeadOf, siteLog, siteMarkerLayout, withQuest } from '../lib/siteView'
+import { SITE_KINDS, alarmText, areaFacts, floorTabs, kindsOn, siteCellOf, siteFogOf, siteHeadOf, siteLog, siteMarkerLayout, withQuest } from '../lib/siteView'
 import type { Point } from '../data/types'
 import type { QuestMarker } from '@engine/src/features/quest'
 import type { DialogName } from '../stores/ui'
@@ -97,7 +97,9 @@ const hereName = computed(() => {
 
 // ---- 抬頭與側欄 ----
 const tabs = computed(() => floorTabs(head.value))
-const facts = computed(() => (area.value ? areaFacts(area.value) : []))
+const facts = computed(() => (area.value ? areaFacts(area.value, id => e.contentName('district_state', id) ?? id) : []))
+/** 警報的倒數（引擎的 alarmLeft）：響了而增援還沒到才有 */
+const alarm = computed(() => alarmText(e.sites.alarmLeft()))
 const entries = computed(() => site.value?.entries ?? [])
 const legend = computed(() => kindsOn(grid.value))
 const log = computed(() => siteLog(e.state.reports))
@@ -125,6 +127,7 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
           <Hint title="地點地圖">點看得到或看過的格子，化身照最短的路走過去；沒看過的格子在迷霧裡。走上樓梯或電梯那一格換層。有記號的格子站上去，右欄「這裡」列出能做的事，不會自動做；黃框的那一個按 E。遭遇、陷阱是走上去才發生的，守衛走到旁邊才開打。</Hint>
         </div>
         <Tabs v-if="tabs.length > 1" :model-value="String(head.floor.index)" :tabs="tabs" @blocked="ui.toast('換層要走樓梯或電梯。', 'warn')" />
+        <p v-if="alarm" class="tag warn" data-alarm>{{ alarm }}</p>
         <div v-if="facts.length" class="facts" data-area-facts>
           <span v-for="f in facts" :key="f.id" class="tag" :class="f.tone" :data-fact="f.id">{{ f.label }}：{{ f.text }}</span>
         </div>

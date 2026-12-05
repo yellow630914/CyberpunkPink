@@ -18,7 +18,7 @@ import { runEffects } from './effects'
 import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
 import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusUntil } from './rules'
-import { AFTERGLOW_DOUBLE, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, SINK_RESIST, coverHpFor, damageTypeOf, modeOf, sinkRise, statusMod, statusRuleOf } from './rules'
+import { ABSENT, AFTERGLOW_DOUBLE, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, SINK_RESIST, coverHpFor, damageTypeOf, modeOf, sinkRise, statusMod, statusRuleOf } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
 
@@ -179,6 +179,8 @@ export class BattleRun implements BattleView {
   private askingCover = false
   /** 這一步裡剛失去回合的那個人（beginTurn 設、advance 在發他的 turn.end 時用：帶 lost: true）。不是戰鬥狀態，不存檔 */
   skippedTurn?: string
+  /** 開場的那一刻：setupBattle 發 battle.start 的期間是 true（sitOut 只在這時候能用）。不是戰鬥狀態，不存檔 */
+  opening = false
 
   /** battle 是工作副本：呼叫的人先複製好；state 是這一步開始時的遊戲狀態，只讀。 */
   constructor(readonly k: BattleKernel, readonly state: GameState, readonly battle: BattleState) {
@@ -735,17 +737,18 @@ export class BattleRun implements BattleView {
   /**
    * 加沉溺（傷害類型自己帶的快感 +1、快感的感載效果）：先發 sink.before（amount 是 sink_resist 算過的量），處理函式設 out.block 就不加（定力擋、免疫沉溺的人）；
    * 沒擋的話照處理函式給的倍率與上限改量（W56；牆外的沉溺區）：v = ceil(v × out.mult)，再 min(v, out.cap)。多個處理函式的倍率相乘、上限取最小
-   * （out.mul、out.capAt）；沒有人給就和以前一樣。block 最優先。
+   * （out.mul、out.capAt）；沒有人給就和以前一樣。block 最優先。o.exact：量是規則已經算好、夾好的，只看 block，倍率與上限不套（掛點的 payload 帶 exact: true）。
    * 不記拍（沉溺是慢慢累積的，由呼叫的人決定要不要說）。回傳實際加了多少。對沒有 hp 與 load 的替身、已經退出的人沒有作用。
    */
-  gainSink(unit: BattleUnit, amount: number, o: { type?: DamageType; by?: BattleUnit } = {}): number {
+  gainSink(unit: BattleUnit, amount: number, o: { type?: DamageType; by?: BattleUnit; exact?: boolean } = {}): number {
     let v = sinkRise(Math.max(0, Math.round(amount)), unit.tags.includes(SINK_RESIST))
     if (!v || unit.out || this.isStandIn(unit)) return 0
     const out = sinkBeforeOut()
-    this.k.battle.emit('sink.before', { run: this, unit, amount: v, ...(o.type ? { type: o.type } : {}), ...(o.by ? { by: o.by } : {}), out })
+    this.k.battle.emit('sink.before', { run: this, unit, amount: v, ...(o.type ? { type: o.type } : {}), ...(o.by ? { by: o.by } : {}), ...(o.exact ? { exact: true } : {}), out })
     if (out.block) return 0
-    if (out.mult !== undefined) v = ceilTimes(v, out.mult)
-    if (out.cap !== undefined) v = Math.min(v, out.cap)
+    // exact：這個量是規則已經算好、夾好的（例：沉溺區戰鬥中拔線失敗的 unplug.fail；dev/adr/0028 第二節），倍率與上限不再套
+    if (!o.exact && out.mult !== undefined) v = ceilTimes(v, out.mult)
+    if (!o.exact && out.cap !== undefined) v = Math.min(v, out.cap)
     if (v <= 0) return 0
     unit.sink += v
     return v
@@ -952,6 +955,41 @@ export class BattleRun implements BattleView {
     if (u.out || this.isStandIn(u)) return false
     if (this.outPrevented(u, how, by)) return false
     this.leave(u, how, by)
+    return true
+  }
+
+  /**
+   * 開戰時留在場外（這一場不在場；dev/adr/0028 第一節）：只能在開場的那一刻用——掛點 battle.start 的處理函式裡（run.opening），其餘時候丟錯。
+   * 例：深海回聲廳被聲音叫走的人（features/deep）。他沒有打這一場：out 記 ABSENT（'absent'）、離開站位與先攻順序、狀態清空；
+   * 他的機體拿下（hull 那一拍照記）、他放的東西收掉（不記拍）；開打的人數（origin.headcount）少一；記一拍 absent（text 是那一句，data 併進那一拍、帶 unit 與 side）；
+   * 排列當作他不在：站在他後面的人各往前一格（不看遮蔽：遮蔽是格子的，留在原地；不記拍、不發 compacted），後方排隊的人補進空格（reinforce）。
+   * 不問 out.before、不發 out、不看結果（setOut 是「打到一半退出」，這裡不是）。戰鬥結束時核心不把他的三條軌寫回角色；全隊拔線的脫離不看他。
+   * 已經退出的、替身、或他是這一方最後一個還在的人時不做、回傳 false（總得有人打；要誰留下由呼叫的人先決定）。
+   */
+  sitOut(u: BattleUnit, text: string, data: Record<string, unknown> = {}): boolean {
+    if (!this.opening) throw new Error('sitOut 只能在開場的時候用（掛點 battle.start 的處理函式裡）；打到一半退出用 setOut')
+    if (u.out || this.isStandIn(u)) return false
+    if (standing(this.battle, u.side) <= 1) return false
+    const b = this.battle
+    const had = u.slot
+    if (u.hull) this.dropHull(u, 'out')
+    for (const o of b.overlays) if (o.owner === u.id && !o.down) this.dropOverlay(o, undefined, true)
+    u.out = ABSENT
+    u.slot = 0
+    u.statuses = []
+    delete u.watch
+    b.order = b.order.filter((id) => id !== u.id)
+    b.reserve[u.side] = b.reserve[u.side].filter((id) => id !== u.id)
+    if (b.called?.includes(u.id)) {
+      b.called = b.called.filter((id) => id !== u.id)
+      if (!b.called.length) delete b.called
+    }
+    if (b.origin.headcount) b.origin.headcount[u.side] = Math.max(0, b.origin.headcount[u.side] - 1)
+    this.say(text, 'absent', { ...data, unit: u.id, side: u.side })
+    if (had >= 1) {
+      for (const x of unitsOf(b, u.side)) if (x.slot > had) x.slot -= 1
+      this.reinforce(u.side)
+    }
     return true
   }
 
@@ -1189,7 +1227,8 @@ export class BattleRun implements BattleView {
     if (standing(this.battle, 'ally') === 0) {
       // 個人的脫離（N12）：我方每一個人都是用 mode.leave.out 退出（內海：全員拔線）才算脫離，待遇照 fled；有一個人不是（倒下、被釘住、被制伏）就是戰敗
       const leave = this.mode.leave
-      const mine = Object.values(this.battle.units).filter((u) => u.side === 'ally')
+      // 開戰時就不在場的人（sitOut，out 是 ABSENT）沒有打這一場，不算進這一隊
+      const mine = Object.values(this.battle.units).filter((u) => u.side === 'ally' && u.out !== ABSENT)
       if (leave && mine.length > 0 && mine.every((u) => u.out === leave.out)) this.finish(leave.outcome, '全隊都平安離開了這場戰鬥。')
       else this.finish('lose', '全隊倒下：戰敗。')
     } else if (standing(this.battle, 'foe') === 0) this.finish('win', '敵人全部倒下或退出：勝利。')

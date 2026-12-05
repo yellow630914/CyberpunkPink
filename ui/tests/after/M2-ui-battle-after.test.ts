@@ -147,7 +147,10 @@ describe('戰敗：打輸之後面板出現，事件沒做完時「接受結果�
     expect(t).toContain('戰敗')
     expect(t).toContain('地下診所的兩段')
     expect(t).toContain('這一場指定的')
-    expect(defeatStory(e.state.reports)).toBe('你在一張冰冷的桌子上醒來，頭頂是一盞刺眼的燈。')
+    // 引擎那一版的開頭是摘要；AI 開著而且寫了正文（M7-ui-gaps）就顯示 AI 的字（原樣）
+    const pend = e.state.reports.filter((r) => r.action === 'defeat.pending').at(-1)!
+    expect(pend.outcome.summary).toBe('你在一張冰冷的桌子上醒來，頭頂是一盞刺眼的燈。')
+    expect(defeatStory(e.state.reports)).toBe(pend.narration?.text ? pend.narration.text : pend.outcome.summary)
     // 事件開在面板裡：正文、兩個選項、「第 1 段」是事件視窗的內容
     expect(e.event.view()).toMatchObject({ stage: { index: 0, count: 2 } })
     expect(h).toContain('data-defeat-event-body')

@@ -7,6 +7,7 @@ import PortraitFrame from '../components/image/PortraitFrame.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import TeachPanel from '../components/TeachPanel.vue'
+import { DEAL_FAIL, DEAL_SUCCESS } from '@engine/src/features/npcs'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
@@ -37,7 +38,39 @@ const news = computed(() => newsRows(e.people.news(props.npcId)))
 const stack = computed(() => e.gear.inventory())
 const stages = stageList()
 
-const pane = ref<'talk' | 'gift' | 'read' | 'consult'>('talk')
+const pane = ref<'talk' | 'gift' | 'read' | 'consult' | 'big'>('talk')
+/** 生成的人的細節與 AI 寫的近況（actor.ext 的 flavor、npc_news；沒有就不顯示） */
+const flavor = computed(() => e.people.flavor(props.npcId))
+const newsText = computed(() => e.people.newsText(props.npcId))
+
+/**
+ * 「請他幫一個大忙」（M7-ai-wiring-b；NPC_SYSTEM 6.1）：先問引擎的讀表 npc_act 列出幾個做法（AI 寫的，或 AI 關著時引擎的三條退路），
+ * 每個做法的基本功、難度、成功與失敗各是什麼結果都寫出來；玩家挑一個，引擎用 dealInput 組輸入、擲骰、判定。目標那一句是玩家寫的，原樣送出、不篩選。
+ */
+interface BigOption { text: string; skill: string[]; dc: number; success: string[]; fail: string[] }
+const bigGoal = ref('')
+const bigAsking = ref(false)
+const big = ref<{ attitude: string; options: BigOption[]; source: 'ai' | 'fallback' } | null>(null)
+const OUTCOME_NAME: Record<string, string> = Object.fromEntries([...DEAL_SUCCESS, ...DEAL_FAIL].map((o) => [o.id, o.name]))
+async function openBig() {
+  pane.value = 'big'
+  big.value = null
+  await askBig()
+}
+async function askBig() {
+  if (bigAsking.value) return
+  bigAsking.value = true
+  const r = await e.people.askBigOptions(props.npcId, bigGoal.value.trim())
+  bigAsking.value = false
+  const v = r.value as { attitude: string; options: BigOption[] } | null
+  big.value = v ? { attitude: v.attitude, options: v.options, source: r.source } : null
+}
+async function doBig(o: BigOption | null) {
+  const r = await (o ? e.people.askBig(props.npcId, o) : e.people.interact('npc_ask_big', props.npcId))
+  const why = failText(r, '現在做不了。')
+  if (why) { ui.toast(why, 'warn'); return }
+  pane.value = 'talk'
+}
 /** 主角持約的人：說話面板多一個「契約」鈕（M4-ui-contract） */
 const isHeld = computed(() => e.contract.held().some((h) => h.id === props.npcId))
 const gift = ref<string | null>(null)
@@ -68,6 +101,7 @@ function pick(r: InteractRow) {
   if (r.needs === 'item') { pane.value = 'gift'; return }
   if (r.needs === 'category') { pane.value = 'read'; return }
   if (r.handoff) { pane.value = 'consult'; return }
+  if (r.kind === 'npc_ask_big') { void openBig(); return }
   void send(r.kind)
 }
 async function talkAbout(quest: string) {
@@ -127,6 +161,10 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <div v-if="loyalty !== null" class="mtr" data-loyalty>
           <TrackBar label="忠誠" :value="loyalty" :max="100" color="var(--ram)" :height="8" />
         </div>
+        <div v-if="flavor" class="flv" data-flavor>
+          <p class="h mt">他的模樣</p>
+          <div v-for="f in flavor" :key="f.key" class="kn" :data-flavor-key="f.key"><span>{{ f.label }}</span><b>{{ f.text }}</b></div>
+        </div>
         <p class="h mt">已知的事</p>
         <div v-for="k in facts" :key="k.key" class="kn" :data-fact="k.key"><span>{{ k.label }}</span><b :class="{ q: k.unknown }" :data-unknown="k.unknown">{{ k.value }}<Hint v-if="k.unknown" text="讀橋或聊天可以揭開。" /></b></div>
       </aside>
@@ -140,7 +178,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
               <span class="in"><b>{{ r.name }}</b><small v-if="r.topic && !r.reason" data-topic-title>{{ e.quest.titleOf(r.topic) }}</small><small v-if="r.reason" class="why" data-reason>{{ r.reason }}</small><small v-else-if="r.note" data-again>{{ r.note }}</small></span>
               <span v-if="r.dcText" class="dc mono" :title="r.dcTitle" data-dc>{{ r.dcText }}</span>
               <span v-if="r.chanceText" class="ch mono" data-chance>{{ r.chanceText }}</span>
-              <ReasonButton sm pri :reason="r.reason" :data-do="r.kind" @go="pick(r)">{{ r.topic ? '談' : r.needs === 'item' ? '選禮物' : r.needs === 'category' ? '選類別' : r.handoff ? '看課' : '做' }}</ReasonButton>
+              <ReasonButton sm pri :reason="r.reason" :data-do="r.kind" @go="pick(r)">{{ r.topic ? '談' : r.needs === 'item' ? '選禮物' : r.needs === 'category' ? '選類別' : r.handoff ? '看課' : r.kind === 'npc_ask_big' ? '談做法' : '做' }}</ReasonButton>
             </div>
             <div v-for="n in UNOPENED_ACTIONS" :key="n" class="irow off"><span class="in"><b>{{ n }}</b><small class="why">{{ UNOPENED }}</small></span><ReasonButton sm :reason="UNOPENED">做</ReasonButton></div>
           </div>
@@ -155,6 +193,20 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
               <button type="button" class="btn sm" @click="pane = 'talk'">返回</button>
               <ReasonButton sm pri :reason="giftRow?.reason ?? (gift ? null : '先選一件禮物。')" data-do="gift-send" @go="sendGift">送出</ReasonButton>
             </div>
+          </div>
+          <div v-else-if="pane === 'big'" class="gifts" data-big>
+            <label class="note"><span>想請他幫什麼（寫一句，不寫也行；原樣交給 AI，不篩選）</span><textarea v-model="bigGoal" rows="2" maxlength="200" data-big-goal /></label>
+            <div class="go left"><button type="button" class="btn sm" :disabled="bigAsking" data-big-ask @click="askBig">{{ big ? '重新問做法' : '問做法' }}</button></div>
+            <p v-if="bigAsking" class="k" data-big-loading>正在想有哪些做法……</p>
+            <template v-else-if="big">
+              <p class="says" data-big-attitude>{{ big.attitude }}<small class="tag">{{ big.source === 'ai' ? 'AI 寫的' : '預設做法' }}</small></p>
+              <div v-for="(o, i) in big.options" :key="i" class="irow" :data-big-option="i">
+                <span class="in"><b>{{ o.text }}</b><small>{{ e.contentName('skill', o.skill[0] ?? '') ?? o.skill[0] }}・難度 {{ o.dc }}・成功：{{ OUTCOME_NAME[o.success[0] ?? ''] ?? o.success[0] }}・失敗：{{ OUTCOME_NAME[o.fail[0] ?? ''] ?? o.fail[0] }}</small></span>
+                <ReasonButton sm pri :reason="null" :data-do-big="i" @go="doBig(o)">照這個做</ReasonButton>
+              </div>
+            </template>
+            <p v-else class="empty-note" data-big-none>現在列不出做法，可以直接開口。</p>
+            <div class="go"><button type="button" class="btn sm" @click="pane = 'talk'">返回</button><button type="button" class="btn sm" data-big-plain @click="doBig(null)">直接開口（不挑做法）</button></div>
           </div>
           <div v-else-if="pane === 'consult'" class="gifts" data-consult>
             <TeachPanel :npc="npcId" :tutor="alsoTutor" />
@@ -181,6 +233,10 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <p class="h">共同記憶</p>
         <div v-for="m in memories" :key="m.id" class="memo"><small>{{ m.when }}<template v-if="m.place">・{{ m.place }}</template>・{{ m.weightName }}<template v-if="m.pinned">・釘選</template><span class="imp"><i v-for="n in 3" :key="n" :class="{ on: n <= m.weight }" /></span></small>{{ m.text }}</div>
         <div v-if="!memories.length" class="empty-note">還沒有共同記憶。</div>
+        <template v-if="newsText">
+          <p class="h mt">他最近</p>
+          <div class="memo" data-news-text>{{ newsText }}</div>
+        </template>
         <template v-if="news.length">
           <p class="h mt">近況</p>
           <div v-for="(n, i) in news" :key="i" class="memo"><small>{{ n.when }}</small>{{ n.text }}</div>
@@ -231,6 +287,8 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 .gift { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); border: 0; cursor: pointer; color: inherit; font-size: var(--fs-ui); }
 .gift.on { box-shadow: inset 0 0 0 2px var(--a); }
 .go { display: flex; gap: var(--space-3); align-items: center; justify-content: flex-end; }
+.go.left { justify-content: flex-start; }
+.says { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); font-size: var(--fs-sm); color: var(--ink-2); display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .go .k { flex: 1; color: var(--ink-3); font-size: var(--fs-sm); }
 .free { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); }
 .free input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--ink); font: 500 var(--fs-md) var(--font); outline: none; }

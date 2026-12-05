@@ -171,6 +171,13 @@ export interface HookMap {
    */
   'body.patch': [BodyQuery, Change[] | string | void]
   /**
+   * 別的功能要花掉探索回合（dev/adr/0028 第三節；例：深海千衣迴廊換回自己的衣服花一個探索回合）：用 spendExplore 問。
+   * 正在跑探索的功能（netrun：網內的一趟、人在地圖上）回答 ExploreSpendAnswer——回合數、沉溺區的累計、定位倒數、感載消退、巡邏照回合走、撞上巡邏開戰，
+   * 都和自己的探索回合同一條；有一趟但現在不能花（戰鬥中、不在地圖上）回答原因（給玩家看的完整一句）；沒有自己的探索就不回答。
+   * 處理函式只讀，不改狀態（嚴格模式照樣檢查）；同一個狀態要得到同一個答案（擲骰用狀態裡的種子）。第一個回答的算數。
+   */
+  'explore.spend': [ExploreSpendQuery, ExploreSpendAnswer | string | void]
+  /**
    * 任何功能都可以擋一次改身體：回傳原因（給玩家看的完整句子）就不能改，第一個非空的原因算數。
    * 例：cyberware 在私密部位還裝著義體時擋 organs 或 private 的變更（第 41 張接）；之後成人場景進行中也可以擋。處理函式只讀。
    */
@@ -253,6 +260,49 @@ export function actionTargetBlock(
   if (paths.length) throw new Error(`action.target 的掛鉤直接改了狀態：${paths.join('、')}`)
   for (const { result } of answers) {
     if (typeof result === 'string' && result.trim()) return result
+  }
+  return null
+}
+
+/** 掛點 explore.spend 問的事（dev/adr/0028 第三節）。 */
+export interface ExploreSpendQuery {
+  state: GameState
+  /** 要花幾個探索回合（正整數） */
+  rounds: number
+  /** 為了什麼（短語，進結果句；例：「換回自己的衣服」） */
+  why: string
+  /** 發問的功能 id */
+  by: string
+}
+
+/** 掛點 explore.spend 的回答：把回合花掉的變更（接在發問的那一份報告的變更後面）與這段時間發生的事。 */
+export interface ExploreSpendAnswer {
+  changes: Change[]
+  /** 進結果的句子（定位倒數到了、沉溺漲了、巡邏撞上……） */
+  lines?: string[]
+  /** 這段時間的檢定拍子（巡邏撞上時全隊的潛行） */
+  beats?: TimelineBeat[]
+  /** 這段時間撞上的戰鬥（接在發問的那一份報告的 launch 後面） */
+  launch?: Launch[]
+}
+
+/**
+ * 問掛點 explore.spend：花掉 q.rounds 個探索回合（dev/adr/0028 第三節）。
+ * 回傳第一個回答：ExploreSpendAnswer（花得掉：把 changes、lines、beats、launch 併進自己的報告）、字串（正在探索但現在不能花：原因），
+ * 沒有人回答是 null（現在沒有在探索：要不要照樣做由發問的功能決定）。rounds 不是正整數丟錯。處理函式只讀（嚴格模式照樣檢查，同 itemBlock）。
+ */
+export function spendExplore(k: { hooks: HookBus; strict?: boolean }, state: GameState, q: Omit<ExploreSpendQuery, 'state'>): ExploreSpendAnswer | string | null {
+  if (!Number.isInteger(q.rounds) || q.rounds < 1) throw new Error(`spendExplore 的 rounds 要是正整數，不是 ${String(q.rounds)}`)
+  const changed = k.strict ? readGuard(state) : null
+  const answers = k.hooks.run('explore.spend', { ...q, state })
+  const paths = changed?.() ?? []
+  if (paths.length) throw new Error(`explore.spend 的掛鉤直接改了狀態：${paths.join('、')}`)
+  for (const { result } of answers) {
+    if (typeof result === 'string') {
+      if (result.trim()) return result
+      continue
+    }
+    if (result && Array.isArray(result.changes)) return result
   }
   return null
 }

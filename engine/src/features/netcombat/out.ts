@@ -2,7 +2,7 @@
 //
 //   行動   net_pin（tactic，2 行動點、1 RAM）、net_jack_out（system，1 行動點、長按）、net_surrender（system，0、長按）
 //   釘住   目標餘韻疊滿、雙方都在第 1 格；檢定取「智識加介面」與「意志加格鬥」裡加值高的一組，對 n.subdueDc，標籤 pin；成功就 setOut(目標, 'pinned')
-//   拔線   setOut(自己, 'jacked_out')；我方全部都是這樣退出時，核心照戰場的 leave 把結果定成 jack_out（不是戰敗）
+//   拔線   setOut(自己, 'jacked_out')；我方全部都是這樣退出時，核心照戰場的 leave 把結果定成 jack_out（不是戰敗）。沉溺區（origin.ext.net.unplug）要先過檢定（unplug.ts）
 //   投降   結果 surrender（和現實一樣；之後不再受感載，還站著的人不算倒下）
 //   戰後   battle.result 掛點：打輸而贏的那一方有 tether 標籤 → 沒逃掉的我方標成被扣線（beat tag tether、data.tethered）；打贏而有人被釘住 → 自動拆掉（beat tag pin、data.unpinned）
 //          k.battle.onEnd：昏過去或被釘住退出的角色給 net_burn（burn_minutes 分鐘；場地 safe 也照給）
@@ -14,6 +14,7 @@ import type { BattleActionDef, BattleRun, BattleState, BattleTarget, BattleUnit,
 import { BattleBlocked, afterglowFull, attrMod, isRecord, modeOf, otherSide, toMinutes, unitTag, unitsOf } from '../../core'
 import { watchPinBlocks } from './crowdstate'
 import { MODES, OWNER, ensureNet, netcombatRules } from './model'
+import { jackOut, jackOutBlocks } from './unplug'
 
 type SubdueDc = { base: number; perGrade: number; elite: number; boss: number }
 
@@ -87,12 +88,16 @@ const pin: BattleActionDef = {
 
 // ---- 拔線與投降 ----
 
-const jackOut: BattleActionDef = {
-  id: 'net_jack_out', owner: OWNER, name: '拔線', desc: '自己登出，退出這場戰鬥，沒有代價；全隊都拔線等於撤退。要長按。',
+const jackOutAction: BattleActionDef = {
+  id: 'net_jack_out', owner: OWNER, name: '拔線', desc: '自己登出，退出這場戰鬥；全隊都拔線等於撤退。沉溺區要先過一次意志檢定，沒過留在戰鬥裡、沉溺上升，這一場不能再拔。要長按。',
   group: 'system', icon: 'flee', order: 1, target: 'none', hold: true, modes: MODES,
   cost: () => ({ ap: 1 }),
+  // 沉溺區（origin.ext.net.unplug）：這一層不想走的人、這一場拔線失敗過的人灰掉（unplug.ts）
+  blocks: (view, u) => jackOutBlocks(view, u),
   run: (run, u) => {
-    if (!run.setOut(u, 'jacked_out')) run.say(`${unitTag(u)} 想拔線，但是被擋下了。`, undefined, { unit: u.id }, u)
+    const why = jackOutBlocks(run, u)
+    if (why.length) throw new BattleBlocked(why)
+    jackOut(run, u)
   },
 }
 
@@ -106,7 +111,7 @@ const surrender: BattleActionDef = {
   },
 }
 
-export const OUT_ACTIONS: BattleActionDef[] = [pin, jackOut, surrender]
+export const OUT_ACTIONS: BattleActionDef[] = [pin, jackOutAction, surrender]
 
 // ---- 追蹤度 ----
 

@@ -127,7 +127,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
 .da-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .da-main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .da-left, .da-right { display: grid; gap: var(--space-4); min-width: 0; }
-.story { margin: 0; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--warn); background: var(--bg-1); }
+.story { margin: 0; white-space: pre-wrap; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--warn); background: var(--bg-1); }
 .da-ask, .da-extra { display: grid; gap: var(--space-3); }
 .da-event { padding: var(--space-4); background: var(--bg-1); box-shadow: inset 3px 0 0 var(--warn); min-width: 0; }
 .h { font-size: var(--fs-label); color: var(--ink-3); letter-spacing: 1px; }

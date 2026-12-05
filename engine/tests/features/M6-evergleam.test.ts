@@ -14,10 +14,10 @@ import { diveFeature } from '../../src/features/dive'
 import { enemiesFeature } from '../../src/features/enemies'
 import {
   DEFAULT_EVERGLEAM, EVERGLEAM_ACTIONS, EVERGLEAM_CLOSED_TODAY, EVERGLEAM_DEFAULT_ZONES, EVERGLEAM_NOT_YET, EVERGLEAM_NO_ROAD, EVERGLEAM_SEDIMENT_EFFECT, EVERGLEAM_SPOT, doorOpen, enterBlock, evRules, evergleamFeature,
-  EVERGLEAM_TOLL_BLOCK, evergleamLinkOf as linkOf, closeLoss, evergleamRuleProblems, evergleamView, stayLine, evergleamZoneProblems, foeRefOf, fragmentsAll, fragmentsOpen, lootDrops, pickLord, pickOriginFoe, pickReceptionist, readEvergleam, rollSediment, sourceAllowed, tagsOf, zoneOf,
+  EVERGLEAM_TOLL_BLOCK, evergleamLinkOf as linkOf, evergleamRuleProblems, evergleamView, stayLine, evergleamZoneProblems, foeRefOf, fragmentsAll, fragmentsOpen, lootDrops, pickLord, pickOriginFoe, pickReceptionist, readEvergleam, rollSediment, sourceAllowed, tagsOf, zoneOf,
 } from '../../src/features/evergleam'
 import { goLive, liveFeature, livePreview } from '../../src/features/live'
-import { descend, logout, netrunFeature, readRun, unplugPlan, useNode } from '../../src/features/netrun'
+import { descend, lossOf, logout, netrunFeature, parseSetup, readRun, unplugPlan, useNode } from '../../src/features/netrun'
 import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut, stateHash } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
@@ -885,15 +885,17 @@ describe('湯屋：給（短休生命回滿、被照亮的人命中 +1）與取�
     expect(rs[0]!.outcome.summary).toContain('生命回滿')
   })
 
-  it('這一層探索回合感載不消退（連基礎的消退也停）；前庭照常退；離開這一層又退了', async () => {
+  it('這一層探索回合感載不消退（連基礎的消退也停；netrun 的 setup.layer_decay，M7-net-gaps）；前庭照常退；離開這一層又退了', async () => {
     const y = rigIn({}, 'sense')
+    // 進園時交給 netrun 的設定：湯屋那一層（感官軸：園區 A）是 false，其餘照常
+    expect(parseSetup(net(y).setup).parsed.layerDecay).toEqual([true, false, true, true])
     expect(y.k.stats.stat(y.state, 'pc', 'net_load_decay')).toBe(2)
     addTrack(y, 'load', 10)
     shuttle(y, 2)
     expect(y.state.actors.pc!.load).toBe(6)
     await reach(y, 2)
-    expect(y.k.stats.stat(y.state, 'pc', 'net_load_decay')).toBe(0)
-    expect(y.k.stats.stat(y.state, 'c1', 'net_load_decay')).toBe(0)
+    // 衍生數值不再被壓成 0（M7-net-gaps 之前的繞法拿掉了）：是 netrun 照 setup 跳過這一層的消退
+    expect(y.k.stats.stat(y.state, 'pc', 'net_load_decay')).toBe(2)
     addTrack(y, 'load', 10)
     addTrack(y, 'load', 10, 'c1')
     shuttle(y, 3)
@@ -901,13 +903,15 @@ describe('湯屋：給（短休生命回滿、被照亮的人命中 +1）與取�
     expect(y.state.actors.c1!.load).toBe(10)
   })
 
-  it('戰鬥裡的感載消退照常（單位的 decay 抄回真正的值）；戰鬥一結束這一層又不退', async () => {
+  it('戰鬥裡的感載消退照常（netrun 只跳過探索回合的消退，單位抄的是真正的值）；戰鬥一結束這一層探索回合又不退', async () => {
     const g = await atBath()
     startFight(g)
     for (const u of allies(g)) expect(u.decay).toBe(2)
-    expect(g.k.stats.stat(g.state, 'pc', 'net_load_decay')).toBe(2)
     expect(await finish(g)).toBe('win')
-    expect(g.k.stats.stat(g.state, 'pc', 'net_load_decay')).toBe(0)
+    addTrack(g, 'load', 10)
+    const load = g.state.actors.pc!.load
+    shuttle(g, 2)
+    expect(g.state.actors.pc!.load).toBe(load)
   })
 
   it('每 3 個探索回合沉溺 +1（進這一層以後算；netrun 自己的每 4 個 +1 關掉；兩條都加的情形下面另外驗）', async () => {
@@ -1346,29 +1350,28 @@ describe('戰敗（df_polluted_evergleam_plain）：沉溺、習慣、倒下丟�
     expect(condIds(g).filter((c) => c.startsWith('habit:'))).toEqual([])
   })
 
-  it('倒下丟東西：d6 擲到 1～4 丟（一般是 1～3）：netrun 丟了 1～3 的，這裡補丟 4 的（同一個固定亂數）；5、6 不丟', () => {
+  it('倒下丟東西：d6 擲到 1～4 丟（一般是 1～3）：netrun 照進園時的 setup.lose 丟（M7-net-gaps；同一個固定亂數）；5、6 不丟；帶出來的那一件一定丟', () => {
     const g = rigIn()
-    const loot = Array.from({ length: 40 }, () => ({ kind: 'item', id: 'it_o', qty: 1, name: '牆外的構裝' }))
+    expect(parseSetup(net(g).setup).parsed.lose).toEqual([1, 4])
+    const loot = Array.from({ length: 40 }, () => ({ kind: 'item' as const, id: 'it_o', qty: 1, name: '牆外的構裝' }))
     commit(g, [{ op: 'item', id: 'it_o', qty: 40 }])
     const roll = (i: number) => deriveRng(g.state.rng, `netrun/${net(g).id}/lose/${i}`).int(1, 6)
     const rolls = loot.map((_, i) => roll(i))
-    const lostByNetrun = loot.filter((_, i) => rolls[i]! <= 3)
     const fours = rolls.filter((r) => r === 4).length
     expect(fours).toBeGreaterThan(0)
     expect(rolls.some((r) => r >= 5)).toBe(true)
-    const out = closeLoss(g.k, { state: g.state, run: { id: net(g).id, origin: net(g).origin, loot }, outcome: 'defeat', lost: lostByNetrun })!
-    expect(out.changes).toEqual([{ op: 'item', id: 'it_o', qty: -1 }].flatMap((c) => Array.from({ length: fours }, () => c)))
-    expect(out.lines[0]).toContain(`牆外的構裝 ×${fours}`)
-    // 別的結局、別的功能開的一趟不管
-    expect(closeLoss(g.k, { state: g.state, run: { id: net(g).id, origin: net(g).origin, loot }, outcome: 'done', lost: [] })).toBeUndefined()
-    expect(closeLoss(g.k, { state: g.state, run: { id: net(g).id, origin: { by: 'core' }, loot }, outcome: 'defeat', lost: [] })).toBeUndefined()
-    // 規則表把範圍改成 1～3（和 netrun 一樣）：沒有要補的
+    const out = lossOf(g.k, g.state, { ...net(g), loot })
+    expect(out.lost).toHaveLength(rolls.filter((r) => r <= 4).length)
+    expect(out.lines[0]).toContain('牆外的構裝')
+    // 規則表把範圍改成 1～3（和 netrun 的預設一樣）：只丟 1～3
     const same = rigIn({ rule: { defeat: { loss: [1, 3] } } })
+    expect(parseSetup(net(same).setup).parsed.lose).toEqual([1, 3])
     commit(same, [{ op: 'item', id: 'it_o', qty: 40 }])
-    expect(closeLoss(same.k, { state: same.state, run: { id: net(same).id, origin: net(same).origin, loot }, outcome: 'defeat', lost: lostByNetrun })).toBeUndefined()
-    // 帶出來的那一件（goal）netrun 一定丟、這裡不再算
-    const goal = [{ kind: 'item', id: 'it_o', qty: 1, name: '牆外的構裝', goal: true }]
-    expect(closeLoss(same.k, { state: same.state, run: { id: net(same).id, origin: net(same).origin, loot: goal }, outcome: 'defeat', lost: goal })).toBeUndefined()
+    const rolls3 = loot.map((_, i) => deriveRng(same.state.rng, `netrun/${net(same).id}/lose/${i}`).int(1, 6))
+    expect(lossOf(same.k, same.state, { ...net(same), loot }).lost).toHaveLength(rolls3.filter((r) => r <= 3).length)
+    // 帶出來的那一件（goal）一定丟
+    const goal = [{ kind: 'item' as const, id: 'it_o', qty: 1, name: '牆外的構裝', goal: true as const }]
+    expect(lossOf(same.k, same.state, { ...net(same), loot: goal }).lost).toHaveLength(1)
   })
 
   it('規則表的 defeat 可以改：habit_days、sink 的骰、down', async () => {

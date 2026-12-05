@@ -38,6 +38,9 @@ const rel = computed(() => (sel.value ? e.people.rel(sel.value.id) : null))
 const facts = computed(() => (npc.value ? knownRows(npc.value, rel.value?.known ?? [], e.people.look) : []))
 const memories = computed(() => (sel.value ? memoryRows(e.people.memoriesOf(sel.value.id), e.people.look) : []))
 const news = computed(() => (sel.value ? newsRows(e.people.news(sel.value.id)) : []))
+/** 生成的人的細節（填表 flavor_roster）與 AI 寫的近況（npc_news）；沒有就不顯示 */
+const flavor = computed(() => (sel.value ? e.people.flavor(sel.value.id) : null))
+const newsText = computed(() => (sel.value ? e.people.newsText(sel.value.id) : null))
 const owedToYou = computed(() => favorRows(favors.value, 'owed_to_pc', e.people.favorName))
 const youOwe = computed(() => favorRows(favors.value, 'owed_by_pc', e.people.favorName))
 const hostility = computed(() => e.hostilityRows())
@@ -144,6 +147,14 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
             <TrackBar v-if="sel.loyalty !== null" label="忠誠" :value="sel.loyalty" :max="100" color="var(--ram)" />
             <p class="h mt">已知的事</p>
             <div v-for="k in facts" :key="k.key" class="kv"><span>{{ k.label }}</span><b :class="{ unk: k.unknown }">{{ k.value }}</b></div>
+            <template v-if="flavor">
+              <p class="h mt">他的模樣</p>
+              <div v-for="f in flavor" :key="f.key" class="mem" :data-flavor-key="f.key"><small>{{ f.label }}</small><p>{{ f.text }}</p></div>
+            </template>
+            <template v-if="newsText">
+              <p class="h mt">他最近</p>
+              <div class="mem" data-news-text><p>{{ newsText }}</p></div>
+            </template>
             <template v-if="news.length">
               <p class="h mt">近況</p>
               <div v-for="(n, i) in news" :key="i" class="mem"><small>{{ n.when }}</small><p>{{ n.text }}</p></div>

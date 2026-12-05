@@ -302,7 +302,7 @@ export interface BattleHookMap {
    * 那時他在後方、還沒有先攻）。功能把自己的資料掛到單位上：裝著的技能、義體、帶進來的東西。先攻的修正讀得到這裡掛上去的東西
    */
   'unit.ready': { run: BattleRun; unit: BattleUnit }
-  /** 開打：單位都站好、先攻擲完之後。技能的開場效果、預備帶進來的東西放這裡 */
+  /** 開打：單位都站好、先攻擲完之後。技能的開場效果、預備帶進來的東西放這裡。這一場不讓某人上場用 run.sitOut（只在這個掛點裡能用；run.opening 是 true） */
   'battle.start': { run: BattleRun }
   /**
    * 每一輪（全員輪過一次）開頭，第一輪也發；發的時候還沒有人行動（還沒輪到這一輪的第一個人）。
@@ -369,9 +369,9 @@ export interface BattleHookMap {
    * 有人即將加沉溺（run.gainSink：傷害類型自己帶的、快感的感載效果）。處理函式把 out.block 設成 true 就不加（定力擋、免疫沉溺的人）；
    * 要改量用 out.mul(倍率)、out.capAt(上限)（牆外的沉溺區：DATA 第 10 節的 pleasure_mult、hit_cap；W56）。
    * amount 是改量之前的（sink_resist 已經算過）；type 是造成它的傷害類型；呼叫的人自己決定沉溺的（AttackOpts.noSink）不經過這裡。
-   * 回答的人自己看這一場的 origin（例：origin.ext.net）決定答不答
+   * 回答的人自己看這一場的 origin（例：origin.ext.net）決定答不答。exact 是 true 時量是規則已經算好的（gainSink 的 o.exact）：只有 block 有用，倍率與上限不套
    */
-  'sink.before': { run: BattleRun; unit: BattleUnit; amount: number; type?: import('../types').DamageType; by?: BattleUnit; out: SinkBeforeOut }
+  'sink.before': { run: BattleRun; unit: BattleUnit; amount: number; type?: import('../types').DamageType; by?: BattleUnit; exact?: boolean; out: SinkBeforeOut }
   /**
    * 過載了（感載已經歸零、餘韻加了一層、沒有倒下；失去回合或閃斷已經照戰場的規則做了）。
    * 餘韻已經疊滿再過載（昏過去）的那一次不發這個，先發 out.before（how: burnout），有人擋下就到此為止：

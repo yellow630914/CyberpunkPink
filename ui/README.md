@@ -286,3 +286,11 @@ AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components
 - 示意世界：刀巷的「蜜腺療養院」（`fac_sanatorium`）。
 - 留下的事：`bodyworkView` 沒給「共幾次」（介面取 `readBodywork` 的各格 `steps` 最大值）；`privateOptions` 不吃器官（介面用 `privateOptions('futa')` 的兩組再照器官挑）；引擎的 `sanitizeRules` 會丟掉中文的篩選標籤 id（`tendency:性別流動`），所以關掉「性別流動」現在不會讓手術消失（`tests/body/M7-ts-ui.test.ts` 的 `it.fails` 記著，引擎改了就拿掉 `.fails`）。
 - 測試：`tests/body/M7-ts-ui.test.ts`。
+
+## 補洞（M7-ui-gaps，2026-12-05）
+
+接上 B3 的 AI 填表與散文槽、B8 近況與路人、B10 黑市與洗錢與合夥與拍賣、B11 淹水與警報、角色卡改讀引擎。細節與沒做的項見 dev/work/M7-ui-gaps.md。
+- 只編排：`stores/engine.ts` 多 `fixer.gen/accept(gen)`、`trade.fillDeals/escort*/launder*/long*`、`shop.shift`、`garage.bid*`、`home.reflash*`、`people.flavor/newsText/askBig*`、`moreText`、`textOf`、`characterCard`；`event.openText()`、`sites.alarmLeft()`。
+- AI 的字原樣顯示（文字插值）；戰敗、事件、接案有 `narration.text` 就用它，沒有用引擎的摘要。
+- 新元件：`MoreTextBar`（續寫、重寫）、`shop/ShopBlack`、`shop/ShopLaunder`。
+- 測試：`tests/gaps/`。

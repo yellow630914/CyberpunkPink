@@ -298,7 +298,7 @@ describe('格子', () => {
   })
 
   it('任務區域的事實是 areaView 的欄位排的字：沒有自己算', () => {
-    const rows = areaFacts({ area: { id: 'a', name: 'A', district: 'd', grade: 1 }, floor: { index: 1, count: 1, id: 'x', name: 'X' }, light: 'night', dark: true, hasLight: true, sight: 3, refresh: { mode: 'days', days: 2, nextDay: 9 }, pending: { encounters: 2, caches: 1 }, standing: null, markers: [] })
+    const rows = areaFacts({ area: { id: 'a', name: 'A', district: 'd', grade: 1 }, floor: { index: 1, count: 1, id: 'x', name: 'X' }, light: 'night', dark: true, hasLight: true, sight: 3, refresh: { mode: 'days', days: 2, nextDay: 9 }, pending: { encounters: 2, caches: 1 }, flood: null, standing: null, markers: [] })
     expect(Object.fromEntries(rows.map((r) => [r.id, r.text]))).toEqual({ light: '暗，你有光', sight: '3 格', refresh: '每 2 天重擺（第 9 天）', pending: '遭遇 2、藏貨 1' })
   })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { lastReport, useEngine } from '../../stores/engine'
@@ -15,11 +15,15 @@ const props = defineProps<{ base: string }>()
 const e = useEngine()
 const ui = useUi()
 const v = computed(() => e.shop.view(props.base))
+/** 一起顧店的夥伴（名冊上的人；引擎的 shopView.partners 給名單、帶不帶得了與原因；夥伴不領薪，親密度每天第一班 +1） */
+const partner = ref('')
+const partners = computed(() => v.value?.partners ?? [])
+const partnerWhy = computed(() => partners.value.find((p) => p.id === partner.value)?.reason ?? null)
 /** 「2、4、6 或 8」：引擎的 shopView.hours 排成字 */
 const hoursText = (hs: number[]): string => (hs.length < 2 ? hs.join('') : `${hs.slice(0, -1).join('、')} 或 ${hs[hs.length - 1]}`)
 
 async function shift(hours: number) {
-  const r = await e.shop.shift(hours, props.base)
+  const r = await e.shop.shift(hours, props.base, partner.value || undefined)
   const why = failText(r, '現在做不了這一班。')
   if (why) { ui.toast(why, 'warn'); return }
   ui.toast(lastReport(r)?.outcome.summary ?? '這一班做完了。')
@@ -32,8 +36,17 @@ async function shift(hours: number) {
     <div class="kv"><span>這一週待了</span><b class="mono" data-shift-week>{{ weekHoursText(v) }}</b></div>
     <div v-if="v.rewards.length" class="rw" data-shift-rewards><span class="k">這一班可能得到</span><span v-for="r in v.rewards" :key="r.id" class="tag" :data-reward="r.id">{{ r.name }} {{ pctText(r.chance) }}</span></div>
     <div v-else class="k">這一種店沒有額外的收穫，只加營收。</div>
+    <div v-if="partners.length" class="pt" data-shift-partners>
+      <label for="shift-with" class="k">一起顧店</label>
+      <select id="shift-with" v-model="partner" class="sel" data-shift-with>
+        <option value="">自己一個人</option>
+        <option v-for="p in partners" :key="p.id" :value="p.id">{{ p.name }}<template v-if="!p.ok">（{{ p.reason }}）</template></option>
+      </select>
+      <Hint title="帶夥伴顧店">名冊上的夥伴陪你顧這一班：他忙到下班，不領薪，每天第一班會多一點親密度。</Hint>
+    </div>
+    <p v-if="partnerWhy" class="k" data-partner-why>{{ partnerWhy }}</p>
     <div class="opts">
-      <ReasonButton v-for="h in v.hours" :key="h" sm pri :reason="e.shop.shiftBlock(h, base)" :data-shift-hours="h" @go="shift(h)">{{ h }} 小時</ReasonButton>
+      <ReasonButton v-for="h in v.hours" :key="h" sm pri :reason="e.shop.shiftBlock(h, base, partner || undefined)" :data-shift-hours="h" @go="shift(h)">{{ h }} 小時</ReasonButton>
     </div>
   </div>
 </template>
@@ -44,5 +57,7 @@ async function shift(hours: number) {
 .kv { display: flex; gap: var(--space-3); font-size: var(--fs-sm); }
 .kv span { color: var(--ink-3); }
 .rw { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; font-size: var(--fs-sm); }
+.pt { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); }
+.sel { max-width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 700 var(--fs-sm) var(--font); }
 .opts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 </style>

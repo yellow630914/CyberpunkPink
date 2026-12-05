@@ -22,6 +22,11 @@ const jobs = computed(() => e.home.jobs())
 const who = ref('')
 const jobPick = ref('')
 const alt = ref(false)
+/** 看門的：付保護費給哪個勢力（M7-npc-gaps；職位資料有「看門」的效果才列，不寫就用職位自己的勢力）。耳目、被駭的旗標不給畫面看 */
+const faction = ref('')
+const traits = computed(() => (jobSel.value ? e.home.jobTraits(jobSel.value.id) : null))
+const factions = computed(() => e.home.factions())
+const hireOpts = (extra: Record<string, unknown> = {}) => ({ ...(alt.value ? { mode: 'alt' as const } : {}), ...(traits.value?.guard && faction.value ? { faction: faction.value } : {}), ...extra })
 const confirming = ref<string | null>(null)
 const KIND: Record<string, string> = { lodger: '留宿', cohabit: '同居', contract: '契約人', staff: '家務', visitor: '訪客' }
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
@@ -86,6 +91,10 @@ const VISIT_ROWS = computed(() => {
             <ReasonButton sm :reason="e.home.stayOverBlock(p.npc!, true)" data-stay-shared @go="run(e.home.stayOver(p.npc!, true), '現在留不住。')">同床</ReasonButton>
           </template>
           <template v-else-if="p.kind === 'staff'">
+            <template v-if="e.home.jobTraits(p.job!)?.hackable">
+              <span v-if="e.home.reflashed(p.job_id!)" class="tag" data-reflashed>同人韌體</span>
+              <ReasonButton v-else sm :reason="e.home.reflashBlock(p.job_id ?? p.job!)" data-reflash @go="run(e.home.reflash(p.job_id ?? p.job!), '現在換不了。')">換同人韌體</ReasonButton>
+            </template>
             <ReasonButton sm :reason="e.home.fireBlock(p.job_id ?? p.job!)" data-fire @go="run(e.home.fire(p.job_id ?? p.job!), '現在辭不了。')">辭掉</ReasonButton>
           </template>
         </div>
@@ -116,13 +125,21 @@ const VISIT_ROWS = computed(() => {
           <label v-if="jobSel?.alt" class="chk"><input v-model="alt" type="checkbox" data-job-alt /> 看家</label>
         </div>
         <p v-if="jobSel?.how" class="t-fine">{{ jobSel.how }}</p>
+        <div v-if="traits?.guard" class="pick" data-hire-faction>
+          <label for="home-faction" class="k">保護費付給</label>
+          <select id="home-faction" v-model="faction" class="sel" data-faction>
+            <option value="">職位預設的勢力</option>
+            <option v-for="f in factions" :key="f.id" :value="f.id">{{ f.name }}</option>
+          </select>
+          <Hint title="保護費">看門的每週收的保護費是付給哪個勢力的；他們對你的好感每週會變好一點。</Hint>
+        </div>
         <div v-if="jobSel" class="line">
           <span>派遣來做</span><small>{{ jobSel.needs ? '要有對應的家具' : '' }}</small>
-          <ReasonButton sm :reason="e.home.hireBlock(jobSel.id, alt ? { mode: 'alt' } : {})" data-hire-btn @go="run(e.home.hire(jobSel.id, alt ? { mode: 'alt' } : {}), '現在雇不了。')">雇</ReasonButton>
+          <ReasonButton sm :reason="e.home.hireBlock(jobSel.id, hireOpts())" data-hire-btn @go="run(e.home.hire(jobSel.id, hireOpts()), '現在雇不了。')">雇</ReasonButton>
         </div>
         <div v-if="jobSel && who" class="line">
           <span>請他來做</span><small data-odds-hire>{{ odds(e.home.hireChance(who)) }}</small>
-          <ReasonButton sm :reason="e.home.hireBlock(jobSel.id, { npc: who })" data-hire-npc @go="run(e.home.hire(jobSel.id, { npc: who }), '現在請不動。')">請他做</ReasonButton>
+          <ReasonButton sm :reason="e.home.hireBlock(jobSel.id, hireOpts({ npc: who }))" data-hire-npc @go="run(e.home.hire(jobSel.id, hireOpts({ npc: who })), '現在請不動。')">請他做</ReasonButton>
         </div>
       </div>
 

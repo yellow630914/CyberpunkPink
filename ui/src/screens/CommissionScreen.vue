@@ -73,6 +73,8 @@ async function drop() {
   if (r.status === 'refused') ui.toast(r.reason ?? '放棄不了。', 'warn')
   else { tab.value = 'take'; void router.replace({ path: '/commission' }) }
 }
+/** 接案那一份報告的正文（中間人的開場，AI 寫的；沒有是 null，原樣顯示） */
+const pitch = computed(() => (job.value ? e.fixer.pitch(job.value.id) : null))
 const mainFace = computed(() => (typeof job.value?.commission.main === 'string' ? (job.value.commission.main as FaceId) : null))
 const typeName = computed(() => (job.value ? e.contentName('commission_type', String(job.value.commission.kind ?? '')) ?? '' : ''))
 </script>
@@ -109,7 +111,11 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
             <section class="panel cut pad stack">
               <p class="h">這件委託接下來了</p>
               <b>{{ job.title }}</b>
+              <p v-if="pitch" class="pitch" data-pitch>{{ pitch }}</p>
               <blockquote class="says">「{{ job.brief }}」</blockquote>
+              <ol v-if="job.stage_lines?.length" class="stage-lines" data-stage-lines>
+                <li v-for="(l, i) in job.stage_lines" :key="i"><b>{{ job.commission.stages[i]?.name ?? `第 ${i + 1} 段` }}</b>：{{ l }}</li>
+              </ol>
               <div class="kv"><span>談好的報酬</span><b><MoneyTag kind="cash" :amount="job.terms.reward" :size="14" /></b></div>
               <div v-if="job.terms.extra" class="kv" data-terms-extra><span>另外多一樣</span><b>{{ job.terms.extra.label }}</b></div>
               <div class="kv"><span>怎麼付</span><b>{{ PAY_NAME[job.terms.pay] }}</b></div>
@@ -134,6 +140,8 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
 </template>
 
 <style scoped>
+.pitch { margin: 0; line-height: var(--lh-prose); white-space: pre-wrap; }
+.stage-lines { margin: 0; padding-left: var(--space-5); font-size: var(--fs-xs); color: var(--ink-2); display: grid; gap: var(--space-1); }
 .screen { min-height: 100vh; display: flex; flex-direction: column; }
 .wrap { flex: 1; padding: var(--space-4); display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; min-width: 0; }

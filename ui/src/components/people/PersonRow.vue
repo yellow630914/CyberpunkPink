@@ -40,6 +40,7 @@ async function doUse(id: string) {
       <span v-if="role" class="fac-tag" data-person-role>{{ role }}</span>
       <span v-if="npc && npc.faction" class="fac-tag">{{ factionOf(npc, e.people.look) }}</span>
       <div v-if="npc" class="r">{{ identityOf(npc) }}</div>
+      <div v-if="p.doing" class="doing" data-person-doing>{{ p.doing }}</div>
       <div v-if="p.npc" class="heart" data-person-heart>{{ p.known ? `♥ ${p.affinity} ${stage}` : '還不認識' }}<span v-if="p.rel" class="tag" data-person-rel>{{ p.rel.name }}</span></div>
       <div class="acts">
         <template v-if="p.npc">
@@ -54,6 +55,7 @@ async function doUse(id: string) {
     <div class="bd">
       <b data-person-name>{{ p.name }}</b>
       <span v-if="role" class="fac-tag" data-person-role>{{ role }}</span>
+      <div v-if="p.doing" class="doing" data-person-doing>{{ p.doing }}</div>
       <div v-if="p.why" class="why" data-why>{{ p.why }}</div>
       <div v-if="target" class="acts"><button type="button" data-approach @click="approach">走過去</button></div>
     </div>
@@ -68,6 +70,7 @@ async function doUse(id: string) {
 .ava::after { content: ""; position: absolute; left: 5px; top: 28px; width: 34px; height: 22px; border-radius: 12px 12px 0 0; background: var(--b); }
 .bd { min-width: 0; overflow-wrap: anywhere; }
 .r { font-size: var(--fs-fine); color: var(--ink-3); }
+.doing { font-size: var(--fs-fine); color: var(--ink-3); font-style: italic; }
 .why { font-size: var(--fs-fine); color: var(--ink-3); margin-top: var(--space-1); }
 .heart { color: var(--a); font-size: var(--fs-fine); font-weight: 800; display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .fac-tag { font-size: var(--fs-tiny); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 5px; background: var(--bg-3); color: var(--ink-2); margin-left: var(--space-2); }

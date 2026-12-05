@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, Origin } from '../../src'
-import { ActionBlocked, SINK_RESIST, effectCtx, gridHere, meterOf } from '../../src'
+import { ActionBlocked, SINK_RESIST, effectCtx, gridHere, meterOf, spendExplore } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { enemiesFeature } from '../../src/features/enemies'
 import { exploreFeature } from '../../src/features/explore'
@@ -784,5 +784,80 @@ describe('不是沉溺區的戰鬥不受 sink.before 的影響', () => {
     expect(run(g).sink).toBeUndefined()
     const v = netrunView(g.k, g.state)!
     expect(v).toMatchObject({ pressure: 'trace', sink: [], unplug: { dc: null, block: null } })
+  })
+})
+
+// ===================================================================================================================
+// 七、M7-net-gaps（dev/work/M7-net-gaps.md 第 1、2 項；dev/adr/0028 第二、三節）：戰鬥帶拔線規則、別的功能花探索回合
+// ===================================================================================================================
+
+describe('M7-net-gaps：沉溺區的戰鬥帶 origin.ext.net.unplug（netcombat 的戰鬥中拔線讀它）', () => {
+  const unplugOfBattle = (g: G) => (g.state.battle!.origin.ext!.net as Rec).unplug as Rec | undefined
+
+  it('永晝園的數字：base 12、div 8、cap 25、fail 是 unplug.fail 夾在 hit_cap（2）；一般的追蹤度區沒有', () => {
+    const { game: g } = setup()
+    open(g, 'ever', { encounter: ['minion'], layers: ['前庭'] })
+    startFight(g)
+    expect(unplugOfBattle(g)).toEqual({ base: 12, div: 8, cap: 25, fail: 2 })
+    const { game: p } = setup()
+    open(p, 'plain', { encounter: ['minion'] })
+    startFight(p)
+    expect(unplugOfBattle(p)).toBeUndefined()
+  })
+
+  it('這一層探索中拔線失敗過了：每個人都在 blocked（原因句照探索中的）', () => {
+    const o = { pc: { attrs: { intellect: 14, resolve: 6, reflex: 14 }, skills: { interface: 3 }, ext: { testdeck: 1 } } }
+    const seed = seedWhere((x) => {
+      open(x, 'ever', { encounter: ['minion'], layers: ['前庭'] })
+      return logout(x.k, x.state).action === 'netrun.unplug'
+    }, o)
+    const { game: g } = setup({ ...o, seed })
+    open(g, 'ever', { encounter: ['minion'], layers: ['前庭'] })
+    g.commit(logout(g.k, g.state))
+    const why = unplugPlan(g.k, g.state, run(g))
+    expect(why.kind).toBe('blocked')
+    startFight(g)
+    const blocked = unplugOfBattle(g)!.blocked as Rec
+    expect(Object.keys(blocked).sort()).toEqual(['c1', 'pc'])
+    expect(blocked.pc).toBe((why as { reason: string }).reason)
+  })
+
+  it('這一層沒撐住 lock 的人在 blocked（「不想走」）；撐住的人不在', () => {
+    const pcOpts = { pc: { attrs: { intellect: 14, resolve: 8, reflex: 14 }, skills: { interface: 3 }, ext: { testdeck: 1 } } }
+    const seed = seedWhere((x) => {
+      addSink(x, 78)
+      open(x, 'ever', { grade: 3, encounter: ['minion'], layers: ['前庭'] })
+      return run(x).sink!.locked.l1?.length === 1
+    }, pcOpts)
+    const { game: g } = setup({ ...pcOpts, seed })
+    addSink(g, 78)
+    open(g, 'ever', { grade: 3, encounter: ['minion'], layers: ['前庭'] })
+    startFight(g)
+    const blocked = unplugOfBattle(g)!.blocked as Rec
+    expect(Object.keys(blocked)).toEqual(['pc'])
+    expect(blocked.pc).toMatch(/不想走/)
+  })
+})
+
+describe('M7-net-gaps：netrun 回答 explore.spend（別的功能花探索回合）', () => {
+  it('花 4 個回合：回合數 +4、沉溺區的累計照算（每 4 個 +1）、和自己走的探索回合同一條', () => {
+    const { game: g } = setup()
+    open(g, 'ever', { layers: ['前庭'] })
+    const r0 = run(g).round
+    const s0 = sinkOf(g)
+    const got = spendExplore(g.k, g.state, { rounds: 4, why: '測試', by: 'test' })
+    expect(typeof got).toBe('object')
+    commit(g, (got as { changes: Change[] }).changes)
+    expect(run(g).round).toBe(r0 + 4)
+    expect(sinkOf(g)).toBe(s0 + 1)
+    expect((got as { lines: string[] }).lines.join('')).toContain('沉溺 +1')
+  })
+
+  it('沒有這一趟：沒有人回答（null）；戰鬥中：原因', () => {
+    const { game: g } = setup()
+    expect(spendExplore(g.k, g.state, { rounds: 1, why: '測試', by: 'test' })).toBeNull()
+    open(g, 'ever', { encounter: ['minion'], layers: ['前庭'] })
+    startFight(g)
+    expect(spendExplore(g.k, g.state, { rounds: 1, why: '測試', by: 'test' })).toBe('正在戰鬥，先把這一場打完。')
   })
 })

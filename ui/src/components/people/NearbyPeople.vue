@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import PersonRow from './PersonRow.vue'
+import { splitPassers } from '../../lib/peopleView'
 import { useEngine } from '../../stores/engine'
 
 /**
@@ -21,6 +22,11 @@ function toggle() {
   try { localStorage.setItem(KEY, open.value ? '1' : '0') } catch { /* 寫不進去就只在這一頁有效 */ }
 }
 const list = computed(() => e.people.nearby())
+/** 無名路人（只是背景、不能互動）收成一列，展開才一個一個看；有名字的人照引擎的順序留在上面（M7-npc-gaps） */
+const split = computed(() => splitPassers(list.value.folded))
+const named = computed(() => split.value.named)
+const passers = computed(() => split.value.passers)
+const passOpen = ref(false)
 </script>
 
 <template>
@@ -31,7 +37,13 @@ const list = computed(() => e.people.nearby())
     <template v-if="list.folded.length">
       <button type="button" class="fold-btn" :aria-expanded="open" data-folded-toggle @click="toggle">還有 {{ list.folded.length }} 位在附近（現在不能互動）<span aria-hidden="true">{{ open ? '▲' : '▼' }}</span></button>
       <div v-if="open" class="fold-list" data-folded-list>
-        <PersonRow v-for="p in list.folded" :key="p.id" :p="p" folded />
+        <PersonRow v-for="p in named" :key="p.id" :p="p" folded />
+        <template v-if="passers.length">
+          <button type="button" class="fold-btn sub" :aria-expanded="passOpen" data-passers-toggle @click="passOpen = !passOpen">路過的人 {{ passers.length }} 位<span aria-hidden="true">{{ passOpen ? '▲' : '▼' }}</span></button>
+          <div v-if="passOpen" data-passers-list>
+            <PersonRow v-for="p in passers" :key="p.id" :p="p" folded />
+          </div>
+        </template>
       </div>
     </template>
   </section>
@@ -39,5 +51,6 @@ const list = computed(() => e.people.nearby())
 
 <style scoped>
 .fold-btn { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-4); background: var(--bg-1); border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); font: 700 var(--fs-fine) var(--font); text-align: left; cursor: pointer; margin-bottom: var(--space-3); }
+.fold-btn.sub { background: transparent; }
 .fold-btn:hover { background: var(--bg-2); }
 </style>

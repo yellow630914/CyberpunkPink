@@ -17,9 +17,9 @@
 // 入口（匯出純函式，回傳報告草稿；不成立丟 ActionBlocked）：resetShapeDraft（deep.reset_shape，SKIN 店）、changeBackDraft（deep.change_back）。
 
 import type { ActorId, BattleRun, BattleState, BattleUnit, Change, GameState, GridEffect, Kernel, Launch, ModQuery, ReportDraft, RollPart } from '../../core'
-import { ActionBlocked, clone, deriveRng, distance, isRecord, onField, rollCheck, sinkUpChanges } from '../../core'
+import { ActionBlocked, clone, deriveRng, distance, isRecord, onField, rollCheck, sinkUpChanges, spendExplore } from '../../core'
 import type { DeepRun, DeepState, TerrainKey, TerrainRules } from './model'
-import { ACTIONS, ORIGIN_BY, deepAfter, deepChange, deepRules, effectsOf, gradeAt, isInt, isText, nameOf, partyIds, readDeep, seaById, terrainKeys } from './model'
+import { ACTIONS, ORIGIN_BY, OWNER, deepAfter, deepChange, deepRules, effectsOf, gradeAt, isInt, isText, nameOf, partyIds, readDeep, seaById, terrainKeys } from './model'
 import { draftOf, rngStep } from './util'
 
 const BUSY = '正在戰鬥，先把這一場打完。'
@@ -147,8 +147,8 @@ function onBattleStart(k: Kernel, run: BattleRun): void {
           run.say(`聲音沒能把所有的人都帶走：${u.name} 一個人留在場上。`, 'deep.call', { unit: u.id, kept: true })
           continue
         }
-        run.say(`${u.name} 被聲音帶走了，這一場不在場。`, 'deep.call', { unit: u.id })
-        run.setOut(u, 'removed')
+        // 開戰時留在場外（核心的 sitOut：沒打這一場，三條軌不寫回、不算進全隊拔線；dev/adr/0028 第一節）
+        run.sitOut(u, `${u.name} 被聲音帶走了，這一場不在場。`, { why: 'deep.call' })
       }
     }
   }
@@ -526,28 +526,44 @@ export function resetShapeDraft(k: Kernel, state: GameState): ReportDraft {
   return draftOf(state, TERRAIN_ACTIONS.reset, 'reset', lines.join(''), [deepChange(next)], { lines })
 }
 
-/** 換回自己的衣服（千衣迴廊）：現在做不到的原因（做得到是 null）。 */
-export function changeBackBlock(state: GameState): string | null {
+/** 換回衣服花的探索回合（CYBERSPACE 8.6 節「千衣迴廊」）。 */
+const CHANGE_BACK_ROUNDS = 1
+const changeBackSpend = { rounds: CHANGE_BACK_ROUNDS, why: '換回自己的衣服', by: OWNER } as const
+
+/**
+ * 換回自己的衣服（千衣迴廊）：現在做不到的原因（做得到是 null）。
+ * 給了 k 也問探索回合花不花得掉（掛點 explore.spend；netrun 回答：不在地圖上、正在收尾）。
+ */
+export function changeBackBlock(state: GameState, k?: Kernel): string | null {
   const run = readDeep(state).run
   if (!run) return '現在不在深海裡。'
   if (state.battle) return BUSY
   if (!run.map || run.pending) return '要在海域裡才換得回來。'
   if (!partyIds(state).some((id) => costumeOf(run, id))) return '身上穿的已經是自己的衣服。'
+  if (k) {
+    const spent = spendExplore(k, state, changeBackSpend)
+    if (typeof spent === 'string') return spent
+  }
   return null
 }
 
 /**
- * 換回自己的衣服（報告 deep.change_back）：全隊臨時的外觀都拿掉；甲板的 SKIN 本來就沒動。
- * 設計書寫「花一個探索回合」：netrun 沒有讓別的功能花探索回合的入口（tickRun 在 features/netrun，不能 import），這裡只做換回，回合要由 netrun 開介面才算得上（見回報）。
+ * 換回自己的衣服（報告 deep.change_back）：全隊臨時的外觀都拿掉；甲板的 SKIN 本來就沒動。花一個探索回合（M7-net-gaps 第 2 項；dev/adr/0028 第三節）：
+ * 給了 k 就問掛點 explore.spend（netrun 回答：回合數、沉溺區的累計、定位倒數、感載消退、巡邏照回合走、撞上巡邏開戰），回答的變更、句子、拍子、開戰併進這一份。
+ * 沒給 k（舊的呼叫）或沒有人回答（現在沒有探索在跑）只換回、不花回合。
  */
-export function changeBackDraft(state: GameState): ReportDraft {
-  const block = changeBackBlock(state)
+export function changeBackDraft(state: GameState, k?: Kernel): ReportDraft {
+  const block = changeBackBlock(state, k)
   if (block) throw new ActionBlocked(block)
   const d = readDeep(state)
   const run = { ...d.run! }
   delete run.costume
-  const lines = ['你們換回了自己的衣服：千衣迴廊給的臨時外觀沒了，表演與社交的加成也沒了。']
-  return draftOf(state, TERRAIN_ACTIONS.back, 'back', lines.join(''), [deepChange({ ...d, run })], { lines })
+  const spent = k ? spendExplore(k, state, changeBackSpend) : null
+  if (typeof spent === 'string') throw new ActionBlocked(spent)
+  const lines = [`你們換回了自己的衣服：千衣迴廊給的臨時外觀沒了，表演與社交的加成也沒了${spent ? `（花了 ${CHANGE_BACK_ROUNDS} 個探索回合）` : ''}。`, ...(spent?.lines ?? [])]
+  return draftOf(state, TERRAIN_ACTIONS.back, 'back', lines.join(''), [deepChange({ ...d, run }), ...(spent?.changes ?? [])], {
+    lines, ...(spent?.beats?.length ? { timeline: spent.beats } : {}), ...(spent?.launch?.length ? { launch: spent.launch } : {}),
+  })
 }
 
 // ---- 安裝 ----

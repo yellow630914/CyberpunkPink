@@ -32,6 +32,8 @@
 //         區自己處理的 p（region.handled，沉船帶的接縫）不是人，不回答。匿名的人沒有 NPC 資料，不進 npcsHere。
 //         深海、永晝園、沉船帶現在沒有具名的人；之後網內有具名的人，回答 k.grid.peopleOn（dev/adr/0023 P13）。
 // 對外：netrunView、useNode、nodeUses、freeUses（不在哪一格都能做的：擦痕跡、留後門、用物品降追蹤度）、descend、logout、lossOf、tickRun。
+// 第八批（M7-net-gaps；dev/adr/0028）：回答 explore.spend（別的功能花探索回合，uses.ts 的 spendAnswer）；沉溺區的戰鬥帶 origin.ext.net.unplug（戰鬥中拔線的檢定，netcombat 讀）；
+//         setup.layer_decay（那一層探索回合感載不消退）、setup.lose（倒下丟東西的範圍）。
 
 import type { Feature, GameState, Kernel } from '../../core'
 import { ContentError, isRecord, toMinutes } from '../../core'
@@ -45,6 +47,7 @@ import { ACT_FACE, ACT_NET, AFFIX_KIND, FACILITY_KIND, NET_MAP_KIND, OWNER, REGI
 import { answerNetMove, netMapProblems, netMapReadyProblems, netMapWarnings } from './fixed'
 import { startRun, setupOf } from './start'
 import { installWalk } from './walk'
+import { spendAnswer } from './uses'
 import { registerAsked } from './asked'
 
 export {
@@ -154,6 +157,9 @@ export const netrunFeature: Feature = {
       if (rule.pleasure_mult !== 1) out.mul(rule.pleasure_mult)
       out.capAt(rule.hit_cap)
     })
+
+    // 別的功能要花探索回合（掛點 explore.spend；dev/adr/0028 第三節）：和自己的探索回合同一條
+    k.hooks.on('explore.spend', OWNER, (q) => spendAnswer(k, q))
 
     // 戰敗被接受：只把這一趟收掉（關地圖、清狀態），不另外發 activity.end（0018 第十節）
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome, result }) => (kind === 'defeat' && outcome === 'accept' ? onDefeatAccepted(k, state, origin, result) : undefined))

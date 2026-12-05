@@ -28,6 +28,11 @@ const blockOf = (o: RouteOffer): string | null => {
   const base = { route: o.route, key: o.key, pilot: pilot.value, ...(o.route === 'auction' ? { haggle: haggle.value } : {}) }
   return e.garage.buyBlock(base)
 }
+/** 黑市拍賣喊價（M7-economy-gaps）：一階一階加，對手當場回應；next_bid 是下一次的價，bid 是現況（誰領先、第幾輪）。不付錢，領先之後按「買」 */
+function bid(o: RouteOffer) {
+  const res = e.garage.bid(o.key)
+  if (res.why) ui.toast(res.why, 'warn'); else ui.toast(res.lines[0] ?? res.result ?? '喊價了。')
+}
 function buy(o: RouteOffer) {
   const res = e.garage.buy({ route: o.route, key: o.key, pilot: pilot.value, ...(o.route === 'auction' ? { haggle: haggle.value } : {}) })
   if (res.why) ui.toast(res.why, 'warn'); else ui.toast(res.lines[0] ?? '買下了。')
@@ -51,6 +56,10 @@ function buy(o: RouteOffer) {
         <GradeBadge :grade="o.grade" />
         <span class="grow"><b>{{ o.name }}</b><small v-if="o.block">{{ o.block }}</small></span>
         <MoneyTag kind="acc" :amount="o.price" :size="12" />
+        <template v-if="o.route === 'auction'">
+          <span v-if="o.bid" class="tag" :class="{ hot: o.bid.top === 'pc' }" data-bid-state>{{ o.bid.top === 'pc' ? '你領先' : '對手領先' }}・第 {{ o.bid.rounds }} 輪（還剩 {{ o.bid.rounds_left }}）</span>
+          <ReasonButton sm :reason="e.garage.bidBlock(o.key)" data-bid @go="bid(o)">喊價<template v-if="o.next_bid != null"> {{ o.next_bid }}</template></ReasonButton>
+        </template>
         <ReasonButton sm :pri="!o.block" :reason="blockOf(o)" data-buy @go="buy(o)">買</ReasonButton>
       </div>
       <p v-if="!view(rt.id)?.offers.length && !view(rt.id)?.block" class="empty-note">現在沒有東西在賣。</p>

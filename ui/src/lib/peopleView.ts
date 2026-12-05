@@ -9,7 +9,7 @@ import { formatTime } from '@engine/src'
 import type { FavorsState } from '@engine/src/features/favors'
 import { SIZE_NAME } from '@engine/src/features/favors'
 import type { InteractionView, MessageView, Memory, NearbyPerson, NewsItem, Npc, Relation } from '@engine/src/features/npcs'
-import { BRIDGE_PARAMS, CATEGORY_NAME, KIND_NAME, READ_CATEGORIES, STAGES, knowFactText, parseFact } from '@engine/src/features/npcs'
+import { BRIDGE_PARAMS, PASSER_ROLE, CATEGORY_NAME, KIND_NAME, READ_CATEGORIES, STAGES, knowFactText, parseFact } from '@engine/src/features/npcs'
 import type { ReadCategory } from '@engine/src/features/npcs'
 import type { Candidate, RosterRow } from '@engine/src/features/roster'
 
@@ -229,7 +229,7 @@ export const SOURCE_NAME: Record<string, string> = { rescued: '你救過', intro
 // 名單、順序、原因、距離、能不能做都是引擎的 nearbyPeople／gridView.people；這裡只有字（身分的中文）、圖示種類的對應、同一格合成一個代幣、以及「人的格子動作」的路由表。
 
 /** 身分的小字（引擎給的 role）：`npc` 不寫 */
-export const ROLE_NAME: Readonly<Record<string, string>> = { resident: '住戶', visitor: '訪客', staff: '家務', passenger: '乘客', net: '網內的人', rogue: '流竄 AI' }
+export const ROLE_NAME: Readonly<Record<string, string>> = { resident: '住戶', visitor: '訪客', staff: '家務', passenger: '乘客', net: '網內的人', rogue: '流竄 AI', passerby: '路人' }
 export const roleName = (role: string | undefined): string => (role ? ROLE_NAME[role] ?? '' : '')
 
 /** 地圖上人的圖示種類（MapToken.kind）：resident、visitor、staff 照名，其餘（npc、net、rogue、passenger、沒寫）都是 npc（ART_STYLE 沒有另外的顏色就沿用 npc） */
@@ -338,4 +338,12 @@ export function messageRows(list: MessageView[]): MessageRow[] {
     dcTitle: v.mods.map((m) => `${m.label} ${signed(m.value)}`).join('；'),
     chanceText: pct(v.chance),
   }))
+}
+
+/** 收起來的名單分兩組：有名字的人與路人（只分組，順序照引擎給的） */
+export function splitPassers(folded: readonly NearbyPerson[]): { named: NearbyPerson[]; passers: NearbyPerson[] } {
+  const named: NearbyPerson[] = []
+  const passers: NearbyPerson[] = []
+  for (const p of folded) (p.role === PASSER_ROLE ? passers : named).push(p)
+  return { named, passers }
 }

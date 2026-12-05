@@ -309,7 +309,7 @@ export interface BattleUnit {
   dmgMult: { hp: number; load: number }
   /**
    * 倒下或退出：out 寫的是怎麼退出的。down 是生命歸零倒下；burnout 是餘韻疊滿之後再過載、昏過去（沒受傷）；
-   * subdued 被制伏、surrendered 投降、fled 逃走、removed 被帶走、jacked_out 拔線離開（內海；我方每一個人都這樣退出時這一場是 jack_out，不是戰敗）。戰鬥中沒有人會死（COMBAT_SYSTEM 8.2 節）
+   * subdued 被制伏、surrendered 投降、fled 逃走、removed 被帶走、jacked_out 拔線離開（內海；我方每一個人都這樣退出時這一場是 jack_out，不是戰敗）；absent 是開戰時就留在場外（run.sitOut，沒打這一場）。戰鬥中沒有人會死（COMBAT_SYSTEM 8.2 節）
    */
   out?: string
   /** 這場戰鬥裡沉溺加了多少（快感傷害每次命中 +1）；結束時寫回角色 */
@@ -511,5 +511,7 @@ export const BATTLE_EVENTS = [
   'media',
   // 深海的地形：呼名、花粉、繫線（CYBERSPACE 8.6；features/deep/battle.ts）
   'deep.call', 'deep.pollen', 'deep.tether',
+  // 開戰時留在場外（run.sitOut；dev/adr/0028 第一節）：data.unit 是那個人，功能可以加 why（例：deep.call）
+  'absent',
 ] as const
 export type BattleEvent = (typeof BATTLE_EVENTS)[number]

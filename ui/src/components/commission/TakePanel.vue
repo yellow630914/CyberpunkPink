@@ -28,6 +28,25 @@ const payNow = computed(() => row.value?.pay.find(p => p.id === pay.value) ?? ro
 const note = ref<string[]>([])
 const working = ref(false)
 
+/**
+ * AI 寫的委託內容（M7-ai-wiring-a）：簡報打開時問一次引擎的讀表 commission_gen（標題、簡報、各階段一句）。
+ * 沒有 AI（或沒成）value 是 null，就照模板；接案時把拿到的值帶給引擎，引擎再驗一次。字原樣顯示，不審核。
+ * 每件委託問一次、結果記在這裡；序號防止換卡之後舊的回答蓋上來。
+ */
+interface Gen { value: { title: string; brief: string; stages: Array<{ name: string; line: string }> } | null; source: 'ai' | 'fallback'; problems?: string[] }
+const gens = ref<Record<string, Gen | 'loading'>>({})
+const genOf = computed<Gen | 'loading' | null>(() => (row.value ? gens.value[row.value.id] ?? null : null))
+async function loadGen(id: string, fixer: string) {
+  if (gens.value[id] !== undefined) return
+  gens.value = { ...gens.value, [id]: 'loading' }
+  const r = await e.fixer.gen({ id, fixer })
+  if (fixer !== props.fixerId) return
+  gens.value = { ...gens.value, [id]: { value: r.value as Gen['value'], source: r.source, ...(r.problems ? { problems: r.problems } : {}) } }
+}
+watch(row, (r) => { if (r && !r.block) void loadGen(r.id, props.fixerId) }, { immediate: true })
+watch(() => props.fixerId, () => { gens.value = {} })
+const gen = computed(() => { const g = genOf.value; return g && g !== 'loading' ? g.value : null })
+
 const placeName = (id: string | null | undefined): string => (id ? e.contentName('district', id) ?? id : '？')
 const jobsHere = computed(() => e.fixer.jobs().length)
 const lastResults = (r: ActOutcome): string[] => lastReport(r)?.narration?.results ?? []
@@ -44,7 +63,7 @@ async function accept() {
   if (!row.value || !payNow.value || working.value) return
   working.value = true
   const id = row.value.id
-  const r = await e.fixer.accept({ id, fixer: props.fixerId }, payNow.value.id)
+  const r = await e.fixer.accept({ id, fixer: props.fixerId }, payNow.value.id, gen.value ?? undefined)
   working.value = false
   if (r.status === 'refused') { ui.toast(r.reason ?? '接不了這件委託。', 'warn'); return }
   note.value = []
@@ -77,7 +96,9 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
           <div class="kv"><span>主面</span><b>{{ row.brief.main_name ?? '？' }}</b></div>
           <div class="kv"><span>條件</span><b class="warn-t">{{ row.brief.conditions.length ? row.brief.conditions.join('、') : '沒有附帶條件' }}</b></div>
         </div>
-        <blockquote class="says">「{{ row.brief.brief }}」<small v-if="row.brief.main_text"> {{ row.brief.main_text }}</small></blockquote>
+        <p v-if="genOf === 'loading'" class="t-fine" data-gen-loading>AI 正在替這件案子寫簡報……</p>
+        <p v-else-if="gen" class="gen-title" data-gen-title>{{ gen.title }}<small class="tag">AI 寫的</small></p>
+        <blockquote class="says" data-brief>「{{ gen ? gen.brief : row.brief.brief }}」<small v-if="row.brief.main_text"> {{ row.brief.main_text }}</small></blockquote>
         <div v-if="row.net" class="netnote" data-net-note>
           <b>這是一件要潛進去的委託</b>
           <span>{{ row.net.text }}</span>
@@ -90,6 +111,9 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
             <template v-if="s.known && s.faces">：{{ s.faces.map(f => FACE_ICON[f as FaceId] ?? f).join(' ') }}</template><template v-else>：？</template>
           </span>
         </div>
+        <ol v-if="gen" class="stage-lines" data-gen-stages>
+          <li v-for="(st, i) in gen.stages" :key="i"><b>{{ st.name }}</b>：{{ st.line }}</li>
+        </ol>
         <p class="h">談判<Hint title="談判">接案前可以再談一輪（交涉）：談成了報酬多一點，大失敗她今天不再給你這一件。每件委託一次。</Hint></p>
         <div class="kv"><span>報酬（她抽成 {{ Math.round((entry?.cut ?? 0) * 100) }}%）</span><b><MoneyTag kind="cash" :amount="row.offer.reward" :size="14" /></b></div>
         <div v-if="row.brief.extra_label" class="kv" data-extra><span>另外多一樣<Hint title="報酬的另一樣東西">這件委託除了現金，還給一樣東西；現金已經是引擎算過的（報酬欄寫的就是談出來的數字），交涉與三種付法都算在這個數字上。東西在做完、結算的時候給。</Hint></span><b>{{ row.brief.extra_label }}</b></div>
@@ -134,6 +158,8 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
 .pay small { white-space: normal; }
 .fc { width: 28px; height: 28px; display: grid; place-items: center; font-weight: 900; font-size: var(--fs-sm); border-radius: 6px; flex: none; background: var(--bg-3); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ap); }
 .fc.m { background: var(--ink-2); color: var(--bg); } .fc.n { background: var(--net); color: var(--bg); } .fc.o { background: var(--ep); color: var(--bg); }
+.gen-title { margin: 0; font-weight: 800; display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.stage-lines { margin: 0; padding-left: var(--space-5); font-size: var(--fs-xs); color: var(--ink-2); display: grid; gap: var(--space-1); }
 .says { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); font-size: var(--fs-sm); color: var(--ink-2); }
 .says small { color: var(--ink-3); }
 .track { display: flex; gap: var(--space-2); flex-wrap: wrap; }

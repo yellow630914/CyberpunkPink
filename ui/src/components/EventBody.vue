@@ -19,6 +19,8 @@ const ui = useUi()
 const view = computed(() => e.event.view())
 const scan = computed(() => e.event.scan())
 const freeText = ref('')
+/** 開頭的正文：AI 寫了（event.open 那一份有 narration.text）就顯示它取代模板的開頭，沒有就顯示引擎的 text；字原樣顯示（M7-ai-wiring-a） */
+const bodyText = computed(() => e.event.openText() ?? view.value?.text ?? '')
 
 /** 這一步提交的報告裡的事件那一份（擲骰與結果）轉成要顯示的卡 */
 function cardOf(reports: Report[] | undefined): EngineLogEntry | null {
@@ -57,7 +59,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
       <ScanDialog v-if="scan" :view="scan" :busy="e.busy" @choose="choose" @locked="warn" />
       <template v-else>
         <div v-if="view.cast.length" class="cast"><span v-for="c in view.cast" :key="c.role" class="tag">{{ c.name }}</span></div>
-        <p v-for="(p, i) in view.text.split('\n')" :key="i" class="prose" data-text>{{ p }}</p>
+        <p v-for="(p, i) in bodyText.split('\n')" :key="i" class="prose" data-text>{{ p }}</p>
         <div class="opts" role="group" aria-label="選項">
           <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!o.locked }" :aria-disabled="o.locked ? 'true' : undefined" :title="o.locked ?? undefined" :disabled="e.busy" :data-opt="o.id" @click="o.locked ? warn(o.locked) : choose(o.id)">
             <span class="ot">{{ o.text }}</span>

@@ -2,7 +2,7 @@
 // 閘門（通過、往下一層、破解、憑證、後門鑰匙）、休息點（每一層一次）、遭遇節點（開戰、潛行繞過）；檔案庫、控制節點、人、安全點與擦痕跡在 nodes.ts。
 // 規格：CYBERSPACE 8.1 節（節點表：閘門、休息點；「探索不算脫離戰鬥」）；dev/adr/0018 N5、N6、N23；dev/work/M3-netrun.md 要做的第 7、8 項、dev/work/M3-netrun-nodes.md。
 
-import type { Change, GameState, GridCtx, GridUse, Kernel, MarkerDef, ReportDraft } from '../../core'
+import type { Change, ExploreSpendAnswer, ExploreSpendQuery, GameState, GridCtx, GridUse, Kernel, MarkerDef, ReportDraft } from '../../core'
 import { ActionBlocked, NEAR_RANGE, Sheet, chebyshev, clone, gridHere, instanceDef, isRecord, sightOf } from '../../core'
 import { draft, onRoute, runRegion } from './common'
 import { backdoorDraft, backdoorUse } from './dig'
@@ -204,6 +204,30 @@ export function tickRun(k: Kernel, state: GameState, run: NetRun): Change[] {
   const out = newOut()
   advanceRound(k, state, w, out)
   return [...out.changes, ...workChanges(state, w)]
+}
+
+/**
+ * 掛點 explore.spend 的回答（dev/adr/0028 第三節）：別的功能要花 q.rounds 個探索回合（例：深海千衣迴廊換回自己的衣服）。
+ * 沒有這一趟不回答；有一趟但在戰鬥中、人不在這一趟的地圖上、這一趟正在收尾回原因；
+ * 否則和自己的探索回合同一條（advanceRound：回合數、沉溺區的累計、定位倒數、感載消退、netrun.round、巡邏照回合走）；定位倒數到 0 就不再往下過（收尾由 report.after）；
+ * 花完之後站在節點上撞上巡邏的話開戰（patrolFight）。處理函式只讀：回傳的變更最後一筆是這一趟的新狀態（ext.netrun）。
+ */
+export function spendAnswer(k: Kernel, q: ExploreSpendQuery): ExploreSpendAnswer | string | undefined {
+  const { state } = q
+  const run = readRun(state)
+  if (!run) return undefined
+  if (state.battle) return BUSY
+  const h = hereOf(k, state)
+  if (!h || run.over || run.asked || run.goal.done === true) return '要在網內的地圖上才能花探索回合。'
+  const w = workOf(run, h.net)
+  const out = newOut()
+  for (let i = 0; i < q.rounds; i++) if (advanceRound(k, state, w, out)) break
+  const node = nodeAt(w.net, h.at.sheet, h.at)
+  if (node) patrolFight(k, state, w, out, node.id)
+  return {
+    changes: [...out.changes, ...workChanges(state, w)], lines: out.lines,
+    ...(out.beats.length ? { beats: out.beats } : {}), ...(out.launch.length ? { launch: out.launch } : {}),
+  }
 }
 
 /** 往下一層：站在已經打開的閘門上；人放到下一層的入口，追蹤度不歸零。 */

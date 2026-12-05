@@ -10,7 +10,7 @@ import { ACT_FACE, NET_MODE, OWNER, TRACE, netExtChange, readRun, runChange, net
 import { moverChanges } from './patrol'
 import { roundTime, teamStealth } from './rounds'
 import { netrunRules } from './rules'
-import { battleEnd, runSinkRule } from './sink'
+import { battleEnd, battleUnplug, runSinkRule } from './sink'
 import { layerLabel, partyOf, setupOf } from './start'
 
 /** 帶進戰鬥的、發起這一趟的人給的鍵：副本靠 commission 與 stage 認出「這一場是我的」，戰敗的流程讀 defeat_event 與 located_event。 */
@@ -88,6 +88,9 @@ export function battleLaunch(k: Kernel, state: GameState, run: NetRun, net: NetE
     // 連動讓這一段的追蹤度上升減半：戰鬥裡的每一次上升也減半（M3 審查應修 2）
     ...(setupOf(run).fx.trace_half ? { trace_half: true } : {}),
   }
+  // 沉溺區：戰鬥中拔線也要過檢定（netcombat 讀 unplug；dev/adr/0028 第二節）
+  const unplug = battleUnplug(k, state, run, sheetId)
+  if (unplug) (ext.net as Record<string, unknown>).unplug = unplug
   const field: Record<string, boolean | number> = {}
   if (region.pressure === 'trace' && k.meters.has(TRACE)) field.trace = meterOf(k, state, TRACE, run.map)
   if (region.safe) field.safe = true
@@ -124,6 +127,8 @@ export function eventFightPart(k: Kernel, state: GameState, event: string): Part
     reinforce: noPursuit ? {} : reinforceOf(k, state, run), locate_rounds: rules.locate_rounds, ...(noPursuit ? { pursuit: false } : {}),
     ...(setupOf(run).fx.trace_half ? { trace_half: true } : {}),
   }
+  const unplug = battleUnplug(k, state, run, at.sheet)
+  if (unplug) (ext.net as Record<string, unknown>).unplug = unplug
   const field: Record<string, boolean | number> = {}
   if (region.pressure === 'trace' && k.meters.has(TRACE)) field.trace = meterOf(k, state, TRACE, run.map)
   if (region.safe) field.safe = true
@@ -222,7 +227,7 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
   if (unpinned) {
     for (let i = 0; i < netrunRules(k).unpinned_rounds; i++) {
       next = { ...next, round: next.round + 1, ...(next.located !== undefined ? { located: Math.max(0, next.located - 1) } : {}) }
-      changes.push(...decayChanges(k, state, true), ...roundHook(k, state, next), ...roundTime(k, next, 1))
+      changes.push(...decayChanges(k, state, true, next), ...roundHook(k, state, next), ...roundTime(k, next, 1))
     }
     lines.push('釘子拆掉花了一點時間。')
   }

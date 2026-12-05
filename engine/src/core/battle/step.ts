@@ -19,7 +19,7 @@ import { BattleBlocked, performAction } from './act'
 import { aiStep } from './ai'
 import type { BattleActionDef, BattleActionGroup, BattleKernel, BattlePick, BattleTargetKind, BattleTargetOption } from './registry'
 import { actionCost, actionIcon, flashBlock, hullBlock } from './registry'
-import { SINK_RESIST, modeOf, sinkRise } from './rules'
+import { ABSENT, SINK_RESIST, modeOf, sinkRise } from './rules'
 import { BattleRun } from './run'
 import type { BattleSetup } from './setup'
 import { setupBattle } from './setup'
@@ -185,7 +185,8 @@ function writeBack(k: BattleKernel, state: GameState, b: BattleState): { changes
       else if (u.out === 'subdued') lines.push(`被制伏：${u.name}`)
     }
     const a = u.actor ? state.actors[u.actor] : undefined
-    if (!a) continue
+    // 開戰時就不在場的人（run.sitOut）沒有打這一場：三條軌照他自己的，不寫回（開場時功能掛上去的不會跟著回去）
+    if (!a || u.out === ABSENT) continue
     const track = (name: 'hp' | 'load' | 'afterglow' | 'sink', to: number) => {
       const delta = Math.round(to) - a[name]
       if (delta) changes.push({ op: 'actor.track', id: a.id, track: name, delta })

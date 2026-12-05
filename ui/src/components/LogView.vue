@@ -6,6 +6,7 @@ import { useEngine } from '../stores/engine'
 import { groupAfter } from '../lib/imageView'
 import IllustrateBar from './image/IllustrateBar.vue'
 import SceneFigure from './image/SceneFigure.vue'
+import MoreTextBar from './MoreTextBar.vue'
 /**
  * 紀錄（UI.md 3.2 節）：系統行、正文、網內的段落、擲骰行、變化。
  * illustrate（主畫面才開；M7-ui-image-b）：每一則多一顆「插圖」，圖插在分鏡指定的段落之後（段落照引擎的分法）。
@@ -43,6 +44,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
         </div>
       </div>
       <IllustrateBar v-if="canIllustrate(e)" :report-id="String(e.id)" :paragraphs="e.prose.length" />
+      <MoreTextBar v-if="canIllustrate(e)" :report-id="String(e.id)" />
       <div v-if="'notices' in e && e.notices.length" class="notices">
         <p v-for="(n, i) in e.notices" :key="i">{{ n }}</p>
       </div>

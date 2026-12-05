@@ -9,10 +9,11 @@
 // 拔線（unplug.ts）與每層開始的 lock 檢定（這裡）：沉溺 ≥ lock.at 的人過 lock.basic 的檢定，失敗這一層他不能主動拔線（他自己不想走）。
 
 import type { ActorId, Change, GameState, Kernel, TimelineBeat } from '../../core'
-import { sinkUpChanges } from '../../core'
+import { instanceDef, sinkUpChanges } from '../../core'
 import { checkBeat, passed, rollPicked, skillAttr } from './checks'
 import { runRegion } from './common'
 import type { NetRegion, NetRun, SinkRule, SinkRun } from './model'
+import { netExt } from './model'
 import type { Out, Work } from './rounds'
 import { layerLabel, partyOf, setupOf } from './start'
 
@@ -153,3 +154,40 @@ export function battleEnd(k: Kernel, state: GameState, rule: SinkRule, units: Re
   const ids = [...new Set(Object.values(units).filter((u) => u.side === 'ally' && typeof u.actor === 'string' && STAYED.has(u.out) && !!state.actors[u.actor]).map((u) => u.actor!))]
   return gain(k, state, rule, ids, rule.battle, '這場戰鬥結束')
 }
+
+// ---- 拔線用到的（unplug.ts 與開戰的 fight.ts 共用；放這裡免得 fight → unplug → rounds → fight 繞一圈） ----
+
+export const namesOf = (state: GameState, ids: readonly ActorId[]): string => ids.map((id) => state.actors[id]?.name ?? id).join('、')
+
+/** 這一層（現在站的這一張圖）有沒有安全點：版面上有 b 標記，而且不是訊號死角（死角也是 b，ext.net.blind 認它）。 */
+export function hasSafePoint(k: Kernel, state: GameState, run: NetRun): boolean {
+  const inst = state.maps.instances[run.map]
+  const sheetId = run.layers[run.layer]
+  if (!inst || !sheetId) return false
+  const def = instanceDef(k, inst).sheets.find((x) => x.id === sheetId)
+  const blind = netExt(state, run.map)?.blind?.[sheetId] ?? []
+  return (def?.cells ?? []).some((m) => m.mark === 'b' && !blind.includes(m.id))
+}
+
+/**
+ * 沉溺區的戰鬥帶給 netcombat 的拔線規則（origin.ext.net.unplug；dev/adr/0028 第二節；不是沉溺區是 undefined：戰鬥中拔線自由）。
+ * fail 已經夾過 hit_cap；blocked 是這一層現在不能主動拔線的人與原因（這一層拔線失敗過了：全隊；沒撐住 lock 的人：他自己）。
+ * 戰鬥中拔線沒過不記進這一層的 failed（暫定）：那是一個人的事，探索中的拔線照舊看這一層的帳。
+ */
+export function battleUnplug(k: Kernel, state: GameState, run: NetRun, sheetId: string): Record<string, unknown> | undefined {
+  const rule = sinkRuleOf(runRegion(k, run))
+  if (!rule) return undefined
+  const mine = sinkRunOf(run)
+  const ids = partyOf(state)
+  const safe = hasSafePoint(k, state, run)
+  const blocked: Record<string, string> = {}
+  if (mine.failed.includes(sheetId)) {
+    const why = safe ? '這一層拔線失敗過了，不能再拔：只能走到安全點。' : '這一層不能再拔線。'
+    for (const id of ids) blocked[id] = why
+  } else {
+    for (const id of mine.locked[sheetId] ?? []) if (ids.includes(id)) blocked[id] = `${namesOf(state, [id])}不想走：${safe ? '這一層不能主動拔線，只能走到安全點。' : '這一層不能再拔線。'}`
+  }
+  const u = rule.unplug
+  return { base: u.base, div: u.div, cap: u.cap, fail: Math.min(u.fail, rule.hit_cap), ...(Object.keys(blocked).length ? { blocked } : {}) }
+}
+
