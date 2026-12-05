@@ -42,3 +42,14 @@ dict 加四筆（出處都是 docs/content/QUESTS.md，每筆在 `section`、`li
 - Q2 忠犬原文有「沉溺每週 +1」，你的單只提到渴求的 +2；我照原文加了 `sink_weekly_gain` 1。
 - Q3 忠犬「協力 +4」：照牆內版寫成 `assist_vs` 2 加 `check.vs` 4（LEWD 第 4 節說明原型與牆內版相同）。
 - 另：工作樹有一個不是我改的 dev/invariants.md 變更與 dev/adr/0061-*.md 新檔，沒動。
+
+## 追加（總指揮審定後）
+
+- 聚光「亮點」：改用牆內版觀眾級距近似，effects 為 watched +3、audience:1 +1、audience:2 +1（最多 +5）。這是近似不是缺口：dict 多 `approx` 欄，tuning.py 轉成 unresolved class `approx`（hold false）；原 engine-gap 拿掉。engine-gap 共 4 條新增（忠犬 2、冰后 1、渴求 1）。
+- 渴求「第一次過載退 2 點行動點」：查過，寫不出，維持 gap。ADR 0058 給了 `uses.overloads`、`overloadedIn`、技能的 `needs.overloaded`、`last.overloaded`，但 tuning 只有 `partner_overload`（搭檔過載）一個過載掛點；沒有「自己過載時退行動點」的效果、開關，被動效果也沒有觸發欄位。缺的是 tuning 的自己過載掛點加「每場一次、退 N 點行動點」的寫法。
+- 重跑 build_all.py：成功；check-pack 總包 0 錯；unittest 全綠（結果見回報）。
+
+## 總指揮審定（2026-12-05）
+
+- 收下：聚光的亮點用觀眾級距近似（`approx`，不擋）；渴求的過載退還行動點維持 engine-gap（缺調校自己過載的掛點）。
+- 4 條 engine-gap（忠犬 2、冰后 1、渴求 1）數量少，照收束不另開引擎單，列進總表，平衡階段再看。

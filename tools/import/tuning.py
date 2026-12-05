@@ -91,6 +91,8 @@ def convert(doc_path: str | None = None) -> dict:
                 continue
             for g in m['gaps']:
                 unresolved.append({'kind': 'tuning', 'id': tid, 'class': 'engine-gap', 'hold': False, 'line': m.get('line', 0), 'text': m['name'], 'reason': g})
+            for g in m.get('approx', []):   # IMP-35：寫得出近似的，記成 approx（不是缺口）
+                unresolved.append({'kind': 'tuning', 'id': tid, 'class': 'approx', 'hold': False, 'line': m.get('line', 0), 'text': m['name'], 'reason': g})
             entries.append(e)
             seen.add(tid)
             src[tid] = {'doc': m['doc'], 'section': m['section'], 'line': m.get('line', 0), 'mechanics': d['_meta']['sources'][m['basis']]}

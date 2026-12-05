@@ -12,7 +12,7 @@
 //   條件  knows（{ npc? }）、affinity_stage（{ npc?, min?, max? }，段寫 id 或第幾段）
 //   變更  npcs.roster、npcs.gen、npcs.drop、npcs.promote、npcs.sweep、npcs.meet、npcs.known、npcs.watch、npcs.relation、npcs.patch、npcs.did（今天做過的互動；形狀見各自的註解）
 //   掛鉤  creation.step（建角第 5 步：生命軌跡帶 npc 的結果，生成一個人、認識、進名單、設關係；creation.ts）、report.before（報告的位置換到還沒有名單的一區，就建那一區的名單）、director.cast（指定的固定 NPC、主角認識的人、照當下的區新生成的人；生成的可以由發起的人指定 id）、
-//         activity.end（事件結束：臨時角色有條目的升格，沒有的清掉）
+//         activity.end（事件結束：臨時角色有條目的升格，沒有的清掉）、npc.spawn（生成一位留下來的人：資料、角色、名單，不掛臨時記號；M7-small-6）
 //   狀態  state.ext.npcs：{ gen, rosters, seq, rel, over }（形狀見 model.ts）
 // 行動種類  資料裡 owner 是 npcs 的 npc_chat、npc_gift、npc_seduce、npc_ask_small／mid／big、npc_intimidate、npc_steal、npc_read_bridge（ready 時註冊；interact.ts）
 // 報告：npc.meet、npc.watch、各種互動（kind 都是 social）。
@@ -25,7 +25,7 @@
 //   條件 npc_here（同一處）與 npc_near（相鄰）、掛點 action.target 的回答（interact.ts）、附近的人 nearbyPeople（nearby.ts）、掛點 transit.passengers 的回答（cells.ts）、
 //   遠端傳訊三種行動 npcs.msg.chat／news／meet（msg.ts；認識的人不在身邊也能傳訊，當面的互動仍要相鄰）；規則表 npc_interact_rule 多 far_kinds 與 msg。
 
-import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, ReportDraft } from '../../core'
+import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, NpcSpawnAnswer, NpcSpawnQuery, ReportDraft } from '../../core'
 import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf, thenOf } from '../../core'
 import { installNpcsAi, meetForms } from './ai'
 import { installCells } from './cells'
@@ -541,6 +541,25 @@ function castGen(k: Kernel, state: GameState, event: string, role: string, spec:
   return { actor: id, changes: [{ op: 'npcs.gen', npc: n }, { op: 'actor.add', actor: a }] }
 }
 
+/**
+ * 掛點 npc.spawn 的回答（M7-small-6；dev/adr/0061）：照 gen 生一位留下來的人——存資料（npcs.gen）、放進 state.actors（不掛臨時記號，事件結束的 sweep 不清他）、
+ * 進他那一區的名單（npcs.promote）。不建關係條目（要認識照舊走 meet）。gen 的寫法同 cast 的 gen（castLooks 讀 gender、occupation、wealth_min、age），
+ * 另外 kind（沒寫是 citizen）、faction、name、district（沒寫是主角現在這一區）。id 已經有人用了、沒有區、生不出來就不答。
+ */
+function spawnAnswer(k: Kernel, q: NpcSpawnQuery): NpcSpawnAnswer | undefined {
+  const { state, gen } = q
+  const district = isText(gen.district) ? gen.district : state.location.district
+  if (!district || own(state.actors, q.id) || npcOf(k, state, q.id)) return undefined
+  const kind: NpcKind = (NPC_KINDS as readonly unknown[]).includes(gen.kind) ? (gen.kind as NpcKind) : 'citizen'
+  const n = generateNpc(k, state, district, `spawn:${q.seed}`, {
+    id: q.id, kind, taken: takenNames(k, state),
+    ...(isText(gen.faction) ? { faction: gen.faction } : {}), ...(isText(gen.name) ? { name: gen.name } : {}),
+    ...castLooks(gen),
+  })
+  if (!n) return undefined
+  return { actor: q.id, changes: [{ op: 'npcs.gen', npc: n }, { op: 'actor.add', actor: buildActor(k, n) }, { op: 'npcs.promote', npc: q.id }] }
+}
+
 // ---- 功能 ----
 
 /**
@@ -735,6 +754,8 @@ export const npcsFeature: Feature = {
       if (isRecord(spec.known)) return castKnown(k, state, event, role, spec.known)
       if (isRecord(spec.gen)) return castGen(k, state, event, role, spec.gen)
     })
+    // ---- 生成一位留下來的人（掛點 npc.spawn；M7-small-6：打工的生成雇主）----
+    k.hooks.on('npc.spawn', OWNER, (q) => spawnAnswer(k, q))
     // ---- 登場角色的屬性（M7-engine-I BP8；掛點由 director 宣告）：事件的 $a.faction 是他的勢力（固定與生成的都照 npcOf）；
     //      $a.quest 是他的任務線（M7-small-3；GI-3：questOfNpc）。不是 NPC 不答；兩項都沒有不答 ----
     k.hooks.on('director.role', OWNER, ({ state, actor }) => {

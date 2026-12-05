@@ -58,6 +58,8 @@ class Tuning(unittest.TestCase):
         self.assertEqual(by['tn_ice_queen_proto']['effects'][0]['amount'], 5)
         self.assertEqual(sorted(by['tn_ice_queen_proto']['flags']), ['afterglow_none', 'no_intimacy_anchor', 'sink_resist'])
         self.assertEqual(by['tn_spotlight_proto']['effects'][0]['amount'], 3)
+        self.assertEqual([x['check']['tags'][0] for x in by['tn_spotlight_proto']['effects']], ['watched', 'audience:1', 'audience:2'])   # 亮點的近似，最多 +5
+        self.assertTrue([u for u in r['unresolved'] if u['id'] == 'tn_spotlight_proto' and u['class'] == 'approx'])
         self.assertEqual(by['tn_spotlight_proto']['cons'][0]['amount'], -3)
         self.assertIn('fame_double', by['tn_spotlight_proto']['flags'])
         for tid in protos[1:]:   # 附帶效果留在結局，調校本身不帶 wa_justice_net、燈熄 +1

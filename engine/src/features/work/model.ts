@@ -5,7 +5,7 @@
 // 不碰登錄表（登記在 index.ts）。
 //
 // 內容種類：
-//   job       { id, name, facility, district?, employer?: npc, check?: { attr, skill?, dc }, wage, pay: 'cred' | 'cash',
+//   job       { id, name, facility, district?, employer?: npc, employer_role?: { title, gen? }, check?: { attr, skill?, dc }, wage, pay: 'cred' | 'cash',
 //               days?: { weekday?: [0～6], time?: [時段] }, perks?: 效果[], stages: [{ name, mult, perks?, need?, adult?, tags? }],
 //               modes?, cut?, wage_formula? }（M4-venues）
 //             modes  { [模式 id]: { name, wage, check?: 同 job.check | false, tags?, perks?, amnesia?, every?: [{ hours, effects }] } }：
@@ -17,12 +17,16 @@
 //             check 沒寫就是不擲（當成功）；dc 是整數或階梯的名字（easy、normal……）；
 //             stages 兩個或三個，第一個沒有 need，其餘都要有 need: { hours, affinity, extra?: 條件 }（hours 是這份工作累計做滿幾小時：第二階 30、第三階 72，DOWNTIME 4.1a；不看班數，免得用很短的班刷次數）；
 //             adult 與 tags：這個階段用到的題材；tags 裡有被玩家關掉的，這一階不問、停在前一階
+//             employer_role（M7-small-6；dev/adr/0061）：沒有固定雇主的工作寫「生成的雇主」——title 是稱呼（店長、領班），gen 是生成的條件（寫法同事件 cast 的 gen，不分版本；
+//                    沒寫 kind 是 staff、沒寫 occupation 是 title、沒寫 district 是工作的 district）。和 employer 只能寫一個。第一次需要雇主時（上班、事件 { trigger: employer }）
+//                    經掛點 npc.spawn 生一位，id 記在 state.ext.work.jobs[工作].employer，之後同一份工作都是他（employer.ts）
 //   work_rule { id: 'default', hours, degree_mult, fumble_affinity, partner_affinity }：蓋掉下面 DEFAULT_WORK_RULES 的數字
 //
-// 狀態 state.ext.work：{ jobs: { [工作 id]: { shifts, minutes, stage, asked, last, modes } }, announce }（形狀見 WorkState；shifts 是班數，minutes 是累計分鐘，升階看它；modes 是每個模式累計的分鐘）。
+// 狀態 state.ext.work：{ jobs: { [工作 id]: { shifts, minutes, stage, asked, last, modes, employer } }, announce }（形狀見 WorkState；shifts 是班數，minutes 是累計分鐘，升階看它；modes 是每個模式累計的分鐘；
+//   employer 是生成的雇主的 id，只有寫 employer_role 的工作、生過之後才有）。
 
 import type { Condition, ContentEntry, Degree, GameState, Kernel, SegmentId, Weekday } from '../../core'
-import { ATTR_IDS, DC_TIERS, SEGMENT_IDS, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, tagsAllowed } from '../../core'
+import { ATTR_IDS, DC_TIERS, SEGMENT_IDS, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, spawnGenProblems, tagsAllowed } from '../../core'
 
 export const OWNER = 'work'
 /** state.ext 的鍵 */
@@ -107,6 +111,18 @@ export interface WageFormula {
   add: Array<{ stat?: string; meter?: string; div: number }>
 }
 
+/**
+ * 生成的雇主（M7-small-6；dev/adr/0061）：沒有固定雇主的工作寫這個。title 是稱呼（店長、領班、賣乾貨的攤主），
+ * gen 是生成的條件（寫法同事件 cast 的 gen，不分版本；核心 spawnGenProblems 驗）。
+ */
+export interface EmployerRole {
+  title: string
+  gen?: Record<string, unknown>
+}
+
+/** employer_role 的稱呼最多幾個字。 */
+export const EMPLOYER_TITLE_MAX = 30
+
 export interface JobEntry extends ContentEntry {
   /** 制服（M6-dress；格式與規則見 uniform.ts） */
   uniform?: { mode: 'own' | 'issue'; require?: unknown; items?: Array<{ item: string; slot?: string }>; text?: string }
@@ -114,6 +130,8 @@ export interface JobEntry extends ContentEntry {
   facility: string
   district?: string
   employer?: string
+  /** 生成的雇主（和 employer 只能寫一個） */
+  employer_role?: EmployerRole
   check?: JobCheck
   /** 時薪（有 modes 或 wage_formula 時可以不寫，當 0） */
   wage: number
@@ -219,12 +237,26 @@ export function uniformProblems(raw: unknown): string[] {
   return p
 }
 
+/** employer_role 的格式（沒寫是空的）：{ title, gen? }，不收別的鍵。 */
+export function employerRoleProblems(raw: unknown): string[] {
+  if (raw === undefined) return []
+  if (!isRecord(raw)) return ['employer_role 要是 { title, gen? }（生成的雇主：title 是稱呼，例：店長）']
+  const p: string[] = []
+  for (const key of Object.keys(raw)) if (key !== 'title' && key !== 'gen') p.push(`employer_role 沒有 ${key} 這個欄位（可以寫：title、gen）`)
+  if (!isText(raw.title)) p.push('employer_role.title 要是稱呼（例：店長、領班）')
+  else if ([...raw.title].length > EMPLOYER_TITLE_MAX) p.push(`employer_role.title 最多 ${EMPLOYER_TITLE_MAX} 個字`)
+  if (raw.gen !== undefined) p.push(...spawnGenProblems(raw.gen, 'employer_role.gen'))
+  return p
+}
+
 export function jobProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.name)) p.push('要有 name')
   if (!isText(e.facility)) p.push('要有 facility（設施的種類，或「街區 id/標記 id」）')
   if (e.district !== undefined && !isText(e.district)) p.push('district 要是區的 id')
   if (e.employer !== undefined && !isText(e.employer)) p.push('employer 要是 NPC 的 id')
+  p.push(...employerRoleProblems(e.employer_role))
+  if (e.employer !== undefined && e.employer_role !== undefined) p.push('employer 與 employer_role 只能寫一個（固定的雇主寫 employer；沒有固定雇主、由引擎生一位的寫 employer_role）')
   if (e.kinds !== undefined && !(Array.isArray(e.kinds) && e.kinds.every(isText))) p.push('kinds 要是場合的陣列（例：["pleasure"]；收入加成 income_pct.<種類> 讀它）')
   if (e.check !== undefined) p.push(...checkProblems(e.check))
   p.push(...uniformProblems(e.uniform))
@@ -348,6 +380,8 @@ export interface JobState {
   last: LastShift | null
   /** 每個模式累計做了多少分鐘（有 modes 的工作才有這一格；沒做過就沒有） */
   modes?: Record<string, number>
+  /** 生成的雇主的 id（寫 employer_role 的工作、生過之後才有；M7-small-6） */
+  employer?: string
 }
 
 export interface WorkState {
@@ -384,6 +418,8 @@ export function readWork(state: Pick<GameState, 'ext'>): WorkState {
       }
       const modes = isRecord(j.modes) ? (Object.fromEntries(Object.entries(j.modes).filter(([, n]) => isSafeInt(n) && n > 0)) as Record<string, number>) : {}
       if (Object.keys(modes).length > 0) jobs[id]!.modes = modes
+      // 生成的雇主（M7-small-6）：舊存檔沒有這一格，下次需要時再生
+      if (isText(j.employer)) jobs[id]!.employer = j.employer
     }
   }
   const a = r.announce

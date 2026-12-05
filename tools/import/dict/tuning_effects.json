@@ -13,7 +13,7 @@
    "spotlight": "LEWD_SYSTEM 第 4 節第 1～4 條（總指揮暫定）；dev/adr/0059；寫法照 engine/tests/pending/M7-tuning-engine-import.test.ts 的 EXPECTED（IMP-26B）",
    "loyal_dog": "LEWD_SYSTEM 第 4 節第 5 條；dev/adr/0059（target、$target、assist_vs.、docility_vs.、guard_target）；EXPECTED（IMP-26B）",
    "resonance": "LEWD_SYSTEM 第 4 節第 9～10 條；dev/adr/0059（carry、mech_active、ally_near、partner_overload）；EXPECTED（IMP-26B）",
-   "spotlight_proto": "docs/content/QUESTS.md〈再一首〉聚光・Encore 定義（第 4228 行）；寫法照牆內版 spotlight（watched、cons 的 not watched 定力、fame_double），數字用原型版（+3、−3）；cons sink_floor 見 dev/adr/0060、M7-small-5",
+   "spotlight_proto": "docs/content/QUESTS.md〈再一首〉聚光・Encore 定義（第 4228 行）；寫法照牆內版 spotlight（watched、cons 的 not watched 定力、fame_double），數字用原型版（+3、−3）；cons sink_floor 見 dev/adr/0060、M7-small-5；亮點用 audience:1/2 近似（IMP-35 審定）",
    "loyal_dog_proto": "docs/content/QUESTS.md〈一聲辛苦了〉忠犬・Homemaker 定義（第 4190 行）；寫法照牆內版 loyal_dog（target、assist_vs.$target 2＋check.vs 4＝協力 +4、guard_target），馴化 +40；沉溺每週 +1 寫 sink_weekly_gain 1（不用 sink_weekly 開關）；LEWD_SYSTEM 第 4 節說明協力 +4 與牆內版相同",
    "ice_queen_proto": "docs/content/QUESTS.md〈一起掉下去〉冰后・Sentinel 定義（第 4505 行）；寫法照牆內版 ice_queen（sink_resist、afterglow_none、no_intimacy_anchor、resist_lure＋resist_lace），數字用原型版（+5）；每週抽 wa_justice_net 已搬到〈一起掉下去〉結局（DOC-NL-2 #3、#7），不寫在調校",
    "craving_proto": "docs/content/QUESTS.md〈門前〉渴求・Endless 定義（第 4634 行）；寫法照牆內版 craving（no_load_decay、afterglow_double、per load），每 8 點 +1；沉溺每週 +2 寫 cons sink_weekly_gain 2（不用 sink_weekly 開關）；拔不掉是結局 rg_queen_end_open 的 tuning_fuse（DOC-NL-2 #4、#8；M7-tuning-engine DOC2-2），不寫在調校"
@@ -264,6 +264,22 @@
       ]
      },
      "amount": 3
+    },
+    {
+     "check": {
+      "tags": [
+       "audience:1"
+      ]
+     },
+     "amount": 1
+    },
+    {
+     "check": {
+      "tags": [
+       "audience:2"
+      ]
+     },
+     "amount": 1
     }
    ],
    "cons": [
@@ -288,10 +304,11 @@
      "amount": 2
     }
    ],
-   "gaps": [
-    "正：直播中每一個亮點再 +1（最多 +5）：引擎沒有「直播的亮點」的檢定標籤（牆內版寫的是 audience:1、audience:2 觀眾級距，與「亮點」不是同一件事，沒有代換）；目前只寫得出被注視 +3"
-   ],
-   "basis": "spotlight_proto"
+   "gaps": [],
+   "basis": "spotlight_proto",
+   "approx": [
+    "正：直播中每一個亮點再 +1（最多 +5）：引擎沒有「直播的亮點」的檢定標籤，近似寫成牆內版的觀眾級距 audience:1、audience:2 各 +1（被注視 +3，最多 +5）；亮點與觀眾級距不是同一件事，平衡時再看（總指揮 IMP-35 審定：用近似代替刪除）"
+   ]
   },
   "tn_loyal_dog_proto": {
    "name": "忠犬・Homemaker",
@@ -408,7 +425,7 @@
     }
    ],
    "gaps": [
-    "正：每場戰鬥第一次過載時退還 2 點行動點：引擎沒有過載退行動點的效果（等 M7-skill-mech-a 的過載掛點，M7-small-5 已列）"
+    "正：每場戰鬥第一次過載時退還 2 點行動點：M7-skill-mech-a 之後（ADR 0058）核心有 uses.overloads、overloadedIn、skill 的 needs.overloaded、last.overloaded，但 tuning 只有 partner_overload 一個過載掛點（搭檔過載），沒有「自己過載時給行動點」的效果、掛點或開關，被動效果也沒有觸發欄位（abilities 的 buff 要靠技能使用才掛）；缺一個 tuning 的 self_overload 掛點加「每場一次、退 N 點行動點」的資料寫法"
    ],
    "basis": "craving_proto"
   }
