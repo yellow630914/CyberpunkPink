@@ -438,6 +438,19 @@ class TransitTest(unittest.TestCase):
         self.assertTrue(all('_state' in x and x['_state'] for x in r['lines'] if x['name'] != '地鐵紅線'))
 
 
+class BuildTransitSwitchTest(unittest.TestCase):
+    def test_transit_held_back_until_slice_c(self):
+        """BG1(b)：開關關著時包裡沒有 transit_line，但引用檢查照做（0 個問題）；切片 C 之後把 build_slice_a.INCLUDE_TRANSIT 改 True。"""
+        import build_slice_a
+        self.assertFalse(build_slice_a.INCLUDE_TRANSIT)
+        out = os.path.join(ROOT, 'tools', 'import', 'out', 'slice-a.pack.json')
+        if not os.path.exists(out):
+            self.skipTest('還沒跑 build_slice_a.py')
+        self.assertNotIn('transit_line', pack.read_pack(out)['content'])
+        e, _, _ = transit.pack_entries(transit.convert())
+        self.assertEqual(transit.ref_problems(e, maps.convert_layouts()), [])
+
+
 class CoverageSliceATest(unittest.TestCase):
     def test_every_doc_only_has_a_reason(self):
         for k in ('special_map', 'faction', 'facility_type', 'stream_goal', 'commission_modifier', 'commission_type', 'commission_link', 'pr_opponent', 'transit_line'):

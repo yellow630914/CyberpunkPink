@@ -141,7 +141,7 @@
 **轉換器（`tools/import/`，cpp-data）**
 - 現在沒有技能與敵人特徵的轉換（技能是手寫的 `engine/data`，`enemy_trait` 沒有資料）；不必改程式。寫技能、敵人特徵、招牌行動時照下面對應（AUDIT-dd2 第 5 節歸到 DD1 的缺口）：
   - 「可疊 N 層」→ 狀態的 `stacks_max: N`；「每層 …」→ 照層數乘（預設）；「疊滿變成 …」→ `on_max`；「到期時 …」「結束後 …」→ `on_end`；「和 … 互相抵消」→ `opposite`；「（意志）DC N 豁免」寫在狀態上 → `save`；一招「給 2 層」→ 效果 `status { stacks: 2 }`；「這一招的流血每回合 −3」→ `status { turn_start: { hp: -3 } }`；「移除一層」→ `unstatus { stacks: 1 }`。
-  - 「不吃壓制」「免疫控制」「不會燃燒」→ 特徵或被動效果的標籤 `immune:suppressed`、`immune:control`、`immune:burning`（ENEMIES 第 5 節老兵、第 13 節孤星連）。「不吃誘惑與勸降」不是戰鬥狀態，照舊用 `needs.no_tag` 與抵抗的標籤。
+  - 「不吃壓制」「免疫控制」「不會燃燒」→ 特徵或被動效果的標籤 `immune:suppressed`、`immune:control`、`immune:burning`（ENEMIES 第 5 節老兵、第 8 節孤星連）。「不吃誘惑與勸降」不是戰鬥狀態，照舊用 `needs.no_tag` 與抵抗的標籤。
   - 新的記號（`tags`）用小寫英文，寫進狀態之前先查 `battle_statuses.json` 有沒有同義的；技能條件寫 `tag:<字>`。
 - 世界編輯器（若有用 `x-cpp.ref` 的下拉）：`on_max`、`opposite` 的下拉要多核心預設的 `lose_turn`、`flash`（資料裡已經有 `lose_turn`、`flash` 兩列，現在不缺）。
 

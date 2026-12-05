@@ -5,7 +5,7 @@
 只收轉換器已過欄位表的筆（進包的筆就是 <種類>.json 裡的）；沒進包的在各 <種類>.unresolved.json 的 rejected。
 種類：enemy、faction、facility_type、special_map、stream_goal、commission_modifier、commission_link（欄位都齊的）。
 commission_type、commission_link、pr_opponent、transit_line：只收欄位都齊的筆，不寫空陣列進包。
-transit_line 直接讀 `transit.convert()`（BE4：整條線每一站都找到設施 F 的才進包），並做引用檢查（`transit.ref_problems`：站的 block、at 在 LAYOUTS 與包的 special_map 裡找得到）；有問題退出碼 1。
+transit_line 直接讀 `transit.convert()`，引用檢查照做，但 `INCLUDE_TRANSIT = False` 時不寫進包（BG1(b)，切片 C 之後打開）（BE4：整條線每一站都找到設施 F 的才進包），並做引用檢查（`transit.ref_problems`：站的 block、at 在 LAYOUTS 與包的 special_map 裡找得到）；有問題退出碼 1。
 
 用法：python3 -I tools/import/build_slice_a.py [--out DIR]
 """
@@ -23,6 +23,9 @@ from lib import pack  # noqa: E402
 import maps  # noqa: E402
 import transit  # noqa: E402
 
+# BG1(b)：交通線的站引用 `block`，切片 C 轉出 block 之前進包會有 21 條引用錯蓋住別的錯。切片 C 完成後把這個開關改成 True。
+INCLUDE_TRANSIT = False
+
 KINDS = ('enemy', 'faction', 'facility_type', 'tendency_tag', 'special_map', 'stream_goal', 'commission_modifier',
          'commission_type', 'commission_link', 'pr_opponent', 'transit_line', 'deep_rule', 'perk')
 
@@ -33,10 +36,13 @@ def main(argv=None) -> int:
     ap.add_argument('--with-lore', action='store_true', help='再合成 out/slice-a-lore.pack.json：切片 A＋現有的 out/lore_entry.json（不重跑 lore.py、lore_build.py）')
     a = ap.parse_args(argv)
     content, counts = {}, {}
+    transit_checked: list = []
     for k in KINDS:
         if k == 'transit_line':
+            ok_lines, _, rejected = transit.pack_entries(transit.convert())
+            entries = ok_lines if INCLUDE_TRANSIT else []
+            transit_checked = ok_lines
             # BE4：整條線每一站都找到設施的才進包，直接讀 transit.convert()（不靠 out/transit_line.json 有沒有跑過）
-            entries, _, rejected = transit.pack_entries(transit.convert())
             if rejected:
                 print('transit_line 沒進包：' + '、'.join(rejected))
         else:
@@ -44,7 +50,7 @@ def main(argv=None) -> int:
         counts[k] = len(entries)
         if entries:
             content[k] = entries
-    bad = transit.ref_problems(content.get('transit_line', []), maps.convert_layouts(), {e['id'] for e in content.get('special_map', [])})
+    bad = transit.ref_problems(transit_checked, maps.convert_layouts(), {e['id'] for e in content.get('special_map', [])})
     for b in bad:
         print('交通線引用問題：' + b)
     p = pack.new_pack('base', '基本世界（切片 A：機械轉換）', 1, 'base', content, adult=True)
