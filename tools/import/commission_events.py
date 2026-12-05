@@ -3,7 +3,7 @@
 
 事件的整批轉換還沒開；這一支先把這四件的轉換規則（dict/commission_events.json）做成可跑、可驗的樣子：
 - 標題、開場文字、選項的短句讀設計書原文；範圍 commission、觸發點 stage、`where`、選項的效果讀字典。
-- 寫不出來的（必定擲到、類型「兩面」、效果的對象、連動的後備）不寫、不猜，進 unresolved（AW1～AW4）。
+- 寫不出來的（必定擲到、類型「兩面」、效果的對象）不寫、不猜，進 unresolved（AW1～AW3）。
 - 輸出 out/event_cm.json＋event_cm.src.json（種類是 event），並合成 out/commission-events.pack.json 給 check-pack。
 
 用法：python3 -I tools/import/commission_events.py [--out DIR]

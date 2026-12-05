@@ -1407,3 +1407,4 @@
 - 2026-12-05（cpp-data）：IMP-19 完成（各引擎工單的轉換器與規則資料跟上；dev/work/IMP-19-catchup.md）：獵犬變體 `en_bs_hound_emp`、三個狀態列（67 → 70）、`terms` 重產、`tg_voyeur` 與設施種類 `workplace`、`scan` 說明、區與街區 `mods`（block 39、district 4）、流竄 AI 計數器 `rogue_<id>` 42 個（−6～+6）、後座力寫 `effects`、無人機 `drone`、特質 86 筆（`fl_wanted`、`fl_in_debt` 不輸出）、`effect.opinion`、基本世界 `mirror_foe` 陣列、事件與任務轉換用的寫法函式；單元測試 204 → 217；check-pack 切片 A＋B 31 錯（全是直播目標，別批）。問題 AW1～AW11 待審定。
 - 2026-12-05（總指揮）：IMP-19 審定 AW1～AW11：AW4 不刪、改成固定給聲量 1；AW10 提前給橋接區 `br_` id；其餘照建議。開 DOC-AW 做 AW5／6／7／10／11。
 - 2026-12-05（文件代理）：DRAW-1 完成（AU2 第一批：蜂巢、四十二番街、舊港的街區 16、橋接區 13、要地 26 層、任務區域 6 層，共 61 張、5,529 格，寫進新設計書 `docs/content/LAYOUTS.md`）：`parse_sheet` 全部讀進（0 unresolved）、引擎 `specialMapProblems` 0 問題；問題 AY1～AY10 見 `dev/work/DRAW-1.md`（出口對面成對、要地入口落點、橋接區 5 端通往還沒畫的街區等）。
+- 2026-12-05（總指揮）：DRAW-1 第一批版面 61 張完成（蜂巢、四十二番街、舊港）；AY1～AY10 照建議；派 DRAW-2 畫 7 張任務專用地圖。

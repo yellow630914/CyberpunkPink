@@ -1612,7 +1612,7 @@
 #### 記者在場（`reporter_on_site`）
 - **種類**：兩面。**作用在**：指定的一個現實階段。
 - **效果**：那個階段有記者：敵方不用 `lethal`，警戒每次上漲 +5；那個階段自動拍到現場，給 `live_footage`；隊伍有人被拍到臉的機率高，`no_exposure` 這個階段只要開槍就算違反。
-- **效果的欄位**（`effect`）：`{ "stage": "pick", "alert_rise": 5 }`。`live_footage` ＝事件 `cm_reporter_footage` 的 `commission_link`（委託有這個連動時給 `live_footage`；沒有時給 `{ opinion: { voice: 3 }, name: '記者拍到的現場' }`，M7-engine-C）；`no_exposure` ＝事件。維持刪：敵方不用 `lethal`（打法是敵人資料，狀態與詞條都改不到；要做得另開「這一段的打法」的鍵，等第二個要的詞條出現）。
+- **效果的欄位**（`effect`）：`{ "stage": "pick", "alert_rise": 5 }`。`live_footage` ＝事件 `cm_reporter_footage` 的 `commission_link`（無論有沒有連動都給 `{ opinion: { voice: 1 }, name: '記者拍到的現場' }`；委託有這個連動時另外給 `live_footage`，M7-engine-C、IMP-19 AW4）；`no_exposure` ＝事件。維持刪：敵方不用 `lethal`（打法是敵人資料，狀態與詞條都改不到；要做得另開「這一段的打法」的鍵，等第二個要的詞條出現）。
 - **適用**：所有有現實階段的類型；有輿論階段的類型權重 ×2。**權重**：2。
 
 ### 五、委託本身

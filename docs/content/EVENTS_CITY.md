@@ -2871,7 +2871,7 @@
 - **類型**：兩面；同一件委託不重複。
 - **開場**：走廊盡頭有一台一直對著你們的相機，指示燈是亮的。
 - **選項**：
-  - 讓它拍（不擲）：`commission_link { link: 'live_footage' }`（委託有這個連動時）；委託沒有時改 `commission_link { opinion: { voice: 3 }, name: '記者拍到的現場' }`。
+  - 讓它拍（不擲）：無論委託有沒有 `live_footage` 連動，都給 `commission_link { opinion: { voice: 1 }, name: '記者拍到的現場' }`（開場聲量 +1，固定值）；委託有這個連動時，另外照原本給 `commission_link { link: 'live_footage' }`。
 
 **二、各類型都會碰到的：內海面**
 

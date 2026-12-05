@@ -9,8 +9,7 @@
     "not_expressible": [
       "「必定擲到、不佔一個階段最多一件的名額」：引擎沒有這個欄位；weight 不寫（預設 1），列問題 AW1",
       "cm_reporter_footage 的類型「兩面」不是 category 的值（favor、trouble、opportunity、rumor、trade、desire）；category 不寫，列問題 AW2",
-      "效果 condition 落在 ctx.actor（主角）；「我方每個人」「被護送者」「被護送者不是角色時給隊上每個人 −1」寫不出對象，只給主角一筆，列問題 AW3",
-      "cm_reporter_footage 的「委託沒有 live_footage 這個連動時改給 opinion.voice 3」：commission_link 拿不到的整筆拿掉，沒有「沒有才給」的條件；只寫 link 那一筆，列問題 AW4"
+      "效果 condition 落在 ctx.actor（主角）；「我方每個人」「被護送者」「被護送者不是角色時給隊上每個人 −1」寫不出對象，只給主角一筆，列問題 AW3"
     ]
   },
   "events": [
@@ -39,7 +38,7 @@
       "id": "cm_reporter_footage",
       "where": { "tags": ["reporter_on_site"], "face": "meat" },
       "options": [
-        { "label": "讓它拍", "outcomes": { "any": [ { "kind": "commission_link", "link": "live_footage" } ] } }
+        { "label": "讓它拍", "outcomes": { "any": [ { "kind": "commission_link", "opinion": { "voice": 1 }, "name": "記者拍到的現場" }, { "kind": "commission_link", "link": "live_footage" } ] } }
       ]
     }
   ]
