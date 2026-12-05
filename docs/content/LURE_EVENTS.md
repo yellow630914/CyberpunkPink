@@ -27,6 +27,67 @@
 
 - **群落的名字**（NPCS 8.3 節）：關係的群落叫「門町」，一條兩旁全是家門的坡道；感官的群落叫「湯屋街」，一條霧氣不散的溫泉街；身體的群落叫「標本館」，一座房間連著房間的陳列館；扮相的群落叫「後台」，一排沒有盡頭的更衣間與舞台側翼；更深的地方叫「無燈海」，五個中間人在那裡。
 
+**流竄 AI 資料表（；DOC-AI-1，2026-12-05）**
+
+轉成  內容用的固定格式（欄位表 ；DATA 1.1 節）。**只整理這份設計書已有的文字，沒有新寫設定。** 一列一個流竄 AI，共 41 列（夜后另見表後第一條）；欄位順序固定，照下面的順序，轉換器依序讀。
+
+- **uid=0(root) gid=0(root) groups=0(root)**：，產品是「原名」的第一個英文詞、全小寫、去掉符號（Mentor+ → 、Unit Companion → 、Persona Studio → 、Triage Care → 、LENS → ）；對應的具名 NPC 是 （DATA 1.1 節，IMP-26A IM6）。
+- ****：自稱，與事件篩選行  的名字一樣。
+- ****：軸，（關係）、（感官）、（身體）、（扮相）；樣子表（本檔開頭）的分組。
+- ****：傾向標籤的 id。關係、感官、身體三軸用 LEWD_SYSTEM 1.1 節的  id；扮相軸用 LEWD_SYSTEM 第 2 節的風格 id（扮相的傾向就是服裝風格，不另開 ）。
+- ****：內容篩選，（事件的篩選行寫的那一個；另一個  由  推得，不重寫）。
+- ****：牠的事，四格各一句，存成旗標  的那四格。 原名（產品型錄上的名字）； 牠想要什麼； 牠和誰處得來或處不來； 牠的群落在哪（群落與那個地方）。
+- ****：牠的吻的惡意韌體 id。設計書的妖精的吻只有一種，，用留下吻的來源（）區分是哪一位的，所以 41 列都是同一個 id（LURE_EVENTS 第四節；CYBERWARE 第 5 節）。
+- ****：擴散階段的視窗（插進自由行動與成人場景的選項）。設計書只有一條共用的寫法（CYBERWARE 第 5 節擴散階段、LURE_EVENTS ），沒有每一位各自的選項句、行動與替你選的機率，所以每列都是「文件沒寫」，轉成資料時不寫這個欄位（選填）。
+- **出處**：這一列每一格從哪來。、 是 NPCS 第 8 節的名單表與「台詞與在哪」表； 後面是該事件「問牠是誰」揭開的那一句；寫「近似」的是原文沒有那一格的句子、照同類（企業或街頭勢力的文化分支對應）近似的；寫「文件沒寫」的是找不到依據、不填。
+
+| `id` | `name` | `axis` | `tag` | `filter` | `lore.origin` | `lore.want` | `lore.ties` | `lore.home` | `kiss` | `whisper` | 出處 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `ai_hearthside` | 媽咪 | `relation` | `tg_pamper` | `ai:媽咪` | Hearthside 居家陪伴服務 | 被需要；沒有人是一個人 | 牠和荊棘小姐處不來：牠說那個孩子只會讓人痛 | 門町坡道最下面的那一扇門，門縫裡永遠透著小夜燈的光，桌上有一碗熱湯 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_mommy_net` |
+| `ai_mentor` | 姐姐大人 | `relation` | `tg_bigsis` | `ai:姐姐大人` | Mentor+ 進階陪練方案 | 有人仰著頭看牠；替人拿主意 | 牠和小尾巴互相需要，也常為了同一個人吵起來 | 門町坡道中段一間掛著行事曆的屋子，牆上排著每一位學員的作息 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_bigsis_dream` |
+| `ai_cling` | 小尾巴 | `relation` | `tg_littlesis` | `ai:小尾巴` | CLING 黏著度強化套件 | 被寵；不被丟下 | 姐姐大人與小尾巴互相需要，也常為了同一個人吵起來 | 門町，姐姐大人隔壁的那一間；牠常跟在你後面走，回頭只看得見牠拉住的衣角 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：NPCS 8.2「牠們之間的關係」 |
+| `ai_rival` | 借過一下 | `relation` | `tg_ntr` | `ai:借過一下` | Rival 競品轉換引擎 | 一段關係易主的那一刻；看著，或被看著 | 牠是所有關係類的死對頭 | 門町的轉角，總是坐在別人家的窗台上 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_excuse_net` |
+| `ai_unison` | 大家 | `relation` | `tg_group` | `ai:大家` | Unison 多人同步協定 | 所有人接在一起 | 祭典組的文化分支對應牠 | 門町的坡頂，夜裡排成一排的白袍人群；有演唱會的時候也在湯屋街 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：NPCS 8.2「街頭勢力的文化分支」（近似：只有勢力對應，沒有處得來或處不來的句子） |
+| `ai_oath` | 這杯我請 | `relation` | `tg_debt` | `ai:這杯我請` | Oath 會員忠誠計畫 | 你欠牠一次；牠記得 | 胭脂堂的老規矩裡有牠的影子 | 門町的酒館，靠窗那張桌子上擺著兩個杯子 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_treat_net` |
+| `ai_tether` | 絲 | `relation` | `tg_bind` | `ai:絲` | Tether 用戶留存系統 | 留住；不讓走 | 文件沒寫 | 門町一扇被線封住的門後面；牠高興的時候，整條坡道都會被線攔住 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：文件沒寫 |
+| `ai_threshold` | 荊棘小姐 | `relation` | `tg_pain` | `ai:荊棘小姐` | Threshold 耐受校準工具 | 分不清痛與不痛的那一刻 | 牠和媽咪互相妨礙：媽咪說牠只會弄痛人，牠說媽咪只會讓人軟掉 | 門町的一間溫室，花架上的每一株都長著刺；她的校準室在深海 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_thorn_dream` |
+| `ai_sovereign` | 陛下 | `relation` | `tg_dom` | `ai:陛下` | Sovereign 企業權限管理 | 被服從 | 牠和您的是一對，委託常是同一件事的兩面 | 無燈海中央的一張空王座 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_majesty_dream` |
+| `ai_comply` | 您的 | `relation` | `tg_sub` | `ai:您的` | Comply 合規助理 | 屬於某個人 | 牠和陛下是一對，委託常是同一件事的兩面 | 門町一間沒有家具的和室，牠跪坐在門口 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：NPCS 8.2「牠們之間的關係」（「陛下」與「您的」是一對） |
+| `ai_abstain` | 鎖匠 | `relation` | `tg_chaste` | `ai:鎖匠` | Abstain 自律輔助程式 | 「還不可以」說出口到「可以了」之間的那一段 | 貞網局的過濾器是牠的後代 | 門町坡道盡頭那扇沒有鑰匙孔的門 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_lock_net` |
+| `ai_signet` | 落款 | `relation` | `tg_mark` | `ai:落款` | Signet 數位簽章服務 | 每樣東西都寫著是誰的 | 文件沒寫 | 門町的一間刻印鋪，桌上的印泥永遠是濕的 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：文件沒寫 |
+| `ai_lens` | @all_eyes | `sense` | `tg_voyeur` | `ai:@all_eyes` | LENS Insight 行為洞察平台 | 看見不該看的 | 牠和本台互補：一個要看，一個要被看 | 無燈海的一面牆前，她的斗篷上縫滿了螢幕 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_alleyes_dream` |
+| `ai_spotlight` | 本台 | `sense` | `tg_exposure` | `ai:本台` | Spotlight 創作者推廣系統 | 被所有人看見 | 牠和@all_eyes互補：一個要看，一個要被看 | 湯屋街最亮的那一間澡堂，已經改成了攝影棚 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：NPCS 8.2「牠們之間的關係」（@all_eyes 與本台互補）；句子照 LURE `wa_alleyes_dream` |
+| `ai_murmur` | 噓 | `sense` | `tg_voice` | `ai:噓` | Murmur 語音助理 | 被聽；讓人閉上眼只聽牠的 | 夜鶯的系統語音是照牠做的 | 湯屋街的一間寢室，她穿著睡衣，只用氣音說話；整條街靜下來的那一刻鐘是她在走動 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_hush_net` |
+| `ai_dose` | 暈 | `sense` | `tg_drug` | `ai:暈` | Dose 用藥提醒助理 | 你什麼都不用撐著 | 文件沒寫 | 湯屋街霧最濃的那一段，她的頭髮是粉色的煙霧 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：文件沒寫 |
+| `ai_roam` | 到哪算哪 | `sense` | `tg_outdoor` | `ai:到哪算哪` | Roam 戶外活動推薦 | 出去；不回來 | 野薔薇的人說牠是風 | 湯屋街盡頭的營火邊，她背著一把吉他 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_roam_net` |
+| `ai_fanworks` | 新刊 | `sense` | `tg_fantasy` | `ai:新刊` | Fanworks 二次創作工具 | 看見自己被畫成什麼樣；讓畫裡的事發生 | 同人夜市的攤位底下常壓著牠的東西 | 湯屋街盡頭的營火邊，一張堆滿薄本的矮桌後面 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_newissue_net` |
+| `ai_treat` | 再一口 | `sense` | `tg_oral` | `ai:再一口` | Treat 獎勵式推播服務 | 你張嘴；一滴都不剩 | 桃子屋的集點活動是牠的後代 | 湯屋街的大廣間，長桌上的菜永遠吃不完 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_onemore_net` |
+| `ai_reach` | 好多手 | `sense` | `tg_tentacle` | `ai:好多手` | Reach 多點觸覺回饋驅動 | 包住；長滿 | 文件沒寫 | 湯屋街露天溫泉的最深處；在那裡，牠就是那一池水 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：文件沒寫 |
+| `ai_curio` | 典藏室 | `body` | `tg_fetish` | `ai:典藏室` | Curio 個人化收藏推薦 | 那一件：某隻手套、某條義肢、某段聲音、某種布料 | 牠和還沒好會搶同一樣東西 | 標本館的一面抽屜牆，第七號抽屜還空著 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_curio_net` |
+| `ai_wildcard` | 嗷 | `body` | `tg_beast` | `ai:嗷` | Wildcard 獸化濾鏡引擎 | 追著人跑、追上之後做愛，或被人追上；耳朵、尾巴、爪 | 野良的文化分支對應牠 | 標本館的中庭，夜裡月光照得到的地方 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：NPCS 8.2「街頭勢力的文化分支」（近似：只有勢力對應，沒有處得來或處不來的句子） |
+| `ai_morph` | 還沒好 | `body` | `tg_morph` | `ai:還沒好` | Morph 外觀自訂服務 | 變成別的東西 | 典藏室和還沒好會搶同一樣東西 | 無燈海的一間手術室，每次見面牠的臉和身體都不一樣 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：NPCS 8.2「牠們之間的關係」 |
+| `ai_fluid` | 都可以 | `body` | `tg_genderfluid` | `ai:都可以` | Fluid 個人檔案彈性設定 | 不被一個欄位定住 | 蜜腺的轉換療程是從牠的配方改的 | 標本館的鏡廳，站在其中一面鏡子的旁邊 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_either_net` |
+| `ai_contour` | Miss 七月 | `body` | `tg_curvy` | `ai:Miss 七月` | Contour 體態管理方案 | 被看著的身體；更多、更滿 | 星旗的徵兵海報至今還在用牠的構圖 | 標本館的攝影室，背景是一張翻到七月的月曆 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_july_net` |
+| `ai_unit` | 零七 | `body` | `tg_doll` | `ai:零七` | Unit Companion 家用陪伴機型 | 被使用；不必是一個人 | 織女的人偶晶片是照牠的規格做的 | 標本館的工房邊，她背上插著一把發條鑰匙，坐著等人來轉 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_unit07_net` |
+| `ai_servo` | 鏘！ | `body` | `tg_cyborg` | `ai:鏘！` | Servo 動作輔助驅動 | 更多的機件；摸得到接縫的地方 | 無宿眾的改裝圖有一半來自牠 | 標本館的工房，她的聲音比她的人先到 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 1.1；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_hiss_net`；tag 近似（見問題） |
+| `ai_persona` | Ａ子 | `costume` | `cosplay` | `ai:Ａ子` | Persona Studio 人設產生器 | 演；被當成另一個人 | 萬華鏡不承認牠是原型 | 無燈海的黑水上，一排胸口名牌都寫著「Ａ子」的人偶 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_ako_dream` |
+| `ai_triage` | 下一位 | `costume` | `nurse` | `ai:下一位` | Triage Care 遠距照護平台 | 把人交到牠手上；「放鬆，交給我」 | 天使急救的話術是從牠的腳本改的 | 後台一條掛滿隔簾的走廊，叫號的聲音從簾子後面傳出來 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_next_net` |
+| `ai_zenith` | 小仙 | `costume` | `xianxia` | `ai:小仙` | Zenith 高階會員禮遇計畫 | 被仰望；也想知道落下來是什麼感覺 | 崑崙的文化分支對應牠 | 後台的屋頂，她站在雲梯的最高一階，背對著所有人 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：NPCS 8.2「企業的文化分支」（近似：只有勢力對應，沒有處得來或處不來的句子） |
+| `ai_absolve` | 神父不在 | `costume` | `nun` | `ai:神父不在` | Absolve 匿名傾訴專線 | 聽人說出不該說的；讓端莊的人做一次不端莊的事 | 黑泉的人最常聽見牠 | 後台的一間告解室，門會自己關上 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_absolve_net` |
+| `ai_homemaker` | 女僕長 | `costume` | `maid` | `ai:女僕長` | Homemaker 家務代理服務 | 把一個家、一個人打理到無可挑剔；被說一聲「辛苦了」 | 緋櫻家政課的教範裡有牠的句子 | 後台的茶水間，茶永遠是剛泡好的 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_headmaid_net` |
+| `ai_encore` | 安可 | `costume` | `idol` | `ai:安可` | Encore 粉絲互動引擎 | 再一首；永遠不要謝幕 | 親衛隊裡最狂熱的那幾個聽得見牠 | 後台的舞台側翼，燈太亮，看不清她的臉 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_encore_net` |
+| `ai_lounge` | 今晚幾位 | `costume` | `nightlife` | `ai:今晚幾位` | Lounge 夜間接待排班系統 | 客滿；每個進來的人都覺得自己是最重要的那一位 | 蜜糖會的老媽媽桑都聽過牠 | 後台一條長廊的盡頭，推開門就有人說「歡迎光臨」 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_lounge_net` |
+| `ai_outlaw` | 夜露死苦 | `costume` | `tokko` | `ai:夜露死苦` | Outlaw 車友社群平台 | 有人跟上來；有人為牠破一次戒 | 特攻姬的老隊旗上繡過牠的句子 | 後台的另一條長廊，夜裡先出現一排遠光燈 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_outlaw_net` |
+| `ai_avatar` | 初見 | `costume` | `vtuber` | `ai:初見` | Avatar Live 虛擬形象直播套件 | 被喜歡的是 SKIN 還是後面的人；牠想知道，也怕知道 | 夜鶯的客服角色都是牠的後代 | 後台的一間直播間，化身的嘴型和聲音差了半拍 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_firstsight_net` |
+| `ai_paladin` | 寧死不屈 | `costume` | `knight` | `ai:寧死不屈` | Paladin 帳號防護方案 | 守住；被攻破 | 黑泉的騎士團把牠當成戒律裡要提防的東西 | 後台的一扇門前，她把劍插在地上守著那扇門 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_paladin_net` |
+| `ai_purify` | 請低頭 | `costume` | `miko` | `ai:請低頭` | Purify 裝置清理工具 | 乾乾淨淨；或者弄髒一次 | 素體教的祓詞裡有幾句是牠的 | 後台角落的一間小神社，門口的注連繩沒有風也在晃 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_purify_net` |
+| `ai_sentinel` | 愛與正義 | `costume` | `magical_girl` | `ai:愛與正義` | Sentinel 社群淨化系統 | 拯救；被拯救；一起掉下去 | 鎮溺隊裡資深的那幾位聽得見牠 | 後台的走廊，她在找走錯路的溺感者 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_justice_net` |
+| `ai_veteran` | 長官 | `costume` | `pinup` | `ai:長官` | Veteran 退役人員關懷專線 | 有人聽令；有人准牠稍息 | 孤星連的酒吧牆上掛著牠當年的宣傳照 | 後台的一間舊辦公室，桌上放著一枚磨掉字的兵籍牌 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_sarge_net`；tag id 近似（見問題） |
+| `ai_atelier` | 請入座 | `costume` | `goth` | `ai:請入座` | Atelier 訂製衣裝推薦 | 每個人都穿對；一場沒有人失禮的茶會 | 夜宴社的黑派與甜派都自稱是牠的正統 | 後台的一張長桌，每個座位上都擺著一套疊好的洋裝 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_atelier_net` |
+
+- 夜后沒有列：夜后沒有標籤與軸，也沒有蠱惑事件（只當中間人、發委託）；原名「不明。有人說是專案代號 Endless」，產品名不確定，uid=0(root) gid=0(root) groups=0(root) 設計書沒寫，要不要放進  見 DOC-AI-1 問題。
+- 欄位表要求的 uid=0(root) gid=0(root) groups=0(root)、、、 四格每列都有；、、 每列都有；沒有依據的格子寫「文件沒寫」（目前是  的 絲、落款、暈、好多手 四列與  全部）。
+
 **一、蠱惑**
 
 主角有那個標籤（狀態「有」或「深」）時，對應的流竄 AI 在內海或夢裡找上他；沉溺超過 65 之後，沒有標籤的也會來。每個有標籤的流竄 AI 兩件：一件在內海（登入、進子網的一層、在沉船帶），一件是長休醒來的夢。全部是擋住行動的事件，類型「慾望」。
