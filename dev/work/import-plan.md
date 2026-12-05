@@ -403,3 +403,12 @@ tools/import/
 
 - 2026-12-05：使用者把同時的子代理上限調成四個（M7 收尾兩個、匯入兩個）。派 IMP-1-cli（cpp-feature；第 1 步，命令列的世界包檢查與空殼正式包；invariants 2030–2039）與 IMP-2-lib（cpp-data；第 2 步，tools/import 的共用程式、字典骨架、敵人轉換的起點）。
 - 2026-12-05：第 2 步（IMP-2-lib，cpp-data）完成：`tools/import/` 新增共用函式庫（md、pack、coverage、schema、refs）、字典骨架、`enemies.py`（舊 `tools/data_enemies_gen.py` 的欄位對照搬來，改讀 ENEMY_ROSTER；`FOLLOWERS`、`OVERRIDE_W` 改成資料檔）。前 20 筆與 `engine/data/world/enemies.json` 逐欄比對差異 0（跟班的 `attached` 是引擎資料沒重跑，另算）；全部可轉的 143 筆過欄位表與引用檢查，83 筆網內類本步不轉。發現的新問題：設計書各處的區 id 寫法互相矛盾（`sakura`／`sakuramachi`、`kabuki42`／`street42`／`42nd`、`oldport`／`old_port`、`rust`／`rustbelt`），ITEMS 沒有 id 欄——兩者都沒有轉換依據，等使用者決定（工單第五節）。
+- 2026-12-05：IMP-2-lib 完成（tools/import 的 md、pack、coverage、schema、refs 與字典骨架；enemies.py 前 20 筆逐欄差異 0；整份 143 筆進包、83 筆網內類略過、4 筆未過）。
+
+## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
+
+- I1. **區 id 用哪一組**（卡第 3 步以後所有帶區的轉換、世界書的區條目）：設計書互相矛盾（櫻町 sakura／sakuramachi；四十二番街 kabuki42／street42／42nd；舊港 oldport／old_port／old_port_corp；鏽帶 rust／rustbelt；冠冕區只有 crown；地下層沒有統一）。(a) 以 DATA 1945 行的清單為底（hive、kabuki42、oldport、sakuramachi、rustbelt、glass_shore），補冠冕區與地下層，再派文件代理把其餘寫法改齊／(b) 照引擎暫定資料或示意包的 id／(c) 使用者自訂。建議：(a)。
+- I2. **物品 id**（卡第 4 步，1,729 個物品只有中文名）：(a) cpp-data 自動產生英文 id／(b) 設計書 ITEMS 各表第一欄後加 `id` 欄（文件代理）／(c) 沿用引擎現有 id，沒有的才補。建議：(b)。
+- I3. 引擎示意的 enemies.json 不重跑（D1 正式包另開，engine/data 留給測試）。建議：不動。
+- I4. 網內敵人（83 筆：蕾絲、程式、化身等）與打法欄不在選項裡的 18 格：排在切片 A 之後單獨一張。建議：照這樣。
+- I5. 暫定讀法：敵人只轉有橋的人、沒橋的人、機器、吉祥物（從引擎現有資料反推）；跟班的數值是舊腳本手訂的，原樣搬成資料檔；舊的 tools/data_enemies_gen.py 等匯入完成再刪。建議：照暫定。
