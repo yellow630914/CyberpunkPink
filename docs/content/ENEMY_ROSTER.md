@@ -3789,6 +3789,8 @@
 
 行動只用 OPINION 5.2 節的那一張表：發稿（1）、否認（1）、降流（1）、反爆料（2）、律師函（2）、下架（2）、追擊（2，強度 2 以上）；收買與找上門每場一次、不花點。「它落後 N 分」指結算分數的差。風向的正負照玩家這一邊（正的偏你）。
 
+每個對手底下多一塊「**欄位**」，是 `pr_opponent` 的資料（[DATA](../systems/DATA.md) 6.3 節，樣本是 `pr_hizakura`）。行動的中文照 `do` 的代碼：發稿 `release`、否認 `deny`、降流 `mute`、反爆料 `counter`、律師函 `lawyer`、下架 `takedown`、追擊 `chase`；收買 `bribe`、找上門 `visit` 寫在 `once`。條件照 `when` 的文法（變數 `round`、`wind`、`voice`、`your_voice`、`score_gap`、`can_capture`、`hand`、`cred`）：「第 N 回合起」是 `round >= N`、「風向偏你」是 `wind > 0`、「你手上有 N 張以上的牌」是 `hand >= N`、「你的聲量 N 以上」是 `your_voice >= N`、「它落後 N 分」是 `score_gap <= -N`、「落後」是 `score_gap < 0`、「其他時候」是 `always`。文法寫不出的條件（強度、佔著哪一格、上一回合發生了什麼）照原文寫「（待補）」。`cell_priority` 只寫原文的先後，權重與 `offer_per_grade` 屬平衡，寫「（待平衡）」；`strength` 每一場指定，不寫。
+
 ### 企業
 
 #### 緋櫻重工的公關（`pr_hizakura`）
