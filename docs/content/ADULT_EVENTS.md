@@ -1262,90 +1262,120 @@
 
 ### 她醒過來之前（`ev_ad_cap_choice`）
 
-- **在哪、條件**：成人事件；戰鬥結束的地方，或委託副本的階段之間（喘一口氣，不花時間）；`foe_sunk`（敵人被推過線的那一刻，機率照範圍表 0.5；引擎的俘虜處置另外照跑，這件是處置前的那一刻；原 `captive` 沒有人發，AUDIT-events E31）。
-- **類型**：慾望；權重 —（必定）；重複間隔 —。
+- **在哪、條件**：成人事件；`foe_sunk`（戰鬥結束的地方，或委託副本的階段之間，喘一口氣，不花時間；敵人被推過線的那一刻，機率照範圍表 0.5；引擎的俘虜處置另外照跑，這件是處置前的那一刻；原 `captive` 沒有人發，AUDIT-events E31）。
+- **類型**：慾望；權重 10；重複間隔 1 天（原本「必定」「沒有間隔」，近似成最高的權重、最短的間隔）。
 - **登場**：$a 被擲出來的俘虜（照那個兵種的資料，`gender` 與「成人場景」那一欄的標籤）。
 - **開場**：她被束帶綁在一根管線上，餘韻疊滿之後的那一陣抖還沒停，眼睛半開著看你。她的耳機裡還有同伴在叫她的呼號，她沒有回答。
 - **選項**：
-  1. 帶走她，強迫她和你做愛（沒有檢定）。進場景，之後放人。
-     `adult_scene`：when=always、gate=fixed、nature=forced、role=guest、goal=none、circles=[[$pc,$a]]（主動權開場照 6.1 節）。
-  2. 問她話（威嚇 13 或誘惑 13，二選一）。大成功：兩則情報（那個勢力的委託、她的上司是誰）；成功：一則情報；失敗：她什麼都不說；大失敗：她咬斷了耳機線上的求救鍵，那個勢力的敵對值再 +2。
-  3. 跟她談條件：放她走，換她欠你（交涉 13）。成功：`owed` 她欠你一個小人情、旗標 `captive_owes_<id>`（之後 `ev_ad_cap_returns` 的條件）；失敗：她說她不欠敵人東西，放走。
-  4. 放走（沒有檢定）。那個勢力的敵對值不加 6.1 節的 +1，旗標 `captive_released_<id>`。
-- **版本**：選項 1：男性主角（masc）：照常（俘虜的主動權開場照 6.1 節，每個版本一樣）。
-- **篩選**：選項 1 帶 `target_unwilling`，關掉時選項 1 改成「她提出用一場換自由」：`adult_scene` nature=trade、role=guest、goal=none，主動權開場照 6.1 節，旗標同選項 3。俘虜的性別被篩選關掉時，這場戰鬥不擲俘虜。兵種「成人場景」那一欄的每個標籤照 `tendency:<標籤>` 篩選；關掉的不進場景。夜課〔對象非自願〕的技能（不准停、誠實項圈、斷片）只在選項 1 用得出來。
+  1. 帶走她，強迫她和你做愛（不擲，`need: content_on { tag: target_unwilling }`）。之後放人。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  2. 她提出用一場換自由（不擲，`need: not content_on { tag: target_unwilling }`）：旗標 `captive_owes`、`later { after_hours: 168, flags: { captive_return_ready: true } }`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  3. 問她話（不擲）：`chain { event: ev_ad_cap_choice_ask }`（接「問她話」）。
+  4. 放她走（不擲）：`chain { event: ev_ad_cap_choice_release }`（接「放她走」）。
+- **版本**：選項 1、2：主動權開場照 ENEMIES 6.1 節。男性主角（masc）：照常（俘虜的主動權開場照 6.1 節，每個版本一樣）。
+- **篩選**：選項 1 帶 `target_unwilling`，關掉時換成選項 2（她提出用一場換自由，nature=trade）。俘虜的性別被篩選關掉時，這場戰鬥不擲俘虜。兵種「成人場景」那一欄的每個標籤照 `tendency:<標籤>` 篩選；關掉的不進場景。夜課〔對象非自願〕的技能（不准停、誠實項圈、斷片）只在選項 1 用得出來。效果裡「那個勢力」暫定寫特攻姬（BP8）。
+
+### 問她話（`ev_ad_cap_choice_ask`）
+
+- **在哪、條件**：成人事件；`foe_sunk`；`chain_only: true`（只由 `ev_ad_cap_choice` 選項 3 帶出，不自己抽；M7-engine-G BM6）。
+- **類型**：慾望；權重 1。
+- **登場**：$a 被擲出來的俘虜（照那個兵種的資料，`gender` 與「成人場景」那一欄的標籤）。
+- **開場**：你蹲下來，把她的耳機拿掉，等她把眼睛對上你。
+- **選項**：
+  1. 用嚇的（威嚇 13）。大成功：一則情報（那個勢力的委託）、一則情報（她的上司是誰）；成功：一則情報；失敗：她什麼都不說；大失敗：她咬斷了耳機線上的求救鍵，特攻姬敵對值 +2。
+  2. 用哄的（誘惑 13）。大成功：一則情報（那個勢力的委託）、一則情報（她的上司是誰）；成功：一則情報；失敗：她什麼都不說；大失敗：她咬斷了耳機線上的求救鍵，特攻姬敵對值 +2。
+  3. 算了：沒事。
+- **篩選**：「那個勢力」暫定寫特攻姬（BP8）。
+
+### 放她走（`ev_ad_cap_choice_release`）
+
+- **在哪、條件**：成人事件；`foe_sunk`；`chain_only: true`（只由 `ev_ad_cap_choice` 選項 4 帶出，不自己抽；M7-engine-G BM6）。
+- **類型**：慾望；權重 1。
+- **登場**：$a 被擲出來的俘虜（照那個兵種的資料，`gender` 與「成人場景」那一欄的標籤）。
+- **開場**：你剪斷束帶，她揉著手腕，沒有馬上站起來。
+- **選項**：
+  1. 跟她談條件：放她走，換她欠你（交涉 13）。成功：`owed_to_pc { who: tokko, size: small }`、旗標 `captive_owes`、`later { after_hours: 168, flags: { captive_return_ready: true } }`（之後 `ev_ad_cap_returns` 的條件）；失敗：她說她不欠敵人東西，放走，沒事。
+  2. 直接放走（不擲）：特攻姬敵對值 −1（抵掉 6.1 節俘虜時加的那一點）、旗標 `captive_released`、`later { after_hours: 168, flags: { captive_return_ready: true } }`。
+- **篩選**：「那個勢力」暫定寫特攻姬（BP8）。
 
 ### 放走的人回來找你（`ev_ad_cap_returns`）
 
-- **在哪、條件**：成人事件；那個勢力的地盤附近，夜晚；`daily`、權重 1；`cast` 生成那一區的人，開場寫成「以前放走的那一邊的人」（近似：引擎沒有留放走的人是誰；原 `captive`，AUDIT-events E31）；requires 旗標 `captive_owes_<id>` 或 `captive_released_<id>`，七天以上。
+- **在哪、條件**：成人事件；夜晚；`daily`；`requires: all [ flag { key: captive_return_ready }, any [ flag { key: captive_owes }, flag { key: captive_released } ] ]`（放走過一位俘虜，或她欠你，而且過了七天：七天由放人時的延遲旗標算；原本在那個勢力的地盤附近，原 `captive`，AUDIT-events E31）。
 - **類型**：人情；權重 3；重複間隔 14 天。
-- **登場**：$a 之前那位俘虜（同一個人，照旗標）。
+- **登場**：$a 以前放走的那一邊的人（性別照原本的兵種；近似：引擎沒有留放走的人是誰，每次生成）。
 - **開場**：她穿著便服站在你常去的那間店門口，沒戴那個勢力的徽章，手上拿著兩罐熱咖啡。她說她是來還人情的，可是她看起來不太確定要怎麼開口。
 - **選項**：
-  1. 收下人情，換一則情報（交涉 10）。成功：一則情報（她那個勢力的事）、旗標清掉。
-  2. 問她要不要換邊（交涉 16）。成功：`roster_add` 候選（她是行者時），那個勢力的敵對值 +3；失敗：她說她還沒想好，旗標留著。
-  3. 請她去喝一杯，回房間和她做愛（誘惑 10）。成功：親密度 +6、旗標清掉。
-     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。
+  1. 收下人情，換一則情報（交涉 10）。成功：一則情報（她那個勢力的事）、`flag { key: captive_return_ready, value: false }`。
+  2. 問她要不要換邊（交涉 16）。成功：`roster_add { who: $a }`（她是行者時）、特攻姬敵對值 +3；失敗：她說她還沒想好，沒事。
+  3. 請她去喝一杯，回房間和她做愛（誘惑 10）。成功：`$a` 的親密度 +6、`flag { key: captive_return_ready, value: false }`。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
 - **版本**：選項 3：男性主角（masc）、百合（yuri）：照常。看對方：她這次是自己找上門的，帶著報恩或報復的意思，有支配傾向時主動權開場 −10、由她主導；沒有時照開場公式。
-- **篩選**：$a 的性別照原本的兵種；那個性別被關掉時整件不出現。
+- **篩選**：$a 的性別照原本的兵種；那個性別被關掉時整件不出現。「那個勢力」暫定寫特攻姬（BP8）。
 
 ### 她的同伴來討人（`ev_ad_cap_retaliation`）
 
-- **在哪、條件**：成人事件；任一區的街上，夜晚；`daily`；requires `hostility { key: any, min: 20 }`（開場改成「有人來討你帶走的人」；原 `captive`，AUDIT-events E31）。
+- **在哪、條件**：成人事件；任一區的街上，夜晚；`daily`；`requires: hostility { key: any, min: 20 }`（開場改成「有人來討你帶走的人」；原 `captive`，AUDIT-events E31）。
 - **類型**：麻煩；權重 4；重複間隔 7 天。
 - **登場**：$a 那個勢力的精英（性別照兵種），$b、$c 兩個雜兵。
 - **開場**：三個人從巷子的兩頭走過來，帶頭的那一個手上拿著一張列印出來的照片，照片上是你和那位俘虜。她說她們不在乎你做了什麼，她們在乎的是她回來之後一直不肯說。
 - **選項**：
-  1. 打（開一場戰鬥，照那個勢力與這一區的等級）。
-  2. 賠一筆錢了事（交涉 13；現金 −C$1,000）。成功：那個勢力的敵對值 −5；失敗：錢收了，敵對值不變。
-  3. 說是她自己情願的（表演 16）。成功：她們半信半疑地走了，敵對值 −2；失敗：照選項 1。
-  4. 跟帶頭的人單獨談，用身體服侍她，換她們撤手（誘惑 16）。成功：那個勢力的敵對值 −5、$a 的親密度 +3。
-     `adult_scene`：when=success、gate=ai、nature=trade、role=guest、goal=none、circles=[[$pc,$a]]。玩家選：主角主導，或讓 $a 主導。
-- **版本**：選項 4：男性主角（masc）：`inherit` default，$a 照原本的性別，不另改。百合（yuri）：`inherit` default，照常。
-- **篩選**：選項 4 的對象照性別篩選，被關掉時選項 4 不出現。選項 3 的「她自己情願」在 `target_unwilling` 關掉時是事實（俘虜的那一場是交易），DC 降到 13。
+  1. 打（不擲）：`fight { faction: tokko, ranks: [elite, minion, minion] }`（照那個勢力與這一區的等級）。
+  2. 賠一筆錢了事（交涉 13）。成功：現金 −1000、特攻姬敵對值 −5；失敗：現金 −1000，錢收了，沒事。
+  3. 說是她自己情願的（表演 16）。成功：她們半信半疑地走了，特攻姬敵對值 −2；失敗：`fight { faction: tokko, ranks: [elite, minion, minion] }`。
+  4. 跟帶頭的人單獨談，用身體服侍她，換她們撤手（誘惑 16）。成功：特攻姬敵對值 −5、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+- **版本**：選項 4：玩家選：主角主導，或讓 $a 主導。男性主角（masc）：`inherit` default，$a 照原本的性別，不另改。百合（yuri）：`inherit` default，照常。
+- **篩選**：選項 4 的對象照性別篩選，被關掉時選項 4 不出現。選項 3 的「她自己情願」在 `target_unwilling` 關掉時是事實（俘虜的那一場是交易），原本 DC 降到 13，現在固定 16（見 BQ）。「那個勢力」暫定寫特攻姬（BP8）。
 
 ### 那一段被錄下來了（`ev_ad_cap_footage`）
 
-- **在哪、條件**：成人事件；據點，`home`（原 `captive`，AUDIT-events E31）；requires `has_footage { type: intimate }`（帶走過一位俘虜，當時有鏡頭在錄）。
+- **在哪、條件**：成人事件；`home`（據點；原 `captive`，AUDIT-events E31）；`requires: all [ has_footage { type: intimate }, content_on { tag: target_unwilling } ]`（帶走過一位俘虜，當時有鏡頭在錄；偷錄跟著對象非自願的篩選）。
 - **類型**：機會；權重 3；重複間隔 7 天。
 - **登場**：$a 隊上的主播（潘妮或名冊上的主播；沒有時是主角自己）。
 - **開場**：你在整理紀錄的時候，看到那一段的縮圖，畫面上的人戴著那個勢力的徽章，臉看得很清楚。潘妮從你後面探頭過來，說這一段如果剪成煽情的角度，下週可以讓那個勢力很難看。
 - **選項**：
-  1. 剪成片發布（照 MEDIA 第 3 節的剪片；這裡只決定要不要）。素材一段（親密，品質照紀錄），那個勢力的敵對值 +5；`chain` 到 `ev_ad_cap_retaliation`（不擲機率）。
+  1. 剪成片發布（不擲，照 MEDIA 第 3 節的剪片，這裡只決定要不要）：素材一段（親密）、特攻姬敵對值 +5、`chain { event: ev_ad_cap_retaliation }`（不擲機率）。
   2. 刪掉（定力 10）。成功：沒事；失敗：你留了一份備份，旗標 `captive_tape_backup`。
-  3. 匿名賣給帶子街（交涉 13）。成功：現金 +C$360；失敗：現金 +C$140，買家把你的橋 ID 也抄了。
-  4. 寄給她本人，換她欠你（交涉 16）。成功：`owed` 一個中人情、旗標 `captive_owes_<id>`；失敗：她把這件事告訴她的上司，敵對值 +3。
-- **篩選**：整件帶 `target_unwilling`（偷錄），關掉時整件不出現。擅自發布有隊友在畫面裡的帶子照 LIFE 第 9 節的「帶子不外流」扣忠誠。
+  3. 匿名賣給帶子街（交涉 13）。成功：現金 +360；失敗：現金 +140，買家把你的 ID 也抄了。
+  4. 寄給她本人，換她欠你（交涉 16）。成功：`owed_to_pc { who: tokko, size: mid }`、旗標 `captive_owes`；失敗：她把這件事告訴她的上司，特攻姬敵對值 +3。
+- **篩選**：整件帶 `target_unwilling`（偷錄），關掉時整件不出現。擅自發布有隊友在畫面裡的帶子照 LIFE 第 9 節的「帶子不外流」扣忠誠。「那個勢力」暫定寫特攻姬（BP8）。
 
 ### 蜜腺的警衛（`ev_ad_cap_nectar_guard`）
 
-- **在哪、條件**：成人事件；蜜腺的設施或委託副本裡；`foe_sunk`；`where: { enemy: [<蜜腺人類保全的兵種 id，候選 en_nc_orderly、en_nc_shifter>] }`（俘虜是蜜腺的人類保全，偽娘或扶他，ENEMY_ROSTER；原 `captive`，AUDIT-events E31）。
+- **在哪、條件**：成人事件；`foe_sunk`（蜜腺的設施或委託副本裡）；`where: { enemy: [en_nc_orderly, en_nc_shifter] }`（俘虜是蜜腺的人類保全，偽娘或扶他，ENEMY_ROSTER；原 `captive`，AUDIT-events E31）。
 - **類型**：慾望；權重 4；重複間隔 7 天。
 - **登場**：$a 蜜腺的警衛（偽娘，淺綠色的看護制服）。
 - **開場**：警衛的針槍掉在地上，透明的彈匣裡還有三管琥珀色的鎮靜劑。他靠著牆喘氣，看著你撿起那把槍，問你知不知道那些藥打在被灌滿的人身上會怎樣。
 - **選項**：
-  1. 拆下他身上的生體件（義體學 16）。成功：`part` 一件生體件（等級不超過這一區）、沉溺 +1、nectar 敵對值 +5；失敗：生體件壞了，只剩「生體樣本」。
-  2. 用他的鎮靜劑讓他睡（醫療 10）。成功：他睡了，你可以走；他醒來不記得你的臉。
-  3. 帶走他，強迫他和你做愛（照 `ev_ad_cap_choice` 的選項 1）。
-     `adult_scene`：when=always、gate=fixed、nature=forced、role=guest、goal=none、circles=[[$pc,$a]]；可以用他的鎮靜劑（道具，藥）。
-  4. 問他療養院地下的事（威嚇 13）。成功：一則情報（`start_quest` 的線索，旗標 `nectar_basement`）；失敗：他說他只是看門的。
-- **篩選**：選項 3 照 `ev_ad_cap_choice` 的篩選（`target_unwilling` 關掉時改成交易）。`femboy_partner` 關掉時這種俘虜不擲。`tendency:藥`、`tendency:服從` 照兵種的標籤篩選。
+  1. 拆下他身上的生體件（義體學 16）。成功：`item { id: part_standard_actuator_200, qty: 1 }`（原寫一件生體件，等級不超過這一區；近似成 II 級的標準零件）、沉溺 +1、蜜腺敵對值 +5；失敗：沒事（生體件壞了，只剩一份樣本）。
+  2. 用他的鎮靜劑讓他睡（醫療 10）。成功：他睡了，你可以走，沒事；他醒來不記得你的臉。
+  3. 帶走他（不擲）：`chain { event: ev_ad_cap_nectar_guard_take }`（接「帶走他」）。
+  4. 問他療養院地下的事（威嚇 13）。成功：一則情報（療養院地下的線索）、旗標 `nectar_basement`；失敗：他說他只是看門的。
+- **篩選**：選項 3 接的那一件照 `ev_ad_cap_choice` 的篩選（`target_unwilling` 關掉時改成交易）。`femboy_partner` 關掉時這種俘虜不擲。`tendency:藥`、`tendency:服從` 照兵種的標籤篩選。
+
+### 帶走他（`ev_ad_cap_nectar_guard_take`）
+
+- **在哪、條件**：成人事件；`foe_sunk`；`chain_only: true`（只由 `ev_ad_cap_nectar_guard` 選項 3 帶出，不自己抽；M7-engine-G BM6）。
+- **類型**：慾望；權重 1。
+- **登場**：$a 蜜腺的警衛（偽娘，淺綠色的看護制服）。
+- **開場**：你把針槍插進腰帶，拉著他的手腕往走廊盡頭的備品室走。
+- **選項**：
+  1. 強迫他和你做愛，可以用他的鎮靜劑（不擲，`need: content_on { tag: target_unwilling }`）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  2. 他提出用一場換自由（不擲，`need: not content_on { tag: target_unwilling }`）：旗標 `captive_owes`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  3. 算了：沒事。
+- **版本**：選項 1、2：主動權開場照 ENEMIES 6.1 節。鎮靜劑是道具（藥）。
+- **篩選**：選項 1 帶 `target_unwilling`，關掉時換成選項 2。
 
 ### 女僕公會的人（`ev_ad_cap_maid`）
 
-- **在哪、條件**：成人事件；委託副本裡（女僕公會受雇當保全時），或櫻町；`foe_sunk`；`where: { enemy: [en_maid_bronze, en_maid_silver, en_maid_gold, en_maid_butler] }`（俘虜是女僕公會的人；原 `captive`，AUDIT-events E31）。
+- **在哪、條件**：成人事件；`foe_sunk`（委託副本裡女僕公會受雇當保全時，或櫻町）；`where: { enemy: [en_maid_bronze, en_maid_silver, en_maid_gold, en_maid_butler] }`（俘虜是女僕公會的人；原 `captive`，AUDIT-events E31）。
 - **類型**：慾望；權重 3；重複間隔 7 天。
-- **登場**：$a 女僕公會的女僕（女性，29 歲）；男性主角時是同一位。
+- **登場**：$a 女僕公會的女僕（女性，29 歲；男性主角時是同一位）。
 - **開場**：女僕的白手套破了一隻，頭飾歪在一邊，她被制伏之後第一件事是把裙襬拉平。她抬頭看你，說公會的規矩是受雇期間不能被別人使喚，可是雇主已經付清了，從現在開始她不屬於任何人。
 - **選項**：
-  1. 問她雇主是誰（交涉 13）。成功：一則情報（`link`：下一個階段的保全少一隊）；失敗：她說公會不出賣雇主。
-  2. 讓她走，說你會跟公會說是你放的（交涉 10）。成功：maids 好感 +3，敵對值不加。
-  3. 帶走她，強迫她用女僕的口吻服侍你，由你主導做愛（照 `ev_ad_cap_choice` 的選項 1）。
-     `adult_scene`：when=always、gate=fixed、nature=forced、role=holder、goal=obey、circles=[[$pc,$a]]。
-  4. 請她「服務」一次當作報答（誘惑 13）。成功：maids 好感 +1、親密度 +4。
-     `adult_scene`：when=success、gate=ai、nature=trade、role=guest、goal=please、circles=[[$pc,$a]]。
-- **版本**：選項 3：男性主角（masc）：照常，她的風格是女僕，她會用「歡迎回來主人」；選項 4：男性主角（masc）、百合（yuri）：照常（她是服務的那一方，公會的職人侍奉）。
-- **篩選**：選項 3 照 `ev_ad_cap_choice` 的篩選。`tendency:女僕` 相合時權重加成；夜課「歡迎回來主人」「搖鈴」道具用得到。
+  1. 問她雇主是誰（交涉 13）。成功：一則情報（雇主是誰）、旗標 `cm:guard_fewer`（下一個階段的保全少一隊）；失敗：她說公會不出賣雇主。
+  2. 讓她走，說你會跟公會說是你放的（交涉 10）。成功：女僕公會好感 +3、女僕公會敵對值 −1（抵掉 6.1 節俘虜時加的那一點）。
+  3. 帶走她，強迫她用女僕的口吻服侍你，由你主導做愛（不擲，`need: content_on { tag: target_unwilling }`）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: holder, goal: obey, circles: [[$pc, $a]], place_kind: 'private' }`
+  4. 請她「服務」一次當作報答（誘惑 13）。成功：女僕公會好感 +1、`$a` 的親密度 +4。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
+- **版本**：選項 3：男性主角（masc）：照常，她的風格是女僕，她會用「歡迎回來主人」。選項 4：男性主角（masc）、百合（yuri）：照常（她是服務的那一方，公會的職人侍奉）。
+- **篩選**：選項 3 帶 `target_unwilling`，關掉時不出現，交易的那一條路由選項 4 接（原本是「照 `ev_ad_cap_choice` 的篩選改成交易」）。`tendency:女僕` 相合時權重加成；夜課「歡迎回來主人」「搖鈴」道具用得到。
 
 ---
 
