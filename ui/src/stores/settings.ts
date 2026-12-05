@@ -64,6 +64,8 @@ const defaults = {
   foldAdult: false,
   /** 日誌的方向（M7-log-ui；M7-plan 9.32 EO）：新的在最上面（預設）或最下面；判定卡永遠在最新的那一頭，切了馬上生效 */
   logOrder: DEFAULT_LOG_ORDER as LogOrder,
+  /** 日誌每一則先畫一塊「摘要」（引擎報告的簡述）再畫正文（UI-LOG-1）；關掉時有正文的那一則只畫正文，沒有正文的照樣畫摘要（那是它唯一的內容） */
+  logSummary: true,
   /** 完整保留最近幾則日誌（M7-log-ui-2；M7-plan 9.32 ES）：存檔時比這更舊的紀錄整理成只有文字的精簡紀錄。範圍 50～5000 是引擎的（logKeepOf），這台機器的偏好、不進存檔 */
   logKeep: LOG_KEEP_DEFAULT as number,
   /** 日誌一次畫幾則、每次「載入更早的紀錄」多載幾則（EZ；範圍 10～200） */

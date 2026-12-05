@@ -225,7 +225,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="seg"><button v-for="v in ['關', '弱', '標準'] as const" :key="v" type="button" :class="{ on: s.neon === v }" @click="s.neon = v">{{ v }}</button></span>
           <span class="df">預設 <b>標準</b></span>
         </div>
-        <div v-for="[k, n, h] in ([['reduceMotion', '減少動態', '關掉 DNA 鏈的流動、量條的波浪與走路的動畫。'], ['districtAccent', '區的強調色', '進入一個區時，介面的強調色換成那一區的顏色。關掉時全程用紫。'], ['foldAdult', '成人報告卡摺疊', '紀錄裡的成人場景摺成一行，點開才顯示。'], ['guidePopups', '跳出指南', '第一次遇到一個系統時跳出指南。']] as Array<[BoolKey, string, string]>)" :key="k" class="srow" :class="{ chg: !st.isDefault(k) }">
+        <div v-for="[k, n, h] in ([['reduceMotion', '減少動態', '關掉 DNA 鏈的流動、量條的波浪與走路的動畫。'], ['districtAccent', '區的強調色', '進入一個區時，介面的強調色換成那一區的顏色。關掉時全程用紫。'], ['logSummary', '日誌顯示摘要', '日誌每一則上面先畫一塊摘要（這一步發生了什麼：時間地點、簡述、擲骰與結果），下面才是正文。關掉時有正文的那一則只畫正文；沒有正文的照樣畫摘要。'], ['foldAdult', '成人報告卡摺疊', '紀錄裡的成人場景摺成一行，點開才顯示。'], ['guidePopups', '跳出指南', '第一次遇到一個系統時跳出指南。']] as Array<[BoolKey, string, string]>)" :key="k" class="srow" :class="{ chg: !st.isDefault(k) }">
           <span class="nm2">{{ n }}<Hint :text="h" /></span>
           <button type="button" class="sw" role="switch" :aria-checked="s[k]" :aria-label="n" :class="{ on: s[k] }" @click="s[k] = !s[k]" />
           <span class="df">預設 <b>{{ st.defaults[k] ? '開' : '關' }}</b></span>

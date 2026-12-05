@@ -36,6 +36,7 @@ import { auctionOption, stageOf } from '../lib/auctionView'
 import { customsOf, exitList, hereItems } from '../lib/worldView'
 import { isSiteUse } from '../lib/siteView'
 import { favorTotals } from '../lib/peopleView'
+import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
 
@@ -69,18 +70,14 @@ const freeText = ref('')
 const { w, grid, qLayout, pAt, fog, baseCell, cellView, tokens, me, walk } = useBlockGrid()
 const ride = computed(() => e.transit.view().ride)
 /**
- * 街區圖是固定大小的視窗（M7-ui-gridmap-viewport）：桌機 15 × 11 格，手機照畫面寬度算（至少 9 × 7）；地圖比視窗大時視窗跟著主角捲動，
+ * 街區圖是固定大小的視窗（M7-ui-gridmap-viewport）：寬螢幕固定 11 × 8（和一般手機同一級），手機照畫面寬度算（至少 9 × 7；見 lib/mapViewport）；地圖比視窗大時視窗跟著主角捲動，
  * 想看整張按「完整地圖」（Shift+M）。視窗怎麼夾在地圖邊上是 GridMap 的事。
  */
 const scr = ref(typeof window === 'undefined' ? 1280 : window.innerWidth)
 function onResize() { scr.value = window.innerWidth }
 onMounted(() => window.addEventListener('resize', onResize))
 onBeforeUnmount(() => window.removeEventListener('resize', onResize))
-const viewport = computed(() => {
-  if (scr.value > 720) return { w: 15, h: 11 }
-  const cols = Math.max(9, Math.min(15, Math.floor((scr.value - 40) / 30)))
-  return { w: cols, h: Math.max(7, Math.min(11, Math.round(cols * 0.73))) }
-})
+const viewport = computed(() => mapViewport(scr.value))
 /** 走：一個方向或一個目的地交給引擎（碰到事情它會停）；被擋下把引擎的原因放提示列。 */
 function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
   if (!walk(to)) return
@@ -324,7 +321,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           </div>
           <p v-if="customs" class="customs t-fine" data-customs>規矩：{{ customs }}</p>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
-          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="30" :label="`${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
+          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="`${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <div v-else class="empty-note">現在不在街區上。</div>
           <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
         </section>
