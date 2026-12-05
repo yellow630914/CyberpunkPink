@@ -756,7 +756,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 | 批 | 工單（暫名） | 交給 | 大小 | 內容（audit-deferred 的條目） | 前置 |
 |---|---|---|---|---|---|
 | B3 | M7-ai-wiring | 架構師寫細單 → cpp-feature | L | relate 一般鏈的 AI 半邊；登記 commission_gen、npc_act（單輪）、flavor_roster、flavor_shop（AI 當日優惠）、npc_news、pr_move；narrate 的 continue／rewrite／event_open／defeat_cliffhanger；注入配方 recipe；PROMPTS 第 5 節「還沒接」的標籤；事件開頭由 AI 改寫、AI 提出的事件 | B2（start_commission 用 commission_gen） |
-| B4 | M7-chains | 架構師 | M～L | 任務鏈 7 → 23 條（AI_TASKS 規劃的）；和 B3 同一位架構師接續。**核心與外殼已做**（dev/adr/0029；登記 20 條，23 節的對照在 dev/work/M7-chains.md）；細單 M7-chains-a（cpp-feature：十個功能登記路由）、M7-chains-ui（cpp-ui，併進 B12） | B3 |
+| B4 | M7-chains | 架構師 | M～L | 任務鏈 7 → 23 條（AI_TASKS 規劃的）；和 B3 同一位架構師接續。**核心與外殼完成（2026-12-05；待決 CL～CO 見 9.18）**（dev/adr/0029；登記 20 條，23 節的對照在 dev/work/M7-chains.md）；細單 M7-chains-a（cpp-feature：十個功能登記路由）、M7-chains-ui（cpp-ui，併進 B12） | B3 |
 | B5 | M7-net-gaps | cpp-feature（架構師先補核心的 setOut、扣探索回合入口） | M | 內海拔線走拔線檢定；net-gaps 其餘四項；器靈與輔助槽第一次換彈免行動點；戰鬥中的 `pop_min`；原廠修復、天使像回灌 +10%、構裝體啟動鈕與修復畫面 | — |
 | B6 | M7-drone-tree | cpp-feature | M | 機師樹與無人機相關的鍵（召喚、同格、被擊落、預備加值、突擊姿態 +1、神經硬化） | B5 |
 | B7 | M7-netrun-ext | 架構師寫細單 → cpp-feature | L | 帶潛、戰鬥外對裝置快駭、控制節點連到現實 | B5 |
@@ -992,3 +992,14 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - CI. 輔助槽的器靈晶片要不要像骨架器靈一樣付訂閱：(a) 不用（現在；晶片會比骨架器靈划算）／(b) 也要訂閱，沒付失效。建議：先 (a)，等晶片價格內容出來再看平衡。
 - CJ. 晶片的零件資料與夜鶯的原廠設施資料：現在只有規則，遊戲裡買不到晶片、也沒地方原廠修。建議：內容匯入時補。
 轉給介面（M7-net-gaps 回報）：構裝體修復畫面的「原廠修」鈕（`bodyRepairRows().factory`），不是構裝店時送修與自修照 block 灰掉；輔助槽零件列表的 `spirit_chip`。
+
+### 9.18 等使用者：任務鏈（B4 M7-chains 回報，2026-12-05；細節見 ADR 0029 與 dev/work/M7-chains.md；照建議先做，不卡開工）
+
+前因：架構師把任務鏈的路由放進核心（`k.chainRoutes`），外殼多了 12 條草稿鏈與談判鏈，登記的鏈從 7 條變 20 條；十個功能登記路由寫成細單 M7-chains-a（cpp-feature），介面寫成 M7-chains-ui（cpp-ui）。「依賴 Agent」的幾項照你的裁決延後。
+
+- CL. 打工的判定與小費要不要改成 AI（AI_TASKS 3.13；dev/adr/0016 G15 定的是程式照 DC 判定）：(a) 照舊程式算，`judge_work` 開關沒作用（現在）／(b) 程式先擲骰，AI 判定後由 work 照新的成功程度重算這一班；AI 關著時結果逐位元組相同，要多一個重算掛點（M～L）／(c) 打工改成行動種類走鏈，擲骰用途字串會換，舊種子重播對不上。建議：(b)，排在 M7 之後；這批先 (a)。不決定會卡：`judge_work`、打工小費、玩家自己寫做法的打工。
+- CM. 哪些報告不寫正文、不算一樓（喘口氣、輿論戰的每一步、同一街區的移動）：(a) 照 AI_TASKS，不寫、併進上一樓，省 AI 呼叫（現在暫定）／(b) 照舊每一步都寫，一場輿論戰會有十幾樓。建議：(a)。
+- CN. 戰鬥每一回合的一小段，戰鬥結束時：(a) 不留，結束時另外整場寫一次（現在）／(b) 結束時把每回合的段落接進結束的正文（要改核心收合，正文會很長）／(c) 設定為「每回合一小段」時，結束不再整場寫。建議：(a)。
+- CO. 事件中「我要做別的」的判定開關怎麼認事件：(a) 照活動 id（`event`、`defeat`）認，以後別的功能開的類似活動不算（現在）／(b) 開一個掛點讓功能自己說「這是事件」。建議：(a)。
+
+另外找到一個不是這批造成的失敗：`tests/studio/M7-studio-trial.test.ts`「和原本那次的差別」從 b122e22（提示詞資料 0.2.0 加了 continuity）開始失敗；試跑用的是寫進正文之後的狀態，多出「上一段的結尾」。要另派人改 `runTrial` 用鏈開始時的狀態。

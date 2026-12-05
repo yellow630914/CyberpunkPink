@@ -81,7 +81,7 @@ export function episodeAnswer(k: Kernel, ask: EpisodeAsk): EpisodeAnswer | undef
   if (!isIdol(k, state, host)) return undefined
   // 簽公司的偶像（旗標立著）上鏡的公演：製作費公司出一半（MEDIA 4.3a；M7-media-gaps）。握手會的回答另外算，兩邊互相獨立
   const company: EpisodeAnswer | undefined = isSigned(state, rules) && rules.signed.shows.includes(ask.show.id)
-    ? { owner: 'idol', cost_mult: rules.signed.cost_pct / 100, lines: ['簽了公司的偶像，製作費由公司出一半。'] }
+    ? { owner: 'idol', cost_mult: rules.signed.cost_pct / 100, lines: ['簽了公司的偶像，製作費有一部分由公司出。'] }
     : undefined
   if (!rules.handshake.shows.includes(ask.show.id)) return company
   const chosen = (ask.options ?? []).includes(HANDSHAKE_OPTION)

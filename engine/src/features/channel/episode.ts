@@ -263,10 +263,10 @@ export function costOf(show: ShowEntry, stage: StageInfo | null): number | null 
   return typeof v === 'number' ? v : null
 }
 
-/** 各功能的答案裡的製作費乘數（cost_mult）：相乘、夾在 0～1（只能減）；沒有人答是 1。 */
+/** 各功能的答案裡的製作費乘數（cost_mult）：每個先夾在 0～1（只能減）再相乘；沒有人答是 1。 */
 function costMultOf(answers: readonly EpisodeAnswer[]): number {
-  const m = answers.reduce((acc, a) => (typeof a.cost_mult === 'number' && Number.isFinite(a.cost_mult) && a.cost_mult >= 0 ? acc * a.cost_mult : acc), 1)
-  return Math.min(1, m)
+  // 每個回答先各自夾在 1 以下（想加價的當沒有，不會吃掉別人的減免），再相乘
+  return answers.reduce((acc, a) => (typeof a.cost_mult === 'number' && Number.isFinite(a.cost_mult) && a.cost_mult >= 0 ? acc * Math.min(1, a.cost_mult) : acc), 1)
 }
 
 /** 玩家實付的製作費：ceil(製作費 × 乘數)（零頭算玩家的；1e-9 擋浮點誤差）。 */
