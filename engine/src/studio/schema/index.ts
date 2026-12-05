@@ -6,7 +6,7 @@ export type { CheckOptions, SchemaRoot } from './check'
 export { FIELD_TABLE_META, PARAM_TABLE_META, coverageProblems, eachNode, fieldTableProblems, paramTableProblems } from './meta'
 export { blankEntry, blankField } from './blank'
 export type { BlankFieldOptions } from './blank'
-export { fieldsOfNode, formModel, widgetOf } from './form'
+export { DESC_GROUP_LABEL, fieldsOfNode, formModel, widgetOf } from './form'
 // 效果與條件的種類清單與參數表（M7-engine-followups 第 5 項）
 export { CONDITION_GROUPS, battleEffectKinds, conditionKinds, effectKinds, kindCatalog, paramIndex, paramKey } from './kinds'
 export type { KindCatalog, KindInfo, KindSource, ParamTables } from './kinds'

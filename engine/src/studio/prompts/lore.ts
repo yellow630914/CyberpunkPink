@@ -1,7 +1,7 @@
 // studio/prompts：任務頁的「世界書的範圍」（M7-engine-followups-2 第 10 項；PROMPTS 2.3、9.3、9.6、13.2）。
-// 讀 Promptset.tasks[鍵].lore（modes、match、maxChars），和組裝（shell/ai/compose.ts）同一套：這個鍵自己沒寫時，文字槽與判讀（`text:<槽>`、`intent:<id>`）
+// 讀 Promptset.tasks[鍵].lore（on、form、modes、match、maxChars；on 與 form 沒寫時看預設資料，M7-context-features），和組裝（shell/ai/compose.ts）同一套：這個鍵自己沒寫時，文字槽與判讀（`text:<槽>`、`intent:<id>`）
 // 退回通用任務（text、intent）的那一份，整份取用、不逐欄合併；每一欄的讀法和世界書的功能（features/lore 的 readTaskLore）相同。
-// 純函式，不碰 Game。寫回由介面照同一個形狀寫（tasks[鍵].lore = { modes?, match?, maxChars? }）。
+// 純函式，不碰 Game。寫回由介面照同一個形狀寫（tasks[鍵].lore = { on?, form?, modes?, match?, maxChars? }）。
 
 import type { LoreMode } from '../../core'
 import { isRecord } from '../../core'
@@ -29,10 +29,22 @@ export interface TaskLoreView {
   match: string[]
   /** 寫的合計上限（字）；沒寫是 null */
   maxChars: number | null
-  /** 實際的合計上限：預設的 12,000 和寫的取較小的（PROMPTS 9.6） */
+  /** 實際的合計上限：預設的 6,000 和寫的取較小的（PROMPTS 9.6） */
   budget: number
-  /** 預設的合計上限（LORE_BUDGET，12,000） */
+  /** 預設的合計上限（LORE_BUDGET，6,000） */
   defaultBudget: number
+  /** 這個任務的世界書開不開（M7-context-features；PROMPTS 9.3 節）：提示詞組 → 預設資料 → 都沒寫是關 */
+  on: boolean
+  /** on 是寫在哪裡：提示詞組、預設資料，或都沒寫（沒寫就是關） */
+  onFrom: 'promptset' | 'defaults' | null
+  /** 送長版還是短版：提示詞組 → 預設資料 → 寫正文的任務（prose）是 full、其他是 brief */
+  form: 'full' | 'brief'
+}
+
+/** 讀 on 與 form 的來源（`{ on?, form? }`；和組裝的 taskLoreSwitch 同一個讀法）。 */
+const switchOf = (raw: unknown): { on?: boolean; form?: 'full' | 'brief' } => {
+  if (!isRecord(raw)) return {}
+  return { ...(typeof raw.on === 'boolean' ? { on: raw.on } : {}), ...(raw.form === 'full' || raw.form === 'brief' ? { form: raw.form } : {}) }
 }
 
 /** 組裝會看的鍵，照順序：這個鍵、再來是它對到的任務（`text:x` 的 text）。 */
@@ -41,8 +53,11 @@ const keysOf = (key: string): string[] => {
   return task === key ? [key] : [key, task]
 }
 
-/** 讀一個鍵的世界書範圍（set 是提示詞組；null、沒有 tasks、格式不對都當成沒寫）。 */
-export function taskLoreOf(set: unknown, key: string): TaskLoreView {
+/**
+ * 讀一個鍵的世界書範圍（set 是提示詞組；null、沒有 tasks、格式不對都當成沒寫）。
+ * o.defaults 是預設資料（Game.prompts.defaults；沒給就只看提示詞組），on 與 form 沒寫時看它；o.prose 是這個任務寫不寫正文（form 都沒寫時 prose 是 full、其他是 brief）。
+ */
+export function taskLoreOf(set: unknown, key: string, o: { defaults?: unknown; prose?: boolean } = {}): TaskLoreView {
   const tasks = isRecord(set) && isRecord(set.tasks) ? set.tasks : {}
   let from: string | null = null
   let raw: unknown
@@ -50,10 +65,20 @@ export function taskLoreOf(set: unknown, key: string): TaskLoreView {
     const t = tasks[k]
     if (isRecord(t) && t.lore !== undefined) { from = k; raw = t.lore; break }
   }
+  const dtasks = isRecord(o.defaults) && isRecord(o.defaults.tasks) ? o.defaults.tasks : {}
+  let draw: unknown
+  for (const k of keysOf(key)) {
+    const t = dtasks[k]
+    if (isRecord(t) && t.lore !== undefined) { draw = t.lore; break }
+  }
+  const mine = switchOf(raw), base = switchOf(draw)
+  const on = mine.on ?? base.on ?? false
+  const onFrom = mine.on !== undefined ? 'promptset' : base.on !== undefined ? 'defaults' : null
+  const form = mine.form ?? base.form ?? (o.prose === true ? 'full' : 'brief')
   const lore = isRecord(raw) ? raw : {}
   const modesSet = Array.isArray(lore.modes)
   const modes = modesSet ? TASK_LORE_MODES.filter((m) => (lore.modes as unknown[]).includes(m)) : [...TASK_LORE_MODES]
   const match = Array.isArray(lore.match) ? lore.match.filter((m): m is string => typeof m === 'string' && m.trim().length > 0) : []
   const maxChars = typeof lore.maxChars === 'number' && Number.isFinite(lore.maxChars) && lore.maxChars >= 0 ? Math.floor(lore.maxChars) : null
-  return { key, from, modes, modesSet, match, maxChars, budget: Math.min(LORE_BUDGET, maxChars ?? LORE_BUDGET), defaultBudget: LORE_BUDGET }
+  return { key, from, modes, modesSet, match, maxChars, budget: Math.min(LORE_BUDGET, maxChars ?? LORE_BUDGET), defaultBudget: LORE_BUDGET, on, onFrom, form }
 }

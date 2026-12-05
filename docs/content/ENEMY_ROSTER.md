@@ -3795,7 +3795,7 @@
 
 行動只用 OPINION 5.2 節的那一張表：發稿（1）、否認（1）、降流（1）、反爆料（2）、律師函（2）、下架（2）、追擊（2，強度 2 以上）；收買與找上門每場一次、不花點。「它落後 N 分」指結算分數的差。風向的正負照玩家這一邊（正的偏你）。
 
-每個對手底下多一塊「**欄位**」，是 `pr_opponent` 的資料（[DATA](../systems/DATA.md) 6.3 節，樣本是 `pr_hizakura`）。行動的中文照 `do` 的代碼：發稿 `release`、否認 `deny`、降流 `mute`、反爆料 `counter`、律師函 `lawyer`、下架 `takedown`、追擊 `chase`；收買 `bribe`、找上門 `visit` 寫在 `once`。條件照 `when` 的文法（[DATA](../systems/DATA.md) 6.3 節；變數另有強度、佔著哪一格、你上一回合出了什麼、`or`，M7-engine-followups-5 AC5 (a) 起）：「第 N 回合起」是 `round >= N`、「風向偏你」是 `wind > 0`、「你手上有 N 張以上的牌」是 `hand >= N`、「你的聲量 N 以上」是 `your_voice >= N`、「它落後 N 分」是 `score_gap <= -N`、「落後」是 `score_gap < 0`、「其他時候」是 `always`；「強度 N 以上」是 `strength >= N`、「它佔著地下轉播站」是 `foe_relay == 1`、「你出了說法牌之後的下一回合」是 `you_line >= 1`、「你佔了它的格子之後」是 `you_took >= 1`。下面還寫「（待補）」的條件，新寫法照 dev/work/M7-engine-followups-5.md 9.1 節的對照表改；招牌招式照 9.2 節的近似做法改。`cell_priority` 照原文的先後給預設權重（列出的格子由大到小遞減，最後一格 1；「其餘」的格子 1），`offer_per_grade` 給預設價（2000，第二次收買 3000），兩者都寫「（預設，待平衡）」；`strength` 每一場指定，不寫。
+每個對手底下多一塊「**欄位**」，是 `pr_opponent` 的資料（[DATA](../systems/DATA.md) 6.3 節，樣本是 `pr_hizakura`）。行動的中文照 `do` 的代碼：發稿 `release`、否認 `deny`、降流 `mute`、反爆料 `counter`、律師函 `lawyer`、下架 `takedown`、追擊 `chase`；收買 `bribe`、找上門 `visit` 寫在 `once`。條件照 `when` 的文法（[DATA](../systems/DATA.md) 6.3 節；變數另有強度、佔著哪一格、你上一回合出了什麼、`or`，M7-engine-followups-5 AC5 (a) 起）：「第 N 回合起」是 `round >= N`、「風向偏你」是 `wind > 0`、「你手上有 N 張以上的牌」是 `hand >= N`、「你的聲量 N 以上」是 `your_voice >= N`、「它落後 N 分」是 `score_gap <= -N`、「落後」是 `score_gap < 0`、「其他時候」是 `always`；「強度 N 以上」是 `strength >= N`、「它佔著地下轉播站」是 `foe_relay == 1`、「你出了說法牌之後的下一回合」是 `you_line >= 1`、「你佔了它的格子之後」是 `you_took >= 1`。「（原文：……）」是條件原來的寫法，新寫法照 dev/work/M7-engine-followups-5.md 9.1 節的對照表；「你的料打在某某身上」的五條（姐妹、櫻町、雇主、它的上面、溺感者）近似成 `you_fuel >= 1`（你出了料就算，反應會比原文更頻繁，GQ4）；原文沒寫條件的 11 個收買一律 `score_gap <= -3`，原文寫「很少收買」的用 `-5`（GQ5）。招牌招式照 9.2 節：寫得出的放 `signature`（`cost`、`lawyer_ep`、`weak_line`、`def_minus`、`bribe_times`、`cred_def`）或對手層的 `first_capture`、`capture_when`，其餘近似成行動表的列；只有「發稿擲 d20」（同人眾）刪（原因：發稿的量是 `pr_action` 的表、對手層沒有亂數）。`visit` 的 `squad` 是敵人小隊的 id（`en_squad_` 開頭，照「收買與找上門」寫的派誰命名；小隊本身的敵人資料另案補）。`cell_priority` 照原文的先後給預設權重（列出的格子由大到小遞減，最後一格 1；「其餘」的格子 1），`offer_per_grade` 給預設價（2000，第二次收買 3000），兩者都寫「（預設，待平衡）」；`strength` 每一場指定，不寫。
 
 ### 企業
 
@@ -3814,6 +3814,7 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `sakura`、`fanclub`、`tape`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 4, "sakura": 5, "kaleido": 2, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`nightingale`、`wall`、`whisper`、`relay`各給 1。
+  - `signature`：`{"id": "prepared_counter", "text": "它的反爆料只花 1 點公關點。", "effect": {"cost": {"counter": 1}}}`
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "round <= 3" }`
     2. `{ "do": "chase", "when": "round >= 4 and can_capture >= 2" }`
@@ -3822,7 +3823,7 @@
     5. `{ "do": "release", "when": "always" }`
   - `once`：
     - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -4 and round >= 4" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "score_gap <= -4 and round >= 4", "squad": "en_squad_housekeeping" }`
 - **一句話**：它前三個時段安靜得讓人以為佔了上風，第四個時段起每一回合都在搶你的格子。
 
 #### 星旗防務的公關（`pr_starbelle`）
@@ -3839,14 +3840,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `kaleido`、`wall`、`sakura`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 2, "kaleido": 4, "nightingale": 1, "wall": 3, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`nightingale`、`whisper`、`relay`各給 1。
+  - `signature`：`{"id": "cease_and_desist", "text": "它的律師函讓你下回合的編輯點 −2。", "effect": {"lawyer_ep": 2}}`
   - `actions`（由上往下）：
     1. `{ "do": "lawyer", "when": "round <= 1" }`
-    2. `lawyer`，`when`（待補：原文「你出了說法牌之後的下一回合」寫不進 `when` 的文法）
+    2. `{ "do": "lawyer", "when": "you_line >= 1" }`（原文：你出了說法牌之後的下一回合）
     3. `{ "do": "counter", "when": "wind >= 2" }`
     4. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「很少收買，沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -2" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -5", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，「很少收買」照 GQ5 用 -5）
+    - `{ "do": "visit", "when": "score_gap <= -2", "squad": "en_squad_mercs" }`
 - **一句話**：它不跟你辯，第一回合就寄律師函，落後一點點就直接派人上門。
 
 #### 崑崙智造的公關（`pr_kunlun`）
@@ -3863,6 +3865,7 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `nightingale`、`doujin`、`tape`，權重（預設，待平衡）`{ "doujin": 3, "tape": 2, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 4, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `fanclub`、`sakura`、`kaleido`、`wall`、`whisper`、`relay`各給 1。
+  - `signature`：`{"id": "gun_spirit_sight", "text": "它的下架不是隨機的，它挑走你手上數字最高的那一張料（槍靈的資料會回傳，它知道你手上有什麼）。", "effect": {"cost": {"takedown": 1}}}`（近似：下架挑最高的料，改成下架更便宜、`takedown` 排最前面（下得多，常常打到好牌））
   - `actions`（由上往下）：
     1. `{ "do": "takedown", "when": "hand >= 3" }`
     2. `{ "do": "mute", "when": "your_voice >= 4" }`
@@ -3870,7 +3873,7 @@
     4. `{ "do": "release", "when": "always" }`
   - `once`：
     - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -5" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "score_gap <= -5", "squad": "en_squad_sword_spirit" }`
 - **一句話**：它好像看得到你的手牌，你最想打的那一張總是先不見。
 
 #### 蜜腺生技的公關（`pr_nectar`）
@@ -3887,6 +3890,7 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `kaleido`、`sakura`、`nightingale`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 3, "kaleido": 4, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`wall`、`whisper`、`relay`各給 1。
+  - `signature`：`{"id": "white_coat", "text": "你的公信力低於 50 時，你的說法牌效果減半。", "effect": {"weak_line": {"cred_below": 50}}}`
   - `actions`（由上往下）：
     1. `{ "do": "counter", "when": "wind > 0" }`
     2. `{ "do": "deny", "when": "wind <= 0 and wind >= -2" }`
@@ -3894,7 +3898,7 @@
     4. `{ "do": "release", "when": "always" }`
   - `once`：
     - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -4" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "score_gap <= -4", "squad": "en_squad_clinic_guards" }`
 - **一句話**：它幾乎不搶格子，只是把風向一點一點推到你搶不動它的地方。
 
 #### 夜鶯系統的公關（`pr_nightingale`）
@@ -3911,14 +3915,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `nightingale`、`relay`、`doujin`、`fanclub`，權重（預設，待平衡）`{ "doujin": 3, "tape": 1, "fanclub": 2, "sakura": 1, "kaleido": 1, "nightingale": 5, "wall": 1, "whisper": 1, "relay": 4 }`；其餘 `tape`、`sakura`、`kaleido`、`wall`、`whisper`各給 1。
+  - `signature`：`{"id": "home_stage", "text": "它佔著夜鶯直播時，你搶那一格的防守 +1。", "effect": {"cred_def": [{"amount": 1}]}}`（近似：它的每一格你搶都 +1，不只夜鶯直播）
   - `actions`（由上往下）：
     1. `{ "do": "mute", "when": "your_voice >= 3" }`
     2. `{ "do": "takedown", "when": "hand > 3" }`
-    3. `chase`，`when`（待補：原文「強度 2 以上、它的聲量夠時，追擊地下轉播站（強度與指定的格子寫不進 `when`）」寫不進 `when` 的文法）
+    3. `{ "do": "chase", "when": "strength >= 2 and can_capture >= 1" }`（原文：強度 2 以上、它的聲量夠時，追擊地下轉播站）
     4. `{ "do": "deny", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「很少收買，沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -4" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -5", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，「很少收買」照 GQ5 用 -5）
+    - `{ "do": "visit", "when": "score_gap <= -4", "squad": "en_squad_net_watch" }`
 - **一句話**：它不太說話，只是讓你的東西沒人看得到，而且它擁有的那一格幾乎搶不下來。
 
 #### 萬華鏡的公關（`pr_kaleido`）
@@ -3935,14 +3940,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`center`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `kaleido`、`sakura`、`nightingale`、`tape`，權重（預設，待平衡）`{ "doujin": 1, "tape": 2, "fanclub": 1, "sakura": 4, "kaleido": 5, "nightingale": 3, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`wall`、`whisper`、`relay`各給 1。
+  - `signature`：不寫（原文沒有招牌招式；優勢是 `start: "center"`）。
   - `actions`（由上往下）：
     1. `{ "do": "mute", "when": "always" }`（原文：每一回合，降流一次）
-    2. `chase`，`when`（待補：原文「你佔著主流那一排的任何一格時（強度 2 以上）」寫不進 `when` 的文法）
+    2. `{ "do": "chase", "when": "you_row_main >= 1 and strength >= 2" }`（原文：你佔著主流那一排的任何一格時）
     3. `{ "do": "deny", "when": "wind >= 2" }`
     4. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「會收買，沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -4" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，照 GQ5 用 -3）
+    - `{ "do": "visit", "when": "score_gap <= -4", "squad": "en_squad_paparazzi" }`
 - **一句話**：它一開場就站在棋盤的正中間，每一回合都把你的聲量往下壓，你得從四個角慢慢包過去。
 
 #### 伊甸園的公關（`pr_eden`）
@@ -3959,15 +3965,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `tape`、`kaleido`、`sakura`，權重（預設，待平衡）`{ "doujin": 1, "tape": 4, "fanclub": 1, "sakura": 2, "kaleido": 3, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`nightingale`、`wall`、`whisper`、`relay`各給 1。
+  - `signature`：`{"id": "second_offer", "text": "它的收買可以用兩次，第二次的價更高。", "effect": {"bribe_times": 2}}`（第二次 ×1.5 是引擎的規則；`once` 因此只寫一條收買（落後 2 分），第二次的「落後 4 分」門檻不寫）
   - `actions`（由上往下）：
     1. `{ "do": "takedown", "when": "hand >= 3" }`
     2. `{ "do": "deny", "when": "wind > 0" }`
     3. `{ "do": "release", "when": "score_gap < 0" }`
     4. `{ "do": "mute", "when": "always" }`
   - `once`：
-    - `{ "do": "bribe", "when": "score_gap <= -2", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文：第一次）
-    - `{ "do": "bribe", "when": "score_gap <= -4", "offer_per_grade": 3000 }`（`offer_per_grade` 預設，待平衡）（原文：第二次，價更高）
-    - `{ "do": "visit", "when": "score_gap <= -5" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -2", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文：第一次；第二次由 `signature.bribe_times: 2` 表現）
+    - `{ "do": "visit", "when": "score_gap <= -5", "squad": "en_squad_recoverers" }`
 - **一句話**：它整場都很客氣，你每次抬頭，桌上都多了一張更高的支票。
 
 #### 黑泉能源的公關（`pr_blackspring`）
@@ -3984,14 +3990,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`relay`、`wall`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 2, "nightingale": 1, "wall": 3, "whisper": 5, "relay": 4 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`各給 1。
+  - `signature`：`{"id": "hostile_ground", "text": "它搶街上的耳語與地下轉播站時，防守 −1。", "effect": {"def_minus": {"cells": ["whisper", "relay"], "amount": 1}}}`
   - `actions`（由上往下）：
-    1. `release`，`when`（待補：原文「它還沒碰到街頭那一排時，往中間推」寫不進 `when` 的文法）
-    2. `chase`，`when`（待補：原文「強度 2 以上、它和你的起始格相鄰時」寫不進 `when` 的文法）
+    1. `{ "do": "release", "when": "foe_row_street == 0" }`（原文：它還沒碰到街頭那一排時，往中間推）
+    2. `{ "do": "chase", "when": "strength >= 2 and near_your_start == 1" }`（原文：強度 2 以上、它和你的起始格相鄰時）
     3. `{ "do": "counter", "when": "wind > 0" }`
     4. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「很少收買，沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -4" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -5", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，「很少收買」照 GQ5 用 -5）
+    - `{ "do": "visit", "when": "score_gap <= -4", "squad": "en_squad_bridgeless_troops" }`
 - **一句話**：它不在乎主流那一排，直接往你家門口走，你回頭時發現自己已經沒有退路。
 
 #### 天使急救的公關（`pr_angel`）
@@ -4007,13 +4014,14 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `kaleido`、`nightingale`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 4, "nightingale": 3, "wall": 1, "whisper": 2, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`wall`、`relay`各給 1。
+  - `signature`：`{"id": "dispatch", "text": "出勤。你搶走它一格之後的那一回合，它的追擊只花 1 點公關點。", "effect": {"cost": {"chase": 1}}}`（近似：追擊只花 1 點，行動表 `chase` 的條件是你剛搶走它一格）
   - `actions`（由上往下）：
-    1. `chase`，`when`（待補：原文「你剛搶走它一格的下一回合，強度 2 以上時」寫不進 `when` 的文法）
+    1. `{ "do": "chase", "when": "you_took >= 1 and strength >= 2" }`（原文：你剛搶走它一格的下一回合，強度 2 以上時）
     2. `{ "do": "counter", "when": "wind > 0" }`
     3. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -5 and round >= 5" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，照 GQ5 用 -3）
+    - `{ "do": "visit", "when": "score_gap <= -5 and round >= 5", "squad": "en_squad_rescue_team" }`
 - **一句話**：它不跟你吵，你搶走它一格，它下一回合就到現場把那一格搶回去。
 
 #### 織女電子的公關（`pr_orihime`）
@@ -4029,13 +4037,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `sakura`、`wall`、`doujin`，權重（預設，待平衡）`{ "doujin": 2, "tape": 1, "fanclub": 1, "sakura": 4, "kaleido": 1, "nightingale": 1, "wall": 3, "whisper": 1, "relay": 1 }`；其餘 `tape`、`fanclub`、`kaleido`、`nightingale`、`whisper`、`relay`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：行動表最上面多一列 `release`、`when: "releases >= 2"`（發得多）。
   - `actions`（由上往下）：
-    1. `release`，`when`（待補：原文「每一回合先發稿，花到只剩 1 點（剩下的公關點寫不進 `when`）」寫不進 `when` 的文法）
-    2. `deny`，`when`（待補：原文「剩 1 點時」寫不進 `when` 的文法）
-    3. `mute`，`when`（待補：原文「你佔了同人圈時」寫不進 `when` 的文法）
+    1. `{ "do": "release", "when": "releases >= 2" }`
+    2. `{ "do": "release", "when": "points >= 2" }`（原文：每一回合先發稿，花到只剩 1 點）
+    3. `{ "do": "deny", "when": "points == 1" }`（原文：剩 1 點時）
+    4. `{ "do": "mute", "when": "you_doujin == 1" }`（原文：你佔了同人圈時）
   - `once`：
-    - `bribe`，`when`（待補：原文「很少收買，沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -4" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -5", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，「很少收買」照 GQ5 用 -5）
+    - `{ "do": "visit", "when": "score_gap <= -4", "squad": "en_squad_security_dolls" }`
 - **一句話**：它每一回合做的事都一樣，很好猜，但它的聲量堆得比你快。
 
 #### 貞網局的公關（`pr_netvigil`）
@@ -4052,13 +4062,14 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `relay`、`doujin`、`nightingale`，權重（預設，待平衡）`{ "doujin": 3, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 4 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`wall`、`whisper`各給 1。
+  - `signature`：`{"id": "without_permit", "text": "未經許可。它下架的牌這一場不會洗回你的牌庫。", "effect": {"cost": {"takedown": 1}}}`（近似：下架的牌不洗回牌庫改成下架更便宜、`takedown` 排最前面）
   - `actions`（由上往下）：
     1. `{ "do": "takedown", "when": "hand >= 2" }`
-    2. `lawyer`，`when`（待補：原文「你佔著地下轉播站或同人圈時」寫不進 `when` 的文法）
+    2. `{ "do": "lawyer", "when": "you_relay == 1 or you_doujin == 1" }`（原文：你佔著地下轉播站或同人圈時）
     3. `{ "do": "deny", "when": "wind > 0" }`
     4. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `visit`，`when`（待補：原文「你佔著地下轉播站、而且它落後 3 分以上時（`score_gap <= -3` 寫得出，佔格寫不出）」），`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "you_relay == 1 and score_gap <= -3", "squad": "en_squad_precept_agents" }`（原文：你佔著地下轉播站、而且它落後 3 分以上時）
 - **一句話**：它一張一張沒收你的牌，打到最後你手上只剩它准你出的東西。
 
 #### 甜心食品的公關（`pr_sweetheart`）
@@ -4074,13 +4085,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`wall`、`kaleido`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 2, "nightingale": 1, "wall": 3, "whisper": 4, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`relay`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：風向偏你時否認推兩次，寫成行動表 `deny` 兩列（`wind > 0`），沒有 `signature` 效果。
   - `actions`（由上往下）：
     1. `{ "do": "deny", "when": "always" }`（原文：每一回合，否認一次）
     2. `{ "do": "deny", "when": "wind >= 2" }`（原文：再否認一次）
-    3. `{ "do": "release", "when": "always" }`（原文：剩下的點）
+    3. `{ "do": "deny", "when": "wind > 0" }`
+    4. `{ "do": "release", "when": "always" }`（原文：剩下的點）
   - `once`：
-    - `bribe`，`when`（待補：原文「會收買，沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -5" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，照 GQ5 用 -3）
+    - `{ "do": "visit", "when": "score_gap <= -5", "squad": "en_squad_loss_prevention" }`
 - **一句話**：它從頭到尾都在道歉，而且一個字都不讓。
 
 ### 街頭
@@ -4098,12 +4111,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `tape`、`whisper`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 4, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 3, "relay": 1 }`；其餘 `doujin`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`relay`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：它佔著帶子街時否認推兩次，寫成行動表 `deny` 兩列（`foe_tape == 1`），沒有 `signature` 效果。
   - `actions`（由上往下）：
-    1. `deny`，`when`（待補：原文「你的料打在某個姐妹身上的下一回合」寫不進 `when` 的文法）
-    2. `deny`，`when`（待補：原文「風向偏你 2 以上、而且它佔著帶子街時（`wind >= 2` 寫得出，佔格寫不出）」寫不進 `when` 的文法）
-    3. `{ "do": "release", "when": "always" }`
+    1. `{ "do": "deny", "when": "you_fuel >= 1" }`（近似，GQ4：你出了料就算）（原文：你的料打在某個姐妹身上的下一回合）
+    2. `{ "do": "deny", "when": "wind >= 2 and foe_tape == 1" }`（原文：風向偏你 2 以上、而且它佔著帶子街時）
+    3. `{ "do": "deny", "when": "foe_tape == 1" }`
+    4. `{ "do": "deny", "when": "foe_tape == 1" }`
+    5. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0", "squad": "en_squad_sugar_guards" }`
 - **一句話**：她們不太懂公關，但你碰了她們的人，第二個時段就有人來敲編輯台的門。
 
 #### 胭脂堂的公關（`pr_rouge`）
@@ -4119,13 +4135,14 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`wall`、`relay`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 3, "whisper": 4, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；前半能：`visit` 的 `when` 加 `bribe_refused >= 1`；後半近似：`release` 的 `when: "bribe_refused >= 1"` 放表的最上面。
   - `actions`（由上往下）：
-    1. `{ "do": "release", "when": "round <= 1" }`
-    2. `deny`，`when`（待補：原文「它收買被拒絕之前，風向偏你時（收買被拒絕寫不進 `when`）」寫不進 `when` 的文法）
-    3. `release`，`when`（待補：原文「它收買被拒絕之後，點數全部拿去發稿」寫不進 `when` 的文法）
+    1. `{ "do": "release", "when": "bribe_refused >= 1" }`（原文：它收買被拒絕之後，點數全部拿去發稿）
+    2. `{ "do": "release", "when": "round <= 1" }`
+    3. `{ "do": "deny", "when": "bribe_refused == 0 and wind > 0" }`（原文：它收買被拒絕之前，風向偏你時）
   - `once`：
     - `{ "do": "bribe", "when": "round >= 2", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）
-    - `visit`，`when`（待補：原文「被拒絕之後，落後就找上門（`score_gap < 0`，收買被拒絕寫不出）」），`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "bribe_refused >= 1 and score_gap < 0", "squad": "en_squad_hall_grunts" }`（原文：被拒絕之後，落後就找上門）
 - **一句話**：它先替你倒一杯茶、開一個很公道的價，你不收，後面的事就不客氣了。
 
 #### 無宿眾的公關（`pr_chrome`）
@@ -4141,11 +4158,13 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：落後時多發稿，`release` 的 `when: "score_gap < 0"` 排最前面。
   - `actions`（由上往下）：
-    1. `{ "do": "release", "when": "always" }`（原文：每一回合）
-    2. `mute`，`when`（待補：原文「點數用不完時」寫不進 `when` 的文法）
+    1. `{ "do": "release", "when": "score_gap < 0" }`
+    2. `{ "do": "release", "when": "always" }`（原文：每一回合）
+    3. `{ "do": "mute", "when": "always" }`（原文：點數用不完時）
   - `once`：
-    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0" }`，`squad`（待補：派誰照上面「收買與找上門」）（原文：原文行動表第二條「第二回合起落後時，找上門」與「第二回合就找上門」；找上門不是 actions 的行動，寫在 once）
+    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0", "squad": "en_squad_riders" }`（原文：原文行動表第二條「第二回合起落後時，找上門」與「第二回合就找上門」；找上門不是 actions 的行動，寫在 once）
 - **一句話**：它不知道什麼是風向，只知道把油門踩到底，第二個時段就騎到你門口。
 
 #### 特攻姬的公關（`pr_tokko`）
@@ -4161,12 +4180,14 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `wall`、`whisper`、`doujin`，權重（預設，待平衡）`{ "doujin": 2, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 4, "whisper": 3, "relay": 1 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`relay`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；找上門的 `when` 加 `you_apology == 0`；不搶格子寫 `capture_when: "you_apology == 0"`（兩個都只看那一回合）。
+  - `capture_when`：`"you_apology == 0"`（你道歉的那一回合，它不搶你的格子）
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
-    2. `mute`，`when`（待補：原文「你出了抹黑櫻町的料之後」寫不進 `when` 的文法）
+    2. `{ "do": "mute", "when": "you_fuel >= 1" }`（近似，GQ4：你出了料就算）（原文：你出了抹黑櫻町的料之後）
     3. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0 and you_apology == 0", "squad": "en_squad_tokko_members" }`
 - **一句話**：她們很快就上門找你，但你低頭認錯，她們就收手。
 
 #### 野良的公關（`pr_nora`）
@@ -4182,12 +4203,14 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：`first_capture: { "cell": "whisper", "any_adjacent": true }`（第一回合），`cell_priority` 的耳語調高。
+  - `first_capture`：`{ "cell": "whisper", "any_adjacent": true }`
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
-    2. `mute`，`when`（待補：原文「它被你搶走一格的那一回合」寫不進 `when` 的文法）
+    2. `{ "do": "mute", "when": "you_took >= 1" }`（原文：它被你搶走一格的那一回合）
     3. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `{ "do": "visit", "when": "score_gap <= -3" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "score_gap <= -3", "squad": "en_squad_pickpockets" }`
 - **一句話**：它從一個你沒料到的角落鑽進街頭那一排，然後把你的錢包摸走。
 
 #### 牆語者的公關（`pr_whisper`）
@@ -4203,12 +4226,13 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `relay`、`whisper`、`doujin`，權重（預設，待平衡）`{ "doujin": 2, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 3, "relay": 4 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`wall`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：`release` 的 `when: "foe_relay == 1"` 排最前面（多發）。
   - `actions`（由上往下）：
-    1. `release`，`when`（待補：原文「它還沒佔到地下轉播站時，往那裡推」寫不進 `when` 的文法）
-    2. `release`，`when`（待補：原文「它佔著地下轉播站時，每一回合」寫不進 `when` 的文法）
+    1. `{ "do": "release", "when": "foe_relay == 1" }`（原文：它佔著地下轉播站時，每一回合）
+    2. `{ "do": "release", "when": "foe_relay == 0" }`（原文：它還沒佔到地下轉播站時，往那裡推）
     3. `{ "do": "deny", "when": "wind > 0" }`
   - `once`：
-    - `{ "do": "visit", "when": "round >= 3 and score_gap <= -3" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "round >= 3 and score_gap <= -3", "squad": "en_squad_white_hoods" }`
 - **一句話**：它一旦摸到地下轉播站，整座城的底下都開始重複它的話。
 
 #### 野薔薇的公關（`pr_rose`）
@@ -4224,12 +4248,14 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：行動表最上面 `chase`、`when: "you_took >= 1"`（格子被搶走就馬上搶回去）。
   - `actions`（由上往下）：
-    1. `{ "do": "release", "when": "always" }`（原文：每一回合）
-    2. `mute`，`when`（待補：原文「它的一格被你搶走的下一回合」寫不進 `when` 的文法）
-    3. `{ "do": "release", "when": "always" }`
+    1. `{ "do": "chase", "when": "you_took >= 1" }`
+    2. `{ "do": "release", "when": "always" }`（原文：每一回合）
+    3. `{ "do": "mute", "when": "you_took >= 1" }`（原文：它的一格被你搶走的下一回合）
+    4. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `{ "do": "visit", "when": "score_gap <= -3" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "score_gap <= -3", "squad": "en_squad_convoy" }`
 - **一句話**：它不在乎城裡的人怎麼想，但你從它手上搶走什麼，它下一回合一定更兇地討回來。
 
 #### 祭典組的公關（`pr_festival`）
@@ -4245,12 +4271,14 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`tape`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 1 }`；其餘 `doujin`、`fanclub`、`sakura`、`kaleido`、`nightingale`、`relay`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：行動表 `chase`、`when: "round == 2"` 放最上面（要花點）。
   - `actions`（由上往下）：
-    1. `{ "do": "release", "when": "always" }`（原文：每一回合）
-    2. `mute`，`when`（待補：原文「點數用不完時」寫不進 `when` 的文法）
-    3. `{ "do": "release", "when": "always" }`
+    1. `{ "do": "chase", "when": "round == 2" }`
+    2. `{ "do": "release", "when": "always" }`（原文：每一回合）
+    3. `{ "do": "mute", "when": "always" }`（原文：點數用不完時）
+    4. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `{ "do": "visit", "when": "round >= 3 and score_gap < 0" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "round >= 3 and score_gap < 0", "squad": "en_squad_festival_crew" }`
 - **一句話**：它沒有任何策略，只是在第二個時段突然封掉一條街，然後一路熱鬧到你家門口。
 
 #### 女僕公會的公關（`pr_maids`）
@@ -4266,13 +4294,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `sakura`、`tape`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 1, "sakura": 4, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 2, "relay": 1 }`；其餘 `doujin`、`fanclub`、`kaleido`、`nightingale`、`wall`、`relay`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；後半能：行動表不寫 `counter`、`takedown`；前半近似：`deny` 寫兩列。
   - `actions`（由上往下）：
-    1. `lawyer`，`when`（待補：原文「它被雇用、而且雇主被你打中的下一回合」寫不進 `when` 的文法）
+    1. `{ "do": "lawyer", "when": "hired == 1 and you_fuel >= 1" }`（近似，GQ4：你出了料就算）（原文：它被雇用、而且雇主被你打中的下一回合）
     2. `{ "do": "deny", "when": "wind > 0" }`
-    3. `{ "do": "release", "when": "always" }`
+    3. `{ "do": "deny", "when": "wind > 0" }`
+    4. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「替雇主開價時才收買」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -4" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "hired == 1", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）
+    - `{ "do": "visit", "when": "score_gap <= -4", "squad": "en_squad_guild_maids" }`
 - **一句話**：它照合約辦事，說話得體、從不越界，合約一到期就收拾東西走人。
 
 #### 拆體客的公關（`pr_strippers`）
@@ -4287,11 +4317,12 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `signature`：`{"id": "shopping", "text": "看貨。它專挑空的格子：搶沒人的格子時防守 −1。", "effect": {"def_minus": {"cells": ["whisper", "relay"], "amount": 1}}}`（近似：只列它最常搶的格子（照 `cell_priority` 前兩格），不是所有沒人的格子）
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
-    2. `release`，`when`（待補：原文「點數用不完時，再發稿」寫不進 `when` 的文法）
+    2. `{ "do": "release", "when": "always" }`（原文：點數用不完時，再發稿）
   - `once`：
-    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0", "squad": "en_squad_van_crew" }`
 - **一句話**：它沒興趣跟你爭誰對誰錯，只想知道你的編輯台旁邊坐著誰、身上裝了什麼。
 
 #### 同人眾的公關（`pr_doujin`）
@@ -4307,13 +4338,14 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `doujin`、`tape`、`relay`，權重（預設，待平衡）`{ "doujin": 4, "tape": 3, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 1, "whisper": 1, "relay": 2 }`；其餘 `fanclub`、`sakura`、`kaleido`、`nightingale`、`wall`、`whisper`各給 1。
+  - `signature`：不寫。原文的招牌招式寫不成效果，且在 9.2 節核對過：刪（原因：發稿的量是 `pr_action` 的表，不分對手；對手層沒有亂數，近似不了；這一條只剩性格描述，照上面「招牌招式」的散文）。
   - `actions`（由上往下）：
-    1. `release`，`when`（待補：原文「它還沒佔到同人圈時，往那裡推」寫不進 `when` 的文法）
+    1. `{ "do": "release", "when": "foe_doujin == 0" }`（原文：它還沒佔到同人圈時，往那裡推）
     2. `{ "do": "deny", "when": "wind > 0" }`
     3. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -5" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，照 GQ5 用 -3）
+    - `{ "do": "visit", "when": "score_gap <= -5", "squad": "en_squad_tinkerers" }`
 - **一句話**：它出手時好時壞，你永遠不知道下一篇貼文會不會炸。
 
 #### 親衛隊的公關（`pr_guard`）
@@ -4329,12 +4361,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `fanclub`、`tape`、nightingale 或 kaleido（看東家），權重（預設，待平衡）`{ "doujin": 1, "tape": 4, "fanclub": 5, "sakura": 1, "kaleido": 2, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 1 }`（看東家，nightingale、kaleido 預設都給 2）；其餘 `doujin`、`sakura`、`wall`、`whisper`、`relay`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：行動表多兩列 `release`，`when: "foe_cells >= 3"`、`when: "foe_cells >= 5"`（佔得越多發越多次）。
   - `actions`（由上往下）：
-    1. `{ "do": "release", "when": "always" }`（原文：每一回合）
-    2. `chase`，`when`（待補：原文「你的料打在它的「上面」身上的下一回合，強度 2 以上時」寫不進 `when` 的文法）
-    3. `{ "do": "deny", "when": "wind > 0" }`
+    1. `{ "do": "release", "when": "foe_cells >= 5" }`
+    2. `{ "do": "release", "when": "foe_cells >= 3" }`
+    3. `{ "do": "release", "when": "always" }`（原文：每一回合）
+    4. `{ "do": "chase", "when": "you_fuel >= 1 and strength >= 2" }`（近似，GQ4：你出了料就算）（原文：你的料打在它的「上面」身上的下一回合，強度 2 以上時）
+    5. `{ "do": "deny", "when": "wind > 0" }`
   - `once`：
-    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0", "squad": "en_squad_fan_mob" }`
 - **一句話**：它一開始只是吵，佔的格子越多就越吵，最後整個應援圈都在替它喊。
 
 #### 孤星連的公關（`pr_lonestar`）
@@ -4350,12 +4385,13 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`wall`、`relay`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 3, "whisper": 4, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：`release` 的 `when: "you_mute >= 1 or you_shift >= 1"` 排最前面（被壓之後馬上補回來）。
   - `actions`（由上往下）：
-    1. `{ "do": "release", "when": "always" }`（原文：每一回合）
-    2. `release`，`when`（待補：原文「你降流或轉移焦點之後的那一回合，再發稿」寫不進 `when` 的文法）
+    1. `{ "do": "release", "when": "you_mute >= 1 or you_shift >= 1" }`（原文：你降流或轉移焦點之後的那一回合，再發稿）
+    2. `{ "do": "release", "when": "always" }`（原文：每一回合）
     3. `{ "do": "deny", "when": "always" }`
   - `once`：
-    - `{ "do": "visit", "when": "score_gap <= -3" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "score_gap <= -3", "squad": "en_squad_squad" }`
 - **一句話**：它話少，你怎麼壓它都壓不太下去，記仇記得很久。
 
 #### 素體教的公關（`pr_bare`）
@@ -4371,12 +4407,13 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `wall`、`whisper`、`relay`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 4, "whisper": 3, "relay": 2 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：行動表 `deny` 的 `when: "foe_wall == 1"`。
   - `actions`（由上往下）：
-    1. `release`，`when`（待補：原文「它還沒佔到牆報時，往那裡推」寫不進 `when` 的文法）
-    2. `deny`，`when`（待補：原文「它佔著牆報時」寫不進 `when` 的文法）
+    1. `{ "do": "release", "when": "foe_wall == 0" }`（原文：它還沒佔到牆報時，往那裡推）
+    2. `{ "do": "deny", "when": "foe_wall == 1" }`（原文：它佔著牆報時）
     3. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "round >= 2 and score_gap < 0", "squad": "en_squad_gray_robes" }`
 - **一句話**：它只佔街頭的一面牆，但那面牆上的字每個時段都讓風向往它那邊挪一點。
 
 #### 夜宴社的公關（`pr_banquet`）
@@ -4393,14 +4430,16 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `kaleido`、`tape`、`nightingale`，權重（預設，待平衡）`{ "doujin": 1, "tape": 3, "fanclub": 1, "sakura": 1, "kaleido": 4, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`fanclub`、`sakura`、`wall`、`whisper`、`relay`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：`deny` 的 `when: "you_fake >= 1"` 排最前面。
   - `actions`（由上往下）：
-    1. `counter`，`when`（待補：原文「你用了假素材之後的下一回合」寫不進 `when` 的文法）
-    2. `{ "do": "deny", "when": "wind > 0" }`
-    3. `{ "do": "takedown", "when": "hand > 3" }`
-    4. `{ "do": "release", "when": "always" }`
+    1. `{ "do": "deny", "when": "you_fake >= 1" }`
+    2. `{ "do": "counter", "when": "you_fake >= 1" }`（原文：你用了假素材之後的下一回合）
+    3. `{ "do": "deny", "when": "wind > 0" }`
+    4. `{ "do": "takedown", "when": "hand > 3" }`
+    5. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `visit`，`when`（待補：原文「只有你用了水軍或假素材、而且它落後 4 分以上時（`score_gap <= -4` 寫得出，水軍與假素材寫不出）」），`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，照 GQ5 用 -3）
+    - `{ "do": "visit", "when": "you_army_war >= 1 and score_gap <= -4 or you_fake_war >= 1 and score_gap <= -4", "squad": "en_squad_drained_crew" }`（原文：只有你用了水軍或假素材、而且它落後 4 分以上時）
 - **一句話**：它跟你打得很有禮貌，只要你出了一張沒品味的牌，它就讓整個萬華鏡都看見。
 
 ### 公家機關
@@ -4419,14 +4458,16 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `kaleido`、`wall`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 4, "nightingale": 1, "wall": 3, "whisper": 2, "relay": 1 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`relay`各給 1。
+  - `signature`：不寫（引擎的 `signature` 沒有對應的效果鍵）；近似：`deny` 的 `when: "foe_kaleido == 1"`。
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "round <= 1" }`
     2. `{ "do": "deny", "when": "wind > 0" }`
-    3. `lawyer`，`when`（待補：原文「你佔了主流那一排的一格時」寫不進 `when` 的文法）
-    4. `{ "do": "release", "when": "always" }`
+    3. `{ "do": "lawyer", "when": "you_row_main >= 1" }`（原文：你佔了主流那一排的一格時）
+    4. `{ "do": "deny", "when": "foe_kaleido == 1" }`
+    5. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「很少收買，沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
-    - `{ "do": "visit", "when": "score_gap <= -4" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "bribe", "when": "score_gap <= -5", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，「很少收買」照 GQ5 用 -5）
+    - `{ "do": "visit", "when": "score_gap <= -4", "squad": "en_squad_patrol" }`
 - **一句話**：它照公文辦事，一開始只是發新聞稿，等你落後到看起來像嫌犯，就有人來敲門。
 
 #### 鎮溺隊的公關（`pr_suppress`）
@@ -4443,13 +4484,14 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `kaleido`、`relay`、`whisper`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 4, "nightingale": 1, "wall": 1, "whisper": 2, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`nightingale`、`wall`各給 1。
+  - `signature`：`{"id": "quarantine_notice", "text": "隔離公告。它佔著的格子，和它相鄰的格子你搶的時候防守 +1。", "effect": {"cred_def": [{"amount": 1}]}}`（近似：它的格子你搶都 +1，相鄰的格子不算）
   - `actions`（由上往下）：
-    1. `counter`，`when`（待補：原文「你的料和溺感者有關時」寫不進 `when` 的文法）
-    2. `takedown`，`when`（待補：原文「你佔了地下轉播站時」寫不進 `when` 的文法）
+    1. `{ "do": "counter", "when": "you_fuel >= 1" }`（近似，GQ4：你出了料就算）（原文：你的料和溺感者有關時）
+    2. `{ "do": "takedown", "when": "you_relay == 1" }`（原文：你佔了地下轉播站時）
     3. `{ "do": "deny", "when": "wind > 0" }`
     4. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `{ "do": "visit", "when": "score_gap <= -3" }`，`squad`（待補：派誰照上面「收買與找上門」）
+    - `{ "do": "visit", "when": "score_gap <= -3", "squad": "en_squad_suppress_squad" }`
 - **一句話**：它把每一格都當成疫區封起來，你越往它那邊推，周圍越難踏進去。
 
 ### 邊緣行者
@@ -4470,13 +4512,15 @@
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：具名首領：委託裡照共通規則，委託以外 3（見上面「強度」）。
   - `cell_priority`：先後 `kaleido`、`nightingale`、`fanclub`、`tape`，權重（預設，待平衡）`{ "doujin": 1, "tape": 2, "fanclub": 3, "sakura": 1, "kaleido": 5, "nightingale": 4, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `doujin`、`sakura`、`wall`、`whisper`、`relay`各給 1。
+  - `signature`：不寫；推薦位寫成 `first_capture: { "cell": "kaleido", "any_adjacent": true }`（第一回合不看相鄰、一定搶萬華鏡）。
+  - `first_capture`：`{ "cell": "kaleido", "any_adjacent": true }`
   - `actions`（由上往下）：
-    1. `counter`，`when`（待補：原文「你剛搶下一格時」寫不進 `when` 的文法）
+    1. `{ "do": "counter", "when": "you_captured >= 1" }`（原文：你剛搶下一格時）
     2. `{ "do": "deny", "when": "wind >= 2" }`
-    3. `chase`，`when`（待補：原文「她還沒佔著萬華鏡時，搶萬華鏡（「搶」照原文是佔領，對應哪個行動待補）」寫不進 `when` 的文法）
+    3. `{ "do": "chase", "when": "foe_kaleido == 0" }`（原文：她還沒佔著萬華鏡時，搶萬華鏡）
     4. `{ "do": "release", "when": "always" }`
   - `once`：
-    - `bribe`，`when`（待補：原文「會收買，沒寫條件」），`offer_per_grade`：2000（預設，待平衡）
+    - `{ "do": "bribe", "when": "score_gap <= -3", "offer_per_grade": 2000 }`（`offer_per_grade` 預設，待平衡）（原文沒寫條件，照 GQ5 用 -3）
 - **一句話**：她用的手段和你一樣，每一回合能做的事都不同，所以你很難猜到她下一步要做什麼。
 
 ---

@@ -29,6 +29,14 @@ export interface FormField {
   readonly: boolean
   /** 排序用：x-cpp.order；沒寫是 Infinity（照宣告的順序排在後面） */
   order: number
+  /** 描述欄位（x-cpp.desc；給 AI 看的事實，M7-context-core）：表單放在「描述（給 AI 看的）」一組 */
+  desc?: true
+  /** 描述欄位的建議字數（x-cpp.suggest；只提醒；list 的欄位是每一句） */
+  suggest?: number
+  /** 字數上限（欄位的 maxLength；list 的是每一句的 maxLength，取自 items）；描述欄位是「載入的硬上限」，建議與提醒另看 suggest */
+  maxLength?: number
+  /** list 的句數上限（欄位的 maxItems） */
+  maxItems?: number
   /** widget 是 ref（或一串 ref）時引用的種類 */
   ref?: string[]
   /** enum 的選項 */
@@ -63,7 +71,15 @@ export interface FormModel {
   /** 清單上顯示哪一欄 */
   title: string
   fields: FormField[]
+  /**
+   * 「描述（給 AI 看的）」一組（M7-context-features）：欄位表標了 x-cpp.desc 的欄位，照欄位表的順序（fields 的順序）列它們的鍵；
+   * fields 照舊是全部的欄位（描述欄位也在裡面，其餘照舊），介面把 keys 那幾個放在這一組。沒有描述欄位的種類沒有這一欄。
+   */
+  descGroup?: { label: string; keys: string[] }
 }
+
+/** 描述分組的名字。 */
+export const DESC_GROUP_LABEL = '描述（給 AI 看的）'
 
 /** 沒寫 widget 時照格式推。 */
 export function widgetOf(root: SchemaRoot, raw: FieldNode): Widget {
@@ -130,6 +146,13 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
   }
   const def = raw.default ?? n.default
   if (def !== undefined) f.default = def
+  if (meta.desc === true) f.desc = true
+  if (typeof meta.suggest === 'number') f.suggest = meta.suggest
+  // 字數上限：字串看欄位自己的 maxLength；list 看每一句的 maxLength 與句數 maxItems
+  const itemNode = n.items ? resolveNode(root, n.items).node : undefined
+  const maxLength = typeof n.maxLength === 'number' ? n.maxLength : typeof itemNode?.maxLength === 'number' ? itemNode.maxLength : undefined
+  if (maxLength !== undefined) f.maxLength = maxLength
+  if (typeof n.maxItems === 'number') f.maxItems = n.maxItems
   if (depth < 8) {
     if (widget === 'group' && n.properties) f.fields = fieldsOf(root, n, path, depth + 1)
     if (n.items && (widget === 'list' || widget === 'tags')) f.item = fieldOf(root, '[]', `${path}[]`, n.items, true, depth + 1)
@@ -167,5 +190,7 @@ export function formModel(table: FieldTable): FormModel | null {
     fields: fieldsOf(table, table as unknown as FieldNode, '', 0),
   }
   if (m.prefix !== undefined) model.prefix = m.prefix
+  const keys = model.fields.filter((f) => f.desc === true).map((f) => f.key)
+  if (keys.length > 0) model.descGroup = { label: DESC_GROUP_LABEL, keys }
   return model
 }
