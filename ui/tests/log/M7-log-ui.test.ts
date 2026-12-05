@@ -223,7 +223,7 @@ describe('2040 寫作中的那一格永遠在畫面裡', () => {
 describe('2041 判定卡跟著最新的那一頭', () => {
   it('主畫面把 JudgingCard 放進 LogView 的 latest 插槽，外面不再放一張', () => {
     const m = src('screens/MainScreen.vue')
-    expect(m).toMatch(/<LogView [^>]*>\s*<template #latest><JudgingCard \/><\/template>\s*<\/LogView>/)
+    expect(m).toMatch(/<LogView :entries=\"g\.log\"[\s\S]{0,200}?<template #latest><JudgingCard \/><\/template><\/LogView>/)
     expect(m.match(/<JudgingCard/g)).toHaveLength(1)
   })
   it('LogView：newTop 時插槽在紀錄前、newBottom 時在紀錄後，判定卡的捲進視野照舊（nearest）', () => {
