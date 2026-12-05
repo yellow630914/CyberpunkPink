@@ -482,7 +482,7 @@
     ] },
   "ability": {
     "id": "sk_fixer_proxy", "name": "代理", "path": "fixer", "category": "social",
-    "tier": 1, "layer": "back", "after": "sk_fixer_face", "kind": "active", "cap": 1, "xp": 20, "cells": 1,
+    "tier": 1, "layer": "back", "after": "sk_fixer_prep", "kind": "active", "cap": 1, "xp": 20, "cells": 1,
     "use": { "meat": { "ap": 1, "cash": "grade*100" }, "net": { "ap": 1 } },
     "text": "……",
     "meat": { "target": "ally", "do": [{ "op": "mag", "amount": "full" }] },
