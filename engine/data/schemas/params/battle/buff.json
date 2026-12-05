@@ -306,6 +306,16 @@
         "label": "種類",
         "help": "驅散、偷取照它挑；沒寫是 buff（增益）。給敵人的負面 buff 寫 debuff。"
       }
+    },
+    "shared": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "x-cpp": {
+        "label": "一份",
+        "help": "只能寫 true：同一個人給的同 id 的 buff 是一份，一個人用掉大家的都結束（代理的「敵方下一次攻擊」）；要和 next_overload、next_attack、next_hit_taken、next_attacked 的 until 一起寫。"
+      }
     }
   },
   "required": [

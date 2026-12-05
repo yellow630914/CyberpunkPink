@@ -50,7 +50,8 @@
         "battle_end",
         "next_overload",
         "next_attack",
-        "next_hit_taken"
+        "next_hit_taken",
+        "next_attacked"
       ],
       "x-cpp": {
         "label": "until"
@@ -348,13 +349,22 @@
         "dialect": "battle"
       }
     },
+    "on_missed": {
+      "$ref": "cpp:effects",
+      "minItems": 1,
+      "x-cpp": {
+        "label": "沒被打中之後的效果",
+        "help": "帶著的人被敵人攻擊、這一擊沒打中之後做一次：做的人是帶著的人，who: attacker 是打他的人（看錯人囉的反擊）。被護衛改打的那一擊不算；反應的攻擊、狀態做出來的攻擊不再觸發（M7-skill-mech-a）。",
+        "dialect": "battle"
+      }
+    },
     "charges": {
       "type": "integer",
       "minimum": 1,
       "maximum": 9,
       "x-cpp": {
         "label": "每層發動幾次",
-        "help": "每一層觸發幾次（回合開始、被攻擊、被打到任何一個發動都算一次；護衛每替人擋一次也算一次）就用掉一層；最後一層用掉算自然到期（做 on_end）。要和 on_turn_start、on_attacked、on_hit_taken、guard 其中一個一起寫（M7-DD2、M7-DD7）。",
+        "help": "每一層觸發幾次（回合開始、被攻擊、被打到任何一個發動都算一次；護衛每替人擋一次也算一次）就用掉一層；最後一層用掉算自然到期（做 on_end）。要和 on_turn_start、on_attacked、on_hit_taken、on_missed、guard 其中一個一起寫（M7-DD2、M7-DD7、M7-skill-mech-a）。",
         "readonly": true
       }
     },
@@ -363,6 +373,13 @@
       "x-cpp": {
         "label": "護衛",
         "help": "帶著的人被敵人單點攻擊時，這一擊改打給這個狀態的人（要在場、同一方、不是攻擊的人）；範圍的一擊不轉、不連鎖。給的人是護衛的人：效果 status 寫在護衛的技能上、who 指到被保護的人（M7-DD7）。"
+      }
+    },
+    "hijack": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "改打",
+        "help": "帶著的人下一次單點攻擊改打給的人指定的目標（效果 status 的 aim；可以是他自己的隊友）；每改打一次用掉一層。範圍的一擊、反應的一擊不改（傀儡；M7-skill-mech-a）。"
       }
     },
     "taunt": {
@@ -683,6 +700,30 @@
         "attack",
         "group:item"
       ]
+    },
+    {
+      "id": "mirror_demo",
+      "name": "鏡像",
+      "desc": "他下一次被攻擊時，對方擲兩次命中取低的；那一下沒打中的話他立刻反擊。",
+      "mods": {
+        "hit_adv_against": -1
+      },
+      "on_missed": [
+        {
+          "op": "attack",
+          "who": "attacker"
+        }
+      ],
+      "until": "next_attacked",
+      "kind": "buff"
+    },
+    {
+      "id": "puppet_demo",
+      "name": "傀儡",
+      "desc": "他下一次單點攻擊改打給的人指定的目標。",
+      "hijack": true,
+      "until": "next_attack",
+      "kind": "control"
     }
   ]
 }

@@ -1,0 +1,31 @@
+{
+  "of": "condition",
+  "kind": "scene_vs_beast",
+  "label": "場景：對方有獸化改造",
+  "help": "對方身上有獸化改造：照條件 beast 判斷（義體的設計圖帶 beast 標籤）。",
+  "description": "出處：DOC-NL-1 NL1-3、dev/work/M7-skill-mech-a.md、dev/adr/0058（慣例照 dev/adr/0050）；欄位照 engine/src/features/scene/skills.ts 的 sceneCondProblems。",
+  "type": "object",
+  "properties": {
+    "vs": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "對方（角色 id）",
+        "help": "技能的 needs 由場景自動填這一次的對象；被動與體位沒寫時一對一是對方、主角在多人裡是任何一個人、NPC 是主角。"
+      }
+    },
+    "text": {
+      "type": "string",
+      "x-cpp": {
+        "label": "不成立時的一句",
+        "help": "畫面上「不能用」的原因；沒寫照種類的預設一句。"
+      }
+    }
+  },
+  "required": [],
+  "examples": [
+    {
+      "kind": "scene_vs_beast"
+    }
+  ]
+}

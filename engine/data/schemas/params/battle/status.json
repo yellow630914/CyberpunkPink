@@ -202,6 +202,14 @@
         "label": "這一次的回合開始發作",
         "help": "逐鍵蓋掉狀態資料的 turn_start（數字或公式，給的那一刻算好）；疊層時同一個鍵留絕對值大的。"
       }
+    },
+    "aim": {
+      "type": "string",
+      "pattern": "^(user|attacker|pick:.+)$",
+      "x-cpp": {
+        "label": "改打誰",
+        "help": "狀態寫了 hijack 時：帶著的人下一次單點攻擊改打這個人。user 是做的人、attacker 是打他的人、pick:<鍵> 是選的那個人（傀儡）。"
+      }
     }
   },
   "required": [

@@ -1,0 +1,597 @@
+{
+ "_meta": {
+  "name": "jobs",
+  "tool": "手寫（IMP-30）",
+  "purpose": "DOWNTIME 4.1 表（檢定、DC、時薪、付、場合）與 4.1a 資料表（雇主、階段數、好感型 extra、perks、days）＋EVENTS_CITY 打工那一節「各工作的階段」表（階段名稱與階段三的另外條件）→ job。",
+  "sources": "docs/systems/DOWNTIME.md 4.1、4.1a；docs/content/EVENTS_CITY.md 打工「各工作的階段」；AUDIT-sliceC AS4、AT9。條件寫法：fame{key:區,min}、favor{key:勢力,min}、style{tag}、tendency_tag{tag,state:has}、bridge{param,min}、track{track:sink,min}。",
+  "rules": "基本功與屬性 id 照 DATA：體格 body、反應 reflex、技術 tech、智識 intellect、魅力 charm；運動 athletics、交涉 negotiate、醫療 medicine、介面 interface、表演 perform、誘惑 seduce、機械 mechanics、隱匿 stealth、格鬥 brawl、街頭直覺 streetwise。場合『一般』寫 general、歡場寫 pleasure（DOWNTIME 4.1 場合欄註）。extra2／extra3 是階段二、三的 need.extra；沒有的不寫。"
+ },
+ "jobs": [
+  {
+   "id": "jb_hive_haul",
+   "events_row": "天井市場・搬貨",
+   "downtime_row": "天井市場（蜂巢）",
+   "check": {
+    "attr": "body",
+    "skill": "athletics",
+    "dc": 10
+   },
+   "wage": 5,
+   "pay": "cash",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 2
+  },
+  {
+   "id": "jb_peach_night",
+   "events_row": "桃子屋蜂巢店・夜班",
+   "downtime_row": "桃子屋蜂巢店",
+   "check": {
+    "attr": "charm",
+    "skill": "negotiate",
+    "dc": 10
+   },
+   "wage": 6,
+   "pay": "cred",
+   "kinds": [
+    "pleasure"
+   ],
+   "stages_n": 3,
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "fame",
+      "key": "hive",
+      "min": 20
+     },
+     {
+      "kind": "favor",
+      "key": "sweetheart",
+      "min": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": "jb_stitch_assistant",
+   "events_row": "縫縫診所・助手",
+   "downtime_row": "縫縫診所（蜂巢）",
+   "check": {
+    "attr": "tech",
+    "skill": "medicine",
+    "dc": 13
+   },
+   "wage": 9,
+   "pay": "cash",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 2,
+   "employer": "npc_fengfeng"
+  },
+  {
+   "id": "jb_pod_cs",
+   "events_row": "潛艙店・客服與代練",
+   "downtime_row": "潛艙店（各區）",
+   "check": {
+    "attr": "intellect",
+    "skill": "interface",
+    "dc": 11
+   },
+   "wage": 7,
+   "pay": "cred",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 3,
+   "extra3": {
+    "kind": "bridge",
+    "param": "sensitivity",
+    "min": 40
+   }
+  },
+  {
+   "id": "jb_overload_bar",
+   "events_row": "過載・吧台與舞台",
+   "downtime_row": "過載（四十二番街）",
+   "check": {
+    "attr": "charm",
+    "skill": "perform",
+    "dc": 13
+   },
+   "wage": 12,
+   "pay": "cred",
+   "kinds": [
+    "pleasure"
+   ],
+   "stages_n": 3,
+   "extra3": {
+    "kind": "fame",
+    "key": "kabuki42",
+    "min": 40
+   }
+  },
+  {
+   "id": "jb_hanmu_doll",
+   "events_row": "半夢・人偶館",
+   "downtime_row": "半夢（四十二番街）",
+   "check": null,
+   "wage": null,
+   "pay": "cred",
+   "kinds": [
+    "pleasure"
+   ],
+   "stages_n": 3,
+   "employer": "npc_monroe",
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "fame",
+      "key": "kabuki42",
+      "min": 30
+     },
+     {
+      "kind": "tendency_tag",
+      "tag": "tg_doll",
+      "state": "has"
+     }
+    ]
+   },
+   "modes": {
+    "chip": {
+     "name": "人偶晶片",
+     "wage": 30,
+     "check": false,
+     "amnesia": true,
+     "tags": [
+      "puppet_amnesia"
+     ]
+    },
+    "awake": {
+     "name": "清醒模式",
+     "wage": 18,
+     "check": {
+      "attr": "charm",
+      "skill": "seduce",
+      "dc": 14
+     }
+    }
+   }
+  },
+  {
+   "id": "jb_studio7",
+   "events_row": "第七棚・拍攝",
+   "downtime_row": "第七棚（四十二番街）",
+   "check": null,
+   "wage": null,
+   "pay": "cred",
+   "kinds": [
+    "pleasure"
+   ],
+   "stages_n": 3,
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "fame",
+      "key": "kabuki42",
+      "min": 50
+     },
+     {
+      "kind": "tendency_tag",
+      "tag": "tg_exposure",
+      "state": "has"
+     }
+    ]
+   },
+   "wage_formula": {
+    "base": 10,
+    "add": [
+     {
+      "stat": "bridge_sensitivity",
+      "div": 5
+     },
+     {
+      "meter": "fame",
+      "div": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "jb_white_gloves",
+   "events_row": "白手套・女僕咖啡",
+   "downtime_row": "白手套（櫻町）",
+   "check": {
+    "attr": "charm",
+    "skill": "perform",
+    "dc": 13
+   },
+   "wage": 11,
+   "pay": "cred",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 3,
+   "employer": "npc_chihaya",
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "style",
+      "tag": "maid"
+     },
+     {
+      "kind": "favor",
+      "key": "maids",
+      "min": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": "jb_denki_repair",
+   "events_row": "電器街・修理鋪",
+   "downtime_row": "電器街（櫻町）",
+   "check": {
+    "attr": "tech",
+    "skill": "mechanics",
+    "dc": 13
+   },
+   "wage": 10,
+   "pay": "cred",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 2
+  },
+  {
+   "id": "jb_night_market_dock",
+   "events_row": "夜市碼頭・卸貨",
+   "downtime_row": "夜市碼頭（舊港）",
+   "check": {
+    "attr": "reflex",
+    "skill": "stealth",
+    "dc": 14
+   },
+   "wage": 16,
+   "pay": "cash",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 2,
+   "extra2": {
+    "kind": "favor",
+    "key": "rouge",
+    "min": 20
+   }
+  },
+  {
+   "id": "jb_forge_sparring",
+   "events_row": "熔爐・陪練",
+   "downtime_row": "熔爐（舊港）",
+   "check": {
+    "attr": "body",
+    "skill": "brawl",
+    "dc": 15
+   },
+   "wage": 20,
+   "pay": "cash",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 3,
+   "extra2": {
+    "kind": "favor",
+    "key": "chrome",
+    "min": 20
+   },
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "bridge",
+      "param": "tolerance",
+      "min": 50
+     },
+     {
+      "kind": "favor",
+      "key": "chrome",
+      "min": 40
+     }
+    ]
+   },
+   "perks": [
+    {
+     "kind": "hp",
+     "amount": -7
+    }
+   ]
+  },
+  {
+   "id": "jb_rose_garage",
+   "events_row": "薔薇驛・修車",
+   "downtime_row": "薔薇驛（鏽帶）",
+   "check": {
+    "attr": "tech",
+    "skill": "mechanics",
+    "dc": 12
+   },
+   "wage": 9,
+   "pay": "cash",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 2,
+   "employer": "npc_mara"
+  },
+  {
+   "id": "jb_platform_guide",
+   "events_row": "月台市・帶路",
+   "downtime_row": "月台市（地下層）",
+   "check": {
+    "attr": "intellect",
+    "skill": "streetwise",
+    "dc": 12
+   },
+   "wage": 0,
+   "pay": "cash",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 3,
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "track",
+      "track": "sink",
+      "min": 40
+     },
+     {
+      "kind": "favor",
+      "key": "whisper",
+      "min": 10
+     }
+    ]
+   },
+   "wage_missing": true
+  },
+  {
+   "id": "jb_lulu_diner",
+   "events_row": "露露餐館・溜冰鞋女侍",
+   "downtime_row": "露露餐館（蜂巢東側）",
+   "check": {
+    "attr": "reflex",
+    "skill": "athletics",
+    "dc": 12
+   },
+   "wage": 7,
+   "pay": "cash",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 3,
+   "employer": "npc_lulu",
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "fame",
+      "key": "hive",
+      "min": 25
+     },
+     {
+      "kind": "style",
+      "tag": "pictorial"
+     }
+    ]
+   },
+   "perks": [
+    {
+     "kind": "cash",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "jb_calendar_studio",
+   "events_row": "月曆工坊・機鼻畫報的模特兒",
+   "downtime_row": "月曆工坊（蜂巢東側）",
+   "check": {
+    "attr": "charm",
+    "skill": "perform",
+    "dc": 13
+   },
+   "wage": 14,
+   "pay": "cash",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 3,
+   "employer": "npc_maggie",
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "tendency_tag",
+      "tag": "tg_curvy",
+      "state": "has"
+     },
+     {
+      "kind": "favor",
+      "key": "starbelle",
+      "min": 40
+     }
+    ]
+   },
+   "perks": [
+    {
+     "kind": "flag",
+     "key": "nose_art_model",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "jb_uso_troupe",
+   "events_row": "自由鐘勞軍團・舞者與歌手",
+   "downtime_row": "自由鐘勞軍團（蜂巢東側、星旗前進基地）",
+   "check": {
+    "attr": "charm",
+    "skill": "perform",
+    "dc": 14
+   },
+   "wage": 13,
+   "pay": "cred",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 3,
+   "extra2": {
+    "kind": "favor",
+    "key": "starbelle",
+    "min": 20
+   },
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "style",
+      "tag": "pictorial"
+     },
+     {
+      "kind": "favor",
+      "key": "starbelle",
+      "min": 40
+     }
+    ]
+   },
+   "days": {
+    "weekday": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "jb_graveyard_cheer",
+   "events_row": "墳場表演場・啦啦隊",
+   "downtime_row": "墳場表演場（鏽帶）",
+   "check": {
+    "attr": "body",
+    "skill": "athletics",
+    "dc": 13
+   },
+   "wage": 11,
+   "pay": "cred",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 3,
+   "extra2": {
+    "kind": "favor",
+    "key": "starbelle",
+    "min": 20
+   },
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "fame",
+      "key": "rustbelt",
+      "min": 30
+     },
+     {
+      "kind": "favor",
+      "key": "starbelle",
+      "min": 40
+     }
+    ]
+   },
+   "days": {
+    "weekday": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "jb_empire_hall",
+   "events_row": "帝國座・午夜騎兵",
+   "downtime_row": "帝國座（四十二番街）",
+   "check": {
+    "attr": "charm",
+    "skill": "perform",
+    "dc": 14
+   },
+   "wage": 14,
+   "pay": "cred",
+   "kinds": [
+    "pleasure"
+   ],
+   "stages_n": 3,
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "fame",
+      "key": "kabuki42",
+      "min": 40
+     },
+     {
+      "kind": "tendency_tag",
+      "tag": "tg_exposure",
+      "state": "has"
+     }
+    ]
+   },
+   "days": {
+    "weekday": [
+     3
+    ],
+    "time": [
+     "late"
+    ]
+   }
+  },
+  {
+   "id": "jb_blue_moon_motel",
+   "events_row": "藍月汽車旅館・夜班櫃檯",
+   "downtime_row": "藍月汽車旅館（外環公路）",
+   "check": {
+    "attr": "intellect",
+    "skill": "streetwise",
+    "dc": 11
+   },
+   "wage": 8,
+   "pay": "cash",
+   "kinds": [
+    "general"
+   ],
+   "stages_n": 3,
+   "extra2": {
+    "kind": "favor",
+    "key": "rose",
+    "min": 20
+   },
+   "extra3": {
+    "kind": "any",
+    "of": [
+     {
+      "kind": "tendency_tag",
+      "tag": "tg_voyeur",
+      "state": "has"
+     },
+     {
+      "kind": "favor",
+      "key": "rose",
+      "min": 40
+     }
+    ]
+   }
+  }
+ ]
+}

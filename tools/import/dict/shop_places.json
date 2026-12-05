@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "name": "shop_places",
+    "tool": "手寫（IMP-30）",
+    "purpose": "街區的設施 → shop：哪些設施種類開 shop、哪幾間要換成 _cash 的種類、哪幾間有後台勢力。",
+    "sources": "設施種類對 shop_type：SITES 16.1（設施 id ＝ shop_type id）；_cash：TRADE 2 資料的寫法；後台勢力：TRADE 6.1『誰罩』。"
+  },
+  "facility_to_type": {
+    "convenience_store": "convenience_store", "market_stall": "market_stall", "pharmacy": "pharmacy", "gun_shop": "gun_shop",
+    "cyber_shop": "cyber_shop", "electronics_row": "electronics_row", "apparel_shop": "apparel_shop", "maker_direct": "maker_direct",
+    "fan_stall": "fan_stall", "black_market": "black_market", "bone_yard": "bone_yard", "cold_storage": "cold_storage",
+    "tape_street": "tape_street", "gacha_hall": "gacha_hall", "furniture_store": "furniture_store", "platform_market": "platform_market"
+  },
+  "not_shop": {
+    "pawn_shop": "當舖：SITES 16.1『沒有自己的規則』，TRADE 第 2 節的表沒有這一列，沒有 shop_type 可指",
+    "cash_exchange": "現金晶片兌換：洗錢與兌換是 AX（M7-economy-gaps）加的資料，不是商店種類",
+    "clinic": "診所是服務（TRADE 2 表），不是 shop_type"
+  },
+  "cash_variants": [
+    {"type": "apparel_shop", "to": "apparel_shop_cash", "districts": ["oldport", "kabuki42"], "blocks": ["b_hive_atrium"], "basis": "TRADE 2 資料的寫法：舊港、四十二番街、天井市場的用 apparel_shop_cash"},
+    {"type": "furniture_store", "to": "furniture_store_cash", "blocks": ["b_hive_atrium"], "basis": "TRADE 2 資料的寫法：天井市場的用 furniture_store_cash"},
+    {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_oldport_forge"], "basis": "TRADE 2 資料的寫法：熔爐的那間用 gun_shop_cash"}
+  ],
+  "backers": {
+    "b_oldport_night_market/F1": {"backer": "rouge", "basis": "TRADE 6.1：夜市碼頭（舊港），誰罩＝胭脂堂"}
+  }
+}

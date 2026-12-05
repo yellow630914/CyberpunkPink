@@ -1,7 +1,7 @@
 // L6 功能 combat：制伏、脫離、投降。COMBAT_SYSTEM 1.3 節、第 7 節、8.5 節。
 // 制伏灰掉時，每一個缺的條件各寫一句（PLAN 5.5 第一項）。
 
-import type { BattleActionDef, BattleKernel, BattleUnit, BattleView, ItemEntry } from '../../core'
+import type { BattleActionDef, BattleEffectCtx, BattleKernel, BattleRun, BattleUnit, BattleView, ItemEntry, Kernel, RollPart } from '../../core'
 import { losingTurn, otherSide, unitsOf } from '../../core'
 
 const OWNER = 'combat'
@@ -46,18 +46,7 @@ const subdue: BattleActionDef = {
   targets: (view, u) => unitsOf(view.battle, otherSide(u.side)).map((t) => ({ target: { unit: t.id }, blocks: subdueBlocks(u.slot, t), hint: { dc: subdueDc(view, t) } })),
   run: (run, u, target) => {
     if (!target || !('unit' in target)) return
-    const t = run.unit(target.unit)
-    // 對他擲的（M7-skill-mech-a K10）：帶 other，修正的 when.other_*（牽著走：這一場過載過的敵人）讀得到他，他那一邊的抵抗與反應也算
-    const { ok } = run.save(u, 'body', 'brawl', subdueDc(run, t), '制伏', [], ['subdue'], t)
-    if (!ok) return
-    // 有束帶先用束帶；鎖橋器不消耗（內容的 consumable 寫 false）
-    const have = restraints(run.k, u)
-    const use = have.find((x) => x.entry.consumable !== false) ?? have[0]
-    if (use && use.entry.consumable !== false) {
-      use.slot.qty -= 1
-      if (use.slot.qty <= 0) u.quick = u.quick.filter((q) => q.qty > 0)
-    }
-    run.setOut(t, 'subdued', u)
+    trySubdue(run, u, run.unit(target.unit))
   },
   // 要活的敵人（打法 capture）優先制伏（ENEMIES 4.1、4.3 節：分數 4，和別的行動一起平方加權抽）
   aiScore: (_v, u, t) => (t && u.ai?.mode === 'capture' ? SUBDUE_SCORE : null),
@@ -69,6 +58,54 @@ const subdue: BattleActionDef = {
   },
   // 站在那一格就制伏得到人：位置分加上制伏的分數，要抓人的敵人才不會先換位走開（核心的 AI 先算位置、再挑行動）
   aiSlotScore: (view, u, slot) => (u.ai?.mode === 'capture' && unitsOf(view.battle, otherSide(u.side)).some((t) => subdueBlocks(slot, t).length === 0) ? SUBDUE_SCORE : 0),
+}
+
+/**
+ * 制伏的檢定與結果（行動 subdue 與效果 subdue 共用）：格鬥檢定過了，用掉一條束帶（鎖橋器不消耗），他退出戰鬥（subdued）。回傳過了沒。
+ * 對他擲的（M7-skill-mech-a K10）：帶 other，修正的 when.other_*（牽著走：這一場過載過的敵人）讀得到他，他那一邊的抵抗與反應也算。extra 是這一下多的加值
+ */
+export function trySubdue(run: BattleRun, u: BattleUnit, t: BattleUnit, extra: RollPart[] = []): boolean {
+  const { ok } = run.save(u, 'body', 'brawl', subdueDc(run, t), '制伏', extra, ['subdue'], t)
+  if (!ok) return false
+  // 有束帶先用束帶；鎖橋器不消耗（內容的 consumable 寫 false）
+  const have = restraints(run.k, u)
+  const use = have.find((x) => x.entry.consumable !== false) ?? have[0]
+  if (use && use.entry.consumable !== false) {
+    use.slot.qty -= 1
+    if (use.slot.qty <= 0) u.quick = u.quick.filter((q) => q.qty > 0)
+  }
+  run.setOut(t, 'subdued', u)
+  return true
+}
+
+/**
+ * 效果 subdue { bonus? }（M7-skill-mech-a K10，牽著走「制伏檢定 +4」；DATA 3.1 的範例）：做的人對落在的人做一次制伏，條件照行動（要有束帶或鎖橋器、
+ * 對方過載失去回合、雙方都在第 1 格、精英與首領餘韻疊滿）；不符合的記一拍、不擲（last.ok 是 false）。bonus 是這一次檢定的加值（整數）。
+ * 只在現實的戰場（內海的釘住是 netcombat 的 net.pin）
+ */
+function subdueEffect(ctx: BattleEffectCtx, e: Record<string, unknown>): void {
+  const { run, user } = ctx
+  const t = ctx.unit
+  if (!t || t.out || run.isStandIn(t) || t.side === user.side || run.mode.layer !== 'meat') return
+  const why = [...(restraints(run.k, user).length ? [] : ['快取格裡沒有束帶或鎖橋器。']), ...subdueBlocks(user.slot, t)]
+  if (why.length) {
+    run.say(`${user.name} 制伏不了 ${t.name}：${why.join('')}`, undefined, { unit: user.id, target: t.id, blocked: why }, user)
+    ctx.last.ok = false
+    return
+  }
+  const bonus = typeof e.bonus === 'number' ? e.bonus : 0
+  ctx.last.ok = trySubdue(run, user, t, bonus ? [{ label: ctx.source.name, value: bonus, source: 'skill' }] : [])
+}
+
+/** 登記效果 subdue（M7-skill-mech-a）。 */
+export function registerSubdueEffect(k: Kernel): void {
+  k.battle.effect('subdue', OWNER, subdueEffect, {
+    problems: (e) => {
+      const p = Object.keys(e).filter((key) => !['op', 'who', 'if', 'bonus'].includes(key)).map((key) => `${key}：不認得的欄位（可以寫：bonus）`)
+      if (e.bonus !== undefined && !(Number.isInteger(e.bonus) && (e.bonus as number) !== 0)) p.push('bonus：要是不是 0 的整數（這一次制伏檢定的加值）')
+      return p
+    },
+  })
 }
 
 const flee: BattleActionDef = {

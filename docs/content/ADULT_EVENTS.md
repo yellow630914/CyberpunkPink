@@ -40,7 +40,7 @@
   1. 和他合照、簽名，然後走人（表演 13）。大成功：豔名 +3、現金 +80（他硬塞的打賞）；成功：豔名 +2；失敗：他跟著你走了一整條街，時間 +1；大失敗：他偷拍的照片流到帶子街，豔名 +3、旗標 `leaked_snap`。
   2. 問他在哪裡買到那捲帶子（街頭直覺 13）。成功：一則傳聞（誰在轉賣你的帶子），旗標 `tape_reseller`；失敗：他以為你在調情，`$a` 的親密度 +2、`chain { event: ev_ad_recog_fan }`（整件再來一次，近似原本的「再問一次」；只連一層，最多重來一次；AUDIT-events E23）。
   3. 答應他（誘惑 10）。大成功：現金 +200、豔名 +2、`roster_add { who: $a }`；成功：豔名 +2、`$a` 的親密度 +5；失敗：他臨陣退縮，跑掉了；大失敗：他帶了朋友來，`event_seed { id: ev_ad_recog_honey_sister }`（那一件的「三個人」版本放回候選；一個選項不能同時有指示與成人場景）。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 3：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。
+- **版本**：選項 3：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：對象的性別照第 5 條改抽。
 
 ### 帶子街的常客（`ev_ad_recog_tape_buyer`）
@@ -54,7 +54,7 @@
   2. 開一個高價讓他知難而退（交涉 16）。大成功：他照付，現金 +600，之後再談錄帶；成功：現金 +300 的訂金、旗標 `private_tape_order`（之後在片場做）；失敗：他把價錢壓回一般行情，現金 +150；大失敗：他記住你，豔名 +2。
   3. 跟他去試聽間後面的錄音室（誘惑 13）。成功：現金 +400、素材一段（親密）（品質照鏡頭的等級）；失敗：現金 +150、他嫌你不夠投入，`$a` 的親密度 −2。`adult_scene`：`{ when: always, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $a]], place_kind: 'private' }`
   4. 他壓低聲音說要一捲「不能上架的」，答應他（`need: content_on { tag: blacktape }`）：現金 +900、沉溺 +2、旗標 `blacktape_made`（伊甸園與貞網局之後可以從這捲帶找到你）。
-- **版本**：選項 3：男性主角（masc）：$a 改成扶他或女性收藏家。
+- **版本**：選項 3：男性主角（masc）：$a 改成扶他或女性收藏家。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [futa, female], occupation: 收藏家, wealth_min: 3 } }`。
 - **篩選**：選項 4 帶 `blacktape`，關掉時不出現。夜課：會「對著鏡頭笑」的人，選項 3 拿到的素材品質 +1。
 
 ### 冠冕門外的女主管（`ev_ad_recog_exec`）
@@ -80,7 +80,7 @@
   1. 幫他去和室友談（交涉 13）。成功：鄰里 +2、`$a` 的親密度 +3；失敗：室友把音量開得更大，鄰里 −1。
   2. 笑一笑，把話題岔開（表演 10）。成功：沒事，`$a` 的親密度 +1；失敗：消息在樓裡傳開，蜂巢豔名 +2、鄰里 −1。
   3. 問他要不要進來喝杯茶（誘惑 10）。成功：`$a` 的親密度 +6；失敗：他落荒而逃，`$a` 的親密度 −2。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 3：玩家選：主角主導（起手體位面對面，主角是 A），或讓他主導（起手體位騎乘，他在上面）；選項 3：男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$a 是女大學生，「讓他主導」寫成讓她主導，他在上面改成她在上面。
+- **版本**：選項 3：玩家選：主角主導（起手體位面對面，主角是 A），或讓他主導（起手體位騎乘，他在上面）；選項 3：男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$a 是女大學生，「讓他主導」寫成讓她主導，他在上面改成她在上面。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$a: { gen: { gender: female, age: 22, occupation: 大學生 } }`（女大學生）。
 - **篩選**：`femboy_partner` 關掉時 $a 改成女大學生。`weight_mods: [{ if: tendency_tag { tag: 性別流動, state: has }, mult: 1.2 }]`（原本「有 `tendency:性別流動` 的主角權重 ×(1 ＋ 等級 × 0.2)」，固定取 1.2；AUDIT-events E33）；夜課的「讓我看看你」在這一場用得到。
 
 ### 地下二階的同行（`ev_ad_recog_rival_idol`）
@@ -132,7 +132,7 @@
   1. 推說有事，快步走開（運動 13）。成功：沒事；失敗：她們跟上來，`chain { event: ev_ad_recog_chrome_whistle_after }`（接「她們跟上來」）；大失敗：`fight { faction: chrome }`（II 級的那一場照區的等級）。
   2. 盯回去，叫她們讓路（威嚇 16）。成功：無宿眾好感 +2（她們欣賞有膽的人）；失敗：無宿眾敵對值 +3，她們把手伸進你的口袋，現金 −150（原寫拿走一半、上限 C$300）。
   3. 跟她們去看黑拳，之後跟請客的那一位到馬廄後面（交涉 10）。成功：`move { block: b_kabuki42_mid_south }`（到熔爐的黑拳場，可以下注）、無宿眾好感 +3。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'public' }`
-- **版本**：選項 3：玩家選：讓她把你抱起來（起手體位抱起來，她是 A），或主角主導（起手體位靠牆，主角是 A）；男性主角（masc）：`inherit` default，$a 是那位打手，兩個選項照舊。百合（yuri）：`inherit` default，照常（她們本來就是女性）。
+- **版本**：選項 3：玩家選：讓她把你抱起來（起手體位抱起來，她是 A），或主角主導（起手體位靠牆，主角是 A）；男性主角（masc）：`inherit` default，$a 是那位打手，兩個選項照舊。百合（yuri）：`inherit` default，照常（她們本來就是女性）。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a`：一位兩公尺高的無宿眾打手（原文沒寫性別；改寫前的登場行已寫「男性主角版本裡 $a 換成…」）。
 - **篩選**：選項 2 的大失敗原本是「她們把你架上車」，標 `pc_unwilling`；關掉時改成上面寫的現金被拿走。`tendency:半機娘` 相合時權重加成；夜課「冰涼的手」「插槽」道具在這一場用得到。
 
 ### 她們跟上來（`ev_ad_recog_chrome_whistle_after`）
@@ -167,7 +167,7 @@
   2. 要她下架（威嚇 13）。成功：她下架，同人眾好感 −2；失敗：旁邊的攤主圍過來護她，同人眾敵對值 +2。
   3. 跟她談分成（交涉 16）。成功：現金 +160、旗標 `doujin_royalty`（原寫之後四週每週帳單少 C$40）；失敗：她說同人本沒有分成這回事。
   4. 說你可以照本子裡的內容演一次給她看（誘惑 13）。成功：`$a` 的親密度 +6、同人眾好感 +2、體悟 +3；失敗：她笑到把本子掉在地上，`$a` 的親密度 +2。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'public' }`
-- **版本**：選項 4：玩家選：讓她主導（起手體位從後面，她是 A），或主角主導（照本子演，主角是 A）；男性主角（masc）：`inherit` default，照常（她本來就是扶他）。百合（yuri）：`inherit` default，$a 改成女性作者，寫法照女性（沒有從後面的扶他寫法，改成她貼上來）。
+- **版本**：選項 4：玩家選：讓她主導（起手體位從後面，她是 A），或主角主導（照本子演，主角是 A）；男性主角（masc）：`inherit` default，照常（她本來就是扶他）。百合（yuri）：`inherit` default，$a 改成女性作者，寫法照女性（沒有從後面的扶他寫法，改成她貼上來）。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$a: { gen: { gender: female, faction: doujin, occupation: 同人作者 } }`（女性作者）。
 - **篩選**：`futa_partner` 關掉時 $a 改成女性作者。選項 4 帶 `tendency:妄想`；夜課「照那本來演」在這一場用得到。
 
 ### 鏡廳外的名片（`ev_ad_recog_glass_lady`）
@@ -212,7 +212,7 @@
   1. 照規定戴上晶片（定力 10，`need: content_on { tag: puppet_amnesia }`）。成功：`bridge { param: docility, amount: 1 }`（收入照工作；你只記得一段模糊的殘留）；失敗：晶片沒有完全接上，`event_seed { id: ev_ad_venue_hanmu_chip_glitch }`（那一件放回候選；一個選項不能同時有指示與成人場景）。`adult_scene`：`{ when: success, gate: fixed, nature: work, role: worker, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
   2. 不戴，用清醒模式陪他（表演 13，`need: flag { key: ruri_awake_ok }`）。大成功：`cash −40`（收入照工作；原本收入 ×0.7，按清醒模式一班 144 算的差額）、一則情報（他公司的事，旗標 `ruri_intel`）、`$a` 的親密度 +5；成功：`cash −40`（收入照工作）、一則傳聞；失敗：他發現你在套話，伊甸園好感 −2。`adult_scene`：`{ when: success, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 跟領班說你不接指名（交涉 13）。成功：換一位客人，收入照常；失敗：伊甸園好感 −3、`cash −70`（原本這一班的收入 −50%）。
-- **版本**：選項 1、2：男性主角（masc）：$a 改成女性主管。
+- **版本**：選項 1、2：男性主角（masc）：$a 改成女性主管。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1、2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 企業的中階主管 } }`（女性主管）。
 - **篩選**：選項 1 帶 `puppet_amnesia`，關掉時不出現，晶片的規則改成「戴著但記得」。夜課的「今晚的客人」穿歡場風格時這一班 `cash +20`（原本收入 +15%）；「說悄悄話」在選項 2 讓情報多一條。
 
 ### 喝醉的主管說漏嘴（`ev_ad_venue_ruri_exec`）
@@ -226,7 +226,7 @@
   2. 拿著酒走進去，說你走錯房間（表演 16）。大成功：他留你下來，一則情報、一則情報、`$a` 的親密度 +3；成功：坐了二十分鐘，一則情報；失敗：他叫保全，伊甸園好感 −2。
   3. 塞錢給人偶的領班，換她今晚的錄音（交涉 16）。成功：素材一段（醜聞，品質 2）、現金 −400；失敗：領班報給園方，伊甸園敵對值 +3。
   4. 留在包廂陪他和人偶，三個人一起做愛，趁他鬆口時套他的話（誘惑 13）。成功：一則情報、現金 +200；失敗：他睡著了，一則傳聞。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: info, circles: [[$pc, $a, $b]], place_kind: 'private' }`
-- **版本**：選項 4：百合（yuri）：$a 改成女性主管。男性主角（masc）：$a 改成女性主管，$b 照常。
+- **版本**：選項 4：百合（yuri）：$a 改成女性主管。男性主角（masc）：$a 改成女性主管，$b 照常。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管；`$b` 照常）；yuri：覆蓋 `$a: { gen: { gender: female, occupation: 主管, faction: [nightingale, starbelle] } }`（女性主管）。
 - **篩選**：$b 是戴著晶片的人偶，`puppet_amnesia` 關掉時她改成清醒模式的人偶，circles 不變。
 
 ### 逃出來的人偶（`ev_ad_venue_hanmu_runaway`）
@@ -246,13 +246,13 @@
 
 - **在哪、條件**：成人事件；琉璃宮、半夢、任何有人偶晶片的工作，夜晚與深夜；`work`；`where: { job: jb_hanmu_doll, mode: chip }`（戴著人偶晶片上班；工作模式的 id 照 DOC-EV3 的 BO3）；`requires: bridge { param: docility, max: 40 }`（馴化 40 以下，晶片接得不穩；AUDIT-events E29）。
 - **類型**：慾望；權重 2；重複間隔 7 天。
-- **登場**：$a、$b 這一班的客人（兩位，性別照區的比例）。
+- **登場**：$a、$b 這一班的客人（兩位，性別照區的比例）。（`$a` 寫 `carry: false`：這一件的人不是 `ev_ad_recog_eden_scout` 的那一位，要重抽，BP3；ADR 0056 第三節。）
 - **開場**：你在一間鋪滿白色床單的房間裡醒過來，身上的浴衣已經解開一半，床邊坐著兩個你不認識的人。時鐘顯示你上班已經過了兩個小時，你不記得之前發生的事，他們以為你還在晶片裡。
 - **選項**：
   1. 繼續裝作還在晶片裡，聽他們在說什麼（表演 16）。大成功：一則情報（收入照常）；成功：一則傳聞（收入照常）；失敗：他們發現你醒了，要求退錢，伊甸園好感 −2。
   2. 按下床頭的呼叫鈴（定力 10）。成功：領班進來結束這一班，`cash −120`（原本收入 ×0.5；按晶片一班 240 算）；失敗：鈴沒有響，`chain { event: ev_ad_venue_hanmu_chip_glitch_after }`（接「鈴沒有響」）。
   3. 跟他們說你醒了，問他們要不要繼續（誘惑 13）。成功：`cash +120`（原本收入 ×1.5）、`$a` 的親密度 +3、`$b` 的親密度 +3；失敗：他們嚇到，`cash −120`（原本收入 ×0.5）。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: please, circles: [[$pc, $a, $b]], start_position: 夾在中間, place_kind: 'private' }`
-- **版本**：選項 3：百合（yuri）：$a、$b 改成女性客人。男性主角（masc）：$a 改成女性，$b 改成扶他，主角是 B。
+- **版本**：選項 3：百合（yuri）：$a、$b 改成女性客人。男性主角（masc）：$a 改成女性，$b 改成扶他，主角是 B。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`、`$b: { gen: { gender: futa } }`（主角是 B）；yuri：覆蓋 `$a: { gen: { gender: female } }`、`$b: { gen: { gender: female } }`（女性客人）。
 - **篩選**：整件帶 `puppet_amnesia`，關掉時整件不出現。
 
 ### 鈴沒有響（`ev_ad_venue_hanmu_chip_glitch_after`）
@@ -281,7 +281,7 @@
 
 - **在哪、條件**：成人事件；四十二番街中城、過載，夜晚與深夜；`work`；`where: { job: jb_overload_bar, stage: [2, 3] }`；`chain_only: true`（只由 `ev_ad_venue_overload_vip` 選項 3 的成功帶出，不自己抽；一個選項不能同時有指示與成人場景，原本寫在選項 3 的場景搬到這裡，M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 女性熟客、$b 她帶來的男娘（兩位都是 wealth 3）、$c 你找來的同事。
+- **登場**：`$a`、`$b` 沿用 `ev_ad_venue_overload_vip` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；不重寫 cast）：$a 女性熟客、$b 她帶來的男娘（兩位都是 wealth 3）；`$c` 你找來的同事（這一件新增的角色）。
 - **開場**：同事在你耳邊說了一句「左邊歸我」，兩個人一起推開包廂的門。
 - **選項**：
   1. 一人陪一位（不擲）：沒事。`adult_scene`：`{ when: always, gate: ai, nature: work, role: worker, goal: please, circles: [[$pc, $a], [$c, $b]], place_kind: 'private' }`
@@ -291,7 +291,7 @@
 
 - **在哪、條件**：成人事件；四十二番街中城、過載，夜晚與深夜；`work`；`where: { job: jb_overload_bar, stage: [2, 3] }`；`chain_only: true`（只由 `ev_ad_venue_overload_vip` 選項 3 的失敗帶出，不自己抽；原本「重來一次，照選項 1 或 2 再選」，M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 女性熟客、$b 她帶來的男娘（兩位都是 wealth 3）。
+- **登場**：不重寫 cast：沿用 `ev_ad_venue_overload_vip` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 女性熟客、$b 她帶來的男娘（兩位都是 wealth 3）。
 - **開場**：同事搖搖頭走開了，領班還站在你背後，包廂裡的兩個人在等你。
 - **選項**：
   1. 進去陪她們，被夾在中間，替她們兩人口交並做愛（誘惑 13）。大成功：現金 +600、四十二番街豔名 +3、`$a` 的親密度 +3、`$b` 的親密度 +3；成功：現金 +400；失敗：現金 +100，她們嫌你太緊張。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: please, circles: [[$pc, $a, $b]], start_position: 夾在中間, place_kind: 'private' }`
@@ -303,13 +303,13 @@
 
 - **在哪、條件**：成人事件；夜晚；`enter_facility`（過載的舞池，消費）；`requires: has_bridge {}`（有橋）。
 - **類型**：慾望；權重 3，週五 ×2；重複間隔 5 天。
-- **登場**：$a 生成的舞客（性別照區的比例）。
+- **登場**：$a 生成的舞客（性別照區的比例）。（`$a` 寫 `carry: false`：這一件的人不是 `ev_ad_drug_honey_peak` 的那一位，要重抽，BP3；ADR 0056 第三節。）
 - **開場**：DJ 把音響的接橋開到第二檔，整個舞池的人同時倒抽一口氣，低頻從腳底一路爬上後頸。旁邊一個陌生人隨著節拍貼過來，他的感載顯示燈和你的一樣是粉紅色。
 - **選項**：
   1. 把同步調低，退出舞池（同步 13）。成功：感載 −10；失敗：感載 +10，`condition { id: cd_dizzy, hours: 2 }`（暈一個時段）。
   2. 順著音樂一直跳到天亮（運動 13）。成功：感載 +15、四十二番街豔名 +2、時間 +4；失敗：感載 +20、餘韻 +1。
   3. 跟那個人到樓上的休息區（誘惑 10）。成功：`$a` 的親密度 +4、感載 +10。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'public' }`
-- **版本**：選項 3：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。
+- **版本**：選項 3：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：選項 3 帶 `tendency:野外`。
 
 ### 後台的女 DJ（`ev_ad_venue_overload_dj`）
@@ -335,7 +335,7 @@
   1. 照拍（表演 13）。大成功：現金 +500、豔名 +3、素材一段（親密，品質 3）；成功：現金 +350、豔名 +2；失敗：現金 +150，導演說要重拍。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: footage, circles: [[$pc, $b]], place_kind: 'private' }`
   2. 要求換一位你認識的演員（交涉 13）。成功：現金 +350（照選項 1 的成功；你名冊上的一個人來代替 $b）；失敗：導演說今天不拍了。
   3. 叫導演自己下來演（誘惑 16）。成功：`$a` 的親密度 +6，現金 +450，素材一段（親密）。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 1：男性主角（masc）：$b 改成扶他或女性。百合（yuri）：$b 改成女性。
+- **版本**：選項 1：男性主角（masc）：$b 改成扶他或女性。百合（yuri）：$b 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$b: { gen: { gender: [futa, female] } }`；yuri：覆蓋 `$b: { gen: { gender: female } }`。
 - **篩選**：`male_partner`、`futa_partner` 都關掉時 $b 是女性。選項 1 帶 `tendency:暴露`。夜課「對著鏡頭笑」讓這一場的素材品質 +1。
 
 ### 簾子後面的第二台攝影機（`ev_ad_venue_studio_blacktape`）
@@ -375,7 +375,7 @@
   2. 押別人（街頭直覺 13）。大成功：現金 +300；成功：現金 +150；失敗：現金 −100；大失敗：現金 −200。
   3. 拒絕，留下來看（定力 10）。成功：一則傳聞（誰最近常來）；失敗：觀眾的低頻讓你感載 +10。
   4. 上場，賭約改成只賭錢（不擲）：`move { block: b_kabuki42_mid_south }`（輸贏都不進場景）。
-- **版本**：選項 1：男性主角（masc）：$a 是女性或扶他時照常。百合（yuri）：$a 改成女性。
+- **版本**：選項 1：男性主角（masc）：$a 是女性或扶他時照常。百合（yuri）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$a: { gen: { gender: female } }`（II 級的行者）。
 - **篩選**：對象照第 5 條改抽。輸了之後的場景是上場前說好的賭約（nature=trade），所以不標 `pc_unwilling`；只賭錢的寫在選項 4。
 
 ### 賭約：你贏了（`ev_ad_venue_well_wager_won`）
@@ -386,7 +386,7 @@
 - **開場**：坑底的燈還亮著，輸給你的人照上場前說好的賭約，自己拔下後頸的接線，跟著你走進坑邊的休息室。
 - **選項**：
   1. 照賭約收下（不擲）：`flag { key: well_wager, value: false }`。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 1：男性主角（masc）：$a 是女性或扶他時照常。百合（yuri）：$a 改成女性。
+- **版本**：選項 1：男性主角（masc）：$a 是女性或扶他時照常。百合（yuri）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：對象照第 5 條改抽。
 
 ### 賭約：你輸了（`ev_ad_venue_well_wager_lost`）
@@ -397,7 +397,7 @@
 - **開場**：觀眾的低頻還在喊，贏了你的人走過來替你拔下接線，照上場前說好的賭約，牽著你走進坑邊的休息室。
 - **選項**：
   1. 照賭約跟她走（不擲）：`flag { key: well_wager, value: false }`。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: worker, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 1：男性主角（masc）：$a 是女性或扶他時照常。百合（yuri）：$a 改成女性。
+- **版本**：選項 1：男性主角（masc）：$a 是女性或扶他時照常。百合（yuri）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：對象照第 5 條改抽。輸了之後的場景是上場前說好的賭約，不標 `pc_unwilling`。
 
 ### 輸給你的人要再打一場（`ev_ad_venue_well_rematch`）
@@ -432,25 +432,25 @@
   1. 只在鏡子後面看（調查 13）。成功：認出一位企業高層，一則情報；失敗：什麼都沒看出來，時間 +4。
   2. 用針孔把鏡子後面的人錄下來（隱匿 19，`need: content_on { tag: target_unwilling }`）。成功：素材一段（醜聞，品質 4）；失敗：被會員的保全請出去，旗標 `mirrorhall_banned`。
   3. 戴上面具走進去，和選中你的人進房間做愛，兩人都選你時三個人一起做愛（誘惑 13）。大成功：兩位都選你，玻璃岸豔名 +2、一則情報、`chain { event: ev_ad_venue_mirrorhall_both }`（三個人的那一場）；成功：一位選你，`chain { event: ev_ad_venue_mirrorhall_one }`（一個人的那一場）；失敗：沒有人選你，你在旁邊看完全場，`tendency { tag: tg_voyeur }`（窺視）。
-- **版本**：選項 3：玩家選（三個人的那一場）：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）；男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$b 改成女性。
+- **版本**：選項 3：玩家選（三個人的那一場）：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）；男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$b 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$b: { gen: { gender: female } }`（戴黑面具的會員）。
 - **篩選**：選項 2 偷錄標 `target_unwilling`，關掉時不出現。選項 3 帶 `tendency:窺視`；夜課「有人在看」「全場都看過來」在這一場用得到。
 
 ### 兩個人都選了你（`ev_ad_venue_mirrorhall_both`）
 
 - **在哪、條件**：成人事件；玻璃岸、鏡廳，深夜；`enter_facility`；`chain_only: true`（只由 `ev_ad_venue_mirrorhall` 選項 3 的大成功帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 戴著銀面具的會員（女性或扶他）、$b 戴著黑面具的會員（男性或男娘）。
+- **登場**：不重寫 cast：沿用 `ev_ad_venue_mirrorhall` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 戴著銀面具的會員（女性或扶他）、$b 戴著黑面具的會員（男性或男娘）。
 - **開場**：銀面具和黑面具同時朝你伸出手，主持人笑著把房門推開，說今晚的規矩裡沒有寫只能選一個。
 - **選項**：
   1. 跟兩位一起進房間（不擲）：沒事。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: guest, goal: info, circles: [[$pc, $a, $b]], place_kind: 'private' }`
-- **版本**：選項 1：玩家選：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）；男性主角（masc）：照常。百合（yuri）：$b 改成女性。
+- **版本**：選項 1：玩家選：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）；男性主角（masc）：照常。百合（yuri）：$b 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$b: { gen: { gender: female } }`。
 - **篩選**：帶 `tendency:群與融合`；關掉時這一件不出現，大成功照一位的那一場。
 
 ### 一位選了你（`ev_ad_venue_mirrorhall_one`）
 
 - **在哪、條件**：成人事件；玻璃岸、鏡廳，深夜；`enter_facility`；`chain_only: true`（只由 `ev_ad_venue_mirrorhall` 選項 3 的成功帶出，不自己抽；一個選項不能同時有指示與成人場景，原本寫在選項 3 的一個人的那一場搬到這裡，M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 戴著銀面具的會員（女性或扶他）。
+- **登場**：不重寫 cast：沿用 `ev_ad_venue_mirrorhall` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 戴著銀面具的會員（女性或扶他）。
 - **開場**：銀面具朝你伸出手，主持人把房門推開，鏡子後面的燈一盞一盞暗下來。
 - **選項**：
   1. 跟她進房間（不擲）：沒事。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
@@ -468,7 +468,7 @@
   2. 拿枕頭塞住冷氣孔，繼續睡（機械 10）。成功：沒事（照常休息）；失敗：冷氣孔掉下來，`bill { amount: 40, name: '旅館的賠償', weeks: 1, pay: either }`。
   3. 和同住的人一起過去喝一杯，四個人在鄰房各自做愛，可以換對象（誘惑 13）。成功：`$c` 的親密度 +3、`$a` 的親密度 +4、`$b` 的親密度 +4。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a], [$c, $b]], place_kind: 'private' }`
   4. 只有你一個人過去，被那對鄰客夾在中間，三個人一起做愛（誘惑 13）。成功：`$a` 的親密度 +4、`$b` 的親密度 +4、`$c` 的親密度 −3（他是戀人時多扣一倍）。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a, $b]], start_position: 夾在中間, place_kind: 'private' }`
-- **版本**：選項 3：兩圈，玩家可以換圈；男性主角（masc）：$a 改成女性。
+- **版本**：選項 3：兩圈，玩家可以換圈；男性主角（masc）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：選項 3 在 $c 是主角的戀人時標 `ntr`（交換對象），關掉時改成四個人同一圈、各自只和自己的伴侶連接（circles=[[$pc,$c],[$a,$b]]，兩圈在同一個房間）。`tendency:群與融合`、`tendency:窺視` 相合時權重加成。
 
 ---
@@ -481,7 +481,7 @@
 
 - **在哪、條件**：成人事件；四十二番街的巷子，夜晚與深夜；`enter_block`；`walk`；`requires: wounded {}`（原 `downed`，沒有人發，AUDIT-events E31：改成帶著重傷走在街上）。
 - **類型**：麻煩；權重 4；重複間隔 5 天；`weight_mods: [{ if: favor { key: honey, min: 20 }, mult: 2 }]`（蜜糖會好感 20 以上 ×2）。
-- **登場**：$a 蜜糖會的巡邏（女性）。
+- **登場**：$a 蜜糖會的巡邏（女性）。（`$a` 寫 `carry: false`：這一件的人不是 `ev_ad_drug_spiked` 的那一位，要重抽，BP3；ADR 0056 第三節。）
 - **開場**：你醒來的時候臉貼著濕的柏油，頭頂是一塊閃個不停的無料案內所燈箱。有人蹲在你旁邊，用手背拍了拍你的臉，問你還記不記得自己叫什麼。
 - **選項**：
   1. 讓她帶你回糖罐（交涉 10）。成功：生命 +10（原本「生命值回到一半」）、蜜糖會好感 +2、`move { block: b_kabuki42_mid_south }`（糖罐）；失敗：照樣帶回去，`move { block: b_kabuki42_mid_south }`、`owed { who: honey, size: small }`。
@@ -519,7 +519,7 @@
 
 - **在哪、條件**：成人事件；四十二番街上城、琉璃宮；`enter_block`；`chain_only: true`（只由 `ev_ad_downed_42nd_eden` 選項 1、2 的失敗帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：麻煩；權重 1。
-- **登場**：$a 伊甸園的回收員（女性）。
+- **登場**：不重寫 cast：沿用 `ev_ad_downed_42nd_eden` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 伊甸園的回收員（女性）。
 - **開場**：你在琉璃宮醫務室的白床單上醒來，傷口已經包好了。回收員把一份抵醫藥費的契約放在床邊，筆就壓在簽名欄上。
 - **選項**：
   1. 簽（`need: all [ content_on { tag: contract_dom }, content_on { tag: pc_unwilling } ]`）：`contract_sign { holder: eden, type: debt, debt: 600 }`（主角成為伊甸園的契約人，那份權限是管理級）、`order { order_kind: work }`（今晚去上班）、旗標 `bound_eden`。
@@ -596,13 +596,13 @@
 
 - **在哪、條件**：成人事件；燈籠巷（橋接區），深夜；`enter_bridge`；`walk`；`chain_only: true`（只由 `ev_ad_downed_lantern` 選項 1 的失敗帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：麻煩；權重 1。
-- **登場**：$a 喝醉的上班族（男性或扶他）；同行或隊伍裡有人時，$b 是你的人。
+- **登場**：不重寫 cast：沿用 `ev_ad_downed_lantern` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 喝醉的上班族（男性或扶他）；同行或隊伍裡有人時，$b 是你的人。
 - **開場**：他把你的手腕壓在燈籠巷的牆上，酒氣噴在你的臉上，你已經沒有力氣再推一次。
 - **選項**：
   1. 等你的人找過來（街頭直覺 9，`need: npc_here { npc: $b }`）。成功：`$b` 找到你，$a 被趕走，`$b` 的親密度 +3；失敗：`$b` 晚到，你的口袋被翻過，現金 −150。
   2. 認了（不擲，`need: content_on { tag: pc_unwilling }`）：沒事。`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]], place_kind: 'public' }`
   3. 認了（不擲，`need: not content_on { tag: pc_unwilling }`）：他翻走你的錢包就跑了，現金 −150（原寫 −50%、上限 C$300）。
-- **版本**：選項 2：男性主角（masc）：$a 改成扶他。
+- **版本**：選項 2：男性主角（masc）：$a 改成扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: futa } }`。
 - **篩選**：選項 2 標 `pc_unwilling`，關掉時只看得到選項 3。
 
 ### 胭脂堂的人情（`ev_ad_downed_oldport`）
@@ -666,7 +666,7 @@
 
 - **在哪、條件**：成人事件；`home`（據點）；`rest`；`chain_only: true`（只由 `ev_ad_mw_worm_spread` 選項 1 的失敗帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：人情；權重 1。
-- **登場**：$a 同居的人，或親密度最高的夥伴（同 `ev_ad_mw_worm_spread`）。
+- **登場**：不重寫 cast：沿用 `ev_ad_mw_worm_spread` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 同居的人，或親密度最高的夥伴（同 `ev_ad_mw_worm_spread`）。
 - **開場**：改造師把工具放下，說這一批的藥只夠清一個人，問你先清誰。
 - **選項**：
   1. 先清你自己的：`malware_clean { id: mw_heat_worm }`。
@@ -683,7 +683,7 @@
   2. 道歉，說是義體故障（交涉 13）。成功：他半信半疑地走開；失敗：他叫保全，時間 +1。
   3. 把錯就錯，跟他搭話（誘惑 16）。成功：`$a` 的親密度 +4，他約你在附近的旅館；失敗：他躲開。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
   4. 當場關掉那件義肢的電源（義體學 13）。成功：`cyber_lock { slot: arm, on: true, hours: 6 }`，沒事；失敗：`cyber_lock { slot: arm, on: true, hours: 12 }`。
-- **版本**：選項 3：主動權開場 −35（義肢被傀儡絲帶著走，照被迫算）。男性主角（masc）：$a 改成女性。
+- **版本**：選項 3：主動權開場 −35（義肢被傀儡絲帶著走，照被迫算）。男性主角（masc）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：對象照性別篩選改抽。
 
 ### 遠端的人接管一回合（`ev_ad_mw_puppet_remote`）
@@ -748,7 +748,7 @@
 
 - **在哪、條件**：成人事件；夜晚；`enter_facility`（夜店、酒吧、居酒屋）；`chain_only: true`（只由 `ev_ad_drug_spiked` 選項 1、2 的成功帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：麻煩；權重 1。
-- **登場**：$a 下藥的人（照區的比例）。
+- **登場**：不重寫 cast：沿用 `ev_ad_drug_spiked` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 下藥的人（照區的比例）。
 - **開場**：你把杯子推到吧台的另一頭，那層粉紅色的油光還浮在冰塊旁邊。旁邊那個人的手停在半空，酒保看了看杯子，又看了看他。
 - **選項**：
   1. 指認他（威嚇 13）。成功：店家的保全把他架出去，街頭信譽 +2；失敗：他反咬你鬧事，你被請出去。
@@ -758,14 +758,14 @@
 
 - **在哪、條件**：成人事件；夜晚；`enter_facility`（夜店、酒吧、居酒屋）；`chain_only: true`（只由 `ev_ad_drug_spiked` 選項 1、2 的失敗帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：麻煩；權重 1。
-- **登場**：$a 下藥的人（照區的比例）；同行或隊伍裡有人時，$b 是你的隊友。
+- **登場**：不重寫 cast：沿用 `ev_ad_drug_spiked` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 下藥的人（照區的比例）；同行或隊伍裡有人時，$b 是你的隊友。
 - **開場**：藥效上來得比你想的快，吧台的燈糊成一片，你的膝蓋開始發軟。旁邊那個人已經伸手扶住你的腰。
 - **選項**：
   1. 讓隊友帶你回據點（不擲，`need: npc_here { npc: $b }`）：隊友先到。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $b]], place_kind: 'private' }`
   2. 讓隊友陪你到藥效退掉（不擲，`need: npc_here { npc: $b }`）：隊友先到，`$b` 的親密度 +3。
   3. 撐著走到門口（街頭直覺 13，`need: content_on { tag: pc_unwilling }`）。成功：店家先到，保全把你帶到後門，你在一張摺疊椅上醒來，錢包少了一半，現金 −150；失敗：陌生人先到，$a 扶你出門。`adult_scene`：`{ when: fail, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]], place_kind: 'public' }`
   4. 撐著走到門口（不擲，`need: not content_on { tag: pc_unwilling }`）：店家先到，保全把你帶到後門，你在一張摺疊椅上醒來，錢包少了一半，現金 −150。
-- **版本**：選項 3：男性主角（masc）：$a 改成女性或扶他。
+- **版本**：選項 3：男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`。
 - **篩選**：選項 3 標 `pc_unwilling`；關掉時只看得到選項 4（店家的分支）。
 
 ### 蜜的高峰（`ev_ad_drug_honey_peak`）
@@ -799,7 +799,7 @@
 
 - **在哪、條件**：成人事件；四十二番街下城、鏽梯，深夜；`daily`；`chain_only: true`（只由 `ev_ad_drug_honey_withdrawal` 選項 2 的失敗帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：買賣；權重 1。
-- **登場**：$a 藥頭（男娘，蜜糖會的邊緣人）。
+- **登場**：不重寫 cast：沿用 `ev_ad_drug_honey_withdrawal` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 藥頭（男娘，蜜糖會的邊緣人）。
 - **開場**：你走到糖罐的路口又停下來，手還在抖。等你回過神，已經站回鏽梯的轉角，他看到你，笑了一下。
 - **選項**：
   1. 付錢買（付現金 80）：`drug { id: drug_honey }`（戒斷暫停、成癮照加）。
@@ -818,7 +818,7 @@
   2. 吐掉吸管，在旁邊看（定力 13）。成功：一則傳聞；失敗：泡泡太多了，感載 +25、狀態「暈」。
   3. 跟她們上屋頂，四個人做愛，你在中間，一個騎在你身上，另外的人吻你並用手愛撫你（誘惑 10）。成功：祭典組好感 +3、體悟 +3。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a, $b, $c]], start_position: 三王一后・騎乘, place_kind: 'public' }`
   4. 趁亂找人（街頭直覺 13）。成功：找到一個你在找的人，`rumor {}`（一則情報）；失敗：時間 +4。
-- **版本**：選項 3：玩家選：主角在中間（三人圍著他），或主角是圍著的三人之一（$a 在中間）。男性主角（masc）：`inherit` default，$c 換成女性。百合（yuri）：`inherit` default，$b、$c 換成女性。
+- **版本**：選項 3：玩家選：主角在中間（三人圍著他），或主角是圍著的三人之一（$a 在中間）。男性主角（masc）：`inherit` default，$c 換成女性。百合（yuri）：`inherit` default，$b、$c 換成女性。 **版本 cast**（ADR 0056 §1.1，IM5；沒有寫的版本同 default）：masc：覆蓋 `$c: { gen: { gender: female } }`；yuri：覆蓋 `$b: { gen: { gender: female } }`、`$c: { gen: { gender: female } }`。
 - **篩選**：`tendency:群與融合` 關掉時 circles 只剩 [[$pc,$a]]；`tendency:藥` 相合時權重加成。
 
 ### 牆灰之後（`ev_ad_drug_wallgrey`）
@@ -844,7 +844,7 @@
   2. 只讓他量，不喝（交涉 13）。成功：一份你的病歷影本（旗標 `own_chart`）；失敗：他說不喝就不量。
   3. 搶一瓶回去給澄或縫縫分析（隱匿 13）。成功：搶到試用品一瓶，旗標 `nectar_sample`、蜜腺敵對值 +1；失敗：蜜腺敵對值 +3。
   4. 試用，然後和另一位試用者一起留下來觀察（誘惑 10）。成功：`bridge { param: sensitivity, amount: 1 }`、現金 +300、蜜腺好感 +2。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: none, circles: [[$pc, $a, $b]], place_kind: 'private' }`
-- **版本**：選項 4：男性主角（masc）：$b 是扶他。
+- **版本**：選項 4：男性主角（masc）：$b 是扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$b: { gen: { gender: futa } }`。
 - **篩選**：選項 1 的定力是看你撐不撐得住副作用。`femboy_partner` 關掉時 $a 改成女性推廣員。選項 4 帶 `tendency:藥` 與 `tendency:變形`（試用品是生體的），任一被關掉時選項 4 不出現。
 
 ### 鎮靜劑和蜜一起吃了（`ev_ad_drug_mixup`）
@@ -870,12 +870,12 @@
 
 - **在哪、條件**：成人事件；冠冕區，白天；`enter_block`；`walk`；`requires: exposure { min: 1 }`（原 `outfit` 沒有人發，AUDIT-events E31）。
 - **類型**：麻煩；權重 4；重複間隔 3 天。
-- **登場**：$a 企業保全的禮儀官（女性，緋櫻重工或萬華鏡），男性主角版本也是她。
+- **登場**：$a 企業保全的禮儀官（女性，緋櫻重工或萬華鏡：`gen.faction` 是 `hizakura` 或 `kaleido` 其中一家，選項 3 的敵對值寫 `$a.faction`，BP8；ADR 0056 第五節），男性主角版本也是她。
 - **開場**：你走出冠冕門不到五十公尺，一個戴白手套的保全擋在你面前，她的視線從你的領口慢慢移到你的鞋尖。她說冠冕區的公共空間有服裝規範，你可以選擇罰款，或跟她到旁邊的更衣室換一件。
 - **選項**：
   1. 付罰款（付現金 150）：沒事。
   2. 披上外套，扣好（不擲，`need: wearing { slot: outer }`）：曝露度照扣上的算，沒事。
-  3. 跟她爭（交涉 16）。成功：她讓你走，記下你的 ID，緋櫻重工敵對值 +1；失敗：罰款加倍，現金 −300、緋櫻重工敵對值 +3。
+  3. 跟她爭（交涉 16）。成功：她讓你走，記下你的 ID，`hostility { key: $a.faction, amount: 1 }`（原本寫死緋櫻重工）；失敗：罰款加倍，現金 −300、`hostility { key: $a.faction, amount: 3 }`。
   4. 跟她去更衣室，被她壓在牆上，用手與口服侍她，換她不開罰單（誘惑 13）。成功：她不開罰單，`$a` 的親密度 +4，一張一次性的冠冕區憑證：`item { id: acc_pass_ring, qty: 1 }`。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: worker, goal: none, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'private' }`
 - **版本**：選項 4：她是 A。男性主角（masc）：照常（她本來就是女性）。百合（yuri）：照常。
 - **篩選**：`female_partner` 關掉時 $a 改成男性保全。`tendency:畫報系` 相合時權重加成（制服）。
@@ -891,7 +891,7 @@
   2. 說你是胭脂堂的客人（表演 16）。成功：他們讓路；失敗：他們打電話去海棠樓問，胭脂堂敵對值 +2。
   3. 拔腿跑掉（運動 13）。成功：甩掉；失敗：被追進貨櫃城，時間 +1、狀態「受驚」。
   4. 問他們有什麼好玩的（誘惑 13）。成功：舊港豔名 +2、`$a` 的親密度 +3、`$b` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a, $b]], start_position: 夾在中間, place_kind: 'public' }`
-- **版本**：選項 4：玩家選：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）。男性主角（masc）：`inherit` default，$a、$b 換成女性與扶他。百合（yuri）：`inherit` default，$a、$b 換成女性與扶他。
+- **版本**：選項 4：玩家選：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）。男性主角（masc）：`inherit` default，$a、$b 換成女性與扶他。百合（yuri）：`inherit` default，$a、$b 換成女性與扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`、`$b: { gen: { gender: futa } }`（女性與扶他）；yuri：覆蓋 `$a: { gen: { gender: female } }`、`$b: { gen: { gender: futa } }`（女性與扶他）。
 - **篩選**：`tendency:野外` 相合時權重加成；兩位都被性別篩選關掉時選項 4 不出現。選項 1 的失敗是戰鬥，戰敗照那個勢力的戰敗事件。
 
 ### 蜂巢的阿姨們（`ev_ad_out_hive_aunties`）
@@ -905,7 +905,7 @@
   2. 回嘴（威嚇 13）。成功：阿姨閉嘴，鄰里 −1；失敗：鄰里 −2，整棟樓的人都知道了。
   3. 披上外套快步走（隱匿 10）。成功：沒事；失敗：蜂巢豔名 +1。
   4. 晚上收攤時再來找她兒子（誘惑 13）。成功：`$b` 的親密度 +5；鄰里 −1（阿姨發現了）。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $b]], place_kind: 'private' }`
-- **版本**：選項 4：玩家選：主角主導，或讓對方主導。男性主角（masc）：`inherit` default，$b 換成阿姨的女兒（女性，26 歲）。百合（yuri）：`inherit` default，照常。
+- **版本**：選項 4：玩家選：主角主導，或讓對方主導。男性主角（masc）：`inherit` default，$b 換成阿姨的女兒（女性，26 歲）。百合（yuri）：`inherit` default，照常。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$b: { gen: { gender: female, age: 26 } }`（阿姨的女兒）。
 - **篩選**：`male_partner` 關掉時 $b 是女兒。
 
 ### 被當成從業者（`ev_ad_out_mistaken_worker`）
@@ -918,7 +918,7 @@
   1. 跟他說你不是（交涉 10）。成功：他道歉走開；失敗：他以為你在抬價，加了一張鈔票。
   2. 開一個價（交涉 13）。大成功：現金 +400；成功：現金 +250；失敗：現金 +120；大失敗：事後他說要先去領錢，再也沒回來，時間 +2。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: worker, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 把他介紹給半夢（街頭直覺 13）。成功：夢露的親密度 +2、現金 +50（介紹費）；失敗：他嫌麻煩走了。
-- **版本**：選項 2：男性主角（masc）：$a 改成女性客人。百合（yuri）：$a 改成女性客人。
+- **版本**：選項 2：男性主角（masc）：$a 改成女性客人。百合（yuri）：$a 改成女性客人。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, wealth: 2～3 } }`；yuri：覆蓋 `$a: { gen: { gender: female, wealth: 2～3 } }`。
 - **篩選**：夜課的「今晚的客人」穿歡場風格時選項 2 的現金 +15%。`tendency:歡場` 相合時權重加成。蜜糖會好感 20 以下時，選項 2 之後有 20% `chain` 到蜜糖會的人來問你是哪一家的（交涉 13，失敗 honey 敵對值 +2）。
 
 ### 口袋裡的 App（`ev_ad_out_remote_vibe`）
@@ -950,7 +950,7 @@
 
 - **在哪、條件**：成人事件；四十二番街、櫻町電器街；`enter_block`；`walk`；`chain_only: true`（只由 `ev_ad_out_remote_hijack` 選項 1 的成功帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：麻煩；權重 1。
-- **登場**：$a 連上你的道具的人（潛網者，性別照篩選，同人眾或夜鶯系統的外包）。
+- **登場**：不重寫 cast：沿用 `ev_ad_out_remote_hijack` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 連上你的道具的人（潛網者，性別照篩選，同人眾或夜鶯系統的外包）。
 - **開場**：訊號停在電器街二樓一間沒有招牌的維修店。你推開門，櫃台後面的人手上還拿著手機，螢幕上是你身上那件道具的配對畫面。
 - **選項**：
   1. 逼他收手（威嚇 13）。成功：他刪掉所有紀錄，同人眾好感 +1；失敗：他把你這三天的紀錄放到帶子街，豔名 +3。
@@ -974,7 +974,7 @@
 
 - **在哪、條件**：成人事件；`weekly`；`chain_only: true`（只由 `ev_ad_out_chastity_check` 選項 4 帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 拿著鑰匙的人（持約人、戀人或夥伴）。
+- **登場**：不重寫 cast：沿用 `ev_ad_out_chastity_check` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 拿著鑰匙的人（持約人、戀人或夥伴）。
 - **開場**：你把工具攤在床上，對著鏡子研究那個鎖頭。
 - **選項**：
   1. 撬開一次性的封條（機械 13，`need: wearing { item: it_toy_disposable_chastity_device }`）。成功：解開，$a 知道了，`$a` 的親密度 −5、滿意 −10；失敗：鎖觸發警報，感載 +4。
@@ -998,7 +998,7 @@
 
 - **在哪、條件**：成人事件；`transit_stop`（地鐵的進站閘門）；`enter_block`（冠冕門・南、櫻門）；`chain_only: true`（只由 `ev_ad_out_rope_scan` 選項 1 的失敗帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：麻煩；權重 1。
-- **登場**：$a 閘門的掃橋員（性別照區的比例）。
+- **登場**：不重寫 cast：沿用 `ev_ad_out_rope_scan` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 閘門的掃橋員（性別照區的比例）。
 - **開場**：隔間的門在你身後關上，掃橋員要你把外套脫下來，你外套底下的繩結一圈一圈露出來。
 - **選項**：
   1. 讓他檢查，被他壓在牆上做愛，換他放行（誘惑 13）。成功：放行，`$a` 的親密度 +3、`tendency { tag: tg_exposure }`；失敗：他寫了一張「服裝不當」的紀錄，緋櫻重工敵對值 +1。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 靠牆, place_kind: 'private' }`
@@ -1029,7 +1029,7 @@
   1. 接過外套，謝謝他（交涉 10）。成功：`$a` 的親密度 +4，他留了聯絡方式，`roster_add { who: $a }`（他是行者時）；失敗：他說外套下次還就好，走了。
   2. 婉拒，自己跑回去（運動 13）。成功：沒事；失敗：狀態「著涼」，生命值 −5。
   3. 跟他回他住的地方等雨停（誘惑 10）。成功：`$a` 的親密度 +5、時間 +4。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 3：男性主角（masc）：$a 改成女性。百合（yuri）：$a 改成女性。
+- **版本**：選項 3：男性主角（masc）：$a 改成女性。百合（yuri）：$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：對象照性別篩選改抽。`tendency:歡場` 相合時權重加成。
 
 ---
@@ -1278,7 +1278,7 @@
 
 - **在哪、條件**：成人事件；四十二番街、櫻町的店，夜晚；`enter_facility`；`rest`；`home`；`chain_only: true`（只由 `ev_ad_bond_rival_suitor` 選項 1 的失敗帶出，不自己抽；原本的「第二段」，M7-engine-G BM6）。
 - **類型**：麻煩；權重 1。
-- **登場**：$a 你的戀人；$b 看上他的人（金恩雅，蜜糖會的少壯派，27 歲；或依區生成）。
+- **登場**：不重寫 cast：沿用 `ev_ad_bond_rival_suitor` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 你的戀人；$b 看上他的人（金恩雅，蜜糖會的少壯派，27 歲；或依區生成）。
 - **開場**：她翹起腳，把你的酒杯推到一邊，說她今晚有的是時間。
 - **選項**：
   1. 讓戀人自己決定（交涉 10）。成功：戀人選你，`$a` 的親密度 +5；失敗：戀人說他只是喝一杯，`$a` 的親密度 −2。
@@ -1311,7 +1311,7 @@
 
 - **在哪、條件**：成人事件；`foe_sunk`；`chain_only: true`（只由 `ev_ad_cap_choice` 選項 3 帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 被擲出來的俘虜（照那個兵種的資料，`gender` 與「成人場景」那一欄的標籤）。
+- **登場**：不重寫 cast：沿用 `ev_ad_cap_choice` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 被擲出來的俘虜（照那個兵種的資料，`gender` 與「成人場景」那一欄的標籤）。
 - **開場**：你蹲下來，把她的耳機拿掉，等她把眼睛對上你。
 - **選項**：
   1. 用嚇的（威嚇 13）。大成功：一則情報（那個勢力的委託）、一則情報（她的上司是誰）；成功：一則情報；失敗：她什麼都不說；大失敗：她咬斷了耳機線上的求救鍵，特攻姬敵對值 +2。
@@ -1323,7 +1323,7 @@
 
 - **在哪、條件**：成人事件；`foe_sunk`；`chain_only: true`（只由 `ev_ad_cap_choice` 選項 4 帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 被擲出來的俘虜（照那個兵種的資料，`gender` 與「成人場景」那一欄的標籤）。
+- **登場**：不重寫 cast：沿用 `ev_ad_cap_choice` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 被擲出來的俘虜（照那個兵種的資料，`gender` 與「成人場景」那一欄的標籤）。
 - **開場**：你剪斷束帶，她揉著手腕，沒有馬上站起來。
 - **選項**：
   1. 跟她談條件，放她走、換她欠你（交涉 13）。成功：`owed_to_pc { who: tokko, size: small }`、旗標 `captive_owes`、`later { after_hours: 168, flags: { captive_return_ready: true } }`（之後 `ev_ad_cap_returns` 的條件）；失敗：她說她不欠敵人東西，放走，沒事。
@@ -1347,7 +1347,7 @@
 
 - **在哪、條件**：成人事件；任一區的街上，夜晚；`daily`；`requires: hostility { key: any, min: 20 }`（開場改成「有人來討你帶走的人」；原 `captive`，AUDIT-events E31）。
 - **類型**：麻煩；權重 4；重複間隔 7 天。
-- **登場**：$a 那個勢力的精英（性別照兵種），$b、$c 兩個雜兵。
+- **登場**：$a 那個勢力的精英（性別照兵種），$b、$c 兩個雜兵。（`$a` 寫 `carry: false`：這一件的人不是 `ev_ad_cap_footage` 的那一位，要重抽，BP3；ADR 0056 第三節。）
 - **開場**：三個人從巷子的兩頭走過來，帶頭的那一個手上拿著一張列印出來的照片，照片上是你和那位俘虜。她說她們不在乎你做了什麼，她們在乎的是她回來之後一直不肯說。
 - **選項**：
   1. 打（不擲）：`fight { faction: tokko, ranks: [elite, minion, minion] }`（照那個勢力與這一區的等級）。
@@ -1387,7 +1387,7 @@
 
 - **在哪、條件**：成人事件；`foe_sunk`；`chain_only: true`（只由 `ev_ad_cap_nectar_guard` 選項 3 帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 蜜腺的警衛（偽娘，淺綠色的看護制服）。
+- **登場**：不重寫 cast：沿用 `ev_ad_cap_nectar_guard` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 蜜腺的警衛（偽娘，淺綠色的看護制服）。
 - **開場**：你把針槍插進腰帶，拉著他的手腕往走廊盡頭的備品室走。
 - **選項**：
   1. 強迫他和你做愛，可以用他的鎮靜劑（不擲，`need: content_on { tag: target_unwilling }`）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
@@ -1448,7 +1448,7 @@
 - **範圍**：live（直播事件）。
 - **在哪、條件**：成人事件；`live_mid`；`chain_only: true`（只由 `ev_ad_live_chat_request` 選項 4 帶出，不自己抽；原本「照他的回答走選項 1 或 2」，M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 這一場的對象。
+- **登場**：不重寫 cast：沿用 `ev_ad_live_chat_request` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 這一場的對象。
 - **開場**：$a 靠到你耳邊，小聲說了他的答案。
 - **選項**：
   1. 他點頭，你們換到窗邊（不擲，`need: content_on { tag: tg_exposure }`）：`highlight { amount: 3 }`、這一區豔名 +2、`$a` 的親密度 +2（進行中的場景換成靠牆，不另開場景）。
@@ -1493,7 +1493,7 @@
   1. 只連線聊天（表演 13）。成功：`highlight { amount: 2 }`、`$a` 的親密度 +3；失敗：`highlight { amount: 1 }`，他的觀眾說你很普通。
   2. 約他今晚過來一起播（誘惑 13）。成功：`highlight { amount: 3 }`、`$a` 的親密度 +5（他到你的據點來）。`adult_scene`：`{ when: success, gate: ai, nature: work, role: guest, goal: footage, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 在連線裡挑釁，搶他的觀眾（交涉 16）。成功：`highlight { amount: 3 }`、`$a` 的親密度 −5；失敗：`highlight { amount: 1 }`，他的觀眾湧進你的彈幕罵人。
-- **版本**：選項 2：玩家選：主角主導，或讓他主導（觀眾也可以用投票或打賞指定）。男性主角（masc）：`inherit` default，照常（他本來就是男娘）。百合（yuri）：`inherit` default，$a 改成女性主播，讓她主導。
+- **版本**：選項 2：玩家選：主角主導，或讓他主導（觀眾也可以用投票或打賞指定）。男性主角（masc）：`inherit` default，照常（他本來就是男娘）。百合（yuri）：`inherit` default，$a 改成女性主播，讓她主導。 **版本 cast**（ADR 0056 §1.1，IM5；沒有寫的版本同 default）：yuri：覆蓋 `$a: { gen: { gender: female } }`（女性主播）。
 - **篩選**：`femboy_partner` 關掉時 $a 改成女性主播。
 
 ### 萬華鏡來搶台（`ev_ad_live_kaleido_raid`）
@@ -1561,7 +1561,7 @@
 
 - **在哪、條件**：成人事件；`transit_stop`；`chain_only: true`（只由 `ev_ad_transit_reach` 選項 2、3 的大成功帶出，不自己抽；原本「改走選項 3 的成功」，M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 生成的通勤者（性別照主角的偏好，沒有偏好時照區的比例）。
+- **登場**：不重寫 cast：沿用 `ev_ad_transit_reach` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 生成的通勤者（性別照主角的偏好，沒有偏好時照區的比例）。
 - **開場**：他沒有躲開，反而把身體往你這邊靠，在你耳邊說下一站一起下車。
 - **選項**：
   1. 跟他在下一站下車，約在旅館坡（不擲）：`$a` 的親密度 +5。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
@@ -1585,7 +1585,7 @@
 
 - **在哪、條件**：成人事件；`transit_stop`；`chain_only: true`（只由 `ev_ad_transit_lastcar` 選項 3 的成功帶出，不自己抽；原本「豔名不會漲，之後選項 1 的檢定 +2」：檢定加值寫不出，拆成這一件，選項 1 的 DC 低兩級）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 生成的乘客。
+- **登場**：不重寫 cast：沿用 `ev_ad_transit_lastcar` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 生成的乘客。
 - **開場**：監視器的鏡頭裂成蛛網，紅燈早就不亮了。$a 看了一眼，笑著拍了拍自己的腿。
 - **選項**：
   1. 順著他，靠過去（誘惑 8）。成功：`$a` 的親密度 +5；失敗：他睡著了，靠在你肩上到終點站，`$a` 的親密度 +2。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 膝上, place_kind: 'public' }`
@@ -1627,7 +1627,7 @@
 
 - **在哪、條件**：成人事件；蜂巢東側，酒吧「彈殼」；`enter_facility`；`chain_only: true`（只由 `ev_ad_am_bull` 選項 1 的失敗、大失敗帶出，不自己抽；原本「接選項 2」，M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 孤星連的女軍士（女性，四十歲上下的退伍兵）。
+- **登場**：不重寫 cast：沿用 `ev_ad_am_bull` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 孤星連的女軍士（女性，四十歲上下的退伍兵）。
 - **開場**：你從降落傘布上爬起來，女軍士已經把你往台上推，主持人拿著一桶水在等你。
 - **選項**：
   1. 上台參加濕T恤比賽（表演 13）。大成功：贏了，現金 +150（獎金是那一晚的酒錢）、這一區豔名 +2、`$a` 的親密度 +4；成功：第二名，現金 +50、這一區豔名 +1；失敗：你只得到一桶冰水和一陣口哨，感載 +5。
@@ -1644,14 +1644,14 @@
   1. 照規矩擺姿勢，讓瑪姬畫（表演 13）。大成功：現金 +400、`$a` 的親密度 +3、旗標 `nose_art_nude`（那架機會帶著你的樣子飛過前進基地）；成功：現金 +300；失敗：現金 +150，瑪姬說你太緊張，畫出來的線條是硬的。
   2. 讓機師走近一點看（誘惑 13）。成功：現金 +300、`$a` 的親密度 +5、`owed_to_pc { who: $a, size: small, note: '前進基地的換班時間表' }`；失敗：她看完就走，現金 +150。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: worker, goal: none, circles: [[$pc, $a]], start_position: 面對面, place_kind: 'private' }`
   3. 先講好只准畫、不准拍（交涉 13）。成功：這張畫不會外流，`chain { event: ev_ad_am_nose_art_pose }`（接「只准畫」）；失敗：她還是偷拍了一張，旗標 `nose_art_leak`、這一區豔名 +2（原本三天後才漲，改成當下）。
-- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性機師。
+- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性機師。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`（女性機師）；yuri：覆蓋 `$a: { gen: { gender: female, occupation: 星旗的機師, rank: 上尉, wealth: 3 } }`。
 - **篩選**：選項 1、2 帶 `tendency:暴露`；選項 2 另帶 `tendency:畫報系`。
 
 ### 只准畫（`ev_ad_am_nose_art_pose`）
 
 - **在哪、條件**：成人事件；蜂巢東側，月曆工坊；`work`；`where: { job: jb_calendar_studio, stage: 2 }`；`chain_only: true`（只由 `ev_ad_am_nose_art_private` 選項 3 的成功帶出，不自己抽；原本「照選項 1 擲」，M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 訂畫的星旗機師（性別照存檔的篩選，上尉，wealth 3）。
+- **登場**：不重寫 cast：沿用 `ev_ad_am_nose_art_private` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 訂畫的星旗機師（性別照存檔的篩選，上尉，wealth 3）。
 - **開場**：機師聳聳肩，把手機收進飛行服的口袋，瑪姬把畫架轉回來。
 - **選項**：
   1. 照規矩擺姿勢，讓瑪姬畫（表演 13）。大成功：現金 +400、`$a` 的親密度 +3、旗標 `nose_art_nude`（那架機會帶著你的樣子飛過前進基地）；成功：現金 +300；失敗：現金 +150，瑪姬說你太緊張，畫出來的線條是硬的。
@@ -1675,13 +1675,13 @@
 
 - **在哪、條件**：成人事件；`work`；`where: { job: jb_uso_troupe, stage: 2 }`；`chain_only: true`（只由 `ev_ad_am_uso_tent` 選項 3 的成功帶出，不自己抽；一個選項只帶一個成人場景，原本照 `tendency:群與融合` 分兩種，M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a、$b 星旗的兩位軍官（性別照存檔的篩選）。
+- **登場**：不重寫 cast：沿用 `ev_ad_am_uso_tent` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a、$b 星旗的兩位軍官（性別照存檔的篩選）。
 - **開場**：唱盤換到下一面，兩位軍官把鋁杯放下，往兩邊挪出一個位子。
 - **選項**：
   1. 夾在兩位軍官中間，用手與口服侍他們並做愛（不擲，`need: content_on { tag: tg_group }`）：`$a` 的親密度 +4、`$b` 的親密度 +4。`adult_scene`：`{ when: always, gate: ai, nature: work, role: worker, goal: please, circles: [[$pc, $a, $b]], start_position: 夾在中間, place_kind: 'private' }`
   2. 只陪其中一位，用手與口服侍他並做愛（不擲，`need: not content_on { tag: tg_group }`）：`$a` 的親密度 +4。`adult_scene`：`{ when: always, gate: ai, nature: work, role: worker, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 算了：沒事。
-- **版本**：選項 1、2：百合（yuri）：$a、$b 改成女性。男性主角（masc）：$a、$b 改成女性軍官。
+- **版本**：選項 1、2：百合（yuri）：$a、$b 改成女性。男性主角（masc）：$a、$b 改成女性軍官。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1、2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 星旗的軍官 } }`、`$b: { gen: { gender: female, occupation: 星旗的軍官 } }`（女性軍官）；yuri：覆蓋 `$a: { gen: { gender: female, occupation: 星旗的軍官 } }`、`$b: { gen: { gender: female, occupation: 星旗的軍官 } }`。
 - **篩選**：選項 1 帶 `tendency:群與融合`，關掉時換成選項 2（只來一位）。
 
 ### 午夜騎兵的單身派對（`ev_ad_am_bachelorette`）
@@ -1719,7 +1719,7 @@
   2. 換到皮卡的車斗上，蓋同一條毯子看完（交涉 10）。成功：`$a` 的親密度 +4、感載 −10；失敗：起風了，你們只好回車裡，`$a` 的親密度 +2。
   3. 專心看電影（定力 10）。成功：一則傳聞（片子裡拍到舊星旗機場的跑道）、旗標 `drive_in_newsreel`；失敗：你睡著了，$a 把外套蓋在你身上，`$a` 的親密度 +2。
   4. 午夜場放的是舊時代的成人片，老闆只在這一場開，全停車場的車燈都關了（誘惑 13，`need: flag { key: drive_in_pass }`）。成功：`$a` 的親密度 +5、`tendency { tag: tg_voyeur }`。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 1：玩家選：主角主導，或讓對方主導。百合（yuri）、男性主角（masc）：`inherit` default；生成的觀眾照第 5 條改抽，男性主角（masc）改成女性或扶他。
+- **版本**：選項 1：玩家選：主角主導，或讓對方主導。百合（yuri）、男性主角（masc）：`inherit` default；生成的觀眾照第 5 條改抽，男性主角（masc）改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`。
 - **篩選**：帶 `tendency:野外`；選項 4 另帶 `tendency:窺視`。
 
 ### 起霧的車窗：一起來的那一晚（`ev_ad_am_drive_in_date`）
@@ -1747,7 +1747,7 @@
   2. 喝完啤酒，聽她講荒地（交涉 10）。成功：野薔薇好感 +1、一則傳聞；失敗：她說城裡人聽不懂荒地的事。
   3. 先看一眼十二號房的牆（街頭直覺 13）。成功：你在冷氣口裡找到一台針孔攝影機，當著她的面拆下來，`$a` 的親密度 +4、旗標 `motel_cam`（藍月的老闆有事瞞著你）、`chain { event: ev_ad_am_motel_after_cam }`；失敗：沒有發現，`chain { event: ev_ad_am_motel_after_cam }`。
   4. 回自己的房間（不擲）：照常休息，沒事。
-- **版本**：選項 1：玩家選：主角主導，或讓她主導。百合（yuri）：`inherit` default，$a 改成女性。男性主角（masc）：`inherit` default，$a 改成女性。
+- **版本**：選項 1：玩家選：主角主導，或讓她主導。百合（yuri）：`inherit` default，$a 改成女性。男性主角（masc）：`inherit` default，$a 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：選項 3 是把攝影機拆掉，不帶 `target_unwilling`。
 
 ### 藍月的十二號房：夜班櫃檯（`ev_ad_am_motel_shift`）
@@ -1768,7 +1768,7 @@
 
 - **在哪、條件**：成人事件；`rest`；`work`；`chain_only: true`（只由 `ev_ad_am_motel`、`ev_ad_am_motel_shift` 的選項 3 帶出，不自己抽；原本「接選項 1 或 2」，M7-engine-G BM6）。
 - **類型**：慾望；權重 1。
-- **登場**：$a 跑長途的卡車司機（性別照區的比例，鏽帶的人，沒有橋）。
+- **登場**：不重寫 cast：沿用 `ev_ad_am_motel` 的人（與 `ev_ad_am_motel_shift`）（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 跑長途的卡車司機（性別照區的比例，鏽帶的人，沒有橋）。
 - **開場**：她把啤酒塞一罐到你手裡，用腳把門踢開一點。
 - **選項**：
   1. 進去坐（誘惑 10）。成功：`$a` 的親密度 +5、一則傳聞（外環哪一段最近有人攔車）。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 並躺, place_kind: 'private' }`
@@ -1793,21 +1793,21 @@
 
 - **在哪、條件**：成人事件；鏽帶薔薇驛，宿營地；`enter_block`；`chain_only: true`（只由 `ev_ad_am_mud` 選項 1 帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：機會；權重 1。
-- **登場**：$a 對手（車族，沒有橋，性別照存檔的篩選）。
+- **登場**：不重寫 cast：沿用 `ev_ad_am_mud` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 對手（車族，沒有橋，性別照存檔的篩選）。
 - **開場**：你跨過輪胎下到坑裡，泥一下子淹到小腿，對手已經壓低了身子等你。原本的規矩是三回合，先拿下兩回合的人贏；泥裡義體的加值不算，神經武器也沒有用。
 - **選項**：
   1. 用摔的（格鬥 13，`need: not flag { key: city_event:bead_night }`）。成功：現金 +300（加上自己押的注）、野薔薇好感 +2、旗標 `mud_won`；失敗：沒事（輸了，賭金沒了）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'public' }`
   2. 用跑的，繞到她背後（運動 13，`need: not flag { key: city_event:bead_night }`）。成功：現金 +300（加上自己押的注）、野薔薇好感 +2、旗標 `mud_won`；失敗：沒事（輸了，賭金沒了）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'public' }`
   3. 在果凍坑裡用摔的（格鬥 13，`need: flag { key: city_event:bead_night }`）。成功：現金 +450（串珠夜的果凍坑，原本贏的現金 ×1.5）、野薔薇好感 +2、旗標 `mud_won`；失敗：沒事（輸了，賭金沒了）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'public' }`
   4. 在果凍坑裡用跑的，繞到她背後（運動 13，`need: flag { key: city_event:bead_night }`）。成功：現金 +450（串珠夜的果凍坑，原本贏的現金 ×1.5）、野薔薇好感 +2、旗標 `mud_won`；失敗：沒事（輸了，賭金沒了）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'public' }`
-- **版本**：選項 1～4：輸的一方照賭約：主角輸，對方主導；主角贏，主角主導。百合（yuri）：$a 改成女性。男性主角（masc）：$a 是女性或扶他時照常。
+- **版本**：選項 1～4：輸的一方照賭約：主角輸，對方主導；主角贏，主角主導。百合（yuri）：$a 改成女性。男性主角（masc）：$a 是女性或扶他時照常。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1～4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：對象照第 5 條改抽。
 
 ### 只賭錢（`ev_ad_am_mud_cash`）
 
 - **在哪、條件**：成人事件；鏽帶薔薇驛，宿營地；`enter_block`；`chain_only: true`（只由 `ev_ad_am_mud` 選項 2 的成功帶出，不自己抽；M7-engine-G BM6）。
 - **類型**：機會；權重 1。
-- **登場**：$a 對手（車族，沒有橋，性別照存檔的篩選）。
+- **登場**：不重寫 cast：沿用 `ev_ad_am_mud` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 對手（車族，沒有橋，性別照存檔的篩選）。
 - **開場**：開盤的人在帳本上把你的那一行改成只賭錢，對手聳聳肩，下到坑裡。
 - **選項**：
   1. 用摔的（格鬥 13）。成功：現金 +200；失敗：現金 −100。
@@ -1825,7 +1825,7 @@
   2. 爬上花車，換你來丟（運動 13）。成功：孤星連好感 +2、`$a` 的親密度 +3；遊行結束時，$a 問你要不要一起去彈殼續攤。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 拿自己的珠子去換別人的（交涉 10）。成功：物品「串珠」、`roster_add { who: $a }`（換珠子的人留下了聯絡方式）；失敗：沒事。
   4. 只看，不掀（不擲）：感載 −5。
-- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。
+- **版本**：選項 2：百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: [female, futa] } }`；yuri：覆蓋 `$a: { gen: { gender: female } }`。
 - **篩選**：選項 1 帶 `tendency:暴露`。串珠夜的兩天東側的曝露度容忍 +1（[LIFE](../world/LIFE.md) 8.2 節），所以掀上衣這一下不會觸發「穿出門」那一組的事件。「孤星連或野薔薇」的好感暫定寫孤星連（BP8）。
 
 ---

@@ -57,7 +57,7 @@ import {
 } from './model'
 import type { RevealView } from './night'
 import { RESONANCE_KIND, condEnv, resonanceOf, resonanceProblems, revealFor } from './night'
-import { PLACE_KINDS, SCENE_CONDS, inferPlaceKind, SCENE_COND_TEXT, sceneCondHolds, sceneCondProblems, useOfScene } from './skills'
+import { PLACE_KINDS, SCENE_CONDS, inferPlaceKind, SCENE_COND_TEXT, sceneCondHolds, sceneCondProblems, sceneVsDelegate, useOfScene } from './skills'
 import type { SceneInput, TalkEnv } from './play'
 import { MAX_MOVES, Play, diceOf, inputProblem } from './play'
 import { sceneWindow } from './window'
@@ -695,6 +695,16 @@ function nightPassives(k: Kernel, state: GameState, actor: string): PassiveEffec
   return n !== 0 ? [{ stat: 'load_cap', amount: n }] : []
 }
 
+/** scene_vs_look、scene_vs_beast 轉給的條件的檢查（M7-skill-mech-a NL1-3）：那個種類沒有人登記時說要哪個功能。 */
+function delegateProblems(k: Kernel, kind: string, raw: Record<string, unknown>): string[] {
+  if (kind !== 'scene_vs_look' && kind !== 'scene_vs_beast') return []
+  if (kind === 'scene_vs_look' && !(typeof raw.field === 'string' && raw.field.trim())) return []
+  const d = sceneVsDelegate(raw as Condition, 'vs')
+  if (!d) return []
+  if (!k.conditions.kinds().includes(d.kind)) return [`${kind} 要有登記條件 ${d.kind} 的功能（${d.kind === 'look' ? 'features/npcs' : 'features/cyberware'}）`]
+  return k.conditions.validate(d, kind).map((m) => m.replace(/^[^：]*：/, ''))
+}
+
 export const sceneFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
@@ -741,7 +751,8 @@ export const sceneFeature: Feature = {
     for (const kind of SCENE_CONDS) {
       k.conditions.register<Condition>({
         kind, owner: OWNER,
-        validate: (raw) => sceneCondProblems(kind, raw),
+        // 看對象的 scene_vs_look、scene_vs_beast（M7-skill-mech-a NL1-3）轉給別的功能登記的 look、beast：欄位的細節照那一種檢查
+        validate: (raw) => [...sceneCondProblems(kind, raw), ...delegateProblems(k, kind, raw)],
         test(c, ctx) {
           const s = sceneRawOf(ctx.state)
           const who = ctx.actor ?? ctx.state.pc ?? ''
@@ -751,6 +762,9 @@ export const sceneFeature: Feature = {
         describe: () => SCENE_COND_TEXT[kind],
       })
     }
+
+    // 看對象（M7-skill-mech-a NL1-3）：scene_vs_favorite { is: me | not_me }、scene_vs_contracted、scene_vs_look { field, value?, min?, max? }、scene_vs_beast；
+    // 和上面的 scene_* 一起登記，vs 由場景自動填這一次的對象（skills.ts 的 VS_CONDS、withVs）
 
     // 條件 partnered { not? }（M4-night-resonance）：這個人有固定的伴——性經歷裡有「最喜歡的人」而且不是 not、或是契約人（actor.ext.identity.class 是 bound）。
     // 技能的 needs 用 { kind: 'target', of: { kind: 'partnered' } } 問對方（not 自動是用的那個人）。交往的關係（親密度的階段）這裡看不到，不算

@@ -1,0 +1,44 @@
+{
+  "of": "battle",
+  "kind": "net.untether",
+  "label": "不會被扣線",
+  "help": "落在的人這一場戰敗時不會被扣線（倒下之後也算）。沒有參數。",
+  "description": "出處：AUDIT-skills 第 7 節、dev/work/M7-skill-mech-a.md、dev/adr/0058；欄位照 engine/src/features/netcombat/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "pattern": "^(target|self|allies|others|adjacent|near|foes|foes_bridged|foe_overlays|foe_overlay|slot|area|attacker|victim|pick:.+)$",
+      "x-cpp": {
+        "label": "落在誰身上",
+        "help": "沒寫是 target。pick:<鍵> 是玩家選的那一個。"
+      }
+    },
+    "if": {
+      "type": "string",
+      "enum": [
+        "hit",
+        "miss",
+        "crit",
+        "downed",
+        "overloaded",
+        "ok",
+        "fail",
+        "first_round",
+        "not_first_round"
+      ],
+      "x-cpp": {
+        "label": "什麼時候做",
+        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "op": "net.untether",
+      "who": "allies"
+    }
+  ]
+}

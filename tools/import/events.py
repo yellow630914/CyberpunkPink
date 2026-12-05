@@ -111,12 +111,23 @@ def _check_of(label: str, names: Names):
     return base, check, cost, probs, needs, show_locked
 
 
-def _has_fame_key(v) -> bool:
+def _fame_keys(v) -> list:
+    """事件裡每一個 `fame { key }` 的區 id。"""
     if isinstance(v, dict):
-        return (v.get('kind') == 'fame' and 'key' in v) or any(_has_fame_key(x) for x in v.values())
+        own = [v['key']] if v.get('kind') == 'fame' and 'key' in v else []
+        return own + [k for x in v.values() for k in _fame_keys(x)]
     if isinstance(v, list):
-        return any(_has_fame_key(x) for x in v)
-    return False
+        return [k for x in v for k in _fame_keys(x)]
+    return []
+
+
+def _district_ids() -> set:
+    """out/district.json 的區 id（切片 C 轉出；沒有這個檔就是空集合：帶區 id 的豔名整件放著）。"""
+    path = os.path.join(HERE, 'out', 'district.json')
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding='utf-8') as f:
+        return {d['id'] for d in json.load(f)}
 
 
 def _dedupe(effs: list, notes: list) -> list:
@@ -436,8 +447,10 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
     if cast:
         e['cast'] = cast
     # 引擎載入時 fame 的 key 要查得到 district 種類的區 id（M7 引擎檢查）；district 種類還沒轉進包，先整件放著（BL4）
-    if _has_fame_key(e):
-        probs.append({'class': 'ref-pending', 'text': 'fame key', 'reason': '豔名帶區 id：引擎載入時要在 district 種類裡查得到，district 還沒有進包（check-pack 報「查不到 kabuki42」）；等 district 轉進包再放', 'hold': True})
+    # BQ11：切片 C 的 out/district.json 有的區 id 就放得進來；查不到的才整件放著
+    missing = sorted({k for k in _fame_keys(e) if k != 'any' and k not in _district_ids()})   # key: any 是引擎的「任一區」（core/rules/meters.ts ANY_KEY）
+    if missing:
+        probs.append({'class': 'ref-pending', 'text': 'fame key', 'reason': f'豔名帶的區 id 在 district 種類裡查不到（{"、".join(map(str, missing))}）：引擎載入時要查得到（check-pack 報「查不到 …」）；district 沒有這個區時整件放著', 'hold': True})
     sch = schema.check_entry(schema.load_schema('event'), e)
     for p in sch:
         probs.append({'class': 'schema', 'text': p['path'], 'reason': p['msg'], 'hold': True})
@@ -527,12 +540,16 @@ def main(argv=None) -> int:
     p = pack.new_pack('base', '基本世界（事件：流竄 AI、成人、城市）', 1, 'base', {'event': r['entries']}, adult=True)
     pack.write_pack(os.path.join(a.out, 'event.pack.json'), p)
     # 疊在切片 A＋世界書＋切片 B 上的合併包（同 build_slice_b 的做法：一個 id 是 base 的包）
-    base_path = os.path.join(a.out, 'slice-ab-lore.pack.json')
+    # 切片 C 轉過（out/slice-abc-lore.pack.json 在）就疊在那一個上：事件裡帶區 id、街區 id、NPC id 的引用才查得到（IMP-30 BQ11）
+    base_path = os.path.join(a.out, 'slice-abc-lore.pack.json')
+    with_c = os.path.exists(base_path)
+    if not with_c:
+        base_path = os.path.join(a.out, 'slice-ab-lore.pack.json')
     if os.path.exists(base_path):
         b = pack.read_pack(base_path)
         content = dict(b['content'])
         content['event'] = r['entries'] + [e for e in r['legacy'] if e['id'] not in {x['id'] for x in r['entries']}]   # BN11：IMP-19 的四件並進來
-        q = pack.new_pack('base', '基本世界（切片 A＋世界書＋切片 B＋事件）', 1, 'base', content, adult=True)
+        q = pack.new_pack('base', '基本世界（切片 A＋世界書＋切片 B' + ('＋切片 C' if with_c else '') + '＋事件）', 1, 'base', content, adult=True)
         pack.write_pack(os.path.join(a.out, 'slice-events.pack.json'), q)
     print(f'event：{len(r["entries"])} 件進包；暫不進包 {len(r["held"])} 件；unresolved {len(r["unresolved"])} 條 → {a.out}')
     print(r['stat'])

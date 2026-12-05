@@ -253,6 +253,8 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
     stops = {(s['block'], s.get('at')) for ln in read_json('transit_line.json', out) for s in ln['stops']}
     names_d = load_dict('facility_names')
     fixer_places = load_dict('fixer_places')['places']
+    # AT6：打工的場所（沒有種類可用的格子）改成 workplace；dict/job_places.json（DOWNTIME 4.1 地點欄）
+    workplaces = {v['facility'] for v in load_dict('job_places')['places'].values() if v.get('retype')}
     allb = blocks + bridges
     in_sites = {b['id'] for b in blocks}
     for b in allb:
@@ -278,6 +280,8 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
             else:
                 ty, why = names_d['default'], 'default'
                 unresolved.append(unres('block', bid, 'dict-miss', bsrc[bid]['line'], f'{fid} {nm}', 'facility_names 沒有這個名字，寫 `landmark`（AS6 沒有功能的地方，近似）'))
+            if ty == 'landmark' and f'{bid}/{fid}' in workplaces:
+                ty = 'workplace'
             item = {'type': ty, 'name': nm}
             fp = fixer_places.get(f'{bid}/{fid}')
             if fp:

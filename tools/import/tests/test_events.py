@@ -189,14 +189,17 @@ class Batch(unittest.TestCase):
         for x in self.r['unresolved'] + self.d['unresolved']:
             self.assertTrue(x['class'] and x['reason'] and isinstance(x['hold'], bool))
 
-    def test_fame_with_district_key_is_held_until_district_kind_exists(self):
-        def has(v):
-            if isinstance(v, dict):
-                return (v.get('kind') == 'fame' and 'key' in v) or any(has(x) for x in v.values())
-            if isinstance(v, list):
-                return any(has(x) for x in v)
-            return False
-        self.assertFalse([e['id'] for e in self.r['entries'] if has(e)])
+    def test_fame_with_district_key_needs_district_kind(self):
+        """BQ11（IMP-30）：豔名帶區 id 的事件在切片 C 轉出 district 之後進包；key 要是 out/district.json 的區 id，或 'any'（引擎的「任一區」）。"""
+        import events as ev_mod
+        dist = ev_mod._district_ids()
+        if not dist:
+            self.skipTest('還沒跑 world_geo.py（out/district.json 不在）')
+        for e in self.r['entries']:
+            for k in ev_mod._fame_keys(e):
+                self.assertTrue(k == 'any' or k in dist, f'{e["id"]} 的豔名 key {k} 不是區')
+        held = [h for h in self.r['unresolved'] if h['class'] == 'ref-pending']
+        self.assertEqual(held, [], '還有事件因為區 id 查不到被放著')
 
     def test_options_at_most_four_and_outcomes_shape(self):
         for e in self.r['entries']:

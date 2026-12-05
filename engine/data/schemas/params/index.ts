@@ -183,6 +183,7 @@ import battleNetAdminSpend from './battle/net.admin_spend.json'
 import battleNetBreak from './battle/net.break.json'
 import battleNetCrack from './battle/net.crack.json'
 import battleNetCrowd from './battle/net.crowd.json'
+import battleNetCut from './battle/net.cut.json'
 import battleNetFix from './battle/net.fix.json'
 import battleNetJam from './battle/net.jam.json'
 import battleNetPin from './battle/net.pin.json'
@@ -191,6 +192,7 @@ import battleNetSync from './battle/net.sync.json'
 import battleNetTether from './battle/net.tether.json'
 import battleNetTrace from './battle/net.trace.json'
 import battleNetUnpin from './battle/net.unpin.json'
+import battleNetUntether from './battle/net.untether.json'
 import battleOneOf from './battle/one_of.json'
 import battleOrder from './battle/order.json'
 import battleOut from './battle/out.json'
@@ -206,6 +208,7 @@ import battleStatus from './battle/status.json'
 import battleSteal from './battle/steal.json'
 import battleStrike from './battle/strike.json'
 import battleStrikeLater from './battle/strike_later.json'
+import battleSubdue from './battle/subdue.json'
 import battleSwap from './battle/swap.json'
 import battleTease from './battle/tease.json'
 import battleThrow from './battle/throw.json'
@@ -261,6 +264,7 @@ import conditionHasFavor from './condition/has_favor.json'
 import conditionHasFootage from './condition/has_footage.json'
 import conditionHasHome from './condition/has_home.json'
 import conditionHasItem from './condition/has_item.json'
+import conditionHasOutfit from './condition/has_outfit.json'
 import conditionHasPerk from './condition/has_perk.json'
 import conditionHasShop from './condition/has_shop.json'
 import conditionHasSponsor from './condition/has_sponsor.json'
@@ -328,6 +332,10 @@ import conditionSceneVsTag from './condition/scene_vs_tag.json'
 import conditionSceneStyleMatch from './condition/scene_style_match.json'
 import conditionSceneBody from './condition/scene_body.json'
 import conditionSceneSkin from './condition/scene_skin.json'
+import conditionSceneVsFavorite from './condition/scene_vs_favorite.json'
+import conditionSceneVsContracted from './condition/scene_vs_contracted.json'
+import conditionSceneVsLook from './condition/scene_vs_look.json'
+import conditionSceneVsBeast from './condition/scene_vs_beast.json'
 import conditionSkill from './condition/skill.json'
 import conditionSkinExposure from './condition/skin_exposure.json'
 import conditionSkinStyle from './condition/skin_style.json'
@@ -530,6 +538,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleNetBreak as ParamTable,
   battleNetCrack as ParamTable,
   battleNetCrowd as ParamTable,
+  battleNetCut as ParamTable,
   battleNetFix as ParamTable,
   battleNetJam as ParamTable,
   battleNetPin as ParamTable,
@@ -538,6 +547,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleNetTether as ParamTable,
   battleNetTrace as ParamTable,
   battleNetUnpin as ParamTable,
+  battleNetUntether as ParamTable,
   battleOneOf as ParamTable,
   battleOrder as ParamTable,
   battleOut as ParamTable,
@@ -553,6 +563,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleSteal as ParamTable,
   battleStrike as ParamTable,
   battleStrikeLater as ParamTable,
+  battleSubdue as ParamTable,
   battleSwap as ParamTable,
   battleTease as ParamTable,
   battleThrow as ParamTable,
@@ -608,6 +619,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionHasFootage as ParamTable,
   conditionHasHome as ParamTable,
   conditionHasItem as ParamTable,
+  conditionHasOutfit as ParamTable,
   conditionHasPerk as ParamTable,
   conditionHasShop as ParamTable,
   conditionHasSponsor as ParamTable,
@@ -675,6 +687,10 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionSceneStyleMatch as ParamTable,
   conditionSceneBody as ParamTable,
   conditionSceneSkin as ParamTable,
+  conditionSceneVsFavorite as ParamTable,
+  conditionSceneVsContracted as ParamTable,
+  conditionSceneVsLook as ParamTable,
+  conditionSceneVsBeast as ParamTable,
   conditionSkill as ParamTable,
   conditionSkinExposure as ParamTable,
   conditionSkinStyle as ParamTable,

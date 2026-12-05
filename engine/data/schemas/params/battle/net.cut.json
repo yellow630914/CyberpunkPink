@@ -1,0 +1,66 @@
+{
+  "of": "battle",
+  "kind": "net.cut",
+  "label": "斷路",
+  "help": "目標那一格（目標是人就是他站的那一格）斷路：不能進出、不能補位。row 寫 true 是那一方整排四格。",
+  "description": "出處：AUDIT-skills 第 7 節、dev/work/M7-skill-mech-a.md、dev/adr/0058；欄位照 engine/src/features/netcombat/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "pattern": "^(target|self|allies|others|adjacent|near|foes|foes_bridged|foe_overlays|foe_overlay|slot|area|attacker|victim|pick:.+)$",
+      "x-cpp": {
+        "label": "落在誰身上",
+        "help": "沒寫是 target。pick:<鍵> 是玩家選的那一個。"
+      }
+    },
+    "if": {
+      "type": "string",
+      "enum": [
+        "hit",
+        "miss",
+        "crit",
+        "downed",
+        "overloaded",
+        "ok",
+        "fail",
+        "first_round",
+        "not_first_round"
+      ],
+      "x-cpp": {
+        "label": "什麼時候做",
+        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+      }
+    },
+    "rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "幾輪",
+        "help": "斷到第幾輪結束（1 是到這一輪結束；沒寫 1）。"
+      }
+    },
+    "row": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "x-cpp": {
+        "label": "整排",
+        "help": "只能寫 true：目標那一方的四格都斷（封鎖）。"
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "op": "net.cut",
+      "rounds": 2
+    },
+    {
+      "op": "net.cut",
+      "row": true
+    }
+  ]
+}

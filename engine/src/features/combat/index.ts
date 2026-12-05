@@ -9,7 +9,7 @@ import { registerFx } from './fx'
 import { ITEM_ACTIONS, checkItems } from './items'
 import { registerOps } from './ops'
 import { registerThrow } from './throw'
-import { TACTIC_ACTIONS } from './tactics'
+import { TACTIC_ACTIONS, registerSubdueEffect } from './tactics'
 import { registerWounds } from './wounds'
 
 export const combatFeature: Feature = {
@@ -17,6 +17,7 @@ export const combatFeature: Feature = {
   install(k) {
     for (const def of [...ATTACK_ACTIONS, ...ITEM_ACTIONS, ...TACTIC_ACTIONS]) k.battle.action(def)
     registerOps(k)
+    registerSubdueEffect(k)
     registerFx(k)
     registerThrow(k)
     registerWounds(k)

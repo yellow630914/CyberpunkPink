@@ -75,6 +75,22 @@
           "foe": "敵方"
         }
       }
+    },
+    "rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "暫時幾輪",
+        "help": "寫了是暫時的升降：到第幾輪結束拿掉，不動那一格本身（煙幕護航 +1 兩輪、灌流 −2 一輪）；目標是掛著的一台時落在它那一格。"
+      }
+    },
+    "also": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "另一格（pick 的鍵）",
+        "help": "再對選的那一格（同一方、相鄰）做一次（改寫地形的「一次做相鄰的兩格」）。"
+      }
     }
   },
   "required": [
@@ -85,6 +101,11 @@
     {
       "op": "cover",
       "levels": 1
+    },
+    {
+      "op": "cover",
+      "levels": 1,
+      "rounds": 2
     }
   ]
 }

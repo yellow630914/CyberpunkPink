@@ -1,0 +1,29 @@
+{
+  "_meta": {
+    "name": "job_places",
+    "tool": "手寫（IMP-30）",
+    "purpose": "DOWNTIME 4.1「地點」欄 → 這份打工的設施。`facility` 直接寫進 job.facility（「街區/標記」或設施種類）；`retype` 為 true 的，world_geo 把那一格的設施種類由 landmark 改成 workplace（AT6：新增一種 workplace，打工的場所用它；已經有種類的格子不動）。",
+    "sources": "DOWNTIME 4.1 的地點欄、SITES 16（各設施種類的打工功能）、LAYOUTS 各街區 F 標記的名字。對得上名字才寫。"
+  },
+  "places": {
+    "jb_hive_haul": {"facility": "b_hive_atrium/F3", "place": "天井市場（糰糧與二手衣攤）", "basis": "DOWNTIME 4.1「天井市場（蜂巢）」；SITES 16.1 市場攤販『打工（搬貨）』；天井市場沒有單獨的『搬貨』格子，取賣乾貨的攤（EVENTS_CITY 打工那一節的雇主：賣乾貨的攤主）"},
+    "jb_peach_night": {"facility": "b_hive_atrium/F2", "place": "桃子屋蜂巢店", "basis": "DOWNTIME 4.1「桃子屋蜂巢店」"},
+    "jb_stitch_assistant": {"facility": "b_hive_tower4/F4", "place": "縫縫診所（地下室）", "basis": "DOWNTIME 4.1「縫縫診所（蜂巢）」"},
+    "jb_pod_cs": {"facility": "pod_shop", "place": "潛艙店（各區）", "basis": "DOWNTIME 4.1「潛艙店（各區）」：每一間潛艙店；SITES 16.3 潛艙店"},
+    "jb_overload_bar": {"facility": "b_kabuki42_mid_north/F2", "place": "過載", "basis": "DOWNTIME 4.1「過載（四十二番街）」"},
+    "jb_hanmu_doll": {"facility": "b_kabuki42_mid_north/F1", "place": "半夢", "basis": "DOWNTIME 4.1「半夢（四十二番街）」"},
+    "jb_studio7": {"facility": "b_kabuki42_lower/F1", "place": "片場「第七棚」", "basis": "DOWNTIME 4.1「第七棚（四十二番街）」"},
+    "jb_white_gloves": {"facility": "b_sakuramachi_theater/F4", "place": "白手套", "basis": "DOWNTIME 4.1「白手套（櫻町）」"},
+    "jb_denki_repair": {"facility": "electronics_row", "district": "sakuramachi", "place": "電器街（櫻町）的修理鋪", "basis": "DOWNTIME 4.1「電器街（櫻町）」；SITES 16.1 電器行『打工（修理鋪）』；電器街有三間電器行，用設施種類加區"},
+    "jb_night_market_dock": {"facility": "b_oldport_night_market/F1", "place": "夜市", "basis": "DOWNTIME 4.1「夜市碼頭（舊港）」"},
+    "jb_forge_sparring": {"facility": "b_oldport_warehouse/F7", "place": "黑拳的報名處", "retype": true, "basis": "DOWNTIME 4.1「熔爐（舊港）：黑拳場陪練」；LAYOUTS 舊港倉庫區 F7 黑拳的報名處"},
+    "jb_rose_garage": {"facility": "b_rustbelt_rose_station/F3", "place": "修車廠", "basis": "DOWNTIME 4.1「薔薇驛（鏽帶）：修車」"},
+    "jb_platform_guide": {"facility": "b_under_platform_market/F1", "place": "月台市集", "basis": "DOWNTIME 4.1「月台市（地下層）」"},
+    "jb_lulu_diner": {"facility": "b_hive_east/F6", "place": "露露餐館", "basis": "DOWNTIME 4.1「露露餐館（蜂巢東側）」"},
+    "jb_calendar_studio": {"facility": "b_hive_east/F4", "place": "月曆工坊", "retype": true, "basis": "DOWNTIME 4.1「月曆工坊（蜂巢東側）」"},
+    "jb_uso_troupe": {"facility": "b_hive_east/F9", "place": "車庫前的空地", "retype": true, "basis": "DOWNTIME 4.1「自由鐘勞軍團（蜂巢東側、星旗前進基地）」；LAYOUTS 蜂巢東側：車庫前有一塊空地（勞軍團巡演時搭台）。星旗前進基地那一端是 site，不是打工的設施"},
+    "jb_graveyard_cheer": {"facility": "b_rustbelt_mech_graveyard/F3", "place": "墳場表演場", "basis": "DOWNTIME 4.1「墳場表演場（鏽帶）」"},
+    "jb_empire_hall": {"facility": "b_kabuki42_upper/F3", "place": "老劇院「帝國座」的燈泡看板", "basis": "DOWNTIME 4.1「帝國座（四十二番街）」"},
+    "jb_blue_moon_motel": {"facility": "br_ring_road/F7", "place": "藍月汽車旅館", "basis": "DOWNTIME 4.1「藍月汽車旅館（外環公路）」"}
+  }
+}

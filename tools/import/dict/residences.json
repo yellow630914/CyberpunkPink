@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "name": "residences",
+    "tool": "手寫（IMP-30）",
+    "purpose": "DOWNTIME 7.2 住處表的補充：表上的數字（起始等級→上限、週租、買斷、隱蔽）由轉換器讀表；這裡放表裡是文字、要手轉的欄（所在街區、付哪種錢、條件、舒適、車庫、店面）。",
+    "sources": "DOWNTIME 7.2 表的『收現金』『特色』欄與資料註；舒適：DOWNTIME 531 行『住處自帶：玻璃岸 +5；貨櫃屋、防空室 −1』；車庫：DOWNTIME 7.2 末條『放得下機甲的房間：薔薇驛的車庫、貨櫃屋、防空室與臨海的別墅』；店面：7.2 特色欄；街區：住處名對 SITES 的街區名（表沒有寫街區）。",
+    "pay_rule": "『樓長收（資料 pay: either）』→ either；『只收現金』→ cash；『不收』→ cred（只收帳戶）；『收』→ either；『現金（人情寫進 look）』→ cash。"
+  },
+  "residences": {
+    "rs_hive_tower4": {"block": "b_hive_tower4", "pay": "either", "start": true, "block_basis": "住處名『四號塔的單位』＝街區名『四號塔』（SITES 2）"},
+    "rs_hive_roof_shack": {"block": "b_hive_rooftop", "pay": "cash", "requires": {"kind": "favor", "key": "nora", "min": 20}, "block_basis": "『屋頂村的鐵皮屋』＝街區『屋頂村』；『野良好感 20 以上才租得到』→ favor nora 20"},
+    "rs_hive_high_unit": {"block": "b_hive_tower4", "pay": "either", "block_basis": "『高樓層的打通戶』沒有寫街區；DECISIONS 2026-11-21『打通戶沿用四號塔的二級圖』，放四號塔（近似）"},
+    "rs_sakura_senbon_flat": {"block": "b_sakuramachi_senbon", "pay": "cred", "block_basis": "『千本通的老公寓』＝街區『千本通』"},
+    "rs_oldport_container": {"block": "b_oldport_container_city", "pay": "cash", "comfort": -1, "garage": true, "block_basis": "『貨櫃屋』→ 貨櫃城（舊港）；表沒有寫街區（近似）"},
+    "rs_kabuki42_lower_flat": {"block": "b_kabuki42_lower", "pay": "either", "block_basis": "『下城的臨街公寓』＝街區『下城段』"},
+    "rs_under_bunker": {"block": null, "pay": "cash", "comfort": -1, "garage": true, "hold": "設計書沒有寫防空室在地下層哪一塊街區（SITES、LAYOUTS 都沒有『防空室』；`block` 必填）"},
+    "rs_rustbelt_garage": {"block": "b_rustbelt_rose_station", "pay": "cash", "garage": true, "shop_ok": ["workshop"], "block_basis": "『薔薇驛的車庫』＝街區『薔薇驛』；『店面只能開工坊』→ shop_ok [workshop]"},
+    "rs_glass_shore_villa": {"block": "b_glass_shore_villas", "pay": "cred", "comfort": 5, "garage": true, "block_basis": "『臨海的別墅』→ 別墅區（玻璃岸）；『自帶舒適 +5』"}
+  }
+}

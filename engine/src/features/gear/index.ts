@@ -9,6 +9,7 @@
 //         設計圖（護甲與服裝）多讀 style、exposure、long；外皮零件多讀 style_tag 與 stats.style、stats.exposure；設施種類多讀 dye（店家代染）；物品（飾品）多讀 style
 //   數值  exposure（0～3）、style_value、carry_load、carry_cap（look.ts、weight.ts；義體的致動器之後用被動效果加 carry_cap）
 //   條件  exposure { min?, max? }、style { tag, min? }（看得到的那幾件裡這個標籤的風格值合計，沒寫 min 是至少 1）；用到別人登記的：at_facility、at_home
+//         has_outfit { style?, min? }（M7-skill-mech-a，IMP-28 IP2、DOC-NL-1 NL1-6）：背包裡有服裝（穿著的也算），寫了 style 要是那個風格的（outfit.ts）
 //   被動  k.passives.register 來源 gear：超重時迴避 −2、stealth 檢定 −2、換位 +1 點（現實的戰場）；身上穿著的護甲與服裝、攜帶格的武器（設計圖與零件的 effects）和戴著的飾品（物品的 effects）一直生效（passive.ts）
 //   掛點  creation.step（features/creation 宣告）：建角第 9 步的物品與武器、護甲（點數、等級、類別、出身）與出身白給的 kit_free（creation.ts）
 //   效果  gear_take（拿走身上的裝備；內建的來源才收，ai: false）；掛點 defeat.gear 對它回答 true
@@ -23,6 +24,7 @@ import { answerCreation, catalogAnswer, lookAnswer } from './creation'
 import { dressWarnings, installDress } from './dress'
 import { isColor } from './dye'
 import { exposureSpec, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
+import { outfitCount, outfitProblems } from './outfit'
 import { OWNER, blueprintOf, stackOf } from './model'
 import { armorOf, bodyArmorOf, scanFinds } from './numbers'
 import { wornPassives } from './passive'
@@ -115,6 +117,16 @@ export const gearFeature: Feature = {
       describe(c) {
         const name = k.content.hasKind('style_tag') ? (k.content.get<{ id: string; name?: string }>('style_tag', c.tag)?.name ?? null) : null
         return name ? `要有「${name}」的打扮` : '要有合適風格的打扮'
+      },
+    })
+    // 背包裡有服裝（M7-skill-mech-a）：換成你喜歡的「背包裡任何一件服裝」、變身「帶著魔法少女的服裝」
+    k.conditions.register<Condition & { style?: string; min?: number }>({
+      kind: 'has_outfit', owner: OWNER,
+      validate: (raw) => outfitProblems(raw),
+      test: (c, { state }: ConditionCtx) => outfitCount(k, state, c.style) >= (c.min ?? 1),
+      describe(c) {
+        const name = c.style === undefined ? null : k.content.hasKind('style_tag') ? (k.content.get<{ id: string; name?: string }>('style_tag', c.style)?.name ?? null) : null
+        return c.style === undefined ? '背包裡要有一件服裝' : name ? `要帶著「${name}」風格的服裝` : '要帶著那個風格的服裝'
       },
     })
     installBattle(k)

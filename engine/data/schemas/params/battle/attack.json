@@ -202,6 +202,23 @@
         "label": "標籤",
         "help": "標籤的陣列。"
       }
+    },
+    "cover_mult": {
+      "type": "number",
+      "x-cpp": {
+        "label": "遮蔽倍率再乘",
+        "help": "這一擊打在遮蔽上的倍率再乘幾倍（破冰打防火牆節點：2）。"
+      }
+    },
+    "adv": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "命中優勢",
+        "help": "正的擲兩次取高、負的擲兩次取低（和狀態的 hit_adv、hit_adv_against 加在一起看正負）。"
+      }
     }
   },
   "required": [],

@@ -334,11 +334,27 @@ export function readUseDef(raw: unknown): { def: NightUseDef } | { problems: str
 
 // ---- 場景的條件（NK4）：註冊成條件種類，needs、被動的 when、體位的 requires 共用 ----
 
-export const SCENE_CONDS = ['scene_init', 'scene_nature', 'scene_role', 'scene_goal', 'scene_occasion', 'scene_place', 'scene_watched', 'scene_vs_exp', 'scene_vs_tag', 'scene_style_match', 'scene_body', 'scene_skin'] as const
+export const SCENE_CONDS = [
+  'scene_init', 'scene_nature', 'scene_role', 'scene_goal', 'scene_occasion', 'scene_place', 'scene_watched', 'scene_vs_exp', 'scene_vs_tag', 'scene_style_match', 'scene_body', 'scene_skin',
+  // 看對象（M7-skill-mech-a，DOC-NL-1 NL1-3）：對方最喜歡的人是不是你、對方是不是契約人、對方的外觀（體型……）、對方有沒有獸化改造
+  'scene_vs_favorite', 'scene_vs_contracted', 'scene_vs_look', 'scene_vs_beast',
+] as const
 export type SceneCondKind = (typeof SCENE_CONDS)[number]
 export const isSceneCond = (k: unknown): k is SceneCondKind => (SCENE_CONDS as readonly unknown[]).includes(k)
 /** 這幾種看「對方」（vs）：技能的 needs 由場景自動填這一次的對象；沒填時一對一是對方，主角在多人裡是「任何一個人」。 */
-export const VS_CONDS: readonly SceneCondKind[] = ['scene_init', 'scene_vs_exp', 'scene_vs_tag', 'scene_style_match', 'scene_body']
+export const VS_CONDS: readonly SceneCondKind[] = ['scene_init', 'scene_vs_exp', 'scene_vs_tag', 'scene_style_match', 'scene_body', 'scene_vs_favorite', 'scene_vs_contracted', 'scene_vs_look', 'scene_vs_beast']
+
+/**
+ * 看對象的兩種借別的功能登記的條件判斷（M7-skill-mech-a NL1-3）：scene_vs_look 是 look { field, value?, min?, max?, who: 對方 }（features/npcs）、
+ * scene_vs_beast 是 beast { who: 對方 }（features/cyberware）。沒有人登記那個種類就不成立。其餘回 null
+ */
+export function sceneVsDelegate(c: Condition, vs: ActorId): Condition | null {
+  if (c.kind === 'scene_vs_beast') return { kind: 'beast', who: vs }
+  if (c.kind !== 'scene_vs_look') return null
+  return { kind: 'look', field: c.field, ...(c.value !== undefined ? { value: c.value } : {}), ...(c.min !== undefined ? { min: c.min } : {}), ...(c.max !== undefined ? { max: c.max } : {}), who: vs }
+}
+/** scene_vs_favorite 的 is：me 是對方最喜歡的人就是你；not_me 是不是你（沒有最喜歡的人也算） */
+export const FAVORITE_IS = ['me', 'not_me'] as const
 export const PLACE_KINDS = ['private', 'public', 'outside'] as const
 
 /**
@@ -360,6 +376,7 @@ const LOOK_BODY: Record<string, string> = { male: 'masc', female: 'fem' }
 const SCENE_COND_KEYS: Record<SceneCondKind, readonly string[]> = {
   scene_init: ['min', 'max'], scene_nature: ['is'], scene_role: ['is'], scene_goal: ['is'], scene_occasion: ['is'], scene_place: ['is'], scene_watched: [],
   scene_vs_exp: ['than', 'key'], scene_vs_tag: ['tag', 'deep'], scene_style_match: [], scene_body: ['is'], scene_skin: [],
+  scene_vs_favorite: ['is'], scene_vs_contracted: [], scene_vs_look: ['field', 'value', 'min', 'max'], scene_vs_beast: [],
 }
 
 export function sceneCondProblems(kind: SceneCondKind, raw: Record<string, unknown>): string[] {
@@ -391,6 +408,13 @@ export function sceneCondProblems(kind: SceneCondKind, raw: Record<string, unkno
     case 'scene_body':
       if (raw.is !== 'mismatch' && raw.is !== 'same') p.push('is 要是 mismatch（對方身體與外表的性別不同）或 same（和自己同一種身體）')
       break
+    case 'scene_vs_favorite':
+      if (!(FAVORITE_IS as readonly unknown[]).includes(raw.is)) p.push('is 要是 me（對方最喜歡的人是你）或 not_me（不是你；他沒有最喜歡的人也算）')
+      break
+    case 'scene_vs_look':
+      // 欄位與詞條的細節照條件 look 檢查（features/npcs；場景的登記把這一條轉給它）
+      if (!isText(raw.field)) p.push('要有 field（外觀的欄位名，例：build、body.bust_size）')
+      break
     default:
       break
   }
@@ -401,6 +425,7 @@ export const SCENE_COND_TEXT: Record<SceneCondKind, string> = {
   scene_init: '主動權要在範圍裡', scene_nature: '這一場的性質不對', scene_role: '這一場的身分不對', scene_goal: '這一場的目的不對', scene_occasion: '這一場的情境不對',
   scene_place: '這個地方不對', scene_watched: '要有人在看', scene_vs_exp: '對方的經歷不對', scene_vs_tag: '對方沒有那個標籤', scene_style_match: '對方的標籤要和你身上的風格一致',
   scene_body: '對方的身體不對', scene_skin: '要戴著 SKIN',
+  scene_vs_favorite: '對方最喜歡的人不對', scene_vs_contracted: '對方要是契約人', scene_vs_look: '對方的外觀不對', scene_vs_beast: '對方要有獸化改造',
 }
 
 /** 條件看的場景（進行中的場景，或開場前用設定拼出來的一份）。 */
@@ -493,6 +518,20 @@ export function sceneCondHolds(env: SceneCondEnv, c: Condition, me: ActorId): bo
         return c.deep === true ? t === 'deep' : t === 'has' || t === 'deep'
       }
       case 'scene_style_match': return env.styleMatch(me, vs)
+      // 看對象（M7-skill-mech-a NL1-3）
+      case 'scene_vs_favorite': {
+        const r = st.actors[vs]!.ext.sex_record
+        const fav = isRecord(r) && typeof r.favorite === 'string' && r.favorite !== '' ? r.favorite : undefined
+        return c.is === 'me' ? fav === me : fav !== me
+      }
+      case 'scene_vs_contracted': {
+        const identity = st.actors[vs]!.ext.identity
+        return isRecord(identity) && identity.class === 'bound'
+      }
+      case 'scene_vs_look': case 'scene_vs_beast': {
+        const d = sceneVsDelegate(c, vs)
+        return !!d && sceneCondHolds(env, d, me)
+      }
       case 'scene_body': {
         const a = st.actors[vs]!
         const body = typeof a.ext.body === 'string' ? a.ext.body : undefined

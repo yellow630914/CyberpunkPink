@@ -1513,3 +1513,5 @@
 - 2026-12-05（總指揮）：M7-engine-I 審定：GI-4 確認 chain 先驗條件；GI-3 開 M7-small-3（`$a.quest`）；其餘照建議；派 DOC-EV7 與 M7-defeat-versions。
 - 2026-12-05（功能代理）：M7-defeat-versions 做完：戰敗事件收 ADR 0056 的版本物件（cast、patch、more，masc／yuri 可以只寫 cast），版本寫 `requires` 由格式檢查擋掉（GI-7）；不變式 2587～2588；問題 DV-1～3 見 [M7-defeat-versions](../../dev/work/M7-defeat-versions.md)。
 - 2026-12-05（總指揮）：M7-defeat-versions 審定：DV-1～3 照建議；派 M7-tuning-engine（E1～E11、物品不能卸下旗標，併 M7-small-3 `$a.quest`）。
+- 2026-12-05（文件代理）：DOC-EV7 做完：DEFEAT_EVENTS 64 件、128 版改成 ADR 0056 版本物件（default 選項補 434 個 id、拿掉千分位）；ADULT 32 件版本 cast、26 件 chain 後續拿掉重複 cast；EVENTS_CITY 22 件 `cm:` 旗標改 `commission_mod`、BR4(c)／BR5(b)／BR11(b)、`wk_promote_forge_3` 改葛蕾塔；問題 Q1～Q14 見 [DOC-EV7](../../dev/work/DOC-EV7.md)。
+- 2026-12-05（總指揮）：DOC-EV7 審定：Q2 成功與失敗兩個成人場景時，patch 只換成功的（近似）；Q14 會多換人的改用新 role；Q9、Q10 改；其餘照現在，列總表。

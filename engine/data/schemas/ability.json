@@ -2665,6 +2665,221 @@
           }
         ]
       }
+    },
+    {
+      "id": "sk_demo_mech_stance",
+      "name": "示範姿態的時限",
+      "kind": "stance",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "do_on": [
+          {
+            "op": "ap",
+            "amount": 1,
+            "who": "pick:mate"
+          }
+        ],
+        "do_off": [
+          {
+            "op": "heal",
+            "amount": 1,
+            "who": "self"
+          }
+        ],
+        "stance_rounds": 1,
+        "stance_picks": {
+          "on": [
+            {
+              "key": "mate",
+              "label": "給誰",
+              "kind": "ally",
+              "required": false,
+              "adjacent": true,
+              "needs": {
+                "bridged": true
+              },
+              "range": [
+                1,
+                2
+              ]
+            }
+          ],
+          "off": [
+            {
+              "key": "foe",
+              "label": "灌給誰",
+              "kind": "foe",
+              "required": true,
+              "adjacent": true,
+              "needs": {
+                "bridged": true
+              },
+              "range": [
+                1,
+                3
+              ]
+            }
+          ]
+        },
+        "mods": [
+          {
+            "kind": "hit",
+            "value": 1,
+            "when": {
+              "other_tag": "lace:",
+              "other_attacked_me": true,
+              "other_overloaded": "battle",
+              "turn_use": {
+                "group": "tease",
+                "min": 2
+              }
+            }
+          }
+        ]
+      },
+      "ai": {
+        "score": 1,
+        "when": {
+          "other_tag": [
+            "lace:pink"
+          ],
+          "other_attacked_me": true,
+          "other_overloaded": "round",
+          "turn_use": {
+            "group": "tease",
+            "min": 1
+          }
+        }
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_mech_leash",
+      "name": "示範過載過",
+      "kind": "active",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "target": "enemy",
+        "range": [
+          1,
+          1
+        ],
+        "needs": {
+          "overloaded": "battle"
+        },
+        "do": [
+          {
+            "op": "subdue",
+            "bonus": 4
+          }
+        ]
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_mech_miss",
+      "name": "示範沒打中之後",
+      "kind": "reaction",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "trigger": {
+          "on": "attacked",
+          "who": "self",
+          "type": "pleasure"
+        },
+        "react": {
+          "adv": -1,
+          "damage": -4,
+          "on_miss": [
+            {
+              "op": "load",
+              "amount": 2,
+              "who": "attacker"
+            }
+          ]
+        }
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_mech_vibe",
+      "name": "示範受到傷害之前",
+      "kind": "reaction",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "trigger": {
+          "on": "damaged",
+          "who": "self",
+          "type": [
+            "pleasure"
+          ]
+        },
+        "react": {
+          "damage": -8
+        }
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_mech_jack",
+      "name": "示範拔線退出",
+      "kind": "reaction",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "trigger": {
+          "on": "out_before",
+          "who": "ally"
+        },
+        "react": {
+          "jack_out": true
+        }
+      },
+      "net": null,
+      "opinion": null
     }
   ],
   "$defs": {
@@ -2844,6 +3059,21 @@
           "x-cpp": {
             "label": "帶著某一類狀態",
             "help": "control、debuff、buff、wound、mark，或 dot（持續傷害：流血、燃燒、感載的持續傷害），或 tag:<字>（狀態的 tags 裡有那個字）；陣列是任何一類。"
+          }
+        },
+        "overloaded": {
+          "type": "string",
+          "enum": [
+            "round",
+            "battle"
+          ],
+          "x-cpp": {
+            "label": "過載過",
+            "help": "目標這一輪（round）／這一場（battle）過載過（牽著走、灌頂）。M7-skill-mech-a K10。",
+            "labels": {
+              "round": "這一輪",
+              "battle": "這一場"
+            }
           }
         },
         "any": {
@@ -3137,6 +3367,74 @@
           "x-cpp": {
             "label": "目標生命比例低於",
             "help": "只在 ai.when 用：0～1 的數字。"
+          }
+        },
+        "other_tag": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "對手的標籤",
+            "help": "只有 mods.when 與 ai.when：對手帶著這個標籤（陣列是任何一個；結尾是冒號的比對開頭：lace: 是任何一種蕾絲）。M7-skill-mech-a K11。"
+          }
+        },
+        "other_attacked_me": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "對手這一回合攻擊過自己",
+            "help": "只有 mods.when 與 ai.when；只能是 true（攻擊與誘惑攻擊都算）。K12。"
+          }
+        },
+        "other_overloaded": {
+          "type": "string",
+          "enum": [
+            "round",
+            "battle"
+          ],
+          "x-cpp": {
+            "label": "對手過載過",
+            "help": "只有 mods.when 與 ai.when：這一輪（round）／這一場（battle）過載過。K10。",
+            "labels": {
+              "round": "這一輪",
+              "battle": "這一場"
+            }
+          }
+        },
+        "turn_use": {
+          "type": "object",
+          "properties": {
+            "group": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "組",
+                "help": "use.group 的組名；沒有組的寫技能 id。"
+              }
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "至少第幾次",
+                "help": "用的時候次數先加過：第二次寫 2。"
+              }
+            }
+          },
+          "required": [
+            "group",
+            "min"
+          ],
+          "x-cpp": {
+            "label": "這一回合用了幾次",
+            "help": "只有 mods.when：自己這一回合這一組至少用到第 min 次才算（繞指柔的第二次）。K14。"
           }
         }
       },
@@ -3868,7 +4166,8 @@
                 "hp_below",
                 "overload",
                 "checked",
-                "out_before"
+                "out_before",
+                "damaged"
               ],
               "x-cpp": {
                 "label": "什麼事",
@@ -3879,7 +4178,7 @@
               "type": "string",
               "x-cpp": {
                 "label": "誰",
-                "help": "照 on 分（self、adjacent、ally……）。"
+                "help": "照 on 分（self、adjacent、ally……）。damaged（受到一筆傷害之前）：self、adjacent、ally、self_or_ally、linked。"
               }
             },
             "if": {
@@ -3930,6 +4229,26 @@
               "x-cpp": {
                 "label": "生命低於幾 %",
                 "help": "只有 hp_below 用：生命第一次低於上限的百分之幾時觸發（沒寫 50；hp_half 就是 50）。M7-DD2。"
+              }
+            },
+            "type": {
+              "type": [
+                "string",
+                "array"
+              ],
+              "items": {
+                "type": "string",
+                "enum": [
+                  "physical",
+                  "thermal",
+                  "em",
+                  "neural",
+                  "pleasure"
+                ]
+              },
+              "x-cpp": {
+                "label": "傷害類型",
+                "help": "attacked、hit、after、damaged 用：這一下的傷害類型是這一種（陣列是任何一種）才算（開震動：pleasure）。M7-skill-mech-a。"
               }
             }
           },
@@ -4047,7 +4366,8 @@
                 "string"
               ],
               "x-cpp": {
-                "label": "傷害"
+                "label": "傷害",
+                "help": "attacked：這一擊的傷害加減；damaged：這一筆傷害的原始量加減（開震動 −8）。傷害不會低於 0。"
               }
             },
             "flash": {
@@ -4080,6 +4400,32 @@
               "type": "boolean",
               "x-cpp": {
                 "label": "保住連結"
+              }
+            },
+            "adv": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "命中優勢",
+                "help": "attacked 用：這一擊的命中優勢加減（不是 0；正的擲兩次取高、負的取低）。K4。"
+              }
+            },
+            "on_miss": {
+              "$ref": "cpp:effects",
+              "minItems": 1,
+              "x-cpp": {
+                "label": "沒打中之後",
+                "help": "attacked 用：這一擊沒打中的話，結算完做這些效果（做的人是反應的人；who: attacker 是打他的人）。K3。",
+                "dialect": "battle"
+              }
+            },
+            "jack_out": {
+              "type": "boolean",
+              "enum": [
+                true
+              ],
+              "x-cpp": {
+                "label": "改成拔線退出",
+                "help": "out_before 用：內海裡這一次倒下（down、burnout）改成斷線回到現實（jacked_out）。K7。"
               }
             }
           },
@@ -4542,6 +4888,183 @@
           "x-cpp": {
             "label": "關閉時",
             "dialect": "battle"
+          }
+        },
+        "stance_rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "姿態開到第幾輪",
+            "help": "只有姿態：開到第幾輪（含），之後那一輪開始時自動收起、做 do_off（護航編隊：1）。M7-skill-mech-a K15。"
+          }
+        },
+        "stance_picks": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "鍵"
+                    }
+                  },
+                  "label": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "畫面上的字"
+                    }
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "foe",
+                      "ally"
+                    ],
+                    "x-cpp": {
+                      "label": "選誰",
+                      "labels": {
+                        "foe": "敵人",
+                        "ally": "隊友"
+                      }
+                    }
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "x-cpp": {
+                      "label": "一定要選",
+                      "help": "沒寫是不必選。"
+                    }
+                  },
+                  "adjacent": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ],
+                    "x-cpp": {
+                      "label": "只能選相鄰的隊友"
+                    }
+                  },
+                  "needs": {
+                    "$ref": "#/$defs/needs",
+                    "x-cpp": {
+                      "label": "選的人要符合"
+                    }
+                  },
+                  "range": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "x-cpp": {
+                      "label": "距離",
+                      "help": "[近, 遠]。"
+                    }
+                  }
+                },
+                "required": [
+                  "key",
+                  "label",
+                  "kind"
+                ]
+              },
+              "x-cpp": {
+                "label": "開的時候選"
+              }
+            },
+            "off": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "鍵"
+                    }
+                  },
+                  "label": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "畫面上的字"
+                    }
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "foe",
+                      "ally"
+                    ],
+                    "x-cpp": {
+                      "label": "選誰",
+                      "labels": {
+                        "foe": "敵人",
+                        "ally": "隊友"
+                      }
+                    }
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "x-cpp": {
+                      "label": "一定要選",
+                      "help": "沒寫是不必選。"
+                    }
+                  },
+                  "adjacent": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ],
+                    "x-cpp": {
+                      "label": "只能選相鄰的隊友"
+                    }
+                  },
+                  "needs": {
+                    "$ref": "#/$defs/needs",
+                    "x-cpp": {
+                      "label": "選的人要符合"
+                    }
+                  },
+                  "range": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "x-cpp": {
+                      "label": "距離",
+                      "help": "[近, 遠]。"
+                    }
+                  }
+                },
+                "required": [
+                  "key",
+                  "label",
+                  "kind"
+                ]
+              },
+              "x-cpp": {
+                "label": "收起或換掉的時候選"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "開關姿態時選的人",
+            "help": "只有姿態：on 是開這個姿態時選、off 是收起或換掉時選（效果寫 who: pick:<鍵>）。安可、絕唱。M7-skill-mech-a K16。"
           }
         },
         "tags": {

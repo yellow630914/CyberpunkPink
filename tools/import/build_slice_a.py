@@ -24,7 +24,7 @@ import maps  # noqa: E402
 import transit  # noqa: E402
 
 # BG1(b)：交通線的站引用 `block`，切片 C 轉出 block 之前進包會有 21 條引用錯蓋住別的錯。切片 C 完成後把這個開關改成 True。
-INCLUDE_TRANSIT = False
+INCLUDE_TRANSIT = True
 
 KINDS = ('enemy', 'enemy_trait', 'faction', 'facility_type', 'tendency_tag', 'special_map', 'stream_goal', 'commission_modifier',
          'commission_type', 'commission_link', 'pr_opponent', 'transit_line', 'deep_rule', 'perk')
