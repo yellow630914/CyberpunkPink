@@ -65,6 +65,8 @@ $ echo $?
 
 ## 4. 發現（規格問題與要使用者決定的事）
 
+> 2026-12-05 追記（IMP-6-rules-kinds）：第 1 點的建議 (a) 已做，`attribute`、`skill` 在規則包；但規則包還引用基本世界的 `faction`、`item`、`enemy`（27 條），空殼不補仍過不了，見 [IMP-6-rules-kinds](IMP-6-rules-kinds.md) 第 4 節與 import-plan I7。下面第 1 點與不變式 2034 的描述是當時的狀況。
+
 1. **規則包不是自給自足的：它引用基本世界的 `skill`。** 規則包單獨載入有 39 條引用斷了（`action_kind/beg` 引用 `skill/perform` 等，全是 `skill`；`attribute` 與 `skill` 放在 `BASE_PACK`，因為它們不可蓋）。所以：
    - 空殼正式包（沒有 `skill`）疊在規則包上**嚴格檢查過不了**（退出碼 1，39 條全部列出，歸到 `rules`）；加 `--fill-legacy`（沒寫的種類從暫定基本世界補）才過，退出碼 0。這不是檢查工具的問題，是資料的切法：正式的基本世界一定要自己帶 `attribute` 與 `skill`，否則載不進來。
    - import-plan 第 6 節 D9 說 `attribute`、`skill` 是規則、不匯入。那它們現在放在基本世界就不對了。**建議**：把 `attribute`、`skill` 兩個種類（24 筆）從基本世界挪到規則包（改 `engine/data/index.ts` 的 `BASE_KINDS`，`engine/tests/data/M7-data-packs.test.ts` 的分法跟著改；是 cpp-data／cpp-architect 的事，這張單沒動）。這樣規則包自給自足，正式基本世界不用複製這兩個種類，空殼不補也過。**選項**：(a) 照建議挪；(b) 正式基本世界原樣複製 `attribute`、`skill`（兩邊各一份，日後改數字要記得兩處）；(c) 維持現狀、整合前一律 `--fill-legacy`（第 12 步卡住）。需要在第 3 步（切片 A）之前決定，不然每一張轉換單都要自己帶 `--fill-legacy`。

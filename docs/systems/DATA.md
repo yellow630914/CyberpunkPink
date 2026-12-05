@@ -2546,10 +2546,11 @@ STORY_QUESTS 第 10 節的樣本，改成這一節的欄位（`intimacy` → `af
 
 | 包 | id 與 role | 名字 | 收哪些種類 |
 |---|---|---|---|
-| 規則包 | `rules` | 規則包 | 可蓋（`isOverridable`）的種類，扣掉 `npc`、`deep_sea`、`npc_life` |
-| 基本世界 | `base` | 基本世界 | 不可蓋的種類（含 `maze_table`、`construct` 兩張不可蓋的表），加上 `npc`、`deep_sea`、`npc_life` 這三種可蓋但帶世界清單內容的種類（1.2 節「可蓋不等於規則表」） |
+| 規則包 | `rules` | 規則包 | 可蓋（`isOverridable`）的種類，扣掉 `npc`、`deep_sea`、`npc_life`；加上不可蓋、但屬於規則的 `attribute`（屬性）與 `skill`（基本功），共 24 筆（IMP-6-rules-kinds，匯入計畫 D10，使用者 2026-12-05 裁決；理由：規則表的欄位引用 `skill`，規則包要能自給自足，D9 又說這兩種是規則、不匯入） |
+| 基本世界 | `base` | 基本世界 | 不可蓋的種類（含 `maze_table`、`construct` 兩張不可蓋的表；`attribute`、`skill` 除外，它們在規則包），加上 `npc`、`deep_sea`、`npc_life` 這三種可蓋但帶世界清單內容的種類（1.2 節「可蓋不等於規則表」） |
 
-- 一個種類只在一個包裡；每一種的筆與原本的合併包一模一樣（同一個陣列、同樣的順序）。
+- 一個種類只在一個包裡；每一種的筆與原本的合併包一模一樣（同一個陣列、同樣的順序）。`attribute`、`skill` 仍是不可蓋的種類（種類定義不變）：放哪一包只影響「來源」，不影響疊法——玩家的包照舊整筆取代同 id（15.3 節），內建的包之間（含基本世界）再放同 id 照舊整批擋下。
+- ⚠ 暫定：規則包單獨載入目前還有 27 條斷引用，指向基本世界的 `faction`（4 個 id：bare、doujin、honey、nectar）、`item`（20 條、7 個不同的 id）、`enemy`（3 個 id）（`facility_type`、`wreck_rule`、`deep_rule`、`evergleam_rule`、`bodywork_rule` 的欄位引用它們；原本被 `skill` 的錯擋在後面沒列出）。要不要也挪、或正式基本世界一定要帶這三種，待使用者決定（IMP-6-rules-kinds 第 4 節）。
 - 兩包的 manifest：format `cpp-worldpack`、version 1、不寫 `remove`。
 - `CORE_PACK`（id `core`）留作兩包合併的別名，舊的程式與測試不必改；玩家的包寫 `needs.packs: ['base']` 或 `['rules']` 時，疊 `core` 或疊兩包都算滿足（`PACK_ALIASES`）。
 - 拆開之後，編輯器的「來源」與「和內建比較」才有東西對照。
@@ -2633,7 +2634,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 
 - **世界編輯器怎麼用載入報告**（已實作，M7-studio-world；`engine/src/studio/world/check.ts`、`io.ts`，畫面見 [UI](../art/UI.md) 15.2.3）：`checkWorld` 先照欄位表與年齡檢查每個包（含內建的）的每一筆，再用 `loadWorld` 試載入整組包，把報告的問題照「包、種類、id」**歸到每一筆**顯示：`excluded[]` 的每一個動作記在**寫它的那一個包**底下（連鎖剔除歸到寫錯的那一筆，不歸到被牽連的），內容的 `warnings[]` 記成警告、掛在那一筆、不算那一筆有錯。試載入裡年齡的那一句，欄位表那一關已經報過就不重複。
 - **命令列的世界包檢查**（已實作，IMP-1-cli，暫定；`engine/src/studio/world/cli.ts`、`engine/scripts/`）：在 `engine/` 底下 `npm run check-pack -- [選項] <包.json>...`，讀一個或幾個世界包，照 `checkWorld` 與 `previewWorld` 檢查，輸出 JSON 報告（錯誤、警告、每種內容的筆數、載入報告），有錯退出碼 1、參數不對 2。給匯入用，和編輯器匯入用同一套驗證，**只查格式與引用，不查內容**。兩種模式：`base`（預設）把包當 `role: base` 放進 builtin、疊在規則包之後，整份是內建的規矩（載入出錯整批擋，報告把引擎只留前幾條的訊息換成全部一條一條列）；`player` 把包包成 `role: player`、`needs.packs` 補 `['rules']`（`id` 是保留的加 `chk_`），疊在規則包與基本世界上，逐筆剔除。`--stack` 指定疊在前面的內建的包、`--fill-legacy` 讓還沒做完的包沒寫的內容種類從暫定的基本世界補（最後的整合不補）。特別的路徑 `@base`、`@rules` 是 `engine/data` 的暫定基本世界與規則包。
-- **正式的基本世界放哪裡**（暫定；匯入計畫 D1）：`engine/packs/base/pack.json`，一個檔、`id: base`、`role: base`；`engine/data` 的暫定資料保留給舊測試，新寫的測試用正式包；介面改載入正式包是匯入計畫第 12 步。現在是只有 manifest 的空殼。規則包自己引用基本世界的 `skill`（`action_kind` 等），所以正式基本世界一定要帶 `attribute` 與 `skill` 兩個種類（建議挪進規則包，待使用者決定）。
+- **正式的基本世界放哪裡**（暫定；匯入計畫 D1）：`engine/packs/base/pack.json`，一個檔、`id: base`、`role: base`；`engine/data` 的暫定資料保留給舊測試，新寫的測試用正式包；介面改載入正式包是匯入計畫第 12 步。現在是只有 manifest 的空殼。`attribute`、`skill` 已挪進規則包（IMP-6-rules-kinds，D10 (a)），正式基本世界不必帶；規則包還引用基本世界的 `faction`、`item`、`enemy`（見 15.1 節的 ⚠），所以空殼不補 `--fill-legacy` 現在仍過不了。
 - **整包沒套上（`rejected`）時各筆怎麼處理**：原因（manifest、`needs`、讓內建出錯、每一筆都沒套上）寫在這一包的問題；包裡每一筆都不會出現在遊戲裡，**自己沒有別的原因的筆各補一句**「這個世界包整個沒有套上，所以這一筆不會出現在遊戲裡：（原因）」；已經因為欄位表、年齡或試載入而有自己原因的筆（每一筆各自被剔除而成「全都沒套上」的），保留它自己的原因、不補這一句。每一包的狀態列出 `ok`、`partial`、`rejected`；沒有試載入（只查欄位表與年齡）時是 `unknown`。
 - **`remove` 被剔除**（例：「沒有這一筆，拿不掉。」）記成 `op: remove` 的問題，掛在那一筆的 id 底下，**不算那一包有錯的筆**；匯出時照樣列出來（匯出的 `bad` 含 `remove` 被剔除的，每一條是一個錯）。內建的包自己出錯時不丟例外，只記 `loadError` 與一條世界層級的問題，欄位表那一關照跑。
 - **匯出**（`exportPack`）：整包寫成 JSON（欄位順序固定、種類照字母排），並列出這個包裡有錯的筆與整包的問題、整包有沒有被剔除；有錯的筆照樣匯出，只是載入時那幾筆會被逐筆剔除。
