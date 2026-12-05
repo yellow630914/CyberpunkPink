@@ -43,6 +43,7 @@ DOC_SOURCES: dict[str, dict] = {
     'commission_type': {'func': 'commission_templates:doc_ids_of:commission_type'},
     'commission_link': {'func': 'commission_templates:doc_ids_of:commission_link'},
     'transit_line': {'func': 'transit:doc_ids'},
+    'rogue_ai': {'func': 'rogue_ai:doc_ids'},
     # 切片 B（IMP-4-slice-b）：ITEMS 各表的 id（items.doc_ids_of；規則在 ITEMS 1.6）。
     'item': {'func': 'items:doc_ids_of:item'},
     'blueprint': {'func': 'items:doc_ids_of:blueprint'},

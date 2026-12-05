@@ -59,7 +59,7 @@ def _downtime_rows(doc) -> dict[str, int]:
 
 
 def _data_table(doc) -> dict[str, dict]:
-    """DOWNTIME 4.1a 資料表（表頭 `id`、工作、`employer`、階段、…、`days`）→ { 打工 id: { employer, days } }（GH-9、AU10）。employer 是 `id` 或「—」；days 是「`weekday: [4, 5]`（…）」「`weekday: [3]`、`time: late`」或「—」。"""
+    """DOWNTIME 4.1a 資料表（表頭 `id`、工作、`employer`、階段、…、`days`）→ { 打工 id: { employer, days } }（GH-9、AU10）。employer 是 `id`、「角色：X（生成）」（DOC-AI-1：生成的雇主，沒有固定 NPC id）或「—」；days 是「`weekday: [4, 5]`（…）」「`weekday: [3]`、`time: late`」或「—」。"""
     hs = md.headings(doc)
     out: dict[str, dict] = {}
     for t in md.tables(doc, 1, len(doc.lines), hs):
@@ -67,6 +67,7 @@ def _data_table(doc) -> dict[str, dict]:
             for r in t.rows:
                 jid = tick(r.cells[0])
                 m = re.search(r'`([a-z][a-z0-9_]*)`', r.cells[2])   # 反引號裡的 id；「—」沒有
+                gm = re.search(r'角色[：:]\s*(.+?)\s*[（(]生成[）)]', clean(r.cells[2]))   # 「角色：X（生成）」：X 是事件登場行的稱呼
                 days: dict = {}
                 dc = clean(r.cells[-1])
                 w = re.search(r'weekday:\s*\[([\d,\s]+)\]', dc)
@@ -75,7 +76,7 @@ def _data_table(doc) -> dict[str, dict]:
                 tm = re.search(r'time:\s*([a-z]+)', dc)
                 if tm:
                     days['time'] = [tm.group(1)]
-                out[jid] = {'employer': m.group(1) if m else None, 'days': days or None, 'line': r.line}
+                out[jid] = {'employer': m.group(1) if m else None, 'employer_role': gm.group(1) if gm and not m else None, 'days': days or None, 'line': r.line}
     return out
 
 
@@ -95,6 +96,7 @@ def convert_jobs(out: str = OUT) -> dict:
         j = dict(j)
         if jid in dtab:   # 雇主與營業日讀 4.1a 資料表（設計書為準；dict/jobs.json 只是舊的手抄，表沒有這一列才用它）
             j['employer'] = dtab[jid]['employer']
+            j['employer_role'] = dtab[jid]['employer_role']
             j['days'] = dtab[jid]['days']
         er = erows.get(j['events_row'])
         dl = drows.get(j['downtime_row'])
@@ -142,6 +144,10 @@ def convert_jobs(out: str = OUT) -> dict:
         src[jid] = s
         if j.get('wage_missing'):
             unresolved.append(unres('job', jid, 'missing', dl, '時薪 — ／付 —', '4.1 表月台市帶路的時薪與付哪種錢都寫「—」（報酬是小人情），欄位表 `pay` 必填；寫 wage 0、pay cash 近似'))
+        if j.get('employer_role') and not j.get('employer'):
+            # 引擎 job.employer 是固定 NPC 的 id（ref npc；work/shift.ts 用它的親密度）：沒有「角色」寫法，生成的雇主不寫 employer（IMP-33）
+            unresolved.append(unres('job', jid, 'engine-gap', dl, f'employer：角色：{j["employer_role"]}（生成）', f'DOWNTIME 4.1a 寫「角色：{j["employer_role"]}（生成）」；引擎 job.employer 只收固定 NPC id（ref npc），沒有生成雇主的寫法，所以不寫 employer；事件的 {{ trigger: employer }} 照臨時角色，階段二、三的 need.affinity 寫 0（只看時數與 extra）'))
+            src[jid]['employer_role'] = j['employer_role']
         if jid == 'jb_denki_repair':
             unresolved.append(unres('job', jid, 'missing', dl, '那間店的零件 −5%', '附帶「零件 −5%」在 4.1a 資料表近似為 `affinity <店主> +1`，但電器街沒有店主的店表（AT8）；不寫 perks'))
         if jid in ('jb_stitch_assistant', 'jb_overload_bar', 'jb_studio7', 'jb_white_gloves', 'jb_night_market_dock', 'jb_platform_guide', 'jb_blue_moon_motel', 'jb_peach_night'):

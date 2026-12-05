@@ -33,6 +33,7 @@ STEPS = [
     ('perks.py', []),
     ('tendency_tags.py', []),
     ('rogue_counters.py', []),
+    ('rogue_ai.py', []),
     ('mods.py', []),
     ('base_rules.py', []),
     ('commission_events.py', []),

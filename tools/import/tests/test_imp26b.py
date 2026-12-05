@@ -155,6 +155,7 @@ class Employer(unittest.TestCase):
                 if j and not t[j]['employer']:
                     missing.add(j)
         self.assertEqual(len(missing), 13)
+        self.assertTrue(all(t[j]['employer_role'] for j in missing))   # IMP-33：資料表現在寫「角色：X（生成）」
 
 
 class Im8(unittest.TestCase):

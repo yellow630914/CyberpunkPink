@@ -72,10 +72,10 @@
 ## 5. 測試結果
 
 - `npx vitest run tests/features/M7-skill-mech-a.test.ts`：54 條全過。
-- 相關的：M7-DD*、M3-skill-net-b、M1b-ops、M7-night-skills、tests/smoke/invariants-doc、tests/data，scene、gear、nightclass 的 18 個檔（656 條），netcombat 的 M3-netcombat*、M3-net.boundary、M3-skill-net*、M3-abilities-net、M3-defeat-net、ENEMY-NET-1、M7-net-gaps*、M7-skill-netrunner-meat：全過，只有 tests/data 的 5 條紅燈不是本單（見下）。
-- 先前整套跑過一次：298 個檔、9303 條全過（本單做到這裡時）。
+- 相關的：M7-DD*、M3-skill-net-b、M1b-ops、M7-night-skills、tests/smoke/invariants-doc、tests/data，scene、gear、nightclass 的 18 個檔（656 條），netcombat 的 M3-netcombat*、M3-net.boundary、M3-skill-net*、M3-abilities-net、M3-defeat-net、ENEMY-NET-1、M7-net-gaps*、M7-skill-netrunner-meat：全過。
+- 整套（`npx vitest run`，657 個檔、17353 條）：3 條紅燈，都不是本單：`tests/whitebox/defeat.whitebox.test.ts`（defeat_event 的 versions 訊息，戰敗事件版本那張單）、`tests/features/M7-tuning-engine.test.ts`（不變式 2612，M7-tuning-engine 進行中）、`tests/boundary/ai-tasks-2.5-effects.boundary.test.ts`（性質測試，單獨跑會過）。第一次整套跑時另有本單造成的兩條，已修：`tests/core/M4-names.test.ts`（五種新修正沒有名字 → names.ts 補上）、`tests/core/battle-m1b-review-core.test.ts` S11（`noteAttack` 多寫了 `overloaded: false` → 改成只在灌滿時寫）。
 - `npx tsc --noEmit`：0。`python3 tools/docs/check.py`：63 個檔，0 個問題。
-- 別張單的紅燈（tests/data）：`M7-data-params` 兩條缺參數表的 `effect:tuning_fuse`、`condition:watched`、`condition:ally_near`；`M7-data-params-2` 一條與 `schemas.test.ts` 兩條是 tuning、tuning_rule 的例子沒寫到 target、cons、swap。都是 features/tuning 與 tuning 欄位表的改動（M7-tuning-engine，進行中）。
+- tests/data 中途有 5 條別張單的紅燈（M7-tuning-engine 的 `tuning_fuse`、`watched`、`ally_near` 缺參數表，tuning 欄位表的例子），最後一次整套跑時已經綠了。
 - `npx vitest run --config vitest.pending.config.ts M7-skill-mech-a`：11 條，9 條照預期失敗（等轉換器），2 條（格式檢查、check-pack）現在就過、做完也要過。拿第 7 節的形狀試寫一份包，除了 dict 那條全過。
 
 ## 6. 下游 A：cpp-data（八棵樹的技能資料改寫）
@@ -240,3 +240,20 @@ if __name__ == '__main__':
 - **MA15 tease 搬進 RESIST_TAGS。** 背景：core/rules/tags.ts（M7-tuning-engine）寫「誘惑攻擊 tease 先由 features/combat 對，mech-a 做完後搬進 RESIST_TAGS」。後果：本單沒搬，兩邊各對一次的寫法還在。選項：(a) M7-tuning-engine 收尾時搬；(b) 本單搬。建議 (a)，那張還在改 tags.ts。
 - **MA16 場景的 needs 載入時不查條件的細節。** 背景：夜課的 `scene.needs` 只查是不是條件的陣列，種類不存在或欄位多寫都過得了 check-pack（試過：`{ kind: no_such_kind }` 0 錯）。後果：寫錯的 needs 到用的時候才當成不成立。選項：(a) scene 的 ready 檢查補 `k.conditions.validate`；(b) 照現在、靠轉換器與 pending 測試。建議 (a)，小改，但 scene/index.ts 正在給 M7-small-2 改，等它合了再做。
 - **MA17 兩種暫時的遮蔽升降並存。** 背景：abilities 既有的 `cover_temp`（自己那一格，到自己的下一回合開始拿回，真的改級數）與本單的 `cover.rounds`（核心的 shift，不動本身的級數）。後果：寫資料的人要選一種。選項：(a) 並存；(b) `cover_temp` 改成走 shift。建議 (b)，排在平衡之前的小單。
+
+## 總指揮審定（2026-12-05）
+
+- K1～K17、K19～K21、開震動、IP2、IP4、NL1-3、NL1-6 收下；K13、K19(c)、K31 的核對收下。ADR 0058，不變式 2589～2608。
+- MA1：(a) 遮蔽 −2、一輪，數字留平衡。MA2：(a)。
+- MA3：(b) 照現在的三選一。MA4：(b) 改寫成「第二個人起傷害 +1」，交 DATA-3 文件部分。
+- MA5：(a)。MA6：(a) 勸降改成粉蕾絲對你擲，ENEMIES 4.5 交 DATA-3；兩種抵抗的名字留到 CORE_RULES 4.3 統一（M7-tuning-core）。
+- MA7：(a)；(b) 等 K28。MA8：照現在。
+- MA9：(b)。`subdue` 加一個鍵，放掉「失去回合」那一條，鍵名由 M7-tuning-core 定。
+- MA10：(a)。MA11、MA12：照現在。
+- MA13：(a)，併進 M7-tuning-core（換裝道具的實例寫入 style）。
+- MA14：之後的介面單改句子並改測試。
+- MA15、MA17：併進 M7-tuning-core。MA16：等 M7-small-5 交還 scene 後，併進下一張。
+- 下游：
+  - 資料、轉換器、文件第 6～8 節開 DATA-3（cpp-data）。
+  - 引擎收尾開 M7-tuning-core（cpp-architect），合併 M7-tuning-engine 的下游 B、C、TE-1。
+- 列進總表的近似：MA1、MA2、MA4、MA6、MA7、MA10、MA11、MA12。

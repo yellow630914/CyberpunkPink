@@ -57,7 +57,7 @@ def convert(doc_path: str | None = None) -> dict:
             line = next((b for b in flat if b.text.startswith(o['label'])), None)
             if line is None:
                 unresolved.append({'kind': 'event', 'id': spec['id'], 'class': 'missing', 'hold': False, 'line': h.line, 'reason': f'設計書找不到選項「{o["label"]}」'})
-            opts.append({'id': f'o{i + 1}', 'text': o['label'] + '。', 'outcomes': o['outcomes']})
+            opts.append({'id': f'o{i + 1}', 'text': o['label'], 'outcomes': o['outcomes']})
         e = {'id': spec['id'], 'name': h.title, 'scope': 'commission', 'triggers': ['stage'], 'where': where, 'text': opening, 'options': opts}
         tb = bs.get('類型')
         if tb is None:

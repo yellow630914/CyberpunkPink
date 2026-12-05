@@ -32,6 +32,8 @@ import {
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
 import { castForVersion, castSpecFor } from './cast'
+import type { ChainTarget } from './chainTarget'
+import { chainTargetOf } from './chainTarget'
 import type { EventEntry, ScopeEntry } from './model'
 import { requiresOk, versionsOpen } from './model'
 import { withRoleAttrs } from './roles'
@@ -491,10 +493,25 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   if (s.event !== undefined && s.inline !== undefined) return refuse('事件視窗要開哪一件：給資料裡的 id（event）或內嵌的整筆（inline），不能兩個都給。')
   let entry: EventBodyFields
   let inline: Record<string, unknown> | undefined
+  const chained = s.chained === true
   if (typeof s.event === 'string') {
-    const found = k.content.get<EventBodyFields>(EVENT_KIND, s.event)
-    if (!found) return refuse(`沒有「${s.event}」這件事件，開不起來。`)
-    entry = found
+    // chain 帶出來的：資料裡查不到時問掛點 director.chain_target（戰敗事件 chain 到另一件戰敗事件；M7-small-5、dev/adr/0060 第三節）
+    const plain = (id: string): ChainTarget | undefined => {
+      const e = k.content.get<EventBodyFields>(EVENT_KIND, id)
+      return e ? { entry: e } : undefined
+    }
+    const found = chained ? chainTargetOf(k, state, s.event, typeof s.prefer_version === 'string' ? s.prefer_version : undefined) : plain(s.event)
+    if (!found) {
+      if (chained) return [chainSkipDraft(state, origin, s.event, s.event, '那件事查不到了')]
+      return refuse(`沒有「${s.event}」這件事件，開不起來。`)
+    }
+    entry = found.entry
+    if (found.inline) {
+      // 掛點交回來的內嵌整筆照內嵌的驗；不合格當開不成（chain 的下一件不讓前一步整個不成立）
+      const problems = eventBodyProblems(k, found.inline as EventBodyFields, 'inline', state)
+      if (problems.length > 0) return [chainSkipDraft(state, origin, s.event, (entry.name as string | undefined) ?? s.event, `內文的格式不對（${problems[0]}）`)]
+      inline = found.inline
+    }
   } else if (isRecord(s.inline)) {
     if (typeof s.inline.id !== 'string' || !s.inline.id) return refuse('內嵌的事件要有自己的 id。')
     const problems = eventBodyProblems(k, s.inline as EventBodyFields, 'inline', state)
@@ -503,12 +520,17 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
     inline = clone(s.inline)
   } else return refuse('事件視窗要開哪一件：給資料裡的 id（event）或內嵌的整筆（inline）。')
   if (entry.blocking === false) return refuse(`事件 ${entry.id} 是不擋的通知，不開事件視窗。`)
-  const chained = s.chained === true
   if (chained && hasChain(entry)) return refuse('被 chain 帶出來的事件不能再帶下一件（事件只能連一層）。')
   const tokens = readTokens(s.tokens)
   // chain 帶過來的前一件的登場角色（M7-engine-I BP3）：{ 代號: 角色 id }，字串以外的不收
   const carried = readTokens(s.cast)
   const preIds = { ...(tokens ?? {}), ...(carried ?? {}), [PC_ROLE]: state.pc ?? 'pc' }
+  // chain 帶出來的下一件在開的那一刻再驗一次（M7-small-5；dev/adr/0060 第二節）：場景做完才接續的那一件，條件照場景結束之後的狀態；
+  // requires 不成立、內容篩選開不了就不開，改成一份只寫原因的報告（event.chain_skip），不讓結束場景的那一步整個不成立
+  if (chained) {
+    const why = chainBlockOf(k, state, entry, { tokens, ids: preIds })
+    if (why !== null) return [chainSkipDraft(state, origin, entry.id, (entry.name as string | undefined) ?? entry.id, why)]
+  }
   const used = chooseEntry(k, state, entry, typeof s.version === 'string' ? s.version : undefined, { ...(tokens ? { tokens } : {}), ids: preIds, ...(typeof s.prefer_version === 'string' ? { prefer: s.prefer_version } : {}) })
   if (used.entry !== entry) {
     // 改走 fallback：整件換成那一件（內嵌的整筆不會有 fallback 指到內容之外）
@@ -583,12 +605,50 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
       })
     }
   }
-  // 成人場景：成功程度對得上 when，而且有人登記了 scene 這種活動才開（沒有就當沒有，不丟錯）
+  // 成人場景：成功程度對得上 when，而且有人登記了 scene 這種活動才開（沒有就當沒有，不丟錯）。
+  // 同一組結果也有 chain（M7-small-5；dev/adr/0060 第二節）：先開場景，chain 放進場景的 origin.then，場景結束時才開（條件在那一刻驗）；
+  // 場景沒開（when 對不上、沒有人登記 scene）時 chain 照常馬上開
   const scene = o.adult_scene as SceneSpec | undefined
-  if (scene && out.length === 0 && sceneWhenMatches(scene.when, degree) && k.activity.get('scene')) {
-    out.push({ kind: 'scene', setup: substitute(clone(scene), ids), origin: from })
+  const chains = out.filter(isChainLaunch)
+  if (scene && out.length === chains.length && sceneWhenMatches(scene.when, degree) && k.activity.get('scene')) {
+    return [{ kind: 'scene', setup: substitute(clone(scene), ids), origin: chains.length > 0 ? { ...from, then: chains } : from }]
   }
   return out
+}
+
+/** 這一段 launch 是不是 chain 帶出來的下一件。 */
+const isChainLaunch = (x: Launch): boolean => x.kind === EVENT_ACTIVITY && isRecord(x.setup) && x.setup.chained === true
+
+/**
+ * chain 的下一件現在開不開得成（M7-engine-I BP13；M7-small-5 抽出來給開的那一刻也用）：requires（代號照 ids：觸發點的代號、帶過去的登場角色、$pc；
+ * 屬性代號照 withRoleAttrs）、內容篩選（標籤被關掉而且沒有 fallback 開得了、沒有一個版本開得了）。開得成是 null，否則是一句原因（條件有說明句的用它）。
+ */
+function chainBlockOf(k: Kernel, state: GameState, target: EventBodyFields & Pick<EventEntry, 'requires'>, o: { tokens?: Record<string, string>; ids: Record<string, string> }): string | null {
+  if (!requiresOk(k, state, target.requires, undefined, o.ids)) {
+    const list = Array.isArray(target.requires) ? target.requires : target.requires ? [target.requires] : []
+    const filled = fillPlaceholders(list, withRoleAttrs(k, state, o.ids))
+    const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+    const bad = filled.find((c) => !k.conditions.test(c, ctx))
+    return (bad ? k.conditions.explain(bad, ctx) : null) ?? '條件不成立'
+  }
+  try {
+    chooseEntry(k, state, target, undefined, { ...(o.tokens ? { tokens: o.tokens } : {}), ids: o.ids })
+  } catch (err) {
+    if (err instanceof ActionBlocked) return err.message.replace(/[。.]$/, '')
+    throw err
+  }
+  return null
+}
+
+/** chain 帶出來的下一件開不成（開的那一刻才知道）：一份只寫原因的報告；時間軸一拍 event.chain_skip（data 同選項那一刻的：event 是前一件）。 */
+function chainSkipDraft(state: GameState, origin: Origin, id: string, name: string, reason: string): ReportDraft {
+  const line = `（${name}沒有發生：${reason}）`
+  const before = origin.by === 'director' && typeof origin.ext?.event === 'string' ? origin.ext.event : (origin.ref ?? '')
+  return {
+    kind: 'event', action: 'event.chain_skip', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
+    timeline: [{ layer: 'meat', text: line, tag: 'event.chain_skip', data: { event: before, chain: id, reason } }],
+    changes: [], outcome: { result: 'skipped', summary: line }, narration: { results: [line] },
+  }
 }
 
 /** chain 沒開成的一件（M7-engine-I BP13）。 */
@@ -612,28 +672,17 @@ function gateChains(k: Kernel, state: GameState, changes: Change[], launch: Laun
     if (!chains.includes(x)) return true
     const s = x.setup as Record<string, unknown>
     const id = String(s.event)
-    const target = k.content.get<EventBodyFields & Pick<EventEntry, 'requires'>>(EVENT_KIND, id)
+    // 資料裡的事件，或掛點 director.chain_target 回答的內嵌整筆（戰敗事件；M7-small-5）
+    const target = chainTargetOf(k, sim, id, typeof s.prefer_version === 'string' ? s.prefer_version : undefined)?.entry as (EventBodyFields & Pick<EventEntry, 'requires'>) | undefined
     const name = (target?.name as string | undefined) ?? id
     const skip = (reason: string): false => {
       skipped.push({ event: id, reason, line: `（${name}沒有發生：${reason}）` })
       return false
     }
     if (!target) return skip('那件事查不到了')
-    const ids = { ...(readTokens(s.tokens) ?? {}), ...(readTokens(s.cast) ?? {}), [PC_ROLE]: sim.pc ?? 'pc' }
-    if (!requiresOk(k, sim, target.requires, undefined, ids)) {
-      const list = Array.isArray(target.requires) ? target.requires : target.requires ? [target.requires] : []
-      const filled = fillPlaceholders(list, withRoleAttrs(k, sim, ids))
-      const ctx = { state: sim, stats: k.stats, timeRules: k.timeRules }
-      const bad = filled.find((c) => !k.conditions.test(c, ctx))
-      return skip((bad ? k.conditions.explain(bad, ctx) : null) ?? '條件不成立')
-    }
-    try {
-      chooseEntry(k, sim, target, undefined, { tokens: readTokens(s.tokens), ids })
-    } catch (err) {
-      if (err instanceof ActionBlocked) return skip(err.message.replace(/[。.]$/, ''))
-      throw err
-    }
-    return true
+    const tokens = readTokens(s.tokens)
+    const why = chainBlockOf(k, sim, target, { ...(tokens ? { tokens } : {}), ids: { ...(tokens ?? {}), ...(readTokens(s.cast) ?? {}), [PC_ROLE]: sim.pc ?? 'pc' } })
+    return why === null ? true : skip(why)
   })
   return { launch: keep, skipped }
 }
