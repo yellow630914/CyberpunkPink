@@ -61,3 +61,31 @@
 | AW9 | 照建議：等基本世界包正式帶 86 筆時一起處理。 | — |
 | AW10 | 照建議，但提前：DOC-AW 先在設計書給十九處橋接區與外環公路 `br_<名>` id；`mods.py` 讀橋接區表留給下一次轉換。 | — |
 | AW11 | 照建議：引擎 `facility_types.json` 補 `landmark`（`functions: []`）。DOC-AW 一起做。 | — |
+
+## DOC-AW 套用紀錄（cpp-data，2026-12-05）
+
+- 檢查：`python3 tools/docs/check.py` 0 個問題；`tools/import` 單元測試 217 個全過；`engine` `tests/data` 31 檔 588 條全過；`check-pack --fill-legacy commission-events.pack.json` 0 錯 0 警。沒碰 LAYOUTS、`ui/`、`engine/src/`；沒 commit、沒 stash。
+
+| 項 | 改了什麼 | 原文 → 改寫後 |
+|---|---|---|
+| AW4 | `docs/content/EVENTS_CITY.md`「記者拍到了」選項「讓它拍」 | 「`commission_link { link: 'live_footage' }`（委託有這個連動時）；委託沒有時改 `commission_link { opinion: { voice: 3 }, name: '記者拍到的現場' }`。」→「無論委託有沒有 `live_footage` 連動，都給 `commission_link { opinion: { voice: 1 }, name: '記者拍到的現場' }`（開場聲量 +1，固定值）；委託有這個連動時，另外照原本給 `commission_link { link: 'live_footage' }`。」 |
+| AW4 | `docs/content/COMMISSION_TEMPLATES.md` `reporter_on_site` 效果欄位那行 | 「委託有這個連動時給 `live_footage`；沒有時給 `{ opinion: { voice: 3 }, name: '記者拍到的現場' }`」→「無論有沒有連動都給 `{ opinion: { voice: 1 }, name: '記者拍到的現場' }`；委託有這個連動時另外給 `live_footage`」 |
+| AW4 | `dict/commission_events.json` `cm_reporter_footage` 選項「讓它拍」；`not_expressible` 去掉 AW4 一條 | `any: [commission_link{link: live_footage}]` → `any: [commission_link{opinion:{voice:1}, name:'記者拍到的現場'}, commission_link{link: live_footage}]`；`event_cm.json`、`commission-events.pack.json` 重轉（事件仍 4 件；unresolved 4 → 3） |
+| AW4 | `commission_events.py` 說明文字、`tests/test_event_rules.py` | 「連動的後備」不再列為寫不出；測試改驗兩筆 `commission_link`（第一筆 `opinion {voice: 1}`）與 not-expressible 3 條 |
+| AW5 | `docs/systems/LEWD_SYSTEM.md` 1.1 | 軸表之後新增「標籤的 id」表（軸｜id｜標籤｜對應的流竄 AI）：關係 12（`tg_pamper`、`tg_bigsis`、`tg_littlesis`、`tg_ntr`、`tg_group`、`tg_debt`、`tg_bind`、`tg_pain`、`tg_dom`、`tg_sub`、`tg_chaste`、`tg_mark`）、感官 8（`tg_voyeur`、`tg_exposure`、`tg_voice`、`tg_drug`、`tg_outdoor`、`tg_fantasy`、`tg_oral`、`tg_tentacle`）、身體 7（`tg_fetish`、`tg_beast`、`tg_morph`、`tg_genderfluid`、`tg_curvy`、`tg_doll`、`tg_cyborg`）；原軸表不動 |
+| AW5 | `dict/tendency_tags.json`、`tendency_tags.py`、測試 | 1 筆（`tg_voyeur`）→ 27 筆，`src` 指向新表的行；「其他 id 沒定」的 unresolved 取消；測試改驗 27 筆不重複 |
+| AW6 | `docs/content/QUESTS.md` 2885 行 | 「範圍 −3～6、起始 0」→「範圍 −6～+6、起始 0」 |
+| AW7 | `docs/systems/DOWNTIME.md` 4.1 | 表加「場合」欄（19 列）：桃子屋蜂巢店夜班、過載、半夢、第七棚、帝國座 → 歡場；其餘 14 份 → 一般；表下加一條說明（歡場 `kinds` 帶 `pleasure`） |
+| AW10 | `docs/world/DISTRICTS.md` 1.2、1.3 | 無需改：大區之間 12 處（含外環公路 `br_ring_road`）與區內 19 處都已有 `br_` id 欄（DOC-layouts-apply），名字與 AUDIT-sliceC 的清單逐個對上；`mods.py` 不動 |
+| AW11 | `engine/data/rules/facility_types.json`、`engine/tests/data/M2-data-rules.test.ts` | 在 `workplace` 前加 `{ id: 'landmark', name: '地標', functions: [] }`；種類數 47 → 48（M2-data-rules 那一條；M4、M5 的檔只讀不數筆數） |
+
+## 總指揮審定 DOC-AW（2026-12-05）
+
+- 傾向標籤 27 個全部給 id（選項 A）；id 名字照 DOC-AW 定的。
+- AW2 由總指揮直接改：
+
+| 出處 | 原文 | 改寫後 | 為什麼 |
+|---|---|---|---|
+| EVENTS_CITY:2871 | **類型**：兩面；同一件委託不重複。 | **類型**：機會；同一件委託不重複。 | 近似：「兩面」不是事件類型的值 |
+
+- 轉換器照新原文寫 `category: opportunity`，排進下一張 IMP 工單（連同讀 LAYOUTS 的函式）。

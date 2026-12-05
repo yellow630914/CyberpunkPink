@@ -57,7 +57,9 @@ class TestImp19Converters(unittest.TestCase):
         self.assertEqual(by['cm_crowd_shield']['where']['kind'], ['escort', 'rescue'])
         self.assertEqual(by['cm_drunk_target_fit']['where'], {'tags': ['target_drunk'], 'kind': ['entertain'], 'last': True})
         self.assertTrue(all(e['text'] for e in r['entries']))
-        self.assertEqual(sum(1 for u in r['unresolved'] if u['class'] == 'not-expressible'), 4)
+        self.assertEqual([o['kind'] for o in by['cm_reporter_footage']['options'][0]['outcomes']['any']], ['commission_link', 'commission_link'])
+        self.assertEqual(by['cm_reporter_footage']['options'][0]['outcomes']['any'][0]['opinion'], {'voice': 1})
+        self.assertEqual(sum(1 for u in r['unresolved'] if u['class'] == 'not-expressible'), 3)
         self.assertEqual([u for u in r['unresolved'] if u['class'] != 'not-expressible'], [])
 
     def test_condition_defs_exist_for_events(self):

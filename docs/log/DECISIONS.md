@@ -1408,3 +1408,5 @@
 - 2026-12-05（總指揮）：IMP-19 審定 AW1～AW11：AW4 不刪、改成固定給聲量 1；AW10 提前給橋接區 `br_` id；其餘照建議。開 DOC-AW 做 AW5／6／7／10／11。
 - 2026-12-05（文件代理）：DRAW-1 完成（AU2 第一批：蜂巢、四十二番街、舊港的街區 16、橋接區 13、要地 26 層、任務區域 6 層，共 61 張、5,529 格，寫進新設計書 `docs/content/LAYOUTS.md`）：`parse_sheet` 全部讀進（0 unresolved）、引擎 `specialMapProblems` 0 問題；問題 AY1～AY10 見 `dev/work/DRAW-1.md`（出口對面成對、要地入口落點、橋接區 5 端通往還沒畫的街區等）。
 - 2026-12-05（總指揮）：DRAW-1 第一批版面 61 張完成（蜂巢、四十二番街、舊港）；AY1～AY10 照建議；派 DRAW-2 畫 7 張任務專用地圖。
+- 2026-12-05（cpp-data）：DOC-AW 完成：AW4 `cm_reporter_footage` 後備改固定（無論有沒有連動都給聲量 1，有連動另外給 `live_footage`；EVENTS_CITY、COMMISSION_TEMPLATES、字典、轉換器、測試）；AW5 LEWD_SYSTEM 1.1 加「標籤的 id」表（27 個，`tg_` 前綴），`dict/tendency_tags.json` 1 → 27；AW6 QUESTS 流竄 AI 計數器範圍改 −6～+6；AW7 DOWNTIME 4.1 加「場合」欄（歡場五份）；AW10 十二處大區間與十九處區內橋接區的 `br_` id 早已在 DISTRICTS（DOC-layouts-apply），查證無缺；AW11 `facility_types.json` 補 `landmark`（引擎規則 47 → 48）。記錄見 dev/work/IMP-19-catchup.md「DOC-AW 套用紀錄」。
+- 2026-12-05（總指揮）：DOC-AW 完成；傾向標籤 27 個全給 id；AW2 改「機會」（EVENTS_CITY 記者拍到了）。

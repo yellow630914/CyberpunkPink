@@ -2868,7 +2868,7 @@
 
 ### 記者拍到了（`cm_reporter_footage`）
 - **在哪、條件**：委託副本內；現實面；觸發點 `stage`；`where: { tags: [reporter_on_site], face: 'meat' }`。必定擲到。
-- **類型**：兩面；同一件委託不重複。
+- **類型**：機會；同一件委託不重複。
 - **開場**：走廊盡頭有一台一直對著你們的相機，指示燈是亮的。
 - **選項**：
   - 讓它拍（不擲）：無論委託有沒有 `live_footage` 連動，都給 `commission_link { opinion: { voice: 1 }, name: '記者拍到的現場' }`（開場聲量 +1，固定值）；委託有這個連動時，另外照原本給 `commission_link { link: 'live_footage' }`。

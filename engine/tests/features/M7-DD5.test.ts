@@ -73,10 +73,10 @@ function world(): Arena {
   })
 }
 const dice = (...v: number[]): number[] => [...v, ...Array(400).fill(3)]
-const act = (a: Arena, run: BattleRun, u: BattleUnit, id: string) => a.k.battle.getAction(id)!
-const blocksOf = (a: Arena, run: BattleRun, u: BattleUnit, id: string): string[] => act(a, run, u, id).blocks!(run, u)
+const act = (a: Arena, id: string) => a.k.battle.getAction(id)!
+const blocksOf = (a: Arena, run: BattleRun, u: BattleUnit, id: string): string[] => act(a, id).blocks!(run, u)
 const use = (a: Arena, run: BattleRun, u: BattleUnit, id: string, target: string | null = 'f1'): void => {
-  act(a, run, u, id).run(run, u, target ? { unit: target } : null, { action: id })
+  act(a, id).run(run, u, target ? { unit: target } : null, { action: id })
 }
 /** 一路 advance 到輪到 id（最多 16 次） */
 const until = (run: BattleRun, id: string): void => {
@@ -268,7 +268,7 @@ describe('2444 目標的生命與感載比例 needs', () => {
     const run = a.run(dice())
     const u = a.ally(1)
     const f = a.foe(1)
-    const opt = () => a.k.battle.getAction('sk_dd5_finish')!.targets!(run, u).find((o) => o.target.unit === 'f1')!
+    const opt = () => a.k.battle.getAction('sk_dd5_finish')!.targets!(run, u).find((o) => 'unit' in o.target && o.target.unit === 'f1')!
     expect(opt().blocks).toEqual([`${f.name}的生命要在 30% 以下才能用（現在 100／100）。`])
     f.hp!.now = 29
     expect(opt().blocks).toEqual([])
@@ -383,7 +383,7 @@ describe('2447 needs.status_kind', () => {
     run.applyStatus(f, 'burning')
     expect(needsBlocks(run, f, { status_kind: 'dot' })).toEqual([])
     // 技能的目標
-    const opt = (id: string) => a.k.battle.getAction('sk_dd5_prey')!.targets!(run, a.ally(1)).find((o) => o.target.unit === id)!
+    const opt = (id: string) => a.k.battle.getAction('sk_dd5_prey')!.targets!(run, a.ally(1)).find((o) => 'unit' in o.target && o.target.unit === id)!
     expect(opt('f1').blocks).toEqual([])
     expect(opt('f2').blocks).toEqual([`${a.foe(2).name}要帶著任何一種持續傷害或控制類的狀態才能用。`])
   })

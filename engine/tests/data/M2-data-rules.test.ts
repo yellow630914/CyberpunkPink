@@ -263,7 +263,7 @@ describe('M2-data-rules：商店與設施的種類', () => {
       for (const fn of f.functions) expect(FUNCTIONS, `${f.id}.${fn}`).toContain(fn)
     }
     // 41 種加 M4 補的無照診所與黑診所（clinic.grade：unlicensed、black；M4-data-rules）
-    expect(ids).toHaveLength(47) // 47：另加 IMP-19 的工作場所 workplace（AT6）；46：另加 M7-data-rules 的二手車行與載具改裝；44：另加 M6-data-rules 的構裝店 construct_store
+    expect(ids).toHaveLength(48) // 48：另加 IMP-19 DOC-AW 的地標 landmark（AW11）；47：另加 IMP-19 的工作場所 workplace（AT6）；46：另加 M7-data-rules 的二手車行與載具改裝；44：另加 M6-data-rules 的構裝店 construct_store
   })
 })
 

@@ -441,6 +441,11 @@
     ]
   },
   {
+    "id": "landmark",
+    "name": "地標",
+    "functions": []
+  },
+  {
     "id": "workplace",
     "name": "工作場所",
     "functions": []

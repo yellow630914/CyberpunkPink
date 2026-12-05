@@ -3144,3 +3144,24 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2433 | **讀者不用改**：豔名（量表的鍵那一區的 `fame_mult`，往下不乘）、事件權重（主角所在街區的 `categories`、`when: night` 只在黃金時段與深夜、`ids`）、檢定（`checks`，來源 `district`、名字「區域狀態：<名字>（常駐）」；只在戰鬥外）、閘門掃描（那一站的街區）、物價（報價一步「區域狀態：市場（常駐）」，和區域狀態合成一步）、走一格（`travel_mult`）、直播（`district_mult`） | DISTRICTS 各區的區域規則；SITES 1.2 | 「2433」 |
 | 2434 | **不列的**：`districtStates`、條件 `district_state`、`districtStateView`、`cityStateView`、`districtStateText`（`{{district_state}}`）、音樂情境的 `district_states` 都沒有常駐的項目 | dev/adr/0045 二 | 「2434」 |
 | 2435 | **欄位表**：`district.json`、`block.json` 有 `mods`（子欄和 `standingModKeys` 一樣、`additionalProperties: false`），完整的例子寫齊每一個鍵並且過得了 validate | DATA 1.3 | 「2435」 |
+
+## M7-DD5（技能的冷卻 `use.cooldown` 與縮短冷卻 `cooldown_cut`、生命與感載的比例、「帶著某一類狀態」的選擇子、延後到這一輪最後 `order { to: 'last' }`；dev/work/M7-DD5.md、dev/adr/0046）
+
+不變式號碼 2440～2453（2436～2439 留給 M7-engine-E 的後續）。測試在 `engine/tests/features/M7-DD5.test.ts`；跟著改的既有測試：`engine/tests/features/M1b-skill-format.test.ts`（「use.net 裡不認得的鍵」改用 `warmup`）、`engine/tests/features/M1-abilities-edge.test.ts`（`cooldown: 10` 超出範圍照樣擋）。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2440 | **`use.cooldown` 的格式**：`use`（直接一組或 `use.meat`、`use.net`）收 `cooldown`，1～9 的整數（`COOLDOWN_MAX`）；`use.opinion.cooldown` 擋（輿論戰沒有自己的回合）；`kind` 是 `prep`、`daily` 的擋 | SKILLS 1.1；AR8 | 「2440」 |
+| 2441 | **冷卻照自己的回合結束數**：用過之後 `unit.uses['cd:<id>']` 是 N；在自己的回合裡用的（`run.skipsOwnTurnEnd(u, u)`）另記 `cd_skip:<id>`，那一回合的 `turn.end` 只拿掉記號；其餘的 `turn.end`（含失去回合的 `lost: true`）減 1、到 0 拿掉；`turn.start` 拿掉留下的 `cd_skip`。冷卻 1＝第 1 回合用、第 2 回合不能、第 3 回合能。灰掉的原因「冷卻中：自己的回合還要再結束 N 次才能用（這一回合的結束不算）。」（有記號時才帶括號） | SKILLS 1.2；AR8 | 「2441」 |
+| 2442 | **反應與別人的回合**：反應寫了 `cooldown` 的觸發一次就進冷卻、冷卻中不再觸發；不在自己的回合裡用的沒有 `cd_skip`（下一次自己的回合結束就算第一次）；冷卻記在戰鬥單位上，下一場從頭算；主動、姿態、反應兩處、應援都經過 `bumpUses(u, ab, layer, run)` | SKILLS 1.2 | 「2442」 |
+| 2443 | **`cooldown_cut`**：`FEATURE_MOD_KINDS` 有它（`tags` 是技能 id）；用的那一刻算，實際冷卻＝`cooldown − 合計`，最少 0（0 不進冷卻）；已經在冷卻的不回頭改 | SKILLS 1.9 | 「2443」 |
+| 2444 | **目標的比例 `needs`**：`hp_max_pct`、`hp_min_pct`、`load_max_pct`、`load_min_pct`（0～100 的整數）成立是 `now × 100 ≤（≥）max × X`；沒有那一條軌的人不成立（「沒有生命值。」「沒有感載（沒有橋）。」）；原因句帶現在的數字；同一軌 `min` 比 `max` 大擋；內海欄擋 `hp_*`；技能的目標灰掉照這些原因；「低於 30% 的雜兵直接投降」寫得出來 | SKILLS 1.8；M60 | 「2444」 |
+| 2445 | **自己的比例與修正的對手**：`when` 收同樣四個鍵（看自己，原因句開頭「自己」）；`mods[].when` 與 `ai.when` 另收 `other_hp_max_pct`、`other_hp_min_pct`、`other_load_max_pct`、`other_load_min_pct`、`other_status_kind`（看這一次的對手，沒有對手不成立）；技能與 `branch` 的 `when` 不收 `other_*`；內海欄擋生命的比例 | SKILLS 1.8；DATA 第 2 節 | 「2445」 |
+| 2446 | **核心的狀態選擇子**：`BATTLE_STATUS_KINDS`（`control`、`debuff`、`buff`、`wound`、`mark`；`battle_status` 的 `kind` 照它檢查）、`STATUS_DERIVED_KINDS`（`dot`）、`STATUS_SELECTORS`、`STATUS_KIND_NAMES`；`statusMatches(rule, sel)`：`kind` 相同，或 `dot` 而且 `turnStart` 扣生命（`hp < 0`）、擲骰扣生命（`hpDice > 0`）或加感載（`load > 0`）；`statusSelectorProblem`；`unitStatusesOf` 只看 `unit.statuses`。DD1 的 `tags` 只改 `statusMatches` 與 `statusSelectorProblem` | COMBAT_SYSTEM 第 4 節；M61 | 「2446」 |
+| 2447 | **`needs.status_kind`**：字串或非空陣列，帶著其中任何一類就算；原因「<名字>要帶著任何一種持續傷害或控制類的狀態才能用。」；`branch` 的 `needs` 一樣讀得到；不是選擇子的擋 | SKILLS 1.8；M61 | 「2447」 |
+| 2448 | **`unstatus.kinds` 收 `dot`**：比對走 `statusMatches`；`count` 照舊（預設 1） | SKILLS 1.8 | 「2448」 |
+| 2449 | **`order` 的格式**：`with` 與 `to` 只寫一個、至少一個；`to` 只收 `last`；`act_next` 只和 `with` 一起 | COMBAT_SYSTEM 1.2 | 「2449」 |
+| 2450 | **延後：還沒動過的**：`run.delayToEnd(u)` 把他移到先攻順序最後、這一輪最後才動，記 `battle.delayed` 一筆 `{ unit, round, prev }`、一拍（`data { unit, delay: 'now' }`）；輪末（`endRound` 的 `run.settleDelays()`，`round += 1` 之前）倒著放回 `prev` 之後（`null` 放第一個），`prev` 不在順序裡就照先攻插回去；沒有人延後時沒有 `delayed` | COMBAT_SYSTEM 1.2；M15 | 「2450」 |
+| 2451 | **延後：已經動過或正在動的**：記 `{ unit, round: 下一輪 }`、一拍（`delay: 'next'`），順序不動；那一輪開始前移到最後（記 `prev`），那一輪結束放回；已經延後的（這一輪的、排到下一輪的）、退出的、不在場上的、不在順序裡的回傳 false、不記拍 | COMBAT_SYSTEM 1.2 | 「2451」 |
+| 2452 | **存檔檢查**：`battleProblems` 擋 `delayed` 不是陣列、`unit` 不是這場戰鬥的單位、重複、`round` 不是 1 以上的整數、`prev` 不是單位 id 或 `null` | DATA 第 1 節 | 「2452」 |
+| 2453 | **欄位表**：`ability.json` 的 `use`、`$defs.useSet` 有 `cooldown`，`$defs.needs` 有四個比例鍵與 `status_kind`，`$defs.when` 有八個比例鍵與 `other_status_kind`；`params/battle/order.json` 有 `to`（enum `last`）；`unstatus.json` 的 `kinds` 有 `dot`；`buff.json` 的 `mods[].kind` 有 `cooldown_cut` | DATA 第 2 節 | 「2453」 |
