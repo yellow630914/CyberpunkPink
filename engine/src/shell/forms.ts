@@ -55,6 +55,11 @@ export class FormFiller {
     return this.filler.idle()
   }
 
+  /** 還沒寫完的格子的 ref（Filler.refs；整理日誌時先不封存）。 */
+  refs(): string[] {
+    return this.filler.refs()
+  }
+
   /** 請外殼替這些格子照表填（how 同文字槽：report 正在跑的排成「跑完再跑一次」、screen 正在跑或排著的不再排）。 */
   request(forms: readonly ReportForm[], how: 'report' | 'screen'): void {
     const list = (Array.isArray(forms) ? forms : []).map((t): FillRef | { bad: unknown } => (t && typeof t.form === 'string' && typeof t.ref === 'string' ? { id: t.form, ref: t.ref } : { bad: t }))

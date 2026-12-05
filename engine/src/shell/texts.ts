@@ -95,6 +95,11 @@ export class TextFiller {
     return this.filler.idle()
   }
 
+  /** 還沒寫完的格子的 ref（Filler.refs；整理日誌時先不封存）。 */
+  refs(): string[] {
+    return this.filler.refs()
+  }
+
   /**
    * 請外殼替這些格子寫字。how：report 是報告的代辦（正在跑的格子排成「跑完再跑一次」）、screen 是 Game.fillTexts（正在跑或排著的就不再排）。
    * 同步標好「在跑」，所以連叫兩次只跑一次。
