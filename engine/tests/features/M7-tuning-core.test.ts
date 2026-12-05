@@ -74,7 +74,7 @@ const fx = (g: Game, effects: Rec[]): void => {
 const fight = (g: G, mode: 'meat' | 'net' = 'meat') => {
   const setup = { mode, grade: 1, cover: { ally: [0, 0, 0, 0], foe: [0, 0, 0, 0] }, allies: [{ from: 'actor', id: 'pc' }, { from: 'actor', id: 'npc_buddy' }], foes: [{ from: 'unit', unit: (mode === 'net' ? laceUnit() : enemyUnit('minion', 1)) as never }] } as BattleSetup
   const battle = clone(setupBattle(g.k, g.state, setup).battle)
-  const run = new BattleRun(g.k, g.state, battle, Array(64).fill(10))
+  const run = new BattleRun(g.k, g.state, battle)
   const byActor = (id: string) => Object.values(run.battle.units).find((u) => u.actor === id)!
   return { run, pc: byActor('pc'), bud: byActor('npc_buddy'), foe: run.battle.units.f1 as BattleUnit }
 }

@@ -1,9 +1,9 @@
-// M7-small-5 給下游的驗收（pending；dev/work/M7-small-5.md 第 3 節）。引擎這一半已經做完（dev/adr/0060）：
+// M7-small-5 給下游的驗收（dev/work/M7-small-5.md 第 3 節；IMP-34 轉綠後搬進 features）。引擎這一半已經做完（dev/adr/0060）：
 //   - 同一個選項可以同時寫 adult_scene 與 chain（場景做完再接續）；戰敗事件可以 chain 到另一件戰敗事件。
 //   - start_commission 收 on_done（委託做完之後要跑的效果）；參數表已經有這個欄位。
 //   - 調校的 cons 寫得出 { stat: 'sink_floor', amount: 2 }（裝著時沉溺的下限 +2）與 { stat: 'sink_weekly_gain', amount: 2 }（沉溺每週 +2）。
-// 這裡驗轉換器的產出（tools/import/out/all.pack.json、tuning.pack.json 與 unresolved）。文件單改好 DEFEAT_EVENTS、轉換器重跑之後這個檔全綠，搬到 tests/data/。
-// 跑法（engine/）：npx vitest run --config vitest.pending.config.ts M7-small-5-downstream
+// 這裡驗轉換器的產出（tools/import/out/all.pack.json、tuning.pack.json 與 unresolved）。轉換器重跑之後要維持全綠。
+// 跑法（engine/）：npx vitest run tests/features/M7-small-5-downstream.test.ts
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

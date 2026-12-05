@@ -627,6 +627,14 @@
 - 技能：反應的 `trigger.on` 多 `damaged`（受到一筆傷害之前；`react.damage` 加減這一下）、`trigger.type`（傷害類型或陣列：attacked、hit、after、damaged 比對這一下的類型）；`react` 多 `adv`、`on_miss`（attacked：沒打中之後做的效果）、`jack_out: true`（out_before：內海裡倒下改成拔線）；姿態多 `stance_rounds`（開到第幾輪為止，之後自動收起、做 `do_off`）、`stance_picks { on?, off? }`（開、關時選人：`key`、`label`、`kind` foe／ally、`required`、`needs`、`range`、`adjacent`）。技能的 `heal`、`vent` 的標籤是 `[skill, 技能 id]`（修正可以只限某一個技能）。
 - 條件：`has_outfit { style?, min? }`（features/gear：背包裡的服裝，穿著的也算；設計圖 kind 是 armor 的成品，或實例資料寫了 `data.style`、`data.styles` 的道具；寫了 style 只數那個風格；飾品不算）。
 
+**M7-tuning-core 加的**（dev/adr/0061；M7-tuning-engine 與 M7-skill-mech-a 的收尾：TE-1、MA6、MA9、MA13、MA15、MA17）：
+
+- 效果 `cover` 多 `until`（`own_turn_start`、`own_turn_end`）：暫時的升降照做的人的回合拿掉（到他的下一個回合開始或結束；在自己的回合裡給、到回合結束的，這個回合的結束不算），他退出戰鬥也拿掉；和 `rounds` 只能寫一個。原本 abilities 的效果 `cover_temp` 拿掉，跑位射擊寫 `{ "op": "cover", "who": "self", "levels": 1, "until": "own_turn_start" }`。暫時的升降不改那一格本身（打不破、拆不掉，補位時跟著格子走；同一格再給一次換成新的那一次），到期讓站在上面的人變回暴露時照樣排進監視。
+- 效果 `subdue` 多 `waive`（放掉的條件的清單，現在只有 `lose_turn`：不用等對方過載、失去回合）；束帶、近身、精英與首領的餘韻照舊。牽著走寫 `{ "op": "subdue", "bonus": 4, "waive": ["lose_turn"] }`，配技能的 `needs.overloaded: battle`。
+- `item` 多 `style_pick { count, from? }`：拿到的時候選 `count`（1～3）個風格（`from` 寫了只能從裡面選，是 LEWD_SYSTEM 第 2 節的風格標籤 id），寫進那一疊的實例資料：一個是 `data.style`、兩個以上是 `data.styles`，條件 `has_outfit` 讀它。一夜限定的換裝包是 `{ "count": 1 }`、快速換裝是 `{ "count": 3 }`。買的時候購物車的列帶 `styles`（店的架上那一列多 `style_pick`）；效果 `item` 多 `styles`（拿到時選好的風格，只有寫了 `style_pick` 的物品能寫）。
+- 戰鬥裡自己擲的豁免（`run.save`）算齊被動效果的 `check`：情境標籤（戰場的 `net`、`watched`／`audience:<n>`、`carry`、`mech`、`hurt`、對手的單位標籤、`resist_*`）、基本功（`skills`）、屬性（`attrs`）、對象（`vs`：對手是那個人）；`per` 用單位這一場的軌道值（感載、生命、餘韻）。
+- 兩種「抵抗」（[CORE_RULES](CORE_RULES.md) 4.3 節）：**抵抗標籤** `resist_*`（被動效果 `{ check: { tags: ['resist_lure'] } }` 的加減，算在被檢定的人那一邊）與**抵抗修正**（戰鬥修正 `resist`，加在對他擲的檢定的 DC 上）。標籤對照：`hack:control`（控制類的快駭）與控制類的狀態 → `resist_control`；`persuade`（勸降）、`tease`（誘惑攻擊）→ `resist_lure`；對手帶 `lace:pink` → `resist_lace`。
+
 **M7-small-1 加的**（dev/adr/0057）：
 
 - `battle_status` 的 `id` 不能是 `guard`、`taunt`、`stealth`（GDD7-1）：這三個字留給單位標籤 `immune:guard`、`immune:taunt`、`immune:stealth`，狀態用它當 id 會和「不吃這個狀態」的免疫撞名；換一個 id（`bodyguard`、`taunting`、`cloaked`），旗標寫 `guard: true` 這類。
@@ -754,7 +762,7 @@
   },
   "outside": {
     "cap": 2, "kind": "active", "use": { "ap": 2, "per_fight": 1 },
-    "meat": { "target": "enemy", "range": [1, 1], "needs": { "overloaded": "battle" }, "do": [{ "op": "subdue", "bonus": 4 }] },
+    "meat": { "target": "enemy", "range": [1, 1], "needs": { "overloaded": "battle" }, "do": [{ "op": "subdue", "bonus": 4, "waive": ["lose_turn"] }] },
     "domain_scale": "weak"
   }
 }

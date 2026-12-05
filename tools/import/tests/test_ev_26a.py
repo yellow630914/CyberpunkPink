@@ -285,7 +285,9 @@ class EffectWritings(unittest.TestCase):
         self.assertEqual(directive_problems(ok), [])
         self.assertTrue(directive_problems({'outcomes': {'any': [{'kind': 'fight', 'ranks': [2, 3]}]}}))
         self.assertTrue(directive_problems({'outcomes': {'any': [{'kind': 'fight'}, {'kind': 'chain', 'event': 'x'}]}}))
-        self.assertTrue(directive_problems({'outcomes': {'any': [{'kind': 'chain', 'event': 'x'}]}, 'adult_scene': {'when': 'always'}}))
+        # chain 與 adult_scene 同寫＝場景做完再接續（M7-small-5、ADR 0060）；fight 與 adult_scene 照舊擋
+        self.assertEqual(directive_problems({'outcomes': {'any': [{'kind': 'chain', 'event': 'x'}]}, 'adult_scene': {'when': 'always'}}), [])
+        self.assertTrue(directive_problems({'outcomes': {'any': [{'kind': 'fight', 'faction': 'eden'}]}, 'adult_scene': {'when': 'always'}}))
 
 
 class Bn11(unittest.TestCase):

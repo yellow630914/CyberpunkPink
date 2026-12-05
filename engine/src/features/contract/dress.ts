@@ -10,7 +10,7 @@
 
 import type { ActorId, Change, Condition, Effect, GameState, Kernel, ReportDraft } from '../../core'
 import { DEGREE_NAME, contentAllowed, effectCtx, isRecord, rollCheck } from '../../core'
-import { RESIST_ATTR, RESIST_SKILL, RESIST_TAGS, draftOf, resistPlan } from './draft'
+import { RESIST_ATTR, RESIST_SKILL, CONTRACT_RESIST_TAGS, draftOf, resistPlan } from './draft'
 import type { Contract, ContractRule } from './model'
 import { extOf, pcOf } from './model'
 
@@ -65,7 +65,7 @@ export function dressRules(k: Kernel, state: GameState, actor: ActorId, rules: r
     let resistLine: string | null = null
     if (resists) {
       const plan = resistPlan(k, state, actor, contract)
-      const roll = rollCheck(k.stats, state, { actor, attr: RESIST_ATTR, skill: RESIST_SKILL, dc: plan.dc, purpose: `${DRESS_ACTION}/${String(r.value)}`, tags: RESIST_TAGS })
+      const roll = rollCheck(k.stats, state, { actor, attr: RESIST_ATTR, skill: RESIST_SKILL, dc: plan.dc, purpose: `${DRESS_ACTION}/${String(r.value)}`, tags: CONTRACT_RESIST_TAGS })
       rolled = true
       const detail = `（定力檢定：骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}，${DEGREE_NAME[roll.degree]}）`
       if (roll.degree === 'success' || roll.degree === 'critical') {

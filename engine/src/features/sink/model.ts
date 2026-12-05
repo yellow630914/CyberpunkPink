@@ -4,7 +4,7 @@
 // 不碰登錄表（登記在 index.ts）。
 
 import type { ActorId, Condition, ContentEntry, GameState, Kernel, PassiveEffect } from '../../core'
-import { clone, isRecord, isSafeInt, toMinutes, weeklyRule } from '../../core'
+import { RESIST_CONTROL, RESIST_LURE, clone, isRecord, isSafeInt, toMinutes, weeklyRule } from '../../core'
 
 export const OWNER = 'sink'
 export const RULE_KIND = 'sink_rule'
@@ -90,13 +90,13 @@ const perceptionCheck = (amount: number): PassiveEffect => ({ check: { skills: [
 export const DEFAULT_SINK_RULES: SinkRules = {
   bands: [
     { min: 0, id: 'clear', name: '清明', effects: [] },
-    { min: 20, id: 'tipsy', name: '微醺', effects: [perceptionCheck(1), tagCheck(['resist_lure'], -1)] },
+    { min: 20, id: 'tipsy', name: '微醺', effects: [perceptionCheck(1), tagCheck([RESIST_LURE], -1)] },
     {
       min: 40, id: 'indulgent', name: '貪歡',
       effects: [{ stat: 'afterglow_cap', amount: 1 }, { mod: 'load_dealt_pct', amount: 10 }, skillCheck(['composure'], -1)],
       weekly: { trigger: 'impulse' },
     },
-    { min: 60, id: 'drunk', name: '迷醉', effects: [skillCheck(['composure'], -1), tagCheck(['resist_control'], -2)], weekly: { hostility: 1 } },
+    { min: 60, id: 'drunk', name: '迷醉', effects: [skillCheck(['composure'], -1), tagCheck([RESIST_CONTROL], -2)], weekly: { hostility: 1 } },
     { min: 80, id: 'edge', name: '溺感邊緣', effects: [], double: true },
     // 100 以上照樣加倍，和 80～99 一致（CORE_RULES 4.3 節；使用者 2026-11-26）：檢定的加減與餘韻的正面效果加倍，承受層數的加成不加倍
     { min: 100, id: 'sunk', name: '溺感', effects: [{ stat: 'afterglow_cap', amount: 2 }], double: true },

@@ -13,7 +13,7 @@
 
 import type { ActorId, Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, DEGREE_NAME, checkParts, contentAllowed, formatAmount, rollCheck } from '../../core'
-import { RESIST_ATTR, RESIST_SKILL, RESIST_TAGS, draftOf, passChance, pcName, resistPlan, rollBeat } from './draft'
+import { RESIST_ATTR, RESIST_SKILL, CONTRACT_RESIST_TAGS, draftOf, passChance, pcName, resistPlan, rollBeat } from './draft'
 import type { ResistPlan } from './draft'
 import type { Contract, Order, OrderKind } from './model'
 import {
@@ -77,7 +77,7 @@ export function chooseDraft(k: Kernel, state: GameState, o: ChooseOpts): ReportD
     return draftOf(state, 'action', CHOOSE_ACTION, [extChange(ext)], [`你收下了${who}的${name}，答應照做。`], 'comply')
   }
   const plan = resistPlan(k, state, pc, c)
-  const roll = rollCheck(k.stats, state, { actor: pc, attr: RESIST_ATTR, skill: RESIST_SKILL, dc: plan.dc, purpose: `${CHOOSE_ACTION}/${order.id}`, tags: RESIST_TAGS })
+  const roll = rollCheck(k.stats, state, { actor: pc, attr: RESIST_ATTR, skill: RESIST_SKILL, dc: plan.dc, purpose: `${CHOOSE_ACTION}/${order.id}`, tags: CONTRACT_RESIST_TAGS })
   const passed = roll.degree === 'success' || roll.degree === 'critical'
   const unforced = !passed && !forceable(order.kind, contentAllowed(state.rules, 'pc_unwilling'))
   const beats = [rollBeat(pc, roll, 'contract.roll')]

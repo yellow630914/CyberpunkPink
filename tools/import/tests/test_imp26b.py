@@ -92,13 +92,13 @@ class TwoStage(unittest.TestCase):
 
 
 class CommissionOnDone(unittest.TestCase):
-    def test_engine_gap_by_default(self):
-        # 引擎的 start_commission 目前沒有 on_done：不寫進包，記 engine-gap（hold false）
+    def test_written_by_default(self):
+        # 引擎的 start_commission 已有 on_done（M7-small-5、ADR 0060）：預設就寫進包，unresolved 不再有那四條 engine-gap（IMP-34）
         e = ev('wa_mm_queen_thin')
         sc = [x for o in e['options'] for g in o['outcomes'].values() for x in g if x['kind'] == 'start_commission']
-        self.assertTrue(sc and all('on_done' not in x for x in sc))
+        self.assertTrue(sc and all('on_done' in x for x in sc))
         gaps = {u['id'] for u in conv()['unresolved'] if u['class'] == 'engine-gap'}
-        self.assertTrue({'wa_mm_queen_thin', 'wa_mm_queen_registry', 'wa_mm_majesty_scepter', 'wa_mm_ako_persona'} <= gaps)
+        self.assertFalse({'wa_mm_queen_thin', 'wa_mm_queen_registry', 'wa_mm_majesty_scepter', 'wa_mm_ako_persona'} & gaps)
         pend = [u for u in conv()['unresolved'] if u['class'] == 'on-done']
         self.assertEqual([u['id'] for u in pend], ['wa_mm_unfinished_subject'])   # roster_add 沒寫是誰
 

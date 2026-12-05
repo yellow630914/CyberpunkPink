@@ -12,7 +12,7 @@
 
 import type { Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, contentAllowed, rollCheck } from '../../core'
-import { RESIST_ATTR, RESIST_SKILL, RESIST_TAGS, draftOf, resistPlan, rollBeat } from './draft'
+import { RESIST_ATTR, RESIST_SKILL, CONTRACT_RESIST_TAGS, draftOf, resistPlan, rollBeat } from './draft'
 import type { ResistPlan } from './draft'
 import type { ContractRule, Home, Held, HolderEventKind, Relation } from './model'
 import {
@@ -167,7 +167,7 @@ export function triggerDraft(k: Kernel, state: GameState, o: TriggerOpts): Repor
   h.triggered[o.kind] = dayOf(state)
   if (willRoll(k, state, o.npc, h, o.kind)) {
     const plan: ResistPlan = resistPlan(k, state, o.npc, h)
-    const roll = rollCheck(k.stats, state, { actor: o.npc, attr: RESIST_ATTR, skill: RESIST_SKILL, dc: plan.dc, purpose: `${TRIGGER_ACTION}/${o.npc}/${o.kind}/${dayOf(state)}`, tags: RESIST_TAGS })
+    const roll = rollCheck(k.stats, state, { actor: o.npc, attr: RESIST_ATTR, skill: RESIST_SKILL, dc: plan.dc, purpose: `${TRIGGER_ACTION}/${o.npc}/${o.kind}/${dayOf(state)}`, tags: CONTRACT_RESIST_TAGS })
     if (roll.degree === 'success' || roll.degree === 'critical') {
       const changes = [
         { op: 'rng', advance: 1 } as const, extChange(ext),

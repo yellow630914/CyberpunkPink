@@ -222,15 +222,27 @@ def _cast_of(f, names, un, eid, line) -> tuple:
     """登場一行 → (事件的 cast, { 版本: [換掉或新增的人] })。
     default 的人從「default：…」（沒有標記時整行）讀；版本換掉的人從「**版本 cast**」讀（ADR 0056 第一節 1.1；DOC-EV7）。
     套上之後只差性別的合成 gen.gender 物件，其餘寫進 versions.<版本>.cast（merge_versions_over）。"""
-    pre, post = _split_version_cast(f.body)
+    body = f.body
+    mcar = re.search(r'(?:三位|每一位|全部)?都寫\s*`carry:\s*false`(?:（[^）]*）)?。?', body)   # 「三位都寫 `carry: false`」：每一位登場角色 chain 時不沿用前一件同名的人（M7-small-5 Q6）
+    if mcar:
+        body = (body[:mcar.start()].rstrip() + ' ' + body[mcar.end():].lstrip()).strip()
+        if body.endswith('；') or body.endswith(';'):
+            body = body[:-1]
+    pre, post = _split_version_cast(body)
     vt = _cast_by_version(pre)
     dtext = vt.get('default')
     if dtext is None:
         dtext = next(iter(vt.values()), '')
     base = _items_of_cast(dtext, names, un, eid, line)
+    nocarry = (lambda c: c.__setitem__('carry', False) if c.get('gen') else None) if mcar else (lambda c: None)
+    for c in base:
+        nocarry(c)
     if post is None:
         return base, {}
     items = _version_cast_items(post, names, un, eid, line)
+    for its in items.values():
+        for c in its:
+            nocarry(c)
     per = {'default': base}
     for v, its in items.items():
         lst = [dict(c) for c in base]

@@ -1,7 +1,7 @@
 // L6 功能 contract 的報告骨架與檢定的小工具（play.ts、time.ts 共用）。
 
 import type { ActorId, Change, CheckRoll, GameState, Kernel, ReportDraft, RollPart, TimelineBeat } from '../../core'
-import { DEGREE_NAME, DOCILITY_VS_PREFIX, checkParts, clone, dcFor, makeCheck, vsStat } from '../../core'
+import { DEGREE_NAME, DOCILITY_VS_PREFIX, RESIST_CONTRACT, checkParts, clone, dcFor, makeCheck, vsStat } from '../../core'
 import type { Contract } from './model'
 import { DOCILITY_STAT, contractRules, pcOf, sinkPenalty } from './model'
 
@@ -49,7 +49,8 @@ export interface ResistPlan {
 export const RESIST_ATTR = 'resolve'
 export const RESIST_SKILL = 'composure'
 /** 契約發起的抗拒帶 resist_contract，不帶 resist_control：沉溺 60 以上分段的「抗拒控制 −2」不套在契約指令上（使用者 2026-11-25；沉溺的懲罰只留 EVENTS 4.5 的 DC 加值）。其他「抗拒控制」的檢定（控制類快駭等）照舊帶 resist_control，sink 認得它 */
-export const RESIST_TAGS = ['resist_contract']
+// 名字（M7-tuning-core MA6）：原本叫 RESIST_TAGS，和核心的 RESIST_TAGS（檢定標籤 → 抵抗標籤的對照）撞名，改成 CONTRACT_RESIST_TAGS
+export const CONTRACT_RESIST_TAGS = [RESIST_CONTRACT]
 
 /** 抗拒的 DC 與成功率：12 ＋ 4（管理級）＋ ⌊（馴化有效值 ＋ 對持約人的 docility_vs）÷ 10⌋ ＋ 沉溺的懲罰 − 主僕關係（夥伴、戀人）。DC 另外加存檔難度的偏移。 */
 export function resistPlan(k: Kernel, state: GameState, actor: ActorId, c: Contract): ResistPlan {
@@ -62,6 +63,6 @@ export function resistPlan(k: Kernel, state: GameState, actor: ActorId, c: Contr
     { label: '沉溺', value: sinkPenalty(r.sink, sink) }, { label: '主僕關係', value: c.relation === 'partner' || c.relation === 'lover' ? r.relation : 0 },
   ].filter((b) => b.value !== 0 || b.label === '基本')
   const dc = dcFor(breakdown.reduce((s, b) => s + b.value, 0), state.rules)
-  const parts = checkParts(k.stats, state, actor, { attr: RESIST_ATTR, skill: RESIST_SKILL, tags: RESIST_TAGS })
+  const parts = checkParts(k.stats, state, actor, { attr: RESIST_ATTR, skill: RESIST_SKILL, tags: CONTRACT_RESIST_TAGS })
   return { dc, breakdown, parts, chance: passChance(parts, dc) }
 }

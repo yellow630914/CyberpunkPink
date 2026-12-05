@@ -367,11 +367,11 @@
   | `hurt` | 重傷（生命低於上限的一半） | 角色；戰鬥裡看單位 |
   | `net` | 人在內海（潛網、潛入、內海的戰鬥） | netrun、dive、戰鬥 |
   | `scene`、`position:<體位標籤>`（例 `position:束縛`）、`sync:deep` | 在成人場景裡；這一場的體位；同步檔位深以上（戰鬥裡看單位的 `sync:<檔>`） | scene、戰鬥 |
-  | `watched`、`audience:1`、`audience:2` | 有人在看：直播中、成人場景有人在看或三人以上的場、舞台的節目（之後加內海戰鬥的群眾）；觀眾的級距 1、2 以上（累加式：級距 2 同時帶兩個。直播冷清 0、熱 1、爆 2；地下室與 live house 0、劇場 1、祭典與巨蛋 2；人群中 0） | 核心照掛點 `audience` 發（live、scene 回答；dev/adr/0059 第一節）；舞台的節目由 channel 在節目檢定自己帶 |
+  | `watched`、`audience:1`、`audience:2` | 有人在看：直播中、成人場景有人在看或三人以上的場、舞台的節目、內海戰鬥的群眾（圍觀、召集）；觀眾的級距 1、2 以上（累加式：級距 2 同時帶兩個。直播冷清 0、熱 1、爆 2；地下室與 live house 0、劇場 1、祭典與巨蛋 2；人群中 0） | 核心照掛點 `audience` 發（live、scene、netcombat 回答；dev/adr/0059 第一節、dev/adr/0061 第四節）；舞台的節目由 channel 在節目檢定自己帶 |
   | `carry` | 借槽中的帶潛與被帶潛（[CYBERSPACE](CYBERSPACE.md) 2.3 節），人在內海 | deck（看得到 `net` 之後才發） |
   | `mech` | 戰鬥裡開著機甲 | mech |
   | `tease` | 誘惑攻擊（對防守值擲） | 技能的檢定 |
-  | `resist_lure`、`resist_lace`、`resist_control` | 被打的人的抵抗（加在他的防守值與豁免）：誘惑與勸降（`tease`、`persuade`）；對手是粉蕾絲（`lace:pink`）；控制類快駭 | 核心（`RESIST_TAGS`；`resist_lace` 看對手的單位標籤） |
+  | `resist_lure`、`resist_lace`、`resist_control`、`resist_contract` | 抵抗標籤（[CORE_RULES](CORE_RULES.md) 4.3 節「兩種抵抗」；和技能的抵抗修正 `resist` 不同）：被打的人的抵抗，加在他的防守值與豁免：誘惑與勸降（`tease`、`persuade`）；對手是粉蕾絲（`lace:pink`）；控制類快駭與控制類的戰鬥狀態；契約指令 | 核心（`RESIST_TAGS`；`resist_lace` 看對手的單位標籤；控制類的狀態由 `applyStatus` 的豁免帶）；`resist_contract` 由 contract 的抗拒檢定自己帶 |
   | `lace`、`lace:<色>` | 戰鬥裡，對手是蕾絲 | 對手的單位標籤 |
   | `trade`、`steal`、`rumor`、`unlock`、`flee`、`repair`、`first_aid` | 殺價、扒竊與偷、打聽、撬鎖、甩掉追的人、修理、急救 | 行動種類的資料 |
   | `unlock` | 打開上鎖的東西、破解閘門 | explore、netrun |
