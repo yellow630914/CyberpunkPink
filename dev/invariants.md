@@ -2981,6 +2981,18 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2233 | **system 不隨請求變（資料）**：任務檔的段落、前段、後段不含每次不同的變數；narrate 的 `volatile` 是 `buzz`、sink 的是 `sink_kinds`、`sink_range`（W11）；用外殼組 narrate（有沒有導演意圖與身邊的人、閒話不同）`systemParts` 逐字相同；`direction`、`bystanders`、sink 的 role 與 framework 的說明句開頭寫「（有才有）」 | ADR 0036 第四節 | 「2233」 |
 | 2234 | **世界書的短版欄位**：`lore_entry` 欄位表有 `extensions.cpp.brief`（`maxLength` 300、`x-cpp.suggest` 150），變體也有；301 字被欄位表擋、300 字不擋 | DATA 1.3；PROMPTS 9.3 | 「2234」 |
 
+## M7-context-ui（服務商分段、描述一組與字數、預覽三段、配方與世界書開關、用量三欄；dev/work/M7-context-ui.md）
+
+不變式號碼 2235～2239。測試在 `ui/tests/workshop/M7-context-ui.test.ts`（20 條）。介面不寫規則：建議字數、上限、句數、筆數範圍、命中率都讀引擎給的。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2235 | **Anthropic 的 user 分段**：user 有 `parts` 時送成內容陣列，每一段一個 text 區塊，`cache: true` 的那一段帶 `cache_control: { type: 'ephemeral' }`（不帶 ttl）；沒有 `parts` 是字串；整份請求最多 `MAX_CACHE_BREAKPOINTS` 個，多的照順序（system 先）從後面拿掉並警告一次 | PROMPTS 2.13、3.4 | 「2235」 |
+| 2236 | **相容服務的 user 分段**：`cacheMarkFor` 有值而且模型名稱（小寫）不含 `gemini` 才送內容陣列；場景那一塊不帶 ttl（`on_1h` 的 ttl 只在 system）；`gemini`、`cacheMark: off`、DeepSeek、OpenAI 官方送 `content` 字串（等於 `parts` 接起來）；Gemini、Vertex 讀 `content` | PROMPTS 3.4 | 「2236」 |
+| 2237 | **世界編輯器的描述一組**：`FormModel.descGroup.keys` 的欄位放在「描述（給 AI 看的）」一組並附一句說明；描述欄位顯示「N／建議 S」，list 顯示句數與每一句的字數，超過建議（或 `descFieldNotes` 有提醒）時變提醒並加「比建議的長，AI 可能只拿到前面幾欄」；只提醒、不擋存；`note` 旁邊有「不會送給 AI」；載入報告列 `PackReportRow.dropped`（那一筆照套上、拿掉某一欄） | DATA 1.4；ADR 0036 W10 | 「2237」 |
+| 2238 | **預覽三段與斷點**：列照 `PreviewRow.layer` 分成「每局（system）」（system、成人、尾巴）、「場景」、「每次」三段；快取斷點畫一條線，標「① 斷點」「② 斷點」「場景斷點」（編號與名字是引擎的 `cacheLabel`）；場景層的塊標「留著的」或「這一次新加的」，`sceneRebuilt` 時段首一行「這一次會重排（換了場景、或超過上限）」；`loreOff` 時整組顯示「這個任務的世界書關著」與打開的連結 | PROMPTS 2.2、3.5 | 「2238」 |
+| 2239 | **配方、世界書開關、用量**：`withRecipe` 只寫和預設不同的欄位（筆數、字數、一筆的上限、`off`、`fields` 照描述 kind 比），`null` 恢復預設，一類或整個 `recipe` 空了就拿掉；欄位的勾選照 `describers()`，`fields` 沒寫是全部，一改就把這個角色的每一個描述 kind 都寫出來；`withTaskLore` 可寫 `on`、`form`（`null` 拿掉），不動 `modes`、`maxChars`、`match`；預設關著的任務被打開時提示「會多送世界書的字」；用量每列多每局、場景、每次三欄（標「（估計）」），沒有分層資料顯示「—」，提示照引擎的 `hints` | PROMPTS 2.11、3.5、9.3 | 「2239」 |
+
 ## M7-engine-B（暫時狀態：狀態表 `condition_def`、效果 `condition`、到期、下一次檢定、`habit:<傾向>`；dev/work/M7-engine-B.md、dev/adr/0038）
 
 不變式號碼 2260～2274。測試在 `engine/tests/features/M7-engine-B.test.ts`；跟著改的既有測試：`engine/tests/core/M4-core-passive.test.ts`（被動來源十二種）、`engine/tests/data/M1b-data-rules.test.ts`（戰鬥狀態多一個 `weak_spot`）。

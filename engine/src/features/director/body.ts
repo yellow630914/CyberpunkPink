@@ -6,7 +6,7 @@
 //   多段的事件      { text?, stages: [{ text?, options } | { inherit, text?, options?, adult_scene? }] }
 //   分版本的事件    { versions: { default, masc?, yuri? } }，每個版本自己是 { text, stages } 或 { text, options }
 //   fallback        用到的標籤被關掉時改走哪一件（事件的 id）
-//   cast            [{ role, npc? | known? | gen? | trigger? }]，最多 2 位；role 是 $a、$b 的 a、b；trigger: 'with' 是觸發點帶的人（打工帶的夥伴）
+//   cast            [{ role, npc? | known? | gen? | trigger? }]，最多 4 位（M7-engine-A）；role 是 $a～$d 的 a～d；trigger: 'with' 是觸發點帶的人（打工帶的夥伴）；gen 的格式與依版本的性別在 cast.ts
 //   選項            { id?, text, need?, show_locked?, check?: [基本功, 屬性?, 難度], outcomes: { critical?, success?, fail?, fumble?, any? }, adult_scene?, flags?, ends? }
 //   難度            階梯的名字（easy、normal、hard、extreme、legendary、mythic）或一個整數的 DC（問話 10 ＋ 等級 × 2 這類）
 //   結果的每一筆    效果 { kind, ... }（由 k.effects 管），或指示 { kind: 'fight', foes, cover?, faction? }、{ kind: 'chain', event }、{ kind: 'start', activity, setup? }、
@@ -14,18 +14,17 @@
 //                   start 開一種登記過、而且列在 event_rule 的 startable 的活動（預設只有輿論戰 opinion；M5-opinion-desk）
 
 import type { Condition, ContentEntry, Degree, GameState, Kernel } from '../../core'
-import { ATTR_IDS, DC_TIERS, blankState, effectCtx, isRecord, isSafeInt } from '../../core'
+import { ATTR_IDS, DC_TIERS, blankState, effectCtx, fillPlaceholders, isRecord, isSafeInt } from '../../core'
 import { hasToken, isSeam, seamProblems } from './seams'
 import { startableActivities } from './model'
+import { VERSION_IDS, castProblems } from './cast'
 
-export const VERSION_IDS = ['default', 'masc', 'yuri'] as const
+export { CAST_TRIGGERS, MAX_CAST, VERSION_IDS } from './cast'
 export const OUTCOME_KEYS = ['critical', 'success', 'fail', 'fumble', 'any'] as const
 export type OutcomeKey = (typeof OUTCOME_KEYS)[number]
 export const SCENE_WHEN = ['always', 'success', 'fail'] as const
 /** 事件的選項最多幾個（EVENTS 2.1）。「我要做別的」不算在內，它永遠多一個。 */
 export const MAX_OPTIONS = 4
-/** 登場角色最多幾位（EVENTS 2.1）。 */
-export const MAX_CAST = 2
 /** 數字 DC 的範圍。 */
 export const DC_MIN = 1
 export const DC_MAX = 40
@@ -245,12 +244,12 @@ export function sceneWhenMatches(when: unknown, degree: Degree | null): boolean 
 
 // ---- 登場角色的代號 ----
 
-/** 把字串值剛好是 $a、$b、$pc 的換成登場角色的 id（整份結構往下找）；對不上的 $ 字串原樣留著。回傳新的，不改傳進來的。 */
+/**
+ * 把代號換成 id（整份結構往下找）：字串剛好是 $a、$pc、$faction 的換成那個 id；結尾是 _$a 的（旗標名、計數器名「每個人一份」，`ntr_kuga_accept_$a`）結尾換成 _<id>，
+ * 物件的鍵也照結尾的規則換（M7-engine-A；核心 fillPlaceholders，日子的列共用）。對不上的 $ 字串原樣留著。回傳新的，不改傳進來的。
+ */
 export function substitute<T>(value: T, ids: Record<string, string>): T {
-  if (typeof value === 'string') return (value.startsWith('$') && ids[value.slice(1)] !== undefined ? ids[value.slice(1)] : value) as T
-  if (Array.isArray(value)) return value.map((v) => substitute(v, ids)) as unknown as T
-  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, substitute(v, ids)])) as T
-  return value
+  return fillPlaceholders(value, ids)
 }
 
 // ---- 格式檢查 ----
@@ -272,7 +271,7 @@ function sceneProblems(raw: unknown, path: string): string[] {
   if (raw.solo !== undefined && typeof raw.solo !== 'boolean') p.push(`${path}.solo 要是 true 或 false`)
   if (raw.solo === true) {
     if (raw.circles !== undefined) p.push(`${path}：單人的場景（solo）沒有對象，不能寫 circles`)
-  } else if (!(Array.isArray(raw.circles) && raw.circles.length > 0 && raw.circles.every((c) => isTextList(c) && c.length > 0))) p.push(`${path}.circles 要是 [[參與的人]]（$pc 是主角，$a、$b 是登場角色）；一個人的場景寫 solo: true`)
+  } else if (!(Array.isArray(raw.circles) && raw.circles.length > 0 && raw.circles.every((c) => isTextList(c) && c.length > 0))) p.push(`${path}.circles 要是 [[參與的人]]（$pc 是主角，$a～$d 是登場角色）；一個人的場景寫 solo: true`)
   for (const key of ['gate', 'nature', 'role', 'goal', 'start_position']) if (raw[key] !== undefined && !isText(raw[key])) p.push(`${path}.${key} 要是字串`)
   return p
 }
@@ -416,25 +415,6 @@ function stageProblems(k: Cx, s: unknown, path: string, phase: BodyPhase, state:
     p.push(...optionListProblems(k, s.options, `${path}.options`, phase, state))
     if (s.adult_scene !== undefined) p.push(`${path}.adult_scene 只能和 inherit 一起寫（一般的選項把 adult_scene 寫在選項上）`)
   }
-  return p
-}
-
-/** cast 的 trigger 認得哪幾種（觸發點 where 的鍵）。 */
-export const CAST_TRIGGERS = ['with'] as const
-
-function castProblems(list: unknown): string[] {
-  if (list === undefined) return []
-  if (!Array.isArray(list) || list.length > MAX_CAST) return [`cast 要是登場角色的陣列（0～${MAX_CAST} 位）`]
-  const p: string[] = []
-  const roles = new Set<string>()
-  list.forEach((c, i) => {
-    if (!isRecord(c)) return void p.push(`cast[${i}]：要是 { role, npc? | known? | gen? | trigger? }`)
-    if (typeof c.role !== 'string' || !/^[a-z][a-z0-9_]*$/.test(c.role) || c.role === 'pc') p.push(`cast[${i}].role 要是代號（小寫英文，例：a、b；pc 是主角，不能用）`)
-    else if (roles.has(c.role)) p.push(`cast[${i}].role：代號 ${c.role} 重複`)
-    else roles.add(c.role)
-    if ([c.npc, c.known, c.gen, c.trigger].filter((x) => x !== undefined).length > 1) p.push(`cast[${i}]：npc、known、gen、trigger 只能寫一個`)
-    if (c.trigger !== undefined && !(CAST_TRIGGERS as readonly unknown[]).includes(c.trigger)) p.push(`cast[${i}].trigger 只能是 ${CAST_TRIGGERS.map((t) => `'${t}'`).join('、')}（觸發點帶的人：with 是打工帶的夥伴）`)
-  })
   return p
 }
 

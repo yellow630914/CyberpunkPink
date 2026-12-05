@@ -1,3 +1,12 @@
+# 總指揮審定（2026-12-05；技能保留機制，使用者選補 DD1～DD7）
+
+- AQ1～AQ13 全部照建議。
+- M7-perk-stats 合併 DD6，收 S1、S2、S10、S11、AQ1～AQ5、AQ12，與 whitebox「特質：重複」的紅。
+- AQ6：開 M7-night-skills（perk-stats 之後）。AQ9／AQ10：開 M7-skill-mech a／b／c（a 先，第 0 步補現實欄對照）；戰鬥判定的缺口照 AUDIT-dd2 第 5 節歸到 DD1～DD7。
+- AQ8：抱起來恢復每回合自己感載 +1（文件代理）。AQ13：已併入工單 A。
+
+---
+
 # AUDIT-skills：技能轉換前的內容覆蓋稽核
 
 > 工單：AUDIT-skills（cpp-architect，2026-12-05）。流程：[import-plan](import-plan.md) 末段「匯入流程追加」。**只稽核，不改程式，不改設計書。**

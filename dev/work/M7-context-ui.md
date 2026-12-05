@@ -79,3 +79,35 @@
 - 改了哪些檔、新的不變式號碼；測試結果（自己的新測試、`npm test` 裡相關的、`vue-tsc`）。
 - 介面上拿不到、要引擎補的資料（例：命中率偏低的門檻）。
 - 截圖或文字描述：預覽的三段與斷點、配方表、世界編輯器的描述一組。
+
+---
+
+## 完成回報（cpp-ui；2026-12-05）
+
+### 改了哪些檔
+
+- 服務商：`ui/src/ai/providers/common.ts`（`userBlocks`、`capCacheBreakpoints`）、`anthropic.ts`、`openai.ts`；`gemini.ts`、`vertex.ts` 讀 `content`，沒改。
+- 世界編輯器：`ui/src/lib/descView.ts`（新）、`components/editor/FieldRow.vue`、`screens/WorldEditorScreen.vue`；載入報告 `components/WorldReport.vue`、`lib/packView.ts`、`dialogs/PackReportDialog.vue`（列 `dropped`）。
+- 預覽：`ui/src/lib/previewLayers.ts`（新）、`components/workshop/PreviewPane.vue`。
+- 配方與世界書：`ui/src/lib/recipeView.ts`（新）、`components/workshop/RecipePanel.vue`（新）、`TaskPage.vue`、`lib/promptEdit.ts`（`withRecipe`、`withTaskLore` 加 `on`、`form`）。
+- 用量：`components/workshop/UsagePane.vue`（三欄；提示的 key 加 `code`）。
+- store：`ui/src/stores/engine.ts` 只加 `prompts.describers()`、`prompts.dataName(kind)`。
+- 測試：`ui/tests/workshop/M7-context-ui.test.ts`（新，20 條，不變式 2235～2239；已從 pending 搬出）；`dev/invariants.md` 新的一節。
+
+### 測試結果
+
+- 自己的新測試 20 條全過；`npx vue-tsc --noEmit` 乾淨；`python3 tools/docs/check.py` 0 個問題。全套 `npm test` 的結果見下一行。
+
+### 問題與建議（CU）
+
+- **CU1**：描述（`DescriberInfo`）沒有中文名，配方表的欄位組只能顯示 kind 的 id（npc、district……）。建議引擎的 `DescribeDef` 加 `name`，`describers()` 帶出來；介面再換成中文名。
+- **CU2**：句數的建議（「N／建議 4 句」）不在 `FormField`（表單只有每一句的 `suggest`、不寫 `maxItems`），介面改從 `describers()` 取同一欄的 `DescField.list.suggest`，用 `descFieldNotes` 算提醒。可行但讀兩處；建議之後讓 `FormField` 帶 `listSuggest`，就不必查登錄表。
+- **CU3**：`PromptTaskInfo` 沒有 `prose`（寫正文）旗標，任務頁的「全文／短版」預設值只能靠預設資料有沒有寫 `form`（現在 narrate 有寫，所以顯示正確）。建議 `PromptTaskInfo` 加 `prose`，`taskLoreOf` 的 `o.prose` 由介面照它傳。
+- **CU4**：配方的 `fields` 沒寫（全部）時，勾掉一個欄位要把這個角色的每一個描述 kind 都寫成列表（沒列到的 kind 不送），之後登記的新描述不會自動跟著送。建議照現狀；或引擎讓 `fields` 能寫「全部，除了……」。
+- 用量的三欄對每個彙整（任務、來源、每天）都顯示，不只「每個任務」；工單只要求任務那一列，這樣比較一致。
+
+### 畫面描述
+
+- 預覽：「請求的每一塊」下分成三段（每局（system）／場景／每次），每段一條標題；斷點是塊後一條「── ① 斷點 ──」「── 場景斷點 ──」；場景塊右側標「留著的」或「這一次新加的」；重排時場景段首一行提示；世界書關著時「這個任務的世界書關著。[打開]」，按鈕跳到任務頁的世界書開關。
+- 任務頁：「注入配方」一節，每類一張卡（中文名、場景層標籤、筆數、字數上限、場景層另有一筆的上限、每個描述 kind 的欄位勾選、成人欄位標「只在成人路由」）；「世界書的開關」一節（帶世界書、全文／短版、恢復預設）。
+- 世界編輯器：一般欄位之後有「描述（給 AI 看的）」一組，附說明句；每個描述欄位下一行「N／建議 S」，超過變警告色並加提醒，list 每一句各自計數；`note` 旁小字「不會送給 AI」。

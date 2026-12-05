@@ -8,15 +8,15 @@
 //   事件本身      event.feed／event.later：事件收尾時排一次（選了選項才算；選「我要做別的」不排）；不擋的通知事件放行時也排
 
 import type { EffectCtx, Kernel } from '../../core'
-import { isRecord } from '../../core'
+import { isRecord, placeholderIn, placeholderKey, usesPlaceholder } from '../../core'
 
 export const SEAM_KINDS = ['feed', 'later'] as const
 export type SeamKind = (typeof SEAM_KINDS)[number]
 
 export const isSeam = (e: unknown): e is Record<string, unknown> & { kind: SeamKind } => isRecord(e) && (SEAM_KINDS as readonly unknown[]).includes(e.kind)
 
-/** 字串（整份結構往下找）裡有沒有 $ 開頭的代號。 */
-export const hasToken = (v: unknown): boolean => (typeof v === 'string' ? v.startsWith('$') : Array.isArray(v) ? v.some(hasToken) : isRecord(v) ? Object.values(v).some(hasToken) : false)
+/** 字串（整份結構往下找）裡有沒有 $ 開頭的代號，或結尾的 _$鍵（旗標名、計數器名；物件的鍵也算；M7-engine-A）。 */
+export const hasToken = (v: unknown): boolean => usesPlaceholder(v) || (typeof v === 'string' ? v.startsWith('$') : Array.isArray(v) ? v.some(hasToken) : isRecord(v) ? Object.values(v).some(hasToken) : false)
 
 /** 效果清單裡沒有人註冊的 feed／later 拿掉（其餘原樣）。 */
 export function dropIdleSeams<T>(k: Pick<Kernel, 'effects'>, list: readonly T[]): T[] {
@@ -24,16 +24,18 @@ export function dropIdleSeams<T>(k: Pick<Kernel, 'effects'>, list: readonly T[])
 }
 
 /**
- * 登場角色的代號換成實際的 id（W44）：整個字串剛好是 $a、$b、$pc 的換成那個人的 id；夾在句子裡的（模板的 text）換成那個人的名字。
+ * 登場角色的代號換成實際的 id（W44）：整個字串剛好是 $a、$b、$pc 的換成那個人的 id；結尾是 _$a 的（旗標名「每個人一份」，`ntr_kuga_guilt_$a`）結尾換成 _<id>，
+ * 物件的鍵也照結尾的規則換（later 的 flags；M7-engine-A，核心 placeholderIn）；夾在句子裡的（模板的 text）換成那個人的名字。
  * 對不上的 $ 字串原樣留著。回傳新的，不改傳進來的。
  */
 export function fillSeam<T>(value: T, ids: Record<string, string>, names: Record<string, string>): T {
   if (typeof value === 'string') {
-    if (value.startsWith('$') && ids[value.slice(1)] !== undefined) return ids[value.slice(1)] as T
+    const id = placeholderIn(value, ids)
+    if (id !== null) return id as T
     return value.replace(/\$([a-z][a-z0-9_]*)/g, (m, role: string) => names[role] ?? m) as T
   }
   if (Array.isArray(value)) return value.map((v) => fillSeam(v, ids, names)) as unknown as T
-  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, fillSeam(v, ids, names)])) as T
+  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, v]) => [placeholderKey(key, ids), fillSeam(v, ids, names)])) as T
   return value
 }
 

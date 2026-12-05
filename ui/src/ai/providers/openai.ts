@@ -95,7 +95,7 @@ function toMessages(req: AiRequest, source: ProviderSource, jsonHint: string | n
     if (m.role === 'tool') out.push({ role: 'tool', tool_call_id: m.toolCallId ?? '', content: m.content })
     else if (m.content !== '') out.push({ role: m.role, content: (m.role === 'user' && splitUser ? userBlocks(m) : null) ?? m.content })
   }
-  capCacheBreakpoints(out[0]?.role === 'system' && Array.isArray(out[0].content) ? (out[0].content as Rec[]) : undefined, out as Array<{ content?: unknown }>)
+  capCacheBreakpoints(undefined, out as Array<{ content?: unknown }>) // system 也在 out 裡，順序就是 system 先
   return out
 }
 

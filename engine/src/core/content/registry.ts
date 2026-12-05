@@ -77,6 +77,12 @@ export interface ContentKindDef<T extends ContentEntry = ContentEntry> {
    * 玩家的包（core/content/pack.ts 的 applyPlayerPacks）：這一筆照收、拿掉那幾欄，問題記在 PlayerApply.dropped（載入報告），不算這一筆壞掉。
    */
   fieldProblems?(entry: Record<string, unknown>): Array<{ field: string; msg: string }>
+  /**
+   * 背包種類（M7-engine-D；dev/adr/0039 第三節）：這種內容在背包（state.inventory）裡照 id 成疊放，效果 `item` 給得出、條件 `has_item` 數得到。
+   * item、part（核心）、construct、skin（deck）、quickhack（hack）寫 true；要 data.uid 的（設計圖做成的成品、甲板）不寫。
+   * 背包的疊只記 id，所以兩個背包種類不能有同一個 id（bagProblems，ready 時查）。
+   */
+  bag?: boolean
 }
 
 export class ContentError extends Error {
@@ -134,6 +140,34 @@ export class ContentRegistry {
 
   kindIds(): string[] {
     return [...this.kinds.keys()]
+  }
+
+  /** 背包種類（bag: true），照註冊的順序（item 最先）。 */
+  bagKinds(): string[] {
+    return [...this.kinds.values()].filter((d) => d.bag === true).map((d) => d.kind)
+  }
+
+  /** 背包裡這個 id 是哪一種的哪一筆：照 bagKinds 的順序找第一個有的；都沒有回傳 undefined。 */
+  bagEntry<T extends ContentEntry = ContentEntry>(id: string): { kind: string; entry: T } | undefined {
+    for (const kind of this.bagKinds()) {
+      const entry = this.stores.get(kind)?.get(id)
+      if (entry) return { kind, entry: entry as T }
+    }
+    return undefined
+  }
+
+  /** 兩個背包種類有同一個 id（背包的疊分不出是哪一種）：記在後面那一種上。readyFeatures 查。 */
+  bagProblems(): string[] {
+    const seen = new Map<string, string>()
+    const out: string[] = []
+    for (const kind of this.bagKinds()) {
+      for (const id of this.stores.get(kind)!.keys()) {
+        const first = seen.get(id)
+        if (first) out.push(`${kind}/${id}：和 ${first} 的 id 重複（背包裡分不出是哪一種）`)
+        else seen.set(id, kind)
+      }
+    }
+    return out
   }
 
   /** 驗證一批內容，不寫入。回傳錯誤訊息（validateEntries 的 msg；舊的程式與測試用這個）。 */

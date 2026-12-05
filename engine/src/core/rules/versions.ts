@@ -35,6 +35,14 @@ export const CONTENT_TAG_INFO: Record<ContentTag, { name: string; note: string }
   futa_partner: { name: '扶他對象', note: '關掉時，對象是這個性別的成人場景開不起來（內海看化身的性別）。' },
 }
 
+/**
+ * 對象的性別 → 那一種對象的篩選標籤（LEWD_SYSTEM 第 9 節；EVENTS 第 6 節）。NPC 的生成（被關掉的性別不生）、
+ * 事件登場角色的性別（M7-engine-A：`gen.gender` 全被關掉時那個版本開不了）共用這一份。
+ */
+export const PARTNER_TAG: Readonly<Record<GenderId, ContentTag>> = {
+  female: 'female_partner', male: 'male_partner', femboy: 'femboy_partner', trans_f: 'trans_partner', futa: 'futa_partner',
+}
+
 /** 一個內容篩選標籤的名字：CONTENT_TAGS 裡的用名字表，其他（內容自己的標籤）用 fallback，再沒有就是標籤的 id。 */
 export function contentTagName(tag: string, fallback?: string): string {
   return (CONTENT_TAGS as readonly string[]).includes(tag) ? CONTENT_TAG_INFO[tag as ContentTag].name : fallback ?? tag

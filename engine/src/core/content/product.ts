@@ -14,6 +14,8 @@ import { isRecord } from '../util/sanitize'
 import { LEGALITIES, availableProblems, availableRefs } from './kinds'
 import type { ContentEntry, ContentRegistry } from './registry'
 import { fillBlueprint, fillPart } from './provisional'
+import type { WeaponFx } from './fx'
+import { weaponFxProblems } from './fx'
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -172,6 +174,13 @@ export interface PartBase {
 /** 零件（內容的一筆）。bridge 是橋的零件才有：晶片的總容量與軟體的配分。 */
 export interface PartEntry extends ContentEntry, PartBase {
   bridge?: { capacity?: number; split?: Partial<Record<AffinityKey, number>> }
+  /**
+   * 武器的附帶效果（卡彈、炸膛、傷害類型、護甲倍率、命中後的效果、無聲……；格式與合併在 content/fx.ts）。
+   * 成品照零件的順序合併（productOf 的 fx），組武器時放進 BattleWeapon.ext.fx；護甲與義體不讀（M7-engine-D）。
+   */
+  fx?: WeaponFx
+  /** 風格標籤（LEWD_SYSTEM 第 2 節風格表的 id）：外皮與衣服的零件寫，gear 的外觀讀（gear/look.ts） */
+  style_tag?: string
   // 以下只有內嵌的零件（partOf 從 InlinePart 整理出來的）才有
   unreg?: boolean
   uid?: string
@@ -382,6 +391,9 @@ function partFieldProblems(e: Record<string, unknown>, provisional = false): str
 
 export function partProblems(e: Record<string, unknown>): string[] {
   const p = partFieldProblems(e, true)
+  // fx 的 on_hit 每一筆效果要等戰鬥的效果登錄表（ready 時 rules/product.ts 的 partFxContentProblems 查）；這裡查格式
+  if (e.fx !== undefined) p.push(...weaponFxProblems(e.fx).map((m) => `fx：${m}`))
+  if (e.style_tag !== undefined && !isText(e.style_tag)) p.push('style_tag 要是風格的 id（不空的字串）')
   if (e.bridge !== undefined) {
     const b = e.bridge
     if (!isRecord(b)) p.push('bridge 要是 { capacity?, split? }')
@@ -419,7 +431,8 @@ export function registerProductKinds(content: ContentRegistry): void {
       ...availableRefs(e.available),
     ],
   })
-  content.defineKind<PartEntry>({ kind: 'part', owner: 'core', validate: partProblems, fill: fillPart })
+  // 零件在背包裡照 id 成疊放（item 效果給得出零件；M7-engine-D）
+  content.defineKind<PartEntry>({ kind: 'part', owner: 'core', validate: partProblems, fill: fillPart, bag: true })
   content.defineKind<QuirkEntry>({ kind: 'quirk', owner: 'core', validate: quirkProblems })
 }
 

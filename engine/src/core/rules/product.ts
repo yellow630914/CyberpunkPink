@@ -8,6 +8,9 @@
 import type { BlueprintEntry, ContentLookup, FittedPart, PartEntry, PartNeed, PartRef, ProductData, QuirkEntry } from '../content/product'
 import { AFFINITY_KEYS, partOf, partTypeName, partsOf, readProduct } from '../content/product'
 import { LEGALITIES } from '../content/kinds'
+import type { WeaponFx } from '../content/fx'
+import { partsFx, weaponFxProblems } from '../content/fx'
+import type { ContentRegistry } from '../content/registry'
 import { clone } from '../util/clone'
 
 /** 成品目錄價＝零件的目錄價合計 × 1.2（組裝與通路）× 型係數（ITEMS 1.4 節）。 */
@@ -46,6 +49,8 @@ export interface ProductInfo {
   affinity: Record<string, number>
   /** 帶著的怪癖（data.quirks 與內嵌零件的 quirk，不重複，查不到的略過） */
   quirks: QuirkEntry[]
+  /** 每個零件的 fx 照零件的順序合併（content/fx.ts 的 mergeWeaponFx；複製的）；沒有零件寫 fx 就沒有這個鍵。武器讀（gear 放進 ext.fx） */
+  fx?: WeaponFx
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -113,6 +118,7 @@ export function productOf(content: ContentLookup, bpId: string, data?: unknown):
   for (const { part } of parts) for (const key of AFFINITY_KEYS) if (isNum(part.affinity?.[key])) affinity[key] = (affinity[key] ?? 0) + part.affinity![key]!
 
   const legal = allBio ? 'free' : (LEGALITIES[Math.max(legalRank(bp.legal), ...parts.map((p) => legalRank(p.part.legal)))] ?? 'free')
+  const fx = partsFx(parts)
 
   return {
     bp,
@@ -127,6 +133,7 @@ export function productOf(content: ContentLookup, bpId: string, data?: unknown):
     stats,
     affinity,
     quirks,
+    ...(fx ? { fx } : {}),
   }
 }
 
@@ -184,4 +191,18 @@ export function productPrice(content: ContentLookup, bpId: string, data?: unknow
   const used = d.state === 'used' ? USED_PRICE_MULT : 1
   const quality = QUALITY_PRICE_MULT[d.quality ?? 'standard'] ?? 1
   return Math.round(sum * PRODUCT_PRICE_MARKUP * mult * used * quality + 1e-9)
+}
+
+/**
+ * 零件的 fx 裡 on_hit 的每一筆效果（M7-engine-D）：戰鬥的效果登錄表要等功能都裝好才完整，所以由 readyFeatures 呼叫，
+ * effectProblems 是 k.battle.effectProblems。格式（欄位、型別）在載入時已經查過（content/product.ts 的 partProblems）。
+ * 回傳 `part/<id>：fx：on_hit：…`。
+ */
+export function partFxContentProblems(content: Pick<ContentRegistry, 'list'>, effectProblems: (list: Array<Record<string, unknown>>) => string[]): string[] {
+  const out: string[] = []
+  for (const p of content.list<PartEntry>('part')) {
+    if (p.fx === undefined) continue
+    for (const m of weaponFxProblems(p.fx, effectProblems)) out.push(`part/${p.id}：fx：${m}`)
+  }
+  return out
 }

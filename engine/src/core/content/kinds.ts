@@ -179,6 +179,26 @@ export interface ActionKindEntry extends ContentEntry {
 export const ITEM_CATEGORIES = ['weapon', 'armor', 'clothing', 'accessory', 'consumable', 'drug', 'ammo', 'tool', 'part', 'blueprint', 'cargo', 'misc', 'toy'] as const
 /** 合法性（LIFE 3.1 節）：自由、登記、許可、違禁。 */
 export const LEGALITIES = ['free', 'register', 'permit', 'banned'] as const
+/** 無人機的種類（COMBAT_SYSTEM 9.1 節；ITEMS 3.2 節）：攻擊、護盾、偵察、醫療、干擾。features/summons 的 DroneKind 就是它。 */
+export const DRONE_KINDS = ['attack', 'shield', 'scout', 'medic', 'jammer'] as const
+/**
+ * 物品的 drone 欄（M7-engine-D）：這件物品是一台無人機的型號。放在快取格，開打時變成 summons 的一台（DroneDef）。
+ * grade 1～4（I～IV；生命與護甲照 summons 的 DRONE_STATS）；net: true 是內海的守衛程式（只在內海列）；ram 是內海指揮它開火花的 RAM。
+ */
+export interface ItemDrone { kind: (typeof DRONE_KINDS)[number]; grade: 1 | 2 | 3 | 4; net?: boolean; ram?: number }
+const DRONE_FIELDS = ['kind', 'grade', 'net', 'ram']
+
+function droneProblems(v: unknown): string[] {
+  if (!isRecord(v)) return ['drone 要是 { kind, grade, net?, ram? }']
+  const p: string[] = []
+  for (const key of Object.keys(v)) if (!DRONE_FIELDS.includes(key)) p.push(`drone 不認得的欄位 ${key}（可以寫：${DRONE_FIELDS.join('、')}）`)
+  if (!(DRONE_KINDS as readonly unknown[]).includes(v.kind)) p.push(`drone.kind 只能是 ${DRONE_KINDS.join('、')}`)
+  if (!isInt(v.grade) || v.grade < 1 || v.grade > 4) p.push('drone.grade 要是 1～4（I～IV 級）')
+  if (v.net !== undefined && typeof v.net !== 'boolean') p.push('drone.net 要是布林值')
+  if (v.ram !== undefined && !(isInt(v.ram) && v.ram >= 0)) p.push('drone.ram 要是 0 以上的整數')
+  return p
+}
+
 /** 戰鬥中用道具時可以選的對象。 */
 export const ITEM_USE_TARGETS = ['self', 'ally', 'foe', 'ally_slot', 'foe_slot', 'slot'] as const
 export interface ItemEntry extends ContentEntry {
@@ -206,6 +226,8 @@ export interface ItemEntry extends ContentEntry {
   use?: { ap: number; ap_other?: number; target: (typeof ITEM_USE_TARGETS)[number]; /** 對一個敵人用（target: foe）時，目標要在這個距離裡 [近, 遠]；沒寫不限 */ range?: [number, number]; modes?: string[]; effects: Array<Record<string, unknown>> }
   /** 飾品戴著的時候一直生效的被動效果（來源 gear；格式見 rules/passive.ts，features/gear 載入時檢查）。只有飾品能寫 */
   effects?: Array<Record<string, unknown>>
+  /** 無人機的型號（放在快取格，開打時變成一台；COMBAT_SYSTEM 9.1 節） */
+  drone?: ItemDrone
 }
 
 function lookRuleProblems(v: unknown): string[] {
@@ -333,6 +355,7 @@ export function registerCoreKinds(content: ContentRegistry): void {
       if (e.tags !== undefined && !(Array.isArray(e.tags) && e.tags.every(isText))) p.push('tags 要是標籤的陣列')
       if (e.consumable !== undefined && typeof e.consumable !== 'boolean') p.push('consumable 要是布林值')
       if (e.available !== undefined) p.push(...availableProblems(e.available))
+      if (e.drone !== undefined) p.push(...droneProblems(e.drone))
       if (e.effects !== undefined && !Array.isArray(e.effects)) p.push('effects 要是陣列')
       else if (e.effects !== undefined && e.category !== 'accessory') p.push('effects 只有飾品能寫（戴著才一直生效）；武器與護甲的 effects 寫在設計圖與零件上')
       if (e.use !== undefined) {
@@ -349,6 +372,8 @@ export function registerCoreKinds(content: ContentRegistry): void {
       return p
     },
     fill: fillItem,
+    // 背包種類的第一個（效果 item、條件 has_item 先找它；M7-engine-D）
+    bag: true,
     refs: (e) => availableRefs(e.available),
   })
 

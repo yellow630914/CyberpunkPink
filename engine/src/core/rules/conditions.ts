@@ -9,6 +9,8 @@ import { isRecord } from '../util/sanitize'
 import type { TimeRules } from '../util/time'
 import { segmentOf, segmentWeekdayOf } from '../util/time'
 import type { StatRegistry } from './stats'
+import { contentAllowed } from '../state/saveRules'
+import { contentTagName } from './versions'
 
 export interface Condition {
   kind: string
@@ -169,6 +171,15 @@ export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<Co
     validate: (raw) => (['cred', 'cash', 'total'].includes(raw.wallet as string) && rangeOk(raw) ? [] : ['wallet 只能是 cred、cash、total；min、max 要是數字']),
     test: (c, { state }) => inRange(c.wallet === 'total' ? state.money.cred + state.money.cash : state.money[c.wallet], c),
     describe: (c) => `${c.wallet === 'cred' ? '帳戶' : c.wallet === 'cash' ? '現金' : '帳戶加現金'}${rangeText(c)}`,
+  })
+
+  // content_on（M7-engine-A；AUDIT-events E8、AUDIT-quests Q11）：那個內容篩選標籤開著（不在存檔規則的 contentOff 裡）。
+  // 選項寫 need: content_on＋show_locked: false；「關掉時改成…」是另一個 not content_on 的選項
+  reg.register<Condition & { tag: string }>({
+    kind: 'content_on', owner: 'core',
+    validate: (raw) => (typeof raw.tag === 'string' && raw.tag.trim() ? [] : ['tag 要是內容篩選的標籤（例：blacktape、female_partner、tendency:<標籤>）']),
+    test: (c, { state }) => contentAllowed(state.rules, c.tag),
+    describe: (c) => `要開著內容篩選的「${contentTagName(c.tag)}」`,
   })
 
   // has_item：id（那一種東西）或 tag（物品或設計圖的 tags 裡有這個字的任何東西；M4-followups-2 第 11 項）；兩個都寫要兩個都對上。min 是件數（沒寫 1）

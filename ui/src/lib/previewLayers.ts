@@ -24,7 +24,7 @@ export function layerSections(rows: readonly PreviewRow[]): SectionView[] {
 }
 
 /** 斷點的線上的字：「① 斷點」「② 斷點」「場景斷點」；沒有斷點是 null。 */
-export const breakMark = (r: Pick<PreviewRow, 'cache' | 'cacheLabel' | 'cacheNo'>): string | null => (r.cache ? `${r.cacheLabel ?? r.cacheNo ?? ''} 斷點`.replace(/^ /, '') : null)
+export const breakMark = (r: Pick<PreviewRow, 'cache' | 'cacheLabel' | 'cacheNo'>): string | null => (r.cache ? `${r.cacheLabel ?? r.cacheNo ?? ''}${(r.cacheLabel ?? '').length <= 1 ? ' ' : ''}斷點` : null)
 
 /** 場景層的塊標「留著的」或「這一次新加的」。 */
 export const sceneMark = (r: Pick<PreviewRow, 'scene'>): string | null => (r.scene === 'kept' ? '留著的' : r.scene === 'new' ? '這一次新加的' : null)
