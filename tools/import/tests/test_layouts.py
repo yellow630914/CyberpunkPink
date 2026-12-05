@@ -154,7 +154,7 @@ class LayoutsTest(unittest.TestCase):
         self.assertEqual(len(r['entries']), 37)
         self.assertEqual(r['unresolved'], self.r['unresolved'])
         sk = next(x for k, x in r['skipped'].items() if k.startswith('90.'))
-        self.assertEqual(sk['ids'], ['pylon_x', 'depot_x'])
+        self.assertEqual(sk['ids'], ['quest', 'pylon_x', 'depot_x'])
 
     def test_unreadable_sheet_is_held(self):
         """版面讀不出來的圖不進包（hold），也不拖累別的圖。"""

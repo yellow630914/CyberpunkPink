@@ -651,14 +651,12 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
             src[mid] = {'doc': LAYOUTS, 'section': h.text, 'line': h.line}
             if kind == 'area':
                 areas.append(_area_info(doc, h, sheets, dist, unresolved))
-        elif h.level == 2 and h.id:
-            skipped[h.title] = {'line': h.line, 'ids': [h.id], 'reason': f'本批不轉：id「{h.id}」不是要地（st_）或任務區域（ar_）'}
-    # 不認得的 ##（DRAW-2 的任務專用地圖之類）：底下帶 id 的 ### 整節記一筆，不轉；多出來的節不會讓讀法失敗
+    # 不認得的 ##（DRAW-2 的任務專用地圖之類）：自己的 id（有的話）與底下帶 id 的 ### 整節記一筆，不轉；多出來的節不會讓讀法失敗
     for h in hs:
-        if h.level == 2 and not h.id:
-            subs = [x for x in hs if x.level == 3 and h.line < x.line <= h.end and x.id and _prefix_kind(x.id) not in ('block', 'bridge')]
-            if subs:
-                skipped[h.title] = {'line': h.line, 'ids': [x.id for x in subs],
+        if h.level == 2 and _prefix_kind(h.id) not in ('site', 'area'):
+            subs = [x.id for x in hs if x.level == 3 and h.line < x.line <= h.end and x.id and (h.id or _prefix_kind(x.id) not in ('block', 'bridge'))]
+            if subs or h.id:
+                skipped[h.title] = {'line': h.line, 'ids': ([h.id] if h.id else []) + subs,
                                     'reason': '本批不轉：這一節的圖 id 不是街區（b_）、橋接區（br_）、要地（st_）、任務區域（ar_）；'
                                               '多半是 DRAW-2 的任務專用地圖（`kind: quest`），等 LAYOUTS 定稿後另開工單'}
     exits, placeholders = build_exits(raw_exits, unresolved)
