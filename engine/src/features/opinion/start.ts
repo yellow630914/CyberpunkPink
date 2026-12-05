@@ -3,7 +3,7 @@
 //   topic、foe 給 id 就是內容裡的那一筆；給整筆就照 DATA 的格式（會檢查）。只給類型與勢力是自己發起（self.ts）：等級照勢力的 grade，沒給 foe 就找對得上勢力的對手、沒有用通用公關。
 //   desk 是坐編輯台的人（最多兩個、要在隊伍裡）：字串，或 { actor, ep }（ep 蓋掉算出來的）；沒給就是主角自己一個人。編輯點的算式在 desk.ts。
 //   bring 是要帶進牌庫的料（素材 ft… 或片 cl…，bring.ts）：每件扣 1 次使用次數，併進這一份報告。links 是副本前面階段拿到的連動（face.opinion 給）。
-//   strength 蓋掉對手資料的強度；grade 是戰役的等級（1～5，沒給看議題的 grade，再沒有就是 1）。
+//   strength 蓋掉對手資料的強度（兩邊都沒有用規則表 generic.strength 照等級）；grade 是戰役的等級（1～5，沒給看議題的 grade，再沒有就是 1）。
 
 import type { GameState, Kernel, Origin, ReportDraft } from '../../core'
 import { ActionBlocked, clone, isRecord, isSafeInt, meterOf } from '../../core'
@@ -111,7 +111,8 @@ export function skeleton(k: Kernel, state: GameState, setup: OpinionSetup, origi
   const needPreset = isRecord(topic.scores) && Object.keys(topic.scores).length === 0
   const scores = Object.fromEntries(CELLS.map((c) => [c, 0])) as Record<Cell, number>
   for (const [c, n] of Object.entries(normalizeCellMap<number>(topic.scores))) scores[c as Cell] = n as number
-  const strength = setup.strength ?? foe.strength
+  // 強度：這一場指定的（委託給的）→ 對手資料寫的 → 規則表照戰役等級（generic.strength；對手的 strength 選填，M7-engine-followups-4）
+  const strength = setup.strength ?? foe.strength ?? rules.generic.strength[grade - 1] ?? 1
   if (!isSafeInt(strength) || strength < 1 || strength > 3) fail('強度要是 1～3 的整數。')
   const rounds = setup.rounds ?? topic.rounds ?? rules.rounds
   if (!isSafeInt(rounds) || rounds < 1 || rounds > 12) fail('回合數要是 1～12 的整數。')

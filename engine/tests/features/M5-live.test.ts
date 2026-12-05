@@ -1269,7 +1269,8 @@ describe('內容種類與規則表：格式、預設、被資料蓋掉', () => {
     expect(bad({ scope: [] })).toContain('scope')
     expect(bad({ scope: ['x'] })).toContain('scope')
     expect(bad({ check: { event: 'x', count_min: 1 } })).toContain('check.event')
-    expect(bad({ check: { event: 'crit' } })).toContain('至少一個')
+    // 次數兩個都沒寫是「至少一次」（M7-engine-followups-4 改的；以前要寫一個）
+    expect(bad({ check: { event: 'crit' } })).toBe('')
     expect(bad({ check: { event: 'crit', count_min: 3, count_max: 1 } })).toContain('不能大於')
     expect(bad({ heat: 1.5 })).toContain('heat')
     expect(bad({ tip_per_grade: -1 })).toContain('tip_per_grade')
@@ -1292,8 +1293,9 @@ describe('內容種類與規則表：格式、預設、被資料蓋掉', () => {
     expect(live(g).log[0]).toMatchObject({ heat: 2, subs: 20, tips: 40 })
   })
 
-  it('事件的名字是封閉清單（十一種：M5-live-houses 加了 layer_done）', () => {
-    expect([...LIVE_EVENTS]).toEqual(['crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end', 'layer_done'])
+  it('事件的名字是封閉清單（十七種：M5-live-houses 加了 layer_done，M7-engine-followups-4 加了六種）', () => {
+    expect([...LIVE_EVENTS]).toEqual(['crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end', 'layer_done',
+      'lethal_down', 'alert_reach', 'trace_reach', 'opinion_result', 'fake_card_played', 'opinion_cell_lost'])
   })
 })
 

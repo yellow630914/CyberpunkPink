@@ -656,7 +656,8 @@ export interface Signature { id: string; text: string; effect: SignatureEffect }
 export interface OpponentEntry extends ContentEntry {
   name: string
   faction?: string
-  strength: number
+  /** 強度 1～3。選填（M7-engine-followups-4，import-plan S1）：每一場通常由委託指定（setup.strength）；兩邊都沒有用規則表 generic.strength 照戰役等級 */
+  strength?: number
   start: 'opposite' | 'center'
   cell_priority: Record<string, number>
   actions: ActionRule[]
@@ -710,7 +711,7 @@ export function opponentProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.name)) p.push('name 要是對手的名字')
   if (e.faction !== undefined && !isText(e.faction)) p.push('faction 要是勢力的 id')
-  if (!intIn(e.strength, 1, 3)) p.push('strength 要是 1～3 的整數')
+  if (e.strength !== undefined && !intIn(e.strength, 1, 3)) p.push('strength 要是 1～3 的整數（選填：每一場通常由委託指定）')
   if (e.start !== 'opposite' && e.start !== 'center') p.push('start 要是 opposite 或 center')
   if (!isRecord(e.cell_priority)) p.push('cell_priority 要是「格子 → 權重」')
   else {
