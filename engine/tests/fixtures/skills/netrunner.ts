@@ -57,7 +57,7 @@ T.skill(n('seize'), '接管', 1, 'front', 'active', 1, 1, MA,
   })
 
 T.skill(n('loop'), '迴圈', 1, 'back', 'active', 1, 1, n('break_ice'),
-  '持續型的攻擊：目標每回合開始時受 2d6 感載，共 3 回合。', 'done', '快駭（action_tags hack）：hack.check（神經）＋ hack.dot 2d6、3 回合；同一個目標同時只有一個持續型',
+  '持續型的攻擊：目標每回合開始時受 2d6 感載，共 3 回合。', 'done', '快駭（action_tags hack）：hack.check（神經）＋ hack.dot 2d6、3 回合；同一個目標的持續型最多疊 3 層（M7-DD4）',
   { use: { net: { ap: 2, ram: 3 } }, net: { target: 'enemy', action_tags: ['hack'], do: [{ op: 'hack.check', class: 'neural', stop: true }, { op: 'hack.dot', amount: '2d6', turns: 3 }] } })
 
 T.skill(n('not_home'), '我不在家喔', 1, 'back', 'active', 1, 1, n('no_peeking'),

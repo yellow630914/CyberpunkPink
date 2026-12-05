@@ -34,12 +34,12 @@
 // 輔助面（assist.ts）：setup.aux 是 { meat?, net?, opinion?, borrowed? }；規則 commission_rule 多 aux_skills、aux_bonus、aux_pressure、aux_rest、aux_injured_days；
 //   對外 auxChance（還沒進副本也能問成功率）、commissionView().aux。
 
-import type { Feature, Kernel, ReportDraft } from '../../core'
+import type { Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ContentError, distance } from '../../core'
 import type { CommissionEntry } from './model'
 import { AUX_ROLL } from './assist'
 import { installChains } from './chains'
-import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, effectsFor, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
+import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
 import { achieved, alertRiseChanges, enterDraft, finish, milestone, pressureDraft } from './run'
 import { registerLinkEffect } from './link'
@@ -141,6 +141,14 @@ export const commissionFeature: Feature = {
       if (!run || !ext || ext.commission !== run.def.id || typeof ext.stage !== 'number' || !run.def.mod_fx) return []
       return attackParts(effectsFor(run, ext.stage).attack, distance(q.unit, q.other))
     })
+
+    // 導演的掛點 director.grade（M7-engine-G BL7）：人站在這件委託現實面的地圖上時，事件的簡寫戰鬥照委託的等級（只認名字，不 import director）
+    const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    onHook('director.grade', OWNER, (({ state }: { state: GameState }) => {
+      const run = readRun(state)
+      const grade = run ? gradeOf(run.def.grade) : undefined
+      return run && run.map && state.maps.at?.map === run.map && grade !== undefined ? { grade } : undefined
+    }) as never)
 
     // 回到快照：還沒發的失敗記號帶到回去之後的狀態（紀錄由核心留；其餘的都回去）
     k.hooks.on('rewind.keep', OWNER, ({ current }) => keepFailed(current))

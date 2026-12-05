@@ -3206,6 +3206,31 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2480 | **反應的 `hp_below` 與 `pct`**（GDD5-4）：`trigger { on: 'hp_below', pct? }`（1～99 的整數，沒寫 50）在生命第一次低於上限的 `pct`%（剛好不算）時觸發，每個人每個門檻一場一次（記號 `hp_below_<pct>`；50 和 `hp_half` 共用 `hp_half`）；`hp_half` 是 `pct` 50 的簡寫；一下子跨過好幾個門檻的大的先觸發；`pct` 只有 `hp_below` 能寫；`who` 是 `self`、`near` | SKILLS 1.8 節；DATA 第 2 節 | `tests/features/M7-DD2.test.ts`「2480」 |
 | 2481 | **欄位表與匯出**：`battle_status.json` 有 `on_turn_start`、`on_attacked`、`on_hit_taken`（`cpp:effects`、dialect `battle`）與 `charges`（1～9）；`ability.json` 的 `trigger.on` 有 `hp_below`、多 `pct`（1～99）；`features/abilities` 的 index 匯出 `cooldownOf`（介面改用它，UIF-1 (a)） | DATA 第 2 節 | `tests/features/M7-DD2.test.ts`「2481」 |
 
+## M7-night-skills（夜課技能的七種用法 `scene.use`、被動併進共鳴、觸發與反應、場景的條件 `scene_*`、計時的效果、連接技能另外的規則、落款、體位的每回合與條件；dev/work/M7-night-skills.md、dev/adr/0050）
+
+不變式號碼 2500～2517（2482～2499 是跳號，佔位列在下一節）。測試在 `engine/tests/features/M7-night-skills.test.ts`；沒有跟著改的既有測試。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2500 | **用法與格式**：`night_skill.scene.use` 是 `link`（沒寫）、`passive`、`reaction`、`talk`、`active`、`stance`、`item` 其中一個（`NIGHT_USES`）；連接只收 `LINK_SCENE_KEYS`（多的鍵報「連接的技能只能寫 …（別的用法要寫 scene.use）」）；被動收共鳴的鍵加 `on`、`part_bonus`、`talk_link`、`focus`（`PASSIVE_SCENE_KEYS`，不收 `ap`、`needs`）；其餘五種照 `readUseDef` 的那一張鍵表（反應要 `at` 與 `effect`、姿態要 `while`、主動要 `effect`）；`deep.scene` 只給非連接、用法要一樣；`targets: 2` 要兩個以上的 `my_part`；逐筆清單 44 筆（S3 30、S7 11、S9 3）都過得了載入 | AUDIT-skills AUD-S3、S7、S9；ADR 0050 第一、六節 | `tests/features/M7-night-skills.test.ts`「2500」 |
+| 2501 | **被動併進共鳴**：`resonanceOf` 收共鳴之後再收這個人會的 `use: passive` 技能（`passives` 是它們的 id），同一套結算（`rules`、`load_cap`、`restrain_dice`、`opening`、`per_round`、`once` 的 `free_talk`……）；被動被施展時 `blocks` 擋「是被動的技能：學會就生效，不用施展。」、反應擋「時機到了自己會用上。」；選單不列被動與反應 | AUD-S3；ADR 0050 第二節 | `tests/features/M7-night-skills.test.ts`「2501」 |
+| 2502 | **被動的觸發與部位**：`on` 的 `restrain`（克制之後，對方是連著的第一個人）、`climax`（自己高潮時）、`talk`（說話之後）、`first_basic`（每回合第一次主導或挑逗，每個對象各一次）、`dominate`（每次主導）各做一次成立的 `effect`（`when` 看觸發的那個人），記一拍 `night.passive { skill, at, … }`；`part_bonus` 的 `focus`（開場指定的）、`revealed`（揭開的）、`cyber`（部位帶 `cyber` 標籤）、部位 id 在連接每回合多 `their_load`、`fit`，用出時多 `use_fit`；`talk_link` 是說話建立的連接每回合的值；`opening.when`、`per_round.when` 用開場前拼的、進行中的場景判斷 | AUD-S3（NK3、NK5）；ADR 0050 第二節 | `tests/features/M7-night-skills.test.ts`「2501、2502」 |
+| 2503 | **反應自動用上**：`their_switch`（對方要切換體位）、`load_cap`（對方的一個行動會把自己的感載推到上限；每回合的結算不算）、`their_restrain`（連著自己的人克制）時，反應的人裡第一個有、標籤在、條件成立（對方是觸發的人）、行動點夠、次數還有的反應技能做一次（花行動點、記次數、一拍 `night.reaction`）；`take_switch` 主動權加完到 50 以上這一次不換、給一次不花行動點的切換（`free_grant`）；`halve` 這一下減半；`cancel` 那個克制無效 | AUD-S3（NK7）；ADR 0050 第四節 | `tests/features/M7-night-skills.test.ts`「2503」 |
+| 2504 | **說話的技能**：走說話的流程（建立說話的連接、說話的部位）；契合照技能的 `talk_fit`（沒寫照規則加被動的 `rules`）、目的的進度另外 `goal_add`；`pick: 'their_tag'` 要選對方「有」的一個標籤（選項 id `<技能>:<標籤>`、輸入的 `tag`），沒有可選的擋下；說話之後觸發被動的 `talk` | AUD-S3（NK8）；ADR 0050 第五節 | `tests/features/M7-night-skills.test.ts`「2504」 |
+| 2505 | **主動與道具**：`to: links`（連著的每個人；沒有連接擋下）、`circle`（這一圈每個別人）、`self`、`target`；`on_use` 與 `effect` 照「對象的那一份每個對象各做一次、自己的那一份做一次」；`limit` 每場、每回合；道具 `self_ok` 可以用在自己身上（給對方的感載算在自己身上）；記一拍 `night.active`、`night.item`；`climax_init` 讓誰高潮對他主動權加 | AUD-S3；ADR 0050 第一節 | `tests/features/M7-night-skills.test.ts`「2505、2507」 |
+| 2506 | **姿態**：開著時記在座位 `stances { id, by }`；`while.no` 的行動擋下、`init_drift` 每回合對每個別人、`load_mult` 受到的感載相乘、`linked_fit` 連著他的每個人每回合；開著的再用一次是收起（不花行動點）；`on_target` 寫了才可以放在對象身上，對象要符合（不符合擋下） | AUD-S3；ADR 0050 第五節 | `tests/features/M7-night-skills.test.ts`「2506」 |
+| 2507 | **計時的效果**（座位 `fx: SeatFx[]`）：`load_mult`、`borrow_tag`、`watched_x2`、`only_yield`、`restrain_mult`、`skill_fit`、`wear_style`；`rounds` 換成 `until`（含這一回合往後幾回合）、`uses` 用一次少一次；`@pick` 換成選的標籤；回合結算最後拿掉過期的、用完的；`only_yield` 開著時那個人只能迎合（或換檔），迎合之後用掉 | AUD-S3（NK6）；ADR 0050 第五節 | `tests/features/M7-night-skills.test.ts`「2504、2505、2507」 |
+| 2508 | **場景的條件**：`scene_init`、`scene_nature`、`scene_role`、`scene_goal`、`scene_occasion`、`scene_place`（沒給是 `private`）、`scene_watched`、`scene_vs_exp`、`scene_vs_tag`、`scene_style_match`、`scene_body`、`scene_skin` 都註冊成條件種類（`validate`、`describe`）；進行中的場景照 `state.ext.scene` 判斷，場景以外一律不成立；開場的設定多 `occasion`、`place_kind`、`focus` | AUD-S3（NK4）；ADR 0050 第三節 | `tests/features/M7-night-skills.test.ts`「2508、2509」 |
+| 2509 | **對方自動填**：看「對方」的 `VS_CONDS` 沒寫 `vs` 時，技能的 `needs` 填成這一次的對象（`withVs`）；被動的 `when` 是觸發的那個人；一對一是另一個人、主角在多人裡是任何一個還在的人、NPC 是主角；`scene_init` 讀這一對的主動權（NPC 那一邊是 100 減它） | ADR 0050 第三節 | `tests/features/M7-night-skills.test.ts`「2508、2509」 |
+| 2510 | **揭露與畫面**：`reveal` 多 `sensitive`、`parts`、`tag_or_sensitive`（開場的 `summary.reveal` 有標籤揭標籤，沒有揭 `sensitive { id, name }`）、`load_band`（`PersonView.load_band`：未滿一半 `far`、未滿八成 `near`、其餘 `close`）；揭開的部位在 `PersonView.revealed`、開著的姿態在 `stances`；沒有的人不寫這幾個鍵 | AUD-S3（NK9）；ADR 0050 第二節 | `tests/features/M7-night-skills.test.ts`「2510」 |
+| 2511 | **連接技能另外的規則**：`once_per_target`（同一個對象第二次擋下）、`their_part: 'by_target'`（對方挑他最敏感、接得到的那一個）、`their_next_restrain`（對方下一次克制乘它，用掉一次）、`on_use.fit_if`（條件成立時契合換掉）、`targets: 2`（第二個部位接另一個人，他另外受到那一下、另接一條）、`on_use.service`（座位 `service`，結束時加進 `service_times`）、`on_use.afterglow`、`on_use.reveal: 'sensitive'` 與 `part_bonus`（用過之後這一場生效） | AUD-S7；ADR 0050 第七節 | `tests/features/M7-night-skills.test.ts`「2511」 |
+| 2512 | **落款**：用過帶 `mark` 的技能，場景結束時對方的 `actor.ext.night_mark` 寫成 `{ by, fit, skill }`（換掉別人的）；之後這一對開場契合 `+fit`（誰帶著對方的落款都算）；失憶、略過的場景不寫 | AUD-S7（137）；ADR 0050 第七節 | `tests/features/M7-night-skills.test.ts`「2512」 |
+| 2513 | **借過一下**：`closing.sex_record[i].favorite: true` 只在主角這一場對那個人用過帶 `favorite` 的技能、而且評價是最高一級時才收（寫進那個人 `sex_record.favorite`，是主角）；其餘留提醒、不收 | AUD-S7（144）；ADR 0050 第七節 | `tests/features/M7-night-skills.test.ts`「2513」 |
+| 2514 | **體位的另外規則**：`position.per_round { <位置>: { fit?, load? } }` 每回合照這個人的位置加這一對的契合、自己的感載（拍子 `position.per_round`）；`position.requires` 看要換的人，不成立擋下、原因句用條件的 `text`；格式查位置要在 `roles` | AUD-S9（AQ8）；ADR 0050 第八節 | `tests/features/M7-night-skills.test.ts`「2514」 |
+| 2515 | **欄位表與參數表**：`night_skill.json` 的 `scene.use` 七種與各用法的鍵（`x-cpp.onlyWhen` 照用法）、`position.json` 的 `per_round`、`requires`、`night_resonance.json` 的 `when`、`goal`、`reveal` 陣列、`free_talk`；`params/condition/scene_*.json` 十二張進 `PARAM_TABLES`；「至少寫一個」的格寫 `requiredWhen` | DATA 3.1、3.2；ADR 0050 | `tests/data/schemas.test.ts`、`tests/data/M7-data-params.test.ts`、`tests/data/M7-data-params-2.test.ts` |
+| 2516 | **NPC 自動的一步**：沒有 AI 時 NPC 的 `choiceFor` 只挑連接技能（說話、主動、姿態、道具交給 AI 的 `scene_turn`）；NPC 的被動與反應照樣生效 | ADR 0050 第九節 | `tests/features/M7-night-skills.test.ts`「2516」 |
+| 2517 | **座位不多寫**：座位的 `used`、`fx`、`stances`、`revealed`、`bonus`、`service`、`dom_dice`、`restrain_full`、`first_basic`、`free_grant`、`parts_extra`、`any_part` 與場景的 `occasion`、`place_kind`、`focus` 只在用到時才寫；沒用到新鍵的場景存檔形狀和之前一樣 | ADR 0050 第七節 | `tests/features/M7-night-skills.test.ts`「2517」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。
@@ -3346,3 +3371,21 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2437 | （保留給 M7-engine-E 的後續，還沒用） | — | — |
 | 2438 | （保留給 M7-engine-E 的後續，還沒用） | — | — |
 | 2439 | （保留給 M7-engine-E 的後續，還沒用） | — | — |
+| 2482 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2483 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2484 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2485 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2486 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2487 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2488 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2489 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2490 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2491 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2492 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2493 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2494 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2495 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2496 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2497 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2498 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2499 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |

@@ -582,19 +582,21 @@ describe('潛網者：破冰、迴圈、靜默、逆流、多工、黑冰與其�
     expect(run('sk_netrunner_break_ice') - run('net_attack')).toBe(2)
   })
 
-  it('迴圈：快駭（神經）檢定過了就掛持續型，三回合每回合開始 2d6 感載，之後結束；同一個目標只掛一個', () => {
+  // M7-DD4：持續型是核心的戰鬥狀態 load_dot（dev/adr/0051 第四節），在 beginTurn 的狀態迴圈裡發作；最多疊 3 層（AR2）。
+  // 內海的感載不自然消退（decay 0），所以每回合只多持續型的那一筆
+  it('迴圈：快駭（神經）檢定過了就掛持續型，三回合每回合開始 2d6 感載，之後結束；再掛一次疊一層', () => {
     const a = arena(setup([master(['sk_netrunner_loop'])], [lace({ load: { now: 0, max: 100 } })]))
     turnTo(a, 'a1')
     expect(opt(a, 'sk_netrunner_loop')!.cost).toEqual({ ap: 2, ram: 3 })
     doAct(a, 'a1', { action: 'sk_netrunner_loop', target: { unit: 'f1' } }, [20])
-    expect((a.f(1).ext.hack as Rec).dot).toMatchObject({ amount: '2d6', turns: 3 })
+    expect(a.f(1).statuses.find((s) => s.id === 'load_dot')).toMatchObject({ by: 'a1', until: { turns: 3 }, dose: { load: '2d6' } })
     const before = a.f(1).load!.now
     for (let i = 1; i <= 3; i++) {
-      a.k.battle.emit('turn.start', { run: a.run([4, 4]), unit: a.f(1), lost: false } as never)
+      beginTurn(a.run([4, 4]), a.f(1))
       expect(a.f(1).load!.now, `第 ${i} 回合`).toBe(before + 8 * i)
     }
-    expect((a.f(1).ext.hack as Rec).dot).toBeUndefined()
-    a.k.battle.emit('turn.start', { run: a.run([4, 4]), unit: a.f(1), lost: false } as never)
+    expect(a.f(1).statuses.some((s) => s.id === 'load_dot')).toBe(false)
+    beginTurn(a.run([4, 4]), a.f(1))
     expect(a.f(1).load!.now).toBe(before + 24)
   })
 

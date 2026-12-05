@@ -9,7 +9,7 @@ import abilitiesJson from '../../data/rules/abilities.json'
 import pathsJson from '../../data/rules/paths.json'
 import statusesJson from '../../data/rules/battle_statuses.json'
 import type { BattleInput, BattleOverlay, BattleTarget, ContentPack } from '../../src'
-import { BattleBlocked, BattleRun, actionCost, performAction, readyFeatures } from '../../src'
+import { BattleBlocked, BattleRun, actionCost, beginTurn, performAction, readyFeatures } from '../../src'
 import { abilitiesFeature } from '../../src/features/abilities'
 import { combatFeature } from '../../src/features/combat'
 import { hackFeature } from '../../src/features/hack'
@@ -196,9 +196,11 @@ describe('M7-skill-netrunner-meat：現實戰鬥裡用一次', () => {
     expect(a.ally(1).pools.ram!.now).toBe(RAM3 - 3)
     expect(a.ally(1).ap.now).toBe(5)
     const f1 = a.foe(1)
+    // M7-DD4：持續型是核心的戰鬥狀態 load_dot，在 beginTurn 的狀態迴圈裡發作；意志調到 6 讓感載不自然消退（2 ＋ mod(6) = 0），只看持續型那一筆
+    f1.attrs.resolve = 6
     const loads: number[] = []
     for (const d of [3, 5, 1, 6]) {
-      a.k.battle.emit('turn.start', { run: a.run(dice(d)), unit: f1 })
+      beginTurn(a.run(dice(d)), f1)
       loads.push(f1.load!.now)
     }
     expect(loads).toEqual([4, 10, 12, 12])

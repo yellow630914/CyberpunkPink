@@ -679,6 +679,26 @@
 | `needs` | 要有的道具、服裝的風格、調校 |
 | `match_bonus` | 對方也有這個標籤時多給的契合 |
 | `solo` | 單人模式能不能用：`ok`（可以，沒有對象的連接改成接自己）、`audience`（要有觀眾，直播開著才行）、`no`（不能）；不寫的照用法推（LEWD_SYSTEM 3.5 節第九點）。道具預設 `ok`；道具另可寫 `pace`（單人的節奏加成） |
+| `use` | 用法（M7-night-skills，ADR 0050）：`link` 連接（不寫就是它，上面這幾個鍵）、`passive` 被動、`reaction` 反應、`talk` 說話、`active` 主動、`stance` 姿態、`item` 道具。各用法收的鍵見下一張表；連接只收連接的鍵，寫了別的用法的鍵會被擋 |
+
+連接技能另外的規則（AUDIT-skills AUD-S7；都選填）：`limit { scene?, round? }`（每場、每回合最多幾次）、`once_per_target`（這一場對每個對象一次）、`their_part: "by_target"`（接對方哪個部位由對方選：他最敏感、接得到的那一個）、`targets: 2`（第一個部位接對象、第二個接另一個人，要兩個以上的 `my_part`）、`their_next_restrain`（對方下一次克制的效果乘它，0～1）、`part_bonus`（用過之後這一場的部位加成，格式同被動）、`mark`（落款：結束時對方帶著你的落款，之後你們每一場開場契合多這麼多）、`favorite`（借過一下：評價最高一級時，收尾可以把你記成對方最喜歡的人）；`on_use` 另收 `afterglow`（對方的餘韻加減幾層）、`service`（算幾次服務）、`fit_if`（`{ when, fit }`：條件成立時契合換成它）、`reveal: "sensitive"`（揭開對方最敏感的部位）。
+
+非連接的用法（`scene.use`）：
+
+| 用法 | 收的鍵 | 怎麼用 |
+|---|---|---|
+| `passive` 被動 | 共鳴（`night_resonance.scene`；欄位表 `engine/data/schemas/night_resonance.json`、dev/work/M4-night-resonance.md）的鍵＋ `on`、`part_bonus`、`talk_link`、`focus`；不收 `ap`、`needs` | 學會就生效，和共鳴同一套結算，不能施展。`on`：`[{ at, when?, effect }]`，`at` 是 `restrain`（克制時）、`climax`（高潮時）、`talk`（說話時）、`first_basic`（每回合第一次主導或挑逗）、`dominate`（每次主導）。`part_bonus`：`[{ at, side?, their_load?, fit?, use_fit? }]`，`at` 是 `focus`（開場指定的部位）、`revealed`（揭開的）、`cyber`（義體部位）或部位 id。`talk_link`：說話建立的連接每回合的 `their_load`、`fit`。`focus: true`：開場指定對方一個部位 |
+| `reaction` 反應 | `ap`、`needs`、`limit`、`at`、`effect`、`solo` | 時機到了自動用上（花行動點、記次數）。`at`：`their_switch`（對方要切換體位）、`load_cap`（對方的一個行動會把你的感載推到上限）、`their_restrain`（連著你的人克制） |
+| `talk` 說話 | `ap`、`needs`、`limit`、`talk_fit`、`goal_add`、`effect`、`pick`、`solo` | 走說話的流程：`talk_fit` 換掉契合表（大成功、成功、失敗、大失敗四格）；`goal_add` 目的的進度另外加；`pick: "their_tag"` 要選對方「有」的一個標籤 |
+| `active` 主動 | `ap`、`needs`、`limit`、`to`、`on_use`、`effect`、`pick`、`solo` | 不建立連接的一下。`to`：`links`（透過所有連接，預設）、`circle`（這一圈每個人）、`self`、`target` |
+| `stance` 姿態 | `ap`、`needs`、`while`、`on_target`、`solo` | 開著的狀態，再用一次收起（不花行動點）。`while`：`no`（不能做的行動）、`init_drift`、`load_mult`、`linked_fit`；`on_target`：寫了才能放在對象身上，對象要符合這些條件 |
+| `item` 道具 | `ap`、`needs`、`limit`、`on_use`、`effect`、`self_ok`、`solo` | 用一下；`self_ok` 可以用在自己身上 |
+
+`effect`（觸發、反應、說話、主動、道具共用）：`my_load`、`their_load`、`linked_load`（骰；負的是減輕）、`fit`、`linked_fit`、`circle_fit`、`init`、`goal`、`climax_init`（這一下讓誰高潮，對他主動權多這麼多）、`next_dominate_dice`、`restrain_full`、`cancel`、`halve`、`take_switch`、`extra_part`、`any_part`、`reveal`（`sensitive`、`parts`）、`afterglow`，與有回合數的 `fx: [{ kind, on?, value?, tag?, rounds?, uses? }]`：`kind` 是 `load_mult`（受到的感載倍率）、`borrow_tag`（借一個標籤）、`watched_x2`（「有人在看」加倍）、`only_yield`（下一個行動只能迎合）、`restrain_mult`（下一次克制的效果）、`skill_fit`（用技能時契合）、`wear_style`（算是穿著那個風格）；`tag: "@pick"` 是用的時候選的那一個。
+
+場景的條件（`needs`、被動的 `when`、體位的 `requires` 共用；格式同 2.2 節的條件）：`scene_init { min?, max? }`（自己的主動權）、`scene_nature { is }`、`scene_role { is }`、`scene_goal { is }`、`scene_occasion { is }`（請客、還人情……，開場的設定給）、`scene_place { is }`（`private`、`public`、`outside`，沒給是 `private`）、`scene_watched`、`scene_vs_exp { than, key? }`、`scene_vs_tag { tag, deep? }`、`scene_style_match`、`scene_body { is: mismatch | same }`、`scene_skin`（在內海戴著 SKIN）。看對方的幾種沒寫 `vs` 時，技能的 `needs` 是這一次的對象。共鳴的 `opening` 可以是陣列、每一筆與 `per_round`、`link_bonus` 都可以帶 `when`；`reveal` 多 `sensitive`、`parts`、`tag_or_sensitive`、`load_band`。
+
+「深」：連接的寫 `deep.on_use`、`deep.link`；非連接的寫 `deep.scene`（整份換掉，用法要一樣）。
 
 ```json
 {
@@ -714,6 +734,8 @@
 | `initiative_drift` | 上位的人每回合主動權的變化 |
 | `tag` | 有這個標籤的人在這個體位契合加得快 |
 | `unlocked_by` | 哪個夜課技能開放它；`null` 是每個人都會的基本體位 |
+| `per_round` | 選填：每個位置每回合的 `fit`（這一對的契合）與 `load`（自己的感載），例如膝上 `{ "a": { "fit": 1 } }`、抱起來 `{ "a": { "load": 1 } }`（M7-night-skills，AUDIT-skills AUD-S9） |
+| `requires` | 選填：換進這個體位要符合的條件（看要換的人），例如靠牆 `[{ "kind": "scene_place", "is": ["public", "outside"], "text": "只在場所外或公共場所換得過去。" }]`；原因句用條件的 `text` |
 
 ```json
 {

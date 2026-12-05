@@ -119,7 +119,11 @@ describe('2454 battle_status 的新欄位', () => {
     const k = createKernel([TEST_COMBAT])
     k.content.load('battle_status', [S('one_layer', '一層', { stacks_max: 1 })])
     expect(statusRuleOf(k.content, 'one_layer')).not.toHaveProperty('stacksMax')
-    for (const r of Object.values(DEFAULT_STATUSES)) for (const key of ['stacksMax', 'perStack', 'onMax', 'onEnd', 'opposite', 'save', 'tags']) expect(r, `${r.id}.${key}`).not.toHaveProperty(key)
+    // M7-DD4：核心預設多了感載的持續傷害 load_dot（最多疊 3 層，AR2）；其餘預設照舊不帶新欄位
+    for (const r of Object.values(DEFAULT_STATUSES)) for (const key of ['stacksMax', 'perStack', 'onMax', 'onEnd', 'opposite', 'save', 'tags']) {
+      if (r.id === 'load_dot' && key === 'stacksMax') expect(r.stacksMax).toBe(3)
+      else expect(r, `${r.id}.${key}`).not.toHaveProperty(key)
+    }
     expect(statusRuleOf(a.k.content, 'suppressed')).not.toHaveProperty('stacksMax')
     expect(perStackOf(statusRuleOf(a.k.content, 'tst_weak')!)).toBe(true)
     expect(perStackOf(statusRuleOf(a.k.content, 'tst_flat')!)).toBe(false)

@@ -204,13 +204,14 @@ describe('W013：被救回來的人，技能的 buff 也清（dev/adr/0015 reviv
     const me = a.ally(1)
     run.effects([{ op: 'buff', id: 'b', until: 'battle_end', mods: [{ kind: 'hit', value: 1 }], on_end: [{ op: 'load', exact: true, amount: 9 }] }], { user: me, target: { unit: 'a1' }, source: SRC })
     me.stance = 'sk_x'
-    me.ext.hack = { dot: { name: '迴圈', amount: 3, turns: 2, by: 'f1', tier: 1 } }
+    // 持續型快駭 M7-DD4 起是核心的戰鬥狀態 load_dot（救回來時核心清空 statuses）
+    run.applyStatus(me, 'load_dot', { by: a.foe(1), turns: 2, dose: { load: 3, label: '迴圈' } })
     expect(buffsOf(me)).toEqual(['b'])
     run.setOut(me, 'down', a.foe(1))
     expect(run.revive(me, 5)).toBe(true)
     expect(buffsOf(me)).toEqual([])
     expect(me.stance).toBeUndefined()
-    expect((me.ext.hack as Rec).dot).toBeUndefined()
+    expect(me.statuses.some((st) => st.id === 'load_dot')).toBe(false)
     expect(me.load!.now).toBe(0)
     expect(run.mods('hit', me).filter((p) => p.source === 'skill')).toEqual([])
     // 隊友的 buff 不受影響

@@ -4,7 +4,7 @@
 // SKILL_TREES「潛網者：主控」；dev/adr/0015 E5、E9。每支程式、每個技能都是測試自帶的假資料，不讀 engine/data。
 
 import { describe, expect, it } from 'vitest'
-import type { BattleInput, BattleOverlay, BattleTarget, ContentPack, Feature, Kernel } from '../../src'
+import type { BattleInput, BattleOverlay, BattleTarget, BattleUnit, ContentPack, Feature, Kernel } from '../../src'
 import { BattleBlocked, BattleRun, actionCost, aiStep, beginTurn, performAction, pickApplies, pickProblems, readyFeatures } from '../../src'
 import { abilitiesFeature } from '../../src/features/abilities'
 import { combatFeature } from '../../src/features/combat'
@@ -501,20 +501,26 @@ describe('對隊友、對自己用的程式與 needs 的明寫', () => {
   })
 })
 
+/**
+ * 持續型（M7-DD4 起是核心的戰鬥狀態 load_dot，dev/adr/0051 第四節）：在 beginTurn 的狀態迴圈裡發作，不再聽 turn.start 掛點。
+ * 這幾條要看的是每回合的量：把他的意志調到 6（感載自然消退 2 ＋ mod(6) = 0），回合開始只剩持續型這一筆。
+ */
+function tickTurns(a: Arena, u: BattleUnit, rolls: number[][]): number[] {
+  u.attrs.resolve = 6
+  return rolls.map((d) => {
+    beginTurn(a.run(dice(...d)), u)
+    return u.load!.now
+  })
+}
+
 describe('hack.dot：持續型', () => {
   it('三個回合各扣一次，第四個回合沒有；結束時記一拍', () => {
     const a = world()
     cast(a, 'hack.qh_loop', U('f1'))
-    expect(a.foe(1).ext.hack).toMatchObject({ dot: { turns: 3, by: 'a1' } })
+    expect(a.foe(1).statuses.find((s) => s.id === 'load_dot')).toMatchObject({ by: 'a1', until: { at: 'turn_start', of: 'f1', turns: 3 }, dose: { load: 3, label: 'qh_loop' } })
     const f1 = a.foe(1)
-    const loads: number[] = []
-    for (let i = 0; i < 4; i++) {
-      const run = a.run(dice())
-      a.k.battle.emit('turn.start', { run, unit: f1 })
-      loads.push(f1.load!.now)
-    }
-    expect(loads).toEqual([3, 6, 9, 9])
-    expect(f1.ext.hack).toEqual({})
+    expect(tickTurns(a, f1, [[], [], [], []])).toEqual([3, 6, 9, 9])
+    expect(f1.statuses.some((s) => s.id === 'load_dot')).toBe(false)
   })
   it('真的回合開始（beginTurn）也扣：感載先自然消退、再受持續型的', () => {
     const a = world()
@@ -526,26 +532,26 @@ describe('hack.dot：持續型', () => {
     expect(run.beats.some((b) => b.tag === 'load' && (b.data as { amount?: number }).amount === 3)).toBe(true)
     expect(f1.load!.now).toBe(3)
   })
-  it('同一個目標同時只能掛一個：第二支持續型蓋掉第一支', () => {
+  // M7-DD4（AUDIT-dd2 AR2）：同一個目標最多疊 3 層；再掛一次層數加一、時間重算、公式換成新的那一招，每層各擲一次
+  it('再掛一支疊一層（最多 3 層）：時間照新的那一支、公式換成新的、每層各擲一次', () => {
     const a = world()
     cast(a, 'hack.qh_loop', U('f1'))
     const run = cast(a, 'hack.qh_loop2', U('f1'))
-    expect(run.beats.some((b) => b.text.includes('蓋掉'))).toBe(true)
-    expect(a.foe(1).ext.hack).toMatchObject({ dot: { turns: 2, amount: 5, name: 'qh_loop2' } })
+    expect(run.beats.some((b) => b.text.includes('qh_loop2（感載持續傷害 2 層）'))).toBe(true)
+    expect(a.foe(1).statuses.find((s) => s.id === 'load_dot')).toMatchObject({ stacks: 2, until: { turns: 2 }, dose: { load: 5, label: 'qh_loop2' } })
     const f1 = a.foe(1)
-    const loads: number[] = []
-    for (let i = 0; i < 3; i++) {
-      a.k.battle.emit('turn.start', { run: a.run(dice()), unit: f1 })
-      loads.push(f1.load!.now)
-    }
-    // 兩個回合各 5（不是 3）、第三個回合沒有
-    expect(loads).toEqual([5, 10, 10])
+    // 兩個回合各 2 層 × 5、第三個回合沒有
+    expect(tickTurns(a, f1, [[], [], []])).toEqual([10, 20, 20])
+    // 掛到第四支還是 3 層
+    const run2 = a.run(dice())
+    for (let i = 0; i < 4; i++) run2.effects([{ op: 'hack.dot', amount: 3, turns: 3 }], { user: a.ally(1), target: U('f2'), source: { kind: 'hack', id: 'x', name: 'x' } })
+    expect(a.foe(2).statuses.find((s) => s.id === 'load_dot')!.stacks).toBe(3)
   })
   it('持續型讓目標過載時，過載算是丟程式的人讓他過載的（謝謝招待看得到）', () => {
     const seen: Array<string | undefined> = []
     const a = world({ foes: [idle({ load: { now: 20, max: 22 } })], prep: (k) => k.battle.on('overload', 't', ({ by }) => void seen.push(by?.id)) })
     cast(a, 'hack.qh_loop', U('f1'))
-    a.k.battle.emit('turn.start', { run: a.run(dice()), unit: a.foe(1) })
+    tickTurns(a, a.foe(1), [[]])
     expect(seen).toEqual(['a1'])
   })
   it('沒有橋的目標掛不上（記一拍，感載對他無效）', () => {
@@ -553,6 +559,7 @@ describe('hack.dot：持續型', () => {
     const run = a.run(dice(15))
     run.effects([{ op: 'hack.dot', amount: 3, turns: 3 }], { user: a.ally(1), target: U('f1'), source: { kind: 'hack', id: 'x', name: 'x' } })
     expect(a.foe(1).ext.hack).toBeUndefined()
+    expect(a.foe(1).statuses).toEqual([])
     expect(run.beats.some((b) => b.text.includes('沒有橋'))).toBe(true)
   })
 })
@@ -911,7 +918,8 @@ describe('經過 Game：圓環、花費、原因、一回合一次', () => {
     cast(a, 'hack.qh_loop', U('f1'))
     cast(a, 'hack.qh_take', { overlay: o.id })
     const copy = JSON.parse(JSON.stringify(a.battle)) as typeof a.battle
-    expect(copy.units.f1!.ext.hack).toMatchObject({ dot: { turns: 3 } })
+    // M7-DD4：持續型是戰鬥狀態 load_dot（存檔跟著 statuses 走）
+    expect(copy.units.f1!.statuses.find((s) => s.id === 'load_dot')).toMatchObject({ until: { turns: 3 }, dose: { load: 3 } })
     expect(copy.overlays[0]!.ext).toMatchObject({ hack: { taken: { by: 'a1', mode: 'takeover', left: 2 } } })
   })
 })
@@ -1117,12 +1125,7 @@ describe('潛網者樹「現實」欄：整棵樹寫得進現有的格式', () =
     const a = net(['sk_loop'])
     cast(a, 'sk_loop', U('f1'))
     const f1 = a.foe(1)
-    const loads: number[] = []
-    for (const d of [3, 5, 1, 6]) {
-      a.k.battle.emit('turn.start', { run: a.run(dice(d)), unit: f1 })
-      loads.push(f1.load!.now)
-    }
-    expect(loads).toEqual([4, 10, 12, 12])
+    expect(tickTurns(a, f1, [[3], [5], [1], [6]])).toEqual([4, 10, 12, 12])
     // 對沒有橋的人灰掉（needs.bridged）
     const b = net(['sk_loop'], { foes: [idle({ load: undefined })] })
     expect(blocksFor(b, 'sk_loop', U('f1')).join()).toContain('要有橋')

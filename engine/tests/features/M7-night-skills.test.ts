@@ -181,7 +181,7 @@ describe('2500 資料：逐筆清單 44 筆都寫得進去（S3 30、S7 11、S9 
   })
 })
 
-describe('2501 被動：學會就生效，和共鳴同一套結算；不能施展', () => {
+describe('2501、2502 被動：學會就生效，和共鳴同一套結算；不能施展', () => {
   it('再忍一下：感載上限 +8；克制時自己多減 2（觸發 restrain）', () => {
     const { p } = start(['nt_hold', 'nt_hand'])
     const { p: q } = start(['nt_hand'])
@@ -419,7 +419,7 @@ describe('2503 反應：時機到了自動用上', () => {
   })
 })
 
-describe('2504 說話的技能', () => {
+describe('2504、2507 說話的技能', () => {
   it('說悄悄話：契合照它的表（大失敗 0）、套話的目的進度另外 +10；建立說話的連接', () => {
     const { p } = start(['nt_whisper'], {}, { goal: 'info' })
     const fit = p.s.pairs[ann]!.fit
@@ -445,6 +445,10 @@ describe('2504 說話的技能', () => {
     for (let i = 0; i < 4; i += 1) p.settleRound()
     expect(p.borrows('pc', 'tg_pain')).toBe(false)
     expect(p.seat('pc').fx).toBeUndefined()
+    // 沒給 tag（AI 的合法行動、NPC）：用對象的第一個標籤
+    const q = start(['nt_script'], { ann: { ext: tags({ tg_pain: 'has' }) } }).p
+    doIt(q, 'pc', { kind: 'skill', id: 'nt_script' })
+    expect(q.borrows('pc', 'tg_pain')).toBe(true)
   })
 
   it('立正：主動權 60 以上才用得出；對方的下一個行動只能是迎合，迎合之後解除', () => {
@@ -473,7 +477,7 @@ describe('2504 說話的技能', () => {
   })
 })
 
-describe('2505 主動與道具', () => {
+describe('2505、2507 主動與道具（計時的效果）', () => {
   it('一起去：透過所有連接，連著的每個人感載 +3d6、契合 +8（骰數不減）；讓誰高潮對他主動權 +15；每場一次', () => {
     const { p } = group(['nt_together', 'nt_hand'])
     p.seat('pc').ap = 9
@@ -577,7 +581,7 @@ describe('2506 姿態', () => {
   })
 })
 
-describe('2508 場景的條件 scene_*', () => {
+describe('2508、2509 場景的條件 scene_*（對方自動填）', () => {
   it('十二種都註冊了；開場前（startProblems）與進行中都判斷得了', () => {
     const g = game()
     for (const kind of ['scene_init', 'scene_nature', 'scene_role', 'scene_goal', 'scene_occasion', 'scene_place', 'scene_watched', 'scene_vs_exp', 'scene_vs_tag', 'scene_style_match', 'scene_body', 'scene_skin']) expect(g.k.conditions.kinds()).toContain(kind)

@@ -88,6 +88,44 @@
       "x-cpp": {
         "label": "startable"
       }
+    },
+    "fight": {
+      "type": "object",
+      "properties": {
+        "ranks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "string",
+            "enum": [
+              "minion",
+              "elite",
+              "boss"
+            ],
+            "x-cpp": {
+              "label": "位階",
+              "labels": {
+                "minion": "雜兵",
+                "elite": "精英",
+                "boss": "首領"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "敵人的位階",
+            "help": "1～6 個；每一個是一個敵人。"
+          }
+        }
+      },
+      "required": [
+        "ranks"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "簡寫戰鬥的預設敵人",
+        "help": "事件的戰鬥指示沒寫 foes（簡寫）時用的敵人位階。等級照所在的地方（區的等級，委託副本的地圖上照委託等級），勢力照指示的 faction（沒寫是 none）。全部事件的簡寫戰鬥用這一組（範圍的 fight 先看）；沒寫是 2 雜兵＋1 精英。"
+      }
     }
   },
   "required": [

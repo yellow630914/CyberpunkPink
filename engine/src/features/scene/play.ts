@@ -1252,6 +1252,11 @@ export class Play {
   /** 非連接的夜課技能（說話、主動、道具、姿態；被動與反應 blocks 已經擋掉）。 */
   private night(w: ActorId, input: Extract<SceneInput, { kind: 'skill' }>, ud: NightUseDef): void {
     const info = sceneDefOf(this.k, 'skill', input.id, this.actor(w))!
+    // 要選對方一個標籤的技能沒給 tag（AI 的合法行動、NPC）：用對象的第一個標籤（blocks 已確定至少有一個）
+    if (ud.pick === 'their_tag' && !this.solo && input.tag === undefined) {
+      const first = this.pickTags(this.target(w, input))[0]
+      if (first !== undefined) input = { ...input, tag: first }
+    }
     if (ud.use === 'talk') return this.talk(w, this.solo ? w : this.target(w, input), { kind: 'talk', ...(input.pick ? { pick: input.pick } : {}) }, { id: input.id, name: info.name, ud, ...(input.tag !== undefined ? { tag: input.tag } : {}) })
     if (ud.use === 'stance') return this.stance(w, input, ud, info.name)
     const given = this.solo ? undefined : input.target
