@@ -9,7 +9,7 @@
 import type { Change, GameState, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
 import type { Highlight, LiveState, Session, Settled } from './model'
-import { EXT, MODES, OWNER, SCENE_STATES, isText, liveRules, liveValue, readLive } from './model'
+import { EXT, MODES, OWNER, PEAK_EVENTS, SCENE_STATES, filterKey, hitMatches, isText, liveRules, liveValue, readLive } from './model'
 import { SLOT_KINDS } from './slotrules'
 
 const write = (state: GameState, fn: (l: LiveState) => void): void => {
@@ -56,7 +56,8 @@ const entryProblems = (e: unknown): string[] => {
   return p
 }
 
-interface AddEvent { event: string; heat: number; report: string; value?: number | string }
+/** value：數字或結果；key：連動、格子或評價那一級；decisive：決定性那一步裡的（M7-engine-G BL1：有篩選的目標照這幾個對） */
+interface AddEvent { event: string; heat: number; report: string; value?: number | string; key?: string; decisive?: boolean }
 
 export function installOps(k: Kernel): void {
   k.changes.register<Change & { session: Session }>({
@@ -79,6 +80,7 @@ export function installOps(k: Kernel): void {
       if (!readLive(s).session) return [NO_SESSION]
       if (!Array.isArray(c.events) || c.events.length === 0 || c.events.some((e) => !isRecord(e) || !isText(e.event) || !isSafeInt(e.heat) || e.heat < 0)) p.push('events 要是事件的陣列 [{ event, heat, report, value? }]')
       else if (c.events.some((e) => e.value !== undefined && !isSafeInt(e.value) && !isText(e.value))) p.push('events 的 value 要是整數（帶數值的事件）或字（帶結果的事件）')
+      else if (c.events.some((e) => (e.key !== undefined && !isText(e.key)) || (e.decisive !== undefined && typeof e.decisive !== 'boolean'))) p.push('events 的 key 要是一個 id、decisive 要是 true 或 false')
       if (!isSafeInt(c.heat) || c.heat < 0) p.push('heat 要是 0 以上的整數')
       if (!isSafeInt(c.tips) || c.tips < 0) p.push('tips 要是 0 以上的整數')
       return p
@@ -88,9 +90,18 @@ export function installOps(k: Kernel): void {
       const keep = liveRules(k).highlight_keep
       for (const e of c.events) {
         ses.counts[e.event] = (ses.counts[e.event] ?? 0) + 1
-        // 帶數值的記最高值、帶結果的另外數那個結果（M7-engine-followups-4；model.ts 的 PEAK_EVENTS、RESULT_VALUES）
-        if (typeof e.value === 'number') ses.peak = { ...ses.peak, [e.event]: Math.max(ses.peak?.[e.event] ?? e.value, e.value) }
+        // 帶數值的記最高值、帶結果的另外數那個結果（M7-engine-followups-4；model.ts 的 PEAK_EVENTS、RESULT_VALUES）；
+        // 帶一個數字但不是新高的（NUMBER_EVENTS；M7-engine-G）不記最高值，只給有篩選的目標對
+        if (typeof e.value === 'number' && (PEAK_EVENTS as readonly string[]).includes(e.event)) ses.peak = { ...ses.peak, [e.event]: Math.max(ses.peak?.[e.event] ?? e.value, e.value) }
         else if (typeof e.value === 'string') ses.counts[`${e.event}:${e.value}`] = (ses.counts[`${e.event}:${e.value}`] ?? 0) + 1
+        // 有篩選的目標（M7-engine-G BL1）：這一場的目標一條一條對，合的記在 filterKey 那一個次數（同樣的條件只記一次）
+        const seen = new Set<string>()
+        for (const g of ses.goals) {
+          const fk = filterKey(g.check)
+          if (fk === undefined || seen.has(fk) || !hitMatches(g.check, e)) continue
+          seen.add(fk)
+          ses.counts[fk] = (ses.counts[fk] ?? 0) + 1
+        }
         if (e.heat > 0) {
           ses.from[e.event] = (ses.from[e.event] ?? 0) + e.heat
           ses.highlights.push({ event: e.event, heat: e.heat, report: e.report } satisfies Highlight)

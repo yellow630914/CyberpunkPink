@@ -129,6 +129,11 @@ export interface BattleStatus {
   used?: number
   /** 給的那一刻的數字（樹階、等級、花掉的量；M7-DD2）：狀態自己的效果的公式照它算 */
   n?: { tier?: number; grade?: number; spent?: number }
+  /**
+   * 這一筆自己的每回合感載（M7-DD4，dev/adr/0051 第四節；快駭的持續型 hack.dot）：帶著的人每個自己的回合開始時照公式擲，每一層擲一次加起來；
+   * 公式照 n 算，做的人是給的人（tags 是給的那一刻的行動標籤，過載時分得出是哪一種快駭），label 是紀錄那一拍括號裡的名字（那一招的名字）。有它就算持續傷害（選擇子 dot）
+   */
+  dose?: { load: number | string; tags?: string[]; label?: string }
 }
 
 /** 敵人 AI 的參數（ENEMIES 第 4 節）。 */

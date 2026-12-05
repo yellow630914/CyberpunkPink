@@ -212,7 +212,9 @@ export class Run {
     delete w.offer
     // 委託副本決定性的一場沒贏（V37）：先不交回，等玩家三選一（重來、回到階段開始、接受結果）；收買與被帶走直接是敗
     if (w.mode === 'face' && w.face?.decisive === true && (outcome === 'draw' || outcome === 'lost') && (by === 'rounds' || by === 'wipe' || by === 'concede')) w.pending = 'lost'
-    this.note(resultText(result, w), { tag: 'opinion.result', data: { ...result }, plain: resultPlain(result) })
+    // 結果那一拍另外帶棋盤收尾的樣子（直播目標用；M7-engine-G BL1）：是不是決定性的一場、風向、你佔著的格、對手佔幾格、打過幾張假料
+    const board = { decisive: w.face?.decisive === true, wind: w.wind, cells_you: cellsOwnedBy(w, 'you'), cells_foe: cellsOwnedBy(w, 'foe').length, fakes: w.moves_used['war:fake'] ?? 0 }
+    this.note(resultText(result, w), { tag: 'opinion.result', data: { ...result, ...board }, plain: resultPlain(result) })
     return result
   }
 

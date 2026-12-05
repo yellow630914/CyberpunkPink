@@ -368,6 +368,8 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
     ...(stealth ? { stealth: true } : {}),
     origin: {
       by: 'commission', commission: def.id, stage: n, face: 'meat',
+      // 決定性的一步（最後一個階段）的戰鬥：直播目標的 stage: 'decisive' 與 decisive_clear 看它（M7-engine-G BL1）
+      ...(isLast(run) ? { decisive: true } : {}),
       // 這件委託到現在拿到的連動 id（橋權：mech 看資料裡 mech_stand_down 的連動有沒有拿到；M6-mech-counter，W12）
       links: run.links.map((l) => l.id),
       ...(def.defeat_event !== undefined ? { defeat_event: def.defeat_event } : {}),
@@ -654,11 +656,15 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
   for (const key of ['face', 'branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick'] as const) delete next[key]
   changes.push(runChange(next))
   // 里程碑那一拍（資料慣例，0020 第十三節）：媒體記這一個階段的那一則、副本直播算亮點；record 是這個階段的資料寫的紀錄類型與涉及的人
+  // M7-engine-G BL1（直播目標用；dev/adr/0052 第一節）：last 是不是決定性的一步、gained 這一段拿到的連動、fought 這一段（現實面）有沒有打贏過一場、
+  // goal 這一段目標的寫法、alert 這一段收尾時的警戒
   const beat: ReportDraft['timeline'][number] = {
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), tag: 'commission.milestone', text: `${stageName(run.def, n)}完成。`,
     data: {
       id: run.def.id, stage: n, face: run.face, faction: run.def.target_faction, grade: gradeOf(run.def.grade),
       ...(isRecord(face?.record) ? { record: clone(face.record) } : {}),
+      last, gained: links.filter((l) => l.from === n).map((l) => l.id), fought: run.won === true,
+      ...(face?.goal ? { goal: face.goal.kind } : {}), alert,
     },
   }
   return draft(state, 'commission.milestone', last ? 'decisive' : 'milestone', `${stageName(run.def, n)}完成，城裡過了 ${rules.stage_minutes / 60} 小時。${last ? '決定性的一步做到了。' : ''}`, changes, { narration: { results: lines }, timeline: [beat] })

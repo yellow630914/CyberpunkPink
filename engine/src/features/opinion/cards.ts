@@ -192,6 +192,8 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
   const head = `你打出「${c.name}」`
   // fake：打出的是假料（直播目標 goal_no_fake 數它；M7-engine-followups-4）
   const data: Record<string, unknown> = { card: id, cost, seat: seat.actor, ...(c.fake ? { fake: true } : {}) }
+  // 這一場打過幾張假料（結果那一拍的 fakes；直播目標 opinion_win_with_fake 看它，M7-engine-G BL1）
+  if (c.fake) w.moves_used['war:fake'] = (w.moves_used['war:fake'] ?? 0) + 1
   let busted = false
   let pushed = 0
   const face = faceOf(rules, w, c, run.env)

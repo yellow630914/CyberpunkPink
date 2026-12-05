@@ -15,17 +15,38 @@
 //     opinion_result（opinion.result 那一拍，value 是 outcome：major、minor、draw、lost）
 //     alert_reach、trace_reach（任何一份草稿裡警戒、追蹤度的量表變更，照順序套出來的值超過這一場到過的最高值時記一次，value 是新的最高值）
 //     輿論戰的只看 action 是 opinion.* 的草稿（別的報告重述那幾拍不算）
+//   M7-engine-G BL1（dev/adr/0052 第一節；副本模板的直播目標）：
+//     戰鬥：ally_overload（tag overload，被打的是我方）；decisive_clear（tag battle.end 打贏、而且這一場是決定性的那一步，value 是回合數）；
+//       每一個戰鬥事件帶 decisive（開戰的人在 origin.ext 寫 decisive: true：委託副本最後一個階段的現實面與內海面）
+//     副本的里程碑那一拍（commission.milestone 的 data：last、gained、fought、goal、alert）：stage_done 帶 decisive（last）；
+//       stage_without_link（不是最後一個階段、這一段沒拿到連動）、link_held（這一段拿到的每一個連動，key 是 id）、
+//       decisive_without_combat（最後一個階段是現實面、沒有打贏過一場）、item_secured（這一段的目標是 take，value 是那時的警戒）
+//     輿論戰結果那一拍（opinion.result 的 data：decisive、wind、cells_you、cells_foe、fakes）：opinion_result 帶 decisive；
+//       opinion_cells_cleared（對手一格都沒有、你沒輸）、opinion_win_with_fake（贏了而且這一場打過假料）、
+//       opinion_cell_held_end（結束時你佔著的每一格，key 是格子）、opinion_wind_end（value 是結束時的風向）
+//     場景結束那一拍（scene.end 的 data：fit 或獨角戲的 pace、rating）：host_result（value 是契合或節奏、key 是評價那一級的 id）
 // 成人時段直播接單人場景進行中（Session.scene 是 on；V66）：場景裡的行動照成人模板（st_adult）加熱度，同樣最多 adult_cap。
 // 單位在哪一邊先查 state.battle，查不到（這一步才進場的）用單位 id 的開頭（a 是我方、f 是敵方）。
 // 數不出來的：「有人只剩一口氣」（MEDIA 1.2 的戰鬥亮點）——現在沒有這種標籤。
 
 import type { Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { isRecord, nextMeterValue } from '../../core'
+import { isRecord, isSafeInt, nextMeterValue } from '../../core'
 import type { LiveEvent, LiveRules, Session, TemplateEntry } from './model'
 import { PEAK_EVENTS, PEAK_METER, RESULT_VALUES, isText, liveRules, liveSession, templateById, templateFor } from './model'
 
-/** 一個事件，帶數值或結果的另外帶 value。 */
-export interface EventHit { event: LiveEvent; value?: number | string }
+/** 一個事件，帶數值或結果的另外帶 value；帶鍵的帶 key；決定性那一步裡的帶 decisive（M7-engine-G）。 */
+export interface EventHit { event: LiveEvent; value?: number | string; key?: string; decisive?: true }
+
+type DraftLike = Pick<ReportDraft, 'action' | 'timeline'> & Partial<Pick<ReportDraft, 'changes'>>
+
+/** 這一份戰鬥草稿裡的戰鬥（草稿的 battle 變更帶的那一份，沒有就是現在的 state.battle）。 */
+const battleOf = (state: GameState, changes: readonly Change[] | undefined): { round?: unknown; origin?: { ext?: unknown } } | undefined => {
+  for (let i = (changes?.length ?? 0) - 1; i >= 0; i--) {
+    const c = changes![i]!
+    if (c.op === 'battle' && isRecord(c.state)) return c.state as { round?: unknown; origin?: { ext?: unknown } }
+  }
+  return state.battle ?? undefined
+}
 
 const sideOf = (state: GameState, id: unknown): 'ally' | 'foe' | undefined => {
   if (!isText(id)) return undefined
@@ -34,27 +55,62 @@ const sideOf = (state: GameState, id: unknown): 'ally' | 'foe' | undefined => {
   return id.startsWith('a') ? 'ally' : id.startsWith('f') ? 'foe' : undefined
 }
 
-function battleEvents(state: GameState, beats: readonly TimelineBeat[]): LiveEvent[] {
-  const out: LiveEvent[] = []
+function battleEvents(state: GameState, beats: readonly TimelineBeat[], changes?: readonly Change[]): EventHit[] {
+  const out: EventHit[] = []
+  const battle = battleOf(state, changes)
+  const ext = isRecord(battle?.origin?.ext) ? battle!.origin!.ext : {}
+  const decisive = ext.decisive === true
+  const push = (event: LiveEvent, more: Partial<EventHit> = {}): void => { out.push({ event, ...more, ...(decisive ? { decisive: true as const } : {}) }) }
   for (const b of beats) {
     const d = isRecord(b.data) ? b.data : {}
     switch (b.tag) {
-      case 'crit': if (sideOf(state, d.attacker) === 'ally') out.push('crit'); break
-      case 'overload': if (sideOf(state, d.target) === 'foe') out.push('overload_foe'); break
+      case 'crit': if (sideOf(state, d.attacker) === 'ally') push('crit'); break
+      case 'overload': {
+        const side = sideOf(state, d.target)
+        if (side === 'foe') push('overload_foe')
+        else if (side === 'ally') push('ally_overload')
+        break
+      }
       case 'down': case 'subdue': {
         const side = d.side === 'foe' || d.side === 'ally' ? d.side : sideOf(state, d.target)
-        if (side === 'foe') out.push('foe_down')
-        else if (side === 'ally') out.push('ally_down')
-        if (side === 'foe' && b.tag === 'down' && d.how === 'down') out.push('lethal_down')
+        if (side === 'foe') push('foe_down')
+        else if (side === 'ally') push('ally_down')
+        if (side === 'foe' && b.tag === 'down' && d.how === 'down') push('lethal_down')
         break
       }
       case 'battle.end':
-        if (d.outcome === 'win') out.push('battle_won')
-        else if (d.outcome === 'lose' || d.outcome === 'surrender') out.push('battle_lost')
+        if (d.outcome === 'win') {
+          push('battle_won')
+          if (decisive && isSafeInt(battle?.round)) push('decisive_clear', { value: battle!.round as number })
+        } else if (d.outcome === 'lose' || d.outcome === 'surrender') push('battle_lost')
         break
       default: break
     }
   }
+  return out
+}
+
+/** 副本的里程碑（commission.milestone 那一拍的 data；沒有那一拍的只有 stage_done）。 */
+function milestoneEvents(beats: readonly TimelineBeat[]): EventHit[] {
+  const b = [...beats].reverse().find((x) => x.tag === 'commission.milestone')
+  const d = b && isRecord(b.data) ? b.data : {}
+  const last = d.last === true
+  const out: EventHit[] = [{ event: 'stage_done', ...(last ? { decisive: true as const } : {}) }]
+  const gained = Array.isArray(d.gained) ? d.gained.filter(isText) : undefined
+  if (d.last === false && gained && gained.length === 0) out.push({ event: 'stage_without_link' })
+  for (const id of gained ?? []) out.push({ event: 'link_held', key: id, ...(last ? { decisive: true as const } : {}) })
+  if (last && d.face === 'meat' && d.fought === false) out.push({ event: 'decisive_without_combat', decisive: true })
+  if (d.goal === 'take' && isSafeInt(d.alert)) out.push({ event: 'item_secured', value: d.alert, ...(last ? { decisive: true as const } : {}) })
+  return out
+}
+
+/** 場景結束那一拍：host_result（value 是契合，獨角戲是節奏；key 是評價那一級）。 */
+function sceneEndEvents(beats: readonly TimelineBeat[]): EventHit[] {
+  const out: EventHit[] = [{ event: 'scene_end' }]
+  const b = [...beats].reverse().find((x) => x.tag === 'scene.end')
+  const d = b && isRecord(b.data) ? b.data : {}
+  const value = isSafeInt(d.fit) ? d.fit : isSafeInt(d.pace) ? d.pace : undefined
+  if (value !== undefined) out.push({ event: 'host_result', value, ...(isText(d.rating) ? { key: d.rating } : {}) })
   return out
 }
 
@@ -65,22 +121,40 @@ function opinionEvents(beats: readonly TimelineBeat[]): EventHit[] {
     const d = isRecord(b.data) ? b.data : {}
     if (b.tag === 'opinion.play' && d.fake === true) out.push({ event: 'fake_card_played' })
     else if (b.tag === 'opinion.foe.capture' && d.from === 'you' && d.blocked !== true) out.push({ event: 'opinion_cell_lost' })
-    else if (b.tag === 'opinion.result' && RESULT_VALUES.opinion_result!.includes(d.outcome as string)) out.push({ event: 'opinion_result', value: d.outcome as string })
+    else if (b.tag === 'opinion.result' && RESULT_VALUES.opinion_result!.includes(d.outcome as string)) out.push(...resultEvents(d))
   }
   return out
 }
 
-/** 這一份草稿有哪些事件（照出現的順序；不含帶數值的，那要看量表，見 eventHits）。純函式。 */
-export function eventsOf(state: GameState, draft: Pick<ReportDraft, 'action' | 'timeline'>): LiveEvent[] {
+/** 輿論戰結果那一拍：opinion_result 與 M7-engine-G 的四種（data 沒有那些欄位的不算，舊的拍子照舊）。 */
+function resultEvents(d: Record<string, unknown>): EventHit[] {
+  const dec = d.decisive === true ? { decisive: true as const } : {}
+  const outcome = d.outcome as string
+  const won = outcome === 'major' || outcome === 'minor'
+  const out: EventHit[] = [{ event: 'opinion_result', value: outcome, ...dec }]
+  if (isSafeInt(d.cells_foe) && d.cells_foe === 0 && outcome !== 'lost') out.push({ event: 'opinion_cells_cleared', ...dec })
+  if (won && isSafeInt(d.fakes) && d.fakes > 0) out.push({ event: 'opinion_win_with_fake', ...dec })
+  if (Array.isArray(d.cells_you)) for (const cell of d.cells_you.filter(isText)) out.push({ event: 'opinion_cell_held_end', key: cell, ...dec })
+  if (isSafeInt(d.wind)) out.push({ event: 'opinion_wind_end', value: d.wind, ...dec })
+  return out
+}
+
+/** 這一份草稿的事件連同 value、key、decisive（不含帶數值的新高，那要看量表，見 peakHits）。純函式。 */
+export function plainHits(state: GameState, draft: DraftLike): EventHit[] {
   const action = draft.action ?? ''
-  if (action.startsWith('opinion.')) return opinionEvents(draft.timeline).map((h) => h.event)
-  if (action.startsWith('battle.')) return action === 'battle.end' || action === 'battle.abort' ? [] : battleEvents(state, draft.timeline)
-  if (action === 'netrun.descend') return ['layer_done']
-  if (action === 'commission.milestone') return ['stage_done']
-  if (action === 'commission.branch') return ['branch']
-  if (action === 'scene.act') return draft.timeline.some((b) => b.tag === 'end_turn') ? [] : ['scene_act']
-  if (action === 'scene.end') return ['scene_end']
+  if (action.startsWith('opinion.')) return opinionEvents(draft.timeline)
+  if (action.startsWith('battle.')) return action === 'battle.end' || action === 'battle.abort' ? [] : battleEvents(state, draft.timeline, draft.changes)
+  if (action === 'netrun.descend') return [{ event: 'layer_done' }]
+  if (action === 'commission.milestone') return milestoneEvents(draft.timeline)
+  if (action === 'commission.branch') return [{ event: 'branch' }]
+  if (action === 'scene.act') return draft.timeline.some((b) => b.tag === 'end_turn') ? [] : [{ event: 'scene_act' }]
+  if (action === 'scene.end') return sceneEndEvents(draft.timeline)
   return []
+}
+
+/** 這一份草稿有哪些事件（照出現的順序；不含帶數值的，那要看量表，見 eventHits）。純函式。 */
+export function eventsOf(state: GameState, draft: DraftLike): LiveEvent[] {
+  return plainHits(state, draft).map((h) => h.event)
 }
 
 /**
@@ -110,9 +184,7 @@ export function peakHits(k: Pick<Kernel, 'meters'>, state: GameState, changes: r
 
 /** 這一份草稿的事件連同 value（給 report.before；eventsOf 加上輿論戰的結果與帶數值的）。 */
 export function eventHits(k: Pick<Kernel, 'meters'>, state: GameState, draft: Pick<ReportDraft, 'action' | 'timeline' | 'changes'>, peak?: Session['peak']): EventHit[] {
-  const action = draft.action ?? ''
-  const plain: EventHit[] = action.startsWith('opinion.') ? opinionEvents(draft.timeline) : eventsOf(state, draft).map((event) => ({ event }))
-  return [...plain, ...peakHits(k, state, draft.changes, peak)]
+  return [...plainHits(state, draft), ...peakHits(k, state, draft.changes, peak)]
 }
 
 /** 這種事件在這個模板的上限（沒寫的不設；成人直播的 scene_act 沒寫用規則的 adult_cap）。 */
@@ -152,12 +224,12 @@ export function onReportBefore(k: Kernel, state: GameState, draft: ReportDraft):
       const added: Record<string, number> = {}
       const report = `r${state.seq.report + 1}`
       let heat = 0
-      const list = events.map(({ event, value }) => {
+      const list = events.map(({ event, value, key, decisive }) => {
         const room = capOf(tpl, rules, event) - (ses.from[event] ?? 0) - (added[event] ?? 0)
         const give = Math.max(0, Math.min(heatOf.get(event) ?? 0, room))
         added[event] = (added[event] ?? 0) + give
         heat += give
-        return { event, heat: give, report, ...(value !== undefined ? { value } : {}) }
+        return { event, heat: give, report, ...(value !== undefined ? { value } : {}), ...(key !== undefined ? { key } : {}), ...(decisive ? { decisive } : {}) }
       })
       out.push({ op: 'live.add', events: list, heat, tips: heat * rules.heat_tips })
     }

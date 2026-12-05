@@ -15,11 +15,11 @@ import { clamp, isRecord } from '../util/sanitize'
 import { clone } from '../util/clone'
 import { hullInitProblems, hullPatchProblems } from '../state/coreChanges'
 import { BattleBlocked } from './act'
-import { runEffects } from './effects'
+import { amount, runEffects } from './effects'
 import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleEffectNumbers, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
 import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusSave, StatusTriggerOn, StatusTurnStart, StatusUntil } from './rules'
-import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
+import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stackMult, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
 
@@ -193,6 +193,11 @@ export interface StatusOpts {
    * 那些效果的公式照它算。效果 status 與技能的 apply 給；沒給的公式裡 tier 是 0。疊層時跟著給的人換成這一次的
    */
   n?: BattleEffectNumbers
+  /**
+   * 這一筆自己的每回合感載（M7-DD4；快駭的持續型）：記成 BattleStatus.dose，帶著的人每個自己的回合開始時照公式擲（run.statusDose）。
+   * 疊層時換成這一次的；這一次沒給就留著原本的。有它的這一筆算持續傷害（dot），免疫 immune:dot 也照它擋
+   */
+  dose?: NonNullable<BattleStatus['dose']>
 }
 
 /** run.implantStatus 的選項（dev/adr/0015 第三節）。 */
@@ -1079,7 +1084,7 @@ export class BattleRun implements BattleView {
     const rule = this.statusRule(id)
     const byData = o.by ? { by: o.by.id } : {}
     if (!o.force) {
-      const immune = statusImmunity(rule, target.tags, o.turnStart)
+      const immune = statusImmunity(rule, target.tags, { ...(o.turnStart ? { turnStart: o.turnStart } : {}), ...(o.dose ? { dose: o.dose } : {}) })
       if (immune) {
         this.say(`${unitTag(target)} 不吃${rule.name}。`, 'status', { target: target.id, status: id, blocked: true, immune, ...byData }, o.by)
         return false
@@ -1114,10 +1119,13 @@ export class BattleRun implements BattleView {
     const turnStart = old ? strongerEach(old.turnStart, o.turnStart) : o.turnStart ? { ...o.turnStart } : undefined
     // 給的那一刻的數字跟著給的人（M7-DD2）：只有帶著自己的效果的狀態（on_end、on_turn_start、on_attacked、on_hit_taken）才記。
     // 疊層時這一層已經觸發過幾次（charges）留著，整筆換新的從頭算
-    const nums = rule.onEnd || rule.onTurnStart || rule.onAttacked || rule.onHitTaken ? numbersOf(o.n) : undefined
+    // 每回合感載（dose；M7-DD4）：這一次給的換掉原本的，沒給留著原本的；帶著它的也記給的那一刻的數字（公式照它算）
+    const dose = o.dose ? { ...o.dose, ...(o.dose.tags ? { tags: [...o.dose.tags] } : {}) } : old?.dose
+    const nums = rule.onEnd || rule.onTurnStart || rule.onAttacked || rule.onHitTaken || dose ? numbersOf(o.n) : undefined
     const status: BattleStatus = {
       id, until, ...byData, ...(data && Object.keys(data).length ? { data } : {}), ...(stacks > 1 ? { stacks } : {}),
       ...(turnStart && Object.keys(turnStart).length ? { turnStart } : {}), ...(nums ? { n: nums } : {}), ...(old?.used ? { used: old.used } : {}),
+      ...(dose ? { dose } : {}),
     }
     target.statuses = [...target.statuses.filter((s) => s.id !== id), status]
     if (rule.onMax && max > 1 && stacks >= max) {
@@ -1249,6 +1257,26 @@ export class BattleRun implements BattleView {
       }
     }
     return true
+  }
+
+  /**
+   * 一筆狀態自己的每回合感載（BattleStatus.dose；M7-DD4，dev/adr/0051 第四節；beginTurn 在數字的發作之後呼叫）：照層數擲幾次公式（每次四捨五入、負的當 0）加起來，
+   * 公式的數字是這一筆記的（st.n），骰子落在帶著的人身上（hp_max、load_max 看他）。做的人是給的人（已經退出的也算，歸屬照舊），
+   * 用給的那一刻的行動標籤（dose.tags）包著加感載（run.withActing：他讓人過載時 overload 的 tags 分得出是哪一種快駭）；給的人不在這一場就是沒有歸屬。
+   * 不是 exact：照帶著的人的敏感度與 load_taken_pct 換算。紀錄那一拍括號裡是 dose.label（沒寫是狀態名）。
+   * 沒有 dose、沒有感載軌、退出了、戰鬥分出結果了不做。回傳實際加了多少。
+   */
+  statusDose(holder: BattleUnit, st: BattleStatus): number {
+    const dose = st.dose
+    if (!dose || !holder.load || holder.out || this.over) return 0
+    const rule = this.statusRule(st.id)
+    const giver = st.by ? this.battle.units[st.by] : undefined
+    const n = st.n ? { ...st.n } : {}
+    let v = 0
+    for (let i = 0; i < stackMult(rule, st); i++) v += Math.max(0, Math.round(amount({ run: this, user: giver ?? holder, n, unit: holder }, dose.load)))
+    if (v <= 0) return 0
+    const label = dose.label ?? rule.name
+    return giver ? this.withActing(giver, dose.tags ?? [], () => this.addLoad(holder, v, giver, { label })) : this.addLoad(holder, v, undefined, { label })
   }
 
   /**

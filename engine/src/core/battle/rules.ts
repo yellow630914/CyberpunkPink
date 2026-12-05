@@ -453,7 +453,8 @@ export type BattleStatusKind = (typeof BATTLE_STATUS_KINDS)[number]
 
 /**
  * 推導的種類（M7-DD5）：不寫在資料裡，照狀態的欄位推。dot（持續傷害）：回合開始時扣生命（turn_start.hp 小於 0）、
- * 擲骰扣生命（turn_start.hp_dice 大於 0）或加感載（turn_start.load 大於 0）的狀態——流血、燃燒、感載的持續傷害。
+ * 擲骰扣生命（turn_start.hp_dice 大於 0）或加感載（turn_start.load 大於 0）的狀態——流血、燃燒；身上那一筆帶著每回合感載（dose）的
+ * 也算（感載的持續傷害 load_dot；M7-DD4，statusIs）。
  */
 export const STATUS_DERIVED_KINDS = ['dot'] as const
 
@@ -500,8 +501,12 @@ export function statusMatches(rule: Pick<BattleStatusRule, 'kind' | 'turnStart'>
   return false
 }
 
-/** 身上這一筆算不算這一類：和 statusMatches 一樣，只是 dot 看這一筆實際的回合開始發作（效果 status 的 turn_start 蓋過的；M7-DD1）。 */
-export function statusIs(rule: BattleStatusRule, s: Pick<BattleStatus, 'turnStart'>, sel: string): boolean {
+/**
+ * 身上這一筆算不算這一類：和 statusMatches 一樣，只是 dot 看這一筆實際的回合開始發作（效果 status 的 turn_start 蓋過的；M7-DD1），
+ * 帶著自己的每回合感載（dose：快駭的持續型；M7-DD4）的也算 dot。
+ */
+export function statusIs(rule: BattleStatusRule, s: Pick<BattleStatus, 'turnStart' | 'dose'>, sel: string): boolean {
+  if (sel === 'dot' && s.dose) return true
   return statusMatches(s.turnStart ? { ...rule, turnStart: statusTurnStart(rule, s) } : rule, sel)
 }
 
@@ -515,7 +520,9 @@ export function statusSelectorProblem(v: unknown): string | null {
   return `「${String(v)}」不是狀態的種類（可以寫：${STATUS_SELECTORS.join('、')}，或 ${STATUS_TAG_PREFIX}<狀態的 tags 裡的字>）`
 }
 
-/** 這個人身上屬於這一類的戰鬥狀態（只看 unit.statuses；技能的 buff 與功能自己記的東西不算，DD4 的代幣登錄表之後再涵蓋）。 */
+/**
+ * 這個人身上屬於這一類的戰鬥狀態（只看 unit.statuses）。技能的 buff 這些別的來源也要算的，問代幣登錄表（k.battle.tokensOf、tokenMatches；M7-DD4）。
+ */
 export function unitStatusesOf(content: ContentRegistry, unit: Pick<BattleUnit, 'statuses'>, sel: string): BattleStatus[] {
   return unit.statuses.filter((s) => {
     const rule = statusRuleOf(content, s.id)
@@ -525,13 +532,13 @@ export function unitStatusesOf(content: ContentRegistry, unit: Pick<BattleUnit, 
 
 /**
  * 這個人吃不吃這個狀態（M7-DD1）：單位標籤 immune:<狀態 id> 或 immune:<選擇子>（種類、dot、tag:<字>）擋下。
- * 回傳擋下的那個標籤（沒有擋回傳 null）。turnStart 是這一次給的強度（dot 照它算）。
+ * 回傳擋下的那個標籤（沒有擋回傳 null）。own 是這一次給的這一筆自己的強度（turnStart、dose；dot 照它算，M7-DD4）。
  */
-export function statusImmunity(rule: BattleStatusRule, tags: readonly string[], turnStart?: StatusTurnStart): string | null {
+export function statusImmunity(rule: BattleStatusRule, tags: readonly string[], own: Pick<BattleStatus, 'turnStart' | 'dose'> = {}): string | null {
   for (const t of tags) {
     if (!t.startsWith(IMMUNE_PREFIX)) continue
     const x = t.slice(IMMUNE_PREFIX.length)
-    if (x === rule.id || statusIs(rule, turnStart ? { turnStart } : {}, x)) return t
+    if (x === rule.id || statusIs(rule, own, x)) return t
   }
   return null
 }
@@ -539,6 +546,16 @@ export function statusImmunity(rule: BattleStatusRule, tags: readonly string[], 
 /** 兩個狀態是不是相反的（M7-DD1）：任何一邊的 opposite 寫了另一邊。 */
 export function statusOpposes(a: Pick<BattleStatusRule, 'id' | 'opposite'>, b: Pick<BattleStatusRule, 'id' | 'opposite'>): boolean {
   return a.id !== b.id && (a.opposite === b.id || b.opposite === a.id)
+}
+
+/**
+ * 這個狀態的相反（M7-DD4 的反轉用）：自己寫了 opposite 就是它；沒寫的話，找資料裡 opposite 寫了自己的第一個（照資料的順序；兩邊寫一邊就夠，DD1）。
+ * 沒有相反的（或寫的那一個查不到）回傳 undefined。
+ */
+export function statusOppositeOf(content: ContentRegistry, id: string): string | undefined {
+  const own = statusRuleOf(content, id)?.opposite
+  if (own) return statusRuleOf(content, own) ? own : undefined
+  return content.list<BattleStatusEntry>('battle_status').find((e) => e.opposite === id && e.id !== id)?.id
 }
 
 /**
@@ -553,13 +570,22 @@ export const ABSENT = 'absent'
  */
 export const DISMISSED = 'dismissed'
 
-/** 核心一定有的狀態：過載之後的失去回合（現實）、閃斷（內海）。其餘（壓制、暈眩、流血、標記、燃燒……）由資料給。 */
+/**
+ * 核心一定有的狀態：過載之後的失去回合（現實）、閃斷（內海）、感載的持續傷害（快駭的持續型；M7-DD4）。其餘（壓制、暈眩、流血、標記、燃燒……）由資料給。
+ * 資料寫了同一個 id 的，以資料為準（statusRuleOf）。
+ */
 export const LOSE_TURN = 'lose_turn'
 /** 閃斷（CYBERSPACE 6.2 節；dev/adr/0018 N3）：內海過載之後的狀態。RAM 歸零，到他下一個自己的回合結束前不回復（那個回合照樣能做不花 RAM 的事）。 */
 export const FLASH = 'flash'
+/**
+ * 感載的持續傷害（M7-DD4，GDD1-1 (a)；dev/adr/0051 第四節）：快駭的持續型（hack.dot）給的戰鬥狀態。量不寫在這裡：每一筆帶自己的 dose（那一招的公式），
+ * 每個自己的回合開始時照它擲、每層一次；最多疊 3 層（AUDIT-dd2 AR2），再掛一次層數加一、時間重算、公式換成新的那一招。種類是減益，算持續傷害（dot）。
+ */
+export const LOAD_DOT = 'load_dot'
 export const DEFAULT_STATUSES: Record<string, BattleStatusRule> = {
   [LOSE_TURN]: { id: LOSE_TURN, name: '失去回合', desc: '這個人動不了：輪到他的時候直接跳過。這段時間可以被制伏。', loseTurn: true, until: 'own_turn_start', turns: 1, kind: 'control' },
   [FLASH]: { id: FLASH, name: '閃斷', desc: '剛被灌到過載，RAM 斷了：到他下一個自己的回合結束前，RAM 不回復，只能做不花 RAM 的事（換位、換檔、回填）。', noRegen: ['ram'], until: 'own_turn_end', turns: 1, kind: 'debuff' },
+  [LOAD_DOT]: { id: LOAD_DOT, name: '感載持續傷害', desc: '被持續型的快駭纏上：每個自己的回合開始時受一次感載（量照那一招；疊幾層就擲幾次），最多疊 3 層。', until: 'own_turn_start', turns: 3, kind: 'debuff', stacksMax: 3 },
 }
 
 /** 遭遇點的四種遮蔽配置（SITES 12.2 節；COMMISSION_MAPS 1.3 節）：每一方四格，索引 0 是第 1 格（最前面）。 */

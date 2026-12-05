@@ -81,7 +81,18 @@
             "trace_reach",
             "opinion_result",
             "fake_card_played",
-            "opinion_cell_lost"
+            "opinion_cell_lost",
+            "stage_without_link",
+            "link_held",
+            "decisive_without_combat",
+            "item_secured",
+            "decisive_clear",
+            "ally_overload",
+            "host_result",
+            "opinion_cells_cleared",
+            "opinion_win_with_fake",
+            "opinion_cell_held_end",
+            "opinion_wind_end"
           ],
           "x-cpp": {
             "label": "算哪種事件",
@@ -102,7 +113,18 @@
               "trace_reach": "追蹤度升到新高",
               "opinion_result": "輿論戰分出結果",
               "fake_card_played": "打出假料",
-              "opinion_cell_lost": "輿論戰被搶走一格"
+              "opinion_cell_lost": "輿論戰被搶走一格",
+              "stage_without_link": "一個階段沒拿到連動",
+              "link_held": "拿到一個連動",
+              "decisive_without_combat": "決定性的一步沒有開打",
+              "item_secured": "東西拿到手",
+              "decisive_clear": "打贏決定性的那一場",
+              "ally_overload": "隊友過載",
+              "host_result": "場景的評價",
+              "opinion_cells_cleared": "對手的格子清空",
+              "opinion_win_with_fake": "用了假料贏下輿論戰",
+              "opinion_cell_held_end": "輿論戰結束時佔著的格",
+              "opinion_wind_end": "輿論戰結束時的風向"
             }
           }
         },
@@ -129,7 +151,7 @@
           ],
           "x-cpp": {
             "label": "門檻或結果",
-            "help": "警戒、追蹤度升到新高（alert_reach、trace_reach）必填，是整數門檻：這一場到過這個值以上算一次。輿論戰分出結果（opinion_result）選填，是要的結果（major 大勝、minor 小勝、draw 平手、lost 輸）；沒寫是任何結果。其餘事件不能寫。",
+            "help": "警戒、追蹤度升到新高（alert_reach、trace_reach）必填，是整數門檻：這一場到過這個值以上算一次。輿論戰分出結果（opinion_result）選填，是要的結果（major 大勝、minor 小勝、draw 平手、lost 輸）；沒寫是任何結果。其餘事件不能寫（帶一個數字的事件用 value_min、value_max 篩）。",
             "requiredWhen": {
               "event": [
                 "alert_reach",
@@ -144,6 +166,82 @@
               ]
             }
           }
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "x-cpp": {
+            "label": "只數這個鍵",
+            "help": "帶鍵的事件選填：拿到一個連動（link_held）寫連動的 id、輿論戰結束時佔著的格（opinion_cell_held_end）寫格子的 id、場景的評價（host_result）寫評價那一級的 id。只數鍵一樣的那幾次。",
+            "onlyWhen": {
+              "event": [
+                "link_held",
+                "opinion_cell_held_end",
+                "host_result"
+              ]
+            }
+          }
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "decisive"
+          ],
+          "x-cpp": {
+            "label": "只數決定性的那一步",
+            "help": "寫 decisive：只數委託副本最後一個階段裡的（戰鬥看開戰時帶的標記、輿論戰看結果那一拍、里程碑看是不是最後一個）。",
+            "labels": {
+              "decisive": "決定性的那一步"
+            },
+            "onlyWhen": {
+              "event": [
+                "crit",
+                "overload_foe",
+                "foe_down",
+                "ally_down",
+                "battle_won",
+                "battle_lost",
+                "lethal_down",
+                "ally_overload",
+                "stage_done",
+                "opinion_result",
+                "opinion_cells_cleared",
+                "opinion_win_with_fake",
+                "opinion_cell_held_end",
+                "opinion_wind_end"
+              ]
+            }
+          }
+        },
+        "value_min": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "數字至少",
+            "help": "帶一個數字的事件選填（含這個數）：打贏決定性的那一場（decisive_clear）是回合數、東西拿到手（item_secured）是那時的警戒、場景的評價（host_result）是契合（獨角戲是節奏）、輿論戰結束時的風向（opinion_wind_end）是風向。",
+            "onlyWhen": {
+              "event": [
+                "decisive_clear",
+                "item_secured",
+                "host_result",
+                "opinion_wind_end"
+              ]
+            }
+          }
+        },
+        "value_max": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "數字最多",
+            "help": "同「數字至少」（含這個數）；不能小於 value_min。",
+            "onlyWhen": {
+              "event": [
+                "decisive_clear",
+                "item_secured",
+                "host_result",
+                "opinion_wind_end"
+              ]
+            }
+          }
         }
       },
       "required": [
@@ -151,7 +249,7 @@
       ],
       "x-cpp": {
         "label": "達成的檢查",
-        "help": "這一場直播裡那種事件發生的次數要落在 count_min～count_max（兩個都沒寫是至少一次）。帶數值的事件看門檻、帶結果的事件只數那個結果（value）。"
+        "help": "這一場直播裡那種事件發生的次數要落在 count_min～count_max（兩個都沒寫是至少一次）。帶數值的事件看門檻、帶結果的事件只數那個結果（value）；key、stage、value_min、value_max 只數合條件的那幾次。"
       }
     },
     "heat": {
@@ -270,6 +368,50 @@
       "heat": 3,
       "tip_per_grade": 200,
       "channel": "news"
+    },
+    {
+      "id": "sg_demo_decisive",
+      "name": "直播目標（範例 6）",
+      "text": "決定性的那一場在三回合內結束。",
+      "scope": [
+        "commission"
+      ],
+      "check": {
+        "event": "decisive_clear",
+        "value_max": 3
+      },
+      "heat": 3,
+      "tip_per_grade": 200
+    },
+    {
+      "id": "sg_demo_link",
+      "name": "直播目標（範例 7）",
+      "text": "第 1 階段讓全城都在看（拿到 city_watching）。",
+      "scope": [
+        "commission"
+      ],
+      "check": {
+        "event": "link_held",
+        "key": "city_watching"
+      },
+      "heat": 3,
+      "tip_per_grade": 150,
+      "channel": "news"
+    },
+    {
+      "id": "sg_demo_wind",
+      "name": "直播目標（範例 8）",
+      "text": "決定性的那一場結束時風向在 +3 以上。",
+      "scope": [
+        "commission"
+      ],
+      "check": {
+        "event": "opinion_wind_end",
+        "stage": "decisive",
+        "value_min": 3
+      },
+      "heat": 3,
+      "tip_per_grade": 180
     }
   ]
 }

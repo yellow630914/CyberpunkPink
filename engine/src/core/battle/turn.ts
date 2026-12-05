@@ -101,13 +101,14 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
   const carried = new Set(Object.values(b.units).flatMap((x) => x.statuses))
   // 每回合發作的狀態：流血、暈眩、燃燒（先發作，再算到期：「之後兩回合各 1d6」兩回合都要燒到）。
   // 這一筆自己的強度（效果 status 的 turn_start）逐鍵蓋掉資料的；照層數乘的乘層數（骰子是顆數乘，M7-DD1）。一層的照舊，骰序不變。
-  // 數字發作完，再做資料的 on_turn_start（M7-DD2：持續回復、每回合給隊友加護；run.statusTrigger，做的人是給的人）。
+  // 數字發作完，再擲這一筆自己的每回合感載（M7-DD4：快駭的持續型 load_dot 的 dose；run.statusDose，做的人是給的人、每層擲一次），
+  // 再做資料的 on_turn_start（M7-DD2：持續回復、每回合給隊友加護；run.statusTrigger，做的人是給的人）。
   // 只有迴圈開始時就帶著的會發作；發作裡新給的、已經被拿掉的不做 on_turn_start
   for (const s of [...u.statuses]) {
     const rule = run.statusRule(s.id)
     const t = statusTurnStart(rule, s)
     const fx = !!statusTriggerList(rule, 'turn_start')
-    if (!t && !fx) continue
+    if (!t && !fx && !s.dose) continue
     if (t) {
       const mult = stackMult(rule, s)
       if (t.ap) u.ap.now = Math.max(0, Math.min(u.ap.max, u.ap.now + t.ap * mult))
@@ -122,6 +123,7 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
         if (u.hp.now <= 0 && !run.setOut(u, 'down') && !u.out && run.beats[at]?.data) run.beats[at]!.data!.left = u.hp.now
       } else if (hp > 0) run.heal(u, hp)
     }
+    if (s.dose && !u.out && !run.over && u.statuses.includes(s)) run.statusDose(u, s)
     if (fx && !u.out && !run.over && u.statuses.some((x) => x.id === s.id)) run.statusTrigger(u, s.id, 'turn_start')
     // once：發作完就到期（疊了幾層都一起；M7-DD1 的 on_end 在這裡做）
     if (rule.once) run.expireStatus(u, s.id, true)
@@ -139,7 +141,7 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
     for (const s of [...u.statuses]) if (carried.has(s) && run.statusRule(s.id).loseTurn) run.expireStatus(u, s.id, true, 1)
     run.say(`${unitTag(u)} 還動不了，失去這一回合。`, 'turn.skip', { unit: u.id })
     run.skippedTurn = u.id
-    // 他的回合照樣開始（lost: true）：守著、臨時遮蔽、buff、持續型快駭、無人機的守著與停機這些聽 turn.start 計時的東西，和核心的狀態同一刻照數
+    // 他的回合照樣開始（lost: true）：守著、臨時遮蔽、buff、無人機的守著與停機這些聽 turn.start 計時的東西（持續型快駭 M7-DD4 起是核心的狀態 load_dot，上面的迴圈已經做過），和核心的狀態同一刻照數
     // （W011、B015）。不設 battle.acting：他沒有「進行中的回合」，也就沒有他給自己的 own_turn_end 要略過的問題
     run.k.battle.emit('turn.start', { run, unit: u, lost: true })
     return false

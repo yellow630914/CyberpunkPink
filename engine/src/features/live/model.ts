@@ -32,12 +32,18 @@ export const EVENTS = [
   'crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end', 'layer_done',
   // M7-engine-followups-4 第 1 項（import-plan L5）：報告裡已經有資料的六種
   'lethal_down', 'alert_reach', 'trace_reach', 'opinion_result', 'fake_card_played', 'opinion_cell_lost',
+  // M7-engine-G BL1（dev/adr/0052 第一節）：副本模板的直播目標用到、引擎接得上的十一種
+  'stage_without_link', 'link_held', 'decisive_without_combat', 'item_secured', 'decisive_clear', 'ally_overload', 'host_result',
+  'opinion_cells_cleared', 'opinion_win_with_fake', 'opinion_cell_held_end', 'opinion_wind_end',
 ] as const
 export type LiveEvent = (typeof EVENTS)[number]
 export const EVENT_NAME: Record<LiveEvent, string> = {
   crit: '打出要害', overload_foe: '敵人過載', foe_down: '打倒敵人', ally_down: '隊友倒下', battle_won: '戰鬥打贏', battle_lost: '戰鬥打輸',
   stage_done: '過了一個階段', branch: '做了一次分支的選擇', scene_act: '場景裡的一個行動', scene_end: '場景結束', layer_done: '過了一層',
   lethal_down: '用實彈打倒敵人', alert_reach: '警戒升到新高', trace_reach: '追蹤度升到新高', opinion_result: '輿論戰分出結果', fake_card_played: '打出假料', opinion_cell_lost: '輿論戰被搶走一格',
+  stage_without_link: '一個階段沒拿到連動', link_held: '拿到一個連動', decisive_without_combat: '決定性的一步沒有開打', item_secured: '東西拿到手', decisive_clear: '打贏決定性的那一場',
+  ally_overload: '隊友過載', host_result: '場景的評價', opinion_cells_cleared: '對手的格子清空', opinion_win_with_fake: '用了假料贏下輿論戰',
+  opinion_cell_held_end: '輿論戰結束時佔著的格', opinion_wind_end: '輿論戰結束時的風向',
 }
 /**
  * 帶數值的事件（到過的最高值；Session.peak）：每次升到新高記一次，value 是新的最高值。目標的 check.value 是門檻：到過這個值以上算一次（check 沒寫次數是「至少一次」）。
@@ -46,6 +52,22 @@ export const EVENT_NAME: Record<LiveEvent, string> = {
 export const PEAK_EVENTS: readonly LiveEvent[] = ['alert_reach', 'trace_reach']
 /** 帶結果的事件：value 是結果的字（每一種另外記次數，counts 的鍵是「事件:結果」）。目標的 check.value 是要的結果。 */
 export const RESULT_VALUES: Partial<Record<LiveEvent, readonly string[]>> = { opinion_result: ['major', 'minor', 'draw', 'lost'] }
+/**
+ * 帶一個數字的事件（M7-engine-G BL1；不是新高，每一次都帶）：目標用 check.value_min、value_max 篩（不能寫 value）。
+ * decisive_clear 是打了幾回合、item_secured 是拿到時的警戒、host_result 是場景的契合（獨角戲是節奏）、opinion_wind_end 是結束時的風向。
+ */
+export const NUMBER_EVENTS: readonly LiveEvent[] = ['decisive_clear', 'item_secured', 'host_result', 'opinion_wind_end']
+/** 帶一個鍵的事件（M7-engine-G BL1）：目標用 check.key 篩。link_held 是連動的 id、opinion_cell_held_end 是格子的 id、host_result 是場景評價那一級的 id。 */
+export const KEY_EVENTS: readonly LiveEvent[] = ['link_held', 'opinion_cell_held_end', 'host_result']
+/**
+ * 帶「決定性的那一步」標記的事件（M7-engine-G BL1）：目標寫 check.stage: 'decisive' 只數決定性那一步裡的。
+ * 戰鬥的看開戰的人在 origin.ext 寫的 decisive（委託副本的最後一個階段：現實面與內海面都寫）；輿論戰的看結果那一拍的 decisive；副本的里程碑看 last。
+ */
+export const STAGE_EVENTS: readonly LiveEvent[] = [
+  'crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'lethal_down', 'ally_overload', 'stage_done',
+  'opinion_result', 'opinion_cells_cleared', 'opinion_win_with_fake', 'opinion_cell_held_end', 'opinion_wind_end',
+]
+export const CHECK_STAGES = ['decisive'] as const
 /** 帶數值的事件對到哪一種量表（events.ts 從草稿裡的量表變更算新高） */
 export const PEAK_METER: Partial<Record<LiveEvent, string>> = { alert_reach: 'alert', trace_reach: 'trace' }
 
@@ -291,8 +313,10 @@ export const templateById = (k: Pick<Kernel, 'content'>, id: string): TemplateEn
 /**
  * 目標的條件：event 發生的次數在 count_min～count_max 裡（兩個都沒寫是「至少一次」）。
  * value（M7-engine-followups-4）：帶數值的事件（PEAK_EVENTS）是門檻，次數是「到過門檻以上」的 0 或 1；帶結果的事件（RESULT_VALUES）是要的結果，次數只數這個結果。
+ * 篩選（M7-engine-G BL1）：key（KEY_EVENTS）、stage: 'decisive'（STAGE_EVENTS）、value_min／value_max（NUMBER_EVENTS，含兩端）：只數合這些條件的那幾次。
+ * 有篩選的目標另外記一個次數（counts 的鍵是 filterKey(check)），live.add 套用時照這一場的目標一條一條對（ops.ts）。
  */
-export interface GoalCheck { event: string; count_min?: number; count_max?: number; value?: number | string }
+export interface GoalCheck { event: string; count_min?: number; count_max?: number; value?: number | string; key?: string; stage?: 'decisive'; value_min?: number; value_max?: number }
 
 export interface GoalEntry {
   id: string
@@ -311,16 +335,38 @@ export function goalProblems(e: Record<string, unknown>): string[] {
   if (!isText(e.text)) p.push('text 要是目標的一句話')
   if (!Array.isArray(e.scope) || e.scope.length === 0 || !e.scope.every((s) => (SCOPES as readonly unknown[]).includes(s))) p.push(`scope 要是 ${SCOPES.join('、')} 的陣列（至少一個）`)
   const c = e.check
-  if (!isRecord(c)) p.push('check 要是 { event, count_min?, count_max?, value? }')
+  if (!isRecord(c)) p.push('check 要是 { event, count_min?, count_max?, value?, key?, stage?, value_min?, value_max? }')
   else {
     if (!(EVENTS as readonly unknown[]).includes(c.event)) p.push(`check.event 要是 ${EVENTS.join('、')} 其中一個`)
     for (const f of ['count_min', 'count_max'] as const) if (c[f] !== undefined && !(isSafeInt(c[f]) && (c[f] as number) >= 0)) p.push(`check.${f} 要是 0 以上的整數`)
     if (isSafeInt(c.count_min) && isSafeInt(c.count_max) && c.count_min > c.count_max) p.push('check.count_min 不能大於 count_max')
     p.push(...checkValueProblems(c.event, c.value))
+    p.push(...checkFilterProblems(c))
   }
   if (e.heat !== undefined && !(isSafeInt(e.heat) && e.heat >= 0 && e.heat <= 100)) p.push('heat 要是 0～100 的整數')
   if (e.tip_per_grade !== undefined && !(isSafeInt(e.tip_per_grade) && e.tip_per_grade >= 0 && e.tip_per_grade <= 1_000_000)) p.push('tip_per_grade 要是 0 以上的整數')
   if (e.channel !== undefined && !(GOAL_CHANNELS as readonly unknown[]).includes(e.channel)) p.push(`channel 要是 ${GOAL_CHANNELS.join('、')} 其中一個`)
+  return p
+}
+
+/** 篩選（M7-engine-G BL1）合不合這個事件：key 只給帶鍵的、stage 只給帶決定性標記的、value_min／value_max 只給帶一個數字的。 */
+function checkFilterProblems(c: Record<string, unknown>): string[] {
+  const p: string[] = []
+  const ev = c.event as LiveEvent
+  if (c.key !== undefined) {
+    if (!isText(c.key)) p.push('check.key 要是一個 id（連動、格子或評價那一級）')
+    else if (!KEY_EVENTS.includes(ev)) p.push(`check.key 只有帶鍵的事件能寫（${KEY_EVENTS.join('、')}）`)
+  }
+  if (c.stage !== undefined) {
+    if (!(CHECK_STAGES as readonly unknown[]).includes(c.stage)) p.push("check.stage 只能是 'decisive'（只數決定性那一步裡的）")
+    else if (!STAGE_EVENTS.includes(ev)) p.push(`check.stage 只有帶決定性標記的事件能寫（${STAGE_EVENTS.join('、')}）`)
+  }
+  for (const f of ['value_min', 'value_max'] as const) {
+    if (c[f] === undefined) continue
+    if (!isSafeInt(c[f])) p.push(`check.${f} 要是整數`)
+    else if (!NUMBER_EVENTS.includes(ev)) p.push(`check.${f} 只有帶一個數字的事件能寫（${NUMBER_EVENTS.join('、')}）`)
+  }
+  if (isSafeInt(c.value_min) && isSafeInt(c.value_max) && c.value_min > c.value_max) p.push('check.value_min 不能大於 value_max')
   return p
 }
 
@@ -330,7 +376,8 @@ function checkValueProblems(event: unknown, value: unknown): string[] {
   if (PEAK_EVENTS.includes(ev)) return isSafeInt(value) ? [] : [`check.value 要是整數（${EVENT_NAME[ev]}的門檻：到過這個值以上算一次）`]
   const results = RESULT_VALUES[ev]
   if (results) return value === undefined || results.includes(value as string) ? [] : [`check.value 要是 ${results.join('、')} 其中一個（沒寫是任何結果）`]
-  return value === undefined ? [] : ['check.value 只有帶數值或帶結果的事件能寫（alert_reach、trace_reach、opinion_result）']
+  if (value === undefined) return []
+  return NUMBER_EVENTS.includes(ev) ? [`check.value 不能寫在${EVENT_NAME[ev]}：要篩數字寫 value_min、value_max`] : ['check.value 只有帶數值或帶結果的事件能寫（alert_reach、trace_reach、opinion_result）']
 }
 
 export function readGoal(e: ContentEntry): GoalEntry | null {
@@ -344,9 +391,40 @@ export function readGoal(e: ContentEntry): GoalEntry | null {
   }
 }
 
-/** 目標數的次數：帶數值的是「到過門檻以上」的 0 或 1（peak 是 Session.peak），帶結果的只數那個結果，其餘照 counts。 */
+/** 一次事件帶的東西（events.ts 對出來、live.add 記下）：value 是數字或結果、key 是連動或格子、decisive 是決定性那一步裡的。 */
+export interface HitFacts { event: string; value?: number | string; key?: string; decisive?: boolean }
+
+/** 有篩選（key、stage、value_min、value_max）的目標另外記次數用的鍵；沒有篩選回 undefined（照原本的鍵數）。同樣的條件得到同一個鍵。 */
+export function filterKey(check: GoalCheck): string | undefined {
+  const parts: string[] = []
+  if (check.key !== undefined) parts.push(`key=${check.key}`)
+  if (check.stage !== undefined) parts.push(`stage=${check.stage}`)
+  if (check.value_min !== undefined) parts.push(`min=${check.value_min}`)
+  if (check.value_max !== undefined) parts.push(`max=${check.value_max}`)
+  if (parts.length === 0) return undefined
+  if (typeof check.value === 'string') parts.unshift(`value=${check.value}`)
+  return `${check.event}?${parts.join('&')}`
+}
+
+/** 這一次事件合不合目標的篩選（事件一樣、結果一樣、鍵一樣、決定性、數字在範圍裡）。 */
+export function hitMatches(check: GoalCheck, hit: HitFacts): boolean {
+  if (hit.event !== check.event) return false
+  if (typeof check.value === 'string' && hit.value !== check.value) return false
+  if (check.key !== undefined && hit.key !== check.key) return false
+  if (check.stage === 'decisive' && hit.decisive !== true) return false
+  if (check.value_min !== undefined || check.value_max !== undefined) {
+    if (typeof hit.value !== 'number') return false
+    if (check.value_min !== undefined && hit.value < check.value_min) return false
+    if (check.value_max !== undefined && hit.value > check.value_max) return false
+  }
+  return true
+}
+
+/** 目標數的次數：帶數值的是「到過門檻以上」的 0 或 1（peak 是 Session.peak），有篩選的數 filterKey 那一個，帶結果的只數那個結果，其餘照 counts。 */
 export const goalCount = (check: GoalCheck, counts: Record<string, number>, peak: Record<string, number> = {}): number => {
   if (typeof check.value === 'number') return own(peak, check.event) && peak[check.event]! >= check.value ? 1 : 0
+  const fk = filterKey(check)
+  if (fk !== undefined) return own(counts, fk) ? counts[fk]! : 0
   const key = typeof check.value === 'string' ? `${check.event}:${check.value}` : check.event
   return own(counts, key) ? counts[key]! : 0
 }
@@ -501,7 +579,11 @@ export const readPeak = (v: unknown): Record<string, number> | undefined => {
 const readCheck = (v: unknown): GoalCheck | null => {
   if (!isRecord(v) || !isText(v.event)) return null
   const value = isSafeInt(v.value) || isText(v.value) ? v.value : undefined
-  return { event: v.event, ...(isSafeInt(v.count_min) ? { count_min: v.count_min } : {}), ...(isSafeInt(v.count_max) ? { count_max: v.count_max } : {}), ...(value !== undefined ? { value } : {}) }
+  return {
+    event: v.event, ...(isSafeInt(v.count_min) ? { count_min: v.count_min } : {}), ...(isSafeInt(v.count_max) ? { count_max: v.count_max } : {}), ...(value !== undefined ? { value } : {}),
+    ...(isText(v.key) ? { key: v.key } : {}), ...(v.stage === 'decisive' ? { stage: 'decisive' as const } : {}),
+    ...(isSafeInt(v.value_min) ? { value_min: v.value_min } : {}), ...(isSafeInt(v.value_max) ? { value_max: v.value_max } : {}),
+  }
 }
 
 const readGoalRow = (v: unknown): GoalRow | null => {

@@ -119,8 +119,8 @@ describe('主畫面與完整地圖', () => {
     expect(h).toContain('完整地圖')
     expect(h).toContain('title="城市地圖（M）"')
     expect(h).toContain('data-block-map')
-    // 示意街區在 15 × 11 以內時整張都在視窗裡
-    if (gw <= 15 && gh <= 11) expect(origin(h)).toEqual([0, 0, gw, gh])
+    // 視窗是 11 × 8（UI-LOG-1）：街區比視窗小的那一邊整張顯示，比視窗大的那一邊只畫視窗那麼多
+    expect(origin(h)).toEqual([0, 0, Math.min(gw, 11), Math.min(gh, 8)])
     expect(mainSrc).toContain(':viewport="viewport" :center="me"')
     expect(mainSrc).toContain("ui.open('gridmap')")
   })

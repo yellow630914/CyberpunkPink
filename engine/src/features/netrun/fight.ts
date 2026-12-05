@@ -78,6 +78,8 @@ export function battleLaunch(k: Kernel, state: GameState, run: NetRun, net: NetE
     const v = given[key] ?? run.setup[key]
     if (v !== undefined && v !== null) ext[key] = clone(v)
   }
+  // 委託副本決定性的一步（setup.decisive）：直播目標的 stage: 'decisive' 與 decisive_clear 看它（M7-engine-G BL1；只寫 true）
+  if ((given.decisive ?? run.setup.decisive) === true) ext.decisive = true
   // 寂靜（詞條 first_ambush）：第一場遭遇我方先手（潛行沒過的先攻在對方，優先；巡邏不算）
   const ambush = edge === undefined && !target.patrol && net.dig?.fx.first_ambush === true && run.ambush_used !== true
   // 沒有人在追的區（pursuit: false，沉船帶）：戰鬥裡追蹤度到門檻也不叫增援（不寫 reinforce）、記 pursuit: false 給戰鬥的功能讀
@@ -122,6 +124,8 @@ export function eventFightPart(k: Kernel, state: GameState, event: string): Part
     const v = given[key] ?? run.setup[key]
     if (v !== undefined && v !== null) ext[key] = clone(v)
   }
+  // 委託副本決定性的一步（setup.decisive）：直播目標的 stage: 'decisive' 與 decisive_clear 看它（M7-engine-G BL1；只寫 true）
+  if ((given.decisive ?? run.setup.decisive) === true) ext.decisive = true
   const noPursuit = region.pressure === 'trace' && region.pursuit === false
   ext.net = {
     run: run.id, map: run.map, sheet: at.sheet, node: `event:${event}`, region: run.region, dc: net.dc,

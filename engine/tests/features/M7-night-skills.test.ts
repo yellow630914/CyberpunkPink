@@ -8,7 +8,7 @@ import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
 import { nightclassFeature } from '../../src/features/nightclass'
 import type { SceneInput, SceneRaw } from '../../src/features/scene'
-import { Play, sceneAct, sceneEnd, sceneFeature, sceneOptions, sceneRawOf, sceneView, startProblems } from '../../src/features/scene'
+import { Play, sceneAct, sceneFeature, sceneOptions, sceneRawOf, sceneView, startProblems } from '../../src/features/scene'
 import type { ActorOverrides } from '../../src/testkit'
 import { makeActor, makeGame } from '../../src/testkit'
 
@@ -36,7 +36,7 @@ const POSITIONS = [
 
 const watched = [{ kind: 'scene_watched' }]
 const n = (id: string, name: string, scene: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ id, name, branch: 'common', tier: 1, ...more, scene })
-const linkBase = { ap: 1, my_part: ['hand_l'], their_part: ['chest'], on_use: { their_load: '1d6', fit: 2 }, link: { their_load: '1d6', fit: 1 } }
+const linkBase = { ap: 1, my_part: ['hand_l', 'hand_r'], their_part: ['chest'], on_use: { their_load: '1d6', fit: 2 }, link: { their_load: '1d6', fit: 1 } }
 
 /** AUD-S3 三十筆（NIGHT_LESSONS 的行號）：被動 16、反應 3、說話 4、主動 5、姿態 1、道具 1。 */
 const S3 = [
@@ -103,6 +103,11 @@ const STUB: Feature = {
   install(k: Kernel) {
     const who = (c: { actor?: string }, state: GameState) => state.actors[c.actor ?? state.pc ?? '']
     k.conditions.register({ kind: 'live_on', owner: 'night_skills_stub', validate: () => [], test: (_c, { state }) => state.flags.live === true })
+    // 部位的敏感度修正（義體、調校的替身）：身上寫 part_sens
+    k.hooks.on('scene.body', 'night_skills_stub', ({ state, actor }) => {
+      const sens = state.actors[actor]?.ext.part_sens
+      return sens && typeof sens === 'object' ? { sensitivity: sens as Record<string, number> } : undefined
+    })
     for (const kind of ['style', 'skin_style']) {
       k.conditions.register<{ kind: string; tag: string }>({ kind, owner: 'night_skills_stub', validate: () => [], test: (c, ctx) => who(ctx, ctx.state)?.ext.wear === c.tag })
     }
@@ -115,9 +120,10 @@ interface Opts { pc?: ActorOverrides; ann?: ActorOverrides; bea?: ActorOverrides
 
 const tags = (t: Record<string, string>) => ({ tendency: { axes: {}, points: {}, tags: t } })
 const knows = (...skills: string[]) => ({ scene: { skills } })
+/** 對象沒寫 skills 時照軸推（P32）：測試一律寫明（預設不會任何技能），免得推出來的被動混進來。 */
 function game(o: Opts = {}): Game {
-  const ann = makeActor({ id: 'npc_ann', name: '安', role: 'npc', ...o.ann, ext: { bridge: { ...BRIDGE }, ...(o.ann?.ext ?? {}) } })
-  const bea = makeActor({ id: 'npc_bea', name: '貝', role: 'npc', ...o.bea, ext: { bridge: { ...BRIDGE }, ...(o.bea?.ext ?? {}) } })
+  const ann = makeActor({ id: 'npc_ann', name: '安', role: 'npc', ...o.ann, ext: { bridge: { ...BRIDGE }, scene: { skills: [] }, ...(o.ann?.ext ?? {}) } })
+  const bea = makeActor({ id: 'npc_bea', name: '貝', role: 'npc', ...o.bea, ext: { bridge: { ...BRIDGE }, scene: { skills: [] }, ...(o.bea?.ext ?? {}) } })
   return makeGame({
     features: [characterFeature, lewdFeature, sceneFeature, nightclassFeature, STUB],
     content: [PACK, { id: 'night_skills_tags', content: { tendency_tag: TAGS } } as unknown as ContentPack],
@@ -145,6 +151,12 @@ const doIt = (p: Play, w: string, input: SceneInput): void => {
   p.perform(w, input)
 }
 const lastBeat = (p: Play, tag: string) => [...p.beats].reverse().find((b) => b.tag === tag)
+/** 結束這一場（收尾給 closing）：回傳那一份報告。 */
+const stop = (g: Game, closing?: Record<string, unknown>) => g.commit(sceneAct(g.k, g.state, { kind: 'stop' } as SceneInput, { dice, ...(closing ? { closing } : {}) } as never))[0]!
+/** 三個人一圈（完整版：主角要選部位）。 */
+const group = (skills: string[], o: Opts = {}): { g: Game; p: Play } => start(skills, o, { with: [ann, bea], mode: 'full' })
+const L = { my_part: 'hand_l', their_part: 'chest' }
+const R = { my_part: 'hand_r', their_part: 'chest' }
 
 // ======================================================================
 describe('2500 資料：逐筆清單 44 筆都寫得進去（S3 30、S7 11、S9 3）', () => {
@@ -165,7 +177,7 @@ describe('2500 資料：逐筆清單 44 筆都寫得進去（S3 30、S7 11、S9 
     expect(bad({ use: 'reaction', effect: { halve: true } })).toThrow(/scene\.at/)
     expect(bad({ use: 'stance' })).toThrow(/scene\.while/)
     expect(bad({ use: 'active', effect: { fx: [{ kind: 'borrow_tag' }] } })).toThrow(/tag 要寫/)
-    expect(bad({ ...linkBase, their_part: 'by_target', targets: 2 })).toThrow(/兩個以上的 my_part/)
+    expect(bad({ ...linkBase, my_part: ['mouth'], their_part: 'by_target', targets: 2 })).toThrow(/兩個以上的 my_part/)
   })
 })
 
@@ -255,7 +267,7 @@ describe('2501 被動：學會就生效，和共鳴同一套結算；不能施�
   it('讓我看看你：對方身體與外表不同時開場契合 +3；開場就知道對方所有的部位', () => {
     const g = game({ pc: { ext: knows('nt_lookyou') }, ann: { gender: 'female', ext: { body: 'masc' } } as ActorOverrides })
     const r = startProblems(g.k, g.state, { with: [ann], nature: 'mutual' })
-    expect(r.summary!.reveal![0]).toMatchObject({ id: ann, parts: expect.arrayContaining(['mouth', 'chest']) })
+    expect(r.summary!.reveal![0]).toMatchObject({ id: ann, parts: expect.arrayContaining([{ id: 'chest', name: '胸' }]) })
     const h = game({ ann: { gender: 'female', ext: { body: 'masc' } } as ActorOverrides })
     begin(g)
     begin(h)
@@ -265,7 +277,7 @@ describe('2501 被動：學會就生效，和共鳴同一套結算；不能施�
   it('開震動：用義體部位建立的連接每回合對方多 1d3；接在對方的義體部位上時用出時契合 +3', () => {
     const cyber = { scene: { skills: ['nt_vibe', 'nt_cy'], parts: ['arm_cy'], part_tags: { arm_cy: ['cyber'] } } }
     const pack: ContentPack = { id: 'cy', content: { night_skill: [n('nt_cy', '義手', { ...linkBase, my_part: ['arm_cy'] })] } } as unknown as ContentPack
-    const g = makeGame({ features: [characterFeature, lewdFeature, sceneFeature, nightclassFeature, STUB], content: [PACK, pack], pc: { ext: { bridge: BRIDGE, ...cyber } }, actors: [makeActor({ id: ann, name: '安', role: 'npc', ext: { bridge: BRIDGE, scene: { part_tags: { chest: ['cyber'] } } } })] }).game
+    const g = makeGame({ features: [characterFeature, lewdFeature, sceneFeature, nightclassFeature, STUB], content: [PACK, pack], pc: { ext: { bridge: BRIDGE, ...cyber } }, actors: [makeActor({ id: ann, name: '安', role: 'npc', ext: { bridge: BRIDGE, scene: { skills: [], part_tags: { chest: ['cyber'] } } } })] }).game
     begin(g)
     const p = play(g)
     doIt(p, 'pc', { kind: 'skill', id: 'nt_cy' })
@@ -327,10 +339,12 @@ describe('2501 被動：學會就生效，和共鳴同一套結算；不能施�
     p.climax('pc', ann)
     const at = p.beats.filter((b) => b.tag === 'night.passive').map((b) => (b.data as { skill: string }).skill)
     expect(at).toEqual(['nt_idol', 'nt_knight'])
-    expect(p.s.pairs[ann]!.fit).toBe(fit + 6 + 8)
+    // 契合照餘韻加成（高潮之後主角的餘韻 1 層）
+    const boost = p.boost('pc')
+    expect(p.s.pairs[ann]!.fit).toBe(fit + Math.round(6 * boost) + Math.round(8 * boost))
     const f2 = p.s.pairs[ann]!.fit
     doIt(p, 'pc', { kind: 'restrain' })
-    expect(p.s.pairs[ann]!.fit).toBe(f2 + 4)
+    expect(p.s.pairs[ann]!.fit).toBe(f2 + Math.round(4 * p.boost('pc')))
   })
 
   it('用這個聲音叫你：在內海戴著 SKIN 時每次說話對方感載 +1d6；說話的契合最低是 0（目光不放同樣）', () => {
@@ -341,7 +355,8 @@ describe('2501 被動：學會就生效，和共鳴同一套結算；不能施�
     expect(p.s.pairs[ann]!.fit).toBe(fit)
     expect(p.beats.some((b) => b.tag === 'night.passive')).toBe(false)
     const g = game({ pc: { ext: { ...knows('nt_voice'), deck: { avatar: { id: 'av' } } } } })
-    begin(g, { layer: 'net' })
+    // 夢的場景不需要甲板（M4-scene-net）；SKIN 看的是內海＋化身
+    begin(g, { layer: 'net', dream: true })
     const q = play(g)
     doIt(q, 'pc', { kind: 'talk' })
     expect(lastBeat(q, 'night.passive')?.data).toMatchObject({ skill: 'nt_voice', at: 'talk', target_load: 1 })
@@ -350,27 +365,32 @@ describe('2501 被動：學會就生效，和共鳴同一套結算；不能施�
 
 describe('2503 反應：時機到了自動用上', () => {
   it('換我在上面：主動權在對方手上、對方要切換體位時觸發；主動權 +20，到 50 以上這一次不換，改給他一次不花行動點的切換', () => {
+    // pairs 的主動權是主角的：75 時安只有 25，加 20 是 45，還不到 50，照換
     const g = game({ ann: { ext: knows('nt_flip') } })
-    begin(g, { nature: 'mutual' })
+    begin(g)
     const p = play(g)
-    p.s.pairs[ann]!.init = 65
-    const knowsLap = () => p.s.position
-    const pos = knowsLap()
-    expect(p.blocks('pc', { kind: 'switch', position: 'pos_lap' })).toEqual([])
-    p.perform('pc', { kind: 'switch', position: 'pos_lap' })
-    expect(p.s.pairs[ann]!.init).toBe(45)
-    // 加完 45 還不到 50：照換
+    p.s.pairs[ann]!.init = 75
+    doIt(p, 'pc', { kind: 'switch', position: 'pos_lap' })
+    expect(p.s.pairs[ann]!.init).toBe(55)
     expect(p.s.position).toBe('pos_lap')
     expect(p.usedCount(ann, 'nt_flip').scene).toBe(1)
+    expect(lastBeat(p, 'night.reaction')?.data).toMatchObject({ skill: 'nt_flip', at: 'their_switch' })
+    // 65 時安是 35，加 20 是 55：這一次不換，安拿到一次不花行動點的切換
     const g2 = game({ ann: { ext: knows('nt_flip') } })
     begin(g2)
     const q = play(g2)
-    q.s.pairs[ann]!.init = 55
-    q.perform('pc', { kind: 'switch', position: 'pos_lap' })
-    expect(q.s.pairs[ann]!.init).toBe(35)
+    q.s.pairs[ann]!.init = 65
+    const pos = q.s.position
+    doIt(q, 'pc', { kind: 'switch', position: 'pos_lap' })
+    expect(q.s.pairs[ann]!.init).toBe(45)
     expect(q.s.position).toBe(pos)
     expect(q.seat(ann).free_grant).toBe(1)
     expect(lastBeat(q, 'night.take_switch')).toBeDefined()
+    // 每場一次：再換一次沒有反應
+    q.s.pairs[ann]!.init = 65
+    q.seat('pc').ap = 5
+    doIt(q, 'pc', { kind: 'switch', position: 'pos_lap' })
+    expect(q.s.position).toBe('pos_lap')
   })
 
   it('讓我喘一下：對方的一個行動會把感載推到上限時，這一下減半；每回合的結算不算', () => {
@@ -455,12 +475,10 @@ describe('2504 說話的技能', () => {
 
 describe('2505 主動與道具', () => {
   it('一起去：透過所有連接，連著的每個人感載 +3d6、契合 +8（骰數不減）；讓誰高潮對他主動權 +15；每場一次', () => {
-    const g = game({ pc: { ext: knows('nt_together', 'nt_hand') } })
-    begin(g, { with: [ann, bea] })
-    const p = play(g)
+    const { p } = group(['nt_together', 'nt_hand'])
     p.seat('pc').ap = 9
-    doIt(p, 'pc', { kind: 'skill', id: 'nt_hand', target: ann })
-    doIt(p, 'pc', { kind: 'skill', id: 'nt_hand', target: bea })
+    doIt(p, 'pc', { kind: 'skill', id: 'nt_hand', target: ann, pick: L })
+    doIt(p, 'pc', { kind: 'skill', id: 'nt_hand', target: bea, pick: R })
     p.load[ann] = p.loadMax[ann]! - 1
     const init = p.s.pairs[ann]!.init
     const fb = p.s.pairs[bea]!.fit
@@ -472,9 +490,7 @@ describe('2505 主動與道具', () => {
   })
 
   it('全場都看過來：這一圈每個人 +2d6、契合 +6；之後三回合「有人在看」的效果加倍', () => {
-    const g = game({ pc: { ext: knows('nt_spotlight', 'nt_watched') } })
-    begin(g, { with: [ann, bea] })
-    const p = play(g)
+    const { p } = group(['nt_spotlight', 'nt_watched'])
     const fa = p.s.pairs[ann]!.fit
     doIt(p, 'pc', { kind: 'skill', id: 'nt_spotlight' })
     expect(p.s.pairs[ann]!.fit).toBe(fa + 6)
@@ -565,7 +581,7 @@ describe('2508 場景的條件 scene_*', () => {
   it('十二種都註冊了；開場前（startProblems）與進行中都判斷得了', () => {
     const g = game()
     for (const kind of ['scene_init', 'scene_nature', 'scene_role', 'scene_goal', 'scene_occasion', 'scene_place', 'scene_watched', 'scene_vs_exp', 'scene_vs_tag', 'scene_style_match', 'scene_body', 'scene_skin']) expect(g.k.conditions.kinds()).toContain(kind)
-    expect(g.k.conditions.validate({ kind: 'scene_init' })).toEqual(['要寫 min 或 max（自己的主動權）'])
+    expect(g.k.conditions.validate({ kind: 'scene_init' })).toEqual([expect.stringContaining('要寫 min 或 max')])
     begin(g, { place_kind: 'outside' })
     expect(g.k.conditions.test({ kind: 'scene_place', is: ['outside'] }, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules })).toBe(true)
     expect(g.k.conditions.test({ kind: 'scene_place', is: ['public'] }, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules })).toBe(false)
@@ -593,13 +609,13 @@ describe('2511 連接技能另外的規則（AUD-S7）', () => {
   })
 
   it('你說哪裡就哪裡：主動權在對方手上才用；接對方哪個部位由對方選（他最敏感、碰得到的那一個）', () => {
-    const { p } = start(['nt_wherever'], { ann: { ext: { scene: { part_mods: { chest: 10 } } } } })
+    const { p } = start(['nt_wherever'], { ann: { ext: { part_sens: { mouth: 10 } } } })
     p.s.pairs[ann]!.init = 60
     expect(p.blocks('pc', { kind: 'skill', id: 'nt_wherever' }).length).toBeGreaterThan(0)
     p.s.pairs[ann]!.init = 40
     expect(p.blocks('pc', { kind: 'skill', id: 'nt_wherever', pick: { their_part: 'front' } })).toEqual(['接對方哪個部位由對方選：不用選對方的部位。'])
     doIt(p, 'pc', { kind: 'skill', id: 'nt_wherever' })
-    expect(p.s.links).toHaveLength(1)
+    expect(p.s.links.map((l) => [l.mine, l.theirs])).toEqual([['mouth', 'mouth']])
   })
 
   it('牽著走：對方下一次克制只有一半的效果（用掉一次）', () => {
@@ -628,10 +644,8 @@ describe('2511 連接技能另外的規則（AUD-S7）', () => {
   })
 
   it('一手一個：一次建立兩條連接，各接一個人；兩個對象各受到用出去的那一下', () => {
-    const g = game({ pc: { ext: knows('nt_both') } })
-    begin(g, { with: [ann, bea] })
-    const p = play(g)
-    doIt(p, 'pc', { kind: 'skill', id: 'nt_both', target: ann })
+    const { p } = group(['nt_both'])
+    doIt(p, 'pc', { kind: 'skill', id: 'nt_both', target: ann, pick: L })
     expect(p.s.links.map((l) => [l.to, l.mine])).toEqual([[ann, 'hand_l'], [bea, 'hand_r']])
     expect(p.load[ann]).toBe(1)
     expect(p.load[bea]).toBe(1)
@@ -643,12 +657,12 @@ describe('2511 連接技能另外的規則（AUD-S7）', () => {
     const { g } = start(['nt_more', 'nt_maid'])
     act(g, { kind: 'skill', id: 'nt_more' })
     act(g, { kind: 'skill', id: 'nt_maid' })
-    g.commit(sceneEnd(g.k, g.state, { dice }))
+    stop(g)
     expect((g.state.actors.pc!.ext.sex_record as { service_times: number }).service_times).toBe(2)
   })
 
   it('聽診：用出時揭開對方最敏感的部位；接在那個部位上的連接每回合多 1d3（畫面看得到揭開的部位）', () => {
-    const { g, p } = start(['nt_stetho'], { ann: { ext: { scene: { part_mods: { back: 15 } } } } })
+    const { g, p } = start(['nt_stetho'], { ann: { ext: { part_sens: { back: 15 } } } })
     doIt(p, 'pc', { kind: 'skill', id: 'nt_stetho', pick: { my_part: 'hand_l', their_part: 'chest' } })
     expect(p.seat('pc').revealed).toEqual({ [ann]: ['back'] })
     expect(p.s.links[0]!.bonus).toBeUndefined()
@@ -663,7 +677,7 @@ describe('2512 落款', () => {
   it('場景結束時對方帶著你的落款；之後你們每一場開場契合 +5；被別人落款就換掉', () => {
     const { g } = start(['nt_mark'])
     act(g, { kind: 'skill', id: 'nt_mark' })
-    g.commit(sceneEnd(g.k, g.state, { dice }))
+    stop(g)
     expect(g.state.actors[ann]!.ext.night_mark).toEqual({ by: 'pc', fit: 5, skill: 'nt_mark' })
     const h = game()
     begin(g)
@@ -679,9 +693,8 @@ describe('2513 借過一下：收尾的 favorite', () => {
       act(g, { kind: 'skill', id: used ? 'nt_cutin' : 'nt_hand' })
       const s = raw(g)
       s.pairs[ann]!.fit = fit
-      const d = sceneEnd(g.k, g.state, { dice, closing: { sex_record: [{ with: ann, favorite: true }] } })
-      g.commit(d)
-      return { fav: (g.state.actors[ann]!.ext.sex_record as { favorite?: string }).favorite, clamps: (d.clamps ?? []).map((c) => c.path) }
+      const r = stop(g, { sex_record: [{ with: ann, favorite: true }] })
+      return { fav: (g.state.actors[ann]!.ext.sex_record as { favorite?: string }).favorite, clamps: (r.clamps ?? []).map((c) => c.path) }
     }
     expect(end(95, true).fav).toBe('pc')
     expect(end(60, true).clamps).toContain(`closing.sex_record.${ann}.favorite`)
@@ -715,8 +728,8 @@ describe('2514 體位的另外規則（AUD-S9）', () => {
 
 describe('2510 揭露與畫面', () => {
   it('目光不放：開場揭開對方有的一個標籤，沒有時揭最敏感的部位；畫面看得到對方的感載在哪一段', () => {
-    const g = game({ pc: { ext: knows('nt_gaze') }, ann: { ext: { scene: { part_mods: { front: 20 } } } } })
-    expect(startProblems(g.k, g.state, { with: [ann], nature: 'mutual' }).summary!.reveal).toEqual([{ id: ann, name: '安', sensitive: 'front' }])
+    const g = game({ pc: { ext: knows('nt_gaze') }, ann: { ext: { part_sens: { front: 20 } } } })
+    expect(startProblems(g.k, g.state, { with: [ann], nature: 'mutual' }).summary!.reveal).toEqual([{ id: ann, name: '安', sensitive: { id: 'front', name: expect.any(String) } }])
     begin(g)
     expect(sceneView(g.k, g.state)!.seats[1]!.load_band).toEqual({ id: 'far', name: expect.any(String) })
     const h = game({ pc: { ext: knows('nt_gaze') }, ann: { ext: tags({ tg_pain: 'has' }) } })

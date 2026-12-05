@@ -706,6 +706,12 @@ export function battleProblems(b: unknown): string[] {
       if (st.used !== undefined && !(isInt(st.used) && (st.used as number) >= 1)) p.push(`units.${id}：statuses[${i}] 的 used 要是 1 以上的整數`)
       const n = st.n
       if (n !== undefined && !(isRecord(n) && Object.entries(n).every(([key, v]) => ['tier', 'grade', 'spent'].includes(key) && typeof v === 'number' && Number.isFinite(v)))) p.push(`units.${id}：statuses[${i}] 的 n 只收 tier、grade、spent（數字）`)
+      // M7-DD4：這一筆自己的每回合感載（dose）：load 是數字或公式字串，tags 是字串陣列，label 是字串，不收別的鍵
+      const dose = st.dose
+      if (dose !== undefined && !(isRecord(dose) && Object.keys(dose).every((key) => ['load', 'tags', 'label'].includes(key))
+        && ((typeof dose.load === 'number' && Number.isFinite(dose.load)) || (typeof dose.load === 'string' && dose.load.trim() !== ''))
+        && (dose.tags === undefined || (Array.isArray(dose.tags) && dose.tags.every((x) => typeof x === 'string')))
+        && (dose.label === undefined || typeof dose.label === 'string'))) p.push(`units.${id}：statuses[${i}] 的 dose 要是 { load：數字或公式, tags?：字串陣列, label?：字串 }`)
     })
     // 掛著的機體（M6-core-hull）：耐久、停機與開艙、被打掉的武器、saved 的形狀（hullStateProblems）
     if (raw.hull !== undefined) for (const x of hullStateProblems(raw.hull)) p.push(`units.${id}：機體（hull）${x}`)
