@@ -1356,3 +1356,5 @@
 - 2026-12-05（總指揮）：物品套用 AG1～AG8 審定：零件 fx／effects 由引擎在組武器時合併（引擎工單 D）；接受只寫標籤與 jam 類數字；無人機物品 id 改 `drn_`；「說明：」保留但不進包；轉換器新句型開 IMP-16。
 - 2026-12-05｜事件稽核的內容改寫套用（DOC-events-apply，工單 dev/work/AUDIT-events.md 總指揮審定；使用者「近似代替刪除」原則）：LURE_EVENTS 蠱惑改兩段結構（`lure_mode` 挑軟色情／gated／性侍奉，不再標 `adult_soft`）；DEFEAT 等的三段金額取中間值、擲骰改固定值；`wall_crossed`／`malware`／`bond`／`downed`／`drug`／`outfit`／`captive`／`stream` 改寫成現有觸發點；打工與契約倍率改固定現金；E17～E34 少量題逐筆照改寫。問題 AH1～AH15 見 AUDIT-events 套用紀錄。
 - 2026-12-05（總指揮）：事件改寫套用完成；AH1～AH15 全照建議（AH8／AH9／AH12 併入任務稽核後的套用；AH11、AH15 併入工單 A、B）。
+- 2026-12-05｜IMP-16 物品轉換器讀 2.13 新寫法（cpp-data，工單 dev/work/IMP-16-items-syntax.md；AG5、AG7）：`items.py`／`part_attrs.py` 略過「說明：」、把卡彈等機制句寫成零件 `fx`、黑暗不扣與情境檢定寫成 `effects`、讀「現實、內海、社交、媒體 +N」與括號逗號、12 節型表（新字典 `part_special_type`）、部位與「類：干擾／步槍」；無人機設計圖表產出 `out/drone_def.json`（DroneDef）與同名物品，物品 id 前綴 `wpn_` 改 `drn_`（ITEMS 1.6 節與 8 個 id）。partial 22 → 4、unresolved 512 → 127、進包 1,900 → 1,926，`check-pack --fill-legacy` 0 錯；問題 AI1～AI8 待裁決（`part.json` 加 `fx` 欄、風格標籤 id 字典、無人機型號的內容種類等）。
+- 2026-12-05（總指揮）：IMP-16 完成（unresolved 512→127）；AI1～AI8 審定：零件 fx 與無人機 `item.drone` 欄併入引擎工單 D；型表零件改成設計圖；缺欄依同級合理值補。

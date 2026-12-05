@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py；188 個）
+# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py、IMP-16 的 test_items_syntax.py；199 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -55,14 +55,14 @@ tools/import/
   pr_opponent.py        ENEMY_ROSTER 六（每個對手的「欄位」塊）→ pr_opponent；讀 `cell_priority` 權重與 `offer_per_grade`，`strength` 不寫；有（待補）的留 partial（IMP-14）
   transit.py            DISTRICTS 1.2.1（「線的資料」兩張表）→ transit_line；站的街區（待街區），只出 partial
   build_slice_a.py      把切片 A 的 out/<種類>.json 合成 out/slice-a.pack.json；`--with-lore` 再加現有的 out/lore_entry.json 合成 out/slice-a-lore.pack.json（不重跑 lore.py）
-  items.py              ITEMS（各表的 `id` 欄）→ item、blueprint、part、quirk、construct、skin、quickhack、mech_frame、mech_weapon、vehicle*、position；必填欄缺的整筆進 `<種類>.partial.json`（切片 B）
+  items.py              ITEMS（各表的 `id` 欄）→ item、blueprint、part、quirk、construct、skin、quickhack、mech_frame、mech_weapon、vehicle*、position；必填欄缺的整筆進 `<種類>.partial.json`（切片 B）。IMP-16：3.2 的無人機設計圖表另出 `out/drone_def.json`（DroneDef）與同名物品（`drn_` 前綴、category misc）
   build_slice_b.py      把 out/<種類>.json 合成 out/slice-b.pack.json 與 out/slice-ab-lore.pack.json（不重跑 lore.py、items.py）
   lore.py               docs/world/ 八份 → 世界書條目的切段清單與機械欄位（散文整理交文件代理；見下面「世界書拆條」）
   lore_build.py         lore/prose.json＋lore.py 的骨架 → out/lore_entry.json（id、uid、content、key、gate）、lore.style_block.json、slice-a-lore.pack.json（見「世界書條目」）
   lore/prose.json       文件代理整理的散文（224 條）加 IMP-5c 補的八個區條目；`reveal` 欄是揭露後條目的原文，這次不出
   lore_budget/          PROMPTS 9.6 預算試跑：run.mjs 用 vite 載入 budget.ts，呼叫引擎 features/lore 的 answerLore
   lib/
-    part_attrs.py       零件「屬性」欄的句子 → stats、affinity、drawback、traits、bridge（ITEMS 2.13 節的對照；對不上的句子回 unparsed，不猜；IMP-15）
+    part_attrs.py       零件「屬性」欄的句子 → stats、affinity、drawback、traits、bridge、fx、effects（ITEMS 2.13 節的對照與「條件與機制的固定寫法」；「說明：」整句略過；對不上的句子回 unparsed，不猜；IMP-15、IMP-16）
     md.py               讀 Markdown：標題（含「（`id`）」）、表格、條列、JSON 圍欄；每個回傳值帶行號
     pack.py             寫世界包（欄位順序固定、種類照字母排，和 engine 的 packToJson 逐字相同）；<種類>.json＋.src.json
     coverage.py         設計書的 id 與包的 id 雙向對帳

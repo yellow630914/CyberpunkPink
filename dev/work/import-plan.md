@@ -441,6 +441,7 @@ tools/import/
 - 2026-12-05：IMP-15-items 完成（cpp-data；DOC-items-fill AB1～AB7、DOC-slice-b AA1、AA2、AA5、AA6、AA7(1)）：`items.py` 讀 ITEMS 補的欄（成人道具 `toy`、零件 cells／大小／重量／狀態／屬性、設計圖的選配詞與侵入度／重量／帶在哪裡／大小、7.1 五張設計圖、快駭的對象／需要／效果碼／各級蓋掉與逐級 legal／price、駭入程式 `admin`、霰彈砲、改裝與車店、體位一覽）；item 447→556、blueprint 210→291、part 0→719、quickhack 0→19、mech_weapon 14→15、vehicle 12→15、vehicle_mod 0→4、vehicle_shop 0→3、position 0→14（不進合成包）；`check-pack`（只切片 B）0 錯；單元測試 188 個過。題目 AE1 起見 [IMP-15-items](IMP-15-items.md)。
 - 2026-12-05：DOC-items-apply 完成（文件代理；DOC-items-rewrite AE1～AE10 照總指揮審定與「近似代替刪除」套用）：ITEMS 2.13 補固定寫法，500 個零件屬性欄改寫（`說明：` 開頭的句子轉換器要略過；`fx`、`effects` 句型見 2.13），無人機 8 筆另列「無人機設計圖」表（`kind`、等級、物品 id），能量武器歸 `jam`／`rifle`；`items.py` 重跑：blueprint partial 37 → 6、part partial 5（12 節型字典）、unresolved 575 → 512；轉換器待 cpp-data 讀新寫法（問題見 DOC-items-rewrite.md「套用紀錄」AG1～AG8）。
 - 2026-12-05：DOC-events-apply 完成（文件代理；AUDIT-events 審定的改內容部分）：E2 蠱惑改兩段（LURE 82 件掛 `lure_mode`）、E4 金額取中間值、E5 擲骰改固定值、E14 `wall_crossed`／`malware`／`bond` 改成現有觸發點、E15 倍率改固定現金，加上 E17～E34 逐筆改寫與 E11 表外 8 處；問題 AH1～AH15 見 `dev/work/AUDIT-events.md` 末尾「套用紀錄」。
+- 2026-12-05：IMP-16-items-syntax 完成（cpp-data；AG5、AG7）：`items.py` 讀 ITEMS 2.13 新寫法（略過「說明：」、零件 `fx`／`effects`、`、` 親和、括號逗號、12 節型表、部位、類：干擾／步槍），無人機設計圖 → `out/drone_def.json`＋同名物品（`wpn_` → `drn_`）；partial 22 → 4、unresolved 512 → 127、進包 1,900 → 1,926，check-pack 0 錯；問題 AI1～AI8。見 [IMP-16-items-syntax](IMP-16-items-syntax.md)。
 
 ## 9. 等使用者：匯入第 2 步之後（IMP-2-lib 回報，2026-12-05）
 
