@@ -247,7 +247,8 @@ describe('2501、2502 被動：學會就生效，和共鳴同一套結算；不�
       return p.beats.filter((b) => b.tag === 'night.passive').length
     }
     expect(hits({ place_kind: 'public' })).toBe(1)
-    expect(hits({})).toBe(0)
+    // 測試的預設地點是個街區（開場沒給 place_kind 會推成公共場所：NS-FOLLOW-1），私人要明寫
+    expect(hits({ place_kind: 'private' })).toBe(0)
   })
 
   it('整夜開麥：每回合第一次說話不花行動點；說話的連接每回合給對方 +1d3', () => {
@@ -722,7 +723,7 @@ describe('2514 體位的另外規則（AUD-S9）', () => {
   })
 
   it('靠牆：只在場所外或公共場所換得過去（原因用條件的 text）', () => {
-    const { p } = start([])
+    const { p } = start([], {}, { place_kind: 'private' })
     p.s.pairs[ann]!.init = 80
     expect(p.blocks('pc', { kind: 'switch', position: 'pos_wall' })).toEqual(['只在場所外或公共場所換得過去。'])
     const { p: q } = start([], {}, { place_kind: 'public' })

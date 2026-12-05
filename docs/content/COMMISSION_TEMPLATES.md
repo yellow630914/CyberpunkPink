@@ -148,9 +148,9 @@
 { "id": "goal_every_link", "text": "每個非決定性的階段都拿到至少一個連動。", "scope": ["commission"],
   "check": { "event": "stage_without_link", "count_max": 0 }, "heat": 3, "tip_per_grade": 150 }
 { "id": "goal_decisive_fast", "text": "決定性的那一場在三回合內結束。", "scope": ["commission"],
-  "check": { "event": "decisive_clear", "round_max": 3 }, "heat": 3, "tip_per_grade": 200 }
+  "check": { "event": "decisive_clear", "value_max": 3 }, "heat": 3, "tip_per_grade": 200 }
 { "id": "goal_op_major", "text": "決定性的輿論戰大勝。", "scope": ["commission"],
-  "check": { "event": "opinion_result", "value": "major" }, "heat": 3, "tip_per_grade": 200, "channel": "news" }
+  "check": { "event": "opinion_result", "value": "major", "stage": "decisive" }, "heat": 3, "tip_per_grade": 200, "channel": "news" }
 { "id": "goal_no_lethal", "text": "整趟沒有用實彈打倒任何人。", "scope": ["combat", "commission"],
   "check": { "event": "lethal_down", "count_max": 0 }, "heat": 3, "tip_per_grade": 150 }
 ```
@@ -206,9 +206,10 @@
 - **直播目標**：`goal_decisive_fast`、`goal_two_crits`，加上：
 
 ```json
-{ "id": "goal_target_first", "text": "決定性的那一場，先打倒目標，再打倒其他人。", "scope": ["commission"],
-  "check": { "event": "target_down_before_others" }, "heat": 3, "tip_per_grade": 200, "channel": "underground" }
+{ "id": "goal_target_first", "text": "決定性的那一場在兩回合內打完。", "scope": ["commission"],
+  "check": { "event": "decisive_clear", "value_max": 2 }, "heat": 3, "tip_per_grade": 200, "channel": "underground" }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_target_first`：原本「決定性的那一場，先打倒目標，再打倒其他人」`{ "event": "target_down_before_others" }`：戰鬥不記誰是目標、誰先倒。
 
 - **報酬**：類型係數 1.2。III 級中型：4,000 × 1.2 ＝ 4,800。
 - **opinion_setup**（第 1 階段或第 2b 階段選輿論時，短戰）：
@@ -271,9 +272,10 @@
 - **直播目標**：`goal_no_one_down`、`goal_alert_under_60`，加上：
 
 ```json
-{ "id": "goal_boom_live", "text": "引爆的那一刻，隊伍裡沒有人在爆炸範圍內，而且畫面拍到了。", "scope": ["commission"],
-  "check": { "event": "target_destroyed", "method": "explosive", "ally_in_blast_max": 0 }, "heat": 3, "tip_per_grade": 220 }
+{ "id": "goal_boom_live", "text": "決定性的那一場在三回合內收掉。", "scope": ["commission"],
+  "check": { "event": "decisive_clear", "value_max": 3 }, "heat": 3, "tip_per_grade": 220 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_boom_live`：原本「引爆的那一刻，隊伍裡沒有人在爆炸範圍內，而且畫面拍到了」`{ "event": "target_destroyed", "method": "explosive", "ally_in_blast_max": 0 }`：戰鬥不記爆炸範圍與「畫面拍到」。
 
 - **報酬**：類型係數 1.0。附帶條件 `no_trace` 做到時，委託人多付 0.15（已含在公式裡），另外中間人的好感會上升。
 - **opinion_setup**（第 2a 階段選輿論，短戰）：
@@ -331,10 +333,11 @@
 
 ```json
 { "id": "goal_clean_grab", "text": "拿到東西的那一刻，警戒還在 30 以下。", "scope": ["commission"],
-  "check": { "event": "item_secured", "alert_max": 30 }, "heat": 3, "tip_per_grade": 200 }
-{ "id": "goal_carrier_untouched", "text": "拿著東西的人在撤出的路上沒有被命中。", "scope": ["commission"],
-  "check": { "event": "carrier_hit", "count_max": 0 }, "heat": 3, "tip_per_grade": 160 }
+  "check": { "event": "item_secured", "value_max": 30 }, "heat": 3, "tip_per_grade": 200 }
+{ "id": "goal_carrier_untouched", "text": "撤出的那一段沒有隊友倒下。", "scope": ["commission"],
+  "check": { "event": "ally_down", "stage": "decisive", "count_max": 0 }, "heat": 3, "tip_per_grade": 160 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_carrier_untouched`：原本「拿著東西的人在撤出的路上沒有被命中」`{ "event": "carrier_hit", "count_max": 0 }`：戰鬥不分誰拿著東西，命中也不單獨記。
 
 - **報酬**：類型係數 1.0。收尾時可以背刺：私吞，或賣給對家（FIXER 第 2 節），對家出價是報酬的 1.3 倍，委託人勢力的敵對值 +5、中間人的關係重挫。
 - **opinion_setup**：沒有輿論階段。
@@ -380,11 +383,12 @@
 - **直播目標**：`goal_no_lethal`，加上：
 
 ```json
-{ "id": "goal_target_unhurt", "text": "被帶出來的人生命沒有掉到一半以下。", "scope": ["commission"],
-  "check": { "event": "escortee_hp_below", "ratio": 0.5, "count_max": 0 }, "heat": 3, "tip_per_grade": 180 }
+{ "id": "goal_target_unhurt", "text": "決定性的一步沒有開打就把人帶出來。", "scope": ["commission"],
+  "check": { "event": "decisive_without_combat" }, "heat": 3, "tip_per_grade": 180 }
 { "id": "goal_walked_out", "text": "他是自己走出來的（挖角版，有 target_willing）。", "scope": ["commission"],
-  "check": { "event": "link_held", "link": "target_willing" }, "heat": 3, "tip_per_grade": 150 }
+  "check": { "event": "link_held", "key": "target_willing" }, "heat": 3, "tip_per_grade": 150 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_target_unhurt`：原本「被帶出來的人生命沒有掉到一半以下」`{ "event": "escortee_hp_below", "ratio": 0.5, "count_max": 0 }`：被帶出來的人不是戰鬥單位，沒有生命值可看。
 
 - **報酬**：類型係數 1.1。挖角成功時，目標有一成的機率加入名冊（他欠你一個中人情）。
 - **opinion_setup**（第 1 階段選輿論，短戰）：
@@ -442,11 +446,12 @@
 - **直播目標**：`goal_no_one_down`，加上：
 
 ```json
-{ "id": "goal_escort_clean", "text": "被護送的人整趟沒有被命中。", "scope": ["commission"],
-  "check": { "event": "escortee_hit", "count_max": 0 }, "heat": 3, "tip_per_grade": 200 }
+{ "id": "goal_escort_clean", "text": "最後一段沒有隊友倒下。", "scope": ["commission"],
+  "check": { "event": "ally_down", "stage": "decisive", "count_max": 0 }, "heat": 3, "tip_per_grade": 200 }
 { "id": "goal_city_watching", "text": "第 1 階段讓全城都在看（拿到 city_watching）。", "scope": ["commission"],
-  "check": { "event": "link_held", "link": "city_watching" }, "heat": 3, "tip_per_grade": 150, "channel": "news" }
+  "check": { "event": "link_held", "key": "city_watching" }, "heat": 3, "tip_per_grade": 150, "channel": "news" }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_escort_clean`：原本「被護送的人整趟沒有被命中」`{ "event": "escortee_hit", "count_max": 0 }`：被護送的人不是戰鬥單位。
 
 - **報酬**：類型係數 0.9。委託人是剛逃出來的人時改成 0.6，另給一個中人情（蜜糖會或那個人）。
 - **opinion_setup**（第 1 或第 2b 階段選輿論，短戰）：
@@ -504,9 +509,10 @@
 - **直播目標**：`goal_no_one_down`、`goal_decisive_fast`，加上：
 
 ```json
-{ "id": "goal_two_out", "text": "除了被救的人，還多帶了一個人出來。", "scope": ["commission"],
-  "check": { "event": "extra_rescued", "count_min": 1 }, "heat": 3, "tip_per_grade": 200 }
+{ "id": "goal_two_out", "text": "知道被關的人的狀況（拿到 captive_status）。", "scope": ["commission"],
+  "check": { "event": "link_held", "key": "captive_status" }, "heat": 3, "tip_per_grade": 200 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_two_out`：原本「除了被救的人，還多帶了一個人出來」`{ "event": "extra_rescued", "count_min": 1 }`：副本沒有「多帶一個人」的結果。
 
 - **報酬**：類型係數 0.9。委託人是家人時改成 0.6，另給一個中人情。多帶出來的人（`cm_rs_cellmate`）不加錢，但有兩成的機率加入名冊。
 - **opinion_setup**（第 2a 階段選輿論，短戰）：
@@ -570,7 +576,7 @@
 { "id": "goal_no_shot_collect", "text": "決定性的一步沒有開打就收到了。", "scope": ["commission"],
   "check": { "event": "decisive_without_combat" }, "heat": 3, "tip_per_grade": 150, "channel": "underground" }
 { "id": "goal_full_amount", "text": "收到的比欠的多（找到藏起來的錢）。", "scope": ["commission"],
-  "check": { "event": "link_used", "link": "stash_found" }, "heat": 3, "tip_per_grade": 120 }
+  "check": { "event": "link_held", "key": "stash_found" }, "heat": 3, "tip_per_grade": 120 }
 ```
 
 - **報酬**：類型係數 0.8；用 `stash_found` 多收到的部分，另抽一成給你（約等於報酬的 0.2）。
@@ -614,11 +620,12 @@
 - **直播目標**：只有委託人同意、而且對象同意入鏡時才能開；不然就是偷播（MEDIA 1.2 節），被發現的後果照偷播。
 
 ```json
-{ "id": "goal_leverage_3", "text": "把柄的品質到 3 以上。", "scope": ["commission", "adult"],
-  "check": { "event": "leverage_quality", "value_min": 3 }, "heat": 3, "tip_per_grade": 220, "channel": "adult" }
+{ "id": "goal_leverage_3", "text": "陪客的契合到 60 以上。", "scope": ["commission", "adult"],
+  "check": { "event": "host_result", "value_min": 60 }, "heat": 3, "tip_per_grade": 220, "channel": "adult" }
 { "id": "goal_never_suspected", "text": "整趟警戒維持在 0。", "scope": ["commission"],
   "check": { "event": "alert_reach", "value": 1, "count_max": 0 }, "heat": 3, "tip_per_grade": 180, "channel": "gossip" }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_leverage_3`：原本「把柄的品質到 3 以上」`{ "event": "leverage_quality", "value_min": 3 }`：把柄沒有品質這個數字；改看場景收尾的契合（host_result 的 value）。
 
 - **報酬**：類型係數 1.0；把柄品質 4 時 ×1.2。把柄可以私留一份當素材（違反 `no_copy` 時才算背刺）。
 - **opinion_setup**（第 1、2a 階段選輿論，短戰；議題是主角自己）：
@@ -676,10 +683,11 @@
 
 ```json
 { "id": "goal_perfect_fit", "text": "客人很滿意。", "scope": ["commission", "adult"],
-  "check": { "event": "host_result", "value": "delighted" }, "heat": 3, "tip_per_grade": 250, "channel": "adult" }
-{ "id": "goal_all_tastes", "text": "場景裡碰到他所有知道的偏好。", "scope": ["commission", "adult"],
-  "check": { "event": "taste_hit_all" }, "heat": 3, "tip_per_grade": 180, "channel": "adult" }
+  "check": { "event": "host_result", "value_min": 85 }, "heat": 3, "tip_per_grade": 250, "channel": "adult" }
+{ "id": "goal_all_tastes", "text": "多知道他一個偏好（拿到 taste_deep）。", "scope": ["commission", "adult"],
+  "check": { "event": "link_held", "key": "taste_deep" }, "heat": 3, "tip_per_grade": 180, "channel": "adult" }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_all_tastes`：原本「場景裡碰到他所有知道的偏好」`{ "event": "taste_hit_all" }`：場景不記碰到了哪幾個偏好。
 
 - **報酬**：類型係數 0.8；很滿意 ×1.3（小費）。客人有兩成的機率指名下一次（變成一件同級的接待委託，不必經過踩點）。
 - **opinion_setup**（第 2a、2 階段選輿論，短戰；議題是主角自己）：
@@ -735,11 +743,12 @@
 - **直播目標**：`goal_no_lethal`，加上：
 
 ```json
-{ "id": "goal_beat_suppress", "text": "鎮溺隊進場之前就把他制伏了。", "scope": ["commission"],
-  "check": { "event": "target_subdued_before", "other": "suppress_arrive" }, "heat": 3, "tip_per_grade": 220 }
+{ "id": "goal_beat_suppress", "text": "決定性的那一場在兩回合內打完。", "scope": ["commission"],
+  "check": { "event": "decisive_clear", "value_max": 2 }, "heat": 3, "tip_per_grade": 220 }
 { "id": "goal_no_overload", "text": "決定性的那一場沒有隊友過載。", "scope": ["commission"],
   "check": { "event": "ally_overload", "stage": "decisive", "count_max": 0 }, "heat": 3, "tip_per_grade": 160 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_beat_suppress`：原本「鎮溺隊進場之前就把他制伏了」`{ "event": "target_subdued_before", "other": "suppress_arrive" }`：戰鬥沒有「增援進場」的時間點可比。
 
 - **報酬**：類型係數 1.1。鎮溺隊的敵對值 +2（不管有沒有和他們交手）。
 - **opinion_setup**（第 2 階段選輿論，短戰；對手是鎮溺隊的公告）：
@@ -794,11 +803,12 @@
 - **直播目標**：`goal_trace_under_30`，加上：
 
 ```json
-{ "id": "goal_download_clean", "text": "下載途中沒有被中斷過。", "scope": ["commission"],
-  "check": { "event": "download_interrupted", "count_max": 0 }, "heat": 3, "tip_per_grade": 180 }
-{ "id": "goal_no_white_alarm", "text": "整趟沒有任何一隻白蕾絲拉響警報。", "scope": ["commission"],
-  "check": { "event": "lace_alarm", "count_max": 0 }, "heat": 3, "tip_per_grade": 160 }
+{ "id": "goal_download_clean", "text": "下載的那一段沒有隊友倒下。", "scope": ["commission"],
+  "check": { "event": "ally_down", "stage": "decisive", "count_max": 0 }, "heat": 3, "tip_per_grade": 180 }
+{ "id": "goal_no_white_alarm", "text": "整趟追蹤度沒有到 60。", "scope": ["commission"],
+  "check": { "event": "trace_reach", "value": 60, "count_max": 0 }, "heat": 3, "tip_per_grade": 160 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_download_clean`：原本「下載途中沒有被中斷過」`{ "event": "download_interrupted", "count_max": 0 }`：下載不是一個會被中斷的動作；`goal_no_white_alarm`：原本「整趟沒有任何一隻白蕾絲拉響警報」`{ "event": "lace_alarm", "count_max": 0 }`：白蕾絲拉警報在引擎裡就是追蹤度往上跳，不單獨記。
 
 - **報酬**：類型係數 1.0。資料可以私留一份賣掉、當素材、當下一件委託的憑證（違反 `no_copy` 時才算背刺）。
 - **opinion_setup**：沒有輿論階段。
@@ -844,9 +854,10 @@
 - **直播目標**：通常不開（委託人多半要 `no_exposure`）。開的話：
 
 ```json
-{ "id": "goal_one_pass_delete", "text": "刪除一次就成功，沒有觸發還原。", "scope": ["commission"],
-  "check": { "event": "delete_attempts", "count_max": 1 }, "heat": 3, "tip_per_grade": 180 }
+{ "id": "goal_one_pass_delete", "text": "毀掉離線的備份（拿到 backup_destroyed）。", "scope": ["commission"],
+  "check": { "event": "link_held", "key": "backup_destroyed" }, "heat": 3, "tip_per_grade": 180 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_one_pass_delete`：原本「刪除一次就成功，沒有觸發還原」`{ "event": "delete_attempts", "count_max": 1 }`：刪除不記次數。
 
   加上 `goal_trace_under_30`。
 - **報酬**：類型係數 1.0。刪掉的是伊甸園的契約紀錄時，被綁的那個人（若是 NPC）契約失效，他欠你一個大人情。
@@ -906,9 +917,10 @@
 - **直播目標**：`goal_trace_under_30`、`goal_op_major`（有輿論的才抽），加上：
 
 ```json
-{ "id": "goal_seamless_edit", "text": "兩次改動都沒有失敗過。", "scope": ["commission"],
-  "check": { "event": "edit_check_fail", "count_max": 0 }, "heat": 3, "tip_per_grade": 180 }
+{ "id": "goal_seamless_edit", "text": "決定性的那一場在三回合內收掉。", "scope": ["commission"],
+  "check": { "event": "decisive_clear", "value_max": 3 }, "heat": 3, "tip_per_grade": 180 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_seamless_edit`：原本「兩次改動都沒有失敗過」`{ "event": "edit_check_fail", "count_max": 0 }`：改動的檢定不記失敗次數。
 
 - **報酬**：類型係數 1.1。
 - **opinion_setup**（第 2、2b 階段選輿論，短戰）：
@@ -968,9 +980,10 @@
 - **直播目標**：只在流竄 AI 當委託人時抽（地下頻道）：
 
 ```json
-{ "id": "goal_one_pin", "text": "只釘住他一次就完成。", "scope": ["commission"],
-  "check": { "event": "pin_attempts", "count_max": 1 }, "heat": 3, "tip_per_grade": 200, "channel": "underground" }
+{ "id": "goal_one_pin", "text": "決定性的那一場在三回合內收掉。", "scope": ["commission"],
+  "check": { "event": "decisive_clear", "value_max": 3 }, "heat": 3, "tip_per_grade": 200, "channel": "underground" }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_one_pin`：原本「只釘住他一次就完成」`{ "event": "pin_attempts", "count_max": 1 }`：釘住不記次數。
 
   加上 `goal_trace_under_30`。
 - **報酬**：類型係數 1.2。做的是「聽話」時，主角的沉溺 +2（碰了別人的橋太深）。
@@ -1029,11 +1042,12 @@
 - **直播目標**：
 
 ```json
-{ "id": "goal_talk_to_imprint", "text": "和一個印記說上話。", "scope": ["commission"],
-  "check": { "event": "imprint_dialogue", "count_min": 1 }, "heat": 3, "tip_per_grade": 150, "channel": "underground" }
+{ "id": "goal_talk_to_imprint", "text": "聽印記指路找到它（拿到 item_found）。", "scope": ["commission"],
+  "check": { "event": "link_held", "key": "item_found" }, "heat": 3, "tip_per_grade": 150, "channel": "underground" }
 { "id": "goal_through_vortex", "text": "從漩渦中間穿過去。", "scope": ["commission"],
-  "check": { "event": "branch_taken", "branch": "vortex_through" }, "heat": 3, "tip_per_grade": 180 }
+  "check": { "event": "link_held", "key": "shortcut_taken" }, "heat": 3, "tip_per_grade": 180 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_talk_to_imprint`：原本「和一個印記說上話」`{ "event": "imprint_dialogue", "count_min": 1 }`：和印記說話不是一個記得到的事件；item_found 是「聽印記指路」那一步給的連動。
 
   加上 `goal_no_one_down`。
 - **報酬**：類型係數 0.7；另外撈到一件隨機的構裝，等級是副本的等級到 +1（V 級除外）。
@@ -1079,7 +1093,7 @@
 
 ```json
 { "id": "goal_board_wipe", "text": "把對手的格子清空。", "scope": ["commission"],
-  "check": { "event": "opinion_cells_cleared", "side": "opponent" }, "heat": 3, "tip_per_grade": 250, "channel": "news" }
+  "check": { "event": "opinion_cells_cleared" }, "heat": 3, "tip_per_grade": 250, "channel": "news" }
 { "id": "goal_no_fake", "text": "整場沒有打出假料。", "scope": ["commission"],
   "check": { "event": "fake_card_played", "count_max": 0 }, "heat": 3, "tip_per_grade": 150, "channel": "news" }
 ```
@@ -1152,9 +1166,9 @@
 
 ```json
 { "id": "goal_truth_only", "text": "只用真的料贏下決定性的那一場。", "scope": ["commission"],
-  "check": { "event": "opinion_win_with_fake", "count_max": 0 }, "heat": 3, "tip_per_grade": 220, "channel": "news" }
+  "check": { "event": "opinion_win_with_fake", "stage": "decisive", "count_max": 0 }, "heat": 3, "tip_per_grade": 220, "channel": "news" }
 { "id": "goal_source_safe", "text": "消息來源整趟沒有出事。", "scope": ["commission"],
-  "check": { "event": "link_held", "link": "source_safe" }, "heat": 3, "tip_per_grade": 150, "channel": "news" }
+  "check": { "event": "link_held", "key": "source_safe" }, "heat": 3, "tip_per_grade": 150, "channel": "news" }
 ```
 
 - **報酬**：類型係數 0.8；這一趟產出的素材歸主角（沒有 `no_copy` 時），公信力會上升。
@@ -1224,9 +1238,10 @@
 ```json
 { "id": "goal_hold_all", "text": "整件委託的輿論戰都沒有丟掉任何一格。", "scope": ["commission"],
   "check": { "event": "opinion_cell_lost", "count_max": 0 }, "heat": 3, "tip_per_grade": 220, "channel": "gossip" }
-{ "id": "goal_tape_gone", "text": "每一份帶子都毀掉了。", "scope": ["commission"],
-  "check": { "event": "link_count", "link": "source_destroyed", "count_min": 2 }, "heat": 3, "tip_per_grade": 150 }
+{ "id": "goal_tape_gone", "text": "毀掉帶子（拿到 source_destroyed）。", "scope": ["commission"],
+  "check": { "event": "link_held", "key": "source_destroyed" }, "heat": 3, "tip_per_grade": 150 }
 ```
+- **直播目標的暫定改寫**（M7-engine-G，dev/adr/0052 第六節；引擎看不到原本那件事，改成看得到的近似，原文留在這裡，等引擎補了再改回）：`goal_tape_gone`：原本「每一份帶子都毀掉了」`{ "event": "link_count", "link": "source_destroyed", "count_min": 2 }`：同一個連動拿兩次只算一次，「兩份」數不到。
 
 - **報酬**：類型係數 1.1。私留那份料是背刺（委託人的敵對值 +5，料可以當素材）。
 - **opinion_setup**：
@@ -1290,9 +1305,9 @@
 
 ```json
 { "id": "goal_take_center", "text": "決定性的那一場結束時佔著萬華鏡那一格。", "scope": ["commission"],
-  "check": { "event": "opinion_cell_held_end", "cell": "kaleido" }, "heat": 3, "tip_per_grade": 220 }
+  "check": { "event": "opinion_cell_held_end", "key": "kaleido", "stage": "decisive" }, "heat": 3, "tip_per_grade": 220 }
 { "id": "goal_wind_up", "text": "決定性的那一場結束時風向在 +3 以上。", "scope": ["commission"],
-  "check": { "event": "opinion_wind_end", "value_min": 3 }, "heat": 3, "tip_per_grade": 180 }
+  "check": { "event": "opinion_wind_end", "value_min": 3, "stage": "decisive" }, "heat": 3, "tip_per_grade": 180 }
 ```
 
 - **報酬**：造勢的類型係數 0.9，洗白 1.2。委託人是偶像時，主角的人氣也小漲。

@@ -1,6 +1,6 @@
 {
   "kind": "name_pool",
-  "description": "名字池（NPC_SYSTEM 第 3 節；features/npcs/model.ts poolProblems）：生成名單時抽名字用。",
+  "description": "名字池（NPC_SYSTEM 第 3 節、13.1～13.6；features/npcs/model.ts poolProblems；NPC-GEN-1）：生成名單時抽名字用。名分三份：女名、男名、中性名（至少寫一份）；只有中性名的池不分性別。",
   "x-cpp": {
     "category": "people",
     "group": "固定 NPC",
@@ -37,8 +37,38 @@
       },
       "minItems": 1,
       "x-cpp": {
-        "label": "名",
-        "help": "名字的陣列，至少一個。",
+        "label": "中性名",
+        "help": "不分男女的名字（NPC_SYSTEM 13.1）。沒寫女名與男名時必填；只有這一份的池誰都從這裡抽。",
+        "widget": "tags",
+        "requiredWhen": {
+          "given_f": "absent",
+          "given_m": "absent"
+        }
+      }
+    },
+    "given_f": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "女名",
+        "help": "女性、TS、扶他 80% 從這裡抽（其餘從中性名）；男娘 40%（13.1）。",
+        "widget": "tags"
+      }
+    },
+    "given_m": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "男名",
+        "help": "男性 80% 從這裡抽（其餘從中性名）；男娘 20%（13.1）。",
         "widget": "tags"
       }
     },
@@ -68,12 +98,71 @@
           "given_first": "名在前（加「·」）"
         }
       }
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "x-cpp": {
+          "ref": "faction"
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "勢力先用",
+        "help": "這些勢力的人先用這個池（勢力先於區：npc_rule.names.faction_chance，預設 80%）。",
+        "widget": "list"
+      }
+    },
+    "call_ah": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "可以叫「阿」＋名",
+        "help": "這個池的名字可以叫成「阿」加最後一個字（13.2；哪一區、多少機率照 npc_gen.call_ah）。"
+      }
+    },
+    "call_family": {
+      "type": "object",
+      "properties": {
+        "factions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "ref": "faction"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "勢力",
+            "widget": "list"
+          }
+        },
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "機率"
+          }
+        }
+      },
+      "required": [
+        "factions",
+        "chance"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "只叫姓",
+        "help": "這些勢力的人有這個機率只叫姓（13.4：星旗與孤星連 40%）。要有 family。"
+      }
     }
   },
   "required": [
     "id",
-    "name",
-    "given"
+    "name"
   ],
   "examples": [
     {
@@ -90,11 +179,27 @@
         "小梅",
         "阿志"
       ],
+      "given_f": [
+        "曉雯"
+      ],
+      "given_m": [
+        "志明"
+      ],
       "family": [
         "林",
         "陳"
       ],
-      "order": "family_first"
+      "order": "family_first",
+      "factions": [
+        "rouge"
+      ],
+      "call_ah": true,
+      "call_family": {
+        "factions": [
+          "rouge"
+        ],
+        "chance": 0.4
+      }
     }
   ]
 }

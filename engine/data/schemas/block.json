@@ -51,7 +51,7 @@
         }
       }
     },
-    "net_region": {
+    "net_zone": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$",
       "x-cpp": {
@@ -761,7 +761,7 @@
           }
         ]
       },
-      "net_region": "harbor"
+      "net_zone": "harbor"
     }
   ]
 }

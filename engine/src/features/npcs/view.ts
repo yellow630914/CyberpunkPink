@@ -6,6 +6,7 @@ import type { DescView } from './desc'
 import { npcDescOf } from './desc'
 import type { Npc, RelPending } from './model'
 import { npcOf, readNpcs } from './model'
+import { npcLookText } from './generate'
 import type { GateView } from './templates'
 import { gateView } from './templates'
 import { relTagOf, relTags } from './rel'
@@ -22,6 +23,8 @@ export interface NpcView {
   pending: RelPending | null
   /** 下一道好感度門檻（只給 at 與一句說明，不給條件）；沒有門檻擋著是 undefined */
   gate?: GateView
+  /** 生成時組好外貌句子的人才有（NPC-GEN-1；NPC_SYSTEM 13.9～13.11）：部位的句子一段、這一週的穿著一段。畫面照它顯示（UI-NPC-LOOK-1） */
+  look?: { body: string; outfit: string }
 }
 
 export function npcView(k: Kernel, state: GameState, id: string): NpcView | undefined {
@@ -29,10 +32,12 @@ export function npcView(k: Kernel, state: GameState, id: string): NpcView | unde
   if (!n) return undefined
   const tag = relTagOf(state, id)
   const gate = gateView(k, state, id)
+  const look = n.source === 'gen' ? npcLookText(k, state, n) : null
   return {
     id, name: state.actors[id]?.name ?? n.name, source: n.source, desc: npcDescOf(k, state, id),
     rel: tag === null ? null : { id: tag, name: relTags(k).find((t) => t.id === tag)?.name ?? tag },
     pending: readNpcs(state).rel_pending?.find((p) => p.npc === id) ?? null,
     ...(gate ? { gate } : {}),
+    ...(look && look.body !== '' ? { look } : {}),
   }
 }

@@ -56,7 +56,7 @@
 - 「收下禮物，走人。」`malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move 櫻町大街`。
 - 「簽刑事契約抵罪。」`contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：`order` 是指令事件，簽約的效果是 `contract_sign`）、`flag bound_hizakura`、`hostility hizakura −10`。
 - 「付罰金。」`need: money { wallet: cred, min: 1,300 }`、`show_locked: true`；`cred −1,300`、`hostility hizakura +2`（原本「帳戶不夠時這一項變成簽契約」刪掉，簽約是上一個選項，AUDIT-events E24）。
-- 「劫囚。」需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility hizakura +5`、`move` 回到副本或街上；失敗：`owed $d medium`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。
+- 「劫囚。」需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility hizakura +5`、`move` 回到副本或街上；失敗：`owed $d mid`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。
 
 ##### masc
 
@@ -102,7 +102,7 @@
 - 「收下禮物。」`malware 竊聽花`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move 冠冕區`。
 - 「簽測試員的契約。」`contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
 - 「付罰金。」`cred −1,300`、`hostility kunlun +2`。
-- 「劫囚。」需要名冊上有人或人情。介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility kunlun +5`；失敗：`owed $d medium`、`hostility kunlun +8`、`trace +20`（在副本裡）。
+- 「劫囚。」需要名冊上有人或人情。介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility kunlun +5`；失敗：`owed $d mid`、`hostility kunlun +8`、`trace +20`（在副本裡）。
 
 ##### masc
 
@@ -147,7 +147,7 @@
 - 「收下織女的『保固晶片』。」`malware 竊聽花`、`time 10`、`move 櫻町電器街`。
 - 「付損害賠償。」`cred −1,000`、`hostility orihime +2`。
 - 「被轉交給崑崙。」付不出錢、也不收晶片時：`chain df_arrest_kunlun`（從崑崙的第一段開始）。
-- 「劫囚。」需要名冊上有人或人情。機械 DC 13（外面的人關掉輸送帶的電源）｜成功：`owed $d small`、`hostility orihime +3`；失敗：`owed $d medium`，人出來了，身上的展示服脫不掉，`condition 記號`（條碼環：被織女的掃描器認出，一天）。
+- 「劫囚。」需要名冊上有人或人情。機械 DC 13（外面的人關掉輸送帶的電源）｜成功：`owed $d small`、`hostility orihime +3`；失敗：`owed $d mid`，人出來了，身上的展示服脫不掉，`condition 記號`（條碼環：被織女的掃描器認出，一天）。
 
 ##### masc
 
@@ -801,7 +801,7 @@
 - 「簽字。」`contract_sign { holder: eden, type: work, days: 84 }`、`flag bound_eden`（管理級，持約人：伊甸園的契約部門，十二週）、`hostility eden −10`。
 - 「拖延時間，等隊友來。」定力 DC 16｜成功：`flag rescue_window`，第二段多「被贖」；失敗：他說等的時間不能白等，先讓你試用一下橋權的感覺。
   - `adult_scene`：when fail、gate fixed、nature forced、role bound、goal obey、circles [[$pc, $a]]
-- 「打電話叫人來贖。」需要名冊上有人或人情：`cred −3,200`、`owed $d medium`；結束。
+- 「打電話叫人來贖。」需要名冊上有人或人情：`cred −3,200`、`owed $d mid`；結束。
 - 「找條款的漏洞。」調查 DC 19（有 `eden_loophole` 時自動成功）｜成功：期限縮成四週、橋權降成限制級，`contract_dom` 的指令不出現；失敗：他說律師費也算進去，期限加兩週。
 
 **第二段：試用**。不簽也不付的人，伊甸園會先「示範」管理級的橋權是什麼：回收員拿出一台平板，在上面按了一下，你的手自己伸向你的領口。
@@ -810,7 +810,7 @@
   - `adult_scene`：when fail、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
 - 「示範完就簽，被橋權控制著自慰，自慰完簽字。」無檢定：同第一段的簽字，另 `satisfaction eden +5`。
   - `adult_scene`：when always、gate fixed、nature contract、role bound、goal obey、circles [[$pc, $a]]
-- 「被贖。」需要 `rescue_window`：`owed $d medium`、`cred −2,000`、`hostility eden +3`。
+- 「被贖。」需要 `rescue_window`：`owed $d mid`、`cred −2,000`、`hostility eden +3`。
 
 ##### masc
 
@@ -990,7 +990,7 @@
 
 - 「照他要的做，在辦公室用手與口替管事服侍，讓他感覺到橋。」無檢定：工期縮成三天，`flag bs_hidden_bridge`（你確定了）。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
-- 「拿他的橋威脅他。」需要 `bs_hidden_bridge`。威嚇 DC 16｜成功：他放你走，還簽了一張「工期完成」的單子，`owed $a medium`（他欠你；黑泉的線頭）；失敗：他說沒有人會相信一個契約工，照樣把你留下。
+- 「拿他的橋威脅他。」需要 `bs_hidden_bridge`。威嚇 DC 16｜成功：他放你走，還簽了一張「工期完成」的單子，`owed $a mid`（他欠你；黑泉的線頭）；失敗：他說沒有人會相信一個契約工，照樣把你留下。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
 - 「讓他自己說出來，錄下來。」誘惑 DC 16｜成功：`footage`（一段管事承認裝了橋的錄音，可以剪成爆料的片）、`hostility blackspring +5`；失敗：他發現你在錄，把錄音刪掉。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal footage、circles [[$pc, $a]]
@@ -1036,7 +1036,7 @@
 
 **第二段：交換或勞役**。審問完的戰俘有兩條路：有人來付錢交換，或在基地裡做雜役抵罪。
 
-- 「等人來換。」需要名冊上有人或人情：`cred −2,000`、`owed $d medium`、`time 24`。
+- 「等人來換。」需要名冊上有人或人情：`cred −2,000`、`owed $d mid`、`time 24`。
 - 「做雜役，晚上到營房用身體服務，被軍士長與步兵做愛。」無檢定：`time 120`；雜役包括晚上到營房「服務」。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
 - 「在雜役時偷看基地的配置。」調查 DC 16｜成功：`flag sb_base_layout`（之後星旗前進基地的委託，踩點直接開一條路）；失敗：被軍士長逮到，`time +24`。

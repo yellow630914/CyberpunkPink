@@ -17,6 +17,11 @@
 - **成人場景寫在「篩選」裡的**：搬進那個選項的一行（`adult_scene`：when …、gate …），篩選一行留其餘的說明。
 - **括號裡不放「X ＋數字」、物品、素材、記憶、連結**：轉換器的規則也從括號裡抽效果（例：「（失敗時警戒 +15）」會被當成多一筆警戒）。
 - **契約指令**：觸發點 `order`（走到 `place`），where 寫 `{ order: errand|modify|serve|work|report|lend, holder: eden|gang|corp|person, relation: formal|partner|play|intense|lover }`（`engine/src/features/contract/play.ts`、`model.ts`）。`place` 與期限是指令本身的欄位，不是事件的條件，收進括號。
+- **契約裡的人**：主角是契約人時，持約人寫 `$a`；主角是持約人時，契約人寫 `$a`；事件裡的第三個人寫 `$b`（「他」「她」「親密度」沒寫是誰的，轉換器查不到）。「持約人那一方」的敵對值寫 `hostility { key: $faction, … }`；「對家企業」寫不出是哪一家，寫成數字旗標 `ct:rival_hostility`（BN14）。
+- **主角是持約人**：觸發點 `daily`、`home`（契約範圍的兩個低機率觸發點），條件寫 `requires: contract { side: holder }`；調教介面的「叫來侍奉」是 `holder_order`，where 寫 `{ order: serve }`（engine/src/features/contract/holder.ts）。親密度、忠誠的門檻寫 `affinity`／`loyalty { key: $a, … }`。
+- **規矩、逾期、面板上的動作**：引擎自己處理（宵禁、逾期的三種處置），處理完沒有發觸發點；先寫 `daily`（或 `home`）加旗標條件 `ct:rule_curfew`、`ct:overdue_lock` 這一類，等 engine-G 決定要發觸發點還是設旗標（BN16）。
+- **指令與契約本身的變動**（加一條規矩、拿掉一條、指令改成強制、期限寬限、一天不下指令、改主僕關係、對契約人下指令）：沒有效果種類，寫成旗標 `ct:…`（BN15）。指令進佇列寫 `order { order_kind: … }`；持約人放人寫 `contract_release { npc: $a, stay }`；生成委託寫 `start_commission { type }`。
+- **抗拒的 DC**（4.5 節的公式）事件裡算不了，寫固定的 16。
 
 ## 2. 進包件數
 
@@ -26,10 +31,13 @@
 |---|---|---|---|---|---|
 | 開工前（DOC-EV1 結束時） | 48 | 631 | 0 | 64 | 17（全是 DOC-EV1 改過的要地、家園：查不到要地與街區、`hm_door_rent_drone` 的帳單） |
 | 委託副本內之後 | 99 | 580 | 0 | 64 | 17（委託段 0 個）；另有兩件讓整個載入中斷，見 BN10 |
+| 契約指令之後 | 117 | 562 | 0 | 64 | 12（契約段 1 個：`ct_work_ring` 的街區 b_kabuki42_mid_south 引擎的世界資料沒有，同 DOC-EV1 的要地與街區那一類；`hm_door_rent_drone` 的帳單已改，BN12）；另有三件讓整個載入中斷，見 BN10 |
+
+各段進包（契約指令之後）：委託副本內 `cm_` 63 件中 51 件進包；契約指令 `ct_` 39 件中 18 件進包，另 21 件只差 `requires:`／`need:`（BM1）。打工、街頭、吉祥物、ADULT、LURE、DEFEAT 這次沒有動（第 5 節）。
 
 ## 3. 每一處改動
 
-改了 218 處（EVENTS_CITY.md 218）。種類（看「為什麼」的第一個關鍵詞；一列有兩種時取較重的：刪除 > 補引擎 > 改固定值 > 近似 > 再改 > 寫法）：寫法 145、近似 54、改固定值 15、再改 4。行號是改完當下的行號（同一段之後的改動不改行數，行號仍對得上）；原文與改寫後逐字照抄，表格裡的「|」換成全形「｜」，換行寫成「⏎」。
+改了 379 處（EVENTS_CITY.md 379）。種類（看「為什麼」的第一個關鍵詞；一列有兩種時取較重的：刪除 > 補引擎 > 改固定值 > 近似 > 再改 > 寫法）：寫法 262、近似 93、改固定值 18、再改 6。行號是改完當下的行號（同一段之後的改動不改行數，行號仍對得上）；原文與改寫後逐字照抄，表格裡的「|」換成全形「｜」，換行寫成「⏎」。
 
 | 出處（檔:行） | 原文 | 改寫後 | 為什麼 |
 |---|---|---|---|
@@ -251,11 +259,251 @@
 | EVENTS_CITY.md:3299（`cm_venue_club_vip`） | 成功：一段素材，連動（牌庫多一張料）； | 成功：素材一段（醜聞：部長在包廂裡說的話）、`commission_link { opinion: { voice: 2 }, name: '部長的錄音' }`（牌庫多一張料）； | BL8：素材補類型；近似：牌庫多一張料改成開場聲量 +2 |
 | EVENTS_CITY.md:3300（`cm_venue_club_vip`） | 成功：連動「開路」，她欠你一個小人情； | 成功：連動「開路」，人情：$b欠你（小）（$b 是女伴）； | BL6：人情寫明誰欠誰；部長是 $a、女伴是 $b |
 | EVENTS_CITY.md:3301（`cm_venue_club_vip`） | - **篩選**：選項一大成功時 `adult_scene`（when：success，gate：ai，nature：trade，role：guest，goal：info，circles：[[$pc, $a]]）。 | - **篩選**：選項一成功時進成人場景（寫在選項裡）。 | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3314（`ct_errand_parcel`） | - **在哪、條件**：契約；指令 `kind` 差事；`place` 舊港貨櫃城的一個門牌；期限 48 小時；任何持約人。 | - **在哪、條件**：契約（`place` 舊港貨櫃城的一個門牌；期限 48 小時；任何持約人）；`order`；`where: { order: errand }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號 |
+| EVENTS_CITY.md:3319（`ct_errand_parcel`） | 大成功：知道裡面是什麼，另得一則可以賣的情報（記憶）；成功：一則情報；失敗：封條破了，滿意 −10；大失敗：封條破了，裡面的東西是追蹤器，持約人那一方的敵對值 +3。 | 大成功：知道裡面是什麼，另得一則可以賣的情報（盒子裡的東西是要給誰的）；成功：一則情報（盒子裡的東西）；失敗：封條破了，滿意 −10；大失敗：封條破了（盒子裡其實是一枚定位器），`hostility { key: $faction, amount: 3 }`。 | 寫法：「（記憶）」改寫成情報的內容（memory 的 text 必填，這裡是情報）；「裡面的東西是追蹤器」是敘述，收進括號（「追蹤」是效果詞，改說定位器）；寫法：「持約人那一方」寫成 `$faction`（轉換器不認「持約人那一方」；契約的觸發點沒帶勢力，$faction 綁誰見 BN14） |
+| EVENTS_CITY.md:3320（`ct_errand_parcel`） | 成功：一段素材；失敗：被收件的人看到，滿意 −5。 | 成功：素材一段（犯罪：送貨前拍下的盒子與門牌）；失敗：被收件的人看到，滿意 −5。 | BL8：素材補類型 |
+| EVENTS_CITY.md:3321（`ct_errand_parcel`） |   - 把盒子轉交給別人送（交涉 13，要有名冊）：成功：照送的效果，名冊那個人的忠誠 −3；失敗：送遲了，逾期的規則照算。 |   - 把盒子轉交給別人送（交涉 13，`need: roster_has { min: 1 }`）：成功：滿意 +5、`bridge { param: docility, amount: 1 }`、$b 的忠誠 −3（同照送；$b 是替你送的那位名冊上的人）；失敗：送遲了（逾期的規則照算）。 | BL11：「要有名冊」寫成 `need: roster_has { min: 1 }`（轉換器還不讀，BM1）；「照送的效果」抄出來；「名冊那個人」寫成 $b；寫法：事件裡的另一個人寫成 $b（轉換器只認 $a／$b 代號或 NPCS 的名字）；逾期是引擎自己算的，收進括號 |
+| EVENTS_CITY.md:3324（`ct_errand_lesson`） | - **在哪、條件**：契約；差事；`place` 蜂巢或舊港的某條巷子；期限 24 小時；持約人是幫派或個人（性格兇）。 | - **在哪、條件**：契約（`place` 蜂巢或舊港的某條巷子；期限 24 小時；持約人是幫派或性格兇的個人）；`order`；`where: { order: errand, holder: [gang, person] }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；持約人是哪一種寫進 where 的 holder；「個人的性格兇」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3328（`ct_errand_lesson`） | 大成功：他當場還了一部分，滿意 +5，現金晶片 C$80 歸持約人（你拿一成）；失敗：他不怕，開一場戰鬥（一個雜兵）。 | 大成功：他當場還了一部分，滿意 +5，現金晶片 C$8（還的錢歸持約人，你拿一成）；失敗：他不怕，`fight { ranks: [minion] }`。 | 改固定值：歸持約人的錢不經過主角，只寫你拿到的一成；寫法：戰鬥寫成簡寫的戰鬥指示（BL7，engine-G 已做） |
+| EVENTS_CITY.md:3329（`ct_errand_lesson`） |   - 動手（不擲）：戰鬥（一到兩個雜兵）；打贏：滿意 +5，信譽 −1。 |   - 動手（不擲）：`fight { ranks: [minion, minion] }`、滿意 +5、街頭信譽 −1（原本打贏才給，近似成動手就給）。 | 寫法：戰鬥寫成簡寫的戰鬥指示（BL7）；近似：沒有「打贏時」的效果（戰鬥的結果另算），改成當下給（審定：能即時的改即時）；「信譽」寫全名「街頭信譽」 |
+| EVENTS_CITY.md:3330（`ct_errand_lesson`） | 成功：他欠你一個小人情； | 成功：人情：$b欠你（小）（$b 是那個年輕人）； | BL6：人情寫明誰欠誰；寫法：事件裡的另一個人寫成 $b（轉換器只認 $a／$b 代號或 NPCS 的名字） |
+| EVENTS_CITY.md:3333（`ct_errand_watch`） | - **在哪、條件**：契約；差事；`place` 四十二番街上城或櫻町大街；期限 72 小時，要在那裡待滿一個時段。 | - **在哪、條件**：契約（`place` 四十二番街上城或櫻町大街；期限 72 小時，要在那裡待滿一個時段）；`order`；`where: { order: errand }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號 |
+| EVENTS_CITY.md:3337（`ct_errand_watch`） | 成功：滿意 +5，一則情報；大成功：另外拍到她見的那個人，一段素材；失敗：她發現了，滿意 −5。 | 成功：滿意 +5，一則情報（她見了誰）；大成功：另外拍到她見的那個人，素材一段（醜聞：灰西裝的女人與她見的人）；失敗：她發現了，滿意 −5。 | BL8：素材補類型；情報寫出內容 |
+| EVENTS_CITY.md:3338（`ct_errand_watch`） | 成功：滿意 +5，她的親密度 +3（名冊候選）；失敗：她起身離開，滿意 −5。 | 成功：滿意 +5，$b 的親密度 +3，名冊候選（$b）（$b 是灰西裝的女人）；失敗：她起身離開，滿意 −5。 | 寫法：事件裡的另一個人寫成 $b（轉換器只認 $a／$b 代號或 NPCS 的名字）；「名冊候選」從括號搬出來寫成效果 |
+| EVENTS_CITY.md:3339（`ct_errand_watch`） |   - 讓別人替你盯（不擲，要有名冊）：時間不用花；派去的人照派工擲一次，失敗時滿意 −5。 |   - 讓別人替你盯（`need: roster_has { min: 1 }`）：滿意 +5（派去的人替你盯完，你不用花時間；原本派去的人要照派工擲一次、失敗時扣滿意，派工的擲骰事件裡做不到，近似成一定盯完）。 | BL11：「要有名冊」寫成 `need: roster_has { min: 1 }`（轉換器還不讀，BM1）；近似：事件裡不能替名冊的人擲派工，改成固定照做的結果 |
+| EVENTS_CITY.md:3342（`ct_errand_collect`） | - **在哪、條件**：契約；差事；`place` 海棠樓或天井市場的一個攤位；期限 48 小時；持約人是胭脂堂或伊甸園，或主角的債在他手上。 | - **在哪、條件**：契約（`place` 海棠樓或天井市場的一個攤位；期限 48 小時；持約人是胭脂堂或伊甸園，或主角的債在他手上）；`order`；`where: { order: errand, holder: [gang, eden] }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；持約人是哪一種寫進 where 的 holder（胭脂堂只寫得到幫派 gang）；「胭脂堂（不是別的幫派）、主角的債在他手上」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3346（`ct_errand_collect`） | 成功：持約人接受，滿意不變，鄰里 +2（在蜂巢時）； | 成功：持約人接受，鄰里 +2（在蜂巢時）； | 寫法：「滿意不變」是說明不是效果，拿掉 |
+| EVENTS_CITY.md:3348（`ct_errand_collect`） | 滿意 +5；她的親密度 +5。 | 滿意 +5；$b 的親密度 +5（$b 是攤位老闆娘）。 | 寫法：事件裡的另一個人寫成 $b（轉換器只認 $a／$b 代號或 NPCS 的名字） |
+| EVENTS_CITY.md:3351（`ct_errand_mole`） | - **在哪、條件**：契約；差事；持約人是企業；`place` 對家企業的一間分公司；期限 72 小時。 | - **在哪、條件**：契約（`place` 對家企業的一間分公司；期限 72 小時）；`order`；`where: { order: errand, holder: corp }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；持約人是企業寫進 where 的 holder |
+| EVENTS_CITY.md:3355（`ct_errand_mole`） | 大成功：滿意 +5，另外多拿到一份對家的資料（物品，可以賣）；成功：滿意 +5；失敗：被識破，對家企業的敵對值 +5，滿意 −5。 | 大成功：滿意 +5，另外一則可以賣的情報（對家的一份資料）；成功：滿意 +5；失敗：被識破，`flag { key: ct:rival_hostility, value: 5 }`（對家企業的敵對值），滿意 −5。 | 近似：「對家的資料」ITEMS 沒有，改成可以賣的情報；「對家企業」寫不出是哪一家（持約人的勢力沒進觸發點，對家更沒有），敵對值寫成數字旗標（BN14） |
+| EVENTS_CITY.md:3356（`ct_errand_mole`） | 成功：滿意 +5；失敗：被追蹤，對家企業的敵對值 +3。 | 成功：滿意 +5；失敗：對家的保全查到是你，`flag { key: ct:rival_hostility, value: 3 }`（對家企業的敵對值）。 | 寫法：「被追蹤」會被當成追蹤度，改說法；對家企業的敵對值同上（BN14） |
+| EVENTS_CITY.md:3357（`ct_errand_mole`） | 成功：對家欠你一個中人情，持約人不知道；失敗：兩邊都知道了，滿意 −10，對家的敵對值 +3。 | 成功：`flag { key: ct:rival_owes, value: true }`（對家欠你一個中人情，持約人不知道）；失敗：兩邊都知道了，滿意 −10，`flag { key: ct:rival_hostility, value: 3 }`（對家企業的敵對值）。 | 近似：人情的對象要是一個人，對家企業寫不出，改成旗標（BN14） |
+| EVENTS_CITY.md:3362（`ct_mod_tuning`） | - **在哪、條件**：契約；指令 `kind` 改造；`place` 四十二番街的靜室；期限 48 小時；調校槽有空位或可以被換掉。 | - **在哪、條件**：契約（`place` 四十二番街的靜室；期限 48 小時；調校槽有空位或可以被換掉）；`order`；`where: { order: modify }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；「調校槽有空位」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3366（`ct_mod_tuning`） |   - 照裝（不擲）：調校「忠犬」上身，鑰匙在持約人手上；滿意 +5；`bridge { param: docility, amount: 1 }`。 |   - 照裝（不擲）：`flag { key: ct:tuning_loyal_dog, value: true }`（調校「忠犬」上身，鑰匙在持約人手上）；滿意 +5；`bridge { param: docility, amount: 1 }`。 | 近似：調校的資料還沒進包，「忠犬」沒有 id 可以寫 `tuning { id, locked_by }`，先寫成旗標（BN17） |
+| EVENTS_CITY.md:3367（`ct_mod_tuning`） |   - 拜託技師動手腳，裝了但不生效（義體學 19，或交涉 16 讓技師替你做）：成功：調校看起來在，實際不生效，旗標「假裝了」；失敗：滿意 −15，持約人加一條規矩。 |   - 自己動手腳，裝了但不生效（義體學 19）：成功：調校看起來在，實際不生效，`flag { key: ct:tuning_faked, value: true }`；失敗：滿意 −15，`flag { key: ct:rule_added, value: true }`（持約人加一條規矩）。 ⏎   - 拜託技師替你動手腳（交涉 16）：成功：調校看起來在，實際不生效，`flag { key: ct:tuning_faked, value: true }`；失敗：滿意 −15，`flag { key: ct:rule_added, value: true }`（持約人加一條規矩）。 | 審定：雙技能檢定拆成兩個選項；寫法：旗標寫出旗標名；近似：「加一條規矩」沒有效果種類（規矩由持約人那一側的面板加），寫成旗標交給讀旗標的規則（BN15） |
+| EVENTS_CITY.md:3369（`ct_mod_tuning`） | 成功：多拖 24 小時（寬限）；失敗：滿意 −5，指令改成強制。 | 成功：`flag { key: ct:order_delay, value: true }`（期限多拖一天的寬限）；失敗：滿意 −5，`flag { key: ct:order_forced, value: true }`（指令改成強制）。 | 近似：指令的期限與強制沒有效果種類，寫成旗標（BN15） |
+| EVENTS_CITY.md:3373（`ct_mod_cyberware`） | - **在哪、條件**：契約；改造；`place` 刀巷的一間診所，或黑診所「無名」；期限 48 小時。 | - **在哪、條件**：契約（`place` 刀巷的一間診所，或黑診所「無名」；期限 48 小時）；`order`；`where: { order: modify }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號 |
+| EVENTS_CITY.md:3377（`ct_mod_cyberware`） |   - 照換（不擲）：一件義體（物品，不超過這一區的等級），授權鎖在持約人手上；滿意 +5。 |   - 照換（不擲）：`flag { key: ct:holder_cyber, value: true }`（換上持約人公司的一件義體，不超過這一區的等級，授權鎖在持約人手上）；滿意 +5。 | 近似：裝哪一件義體要看持約人的公司，寫不出設計圖 id（`cyber_install` 要 blueprint），先寫成旗標（BN17） |
+| EVENTS_CITY.md:3378（`ct_mod_cyberware`） | 成功：舊義體也拿回來（物品）；失敗：醫生說單子上沒寫。 | 成功：`flag { key: ct:old_cyber_kept, value: true }`（舊義體也拿回來）；失敗：醫生說單子上沒寫。 | 近似：舊義體是哪一件寫不出，寫成旗標（BN17） |
+| EVENTS_CITY.md:3379（`ct_mod_cyberware`） | 成功：旗標「留了後門」（之後一條脫身的路）； | 成功：`flag { key: ct:cyber_backdoor, value: true }`（留了後門，之後一條脫身的路）； | 寫法：旗標寫出旗標名 |
+| EVENTS_CITY.md:3383（`ct_mod_mark`） | - **在哪、條件**：契約；改造；`place` 靜室或伊甸園的分店；持約人是伊甸園或傾向有「標記」。 | - **在哪、條件**：契約（`place` 靜室或伊甸園的分店；持約人是伊甸園，或傾向有「標記」的個人）；`order`；`where: { order: modify, holder: [eden, person] }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；持約人是哪一種寫進 where 的 holder；「個人持約人的傾向」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3389（`ct_mod_mark`） | 成功：一件物品（遮蓋光紋的貼片，一次）； | 成功：物品「遮標頸環」（近似：遮蓋光紋的貼片沒有，用遮標頸環）； | 近似：「遮蓋光紋的貼片」ITEMS 沒有，用「遮標頸環」（acc_barcode_cover_choker） |
+| EVENTS_CITY.md:3395（`ct_serve_come`） | - **在哪、條件**：契約；指令 `kind` 侍奉；`place` 持約人的所在；期限 4～12 小時；主僕關係「名實相符」。 | - **在哪、條件**：契約（`place` 持約人的所在；期限 4～12 小時；主僕關係「名實相符」）；`order`；`where: { order: serve, relation: formal }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；主僕關係寫進 where 的 relation（名實相符 formal） |
+| EVENTS_CITY.md:3399（`ct_serve_come`） |   - 照去，聽他的（不擲）：滿意 +5；`bridge { param: docility, amount: 1 }`。 |   - 照去，聽他的（不擲）：滿意 +5；`bridge { param: docility, amount: 1 }`。`adult_scene`：when always、gate ai、nature contract、role bound、goal obey、circles [[$pc, $a]] | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3400（`ct_serve_come`） | 成功：多出 2 小時，滿意不變；失敗：他已經等得不耐煩，滿意 −5，接著照選項一。 | 成功：`flag { key: ct:order_delay, value: true }`（多出兩個小時）；失敗：他已經等得不耐煩，滿意 −5（接著照選項一去）。 | 近似：指令的時間沒有效果種類，寫成旗標（BN15）；「滿意不變」拿掉；「接著照選項一」收進括號當說明 |
+| EVENTS_CITY.md:3401（`ct_serve_come`） |   - 先跟他談條件（交涉 16，滿意 50 以上）：成功：他答應這次之後給你一天不下指令（旗標）；失敗：滿意 −5。 |   - 先跟他談條件（交涉 16，`need: satisfaction { min: 50 }`）：成功：`flag { key: ct:day_off, value: true }`（他答應這次之後給你一天不下指令）；失敗：滿意 −5。 | BL11：「滿意 50 以上」寫成條件 satisfaction（轉換器還不讀 need，BM1）；近似：一天不下指令寫成旗標（BN15） |
+| EVENTS_CITY.md:3402（`ct_serve_come`） | - **篩選**：`contract_dom`。選項一 `adult_scene`（when：always，gate：ai，nature：contract，role：bound，goal：obey，circles：[[$pc, $a]]）。這條 | - **篩選**：`contract_dom`。選項一進成人場景（寫在選項裡）。這條 | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3405（`ct_serve_eden_room`） | - **在哪、條件**：契約；侍奉；持約人是伊甸園；`place` 琉璃宮的某一層。 | - **在哪、條件**：契約（`place` 琉璃宮的某一層）；`order`；`where: { order: serve, holder: eden }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place` 與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；持約人是伊甸園寫進 where 的 holder |
+| EVENTS_CITY.md:3409（`ct_serve_eden_room`） |   - 照園方的安排，進房間侍奉客人（不擲）：滿意 +5；這一區的豔名 +2。 |   - 照園方的安排，進房間侍奉客人（不擲）：滿意 +5；這一區的豔名 +2。`adult_scene`：when always、gate ai、nature contract、role bound、goal please、circles [[$pc, $a]] | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3410（`ct_serve_eden_room`） | 成功：一則情報（那位客人的身分與一個傾向標籤）；失敗：被鏡頭拍到，滿意 −5。 | 成功：一則情報（那位客人的身分與一個傾向標籤）；失敗：被鏡頭拍到，滿意 −5。`adult_scene`：when always、gate ai、nature contract、role bound、goal please、circles [[$pc, $a]] | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3411（`ct_serve_eden_room`） | 成功：改成坐在房裡陪客人說話，滿意不變；失敗：滿意 −10，照選項一。 | 成功：改成坐在房裡陪客人說話；失敗：滿意 −10（只好照選項一進房）。 | 寫法：「滿意不變」拿掉；「照選項一」收進括號當說明 |
+| EVENTS_CITY.md:3412（`ct_serve_eden_room`） | - **篩選**：`contract_dom`。選項一、選項二 `adult_scene`（when：always，gate：ai，nature：contract，role：bound，goal：please，circles：[[$pc, $a]]）。強制 | - **篩選**：`contract_dom`。選項一、選項二進成人場景（寫在選項裡）。強制 | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3415（`ct_serve_partner_talk`） | - **在哪、條件**：契約；侍奉；主僕關係「名義上的契約，實為夥伴」。 | - **在哪、條件**：契約（主僕關係「名義上的契約，實為夥伴」）；`order`；`where: { order: serve, relation: partner }`。 | 補觸發點：契約指令走到 place 時發 `order`；主僕關係寫進 where 的 relation（夥伴 partner） |
+| EVENTS_CITY.md:3419（`ct_serve_partner_talk`） | 成功：找到一條可以拖延的條款，寬限 7 天（兩人的那一項債）；失敗：沒找到，滿意不變。 | 成功：找到一條可以拖延的條款，`flag { key: ct:debt_grace, value: 7 }`（兩人的那一項債多七天寬限）；失敗：沒找到。 | 近似：寬限 `grace` 只認帳單項目，伊甸園的那筆債不是帳單，寫成數字旗標（BN15）；「滿意不變」拿掉 |
+| EVENTS_CITY.md:3420（`ct_serve_partner_talk`） |   - 陪他吃完，什麼都不談（不擲）：他的親密度 +3。 |   - 陪他吃完，什麼都不談（不擲）：$a 的親密度 +3。 | 寫法：持約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3421（`ct_serve_partner_talk`） | 成功：生成一件委託（小型），他會同行。 | 成功：`start_commission {}`（小型；他會同行）。 | 寫法：生成委託寫成 `start_commission`；近似：委託的大小與同行的人沒有欄位，收進括號（BN15） |
+| EVENTS_CITY.md:3425（`ct_serve_lover`） | - **在哪、條件**：契約；侍奉；主僕關係「戀人」。 | - **在哪、條件**：契約（主僕關係「戀人」）；`order`；`where: { order: serve, relation: lover }`。 | 補觸發點：契約指令走到 place 時發 `order`；主僕關係寫進 where 的 relation（戀人 lover） |
+| EVENTS_CITY.md:3429（`ct_serve_lover`） |   - 留下來過夜（不擲）：他的親密度 +3；滿意 +5。 |   - 留下來過夜（不擲）：$a 的親密度 +3；滿意 +5。`adult_scene`：when always、gate ai、nature mutual、role bound、goal none、circles [[$pc, $a]] | 寫法：持約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；$a 綁誰見 BN14）；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3430（`ct_serve_lover`） | 成功：兩人說開了，親密度 +5，記憶；失敗：他生氣，親密度 −3。 | 成功：兩人說開了，$a 的親密度 +5，`memory { text: '和持約人把那件一直沒講開的事說開了' }`；失敗：他生氣，$a 的親密度 −3。 | 寫法：持約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；$a 綁誰見 BN14）；記憶寫出內容（memory 的 text 必填） |
+| EVENTS_CITY.md:3432（`ct_serve_lover`） | - **篩選**：選項一 `adult_scene`（when：always，gate：ai，nature：mutual，role：bound，goal：none，circles：[[$pc, $a]]）；兩情 | - **篩選**：選項一進成人場景（寫在選項裡）；兩情 | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3435（`ct_serve_intense`） | - **在哪、條件**：契約；侍奉；主僕關係「激烈」；這一週有一條規矩被違反過。 | - **在哪、條件**：契約（主僕關係「激烈」；這一週有一條規矩被違反過）；`order`；`where: { order: serve, relation: intense }`。 | 補觸發點：契約指令走到 place 時發 `order`；主僕關係寫進 where 的 relation（激烈 intense）；「這一週有一條規矩被違反過」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3439（`ct_serve_intense`） |   - 接受（不擲）：滿意 +5；餘韻 +1；他的親密度 +3。 |   - 接受（不擲）：滿意 +5；餘韻 +1；$a 的親密度 +3。`adult_scene`：when always、gate ai、nature contract、role bound、goal obey、circles [[$pc, $a]] | 寫法：持約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；$a 綁誰見 BN14）；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3440（`ct_serve_intense`） | 成功：改成你主導一半的時間，滿意不變；失敗：他加一條規矩。 | 成功：沒事（改成你主導一半的時間）；失敗：`flag { key: ct:rule_added, value: true }`（他加一條規矩）。 | 寫法：「改成你主導一半的時間」是說明，寫成「沒事（…）」；「滿意不變」拿掉；近似：「加一條規矩」沒有效果種類（規矩由持約人那一側的面板加），寫成旗標交給讀旗標的規則（BN15） |
+| EVENTS_CITY.md:3441（`ct_serve_intense`） | 說安全詞（不擲）：這一次停在這裡，滿意不變，他的親密度不變。 | 說安全詞（不擲）：沒事（這一次停在這裡）。 | 寫法：「滿意不變」「親密度不變」是說明不是效果，寫成「沒事（…）」 |
+| EVENTS_CITY.md:3442（`ct_serve_intense`） | 選項一 `adult_scene`（when：always，gate：ai，nature：contract，role：bound，goal：obey，circles：[[$pc, $a]]）；這是 | 選項一進成人場景（寫在選項裡）；這是 | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3445（`ct_serve_play`） | - **在哪、條件**：契約；侍奉；主僕關係「情趣」。 | - **在哪、條件**：契約（主僕關係「情趣」）；`order`；`where: { order: serve, relation: play }`。 | 補觸發點：契約指令走到 place 時發 `order`；主僕關係寫進 where 的 relation（情趣 play） |
+| EVENTS_CITY.md:3449（`ct_serve_play`） |   - 照清單買好，準時到（不擲）：滿意 +5；親密度 +3。 |   - 照清單買好，準時到（不擲）：滿意 +5；$a 的親密度 +3。`adult_scene`：when always、gate ai、nature mutual、role bound、goal none、circles [[$pc, $a]] | 寫法：持約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；$a 綁誰見 BN14）（「親密度」沒寫是誰的）；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3450（`ct_serve_play`） | 成功：滿意 +5，親密度 +5；失敗：他笑著說下次，滿意不變。 | 成功：滿意 +5，$a 的親密度 +5；失敗：他笑著說下次。`adult_scene`：when success、gate ai、nature mutual、role bound、goal none、circles [[$pc, $a]] | 寫法：持約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；$a 綁誰見 BN14）；「滿意不變」拿掉；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明（原本寫 always，選項二失敗時「他說下次」，改 when success） |
+| EVENTS_CITY.md:3451（`ct_serve_play`） | 成功：今晚換你當持約人，記憶；失敗：滿意 −2。 | 成功：今晚換你當持約人，`memory { text: '那一晚換你當持約人' }`；失敗：滿意 −2。`adult_scene`：when success、gate ai、nature mutual、role holder、goal none、circles [[$pc, $a]] | 記憶寫出內容；寫法：篩選說「選項三成功時 role 改成 holder」，寫成選項三自己的成人場景 |
+| EVENTS_CITY.md:3452（`ct_serve_play`） | - **篩選**：`contract_dom`。選項一、選項二 `adult_scene`（when：always，gate：ai，nature：mutual，role：bound，goal：none，circles：[[$pc, $a]]）；選項三成功時 role 改成 holder。 | - **篩選**：`contract_dom`。選項一、選項二成功、選項三成功時進成人場景（寫在選項裡；選項三 role 是 holder）。 | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3319（`ct_errand_parcel`） | 另得一則可以賣的情報（盒子裡的東西是要給誰的） | 另得一則情報（可以賣的：盒子裡的東西是要給誰的） | 再改：寫法：「一則可以賣的情報」轉換器只認「一則情報」，「可以賣的」收進括號 |
+| EVENTS_CITY.md:3355（`ct_errand_mole`） | 另外一則可以賣的情報（對家的一份資料） | 另外一則情報（可以賣的：對家的一份資料） | 再改：寫法：「一則可以賣的情報」轉換器只認「一則情報」，「可以賣的」收進括號 |
+| EVENTS_CITY.md:3457（`ct_work_tonight`） | - **在哪、條件**：契約；指令 `kind` 工作；`place` 半夢、琉璃宮、過載或第七棚之一；指定的時段（夜）。 | - **在哪、條件**：契約（`place` 半夢、琉璃宮、過載或第七棚之一；指定的時段是夜晚）；`order`；`where: { order: work }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place`、時段與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號 |
+| EVENTS_CITY.md:3462（`ct_work_tonight`） |   - 清醒模式（誘惑 13，名媛的技能「我很清醒」讓它自動成功）：收入少，多一則情報；滿意 +5。 |   - 清醒模式（誘惑 13，名媛的技能「我很清醒」讓它自動成功）：成功：收入少，多一則情報（客人說溜嘴的事）；滿意 +5；失敗：沒事（沒能保持清醒，照一般的班上完）。 | 寫法：有檢定就要寫成敗層級；原本只寫了一種結果，當成成功，失敗補「沒事」（照一般的班，效果在打工的結算裡）；情報寫出內容 |
+| EVENTS_CITY.md:3463（`ct_work_tonight`） | 成功：那個人上班，你自由，滿意不變； | 成功：那個人上班，你自由； | 寫法：「滿意不變」是說明不是效果，拿掉 |
+| EVENTS_CITY.md:3467（`ct_work_film`） | - **在哪、條件**：契約；工作；`place` 第七棚；持約人是伊甸園、萬華鏡或個人（傾向有「暴露」或「窺視」）。 | - **在哪、條件**：契約（`place` 第七棚；持約人是伊甸園、萬華鏡，或傾向有「暴露」「窺視」的個人）；`order`；`where: { order: work, holder: [eden, corp, person] }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place`、時段與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；持約人是哪一種寫進 where 的 holder（萬華鏡只寫得到企業 corp）；「萬華鏡（不是別的企業）、個人持約人的傾向」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3471（`ct_work_film`） |   - 照拍（不擲）：片酬照第七棚的公式歸持約人，你只留一成：`cash −90`（按一班約 100 算的差額）；一段素材（版權在持約人）；這一區的豔名 +3；滿意 +5。 |   - 照拍（不擲）：`cash −90`（片酬照第七棚的公式歸持約人，你只留一成；按一班約 100 算的差額）；素材一段（親密：單人帶，版權在持約人）；這一區的豔名 +3；滿意 +5。`adult_scene`：when always、gate ai、nature work、role worker、goal footage、circles [[$pc]] | 寫法：「片酬照第七棚的公式歸持約人」是說明，收進括號；BL8：素材補類型；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3472（`ct_work_film`） | 成功：一段素材歸你； | 成功：素材一段（親密：自己多錄的那一份，歸你）； | BL8：素材補類型 |
+| EVENTS_CITY.md:3473（`ct_work_film`） | 成功：豔名不變，`cash −50`（原本片酬減半；按 100 算）； | 成功：`cash −50`（原本片酬減半；按 100 算；豔名不變）； | 寫法：「豔名不變」是說明，收進括號 |
+| EVENTS_CITY.md:3474（`ct_work_film`） | 選項一 `adult_scene`（when：always，gate：ai，nature：work，role：worker，goal：footage，circles：[[$pc]]）。 | 選項一進成人場景（寫在選項裡）。 | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3477（`ct_work_ring`） | - **在哪、條件**：契約；工作；`place` 四十二番街下城的井；持約人在井下了注。 | - **在哪、條件**：契約（`place` 四十二番街下城的井；持約人在井下了注）；`order`；`where: { order: work }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place`、時段與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；「持約人在井下了注」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3482（`ct_work_ring`） | 成功：擂台的第一回合你多 1 點行動點的先手（旗標）； | 成功：`flag { key: ct:ring_first_ap, value: 1 }`（擂台的第一回合你多一點行動點的先手）； | 寫法：旗標寫出旗標名；擂台讀不讀這個旗標見 BN15 |
+| EVENTS_CITY.md:3483（`ct_work_ring`） | 成功：照持約人押的那邊結算，滿意 +5，記憶； | 成功：照持約人押的那邊結算，滿意 +5，`memory { text: '跟井的對手說好打一場假的' }`； | 記憶寫出內容（memory 的 text 必填） |
+| EVENTS_CITY.md:3489（`ct_report_weekly`） | - **在哪、條件**：契約；指令 `kind` 回報；`place` 持約人的所在；每週固定的一天。 | - **在哪、條件**：契約（`place` 持約人的所在；每週固定的一天）；`order`；`where: { order: report }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place`、時段與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號 |
+| EVENTS_CITY.md:3493（`ct_report_weekly`） |   - 照實說（不擲）：滿意 +5；那一行的事他知道了（旗標）。 |   - 照實說（不擲）：滿意 +5；`flag { key: ct:report_told, value: true }`（那一行的事他知道了）。 | 寫法：旗標寫出旗標名 |
+| EVENTS_CITY.md:3494（`ct_report_weekly`） | 成功：他信了；失敗：滿意 −10，他加一條規矩。 | 成功：他信了；失敗：滿意 −10，`flag { key: ct:rule_added, value: true }`（他加一條規矩）。 | 近似：「加一條規矩」沒有效果種類（規矩由持約人那一側的面板加），寫成旗標交給讀旗標的規則（BN15） |
+| EVENTS_CITY.md:3499（`ct_report_sink`） | - **在哪、條件**：契約；回報；主角藏著沉溺，或沉溺比上一次回報高 10 以上。 | - **在哪、條件**：契約（主角藏著沉溺，或沉溺比上一次回報高了一截）；`order`；`where: { order: report }`。 | 補觸發點：回報指令走到 place 時發 `order`；「藏著沉溺、沉溺比上一次回報高」沒有對應的條件，收進括號當說明（範圍變寬；沒有沉溺的條件同 BL2，數字拿掉免得被當成效果，BN13） |
+| EVENTS_CITY.md:3503（`ct_report_sink`） |   - 收下抑制劑，答應他（不擲）：一件物品（抑制劑），滿意 +2，加一條規矩「不准去地下層深層」。 |   - 收下抑制劑，答應他（不擲）：物品「抑制劑」，滿意 +2，`flag { key: ct:rule_no_deep, value: true }`（加一條規矩「不准去地下層深層」）。 | 寫法：物品寫成「物品「名字」」；近似：「加一條規矩」沒有效果種類（規矩由持約人那一側的面板加），寫成旗標交給讀旗標的規則（BN15） |
+| EVENTS_CITY.md:3505（`ct_report_sink`） | 成功：他的親密度 +3， | 成功：$a 的親密度 +3， | 寫法：持約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3509（`ct_rule_curfew`） | - **在哪、條件**：契約；規矩「宵禁」生效中；離宵禁還有 1 小時，主角不在規定的地方；不在委託副本裡。 | - **在哪、條件**：契約（規矩「宵禁」生效中；離宵禁還有一小時，主角不在規定的地方；不在委託副本裡）；`daily`；`requires: all [ contract { side: bound }, flag { key: ct:rule_curfew } ]`。 | 補觸發點：規矩是引擎自己檢查的（engine/src/features/contract/time.ts：宵禁到了只扣滿意，沒有發觸發點），改成 `daily` 擲，條件寫成規矩生效中的旗標（BN16）；原本的細節收進括號 |
+| EVENTS_CITY.md:3513（`ct_rule_curfew`） | 成功：準時到；失敗：晚了 20 分鐘，滿意 −5。 | 成功：準時到；失敗：晚了一點，滿意 −5。 | 寫法：「晚了 20 分鐘」會被當成效果，改說法（敘述） |
+| EVENTS_CITY.md:3514（`ct_rule_curfew`） | 成功：他准了，記憶； | 成功：他准了，`memory { text: '持約人准了你一晚的宵禁假' }`； | 記憶寫出內容 |
+| EVENTS_CITY.md:3515（`ct_rule_curfew`） |   - 不理（不擲）：滿意 −10，橋自己動手：感載加到上限的一半。 |   - 不理（不擲）：滿意 −10，感載 +20（橋自己動手，加到上限的一半）。 | BN9：「感載加到上限的一半」沒有這種效果，改成感載 +20（同委託段的寫法） |
+| EVENTS_CITY.md:3519（`ct_rule_forbidden`） | - **在哪、條件**：契約；規矩「不准見某個人」生效中；那個人（名冊或親密度 40 以上的 NPC）在同一區。 | - **在哪、條件**：契約（規矩「不准見某個人」生效中；那個人是名冊上或親密度夠高的 NPC，在同一區）；`daily`；`requires: all [ contract { side: bound }, flag { key: ct:rule_forbidden } ]`。 | 補觸發點：規矩是引擎自己檢查的（engine/src/features/contract/time.ts：宵禁到了只扣滿意，沒有發觸發點），改成 `daily` 擲，條件寫成規矩生效中的旗標（BN16）；原本的細節收進括號；「不准見某個人」引擎的規矩種類裡沒有（只有 zone、curfew、dress） |
+| EVENTS_CITY.md:3523（`ct_rule_forbidden`） |   - 轉身走開（不擲）：她的親密度 −3。 |   - 轉身走開（不擲）：$b 的親密度 −3。 | 寫法：事件裡的另一個人寫成 $b（轉換器只認 $a／$b 代號或 NPCS 的名字）（$b 是不准見的那個人） |
+| EVENTS_CITY.md:3524（`ct_rule_forbidden`） | 成功：她的親密度 +3，持約人不知道； | 成功：$b 的親密度 +3，持約人不知道； | 寫法：事件裡的另一個人寫成 $b（轉換器只認 $a／$b 代號或 NPCS 的名字） |
+| EVENTS_CITY.md:3529（`ct_rule_dress`） | - **在哪、條件**：契約；規矩「指定的服裝」生效中；主角身上的風格或曝露度不符合。 | - **在哪、條件**：契約（規矩「指定的服裝」生效中；主角身上的風格或曝露度不符合）；`daily`；`requires: all [ contract { side: bound }, flag { key: ct:rule_dress } ]`。 | 補觸發點：規矩是引擎自己檢查的（engine/src/features/contract/time.ts：宵禁到了只扣滿意，沒有發觸發點），改成 `daily` 擲，條件寫成規矩生效中的旗標（BN16）；原本的細節收進括號 |
+| EVENTS_CITY.md:3533（`ct_rule_dress`） |   - 回去換（不擲）：時間 +1 小時；滿意不變。 |   - 回去換（不擲）：時間 +1 小時。 | 寫法：「滿意不變」是說明不是效果，拿掉 |
+| EVENTS_CITY.md:3534（`ct_rule_dress`） |   - 在附近的店買一件湊合（付現金晶片 C$60）：滿意不變；一件服裝。 |   - 在附近的店買一件湊合（付現金晶片 C$60）：`item { id: arm_general_clothes, qty: 1 }`（一件服裝）。 | 寫法：「滿意不變」是說明不是效果，拿掉；近似：「一件服裝」寫成 ITEMS 的「一般服裝」 |
+| EVENTS_CITY.md:3541（`ct_lend_day`） | - **在哪、條件**：契約；指令 `kind` 出借；主僕關係不是戀人；滿意 50 以下，或持約人是伊甸園。 | - **在哪、條件**：契約（主僕關係是戀人時引擎不下出借的指令）；`order`；`where: { order: lend }`；`requires: any [ satisfaction { max: 50 }, contract { side: bound, holder_kind: eden } ]`（滿意 50 以下，或持約人是伊甸園）。 | 補觸發點：出借指令走到 place 時發 `order`；「不是戀人」引擎已經擋了（contract/model.ts allowedKinds），收進括號；BL11：requires 寫成條件種類（轉換器還不讀，BM1） |
+| EVENTS_CITY.md:3545（`ct_lend_day`） |   - 照持約人說的，接受夥伴下的指令（不擲）：那個人照自己的性格下一兩條指令（各自進佇列）；滿意 +5。 |   - 照持約人說的，接受夥伴下的指令（不擲）：`order { order_kind: errand }`（那個人照自己的性格下的指令；原本一兩條，近似成一條差事）；滿意 +5。 | 寫法：指令進佇列寫成 `order`；近似：照性格挑種類寫不出，寫成差事（BN15） |
+| EVENTS_CITY.md:3546（`ct_lend_day`） |   - 抗拒（定力，照 4.5 節的 DC）：成功：這一次不去，滿意 −5；失敗：照做，指令變成強制。 |   - 抗拒（定力 16）：成功：這一次不去，滿意 −5；失敗：照做，`flag { key: ct:order_forced, value: true }`（指令變成強制）。 | 改固定值：抗拒的 DC 照 4.5 節的公式算，事件寫不了，取 16；近似：強制寫成旗標（BN15） |
+| EVENTS_CITY.md:3547（`ct_lend_day`） | 成功：知道他的一個傾向與他和持約人的交易（記憶）；失敗：沒有效果。 | 成功：一則情報（借用你的那個人的一個傾向，和他與持約人的交易）；失敗：沒有效果。 | 寫法：「（記憶）」寫成情報的內容 |
+| EVENTS_CITY.md:3551（`ct_lend_party`） | - **在哪、條件**：契約；出借；持約人是企業或伊甸園；週五夜；`place` 玻璃岸的鏡廳或冠冕區的一間套房。 | - **在哪、條件**：契約（`place` 玻璃岸的鏡廳或冠冕區的一間套房）；週五，夜晚；`order`；`where: { order: lend, holder: [corp, eden] }`。 | 補觸發點：主角走到指令的 `place` 時發 `order`，where 帶 order、holder、relation（engine/src/features/contract/play.ts arriveDraft）；`place`、時段與期限是指令本身的欄位（4.5 節），不是事件的條件，收進括號；「週五夜」寫成轉換器認得的「週五，夜晚」 |
+| EVENTS_CITY.md:3555（`ct_lend_party`） |   - 照持約人的安排，戴上面具進大廳（不擲）：滿意 +5；記憶。 |   - 照持約人的安排，戴上面具進大廳（不擲）：滿意 +5；`memory { text: '戴著金面具被送給董事會的那一晚' }`。`adult_scene`：when always、gate ai、nature contract、role bound、goal please、circles [[$pc, $a, $b]] | 記憶寫出內容；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3556（`ct_lend_party`） | 成功：一則可以賣的情報； | 成功：一則情報（可以賣的：那個熟悉的聲音說溜嘴的事）； | 寫法：轉換器只認「一則情報」；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3556（`ct_lend_party`） | 失敗：被管家帶離大廳，滿意 −5。 | 失敗：被管家帶離大廳，滿意 −5。`adult_scene`：when success、gate ai、nature contract、role bound、goal info、circles [[$pc, $a]] | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3557（`ct_lend_party`） | 失敗：被抓回來，滿意 −10，照選項一。 | 失敗：被抓回來，滿意 −10（只好照選項一進大廳）。 | 寫法：「照選項一」收進括號當說明 |
+| EVENTS_CITY.md:3558（`ct_lend_party`） | 選項一 `adult_scene`（when：always，gate：ai，nature：contract，role：bound，goal：please，circles：[[$pc, $a, $b]]），強制來時標 `pc_unwilling`；選項二成功 `adult_scene`（when：success，gate：ai，nature：contract，role：bound，goal：info，circles：[[$pc, $a]]）。 | 選項一、選項二成功進成人場景（寫在選項裡），選項一強制來時標 `pc_unwilling`。 | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3563（`ct_overdue_lock`） | - **在哪、條件**：契約；一條強制的指令過了期限；橋動手的種類抽到「鎖義體」。 | - **在哪、條件**：契約（一條強制的指令過了期限，橋動手的種類抽到「鎖義體」）；`daily`；`requires: flag { key: ct:overdue_lock }`。 | 補觸發點：強制指令逾期是引擎自己處置的（engine/src/features/contract/time.ts：鎖義體、感載、報位置三選一，套用之後沒有發觸發點），改成 `daily` 擲，條件寫成那一種處置的旗標（BN16）；原本的條件收進括號 |
+| EVENTS_CITY.md:3568（`ct_overdue_lock`） |   - 找改造師解鎖（自己解：義體學 19；在黑診所「無名」：`cash −300`、義體學 15，原本「由那裡擲」，AUDIT-events E30）：成功：解開，但持約人知道了，滿意 −15；失敗：鎖照舊，生命值 −4。 |   - 自己解鎖（義體學 19）：成功：`cyber_unlock { slot: arm }`（解開，但持約人知道了），滿意 −15；失敗：鎖照舊，生命值 −4。 ⏎   - 到黑診所「無名」請改造師解鎖（付現金晶片 C$300，義體學 15）：成功：`cyber_unlock { slot: arm }`（解開，但持約人知道了），滿意 −15；失敗：鎖照舊，生命值 −4。 | 審定：雙技能檢定（不同 DC 與花費的兩條路）拆成兩個選項；「解開」寫成效果 `cyber_unlock`；黑診所的花費寫成「付現金晶片」（AUDIT-events E30 的 `cash −300`） |
+| EVENTS_CITY.md:3570（`ct_overdue_lock`） | 成功：鎖縮短成 8 小時，滿意 −5； | 成功：`flag { key: ct:lock_short, value: true }`（鎖縮短成八小時），滿意 −5； | 近似：縮短鎖的時間沒有效果種類，寫成旗標（BN15） |
+| EVENTS_CITY.md:3573（`ct_overdue_surge`） | - **在哪、條件**：契約；一條強制的指令過了期限；橋動手的種類抽到「一陣感載」。 | - **在哪、條件**：契約（一條強制的指令過了期限，橋動手的種類抽到「一陣感載」）；`daily`；`requires: flag { key: ct:overdue_load }`。 | 補觸發點：強制指令逾期是引擎自己處置的（engine/src/features/contract/time.ts：鎖義體、感載、報位置三選一，套用之後沒有發觸發點），改成 `daily` 擲，條件寫成那一種處置的旗標（BN16）；原本的條件收進括號 |
+| EVENTS_CITY.md:3577（`ct_overdue_surge`） | 成功：感載加到上限的一半；失敗：同上，另加狀態「腿軟」數小時，這一區的豔名 +2。 | 成功：感載 +20；失敗：感載 +20，狀態「腿軟」，這一區的豔名 +2。 | BN9：「感載加到上限的一半」沒有這種效果，改成感載 +20（同委託段的寫法）；「同上」抄出來；「數小時」是狀態本身的長度，拿掉 |
+| EVENTS_CITY.md:3578（`ct_overdue_surge`） |   - 吃冷卻劑（要有冷卻劑）：感載加到上限的一半之後立刻降一段；物品 −1。 |   - 吃冷卻劑（`need: has_item { id: it_coolant }`）：感載 +10（加到上限的一半之後立刻降一段）、`item { id: it_coolant, qty: −1 }`。 | BL11：「要有冷卻劑」寫成條件 has_item（轉換器還不讀 need，BM1）；物品寫出 id；BN9：「感載加到上限的一半」沒有這種效果，改成感載 +20 再降一段，取 +10（同委託段的寫法） |
+| EVENTS_CITY.md:3579（`ct_overdue_surge`） |   - 坐下來讓大叔幫你叫人（不擲）：感載加到上限的一半；鄰里 +1（在蜂巢時）。 |   - 坐下來讓大叔幫你叫人（不擲）：感載 +20；鄰里 +1（在蜂巢時）。 | BN9：「感載加到上限的一半」沒有這種效果，改成感載 +20（同委託段的寫法） |
+| EVENTS_CITY.md:3583（`ct_overdue_report`） | - **在哪、條件**：契約；一條強制的指令過了期限；橋動手的種類抽到「把位置報出去」。 | - **在哪、條件**：契約（一條強制的指令過了期限，橋動手的種類抽到「把位置報出去」）；`daily`；`requires: flag { key: ct:overdue_expose }`。 | 補觸發點：強制指令逾期是引擎自己處置的（engine/src/features/contract/time.ts：鎖義體、感載、報位置三選一，套用之後沒有發觸發點），改成 `daily` 擲，條件寫成那一種處置的旗標（BN16）；原本的條件收進括號 |
+| EVENTS_CITY.md:3587（`ct_overdue_report`） | 成功：他們找不到你；失敗：被帶回持約人那裡，照那條指令的侍奉或差事立刻進行。 | 成功：他們找不到你；失敗：被帶回持約人那裡，`flag { key: ct:order_now, value: true }`（那條指令的侍奉或差事立刻進行）。 | 近似：「指令立刻進行」沒有效果種類，寫成旗標（BN15） |
+| EVENTS_CITY.md:3588（`ct_overdue_report`） |   - 跟他們回去（不擲）：滿意 −5（不再扣 −10）；那條指令立刻進行。 |   - 跟他們回去（不擲）：滿意 −5（不再另外扣）；`flag { key: ct:order_now, value: true }`（那條指令立刻進行）。 | 近似：同上；括號裡的數字拿掉（轉換器也從括號抽效果） |
+| EVENTS_CITY.md:3589（`ct_overdue_report`） | 成功：他們在店門口等，6 小時後離開；失敗：照躲的失敗。 | 成功：他們在店門口等，時間 +6 小時（等到他們離開）；失敗：被帶回持約人那裡，`flag { key: ct:order_now, value: true }`（同躲的失敗）。 | 寫法：「6 小時後離開」寫成時間；「照躲的失敗」抄出來 |
+| EVENTS_CITY.md:3593（`ct_ask_order`） | - **在哪、條件**：契約；主角從契約面板按「要求一條指令」；同一天一次。 | - **在哪、條件**：契約（原本是主角從契約面板按「要求一條指令」，同一天一次）；`home`；`requires: contract { side: bound }`。 | 近似：契約面板沒有「要求一條指令」的動作，也沒有手動觸發的觸發點，改成回到住處時擲（BN16）；BL11：requires 寫成條件種類（BM1） |
+| EVENTS_CITY.md:3597（`ct_ask_order`） |   - 要一件差事（不擲）：一條差事進佇列；完成時滿意 +8（主動要求的多加一些）。 |   - 要一件差事（不擲）：`order { order_kind: errand }`（完成時的滿意照主動要求的算，比一般多一些）。 | 寫法：指令進佇列寫成 `order`；「完成時滿意 +8」是引擎的規則（contract 的 satisfaction.asked 是 8），不在事件裡另給，收進括號（BN16） |
+| EVENTS_CITY.md:3598（`ct_ask_order`） |   - 要一份工作（不擲）：一條工作進佇列；完成時滿意 +8。 |   - 要一份工作（不擲）：`order { order_kind: work }`（完成時的滿意照主動要求的算）。 | 同上 |
+| EVENTS_CITY.md:3599（`ct_ask_order`） |   - 要他叫你過去（不擲）：一條侍奉進佇列；完成時滿意 +8，親密度 +2。 |   - 要他叫你過去（不擲）：`order { order_kind: serve }`（完成時的滿意照主動要求的算）；$a 的親密度 +2。 | 同上；寫法：持約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；$a 綁誰見 BN14）；近似：親密度改成當下給 |
+| EVENTS_CITY.md:3600（`ct_ask_order`） |   - 要一件改造（不擲）：一條改造進佇列；完成時滿意 +8。 |   - 要一件改造（不擲）：`order { order_kind: modify }`（完成時的滿意照主動要求的算）。 | 同上 |
+| EVENTS_CITY.md:3604（`ct_negotiate`） | - **在哪、條件**：契約；主角從契約面板提出談判；滿意 70 以上。 | - **在哪、條件**：契約（原本是主角從契約面板提出談判）；`home`；`requires: all [ contract { side: bound }, satisfaction { min: 70 } ]`。 | 近似：契約面板的談判沒有發觸發點，改成回到住處時擲（BN16）；BL11：「滿意 70 以上」寫成條件 satisfaction（BM1） |
+| EVENTS_CITY.md:3608（`ct_negotiate`） | 大成功：旗標「談好的價」（還清的那條路只要原價的一半）；成功：旗標（原價的七成）；失敗：滿意 −5；大失敗：滿意 −10，他加一條規矩。 | 大成功：`flag { key: ct:buyout_rate, value: 50 }`（談好的價：還清的那條路只要原價的一半）；成功：`flag { key: ct:buyout_rate, value: 70 }`（原價的七成）；失敗：滿意 −5；大失敗：滿意 −10，`flag { key: ct:rule_added, value: true }`（他加一條規矩）。 | 寫法：旗標寫出旗標名（數字旗標，百分比）；近似：規矩的增減沒有效果種類（規矩由持約人那一側的面板加），寫成旗標交給讀旗標的規則（BN15） |
+| EVENTS_CITY.md:3609（`ct_negotiate`） | 成功：拿掉一條規矩；失敗：沒有效果。 | 成功：`flag { key: ct:rule_removed, value: true }`（拿掉一條規矩）；失敗：沒有效果。 | 近似：規矩的增減沒有效果種類（規矩由持約人那一側的面板加），寫成旗標交給讀旗標的規則（BN15） |
+| EVENTS_CITY.md:3613（`ct_majesty_to_pc`） | - **在哪、條件**：契約；這份契約是陛下的誓約；每週 10%（`daily` 擲）。 | - **在哪、條件**：契約（這份契約是陛下的誓約；原本每週一成的機會）；`daily`；`requires: all [ contract { side: bound }, flag { key: ct:majesty_oath } ]`。 | 寫法：觸發點獨立一段；「陛下的誓約」沒有條件，寫成旗標（BN16）；BL11：requires（BM1）；近似：每週一成改由權重與重複間隔決定 |
+| EVENTS_CITY.md:3617（`ct_majesty_to_pc`） |   - 照信裡的命令去做（不擲）：一條指令進佇列（種類隨機）；沉溺 +1；滿意 +5。 |   - 照信裡的命令去做（不擲）：`order { order_kind: errand }`（原本種類隨機）；沉溺 +1；滿意 +5。 | 寫法：指令進佇列寫成 `order`；近似：種類隨機寫不出，寫成差事（contract_dom 關掉時也出得了） |
+| EVENTS_CITY.md:3618（`ct_majesty_to_pc`） | 成功：他說不是，你們一起取消這一條，他的親密度 +3；失敗：他說「照做就是」，照選項一。 | 成功：他說不是，你們一起取消這一條，$a 的親密度 +3；失敗：他說「照做就是」，`order { order_kind: errand }`、沉溺 +1、滿意 +5（同選項一）。 | 寫法：持約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；$a 綁誰見 BN14）；「照選項一」抄出來 |
+| EVENTS_CITY.md:3619（`ct_majesty_to_pc`） | 成功：這一條不算數；失敗：照選項一，沉溺 +2。 | 成功：這一條不算數；失敗：`order { order_kind: errand }`、沉溺 +2、滿意 +5（同選項一，沉溺改 +2）。 | 寫法：「照選項一」抄出來（沉溺照原文的 +2） |
+| EVENTS_CITY.md:3625（`ct_h_beg`） | - **在哪、條件**：契約；主角是持約人；`daily` 或 `home`；契約人這週照做了三條以上的指令，或派工的結果是大成功。 | - **在哪、條件**：契約（契約人這週照做了三條以上的指令，或派工的結果是大成功）；`daily`、`home`；`requires: contract { side: holder }`。 | 補觸發點：主角是持約人時，契約人在 `daily` 與 `home` 主動找你（本節開頭；event_scopes.json 的 contract 範圍）；「主角是持約人」寫成條件 `contract { side: holder }`（BL11：轉換器還不讀 requires，BM1）；「這週照做了幾條、派工的結果」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3629（`ct_h_beg`） |   - 給他零用錢（付現金晶片 C$100）：他的忠誠 +5，親密度 +3。 |   - 給他零用錢（付現金晶片 C$100）：$a 的忠誠 +5，$a 的親密度 +3。 | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3630（`ct_h_beg`） |   - 給他一天假（不擲）：他的親密度 +5；這一天他不接指令。 |   - 給他一天假（不擲）：$a 的親密度 +5（這一天他不接指令）。 | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；「這一天他不接指令」是說明，收進括號 |
+| EVENTS_CITY.md:3631（`ct_h_beg`） | 成功：知道他的一個傾向標籤（記憶），親密度 +3； | 成功：一則情報（他的一個傾向標籤），$a 的親密度 +3； | 寫法：「（記憶）」寫成情報的內容；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3632（`ct_h_beg`） |   - 讓他留下來過夜（不擲）：親密度 +5。 |   - 讓他留下來過夜（不擲）：$a 的親密度 +5。`adult_scene`：when always、gate ai、nature mutual、role holder、goal none、circles [[$pc, $a]] | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3633（`ct_h_beg`） | - **篩選**：選項四 `adult_scene`（when：always，gate：ai，nature：mutual，role：holder，goal：none，circles：[[$pc, $a]]）； | - **篩選**：選項四進成人場景（寫在選項裡）； | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3636（`ct_h_plead`） | - **在哪、條件**：契約；持約人；`daily`；契約人有一位在名冊外的朋友或家人出了事（NPC 自己的日子）。 | - **在哪、條件**：契約（契約人有一位在名冊外的朋友或家人出了事，NPC 自己的日子）；`daily`；`requires: contract { side: holder }`。 | 補觸發點：主角是持約人時，契約人在 `daily` 與 `home` 主動找你（本節開頭；event_scopes.json 的 contract 範圍）；「主角是持約人」寫成條件 `contract { side: holder }`（BL11：轉換器還不讀 requires，BM1）；「名冊外的朋友出了事」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3640（`ct_h_plead`） |   - 替她付（付帳戶 C$2,000，或用一個伊甸園的人情）：她的忠誠 +10，親密度 +5；伊甸園的好感 +1。 |   - 替她付（`need: money { wallet: cred, min: 2000 }`）：帳戶 −C$2000，$a 的忠誠 +10，$a 的親密度 +5；伊甸園好感 +1。 ⏎   - 用一個人情替她付（`need: has_favor { dir: owed_to_pc, size: small }`）：`favor_spend { dir: owed_to_pc, size: small }`，$a 的忠誠 +10，$a 的親密度 +5；伊甸園好感 +1。 | 審定：兩種付法（帳戶或人情）拆成兩個選項；寫法：選項的花費（帳戶）寫成 need（money）加結果的帳戶 −N（同 DOC-EV1）；近似：人情是對人的（has_favor／favor_spend 的 who），「伊甸園的人情」寫不出是誰欠的，改成任何一個小人情；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3642（`ct_h_plead`） |   - 接一件救援委託去救人（不擲）：生成一件委託（救援，小型，目標伊甸園）；她的忠誠 +5。 |   - 接一件救援委託去救人（不擲）：`start_commission { type: rescue }`（小型，目標伊甸園）；$a 的忠誠 +5。 | 寫法：生成委託寫成 `start_commission`，類型寫 id；近似：大小與目標勢力沒有欄位，收進括號；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3643（`ct_h_plead`） | 成功：她理解；失敗：她的忠誠 −10，旗標「可能逃走」。 | 成功：她理解；失敗：$a 的忠誠 −10，`flag { key: ct:may_run, value: true }`。 | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；寫法：旗標寫出旗標名（`ct:may_run`，ct_h_runaway 讀它） |
+| EVENTS_CITY.md:3647（`ct_h_talkback`） | - **在哪、條件**：契約；持約人；契約人收到的指令被他抗拒成功，或他的親密度低於 30。 | - **在哪、條件**：契約（契約人收到的指令被他抗拒成功，或他的親密度低於 30）；`daily`、`home`；`requires: all [ contract { side: holder }, affinity { key: $a, max: 30 } ]`。 | 補觸發點：主角是持約人時，契約人在 `daily` 與 `home` 主動找你（本節開頭；event_scopes.json 的 contract 範圍）；「主角是持約人」寫成條件 `contract { side: holder }`（BL11：轉換器還不讀 requires，BM1）；「親密度低於 30」寫成條件 affinity；「指令被他抗拒成功」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3651（`ct_h_talkback`） |   - 聽他說完，換一間店（不擲）：他的親密度 +3；那條工作指令取消。 |   - 聽他說完，換一間店（不擲）：$a 的親密度 +3；`flag { key: ct:held_order_cancel, value: true }`（那條工作指令取消）。 | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；近似：取消契約人的指令沒有效果種類，寫成旗標（BN15） |
+| EVENTS_CITY.md:3652（`ct_h_talkback`） | 成功：他照去，忠誠 −3；失敗：他的忠誠 −8，旗標「可能逃走」。 | 成功：他照去，$a 的忠誠 −3；失敗：$a 的忠誠 −8，`flag { key: ct:may_run, value: true }`。 | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；寫法：旗標寫出旗標名（`ct:may_run`，ct_h_runaway 讀它） |
+| EVENTS_CITY.md:3653（`ct_h_talkback`） |   - 去那間店找經理談（交涉 16，或威嚇 13）：成功：經理道歉，他的親密度 +5，忠誠 +5；失敗：那間店不再收你的人。 |   - 去那間店找經理講理（交涉 16）：成功：經理道歉，$a 的親密度 +5，$a 的忠誠 +5；失敗：`flag { key: ct:shop_refuses, value: true }`（那間店不再收你的人）。 ⏎   - 去那間店找經理施壓（威嚇 13）：成功：經理道歉，$a 的親密度 +5，$a 的忠誠 +5；失敗：`flag { key: ct:shop_refuses, value: true }`（那間店不再收你的人）。 | 審定：雙技能檢定拆成兩個選項；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；近似：「不再收你的人」寫成旗標（BN15） |
+| EVENTS_CITY.md:3658（`ct_h_news`） | - **在哪、條件**：契約；持約人；契約人這週在場所工作過（人偶館、夜店、片場）或派工帶回「一則線索」。 | - **在哪、條件**：契約（契約人這週在場所工作過，人偶館、夜店、片場，或派工帶回「一則線索」）；`home`；`requires: contract { side: holder }`。 | 補觸發點：主角是持約人時，契約人在 `daily` 與 `home` 主動找你（本節開頭；event_scopes.json 的 contract 範圍）；「主角是持約人」寫成條件 `contract { side: holder }`（BL11：轉換器還不讀 requires，BM1）；「這週在場所工作過、派工帶回線索」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3662（`ct_h_news`） |   - 記下來（不擲）：一則情報（記憶）；他的親密度 +2。 |   - 記下來（不擲）：一則情報（下週三緋櫻有一批貨從舊港走）；$a 的親密度 +2。 | 寫法：「（記憶）」寫成情報的內容；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3663（`ct_h_news`） |   - 讓他下次再多套一點（不擲）：一條工作指令進他的佇列；下次結算多一則情報；他的忠誠 −2。 |   - 讓他下次再多套一點（不擲）：`flag { key: ct:held_dig_more, value: true }`（一條工作指令進他的佇列，下次結算多一則情報）；$a 的忠誠 −2。 | 近似：持約人這一側給契約人下指令是面板的動作，沒有效果種類，寫成旗標（BN15）；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3664（`ct_h_news`） | 成功：現金晶片 C$200，他的忠誠 +5； | 成功：現金晶片 C$200，$a 的忠誠 +5； | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3668（`ct_h_runaway`） | - **在哪、條件**：契約；持約人；旗標「可能逃走」，或他的忠誠低於 20；`daily`。 | - **在哪、條件**：契約；`daily`；`requires: all [ contract { side: holder }, any [ flag { key: ct:may_run }, loyalty { key: $a, max: 20 } ] ]`（旗標「可能逃走」，或他的忠誠低於 20）。 | 補觸發點：主角是持約人時，契約人在 `daily` 與 `home` 主動找你（本節開頭；event_scopes.json 的 contract 範圍）；「主角是持約人」寫成條件 `contract { side: holder }`（BL11：轉換器還不讀 requires，BM1）；旗標與忠誠寫成條件 |
+| EVENTS_CITY.md:3672（`ct_h_runaway`） | 成功：蜜糖會讓你們談，他願意回來，忠誠 +5； | 成功：蜜糖會讓你們談，他願意回來，$a 的忠誠 +5； | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3673（`ct_h_runaway`） |   - 用橋權鎖住他（不擲）：他被鎖在原地，你去帶他回來；他的忠誠 −10，親密度 −8；蜜糖會的敵對值 +5。 |   - 用橋權鎖住他（不擲）：他被鎖在原地，你去帶他回來；$a 的忠誠 −10，$a 的親密度 −8；蜜糖會的敵對值 +5。 | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3674（`ct_h_runaway`） |   - 讓他走，解約（不擲）：契約結束，他離開名冊；旗標「放走的人」；蜜糖會的好感 +5，伊甸園的好感 −2。 |   - 讓他走，解約（不擲）：`contract_release { npc: $a }`（契約結束，他離開名冊）；`flag { key: ct:let_go, value: true }`（放走的人）；蜜糖會的好感 +5，伊甸園的好感 −2。 | 寫法：解約寫成 `contract_release`（持約人這一側放人）；旗標寫出旗標名 |
+| EVENTS_CITY.md:3678（`ct_h_eden_offer`） | - **在哪、條件**：契約；持約人；契約人的豔名或橋參數夠高，或伊甸園的好感 20 以上。 | - **在哪、條件**：契約（契約人的豔名或橋參數夠高，或伊甸園的好感 20 以上）；`daily`；`requires: all [ contract { side: holder }, favor { key: eden, min: 20 } ]`。 | 補觸發點：主角是持約人時，契約人在 `daily` 與 `home` 主動找你（本節開頭；event_scopes.json 的 contract 範圍）；「主角是持約人」寫成條件 `contract { side: holder }`（BL11：轉換器還不讀 requires，BM1）；「伊甸園的好感 20 以上」寫成條件 favor；「契約人的豔名或橋參數夠高」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3682（`ct_h_eden_offer`） |   - 賣（不擲）：帳戶 +C$（契約剩餘債的兩倍，上限照這一區的等級）；契約人離開名冊；伊甸園的好感 +5，蜜糖會的敵對值 +5；記憶。 |   - 賣（不擲）：帳戶 +C$4000（原本是契約剩餘債的兩倍，上限照這一區的等級）；`contract_release { npc: $a }`（契約人離開名冊）；伊甸園的好感 +5，蜜糖會的敵對值 +5；`memory { text: '把契約人賣給了伊甸園' }`。 | 改固定值：剩餘債的兩倍寫不出，取 C$4000（同 BN3 的做法）；寫法：契約人離開寫成 `contract_release`；記憶寫出內容 |
+| EVENTS_CITY.md:3683（`ct_h_eden_offer`） | 成功：再加五成，但仍然要賣； | 成功：帳戶 +C$6000、`contract_release { npc: $a }`、伊甸園的好感 +5、蜜糖會的敵對值 +5（再加五成，但仍然要賣）； | 寫法：「再加五成，仍然要賣」抄出賣的效果，金額照上面的固定值加五成 |
+| EVENTS_CITY.md:3684（`ct_h_eden_offer`） |   - 拒絕（不擲）：伊甸園的好感 −2；契約人如果知道了，忠誠 +10。 |   - 拒絕（不擲）：伊甸園的好感 −2；$a 的忠誠 +10（契約人知道了之後）。 | 近似：「如果知道了」沒有條件，改成當下給；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3685（`ct_h_eden_offer`） | 成功：蜜糖會的好感 +3，一段素材； | 成功：蜜糖會的好感 +3，素材一段（醜聞：伊甸園業務的出價錄音）； | BL8：素材補類型 |
+| EVENTS_CITY.md:3688（`ct_h_serve`） | - **在哪、條件**：契約；持約人；從調教介面的「事件」頁手動觸發；同一個人一天一次。 | - **在哪、條件**：契約（從調教介面的「事件」頁手動觸發，同一個人一天一次）；`holder_order`；`where: { order: serve }`。 | 補觸發點：調教介面的「叫來侍奉」發 `holder_order`，where 帶 order、npc、relation（engine/src/features/contract/holder.ts）；一天一次是引擎擋的，收進括號 |
+| EVENTS_CITY.md:3692（`ct_h_serve`） | （近似：契約人的馴化寫不了，用名冊上的忠誠代替；AUDIT-events E29）；親密度 +2；你的沉溺 +1。 | （近似：契約人的馴化寫不了，用名冊上的忠誠代替；AUDIT-events E29）；$a 的親密度 +2；沉溺 +1。`adult_scene`：when always、gate ai、nature contract、role holder、goal obey、circles [[$pc, $a]] | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；「你的沉溺」寫成「沉溺」；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3693（`ct_h_serve`） | 成功：親密度 +3；失敗：他以為你不滿意，忠誠 −2。 | 成功：$a 的親密度 +3；失敗：$a 的忠誠 −2（他以為你不滿意）。 | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；敘述收進括號 |
+| EVENTS_CITY.md:3694（`ct_h_serve`） |   - 問他今天想怎麼樣（不擲）：親密度 +3；他的一個傾向從「沒有」變成「有」的機會（記憶）。 |   - 問他今天想怎麼樣（不擲）：$a 的親密度 +3；`flag { key: ct:held_tendency_chance, value: true }`（他的一個傾向從「沒有」變成「有」的機會）。`adult_scene`：when always、gate ai、nature mutual、role holder、goal none、circles [[$pc, $a]] | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；近似：「傾向變成有的機會」寫成旗標（`tendency` 效果要指定標籤）；寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3695（`ct_h_serve`） | 選項一 `adult_scene`（when：always，gate：ai，nature：contract，role：holder，goal：obey，circles：[[$pc, $a]]）；選項三 `adult_scene`（when：always，gate：ai，nature：mutual，role：holder，goal：none，circles：[[$pc, $a]]）。 | 選項一、選項三進成人場景（寫在選項裡）。 | 寫法：成人場景從「篩選」搬進選項那一行（轉換器只讀選項裡的 `adult_scene`），值去掉全形冒號；篩選一行留下其餘的說明 |
+| EVENTS_CITY.md:3698（`ct_h_work_back`） | - **在哪、條件**：契約；持約人；`weekly` 結帳之後；這週派了契約人去場所工作。 | - **在哪、條件**：契約（原本是週一結帳之後；這週派了契約人去場所工作）；`home`；`requires: contract { side: holder }`。 | 近似：契約範圍沒有 `weekly` 觸發點（event_scopes.json），改成回到住處時擲；「這週派了契約人去工作」沒有對應的條件，收進括號當說明（範圍變寬，BN13）；event_scopes.json 的 contract 範圍） |
+| EVENTS_CITY.md:3702（`ct_h_work_back`） | 成功：他的生命值回滿，親密度 +5；失敗：親密度 +2。 | 成功：他的傷處理好了，$a 的親密度 +5；失敗：$a 的親密度 +2。 | 近似：「他的生命值回滿」寫不了 NPC 的生命值，改成敘述；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3703（`ct_h_work_back`） | 成功：找到客人，旗標（之後一件街頭事件的條件），契約人的忠誠 +8； | 成功：找到客人，`flag { key: ct:rough_client_found, value: true }`（之後一件街頭事件的條件），$a 的忠誠 +8； | 寫法：旗標寫出旗標名；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14） |
+| EVENTS_CITY.md:3704（`ct_h_work_back`） |   - 收下錢，下週照派（不擲）：現金晶片照收；他的忠誠 −3。 |   - 收下錢，下週照派（不擲）：$a 的忠誠 −3（現金晶片照收）。 | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；「現金晶片照收」是說明，收進括號 |
+| EVENTS_CITY.md:3707（`ct_h_release`） | - **在哪、條件**：契約；持約人；他的親密度 60 以上，或剩下的債已經還完。 | - **在哪、條件**：契約（他的親密度 60 以上，或剩下的債已經還完）；`daily`、`home`；`requires: all [ contract { side: holder }, affinity { key: $a, min: 60 } ]`。 | 補觸發點：主角是持約人時，契約人在 `daily` 與 `home` 主動找你（本節開頭；event_scopes.json 的 contract 範圍）；「主角是持約人」寫成條件 `contract { side: holder }`（BL11：轉換器還不讀 requires，BM1）；「親密度 60 以上」寫成條件 affinity；「剩下的債已經還完」沒有對應的條件，收進括號當說明（範圍變寬，BN13） |
+| EVENTS_CITY.md:3711（`ct_h_release`） |   - 解約，請他留下來當夥伴（不擲）：契約結束；他留在名冊上，忠誠 +10，親密度 +5；記憶。 |   - 解約，請他留下來當夥伴（不擲）：`contract_release { npc: $a, stay: true }`（契約結束，他留在名冊上）；$a 的忠誠 +10，$a 的親密度 +5；`memory { text: '解約之後，他留下來當你的夥伴' }`。 | 寫法：解約寫成 `contract_release`（stay 是留下來）；寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；記憶寫出內容 |
+| EVENTS_CITY.md:3712（`ct_h_release`） | 成功：主僕關係改成「夥伴」或「戀人」（看親密度）； | 成功：`flag { key: ct:held_relation_up, value: true }`（主僕關係改成「夥伴」或「戀人」，看親密度）； | 近似：改主僕關係是面板的動作（contract.adjust），沒有效果種類，寫成旗標（BN15） |
+| EVENTS_CITY.md:3713（`ct_h_release`） |   - 還不行（不擲）：他的親密度 −5；記憶。 |   - 還不行（不擲）：$a 的親密度 −5；`memory { text: '你跟他說還不行' }`。 | 寫法：契約人寫成 $a（轉換器只認 $a／$b 代號或 NPCS 的名字；「他」「她」「親密度」沒寫是誰；$a 綁誰見 BN14）；記憶寫出內容 |
+| EVENTS_CITY.md:2446（`hm_door_rent_drone`） | 失敗：它把你的門牌記成欠款戶，帳單 +20。 | 失敗：它把你的門牌記成欠款戶，`bill { amount: 20, name: '收租無人機的欠款', weeks: 1, pay: either }`。 | BN12：帳單加一筆新項目要有 name、weeks、pay（check-pack：bill 的新項目欄位），白話「帳單 +20」只給得出 amount，改寫成反引號的效果 |
+| EVENTS_CITY.md:2448（`hm_door_rent_drone`） | 緋櫻敵對值 +2、帳單 +20（罰單）。 | 緋櫻敵對值 +2、`bill { amount: 20, name: '收租無人機的罰單', weeks: 1, pay: either }`。 | BN12：帳單加一筆新項目要有 name、weeks、pay（check-pack：bill 的新項目欄位），白話「帳單 +20」只給得出 amount，改寫成反引號的效果 |
 
 ## 4. 問題
 
-（整理中）
+編號接在 DOC-EV1 的 BM 後面，從 BN1 起。每一條寫：前因後果、選項、建議。
+
+**BN1　stage 的 where 沒帶地圖與區（交 engine-G）**
+- 前因後果：委託副本內的事很多是「地圖是人偶館／片場／俱樂部」「在地下層」。引擎的 `stage` 觸發點只帶 kind、face、faction、stage、last、tags（engine/src/features/commission/run.ts 的 stageWhere），沒有地圖也沒有區，matchesWhere 缺鍵就不符。
+- 這次的處理：`cm_venue_doll_mistaken`、`cm_venue_studio_lights`、`cm_venue_club_vip` 三件，場地就是事件本身，照寫 `map:`，engine 補上之前不會出現；`cm_party_tonight`、`cm_sb_night_engineer`、`cm_hp_early` 拿掉地圖限制（近似，範圍變寬）；`cm_net_echo` 拿掉「地下層」。
+- 選項：(a) stageWhere 加 `map`（地圖模板 id）與 `district`；(b) 事件改用詞條 tags 代替地圖。
+- 建議：(a)。地圖在委託生成時就定了，加進 where 是一行的事；補上之後把拿掉的三處限制加回來（DOC-EV2 第 3 節查「BN1」）。
+
+**BN2　委託裡延到後面的效果寫成 `cm:*` 旗標，沒有人讀（交 engine-G）**
+- 前因後果：設計書有很多「最後一個階段多一個精英」「下一階段變難一級」「雇主拒付尾款」「契合起始 +N」「目的進度 +N」「附帶條件違反」。效果種類裡沒有這些，照審定先寫成旗標：`cm:extra_elite`、`cm:extra_minion`、`cm:last_stage_harder`、`cm:client_upset`、`cm:fit_start`（數字）、`cm:goal_start`（數字）、`cm:rule_broken`、`cm:rival_on_site`、`cm:target_alerted`、`cm:mech_disabled`、`cm:witness_left`、`cm:fake_goods`、`cm:carry_captive`、`cm:silenced`、`cm:camera_lost`、`cm:extra_leverage`、`cm:doorstep`、`cm:owe_loot_share` 等。
+- 選項：(a) 委託的流程在生成下一階段與結算時讀常用的幾個旗標；(b) 每一種加一個效果種類；(c) 全部只當敘事。
+- 建議：(a)，先讀「多精英／變難／拒付／契合與目的的起始值」這幾個，其餘先當敘事（旗標留著，之後要用時不必再改設計書）。
+
+**BN3　「收尾時」的錢與「委託等級 × N」改成固定值（engine-G 有 on_close 時再換）**
+- 前因後果：效果都是當下給，沒有「委託收尾時」的時點，也讀不到委託等級。照審定改即時：等級取中間的 3（× 200 → C$600、× 300 → C$900），當下給。撤退時引擎會把委託內的帳回退，但這筆當下給的仍拿得到。`ct_h_eden_offer` 的「契約剩餘債的兩倍」同樣寫不出，取 C$4000。
+- 選項：(a) 維持固定值；(b) engine-G 加 `on_close` 時點與等級變數 `$grade` 再換回。
+- 建議：先 (a)；(b) 做好後查第 3 節「改固定值」的列逐一換回。
+
+**BN4　委託前面階段的情況沒有條件（維持近似）**
+- 前因後果：「主角這一階段走潛行分支」「前一階段被看到」「身體在哪」「挖角對象同意了」這類條件，stage 的 where 與條件種類都沒有。這次改成 `stage: [2, 3, 4]` 或拿掉（範圍變寬）。
+- 選項：(a) 維持近似；(b) 前一階段的事件設旗標、後面的事件讀旗標（BM1 之後可行）；(c) 附帶條件（詞條）可以直接用 where 的 tags。
+- 建議：(c) 能用的已經用了；其餘維持 (a)，等 BM1 做完再看要不要 (b)。
+
+**BN5　一個選項只能帶一個成人場景**
+- 前因後果：`cm_venue_doll_mistaken` 選項二成功與失敗是兩種不同的場景（失敗時 nature work、goal none、標 `puppet_amnesia`）；`cm_party_tonight` 的分支也一樣。轉換器一個選項只收一個 `adult_scene`。
+- 選項：(a) 只留成功那一場，失敗的那一場寫在篩選當說明；(b) 轉換器與 schema 讓 `adult_scene` 分層（success／fail 各一）。
+- 建議：先 (a)（已這樣寫）；IMP-26 有空時做 (b)。
+
+**BN6　假身分過掃描**：沒有「掃描結果」的效果，改成固定警戒 +5。建議維持。
+
+**BN7　選項的條件加值拿掉**：「有夜視或光源 +2」「加藏沉溺的手段加值」這類檢定加值事件裡寫不了，拿掉（或留在括號當說明）。選項：檢定加 `bonus_if` 欄位；建議等內容真的需要再做，先維持。
+
+**BN8　戰鬥指示沒有先手欄位**：「對方先手」改成主角帶狀態「被壓住」（同街頭大失敗）；「我方先手」只留說明。選項：簡寫戰鬥加 `ambush: pc|foe`。建議交 engine-G 與 BL7 一起看。
+
+**BN9　沒有感載的條件，也沒有「加到上限的一半」**：「感載加到上限的一半」改成感載 +20（契約段的宵禁、逾期也照這樣）。選項：`load` 加 `to_share: 0.5`。建議先維持；引擎的逾期處置本身是照比例算的（contract 的 overdue.load.share），兩邊之後可以對齊。
+
+**BN10　三件事件讓整個載入中斷（交 engine-G）**
+- 前因後果：`check-pack` 驗證事件效果時用的是一個假的狀態；`scout_reveal`（`cm_client_extra`、`cm_pr_skeleton`）在 engine/src/features/fixer 的 validate 呼叫 latestJob，讀到 `fixer` 時是 undefined；`cyber_lock`（`ct_mod_cyberware`，這是設計書原本就有的寫法）讀到 `state.pc` 時是 undefined。兩者都讓 director 整個載入中斷，其他事件的錯誤也看不到。
+- 選項：(a) 這兩個 validate 在假狀態上先判斷再讀；(b) 設計書改掉這兩種效果。
+- 建議：(a)，是引擎的檢查函式要防呆，內容沒有錯。量 check-pack 時先排除這三件（DOC-EV2 第 2 節）。
+
+**BN11　IMP-19 已轉的四件委託事件**：`cm_party_crowd`、`cm_crowd_shield`、`cm_drunk_target_fit`、`cm_reporter_footage` 已在 event_cm 包裡，events.py 也會讀設計書的同名事件。改成讀得懂會出現重複 id，所以這次刻意沒動。建議 IMP-26 讓 events.py 跳過 event_cm 已有的 id。
+
+**BN12　帳單的新項目要 name、weeks、pay**：`hm_door_rent_drone`（DOC-EV1 改過）的「帳單 +20」被轉成只有 amount 的 bill，check-pack 報錯。已改成 `bill { amount: 20, name, weeks: 1, pay: either }`。選項：轉換器把白話「帳單 +N（名字）」補上預設的 weeks／pay。建議 IMP-26 補，之後白話也能寫。
+
+**BN13　契約的 `order` 觸發點只帶 order、holder、relation**
+- 前因後果：設計書的條件有「持約人是胭脂堂／萬華鏡」「個人持約人的性格兇、傾向有『標記』」「主角的債在他手上」「這一週有一條規矩被違反過」「藏著沉溺」「持約人在井下了注」。where 只寫得到持約人的種類（eden、gang、corp、person）與主僕關係，其餘收進括號（範圍變寬）。
+- 選項：(a) arriveDraft 的 where 加 `faction`（持約人的勢力）與 `npc`（個人持約人）；(b) 加條件種類（持約人的傾向、這週違規過）。
+- 建議：(a) 先做，成本小；(b) 等 BM1 之後再看。
+
+**BN14　契約事件的 `$a`、`$faction` 綁誰**
+- 前因後果：轉換器只認 `$a／$b` 代號，所以持約人（主角是契約人時）與契約人（主角是持約人時）都寫成 `$a`；「持約人那一方的敵對值」寫成 `hostility { key: $faction }`。但 `order` 觸發點沒帶 npc 也沒帶勢力，引擎不知道要把 `$a`、`$faction` 綁到誰。`holder_order` 有帶 npc。「對家企業」更沒有來源，寫成數字旗標 `ct:rival_hostility`。
+- 選項：(a) 契約範圍的事件，導演用契約本身綁 `$a`（holder.npc 或 held 的 npc）與 `$faction`（holder.faction）；(b) 觸發點的 where 帶上這兩個鍵，導演照 where 綁。
+- 建議：(a)，規則清楚而且不用改觸發點；對家企業等 (a) 做完再看要不要加 `$rival`。
+
+**BN15　指令與契約本身的變動沒有效果種類**
+- 前因後果：「加一條規矩」「拿掉一條規矩」「指令改成強制」「期限寬限一天」「一天不下指令」「取消一條指令」「改主僕關係」「對契約人下一條指令」「伊甸園那筆債的寬限」（不是帳單，`grace` 用不了）都寫成旗標 `ct:rule_added`、`ct:rule_removed`、`ct:order_forced`、`ct:order_delay`、`ct:day_off`、`ct:held_order_cancel`、`ct:held_relation_up`、`ct:held_dig_more`、`ct:debt_grace`（數字）等。另外「調校『忠犬』」「持約人公司的義體」沒有 id（調校的資料還沒進包），寫成 `ct:tuning_loyal_dog`、`ct:holder_cyber`（BN17 併在這裡）。
+- 選項：(a) contract 功能加幾個效果（`contract_rule { add|remove }`、`order_state { forced|delay|cancel }`、`contract_relation`）；(b) 讀旗標的規則在每天結算時把旗標換成實際的變動。
+- 建議：(a)，這些都是契約面板已經有的動作（contract.rule、contract.adjust），包成效果即可。
+
+**BN16　規矩、逾期與面板上的動作沒有發觸發點**
+- 前因後果：宵禁、指定服裝、逾期的三種處置（鎖義體、感載、報位置）都是引擎自己做完就結束（engine/src/features/contract/time.ts），沒有觸發點；契約面板也沒有「要求一條指令」與「談判」的動作。這次寫成 `daily`（或 `home`）加旗標條件：`ct:rule_curfew`、`ct:rule_forbidden`、`ct:rule_dress`、`ct:overdue_lock`、`ct:overdue_load`、`ct:overdue_expose`、`ct:majesty_oath`。「不准見某個人」引擎的規矩種類（zone、curfew、dress）裡沒有。逾期的三件，引擎已經先套用了鎖、感載與滿意 −10，事件選項一的效果會再套一次。
+- 選項：(a) time.ts 在處置時發觸發點（例如 `overdue`，where 帶處置的種類）、規矩快到時發 `rule`；(b) 處置時設上面這些旗標，事件照現在的寫法擲；(c) 面板加「要求一條指令」「談判」兩個動作，發觸發點。
+- 建議：(a) 加 (c)；做好之後把這幾件的觸發點換掉，逾期三件拿掉與引擎重複的效果。在那之前它們都只差 BM1，不會出現。
+
+**BN17**：併進 BN15（調校與義體沒有 id）。
+
+**BN18　抗拒的 DC 寫成固定值**：4.5 節的抗拒 DC 是公式（看持約人與滿意），事件的檢定只能寫數字，`ct_lend_day` 取 16。選項：檢定加 `dc: contract_resist`。建議等契約的抗拒公式穩定再做，先維持。
 
 ## 5. 做到哪裡
 
-（整理中）
+- 做完：`docs/content/EVENTS_CITY.md` 的「委託副本內」（`cm_`，63 件）與「契約指令」（`ct_`，39 件）兩段，到「## 契約指令」段的結尾（`ct_h_release`）為止；另外補了 DOC-EV1 留下的 `hm_door_rent_drone` 帳單（BN12）。
+- 沒做（照順序接著做）：EVENTS_CITY 的打工（`wk_`，「## 打工」起）、街頭（`ev_st_`，含 BL9 比氣勢四級結果逐件展開與橋接區標記；`enter_bridge` 已由 engine/src/features/world/arrive.ts 對橋接區發出，where 是 district、block）、吉祥物（`ev_ms_`）；`ADULT_EVENTS.md`、`LURE_EVENTS.md`、`DEFEAT_EVENTS.md`。
+- 接手的人：第 1 節的寫法照用；量件數用第 2 節的方法，check-pack 先排除 BN10 的三件。
+
+## 總指揮審定（2026-12-05）
+- 交 M7-engine-H（排在 engine-G 之後，engine-G 已經滿載）：BN1（stage 的 where 帶地圖與區）、BN2（讀 `cm:*` 延後效果）、BN3（收尾時點；之後把固定值換回）、BN10（`scout_reveal`、`cyber_lock` 對假狀態防呆，這是明確 bug，優先）、BN13（`order` 觸發帶持約人勢力與個人）、BN14（契約事件的 `$a`、`$faction` 綁定）、BN15＋BN17（契約變動的效果種類、忠犬與義體 id）、BN16（規矩、逾期、面板動作發觸發點；逾期三件不要重複套用，事件或引擎擇一，建議引擎套用、事件只寫敘事與選項）。
+- BN4、BN6～BN9：維持近似。
+- BN5：一個選項一個成人場景，第二場改成後續事件接（收束）。
+- BN11：採用。IMP-26 讓 events.py 跳過已有 id；IMP-19 的四件保留，之後比對文字差異列進總表。
+- BN12：採用，交 IMP-26。
+- BN18：維持固定 16（收束），量大再補公式。
+- 查不到的要地與街區（含 `b_kabuki42_mid_south`）：等切片 C 轉入街區後再量，不改內容。
+- 接手：DOC-EV3 從打工 `wk_` 起，接著街頭、吉祥物、ADULT、LURE、DEFEAT；等有空位再派（上限 4）。

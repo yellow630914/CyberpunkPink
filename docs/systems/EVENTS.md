@@ -34,6 +34,7 @@
 | `category` | 類型：人情、麻煩、機會、傳聞、買賣、慾望（3.5 節） |
 | `cast` | 登場角色 0～4 位（代號慣例 `$a`～`$d`；M7-engine-A）：指定的固定 NPC、主角認識的人、或依當下的區新生成的人（[NPC_SYSTEM](NPC_SYSTEM.md) 第 4 節）。生成的人（`gen`）可以指定 `gender`（一個性別、性別的陣列，或照版本寫的 `{ default?, masc?, yuri? }`，沒寫那一格用 `default`）、`occupation`（職業文字）、`wealth_min`（財富至少 0～5）、`age`（18～75，或 `[最少, 最多]`）。**版本先定，再生人**：事件視窗沒拿到指定的版本時照主角的性別抽（[DATA](DATA.md) 第 1 節；登場角色的性別全被內容篩選關掉的版本不抽，見第 6 節），`gen.gender` 照抽到的那一版取；家園事件可寫 `home: resident｜lodger｜cohabit｜contract｜visitor｜staff`，從家裡這一類人挑一位（見 4.6 節，暫定）；**`{ trigger: 'with' }`**（M6 收尾）：讀這次觸發點帶來的人，目前只有 `work` 的 `where.with`（打工帶的夥伴；他要在 `state.actors` 裡，查不到沒人答，照臨時登場處理）。導演問掛點 `director.cast` 時 payload 多一欄 `tokens`（觸發點的代號），事件不是從帶代號的觸發點來的就沒有；不再用暫存變數傳 |
 | `blocking` | 要回應才能繼續（預設是）；不擋的叫**通知** |
+| `chain_only` | `true`：**只由別的事件帶出**（M7-engine-G；dev/adr/0052 第八節）。範圍的機率擲不到它，只有指示 `chain` 與效果 `event_seed`（長出來的那一件）開得了。`triggers` 照寫：`event_seed` 長出來之後等的是哪一個觸發點。不要再用 `requires: flag { key: never }` 擋（`event_seed` 照查 `requires`，那樣永遠開不了） |
 | `options` | 回應，最多 4 個（2.3 節） |
 | `tags` | 內容標籤（第 6 節） |
 | `repeat_days` | 同一件事幾天內不再出現（不寫照範圍的預設） |
@@ -45,6 +46,7 @@
 
 | 類 | 條件 |
 |---|---|
+| 沉溺（M7-engine-G 確認，不另加條件） | **沉溺的範圍**寫 `track { track: sink, min?, max? }`（「沉溺 50 以上」是 `{ kind: track, track: sink, min: 50 }`）。流竄 AI 的「某標籤有或深，或沉溺超過 65」整句就是 `lure_open { ai }`（牠沒被篩選關掉，而且主角有牠的標籤或真正的沉溺超過 `lure_rule.open_sink`，預設 65），不要拆成兩個條件 |
 | 角色 | 屬性、基本功等級、沉溺的範圍、餘韻層數、感載、生命值低於一半、橋參數、傾向等級、身上的義體與惡意韌體、調校、有沒有橋 |
 | 外表 | 曝露度、風格、**穿著**（`wearing`：穿著哪一件、哪一類、哪一格，或那一格空著；2.2.1 節，暫定，M6 實作）、獸化、光紋露不露出來 |
 | 名聲 | 街頭信譽的階、這一區的豔名、某勢力的敵對值與好感、公信力、人氣 |
@@ -142,7 +144,7 @@
 | `lock` | 鎖一件義體若干小時 | |
 | `time` | 推進若干小時 | 不另外夾；整個行動花的時間受行動種類的時間上限管（[AI_TASKS](../plan/AI_TASKS.md) 3.1 節） |
 | `move` | 帶到一個固定的地點或場景地圖 | 現實不用隨機地圖。寫 `block` 是搬人（世界的效果）。`{ kind: 'move', site, floor?, at? }`（沒有 `block`）是**指示**，走掛點 `director.move`：`site` 由 sites 回答，`area`、`net` 由各自的功能回答；`floor` 寫整數（第幾層）或圖 id，`at` 是那一層的標記 id。載入時要地、`floor`、`at` 查不到就擋下，`block` 與 `site`／`area`／`net` 同寫也擋下；執行時沒人回答就略過。人已經在同一處裡時只換層、不重開。一組結果最多一個指示（含 `move`）。固定子網一律從入口進（不收 `floor`、`at`） |
-| `fight` | 開一場戰鬥，敵人照當下的區與勢力 | |
+| `fight` | 開一場戰鬥，敵人照當下的區與勢力 | 兩種寫法。**完整**：`{ foes, cover?, faction? }`，`foes` 是敵人的陣列。**簡寫**（M7-engine-G，dev/adr/0052 第五節；設計書只寫「戰鬥（某勢力）」的都是這個）：`{ faction?, grade?, ranks?, cover? }`，沒寫 `foes`，敵人照預設組：**等級**照 `grade` → 網內戰是這一趟的等級 → 委託副本的地圖上是委託的等級（掛點 `director.grade`）→ 區的等級；**位階**照 `ranks`（1～6 個 `minion`、`elite`、`boss`）→ 這件事件的範圍（`event_scope`）的 `fight.ranks` → `event_rule` 的 `fight.ranks` → 2 雜兵＋1 精英；**勢力**照 `faction`（`$faction` 換不到的拿掉）→ `none`，那個勢力挑不到兵種時整場退成 `none`。寫了 `foes` 就不能寫 `grade`、`ranks` |
 | `start` | 開一場獨立的活動（暫定：目前只有輿論戰 `opinion`），帶 `setup`，格式由那種活動自己驗 | 活動要在可開的清單（`startable`）裡，載入時查；開不成整步不成立，和 `fight` 一樣；戰敗事件也可以寫 |
 | `start_commission` | 生成一件委託，`{ fixer?, type?, why? }`（暫定） | 沒寫 `fixer` 是主角所在那一區的中間人（照 id 排第一位），沒有就整筆拿掉並提醒；`type` 要是那位中間人做的委託類型，沒寫照他平常的抽法。生成的委託放進他的「指名的委託」，七天內排在板子第一、接了就拿掉。**內建專用、不給 AI**。AI 寫委託內容的 `commission_gen` 是中間人的讀表（[AI_TASKS](../plan/AI_TASKS.md) 3.17 節）：打開委託的簡報時讀、按「接」時帶上；事件開的委託一樣在板子上，接的時候一樣可以帶（3.7 節）。M7-event-effects；讀表 M7-ai-wiring-a（已接） |
 | `tuning` | 一個調校 | 強制裝上一個調校（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 4 節）。拆要手術：義體學 DC 19，或付錢給原廠卸載。只有戰敗事件與流竄 AI 的事件能用 |
@@ -375,13 +377,13 @@
 |---|---|
 | `enter_block` | 走進一塊街區 |
 | `walk` | 在街區裡每走 10 格 |
-| `enter_bridge` | 走進一塊橋接區 |
+| `enter_bridge` | 走進一塊橋接區（`where` 是 `{ district, block }`，和 `enter_block` 一樣；在橋接區裡走動照街區每 10 格發 `walk`）。橋接區的事件寫 `enter_bridge`、`walk`，不寫 `enter_block`（M7-engine-G 定案） |
 | `enter_facility` | 走上一個設施格（店、診所、夜店、潛艙店……） |
 | `transit_wait` | 在月台等車 |
 | `transit_stop` | 公共交通每停一站 |
 | `transit_taxi` | 搭浮空計程車出發與抵達時各一次 |
 | `vehicle_drive` | 開自己的車出發與抵達時各一次（M7；`where` 帶 `phase`（`depart` 或 `arrive`）、`class`、`district`、`block`；現在沒有事件掛，留給之後的路上的事） |
-| `enter_floor` | 進要地的一層，或內海的一個區、子網的一層（網內的 `where` 多帶這一趟的 `faction`；**固定子網另帶 `fixed: true`**，企業環礁的事件靠它只在固定子網出現，M6 收尾） |
+| `enter_floor` | 進要地的一層，或內海的一個區、子網的一層（網內的 `where` 多帶這一趟的 `faction`；**固定子網另帶 `fixed: true`**，企業環礁的事件靠它只在固定子網出現，M6 收尾）。**內海的公開區**（港灣 `harbor`、大街 `avenue`、樂園島 `paradise`）走進一塊街區與在裡面每走 10 格都發這一個，`where` 是 `{ face: net, region: harbor｜avenue｜paradise, district, block }`，不發 `enter_block`、`walk`（M7-engine-G；街區的欄位 `net_zone` 標出是哪一區） |
 | `wall` | 第一次穿過牆（深海過牆到渡口）：掛在渡口的 `crossDraft` 報告上，只發一次；`where` 照牆那一趟（CYBERSPACE 8.6 節，M6 收尾） |
 | `evergleam_rest` | 在永晝園「留一會兒」（報告 `evergleam.stay`）；`where` 帶 `layer`，在某個區帶 `zone`（M6 收尾） |
 | `open` | 開鎖、開檔案庫、搜索 |
@@ -530,18 +532,18 @@
 - **各區的等級**（事件給的物品與零件不超過這一級，2.4 節）：蜂巢 I；舊港 I～II；四十二番街 II；櫻町 II；鏽帶 II～III；地下層淺層 II、中層與深層 III；玻璃岸 III；冠冕區 IV。現金的數目照同一個等級的打工與小委託收入抓。
 - **比氣勢的四級結果**：大成功，對方退走，這一區今晚不再抽到同一勢力的對峙；成功，對方退走；失敗，開打；大失敗，開打，主角帶狀態「被壓住」（第一回合行動點 −1）。好感 60 以上而且敵對值 40 以上時，第一次改成傳話與抵帳委託（[FACTIONS](../world/FACTIONS.md) 5.3 節）。寫法見 [EVENTS_CITY](../content/EVENTS_CITY.md) 開頭的共通約定。
 
-**地點種類 → 觸發點**（DOC-EV1；事件書的「在哪、條件」照這張寫觸發點，轉換器從觸發點與 `where` 讀，不從地名推。觸發點的清單在 `engine/data/rules/event_scopes.json`；橋接區的觸發點還沒定，寫「（橋接區，觸發點待 engine-G）」，不猜）：
+**地點種類 → 觸發點**（DOC-EV1；事件書的「在哪、條件」照這張寫觸發點，轉換器從觸發點與 `where` 讀，不從地名推。觸發點的清單在 `engine/data/rules/event_scopes.json`；橋接區與內海公開區的兩列 M7-engine-G 定案）：
 
 | 地點種類 | 觸發點 | `where` 寫法 | 範圍 |
 |---|---|---|---|
 | 街區（街上走動、進一個街區） | `enter_block`、`walk` | 寫街區名，轉換器查 LAYOUTS 的街區 id | 街頭 |
-| 橋接區 | 待 engine-G | 寫「（橋接區，觸發點待 engine-G）」 | 街頭 |
+| 橋接區 | `enter_bridge`、`walk`（M7-engine-G 定案） | 寫橋接區的名字，轉換器查 LAYOUTS 的 id（`br_…`） | 街頭 |
 | 車廂、月台 | `transit_stop`（等車 `transit_wait`、計程車 `transit_taxi`） | — | 街頭／車上 |
 | 露宿 | `sleep_out` | — | 街頭 |
 | NPC 自己的日子 | `npc_life` | `{ npc, what }` | 街頭／家園 |
 | 吉祥物出沒 | `walk`、`transit_stop` | — | 吉祥物 |
 | 要地的某一層 | `enter_floor`、`open`、`rest` | `` `where: { site: st_…, floor: … }` ``（層 id 照 LAYOUTS） | 要地 |
-| 內海的公開區（港灣、大街、樂園島） | `login`（近似：公開區沒有可走的地點觸發，BM5） | — | 子網與內海 |
+| 內海的公開區（港灣、大街、樂園島） | `enter_floor`（走進與走動；M7-engine-G）；登入那一刻的事照舊 `login` | `` `where: { face: net, region: harbor｜avenue｜paradise }` ``（大街 `avenue`、港灣 `harbor`、樂園島 `paradise`） | 子網與內海 |
 | 迷宮館、沉船帶、暗礁、環礁、子網 | `enter_floor` | `` `where: { face: net, region: …, fixed? , faction? }` `` | 子網與內海 |
 | 深海 | `deep_sea` | `` `where: { face: net, region: deep, sea, state, depth }` `` | 子網與內海 |
 | 自己的據點 | 進家門 `home`、睡一覺醒來 `rest`、週一結算 `weekly`、店面出事 `shop_trouble` | 週一：欠繳兩週以上 `` `where: { debt: true }` ``；上門的勢力用 `$visit` 指 | 家園 |
@@ -585,6 +587,7 @@
 - 化身在網內，所以傷害一律是感載；倒下、釘住與扣線照 [CYBERSPACE](CYBERSPACE.md) 第 6 節。
 - 沉船帶與深海的事件多半帶沉溺；深海的「交易」不是事件，是談判（[NETRUNNING](NETRUNNING.md) 第 7 節）。
 - 大街禁止戰鬥：事件不會出 `fight`。
+- **公開區的觸發點**（M7-engine-G）：港灣、大街、樂園島是內海的街區（和現實同一套地圖引擎，街區寫 `net_zone`），走進來、走動發 `enter_floor`，`where.region` 是 `harbor`、`avenue`、`paradise`；只在登入那一刻的事寫 `login`。公開區的街區資料還沒有進包之前，寫 `enter_floor` 的事件不會發生（見 dev/work/M7-engine-G.md 的 GG 段）。
 
 | 事件 | 在哪、條件 | 選項與檢定 | 結果 |
 |---|---|---|---|
@@ -810,7 +813,7 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
 
 ## 5. 連鎖與收尾
 
-- **事件只能連一層**：一件事件的結果可以直接帶出另一件（`chain`），被帶出的那件不能再帶。更長的鏈用特殊任務寫，或用旗標把幾件事件、線索、委託接起來，再歸進同一個**系列**方便整理（[SERIES](SERIES.md)；系列只管分組，不管邏輯）。
+- **事件只能連一層**：一件事件的結果可以直接帶出另一件（`chain`），被帶出的那件不能再帶。只該由別的事件帶出、不該自己被擲到的那一件寫 `chain_only: true`（2.1 節）。更長的鏈用特殊任務寫，或用旗標把幾件事件、線索、委託接起來，再歸進同一個**系列**方便整理（[SERIES](SERIES.md)；系列只管分組，不管邏輯）。
 - 事件的結果寫成一份 `event` 報告（[GAME_DESIGN](../GAME_DESIGN.md) 第 9 節），共同記憶照 [NPC_SYSTEM](NPC_SYSTEM.md) 8.1 節記。
 - 輿論戰的「城市事件」（[OPINION](OPINION.md) 5.3 節）是棋盤的天氣，不經過這個導演。
 

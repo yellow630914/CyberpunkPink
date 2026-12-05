@@ -231,6 +231,19 @@ export const DEFAULT_LOOK_RULES: LookRules = {
   outfit: { template: '', carry: '', carry_by_occupation: [], fallback_style: '' },
 }
 
+/**
+ * 規則表裡的文字表（路徑）：內建預設是空的，規則包 engine/data/rules/npc_rules.json 帶完整的詞庫。
+ * M2-data-rules 逐格比對「資料＝預設」時跳過這幾格；它們的出處由 NPC-GEN-1 的資料測試驗（轉換器產生的與手寫的對照）。
+ */
+export const NPC_TEXT_TABLES: readonly string[] = [
+  'names.reserved', 'names.nick.street', 'names.nick.job', 'names.nick.match',
+  'looks.parts', 'looks.age.lines', 'looks.beard.lines',
+  'looks.cyber.template', 'looks.cyber.used', 'looks.cyber.names', 'looks.cyber.brands', 'looks.cyber.views',
+  'looks.beast.lines', 'looks.beast.ear', 'looks.beast.ear_locked', 'looks.beast.locked_note', 'looks.beast.locked_districts', 'looks.beast.tail',
+  'looks.beast.mech', 'looks.beast.mech_tail', 'looks.beast.bio', 'looks.beast.bio_tail', 'looks.beast.colors', 'looks.beast.furs',
+  'looks.styles', 'looks.style_by_faction', 'looks.style_by_occupation', 'looks.outfit',
+]
+
 // ---- 格式 ----
 
 const keysOnly = (o: Record<string, unknown>, at: string, keys: readonly string[]): string[] => Object.keys(o).filter((k) => !keys.includes(k)).map((k) => `${at}.${k}：沒有這個欄位（可以寫：${keys.join('、')}）`)

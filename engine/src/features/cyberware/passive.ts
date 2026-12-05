@@ -65,11 +65,14 @@ export const activePieces = (state: GameState, actor: ActorId): CyberPiece[] => 
 export interface SceneBodyAnswer {
   parts?: string[]
   sensitivity?: Record<string, number>
+  /** 部位的標籤（NS-FOLLOW-1、GNS-4）：義體加的部位、碰到的部位都帶 cyber（被動「開震動」的「義體部位」看它） */
+  tags?: Record<string, string[]>
 }
 
 export function sceneBody(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, layer: string): SceneBodyAnswer | undefined {
   if (layer !== 'meat') return undefined
   const found: Array<{ adds: string[]; sensitivity: Record<string, number> }> = []
+  const cyber = new Set<string>()
   for (const piece of activePieces(state, actor)) {
     const sp = pieceBlueprint(k, piece)?.scene_parts
     if (!isRecord(sp)) continue
@@ -77,6 +80,8 @@ export function sceneBody(k: Pick<Kernel, 'content'>, state: GameState, actor: A
     const sens: Record<string, number> = {}
     if (isRecord(sp.sensitivity)) for (const [part, n] of Object.entries(sp.sensitivity)) if (typeof n === 'number' && Number.isFinite(n) && n !== 0) sens[part] = n
     if (adds.length > 0 || Object.keys(sens).length > 0) found.push({ adds, sensitivity: sens })
+    // 義體部位：加的部位、敏感度寫了的那個部位（換掉的部位）；'all' 是全身的修正，不指哪一個部位
+    for (const part of [...adds, ...Object.keys(sens)]) if (part !== 'all') cyber.add(part)
   }
   if (found.length === 0) return undefined
   const parts = [...new Set(found.flatMap((f) => f.adds))]
@@ -91,7 +96,8 @@ export function sceneBody(k: Pick<Kernel, 'content'>, state: GameState, actor: A
   if (parts.length > 0) out.parts = parts
   const nonZero = Object.fromEntries(Object.entries(sensitivity).filter(([, n]) => n !== 0))
   if (Object.keys(nonZero).length > 0) out.sensitivity = nonZero
-  return out.parts || out.sensitivity ? out : undefined
+  if (cyber.size > 0) out.tags = Object.fromEntries([...cyber].map((part) => [part, ['cyber']]))
+  return out.parts || out.sensitivity || out.tags ? out : undefined
 }
 
 /** 這個人身上義體的怪癖（含設計圖上寫死的以外，成品與內嵌零件帶的）：用在畫面。partOf 先查過，零件查不到的略過。 */

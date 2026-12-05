@@ -3231,6 +3231,45 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2516 | **NPC 自動的一步**：沒有 AI 時 NPC 的 `choiceFor` 只挑連接技能（說話、主動、姿態、道具交給 AI 的 `scene_turn`）；NPC 的被動與反應照樣生效 | ADR 0050 第九節 | `tests/features/M7-night-skills.test.ts`「2516」 |
 | 2517 | **座位不多寫**：座位的 `used`、`fx`、`stances`、`revealed`、`bonus`、`service`、`dom_dice`、`restrain_full`、`first_basic`、`free_grant`、`parts_extra`、`any_part` 與場景的 `occasion`、`place_kind`、`focus` 只在用到時才寫；沒用到新鍵的場景存檔形狀和之前一樣 | ADR 0050 第七節 | `tests/features/M7-night-skills.test.ts`「2517」 |
 
+## M7-DD4（代幣操作：登錄表 `k.battle.tokens`、驅散涵蓋技能 buff、偷取、反轉、引爆；感載的持續傷害改成戰鬥狀態 `load_dot`；反應裡的攻擊看距離與彈匣；併 GDD1-1 (a)、GDD5-3、GDD2-2 (b)；dev/work/M7-DD4.md、dev/adr/0051）
+
+不變式號碼 2482～2494（M7-DD2 用到 2481、M7-night-skills 從 2500 起，2495～2499 仍是空號）。測試在 `engine/tests/features/M7-DD4.test.ts`；跟著改的既有測試：`engine/tests/features/M1b-ops.test.ts`（效果清單加 `steal`、`flip`、`detonate`）、`M1b-hack.test.ts`、`M1b-review-features.test.ts`（W013）、`M3-skill-net-a.test.ts`、`M7-skill-netrunner-meat.test.ts`、`B015-lost-turn-hack-summons-timers.test.ts`、`tests/whitebox/hack-m1b.whitebox.test.ts`（快駭的持續型改成看 `load_dot` 狀態、用 `beginTurn` 跳）、`M7-DD1.test.ts`「2454」（`DEFAULT_STATUSES` 只有 `load_dot` 寫了 `stacksMax`）。
+
+| # | 不變式 | 規格出處 | 測試 |
+|---|---|---|---|
+| 2482 | **代幣登錄表**：`k.battle.tokens(id, owner, def)` 登記一個來源（`list`、`remove`、`take`，會反轉的再給 `flip`），同一個 id 再登記丟錯；核心的戰鬥狀態（`status`）在 `createKernel` 最先登記，abilities 登記 `buff`；`tokensOf(content, unit)` 照登記的順序、每個來源照身上的順序；`tokenMatches` 和 `statusIs` 同一套選擇子（`kind`、`dot`、`tag:<字>`） | COMBAT_SYSTEM 第 4 節；AUDIT-dd2 DD4；ADR 0051 第一節 | `tests/features/M7-DD4.test.ts`「2482」 |
+| 2483 | **戰鬥狀態這個來源**：一筆是 `{ source: status, id, name, kind, tags, stacks, dot, by, flipTo }`；`dot` 照 `statusIs`（含 `dose`）；`flipTo` 是相反的那一種的名字（自己寫的 `opposite`，沒寫就找寫了自己的那一種：`statusOppositeOf`）；`remove` 是 `removeStatus`（不做 `on_end`） | COMBAT_SYSTEM 第 4 節；ADR 0051 第一、三節 | `tests/features/M7-DD4.test.ts`「2483」 |
+| 2484 | **技能 buff 這個來源**：效果 `buff` 多 `kind`（五種之一，沒寫是 `buff`，存的時候 `buff` 不寫）；給的時候記 `span`（`turns`）；有修正的才有 `flipTo`（「反」＋名字）；一律一層、不算持續傷害；`remove` 記「某某的X結束了。」、不做 `on_end` | SKILLS 1.8 節；ADR 0051 第二節 | `tests/features/M7-DD4.test.ts`「2484」 |
+| 2485 | **驅散走登錄表**：`unstatus { kinds }` 照 `tokensOf` 的順序解 `count` 個對到的（戰鬥狀態在前、buff 在後），`stacks` 對疊不了的 buff 是整筆；`unstatus { status }`、`cleanse { status }` 的 id 戰鬥狀態優先、沒有再找 buff；`cleanse { by }` 只看戰鬥狀態 | COMBAT_SYSTEM 第 4 節；ADR 0051 第一節 | `tests/features/M7-DD4.test.ts`「2485」 |
+| 2486 | **「帶著某一類」問登錄表**（GDD5-3）：`statusKindBlock` 看 `tokensOf` 的每一個代幣 `tokenMatches`；技能 buff 照它的 `kind` 算；`load_dot` 算 `dot`；`tag:` 只有戰鬥狀態有 | SKILLS 1.8 節；M7-DD5 GDD5-3；ADR 0051 第一節 | `tests/features/M7-DD4.test.ts`「2486」 |
+| 2487 | **偷取**：效果 `steal { kinds?, count? }`（沒寫 `kinds` 只偷 `buff` 類、`count` 1）從目標拿到做的人身上，記「X 偷走了 Y 的Z（N 層）。」（`data.stolen`）；buff 整筆搬、`by` 與 `of` 換成做的人、時間照 `span` 重算、綁機體的做的人沒有機體就不搬；戰鬥狀態先看做的人吃不吃（不吃的不搬、原本的留著），吃的話照搬層數、`data`、`turnStart`、`n`、`dose`，給的人是做的人、不擲豁免；自己、退出的、替身不做；`last.ok` 是偷到沒有 | COMBAT_SYSTEM 第 4 節；SKILLS 1.8 節；ADR 0051 第二、三節 | `tests/features/M7-DD4.test.ts`「2487」 |
+| 2488 | **反轉**：效果 `flip { kinds?, count? }` 只挑有 `flipTo` 的；戰鬥狀態拿掉、給相反的那一種同樣的層數（給的人是做反轉的人、不擲豁免；相反的那一種被免疫擋下，原本的照樣沒了），記「某某的X被反轉成Y。」（`data.flipped`）；buff 每一筆修正取負號（`valueOf` 乘 −1）、名字前加「反」、增益與減益互換，再反轉一次還原；沒有相反的不動 | COMBAT_SYSTEM 第 4 節；AUDIT-dd2 AR3；ADR 0051 第二、三節 | `tests/features/M7-DD4.test.ts`「2488」 |
+| 2489 | **引爆**：剩下的回合（`statusTurnsLeft`：`once` 1、到某人的回合開始或結束 `until.turns`、到第幾輪結束是那一輪減現在加一、其餘 `DETONATE_OPEN_TURNS` 3）× 層數（照層數乘的）× 每回合的量 × `pct`%；生命一次扣（不看護甲、骰子一次擲完、扣到 0 倒下算做的人的）、感載 `turn_start.load` exact、`dose` 每層每回合擲一次照敏感度、歸給做的人；先拿掉（不做 `on_end`）記「某某身上的X（N 層）被引爆了。」；效果 `detonate { status? \| kinds?, pct? }`（兩個只能寫一個；沒寫 `kinds` 是 `dot`；不是持續傷害的跳過） | COMBAT_SYSTEM 第 4 節；CORE_RULES 7.4 節；ADR 0051 第五節 | `tests/features/M7-DD4.test.ts`「2489」 |
+| 2490 | **感載的持續傷害是核心的狀態**（GDD1-1 (a)）：`DEFAULT_STATUSES.load_dot`（減益、到自己的回合開始 3 回合、最多疊 3 層）；`BattleStatus.dose { load, tags?, label? }`：給的時候帶就換成新的、沒帶留著原本的；有 `dose` 才記 `n`、才算 `dot`、`immune:dot` 才擋；`battleProblems` 擋壞掉的 `dose` | COMBAT_SYSTEM 第 4 節；DATA 第 2 節；ADR 0051 第四節 | `tests/features/M7-DD4.test.ts`「2490」 |
+| 2491 | **回合開始時的 dose**：`beginTurn` 在數字的發作之後、`on_turn_start` 之前做 `run.statusDose`：每層擲一次公式（照 `n`）加起來，做的人是給的人、用 `dose.tags` 包著（過載的 `tags`），照帶著的人的敏感度換算，紀錄的括號是 `label`；給的人不在這一場時沒有歸屬；失去回合也照擲；沒有感載軌的不做 | COMBAT_SYSTEM 第 4 節；NETRUNNING；ADR 0051 第四節 | `tests/features/M7-DD4.test.ts`「2491」 |
+| 2492 | **`hack.dot` 給 `load_dot`**：`dose` 帶那一招的公式、施放時的行動標籤、招式名；時間是 `turns`（至少 1）；再掛一次多一層、時間重算；記一拍（疊上去寫「感載持續傷害 N 層」）；不再寫 `ext.hack.dot`；沒有橋的照舊無效；免疫 `dot` 擋得下；`unstatus { kinds: [dot] }` 解得掉 | SKILLS 1.8 節；NETRUNNING；AUDIT-dd2 AR2；ADR 0051 第四節 | `tests/features/M7-DD4.test.ts`「2492」 |
+| 2493 | **反應裡的攻擊照近戰距離與彈匣檢查**（GDD2-2 (b)）：`run.reacting` 時效果 `attack` 先問 `reachBlock`：近戰要近身、要花彈藥的彈匣要有（卡彈另外說）、射程不擋；打不到記一拍「某某打不到某某（原因）。」（沒有 tag，`data.unreachable`）、`last.aborted`、不扣彈匣、不擲骰；不在反應裡的照舊 | COMBAT_SYSTEM 第 4 節；M7-DD2 GDD2-2；ADR 0051 第六節 | `tests/features/M7-DD4.test.ts`「2493」 |
+| 2494 | **參數表與登錄**：`steal`、`flip`、`detonate` 由 combat 註冊、各有參數表（例子過格式檢查）；`buff` 的參數表有 `kind`（五種）；`unstatus`、`cleanse` 的說明寫到 buff | DATA 第 2 節；ADR 0051 | `tests/features/M7-DD4.test.ts`「2494」 |
+
+## M7-engine-G（事件批次轉換卡住的引擎缺口：直播目標多十一種事件與 `key`／`stage`／`value_min`／`value_max` 篩選、多段的 `swap`、簡寫的戰鬥指示、內海公開區的 `enter_floor`、`chain_only`、家園的債權人與沒收幾種；dev/work/M7-engine-G.md、dev/adr/0052）
+
+不變式號碼 2180～2191（用掉「M7 平行工單留下的空號」那一段 2180～2191 的跳號：2482～2494 已由 M7-DD4 用掉，2518 之後有別的工單同時在加）。測試在 `engine/tests/features/M7-engine-G.test.ts`；跟著改的既有測試：`engine/tests/features/M5-live.test.ts`（事件的封閉清單多十一種）、`engine/tests/features/M5-commission-opinion.test.ts`（里程碑那一拍的資料多 `last`、`gained`、`fought`、`alert`）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2180 | **直播目標多十一種事件與四種篩選（格式）**：`stream_goal.check.event` 多 `stage_without_link`、`link_held`、`decisive_without_combat`、`item_secured`、`decisive_clear`、`ally_overload`、`host_result`、`opinion_cells_cleared`、`opinion_win_with_fake`、`opinion_cell_held_end`、`opinion_wind_end`；`key` 只給帶鍵的（`link_held`、`opinion_cell_held_end`、`host_result`）、`stage` 只能是 `decisive` 而且只給戰鬥、`stage_done`、`opinion_result` 與輿論戰結束的四個、`value_min`／`value_max` 只給帶一個數字的（`decisive_clear`、`item_secured`、`host_result`、`opinion_wind_end`），`value_min` 不能大於 `value_max`，帶一個數字的事件不收 `value` | MEDIA 1.2 節；DATA 9.2 節；ADR 0052 第一節 | `tests/features/M7-engine-G.test.ts`「2180」 |
+| 2181 | **有篩選的目標另外記次數**：`filterKey(check)` 是 `事件?` 接 `value=`、`key=`、`stage=`、`min=`、`max=`（沒有篩選是 undefined，`opinion_result` 只寫 `value` 照舊記 `事件:值`）；`live.add` 照這一場每一條有篩選的目標用 `hitMatches` 對，對上的 `counts[filterKey]` 加一（同樣的條件同一筆只加一次）；`goalCount` 先看 filterKey；帶一個數字的事件的 `value` 不進 `peak`（只有 `alert_reach`、`trace_reach` 進）；`events[].key` 要是 id、`decisive` 要是布林 | DATA 9.2 節；ADR 0052 第一節 | `tests/features/M7-engine-G.test.ts`「2181」 |
+| 2182 | **戰鬥的事件帶 decisive**：報告裡最後一個 `battle` 變更（沒有就是 `state.battle`）的 `origin.ext.decisive` 是 true 時，戰鬥的每一個事件帶 `decisive`；`overload` 的目標是我方是 `ally_overload`；`battle.end` 贏了而且是決定性的多一個 `decisive_clear`（value 是 `battle.round`）；委託的副本在最後一個階段開戰時寫 `ext.decisive`，網內戰照這一趟的 `setup.decisive`（或給的 `decisive`）寫 | COMMISSIONS；ADR 0052 第一節 | `tests/features/M7-engine-G.test.ts`「2182」 |
+| 2183 | **副本里程碑那一拍**：`commission.milestone` 的資料多 `last`、`gained`（這一段拿到的連動 id，不含輿論結果的連動與麻煩）、`fought`（這一趟打贏過）、`goal`（臉上的目標種類，有才寫）、`alert`；對出 `stage_without_link`（不是最後、`gained` 是空的）、每一個 `gained` 一筆 `link_held`（key）、`decisive_without_combat`（最後、現實面、沒打贏過）、`item_secured`（最後、目標是 `take`，value 是警戒）；最後一段的 `stage_done` 帶 decisive；沒有這些資料的那一拍只有 `stage_done` | COMMISSIONS；DATA 9.2 節；ADR 0052 第一節 | `tests/features/M7-engine-G.test.ts`「2183」 |
+| 2184 | **輿論戰結果那一拍帶棋盤**：`opinion.result` 的資料多 `decisive`、`wind`、`cells_you`（id 陣列）、`cells_foe`（格數）、`fakes`（打過幾張假料，記在 `moves_used['war:fake']`）；對出 `opinion_cells_cleared`（`cells_foe` 是 0 而且沒輸）、`opinion_win_with_fake`（贏了而且 `fakes` > 0）、每一格 `opinion_cell_held_end`（key）、`opinion_wind_end`（value 是風向）；全部帶 decisive（是決定性的那一場時）；`WarResult` 本身不變 | OPINION；DATA 9.2 節；ADR 0052 第一節 | `tests/features/M7-engine-G.test.ts`「2184」 |
+| 2185 | **場景結束那一拍的 host_result**：`scene.end` 的資料有 `fit`（獨角戲是 `pace`）時多一筆 `host_result`，value 是那個數字、key 是 `rating` | DATA 9.2 節；ADR 0052 第一節 | `tests/features/M7-engine-G.test.ts`「2185」 |
+| 2186 | **stage.swap**：只能和 `inherit` 一起寫；`{ 舊: 新 }` 的鍵與值都要是 `cast` 的 role 或 `pc`、不能換成自己；`resolveBody` 只換繼承來的 `text` 與 `options`（整個字串、結尾的 `_$鍵`、句子裡夾著的 `$鍵`、物件的鍵都換，`id` 不換，一次換完所以 `{a:b, b:a}` 是對調），這一段自己寫的不換；這一段的 `adult_scene` 在換過之後蓋上 | DATA 第 5 節；ADR 0052 第四節 | `tests/features/M7-engine-G.test.ts`「2186」 |
+| 2187 | **簡寫的戰鬥指示**：`fight` 沒寫 `foes` 時 `grade` 要 1～5、`ranks` 要 1～6 個 `minion`／`elite`／`boss`；寫了 `foes` 不能寫 `grade`、`ranks`；`defaultFoes` 的等級照指示 → `director.fight` 回答的 `grade` → `director.grade` 回答的最高 → `areaGrade`，位階照指示 → `fightRanksFor`，勢力照指示 → `none`（挑不到那個勢力時整場退成 `none`），每一個是 `enemy_pick`、seed `event/<id>/r<報告序號>/<第幾個>`；委託在自己的副本地圖上回答 `director.grade`（委託的等級） | EVENTS 2.4 節；DATA 第 4 節；ADR 0052 第五節 | `tests/features/M7-engine-G.test.ts`「2187」 |
+| 2188 | **event_scope、event_rule 的 fight { ranks }**：只收 `ranks`（1～6 個位階），多的鍵是格式錯誤；`fightRanksFor` 照範圍的、規則的、`DEFAULT_FIGHT_RANKS`（2 雜兵＋1 精英）的順序取 | EVENTS 2.4 節；DATA 第 4 節；ADR 0052 第五節 | `tests/features/M7-engine-G.test.ts`「2188」 |
+| 2189 | **內海公開區的街區**：`block.net_zone`（小寫英數與底線）；`blockTrigger` 對有 `net_zone` 的街區回 `enter_floor { face: net, region, district, block }`，走進來與每 10 格的走動都一樣；沒有的照舊 `enter_block`、`enter_bridge`、`walk`（`where` 是 `{ district, block }`） | EVENTS 3.1、4.1、4.3 節；ADR 0052 第七節 | `tests/features/M7-engine-G.test.ts`「2189」 |
+| 2190 | **chain_only**：要是布林；`eligibleEvents` 預設略過 `chain_only: true` 的事件，`seeded: true`（`event_seed` 長出來的那一條路）才收；指示 `chain` 照 id 開，不經過它 | EVENTS 2.1、第 5 節；ADR 0052 第八節 | `tests/features/M7-engine-G.test.ts`「2190」 |
+| 2191 | **家園的三項**：`rentCreditor` 是 `home_rule.rent_creditor`（沒寫 `hizakura`），勢力查不到回 undefined；討債的 `weekly` 的 `where` 有債權人時帶 `creditor`；`home_seize` 的 `n_max` 要不小於 `n`（沒寫是 1）、最多 20，寫了是固定亂數擲 `n`～`n_max` 種；條件 `home_mod { mod, base? }` 看那一處的 `mods`（`home_has_item` 不看改裝） | DOWNTIME 7.10 節；DATA 第 4、13 節；ADR 0052 第九節 | `tests/features/M7-engine-G.test.ts`「2191」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。
@@ -3247,18 +3286,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2092 | （跳號（IMP-8-check-pack 的 2091 與 M7-log-ui-2 的 2095 之間），還沒用） | — | — |
 | 2093 | （跳號（IMP-8-check-pack 的 2091 與 M7-log-ui-2 的 2095 之間），還沒用） | — | — |
 | 2094 | （跳號（IMP-8-check-pack 的 2091 與 M7-log-ui-2 的 2095 之間），還沒用） | — | — |
-| 2180 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2181 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2182 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2183 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2184 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2185 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2186 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2187 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2188 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2189 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2190 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
-| 2191 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
 | 2192 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
 | 2193 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
 | 2194 | （跳號（M7-engine-followups-5 保留到 2179、M7-context-core 從 2200 起），還沒用） | — | — |
@@ -3371,19 +3398,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2437 | （保留給 M7-engine-E 的後續，還沒用） | — | — |
 | 2438 | （保留給 M7-engine-E 的後續，還沒用） | — | — |
 | 2439 | （保留給 M7-engine-E 的後續，還沒用） | — | — |
-| 2482 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2483 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2484 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2485 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2486 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2487 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2488 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2489 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2490 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2491 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2492 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2493 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
-| 2494 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
 | 2495 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
 | 2496 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
 | 2497 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |

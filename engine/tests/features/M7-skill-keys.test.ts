@@ -588,7 +588,8 @@ describe('K13（1892～1896）：潛網者現實欄的小鍵', () => {
     expect(f1.layers).toBe(0)
     const ram = b.a(1).pools.ram!.now
     f1.load!.now = 21
-    b.k.battle.emit('turn.start', { run: b.run([6, ...FILL]), unit: f1 })
+    // M7-DD4：持續型是核心的戰鬥狀態 load_dot，在 beginTurn 的狀態迴圈裡跳（dev/adr/0051 第四節）；跳的時候照樣帶施放時的標籤
+    beginTurn(b.run([6, ...FILL]), f1)
     expect(f1.layers).toBe(1)
     expect(b.a(1).pools.ram!.now).toBe(ram + 1)
   })

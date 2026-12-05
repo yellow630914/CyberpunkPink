@@ -137,6 +137,8 @@ export type Trigger = (typeof TRIGGERS)[number]
 /** 反應的觸發：對方要切換體位、對方的一個行動會把自己的感載推到上限、對方克制。 */
 export const REACTION_AT = ['their_switch', 'load_cap', 'their_restrain'] as const
 export type ReactionAt = (typeof REACTION_AT)[number]
+/** 反應的時機的名字（選單的開關寫「什麼時候自動用上」） */
+export const REACTION_AT_NAME: Record<ReactionAt, string> = { their_switch: '對方要換體位時', load_cap: '感載要到上限時', their_restrain: '連著你的人克制時' }
 export interface TriggerEntry { at: Trigger; when: Condition[]; effect: SceneFx }
 
 const condList = (v: unknown): v is Condition[] => Array.isArray(v) && v.every((c) => isRecord(c) && isText(c.kind))
@@ -338,6 +340,19 @@ export const isSceneCond = (k: unknown): k is SceneCondKind => (SCENE_CONDS as r
 /** 這幾種看「對方」（vs）：技能的 needs 由場景自動填這一次的對象；沒填時一對一是對方，主角在多人裡是「任何一個人」。 */
 export const VS_CONDS: readonly SceneCondKind[] = ['scene_init', 'scene_vs_exp', 'scene_vs_tag', 'scene_style_match', 'scene_body']
 export const PLACE_KINDS = ['private', 'public', 'outside'] as const
+
+/**
+ * 開場沒給 place_kind 時從地點推（NS-FOLLOW-1、GNS-9 第二步；規則寫在 dev/work/NS-FOLLOW-1.md）：
+ * 現實的場景，站在自己的住處（條件 at_home 成立）是私人；站在街區或設施（state.location 有 block 或 facility）是公共場所；
+ * 其餘（內海、沒有地點、問不出來）一律當私人。只回 'public'：私人是預設，不寫（場景存檔的形狀不變）。
+ */
+export function inferPlaceKind(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, layer: 'meat' | 'net'): 'public' | undefined {
+  if (layer !== 'meat') return undefined
+  const { block, facility } = state.location
+  if (!block && !facility) return undefined
+  const home = k.conditions.kinds().includes('at_home') && k.conditions.test({ kind: 'at_home' }, { state, stats: k.stats, timeRules: k.timeRules })
+  return home ? undefined : 'public'
+}
 const ROLE_FLIP: Record<string, string> = { guest: 'worker', worker: 'guest', holder: 'bound', bound: 'holder', none: 'none' }
 /** 外表的性別對應的身體（身體與外表不同：男娘、偽娘、TS、扶他；和 nightclass 的學習條件 look_mismatch 同一張表）。 */
 const LOOK_BODY: Record<string, string> = { male: 'masc', female: 'fem' }

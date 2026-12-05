@@ -40,14 +40,17 @@ export type SceneInput =
   | { kind: 'once'; id: 'set_init' | 'fit_floor'; value?: number; target?: ActorId }
   /** 脫下或換上一件衣服（共鳴 free_dress 給的行動；第一次不花行動點，之後照 cost.dress；只花行動點、記一行，真正的穿脫由 gear 在場景外做） */
   | { kind: 'dress' }
+  /** 反應技能的開關（NS-FOLLOW-1、GNS-3；不花行動點、不算行動）：id 是反應技能；開著的關掉、關著的打開。只有主角有 */
+  | { kind: 'react_switch'; id: string }
 
-const KINDS: readonly string[] = ['dominate', 'yield', 'tease', 'restrain', 'stop', 'end_turn', 'skill', 'item', 'talk', 'switch', 'gear', 'move_circle', 'call', 'faster', 'slower', 'once', 'dress']
+const KINDS: readonly string[] = ['dominate', 'yield', 'tease', 'restrain', 'stop', 'end_turn', 'skill', 'item', 'talk', 'switch', 'gear', 'move_circle', 'call', 'faster', 'slower', 'once', 'dress', 'react_switch']
 
 /** 輸入的格式問題（一句）；沒有問題是 null。 */
 export function inputProblem(input: unknown): string | null {
   if (typeof input !== 'object' || input === null || typeof (input as { kind?: unknown }).kind !== 'string') return '要給一個行動：{ kind: ... }。'
   const i = input as Record<string, unknown>
   if (!KINDS.includes(i.kind as string)) return `沒有「${String(i.kind)}」這種行動。`
+  if (i.kind === 'react_switch' && (typeof i.id !== 'string' || !i.id)) return '反應的開關要指明是哪一個技能（id）。'
   if ((i.kind === 'skill' || i.kind === 'item') && (typeof i.id !== 'string' || !i.id)) return `${ACTION_NAME[i.kind]}要指明是哪一個（id）。`
   if (i.kind === 'switch' && (typeof i.position !== 'string' || !i.position)) return '切換體位（單人是切換姿勢）要指明換成哪一個（position）。'
   if (i.kind === 'gear' && !isSyncGear(i.gear)) return `換檔要指明換到哪一檔（gear：${SYNC_GEARS.join('、')}）。`
@@ -512,6 +515,7 @@ export class Play {
         const info = sceneDefOf(this.k, 'skill', id, this.actor(r))
         const ud = info?.def.ud
         if (!info || !ud || ud.use !== 'reaction' || ud.at !== at) continue
+        if (this.reactOff(r, id)) continue
         if (this.seat(r).ap < ud.ap || this.limitBlocks(r, id, ud.limit).length > 0) continue
         if (info.tag && !hasTendencyTag(this.actor(r), info.tag)) continue
         if (!this.holds(ud.needs, r, by)) continue
@@ -523,6 +527,20 @@ export class Play {
       }
     }
     return null
+  }
+
+  /** 這個人把這個反應技能關掉了嗎（GNS-3：預設開）。 */
+  reactOff(w: ActorId, id: string): boolean { return this.s.seats.find((x) => x.id === w)?.react_off?.includes(id) === true }
+  /** 反應的開關：開著的關掉、關著的打開（不花行動點）；全開時座位不留 react_off。 */
+  private reactSwitch(w: ActorId, id: string, name: string): void {
+    const seat = this.seat(w)
+    const off = this.reactOff(w, id)
+    if (off) {
+      seat.react_off = seat.react_off!.filter((x) => x !== id)
+      if (seat.react_off.length === 0) delete seat.react_off
+    } else seat.react_off = [...(seat.react_off ?? []), id]
+    const me = this.isPc(w) ? '你' : this.name(w)
+    this.beats.push(beat(w, off ? `（${me}讓「${name}」時機到了自動用上。）` : `（${me}不讓「${name}」自動用上。）`, 'night.react_switch', { id, on: off }))
   }
 
   /** 這個人開著的姿態（自己開的與別人放在他身上的）。 */
@@ -904,6 +922,13 @@ export class Play {
     const me = this.isPc(w) ? '你' : '對方'
     if (s.turn !== w) return [`還沒輪到${me}。`]
     if (input.kind === 'stop' || input.kind === 'end_turn') return this.isPc(w) ? [] : ['對方沒有這個行動。']
+    // 反應的開關（GNS-3）：不花行動點、不用對象；只有主角有，要是學會了的反應技能
+    if (input.kind === 'react_switch') {
+      const info = sceneDefOf(this.k, 'skill', input.id, this.actor(w))
+      if (!this.isPc(w) || this.solo) return ['現在沒有反應的開關可以用。']
+      if (!info || info.def.use !== 'reaction') return ['這不是反應的技能。']
+      return knownSkills(this.k, this.state, w).includes(input.id) ? [] : [`你還沒有學會「${info.name}」。`]
+    }
     // 單人沒有對象：沒有主導、迎合、挑逗，也沒有圈；加快與放慢只有單人才有
     if (this.solo) {
       if (input.kind === 'dominate' || input.kind === 'yield') return ['單人沒有主導與迎合：用加快與放慢。']
@@ -1011,6 +1036,7 @@ export class Play {
           break
         }
         if (info.def.use === 'passive') return [...out.filter((x) => !x.startsWith('行動點不夠')), `「${info.name}」是被動的技能：學會就生效，不用施展。`]
+        // 反應的技能是開關（GNS-3）：時機到了自己會用上，這裡只能開或關（不花行動點）；學會了才有開關
         if (info.def.use === 'reaction') return [...out.filter((x) => !x.startsWith('行動點不夠')), `「${info.name}」是反應的技能：時機到了自己會用上。`]
         if (input.kind === 'skill' && !knownSkills(this.k, this.state, w).includes(input.id)) out.push(`${me}還沒有學會「${info.name}」。`)
         if (input.kind === 'item' && !(this.isPc(w) && this.state.inventory.some((x) => x.id === input.id && x.qty > 0))) out.push(`你身上沒有「${info.name}」。`)
@@ -1704,6 +1730,7 @@ export class Play {
       case 'dress': return this.dress(w)
       case 'once': return this.once(w, this.target(w, input), input)
       case 'faster': case 'slower': return this.tempo(w, input.kind)
+      case 'react_switch': return this.reactSwitch(w, input.id, sceneDefOf(this.k, 'skill', input.id, this.actor(w))?.name ?? input.id)
       case 'skill': {
         // 夜課技能的用法（M7-night-skills）：說話、主動、道具、姿態各走自己的；連接照舊
         const ud = sceneDefOf(this.k, 'skill', input.id, this.actor(w))?.def.ud

@@ -95,7 +95,7 @@ export interface BlockEntry extends ContentEntry {
    * 內海的公開區（港灣、大街、樂園島；M7-engine-G BM5，dev/adr/0052 第七節）：寫了就是網內的街區，走進來與走動的觸發點換成
    * enter_floor { face: 'net', region: <這個值>, district, block }（不發 enter_block、enter_bridge、walk：街頭的事不在網內發生）
    */
-  net_region?: string
+  net_zone?: string
 }
 
 export interface FacilityTypeEntry extends ContentEntry {
@@ -169,7 +169,7 @@ export function blockProblems(e: Record<string, unknown>): string[] {
   if (!isText(e.district)) p.push('要有 district（區的 id）')
   if (!isText(e.name)) p.push('要有 name')
   if (e.kind !== 'block' && e.kind !== 'bridge') p.push("kind 只能是 'block' 或 'bridge'")
-  if (e.net_region !== undefined && !(typeof e.net_region === 'string' && /^[a-z][a-z0-9_]*$/.test(e.net_region))) p.push('net_region 要是內海公開區的 id（小寫英數與底線，例 harbor、avenue、paradise）')
+  if (e.net_zone !== undefined && !(typeof e.net_zone === 'string' && /^[a-z][a-z0-9_]*$/.test(e.net_zone))) p.push('net_zone 要是內海公開區的 id（小寫英數與底線，例 harbor、avenue、paradise）')
   if (!isText(e.map)) p.push('要有 map（地圖 id）')
   const exits = e.exits === undefined ? {} : e.exits
   if (!isRecord(exits)) p.push('exits 要是 { [標記 id]: { to, arrive } }')

@@ -1,4 +1,4 @@
-// dev/work/M7-engine-G.md（事件批次轉換卡住的引擎缺口；2026-12-05）的驗收。不變式 2482～2494（佔位的空號，搬到 M7-engine-G 那一節）。
+// dev/work/M7-engine-G.md（事件批次轉換卡住的引擎缺口；2026-12-05）的驗收。不變式 2180～2494（佔位的空號，搬到 M7-engine-G 那一節）。
 // 規格：dev/adr/0052；dev/work/IMP-25.md BL1、BL2、BL3、BL7、BL10 與總指揮審定；dev/work/DOC-EV1.md BM5、BM6、BM7、BM9 與總指揮審定；
 //       MEDIA 1.2、COMMISSION_TEMPLATES 直播目標、EVENTS 2.1、2.2、2.4、3.1、4.1、DATA 第 4、5 節、9.2 節。
 // 跑法：npx vitest run tests/features/M7-engine-G.test.ts
@@ -39,7 +39,7 @@ const noBattle = { battle: null } as unknown as GameState
 // =================================================================================================================================
 // BL1：直播目標的二十九個事件名
 // =================================================================================================================================
-describe('不變式 2482：直播目標的事件多十一種、check 多 key、stage、value_min、value_max 四種篩選（格式）', () => {
+describe('不變式 2180：直播目標的事件多十一種、check 多 key、stage、value_min、value_max 四種篩選（格式）', () => {
   it('十一種新的事件都在封閉清單裡；副本模板接不上的十八種不在（改寫成接得上的，見 COMMISSION_TEMPLATES）', () => {
     for (const ev of ['stage_without_link', 'link_held', 'decisive_without_combat', 'item_secured', 'decisive_clear', 'ally_overload', 'host_result', 'opinion_cells_cleared', 'opinion_win_with_fake', 'opinion_cell_held_end', 'opinion_wind_end']) {
       expect(LIVE_EVENTS as readonly string[]).toContain(ev)
@@ -63,7 +63,7 @@ describe('不變式 2482：直播目標的事件多十一種、check 多 key、s
   })
 })
 
-describe('不變式 2483：有篩選的目標另外記次數（filterKey）；live.add 照這一場的目標一條一條對；帶一個數字的事件不記最高值', () => {
+describe('不變式 2181：有篩選的目標另外記次數（filterKey）；live.add 照這一場的目標一條一條對；帶一個數字的事件不記最高值', () => {
   it('filterKey 同樣的條件同一個鍵；hitMatches 看事件、結果、鍵、決定性、數字範圍（含兩端）', () => {
     expect(filterKey({ event: 'crit' })).toBeUndefined()
     expect(filterKey({ event: 'opinion_result', value: 'major' })).toBeUndefined()
@@ -102,7 +102,7 @@ describe('不變式 2483：有篩選的目標另外記次數（filterKey）；li
   })
 })
 
-describe('不變式 2484：戰鬥的事件帶 decisive；ally_overload、decisive_clear（打贏決定性的那一場，value 是回合數）', () => {
+describe('不變式 2182：戰鬥的事件帶 decisive；ally_overload、decisive_clear（打贏決定性的那一場，value 是回合數）', () => {
   const battleChange = (ext: Rec, round = 3): ReportDraft['changes'] => [{ op: 'battle', state: { round, units: {}, origin: { escapable: false, ext } } } as never]
   it('origin.ext.decisive 是 true 的戰鬥：每一個事件帶 decisive；打贏那一拍多一個 decisive_clear', () => {
     const d = draftOf('battle.step', [beat('overload', { target: 'a1' }), beat('overload', { target: 'f1' }), beat('battle.end', { outcome: 'win' })], battleChange({ commission: 'c1', decisive: true }, 3))
@@ -119,7 +119,7 @@ describe('不變式 2484：戰鬥的事件帶 decisive；ally_overload、decisiv
   })
 })
 
-describe('不變式 2485：副本里程碑那一拍（last、gained、fought、goal、alert）對出 stage_without_link、link_held、decisive_without_combat、item_secured', () => {
+describe('不變式 2183：副本里程碑那一拍（last、gained、fought、goal、alert）對出 stage_without_link、link_held、decisive_without_combat、item_secured', () => {
   const ms = (data: Rec) => draftOf('commission.milestone', [beat('commission.milestone', { id: 'c1', stage: 1, face: 'meat', ...data })])
   it('不是最後一段、沒拿到連動：stage_without_link；拿到的每一個是 link_held（key 是 id）', () => {
     expect(eventHits(full().game.k, noBattle, ms({ last: false, gained: [], fought: true, alert: 10 }))).toEqual([{ event: 'stage_done' }, { event: 'stage_without_link' }])
@@ -150,7 +150,7 @@ const opGame = () => makeGame({
 }).game
 const warOf = (g: ReturnType<typeof opGame>): War => (g.state.ext.opinion as { war: War }).war
 
-describe('不變式 2486：輿論戰結果那一拍帶棋盤收尾（decisive、wind、cells_you、cells_foe、fakes）；對出四種事件', () => {
+describe('不變式 2184：輿論戰結果那一拍帶棋盤收尾（decisive、wind、cells_you、cells_foe、fakes）；對出四種事件', () => {
   it('打過一張假料再認輸：fakes 是 1、不是決定性的一場；結果那一拍的資料與對出的事件', () => {
     const g = opGame()
     g.launch('opinion', { topic: 'tp_x', foe: 'pr_two' })
@@ -174,7 +174,7 @@ describe('不變式 2486：輿論戰結果那一拍帶棋盤收尾（decisive、
   })
 })
 
-describe('不變式 2487：場景結束那一拍對出 host_result（value 是契合，獨角戲是節奏；key 是評價那一級）', () => {
+describe('不變式 2185：場景結束那一拍對出 host_result（value 是契合，獨角戲是節奏；key 是評價那一級）', () => {
   it('契合與節奏', () => {
     expect(eventHits(full().game.k, noBattle, draftOf('scene.end', [beat('scene.end', { reason: 'done', fit: 88, rating: 'unforgettable' })]))).toEqual([{ event: 'scene_end' }, { event: 'host_result', value: 88, key: 'unforgettable' }])
     expect(eventHits(full().game.k, noBattle, draftOf('scene.end', [beat('scene.end', { reason: 'done', solo: true, pace: 40, rating: 'fair' })]))).toEqual([{ event: 'scene_end' }, { event: 'host_result', value: 40, key: 'fair' }])
@@ -197,7 +197,7 @@ const swapEvent = (stage1: Rec, cast: Rec[] = [{ role: 'a', npc: 'npc_x' }, { ro
   },
 } as unknown as EventBodyFields)
 
-describe('不變式 2488：stage.swap 只換繼承來的正文與選項（同時換）；鍵與值要是 cast 的 role 或 pc；只能和 inherit 一起寫', () => {
+describe('不變式 2186：stage.swap 只換繼承來的正文與選項（同時換）；鍵與值要是 cast 的 role 或 pc；只能和 inherit 一起寫', () => {
   it('$a 換成 $b：整個字串、結尾的 _$鍵、句子裡夾著的都換；選項 id 不換；這一段的 adult_scene 在換過之後蓋上', () => {
     const r = resolveBody(swapEvent({ swap: { a: 'b' }, adult_scene: { role: 'none' } }), 'masc')
     expect(typeof r).not.toBe('string')
@@ -227,7 +227,7 @@ describe('不變式 2488：stage.swap 只換繼承來的正文與選項（同時
 // =================================================================================================================================
 // BL7：事件戰鬥的預設敵人
 // =================================================================================================================================
-describe('不變式 2489：簡寫的戰鬥指示（沒寫 foes）：等級、位階、勢力的預設；挑不到退成 none；director.grade 取最高', () => {
+describe('不變式 2187：簡寫的戰鬥指示（沒寫 foes）：等級、位階、勢力的預設；挑不到退成 none；director.grade 取最高', () => {
   const base = (): BattleSetup => ({ mode: 'meat', allies: [], foes: [], origin: { escapable: true, ext: { event: 'ev_x' } } })
   it('都沒寫：區的等級、2 雜兵＋1 精英、沒有勢力；seed 是 event/<id>/r<序號>/<第幾個>', () => {
     const { game } = full()
@@ -247,6 +247,14 @@ describe('不變式 2489：簡寫的戰鬥指示（沒寫 foes）：等級、位
     expect(defaultFoes(game.k, game.state, 'ev_x', { kind: 'fight', faction: 'eden', grade: 2 }, base()).foes.every((f) => (f as Rec).faction === 'eden')).toBe(true)
     expect(defaultFoes(game.k, game.state, 'ev_x', { kind: 'fight', faction: 'zz_nobody', grade: 2 }, base()).foes.every((f) => (f as Rec).faction === 'none')).toBe(true)
   })
+  it('委託副本：人站在這件委託的地圖上時 director.grade 回答委託的等級；離開那張地圖就不回答', () => {
+    const { game } = full()
+    game.state.ext.commission = { def: { id: 'c_x', grade: 'V', stages: [] }, stage: 1, step: 'play', map: 'm_cm' }
+    game.state.maps.at = { map: 'm_cm', x: 0, y: 0 } as never
+    expect(defaultFoes(game.k, game.state, 'ev_x', { kind: 'fight' }, base()).grade).toBe(5)
+    game.state.maps.at = { map: 'm_other', x: 0, y: 0 } as never
+    expect(defaultFoes(game.k, game.state, 'ev_x', { kind: 'fight' }, base()).grade).toBe(areaGrade(game.k, game.state))
+  })
   it('格式：沒寫 foes 時 grade 要 1～5、ranks 要 1～6 個位階；寫了 foes 不能再寫 grade、ranks', () => {
     const k = k0()
     const ev = (fight: Rec) => ({ id: 'e', scope: 'street', triggers: ['walk'], text: 't', options: [{ text: 'o', outcomes: { any: [fight] } }] }) as unknown as EventBodyFields
@@ -258,7 +266,7 @@ describe('不變式 2489：簡寫的戰鬥指示（沒寫 foes）：等級、位
   })
 })
 
-describe('不變式 2490：event_scope 與 event_rule 的 fight { ranks }：範圍的先、規則的次、內建的最後', () => {
+describe('不變式 2188：event_scope 與 event_rule 的 fight { ranks }：範圍的先、規則的次、內建的最後', () => {
   it('格式與讀法', () => {
     expect(scopeProblems({ triggers: { walk: 0.1 }, fight: { ranks: ['minion', 'minion'] } })).toEqual([])
     expect(scopeProblems({ triggers: { walk: 0.1 }, fight: { ranks: [] } }).join()).toContain('fight.ranks')
@@ -273,18 +281,18 @@ describe('不變式 2490：event_scope 與 event_rule 的 fight { ranks }：範�
 // =================================================================================================================================
 // DOC-EV1 追加：BM5、BM6、BM9
 // =================================================================================================================================
-describe('不變式 2491：內海的公開區（block.net_region）走進來與走動發 enter_floor { face: net, region, district, block }', () => {
+describe('不變式 2189：內海的公開區（block.net_zone）走進來與走動發 enter_floor { face: net, region, district, block }', () => {
   const blk = (o: Rec = {}): BlockEntry => ({ id: 'bk_h', district: 'dt_net', name: '港灣', kind: 'block', map: 'm', exits: {}, facilities: {}, ...o }) as BlockEntry
-  it('有 net_region 的換成 enter_floor；沒有的照舊（enter_block、enter_bridge、walk）', () => {
-    expect(blockTrigger(blk({ net_region: 'harbor' }), 'enter_block')).toEqual({ point: 'enter_floor', where: { face: 'net', region: 'harbor', district: 'dt_net', block: 'bk_h' } })
-    expect(blockTrigger(blk({ net_region: 'harbor' }), 'walk').point).toBe('enter_floor')
+  it('有 net_zone 的換成 enter_floor；沒有的照舊（enter_block、enter_bridge、walk）', () => {
+    expect(blockTrigger(blk({ net_zone: 'harbor' }), 'enter_block')).toEqual({ point: 'enter_floor', where: { face: 'net', region: 'harbor', district: 'dt_net', block: 'bk_h' } })
+    expect(blockTrigger(blk({ net_zone: 'harbor' }), 'walk').point).toBe('enter_floor')
     expect(blockTrigger(blk(), 'walk')).toEqual({ point: 'walk', where: { district: 'dt_net', block: 'bk_h' } })
     expect(blockTrigger(blk({ kind: 'bridge' }), 'enter_bridge').point).toBe('enter_bridge')
-    expect(blockProblems({ district: 'd', name: 'n', kind: 'block', map: 'm', net_region: 'Harbor!' }).join()).toContain('net_region')
+    expect(blockProblems({ district: 'd', name: 'n', kind: 'block', map: 'm', net_zone: 'Harbor!' }).join()).toContain('net_zone')
   })
 })
 
-describe('不變式 2492：事件的 chain_only：範圍的擲骰抽不到，event_seed 長出來的那一條路收', () => {
+describe('不變式 2190：事件的 chain_only：範圍的擲骰抽不到，event_seed 長出來的那一條路收', () => {
   it('eligibleEvents 預設略過、seeded 時收；格式要是布林', () => {
     const { game } = full()
     const scope: Scope = { id: 'zz_scope', triggers: { zz_point: 1 }, cooldown_hours: 0, repeat_days: 0, daily_cap: null, priority: null, lost: 'drop', defer_hours: 1, in_commission: false, unique_in_commission: false, events_as: {} } as Scope
@@ -297,7 +305,7 @@ describe('不變式 2492：事件的 chain_only：範圍的擲骰抽不到，eve
   })
 })
 
-describe('不變式 2493：家園：討債的 weekly 帶 creditor、home_seize 的 n_max、條件 home_mod', () => {
+describe('不變式 2191：家園：討債的 weekly 帶 creditor、home_seize 的 n_max、條件 home_mod', () => {
   it('房租的債權人：rent_creditor（沒寫是緋櫻銀行）；勢力查不到不帶', () => {
     const k = (rule: Rec | undefined, factions: string[]) => ({ content: { get: (kind: string) => (kind === 'home_rule' ? rule : undefined), hasKind: () => true, has: (_: string, id: string) => factions.includes(id) } }) as never
     expect(rentCreditor(k(undefined, [DEFAULT_RENT_CREDITOR]))).toBe('hizakura')

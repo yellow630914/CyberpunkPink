@@ -142,6 +142,7 @@ import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/
 const EMPTY_LOOK = { cyber: [], beast: [], style: { tags: [], main: null, line: '' }, body: [], private: { groups: [], detail: [] } } as unknown as DerivedLook
 import { NO_BRIDGE_ABILITY, NO_BRIDGE_NOTE } from '@engine/src/features'
 import { debriefOf } from '../lib/scene/sceneView'
+import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
 import { LOG_HIDDEN_ACTIONS, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
@@ -1138,6 +1139,8 @@ export const useEngine = defineStore('engine', () => {
       const raw = sceneRawOf(game.state)
       return raw ? raw.lines.map((l) => ({ round: l.round, who: l.who, name: l.who === raw.pc ? '你' : game.state.actors[l.who]?.name ?? l.who, text: l.text })) : []
     },
+    /** 這一場夜課技能的拍子（被動、反應、主動、道具、姿態、反應的開關、體位每回合）：引擎寫的字，分好類；舊的在前 */
+    nightBeats: () => { void state.value; return nightBeatsOf(game.state.reports) },
     /** 現在輪到誰（角色的 id）、主角是誰；沒有場景是 null。畫面判斷「輪到對方了嗎」只看它 */
     turn: (): { turn: string; pc: string } | null => { void state.value; const raw = sceneRawOf(game.state); return raw ? { turn: raw.turn, pc: raw.pc } : null },
     /** 開場的確認框用的摘要（引擎的 sceneGateSummary）：誰、性質、身分、目的、會碰到的標籤、是不是單人、在哪一層；沒有場景是 null */
@@ -1190,14 +1193,16 @@ export const useEngine = defineStore('engine', () => {
       return r.status === 'applied' ? null : r.reason ?? '開不起來。'
     },
     /** 示範的場景（#/scene?scene=amber|rin）：先把對象與主角的招式放好，再開場。回傳引擎的原因或 null。 */
-    async startDemo(id: string): Promise<string | null> {
+    async startDemo(id: string, extra: { focus?: string } = {}): Promise<string | null> {
       const d = DEMO_SCENES.find((x) => x.id === id) ?? DEMO_SCENES[0]!
       const pcId = game.state.pc
       if (pcId === null) return '還沒有主角：先去建角。'
       const pcActor = game.state.actors[pcId]!
       const changes = demoSceneChanges(d, { actor: !!game.state.actors[d.partner.id], pc: pcId, ext: pcActor.ext, items: game.state.inventory.map((x) => x.id), known: Object.keys(game.state.actors) })
       const why = commit({ summary: '準備示範的場景', action: 'ui.demo_scene', changes }, { attach: true })
-      return why ?? scene.begin(d.setup, { by: 'ui', ref: d.id })
+      // 開場給 focus（被動「只看這裡」指著對象的哪個部位）：{ 對象: 部位 }；不是他的部位時引擎改挑他最敏感的
+      const focus = extra.focus ? { focus: { [d.partner.id]: extra.focus } } : {}
+      return why ?? scene.begin({ ...(d.setup as Record<string, unknown>), ...focus }, { by: 'ui', ref: d.id })
     },
     /** 在住處獨處（單人）：開一場單人的場景。引擎擋下（沒有橋、被內容篩選擋下……）回傳原因 */
     soloAtHome: (): Promise<string | null> => scene.begin({ solo: true, place: '住處' }, { by: 'ui', ref: 'solo_home' }),

@@ -17,6 +17,7 @@ import { DEFAULT_LEWD_RULES, lewdRules } from '../../src/features/lewd/model'
 import { DEFAULT_INTERACT_RULES, interactRules } from '../../src/features/npcs/interact'
 import { DEFAULT_LIFE_RULES, lifeRules } from '../../src/features/npcs/lifeRules'
 import { DEFAULT_NPC_RULES, npcRules } from '../../src/features/npcs/model'
+import { NPC_TEXT_TABLES } from '../../src/features/npcs/genRules'
 import { DEFAULT_REST_RULES, restRules } from '../../src/features/rest/model'
 import { DEFAULT_ROSTER_RULES, rosterRules } from '../../src/features/roster/model'
 import { DEFAULT_SCENE_RULES, sceneRules } from '../../src/features/scene/model'
@@ -85,6 +86,18 @@ describe('M2-data-rules：載入與引用', () => {
   })
 })
 
+/** npc_rule 的文字表（NPC-GEN-1：綽號、保留名、外貌的詞庫）內建預設是空的、資料帶完整的：逐格比對時拿掉（出處由 NPC-GEN-1-data.test.ts 驗）。 */
+const withoutText = (v: unknown): Rec => {
+  const out = JSON.parse(JSON.stringify(v)) as Rec
+  for (const path of NPC_TEXT_TABLES) {
+    const keys = path.split('.')
+    let at: Rec | undefined = out
+    for (const key of keys.slice(0, -1)) at = at?.[key] as Rec | undefined
+    if (at) delete at[keys.at(-1)!]
+  }
+  return out
+}
+
 describe('M2-data-rules：資料和功能的預設一致（逐格）', () => {
   const g = game()
   const cases: Array<[string, Rec, unknown]> = [
@@ -113,8 +126,10 @@ describe('M2-data-rules：資料和功能的預設一致（逐格）', () => {
       const { trace_start: _t, net_layers: _l, net_branch_skills: _b, opinion: _o, startable: _s, ...own } = raw(g, kind)
       // security_rule 的 M4 欄位（掃橋讀人：readers、sink_*、cyber_*）和預設的另一半 DEFAULT_PERSON_RULES 在 M4-data-rules.test.ts 驗；這裡的預設合起來比
       const expected = kind === 'security_rule' ? { ...def, ...(DEFAULT_PERSON_RULES as unknown as Rec) } : def
-      expect(kind === 'fixer_rule' || kind === 'event_rule' ? own : raw(g, kind)).toEqual(JSON.parse(JSON.stringify(expected)))
-      { const { name: _rn, ...resolvedRest } = JSON.parse(JSON.stringify(resolved)) as Rec; expect(resolvedRest).toEqual(JSON.parse(JSON.stringify(def))) }
+      // npc_rule 的文字表兩邊都拿掉再比（NPC-GEN-1）
+      const strip = (v: unknown): Rec => (kind === 'npc_rule' ? withoutText(v) : (JSON.parse(JSON.stringify(v)) as Rec))
+      expect(strip(kind === 'fixer_rule' || kind === 'event_rule' ? own : raw(g, kind))).toEqual(strip(expected))
+      { const { name: _rn, ...resolvedRest } = strip(resolved); expect(resolvedRest).toEqual(strip(def)) }
     })
   }
 

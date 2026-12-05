@@ -21,7 +21,7 @@ const props = defineProps<{
   /** 指定對象之後，選中的行動的預覽（引擎的 sceneView(selected)）；沒給就用 opts 裡的 */
   focus?: { preview: Preview; blocks: string[] } | null
 }>()
-const emit = defineEmits<{ (e: 'choose', input: SceneInput): void; (e: 'select', id: string): void; (e: 'end-turn'): void; (e: 'target', id: string | null): void }>()
+const emit = defineEmits<{ (e: 'choose', input: SceneInput): void; (e: 'react', input: SceneInput): void; (e: 'select', id: string): void; (e: 'end-turn'): void; (e: 'target', id: string | null): void }>()
 const ui = useUi()
 const eng = useEngine()
 /** 在播一步的動畫，或判定中 */
@@ -53,6 +53,13 @@ function pickChoice(_a: ActionOption, c: ChoiceOption): void {
   open.value = ''
   emit('choose', c.input)
 }
+/** 反應技能的開關（引擎的 SceneOptions.reactions）：不花行動點、不算行動，點一下就切換；留著選單開著，方便一次調整幾個 */
+function flip(r: NonNullable<SceneOptions['reactions']>[number]): void {
+  if (guard()) return
+  if (r.blocks.length > 0) { why(r.blocks); return }
+  emit('react', r.input)
+}
+const reactions = computed(() => props.opts.reactions ?? [])
 function pressInserted(o: SceneOptions['inserted'][number]): void {
   if (guard()) return
   if (o.blocks.length > 0) { why(o.blocks); return }
@@ -112,7 +119,14 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
         v-for="c in group.choices" :key="c.id" type="button" class="opt" :class="{ 'is-unavailable': c.blocks.length > 0 }"
         :title="c.blocks.length ? reasonText(c.blocks) : undefined" :data-choice="c.id" @click="pickChoice(group, c)"
       ><b>{{ c.name }}</b><small>{{ c.ap }} 點{{ choiceLines(c) ? `・${choiceLines(c)}` : '' }}</small></button>
-      <span v-if="!group.choices?.length" class="t-fine">沒有可以用的。</span>
+      <span v-if="!group.choices?.length && !(group.id === 'skill' && reactions.length)" class="t-fine">沒有可以用的。</span>
+      <template v-if="group.id === 'skill' && reactions.length">
+        <span class="k rk">反應（時機到了自動用上）<Hint>反應的技能不用施展：時機一到就自動用上，會花行動點、有次數的限制。關掉的反應，時機到了也不會自動用。開關不花行動點。</Hint></span>
+        <button
+          v-for="r in reactions" :key="r.id" type="button" class="opt rx" :class="{ off: !r.on, 'is-unavailable': r.blocks.length > 0 }" role="switch" :aria-checked="r.on"
+          :title="r.blocks.length ? reasonText(r.blocks) : undefined" :data-reaction="r.id" @click="flip(r)"
+        ><b>{{ r.name }}</b><small>{{ r.at_name }}・{{ r.on ? '自動用：開' : '自動用：關' }}</small></button>
+      </template>
     </div>
     <form v-else-if="open === 'talk'" class="pop talk" data-pop="talk" @submit.prevent="say">
       <input v-model="talkText" class="inp" placeholder="想說的話（AI 關著時用骰子判定）" data-talk-input>
@@ -139,6 +153,9 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
 .ins { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .tg { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .pop { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.rk { flex-basis: 100%; }
+.rx { box-shadow: inset 3px 0 0 var(--ram); }
+.rx.off { box-shadow: inset 3px 0 0 var(--ink-3); opacity: .7; }
 .opt { display: grid; text-align: left; padding: var(--space-3) var(--space-4); background: var(--bg-2); border: 0; cursor: pointer; color: var(--ink); max-width: 100%; }
 .opt small { color: var(--ink-3); font-size: var(--fs-fine); overflow-wrap: anywhere; }
 .talk .inp { flex: 1; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-md) var(--font); }

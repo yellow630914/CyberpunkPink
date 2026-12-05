@@ -1,7 +1,7 @@
 """M7-engine-G 留給轉換器（IMP-26）接的驗收測試：引擎已經有的寫法，轉換器還不會寫。現在會失敗，IMP-26 做完要全過。
 
 規格：dev/work/M7-engine-G.md「之後要接的」；dev/adr/0052；EVENTS 2.4（簡寫的戰鬥）、4.1（地點種類 → 觸發點）、DATA 第 5 節（stage.swap、chain_only）。
-跑法：cd tools/import && python3 -m unittest tests.test_m7_engine_g
+跑法：cd tools/import && python3 -I pending/test_m7_engine_g.py（放在 pending/，不在 tests/ 的 discover 裡；IMP-26 做完搬到 tests/）
 """
 import os
 import re
@@ -78,10 +78,18 @@ class FightShortForm(unittest.TestCase):
 class InheritSwap(unittest.TestCase):
     """BL10：繼承之後「`$a` 換成 `$b`」寫成 stage.swap { a: b }（DATA 第 5 節）。"""
 
-    PURE = re.compile(r'`inherit [^`]+`[，,]\s*`\$([a-d])`\s*換成\s*`\$([a-d])`。?$')
+    SWAP = re.compile(r'`\$([a-d])`\s*換成\s*`\$([a-d])`')
 
     def test_pure_swaps_resolve(self):
-        left = [u for u in df()['unresolved'] if self.PURE.search(u.get('text', '').replace('**', '').split('：', 1)[-1])]
+        # 只有角色對換（加上換過之後本來就會得到的 circles）的那幾段：去掉對換的片語之後沒有別的「換成」「改成」。
+        # 另外改了文字的（開場改成…、某人換成女性的…）是 stage 自己寫 text 或 options 的事，不在這一條（見工單 GG 段）
+        left = []
+        for u in df()['unresolved']:
+            t = u.get('text', '')
+            if self.SWAP.search(t):
+                rest = self.SWAP.sub('', t)
+                if '換成' not in rest and '改成' not in rest:
+                    left.append(u)
         self.assertEqual(left, [], f'還有 {len(left)} 處純角色對換沒有寫成 swap')
 
     def test_swap_written(self):

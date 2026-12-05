@@ -419,7 +419,8 @@ export const DEFAULT_NPC_RULES: NpcRules = {
   wealth: [3, 4, 3, 2, 1, 0.5],
   persona: { attrs: [], attr_count: [1, 2], quadrants: [] },
   tendency: { tag_chance: 0.5, axis_max: 3, states: { latent: 2, has: 7, deep: 1 }, culture: {}, culture_mult: 3 },
-  bridge: { none_chance: 0.1, range: [15, 60], bridgeless: [], sink: [5, 20] },
+  // bridgeless：4.6 節「野薔薇、素體教：沒有橋」（NPC-GEN-1）
+  bridge: { none_chance: 0.1, range: [15, 60], bridgeless: ['rose', 'bare'], sink: [5, 20] },
   stats: { attr: [8, 12], runner_bonus: 1, hp_base: 20, skills: { citizen: [1, 1], runner: [3, 3], staff: [1, 2] } },
   paths: {
     counts: [60, 30, 10], mid_from: 2, high_from: 4,

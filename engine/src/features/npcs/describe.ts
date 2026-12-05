@@ -7,13 +7,15 @@
 //     認識的人（knows [{ npc, rel }]）組成「名字（關係）、名字（關係）」一行，名字讀內容的 npc.name，找不到的那一筆略過；
 //     note（編輯用的備註）永遠不送；adult_notes 標 adult，只在成人路由送（外殼照 DescField.adult 分流）。
 //   生成的人：讀 actor.ext.flavor（flavor_roster 填的 appearance、personality、background、job、quirk、hook）對到欄位（job→work、quirk→lines）；
-//     沒有 flavor 時 appearance 由身體的外觀（身材帶、look.body；不含私處）與 persona 的屬性一行組成（工單：persona 與身體的外觀組一行）。
+//     沒有 flavor 時 appearance 由身體的外觀（身材帶、look.body；不含私處）與 persona 的屬性一行組成（工單：persona 與身體的外觀組一行）；
+//     生成時組好外貌句子的人（look.parts；NPC-GEN-1）外觀用那幾句，穿著是這一週的那一套（npcLookText）。
 //   不是 npcs 管的人（主角、夥伴由外殼的 pc 描述管）回 null。
 // links：這個人的勢力（faction）。描述的字原樣送，不篩選、不改寫（最高準則）。純讀。
 
 import type { DescText, GameState, Kernel } from '../../core'
 import { BODY_PARTS, NPC_DESC_FIELDS, bodyIndex, gateHolds, isRecord } from '../../core'
 import { npcDescOf } from './desc'
+import { npcLookText } from './generate'
 import { NPC_KIND, OWNER, npcOf } from './model'
 import type { Npc } from './model'
 
@@ -89,14 +91,14 @@ function fixedRows(k: Kernel, state: GameState, id: string, n: Npc): Row[] {
   return rows
 }
 
-/** 生成的人的描述：flavor 對到欄位；沒有 flavor 時外觀由 persona 與身體組一行。 */
-function genRows(state: GameState, id: string, n: Npc): Row[] {
+/** 生成的人的描述：flavor 對到欄位；沒有 flavor 時外觀由 persona 與身體組一行（有外貌句子的用句子，加上這一週的穿著）。 */
+function genRows(k: Kernel, state: GameState, id: string, n: Npc): Row[] {
   const flavor = state.actors[id]?.ext.flavor
   const f = isRecord(flavor) ? flavor : null
   const text = (key: string): string => (f && isText(f[key]) ? (f[key] as string) : '')
   const mapped: Record<string, string | readonly string[]> = f
     ? { appearance: text('appearance'), personality: text('personality'), background: text('background'), work: text('job'), lines: text('quirk') ? [text('quirk')] : [], hook: text('hook') }
-    : { appearance: [lookLine(n), attrsLine(n)].filter((x) => x !== '').join('') }
+    : lookRows(k, state, n)
   const rows: Row[] = []
   for (const fd of NPC_DESC_FIELDS) {
     const v = mapped[fd.id]
@@ -105,12 +107,18 @@ function genRows(state: GameState, id: string, n: Npc): Row[] {
   return rows
 }
 
+/** 沒有 flavor 的生成人：外觀（外貌句子，沒有就是身材帶與身體細節）＋屬性一行；有外貌句子的另有穿著。 */
+function lookRows(k: Kernel, state: GameState, n: Npc): Record<string, string> {
+  const t = npcLookText(k, state, n)
+  return { appearance: [t.body !== '' ? t.body : lookLine(n), attrsLine(n)].filter((x) => x !== '').join(''), ...(t.outfit !== '' ? { outfit: t.outfit } : {}) }
+}
+
 /** 這個人給 AI 看的描述；不是 npcs 管的人是 null。 */
 export function describeNpc(k: Kernel, state: GameState, id: string): DescText | null {
   const n = npcOf(k, state, id)
   if (!n) return null
   const fixed = k.content.has(NPC_KIND, id)
-  return { name: state.actors[id]?.name ?? n.name, fields: fixed ? fixedRows(k, state, id, n) : genRows(state, id, n) }
+  return { name: state.actors[id]?.name ?? n.name, fields: fixed ? fixedRows(k, state, id, n) : genRows(k, state, id, n) }
 }
 
 export function installDescribe(k: Kernel): void {

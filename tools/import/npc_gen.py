@@ -45,6 +45,22 @@ ORIGIN_NAME = {'np_kr': '韓', 'np_vn': '越南', 'np_sa': '南亞', 'np_ph': '�
 GENDER_MARK = {'女': 'given_f', '男': 'given_m', '中性': 'given'}
 # 13.5 的單名沒有標性別：照名字本身分（前 20 個是女名、接著 16 個男名、最後 4 個是不分男女的叫法）；寫在這裡，回報列出（NPC-GEN-1 問題）
 ROVER_SPLIT = (20, 36)
+# 13.11 牌子的表 → 牌子 id（和設計圖的 brand 同一套：做那一家義體的勢力 id）
+BRAND_IDS = {'織女': 'orihime', '緋櫻': 'hizakura', '星旗': 'starbelle', '蜜腺': 'nectar', '伊甸園': 'eden', '無宿改': 'chrome', '同人': 'doujin'}
+# 13.8 以外、每區的名單另外要的：DISTRICTS 第 2 節的獸化態度與主場風格（LIFE 5.4 的那幾種；蜂巢的「街頭」是工裝、舊港的「特攻、披風與羽織、旗袍」取特攻、
+# 玻璃岸的「高級訂製」是高訂；地下層沒有主場），13.2 的「阿」＋名（舊港與蜂巢 30%），總指揮暫定的性別比例（NPC-GEN-1：櫻町、玻璃岸、四十二番街的男娘＋TS＋扶他 30%，
+# 照 7：7：6 分；其他區照 npc_rule.gender 的 20%，不寫）
+G30 = {'female': 35, 'male': 35, 'femboy': 10.5, 'trans_f': 10.5, 'futa': 9}
+DISTRICT_EXTRA = {
+    'hive': {'beast': 'normal', 'styles': ['工裝'], 'call_ah': 0.3},
+    'kabuki42': {'beast': 'welcome', 'styles': ['歡場', '霓虹龐克'], 'gender': G30},
+    'sakuramachi': {'beast': 'welcome', 'styles': ['櫻町系'], 'gender': G30},
+    'crown': {'beast': 'hostile', 'styles': ['企業']},
+    'oldport': {'beast': 'normal', 'styles': ['特攻'], 'call_ah': 0.3},
+    'glass_shore': {'beast': {'bio': 'welcome', 'mech': 'hostile'}, 'styles': ['高訂', '哥德'], 'gender': G30},
+    'rustbelt': {'beast': 'hostile', 'styles': ['工裝', '荒地']},
+    'under': {'beast': 'welcome'},
+}
 
 
 def lines_of(path: str) -> list[str]:
@@ -202,6 +218,8 @@ def districts_part(lines: list[str]) -> tuple[dict, list[dict]]:
         occ = []
         for r in rows:
             kind, job, w, status, fac, cyber = r
+            # 括號裡是在哪裡做、做什麼的補充（「社畜（通勤到冠冕區或櫻町）」）：職業只留前面那一段（介面與比對職業字都看它）
+            job = re.sub(r'（[^）]*）$', '', job).strip()
             row: dict = {'name': job, 'weight': int(w), 'kind': KIND[kind]}
             if fac not in ('—', '-', ''):
                 fs = items(fac)
@@ -214,7 +232,7 @@ def districts_part(lines: list[str]) -> tuple[dict, list[dict]]:
             row['cyber'] = cyber
             row['status'] = items(status)
             occ.append(row)
-        entry = {'district': district, 'citizens': int(m.group(2)), 'runners': int(m.group(3)), 'occupations': occ}
+        entry = {'district': district, 'citizens': int(m.group(2)), 'runners': int(m.group(3)), 'occupations': occ, **DISTRICT_EXTRA.get(district, {})}
         while i < len(s) and not s[i].startswith('**'):
             l = s[i]
             c = re.match(r'^- 「理事會各家」的分配：(.*)。$', l)
@@ -259,7 +277,7 @@ def extras_part(lines: list[str]) -> dict:
     brands = {}
     rows, _ = table_rows(s, next(i for i, l in enumerate(s) if l.startswith('| 牌子')))
     for name, look in rows:
-        brands['二手' if name.startswith('二手') else name] = look
+        brands['二手' if name.startswith('二手') else BRAND_IDS[name]] = look
 
     def bullets_after(title: str) -> list[str]:
         start = next(i for i, l in enumerate(s) if l.startswith(title))

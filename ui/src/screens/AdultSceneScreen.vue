@@ -12,6 +12,7 @@ import SceneActions from '../components/scene/SceneActions.vue'
 import SceneCircles from '../components/scene/SceneCircles.vue'
 import SceneConfirm from '../components/scene/SceneConfirm.vue'
 import SceneDebrief from '../components/scene/SceneDebrief.vue'
+import SceneNightLog from '../components/scene/SceneNightLog.vue'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveGo from '../components/live/LiveGo.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
@@ -27,7 +28,7 @@ import { useUi } from '../stores/ui'
  * 感載、契合、主動權、預覽、能不能做與原因、輪到誰、誰有主動權、確認框要不要出來全是引擎給的；玩家做完一步之後呼叫對方的一步。
  * 精簡版（設定 scene_mode）不顯示部位與連接，只顯示持續效果的條數與大概數值；完整版自己選部位。內海的場景（layer 是 net）套內海皮、卡片上的部位來自化身。
  * 所有參與者都是成年人。不畫露骨的圖與字：部位是文字標籤，「身體的私密描寫」關掉時那幾個部位的名字收起來。
- * #/scene?scene=amber|rin|trio（示範的場景）&from=/ ；solo=1 在住處獨處（單人）；gate=0 跳過確認框；fast=1 讓對方的回合不等（自動測試用）。
+ * #/scene?scene=amber|rin|trio（示範的場景）&from=/ ；focus=<部位 id> 開場指定對象的部位（被動「只看這裡」；沒給或不是他的部位由引擎挑最敏感的）；solo=1 在住處獨處（單人）；gate=0 跳過確認框；fast=1 讓對方的回合不等（自動測試用）。
  */
 const e = useEngine()
 const st = useSettings()
@@ -72,7 +73,9 @@ watch(() => v.value?.id, () => { target.value = null })
 watch(() => others.value.map((x) => x.id + x.out).join(), () => { if (target.value && !others.value.some((x) => x.id === target.value && !x.out)) target.value = null })
 /** 哪些行動照「行動的對象」算：引擎的 ActionOption.targeted（多人才有，單人全部是 false） */
 const targetedKinds = computed(() => new Set((opts.value?.actions ?? []).filter((a) => a.targeted).map((a) => a.id as string)))
-const withTarget = (input: SceneInput): SceneInput => (target.value && targetedKinds.value.has(input.kind) ? ({ ...input, target: target.value } as SceneInput) : input)
+/** 已經帶 target 的輸入（姿態開在自己身上、放在對象身上）是引擎選項寫好的，不蓋掉；沒帶的才補上選中的對象 */
+const hasTarget = (input: SceneInput): boolean => 'target' in input && input.target !== undefined
+const withTarget = (input: SceneInput): SceneInput => (target.value && targetedKinds.value.has(input.kind) && !hasTarget(input) ? ({ ...input, target: target.value } as SceneInput) : input)
 /** 指定對象之後選中的行動的預覽與原因：引擎 sceneView(selected) 的 selected */
 const focus = computed(() => {
   if (!target.value || !['dominate', 'yield', 'tease'].includes(selected.value)) return null
@@ -140,7 +143,10 @@ function optionFor(input: SceneInput): { picks: ScenePick[]; pairs: ScenePair[] 
     return a ? { picks: a.picks, pairs: a.pairs } : null
   }
   if (input.kind === 'skill' || input.kind === 'item') {
-    const c = o.actions.find((x) => x.id === input.kind)?.choices?.find((x) => x.id === input.id)
+    // 同一個技能可以有好幾個選項（選標籤、姿態放在對象身上）：先認選項送出來的那一份 input，再退回同一個技能、同一個標籤與對象的
+    const list = o.actions.find((x) => x.id === input.kind)?.choices ?? []
+    const same = (a: SceneInput, b: SceneInput): boolean => a.kind === b.kind && 'id' in a && 'id' in b && a.id === b.id && ('tag' in a ? a.tag : undefined) === ('tag' in b ? b.tag : undefined) && ('target' in a ? a.target : undefined) === ('target' in b ? b.target : undefined)
+    const c = list.find((x) => x.input === input) ?? list.find((x) => same(x.input, input))
     return c ? { picks: c.picks, pairs: c.pairs } : null
   }
   return null
@@ -170,7 +176,12 @@ const labelOf = (id: string): string => labels.value[id] ?? id
 
 function chipsOf(who: 'pc' | 'partner', person: PersonView | null): ChipView[] {
   if (!person) return []
-  return person.parts.map((pt) => ({ id: pt.id, label: labelOf(pt.id), state: partState(pt), ...(picking.value ? pickMark(picking.value.picks, picking.value.pairs, pickMy.value, who, pt.id) : {}) }))
+  // 揭開的部位（聽診、目光不放）與開場指定的部位（只看這裡）：引擎的 PersonView.revealed、focus，部位列表上標出來
+  const seen = new Set(person.revealed ?? [])
+  return person.parts.map((pt) => ({
+    id: pt.id, label: labelOf(pt.id), state: partState(pt), ...(seen.has(pt.id) ? { revealed: true } : {}), ...(person.focus?.id === pt.id ? { focus: true } : {}),
+    ...(picking.value ? pickMark(picking.value.picks, picking.value.pairs, pickMy.value, who, pt.id) : {}),
+  }))
 }
 async function onPart(who: 'pc' | 'partner', person: PersonView, id: string): Promise<void> {
   const p = picking.value
@@ -199,6 +210,8 @@ async function switchTo(id: string, blocks: readonly string[]): Promise<void> {
 // ---- 連接（手機收成一行） ----
 const linksOpen = ref(false)
 const lines = computed(() => [...e.scene.lines()].reverse())
+/** 夜課技能的拍子（被動、反應、主動、道具、姿態、體位每回合）：引擎寫好的字，這裡只列出來 */
+const nightBeats = computed(() => (v.value ? e.scene.nightBeats() : []))
 const holderText = computed(() => (v.value ? (v.value.holder === 'pc' ? '你在帶' : `${theirName.value}在帶`) : ''))
 /** 在上位的人（引擎的 PersonView.upper；多人時可能有幾個） */
 const upperText = computed(() => {
@@ -218,7 +231,7 @@ const startWhy = ref('')
 onMounted(async () => {
   window.addEventListener('keydown', onKey, true)
   if (!e.scene.active() && !e.scene.ended && (route.query.scene !== undefined || route.query.solo !== undefined)) {
-    const why = route.query.solo !== undefined ? await e.scene.soloAtHome() : await e.scene.startDemo(String(route.query.scene))
+    const why = route.query.solo !== undefined ? await e.scene.soloAtHome() : await e.scene.startDemo(String(route.query.scene), typeof route.query.focus === 'string' && route.query.focus ? { focus: route.query.focus } : {})
     if (why) startWhy.value = why
   }
   if (e.scene.active()) {
@@ -279,7 +292,7 @@ function onKey(ev: KeyboardEvent): void {
       <LiveBar />
 
       <section class="stage" :class="{ solo, group }">
-        <ScenePerson who="pc" :person="pc" :chips="chipsOf('pc', pc)" :simple="simple" :role-text="solo ? '' : roleText(pc)" @part="onPart('pc', pc, $event)" />
+        <ScenePerson who="pc" :person="pc" :chips="chipsOf('pc', pc)" :simple="simple" :role-text="solo ? '' : roleText(pc)" :part-label="labelOf" @part="onPart('pc', pc, $event)" />
         <div class="mid">
           <button type="button" class="panel cut pad pos" :class="{ 'is-unavailable': switchBlocks.length > 0 }" :title="switchBlocks.length ? reasonText(switchBlocks) : solo ? '點開可以換姿勢。' : '點開可以換體位。'" data-position @click="togglePos">
             <span class="k">{{ solo ? '姿勢' : '體位' }}</span><b class="t-card" data-position-name>{{ v.position.name }}</b>
@@ -303,7 +316,7 @@ function onKey(ev: KeyboardEvent): void {
         </div>
         <div v-if="!solo" class="others">
           <ScenePerson
-            v-for="x in others" :key="x.id" who="partner" :person="x" :chips="chipsOf('partner', x)" :simple="simple" :role-text="roleText(x)"
+            v-for="x in others" :key="x.id" who="partner" :person="x" :chips="chipsOf('partner', x)" :simple="simple" :role-text="roleText(x)" :part-label="labelOf"
             :pair="group ? v.pairs[x.id] : undefined" :marks="v.fit_marks" :picked="target === x.id" @part="onPart('partner', x, $event)" @pick="target = target === x.id ? null : x.id"
           />
         </div>
@@ -337,9 +350,10 @@ function onKey(ev: KeyboardEvent): void {
         <span>{{ pickHint }}</span><button type="button" class="btn sm" data-pick-cancel @click="cancelPick">取消</button>
       </div>
 
-      <SceneActions ref="bar" :opts="opts" :playing="playing" :their-name="addressee" :selected="selected" :target="target" :focus="focus" @select="selected = $event" @choose="choose" @target="target = $event" @end-turn="perform({ kind: 'end_turn' })" />
+      <SceneActions ref="bar" :opts="opts" :playing="playing" :their-name="addressee" :selected="selected" :target="target" :focus="focus" @select="selected = $event" @choose="choose" @react="perform($event)" @target="target = $event" @end-turn="perform({ kind: 'end_turn' })" />
 
       <aside class="side">
+        <SceneNightLog :beats="nightBeats" />
         <section class="panel cut pad log" data-lines>
           <p class="h">這一場・每回合一句</p>
           <p v-for="(l, i) in lines" :key="i" class="ln"><small>第 {{ l.round }} 回合・{{ l.name }}</small>{{ l.text }}</p>

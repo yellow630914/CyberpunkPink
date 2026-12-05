@@ -1,6 +1,6 @@
 {
   "kind": "npc_gen",
-  "description": "一區的 NPC 名單規則（NPC_SYSTEM 第 3 節；features/npcs/model.ts genProblems）：這一區生成幾個街坊與行者、職業與勢力的權重、用哪些名字池、出沒表的模板。每一區只能有一筆。",
+  "description": "一區的 NPC 名單規則（NPC_SYSTEM 第 3 節、13.1、13.8；features/npcs/model.ts genProblems；NPC-GEN-1）：這一區生成幾個街坊與行者、職業與勢力的權重、用哪些名字池、出沒表的模板；13.8 的寫法另外帶職業的類、勢力欄、義體列與身分，與這一區的性別比例、對獸化的態度、主場風格。每一區只能有一筆。",
   "x-cpp": {
     "category": "people",
     "group": "固定 NPC",
@@ -57,13 +57,14 @@
     "occupations": {
       "type": "array",
       "items": {
-        "type": "array",
-        "minItems": 2,
-        "maxItems": 2
+        "type": [
+          "array",
+          "object"
+        ]
       },
       "x-cpp": {
         "label": "職業",
-        "help": "[[名字, 權重]]",
+        "help": "[[名字, 權重]]；或 13.8 的寫法 [{ name, weight, kind（citizen／runner）, factions?（[[勢力 id 或 none, 權重]]，沒寫照這一區那一類的勢力行）, cyber?（npc_rule.cyber.rows 的列）, status?（身分的陣列） }]。有一列是物件就是 13.8 的寫法：另外抽身分、義體、綽號與外貌的句子。",
         "widget": "json"
       }
     },
@@ -76,7 +77,20 @@
       },
       "x-cpp": {
         "label": "勢力",
-        "help": "[[勢力 id（沒有勢力寫 none）, 權重]]",
+        "help": "[[勢力 id（沒有勢力寫 none）, 權重]]；有 runner_factions 時這是街坊的。",
+        "widget": "json"
+      }
+    },
+    "runner_factions": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "x-cpp": {
+        "label": "勢力（行者）",
+        "help": "[[勢力 id（沒有勢力寫 none）, 權重]]；沒寫行者也照 factions（13.8 的「勢力（行者）」）。",
         "widget": "json"
       }
     },
@@ -93,6 +107,83 @@
         "help": "name_pool 的 id，或 [id, 權重]。",
         "widget": "json",
         "ref": "name_pool"
+      }
+    },
+    "gender": {
+      "type": "object",
+      "properties": {
+        "female": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "女性"
+          }
+        },
+        "male": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "男性"
+          }
+        },
+        "femboy": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "男娘"
+          }
+        },
+        "trans_f": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "TS"
+          }
+        },
+        "futa": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "扶他"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "性別比例",
+        "help": "這一區的性別權重，蓋掉 npc_rule.gender 的那幾格；內容篩選關掉的性別照比例分給其餘的。"
+      }
+    },
+    "beast": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "x-cpp": {
+        "label": "對獸化的態度",
+        "help": "welcome（歡迎 30%）、normal（普通 12%）、hostile（找麻煩 4%）；機械派與生體派不同時寫 { mech, bio }（DISTRICTS 第 2 節）。沒寫是 normal。",
+        "widget": "json"
+      }
+    },
+    "styles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "主場風格",
+        "help": "npc_rule.looks.styles 的鍵（LIFE 5.4）；職業與勢力都對不到風格時從這裡抽。",
+        "widget": "tags"
+      }
+    },
+    "call_ah": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "叫「阿」＋名",
+        "help": "街坊用「阿」加名字的最後一個字當叫法的機率（13.2：舊港與蜂巢 0.3）；只對 call_ah 的名字池。"
       }
     },
     "paths": {
@@ -252,13 +343,25 @@
       "citizens": 10,
       "runners": 5,
       "occupations": [
+        {
+          "name": "攤販",
+          "weight": 12,
+          "kind": "citizen",
+          "factions": [
+            [
+              "none",
+              1
+            ]
+          ],
+          "cyber": "一般街坊",
+          "status": [
+            "市民",
+            "自己做的"
+          ]
+        },
         [
           "送貨",
           2
-        ],
-        [
-          "店員",
-          1
         ]
       ],
       "factions": [
@@ -303,7 +406,28 @@
             "citizen"
           ]
         }
-      ]
+      ],
+      "runner_factions": [
+        [
+          "lonestar",
+          1
+        ]
+      ],
+      "gender": {
+        "female": 35,
+        "male": 35,
+        "femboy": 10.5,
+        "trans_f": 10.5,
+        "futa": 9
+      },
+      "beast": {
+        "bio": "welcome",
+        "mech": "hostile"
+      },
+      "styles": [
+        "工裝"
+      ],
+      "call_ah": 0.3
     }
   ]
 }

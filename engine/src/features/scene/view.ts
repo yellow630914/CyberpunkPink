@@ -10,7 +10,7 @@ import type { Preview, SceneInput } from './play'
 import { Play, candOf, costOf, diceOf } from './play'
 import { watchedNow } from './watch'
 import type { LoadBand } from './skills'
-import { LOAD_BAND_NAME, loadBand } from './skills'
+import { LOAD_BAND_NAME, REACTION_AT_NAME, loadBand } from './skills'
 import { sceneWindow } from './window'
 
 export interface PartView {
@@ -348,6 +348,11 @@ export interface SceneOptions {
   end_turn: { blocks: string[] }
   /** 別的功能在這個視窗插進來的選項（掛點 scene.window；妖精的吻擴散階段）：選了就送出 input；blocks 是現在做不到的原因（空的是能做） */
   inserted: Array<{ id: string; owner: string; name: string; ap: number; blocks: string[]; input: SceneInput }>
+  /**
+   * 反應技能的開關（NS-FOLLOW-1、GNS-3）：主角每個學會的反應技能一項；on 是開著（預設開：時機到了自動用上）、關著的不自動用。
+   * 送 input（{ kind: 'react_switch', id }）就切換，不花行動點、不算行動。沒有反應技能（或單人）沒有這個鍵
+   */
+  reactions?: Array<{ id: string; name: string; on: boolean; at: string; at_name: string; blocks: string[]; input: SceneInput }>
 }
 
 function pairsOf(p: Play, w: string, input: SceneInput, mine: string[], theirs: string[]): ScenePair[] {
@@ -430,6 +435,15 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     if (tags.length === 0) skills.push(choice({ kind: 'skill', id }, id, info.name, info.def.ap, mine, theirs))
     for (const tag of tags) skills.push(choice({ kind: 'skill', id, tag }, `${id}:${tag}`, `${info.name}（${p.tagName(tag)}）`, info.def.ap, mine, theirs))
   }
+  const reactions: NonNullable<SceneOptions['reactions']> = []
+  if (!solo) {
+    for (const id of knownSkills(k, state, s.pc)) {
+      const info = sceneDefOf(k, 'skill', id, p.actor(w))
+      if (info?.def.use !== 'reaction' || !info.def.ud) continue
+      const input: SceneInput = { kind: 'react_switch', id }
+      reactions.push({ id, name: info.name, on: !p.reactOff(w, id), at: info.def.ud.at ?? '', at_name: info.def.ud.at ? REACTION_AT_NAME[info.def.ud.at] : '', blocks: p.blocks(w, input, true), input })
+    }
+  }
   const items: ChoiceOption[] = []
   for (const stack of state.inventory) {
     if (items.some((x) => x.id === stack.id)) continue
@@ -450,7 +464,7 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
   })
   const turn = p.blocks(w, { kind: 'restrain' }, true).filter((x) => x.startsWith('還沒輪到'))
   const minAp = (list: ChoiceOption[]): number => (list.length > 0 ? Math.min(...list.map((x) => x.ap)) : 0)
-  const group = (list: ChoiceOption[], none: string): string[] => (turn.length > 0 ? turn : list.length === 0 ? [none] : list.every((x) => x.blocks.length > 0) ? [list[0]!.blocks[0]!] : [])
+  const group = (list: ChoiceOption[], none: string, extra = false): string[] => (turn.length > 0 ? turn : list.length === 0 ? (extra ? [] : [none]) : list.every((x) => x.blocks.length > 0) ? [list[0]!.blocks[0]!] : [])
   // 換圈與叫人過來：有別的圈的時候才列（精簡版與沒有別的圈的場景不列）
   const plain = (input: SceneInput, id: string, name: string, ap: number): ChoiceOption => ({ id, name, ap, blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: p.preview(w, input), input })
   const names = (ids: string[]): string => ids.map((x) => state.actors[x]?.name ?? x).join('、')
@@ -466,7 +480,7 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     id: 'talk', name: ACTION_NAME.talk, ap: p.rulesFor(w).cost.talk, blocks: p.blocks(w, talkInput, true), picks: solo ? [] : picksOf(p, [...TALK_PARTS], talkTheirs, talkPairs), pairs: talkPairs,
     preview: p.preview(w, talkInput),
   }
-  const skillAction: ActionOptionRaw = { id: 'skill', name: ACTION_NAME.skill, ap: minAp(skills), blocks: group(skills, '你還沒有學會任何在場景裡用得出來的技能。'), picks: [], pairs: [], choices: skills, preview: null }
+  const skillAction: ActionOptionRaw = { id: 'skill', name: ACTION_NAME.skill, ap: minAp(skills), blocks: group(skills, '你還沒有學會任何在場景裡用得出來的技能。', reactions.length > 0), picks: [], pairs: [], choices: skills, preview: null }
   const itemAction: ActionOptionRaw = { id: 'item', name: ACTION_NAME.item, ap: minAp(items), blocks: group(items, '你身上沒有在場景裡用得出來的東西。'), picks: [], pairs: [], choices: items, preview: null }
   const switchAction: ActionOptionRaw = { id: 'switch', name: ACTION_NAME.switch, ap: costOf(p, { kind: 'switch', position: '' }, w), blocks: group(switches.filter((x) => x.id !== s.position), solo ? '沒有別的姿勢可以換。' : '沒有別的體位可以換。'), picks: [], pairs: [], choices: switches, preview: null }
   const gearAction: ActionOptionRaw = { id: 'gear', name: ACTION_NAME.gear, ap: 0, blocks: group(gears.filter((x) => x.id !== p.seat(w).gear), '沒有別的檔位可以換。'), picks: [], pairs: [], choices: gears, preview: null }
@@ -490,7 +504,7 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
   const soloActions: ActionOptionRaw[] = [simple('faster'), simple('slower'), simple('restrain'), skillAction, talkAction, itemAction, switchAction, gearAction, ...granted, simple('stop')]
   const actions: ActionOptionRaw[] = solo ? soloActions : [
     simple('dominate'), simple('yield'), simple('tease'), simple('restrain'),
-    { id: 'skill', name: ACTION_NAME.skill, ap: minAp(skills), blocks: group(skills, '你還沒有學會任何在場景裡用得出來的技能。'), picks: [], pairs: [], choices: skills, preview: null },
+    { id: 'skill', name: ACTION_NAME.skill, ap: minAp(skills), blocks: group(skills, '你還沒有學會任何在場景裡用得出來的技能。', reactions.length > 0), picks: [], pairs: [], choices: skills, preview: null },
     {
       id: 'talk', name: ACTION_NAME.talk, ap: p.rulesFor(w).cost.talk, blocks: p.blocks(w, talkInput, true), picks: picksOf(p, [...TALK_PARTS], talkTheirs, talkPairs), pairs: talkPairs,
       preview: p.preview(w, talkInput),
@@ -505,5 +519,5 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
   // 別的功能插進來的選項（掛點 scene.window）：每一個帶現在做不做得到的原因
   const inserted = sceneWindow(k, state, p).options.map((o) => ({ id: o.id, owner: o.owner, name: o.label, ap: costOf(p, o.input, w), blocks: p.blocks(w, o.input, true), input: o.input }))
   const listed: ActionOption[] = actions.map((a) => ({ ...a, targeted: !solo && TARGETED_ACTIONS.has(a.id) }))
-  return { turn: p.who(s.turn), round: s.round, targets: p.activeOthers(w).map((id) => ({ id, name: state.actors[id]?.name ?? id })), ap: { now: p.seat(w).ap, max: p.apMax[w]! }, actions: listed, end_turn: { blocks: turn }, inserted }
+  return { turn: p.who(s.turn), round: s.round, targets: p.activeOthers(w).map((id) => ({ id, name: state.actors[id]?.name ?? id })), ap: { now: p.seat(w).ap, max: p.apMax[w]! }, actions: listed, end_turn: { blocks: turn }, inserted, ...(reactions.length > 0 ? { reactions } : {}) }
 }

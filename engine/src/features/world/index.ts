@@ -158,7 +158,7 @@ function onEnter(ctx: GridCtx): GridEffect | void {
   const where = { district: block.district, block: block.id }
   const changes: Change[] = [{ op: 'time', minutes: walkStepMinutes(k, ctx.state, block) }, { op: 'world.steps', n: 1 }]
   const triggers: ReportTrigger[] = []
-  // 內海的公開區（net_region）走動發 enter_floor（在那一區裡閒逛；M7-engine-G BM5），不發街頭的 walk
+  // 內海的公開區（net_zone）走動發 enter_floor（在那一區裡閒逛；M7-engine-G BM5），不發街頭的 walk
   if ((worldOf(ctx.state).steps + ctx.step) % WALK_TRIGGER_EVERY === 0) triggers.push(blockTrigger(block, 'walk'))
 
   const marker = ctx.sheet.markerAt(ctx.at.x, ctx.at.y)

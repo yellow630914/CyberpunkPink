@@ -16,6 +16,9 @@ export interface ChipView {
   /** 選部位時：can 點得下去、no 點不下去（title 是引擎的原因）、picked 已選的 */
   pick?: 'can' | 'no' | 'picked'
   reason?: string
+  /** 引擎說這個部位被揭開了（PersonView.revealed）、是開場指定的部位（PersonView.focus） */
+  revealed?: boolean
+  focus?: boolean
 }
 const props = defineProps<{
   who: 'pc' | 'partner'; person: PersonView; chips: ChipView[]; simple: boolean; roleText: string
@@ -25,10 +28,17 @@ const props = defineProps<{
   marks?: number[]
   /** 這個人是不是現在被選為行動的對象 */
   picked?: boolean
+  /** 部位 id 換成畫面上的名字（內容篩選關掉時收起來的那幾個換成編號） */
+  partLabel?: (id: string) => string
 }>()
 const emit = defineEmits<{ (e: 'part', id: string): void; (e: 'pick'): void }>()
 const holder = computed(() => (props.pair ? (props.pair.holder === 'pc' ? '你在帶' : `${props.person.name}在帶`) : ''))
 const skills = computed(() => props.person.known?.skills.length ?? 0)
+const label = (id: string): string => props.partLabel?.(id) ?? id
+/** 夜課技能給的幾項（引擎的 PersonView.load_band、revealed、stances、focus；沒有的人沒有這幾個鍵） */
+const stances = computed(() => props.person.stances ?? [])
+const revealed = computed(() => (props.person.revealed ?? []).map(label))
+const chipTitle = (c: ChipView): string | undefined => [c.reason, c.revealed ? '已經揭開。' : '', c.focus ? '只看這裡指著的部位。' : ''].filter(Boolean).join('') || undefined
 </script>
 
 <template>
@@ -42,6 +52,7 @@ const skills = computed(() => props.person.known?.skills.length ?? 0)
       <small v-if="skills > 0 && who === 'partner'" data-known>會 {{ skills }} 招夜課</small>
     </div>
     <TrackBar label="感載" :value="person.load.now" :max="person.load.max" color="var(--load)" striped />
+    <small v-if="person.load_band" class="band" :data-load-band="person.load_band.id">看得出來：感載{{ person.load_band.name }}</small>
     <div class="after" :aria-label="`餘韻 ${person.glow.now}／${person.glow.max}`" data-glow>
       <span class="k">餘韻</span><i v-for="n in person.glow.max" :key="n" :class="{ on: n <= person.glow.now }" />
     </div>
@@ -51,9 +62,13 @@ const skills = computed(() => props.person.known?.skills.length ?? 0)
       <div class="mt"><span class="k">主動權<Hint>50 以上在你手上。誰決定體位是引擎照主動權算的，結果寫在場景畫面上。</Hint></span><b class="mono" data-pair-init>{{ pair.init }}</b><span class="rate" data-pair-holder>{{ holder }}</span></div>
       <div class="ini"><i :style="{ left: pair.init + '%' }" /></div>
     </div>
+    <div v-if="stances.length" class="stn" data-stances><span class="k">開著</span><span v-for="x in stances" :key="x.id" class="tag" :data-stance="x.id">{{ x.name }}</span></div>
     <div v-if="!simple" class="parts" data-parts>
-      <button v-for="c in chips" :key="c.id" type="button" class="pt" :class="[c.state, c.pick, { 'is-unavailable': c.pick === 'no' }]" :data-part="`${who}:${c.id}`" :title="c.reason" @click="emit('part', c.id)">{{ c.label }}</button>
+      <button v-for="c in chips" :key="c.id" type="button" class="pt" :class="[c.state, c.pick, { 'is-unavailable': c.pick === 'no', rev: c.revealed, foc: c.focus }]" :data-part="`${who}:${c.id}`" :title="chipTitle(c)" @click="emit('part', c.id)">{{ c.label }}</button>
     </div>
+    <small v-if="!simple && (revealed.length || person.focus)" class="seen" data-seen>
+      <template v-if="revealed.length">揭開：{{ revealed.join('、') }}</template><template v-if="revealed.length && person.focus">・</template><template v-if="person.focus">只看：{{ label(person.focus.id) }}</template>
+    </small>
     <div v-if="who === 'partner'" class="chips"><span v-for="t in person.tags" :key="t" class="tag">{{ t }}</span><span class="tag" title="還不知道的傾向">？</span></div>
     <button v-if="pair && !person.out" type="button" class="btn sm" :class="{ pri: picked }" :aria-pressed="picked" :data-pick-target="person.id" @click="emit('pick')">{{ picked ? '行動的對象' : '選為對象' }}</button>
   </article>
@@ -84,4 +99,10 @@ const skills = computed(() => props.person.known?.skills.length ?? 0)
 .pt.can { opacity: 1; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ap); }
 .pt.picked { opacity: 1; color: var(--ink); background: color-mix(in srgb, var(--ap) 24%, var(--bg-2)); box-shadow: inset 0 0 0 2px var(--ap); }
 .chips { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.band { color: var(--ep); font-size: var(--fs-fine); font-weight: 800; }
+.stn { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.seen { color: var(--ink-3); font-size: var(--fs-fine); }
+.pt.rev { box-shadow: inset 0 -3px 0 var(--ep); }
+.pt.foc { box-shadow: inset 0 0 0 2px var(--ap); }
+.pt.rev.foc { box-shadow: inset 0 0 0 2px var(--ap), inset 0 -3px 0 var(--ep); }
 </style>

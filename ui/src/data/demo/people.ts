@@ -4,6 +4,7 @@ import { joinChanges } from '@engine/src/features/roster'
 import { blockIdOf, markerOfFacility } from './world'
 import { DISTRICTS } from '../districts'
 import { patchCore } from './core'
+import GEN_DATA from './people.gen.json'
 
 /**
  * 示意世界包的人（dev/work/M2-ui-people.md 第 7 項）：把 ui/src/data/npcs.ts、roster.ts 的示意人物整理成引擎的內容。
@@ -11,7 +12,8 @@ import { patchCore } from './core'
  *
  * - 固定 NPC 用 engine/data 已經有的 id（那邊只有 id 與名字）。`npc` 是可覆寫的內容（dev/adr/0017 M2 修正批第 14 項），
  *   載入順序在後的這個包整筆取代核心包同 id 的那幾筆，不必先濾掉。
- * - 每區一筆生成規則（npc_gen）加一份名字池：第一次走進一區時引擎照它生成街坊與行者，種子相同名單就相同。
+ * - 每區一筆生成規則（npc_gen）與名字池：第一次走進一區時引擎照它生成街坊與行者，種子相同名單就相同。
+ *   名字池與 13.8 的表是設計書 NPC_SYSTEM 第 13 節（people.gen.json，tools/import/npc_gen.py 產生；不要手改）；這裡只補出沒表與路數（NPC-GEN-1）。
  * - 開局的名冊：建角的開新局，成員由引擎照出身的名冊放進去（`creation.commit` 的後續），這裡只給候選人（奈奈、喬）；
  *   沒有主角的示意局（建角之前，people.demoChanges）沒有出身，成員（小麥、雷）也由 `demoPeopleChanges` 給。
  *   成員要在 state 有角色、帶路數才進得了隊伍。
@@ -102,29 +104,18 @@ const NPC_PATCHES: Rec[] = [
 /** 固定 NPC：複製 engine/data 的那一筆（名字、備註）再放示意的欄位（不整筆蓋掉）；示意名字與核心一樣，不重寫 */
 const NPCS: Rec[] = NPC_PATCHES.map((p) => { const { name: _name, ...rest } = p; return patchCore('npc', String(p.id), rest) })
 
-const POOLS: Rec[] = [
-  { id: 'np_demo_zh', family: ['陸', '周', '王', '李', '張', '林', '黃', '吳', '蔡', '許', '鄭', '謝'], given: ['守仁', '曉雯', '志明', '小芬', '大偉', '佳怡', '建國', '淑惠', '俊傑', '雅婷', '子涵', '明哲', '欣怡', '冠宇'] },
-  { id: 'np_demo_jp', family: ['佐藤', '鈴木', '高橋', '田中', '伊藤', '山本', '中村', '小林'], given: ['遙', '千尋', '美咲', '健太', '葵', '蓮', '紗良', '拓海'] },
-  { id: 'np_demo_en', order: 'given_first', family: ['瑞德', '柯爾', '瓦爾加', '史密斯', '莫雷蒂'], given: ['黛比', '薇薇安', '傑克', '娜塔莉', '艾略特'] },
-]
+/** NPC_SYSTEM 13.2～13.6 的名字池（照性別分女名、男名、中性名；勢力先於區）。 */
+const POOLS: Rec[] = GEN_DATA.name_pool as Rec[]
 
 const GENERIC = (id: string) => `ng_${id}`
-/** 每區一筆：[區, 街坊, 行者, 職業, 勢力, 名字池, 出沒的街區（第幾塊）] */
-const GEN: Array<[string, number, number, Array<[string, number]>, Array<[string, number]>, string[], number[]]> = [
-  ['hive', 6, 3, [['攤販', 3], ['信差', 2], ['拾荒者', 2], ['社畜', 1]], [['none', 5], ['lonestar', 1]], ['np_demo_zh'], [0, 1, 2]],
-  ['kabuki42', 6, 3, [['酒保', 3], ['賭場荷官', 2], ['舞者', 2], ['掮客助手', 1]], [['none', 4], ['strippers', 1], ['guard', 1]], ['np_demo_zh', 'np_demo_en'], [0, 1, 2]],
-  ['sakuramachi', 5, 2, [['店員', 3], ['劇場工作人員', 2], ['技師', 1]], [['none', 4], ['hizakura', 1]], ['np_demo_jp', 'np_demo_zh'], [0, 1, 2]],
-  ['crown', 5, 2, [['企業職員', 4], ['管家', 1]], [['none', 3], ['starbelle', 1], ['kunlun', 1]], ['np_demo_en', 'np_demo_zh'], [0, 1, 2]],
-  ['oldport', 6, 3, [['搬運工', 3], ['船員', 2], ['攤販', 2]], [['none', 4], ['nora', 1], ['tokko', 1]], ['np_demo_zh', 'np_demo_jp'], [0, 1, 2]],
-  ['glass_shore', 4, 2, [['會員', 3], ['侍者', 2]], [['none', 3], ['eden', 1]], ['np_demo_en', 'np_demo_jp'], [0, 1, 2]],
-  ['rustbelt', 5, 3, [['工人', 3], ['拾荒者', 2], ['私兵', 1]], [['none', 4], ['blackspring', 2]], ['np_demo_zh'], [0, 1, 2]],
-  ['under', 5, 3, [['攤販', 2], ['技師', 2], ['潛網者', 1]], [['none', 4], ['nora', 1]], ['np_demo_zh', 'np_demo_jp'], [0, 1, 2]],
-]
+/** 每區出沒的街區（第幾塊）：第一塊整天、第二塊白天到黃金時段、第三塊晚上 */
+const HAUNT_BLOCKS = [0, 1, 2]
 
-const genEntries = (): Rec[] => GEN.map(([district, citizens, runners, occupations, factions, names, blocks]) => ({
-  id: GENERIC(district), district, citizens, runners, occupations, factions, names,
+/** 13.1、13.8 的每區名單（人數、職業列、勢力、名字池權重；獸化態度、主場風格、性別比例）加上這一區的出沒表 */
+const genEntries = (): Rec[] => Object.entries(GEN_DATA.districts as Record<string, Rec>).map(([district, e]) => ({
+  id: GENERIC(district), name: `${DISTRICTS.find((d) => d.id === district)?.name ?? district}的名單`, ...e,
   paths: [['gunner', 2], ['fixer', 2]],
-  haunts: blocks.map((i, n) => ({ block: blockIdOf(district as never, nameAt(district, i)), time: n === 0 ? ALL : n === 1 ? [...DAY, 'prime'] : EVENING })),
+  haunts: HAUNT_BLOCKS.map((i, n) => ({ block: blockIdOf(district as never, nameAt(district, i)), time: n === 0 ? ALL : n === 1 ? [...DAY, 'prime'] : EVENING })),
 }))
 
 const nameAt = (district: string, i: number): string => DISTRICTS.find(d => d.id === district)!.blocks[i]!

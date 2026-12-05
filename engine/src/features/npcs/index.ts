@@ -54,7 +54,7 @@ export { bucketsOf, drawCall, drawName, drawNick, nickEligible, pickGiven } from
 export type { DrawnName } from './genName'
 export { attitudeOf, chooseStyle, drawBeast, drawCyberware, drawLookText, fillTemplate, outfitLine, resolveBrand } from './genLook'
 export type { CyberPiece, LookInput, LookText } from './genLook'
-export { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, LOOK_PARTS, NAME_BUCKETS, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
+export { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, LOOK_PARTS, NAME_BUCKETS, NPC_TEXT_TABLES, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
 export type { BeastAttitude, BeastSchool, CyberRow, CyberRules, CyberView, LookBeast, LookCyber, LookOutfit, LookPart, LookRules, NameBucket, NameRules, NickRules, StyleSet } from './genRules'
 export { DESC_TEXT_MAX, descState, isFixed, npcDescOf } from './desc'
 export { NPC_DESC_KIND, describeNpc } from './describe'

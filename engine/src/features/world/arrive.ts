@@ -70,12 +70,12 @@ export function planArrive(k: Kx, state: GameState, blockId: string, at?: string
 }
 
 /**
- * 走進、走動一塊街區的觸發點（where 是 { district, block }）：內海的公開區（block.net_region；M7-engine-G BM5）換成
+ * 走進、走動一塊街區的觸發點（where 是 { district, block }）：內海的公開區（block.net_zone；M7-engine-G BM5）換成
  * enter_floor { face: 'net', region, district, block }，街頭的 enter_block、enter_bridge、walk 都不發。
  */
 export function blockTrigger(block: BlockEntry, point: string): ReportTrigger {
   const where = { district: block.district, block: block.id }
-  return typeof block.net_region === 'string' ? { point: 'enter_floor', where: { face: 'net', region: block.net_region, ...where } } : { point, where }
+  return typeof block.net_zone === 'string' ? { point: 'enter_floor', where: { face: 'net', region: block.net_zone, ...where } } : { point, where }
 }
 
 /**

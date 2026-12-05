@@ -596,6 +596,16 @@
 - 紀錄多一拍：「某某的反擊架式發動（這一層還能再發動 N 次）。」（`tag: 'status'`，`data { target, status, trigger, charges? }`；`trigger` 是 `turn_start`、`attacked`、`hit_taken`）。
 - 技能的條件「帶著某一類狀態」寫 `tag:<字>` 時，灰掉的原因列出帶著那個記號的狀態名（「要帶著恍惚或恐懼才能用。」）。
 
+**M7-DD4 加的**（dev/adr/0051；規則在 COMBAT_SYSTEM 第 4 節「代幣操作」）：
+
+- **代幣登錄表**（核心 `k.battle.tokens(id, owner, def)`、`k.battle.tokensOf(content, unit)`）：戰鬥狀態（`status`，核心）與技能的 buff（`buff`，abilities）是兩個來源。一個代幣是 `{ source, id, name, kind, tags, stacks, dot, by?, flipTo? }`。驅散、偷取、反轉與技能的條件「帶著某一類狀態」都問這張表。
+- 效果 `buff` 多 `kind`（`control`、`debuff`、`buff`、`wound`、`mark`，沒寫是 `buff`）：給敵人的負面 buff 寫 `debuff`。
+- 效果 `unstatus`、`cleanse` 也解得到技能的 buff（`status` 寫 id 時戰鬥狀態優先；`kinds` 照登錄表的順序，戰鬥狀態在前）。
+- 新的效果：`steal { kinds?, count? }`（沒寫 `kinds` 只偷 `buff` 類）、`flip { kinds?, count? }`（只挑反轉得了的：戰鬥狀態要有相反的那一種，buff 要有修正）、`detonate { status? 或 kinds?, pct? }`（沒寫 `kinds` 是 `dot`；`pct` 沒寫 100）。參數表在 `engine/data/schemas/params/battle/{steal,flip,detonate}.json`。
+- **感載持續傷害** `load_dot`（核心的預設狀態，減益、到自己的回合開始 3 回合、最多疊 3 層；`battle_statuses.json` 寫了同一個 id 的照資料）：效果 `hack.dot` 給它。戰鬥狀態裡的一筆多 `dose { load, tags?, label? }`：每層每回合開始擲一次 `load` 公式加感載（照敏感度），做的人是給的人、帶著施放時的行動標籤，紀錄的括號寫 `label`。`unit.ext.hack.dot` 不再用。
+- 反應裡（技能的反應、狀態的 `on_attacked`、`on_hit_taken`）的效果 `attack` 先看近戰距離與彈匣：打不到記一拍（沒有 `tag`，`data { attacker, target, weapon, unreachable, reaction: true }`）、這一下不發生。
+- 紀錄的新拍子：偷取 `tag: 'status'`、`data.stolen`；反轉 `data.flipped`；引爆 `tag: 'status.end'`、`data.detonate`，接著 `tag: 'damage'` 的扣血（`data.detonate`）與感載。
+
 ```json
 {
   "path": { "id": "fixer", "name": "掮客", "tree": "人面", "category": "social", "signature": "sk_fixer_face",
@@ -898,6 +908,14 @@
 ]
 ```
 
+**M7-engine-G 加的寫法**（dev/adr/0052；規則在 [EVENTS](EVENTS.md) 2.1、2.4、3.1 節）：
+
+- **`chain_only`**（布林，選填）：`true` 的事件只由指示 `chain` 與效果 `event_seed` 帶出，範圍的機率擲不到；`triggers` 照寫。
+- **簡寫的戰鬥指示**：`{ "kind": "fight", "faction"?, "grade"?, "ranks"?, "cover"? }`（沒寫 `foes`）。`grade` 1～5；`ranks` 是 1～6 個 `minion`、`elite`、`boss`；每一個敵人是 `{ from: enemy_pick, faction, grade, rank, seed: "event/<事件 id>/r<報告序號>/<第幾個>" }`。寫了 `foes` 不能再寫 `grade`、`ranks`。預設的位階寫在 `event_scope` 或 `event_rule` 的 `fight: { ranks }`（範圍的先），都沒寫是 `["minion", "minion", "elite"]`。
+- **多段的 `stage.swap`**：見第 5 節（事件與戰敗事件都收）。
+- **街區的 `net_zone`**（`block`）：內海公開區的 id（`harbor`、`avenue`、`paradise`）；寫了的街區走進來、走動發 `enter_floor { face: net, region: <net_zone>, district, block }`，不發 `enter_block`、`walk`。
+- **家園**（13 節）：效果 `home_seize` 多 `n_max`（寫了是沒收 `n`～`n_max` 種，固定亂數擲；討債的「物品 −1～3 種」寫 `{ legal: [free, register, permit, banned], n: 1, n_max: 3 }`）；條件 `home_mod { mod, base? }`（人所在的那一處裝了這個改裝，例 `camera`；`home_has_item` 只看箱子裡的東西，不看改裝）；`home_rule.rent_creditor`（房租的債權人，沒寫是 `hizakura`），討債的 `weekly` 的 `where` 多帶 `creditor`（事件用 `$creditor` 指那個勢力；勢力查不到不帶）。
+
 **延遲的世界結果 `later`**（陣列，選填；事件的結果、特殊任務的任務點的結果都可以排）：玩家走過那一步之後，過一段時間，它**獨立生效**：寫一則 NPC 的日子近況、發動態、必要時改狀況或設旗標、或長出一件事件。每一個：
 
 | 鍵 | 內容 |
@@ -984,7 +1002,7 @@
               "adult_scene": { "when": "fail", "gate": "ai", "nature": "forced", "role": "bound",
                                "goal": "obey", "circles": [["$pc", "$a"]] } },
             { "text": "打電話叫人來贖。", "need": { "roster_or_favor": true },
-              "outcomes": { "any": [["cash", -3000], ["owed", "$d", "medium"]] } }
+              "outcomes": { "any": [["cash", -3000], ["owed", "$d", "mid"]] } }
           ] }
       ]
     },
@@ -998,6 +1016,8 @@
 ```
 
 - `inherit` 表示這一段的選項和另一個版本相同，只換掉寫出來的欄位。上例的 `masc` 只換登場的人；`nature`、`role`、`start_position` 與選項照 `default` 的，主被動不寫在版本裡。
+- **`swap`**（M7-engine-G，和 `inherit` 一起寫；事件的多段也收）：`{ "a": "b" }` 是把繼承來的正文與選項裡的 `$a` 換成 `$b`（整個字串、結尾的 `_$a`、句子裡夾著的、物件的鍵都換；選項的 `id` 不換）；`{ "a": "b", "b": "a" }` 是對調，一次換完。只換繼承來的：這一段自己寫的 `text`、`options` 不換；這一段的 `adult_scene` 在換過之後才蓋上去，所以 `circles` 本來就會跟著換，不必再寫一次。鍵與值都要是 `cast` 的 `role` 或 `pc`，不能換成自己。設計書的「`$a` 換成 `$b`」就寫這個；另外改了文字的（「開場改成…」「某人換成女性的…」）是這一段自己寫 `text` 或 `options`。
+- 人情的大小是 `small`、`mid`、`big`（`owed` 的第三格；設計書寫的 `medium` 一律是 `mid`，M7-engine-G 定案，不收別名）。
 - **登場的人照版本換性別**（M7-engine-A）：`cast` 的 `gen.gender` 可以寫成 `{ "default": "male", "masc": "female" }`，戰敗抽到哪一版就照那一格生人（沒寫那一格用 `default`）。上例的 `$d` 是叫來贖你的人：`cast` 多一位 `{ "role": "d", "known": { "stage": "familiar" } }`（熟人以上，[NPC_SYSTEM](NPC_SYSTEM.md) 的分段 `familiar`），登場角色最多 4 位。
 - 資料檢查：每一種 `kind` 至少要有一筆兩個版本都齊全的戰敗事件；成人向的要佔多數。
 
@@ -1876,6 +1896,32 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `opinion_cell_lost` | 輿論戰裡對手搶走你佔著的一格（沒被擋下；任何一場，不只決定性的那一場） | 不能寫 |
 
 - 門檻型的事件記「這一場到過的最高值」（直播狀態的 `peak`），`count_max: 0` 的意思是「沒有到過門檻」（例：警戒沒到過 60）。結果型的事件記成 `opinion_result:major` 這樣的次數。
+
+M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資料算：副本里程碑那一拍、輿論戰結果那一拍、場景結束那一拍、戰鬥的 `origin.ext.decisive`）：
+
+| 事件 | 算一次的時候 | 帶的東西 |
+|---|---|---|
+| `stage_without_link` | 一個不是最後的階段過了，沒拿到任何連動（輿論結果的連動與麻煩不算） | — |
+| `link_held` | 過一個階段拿到一個連動（每一個算一次） | 鍵：連動的 id |
+| `decisive_without_combat` | 最後一個階段走現實面、整趟沒有打贏過一場就過了 | — |
+| `item_secured` | 最後一個階段的目標是「拿東西」（`take`），過了 | 數字：那一刻的警戒 |
+| `decisive_clear` | 打贏決定性的那一場（最後一個階段的戰鬥） | 數字：打了幾回合 |
+| `ally_overload` | 戰鬥裡隊友過載 | — |
+| `host_result` | 成人場景收尾有評價 | 數字：契合（獨角戲是節奏）；鍵：評價那一級 |
+| `opinion_cells_cleared` | 輿論戰結束時對手一格都沒有（沒輸） | — |
+| `opinion_win_with_fake` | 輿論戰贏了，而且打過假料 | — |
+| `opinion_cell_held_end` | 輿論戰結束時佔著的每一格 | 鍵：格子的 id |
+| `opinion_wind_end` | 輿論戰結束 | 數字：最後的風向 |
+
+`check` 多四個篩選（篩選過的另外記次數，`count_min`、`count_max` 照它算）：
+
+| 欄位 | 內容 |
+|---|---|
+| `key` | 只算鍵是這個的（只有帶鍵的事件能寫：`link_held`、`opinion_cell_held_end`、`host_result`）。例：`{ "event": "link_held", "key": "city_watching" }` |
+| `stage` | 只能是 `decisive`：只算決定性的那一場（最後一個階段）裡發生的。能寫的是戰鬥的事件、`stage_done`、`opinion_result` 與輿論戰結束的四個 |
+| `value_min`、`value_max` | 帶一個數字的事件（`decisive_clear`、`item_secured`、`host_result`、`opinion_wind_end`）的數字範圍，含兩端。例：三回合內打完是 `{ "event": "decisive_clear", "value_max": 3 }`。這幾個事件不收 `value`（那是門檻事件的寫法） |
+
+- 近似（暫定）：`item_secured` 的警戒是過關那一拍的警戒，不是「拿到東西的那一刻」；`decisive_clear` 是決定性那一個階段裡每一場打贏的戰鬥（那一段打兩場就算兩次）；`decisive_without_combat` 只看現實面。
 - 能寫成這幾個事件的直播目標：`goal_no_lethal`、`goal_alert_under_60`、`goal_never_suspected`、`goal_trace_under_30`、`goal_op_major`、`goal_no_fake`、`goal_hold_all`。其餘要新掛點或新資料的目標列在 import-plan 第 8 節的路線圖。
 
 ### 9.3 現實面的地圖版面

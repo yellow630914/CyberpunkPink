@@ -827,6 +827,9 @@ export interface Seat {
   bonus?: Array<PartBonus & { src: string }>
   /** 這一場算了幾次服務（on_use.service） */
   service?: number
+  // ---- NS-FOLLOW-1（GNS-3）：只在用到時才寫 ----
+  /** 關掉的反應技能（id）：反應預設是開的，玩家關掉的才記；時機到了也不自動用。全開時沒有這個欄位 */
+  react_off?: string[]
 }
 
 /** 座位上一筆有回合數的效果：until 是到第幾回合為止（含）、uses 是還能用幾次；by 是給的人。 */

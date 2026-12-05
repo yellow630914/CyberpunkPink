@@ -57,7 +57,7 @@ import {
 } from './model'
 import type { RevealView } from './night'
 import { RESONANCE_KIND, condEnv, resonanceOf, resonanceProblems, revealFor } from './night'
-import { PLACE_KINDS, SCENE_CONDS, SCENE_COND_TEXT, sceneCondHolds, sceneCondProblems, useOfScene } from './skills'
+import { PLACE_KINDS, SCENE_CONDS, inferPlaceKind, SCENE_COND_TEXT, sceneCondHolds, sceneCondProblems, useOfScene } from './skills'
 import type { SceneInput, TalkEnv } from './play'
 import { MAX_MOVES, Play, diceOf, inputProblem } from './play'
 import { sceneWindow } from './window'
@@ -314,7 +314,7 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
     ...(solo ? { solo: true, audience: s.audience === true } : {}),
     ...(typeof s.place === 'string' && s.place ? { place: s.place } : {}), ...(typeof s.start_position === 'string' ? { start: s.start_position } : {}),
     ...(typeof s.max_rounds === 'number' ? { max_rounds: s.max_rounds } : {}),
-    ...(Array.isArray(s.occasion) && s.occasion.length > 0 ? { occasion: [...(s.occasion as string[])] } : {}), ...(typeof s.place_kind === 'string' ? { place_kind: s.place_kind } : {}),
+    ...(Array.isArray(s.occasion) && s.occasion.length > 0 ? { occasion: [...(s.occasion as string[])] } : {}), ...(typeof s.place_kind === 'string' ? { place_kind: s.place_kind } : inferredPlace(k, state, layer)),
     ...(isRecord(s.focus) && Object.keys(s.focus).length > 0 ? { focus: { ...(s.focus as Record<string, string>) } } : {}),
   }
   // 開場的摘要：性質是工作而沒寫身分，主角就是工作的人（和開場的主動權同一個算法）
@@ -336,6 +336,12 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
     if (reveal) summary.reveal = reveal
   }
   return { problems: [], parsed, summary }
+}
+
+/** 沒給 place_kind 時從地點推（只有公共場所才寫；私人是預設）。 */
+const inferredPlace = (k: Kernel, state: GameState, layer: 'meat' | 'net'): { place_kind?: 'public' } => {
+  const kind = inferPlaceKind(k, state, layer)
+  return kind ? { place_kind: kind } : {}
 }
 
 /** 一對一（pair）還是多人（group）：完整版這一場除了主角還有兩個以上的人是多人（一次 sceneNext 走完一輪）；精簡版固定一對一。 */
@@ -413,7 +419,7 @@ export function sceneAct(k: Kernel, state: GameState, input: SceneInput, env: Sc
   const p = new Play(k, state, scene, env.dice ?? diceOf(state, scene))
   p.talkEnv = env.talk
   // 視窗（掛點 scene.window；M4-core-gaps 第 16 項）：有功能替玩家選了，這一步做的是換掉之後的行動（玩家按停下不換）；原因記一句進紀錄
-  if (input.kind !== 'stop') {
+  if (input.kind !== 'stop' && input.kind !== 'react_switch') {
     const win = sceneWindow(k, state, p)
     if (win.replace) {
       p.line(scene.pc, win.replace.why, 'scene.override', { owner: win.replace.owner, from: input.kind, to: win.replace.input.kind })
@@ -424,7 +430,7 @@ export function sceneAct(k: Kernel, state: GameState, input: SceneInput, env: Sc
   if (blocks.length > 0) throw new ActionBlocked(blocks.join(''))
   p.perform(scene.pc, input)
   if (p.ended) return endDraft(k, p, p.ended, logBeats(state), env.closing)
-  if (input.kind !== 'end_turn' && p.seat(scene.pc).ap <= 0) p.passTurn(scene.pc)
+  if (input.kind !== 'end_turn' && input.kind !== 'react_switch' && p.seat(scene.pc).ap <= 0) p.passTurn(scene.pc)
   if (p.ended) return endDraft(k, p, p.ended, logBeats(state), env.closing)
   return stepDraft(p, 'scene.act')
 }

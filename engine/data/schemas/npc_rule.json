@@ -689,6 +689,30 @@
         "label": "figure",
         "help": "身材帶的權重與勢力、職業的加權（NPC_SYSTEM 13.9 節；M6-data-seams）。mods 整份換掉（陣列不合併）"
       }
+    },
+    "names": {
+      "type": "object",
+      "x-cpp": {
+        "label": "取名",
+        "help": "勢力先於區的機率、各性別從女名／男名／中性名抽的比例、保留名、綽號（13.1、13.7；NPC-GEN-1）。詞庫由 tools/import/npc_gen.py 產生。",
+        "widget": "json"
+      }
+    },
+    "cyber": {
+      "type": "object",
+      "x-cpp": {
+        "label": "義體",
+        "help": "4.6 節的列（件數、牌子、沉溺；無橋）、自己做義體的勢力、部位的槽數與等級（NPC-GEN-1）。只有 13.8 寫法的名單才抽。",
+        "widget": "json"
+      }
+    },
+    "looks": {
+      "type": "object",
+      "x-cpp": {
+        "label": "外貌",
+        "help": "13.9～13.11 的部位句子、外露的義體、獸化、年紀、鬍子、風格的單品與穿著的模板（NPC-GEN-1）。部位句子、年紀、鬍子、牌子的外觀由 tools/import/npc_gen.py 從設計書產生；其餘手寫。",
+        "widget": "json"
+      }
     }
   },
   "required": [
@@ -891,6 +915,64 @@
             ]
           }
         ]
+      },
+      "names": {
+        "faction_chance": 0.8,
+        "reserved": [
+          "阿蓮"
+        ],
+        "nick": {
+          "chance": 0.5,
+          "street": [
+            "黑糖"
+          ],
+          "job": [
+            "吊車"
+          ],
+          "match": {
+            "吊車": [
+              "碼頭"
+            ]
+          }
+        }
+      },
+      "cyber": {
+        "rows": {
+          "一般街坊": {
+            "count": [
+              0,
+              2
+            ],
+            "brands": [
+              "orihime"
+            ],
+            "sink": [
+              5,
+              20
+            ]
+          }
+        },
+        "default_row": "一般街坊",
+        "grade": [
+          1,
+          2
+        ]
+      },
+      "looks": {
+        "age": {
+          "male_from": 35,
+          "other_from": 50,
+          "lines": [
+            "{他}的眼角有幾條細紋，笑的時候會一起擠出來。"
+          ]
+        },
+        "beast": {
+          "chance": {
+            "welcome": 0.3,
+            "normal": 0.12,
+            "hostile": 0.04
+          }
+        }
       }
     }
   ]
