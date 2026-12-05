@@ -6,7 +6,7 @@
 // 沒有武器的照種類：偵察型標記一個敵人、醫療型急救同一格的人、護盾型守著同一格的人。
 
 import type { BattleOverlay, BattleRun, BattleUnit, BattleWeapon } from '../../core'
-import { otherSide, targetWeight, unitAt, unitsOf } from '../../core'
+import { aiCandidates, otherSide, targetWeight, unitAt, unitsOf } from '../../core'
 import { droneWeapon, guard, layerOf, shotType, stunWhy } from './drones'
 
 /** 自律之後的攻擊、干擾型沒有自己的武器：照記在 ext.operator 的那位（已經倒下的）操作者的操縱算出一把。 */
@@ -17,11 +17,14 @@ function weaponOf(run: BattleRun, o: BattleOverlay): BattleWeapon | undefined {
   return operator ? droneWeapon(operator, o, shotType(layerOf(run), o.kind)) : undefined
 }
 
-/** 挑一個敵人：核心的權重，用這一台的替身當挑的人（有 ai_target_pct 排除了所有人時當成沒有這個修正）。 */
+/**
+ * 挑一個敵人：核心的權重，用這一台的替身當挑的人（有 ai_target_pct 排除了所有人時當成沒有這個修正）。
+ * 目標規則（M7-DD7；核心的 aiCandidates）：潛行的不挑，有嘲諷的人只在他們之中挑；一個都挑不到就不做
+ */
 function pickFoe(run: BattleRun, o: BattleOverlay, weapon: BattleWeapon | undefined): BattleUnit | undefined {
   const me = run.standIn(o)
   if (weapon && !me.weapons.length) me.weapons = [weapon]
-  const foes = unitsOf(run.battle, otherSide(o.side))
+  const foes = aiCandidates(run, me, unitsOf(run.battle, otherSide(o.side)))
   return run.pick(foes, (t) => targetWeight(run, me, t)) ?? run.pick(foes, (t) => targetWeight(run, me, t, { ignorePct: true })) ?? foes[0]
 }
 

@@ -14,6 +14,8 @@ export interface Overrides {
   amount?: number
   effects?: PassiveEffect[]
   once?: PassiveEffect[]
+  /** 只對這個人的檢定（M7-DD7，GNS-1） */
+  vs?: ActorId
 }
 
 /** 內建的身分跑一串效果（on_gain、on_end）：查不到或格式不對的那一筆略過；整批失敗就什麼都不做。 */
@@ -79,7 +81,10 @@ export function gainPlan(k: Kernel, state: GameState, actor: ActorId, ref: CondR
   const ext = Object.fromEntries(Object.entries(readExt(state, actor)).filter(([id]) => liveIds.has(id)))
   const old = live ? ext[ref.id] : undefined
   const again = !!ref.row.again && (live || old?.again === true)
-  const meta: CondMeta = { since: old?.since ?? from, dur: clone(dur), ...overriddenEffects(ref, o), ...(old?.used ? { used: true as const } : {}), ...(again ? { again: true as const } : {}) }
+  const meta: CondMeta = {
+    since: old?.since ?? from, dur: clone(dur), ...overriddenEffects(ref, o), ...(old?.used ? { used: true as const } : {}), ...(again ? { again: true as const } : {}),
+    ...(o.vs ? { vs: o.vs } : {}),
+  }
   ext[ref.id] = meta
   const changes: Change[] = [
     { op: 'actor.condition', id: actor, condition: ref.id, ...(until !== undefined ? { until } : {}), by: OWNER, note: displayName(k, ref).slice(0, 40) },

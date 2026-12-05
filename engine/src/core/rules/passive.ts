@@ -7,7 +7,8 @@
 // 一筆被動效果（PassiveEffect）剛好是五種的其中一種：
 //   { attr, amount }                                           有效屬性加減
 //   { stat, amount }                                           任何衍生數值的 id 加減
-//   { check: { skills?, tags?, attrs? }, amount }              檢定修正：基本功對上、情境標籤有一個對上、或檢定用的屬性對上（有一邊對上就算；attrs 讓「體格與反應的檢定」直接用屬性的也算）
+//   { check: { skills?, tags?, attrs?, vs? }, amount }         檢定修正：基本功對上、情境標籤有一個對上、或檢定用的屬性對上（有一邊對上就算；attrs 讓「體格與反應的檢定」直接用屬性的也算）；
+//                                                              vs 寫了還要「這次檢定的對象（CheckCtx.target）是那個人」（M7-DD7，GNS-1：只對同場那個人的檢定）
 //   { mod, amount, tags?, layer? }                             戰鬥的修正（MOD_KINDS 之一）；tags 要全部在問的情境標籤裡；layer 有寫就只在那一層的戰場算
 //   { unit_tag }                                               戰鬥單位多一個標籤（unit.ready）
 // 每一筆可以再帶 if（條件的陣列，全部成立才算）與 label（給玩家看的來源名字；沒寫用登記時給的，再沒給用來源的名字）。
@@ -82,19 +83,29 @@ export interface PassivePer {
 export const PASSIVE_TRACKS = TRACKS
 export type PassiveTrack = TrackId
 const isTrack = (v: unknown): v is PassiveTrack => (TRACKS as readonly unknown[]).includes(v)
+/**
+ * 檢定修正對上哪些檢定：skills、tags、attrs 有一邊對上就算（至少寫一個）；vs 寫了另外要這次檢定的對象（CheckCtx.target）是那個人（M7-DD7）。
+ * 對象由發起檢定的功能給（npcs 的互動、急救……）；沒給對象的檢定，寫了 vs 的那幾筆都不算。
+ */
+export interface PassiveCheck {
+  skills?: string[]
+  tags?: string[]
+  attrs?: AttrId[]
+  vs?: ActorId
+}
 /** 數字：amount（固定）或 per（依軌道值）二選一。 */
 export type PassiveAmount = { amount: number; per?: undefined } | { per: PassivePer; amount?: undefined }
 export type PassiveEffect = PassiveCommon & (
   | ({ attr: AttrId } & PassiveAmount)
   | ({ stat: string } & PassiveAmount)
-  | ({ check: { skills?: string[]; tags?: string[]; attrs?: AttrId[] } } & PassiveAmount)
+  | ({ check: PassiveCheck } & PassiveAmount)
   | ({ mod: string; tags?: string[]; layer?: PassiveLayer } & PassiveAmount)
   | { unit_tag: string }
 )
 
 /** k.passives.of 回傳的一筆：登記時的來源與主人、整理好的名字；amount 一律是算好的數字（per 已經照軌道值算掉了，不帶 per）。 */
 export type PassiveEntry = (
-  | PassiveCommon & ({ attr: AttrId } | { stat: string } | { check: { skills?: string[]; tags?: string[]; attrs?: AttrId[] } } | { mod: string; tags?: string[]; layer?: PassiveLayer }) & { amount: number }
+  | PassiveCommon & ({ attr: AttrId } | { stat: string } | { check: PassiveCheck } | { mod: string; tags?: string[]; layer?: PassiveLayer }) & { amount: number }
   | PassiveCommon & { unit_tag: string }
 ) & { source: PassiveSource; owner: string; label: string }
 
@@ -216,11 +227,12 @@ export class PassiveRegistry {
     return out
   }
 
-  /** 檢定修正：check.skills 對檢定的基本功、check.tags 對檢定的標籤、check.attrs 對檢定用的屬性，有一邊對上就算。 */
-  checkParts(state: GameState, actor: ActorId, ctx: Pick<CheckCtx, 'skill' | 'tags'> & Partial<Pick<CheckCtx, 'attr'>>): RollPart[] {
+  /** 檢定修正：check.skills 對檢定的基本功、check.tags 對檢定的標籤、check.attrs 對檢定用的屬性，有一邊對上就算；check.vs 寫了還要對象（ctx.target）是那個人。 */
+  checkParts(state: GameState, actor: ActorId, ctx: Pick<CheckCtx, 'skill' | 'tags'> & Partial<Pick<CheckCtx, 'attr' | 'target'>>): RollPart[] {
     const out: RollPart[] = []
     for (const e of this.of(state, actor)) {
       if (!('check' in e)) continue
+      if (e.check.vs !== undefined && e.check.vs !== ctx.target) continue
       const bySkill = !!ctx.skill && !!e.check.skills?.includes(ctx.skill)
       const byTag = !!e.check.tags?.some((t) => ctx.tags.includes(t))
       const byAttr = ctx.attr !== undefined && !!e.check.attrs?.includes(ctx.attr)
@@ -306,9 +318,10 @@ function oneProblems(deps: PassiveDeps, e: unknown, at: string, source?: Passive
   }
   if (key === 'check') {
     const c = e.check
-    if (!isRecord(c)) p.push(`${at}.check：要是 { skills?, tags? }`)
+    if (!isRecord(c)) p.push(`${at}.check：要是 { skills?, tags?, attrs?, vs? }`)
     else {
-      for (const f of Object.keys(c)) if (f !== 'skills' && f !== 'tags' && f !== 'attrs') p.push(`${at}.check：沒有 ${f} 這個欄位（只有 skills、tags、attrs）`)
+      for (const f of Object.keys(c)) if (f !== 'skills' && f !== 'tags' && f !== 'attrs' && f !== 'vs') p.push(`${at}.check：沒有 ${f} 這個欄位（只有 skills、tags、attrs、vs）`)
+      if (c.vs !== undefined && !isText(c.vs)) p.push(`${at}.check.vs：要是角色的 id（只對這個人的檢定）`)
       for (const f of ['skills', 'tags'] as const) if (c[f] !== undefined && !isTextList(c[f])) p.push(`${at}.check.${f}：要是字串的陣列`)
       if (c.attrs !== undefined && !(Array.isArray(c.attrs) && c.attrs.every((a) => (ATTR_IDS as readonly unknown[]).includes(a)))) p.push(`${at}.check.attrs：要是 ${ATTR_IDS.join('、')} 裡的屬性陣列`)
       const has = (f: 'skills' | 'tags' | 'attrs') => Array.isArray(c[f]) && (c[f] as unknown[]).length > 0

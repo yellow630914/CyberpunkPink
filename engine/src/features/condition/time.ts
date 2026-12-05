@@ -20,9 +20,22 @@ export function conditionPassives(k: Kernel, state: GameState, actor: ActorId): 
   for (const e of liveEntries(k, state, actor)) {
     const name = displayName(k, e)
     const { effects, once } = effectsOf(e)
+    // 只對某個人的（vs；M7-DD7，GNS-1）：只留檢定的那幾筆，每一筆帶 check.vs（核心只在檢定的對象是他時算）
+    const vs = e.meta?.vs
+    const narrow = (x: PassiveEffect): PassiveEffect | null => {
+      if (vs === undefined) return clone(x)
+      if (!('check' in x)) return null
+      return { ...clone(x), check: { ...clone(x.check), vs } } as PassiveEffect
+    }
     // if 用到沒人登記的條件種類（拿掉了那個功能）的那一筆不生效
-    for (const x of effects) if (ifKnown(k, x.if)) out.push({ ...clone(x), label: x.label ?? name } as PassiveEffect)
-    for (const x of once) if (ifKnown(k, x.if)) out.push({ ...clone(x), label: `${name}${ONCE_SUFFIX}` } as PassiveEffect)
+    for (const x of effects) {
+      const y = ifKnown(k, x.if) ? narrow(x) : null
+      if (y) out.push({ ...y, label: x.label ?? name } as PassiveEffect)
+    }
+    for (const x of once) {
+      const y = ifKnown(k, x.if) ? narrow(x) : null
+      if (y) out.push({ ...y, label: `${name}${ONCE_SUFFIX}` } as PassiveEffect)
+    }
   }
   return out
 }

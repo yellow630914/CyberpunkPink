@@ -567,13 +567,25 @@ export function directorProblems(k: Kernel): string[] {
   const p: string[] = []
   const ctx = formatCtx(k)
   for (const e of k.content.list<EventEntry>(EVENT_KIND)) {
-    const scope = k.content.get<ScopeEntry>(SCOPE_KIND, e.scope)
-    if (!scope) p.push(`event/${e.id}：scope ${e.scope} 查不到（沒有這個範圍）`)
-    else for (const t of e.triggers) if (scope.triggers[t] === undefined) p.push(`event/${e.id}：觸發點 ${t} 不在範圍 ${e.scope} 的表裡（那個範圍的觸發點：${Object.keys(scope.triggers).join('、') || '沒有'}）`)
-    if (e.blocking === false && e.effects !== undefined) p.push(...k.effects.validate(dropIdleSeams(k, e.effects), ctx, 'effects').map((m) => `event/${e.id}：${m}`))
-    if (e.blocking === false) p.push(...seamProblems(k, e as unknown as Record<string, unknown>, '', ctx).map((m) => `event/${e.id}：${m}`))
-    p.push(...runBodyChecks(k, e, 'ready').map((m) => `event/${e.id}：${m}`))
+    // 一件事件的檢查丟錯（引擎的檢查函式沒防到的情況）只算這一件的問題，其餘照查（M7-engine-H BN10、BO10）
+    try {
+      p.push(...readyProblemsOf(k, e, ctx))
+    } catch (err) {
+      p.push(`event/${e.id}：檢查這一件時出錯了（${err instanceof Error ? err.message : String(err)}）；這是引擎的問題，不是內容寫錯`)
+    }
   }
+  return p
+}
+
+/** 一件事件載入之後的檢查（directorProblems 的一件）。 */
+function readyProblemsOf(k: Kernel, e: EventEntry, ctx: ReturnType<typeof formatCtx>): string[] {
+  const p: string[] = []
+  const scope = k.content.get<ScopeEntry>(SCOPE_KIND, e.scope)
+  if (!scope) p.push(`event/${e.id}：scope ${e.scope} 查不到（沒有這個範圍）`)
+  else for (const t of e.triggers) if (scope.triggers[t] === undefined) p.push(`event/${e.id}：觸發點 ${t} 不在範圍 ${e.scope} 的表裡（那個範圍的觸發點：${Object.keys(scope.triggers).join('、') || '沒有'}）`)
+  if (e.blocking === false && e.effects !== undefined) p.push(...k.effects.validate(dropIdleSeams(k, e.effects), ctx, 'effects').map((m) => `event/${e.id}：${m}`))
+  if (e.blocking === false) p.push(...seamProblems(k, e as unknown as Record<string, unknown>, '', ctx).map((m) => `event/${e.id}：${m}`))
+  p.push(...runBodyChecks(k, e, 'ready').map((m) => `event/${e.id}：${m}`))
   return p
 }
 

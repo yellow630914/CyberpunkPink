@@ -1,6 +1,7 @@
 // L6 功能 condition：效果 condition 與條件 has_condition（M7-engine-B；EVENTS 2.4、2.4.1 節；dev/adr/0038）。
 //
-// 效果 condition { id, hours?, days?, until?, skills?, amount?, effects?, once?, end? }：落在 ctx.actor（通常是主角）。
+// 效果 condition { id, hours?, days?, until?, skills?, amount?, effects?, once?, end?, vs? }：落在 ctx.actor（通常是主角）。
+//   vs（M7-DD7，GNS-1）：只對這個人（角色 id）——這一筆只剩檢定的被動效果，而且只在檢定的對象是他時算（核心的 check.vs）。這一次的效果要有檢定的那一筆。
 //   id：狀態表那一列的 id、名字，或 habit:<傾向>。寫了 hours、days、until 任何一個就整個照事件的時間；skills、amount 改主要效果；effects、once 整個換掉。
 //   end: true 是拿掉（看醫生拿掉燙傷）。
 //   夾值（要夾的來源：AI 與要夾的玩家）：一件事最多一個；ai: false 的列、end、effects、once 拿掉；amount 夾 ±2；時間最多 24 小時。
@@ -25,9 +26,11 @@ export interface CondEffect extends Effect {
   effects?: PassiveEffect[]
   once?: PassiveEffect[]
   end?: true
+  /** 只對這個人的檢定（角色 id；M7-DD7，GNS-1） */
+  vs?: string
 }
 
-const EFFECT_KEYS = ['kind', 'asked', 'id', 'hours', 'days', 'until', 'skills', 'amount', 'effects', 'once', 'end'] as const
+const EFFECT_KEYS = ['kind', 'asked', 'id', 'hours', 'days', 'until', 'skills', 'amount', 'effects', 'once', 'end', 'vs'] as const
 const TAG_KIND = 'tendency_tag'
 
 const whoName = (ctx: EffectStepCtx): string => (ctx.actor === ctx.state.pc ? '' : `${ctx.state.actors[ctx.actor]?.name ?? '對方'}的`)
@@ -39,7 +42,7 @@ export function registerEffects(k: Kernel): void {
     kind: 'condition', owner,
     validate: (raw, ctx) => {
       const p: string[] = []
-      for (const f of Object.keys(raw)) if (!(EFFECT_KEYS as readonly string[]).includes(f)) p.push(`${f}：沒有這個欄位（id、hours、days、until、skills、amount、effects、once、end）`)
+      for (const f of Object.keys(raw)) if (!(EFFECT_KEYS as readonly string[]).includes(f)) p.push(`${f}：沒有這個欄位（id、hours、days、until、skills、amount、effects、once、end、vs）`)
       const ref = resolveRef(k, raw.id)
       if (!ref) {
         p.push(typeof raw.id === 'string' && raw.id === HABIT_ROW
@@ -59,9 +62,16 @@ export function registerEffects(k: Kernel): void {
       if (raw.skills !== undefined && !(Array.isArray(raw.skills) && raw.skills.length > 0 && raw.skills.every(isId))) p.push('skills 要是基本功 id 的陣列')
       if (raw.amount !== undefined && !(isSafeInt(raw.amount) && raw.amount !== 0 && Math.abs(raw.amount) <= MAX_AMOUNT)) p.push(`amount 要是 -${MAX_AMOUNT}～${MAX_AMOUNT}、不是 0 的整數`)
       for (const f of ['effects', 'once'] as const) if (raw[f] !== undefined) p.push(...passiveProblems(k, raw[f], f, 'condition'))
+      const base = { effects: (Array.isArray(raw.effects) ? raw.effects : ref.row.effects) as PassiveEffect[] | undefined, once: (Array.isArray(raw.once) ? raw.once : ref.row.once) as PassiveEffect[] | undefined }
       if ((raw.skills !== undefined || raw.amount !== undefined)) {
-        const base = { effects: (Array.isArray(raw.effects) ? raw.effects : ref.row.effects) as PassiveEffect[] | undefined, once: (Array.isArray(raw.once) ? raw.once : ref.row.once) as PassiveEffect[] | undefined }
         if (!mainEffect(base)) p.push(`「${ref.row.name}」沒有可以改基本功或數字的檢定效果（skills、amount 不能用；要改請寫 effects）`)
+      }
+      // 只對某個人（M7-DD7，GNS-1）：要是角色的 id（只驗格式時不看在不在）、不是落在的那個人自己；這一次的效果要有檢定的那一筆
+      if (raw.vs !== undefined) {
+        if (typeof raw.vs !== 'string' || !raw.vs.trim()) p.push('vs 要是角色的 id（只對這個人的檢定）')
+        else if (!ctx.formatOnly && !ctx.state.actors[raw.vs]) p.push(`vs：查不到 ${raw.vs} 這個角色`)
+        else if (!ctx.formatOnly && raw.vs === ctx.actor) p.push('vs 不能是落在的那個人自己')
+        if (!mainEffect(base)) p.push(`「${ref.row.name}」沒有檢定的效果（vs 只管檢定；要用請寫 effects 或 once 的 check）`)
       }
       return p
     },
@@ -114,7 +124,8 @@ export function registerEffects(k: Kernel): void {
       if (!ref) return ''
       const name = displayName(k, ref)
       if (e.end) return `${whoName(ctx)}「${name}」解除了`
-      const time = durationText(durationOf(ref, e))
+      // 只對某個人（vs）：時間後面補「只對誰」
+      const time = `${durationText(durationOf(ref, e))}${e.vs ? `；只對${ctx.state.actors[e.vs]?.name ?? e.vs}` : ''}`
       const live = hasLiveCondition(ctx.state, ctx.actor, ref.id, nowOf(ctx.state))
       if (live && ref.row.again) return `${whoName(ctx)}${name}又加深了（${time}；之後會變成${displayName(k, resolveRef(k, ref.row.again) ?? ref)}）`
       return live ? `${whoName(ctx)}${name}：重新算時間（${time}）` : `${whoName(ctx)}狀態：${name}（${time}）`

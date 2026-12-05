@@ -80,6 +80,11 @@ export interface CondMeta {
   used?: true
   /** 還沒到期又得到一次：到期時換成表上 again 那一列 */
   again?: true
+  /**
+   * 只對這個人（M7-DD7，GNS-1；效果 condition 的 vs）：這一筆只剩檢定的被動效果，而且只在檢定的對象（CheckCtx.target）是他時算；
+   * 屬性、衍生數值、戰鬥的修正、單位標籤那幾筆不算。再得一次照這一次寫的（沒寫就拿掉）
+   */
+  vs?: ActorId
 }
 
 const ROW_KEYS = ['id', 'name', 'text', 'effects', 'once', 'battle_status', 'on_gain', 'on_end', 'again', 'duration', 'approx', 'ai', 'tags', 'param'] as const

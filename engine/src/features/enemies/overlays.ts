@@ -8,7 +8,7 @@
 // 約定（和 summons 共用的資料，寫在 BattleOverlay.ext）：stun === 2 是「被電磁打到、這個回合動不了」（command 的目標灰掉）；fixed 是不會移動。
 
 import type { BattleActionDef, BattleOverlay, BattlePick, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, Kernel } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, compareText, overlayAt, otherSide, targetWeight, unitsOf } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, aiCandidates, compareText, overlayAt, otherSide, targetBlocks, targetWeight, unitsOf } from '../../core'
 import type { EnemyAttached } from './kinds'
 import { OWNER, resolveEnemy } from './kinds'
 import { overlayInit } from './stats'
@@ -77,10 +77,10 @@ function hangAll(k: Pick<Kernel, 'content'>, run: BattleRun): void {
 /** 這個人手上還沒動過、沒被停住的一台（AI 用）。 */
 const nextFree = (view: BattleView, u: BattleUnit): BattleOverlay | undefined => heldBy(view, u).find((o) => !blocksOf(o).length)
 
-/** 一台掛著的東西的替身挑目標用核心的 AI 權重：先看 ai_target_pct，全部被排除時當成沒有。 */
+/** 一台掛著的東西的替身挑目標用核心的 AI 權重：先看 ai_target_pct，全部被排除時當成沒有。目標規則（M7-DD7）：潛行的不挑、有嘲諷的人只在他們之中挑。 */
 function pickFoe(run: BattleRun, o: BattleOverlay): BattleUnit | undefined {
   const me = run.standIn(o)
-  const foes = unitsOf(run.battle, otherSide(o.side))
+  const foes = aiCandidates(run, me, unitsOf(run.battle, otherSide(o.side)))
   return run.pick(foes, (t) => targetWeight(run, me, t)) ?? run.pick(foes, (t) => targetWeight(run, me, t, { ignorePct: true })) ?? foes[0]
 }
 
@@ -107,7 +107,8 @@ const command: BattleActionDef = {
     const why = blocksOf(o)
     if (why.length) throw new BattleBlocked(why)
     const chosen = typeof input.pick?.at === 'string' ? run.battle.units[input.pick.at] : undefined
-    const foe = chosen && chosen.side !== u.side && chosen.slot >= 1 && !chosen.out ? chosen : pickFoe(run, o)
+    // 選了潛行的敵人（M7-DD7）：玩家的選單已經擋了，這裡照樣不收（改照 AI 的權重挑）
+    const foe = chosen && chosen.side !== u.side && chosen.slot >= 1 && !chosen.out && !targetBlocks(run, run.standIn(o), chosen).length ? chosen : pickFoe(run, o)
     // 做的事交給 summons 註冊的 drone.act：用它自己的武器（run.overlayAttack）、記這一台動過了
     run.effects([{ op: 'drone.act', which: 'target', at: 'pick:at' }], {
       user: u, target: { overlay: o.id }, pick: foe ? { at: foe.id } : {}, source: { kind: 'ability', id: 'enemy.command', name: '指揮' }, n: {},

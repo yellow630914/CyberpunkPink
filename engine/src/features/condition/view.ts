@@ -28,6 +28,8 @@ export interface ConditionViewRow {
   /** 「下一次」已經用掉了 */
   used: boolean
   battle_status?: string
+  /** 只對這個人的檢定（M7-DD7，GNS-1；角色 id）：effects 與 once 只剩檢定的那幾筆，各自帶 check.vs */
+  vs?: string
   /** 近似的說明（表上寫不出來的那一半） */
   approx?: string
   tags: string[]
@@ -36,13 +38,19 @@ export interface ConditionViewRow {
 export function conditionView(k: Kernel, state: GameState, actor: ActorId): ConditionViewRow[] {
   const now = nowOf(state)
   return liveEntries(k, state, actor).map((e) => {
-    const { effects, once } = effectsOf(e)
+    const { effects: all, once: allOnce } = effectsOf(e)
+    // 只對某個人（vs）：和被動效果同一個收法（conditionPassives）
+    const vs = e.meta?.vs
+    const narrow = (list: PassiveEffect[]): PassiveEffect[] => (vs === undefined ? list : list.flatMap((x) => ('check' in x ? [{ ...x, check: { ...x.check, vs } } as PassiveEffect] : [])))
+    const effects = narrow(all)
+    const once = narrow(allOnce)
     const dur: Duration = e.meta?.dur ?? e.row.duration
     return {
       id: e.id, row: e.row.id, name: displayName(k, e), text: e.row.text,
       ...(e.until !== undefined ? { until: e.until, left: Math.max(0, e.until - now) } : {}),
       ends: durationText(dur), effects, once, used: e.meta?.used === true,
       ...(e.row.battle_status ? { battle_status: e.row.battle_status } : {}),
+      ...(vs !== undefined ? { vs } : {}),
       ...(e.row.approx ? { approx: e.row.approx } : {}),
       tags: [...(e.row.tags ?? [])],
     }
