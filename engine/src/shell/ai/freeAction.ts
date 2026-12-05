@@ -232,20 +232,25 @@ export const modeLine = (mode: string): string => (Object.hasOwn(NARRATE_MODES, 
 /** <bystanders> 那一段的內容：一行一位「名字（身分）」，沒有身分只寫名字。 */
 export const bystanderLines = (list: ReadonlyArray<{ name: string; role?: string }>): string => list.map((b) => (b.role ? `${b.name}（${b.role}）` : b.name)).join('\n')
 
-/** 寫正文的 system 在有 <bystanders> 時多的一句。 */
-export const BYSTANDERS_RULE = '<bystanders> 是身邊沒參與這件事的人，只當背景：不讓他們說話或動作影響結果，不給他們任何結果。'
+/** 寫正文的 system 講 <bystanders> 的一句（一直都在：system 不隨請求變，M7-context-core；這一段有才有）。 */
+export const BYSTANDERS_RULE = '<bystanders>（有才有）是身邊沒參與這件事的人，只當背景：不讓他們說話或動作影響結果，不給他們任何結果。'
+/** 寫正文的 system 講 <direction> 的一句（一直都在；這一段有才有）。 */
+export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
 /** 寫正文與潤色的輸出格式那一句（引擎接在 system 的最後；PROMPTS 5.2 節的第 21 條）。 */
 export const COVERED_RULE = '正文的最後一行寫 <covered>，列出寫到的 <results> 編號，用逗號隔開。'
 
-/** 寫正文的提示詞宣告（段落 id：role、framework、direction、bystanders、硬規則、文風、execution、negative）。 */
+/**
+ * 寫正文的提示詞宣告（段落 id：role、framework、direction、bystanders、硬規則、文風、execution、negative）。
+ * direction、bystanders 兩段一直都在（M7-context-core：以前帶 when，有沒有導演意圖、身邊有沒有人會讓整份 system 重寫，快取讀不到）。
+ */
 export const NARRATE_PROMPT: TaskPromptSpec = {
   sections: ruleSections({
     role: '照報告與定案的結果寫這一段正文。',
     framework: '<results> 的每一行都要寫到，不寫 <results> 以外的收穫；擲骰與數值不寫進文字。',
     extra: [
-      { id: 'direction', text: '<direction> 是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。', when: 'direction' },
-      { id: 'bystanders', text: BYSTANDERS_RULE, when: 'bystanders' },
+      { id: 'direction', text: DIRECTION_RULE },
+      { id: 'bystanders', text: BYSTANDERS_RULE },
     ],
     style: true,
   }),
@@ -376,6 +381,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       }
       return {
         sections: [['action', pending.input.text ?? ''], ['degrees', Object.entries(DEGREE_NAME).map(([id, n]) => `${id}：${n}`).join('\n')], ['input', json(data)]],
+        // 場景層的人（M7-context-core 第 8 項）：對象、做的人（不是主角時）
+        who: actionWho(state, pending),
       }
     },
     check: (raw, { state, pending }, ctx) => {
@@ -392,9 +399,10 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     // 場景收尾的形式（SceneRewardInput）用 scene 那一段，不用 role、framework（on: ['scene']；sceneTasks.ts 的 sceneRewardPrompt）
     prompt: {
       sections: ruleSections({
-        role: { text: '照判定的結果與參考範圍，交出這次具體拿到的東西。', unless: 'scene' },
-        framework: { text: '每一筆都要有依據（from）：成功程度、判定裡的一段字、或玩家的原話。', unless: 'scene' },
-        extra: [{ id: 'scene', text: SCENE_REWARD_RULE, when: 'scene' }],
+        // scene 是整條鏈固定的條件（成人場景的收尾整條鏈都是）：stable（M7-context-core）
+        role: { text: '照判定的結果與參考範圍，交出這次具體拿到的東西。', unless: 'scene', stable: true },
+        framework: { text: '每一筆都要有依據（from）：成功程度、判定裡的一段字、或玩家的原話。', unless: 'scene', stable: true },
+        extra: [{ id: 'scene', text: SCENE_REWARD_RULE, when: 'scene', stable: true }],
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS), output: '用 submit_reward 的格式交出。',
     },
@@ -405,6 +413,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         ['player', input.pending.input.text ?? ''],
         ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
       ],
+      who: actionWho(input.state, input.pending),
     }),
     check: (raw, input, ctx) => {
       // 成人場景的收尾：依據是這一場的摘要（sceneTasks.ts）
@@ -440,8 +449,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     id: 'relate', owner: 'shell', name: '算關係', group: 'turn', size: 'S', output: 'json', onExhausted: 'fallback',
     prompt: {
       sections: ruleSections({
-        role: { text: '你讀這一次的結果，判斷在場的具名 NPC 和主角的關係怎麼變。只算這一次真的有互動的人，每一筆要有依據。', unless: 'scene' },
-        extra: [{ id: 'scene', text: SCENE_RELATE_RULE, when: 'scene' }, { id: 'general', text: RELATE_GENERAL_RULE, unless: 'scene' }],
+        role: { text: '你讀這一次的結果，判斷在場的具名 NPC 和主角的關係怎麼變。只算這一次真的有互動的人，每一筆要有依據。', unless: 'scene', stable: true },
+        extra: [{ id: 'scene', text: SCENE_RELATE_RULE, when: 'scene', stable: true }, { id: 'general', text: RELATE_GENERAL_RULE, unless: 'scene', stable: true }],
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS), output: '用 submit_relationship 的格式交出。',
     },
@@ -468,6 +477,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       ],
       // 匯入的酒館預設要的這一步的 user 與 {{char}}（M7-st-chat；匯入沒有生效時不用）
       chat: stChatOf(k, input),
+      // 場景層的人（M7-context-core 第 8 項）：報告的對象、報告裡的人（people：主角、做的人、隊伍……）
+      who: narrateWho(input),
     }),
     check: (raw, input) => checkProse(raw, input.results, input.max),
     // 不寫正文，只顯示報告的摘要
@@ -501,6 +512,24 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   tasks.register(narrate)
   tasks.register(polish)
   tasks.register(relate)
+}
+
+/** 判定與算回報的場景層的人（M7-context-core）：對象放第一個，再來是做的人（不是主角時）。 */
+function actionWho(state: GameState, pending: ActionPending): string[] {
+  const out: string[] = []
+  if (pending.input.target && state.actors[pending.input.target]) out.push(pending.input.target)
+  if (pending.actor !== state.pc && !out.includes(pending.actor)) out.push(pending.actor)
+  return out
+}
+
+/** 寫正文的場景層的人（M7-context-core）：報告的對象（report.target.id）、報告裡的人（report.people 的 id，照順序）。主角由 pc 描述放在第一個，不在這裡。 */
+export function narrateWho(input: Pick<NarrateInput, 'report'>): string[] {
+  const out: string[] = []
+  const add = (id: unknown): void => { if (typeof id === 'string' && id !== '' && !out.includes(id)) out.push(id) }
+  const r = input.report
+  if (isRecord(r.target)) add(r.target.id)
+  if (Array.isArray(r.people)) for (const p of r.people) if (isRecord(p)) add(p.id)
+  return out
 }
 
 /** 寫正文的 <input>：已經寫好的正文（written）在自己的段落，不在 <input> 裡重複一次。 */
