@@ -1,8 +1,22 @@
+# 總指揮審定（2026-12-05；使用者授權總指揮決定改引擎與改內容；原則：收束、用近似做法代替刪除）
+
+- **少量 E17～E34（164 件）**：全部照報告的改寫套用。
+- **大量・改內容**：E2 蠱惑改兩段（用 `lure_mode`）、E5 擲骰改固定值、E14 沒人發的觸發點改寫成現有觸發點、E15 倍率改固定現金增減：照報告。**E4 金額照戰鬥等級的三個數：不補引擎，改寫成一個固定值（取中間那一級）**，19 件。
+- **大量・規則資料與轉換**：E1 改 `event_scopes.json`（cpp-data）；E6 轉換字典對街區 id；E16 轉換規則；`counters.json`、`event_rules.json` 的 startable 照報告。
+- **大量・補引擎（開三張）**：
+  - A 導演與登場角色：E3 登場上限 2→4、E7 版本換登場角色、E8 選項層級的內容篩選、E12 生成的登場角色照性別／職業／財力（E4 不在內，改寫）。
+  - B 暫時狀態：E11（179 件，照 drugs 的樣子做）。
+  - C 委託的連動與階段：E9、E13。
+- **E10 城市的大事**：等 G6（roadmap），轉換時先標 pending。
+- 套用順序：文件代理套用改內容的部分 → A／B／C 三張依引擎名額派 → 轉換器。
+
+---
+
 # AUDIT-events：事件轉換前的內容覆蓋稽核
 
 > 工單：AUDIT-events（cpp-architect，2026-12-05）。流程：[import-plan](import-plan.md) 末段「匯入流程追加」。**只稽核，不改程式，不改設計書。**
 > 決定權：使用者 2026-12-05 交給總指揮。每題只給一個建議；少量象限的改寫逐筆寫好「出處｜原文 → 改寫後」，總指揮審定後交文件代理套用。
-> 收束原則（dev/project.md）：預設改寫或刪除內容，配合引擎現有能力；只有「大量」而且改寫會明顯傷到設計的才補引擎，並寫明為什麼非補不可。
+> 收束原則（dev/project.md）：預設改寫內容，配合引擎現有能力；只有「大量」而且改寫會明顯傷到設計的才補引擎，並寫明為什麼非補不可。改寫時優先用現有能力的近似做法（減益狀態、檢定加減、現有效果、現有條件的近似），不刪；真的找不到近似才刪，並寫明為什麼、其他地方有沒有在用。
 
 ## 0. 先看結論
 
@@ -19,13 +33,13 @@
 | AUD-E9 | 委託的「第幾階段、最後一個階段」 | 塞不進去・大量 | 25 | **補引擎**：`stage` 觸發點的 `where` 多帶兩個鍵 | 併入工單 C |
 | AUD-E10 | 「城市的大事進行中」 | 塞不進去・大量 | 23 | 等 G6（已排在 M7 之後第一批），先不進包 | 已排程 |
 | AUD-E11 | 暫時狀態（`condition`）沒有效果 | 無法生效・大量 | 179 | **補引擎**：暫時狀態功能 | 工單 B（中） |
-| AUD-E12 | 生成的登場角色不照指定的性別、職業、財力 | 無法生效・大量 | 94 | **補引擎** | 併入工單 A |
+| AUD-E12 | 生成的登場角色不照指定的性別、職業、財力 | 無法生效・大量 | 55 | **補引擎** | 併入工單 A |
 | AUD-E13 | 委託的「連動」與「這一趟」修正 | 無法生效・大量 | 67 | **補引擎**：效果 `commission_link`；其餘改寫 | 工單 C（小） |
 | AUD-E14 | 沒有人發的觸發點（大量的三個） | 無法生效・大量 | 69 | 改寫成現有觸發點 | 轉換規則 |
 | AUD-E15 | 打工、契約收入的倍率 | 無法生效・大量 | 15 | 改寫成固定的現金增減 | 轉換規則 |
 | AUD-E16 | 「一則情報、傳聞」只是散文 | 無法生效・大量 | 143 | 轉換規則（不是缺口） | 轉換規則 |
 | AUD-E17～E26 | 塞不進去・少量（十題） | 少量 | 61 | 逐筆改寫（第 5 節） | 文件代理 |
-| AUD-E27～E34 | 無法生效・少量（八題） | 少量 | 105 | 逐筆改寫（第 6 節） | 文件代理 |
+| AUD-E27～E34 | 無法生效・少量（八題） | 少量 | 103 | 逐筆改寫（第 6 節） | 文件代理 |
 
 要補的引擎合成三張工單（第 7 節）：**A 導演與登場角色的小補**（E3、E4、E7、E8、E12）、**B 暫時狀態**（E11）、**C 委託的連動與階段**（E9、E13）。城市的大事（E10）沿用已排程的 G6。
 
@@ -98,7 +112,7 @@
 
 ### AUD-E7　版本裡換登場角色（約 40 件）
 
-- **前因後果**：ADULT 36、DEFEAT 5 件寫「百合（yuri）：$a 改成女性」「男性主角（masc）：$a 改成扶他或女性」，但 `cast` 只在事件層，版本換不了人。
+- **前因後果**：ADULT 36、DEFEAT 5 件寫「百合（yuri）：$a 改成女性」「男性主角（masc）：$a 改成扶他或女性」，但 `cast` 只在事件層，版本換不了人。（DEFEAT 那 5 件的對象是敵人，照版本換性別要由戰敗功能挑敵人時照做，工單 A 一起列。）
 - **例**：ADULT_EVENTS:44、58、218、233。
 - **建議**：補引擎，和 AUD-E12 同一件：`cast` 的 `gen` 收 `gender`，並可以照版本給不同值（`gender: { default: [...], masc: [...], yuri: [...] }`）。導演要先抽版本再生成登場角色（工單 A 要確認順序）。
 
@@ -148,9 +162,9 @@
 ### AUD-E12　生成的登場角色不照指定的性別、職業、財力（94 件）
 
 - **前因後果**：`cast.gen` 只把 `kind`、`faction`、`name`、`district` 交給生成；性別照區的比例抽（篩選關掉的性別不抽），`occupation`、`wealth_min`、年齡都不看。DATA 第 4 節自己的範例就寫 `gen: { kind, occupation: "熟客", wealth_min: 3 }`。
-- **件數**：登場那一行寫了性別的 ADULT 55、DEFEAT 39；另外 43 件寫了職業或財力。**例**：ADULT_EVENTS:51（男性或扶他，wealth 3 以上）、66（女性，wealth 4）、80（男娘，22 歲，大學生）、94。
+- **件數**：ADULT 55 件的登場寫了性別（另有 31 件寫了職業或財力）。DEFEAT 另有 39 件寫了性別，但戰敗事件的登場角色是從贏的那一方的敵人裡挑，性別照敵人資料，不走這裡。**例**：ADULT_EVENTS:51（男性或扶他，wealth 3 以上）、66（女性，wealth 4）、80（男娘，22 歲，大學生）、94。
 - **建議**：補引擎（工單 A）：`gen` 收 `gender`（一個或陣列；篩選關掉的拿掉，全被關掉就走 `fallback`）、`occupation`、`wealth_min`、`age`，交給 generateNpc；加上 AUD-E7 的「照版本給性別」。
-- **為什麼非補不可**：成人場景與版本（`yuri` 是女性對象）的寫法依賴對象的身體；改寫成不分性別會讓這 94 件的描寫全部對不上，等於重寫。引擎是把幾個欄位傳下去。
+- **為什麼非補不可**：成人場景與版本（`yuri` 是女性對象）的寫法依賴對象的身體；改寫成不分性別會讓這 55 件的描寫全部對不上，等於重寫。引擎是把幾個欄位傳下去。
 
 ### AUD-E13　委託的「連動」與「這一趟」修正（67 件）
 
@@ -194,7 +208,7 @@
 
 ### AUD-E17　委託的「未知沒揭開」（12 件）
 
-委託沒有讀「未知揭開了沒」的條件。建議：刪掉這一半，留下讀得到的詞條與勢力；只剩未知條件的，權重減半。
+委託沒有讀「未知揭開了沒」的條件。建議：用讀得到的詞條與勢力代替；只剩未知條件的，近似成權重減半（未知被踩點揭開，事件就該少出現）。
 
 | 出處 | 原文 | 改寫後 |
 |---|---|---|
@@ -229,10 +243,10 @@
 
 | 出處 | 原文 | 改寫後 |
 |---|---|---|
-| EVENTS_CITY:1792 | requires 用假身分或借來的會員資格進來 | 刪 requires（誰進 1F 都可能被掃；開場照用） |
-| ADULT_EVENTS:378 | requires 鏡廳的會員憑證或受邀（旗標 `mirrorhall_guest`）。俱樂部內的曝露度容忍是 3。 | `requires: flag mirrorhall_guest`（拿到會員憑證的事件也立這個旗標）；「容忍是 3」刪 |
-| ADULT_EVENTS:480 | requires 主角是天使急救的會員（白銀以上），或那一區是玻璃岸 | `requires: any [ flag angel_member, in_district glass_shore ]`；「白銀以上」刪 |
-| DEFEAT_EVENTS:749 | 白銀 `bill +[300／1,000／3,200]`、黃金 `bill +[150／500／1,600]`、白金免 | `bill { by_grade: [300, 1000, 3200] }`（AUD-E4）；黃金、白金的分級刪 |
+| EVENTS_CITY:1792 | requires 用假身分或借來的會員資格進來 | `requires: any [ has_item { tag: fake_id }, flag eden_guest ]`（假身分是帶 `fake_id` 標籤的物品；借來的會員資格由給它的事件立旗標） |
+| ADULT_EVENTS:378 | requires 鏡廳的會員憑證或受邀（旗標 `mirrorhall_guest`）。俱樂部內的曝露度容忍是 3。 | `requires: flag mirrorhall_guest`（拿到會員憑證的事件也立這個旗標）；「容忍是 3」寫進正文（說明，不是條件） |
+| ADULT_EVENTS:480 | requires 主角是天使急救的會員（白銀以上），或那一區是玻璃岸 | `requires: any [ flag angel_member, in_district glass_shore ]`（近似：任何等級的會員都算） |
+| DEFEAT_EVENTS:749 | 白銀 `bill +[300／1,000／3,200]`、黃金 `bill +[150／500／1,600]`、白金免 | `bill { by_grade: [150, 500, 1600] }`（AUD-E4；近似：三種會員都照中間的黃金算） |
 
 ### AUD-E20　天氣「下雨」（4 件，另有任務 3 步）
 
@@ -244,24 +258,24 @@
 | EVENTS_CITY:1479 | 下雨的深夜，或城市的大事「淹水」進行中；目擊 10 以上 | `requires: all [ district_state { state: flood }, counter { key: mascot, min: 10 } ]` |
 | EVENTS_CITY:4334 | 城市的大事「淹水」正在發生，或下雨天 | `requires: district_state { state: flood }` |
 | ADULT_EVENTS:866 | 天氣是雨（區域狀態） | `requires: district_state { state: flood }`；開場「大雨」照用 |
-| BOND_QUESTS:177、903、1606 | 條件：…、夜、不下雨 | 刪「不下雨」（任務稽核時一起套） |
+| BOND_QUESTS:177、903、1606 | 條件：…、夜、不下雨 | `not district_state { state: flood }`（任務稽核時一起套） |
 
 ### AUD-E21　獨自、隊上有人（10 件）
 
-`in_party` 要指名，寫不出「隊伍是空的」「隊上有任何人」。
+`in_party` 要指名，沒有「隊伍是空的」「隊上有任何人」。近似：把十二位夥伴逐一列出（`any` 或 `not any` 十二個 `in_party`）；生成的隊員與契約人不算，可接受。下表的「沒有夥伴同行」＝ `not any [ in_party { who: <夥伴 1> }, … <夥伴 12> ]`，「有夥伴同行」＝ 同一串的 `any`。
 
 | 出處 | 原文 | 改寫後 |
 |---|---|---|
-| EVENTS_CITY:623 | 獨自，或生命低於一半 | `requires: wounded`（刪「獨自」） |
-| EVENTS_CITY:1368 | 深夜；獨自；目擊 0 以上 | 刪「獨自」與「目擊 0 以上」；開場不寫「一個人」 |
-| EVENTS_CITY:1398 | 目擊 0 以上；主角獨自 | 同上 |
-| EVENTS_CITY:1428 | 目擊 3 以上；主角獨自 | `requires: counter { key: mascot, min: 3 }`；刪「獨自」 |
-| ADULT_EVENTS:1337 | 主角這一趟沒有隊友同行 | 刪 |
-| EVENTS_CITY:1845 | 跟隊友共用一瓶（需要：隊上有人） | 刪這個選項 |
-| EVENTS_CITY:2227 | 叫隊上的潛網者把它隔開（需要：隊上有潛網者） | 「叫名冊上的潛網者遠端把它隔開」，`need: roster_has { paths: [潛網者的路數 id] }` |
+| EVENTS_CITY:623 | 獨自，或生命低於一半 | `requires: any [ 沒有夥伴同行, wounded ]` |
+| EVENTS_CITY:1368 | 深夜；獨自；目擊 0 以上 | `requires: 沒有夥伴同行`（「目擊 0 以上」一定成立，不寫） |
+| EVENTS_CITY:1398 | 目擊 0 以上；主角獨自 | `requires: 沒有夥伴同行` |
+| EVENTS_CITY:1428 | 目擊 3 以上；主角獨自 | `requires: all [ counter { key: mascot, min: 3 }, 沒有夥伴同行 ]` |
+| ADULT_EVENTS:1337 | 主角這一趟沒有隊友同行 | `requires: 沒有夥伴同行` |
+| EVENTS_CITY:1845 | 跟隊友共用一瓶（需要：隊上有人） | `need: 有夥伴同行`、`show_locked: false` |
+| EVENTS_CITY:2227 | 叫隊上的潛網者把它隔開（需要：隊上有潛網者） | `need: any [ in_party { who: <夥伴裡的潛網者，逐一列> } ]` |
 | EVENTS_CITY:2838 | 需要：名冊上有人在附近，或隊上有人留在現實 | `need: roster_has {}` |
-| EVENTS_CITY:2933 | 叫留守的隊友下去處理（隊上有人留守） | 「叫名冊上的人下去處理」，`need: roster_has {}` |
-| DEFEAT_EVENTS:285 | 需要隊上有人這一面沒潛入，或名冊上有人能趕到 | `need: roster_has {}` |
+| EVENTS_CITY:2933 | 叫留守的隊友下去處理（隊上有人留守） | `need: 有夥伴同行` |
+| DEFEAT_EVENTS:285 | 需要隊上有人這一面沒潛入，或名冊上有人能趕到 | `need: any [ 有夥伴同行, roster_has {} ]` |
 
 ### AUD-E22　曝露度容忍（1 件）
 
@@ -277,10 +291,10 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 
 | 出處 | 原文 | 改寫後 |
 |---|---|---|
-| ADULT_EVENTS:41 | 失敗：他以為你在調情，親密度 +2，事件照選項 3 再問一次 | 失敗：親密度 +2（刪「照選項 3 再問一次」） |
+| ADULT_EVENTS:41 | 失敗：他以為你在調情，親密度 +2，事件照選項 3 再問一次 | 失敗：親密度 +2、`chain ev_ad_recog_fan`（整件再來一次，近似「再問一次」；chain 只連一層，最多重來一次） |
 | ADULT_EVENTS:652 | 失敗：在舞池被人帶走，`chain` 到 `ev_ad_venue_overload_floor` 的選項 3 | 失敗：`chain ev_ad_venue_overload_floor`（整件） |
 | DEFEAT_EVENTS:46 | 大成功：…直接放人（跳到第二段的「收下禮物」） | 大成功：`hostility hizakura −3` 加上「收下禮物」那一項的效果，`ends: true` |
-| DEFEAT_EVENTS:285 | 成功：…回到這個階段的開頭 | 成功：效果照寫，刪「回到這個階段的開頭」 |
+| DEFEAT_EVENTS:285 | 成功：…回到這個階段的開頭 | 成功：效果照寫、`ends: true`；「回到這個階段的開頭」是委託的回退，交給戰敗功能照 `fails_commission` 處理 |
 | DEFEAT_EVENTS:1886 | 失敗：…`load +10`，回到這一段 | 失敗：`load +10`，進下一段 |
 | DEFEAT_EVENTS:2408 | 失敗：`time +4`、`hp −4`，回到這一段 | 失敗：`time +4`、`hp −4`，進下一段 |
 
@@ -295,17 +309,17 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 | DEFEAT_EVENTS:102 | `order contract_signed_kunlun`（管理級，四週） | `contract_sign { holder: kunlun, type: work, days: 28 }` |
 | DEFEAT_EVENTS:292 | `order contract_signed_nightingale`（管理級，四週） | `contract_sign { holder: nightingale, type: work, days: 28 }` |
 | DEFEAT_EVENTS:800 | `order contract_signed_eden`（管理級，伊甸園的契約部門，十二週） | `contract_sign { holder: eden, type: work, days: 84 }` |
-| DEFEAT_EVENTS:846 | `order contract_signed_eden_work`（限制級，兩週） | `bridge_right { holder: eden, level: limit, source: glasspalace_shift }`；「兩週」刪（權利沒有期限欄） |
+| DEFEAT_EVENTS:846 | `order contract_signed_eden_work`（限制級，兩週） | `bridge_right { holder: eden, level: limit, source: glasspalace_shift }`；「兩週」找不到近似（橋權沒有期限欄，也沒有收回的效果），寫進正文；同一件 847 的管理級另有 `contract_sign` |
 | DEFEAT_EVENTS:847 | `order contract_signed_eden` | `contract_sign { holder: eden, type: work, days: 84 }` |
 | DEFEAT_EVENTS:892 | `order contract_signed_eden_white`（管理級，持約人：白衣本人，二十週） | `contract_sign { holder: <白衣的 npc id>, type: private, days: 140 }` |
 
 ### AUD-E25　代號 `$client`（3 件）
 
-委託人不是登場角色。
+委託人不是登場角色。近似：出賣委託人的代價改成街頭信譽 `rep −1`。
 
 | 出處 | 原文 | 改寫後 |
 |---|---|---|
-| DEFEAT_EVENTS:45 | `affinity $client −8`、`flag sold_out_client` | `flag sold_out_client`（刪 affinity） |
+| DEFEAT_EVENTS:45 | `affinity $client −8`、`flag sold_out_client` | `rep −1`、`flag sold_out_client` |
 | DEFEAT_EVENTS:92 | 同上 | 同上 |
 | DEFEAT_EVENTS:1032 | 同上 | 同上 |
 
@@ -315,13 +329,13 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 
 | 出處 | 原文 | 改寫後 |
 |---|---|---|
-| EVENTS_CITY:638 | 移動到熔爐的黑拳場，戰鬥（無宿眾一名精英，一對一，…×0.8）；贏了無宿眾敵對值 −10、好感 +3 | `move { block: <熔爐的街區> }`、`fight { foes: [{ from: enemy_pick, faction: chrome, rank: elite }] }`；×0.8 與贏了的效果刪 |
+| EVENTS_CITY:638 | 移動到熔爐的黑拳場，戰鬥（無宿眾一名精英，一對一，…×0.8）；贏了無宿眾敵對值 −10、好感 +3 | `move { block: <熔爐的街區> }`、`hostility chrome −5`、`favor chrome +2`（答應打就給，近似輸贏平均）、`fight { foes: [{ from: enemy_pick, faction: chrome, rank: elite }] }`；×0.8 近似成「精英、不帶跟班」 |
 | EVENTS_CITY:1625 | `rest`；requires 旗標 `well:fought_today` | 改到 `adult` 範圍，觸發點 `arena_result`，刪 requires |
-| EVENTS_CITY:2338 | 坐下來談：移動到那位流竄 AI 的群落，進入談判 | 刪這個選項（「先問牠要什麼」照留） |
+| EVENTS_CITY:2338 | 坐下來談：移動到那位流竄 AI 的群落，進入談判 | 坐下來談（交涉 16；有 `deep:knows_price_<自稱>` 時 +2 寫成 13）：成功 `item` 攤上的一樣東西、`sink +1`；失敗 `sink +2`（近似談判的結果） |
 | EVENTS_CITY:3404 | 上場（不擲）：一場感官擂台…；贏：…滿意 +5…；輸：滿意 −5 | 上場：`move { block: <井的街區> }`、滿意 +5；擂台由玩家報名，贏輸照擂台本身 |
-| EVENTS_CITY:3957 | 答應：`move` 到井，一場感官擂台；贏：C$360… | 答應：`move { block: <井的街區> }`；贏輸的效果刪（照擂台本身） |
-| EVENTS_CITY:4255 | 打：一場感官擂台；贏：C$600，無宿眾好感 +3，體悟 +4… | 打：`move { block: <熔爐的街區> }`、無宿眾好感 +1；贏輸照擂台本身 |
-| ADULT_EVENTS:356 | 上場（開一場感官擂台）。贏：現金 +400…；輸：… | 上場：`move { block: <井的街區> }`；贏輸照擂台本身 |
+| EVENTS_CITY:3957 | 答應：`move` 到井，一場感官擂台；贏：C$360… | 答應：`move { block: <井的街區> }`；擂台由玩家報名，獎金照擂台規則（近似原文的 C$360） |
+| EVENTS_CITY:4255 | 打：一場感官擂台；贏：C$600，無宿眾好感 +3，體悟 +4… | 打：`move { block: <井的街區> }`、`favor chrome +1`、`insight +2`（答應就給，近似輸贏平均）；擂台的獎金照擂台規則 |
+| ADULT_EVENTS:356 | 上場（開一場感官擂台）。贏：現金 +400…；輸：… | 上場：`move { block: <井的街區> }`；擂台的獎金與輸的後續照擂台規則（近似原文） |
 | ADULT_EVENTS:370 | 接受她的挑戰（感官擂台，賭注加倍）。贏：現金 +800、豔名 +4、旗標 `well_champion` | 接受：`move { block: <井的街區> }`、`flag well_rematch`；`well_champion` 改由 `arena_result`（won: true）而且有 `well_rematch` 的事件給 |
 
 ## 6. 無法生效・少量（逐筆改寫）
@@ -372,7 +386,7 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 | EVENTS_CITY:2192 | 馴化 50 以上 ×1.5 | `weight_mods: [{ if: bridge { param: docility, min: 50 }, mult: 1.5 }]` |
 | EVENTS_CITY:3203 | 馴化 +1 | `bridge { param: docility, amount: 1 }` |
 | EVENTS_CITY:3242、3290、3322、3988 | 橋參數（馴化）+1 | `bridge { param: docility, amount: 1 }` |
-| EVENTS_CITY:3612 | 他的橋參數（馴化）+1 | 刪（效果只作用在主角；「他」的橋參數寫不了），親密度 +2、沉溺 +1 照留 |
+| EVENTS_CITY:3612 | 他的橋參數（馴化）+1 | `loyalty { key: $a, amount: 2 }`（近似：契約人的馴化寫不了，用名冊上的忠誠代替）；親密度 +2、沉溺 +1 照留 |
 | ADULT_EVENTS:214 | 馴化 +1（`bridge` 馴化 +1） | `bridge { param: docility, amount: 1 }` |
 | ADULT_EVENTS:252 | requires 戴著人偶晶片上班；馴化 40 以下 | `requires: all [ wearing { item: <人偶晶片 id> }, bridge { param: docility, max: 40 } ]` |
 | LURE_EVENTS:228、229 | `bridge` 馴化 +1 | `bridge { param: docility, amount: 1 }` |
@@ -380,25 +394,25 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 
 ### AUD-E30　由別人擲（13 件）
 
-檢定只由主角擲。建議：付錢找人的一律改成「不擲，照原本的成功」；失敗那一格刪。
+檢定只由主角擲。近似：保留原本的檢定與各級結果，改成主角擲、**DC 降 4**（專業的人在旁邊做，主角配合），費用照付；這樣失敗的分支也留著。
 
 | 出處 | 原文 | 改寫後 |
 |---|---|---|
-| EVENTS_CITY:3491 | 找改造師解鎖（義體學 19，或在黑診所付 C$300 由那裡擲）：成功…；失敗…−1d6 | 兩個選項：自己解（義體學 19，原結果，失敗 `hp −4`）；在黑診所付 `cash −300`，不擲，照成功 |
-| ADULT_EVENTS:458 | 讓他替你處理傷口（醫療 13，由鄰居擲）。成功：生命值 +一半、親密度 +3；失敗：親密度 +3 | 不擲：`hp +<生命上限的一半，轉換時寫成固定 10>`、親密度 +3 |
-| ADULT_EVENTS:533 | 去刀巷找人看看（義體學 13，由改造師擲；現金 −C$200）。成功：清除 | 不擲：`cash −200`、清除 |
-| ADULT_EVENTS:544 | 去找改造師（義體學 16，由改造師擲；現金 −C$300）。大成功…成功：清除… | 不擲：`cash −300`、清除 |
-| ADULT_EVENTS:558 | 兩個人一起去清（現金 −C$600；義體學 16，由改造師擲） | 不擲：`cash −600`、兩人都清除、`$a` 親密度 +3 |
-| ADULT_EVENTS:618 | 算了，直接去清掉（義體學 13，由改造師擲；現金 −C$200） | 不擲：`cash −200`、清除 |
-| ADULT_EVENTS:723 | 叫他幫你催吐（醫療 13，由他擲） | 不擲：照成功（兩種藥只剩一半的效果） |
-| LURE_EVENTS:1605 | 去診所檢查（義體學 13，由改造師擲；`cash` 照診所價） | 不擲：`cash −200`、清除 |
-| LURE_EVENTS:1648 | 去找改造師清除（義體學 16，由改造師擲） | 不擲：`cash −300`、清除、失去加值 |
-| LURE_EVENTS:1716 | 帶他去清除（義體學 13，由改造師擲） | 不擲：`cash −200`、他清掉了、`affinity $b +3` |
-| LURE_EVENTS:1728 | 讓她清（義體學 19，由改造師擲；`cash` 照診所價的兩倍） | 不擲：`cash −600`、清除、`sink −2` |
-| DEFEAT_EVENTS:58 | 「劫囚。」隱匿 DC 13（由來救你的人擲） | 不擲，照成功（`owed $d small`，見 AUD-E3） |
-| DEFEAT_EVENTS:104 | 「劫囚。」介面 DC 16（由外面的潛網者擲） | 不擲，照成功（`owed $d small`） |
+| EVENTS_CITY:3491 | 找改造師解鎖（義體學 19，或在黑診所付 C$300 由那裡擲）：成功…；失敗…生命值 −1d6 | 自己解：義體學 19；在黑診所：`cash −300`、義體學 15；結果照原文（−1d6 照 AUD-E5 寫 `hp −4`） |
+| ADULT_EVENTS:458 | 讓他替你處理傷口（醫療 13，由鄰居擲） | 醫療 9；成功 `hp +10`（「生命值 +一半」近似）、親密度 +3；失敗親密度 +3 |
+| ADULT_EVENTS:533 | 去刀巷找人看看（義體學 13，由改造師擲；現金 −C$200） | `cash −200`；義體學 9；結果照原文（清除寫 `malware_clean { id }`） |
+| ADULT_EVENTS:544 | 去找改造師（義體學 16，由改造師擲；現金 −C$300） | `cash −300`；義體學 12；結果照原文（大失敗的鎖照 AUD-E27） |
+| ADULT_EVENTS:558 | 兩個人一起去清（現金 −C$600；義體學 16，由改造師擲） | `cash −600`；義體學 12；結果照原文 |
+| ADULT_EVENTS:618 | 算了，直接去清掉（義體學 13，由改造師擲；現金 −C$200） | `cash −200`；義體學 9；結果照原文 |
+| ADULT_EVENTS:723 | 叫他幫你催吐（醫療 13，由他擲） | 醫療 9；結果照原文 |
+| LURE_EVENTS:1605 | 去診所檢查（義體學 13，由改造師擲；`cash` 照那一區的診所價） | `cash −200`（診所價暫定）；義體學 9；結果照原文 |
+| LURE_EVENTS:1648 | 去找改造師清除（義體學 16，由改造師擲） | `cash −300`；義體學 12；結果照原文 |
+| LURE_EVENTS:1716 | 帶他去清除（義體學 13，由改造師擲） | `cash −200`；義體學 9；結果照原文 |
+| LURE_EVENTS:1728 | 讓她清（義體學 19，由改造師擲；`cash` 照診所價的兩倍） | `cash −600`；義體學 15；結果照原文（大失敗的鎖照 AUD-E27） |
+| DEFEAT_EVENTS:58 | 「劫囚。」隱匿 DC 13（由來救你的人擲） | 隱匿 9；結果照原文（`$caller` 照 AUD-E3 改 `$d`） |
+| DEFEAT_EVENTS:104 | 「劫囚。」介面 DC 16（由外面的潛網者擲） | 介面 12；結果照原文（`$caller` → `$d`） |
 
-（「清除」寫成 `malware_clean { id }`；診所價寫死的數字待平衡。）
+（診所價是暫定值，待平衡。）
 
 ### AUD-E31　沒有人發的觸發點（少量，40 件）
 
@@ -414,9 +428,9 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 | ADULT_EVENTS:690 | `drug`（用了牆灰） | `triggers: [walk, enter_block]`，`requires: drug_active { id: <牆灰> }` |
 | ADULT_EVENTS:703 | `enter_block`、`enter_facility`，然後 `drug` | `enter_block`、`enter_facility`（刪 `drug`） |
 | ADULT_EVENTS:718 | `drug`；requires 同時帶著鎮靜劑與蜜 | `triggers: [home]`，`requires: all [ has_item <鎮靜劑>, has_item <蜜> ]` |
-| ADULT_EVENTS:1135 | `captive`（必定放行） | 刪這件（引擎的俘虜處置已經是一件內建事件：帶走、問話、交出去、放走） |
-| ADULT_EVENTS:1150 | `captive`（`daily`）；requires 旗標 `captive_owes_<id>` 或 `captive_released_<id>` | 刪這件（引擎沒有留放走的人的紀錄） |
-| ADULT_EVENTS:1164 | `captive`（`daily`）；requires 七天內帶走過一位俘虜，那個勢力的敵對值 20 以上 | `triggers: [daily]`，`requires: hostility { faction: <那個勢力>, min: 20 }`；開場改成「有人來討你帶走的人」 |
+| ADULT_EVENTS:1135 | `captive`（必定放行） | `triggers: [foe_sunk]`（敵人被推過線的那一刻，機率照範圍表 0.5）；引擎的俘虜處置另外照跑，這件是處置前的那一刻 |
+| ADULT_EVENTS:1150 | `captive`（`daily`）；requires 旗標 `captive_owes_<id>` 或 `captive_released_<id>` | `triggers: [daily]`、權重 1；`cast` 生成那一區的人；開場寫成「以前放走的那一邊的人」（近似：引擎沒有留放走的人是誰） |
+| ADULT_EVENTS:1164 | `captive`（`daily`）；requires 七天內帶走過一位俘虜，那個勢力的敵對值 20 以上 | `triggers: [daily]`，`requires: hostility { key: any, min: 20 }`；開場改成「有人來討你帶走的人」 |
 | ADULT_EVENTS:1179 | `home`；`captive`；requires 帶走過一位俘虜，當時有鏡頭在錄 | `triggers: [home]`，`requires: has_footage { type: intimate }` |
 | ADULT_EVENTS:1192 | `captive`；requires 俘虜是蜜腺的人類保全 | `triggers: [foe_sunk]`，`where: { enemy: [<蜜腺人類保全的兵種 id>] }` |
 | ADULT_EVENTS:1206 | `captive`；requires 俘虜是女僕公會的人 | `triggers: [foe_sunk]`，`where: { enemy: [<女僕公會的兵種 id>] }` |
@@ -426,11 +440,11 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 | ADULT_EVENTS:737 | 冠冕區，白天；`outfit`；requires 曝露度 1 以上 | `triggers: [enter_block, walk]`，`requires: exposure { min: 1 }` |
 | ADULT_EVENTS:752、767 | `outfit`；requires 曝露度 3 | `triggers: [enter_block, walk]`，`requires: exposure { min: 3 }` |
 | ADULT_EVENTS:782 | `outfit`；requires 穿著歡場風格（或曝露度 3） | `triggers: [enter_block, walk]`，`requires: any [ style { tag: <歡場>, min: 1 }, exposure { min: 3 } ]` |
-| ADULT_EVENTS:796 | `outfit`；requires 預裝著可以遙控的道具，App 在一位夥伴或戀人手上 | `triggers: [enter_facility, transit_stop]`，`requires: wearing { tag: <遙控道具> }`；「App 在誰手上」刪 |
+| ADULT_EVENTS:796 | `outfit`；requires 預裝著可以遙控的道具，App 在一位夥伴或戀人手上 | `triggers: [enter_facility, transit_stop]`，`requires: all [ wearing { tag: <遙控道具> }, lover {} ]`（近似：App 在戀人手上） |
 | ADULT_EVENTS:810 | `outfit`；requires 預裝著可以遙控的道具 | `triggers: [enter_block, walk]`，`requires: wearing { tag: <遙控道具> }` |
-| ADULT_EVENTS:823 | `outfit`、`weekly`；requires 鎖著貞操具，鑰匙在另一個人手上 | `triggers: [weekly]`，`requires: wearing { tag: <貞操具> }`；「鑰匙在誰手上」刪 |
+| ADULT_EVENTS:823 | `outfit`、`weekly`；requires 鎖著貞操具，鑰匙在另一個人手上 | `triggers: [weekly]`，`requires: all [ wearing { tag: <貞操具> }, any [ contract { side: bound }, lover {} ] ]`（近似：鑰匙在持約人或戀人手上） |
 | ADULT_EVENTS:837 | `outfit`、`transit_stop`；requires 預裝著紅線或束具 | `triggers: [transit_stop, enter_block]`，`requires: wearing { tag: <束具> }` |
-| ADULT_EVENTS:850 | `outfit`；requires 戴著項圈，牽繩在一位同行的人手上 | `triggers: [walk]`，`requires: wearing { tag: <項圈> }`；「牽繩在誰手上」刪 |
+| ADULT_EVENTS:850 | `outfit`；requires 戴著項圈，牽繩在一位同行的人手上 | `triggers: [walk]`，`requires: all [ wearing { tag: <項圈> }, 有夥伴同行（AUD-E21 的寫法） ]` |
 | ADULT_EVENTS:866 | `outfit`；requires 兔女郎裝或曝露度 3 的歡場服裝；天氣是雨 | `triggers: [enter_block, walk]`，`requires: all [ exposure { min: 3 }, district_state { state: flood } ]` |
 | EVENTS_CITY:2170、2201、2258 | 網內 `open` | `enter_floor`（netrun 會發；`where` 照原文） |
 
@@ -452,20 +466,20 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 | 出處 | 原文 | 改寫後 |
 |---|---|---|
 | EVENTS_CITY:749 | 這週玻璃岸的「保全禮貌地問你去哪」權重 ×2 | `flag glass_guard_watch`；`ev_st_glass_polite_guard` 加 `weight_mods: [{ if: flag glass_guard_watch, mult: 2 }]` |
-| EVENTS_CITY:815 | 大失敗：保全把你請出去…（權重 ×） | 同上的寫法（旗標＋被影響那一件的 `weight_mods`） |
+| EVENTS_CITY:815 | 大失敗：保全把你請出俱樂部，這週玻璃岸的「保全禮貌地問你去哪」權重 ×2 | `flag glass_guard_watch`（和 749 同一個旗標） |
 | EVENTS_CITY:2043 | 旗標 `harbor:lock_upgraded`（下次這件的權重 ×0.5） | 旗標照立；這一件加 `weight_mods: [{ if: flag harbor:lock_upgraded, mult: 0.5 }]` |
 | EVENTS_CITY:2044 | 旗標 `harbor:ignored_breach`（下次這件的權重 ×2） | 旗標照立；這一件加 `weight_mods: [{ if: flag harbor:ignored_breach, mult: 2 }]` |
-| EVENTS_CITY:2764 | 附帶條件「不准留痕跡」或「不准曝光」時權重 ×2 | `weight_mods: [{ if: <讀不到附帶條件>, … }]` 寫不出來 → 改成 `where: { tags: [...] }` 不行就刪這條（權重照 3） |
+| EVENTS_CITY:2764 | 附帶條件「不准留痕跡」或「不准曝光」時權重 ×2 | 找不到近似：`weight_mods` 讀條件，委託的附帶條件只在 `where.tags`；改成權重 4（不分附帶條件，取平均）。其他事件與引擎都沒有讀附帶條件的倍率 |
 | ADULT_EVENTS:88 | `tendency:性別流動` 有的主角權重 ×(1 ＋ 等級 × 0.2) | `weight_mods: [{ if: tendency_tag { tag: 性別流動, state: has }, mult: 1.2 }]` |
 
-（EVENTS_CITY:2764 的建議：刪這條權重，因為委託的附帶條件不在 `where` 裡。）
+（749 的旗標要有到期：寫成 `later { after_hours: 168, effects: [flag glass_guard_watch false] }`。）
 
 ### AUD-E34　升階、隨機少一樣東西（2 件）
 
 | 出處 | 原文 | 改寫後 |
 |---|---|---|
-| EVENTS_CITY:3672～3678 | 升到下一階段的條件剛好都到了；接受升階：升到下一階段 | 刪這件（打工的階段由打工功能照班數與親密度自己升，事件沒有升階的效果） |
-| EVENTS_CITY:1374 | 失敗，跟上去失敗的結果（醒在另一區、少一樣東西） | 失敗：`move { block: <另一區的醒來街區> }`、`time +4`；「少一樣東西」刪（EVENTS_CITY:1252 的「物品 −1」同樣刪） |
+| EVENTS_CITY:3672～3678 | 升到下一階段的條件剛好都到了；接受升階：升到下一階段 | 改成升階之後的那一班：`triggers: [work]`、`requires: job_stage { job: <那份工作>, min: 2 }`、`repeat_days` 很長（同一份工作一次）；「接受升階」改成「謝謝雇主」：親密度 +3；「先談好條件」照留。升階本身由打工功能照班數與親密度做 |
+| EVENTS_CITY:1374 | 失敗，跟上去失敗的結果（醒在另一區、少一樣東西） | 失敗：`move { block: <另一區的醒來街區> }`、`time +4`、`gear_take { group: carry }`（拿走背包裡的一件）；EVENTS_CITY:1252 的「物品 −1」同樣寫 |
 
 ## 7. 大量象限要補的引擎：合併方案與工作量
 
@@ -473,7 +487,7 @@ DISTRICTS 的容忍沒有資料欄位（G4）；`exposure` 條件收絕對值。
 
 | 工單 | 內容 | 解決 | 工作量 |
 |---|---|---|---|
-| **A 導演與登場角色的小補**（L6 director、npcs；核心條件一個） | ① `cast` 上限 2 → 4；② `gen` 收 `gender`、`occupation`、`wealth_min`、`age`，交給 generateNpc（篩選關掉的性別拿掉，全被關掉走 `fallback`）；③ `gen.gender` 可以照版本給（先抽版本再生成）；④ 數值寫 `{ by_grade: [II, III, IV] }` 時導演在套用前換成整數（I、V 照 DEFEAT 的規則）；⑤ 核心條件 `content_on { tag }` | E3、E4、E7、E8、E12（約 240 件） | 小～中：一張工單，五項都是在既有的檢查與替換上加欄位 |
+| **A 導演與登場角色的小補**（L6 director、npcs；核心條件一個） | ① `cast` 上限 2 → 4；② `gen` 收 `gender`、`occupation`、`wealth_min`、`age`，交給 generateNpc（篩選關掉的性別拿掉，全被關掉走 `fallback`）；③ `gen.gender` 可以照版本給（先抽版本再生成）；④ 數值寫 `{ by_grade: [II, III, IV] }` 時導演在套用前換成整數（I、V 照 DEFEAT 的規則）；⑤ 核心條件 `content_on { tag }` | E3、E4、E7、E8、E12（約 200 件，有重疊） | 小～中：一張工單，五項都是在既有的檢查與替換上加欄位 |
 | **B 暫時狀態**（新的 L6 功能，照 drugs 的樣子） | 內容種類 `condition_def`（2.4.1 的 66 列：名字、時間的種類〔小時、到下次短休、到下次長休、到下次檢定、這一場戰鬥〕、被動效果）；效果 `condition { id, hours?, override? }`（同一個再得一次只重算時間）；條件 `has_condition { id, who? }`；被動來源 `condition`（核心的 PASSIVE_SOURCES 加一個）；休息、檢定、戰鬥結束時清掉到期的；`habit:<傾向>` 收參數 | E11（179 件） | 中：一張工單，約 drugs 功能的一半；表的 66 列由 cpp-data 從 2.4.1 轉 |
 | **C 委託的連動與階段**（L6 commission） | ① 效果 `commission_link { link }`（只在委託副本裡）；② stageWhere 多帶 `stage`、`last` | E9、E13（約 90 件） | 小：一張工單 |
 | G6（已排程） | 種類「城市的大事」＋條件 `city_event`＋效果 `city_event` | E10（23 件） | 照原排程 |

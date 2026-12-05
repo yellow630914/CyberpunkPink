@@ -222,7 +222,7 @@ describe('2201：npc 與 faction 的描述欄位與檢查（只看格式與字�
     expect(game.k.content.validate('npc', [npc({ secret: { text: '秘密。', gate: { minSink: 101 } } })])).not.toEqual([])
     const anything = '血、性、毒品、髒話、<script>alert(1)</script>、未審的字。'
     expect(game.k.content.validate('npc', [npc({ appearance: anything, personality: anything, adult_notes: anything, lines: [anything.slice(0, 40)], secret: { text: anything, gate: { flags: ['x'] } }, knows: [{ npc: 'npc_y', rel: '前任' }] })])).toEqual([])
-    const fac = { id: 'f_t', name: '測試會', short: '測', class: 'gang' }
+    const fac = { id: 'f_t', name: '測試會', short: '測', class: 'street' }
     expect(game.k.content.validate('faction', [{ ...fac, look: '字'.repeat(301) }])).not.toEqual([])
     expect(game.k.content.validate('faction', [{ ...fac, look: anything, voice: anything }])).toEqual([])
   })
@@ -362,7 +362,7 @@ describe('2206：一筆一塊', () => {
     expect(a).toContain('台詞：第一句。／第二句。')
     const z = p.composed.scene!.blocks.find((b) => b.kind === 'place')!.text
     expect(z).toMatch(/^<place id="[^"]+" kind="zone" name="[^"]+">\n樣子：/)
-    const fac = p.composed.scene!.blocks.find((b) => b.kind === 'faction')!.text
+    const fac = p.composed.scene!.blocks.find((b) => b.ref === 'guild:g_zone')!.text
     expect(fac).toMatch(/^<faction id="g_zone" name="會g_zone">\n信念：會g_zone的信念。\n<\/faction>$/)
     // user 訊息裡沒有包場景層的外層標籤
     for (const t of ['<scene>', '<worldbook>', '<descriptions>']) expect(p.request.messages.map((m) => m.content).join('\n')).not.toContain(t)
@@ -406,10 +406,13 @@ describe('2207：黏著（scene.cache 開的任務）', () => {
     expect(refs(moved, 'person')).toEqual(['p_b'])
     // 兩個地點 + 10 個人 = 12 塊；再多一個人就是 13 塊：重排
     expect(SCENE_MAX_BLOCKS).toBe(12)
+    // 人的 count 放到 12，才挑得到 11 個人
+    const big = setup({ w: world({ placeGuilds: false }), tasks: [{ task: 'ctx_probe', recipe: SCENE_RECIPE({ person: { count: [12, 0, 20] } }), scene: { cache: true } }] })
     const ten = Array.from({ length: 10 }, (_, i) => `p_${String.fromCharCode(97 + i)}`)
-    await run(g, 'ctx_probe', { who: ten })
-    expect(preview(g, 'ctx_probe', { who: ten }).composed.scene!.rebuilt).toBe(false)
-    const more = preview(g, 'ctx_probe', { who: [...ten, 'p_z'] })
+    await run(big, 'ctx_probe', { who: ten })
+    expect(preview(big, 'ctx_probe', { who: ten }).composed.scene!.rebuilt).toBe(false)
+    expect(preview(big, 'ctx_probe', { who: ten }).composed.scene!.blocks).toHaveLength(12)
+    const more = preview(big, 'ctx_probe', { who: [...ten, 'p_z'] })
     expect(more.composed.scene!.rebuilt).toBe(true)
   })
 
@@ -445,7 +448,8 @@ describe('2208：不黏著', () => {
 // =================================================================================================================================
 describe('2209：提交場景備忘', () => {
   it('預覽與試跑不改備忘；runTask 第一次嘗試送出時寫，自動重試不再寫；讀檔、開新局之後備忘是空的', async () => {
-    const fake = new FakeProvider({ byTask: { ctx_probe: [{ text: 'bad' }, { text: 'ok' }] } })
+    // 試跑也照劇本走（壞的一次、自動重試好的一次），runTask 再一輪
+    const fake = new FakeProvider({ byTask: { ctx_probe: [{ text: 'bad' }, { text: 'ok' }, { text: 'bad' }, { text: 'ok' }] } })
     const g = setup({ fake })
     preview(g, 'ctx_probe', { who: ['p_a'] })
     await g.game.prompts.trial('ctx_probe', { who: ['p_a'] })
@@ -766,7 +770,9 @@ describe('2216：每一層的字數 meta.layers', () => {
       expect(layers.every((l) => l.chars > 0)).toBe(true)
     }
     const pv = preview(g, 'ctx_loose', {})
-    expect(pv.composed.layers.map((l) => l.layer)).toEqual(['system', 'tail', 'request'])
+    // 不黏著的任務：地點照預設挑到了，有場景層，但不放斷點
+    expect(pv.composed.layers.map((l) => l.layer)).toEqual(['system', 'tail', 'scene', 'request'])
+    expect(pv.composed.layers.find((l) => l.layer === 'scene')!.cache).toBe(false)
   })
 })
 

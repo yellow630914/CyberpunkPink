@@ -4,7 +4,7 @@
 // 每個勢力一條敵對值（會消退、有下限、照區的倍率加）與一條好感（不會自己消退）。掃橋是一個統一的動作，見 scan.ts。
 //
 // 接上核心的地方：
-//   內容  security_rule（id: default，蓋掉內建的規則數字）；多讀的欄位：faction.bribe（收不收錢）、district.hostility_mult（{ 勢力 id 或 *: 倍率 }）、
+//   內容  security_rule（id: default，蓋掉內建的規則數字）；多讀的欄位：faction.bribe（收不收錢）、faction.hostility_mult（{ 區 id: 倍率 }，優先）、district.hostility_mult（{ 勢力 id 或 *: 倍率 }）、
 //         item.legal 與 tags（fake_id、license）
 //   量表  hostility（0～100、AI ±10、下限是 hostility_floor 與有期限的下限裡較高的、效果照區的倍率加）、hostility_floor（永久的下限；AI 一件事最多 +5）、favor（0～100、起始 10、AI ±5）；
 //         同名的效果與條件核心自動有（hostility_floor 的效果自己註冊：多收 days，見 floor.ts）
@@ -62,6 +62,16 @@ function tierCondition(k: Kernel, kind: string, defs: typeof HOSTILITY_TIERS | t
   })
 }
 
+/** 敵對值在這個區往上加的倍率（FACTIONS 6.2 節；M7-engine-followups-5 GP7）：勢力的 hostility_mult[區] → 區的 hostility_mult[勢力] → 區的 * → 1 */
+export function districtMult(k: Kernel, district: string | undefined, faction: string): number {
+  if (!district) return 1
+  const own = k.content.get<ContentEntry & { hostility_mult?: unknown }>('faction', faction)?.hostility_mult
+  const byFaction = isRecord(own) ? num(own[district]) : undefined
+  if (byFaction !== undefined) return byFaction
+  const mult = k.content.get<ContentEntry & { hostility_mult?: unknown }>('district', district)?.hostility_mult
+  return isRecord(mult) ? (num(mult[faction]) ?? num(mult['*']) ?? 1) : 1
+}
+
 export const securityFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
@@ -75,13 +85,12 @@ export const securityFeature: Feature = {
     k.meters.define({
       kind: 'hostility', owner: OWNER, name: '敵對值', min: 0, max: 100, start: 0, keyed: 'faction', cap: { down: 10, up: 10 }, floor: FLOOR_METER,
       floorOf: (state, key) => timedFloorAt(state, key),
-      // 區的倍率（FACTIONS 6.2 節；DISTRICTS 第 2 節）：只算往上加的；照勢力寫，或用 * 寫全部。沒寫就是 1。
+      // 區的倍率（FACTIONS 6.2 節；DISTRICTS 第 2 節）：只算往上加的。先看勢力自己寫的 hostility_mult（{ 區: 倍率 }；
+      // M7-engine-followups-5 GP7），再看區照勢力寫的，再看區的 *，都沒寫就是 1。
       // 再乘主角所在的地方的區域狀態的 hostility_mult（臨檢、戒嚴等；DOWNTIME 6.2 節；dev/adr/0025）。
       adjust(state, key, delta) {
         if (delta <= 0) return delta
-        const mult = state.location.district ? k.content.get<ContentEntry & { hostility_mult?: unknown }>('district', state.location.district)?.hostility_mult : undefined
-        const byDistrict = isRecord(mult) ? (num(mult[key]) ?? num(mult['*']) ?? 1) : 1
-        return delta * byDistrict * districtMods(k, state).hostility_mult
+        return delta * districtMult(k, state.location.district, key) * districtMods(k, state).hostility_mult
       },
     })
     k.meters.define({ kind: 'favor', owner: OWNER, name: '好感', min: 0, max: 100, start: 10, keyed: 'faction', cap: { down: 5, up: 5 } })
@@ -112,6 +121,11 @@ export const securityFeature: Feature = {
     const problems: string[] = []
     for (const f of k.content.list<ContentEntry & Record<string, unknown>>('faction')) {
       if (f.bribe !== undefined && typeof f.bribe !== 'boolean') problems.push(`faction/${f.id as string}：bribe 要是 true 或 false（收不收錢）`)
+      // 勢力自己寫的區倍率（M7-engine-followups-5 GP7）：{ 區的 id: 0 以上的數字 }。區可能在後載入的包，這裡不查在不在
+      const m = f.hostility_mult
+      if (m === undefined) continue
+      if (!isRecord(m)) problems.push(`faction/${f.id as string}：hostility_mult 要是 { 區的 id: 0 以上的倍率 }`)
+      else for (const [key, v] of Object.entries(m)) if (num(v) === undefined) problems.push(`faction/${f.id as string}：hostility_mult.${key} 要是 0 以上的數字`)
     }
     for (const d of k.content.list<ContentEntry & Record<string, unknown>>('district')) {
       const m = d.hostility_mult

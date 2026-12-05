@@ -98,7 +98,10 @@ export interface StageTemplate {
   faces: GenFace[]
 }
 
-/** 決定性的一步的寫法（COMMISSIONS 2.3 節的目標）；at 寫標記的字母，生成時換成那張圖上的標記 id。 */
+/** 場景的對象寫這個字：生成時換成這件委託的目標（「委託 id_target」；M7-engine-followups-5 X4） */
+export const SCENE_TARGET = 'target'
+
+/** 決定性的一步的寫法（COMMISSIONS 2.3 節的目標）；at 寫標記的字母，生成時換成那張圖上的標記 id；scene 的 with 寫 target 是這件委託的目標。 */
 export interface DecisiveDef {
   kind: (typeof GOAL_KINDS)[number]
   at?: string
@@ -801,6 +804,9 @@ function build(c: Ctx): Offer | string {
   const alertTotal = chosenMods.reduce((s, m) => s + (m.effect.alert_start ?? 0), 0)
   // 主面是輿論的類型可以不寫 decisive：決定性的一步是贏下最後一場輿論戰，不用面上的 goal（輿論面不寫 goal）
   const decisive: DecisiveDef = type.decisive ?? { kind: 'fight' }
+  // 場景的對象寫 target（M7-engine-followups-5 X4）：換成這件委託的目標，id 是「委託 id_target」；演的時候不在才請人生（commission 的 targetCast）
+  const targetId = decisive.kind === 'scene' && decisive.with === SCENE_TARGET ? `${commissionIdOf(c.seed)}_target` : undefined
+  const sceneWith = targetId ?? decisive.with
   const used: Array<{ stage: number; faction: string; rank: Rank }> = []
   const usedNet: Array<{ stage: number; faction: string; rank: Rank; color?: string }> = []
 
@@ -879,12 +885,12 @@ function build(c: Ctx): Offer | string {
           const goal: Record<string, unknown> = { kind: decisive.kind }
           if (decisive.kind === 'reach' || decisive.kind === 'take' || decisive.kind === 'check') goal.at = rng.pick(marksOf(sheet, decisive.at!))
           if (decisive.kind === 'check') goal.basic = decisive.basic
-          if (decisive.kind === 'scene') { goal.with = decisive.with; goal.goal = decisive.goal; if (decisive.nature) goal.nature = decisive.nature }
+          if (decisive.kind === 'scene') { goal.with = sceneWith; goal.goal = decisive.goal; if (decisive.nature) goal.nature = decisive.nature }
           f.goal = goal
         }
       } else if (last && !meat) {
         const goal: Record<string, unknown> = { kind: decisive.kind }
-        if (decisive.kind === 'scene') { goal.with = decisive.with; goal.goal = decisive.goal; if (decisive.nature) goal.nature = decisive.nature }
+        if (decisive.kind === 'scene') { goal.with = sceneWith; goal.goal = decisive.goal; if (decisive.nature) goal.nature = decisive.nature }
         f.goal = goal
       }
       // 詞條：多幾個敵人、帶附屬單位
@@ -978,6 +984,7 @@ function build(c: Ctx): Offer | string {
     ...(isText(fixer.block) ? { block: fixer.block } : {}),
     client: fixer.id,
     ...(employer !== undefined ? { employer } : {}),
+    ...(targetId ? { target: { id: targetId, faction } } : {}),
     ...(chosenMods.length > 0 ? { modifiers: chosenMods.map((m) => m.id) } : {}),
     ...(alertTotal > 0 ? { alert_start: clamp(alertTotal, 0, 100) } : {}),
     stages: stages.map((s) => ({ name: s.name, faces: s.built as Record<string, unknown> })),

@@ -409,6 +409,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：AUDIT-events 完成（cpp-architect；事件轉換前的內容覆蓋稽核，798 件）：塞不進去・大量 10 題（範圍表缺觸發點 75、蠱惑三段強度 82、選項層級篩選 50、委託第幾階段 25、城市的大事 23 等）、無法生效・大量 6 題（暫時狀態 179、生成角色不照性別 55、委託連動 67、沒人發的觸發點 69 等）、少量 18 題逐筆改寫 164 件；要補的引擎合成三張工單（A 導演與登場角色小補、B 暫時狀態、C 委託的連動與階段），城市的大事沿用 G6，其餘改規則資料或轉換規則；見 [AUDIT-events](AUDIT-events.md)。
 - 2026-12-05：DOC-items-fill 完成（文件代理；GP1）：ITEMS 物品、設計圖、零件缺的欄逐筆補上（大小、等級、合法、侵入度、重量、帶在哪裡、材質、狀態，加 2.13 節屬性的詞對 stats 鍵）；進包 blueprint 208→210、item 447、part 0；工具還要讀的欄與問題見 [DOC-items-fill](DOC-items-fill.md) 的 AB1 起。
 - 2026-12-05：DOC-cell-priority 完成（文件代理；GP6）：ENEMY_ROSTER 三十個輿論對手補預設 `cell_priority` 權重（照先後遞減、其餘 1）與 `offer_per_grade`（2000／3000），字樣「（預設，待平衡）」；`tools/import/pr_opponent.py` 還不讀權重、進包仍 0（另外 25 個對手有 actions 的 `when` 待補），見 [DOC-cell-priority](DOC-cell-priority.md)。
 - 2026-12-05：IMP-14-pr-opponent 完成（cpp-data；匯入 AC4）：`pr_opponent.py` 讀 `cell_priority` 權重 JSON 與 `once` 的 `offer_per_grade`（JSON 內與「`offer_per_grade`：2000（預設，待平衡）」兩種寫法），`strength` 不寫（選填）；欄位都齊的才進包，仍 **0 筆進包**（25 個 `actions` 的 `when` 待補、其餘 5 個只差 `visit` 的 `squad` 待補，AD1～AD3）；`commission_templates.py` 讀 `net` 行（五型）；165 個測試過；check-pack @slice-a 131→132（新增 1 條是文件改的 `ent_hyped` 連動，與本批無關），見 [IMP-14-pr-opponent](IMP-14-pr-opponent.md)。
