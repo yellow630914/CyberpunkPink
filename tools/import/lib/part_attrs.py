@@ -205,6 +205,12 @@ def _sub(part: str, drawback: bool, r: Result):
                 return False
             _add(r.stats, key, val)
             return True
+    m = re.fullmatch(r'防掃描(?:\s*(\d+))?', t)
+    if m:
+        if drawback:
+            return False
+        _add(r.stats, 'scan_block', int(m.group(1)) if m.group(1) else 1)
+        return True
     # 傷害 +1d6
     m = re.fullmatch(rf'傷害\s*{SIGN}?\s*({NUM})d6', t)
     if m:
@@ -243,6 +249,49 @@ def _put_drawback(r: Result, key: str, v) -> bool:
     return True
 
 
+def _fx_clause(t: str, drawback: bool, r: Result) -> bool | None:
+    """2.13 節的機制句型 → fx、effects、stats。整條要等於句型；不是句型回 None（呼叫端接著用別的讀法）。"""
+    t = _strip_cells(t)
+    if t == '卡彈（自然 1）':
+        r.fx.setdefault('on_use', {})['jam'] = 'natural1'
+        return True
+    m = re.fullmatch(r'炸膛\s*(\d+)\s*顆（自然 1）', t)
+    if m:
+        r.fx.setdefault('on_use', {})['backfire'] = {'dice': int(m.group(1))}
+        return True
+    m = re.fullmatch(r'傷害類型改成(電磁|熱能)', t)
+    if m:
+        r.fx['type'] = FX_TYPES[m.group(1)]
+        return True
+    if t == '傷害骰少一顆':
+        _add(r.stats, 'damage_dice', -1)
+        return True
+    if t == '無視一半護甲':
+        r.fx['armor_mult'] = 0.5
+        return True
+    if t == '命中後燃燒兩回合':
+        r.fx.setdefault('on_hit', []).append({'op': 'status', 'status': 'burning'})
+        return True
+    if t == '命中後目標失效一回合':
+        r.fx.setdefault('on_hit', []).append({'op': 'status', 'status': 'off_generic'})
+        return True
+    if t == '無聲':
+        r.fx['silent'] = True
+        r.trait('silent')
+        return True
+    if t == '黑暗不扣':
+        r.effects.append({'mod': 'see_dark', 'amount': 1})
+        return True
+    m = re.fullmatch(rf'({"|".join(SITUATION)})時(\S+?)\s*({SIGN})\s*({NUM})', t)
+    if m and m.group(2) in SKILL_KEYS:
+        v = _num(m.group(3), m.group(4))
+        if drawback and v >= 0:
+            return False
+        r.effects.append({'check': {'tags': [SITUATION[m.group(1)]]}, 'amount': v})
+        return True
+    return None
+
+
 def _clause(cl: str, drawback: bool, r: Result) -> None:
     """一條（「；」之間）。「，」分小句：有一個讀得了、其餘是沒有數字的說明，就算讀完；有數字讀不了的，整條記讀不了。"""
     raw = cl
@@ -268,6 +317,24 @@ def _clause(cl: str, drawback: bool, r: Result) -> None:
     if cl.startswith('配分'):
         r.unparsed.append((raw.strip(), '配分寫「四類平均」「同上」，沒有數字'))
         return
+    ok = _fx_clause(cl, drawback, r)
+    if ok is not None:
+        if ok is False:
+            r.unparsed.append((raw.strip(), '條件式的好處寫在「代價：」裡、或寫成正數，放不進 effects'))
+        return
+    # 現實、內海、社交、媒體 +N（`、` 是四類一起加；2.13 節）
+    m = re.fullmatch(rf'((?:現實|內海|社交|媒體)(?:[、，](?:現實|內海|社交|媒體))+)(?:各|親和)?\s*({SIGN})\s*({NUM})', _strip_cells(cl))
+    if m:
+        v = _num(m.group(2), m.group(3))
+        for k in re.findall('現實|內海|社交|媒體', m.group(1)):
+            if drawback:
+                if v >= 0:
+                    r.unparsed.append((raw.strip(), '代價寫成正數，drawback 只收負數'))
+                    return
+                _put_drawback(r, CAT[k], v)
+            else:
+                _add(r.affinity, CAT[k], v)
+        return
     t0 = _strip_paren(cl)
     # 怪癖：走路會吱吱響，隱匿 −1 → 怪癖是 traits，後面的數字是它的代價
     m = re.match(r'^怪癖：(.+)$', t0)
@@ -279,7 +346,11 @@ def _clause(cl: str, drawback: bool, r: Result) -> None:
             if ok is False:
                 r.unparsed.append((p.strip(), '怪癖的數字對不上表，或寫成正數（drawback 只收負數）'))
         return
-    parts = [p for p in re.split(r'[，、]', cl) if p.strip()]
+    parts = [p for p in _split_top(cl) if p.strip()]
+    # 「…時，命中 −1」「設計圖沒裝致動器、手上也沒有義臂時，命中 −1」：條件前綴不在 2.13 的句型裡，整條不寫（不放寬成無條件）
+    if len(parts) > 1 and any(_strip_paren(p).rstrip().endswith('時') for p in parts[:-1]):
+        r.unparsed.append((raw.strip(), '有條件的效果（條件前綴「…時，」不在 2.13 節的句型內），不放寬成無條件'))
+        return
     if len(parts) == 1:
         ok = _sub(parts[0], drawback, r)
         if ok is not True:
@@ -310,6 +381,8 @@ def parse(text: str) -> Result:
         sent = sent.strip()
         if not sent:
             continue
+        if sent.startswith('說明：'):   # AG8：「說明：」整句略過（它是欄位的最後一句，後面沒有別的）
+            break
         drawback = False
         m = re.match(r'^代價(?:（[^）]*）)?：(.*)$', sent)
         if m:

@@ -30,13 +30,13 @@
 //   對外 auxChance（還沒進副本也能問成功率）、commissionView().aux。
 
 import type { Feature, Kernel, ReportDraft } from '../../core'
-import { ContentError } from '../../core'
+import { ContentError, distance } from '../../core'
 import type { CommissionEntry } from './model'
 import { AUX_ROLL } from './assist'
 import { installChains } from './chains'
-import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, commissionMapProblems, commissionProblems, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
+import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, effectsFor, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
-import { achieved, enterDraft, finish, milestone, pressureDraft } from './run'
+import { achieved, alertRiseChanges, enterDraft, finish, milestone, pressureDraft } from './run'
 
 export {
   ACTIVITY, BRANCH_KINDS, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RULE_KIND, SCALE_STAGES, TRACE_MIN,
@@ -120,6 +120,16 @@ export const commissionFeature: Feature = {
         const ok = outcome === 'done' || outcome === 'win'
         return { changes: [runChange({ ...run, done: ok })], lines: [ok ? '這一段完成了。' : '這一段沒有完成，可以再來一次。'] }
       }
+    })
+
+    // 詞條（mod_fx；M7-engine-followups-5 GP10）：這一段的警戒每次上漲加減（alert_rise）、戰鬥裡我方的命中加減（attack）
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => alertRiseChanges(state, draft.changes))
+    k.battle.modifier(OWNER, (q) => {
+      if (q.kind !== 'hit' || q.view.mode.layer !== 'meat' || q.unit.side !== 'ally' || !q.other) return []
+      const ext = q.view.battle.origin.ext as { commission?: unknown; stage?: unknown } | undefined
+      const run = readRun(q.view.state)
+      if (!run || !ext || ext.commission !== run.def.id || typeof ext.stage !== 'number' || !run.def.mod_fx) return []
+      return attackParts(effectsFor(run, ext.stage).attack, distance(q.unit, q.other))
     })
 
     // 回到快照：還沒發的失敗記號帶到回去之後的狀態（紀錄由核心留；其餘的都回去）

@@ -55,7 +55,7 @@
 - 「收下禮物，走人。」`malware 竊聽花`、`hostility hizakura +3`、`time 6`、`move 櫻町大街`。
 - 「簽刑事契約抵罪。」`contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：`order` 是指令事件，簽約的效果是 `contract_sign`）、`flag bound_hizakura`、`hostility hizakura −10`。
 - 「付罰金。」`need: money { wallet: cred, min: 1,300 }`、`show_locked: true`；`cred −1,300`、`hostility hizakura +2`（原本「帳戶不夠時這一項變成簽契約」刪掉，簽約是上一個選項，AUDIT-events E24）。
-- 「劫囚。」需要 `rescue_window`。隱匿 DC 13（由來救你的人擲）｜成功：`owed $caller small`、`hostility hizakura +5`、`move` 回到副本或街上；失敗：`owed $caller medium`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。
+- 「劫囚。」需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $caller small`、`hostility hizakura +5`、`move` 回到副本或街上；失敗：`owed $caller medium`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。
 
 ##### masc
 
@@ -101,7 +101,7 @@
 - 「收下禮物。」`malware 竊聽花`（崑崙的版本藏在槍靈的更新檔裡）、`time 8`、`move 冠冕區`。
 - 「簽測試員的契約。」`contract_sign { holder: kunlun, type: work, days: 28 }`（管理級，四週；指令以「來資料中心當槍靈的測試目標」為主）、`flag bound_kunlun`、`hostility kunlun −10`。
 - 「付罰金。」`cred −1,300`、`hostility kunlun +2`。
-- 「劫囚。」需要名冊上有人或人情。介面 DC 16（由外面的潛網者擲，關掉問心室的門禁）｜成功：`owed $caller small`、`hostility kunlun +5`；失敗：`owed $caller medium`、`hostility kunlun +8`、`trace +20`（在副本裡）。
+- 「劫囚。」需要名冊上有人或人情。介面 DC 12（原本 DC 16 由外面的潛網者擲，關掉問心室的門禁；改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $caller small`、`hostility kunlun +5`；失敗：`owed $caller medium`、`hostility kunlun +8`、`trace +20`（在副本裡）。
 
 ##### masc
 

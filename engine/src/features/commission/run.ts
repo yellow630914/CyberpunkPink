@@ -226,6 +226,23 @@ export function chooseFace(k: Kernel, state: GameState, face: Face): ReportDraft
 const stageWhere = (run: Run, face: Face): Record<string, unknown> => ({ kind: run.def.kind, face, faction: run.def.target_faction, ...(run.def.modifiers ? { tags: clone(run.def.modifiers) } : {}) })
 
 /**
+ * 詞條的 alert_rise（M7-engine-followups-5 GP10）：這一段現實面的地圖上，報告裡每一筆往上加的警戒照它加減（最少 0；往下的不動）。
+ * 警戒的變更是 { op: meter } 直接寫的，不經過量表的 adjust，所以由 report.before 補一筆差額。
+ */
+export function alertRiseChanges(state: GameState, changes: readonly Change[]): Change[] | undefined {
+  const run = readRun(state)
+  if (!run || run.step !== 'play' || run.face !== 'meat' || !run.map || !run.def.mod_fx) return undefined
+  const rise = effectsFor(run, run.stage).alertRise
+  if (rise === 0) return undefined
+  let adj = 0
+  for (const c of changes) {
+    if (c.op !== 'meter' || c.kind !== 'alert' || c.key !== run.map || typeof c.delta !== 'number' || c.delta <= 0) continue
+    adj += Math.max(0, c.delta + rise) - c.delta
+  }
+  return adj !== 0 ? [{ op: 'meter', kind: 'alert', key: run.map, delta: adj }] : undefined
+}
+
+/**
  * 警戒漲到門檻（EVENTS 3.1 節：壓力條跨過 60）：這個階段第一次到，就接一份 commission.pressure，帶 pressure 觸發點，導演多擲一次（15%）；
  * 同一階段發過就不再發（run.pressured）；開地圖時就已經在門檻以上的不算「跨過」（chooseBranch 開地圖時就記成發過）。
  * 只看現實面、地圖還開著的時候；戰鬥中不發（戰鬥的每一步不跑回合流程，導演看不到它），打完那一份報告再發。
