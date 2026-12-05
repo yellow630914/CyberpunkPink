@@ -1,0 +1,53 @@
+{
+  "task": "memory_merge",
+  "samples": [
+    {
+      "id": "bar_nights",
+      "name": "酒吧裡的幾個晚上",
+      "input": {
+        "form": "memory_merge",
+        "fields": {
+          "summaries": {
+            "type": "rows",
+            "name": "摘要",
+            "min": 1,
+            "max": 1,
+            "of": {
+              "id": { "type": "pick", "name": "哪一筆合併", "from": [{ "id": "m41", "name": "合併 3 句" }], "min": 1, "max": 1 },
+              "text": { "type": "text", "name": "一句摘要", "max": 200 }
+            }
+          }
+        },
+        "sections": [
+          ["merged", "m41（小蝶）\n- 在霓虹酒吧和小蝶聊到打烊\n- 小蝶請你喝了一杯新調的酒\n- 你幫小蝶把醉倒的客人扶上計程車"],
+          ["people", "小蝶"]
+        ],
+        "fallback": null
+      }
+    },
+    {
+      "id": "two_merges",
+      "name": "一次兩筆：跑腿與修車",
+      "input": {
+        "form": "memory_merge",
+        "fields": {
+          "summaries": {
+            "type": "rows",
+            "name": "摘要",
+            "min": 1,
+            "max": 2,
+            "of": {
+              "id": { "type": "pick", "name": "哪一筆合併", "from": [{ "id": "m87", "name": "合併 2 句" }, { "id": "m92", "name": "合併 4 句" }], "min": 1, "max": 1 },
+              "text": { "type": "text", "name": "一句摘要", "max": 200 }
+            }
+          }
+        },
+        "sections": [
+          ["merged", "m87（石川）\n- 替石川送了一個沒標記的包裹\n- 石川把尾款轉給你\n\nm92（阿九、石川）\n- 在阿九的車庫換了機車的電池\n- 阿九抱怨零件又漲價\n- 石川來車庫借工具\n- 三個人在車庫吃了宵夜"],
+          ["people", "石川、阿九"]
+        ],
+        "fallback": null
+      }
+    }
+  ]
+}

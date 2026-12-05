@@ -1,0 +1,21 @@
+{
+  "task": "memory_merge",
+  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-log-memory）；framework 搬自同一張表的 rules；execution、negative 是暫定：PROMPTS 5.8 節 memory_merge 的規則要點、NPC_SYSTEM 8.3 節；標籤只寫程式實際送的 <merged>、<people>；沒有 recipe（只看被合併的那幾筆與參與人的名字，不附 <data>）",
+  "sections": {
+    "role": "共同記憶太多時，程式把幾筆舊的日常記憶合併成一筆。你替 <merged> 的每一筆合併寫一句摘要，讓玩家回頭翻記憶時一眼看得出那段日子發生過什麼。",
+    "framework": [
+      "1. <merged> 的每一筆合併各寫一列：id 從清單挑那一筆，text 是一句摘要（不超過字數）。每一筆只寫一次。",
+      "2. 摘要把那幾筆串成一句：寫發生了什麼、和誰；照原本的字，不加它們沒有的事、地點與數字。",
+      "3. 提到人用 <people> 的名字；主角寫「你」。"
+    ],
+    "execution": [
+      "先找出那幾筆共同的事（同一個人、同一個地方、同一類的事），再用一句話收起來；差很多的幾件事用頓號並列。"
+    ],
+    "negative": [
+      "不評論、不下結論，不寫 <merged> 沒有的人與事，不寫數字。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": ""
+}
