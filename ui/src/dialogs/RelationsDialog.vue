@@ -11,7 +11,7 @@ import PartnerDress from './character/PartnerDress.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
-import { FILTERS, UNOPENED, affinityBar, factionOf, favorRows, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows } from '../lib/peopleView'
+import { FILTERS, UNOPENED, affinityBar, factionOf, favorRows, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
 import type { PersonFilter } from '../lib/peopleView'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 
@@ -164,7 +164,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
             <p class="h">共同記憶<Hint>引擎照規則記；你可以改寫內容、釘選（釘選的先被想起來）、刪掉。</Hint></p>
             <div v-if="!memories.length" class="empty-note">還沒有共同的記憶。</div>
             <div v-for="m in memories" :key="m.id" class="mem" :data-memory="m.id">
-              <small>{{ m.when }}<template v-if="m.place">・{{ m.place }}</template>・{{ m.weightName }}<template v-if="m.pinned">・已釘選</template><template v-if="m.merged">・合併 {{ m.merged }} 筆</template></small>
+              <small>{{ m.when }}<template v-if="m.place">・{{ m.place }}</template>・{{ m.weightName }}<template v-if="m.pinned">・已釘選</template><template v-if="m.merged">・合併 {{ m.merged }} 筆</template><template v-if="waitingSummary(m)"><span data-memory-waiting>・等摘要</span></template></small>
               <template v-if="editing !== m.id"><p>{{ m.text }}</p>
                 <div class="macts"><button type="button" class="btn sm ghost" @click="edit(m.id, m.text)">改寫</button><button type="button" class="btn sm ghost" :data-pin="m.id" @click="pin(m.id, !m.pinned)">{{ m.pinned ? '取消釘選' : '釘選' }}</button><button type="button" class="btn sm ghost" :data-forget="m.id" @click="forget(m.id)">刪除</button></div></template>
               <div v-else class="macts"><input v-model="draft" class="inp" aria-label="改寫這筆記憶" @keydown.enter="saveMemory(m.id)"><button type="button" class="btn sm pri" @click="saveMemory(m.id)">存</button><button type="button" class="btn sm ghost" @click="editing = null">取消</button></div>

@@ -247,11 +247,11 @@ describe('2042 載入更早的紀錄：位置不跳、按鈕不算送行動', ()
   it('按鈕標 data-judge-free（判定鎖不灰掉它）、按下去加一頁', () => {
     const v = src('components/LogView.vue')
     expect(v.match(/class="btn sm older" data-judge-free data-log-older/g)).toHaveLength(2)
-    expect(v).toMatch(/shown\.value = shownAfterLoad\(props\.entries\.length, count\.value\)/)
+    expect(v).toMatch(/shown\.value = shownAfterLoad\(props\.entries\.length, count\.value, settings\.s\.logMore\)/)
   })
   it('換局、讀檔回到最新一頁；換方向把最新那頭帶進畫面', () => {
     const v = src('components/LogView.vue')
-    expect(v).toMatch(/watch\(\(\) => eng\.state\.run, \(\) => \{ shown\.value = LOG_PAGE \}\)/)
+    expect(v).toMatch(/watch\(\(\) => eng\.state\.run, \(\) => \{ shown\.value = settings\.s\.logPage; archShown\.value = 0 \}\)/)
     expect(v).toMatch(/watch\(order, async \(\) => \{ await nextTick\(\); revealLatest\(\) \}\)/)
     expect(v).toMatch(/onMounted\(\(\) => \{\s*loadScenes\(\)\s*revealLatest\(\)/)
   })
@@ -260,7 +260,7 @@ describe('2042 載入更早的紀錄：位置不跳、按鈕不算送行動', ()
 describe('2043 只問畫出來的那幾則有沒有插圖', () => {
   it('loadScenes 用 rows（畫出來的）不是全部', () => {
     const v = src('components/LogView.vue')
-    expect(v).toMatch(/loadScenesFor\(rows\.value\.map/)
+    expect(v).toMatch(/loadScenesFor\(\[\.\.\.rows\.value\.map/)
     expect(v).not.toMatch(/loadScenesFor\(props\.entries/)
   })
 })

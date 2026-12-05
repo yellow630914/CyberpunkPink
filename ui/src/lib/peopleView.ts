@@ -128,6 +128,8 @@ export function interactRows(list: InteractionView[]): InteractRow[] {
 
 export interface MemoryRow { id: string; when: string; place: string; weight: 1 | 2 | 3; weightName: string; text: string; pinned: boolean; merged: number | null }
 const WEIGHT_NAME: Record<number, string> = { 1: '日常', 2: '重要', 3: '難忘' }
+/** 合併出來的記憶還在等 AI 寫摘要（M7-log-ui-2、ET）：有 merged 而且字還是程式寫的「合併 N 筆：」開頭；AI 寫回或玩家改寫之後字就換了 */
+export const waitingSummary = (m: Pick<MemoryRow, 'merged' | 'text'>): boolean => m.merged !== null && /^合併 \d+ 筆：/.test(m.text)
 export function memoryRows(list: Memory[], look: PeopleLook): MemoryRow[] {
   return list.map((m) => ({
     id: m.id, when: formatTime(m.at as GameTime), place: look.place(m.where), weight: m.weight, weightName: WEIGHT_NAME[m.weight] ?? '',
