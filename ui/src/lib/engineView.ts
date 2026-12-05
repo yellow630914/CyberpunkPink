@@ -93,8 +93,8 @@ export interface EngineLogEntry {
   id: string
   time: string
   place: string
-  /** 摘要（報告的 outcome.summary：交給 AI 寫正文的「這一步發生了什麼」；AI 關閉時就是戰報）。有沒有正文都有 */
-  summary: string
+  /** 摘要（報告的 outcome.summary：交給 AI 寫正文的「這一步發生了什麼」；AI 關閉時就是戰報）。有沒有正文都有；舊格式的紀錄（測試與預覽）沒有這個欄位，整段當正文 */
+  summary?: string
   /** 正文的段落；沒有正文時是摘要那一句（舊的相容；兩段式的畫面看 hasText，沒正文就不畫正文區） */
   prose: string[]
   roll?: { skill: string; die: number; mod: number; dc: number; result: '大成功' | '成功' | '失敗' | '大失敗'; twist?: string; rerolls?: number }

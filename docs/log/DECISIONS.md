@@ -1452,3 +1452,4 @@
 - 2026-12-05：UI-FIX-2 完成（cpp-ui；M7-DD1、DD2 介面項）：B043 `stores/engine.ts` 不再 import 引擎的參數表檔案（改 `lib/paramTables.ts` 用資料夾 glob，等引擎公開匯出，UIF2-1）、冷卻改用引擎的 `cooldownOf`、狀態小牌子顯示層數與剩餘次數、紀錄的狀態拍子分種類且「發動」併進效果那一行（GDD2-7）、技能詳情的條件句（`hp_below`、`statusSelectorPhrase`）、世界編輯器選擇子下拉只列出現過的記號（GDD1-2 (a)）；測試 12 條（ui/tests/fixui/UI-FIX-2.test.ts）；問題 UIF2-1～3。
 - 2026-12-05（總指揮）：UI-FIX-2 完成（B043 轉綠、cooldownOf、狀態層數小牌子與紀錄拍子、發動併行、剩餘次數、條件句、選擇子下拉）；UIF2-1 公開參數表匯出排進 M7-engine-F；UIF2-2 恆真測試保留（不刪測試），之後隨 M7 收尾整理；UIF2-3 等內容。
 - 2026-12-05（使用者）：主畫面小地圖範圍縮小到跟手機版一樣；日誌分「摘要」（交給 AI 的事件摘要）與「正文」（不同底色），參考 Elondia。派 UI-LOG-1。
+- 2026-12-05（使用者問）：生成 NPC 名字蜂巢全是中文——示意包只掛華的池；正式名單在 NPC_SYSTEM 第 13 節。開 NAMES-1（轉 name_pool／npc_gen 權重、引擎依性別抽名與勢力先於區），下一個空位派。

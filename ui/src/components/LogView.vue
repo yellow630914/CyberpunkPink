@@ -176,7 +176,7 @@ const liveParas = (e: LogEntry | EngineLogEntry): { paras: string[]; writing: bo
  */
 const hasBody = (e: LogEntry | EngineLogEntry): boolean => !('summary' in e) || !!('hasText' in e && e.hasText) || liveParas(e) !== null
 const showSummary = (e: LogEntry | EngineLogEntry): boolean => 'summary' in e && (settings.s.logSummary || !hasBody(e))
-const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? e.summary : '')
+const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? e.summary ?? '' : '')
 defineEmits<{ (e: 'record', id: string): void }>()
 </script>
 
