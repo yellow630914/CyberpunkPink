@@ -8,6 +8,7 @@ import TrackBar from '../TrackBar.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { fmt } from '../../lib/price'
+import { reportsAfter } from '../../lib/engineView'
 import { PARAM_LABEL, PARAM_ORDER, RULE_KINDS, RULE_NAME, adjustOf, eventRows, ruleText, termText } from '../../lib/contractView'
 
 /**
@@ -30,10 +31,10 @@ function done(why: string | null, ok?: string) {
   else if (ok) ui.toast(ok)
 }
 function trigger(kind: HolderEventKind) {
-  const before = eng.state.reports.length
+  const before = eng.latestReportId()
   const why = eng.contract.trigger(props.npc, kind)
   if (why) return void ui.toast(why, 'warn')
-  lastLines.value = eng.state.reports.slice(before).filter((r) => (r.action ?? '').startsWith('contract.')).map((r) => r.outcome.summary)
+  lastLines.value = reportsAfter(eng.state.reports, before).filter((r) => (r.action ?? '').startsWith('contract.')).map((r) => r.outcome.summary)
 }
 function adjust(patch: AdjustPatch, ok: string) { done(eng.contract.adjust(props.npc, patch), ok) }
 

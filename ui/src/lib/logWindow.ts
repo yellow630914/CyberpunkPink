@@ -4,8 +4,16 @@
  * 傳進來的紀錄一律是「新的在前」（store 的 `log` 就是這個順序）；方向只決定畫出來時的擺法。
  */
 
-/** 一次畫幾則；按「載入更早的紀錄」再多畫這麼多（照 ElondiaRPG LogView 的 PAGE = 30） */
+/** 一次畫幾則；按「載入更早的紀錄」再多畫這麼多（照 ElondiaRPG LogView 的 PAGE = 30）。M7-log-ui-2 起兩個數字都可以在設定「顯示」頁調，這是預設 */
 export const LOG_PAGE = 30
+/** 一次畫幾則、每次多載幾則的範圍（M7-log-ui-2；EZ）：太少要一直按、太多一次畫太久；步進 5 */
+export const LOG_PAGE_RANGE = { min: 10, max: 200, step: 5 } as const
+/** 存起來的值不認得、超出範圍就夾回來（整數；不是數字用預設） */
+export function normalizePage(v: unknown, def = LOG_PAGE): number {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN
+  if (!Number.isFinite(n)) return def
+  return Math.min(LOG_PAGE_RANGE.max, Math.max(LOG_PAGE_RANGE.min, Math.round(n)))
+}
 export type LogOrder = 'newTop' | 'newBottom'
 export const LOG_ORDERS: ReadonlyArray<{ id: LogOrder; name: string }> = [{ id: 'newTop', name: '新的在最上面' }, { id: 'newBottom', name: '新的在最下面' }]
 export const DEFAULT_LOG_ORDER: LogOrder = 'newTop'
@@ -23,8 +31,11 @@ export function windowCount(total: number, shown: number, oldestWritingIndex = -
   const want = Math.max(Math.floor(shown), oldestWritingIndex + 1, 0)
   return Math.min(total, want)
 }
-/** 按一次「載入更早的紀錄」之後的 shown：在目前畫出的則數上加一頁，不超過全部 */
-export const shownAfterLoad = (total: number, count: number): number => Math.min(total, count + LOG_PAGE)
+/** 按一次「載入更早的紀錄」之後的 shown：在目前畫出的則數上加 more 則（設定的「每次多載幾則」），不超過全部 */
+export const shownAfterLoad = (total: number, count: number, more = LOG_PAGE): number => Math.min(total, count + more)
+/** 封存的紀錄（M7-log-ui-2）還有幾筆沒畫、標題與按鈕的字 */
+export const archiveLabel = (n: number): string => `封存的紀錄（${n} 則）`
+export const archiveMoreLabel = (left: number): string => `載入封存的紀錄（還有 ${left} 筆）`
 /** 還有幾筆沒畫出來 */
 export const olderLeft = (total: number, count: number): number => Math.max(0, total - count)
 export const olderLabel = (n: number): string => `載入更早的紀錄（還有 ${n} 筆）`

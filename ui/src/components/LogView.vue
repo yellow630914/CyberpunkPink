@@ -4,7 +4,7 @@ import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
-import { LOG_PAGE, anchorShift, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
+import { anchorShift, archiveLabel, archiveMoreLabel, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
 import type { Band, LogOrder } from '../lib/logWindow'
 import { groupAfter } from '../lib/imageView'
 import { liveParagraphs } from '../lib/engineView'
@@ -13,11 +13,12 @@ import SceneFigure from './image/SceneFigure.vue'
 import MoreTextBar from './MoreTextBar.vue'
 import LogLiveText from './LogLiveText.vue'
 import UncheckedNote from './UncheckedNote.vue'
+import LogArchiveRow from './LogArchiveRow.vue'
 /**
  * 紀錄（UI.md 3.2 節）：系統行、正文、網內的段落、擲骰行、變化。
  * illustrate（主畫面才開；M7-ui-image-b）：每一則多一顆「插圖」，圖插在分鏡指定的段落之後（段落照引擎的分法）。
  */
-const props = defineProps<{ entries: Array<LogEntry | EngineLogEntry>; /** 報告 id → 那一份報告留下的錄影紀錄（引擎的 media；主畫面才給） */ records?: Record<string, Array<{ id: string; got: boolean }>>; illustrate?: boolean; /** 蓋掉設定的日誌方向（預覽與測試用；平常讀設定） */ order?: LogOrder }>()
+const props = defineProps<{ entries: Array<LogEntry | EngineLogEntry>; /** 報告 id → 那一份報告留下的錄影紀錄（引擎的 media；主畫面才給） */ records?: Record<string, Array<{ id: string; got: boolean }>>; illustrate?: boolean; /** 最舊的那一頭接封存的紀錄（M7-log-ui-2；主畫面才給） */ archive?: boolean; /** 蓋掉設定的日誌方向（預覽與測試用；平常讀設定） */ order?: LogOrder }>()
 const eng = useEngine()
 const settings = useSettings()
 /**
@@ -26,7 +27,14 @@ const settings = useSettings()
  * 寫作中的那一則更舊時一路畫到它。判定卡（外面用 latest 插槽放進來）永遠在最新的那一頭。
  */
 const order = computed<LogOrder>(() => props.order ?? normalizeOrder(settings.s.logOrder))
-const shown = ref(LOG_PAGE)
+const shown = ref(settings.s.logPage)
+/** 封存的紀錄（M7-log-ui-2）：完整的紀錄畫完（沒有更早的了）才接上來；一樣分頁載入，一開始一則都不畫（只有標題與按鈕） */
+const archShown = ref(0)
+const archAll = computed(() => (props.archive ? eng.archivedRows : []))
+const archCount = computed(() => Math.min(archAll.value.length, archShown.value))
+const archRows = computed(() => layoutEntries(archAll.value, archCount.value, order.value))
+const archLeft = computed(() => olderLeft(archAll.value.length, archCount.value))
+const loadArchive = (): void => { archShown.value = shownAfterLoad(archAll.value.length, archCount.value, settings.s.logMore) }
 const oldestWriting = computed(() => {
   let m = -1
   for (const t of eng.liveTexts) {
@@ -39,14 +47,15 @@ const oldestWriting = computed(() => {
 const count = computed(() => windowCount(props.entries.length, shown.value, oldestWriting.value))
 const rows = computed(() => layoutEntries(props.entries, count.value, order.value))
 const left = computed(() => olderLeft(props.entries.length, count.value))
-const loadOlder = (): void => { shown.value = shownAfterLoad(props.entries.length, count.value) }
-// 換局、讀檔：回到最新一頁
-watch(() => eng.state.run, () => { shown.value = LOG_PAGE })
+const loadOlder = (): void => { shown.value = shownAfterLoad(props.entries.length, count.value, settings.s.logMore) }
+// 換局、讀檔：回到最新一頁；設定改了「一次畫幾則」也回到最新一頁
+watch(() => eng.state.run, () => { shown.value = settings.s.logPage; archShown.value = 0 })
+watch(() => settings.s.logPage, (n) => { shown.value = n })
 /** 這則紀錄的圖：段落序號（1 起算）→ 圖的鍵 */
 const figuresOf = (e: LogEntry | EngineLogEntry): Map<number, Array<{ key: string; after: number }>> => (props.illustrate ? groupAfter(eng.images.figuresOf(String(e.id)), e.prose.length) : new Map())
 // 打開時、新的紀錄進來時、換局讀檔之後：對畫面上畫出來的每一則問引擎有沒有插圖（問過的不再問）
-const loadScenes = (force = false): void => { if (props.illustrate) void eng.images.loadScenesFor(rows.value.map((e) => String(e.id)), force) }
-watch(() => rows.value.map((e) => String(e.id)).join('|'), () => loadScenes())
+const loadScenes = (force = false): void => { if (props.illustrate) void eng.images.loadScenesFor([...rows.value.map((e) => String(e.id)), ...archRows.value.map((e) => e.id)], force) }
+watch(() => [...rows.value.map((e) => String(e.id)), ...archRows.value.map((e) => e.id)].join('|'), () => loadScenes())
 watch(() => eng.state.run, () => loadScenes(true))
 
 /**
@@ -165,6 +174,11 @@ defineEmits<{ (e: 'record', id: string): void }>()
 
 <template>
   <div ref="root" class="log" :data-log-order="order">
+    <section v-if="order === 'newBottom' && archAll.length > 0 && left === 0" class="arch" data-log-archived :data-log-archived-count="archAll.length">
+      <h3 class="arch-h" data-log-archived-head>{{ archiveLabel(archAll.length) }}</h3>
+      <button v-if="archLeft > 0" type="button" class="btn sm older" data-judge-free data-log-archived-more :data-log-archived-left="archLeft" @click="loadArchive">{{ archiveMoreLabel(archLeft) }}</button>
+      <LogArchiveRow v-for="r in archRows" :key="r.id" :row="r" :illustrate="illustrate" />
+    </section>
     <button v-if="left > 0 && order === 'newBottom'" type="button" class="btn sm older" data-judge-free data-log-older :data-log-left="left" @click="loadOlder">{{ olderLabel(left) }}</button>
     <div v-if="order === 'newTop'" ref="edge" class="edge" data-log-edge aria-hidden="true" />
     <div v-if="order === 'newTop'" class="latest" data-log-latest><slot name="latest" /></div>
@@ -211,12 +225,20 @@ defineEmits<{ (e: 'record', id: string): void }>()
     <div v-if="order === 'newBottom'" class="latest" data-log-latest><slot name="latest" /></div>
     <div v-if="order === 'newBottom'" ref="edge" class="edge" data-log-edge aria-hidden="true" />
     <button v-if="left > 0 && order === 'newTop'" type="button" class="btn sm older" data-judge-free data-log-older :data-log-left="left" @click="loadOlder">{{ olderLabel(left) }}</button>
+    <section v-if="order === 'newTop' && archAll.length > 0 && left === 0" class="arch" data-log-archived :data-log-archived-count="archAll.length">
+      <h3 class="arch-h" data-log-archived-head>{{ archiveLabel(archAll.length) }}</h3>
+      <LogArchiveRow v-for="r in archRows" :key="r.id" :row="r" :illustrate="illustrate" />
+      <button v-if="archLeft > 0" type="button" class="btn sm older" data-judge-free data-log-archived-more :data-log-archived-left="archLeft" @click="loadArchive">{{ archiveMoreLabel(archLeft) }}</button>
+    </section>
   </div>
 </template>
 
 <style scoped>
 .edge { height: 0; }
 .older { display: block; margin: var(--space-4) auto; }
+.arch { margin: var(--space-4) 0; }
+.arch-h { margin: 0 0 var(--space-3); font-size: var(--fs-sm); font-weight: 900; letter-spacing: 2px; color: var(--ink-2); display: flex; align-items: center; gap: var(--space-3); }
+.arch-h::after { content: ""; flex: 1; height: 2px; background: var(--line); }
 .entry { padding: var(--space-5) 0 var(--space-5); border-bottom: 2px solid var(--line); }
 .entry.retracted { opacity: .55; }
 .tools { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }

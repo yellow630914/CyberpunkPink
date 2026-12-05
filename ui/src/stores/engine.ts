@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
 import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
-import type { BuzzQuery, BuzzRow } from '@engine/src'
+import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
 import { buildPreview, stepStateOf, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
 import type { StepRecord, JudgingView, LiveText } from '@engine/src'
@@ -94,7 +94,7 @@ import { settleOf, type EvergleamSettleData } from '../lib/outsideView'
 import { callEvent, callEventBlock, chooseOption, directorView, eventView, windowDraft as directorWindowDraft } from '@engine/src/features/director'
 import type { DirectorView, EventView } from '@engine/src/features/director'
 import { signed } from '../lib/format'
-import { toMinutes, fromMinutes, formatTime, weekdayOf, GUIDE_ACTION } from '@engine/src'
+import { toMinutes, fromMinutes, formatTime, weekdayOf } from '@engine/src'
 import type { PendingItem } from '@engine/src'
 import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
@@ -142,7 +142,7 @@ import { NO_BRIDGE_ABILITY, NO_BRIDGE_NOTE } from '@engine/src/features'
 import { debriefOf } from '../lib/scene/sceneView'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
-import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
+import { LOG_HIDDEN_ACTIONS, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
@@ -552,8 +552,26 @@ export const useEngine = defineStore('engine', () => {
   const log = computed<EngineLogEntry[]>(() => {
     const describe = (c: Change[]): string[] => game.k.changes.describe(state.value, c)
     // 走路（grid.move）每一步都是一份報告，不放進紀錄（位置與時間在狀態列；到了哪、碰到什麼事各有自己的報告）
-    return state.value.reports.filter((r) => r.action !== 'game.new' && r.action !== 'ui.money' && r.action !== 'ui.time' && r.action !== 'grid.move' && r.action !== TEXT_FILL && r.action !== GUIDE_ACTION).map((r) => logEntryOf(r, describe, placeName)).reverse()
+    return state.value.reports.filter((r) => r.action === undefined || !LOG_HIDDEN_ACTIONS.has(r.action)).map((r) => logEntryOf(r, describe, placeName)).reverse()
   })
+  /**
+   * 封存的紀錄（M7-log-ui-2；引擎的 logArchive，舊到新）：存檔時比「完整保留最近幾則」更舊的紀錄整理成只有文字的精簡紀錄。
+   * 只讀引擎給的；讀檔、回到快照之後才會有（遊玩中的狀態不動）。
+   */
+  const archived = computed<LogArchiveEntry[]>(() => { void state.value; return game.logArchive().entries })
+  /** 封存的紀錄畫成的列（新的在前；過濾與 log 一樣） */
+  const archivedRows = computed<ArchiveRow[]>(() => archiveRows(archived.value, placeName))
+  /** 存檔裡記得到的用量（引擎的 logUsage：完整的報告、封存的、合計；失敗的請求不在裡面，完整的帳在 AI 工坊的用量） */
+  const usage = computed<LogUsage>(() => { void state.value; return game.logUsage() })
+  /** 現在的「完整保留最近幾則日誌」（引擎夾過的值） */
+  const logKeepNow_ = (): number => game.logKeep
+  /** 改「完整保留最近幾則日誌」：馬上設進引擎（引擎夾在 50～5000），之後每個新建的引擎都再設一次；回傳夾過的值 */
+  function setLogKeep(n: unknown): number {
+    logKeepNow = game.setLogKeep(n)
+    return logKeepNow
+  }
+  /** 做之前最新一則報告的 id（沒有報告是 null）；做完用 reportsAfter 取這一步新增的報告（位置會因封存改變，id 不會） */
+  const latestReportId = (): string | null => game.state.reports.at(-1)?.id ?? null
   /** 報告上的地點（區、街區、設施的 id）換成名字；查不到的照原樣 */
   const placeName = (loc: { district?: string; block?: string; facility?: string }): string => {
     const d = loc.district ? game.k.content.get<ContentEntry & { name?: string }>('district', loc.district)?.name ?? loc.district : ''
@@ -3967,5 +3985,5 @@ export const useEngine = defineStore('engine', () => {
     manifest: () => game.audio.manifest(),
   }
 
-  return { images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

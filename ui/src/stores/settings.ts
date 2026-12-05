@@ -3,7 +3,8 @@ import { reactive, watch } from 'vue'
 import { copyPreset, type DiffTable } from '../lib/difficulty'
 import { aiSettingsFromUi, uiFromAiSettings } from '../lib/engineView'
 import { KNOBS } from '../lib/creationKnobs'
-import { DEFAULT_LOG_ORDER, normalizeOrder, type LogOrder } from '../lib/logWindow'
+import { LOG_KEEP_DEFAULT, logKeepOf } from '@engine/src'
+import { DEFAULT_LOG_ORDER, LOG_PAGE, normalizeOrder, normalizePage, type LogOrder } from '../lib/logWindow'
 import { useEngine } from './engine'
 
 /**
@@ -63,6 +64,11 @@ const defaults = {
   foldAdult: false,
   /** 日誌的方向（M7-log-ui；M7-plan 9.32 EO）：新的在最上面（預設）或最下面；判定卡永遠在最新的那一頭，切了馬上生效 */
   logOrder: DEFAULT_LOG_ORDER as LogOrder,
+  /** 完整保留最近幾則日誌（M7-log-ui-2；M7-plan 9.32 ES）：存檔時比這更舊的紀錄整理成只有文字的精簡紀錄。範圍 50～5000 是引擎的（logKeepOf），這台機器的偏好、不進存檔 */
+  logKeep: LOG_KEEP_DEFAULT as number,
+  /** 日誌一次畫幾則、每次「載入更早的紀錄」多載幾則（EZ；範圍 10～200） */
+  logPage: LOG_PAGE as number,
+  logMore: LOG_PAGE as number,
   guidePopups: true,
   // AI 工坊（PROMPTS 2.14 節）：設定裡也有的項目和這裡是同一個值
   tradeProse: true,
@@ -94,6 +100,9 @@ function load(): Settings {
       const OLD: Record<string, Settings['difficulty']> = { 輕鬆: '簡單', 殘酷: '傳奇' }
       if (OLD[v.difficulty as string]) v.difficulty = OLD[v.difficulty as string]
       v.logOrder = normalizeOrder(v.logOrder)
+      v.logKeep = logKeepOf(v.logKeep)
+      v.logPage = normalizePage(v.logPage)
+      v.logMore = normalizePage(v.logMore)
       return withAi(v)
     }
   } catch { /* 私密視窗或被擋：用預設值 */ }
@@ -115,6 +124,8 @@ export const useSettings = defineStore('settings', () => {
   const eng = useEngine()
   // AI 開關改了就交給引擎（引擎只收設定物件）
   watch(() => aiSettingsFromUi(s), () => eng.setAi(s), { immediate: true })
+  // 完整保留最近幾則日誌：交給引擎（引擎夾範圍；存檔時照它整理）。每次重建 Game 之後 store 自己再設一次
+  watch(() => s.logKeep, (n) => eng.setLogKeep(n), { immediate: true })
   // 成人場景的模式：交給引擎（下一場生效）
   watch(() => s.sceneMode, (m) => eng.scene.setMode(m === 'full' ? 'full' : 'simple'), { immediate: true })
   function apply() {

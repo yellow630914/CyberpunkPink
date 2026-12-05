@@ -20,7 +20,8 @@ import ModelSourceEditor from '../components/ModelSourceEditor.vue'
 import ImageSourceEditor from '../components/ImageSourceEditor.vue'
 import { SHORTCUTS } from '../lib/keys'
 import { FILTER_ROWS } from '../lib/engineView'
-import { LOG_ORDERS } from '../lib/logWindow'
+import { LOG_ORDERS, LOG_PAGE, LOG_PAGE_RANGE, normalizePage } from '../lib/logWindow'
+import { LOG_KEEP_DEFAULT, LOG_KEEP_MAX, LOG_KEEP_MIN, logKeepOf } from '@engine/src'
 import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitches'
 
 /**
@@ -28,6 +29,17 @@ import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitch
  * 「存檔」頁真的把這份假存檔存進瀏覽器（localStorage），讀得回來。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; tab?: string }>()
+/** 日誌的三個數字（M7-log-ui-2）：輸入框改了就夾回範圍（保留幾則的範圍是引擎的 logKeepOf、畫幾則的是畫面的 normalizePage），夾過的值寫回輸入框 */
+function onKeep(ev: Event): void {
+  const el = ev.target as HTMLInputElement
+  s.logKeep = logKeepOf(el.value === '' ? undefined : Number(el.value))
+  el.value = String(s.logKeep)
+}
+function onPage(k: 'logPage' | 'logMore', ev: Event): void {
+  const el = ev.target as HTMLInputElement
+  s[k] = normalizePage(el.value)
+  el.value = String(s[k])
+}
 void ReasonButton
 const router = useRouter()
 function toWorkshop(cat: string) { ui.closeAll(); router.push({ path: '/workshop', query: { cat } }) }
@@ -108,6 +120,11 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="seg"><button v-for="m in (['off', 'closing', 'full'] as const)" :key="m" type="button" :class="{ on: s.sceneAi === m }" :data-scene-ai-opt="m" @click="s.sceneAi = m">{{ SCENE_AI_NAME[m] }}</button></span>
         </div>
         <div class="srow"><span class="nm2">自動重試<Hint>每個任務出錯時自動重試幾次；這一格一次設全部，AI 工坊裡可以每個任務各自設。</Hint></span><span class="val">{{ s.retries }} 次</span><span class="seg"><button v-for="n in [0, 1, 2, 3]" :key="n" type="button" :class="{ on: s.retries === n }" @click="s.retries = n">{{ n }}</button></span></div>
+        <div class="srow" data-log-usage-row>
+          <span class="nm2">本局存檔記得到的用量<Hint>寫進紀錄的每一則（連同已經封存的）用掉的 token 合計。失敗的請求、沒有寫回去的背景結果不在存檔裡；完整的帳在 AI 工坊的「用量」。</Hint></span>
+          <span class="val" data-log-usage>輸入 {{ eng.usage.total.input }} · 輸出 {{ eng.usage.total.output }} · 快取讀 {{ eng.usage.total.cacheRead }} · 快取寫 {{ eng.usage.total.cacheWrite }}</span>
+          <span class="df">完整的在 AI 工坊</span>
+        </div>
         <p class="sgrp">逐項開關<Hint>判讀（把你寫的字判成選項）與文字槽（標題、說明、彈幕、貼文、鑑定書、口白）各自一列。一列要「AI 開關」的總開關、這一列的開關都開才會問 AI；關掉的那一項照原本的字或規則，遊戲照樣玩得下去。有些項目在 AI 工坊也有一格背景開關，兩邊都開才算開。</Hint></p>
         <div class="grid2" data-slot-switches>
         <div v-for="r in SLOT_ROWS" :key="r.id" class="srow" :class="{ chg: !slotOn(r), off: !s.useAi }" :data-slot-row="r.id">
@@ -187,6 +204,21 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="nm2">日誌方向<Hint>新的紀錄放在最上面或最下面，切了馬上生效。判定卡永遠在最新的那一頭；「載入更早的紀錄」在舊的那一頭。</Hint></span>
           <span class="seg"><button v-for="o in LOG_ORDERS" :key="o.id" type="button" :class="{ on: s.logOrder === o.id }" :data-log-order="o.id" @click="s.logOrder = o.id">{{ o.name }}</button></span>
           <span class="df">預設 <b>新的在最上面</b></span>
+        </div>
+        <div class="srow" :class="{ chg: !st.isDefault('logKeep') }" data-log-keep-row>
+          <span class="nm2">完整保留最近幾則日誌<Hint>存檔時，比這更舊的紀錄整理成只有文字的精簡紀錄（時間、地點、簡述、你寫的那一句、正文、思考）；插圖、續寫、重寫、變更列表不能再用，已經畫過的插圖還看得到。精簡的紀錄在日誌最舊的那一頭「封存的紀錄」。範圍 {{ LOG_KEEP_MIN }}～{{ LOG_KEEP_MAX }}，這台機器的偏好，不進存檔。</Hint></span>
+          <input type="number" class="inp num" :min="LOG_KEEP_MIN" :max="LOG_KEEP_MAX" step="50" :value="s.logKeep" aria-label="完整保留最近幾則日誌" data-log-keep-input @change="onKeep">
+          <span class="df">預設 <b>{{ LOG_KEEP_DEFAULT }}</b></span>
+        </div>
+        <div class="srow" :class="{ chg: !st.isDefault('logPage') }" data-log-page-row>
+          <span class="nm2">一次畫幾則<Hint>日誌一次畫最新這麼多則；畫太多會慢，太少要一直按。範圍 {{ LOG_PAGE_RANGE.min }}～{{ LOG_PAGE_RANGE.max }}。</Hint></span>
+          <input type="number" class="inp num" :min="LOG_PAGE_RANGE.min" :max="LOG_PAGE_RANGE.max" :step="LOG_PAGE_RANGE.step" :value="s.logPage" aria-label="一次畫幾則" data-log-page-input @change="onPage('logPage', $event)">
+          <span class="df">預設 <b>{{ LOG_PAGE }}</b></span>
+        </div>
+        <div class="srow" :class="{ chg: !st.isDefault('logMore') }" data-log-more-row>
+          <span class="nm2">每次多載幾則<Hint>按「載入更早的紀錄」（和封存的紀錄）一次多畫幾則。範圍 {{ LOG_PAGE_RANGE.min }}～{{ LOG_PAGE_RANGE.max }}。</Hint></span>
+          <input type="number" class="inp num" :min="LOG_PAGE_RANGE.min" :max="LOG_PAGE_RANGE.max" :step="LOG_PAGE_RANGE.step" :value="s.logMore" aria-label="每次多載幾則" data-log-more-input @change="onPage('logMore', $event)">
+          <span class="df">預設 <b>{{ LOG_PAGE }}</b></span>
         </div>
         <div class="srow" :class="{ chg: !st.isDefault('neon') }">
           <span class="nm2">霓虹強度<Hint>面板的呼吸燈與發光。關掉時只留粉色的焦點。</Hint></span>
