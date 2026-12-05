@@ -675,14 +675,14 @@ def is_directive(e) -> bool:
 
 def directive_problems(opt: dict) -> list:
     """一個選項的 outcomes／adult_scene 在引擎載入時會被擋下的指示寫法 → 原因的字串（空的是沒問題）。
-    一組結果最多一個指示；有指示的選項不能同時有 adult_scene；簡寫的戰鬥（沒寫 foes）只收 faction、grade（1～5）、ranks（1～6 個 minion／elite／boss）、cover、on_win。"""
+    一組結果最多一個指示；chain 以外的指示不能和 adult_scene 同寫；簡寫的戰鬥（沒寫 foes）只收 faction、grade（1～5）、ranks（1～6 個 minion／elite／boss）、cover、on_win。"""
     out: list = []
     n = 0
     for key, lst in (opt.get('outcomes') or {}).items():
         ds = [e for e in lst if is_directive(e)]
         if len(ds) > 1:
             out.append(f'結果「{key}」有 {len(ds)} 個指示（fight、chain、start、move 到要地）；一組最多一個')
-        n += len(ds)
+        n += len([e for e in ds if e.get('kind') != 'chain'])  # chain 與 adult_scene 同寫＝場景做完再接續（M7-small-5、ADR 0060）
         for e in ds:
             if e.get('kind') != 'fight' or 'foes' in e:
                 continue
@@ -696,5 +696,5 @@ def directive_problems(opt: dict) -> list:
             if rk is not None and not (isinstance(rk, list) and 1 <= len(rk) <= 6 and all(x in _RANKS for x in rk)):
                 out.append(f'戰鬥的 ranks 要是 1～6 個位階（minion、elite、boss）的陣列（拿到 {rk!r}）')
     if n and opt.get('adult_scene') is not None:
-        out.append('指示（fight、chain、start、move 到要地）與 adult_scene 不能放在同一個選項（同一時間只開一段活動）')
+        out.append('指示（fight、start、move 到要地）與 adult_scene 不能放在同一個選項（同一時間只開一段活動；chain 可以，場景做完才接續）')
     return out

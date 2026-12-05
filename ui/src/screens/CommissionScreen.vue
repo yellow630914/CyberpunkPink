@@ -51,8 +51,8 @@ const tabs = computed(() => [
 const settledId = ref<string | null>(typeof route.query.settled === 'string' ? route.query.settled : null)
 const settled = computed(() => (settledId.value ? e.fixer.job(settledId.value) : null))
 const settledPay = computed(() => settled.value?.payout ?? null)
-/** 結算框的評價明細：入帳紀錄帶的 rating_parts 與 client_upset（沒有明細也沒有不滿就不畫） */
-const settledParts = computed(() => (settledPay.value && (settledPay.value.rating_parts || settledPay.value.client_upset) ? ratingPartRows(settledPay.value.rating_parts ?? {}, settledPay.value.client_upset === true) : []))
+/** 結算框的評價明細：入帳紀錄帶的 rating_parts（沒有明細就不畫） */
+const settledParts = computed(() => (settledPay.value && (settledPay.value.rating_parts || settledPay.value.client_upset) ? ratingPartRows(settledPay.value.rating_parts ?? {}) : []))
 // 出發之後換到副本；撤退或做完之後回到召集（做完了就回接案）；做完或失敗（有入帳）就把結算擺出來
 watch(() => view.value?.id ?? null, (now, was) => {
   if (now && !was) { tab.value = 'run'; settledId.value = null }

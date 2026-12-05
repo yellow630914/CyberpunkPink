@@ -845,6 +845,24 @@
         "net": false,
         "ram": 0
       }
+    },
+    {
+      "id": "it_toy_costume_swap_pack",
+      "name": "一夜限定",
+      "desc": "一個真空壓縮的小包，撕開就是一套薄薄的衣服。",
+      "category": "toy",
+      "grade": 1,
+      "size": 0,
+      "legal": "free",
+      "price": 100,
+      "style_pick": {
+        "count": 1,
+        "from": [
+          "maid",
+          "idol",
+          "nurse"
+        ]
+      }
     }
   ]
 }

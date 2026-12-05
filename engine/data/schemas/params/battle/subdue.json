@@ -45,15 +45,18 @@
         "type": "string",
         "enum": [
           "lose_turn"
-        ]
+        ],
+        "x-cpp": {
+          "label": "條件",
+          "labels": {
+            "lose_turn": "對方過載、失去回合"
+          }
+        }
       },
       "minItems": 1,
       "x-cpp": {
         "label": "放掉的條件",
-        "help": "lose_turn：不用等對方過載、失去回合（牽著走「這一場過載過的敵人」，配技能的 needs.overloaded: battle）。不重複。束帶、近身、精英與首領的餘韻照舊。",
-        "labels": {
-          "lose_turn": "對方過載、失去回合"
-        }
+        "help": "lose_turn：不用等對方過載、失去回合（牽著走「這一場過載過的敵人」，配技能的 needs.overloaded: battle）。不重複。束帶、近身、精英與首領的餘韻照舊。"
       }
     }
   },

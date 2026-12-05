@@ -30,12 +30,11 @@ async function finished() {
 }
 
 describe('ratingPartRows 吃入帳紀錄的形狀', () => {
-  it('只列整數且不是 0 的項；score 與不認得的鍵不列；client_upset 沒有 client 項時補「雇主不滿 −1」，有就不重複', () => {
+  it('只列整數且不是 0 的項；score 與不認得的鍵不列；client 項由引擎給，不補行', () => {
     const rows = ratingPartRows({ stealth: 1, links: 0, alert: -1, peak: 0, score: -1 } as Record<string, number>)
     expect(rows.map((r) => [r.key, r.text])).toEqual([['stealth', '+1'], ['alert', '−1']])
-    expect(ratingPartRows({ stealth: 1 }, true).map((r) => [r.key, r.text])).toEqual([['stealth', '+1'], ['client', '−1']])
-    expect(ratingPartRows({ client: -1 }, true).filter((r) => r.key === 'client')).toHaveLength(1)
-    expect(ratingPartRows({}, false)).toEqual([])
+    expect(ratingPartRows({ stealth: 1, client: -1 }).map((r) => [r.key, r.text])).toEqual([['stealth', '+1'], ['client', '−1']])
+    expect(ratingPartRows({})).toEqual([])
   })
 })
 
@@ -51,9 +50,9 @@ describe('結算框的評價明細', () => {
     expect(h).not.toContain('data-part="client"')
   })
 
-  it('client_upset 為真：多一行「雇主不滿 −1」', async () => {
+  it('明細有 client 項：列「雇主不滿 −1」一行', async () => {
     const { e, pinia } = await finished()
-    patchPayout(e, 'of_ui_a', { rating_parts: { stealth: 1, links: 0, alert: 0, peak: 0 }, client_upset: true })
+    patchPayout(e, 'of_ui_a', { rating_parts: { stealth: 1, links: 0, alert: 0, peak: 0, client: -1 }, client_upset: true })
     const h = await html(pinia, CommissionScreen, {}, '/commission?settled=of_ui_a')
     expect(text(h)).toContain('雇主不滿 −1')
     expect(h.match(/data-part="client"/g)).toHaveLength(1)

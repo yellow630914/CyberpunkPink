@@ -32,12 +32,6 @@ const install = (id: string, target?: string) => {
 /** 要指定人的調校：正在選人的那一個（清單是引擎的 targetChoices，這裡不篩） */
 const picking = ref<string | null>(null)
 const choicesOf = (kind: 'person' | 'ally') => eng.tuning.targetChoices(kind)
-/** 裝之前的擋住原因：要指定人的拿第一位候選人問引擎（沒有候選人就沒得裝） */
-const installReason = (t: { id: string; target?: 'person' | 'ally' }): string | null => {
-  if (!t.target) return eng.tuning.installBlock(t.id)
-  const first = choicesOf(t.target)[0]
-  return first ? eng.tuning.installBlockFor(t.id, first.id) : '沒有可以指定的人。'
-}
 function swap(id: string) {
   const r = eng.tuning.swap(id)
   if (r.why) ui.toast(r.why, 'warn')
@@ -86,10 +80,10 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
       <div v-for="t in list" :key="t.id" class="slot" :class="{ on: t.installed }" :data-tuning-item="t.id">
         <span class="grow"><b>{{ t.name }}</b><small>{{ t.desc }}</small><small v-if="!t.stable" class="warn-t">你現在裝上會裝不穩（{{ t.why }}）。</small></span>
         <span v-if="t.installed" class="tag hot">裝著</span>
-        <ReasonButton data-sfx="confirm" v-else-if="t.target" sm pri :reason="installReason(t)" :data-install="t.id" @go="picking = picking === t.id ? null : t.id">{{ picking === t.id ? '先不裝' : '裝（要指定一個人）' }}・C${{ fmt(t.price) }}</ReasonButton>
-        <ReasonButton data-sfx="confirm" v-else sm pri :reason="eng.tuning.installBlock(t.id)" :data-install="t.id" @go="install(t.id)">裝（C${{ fmt(t.price) }}）</ReasonButton>
+        <ReasonButton data-sfx="confirm" v-else-if="t.target" sm pri :reason="t.block" :data-install="t.id" @go="picking = picking === t.id ? null : t.id">{{ picking === t.id ? '先不裝' : '裝（要指定一個人）' }}・C${{ fmt(t.price) }}</ReasonButton>
+        <ReasonButton data-sfx="confirm" v-else sm pri :reason="t.block" :data-install="t.id" @go="install(t.id)">裝（C${{ fmt(t.price) }}）</ReasonButton>
       </div>
-      <div v-for="t in list.filter((x) => x.target && picking === x.id)" :key="'pick-' + t.id" class="picker" :data-target-picker="t.id">
+      <div v-for="t in list.filter((x) => x.target && x.targets && picking === x.id)" :key="'pick-' + t.id" class="picker" :data-target-picker="t.id">
         <p class="t-fine">{{ t.name }}要指定誰？</p>
         <div class="chips">
           <ReasonButton v-for="c in choicesOf(t.target!)" :key="c.id" sm :reason="eng.tuning.installBlockFor(t.id, c.id)" :data-pick="c.id" @go="install(t.id, c.id)">{{ c.name }}<template v-if="c.party">（隊上）</template></ReasonButton>

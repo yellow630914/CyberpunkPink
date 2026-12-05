@@ -412,6 +412,34 @@ def _effects(seg: str, names: Names, rules, ctx, un, eid, line) -> list:
     return out
 
 
+_CN_NUM = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10}
+
+
+def _resolve_copies(stages: list, un, eid, line) -> None:
+    """選項寫「（同第N段的第K個選項，照抄。）」的，照那一個選項整個複製；id、text、need 保留自己的（M7-small-5 下游 A）。"""
+    import copy
+    for st in stages:
+        opts = st.get('options') or []
+        for i, o in enumerate(opts):
+            c = o.pop('_copy', None)
+            if c is None:
+                continue
+            sn, on = c
+            src = None
+            if 1 <= sn <= len(stages) and 1 <= on <= len(stages[sn - 1].get('options') or []):
+                src = stages[sn - 1]['options'][on - 1]
+            if src is None or src.get('_copy'):
+                _p(un, eid, line, 'field-mismatch', o.get('text', ''), f'照抄的對象（第 {sn} 段第 {on} 個選項）找不到')
+                continue
+            new = copy.deepcopy(src)
+            new['id'], new['text'] = o['id'], o['text']
+            if 'need' in o:
+                new['need'] = o['need']
+            else:
+                new.pop('need', None)
+            opts[i] = new
+
+
 def _option(it, names, rules, ctx, un, eid, idx):
     m = re.match(r'^「([^」]+)」\s*(.*)$', it.text)
     if not m:
@@ -461,6 +489,10 @@ def _option(it, names, rules, ctx, un, eid, idx):
         rest = rest[:a] + rest[b:]
     if needs:
         opt['need'] = needs if len(needs) > 1 else needs[0]
+    mcp = re.fullmatch(r'[（(]\s*同第([一二三四五六七八九十]+)段的第([一二三四五六七八九十]+)個選項，照抄。?\s*[）)]', rest.strip())
+    if mcp:   # 「同第二段的第一個選項，照抄」：_read_version 照那一段那一個選項複製（id、text、need 用自己的）
+        opt['_copy'] = (_CN_NUM[mcp.group(1)], _CN_NUM[mcp.group(2)])
+        return opt
     rest = re.sub(r'^[、，,\s]+', '', rest)
     rest = re.sub(r'^(?:無檢定|效果)\s*[：:]\s*', '', rest)   # 「無檢定：…」「效果：…」只是標示
     chk, body = '', rest
@@ -624,6 +656,7 @@ def _read_version(doc, h, vname, versions, names, rules, ctx, un, eid) -> dict:
         if (it.label or '') and not it.label.startswith('第') and it.label not in ('開場', '註') and it.depth == 0 and not it.text.startswith('「'):
             _p(un, eid, it.line, 'field-mismatch', it.text, '版本裡有讀不懂的段落（不是「第N段」也不是選項）')
     stages = [s2 for _, s2 in sorted(staged, key=lambda x: x[0])]
+    _resolve_copies(stages, un, eid, h.line)
     if stages:
         v['stages'] = stages
     elif [i for i in its if i.text.startswith('「')]:

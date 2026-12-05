@@ -1539,3 +1539,4 @@
 - 2026-12-05（總指揮）：IMP-33 審定：四個 AI 的 `lore.ties` 由總指揮取 NPCS 近似補上，總包 4251 筆 check-pack 0 錯；生成雇主選 (b)，開 M7-small-6（`employer_role`）。
 - 2026-12-05（架構代理）：M7-small-5 做完（ADR 0060；不變式 2627～2636）：場景做完再接續、戰敗 chain 到戰敗、`flag false` 的語意、沉溺下限與每週上升、委託 `on_done`、調校清單的原因欄、雇主不滿 −1。
 - 2026-12-05（總指揮）：M7-small-5 審定：問題照建議；`df_handedover_maids_delivery` 補回 chain、`df_handedover_private` 三位寫 carry false；開 IMP-34、UI-TUNING-2、M7-small-6。
+- 2026-12-05（總指揮）：UI-TUNING-2 審定：介面拿掉調校與評價明細的暫代，UI-TUNING-1 Q1、Q2 結案。
