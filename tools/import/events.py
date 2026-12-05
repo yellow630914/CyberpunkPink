@@ -119,6 +119,19 @@ def _has_fame_key(v) -> bool:
     return False
 
 
+def _dedupe(effs: list, notes: list) -> list:
+    """同一組結果裡，白話（狀態「X」）與反引號（`condition { id, until }`）說的是同一件事時只留寫得更完整的那一筆（前者是後者的子集就丟）。"""
+    out = []
+    for i, e in enumerate(effs):
+        sub = isinstance(e, dict) and any(j != i and isinstance(f, dict) and f != e and e.get('kind') == f.get('kind') == 'condition'
+                                          and all(f.get(k) == v for k, v in e.items()) for j, f in enumerate(effs))
+        if sub:
+            notes.append(f'同一組結果裡「{e.get("id")}」寫了兩次（白話與反引號），只留帶 until 的那一筆')
+            continue
+        out.append(e)
+    return out
+
+
 def _opt(item: Item, names: Names, rules, ctx, idx: int):
     text = item.text
     scene = None
@@ -183,7 +196,7 @@ def _opt(item: Item, names: Names, rules, ctx, idx: int):
     if show_locked is not None:
         opt['show_locked'] = show_locked
     if groups:
-        opt['outcomes'] = groups
+        opt['outcomes'] = {k: _dedupe(v, []) for k, v in groups.items()}
     for r in directive_problems(opt):   # 引擎載入時會擋下整個包的寫法：整件先扣著，不讓它拖垮載入
         probs.append({'class': 'engine-limit', 'text': label[:80], 'reason': r, 'hold': True})
     return opt, probs, narrative
@@ -227,6 +240,49 @@ def _fill_ai(req: list, filt: str, probs: list) -> list:
     return out
 
 
+_VER_WORD = {'百合（yuri）': 'yuri', '百合(yuri)': 'yuri', 'yuri': 'yuri', '男性主角（masc）': 'masc', '男性主角(masc)': 'masc', 'masc': 'masc'}
+_GENDER_HEAD = re.compile(r'^((?:女性|男性|男娘|偽娘|TS|扶他)(?:或(?:女性|男性|男娘|偽娘|TS|扶他))*)')
+
+
+def _read_versions(body: str, cast: list, names: Names, probs: list) -> None:
+    """「版本」一行（BP10、GG-4）：事件分男性主角（masc）與百合（yuri）兩個版本。
+    讀得懂的兩種：「照常」（同 default，不用寫）、「`$a` 改成<性別>」（純改性別 → 登場角色的 gen.gender 分版本 { default, masc, yuri }；引擎「版本先定，再照那一版生人」）。
+    「選項 N：」的限定寫不出（gen.gender 對整件事件有效），照整件寫並記一筆；其餘（玩家選、看對方、三人版本、換成別人、inherit 之後的改寫）記進 unresolved，不猜、不擋整件。"""
+    from lib.ev_gen import D as GD
+    got: dict = {}
+    for piece in split_top(norm(body).strip().rstrip('。'), '。；;'):
+        pc = piece.strip()
+        opt = re.match(r'^選項\s*(\d+)\s*[：:]\s*', pc)
+        if opt:
+            pc = pc[opt.end():]
+        m = re.match(r'^((?:男性主角（masc）|百合（yuri）|masc|yuri)(?:\s*[、，,]\s*(?:男性主角（masc）|百合（yuri）|masc|yuri))*)\s*[：:]\s*(.+)$', pc, re.S)
+        if not m:
+            probs.append({'class': 'version', 'text': piece[:100], 'reason': '版本一行的這一句不是「男性主角（masc）／百合（yuri）：…」的寫法，沒有轉（事件只有 default 一版）', 'hold': False})
+            continue
+        vers = [_VER_WORD[w] for w in re.findall(r'男性主角（masc）|百合（yuri）|masc|yuri', m.group(1))]
+        what = m.group(2).strip()
+        if re.match(r'^(?:`inherit`\s*default[，,]\s*)?照常', what):
+            continue
+        g = re.match(r'^`?\$([a-d])`?\s*改成\s*(.+)$', what, re.S)
+        hit = _GENDER_HEAD.match(g.group(2).strip()) if g else None
+        if not (g and hit):
+            probs.append({'class': 'version', 'text': piece[:100], 'reason': '版本的改寫不是純改性別（玩家選、看對方、三人版本、換成別人、體位改寫等），gen.gender 寫不出；這一版沒有轉，事件照 default 走', 'hold': False})
+            continue
+        gs = [GD['gender_exact'][x] for x in hit.group(1).split('或')]
+        gv = gs[0] if len(gs) == 1 else gs
+        for v in vers:
+            got.setdefault(g.group(1), {})[v] = gv
+        if opt:
+            probs.append({'class': 'version', 'text': piece[:100], 'reason': f'「選項 {opt.group(1)}」的限定寫不出：gen.gender 分版本對整件事件有效（版本先定、再生人），照整件寫', 'hold': False})
+    for role, per in got.items():
+        item = next((c for c in cast if c['role'] == role), None)
+        base = (item or {}).get('gen', {}).get('gender') if item else None
+        if item is None or 'gen' not in item or base is None or isinstance(base, dict):
+            probs.append({'class': 'version', 'text': f'${role} 改成…', 'reason': f'${role} 的登場沒有寫 default 的性別（或不是生成的人），版本的性別沒有 default 可對；沒有轉', 'hold': False})
+            continue
+        item['gen']['gender'] = dict({'default': base}, **{v: per[v] for v in ('masc', 'yuri') if v in per})
+
+
 def street_triggers(where: dict) -> list:
     """街頭事件沒寫觸發點時照地點補（EVENTS 4.1「地點種類 → 觸發點」：看 where 的街區，不看地名）：只有橋接區（id 開頭 br_）補 enter_bridge、walk；
     街區與橋接區都有補 enter_block、enter_bridge、walk；其餘（街區、只寫到區）補 enter_block、walk。"""
@@ -246,9 +302,12 @@ def _scope_line(body: str, current: str, probs: list):
     t = re.sub(r'（[^）]*）', '', t).strip()
     if t in SCOPES:
         return t
-    sc = SCOPE_WORDS.get(t) if isinstance(SCOPE_WORDS, dict) else None
+    sc = SCOPE_WORDS.get(t)
     if sc in SCOPES:
         return sc
+    by_name = [i for i, v in SCOPES.items() if v.get('name') == t]   # event_scopes 的名字（街頭事件、成人事件…）
+    if len(by_name) == 1:
+        return by_name[0]
     probs.append({'class': 'dict-miss', 'text': body[:60], 'reason': f'「範圍」一行寫的「{t}」查不到 event_scopes 的 id 或名稱', 'hold': True})
     return current
 
@@ -370,6 +429,10 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
             e['requires'] = allr if len(allr) > 1 else allr[0]
     have = {c['role'] for c in cast}
     cast += [{'role': r, 'gen': {}} for r in used if r not in have]
+    if '版本' in f:
+        vprobs: list = []
+        _read_versions(f['版本'].body, cast, names, vprobs)
+        probs += vprobs
     if cast:
         e['cast'] = cast
     # 引擎載入時 fame 的 key 要查得到 district 種類的區 id（M7 引擎檢查）；district 種類還沒轉進包，先整件放著（BL4）

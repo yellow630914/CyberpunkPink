@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py、IMP-16 的 test_items_syntax.py、IMP-19 的 test_event_rules.py、IMP-20 的 test_layouts.py；IMP-21 加 BB2 的 battle 測試；IMP-23 加佔位機制與交通線進包的測試；236 個）
+# 單元自測（含 lore、lore_build、切片 A 的 test_slice_a.py、切片 B 的 test_slice_b.py、IMP-15 的 test_items_fields.py、IMP-16 的 test_items_syntax.py、IMP-19 的 test_event_rules.py、IMP-20 的 test_layouts.py；IMP-21 加 BB2 的 battle 測試；IMP-23 加佔位機制與交通線進包的測試；IMP-26A 加 test_ev_26a.py 與搬進來的 test_m7_engine_g.py；344 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -100,6 +100,8 @@ tools/import/
     enemy_overrides.json  手補的武器（舊腳本的 OVERRIDE_W）
     facility.json       功能詞→functions 代碼（切片 A；設施 id 改讀 SITES 16 的 id 欄，不在字典裡）
     items_map.json      ITEMS 的中文詞→引擎 enum id（合法、材質、零件類型、武器原型、傷害類型、剪裁、載具類、部位、穿著格；切片 B）
+    gen_phrases.json    生成人的說法 → cast.gen（NPC_SYSTEM 4.9；lib/ev_gen.py；IMP-26A）
+    night_skill_scenes.json  夜課技能（非連接三十筆）的 scene（M7-night-skills 第 12 節；night_skills.py；IMP-26A）
     commission_types.json  委託中文名→special_map.fits 的代碼（切片 A；maps.py 再用 COMMISSION_TEMPLATES 的類型標題蓋過去）
   tests/                unittest
   out/                  轉換輸出（產物，已在 .gitignore）

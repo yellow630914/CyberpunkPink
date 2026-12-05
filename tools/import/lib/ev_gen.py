@@ -94,6 +94,7 @@ def gen_from_phrase(text: str, names: Optional[Names] = None) -> GenResult:
     for t in tokens:
         t = re.sub(r'^(?:生成的|生成)\s*', '', t).strip()
         t = re.sub(r'(?:的)$', '', t).strip() if t not in D['wealth_exact'] and t not in D['age_exact'] else t
+        t = re.sub(r'^(?:[一二兩三四]\s*[名位個]|各一位)\s*', '', t).strip()   # 「兩名巡警」的數量詞
         if not t or t in D['structural']:
             continue
         # 沒有欄位的說法

@@ -247,7 +247,7 @@
 **別的功能**
 - **cyberware**（cpp-feature 小單）：`scene.body` 掛點回答義體加的部位時，順便回答 `tags: { <部位>: ['cyber'] }`；現在沒有人回答，被動的 `part_bonus { at: 'cyber' }`（開震動）只在 `actor.ext.scene.part_tags` 寫了的時候成立（GNS-4）。
 - **shell 的 AI**：`scene_turn` 的合法行動（`sceneBrief.ts` 的 `legalMoves`）已經會列非連接的技能（被動、反應被 `blocks` 擋掉）；選標籤的技能沒給 `tag` 時引擎用對象的第一個標籤。收尾 `sex_record` 的 AI 輸出可以多 `favorite: true`（任務的 schema 與提示要加一句；不加也只是沒有人記成最喜歡的人）。
-- **abilities**（DD2 的範圍，排在之後）：AUD-S8 的「說悄悄話（日常）」（GNS-1）；開震動（內海）`react.damage −8`（照現有鍵，搬資料時寫）。
+- **abilities**（DD2 的範圍，排在之後）：AUD-S8 的「說悄悄話（日常）」（GNS-1；M7-DD7 已接上，資料照第 12 節 AUD-S8 那一筆寫）；開震動（內海）`react.damage −8`（照現有鍵，搬資料時寫）。
 - **事件、委託、場所**（cpp-feature）：`place_kind` 沒寫時可以從地點推（GNS-9）。
 
 ## 問題

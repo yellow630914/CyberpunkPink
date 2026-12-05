@@ -123,6 +123,16 @@ def _place(text: str, names: Names, w: Where, seg: str) -> bool:
     return True
 
 
+_FITS: dict = {}
+
+
+def _commission_fits() -> dict:
+    if not _FITS:
+        with open(os.path.join(ROOT, 'tools', 'import', 'dict', 'commission_types.json'), encoding='utf-8') as f:
+            _FITS.update(json.load(f)['fits'])
+    return _FITS
+
+
 def _take_marked(s: str, seg: str, w: Where, names: Names) -> str:
     """一段裡的 `requires: …`（IMP-26A：統一寫法）與 `chain_only: true` 先讀走，回剩下的字（括號說明照舊留著當說明）。"""
     for a, b, txt in sorted(read_marked(s, 'requires'), reverse=True):
@@ -178,6 +188,11 @@ def parse_where(line: str, h2_scope: str, names: Names, d: dict, adult: bool = F
             if m:
                 try:
                     obj = parse_loose(m.group(1))
+                    if 'kind' in obj:   # 委託類型：設計書寫中文名（接待、護送），where.kind 要是類型 id（dict/commission_types.json 的 fits；IMP-19 的四件同此）
+                        ks = obj['kind'] if isinstance(obj['kind'], list) else [obj['kind']]
+                        fits = _commission_fits()
+                        mapped = [fits.get(k, k) for k in ks]
+                        obj['kind'] = mapped if isinstance(obj['kind'], list) else mapped[0]
                     w.where.update(obj)
                     continue
                 except Exception as ex:  # noqa: BLE001

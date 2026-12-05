@@ -71,6 +71,9 @@ def _tick_effect(t: str, names: Names, res: ClauseResult, ctx: dict) -> bool:
         return True
     if _NON_EFFECT.match(s):
         return False
+    if s.startswith('{') and re.search(r'\bkind\s*:', s):   # BP2：`{ kind: fight, … }` 的字面寫法不收（一種寫法：簡寫 fight { … }）；不能默默丟掉
+        res.prob('field-mismatch', t, '效果的字面寫法 `{ kind: …, … }` 不收，請寫成 `種類 { … }`（例：`fight { faction: eden }`）；這一句沒有轉', hold=True)
+        return True
     m = re.match(r'^([a-z_][a-z0-9_]*)', s)
     if not m or m.group(1) not in EFFECT_KINDS or s.startswith(m.group(1) + ':'):
         return False

@@ -1,4 +1,4 @@
-// dev/work/M7-engine-H.md（事件轉換要的引擎功能，接 M7-engine-G；2026-12-05）的驗收。不變式 2536～2549。
+// dev/work/M7-engine-H.md（事件轉換要的引擎功能，接 M7-engine-G；2026-12-05）的驗收。不變式 2550～2563（2536～2549 已由同時進行的 M7-DD7 用掉）。
 // 規格：dev/adr/0054；dev/work/DOC-EV2.md 第 4 節 BN1、BN2、BN10、BN13～BN17 與總指揮審定；dev/work/DOC-EV3.md 第 4 節 BO1、BO4、BO7、BO8、BO10 與審定；
 //       dev/work/M7-engine-G.md GG-8；EVENTS 2.4、4.1、4.5 節；LEWD_SYSTEM 第 7 節。
 // 跑法：npx vitest run tests/features/M7-engine-H.test.ts
@@ -128,7 +128,7 @@ const ev = (id: string, body: Rec): Rec => ({ id, scope: 'contract', triggers: [
 // BN10、BO4、BO10：格式檢查不看狀態；檢查函式丟錯只算那一筆
 // =================================================================================================================================
 
-describe('不變式 2536：格式檢查不看狀態（formatCtx、formatOnly、liveProblems）', () => {
+describe('不變式 2550：格式檢查不看狀態（formatCtx、formatOnly、liveProblems）', () => {
   const world = () => makeGame({ features: allFeatures(), content: [CORE_PACK, PARAM_WORLD] } as never).game
 
   it('formatCtx：空白的狀態、builtin、formatOnly；liveProblems 在 formatOnly 下不跑狀態的檢查', () => {
@@ -171,7 +171,7 @@ describe('不變式 2536：格式檢查不看狀態（formatCtx、formatOnly、l
   })
 })
 
-describe('不變式 2537：檢查函式丟錯只算那一筆；導演的載入檢查一件一件接住', () => {
+describe('不變式 2551：檢查函式丟錯只算那一筆；導演的載入檢查一件一件接住', () => {
   const boom: Feature = {
     id: 't_boom',
     install(k) {
@@ -208,7 +208,7 @@ describe('不變式 2537：檢查函式丟錯只算那一筆；導演的載入�
 // BN1：委託 stage 的 where 帶 district、map
 // =================================================================================================================================
 
-describe('不變式 2538：委託 stage 的 where 帶 district、map；代號的名字照區與特殊地圖', () => {
+describe('不變式 2552：委託 stage 的 where 帶 district、map；代號的名字照區與特殊地圖', () => {
   const run = (o: Rec = {}) => ({
     stage: 1, def: { kind: 'raid', target_faction: 'eden', district: 'd_hive', stages: [{ faces: { meat: { map: 'sm_dock' }, net: {} } }, { faces: { meat: {} } }], ...o },
   })
@@ -234,7 +234,7 @@ describe('不變式 2538：委託 stage 的 where 帶 district、map；代號的
 // BN13：契約的觸發點帶持約人的勢力與那個人
 // =================================================================================================================================
 
-describe('不變式 2539：契約的觸發點帶 holder、relation、faction、npc；個人持約人的勢力問 contract.npc_faction', () => {
+describe('不變式 2553：契約的觸發點帶 holder、relation、faction、npc；個人持約人的勢力問 contract.npc_faction', () => {
   it('勢力持約人：faction 是 holder.faction，沒有 npc', () => {
     const g = make()
     sign(g, { holder: EDEN })
@@ -262,7 +262,7 @@ describe('不變式 2539：契約的觸發點帶 holder、relation、faction、n
 // BN14、BO7：director.bind
 // =================================================================================================================================
 
-describe('不變式 2540：director.bind 的候選與底子；契約範圍的綁法', () => {
+describe('不變式 2554：director.bind 的候選與底子；契約範圍的綁法', () => {
   const entry = (requires?: unknown) => ({ id: 'ev_x', scope: 'contract', triggers: ['daily'], ...(requires ? { requires } : {}) }) as unknown as EventEntry
   const hooksOf = (answers: unknown[]) => ({ hooks: { run: () => answers.map((result) => ({ owner: 't', result })) } })
 
@@ -317,7 +317,7 @@ describe('不變式 2540：director.bind 的候選與底子；契約範圍的綁
   })
 })
 
-describe('不變式 2541：代號綁到的人當登場角色', () => {
+describe('不變式 2555：代號綁到的人當登場角色', () => {
   const pack = () => contractPack((c) => {
     c.event_scope = [CONTRACT_SCOPE]
     c.event = [
@@ -348,7 +348,7 @@ describe('不變式 2541：代號綁到的人當登場角色', () => {
 // BN15：改契約本身的三個效果
 // =================================================================================================================================
 
-describe('不變式 2542：contract_rule', () => {
+describe('不變式 2556：contract_rule', () => {
   it('add 沒寫 rule 是宵禁 22 點；已經有宵禁就不加（落空、寫原因）', () => {
     const g = make()
     sign(g)
@@ -382,7 +382,7 @@ describe('不變式 2542：contract_rule', () => {
   })
 })
 
-describe('不變式 2543：order_state', () => {
+describe('不變式 2557：order_state', () => {
   it('forced、delay（預設 24 小時）、now（期限最多再 2 小時）、cancel（state done、outcome cancelled）', () => {
     const g = make()
     sign(g)
@@ -420,7 +420,7 @@ describe('不變式 2543：order_state', () => {
   })
 })
 
-describe('不變式 2544：contract_relation', () => {
+describe('不變式 2558：contract_relation', () => {
   it('up：formal → partner → lover，戀人之後落空；直接寫關係也可以', () => {
     const g = make()
     sign(g)
@@ -448,7 +448,7 @@ describe('不變式 2544：contract_relation', () => {
 // BN16：引擎套處置、發觸發點；事件只接敘事與選項
 // =================================================================================================================================
 
-describe('不變式 2545：契約的觸發點 overdue、rule、ask_order、negotiate', () => {
+describe('不變式 2559：契約的觸發點 overdue、rule、ask_order、negotiate', () => {
   const lockOnly = () => contractPack((c) => { c.contract_rule = [{ id: 'default', overdue: { lock: { weight: 1 }, load: { weight: 0 }, expose: { weight: 0 } } }] })
 
   it('event_scopes.json 的 contract 範圍收這四個觸發點', () => {
@@ -525,7 +525,7 @@ describe('不變式 2545：契約的觸發點 overdue、rule、ask_order、negot
 // GG-8、BO7、BO8、BO1
 // =================================================================================================================================
 
-describe('不變式 2546：要地與任務區域回答 director.grade', () => {
+describe('不變式 2560：要地與任務區域回答 director.grade', () => {
   const content = {
     hasKind: (kind: string) => kind === 'site' || kind === 'area',
     get: (kind: string, id: string) => ({ site: { st_x: { id, grade: 4 }, st_bad: { id, grade: 9 } }, area: { ar_x: { id, grade: 2 } } } as Rec)[kind]?.[id],
@@ -541,7 +541,7 @@ describe('不變式 2546：要地與任務區域回答 director.grade', () => {
   })
 })
 
-describe('不變式 2547：街頭事件的 $faction 預設是那一區的主要勢力（world 答 director.bind 的底子）', () => {
+describe('不變式 2561：街頭事件的 $faction 預設是那一區的主要勢力（world 答 director.bind 的底子）', () => {
   const content = { get: (_kind: string, id: string) => ({ d1: { id, factions: ['f_main', 'f_other'] }, d2: { id } } as Rec)[id] }
 
   it('world 自己的觸發點、where 帶 district、那一區寫了 factions：回 { faction: 第一個 }；其餘不回', () => {
@@ -553,7 +553,7 @@ describe('不變式 2547：街頭事件的 $faction 預設是那一區的主要�
   })
 })
 
-describe('不變式 2548：戰鬥指示的 on_win（打贏了才給）', () => {
+describe('不變式 2562：戰鬥指示的 on_win（打贏了才給）', () => {
   const scope = { id: 'street', triggers: { enter_block: 1 }, cooldown_hours: 0, repeat_days: 0, lost: 'drop' }
   const fightEvent = (onWin: unknown) => ({
     id: 'ev_fight', scope: 'street', triggers: ['enter_block'], text: '有人擋路。',
@@ -597,7 +597,7 @@ describe('不變式 2548：戰鬥指示的 on_win（打贏了才給）', () => {
   })
 })
 
-describe('不變式 2549：登場角色 { trigger: employer } 是那份工作的雇主（work 答 director.cast）', () => {
+describe('不變式 2563：登場角色 { trigger: employer } 是那份工作的雇主（work 答 director.cast）', () => {
   const content = { get: (_kind: string, id: string) => ({ j_bar: { id, employer: 'npc_boss' }, j_free: { id } } as Rec)[id] }
   const state = { actors: { npc_boss: { id: 'npc_boss' } } } as unknown as GameState
 
