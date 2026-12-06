@@ -260,6 +260,7 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
         label, paren, rest = m.group('l').strip().strip('*').strip('「」').strip(), (m.group('p') or '').strip('（）'), m.group('r').strip()
     else:
         label, paren, rest = t, '', ''
+    label = re.sub(r'^✕\s*|\s*◌$', '', label).strip()   # ✕＝互斥（選項本來就互斥）、◌＝可錯過的標記，不是選項名的一部分
     if not label:
         probs.append(prob('field-mismatch', where, f'選項「{it.text[:40]}」讀不出名字'))
         return None
@@ -459,11 +460,15 @@ def bond_endings(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
     flags: dict = {}
     if key is None:
         return endings, flags
+    all_flags: list = []
     for ln, l in tail[key]:
         m = re.match(r'^-\s*\*\*(?P<t>[^*]+)\*\*（`(?P<f>[a-z0-9_]+)`）\s*[：:]\s*(?P<r>.*)$', l.strip())
         if not m:
-            if l.strip().startswith('-'):
-                probs.append(prob('node-shape', f'{cx.line_id} 結局（行 {ln}）', f'結局條列「{l.strip()[:50]}」不是「- **名**（`旗標`）：…」'))
+            am = re.match(r'^-\s*(?:兩|三|四|所有的?|每個)?(?:個)?結局都立\s*`([a-z0-9_]+)`', l.strip())
+            if am:
+                all_flags.append(am.group(1))
+            elif l.strip().startswith('-'):
+                probs.append(prob('engine-gap', f'{cx.line_id} 結局（行 {ln}）', f'結局條列「{l.strip()[:50]}」是說明句，不轉成資料', hold=False))
             continue
         fl = m.group('f')
         eid = re.sub(r'^.*?_end_', '', fl) if '_end_' in fl else fl
@@ -472,13 +477,31 @@ def bond_endings(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
         if effs and cx.npc is None:
             probs.append(prob('dict-miss', f'{cx.line_id} 結局', 'npc_desc 的人物查不到'))
         left = _NPCDESC.sub('', body).strip(' 。；;')
-        if left and not effs:
-            probs.append(prob('node-shape', f'{cx.line_id} 結局「{m.group("t")}」', f'結局欄讀不出 npc_desc：「{left[:60]}」'))
         e = {'id': eid, 'title': m.group('t').strip()}
+        rew: dict = {}
         if effs:
-            e['reward'] = {'effects': effs}
+            rew['effects'] = effs
+        elif left:
+            # 沒有 npc_desc 的結局（nb_ 線）：第一句是一句話（summary），其餘讀成報酬；「不立 `旗標`」是說明
+            sents = [x for x in split_top(left, '。', keep_empty=False) if x.strip()]
+            e['summary'] = sents[0].strip()
+            rest = '。'.join(x for x in sents[1:] if not re.match(r'^\s*不立', x))
+            if re.match(r'^\s*不立', sents[0]):
+                e.pop('summary')
+                rest = ''
+            if rest.strip():
+                out, ps, _ = parse_outcome(rest, cx)
+                probs.extend(_src(p, f'{cx.line_id} 結局「{e["title"]}」') for p in ps)
+                out.pop('text', None)
+                rew.update(out)
+        if rew:
+            e['reward'] = rew
         endings.append(e)
         flags[fl] = eid
+    if all_flags:
+        for e in endings:
+            r = e.setdefault('reward', {})
+            r['set_flags'] = list(dict.fromkeys(r.get('set_flags', []) + all_flags))
     return endings, flags
 
 
@@ -632,7 +655,7 @@ def _bond_finish(e: dict, nodes: list, cx: Cx, endings: list, eflags: dict, feed
         ex: dict = {}
         if d:
             ex.update({k: v for k, v in d.items() if k in ('set_flags', 'counters', 'effects', 'text')})
-        ex['xp'] = 30 if i == last else 20
+        ex['xp'] = (d or {}).get('xp') or (30 if i == last else 20)   # 文件寫了歷練點（nb_ 線）就照寫
         if is_bq and i < last and cx.npc:
             wait_h = next((x['_wait']['hours'] for x in nodes if x.get('_wait', {}).get('step') == i + 1 or (x.get('_wait') and x['_wait']['step'] == int(re.sub(r'\D', '', nodes[i]['id'].split('_')[-1]) or 0))), 72)
             ex['later'] = {'npc': cx.npc, 'after_hours': wait_h, 'flags': {f'bq_wait_{name}_{i + 1}': True}}

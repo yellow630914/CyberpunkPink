@@ -125,6 +125,24 @@ def _tick_list(inner: str) -> list[str]:
     return [x.strip().strip('`').strip() for x in split_top(inner, ',，、') if x.strip()]
 
 
+def _core_of(req: dict):
+    """一組讀好的 requires（只有一個鍵）→ 一個核心條件；讀不了回 None。"""
+    if len(req) != 1:
+        return None
+    k, v = next(iter(req.items()))
+    if k == 'affinity' and isinstance(v, dict) and len(v) == 1:
+        nid, rng = next(iter(v.items()))
+        return {'kind': 'affinity', 'key': nid, **rng}
+    if k == 'flags' and isinstance(v, list) and len(v) == 1:
+        return {'kind': 'flag', 'key': 'story:' + v[0]}
+    if k == 'favor' and isinstance(v, dict) and len(v) == 1:
+        fid, rng = next(iter(v.items()))
+        return {'kind': 'favor', 'key': fid, **rng}
+    if isinstance(v, dict) and k not in ('affinity', 'favor', 'hostility', 'rep', 'cyber', 'roster', 'counters', 'immersion', 'all'):
+        return {'kind': k, **v}
+    return None
+
+
 def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, list]:
     """「條件：」那一段。回 (requires, problems)。「開頭」「開場」不寫條件（開頭的條件在 start）。"""
     req: dict = {}
@@ -160,6 +178,20 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
         if len(parts) > 1 and all(_TICK_FLAG.match(p.strip()) and _FLAG.match(p.strip().strip('`')) for p in parts):
             add('flags_any', [p.strip().strip('`') for p in parts])
             continue
+        # 「A，或 B」：各段讀成條件，再包成一個 any（IMP-44；DATA 14.5「any／all」）；只收讀得出來的
+        if re.search(r'[，,]?\s*或\s*', seg_n) and not re.search(r'^`', seg_n):
+            parts = [x.strip() for x in re.split(r'\s*[，,]?\s*或\s*', seg_n) if x.strip()]
+            conds, okk = [], len(parts) > 1
+            for part in parts:
+                sub, sp = parse_requires(part, cx)
+                core = _core_of(sub)
+                if sp or core is None:
+                    okk = False
+                    break
+                conds.append(core)
+            if okk:
+                req.setdefault('all', []).append({'kind': 'any', 'of': conds})
+                continue
         m = re.match(r'^`?(flags|flags_none|flags_any)\s*[:：]\s*\[([^\]]*)\]`?$', seg_n)
         if m:
             add(m.group(1), _tick_list(m.group(2)))
@@ -176,6 +208,10 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
         m = re.match(r'^(沒有|有)\s*`([a-z][a-z0-9_]*)`\s*時?$', seg_n)
         if m and _FLAG.match(m.group(2)):
             add('flags' if m.group(1) == '有' else 'flags_none', [m.group(2)])
+            continue
+        m = re.match(r'^引擎沒有對應條件（(?P<w>[^）]*)）$', seg_n)
+        if m:
+            probs.append(prob('engine-gap', seg, f'條件「{m.group("w")[:50]}」引擎沒有對應條件；不寫（文件保留原文）', hold=False))
             continue
         m = re.match(r'^`(ev_[a-z0-9_]+)`\s*已發生過一次$', seg_n)
         if m:
@@ -284,7 +320,7 @@ def parse_check(text: str, cx: Cx) -> tuple[Optional[dict], list]:
 _SET = re.compile(r'^(?:另?設|立起|並?立起?|也設|照樣設|同時設|都設|成功或失敗都設|成功與失敗都設)\s*')
 _AFF = re.compile(r'^(?:(?P<w>[一-鿿A-Za-z·]{1,8}?)(?:的)?)?親密度\s*(?P<s>[+−]?)\s*' + _N + r'$')
 _XP = re.compile(r'^歷練點\s*' + _N + r'$')
-_CASH = re.compile(r'^(?P<v>拿到先付的|拿到|得到|付清|付|花|收到|報酬)?\s*C\$\s*' + _N + r'$')
+_CASH = re.compile(r'^(?P<v>拿到先付的|拿到|得到|付清|付|花|收到|報酬|現金)?\s*C\$\s*' + _N + r'$')
 _CNT = re.compile(r'^`?(?P<id>[a-z][a-z0-9_]*)\s*(?P<s>[+−])\s*(?P<n>\d+)`?$')
 
 
@@ -301,7 +337,7 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
     counters: dict = {}
     effects: list = []
     xp = 0
-    s = _clean(text)
+    s = _clean(re.sub(r'(?<=\d),(?=\d{3})', '', text))   # C$1,800 的千分位逗號
     for sent in split_top(s, '。', keep_empty=False):
         m = re.match(r'^\s*敘述\s*[：:]\s*(.+)$', sent, re.S)
         if m:   # IMP-44：整句是敘述（引擎沒有對應效果：感載少一點、多一個選項…）；留在 outcome.text，不丟
