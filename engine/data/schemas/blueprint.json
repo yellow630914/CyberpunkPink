@@ -93,7 +93,7 @@
         },
         "order": 6,
         "editorRequired": true,
-        "help": "沒寫時載入補 free（自由）（暫定，待平衡；M7-engine-followups-4）。"
+        "help": "沒寫時載入照等級補（ITEMS 1.1 節）：I、II 自由，III 許可，IV、V 違禁；槽全部只收生體的自由（M7-small-10）。"
       }
     },
     "price": {

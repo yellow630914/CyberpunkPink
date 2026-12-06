@@ -372,7 +372,8 @@ describe('不變式 2119：物品、設計圖、零件沒寫的欄位，存進�
   it('part：補等級、合法性、目錄價（等級基準）、重量、大小、狀態、數字；cells 收 0.5 為單位的小數；內嵌的零件照舊每一欄都要寫', () => {
     const kk = k()
     kk.content.load('part', [{ id: 'pt_fu4', name: '彈簧', type: 'spring', material: 'mech', brand: 'none', grade: 3, cells: 1.5 }])
-    expect(kk.content.get('part', 'pt_fu4')).toMatchObject({ cells: 1.5, legal: 'free', price: 1600, weight: 0.2, size: 0, state: 'new', stats: {} })
+    // 合法性照等級（M7-small-10，dev/adr/0065）：III 級的機械零件是 permit（原本一律 free）
+    expect(kk.content.get('part', 'pt_fu4')).toMatchObject({ cells: 1.5, legal: 'permit', price: 1600, weight: 0.2, size: 0, state: 'new', stats: {} })
     expect(() => kk.content.load('part', [{ id: 'pt_fu4_bad', name: 'x', type: 'spring', material: 'mech', brand: 'none', cells: 0.3 }])).toThrow(/cells/)
     expect(inlinePartProblems(undefined, { name: 'x', type: 'spring', material: 'mech', brand: 'none', cells: 1, unreg: true, uid: 'u1', desc: '' }).join()).toContain('weight')
   })

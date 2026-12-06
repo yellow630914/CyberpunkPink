@@ -16,7 +16,7 @@ const ITEMS = [
   item('it_gun', '改裝手槍', { legal: 'banned', tags: ['weapon_mod'] }),
   item('it_knife', '彈簧刀', { legal: 'permit', tags: ['weapon_mod'] }),
   item('it_cuffs', '束帶', { legal: 'free', tags: ['restraint'] }),
-  // 沒寫 legal：載入時補暫定值 free（provisional.ts；dev/adr/0035）
+  // 沒寫 legal：載入時照等級補，I 級是 free（provisional.ts 與 legal.ts；dev/adr/0035、0065）
   item('it_snack', '零食'),
 ]
 
@@ -72,7 +72,7 @@ describe('不變式 2654：has_item 的 legal', () => {
     expect(has(g, { id: 'it_gun', tag: 'restraint', legal: 'banned' })).toBe(false)
   })
 
-  it('沒寫 legal 的物品照載入時補的暫定值（free；dev/adr/0035），不是對不上', () => {
+  it('沒寫 legal 的物品照載入時補的值（I 級照等級是 free；dev/adr/0065），不是對不上', () => {
     const g = mk([{ id: 'it_snack', qty: 1 }])
     expect((g.k.content.get('item', 'it_snack') as { legal?: string } | undefined)?.legal).toBe('free')
     expect(has(g, { legal: 'free' })).toBe(true)

@@ -2,11 +2,12 @@
 // 設計書還沒有這一欄的物品、設計圖、零件，先用這些數字進包，**待平衡**：validate 收下沒寫的欄位，存進登錄表的那一份由各種類的 fill 補上（ContentKindDef.fill），
 // 功能讀到的一定有值。只補沒寫的鍵；匯出世界包照包裡原樣（studio 的 exportPack 讀包），補的值不會寫回去。
 // 數字的來由：等級基準照 ITEMS 1.3 節（I 150、II 500、III 1,600、IV 6,000；V 不賣，這裡暫定 20,000）；大小照 EQUIPMENT 6.1 節的例子；其餘是保守的中間值。
+// 合法性不是暫定數字：沒寫的照 ITEMS 1.1 節照等級推（生體件與外皮的例外、防掃描怎麼認），規則在 legal.ts（M7-small-10，dev/adr/0065；原本一律 free）。
+
+import { blueprintDefaultLegal, itemDefaultLegal, partDefaultLegal } from './legal'
 
 /** 等級（沒寫是 I 級） */
 export const PROVISIONAL_GRADE = 1
-/** 合法性（沒寫當自由；GP 待使用者定） */
-export const PROVISIONAL_LEGAL = 'free'
 /** 等級基準（ITEMS 1.3 節）：I～V */
 export const PROVISIONAL_GRADE_BASE: readonly number[] = [150, 500, 1600, 6000, 20000]
 /** 物品的大小（藏匿用，EQUIPMENT 6.1 節）：藥、消耗品、彈藥、零件、設計圖是 0；其餘 1 */
@@ -28,19 +29,19 @@ export const PROVISIONAL_PART = { weight: 0.2, size: 0, state: 'new' } as const
 const gradeOf = (e: Record<string, unknown>): number => (typeof e.grade === 'number' && e.grade >= 1 && e.grade <= 5 ? Math.floor(e.grade) : PROVISIONAL_GRADE)
 const missing = (e: Record<string, unknown>, key: string): boolean => e[key] === undefined
 
-/** 物品：desc 空字串、等級、大小（照大類）、合法性。 */
+/** 物品：desc 空字串、等級、大小（照大類）、合法性（照等級，legal.ts）。 */
 export function fillItem(e: Record<string, unknown>): void {
   if (missing(e, 'desc')) e.desc = ''
   if (missing(e, 'grade')) e.grade = PROVISIONAL_GRADE
   if (missing(e, 'size')) e.size = PROVISIONAL_ITEM_SIZE[e.category as string] ?? PROVISIONAL_ITEM_SIZE_OTHER
-  if (missing(e, 'legal')) e.legal = PROVISIONAL_LEGAL
+  if (missing(e, 'legal')) e.legal = itemDefaultLegal(e)
 }
 
-/** 設計圖：desc 空字串、等級、合法性、授權價（等級基準 × 2）、可選的槽（空）；武器的大小、重量、帶在哪裡；護甲的大小、重量；義體的侵入度、沉溺成本。 */
+/** 設計圖：desc 空字串、等級、合法性（槽全是生體的自由，其餘照等級；legal.ts）、授權價（等級基準 × 2）、可選的槽（空）；武器的大小、重量、帶在哪裡；護甲的大小、重量；義體的侵入度、沉溺成本。 */
 export function fillBlueprint(e: Record<string, unknown>): void {
   if (missing(e, 'desc')) e.desc = ''
   if (missing(e, 'grade')) e.grade = PROVISIONAL_GRADE
-  if (missing(e, 'legal')) e.legal = PROVISIONAL_LEGAL
+  if (missing(e, 'legal')) e.legal = blueprintDefaultLegal(e)
   if (missing(e, 'price')) e.price = PROVISIONAL_GRADE_BASE[gradeOf(e) - 1]! * 2
   if (missing(e, 'optional')) e.optional = []
   const cls = typeof e.class === 'string' ? e.class : ''
@@ -57,10 +58,10 @@ export function fillBlueprint(e: Record<string, unknown>): void {
   }
 }
 
-/** 零件：等級、合法性、目錄價（等級基準）、重量、大小、狀態、數字（空）。 */
+/** 零件：等級、合法性（生體件與沒帶防掃描的外皮自由，其餘照等級；legal.ts）、目錄價（等級基準）、重量、大小、狀態、數字（空）。 */
 export function fillPart(e: Record<string, unknown>): void {
   if (missing(e, 'grade')) e.grade = PROVISIONAL_GRADE
-  if (missing(e, 'legal')) e.legal = PROVISIONAL_LEGAL
+  if (missing(e, 'legal')) e.legal = partDefaultLegal(e)
   if (missing(e, 'price')) e.price = PROVISIONAL_GRADE_BASE[gradeOf(e) - 1]!
   if (missing(e, 'weight')) e.weight = PROVISIONAL_PART.weight
   if (missing(e, 'size')) e.size = PROVISIONAL_PART.size

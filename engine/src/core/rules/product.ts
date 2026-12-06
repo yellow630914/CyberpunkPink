@@ -145,7 +145,7 @@ export function productOf(content: ContentLookup, bpId: string, data?: unknown):
  * 3. 零件：stackPart（內嵌的未登錄零件照它自己寫的，內容的零件照內容）。
  * 4. 其餘背包種類（構裝、SKIN、快駭）：那一筆的 legal 是字串才算；快駭逐級的陣列（不知道這一疊是哪一級）不算。
  * 都不是、或不是 LEGALITIES 的值：undefined（對不上任何合法性）。
- * 物品、設計圖、零件沒寫 legal 的，存進登錄表時已經補了暫定值（provisional.ts 的 PROVISIONAL_LEGAL；dev/adr/0035），這裡讀到的一定有值。
+ * 物品、設計圖、零件沒寫 legal 的，存進登錄表時已經照等級補了（provisional.ts 的 fill 呼叫 content/legal.ts；dev/adr/0035、0065），這裡讀到的一定有值。
  */
 export function stackLegal(content: ContentLookup & Partial<Pick<ContentRegistry, 'bagEntry'>>, stack: ItemStack): string | undefined {
   const ok = (v: unknown): string | undefined => ((LEGALITIES as readonly unknown[]).includes(v) ? (v as string) : undefined)
