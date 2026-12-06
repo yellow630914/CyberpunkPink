@@ -296,6 +296,7 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
         label, paren, rest = m.group('l').strip().strip('*').strip('「」').strip(), (m.group('p') or '').strip('（）'), m.group('r').strip()
     else:
         label, paren, rest = t, '', ''
+    rest = rest.replace('**', '')   # 粗體標記不是內容（IMP-46）
     label = re.sub(r'^✕\s*|\s*◌$', '', label).strip()   # ✕＝互斥（選項本來就互斥）、◌＝可錯過的標記，不是選項名的一部分
     if not label:
         probs.append(prob('field-mismatch', where, f'選項「{it.text[:40]}」讀不出名字'))
