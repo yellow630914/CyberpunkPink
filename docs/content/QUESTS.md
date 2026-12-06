@@ -145,62 +145,62 @@
    - 拿出離職文件講道理（交涉 DC 13）：成功：對方確認文件，回收單作廢，東西留在你手上；設 `org_corp_recall`、`org_corp_item_kept`。
    - 打一場：成功：設 `org_corp_pick_fight`。
    - 讓他們拿走：成功：設 `org_corp_item_lost`、`org_corp_recall`；前公司的好感 +3。
-3a. **打一場：緋櫻重工**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: hizakura }`｜kind：`combat`
+3a. **打一場：緋櫻重工**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: hizakura }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是緋櫻重工時來的是上表那一列的人。
    戰鬥：外包的保全機娘 ×2（`en_orihime_guardroid`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3c. **打一場：星旗防務**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: starbelle }`｜kind：`combat`
+3c. **打一場：星旗防務**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: starbelle }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是星旗防務時來的是上表那一列的人。
    戰鬥：織女代工的巡邏無人機 ×3（`en_orihime_patrol`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3d. **打一場：崑崙智造**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: kunlun }`｜kind：`combat`
+3d. **打一場：崑崙智造**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: kunlun }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是崑崙智造時來的是上表那一列的人。
    戰鬥：保全機娘 ×1（`en_orihime_guardroid`）、巡邏無人機 ×1（`en_orihime_patrol`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3e. **打一場：天使急救**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: angel }`｜kind：`combat`
+3e. **打一場：天使急救**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: angel }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是天使急救時來的是上表那一列的人。
    戰鬥：市警的巡警 ×2（`en_police_patrol`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3f. **打一場：蜜腺生技**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: nectar }`｜kind：`combat`
+3f. **打一場：蜜腺生技**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: nectar }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是蜜腺生技時來的是上表那一列的人。
    戰鬥：外包的保全機娘 ×2（`en_orihime_guardroid`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3g. **打一場：織女電子**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: orihime }`｜kind：`combat`
+3g. **打一場：織女電子**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: orihime }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是織女電子時來的是上表那一列的人。
    戰鬥：保全機娘 ×1（`en_orihime_guardroid`）、巡邏無人機 ×1（`en_orihime_patrol`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3h. **打一場：夜鶯系統**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: nightingale }`｜kind：`combat`
+3h. **打一場：夜鶯系統**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: nightingale }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是夜鶯系統時來的是上表那一列的人。
    戰鬥：市警的巡警 ×2（`en_police_patrol`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3i. **打一場：貞網局**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: netvigil }`｜kind：`combat`
+3i. **打一場：貞網局**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: netvigil }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是貞網局時來的是上表那一列的人。
    戰鬥：市警的巡警 ×2（`en_police_patrol`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3j. **打一場：萬華鏡**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: kaleido }`｜kind：`combat`
+3j. **打一場：萬華鏡**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: kaleido }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是萬華鏡時來的是上表那一列的人。
    戰鬥：狗仔 ×2（`en_kd_paparazzi`）、棚內保全 ×1（`en_kd_studio_guard`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3k. **打一場：甜心食品**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: sweetheart }`｜kind：`combat`
+3k. **打一場：甜心食品**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: sweetheart }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是甜心食品時來的是上表那一列的人。
    戰鬥：倉儲保全 ×2（`en_sweetheart_warehouse`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3l. **打一場：黑泉能源**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: blackspring }`｜kind：`combat`
+3l. **打一場：黑泉能源**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: blackspring }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是黑泉能源時來的是上表那一列的人。
    戰鬥：外包的保全機娘 ×2（`en_orihime_guardroid`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
-3m. **打一場：伊甸園**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: eden }`｜kind：`combat`
+3m. **打一場：伊甸園**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: eden }`；沒有 `org_corp_item_lost` 時｜kind：`combat`
    打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是伊甸園時來的是上表那一列的人。
    戰鬥：契約保全 ×2（`en_ed_contract_guard`）。
    戰敗：`df_corp_stairwell`（醒在四號塔的樓梯間，那樣東西被收走了，不算失敗；設 `org_corp_item_lost`、`org_corp_recall` 寫在戰敗事件裡）。

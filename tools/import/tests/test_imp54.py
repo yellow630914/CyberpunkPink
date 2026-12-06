@@ -79,5 +79,13 @@ class TestCorpStairwell(unittest.TestCase):
             self.assertNotIn('自訂', n.get('text', ''))
 
 
+    def test_twelve_nodes_closed_after_item_lost(self):
+        q = next(e for e in _load('quest') if e['id'] == 'org_corp')
+        for n in [n for n in q['nodes'] if n.get('kind') == 'combat']:
+            req = n['requires']
+            self.assertIn('org_corp_item_lost', req.get('flags_none', []), n['id'])
+            self.assertIn('org_corp_pick_fight', req['flags'], n['id'])
+
+
 if __name__ == '__main__':
     unittest.main()

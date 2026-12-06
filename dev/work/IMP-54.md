@@ -29,7 +29,21 @@
 - build_all 跑兩次，38 步都 ok；總包 5264 筆（defeat_event 70、opinion_card 12）。
 - check-pack errorCount 0；real-pack-smoke 4/4；unittest 796 個全綠（新增 test_imp54 6 個；test_imp53 一條改成「7 張都在」）；docs check 0。
 
-## 要總指揮決定的
+## 審定後追加（問題 1）
+
+- 3a、3c～3m 的條件各加「沒有 `org_corp_item_lost` 時」（`flags_none`），打輸之後這 12 點關上，不能重打。
+- 沒有加「沒有 `org_corp_item_kept`」：這 12 點只有選了「打一場」（`org_corp_pick_fight`）才開，與「講道理」「讓他們拿走」是同一個選擇的不同選項，不會先有 `item_kept`；打贏後任務點完成就結束，不需要再擋。
+- test_imp54 新增 `test_twelve_nodes_closed_after_item_lost`（共 7 個）。
+- 驗收：build_all 跑兩次 38 步全 ok；check-pack 0 錯；real-pack-smoke 4/4；unittest 797 個全綠；docs check 0。
+
+## 要總指揮決定的（已審定：第 1 點照做、第 2 點照現狀）
 
 1. 打輸後 3a～3m 任務點仍開著（戰敗不算完成），可以再打，贏了會再設 `org_corp_item_kept`，與 `item_lost` 並存。要不要給這 12 點加條件「沒有 `org_corp_item_lost`」？建議加；這次沒改（超出工單）。
 2. 5 張牌名字與數字全是近似，平衡時一併調。
+
+## 總指揮審定（2026-12-06）
+
+收下。驗收全過：build_all 兩次、check-pack 0 錯、smoke 4/4、import 測試 797、docs check 0。
+- 5 張牌的名字和數字是近似，平衡時再調。
+- 共用的戰敗事件 df_corp_stairwell：「東西被收走」近似成旗標，接受。
+- 12 個點加「沒有 org_corp_item_lost」：接受。不加 item_kept 的理由成立。
