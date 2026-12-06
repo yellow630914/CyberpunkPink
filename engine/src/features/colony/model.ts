@@ -55,7 +55,8 @@ export const MARK_STALL = 'colony_stall'
  * rogue_ai 的內容格式（lure）沒有「是中間人」這個欄位，所以認自稱（name）或 id（DATA 1.1 節：流竄 AI 的 id 是 npc_ 加產品名）。
  */
 export const MIDDLEMEN_NAMES: readonly string[] = ['陛下', '@all_eyes', '還沒好', 'Ａ子', '夜后']
-export const MIDDLEMEN_IDS: readonly string[] = ['npc_sovereign', 'npc_lens', 'npc_morph', 'npc_persona', 'npc_endless']
+// rogue_ai 的 id 是 ai_<產品>、殼角色是 npc_<產品>：兩種都認（總指揮 2026-12-06，AUDIT-legacy-ids：原本只寫 npc_，比對 rogue_ai 時一個都比不中，只靠名字撐住）
+export const MIDDLEMEN_IDS: readonly string[] = ['npc_sovereign', 'npc_lens', 'npc_morph', 'npc_persona', 'npc_endless', 'ai_sovereign', 'ai_lens', 'ai_morph', 'ai_persona', 'ai_endless']
 
 /** 活動 colony 進行中放行的 doing 前綴：自己的報告與開始、走格子、網內的一趟（固定子網、園門後的永晝園）、戰鬥、事件、戰敗、場景、自由行動；quest 敲居民的門也在這裡。 */
 export const COLONY_ALLOW: readonly string[] = [

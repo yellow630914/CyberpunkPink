@@ -427,6 +427,7 @@ describe('三位流竄 AI（居民、不含中間人、篩選關掉的不抽、�
     expect(pool(g)).toEqual(['rg_a', 'rg_b', 'rg_c', 'rg_d', 'rg_e', 'rg_f', 'rg_g', 'rg_h'])
     expect(isMiddleman({ id: 'x', name: 'Ａ子' })).toBe(true)
     expect(isMiddleman({ id: 'npc_endless', name: '別的名字' })).toBe(true)
+    expect(isMiddleman({ id: 'ai_lens', name: '別的名字' })).toBe(true) // rogue_ai 的 id 也認（總指揮 2026-12-06）
     expect(isMiddleman({ id: 'rg_a', name: '甲' })).toBe(false)
     const seen = new Set<string>()
     for (let seed = 1; seed <= 40; seed++) {

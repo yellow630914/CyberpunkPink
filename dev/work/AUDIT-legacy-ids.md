@@ -125,3 +125,15 @@ scratchpad：`/tmp/claude-0/-home-user-CyberpunkPink/59ded358-0440-5225-ba4d-18b
 | `merged.pack.json`、`merged.report.json`、`base.report.json` | 把缺的 id 併進總包後的 `check-pack --mode base`：0 錯、警告數 234（與原總包相同） |
 
 件數：npc 109 筆（總包 80，缺 44）、event 51 筆（缺 42）、enemy 170 筆（缺 12）、defeat_event 1（缺 1）、special_map 4（缺 1）、lore_entry 6（缺 6）。事件 42 筆 = `ev_bw_*` 36 + `ev_shop_*` 5 + `nt_colony_stall` 1。npc 44 筆 = 流竄 AI 殼 42（含 `npc_endless`）+ `npc_crow`、`npc_shirayuri`。
+
+## 總指揮審定（2026-12-06）
+
+使用者原話：「id 只要有規則我就不在意，功能正常就好」。各題照「功能正常」為準：
+- Q1：`npc_endless` 進，不建 `ai_endless`。
+- Q2：`ev_shop_*`、`ev_bw_*` 先用 legacy_copy 搬，標暫定，讓療程通知有東西。
+- Q3：`df_generic` 和永晝園 12 個住客（`en_ev_*`）都進。
+- Q4：`MIDDLEMEN_IDS` 由總指揮直接修，`ai_*` 和 `npc_*` 兩種都認，測試已補。
+- Q5：`npc_xiaochu` 交給 IMP-38，轉任務時處理。
+- Q6：`lore_demo_*` 不搬，純示範夾具，沒有任何地方引用。
+- `map_chute`：照建議，以總包的 `map_ar_chute` 為準。
+- 開 IMP-42 做轉換與搬運。
