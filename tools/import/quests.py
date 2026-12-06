@@ -335,6 +335,9 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
     if 'cond' in h:
         req, ps = parse_requires(h['cond'], cx)
         probs.extend(_src(p, where + '：條件') for p in ps)
+        w = req.pop('_wait', None)
+        if w:
+            node['_wait'] = w
         if req:
             node['requires'] = req
     if h.get('key'):
@@ -568,7 +571,7 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
         if any(re.match(r'^\*\*結局', l.strip()) for _, l in sec.tail):
             probs.append(prob('q-ending', qid, 'QUESTS 的結局欄（報酬、旗標、計數器的自由寫法）還沒有讀法：結局不進包，也就沒有 complete'))
     nodes = _expand_alts(nodes, stat)
-    e['nodes'] = [{k: v for k, v in n.items() if k != '_done'} for n in nodes]
+    e['nodes'] = [{k: v for k, v in n.items() if k not in ('_done', '_wait')} for n in nodes]
     if endings:
         e['endings'] = endings
     if sec.h4:
@@ -622,7 +625,8 @@ def _bond_finish(e: dict, nodes: list, cx: Cx, endings: list, eflags: dict, feed
             ex.update({k: v for k, v in d.items() if k in ('set_flags', 'counters', 'effects', 'text')})
         ex['xp'] = 30 if i == last else 20
         if is_bq and i < last and cx.npc:
-            ex['later'] = {'npc': cx.npc, 'after_hours': 72, 'flags': {f'bq_wait_{name}_{i + 1}': True}}
+            wait_h = next((x['_wait']['hours'] for x in nodes if x.get('_wait', {}).get('step') == i + 1 or (x.get('_wait') and x['_wait']['step'] == int(re.sub(r'\D', '', nodes[i]['id'].split('_')[-1]) or 0))), 72)
+            ex['later'] = {'npc': cx.npc, 'after_hours': wait_h, 'flags': {f'bq_wait_{name}_{i + 1}': True}}
             stat['q8_wait'] += 1
         if is_bq and i > 0:
             n.setdefault('requires', {})['flag'] = {'key': f'bq_wait_{name}_{i}'}
