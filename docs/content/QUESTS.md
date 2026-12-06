@@ -593,25 +593,43 @@
    核心太重，只有野薔薇的拖車拉得動。瑪拉說拖可以，但南門那一段無宿眾在收過路費，骨場那一段拆體客在等撿東西，她要你跟車。
    委託副本「拖車」。類型：護送；主面：現實；三個階段：① 出發前的安排〔現實、內海、輿論〕：現實是加固拖車，內海是借野薔薇的頻道先避開無宿眾的眼線，輿論是在牆報上放出「拖的是廢鐵」 ② 路上〔現實〕：南門的過路費，拆體客的看貨人與冰桶司機（II 級） ③ 抵達〔現實〕：機甲墳場的入口，拆件師傅（II 級精英）。戰敗事件：`stripped`。直播目標：拖車完整抵達。
    成功：設 `pth_pilot_towed`；瑪拉的親密度 +5；這件委託的錢由瑪拉付一半，另一半抵拖車費。
-3. **還開著的同步**｜at：`net` 鏽帶・機甲墳場的殘骸子網（固定區）｜條件：`pth_pilot_towed`；信譽熟面孔｜kind：`netfight`，接 `choice`
-   你把核心接上墳場的電，墳場裡一具倒在沙裡的殘骸的同步系統跟著亮了。殘骸的子網裡有一個機師留下的印記，呼號「雲雀」，她說她開了十一年，最後一次沒有降落。遺魂在她周圍繞，把她的話咬成碎片。
-   戰鬥：遺魂 ×3（`en_ghost_wreck`，II 級雜兵）。戰敗：`polluted`（不算失敗）。打完之後要撐住和她的連線：同步 DC 16。
+3. **還開著的同步**｜at：`block` 鏽帶・機甲墳場｜條件：`pth_pilot_towed`；信譽熟面孔｜kind：`netfight`
+   你把核心接上墳場的電，墳場裡一具倒在沙裡的殘骸的同步系統跟著亮了。殘骸的子網（固定區）裡有一個機師留下的印記，呼號「雲雀」，她說她開了十一年，最後一次沒有降落。遺魂在她周圍繞，把她的話咬成碎片。
+   戰鬥：遺魂 ×3（`en_ghost_wreck`）。等級：II。戰敗：`polluted`（不算失敗）。
+   成功：設 `pth_pilot_ghosts`。
+3a. **撐住連線**｜同上｜條件：`pth_pilot_ghosts`｜kind：`check`
+   打完之後要撐住和她的連線。
+   檢定：同步 DC 16。
+   成功：設 `pth_pilot_link`；真白在隊上時：真白親密度 +5。
+3b. **雲雀**｜同上｜條件：`pth_pilot_link`｜kind：`choice`
+   她關掉同步的話，殘骸的子網就熄滅；你會拿到她的機師章（道具，賣不掉）。真白在隊上時，她聽見雲雀說話時手會停下來，這是她第一次對你說她為什麼怕同步（不改選項）。
    選項：
-   - 讓她跟著你：設 `pth_pilot_skylark_kept`；沉溺 +5；拿到獨特零件「雲雀」（軟體，III 級）。
-   - 讓她降落：設 `pth_pilot_skylark_rest`；她關掉同步，殘骸的子網熄滅；你拿到她的機師章（道具，賣不掉），一次 `cash +500`（機甲修理費 −10% 約八週的差額；沒有店，不寫常駐折扣）。
-   - 真白在隊上（`allies: mashiro`）：她聽見雲雀說話時手會停下來，這是她第一次對你說她為什麼怕同步。真白的親密度 +5，不改選項。
-   成功：兩個旗標其中一個成立。
-4. **骨架**｜不寫 at｜條件：`flags_any: [pth_pilot_skylark_kept, pth_pilot_skylark_rest]`；信譽有號｜kind：`choice`（AUDIT-quests Q12：選項只立 `pth_pilot_pick_senki`／`_starbelle`／`_scrap`，地點與動作在下面的 ④a～④c）
-   核心醒了，它需要一副骨架。三條路只能走一條。
+   - 讓她跟著你：成功：設 `pth_pilot_skylark_kept`；沉溺 +5；物品「雲雀」
+   - 讓她降落：成功：設 `pth_pilot_skylark_rest`；C$500。敘述：機甲修理費 −10% 約八週的差額；沒有店，不寫常駐折扣
+4. **骨架**｜不寫 at｜條件：`pth_pilot_skylark_kept` 或 `pth_pilot_skylark_rest`；信譽有號｜kind：`choice`
+   核心醒了，它需要一副骨架。三條路只能走一條。星旗的便宜、同步低、修得起；戰姬的同步高；拼裝的同步中等（啟動一次機甲時沉溺成本 +2 只寫在正文，沒有讀者）。真白在隊上時，選戰姬的那一條會讓她沉默一整天；她的關係線讀 `pth_pilot_frame_senki`。
    選項：
-   - **星旗的**：立 `pth_pilot_pick_starbelle`，接 ④a。便宜、同步低、修得起。
-   - **戰姬的**：立 `pth_pilot_pick_senki`，接 ④b。同步高。
-   - **拼裝的**：立 `pth_pilot_pick_scrap`，接 ④c。同步中等（啟動一次機甲時沉溺成本 +2 只寫在正文，沒有讀者）。
-   4a. **星旗的骨架**（`frame_starbelle`）｜at：`block` 蜂巢・東側（星旗零件的黑市）｜`requires: pth_pilot_pick_starbelle`｜kind：`check`：黛比幫你找一副除役的野馬骨架。交涉 DC 13 談價；成功 C$8,000，失敗 C$12,000（價錢差寫進成功與失敗的 `cash`）。成功與失敗都設 `pth_pilot_frame_starbelle`。
-   4b. **戰姬的骨架**（`frame_senki`）｜at：`site` 緋櫻映畫本社 `floor: 1F`（整備庫）｜`requires: pth_pilot_pick_senki`｜kind：委託副本 `pth_pilot_c_hangar`：類型：奪取（實體）；主面：現實；四個階段（中型）：① 摸清楚〔現實、內海〕 ② 進去〔現實、內海〕：服務口的女僕公會派遣，或劇場的舊舞台機坑 ③ 中途〔現實、輿論〕：展示機的整備時間表被改，輿論是把公關的注意力引到一場假的握手會 ④ 拿到手並帶出來〔現實〕：警備局與一名家政課（III 級）。戰敗事件：`tuning`。直播目標：整備庫的監視器全程不拍到你的臉。`success`：設 `pth_pilot_frame_senki`；緋櫻的敵對值 +30。
-   4c. **拼裝的骨架**（`frame_scrap`）｜at：`site` 熔爐｜`requires: pth_pilot_pick_scrap`｜kind：`combat`：葛蕾塔替你把墳場撿來的骨頭焊起來，條件是你在她的黑拳場打一場（熔爐的黑拳手 `en_chrome_brawler` 降到 III 級雜兵 ×2；戰敗 `chrome`），或付 C$15,000（寫成不打的另一個選項）。`success`：設 `pth_pilot_frame_scrap`。
-   真白在隊上時，選戰姬的那一條會讓她沉默一整天；她的關係線讀 `pth_pilot_frame_senki`。
-5. **第一次起飛**｜at：`block` 鏽帶（機甲墳場）｜條件：`flags_any: [pth_pilot_frame_senki, pth_pilot_frame_starbelle, pth_pilot_frame_scrap]`（AUDIT-quests Q14）；信譽有號｜kind：委託副本 `pth_pilot_c_takeoff`
+   - 星旗的：成功：設 `pth_pilot_pick_starbelle`
+   - 戰姬的：成功：設 `pth_pilot_pick_senki`
+   - 拼裝的：成功：設 `pth_pilot_pick_scrap`
+4a. **星旗的骨架**｜at：`block` 蜂巢・東側（星旗零件的黑市）｜條件：`pth_pilot_pick_starbelle`｜kind：`check`
+   黛比幫你找一副除役的野馬骨架，你跟賣家談價。骨架送到墳場邊的整備坑。
+   檢定：交涉 DC 13。
+   成功：付 C$8000；設 `pth_pilot_frame_starbelle`；`mech_grant { frame: mf_mustang_3 }`
+   失敗：付 C$12000；設 `pth_pilot_frame_starbelle`；`mech_grant { frame: mf_mustang_3 }`
+4b. **戰姬的骨架**｜at：`site` 緋櫻映畫本社 `floor: 1F`（整備庫）｜條件：`pth_pilot_pick_senki`｜kind：委託副本 `pth_pilot_c_hangar`
+   委託副本「戰姬的骨架」。類型：奪取（實體）；主面：現實；四個階段（中型）：① 摸清楚〔現實、內海〕 ② 進去〔現實、內海〕：服務口的女僕公會派遣，或劇場的舊舞台機坑 ③ 中途〔現實、輿論〕：展示機的整備時間表被改，輿論是把公關的注意力引到一場假的握手會 ④ 拿到手並帶出來〔現實〕：警備局與一名家政課（III 級）。戰敗事件：`tuning`。直播目標：整備庫的監視器全程不拍到你的臉。
+   成功：設 `pth_pilot_frame_senki`；緋櫻的敵對值 +30；`hizakura −1`；`mech_grant { frame: mf_idol_warrior_mech_3 }`
+4c. **拼裝的骨架**｜at：`site` 熔爐｜條件：`pth_pilot_pick_scrap`｜kind：`choice`
+   葛蕾塔替你把墳場撿來的骨頭焊起來，條件是你在她的黑拳場打一場，或付錢。熔爐的人看得懂它。
+   選項：
+   - 打一場：成功：設 `pth_pilot_pick_brawl`
+   - 付錢：成功：付 C$15000；設 `pth_pilot_frame_scrap`；無宿眾好感 +5；`mech_grant { frame: mf_jury_mech_3 }`
+4d. **黑拳場**｜同上｜條件：`pth_pilot_pick_brawl`｜kind：`combat`
+   熔爐的黑拳手降到雜兵。
+   戰鬥：熔爐的黑拳手 ×2（`en_chrome_brawler`）。等級：III。戰敗：`chrome`。
+   成功：設 `pth_pilot_frame_scrap`；無宿眾好感 +5；`mech_grant { frame: mf_jury_mech_3 }`
+5. **第一次起飛**｜at：`block` 鏽帶・機甲墳場｜條件：`flags_any: [pth_pilot_frame_senki, pth_pilot_frame_starbelle, pth_pilot_frame_scrap]`（AUDIT-quests Q14）；信譽有號｜kind：委託副本 `pth_pilot_c_takeoff`
    骨架和核心在墳場邊的整備坑裡裝好了，可是機甲第一次站起來要一口氣灌滿同步，整備坑的電不夠。墳場深處那座舊電塔還通著鏽帶的高壓線，整備坑到電塔隔著半座墳場。還沒醒的機甲自己走不動，只能躺在瑪拉的拖板上被拖過去。墳場裡的拾荒機師老鴉知道這件事，他開著他用三具殘骸拼成的機甲在電塔底下等，他要你的核心。這一件的最後一場是機甲的教學：每場一次的大招（COMBAT_SYSTEM 9.3 節）在這裡第一次用。
    - **委託副本「第一次起飛」**（`pth_pilot_c_takeoff`）｜類型：護送（護送的是貨：還沒醒的機甲；最後一場借破壞的「打它的弱點」）｜主面：現實｜規模：大（五個階段，歷練點 60）｜等級：III（鏽帶的墳場深處照 III）｜委託人：主角自己（沒有報酬；瑪拉的拖板不收錢，她說第一次起飛要有人看著）｜目標勢力：拆體客（老鴉不屬於任何勢力，他雇了拆體客的人）。
    - **現實面的地圖**：第 1、2 階段用 `map_container_yard`（階段說明：整備坑與墳場外圈，殘骸取代貨櫃，殘骸是厚重的掩體）；第 3 階段用 `map_truck_stop`（骨場邊一座廢棄的驛站，拆體客在這裡設了收費的路障）；第 4、5 階段用 `map_pylon`（電塔，圖在 LAYOUTS 第 16 節）：殘骸之間拉著老鴉掛的探照燈；我方從南側的斜坡進來，終點格是塔腳的變電箱（把機甲接上去的那一格）。塔上的高壓線垂到地面的那兩格，站上去每回合受一次電磁傷害（說明，戰鬥規則不讀）。
@@ -657,20 +675,19 @@
    - **戰敗**：`stripped`（醒來少的是機甲的一件零件，核心還在）；`fails_commission: true`，回退到進副本之前，委託還在手上。拖板上的貨被打到 0 也一樣回退。
    - **附帶條件**：`intact`（機甲在拖板上的時候，不能受到範圍攻擊或爆炸的傷害）。
    - **直播目標**：`goal_escort_clean`（拖板上的機甲整趟沒有被命中）；`goal_first_stand`（這一件自訂的：機甲醒過來的那一回合沒有隊友倒下，畫面拍到它站起來）。
-   - 成功：設 `pth_pilot_flight`；掉落「老鴉的腿」（致動器，III 級）。
+   成功：設 `pth_pilot_flight`；物品「老鴉的腿」。
 
 **結局**
 
-- **再開一次**（`pth_pilot_flight`）：你有了自己的機甲（COMBAT_SYSTEM 第 9 節）。三種骨架的差別：
+- **再開一次**（`pth_pilot_flight`）：歷練點 60；物品「再開一次」；設 `pth_pilot_done`。
+
+**備註**：你有了自己的機甲（COMBAT_SYSTEM 第 9 節）；機甲在 ④a、④b、④d 或 ④c 的付錢那一支拿到骨架時就寫進存檔（落腳在墳場的整備坑），⑤ 把它叫醒。「再開一次」是機師的設計圖（機甲的武裝掛點，III 級，見一覽）。計數器只有戰姬的骨架動 `hizakura` −1（寫在 ④b）；拼裝的「無宿眾好感 +5」寫在 ④c、④d。三種骨架的差別：
 
 | 骨架 | 同步的上限 | 修理費 | 另外 |
 |---|---|---|---|
 | 星旗的 | 檔位上限少一級 | ×0.7 | 零件在東側買得到 |
 | 戰姬的 | 檔位上限照主角 | ×1.5，零件只能偷或拆 | 緋櫻敵對值的下限 10；計數器 `hizakura` −1（他們的展示機被開走了） |
 | 拼裝的 | 照主角 | ×1.0 | 每次啟動沉溺成本 +2；熔爐的人看得懂它，無宿眾好感 +5 |
-
-  報酬：機甲一具；機師的設計圖「再開一次」（機甲的武裝掛點，III 級，見一覽）；歷練點 60。設 `pth_pilot_done`。
-- 計數器：只有戰姬的骨架動 `hizakura` −1。
 
 **可錯過／互斥／期限**
 
@@ -689,41 +706,71 @@
 
 - **一句話**：從替縫縫拿止血鉗開始，決定你要當哪一種改造師。
 - **系列 id**：`pth_ripper`
-- **開頭**：`start.kind: npc`（縫縫在診所）；條件 `org_done`；信譽無名；蜂巢・縫縫診所。澄在診所時由他開口介紹。
+- **開頭**：`npc`（縫縫在診所）；條件：`org_done`；信譽無名；蜂巢・縫縫診所。
+- **開頭的說明**：澄在診所時由他開口介紹。
 - **標籤**：無。
 
 **任務點**
 
-1. **幫一次手術**｜at：`block` 蜂巢（縫縫診所）｜條件：開頭；`hours` 0～6｜kind：`check`
-   凌晨三點有人敲門，一個信差的獸耳接口發炎了，整個人燒得說不出話。縫縫一邊罵他一邊叫你洗手，說澄去送貨了，今晚你就是她的第二雙手。
-   檢定：醫療 DC 13（壓住出血點），接著義體學 DC 13（把神經接頭接回去）。`fail`（第二個檢定）：接頭沒接好，縫縫只好把那隻耳朵拆下來，病人保住了，耳朵沒了；縫縫的親密度 −5，設 `pth_ripper_assist_rough`。
-   成功：設 `pth_ripper_assist`；縫縫的親密度 +5；她把她那支舊放大鏡丟給你，那是獨特零件「縫縫的放大鏡」（感測器，I 級）。兩個旗標都能往下走。
-2. **刀巷的價錢**｜at：`block` 四十二番街・中城（刀巷）｜條件：`pth_ripper_assist` 或 `pth_ripper_assist_rough`；信譽熟面孔｜kind：`check`
-   縫縫要你去刀巷買一條二手的神經導線，說刀巷有三間店會報三種價錢，只有一間沒在騙人。買到的那條導線上了織女的授權鎖，不解開裝不上去。
-   檢定：調查 DC 13（三間比價，找出沒騙人的那一間）；接著義體學 DC 16 或介面 DC 16（解開授權鎖）。解不開時可以拿去舊港的黑診所「無名」付 C$300 請人解。
-   成功：設 `pth_ripper_lock_open`；調查成功時，那間誠實的店從此對你打 95 折。
-3. **白金三號**｜at：`bridge` 鏽梯（四十二番街往舊港）｜條件：`pth_ripper_lock_open`；信譽有號｜kind：`check`，接 `combat`
-   天使急救的浮空車在鏽梯上降落，白金三號諾拉·辛跳下來，替一個倒在樓梯上的非會員止住了血，然後看了一眼手錶。規定是非會員不出勤，她已經多待了九十秒，她把止血帶交到你手上，說剩下的交給你，然後浮空車就起飛了。轉角的拆體客已經在看這個人身上的義體。
-   檢定：醫療 DC 16（在樓梯上做完收尾）。`fail`：你撐不住，只能打給天使收容，病人被「順便」收走，帳單寄到他家；設 `pth_ripper_platinum_lost`。
-   接著：`combat`，剪刀（具名精英，II 級，見下）、看貨人 ×2（`en_strp_picker`，II 級雜兵）。戰敗：`stripped`。
-   成功：設 `pth_ripper_platinum_saved`；諾拉·辛的親密度 +10（她從浮空車的監視器看到了）；掉落「剪刀」（刃，II 級）。失敗的醫療檢定之後一樣要打這一場，打完設 `pth_ripper_platinum_lost`。
-4. **出路**｜不寫 at｜條件：`flags_any: [pth_ripper_platinum_saved, pth_ripper_platinum_lost]`；信譽搶手｜kind：`choice`（AUDIT-quests Q12：選項只立 `pth_ripper_pick_license`／`_clinic`／`_nectar`，各接下面一點）
-   縫縫說你已經可以自己動刀了，問你接下來要去哪裡。三條路只能走一條。
+1. **幫一次手術**｜at：`block` 蜂巢（縫縫診所）｜條件：`hours` 0～6｜kind：`check`
+   凌晨三點有人敲門，一個信差的獸耳接口發炎了，整個人燒得說不出話。縫縫一邊罵他一邊叫你洗手，說澄去送貨了，今晚你就是她的第二雙手。先壓住出血點。
+   檢定：醫療 DC 13。
+   成功：設 `pth_ripper_bleed`。
+1a. **神經接頭**｜同上｜條件：`pth_ripper_bleed`｜kind：`check`
+   接著把神經接頭接回去。沒接好的話，縫縫只好把那隻耳朵拆下來，病人保住了，耳朵沒了。接好了，她把她那支舊放大鏡丟給你。兩個旗標都能往下走。
+   檢定：義體學 DC 13。
+   成功：設 `pth_ripper_assist`；縫縫親密度 +5；物品「縫縫的放大鏡」。
+   失敗：縫縫親密度 −5；設 `pth_ripper_assist_rough`。
+2. **刀巷的價錢**｜at：`block` 四十二番街・刀巷｜條件：`pth_ripper_assist` 或 `pth_ripper_assist_rough`；信譽熟面孔｜kind：`check`
+   縫縫要你去刀巷買一條二手的神經導線，說刀巷有三間店會報三種價錢，只有一間沒在騙人。三間比價，找出沒騙人的那一間；比不出來也買得到，只是貴一點。
+   檢定：調查 DC 13。
+   成功：設 `pth_ripper_wire`。敘述：那間誠實的店從此對你打 95 折。
+   失敗：設 `pth_ripper_wire`。
+2a. **授權鎖**｜同上｜條件：`pth_ripper_wire`｜kind：`choice`
+   買到的那條導線上了織女的授權鎖，不解開裝不上去。解不開時可以拿去舊港的黑診所「無名」付錢請人解。
    選項：
-   - **天使急救的執照**：立 `pth_ripper_pick_license`（要 `pth_ripper_platinum_saved`，諾拉·辛替你寫推薦信），接 ④a。
-   - **無照開店**：立 `pth_ripper_pick_clinic`（要縫縫的親密度 40，她把舊器材借你；或付 C$4,000 自己買，寫成不要親密度的另一個選項），接 ④b。
-   - **蜜腺的研究職**：立 `pth_ripper_pick_nectar`（莫雷蒂的人在 ③ 之後聯絡你），接 ④c。
-   4a. **執照考試**（`exam`）｜at：`block` 冠冕區・空中花園，`facility`：天使急救總站（浮空平台；⚠ 待補設施 id）｜`requires: pth_ripper_pick_license`｜kind：`check`：醫療 DC 19，接著義體學 DC 16（拆成 ④a 的兩個檢定點照 Q2）。`fail`：落榜，下一次考試在信譽再升一階之後。成功：設 `pth_ripper_end_license`。
-   4b. **開店**（`clinic`）｜at：`block` 蜂巢（縫縫診所隔壁的空地下室）｜`requires: pth_ripper_pick_clinic`｜kind：`story`：設 `pth_ripper_end_clinic`。
-   4c. **研究職的面試**（`lab`）｜at：`site` 玻璃岸・蜜腺療養院（1F 的面試室）｜`requires: pth_ripper_pick_nectar`｜kind：`check`：交涉 DC 16 談條件。成功：設 `pth_ripper_end_nectar`；縫縫的親密度 −15，她一週不和你說話。
-   澄在隊上時：選執照那一條，他問你考題，你可以把筆記給他（澄的親密度 +5；他的線任務二「天使急救的考試」的檢定 −1 DC）。
+   - 自己拆鎖（義體學 DC 16）：成功：設 `pth_ripper_lock_open`
+   - 從介面解（介面 DC 16）：成功：設 `pth_ripper_lock_open`
+   - 拿去「無名」：成功：付 C$300；設 `pth_ripper_lock_open`
+3. **白金三號**｜at：`bridge` 鏽梯｜條件：`pth_ripper_lock_open`；信譽有號｜kind：`check`
+   天使急救的浮空車在鏽梯（四十二番街往舊港）上降落，白金三號諾拉·辛跳下來，替一個倒在樓梯上的非會員止住了血，然後看了一眼手錶。規定是非會員不出勤，她已經多待了九十秒，她把止血帶交到你手上，說剩下的交給你，然後浮空車就起飛了。轉角的拆體客已經在看這個人身上的義體。你要在樓梯上做完收尾；撐不住的話，只能打給天使收容，病人被「順便」收走，帳單寄到他家。做完了，她從浮空車的監視器看到了。
+   檢定：醫療 DC 16。
+   成功：設 `pth_ripper_platinum_saved`；諾拉·辛親密度 +10。
+   失敗：設 `pth_ripper_platinum_lost`。
+3a. **剪刀**｜同上｜條件：`pth_ripper_platinum_saved` 或 `pth_ripper_platinum_lost`｜kind：`combat`
+   不管病人有沒有保住，拆體客都上來了。剪刀是具名精英（見下）。
+   戰鬥：剪刀 ×1、看貨人 ×2（`en_strp_picker`）。等級：II。戰敗：`stripped`。
+   成功：設 `pth_ripper_fought`；物品「剪刀」。
+4. **出路**｜不寫 at｜條件：`pth_ripper_fought`；信譽搶手｜kind：`choice`
+   縫縫說你已經可以自己動刀了，問你接下來要去哪裡。三條路只能走一條。執照要諾拉·辛替你寫推薦信；無照開店可以借縫縫的舊器材，或自己買；蜜腺的人（莫雷蒂）在 ③ 之後聯絡你。
+   選項：
+   - 天使急救的執照（`pth_ripper_platinum_saved`）：成功：設 `pth_ripper_pick_license`
+   - 無照開店，借縫縫的器材（縫縫親密度 40 以上）：成功：設 `pth_ripper_pick_clinic`
+   - 無照開店，自己買器材：成功：付 C$4000；設 `pth_ripper_pick_clinic`
+   - 蜜腺的研究職：成功：設 `pth_ripper_pick_nectar`
+4a. **執照考試・筆試**｜at：`block` 冠冕區・空中花園（天使急救總站）｜條件：`pth_ripper_pick_license`｜kind：`check`
+   天使急救總站在浮空平台上。落榜的話，下一次考試在信譽再升一階之後。
+   檢定：醫療 DC 19。
+   成功：設 `pth_ripper_exam_med`。
+4b. **執照考試・實作**｜同上｜條件：`pth_ripper_exam_med`｜kind：`check`
+   澄在隊上時，他問你考題，你可以把筆記給他（他的線任務二「天使急救的考試」的檢定 −1 DC）。
+   檢定：義體學 DC 16。
+   成功：設 `pth_ripper_end_license`；澄在隊上時：澄親密度 +5。
+4c. **開店**｜at：`block` 蜂巢（縫縫診所）｜條件：`pth_ripper_pick_clinic`｜kind：`story`
+   縫縫診所隔壁的空地下室。
+   成功：設 `pth_ripper_end_clinic`。
+4d. **研究職的面試**｜at：`site` 蜜腺療養院（1F 的面試室）｜條件：`pth_ripper_pick_nectar`｜kind：`check`
+   玻璃岸的療養院，你跟他們談條件。談成了，縫縫一週不和你說話。
+   檢定：交涉 DC 16。
+   成功：設 `pth_ripper_end_nectar`；縫縫親密度 −15。
 
 **結局**
 
-- **執照**（`pth_ripper_end_license`）：你成為天使急救的社員：旗標 `angel_member`（AUDIT-events E19；會籍的週費折扣與倒下時的搶救照會員等級走，由那個旗標讀）；天使急救好感 +10。報酬：天使急救的設計圖「白銀出勤包」（醫療器材，III 級，見一覽）；歷練點 60。
-- **無照的診所**（`pth_ripper_end_clinic`）：你有了一間三級據點的店面：診所（DOWNTIME 7.11 節），在蜂巢。縫縫偶爾來罵你的縫線。報酬：住處「縫縫隔壁的診所」（AUDIT-quests Q22：沒有「給住處」的效果；cpp-data 加一筆有條件的住處，蜂巢（街區 `b_hive_tower4`）、`level: 3`、`rent: 0`、`buy: 0`、`shop_ok: [clinic]`、`requires: flag pth_ripper_end_clinic`，玩家照一般的「租」入住）；蜂巢的鄰里 +3；歷練點 60。
-- **白袍**（`pth_ripper_end_nectar`）：你在療養院有一張識別證，地上樓層可以自由進出；蜜腺好感 +15；蜜腺的生體件設計圖 III 級以內可以用員工價買。報酬：獨特零件「白袍」（活體神經，III 級）；歷練點 60。這一條和其他寫到蜜腺療養院的線交會時，那些線讀 `pth_ripper_end_nectar`。
-- 三個結局都設 `pth_ripper_done`。計數器：無。
+- **執照**（`pth_ripper_end_license`）：設 `angel_member`；天使急救好感 +10；物品「白銀出勤包」；歷練點 60；設 `pth_ripper_done`。
+- **無照的診所**（`pth_ripper_end_clinic`）：鄰里 +3；歷練點 60；設 `pth_ripper_done`。
+- **白袍**（`pth_ripper_end_nectar`）：蜜腺好感 +15；物品「白袍」；歷練點 60；設 `pth_ripper_done`。
+
+**備註**：執照：你成為天使急救的社員；`angel_member` 見 AUDIT-events E19（會籍的週費折扣與倒下時的搶救照會員等級走，由那個旗標讀）；「白銀出勤包」是天使急救的設計圖（醫療器材，III 級，見一覽）。無照的診所：你有了一間三級據點的店面：診所（DOWNTIME 7.11 節），在蜂巢；縫縫偶爾來罵你的縫線。報酬的住處「縫縫隔壁的診所」照 AUDIT-quests Q22：沒有「給住處」的效果；cpp-data 加一筆有條件的住處，蜂巢（街區 `b_hive_tower4`）、`level: 3`、`rent: 0`、`buy: 0`、`shop_ok: [clinic]`、`requires: flag pth_ripper_end_clinic`，玩家照一般的「租」入住。白袍：你在療養院有一張識別證，地上樓層可以自由進出；蜜腺的生體件設計圖 III 級以內可以用員工價買；「白袍」是獨特零件（活體神經，III 級）。這一條和其他寫到蜜腺療養院的線交會時，那些線讀 `pth_ripper_end_nectar`。計數器：無。
 
 **可錯過／互斥／期限**
 
@@ -741,7 +788,8 @@
 
 - **一句話**：從一支同人程式開始，學到在夜鶯的家裡走一圈而不留下腳印。
 - **系列 id**：`pth_netrunner`
-- **開頭**：`start.kind: npc`（Min 在同人程式店）；條件 `org_done`；信譽無名；櫻町・電器街（同人誌與同人程式店），週六改在高架橋下的同人夜市。
+- **開頭**：`npc`（Min 在同人程式店）；條件：`org_done`；信譽無名；櫻町・電器街（同人誌與同人程式店）。
+- **開頭的說明**：週六改在高架橋下的同人夜市。
 - **標籤**：無。
 
 **任務點**
@@ -750,33 +798,59 @@
    Min 幾乎不看你，只盯著你的手，等你問到程式是怎麼寫的，她才一口氣打出一整頁的字。她賣你一支快駭程式「午夜印刷・初版」（I 級，C$300）。沒有甲板的人沒有 RAM：蒲公英會在旁邊推銷她改的入門甲板，打九折。
    檢定：介面 DC 10（在店裡的沙盒跑一次）。
    成功：設 `pth_netrunner_prog`；Min 的親密度 +3。
-2. **暗礁的窩**｜at：`net` 暗礁（兩個老據點之一）｜條件：`pth_netrunner_prog`；信譽熟面孔｜kind：`netfight`
-   Min 給你一個暗礁老據點的位址，說那裡有一間沒人住的房間，門口的看門狗會先咬人再問名字。
-   戰鬥：獵犬程式 ×2（`en_prog_hound`，II 級雜兵）。戰敗：`polluted`（不算失敗）。
-   成功：設 `pth_netrunner_den`；你在暗礁有一間網內的房間（DOWNTIME 7.12 節）：從這裡潛入的話，第一層的追蹤度從 −5 起算。
-3. **老師**｜不寫 at｜條件：`pth_netrunner_den`；信譽熟面孔｜kind：`choice`（AUDIT-quests Q12：選項只立 `pth_netrunner_pick_eliza`／`_echo`，各接下面一點）
-   介面與同步要升到 5、6 級，得有人教（canon：5、6 級要有人教）。地下層有兩個人肯教，你只能拜一個。
+2. **暗礁的窩**｜不寫 at｜條件：`pth_netrunner_prog`；信譽熟面孔｜kind：`netfight`
+   Min 給你一個暗礁老據點（兩個老據點之一）的位址，說那裡有一間沒人住的房間，門口的看門狗會先咬人再問名字。打下來之後，你在暗礁有一間網內的房間（DOWNTIME 7.12 節）：從這裡潛入的話，第一層的追蹤度從 −5 起算。
+   戰鬥：獵犬程式 ×2（`en_prog_hound`）。等級：II。戰敗：`polluted`（不算失敗）。
+   成功：設 `pth_netrunner_den`。
+3. **老師**｜不寫 at｜條件：`pth_netrunner_den`；信譽熟面孔｜kind：`choice`
+   介面與同步要升到 5、6 級，得有人教（canon：5、6 級要有人教）。地下層有兩個人肯教，你只能拜一個。伊萊莎要你見過她（地下層出身的 `org_under_eliza` 算）。零在隊上時：選回聲，她整晚不說話；選伊萊莎，她說「也好」。零的線讀這兩個旗標。
    選項：
-   - **伊萊莎**：立 `pth_netrunner_pick_eliza`（要 `fx_eliza_met`；見過伊萊莎，地下層出身的 `org_under_eliza` 算），接 ③a。
-   - **回聲**：立 `pth_netrunner_pick_echo`，接 ③b。
-   3a. **伊萊莎收你**（`teacher_eliza`）｜at：`block` 地下層中層（探員的書店）｜`requires: pth_netrunner_pick_eliza`｜kind：`story`：她不解釋為什麼答應，只說一週來一次。設 `pth_netrunner_teacher_eliza`：介面與同步的 5、6 級照常的歷練點學，每一級要多花一週。沉溺不變。
-   3b. **回聲收你**（`teacher_echo`）｜at：`net` 地下層中層的舊網節點（回聲的化身在那裡等你，不用下到聖堂）｜`requires: pth_netrunner_pick_echo`｜kind：`story`：設 `pth_netrunner_teacher_echo`：介面與同步的 5、6 級照常的歷練點學、不多花時間；每學一級沉溺 +5；拜師當天染上妖精的吻的潛伏期（`malware`，CYBERWARE 第 5 節）。計數器 `wall` +1。
-   零在隊上時：選回聲，她整晚不說話；選伊萊莎，她說「也好」。零的線讀這兩個旗標。
-4. **貼著牆的船**｜at：`net` 沉船帶（隨機生成，這一艘標成「靠牆的那一艘」）｜條件：`pth_netrunner_teacher_eliza` 或 `pth_netrunner_teacher_echo`；信譽有號｜kind：委託副本
-   你的老師要你去撈一樣東西：沉船帶最靠近牆的一艘舊網的船上，有一個大潮崩那天之前留下的印記。
+   - 伊萊莎（`fx_eliza_met` 或 `org_under_eliza`）：成功：設 `pth_netrunner_pick_eliza`
+   - 回聲：成功：設 `pth_netrunner_pick_echo`
+3a. **伊萊莎收你**｜at：`block` 地下層・書店街（探員的書店）｜條件：`pth_netrunner_pick_eliza`｜kind：`story`
+   她不解釋為什麼答應，只說一週來一次。介面與同步的 5、6 級照常的歷練點學，每一級要多花一週。沉溺不變。
+   成功：設 `pth_netrunner_teacher_eliza`。
+3b. **回聲收你**｜不寫 at｜條件：`pth_netrunner_pick_echo`｜kind：`story`
+   回聲的化身在地下層中層的舊網節點等你，不用下到聖堂。介面與同步的 5、6 級照常的歷練點學、不多花時間；每學一級沉溺 +5；拜師當天染上妖精的吻的潛伏期（`malware`，CYBERWARE 第 5 節）。
+   成功：設 `pth_netrunner_teacher_echo`；`wall +1`。
+4. **貼著牆的船**｜不寫 at｜條件：`pth_netrunner_teacher_eliza` 或 `pth_netrunner_teacher_echo`；信譽有號｜kind：委託副本
+   你的老師要你去撈一樣東西：沉船帶（隨機生成，這一艘標成「靠牆的那一艘」）最靠近牆的一艘舊網的船上，有一個大潮崩那天之前留下的印記。
    委託副本「靠牆的船」。類型：網內打撈；主面：內海；三個階段：① 下潛〔內海〕 ② 找到它〔內海〕：遺魂與野生的粉蕾絲（II～III 級） ③ 帶出來〔內海〕：船沉得更深，你要在三回合內離開。戰敗事件：`polluted`。直播目標：讓觀眾看到牆的顏色。
-   成功：設 `pth_netrunner_imprint`；你拿到一個印記（道具）。老師是伊萊莎時，她聽完那段印記，把它還給你，說「不是他」（伊萊莎的親密度 +10）；老師是回聲時，他要你把印記貼回牆上（選擇：照做，`wall` +1；不照做，回聲的親密度 −10）。另外撈到獨特零件「沉船帶的燈」（晶片，III 級）。
-5. **不留痕**｜at：`net` 夜鶯在玻璃岸的區域子網（固定子網）｜條件：`pth_netrunner_imprint`；信譽搶手｜kind：`check`，可能接 `netfight`
-   最後一課是在夜鶯的家裡走一圈。你要從子網的入口走到最裡面的伺服器，看一眼，然後出來，追蹤度一直是 0。
-   檢定：介面 DC 19（入口），隱匿 DC 19（穿過三層白蕾絲的巡邏），街頭直覺 DC 16（看出值班潛網者換班的空檔）。三個都成功：追蹤度保持 0，設 `pth_netrunner_clean`。任何一個失敗：追蹤度 +15，值班的點名簿（具名精英，III 級，見下）找上你，`netfight`；戰敗：`pinned`；打贏或甩掉（逃走）設 `pth_netrunner_traced`。
+   成功：設 `pth_netrunner_imprint`；物品「沉船帶的燈」。
+4a. **不是他**｜不寫 at｜條件：`pth_netrunner_imprint`；`pth_netrunner_teacher_eliza`｜kind：`story`
+   你拿到一個印記（道具）。伊萊莎聽完那段印記，把它還給你，說「不是他」。
+   成功：設 `pth_netrunner_lesson`；伊萊莎親密度 +10。
+4b. **貼回牆上**｜不寫 at｜條件：`pth_netrunner_imprint`；`pth_netrunner_teacher_echo`｜kind：`choice`
+   你拿到一個印記（道具）。回聲要你把印記貼回牆上。
+   選項：
+   - 照做：成功：設 `pth_netrunner_lesson`；`wall +1`
+   - 不照做：成功：設 `pth_netrunner_lesson`；回聲親密度 −10
+5. **不留痕・入口**｜不寫 at｜條件：`pth_netrunner_lesson`；信譽搶手｜kind：`check`
+   最後一課是在夜鶯的家裡走一圈：夜鶯在玻璃岸的區域子網（固定子網）。你要從子網的入口走到最裡面的伺服器，看一眼，然後出來，追蹤度一直是 0。任何一步失敗，追蹤度 +15，值班的點名簿找上你。
+   檢定：介面 DC 19。
+   成功：設 `pth_netrunner_step1`。
+   失敗：設 `pth_netrunner_caught`。
+5a. **不留痕・巡邏**｜不寫 at｜條件：`pth_netrunner_step1`｜kind：`check`
+   穿過三層白蕾絲的巡邏。
+   檢定：隱匿 DC 19。
+   成功：設 `pth_netrunner_step2`。
+   失敗：設 `pth_netrunner_caught`。
+5b. **不留痕・換班**｜不寫 at｜條件：`pth_netrunner_step2`｜kind：`check`
+   看出值班潛網者換班的空檔。三個都成功：追蹤度保持 0。
+   檢定：街頭直覺 DC 16。
+   成功：設 `pth_netrunner_clean`。
+   失敗：設 `pth_netrunner_caught`。
+5c. **點名簿**｜不寫 at｜條件：`pth_netrunner_caught`｜kind：`netfight`
+   值班的點名簿（具名精英，見下）找上你。打贏或甩掉（逃走）都算出來了。
+   戰鬥：點名簿 ×1。等級：III。戰敗：`pinned`。
+   成功：設 `pth_netrunner_traced`。
 
 **結局**
 
-- **不留痕**（`pth_netrunner_clean`）：你在夜鶯的子網裡沒有留下任何東西。報酬：**V 級**「不留痕」（自製甲板的設計圖）；Min 的親密度 +10（她說她想看你的甲板）；歷練點 60。
-- **留了一點痕**（`pth_netrunner_traced`）：你出來了，夜鶯記得一個沒有臉的訪客。報酬：自製甲板的設計圖「誰教你」（III 級，同人牌，見一覽）；夜鶯的敵對值 +10；歷練點 60。
-- 兩個結局都設 `pth_netrunner_done`。老師的計數器見 ③、④（回聲那一邊最多 `wall` +2）。
+- **不留痕**（`pth_netrunner_clean`）：物品「不留痕」；Min親密度 +10；歷練點 60；設 `pth_netrunner_done`。
+- **留了一點痕**（`pth_netrunner_traced`）：物品「誰教你」；夜鶯的敵對值 +10；歷練點 60；設 `pth_netrunner_done`。
 
-**V 級報酬**：「不留痕」，從結局 `pth_netrunner_clean` 拿到（屬性見檔案最後的 V 級一覽）。
+**備註**：不留痕：你在夜鶯的子網裡沒有留下任何東西；「不留痕」是 **V 級**自製甲板的設計圖（屬性見檔案最後的 V 級一覽）；Min 說她想看你的甲板。留了一點痕：你出來了，夜鶯記得一個沒有臉的訪客；「誰教你」是自製甲板的設計圖（III 級，同人牌，見一覽）。老師的計數器見 ③b、④b（回聲那一邊最多 `wall` +2）。
 
 **可錯過／互斥／期限**
 
@@ -795,42 +869,71 @@
 
 - **一句話**：戴過很多張別人的臉之後，把自己錄成一張。
 - **系列 id**：`pth_performer`
-- **開頭**：`start.kind: npc`（夢露在半夢）；條件 `org_done`；信譽無名；四十二番街・中城（半夢）。
+- **開頭**：`npc`（夢露在半夢）；條件：`org_done`；信譽無名；四十二番街・中城段・北（半夢）。
 - **標籤**：🔞 ① 的戴晶片選項帶 `puppet_amnesia`；③ 的接待選項帶 `adult_scene` 與對象性別（照那位主管，生成時篩選）。關掉時的替代寫在各點。
 
 **任務點**
 
-1. **半夢打工**｜at：`block` 四十二番街・中城（半夢）｜條件：開頭｜kind：`check`（打工，兩個階段）
-   夢露說想學面具，先在店裡站一晚。半夢的人偶自己保管晶片，戴不戴由你決定。
+1. **半夢打工**｜at：`block` 中城段・北（半夢）｜kind：`choice`
+   夢露說想學面具，先在店裡站一晚（打工，兩個階段）。半夢的人偶自己保管晶片，戴不戴由你決定。🔞 戴晶片的話，你醒來時只記得換衣服和下班，中間的事琥珀用鋼筆寫在她的冊子裡給你看（`adult_scene`，對象由程式生成）。關掉 `puppet_amnesia` 時只有不戴的那一個選項。收入照四十二番街的打工（II 級）。
    選項：
-   - 🔞 戴晶片上班（`puppet_amnesia`，`adult_scene`）：你醒來時只記得換衣服和下班，中間的事琥珀用鋼筆寫在她的冊子裡給你看。打工的收入 ×1.5；夜課的體悟照場景結算；馴化 +1（`bridge`）。
-   - 不戴晶片，當接待：表演 DC 13（第一階段，陪客人聊天），誘惑 DC 13 或交涉 DC 13（第二階段，讓他再點一杯）。關掉 `puppet_amnesia` 時只有這一個選項。
-   成功：設 `pth_performer_shift`；夢露的親密度 +3；收入照四十二番街的打工（II 級）。
-2. **第一張面具**｜at：`bridge` 燈籠巷｜條件：`pth_performer_shift`；信譽熟面孔｜kind：`check`，可能接 `combat`
-   夢露借你一張面具，那是半夢一位叫「小桔」的人偶的屬性卡。小桔正在躲伊甸園的回收員，你要戴著她的臉在燈籠巷的居酒屋過一晚，讓追的人以為她還在城裡。凌晨一點，一個回收員在你身邊坐下來，叫你小桔。
-   檢定：表演 DC 13（整晚不出戲）；回收員坐下來時，表演 DC 16（讓他相信你就是她，又讓他以為今晚不適合動手）。
-   `fail`（第二個檢定）：`combat`，回收員（`en_ed_collector`，II 級精英）、契約保全 ×2（`en_ed_contract_guard`，II 級雜兵）。戰敗：`contract`。
-   成功：設 `pth_performer_mask1`；小桔在那一晚出了城（夢露的親密度 +5）。打過的話，伊甸園的敵對值 +5，照樣設 `pth_performer_mask1`。夢露讓你留著那張卡的空白複本，那是獨特零件「借來的臉」（軟體，II 級）。
-3. **琉璃宮**｜at：`site` 琉璃宮 `floor: 5F`（從員工門進）｜條件：`pth_performer_mask1`；信譽有號｜kind：`check`，接 `choice`，可能接 `combat`
-   夢露說想知道一張面具戴得好不好，就去一個每個人都戴著面具的地方。你以人偶的身分從員工門進琉璃宮，1F 的型錄審核要先過，然後被派到 5F 的一間包廂。包廂裡的主管喝多了，對他的客人說起下一季要續約與要「回收」的人偶名單。
-   檢定：表演 DC 16（過 1F 的型錄審核）；街頭直覺 DC 13（記住名單上的名字與日期）。
-   選項（主管散場前要你留下）：
-   - 🔞 留下接待（`adult_scene`；對象性別照那位主管的生成）：場景由玩家結束；結束時他睡著了，你多看到他放在外套口袋裡的分店長室門卡號碼（線索）。
-   - 用面具婉拒：誘惑 DC 16 或交涉 DC 16，讓他覺得是自己改變主意。關掉成人題材時只有這一個選項。
-   `fail`（型錄審核或婉拒）：身分被看穿，`combat`，看門人 ×2（`en_ed_doorman`，II 級雜兵）、禮賓蕾絲 ×1（`en_ed_lace_concierge`，II 級），從後門逃；戰敗：`contract`。設 `pth_performer_palace_burned`：琉璃宮之後不讓你以人偶的身分進門，伊甸園的敵對值 +10。
-   成功：設 `pth_performer_palace`；你拿到一則線索「下一季的回收名單」（SERIES 第 5 節的格式，寫進線索池，給之後的線讀）；那一晚的店服留下一塊絲，獨特零件「五樓的絲」（外皮，II 級）。被看穿的那一條也算過這一點，只是沒有絲。
-4. **第零號**｜at：`block` 四十二番街・中城（靜室）｜條件：`pth_performer_palace` 或 `pth_performer_palace_burned`；信譽有號｜kind：`check`
+   - 戴晶片上班（`puppet_amnesia`）：成功：設 `pth_performer_shift`；夢露親密度 +3；`bridge { param: docility, amount: 1 }`。敘述：打工的收入 ×1.5；夜課的體悟照場景結算。
+   - 不戴晶片，當接待：成功：設 `pth_performer_pick_host`
+1a. **陪客人聊天**｜同上｜條件：`pth_performer_pick_host`｜kind：`check`
+   第一階段，陪客人聊天。
+   檢定：表演 DC 13。
+   成功：設 `pth_performer_host1`。
+1b. **再點一杯**｜同上｜條件：`pth_performer_host1`｜kind：`choice`
+   第二階段，讓他再點一杯。
+   選項：
+   - 撒嬌（誘惑 DC 13）：成功：設 `pth_performer_shift`；夢露親密度 +3
+   - 聊下去（交涉 DC 13）：成功：設 `pth_performer_shift`；夢露親密度 +3
+2. **第一張面具**｜at：`bridge` 燈籠巷｜條件：`pth_performer_shift`；信譽熟面孔｜kind：`check`
+   夢露借你一張面具，那是半夢一位叫「小桔」的人偶的屬性卡。小桔正在躲伊甸園的回收員，你要戴著她的臉在燈籠巷的居酒屋過一晚，讓追的人以為她還在城裡。整晚不能出戲。
+   檢定：表演 DC 13。
+   成功：設 `pth_performer_night`。
+2a. **回收員**｜同上｜條件：`pth_performer_night`｜kind：`check`
+   凌晨一點，一個回收員在你身邊坐下來，叫你小桔。你要讓他相信你就是她，又讓他以為今晚不適合動手。小桔在那一晚出了城；夢露讓你留著那張卡的空白複本。
+   檢定：表演 DC 16。
+   成功：設 `pth_performer_mask1`；夢露親密度 +5；物品「借來的臉」。
+   失敗：設 `pth_performer_mask_fight`。
+2b. **居酒屋的後巷**｜同上｜條件：`pth_performer_mask_fight`｜kind：`combat`
+   回收員是精英。打過的話照樣算過這一點。
+   戰鬥：回收員 ×1（`en_ed_collector`）、契約保全 ×2（`en_ed_contract_guard`）。等級：II。戰敗：`contract`。
+   成功：設 `pth_performer_mask1`；夢露親密度 +5；伊甸園的敵對值 +5；物品「借來的臉」。
+3. **琉璃宮**｜at：`site` 琉璃宮 `floor: 5F`（從員工門進）｜條件：`pth_performer_mask1`；信譽有號｜kind：`check`
+   夢露說想知道一張面具戴得好不好，就去一個每個人都戴著面具的地方。你以人偶的身分從員工門進琉璃宮，1F 的型錄審核要先過。
+   檢定：表演 DC 16。
+   成功：設 `pth_performer_in`。
+   失敗：設 `pth_performer_burned_fight`。
+3a. **五樓的包廂**｜同上｜條件：`pth_performer_in`｜kind：`check`
+   你被派到 5F 的一間包廂。包廂裡的主管喝多了，對他的客人說起下一季要續約與要「回收」的人偶名單。記住名單上的名字與日期：線索「下一季的回收名單」（SERIES 第 5 節的格式，寫進線索池，給之後的線讀）。
+   檢定：街頭直覺 DC 13。
+   成功：設 `pth_performer_list`。
+3b. **散場**｜同上｜條件：`pth_performer_list`｜kind：`choice`
+   主管散場前要你留下。🔞 留下接待（`adult_scene`；對象性別照那位主管的生成）：場景由玩家結束；結束時他睡著了，你多看到他放在外套口袋裡的分店長室門卡號碼（線索）。用面具婉拒，是讓他覺得是自己改變主意。關掉成人題材時只有婉拒。那一晚的店服留下一塊絲。
+   選項：
+   - 留下接待：成功：設 `pth_performer_palace`；物品「五樓的絲」
+   - 用面具撒嬌婉拒（誘惑 DC 16）：成功：設 `pth_performer_palace`；物品「五樓的絲」；失敗：設 `pth_performer_burned_fight`
+   - 用面具說理婉拒（交涉 DC 16）：成功：設 `pth_performer_palace`；物品「五樓的絲」；失敗：設 `pth_performer_burned_fight`
+3c. **被看穿**｜同上｜條件：`pth_performer_burned_fight`｜kind：`combat`
+   身分被看穿，你從後門逃。琉璃宮之後不讓你以人偶的身分進門。被看穿的那一條也算過這一點，只是沒有絲。
+   戰鬥：看門人 ×2（`en_ed_doorman`）、禮賓蕾絲 ×1（`en_ed_lace_concierge`）。等級：II。戰敗：`contract`。
+   成功：設 `pth_performer_palace_burned`；伊甸園的敵對值 +10。
+4. **第零號**｜at：`block` 中城段・北（靜室）｜條件：`pth_performer_palace` 或 `pth_performer_palace_burned`；信譽有號｜kind：`check`
    你戴過了別人的臉、人偶的臉、和一張被看穿的臉。夢露帶你去靜室，把你這段時間的行為參數錄下來，做成一張只屬於你的面具。錄的時候要撐住，因為錄的機器會把你最想藏的那一面也讀進去。
-   檢定：定力 DC 16（錄的時候不被讀走），接著表演 DC 16（把錄好的那一張戴起來，演一次你自己）。
-   琥珀在隊上（`allies: amber`）：她看完全程，問你能不能讓她複製一張；答應的話，她的線任務二「哪一個是我」多一個選項「戴上第零號」（設 `pth_performer_zero_shared`）。
-   成功：設 `pth_performer_zero`。
+   檢定：定力 DC 16。
+   成功：設 `pth_performer_rec`。
+4a. **演一次你自己**｜同上｜條件：`pth_performer_rec`｜kind：`check`
+   把錄好的那一張戴起來，演一次你自己。琥珀在隊上時，她看完全程，問你能不能讓她複製一張；答應的話，她的線任務二「哪一個是我」多一個選項「戴上第零號」。
+   檢定：表演 DC 16。
+   成功：設 `pth_performer_zero`；琥珀在隊上時：設 `pth_performer_zero_shared`。
 
 **結局**
 
-- **第零號**（`pth_performer_zero`）：報酬：**V 級**「第零號」（人格面具）；夢露的親密度 +10；人偶館的打工收入之後 ×1.2；歷練點 60。設 `pth_performer_done`。
-- 計數器：無。
+- **第零號**（`pth_performer_zero`）：物品「第零號」；夢露親密度 +10；歷練點 60；設 `pth_performer_done`。
 
-**V 級報酬**：「第零號」，從 ④ 拿到（屬性見檔案最後的 V 級一覽）。
+**備註**：「第零號」是 **V 級**人格面具，從 ④ 拿到（屬性見檔案最後的 V 級一覽）。人偶館的打工收入之後 ×1.2（沒有對應的效果，見 DOC-Q2 R10）。計數器：無。
 
 **可錯過／互斥／期限**
 
@@ -844,42 +947,93 @@
 
 - **一句話**：從替陸伯派一件小事開始，坐上八位中間人茶桌上的第九個位子。
 - **系列 id**：`pth_fixer`
-- **開頭**：`start.kind: npc`（阿蓮在阿蓮雜貨）；條件 `org_done`、`fx_lian_rules`、阿蓮的親密度 10 以上；信譽無名；蜂巢・天井市場。阿蓮寫一張紙條讓你帶去海棠樓。
+- **開頭**：`npc`（阿蓮在阿蓮雜貨）；條件：`org_done`；`fx_lian_rules`；阿蓮親密度 10 以上；信譽無名；蜂巢・天井市場。
+- **開頭的說明**：阿蓮寫一張紙條讓你帶去海棠樓。
 - **標籤**：無。
 
 **任務點**
 
-1. **轉介**｜at：`block` 舊港（海棠樓 2F）｜條件：開頭｜kind：`check`（派工）
-   陸伯看完阿蓮的紙條，把一件小委託推給你，說掮客的第一件事是把事情交給別人做，而且要交對人。你從名冊上挑一個人派出去，這是一次派工（FIXER 第 7 節），在當週結帳時擲；這一次陸伯不抽成。
-   擲骰（AUDIT-quests Q20）：kind `check`，`allies: true`（派出去的人擲）、那件事的基本功、DC 12（原本：派工照 FIXER 第 7 節，1d20＋相關基本功＋修正，對 10＋等級 × 2，I 級的事是 12）。`fail`：`event_seed`（那個人出了事，變成一件要處理的事件），並一樣立 `pth_fixer_referral`；處理完照樣往下走。
-   成功：設 `pth_fixer_referral`；陸伯的親密度 +3。
-2. **自己的門路**｜at：`block` 舊港（賭船「福星」）｜條件：`pth_fixer_referral`；信譽熟面孔｜kind：`check`
-   陸伯說這一次不准用阿蓮的名字，也不准用他的。你要在賭船上找到一個想雇人的客人，自己談成一件委託，而且照行規談：先付三成、不問是誰。賭船上有一個叫陶三的獨行槍手在找工作，看起來很缺錢。
-   檢定：街頭直覺 DC 13（看出哪一桌是真的要雇人的），接著交涉 DC 16（談成）。直接談也可以，交涉 DC 19。
-   選項：把這件委託交給陶三做，由你擔保（設 `pth_fixer_vouched`）／交給名冊上的人（線照走，但 ③ 換成名冊上的那個人出事，內容一樣）。
-   成功：設 `pth_fixer_own_line`；那位客人成為一個委託系列的開頭（之後每隔幾週會發一件小委託給你）；陸伯送你一張他用了二十年的名片模子，那是獨特零件「第一張名片」（軟體，II 級）。
-3. **擔保出事**｜at：`block` 舊港（貨櫃城）｜條件：`pth_fixer_own_line`；信譽有號｜kind：`choice`，接 `combat` 或 `check`
-   你擔保的人把委託人要的貨賣給了別人，委託人打電話來的時候，陸伯就坐在你對面喝茶，什麼也沒說。擔保的意思是你要負責。
+1. **轉介**｜at：`block` 舊港・碼頭（海棠樓）｜kind：`check`
+   陸伯在海棠樓 2F 看完阿蓮的紙條，把一件小委託推給你，說掮客的第一件事是把事情交給別人做，而且要交對人。你從名冊上挑一個人派出去，這是一次派工（FIXER 第 7 節），在當週結帳時擲；這一次陸伯不抽成。擲骰照 AUDIT-quests Q20：派出去的人擲（原本：派工照 FIXER 第 7 節，1d20＋相關基本功＋修正，對 10＋等級 × 2，I 級的事是 12）。失敗時那個人出了事，變成一件要處理的事件；處理完照樣往下走。
+   檢定：派工 DC 12（`allies: true`，派出去的人擲那件事的基本功）。
+   成功：設 `pth_fixer_referral`；陸伯親密度 +3。
+   失敗：設 `pth_fixer_referral`。
+2. **自己的門路**｜at：`block` 舊港・碼頭（賭船「福星」）｜條件：`pth_fixer_referral`；信譽熟面孔｜kind：`choice`
+   陸伯說這一次不准用阿蓮的名字，也不准用他的。你要在賭船上找到一個想雇人的客人，自己談成一件委託，而且照行規談：先付三成、不問是誰。賭船上有一個叫陶三的獨行槍手在找工作，看起來很缺錢。先看出哪一桌是真的要雇人的再談，或直接談。
    選項：
-   - 追到貨櫃城把貨拿回來：`combat`，陶三（具名精英，II 級，見下）、堂口打仔 ×2（`en_rouge_thug`，II 級雜兵；他借了胭脂堂的人）。戰敗：`ransom`。打贏：貨拿回來，陶三照行規不補槍，你決定放走他或交給陸伯。掉落「懷錶」（機構，II 級）。
-   - 自己賠：付委託人 C$1,200。
-   - 交給胭脂堂：交涉 DC 13 說服陸伯出面；陶三被帶去「還債」，委託人拿回貨的一半。
-   成功（前兩個選項，或第三個的交涉成功）：設 `pth_fixer_clean`；一次 `cash +800`（派工與轉介抽成 +5% 約八週的差額）。
-   失敗（打輸而且不賠，或第三個的交涉失敗）：設 `pth_fixer_messy`；◌ ④ 延後到信譽再升一階。
-4. **八人的茶**｜at：`block` 舊港（海棠樓 3F）｜條件：`pth_fixer_clean` 且信譽搶手，或 `pth_fixer_messy` 且信譽頂尖｜kind：`check`
-   八位中間人難得坐在同一張桌子：阿蓮、夢露、千早、久我課長、陸伯、薇薇安、瑪拉、伊萊莎。桌邊多擺了一張椅子。陸伯說這是規矩，坐下來的人要回答三個問題，答完了，這張椅子就是你的。
-   檢定（三題）：薇薇安問你上一件委託哪裡做砸了（定力 DC 16，誠實地講）；久我課長客氣地問你肯不肯替他打聽另一位中間人的事（交涉 DC 16，拒絕而不得罪他；答應的話違反「不動中間人」，全體中間人親密度歸零，這條線失敗）；瑪拉問你這座城裡哪一條路不用過檢查哨（街頭直覺 DC 16）。
-   成功：三題都過，設 `pth_fixer_ninth`。過兩題，設 `pth_fixer_ninth`，但報酬減半。過一題以下，下一週可以再來一次。
-   答應久我：設 `pth_fixer_betrayed`，結局改走「空著的椅子」。
-   奈奈的位子（只在 `cp_nana_secret` 已設、而且沒有 `cp_nana_exposed` 時出現）：端茶上來的是奈奈。她的代號「九」指的就是這張椅子，她想坐的位子和你想坐的是同一個，而且她不想靠陸伯的名字（[NPCS](../world/NPCS.md) 第 4 節）。陸伯說椅子只有一張，這一季只能有一個人坐，不論是誰引進來的。三題答完之後，你選一個：
-   - 不提她，自己坐下（對手）：設 `pth_fixer_nana_rival`。奈奈把茶倒滿，笑著說恭喜，隔天起在舊港用自己的名字接掮客的委託，不再替堂口跑腿。
-   - 開口替她留一個位子（搭檔）：要奈奈的親密度 60 以上；交涉（魅力）DC 16，向陸伯說明椅子後面可以多放一張矮凳，讓她用「九」的名義替你在 2F 的桌子派工。成功：設 `pth_fixer_nana_partner`。失敗：陸伯不鬆口，這一次當作沒有提她，走對手的線。
+   - 先看桌（街頭直覺 DC 13）：成功：設 `pth_fixer_read`
+   - 直接談（交涉 DC 19）：成功：設 `pth_fixer_deal`
+2a. **談成**｜同上｜條件：`pth_fixer_read`｜kind：`check`
+   檢定：交涉 DC 16。
+   成功：設 `pth_fixer_deal`。
+2b. **交給誰**｜同上｜條件：`pth_fixer_deal`｜kind：`choice`
+   那位客人成為一個委託系列的開頭（之後每隔幾週會發一件小委託給你）。陸伯送你一張他用了二十年的名片模子。交給名冊上的人的話，線照走，但 ③ 換成名冊上的那個人出事，內容一樣。
+   選項：
+   - 交給陶三，由你擔保：成功：設 `pth_fixer_own_line`；設 `pth_fixer_vouched`；物品「第一張名片」
+   - 交給名冊上的人：成功：設 `pth_fixer_own_line`；物品「第一張名片」
+3. **擔保出事**｜at：`block` 舊港・貨櫃城｜條件：`pth_fixer_own_line`；信譽有號｜kind：`choice`
+   你擔保的人把委託人要的貨賣給了別人，委託人打電話來的時候，陸伯就坐在你對面喝茶，什麼也沒說。擔保的意思是你要負責。交給胭脂堂的話，陶三被帶去「還債」，委託人拿回貨的一半。收拾乾淨的話，另有一筆 C$800（派工與轉介抽成 +5% 約八週的差額）。
+   選項：
+   - 追到貨櫃城把貨拿回來：成功：設 `pth_fixer_pick_chase`
+   - 自己賠：成功：付 C$1200；設 `pth_fixer_clean`；C$800
+   - 交給胭脂堂（交涉 DC 13）：成功：設 `pth_fixer_clean`；C$800；失敗：設 `pth_fixer_messy`
+3a. **貨櫃城**｜同上｜條件：`pth_fixer_pick_chase`｜kind：`combat`
+   陶三是具名精英（見下），他借了胭脂堂的人。打贏的話貨拿回來，陶三照行規不補槍。
+   戰鬥：陶三 ×1、堂口打仔 ×2（`en_rouge_thug`）。等級：II。戰敗：`ransom`。
+   成功：設 `pth_fixer_clean`；C$800；物品「懷錶」。
+   失敗：設 `pth_fixer_lost_fight`。
+3b. **陶三**｜同上｜條件：`pth_fixer_clean`；`pth_fixer_pick_chase`；`flags_none: [pth_fixer_lost_fight]`｜kind：`choice`
+   陶三倒在貨櫃之間，你決定放走他或交給陸伯。
+   選項：
+   - 放走他：成功：設 `pth_fixer_tao_freed`
+   - 交給陸伯：成功：設 `pth_fixer_tao_handed`
+3c. **打輸之後**｜同上｜條件：`pth_fixer_lost_fight`｜kind：`choice`
+   貨沒拿回來。你還是可以自己賠。
+   選項：
+   - 自己賠：成功：付 C$1200；設 `pth_fixer_clean`；C$800
+   - 不賠：成功：設 `pth_fixer_messy`
+3d. **茶的邀請**｜不寫 at｜條件：`pth_fixer_clean`；信譽搶手｜kind：`story`
+   陸伯說八位中間人要喝茶，桌邊多擺了一張椅子。
+   成功：設 `pth_fixer_invited`。
+3e. **晚一階的邀請**｜不寫 at｜條件：`pth_fixer_messy`；信譽頂尖｜kind：`story`
+   收拾得不乾淨的人，要等信譽再升一階，陸伯才請你喝茶。
+   成功：設 `pth_fixer_invited`。
+4. **八人的茶・第一題**｜at：`block` 舊港・碼頭（海棠樓）｜條件：`pth_fixer_invited`｜kind：`check`
+   八位中間人難得坐在海棠樓 3F 的同一張桌子：阿蓮、夢露、千早、久我課長、陸伯、薇薇安、瑪拉、伊萊莎。桌邊多擺了一張椅子。陸伯說這是規矩，坐下來的人要回答三個問題，答完了，這張椅子就是你的。三題都過，椅子是你的；過兩題，也是你的，但報酬減半；過一題以下，下一週可以再來一次。薇薇安問你上一件委託哪裡做砸了，你要誠實地講。
+   檢定：定力 DC 16。
+   成功：設 `pth_fixer_q1`。
+   失敗：設 `pth_fixer_q1_miss`。
+4a. **第二題**｜同上｜條件：`pth_fixer_q1` 或 `pth_fixer_q1_miss`｜kind：`choice`
+   久我課長客氣地問你肯不肯替他打聽另一位中間人的事。答應的話違反「不動中間人」，這條線失敗。
+   選項：
+   - 拒絕而不得罪他（交涉 DC 16）：成功：設 `pth_fixer_q2`；失敗：設 `pth_fixer_q2_miss`
+   - 答應：成功：設 `pth_fixer_betrayed`
+4b. **第三題**｜同上｜條件：`pth_fixer_q2` 或 `pth_fixer_q2_miss`｜kind：`check`
+   瑪拉問你這座城裡哪一條路不用過檢查哨。
+   檢定：街頭直覺 DC 16。
+   成功：設 `pth_fixer_q3`。
+   失敗：設 `pth_fixer_q3_miss`。
+4c. **奈奈的位子**｜同上｜條件：`pth_fixer_q3` 或 `pth_fixer_q3_miss`；`cp_nana_secret`；`flags_none: [cp_nana_exposed]`｜kind：`choice`
+   端茶上來的是奈奈。她的代號「九」指的就是這張椅子，她想坐的位子和你想坐的是同一個，而且她不想靠陸伯的名字（[NPCS](../world/NPCS.md) 第 4 節）。陸伯說椅子只有一張，這一季只能有一個人坐，不論是誰引進來的。三題答完之後，你選一個。不提她的話，奈奈把茶倒滿，笑著說恭喜，隔天起在舊港用自己的名字接掮客的委託，不再替堂口跑腿。替她留位子，是向陸伯說明椅子後面可以多放一張矮凳，讓她用「九」的名義替你在 2F 的桌子派工；陸伯不鬆口的話，這一次當作沒有提她，走對手的線。
+   選項：
+   - 不提她，自己坐下：成功：設 `pth_fixer_nana_rival`
+   - 開口替她留一個位子（奈奈親密度 60 以上，交涉 DC 16）：成功：設 `pth_fixer_nana_partner`；失敗：設 `pth_fixer_nana_rival`
+4d. **三題都過**｜同上｜條件：`pth_fixer_q1`；`pth_fixer_q2`；`pth_fixer_q3`｜kind：`story`
+   成功：設 `pth_fixer_ninth`。
+4e. **過兩題**｜同上｜條件：`pth_fixer_q2`；`pth_fixer_q3`；`pth_fixer_q1_miss`｜kind：`story`
+   成功：設 `pth_fixer_ninth_half`。
+4f. **過兩題**｜同上｜條件：`pth_fixer_q1`；`pth_fixer_q3`；`pth_fixer_q2_miss`｜kind：`story`
+   成功：設 `pth_fixer_ninth_half`。
+4g. **過兩題**｜同上｜條件：`pth_fixer_q1`；`pth_fixer_q2`；`pth_fixer_q3_miss`｜kind：`story`
+   成功：設 `pth_fixer_ninth_half`。
 
 **結局**
 
-- **第九個位子**（`pth_fixer_ninth`）：八位中間人的親密度各 +10（只過兩題時各 +5）。名冊的容量 +1；海棠樓 2F 的一張桌子歸你，每週多派一個人（派工的人數 +1）。報酬：陸伯的獨特零件「算盤珠」（晶片，II 級）；歷練點 60。設 `pth_fixer_done`。有 `pth_fixer_nana_partner` 時，2F 的桌子掛兩塊名牌，她替你派的工不佔你的派工人數；有 `pth_fixer_nana_rival` 時，舊港的掮客委託每週有一件被她先接走，不進你的委託板。（TODO：派工與委託的數值照 [FIXER](../systems/FIXER.md) 第 7 節與 BALANCE 調；這兩個旗標目前只用來決定 `cp_nana_` 第 5 段的收尾，掮客線本身沒有再加任務點。）
-- **空著的椅子**（`pth_fixer_betrayed`）：行規的「不動中間人」照 LIFE 第 9 節：全體中間人的親密度歸零，他們不再接你的電話，直到你用一件大人情向陸伯換回來。報酬：無；歷練點 60 照給（事情做完了）。設 `pth_fixer_done`。
-- 計數器：無。
+- **第九個位子**（`pth_fixer_ninth`）：阿蓮親密度 +10；夢露親密度 +10；白鷺千早親密度 +10；久我課長親密度 +10；陸伯親密度 +10；薇薇安親密度 +10；瑪拉親密度 +10；伊萊莎親密度 +10；物品「算盤珠」；歷練點 60；設 `pth_fixer_done`。
+- **第九個位子（過兩題）**（`pth_fixer_ninth_half`）：阿蓮親密度 +5；夢露親密度 +5；白鷺千早親密度 +5；久我課長親密度 +5；陸伯親密度 +5；薇薇安親密度 +5；瑪拉親密度 +5；伊萊莎親密度 +5；物品「算盤珠」；歷練點 60；設 `pth_fixer_ninth`；設 `pth_fixer_done`。
+- **空著的椅子**（`pth_fixer_betrayed`）：八位中間人的親密度歸零；歷練點 60；設 `pth_fixer_done`。
+
+**備註**：第九個位子：名冊的容量 +1；海棠樓 2F 的一張桌子歸你，每週多派一個人（派工的人數 +1）（這兩項沒有對應的效果，見 DOC-Q2 R10）。「算盤珠」是陸伯的獨特零件（晶片，II 級）。過一題以下時，下一週可以再來一次（重來的寫法見 DOC-Q2 的 Q 項）。有 `pth_fixer_nana_partner` 時，2F 的桌子掛兩塊名牌，她替你派的工不佔你的派工人數；有 `pth_fixer_nana_rival` 時，舊港的掮客委託每週有一件被她先接走，不進你的委託板。（TODO：派工與委託的數值照 [FIXER](../systems/FIXER.md) 第 7 節與 BALANCE 調；這兩個旗標目前只用來決定 `cp_nana_` 第 5 段的收尾，掮客線本身沒有再加任務點。）空著的椅子：行規的「不動中間人」照 LIFE 第 9 節：全體中間人的親密度歸零，他們不再接你的電話，直到你用一件大人情向陸伯換回來；報酬無，歷練點照給（事情做完了）。計數器：無。
 
 **可錯過／互斥／期限**
 
@@ -899,21 +1053,30 @@
 
 - **一句話**：拍一則真的新聞，然後決定它要在誰的地方播。
 - **系列 id**：`pth_streamer`
-- **開頭**：`start.kind: board`（牆報：萬華鏡街頭棚徵求素人試播）；條件 `org_done`；信譽無名；四十二番街・上城（萬華鏡街頭棚）。
+- **開頭**：`board`（牆報：萬華鏡街頭棚徵求素人試播）；條件：`org_done`；信譽無名；四十二番街・上城段（萬華鏡街頭棚）。
 - **標籤**：無。
 
 **任務點**
 
-1. **街頭棚試播**｜at：`block` 四十二番街・上城（萬華鏡街頭棚）｜條件：開頭｜kind：`check`
-   玻璃牆的攝影棚給每一個素人十分鐘。你試播完，手機就響了，薇薇安說她從別墅看了你那十分鐘，開場的第一句太長，鏡頭找錯了邊，但你在第七分鐘說的那一句是真的。
-   檢定：表演 DC 13（撐完十分鐘）。
-   成功：設 `pth_streamer_pilot`；開一個頻道（MEDIA 第 4 節），訂閱起始 50；薇薇安的親密度 +3。潘妮在隊上時，她站在玻璃牆外替你舉牌子，潘妮的親密度 +3。
-2. **第一則獨家**｜at：`block` 舊港（夜市碼頭）｜條件：`pth_streamer_pilot`；信譽熟面孔；`hours` 22～4｜kind：`check`
-   薇薇安說，獨家只能在現場拿。今晚鎮溺隊要在夜市碼頭抓一個溺感者，消息還沒有人報。
-   檢定：隱匿 DC 13（靠近到拍得到的距離），接著街頭直覺 DC 13（站對位置，拍到鎮溺隊上銬之前那個人說的那句話）。
-   接著：隊上的人也在畫面裡（帶子不外流）。選擇：剪掉隊友的臉（素材的看點 −1）／不剪（隊友忠誠 −5）／問他們（每人一次交涉 DC 10）。
-   成功：設 `pth_streamer_scoop`；拿到一段現場素材（看點高）；那副錄影的義眼鏡片留下了一點偏光，獨特零件「第一則」（感測器，II 級）由薇薇安替你調校好裝回去。
-3. **降流**｜at：`block` 四十二番街・上城（任一可以發布的地方）｜條件：`pth_streamer_scoop`；信譽有號｜kind：委託副本 `pth_streamer_c_throttle`
+1. **街頭棚試播**｜at：`block` 四十二番街・上城段（萬華鏡街頭棚）｜kind：`check`
+   玻璃牆的攝影棚給每一個素人十分鐘，你要撐完。你試播完，手機就響了，薇薇安說她從別墅看了你那十分鐘，開場的第一句太長，鏡頭找錯了邊，但你在第七分鐘說的那一句是真的。潘妮在隊上時，她站在玻璃牆外替你舉牌子。
+   檢定：表演 DC 13。
+   成功：設 `pth_streamer_pilot`；薇薇安親密度 +3；潘妮在隊上時：潘妮親密度 +3。敘述：開一個頻道（MEDIA 第 4 節），訂閱起始 50。
+2. **第一則獨家**｜at：`block` 舊港・夜市碼頭｜條件：`pth_streamer_pilot`；信譽熟面孔；`hours` 22～4｜kind：`check`
+   薇薇安說，獨家只能在現場拿。今晚鎮溺隊要在夜市碼頭抓一個溺感者，消息還沒有人報。你要先靠近到拍得到的距離。
+   檢定：隱匿 DC 13。
+   成功：設 `pth_streamer_close`。
+2a. **那句話**｜同上｜條件：`pth_streamer_close`｜kind：`check`
+   站對位置，拍到鎮溺隊上銬之前那個人說的那句話：一段現場素材（看點高）。那副錄影的義眼鏡片留下了一點偏光，薇薇安替你調校好裝回去。
+   檢定：街頭直覺 DC 13。
+   成功：設 `pth_streamer_scoop`；素材（犯罪）；物品「第一則」。
+2b. **畫面裡的隊友**｜同上｜條件：`pth_streamer_scoop`｜kind：`choice`
+   隊上的人也在畫面裡（帶子不外流）。問他們的話，每人一次交涉。
+   選項：
+   - 剪掉隊友的臉：成功：設 `pth_streamer_cut`。敘述：素材的看點 −1
+   - 不剪：成功：設 `pth_streamer_uncut`；隊友忠誠 −5
+   - 問他們（交涉 DC 10）：成功：設 `pth_streamer_asked`
+3. **降流**｜at：`block` 四十二番街・上城段（任一可以發布的地方）｜條件：`pth_streamer_scoop`；信譽有號｜kind：委託副本 `pth_streamer_c_throttle`
    你的第二則發出去之後，推薦的流量一夜之間掉到零。薇薇安說這是萬華鏡的首頁值班在處理你，他們不會刪你，只是讓沒有人看得到。她說要把它搶回來，光靠一場輿論戰不夠，你得先把料備好、把路鋪好。
    - **委託副本「降流」**（`pth_streamer_c_throttle`）｜類型：造勢｜主面：輿論｜規模：中（四個階段，歷練點 35）｜等級：II（四十二番街照 II 級）｜委託人：沒有，這是你自己的頻道；薇薇安是顧問，不拿錢｜目標勢力（對手）：萬華鏡（首頁值班）。
    - **現實面的地圖**：第 1 階段用 `map_shop_street`（舊港夜市碼頭的攤位街，第一則獨家拍到的地方）；第 3 階段用 `map_venue`（地下轉播站的播音室與小酒吧；或薇薇安在四十二番街借你的街頭棚，照你選的背書人）。
@@ -958,24 +1121,32 @@
    - **戰敗**：現實與內海的階段被打倒走 `exposed`（萬華鏡的預設）；`fails_commission: true`。決定性的輿論戰打平或輸了，就是沒做完最後一個階段，委託失敗、回退。
    - **附帶條件**：`on_record`（決定性的那一場要開著自己的頻道打）。這一件本來就是要被看見，不帶 `no_exposure`。
    - **直播目標**：`goal_op_major`；`goal_take_center`（結束時佔著萬華鏡那一格）。
-   贏（委託達成）：設 `pth_streamer_unthrottled`；訂閱 +200；公信力 +5。輸（委託失敗，回退之後）：設 `pth_streamer_throttled`；訂閱不漲；一週後可以再接一次這件副本，第二次對手的牌庫少兩張（他們以為你放棄了；寫在上面的 `from_links` 最後一列）。
-4. **歸屬**｜不寫 at｜條件：`pth_streamer_unthrottled`；信譽搶手｜kind：`choice`（AUDIT-quests Q12：選項只立 `pth_streamer_pick_kaleido`／`_hizakura`／`_relay`，各接下面一點）
-   三家都找上門。薇薇安說她不會替你選，然後花了一個小時告訴你每一家的壞話。
+   輸（委託失敗，回退之後）時訂閱不漲；一週後可以再接一次這件副本，第二次對手的牌庫少兩張（他們以為你放棄了；寫在上面的 `from_links` 最後一列）。
+   成功：設 `pth_streamer_unthrottled`；訂閱 +200；公信力 +5。
+   失敗：設 `pth_streamer_throttled`。
+4. **歸屬**｜不寫 at｜條件：`pth_streamer_unthrottled`；信譽搶手｜kind：`choice`
+   三家都找上門。薇薇安說她不會替你選，然後花了一個小時告訴你每一家的壞話。潘妮在隊上時，她會說她想去哪一家，但選擇是你的；她的線讀這三個旗標。
    選項：
-   - **萬華鏡**：立 `pth_streamer_pick_kaleido`，接 ④a。
-   - **緋櫻映畫**：立 `pth_streamer_pick_hizakura`，接 ④b。
-   - **地下轉播站**：立 `pth_streamer_pick_relay`，接 ④c。
-   4a. **簽萬華鏡**（`kaleido`）｜at：`block` 冠冕區・中央廣場，`facility`：萬華鏡球體（會客層；⚠ 待補設施 id）｜`requires: pth_streamer_pick_kaleido`｜kind：`story`：設 `pth_streamer_end_kaleido`：你的頻道進推薦名單，訂閱的成長 ×1.5；合約要求每週一則；萬華鏡好感 +10。
-   4b. **簽緋櫻映畫**（`hizakura`）｜at：`block` 玻璃岸（緋櫻映畫・燈塔分社）｜`requires: pth_streamer_pick_hizakura`｜kind：`story`：設 `pth_streamer_end_hizakura`：你成為燈塔分社的特約，只播查證過的東西；公信力 +10；緋櫻好感 +5。計數器 `hizakura` +1。
-   4c. **簽地下轉播站**（`relay`）｜at：`block` 地下層中層（轉播站）｜`requires: pth_streamer_pick_relay`｜kind：`story`：設 `pth_streamer_end_relay`：你的頻道封不掉，萬華鏡之後不能對你降流；推薦的權重偏低（MEDIA 4.1 節）；牆語者與野薔薇好感各 +5。計數器 `hizakura` −1。
-   潘妮在隊上時，她會說她想去哪一家，但選擇是你的；她的線讀這三個旗標。
+   - 萬華鏡：成功：設 `pth_streamer_pick_kaleido`
+   - 緋櫻映畫：成功：設 `pth_streamer_pick_hizakura`
+   - 地下轉播站：成功：設 `pth_streamer_pick_relay`
+4a. **簽萬華鏡**｜at：`block` 冠冕區・中央廣場（萬華鏡球體）｜條件：`pth_streamer_pick_kaleido`｜kind：`story`
+   在萬華鏡球體的會客層簽約。你的頻道進推薦名單；合約要求每週一則。
+   成功：設 `pth_streamer_end_kaleido`；萬華鏡好感 +10。敘述：訂閱的成長 ×1.5。
+4b. **簽緋櫻映畫**｜at：`block` 玻璃岸・遊艇碼頭（緋櫻映畫・燈塔分社）｜條件：`pth_streamer_pick_hizakura`｜kind：`story`
+   你成為燈塔分社的特約，只播查證過的東西。
+   成功：設 `pth_streamer_end_hizakura`；公信力 +10；緋櫻好感 +5；`hizakura +1`。
+4c. **簽地下轉播站**｜at：`block` 地下層・轉播站｜條件：`pth_streamer_pick_relay`｜kind：`story`
+   你的頻道封不掉，萬華鏡之後不能對你降流；推薦的權重偏低（MEDIA 4.1 節）。
+   成功：設 `pth_streamer_end_relay`；牆語者好感 +5；野薔薇好感 +5；`hizakura −1`。
 
 **結局**
 
-- **萬華鏡**（`pth_streamer_end_kaleido`）：報酬：獨特零件「首頁位」（軟體，III 級）；歷練點 60。
-- **緋櫻映畫**（`pth_streamer_end_hizakura`）：報酬：獨特零件「燈塔的鏡頭」（感測器，III 級）；歷練點 60。計數器 `hizakura` +1。
-- **地下轉播站**（`pth_streamer_end_relay`）：報酬：獨特零件「轉播站的天線」（晶片，III 級）；歷練點 60。計數器 `hizakura` −1。
-- 三個結局都設 `pth_streamer_done`。這條線的旗標可以被之後寫的媒體線讀（例如誰在萬華鏡裡有內線），這條線本身不依賴它們。
+- **萬華鏡**（`pth_streamer_end_kaleido`）：物品「首頁位」；歷練點 60；設 `pth_streamer_done`。
+- **緋櫻映畫**（`pth_streamer_end_hizakura`）：物品「燈塔的鏡頭」；歷練點 60；設 `pth_streamer_done`。
+- **地下轉播站**（`pth_streamer_end_relay`）：物品「轉播站的天線」；歷練點 60；設 `pth_streamer_done`。
+
+**備註**：「首頁位」是獨特零件（軟體，III 級）；「燈塔的鏡頭」（感測器，III 級）；「轉播站的天線」（晶片，III 級）。計數器 `hizakura` 的 +1／−1 寫在 ④b、④c（原本結局與 ④ 各寫一次，是同一筆）。這條線的旗標可以被之後寫的媒體線讀（例如誰在萬華鏡裡有內線），這條線本身不依賴它們。
 
 **可錯過／互斥／期限**
 

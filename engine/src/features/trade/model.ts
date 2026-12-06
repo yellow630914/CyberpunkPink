@@ -6,6 +6,7 @@
 //   shop_type   { id, name, catalog: [物品的類別或標籤], buys: [...], grade_max, cash: boolean | 'only', scan_registered?, shop_mult, temper?: number | null }
 //   shop        { id, type, name, district, block?, facility?, owner?: npc, backer?: faction, fixed?: [物品 id], fixed_products?: [設計圖 id] }
 //               fixed_products：貨架上固定放的成品（M4-craft）：設計圖加它的原廠組合（stock），價錢是核心的 productPrice；買到的那一疊帶完整的 ProductData
+//               商品池（candidatesOf）也把有 stock 的設計圖成品算進去（M7-small-13）：武器 weapon、護甲 armor、護甲 0 的服裝 clothing、義體 mech 比對 catalog，等級不超過 grade_max；一件一個
 //   trade_rule  { id: 'default', ... }（規則的數字，蓋掉下面的 DEFAULT_TRADE_RULES）
 // 物品多讀的欄位：price（沒有就不上架也不收）、trade_category?（貿易類別；沒寫的照 category 與 tags 推）、cargo?: true（貨物）、no_sell?（不能賣）。
 // 組裝出來的成品（背包裡 id 是設計圖、data 是 ProductData 的一疊；M4-craft）不是 item 的一筆：productItem 把設計圖當成一個物品看（類別照設計圖的種類：武器、護甲、義體是 part），
@@ -25,7 +26,7 @@
 // M7-economy-gaps 多讀：shop_type.black（黑市：進出要資格、價格每天浮動、收贓）、shop_type.platform（月台市集：人情與現金晶片）、shop.launder（洗錢據點 id）；規則 black、platform、long、launder。
 
 import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
-import { QUALITY_PRICE_MULT, USED_PRICE_MULT, deriveRng, districtPriceMults, findByUid, fittedPrice, incomeMult, isRecord, meterOf, productOf, productPrice, readProduct, stackPart } from '../../core'
+import { QUALITY_PRICE_MULT, USED_PRICE_MULT, blueprintIsClothing, deriveRng, districtPriceMults, findByUid, fittedPrice, incomeMult, isRecord, meterOf, productOf, productPrice, readProduct, stackPart } from '../../core'
 
 export const OWNER = 'trade'
 export const EXT = 'trade'
@@ -409,7 +410,7 @@ export const isProductId = (k: Pick<Kernel, 'content'>, id: string): boolean => 
 
 /**
  * 單獨一件零件（背包裡帶實例資料的那一疊；M4-part-unreg）當成一個物品：核心的 stackPart 讀得到的（內容的零件帶 data.state、或內嵌的未登錄零件），類別當 part；
- * 目錄價是那個零件的價錢，狀態不是 new 的 ×0.5（二手價；0019 P11、P68）。內嵌的零件不進任何貨架（貨架只從 item 與 fixed_products 來）。
+ * 目錄價是那個零件的價錢，狀態不是 new 的 ×0.5（二手價；0019 P11、P68）。內嵌的零件不進任何貨架（貨架只從 item、有 stock 的設計圖與 fixed_products 來）。
  * 沒有實例資料的零件（data 沒給）不當成物品：行為和原本一樣。
  */
 export function partItem(k: Pick<Kernel, 'content'>, id: string, data?: unknown): (TradeItem & { price: number }) | undefined {
@@ -604,14 +605,34 @@ export interface StockRow {
 
 function stockRange(rules: TradeRules, it: TradeItem): [number, number] {
   for (const t of it.tags ?? []) if (rules.stock_by_tag[t]) return rules.stock_by_tag[t]!
+  // 一件成品一個（TRADE 2 節「裝備每件 1 個」）：義體成品的 category 是 part，不然會照零件算 2～5 個（M7-small-13）
+  if ((it.tags ?? []).includes('product')) return [1, 1]
   return rules.stock_by_category[it.category] ?? rules.stock_default
 }
 
-/** 這種店的商品池：照 catalog 比對、不超過 grade_max、有定價的東西（照 id 排好，亂數才穩定）。 */
+/**
+ * 設計圖做出的成品進商品池時，比對 catalog 用的類別（M7-small-13；TRADE 2 節）：武器 weapon、護甲 armor、護甲 0 的服裝 clothing（ITEMS 3.3 節）、義體 mech。
+ * 只用在比對：成品的 category（productItem：義體是 part）與件數照舊，不然槍店的 `part` 會把義體也列進來。
+ */
+export function productPoolCategory(bp: Pick<BlueprintEntry, 'kind' | 'armor'>): string {
+  return blueprintIsClothing(bp) ? 'clothing' : bp.kind === 'cyberware' ? 'mech' : bp.kind
+}
+
+/**
+ * 這種店的商品池：照 catalog 比對、不超過 grade_max、有定價的東西（照 id 排好，亂數才穩定）。
+ * 物品與「有 stock 的設計圖做出的成品」（productItem：標價是 productPrice）同一套篩選，成品用 productPoolCategory 比對 catalog（M7-small-13；
+ * 沒有 stock 的設計圖定不了價，不進池）。不分牌子、不另外看合法性：正規店的「只賣到許可」由 grade_max 擋（暫定，TRADE 2 節）。
+ */
 export function candidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry): Array<TradeItem & { price: number }> {
-  return k.content.list<TradeItem>('item')
+  const items = k.content.list<TradeItem>('item')
     .filter((it): it is TradeItem & { price: number } => priced(it) && it.grade <= type.grade_max && matches(it, type.catalog))
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const products = (k.content.hasKind('blueprint') ? k.content.list<BlueprintEntry>('blueprint') : [])
+    .filter((bp) => bp.grade <= type.grade_max && !k.content.has('item', bp.id))
+    .flatMap((bp) => {
+      const it = productItem(k, bp.id)
+      return priced(it) && matches({ ...it, category: productPoolCategory(bp) as ItemEntry['category'], tags: ['product'] }, type.catalog) ? [it] : []
+    })
+  return [...items, ...products].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
 /**

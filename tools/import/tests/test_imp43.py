@@ -151,7 +151,7 @@ class SuggestedPicks(unittest.TestCase):
         self.assertIn('wpn_generic_pistol_frame_200', self.ids('corp'))  # 企業的 II 級手槍
         self.assertIn('arm_corp_suit_2', self.ids('corp'))              # 企業套裝
         self.assertIn('wpn_pump_shotgun_alley', self.ids('nomad'))      # 霰彈槍框
-        self.assertIn('wpn_good_night_lowsugar', self.ids('pleasure'))  # 電擊器
+        self.assertIn('wpn_shock_whip_200', self.ids('pleasure'))       # 電擊器（IMP-45：伊甸園的貨限伊甸園企業出身，改選織女的）
         self.assertIn('wpn_willow_saber_novice', self.ids('sakura'))    # 摺疊刀
 
     def test_designs_come_last_and_within_points(self):

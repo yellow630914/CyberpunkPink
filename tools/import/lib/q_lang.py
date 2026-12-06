@@ -209,7 +209,7 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
         if m and _FLAG.match(m.group(2)):
             add('flags' if m.group(1) == '有' else 'flags_none', [m.group(2)])
             continue
-        m = re.match(r'^引擎沒有對應條件（(?P<w>[^）]*)）$', seg_n)
+        m = re.match(r'^引擎沒有對應條件[（(](?P<w>.*)[）)]$', seg)
         if m:
             probs.append(prob('engine-gap', seg, f'條件「{m.group("w")[:50]}」引擎沒有對應條件；不寫（文件保留原文）', hold=False))
             continue

@@ -57,7 +57,7 @@ def _ids(cell: str) -> list[dict]:
 
 
 def parse_kits(doc_path: str | None = None) -> dict[str, dict]:
-    """CHARACTER 2.2 節的兩張表 → {出身名: {kit_free, suggested_gear, line}}。第一張的第 2、3 欄是 kit_free，第二張的第 2 欄是 suggested.gear。"""
+    """CHARACTER 2.2 節的兩張表 → {出身名: {kit_free, suggested_gear, line}}。第一張的第 2、3 欄是 kit_free，第二張的第 2 欄是 suggested.gear、第 3 欄是 suggested.bridge（IMP-45，沒寫是 —）。"""
     path = doc_path or os.path.join(ROOT, CHARACTER_DOC)
     with open(path, encoding='utf-8') as f:
         lines = f.read().split('\n')
@@ -82,6 +82,7 @@ def parse_kits(doc_path: str | None = None) -> dict[str, dict]:
             rec['kit_free'] = _ids(cells[1]) + _ids(cells[2])
         elif table == 2:
             rec['suggested_gear'] = _ids(cells[1])
+            rec['suggested_bridge'] = (_ids(cells[2]) or [{}])[0].get('id')   # IMP-45：第三欄 suggested.bridge（沒寫是 —）
     return out
 
 
@@ -92,6 +93,8 @@ def apply_kits(origins: list[dict], kits: dict[str, dict]) -> dict[str, dict]:
         k = kits[o['name']]
         o['kit_free'] = k['kit_free']
         o['suggested'] = {'gear': k['suggested_gear']}
+        if k.get('suggested_bridge'):
+            o['suggested']['bridge'] = k['suggested_bridge']
         src[o['id']] = {'doc': CHARACTER_DOC, 'section': KIT_SECTION, 'line': k['line']}
     return src
 

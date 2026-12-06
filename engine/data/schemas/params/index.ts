@@ -277,6 +277,7 @@ import conditionHomeMod from './condition/home_mod.json'
 import conditionHomeLocked from './condition/home_locked.json'
 import conditionHomeResident from './condition/home_resident.json'
 import conditionHomeRoom from './condition/home_room.json'
+import conditionHomeStaff from './condition/home_staff.json'
 import conditionHomeUse from './condition/home_use.json'
 import conditionHostility from './condition/hostility.json'
 import conditionHostilityFloor from './condition/hostility_floor.json'
@@ -634,6 +635,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionHomeLocked as ParamTable,
   conditionHomeResident as ParamTable,
   conditionHomeRoom as ParamTable,
+  conditionHomeStaff as ParamTable,
   conditionHomeUse as ParamTable,
   conditionHostility as ParamTable,
   conditionHostilityFloor as ParamTable,
