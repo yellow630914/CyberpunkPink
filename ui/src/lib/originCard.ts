@@ -22,8 +22,8 @@ export interface OriginCard {
   line: string
   /** 起始身分的說法（引擎的身分名：市民、無籍…） */
   status: string
-  /** 身分後面的附註：出身資料的 class_note 原樣；沒寫是空字串（畫面寫成「市民（曾是社員）」） */
-  statusNote: string
+  /** 附註：出身資料的 class_note 原樣；沒寫是空字串（出身卡在「起始身分」下另起一行，標題「附註」） */
+  note: string
   home: string
   /** 出身白給的東西：「名字×數量」 */
   kitFree: string[]
@@ -44,7 +44,7 @@ export function originCard(o: OriginSource, nameOf: (id: string) => string | und
   return {
     id: o.id, name: o.name, line: o.line, home: o.home,
     status: (CLASS_NAME as Record<string, string>)[o.status] ?? o.status,
-    statusNote: o.class_note ?? '',
+    note: o.class_note ?? '',
     kitFree: (o.kit_free ?? []).map((k) => withQty(nm(k.id), k.qty)),
     suggested,
   }

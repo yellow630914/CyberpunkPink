@@ -33,7 +33,7 @@ class TestCards(unittest.TestCase):
         cls.cards = {e['id']: e for e in _load('opinion_card')}
 
     def test_seven_cards_pass_schema(self):
-        self.assertEqual(sorted(self.cards), CARDS)
+        self.assertTrue(set(CARDS) <= set(self.cards))   # IMP-54 又補了 5 張，共 12 張
         table = schema.load_schema('opinion_card')
         for e in self.cards.values():
             self.assertEqual(schema.check_entry(table, e), [], e['id'])

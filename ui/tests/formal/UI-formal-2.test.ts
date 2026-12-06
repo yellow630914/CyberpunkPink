@@ -181,8 +181,8 @@ describe('建角的出身讀引擎現在的 origin', () => {
 
   it('出身的身分附註：originCard 原樣帶出 class_note；沒寫是空字串；規則資料只有企業、歡場、櫻町寫', () => {
     const base = { id: 'x', name: 'X', line: 'L', status: 'citizen', home: 'H' }
-    expect(originCard({ ...base, class_note: '曾是社員' }, () => undefined).statusNote).toBe('曾是社員')
-    expect(originCard(base, () => undefined).statusNote).toBe('')
+    expect(originCard({ ...base, class_note: '曾是社員' }, () => undefined).note).toBe('曾是社員')
+    expect(originCard(base, () => undefined).note).toBe('')
     const rules = JSON.parse(readFileSync(new URL('../../../engine/data/rules/origins.json', import.meta.url), 'utf8')) as Array<{ id: string; class_note?: string }>
     const noted = Object.fromEntries(rules.filter(o => o.class_note).map(o => [o.id, o.class_note]))
     expect(Object.keys(noted).sort()).toEqual(['corp', 'pleasure', 'sakura'])
