@@ -4325,29 +4325,37 @@
 
 - **一句話**：看見一切的平台學不會閉眼，牠要你替牠多開一隻。
 - **系列 id**：`rg_alleyes`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 100 以上；「窺視」有或深；信譽搶手；無燈海。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 100 以上；`tendency_tag { tag: tg_voyeur }`；信譽搶手。
+- **開頭的說明**：地點在無燈海。
 - **標籤**：🔞 `rogue:@all_eyes`、`tendency:窺視`。
 
 **任務點**
 
-1. **牆角開了一隻眼**（`open`）：`net`，無燈海；story。她的斗篷上有一隻眼睛轉過來看你，播的是你昨天在家的畫面，她說她喜歡那一段。`rg_alleyes_open`。
-2. **① 資料湖**（`origin`）：`at: { where: net, net: rg_alleyes_origin }`（一面湖，湖底鋪滿螢幕）；check。介面 DC 19 潛到湖底，找到 LENS 的第一筆資料：一位用戶在空房間裡對著鏡頭揮手，問有沒有人在看。失敗 `load +15`、`sink +1`。成功 `rg_alleyes_origin`、`sink +3`、`rogue_alleyes +1`。
-3. **② 冠冕區的一隻眼**（`want`）：一件委託副本。
-   - 條件：`rg_alleyes_origin`。就是 LURE 的 `wa_mm_alleyes_room`；先接過那件通知的，這一點直接開。
-   - 委託副本「竊密」，主面內海，中型四個階段，等級 IV（冠冕區）：① 拿到入口〔現實、內海〕：崑崙大樓的清潔外包憑證，或在內海的崑崙島前台騙一張訪客證 ② 往下一層〔內海〕 ③ 會議室的子網〔內海；有隔離區時現實〕 ④ 下載並留下一隻眼〔內海〕。戰敗事件 `pinned`；直播目標：那隻眼留下之後一週內沒被找到。
-   - 成功：`rg_alleyes_want_done`、`sink +3`、`hostility kunlun +5`、`footage` 一段會議（之後一個月再從那隻眼挑一段）。
-   - 公開那段會議（可選，輿論戰或交給賽琳·吳）：`truth +1`、`hostility kunlun +10`、`rg_alleyes_aired`。
-4. **③ 你藏的東西**（`end`）：`net`，無燈海；`rg_alleyes_want_done`；choice。
-   - **給牠看一樣你藏的東西**：選一則記憶、一段沒公開的紀錄，或你真正的沉溺（主角藏著沉溺時，之後她會把真的數字告訴她喜歡的人）。`rg_alleyes_end_shown`、`sink +2`。🔞 `adult_scene`：always／ai／mutual／none／footage／[[$pc, @all_eyes]]（她看著，也被你看著）。
-   - **替牠閉上一隻眼**：定力 DC 16 把她斗篷上那一隻對著你家的眼睛闔起來。成功 `rg_alleyes_end_closed`、`rogue_alleyes −1`；失敗 `sink +1`，照「給牠看」走。
-- 和本台的互補：主角有 `rg_onair_end_light` 時，「給牠看」多給一段 `footage`。
+1. **牆角開了一隻眼**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在無燈海。她的斗篷上有一隻眼睛轉過來看你，播的是你昨天在家的畫面，她說她喜歡那一段。
+   成功：設 `rg_alleyes_open`。
+2. **① 資料湖**（`origin`）｜不寫 at｜條件：`rg_alleyes_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_alleyes_origin`（一面湖，湖底鋪滿螢幕）。
+   檢定：介面 DC 19。潛到湖底，找到 LENS 的第一筆資料：一位用戶在空房間裡對著鏡頭揮手，問有沒有人在看。
+   成功：設 `rg_alleyes_origin`；沉溺 +3；`rogue_alleyes +1`。
+   失敗：感載 +15；沉溺 +1。
+3. **② 冠冕區的一隻眼**（`want`）｜不寫 at｜條件：`rg_alleyes_origin`｜kind：委託副本
+   就是 LURE 的 `wa_mm_alleyes_room`；先接過那件通知的，這一點直接開。階段：① 拿到入口：崑崙大樓的清潔外包憑證，或在內海的崑崙島前台騙一張訪客證。② 往下一層。③ 會議室的子網（有隔離區時現實）。④ 下載並留下一隻眼。直播目標：那隻眼留下之後一週內沒被找到。
+   - 委託副本：竊密，主面內海，中型 4 階段（拿到入口〔現實、內海〕→ 往下一層〔內海〕→ 會議室的子網〔內海〕→ 下載並留下一隻眼〔內海〕），等級 IV（冠冕區），戰敗事件 `pinned`。
+   成功：設 `rg_alleyes_want_done`；沉溺 +3；崑崙的敵對值 +5。敘述：一段會議的影像（footage；之後一個月再從那隻眼挑一段）。
+3a. **公開那段會議**｜不寫 at｜條件：`rg_alleyes_want_done`｜kind：`story`
+   可選：輿論戰或交給賽琳·吳；和結局不互斥。
+   成功：設 `rg_alleyes_aired`；`truth +1`；崑崙的敵對值 +10。
+4. **③ 你藏的東西**（`end`）｜不寫 at｜條件：`rg_alleyes_want_done`｜kind：`choice`
+   地點在無燈海。主角有 `rg_onair_end_light` 時，「給牠看」多給一段 footage（和本台的互補）。
+   選項：
+   - 給牠看一樣你藏的東西：成功：設 `rg_alleyes_end_shown`；沉溺 +2。敘述：選一則記憶、一段沒公開的紀錄，或你真正的沉溺（主角藏著沉溺時，之後她會把真的數字告訴她喜歡的人）。🔞 adult_scene：always／ai／mutual／none／footage／[[$pc, @all_eyes]]（她看著，也被你看著）。
+   - 替牠閉上一隻眼（定力 DC 16）：成功：設 `rg_alleyes_end_closed`；`rogue_alleyes −1`。失敗：設 `rg_alleyes_end_shown`；沉溺 +1。敘述：把她斗篷上那一隻對著你家的眼睛闔起來；失敗照「給牠看」走。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 給牠看 | `rg_alleyes_end_shown` | `sink +3`、`rogue_alleyes +2`；「窺視」→ 深 | `wall +1` | **V 級**感測器「千眼」 |
-| 閉眼 | `rg_alleyes_end_closed` | `sink +3`；「窺視」→ 深 | — | 獨特零件「閉著的那一隻」（IV） |
+- **給牠看**（`rg_alleyes_end_shown`）：沉溺 +3；`rogue_alleyes +2`；`tendency { tag: tg_voyeur, to: deep }`；`wall +1`；物品「千眼」。敘述：**V 級**感測器「千眼」。
+- **閉眼**（`rg_alleyes_end_closed`）：沉溺 +3；`tendency { tag: tg_voyeur, to: deep }`；物品「閉著的那一隻」。敘述：獨特零件「閉著的那一隻」（IV）。
 
 **可錯過／互斥／期限**：③ ✕。② 的「公開」是可選的一步，和結局不互斥。
 
