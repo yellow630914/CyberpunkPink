@@ -32,9 +32,19 @@
   - 2700（7 條）：封死的圖警告（圖、圖頁、入口、崗、目標、格子都在句子裡；能走的入口不列）；隔牆是一扇上鎖的門（或兩扇）不警告；連接格接到另一張圖再回到大廳不警告、回到小間警告；沒有 fits 的圖不查；沒有類型要的目標標記不查；格式壞的圖不丟例外。
   - 2701（4 條）：yuri 版 4 個選項 inherit 又 more 一個，載入就報錯（點名事件、版本、「5 個選項，最多 4 個」）；剛好 4 個過；每個版本都查、只換 cast 的不重複報；直接寫 5 個與 patch 指到沒有的選項也報。
 
+### 既有測試因為載入時擋選項數而改的
+
+| 檔案 | 改法 |
+|---|---|
+| `tests/features/M2-defeat.test.ts`「事件演不起來」 | 原本那條用 5 個選項的戰敗事件測「事件視窗不收，改成只列出結果」，現在載入就擋了。拆成兩條：新的一條驗「5 個選項載入就報錯（點名 df_t、5 個選項最多 4 個）」；原本的一條改成載入 4 個選項、載入之後再把第五個塞進內容，驗執行時的防護還在（預期的報告、結果句、現金 1900 都沒改） |
+
 ## 結果
 
-見回報。
+- `FIX-reach.test.ts` 15 條全過。
+- 驗收一批（29 檔、974 條；`FIX-reach`、`FIX-fits`、`FIX-scale`、敵人系列 `M2-enemy-encounter`／`M6-evergleam-foes`／`M1-enemies`／`M1-enemies-edge`／`M1b-enemy-units`／`M4-enemies-m4`／`M6-mech-enemy`／`ENEMY-NET-1`、戰敗系列 `M1-defeat`／`M1-defeat-edge`／`M2-defeat`／`M3-defeat-net`／`M5-defeat-entry`／`M7-defeat-versions`／`M7-engine-I-defeat`、`M2-commission-gen`／`M2-commission-run`／`M2-fixer`／`M3-fix-whitebox`／`M3-fix-review`／`M7-engine-G`／`M7-engine-I`，加 `tests/data/schemas`、`tests/smoke/invariants-doc`、`tests/smoke/m5-layers`、`tests/smoke/m6-layers`）：第一次跑 973 過、1 敗（上表的 `M2-defeat.test.ts`，預期內），改完之後 `M2-defeat` 與 `tests/core/layers.test.ts`（分層檢查）71 條全過。
+- 長冒煙 `vitest.long.config.ts formal-board`：8 條全過（工作樹現在的正式包沒有新增的可達性警告）。
+- `npx tsc --noEmit`：只有既有的 4 個錯（`tests/long/formal-full-game.test.ts` 3 個、`tests/probe/commission-defeat.probe.test.ts` 1 個，都是別人的檔案），沒有新增。
+- `python3 tools/docs/check.py`：0 個問題。
 
 ## check-pack 看到的清單（交回時附）
 
