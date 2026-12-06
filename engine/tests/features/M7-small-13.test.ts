@@ -164,6 +164,11 @@ describe('不變式 2669：成品用自己的類別比對 catalog（義體是 me
     expect(shelf(g, 's_gun')).toContain('bp_vest')
   })
 
+  it('件數：武器照 stock_by_category（規則可以改），義體成品不受零件 2～5 個的影響，永遠 1 個', () => {
+    const g = mkTrade(tradePack((c) => { c.trade_rule = [{ id: 'default', list_size: [50, 50], stock_by_category: { weapon: [3, 3] } }]; c.shop_type!.push(type('t_all', ['weapon', 'mech'], 3)); c.shop!.push(shop('s_all', 't_all')) }))
+    expect(stockOf(g.k, g.state, 's_all').map((r) => [r.item, r.total])).toEqual([['bp_arm', 1], ['bp_pistol', 3], ['i_knife', 3]])
+  })
+
   it('shop.fixed_products 照舊：不管 catalog 與等級，固定放上貨架；和商品池撞到同一件不重複', () => {
     const g = mkTrade(tradePack((c) => { c.shop![0] = { ...c.shop![0]!, fixed_products: ['bp_eye', 'bp_pistol'] } }))
     expect(shelf(g, 's_gun')).toEqual(['bp_eye', 'bp_pistol', 'bp_vest', 'i_knife'])
