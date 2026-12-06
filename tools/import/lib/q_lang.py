@@ -424,11 +424,11 @@ def _special_clause(c: str, c0: str, cx: Cx, counters: dict, effects: list, narr
         if sub:
             extras.append({'requires': {'allies': [nid]}, **sub})
         return True
-    m = re.match(r'^前公司(?:的)?好感\s*(?P<s>[+−-])\s*' + _N + r'$', c)
+    m = re.match(r'^前公司(?:的)?(?P<k>好感|敵對值)\s*(?P<s>[+−-])\s*' + _N + r'$', c)
     if m:   # M7-small-17（dev/adr/0071）：任務效果可以寫 $pc.corp；非企業出身換不到、那一筆略過
-        effects.append({'kind': 'favor', 'key': '$pc.corp', 'amount': (-1 if m.group('s') in '−-' else 1) * to_int(m.group('n'))})
+        effects.append({'kind': 'favor' if m.group('k') == '好感' else 'hostility', 'key': '$pc.corp', 'amount': (-1 if m.group('s') in '−-' else 1) * to_int(m.group('n'))})
         return True
-    m = re.match(r'^出身(?:的)?中間人(?:的)?(?:親密度|好感)\s*(?P<s>[+−-])\s*' + _N + r'$', c)
+    m = re.match(r'^(?:出身|第一個)(?:的)?中間人(?:的)?(?:親密度|好感)\s*(?P<s>[+−-])\s*' + _N + r'$', c)
     if m:
         effects.append({'kind': 'affinity', 'key': '$pc.fixer_npc', 'amount': (-1 if m.group('s') in '−-' else 1) * to_int(m.group('n'))})
         return True
