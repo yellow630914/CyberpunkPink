@@ -18,7 +18,7 @@ npm run preview   # 在本機看建置結果
 ```
 
 - `vite.config.ts` 設了 `base: './'`，路由用 hash，所以 `dist/` 放在任何路徑底下、用任何靜態伺服器打開都能用。瀏覽器不讓 `file://` 跑模組腳本，直接雙擊 `index.html` 打不開，要經過伺服器（`npm run preview` 或 `python3 -m http.server`）。
-- **啟動流程**（M7-fix-creation-start）：打開遊戲落在標題畫面（`#/title`），不再自動進入一局示範的存檔。沒有進行中的局（主角還不存在）時，主畫面、家園、子網、地點、委託、戰鬥這些要有一局的頁面一律導回 `#/title`（`src/lib/entry.ts` 的 `entryRedirect`，`main.ts` 註冊成進場守衛）；標題、開新局（`#/newgame`）、世界編輯器、AI 工坊不需要局。標題的「繼續」有局時回主畫面，沒有就讀最新的存檔，沒有存檔就灰掉；開新局的世界那一步標「示意世界」（`engine/data` 沒有任何街區，世界要等正式內容匯入，現在只有 `src/data/demo` 的示意包）。`stores/game.ts` 仍會替 store 墊一局沒有主角的引擎（測試與下面的深連結用），畫面上不會看到它：狀態列在沒有局的開新局、編輯器、工坊頁不顯示時間、所在、錢。
+- **啟動流程**（M7-fix-creation-start）：打開遊戲落在標題畫面（`#/title`），不再自動進入一局示範的存檔。沒有進行中的局（主角還不存在）時，主畫面、家園、子網、地點、委託、戰鬥這些要有一局的頁面一律導回 `#/title`（`src/lib/entry.ts` 的 `entryRedirect`，`main.ts` 註冊成進場守衛）；標題、開新局（`#/newgame`）、世界編輯器、AI 工坊不需要局。標題的「繼續」有局時回主畫面，沒有就讀最新的存檔，沒有存檔就灰掉；開新局的世界那一步可以選「基本世界（正式）」（預設；`engine/packs/base/pack.json`）或「示意世界」（`src/data/demo` 的示意包；UI-formal-load）。`stores/game.ts` 仍會替 store 墊一局沒有主角的引擎（測試與下面的深連結用），畫面上不會看到它：狀態列在沒有局的開新局、編輯器、工坊頁不顯示時間、所在、錢。
 - 下面這些帶查詢參數的深連結不被導回標題（測試與截圖用，直接看墊底的那一局）。
 - 直接打開某個對話框：`#/?dialog=shop&shopId=gunshop`、`#/?dialog=character&tab=bridge`、`#/?dialog=skills&tree=night`、`#/?dialog=saves&tab=snap`、`#/?dialog=mech`、`#/?dialog=clinic`（測試與截圖用；對話框的名字見 `src/stores/ui.ts` 的 `DialogName`）。
 - 戰鬥畫面：`#/combat?enc=warehouse|chute|capture|mech`、`#/netcombat`（內海戰鬥：開哪一場由引擎決定，網址只是深連結與內海皮；沒有進行中的戰鬥就只寫一句話）、`#/opinion`（輿論戰：接 `features/opinion`；進行中的戰役由引擎決定，沒有進行中的就是自己發起的準備；`?bring=<素材編號>` 或 `?scoop=<素材編號>` 把那件料先勾進牌庫；`from=` 是打完回哪一頁）；成人場景 `#/scene?scene=amber|rin|trio`（示範的場景，`solo=1` 在住處獨處（單人）；只有這個網址入口：要先有主角，技能、體位、道具由示範入口放好，用完不補；遊戲裡沒有任何選單會連到它；`gate=0` 跳過確認框；`fast=1` 對方的回合不等；引擎開了場景時 App 會自動換到這一頁，`from=` 是結束後回哪一頁）；`from=` 是打完回哪一頁，`seed=` 固定亂數，`fast=1` 讓敵人的回合不等（自動測試用）；委託帶過來的 `minus=`（少幾個敵人）、`va=`、`cells=`、`inside=`、`pr=`、`rounds=`（輿論戰的開場）、`goal0=`（場景目的的起始）。
@@ -152,7 +152,8 @@ npm run preview   # 在本機看建置結果
 
 依據 dev/work/M4-fix-ui.md、dev/reviews/2026-11-26-M4-ui.md、dev/work/M4-closing-notes.md。元件只編排；規則一律問引擎。
 
-- **示意模式**（開新局的開關，預設關）：契約開局（契約人／持約人）、簾後館的邀請函、拍賣行常客的交情都只在開著時出現；關著時沒有任何示意捷徑。`stores/engine.ts` 的 `newGame({ demo: { on, invite, auction }, start })`、`demoMode`；簾後館對話框的「領一張邀請函」只在示意模式開著時顯示。示意包不再放規則表（`unreg_rule` 用正式表只蓋報酬機率一格，`curtain_rule`、事件範圍 `contract`／`rogue_ai` 用正式表）。
+- **世界：正式與示意**（UI-formal-load）：開新局預設載正式基本世界（`src/data/formal.ts`：規則包加 `engine/packs/base/pack.json`，約 3.5 MB、4700 筆，打包成單獨一塊 `formal-world`）；「示意世界」是原本的核心包加 `src/data/demo`。兩個世界各是一個引擎，從不疊在一起（示意包有 37 筆和正式世界同 id，疊了引擎會擋）。`stores/engine.ts` 的 `worldKind`／`pickWorld(kind)`／`releaseWorld()`：開新局畫面選了世界就先換引擎（建角的選項讀現在的引擎），離開畫面沒開局就換回原本那一局；`newGame({ world })` 失敗時原樣換回。存檔記著世界（`BundleMeta.world`，舊存檔沒有這欄、當示意世界），讀檔先換成存檔的世界。正式世界的開局站在標了 `start: true` 的住處所在街區（`formalStartFeature`，引擎只記住處不決定位置）；出身的白給（`kit_free`）與建議組合（`suggested`）是正式 origin 自己的，不再補示意的 `withDemoOrigins`（只在示意世界）。預設世界由 `lib/worldDefault.ts` 決定（`VITE_WORLD_DEFAULT`，介面示意版預設示意世界；測試的 `vite.config.ts` 設成 demo，舊的畫面測試寫在示意世界上）。編輯器的「內建」是規則包加正式基本世界。
+- **示意模式**（開新局的開關，預設關；只在示意世界上有）：契約開局（契約人／持約人）、簾後館的邀請函、拍賣行常客的交情都只在開著時出現；關著時沒有任何示意捷徑。`stores/engine.ts` 的 `newGame({ demo: { on, invite, auction }, start })`、`demoMode`；簾後館對話框的「領一張邀請函」只在示意模式開著時顯示。示意包不再放規則表（`unreg_rule` 用正式表只蓋報酬機率一格，`curtain_rule`、事件範圍 `contract`／`rogue_ai` 用正式表）。
 - **斷線靜修**是進行中的活動：`components/body/RetreatPanel.vue`（待下去、提早離開；主畫面中欄與沉溺面板都有）。
 - **角色的成人分頁與角色卡**：橋參數、傾向、性經歷、豔名、體悟全讀引擎（`adult`、`night`、`bridgeParams`、`partyRows`）；沒有介面自己的公式。
 - **建角**：第 6、9 步買得到什麼、出身的建議組合、外觀裡推出來的三樣都是引擎的 `creationCatalog`、`suggestedKit`、`creationLook`（示意包把 `look`、`style`、`suggested` 寫在設計圖、物品與出身自己的欄位上）。

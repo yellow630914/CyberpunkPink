@@ -110,6 +110,15 @@
         "ref": "perk"
       }
     },
+    "fixer": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "出身的中間人",
+        "help": "第一個中間人（fixer 的 id，例 fx_alian）；選填。建角時記進主角的 ext.origin.fixer，條件 origin { fixer }、事件的 $pc.fixer 讀它。",
+        "ref": "fixer"
+      }
+    },
     "roster": {
       "type": "array",
       "items": {
@@ -312,6 +321,7 @@
         "value": 30
       },
       "perk": "origin_corp",
+      "fixer": "fx_alian",
       "roster": [
         "npc_penny",
         "npc_ray"

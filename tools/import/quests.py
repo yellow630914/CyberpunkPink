@@ -70,7 +70,7 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
         paren = pm.group(1)
         rest = rest[pm.end():]
     rest = s[:m.start()] + ' ' + rest
-    rest = re.sub(r'^[\s（）()；;：:`]*', '', rest)
+    rest = re.sub(r'^[\s（）()；;：:]*', '', rest)   # IMP-46：反引號不剝（種類的反引號已被 m 吃掉；剝了會把緊接著的 `flags_any` 開頭的反引號也吃掉）
     start: dict = {'kind': kind}
     reqs: dict = {}
     where_at = None
@@ -190,6 +190,45 @@ def kind_of(phrase: str, probs: list, where: str) -> str | None:
     return None
 
 
+_SITE_FLOORS: dict | None = None
+
+
+def _site_at(text: str) -> dict | None:
+    """`site` 外海平台（俱樂部層） → { where: site, site: st_platform, floor: 2 }（IMP-46）。
+    要地的名字照 SITES.md 的「id：`st_…`」標題；層名照該節「層」表的列序（從 1 起；DATA 14.4 的 floor 整數）。查不到回 None（讓呼叫端記 dict-miss）。"""
+    global _SITE_FLOORS
+    if _SITE_FLOORS is None:
+        _SITE_FLOORS = {}
+        cur = None
+        for l in open(os.path.join(ROOT, 'docs', 'world', 'SITES.md'), encoding='utf-8').read().split('\n'):
+            hm = re.match(r'^###\s+\d+\.\d+\s+(.+?)\s*$', l)
+            if hm:
+                cur = {'name': hm.group(1), 'id': None, 'floors': [], 'tab': False}
+                _SITE_FLOORS[hm.group(1)] = cur
+                continue
+            if cur is None:
+                continue
+            im = re.match(r'^id：`(st_[a-z0-9_]+)`', l)
+            if im:
+                cur['id'] = im.group(1)
+            elif re.match(r'^\|\s*層\s*\|', l):
+                cur['tab'] = True
+            elif cur['tab'] and l.startswith('|') and not re.match(r'^\|\s*-', l):
+                cur['floors'].append(l.split('|')[1].strip())
+            elif cur['tab'] and not l.startswith('|'):
+                cur['tab'] = False
+    s = text.strip()
+    nm = re.split(r'[（(，,]', s)[0].strip()
+    site = _SITE_FLOORS.get(nm)
+    if not site or not site['id']:
+        return None
+    at: dict = {'where': 'site', 'site': site['id']}
+    pm = re.search(r'[（(]([^）)]*)[）)]', s)
+    if pm and pm.group(1).strip() in site['floors']:
+        at['floor'] = site['floors'].index(pm.group(1).strip()) + 1
+    return at
+
+
 def parse_at(text: str, cx: Cx, probs: list, where: str, prev_at: dict | None) -> tuple[dict | None, bool]:
     """回 (地點, 讀成功)。「不寫 at」是 (None, True)；「同上」沿用上一點。"""
     s = norm(text)
@@ -209,6 +248,10 @@ def parse_at(text: str, cx: Cx, probs: list, where: str, prev_at: dict | None) -
             probs.append(prob('dict-miss', where + '：at ' + s, f'at npc「{nm}」查不到是哪一位'))
             return None, False
         return {'where': 'npc', 'npc': nid}, True
+    if kind == 'site':
+        at = _site_at(m.group(2))
+        if at:
+            return at, True
     if kind in ('site', 'area'):
         probs.append(prob('dict-miss', where + '：at ' + s, f'地點種類 {kind} 的 id 要對 SITES（要地、任務區域）；這一條還沒有字典'))
         return None, False
@@ -675,6 +718,12 @@ def _expand_alts(nodes: list, stat: collections.Counter) -> list:
             fn = list(a.flags_none)
             if not a.flags and not a.flags_none and done:
                 fn.append(done)
+            if a.content:   # 標籤開著走 A（A 的任務點帶這個標籤）、關掉走 B（IMP-46）
+                tag, on = a.content
+                cond = {'kind': 'content_on', 'tag': tag}
+                req.setdefault('all', []).append(cond if on else {'kind': 'not', 'of': cond})
+                if on:
+                    c['tags'] = list(dict.fromkeys(list(c.get('tags') or []) + [tag]))
             if fl:
                 req.setdefault('flags', [])
                 req['flags'] = list(dict.fromkeys(list(req['flags']) + fl)) if isinstance(req['flags'], list) else req['flags']
@@ -704,8 +753,7 @@ def _bond_finish(e: dict, nodes: list, cx: Cx, endings: list, eflags: dict, feed
             n.setdefault('requires', {})['flag'] = {'key': f'bq_wait_{name}_{i}'}
         n['extra'] = [ex]
         m = re.search(r'(\d+)$', n['id'])
-        if m and m.group(1) in node_tags:
-            n['tags'] = node_tags[m.group(1)]
+        # 規則①（AUDIT-quests Q11）：任務點的 tags 只放線的主題材；「第 N 步另帶」的次要題材標在揭開它的選項上（文件的選項括號），不標任務點
     # complete：立結局旗標的選項（沒有就是最後一點的 extra）
     if eflags:
         hit = 0

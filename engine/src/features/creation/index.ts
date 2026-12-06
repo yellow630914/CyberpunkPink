@@ -3,6 +3,7 @@
 // 第 6、8、9 步（橋與義體、技能、裝備）不 import 別的功能：經掛點 creation.step 問各功能（body.ts；M4-creation-body），這裡只管點數的上限與沒花完的換多少現金；
 // 草稿沒給選的東西時，義體與裝備花了幾點由呼叫的人算好交進來（cyberSpent、gearSpent）。
 // 第 5 步生命軌跡（lifepath.ts；M4-creation-lifepath）：內容種類 lifepath_entry，結果是效果清單、個人目標、性經歷記錄（creation 自己處理）與 NPC、傾向、橋參數（經掛點 creation.step 的 lifepath 交給 npcs、lewd）。
+// 出身的記號（origin.ts；M7-small-15）：建角時 ext.origin 多記前公司 corp 與出身的中間人 fixer；條件 origin { id?, corp?, fixer? }、屬性代號 $pc.corp／$pc.fixer／$pc.fixer_npc 讀它。
 // 檢查回傳 string | null：null 是沒問題，字串是擋住的原因（給玩家看的完整句子）。
 
 import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, ReportDraft, SkillId } from '../../core'
@@ -14,6 +15,8 @@ import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
 import { bodyBlock, installBody, normalizeBody } from './lookBody'
 import { PRIVATE_ACTION, normalizePrivate, privateBlock } from './lookPrivate'
 import { creationLimits, rule } from './model'
+import { installOrigin, originFixerProblems, originMarks } from './origin'
+import type { OriginWithFixer } from './origin'
 import { SHEET_OWNER, creationPatch, creationSheet } from './sheet'
 import { SUBJECT_FROM, answerSubject } from './subject'
 import type { CreationBlock, CreationDraft, CreationLook, CreationStep, LookBody } from './model'
@@ -30,6 +33,8 @@ export {
 } from './lookPrivate'
 export type { PrivateGroupKey, PrivateGroupOption, PrivateGroupTable, PrivateOptions } from './lookPrivate'
 export { DEFAULT_GEAR_KINDS, LIFEPATH_TABLES, creationLimits } from './model'
+export { originMarks, pcOriginMarks } from './origin'
+export type { OriginMarks, OriginWithFixer } from './origin'
 export { BRIDGE_TWEAK_MAX, LIFEPATH_KIND, MAX_KINKS, NPC_ROLES, ROLE_NAME, TABLE_NAME, kinkChoices, kinkRoll, lifepathBlock, lifepathProblems, lifepathRoll, lifepathTables, textOf } from './lifepath'
 export type { LifepathEntry, LifepathNpc, LifepathOption, LifepathOutcome, LifepathResult, LifepathSummaryRow, LifepathTableView, LifepathTendency, NpcRole } from './lifepath'
 export { DEFAULT_BEAST_LINE, DEFAULT_BEAST_LINES, DEFAULT_BRAND_LINES, GEAR_GROUPS, creationCatalog, creationLook, lookTexts, suggestedKit } from './catalog'
@@ -330,7 +335,8 @@ export function buildCreationReport(k: Kernel, state: GameState, draft: Creation
     perks: [origin.perk, ...draft.perks],
     hp: 1, load: 0, afterglow: 0, sink: 0, conditions: [],
     ext: {
-      origin: { id: origin.id, favor, favorValue: origin.favor.value, status: origin.status, home: origin.home, roster: clone(origin.roster) },
+      // corp（前公司）與 fixer（出身的中間人）是選填的記號：條件 origin 與屬性代號 $pc.corp、$pc.fixer 讀它們（origin.ts；dev/adr/0070）
+      origin: { id: origin.id, favor, favorValue: origin.favor.value, status: origin.status, home: origin.home, roster: clone(origin.roster), ...originMarks(k, origin as OriginWithFixer, favor) },
       profile,
     },
   }
@@ -405,6 +411,8 @@ export const creationFeature: Feature = {
     k.content.defineKind<LifepathEntry>({ kind: LIFEPATH_KIND, owner: 'creation', validate: entryProblems, refs: lifepathRefs })
     // 身體細節的條件 look_body 與效果 body_step（M6-body；creation 是 actor.ext.profile 的主人）
     installBody(k)
+    // 出身記下的前公司與中間人：條件 origin、屬性代號 $pc.corp／$pc.fixer／$pc.fixer_npc（M7-small-15；origin.ts）
+    installOrigin(k)
     // 主角的身體（M7-ts-body；核心掛點 body.of、body.patch）：只替主角回答，NPC 的不歸 creation；性別照表換由核心接 actor.gender
     k.hooks.on('body.of', SHEET_OWNER, ({ state, who }) => creationSheet(state, who))
     k.hooks.on('body.patch', SHEET_OWNER, (q) => creationPatch(q))
@@ -413,7 +421,7 @@ export const creationFeature: Feature = {
   },
   ready(k) {
     // creation_rule 的 cyber_point_price、cyber_install_mult、gear_point_price、gear_grade_max、gear_kinds 的格式在核心的內容檢查（M4-core-gaps 第 9 項）
-    const problems: string[] = []
+    const problems: string[] = [...originFixerProblems(k)]
     // 生命軌跡：結果引用的傾向標籤、勢力要查得到；已經有功能註冊的效果種類，格式要對（沒註冊的留到提交時寫進提醒）
     const fxCtx = formatCtx(k)
     for (const e of k.content.list<LifepathEntry>(LIFEPATH_KIND)) {

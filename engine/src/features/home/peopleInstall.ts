@@ -1,7 +1,8 @@
 // L6 功能 home：住戶、家務、訪客接上登錄表的地方（M5-home-people；install 與 ready 各呼叫一次）。
 //   條件  home_resident { npc?, type? }（住在家裡的人，含掛點 home.people 回來的契約人；type 是 lodger、cohabit、contract）、home_exposed { faction? }（家被那個勢力找到了）、
 //         home_room { for: 'resident', npc? }（家裡還住得下一個要睡床的人：住戶上限與床位都還有；npc 已經是住得下的住戶也算）、
-//         home_staff { job?, effect?, firmware? }（家有一個家務現在作用中；家用機娘設成看家是 { effect: watch }；M7-small-13。firmware: 'maker'｜'doujin'：家用機娘付著原廠韌體的訂閱、或換成同人韌體了；M7-small-14）
+//         home_staff { job?, effect?, firmware? }（家有一個家務現在作用中；家用機娘設成看家是 { effect: watch }；M7-small-13。firmware: 'maker'｜'doujin'：家用機娘付著原廠韌體的訂閱、或換成同人韌體了；M7-small-14）、
+//         home_visitor { overnight? }（家有訪客在，overnight: true 是有人留下來過夜；只看還在家的訪客；M7-small-15）
 //   效果  home_burgle { n? }（闖空門：從不在保險箱與暗格的箱子裡拿走 1～3 種；看家的機娘或加固門讓它先過一次檢定）、home_expose { faction }（家被那個勢力找到了：上門的機率 ×2）、
 //         home_visitor { npc, hours? }（事件帶一個人上門：沒有擲）；都是 ai: false（只有內建的來源能用）
 //   掛鉤  director.cast（spec.home：resident、lodger、cohabit、contract、visitor、staff：從家裡的這一類人挑一位當事件的登場角色）、rest.done（睡一覺之後：同居的人在 → 狀況 home_warmth，廚師在 → 狀況 well_fed）、time.passed（順序 15）、report.before（帶記號的草稿用新狀態重算變更）
@@ -160,6 +161,22 @@ export function installPeople(k: Kernel): void {
         : c.job !== undefined ? `家裡要請了${staffJob(k, c.job)?.name ?? c.job}${c.effect === 'watch' ? '，而且在看家' : ''}`
           : `家裡要有「${c.effect}」效果的家務在作用`
     },
+  })
+
+  // home_visitor { overnight? }（M7-small-15；dev/adr/0070）：家（主屋）現在有一位訪客在家，而且他的過夜記號對得上。和效果 home_visitor（帶人上門）同名不同種（條件與效果各有各的登錄表）。
+  // overnight: true ＝ 現在有一位訪客是留下來過夜的（`Visitor.overnight`，留他過夜時寫，待到隔天 08:00 離開時整筆拿掉）；overnight: false ＝ 現在有一位訪客在家、而且沒有說要過夜；不寫 overnight ＝ 現在有任何訪客在家。
+  // 「上一次有別的訪客在這裡過夜」的最小讀法：只看**還在家裡**的訪客——他離開（過夜的 08:00、送走）時 `Visitor` 那一筆就整筆拿掉，引擎不記「上一次誰過夜」，所以他走了之後不成立。
+  // 只看家（主屋）、不看人在不在家；沒有家不成立。住戶（留宿、同居）不是訪客，不算。
+  k.conditions.register<Condition & { overnight?: boolean }>({
+    kind: 'home_visitor', owner: OWNER,
+    validate: (raw) => [...unknownFields(raw, ['overnight']), ...(raw.overnight === undefined || typeof raw.overnight === 'boolean' ? [] : ['overnight 要是 true 或 false'])],
+    test(c, { state }: ConditionCtx) {
+      const b = mainBase(state)
+      if (!b) return false
+      const now = toMinutes(state.time)
+      return b.visitors.some((v) => v.until > now && (c.overnight === undefined || (v.overnight === true) === c.overnight))
+    },
+    describe: (c) => (c.overnight === true ? '家裡要有訪客留下來過夜' : c.overnight === false ? '家裡要有訪客，而且他沒有要過夜' : '家裡要有訪客'),
   })
 
   // ---- 效果（只有內建的來源能用） ----

@@ -607,7 +607,7 @@
 
 **第一段：復健**。醫師說你在送來的路上過載了三次，橋需要「復健」：她會用藥把你的某一項參數推到量得出來的位置，然後照她的需要調。她讓你看點滴瓶上的標籤，上面寫著四個參數的名字，只有一個被打了勾。
 
-- 「讓她照她的勾調高你的敏感度，被她用手愛撫到高潮。」`id: adjust` 無檢定：`bridge { param: sensitivity, amount: 5 }`。
+- 「讓她照她的勾調高你的敏感度，被她用手愛撫到高潮。」`id: adjust` 無檢定：`bridge { param: sensitivity, amount: 5 }`、特殊任務 `vl_moretti`（IMP-46：反派的非自願線開頭，BOND_QUESTS 第 9 節；線自己的條件與標籤沒過時這一筆是空的；暫定，加掛在這個選項上）。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
 - 「偷看病歷，換一個勾。」`id: peek` 醫療 DC 16（原本「或義體學 DC 16」：選項只有一組檢定，近似成只留醫療、DC 不變；暫定）｜大成功：你選要調哪一項、往哪個方向（±5）；成功：你選哪一項，方向照她的（+5）；失敗：她發現了，說好奇的病人要多觀察一晚，兩項都調；大失敗：同失敗，另 `item { id: part_honey_sac_bloom, qty: 1 }`（生體件「蜜腺的試驗腺體」，對到目錄的蜜囊・花；原本「裝在身上」，裝義體要設計圖，近似成放進背包，要改造師裝；暫定）。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
@@ -973,7 +973,7 @@
 
 **第二段：辦公室**。管事關上辦公室的門，把百葉窗拉下來，說平台上的人都沒有橋，只有你有；他想知道那是什麼感覺，而他自己的橋，平台上沒有人能給他。
 
-- 「照他要的做，在辦公室用手與口替管事服侍，讓他感覺到橋。」`id: obey` 無檢定：工期縮成三天，`flag bs_hidden_bridge`（你確定了）。
+- 「照他要的做，在辦公室用手與口替管事服侍，讓他感覺到橋。」`id: obey` 無檢定：工期縮成三天，`flag bs_hidden_bridge`（你確定了）、特殊任務 `vl_ezekiel`（IMP-46：反派的非自願線開頭，BOND_QUESTS 第 9 節；線自己的條件與標籤沒過時這一筆是空的；暫定，加掛在這個選項上）。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
 - 「拿他的橋威脅他。」`id: threaten` 需要 `bs_hidden_bridge`。威嚇 DC 16｜成功：他放你走，還簽了一張「工期完成」的單子，`owed $a mid`（他欠你；黑泉的線頭）；失敗：（他說沒有人會相信一個契約工，照樣把你留下）。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]

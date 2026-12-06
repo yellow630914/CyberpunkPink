@@ -42,6 +42,7 @@ class Alt:
     """一個地點選擇：at（核心的 at 物件）、flags（走這一點要立著的旗標）、flags_none（要沒立的旗標）、note（怎麼對的）。"""
     def __init__(self, at: dict, flags: Optional[list] = None, flags_none: Optional[list] = None, note: str = '') -> None:
         self.at, self.flags, self.flags_none, self.note = at, flags or [], flags_none or [], note
+        self.content: Optional[tuple] = None   # (標籤, True＝標籤開著才走這一點／False＝關掉才走)；IMP-46 Q11 規則⑤：改地點的退化拆兩點
 
 
 class Places:
@@ -213,6 +214,17 @@ class Places:
         if kind in ('site', 'area', 'npc'):
             return None
         variants: list = []
+        # IMP-46（AUDIT-quests Q11 規則⑤）：「（`tendency:野外` 關掉時改在 B）」＝標籤開著走 A、關掉走 B，拆兩點
+        cm = re.search(r'[（(]`((?:tendency|ai|rogue):[^`]+)`\s*關掉時(?:是|改在|為|在)\s*([^（）()]*(?:（[^（）]*）[^（）()]*)*)[）)]', body)
+        if cm:
+            tag, ptxt = cm.group(1), cm.group(2).strip()
+            main = (body[:cm.start()] + body[cm.end():]).strip()
+            a = self.one(main, kind, npc, ctx)
+            b = self.one(ptxt, kind, npc, ctx)
+            if a is None or b is None:
+                return None
+            a.content, b.content = (tag, True), (tag, False)
+            return [a, b]
         vm = re.search(r'[（(](?:有\s*)?`([a-z][a-z0-9_]*)`\s*(?:時是|時改在|為|時在)\s*([^（）()]*)[）)]', body)
         if vm:
             variants.append((vm.group(1), vm.group(2).strip()))

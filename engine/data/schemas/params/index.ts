@@ -279,6 +279,7 @@ import conditionHomeResident from './condition/home_resident.json'
 import conditionHomeRoom from './condition/home_room.json'
 import conditionHomeStaff from './condition/home_staff.json'
 import conditionHomeUse from './condition/home_use.json'
+import conditionHomeVisitor from './condition/home_visitor.json'
 import conditionHostility from './condition/hostility.json'
 import conditionHostilityFloor from './condition/hostility_floor.json'
 import conditionHostilityTier from './condition/hostility_tier.json'
@@ -310,6 +311,7 @@ import conditionNightTier from './condition/night_tier.json'
 import conditionNpcHere from './condition/npc_here.json'
 import conditionNpcNear from './condition/npc_near.json'
 import conditionOrderPending from './condition/order_pending.json'
+import conditionOrigin from './condition/origin.json'
 import conditionPartnered from './condition/partnered.json'
 import conditionPopularity from './condition/popularity.json'
 import conditionQuest from './condition/quest.json'
@@ -637,6 +639,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionHomeRoom as ParamTable,
   conditionHomeStaff as ParamTable,
   conditionHomeUse as ParamTable,
+  conditionHomeVisitor as ParamTable,
   conditionHostility as ParamTable,
   conditionHostilityFloor as ParamTable,
   conditionHostilityTier as ParamTable,
@@ -668,6 +671,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionNpcHere as ParamTable,
   conditionNpcNear as ParamTable,
   conditionOrderPending as ParamTable,
+  conditionOrigin as ParamTable,
   conditionPartnered as ParamTable,
   conditionPopularity as ParamTable,
   conditionQuest as ParamTable,

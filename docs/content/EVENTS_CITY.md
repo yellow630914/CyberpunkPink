@@ -2591,7 +2591,7 @@
 - **篩選**：同居的人的性別被篩選關掉時，這一件沒有 `adult_scene`。
 
 ### 訪客過夜之後的醋意（`hm_res_jealous`）
-- **在哪、條件**：`home`（自己的據點）；`requires: all [ home_resident { type: cohabit }, flag { key: home:guest_overnight } ]`（有同居的人，上一次有別的訪客在這裡過夜；旗標名見 BM9）。
+- **在哪、條件**：`home`（自己的據點）；`requires: all [ home_resident { type: cohabit }, home_visitor { overnight: true } ]`（有同居的人，家裡有別的訪客留下來過夜；`home_visitor { overnight: true }` 讀訪客的過夜記號，只看還在家裡的訪客——他隔天 08:00 離開後就不成立，引擎不記「上一次誰過夜」；M7-small-15，暫定）。
 - **類型**：慾望；權重 2；7 天。
 - **開場**：$a 坐在沙發上，把那個訪客忘在你家的髮夾放在茶几正中央。他沒有看你，說今天洗衣服的時候找到的。
 - **選項**：

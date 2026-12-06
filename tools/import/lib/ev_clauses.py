@@ -601,6 +601,11 @@ def _misc(work: str, names: Names, res: ClauseResult, ctx: dict) -> str:
         res.effects.append({'kind': 'start_quest', 'quest': q})
         return True
     sub(r'特殊任務[「『](?P<n>[^」』]+)[」』]', quest)
+    # IMP-46：短線的非自願線（vl_）標題裡有「」，名字查不得；直接寫線的 id：特殊任務 `vl_moretti`
+    def quest_id(m):
+        res.effects.append({'kind': 'start_quest', 'quest': m.group('id')})
+        return True
+    sub(r'特殊任務\s*`(?P<id>[a-z][a-z0-9_]*)`', quest_id)
     # 寬限 N 天（item 必填）
     sub(r'寬限\s*\d+\s*天', lambda m: res.prob('field-mismatch', m.group(0), '寬限沒寫是哪一項欠款（grace 的 item 必填）') or True)
     return work
