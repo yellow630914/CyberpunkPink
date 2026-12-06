@@ -78,7 +78,7 @@
       },
       "x-cpp": {
         "label": "適合的委託",
-        "help": "委託的種類（steal_data、erase……）。",
+        "help": "委託的種類：短碼（steal_data、erase……，委託類型 id 去掉 ct_type_）或全 id（ct_type_steal_data）都可以，可以混著寫。有現實面的委託類型，所有地圖都不含它時載入會警告。",
         "widget": "tags"
       }
     },

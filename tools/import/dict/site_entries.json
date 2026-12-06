@@ -163,7 +163,7 @@
   "st_well/low/E1": {
    "from": {
     "block": "b_under_platform_market",
-    "facility": "F7"
+    "facility": "F10"
    },
    "src": {
     "doc": "LAYOUTS",

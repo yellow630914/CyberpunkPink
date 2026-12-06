@@ -2011,6 +2011,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 - 有 `sheets` 的模板，模板層的 `markers`、`entries`、`spots` 由 `sheets` 算出來；兩邊都寫時資料檢查要對一致。
 - **待工單 F（M7-engine-F，地圖接到戰鬥與分支）**：`cells` 的入口多選填的 `route`（`assault`、`stealth`、`talk`、`scouted`），生成器配入口時先挑相同的；`spots` 多選填的 `soft`（形狀同戰鬥場地的 `soft`：`{ side, slot, kind }`，`kind` 是 `crowd` 或 `smoke`），探索開戰時照抄；`controls[].devices` 認三個代碼 `light`、`blast_door`、`turret`，其餘照收文字不讀，探索開戰時 `light`、`blast_door` 變成戰鬥的控制節點（已接管的開場就是拿下的）。入口的 `need` 不擋路，只給畫面顯示。工單做完前，轉換器不寫這幾欄。
 - 資料檢查：每一列的長度等於寬、列數等於高；每個標記與地板從入口或連接格走得到；`E T D C G K X` 的數量到 SITES 12.1 節的下限（以模板算）、遭遇點每張至少 2；`cells` 的數量和 `layout` 裡的字元一致。
+- **`fits`（特殊地圖，9.4 節）寫短碼或全 id 都可**（B116，dev/adr/0074）：短碼是委託類型 id 去掉 `ct_type_` 前綴（`steal_data`），全 id 是 `ct_type_steal_data`（示意世界與玩家的包的類型 id 沒有前綴，就寫它自己的 id）；同一個陣列可以混著寫。生成現實面時用同一個比對（引擎的 `mapFitsType`）。載入警告：有現實面階段的委託類型，所有地圖的 `fits` 都不含它（短碼與全 id 都沒有）時，資料檢查出一句警告（不擋載入），因為那一型的現實面沒有地圖可放、生不出來。
 
 ```json
 {

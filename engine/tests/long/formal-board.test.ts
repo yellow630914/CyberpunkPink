@@ -64,7 +64,7 @@ describe('正式世界開局：七個出身的中間人看板', () => {
     })
   }
 
-  it('正式包載入的警告裡，沒有「fits 都不含」的委託類型，除了已知的抹黑（smear，B117/B118 補資料）', () => {
+  it('正式包載入的警告裡，沒有「fits 都不含」的委託類型，除了已知的抹黑（smear，B118 補資料；補了之後這個例外拿掉）', () => {
     const g = newFormal()
     const w = g.contentWarnings().filter((x: string) => /^commission_type\/.*fits/.test(x))
     console.log('fits warnings', w)

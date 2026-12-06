@@ -3612,6 +3612,14 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2695 | **衣櫃（效果 `dress`）的 `items` 與 `pick` 認服裝物品**：`items` 收寫了 `covers` 的服裝物品與戴在飾品格的襪（查不到的、不是飾品也不是穿得上的服裝的仍然擋下，訊息含「查不到」「不是飾品，也不是穿得上的服裝」）；借來的服裝的 uid 是 `lent#…#物品 id`，穿著格記它、讀的時候照服裝物品穿（護甲、風格、曝露度）、不在背包；原本穿的服裝收進收納、解除時換回（記物品 id）；`after: keep` 與不鎖時留下來的服裝進背包時是一件沒有實例資料（沒有 uid、沒有 parts）的物品；`pick` 從背包挑服裝物品：候選列出（`slots` 是 `covers`、`acc: false`）、套用後穿著格記物品 id，穿著的與收起來的那件不再算候選，風格篩選照物品的 `style`，襪當飾品挑戴在腿格 | EQUIPMENT 第 2、10 節；EVENTS 2.4.2；ADR 0073 第三節 | `tests/features/M7-small-18.test.ts`「不變式 2695」；`tests/features/M6-dress.test.ts` |
 | 2696 | **穿著格與飾品格裡已經不在背包的服裝與飾品，下一份報告之後自動清掉**：掛點 `report.after`（`stale.ts` 的 `staleWorn`）看每個角色穿著格的服裝物品 id 與飾品格的物品 id，背包裡沒有實例資料的那一疊件數是 0 的，回一份 `gear.stale` 報告，一格一筆 `gear.slot`（`item: null`），句子每一件只說一次（連身佔兩格一起清）；賣掉、丟掉再買回來，格子不會自己穿回去；還有件數的、成品（uid）、借來的衣物（`lent#…`）、被鎖借來的飾品（鎖的 `lent` 寫了 `acc#格#id`）都不動 | M7-small-16 後續 6；EQUIPMENT 第 2、3 節；ADR 0073 第四節 | `tests/features/M7-small-18.test.ts`「不變式 2696」 |
 
+## FIX-fits（B116：特殊地圖的 `fits` 寫短碼或全 id 都對得上委託類型；dev/work/FIX-fits.md、dev/adr/0074）
+
+測試在 `tests/features/FIX-fits.test.ts`（describe 的標題以「不變式 <號碼>」開頭）；正式包的看板在長冒煙 `tests/long/formal-board.test.ts`（`npx vitest run --config vitest.long.config.ts formal-board`）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2697 | **`special_map.fits` 的每一項寫短碼（委託類型 id 去掉 `ct_type_`）或全 id 都對得上那個類型；有現實面階段的類型沒有任何地圖的 `fits` 含它時，載入出警告**：所有拿 `fits` 比對類型的地方都用同一個 `mapFitsType`（`features/fixer/gen.ts`），生成現實面挑圖時也是；沒有 `ct_type_` 前綴的類型 id 短碼就是自己（示意世界的 `t_tw_hit` 照舊）；短碼與全 id 可以混著寫；`fixer` 的 `warnings` 對每一型（`stages` 或 `extra` 的 `faces` 含 `meat`）查一次，一型一句，不擋載入；沒有現實面階段的類型不查；正式包開局後七個出身的中間人看板都大於 0 件 | DATA 9.3 節 `fits` 的說明；M2-commission-gen「地圖從 fits 含這個類型的模板裡抽」；ADR 0074；B116 | `tests/features/FIX-fits.test.ts`「不變式 2697」；`tests/long/formal-board.test.ts` |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

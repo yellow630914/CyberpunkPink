@@ -130,21 +130,39 @@ function clearPending(g: Game, notes: string[]): number {
 function rideStops(g: Game, line: string, dest: string, notes: string[]): void {
   const clear = () => clearPending(g, notes)
   const sum = (r: { outcome: { summary: string } }[]) => r.map((x) => x.outcome.summary).join('｜')
-  const b = g.commit(boardRide(g.k, g.state, { line, pay: 'cred', dest }))
-  notes.push(`上車（board）回報：${sum(b).slice(0, 120)}`)
-  clear()
-  const w = g.commit(wait(g.k, g.state))
-  notes.push(`等車（wait）回報：${sum(w).slice(0, 120)}`)
-  clear()
-  for (let i = 0; i < 20; i++) {
-    const r = g.commit(advance(g.k, g.state))
-    notes.push(`第 ${i + 1} 次 advance 回報：${sum(r).slice(0, 120)}`)
+  // 進站閘門的掃描事件（ev_st_transit_gate_scan）會把車斷掉；事件結束後還在站上就重新上車，最多 3 次
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const b = g.commit(boardRide(g.k, g.state, { line, pay: 'cred', dest }))
+    notes.push(`上車（board）第 ${attempt} 次回報：${sum(b).slice(0, 120)}`)
     clear()
-    if (r.some((x) => x.outcome.summary.includes('這是你要去的那一站'))) break
+    const w = g.commit(wait(g.k, g.state))
+    notes.push(`等車（wait）回報：${sum(w).slice(0, 120)}`)
+    clear()
+    let interrupted = false
+    for (let i = 0; i < 20; i++) {
+      let r: { outcome: { summary: string } }[]
+      try {
+        r = g.commit(advance(g.k, g.state))
+      } catch (e) {
+        if (!(e as Error).message.includes('你沒有在搭車')) throw e
+        notes.push(`第 ${i + 1} 次 advance 被擋：${(e as Error).message}`)
+        interrupted = true
+        break
+      }
+      notes.push(`第 ${i + 1} 次 advance 回報：${sum(r).slice(0, 120)}`)
+      clear()
+      if (r.some((x) => x.outcome.summary.includes('這是你要去的那一站'))) break
+    }
+    if (!interrupted) {
+      const a = g.commit(alight(g.k, g.state))
+      notes.push(`下車（alight）回報：${sum(a).slice(0, 120)}`)
+      clear()
+      return
+    }
+    if (!stationHere(g.k, g.state)) throw new Error(`搭車被打斷，人已經不在站上（第 ${attempt} 次），下一步：${notes.slice(-1)[0]}`)
+    notes.push(`搭車被事件打斷，事件結束後還在站上，重新上車（第 ${attempt} 次重試）`)
   }
-  const a = g.commit(alight(g.k, g.state))
-  notes.push(`下車（alight）回報：${sum(a).slice(0, 120)}`)
-  clear()
+  throw new Error('搭車重試 3 次都被打斷')
 }
 
 /** 委託的付法：照委託本身的付法表取第一個可以用的。 */
@@ -359,6 +377,8 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           const n0 = (C.quest ?? []).find((x) => x.id === q.id) as { nodes: { id: string; at?: { block?: string; facility?: string } }[] }
           const at0 = n0.nodes[0]?.at
           if (at0?.block && at0.block !== g.state.location.block) bypassPlace(g, at0.block, at0.facility, '繞過：放到任務點的地方')
+          // hereMatches 還比對地圖與標記：走到任務點的標記（facility）上
+          if (at0?.facility) { try { walkTo(g, at0.facility) } catch (e) { notes.push(`BOND 走到任務點標記 ${at0.facility} 失敗：${(e as Error).message}`) } }
           g.commit(openNode(g.k, g.state, q.id, String(q.nodes![0]!.id)))
           mark(`BOND 線（${q.id}，繞過補旗標與地點）`)
         })
@@ -415,9 +435,10 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           })
           await step('org_corp・「12 點」（item_lost 之後的戰鬥節點窗是否被擋）', () => {
             const q = (C.quest ?? []).find((x) => x.id === 'org_corp') as { nodes: { id: string; at?: { block?: string; facility?: string }; kind?: string }[] }
-            const battleNodes = q.nodes.filter((n) => n.kind === 'combat' || /^3/.test(n.id))
+            const battleNodes = q.nodes.filter((n) => /^3/.test(n.id))
             const res: string[] = []
-            for (const node of battleNodes.slice(0, 12)) {
+            const corp = String((g.state.actors[g.state.pc!] as unknown as { origin?: { corp?: string } }).origin?.corp ?? '（未記）')
+            for (const node of battleNodes) {
               if (node.at?.block && node.at.block !== g.state.location.block) bypassPlace(g, node.at.block, node.at.facility, '繞過 B1（12 點檢查）')
               try {
                 g.launch('quest', { quest: 'org_corp', node: node.id })
@@ -426,7 +447,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
                 res.push(`${node.id}：擋（${(e as Error).message.slice(0, 40)}）`)
               }
             }
-            notes.push(`org_corp「12 點」檢查（主要看 item_lost 之後）：${res.join('；')}；旗標 story:org_corp_item_lost=${(g.state.flags ?? {})['story:org_corp_item_lost'] ?? '無'}`)
+            notes.push(`org_corp「12 點」檢查（item_lost 之後；玩家的前公司 origin.corp=${corp}）：${res.join('；')}；旗標 story:org_corp_item_lost=${(g.state.flags ?? {})['story:org_corp_item_lost'] ?? '無'}`)
             mark('org_corp 12 點檢查')
           })
         }

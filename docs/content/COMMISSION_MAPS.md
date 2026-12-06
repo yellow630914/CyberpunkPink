@@ -340,7 +340,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
 
 ## 3. 辦公樓層（`map_office_floor`）
 
-模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「辦公樓層」。13×9，最多串 3 張：大廳、目標樓層、頂層。大廳 2 個遭遇點（①⑥）、目標樓層 3 個（②③④）、頂層 2 個（⑤⑦）。適合：竊密、暗殺、挖角、竄改、抹除。
+模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「辦公樓層」。13×9，最多串 3 張：大廳、目標樓層、頂層。大廳 2 個遭遇點（①⑥）、目標樓層 3 個（②③④）、頂層 2 個（⑤⑦）。適合：竊密、暗殺、挖角、竄改、抹除、抹黑。
 
 ### 3.1 大廳（`lobby`）
 
@@ -845,7 +845,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
 
 ## 8. 夜店、俱樂部（`map_club`）
 
-模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「夜店、俱樂部」。13×9，最多串 2 張：舞池層、VIP 層。每張四個區塊、2 個遭遇點。適合：蜜罐、暗殺、挖角、爆料（拍現場）、接待。
+模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「夜店、俱樂部」。13×9，最多串 2 張：舞池層、VIP 層。每張四個區塊、2 個遭遇點。適合：蜜罐、暗殺、挖角、爆料（拍現場）、接待、抹黑。
 
 ### 8.1 舞池層（`dance`）
 
@@ -1188,7 +1188,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
 
 ## 11. 宅邸（`map_mansion`）
 
-模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「宅邸」。13×9，最多串 3 張：花園與車庫、一樓的宴會廳、二樓的書房與臥室。每張四個區塊、2～3 個遭遇點。地下的酒窖畫在一樓那一張。適合：暗殺、竊密、蜜罐、挖角、接待、奪取。
+模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「宅邸」。13×9，最多串 3 張：花園與車庫、一樓的宴會廳、二樓的書房與臥室。每張四個區塊、2～3 個遭遇點。地下的酒窖畫在一樓那一張。適合：暗殺、竊密、蜜罐、挖角、接待、奪取、抹黑。
 
 ### 11.1 花園與車庫（`garden`）
 
@@ -1368,7 +1368,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
 
 ## 12. 片場、攝影棚（`map_studio`）
 
-模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「片場、攝影棚」。11×9，一個副本用 1 張；四個區塊、3 個遭遇點。適合：抹除、奪取（母帶）、爆料、滅火、救援。保險箱就是母帶櫃（T2），圖上不另外標 `$`。
+模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「片場、攝影棚」。11×9，一個副本用 1 張；四個區塊、3 個遭遇點。適合：抹除、奪取（母帶）、爆料、滅火、救援、抹黑。保險箱就是母帶櫃（T2），圖上不另外標 `$`。
 
 **圖**：id `studio`，名稱「攝影棚」（單張的模板也照 `sheets` 寫一張；圖名照這一節的叫法）。
 
@@ -1782,7 +1782,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
 
 ## 16. 旅館（`map_hotel`）
 
-模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「旅館」。11×9，最多串 2 張：櫃檯與監控室、客房層。每張三個區塊、2 個遭遇點。適合：蜜罐、暗殺、救援、滅火（搶回錄影）、接待。
+模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「旅館」。11×9，最多串 2 張：櫃檯與監控室、客房層。每張三個區塊、2 個遭遇點。適合：蜜罐、暗殺、救援、滅火（搶回錄影）、接待、抹黑。
 
 ### 16.1 櫃檯與監控室（`front`）
 
