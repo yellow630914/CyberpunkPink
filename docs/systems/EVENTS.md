@@ -55,7 +55,8 @@
 | 閒話（暫定（使用者 2026-12-04；dev/adr/0026 7.5 節）） | `buzz { npc?, faction?, pc?: true, here?: true, min_heat?, fact? }`：有一則還在傳、每一個寫了的條件都對上的閒話（[MEDIA](MEDIA.md) 13.3 節）；什麼都沒寫是「有任何一則」。`here` 是傳到主角所在的這一區，`fact` 比真假（偽造的料放的是假的）。給內容寫後續（被嗆的人找上門、粉絲傳私訊），後續的數字由事件寫，閒話本身不動數字。不看內容篩選 |
 | 載具（M7） | `vehicle_owned { class? }`（有一台資料還在的車，打爛的也算）、`has_vehicle`（現在開的那一台沒打爛、載得下機甲）；效果 `vehicle_grant { id }`（給一台車，`ai: false`）；見 [DATA](DATA.md) 7.6 節 |
 | 店面（暫定，M5-shop） | `has_shop { shop? }`（有開著的店，`shop` 寫種類）、`at_own_shop { shop? }`（站在自己的店裡） |
-| 據點的人（暫定） | `home_resident { type?, npc? }`（住在你家的人，`type` 是 `lodger` 留宿、`cohabit` 同居、`contract` 契約人；住不下的不算）、`home_room { for: 'resident', npc? }`（家裡還住得下一個要睡床的人）、`home_exposed { faction? }`（家被那個勢力找到了）、`home_staff { job?, effect?, firmware? }`（家有一個家務現在作用中；家用機娘設成看家寫 `home_staff { effect: watch }`，被駭的機娘不算；`firmware: maker` 是家用機娘付著原廠韌體的訂閱、`firmware: doujin` 是換成同人韌體了，M7-small-14）。|
+| 據點的人（暫定） | `home_resident { type?, npc? }`（住在你家的人，`type` 是 `lodger` 留宿、`cohabit` 同居、`contract` 契約人；住不下的不算）、`home_room { for: 'resident', npc? }`（家裡還住得下一個要睡床的人）、`home_exposed { faction? }`（家被那個勢力找到了）、`home_staff { job?, effect?, firmware? }`（家有一個家務現在作用中；家用機娘設成看家寫 `home_staff { effect: watch }`，被駭的機娘不算；`firmware: maker` 是家用機娘付著原廠韌體的訂閱、`firmware: doujin` 是換成同人韌體了，M7-small-14）、`home_visitor { overnight? }`（家裡現在有訪客在；`overnight: true` 是有訪客留下來過夜，只看還在家的訪客，他隔天 08:00 走了就不成立；M7-small-15）。|
+| 出身（暫定，M7-small-15） | `origin { id?, corp?, fixer? }`（主角的出身；`corp: true` 是有前公司〔企業出身〕、寫勢力 id 是前公司就是那一家；`fixer: true` 是有出身的中間人、寫 fixer 的 id 是就是那一位；至少寫一個，見 [DATA](DATA.md) 的「出身的記號」）。效果裡的 `$pc.corp`、`$pc.fixer_npc` 見下面的勢力與親密度 |
 | 身體（暫定，M6-body） | `look_body { who?, field, eq?\|min?\|max? }`（見下）；`npcs` 的 `look` 條件認點號寫法 `body.<欄>`（`value` 一個或一串，有級數的另可 `min`／`max`；比 NPC 的身體用這個，`look_body` 只讀得到主角） |
 | 時間 | 時段、星期、正在發生的城市大事、離上次長休多久、帳單有沒有欠 |
 | 內容篩選（M7-engine-A） | `content_on { tag }`：玩家沒有關掉這個篩選標籤（第 6 節的標籤，或內容自己的篩選標籤）才成立。選項寫 `need` 加 `show_locked: false` 是「關掉時看不到」；「關掉時改成…」另寫一個選項，`need` 寫 `{ kind: not, of: { kind: content_on, tag } }`。任務的 `requires` 一樣能用 |
@@ -130,7 +131,7 @@
 | `sink` | ±3；流竄 AI 的接觸 ±5 | 成人場景的沉溺只由收尾段的 `sink` 任務改（[AI_TASKS](../plan/AI_TASKS.md)） |
 | `bridge` | 一項 +1 | 橋參數慢慢長（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 1 節） |
 | `tendency` | 一個標籤一點 | |
-| `hostility`、`favor`（勢力） | ±10、±5 | 每個勢力各記各的。勢力可以寫 **`$a.faction`**（那位登場角色的勢力；M7-engine-I BP8，dev/adr/0056 第五節）：導演問掛點 `director.role`，npcs 答固定與生成的人的 `faction`；他沒有勢力就換不到、那一筆略過。其他效果、條件的鍵也收 `$<代號>.faction` |
+| `hostility`、`favor`（勢力） | ±10、±5 | 每個勢力各記各的。勢力可以寫 **`$a.faction`**（那位登場角色的勢力；M7-engine-I BP8，dev/adr/0056 第五節）：導演問掛點 `director.role`，npcs 答固定與生成的人的 `faction`；他沒有勢力就換不到、那一筆略過。其他效果、條件的鍵也收 `$<代號>.faction`。**`$pc.corp`**（主角的前公司的勢力；M7-small-15，dev/adr/0070）：creation 替主角回答 `director.role`，企業出身才有；`$pc.fixer`（出身的中間人的 fixer id）、`$pc.fixer_npc`（他的 NPC id，`affinity { key: $pc.fixer_npc }` 寫「第一個中間人的親密度」）。沒有就換不到、那一筆略過 |
 | `affinity`、`loyalty`（個人） | ±8、±10 | [NPC_SYSTEM](NPC_SYSTEM.md) 第 7 節、10.4 節 |
 | `gate_clear { npc }` | 一人一道 | 清掉他現在卡住的那道「要一件關係事件」的門檻，親密度之後照常往上（[NPC_SYSTEM](NPC_SYSTEM.md) 7.4 節、[DATA](DATA.md) 第 8 節）。`ai: false`：只有內建的關係事件能用，AI 事件與「我要做別的」不能清門檻。暫定，M6 實作 |
 | `relation_tag { npc, tag \| null }` | 一人一個標籤（清除用 `null`） | 設關係標籤（[NPC_SYSTEM](NPC_SYSTEM.md) 7.2 節）。內建與 AI 都可用；**AI 只能提議、要玩家確認**，和「與主角的關係」那句一樣。M6 實作 |

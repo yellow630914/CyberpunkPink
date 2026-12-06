@@ -43,16 +43,18 @@ export function pcOriginMarks(state: Pick<GameState, 'actors' | 'pc'>): OriginMa
   return { ...(isText(o.corp) ? { corp: o.corp } : {}), ...(isText(o.fixer) ? { fixer: o.fixer } : {}) }
 }
 
-/** ready 的檢查：出身的 fixer 要是不空的文字；內容裡有中間人（fixer 這個種類有東西）時還要查得到。 */
+/** ready 的檢查（擋載入）：出身寫了 fixer，要是不空的文字。 */
 export function originFixerProblems(k: Pick<Kernel, 'content'>): string[] {
-  const p: string[] = []
-  const known = k.content.hasKind('fixer') && k.content.list('fixer').length > 0
-  for (const o of k.content.list<OriginWithFixer>('origin')) {
-    if (o.fixer === undefined) continue
-    if (!isText(o.fixer)) p.push(`origin/${o.id}：fixer 要是中間人（fixer）的 id`)
-    else if (known && !k.content.has('fixer', o.fixer)) p.push(`origin/${o.id}：fixer 引用了不存在的中間人 ${o.fixer}`)
-  }
-  return p
+  return k.content.list<OriginWithFixer>('origin').filter((o) => o.fixer !== undefined && !isText(o.fixer)).map((o) => `origin/${o.id}：fixer 要是中間人（fixer）的 id`)
+}
+
+/**
+ * 警告（Feature.warnings，不擋載入）：出身的 fixer 在內容裡查不到那位中間人。內容裡沒有任何中間人時不查（只有建角功能、或測試自帶的小包不帶中間人）。
+ * 只警告不擋：出身是 engine/data 的暫定資料（舊的轉進總包），帶中間人的內容常常是別的包；查不到時條件 origin { fixer } 照舊比 id、$pc.fixer_npc 換不到。
+ */
+export function originFixerWarnings(k: Pick<Kernel, 'content'>): string[] {
+  if (!k.content.hasKind('fixer') || k.content.list('fixer').length === 0) return []
+  return k.content.list<OriginWithFixer>('origin').filter((o) => isText(o.fixer) && !k.content.has('fixer', o.fixer)).map((o) => `origin/${o.id}：fixer 引用了不存在的中間人 ${o.fixer as string}`)
 }
 
 interface OriginCondition extends Condition { id?: string; corp?: true | string; fixer?: true | string }

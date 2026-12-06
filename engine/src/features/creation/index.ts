@@ -15,7 +15,7 @@ import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
 import { bodyBlock, installBody, normalizeBody } from './lookBody'
 import { PRIVATE_ACTION, normalizePrivate, privateBlock } from './lookPrivate'
 import { creationLimits, rule } from './model'
-import { installOrigin, originFixerProblems, originMarks } from './origin'
+import { installOrigin, originFixerProblems, originFixerWarnings, originMarks } from './origin'
 import type { OriginWithFixer } from './origin'
 import { SHEET_OWNER, creationPatch, creationSheet } from './sheet'
 import { SUBJECT_FROM, answerSubject } from './subject'
@@ -418,6 +418,10 @@ export const creationFeature: Feature = {
     k.hooks.on('body.patch', SHEET_OWNER, (q) => creationPatch(q))
     // 生圖的人物資料（M7-image-subjects）：主角的名字、性別、年齡、look.body 與私處
     k.hooks.on('image.subject', SUBJECT_FROM, ({ state, subject }) => answerSubject(state, subject))
+  },
+  // 資料檢查的警告：出身的 fixer 查不到那位中間人（不擋載入；origin.ts）
+  warnings(k) {
+    return originFixerWarnings(k)
   },
   ready(k) {
     // creation_rule 的 cyber_point_price、cyber_install_mult、gear_point_price、gear_grade_max、gear_kinds 的格式在核心的內容檢查（M4-core-gaps 第 9 項）

@@ -136,6 +136,8 @@
 - **失敗**：一夜情的檢定不寫 `fail`（同 1.1 節）：失敗時她笑一笑說改天，留在原點可以再試；平淡分支（兩個人喝完那杯、聊到天亮）由那一步不用檢定的選項代替，`os_<名>_done` 照立，線結束。
 - **利益交換**：`nature=trade`，付出好處的一方主導；好處與代價在同一步寫完，旗標 `ex_<名>_done`，不發貼文，敵對值與勢力立場都不動。拒絕不扣任何東西，她下次還會再開價（冷卻 14 天）。同一個人若同時有一夜情與利益交換，**二擇一**：立起 `os_<名>_done` 就不再擲 `ex_<名>_`，反之亦然。
 - **非自願線**（`vl_<名>_`）不屬於這兩種短線，另見 1.7 節與第 9 節。
+- **場景的簡寫**（IMP-46；轉換器 `tools/import/quests.py` 的 `_short_scene`）：短線的選項可以寫「`adult_scene`：mutual、guest、`start_position`=靠牆（…）」；沒寫的欄位照本節預設補成 `gate=ai`、`goal=none`、`circles=[[$pc,<名>]]`，`when` 本節沒有規定，選項有檢定時 `success`、沒有時 `always`（暫定，同 `bq_` 線）；`nature` 與 `role` 的詞（`mutual`、`trade`、`forced`、`guest`、`none`、`worker`、`bound`）照寫；要別的 `when`、`goal` 時用 `when=fail`、`goal=obey` 的鍵值寫法。非自願線的 `when` 一律照文件明寫。
+- **短線的檔案格式**：標頭欄位「一句話、系列 id、開頭、標籤、備註」，`**任務點**` 之後每一步一行 `N. **名字**｜at …｜條件：…｜kind `choice`。正文`，選項與「完成：」是縮排 2 格的子條列；「退化」註記同樣縮排；只有「- **事後**」「- **feed**」「**結局**」留在最左邊。非自願線的 `開頭` 寫 `start.kind: event`，由戰敗事件的選項用「特殊任務 `線 id`」開（DEFEAT_EVENTS 的 `df_lab_sanatorium`、`df_farm_platform`）。
 
 ---
 
@@ -1603,11 +1605,10 @@
    - 替她梳尾巴的毛（定力 10）：不進場景，她趴著睡著，呼嚕聲響了半個晚上，親密度 +3，`bq_sanmao_tail`。
    - 完成：`bq_sanmao_2`。
 3. **睡覺的那一團**｜at `block` 同上（村子中間的大墊子）｜條件：`bq_sanmao_2`、夜、`not district_state { state: flood }`（原本「不下雨」，AUDIT-events E20）｜kind `choice`。屋頂村的人睡覺時擠在一張大墊子上，三毛說今晚她想讓主角躺在最中間。屋頂村另外有兩位成年的野良（生成人物）也在，她問主角要不要和她們三個一起做愛。
-   - 躺到墊子中間，和三毛、兩位野良一起做愛（交涉 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,sanmao]]、`start_position`=交纏。敘述：兩位成年的野良（生成人物）也在，都先徵得同意（任務點的場景只認固定人物，圈裡只列三毛）。`bq_sanmao_pile`，立起 `bq_sanmao_end_pile`。
+   - 躺到墊子中間，和三毛、兩位野良一起做愛（交涉 10，`tendency:群與融合`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,sanmao]]、`start_position`=交纏。敘述：兩位成年的野良（生成人物）也在，都先徵得同意（任務點的場景只認固定人物，圈裡只列三毛）。`bq_sanmao_pile`，立起 `bq_sanmao_end_pile`。
    - 只和三毛一個人做愛，請其他人背過身去睡（定力 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,sanmao]]、`start_position`=面對面。`bq_sanmao_two`，立起 `bq_sanmao_end_tail`。
    - 只躺在最中間，什麼都不做：不進場景，立起 `bq_sanmao_end_pile`。
    - 完成：`bq_sanmao_3`、`bq_sanmao_life_on`。
-   - **退化**（`tendency:群與融合` 關掉）：另外兩位野良不在場，大墊子上只有主角與三毛，場景照第二個選項走，不帶 `群與融合`。
 
 **結局**（互斥）
 
@@ -1647,11 +1648,10 @@ Min 在現實裡一次只說得出三四個字，在頻道裡一次打出一整�
    - 只在頻道裡陪她聊，她不開皮（定力 10）：不進場景，她打了一個晚上的字，親密度 +3，`bq_min_skin`。
    - 完成：`bq_min_2`。
 3. **窗**｜at `block` 四號塔七樓（她的小隔間，面向天井的那扇窗）｜條件：`bq_min_2`、深夜｜kind `choice`。Min 平常站在這扇窗後面看樓下的客人。今晚她拉開窗簾，要主角站在窗前，她站在主角的背後看，也請主角隨時轉身看她，這一次她不把視線移開。
-   - 讓她看，也轉身看她（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,min]]、`start_position`=從後面（Min 站在主角背後，是 A，兩個人都朝著窗，窗外只有一片對面樓的暗窗）。`bq_min_window`，立起 `bq_min_end_window`。
+   - 讓她看，也轉身看她（誘惑 13，`tendency:窺視`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,min]]、`start_position`=從後面（Min 站在主角背後，是 A，兩個人都朝著窗，窗外只有一片對面樓的暗窗）。`bq_min_window`，立起 `bq_min_end_window`。
    - 拉上窗簾，只用螢幕（交涉 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=並躺（兩個人在一台螢幕前，Min 用打字說話，主角照著做）。`bq_min_screen`，立起 `bq_min_end_skin`。
    - 不進場景，坐在窗邊陪她看樓下：立起 `bq_min_end_skin`。
    - 完成：`bq_min_3`、`bq_min_life_on`。
-   - **退化**（`tendency:窺視` 關掉）：沒有「窗」，兩個人在她的小隔間裡面對面坐著，場景照第二個選項走，不帶 `窺視`。
 
 **結局**（互斥）
 
@@ -1691,11 +1691,10 @@ Min 在現實裡一次只說得出三四個字，在頻道裡一次打出一整�
    - 只幫她把零件擦乾淨（機械 10）：不進場景，她笑了很久，說這是她收過最好的禮物，親密度 +3，`bq_dandelion_part`。
    - 完成：`bq_dandelion_2`。
 3. **戲服**｜at `block` 四號塔七樓（社團的共用空間，只有她和主角）｜條件：`bq_dandelion_2`、夜｜kind `choice`。蒲公英為緋夜祭改了一套同人眾的戲服，帶著可以發光的關節和老接頭。她要主角試穿另一套，兩個人演同一本同人誌的兩個角色，劇本她寫好了，台詞很短。
-   - 照劇本演（表演 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,dandelion]]、`start_position`=靠牆（蒲公英的角色是 A）。`bq_dandelion_play`，立起 `bq_dandelion_end_play`。
+   - 照劇本演（表演 13，`tendency:角色扮演`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,dandelion]]、`start_position`=靠牆（蒲公英的角色是 A）。`bq_dandelion_play`，立起 `bq_dandelion_end_play`。
    - 把劇本丟掉，用自己的話（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=面對面。`bq_dandelion_free`，立起 `bq_dandelion_end_hand`。
    - 只穿著戲服逛一圈夜市：不進場景，立起 `bq_dandelion_end_play`。
    - 完成：`bq_dandelion_3`、`bq_dandelion_life_on`。
-   - **退化**（`tendency:角色扮演` 關掉）：戲服換成兩件一樣的工作服，沒有劇本，場景照第二個選項走，不帶 `角色扮演`。
 
 **結局**（互斥）
 
@@ -1867,11 +1866,10 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 完成：`bq_suzuran_3`。沒有成人場景。
 4. **兩個名字**｜at `block` 玻璃岸別墅區（他的臥室）｜條件：`bq_suzuran_3`、夜｜kind `choice`。鈴蘭把外套掛起來，換下八公分的短靴，穿著白色絲質襯衫坐在床邊，語氣和平常一樣平，說他在這間屋子裡可以回答任何一個稱呼。他把兩個稱呼交給主角選，主角叫哪一個，今晚他就是哪一個。
    - 叫他「鈴蘭姐」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,suzuran]]、`start_position`=騎乘（鈴蘭是 A，用大姐頭的口氣收尾）。`bq_suzuran_sister`，立起 `bq_suzuran_end_sister`。
-   - 叫他「小鈴蘭」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=面對面（主角是 A，他的語氣先軟下來，再用命令句求主角別停）。`bq_suzuran_sir`，立起 `bq_suzuran_end_both`。
-   - 兩個都叫，隨著他的反應換（同步 13）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=交纏。`bq_suzuran_both`，立起 `bq_suzuran_end_both`。
+   - 叫他「小鈴蘭」（誘惑 10，`tendency:性別流動`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=面對面（主角是 A，他的語氣先軟下來，再用命令句求主角別停）。`bq_suzuran_sir`，立起 `bq_suzuran_end_both`。
+   - 兩個都叫，隨著他的反應換（同步 13，`tendency:性別流動`）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=交纏。`bq_suzuran_both`，立起 `bq_suzuran_end_both`。
    - 只叫他的名字：不進場景，立起 `bq_suzuran_end_both`。
    - 完成：`bq_suzuran_4`、`bq_suzuran_life_on`。
-   - **退化**（`tendency:性別流動` 關掉）：他只以「鈴蘭姐」的樣子出現，沒有「兩個名字」的選項，場景照第一個選項走。
 
 **結局**（互斥）
 
@@ -2085,11 +2083,10 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 只替她把束腰的帶子重新繫好（定力 10）：不進場景，她閉上眼睛站了很久，說這是她沒嚐過的一種，親密度 +4，`bq_camilla_rose`。
    - 完成：`bq_camilla_2`。
 3. **香**｜at `block` 玻璃岸・別墅區，`facility`：廢教堂（⚠ 待補設施 id；祭壇）｜條件：`bq_camilla_2`、夜｜kind `choice`。卡蜜拉拿出一只小玻璃瓶，裡面是她用藥調出來的香，會讓皮膚變熱、讓人的反應慢半拍，兩個小時之後完全退掉。她說她在別人身上用了很多次，從沒有在自己身上用過，也從沒有請人替她決定用不用。
-   - 替她滴三滴，自己也沾一滴（醫療 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,camilla]]、`start_position`=交纏（兩個人一起，每二十分鐘，主角確認她的呼吸與心跳；夜課「讓我喘一下」在這一場用得到）。`bq_camilla_scent`，立起 `bq_camilla_end_scent`。
+   - 替她滴三滴，自己也沾一滴（醫療 10，`tendency:藥`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,camilla]]、`start_position`=交纏（兩個人一起，每二十分鐘，主角確認她的呼吸與心跳；夜課「讓我喘一下」在這一場用得到）。`bq_camilla_scent`，立起 `bq_camilla_end_scent`。
    - 把瓶子還給她，說今晚不用（定力 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=並躺（卡蜜拉是 A，慢，沒有藥）。`bq_camilla_clear`，立起 `bq_camilla_end_rose`。
    - 把瓶子放進主角的口袋，說下次再說：不進場景，立起 `bq_camilla_end_rose`。
    - 完成：`bq_camilla_3`、`bq_camilla_life_on`。
-   - **退化**（`tendency:藥` 關掉）：瓶子換成一杯熱的花茶，場景照第二個選項走，不帶 `藥`。
 
 **結局**（互斥）
 
@@ -2601,13 +2598,13 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 **任務點**
 
 1. **更衣室**｜at `site` 外海平台（俱樂部層）｜條件：開頭｜kind `choice`。主角被束帶綁住手腕、卸掉武器（沒有任何人受傷的描寫），在一間鋪著白色地毯的更衣室醒來。霍爾戴著米白色寬邊牛仔帽走進來，先引一句經文，再說他在告解室聽到的事：主角身上有改造，他說這種人「不乾淨」，要「洗一次」。他命令主角的手。他把規矩講得很清楚：不碰主角的臉，不碰主角的身體，主角只做他指定的每一個動作；做完他自己擦。兩名重甲女騎士站在門外，修女祕書在隔壁讀訊息，沒有人進來。
-  - 「抗拒，用力掙開束帶」（運動 16）：成功，束帶斷開，主角被瑪德蓮丟出外海平台，沒有場景，`vl_ezekiel_refused`。失敗：`adult_scene`：when=fail、nature=forced、role=bound、goal=obey、`start_position`=並躺（他躺著，主角照他的口述動作）。
-  - 「抗拒，從束帶裡滑出手」（隱匿 16）：成功，束帶斷開，主角被瑪德蓮丟出外海平台，沒有場景，`vl_ezekiel_refused`。失敗：`adult_scene`：when=fail、nature=forced、role=bound、goal=obey、`start_position`=並躺（他躺著，主角照他的口述動作）。
+  - 「抗拒，用力掙開束帶」（運動 16）：成功，束帶斷開，主角被瑪德蓮丟出外海平台，沒有場景，`vl_ezekiel_refused`。失敗：`adult_scene`：when=fail、nature=forced、role=bound、goal=obey、`start_position`=並躺（他躺著，主角照他的口述動作）；`vl_ezekiel_1`。
+  - 「抗拒，從束帶裡滑出手」（隱匿 16）：成功，束帶斷開，主角被瑪德蓮丟出外海平台，沒有場景，`vl_ezekiel_refused`。失敗：`adult_scene`：when=fail、nature=forced、role=bound、goal=obey、`start_position`=並躺（他躺著，主角照他的口述動作）；`vl_ezekiel_1`。
   - 「忍耐，照他的口述把他擺成固定的姿勢，用手服侍他」：`adult_scene`：when=always、nature=forced、role=bound、goal=obey、`start_position`=並躺（他躺著，主角照他的口述動作）。
   - 完成：`vl_ezekiel_1`。
 2. **手帕**｜at 同上｜條件：`vl_ezekiel_1`｜kind `choice`。他從左胸口袋拿出手帕，擦的是自己；他對著鏡子整理波洛領繩，說：「你什麼都沒有看見，孩子。」瑪德蓮在門口等主角。三個選項，都不進場景。
   - 「拿走他的出入紀錄」（隱匿 16）：趁他背對著鏡子。成功，主角從他腰帶上的皮夾拿到一枚人偶館出入紀錄的晶片，`vl_ezekiel_proof`。失敗：被瑪德蓮看到，被丟出外海平台，`vl_ezekiel_refused`。
-  - 「要他封口費」（交涉 19）：成功，`vl_ezekiel_paid`。敘述：他用祕書的帳戶付一筆錢（數額沒寫）。失敗：他說「孩子，你記錯了」，被丟出平台。
+  - 「要他封口費」（交涉 19）：成功，`vl_ezekiel_paid`。敘述：他用祕書的帳戶付一筆錢（數額沒寫）。失敗：他說「孩子，你記錯了」，被丟出平台，`vl_ezekiel_refused`。
   - 「什麼都不拿，離開」：`vl_ezekiel_walked`。
   - 完成：`vl_ezekiel_2`。
 

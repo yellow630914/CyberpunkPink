@@ -16,6 +16,7 @@
       "value": 25
     },
     "perk": "origin_hive",
+    "fixer": "fx_alian",
     "roster": [
       "npc_xiaomai",
       "npc_ray"
@@ -48,6 +49,7 @@
       "value": 25
     },
     "perk": "origin_corp",
+    "fixer": "fx_alian",
     "roster": [
       "npc_penny",
       "npc_ray"
@@ -69,6 +71,7 @@
       "value": 25
     },
     "perk": "origin_nomad",
+    "fixer": "fx_mara",
     "roster": [
       "npc_mashiro",
       "npc_ray"
@@ -90,6 +93,7 @@
       "value": 25
     },
     "perk": "origin_pleasure",
+    "fixer": "fx_monroe",
     "roster": [
       "npc_amber",
       "npc_ray"
@@ -111,6 +115,7 @@
       "value": 25
     },
     "perk": "origin_oldport",
+    "fixer": "fx_lubo",
     "roster": [
       "npc_nana",
       "npc_ray"
@@ -133,6 +138,7 @@
       "value": 25
     },
     "perk": "origin_sakura",
+    "fixer": "fx_chihaya",
     "roster": [
       "npc_akari",
       "npc_ray"
@@ -155,6 +161,7 @@
       "value": 25
     },
     "perk": "origin_under",
+    "fixer": "fx_bookshop",
     "roster": [
       "npc_zero",
       "npc_ray"
