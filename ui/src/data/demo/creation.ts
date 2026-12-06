@@ -78,8 +78,8 @@ export const DAILY_WEAR: Record<string, string> = {
   hive: 'it_wear_hive', corp: 'it_wear_corp', nomad: 'it_wear_nomad', pleasure: 'it_wear_pleasure', oldport: 'it_wear_oldport', sakura: 'it_wear_sakura', under: 'it_wear_under',
 }
 const ITEMS: Rec[] = [
-  // covers：佔哪幾格（EQUIPMENT 第 2 節；ADR 0072）。連身的佔上身與下身，外套類佔外套格
-  wear('it_wear_hive', '蜂巢的工裝', '洗得發白的連身工裝，膝蓋與手肘都補過。', { covers: ['upper', 'lower'] }),
+  // covers：佔哪幾格（EQUIPMENT 第 2 節；ADR 0072）。套裝與後台服佔上身與下身，外套類（含蜂巢的工裝，穿成一件外罩；M4-ui-creation 靠它和街頭外套同格）佔外套格
+  wear('it_wear_hive', '蜂巢的工裝', '洗得發白的連身工裝，膝蓋與手肘都補過。', { covers: ['outer'] }),
   wear('it_wear_corp', '社宅的制服', '剪裁合身的深色套裝，還留著前一份工作的胸牌孔。', { covers: ['upper', 'lower'] }),
   wear('it_wear_nomad', '車隊的皮外套', '被沙塵磨出光澤的皮外套，內裡縫了防水布。', { covers: ['outer'] }),
   wear('it_wear_pleasure', '番街的店服', '亮面的短外套，在霓虹底下很好看。', { covers: ['outer'] }),

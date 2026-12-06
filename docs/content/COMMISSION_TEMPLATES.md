@@ -2991,9 +2991,16 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 | `card_raid_order` | 「搜查令」：一張高數字的料 | 再守一夜 |
 | `card_trace_order` | 「追蹤她的工單」，一張高數字的料 | 潘妮「證據不夠」 |
 
+**另外五張只有 id 的牌**（IMP-54，暫定；名字與種類從用到它們的地方推）：`card_hero_clip`「英雄」（QUESTS 連動一覽：牌庫多一張「英雄」說法牌，風向 +2；花費 2）、`card_testimony`「證詞」（當事人或被關的人的證詞，說法牌，OPINION 4.3 的「當事人的訪談」；風向 1、花費 1）、`card_second_source`「第二個消息來源」（查證過的報導，說法牌；風向 1、花費 1）、`card_false_sighting`「假目擊」（`located` 換來的假消息，把鎮溺隊的目光引到別處；寫成手段牌「轉移焦點」，花費 1）、`card_lookbook`「造型集」（`taste_known`／`dressed_up` 換來的造型與喜好，料牌；聲量 3、花費 1）。這五張都沒有原文的數字，全部照既有牌近似。
+
 **牌的欄位**（IMP-53，暫定）：上表七張的 `opinion_card` 內容。牌名、說明照上表與 QUESTS 原文；數字語意表裡沒有寫成數字的，照同類既有牌近似（OPINION 4.3 節）：「高數字的料」照「內幕」（聲量 4、花費 2）高一點，寫聲量 5、花費 2；「說法牌，數字 5／3」的數字超過說法牌的風向上限 ±2，照比例寫風向 2／1（母帶花費 2、備份花費 1）；「對手不能下架」寫 `inside: true`（內幕牌的旗標）。「沒有查證時對手可以用否認讓它失效一次」（備份）、「只在第 3 階段那一場用得到」（汽油監視畫面）欄位表沒有鍵，沒有寫進來：前者是對手 AI 的規則、後者由開場表只在那一階段加牌就達成。
 
 ```json
+{ "id": "card_hero_clip", "name": "英雄", "kind": "line", "cost": 2, "wind": 2 }
+{ "id": "card_testimony", "name": "證詞", "kind": "line", "cost": 1, "wind": 1 }
+{ "id": "card_second_source", "name": "第二個消息來源", "kind": "line", "cost": 1, "wind": 1 }
+{ "id": "card_false_sighting", "name": "假目擊", "kind": "means", "cost": 1, "means": "shift" }
+{ "id": "card_lookbook", "name": "造型集", "kind": "fuel", "cost": 1, "voice": 3 }
 { "id": "card_backup_30s", "name": "備份的前三十秒", "kind": "line", "cost": 1, "wind": 1 }
 { "id": "card_gasoline_cam", "name": "後門巷子的監視畫面", "kind": "fuel", "cost": 2, "voice": 5 }
 { "id": "card_ledger_page", "name": "退伍金只付了一半的那一頁", "kind": "fuel", "cost": 2, "voice": 5 }

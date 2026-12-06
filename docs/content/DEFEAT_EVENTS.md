@@ -2935,6 +2935,24 @@
 
 ---
 
+### 四號塔的樓梯間（`df_corp_stairwell`）
+
+- **kind**：`recall`
+- **factions**：（空；只有 org_corp 開場線的 12 個「打一場」任務點的 `defeat` 指到它）
+- **tags**：沒有成人場景。
+- **fails_commission**：false（不算失敗）
+- **出處**：QUESTS 開場線 org_corp 的 3a～3m（前公司派人在四號塔收回東西，主角選「打一場」）：「戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗」；原本每點另有「失敗：設 `org_corp_item_lost`、`org_corp_recall`」。
+- **暫定（IMP-54）**：整段文字。「那樣東西被收走」沒有指哪一件物品（前公司派人要的是主角離職時帶出來的東西，QUESTS 沒有物品 id），所以不寫扣物品的效果，寫成旗標：原本 12 個點的失敗結果（`org_corp_item_lost`、`org_corp_recall`，與選項「讓他們拿走」同一組）搬進這一筆，12 個點的失敗行拿掉；後面的任務點與事件照旗標認「東西被收走了」。
+
+##### default
+
+**開場**：你最後記得的是走廊上的人影，然後你醒在四號塔的樓梯間，臉貼著冰涼的階梯。那樣東西不在你身上了，被收走了；回收單還貼在欄杆上。這一次不算失敗。
+
+- **第一段：起身**。
+  - 「爬起來。」`id: rise` 效果：`flag story:org_corp_item_lost`、`flag story:org_corp_recall`。
+
+---
+
 ### 燈塔下的泥灘（`df_legend_akatobi`）
 
 - **kind**：`legend`

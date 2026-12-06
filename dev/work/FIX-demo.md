@@ -12,7 +12,7 @@
 
 ### 改了什麼
 - `ui/src/data/demo/commission.ts`：補四位中間人的最小條目（NPC 用核心包已有的 `npc_mara`、`npc_lubo`、`npc_chihaya`、`npc_eliza_varga`；區與街區用示意世界現有的：鏽帶薔薇驛、舊港倉庫區、櫻町劇場通、地下層書店街；後台照 DISTRICTS 第 7 節的勢力 `rose`、`rouge`、`maids`，書店不寫；門路只用示意包已有的 `steal_data`、`assassinate`、`steal_net`）。沒有畫店面設施（地圖上沒有他們的店，只在資料上查得到）。
-- `ui/src/data/demo/creation.ts`：九件服裝補 `covers`：連身工裝、套裝、後台服是上身加下身；皮外套、店服、雨衣、街頭外套、企業風衣是外套格；連帽衫是上身。
+- `ui/src/data/demo/creation.ts`：九件服裝補 `covers`：套裝、後台服是上身加下身；蜂巢的工裝、皮外套、店服、雨衣、街頭外套、企業風衣是外套格；連帽衫是上身。
 
 ## 二、出身的身分附註 `class_note`
 
