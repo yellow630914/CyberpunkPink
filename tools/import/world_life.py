@@ -10,6 +10,8 @@ job（DOWNTIME 4.1 表、4.1a 資料表；EVENTS_CITY 打工「各工作的階�
 - 機率型附帶（夜市碼頭掃蕩、月台市小人情、藍月傳聞）、深夜事件、鉤子：4.1a 說寫成事件，不寫在工作上。
 
 residence（DOWNTIME 7.2 住處表、531 行舒適）：表上的數字讀表，手轉的欄在 dict/residences.json；沒寫街區的防空室 hold。
+- facility（IMP-52）：7.2 表的「設施」欄（`F1` 這樣的標記 id）→ residence.facility；標記要在 block.json 那個街區的 facilities 裡，沒有就 hold（不猜）。
+  引擎照它讓「回家」出現（DOWNTIME 7.1），開局也站在設施上（M7-small-16）。
 
 用法：python3 -I tools/import/world_life.py [--out DIR]
 """
@@ -166,6 +168,7 @@ def convert_residences(out: str = OUT) -> dict:
     sec = next(h for h in hs if h.text.startswith('7.2 '))
     dmap = load_dict('residences')['residences']
     dids = district_ids()
+    blocks = {b['id']: b for b in read_json('block.json', out)}
     entries, src, unresolved = [], {}, []
     for t in md.tables(dd, sec.line, sec.end, hs):
         if t.header[:2] != ['住處', '`id`']:
@@ -183,6 +186,15 @@ def convert_residences(out: str = OUT) -> dict:
             rent = int(re.search(r'\d[\d,]*', clean(r.cells[4])).group(0).replace(',', ''))
             buy_txt = clean(r.cells[5])
             e: dict = {'id': rid, 'name': clean(r.cells[0]), 'district': dids[clean(r.cells[2])], 'block': ex['block'], 'level': int(lv.group(1)), 'rent': rent}
+            fcell = clean(r.by.get('設施', '')) if hasattr(r, 'by') else ''
+            fm = re.search(r'\bF\d+\b', fcell)
+            if fm is None:
+                unresolved.append(unres('residence', rid, 'missing', r.line, clean(r.cells[0]), '7.2 表「設施」欄沒寫設施標記（`F` 加數字）', hold=True))
+                continue
+            if fm.group(0) not in (blocks.get(ex['block'], {}).get('facilities') or {}):
+                unresolved.append(unres('residence', rid, 'ref-missing', r.line, fcell, f'街區 {ex["block"]} 沒有設施 {fm.group(0)}', hold=True))
+                continue
+            e['facility'] = fm.group(0)
             if ex.get('start'):
                 e['start'] = True
             if int(lv.group(2)) > int(lv.group(1)):
