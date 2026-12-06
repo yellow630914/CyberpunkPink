@@ -19,7 +19,8 @@
           "blueprint"
         ],
         "requiredWhen": {
-          "tag": "absent"
+          "tag": "absent",
+          "legal": "absent"
         },
         "help": "背包裡那一種東西的 id：物品、零件、構裝、SKIN、快駭，或設計圖。"
       }
@@ -30,9 +31,64 @@
       "x-cpp": {
         "label": "物品標籤",
         "requiredWhen": {
-          "id": "absent"
+          "id": "absent",
+          "legal": "absent"
         },
         "help": "物品或設計圖的 tags 裡有這個字的任何東西。"
+      }
+    },
+    "legal": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "free",
+            "register",
+            "permit",
+            "banned"
+          ],
+          "x-cpp": {
+            "label": "一種",
+            "labels": {
+              "free": "自由",
+              "register": "登記",
+              "permit": "許可",
+              "banned": "違禁"
+            }
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "free",
+              "register",
+              "permit",
+              "banned"
+            ],
+            "x-cpp": {
+              "labels": {
+                "free": "自由",
+                "register": "登記",
+                "permit": "許可",
+                "banned": "違禁"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "幾種的陣列（任一個）"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "合法性",
+        "requiredWhen": {
+          "id": "absent",
+          "tag": "absent"
+        },
+        "help": "東西的合法性是這一種（陣列是其中任一種）：物品照物品的 legal，設計圖做成的成品照設計圖與零件裡最嚴的（全生體一律自由），零件照零件；沒寫 legal 的物品、設計圖、零件照載入時補的暫定值。「身上帶著違禁品」寫 banned。"
       }
     },
     "min": {
@@ -49,6 +105,18 @@
       "kind": "has_item",
       "id": "it_medgel_1",
       "min": 2
+    },
+    {
+      "kind": "has_item",
+      "legal": "banned"
+    },
+    {
+      "kind": "has_item",
+      "tag": "light",
+      "legal": [
+        "permit",
+        "banned"
+      ]
     }
   ]
 }
