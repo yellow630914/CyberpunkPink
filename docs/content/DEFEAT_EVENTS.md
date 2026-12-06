@@ -2888,14 +2888,14 @@
 - **tags**：沒有成人場景。
 - **fails_commission**：false。
 - **出處**：QUESTS 的「一發」第 7a 點：「戰敗（自訂）：她收刀，不帶你走，留下一張寫著日期的名片；設 `pth_gunner_duel_lost`，之後可以再來一次（原文：一週後）」。
-- **暫定**：整段文字、一週的限制怎麼擋（設計書只寫「之後可以再來一次」，引擎沒有寫「一週後才開」）。
+- **暫定**：整段文字。一週的限制（FIX-Q8）：這一筆設 `story:pth_gunner_duel_lost`（任務的旗標存成 `story:`；原本沒寫 `story:`，QUESTS 讀不到）並排一個一週後的 `later`；QUESTS 的 7a 要沒有 `pth_gunner_duel_lost`、7b 要有它加 `pth_gunner_duel_ready`，所以一週內打不了。
 
 ##### default
 
 **開場**：你倒在稻荷神社的參道上。柊已經把長刀收回鞘裡，沒有帶你走，旁邊兩側看的人也沒有人動。她在你的手邊留下一張名片，上面只寫了一個日期，一週後。
 
 - **第一段：名片**。
-  - 「收下名片。」`id: card` 效果：`flag pth_gunner_duel_lost`。
+  - 「收下名片。」`id: card` 效果：`flag story:pth_gunner_duel_lost`、`later { npc: npc_debbie_reed, after_hours: 168, flags: { pth_gunner_duel_ready: true } }`（FIX-Q8，暫定：一週後立 `pth_gunner_duel_ready`，QUESTS 的 7b 讀它；`later` 要掛一個固定 NPC，沒有更合適的，借這條線的黛比，只立旗標、不演她）。
 
 ---
 

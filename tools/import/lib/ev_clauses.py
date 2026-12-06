@@ -64,12 +64,17 @@ def _clean_tick(t: str) -> str:
 _NON_EFFECT = re.compile(r'^(adult_scene|inherit|need|show_locked|where|requires|weight_mods|fallback|ends|cast|check|tags?|feed|later)\b')
 
 
+# FIX-Q8：寫了 `npc:` 的 `later { npc: …, after_hours: …, flags: {…} }` 是真的效果（柊的一週冷卻，戰敗事件 df_duel_hiiragi）；
+# 沒有 npc 的 `later { … }`（EVENTS_CITY 那幾句說明）維持不轉。
+_LATER_EFFECT = re.compile(r'^later\s*\{\s*npc\s*:')
+
+
 def _tick_effect(t: str, names: Names, res: ClauseResult, ctx: dict) -> bool:
     """讀一段反引號。回 True 表示「這段是效果（或已處理的說明）」；False 表示不是效果（交給白話規則）。"""
     s = norm(_clean_tick(t))
     if not s:
         return True
-    if _NON_EFFECT.match(s):
+    if _NON_EFFECT.match(s) and not _LATER_EFFECT.match(s):
         return False
     if s.startswith('{') and re.search(r'\bkind\s*:', s):   # BP2：`{ kind: fight, … }` 的字面寫法不收（一種寫法：簡寫 fight { … }）；不能默默丟掉
         res.prob('field-mismatch', t, '效果的字面寫法 `{ kind: …, … }` 不收，請寫成 `種類 { … }`（例：`fight { faction: eden }`）；這一句沒有轉', hold=True)

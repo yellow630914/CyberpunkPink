@@ -34,6 +34,8 @@
    "drug_listener": "ITEMS 4.2 節表列（id drug_listener）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
    "drug_water_lily": "ITEMS 4.2 節表列（id drug_water_lily）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）",
    "drug_all_nighter_max": "ITEMS 4.2 節表列（id drug_all_nighter_max）：持續、效果、副作用、成癮（每劑；戒斷的懲罰與天數）各欄逐項對；技能與修正的名字（stat、mod、check）照 engine/src/testkit/drugCatalog.ts 的示意寫法（只讀參考）"
+  ,
+  "drug_soft_landing_sample": "ITEMS 4.2 節表列（id drug_soft_landing_sample；FIX-Q8）：持續「一次長休」寫 480 分鐘（暫定），副作用「醒來沉溺 +1」寫成 after.instant 的 sink +1（藥效過後生效，一如紅線的 sink +1），「過完一次戒斷」近似成 eases_withdrawal（暫定）；成癮欄寫「沒有」，不寫 addiction"
   }
  },
  "entries": {
@@ -1385,6 +1387,37 @@
    "basis": "drug_all_nighter_max",
    "gaps": [
     "「通宵 MAX」：輿論戰每回合編輯點 +1、開場手牌 +1：輿論戰沒有藥的掛點（M5）；副作用「到下一次睡一覺之前定力 −2」不是持續時間；沒有 drug 欄位，也沒有 use"
+   ]
+  },
+  "drug_soft_landing_sample": {
+   "drug": {
+    "duration": {
+     "minutes": 480
+    },
+    "effects": [],
+    "after": {
+     "instant": [
+      {
+       "kind": "sink",
+       "amount": 1
+      }
+     ]
+    },
+    "eases_withdrawal": true
+   },
+   "use": {
+    "ap": 1,
+    "target": "self",
+    "effects": [
+     {
+      "op": "drug"
+     }
+    ]
+   },
+   "basis": "drug_soft_landing_sample",
+   "gaps": [
+    "「一次長休就過完一次戒斷」：引擎的藥沒有「一覺過完戒斷」，近似成持續 480 分鐘（一次長休）、`eases_withdrawal`（藥效生效中戒斷的每一筆懲罰減半）（暫定）",
+    "成癮：ITEMS 寫「沒有（暫定，原文沒寫）」，不寫 addiction"
    ]
   }
  }

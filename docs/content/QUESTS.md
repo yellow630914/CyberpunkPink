@@ -607,10 +607,15 @@
    選項：
    - 接：成功：設 `pth_gunner_duel_accept`。
    - 不接：成功：設 `pth_gunner_duel_refused`。
-7a. **一對一**｜at：同上｜條件：`pth_gunner_duel_accept`｜kind：`combat`
-   主角一個人對柊。夥伴、無人機、名冊的支援都不能用。戰敗（自訂）：她收刀，不帶你走，留下一張寫著日期的名片；設 `pth_gunner_duel_lost`，之後可以再來一次（原文：一週後）。贏了，她把刀上的一片護手拆下來給你，那是獨特零件「柊」（刃，II 級）。
+7a. **一對一**｜at：同上｜條件：`pth_gunner_duel_accept`；沒有 `pth_gunner_duel_lost` 時｜kind：`combat`
+   主角一個人對柊。夥伴、無人機、名冊的支援都不能用。輸了（戰敗事件 `df_duel_hiiragi`）：她收刀，不帶你走，留下一張寫著日期的名片；設 `pth_gunner_duel_lost`，一週後可以再來一次（見 7b）。贏了，她把刀上的一片護手拆下來給你，那是獨特零件「柊」（刃，II 級）。
    戰鬥：柊（具名首領，II 級，見下）×1。
-   戰敗：自訂（見上）。
+   戰敗：`df_duel_hiiragi`（不算失敗）。
+   成功：設 `pth_gunner_duel_won`；物品「柊」。
+7b. **一對一（一週後再來）**｜at：同上｜條件：`pth_gunner_duel_accept`；`pth_gunner_duel_lost`；`flag { key: pth_gunner_duel_ready }`｜kind：`combat`
+   FIX-Q8（暫定）：「一週後才能再打」的寫法。7a 打輸時，戰敗事件 `df_duel_hiiragi` 設 `pth_gunner_duel_lost`，並排一個一週後的 `later`（168 小時）設 `pth_gunner_duel_ready`；7a 要沒有 `pth_gunner_duel_lost`，7b 要兩個旗標都在，所以一週內打不了，一週後從 7b 重打。其餘（單打、戰敗事件、成功的結果）和 7a 完全相同。
+   戰鬥：柊（具名首領，II 級，見下）×1。
+   戰敗：`df_duel_hiiragi`（不算失敗）。
    成功：設 `pth_gunner_duel_won`；物品「柊」。
 
 **結局**
@@ -6108,7 +6113,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 3. **庭院的過招**（`exam2`）｜at：`block` 玻璃岸・別墅區（庭院）｜條件：`fc_hizakura_exam_party`｜kind：`combat`
    派對散場後，橘靜讓第五席「椿」在庭院和你過招（具名敵人，III 級）。勝利條件是撐過 4 回合，或把椿打到生命一半以下；隊友不上場。輸了醒在別墅的客房，可以隔天再試，不算失敗。
    戰鬥：第五席「椿」×1（`en_hz_hk_seat`，具名）。等級：III。
-   戰敗：醒在別墅的客房（不走戰敗事件，不算失敗）。
+   戰敗：`df_exam_guestroom`（醒在別墅的客房，不算失敗）。
    成功：設 `fc_hizakura_exam_tsubaki`。
 3a. **庭院的過招：領班**（`exam2`）｜at：同上｜條件：`fc_hizakura_exam_tsubaki`｜kind：`choice`
    橘靜問你，派對上那位女僕公會派來的領班是不是家政課的叛逃者。過關：緋櫻好感 +10；椿把考核用的木刀刃送你（獨特零件「寸止」，III 級；ITEMS 的名字帶種類「刃「寸止」」，引擎查不到，暫寫在敘述）。
@@ -6325,6 +6330,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 3a. **師姐的破境考核：蘇凝**（`ascend`）｜at：同上｜條件：`fc_kunlun_pick_sign`｜kind：`combat`
    和蘇凝一對一（具名敵人，隊友不上場）。輸了可以下週再來。
    戰鬥：師姐蘇凝 ×1（具名）。
+   戰敗：`df_exam_lounge`（醒在考核場地的休息室，不算失敗）。
    成功：設 `fc_kunlun_end_elder`；歷練點 60。
 3b. **師姐的破境考核：揭發**（`ascend`）｜at：同上｜條件：`fc_kunlun_pick_expose`｜kind：`opinion`
    輿論戰，爆料，大眾議題（萬華鏡 3、緋櫻映畫 2，其他照 OPINION 3.2 的表），對手是崑崙的公關，強度 3，六回合；有那一份副本時開場多佔一格。
@@ -7460,7 +7466,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 2a. **銀章考核：過招**（`silver`）｜at：同上｜條件：`fc_maids_etiquette`｜kind：`combat`
    和金章女僕玖月過招，撐過 4 回合，或把她打到生命一半以下。
    戰鬥：金章女僕玖月 ×1（`en_maid_gold`，具名）。等級：II。
-   戰敗：醒在白手套的休息室（不算失敗）。
+   戰敗：`df_exam_lounge`（醒在白手套的休息室，不算失敗）。
    成功：設 `fc_maids_silver`；女僕公會好感 +10。敘述：公會的女僕可以召集（名冊多一位銀章女僕，II 級），僕人的門（玻璃岸與冠冕區的服務層），銀章的圍裙（獨特纖維「銀章圍裙」，II 級；ITEMS 的名字帶種類，暫寫在敘述）。
 3. **獨立派的茶會**（`tea`）｜at：`block` 櫻町・劇場通（白手套 2F）｜條件：`fc_maids_silver`；女僕公會好感 40 以上｜kind：`choice`
    獨立派要在投票前拉人。`fc_hizakura_named_defector` 時，你交出名字的那位領班這週沒有來，茶會的人都知道是誰說的：這一段開場千早親密度 −5，你要先過交涉 DC 16 才能發言（引擎沒有對應條件，寫成本文）。千早的線 ⑤ 已經走完時（`fx_chihaya_free`、`fx_chihaya_stay` 或 `fx_chihaya_left`），這一段改成「投票之後的茶會」：你的選擇只改女僕公會好感（站在結果那一邊 +5，相反 −5），結局照你的選擇記（同樣寫成本文）。
@@ -7887,6 +7893,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 硬來：成功：設 `fc_orihime_pick_fight`
 2a. **展示間的首席：硬來**（`premier`）｜at：同上｜條件：`fc_orihime_pick_fight`｜kind：`combat`
    戰鬥：展示機「織姬」×1（`en_orihime_premier`，具名）、巡邏無人機 ×2（`en_orihime_patrol`，織女的）。等級：II。
+   戰敗：織女的預設。
    成功：設 `fc_orihime_shutdown`。
 2b. **展示間的首席：韌體的紀錄**（`premier`）｜at：同上｜條件：`fc_orihime_shutdown`｜kind：`choice`
    選項：

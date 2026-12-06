@@ -7,6 +7,7 @@
  - `戰鬥：名 ×n（`en_…`，…）、名 ×n、…`：每一項一個 foe。敵人 id 的來源依序是：反引號的 `en_…`（要查得到 out/enemy.json）、
    這條線的具名敵人（named_enemies.py 轉成的 enemy 內容，IMP-50；out/enemy.named.json）、名字剛好是某個制式敵人的名字、別名（enemy_named.json 的 aliases，暫定）、
    名字是同一條線「具名敵人」裡的某一位而 enemy 內容沒有它（用它的 `base` 的制式敵人代替，近似，暫定；IMP-50 之後只剩轉不出來的才會走到）。
+ - `戰敗：`df_…`（…）`：寫戰敗事件的 id 就直接指那一筆（FIX-Q8；DOC-DF10 的具名敵人自訂戰敗）。
  - `戰敗：`<類>`（…）`：類（robbed、chrome…）對 defeat_event 的 `kind`；同一類有好幾筆時取敵人勢力對得上的第一筆（`factions`），都對不上取該類的第一筆（近似，暫定）。
    寫「不算失敗」就是只寫 defeat、不寫 fail（DATA 14.4）。「戰敗（自訂）」「戰敗：自訂」「戰敗：醒在…」這類沒有對應戰敗事件的：不寫 defeat，原文放進任務點 text（近似，暫定）。
  - `等級：II` → grade 2。
@@ -239,7 +240,8 @@ def read_combat(kind: str, items: list, cx, probs: list, where: str, node: dict,
         cm = re.match(r'^`([a-z_]+)`', d)
         am = re.match(r'^(?:([一-鿿]{1,6})的預設)', d)
         if cm and not subs.get('defeat_custom'):
-            did = _defeat_id(cm.group(1), foes, fd, notes)
+            # FIX-Q8：寫戰敗事件的 id（`df_…`）＝直接指那一筆（DOC-DF10 的具名敵人自訂戰敗）；其餘是類（kind）
+            did = cm.group(1) if cm.group(1) in fd.df_ids else _defeat_id(cm.group(1), foes, fd, notes)
             if did:
                 spec['defeat'] = did
                 rest = re.sub(r'^`[a-z_]+`', '', d).strip()

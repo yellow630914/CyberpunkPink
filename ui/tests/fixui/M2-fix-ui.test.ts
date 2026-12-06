@@ -480,6 +480,8 @@ describe('引擎修正批的跟改', () => {
   it('示意包的兩位中間人有後台勢力（backer）', async () => {
     const { demoPack } = await import('../../src/data/demo')
     const fixers = (demoPack().content as unknown as { fixer: Array<{ id: string; backer?: string }> }).fixer
-    expect(fixers.map((f) => f.backer)).toEqual(['lonestar', 'strippers'])
+    // 前兩位是手畫的店；後四位（FIX-demo）是出身點名的中間人，書店沒有後台
+    expect(fixers.slice(0, 2).map((f) => f.backer)).toEqual(['lonestar', 'strippers'])
+    expect(fixers.slice(2).map((f) => f.id)).toEqual(['fx_mara', 'fx_lubo', 'fx_chihaya', 'fx_bookshop'])
   })
 })
