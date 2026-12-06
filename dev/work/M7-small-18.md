@@ -34,8 +34,8 @@
 
 - `engine/tests/features/M7-small-18.test.ts`：24 條全過（藏匿量、護甲、透明外套與網襪、dress 的套裝、賣掉再買回來）。
 - `tools/import/tests/test_m7_small_18.py`、`test_m7_small_16.py`：17 條全過（test_m7_small_16 的「透明外套記 engine-gap」改成「不再記、是 `see_through`」）。
-- gear 相關：M1-gear、M1-gear-edge、M4-gear-m4、M6-dress（含 boundary）、M6-fix-mech-gear、M6-gear.whitebox、M7-small-16、gear-concealment.boundary、gear.whitebox 共 341 條全過；schemas、invariants-doc、layers、其餘用到 gear 的 features 測試見回報。
-- `npx tsc --noEmit` 0 錯；`python3 tools/docs/check.py` 見回報；重建後 `npm run check-pack -- packs/base/pack.json`：`ok: true`、錯誤 0（警告 1050 條，和這張單的欄位無關）。
+- gear 相關：M1-gear、M1-gear-edge、M4-gear-m4、M6-dress（含 boundary）、M6-fix-mech-gear、M6-gear.whitebox、M7-small-16、gear-concealment.boundary、gear.whitebox 共 341 條全過；另跑了 tests/features 與 tests/shell 裡用到 gear 的 68 個檔：1838 條過，2 條紅（M2-validators.whitebox 的兩條在滿載時逾時 120 秒，單獨跑、逾時放寬後 5 條全過）；invariants-doc 過；schemas 的 origin 一條紅（別的工單在改 origin 的 `class_note`，範例沒寫到，不是這張單）；m5／m6-layers 過。
+- `npx tsc --noEmit` 0 錯；`python3 tools/docs/check.py` 0 個問題；重建後 `npm run check-pack -- packs/base/pack.json`：`ok: true`、錯誤 0（警告 1050 條，和這張單的欄位無關）。
 
 ## 要總指揮決定的問題
 
@@ -43,3 +43,11 @@
 2. **網襪的「看得到腿」**：現在只有長外套扣上才算看不到。要更準，下身服裝要加「蓋不蓋腿」的欄位（裙子蓋不到、長褲蓋住），建議等內容調整時再說。
 3. 欄位表的三欄標了 `lenient`（核心不查、gear 的 `ready` 查）。若想讓核心一起查（匯入的世界編輯器就擋得到），需要核心改 `legal.ts` 的 `clothingWearProblems` 與 `kinds.ts` 的 `ItemEntry`，是 cpp-architect 的事；建議等有第二個功能也讀這些欄位時再搬。
 4. 工作樹裡還有別的代理在改的檔（QUESTS、DEFEAT_EVENTS 等）；`engine/packs/base/pack.json` 我只跑 `items.py`、`build_slice_b.py`、`build_all.py --pack-only`（不重跑別的轉換器），合成時會帶進 `tools/import/out/` 裡別人已經寫好的內容。
+
+## 總指揮審定（2026-12-06）
+
+- 收下。這張單做了：外套的藏匿量、6 件服裝的護甲 +1、衣櫃套裝能收服裝、賣掉穿著中的東西時自動脫下、透明外套、襪子的曝露度（ADR 0073）。
+- 回報列的近似（多風格、網襪、開襠開胸、小屬性）列進總表。
+- Q1：先不動。gear.stale 這行訊息要不要在畫面上藏掉，等試玩再看。
+- Q2、Q3：照建議，先維持。
+- schemas 的 origin 範例那條紅燈由 FIX-demo（class_note）處理。

@@ -168,6 +168,27 @@ def convert_goals(doc: md.Doc, hs: list) -> dict:
     return {'entries': entries, 'src': src, 'unresolved': unresolved, 'skipped': skipped, 'doc_ids': doc_ids}
 
 
+# ---- opinion_card（IMP-53） ----
+
+def convert_cards(doc: md.Doc, hs: list) -> dict:
+    """「特殊任務專用的議題、牌與直播目標」那一節的 ```json 圍欄裡的 `card_*` 物件 → opinion_card（欄位照原樣；數字是暫定的近似，見文件的說明）。"""
+    entries, src, unresolved, doc_ids = [], {}, [], {}
+    for f in md.fences(doc):
+        if f.lang != 'json' or '"card_' not in f.text:
+            continue
+        vals, errs = decode_objects(f.text)
+        for e in errs:
+            unresolved.append({'kind': 'opinion_card', 'id': None, 'class': 'field-mismatch', 'line': f.line, 'text': f.text[:40], 'reason': f'JSON 讀不完：{e}'})
+        for v in vals:
+            if not (isinstance(v, dict) and isinstance(v.get('id'), str) and v['id'].startswith('card_')):
+                continue
+            s2 = md.section_of(hs, f.line, 2)
+            doc_ids[v['id']] = {'line': f.line, 'title': v.get('name', '')}
+            entries.append(dict(v))
+            src[v['id']] = {'doc': DOC, 'section': (s2.text if s2 else '') + ' / 牌的欄位（IMP-53；數字照同類既有牌近似，暫定）', 'line': f.line}
+    return {'entries': entries, 'src': src, 'unresolved': unresolved, 'skipped': {}, 'doc_ids': doc_ids}
+
+
 def validate_simple(kind: str, r: dict, extra_ok=None) -> dict:
     table = schema.load_schema(kind)
     ok, rejected = [], {}
@@ -467,6 +488,8 @@ def doc_ids_of(kind: str, root: str = ROOT) -> dict:
     hs = md.headings(doc)
     if kind == 'stream_goal':
         return convert_goals(doc, hs)['doc_ids']
+    if kind == 'opinion_card':
+        return convert_cards(doc, hs)['doc_ids']
     if kind == 'commission_modifier':
         return convert_modifiers(doc, hs)['doc_ids']
     r = convert_types_links(doc, hs)
@@ -490,6 +513,11 @@ def main(argv=None) -> int:
     vg = validate_simple('stream_goal', g)
     _write(a.out, 'stream_goal', vg['entries'], vg['src'], g['unresolved'], g['skipped'], vg['rejected'])
     print(f'stream_goal：寫出 {len(vg["entries"])} 筆（文件 {len(g["doc_ids"])} 個 id：圍欄 {len(g["entries"])}、只登記 {len(g["skipped"])}；沒過欄位表 {len(vg["rejected"])}）')
+    # opinion_card（IMP-53）
+    c = convert_cards(doc, hs)
+    vc = validate_simple('opinion_card', c)
+    _write(a.out, 'opinion_card', vc['entries'], vc['src'], c['unresolved'], c['skipped'], vc['rejected'])
+    print(f'opinion_card：寫出 {len(vc["entries"])} 筆（文件 {len(c["doc_ids"])} 個 id；沒過欄位表 {len(vc["rejected"])}）')
     # commission_modifier
     m = convert_modifiers(doc, hs)
     vm = validate_simple('commission_modifier', m)

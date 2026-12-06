@@ -54,6 +54,7 @@ class World:
         self.factions = {f['id'] for f in _jl('faction')}
         p = os.path.join(ROOT, 'engine', 'data', 'rules', 'opinion_cards.json')
         self.cards = {c['id'] for c in json.load(open(p, encoding='utf-8'))} if os.path.exists(p) else set()
+        self.cards |= {c['id'] for c in _jl('opinion_card')}   # IMP-53：COMMISSION_TEMPLATES 的自訂牌（out/opinion_card.json）
         p = os.path.join(ROOT, 'engine', 'data', 'rules', 'fixer_rules.json')
         self.net_layers: dict = {}
         if os.path.exists(p):
@@ -697,7 +698,7 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                 links[lk] = _link_def(lk, T, notes)
             ac = row.get('add_card')
             if ac and ac not in w.cards:
-                notes.append(f'開場表的牌 {ac} 沒有 opinion_card 內容（文件只在 COMMISSION_TEMPLATES 用一句話登記，數字語意不明）：這一列不寫 add_card（暫定）')
+                notes.append(f'開場表的牌 {ac} 沒有 opinion_card 內容（IMP-53 只補了 COMMISSION_TEMPLATES 登記的 7 張，這一張文件沒有任何說明）：這一列不寫 add_card（暫定）')
                 row.pop('add_card')
         flagged = []
         for row in setup.get('from_links') or []:
