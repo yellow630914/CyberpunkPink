@@ -25,10 +25,15 @@
 - 比對：AUDIT 清單（missing.json 實際 106 筆，AUDIT 寫 105）除不搬的 7 筆，全部在總包。
 - unittest 591 全綠；docs check 0 個問題。
 - `en_ev_*` 12 個的 `fragment.source`：11 個指到 `npc_*` 且都在包裡；`en_ev_concierge`（原點首領）source 本來就是 null。
-- 長冒煙 real-pack-smoke：見回報。
+- 長冒煙 real-pack-smoke：1 檔 4 測試全過，無非預期例外（157 秒）。
 
 ## 問題
 1. AUDIT 說 npc 殼 41 個，實際表是 42 列含 `npc_encore`；AUDIT 的 41 個名單漏了 encore，已一併補。
 2. `nt_colony_stall` 的「坐下來談」設計書寫「目前沒有效果」，照轉成空 outcomes；選項檢定、旗標沿用 `deep:knows_price`（不含自稱）。`nt_deep_trader` 本身仍因 `deep:knows_price_<自稱>` 條件讀不懂而放著（不在本單）。
 3. 切片 C 的包（slice-c.pack.json）在 quests.py 補 `npc_xiaochu` 之前合成，所以 npc 比 out/npc.json 少 1，test_world 兩處對應調整。殼角色沒有 `kind`，test_world 改用 `.get('kind')`。
 4. 重跑 world_people 會把 npc.json 蓋掉，所以 npc_shells 必須排在它之後（STEPS 已排）。
+
+## 總指揮審定（2026-12-06）
+
+- 收下。42 個殼角色、npc_crow、npc_shirayuri、nt_colony_stall，以及用 --picks 補的 54 筆。總包 53 種、4611 筆；不加 --fill-legacy，check-pack 0 錯。
+- `nt_deep_trader` 的條件 `deep:knows_price_<自稱>` 還讀不懂，留著，等任務那一輪收尾時一起處理，列進總表。
