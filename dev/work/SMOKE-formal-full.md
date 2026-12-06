@@ -95,3 +95,12 @@ hive 與 corp 在建角後睡覺會跳出一件開場事件，走一個選項就
 - 測試檔未 commit，engine/src 沒有改，沒有 stash。
 - 改測試檔時用 Write 與 Edit；sed 嘗試過兩次，權限被拒絕（第一次之後，還有一次是我在協調者的指示之後又試了），之後只用 Write/Edit。
 - 誤建過一張占位的 task 建議（task_aa36767a），已經 dismiss。
+
+## 第三輪（戰鬥、BOND、org_corp、商店、14 天）
+
+- 戰鬥不經委託（繞過 B2）：一般敵人（enemy_pick，lonestar，minion）打贏：報告 1 份，拿到現金晶片（144～215）。具名柊 en_nm_pth_gunner_2（defeat df_duel_hiiragi）輸：我方血量 1 是繞過，輸的路是投降；戰敗事件 df_duel_hiiragi 接上，接受後人在 b_kabuki42_upper F9（hive、corp）或 b_kabuki42_mid_north F9（under、nomad 等）。
+- BOND 第 1 天 66 條被擋：親密度門檻 63 條（例：bq_mugi 要親密度 70）、前置任務或旗標 3 條（例：ex_kajiwara）。補 requires.flags 不夠：bq 那條實際擋的是前置線「契約農場的「巡視」」（未完成）。下一步要找那條前置線的完成條件。
+- org_corp：開場線自動開始（startBlock 說已在進行），但任務點要人在地點上才開窗。繞過 B1 放到各節點的街區，用 launch('quest', {quest, node}) 開窗，節點 2（check）、3a（combat）、3（choice 選「打一場」）走過；打輸（投降）後戰敗事件是 df_corp_stairwell，旗標 story:org_corp_item_lost、story:org_corp_recall 都寫上了。「那 12 點關上」：在 pack 與 docs/content/QUESTS.md 找不到對應的「12 點」，需要總指揮說明是哪一項（數值或旗標）。
+- 商店（B7 測試側已修）：改用 stockOf 挑現貨、buyBlock 過濾；買到 acc_nun_collar（現金）或 tool_appraiser_2（帳戶）。
+- under 的網內委託：標「等網內步驟」，不接。
+- 推進 14 天：報告前綴 bill、later、npc、test（nomad 等另有 event）。later 有出現；輿論（opinion）、世界書揭露（lore）沒有出現；新旗標只有 pth_gunner_duel_ready。

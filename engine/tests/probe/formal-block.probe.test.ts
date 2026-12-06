@@ -19,7 +19,8 @@ import { eligibleTypes, generateTrace, registeredFaces } from '../../src/feature
 import { chooseOption, eventView } from '../../src/features/director'
 import { boardBlock, taxiBlock } from '../../src/features/transit'
 import { stationHere, stationsOf, transitOf } from '../../src/features/transit/model'
-import { rideTo, walkTo } from '../../src/testkit'
+import { advance, alight, board as boardRide, wait } from '../../src/features/transit'
+import { walkTo } from '../../src/testkit'
 
 vi.setConfig({ testTimeout: 280_000 })
 
@@ -32,8 +33,16 @@ const L: string[] = []
 const MISMATCH: string[] = []
 const w = (...s: string[]): void => void L.push(...(s.length ? s : ['']))
 
+/** 假設的資料修法（只在探針的記憶體裡改，不寫回包）：special_map.fits 的每一項補 `ct_type_` 前綴，讓它和 commission_type 的 id 對得上。 */
+function patchedFits(): typeof FORMAL.content {
+  const c = structuredClone(FORMAL.content)
+  for (const m of c.special_map!) if (Array.isArray(m.fits)) m.fits = (m.fits as string[]).map((f) => (f.startsWith('ct_type_') ? f : `ct_type_${f}`))
+  return c
+}
+let CONTENT: typeof FORMAL.content = FORMAL.content
+
 function newFormal(): Game {
-  return new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never, strict: true, ai: { ai: 0 } } as never)
+  return new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: CONTENT }] as never, strict: true, ai: { ai: 0 } } as never)
 }
 
 function draftFor(g: Game, origin: string): CreationDraft {
@@ -73,6 +82,25 @@ function clear(g: Game): number {
     n++
   }
   return n
+}
+
+/** 搭一趟：每一步之間把眼前的事件走完（rideTo 不處理月台與車上開出來的事件）。 */
+function ride(g: Game, line: string, dest: string, details: string[]): void {
+  const log: string[] = []
+  const step = (name: string, d: Parameters<Game['commit']>[0]): ReturnType<Game['commit']> => {
+    const r = g.commit(d)
+    const n = clear(g)
+    log.push(`${name}${n ? `（之後處理了 ${n} 件事件）` : ''}`)
+    return r
+  }
+  step('上車', boardRide(g.k, g.state, { line, pay: 'cred', dest }))
+  step('等車', wait(g.k, g.state))
+  for (let i = 0; i < 20; i++) {
+    const r = step('坐一站', advance(g.k, g.state))
+    if (r.some((x) => x.outcome.summary.includes('這是你要去的那一站'))) break
+  }
+  step('下車', alight(g.k, g.state))
+  details.push(`- 搭車流程：${log.join(' → ')}`)
 }
 
 interface BlockDef { id: string; district?: string; name?: string; kind?: string; exits?: Record<string, { to: string; arrive?: string }>; facilities?: Record<string, { type: string; name: string }> }
@@ -140,10 +168,13 @@ describe('探針：正式世界的兩個阻斷', () => {
         let steps = 0
         const t0 = g.state.time
         for (const [b, m] of path) {
-          expect(g.state.location.block).toBe(b)
-          const rs = walkTo(g, m)
-          steps += rs.length
-          clear(g)
+          if (g.state.location.block !== b) { details.push(`- 走偏了：應該在 ${b}，實際在 ${g.state.location.block}`); break }
+          try {
+            const rs = walkTo(g, m)
+            steps += rs.length
+            const n = clear(g)
+            details.push(`- ${b} 走出口 ${m}：${rs.length} 份報告（${rs.map((r) => r.action).join('、')}）${n ? `，之後處理了 ${n} 件事件` : ''}；現在在 ${g.state.location.block}`)
+          } catch (e) { details.push(`- ${b} 走出口 ${m} 失敗：${(e as Error).message}`); break }
         }
         details.push(`- 走了 ${steps} 份報告，到 ${g.state.location.block}；時間 ${JSON.stringify(t0)} → ${JSON.stringify(g.state.time)}`)
       }
@@ -159,7 +190,7 @@ describe('探針：正式世界的兩個阻斷', () => {
       const dest = stations.find((s) => s.block !== here2 && s.lines.some((l) => l.line === line))
       if (stationHere(g.k, g.state) && dest) {
         const stopId = (FORMAL.content.transit_line!.find((l) => l.id === line) as unknown as { stops: Array<{ id: string; block: string }> }).stops.find((s) => s.block === dest.block)!.id
-        rideTo(g, line, stopId)
+        try { ride(g, line, stopId, details) } catch (e) { details.push(`- 搭車失敗：${(e as Error).message}`) }
         details.push(`- 搭 ${line} 到 ${dest.key}（${dest.block}）；visited = ${JSON.stringify(transitOf(g.state).visited)}`)
         const back = stations.find((s) => s.block === here2)!
         const why = taxiBlock(g.k, g.state, back.key)
@@ -202,6 +233,11 @@ describe('探針：正式世界的兩個阻斷', () => {
         for (const x of tr.tries) if (x) reasons.set(x.replace(/\d+/g, 'N'), (reasons.get(x.replace(/\d+/g, 'N')) ?? 0) + 1)
       }
     }
+    const noMap = [...reasons.keys()].filter((r) => r.includes('fits 含')).length
+    if (noMap > 0) {
+      MISMATCH.push('**B2** 開局七個出身的中間人看板全是 0 件（under 的伊萊莎只有 salvage 一種生得出來）：每個類型的生成都卡在「沒有 fits 含 ct_type_X 的地圖可以放下這一件」。規格（dev/work/M2-commission-gen.md「每天三件」、`gen.ts:78` OFFERS_PER_DAY；dev/work/M2-commission-gen.md 第 23 行「地圖從 `fits` 含這個類型的模板裡抽」；docs/systems/DATA.md 9.3 節樣本 `fits: ["steal_data", …]` 與 1890 行類型 id 是 `ct_type_<x>`）兩邊的寫法合不起來：包裡 132 張 special_map 的 `fits` 全是不帶前綴的短碼（19 種類型 0 種對得上），引擎 `features/fixer/gen.ts:920` 用 `m.fits.includes(type.id)` 全字比對。')
+      MISMATCH.push('**B2-b** `ct_type_smear` 沒有任何 special_map 的 `fits` 列它（補前綴之後仍失敗）；規格 docs/content/COMMISSION_TEMPLATES.md 的抹黑模板「常抽的地圖：俱樂部、旅館、辦公樓層、宅邸、片場」，這五張圖的 `fits` 沒有 smear。')
+    }
     w('', '### 失敗原因彙總（數字抹成 N）', '')
     for (const [r, n] of [...reasons].sort((a, b) => b[1] - a[1])) w(`- ${n} 次：${r}`)
     w(...per)
@@ -220,6 +256,41 @@ describe('探針：正式世界的兩個阻斷', () => {
       w(`- 挑得到 ${okCount.n} 格；挑不到 ${bad.length} 格`)
       for (const b of bad.filter((x) => x.includes('挑不到敵人')).slice(0, 60)) w(`  - ${b}`)
     }
+  })
+
+  it('B2 假設的資料修法：fits 補 ct_type_ 前綴之後，下一道門在哪', () => {
+    CONTENT = patchedFits()
+    try {
+      w('', '## B2 假設的修法（只在探針記憶體裡把 special_map.fits 每項補 `ct_type_` 前綴；不改包、不改 engine/src）', '')
+      const g = start('hive')
+      const fixers = g.k.content.list<{ id: string; kinds: string[] }>('fixer')
+      const reasons = new Map<string, number>()
+      const per: string[] = []
+      let okTypes = 0
+      let allTypes = 0
+      for (const fx of fixers) {
+        const types = eligibleTypes(g.k, fx as never)
+        for (const t of types) {
+          allTypes++
+          const tr = generateTrace(g.k, g.state, { fixer: fx as never, seed: `${fx.id}/1/0`, type: t.id })
+          if (tr.offer) okTypes++
+          const uniq = [...new Set(tr.tries.map((x) => x ?? 'OK'))]
+          per.push(`- ${fx.id} / ${t.id}：${tr.offer ? '成功' : '失敗'}（重抽 ${tr.tries.length} 次）${tr.offer ? '' : `：${uniq.join(' ／ ')}`}`)
+          for (const x of tr.tries) if (x) reasons.set(x.replace(/\d+/g, 'N'), (reasons.get(x.replace(/\d+/g, 'N')) ?? 0) + 1)
+        }
+      }
+      w(`- 每個中間人 × 每種 eligible 類型（共 ${allTypes} 組）：成功 ${okTypes} 組`)
+      for (const [r, n] of [...reasons].sort((a, b) => b[1] - a[1])) w(`  - 失敗原因 ${n} 次：${r}`)
+      w(...per, '')
+      w('| 出身的中間人 | 看板件數（board.offers） | 可接（無 block） |', '|---|---|---|')
+      for (const o of ORIGINS) {
+        const gg = start(o)
+        const fx = String((FORMAL.content.origin!.find((x) => x.id === o) as { fixer: string }).fixer)
+        const view = fixerBoard(gg.k, gg.state, fx)
+        w(`| ${fx}（${o}） | ${view.offers.length} | ${view.offers.filter((r) => !r.block).length} |`)
+        if (view.offers.length === 0) MISMATCH.push(`**B2-patched-${o}** 補了前綴之後 ${fx} 的看板仍是 0 件`)
+      }
+    } finally { CONTENT = FORMAL.content }
   })
 
   it('寫檔', () => {
