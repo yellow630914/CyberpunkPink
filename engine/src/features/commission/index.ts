@@ -48,15 +48,15 @@ import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
 
 export {
-  ACTIVITY, BRANCH_KINDS, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RULE_KIND, SCALE_STAGES, SUPPRESS_FACTION, TRACE_MIN,
-  commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, stageName,
+  ACTIVITY, BRANCH_KINDS, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RANK_POINTS, RULE_KIND, SCALE_STAGES, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, SUPPRESS_FACTION, TRACE_MIN,
+  commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, encounterPoints, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, scaleEncounter, squadBudget, stageName,
 } from './model'
 export type {
   AuxOutcome, AuxResult, AuxState, BranchDef, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
 } from './model'
 export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'
-export { AIRGAP_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkGoal, chooseBranch, chooseFace, enterDraft, faceViews, finish, goalView, milestone, playScene, replay, retreat, targetCast } from './run'
+export { AIRGAP_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkGoal, chooseBranch, chooseFace, enterDraft, faceViews, finish, goalView, milestone, playScene, replay, retreat, squadOf, targetCast } from './run'
 export type { BranchInput, BranchView, FaceView, GoalView } from './run'
 export { REINFORCE_MARK, TRACE_MARKS, commissionView, stageEffects } from './view'
 export type { AuxFaceView, CommissionView, LinkRow, TrackNode } from './view'

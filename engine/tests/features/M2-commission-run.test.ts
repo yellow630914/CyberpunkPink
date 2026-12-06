@@ -15,7 +15,7 @@ import { exploreFeature } from '../../src/features/explore'
 import {
   COMMISSION_ALLOW, breathe, checkGoal, chooseBranch, chooseFace, commissionFeature, commissionProblems, commissionView, encounterAfter, enterDraft, finish, milestone, playScene, readRun, replay, retreat,
 } from '../../src/features/commission'
-import { TEST_COMBAT, makeGame, observed, playOut, stateHash, testWeapon } from '../../src/testkit'
+import { TEST_COMBAT, makeActor, makeGame, observed, playOut, stateHash, testWeapon } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
 
@@ -173,13 +173,16 @@ const OBSERVER: Feature = {
   },
 }
 
-interface Opts { seed?: number; features?: Feature[]; pc?: Rec; content?: ContentPack[]; patch?: Partial<GameState> }
+/** 出戰人數（含主角）；預設四人：遭遇照模板原樣放（FIX-scale：不足四人才縮減，縮減本身在「遭遇照出戰人數縮減」那一組驗） */
+interface Opts { seed?: number; features?: Feature[]; pc?: Rec; content?: ContentPack[]; patch?: Partial<GameState>; squad?: number }
+/** 夥伴（companion 一出生就在隊伍裡）：補到出戰人數 */
+const crewOf = (squad: number) => Array.from({ length: Math.max(0, squad - 1) }, (_, i) => makeActor({ id: `crew_${i + 1}`, name: `夥伴${i + 1}`, role: 'companion' }))
 function setup(o: Opts = {}) {
   SEEN.rest.length = 0
   SEEN.ends.length = 0
   const t = makeGame({
     seed: o.seed, features: [exploreFeature, enemiesFeature, defeatFeature, TEST_COMBAT, GEAR as never, commissionFeature, OBSERVER, ...(o.features ?? [])],
-    content: o.content ?? [PACK], pc: (o.pc ?? STRONG) as never, ...(o.patch ? { patch: o.patch } : {}),
+    content: o.content ?? [PACK], pc: (o.pc ?? STRONG) as never, actors: crewOf(o.squad ?? 4), ...(o.patch ? { patch: o.patch } : {}),
   })
   return t
 }

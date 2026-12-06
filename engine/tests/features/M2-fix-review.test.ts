@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature, Kernel, ReportDraft } from '../../src'
 import { Rng, attachActivityEnd, endActivity, hash32, isRecord, meterOf } from '../../src'
-import { BATTLE_SETUPS, STRONG_PC, SUNDAY_MORNING, makeCityGame, makeCommissionGame, makeGame, makeWorldGame, playOut, playStage, stateHash, untilIdle } from '../../src/testkit'
+import { BATTLE_SETUPS, STRONG_PC, SUNDAY_MORNING, makeActor, makeCityGame, makeCommissionGame, makeGame, makeWorldGame, playOut, playStage, stateHash, untilIdle } from '../../src/testkit'
 import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
 import { directorOf } from '../../src/features/director'
 import { accept, board as fixerBoard, fixerFeature, go, jobOf } from '../../src/features/fixer'
@@ -631,8 +631,10 @@ describe('應修 7：目標勢力的敵對值對委託的後果（FACTIONS 6.1 �
 describe('應修 7：真的副本——敵對值讓守備多一個雜兵、警戒起始升高', () => {
   /** 接案（makeCommissionGame 已經接好）、把目標勢力的敵對值設成 h、出發、選現實面與強攻，看第一個階段地圖上的守備與警戒。 */
   function openStage(h: number) {
-    const t = makeCommissionGame({ seed: 6 })
+    // 出戰四人（主角、行者、兩位夥伴）：FIX-scale 之後不足四人遭遇會照人數縮減，多出來的那個雜兵會先被砍掉；這一條要的是四人的面
+    const t = makeCommissionGame({ seed: 6, actors: [1, 2].map((i) => makeActor({ id: `crew_${i}`, name: `夥伴${i}`, role: 'companion' })) })
     const g = t.game
+    g.commit(sys([{ op: 'party', id: 'crew_1' }, { op: 'party', id: 'crew_2' }]))
     const target = String(jobOf(g.state, t.job)!.commission.target_faction)
     g.commit(sys([{ op: 'meter', kind: 'hostility', key: target, set: h }]))
     g.commit(go(g.k, g.state, t.job))

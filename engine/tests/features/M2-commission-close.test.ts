@@ -13,7 +13,7 @@ import { exploreFeature } from '../../src/features/explore'
 import {
   DEFAULT_COMMISSION_RULES, HOSTILITY_EFFECT, RATINGS, XP_EFFECT, breathe, chooseBranch, chooseFace, commissionFeature, commissionView, failedOf, fallout, rate, readRun, retreat, xpFor,
 } from '../../src/features/commission'
-import { TEST_COMBAT, makeGame, playOut, stateHash, testWeapon } from '../../src/testkit'
+import { TEST_COMBAT, makeActor, makeGame, playOut, stateHash, testWeapon } from '../../src/testkit'
 import { meterFeature, testMeter } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
@@ -166,12 +166,15 @@ const OBSERVER: Feature = {
   },
 }
 
+/** 三位夥伴（companion 一出生就在隊伍裡；加主角四人） */
+const CREW = [1, 2, 3].map((i) => makeActor({ id: `crew_${i}`, name: `夥伴${i}`, role: 'companion' }))
 interface Opts { seed?: number; features?: Feature[]; pc?: Rec; content?: ContentPack[]; patch?: Partial<GameState> | { rules: Rec } }
 function setup(o: Opts = {}) {
   SEEN.ends.length = 0
   return makeGame({
     seed: o.seed, features: [exploreFeature, enemiesFeature, defeatFeature, TEST_COMBAT, GEAR as never, commissionFeature, HOSTILITY, XP, OBSERVER, ...(o.features ?? [])],
-    content: o.content ?? [PACK], pc: (o.pc ?? STRONG) as never, ...(o.patch ? { patch: o.patch as never } : {}),
+    // 四人出戰（FIX-scale：不足四人遭遇會照人數縮減；這一份測試要的是模板原樣的遭遇）
+    content: o.content ?? [PACK], pc: (o.pc ?? STRONG) as never, actors: CREW, ...(o.patch ? { patch: o.patch as never } : {}),
   })
 }
 type G = ReturnType<typeof setup>['game']

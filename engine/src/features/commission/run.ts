@@ -14,8 +14,8 @@ import { netTeam, settleAux } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
 import type { BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Rank, Run, RunPick, RouteEntry } from './model'
 import {
-  ACTIVITY, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, OPINION_LINKS, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, faceOf, gradeOf,
-  isLast, netFx, normalSetup, opinionFaceRules, opinionSetupRequired, readRun, runChange, stageName, stagesOf,
+  ACTIVITY, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, OPINION_LINKS, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, encounterPoints, faceOf, gradeOf,
+  isLast, netFx, scaleEncounter, normalSetup, opinionFaceRules, opinionSetupRequired, readRun, runChange, stageName, stagesOf,
 } from './model'
 
 declare module '../../core' {
@@ -303,6 +303,12 @@ const foeRef = (def: CommissionEntry, n: number, grade: number, rank: Rank, i: n
   ...(attached && attached.length > 0 ? { attached: attached.map((a) => ({ ...(a as object) })) } : {}),
 })
 
+/** 出戰人數：主角加召集進這一趟的夥伴（state.party；沒有主角的世界照 party 算），至少 1。委託遭遇照它縮減（dev/adr/0075）。 */
+export function squadOf(state: Pick<GameState, 'pc' | 'party' | 'actors'>): number {
+  const ids = new Set([...(state.pc ? [state.pc] : []), ...state.party].filter((id) => !!state.actors[id]))
+  return Math.max(1, ids.size)
+}
+
 interface MapPlan {
   changes: Change[]
   map: string
@@ -352,13 +358,20 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const sheet = new Sheet(map.sheets.find((s) => s.id === sheetId)!)
   const post = face.post !== undefined ? sheet.marker(face.post) : firstGuard(sheet)
   // 事件的 commission_mod 多出來的人接在主遭遇後面（各自的勢力；沒有遭遇的階段也放在那個保全崗）
-  const foes: Array<{ rank: Rank; faction?: string }> = [...ranks.map((rank) => ({ rank })), ...(post ? fx.plus : [])]
+  const wanted: Array<{ rank: Rank; faction?: string }> = [...ranks.map((rank) => ({ rank })), ...(post ? fx.plus : [])]
+  // 執行時縮減（ENEMIES 第 13 節、dev/adr/0075）：預算是對四人的面算的，出戰人數不足四人時每少一人 −1.5 點；模板不改，這裡照人數砍尾巴
+  const squad = squadOf(state)
+  const scaled = scaleEncounter(wanted, encounterPoints((face.encounter ?? []) as Rank[]), squad)
+  const foes = scaled.foes
   const guards: Record<string, { foes: UnitRef[]; faction: string }> = post && foes.length > 0 ? { [post.id]: { foes: foes.map((f, i) => foeRef(def, n, grade, f.rank, i + 1, i === 0 ? face.attached as unknown[] | undefined : undefined, f.faction ?? def.target_faction)), faction: def.target_faction } } : {}
-  // 詞條多一場遭遇（M7-engine-followups-5 GP10）：放在第二個保全崗（不是放這一段遭遇的那一個）；版面沒有第二個 G 就不放
+  // 詞條多一場遭遇（M7-engine-followups-5 GP10）：放在第二個保全崗（不是放這一段遭遇的那一個）；版面沒有第二個 G 就不放；同樣照人數縮減
   const second = fx.extra ? (sheet.def.cells ?? []).filter((c) => c.mark === 'G' && c.id !== post?.id)[0] : undefined
+  let extraCut = 0
   if (fx.extra && second) {
     const faction = fx.extra.faction ?? def.target_faction
-    guards[second.id] = { foes: fx.extra.ranks.map((r, i) => foeRef(def, n, grade, r, `x${i + 1}`, undefined, faction)), faction }
+    const extra = scaleEncounter(fx.extra.ranks.map((rank) => ({ rank })), encounterPoints(fx.extra.ranks), squad)
+    extraCut = fx.extra.ranks.length - extra.foes.length
+    guards[second.id] = { foes: extra.foes.map((f, i) => foeRef(def, n, grade, f.rank, `x${i + 1}`, undefined, faction)), faction }
   }
   // 增援：詞條可以換勢力、改人數（0 是這一段沒有增援）
   const reinforceN = fx.reinforce?.count ?? rules.reinforce_count
@@ -395,6 +408,9 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   if (ranks.length < (face.encounter?.length ?? 0)) notes.push(`守備只剩 ${ranks.length} 個。`)
   if (ranks.length > base.length) notes.push('對方認得你，守備多了人。')
   if (fx.extra && second) notes.push(`${second.name ?? second.id}多了一組人。`)
+  // 照人數縮減的要讓玩家看得出來（守備與詞條多的那一組各說一次）
+  if (foes.length < wanted.length) notes.push(`隊伍只有 ${squad} 人，守備照人數縮減：${wanted.length} 個減成 ${foes.length} 個（預算 ${Math.max(0, scaled.budget)} 點）。`)
+  if (extraCut > 0) notes.push(`隊伍只有 ${squad} 人，${second?.name ?? second?.id}那一組也照人數縮減了 ${extraCut} 個。`)
   if (controlled.length > 0) notes.push('內海那邊接管了控制節點，那幾區的監視器與門鎖聽你的。')
   if (direct) notes.push('不必探索，直接到了遭遇的地方。')
   if (fx.plus.length > 0) notes.push(post ? `之前的事讓守備多了 ${fx.plus.length} 個人。` : '之前的事該讓守備多幾個人，但這張地圖沒有保全崗，沒有算。')

@@ -16,7 +16,9 @@ import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationBlocks, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
 import { sleepDraft } from '../../src/features/rest'
-import { accept, board, go, latestJob, readFixer } from '../../src/features/fixer'
+import { accept, board, go, jobOf, latestJob, readFixer } from '../../src/features/fixer'
+import { sceneAct, sceneRawOf } from '../../src/features/scene'
+import { equip } from '../../src/features/gear/equip'
 import { eligibleTypes } from '../../src/features/fixer/gen'
 import { payOptions } from '../../src/features/fixer/board'
 import { defeatOf, acceptDefeat } from '../../src/features/defeat'
@@ -27,7 +29,7 @@ import { actNode, openNode, windowOf } from '../../src/features/quest/run'
 import { startBlock, startPlan } from '../../src/features/quest/start'
 import { dressDraft } from '../../src/features/gear/dress'
 import { meterOf } from '../../src/core/state/meters'
-import { chooseBranch, chooseFace, readRun } from '../../src/features/commission'
+import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
 import { exploreFeature } from '../../src/features/explore'
 import { markerByMark } from '../../src/testkit/steps'
 import type { Report } from '../../src/core/types'
@@ -36,7 +38,7 @@ import { currentMapKind } from '../../src/features/quest/run'
 import { stationHere, stationsOf, transitOf } from '../../src/features/transit/model'
 import { taxi } from '../../src/features/transit/trip'
 import { advance, alight, board as boardRide, wait } from '../../src/features/transit'
-import { flow, partyUnit, passTime, passUntil, playStage, stateHash, surrender, walkTo } from '../../src/testkit'
+import { engage, flow, partyUnit, passTime, passUntil, playStage, stateHash, surrender, walkTo } from '../../src/testkit'
 import { fightOut } from '../../src/testkit/scenarios'
 
 const SEED = 20261121
@@ -74,7 +76,12 @@ function draftFor(g: Game, origin: string): CreationDraft {
   }
   const origin0 = g.k.content.get<{ id: string; favor?: { choose_one?: string[] } }>('origin', origin)
   const favor = origin0?.favor?.choose_one?.[0]
-  return { name: '露', gender: 'female', age: 24, origin, ...(favor ? { originChoice: { favor } } : {}), attrPick, attrBonus, skills: {}, perks: [] }
+  // 玩家建角會買出身的建議裝備與橋（照 suggested，這是玩家該做的，不算繞過）
+  const sg = (g.k.content.get<{ id: string; suggested?: { gear?: Array<{ id: string; qty?: number }>; bridge?: string } }>('origin', origin))?.suggested
+  return {
+    name: '露', gender: 'female', age: 24, origin, ...(favor ? { originChoice: { favor } } : {}), attrPick, attrBonus, skills: {}, perks: [],
+    ...(sg?.gear ? { gear: sg.gear } : {}), ...(sg?.bridge ? { bridge: sg.bridge } : {}),
+  } as CreationDraft
 }
 
 /** 系統草稿（繞過與測試用）。 */
@@ -133,14 +140,22 @@ function walkToBlock(g: Game, target: string, notes: string[], banned: Set<strin
 /** 委託的階段輸了：戰敗事件照第一個選得了的選項走完，最後「接受結果」。 */
 function takeDefeat(g: Game, notes: string[]): void {
   const d = defeatOf(g.state)
-  let n = 0
-  while (eventView(g.k, g.state) && n++ < 10) {
-    const ev = eventView(g.k, g.state)!
-    const o = ev.options.find((x) => !x.locked)
-    if (!o) throw new Error(`委託戰敗事件 ${ev.event} 的選項都選不了`)
-    g.commit(chooseOption(g.k, g.state, o.id))
+  // 戰敗事件、事件接的成人場景（停下）、三選一（接受結果）：依序做，直到等著的戰敗沒了（探針 commission-defeat）
+  for (let i = 0; i < 30 && defeatOf(g.state); i++) {
+    const ev = eventView(g.k, g.state)
+    if (ev) {
+      const o = ev.options.find((x) => !x.locked)
+      if (!o) throw new Error(`委託戰敗事件 ${ev.event} 的選項都選不了`)
+      g.commit(chooseOption(g.k, g.state, o.id))
+      continue
+    }
+    if (sceneRawOf(g.state)) {
+      g.commit(sceneAct(g.k, g.state, { kind: 'stop' }))
+      continue
+    }
+    g.commit(acceptDefeat(g.k, g.state))
   }
-  if (defeatOf(g.state)) g.commit(acceptDefeat(g.k, g.state))
+  if (defeatOf(g.state)) throw new Error('戰敗事件走完、場景停下之後，等待中的戰敗還在')
   notes.push(`委託階段戰敗：${d?.event ?? '（沒有戰敗事件）'}，已接受結果`)
 }
 
@@ -148,9 +163,18 @@ function takeDefeat(g: Game, notes: string[]): void {
  * 玩一階段（強攻一路打到底），和 playStage 同一條路，只是每一步之前把眼前的事先走完
  * （playStage 的中途事件會擋住下一步：「眼前有一件事要先回應」）。
  */
-async function playStageSafe(g: Game, notes: string[]): Promise<Report[]> {
+async function playStageSafe(g: Game, notes: string[], trim: number | null = null): Promise<Report[]> {
   const out: Report[] = []
   const cp = () => clearPending(g, notes)
+  // 繞過（標明）：守備砍成 trim 個（B119 遭遇縮減 FIX-scale 回來後拿掉）
+  const trimGuards = (): void => {
+    if (trim === null) return
+    const at = g.state.maps.at
+    const inst = at ? (g.state.maps.instances[at.map] as unknown as { ext?: { guards?: Record<string, { foes: unknown[] }> } } | undefined) : undefined
+    const guards = inst?.ext?.guards ?? {}
+    for (const gd of Object.values(guards)) gd.foes = gd.foes.slice(0, trim)
+    notes.push(`繞過：保全崗守備砍成 ${trim} 個（${Object.keys(guards).length} 個崗）`)
+  }
   // 回傳 false：輸了（戰敗等著，由呼叫的人處理）
   const settle = async (): Promise<boolean> => {
     for (let i = 0; i < 6 && g.battle; i++) {
@@ -163,10 +187,12 @@ async function playStageSafe(g: Game, notes: string[]): Promise<Report[]> {
     return true
   }
   cp()
-  out.push(...g.commit(chooseFace(g.k, g.state, 'meat')))
+  // 委託的階段：若已經在分支（不需要選面，例如 fails_commission 為 false 接著走的那一段）直接選分支
+  if (readRun(g.state)?.step !== 'branch') out.push(...g.commit(chooseFace(g.k, g.state, 'meat')))
   cp()
   out.push(...g.commit(chooseBranch(g.k, g.state, 'assault')))
   cp()
+  trimGuards()
   if (!(await settle())) return out
   const run = readRun(g.state)
   if (!run || run.step !== 'play') return out
@@ -381,6 +407,11 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           if (blocks.length) throw new Error('建角被擋：' + blocks.map((b) => `${b.step}：${b.reason}`).join('；'))
           g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
           expect(g.state.pc).toBe('pc')
+          // 玩家該做的：買了的武器與護甲穿上（gear 一章：沒穿也沒帶，由玩家整理）
+          const inv = g.state.inventory.map((s) => ({ id: s.id, uid: (s.data as { uid?: string } | undefined)?.uid }))
+          for (const s of inv.filter((x) => /^wpn_|^arm_/.test(x.id))) {
+            try { g.commit(equip(g.k, g.state, 'pc', s.uid ?? s.id)) } catch (e) { notes.push(`穿 ${s.id} 失敗：${(e as Error).message}`) }
+          }
           mark('建角')
         })
 
@@ -415,8 +446,12 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
         // 進帳可能是現金或帳戶（cred）：兩者加總看
         const cashNow = (): number => { const m = (g.state as unknown as { money: { cash: number; cred: number } }).money; return m.cash + m.cred }
         let cashBefore = 0
+        // latestJob 只回 active 的：出發前先記下委託的 id，之後用 jobOf 讀結果
+        let jobId = ''
         await step(`委託・接（中間人 ${fixerId}）`, () => {
           acceptMeat()
+          jobId = latestJob(g.state)?.id ?? ''
+          if (!jobId) throw new Error('接了之後沒有 active 的委託')
           mark('接委託')
         })
 
@@ -470,19 +505,33 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
         await step('委託・地面面打完、結算', async () => {
           // 委託有 3 個階段：每一階段都玩（playStage 只玩一階），直到委託不再 active
           const rs: Report[] = []
-          for (let i = 0; i < 4 && latestJob(g.state)?.status === 'active'; i++) {
-            rs.push(...(await playStageSafe(g, notes)))
-            if (defeatOf(g.state)) { takeDefeat(g, notes); break }
+          // 這一件是「贏的路徑」：階段的守備繞過砍成 2 個（B119 縮減回來後拿掉）
+          for (let i = 0; i < 4 && jobOf(g.state, jobId)?.status === 'active'; i++) {
+            try {
+              rs.push(...(await playStageSafe(g, notes, 2)))
+            } catch (e) {
+              // 階段的步驟丟錯（例如走不到）：記下來，撤退收掉副本，之後的步驟才跑得下去
+              notes.push(`階段的步驟丟錯：${(e as Error).message}；撤退收掉副本`)
+              if (readRun(g.state)) g.commit(retreat(g.k, g.state))
+              break
+            }
+            // 輸了：接受結果；fails_commission 為 false 的事件委託還在，回到選分支接著打（下一圈）
+            if (defeatOf(g.state)) { takeDefeat(g, notes); if (jobOf(g.state, jobId)?.status !== 'active') break }
           }
-          notes.push(`階段玩完：${latestJob(g.state)?.status ?? '?'}（共 ${rs.length} 份報告）`)
+          // 階段都玩完了還 active（輸了、事件不結束委託）：撤退收掉這個副本，不然之後的步驟都被擋（合法的撤退）
+          if (jobOf(g.state, jobId)?.status === 'active' && readRun(g.state)) {
+            g.commit(retreat(g.k, g.state))
+            notes.push('委託還 active：撤退收掉副本（合法的撤退）')
+          }
+          notes.push(`階段玩完：${jobOf(g.state, jobId)?.status ?? '?'}（共 ${rs.length} 份報告）`)
           notes.push(`結算相關報告：${rs.map((r) => r.outcome.summary).filter((s) => /報酬|入帳|付|款|錢|帳戶|現金|結算/.test(s)).slice(-3).join('｜') || '無'}`)
-          const job = latestJob(g.state)
+          const job = jobOf(g.state, jobId)
           notes.push(`委託狀態 ${job?.status ?? '?'}；現金 ${cashBefore} → ${cashNow()}`)
           if (!job || (job.status !== 'done' && job.status !== 'failed')) throw new Error(`階段打完但委託狀態是 ${job?.status ?? '沒有'}`)
           mark(job.status === 'done' ? '委託做完' : '委託失敗（階段輸了，接受結果）')
         })
         await step('委託・回報拿錢（結算）', () => {
-          const job = latestJob(g.state)!
+          const job = jobOf(g.state, jobId)!
           const pend = readFixer(g.state).pending
           notes.push(`結算：委託狀態 ${job.status}；待領 ${pend.length} 件（${pend.map((p) => p.outcome).join('、') || '無'}）；現金＋帳戶 ${cashBefore} → ${cashNow()}（扣了開銷的話會減少，這不算斷點）`)
           if (job.status === 'done') mark('委託拿錢')
@@ -496,21 +545,19 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           if (typeof cb2 === 'string' && cb2) goToCommission(g, cb2, notes)
           clearPending(g, notes)
           g.commit(go(g.k, g.state, job.id))
-          g.commit(chooseFace(g.k, g.state, 'meat'))
+          clearPending(g, notes)
+          if (readRun(g.state)?.step !== 'branch') g.commit(chooseFace(g.k, g.state, 'meat'))
+          clearPending(g, notes)
           g.commit(chooseBranch(g.k, g.state, 'assault'))
+          clearPending(g, notes)
+          // 保全崗要走到 post 才開戰：沒開戰就 engage（探針 commission-defeat 第 2 點）
+          if (!g.battle) engage(g)
           await surrender(g)
           const d = defeatOf(g.state)
-          const after = latestJob(g.state)
+          const after = jobOf(g.state, job.id)
           notes.push(`委託打輸：戰敗事件 ${d?.event ?? '無'}；委託狀態 ${after?.status ?? '?'}`)
           if (!d && after?.status !== 'failed') throw new Error(`委託打輸之後既沒有戰敗事件也沒有失敗結算（狀態 ${after?.status ?? '?'}）`)
-          let n = 0
-          while (eventView(g.k, g.state) && n++ < 10) {
-            const ev = eventView(g.k, g.state)!
-            const o = ev.options.find((x) => !x.locked)
-            if (!o) throw new Error(`委託戰敗事件 ${ev.event} 的選項都選不了`)
-            g.commit(chooseOption(g.k, g.state, o.id))
-          }
-          if (defeatOf(g.state)) g.commit(acceptDefeat(g.k, g.state))
+          takeDefeat(g, notes)
           mark('委託打輸接上')
         })
 
