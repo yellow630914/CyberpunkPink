@@ -70,7 +70,7 @@ const corePack = (without: string[] = [], over: Record<string, unknown> = {}): C
   content: {
     ...CORE_PACK.content,
     origin: (CORE_PACK.content.origin as unknown as Rec[]).map((o) => ({ ...o, ...(without.includes(o.id) ? {} : { residence: over[o.id] ?? ORIGIN_RES[o.id] }) })),
-  } as ContentPack['content'],
+  } as unknown as ContentPack['content'],
 })
 
 const FAVOR: Record<string, string | undefined> = { hive: 'lonestar', corp: 'hizakura', sakura: 'tokko', under: 'nora' }

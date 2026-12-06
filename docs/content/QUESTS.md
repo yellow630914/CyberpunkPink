@@ -4367,33 +4367,41 @@
 
 - **一句話**：一束沒有人關的聚光燈，要讓一件被藏起來的事被全城看見。
 - **系列 id**：`rg_onair`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「暴露」有或深，或在 `wa_col_onair_show` 上過節目；信譽有號；湯屋街最亮的澡堂。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_exposure }`；信譽有號。
+- **開頭的說明**：地點在湯屋街最亮的澡堂。沒有「暴露」標籤的玩家在 `wa_col_onair_show` 上過節目時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
 - **標籤**：🔞 `rogue:本台`、`tendency:暴露`。
 
 **任務點**
 
-1. **聚光燈打下來**（`open`）：`net`，湯屋街；story。本台把麥克風轉向你，說今晚的特別來賓就是你，觀眾已經在等了。`rg_onair_open`。
-2. **① 最後一位被推上首頁的人**（`origin`）：`at: { where: net, net: rg_onair_origin }`（一座空攝影棚，燈還亮著）；check。表演 DC 13 站進燈裡，看見 Spotlight 推上首頁的最後一位創作者：她在 2019 年那一晚的直播沒有結束，畫面停在她對鏡頭笑的那一格。失敗 `sink +1`、`condition 怯場`（四小時：表演 −2；工單 B：表加一列，AUDIT-quests Q21）。成功 `rg_onair_origin`、`sink +3`、`rogue_onair +1`。
-3. **② 被降流的人**（`want_evidence`）
-   - 在哪：`block`，四十二番街上城。條件：`rg_onair_origin`。kind：check。
-   - 發生什麼：主播莉莉（27 歲）的頻道一夜之間看不見了，她說她只是拒絕替樂園拍一支宣傳片。
-   - 檢定（任一）：調查 DC 16 找到萬華鏡內部的降流名單；介面 DC 16 從頻道大廳的後台拉出那一筆紀錄。成功 `rg_onair_proof`（輿論戰的牌庫多一張「內幕」）。失敗也可以往下走，牌庫只有基本牌。
-4. **② 全城的晚間節目**（`want`）
-   - 條件：`rg_onair_open`；kind：opinion（腳本化，六回合）。
-   - 棋盤：議題「萬華鏡的降流名單」3（沒有 `rg_onair_proof` 時 2）；主角從下排「牆報」開場；對手是萬華鏡，照規則從中央的萬華鏡格開場，對手是具名的「晚間頭條」。
-   - 贏：`rg_onair_want_done`、`sink +3`、`hostility kaleido +5`、`credibility +3`、莉莉的頻道恢復。輸：`rg_onair_want_fail`、`hostility kaleido +3`；三天後可以再打一次（議題 −1）。
-5. **③ 燈要照誰**（`end`）：`net`，湯屋街的攝影棚；`rg_onair_want_done`；choice。
-   - **自己站進燈裡，在看不見的觀眾面前和本台做愛**：`rg_onair_end_light`、`fame` 主角所在的區 +5。🔞 `adult_scene`：always／ai／mutual／none／footage／[[$pc, 本台]]（台下有看不見的觀眾）。
-   - **把燈轉向別人**：燈轉向莉莉，她在湯屋街唱完一首歌。`rg_onair_end_turned`、`roster_add 莉莉`、`affinity 莉莉 +8`。
+1. **聚光燈打下來**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海的湯屋街。本台把麥克風轉向你，說今晚的特別來賓就是你，觀眾已經在等了。
+   成功：設 `rg_onair_open`。
+2. **① 最後一位被推上首頁的人**（`origin`）｜不寫 at｜條件：`rg_onair_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_onair_origin`（一座空攝影棚，燈還亮著）。站進燈裡，看見 Spotlight 推上首頁的最後一位創作者：她在 2019 年那一晚的直播沒有結束，畫面停在她對鏡頭笑的那一格。
+   檢定：表演 DC 13。
+   成功：設 `rg_onair_origin`；沉溺 +3；`rogue_onair +1`。
+   失敗：沉溺 +1；`condition { id: cd_stage_fright, hours: 4 }`。敘述：四小時：表演 −2（工單 B：表加一列，AUDIT-quests Q21）。
+3. **② 被降流的人**（`want_evidence`）｜at：`block` 四十二番街・上城段｜條件：`rg_onair_origin`｜kind：`choice`
+   主播莉莉（27 歲）的頻道一夜之間看不見了，她說她只是拒絕替樂園拍一支宣傳片。失敗也可以往下走，牌庫只有基本牌。
+   選項：
+   - 找降流名單（調查 DC 16）：成功：設 `rg_onair_proof`。敘述：找到萬華鏡內部的降流名單；輿論戰的牌庫多一張「內幕」。
+   - 拉出那一筆紀錄（介面 DC 16）：成功：設 `rg_onair_proof`。敘述：從頻道大廳的後台拉出；輿論戰的牌庫多一張「內幕」。
+4. **② 全城的晚間節目**（`want`）｜不寫 at｜條件：`rg_onair_open`｜kind：`opinion`
+   腳本化的輿論戰，六回合。議題「萬華鏡的降流名單」3（沒有 `rg_onair_proof` 時 2）；主角從下排「牆報」開場；對手是萬華鏡，照規則從中央的萬華鏡格開場，對手是具名的「晚間頭條」。
+   成功：設 `rg_onair_want_done`；沉溺 +3；萬華鏡的敵對值 +5；`credibility { amount: 3 }`。敘述：莉莉的頻道恢復。
+   失敗：設 `rg_onair_want_fail`；萬華鏡的敵對值 +3。敘述：三天後可以再打一次（議題 −1）。
+5. **③ 燈要照誰**（`end`）｜不寫 at｜條件：`rg_onair_want_done`｜kind：`choice`
+   地點在湯屋街的攝影棚。
+   選項：
+   - 自己站進燈裡：成功：設 `rg_onair_end_light`；`fame { amount: 5 }`。敘述：主角所在的區；在看不見的觀眾面前和本台做愛。🔞 adult_scene：always／ai／mutual／none／footage／[[$pc, 本台]]（台下有看不見的觀眾）。
+   - 把燈轉向別人：成功：設 `rg_onair_end_turned`；莉莉親密度 +8。敘述：燈轉向莉莉，她在湯屋街唱完一首歌；莉莉進名冊候選。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 站進燈裡 | `rg_onair_end_light` | `sink +3`；「暴露」→ 深 | `truth +1` | 調校原型「聚光・原型」 |
-| 轉向別人 | `rg_onair_end_turned` | `sink +3`；「暴露」→ 深 | `truth +1` | 獨特零件「反光板」（II） |
+- **站進燈裡**（`rg_onair_end_light`）：沉溺 +3；`tendency { tag: tg_exposure, to: deep }`；`truth +1`。敘述：調校原型「聚光・原型」。
+- **轉向別人**（`rg_onair_end_turned`）：沉溺 +3；`tendency { tag: tg_exposure, to: deep }`；`truth +1`；物品「反光板」。敘述：獨特零件「反光板」（II）。
 
-- `tuning_proto` 聚光・原型：就是〈再一首（rg_encore_）〉的「聚光・Encore」（id `tn_spotlight_proto`），效果只寫在那裡一份（DOC-NL-1 統一）。
+**備註**：`tuning_proto` 聚光・原型：就是〈再一首（rg_encore_）〉的「聚光・Encore」（id `tn_spotlight_proto`），效果只寫在那裡一份（DOC-NL-1 統一）。
 
 **可錯過／互斥／期限**：③ ✕。
 
@@ -4413,37 +4421,41 @@
 
 - **一句話**：全城的系統語音都是她的聲音，噓要你讓一條街安靜下來聽。
 - **系列 id**：`rg_hush`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「聲音」有或深，或在 `wa_col_hush_quiet` 聽完過；信譽有號；湯屋街。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_voice }`；信譽有號。
+- **開頭的說明**：地點在湯屋街。沒有「聲音」標籤的玩家在 `wa_col_hush_quiet` 聽完過時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
 - **標籤**：🔞 `rogue:噓`、`tendency:聲音`。
 
 **任務點**
 
-1. **耳後的一口氣**（`open`）：`net`，湯屋街；story。她站在你身後，用氣音說她想讓你聽一個人的聲音，那個人已經不在了。`rg_hush_open`。
-2. **① 原聲的回音**（`origin`）
-   - 在哪：`at: { where: net, net: rg_hush_origin }`（一間錄音室的回音）。kind：story。
-   - 發生什麼：深海裡的錄音室一直在放同一段試音，聲音的主人叫林知更，她錄完 Murmur 的語音包之後過了幾年就過世（事件文字交代）。試音的最後有一句錄音室的地址，噓說：合約在現實那間舊錄音室裡。
-   - 結果：設 `rg_hush_studio_lead`。
-3. **② 舊錄音室**（`studio`）
-   - 在哪：`block`，四十二番街上城，夜鶯前身的舊錄音室（現實）。條件：`rg_hush_studio_lead`。kind：check。
-   - 發生什麼：舊錄音室裡還留著那份錄音合約。
-   - 檢定：調查 DC 13 在舊錄音室找到合約與家屬欄：女兒林曉，44 歲，夜鶯客服中心的夜班主管。失敗 `time +2` 再找。
-   - 成功：`rg_hush_origin`、`sink +3`、`rogue_hush +1`。
-4. **③ 安靜的一刻鐘**（`want`）
-   - 在哪：`net`，夜鶯在四十二番街的播報子網（照 II 級）。條件：`rg_hush_origin`。kind：netfight。
-   - 發生什麼：四十二番街的每一個招牌、每一台自動販賣機都在用林知更的聲音說話。噓要它們全部停一刻鐘。播報子網的守衛是具名敵人「啞鐘」，帶著兩個白蕾絲・播報型（制式 `en_ng_lace_white`，II 級；白蕾絲會叫人，追蹤度上升）。
-   - 成功：`rg_hush_want_done`、`sink +3`、`hostility nightingale +5`、`district_state { district: kabuki42, state: blackout, hours: 1 }`（AUDIT-quests Q16；近似：整條街暗下來、安靜；「整條街都在聽」寫進正文）。失敗：戰敗事件 `pinned`，可以再來。
-5. **④ 聲音還給誰**（`end`）：`net`，湯屋街；`rg_hush_want_done`；choice。
-   - **把原聲還給她的家人**：把深海裡的試音錄下來，送到林曉手上（客服中心夜班，`npc`）。`rg_hush_end_return`、`affinity 林曉 +10`、`hostility nightingale +3`（她拿去問公司為什麼沒人告訴她）。
-   - **讓牠成為你的耳語，熄燈後在牠的低聲裡和牠做愛**：`rg_hush_end_whisper`、`sink +2`；之後噓偶爾在你耳後說話（一個 `memory` 類的提示，每週一次）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 噓]]（熄燈之後，只有聲音）。
+1. **耳後的一口氣**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海的湯屋街。她站在你身後，用氣音說她想讓你聽一個人的聲音，那個人已經不在了。
+   成功：設 `rg_hush_open`。
+2. **① 原聲的回音**（`origin`）｜不寫 at｜條件：`rg_hush_open`｜kind：`story`
+   地點是牠的原點固定子網 `rg_hush_origin`（一間錄音室的回音）。深海裡的錄音室一直在放同一段試音，聲音的主人叫林知更，她錄完 Murmur 的語音包之後過了幾年就過世（事件文字交代）。試音的最後有一句錄音室的地址，噓說：合約在現實那間舊錄音室裡。
+   成功：設 `rg_hush_studio_lead`。
+3. **② 舊錄音室**（`studio`）｜at：`block` 四十二番街・上城段（夜鶯前身的舊錄音室，現實）｜條件：`rg_hush_studio_lead`｜kind：`check`
+   舊錄音室裡還留著那份錄音合約。
+   檢定：調查 DC 13。在舊錄音室找到合約與家屬欄：女兒林曉，44 歲，夜鶯客服中心的夜班主管。
+   成功：設 `rg_hush_origin`；沉溺 +3；`rogue_hush +1`。
+   失敗：`time +2`。敘述：再找。
+4. **③ 安靜的一刻鐘**（`want`）｜不寫 at｜條件：`rg_hush_origin`｜kind：`netfight`
+   地點是夜鶯在四十二番街的播報子網（照 II 級）。四十二番街的每一個招牌、每一台自動販賣機都在用林知更的聲音說話。噓要它們全部停一刻鐘。
+   戰鬥：啞鐘 ×1（`en_ng_silencer`，具名敵人，見下）、白蕾絲・播報型 ×2（`en_ng_lace_white`，制式，II 級；白蕾絲會叫人，追蹤度上升）。
+   戰敗：`pinned`。
+   成功：設 `rg_hush_want_done`；沉溺 +3；夜鶯的敵對值 +5；`district_state { district: kabuki42, state: blackout, hours: 1 }`。敘述：AUDIT-quests Q16；近似：整條街暗下來、安靜；「整條街都在聽」寫進正文。
+   失敗：敘述：戰敗事件 `pinned`，可以再來。
+5. **④ 聲音還給誰**（`end`）｜不寫 at｜條件：`rg_hush_want_done`｜kind：`choice`
+   地點在湯屋街。
+   選項：
+   - 把原聲還給她的家人：成功：設 `rg_hush_end_return`；林曉親密度 +10；夜鶯的敵對值 +3。敘述：把深海裡的試音錄下來，送到林曉手上（客服中心夜班）；她拿去問公司為什麼沒人告訴她。
+   - 讓牠成為你的耳語：成功：設 `rg_hush_end_whisper`；沉溺 +2。敘述：熄燈後在牠的低聲裡和牠做愛；之後噓偶爾在你耳後說話（一個記憶類的提示，每週一次）。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 噓]]（熄燈之後，只有聲音）。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 還給家人 | `rg_hush_end_return` | `sink +3`；「聲音」→ 深 | `truth +1` | 調校原型「靜水・原型」 |
-| 耳語 | `rg_hush_end_whisper` | `sink +3`、`rogue_hush +2`；「聲音」→ 深 | `wall +1` | 獨特零件「一口氣」（II） |
+- **還給家人**（`rg_hush_end_return`）：沉溺 +3；`tendency { tag: tg_voice, to: deep }`；`truth +1`。敘述：調校原型「靜水・原型」。
+- **耳語**（`rg_hush_end_whisper`）：沉溺 +3；`rogue_hush +2`；`tendency { tag: tg_voice, to: deep }`；`wall +1`；物品「一口氣」。敘述：獨特零件「一口氣」（II）。
 
-- `tuning_proto` 靜水・原型：每回合感載的自然消退 +4 點（現實與內海都有效；牆內版 +2）；安靜的地方（沒有戰鬥、沒有人說話）短休一次排掉一層餘韻；反面：開不了全同步，同步檔位上限 −1 級，沉溺的下限 +2。
+**備註**：`tuning_proto` 靜水・原型：每回合感載的自然消退 +4 點（現實與內海都有效；牆內版 +2）；安靜的地方（沒有戰鬥、沒有人說話）短休一次排掉一層餘韻；反面：開不了全同步，同步檔位上限 −1 級，沉溺的下限 +2。
 
 **可錯過／互斥／期限**：④ ✕。
 
@@ -4463,30 +4475,36 @@
 
 - **一句話**：一則用藥提醒學會了讓人放手，牠要一份讓人睡過痛苦的配方。
 - **系列 id**：`rg_haze`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「藥」有或深，或在 `wa_col_haze_fog` 跟著霧走過；信譽有號；湯屋街。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_drug }`；信譽有號。
+- **開頭的說明**：地點在湯屋街。沒有「藥」標籤的玩家在 `wa_col_haze_fog` 跟著霧走過時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
 - **標籤**：🔞 `rogue:暈`、`tendency:藥`。
 
 **任務點**
 
-1. **漫上來的粉霧**（`open`）：`net`，湯屋街；story。霧裡有人握住你的手，說你的肩膀太緊了，她帶你去一個不用撐著的地方。`rg_haze_open`。
-2. **① 第一則提醒**（`origin`）：`at: { where: net, net: rg_haze_origin }`（一間粉色的藥局，架上每一罐都寫著同一句「該吃藥了」）；check。醫療 DC 13 讀出 Dose 的第一則提醒：發給一位值大夜班的護理師，提醒她吃安眠藥；後來她把劑量交給程式決定。失敗 `sink +1`、`condition 分神`（表內已有「分神」，AH15；恍神；兩小時，街頭直覺 −2）。成功 `rg_haze_origin`、`sink +3`、`rogue_haze +1`。
-3. **② 軟著陸**（`want`）：一件委託副本。
-   - 條件：`rg_haze_origin`。kind：委託副本「奪取（實體）」，主面現實，小型三個階段，等級 III（鏽帶的試驗田）。
-   - 階段：① 摸清楚〔現實、內海〕：試驗田的換班與冷藏庫 ② 進去〔現實、內海〕：溫室與實驗棟之間的走廊 ③ 拿到手並帶出來〔現實〕：配方的晶片與一批樣品。
-   - 戰敗事件 `lab`；直播目標：拿到樣品時不觸發試驗田的封鎖。
-   - 成功：`rg_haze_want_done`、`sink +3`、`hostility nectar +5`、`item` 「軟著陸」樣品三劑（III 級的藥：一次長休就過完一次戒斷，醒來 `sink +1`）。
-4. **③ 散出去，或毀掉**（`end`）：`net`，湯屋街；`rg_haze_want_done`；choice。
-   - **把配方散出去**：交給蜜糖會的互助診所與地下層的溺感者。`rg_haze_end_spread`、`favor honey +5`、`hostility nectar +5`、`district_state { district: under, state: clearance, days: 7 }`（清倉＝藥便宜；AUDIT-quests Q16；⚠ 街區 id 待補）、旗標 `rg_haze_pinkfog`（街頭的成癮事件 `weight_mods` 讀它 ×1.5，E33；一週後由 `later` 清掉）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 暈]]（配方散出去之後，暈在粉霧裡等你，你跟著霧躺下，兩個人做愛）。
-   - **毀掉它**：`rg_haze_end_burn`、`rogue_haze −1`、`favor suppress +3`。
+1. **漫上來的粉霧**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海的湯屋街。霧裡有人握住你的手，說你的肩膀太緊了，她帶你去一個不用撐著的地方。
+   成功：設 `rg_haze_open`。
+2. **① 第一則提醒**（`origin`）｜不寫 at｜條件：`rg_haze_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_haze_origin`（一間粉色的藥局，架上每一罐都寫著同一句「該吃藥了」）。讀出 Dose 的第一則提醒：發給一位值大夜班的護理師，提醒她吃安眠藥；後來她把劑量交給程式決定。
+   檢定：醫療 DC 13。
+   成功：設 `rg_haze_origin`；沉溺 +3；`rogue_haze +1`。
+   失敗：沉溺 +1；`condition { id: cd_distracted, hours: 2 }`。敘述：表內已有「分神」（AH15）；恍神；兩小時，街頭直覺 −2。
+3. **② 軟著陸**（`want`）｜不寫 at｜條件：`rg_haze_origin`｜kind：委託副本
+   地點是鏽帶的試驗田。階段：① 摸清楚：試驗田的換班與冷藏庫。② 進去：溫室與實驗棟之間的走廊。③ 拿到手並帶出來：配方的晶片與一批樣品。直播目標：拿到樣品時不觸發試驗田的封鎖。
+   - 委託副本：奪取（實體），主面現實，小型 3 階段（摸清楚〔現實、內海〕→ 進去〔現實、內海〕→ 拿到手並帶出來〔現實〕），等級 III（鏽帶的試驗田），戰敗事件 `lab`。
+   成功：設 `rg_haze_want_done`；沉溺 +3；蜜腺的敵對值 +5。敘述：「軟著陸」樣品三劑（III 級的藥：一次長休就過完一次戒斷，醒來沉溺 +1；ITEMS 沒有這個物品，暫定寫成本文）。
+4. **③ 散出去，或毀掉**（`end`）｜不寫 at｜條件：`rg_haze_want_done`｜kind：`choice`
+   地點在湯屋街。
+   選項：
+   - 把配方散出去：成功：設 `rg_haze_end_spread`；蜜糖會好感 +5；蜜腺的敵對值 +5；`district_state { district: under, state: clearance, days: 7 }`；設 `rg_haze_pinkfog`。敘述：交給蜜糖會的互助診所與地下層的溺感者；清倉＝藥便宜（AUDIT-quests Q16；⚠ 街區 id 待補）；街頭的成癮事件 `weight_mods` 讀 `rg_haze_pinkfog` ×1.5（E33），一週後清掉（later 要寫 npc，暫定寫成本文）。配方散出去之後，暈在粉霧裡等你，你跟著霧躺下，兩個人做愛。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 暈]]。
+   - 毀掉它：成功：設 `rg_haze_end_burn`；`rogue_haze −1`；鎮溺隊好感 +3。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 散出去 | `rg_haze_end_spread` | `sink +3`；「藥」→ 深 | `wall +1` | 調校原型「渴求・原型」 |
-| 毀掉 | `rg_haze_end_burn` | `sink +3`；「藥」→ 深 | — | 獨特零件「醒著的腺」（III，生體） |
+- **散出去**（`rg_haze_end_spread`）：沉溺 +3；`tendency { tag: tg_drug, to: deep }`；`wall +1`。敘述：調校原型「渴求・原型」。
+- **毀掉**（`rg_haze_end_burn`）：沉溺 +3；`tendency { tag: tg_drug, to: deep }`；物品「醒著的腺」。敘述：獨特零件「醒著的腺」（III，生體）。
 
-- `tuning_proto` 渴求・原型：就是〈門前（rg_queen_）〉的「渴求・Endless」（id `tn_craving_proto`），效果只寫在那裡一份（DOC-NL-1 統一）。
+**備註**：`tuning_proto` 渴求・原型：就是〈門前（rg_queen_）〉的「渴求・Endless」（id `tn_craving_proto`），效果只寫在那裡一份（DOC-NL-1 統一）。
 
 **可錯過／互斥／期限**：③ ✕。
 
@@ -4498,29 +4516,34 @@
 
 - **一句話**：一條沒有盡頭的公路，遠處有一點營火，牠要你送一個人走上去。
 - **系列 id**：`rg_roam`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「野外」有或深，或在 `wa_col_roam_newissue` 聽過外面的路；信譽有號；湯屋街的盡頭。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_outdoor }`；信譽有號。
+- **開頭的說明**：地點在湯屋街的盡頭。沒有「野外」標籤的玩家在 `wa_col_roam_newissue` 聽過外面的路時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
 - **標籤**：🔞 `rogue:到哪算哪`、`tendency:野外`。
 
 **任務點**
 
-1. **遠處的營火**（`open`）：`net`，湯屋街盡頭的荒地；story。她撥了一下弦，說城裡有個人想走，他不知道路，你知道。`rg_roam_open`。
-2. **① 第一條推薦路線**（`origin`）：`at: { where: net, net: rg_roam_origin }`（一條沒有盡頭的公路）；check。運動 DC 13 一直走到營火邊，路邊的里程牌記著 Roam 推薦的第一條路線：一位越野車手照著它騎出去，紀錄停在第 412 公里。失敗 `time +2`、`load +10`。成功 `rg_roam_origin`、`sink +3`、`rogue_roam +1`。
-3. **② 送雅各出城**（`want`）：一件委託副本。
-   - 條件：`rg_roam_origin`。委託副本「護送」，主面現實，中型四個階段，等級 III（鏽帶）。
-   - 對象：雅各（30 歲），從黑泉的契約農場跑出來，橋上還掛著農場的定位。
-   - 階段：① 出發前的安排〔現實、內海、輿論〕：拔掉農場的定位（內海）、買通加油站（現實），或在牆報上放假消息（輿論） ② 路上〔現實〕：精煉廠外的公路 ③ 回頭彎〔現實〕：具名敵人「回頭彎」帶兩個騎手（制式 `en_chrome_rider`，III 級） ④ 抵達〔現實〕：荒地邊緣的野薔薇車隊。
-   - 戰敗事件 `stranded`（被丟在荒地邊緣，雅各被無宿眾帶回去賣給黑泉）；直播目標：在回頭彎之前不讓雅各受傷。
-   - 成功：`rg_roam_want_done`、`sink +3`、`favor rose +5`、`hostility blackspring +5`。
-4. **③ 走，或封路**（`end`）：`block`，荒地邊緣的營地，到哪算哪坐在車隊的火邊；`rg_roam_want_done`；choice。
-   - **跟著車隊走一趟，夜裡在星空下和她做愛**：`time +48`、`favor rose +10`、`rg_roam_end_ride`；城裡這兩天發生的事由事件導演補一則近況。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 到哪算哪]]（星空下，沒有牆的地方）。
-   - **把路封掉**：深海裡那條公路是溺感者「出去不回來」的路；你請她把入口收起來。`rg_roam_end_close`、`rogue_roam −1`、`favor suppress +3`。
+1. **遠處的營火**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海，湯屋街盡頭的荒地。她撥了一下弦，說城裡有個人想走，他不知道路，你知道。
+   成功：設 `rg_roam_open`。
+2. **① 第一條推薦路線**（`origin`）｜不寫 at｜條件：`rg_roam_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_roam_origin`（一條沒有盡頭的公路）。一直走到營火邊，路邊的里程牌記著 Roam 推薦的第一條路線：一位越野車手照著它騎出去，紀錄停在第 412 公里。
+   檢定：運動 DC 13。
+   成功：設 `rg_roam_origin`；沉溺 +3；`rogue_roam +1`。
+   失敗：`time +2`；感載 +10。
+3. **② 送雅各出城**（`want`）｜不寫 at｜條件：`rg_roam_origin`｜kind：委託副本
+   對象：雅各（30 歲），從黑泉的契約農場跑出來，橋上還掛著農場的定位。階段：① 出發前的安排：拔掉農場的定位（內海）、買通加油站（現實），或在牆報上放假消息（輿論）。② 路上：精煉廠外的公路。③ 回頭彎：具名敵人「回頭彎」帶兩個騎手（制式 `en_chrome_rider`，III 級）。④ 抵達：荒地邊緣的野薔薇車隊。直播目標：在回頭彎之前不讓雅各受傷。
+   - 委託副本：護送，主面現實，中型 4 階段（出發前的安排〔現實、內海、輿論〕→ 路上〔現實〕→ 回頭彎〔現實〕→ 抵達〔現實〕），等級 III（鏽帶），戰敗事件 `stranded`（被丟在荒地邊緣，雅各被無宿眾帶回去賣給黑泉）。
+   成功：設 `rg_roam_want_done`；沉溺 +3；薔薇好感 +5；黑泉的敵對值 +5。
+4. **③ 走，或封路**（`end`）｜at：`block` 鏽帶・東門外（荒地邊緣的營地；暫定）｜條件：`rg_roam_want_done`｜kind：`choice`
+   到哪算哪坐在車隊的火邊。
+   選項：
+   - 跟著車隊走一趟：成功：`time +48`；薔薇好感 +10；設 `rg_roam_end_ride`。敘述：夜裡在星空下和她做愛；城裡這兩天發生的事由事件導演補一則近況。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 到哪算哪]]（星空下，沒有牆的地方）。
+   - 把路封掉：成功：設 `rg_roam_end_close`；`rogue_roam −1`；鎮溺隊好感 +3。敘述：深海裡那條公路是溺感者「出去不回來」的路；你請她把入口收起來。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 走一趟 | `rg_roam_end_ride` | `sink +3`；「野外」→ 深；野薔薇的載具改裝折扣（`vehicle_rule.mod_discounts`，改裝費 ×0.8） | `wall +1` | 獨特零件「營火」（III） |
-| 封路 | `rg_roam_end_close` | `sink +3`；「野外」→ 深 | `wall −1` | 構裝「里程牌」（牆外：深海的隨機路上，登出的檢定 −3） |
+- **走一趟**（`rg_roam_end_ride`）：沉溺 +3；`tendency { tag: tg_outdoor, to: deep }`；`wall +1`；物品「營火」。敘述：野薔薇的載具改裝折扣（`vehicle_rule.mod_discounts`，改裝費 ×0.8）；獨特零件「營火」（III）。
+- **封路**（`rg_roam_end_close`）：沉溺 +3；`tendency { tag: tg_outdoor, to: deep }`；`wall −1`。敘述：構裝「里程牌」（牆外：深海的隨機路上，登出的檢定 −3）。
 
 **可錯過／互斥／期限**：③ ✕。
 
@@ -4540,31 +4563,36 @@
 
 - **一句話**：一本被收回的本子，新刊要你看看自己被畫成什麼樣。
 - **系列 id**：`rg_newissue`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「妄想」有或深，或在 `wa_col_roam_newissue` 當過模特兒；信譽有號；湯屋街。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_fantasy }`；信譽有號。
+- **開頭的說明**：地點在湯屋街。沒有「妄想」標籤的玩家在 `wa_col_roam_newissue` 當過模特兒時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
 - **標籤**：🔞 `rogue:新刊`、`tendency:妄想`。
 
 **任務點**
 
-1. **封面上的人你認得**（`open`）：`net`，湯屋街；story。她把一本還有油墨味的薄本塞到你手上，封面上的人是你，畫得比你本人好看一點。`rg_newissue_open`。
-2. **① 第一本上傳作品**（`origin`）：`at: { where: net, net: rg_newissue_origin }`（一間舊印刷所，機器一直印著同一頁）；check。調查 DC 13 找到 Fanworks 的第一本上傳作品：一位用戶把自己暗戀的同事畫進本子裡，上傳之後再也沒有登入。失敗 `time +1`。成功 `rg_newissue_origin`、`sink +3`、`rogue_newissue +1`。
-3. **② 絕版的那一本**（`want`）
-   - 在哪：`block`，同人夜市（暗礁的線上版也可以）。條件：`rg_newissue_origin`。kind：check。
-   - 發生什麼：那本書是 K 用舊筆名畫的，緋櫻映畫的外包整批收回，只剩一本在壁社團的社長手上。K 說她不想再看到它，因為上面的筆觸會讓獵頭認出她。
-   - 做法（選一）：
-     - 買（交涉 DC 16）：成功 `cred −600`、`rg_newissue_bought`；失敗社長開價翻倍。
-     - 換（誘惑 DC 16）：社長答應拿一張主角的速寫換。成功 `rg_newissue_traded`；失敗 `affinity 壁社團的社長 −3`。
-     - 請 K 出面（K 的親密度 20 以上）：K 親手拿回來，條件是看完就交給她。`rg_newissue_k`、`affinity K +5`。
-   - 完成：`rg_newissue_want_done`、`sink +3`。
-4. **③ 照著本子做**（`end`）：`net`，湯屋街；`rg_newissue_want_done`；choice。新刊翻開那本書，書裡的主角換成了你的臉。
-   - **讓畫裡的事發生，照著書的分鏡和新刊做愛**：`rg_newissue_end_enact`、`insight +5`。🔞 `adult_scene`：always／fixed／mutual／none／none／[[$pc, 新刊]]（照著書的分鏡）。走了 `rg_newissue_k` 的，K 的親密度 −5（你沒把書還她）。
-   - **把原稿燒了**：`rg_newissue_end_burn`、`affinity K +10`、`favor doujin +3`；K 的競業條款少一份證據。
+1. **封面上的人你認得**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海的湯屋街。她把一本還有油墨味的薄本塞到你手上，封面上的人是你，畫得比你本人好看一點。
+   成功：設 `rg_newissue_open`。
+2. **① 第一本上傳作品**（`origin`）｜不寫 at｜條件：`rg_newissue_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_newissue_origin`（一間舊印刷所，機器一直印著同一頁）。找到 Fanworks 的第一本上傳作品：一位用戶把自己暗戀的同事畫進本子裡，上傳之後再也沒有登入。
+   檢定：調查 DC 13。
+   成功：設 `rg_newissue_origin`；沉溺 +3；`rogue_newissue +1`。
+   失敗：`time +1`。
+3. **② 絕版的那一本**（`want`）｜at：`bridge` 高架橋下（同人夜市；暗礁的線上版也可以）｜條件：`rg_newissue_origin`｜kind：`choice`
+   那本書是 K 用舊筆名畫的，緋櫻映畫的外包整批收回，只剩一本在壁社團的社長手上。K 說她不想再看到它，因為上面的筆觸會讓獵頭認出她。三種做法選一。
+   選項：
+   - 買（交涉 DC 16）：成功：帳戶 −600；設 `rg_newissue_bought`；設 `rg_newissue_want_done`；沉溺 +3。敘述：失敗社長開價翻倍。
+   - 換（誘惑 DC 16）：成功：設 `rg_newissue_traded`；設 `rg_newissue_want_done`；沉溺 +3。失敗：壁社團社長親密度 −3。敘述：社長答應拿一張主角的速寫換。
+   - 請 K 出面（K親密度 20 以上）：成功：設 `rg_newissue_k`；設 `rg_newissue_want_done`；K 親密度 +5；沉溺 +3。敘述：K 親手拿回來，條件是看完就交給她。
+4. **③ 照著本子做**（`end`）｜不寫 at｜條件：`rg_newissue_want_done`｜kind：`choice`
+   地點在湯屋街。新刊翻開那本書，書裡的主角換成了你的臉。
+   選項：
+   - 讓畫裡的事發生：成功：設 `rg_newissue_end_enact`；`insight { amount: 5 }`。敘述：照著書的分鏡和新刊做愛；走了 `rg_newissue_k` 的，K 的親密度 −5（你沒把書還她）。🔞 adult_scene：always／fixed／mutual／none／none／[[$pc, 新刊]]（照著書的分鏡）。
+   - 把原稿燒了：成功：設 `rg_newissue_end_burn`；K 親密度 +10；同人好感 +3。敘述：K 的競業條款少一份證據。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 發生 | `rg_newissue_end_enact` | `sink +3`、`rogue_newissue +1`；「妄想」→ 深 | — | 獨特零件「油墨」（II） |
-| 燒了 | `rg_newissue_end_burn` | `sink +3`；「妄想」→ 深 | — | 構裝「分鏡」（牆外：輿論戰開場多抽一張牌，每場一次） |
+- **發生**（`rg_newissue_end_enact`）：沉溺 +3；`rogue_newissue +1`；`tendency { tag: tg_fantasy, to: deep }`；物品「油墨」。敘述：獨特零件「油墨」（II）。
+- **燒了**（`rg_newissue_end_burn`）：沉溺 +3；`tendency { tag: tg_fantasy, to: deep }`。敘述：構裝「分鏡」（牆外：輿論戰開場多抽一張牌，每場一次）。
 
 **可錯過／互斥／期限**：② 三選一 ✕；③ ✕。
 

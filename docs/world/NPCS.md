@@ -2593,6 +2593,9 @@
 | 阿暮 | `npc_amu` | citizen | male | 31 | `whisper` | `under`／`b_under_platform_market` | — |
 | 小蕎 | `npc_xiaoqiao` | citizen | female | 21 | — | `under`／`b_under_platform_market` | — |
 | 墨七 | `npc_moqi` | citizen | female | 58 | — | `oldport`／`b_oldport_pier` | — |
+| 莉莉 | `npc_lili` | citizen | female | 27 | `kaleido` | `kabuki42`／`b_kabuki42_upper` | — |
+| 林曉 | `npc_lin_xiao` | citizen | female | 44 | `nightingale` | `kabuki42`／`b_kabuki42_upper` | — |
+| 壁社團社長 | `npc_wall_circle_boss` | citizen | male | 成年 | `doujin` | `hive`／`b_hive_tower4` | — |
 
 ### 阿海——舊港碼頭的老船工
 
@@ -2618,3 +2621,18 @@
 
 - **她是誰**：成年女性，58 歲，做了三十年光紋刺青，手抖了才收店，舊店在舊港碼頭；欠胭脂堂一筆錢，一輩子的圖稿押在茶樓（海棠樓）的保險櫃裡（QUESTS `rg_signet` ②）。
 - **鉤子**：`rg_signet` ②：玩家替她談債、偷回圖稿，或讓她在自己身上刺最後一幅。
+
+### 莉莉——被降流的主播
+
+- **她是誰**：成年女性，27 歲，主播，因為拒絕替樂園拍一支宣傳片，頻道被萬華鏡一夜之間降流到看不見（QUESTS `rg_onair` ②）。
+- **鉤子**：`rg_onair` ②～③：玩家讓降流的事曝光，頻道恢復；結局「把燈轉向別人」時她在湯屋街唱完一首歌，進名冊候選。
+
+### 林曉——夜鶯客服中心的夜班主管
+
+- **她是誰**：成年女性，44 歲，夜鶯客服中心的夜班主管；她的母親林知更是 Murmur 語音包的原聲配音員，已經過世（QUESTS `rg_hush` ②）。
+- **鉤子**：`rg_hush` ② 的家屬欄找到她；④ 玩家把原聲送到她手上，她拿去問公司為什麼沒人告訴她。
+
+### 壁社團社長——手上有那一本絕版本子的人
+
+- **他是誰**：成年男性，同人社團「壁社團」的社長，同人夜市的常客；緋櫻映畫外包整批收回銷毀的那本本子，只剩一本在他的收藏裡（QUESTS `rg_newissue` ②）。
+- **鉤子**：`rg_newissue` ②：玩家用交涉買下、用速寫交換，或請 K 出面；誘惑失敗時他對玩家的親密度 −3。
