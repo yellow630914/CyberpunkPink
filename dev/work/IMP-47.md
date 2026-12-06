@@ -10,7 +10,7 @@
 - build_all.py 成功；進包的任務線 147 條（BOND 66＋QUESTS 81），原本 66 條。
 - QUESTS 122 條線：81 條進包、41 條 hold。QUESTS 的 719 個任務點裡，進包的線共 550 點。
 - check-pack：0 錯誤。real-pack-smoke：通過。`tools/docs/check.py`：0 問題。
-- tools/import 單元測試 705 個：test_imp47（28 個）全綠；只剩 `test_imp39 LegacyCopy.test_identical_to_engine_data`（origin 的 `residence` 欄位，M7-small-15 的改動，不是這張單的）。
+- tools/import 單元測試 713 個全綠（含 test_imp47 的 31 個）。
 
 ## 剩下的 hold（41 條，依原因）
 
@@ -61,3 +61,25 @@
 6. **城市大事字典與「淹水」**：5 個大事 id 取自 EVENTS_CITY；淹水近似成區域狀態。建議保留。
 7. **org_corp 3a「對手照上表」**：12 組敵人依前公司。選項：A 近似成 story（現況）；B 寫 12 個 combat 點各帶 `origin { corp }` 條件。建議 B（DOC 先把表寫成 12 點）。
 8. **結局旗標只在副本內文立的結局**（pth_idol 的 `_half` 等）：現在照寫但走不到。要等 Q-G 或文件把旗標寫到任務點上。
+
+## 總指揮審定（2026-12-06）
+
+- 收下。總包裡的任務線從 66 條變成 147 條；QUESTS 有 81/122 條進包，剩下 41 條 hold（rg 37 條等 DOC-Q5，另外 4 條是文件問題）。lore_build 恢復正常，tools/import 測試全綠。
+- Q1 選 B：把 ENEMY_ROSTER 的具名敵人轉成 enemy，再換 id，開 IMP-50。
+- Q2 選 B：做 Q-G，委託副本改用 start_commission 開既有的委託類型，輿論戰和直播目標拆成獨立內容，開 IMP-49。
+- Q3：「親密度歸零」維持寫成敘述；「隊友忠誠」要在文件寫明是誰，交 DOC-Q6。
+- Q4：派工檢定先用交涉。
+- Q5：人氣條件是否收 `$pc`，由 IMP-49 順手確認，收不了就改。
+- Q6：保留。
+- Q7：org_corp 3a 改寫成 12 個帶 `origin { corp }` 條件的戰鬥點，交 DOC-Q6。
+- Q8：靠 Q-G（IMP-49）把旗標放到任務點上。
+- 文件問題全部交 DOC-Q6，等 DOC-Q5 交回後開，因為兩張都改 QUESTS.md：
+  - org_sakura 的「千早」
+  - pth_pilot 的 pilot
+  - org_pleasure 的編輯事件
+  - oth_return 的計數器
+  - cp_shiori 的物品
+  - cp_mugi 的具名敵人
+  - cp_cheng 的「拆體客」
+  - fc_nectar 和 fc_blackspring 的地點
+  - org_week1 的敵人 id

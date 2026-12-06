@@ -2591,6 +2591,7 @@
 | 阿海 | `npc_ahai` | citizen | male | 66 | — | `oldport`／`b_oldport_pier` | — |
 | 小椿 | `npc_tsubaki` | citizen | female | 26 | `eden` | `kabuki42`／`b_kabuki42_mid_south` | — |
 | 阿暮 | `npc_amu` | citizen | male | 31 | `whisper` | `under`／`b_under_platform_market` | — |
+| 小蕎 | `npc_xiaoqiao` | citizen | female | 21 | — | `under`／`b_under_platform_market` | — |
 
 ### 阿海——舊港碼頭的老船工
 
@@ -2606,3 +2607,8 @@
 
 - **他是誰**：成年男性，31 歲，牆語者，住在地下層月台市的一個帳篷裡，白天睡、晚上也睡，懷裡抱著一條舊的 Hearthside 安撫毯，已經半年沒上過工（QUESTS `rg_thorn` ②）。
 - **鉤子**：`rg_thorn` ②：荊棘小姐要玩家毀掉那條毯子；他醒過來之後哭了一整晚，第二天去找工作。
+
+### 小蕎——被貞網局鎖橋的溺感者
+
+- **她是誰**：成年女性，21 歲，地下層淺層的溺感者，被貞網局鎖橋，橋上的鎖讓她連抑制劑的提醒都收不到（QUESTS `rg_lock` ②）。
+- **鉤子**：`rg_lock` ②：玩家打進她的橋解開鎖，她進名冊候選。

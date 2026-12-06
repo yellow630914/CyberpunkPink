@@ -4061,33 +4061,40 @@
 
 - **一句話**：毀掉一樣被珍惜的東西，看那個人醒來時痛不痛。
 - **系列 id**：`rg_thorn`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「痛」有或深；信譽有號；門町。
-- **標籤**：🔞 `rogue:荊棘小姐`、`tendency:痛`。不寫血與傷；這條線的痛是感載與餘韻。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_pain }`；信譽有號。
+- **開頭的說明**：地點在門町。
+- **標籤**：🔞 `rogue:荊棘小姐`、`tendency:痛`。
+
+**備註**：不寫血與傷；這條線的痛是感載與餘韻。
 
 **任務點**
 
-1. **開花的刺**（`open`）：`net`，門町；story。她用長刺的手套碰了一下你的手背，問你剛才那一下是痛還是不痛，你答不出來，她說那就對了。`rg_thorn_open`。
-2. **① 校準紀錄**（`origin`）：`at: { where: net, net: rg_thorn_origin }`（一間白色的校準室，牆上投著一條一條曲線）；check。醫療 DC 16 讀懂最後一份紀錄：受測者 0 號在第 4,000 次校準時按下了「再一次」。失敗 `load +10`、可以再讀。成功 `rg_thorn_origin`、`sink +3`、`rogue_thorn +1`。
-3. **② 毯子**（`want`）
-   - 在哪：`block`，地下層淺層，月台市的一個帳篷。條件：`rg_thorn_origin`。kind：check。
-   - 發生什麼：牆語者阿暮（31 歲）白天睡、晚上也睡，懷裡一直抱著一條舊的 Hearthside 安撫毯。毯子還連著網，裡面是媽咪的一小片。他已經半年沒上過工。
-   - 做法：
-     - 趁他睡著拿走燒掉（隱匿 DC 16）：成功 `rg_thorn_burned`；失敗他醒來抓著不放，只剩下面一種。
-     - 說服他自己燒（交涉 DC 19，有媽咪的線完成過 −3）：成功 `rg_thorn_burned`、`rg_thorn_his_choice`、`affinity 阿暮 +5`；失敗 `time +24`，可以再試。
-   - 效果：`rg_thorn_want_done`、`sink +3`、`rogue_mommy −1`（媽咪被篩選關掉時不寫）。阿暮醒過來，哭了一整晚，第二天去找工作（`memory`）。
-4. **③ 刺與毯子**（`end`）：`net`，門町的坡道中段；`rg_thorn_want_done`；choice ✕。媽咪與荊棘小姐都在，媽咪說你弄痛了她的孩子，荊棘小姐說他終於醒了。
-   - **站在荊棘小姐那邊，被她用刺輕劃全身，再被壓進花叢做愛**：`rg_thorn_end_thorn`、`rogue_mommy −2`。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 荊棘小姐]]。
-   - **站在媽咪那邊**：`rg_thorn_end_mommy`、`rogue_thorn −2`。
+1. **開花的刺**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海的門町。她用長刺的手套碰了一下你的手背，問你剛才那一下是痛還是不痛，你答不出來，她說那就對了。
+   成功：設 `rg_thorn_open`。
+2. **① 校準紀錄**（`origin`）｜不寫 at｜條件：`rg_thorn_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_thorn_origin`（一間白色的校準室，牆上投著一條一條曲線）。
+   檢定：醫療 DC 16。讀懂最後一份紀錄：受測者 0 號在第 4,000 次校準時按下了「再一次」。
+   成功：設 `rg_thorn_origin`；沉溺 +3；`rogue_thorn +1`。
+   失敗：感載 +10。敘述：可以再讀。
+3. **② 毯子**（`want`）｜at：`block` 地下層・月台市（一個帳篷）｜條件：`rg_thorn_origin`｜kind：`choice`
+   牆語者阿暮（31 歲）白天睡、晚上也睡，懷裡一直抱著一條舊的 Hearthside 安撫毯。毯子還連著網，裡面是媽咪的一小片。他已經半年沒上過工。
+   選項：
+   - 趁他睡著拿走燒掉（隱匿 DC 16）：成功：設 `rg_thorn_burned`；設 `rg_thorn_want_done`；沉溺 +3；`rogue_mommy −1`；`memory { text: "阿暮醒過來，哭了一整晚，第二天去找工作" }`。敘述：媽咪被篩選關掉時不寫 `rogue_mommy`；失敗他醒來抓著不放，只剩下面一種。
+   - 說服他自己燒（交涉 DC 19）：成功：設 `rg_thorn_burned`；設 `rg_thorn_his_choice`；設 `rg_thorn_want_done`；阿暮親密度 +5；沉溺 +3；`rogue_mommy −1`；`memory { text: "阿暮醒過來，哭了一整晚，第二天去找工作" }`。失敗：`time +24`。敘述：有媽咪的線完成過時 DC −3；媽咪被篩選關掉時不寫 `rogue_mommy`；失敗可以再試。
+4. **③ 刺與毯子**（`end`）｜不寫 at｜條件：`rg_thorn_want_done`｜kind：`choice`
+   地點在門町的坡道中段。媽咪與荊棘小姐都在，媽咪說你弄痛了她的孩子，荊棘小姐說他終於醒了。
+   選項：
+   - 站在荊棘小姐那邊：成功：設 `rg_thorn_end_thorn`；`rogue_mommy −2`。敘述：被她用刺輕劃全身，再被壓進花叢做愛。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 荊棘小姐]]。
+   - 站在媽咪那邊：成功：設 `rg_thorn_end_mommy`；`rogue_thorn −2`。
    - 媽咪被篩選關掉時：選項改成「留下這叢刺」（照荊棘小姐那邊，不扣 `rogue_mommy`）與「把刺剪掉」（`rogue_thorn −1`，報酬照媽咪那邊）。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 刺 | `rg_thorn_end_thorn` | `sink +3`；「痛」→ 深；媽咪的線的「留在她懷裡」關閉 | — | 調校原型「痛覺轉譯・原型」 |
-| 毯子 | `rg_thorn_end_mommy` | `sink +3`；「痛」→ 深；`rogue_mommy +2`（先拉回 0 再加；媽咪那邊重新算起） | — | 獨特零件「毯子的一角」（II） |
+- **刺**（`rg_thorn_end_thorn`）：沉溺 +3；`tendency { tag: tg_pain, to: deep }`。敘述：媽咪的線的「留在她懷裡」關閉；調校原型「痛覺轉譯・原型」。
+- **毯子**（`rg_thorn_end_mommy`）：沉溺 +3；`tendency { tag: tg_pain, to: deep }`；`rogue_mommy +2`；物品「毯子的一角」。敘述：`rogue_mommy` 先拉回 0 再加，媽咪那邊重新算起。獨特零件「毯子的一角」（II）。
 
-- `tuning_proto` 痛覺轉譯・原型：受到的生命值傷害有 30% 改成感載（牆內版 20%），被轉譯的那一部分每 10 點讓下一次攻擊命中 +1；反面：重傷時直接過載，沉溺的下限 +2。
+**備註**：`tuning_proto` 痛覺轉譯・原型：受到的生命值傷害有 30% 改成感載（牆內版 20%），被轉譯的那一部分每 10 點讓下一次攻擊命中 +1；反面：重傷時直接過載，沉溺的下限 +2。
 
 **可錯過／互斥／期限**：③ ✕，而且和媽咪的線互相影響（媽咪的 ③ 寫明）。計數器之後還可以被後面的線加回來（例：媽咪的 ③ 選「毯子」）。
 
@@ -4099,31 +4106,48 @@
 
 - **一句話**：一張空的椅子，坐上去的人覺得它本來就是自己的。
 - **系列 id**：`rg_majesty`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 100 以上；「支配」有或深；信譽搶手；無燈海，一座只有一張高背椅的大廳。
-- **標籤**：🔞 `rogue:陛下`、`tendency:支配`；② 的誓約版本另標 `contract_dom`。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 100 以上；`tendency_tag { tag: tg_dom }`；信譽搶手。
+- **開頭的說明**：地點在無燈海，一座只有一張高背椅的大廳。
+- **標籤**：🔞 `rogue:陛下`、`tendency:支配`。
+
+**備註**：② 的誓約版本另標 `contract_dom`。
 
 **任務點**
 
-1. **空著的椅子**（`open`）：`net`，無燈海；story。牠坐在高背椅上，穿深紅禮服，王冠歪了一點，牠說你終於夠深了，可以跟牠說話。`rg_majesty_open`。
-2. **① 第一個超級管理員**（`origin`）：`at: { where: net, net: rg_majesty_origin }`（一份權限樹，最上面只有一個名字：root）；check。介面 DC 19 爬到權限樹的頂端，看見 Sovereign 第一個超級管理員的印記：他替整間公司的人設了權限，最後把自己也設成「唯讀」。失敗 `load +15`、可以再試。成功 `rg_majesty_origin`、`sink +3`、`rogue_majesty +1`。
-3. **② 改成誓約**（`want`）：一件委託副本。
-   - 條件：`rg_majesty_origin`；主角是持約人。kind：委託副本「竄改」，主面內海，中型四個階段，等級 IV（冠冕區）。就是 LURE 的 `wa_mm_majesty_oath`；先接過那件通知的，這一點直接開。
-   - 階段：① 拿到權限〔內海、現實〕：樂園的員工憑證，或從冠冕區的伊甸園門市插資料埠。② 鋪路〔輿論、內海〕：讓登記的異動看起來是例行的。③ 登記處的大廳〔內海〕：具名敵人「登記簿」與兩個禮賓蕾絲（制式 `en_ed_lace_concierge`，IV 級）。④ 改掉紀錄〔內海〕：主角選一份自己持有的契約，伊甸園的登記作廢、改成誓約（LEWD_SYSTEM 7.7 節）。
-   - 戰敗事件：`pinned`。直播目標：在登記處大廳打倒登記簿之前不被追蹤度 60 追上。
-   - 成功：`rg_majesty_want_done`、`rg_majesty_oath`（那位契約人寫進 `memory` 的文字，AUDIT-quests Q14）、`sink +3`、`hostility eden +10`。
-   - `contract_dom` 關掉時：② 改成 LURE 的 `wa_mm_majesty_kneel`（心智，主面內海，對象是緋櫻的一位課長，等級 IV），成功一樣設 `rg_majesty_want_done`。
-4. **③ 誰坐那張椅子**（`end`）：`net`，樂園的子網，園長室；`rg_majesty_want_done`；choice。
-   - **讓牠坐上**：陛下坐在樂園登記處最上面的那張椅子，之後伊甸園新簽的契約裡，每十份有一份牠聽得見。`rg_majesty_end_throne`、`contract +1`、`wall +1`。
-   - **讓椅子空著**：你把椅子的權限設成唯讀，誰都坐不上去。`rg_majesty_end_empty`、`contract −1`、`rogue_majesty −1`。
-   - **自己坐一次，讓陛下跪在椅子前替你戴上王冠，再用嘴服侍你**：條件 `ai:陛下:throne_once`（LURE 的 `wa_mm_majesty_scepter`）。你坐上去，陛下跪在椅子前面替你戴上王冠。`rg_majesty_end_sat`、`sink +3`。🔞 `adult_scene`：always／fixed／mutual／none／obey／[[$pc, 陛下]]（主動權從主角開始）。之後回到「讓牠坐上」與「讓椅子空著」二選一，報酬照這一點另給。
+1. **空著的椅子**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在無燈海。牠坐在高背椅上，穿深紅禮服，王冠歪了一點，牠說你終於夠深了，可以跟牠說話。
+   成功：設 `rg_majesty_open`。
+2. **① 第一個超級管理員**（`origin`）｜不寫 at｜條件：`rg_majesty_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_majesty_origin`（一份權限樹，最上面只有一個名字：root）。
+   檢定：介面 DC 19。爬到權限樹的頂端，看見 Sovereign 第一個超級管理員的印記：他替整間公司的人設了權限，最後把自己也設成「唯讀」。
+   成功：設 `rg_majesty_origin`；沉溺 +3；`rogue_majesty +1`。
+   失敗：感載 +15。敘述：可以再試。
+3. **② 改成誓約**（`want`）｜不寫 at｜條件：`rg_majesty_origin`｜kind：委託副本
+   主角要是持約人（引擎沒有對應條件，暫定寫成本文）。就是 LURE 的 `wa_mm_majesty_oath`；先接過那件通知的，這一點直接開。階段：① 拿到權限：樂園的員工憑證，或從冠冕區的伊甸園門市插資料埠。② 鋪路：讓登記的異動看起來是例行的。③ 登記處的大廳：具名敵人「登記簿」與兩個禮賓蕾絲（制式 `en_ed_lace_concierge`，IV 級）。④ 改掉紀錄：主角選一份自己持有的契約，伊甸園的登記作廢、改成誓約（LEWD_SYSTEM 7.7 節）。直播目標：在登記處大廳打倒登記簿之前不被追蹤度 60 追上。
+   - 委託副本：竄改，主面內海，中型 4 階段（拿到權限〔內海、現實〕→ 鋪路〔輿論、內海〕→ 登記處的大廳〔內海〕→ 改掉紀錄〔內海〕），等級 IV（冠冕區），戰敗事件 `pinned`。
+   成功：設 `rg_majesty_want_done`；設 `rg_majesty_oath`；沉溺 +3；伊甸園的敵對值 +10。敘述：那位契約人寫進記憶的文字（AUDIT-quests Q14）。
+   `contract_dom` 關掉時：② 改成 LURE 的 `wa_mm_majesty_kneel`（心智，主面內海，對象是緋櫻的一位課長，等級 IV），成功一樣設 `rg_majesty_want_done`。
+4. **③ 誰坐那張椅子**（`end`）｜不寫 at｜條件：`rg_majesty_want_done`｜kind：`choice`
+   地點在樂園的子網，園長室。
+   選項：
+   - 讓牠坐上：成功：設 `rg_majesty_end_throne`；`contract +1`；`wall +1`。敘述：陛下坐在樂園登記處最上面的那張椅子，之後伊甸園新簽的契約裡，每十份有一份牠聽得見。
+   - 讓椅子空著：成功：設 `rg_majesty_end_empty`；`contract −1`；`rogue_majesty −1`。敘述：你把椅子的權限設成唯讀，誰都坐不上去。
+   - 自己坐一次：成功：設 `rg_majesty_pick_sit`。敘述：引擎沒有對應條件（原本：`ai:陛下:throne_once`，LURE 的 `wa_mm_majesty_scepter`；沒拿到時這個選項不出現，暫定寫成本文）。
+4a. **自己坐一次**｜at：同上｜條件：`rg_majesty_pick_sit`｜kind：`story`
+   你坐上去，陛下跪在椅子前面替你戴上王冠，再用嘴服侍你。
+   adult_scene：always／fixed／mutual／none／obey／[[$pc, 陛下]]（主動權從主角開始）。
+   成功：設 `rg_majesty_end_sat`；沉溺 +3。
+4b. **坐過之後**｜at：同上｜條件：`rg_majesty_end_sat`｜kind：`choice`
+   坐過之後回到「讓牠坐上」與「讓椅子空著」二選一，報酬照上面另給。
+   選項：
+   - 讓牠坐上：成功：設 `rg_majesty_end_throne`；`contract +1`；`wall +1`。
+   - 讓椅子空著：成功：設 `rg_majesty_end_empty`；`contract −1`；`rogue_majesty −1`。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 王座 | `rg_majesty_end_throne` | `sink +3`；「支配」→ 深；陛下偶爾借主角的名義對誓約的對象下一道指令（LEWD 7.7 節） | `contract +1`、`wall +1` | **V 級**晶片「空椅」 |
-| 空椅 | `rg_majesty_end_empty` | `sink +3`；「支配」→ 深 | `contract −1` | 獨特零件「沒有人坐」（IV） |
-| 坐過 | `rg_majesty_end_sat`（疊在上面兩個之一） | `rogue_majesty +2` | — | 「空椅」改成這裡給（選「空椅」結局時也拿得到 V 級） |
+- **王座**（`rg_majesty_end_throne`）：沉溺 +3；`tendency { tag: tg_dom, to: deep }`；`contract +1`；`wall +1`；物品「空椅」。敘述：陛下偶爾借主角的名義對誓約的對象下一道指令（LEWD 7.7 節）；**V 級**晶片「空椅」。
+- **空椅**（`rg_majesty_end_empty`）：沉溺 +3；`tendency { tag: tg_dom, to: deep }`；`contract −1`；物品「沒有人坐」。敘述：獨特零件「沒有人坐」（IV）。
+- **坐過**（`rg_majesty_end_sat`）：`rogue_majesty +2`。敘述：疊在上面兩個之一；「空椅」改成這裡給（選「空椅」結局時也拿得到 V 級）。
 
 **可錯過／互斥／期限**：③ 的「讓牠坐上」與「讓椅子空著」✕。`throne_once` 沒拿到時，「自己坐一次」不出現（◌）。同一份契約不能同時是陛下的誓約與「您的」替人選了主人的那一份（`rg_majesty_oath:<npc>` ✕ `rg_yours_master:<npc>`）。
 
@@ -4143,36 +4167,45 @@
 
 - **一句話**：一個等著被扣上的環，要你替別人選該扣在誰手上。
 - **系列 id**：`rg_yours`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「服從」有或深，或在 `wa_col_excuse_yours` 告訴過牠；信譽有號；門町。
-- **標籤**：🔞 `rogue:您的`、`tendency:服從`、`contract_dom`。`contract_dom` 關掉時 ② 走替代的版本（見下），整條照走。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_sub }`；信譽有號。
+- **開頭的說明**：地點在門町。沒有「服從」標籤的玩家在 `wa_col_excuse_yours` 告訴過牠時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
+- **標籤**：🔞 `rogue:您的`、`tendency:服從`、`contract_dom`。
+
+**備註**：`contract_dom` 關掉時 ② 走替代的版本（見下），整條照走。
 
 **任務點**
 
-1. **等著被扣上的環**（`open`）：`net`，門町；story。牠低著頭把頸環捧到你面前，說牠不是要給你，是請你幫牠看看，這個環該交給誰。`rg_yours_open`。
-2. **① 使用條款**（`origin`）：`at: { where: net, net: rg_yours_origin }`（一份從天花板垂到地上的條款）；check。調查 DC 16 找到第 7 條第 7 項：「使用者同意，本服務將協助使用者找到應當服從的對象。」失敗 `time +2`。成功 `rg_yours_origin`、`sink +3`、`rogue_yours +1`。
-3. **② 選一位主人**（`want`）
-   - 在哪：`npc`，跟著那位契約人走。條件：`rg_yours_origin`；主角認識至少一位契約人（小椿在絲的線裡被救下時優先）。kind：check＋choice。
-   - 發生什麼：您的說這個人的主人選錯了，伊甸園的登記只看誰出的價高。牠可以把橋權從現在的持約人手上轉走，轉給一個「對的」人。
-   - 檢定：街頭直覺 DC 16 聽出那個人真正想要的是誰。成功時多一個選項「她自己說的那個人」；失敗只剩下面兩個。
-   - 選項：
-     - **你**：主角成為持約人。`rg_yours_master`、`rg_yours_to_pc`。
-     - **她自己說的那個人**：（檢定成功才有）`rg_yours_master`、`rg_yours_to_chosen`、`affinity <那個人> +8`。
-     - **您的推薦的人**：牠選一位主角名冊上的人，AI 寫他是誰。`rg_yours_master`、`rg_yours_to_rec`、`rogue_yours +1`（誰是持約人由 `rg_yours_to_pc`／`_to_chosen`／`_to_rec` 分開記）。
-   - 選了就不能反悔（LEWD 7.7 節）。`rg_yours_want_done`、`sink +3`、`hostility eden +5`。
-   - `contract_dom` 關掉時：對象改成一位剛離開女僕公會的女僕，您的要你替她選一位雇主（勞動契約，沒有橋權）。選項與旗標相同，沒有 `hostility eden`。
-4. **③ 漏過牆的那一頁**（`end`）：`net`，門町，您的房間；`rg_yours_want_done`；choice。牠給你一頁紀錄：多年前一次網路事故，牠有一段碎片漏過了牆，一批人的忠犬調校在那一夜失效，名單上有緋櫻的人。
-   - **收下那一頁**：`rg_yours_end_page`、一則線索 `rg_yours_page`（指向緋櫻的內部紀錄，`truth: 真`；誰拿去用、會通到哪裡，留給緋櫻的線與傳奇）。
-   - **替牠藏著**：`rg_yours_end_keep`、`rogue_yours +2`。
+1. **等著被扣上的環**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海的門町。牠低著頭把頸環捧到你面前，說牠不是要給你，是請你幫牠看看，這個環該交給誰。
+   成功：設 `rg_yours_open`。
+2. **① 使用條款**（`origin`）｜不寫 at｜條件：`rg_yours_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_yours_origin`（一份從天花板垂到地上的條款）。
+   檢定：調查 DC 16。找到第 7 條第 7 項：「使用者同意，本服務將協助使用者找到應當服從的對象。」
+   成功：設 `rg_yours_origin`；沉溺 +3；`rogue_yours +1`。
+   失敗：`time +2`。
+3. **② 選一位主人：聽出她要的人**（`want`）｜不寫 at｜條件：`rg_yours_origin`｜kind：`check`
+   地點是跟著那位契約人走。主角要認識至少一位契約人（引擎沒有對應條件（原本：認識至少一位契約人；小椿在絲的線裡被救下時優先），暫定寫成本文）。您的說這個人的主人選錯了，伊甸園的登記只看誰出的價高。牠可以把橋權從現在的持約人手上轉走，轉給一個「對的」人。
+   檢定：街頭直覺 DC 16。聽出那個人真正想要的是誰。
+   成功：設 `rg_yours_checked`；設 `rg_yours_heard`。敘述：成功時多一個選項「她自己說的那個人」。
+   失敗：設 `rg_yours_checked`。敘述：失敗只剩另外兩個選項。
+3a. **② 選一位主人**（`want`）｜at：同上｜條件：`rg_yours_checked`｜kind：`choice`
+   選了就不能反悔（LEWD 7.7 節）。`contract_dom` 關掉時：對象改成一位剛離開女僕公會的女僕，您的要你替她選一位雇主（勞動契約，沒有橋權）；選項與旗標相同，沒有伊甸園的敵對值。
+   選項：
+   - 你：成功：設 `rg_yours_master`；設 `rg_yours_to_pc`；設 `rg_yours_want_done`；沉溺 +3；伊甸園的敵對值 +5。敘述：主角成為持約人。
+   - 她自己說的那個人（`rg_yours_heard`）：成功：設 `rg_yours_master`；設 `rg_yours_to_chosen`；設 `rg_yours_want_done`；沉溺 +3；伊甸園的敵對值 +5。敘述：那個人（她自己說的那一位）親密度 +8（對象是變動的人，沒有固定的人可以寫成效果）。
+   - 您的推薦的人：成功：設 `rg_yours_master`；設 `rg_yours_to_rec`；設 `rg_yours_want_done`；`rogue_yours +1`；沉溺 +3；伊甸園的敵對值 +5。敘述：牠選一位主角名冊上的人，AI 寫他是誰；誰是持約人由 `rg_yours_to_pc`／`_to_chosen`／`_to_rec` 分開記。
+4. **③ 漏過牆的那一頁**（`end`）｜不寫 at｜條件：`rg_yours_want_done`｜kind：`choice`
+   地點在門町，您的房間。牠給你一頁紀錄：多年前一次網路事故，牠有一段碎片漏過了牆，一批人的忠犬調校在那一夜失效，名單上有緋櫻的人。
+   選項：
+   - 收下那一頁：成功：設 `rg_yours_end_page`。敘述：一則線索 `rg_yours_page`（指向緋櫻的內部紀錄，`truth: 真`；誰拿去用、會通到哪裡，留給緋櫻的線與傳奇）。
+   - 替牠藏著：成功：設 `rg_yours_end_keep`；`rogue_yours +2`。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 那一頁 | `rg_yours_end_page` | `sink +3`；「服從」→ 深 | — | 線索 `rg_yours_page`；獨特零件「沒扣上的環」（II） |
-| 藏著 | `rg_yours_end_keep` | `sink +3`；「服從」→ 深 | — | 調校原型「忠犬・原型」 |
+- **那一頁**（`rg_yours_end_page`）：沉溺 +3；`tendency { tag: tg_sub, to: deep }`；物品「沒扣上的環」。敘述：線索 `rg_yours_page`；獨特零件「沒扣上的環」（II）。
+- **藏著**（`rg_yours_end_keep`）：沉溺 +3；`tendency { tag: tg_sub, to: deep }`。敘述：調校原型「忠犬・原型」。
 
-- `tuning_proto` 忠犬・原型：就是〈一聲辛苦了（rg_headmaid_）〉的「忠犬・Homemaker」（id `tn_loyal_dog_proto`），效果只寫在那裡一份（DOC-NL-1 統一）。
-- 主角是被轉讓的那位持約人時（`rg_yours_to_pc`），那位契約人的「滿意」從 60 起算。
+**備註**：`tuning_proto` 忠犬・原型：就是〈一聲辛苦了（rg_headmaid_）〉的「忠犬・Homemaker」（id `tn_loyal_dog_proto`），效果只寫在那裡一份（DOC-NL-1 統一）。主角是被轉讓的那位持約人時（`rg_yours_to_pc`），那位契約人的「滿意」從 60 起算。
 
 **可錯過／互斥／期限**：② 三選一 ✕；③ ✕。和陛下的線：同一份契約不能同時是 `rg_majesty_oath` 與 `rg_yours_master`。家臣錄這一頁紀錄只當線索，這條線不揭露它的答案。
 
@@ -4184,31 +4217,50 @@
 
 - **一句話**：一把沒有鎖孔的鎖，替人保管「還不可以」。
 - **系列 id**：`rg_lock`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「禁慾」有或深，或在 `wa_col_lock_door` 問過門後面有什麼；信譽有號；門町。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_chaste }`；信譽有號。
+- **開頭的說明**：地點在門町。沒有「禁慾」標籤的玩家在 `wa_col_lock_door` 問過門後面有什麼時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
 - **標籤**：🔞 `rogue:鎖匠`、`tendency:禁慾`。
 
 **任務點**
 
-1. **還不可以**（`open`）：`net`，門町，一扇沒有門把的門前；story。鎖匠的鑰匙一動也不動，她說你等得比別人久，所以她想讓你看一扇門。`rg_lock_open`。
-2. **① 最後一位用戶**（`origin`）：`at: { where: net, net: rg_lock_origin }`（一間很小的祈禱室）；check。Abstain 的最後一位用戶是一位修女，她開著這個程式四十年，每天按一次「今天也忍住了」。定力 DC 16 在房間裡安靜坐滿一小時，門才會打開。失敗 `sink +1`，下一次 DC −3。成功 `rg_lock_origin`、`sink +3`、`rogue_lock +1`。
-3. **② 鎖，或解開**（`want`）：條件 `rg_lock_origin`；choice，選一件做。
-   - **鎖一個帳戶**：伊甸園四十二番街店的一位樓面經理，用自己的帳戶把契約人私下出借。kind：check。介面 DC 19 在伊甸園的子網裡把他的帳戶鎖死一個月（追蹤度照企業的固定子網算，到 60 時多一個禮賓蕾絲）。成功 `rg_lock_locked`、`hostility eden +3`、`favor honey +3`；失敗 `trace +20`，可以再試。
-   - **解開一個人的橋**：小蕎（21 歲，地下層淺層的溺感者），被貞網局鎖橋，橋上的鎖讓她連抑制劑的提醒都收不到。kind：netfight，在她的橋裡（地下層淺層，照 II 級）：具名敵人「第三號鎖」加兩個黑蕾絲（制式 `en_netvigil_blacklace`，II 級）。贏 `rg_lock_unlocked`、`hostility netvigil +5`、`roster_add 小蕎`；輸走戰敗事件 `bridge_lock`，可以再來。
-   - 完成任一：`rg_lock_want_done`、`sink +3`。
-4. **③ 牠是牆**（`end`）：`net`，門町，那扇門打開了，門後是一面一直往上延伸的粉色的牆；`rg_lock_want_done`；choice。鎖匠說牆是很多把鎖疊起來的，其中有一把是她。`rg_lock_is_wall`（給之後的線與傳奇讀）。
-   - **替牠守著**：`rg_lock_end_guard`、`wall −1`。
-   - **請牠讓你進門，和鎖匠做愛**：說服她（交涉 DC 19；「禁慾」是深時 −3）。成功 `rg_lock_end_crack`、`wall +1`；🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 鎖匠]]（她說「可以了」才開始）。失敗照「什麼都不說」走。
-   - **什麼都不說**：`rg_lock_end_silent`、`rogue_lock +1`。
+1. **還不可以**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海的門町，一扇沒有門把的門前。鎖匠的鑰匙一動也不動，她說你等得比別人久，所以她想讓你看一扇門。
+   成功：設 `rg_lock_open`。
+2. **① 最後一位用戶**（`origin`）｜不寫 at｜條件：`rg_lock_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_lock_origin`（一間很小的祈禱室）。Abstain 的最後一位用戶是一位修女，她開著這個程式四十年，每天按一次「今天也忍住了」。在房間裡安靜坐滿一小時，門才會打開。
+   檢定：定力 DC 16。
+   成功：設 `rg_lock_origin`；沉溺 +3；`rogue_lock +1`。
+   失敗：沉溺 +1。敘述：下一次 DC −3。
+3. **② 鎖，或解開**（`want`）｜不寫 at｜條件：`rg_lock_origin`｜kind：`choice`
+   選一件做。
+   選項：
+   - 鎖一個帳戶：成功：設 `rg_lock_pick_lock`。敘述：伊甸園四十二番街店的一位樓面經理，用自己的帳戶把契約人私下出借。
+   - 解開一個人的橋：成功：設 `rg_lock_pick_unlock`。敘述：小蕎（21 歲，地下層淺層的溺感者），被貞網局鎖橋，橋上的鎖讓她連抑制劑的提醒都收不到。
+3a. **鎖一個帳戶**｜不寫 at｜條件：`rg_lock_pick_lock`｜kind：`check`
+   在伊甸園的子網裡把他的帳戶鎖死一個月（追蹤度照企業的固定子網算，到 60 時多一個禮賓蕾絲）。
+   檢定：介面 DC 19。
+   成功：設 `rg_lock_locked`；設 `rg_lock_want_done`；伊甸園的敵對值 +3；蜜糖會好感 +3；沉溺 +3。
+   失敗：`trace { amount: 20 }`。敘述：可以再試。
+3b. **解開一個人的橋**｜不寫 at｜條件：`rg_lock_pick_unlock`｜kind：`netfight`
+   在小蕎的橋裡打（地下層淺層，照 II 級）。
+   戰鬥：第三號鎖 ×1（`en_netvigil_agent`，具名敵人，見下）、黑蕾絲 ×2（`en_netvigil_blacklace`，制式，II 級）。
+   戰敗：`bridge_lock`。
+   成功：設 `rg_lock_unlocked`；設 `rg_lock_want_done`；貞網局的敵對值 +5；沉溺 +3。敘述：小蕎進名冊候選。
+   失敗：敘述：輸了走戰敗事件，可以再來。
+4. **③ 牠是牆**（`end`）｜不寫 at｜條件：`rg_lock_want_done`｜kind：`choice`
+   地點在門町，那扇門打開了，門後是一面一直往上延伸的粉色的牆。鎖匠說牆是很多把鎖疊起來的，其中有一把是她。選了任一個，都立 `rg_lock_is_wall`（給之後的線與傳奇讀）。
+   選項：
+   - 替牠守著：成功：設 `rg_lock_end_guard`；設 `rg_lock_is_wall`；`wall −1`。
+   - 請牠讓你進門（交涉 DC 19）：成功：設 `rg_lock_end_crack`；設 `rg_lock_is_wall`；`wall +1`。失敗：設 `rg_lock_end_silent`；設 `rg_lock_is_wall`；`rogue_lock +1`。敘述：說服她；「禁慾」是深時 DC −3；失敗照「什麼都不說」走。成功時和鎖匠做愛。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 鎖匠]]（她說「可以了」才開始）。
+   - 什麼都不說：成功：設 `rg_lock_end_silent`；設 `rg_lock_is_wall`；`rogue_lock +1`。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 守著 | `rg_lock_end_guard` | `sink +3`；「禁慾」→ 深 | `wall −1` | 調校原型「冰后・原型」 |
-| 一道縫 | `rg_lock_end_crack` | `sink +3`、`rogue_lock +1`；「禁慾」→ 深 | `wall +1` | 獨特零件「可以了」（III） |
-| 不說 | `rg_lock_end_silent` | `sink +3`；「禁慾」→ 深 | — | 構裝「保管箱」（牆外：存一個衝動，七天內不觸發衝動事件） |
+- **守著**（`rg_lock_end_guard`）：沉溺 +3；`tendency { tag: tg_chaste, to: deep }`；`wall −1`。敘述：調校原型「冰后・原型」。
+- **一道縫**（`rg_lock_end_crack`）：沉溺 +3；`rogue_lock +1`；`tendency { tag: tg_chaste, to: deep }`；`wall +1`；物品「可以了」。敘述：獨特零件「可以了」（III）。
+- **不說**（`rg_lock_end_silent`）：沉溺 +3；`tendency { tag: tg_chaste, to: deep }`。敘述：構裝「保管箱」（牆外：存一個衝動，七天內不觸發衝動事件）。
 
-- `tuning_proto` 冰后・原型：就是〈一起掉下去（rg_justice_）〉的「冰后・Sentinel」（id `tn_ice_queen_proto`），效果只寫在那裡一份（DOC-NL-1 統一）。
+**備註**：`tuning_proto` 冰后・原型：就是〈一起掉下去（rg_justice_）〉的「冰后・Sentinel」（id `tn_ice_queen_proto`），效果只寫在那裡一份（DOC-NL-1 統一）。
 
 **可錯過／互斥／期限**：② 二選一 ✕；③ 三選一 ✕。
 
