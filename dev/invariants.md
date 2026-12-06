@@ -3545,6 +3545,17 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2670 | **條件 `home_staff { job?, effect? }` 現算「家有一個家務在作用」**：看家（家用機娘設成 `mode: 'alt'`）是 `{ effect: watch }`；讀 `activeJobs`（和闖空門先過關的 `hasJobEffect` 同一份）：要的家具有才算（沒有充電座不算）、被駭的機娘不算看家（換同人韌體後又算）、辭掉就沒有、沒有家不成立；`job` 對不上（例：`maid`）、看家時問 `effect: comfort` 都不成立；只看家（主屋）；不成立時的說明句是「家裡要有家用機娘在看家」。**不另立旗標 `home:droid_watch`**：雇、辭、被駭、換韌體、搬家、拆家具都會改這件事，條件現算不會和狀態脫鉤 | DOWNTIME 7.8、7.10 節；DOC-EV9 Q2；ADR 0068 | `tests/features/M7-small-13.test.ts`「不變式 2670」 |
 | 2671 | **`home_staff` 的格式與參數表**：`job`（不空的文字）與 `effect`（`comfort`／`watch`／`fed`／`guard`／`shop`／`chores`）至少寫一個，錯的各一句話；參數表 `data/schemas/params/condition/home_staff.json` 登記在 `params/index.ts`（`job` 指 `staff_job`、`effect` 有中文標籤、兩個欄位互相 `requiredWhen`） | DATA 1.3 節（條件的參數表）；ADR 0068 | `tests/features/M7-small-13.test.ts`「不變式 2671」；`tests/data/schemas.test.ts` |
 
+## M7-small-14（原廠直營只賣自家牌子：`shop.brand`；家用機娘的原廠韌體訂閱：`home_staff` 的 `firmware`；M7-small-13 的問題 1、4 與總指揮審定；dev/work/M7-small-14.md、dev/adr/0069）
+
+測試在 `tests/features/M7-small-14.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2672 | **`shop.brand` 的格式**：選填；牌子的 id（不空的文字），或牌子 id 的陣列（至少一個、每個不空）；錯的一句話（「brand 要是牌子的 id，或牌子 id 的陣列」）；欄位表 `shop.json` 有這一欄（`oneOf` 字串或陣列）；沒寫是可以的（不分牌子）；`brandList` 把它轉成牌子的清單，沒寫或寫錯是 undefined | TRADE 2 節「只賣自家的牌子」；DATA 7.8 節的欄位表；ADR 0069 | `tests/features/M7-small-14.test.ts`「不變式 2672」；`tests/data/schemas.test.ts` |
+| 2673 | **店有寫 `brand` 時，商品池只收同牌子的；沒寫的店照舊**：`candidatesOf(k, type, brand?)` 第三個參數是店的 `brand`；成品比設計圖的 `brand`（不看選配零件的牌子）、物品比自己的 `brand` 欄——物品目前沒有牌子欄，所以沒有牌子的物品不收（最小讀法）；沒寫 `brand`（undefined）不篩，池子與清單和以前一樣；`brand` 寫陣列是那幾個牌子都收；牌子對不上任何貨的店是空的；篩選只動商品池：`fixed`、`fixed_products` 照舊不管牌子、`catalog` 與 `grade_max` 照舊；`stockOf`（今天的清單）與 `dealCandidates`（AI 的當日優惠候選）都用同一個池子；資料：4 間原廠直營都有 `brand`（織女原廠店 `orihime`；企業大廳三間暫照中央廣場的三家企業 `hizakura`、`starbelle`、`kaleido`，`tools/import/dict/shop_places.json` 的 `brands`） | TRADE 2 節；M7-small-13 問題 1；ADR 0069 | `tests/features/M7-small-14.test.ts`「不變式 2673」；`tools/import/tests/test_world.py` 的 `test_maker_direct_has_brand` |
+| 2674 | **條件 `home_staff { firmware }` 現算「家用機娘付著原廠韌體的訂閱」或「換成同人韌體」**：`firmware: maker` ＝ 花錢雇的、`staff_job.hackable` 的職位（家用機娘）有一筆在職、而且沒換成同人韌體（`StaffRow.firmware` 不是 `doujin`）——工錢就是那筆訂閱，沒付成就辭了，所以在職就是付著；不看被駭、不看有沒有充電座（訂閱照付）；`firmware: doujin` ＝ 有一筆換過同人韌體（`reflash`）；女僕、廚師這類沒有韌體的職位、契約人做的家務（不付工錢）都不算；寫了 `firmware` 時 `job`、`effect` 看的是那一個機娘（`effect` 是它現在的模式：設成看家是 `watch`、預設是 `comfort`）；不寫 `firmware` 的舊寫法（`job`、`effect`）完全照舊；沒有家不成立；說明句是完整的一句話。**不另立旗標 `home:droid_subscribed`**（同 2670 的理由：雇、辭、換韌體、搬家都會改這件事，條件現算不會脫鉤） | DOWNTIME 7.8、7.10 節；EVENTS_CITY `hm_res_droid`；M7-small-13 問題 4；ADR 0069 | `tests/features/M7-small-14.test.ts`「不變式 2674」 |
+| 2675 | **`home_staff` 的 `firmware` 格式與參數表**：`firmware` 只能是 `maker` 或 `doujin`，錯的一句話；`job`、`effect`、`firmware` 至少寫一個（錯誤句改成「job、effect 與 firmware 至少寫一個」）；參數表 `params/condition/home_staff.json` 多 `firmware`（有中文標籤、三個欄位互相 `requiredWhen`）；EVENTS_CITY 的 `hm_res_droid` 的條件是 `home_staff { firmware: maker }`，轉換器照常讀進包、`rejected` 0 | DATA 1.3 節（條件的參數表）；ADR 0069 | `tests/features/M7-small-14.test.ts`「不變式 2675」；`tests/data/schemas.test.ts`；`tools/import` 的 events 測試 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。
