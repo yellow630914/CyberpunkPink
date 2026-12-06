@@ -338,8 +338,8 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
                 req[kind] = obj
             continue
         m = re.match(r'^人氣\s*' + _N + r'\s*以上$', seg_n)
-        if m:   # R12：條件 popularity（key 照效果的寫法用 $pc）
-            add('popularity', {'key': '$pc', 'min': to_int(m.group('n'))})
+        if m:   # R12：條件 popularity（引擎的條件不換 $pc、會當成字面的 id 讀成 0；主角的 id 固定是 pc（creation 建角），IMP-49 改寫 key: pc）
+            add('popularity', {'key': 'pc', 'min': to_int(m.group('n'))})
             continue
         m = re.match(r'^城市的?大事「(?P<e>[^」]+)」(?:正在發生|進行中)?(?P<x>或.*)?$', seg_n)
         if m:   # R13

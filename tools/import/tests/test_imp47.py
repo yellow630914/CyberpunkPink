@@ -39,7 +39,7 @@ class TestConditions(unittest.TestCase):
     def test_popularity(self):
         req, ps = parse_requires('人氣 20 以上', _cx())
         self.assertEqual(ps, [])
-        self.assertEqual(req['popularity'], {'key': '$pc', 'min': 20})
+        self.assertEqual(req['popularity'], {'key': 'pc', 'min': 20})
 
     def test_city_event(self):
         req, ps = parse_requires('城市大事「緋夜祭」正在發生', _cx())
@@ -144,13 +144,12 @@ class TestLines(Base):
         self.assertEqual(n['combat']['foes'][0], {'en': 'en_nora_hound', 'n': 2})
         self.assertTrue(n['combat']['defeat'].startswith('df_'))
 
-    def test_commission_node_is_story_with_note(self):
+    def test_commission_node_is_commission(self):
+        # IMP-49：委託副本改成 commission 點，引用手寫的 commission 內容，success 的旗標照舊
         n = next(n for n in self.q['pth_gunner']['nodes'] if n['id'] == '6')
-        self.assertEqual(n['kind'], 'story')
-        self.assertIn('委託副本', n['text'])
-        self.assertEqual(n['success']['set_flags'], ['pth_gunner_escort'])
-        gaps = [p for p in self.u if p['id'] == 'pth_gunner' and p['class'] == 'engine-gap' and not p['hold']]
-        self.assertTrue(gaps)
+        self.assertEqual(n['kind'], 'commission')
+        self.assertTrue(n['commission'])
+        self.assertIn('pth_gunner_escort', n['success']['set_flags'])
 
     def test_party_extra_on_node(self):
         n = self.q['pth_gunner']['nodes'][0]
