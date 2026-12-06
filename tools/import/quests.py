@@ -101,7 +101,7 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
             if hrs:
                 reqs['hours'] = hrs
             continue
-        if re.search(r'`|親密度|好感|信譽|沉溺|名冊|義體|距離第', piece) and not piece.startswith('`net`'):
+        if re.search(r'`|親密度|好感|信譽|沉溺|名冊|義體|距離第', piece) and not piece.startswith('`net`') and not re.search(r'（(?:有\s*)?`[^`]+`\s*時(?:是|改在|在)', piece):
             sub, ps = parse_requires(piece, cx)
             probs.extend(_src(p, 'start：') for p in ps)
             for k, v in sub.items():
@@ -200,6 +200,8 @@ def parse_at(text: str, cx: Cx, probs: list, where: str, prev_at: dict | None) -
         return prev_at, True
     m = re.match(r'^`(block|bridge|site|area|net|npc)`\s*[，,:：]?\s*(.*)$', s)
     kind = m.group(1) if m else ''
+    if m and m.group(2).startswith('同上'):
+        return prev_at, True
     if kind == 'npc':
         nm = re.split(r'[（(，,]', m.group(2))[0].strip()
         nid = cx.names.npc(nm) if nm else None
@@ -265,7 +267,10 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
     check = None
     left = []
     if paren:
+        paren = re.sub(r'[；;]?\s*使用者\s*\d{4}-\d{2}-\d{2}[^；;]*$', '', norm(paren)).strip()   # 使用者加的備註（沒有引擎對應）
         for piece in split_top(norm(paren), '，,；;', keep_empty=False):
+            if re.match(r'^(?:雙方情願|他擲|夜課「[^」]*」(?:用得到)?)$', piece.strip()):
+                continue   # 說明用語：情願／誰擲／提示夜課；引擎沒有對應條件，場景與檢定照原寫
             ck, cps = parse_check(piece, cx)
             ticks = re.findall(r'`([^`]+)`', piece)
             if ck and check is None:
@@ -289,7 +294,10 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
             opt['adult_scene'] = _scene_fix(scene, cx, probs, where + f' 選項「{label}」')
         except LangError as ex:
             probs.append(prob('field-mismatch', where + f' 選項「{label}」', f'adult_scene 讀不懂：{ex}'))
-        rest = (rest[:sp[0]] + ' ' + rest[sp[1]:]).strip()
+        pre = re.sub(r'^成功\s*[，,：:]\s*', '', rest[:sp[0]].strip()).strip()
+        if pre and not re.search(r'`|親密度|C\$|歷練點|\d', pre):
+            pre = '敘述：' + pre.rstrip('。；;，, ') + '。'   # 場景標記前的字是這個選項的敘述（IMP-44）
+        rest = (pre + ' ' + rest[sp[1]:]).strip()
     if check:
         opt['check'] = check
     # 成功、失敗兩支（原文明寫了失敗分支的才寫 fail；BQ 通則不補）
@@ -570,14 +578,15 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
             pass
         if any(re.match(r'^\*\*結局', l.strip()) for _, l in sec.tail):
             probs.append(prob('q-ending', qid, 'QUESTS 的結局欄（報酬、旗標、計數器的自由寫法）還沒有讀法：結局不進包，也就沒有 complete'))
+    n_read = len(nodes)
     nodes = _expand_alts(nodes, stat)
     e['nodes'] = [{k: v for k, v in n.items() if k not in ('_done', '_wait')} for n in nodes]
     if endings:
         e['endings'] = endings
     if sec.h4:
         probs.append(prob('engine-gap', qid, f'底下有 {len(sec.h4)} 個四級標題（{"、".join(h.title[:20] for h in sec.h4[:3])}…）：固定事件不是任務點，由事件轉換器讀（events.py 只讀 LURE／ADULT／CITY 三份）', hold=False))
-    if len(nodes) != len(sec.nodes):
-        probs.append(prob('node-shape', qid, f'{len(nodes)}/{len(sec.nodes)} 個任務點讀出來'))
+    if n_read != len(sec.nodes):
+        probs.append(prob('node-shape', qid, f'{n_read}/{len(sec.nodes)} 個任務點讀出來'))
     e['_probs'] = probs
     e['_src'] = {'doc': rel, 'section': head.text, 'line': head.line}
     return e

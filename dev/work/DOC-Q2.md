@@ -38,3 +38,27 @@
 | org_hive ③b | 成功 鄰里 +3、何伯 +5；結局「`org_hive_lift` 時何伯另 +5、鄰里 +3」 | ③b 成功 鄰里 +6、何伯 +10 | 結局的條件式報酬移到立那個旗標的分支，總量不變 |
 | org_hive ④ | `story`，選項寫在一行（「／」隔開） | `choice` 兩個選項，完成旗標與 `time +8` 兩邊都寫 | 一行的選項讀不出來；有選項時點的成功不讀 |
 | org_hive 結局 | 完成：C$240；阿蓮、小麥 +5；條件式報酬；獨特零件另一列；說明一列 | `- **完成**（`org_hive_done`）：歷練點 20；C$168；…；物品「十二樓」`；說明搬到備註 | R1；C$240 是總額，① 已先付 C$72（共通規則），結局付剩下的 C$168 |
+| 出身七條、第一週 開頭 | `start: {…}`＋說明 | 同 org_hive | 同上 |
+| 出身六條 結局 | 「完成：`org_x_done`。…計數器：無」＋「獨特零件」一列＋說明 | 一行結局（C$168＋物品「…」）＋備註；「計數器：無」不寫 | R1；同 org_hive |
+| org_corp ② | at 四十二番街・萬華鏡街頭棚外 | 四十二番街・上城段（萬華鏡街頭棚外） | 設施在 LAYOUTS 3.1 上城段 F2 |
+| org_corp ③ | choice 接 combat 或 check；接著潘妮問錄影 | ③ 三選項（講道理帶交涉 DC 13）；③a 打一場 `combat`（戰敗自訂 → 失敗分支立 `org_corp_item_lost`、`org_corp_recall`）；③b 潘妮的錄影 choice（同意：素材（日常）、潘妮 +3），立 `org_corp_tape`；④ 讀 `org_corp_tape` | Q2、Q12；「東西留著時另設 `org_corp_item_kept`」移到兩個留住東西的分支 |
+| org_corp ③b 拒絕 | 「親密度不變」 | 拿掉 | 沒有效果的字讀成效果會擋 |
+| org_corp ③「前公司的好感 +3」 | 原樣 | 原樣（hold） | 存檔沒有記是哪一家：Q-1 |
+| org_nomad ② | 機械 DC 10，或操縱 DC 10 | 兩個選項各帶一個檢定 | Q3 |
+| org_nomad ③ | choice 接 check 或 combat；接著買家（交涉 DC 13 或收九成） | ③ 兩選項（繞進貨櫃城失敗立 `org_nomad_pick_fight`）；③a 橋上的戰鬥；③b 夜市碼頭的買家 choice（收下九成：付 C$24）；結局「少付時 C$216」改成那個選項付 C$24 | Q2、Q12；條件式報酬移到分支 |
+| org_nomad ④ | 選項一行 | 兩個選項，完成旗標兩邊寫 | 同 org_hive ④ |
+| org_nomad 結局 | 一桶燃料記在瑪拉帳上（下週帳單的燃料免一次） | 搬到備註 | 沒有「免一次帳單」的效果（R 項 R4） |
+| org_pleasure ① | at 四十二番街・中城（半夢） | 中城段・北（半夢） | LAYOUTS 3.2 F1 |
+| org_pleasure ③ | at 帶子街，或半夢；choice 接 combat、check 或成人場景；接著記憶卡 | ③ 不寫 at，三選項只立 `_pick_`；③a 帶子街 check（隱匿 DC 13，失敗立 `org_pleasure_fight`）；③b 戰鬥；③c 代班 story（`event_seed`，Q19 的原文搬進本文）；③d 陪酒 check（表演 DC 13）；③e 記憶卡 choice（留備份：素材（醜聞））；完成旗標 `org_pleasure_got` 串起來 | Q2、Q12；「關掉成人題材時改成陪酒」：沒有 `content_on` 條件（工單 A 還沒有），陪酒寫成一直都在的第三個選項（近似，不刪） |
+| org_pleasure ④ 等「自己的住處」 | at `block` …（自己的隔間）等 | 不寫 at，條件加 `at_home` | 住處照建角，不是固定街區；`at_home` 是已註冊的條件 |
+| org_oldport ①② | at 舊港（海棠樓 1F）、舊港（賭船「福星」） | 舊港・碼頭（…） | LAYOUTS 4.1 碼頭 F1、F2 |
+| org_oldport ② | check 加一行選項（收不收消息） | ② check；②a 奈奈的消息 choice（立 `org_oldport_asked`） | 一點一個動作 |
+| org_oldport ③ | 四個做法；「沒砸攤時胭脂堂好感 +2」在結局 | 三個不動手的選項各帶檢定、胭脂堂好感 +2；動手拆 ③a | 條件式報酬移到分支；「攤子被打翻時陸伯 −5」要看戰鬥的格子，留在 ③a 本文 |
+| org_oldport ④ | 「請了奈奈的茶時，小人情消掉」 | 三選項：請喝茶／不請（沒收消息）／人情先欠著（收了消息：`owed 奈奈 small`） | 人情改在 ④ 才記，請了茶就不記；效果一樣 |
+| org_sakura ② | 表演 DC 10，或機械 DC 10 | 兩選項 | Q3 |
+| org_sakura ③ | 四個做法（含「交涉 DC 13，或威嚇 DC 13」）；`weekday` 日；接著燈唱歌；燈的人氣 +2 | ③ 特攻姬／女僕公會／自己處理；③a 說服、嚇走、打一場；③b 戰鬥；③c 四首歌 story（`popularity { key: npc_akari, amount: 2 }`）；`time { weekday: [6] }` | Q2、Q3（拆兩層，選項不超過四個，不刪）；`weekday` 日的寫法現在讀不到（R5） |
+| org_under ① | at 地下層中層（探員的書店） | 地下層・書店街（探員的書店） | LAYOUTS 41.4 F1 |
+| org_under ② | 介面 DC 10，或定力 DC 10 | 兩選項 | Q3 |
+| org_under ③ | at `net` 舊網節點；choice 接 netfight 或 combat | ③ 在月台市（身體放的售票亭）；③a netfight、③b combat、③c 撈回來的東西 story | 舊網節點是隨機的網內地圖，不能當 at；netfight 在人站的地方開（DATA 14.4） |
+| org_under 結局 | C$240（其中 C$40 是兩顆普通的電池） | C$128；物品：標準電池-100 兩個 | 委託錢扣掉先付；「普通的電池」對 ITEMS 的「標準電池-100」 |
+| org_week1 | at「最近的潛艙店」「照路數」「自己的住處」；② 沒有檢定卻是 check；③「機械或縫紉那一類」；⑤ 照路數的兩種 | ①②④⑤ 不寫 at；② 改 choice（現金 C$40／帳戶 C$34）；③ 機械 DC 10（CRAFTING：武器與護甲都用機械）、`at_home`；⑤ 兩個選項；⑥ `at_home`、`time { weekday: [0] }`；每點加「歷練點 5」；結局 C$150 | 說明的「每一點的獎勵」寫進每一點；「第一個中間人親密度 +1／+3」照出身，資料寫不出（Q-1） |

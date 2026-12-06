@@ -611,6 +611,39 @@ def blueprint_tags(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
     return out
 
 
+DECK_SLOTS = re.compile(r'構裝槽(?:[^；。]*?共)?\s*(\d+)')
+DECK_FIREWALL = re.compile(r'防火牆(?:[^；。]*?共)?\s*(\d+)')
+DECK_COOLING = re.compile(r'散熱[：:][^；。]*?消退\s*\+\s*(\d+)')
+
+
+def deck_of(c: Ctx, e: dict, row: Row, text: str) -> None:
+    """IMP-45：義體設計圖「基礎」欄寫了「構裝槽 N；防火牆 N」的是甲板，轉成 `deck`（engine 的 deck 欄：slots、firewall、cooling）。
+    寫法有兩種：「構裝槽 3；防火牆 10」與「構裝槽 +1，共 6；防火牆 +2，共 14」（取「共」後面的數）。
+    散熱：「潛入時每回合感載消退 +1」→ cooling 1；「散熱同上」→ 同一張表上一個甲板的 cooling。
+    引擎 deck 欄沒有地方放的句子（深檔以上構裝槽 +1、相容、沒有保護、RAM）不轉，記 unresolved。RAM：設計書只寫「有甲板才有 RAM」，沒有數字，不寫 ram。"""
+    ms, mf = DECK_SLOTS.search(text), DECK_FIREWALL.search(text)
+    if not ms:
+        return
+    eid = e['id']
+    if not mf:
+        c.u('blueprint', eid, 'ambiguous', row.line, text, '基礎欄有構裝槽、沒有防火牆的數字；deck.firewall 必填，不寫 deck')
+        return
+    d: dict = {'slots': int(ms.group(1)), 'firewall': int(mf.group(1))}
+    last = c.__dict__.setdefault('_deck_cooling', {})
+    mc = DECK_COOLING.search(text)
+    if mc:
+        d['cooling'] = int(mc.group(1))
+        last[id(row.tab)] = d['cooling']
+    elif '散熱同上' in text and id(row.tab) in last:
+        d['cooling'] = last[id(row.tab)]
+    elif '散熱' in text:
+        c.u('blueprint', eid, 'ambiguous', row.line, text, '散熱的寫法對不上「消退 +N」與「同上」，cooling 不寫')
+    e['deck'] = d
+    for word in ('深檔以上時構裝槽 +1', '相容最好', '沒有任何保護', '有甲板才有 RAM', '；同上'):
+        if word in text:
+            c.u('blueprint', eid, 'field-mismatch', row.line, word, '引擎的 deck 欄沒有這一項（條件加值、相容、保護、RAM 數字）；不轉，deck 只寫 slots、firewall、cooling')
+
+
 def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
     sec = sec_no(row.h3)
     if row.h2 and sec_no(row.h2) in ('12', '13'):
@@ -718,6 +751,7 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
             if sc is not None:
                 e['sink_cost'] = sc
             e['_raw']['基礎'] = txt(row.get('基礎', '備註'))
+            deck_of(c, e, row, txt(row.get('基礎', '備註')))   # IMP-45：甲板的 deck 欄（構裝槽、防火牆、散熱）
             bt = blueprint_tags(c, eid, row, txt(row.get('基礎', '備註')))   # DOC-NL-1 T11（IMP-29）：說明欄尾巴的 `tags`：["beast"]
             if bt:
                 e['tags'] = bt
@@ -1942,6 +1976,8 @@ def main(argv=None) -> int:
     summary = []
     results = {k: finish(c, k) for k in KINDS}
     apply_stock(c, results, a.out, batch)   # IMP-43：設計圖的原廠組合 stock（要在設計圖與零件都過欄位表之後）
+    import blueprint_extra   # IMP-45：型係數 price_mult 與建角買得到的限制 available
+    blueprint_extra.apply(results['blueprint']['ok'], results['blueprint']['src'], DOC, a.out, batch)
     for kind in KINDS:
         r = results[kind]
         pack.write_kind(a.out, kind, r['ok'], r['src'], batch)

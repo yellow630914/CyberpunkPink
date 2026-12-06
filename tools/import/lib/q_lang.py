@@ -173,6 +173,15 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
             if hrs:
                 add('hours', hrs)
             continue
+        m = re.match(r'^(沒有|有)\s*`([a-z][a-z0-9_]*)`\s*時?$', seg_n)
+        if m and _FLAG.match(m.group(2)):
+            add('flags' if m.group(1) == '有' else 'flags_none', [m.group(2)])
+            continue
+        m = re.match(r'^`(ev_[a-z0-9_]+)`\s*已發生過一次$', seg_n)
+        if m:
+            # 引擎沒有「某件事件發生過」的條件，事件也不立旗標：不寫條件，記一筆 engine-gap（不擋）
+            probs.append(prob('engine-gap', seg, f'「{m.group(1)} 已發生過一次」沒有對應的條件（事件發生過不立旗標）；不寫，開頭只剩其他條件', hold=False))
+            continue
         if re.match(r'^.{1,4}不必在名冊上$', seg_n):
             continue   # 說明：開頭的話題不要求她在名冊上
         if re.match(r'^(?:她|他)要在名冊上$', seg_n):
@@ -294,12 +303,22 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
     xp = 0
     s = _clean(text)
     for sent in split_top(s, '。', keep_empty=False):
+        m = re.match(r'^\s*敘述\s*[：:]\s*(.+)$', sent, re.S)
+        if m:   # IMP-44：整句是敘述（引擎沒有對應效果：感載少一點、多一個選項…）；留在 outcome.text，不丟
+            narr.append(m.group(1).strip())
+            continue
         for c in split_top(sent, '，、；;,', keep_empty=False):
             c = _clean(c)
             if not c:
                 continue
             c0 = c
+            if re.match(r'^(?:.{0,6})?(?:親密度|好感)(?:不變|不動)$', c):
+                continue   # 沒有變動：不寫效果
             c = re.sub(r'^(?:結果|成功)\s*[：:]\s*', '', c)
+            m = re.match(r'^敘述\s*[：:]\s*(.+)$', c)
+            if m:   # IMP-44：引擎沒有對應效果的敘述（感載少一點、多一個選項…）；文字留在 outcome.text，不丟
+                narr.append(m.group(1).strip())
+                continue
             c = _SET.sub('', c).strip()
             # 旗標（可帶括號說明）
             m = re.fullmatch(r'`([a-z][a-z0-9_]*)`(?:（[^）]*）)?', c)
