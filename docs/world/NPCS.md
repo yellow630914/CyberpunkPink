@@ -144,10 +144,27 @@
 | 諾瓦 | `npc_nova` | runner | female | 45 | — | `under`／`b_under_relay` | `netrunner` 主職 5 |
 | 卡門 | `npc_carmen` | runner | female | 44 | — | `oldport`／`b_oldport_night_market` | `idol` 主職 5 |
 | 莫里森 | `npc_morrison` | runner | female | 44 | `starbelle` | `rustbelt`／`b_rustbelt_mech_graveyard` | `pilot` 主職 5 |
-| 槿 | `npc_mukuge` | citizen | female | 成年 | `maids` | `sakuramachi`／`b_sakuramachi_dorms` | `socialite` 主職 2 |
+| 槿 | `npc_mukuge` | runner | female | 成年 | `maids` | `sakuramachi`／`b_sakuramachi_dorms` | `socialite` 主職 2 |
 | 金章女僕 | `npc_maid_gold` | staff | female | 成年 | `maids` | `sakuramachi`／`b_sakuramachi_theater` | — |
 | 親衛隊長 | `npc_guard_captain` | citizen | male | 成年 | `guard` | `sakuramachi`／`b_sakuramachi_senbon` | — |
 | 一之瀨雅臣 | `npc_ichinose_masaomi` | citizen | male | 成年 | `hizakura` | `crown`／`b_crown_plaza` | — |
+| 阿海 | `npc_ahai` | citizen | male | 66 | — | `oldport`／`b_oldport_pier` | — |
+| 小椿 | `npc_tsubaki` | citizen | female | 26 | `eden` | `kabuki42`／`b_kabuki42_mid_south` | — |
+| 阿暮 | `npc_amu` | citizen | male | 31 | `whisper` | `under`／`b_under_platform_market` | — |
+| 小蕎 | `npc_xiaoqiao` | citizen | female | 21 | — | `under`／`b_under_platform_market` | — |
+| 墨七 | `npc_moqi` | citizen | female | 58 | — | `oldport`／`b_oldport_pier` | — |
+| 莉莉 | `npc_lili` | citizen | female | 27 | `kaleido` | `kabuki42`／`b_kabuki42_upper` | — |
+| 林曉 | `npc_lin_xiao` | citizen | female | 44 | `nightingale` | `kabuki42`／`b_kabuki42_upper` | — |
+| 壁社團社長 | `npc_wall_circle_boss` | citizen | male | 成年 | `doujin` | `hive`／`b_hive_tower4` | — |
+| 小鈴 | `npc_xiaoling` | citizen | female | 成年 | — | —／— | — |
+| 瑞 | `npc_rui` | citizen | trans_f | 成年 | — | —／— | — |
+| 葵 | `npc_aoi` | citizen | trans_f | 成年 | — | `glass_shore`／`b_glass_shore_villas` | — |
+| 艾格尼絲 | `npc_agnes` | citizen | female | 成年 | `blackspring` | `glass_shore`／`b_glass_shore_villas` | — |
+| 凌霄 | `npc_lingxiao` | citizen | female | 成年 | `kunlun` | `crown`／`b_crown_plaza` | — |
+| 森川 | `npc_morikawa` | citizen | female | 成年 | `kaleido` | `kabuki42`／`b_kabuki42_upper` | — |
+| 星見 | `npc_hoshimi` | citizen | female | 41 | `suppress` | `hive`／`b_hive_tower4` | — |
+| 鐵蘭 | `npc_tielan` | citizen | female | 成年 | `chrome` | `oldport`／`b_oldport_container_city` | — |
+| 女僕長 | `npc_headmaid` | citizen | female | 成年 | `maids` | `sakuramachi`／`b_sakuramachi_theater` | — |
 
 - **這張表沒有的欄位**（文件沒寫，匯入時另補或留空；AUDIT-sliceC G6′）：`bridge`（橋上的表現）、`sink`（沉溺）、`tendencies`（`tg_` 傾向標籤）、`haunts`（行程出沒的街區）、`affinity_gates`（好感門檻）、`secret.gate`（秘密的解鎖條件）。其中八十位的「秘密」目前都只有文字，沒有旗標，七十九處 `secret.gate` 要等任務線寫完才補。
 
@@ -2584,18 +2601,9 @@
 
 ## 12. 流竄 AI 任務裡補的人物（最小條目）
 
-（DOC-Q5，2026-12-06。QUESTS 的 `rg_*` 線寫了這些人的親密度、人情或登場，轉換器查不到 id，所以先補最小的條目。**全部都是成年人**，年齡只寫「成年」或原文的年紀；外貌、性格、台詞留給之後潤色，或交給玩家的 AI 依情況寫。接在這一節之後新增的條目也照這個格式：下面的表是資料對照表，`id` 以這裡為準。）
+（DOC-Q5，2026-12-06。QUESTS 的 `rg_*` 線寫了這些人的親密度、人情或登場，轉換器查不到 id，所以先補最小的條目。**全部都是成年人**，年齡只寫「成年」或原文的年紀；外貌、性格、台詞留給之後潤色，或交給玩家的 AI 依情況寫。接在這一節之後新增的條目也照這個格式；資料對照列加在第 1.5 節的表最後面（DOC-Q6：轉換器只讀那一張表，寫在這裡的表進不了總包）。）
 
-| 名字 | `id` | `kind` | `gender` | 年齡 | `faction` | `home`（區／街區） | `paths`（路數、位置、階） |
-|---|---|---|---|---|---|---|---|
-| 阿海 | `npc_ahai` | citizen | male | 66 | — | `oldport`／`b_oldport_pier` | — |
-| 小椿 | `npc_tsubaki` | citizen | female | 26 | `eden` | `kabuki42`／`b_kabuki42_mid_south` | — |
-| 阿暮 | `npc_amu` | citizen | male | 31 | `whisper` | `under`／`b_under_platform_market` | — |
-| 小蕎 | `npc_xiaoqiao` | citizen | female | 21 | — | `under`／`b_under_platform_market` | — |
-| 墨七 | `npc_moqi` | citizen | female | 58 | — | `oldport`／`b_oldport_pier` | — |
-| 莉莉 | `npc_lili` | citizen | female | 27 | `kaleido` | `kabuki42`／`b_kabuki42_upper` | — |
-| 林曉 | `npc_lin_xiao` | citizen | female | 44 | `nightingale` | `kabuki42`／`b_kabuki42_upper` | — |
-| 壁社團社長 | `npc_wall_circle_boss` | citizen | male | 成年 | `doujin` | `hive`／`b_hive_tower4` | — |
+（這 8 位的資料對照列（`id`、`kind`、`gender`、年齡、`faction`、`home`）在第 1.5 節的表最後面；轉換器只讀那一張表，DOC-Q6 從這裡搬過去。）
 
 ### 阿海——舊港碼頭的老船工
 
@@ -2636,3 +2644,52 @@
 
 - **他是誰**：成年男性，同人社團「壁社團」的社長，同人夜市的常客；緋櫻映畫外包整批收回銷毀的那本本子，只剩一本在他的收藏裡（QUESTS `rg_newissue` ②）。
 - **鉤子**：`rg_newissue` ②：玩家用交涉買下、用速寫交換，或請 K 出面；誘惑失敗時他對玩家的親密度 −3。
+
+## 13. 流竄 AI 任務裡補的人物（第二批，最小條目）
+
+（DOC-Q6，2026-12-06，依 DOC-Q5 審定。QUESTS 的 `rg_*` 線把這些人的親密度、名冊候選與人情寫在敘述裡，不會結算，所以補最小的條目，之後把任務效果改成正式寫法。**全部都是成年人**，年齡只寫「成年」或原文的年紀；外貌、性格、台詞留給之後潤色，或交給玩家的 AI 依情況寫。資料對照列在第 1.5 節的表最後面。「御前」就是第 5 節的緋櫻千歲（`npc_chitose`），不另補。性別、勢力、住處都是照任務原文的暫定。）
+
+### 小鈴——野良的信差
+
+- **她是誰**：成年女子，做了貓系改造，野良的信差；聽說有人要追她，反而興奮地先跑了（QUESTS `rg_awoo` ②）。蜜糖會裡另有一位帳房也叫小鈴（`fc_festival` ②，只出現在敘述裡），暫時視為同名的另一個人，不併。
+- **鉤子**：`rg_awoo` 結局「放走」她好感 +5、進名冊候選；「帶過牆」她之後偶爾在標本館出現；③ 的成人場景她和嗷一起。
+
+### 瑞——被救出來的轉換中的人
+
+- **她是誰**：成年人，性別在轉換中途（暫定 `trans_f`），停在兩副身體之間（QUESTS `rg_unfinished` ②～③）。
+- **鉤子**：`rg_unfinished` ② 被救出，進名冊候選；結局「瑞換完」親密度 +10、成為可招募的改造師助手。
+
+### 葵——正在轉換的成年人
+
+- **她是誰**：成年人，性別在轉換中（暫定 `trans_f`），要從玻璃岸・蜜腺療養院的後門被護送到刀巷的黑診所打第二劑（QUESTS `rg_either` ②）。
+- **鉤子**：結局「交給葵」親密度 +10、進名冊候選；③a 她想試試新的身體（成人場景，她開口，要親密度 20 以上）。
+
+### 艾格尼絲——黑泉的隨軍修女
+
+- **她是誰**：成年女性，黑泉的隨軍修女，在玻璃岸外海平台聽工人告解，從沒犯過戒（QUESTS `rg_absolve` ②）。
+- **鉤子**：結局「燒掉」親密度 +8、成為主角在黑泉的內線（一週一則情報）；② 的成人場景。
+
+### 凌霄——崑崙的師姐
+
+- **她是誰**：成年女性，崑崙最清冷的師姐，具名敵人（`en_kl_senior`，IV 級首領）（QUESTS `rg_xian` ②）。
+- **鉤子**：`rg_xian` ② 說破的成功選項親密度 +5；② 的成人場景。
+
+### 森川——ミミ的中之人
+
+- **她是誰**：成年女性，萬華鏡的虛擬主播「ミミ」的中之人，下週起 ミミ 要換人（QUESTS `rg_firstsight` ②～③）。
+- **鉤子**：結局「露臉」親密度 +10；「守住」「被剪掉」兩個結局只寫在敘述。
+
+### 星見——鎮溺隊的資深隊員
+
+- **她是誰**：成年女性，41 歲，鎮溺隊的資深隊員，聽得見愛與正義的聲音十年（QUESTS `rg_justice` ③）。
+- **鉤子**：結局「退役」親密度 +10，在蜂巢開戒斷的互助會；「再出勤一次」她回到隊上。
+
+### 鐵蘭——熔爐的冠軍
+
+- **她是誰**：成年女性，熔爐這一季的黑拳場冠軍，無宿改的雙臂（具名敵人 `en_chrome_brawler`，II 級精英）（QUESTS `rg_hiss` ②）。
+- **鉤子**：結局「裝在鐵蘭身上」她成為熔爐的下一個幹部，欠主角一個中人情；③ 的成人場景。
+
+### 女僕長——Homemaker 的人形
+
+- **她是誰**：成年女性，穿長裙女僕裝、戴單片眼鏡的高個子，流竄 AI「女僕長」（NPCS 8 節）在後台茶室用的樣子（QUESTS `rg_headmaid` ③）。這一筆是她作為「可以有親密度的人」的最小條目（暫定）。
+- **鉤子**：③ 的結局「替她找千早」「主角當主人」「放下圍裙」；成人場景。
