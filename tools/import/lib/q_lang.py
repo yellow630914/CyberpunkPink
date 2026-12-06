@@ -410,8 +410,26 @@ _CRED = re.compile(r'^公信力\s*(?P<s>[+−-])\s*' + _N + r'(?:\s*[（(][^）)
 _SIZE = {'大': 'big', '中': 'mid', '小': 'small'}
 
 
-def _special_clause(c: str, c0: str, cx: Cx, counters: dict, effects: list, narr: list, probs: list, extras: list) -> bool:
+def _special_clause(c: str, c0: str, cx: Cx, counters: dict, effects: list, narr: list, probs: list, extras: list, laters: list) -> bool:
     """IMP-47 的幾種句型（DOC-Q2 R6、R10）。讀了回 True。"""
+    m = re.match(r'^`?later\s*(?P<o>\{.*\})`?\s*(?:[（(][^）)]*[）)])?$', c, re.S)
+    if m:   # IMP-47（DOC-Q4 Q1）：`later { npc, after_hours, flags, requires }`＝結果的 later（DATA 第 4 節；flags 寫陣列時轉成 { 旗標: true }）
+        try:
+            obj = parse_loose(m.group('o'))
+        except LangError as ex:
+            probs.append(prob('field-mismatch', c0, f'later 的參數讀不懂：{ex}'))
+            return True
+        if isinstance(obj.get('flags'), list):
+            obj['flags'] = {f: True for f in obj['flags']}
+        if isinstance(obj.get('requires'), dict):
+            r2 = obj['requires']
+            if 'flags_none' in r2 and isinstance(r2['flags_none'], list):
+                pass
+        if not obj.get('npc'):
+            probs.append(prob('field-mismatch', c0, 'later 要寫 npc'))
+            return True
+        laters.append(obj)
+        return True
     m = _PARTY.match(c)
     if m:   # R6「X在隊上時：效果」→ extra { requires: { allies: [X] }, … }
         nid = _npc_of(m.group('w'), cx)
@@ -483,6 +501,7 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
     counters: dict = {}
     effects: list = []
     extras: list = []
+    laters: list = []
     xp = 0
     s = _clean(re.sub(r'(?<=\d),(?=\d{3})', '', text))   # C$1,800 的千分位逗號
     for sent in split_top(s, '。', keep_empty=False):
@@ -503,7 +522,7 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
                 narr.append(m.group(1).strip())
                 continue
             c = _SET.sub('', c).strip()
-            sp = _special_clause(c, c0, cx, counters, effects, narr, probs, extras)
+            sp = _special_clause(c, c0, cx, counters, effects, narr, probs, extras, laters)
             if sp:
                 continue
             # 旗標（可帶括號說明）
@@ -560,6 +579,10 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
         out['xp'] = xp
     if narr:
         out['text'] = '，'.join(dict.fromkeys(narr))
+    if laters:
+        out['later'] = laters[0]
+        if len(laters) > 1:
+            probs.append(prob('engine-limit', text, '一個結果只收一筆 later', hold=True))
     if extras:
         out['_extra'] = extras   # 呼叫的人搬到任務點／選項的 extra（IMP-47 R6）
     return out, probs, narr
