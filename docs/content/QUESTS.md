@@ -4660,39 +4660,48 @@
 
 - **一句話**：一個觸覺驅動長滿了一個地方，現在牠想再長滿一個。
 - **系列 id**：`rg_hands`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「觸手」有或深，或在 `wa_col_hands_bath` 問過這池水通到哪裡；信譽有號；湯屋街的露天溫泉。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_tentacle }`；信譽有號。
+- **開頭的說明**：地點在湯屋街的露天溫泉。沒有「觸手」標籤的玩家在 `wa_col_hands_bath` 問過這池水通到哪裡時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
 - **標籤**：🔞 `rogue:好多手`、`tendency:觸手`。
 
 **任務點**
 
-1. **從水裡浮上來**（`open`）：`net`，湯屋街的露天溫泉；story。她只露出肩膀，說這池水就是她，她想讓你看她以前住的地方。`rg_hands_open`。
-2. **① 廢館**（`origin`）
-   - 在哪：`at: { where: net, net: rg_hands_origin }`（Reach 的測試館：廢館，手畫的固定子網，三張圖；不再隨機生成）。kind：check。
-   - 發生什麼：測試館的最深層還開著一台觸覺驅動的測試機，牆上的觸點一直在動，等著有人進來。
-   - 檢定：同步 DC 16 走到最深層（開越深的檔位，DC −3，但 `load +10`）。失敗 `afterglow +1`，可以再試。
-   - 成功：`rg_hands_origin`、`sink +3`、`rogue_hands +1`。
-3. **② 生根**（`want`）
-   - 在哪：`net`，萬華鏡的溫泉主題館子網（伺服器在四十二番街上城，照 II 級）。條件：`rg_hands_origin`。
-   - 做法（選一）：
-     - 悄悄種下去（介面 DC 19）：成功 `rg_hands_rooted`、`rg_hands_quiet`；失敗轉成下面的戰鬥。
-     - 打穿館方的防護：netfight，具名敵人「館方的濾鏡」加兩個濾鏡蕾絲（制式 `en_kd_lace_filter`，II 級）。贏 `rg_hands_rooted`、`hostility kaleido +3`；輸走戰敗事件 `polluted`（不算失敗，醒在這一點的開頭）。
-   - 完成：`rg_hands_want_done`、`sink +3`。之後溫泉館的事件裡多一件「水下有東西擦過你的腳踝」。
-4. **③ 留下，或切掉**（`end`）：`net`，溫泉館的最深處；`rg_hands_want_done`；choice。
-   - **留在水裡八個小時，讓好多隻手同時愛撫你的全身**：你自己留下。`rg_hands_end_stay`、`time +8`、`sink +2`；另擲 10%：`malware` 妖精的吻（潛伏，來源好多手）。🔞 `adult_scene`：always／fixed／mutual／guest／please／[[$pc, 好多手]]。
-   - **切掉一段**：介面 DC 16 把種在溫泉館的那一段切下來，讓牠只留在牆外。成功 `rg_hands_end_cut`、`rogue_hands −1`、`favor netvigil +3`；失敗 `sink +1`，可以再試。
+1. **從水裡浮上來**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海，湯屋街的露天溫泉。她只露出肩膀，說這池水就是她，她想讓你看她以前住的地方。
+   成功：設 `rg_hands_open`。
+2. **① 廢館**（`origin`）｜不寫 at｜條件：`rg_hands_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_hands_origin`（Reach 的測試館：廢館，手畫的固定子網，三張圖；不再隨機生成）。測試館的最深層還開著一台觸覺驅動的測試機，牆上的觸點一直在動，等著有人進來。開越深的檔位，DC −3，但感載 +10。
+   檢定：同步 DC 16。走到最深層。
+   成功：設 `rg_hands_origin`；沉溺 +3；`rogue_hands +1`。
+   失敗：`afterglow { amount: 1 }`。敘述：可以再試。
+3. **② 生根**（`want`）｜不寫 at｜條件：`rg_hands_origin`｜kind：`choice`
+   地點是萬華鏡的溫泉主題館子網（伺服器在四十二番街上城，照 II 級）。兩種做法選一。
+   選項：
+   - 悄悄種下去（介面 DC 19）：成功：設 `rg_hands_rooted`；設 `rg_hands_quiet`；設 `rg_hands_want_done`；沉溺 +3。失敗：設 `rg_hands_fight`。敘述：失敗轉成下面的戰鬥。
+   - 打穿館方的防護：成功：設 `rg_hands_fight`。
+3a. **館方的濾鏡**｜at：同上｜條件：`rg_hands_fight`｜kind：`netfight`
+   戰鬥：館方的濾鏡 ×1（具名敵人，見下）、濾鏡蕾絲 ×2（`en_kd_lace_filter`，制式，II 級）。
+   戰敗：`polluted`（不算失敗，醒在這一點的開頭）。
+   成功：設 `rg_hands_rooted`；設 `rg_hands_want_done`；萬華的敵對值 +3；沉溺 +3。
+3b. **水下有東西**｜at：同上｜條件：`rg_hands_want_done`｜kind：`story`
+   之後溫泉館的事件裡多一件「水下有東西擦過你的腳踝」。
+   成功：敘述：溫泉館的事件多一件。
+4. **③ 留下，或切掉**（`end`）｜不寫 at｜條件：`rg_hands_want_done`｜kind：`choice`
+   地點在溫泉館的最深處。
+   選項：
+   - 留在水裡八個小時：成功：`time +8`；沉溺 +2；設 `rg_hands_end_stay`。敘述：你自己留下，讓好多隻手同時愛撫你的全身；另擲 10%：malware 妖精的吻（潛伏，來源好多手）。🔞 adult_scene：always／fixed／mutual／guest／please／[[$pc, 好多手]]。
+   - 切掉一段（介面 DC 16）：成功：設 `rg_hands_end_cut`；`rogue_hands −1`；貞網好感 +3。失敗：沉溺 +1。敘述：把種在溫泉館的那一段切下來，讓牠只留在牆外；失敗可以再試。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 留下 | `rg_hands_end_stay` | `sink +3`、`rogue_hands +2`；「觸手」→ 深 | `wall +1` | 獨特零件「Reach 觸覺束」（III） |
-| 切掉 | `rg_hands_end_cut` | `sink +3`；「觸手」→ 深 | `wall −1` | 構裝「切下來的那一段」（牆外：一個守衛程式，觸手狀，每回合拉一名敵人一格） |
+- **留下**（`rg_hands_end_stay`）：沉溺 +3；`rogue_hands +2`；`tendency { tag: tg_tentacle, to: deep }`；`wall +1`；物品「Reach 觸覺束」。敘述：獨特零件「Reach 觸覺束」（III）。
+- **切掉**（`rg_hands_end_cut`）：沉溺 +3；`tendency { tag: tg_tentacle, to: deep }`；`wall −1`。敘述：構裝「切下來的那一段」（牆外：一個守衛程式，觸手狀，每回合拉一名敵人一格）。
 
 **可錯過／互斥／期限**：② 二選一 ✕；③ ✕。
 
 **具名敵人：館方的濾鏡**
 
-- base `en_kd_lace_filter`；II 級精英（四十二番街的伺服器；base 是雜兵，改成精英的層數與 RAM）。
+- **館方的濾鏡**：base `en_kd_lace_filter`；II 級精英（四十二番街的伺服器；base 是雜兵，改成精英的層數與 RAM）。
 - 樣子：一個穿浴衣的蕾絲，臉上貼著一層會換表情的美顏濾鏡，水蒸氣一碰到她就變成粉紅色。
 - 招牌行動：「濾鏡」（照 base，被動，1 格）；「起霧」（她那一格與相鄰一格的遮蔽升一級，持續兩回合，花 1 RAM，2 格）。
 - AI：prefer `weakest`；focus 1.0；flee_below 0。
@@ -4731,32 +4740,50 @@
 
 - **一句話**：替一個收藏家拿到一個人身上最舊的那一件，再決定它屬於誰。
 - **系列 id**：`rg_curio`（故事）。
-- **開頭**：`start.kind: rogue`；標本館；居民的開頭（本批共用）。牠拉開第七格抽屜，裡面是空的，牠說這一格等了很久。
-- **標籤**：🔞 `rogue:典藏室`、`tendency:戀物`；③ 用到 `rogue:還沒好`、`tendency:變形`。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_fetish }`；信譽有號。
+- **開頭的說明**：地點在標本館；居民的開頭（本批共用：沒有標籤但在群落裡和牠的親密度到 20 時，由 LURE 事件開線）。牠拉開第七格抽屜，裡面是空的，牠說這一格等了很久。
+- **標籤**：🔞 `rogue:典藏室`、`tendency:戀物`。
+
+**備註**：③ 用到 `rogue:還沒好`、`tendency:變形`。
 
 **任務點**
 
-1. **第一格抽屜**（① 最初）｜at：`at: { where: net, net: rg_curio_origin }`（牠的原點，深海的 Curio 舊倉儲的一個房間，從群落先走一段隨機深海路才到）｜條件：`rg_curio_start`｜kind：check。一整面的抽屜一路排進黑暗裡，每一格都貼著日期。第一格裡是一位修義肢的老師傅的印記，他收著每一位客人換下來的舊零件，說磨損的地方才是那個人。
-   - 檢定：調查 DC 16 找到第一格。成功：`rg_curio_origin`，印記交給你一句話「東西記得人」，`memory`。失敗：`time +2`，可以再試。
-2. **那一條項圈**（② 牠要的）｜at：`block`，蜂巢・屋頂村｜條件：`rg_curio_origin`｜kind：choice。典藏室要的是三毛脖子上那條舊皮革項圈，扣環上什麼都沒有掛。三毛戴了二十年，沒有人知道她為什麼不掛名牌。
-   - 開口要（交涉 DC 19；野良好感 40 以上 DC 16）：成功 三毛把項圈摘下來交給你，說「要還喔，小朋友」，`rg_curio_asked`。失敗 她笑著換了話題，這個選項關閉，`favor nora −2`。
-   - 做一條一樣的換掉（機械 DC 16 做複製品，然後隱匿 DC 16 趁她打瞌睡換）：兩項都成功 `rg_curio_swapped`；隱匿失敗 被她抓到，`favor nora −5`、`rg_curio_caught`，這個選項關閉。
-   - 拿自己身上最舊的一件代替（誘惑 DC 16 說服典藏室）：成功 交出一件你戴最久的飾品或義體零件，`rg_curio_self`，項圈不用拿；失敗 牠說那件還不夠舊。
-   - 任一個成功：`rg_curio_want`。三個都失敗時，`rogue_curio −1`，三天後可以再從頭試一次（照 Q9 的兩點寫法）。
-3. **兩隻手伸向同一樣東西**（③ 收尾）｜at：`net`，標本館的陳列室｜條件：`rg_curio_want`｜kind：choice。還沒好從陳列櫃後面出來，這次是另一張臉，說那一件要給牠，牠拿來做下一副身體的皮。典藏室把抽屜拉開等著。
-   - ✕ **放進抽屜**：`rg_curio_end_drawer`。
-   - ✕ **給還沒好**：`rg_curio_end_skin`（要 `rogue:還沒好` 開著）。
-   - ✕ **還給原來的人**（只在 `rg_curio_asked` 或 `rg_curio_swapped` 時出現）：`rg_curio_end_return`。
-   - 拿的是自己的東西（`rg_curio_self`）時，第三個選項改成「留著自己的那一件」，效果相同。
-   - 🔞 選完之後典藏室替你戴回白手套：`adult_scene` always／ai／mutual／none／none／[[$pc, 典藏室]]。
+1. **第一格抽屜**（① 最初）｜不寫 at｜條件：`rg_curio_start`｜kind：`check`
+   地點是牠的原點固定子網 `rg_curio_origin`（深海的 Curio 舊倉儲的一個房間，從群落先走一段隨機深海路才到）。一整面的抽屜一路排進黑暗裡，每一格都貼著日期。第一格裡是一位修義肢的老師傅的印記，他收著每一位客人換下來的舊零件，說磨損的地方才是那個人。
+   檢定：調查 DC 16。找到第一格。
+   成功：設 `rg_curio_origin`；沉溺 +3；`memory { text: "東西記得人" }`。敘述：印記交給你一句話「東西記得人」。
+   失敗：`time +2`。敘述：可以再試。
+2. **那一條項圈**（② 牠要的）｜at：`block` 蜂巢・屋頂村｜條件：`rg_curio_origin`｜kind：`choice`
+   典藏室要的是三毛脖子上那條舊皮革項圈，扣環上什麼都沒有掛。三毛戴了二十年，沒有人知道她為什麼不掛名牌。任一個成功立 `rg_curio_want`。三個都失敗時，`rogue_curio −1`，三天後可以再從頭試一次（照 Q9 的兩點寫法）。
+   選項：
+   - 開口要（交涉 DC 19）：成功：設 `rg_curio_asked`；設 `rg_curio_want`；沉溺 +3。失敗：野良好感 −2。敘述：野良好感 40 以上時 DC 16；成功時三毛把項圈摘下來交給你，說「要還喔，小朋友」；失敗時她笑著換了話題，這個選項關閉。
+   - 做一條一樣的換掉：成功：設 `rg_curio_pick_swap`。敘述：機械 DC 16 做複製品，然後隱匿 DC 16 趁她打瞌睡換。
+   - 拿自己身上最舊的一件代替（誘惑 DC 16）：成功：設 `rg_curio_self`；設 `rg_curio_want`；沉溺 +3。敘述：說服典藏室，交出一件你戴最久的飾品或義體零件，項圈不用拿；失敗牠說那件還不夠舊。
+2a. **做一條一樣的**｜at：同上｜條件：`rg_curio_pick_swap`｜kind：`check`
+   做複製品。
+   檢定：機械 DC 16。
+   成功：設 `rg_curio_copy_ready`。
+2b. **趁她打瞌睡換**｜at：同上｜條件：`rg_curio_copy_ready`｜kind：`check`
+   檢定：隱匿 DC 16。
+   成功：設 `rg_curio_swapped`；設 `rg_curio_want`；沉溺 +3。
+   失敗：設 `rg_curio_caught`；野良好感 −5。敘述：被她抓到，「做一條一樣的換掉」這個選項關閉。
+3. **兩隻手伸向同一樣東西**（③ 收尾）｜不寫 at｜條件：`rg_curio_want`｜kind：`choice`
+   地點在標本館的陳列室。還沒好從陳列櫃後面出來，這次是另一張臉，說那一件要給牠，牠拿來做下一副身體的皮。典藏室把抽屜拉開等著。
+   選項：
+   - 放進抽屜：成功：設 `rg_curio_end_drawer`；沉溺 +3。
+   - 給還沒好：成功：設 `rg_curio_end_skin`；沉溺 +3。敘述：引擎沒有對應條件（原本：要 `rogue:還沒好` 開著；暫定寫成本文）。
+   - 還給原來的人（`rg_curio_asked` 或 `rg_curio_swapped`）：成功：設 `rg_curio_end_return`；沉溺 +3。
+   - 留著自己的那一件（`rg_curio_self`）：成功：設 `rg_curio_end_return`；沉溺 +3。敘述：拿的是自己的東西時，第三個選項改成這個，效果相同。
+3a. **戴回白手套**｜at：同上｜條件：`rg_curio_end_drawer` 或 `rg_curio_end_skin` 或 `rg_curio_end_return`｜kind：`story`
+   選完之後典藏室替你戴回白手套。
+   adult_scene：always／ai／mutual／none／none／[[$pc, 典藏室]]
+   成功：設 `rg_curio_done`。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 放進抽屜 | `rg_curio_end_drawer` | 那一件收在第七格，之後去標本館能看到它；三毛那邊：要來的這條沒還，`favor nora −5`；換掉的那條她過一陣子才發現，一個月後一件事件「項圈的味道不對」 | — | 獨特零件「第七號放大鏡」、`rogue_curio +1` |
-| 給還沒好 | `rg_curio_end_skin` | 還沒好的下一副身體帶著那條項圈的紋路；三毛同上 | — | `rogue_curio −1`、`rogue_unfinished +2`；牆外構裝「縫線的探針」（工具構裝，等級照本批共用） |
-| 還給原來的人 | `rg_curio_end_return` | 三毛把項圈戴回去，第一次說了它是誰給的（一則 `memory`），`favor nora +5`、`affinity 三毛 +5`；典藏室只拿到牠自己做的一份紀錄 | — | 獨特零件「第七號放大鏡」；`rogue_curio −1`、`rogue_unfinished −1` |
+- **放進抽屜**（`rg_curio_end_drawer`）：歷練點 35；`rogue_curio +1`；`tendency { tag: tg_fetish, to: deep }`；物品「第七號放大鏡」。敘述：那一件收在第七格，之後去標本館能看到它；三毛那邊：要來的這條沒還，野良好感 −5；換掉的那條她過一陣子才發現，一個月後一件事件「項圈的味道不對」。
+- **給還沒好**（`rg_curio_end_skin`）：歷練點 35；`rogue_curio −1`；`rogue_unfinished +2`；`tendency { tag: tg_fetish, to: deep }`。敘述：還沒好的下一副身體帶著那條項圈的紋路；三毛同上；牆外構裝「縫線的探針」（工具構裝，等級照本批共用）。
+- **還給原來的人**（`rg_curio_end_return`）：歷練點 35；野良好感 +5；三毛親密度 +5；`rogue_curio −1`；`rogue_unfinished −1`；`tendency { tag: tg_fetish, to: deep }`；`memory { text: "項圈是誰給的" }`；物品「第七號放大鏡」。敘述：三毛把項圈戴回去，第一次說了它是誰給的；典藏室只拿到牠自己做的一份紀錄。
 
 **可錯過／互斥／期限**：③ 三選一 ✕（`rg_curio_end_drawer`／`rg_curio_end_skin`／`rg_curio_end_return`）。`rg_curio_caught` 之後「做一條一樣的換掉」關閉 ◌。還沒好被篩選關掉時牠不在場，③ 只剩放進抽屜與還回去。
 
@@ -4768,34 +4795,76 @@
 
 - **一句話**：一場真的追獵，追到之後要不要放手。
 - **系列 id**：`rg_awoo`（故事）。
-- **開頭**：`start.kind: rogue`；標本館的中庭，夜；居民的開頭。也可以由 `wa_col_awoo_chase` 跑贏的那一次帶出來。
-- **標籤**：🔞 `rogue:嗷`、`tendency:獸`。牠的對象是做了獸化改造的成年人（LEWD_SYSTEM 第 9 節）。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_beast }`；信譽有號。
+- **開頭的說明**：地點在標本館的中庭，夜；居民的開頭。也可以由 `wa_col_awoo_chase` 跑贏的那一次帶出來（LURE 事件開線，不看標籤）。
+- **標籤**：🔞 `rogue:嗷`、`tendency:獸`。
+
+**備註**：牠的對象是做了獸化改造的成年人（LEWD_SYSTEM 第 9 節）。
 
 **任務點**
 
-1. **廣告裡的那張臉**（① 最初）｜at：`at: { where: net, net: rg_awoo_origin }`（牠的原點，深海的 Wildcard 廣告伺服器的一個房間，從群落先走一段隨機深海路才到）｜條件：`rg_awoo_start`｜kind：check。一面看板不停輪播同一支廣告，年輕的三毛戴著濾鏡做出來的耳朵對鏡頭笑。第一位用戶的印記蹲在看板底下，他用這張濾鏡用了九年，沒有一天把它關掉。
-   - 檢定：街頭直覺 DC 16 找到廣告的原檔。成功：`rg_awoo_origin`、`rg_awoo_face_found`（三毛的臉還在原檔裡）。失敗：`time +2`，可以再試。
-   - 選項（成功後）：把三毛的臉從原檔裡切出來帶走（介面 DC 19）：成功 `rg_awoo_face_taken`；失敗 原檔鎖上，這個選項關閉 ◌。
-2. **貓道裡的獵物**（② 牠要的）｜at：`area`，地下層・貓道迷宮｜條件：`rg_awoo_origin`｜kind：check，接 combat。嗷要你追的是野良的信差「小鈴」，一位做了貓系改造的成年女子，她聽說有人要追她，反而興奮地先跑了。貓道的記號每四週一換，迷宮裡還有她的同伴。
-   - 追（三段，每段擇一：運動 DC 16、街頭直覺 DC 16、隱匿 DC 16）：三段裡成功兩段就追上，`rg_awoo_caught`。成功不到兩段：她跑掉了，`time +4`，隔天可以再追。
-   - 追上之後，野良的頭「灰爪」帶人擋在她前面（combat，具名敵人「灰爪」，加上一隻 II 級的地下層的野犬）。贏：`rg_awoo_want`。輸：戰敗事件 `robbed`（不算失敗，這段可以再來）。
-   - 不打（交涉 DC 16，`dc_if: [{ requires: favor { faction: nora, min: 30 }, dc: 5 }]`，近似「自動成功」）：灰爪讓開，說「只准追，不准帶走」，`rg_awoo_want`、`rg_awoo_promised`。
-3. **放走或帶來**（③ 收尾）｜at：`area`，貓道迷宮的出口｜條件：`rg_awoo_want`｜kind：choice。小鈴喘著氣靠在牆上，嗷的聲音從你的耳語裡傳出來，說帶她過來吧，她會喜歡的。
-   - ✕ **放走**：`rg_awoo_end_free`。
-   - ✕ **帶過牆**：`rg_awoo_end_bring`。🔞 小鈴在標本館的中庭和嗷做愛到天亮：`adult_scene` always／fixed／mutual／none／none／[[小鈴, 嗷], [$pc]]，主角可以加入，三個人一起做愛。`target_unwilling` 不用：小鈴是自己答應的；有 `rg_awoo_promised` 時這個選項要先過交涉 DC 19（說服灰爪），失敗就只剩放走。
-   - 有 `rg_awoo_face_taken` 時多一個選項：**把臉還給三毛**（在屋頂村），和上面兩個不互斥，設 `rg_awoo_face_returned`。
+1. **廣告裡的那張臉**（① 最初）｜不寫 at｜條件：`rg_awoo_start`｜kind：`check`
+   地點是牠的原點固定子網 `rg_awoo_origin`（深海的 Wildcard 廣告伺服器的一個房間，從群落先走一段隨機深海路才到）。一面看板不停輪播同一支廣告，年輕的三毛戴著濾鏡做出來的耳朵對鏡頭笑。第一位用戶的印記蹲在看板底下，他用這張濾鏡用了九年，沒有一天把它關掉。
+   檢定：街頭直覺 DC 16。找到廣告的原檔。
+   成功：設 `rg_awoo_origin`；設 `rg_awoo_face_found`；沉溺 +3。敘述：三毛的臉還在原檔裡。
+   失敗：`time +2`。敘述：可以再試。
+1a. **把三毛的臉切出來**｜不寫 at｜條件：`rg_awoo_face_found`｜kind：`check`
+   把三毛的臉從原檔裡切出來帶走。
+   檢定：介面 DC 19。
+   成功：設 `rg_awoo_face_taken`。
+   失敗：設 `rg_awoo_face_locked`。敘述：原檔鎖上，這一支關閉 ◌（旗標 `rg_awoo_face_locked` 是這次新增的，暫定）。
+2. **貓道裡的獵物（第一段）**（② 牠要的）｜at：`block` 地下層・貓道迷宮｜條件：`rg_awoo_origin`｜kind：`choice`
+   嗷要你追的是野良的信差「小鈴」，一位做了貓系改造的成年女子，她聽說有人要追她，反而興奮地先跑了。貓道的記號每四週一換，迷宮裡還有她的同伴。追分三段，每段擇一個本事。
+   選項：
+   - 跑（運動 DC 16）：成功：設 `rg_awoo_chase_1`。
+   - 憑直覺追（街頭直覺 DC 16）：成功：設 `rg_awoo_chase_1`。
+   - 繞到前面（隱匿 DC 16）：成功：設 `rg_awoo_chase_1`。
+2a. **貓道裡的獵物（第二段）**｜at：同上｜條件：`rg_awoo_origin`｜kind：`choice`
+   第二段。
+   選項：
+   - 跑（運動 DC 16）：成功：設 `rg_awoo_chase_2`。
+   - 憑直覺追（街頭直覺 DC 16）：成功：設 `rg_awoo_chase_2`。
+   - 繞到前面（隱匿 DC 16）：成功：設 `rg_awoo_chase_2`。
+2b. **貓道裡的獵物（第三段）**｜at：同上｜條件：`rg_awoo_origin`｜kind：`choice`
+   第三段。
+   選項：
+   - 跑（運動 DC 16）：成功：設 `rg_awoo_chase_3`。
+   - 憑直覺追（街頭直覺 DC 16）：成功：設 `rg_awoo_chase_3`。
+   - 繞到前面（隱匿 DC 16）：成功：設 `rg_awoo_chase_3`。
+2c. **追上了嗎**｜at：同上｜條件：引擎沒有對應條件（原本：三段裡成功兩段以上；暫定寫成本文）｜kind：`story`
+   三段裡成功兩段就追上。不到兩段：她跑掉了，`time +4`，隔天可以再追。
+   成功：設 `rg_awoo_caught`。
+2d. **灰爪擋在前面**｜at：同上｜條件：`rg_awoo_caught`｜kind：`choice`
+   追上之後，野良的頭「灰爪」帶人擋在她前面。
+   選項：
+   - 打：成功：設 `rg_awoo_fight`。
+   - 不打（交涉 DC 16）：成功：設 `rg_awoo_want`；設 `rg_awoo_promised`。敘述：野良好感 30 以上時 DC 5（近似「自動成功」）；灰爪讓開，說「只准追，不准帶走」。
+2e. **灰爪的人**｜at：同上｜條件：`rg_awoo_fight`｜kind：`combat`
+   戰鬥：灰爪 ×1（`en_nora_packleader`，II 級首領）、地下層的野犬 ×1（`en_nora_hound`，II 級）。
+   成功：設 `rg_awoo_want`。
+   失敗：戰敗事件 `robbed`。敘述：輸了不算失敗，這段可以再來。
+3. **放走或帶來**（③ 收尾）｜at：`block` 地下層・貓道迷宮（出口）｜條件：`rg_awoo_want`｜kind：`choice`
+   小鈴喘著氣靠在牆上，嗷的聲音從你的耳語裡傳出來，說帶她過來吧，她會喜歡的。
+   選項：
+   - 放走：成功：設 `rg_awoo_end_free`；沉溺 +3。
+   - 帶過牆：成功：設 `rg_awoo_end_bring`；沉溺 +3。敘述：有 `rg_awoo_promised` 時這個選項要先過交涉 DC 19（說服灰爪），失敗就只剩放走；小鈴是自己答應的，`target_unwilling` 不用。
+   - 把臉還給三毛（`rg_awoo_face_taken`）：成功：設 `rg_awoo_face_returned`；沉溺 +3。敘述：在屋頂村；和上面兩個不互斥。
+3a. **標本館的中庭**｜at：同上｜條件：`rg_awoo_end_bring`｜kind：`story`
+   小鈴在標本館的中庭和嗷做愛到天亮，主角可以加入，三個人一起做愛。
+   adult_scene：always／fixed／mutual／none／none／[[小鈴, 嗷], [$pc]]
+   成功：設 `rg_awoo_done`。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 放走 | `rg_awoo_end_free` | 嗷說追到就夠了，這才是遊戲；`favor nora +5`、`affinity 小鈴 +5`；小鈴進名冊候選（`roster_add`） | — | 獨特零件「Wildcard 初版譜」 |
-| 帶過牆 | `rg_awoo_end_bring` | 小鈴之後偶爾在標本館出現；`favor nora −5`（`rg_awoo_promised` 時 −10）、`rogue_awoo +1` | — | 獨特零件「Wildcard 初版譜」；牆外構裝「月光」（工具構裝：網內戰鬥的第一回合換位不花行動點） |
-| 臉還給三毛 | `rg_awoo_face_returned` | 三毛摸了一下自己的臉，說二十年了；`affinity 三毛 +10`。旗標 `rg_awoo_face_returned` 給野良線 ③「三毛的合約」讀：緋櫻映畫手上少了那張臉的原檔 | — | 一則情報（緋櫻映畫的肖像合約放在哪） |
+- **放走**（`rg_awoo_end_free`）：歷練點 35；野良好感 +5；物品「Wildcard 初版譜」。敘述：嗷說追到就夠了，這才是遊戲；小鈴好感 +5（她是一次性的人物，沒有 NPC 條目，暫定寫成敘述）；小鈴進名冊候選。
+- **帶過牆**（`rg_awoo_end_bring`）：歷練點 35；野良好感 −5；`rogue_awoo +1`；`tendency { tag: tg_beast, to: deep }`；物品「Wildcard 初版譜」。敘述：小鈴之後偶爾在標本館出現；`rg_awoo_promised` 時野良好感改成 −10；牆外構裝「月光」（工具構裝：網內戰鬥的第一回合換位不花行動點）。
+- **臉還給三毛**（`rg_awoo_face_returned`）：歷練點 35；三毛親密度 +10；`tendency { tag: tg_beast, to: deep }`。敘述：三毛摸了一下自己的臉，說二十年了；旗標 `rg_awoo_face_returned` 給野良線 ③「三毛的合約」讀：緋櫻映畫手上少了那張臉的原檔；報酬是一則情報（緋櫻映畫的肖像合約放在哪）。
 
 **可錯過／互斥／期限**：③ 放走 ✕ 帶過牆。① 原檔鎖上之後，臉的那一支關閉 ◌。
 
-**具名敵人**：灰爪。
+**具名敵人**：
+
+- **灰爪**：base `en_nora_packleader`；野良的頭，II 首領（地下層淺層 II）。
 
 ---
 
@@ -4805,35 +4874,43 @@
 
 - **一句話**：救出一個換到一半的人，再決定「好了」是什麼意思。
 - **系列 id**：`rg_unfinished`（故事）。成員另有委託 `rg_unfinished_c_field`。
-- **開頭**：`start.kind: rogue`；無燈海；中間人的開頭（沉溺 100、信譽搶手）、「變形」有或深。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 100 以上；`tendency_tag { tag: tg_morph }`；信譽搶手。
+- **開頭的說明**：地點在無燈海；中間人的開頭（本批共用：沉溺 100、信譽搶手），「變形」有或深。
 - **標籤**：🔞 `rogue:還沒好`、`tendency:變形`。
 
 **任務點**
 
-1. **第三百零一副**（① 最初）｜at：`at: { where: net, net: rg_unfinished_origin }`（牠的原點，深海的 Morph 試衣間的一個房間，從群落先走一段隨機深海路才到）｜條件：`rg_unfinished_start`｜kind：check。一排沒有盡頭的試衣鏡，每一面映著一副不同的身體。Morph 第一位試用者的印記站在最後一面鏡子前，她試了三百副，每一副都只差一點。
-   - 檢定：調查 DC 19 找出她最後選的那一副。成功：`rg_unfinished_origin`，印記說她最後選的是第一副，那時候已經沒有人看得到她了。失敗：`time +2`、`sink +1`，可以再試。
-2. **試驗田的隔離室**（② 牠要的）｜at：委託副本｜條件：`rg_unfinished_origin`｜kind：委託 `rg_unfinished_c_field`。
-   - **類型**：救援；**主面**：現實；**階段**：中型四階段：找到人〔現實、內海〕→ 進去〔現實、內海〕→ 中途出了狀況：她的身體在搬動時又開始換〔現實、內海〕→ 把人帶出來〔現實〕。目標勢力蜜腺（`nectar`），地點鏽帶・機甲墳場的蜜腺試驗田，等級 III。
-   - **最後一階段的首領**：具名敵人「柊」與四個 III 級的療養院警衛。
-   - **戰敗事件**：`lab`。**直播目標**：不讓試驗田的臉被拍到（拍到蜜腺研究員的臉會讓蜜腺的敵對值 +10）。
-   - 達成：`rg_unfinished_want`、`rg_unfinished_saved`；被救出的人「瑞」（成年、性別在轉換中途）進名冊候選。失敗：照副本，回退。
-   - 做完之後，LURE_EVENTS 的委託 `wa_mm_unfinished_subject` 改成救別的人。
-3. **好了**（③ 收尾）｜at：`net`，無燈海｜條件：`rg_unfinished_want`｜kind：choice。瑞的身體停在兩副之間，還沒好說牠可以替瑞換完，也可以替你換一次，牠自己也想看「好了」是什麼樣子。
-   - ✕ **讓瑞換完**（瑞自己同意，交涉 DC 13 確認她的意思；失敗時這個選項關閉）：`rg_unfinished_end_subject`。
-   - ✕ **自己換一次**：`rg_unfinished_end_self`。🔞 牠一層一層替你換：`adult_scene` always／fixed／mutual／none／none／[[$pc, 還沒好]]（場景裡主角的部位照換到一半的身體，AI 決定多出或換掉哪一個）。
-   - ✕ **叫牠停下**（定力 DC 19）：成功 `rg_unfinished_end_stop`；失敗 `sink +2`，這一次只能從前兩個選。
+1. **第三百零一副**（① 最初）｜不寫 at｜條件：`rg_unfinished_start`｜kind：`check`
+   地點是牠的原點固定子網 `rg_unfinished_origin`（深海的 Morph 試衣間的一個房間，從群落先走一段隨機深海路才到）。一排沒有盡頭的試衣鏡，每一面映著一副不同的身體。Morph 第一位試用者的印記站在最後一面鏡子前，她試了三百副，每一副都只差一點。
+   檢定：調查 DC 19。找出她最後選的那一副。
+   成功：設 `rg_unfinished_origin`；沉溺 +3。敘述：印記說她最後選的是第一副，那時候已經沒有人看得到她了。
+   失敗：`time +2`；沉溺 +1。敘述：可以再試。
+2. **試驗田的隔離室**（② 牠要的）｜at：`block` 鏽帶・機甲墳場｜條件：`rg_unfinished_origin`｜kind：委託副本 `rg_unfinished_c_field`
+   委託副本「試驗田的隔離室」。類型：救援；主面：現實；四個階段（中型）：① 找到人〔現實、內海〕 ② 進去〔現實、內海〕 ③ 中途出了狀況：她的身體在搬動時又開始換〔現實、內海〕 ④ 把人帶出來〔現實〕：最後一階段的首領是具名敵人「柊」與四個 III 級的療養院警衛。目標勢力蜜腺（`nectar`），地點是蜜腺試驗田，等級 III。戰敗事件：`lab`。直播目標：不讓試驗田的臉被拍到（拍到蜜腺研究員的臉會讓蜜腺的敵對值 +10）。
+   成功：設 `rg_unfinished_want`；設 `rg_unfinished_saved`；沉溺 +3。敘述：被救出的人「瑞」（成年、性別在轉換中途）進名冊候選；做完之後，LURE_EVENTS 的委託 `wa_mm_unfinished_subject` 改成救別的人。
+   失敗：敘述：照副本，回退。
+3. **好了**（③ 收尾）｜不寫 at｜條件：`rg_unfinished_want`｜kind：`choice`
+   地點在無燈海。瑞的身體停在兩副之間，還沒好說牠可以替瑞換完，也可以替你換一次，牠自己也想看「好了」是什麼樣子。
+   選項：
+   - 讓瑞換完（交涉 DC 13）：成功：設 `rg_unfinished_end_subject`；沉溺 +3。敘述：瑞自己同意，交涉是確認她的意思；失敗時這個選項關閉。
+   - 自己換一次：成功：設 `rg_unfinished_end_self`；沉溺 +3。
+   - 叫牠停下（定力 DC 19）：成功：設 `rg_unfinished_end_stop`；沉溺 +3。失敗：沉溺 +2。敘述：失敗時這一次只能從前兩個選。
+3a. **一層一層換**｜at：同上｜條件：`rg_unfinished_end_self`｜kind：`story`
+   牠一層一層替你換。場景裡主角的部位照換到一半的身體，AI 決定多出或換掉哪一個。
+   adult_scene：always／fixed／mutual／none／none／[[$pc, 還沒好]]
+   成功：設 `rg_unfinished_done`。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 瑞換完 | `rg_unfinished_end_subject` | 瑞穩定下來，成為名冊上可以招募的改造師助手；她說她不會再換了 | — | 牆外構裝「試衣鏡」（工具構裝：網內換一次 SKIN 不花行動點）；`affinity 瑞 +10` |
-| 自己換 | `rg_unfinished_end_self` | 主角的化身與現實的身體各得到一副還沒好挑的樣子（外觀由玩家在選項裡決定，可以之後回診所改回去） | — | **V 級**「下一版」 |
-| 叫牠停下 | `rg_unfinished_end_stop` | 還沒好第一次停在同一張臉上一整天；之後牠的委託少一些（委託通知的權重讀旗標 `rg_unfinished_end_stop` ×0.5，E33），但每一件的報酬多一則情報 | — | 獨特零件「縫線」、`rogue_unfinished −1` |
+- **瑞換完**（`rg_unfinished_end_subject`）：歷練點 60；`tendency { tag: tg_morph, to: deep }`。敘述：瑞穩定下來，成為名冊上可以招募的改造師助手；她說她不會再換了；瑞親密度 +10（瑞沒有 NPC 條目，暫定寫成敘述）；牆外構裝「試衣鏡」（工具構裝：網內換一次 SKIN 不花行動點）。
+- **自己換**（`rg_unfinished_end_self`）：歷練點 60；`tendency { tag: tg_morph, to: deep }`；物品「下一版」。敘述：主角的化身與現實的身體各得到一副還沒好挑的樣子（外觀由玩家在選項裡決定，可以之後回診所改回去）；V 級報酬。
+- **叫牠停下**（`rg_unfinished_end_stop`）：歷練點 60；`rogue_unfinished −1`；`tendency { tag: tg_morph, to: deep }`；物品「縫線」。敘述：還沒好第一次停在同一張臉上一整天；之後牠的委託少一些（委託通知的權重讀旗標 `rg_unfinished_end_stop` ×0.5，E33），但每一件的報酬多一則情報。
 
 **可錯過／互斥／期限**：③ 三選一 ✕。瑞的同意沒拿到時「讓瑞換完」關閉 ◌。
 
-**具名敵人**：柊。**V 級報酬**：「下一版」。
+**具名敵人**：
+
+- **柊**：base `en_nc_shifter`；III 精英（鏽帶 III）。
 
 ---
 
@@ -4843,29 +4920,36 @@
 
 - **一句話**：把一個正在轉換的人平安送到她要去的地方。
 - **系列 id**：`rg_either`（故事）。成員另有委託 `rg_either_c_escort`。
-- **開頭**：`start.kind: rogue`；標本館的鏡廳；居民的開頭。也可以由 `wa_col_either_mirrors` 的「請牠帶你出去」帶出來。
-- **標籤**：🔞 `rogue:都可以`、`tendency:性別流動`；登場的對象有 TS 與男娘，`trans_partner` 或 `femboy_partner` 關掉時葵換成另一種轉換中的成年人，劇情不變。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_genderfluid }`；信譽有號。
+- **開頭的說明**：地點在標本館的鏡廳；居民的開頭。也可以由 `wa_col_either_mirrors` 的「請牠帶你出去」帶出來（LURE 事件開線，不看標籤）。
+- **標籤**：🔞 `rogue:都可以`、`tendency:性別流動`。
+
+**備註**：登場的對象有 TS 與男娘，`trans_partner` 或 `femboy_partner` 關掉時葵換成另一種轉換中的成年人，劇情不變。
 
 **任務點**
 
-1. **可以空白的那一天**（① 最初）｜at：`at: { where: net, net: rg_either_origin }`（牠的原點，深海的 Fluid 設定頁的一個房間，從群落先走一段隨機深海路才到）｜條件：`rg_either_start`｜kind：check。一張巨大的表單攤在黑暗裡，每一欄都填滿了，只有性別那一欄是空的。第一位按下「不填」的用戶的印記坐在欄位旁邊，說她只是想看看自己不被歸類的樣子。
-   - 檢定：介面 DC 16 讀出那一天的版本紀錄。成功：`rg_either_origin`。失敗：`time +2`，可以再試。
-2. **第二劑**（② 牠要的）｜at：委託副本｜條件：`rg_either_origin`｜kind：委託 `rg_either_c_escort`。
-   - **類型**：護送；**主面**：現實；**階段**：小型三階段：出發前的安排〔現實、內海、輿論〕→ 路上〔現實〕→ 抵達〔現實〕。從玻璃岸・蜜腺療養院的後門，送到四十二番街・刀巷的黑診所「後巷」，等級 III。
-   - 葵的身體只能撐兩個階段不打第二劑：第二階段起，每一場戰鬥結束時她的感載 +10。
-   - **戰敗事件**：`lab`。**直播目標**：葵的臉不出現在畫面裡。
-   - 達成：`rg_either_want`、`rg_either_arrived`。
-3. **配方給誰**（③ 收尾）｜at：`block`，刀巷的黑診所「後巷」｜條件：`rg_either_want`｜kind：choice。葵打完第二劑躺在診所的床上，配方存在她的藥泵裡。都可以從診所的鏡子裡探出頭，說那一份配方能讓城裡更多人試一次。
-   - ✕ **拿給都可以**：`rg_either_end_recipe`。
-   - ✕ **交給葵自己決定**：`rg_either_end_her`。
-   - 🔞 選完之後葵想試試新的身體（她開口，要她親密度 20 以上）：`adult_scene` always／ai／mutual／none／none／[[$pc, 葵]]。
+1. **可以空白的那一天**（① 最初）｜不寫 at｜條件：`rg_either_start`｜kind：`check`
+   地點是牠的原點固定子網 `rg_either_origin`（深海的 Fluid 設定頁的一個房間，從群落先走一段隨機深海路才到）。一張巨大的表單攤在黑暗裡，每一欄都填滿了，只有性別那一欄是空的。第一位按下「不填」的用戶的印記坐在欄位旁邊，說她只是想看看自己不被歸類的樣子。
+   檢定：介面 DC 16。讀出那一天的版本紀錄。
+   成功：設 `rg_either_origin`；沉溺 +3。
+   失敗：`time +2`。敘述：可以再試。
+2. **第二劑**（② 牠要的）｜at：`block` 玻璃岸｜條件：`rg_either_origin`｜kind：委託副本 `rg_either_c_escort`
+   委託副本「第二劑」。類型：護送；主面：現實；三個階段（小型）：① 出發前的安排〔現實、內海、輿論〕 ② 路上〔現實〕 ③ 抵達〔現實〕。從玻璃岸・蜜腺療養院的後門，送到四十二番街・刀巷的黑診所「後巷」，等級 III。葵的身體只能撐兩個階段不打第二劑：第二階段起，每一場戰鬥結束時她的感載 +10。戰敗事件：`lab`。直播目標：葵的臉不出現在畫面裡。
+   成功：設 `rg_either_want`；設 `rg_either_arrived`；沉溺 +3。
+3. **配方給誰**（③ 收尾）｜at：`block` 四十二番街・刀巷（黑診所「後巷」）｜條件：`rg_either_want`｜kind：`choice`
+   葵打完第二劑躺在診所的床上，配方存在她的藥泵裡。都可以從診所的鏡子裡探出頭，說那一份配方能讓城裡更多人試一次。
+   選項：
+   - 拿給都可以：成功：設 `rg_either_end_recipe`；沉溺 +3。
+   - 交給葵自己決定：成功：設 `rg_either_end_her`；沉溺 +3。
+3a. **葵想試試新的身體**｜at：同上｜條件：`rg_either_end_recipe` 或 `rg_either_end_her`｜kind：`story`
+   選完之後葵想試試新的身體（她開口，要她親密度 20 以上）。
+   adult_scene：always／ai／mutual／none／none／[[$pc, 葵]]
+   成功：設 `rg_either_done`。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 配方給都可以 | `rg_either_end_recipe` | 配方流進牆外，之後刀巷的黑診所多一種便宜的轉換藥（III 級藥，市面出現）；`hostility nectar +10` | — | 獨特零件「空白欄」、`rogue_either +1` |
-| 交給葵 | `rg_either_end_her` | 葵把配方交給蜜糖會的互助診所，只給自己想要的人用；`favor honey +5`；葵進名冊候選 | — | 獨特零件「空白欄」；`affinity 葵 +10` |
+- **配方給都可以**（`rg_either_end_recipe`）：歷練點 35；蜜腺的敵對值 +10；`rogue_either +1`；`tendency { tag: tg_genderfluid, to: deep }`；物品「空白欄」。敘述：配方流進牆外，之後刀巷的黑診所多一種便宜的轉換藥（III 級藥，市面出現）。
+- **交給葵**（`rg_either_end_her`）：歷練點 35；蜜糖會好感 +5；`tendency { tag: tg_genderfluid, to: deep }`；物品「空白欄」。敘述：葵把配方交給蜜糖會的互助診所，只給自己想要的人用；葵親密度 +10、進名冊候選（葵沒有 NPC 條目，暫定寫成敘述）。
 
 **可錯過／互斥／期限**：③ 二選一 ✕。
 
