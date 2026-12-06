@@ -19,7 +19,6 @@ import SaveDialog from '../../src/dialogs/SaveDialog.vue'
 import SettingsDialog from '../../src/dialogs/SettingsDialog.vue'
 import creationSrc from '../../src/data/creation.ts?raw'
 
-vi.mock('../../src/data/formal', async (orig) => (await import('../helpers/formalPatched')).patchedFormal(await orig<typeof import('../../src/data/formal')>()))
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
 type Rec = Record<string, any>
