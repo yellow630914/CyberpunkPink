@@ -1,7 +1,7 @@
 // L6 裝備：算出來的數字。全身的護甲（COMBAT_SYSTEM 第 4 節）、一把組好的武器（第 5 節）、藏匿量與掃描（EQUIPMENT 6.1、6.3 節）。
 
 import type { BattleWeapon, GameState, ItemEntry, ItemStack, Kernel, WeaponClassEntry } from '../../core'
-import { attrMod, clone, gradeDice, mergeWeaponFx, partsFx, weaponFromClass } from '../../core'
+import { attrMod, clone, gradeDice, mergeWeaponFx, partUnscannable, partsFx, weaponFromClass } from '../../core'
 
 /** 半顆骰換成固定傷害的倍數：一顆 d6 平均 3.5，半顆照 CORE_RULES 7.4 節算 +2（0.5 × 4） */
 const DICE_FLAT = 4
@@ -186,7 +186,8 @@ export function concealment(k: Kernel, state: GameState, actor: string): { capac
 
 /**
  * 掃描看的是攜帶格裡的武器本身，回傳掃得到的 uid（照字串順序）。強度 0 不掃；1 只掃大小 2 以上的；2 以上掃全部。
- * 一件東西的每一個零件都掃不到才掃不到——生體件（material: 'bio'）本身掃不到（6.3 節），其他的零件要帶 scan_proof；
+ * 一件東西的每一個零件都掃不到才掃不到——生體件（material: 'bio'）本身掃不到（6.3 節），其他的零件要帶防掃描
+ * （stats.scan_block 大於 0、traits 的 scan_immune 或 scan_proof；核心的 partUnscannable，ADR 0065）；
  * 只要有一個掃得到的零件，整件就掃得到（沒有零件的當成掃得到）。
  */
 export function scanFinds(k: Kernel, state: GameState, actor: string, strength: number): string[] {
@@ -195,7 +196,7 @@ export function scanFinds(k: Kernel, state: GameState, actor: string, strength: 
   for (const w of carriedWeapons(k, state, gearOf(state, actor))) {
     if (strength < 2 && w.bp.size < 2) continue
     const parts = partsOf(k, w.stack)
-    if (parts.length > 0 && parts.every((p) => p.part.material === 'bio' || p.part.traits?.includes('scan_proof'))) continue
+    if (parts.length > 0 && parts.every((p) => partUnscannable(p.part))) continue
     out.push(w.uid)
   }
   return out.sort(byUid)
