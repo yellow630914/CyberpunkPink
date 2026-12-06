@@ -21,11 +21,13 @@ import { securityFeature } from '../../src/features/security'
 import { BATTLE_SETUPS, METER_CONTENT, TEST_NET_COMBAT, laceUnit, makeActor, makeCityGame, makeGame, makeWorldGame, meterFeature, observed, testMeter, testWorld } from '../../src/testkit'
 
 type Rec = Record<string, any>
-const worldWith = (patch: (c: Record<string, Rec[]>) => void) => {
+const worldWith = (patch: (c: Record<string, Rec[]>) => void, actors: ReturnType<typeof makeActor>[] = []) => {
   const pack = testWorld()
   patch(pack.content as unknown as Record<string, Rec[]>)
-  return makeWorldGame({ world: pack }).game
+  return makeWorldGame({ world: pack, actors }).game
 }
+/** 三位夥伴（companion 一出生就在隊伍裡；加主角四人）：FIX-scale 之後不足四人遭遇會照人數縮減，這幾條要的是模板原樣的遭遇 */
+const CREW = [1, 2, 3].map((i) => makeActor({ id: `crew_${i}`, name: `夥伴${i}`, role: 'companion' }))
 let base: ReturnType<typeof worldWith> | undefined
 /** 一筆敵人的格式問題（照載入時的檢查；寫了 base 的照 base 展開）。 */
 const problems = (e: Rec): string => (base ??= worldWith(() => {})).k.content.validate('enemy', [e]).join('；')
@@ -321,7 +323,7 @@ describe('不變式 2164：敵對值的區倍率分勢力：勢力的 hostility_
 // ---- 委託（照 testWorld 的辦公室副本；mod_fx 直接寫在副本上） ----
 const officeWith = (modFx: Rec[], links: Rec = {}) => worldWith((c) => {
   c.commission = c.commission!.map((m) => (m.id === 'cm_tw_office' ? { ...m, mod_fx: modFx, links: { ...m.links, ...links } } : m))
-})
+}, CREW)
 const enter = (g: ReturnType<typeof worldWith>, branch = 'assault'): Report[] => {
   // 潛行的分支要隱匿 2 級
   g.state.actors[g.state.pc!]!.skills.stealth = 2

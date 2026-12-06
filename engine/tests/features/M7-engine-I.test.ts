@@ -621,7 +621,9 @@ type WG = ReturnType<typeof makeWorldGame>['game']
 const officeGame = (patch: (c: Record<string, Rec[]>) => void = () => {}): WG => {
   const pack = testWorld()
   patch(pack.content as unknown as Record<string, Rec[]>)
-  const g = makeWorldGame({ world: pack }).game
+  // 四人出戰（主角加三位夥伴）：FIX-scale 之後不足四人遭遇會照人數縮減，這一組要的是模板原樣的遭遇
+  const crew = [1, 2, 3].map((i) => makeActor({ id: `crew_${i}`, name: `夥伴${i}`, role: 'companion' }))
+  const g = makeWorldGame({ world: pack, actors: crew }).game
   g.launch('commission', { def: 'cm_tw_office' }, { by: 'fixer', ref: 'fx_1' })
   return g
 }

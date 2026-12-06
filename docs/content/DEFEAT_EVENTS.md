@@ -1090,8 +1090,8 @@
 
 - **第一段**：`inherit default.stages.0`；patch：`{ silent: { adult_scene: { circles: [[$pc, $b]] } } }`
   - 註：排長在旁邊看，不進圈子。
-- **第二段**：`inherit default.stages.1`；more：`[ { id: stay_b, text: 留下來喝，喝到天亮，用身體和前哨兵做愛抵罪, need: flag ls_stay_drink, check: [誘惑, 13], outcomes: { success: [ '今晚喝到天亮，抵罪就算了', affinity $b +5 ], fail: [ '她說你酒量太差，但人留下了' ] }, adult_scene: { when: always, gate: ai, nature: mutual, role: none, goal: none, circles: [[$pc, $b]] } } ]`
-  - 註：「留下來喝」的對象可以選排長或前哨兵：原本的 stay 保持（對象 `$a`），另加 stay_b 選前哨兵（`$b`）；stay_b 的 outcomes 與 stay 相同，`affinity $a +5` 換成 `affinity $b +5`（總指揮審定 Q9）。
+- **第二段**：`inherit default.stages.1`；patch：`{ stay: { remove: true } }`；more：`[ { id: stay_b, text: 留下來喝，喝到天亮，用身體和前哨兵做愛抵罪, need: flag ls_stay_drink, check: [誘惑, 13], outcomes: { success: [ '今晚喝到天亮，抵罪就算了', affinity $b +5 ], fail: [ '她說你酒量太差，但人留下了' ] }, adult_scene: { when: always, gate: ai, nature: mutual, role: none, goal: none, circles: [[$pc, $b]] } } ]`
+  - 註：「留下來喝」的對象在這一版是前哨兵（`$b`）：stay_b 的 outcomes 與 stay 相同，`affinity $a +5` 換成 `affinity $b +5`（總指揮審定 Q9）。原本的 stay（對象 `$a` 排長）與 stay_b 並存會讓這一段有 5 個選項、超過上限 4 個，所以 patch 拿掉 stay、由 stay_b 取代（IMP-56；近似：排長在旁邊看，不進圈子，和第一段的註一致；stay_b 的內容原樣不動）。
 
 ### 隔離所的冷卻療程（`df_quarantine_center`）
 

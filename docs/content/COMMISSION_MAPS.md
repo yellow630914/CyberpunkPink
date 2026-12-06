@@ -418,7 +418,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
  4 #><H..3...GH#   #aaaaaaaaaaa#
  5 ###+###+#####   ###a###a#####
  6 #E.K#o.2...o#   #eee#bbbbbbb#
- 7 #.C.#..O.O.C#   #eee#bbbbbbb#
+ 7 #.C.+..O.O.C#   #eeeebbbbbbb#
  8 #############   #############
 ```
 
@@ -1198,7 +1198,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
  0 ######+######   ######a######
  1 #,,O,,,,,#.H#   #bbbbbaaa#cc#
  2 X,,,,,,S,#.O#   bbbbbbaaa#cc#
- 3 #,o1o,,,,%2OE   #bbbbbaaaaccc
+ 3 #,o1o,,,,%2.E   #bbbbbaaaaccc
  4 E,,,,,,,,#.X#   bbbbbbaaa#cc#
  5 #,O,C,,,,####   #bbbbbaaa####
  6 #.G#,,,,,,,,#   #dd#aaaaaaaa#
@@ -1379,7 +1379,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
  1 E&K.#.DTO.#   dddd#ccccc#
  2 #..T#.O3GC#   #ddd#ccccc#
  3 ##+##=#+###   ##d##b#b###
- 4 #.o.....o.#   #bbbbbbbbb#
+ 4 #.......o.#   #bbbbbbbbb#
  5 #..T.2.S.C#   #bbbbbbbbb#
  6 #.o.....o.#   #bbbbbbbbb#
  7 EG...#.1OXE   bbbbb#aaaaa
@@ -1907,7 +1907,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
  1 #.OK.#.DT.#<#   #dddd#cccc#b#
  2 E....#.2OC#G#   ddddd#cccc#b#
  3 ##+####%###.#   ##d####c###b#
- 4 #.o.o.**.o..#   #bbbbbbbbbbb#
+ 4 #...o.**.o..#   #bbbbbbbbbbb#
  5 #.*1*.oT.*..#   #bbbbbbbbbbb#
  6 #OO.o.*..o.S#   #bbbbbbbbbbb#
  7 #..G.X.....XE   #aaaaaaaaaaaa
@@ -2031,7 +2031,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
  4 ###..T2o#T&##   ###ccccc#cc##
  5 ###.OD..+$C##   ###cccccccc##
  6 #######%#####   #######d#####
- 7 E,o,3,,,,X,o#   dddddddddddd#
+ 7 E,,,3,,,,X,o#   dddddddddddd#
  8 #############   #############
 ```
 
@@ -2277,7 +2277,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
  1 #,OO&,,,,,#   #bbbbbcccc#
  2 #,T1,,,,E,#   #bbbbbcccc#
  3 #Do,T,,2T,#   #bbbbbcccc#
- 4 #,o,,,,,,XE   #bbbbbccccc
+ 4 #,,,,,,,,XE   #bbbbbccccc
  5 ##+#,C,G,,#   ##b#bbcccc#
  6 #.G.#,,,CX#   #aaa#bcccc#
  7 #K..#,,,,S#   #aaa#bcccc#
@@ -2779,9 +2779,9 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
  1 #.T.K#.DT$#   #cccc#dddd#
  2 E....#.3OC#   ccccc#dddd#
  3 ##%####%###   ##c####a###
- 4 #.o.o...GO#   #aaaaaaaaa#
+ 4 #...o...GO#   #aaaaaaaaa#
  5 #.o1..&+###   #aaaaaaa###
- 6 #.To.S#.GO#   #aaaaa#bbb#
+ 6 #.To.S#.G.#   #aaaaa#bbb#
  7 #..C..#2OXE   #aaaaa#bbbb
  8 ###E#######   ###a#######
 ```
@@ -2964,7 +2964,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
  4 ##+#####+####   ##b#####c####
  5 #.K.T..S...H#   #ddddddddddd#
  6 E..C..##+####   dddddd##d####
- 7 #######..GOXE   #######aaaaaa
+ 7 #######..G.XE   #######aaaaaa
  8 #############   #############
 ```
 
@@ -3308,7 +3308,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
  0 ######E######   ######c######
  1 #,,,,,,,,,,,#   #ccccccccccc#
  2 ##+######+###   ##c######c###
- 3 #..o.o#..OTK#   #aaaaa#bbbbb#
+ 3 #..o.o#...TK#   #aaaaa#bbbbb#
  4 #.To4o#.3.O.#   #aaaaa#bbbbb#
  5 #$O.S.%.G..C#   #aaaaabbbbbb#
  6 ###+####+####   ###c####c####

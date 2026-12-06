@@ -89,7 +89,8 @@ function areaGradeOf(k: Cx, state: GameState): number {
 }
 
 function buildWeapons(content: ContentRegistry, e: EnemyEntry, grade: Grade, attack: number): BattleWeapon[] {
-  return e.weapons.map((w) => {
+  // 沒寫 weapons 當沒有武器（只有 constructs 的網內單位在現實開戰時不該走到這裡；防護，不丟 TypeError）
+  return (e.weapons ?? []).map((w) => {
     const cls = content.get<WeaponClassEntry>('weapon_class', w.class)
     if (!cls) throw new Error(`沒有 ${w.class} 這種武器的類型`)
     const type = (w.type ?? cls.type) as string

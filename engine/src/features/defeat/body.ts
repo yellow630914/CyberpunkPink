@@ -397,6 +397,28 @@ export function effectProblems(k: Pick<Kernel, 'content' | 'effects'>, entry: De
   return out
 }
 
+/**
+ * 載入之後查：每一個有自己段落的版本都跑一次和事件視窗開窗時同樣的展開（flatStages：inherit、swap、patch、more），
+ * 展開不了（inherit 繞回、patch 指到沒有的選項、id 撞到、改完一個不剩、超過 MAX_OPTIONS）或展開後有一段超過上限，就在載入時擋下，
+ * 不等玩家抽到那個版本才卡死（FIX-reach；例：df_pow_lonestar 的 yuri 版 inherit 之後 more 多一個變 5 個）。
+ * 只換 cast 的版本（沒寫段落）照 default，由 default 自己查一次。
+ */
+export function optionProblems(entry: DefeatEventEntry): string[] {
+  const out: string[] = []
+  for (const [vid, v] of Object.entries(entry.versions)) {
+    if (!isRec(v) || normalVersion(v as DefeatVersion).stages === undefined) continue
+    const flat = flatStages(entry, vid)
+    if (typeof flat === 'string') {
+      out.push(`defeat_event/${entry.id}：versions.${vid}：${flat}`)
+      continue
+    }
+    flat.forEach((s, i) => {
+      if (s.options.length > MAX_OPTIONS) out.push(`defeat_event/${entry.id}：versions.${vid}.stages[${i}]：展開之後有 ${s.options.length} 個選項，最多 ${MAX_OPTIONS} 個`)
+    })
+  }
+  return out
+}
+
 // ---- chain 指到的對象（M7-small-5；dev/adr/0060 第三節） ----
 
 /** 一件戰敗事件裡每一個 chain 指的 id（每個版本、每一段的 options、more、patch 的 outcomes 與 add）。 */

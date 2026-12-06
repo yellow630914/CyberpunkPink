@@ -44,6 +44,8 @@ import type { OpinionTemplate } from './opinion'
 import {
   OPINION_KIND_NAME, buildOpinionSetup, fixerOpinionRules, opinionTemplateProblems, opponentIdFor, opponentStrength, scoresRowOf, streamGoalsProblem, valuableCells,
 } from './opinion'
+import type { ReachMap } from './reach'
+import { reachWarnings } from './reach'
 
 export const TYPE_KIND = 'commission_type'
 export const MODIFIER_KIND = 'commission_modifier'
@@ -575,16 +577,25 @@ export function genProblems(k: Pick<Kernel, 'content'>): string[] {
 /**
  * 載入警告（不擋載入）：有現實面階段（stages 或 extra 的 faces 含 meat）的委託類型，所有 special_map 的 fits 都不含它（短碼或全 id 都算），
  * 這一型現實面生成時沒有地圖可放，會一直生不出來。一型一句。
+ * 另外（FIX-reach，reach.ts）：fits 非空的地圖，某個入口連憑證、撬鎖、接管都走不到崗或目標時，一個入口一句。
  */
 export function genWarnings(k: Pick<Kernel, 'content'>): string[] {
   const maps = k.content.list<MapEntry>('special_map')
+  const types = k.content.list<TypeEntry>(TYPE_KIND)
   const out: string[] = []
-  for (const t of k.content.list<TypeEntry>(TYPE_KIND)) {
+  for (const t of types) {
     const stages = [...(Array.isArray(t.stages) ? t.stages : []), ...(Array.isArray(t.extra) ? t.extra : [])]
     const hasMeat = stages.some((s) => Array.isArray(s?.faces) && s.faces.includes('meat'))
     if (hasMeat && !maps.some((m) => mapFitsType(m, t.id))) {
       out.push(`${TYPE_KIND}/${t.id}：有現實面的階段，但所有 special_map 的 fits 都不含它（短碼 ${typeShortCode(t.id)} 或全 id 都沒有），現實面沒有地圖可放，這一型生不出來`)
     }
+  }
+  // 可達性（FIX-reach）：fits 非空的地圖，每個入口走不走得到崗（G）與這張圖會當目標的標記（fits 含的類型的 decisive.at）；連憑證、撬鎖、接管都到不了才警告
+  for (const m of maps) {
+    if (!Array.isArray(m.fits) || m.fits.length === 0) continue
+    const marks = new Set<string>()
+    for (const t of types) if (t.main === 'meat' && typeof t.decisive?.at === 'string' && mapFitsType(m, t.id)) marks.add(t.decisive.at)
+    out.push(...reachWarnings(m as unknown as ReachMap, [...marks].sort()))
   }
   return out
 }

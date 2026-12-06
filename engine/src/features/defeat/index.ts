@@ -16,7 +16,7 @@ import type { Condition, Feature, Kernel, Launch } from '../../core'
 import { ContentError } from '../../core'
 import type { RulesKernel, GameState } from '../../core'
 import { registerDefeatAi } from './ai'
-import { chainProblems, effectProblems } from './body'
+import { chainProblems, effectProblems, optionProblems } from './body'
 import { entryActivity } from './entry'
 import { afterBattleEnd, chainTargetAnswer, onBattleEnd, onEventEnd } from './flow'
 import { pick as pickEntry } from './choose'
@@ -116,7 +116,8 @@ export const defeatFeature: Feature = {
     const defaults = k.content.list<DefeatEventEntry>(KIND).filter((e) => e.default === true)
     if (defaults.length > 1) throw new Error(`戰敗事件的 default: true 整份內容裡最多一筆（現在有 ${defaults.map((e) => e.id).join('、')}）。`)
     // 每一筆效果的種類要有人註冊、格式要對：用到沒裝的功能（義體、調校、惡意韌體、契約……）的事件，載入時就指出是哪一件（M4-followups）
-    const problems = k.content.list<DefeatEventEntry>(KIND).flatMap((e) => [...effectProblems(k, e), ...chainProblems(k, e)])
+    // 選項數（FIX-reach）：每個版本照開窗時同樣的展開跑一次，超過 4 個、patch 指到沒有的選項這類在載入時就擋，不等抽到那個版本
+    const problems = k.content.list<DefeatEventEntry>(KIND).flatMap((e) => [...effectProblems(k, e), ...chainProblems(k, e), ...optionProblems(e)])
     if (problems.length > 0) throw new ContentError(problems)
     // 等著三選一的期間，事件視窗與成人場景自己的報告要放行（所有功能都安裝之後才知道有沒有人登記這兩種活動；
     // 沒有事件視窗的一局維持 M1 的樣子：等著選的戰敗擋住自由行動，不開口子）。

@@ -6,7 +6,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature, GameState, Kernel, ReportDraft } from '../../src'
 import { attachActivityEnd, clone, compareNatural, compareText, endActivity, isRecord, meterOf } from '../../src'
-import { STRONG_PC, makeCityGame, makeGame, makeWorldGame } from '../../src/testkit'
+import { STRONG_PC, makeActor, makeCityGame, makeGame, makeWorldGame } from '../../src/testkit'
 import { chooseBranch, chooseFace, readRun } from '../../src/features/commission'
 import { buildCreationReport } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
@@ -226,7 +226,9 @@ describe('應修 5（FACTIONS 5.2 節：完成它當委託人的委託 +3；評�
 describe('應修 7（FACTIONS 6.1 節「遭遇預算 +1」；commission/model.ts RunSetup.encounter_plus「沒有守備的階段不加」）', () => {
   /** encounter 給 undefined 是整個欄位不寫。 */
   function open(encounter: string[] | undefined, plus: number) {
-    const { game: g } = makeWorldGame({ seed: 5, pc: STRONG_PC, patch: { time: { day: 3, hour: 10, minute: 0 } } })
+    // 四人出戰（主角加三位夥伴）：FIX-scale 之後不足四人遭遇會照人數縮減（多出來的雜兵在尾巴，先被砍）；這一組要的是四人的面
+    const crew = [1, 2, 3].map((i) => makeActor({ id: `crew_${i}`, name: `夥伴${i}`, role: 'companion' }))
+    const { game: g } = makeWorldGame({ seed: 5, pc: STRONG_PC, actors: crew, patch: { time: { day: 3, hour: 10, minute: 0 } } })
     g.commit(arrive(g.k, g.state, 'tw_market', 'E1'))
     const def = clone(g.k.content.get('commission', 'cm_tw_office')) as unknown as { stages: Array<{ faces: { meat: Rec } }> }
     if (encounter === undefined) delete def.stages[0]!.faces.meat.encounter
