@@ -1,6 +1,7 @@
 // 照勢力、等級、位階挑一個兵種（來源 enemy_pick；dev/work/M2-enemy-encounter.md 第一、二項）。
 // 別的功能（委託的副本、生成委託）只說「這個勢力、這一級、這個位階」就拿得到一個敵人：
-//   { from: 'enemy_pick', faction, grade, rank, seed?, attached?, culture? }
+//   { from: 'enemy_pick', faction, grade?, rank, seed?, attached?, culture? }
+//   grade 沒寫時用這一場的等級（ctx.grade，通常是這一區的等級；冒煙 2026-12-06：事件的 fight 寫 enemy_pick 沒寫等級就開不起來）。
 // - 候選：這個勢力、這個位階、等級範圍含這一級的制式兵種（不含具名、不含掛在格上的一台、不含蕾絲／程式／機甲）。
 //   沒有任何一個範圍含這一級時，照最近的一級（ENEMIES 1.6 節、dev/adr/0013 D5）：範圍離這一級最近的那幾個兵種。
 // - 亂數是 deriveRng(state.rng, 'enemy_pick/<seed>')：同一個狀態、同一個 seed 永遠挑到同一個（候選照 id 排好再抽）。
@@ -115,7 +116,7 @@ export function enemyPickUnit(k: Cx, state: GameState, ref: Record<string, unkno
   const seed = ref.seed === undefined ? '' : typeof ref.seed === 'string' || typeof ref.seed === 'number' ? String(ref.seed) : undefined
   if (seed === undefined) throw new Error('enemy_pick 的 seed 要是字串或數字')
   const field = ctx.mode !== undefined && modeOf(k.content, ctx.mode)?.layer === 'net' ? 'net' : 'meat'
-  const spec = { faction: ref.faction, grade: ref.grade, rank: ref.rank, field, ...(ref.color !== undefined ? { color: ref.color } : {}), ...(ref.culture !== undefined ? { culture: ref.culture } : {}) } as PickSpec
+  const spec = { faction: ref.faction, grade: ref.grade ?? ctx.grade, rank: ref.rank, field, ...(ref.color !== undefined ? { color: ref.color } : {}), ...(ref.culture !== undefined ? { culture: ref.culture } : {}) } as PickSpec
   const id = pickEnemy(k, state, spec, seed)
   const e = resolveEnemy(k.content, id)
   // 等級夾在這個兵種的範圍裡：範圍以外照最近的那一級算數值（D5）

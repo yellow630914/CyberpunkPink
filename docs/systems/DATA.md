@@ -949,7 +949,7 @@
 **M7-engine-G 加的寫法**（dev/adr/0052；規則在 [EVENTS](EVENTS.md) 2.1、2.4、3.1 節）：
 
 - **`chain_only`**（布林，選填）：`true` 的事件只由指示 `chain` 與效果 `event_seed` 帶出，範圍的機率擲不到；`triggers` 照寫。
-- **簡寫的戰鬥指示**：`{ "kind": "fight", "faction"?, "grade"?, "ranks"?, "cover"? }`（沒寫 `foes`）。`grade` 1～5；`ranks` 是 1～6 個 `minion`、`elite`、`boss`；每一個敵人是 `{ from: enemy_pick, faction, grade, rank, seed: "event/<事件 id>/r<報告序號>/<第幾個>" }`。寫了 `foes` 不能再寫 `grade`、`ranks`。預設的位階寫在 `event_scope` 或 `event_rule` 的 `fight: { ranks }`（範圍的先），都沒寫是 `["minion", "minion", "elite"]`。
+- **簡寫的戰鬥指示**：`{ "kind": "fight", "faction"?, "grade"?, "ranks"?, "cover"? }`（沒寫 `foes`）。`grade` 1～5；`ranks` 是 1～6 個 `minion`、`elite`、`boss`；每一個敵人是 `{ from: enemy_pick, faction, grade, rank, seed: "event/<事件 id>/r<報告序號>/<第幾個>" }`。寫了 `foes` 不能再寫 `grade`、`ranks`；`foes` 裡的 `enemy_pick` 沒寫 `grade` 時，用這一場的等級（總指揮冒煙修正，2026-12-06）。預設的位階寫在 `event_scope` 或 `event_rule` 的 `fight: { ranks }`（範圍的先），都沒寫是 `["minion", "minion", "elite"]`。
 - **多段的 `stage.swap`**：見第 5 節（事件與戰敗事件都收）。
 - **街區的 `net_zone`**（`block`）：內海公開區的 id（`harbor`、`avenue`、`paradise`）；寫了的街區走進來、走動發 `enter_floor { face: net, region: <net_zone>, district, block }`，不發 `enter_block`、`walk`。
 - **家園**（13 節）：效果 `home_seize` 多 `n_max`（寫了是沒收 `n`～`n_max` 種，固定亂數擲；討債的「物品 −1～3 種」寫 `{ legal: [free, register, permit, banned], n: 1, n_max: 3 }`）；條件 `home_mod { mod, base? }`（人所在的那一處裝了這個改裝，例 `camera`；`home_has_item` 只看箱子裡的東西，不看改裝）；`home_rule.rent_creditor`（房租的債權人，沒寫是 `hizakura`），討債的 `weekly` 的 `where` 多帶 `creditor`（事件用 `$creditor` 指那個勢力；勢力查不到不帶）。

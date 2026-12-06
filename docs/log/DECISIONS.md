@@ -1557,3 +1557,4 @@
 - 2026-12-06（總指揮）：M7-small-8 審定：scene.needs 載入查條件；on_missed 次數句；夜課 requires 維持寬鬆。
 - 2026-12-06（總指揮）：M7-small-10 審定（ADR 0065；不變式 2660～2662）：沒寫合法性的照等級推；S10-1、S10-2 留給使用者；開 M7-scan-block。
 - 2026-12-06（總指揮）：M7-scan-block 審定：掃描改用核心判斷，防掃描零件生效。
+- 2026-12-06（總指揮）：冒煙（真的總包）抓到 ev_st_port_chrome_standoff 的 enemy_pick 沒寫 grade、戰鬥開不起來；enemy_pick 沒寫 grade 時改用這一場的等級（pick.ts），DATA 補一句。

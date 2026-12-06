@@ -814,6 +814,8 @@ describe('netrun.foe_ref 與 enemy_pick 的 culture（簾後館拿掉自己的 c
     for (const culture of ['ca', 'cb']) for (let i = 0; i < 5; i++) expect((source({ from: 'enemy_pick', faction: 'zzz', grade: 2, rank: 'elite', culture, seed: `s${i}` }, ctx) as Rec).enemy).toBe(`${culture}_elite`)
     expect(() => source({ from: 'enemy_pick', faction: 'none', grade: 2, rank: 'elite', culture: 'cc', seed: 's' }, ctx)).toThrow(/文化 cc/)
     expect(() => source({ from: 'enemy_pick', faction: 'none', grade: 2, rank: 'elite', culture: '', seed: 's' }, ctx)).toThrow(/culture/)
+    // 沒寫 grade 用這一場的等級（ctx.grade；總指揮冒煙 2026-12-06：ev_st_port_chrome_standoff 的 fight 沒寫等級開不起來）
+    expect((source({ from: 'enemy_pick', faction: 'zzz', rank: 'elite', culture: 'ca', seed: 's0' }, ctx) as Rec).enemy).toBe('ca_elite')
   })
 })
 
