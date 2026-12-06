@@ -13,7 +13,7 @@
 | 戰鬥點引用具名敵人 id 的 foe 數 | 0 | 21（戰鬥點共 108 個） |
 | commission（總包） | 64（pth_idol 只有 1 份 `pth_idol_c_bigstage`） | 67（含 pth_idol 拆成的 2 份；另外 DOC-Q6 補的線也進包） |
 | check-pack（`packs/base/pack.json`） | — | 錯誤 0；enemy、commission、quest 沒有警告（警告 1050 條都是 part 的「數值」「價錢」沒填與 pth_idol 的旗標沒人讀，與本單無關） |
-| `tools/import` 單元測試 | — | test_imp50 35 個全綠；全部 705 個裡 15 個不是本單造成（見下） |
+| `tools/import` 單元測試 | — | test_imp50 35 個全綠；全部 749 個裡 14 個紅燈不是本單造成（見下） |
 | `python3 tools/docs/check.py` | — | 0 個問題 |
 
 ## 改了哪些檔
@@ -175,13 +175,13 @@
 1. **「小一號的玩偶 ×2」是哪一種敵人**（QUESTS cp_mugi 點 3，行 2234）。背景：文件只寫這個名字，沒有 id；之前整條線因此 hold。選項：A 暫以桃子（`en_masc_peach`）代替（現況，依 oth_balloon 點 3 的「熊 ×1、桃子 ×2」）；B 請 DOC-Q6 在文件裡寫明 id（桃子，或另寫一種小玩偶）。建議 B，A 先頂著；QUESTS 這一輪由 DOC-Q6 改，所以我沒碰。
 2. **氣球熊的寫法對不齊**：QUESTS cp_mugi 的具名敵人段寫「`kind: mascot`，整筆自寫」，ENEMY_ROSTER 我已改成 base `en_masc_bear`。選項：A 以 ROSTER 為準，請 DOC-Q6 把 QUESTS 改成 `base: en_masc_bear`（建議）；B 要整筆自寫的話，我得替武器、站位、感載、掃描規則另寫一整套，那是「補沒寫的東西」，不建議。
 3. **「自訂」戰敗沒有對應的戰敗事件**：柊（家政課第二席，pth_gunner 7a）「收刀、留名片」、赤鳶「醒在燈塔下的泥灘」、考核三位（椿、蘇凝、玖月）、織女的預設兩位（織姬、奏）共 7 筆。現在不寫 `defeat`、沿用 base 的（例如柊沿用 `tuning`，和文件「不走 tuning」相反；任務點的戰鬥自己也沒寫 `defeat`）。選項：A 現況（暫定）；B 開單補幾筆戰敗事件（考核醒在客房／休息室、收刀、泥灘；織女的預設查 DEFEAT_EVENTS 是否已有），再回頭填；C 這幾筆 `defeat: none`（語意是「不打敗人」，不對）。建議 B，另開單。
-4. **招牌行動還是敘述**：79 筆裡約 70 筆的 `signature` 是 `{name,text}`，沒有轉成 ability（enemy 標記的技能）。背景：IMP-2 以來制式敵人也是同樣寫法，「平衡在另一個工作階段做」。選項：A 維持（建議，平衡時一起轉）；B 現在開單把具名與制式的招牌行動一起轉成 ability。
+4. **招牌行動還是敘述**：79 筆裡 59 筆的 `signature` 是 `{name,text}`，沒有轉成 ability（enemy 標記的技能）。背景：IMP-2 以來制式敵人也是同樣寫法，「平衡在另一個工作階段做」。選項：A 維持（建議，平衡時一起轉）；B 現在開單把具名與制式的招牌行動一起轉成 ability。
 5. **名單沒有細節的 15 位**：rg 線 10 位（灰爪、柊、葛蘿莉亞中士、鐵蘭、莉莉絲、凌霄、朝霧、黑鐵・薇拉、鐵門・葛瑞絲、註解的守門人、霜）、傳奇 5 位、隊長 3 位：QUESTS 與名單只寫 base、等級、位階與戰敗事件，樣子、招牌行動、AI 都沿用 base（暫定）。選項：A 維持，之後由玩家的 AI 或潤色補；B 請 DOC 補寫。建議 A（符合「不補沒寫的」）。
 6. **雜兵 base 升成精英或首領**（登記簿、館方的濾鏡、六指琴、朝霧、柏木、封網令降級…，ROSTER 七有說明「數值照 1.5 節那一格重算」）：我只改 `rank` 與 `grades`，`mods`、`sync`、層數沿用 base；內海的首領要不要換同步檔位、補 RAM 與層數，設計書沒寫具體數字。建議留給平衡。
 7. **傳奇人物的隨從**（黑爾帶一台武裝無人機、宵帶兩隻鏡盾程式、諾瓦的守衛程式換成野生蕾絲、嵐的機甲狀態）：名單寫在 base 欄的括號裡，沒轉成 `attached`／`mech`。這幾位沒有必經的任務點，建議等 NPCS 10 的「打起來」那一行接進來時再做。
 8. **非本單的紅燈**（逐條）：
    - `build_all.py` 的 `lore_build.py` 退出碼 1：`NPCS:158：揭露文字的出處對不到`。NPCS.md 的行號被別張單（DOC-Q6／IMP-51 的 NPCS 第 12 節）動過；`lore_reref.py` 可修。總包照用 out/ 裡舊的 lore_entry，不影響我的內容。
-   - 單元測試失敗 15 個，皆在 `test_imp33`（rogue_ai 41 對 42）、`test_imp51`／`test_lore_build`（同上，NPCS 行號）、`test_world`（npc 128 對 146、runner 23 對 24，DOC-Q6 補的 NPCS）、`test_data2`（ITEMS 正在被改）、`test_imp42.test_enemy_fragment_sources_resolve`（單獨跑會過，整批跑時被別的測試改了 out/）。沒有一個和 enemy、quest 的戰鬥點、pth_idol 有關。
+   - 單元測試紅燈 14 個（失敗 10、錯誤 4），皆在 `test_imp33`（rogue_ai 41 對 42、NPCS 行號）、`test_imp51`／`test_lore_build`（NPCS 行號，lore_build 同一個原因）、`test_world`（npc 128 對 146、runner 23 對 24，DOC-Q6 補的 NPCS 第 12 節）、`test_data2`（ITEMS 正在被改）。沒有一個和 enemy、quest 的戰鬥點、pth_idol 有關。
    - 兩份 check-pack 的中途錯誤：開工時 cp_shiori 的 `nodes[11].success` 缺（DOC-Q6／ITEMS 改到一半），之後的重跑已經是 0 錯。
 
 ## 驗證

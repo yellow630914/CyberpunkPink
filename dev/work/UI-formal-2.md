@@ -28,3 +28,11 @@
 
 - 新 `ui/tests/formal/UI-formal-2.test.ts`（9 條）：worldClash 的各種格子；存檔對話框與設定分頁的提醒、再想想不寫、覆蓋才寫、同世界與空格不問；`meta.world`；正式世界七個出身的名稱、說明、身分、住處、白給、建議組合與正式包一致、蜂巢的橋與裝備名字、企業十二家選一；示意世界讀示意包；`originCard`；`creation.ts` 沒有出身字；B043 允許清單。
 - 新 `ui/tests/helpers/formalPatched.ts`：**正式包現在因 DOC-Q5 還在改，載入有錯**（先是 rg 任務線 11 條，後來是 7 條委託的 `opinion_setup.from_links`）。照 M7-small-16 的做法，在記憶體裡把引擎報錯的整筆（任務、委託）剔掉再載，自己收斂；用 `vi.mock('../../src/data/formal')` 接上，UI-formal-2 與 UI-formal-load 兩個檔用。不改 pack.json、不改任務資料。DOC-Q5 收尾重建之後，刪這個檔與兩行 `vi.mock` 即可。
+
+## 總指揮審定（2026-12-06）
+
+- 收下。存檔格跨世界時會提醒；建角的出身改讀引擎；B043 開放 ui/src/data/formal.ts 讀正式包（不變式 2690）。
+- Q1：開 FIX-demo，補示意包的四位中間人，並給示意與核心的服裝補 covers，讓 5 條測試回到綠燈。
+- Q2：知道了。實際的白給和建議組合本來就由引擎給。
+- Q3：使用者說不能漏，所以這些附註要留著。FIX-demo 在 origin 加一個選填的顯示欄（例如 `class_note`，寫「市民（曾是社員）」「扮相 1 級、豔名 +5」），介面讀這個欄位；CHARACTER 2.2 的表也補上。
+- formalPatched 這個 helper 等總包重建、0 錯之後拿掉。
