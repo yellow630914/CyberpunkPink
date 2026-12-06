@@ -38,7 +38,7 @@ export function dealCandidates(k: Kernel, state: GameState, shop: string | ShopE
   if (!entry || !type) return []
   const seed = state.rng.seed
   const key = (it: TradeItem): number => hash32(seed, 'trade/deals', entry.id, state.time.day, it.id)
-  return candidatesOf(k, type)
+  return candidatesOf(k, type, entry.brand)
     .filter((it) => blackVisible(k, state, entry, it))
     .map((it) => ({ it, h: key(it) }))
     .sort((a, b) => a.h - b.h || (a.it.id < b.it.id ? -1 : a.it.id > b.it.id ? 1 : 0))

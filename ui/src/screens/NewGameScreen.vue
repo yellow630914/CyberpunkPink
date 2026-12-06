@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import Hint from '../components/Hint.vue'
@@ -19,7 +19,7 @@ import { excludedTotal, moveId, playerRows } from '../lib/packView'
 import { makeRunId } from '../lib/runId'
 import type { WorldPack, LoadReport } from '@engine/src'
 import { useGame } from '../stores/game'
-import { useEngine, type StartKind } from '../stores/engine'
+import { useEngine, type StartKind, type WorldKind } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
 import type { AttrId } from '@engine/src'
@@ -32,6 +32,7 @@ import { FILTER_ROWS, GENDER_OPTIONS, rulesFromUi } from '../lib/engineView'
 import { unavailable } from '../lib/unavailable'
 import PerkList from '../components/creation/PerkList.vue'
 import { demoDefault } from '../lib/demoDefault'
+import { worldDefault } from '../lib/worldDefault'
 import { DEMO_MECH_ENCOUNTER } from '../data/demo/mech'
 import type { CreationDraft, CreationLook } from '@engine/src/features/creation'
 
@@ -68,6 +69,16 @@ const rows = computed(() => {
   return [...on, ...all.filter(p => !chosen.value.includes(p.id))]
 })
 const chosenPacks = computed(() => chosen.value.map(id => bag.value.get(id)).filter((p): p is WorldPack => !!p))
+/** 這一局載哪個世界（預設正式基本世界；示意世界是介面自帶的那一份，示意模式的捷徑只在它上面）。選了就先換引擎：建角的選項讀的是現在的引擎 */
+const worldKind = ref<WorldKind>(worldDefault())
+function pickWorld(k: WorldKind): void {
+  worldKind.value = k
+  e.pickWorld(k)
+  check()
+}
+/** 內建世界的載入報告（規則包與基本世界各套了幾筆、有沒有被剔除的；開新局之前就看得到） */
+const builtinRows = computed(() => { void e.state; return e.report.packs.filter(p => p.role !== 'player') })
+const builtinOk = computed(() => builtinRows.value.every(p => p.status === 'ok' && p.excluded.length === 0 && p.problems.length === 0))
 const preview = shallowRef<{ report?: LoadReport; error?: string }>({})
 const rowOf = (id: string) => playerRows(preview.value.report ?? { packs: [], warnings: [], rounds: 1 }).find(r => r.id === id)
 const entriesOf = (p: WorldPack): number => Object.values(p.content ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0)
@@ -80,7 +91,7 @@ async function loadBag(): Promise<void> {
 }
 /** 載入報告：選完（或按「檢查」）之後自動跑 */
 function check(): void {
-  preview.value = chosenPacks.value.length ? e.previewPacks(chosenPacks.value) : {}
+  preview.value = chosenPacks.value.length ? e.previewPacks(chosenPacks.value, worldKind.value) : {}
 }
 function toggle(id: string): void {
   chosen.value = chosen.value.includes(id) ? chosen.value.filter(x => x !== id) : [...chosen.value, id]
@@ -106,7 +117,9 @@ async function importPack(ev: Event): Promise<void> {
   ui.toast(r.ok ? `匯入了「${r.pack.name}」。` : `匯入了「${r.pack.name}」，有 ${r.problems.length} 個問題：${r.problems[0]!.msg}`, r.ok ? 'info' : 'warn')
 }
 const skippedNote = computed(() => (preview.value.report ? excludedTotal(preview.value.report) : 0))
-onMounted(() => { void loadBag() })
+onMounted(() => { e.pickWorld(worldKind.value); void loadBag() })
+// 離開畫面沒有開局：把原本那一局換回來（開局成功時引擎已放手）
+onBeforeUnmount(() => e.releaseWorld())
 
 // ---- 1 基本資料 ----
 const basic = reactive<Record<string, string>>({
@@ -347,6 +360,8 @@ const demoMech = ref(false)
 const demoMechOwn = ref(false)
 const demoQuest = ref(false)
 const demoSink = ref(false)
+/** 示意模式真的開著：要在示意世界上、而且開關開著 */
+const demoIs = computed(() => worldKind.value === 'demo' && demoOn.value)
 const demoOpts = computed(() => ({ on: demoOn.value, invite: demoOn.value && demoInvite.value, auction: demoOn.value && demoAuction.value, media: demoOn.value && demoMedia.value, channel: demoOn.value && demoChannel.value, home: demoOn.value && demoHome.value, mech: demoOn.value && demoMech.value, mechOwn: demoOn.value && demoMechOwn.value, quest: demoOn.value && demoQuest.value, sink: demoOn.value && demoSink.value }))
 /** 快速開始的預設角色還沒有做（使用者 2026-11-25）：按鈕留著、灰掉，點了說明。 */
 const QUICK_REASON = '快速開始的預設角色還沒有做：這一版請從「基本資料」自己建角。'
@@ -358,7 +373,7 @@ function start() {
   // 選的包跟著開新局一起交給引擎（newGame 的 packs）：整件事成功才換世界，失敗時進行中的那一局完全不動
   let blocked: ReturnType<typeof e.newGame>
   try {
-    blocked = e.newGame({ seed: Date.now() % 2147483647, run: makeRunId(), rules: rulesFromUi(st.s), draft: draft.value, start: demoOn.value ? startKind.value : 'normal', demo: demoOpts.value, packs: chosenPacks.value })
+    blocked = e.newGame({ seed: Date.now() % 2147483647, run: makeRunId(), rules: rulesFromUi(st.s), draft: draft.value, start: demoIs.value ? startKind.value : 'normal', demo: demoIs.value ? demoOpts.value : { on: false }, packs: chosenPacks.value, world: worldKind.value })
   } catch (err) { ui.toast(`世界包沒有套上：${(err as Error).message}`, 'warn'); stepIdx.value = 0; return }
   if (blocked.length) { stepIdx.value = stepOf(BLOCK_STEP[blocked[0].step]); ui.toast(blocked[0].reason, 'warn'); e.creation.previewRules(rulesFromUi(st.s)); return }
   g.character.name = basic.name.trim()
@@ -372,7 +387,7 @@ function start() {
   g.addLog({ prose: [`${basic.name.trim()}，${basic.age} 歲，${origin.value.line}。故事從${origin.value.home}開始。`], place: origin.value.home })
   ui.toast('角色建好了。')
   // 機甲的示範戰鬥（示意模式的開局選項）：建好角直接進那一場遭遇
-  if (demoOpts.value.mech) router.push({ path: '/combat', query: { enc: DEMO_MECH_ENCOUNTER, from: '/' } })
+  if (demoIs.value && demoOpts.value.mech) router.push({ path: '/combat', query: { enc: DEMO_MECH_ENCOUNTER, from: '/' } })
   else router.push('/')
 }
 const bridgeName = computed(() => bridge.value === null ? '沒有橋' : typeof bridge.value === 'string' ? e.creation.blueprint(bridge.value)?.name ?? bridge.value : '（還沒選）')
@@ -404,9 +419,17 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
           <h2>世界</h2>
           <p class="setgrp">世界包<Hint>世界包存在這個瀏覽器裡，不進存檔。內建的世界一定會開；玩家的包照順序疊在上面，後面的蓋前面的。不選包就是原本的流程，什麼都不會變。要做新的包，到世界編輯器。</Hint></p>
           <div class="packs" data-packs>
-            <div class="prow locked" data-pack-row="builtin">
-              <span class="pinfo"><b>示意世界</b><small>緋夜城 2069・規則加上示意用的內容（街區、商店、打工、住處都是示意，正式內容之後匯入）・一定要開</small></span>
-              <span class="df">一定要開</span>
+            <div class="prow" :class="{ on: worldKind === 'formal' }" data-pack-row="builtin-formal">
+              <span class="pinfo">
+                <b>基本世界（正式）</b>
+                <small>緋夜城 2069・規則包加上正式基本世界（街區、商店、打工、住處、事件、NPC 都是設計書轉出來的內容）</small>
+                <small v-if="worldKind === 'formal'" data-builtin-report :class="{ why: !builtinOk }">載入報告：<template v-for="(p, i) in builtinRows" :key="p.id"><template v-if="i">・</template>{{ p.name }} {{ p.applied }} 筆</template>・{{ builtinOk ? '0 錯' : '有問題，看世界編輯器的檢查' }}</small>
+              </span>
+              <button type="button" class="btn sm" role="radio" :aria-checked="worldKind === 'formal'" :class="{ on: worldKind === 'formal' }" data-world="formal" @click="pickWorld('formal')">{{ worldKind === 'formal' ? '已選' : '選這個' }}</button>
+            </div>
+            <div class="prow" :class="{ on: worldKind === 'demo' }" data-pack-row="builtin">
+              <span class="pinfo"><b>示意世界</b><small>緋夜城 2069・規則加上示意用的內容（街區、商店、打工、住處都是示意）・示意模式的捷徑只在這個世界上</small></span>
+              <button type="button" class="btn sm" role="radio" :aria-checked="worldKind === 'demo'" :class="{ on: worldKind === 'demo' }" data-world="demo" @click="pickWorld('demo')">{{ worldKind === 'demo' ? '已選' : '選這個' }}</button>
             </div>
             <div v-for="p in rows" :key="p.id" class="prow" :class="{ on: chosen.includes(p.id) }" :data-pack-row="p.id">
               <span class="pinfo">
@@ -431,6 +454,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
           </div>
           <p v-if="preview.error" class="blocking" data-pack-error>{{ preview.error }}</p>
           <WorldReport v-else-if="preview.report" :report="preview.report" />
+          <template v-if="worldKind === 'demo'">
           <p class="setgrp">示意模式<Hint>示意世界包附的捷徑：一開局就帶著契約、拿到簾後館的邀請函、拍賣行常客的交情夠寫推薦函，方便直接看對應的畫面。關著時這些選項與按鈕都不出現。內容都由引擎照它的規則建立。</Hint></p>
           <div class="setrow" data-demo-switch>
             <span class="nm">示意模式</span><span class="val">{{ demoOn ? '開著：下面的示意捷徑可以選' : '關著：沒有任何示意捷徑' }}</span>
@@ -452,6 +476,8 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
             <div class="setrow"><span class="nm">示意：沉溺 65</span><span class="val">開局的沉溺補到 65：過得了牆（沉船帶的接縫要全隊沉溺 50），門町的園門也會開（永晝園）；潛入之後去「暗礁的水道口」與「蚌殼市」</span><button type="button" class="switch" role="switch" aria-label="示意：沉溺 65" :aria-checked="demoSink" :class="{ on: demoSink }" data-demo-sink @click="demoSink = !demoSink" /></div>
             <div class="setrow"><span class="nm">開好的家</span><span class="val">開局就租好四號塔的單位、升到二級，擺好床、衣櫃、保險箱與一張工作台（在家睡覺、組裝）</span><button type="button" class="switch" role="switch" aria-label="開好的家" :aria-checked="demoHome" :class="{ on: demoHome }" data-demo-home @click="demoHome = !demoHome" /></div>
           </template>
+          </template>
+          <p v-else class="k" data-formal-note>示意模式的捷徑（契約開局、簾後館邀請函、示意任務線等）只在示意世界上提供；正式世界的開局照出身來：出身白給的衣物與建議的組合就是正式資料裡的。</p>
           <p class="setgrp">快速開始<Hint>每個出身準備兩個預設角色，一個偏戰鬥、一個偏非戰鬥。選了直接填好，最後一頁還能回頭改。</Hint></p>
           <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ ORIGINS.find(o => o.id === q.origin)!.name }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>
         </template>

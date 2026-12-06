@@ -97,7 +97,8 @@ def sections(doc: md.Doc) -> list[Sec]:
                         cur.title, cur.head = tm.group('t').strip(), tm.group('r').strip()
                     sec.nodes.append(cur)
                     continue
-                if not l.startswith(' ') and (s.startswith('**') or s.startswith('---') or s.startswith('|')):
+                # 短線（os_、ex_、vl_；BOND 1.8）的尾段：「- **事後**」「- **feed**」「- **結局**」是頂層條列，不是任務點的本文（IMP-46）
+                if not l.startswith(' ') and (s.startswith('**') or s.startswith('---') or s.startswith('|') or re.match(r'^-\s+\*\*(?:事後|`?feed`?|結局[^*]*|反派的下場[^*]*)\*\*', s)):
                     phase = 'tail'
                     cur = None
                     sec.tail.append((n, l))

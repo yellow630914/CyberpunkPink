@@ -1,7 +1,7 @@
 // L6 功能 home：住戶、家務、訪客接上登錄表的地方（M5-home-people；install 與 ready 各呼叫一次）。
 //   條件  home_resident { npc?, type? }（住在家裡的人，含掛點 home.people 回來的契約人；type 是 lodger、cohabit、contract）、home_exposed { faction? }（家被那個勢力找到了）、
 //         home_room { for: 'resident', npc? }（家裡還住得下一個要睡床的人：住戶上限與床位都還有；npc 已經是住得下的住戶也算）、
-//         home_staff { job?, effect? }（家有一個家務現在作用中；家用機娘設成看家是 { effect: watch }；M7-small-13）
+//         home_staff { job?, effect?, firmware? }（家有一個家務現在作用中；家用機娘設成看家是 { effect: watch }；M7-small-13。firmware: 'maker'｜'doujin'：家用機娘付著原廠韌體的訂閱、或換成同人韌體了；M7-small-14）
 //   效果  home_burgle { n? }（闖空門：從不在保險箱與暗格的箱子裡拿走 1～3 種；看家的機娘或加固門讓它先過一次檢定）、home_expose { faction }（家被那個勢力找到了：上門的機率 ×2）、
 //         home_visitor { npc, hours? }（事件帶一個人上門：沒有擲）；都是 ai: false（只有內建的來源能用）
 //   掛鉤  director.cast（spec.home：resident、lodger、cohabit、contract、visitor、staff：從家裡的這一類人挑一位當事件的登場角色）、rest.done（睡一覺之後：同居的人在 → 狀況 home_warmth，廚師在 → 狀況 well_fed）、time.passed（順序 15）、report.before（帶記號的草稿用新狀態重算變更）
@@ -130,20 +130,36 @@ export function installPeople(k: Kernel): void {
   // home_staff { job?, effect? }（M7-small-13）：家（主屋）有一個家務現在作用中，和闖空門先過關讀的是同一個 activeJobs（要的家具有、被駭的機娘不算看家）。
   // job 是職位的 id（staff_job），effect 是作用中的效果（comfort、watch、fed、guard、shop、chores）；至少寫一個，兩個都寫要同一個家務都對上。
   // 「家用機娘設成看家」是 { effect: watch }。不另立旗標：雇、辭、被駭、換韌體、搬家、拆充電座，每一條路都會改這件事，條件現算就不會和狀態脫鉤。
-  k.conditions.register<Condition & { job?: string; effect?: string }>({
+  // firmware（M7-small-14）：韌體的訂閱——'maker' 是付著原廠韌體的訂閱（花錢雇的、會被駭的職位〔staff_job.hackable，家用機娘〕，而且沒換成同人韌體；工錢就是那筆訂閱，
+  // 沒付成就辭了，所以在職就是付著），'doujin' 是換成同人韌體了（reflash）。不看有沒有被駭、有沒有充電座（訂閱照付）；寫了 firmware 時 job、effect 看的是那一個機娘的
+  // （effect 是機娘現在的模式：設成看家是 watch、預設是 comfort）。契約人做的家務不付工錢，沒有訂閱，不算。
+  k.conditions.register<Condition & { job?: string; effect?: string; firmware?: string }>({
     kind: 'home_staff', owner: OWNER,
     validate: (raw) => [
       ...(raw.job === undefined || isText(raw.job) ? [] : ['job 要是家務職位的 id（staff_job，例 robot）']),
       ...(raw.effect === undefined || (JOB_EFFECTS as readonly unknown[]).includes(raw.effect) ? [] : [`effect 只能是 ${JOB_EFFECTS.join('、')}`]),
-      ...(raw.job === undefined && raw.effect === undefined ? ['job 與 effect 至少寫一個'] : []),
+      ...(raw.firmware === undefined || raw.firmware === 'maker' || raw.firmware === 'doujin' ? [] : ["firmware 只能是 'maker'（付著原廠韌體的訂閱）或 'doujin'（換成同人韌體了）"]),
+      ...(raw.job === undefined && raw.effect === undefined && raw.firmware === undefined ? ['job、effect 與 firmware 至少寫一個'] : []),
     ],
     test(c, { state }: ConditionCtx) {
       const b = mainBase(state)
-      return !!b && activeJobs(k, state, b).some((a) => a.ok && (c.job === undefined || a.job.id === c.job) && (c.effect === undefined || a.effect.key === c.effect))
+      if (!b) return false
+      if (c.firmware === undefined) return activeJobs(k, state, b).some((a) => a.ok && (c.job === undefined || a.job.id === c.job) && (c.effect === undefined || a.effect.key === c.effect))
+      return b.staff.some((row) => {
+        const job = staffJob(k, row.job)
+        if (!job || job.hackable !== true || (row.firmware === 'doujin') !== (c.firmware === 'doujin')) return false
+        return (c.job === undefined || row.job === c.job) && (c.effect === undefined || (row.mode === 'alt' && job.alt ? job.alt : job.effect).key === c.effect)
+      })
     },
-    describe: (c) => (c.effect === 'watch' && c.job === undefined ? '家裡要有家用機娘在看家'
-      : c.job !== undefined ? `家裡要請了${staffJob(k, c.job)?.name ?? c.job}${c.effect === 'watch' ? '，而且在看家' : ''}`
-        : `家裡要有「${c.effect}」效果的家務在作用`),
+    describe(c) {
+      if (c.firmware !== undefined) {
+        const who = (c.job !== undefined ? staffJob(k, c.job)?.name ?? c.job : undefined) ?? '家用機娘'
+        return c.firmware === 'doujin' ? `家裡的${who}要換成同人韌體` : `家裡要有付著原廠韌體訂閱的${who}${c.effect === 'watch' ? '，而且設成看家' : ''}`
+      }
+      return c.effect === 'watch' && c.job === undefined ? '家裡要有家用機娘在看家'
+        : c.job !== undefined ? `家裡要請了${staffJob(k, c.job)?.name ?? c.job}${c.effect === 'watch' ? '，而且在看家' : ''}`
+          : `家裡要有「${c.effect}」效果的家務在作用`
+    },
   })
 
   // ---- 效果（只有內建的來源能用） ----

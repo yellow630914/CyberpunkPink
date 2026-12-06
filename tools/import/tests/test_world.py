@@ -222,6 +222,23 @@ class Trade(unittest.TestCase):
         s = next(x for x in self.shops if x['id'] == 's_oldport_night_market_f1')
         self.assertEqual(s['backer'], 'rouge')
 
+    def test_maker_direct_has_brand(self):
+        """原廠直營只賣自家牌子（M7-small-14）：4 間都有 brand，其他種類的店不寫。"""
+        makers = [s for s in self.shops if s['type'] == 'maker_direct']
+        self.assertEqual(len(makers), 4)
+        by_id = {s['id']: s for s in makers}
+        self.assertEqual(by_id['s_sakuramachi_denki_f1']['brand'], 'orihime')
+        for sid in ('s_crown_plaza_f6', 's_crown_plaza_f7', 's_crown_plaza_f8'):
+            self.assertEqual(by_id[sid]['brand'], ['hizakura', 'starbelle', 'kaleido'], sid)
+        for s in self.shops:
+            if s['type'] != 'maker_direct':
+                self.assertNotIn('brand', s, s['id'])
+        places = world_common.load_dict('shop_places')
+        for key, b in places['brands'].items():
+            blk, fid = key.split('/')
+            self.assertIn(fid, self.blocks[blk]['facilities'], key)
+            self.assertEqual(self.blocks[blk]['facilities'][fid]['type'], 'maker_direct', key)
+
 
 class Life(unittest.TestCase):
     def setUp(self):

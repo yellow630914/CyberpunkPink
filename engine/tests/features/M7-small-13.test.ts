@@ -297,7 +297,7 @@ describe('不變式 2671：home_staff 的格式與參數表', () => {
     expect(v({ effect: 'watch' })).toEqual([])
     expect(v({ job: 'robot' })).toEqual([])
     expect(v({ job: 'robot', effect: 'watch' })).toEqual([])
-    expect(v({})).toEqual(['requires：job 與 effect 至少寫一個'])
+    expect(v({})).toEqual(['requires：job、effect 與 firmware 至少寫一個'])
     expect(v({ effect: 'sing' })).toEqual(['requires：effect 只能是 comfort、watch、fed、guard、shop、chores'])
     expect(v({ job: 7 })).toEqual(['requires：job 要是家務職位的 id（staff_job，例 robot）'])
     expect(v({ job: '', effect: 'watch' })).toEqual(['requires：job 要是家務職位的 id（staff_job，例 robot）'])

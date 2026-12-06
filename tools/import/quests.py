@@ -252,6 +252,42 @@ def _scene_fix(scene: dict, cx: Cx, probs: list, where: str) -> dict:
     return scene
 
 
+_SC_NATURE = ('mutual', 'trade', 'forced', 'contract', 'work')
+_SC_ROLE = ('guest', 'none', 'worker', 'bound', 'holder')
+
+
+def _short_scene(rest: str, short: str, has_check: bool) -> str:
+    """短線（os_、ex_、vl_；BOND 1.8）的場景簡寫 → 通則寫法（IMP-46）。
+    `adult_scene`：mutual、guest、`start_position` 靠牆（…） → `adult_scene`：when=…、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,<名>]]、start_position=靠牆（…）。
+    通則（BOND 1.8）明寫的預設：gate=ai、goal=none、circles=[[$pc, <名>]]；`when` 文件沒寫：選項有檢定時 success、沒有時 always（暫定，同 bq_ 線的寫法）。
+    已經寫了 `when=` 的（鍵值寫法）原樣保留；鍵值與簡寫可以混寫，`**` 粗體標記去掉。認不得的字原樣留著（讓後面的讀法報錯）。"""
+    m = re.search(r'`adult_scene`\s*[：:]\s*', rest)
+    if not m:
+        return rest
+    sp = re.compile(r'`?start_position`?\s*=?\s*([^（、。，\s`*]+)').search(rest, m.end())
+    if not sp:
+        return rest
+    d: dict = {}
+    for tok in split_top(rest[m.end():sp.start()], '、，,', keep_empty=False):
+        tok = tok.strip().strip('*').strip('`').strip()
+        if tok in _SC_NATURE:
+            d['nature'] = tok
+        elif tok in _SC_ROLE:
+            d['role'] = tok
+        else:
+            km = re.match(r'^(when|gate|nature|role|goal|circles)\s*=\s*(.+)$', tok, re.S)
+            if not km:
+                return rest
+            d[km.group(1)] = km.group(2).strip().strip('*').strip()
+    d.setdefault('when', 'success' if has_check else 'always')
+    d.setdefault('gate', 'ai')
+    d.setdefault('goal', 'none')
+    d.setdefault('circles', f'[[$pc,{short}]]')
+    order = ('when', 'gate', 'nature', 'role', 'goal', 'circles')
+    body = '、'.join(f'{k}={d[k]}' for k in order if k in d)
+    return rest[:m.start()] + '`adult_scene`：' + body + '、`start_position`=' + sp.group(1) + rest[sp.end():]
+
+
 def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
     t = it.text.strip()
     t = re.sub(r'^\*\*|\*\*$', '', t)
@@ -288,6 +324,8 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
                     left.append(piece)
     if left:
         probs.append(prob('dict-miss', where + f' 選項「{label}」', f'選項括號裡的「{"，".join(left)[:60]}」沒有對應的規則（條件、人、標籤）'))
+    if cx.line_id[:3] in ('os_', 'ex_', 'vl_'):
+        rest = _short_scene(rest, cx.short, check is not None)
     sp = _scene_span(rest)
     if sp:
         try:
@@ -437,8 +475,9 @@ def _split_tail(sec: Sec) -> dict:
     out: dict = {}
     cur = None
     for ln, l in sec.tail:
-        m = re.match(r'^\*\*(?P<k>[^*]+)\*\*(?P<r>.*)$', l.strip())
-        if m and not l.startswith(' ') and not l.lstrip().startswith('- '):
+        ls = re.sub(r'^-\s+(?=\*\*(?:事後|`?feed`?)\*\*)', '', l.strip())   # 短線的「- **事後**」「- **feed**」（IMP-46）
+        m = re.match(r'^\*\*(?P<k>[^*]+)\*\*(?P<r>.*)$', ls)
+        if m and not l.startswith(' ') and (ls != l.strip() or not l.lstrip().startswith('- ')):
             cur = m.group('k').strip()
             out.setdefault(cur, [])
             rest = m.group('r').strip()

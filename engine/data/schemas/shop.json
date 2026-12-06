@@ -118,6 +118,27 @@
         "order": 9
       }
     },
+    "brand": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "只賣的牌子",
+        "help": "只賣這個牌子（或這幾個牌子）的貨：牌子的 id，或牌子 id 的陣列（原廠直營「只賣自家的」；TRADE 第 2 節）。沒寫是不分牌子。成品比設計圖的牌子；物品目前沒有牌子欄，寫了 brand 的店不列物品。",
+        "order": 10
+      }
+    },
     "launder": {
       "type": "string",
       "pattern": "\\S",
@@ -154,6 +175,9 @@
       ],
       "fixed_products": [
         "bp_pistol_1"
+      ],
+      "brand": [
+        "hizakura"
       ],
       "launder": "street42"
     }

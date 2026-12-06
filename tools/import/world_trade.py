@@ -7,7 +7,8 @@ shop_type：dict/shop_types.json（每列是 TRADE 2 的表逐列手轉，notes 
 shop：out/block.json 裡設施種類屬於 dict/shop_places.json facility_to_type 的每一個設施一間店：
   id `s_<街區去掉 b_>_<標記小寫>`、type、name（設施名字）、district、block、facility。
   不寫：owner（設計書沒有逐店的店主，TRADE 1 說第一次查看時生成）、fixed、fixed_products、launder（洗錢據點是 AX 的資料）；
-  backer 只寫 TRADE 6.1 明寫的（夜市碼頭 胭脂堂）。
+  backer 只寫 TRADE 6.1 明寫的（夜市碼頭 胭脂堂）；
+  brand（原廠直營只賣自家牌子，M7-small-14）：dict/shop_places.json 的 brands 逐間寫（織女原廠店 orihime；企業大廳 ×3 暫照中央廣場的三家企業，標暫定），其他種類不寫。
 
 用法：python3 -I tools/import/world_trade.py [--out DIR]
 """
@@ -80,11 +81,21 @@ def convert_shops(doc, out: str = OUT) -> dict:
             bk = p['backers'].get(f'{b["id"]}/{fid}')
             if bk:
                 e['backer'] = bk['backer']
+            # 原廠直營只賣自家牌子（M7-small-14）：dict 的 brands 表逐間寫；原廠直營沒有牌子的列出來
+            br = p.get('brands', {}).get(f'{b["id"]}/{fid}')
+            if br:
+                e['brand'] = br['brand']
+                if br.get('provisional'):
+                    unresolved.append(unres('shop', sid, 'brand-provisional', bsrc[b['id']]['line'], f'{f["name"]}：brand＝{br["brand"]}', br['basis']))
+            elif t == 'maker_direct':
+                unresolved.append(unres('shop', sid, 'brand-missing', bsrc[b['id']]['line'], f['name'], '原廠直營沒有牌子：商品池不分牌子（dict/shop_places.json 的 brands 補）'))
             entries.append(e)
             s = mk_src('TRADE', SEC, rows[rowname[t]])
             s['place'] = {'doc': bsrc[b['id']]['doc'], 'section': bsrc[b['id']]['section'], 'line': bsrc[b['id']]['line'], 'block': b['id'], 'facility': fid}
             if bk:
                 s['backer_basis'] = bk['basis']
+            if br:
+                s['brand_basis'] = br['basis']
             src[sid] = s
     return {'entries': entries, 'src': src, 'unresolved': unresolved}
 

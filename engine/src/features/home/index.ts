@@ -27,7 +27,7 @@
 // M5-home-people 多的（DOWNTIME 7.8～7.10、第 5 節第 7 項；EVENTS 3.1、4.6；dev/adr/0020 第十節、V47、V50、D5）：
 //   內容  staff_job（家務六種，overridable；內建 DEFAULT_STAFF_JOBS）；home_rule.people（住戶、同居、家務、訪客、上門、闖空門的數字）
 //   狀態  Base 多 residents（留宿、同居）、staff（家務）、visitors（訪客）、asked（這一週問過的人）；HomeInside 多 since（進門的時間）
-//   條件  home_resident { npc?, type? }（含掛點 home.people 回來的契約人；type 是 lodger、cohabit、contract）、home_exposed { faction? }、home_room { for: 'resident' }、home_staff { job?, effect? }（家務在作用；家用機娘看家是 effect: watch）
+//   條件  home_resident { npc?, type? }（含掛點 home.people 回來的契約人；type 是 lodger、cohabit、contract）、home_exposed { faction? }、home_room { for: 'resident' }、home_staff { job?, effect?, firmware? }（家務在作用；家用機娘看家是 effect: watch；付著原廠韌體的訂閱是 firmware: maker、換成同人韌體是 firmware: doujin）
 //   效果  home_burgle { n? }、home_expose { faction }、home_visitor { npc, hours? }（都只有內建的來源能用）
 //   掛點  home.people（宣告、問：現在有哪些契約人住在據點，job 是他做的家務；M5-contract-link 回答）；bill.collect 多每個家務一項（順序 7）、bill.settled 沒付成的家務不再來
 //   掛鉤  time.passed（順序 15：每天與每週的住戶變化、上門、曝光、訪客離開、在家待滿 3 小時）、report.before（那幾份報告的變更用提交當下的狀態重算）、rest.done（狀況 home_warmth、well_fed）

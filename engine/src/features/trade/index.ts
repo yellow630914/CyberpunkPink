@@ -52,7 +52,7 @@ export type { BargainRec, DealRow, BlackRules, Discount, Intake, LaunderRec, Lau
 export { sellHere, shopView } from './view'
 export type { DealView, SellHere, SellRow, ShelfRow, ShopView } from './view'
 
-export { shopsAt } from './model'
+export { brandList, shopProblems, shopsAt } from './model'
 
 export const tradeFeature: Feature = {
   id: OWNER,

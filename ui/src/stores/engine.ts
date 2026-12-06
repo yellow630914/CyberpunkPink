@@ -638,6 +638,7 @@ export const useEngine = defineStore('engine', () => {
     resetImageCache()
     game.subscribe(onCommit)
     game.onLive(onLive)
+    report.value = { ...game.loadReport }
     return () => {
       clearQueued()
       game = prev.game
@@ -647,6 +648,26 @@ export const useEngine = defineStore('engine', () => {
       report.value = { ...game.loadReport }
       refresh()
     }
+  }
+  /**
+   * 開新局畫面選世界：建角的選項（出身、技能、建議組合……）讀的是現在這個引擎的內容，所以選了就先換（沒有局、沒有玩家的包）。
+   * 原本那一局留著：離開畫面沒開局就 releaseWorld 換回去；開局成功（landed）就放手。回到原本的世界就直接換回去。
+   */
+  let hold: { back: () => void; kind: WorldKind } | null = null
+  function pickWorld(kind: WorldKind): void {
+    if (kind === worldKind.value) return
+    if (hold && hold.kind === kind) { const h = hold; hold = null; h.back(); return }
+    const from = worldKind.value
+    const back = swapWorld(kind)
+    hold = hold ?? { back, kind: from }
+    refresh()
+  }
+  /** 離開開新局畫面、沒有開局：把原本那一局換回來 */
+  function releaseWorld(): void {
+    if (!hold) return
+    const h = hold
+    hold = null
+    h.back()
   }
   /** 讀檔前換世界（存檔記著它是哪個世界的）：換不換都回傳「換回去」的函式，沒換就是 null */
   const setWorldKind = (kind: WorldKind): (() => void) | null => (kind === worldKind.value ? null : swapWorld(kind))
@@ -676,6 +697,7 @@ export const useEngine = defineStore('engine', () => {
     const back = !testContent && wantWorld !== undefined && wantWorld !== worldKind.value ? swapWorld(wantWorld) : null
     /** 成功之後才動的介面狀態：示意模式、開局次數、任務的字、世界包的記錄、載入報告、kernel 上的設定 */
     const landed = (): void => {
+      hold = null
       demoMode.value = demo?.on === true
       newGameSeq.value++
       questResult.value = null; questRoll.value = null
@@ -4097,5 +4119,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

@@ -18,7 +18,8 @@ import { useSaves } from '../../src/stores/saves'
 import { useUi } from '../../src/stores/ui'
 import NewGameScreen from '../../src/screens/NewGameScreen.vue'
 import { mountHeadless } from '../helpers/headlessMount'
-import { DEMO_PACK_ID, demoPack } from '../../src/data/demo'
+import { DEMO_PACK_ID } from '../../src/data/demo'
+import { FORMAL_BASE } from '../../src/data/formal'
 import WorldReport from '../../src/components/WorldReport.vue'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -385,10 +386,9 @@ describe('M7-ui-editor-io-fix', () => {
     expect(e.report.packs.some(r => r.id === 'p1')).toBe(true)
     m.unmount()
   })
-  it('編輯器的內建世界含示意包：清單看得到示意包的街區、標成內建，並且是保留的 id', () => {
-    const demo = demoPack()
-    const blockId = (demo.content!.block as Array<{ id: string }>)[0]!.id
-    expect(ed.ctx.builtin.map(p => p.id)).toContain(DEMO_PACK_ID)
+  it('編輯器的內建世界是規則包加正式基本世界（和開新局預設載的一樣）：清單看得到正式世界的街區、標成內建；示意包的 id 仍是保留的（UI-formal-load）', () => {
+    const blockId = (FORMAL_BASE.content!.block as Array<{ id: string }>)[0]!.id
+    expect(ed.ctx.builtin.map(p => p.id)).toEqual(['rules', 'base'])
     const t = ed.allTabs.find(x => x.kinds.some(k => k.kind === 'block'))!
     ed.setCategory(t.id)
     ed.setKind('block')

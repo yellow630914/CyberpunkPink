@@ -4,7 +4,8 @@
 //
 // 內容種類：
 //   shop_type   { id, name, catalog: [物品的類別或標籤], buys: [...], grade_max, cash: boolean | 'only', scan_registered?, shop_mult, temper?: number | null }
-//   shop        { id, type, name, district, block?, facility?, owner?: npc, backer?: faction, fixed?: [物品 id], fixed_products?: [設計圖 id] }
+//   shop        { id, type, name, district, block?, facility?, owner?: npc, backer?: faction, fixed?: [物品 id], fixed_products?: [設計圖 id], brand?: 牌子 id | [牌子 id] }
+//               brand（M7-small-14）：只賣這些牌子的貨（原廠直營「自家的成品」）；商品池只收同牌子的成品（設計圖的 brand）與自己帶 brand 欄的物品，沒寫 brand 的店不篩；fixed 與 fixed_products 照舊不管牌子
 //               fixed_products：貨架上固定放的成品（M4-craft）：設計圖加它的原廠組合（stock），價錢是核心的 productPrice；買到的那一疊帶完整的 ProductData
 //               商品池（candidatesOf）也把有 stock 的設計圖成品算進去（M7-small-13）：武器 weapon、護甲 armor、護甲 0 的服裝 clothing、義體 mech 比對 catalog，等級不超過 grade_max；件數武器與護甲照類別的規則、義體 1 個
 //   trade_rule  { id: 'default', ... }（規則的數字，蓋掉下面的 DEFAULT_TRADE_RULES）
@@ -320,6 +321,8 @@ export interface ShopEntry extends ContentEntry {
   fixed?: string[]
   /** 貨架上固定放的成品：設計圖的 id（要有 stock）；M4-craft */
   fixed_products?: string[]
+  /** 只賣這個（些）牌子的貨（原廠直營；M7-small-14）：牌子 id 或牌子 id 的陣列；沒寫不分牌子 */
+  brand?: string | string[]
   /** 這間店是洗錢據點：規則 launder 的 id（M7-economy-gaps） */
   launder?: string
 }
@@ -354,6 +357,7 @@ export function shopProblems(e: Record<string, unknown>): string[] {
   if (e.fixed !== undefined && !idList(e.fixed)) p.push('fixed 要是物品 id 的陣列')
   if (e.fixed_products !== undefined && !idList(e.fixed_products)) p.push('fixed_products 要是設計圖 id 的陣列（組好的成品放在貨架上）')
   if (e.launder !== undefined && !isText(e.launder)) p.push('launder 要是洗錢據點的 id（規則 trade_rule 的 launder 裡的鍵）')
+  if (e.brand !== undefined && !(isText(e.brand) || (Array.isArray(e.brand) && e.brand.length > 0 && e.brand.every(isText)))) p.push('brand 要是牌子的 id，或牌子 id 的陣列（至少一個；只賣這些牌子的貨）')
   return p
 }
 
@@ -610,6 +614,12 @@ function stockRange(rules: TradeRules, it: TradeItem): [number, number] {
   return rules.stock_by_category[it.category] ?? rules.stock_default
 }
 
+/** 店的 brand（牌子 id 或牌子 id 的陣列）→ 牌子的清單；沒寫、或寫得不對（載入時擋了）就是 undefined（不篩）。 */
+export function brandList(brand: unknown): string[] | undefined {
+  if (isText(brand)) return [brand]
+  return Array.isArray(brand) && brand.length > 0 && brand.every(isText) ? (brand as string[]) : undefined
+}
+
 /**
  * 設計圖做出的成品進商品池時，比對 catalog 用的類別（M7-small-13；TRADE 2 節）：武器 weapon、護甲 armor、護甲 0 的服裝 clothing（ITEMS 3.3 節）、義體 mech。
  * 只用在比對：成品的 category（productItem：義體是 part）與件數照舊，不然槍店的 `part` 會把義體也列進來。
@@ -621,13 +631,16 @@ export function productPoolCategory(bp: Pick<BlueprintEntry, 'kind' | 'armor'>):
 /**
  * 這種店的商品池：照 catalog 比對、不超過 grade_max、有定價的東西（照 id 排好，亂數才穩定）。
  * 物品與「有 stock 的設計圖做出的成品」（productItem：標價是 productPrice）同一套篩選，成品用 productPoolCategory 比對 catalog（M7-small-13；
- * 沒有 stock 的設計圖定不了價，不進池）。不分牌子、不另外看合法性：正規店的「只賣到許可」由 grade_max 擋（暫定，TRADE 2 節）。
+ * 沒有 stock 的設計圖定不了價，不進池）。不另外看合法性：正規店的「只賣到許可」由 grade_max 擋（暫定，TRADE 2 節）。
+ * brand（店的 `brand`，M7-small-14）：店有寫牌子時只收同牌子的——成品比設計圖的 brand，物品比它自己的 `brand` 欄（物品現在沒有這一欄，所以沒有牌子的物品不收）；
+ * 店沒寫（undefined）不篩，和以前一樣。
  */
-export function candidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry): Array<TradeItem & { price: number }> {
+export function candidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry, brand?: string | readonly string[]): Array<TradeItem & { price: number }> {
+  const brands = brandList(brand)
   const items = k.content.list<TradeItem>('item')
-    .filter((it): it is TradeItem & { price: number } => priced(it) && it.grade <= type.grade_max && matches(it, type.catalog))
+    .filter((it): it is TradeItem & { price: number } => priced(it) && it.grade <= type.grade_max && matches(it, type.catalog) && (brands === undefined || (isText((it as { brand?: unknown }).brand) && brands.includes((it as { brand: string }).brand))))
   const products = (k.content.hasKind('blueprint') ? k.content.list<BlueprintEntry>('blueprint') : [])
-    .filter((bp) => bp.grade <= type.grade_max && !k.content.has('item', bp.id))
+    .filter((bp) => bp.grade <= type.grade_max && !k.content.has('item', bp.id) && (brands === undefined || brands.includes(bp.brand)))
     .flatMap((bp) => {
       const it = productItem(k, bp.id)
       return priced(it) && matches({ ...it, category: productPoolCategory(bp) as ItemEntry['category'], tags: ['product'] }, type.catalog) ? [it] : []
@@ -648,7 +661,7 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
   const day = state.time.day
   // 游標固定成 0：清單不受之後擲過幾顆骰影響（只看種子、店、第幾天）
   const rng = deriveRng({ seed: state.rng.seed, cursor: 0 }, `trade/stock/${entry.id}`, day)
-  const pool = candidatesOf(k, type)
+  const pool = candidatesOf(k, type, entry.brand)
   const order = pool.map((_, i) => i)
   for (let i = order.length - 1; i > 0; i--) {
     const j = rng.int(0, i)
