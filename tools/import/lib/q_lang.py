@@ -1,0 +1,275 @@
+"""任務文件裡的條件、檢定、結果的讀法（IMP-38）。QUESTS 與 BOND_QUESTS 共用。
+
+規矩同 events.py：照原文轉寫，不改值、不補沒寫的；讀不懂的記成 problem（class、text、reason、hold），不猜。
+ - `parse_requires`：「條件：…」那一段 → requires 鍵值物件（DATA 14.5）。
+ - `parse_check`：「交涉 DC 10」「（交涉 10）」「調查（智識）DC 13」→ check { attr, skill, dc }。
+ - `parse_outcome`：「成功：設 `a`；小麥親密度 +2」→ outcome { set_flags, counters, effects, xp, text }（DATA 14.6）。
+ 唯一不是逐字的是時段詞：「夜晚」「深夜」「白天」換成 hours（CORE_RULES 第 6 時段表；dict/events.json 的 time_words）。
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Optional
+
+from .ev_clauses import ClauseResult, parse_clause
+from .ev_lang import LangError, norm, parse_loose, split_top, to_int
+from .ev_names import Names
+
+__all__ = ['Cx', 'parse_requires', 'parse_check', 'parse_outcome', 'prob', 'REP_WORDS', 'HOURS_WORDS']
+
+# 信譽階（DATA 14.5「rep」）
+REP_WORDS = {'無名': 0, '熟面孔': 1, '有號': 2, '搶手': 3, '頂尖': 4, '傳說': 5}
+# 時段詞 → 鐘點區間（CORE_RULES 時段表：清晨 3～7、上午 7～11、中午 11～15、下午 15～19、黃金時段 19～23、深夜 23～3；events.json 的 time_words：夜晚＝prime＋late、白天＝前四段）
+HOURS_WORDS = {'夜晚': [19, 3], '深夜': [23, 3], '白天': [3, 19], '夜': [19, 3]}
+ATTR_WORDS = {'身體': 'body', '反射': 'reflex', '技術': 'tech', '智識': 'intellect', '意志': 'resolve', '魅力': 'charm'}
+
+_FLAG = re.compile(r'^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$')
+_TICK_FLAG = re.compile(r'^`([a-z][a-z0-9_]*)`$')
+_N = r'(?P<n>\d[\d,]*)'
+
+
+class Cx:
+    """一條線的讀法脈絡：名字字典、效果規則表、這條線的主角人物（親密度沒寫是誰時用）、線的前綴。"""
+    def __init__(self, names: Names, rules: list, npc: Optional[str] = None, prefix: str = '') -> None:
+        self.names, self.rules, self.npc, self.prefix = names, rules, npc, prefix
+        self.skills = {s['name']: (s['id'], s['attr']) for s in _skills()}
+        self.flags_set: set[str] = set()   # 這條線寫過的旗標（轉換器填；給「有沒有人寫」的對帳）
+
+
+_SK: list = []
+
+
+def _skills() -> list:
+    if not _SK:
+        import json
+        import os
+        from .ev_names import ROOT
+        _SK.extend(json.load(open(os.path.join(ROOT, 'engine', 'data', 'rules', 'skills.json'), encoding='utf-8')))
+    return _SK
+
+
+def prob(cls: str, text: str, reason: str, hold: bool = True) -> dict:
+    return {'class': cls, 'text': text[:160], 'reason': reason, 'hold': hold}
+
+
+def _clean(s: str) -> str:
+    return norm(s).strip().strip('。；;，,').strip()
+
+
+def _npc_of(raw: str, cx: Cx) -> Optional[str]:
+    raw = raw.strip().strip('「」`').strip()
+    if raw in ('', '她', '他', '她的', '他的', '牠'):
+        return cx.npc
+    return cx.names.npc(raw)
+
+
+# ---------- 條件 ----------
+
+def _tick_list(inner: str) -> list[str]:
+    return [x.strip().strip('`').strip() for x in split_top(inner, ',，、') if x.strip()]
+
+
+def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, list]:
+    """「條件：」那一段。回 (requires, problems)。「開頭」「開場」不寫條件（開頭的條件在 start）。"""
+    req: dict = {}
+    probs: list = []
+    s = _clean(text)
+    if not s:
+        return req, probs
+
+    def add(key: str, val: Any) -> None:
+        if isinstance(val, list):
+            req.setdefault(key, [])
+            for v in val:
+                if v not in req[key]:
+                    req[key].append(v)
+        elif isinstance(val, dict):
+            req.setdefault(key, {}).update(val)
+        else:
+            req[key] = val
+
+    # 「`a` 或 `b`」「`a`／`b`」→ flags_any（全是旗標才收）
+    for seg in split_top(s, '；;、', keep_empty=False):
+        seg = _clean(seg)
+        if not seg:
+            continue
+        seg_n = re.sub(r'（[^）]*）$', '', seg).strip()
+        if seg_n in ('開頭', '開場'):
+            continue
+        m = _TICK_FLAG.match(seg_n)
+        if m and _FLAG.match(m.group(1)):
+            add('flags', [m.group(1)])
+            continue
+        parts = re.split(r'\s*(?:或|／|/)\s*', seg_n)
+        if len(parts) > 1 and all(_TICK_FLAG.match(p.strip()) and _FLAG.match(p.strip().strip('`')) for p in parts):
+            add('flags_any', [p.strip().strip('`') for p in parts])
+            continue
+        m = re.match(r'^`?(flags|flags_none|flags_any)\s*[:：]\s*\[([^\]]*)\]`?$', seg_n)
+        if m:
+            add(m.group(1), _tick_list(m.group(2)))
+            continue
+        m = re.match(r'^`?hours`?\s*[:：]?\s*(?:\[\s*)?(\d{1,2})\s*[～~\-,，]\s*(\d{1,2})\s*\]?$', seg_n)
+        if m:
+            add('hours', [int(m.group(1)), int(m.group(2))])
+            continue
+        if seg_n in HOURS_WORDS:
+            add('hours', list(HOURS_WORDS[seg_n]))
+            continue
+        m = re.match(r'^信譽\s*(' + '|'.join(REP_WORDS) + r')$', seg_n)
+        if m:
+            if m.group(1) != '無名':   # 「信譽無名」不寫（AUDIT-quests Q15：開頭第一次檢查就成立）
+                add('rep', {'min': REP_WORDS[m.group(1)]})
+            continue
+        m = re.match(r'^(?:(?P<w>[一-鿿A-Za-z·]{1,8}?)(?:的)?)?(?:和(?P<w2>[一-鿿A-Za-z·]{1,8}?)的)?親密度\s*(?:≥|>=|至少)?\s*' + _N + r'\s*(?:以上)?$', seg_n)
+        if m:
+            who = m.group('w2') or m.group('w') or ''
+            if who in ('和',):
+                who = ''
+            nid = _npc_of(who, cx)
+            if nid is None:
+                probs.append(prob('dict-miss', seg, f'親密度的對象「{who}」查不到是哪一位（NPCS 的名字）；沒寫對象時這條線也沒有預設的人物'))
+                continue
+            add('affinity', {nid: {'min': to_int(m.group('n'))}})
+            continue
+        m = re.match(r'^(?P<w>[一-鿿]{2,8}?)(?:的)?好感\s*(?:≥|>=)\s*' + _N + r'$', seg_n) or re.match(r'^(?P<w>[一-鿿]{2,8}?)(?:的)?好感\s*' + _N + r'\s*以上$', seg_n)
+        if m:
+            fid = cx.names.faction(m.group('w'))
+            if fid is None:
+                probs.append(prob('dict-miss', seg, f'「{m.group("w")}」不是勢力名'))
+                continue
+            add('favor', {fid: {'min': to_int(m.group('n'))}})
+            continue
+        m = re.match(r'^(?P<w>[一-鿿]{2,8}?)(?:的)?敵對值\s*(?P<op><|低於|≥|>=|≤|<=|高於|>)\s*' + _N + r'$', seg_n)
+        if m:
+            fid = cx.names.faction(m.group('w'))
+            if fid is None:
+                probs.append(prob('dict-miss', seg, f'「{m.group("w")}」不是勢力名'))
+                continue
+            n = to_int(m.group('n'))
+            op = m.group('op')
+            rng = {'max': n - 1} if op in ('<', '低於') else {'max': n} if op in ('≤', '<=') else {'min': n} if op in ('≥', '>=') else {'min': n + 1}
+            add('hostility', {fid: rng})
+            continue
+        m = re.match(r'^沉溺\s*(?:≥|>=)?\s*' + _N + r'\s*(?:以上)?$', seg_n)
+        if m:
+            add('immersion', {'min': to_int(m.group('n'))})
+            continue
+        # 反引號的條件：`counter { key: mascot, min: 3 }`、`has_perk { perk: origin_hive }`
+        m = re.match(r'^`(?P<kind>[a-z_][a-z0-9_]*)\s*(?P<rest>\{.*\})?`$', seg_n, re.S)
+        if m and m.group('kind') not in ('flags', 'flags_none', 'flags_any'):
+            try:
+                obj = parse_loose(m.group('rest')) if m.group('rest') else True
+            except LangError as ex:
+                probs.append(prob('field-mismatch', seg, f'條件「{m.group("kind")}」的參數讀不懂：{ex}'))
+                continue
+            kind = m.group('kind')
+            if kind == 'counter' and isinstance(obj, dict) and 'key' in obj:
+                rng = {k: obj[k] for k in ('min', 'max', 'eq') if k in obj}
+                add('counters', {obj['key']: rng})
+            else:
+                req[kind] = obj
+            continue
+        probs.append(prob('dict-miss', seg, '條件的寫法沒有對應的規則（旗標、親密度、好感、信譽、時段、`kind {…}` 以外）'))
+    return req, probs
+
+
+# ---------- 檢定 ----------
+
+_CHECK = re.compile(r'(?P<sk>[一-鿿]{2,5})(?:（(?P<attr>[一-鿿]{2})）)?\s*(?:DC\s*)?(?P<dc>\d{1,2})(?!\d)')
+
+
+def parse_check(text: str, cx: Cx) -> tuple[Optional[dict], list]:
+    """第一個「基本功 [DC] 數字」。讀不到回 (None, [])；基本功查不到回 problem。"""
+    s = norm(text)
+    for m in _CHECK.finditer(s):
+        sk = m.group('sk')
+        if sk in cx.skills:
+            sid, attr = cx.skills[sk]
+            probs = []
+            a = m.group('attr')
+            if a and ATTR_WORDS.get(a) != attr:
+                probs.append(prob('field-mismatch', m.group(0), f'文件寫的屬性「{a}」和基本功「{sk}」的屬性（{attr}）不同；照基本功的屬性寫', hold=False))
+            return {'attr': attr, 'skill': sid, 'dc': int(m.group('dc'))}, probs
+    return None, []
+
+
+# ---------- 結果 ----------
+
+_SET = re.compile(r'^(?:另?設|立起|並?立起?|也設|照樣設|同時設|都設|成功或失敗都設|成功與失敗都設)\s*')
+_AFF = re.compile(r'^(?P<w>[一-鿿A-Za-z·]{1,8}?)(?:的)?親密度\s*(?P<s>[+−]?)\s*' + _N + r'$')
+_XP = re.compile(r'^歷練點\s*' + _N + r'$')
+_CASH = re.compile(r'^(?P<v>拿到先付的|拿到|得到|付清|付|花|收到|報酬)?\s*C\$\s*' + _N + r'$')
+_CNT = re.compile(r'^`?(?P<id>[a-z][a-z0-9_]*)\s*(?P<s>[+−])\s*(?P<n>\d+)`?$')
+
+
+def _flag_names(s: str) -> list[str]:
+    return re.findall(r'`([a-z][a-z0-9_]*)`', s)
+
+
+def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
+    """一段結果的字 → (outcome, problems, narrative 小句)。narrative（純敘述）放進 outcome.text，不丟。"""
+    out: dict = {}
+    probs: list = []
+    narr: list = []
+    flags: list = []
+    counters: dict = {}
+    effects: list = []
+    xp = 0
+    s = _clean(text)
+    for sent in split_top(s, '。', keep_empty=False):
+        for c in split_top(sent, '，、；;,', keep_empty=False):
+            c = _clean(c)
+            if not c:
+                continue
+            c0 = c
+            c = _SET.sub('', c).strip()
+            # 旗標（可帶括號說明）
+            m = re.fullmatch(r'`([a-z][a-z0-9_]*)`(?:（[^）]*）)?', c)
+            if m and re.fullmatch(r'[a-z0-9]+(?:_[a-z0-9]+)+', m.group(1)):
+                flags.append(m.group(1))
+                continue
+            m = _CNT.match(c)
+            if m and m.group('id') in cx.names.counters:
+                v = int(m.group('n')) * (-1 if m.group('s') == '−' else 1)
+                counters[m.group('id')] = counters.get(m.group('id'), 0) + v
+                continue
+            m = _XP.match(c)
+            if m:
+                xp += to_int(m.group('n'))
+                continue
+            m = _AFF.match(c)
+            if m:
+                nid = _npc_of(m.group('w'), cx)
+                if nid is None:
+                    probs.append(prob('dict-miss', c0, f'親密度的對象「{m.group("w")}」查不到是哪一位'))
+                    continue
+                effects.append({'kind': 'affinity', 'key': nid, 'amount': (-1 if m.group('s') == '−' else 1) * to_int(m.group('n'))})
+                continue
+            m = _CASH.match(c)
+            if m:
+                n = to_int(m.group('n'))
+                neg = (m.group('v') or '') in ('付清', '付', '花')
+                effects.append({'kind': 'cash', 'amount': -n if neg else n})
+                continue
+            r: ClauseResult = parse_clause(c, cx.names, {}, cx.rules)
+            if r.effects:
+                effects.extend(r.effects)
+            for p in r.problems:
+                probs.append(prob(p['class'], c0, p['reason'], hold=True))
+            narr.extend(r.narrative)
+            if not r.effects and not r.problems and not r.narrative:
+                narr.append(c0)   # 空白的小句（例：「沒有」）；留作敘述
+    if flags:
+        out['set_flags'] = list(dict.fromkeys(flags))
+    if counters:
+        out['counters'] = {k: v for k, v in counters.items() if v}
+        for k, v in counters.items():
+            if abs(v) > 2:
+                probs.append(prob('engine-limit', f'{k} {v:+d}', '一個任務點對每個計數器單次 |delta| ≤ 2（DATA 14.8）', hold=True))
+    if effects:
+        out['effects'] = effects
+    if xp:
+        out['xp'] = xp
+    if narr:
+        out['text'] = '，'.join(dict.fromkeys(narr))
+    return out, probs, narr

@@ -1686,7 +1686,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | 種類 | 沒寫的欄位 → 補的值 |
 |---|---|
 | 共通 | `grade` → 1；`desc` → 空字串（零件不補 `desc`） |
-| 合法性 `legal`（M7-small-10，dev/adr/0065；不是暫定數字，是 [ITEMS](../gear/ITEMS.md) 1.1 節的規則） | 照等級：I、II `free`，III `permit`，IV、V `banned`（沒寫等級的先補 I 級）。**零件**：生體件（`material: bio`）一律 `free`；外皮（`type: skin`）沒帶防掃描的 `free`，帶防掃描的照等級——防掃描是 `stats.scan_block` 大於 0，或 `traits` 有 `scan_immune`、`scan_proof`。**設計圖**：槽（`require` 與 `optional`）每一個都寫 `material: bio` 的 `free`。寫了的照寫的 |
+| 合法性 `legal`（M7-small-10，dev/adr/0065；服裝 M7-small-11，dev/adr/0066；不是暫定數字，是 [ITEMS](../gear/ITEMS.md) 1.1 節的規則） | 照等級：I、II `free`，III `permit`，IV、V `banned`（沒寫等級的先補 I 級）。**零件**：生體件（`material: bio`）一律 `free`；外皮（`type: skin`）沒帶防掃描的 `free`，帶防掃描的照等級（II 級也是 `free`）——防掃描是 `stats.scan_block` 大於 0，或 `traits` 有 `scan_immune`、`scan_proof`。**設計圖**：槽（`require` 與 `optional`）每一個都寫 `material: bio` 的 `free`；服裝（`kind: armor` 而且基礎護甲 `armor: 0`）`free`。**物品**：服裝（`category: clothing`）`free`。寫了的照寫的 |
 | 物品 | `size` → 藥、消耗品、彈藥、零件、設計圖 0，其餘 1 |
 | 設計圖 | `price` → 等級基準 × 2（等級基準 I～V：150、500、1,600、6,000、20,000，ITEMS 1.3 節；V 不賣，暫定）；`optional` → 空 |
 | 武器的設計圖 | `size` 照武器類（近戰、手槍、神經手槍、神經近戰、鞭、干擾 1，衝鋒槍 2，步槍、霰彈槍 3，狙擊、機槍、重型 4；查不到 1）；`weight` → 1；`carry` → 近戰類 `melee`、手槍類 `side`、其餘 `main` |

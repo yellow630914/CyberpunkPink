@@ -116,7 +116,7 @@
         },
         "order": 6,
         "editorRequired": true,
-        "help": "沒寫時載入照等級補（ITEMS 1.1 節）：I、II 自由，III 許可，IV、V 違禁（M7-small-10）。"
+        "help": "沒寫時載入照等級補（ITEMS 1.1 節）：I、II 自由，III 許可，IV、V 違禁（M7-small-10）；服裝（類別 clothing）一律自由（M7-small-11）。"
       }
     },
     "price": {

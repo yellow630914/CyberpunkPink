@@ -3515,6 +3515,16 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2661 | **生體件與外皮的例外**：零件 `material: 'bio'` 不管等級與防掃描都是 `free`；`type: 'skin'` 沒帶防掃描是 `free`，帶防掃描的照等級；防掃描（`partAntiScan`）是 `stats.scan_block` 大於 0，或 `traits` 有 `scan_immune`、`scan_proof`（`SCAN_TRAITS`）；`partUnscannable` 是生體件或帶防掃描；設計圖的槽（`require` 與 `optional`）至少一個、每一個都寫 `material: 'bio'` 的是 `free`，其餘照等級；物品只看等級 | ITEMS 1.1 節、第 9 節；EQUIPMENT 6.3 節；CRAFTING 3.4、8.1 節；ADR 0065 第二、三節 | `tests/features/M7-small-10.test.ts`「不變式 2661」 |
 | 2662 | **讀合法性的地方讀同一個值**：條件 `has_item` 與 `stackLegal`、成品（`productOf`：設計圖與零件補過的值裡最嚴，全生體照舊 `free`）、trade（`goodsOf`、`productItem`、`fenceable`）、npcs 的送禮（`giftGain` 的冒犯）、`home_seize` 讀到的都是登錄表裡補過的值，沒有一處另外預設 `free` | ADR 0065 第一節；ADR 0064 第三節 | `tests/features/M7-small-10.test.ts`「不變式 2662」 |
 
+## M7-small-11（使用者 2026-12-06 的三項裁決：服裝一律自由與服裝怎麼認、帶防掃描的外皮 II 級自由、傀儡只能選敵方；改寫總表第四部分 S10-1、S10-2、D1；dev/work/M7-small-11.md、dev/adr/0066）
+
+測試在 `tests/features/M7-small-11.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2663 | **服裝一律自由**：沒寫 `legal` 的物品 `category: 'clothing'`（`itemIsClothing`）與設計圖 `kind: 'armor'` 而且基礎護甲 `armor` 是 0（`blueprintIsClothing`；衣服、面具、帽子）不管等級都補 `free`；基礎護甲 1 的護甲設計圖（防彈衣、裝甲制服）、飾品、成人道具、物品的 `armor` 類照等級；寫了的照寫的；成品照舊是設計圖與零件裡最嚴（服裝的設計圖裝了許可的纖維是許可，全生體 `free`）；`stackLegal`、`has_item`、trade 讀到的是同一個值 | ITEMS 1.1 節、3.3 節、7.1 節；使用者 2026-12-06 S10-2；ADR 0066 第一、二節 | `tests/features/M7-small-11.test.ts`「不變式 2663」 |
+| 2664 | **帶防掃描的外皮照共通的等級表**：外皮（`type: 'skin'`）帶防掃描（`partAntiScan`）時照 `GRADE_LEGAL`，I、II 級 `free`（不是 `register`）、III `permit`、IV `banned`，三種防掃描的寫法一樣；寫了的照寫的 | ITEMS 1.1 節、2.8 節；使用者 2026-12-06 S10-1；ADR 0066 第三節 | `tests/features/M7-small-11.test.ts`「不變式 2664」 |
+| 2665 | **傀儡只能選敵方**：`sk_netrunner_puppet` 內海的 `picks` 只有 `{ key: 'to', label: '改打誰', kind: 'foe', required: true }`，正式資料與夾具一字不差；夾具的原文與說明、SKILL_TREES 的內海欄寫「只能指定你的敵方」，不出現「我方」 | SKILL_TREES 潛網者「傀儡」；使用者 2026-12-06 D1；ADR 0066 第四節 | `tests/features/M7-small-11.test.ts`「不變式 2665」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

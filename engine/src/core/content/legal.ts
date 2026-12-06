@@ -1,4 +1,5 @@
 // L2 內容：沒寫合法性時照等級推（ITEMS 1.1 節），與零件的防掃描怎麼認（EQUIPMENT 6.3 節；ITEMS 第 9 節的欄位對照）。M7-small-10，dev/adr/0065。
+// 服裝一律自由與服裝怎麼認（物品 category clothing、設計圖 kind armor 且基礎護甲 0）：M7-small-11，dev/adr/0066（使用者 2026-12-06 S10-2）。
 // 讀的人：provisional.ts 的 fillItem／fillBlueprint／fillPart——物品、設計圖、零件沒寫 legal 的，存進登錄表時照這裡補，
 // 之後 trade、auction、home、npcs、security、條件 has_item（stackLegal）讀到的都是登錄表裡這一個值。寫了的 legal 永遠照寫的，這裡不碰。
 // 這一檔不 import 別的內容模組的值（kinds.ts 與 product.ts 都 import provisional.ts，避免繞圈）。
@@ -43,7 +44,7 @@ export function partUnscannable(p: { material?: unknown; stats?: unknown; traits
 /**
  * 零件沒寫 legal 時的值（ITEMS 1.1 節）：
  * - 生體件（`material: 'bio'`）一律自由（CRAFTING 8.1 節：掃描不到，法律上不算義體）。
- * - 外皮（`type: 'skin'`）一律自由；帶防掃描的（partAntiScan）照等級。
+ * - 外皮（`type: 'skin'`）一律自由；帶防掃描的（partAntiScan）照等級——和別的東西同一張 GRADE_LEGAL，II 級是自由（使用者 2026-12-06 S10-1，dev/adr/0066）。
  * - 其餘照等級（V 級照 IV 級違禁）。
  */
 export function partDefaultLegal(p: { grade?: unknown; material?: unknown; type?: unknown; stats?: unknown; traits?: unknown }): Legal {
@@ -52,18 +53,39 @@ export function partDefaultLegal(p: { grade?: unknown; material?: unknown; type?
   return gradeLegal(p.grade)
 }
 
+/** 物品算服裝的類別（ITEMS 第 7.1 節的成品服裝；欄位表 item.json 的 category）。飾品（accessory）、成人道具（toy）、物品的護甲（armor）都不算。 */
+export const CLOTHING_ITEM_CATEGORY = 'clothing'
+
+/** 這件物品是服裝：`category: 'clothing'`。 */
+export function itemIsClothing(e: { category?: unknown }): boolean {
+  return e.category === CLOTHING_ITEM_CATEGORY
+}
+
 /**
- * 設計圖沒寫 legal 時的值：槽（`require` 與 `optional`）至少一個、每一個都只收生體（`material: 'bio'`）的一律自由——做出來一定是全生體，
- * 成品照 productOf 本來就是自由（CRAFTING 3.4、8.1 節），設計圖自己也不該比它做出來的東西嚴。其餘照等級。
+ * 這張設計圖做出來的是服裝：護甲設計圖（`kind: 'armor'`）而且基礎護甲 `armor` 是 0——ITEMS 3.3 節「護甲 0 的衣服、面具、手環、帽子是日用品」。
+ * 基礎護甲 1 的（防彈衣、重甲、裝甲制服）是護甲，照等級。只看這兩欄：佔哪些穿著格（covers）、重量級都不管（dev/adr/0066 第二節）。
  */
-export function blueprintDefaultLegal(bp: { grade?: unknown; require?: unknown; optional?: unknown }): Legal {
+export function blueprintIsClothing(bp: { kind?: unknown; armor?: unknown }): boolean {
+  return bp.kind === 'armor' && bp.armor === 0
+}
+
+/**
+ * 設計圖沒寫 legal 時的值：
+ * - 槽（`require` 與 `optional`）至少一個、每一個都只收生體（`material: 'bio'`）的一律自由——做出來一定是全生體，
+ *   成品照 productOf 本來就是自由（CRAFTING 3.4、8.1 節），設計圖自己也不該比它做出來的東西嚴。
+ * - 服裝（blueprintIsClothing）一律自由（ITEMS 1.1 節「服裝一律自由」）。成品照舊看設計圖與零件裡最嚴的（productOf），裝了許可的纖維就是許可。
+ * - 其餘照等級。
+ */
+export function blueprintDefaultLegal(bp: { grade?: unknown; kind?: unknown; armor?: unknown; require?: unknown; optional?: unknown }): Legal {
   const slots = [...(Array.isArray(bp.require) ? bp.require : []), ...(Array.isArray(bp.optional) ? bp.optional : [])]
   const bio = (s: unknown): boolean => typeof s === 'object' && s !== null && (s as { material?: unknown }).material === 'bio'
   if (slots.length > 0 && slots.every(bio)) return 'free'
+  if (blueprintIsClothing(bp)) return 'free'
   return gradeLegal(bp.grade)
 }
 
-/** 物品沒寫 legal 時的值：照等級（物品沒有材質與外皮的分別）。 */
-export function itemDefaultLegal(e: { grade?: unknown }): Legal {
+/** 物品沒寫 legal 時的值：服裝（itemIsClothing）一律自由（ITEMS 1.1 節）；其餘照等級（物品沒有材質與外皮的分別）。 */
+export function itemDefaultLegal(e: { grade?: unknown; category?: unknown }): Legal {
+  if (itemIsClothing(e)) return 'free'
   return gradeLegal(e.grade)
 }

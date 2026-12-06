@@ -142,8 +142,8 @@ T.skill(n('watch_duty'), '值機', 3, 'back', 'stance', 2, 2.5, n('lockdown'),
 
 // ================================ 4 階 ================================
 T.skill(n('puppet'), '傀儡', 4, 'front', 'active', 2, 4, n('inject'),
-  '有標記的化身或蕾絲，他下一回合的第一次攻擊由你指定目標，可以是他自己的隊友。', 'done',
-  '需要目標帶標記（needs.status_kind mark，K5）；給一個傀儡狀態（hijack：下一次單點攻擊改打 aim；status.aim pick:to），目標是玩家選的人（敵方或我方都可以選）。「下一回合的第一次攻擊」寫成下一次攻擊（until next_attack）',
+  '有標記的化身或蕾絲，他下一回合的第一次攻擊由你指定目標，只能指定你的敵方，例如他自己的隊友。', 'done',
+  '需要目標帶標記（needs.status_kind mark，K5）；給一個傀儡狀態（hijack：下一次單點攻擊改打 aim；status.aim pick:to），目標是玩家選的人，只能選敵方（picks to 的 kind foe；使用者 2026-12-06 D1）。「下一回合的第一次攻擊」寫成下一次攻擊（until next_attack）',
   {
     use: { net: { ap: 2, ram: 5 } },
     net: {

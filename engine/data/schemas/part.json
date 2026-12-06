@@ -100,7 +100,7 @@
         },
         "order": 7,
         "editorRequired": true,
-        "help": "沒寫時載入照等級補（ITEMS 1.1 節）：I、II 自由，III 許可，IV、V 違禁；生體件一律自由，外皮沒帶防掃描（數字 scan_block、特性 scan_immune 或 scan_proof）的自由（M7-small-10）。"
+        "help": "沒寫時載入照等級補（ITEMS 1.1 節）：I、II 自由，III 許可，IV、V 違禁；生體件一律自由，外皮沒帶防掃描（數字 scan_block、特性 scan_immune 或 scan_proof）的自由，帶防掃描的照等級（II 級也是自由）（M7-small-10、M7-small-11）。"
       }
     },
     "cells": {
