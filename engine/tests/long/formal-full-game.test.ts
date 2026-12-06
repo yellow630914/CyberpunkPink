@@ -308,7 +308,6 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           // 繞過（標明）：先把「契約農場的「巡視」」的結果旗標與派系好感補上，因為 bq 線的前置是它
           const bypassChanges: unknown[] = [{ op: 'flag', key: 'story:fc_blackspring_escort', value: true }]
           for (const f of ['fc_blackspring_released', 'fc_blackspring_returned', 'fc_blackspring_to_bare']) bypassChanges.push({ op: 'flag', key: `story:${f}`, value: true })
-          bypassChanges.push({ op: 'meter', kind: 'favor', key: 'blackspring', delta: 60 })
           g.commit(systemDraft('test.bypass_prereq_patrol', bypassChanges as never, '（繞過）契約農場的「巡視」完成') as never)
           const req = (q.start?.requires ?? {}) as { flags?: string[]; flags_any?: string[]; affinity?: Record<string, { min: number }> }
           const flagKeys = [...(req.flags ?? []), ...(req.flags_any ?? []).slice(0, 1)]
