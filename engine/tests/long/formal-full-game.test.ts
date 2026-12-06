@@ -27,6 +27,8 @@ import { actNode, openNode, windowOf } from '../../src/features/quest/run'
 import { startBlock, startPlan } from '../../src/features/quest/start'
 import { dressDraft } from '../../src/features/gear/dress'
 import { meterOf } from '../../src/core/state/meters'
+import { pcOriginMarks } from '../../src/features/creation/origin'
+import { currentMapKind } from '../../src/features/quest/run'
 import { stationHere, stationsOf, transitOf } from '../../src/features/transit/model'
 import { taxi } from '../../src/features/transit/trip'
 import { advance, alight, board as boardRide, wait } from '../../src/features/transit'
@@ -110,6 +112,27 @@ function moveAway(g: Game, notes: string[]): void {
     clearPending(g, notes)
   }
   notes.push(`沿出口走到有站的街區 ${found.block}（出口 ${found.path.join('→') || '無，本街區就有站'}）`)
+}
+
+/** 玩家前公司（origin.corp）對應的 org_corp 任務點（requires.origin.corp 等於它的那一點，3 開頭）。 */
+function corpNodeOf(g: Game): string | undefined {
+  const corp = pcOriginMarks(g.state).corp
+  const q = (C.quest ?? []).find((x) => x.id === 'org_corp') as { nodes: { id: string; requires?: { origin?: { corp?: string } } }[] } | undefined
+  return q?.nodes.find((n) => /^3/.test(n.id) && n.requires?.origin?.corp === corp)?.id
+}
+
+/** 只看窗開不開：照任務點的地方放好，試著開窗；回傳「開得了窗」或擋的原因（不打）。 */
+function probeOpen(g: Game, id: string | undefined): string {
+  if (!id) return '（沒有對應的任務點）'
+  const q = (C.quest ?? []).find((x) => x.id === 'org_corp') as { nodes: { id: string; at?: { block?: string; facility?: string } }[] }
+  const at = q.nodes.find((n) => n.id === id)?.at
+  if (at?.block && at.block !== g.state.location.block) bypassPlace(g, at.block, at.facility, '繞過：探窗')
+  try {
+    g.launch('quest', { quest: 'org_corp', node: id })
+    return windowOf(g.state) ? '開得了窗' : '沒有窗'
+  } catch (e) {
+    return `擋（${(e as Error).message}）`
+  }
 }
 
 /** 眼前有事要先回應：照第一個選得了的選項走完，回傳走過幾件。 */
@@ -379,7 +402,13 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           if (at0?.block && at0.block !== g.state.location.block) bypassPlace(g, at0.block, at0.facility, '繞過：放到任務點的地方')
           // hereMatches 還比對地圖與標記：走到任務點的標記（facility）上
           if (at0?.facility) { try { walkTo(g, at0.facility) } catch (e) { notes.push(`BOND 走到任務點標記 ${at0.facility} 失敗：${(e as Error).message}`) } }
-          g.commit(openNode(g.k, g.state, q.id, String(q.nodes![0]!.id)))
+          try {
+            g.commit(openNode(g.k, g.state, q.id, String(q.nodes![0]!.id)))
+          } catch (e) {
+            // 印三樣：節點的 at 原始資料、現在的位置、currentMapKind
+            notes.push(`BOND 擋開窗（${q.id} 節點 ${q.nodes![0]!.id}）：at 原始＝${JSON.stringify(at0)}；位置＝${JSON.stringify(g.state.location)}；mapKind＝${JSON.stringify(currentMapKind(g.k, g.state))}`)
+            throw e
+          }
           mark(`BOND 線（${q.id}，繞過補旗標與地點）`)
         })
 
@@ -416,6 +445,10 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           })
           await step('org_corp・打輸後接上 df_corp_stairwell', async () => {
             if (!g.battle) throw new Error('org_corp 沒有開戰鬥（打一場之後沒有 battle）')
+            // 投降前：玩家前公司那一點（requires.origin.corp）開得了窗嗎（只看窗，不打）
+            const corpNode = corpNodeOf(g)
+            const pre = probeOpen(g, corpNode)
+            notes.push(`org_corp 前公司點 ${corpNode ?? '無'} 投降前：${pre}`)
             await surrender(g)
             const d = defeatOf(g.state)
             if (!d) throw new Error('org_corp 打輸之後沒有等著的戰敗事件')
@@ -437,7 +470,8 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             const q = (C.quest ?? []).find((x) => x.id === 'org_corp') as { nodes: { id: string; at?: { block?: string; facility?: string }; kind?: string }[] }
             const battleNodes = q.nodes.filter((n) => /^3/.test(n.id))
             const res: string[] = []
-            const corp = String((g.state.actors[g.state.pc!] as unknown as { origin?: { corp?: string } }).origin?.corp ?? '（未記）')
+            const corp = pcOriginMarks(g.state).corp ?? '（未記）'
+            notes.push(`org_corp 前公司點 ${corpNodeOf(g) ?? '無'} 投降後：${probeOpen(g, corpNodeOf(g))}`)
             for (const node of battleNodes) {
               if (node.at?.block && node.at.block !== g.state.location.block) bypassPlace(g, node.at.block, node.at.facility, '繞過 B1（12 點檢查）')
               try {
