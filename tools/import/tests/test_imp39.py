@@ -30,8 +30,10 @@ class LegacyCopy(unittest.TestCase):
             with open(os.path.join(legacy_copy.DATA, rel), encoding='utf-8') as f:
                 raw = json.load(f)
             got = self.res[k][0]
-            if k == 'origin':  # IMP-41 補了 kit_free、suggested；其餘欄位原樣
-                got = [{f: v for f, v in e.items() if f not in ('kit_free', 'suggested')} for e in got]
+            # IMP-41 補了 kit_free、suggested（CHARACTER 2.2 節）；M7-small-16 補了 residence（CHARACTER 2.3 節，開局的住處）；其餘欄位原樣。
+            # residence 只進總包、不寫回 engine/data：核心包沒有住處，寫進去核心包會因「查不到住處」擋載入（dev/adr/0072 第三節）
+            if k == 'origin':
+                got = [{f: v for f, v in e.items() if f not in ('kit_free', 'suggested', 'residence')} for e in got]
             self.assertEqual(got, raw, k)
             self.assertEqual([e['id'] for e in self.res[k][0]], [e['id'] for e in raw], k)
 
