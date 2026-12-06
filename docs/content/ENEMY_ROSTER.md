@@ -4609,7 +4609,7 @@
 |---|---|---|---|---|---|---|---|
 | 迷路的遺魂 | 地下層的開場 ③ | `en_ghost_wreck` | I 雜兵 | 內海 | 繞路（1） | `polluted`（不算失敗） | — |
 | 烙鐵 | 槍手 ③ | `en_chrome_roadhunter` | II 精英 | 現實 | 借火（2）、熱身（1） | `chrome` | 槍管「烙鐵」 |
-| 柊（家政課第二席） | 槍手 ⑦ | `en_hz_hk_seat` | II 首領（一對一修正） | 現實 | 完璧（3）、一閃（3）、一發（6） | 自訂：收刀、留名片 | 刃「柊」 |
+| 柊（家政課第二席） | 槍手 ⑦ | `en_hz_hk_seat` | II 首領（一對一修正） | 現實 | 完璧（3）、一閃（3）、一發（6） | `df_duel_hiiragi`（自訂：收刀、留名片；DOC-DF10） | 刃「柊」 |
 | 老鴉 | 機師 ⑤ | `en_pilot_contract` | III 精英 | 現實 | 撿來的手（2）、焊補（3） | `stripped` | 致動器「老鴉的腿」 |
 | 剪刀 | 改造師 ③ | `en_strp_cutter` | II 精英 | 現實 | 估價（2）、剪線（3） | `stripped` | 刃「剪刀」 |
 | 點名簿 | 潛網者 ⑤ | `en_ng_netrunner` | III 精英 | 內海 | 點名（2）、簽到（3） | `pinned` | — |
@@ -4675,9 +4675,9 @@
 
 | 名字 | 線（任務點） | base | 等級與位階 | 戰場 | 替身 | 戰敗事件 |
 |---|---|---|---|---|---|---|
-| 第五席「椿」 | `fc_hizakura` ③ | `en_hz_hk_seat` | III 首領 | 現實 | — | 考核（醒在客房） |
+| 第五席「椿」 | `fc_hizakura` ③ | `en_hz_hk_seat` | III 首領 | 現實 | — | `df_exam_guestroom`（考核：醒在客房；DOC-DF10） |
 | 軍需官「鐵帳」布魯克少校 | `fc_starbelle` ③ | `en_sb_sergeant` | III 首領 | 現實 | — | `pow` |
-| 師姐蘇凝 | `fc_kunlun` ③ | `en_kl_senior` | IV 首領 | 現實 | — | 考核（醒在休息室） |
+| 師姐蘇凝 | `fc_kunlun` ③ | `en_kl_senior` | IV 首領 | 現實 | — | `df_exam_lounge`（考核：醒在休息室；DOC-DF10） |
 | 採樣長柯緹 | `fc_nectar` ②③ | `en_nc_shifter` | III 精英 | 現實 | — | `lab` |
 | 機房主任「夜啼」 | `fc_nightingale` ③ | `en_ng_chief` | IV 首領 | 內海 | — | `pinned` |
 | 導播瑪歌 | `fc_kaleido` ③ | `en_kd_director` | IV 首領（強度 3） | 輿論 | — | `exposed` |
@@ -4692,18 +4692,18 @@
 | 「回聲」 | `fc_whisper` ③ | `en_whisper_ferryman` | III 首領 | 內海 | 回聲 | `communion` |
 | 「沙蝮」 | `fc_rose` ② | `en_chrome_roadhunter` | III 精英 | 現實 | — | `chrome` |
 | 「狐面」 | `fc_festival` ③ | `en_fest_pyro` | II 首領 | 現實 | 狐面 | `afterparty` |
-| 金章女僕玖月 | `fc_maids` ② | `en_maid_gold` | II 首領 | 現實 | — | 考核（醒在休息室） |
+| 金章女僕玖月 | `fc_maids` ② | `en_maid_gold` | II 首領 | 現實 | — | `df_exam_lounge`（考核：醒在休息室；DOC-DF10） |
 | 攤主「抽屜」 | `fc_strippers` ③ | `en_strp_boss` | III 首領 | 現實 | — | `stripped` |
 | 紫苑 | `fc_guard` ③ | `en_grd_captain` | II 首領 | 現實 | — | `exposed` |
 | 范恩中尉 | `fc_lonestar` ③ | `en_sb_gunner` | I 精英 | 現實 | — | `pow` |
 | 大祓巫女白砂 | `fc_bare` ② | `en_bare_high` | II 首領 | 現實 | — | `unbridged` |
 | 宴主莫爾迪 | `fc_banquet` ③ | `en_bnq_host` | III 首領 | 現實 | — | `drained` |
-| 展示機「織姬」 | `fc_orihime` ② | `en_orihime_premier` | II 首領（人形機器） | 現實 | — | 織女的預設 |
+| 展示機「織姬」 | `fc_orihime` ② | `en_orihime_premier` | II 首領（人形機器） | 現實 | — | `df_arrest_orihime`（織女的預設；DOC-DF10） |
 | 越牆者「白鴿」 | `fc_netvigil` ① | `en_whisper_hearer` | III 精英 | 內海 | — | `polluted` |
 | 料理長「糖霜夫人」 | `fc_sweetheart` ② | `en_sweetheart_chef` | II 首領 | 現實 | — | `fed` |
 | 分局督察樊 | `fc_police` ② | `en_police_inspector` | II 首領 | 現實 | — | `police` |
 | 首席淨化官白百合 | `fc_suppress` ② | `en_suppress_ace` | II 首領（中途換成溺感者規則） | 現實 | — | `quarantine`／`spread` |
-| 回收機娘「奏」 | `oth_peach7` ② | `en_orihime_guardroid` | I 精英（人形機器） | 現實 | — | 織女的預設 |
+| 回收機娘「奏」 | `oth_peach7` ② | `en_orihime_guardroid` | I 精英（人形機器） | 現實 | — | `df_arrest_orihime`（織女的預設；DOC-DF10） |
 
 ### 其他的邊緣行者與傳奇人物
 
@@ -4723,7 +4723,7 @@
 | 嵐 | `en_pilot_ace`（機甲狀態） | V 首領 | 現實 | ×2，10 點 | capture | `tuning` |
 | 「南門」黑爾 | `en_sb_sergeant`（帶一台武裝無人機） | V 首領 | 現實 | ×2，10 點 | lethal | `pow` |
 | 宵 | `en_ng_chief`（帶兩隻鏡盾程式） | V 首領 | 內海 | ×2，10 點 | capture | `pinned` |
-| 赤鳶 | `en_rouge_redpole` | V 首領 | 現實 | ×2，10 點 | lethal | 自訂：醒在燈塔下的泥灘，武器放在旁邊 |
+| 赤鳶 | `en_rouge_redpole` | V 首領 | 現實 | ×2，10 點 | lethal | `df_legend_akatobi`（自訂：醒在燈塔下的泥灘，武器放在旁邊；DOC-DF10） |
 | 諾瓦 | `en_ng_chief`（守衛程式換成野生蕾絲） | V 首領 | 內海 | ×2，10 點 | neural | `"disconnect"`（化身上多一張「4011」的貼紙＝斷線時的描述文字，不是資料） |
 | 卡門 | `pr_guard` | V 首領（強度 3） | 輿論 | 公關點 ×2（每回合 12） | — | — |
 

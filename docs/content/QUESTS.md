@@ -2231,7 +2231,7 @@
    成功：設 `cp_mugi_secret`。
 3. **氣球**（第 4 段）◌｜at：`block` 舊港・貨櫃城（夜）｜條件：`cp_mugi_secret` 或 `oth_balloon_kodou_heard`；小麥親密度 60 以上｜kind：`combat`
    小麥的耳朵在貨櫃城的一個路口變得很安靜，路口站著一隻粉紅色的玩偶熊，手上拿著一把氣球。吉祥物的線（`oth_balloon_`）③ 已經設了 `oth_balloon_kodou_heard` 時，條件裡的 `cp_mugi_secret` 也可以用它代替。輸了，戰敗事件 `taken`（全關時醒在街角，手上一顆氣球）。
-   戰鬥：氣球熊 ×1（具名敵人，見下）、小一號的玩偶 ×2。
+   戰鬥：氣球熊 ×1（具名敵人，見下）、小一號的玩偶 ×2（`en_masc_peach`，暫定：與 oth_balloon 點 3 同型遭遇的桃子一致，FIX-Q7）。
    戰敗：`taken`。
    成功：設 `cp_mugi_azuki_won`。敘述：玩偶熊坐在地上不動。
    失敗：設 `cp_mugi_azuki_lost`。敘述：小豆被帶走。
@@ -2260,7 +2260,7 @@
 
 **可錯過／互斥**：◌ ③ 輸了小豆就找不回來；✕ ③ 叫醒或留下。
 
-**具名敵人**：玩偶熊「氣球熊」｜base `en_masc_bear`（暫定，DOC-Q6：只給轉換器對敵人 id，數值照這一行整筆自寫）；`kind: mascot`｜II 級、精英｜一隻兩公尺高的粉紅色玩偶熊，胸口原本繡著一枚商標，被人用線縫掉了，只剩一圈拆過的針腳，手上的氣球從來不會飄走。生命照 II 級精英，沒有感載。招牌行動：**給你一顆**（對一個目標灌 8 點感載並讓他暈眩，那顆氣球會跟著他到戰鬥結束，花 2 點行動點，5 格）；**擁抱**（近戰一擊，命中時把目標拉近一格，3 格）。AI：prefer 小麥，focus 1.5，不逃。戰敗事件：`taken`，沒有成人場景。
+**具名敵人**：玩偶熊「氣球熊」｜`base: en_masc_bear`（與 ENEMY_ROSTER 一致，FIX-Q7；武器與站位沿用熊，以下招牌行動與 AI 另寫）；`kind: mascot`｜II 級、精英｜一隻兩公尺高的粉紅色玩偶熊，胸口原本繡著一枚商標，被人用線縫掉了，只剩一圈拆過的針腳，手上的氣球從來不會飄走。生命照 II 級精英，沒有感載。招牌行動：**給你一顆**（對一個目標灌 8 點感載並讓他暈眩，那顆氣球會跟著他到戰鬥結束，花 2 點行動點，5 格）；**擁抱**（近戰一擊，命中時把目標拉近一格，3 格）。AI：prefer 小麥，focus 1.5，不逃。戰敗事件：`taken`，沒有成人場景。
 
 - **小一號的玩偶**：base `en_masc_peach`；吉祥物雜兵（暫定，DOC-Q6：③ 戰鬥點寫了「小一號的玩偶 ×2」，原文沒有說明，照 ENEMY_ROSTER 的吉祥物雜兵「桃子」）。
 
@@ -4110,7 +4110,7 @@
 
 **結局**
 
-- **剪斷**（`rg_silk_end_cut`）：沉溺 +3；`tendency { tag: tg_bind, to: deep }`；`contract −1`。敘述：那位契約人可以進名冊；構裝「剪刀」（牆外：解除一個隊友身上的釘住或壓制，每場一次）。
+- **剪斷**（`rg_silk_end_cut`）：沉溺 +3；`tendency { tag: tg_bind, to: deep }`；`contract −1`；`roster_add { who: npc_tsubaki }`。敘述：那位契約人（小椿）進名冊（FIX-Q7：原本是「可以進名冊」，改成正式效果；NPCS 小椿條目寫「結局剪斷時她可以進名冊」）；構裝「剪刀」（牆外：解除一個隊友身上的釘住或壓制，每場一次）。
 - **被纏**（`rg_silk_end_bound`）：沉溺 +3；`rogue_silk +2`；`tendency { tag: tg_bind, to: deep }`；物品「看不見的線」。敘述：獨特零件「看不見的線」（II）。
 
 **可錯過／互斥／期限**：③ ✕。② 失敗不關線，小椿被帶走後 ③ 只能剪「另一位契約人」的線，直到她被救出。
@@ -4315,7 +4315,7 @@
    在小蕎的橋裡打（地下層淺層，照 II 級）。
    戰鬥：第三號鎖 ×1（`en_netvigil_agent`，具名敵人，見下）、黑蕾絲 ×2（`en_netvigil_blacklace`，制式，II 級）。
    戰敗：`bridge_lock`。
-   成功：設 `rg_lock_unlocked`；設 `rg_lock_want_done`；貞網局的敵對值 +5；沉溺 +3。敘述：小蕎進名冊候選。
+   成功：設 `rg_lock_unlocked`；設 `rg_lock_want_done`；貞網局的敵對值 +5；沉溺 +3。`roster_add { who: npc_xiaoqiao }`。敘述：小蕎進名冊（FIX-Q7：「進名冊候選」改成 `roster_add`）。
    失敗：敘述：輸了走戰敗事件，可以再來。
 4. **③ 牠是牆**（`end`）｜不寫 at｜條件：`rg_lock_want_done`｜kind：`choice`
    地點在門町，那扇門打開了，門後是一面一直往上延伸的粉色的牆。鎖匠說牆是很多把鎖疊起來的，其中有一把是她。選了任一個，都立 `rg_lock_is_wall`（給之後的線與傳奇讀）。
@@ -4464,7 +4464,7 @@
    地點在湯屋街的攝影棚。
    選項：
    - 自己站進燈裡：成功：設 `rg_onair_end_light`；`fame { amount: 5 }`。敘述：主角所在的區；在看不見的觀眾面前和本台做愛。🔞 adult_scene：always／ai／mutual／none／footage／[[$pc, 本台]]（台下有看不見的觀眾）。
-   - 把燈轉向別人：成功：設 `rg_onair_end_turned`；莉莉親密度 +8。敘述：燈轉向莉莉，她在湯屋街唱完一首歌；莉莉進名冊候選。
+   - 把燈轉向別人：成功：設 `rg_onair_end_turned`；莉莉親密度 +8；`roster_add { who: npc_lili }`。敘述：燈轉向莉莉，她在湯屋街唱完一首歌；莉莉進名冊（FIX-Q7：「進名冊候選」改成 `roster_add`）。
 
 **結局**
 

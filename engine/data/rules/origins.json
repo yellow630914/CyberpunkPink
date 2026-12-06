@@ -30,6 +30,7 @@
       "negotiate": 1
     },
     "status": "citizen",
+    "class_note": "曾是社員",
     "home": "蜂巢四號塔的單位",
     "favor": {
       "choose_one": [
@@ -85,6 +86,7 @@
       "seduce": 1
     },
     "status": "citizen",
+    "class_note": "扮相 1 級、風格標籤「歡場」、四十二番街的豔名 +10",
     "home": "番街的隔間",
     "favor": {
       "choose_one": [
@@ -129,6 +131,7 @@
       "perform": 1
     },
     "status": "citizen",
+    "class_note": "扮相 1 級、風格標籤「櫻町系」、櫻町的豔名 +5",
     "home": "櫻町的合租屋",
     "favor": {
       "choose_one": [

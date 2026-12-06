@@ -17,6 +17,12 @@ const FIXERS: Rec[] = [
   { id: 'fx_alian', name: '阿蓮雜貨的後間', npc: 'npc_lian', district: 'hive', block: blockIdOf('hive', '天井市場'), kinds: ['steal_data', 'assassinate'], cut: 0.1, backer: 'lonestar' },
   // 夢露（中城段・北）：什麼案子都接，抽得多一點；後台是四十二番街的拆體客
   { id: 'fx_monroe', name: '夢露的店・後場', npc: 'npc_monroe', district: 'kabuki42', block: blockIdOf('kabuki42', '中城段・北'), kinds: ['steal_data', 'steal_net', 'assassinate'], cut: 0.15, backer: 'strippers' },
+  // 其餘四位是出身的第一個中間人（engine/data/rules/origins.json 的 fixer）：示意包只要查得到，各一個最小條目；
+  // 店面沒有手畫的設施（要地圖上有店要另外加），只在區與街區上掛名；後台照 DISTRICTS 第 7 節的勢力
+  { id: 'fx_mara', name: '瑪拉的營火', npc: 'npc_mara', district: 'rustbelt', block: blockIdOf('rustbelt', '薔薇驛'), kinds: ['steal_data', 'assassinate'], cut: 0.1, backer: 'rose' },
+  { id: 'fx_lubo', name: '胭脂堂的帳房', npc: 'npc_lubo', district: 'oldport', block: blockIdOf('oldport', '倉庫區'), kinds: ['steal_data', 'assassinate'], cut: 0.12, backer: 'rouge' },
+  { id: 'fx_chihaya', name: '白手套的店長室', npc: 'npc_chihaya', district: 'sakuramachi', block: blockIdOf('sakuramachi', '劇場通'), kinds: ['steal_data'], cut: 0.12, backer: 'maids' },
+  { id: 'fx_bookshop', name: '書店', npc: 'npc_eliza_varga', district: 'under', block: blockIdOf('under', '書店街'), kinds: ['steal_data', 'steal_net'], cut: 0.1 },
 ]
 
 const TYPES: Rec[] = [

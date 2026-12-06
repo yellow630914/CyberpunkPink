@@ -52,6 +52,14 @@
         "ref": "residence"
       }
     },
+    "class_note": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "身分的附註",
+        "help": "選填；只給人看，引擎不讀。顯示在身分後面的一句話，例：曾是社員；扮相 1 級、風格標籤「歡場」是「有」、豔名 +10（CHARACTER 2.2 節）。實際的效果是出身特質與開場的資料，這一欄不產生任何效果。",
+        "widget": "text"
+      }
+    },
     "skill_bonus": {
       "type": "object",
       "additionalProperties": {
@@ -323,6 +331,7 @@
         "streetwise": 2
       },
       "status": "unregistered",
+      "class_note": "曾是社員",
       "favor": {
         "choose_one": [
           "lonestar",

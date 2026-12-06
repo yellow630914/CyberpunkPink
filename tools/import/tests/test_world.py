@@ -24,7 +24,7 @@ import world_trade  # noqa: E402
 
 OUT = os.path.join(IMPORT, 'out')
 KINDS = ('district', 'block', 'site', 'area', 'job', 'residence', 'shop_type', 'shop', 'fixer', 'npc')
-COUNTS = {'district': 8, 'block': 69, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 21, 'shop': 50, 'fixer': 8, 'npc': 128}  # 128：84 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
+COUNTS = {'district': 8, 'block': 69, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 21, 'shop': 50, 'fixer': 8, 'npc': 146}  # 146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
 
 
 def _j(name):
@@ -332,7 +332,7 @@ class People(unittest.TestCase):
                 self.assertTrue(any(p['slot'] == 'main' for p in n['paths']), n['id'])
             else:
                 self.assertNotIn('paths', n, n['id'])
-        self.assertEqual(sum(1 for n in self.npcs if n.get('kind') == 'runner'), 23)
+        self.assertEqual(sum(1 for n in self.npcs if n.get('kind') == 'runner'), 24)   # FIX-Q7：原 23；DOC-Q6 把槿從 citizen 改 runner（只有 runner 可以有 paths）
 
     def test_refs(self):
         bl = {b['id']: b for b in self.blocks}
@@ -396,7 +396,7 @@ class Converters(unittest.TestCase):
 
     def test_people_skeleton(self):
         r = world_people.convert_npcs()
-        self.assertEqual(len(r['entries']), 84)
+        self.assertEqual(len(r['entries']), 101)   # FIX-Q7：原 84；DOC-Q6 把 8 人搬進 1.5 表（+8）、新補 9 人（+9）
         n = {e['id']: e for e in r['entries']}
         self.assertEqual(n['npc_xiaomai']['paths'], [{'path': 'fixer', 'slot': 'main', 'tier': 2}, {'path': 'socialite', 'slot': 'sub', 'tier': 1}])
         self.assertEqual(n['npc_lian']['occupation'], '蜂巢的中間人')

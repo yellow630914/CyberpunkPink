@@ -612,7 +612,7 @@ const attrMods = computed(() => eAttrs.value.map(a => `${a.name} ${totals.value[
             <div>
               <div class="kv"><span>基本功 +1</span><b>{{ skillName(originSkillId) }}</b></div>
               <div class="kv"><span>出身特質</span><b>{{ origin.trait.name }}・{{ origin.trait.effect }}</b></div>
-              <div class="kv"><span>起始身分</span><b>{{ origin.status }}</b></div>
+              <div class="kv"><span>起始身分</span><b>{{ origin.status }}<template v-if="origin.statusNote">（{{ origin.statusNote }}）</template></b></div>
               <div class="kv"><span>起始住處</span><b>{{ origin.home }}</b></div>
               <div class="kv"><span>開場就在名冊上</span><b>{{ origin.partner }}</b></div>
             </div>

@@ -87,9 +87,9 @@ class RogueAiReal(unittest.TestCase):
         cls.r = rogue_ai.convert()
 
     def test_table_has_41_rows_all_in(self):
-        # 絲、落款、暈、好多手的 lore.ties 由總指揮從 NPCS 8.2／8.4 補了近似（IMP-33 審定），41 列全進包
-        self.assertEqual(len(self.r['seen']), 41)
-        self.assertEqual(len(self.r['entries']), 41)
+        # 絲、落款、暈、好多手的 lore.ties 由總指揮從 NPCS 8.2／8.4 補了近似（IMP-33 審定），41 列全進包；FIX-Q7：DOC-Q6 補夜后後 42 列，夜后的 axis、tag、kiss 照同類補上
+        self.assertEqual(len(self.r['seen']), 42)
+        self.assertEqual(len(self.r['entries']), 42)
         self.assertEqual([u['id'] for u in self.r['unresolved'] if u['hold']], [])
 
     def test_14_costume_rows_without_tag(self):
@@ -106,7 +106,7 @@ class RogueAiReal(unittest.TestCase):
         self.assertEqual(set(rogue_ai.doc_ids()), set(self.r['seen']))
 
     def test_ids_match_the_ones_events_use(self):
-        """事件的 lure 效果引用的 ai id（41 個）和資料表一致（DOC-AI-1：差集為空）。"""
+        """事件的 lure 效果引用的 ai id（42 個）和資料表一致（DOC-AI-1：差集為空）。"""
         path = os.path.join(OUT, 'event.json')
         if not os.path.exists(path):
             self.skipTest('還沒跑 events.py')
@@ -119,7 +119,7 @@ class RogueAiReal(unittest.TestCase):
         p = json.load(open(os.path.join(OUT, 'all.pack.json'), encoding='utf-8'))
         if 'rogue_ai' not in p['content']:
             self.skipTest('總包還沒重組')
-        self.assertEqual(len(p['content']['rogue_ai']), 41)
+        self.assertEqual(len(p['content']['rogue_ai']), 42)   # FIX-Q7：原 41；DOC-Q6 補夜后 ai_endless
 
 
 class LoreReref(unittest.TestCase):
@@ -179,7 +179,8 @@ class LoreRealRefs(unittest.TestCase):
     def test_map_has_no_unmapped_and_text_changes_are_recorded(self):
         rr = lore_build.load_json(lore_reref.REREF)
         self.assertTrue(all(m['new'] for m in rr['map'].values()))
-        self.assertGreater(len(rr['text_changed']), 0)
+        # 2026-12-06 再對一次（DOC-Q6 補 NPC 後只有行號位移、原文沒改），text_changed 可以是 0
+        self.assertIsInstance(rr['text_changed'], (list, dict))
         self.assertEqual(lore_build.load_json(lore_build.PROSE)['_meta']['reref']['ticket'], 'IMP-33')
 
     def test_relation_table_ref_follows_the_doc(self):

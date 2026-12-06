@@ -111,6 +111,8 @@ export interface OriginEntry extends ContentEntry {
   line: string
   skill_bonus: Record<string, number>
   status: (typeof ORIGIN_STATUSES)[number]
+  /** 身分後面的附註（顯示用，選填；引擎不讀，例「曾是社員」；CHARACTER 2.2 節、FIX-demo） */
+  class_note?: string
   home: string
   /** 好感給哪個勢力：choose_one 是勢力的 id（DATA 1.1 節），兩個以上時建角要選一個 */
   favor: { choose_one: string[]; value: number }
@@ -317,6 +319,7 @@ export function registerCoreKinds(content: ContentRegistry): void {
       for (const f of ['name', 'line', 'home'] as const) if (!isText(e[f])) p.push(`要有 ${f}`)
       if (!isRecord(e.skill_bonus) || !Object.keys(e.skill_bonus).length || Object.values(e.skill_bonus).some((v) => !isInt(v) || v < 1)) p.push('skill_bonus 要是「基本功 id → 正整數」')
       if (!(ORIGIN_STATUSES as readonly unknown[]).includes(e.status)) p.push(`status 只能是 ${ORIGIN_STATUSES.join('、')}`)
+      if (e.class_note !== undefined && !isText(e.class_note)) p.push('class_note 要是不空的文字')
       // 勢力與 NPC 一律用 DATA 1.1 節 id 表的 id（不收中文名）；找不找得到由引用檢查擋
       if (!isRecord(e.favor) || !Array.isArray(e.favor.choose_one) || !e.favor.choose_one.length || !e.favor.choose_one.every(isId) || !isInt(e.favor.value)) p.push('favor 要有 choose_one（勢力 id 的陣列，至少一個）與 value')
       if (!isId(e.perk)) p.push('要有 perk（出身特質的 id）')

@@ -29,7 +29,7 @@
 
 **流竄 AI 資料表（`rogue_ai`；DOC-AI-1，2026-12-05）**
 
-轉成 `rogue_ai` 內容用的固定格式（欄位表 `engine/data/schemas/rogue_ai.json`；DATA 1.1 節）。**只整理這份設計書已有的文字，沒有新寫設定。** 一列一個流竄 AI，共 42 列（最後一列夜后是 DOC-Q6 補的：沒有 `axis`、`tag`）；欄位順序固定，照下面的順序，轉換器依序讀。
+轉成 `rogue_ai` 內容用的固定格式（欄位表 `engine/data/schemas/rogue_ai.json`；DATA 1.1 節）。**只整理這份設計書已有的文字，沒有新寫設定。** 一列一個流竄 AI，共 42 列（最後一列夜后是 DOC-Q6 補的，`axis`、`tag`、`kiss` 是 FIX-Q7 照同類近似補的，暫定）；欄位順序固定，照下面的順序，轉換器依序讀。
 
 - **`id`**：`ai_<產品>`，產品是「原名」的第一個英文詞、全小寫、去掉符號（Mentor+ 是 `mentor`、Unit Companion 是 `unit`、Persona Studio 是 `persona`、Triage Care 是 `triage`、LENS 是 `lens`）；對應的具名 NPC 是 `npc_<產品>`（DATA 1.1 節，IMP-26A IM6）。
 - **`name`**：自稱，與事件篩選行 `ai:<自稱>` 的名字一樣。
@@ -84,9 +84,9 @@
 | `ai_sentinel` | 愛與正義 | `costume` | `magical_girl` | `ai:愛與正義` | Sentinel 社群淨化系統 | 拯救；被拯救；一起掉下去 | 鎮溺隊裡資深的那幾位聽得見牠 | 後台的走廊，她在找走錯路的溺感者 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_justice_net` |
 | `ai_veteran` | 長官 | `costume` | `pictorial` | `ai:長官` | Veteran 退役人員關懷專線 | 有人聽令；有人准牠稍息 | 孤星連的酒吧牆上掛著牠當年的宣傳照 | 後台的一間舊辦公室，桌上放著一枚磨掉字的兵籍牌 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_sarge_net`；tag id 近似（見問題） |
 | `ai_atelier` | 請入座 | `costume` | `goth` | `ai:請入座` | Atelier 訂製衣裝推薦 | 每個人都穿對；一場沒有人失禮的茶會 | 夜宴社的黑派與甜派都自稱是牠的正統 | 後台的一張長桌，每個座位上都擺著一套疊好的洋裝 | `mw_fairy_kiss` | 文件沒寫 | origin、want：NPCS 8.2；home：NPCS 8.4；tag：LEWD_SYSTEM 2；filter：LURE 該 AI 事件的「篩選」；ties：LURE `wa_atelier_net` |
-| `ai_endless` | 夜后 | | | `ai:夜后` | 不明。有人說是專案代號 Endless | 牆開；貪求本身：永遠不夠 | 牠的話都是回聲替牠說的；澪的公演讓全場聽見「大家」，回聲替夜后說話 | 無燈海的最深處；沒有人描述得出牠的樣子，牠的話都是回聲替牠說的 | | 文件沒寫 | origin、want、home：NPCS 8.2、8.4；filter：夜后條的篩選行（`ai:夜后`）；ties：NPCS 8.2、第 7 節的人物關係表（DOC-Q6 補，總指揮審定 DOC-Q5 Q1；夜后沒有 `axis`、`tag`，`kiss` 留空：設計書沒寫夜后的吻，暫定） |
+| `ai_endless` | 夜后 | `sense` | `tg_voice` | `ai:夜后` | 不明。有人說是專案代號 Endless | 牆開；貪求本身：永遠不夠 | 牠的話都是回聲替牠說的；澪的公演讓全場聽見「大家」，回聲替夜后說話 | 無燈海的最深處；沒有人描述得出牠的樣子，牠的話都是回聲替牠說的 | `mw_fairy_kiss` | 文件沒寫 | origin、want、home：NPCS 8.2、8.4；filter：夜后條的篩選行（`ai:夜后`）；ties：NPCS 8.2、第 7 節的人物關係表（DOC-Q6 補，總指揮審定 DOC-Q5 Q1）；axis、tag、kiss：近似，FIX-Q7 補（總指揮審定 DOC-Q6：照同類流竄 AI；夜后「只聽得到聲音」，照噓 `ai_murmur` 的 `sense`／`tg_voice`；`kiss` 與其他 41 列同一個 `mw_fairy_kiss`），暫定 |
 
-- 夜后在最後一列（DOC-Q6 補，總指揮審定 DOC-Q5 Q1 選 a；讓 `rg_queen` 進包）：夜后沒有標籤與軸，也沒有蠱惑事件（只當中間人、發委託），所以 `axis`、`tag` 兩格留空；原名「不明。有人說是專案代號 Endless」，產品名不確定，`id` 暫定 `ai_endless`（DATA 1.1 節的 `npc_endless` 對應）。`kiss` 留空（設計書沒寫夜后的吻）。
+- 夜后在最後一列（DOC-Q6 補，總指揮審定 DOC-Q5 Q1 選 a；讓 `rg_queen` 進包）：夜后沒有蠱惑事件（只當中間人、發委託）；原名「不明。有人說是專案代號 Endless」，產品名不確定，`id` 暫定 `ai_endless`（DATA 1.1 節的 `npc_endless` 對應）。FIX-Q7：`axis`、`tag`、`kiss` 照同類補上（`sense`、`tg_voice`、`mw_fairy_kiss`），暫定；原本留空是設計書沒寫，補的值是近似，不是設計書的設定。
 - 欄位表要求的 `id`、`name`、`filter`、`lore` 四格每列都有；`tag`、`axis`、`kiss` 每列都有；沒有依據的格子寫「文件沒寫」（目前是 `whisper` 全部；絲、落款、暈、好多手四列的 `lore.ties` 是總指揮從 NPCS 8.2／8.4 取的近似）。
 
 **一、蠱惑**
@@ -1560,7 +1560,7 @@
 
 ### 牆薄一點（`wa_mm_queen_thin`）
 
-- **在哪、條件**：`daily`；沉溺 100 以上。
+- **在哪、條件**：`daily`；沉溺 100 以上；`requires: lure_open { ai: ai_endless }`（夜后沒被篩選關掉；FIX-Q7 加，讓資料表的夜后有事件引用 id，暫定）。
 - **類型**：機會；權重 3；重複間隔 14 天。
 - **開場**：你的耳語收件匣裡多了一則沒有寄件人的訊息，只有一句話和一個座標：「這裡，牆太厚了。」座標指著地下層深處的一個舊網節點，訊息讀完就自己刪掉了。
 - **選項**：

@@ -78,15 +78,16 @@ export const DAILY_WEAR: Record<string, string> = {
   hive: 'it_wear_hive', corp: 'it_wear_corp', nomad: 'it_wear_nomad', pleasure: 'it_wear_pleasure', oldport: 'it_wear_oldport', sakura: 'it_wear_sakura', under: 'it_wear_under',
 }
 const ITEMS: Rec[] = [
-  wear('it_wear_hive', '蜂巢的工裝', '洗得發白的連身工裝，膝蓋與手肘都補過。'),
-  wear('it_wear_corp', '社宅的制服', '剪裁合身的深色套裝，還留著前一份工作的胸牌孔。'),
-  wear('it_wear_nomad', '車隊的皮外套', '被沙塵磨出光澤的皮外套，內裡縫了防水布。'),
-  wear('it_wear_pleasure', '番街的店服', '亮面的短外套，在霓虹底下很好看。'),
-  wear('it_wear_oldport', '碼頭的雨衣', '防水、深色、有很多口袋，看起來像每個搬貨的人。'),
-  wear('it_wear_sakura', '劇場的後台服', '繡著小徽章的黑色工作服，口袋裡總有幾枚別針。'),
-  wear('it_wear_under', '下層的連帽衫', '寬鬆的連帽衫，帽子拉下來遮得住半張臉。'),
-  wear('it_jacket_street', '街頭外套', '耐磨的短外套，肩上有一道醒目的反光條。', { price: 250 }),
-  wear('it_coat_corp', '企業風衣', '長版的灰色風衣，看起來像剛從高樓裡走出來。', { grade: 2, price: 700 }),
+  // covers：佔哪幾格（EQUIPMENT 第 2 節；ADR 0072）。連身的佔上身與下身，外套類佔外套格
+  wear('it_wear_hive', '蜂巢的工裝', '洗得發白的連身工裝，膝蓋與手肘都補過。', { covers: ['upper', 'lower'] }),
+  wear('it_wear_corp', '社宅的制服', '剪裁合身的深色套裝，還留著前一份工作的胸牌孔。', { covers: ['upper', 'lower'] }),
+  wear('it_wear_nomad', '車隊的皮外套', '被沙塵磨出光澤的皮外套，內裡縫了防水布。', { covers: ['outer'] }),
+  wear('it_wear_pleasure', '番街的店服', '亮面的短外套，在霓虹底下很好看。', { covers: ['outer'] }),
+  wear('it_wear_oldport', '碼頭的雨衣', '防水、深色、有很多口袋，看起來像每個搬貨的人。', { covers: ['outer'] }),
+  wear('it_wear_sakura', '劇場的後台服', '繡著小徽章的黑色工作服，口袋裡總有幾枚別針。', { covers: ['upper', 'lower'] }),
+  wear('it_wear_under', '下層的連帽衫', '寬鬆的連帽衫，帽子拉下來遮得住半張臉。', { covers: ['upper'] }),
+  wear('it_jacket_street', '街頭外套', '耐磨的短外套，肩上有一道醒目的反光條。', { price: 250, covers: ['outer'] }),
+  wear('it_coat_corp', '企業風衣', '長版的灰色風衣，看起來像剛從高樓裡走出來。', { grade: 2, price: 700, covers: ['outer'] }),
   { id: 'it_ammo_std', name: '普通彈藥', desc: '一個彈匣的普通彈藥，手槍與衝鋒槍通用。', category: 'ammo', grade: 1, size: 0, legal: 'register', price: 40 },
 ]
 

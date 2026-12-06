@@ -99,3 +99,4 @@
 - Q6、Q7：接受。
 - 用 Python 改檔違反規則；結果經驗證無誤，這次收下，記一筆。
 - tools/import 有 14 條紅燈，交給 FIX-Q7：期望值更新、夜后的資料、NPCS 行號（等 Q1 處理完）。
+- 補記（總指揮，同日）：使用者核准後，總指揮跑了 `lore_reref.py --force --apply`。220 條 ref 全部對上，93 條行號更新，原文沒有變動，事前比對 prose.json 只有 ref 不同。reveal_gates.json 的 80 個 ref 照 reref.json 換成新行號。test_imp33 原本要求 text_changed > 0，test_imp51 原本把 cp_mugi_secret、cp_cheng_secret 列為例外；這兩條的期望值都照新現況改了。

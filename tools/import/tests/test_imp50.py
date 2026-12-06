@@ -191,9 +191,9 @@ class TestNamedEnemies(unittest.TestCase):
         self.assertEqual([s['name'] for s in e['signature']], ['借火', '熱身'])
         self.assertEqual(e['loot'], [{'text': '槍管「烙鐵」'}])
         self.assertEqual(e['mods']['sink'], 92)
-        e = self.named['en_nm_pth_gunner_2']   # 柊（家政課第二席）：一對一，名單寫自訂戰敗，不寫 defeat
+        e = self.named['en_nm_pth_gunner_2']   # 柊（家政課第二席）：一對一；DOC-DF10 補了自訂戰敗事件
         self.assertEqual((e['base'], e['rank']), ('en_hz_hk_seat', 'boss'))
-        self.assertNotIn('defeat', e)
+        self.assertEqual(e['defeat'], 'df_duel_hiiragi')
         self.assertNotIn('strength', e)   # 對決照 ENEMIES 13 的對決修正，不乘 ×1.3、也不寫 strength
         self.assertIn('一發', ' '.join(s['name'] for s in e['signature']))
         self.assertNotIn('號令', [s['name'] for s in e['signature']])

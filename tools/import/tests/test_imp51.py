@@ -18,7 +18,7 @@ import lore_build  # noqa: E402
 OUT = os.path.join(IMPORT, 'out')
 HAVE_OUT = all(os.path.exists(os.path.join(OUT, f)) for f in ('lore.todo.json', 'lore.skeleton.json', 'quest.json'))
 BASES = {'design', 'line', 'bond', 'os', 'near', 'none'}
-NOT_SET_YET = {'cp_mugi_secret', 'cp_cheng_secret'}     # 設計書有、線還沒進包
+NOT_SET_YET: set[str] = set()     # 2026-12-06 DOC-Q6 之後 cp_mugi、cp_cheng 都進包了，旗標都有人立
 
 
 @unittest.skipUnless(HAVE_OUT, '沒有 out/（先跑 python3 -I tools/import/build_all.py）')

@@ -75,10 +75,16 @@ class DrugHoney(unittest.TestCase):
     def test_all_self_use_drugs_have_drug_and_use(self):
         c = items.convert()
         drugs = [x for x in c.out['item'] if x.get('category') == 'drug']
-        self.assertEqual(len(drugs), 29)
+        self.assertEqual(len(drugs), 30)   # FIX-Q7：原 29；DOC-Q6 新增 drug_soft_landing_sample
         none = {'drug_listener', 'drug_water_lily', 'drug_all_nighter_max'}   # 對別人用／輿論戰：寫不出，只報 gap
+        # FIX-Q7：drug_soft_landing_sample（DOC-Q6 新增）ITEMS 沒有成癮與機制那張表的列，只有「一次長休」「醒來沉溺 +1」，
+        # 轉換器沒有可轉的 drug 機制，所以沒有 drug／use；不報 engine-gap（資料沒寫，不是引擎寫不出）。等平衡補機制後移出這組。
+        unmechanized = {'drug_soft_landing_sample'}
         for x in drugs:
-            if x['id'] in none:
+            if x['id'] in unmechanized:
+                self.assertNotIn('drug', x)
+                self.assertNotIn('use', x)
+            elif x['id'] in none:
                 self.assertNotIn('drug', x)
                 self.assertNotIn('use', x)
                 self.assertTrue(any(u['id'] == x['id'] and u['class'] == 'engine-gap' for u in c.unresolved), x['id'])

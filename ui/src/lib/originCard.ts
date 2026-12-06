@@ -10,6 +10,8 @@ export interface OriginSource {
   name: string
   line: string
   status: string
+  /** 身分後面的附註（選填，只給人看；引擎不讀；FIX-demo） */
+  class_note?: string
   home: string
   kit_free?: Array<{ id: string; qty?: number }>
   suggested?: { bridge?: string | null; cyber?: Array<{ blueprint: string; side?: 'l' | 'r' }>; gear?: Array<{ id: string; qty?: number }> }
@@ -20,6 +22,8 @@ export interface OriginCard {
   line: string
   /** 起始身分的說法（引擎的身分名：市民、無籍…） */
   status: string
+  /** 身分後面的附註：出身資料的 class_note 原樣；沒寫是空字串（畫面寫成「市民（曾是社員）」） */
+  statusNote: string
   home: string
   /** 出身白給的東西：「名字×數量」 */
   kitFree: string[]
@@ -40,6 +44,7 @@ export function originCard(o: OriginSource, nameOf: (id: string) => string | und
   return {
     id: o.id, name: o.name, line: o.line, home: o.home,
     status: (CLASS_NAME as Record<string, string>)[o.status] ?? o.status,
+    statusNote: o.class_note ?? '',
     kitFree: (o.kit_free ?? []).map((k) => withQty(nm(k.id), k.qty)),
     suggested,
   }

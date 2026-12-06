@@ -3598,6 +3598,19 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
 | 2690 | **存到已有存檔、而且存的是另一個世界的格子，先提醒、確認才覆蓋；建角的出身說明讀引擎現在的 origin；ui 對引擎的 import 只有一個例外**：`saves.worldClash(i)` 比格子的 `meta.world`（舊存檔沒有當示意世界）與這一局的世界，不同回傳兩邊的世界、空格與讀不出來的格子是 null；存檔對話框與設定的存檔分頁在不同世界時先出現 `SaveClashNote`、確認才 `saveTo`；建角出身那一步的名稱、說明、身分、住處、白給、建議組合經 `lib/originCard.ts` 讀引擎的 origin（正式世界是正式包的、示意世界是示意包的），`src/data/creation.ts` 沒有 `ORIGINS`；建角畫面的屬性、基本功、出身、特質清單跟著世界換；m5-layers 的 B043 允許清單除了 `@engine/src`、`src/features`、`src/features/<功能>`、`src/core`、`data`、`data/schemas`，只多一條 `@engine/packs/base/pack.json`，而且只有 `ui/src/data/formal.ts` 可以 import | UI-formal-load 問題 4、5；M7-small-16 問題 6 | `ui/tests/formal/UI-formal-2.test.ts`「存檔格被另一個世界的存檔覆蓋」「建角的出身讀引擎現在的 origin」「m5-layers B043 的允許清單」；`engine/tests/smoke/m5-layers.test.ts`「B043」 |
+| 2691 | **示意世界補齊出身點名的中間人與服裝的 covers；出身的 `class_note` 只給人看**：示意包（`ui/src/data/demo/commission.ts`）有 `fx_mara`、`fx_lubo`、`fx_chihaya`、`fx_bookshop` 四位中間人（加上 `fx_alian`、`fx_monroe`，七個出身的 `fixer` 在示意世界都查得到）；示意包的服裝（`it_wear_*`、`it_jacket_street`、`it_coat_corp`）都寫 `covers`（連身與套裝是上身加下身，外套類是外套格，連帽衫是上身），載入不再有 M7-small-16 的警告；origin 多選填的顯示欄 `class_note`（不空的文字，欄位表 `origin.json` 與載入時檢查；引擎的功能不讀）：企業「曾是社員」、歡場與櫻町寫扮相與豔名，其他出身不寫；建角出身卡 `originCard` 的 `statusNote` 原樣帶出，畫面寫成「市民（曾是社員）」 | CHARACTER 2.2 節；EQUIPMENT 第 2 節；ADR 0070、0072；UI-formal-2 總指揮審定 | `ui/tests/formal/UI-formal-2.test.ts`「出身的身分附註」；`ui/src/data/demo/demo.test.ts`；`engine/tests/data/schemas.test.ts` |
+
+## M7-small-18（服裝的後續：藏匿量、護甲 +1、透明外套與網襪、衣櫃的套裝認服裝、賣掉穿著的那件再買回來；dev/work/M7-small-16.md 後續 4～7；dev/work/M7-small-18.md、dev/adr/0073）
+
+測試在 `tests/features/M7-small-18.test.ts`（describe 的標題以「不變式 <號碼>」開頭）；轉換器的在 `tools/import/tests/test_m7_small_18.py`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2692 | **服裝物品的 `conceal` 進藏匿量**：服裝（`category: clothing`、寫了 `covers`）的 `conceal`（0 以上的整數，沒寫、0 都是沒有）當成那一件設計圖的藏匿量，`concealment` 照 EQUIPMENT 6.1 節算：身上每一件取最大的那個，沒有就是 1；佔外套格的那一件敞開時減半（無條件捨去、最少 1）、扣上全額（短外套 3 → 敞開 1、扣上 3；長外套 5 → 敞開 2、扣上 5）；不是外套的服裝（修女服 3）也提供、不減半；飾品的 `conceal` 照舊加在總量上；長外套扣上藏得下大小 3 加大小 2，沒穿外套（1）藏不住大小 3 的，大小 4 的一律藏不了 | EQUIPMENT 6.1 節；ITEMS 7.1 節；ADR 0073 第一節 | `tests/features/M7-small-18.test.ts`「不變式 2692」 |
+| 2693 | **服裝物品的 `armor` 當那一件的護甲；三個新欄位載入時檢查**：寫了 `armor`（0 以上的整數）的服裝穿上之後 `pieceArmor` 是那個值，全身的護甲取身上最高的一件、不疊（`armorOf`、衍生數值 `armor`），算「威脅感」一件；沒寫是 0；`features/gear` 的 `ready` 擋 `conceal`（不是 0 以上的整數、不是服裝也不是飾品）、`armor`、`see_through`（不是布林）與非服裝寫了 `armor`、`see_through`，訊息點名是哪一筆哪一欄；欄位表 `item.json` 的三欄標 `lenient`（核心不查、gear 查） | ITEMS 7.1 節「護甲 +1」；COMBAT_SYSTEM 第 4 節；DATA 7.9 節；ADR 0073 第一、二節 | `tests/features/M7-small-18.test.ts`「不變式 2693」；`tests/data/schemas.test.ts` |
+| 2694 | **透明外套扣上也不蓋住底下；腿格的襪的 `exposure` 在腿看得到時加在下身那一側**：`see_through: true` 的外套不當外套算（`layersOf` 不收它）：扣上時上身與護甲還是看得到、曝露度照底下算（沒穿內衣的真空照舊）、沒有藏匿量（資料不寫 `conceal`）；腿格（`acc.leg`）上服裝物品的 `exposure`（1～3）加在下身那一側（夾到 3），長外套扣上、腿看不到時不加，一般的襪（沒寫 `exposure`）不加 | ITEMS 7.1 節外套與襪；EQUIPMENT 第 3、5 節；ADR 0073 第二節 | `tests/features/M7-small-18.test.ts`「不變式 2694」 |
+| 2695 | **衣櫃（效果 `dress`）的 `items` 與 `pick` 認服裝物品**：`items` 收寫了 `covers` 的服裝物品與戴在飾品格的襪（查不到的、不是飾品也不是穿得上的服裝的仍然擋下，訊息含「查不到」「不是飾品，也不是穿得上的服裝」）；借來的服裝的 uid 是 `lent#…#物品 id`，穿著格記它、讀的時候照服裝物品穿（護甲、風格、曝露度）、不在背包；原本穿的服裝收進收納、解除時換回（記物品 id）；`after: keep` 與不鎖時留下來的服裝進背包時是一件沒有實例資料（沒有 uid、沒有 parts）的物品；`pick` 從背包挑服裝物品：候選列出（`slots` 是 `covers`、`acc: false`）、套用後穿著格記物品 id，穿著的與收起來的那件不再算候選，風格篩選照物品的 `style`，襪當飾品挑戴在腿格 | EQUIPMENT 第 2、10 節；EVENTS 2.4.2；ADR 0073 第三節 | `tests/features/M7-small-18.test.ts`「不變式 2695」；`tests/features/M6-dress.test.ts` |
+| 2696 | **穿著格與飾品格裡已經不在背包的服裝與飾品，下一份報告之後自動清掉**：掛點 `report.after`（`stale.ts` 的 `staleWorn`）看每個角色穿著格的服裝物品 id 與飾品格的物品 id，背包裡沒有實例資料的那一疊件數是 0 的，回一份 `gear.stale` 報告，一格一筆 `gear.slot`（`item: null`），句子每一件只說一次（連身佔兩格一起清）；賣掉、丟掉再買回來，格子不會自己穿回去；還有件數的、成品（uid）、借來的衣物（`lent#…`）、被鎖借來的飾品（鎖的 `lent` 寫了 `acc#格#id`）都不動 | M7-small-16 後續 6；EQUIPMENT 第 2、3 節；ADR 0073 第四節 | `tests/features/M7-small-18.test.ts`「不變式 2696」 |
 
 ## M7 平行工單留下的空號（M7-red-sweep）
 
