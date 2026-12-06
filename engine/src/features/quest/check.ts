@@ -33,6 +33,8 @@ const START_KEYS = ['kind', 'requires', 'notice', 'npc', 'where', 'block', 'faci
 const ENTRY_KEYS = ['id', 'title', 'summary', 'line', 'tags', 'start', 'nodes', 'endings', 'exclusive', 'missable', 'repeatable']
 const ACTION_BY_KIND: Record<string, string | undefined> = { check: 'check', combat: 'combat', netfight: 'netfight', opinion: 'opinion', commission: 'commission' }
 const ACTION_KEYS = ['check', 'combat', 'netfight', 'opinion', 'commission', 'options', 'variants']
+/** 任務點帶了成人場景、它的選項又帶（DATA 14.4、14.12；一條路徑上最多一個，M7-small-12）。訊息掛在那個選項的 adult_scene 上 */
+export const SCENE_TWICE = '任務點已經帶了成人場景，選項不能再帶（一條路徑上最多一個成人場景）'
 
 // ---- 編譯：轉好每一處，收集走法 ----
 
@@ -366,9 +368,14 @@ function nodeProblems(x: Ctx, raw: unknown, i: number, seenIds: Set<string>, dea
     if (!Array.isArray(raw.options) || raw.options.length < 2 || raw.options.length > 4) x.p.push(`${path}.options：要是 2～4 個選項`)
     else {
       const seen = new Set<string>()
-      let adults = 0
-      raw.options.forEach((o, j) => { if (optionProblems(x, o, `${path}.options[${j}]`, tags, seen, refs, optionTags).adult) adults += 1 })
-      if (adults + (raw.adult_scene !== undefined ? 1 : 0) > 1) x.p.push(`${path}：一個任務點最多一個成人場景（任務點與選項合計）`)
+      // 成人場景：一條路徑上最多一個（M7-small-12；dev/adr/0067）。選項互斥、只走選中的那一個，所以
+      // 任務點沒帶時每個選項各帶一個照收（一個選項只有一個 adult_scene 鍵，本來就最多一個）；
+      // 任務點自己帶了，選了哪一個都會開它，選項就不能再帶
+      const nodeScene = raw.adult_scene !== undefined
+      raw.options.forEach((o, j) => {
+        const at = `${path}.options[${j}]`
+        if (optionProblems(x, o, at, tags, seen, refs, optionTags).adult && nodeScene) x.p.push(`${at}.adult_scene：${SCENE_TWICE}`)
+      })
     }
   } else if (kind === 'commission' && raw.variants !== undefined) {
     if (raw.commission !== undefined) x.p.push(`${path}：寫了 variants 就不寫 commission`)

@@ -537,7 +537,7 @@ describe('載入檢查：DATA 14.12 的每一條錯誤', () => {
     expect(problems(g, one({ kind: 'city_event', event: 'ce_riot', on_expire: 'wait' }))).toEqual([])
   })
 
-  it('標籤：不認得的標籤擋、ai:／rogue:／tendency: 開頭的收；帶 adult_scene 的要有對應標籤；一個任務點最多一個成人場景', () => {
+  it('標籤：不認得的標籤擋、ai:／rogue:／tendency: 開頭的收；帶 adult_scene 的要有對應標籤；一條路徑上最多一個成人場景（M7-small-12）', () => {
     const g = rig()
     expect(problems(g, quest({ tags: ['nope_tag'] }), 'load').join()).toMatch(/tags：不認得標籤 nope_tag/)
     expect(problems(g, quest({ tags: ['ntr', 'ai:lain', 'rogue:ember', 'tendency:bondage'] }), 'load')).toEqual([])
@@ -546,8 +546,11 @@ describe('載入檢查：DATA 14.12 的每一條錯誤', () => {
     expect(problems(g, node({ adult_scene: scene }), 'load').join()).toMatch(/adult_scene：帶成人場景的任務點要有對應的標籤/)
     expect(problems(g, node({ adult_scene: scene, tags: ['ntr'] }), 'load')).toEqual([])
     expect(problems(g, node({ adult_scene: scene }, ['ntr']), 'load')).toEqual([])
-    const opts = [{ label: 'a', adult_scene: scene, success: {} }, { label: 'b', adult_scene: scene, success: {} }]
-    expect(problems(g, quest({ tags: ['ntr'], nodes: [{ id: 'a', title: 'a', kind: 'choice', options: opts, success: { complete: 'good' } }] }), 'load').join()).toMatch(/一個任務點最多一個成人場景/)
+    // 選項互斥、只走選中的那一個：任務點沒帶時，每個選項各帶一個照收（M7-small-12；原本「任務點與選項合計一個」擋）
+    const opts = [{ label: 'a', adult_scene: scene, success: { complete: 'good' } }, { label: 'b', adult_scene: scene, success: {} }]
+    expect(problems(g, quest({ tags: ['ntr'], nodes: [{ id: 'a', title: 'a', kind: 'choice', options: opts }] }), 'load')).toEqual([])
+    // 任務點自己帶了，選項就不能再帶（選了那個選項會走到兩個）
+    expect(problems(g, quest({ tags: ['ntr'], nodes: [{ id: 'a', title: 'a', kind: 'choice', adult_scene: scene, options: opts }] }), 'load').join()).toMatch(/options\[0\]\.adult_scene：任務點已經帶了成人場景，選項不能再帶/)
   })
 
   it('傳奇線：不能有 exclusive、missable、deadline、repeatable；variants 的格式', () => {

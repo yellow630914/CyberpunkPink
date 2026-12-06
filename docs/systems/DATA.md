@@ -2499,7 +2499,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `dress` | 選填（暫定，M6 實作）：進到這一點時（到了 `at`、`requires` 成立，第一次處理）替主角（或寫了 `actor` 的夥伴、契約人）換上並鎖住的穿著，格式同效果 `dress`（第 4 節）；`until` 不用寫，固定是這一點結束（完成或關閉，或線結束）。其他期限（整條線、指定的任務點）寫在結果的 `dress` 效果裡。**結果與 `extra` 的 `dress` 效果沒寫 `until` 時預設 `node`**（到那個任務點結束就脫下；M6 收尾），引擎替這些效果帶上 `at: { quest, node }`，期限才放得開 |
 | `key` | 布林：轉折或結局那一步，打的是制式的精英或首領時寫 `true`（QUESTS 開頭的算點規則） |
 | `tags` | 只有這一點帶的篩選標籤（例：BOND_QUESTS 第 2 步另帶 `tendency:野外`）。關掉時這一點**照樣開著、照樣給結果與旗標**，但不進 `adult_scene`，帶同一個標籤的選項與 `extra` 略過；正文改寫不含該題材的版本（BOND_QUESTS 1.4 節）。整條線的 `tags` 關掉才是整條不出現 |
-| `adult_scene` | 選填：成人場景，格式照第 4 節（`when`、`gate`、`nature`、`role`、`goal`、`circles`、`start_position`）。選項也可以帶，一點最多一個 |
+| `adult_scene` | 選填：成人場景，格式照第 4 節（`when`、`gate`、`nature`、`role`、`goal`、`circles`、`start_position`）。選項也可以帶，**一條路徑上最多一個**（M7-small-12，ADR 0067）：任務點自己帶了，它的選項就不能再帶（選哪一個都開任務點的那一場）；任務點沒帶時，每個選項各自最多一個，選項互斥，只開選中的那個選項的場景（BOND_QUESTS「躺平／膝上」各一場的寫法） |
 | `deadline` | 期限（14.5 節）。一條線最多一個任務點帶 |
 | `feed`、`later` | 格式照第 4 節；`feed` 在玩家走完這一點之後出現，`later` 在這一點結算時排（沒有人註冊對應的效果時略過，不丟錯） |
 | 動作的欄位 | 照 `kind`（下面） |
@@ -2572,7 +2572,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 |---|---|
 | `story` | `success`（結果，14.6 節）。沒有檢定，到了就結算 |
 | `check` | `check: { attr, skill, dc, dc_if?, alt_on? }`（`attr` 是屬性 id、`skill` 是基本功 id，DATA 1.1 節；`dc_if`：`[{ requires?, dc }]`，由上而下第一個成立的取代 `dc`，QUESTS 的「有 X 時 DC 13」；載入時每一項只有 `dc` 必填，`requires` 是選填（欄位表也是這樣寫）；`alt_on`：`critical` 或 `fumble`，擲到大成功／大失敗時走 `alt`，見下面「`alt` 結果」）；`success`、`fail`（可省，省略時失敗可再試，每次花 `retry_hours`）；`alt`（選填）。沒寫 `alt_on` 時大成功與大失敗不分，檢定照成功與失敗兩級算 |
-| `choice` | `options`：2～4 個，每個 `{ label, text?, requires?, allies?, goes?, check?, combat?, netfight?, opinion?, success?, fail?, alt? }`（`goes: alt` 明確導向 `alt` 結果）。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
+| `choice` | `options`：2～4 個，每個 `{ label, text?, requires?, allies?, tags?, adult_scene?, goes?, check?, combat?, netfight?, opinion?, success?, fail?, alt?, extra? }`（`adult_scene` 見上表：任務點帶了，選項就不帶）（`goes: alt` 明確導向 `alt` 結果）。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
 | `combat` | `combat: { foes: [{ en: "<en_ id>", n?: 數量 }], grade?, defeat?: "<戰敗事件 id>", map?: <場地 id> }`；`success`、`fail`。`grade`（選填）是敵人的等級，沒寫就看任務點的 `grade`，再沒寫照所在區（W24）。`defeat` 的 id 是 **`defeat_event` 這個內容種類**的 id（第 5 節的戰敗事件）；載入檢查查它（已修，原本查成 `event` 種類）。**`map`（選填的覆寫，使用者 2026-12-04 第三批裁決程式保留）**：指一張 `special_map`；開戰時那張地圖的 `name` 進戰鬥的 `origin.place`，地圖若寫了選填的 `battle { cover, field }`（9.4 節）就當這一場的遮蔽與場地。**把人傳送到某個區域與觸發戰鬥是分開的兩件事**：任務點要先到要地、區域或子網，就先走既有的 `move` 效果（上一個任務點的結果裡寫 `move`），`combat` 在人現在站的地方開，不傳送 |
 | `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id）。**直接開一場內海戰**（M6 收尾，使用者 2026-12-04 第三批裁決）：戰場是 `net`、不經 netrun，`origin.by` 是 quest、`ext` 對回任務點；在人現在站的地方開，不傳送（同 `combat`）。打完回到任務點：贏了走 `success`；逃跑與拔線（`jack_out`）視窗關掉、任務點還開著；輸了走戰敗流程。不再灰掉 |
 | `opinion` | `opinion: { setup: {…} }`，`setup` 的格式由輿論戰自己驗（EVENTS 2.4 節的 `start`；OPINION 第 3 節的腳本化棋盤）；`success`（守住）、`fail` |
@@ -2889,6 +2889,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `feed`、`later`、`npc_desc` 的格式照第 4 節 | 錯誤 |
 | `tags` 是第 1 節裡有的標籤 | 錯誤 |
 | 任務點或選項帶 `adult_scene` 卻沒有對應的標籤（線或點的 `tags`） | 錯誤 |
+| 任務點帶了 `adult_scene`，它的選項又帶（一條路徑上最多一個；任務點沒帶時每個選項各帶一個照收；M7-small-12） | 錯誤 |
 | 某個標籤全關時，結局走不到（把帶那個標籤的選項與任務點拿掉再算一次可達性） | 警告 |
 | 任務點永遠開不了：`requires` 讀的旗標沒有任何地方寫、且不是世界旗標；或任務點之間的旗標互相等待沒有入口 | 警告 |
 | 寫了別條線的前綴的旗標；讀了沒有人寫的旗標；寫了沒有人讀的旗標（結局旗標、`ai:` 之外） | 警告 |

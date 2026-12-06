@@ -256,7 +256,7 @@
       "required": ["setup"],
       "x-cpp": { "label": "輿論戰" }
     },
-    "adultScene": { "type": "object", "x-cpp": { "label": "成人場景", "help": "格式照第 4 節（when、gate、nature、role、goal、circles、start_position）；要有對應的標籤（這一點、選項或線的 tags）。一點最多一個。", "widget": "json" } },
+    "adultScene": { "type": "object", "x-cpp": { "label": "成人場景", "help": "格式照第 4 節（when、gate、nature、role、goal、circles、start_position）；要有對應的標籤（這一點、選項或線的 tags）。一條路徑上最多一個：任務點帶了，它的選項就不能再帶；任務點沒帶時，每個選項可以各帶一個，只開選中的那一個。", "widget": "json" } },
     "option": {
       "type": "object",
       "properties": {

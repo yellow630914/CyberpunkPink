@@ -1915,6 +1915,23 @@ def doc_ids_of(kind: str, root: str = ROOT) -> dict:
     return {e['id']: {'line': c.src[kind][e['id']]['line'], 'title': e.get('name', '')} for e in c.out[kind]}
 
 
+def apply_stock(c: Ctx, results: dict, out_dir: str, batch: dict) -> dict:
+    """設計圖的 stock（IMP-43，規則見 stock.py 與 ITEMS 3.5 節）：寫進進包的每張設計圖，出處進 src 的 `stock` 欄，報告寫 out/blueprint.stock.json。"""
+    import stock
+    bps = results['blueprint']['ok']
+    parts = results['part']['ok']
+    sections = {pid: s['section'] for pid, s in results['part']['src'].items()}
+    stock_of, src_of, report = stock.build(bps, parts, sections, stock.doc_rows(c, md.tables), DOC)
+    for e in bps:
+        if e['id'] in stock_of:
+            e['stock'] = stock_of[e['id']]
+            results['blueprint']['src'][e['id']]['stock'] = src_of[e['id']]
+    with open(os.path.join(out_dir, 'blueprint.stock.json'), 'w', encoding='utf-8') as f:
+        json.dump({'_batch': batch, '_note': '設計圖原廠組合 stock 的報告（IMP-43）。規則見 tools/import/stock.py 檔頭與 ITEMS 3.5 節；每張的出處在 blueprint.src.json 的 stock 欄。', 'report': report, 'stock': stock_of}, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+    return report
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='ITEMS → 物品相關種類（切片 B）')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
@@ -1923,8 +1940,10 @@ def main(argv=None) -> int:
     c = convert(a.doc)
     batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(c.unresolved)}
     summary = []
+    results = {k: finish(c, k) for k in KINDS}
+    apply_stock(c, results, a.out, batch)   # IMP-43：設計圖的原廠組合 stock（要在設計圖與零件都過欄位表之後）
     for kind in KINDS:
-        r = finish(c, kind)
+        r = results[kind]
         pack.write_kind(a.out, kind, r['ok'], r['src'], batch)
         with open(os.path.join(a.out, f'{kind}.unresolved.json'), 'w', encoding='utf-8') as f:
             json.dump({'_batch': batch, 'unresolved': [u for u in c.unresolved if u['kind'] == kind], 'skipped': {}, 'rejected': r['rejected']}, f, ensure_ascii=False, indent=2)

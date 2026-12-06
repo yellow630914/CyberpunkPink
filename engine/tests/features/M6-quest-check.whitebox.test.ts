@@ -327,7 +327,8 @@ describe('DATA 14.12「tags 是第 1 節裡有的標籤；帶 adult_scene 要有
     ['任務點帶 adult_scene 卻沒有任何標籤', (q) => { q.nodes[0]!.adult_scene = ADULT }, 'nodes[0].adult_scene：帶成人場景的任務點要有對應的標籤'],
     ['選項的 adult_scene 不是物件', (q) => { (q.nodes[1]!.options as Rec[])[0]!.adult_scene = 1; (q.nodes[1]!.options as Rec[])[0]!.tags = ['ntr'] }, 'nodes[1].options[0].adult_scene：要是成人場景的格式'],
     ['選項帶 adult_scene 卻沒有任何標籤', (q) => { (q.nodes[1]!.options as Rec[])[0]!.adult_scene = ADULT }, 'nodes[1].options[0].adult_scene：帶成人場景的選項要有對應的標籤'],
-    ['一個任務點兩個成人場景（任務點與選項合計）', (q) => { q.tags = ['ntr']; q.nodes[1]!.adult_scene = ADULT; (q.nodes[1]!.options as Rec[])[0]!.adult_scene = ADULT }, 'nodes[1]：一個任務點最多一個成人場景'],
+    // M7-small-12：一條路徑上最多一個。任務點帶了、選項又帶才擋，訊息掛在那個選項上（原本是「任務點與選項合計」、掛在任務點上）
+    ['任務點帶了成人場景、選項又帶（一條路徑兩個）', (q) => { q.tags = ['ntr']; q.nodes[1]!.adult_scene = ADULT; (q.nodes[1]!.options as Rec[])[0]!.adult_scene = ADULT }, 'nodes[1].options[0].adult_scene：任務點已經帶了成人場景，選項不能再帶'],
   ]
   for (const [name, edit, needle] of cases) it(`${name}（錯誤）`, () => expectHas(probs(bad(edit), 'load'), needle))
 
@@ -336,6 +337,9 @@ describe('DATA 14.12「tags 是第 1 節裡有的標籤；帶 adult_scene 要有
   })
   it('線本身有 tags：任務點的成人場景不用自己再寫標籤', () => {
     expect(probs(bad((q) => { q.tags = ['ntr']; q.nodes[0]!.adult_scene = ADULT }), 'load')).toEqual([])
+  })
+  it('任務點沒帶時，每個選項各帶一個成人場景照收（選項互斥，一條路徑一個；M7-small-12）', () => {
+    expect(probs(bad((q) => { q.tags = ['ntr']; for (const o of q.nodes[1]!.options as Rec[]) o.adult_scene = ADULT }), 'load')).toEqual([])
   })
 })
 

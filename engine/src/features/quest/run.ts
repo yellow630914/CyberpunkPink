@@ -240,7 +240,9 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     ending = out.complete === true ? defaultEnding(l.entry) : out.complete
     finishEnding(run, l.entry, ending)
   }
-  // 成人場景：標籤沒被關、有人登記 scene、成功程度對得上 when 才進；不進時結果照給
+  // 成人場景：標籤沒被關、有人登記 scene、成功程度對得上 when 才進；不進時結果照給。
+  // 只開這一條路徑上的那一個（M7-small-12；dev/adr/0067）：選了的選項帶了就開它的，沒選的選項的場景不看；
+  // 選項沒帶就看任務點的（載入檢查擋「任務點與它的選項都帶」，所以兩者不會同時有）
   const scene = opt?.raw.adult_scene ?? l.c.raw.adult_scene
   if (isRecord(scene) && k.activity.get('scene') && tagsAllowed(run.work.rules, [...l.c.tags, ...(opt?.tags ?? [])]) && sceneWhen(scene.when, branch)) {
     run.launch.push({ kind: 'scene', setup: clone(scene), origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id } } })
