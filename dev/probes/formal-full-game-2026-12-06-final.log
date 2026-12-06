@@ -1,0 +1,356 @@
+
+ RUN  v5.1.1 /home/user/CyberpunkPink/engine
+
+stdout | tests/long/formal-full-game.test.ts > 正式世界整局冒煙（SMOKE-formal-full）
+ROUTE 總表
+ROUTE hive：建角 → 睡覺 → 換衣服 → 接委託 → 繞過：付車資 → 沿出口走到站 → 出發（護送・商店街一段） → 委託失敗的結算 → 委託打輸接上 → 戰鬥（一般，打贏） → 戰鬥（具名，打輸） → 戰敗接受 → BOND 分析
+ROUTE hive 斷點：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・hive」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE hive 註：先回應了 1 件眼前的事
+ROUTE hive 註：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・hive」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE hive 註：走出口 E1：b_hive_tower4 → b_hive_atrium（目標 b_hive_atrium，還要 0 段）
+ROUTE hive 註：沿出口走到委託的街區 b_hive_atrium（出口 E1，走了 1 段）
+ROUTE hive 註：軟斷點「移動（地鐵，到另一站）」：冒煙「正式世界・hive」斷在第 7 步「移動（地鐵，到另一站）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站））：不在站的標記上
+ROUTE hive 註：出發後：報告 出發去做「護送・商店街一段」。｜你進了「護送・商店街一段」，共 3 個階段。；副本 run 有；等著的事件 無
+ROUTE hive 註：先回應了 1 件眼前的事
+ROUTE hive 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE hive 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE hive 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE hive 註：階段的步驟丟錯：walkTo：走不過去（走不到那裡。）；撤退收掉副本
+ROUTE hive 註：階段玩完：active（共 13 份報告）
+ROUTE hive 註：結算相關報告：那間店的門口：和扒手打了 4 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 40。
+ROUTE hive 註：委託狀態 active；現金 7000 → 7000
+ROUTE hive 註：軟斷點「委託・地面面打完、結算」：冒煙「正式世界・hive」斷在第 8 步「委託・地面面打完、結算」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發）：階段打完但委託狀態是 active
+ROUTE hive 註：結算：委託狀態 active；待領 0 件（無）；現金＋帳戶 7000 → 7000（扣了開銷的話會減少，這不算斷點）
+ROUTE hive 註：委託打輸：戰敗事件 df_pow_lonestar；委託狀態 active
+ROUTE hive 註：委託階段戰敗：df_pow_lonestar，已接受結果
+ROUTE hive 註：一般敵人：win；報告 1 份；測試用的街區：和巡守隊員打了 1 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 344。
+ROUTE hive 註：具名柊：投降後報告 3 份
+ROUTE hive 註：等著的戰敗事件：df_duel_hiiragi（在內容裡）
+ROUTE hive 註：先回應了 1 件眼前的事
+ROUTE hive 註：戰敗走完後人在：b_hive_atrium ；時間 1 天 17 點
+ROUTE hive 註：BOND 被擋的分佈 {"好感門檻（親密度）":63,"前置任務或旗標":3}；例：bq_mugi：小麥的親密度要在 70 以上 ｜ ex_kajiwara：還沒有發生過需要的那件事，或還沒有發生過需要的那件事
+ROUTE hive 註：S3：走正式入口 shuttle 進 st_platform：活動開了（甲板；要 2 樓要再走樓梯或俱樂部入口）
+ROUTE hive 註：BOND 擋開窗（vl_ezekiel 節點 vl_ezekiel_1）：at 原始＝{"where":"site","site":"st_platform","floor":2}；位置＝{"district":"glass_shore","block":"b_glass_shore_marina","facility":"F7"}；mapKind＝"site"
+ROUTE hive 註：軟斷點「BOND 線・繞過補旗標後開一條」：冒煙「正式世界・hive」斷在第 14 步「BOND 線・繞過補旗標後開一條」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你不在這個任務點的地方。
+ROUTE hive 註：軟斷點「商店買賣」：冒煙「正式世界・hive」斷在第 14 步「商店買賣」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE hive 註：軟斷點「存檔再讀檔」：冒煙「正式世界・hive」斷在第 14 步「存檔再讀檔」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE hive 註：軟斷點「推進 14 天」：冒煙「正式世界・hive」斷在第 14 步「推進 14 天」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE hive 註：推進 14 天後的報告前綴：
+ROUTE hive 註：新旗標（0）：無
+ROUTE corp：建角 → 睡覺 → 換衣服 → 接委託 → 繞過：付車資 → 沿出口走到站 → 出發（護送・商店街一段） → 委託失敗的結算 → 委託打輸接上 → 戰鬥（一般，打贏） → 戰鬥（具名，打輸） → 戰敗接受 → BOND 分析
+ROUTE corp 斷點：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・corp」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE corp 註：先回應了 1 件眼前的事
+ROUTE corp 註：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・corp」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE corp 註：走出口 E1：b_hive_tower4 → b_hive_atrium（目標 b_hive_atrium，還要 0 段）
+ROUTE corp 註：沿出口走到委託的街區 b_hive_atrium（出口 E1，走了 1 段）
+ROUTE corp 註：軟斷點「移動（地鐵，到另一站）」：冒煙「正式世界・corp」斷在第 7 步「移動（地鐵，到另一站）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站））：不在站的標記上
+ROUTE corp 註：出發後：報告 出發去做「護送・商店街一段」。｜你進了「護送・商店街一段」，共 3 個階段。；副本 run 有；等著的事件 無
+ROUTE corp 註：先回應了 1 件眼前的事
+ROUTE corp 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE corp 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE corp 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE corp 註：階段的步驟丟錯：walkTo：走不過去（走不到那裡。）；撤退收掉副本
+ROUTE corp 註：階段玩完：active（共 13 份報告）
+ROUTE corp 註：結算相關報告：那間店的門口：和扒手打了 4 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 40。
+ROUTE corp 註：委託狀態 active；現金 3500 → 3500
+ROUTE corp 註：軟斷點「委託・地面面打完、結算」：冒煙「正式世界・corp」斷在第 8 步「委託・地面面打完、結算」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發）：階段打完但委託狀態是 active
+ROUTE corp 註：結算：委託狀態 active；待領 0 件（無）；現金＋帳戶 3500 → 3500（扣了開銷的話會減少，這不算斷點）
+ROUTE corp 註：委託打輸：戰敗事件 df_pow_lonestar；委託狀態 active
+ROUTE corp 註：委託階段戰敗：df_pow_lonestar，已接受結果
+ROUTE corp 註：一般敵人：win；報告 1 份；測試用的街區：和巡守隊員打了 1 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 344。
+ROUTE corp 註：具名柊：投降後報告 3 份
+ROUTE corp 註：等著的戰敗事件：df_duel_hiiragi（在內容裡）
+ROUTE corp 註：先回應了 1 件眼前的事
+ROUTE corp 註：戰敗走完後人在：b_hive_atrium ；時間 1 天 17 點
+ROUTE corp 註：BOND 被擋的分佈 {"好感門檻（親密度）":63,"前置任務或旗標":3}；例：bq_mugi：小麥的親密度要在 70 以上 ｜ ex_kajiwara：還沒有發生過需要的那件事，或還沒有發生過需要的那件事
+ROUTE corp 註：S3：走正式入口 shuttle 進 st_platform：活動開了（甲板；要 2 樓要再走樓梯或俱樂部入口）
+ROUTE corp 註：BOND 擋開窗（vl_ezekiel 節點 vl_ezekiel_1）：at 原始＝{"where":"site","site":"st_platform","floor":2}；位置＝{"district":"glass_shore","block":"b_glass_shore_marina","facility":"F7"}；mapKind＝"site"
+ROUTE corp 註：軟斷點「BOND 線・繞過補旗標後開一條」：冒煙「正式世界・corp」斷在第 14 步「BOND 線・繞過補旗標後開一條」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你不在這個任務點的地方。
+ROUTE corp 註：org_corp 開場的 startBlock：「企業出身的開場（org_corp_）」已經在進行中了。
+ROUTE corp 註：org_corp 開場後 windowOf：沒有；perks：["origin_corp"]
+ROUTE corp 註：軟斷點「org_corp 開場・繞過 B1 走到任務點」：冒煙「正式世界・corp」斷在第 14 步「org_corp 開場・繞過 B1 走到任務點」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE corp 註：軟斷點「org_corp・打輸後接上 df_corp_stairwell」：冒煙「正式世界・corp」斷在第 14 步「org_corp・打輸後接上 df_corp_stairwell」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：org_corp 沒有開戰鬥（打一場之後沒有 battle）
+ROUTE corp 註：軟斷點「org_corp・「12 點」（item_lost 之後的戰鬥節點窗是否被擋）」：冒煙「正式世界・corp」斷在第 14 步「org_corp・「12 點」（item_lost 之後的戰鬥節點窗是否被擋）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE corp 註：軟斷點「商店買賣」：冒煙「正式世界・corp」斷在第 14 步「商店買賣」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE corp 註：軟斷點「存檔再讀檔」：冒煙「正式世界・corp」斷在第 14 步「存檔再讀檔」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE corp 註：軟斷點「推進 14 天」：冒煙「正式世界・corp」斷在第 14 步「推進 14 天」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE corp 註：推進 14 天後的報告前綴：
+ROUTE corp 註：新旗標（0）：無
+ROUTE nomad：建角 → 睡覺 → 換衣服 → 接委託 → 繞過：付車資 → 沿出口走到站 → 出發（奪取（實體）・維修間與貨梯） → 委託失敗的結算 → 委託打輸接上 → 戰鬥（一般，打贏） → 戰鬥（具名，打輸） → 戰敗接受 → BOND 分析
+ROUTE nomad 斷點：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・nomad」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_mara））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE nomad 註：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・nomad」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_mara））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE nomad 註：走出口 E2：b_oldport_container_city → b_oldport_warehouse（目標 b_rustbelt_rose_station，還要 2 段）
+ROUTE nomad 註：走出口 E3：b_oldport_warehouse → br_south_gate（目標 b_rustbelt_rose_station，還要 1 段）
+ROUTE nomad 註：先回應了 1 件眼前的事
+ROUTE nomad 註：走出口 E2：br_south_gate → b_rustbelt_rose_station（目標 b_rustbelt_rose_station，還要 0 段）
+ROUTE nomad 註：沿出口走到委託的街區 b_rustbelt_rose_station（出口 E2，走了 3 段）
+ROUTE nomad 註：軟斷點「移動（地鐵，到另一站）」：冒煙「正式世界・nomad」斷在第 7 步「移動（地鐵，到另一站）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_mara）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站））：不在站的標記上
+ROUTE nomad 註：出發後：報告 出發去做「奪取（實體）・維修間與貨梯」。｜你進了「奪取（實體）・維修間與貨梯」，共 3 個階段。；副本 run 有；等著的事件 無
+ROUTE nomad 註：先回應了 1 件眼前的事
+ROUTE nomad 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE nomad 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE nomad 註：先回應了 1 件眼前的事
+ROUTE nomad 註：階段的步驟丟錯：正在戰鬥，先把這一場打完。；撤退收掉副本
+ROUTE nomad 註：收副本：先投降收掉開著的戰鬥
+ROUTE nomad 註：委託階段戰敗：df_pow_starbelle，已接受結果
+ROUTE nomad 註：階段玩完：active（共 14 份報告）
+ROUTE nomad 註：結算相關報告：卸貨口：和突擊女郎打了 8 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 130。
+ROUTE nomad 註：委託狀態 active；現金 3600 → 3600
+ROUTE nomad 註：軟斷點「委託・地面面打完、結算」：冒煙「正式世界・nomad」斷在第 8 步「委託・地面面打完、結算」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_mara）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發）：階段打完但委託狀態是 active
+ROUTE nomad 註：結算：委託狀態 active；待領 0 件（無）；現金＋帳戶 3600 → 3600（扣了開銷的話會減少，這不算斷點）
+ROUTE nomad 註：委託打輸：戰敗事件 df_pow_starbelle；委託狀態 active
+ROUTE nomad 註：委託階段戰敗：df_pow_starbelle，已接受結果
+ROUTE nomad 註：一般敵人：win；報告 1 份；測試用的街區：和前哨兵打了 1 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 180。
+ROUTE nomad 註：具名柊：投降後報告 3 份
+ROUTE nomad 註：等著的戰敗事件：df_duel_hiiragi（在內容裡）
+ROUTE nomad 註：先回應了 1 件眼前的事
+ROUTE nomad 註：戰敗走完後人在：b_rustbelt_rose_station ；時間 1 天 17 點
+ROUTE nomad 註：BOND 被擋的分佈 {"好感門檻（親密度）":63,"前置任務或旗標":3}；例：bq_mugi：小麥的親密度要在 70 以上 ｜ ex_kajiwara：還沒有發生過需要的那件事，或還沒有發生過需要的那件事
+ROUTE nomad 註：S3：走正式入口 shuttle 進 st_platform：活動開了（甲板；要 2 樓要再走樓梯或俱樂部入口）
+ROUTE nomad 註：BOND 擋開窗（vl_ezekiel 節點 vl_ezekiel_1）：at 原始＝{"where":"site","site":"st_platform","floor":2}；位置＝{"district":"glass_shore","block":"b_glass_shore_marina","facility":"F7"}；mapKind＝"site"
+ROUTE nomad 註：軟斷點「BOND 線・繞過補旗標後開一條」：冒煙「正式世界・nomad」斷在第 14 步「BOND 線・繞過補旗標後開一條」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_mara）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你不在這個任務點的地方。
+ROUTE nomad 註：軟斷點「商店買賣」：冒煙「正式世界・nomad」斷在第 14 步「商店買賣」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_mara）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE nomad 註：軟斷點「存檔再讀檔」：冒煙「正式世界・nomad」斷在第 14 步「存檔再讀檔」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_mara）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE nomad 註：軟斷點「推進 14 天」：冒煙「正式世界・nomad」斷在第 14 步「推進 14 天」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_mara）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE nomad 註：推進 14 天後的報告前綴：
+ROUTE nomad 註：新旗標（0）：無
+ROUTE pleasure：建角 → 睡覺 → 換衣服 → 接委託 → 繞過：付車資 → 沿出口走到站 → 出發（蜜罐・客房層） → 委託失敗（階段輸了，接受結果） → 委託失敗的結算 → 戰鬥（一般，打贏） → 戰鬥（具名，打輸） → 戰敗接受 → BOND 分析
+ROUTE pleasure 斷點：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・pleasure」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_monroe））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE pleasure 註：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・pleasure」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_monroe））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE pleasure 註：走出口 E1：b_kabuki42_lower → b_kabuki42_mid_south（目標 b_kabuki42_mid_north，還要 1 段）
+ROUTE pleasure 註：走出口 E1：b_kabuki42_mid_south → b_kabuki42_mid_north（目標 b_kabuki42_mid_north，還要 0 段）
+ROUTE pleasure 註：沿出口走到委託的街區 b_kabuki42_mid_north（出口 E1，走了 2 段）
+ROUTE pleasure 註：軟斷點「移動（地鐵，到另一站）」：冒煙「正式世界・pleasure」斷在第 7 步「移動（地鐵，到另一站）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_monroe）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站））：不在站的標記上
+ROUTE pleasure 註：出發後：報告 出發去做「蜜罐・客房層」。｜你進了「蜜罐・客房層」，共 3 個階段。；副本 run 有；等著的事件 無
+ROUTE pleasure 註：先回應了 1 件眼前的事
+ROUTE pleasure 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE pleasure 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE pleasure 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE pleasure 註：階段的戰鬥輸了（lose）：走戰敗
+ROUTE pleasure 註：委託階段戰敗：df_pinned_eden，已接受結果
+ROUTE pleasure 註：階段玩完：failed（共 22 份報告）
+ROUTE pleasure 註：結算相關報告：客房層的電梯口：和契約保全打了 11 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 323。｜你的化身被一圈一圈的羊皮紙捲在契約庫的閱覽桌上，每一張紙上都寫著你的名字。禮賓蕾絲捧著一份條款站在你面前，每念一條，空中就多一行小字，那一行字會變成一條粉色的蕾絲纏上你。｜你的化身被一圈一圈的羊皮紙捲在契約庫的閱覽桌上，每一張紙上都寫著你的名字。禮賓蕾絲捧著一份條款站在你面前，每念一條，空中就多一行小字，那一行字會變成一條粉色的蕾絲纏上你。
+牠說伊甸園尊重每一位簽約人的知情權，在回收員抵達之前，牠會把條款全部念給你聽。外包的潛網者靠在書架上看，說他負責「確認簽約人有在聽」。
+ROUTE pleasure 註：委託狀態 failed；現金 2000 → 2000
+ROUTE pleasure 註：結算：委託狀態 failed；待領 0 件（無）；現金＋帳戶 2000 → 2000（扣了開銷的話會減少，這不算斷點）
+ROUTE pleasure 註：軟斷點「委託・打輸一次（投降）」：冒煙「正式世界・pleasure」斷在第 10 步「委託・打輸一次（投降）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_monroe）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算））：walkTo：走不過去（走不到那裡。）
+ROUTE pleasure 註：一般敵人：win；報告 1 份；測試用的街區：和巡守隊員打了 1 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 311。
+ROUTE pleasure 註：具名柊：投降後報告 3 份
+ROUTE pleasure 註：等著的戰敗事件：df_duel_hiiragi（在內容裡）
+ROUTE pleasure 註：先回應了 1 件眼前的事
+ROUTE pleasure 註：戰敗走完後人在：b_kabuki42_mid_north ；時間 1 天 16 點
+ROUTE pleasure 註：BOND 被擋的分佈 {"好感門檻（親密度）":63,"前置任務或旗標":3}；例：bq_mugi：小麥的親密度要在 70 以上 ｜ ex_kajiwara：還沒有發生過需要的那件事，或還沒有發生過需要的那件事
+ROUTE pleasure 註：軟斷點「BOND 線・繞過補旗標後開一條」：冒煙「正式世界・pleasure」斷在第 14 步「BOND 線・繞過補旗標後開一條」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_monroe）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：「挖角／綁架・女僕咖啡廳」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+ROUTE pleasure 註：軟斷點「商店買賣」：冒煙「正式世界・pleasure」斷在第 14 步「商店買賣」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_monroe）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：「挖角／綁架・女僕咖啡廳」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+ROUTE pleasure 註：軟斷點「存檔再讀檔」：冒煙「正式世界・pleasure」斷在第 14 步「存檔再讀檔」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_monroe）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：「挖角／綁架・女僕咖啡廳」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+ROUTE pleasure 註：軟斷點「推進 14 天」：冒煙「正式世界・pleasure」斷在第 14 步「推進 14 天」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_monroe）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：「挖角／綁架・女僕咖啡廳」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+ROUTE pleasure 註：推進 14 天後的報告前綴：
+ROUTE pleasure 註：新旗標（0）：無
+ROUTE oldport：建角 → 睡覺 → 換衣服 → 接委託 → 繞過：付車資 → 沿出口走到站 → 出發（破壞・下層：樣本區） → 委託失敗（階段輸了，接受結果） → 委託失敗的結算 → 委託打輸接上 → 戰鬥（一般，打贏） → 戰鬥（具名，打輸） → 戰敗接受 → BOND 分析
+ROUTE oldport 斷點：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・oldport」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_lubo））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE oldport 註：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・oldport」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_lubo））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE oldport 註：走出口 E1：b_oldport_container_city → b_oldport_night_market（目標 b_oldport_pier，還要 2 段）
+ROUTE oldport 註：走出口 E2：b_oldport_night_market → br_oldport_boardwalk（目標 b_oldport_pier，還要 1 段）
+ROUTE oldport 註：走出口 E1：br_oldport_boardwalk → b_oldport_pier（目標 b_oldport_pier，還要 0 段）
+ROUTE oldport 註：沿出口走到委託的街區 b_oldport_pier（出口 E1，走了 3 段）
+ROUTE oldport 註：軟斷點「移動（地鐵，到另一站）」：冒煙「正式世界・oldport」斷在第 7 步「移動（地鐵，到另一站）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_lubo）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站））：不在站的標記上
+ROUTE oldport 註：出發後：報告 出發去做「破壞・下層：樣本區」。｜你進了「破壞・下層：樣本區」，共 3 個階段。；副本 run 有；等著的事件 無
+ROUTE oldport 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE oldport 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE oldport 註：階段的戰鬥輸了（lose）：走戰敗
+ROUTE oldport 註：委託階段戰敗：df_stripped_oldport_van，已接受結果
+ROUTE oldport 註：階段玩完：failed（共 13 份報告）
+ROUTE oldport 註：結算相關報告：正門：和冰桶司機打了 7 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 374。
+ROUTE oldport 註：委託狀態 failed；現金 7250 → 7250
+ROUTE oldport 註：結算：委託狀態 failed；待領 0 件（無）；現金＋帳戶 7250 → 7250（扣了開銷的話會減少，這不算斷點）
+ROUTE oldport 註：先回應了 1 件眼前的事
+ROUTE oldport 註：委託打輸：戰敗事件 df_stripped_oldport_van；委託狀態 active
+ROUTE oldport 註：委託階段戰敗：df_stripped_oldport_van，已接受結果
+ROUTE oldport 註：一般敵人：win；報告 1 份；測試用的街區：和巡守隊員打了 1 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 296。
+ROUTE oldport 註：具名柊：投降後報告 3 份
+ROUTE oldport 註：等著的戰敗事件：df_duel_hiiragi（在內容裡）
+ROUTE oldport 註：先回應了 1 件眼前的事
+ROUTE oldport 註：戰敗走完後人在：b_oldport_pier ；時間 1 天 16 點
+ROUTE oldport 註：BOND 被擋的分佈 {"好感門檻（親密度）":63,"前置任務或旗標":3}；例：bq_mugi：小麥的親密度要在 70 以上 ｜ ex_kajiwara：還沒有發生過需要的那件事，或還沒有發生過需要的那件事
+ROUTE oldport 註：S3：走正式入口 shuttle 進 st_platform：活動開了（甲板；要 2 樓要再走樓梯或俱樂部入口）
+ROUTE oldport 註：BOND 擋開窗（vl_ezekiel 節點 vl_ezekiel_1）：at 原始＝{"where":"site","site":"st_platform","floor":2}；位置＝{"district":"glass_shore","block":"b_glass_shore_marina","facility":"F7"}；mapKind＝"site"
+ROUTE oldport 註：軟斷點「BOND 線・繞過補旗標後開一條」：冒煙「正式世界・oldport」斷在第 15 步「BOND 線・繞過補旗標後開一條」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_lubo）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你不在這個任務點的地方。
+ROUTE oldport 註：軟斷點「商店買賣」：冒煙「正式世界・oldport」斷在第 15 步「商店買賣」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_lubo）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE oldport 註：軟斷點「存檔再讀檔」：冒煙「正式世界・oldport」斷在第 15 步「存檔再讀檔」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_lubo）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE oldport 註：軟斷點「推進 14 天」：冒煙「正式世界・oldport」斷在第 15 步「推進 14 天」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_lubo）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE oldport 註：推進 14 天後的報告前綴：
+ROUTE oldport 註：新旗標（0）：無
+ROUTE sakura：建角 → 睡覺 → 換衣服 → 接委託 → 繞過：付車資 → 沿出口走到站 → 出發（護送・檢查哨） → 委託失敗（階段輸了，接受結果） → 委託失敗的結算 → 委託打輸接上 → 戰鬥（一般，打贏） → 戰鬥（具名，打輸） → 戰敗接受 → BOND 分析
+ROUTE sakura 斷點：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・sakura」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_chihaya））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE sakura 註：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・sakura」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_chihaya））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE sakura 註：走出口 E1：b_sakuramachi_senbon → b_sakuramachi_theater（目標 b_sakuramachi_theater，還要 0 段）
+ROUTE sakura 註：沿出口走到委託的街區 b_sakuramachi_theater（出口 E1，走了 1 段）
+ROUTE sakura 註：軟斷點「移動（地鐵，到另一站）」：冒煙「正式世界・sakura」斷在第 7 步「移動（地鐵，到另一站）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_chihaya）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站））：不在站的標記上
+ROUTE sakura 註：出發後：報告 出發去做「護送・檢查哨」。｜你進了「護送・檢查哨」，共 3 個階段。；副本 run 有；等著的事件 無
+ROUTE sakura 註：先回應了 1 件眼前的事
+ROUTE sakura 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE sakura 註：階段的戰鬥輸了（lose）：走戰敗
+ROUTE sakura 註：委託階段戰敗：df_lesson_guard_underground，已接受結果
+ROUTE sakura 註：階段玩完：failed（共 8 份報告）
+ROUTE sakura 註：結算相關報告：耳語裡雇主的聲音壓得很低，說既然你們都進去了，順便把三樓那個人的抽屜也清空。他說這件另外算錢。
+ROUTE sakura 註：委託狀態 failed；現金 6750 → 6750
+ROUTE sakura 註：結算：委託狀態 failed；待領 0 件（無）；現金＋帳戶 6750 → 6750（扣了開銷的話會減少，這不算斷點）
+ROUTE sakura 註：委託打輸：戰敗事件 df_lesson_guard_underground；委託狀態 active
+ROUTE sakura 註：委託階段戰敗：df_lesson_guard_underground，已接受結果
+ROUTE sakura 註：一般敵人：win；報告 1 份；測試用的街區：和巡守隊員打了 1 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 154。
+ROUTE sakura 註：具名柊：投降後報告 3 份
+ROUTE sakura 註：等著的戰敗事件：df_duel_hiiragi（在內容裡）
+ROUTE sakura 註：先回應了 1 件眼前的事
+ROUTE sakura 註：戰敗走完後人在：b_sakuramachi_theater ；時間 1 天 16 點
+ROUTE sakura 註：BOND 被擋的分佈 {"好感門檻（親密度）":63,"前置任務或旗標":3}；例：bq_mugi：小麥的親密度要在 70 以上 ｜ ex_kajiwara：還沒有發生過需要的那件事，或還沒有發生過需要的那件事
+ROUTE sakura 註：S3：走正式入口 shuttle 進 st_platform：活動開了（甲板；要 2 樓要再走樓梯或俱樂部入口）
+ROUTE sakura 註：BOND 擋開窗（vl_ezekiel 節點 vl_ezekiel_1）：at 原始＝{"where":"site","site":"st_platform","floor":2}；位置＝{"district":"glass_shore","block":"b_glass_shore_marina","facility":"F7"}；mapKind＝"site"
+ROUTE sakura 註：軟斷點「BOND 線・繞過補旗標後開一條」：冒煙「正式世界・sakura」斷在第 15 步「BOND 線・繞過補旗標後開一條」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_chihaya）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你不在這個任務點的地方。
+ROUTE sakura 註：軟斷點「商店買賣」：冒煙「正式世界・sakura」斷在第 15 步「商店買賣」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_chihaya）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE sakura 註：軟斷點「存檔再讀檔」：冒煙「正式世界・sakura」斷在第 15 步「存檔再讀檔」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_chihaya）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE sakura 註：軟斷點「推進 14 天」：冒煙「正式世界・sakura」斷在第 15 步「推進 14 天」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_chihaya）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・地面面打完、結算、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：你在外海平台裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。
+ROUTE sakura 註：推進 14 天後的報告前綴：
+ROUTE sakura 註：新旗標（0）：無
+ROUTE under：建角 → 睡覺 → 換衣服 → 接委託 → 繞過：付車資 → 沿出口走到站 → 出發（抹除・目標樓層） → 委託失敗的結算 → 委託打輸接上 → 戰鬥（一般，打贏） → 戰鬥（具名，打輸） → 戰敗接受 → BOND 分析
+ROUTE under 斷點：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・under」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_bookshop））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE under 註：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・under」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_bookshop））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ROUTE under 註：走出口 E1：b_under_platform_market → br_under_catways（目標 b_under_bookstreet，還要 3 段）
+ROUTE under 註：走出口 E2：br_under_catways → b_under_drain_hall（目標 b_under_bookstreet，還要 2 段）
+ROUTE under 註：走出口 E4：b_under_drain_hall → br_under_shaft_books（目標 b_under_bookstreet，還要 1 段）
+ROUTE under 註：走出口 E2：br_under_shaft_books → b_under_bookstreet（目標 b_under_bookstreet，還要 0 段）
+ROUTE under 註：沿出口走到委託的街區 b_under_bookstreet（出口 E2，走了 4 段）
+ROUTE under 註：軟斷點「移動（地鐵，到另一站）」：冒煙「正式世界・under」斷在第 7 步「移動（地鐵，到另一站）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_bookshop）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站））：不在站的標記上
+ROUTE under 註：出發後：報告 出發去做「抹除・目標樓層」。｜你進了「抹除・目標樓層」，共 3 個階段。；副本 run 有；等著的事件 無
+ROUTE under 註：先回應了 1 件眼前的事
+ROUTE under 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE under 註：繞過：保全崗守備砍成 2 個（1 個崗）
+ROUTE under 註：階段的步驟丟錯：這個階段沒有開這一面。；撤退收掉副本
+ROUTE under 註：階段玩完：active（共 13 份報告）
+ROUTE under 註：結算相關報告：無
+ROUTE under 註：委託狀態 active；現金 7250 → 7250
+ROUTE under 註：軟斷點「委託・地面面打完、結算」：冒煙「正式世界・under」斷在第 8 步「委託・地面面打完、結算」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_bookshop）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發）：階段打完但委託狀態是 active
+ROUTE under 註：結算：委託狀態 active；待領 0 件（無）；現金＋帳戶 7250 → 7250（扣了開銷的話會減少，這不算斷點）
+ROUTE under 註：委託打輸：戰敗事件 df_robbed_nora_roof；委託狀態 active
+ROUTE under 註：委託階段戰敗：df_robbed_nora_roof，已接受結果
+ROUTE under 註：一般敵人：win；報告 1 份；測試用的街區：和巡守隊員打了 1 回合，勝利。敵人全部倒下或退出：勝利。拿到現金晶片 305。
+ROUTE under 註：具名柊：投降後報告 3 份
+ROUTE under 註：等著的戰敗事件：df_duel_hiiragi（在內容裡）
+ROUTE under 註：先回應了 1 件眼前的事
+ROUTE under 註：戰敗走完後人在：b_under_bookstreet ；時間 1 天 17 點
+ROUTE under 註：BOND 被擋的分佈 {"好感門檻（親密度）":63,"前置任務或旗標":3}；例：bq_mugi：小麥的親密度要在 70 以上 ｜ ex_kajiwara：還沒有發生過需要的那件事，或還沒有發生過需要的那件事
+ROUTE under 註：軟斷點「BOND 線・繞過補旗標後開一條」：冒煙「正式世界・under」斷在第 14 步「BOND 線・繞過補旗標後開一條」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_bookshop）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：「抹除・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+ROUTE under 註：軟斷點「商店買賣」：冒煙「正式世界・under」斷在第 14 步「商店買賣」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_bookshop）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：「抹除・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+ROUTE under 註：軟斷點「存檔再讀檔」：冒煙「正式世界・under」斷在第 14 步「存檔再讀檔」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_bookshop）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：「抹除・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+ROUTE under 註：軟斷點「推進 14 天」：冒煙「正式世界・under」斷在第 14 步「推進 14 天」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_bookshop）、繞過：開局沒錢，補 500 付車資、移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）、委託・出發、委託・回報拿錢（結算）、委託・打輸一次（投降）、戰鬥・一般敵人打贏、戰鬥・具名柊（en_nm_pth_gunner_2）打輸（繞過：我方血量 1）、戰敗事件走完並接受、BOND 線・第 1 天被擋的原因）：「抹除・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+ROUTE under 註：推進 14 天後的報告前綴：
+ROUTE under 註：新旗標（0）：無
+
+ ❯ tests/long/formal-full-game.test.ts (7 tests | 7 failed) 58492ms
+   ❯ 正式世界整局冒煙（SMOKE-formal-full） (7)
+     × 出身 hive：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天 7309ms
+     × 出身 corp：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天 6460ms
+     × 出身 nomad：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天 9466ms
+     × 出身 pleasure：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天 11291ms
+     × 出身 oldport：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天 9259ms
+     × 出身 sakura：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天 7320ms
+     × 出身 under：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天 7381ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/long/formal-full-game.test.ts > 正式世界整局冒煙（SMOKE-formal-full） > 出身 hive：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天
+Error: 斷了 7 處（見 ROUTE hive 註），第一處：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・hive」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ ❯ tests/long/formal-full-game.test.ts:395:28
+    393|     const soft = notes.filter((n) => n.startsWith(SOFT))
+    394|     rows.push({ origin, route, breakpoint: soft[0] ?? null, notes })
+    395|     if (soft.length) throw new Error(`斷了 ${soft.length} 處（見 ROUTE ${or…
+       |                            ^
+    396|   })().catch((e: Error) => {
+    397|     if (!rows.some((r) => r.origin === origin)) rows.push({ origin, ro…
+ ❯ tests/long/formal-full-game.test.ts:409:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/long/formal-full-game.test.ts > 正式世界整局冒煙（SMOKE-formal-full） > 出身 corp：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天
+Error: 斷了 10 處（見 ROUTE corp 註），第一處：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・corp」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_alian））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ ❯ tests/long/formal-full-game.test.ts:395:28
+    393|     const soft = notes.filter((n) => n.startsWith(SOFT))
+    394|     rows.push({ origin, route, breakpoint: soft[0] ?? null, notes })
+    395|     if (soft.length) throw new Error(`斷了 ${soft.length} 處（見 ROUTE ${or…
+       |                            ^
+    396|   })().catch((e: Error) => {
+    397|     if (!rows.some((r) => r.origin === origin)) rows.push({ origin, ro…
+ ❯ tests/long/formal-full-game.test.ts:409:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/long/formal-full-game.test.ts > 正式世界整局冒煙（SMOKE-formal-full） > 出身 nomad：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天
+Error: 斷了 7 處（見 ROUTE nomad 註），第一處：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・nomad」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_mara））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ ❯ tests/long/formal-full-game.test.ts:395:28
+    393|     const soft = notes.filter((n) => n.startsWith(SOFT))
+    394|     rows.push({ origin, route, breakpoint: soft[0] ?? null, notes })
+    395|     if (soft.length) throw new Error(`斷了 ${soft.length} 處（見 ROUTE ${or…
+       |                            ^
+    396|   })().catch((e: Error) => {
+    397|     if (!rows.some((r) => r.origin === origin)) rows.push({ origin, ro…
+ ❯ tests/long/formal-full-game.test.ts:409:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/long/formal-full-game.test.ts > 正式世界整局冒煙（SMOKE-formal-full） > 出身 pleasure：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天
+Error: 斷了 7 處（見 ROUTE pleasure 註），第一處：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・pleasure」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_monroe））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ ❯ tests/long/formal-full-game.test.ts:395:28
+    393|     const soft = notes.filter((n) => n.startsWith(SOFT))
+    394|     rows.push({ origin, route, breakpoint: soft[0] ?? null, notes })
+    395|     if (soft.length) throw new Error(`斷了 ${soft.length} 處（見 ROUTE ${or…
+       |                            ^
+    396|   })().catch((e: Error) => {
+    397|     if (!rows.some((r) => r.origin === origin)) rows.push({ origin, ro…
+ ❯ tests/long/formal-full-game.test.ts:409:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/long/formal-full-game.test.ts > 正式世界整局冒煙（SMOKE-formal-full） > 出身 oldport：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天
+Error: 斷了 6 處（見 ROUTE oldport 註），第一處：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・oldport」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_lubo））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ ❯ tests/long/formal-full-game.test.ts:395:28
+    393|     const soft = notes.filter((n) => n.startsWith(SOFT))
+    394|     rows.push({ origin, route, breakpoint: soft[0] ?? null, notes })
+    395|     if (soft.length) throw new Error(`斷了 ${soft.length} 處（見 ROUTE ${or…
+       |                            ^
+    396|   })().catch((e: Error) => {
+    397|     if (!rows.some((r) => r.origin === origin)) rows.push({ origin, ro…
+ ❯ tests/long/formal-full-game.test.ts:409:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  tests/long/formal-full-game.test.ts > 正式世界整局冒煙（SMOKE-formal-full） > 出身 sakura：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天
+Error: 斷了 6 處（見 ROUTE sakura 註），第一處：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・sakura」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_chihaya））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ ❯ tests/long/formal-full-game.test.ts:395:28
+    393|     const soft = notes.filter((n) => n.startsWith(SOFT))
+    394|     rows.push({ origin, route, breakpoint: soft[0] ?? null, notes })
+    395|     if (soft.length) throw new Error(`斷了 ${soft.length} 處（見 ROUTE ${or…
+       |                            ^
+    396|   })().catch((e: Error) => {
+    397|     if (!rows.some((r) => r.origin === origin)) rows.push({ origin, ro…
+ ❯ tests/long/formal-full-game.test.ts:409:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  tests/long/formal-full-game.test.ts > 正式世界整局冒煙（SMOKE-formal-full） > 出身 under：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天
+Error: 斷了 7 處（見 ROUTE under 註），第一處：軟斷點「移動到別的區（計程車）」：冒煙「正式世界・under」斷在第 5 步「移動到別的區（計程車）」（前面做完：建角（出身、住處、白給）、在家・睡覺、在家・換衣服、委託・接（中間人 fx_bookshop））：沒有去過別的街區的站（去過的：無），計程車與地鐵都到不了別的區
+ ❯ tests/long/formal-full-game.test.ts:395:28
+    393|     const soft = notes.filter((n) => n.startsWith(SOFT))
+    394|     rows.push({ origin, route, breakpoint: soft[0] ?? null, notes })
+    395|     if (soft.length) throw new Error(`斷了 ${soft.length} 處（見 ROUTE ${or…
+       |                            ^
+    396|   })().catch((e: Error) => {
+    397|     if (!rows.some((r) => r.origin === origin)) rows.push({ origin, ro…
+ ❯ tests/long/formal-full-game.test.ts:409:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed (7)
+   Start at  07:29:30
+   Duration  61.90s (tests 95%, transform 3%, import 2%)
+
