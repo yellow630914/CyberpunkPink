@@ -605,8 +605,8 @@ export interface StockRow {
 
 function stockRange(rules: TradeRules, it: TradeItem): [number, number] {
   for (const t of it.tags ?? []) if (rules.stock_by_tag[t]) return rules.stock_by_tag[t]!
-  // 一件成品一個（TRADE 2 節「裝備每件 1 個」）：義體成品的 category 是 part，不然會照零件算 2～5 個（M7-small-13）
-  if ((it.tags ?? []).includes('product')) return [1, 1]
+  // 一件成品一個（TRADE 2 節「裝備每件 1 個」）：武器與護甲照類別的規則（沒寫是 1）；義體成品的 category 是 part，不然會照零件算 2～5 個（M7-small-13）
+  if ((it.tags ?? []).includes('product')) return it.category === 'part' ? [1, 1] : (rules.stock_by_category[it.category] ?? [1, 1])
   return rules.stock_by_category[it.category] ?? rules.stock_default
 }
 

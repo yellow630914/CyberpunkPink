@@ -1590,3 +1590,4 @@
 - 2026-12-06（總指揮）：IMP-45 審定：型係數、甲板、企業限定都轉了；hm_nb_rei 的中間人改成 fx_kuga；總包 4676 筆，check-pack 0 錯。
 - 2026-12-06（總指揮）：開 IMP-40-formal-base，先把正式世界包的產生步驟做好；任務進包後重跑即可。
 - 2026-12-06（總指揮）：IMP-40-formal-base 審定：正式基本世界產出到 engine/packs/base/pack.formal.json（54 種，約 4678 筆，check-pack 0 錯）；換掉空殼的工作留給 UI-formal-load。
+- 2026-12-06（總指揮）：開 UI-formal-load。介面改成載入正式世界不需要等任務線：之後任務進包，重跑 build_all 就會更新。
