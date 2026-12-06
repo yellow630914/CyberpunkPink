@@ -3512,7 +3512,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
 | 2660 | **沒寫 legal 的照等級補**：物品、設計圖、零件沒寫 `legal` 的，存進登錄表時照 `GRADE_LEGAL` 補（I、II `free`，III `permit`，IV、V `banned`；沒寫等級先補 I 級，所以是 `free`；`gradeLegal` 收到不是 1～5 的值也當 I 級）；寫了的 `legal` 照寫的；傳進 `load` 的那一份不改 | ITEMS 1.1 節；ADR 0065 第一、二節 | `tests/features/M7-small-10.test.ts`「不變式 2660」 |
-| 2661 | **生體件與外皮的例外**：零件 `material: 'bio'` 不管等級與防掃描都是 `free`；`type: 'skin'` 沒帶防掃描是 `free`，帶防掃描的照等級；防掃描（`partAntiScan`）是 `stats.scan_block` 大於 0，或 `traits` 有 `scan_immune`、`scan_proof`（`SCAN_TRAITS`）；`partUnscannable` 是生體件或帶防掃描；設計圖的槽（`require` 與 `optional`）至少一個、每一個都寫 `material: 'bio'` 的是 `free`，其餘照等級；物品只看等級 | ITEMS 1.1 節、第 9 節；EQUIPMENT 6.3 節；CRAFTING 3.4、8.1 節；ADR 0065 第二、三節 | `tests/features/M7-small-10.test.ts`「不變式 2661」 |
+| 2661 | **生體件與外皮的例外**：零件 `material: 'bio'` 不管等級與防掃描都是 `free`；`type: 'skin'` 沒帶防掃描是 `free`，帶防掃描的照等級；防掃描（`partAntiScan`）是 `stats.scan_block` 大於 0，或 `traits` 有 `scan_immune`、`scan_proof`（`SCAN_TRAITS`）；`partUnscannable` 是生體件或帶防掃描；設計圖的槽（`require` 與 `optional`）至少一個、每一個都寫 `material: 'bio'` 的是 `free`，其餘照等級；物品只看等級（服裝的例外見不變式 2663，M7-small-11） | ITEMS 1.1 節、第 9 節；EQUIPMENT 6.3 節；CRAFTING 3.4、8.1 節；ADR 0065 第二、三節 | `tests/features/M7-small-10.test.ts`「不變式 2661」 |
 | 2662 | **讀合法性的地方讀同一個值**：條件 `has_item` 與 `stackLegal`、成品（`productOf`：設計圖與零件補過的值裡最嚴，全生體照舊 `free`）、trade（`goodsOf`、`productItem`、`fenceable`）、npcs 的送禮（`giftGain` 的冒犯）、`home_seize` 讀到的都是登錄表裡補過的值，沒有一處另外預設 `free` | ADR 0065 第一節；ADR 0064 第三節 | `tests/features/M7-small-10.test.ts`「不變式 2662」 |
 
 ## M7-small-11（使用者 2026-12-06 的三項裁決：服裝一律自由與服裝怎麼認、帶防掃描的外皮 II 級自由、傀儡只能選敵方；改寫總表第四部分 S10-1、S10-2、D1；dev/work/M7-small-11.md、dev/adr/0066）
