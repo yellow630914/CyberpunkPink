@@ -638,7 +638,7 @@ export function productPoolCategory(bp: Pick<BlueprintEntry, 'kind' | 'armor'>):
 export function candidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry, brand?: string | readonly string[]): Array<TradeItem & { price: number }> {
   const brands = brandList(brand)
   const items = k.content.list<TradeItem>('item')
-    .filter((it): it is TradeItem & { price: number } => priced(it) && it.grade <= type.grade_max && matches(it, type.catalog) && (brands === undefined || (isText((it as { brand?: unknown }).brand) && brands.includes((it as { brand: string }).brand))))
+    .filter((it): it is TradeItem & { price: number } => priced(it) && it.grade <= type.grade_max && matches(it, type.catalog) && (brands === undefined || brands.includes((it as { brand?: unknown }).brand as string)))
   const products = (k.content.hasKind('blueprint') ? k.content.list<BlueprintEntry>('blueprint') : [])
     .filter((bp) => bp.grade <= type.grade_max && !k.content.has('item', bp.id) && (brands === undefined || brands.includes(bp.brand)))
     .flatMap((bp) => {

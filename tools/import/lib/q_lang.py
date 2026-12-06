@@ -247,13 +247,14 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
                 continue
             add('affinity', {nid: {'min': to_int(m.group('n'))}})
             continue
-        m = re.match(r'^(?P<w>[一-鿿]{2,8}?)(?:的)?好感\s*(?:≥|>=)\s*' + _N + r'$', seg_n) or re.match(r'^(?P<w>[一-鿿]{2,8}?)(?:的)?好感\s*' + _N + r'\s*以上$', seg_n)
+        m = re.match(r'^(?P<w>[一-鿿]{2,8}?)(?:的)?好感\s*(?P<op>≥|>=|≤|<=)\s*' + _N + r'$', seg_n) or re.match(r'^(?P<w>[一-鿿]{2,8}?)(?:的)?好感\s*' + _N + r'\s*以上$', seg_n)
         if m:
             fid = cx.names.faction(m.group('w'))
             if fid is None:
                 probs.append(prob('dict-miss', seg, f'「{m.group("w")}」不是勢力名'))
                 continue
-            add('favor', {fid: {'min': to_int(m.group('n'))}})
+            # ≤（IMP-46：vl_ezekiel 的「黑泉好感 ≤ 40」）：引擎的 favor 條件有 max（含）
+            add('favor', {fid: ({'max': to_int(m.group('n'))} if 'op' in m.groupdict() and m.group('op') in ('≤', '<=') else {'min': to_int(m.group('n'))})})
             continue
         m = re.match(r'^(?P<w>[一-鿿]{2,8}?)(?:的)?敵對值\s*(?P<op><|低於|≥|>=|≤|<=|高於|>)\s*' + _N + r'$', seg_n)
         if m:

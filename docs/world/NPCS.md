@@ -144,6 +144,9 @@
 | 諾瓦 | `npc_nova` | runner | female | 45 | — | `under`／`b_under_relay` | `netrunner` 主職 5 |
 | 卡門 | `npc_carmen` | runner | female | 44 | — | `oldport`／`b_oldport_night_market` | `idol` 主職 5 |
 | 莫里森 | `npc_morrison` | runner | female | 44 | `starbelle` | `rustbelt`／`b_rustbelt_mech_graveyard` | `pilot` 主職 5 |
+| 槿 | `npc_mukuge` | citizen | female | 成年 | `maids` | `sakuramachi`／`b_sakuramachi_dorms` | `socialite` 主職 2 |
+| 金章女僕 | `npc_maid_gold` | staff | female | 成年 | `maids` | `sakuramachi`／`b_sakuramachi_theater` | — |
+| 親衛隊長 | `npc_guard_captain` | citizen | male | 成年 | `guard` | `sakuramachi`／`b_sakuramachi_senbon` | — |
 
 - **這張表沒有的欄位**（文件沒寫，匯入時另補或留空；AUDIT-sliceC G6′）：`bridge`（橋上的表現）、`sink`（沉溺）、`tendencies`（`tg_` 傾向標籤）、`haunts`（行程出沒的街區）、`affinity_gates`（好感門檻）、`secret.gate`（秘密的解鎖條件）。其中八十位的「秘密」目前都只有文字，沒有旗標，七十九處 `secret.gate` 要等任務線寫完才補。
 
@@ -2553,3 +2556,22 @@
 | 諾瓦 | 你剛被企業的子網追蹤，一隻藍色的像素鳥飛過來，在你的化身上啄了一下，追蹤度掉了 10 | 內海；被追蹤度 60 以上時，一成的機會 | 「被抓過一次的年輕人，有人會去把他們撈出來。」 |
 | 卡門 | 千本通的屋簷下，一個穿男用襯衫的女人聽著地下二階傳出來的練團聲，聽到一半就走了 | 櫻町千本通；下午 | 「第一個沒有畢業的公司偶像，現在還在唱，地點每天換，轉播站開場前一個小時才說。」 |
 | 卡門 | 某一場地下偶像的演出最後一排，有人在最後一首時赤腳站著鼓掌 | 任何地下偶像的演出；黃金時段；一成的機會 | 「《貓町日和》的重製版用的那首主題曲，原唱是一個撕掉合約的人。」 |
+
+## 11. 任務裡補的三位人物（最小條目）
+
+（DOC-Q3，2026-12-06，補 DOC-Q2 的 Q-5；總指揮審定。QUESTS 的任務點寫了這三個名字的親密度、名冊候選，轉換器查不到 id，所以先補最小的條目。**三位都是成年人**，年齡只寫「成年」；外貌、性格、台詞留給之後潤色，或交給玩家的 AI 依情況寫。id、`kind`、`faction`、`home`、`paths` 在第 1.5 節的表裡。）
+
+### 槿——白鷺千早要接走的前家政課女僕
+
+- **她是誰**：緋櫻家政課出來的女僕，成年人，住在櫻町社宅群（QUESTS `fx_chihaya`）。千早請玩家把她從社宅群接出來，登記成女僕公會的銅章女僕；進名冊時主職名媛 2 階（暫定）。
+- **鉤子**：`fx_chihaya` ① 千早的三件委託裡「請不要接」的那一件，就是接她；② 接她去公會，③ 之後橘靜（家政課課長）親自來接她回家。
+
+### 金章女僕——女僕公會的金章
+
+- **她是誰**：女僕公會的金章女僕，成年人。QUESTS 裡有兩處用到：`fx_chihaya` ⑤ 公會的三位金章女僕投票決定要不要和緋櫻解約（每位一次交涉，或花一個中人情）；`fc_maids` 的考核裡有一位具名的金章女僕「玖月」（敵人 `en_maid_gold`，II 級首領）。這一筆是「金章女僕」這個身分的代表（暫定，不分是哪一位）。
+- **鉤子**：投票與考核。
+
+### 親衛隊長——對家的地下偶像的親衛隊長，名叫鐵板
+
+- **他是誰**：成年男性，對家地下偶像的親衛隊長，名叫鐵板，QUESTS `pth_idol` 的具名首領（`en_grd_undercap` 的具名版，I 級或 II 級），帶人去剪電線；大舞台的結局給他親密度 +10。
+- **鉤子**：`pth_idol` ③ 屋頂村、緋夜祭的兩場，和 ⑤ 的大舞台。

@@ -373,7 +373,7 @@ function start() {
   // 選的包跟著開新局一起交給引擎（newGame 的 packs）：整件事成功才換世界，失敗時進行中的那一局完全不動
   let blocked: ReturnType<typeof e.newGame>
   try {
-    blocked = e.newGame({ seed: Date.now() % 2147483647, run: makeRunId(), rules: rulesFromUi(st.s), draft: draft.value, start: demoIs.value ? startKind.value : 'normal', demo: demoIs.value ? demoOpts.value : { on: false }, packs: chosenPacks.value, world: worldKind.value })
+    blocked = e.newGame({ seed: Date.now() % 2147483647, run: makeRunId(), rules: rulesFromUi(st.s), draft: draft.value, start: demoOn.value ? startKind.value : 'normal', demo: demoIs.value ? demoOpts.value : { on: false }, packs: chosenPacks.value, world: worldKind.value })
   } catch (err) { ui.toast(`世界包沒有套上：${(err as Error).message}`, 'warn'); stepIdx.value = 0; return }
   if (blocked.length) { stepIdx.value = stepOf(BLOCK_STEP[blocked[0].step]); ui.toast(blocked[0].reason, 'warn'); e.creation.previewRules(rulesFromUi(st.s)); return }
   g.character.name = basic.name.trim()

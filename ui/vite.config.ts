@@ -17,8 +17,8 @@ export default defineConfig({
   preview: { port: 5318, strictPort: true },
   // 酒館預設的匯入在 module Worker 裡跑（M7-ui-st）；Worker 用 ES 格式，才能和主程式共用引擎的模組
   worker: { format: 'es' },
-  // 正式基本世界（engine/packs/base/pack.json，約 3.5 MB）單獨一個區塊：和程式分開快取；它本身就超過警告線，所以線拉到 4500 KB。
-  build: { outDir: 'dist', chunkSizeWarningLimit: 4500, rollupOptions: { output: { manualChunks: (id: string) => (id.endsWith('engine/packs/base/pack.json') ? 'formal-world' : undefined) } } },
+  // 正式基本世界（engine/packs/base/pack.json，約 3.5 MB）單獨一個區塊：和程式分開快取（壓縮後約 800 KB）；警告線照舊（800 KB；這一塊和原本就超過的主程式塊都會警告，不影響建置）。
+  build: { outDir: 'dist', chunkSizeWarningLimit: 800, rollupOptions: { output: { manualChunks: (id: string) => (id.endsWith('engine/packs/base/pack.json') ? 'formal-world' : undefined) } } },
   // 單條測試與 beforeAll 之類的時限 30 秒，和引擎的主套件一樣（dev/adr/0022 F13；M7-red-sweep）：預設的 5 秒在容器裡
   // 別的代理同時跑整套時不夠——repro「同一份重現跑兩次」、M6-ui-quest「失敗再試」單獨跑約 3 秒，整套平行跑加上別的負載就超過 5 秒。
   // 時限只是擋卡死，不是效能的門檻；單條要更久的照舊在那一條或檔頭寫。

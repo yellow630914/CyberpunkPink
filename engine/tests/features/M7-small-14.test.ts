@@ -16,6 +16,7 @@ import { arrive, worldFeature } from '../../src/features/world'
 import { METER_CONTENT, makeGame, meterFeature, testMeter } from '../../src/testkit'
 
 type Rec = Record<string, any>
+type Ent = Rec & { id: string }
 
 // ===================================================================================================================
 // 商店只賣自家牌子
@@ -88,7 +89,7 @@ const mkTrade = (pack: ContentPack = tradePack()) =>
 type TG = ReturnType<typeof mkTrade>
 const shelf = (g: TG, s: string): string[] => stockOf(g.k, g.state, s).map((r) => r.item)
 const poolOf = (g: TG, s: string): string[] => {
-  const e = g.k.content.get<Rec>('shop', s)!
+  const e = g.k.content.get<Ent>('shop', s)!
   return candidatesOf(g.k, g.k.content.get('shop_type', e.type) as never, e.brand).map((i) => i.id)
 }
 
@@ -102,7 +103,7 @@ describe('不變式 2672：shop.brand 的格式（牌子 id 或牌子 id 的陣�
     for (const v of ['', '  ', [], [''], ['hz', 3], 7, { id: 'hz' }, true]) expect(shopProblems({ ...base, brand: v }).join('')).toContain(bad)
     // 載入時：寫錯的店進不來
     const g = mkTrade()
-    expect(g.k.content.get<Rec>('shop', 's_two')!.brand).toEqual(['hz', 'kl'])
+    expect(g.k.content.get<Ent>('shop', 's_two')!.brand).toEqual(['hz', 'kl'])
     expect(brandList('hz')).toEqual(['hz'])
     expect(brandList(['hz', 'kl'])).toEqual(['hz', 'kl'])
     expect(brandList(undefined)).toBeUndefined()
@@ -117,8 +118,8 @@ describe('不變式 2673：店有寫 brand 時，商品池只收同牌子的；�
     expect(shelf(g, 's_kl')).toEqual(['bp_kl_arm', 'bp_kl_pistol', 'bp_kl_vest'])
     // 每一件列出來的成品，設計圖的牌子都是這間店的牌子
     for (const s of ['s_hz', 's_kl', 's_two']) {
-      const want = [g.k.content.get<Rec>('shop', s)!.brand].flat()
-      for (const id of shelf(g, s).filter((i) => i.startsWith('bp_'))) expect(want).toContain(g.k.content.get<Rec>('blueprint', id)!.brand)
+      const want = [g.k.content.get<Ent>('shop', s)!.brand].flat()
+      for (const id of shelf(g, s).filter((i) => i.startsWith('bp_'))) expect(want).toContain(g.k.content.get<Ent>('blueprint', id)!.brand)
     }
   })
 
