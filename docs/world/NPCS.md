@@ -2592,6 +2592,7 @@
 | 小椿 | `npc_tsubaki` | citizen | female | 26 | `eden` | `kabuki42`／`b_kabuki42_mid_south` | — |
 | 阿暮 | `npc_amu` | citizen | male | 31 | `whisper` | `under`／`b_under_platform_market` | — |
 | 小蕎 | `npc_xiaoqiao` | citizen | female | 21 | — | `under`／`b_under_platform_market` | — |
+| 墨七 | `npc_moqi` | citizen | female | 58 | — | `oldport`／`b_oldport_pier` | — |
 
 ### 阿海——舊港碼頭的老船工
 
@@ -2612,3 +2613,8 @@
 
 - **她是誰**：成年女性，21 歲，地下層淺層的溺感者，被貞網局鎖橋，橋上的鎖讓她連抑制劑的提醒都收不到（QUESTS `rg_lock` ②）。
 - **鉤子**：`rg_lock` ②：玩家打進她的橋解開鎖，她進名冊候選。
+
+### 墨七——退休的光紋刺青師
+
+- **她是誰**：成年女性，58 歲，做了三十年光紋刺青，手抖了才收店，舊店在舊港碼頭；欠胭脂堂一筆錢，一輩子的圖稿押在茶樓（海棠樓）的保險櫃裡（QUESTS `rg_signet` ②）。
+- **鉤子**：`rg_signet` ②：玩家替她談債、偷回圖稿，或讓她在自己身上刺最後一幅。

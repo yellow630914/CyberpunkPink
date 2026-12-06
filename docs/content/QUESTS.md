@@ -4280,31 +4280,40 @@
 
 - **一句話**：每樣東西都寫著是誰的，牠想知道你身上寫的是誰。
 - **系列 id**：`rg_signet`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「標記」有或深，或在 `wa_col_signet_brush` 選了洗掉；信譽有號；門町。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_mark }`；信譽有號。
+- **開頭的說明**：地點在門町。沒有「標記」標籤的玩家在 `wa_col_signet_brush` 選了洗掉時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
 - **標籤**：🔞 `rogue:落款`、`tendency:標記`。
 
 **任務點**
 
-1. **還沒乾的印**（`open`）：`net`，門町；story。她的筆尖在你手腕上方停了一下，說你身上的字太少了。`rg_signet_open`。
-2. **① 第一枚簽章**（`origin`）：`at: { where: net, net: rg_signet_origin }`（一張從屋頂垂下來的長卷，寫滿名字）；check。調查 DC 13 找到長卷的第一個名字：Signet 第一枚簽章蓋在一份兩個人的租屋合約上，兩個名字靠得很近。失敗 `time +1`。成功 `rg_signet_origin`、`sink +3`、`rogue_signet +1`。
-3. **② 墨七的圖稿**（`want`）
-   - 在哪：`block`，舊港碼頭，墨七的舊店；之後是胭脂堂的茶樓。條件：`rg_signet_origin`。
-   - 發生什麼：墨七（58 歲）做了三十年光紋刺青，手抖了才收店，欠胭脂堂的錢拿圖稿抵押。落款要的是那批圖稿。
-   - 做法（選一）：
-     - 談（交涉 DC 16，找紅綃；胭脂堂好感 20 以上）：成功替墨七把債轉成分期，圖稿拿回來，`favor rouge +3`、`rg_signet_talked`。失敗 `favor rouge −2`。
-     - 偷：選項立 `rg_signet_pick_steal`，接新點 ③a「偷」（kind `commission`，委託 id `rg_signet_c_steal`，`requires: rg_signet_pick_steal`；AUDIT-quests Q13：選項不能帶委託副本；原本的「完成設 …」放那一點的 `success`：`rg_signet_stolen`）。委託內容：奪取（實體），主面現實，小型三個階段，等級 II（舊港）：① 摸清楚〔現實、內海〕茶樓的換班 ② 進去〔現實、內海〕後廚的暗門 ③ 拿到手並帶出來〔現實〕保險櫃。戰敗事件 `ransom`；直播目標：不驚動前廳的客人。成功 `rg_signet_stolen`、`hostility rouge +5`。
-     - 讓墨七重畫（交涉 DC 13）：她要你讓她在你身上刺最後一幅，免費。主角多一個光紋刺青（外觀，AI 寫圖樣），`rg_signet_redrawn`、`affinity 墨七 +8`。
-   - 完成：`rg_signet_want_done`、`sink +3`。
-4. **③ 落款，或洗掉**（`end`）：`net`，門町；`rg_signet_want_done`；choice。
-   - **讓牠在你背上一筆一劃落一次款，再和牠做愛**：`rg_signet_end_signed`、`sink +2`。主角身上多一個落款的印（外觀；牆外的居民都看得見）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 落款]]（她一筆一劃寫在你背上）。
-   - **把一個記號洗掉**：選一個：一個強制裝上的調校（不用手術就拆掉）、一個光紋刺青、或一個別人留在你身上的印記狀態。`rg_signet_end_wash`。契約不在可以洗掉的範圍內。
+1. **還沒乾的印**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海的門町。她的筆尖在你手腕上方停了一下，說你身上的字太少了。
+   成功：設 `rg_signet_open`。
+2. **① 第一枚簽章**（`origin`）｜不寫 at｜條件：`rg_signet_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_signet_origin`（一張從屋頂垂下來的長卷，寫滿名字）。
+   檢定：調查 DC 13。找到長卷的第一個名字：Signet 第一枚簽章蓋在一份兩個人的租屋合約上，兩個名字靠得很近。
+   成功：設 `rg_signet_origin`；沉溺 +3；`rogue_signet +1`。
+   失敗：`time +1`。
+3. **② 墨七的圖稿**（`want`）｜at：`block` 舊港・碼頭（墨七的舊店；之後是胭脂堂的茶樓）｜條件：`rg_signet_origin`｜kind：`choice`
+   墨七（58 歲）做了三十年光紋刺青，手抖了才收店，欠胭脂堂的錢拿圖稿抵押。落款要的是那批圖稿。三種做法選一。
+   選項：
+   - 談（胭脂堂好感 20 以上，交涉 DC 16）：成功：設 `rg_signet_talked`；設 `rg_signet_want_done`；胭脂堂好感 +3；沉溺 +3。失敗：胭脂堂好感 −2。敘述：找紅綃；成功替墨七把債轉成分期，圖稿拿回來。
+   - 偷：成功：設 `rg_signet_pick_steal`。敘述：偷了之後就不能談。
+   - 讓墨七重畫（交涉 DC 13）：成功：設 `rg_signet_redrawn`；設 `rg_signet_want_done`；墨七親密度 +8；沉溺 +3。敘述：她要你讓她在你身上刺最後一幅，免費；主角多一個光紋刺青（外觀，AI 寫圖樣）。
+3a. **偷**｜at：同上｜條件：`rg_signet_pick_steal`｜kind：委託副本
+   選項不能帶委託副本（AUDIT-quests Q13），所以接在新點上；委託 id `rg_signet_c_steal`。
+   - 委託副本：奪取（實體），主面現實，小型 3 階段（摸清楚〔現實、內海〕茶樓的換班 → 進去〔現實、內海〕後廚的暗門 → 拿到手並帶出來〔現實〕保險櫃），等級 II（舊港），戰敗事件 `ransom`。直播目標：不驚動前廳的客人。
+   成功：設 `rg_signet_stolen`；設 `rg_signet_want_done`；胭脂堂的敵對值 +5；沉溺 +3。
+4. **③ 落款，或洗掉**（`end`）｜不寫 at｜條件：`rg_signet_want_done`｜kind：`choice`
+   地點在門町。
+   選項：
+   - 讓牠在你背上落一次款：成功：設 `rg_signet_end_signed`；沉溺 +2。敘述：她一筆一劃寫在你背上，再和牠做愛；主角身上多一個落款的印（外觀；牆外的居民都看得見）。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 落款]]。
+   - 把一個記號洗掉：成功：設 `rg_signet_end_wash`。敘述：選一個：一個強制裝上的調校（不用手術就拆掉）、一個光紋刺青、或一個別人留在你身上的印記狀態；契約不在可以洗掉的範圍內。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 落款 | `rg_signet_end_signed` | `sink +3`、`rogue_signet +1`；「標記」→ 深 | — | 獨特零件「落款」（II，外皮） |
-| 洗掉 | `rg_signet_end_wash` | `sink +3`；「標記」→ 深；那個記號消失 | — | 墨七的一張圖稿：光紋刺青的外觀，穿著時誘惑 +1（I 級飾品） |
+- **落款**（`rg_signet_end_signed`）：沉溺 +3；`rogue_signet +1`；`tendency { tag: tg_mark, to: deep }`；物品「落款」。敘述：獨特零件「落款」（II，外皮）。
+- **洗掉**（`rg_signet_end_wash`）：沉溺 +3；`tendency { tag: tg_mark, to: deep }`。敘述：那個記號消失；墨七的一張圖稿：光紋刺青的外觀，穿著時誘惑 +1（I 級飾品）。
 
 **可錯過／互斥／期限**：② 三選一 ✕（偷了之後就不能談）；③ ✕。
 
