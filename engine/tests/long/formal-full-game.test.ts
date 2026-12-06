@@ -137,6 +137,16 @@ function walkToBlock(g: Game, target: string, notes: string[], banned: Set<strin
   else notes.push(`沿出口走到委託的街區 ${target}（出口 ${first}，走了 ${depth + 1} 段）`)
 }
 
+/** 收掉還開著的副本：戰鬥還開著就先投降（打輸，合法），再撤退。 */
+async function closeRun(g: Game, notes: string[]): Promise<void> {
+  if (g.battle) {
+    await surrender(g)
+    notes.push('收副本：先投降收掉開著的戰鬥')
+    if (defeatOf(g.state)) takeDefeat(g, notes)
+  }
+  if (readRun(g.state)) g.commit(retreat(g.k, g.state))
+}
+
 /** 委託的階段輸了：戰敗事件照第一個選得了的選項走完，最後「接受結果」。 */
 function takeDefeat(g: Game, notes: string[]): void {
   const d = defeatOf(g.state)
@@ -512,7 +522,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             } catch (e) {
               // 階段的步驟丟錯（例如走不到）：記下來，撤退收掉副本，之後的步驟才跑得下去
               notes.push(`階段的步驟丟錯：${(e as Error).message}；撤退收掉副本`)
-              if (readRun(g.state)) g.commit(retreat(g.k, g.state))
+              await closeRun(g, notes)
               break
             }
             // 輸了：接受結果；fails_commission 為 false 的事件委託還在，回到選分支接著打（下一圈）
@@ -520,7 +530,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           }
           // 階段都玩完了還 active（輸了、事件不結束委託）：撤退收掉這個副本，不然之後的步驟都被擋（合法的撤退）
           if (jobOf(g.state, jobId)?.status === 'active' && readRun(g.state)) {
-            g.commit(retreat(g.k, g.state))
+            await closeRun(g, notes)
             notes.push('委託還 active：撤退收掉副本（合法的撤退）')
           }
           notes.push(`階段玩完：${jobOf(g.state, jobId)?.status ?? '?'}（共 ${rs.length} 份報告）`)
@@ -722,8 +732,12 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           const shops = (C.shop ?? []) as { id: string; block: string; district?: string }[]
           const here = g.state.location.block
           // 挑有現貨的店：現貨來自 stockOf；每一件照 buyBlock（同 shopView 的可買條件）過一遍，找到能買的那一件
-          const withStock = shops.filter((s) => stockOf(g.k, g.state, s.id).length > 0)
+          // 黑市倉庫的信譽門檻是設計：挑店時排除進不了的店（至少一件現貨可買）
+          const canBuy = (id: string) => stockOf(g.k, g.state, id).some((r) => (['cash', 'cred'] as const).some((p) => !buyBlock(g.k, g.state, id, r.item, 1, p)))
+          const withStock = shops.filter((s) => stockOf(g.k, g.state, s.id).length > 0 && canBuy(s.id))
           const shop = withStock.find((s) => s.block === here) ?? withStock[0]
+          // 錢的繞過：補 5000（標明），這一車要付的錢不夠時用
+          g.commit(systemDraft('test.bypass_cash', [{ op: 'cred', delta: 5000 }], '（繞過）商店結帳的錢不夠，測試補 5000。') as never)
           if (!shop) throw new Error(`所有店的現貨都是 0（${shops.length} 間）`)
           if (shop.block !== here) bypassPlace(g, shop.block, undefined, '繞過：放到店的街區')
           const rowItems = stockOf(g.k, g.state, shop.id).map((r) => r.item)

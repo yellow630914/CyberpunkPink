@@ -3620,6 +3620,14 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 |---|---|---|---|
 | 2697 | **`special_map.fits` 的每一項寫短碼（委託類型 id 去掉 `ct_type_`）或全 id 都對得上那個類型；有現實面階段的類型沒有任何地圖的 `fits` 含它時，載入出警告**：所有拿 `fits` 比對類型的地方都用同一個 `mapFitsType`（`features/fixer/gen.ts`），生成現實面挑圖時也是；沒有 `ct_type_` 前綴的類型 id 短碼就是自己（示意世界的 `t_tw_hit` 照舊）；短碼與全 id 可以混著寫；`fixer` 的 `warnings` 對每一型（`stages` 或 `extra` 的 `faces` 含 `meat`）查一次，一型一句，不擋載入；沒有現實面階段的類型不查；正式包開局後七個出身的中間人看板都大於 0 件 | DATA 9.3 節 `fits` 的說明；M2-commission-gen「地圖從 fits 含這個類型的模板裡抽」；ADR 0074；B116 | `tests/features/FIX-fits.test.ts`「不變式 2697」；`tests/long/formal-board.test.ts` |
 
+## FIX-scale（B119：委託的現實面遭遇照出戰人數執行時縮減；dev/work/FIX-scale.md、dev/adr/0075）
+
+測試在 `tests/features/FIX-scale.test.ts`（算式與示意世界的委託）與 `tests/features/M2-commission-run.test.ts` 的「不變式 2698」（走真的副本；describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2698 | **委託現實面開一個階段的地圖時，遭遇照出戰人數執行時縮減，模板不改**：出戰人數 `squadOf` 是主角加 `state.party` 裡查得到的夥伴（至少 1，同行不算）；不足四人時預算 = 模板那一組遭遇的點數（雜兵 1、精英 2.5、首領 5）− 1.5 × 少的人數（一般遭遇 4 點：1 人 −0.5、2 人 1、3 人 2.5、4 人 4；首領戰 8 點、輕的 2 點、重的 5.5 點各用自己的基準），從遭遇的尾巴往前砍到點數不超過預算，**至少留 1 個**（空的遭遇還是空的）；四人以上原樣、**不加敵人**；`scaleEncounter` 的 `keep` 標了的敵人不砍（全部必留就一個也不砍）；縮減排在連動的少一半與敵對值的多幾個之後、整組（含事件多出來的人）一起算，詞條多的那一場遭遇用同一個函式，增援不縮減，`replay` 照那一刻的人數再算；縮減過的那一場，強攻（與 `replay`）那份報告的 `narration.results` 多一句「隊伍只有 N 人，守備照人數縮減：A 個減成 B 個（預算 X 點）」，沒縮減的不說；點數表 `RANK_POINTS` 和 `ENEMY_CURVE.points` 同一張 | ENEMIES 第 13 節；COMMISSION_TEMPLATES「遭遇的寫法」；COMMISSIONS 6.1 節；ADR 0075；B119 | `tests/features/FIX-scale.test.ts`；`tests/features/M2-commission-run.test.ts`「不變式 2698」；`tests/features/M2-fix-review.test.ts`「應修 7」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

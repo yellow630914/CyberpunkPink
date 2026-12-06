@@ -13,7 +13,7 @@ import { defeatFeature } from '../../src/features/defeat'
 import { enemiesFeature } from '../../src/features/enemies'
 import { exploreFeature } from '../../src/features/explore'
 import {
-  COMMISSION_ALLOW, breathe, checkGoal, chooseBranch, chooseFace, commissionFeature, commissionProblems, commissionView, encounterAfter, enterDraft, finish, milestone, playScene, readRun, replay, retreat,
+  COMMISSION_ALLOW, breathe, checkGoal, chooseBranch, chooseFace, commissionFeature, commissionProblems, commissionView, encounterAfter, enterDraft, finish, milestone, playScene, readRun, replay, retreat, squadOf,
 } from '../../src/features/commission'
 import { TEST_COMBAT, makeActor, makeGame, observed, playOut, stateHash, testWeapon } from '../../src/testkit'
 
@@ -1257,5 +1257,112 @@ describe('竊聽花（M4-followups）：條件 malware_leak 成立時，警戒�
     const t = setup({ features: [LEAK], patch: { flags: { leak: true } } as never })
     enter(t.game, { alert_start: 95 })
     expect(runOf(t.game).alert).toBe(100)
+  })
+})
+
+// ===================================================================================================================
+// 不變式 2698（FIX-scale、B119、dev/adr/0075）：現實面的遭遇照出戰人數縮減（ENEMIES 第 13 節：預算是對四人的面算的，每少一人 −1.5）
+// 純函式的逐格預期在 tests/features/FIX-scale.test.ts；這裡走真的副本：選面、選分支之後看保全崗的守備、報告的說明。
+// ===================================================================================================================
+
+describe('不變式 2698：委託遭遇照出戰人數縮減（現實面）', () => {
+  /** 第一階段的遭遇換成 encounter、出戰 squad 人；選面、強攻，回傳保全崗的位階、強攻那份報告的說明。 */
+  function stageOne(squad: number, encounter: string[], extra: Rec = {}, defOf: (d: typeof DEF) => void = () => {}) {
+    const def = JSON.parse(JSON.stringify(DEF)) as typeof DEF
+    ;(def.stages[0]!.faces.meat as Rec).encounter = encounter
+    defOf(def)
+    const { game } = setup({ squad, content: [{ ...PACK, content: { ...PACK.content, commission: [def as never] } }] })
+    expect(squadOf(game.state)).toBe(squad)
+    enter(game, extra)
+    face(game)
+    const [r] = pick(game, 'assault')
+    const foes = encounter.length > 0 ? guardFoes(game) : []
+    return { game, ranks: foes.map((f) => f.rank), seeds: foes.map((f) => f.seed), notes: r!.narration?.results ?? [] }
+  }
+  const SCALED = /照人數縮減/
+
+  it('出戰人數是主角加進隊伍的夥伴（至少 1）', () => {
+    for (const n of [1, 2, 3, 4, 5]) expect(squadOf(setup({ squad: n }).game.state)).toBe(n)
+  })
+
+  it('一般遭遇（四個雜兵）：1 人 1 個、2 人 1 個、3 人 2 個、4 人 4 個、5 人還是 4 個（不加敵人）', () => {
+    const m4 = ['minion', 'minion', 'minion', 'minion']
+    expect(stageOne(1, m4).ranks).toEqual(['minion'])
+    expect(stageOne(2, m4).ranks).toEqual(['minion'])
+    expect(stageOne(3, m4).ranks).toEqual(['minion', 'minion'])
+    expect(stageOne(4, m4).ranks).toEqual(m4)
+    expect(stageOne(5, m4).ranks).toEqual(m4)
+  })
+
+  it('從尾巴砍：留下來的敵人 seed 還是原本的第幾個（前面的不變）', () => {
+    expect(stageOne(3, ['minion', 'minion', 'minion', 'minion']).seeds).toEqual(['cm_t1/1/1', 'cm_t1/1/2'])
+  })
+
+  it('預設的三個敵人（雜兵、雜兵、精英，4.5 點）：3 人砍掉精英、2 人與 1 人只剩一個雜兵；4 人以上原樣', () => {
+    expect(stageOne(4, ['minion', 'minion', 'elite']).ranks).toEqual(['minion', 'minion', 'elite'])
+    expect(stageOne(5, ['minion', 'minion', 'elite']).ranks).toEqual(['minion', 'minion', 'elite'])
+    expect(stageOne(3, ['minion', 'minion', 'elite']).ranks).toEqual(['minion', 'minion'])
+    expect(stageOne(2, ['minion', 'minion', 'elite']).ranks).toEqual(['minion'])
+    expect(stageOne(1, ['minion', 'minion', 'elite']).ranks).toEqual(['minion'])
+  })
+
+  it('首領戰（首領加三個雜兵，8 點）：預算以它自己的點數為準，4 人原樣、3 人少一個雜兵、2 人以下只剩首領（至少留 1 個）', () => {
+    const boss = ['boss', 'minion', 'minion', 'minion']
+    expect(stageOne(4, boss).ranks).toEqual(boss)
+    expect(stageOne(5, boss).ranks).toEqual(boss)
+    expect(stageOne(3, boss).ranks).toEqual(['boss', 'minion'])
+    expect(stageOne(2, boss).ranks).toEqual(['boss'])
+    expect(stageOne(1, boss).ranks).toEqual(['boss'])
+  })
+
+  it('輕的遭遇（兩個雜兵，2 點）：單人也留 1 個；沒有守備的階段不會因為縮減多出人來', () => {
+    expect(stageOne(1, ['minion', 'minion']).ranks).toEqual(['minion'])
+    expect(stageOne(4, ['minion', 'minion']).ranks).toEqual(['minion', 'minion'])
+    const none = stageOne(1, [])
+    expect(none.ranks).toEqual([])
+    expect(extOf(none.game).guards).toEqual({})
+  })
+
+  it('縮減寫進強攻那份報告的說明（人數、幾個減成幾個）；沒縮減的不說', () => {
+    const solo = stageOne(1, ['minion', 'minion', 'minion', 'minion'])
+    expect(solo.notes.filter((t) => SCALED.test(t))).toEqual(['隊伍只有 1 人，守備照人數縮減：4 個減成 1 個（預算 0 點）。'])
+    expect(stageOne(3, ['minion', 'minion', 'minion', 'minion']).notes).toContain('隊伍只有 3 人，守備照人數縮減：4 個減成 2 個（預算 2.5 點）。')
+    expect(stageOne(4, ['minion', 'minion', 'minion', 'minion']).notes.some((t) => SCALED.test(t))).toBe(false)
+    expect(stageOne(5, ['minion', 'minion', 'minion', 'minion']).notes.some((t) => SCALED.test(t))).toBe(false)
+    // 少人但遭遇本來就只有一個：沒有縮減就不說
+    expect(stageOne(1, ['minion']).notes.some((t) => SCALED.test(t))).toBe(false)
+  })
+
+  it('對方找麻煩多出來的雜兵（encounter_plus）在尾巴，人少時先被砍；四人照加', () => {
+    expect(stageOne(4, ['minion', 'minion', 'elite'], { encounter_plus: 1 }).ranks).toEqual(['minion', 'minion', 'elite', 'minion'])
+    expect(stageOne(3, ['minion', 'minion', 'elite'], { encounter_plus: 1 }).ranks).toEqual(['minion', 'minion'])
+    expect(stageOne(1, ['minion', 'minion', 'elite'], { encounter_plus: 1 }).ranks).toEqual(['minion'])
+  })
+
+  it('連動的「少一半」在先、縮減在後（預算以模板的點數算）：第二階段（雜兵、雜兵、精英 4.5 點）拿到 badge，少一半剩 2 個雜兵；3 人（預算 3 點）放得下不再砍，2 人（1.5 點）再砍到 1 個', async () => {
+    const three = setup({ squad: 3 }).game
+    enter(three)
+    await playFight(three)
+    face(three)
+    pick(three, 'assault')
+    expect(guardFoes(three).map((f) => f.rank)).toEqual(['minion', 'minion'])
+    const two = setup({ squad: 2 }).game
+    enter(two)
+    await playFight(two)
+    face(two)
+    pick(two, 'assault')
+    expect(guardFoes(two).map((f) => f.rank)).toEqual(['minion'])
+  })
+
+  it('再來一次（replay）也照目前的人數縮減', () => {
+    const { game } = setup({ squad: 1 })
+    enter(game)
+    face(game)
+    pick(game, 'assault')
+    expect(guardFoes(game).map((f) => f.rank)).toEqual(['minion'])
+    stand(game, 1, 7)
+    game.commit(exploreFeature.useHere(game.k, game.state, 'leave'))
+    game.commit(replay(game.k, game.state))
+    expect(guardFoes(game).map((f) => f.rank)).toEqual(['minion'])
   })
 })
