@@ -1570,3 +1570,4 @@
   - 任務線（quest）還沒轉換，正式與暫定資料都是 0 筆：開 IMP-38（匯入計畫第 9 步）。
   - ability、path、origin、perk、encounter、arena_foe、deep_sea、maze_table、net_site、npc_life 還在用 engine/data 的暫定資料：開 AUDIT-base-kinds 核對。
   - 第 12 步整合（正式基本世界、介面改載）還沒做。
+- 2026-12-06（使用者）：先不做白箱。白箱 T3 停掉了，還沒有產出任何檔案；白箱與邊界測試規劃保留，等使用者說再開。
