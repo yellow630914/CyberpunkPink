@@ -1109,7 +1109,7 @@
 
 ### 東門的查貨（`ev_st_bridge_east_inspect`）
 
-- **在哪、條件**：街頭（`enter_bridge`）；東門；`requires: has_item { tag: 違禁 }`（帶著違禁品標籤的東西；S16）。
+- **在哪、條件**：街頭（`enter_bridge`）；東門；`requires: has_item { legal: banned }`（身上帶著違禁品；S16）。
 - **類型**：麻煩；權重 4。
 - **開場**：市警的檢查哨把每一個背包都倒在檢查台上，他們查貨，不太看人。你身上的東西在掃描器上亮了一格紅。
 - **選項**：

@@ -66,8 +66,8 @@ def _check_leaf(c: dict, names: Optional[Names]) -> None:
     if probs:
         p = probs[0]
         raise CondError(f'條件「{kind}」{p["path"] or ""}：{p["msg"]}')
-    if kind == 'has_item' and not ('id' in body or 'tag' in body):
-        raise CondError('條件「has_item」id 與 tag 至少寫一個（設計書沒寫是哪一種物品）')
+    if kind == 'has_item' and not ('id' in body or 'tag' in body or 'legal' in body):
+        raise CondError('條件「has_item」id、tag、legal 至少寫一個（設計書沒寫是哪一種物品）')
     if kind == 'neighborhood' and False:
         pass
     if names is not None:

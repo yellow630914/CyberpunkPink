@@ -3495,6 +3495,16 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2652 | **寫到的風格查不到只警告**：`contentWarnings` 最後接 `styleWarnings`——種類的 `styles`（物品的 `style_pick.from` 與 `style.tag`、設計圖的 `style.tag`、零件的 `style_tag`、SKIN 的 `style`，`from_skin` 與 `custom` 不算）與任何深度、kind 登記了 `styles` 的條件（`style.tag`、`skin_style.tag`、`has_outfit.style`、`wearing` 子句的 `style`）；每處一句、開頭「<種類>/<id>：」；風格表是空的不查；載入不擋、玩家的包不剔除（警告記在那個包上） | 總指揮審定（M7-small-7「載入檢查」）；dev/project.md 最高準則；ADR 0063 第三節 | `tests/features/M7-small-7.test.ts`「不變式 2652」 |
 | 2653 | **買的時候沒寫 from 要在風格表裡**：`chosenStyleProblems` 的 `known`（風格表的 id）在 style_pick 沒寫 from 時查；有 from 只看 from；`known` 沒給或是空的不查；trade 的 `planCheckout` 傳 `styleIds`，表裡沒有的一句「<道具>沒有「x」這個風格可以選。」；效果 `item` 的 styles 照舊只看 from | ADR 0063 第四節 | `tests/features/M7-small-7.test.ts`「不變式 2653」 |
 
+## M7-small-9（條件 `has_item` 收合法性 `legal`、核心的 `stackLegal`；EVENTS_CITY 東門的查貨；dev/work/M7-small-9.md、dev/adr/0064）
+
+測試在 `tests/features/M7-small-9.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2654 | **has_item 的 legal**：`legal` 是一個合法性或它們的陣列（任一個）；只數 `stackLegal` 在清單裡的那幾疊，件數合計到 `min`（沒寫 1）；和 `id`、`tag` 一起寫時寫了的全部要對上；沒寫 legal 的物品照載入時補的暫定值（`free`），不是對不上；背包空的或都對不上不成立 | ADR 0064 第一、三節；LIFE 3.1；ITEMS 第 1 節 | `tests/features/M7-small-9.test.ts`「不變式 2654」 |
+| 2655 | **一疊東西的合法性 `stackLegal`**：照物品（`item.legal`）→ 設計圖做成的成品（`productOf` 的 legal：設計圖與零件裡最嚴，全生體 free，沒有零件照 stock）→ 零件（`stackPart`，內嵌的未登錄零件照它自己寫的）→ 其餘背包種類（`legal` 是字串才算）的順序，第一個找得到的算；查不到或值不在 `LEGALITIES` 是 undefined，對不上任何合法性 | ADR 0064 第二節；CRAFTING 第 4 節 | `tests/features/M7-small-9.test.ts`「不變式 2655」 |
+| 2656 | **has_item 的格式、說明句與參數表**：`id`、`tag`、`legal` 至少一個；`legal` 不是合法性、空陣列、陣列裡有一個不是合法性都擋（訊息有「legal」）；說明句「要有違禁的東西」「要有 2 件許可或違禁的東西」「要有帶「x」標籤、違禁的東西」「要有違禁的<名字>」（合法性的中文名是核心的 `LEGALITY_NAMES`），沒寫 legal 的照舊；參數表 `condition/has_item` 的 `legal` 是 `oneOf`（一個值或非空陣列，值就是 `LEGALITIES`），三個參數都沒寫時三格都報必填，例子有一筆只寫 `legal: banned` | ADR 0064 第一節 | `tests/features/M7-small-9.test.ts`「不變式 2656」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。
@@ -3628,3 +3638,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2497 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
 | 2498 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
 | 2499 | （跳號（M7-DD2 用到 2481、M7-night-skills 從 2500 起），還沒用） | — | — |
+| 2657 | （保留給 M7-small-9（用到 2656），還沒用） | — | — |
+| 2658 | （保留給 M7-small-9（用到 2656），還沒用） | — | — |
+| 2659 | （保留給 M7-small-9（用到 2656），還沒用） | — | — |
