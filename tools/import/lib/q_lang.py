@@ -15,12 +15,15 @@ from .ev_clauses import ClauseResult, parse_clause
 from .ev_lang import LangError, norm, parse_loose, split_top, to_int
 from .ev_names import Names
 
-__all__ = ['Cx', 'parse_requires', 'parse_check', 'parse_outcome', 'prob', 'REP_WORDS', 'HOURS_WORDS']
+__all__ = ['Cx', 'parse_requires', 'parse_check', 'parse_outcome', 'prob', 'REP_WORDS', 'HOURS_WORDS', 'parse_hours']
 
 # 信譽階（DATA 14.5「rep」）
 REP_WORDS = {'無名': 0, '熟面孔': 1, '有號': 2, '搶手': 3, '頂尖': 4, '傳說': 5}
 # 時段詞 → 鐘點區間（CORE_RULES 時段表：清晨 3～7、上午 7～11、中午 11～15、下午 15～19、黃金時段 19～23、深夜 23～3；events.json 的 time_words：夜晚＝prime＋late、白天＝前四段）
 HOURS_WORDS = {'夜晚': [19, 3], '深夜': [23, 3], '白天': [3, 19], '夜': [19, 3]}
+# 時段表（CORE_RULES 第 6 節）：每個時段 [起, 迄)，深夜跨午夜
+SLOTS = {'清晨': (3, 7), '上午': (7, 11), '中午': (11, 15), '下午': (15, 19), '黃金時段': (19, 23), '晚間': (19, 23), '深夜': (23, 3), '夜晚': (19, 3), '入夜': (19, 3), '夜': (19, 3), '白天': (3, 19)}
+_SLOT_RE = '|'.join(sorted(SLOTS, key=len, reverse=True))
 ATTR_WORDS = {'身體': 'body', '反射': 'reflex', '技術': 'tech', '智識': 'intellect', '意志': 'resolve', '魅力': 'charm'}
 
 _FLAG = re.compile(r'^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$')
@@ -46,6 +49,59 @@ def _skills() -> list:
         from .ev_names import ROOT
         _SK.extend(json.load(open(os.path.join(ROOT, 'engine', 'data', 'rules', 'skills.json'), encoding='utf-8')))
     return _SK
+
+
+def _hours_of(a: int, b: int) -> set:
+    out, h = set(), a % 24
+    while True:
+        out.add(h)
+        h = (h + 1) % 24
+        if h == b % 24:
+            return out
+
+
+def parse_hours(text: str) -> Optional[list]:
+    """時段的寫法（封閉）：時段名（清晨、上午、中午、下午、黃金時段、深夜；夜晚、入夜、夜、白天）、
+    「A 至 B」（A 的起到 B 的迄）、「X 或 Y」「X 與 Y」「X、Y」（要接得起來）、「X 以外」（補集）、「X 之後」（X 結束到凌晨 3 點）。
+    括號裡的字是說明、不讀；「遊戲內」不讀。讀不出來或接不成一段回 None；整天回 None 不是條件（回 []）。"""
+    s = re.sub(r'（[^）]*）|\([^)]*\)', '', norm(text)).replace('遊戲內', '').strip().strip('。，, ').strip()
+    if not s:
+        return None
+    neg = False
+    if s.endswith('以外'):
+        neg, s = True, s[:-2].strip()
+    after = False
+    if s.endswith('之後'):
+        after, s = True, s[:-2].strip()
+    hours: set = set()
+    for part in re.split(r'或|與|、|及', s):
+        part = part.strip()
+        if not part:
+            return None
+        m = re.fullmatch(r'(' + _SLOT_RE + r')\s*至\s*(' + _SLOT_RE + r')', part)
+        if m:
+            hours |= _hours_of(SLOTS[m.group(1)][0], SLOTS[m.group(2)][1])
+            continue
+        if part in SLOTS:
+            a, b = SLOTS[part]
+            if after:
+                hours |= _hours_of(b, 3) if b != 3 else set()
+            else:
+                hours |= _hours_of(a, b)
+            continue
+        return None
+    if neg:
+        hours = set(range(24)) - hours
+    if not hours:
+        return None
+    if len(hours) == 24:
+        return []
+    starts = [h for h in hours if (h - 1) % 24 not in hours]
+    if len(starts) != 1:
+        return None
+    a = starts[0]
+    b = (a + len(hours)) % 24
+    return [a, b if b != 0 else 24]
 
 
 def prob(cls: str, text: str, reason: str, hold: bool = True) -> dict:
@@ -112,8 +168,23 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
         if m:
             add('hours', [int(m.group(1)), int(m.group(2))])
             continue
-        if seg_n in HOURS_WORDS:
-            add('hours', list(HOURS_WORDS[seg_n]))
+        hrs = parse_hours(seg)
+        if hrs is not None:
+            if hrs:
+                add('hours', hrs)
+            continue
+        if re.match(r'^.{1,4}不必在名冊上$', seg_n):
+            continue   # 說明：開頭的話題不要求她在名冊上
+        if re.match(r'^(?:她|他)要在名冊上$', seg_n):
+            if cx.npc:
+                add('roster', {cx.npc: True})
+            continue
+        if re.match(r'^主角身上至少一件義體$', seg_n):
+            add('cyber', {'min': 1})
+            continue
+        m = re.match(r'^距離第\s*(\d+)\s*步(?:遊戲內)?滿\s*(\d+)\s*(週|天|日)$', seg_n)
+        if m:
+            add('_wait', {'step': int(m.group(1)), 'hours': int(m.group(2)) * (168 if m.group(3) == '週' else 24)})
             continue
         m = re.match(r'^信譽\s*(' + '|'.join(REP_WORDS) + r')$', seg_n)
         if m:

@@ -96,9 +96,18 @@ class TestConvert(unittest.TestCase):
         self.assertEqual(n1['extra'][0]['later']['after_hours'], 72)
         self.assertEqual(n2['requires']['flag'] if 'flag' in n2['requires'] else n2['requires'].get('flags'), {'key': 'bq_wait_mugi_1'} if 'flag' in n2['requires'] else n2['requires']['flags'])
 
-    def test_multi_scene_options_held(self):
-        cls = {(u['id'], u['class']) for u in self.r['unresolved'] if u['hold']}
-        self.assertIn(('bq_shiori', 'doc-vs-engine'), cls)
+    def test_multi_scene_options_not_held(self):
+        # M7-small-12（ADR 0067）：一條路徑最多一個場景，選項各帶一個照收
+        bad = [u for u in self.r['unresolved'] if '個選項各帶一個成人場景' in u['reason']]
+        self.assertEqual(bad, [])
+
+    def test_hours_grammar(self):
+        from lib.q_lang import parse_hours
+        self.assertEqual(parse_hours('清晨或深夜'), [23, 7])
+        self.assertEqual(parse_hours('黃金時段與深夜以外（白天）'), [3, 19])
+        self.assertEqual(parse_hours('下午至深夜'), [15, 3])
+        self.assertEqual(parse_hours('黃金時段之後'), [23, 3])
+        self.assertIsNone(parse_hours('打烊後'))
 
     def test_embedded_inventory(self):
         emb = quests.split_embedded()

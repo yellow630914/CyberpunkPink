@@ -155,7 +155,7 @@
    潘妮問你，她錄到的這一段可不可以發（帶子不外流）。
    選項：
    - 同意：成功：她拿到一段素材（日常），潘妮親密度 +3；設 `org_corp_tape`。
-   - 拒絕：成功：她刪掉，說「下次一定讓我發」，親密度不變；設 `org_corp_tape`。
+   - 拒絕：成功：她刪掉，說「下次一定讓我發」；設 `org_corp_tape`。
 4. **四號塔的夜**｜at：`block` 蜂巢・四號塔（自己的單位）｜條件：`org_corp_tape`｜kind：`story`
    柚在你門把上掛了一盒飯糰，說是前輩搬家的賀禮，他從去年冬天就住在你隔壁了。雷把那張回收單貼在冰箱上，說這是你自由的第一張證明。阿蓮收下潘妮的泡麵錢，付清你的報酬，說以後缺錢可以先跟她拿（欠的要還）。
    成功：設 `org_rules_done`、`fx_lian_rules`、`org_corp_done`、`org_done`。
@@ -257,9 +257,9 @@
    🔞 客人由程式生成，性別照篩選；你可以選擇戴上半夢的晶片（加 `puppet_amnesia`，醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）或不戴。場景由玩家結束；結束時他把記憶卡的位置說了出來。（AUDIT-quests Q19：任務沒有登場角色，客人由程式生成寫不出來；新開一件成人事件 `ev_q_org_pleasure_editor`：`cast: { a: { gen: { kind: citizen } } }`，帶原本的 `adult_scene`。）
    成功：`event_seed { id: ev_q_org_pleasure_editor }`，設 `org_pleasure_editor_seeded`、`org_pleasure_shift`、`org_pleasure_got`。
 3d. **陪酒**｜at：`block` 四十二番街・中城段・北（半夢）｜條件：`org_pleasure_pick_drink`｜kind：`check`
-   你陪那位編輯喝到第三杯，他開始把狗仔的事當成笑話講。成人題材關掉時代班改成這一條；開著時也可以選。
+   成人題材關掉時，代班改成這一條陪酒（開著時也可以選），成功時一樣問到記憶卡的位置。
    檢定：表演 DC 13。
-   成功：他把記憶卡的位置說了出來；設 `org_pleasure_got`。
+   成功：設 `org_pleasure_got`。
 3e. **記憶卡**｜at：`block` 四十二番街・中城段・北（半夢）｜條件：`org_pleasure_got`｜kind：`choice`
    記憶卡裡有琥珀的臉。夢露問你要不要把整張卡交給她，還是留一份備份（帶子不外流）。
    選項：
@@ -283,35 +283,48 @@
 
 - **一句話**：替陸伯到夜市碼頭收一筆四百塊的帳，不准砸攤。
 - **系列 id**：`org_oldport`
-- **開頭**：`start: { kind: auto, requires: { has_perk: { perk: origin_oldport } } }`（出身是建角給的 perk `origin_<id>`；「新遊戲」「信譽無名」不寫：auto 開局第一次檢查就成立，一條線只開一次，AUDIT-quests Q15）；舊港・倉庫的隔間。
+- **開頭**：`auto`；條件：`has_perk { perk: origin_oldport }`。
+- **開頭的說明**：出身是建角給的 perk `origin_<id>`；「新遊戲」「信譽無名」不寫：auto 開局第一次檢查就成立，一條線只開一次（AUDIT-quests Q15）。地點是舊港・倉庫的隔間。
 - **標籤**：無。
 
 **任務點**
 
-1. **海棠樓**｜at：`block` 舊港（海棠樓 1F）｜條件：開場｜kind：`story`
+1. **海棠樓**｜at：`block` 舊港・碼頭（海棠樓 1F）｜條件：開場｜kind：`story`
    陸伯坐在茶樓臨水的那一桌，用算盤敲了一下桌子叫你坐下。他講行規的方式是一句一句當成字據講，講完四條，又補了一條胭脂堂的老規矩：海棠樓裡不准動武。他把一張欠條推給你：夜市碼頭一個賣二手電池的攤主欠堂口 C$400（討債的小委託，I 級）。
    成功：設 `org_oldport_lu`；拿到先付的 C$72。
-2. **奈奈的笑**｜at：`block` 舊港（賭船「福星」）｜條件：`org_oldport_lu`｜kind：`check`
+2. **奈奈的笑**｜at：`block` 舊港・碼頭（賭船「福星」）｜條件：`org_oldport_lu`｜kind：`check`
    奈奈在賭船的甲板上叫你，喊的還是小時候的稱呼。她說她知道那個攤主把錢藏在哪，但這個消息要你欠她一個小人情。她笑得很甜，你知道她在說話之前已經算好了。
    檢定：街頭直覺 DC 10（看出她其實還有別的事想問你，但沒問）。
-   選項：收下消息（你欠奈奈一個小人情，設 `org_oldport_tip`）／不收。
    成功：設 `org_oldport_nana`，奈奈親密度 +2。
-3. **夜市碼頭的攤**｜at：`block` 舊港（夜市碼頭）｜條件：`org_oldport_nana`；`hours` 20～4｜kind：`choice`，接 `check` 或 `combat`
+2a. **奈奈的消息**｜at：同上｜條件：`org_oldport_nana`｜kind：`choice`
+   收下消息，你就欠奈奈一個小人情。
+   選項：
+   - 收下消息：成功：設 `org_oldport_tip`、`org_oldport_asked`。
+   - 不收：成功：設 `org_oldport_asked`。
+3. **夜市碼頭的攤**｜at：`block` 舊港・夜市碼頭｜條件：`org_oldport_asked`；`hours` 20～4｜kind：`choice`
    攤主請了兩個喝醉的祭典組的人站在攤子旁邊。他說錢這週真的沒有。
    選項：
-   - 用奈奈的消息（要 `org_oldport_tip`）：調查 DC 10，在電池箱的夾層找到錢。
-   - 說服他分期：交涉 DC 13。成功：陸伯接受分期，帳一格一格排好。
-   - 嚇他：威嚇 DC 13。
-   - 動手：`combat`，酒客 ×2（`en_fest_reveler`，I 級雜兵）、地下層的野犬 ×1（`en_nora_hound`）。戰敗：`afterparty`（不算失敗）。打完之後攤子如果被打翻（戰鬥中有人倒在攤子那一格），陸伯的親密度 −5。
+   - 用奈奈的消息（`org_oldport_tip`，調查 DC 10）：成功：在電池箱的夾層找到錢；設 `org_oldport_collected`；胭脂堂好感 +2。
+   - 說服他分期（交涉 DC 13）：成功：陸伯接受分期，帳一格一格排好；設 `org_oldport_collected`；胭脂堂好感 +2。
+   - 嚇他（威嚇 DC 13）：成功：設 `org_oldport_collected`；胭脂堂好感 +2。
+   - 動手：成功：設 `org_oldport_pick_fight`。
+3a. **動手**｜at：同上｜條件：`org_oldport_pick_fight`｜kind：`combat`
+   打完之後攤子如果被打翻（戰鬥中有人倒在攤子那一格），陸伯的親密度 −5。
+   戰鬥：酒客 ×2（`en_fest_reveler`，I 級雜兵）、地下層的野犬 ×1（`en_nora_hound`）。
+   戰敗：`afterparty`（不算失敗）。
    成功：設 `org_oldport_collected`。
-4. **倉庫的隔間**｜at：`block` 舊港（倉庫的隔間）｜條件：`org_oldport_collected`｜kind：`story`
+4. **倉庫的隔間**｜不寫 at｜條件：`org_oldport_collected`；`at_home`｜kind：`choice`
    陸伯把錢點過一遍，抽出你的那一份，說了一句「記得了」。雷在你的隔間門口等，他在碼頭的賭檔欠過你一頓飯，從那以後每次都多請你一頓。奈奈也來了，她說她那個人情不急，今晚先請她喝一杯茶就好（欠的要還）。雷的手機錄到了你在攤子前的樣子，他問你要不要留著（帶子不外流）。
-   成功：設 `org_rules_done`、`org_oldport_done`、`org_done`；請了奈奈的茶時，奈奈的那個小人情消掉。
+   選項：
+   - 請奈奈喝一杯茶：成功：奈奈的那個小人情就這樣還了；設 `org_rules_done`、`org_oldport_done`、`org_done`。
+   - 不請（`flags_none: [org_oldport_tip]`）：成功：設 `org_rules_done`、`org_oldport_done`、`org_done`。
+   - 人情先欠著（`org_oldport_tip`）：成功：`owed 奈奈 small`；設 `org_rules_done`、`org_oldport_done`、`org_done`。
 
 **結局**
 
-- **完成**：`org_oldport_done`。歷練點 20；C$240；陸伯、奈奈親密度 +5；沒砸攤時胭脂堂好感 +2。計數器：無。
-- **獨特零件**：陸伯用來拆信的那把刀片，「字據」（刃，I 級）。
+- **完成**（`org_oldport_done`）：歷練點 20；C$168；陸伯親密度 +5；奈奈親密度 +5；陸伯用來拆信的那把刀片，物品「字據」。
+
+**備註**：C$168 是委託錢 C$240 扣掉 ① 先付的 C$72。「字據」是刃，I 級。「沒砸攤時胭脂堂好感 +2」移到 ③ 不動手的三個選項；動手時攤子有沒有被打翻要看戰鬥的格子，這一條（陸伯 −5）留在 ③a 的本文。收下消息的小人情：請了茶就還掉，沒請的在 ④ 記成 `owed`。
 
 **可錯過／互斥／期限**：③ 的四個做法只能用一個；奈奈的消息（`org_oldport_tip`）不收就沒有第一個選項。
 
