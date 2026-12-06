@@ -268,6 +268,39 @@
 - 出身不限制選擇，只影響有些型號買不買得到（企業出身才選得到那家企業的橋）。
 - 冷門的五個型號的點數與誰買得到在 [CYBERWARE](../gear/CYBERWARE.md) 7.5 節。
 
+### 2.2 出身白給的東西與建議組合（IMP-41；使用者 2026-12-06 裁決）
+
+每個出身的 `kit_free`（5.4 節「白給的」）與 `suggested`（5.4 節「建議的組合」）寫在這裡，匯入照這張表轉成資料。**暫定**：先讓每個出身一開場就有衣服穿、有東西用，平衡等之後再對。id 都是總包裡存在的（物品見 [ITEMS](../gear/ITEMS.md) 5.2、6、7.1 節，構裝見 11 節，SKIN 見 11.8 節）。
+
+- **日常服裝**一套三件：上身、下身、鞋，各一件；全是 I 級（只有車族的沙漠靴與歡場的發光運動鞋是 II 級、價錢一樣低）、不是成人向、不是護甲，風格取出身那一區常見的穿法。出身的衣服只是衣服，擋不了子彈，也沒有戰鬥數值（有的帶一兩個風格或隱匿的小數字，照 ITEMS 7.1 節）。
+- 每個出身另外有「**板子**」`tool_board` 與「**預設化身**」`skin_default_avatar`（5.4 節白給的那兩樣），再加一兩件合身分的小東西（價錢都在 C$150 以下，沒有武器）。
+- **普通彈藥沒有寫進來**：5.4 節寫「兩個彈匣的普通彈藥」，但 [ITEMS](../gear/ITEMS.md) 5.1 節說普通彈藥「帶在身上就當成夠用，不計數」，沒有這個物品。兩邊衝突，先不給（待決定，見 IMP-41 工單）。
+
+| 出身 | 日常服裝（上身、下身、鞋） | 其他白給 |
+|---|---|---|
+| 蜂巢 | `wear_peachshop_uniform_top`、`wear_alley_cargo_pants`、`wear_steel_toe_work_boots` | `tool_board`、`skin_default_avatar`、`it_burner_phone`、`it_peachshop_bento` ×2 |
+| 企業 | `wear_gray_suit_white_shirt`、`wear_gray_suit_slim_pants`、`wear_gray_pointed_flats` | `tool_board`、`skin_default_avatar`、`tool_shield_bag` |
+| 車族 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_longhaul_desert_boots` | `tool_board`、`skin_default_avatar`、`tool_mech_toolkit_1`、`it_honey_elixir_can` |
+| 歡場 | `wear_mesh_glow_vest`、`wear_gray_suit_slim_pants`、`wear_air_cushion_glow_sneakers` | `tool_board`、`skin_default_avatar`、`it_coolant_1` ×2 |
+| 舊港 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_steel_toe_work_boots` | `tool_board`、`skin_default_avatar`、`tool_lockpick_set_1`、`it_smoke_1` |
+| 櫻町 | `wear_otokonoko_sailor_top`、`wear_sakuramachi_pleated_skirt`、`wear_sakura_loafers` | `tool_board`、`skin_default_avatar`、`tool_voice_bowtie` |
+| 地下層 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_alley_canvas_high_tops` | `tool_board`、`skin_default_avatar`、`it_headlamp`、`tool_jumper_cable` |
+
+**建議組合的資料**（5.4 節那張表的轉寫；只寫現在引擎選得進去的）：武器、護甲與入門甲板是設計圖，總包的設計圖還沒有原廠組合 `stock`，建角選不進去（引擎會把它們整件裁掉），所以那幾件先不寫進資料，等設計圖有 `stock` 再補回來，補的時候放在清單最後。
+
+| 出身 | `suggested.gear`（現在的資料） | 5.4 節有、但先不寫進資料的（設計圖沒有 `stock`） |
+|---|---|---|
+| 蜂巢 | `cs_support_hotline_1`、`it_medgel_1` ×2 | I 級手槍 `wpn_generic_pistol_frame_v1`、I 級輕護甲（沒有指定哪一張，待決定）、I 級入門甲板 `cyb_starter_deck_100` |
+| 企業 | `it_medgel_1` | 那家企業的 II 級手槍（隨企業，待決定）、企業套裝 `arm_corp_suit_2` |
+| 車族 | `wear_longhaul_sand_cloak`、`tool_mech_toolkit_1` | II 級霰彈槍的框（同人）：`wpn_pump_shotgun_alley` 是無牌、`wpn_m2_shotgun` 是星旗，沒有同人的（待決定） |
+| 歡場 | `it_pheromone_smoke_peach_1` | I 級手槍 `wpn_generic_pistol_frame_v1`、電擊器（總包沒有 I 級的電擊器，只有電擊鞭 II 級，待決定）、歡場的 II 級服裝（成人向的不能用裝備點數買，所以不寫） |
+| 舊港 | `it_script_backfill_1`、`it_coolant_1` | I 級手槍 `wpn_generic_pistol_frame_v1`、I 級輕護甲（同上，待決定）、I 級入門甲板 `cyb_starter_deck_100` |
+| 櫻町 | `wear_scarlet_night_festival_yukata`、`cs_net_cable_1` | 摺疊刀（總包沒有，待決定）、I 級入門甲板 `cyb_starter_deck_100` |
+| 地下層 | `cs_support_hotline_1`、`cs_heat_shroud_1`、`it_script_eraser_1` | I 級入門甲板 `cyb_starter_deck_100`、I 級手槍 `wpn_generic_pistol_frame_v1` |
+
+- 「一套 II 級服裝」：車族的防砂外套 `wear_longhaul_sand_cloak` 與櫻町的浴衣 `wear_scarlet_night_festival_yukata` 在 ITEMS 7.1 節是現成的物品，直接用；企業套裝在 ITEMS 是設計圖（3.3 節），歡場的服裝不選非成人向的又合身分的 II 級現成品（見上表）。
+- 點數都在 12 點以內（價錢 ÷ 250 進位）；之後補回設計圖時，總和超過 12 點的由引擎照順序裁掉最後一件。
+
 ## 3. 生命軌跡
 
 借自桌上角色扮演的做法：建角時用幾張表交代這個人的過去。**每一張都可以擲、可以選、可以跳過。** 結果不是文字設定而已——它們會變成遊戲裡的東西。下面的七張表之外還有「潛在性癖」，它**不是一張表**，是同一頁下面獨立的一區（見表後的說明）。
@@ -674,7 +707,7 @@
   | 櫻町 | 摺疊刀、一套櫻町系的 II 級服裝、I 級入門甲板、構裝「網線」I |
   | 地下層 | I 級入門甲板、構裝「客服專線」I、構裝「散熱罩」I、腳本「本子橡皮擦」I、I 級手槍 |
 
-  建議組合匯入時照 ITEMS 的實際條目與價錢對一次，超過 12 點的拿掉最後一件。
+  建議組合匯入時照 ITEMS 的實際條目與價錢對一次，超過 12 點的拿掉最後一件。對好的 id 與白給的東西在 2.2 節（IMP-41）。
 
 ### 5.5 生命軌跡的結果
 
