@@ -9,7 +9,8 @@ import type { GroupBy } from '@engine/src'
 import { allFeatures } from '@engine/src/features'
 import { FIELD_TABLES } from '@engine/data/schemas'
 import { BASE_PACK, CORE_PACK, RULES_PACK } from '@engine/data'
-import { DEMO_PACK_ID, demoPack } from '../data/demo'
+import { DEMO_PACK_ID } from '../data/demo'
+import { FORMAL_BASE } from '../data/formal'
 import type { PackStorage, StoredPack } from '../lib/packStore'
 import { defaultStorage, freshPackId, readPrefs, writePrefs } from '../lib/packStore'
 import { selectorOptions as selectorOptionsOf, statusTagsOf } from '../lib/statusTags'
@@ -34,8 +35,8 @@ export interface PackRowInfo { id: string; name: string; version: number; entrie
 const countOf = (p: WorldPack): number => Object.values(p.content ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0) + Object.values(p.remove ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0)
 const rowOf = (s: StoredPack): PackRowInfo => ({ id: s.id, name: s.pack.name, version: s.pack.version, entries: countOf(s.pack), savedAt: s.savedAt })
 
-/** 編輯器的內建世界：規則包、基本世界，再加遊戲實際疊在核心包後面的介面示意包（同一份，ui/src/data/demo）；清單上示意包的筆是「內建」，玩家的包只能覆寫 */
-const BUILTIN: WorldPack[] = [RULES_PACK, BASE_PACK, demoPack() as unknown as WorldPack]
+/** 編輯器的內建世界：規則包與正式基本世界（和開新局預設載的一樣：engine/packs/base/pack.json）；清單上這兩包的筆是「內建」，玩家的包只能覆寫。示意世界（ui/src/data/demo）是另一個獨立的世界，不疊在這裡 */
+const BUILTIN: WorldPack[] = [RULES_PACK, FORMAL_BASE]
 
 export const useEditor = defineStore('editor', () => {
   let storage: PackStorage = defaultStorage()
