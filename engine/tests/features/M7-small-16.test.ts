@@ -136,7 +136,7 @@ describe('不變式 2685：寫了 covers 的服裝物品穿得上——格子裡
 
   it('變更 gear.slot 照樣把關：covers 以外的格、背包裡沒有的服裝、不是服裝的物品都擋下', () => {
     const g = dressed()
-    const v = (slot: string, item: string): string[] => g.k.changes.validate(g.state, { op: 'gear.slot', id: 'pc', group: 'worn', slot, item } as never)
+    const v = (slot: string, item: string): string[] => g.k.changes.get('gear.slot')!.validate(g.state, { op: 'gear.slot', id: 'pc', group: 'worn', slot, item } as never)
     expect(v('upper', 'wear_t16_top')).toEqual([])
     expect(v('lower', 'wear_t16_top')).toEqual(['這一件不能穿在這一格。'])
     expect(v('upper', 'wear_t16_bare')).toEqual(['背包裡沒有這一件。'])
@@ -220,8 +220,9 @@ describe('不變式 2687：襪戴在腿的飾品格；穿不上的服裝講清�
     expect(equipBlock(g.k, g.state, 'pc', 'it_t16_tool')).toBe('這一件不能穿戴。')
     expect(equipBlock(g.k, g.state, 'pc', 'wear_nobody_has')).toBe('背包裡沒有這一件。')
     // 載入時警告（不擋）：這一件穿不上
-    expect(g.warnings.some((w) => w.includes('item/wear_t16_bare') && w.includes('covers'))).toBe(true)
-    expect(g.warnings.some((w) => w.includes('item/wear_t16_top'))).toBe(false)
+    const warns = g.contentWarnings()
+    expect(warns.some((w) => w.includes('item/wear_t16_bare') && w.includes('covers'))).toBe(true)
+    expect(warns.some((w) => w.includes('item/wear_t16_top'))).toBe(false)
   })
 
   it('核心的格式（item 的 validate）：covers 是穿著格（不含護甲格、不重複、至少一格）、exposure 0～3 的整數、long 布林；三欄只有服裝能寫', () => {
