@@ -1571,3 +1571,4 @@
   - ability、path、origin、perk、encounter、arena_foe、deep_sea、maze_table、net_site、npc_life 還在用 engine/data 的暫定資料：開 AUDIT-base-kinds 核對。
   - 第 12 步整合（正式基本世界、介面改載）還沒做。
 - 2026-12-06（使用者）：先不做白箱。白箱 T3 停掉了，還沒有產出任何檔案；白箱與邊界測試規劃保留，等使用者說再開。
+- 2026-12-06（總指揮）：IMP-39 審定：legacy_copy 把 8 種暫定內容搬進總包（53 種、4511 筆），不靠 --fill-legacy 也 0 錯。

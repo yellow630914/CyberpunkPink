@@ -5,8 +5,13 @@
 原則（README 的「轉換器的規矩」）：照規格原樣轉寫，不改值、不補沒寫的；看不懂的記進 unresolved，不猜；不掃詞、不改寫、不刪情節。
  - 一條線有任何一個「讀不懂就會讓行為變樣」的地方（hold: true）：整條不進包，寫進 `quest.partial.json`（盡力讀出來的樣子），原因在 unresolved。
  - 純敘述的小句不寫效果，放進任務點或結果的 `text`（不丟）。
- - 內嵌的 `commission`（「**委託副本「…」**」）、`opinion_setup`、`goal_*`：另外拆出來記在 `commission.partial.json`（標頭欄位讀得出來的部分），階段與面的本文要引擎補 / 文件寫成可讀的格式前不進包（engine-gap）。
-輸出：out/quest.json、quest.src.json、quest.unresolved.json、quest.partial.json、commission.partial.json。
+ - 內嵌的 `commission`（「**委託副本「…」**」）、`opinion_setup`、`goal_*` 另外拆出來記在 `commission.partial.json`（commission_split.py）。
+ - 親密任務線（BOND）的轉換規則（逐條對 BOND_QUESTS 通則與 AUDIT-quests）：
+   Q8 步驟間隔：第 n 步 extra 排 `later { npc, after_hours: 72, flags: { bq_wait_<名>_<n>: true } }`，第 n+1 步 requires 讀它（只用在 bq_ 的線）；
+   歷練點：每一步 20、最後一步 30（BOND 1.2）；完成旗標放 extra（選了任何選項都套）；
+   結局：結局欄的 `npc_desc` 放結局的 reward；立結局旗標的那一個選項（或最後一點）結算時帶 `complete: <結局 id>`（引擎要至少一點寫 complete；這是轉換器補的連結，記在 derived）；
+   `feed` 放最後一點的 `feed`。
+輸出：out/quest.json、quest.src.json、quest.unresolved.json、quest.partial.json、npc_life_bq.json（解鎖的日子）。
 """
 from __future__ import annotations
 
@@ -33,16 +38,16 @@ DOCS = [('QUESTS', 'docs/content/QUESTS.md'), ('BOND', 'docs/content/BOND_QUESTS
 # 前綴 → 線的分組（DATA 14.2）
 LINE_OF = {'org': 'origin', 'pth': 'path', 'fx': 'fixer', 'fd': 'fixer', 'cp': 'partner', 'rg': 'rogue', 'fc': 'faction', 'oth': 'other', 'ntr': 'other',
            'bq': 'bond', 'nb': 'bond', 'os': 'bond', 'ex': 'bond', 'vl': 'bond', 'end': 'legend'}
-KINDS = {'story', 'check', 'choice', 'combat', 'netfight', 'opinion', 'commission'}
-FLAG_RE = re.compile(r'^[a-z0-9]+(?:_[a-z0-9]+)*$')
+TAG_ENUM = ('pc_unwilling', 'target_unwilling', 'contract_dom', 'ntr', 'puppet_amnesia', 'blacktape', 'intimate_body', 'male_partner', 'female_partner', 'femboy_partner', 'trans_partner', 'futa_partner')
+LABELS = ('檢定', '成功', '失敗', '結果', '戰鬥', '選項', '完成', '接著', '戰敗', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限')
 
 
 class Held(Exception):
     pass
 
 
-def _ids_in(s: str) -> list[str]:
-    return re.findall(r'`([A-Za-z][A-Za-z0-9_]*)`', s)
+def _src(p: dict, where: str) -> dict:
+    return {**p, 'text': (where + ' ' + p['text']).strip()}
 
 
 # ---------- 開頭 ----------
@@ -57,85 +62,80 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
         return {'kind': 'auto'}
     kind = m.group(1)
     rest = s[:m.start()] + ' ' + s[m.end():]
-    rest = re.sub(r'^[\s（）()；;：:`]+', '', rest)
+    rest = re.sub(r'^[\s（）()；;：:`]*(?:（她身上的話題）)?', '', rest)
+    rest = rest.replace('（她身上的話題）', '')
     start: dict = {'kind': kind}
     reqs: dict = {}
-    segs = [x for x in split_top(rest, '；;', keep_empty=False)]
     where_blocks: list = []
-    for seg in segs:
-        seg2 = seg.strip().strip('。').strip()
-        seg2 = re.sub(r'^(?:條件|並且|而且)\s*[：:]?\s*', '', seg2)
-        if not seg2 or seg2 in ('（她身上的話題）', '她身上的話題'):
-            continue
-        # 地點（街區名）：有就收，沒有就記
-        blocks, dists = cx.names.find_places(seg2)
-        if blocks and not re.search(r'`|親密度|好感|信譽|沉溺', seg2):
-            where_blocks.extend(blocks)
-            continue
-        sub, ps = parse_requires(seg2, cx)
-        if ps and not sub:
-            probs.extend({**p, 'text': 'start：' + p['text']} for p in ps)
-            continue
-        for k, v in sub.items():
-            if isinstance(v, dict):
-                reqs.setdefault(k, {}).update(v)
-            elif isinstance(v, list):
-                reqs.setdefault(k, [])
-                reqs[k] += [x for x in v if x not in reqs[k]]
-            else:
-                reqs[k] = v
-        probs.extend({**p, 'text': 'start：' + p['text']} for p in ps)
+    for seg in split_top(rest, '；;', keep_empty=False):
+        seg = re.sub(r'^(?:條件|並且|而且)\s*[：:]?\s*', '', seg.strip().strip('。').strip())
+        for piece in split_top(seg, '，。', keep_empty=False):
+            piece = piece.strip()
+            if not piece:
+                continue
+            blocks, _ = cx.names.find_places(piece)
+            if blocks and not re.search(r'`|親密度|好感|信譽|沉溺', piece):
+                where_blocks.extend(blocks)
+                continue
+            sub, ps = parse_requires(piece, cx)
+            probs.extend(_src(p, 'start：') for p in ps)
+            for k, v in sub.items():
+                if isinstance(v, dict):
+                    reqs.setdefault(k, {}).update(v)
+                elif isinstance(v, list):
+                    reqs.setdefault(k, [])
+                    reqs[k] += [x for x in v if x not in reqs[k]]
+                else:
+                    reqs[k] = v
     if kind == 'npc':
-        npc = cx.npc
-        if npc is None:
+        if cx.npc is None:
             probs.append(prob('dict-miss', text, '開頭是 npc，但這條線的人物查不到（標題的名字不在 NPCS）'))
         else:
-            start['npc'] = npc
+            start['npc'] = cx.npc
         if where_blocks:
             start['where'] = {'where': 'block', 'block': where_blocks[0]}
     elif where_blocks:
-        notes.append(f'開頭是 {kind}，文字裡的地點（{"、".join(where_blocks)}）不是 {kind} 開頭的欄位，沒有寫進資料（DATA 14.3）')
+        probs.append(prob('dict-miss', text, f'開頭是 {kind}，文字裡的地點（{"、".join(where_blocks)}）沒有對應的欄位', hold=False))
     if kind == 'rogue':
-        mm = re.search(r'rogue_([a-z0-9]+)_', cx.prefix + '_')
-        rid = cx.prefix.split('_', 1)[1] if '_' in cx.prefix else ''
-        start['rogue'] = rid
+        start['rogue'] = cx.prefix.split('_', 1)[1] if '_' in cx.prefix else ''
     if reqs:
         start['requires'] = reqs
     return start
 
 
-# ---------- 任務點本文 ----------
-
-LABELS = ('檢定', '成功', '失敗', '結果', '戰鬥', '選項', '完成', '接著', '戰敗', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限')
-
+# ---------- 本文 ----------
 
 class Item:
-    def __init__(self, line: int, label: str | None, text: str, depth: int = 0) -> None:
-        self.line, self.label, self.text, self.depth = line, label, text, depth
+    def __init__(self, line: int, label: str | None, text: str, bullet: bool, ind: int) -> None:
+        self.line, self.label, self.text, self.bullet, self.ind = line, label, text, bullet, ind
         self.children: list[Item] = []
 
 
 def body_items(nd: RawNode) -> tuple[list[Item], list[str]]:
-    """本文的行 → 頂層項目（有標籤的或散文），條列掛在前一個頂層項目底下。回 (items, prose)。"""
+    """本文的行 → 頂層項目與散文。條列接在前一個「有標籤、不是條列」的項目底下；沒有就是頂層（BOND 的選項）；更深的條列掛在前一個條列底下。"""
     items: list[Item] = []
     prose: list[str] = []
+    top_ind = min([i for _, i, t in nd.body if t.startswith('- ')], default=3)
     for ln, ind, text in nd.body:
-        if text.startswith('- ') or text.startswith('* '):
+        if text.startswith('- '):
             body = text[2:].strip()
             lm = re.match(r'^(?:\*\*)?(' + '|'.join(LABELS) + r')(?:\*\*)?\s*[：:]\s*(.*)$', body)
-            it = Item(ln, lm.group(1) if lm else None, lm.group(2) if lm else body, ind)
-            (items[-1].children if items else items).append(it)
-            if not items:
+            it = Item(ln, lm.group(1) if lm else None, lm.group(2) if lm else body, True, ind)
+            if ind > top_ind and items:
+                host = items[-1]
+                host.children.append(it)
+            elif items and items[-1].label and not items[-1].bullet and items[-1].label == '選項':
+                items[-1].children.append(it)
+            else:
                 items.append(it)
             continue
         lm = re.match(r'^(' + '|'.join(LABELS) + r')\s*[：:]\s*(.*)$', text)
         if lm:
-            items.append(Item(ln, lm.group(1), lm.group(2), ind))
+            items.append(Item(ln, lm.group(1), lm.group(2), False, ind))
+        elif text.startswith('`') or not items or items[-1].label is None:
+            prose.append(text)
         else:
-            if items and ind > 3 and items[-1].children is not None and not text.startswith('`'):
-                items[-1].text += ' ' + text
-            else:
-                prose.append(text)
+            items[-1].text += ' ' + text
     return items, prose
 
 
@@ -154,23 +154,29 @@ def kind_of(phrase: str, probs: list, where: str) -> str | None:
     return None
 
 
-def parse_at(text: str, cx: Cx, probs: list, notes: list, where: str) -> dict | None:
+def parse_at(text: str, cx: Cx, probs: list, where: str, prev_at: dict | None) -> tuple[dict | None, bool]:
+    """回 (地點, 讀成功)。「不寫 at」是 (None, True)；「同上」沿用上一點。"""
     s = norm(text)
     s = re.sub(r'^(?:at\s*[：:]?)\s*', '', s).strip()
     if s.startswith('不寫') or not s:
-        return None
+        return None, True
+    if s.startswith('同上'):
+        return prev_at, True
     m = re.match(r'^`(block|bridge|site|area|net|npc)`\s*[，,:：]?\s*(.*)$', s)
     if not m:
-        probs.append(prob('dict-miss', where + '：at ' + s, '地點的寫法不是「`block|bridge|site|area|net|npc` 名字」', hold=True))
-        return None
+        probs.append(prob('dict-miss', where + '：at ' + s, '地點的寫法不是「`block|bridge|site|area|net|npc` 名字」'))
+        return None, False
     kind, rest = m.group(1), m.group(2)
+    if re.search(r'\s或\s|或主角|，或', rest):
+        probs.append(prob('q12-multi-place', where + '：at ' + s, '「at」只能一處；原文寫了兩處擇一（AUDIT-quests Q12：拆成幾點，各 flags_none 同一個旗標）；沒有照規則拆'))
+        return None, False
     if kind == 'npc':
         nm = re.split(r'[（(，,]', rest)[0].strip()
         nid = cx.names.npc(nm) if nm else None
         if nid is None:
             probs.append(prob('dict-miss', where + '：at ' + s, f'at npc「{nm}」查不到是哪一位'))
-            return None
-        return {'where': 'npc', 'npc': nid}
+            return None, False
+        return {'where': 'npc', 'npc': nid}, True
     if kind in ('block', 'bridge'):
         head = re.split(r'[（(]', rest)[0].strip().strip('，,')
         bid = cx.names.block(head)
@@ -179,72 +185,106 @@ def parse_at(text: str, cx: Cx, probs: list, notes: list, where: str) -> dict | 
             bid = bl[0] if len(bl) == 1 else None
         if bid is None:
             probs.append(prob('dict-miss', where + '：at ' + s, f'街區「{head}」查不到 id（LAYOUTS 的街區標題）'))
-            return None
+            return None, False
         fac = re.search(r'[（(]([^（）()]+)[）)]', rest)
         if fac:
-            notes.append(f'{where}：at 的設施「{fac.group(1)}」沒有設施 id，只寫到街區（DATA 14.4：facility 是街區 facilities 的鍵；「⚠ 待補設施 id」）')
-        return {'where': 'bridge' if bid.startswith('br_') else 'block', ('bridge' if bid.startswith('br_') else 'block'): bid}
+            probs.append(prob('facility-pending', where + '：at ' + s, f'設施「{fac.group(1)}」沒有設施 id，只寫到街區（DATA 14.4：facility 是街區 facilities 的鍵；「⚠ 待補設施 id」）', hold=False))
+        k = 'bridge' if bid.startswith('br_') else 'block'
+        return {'where': k, k: bid}, True
     probs.append(prob('dict-miss', where + '：at ' + s, f'地點種類 {kind} 的 id 要對 SITES／固定子網（還沒有字典）'))
-    return None
+    return None, False
 
 
-def _label_and_paren(text: str) -> tuple[str, str, str]:
-    """「選項名（括號）：結果」→ (名, 括號, 結果)。名字可以用「」包著。"""
-    t = text.strip()
+def _scene_span(rest: str) -> tuple[int, int] | None:
+    m = re.search(r'`adult_scene`\s*[：:]', rest)
+    if not m:
+        return None
+    sp = re.compile(r'`?start_position`?\s*=\s*[^（、。，\s]+(?:（[^（）]*(?:（[^）]*）[^（）]*)*）)?').search(rest, m.end())
+    if sp:
+        return m.start(), sp.end()
+    e = rest.find('。', m.end())
+    return m.start(), (e if e >= 0 else len(rest))
+
+
+def _scene_fix(scene: dict, cx: Cx, probs: list, where: str) -> dict:
+    circles = scene.get('circles')
+    if isinstance(circles, list):
+        out = []
+        for grp in circles:
+            g2 = []
+            for x in grp if isinstance(grp, list) else [grp]:
+                if isinstance(x, str) and not x.startswith('$'):
+                    nid = cx.names.npc(x) or (cx.npc if x == cx.short else None)
+                    if nid is None:
+                        probs.append(prob('dict-miss', where, f'adult_scene 的 circles「{x}」查不到是哪一位'))
+                        nid = x
+                    g2.append(nid)
+                else:
+                    g2.append(x)
+            out.append(g2)
+        scene['circles'] = out
+    return scene
+
+
+def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
+    t = it.text.strip()
     t = re.sub(r'^\*\*|\*\*$', '', t)
-    m = re.match(r'^(?P<l>「[^」]*」|[^：:（(]+?)\s*(?P<p>（[^）]*(?:（[^）]*）[^）]*)*）)?\s*[：:]\s*(?P<r>.*)$', t, re.S)
+    m = re.match(r'^(?P<l>「[^」]*」|[^：:（(]+?)\s*(?P<p>（[^（）]*(?:（[^（）]*）[^（）]*)*）)?\s*[：:]\s*(?P<r>.*)$', t, re.S)
     if m:
-        return m.group('l').strip().strip('「」').strip(), (m.group('p') or '').strip('（）'), m.group('r').strip()
-    return t, '', ''
-
-
-def convert_option(it: Item, cx: Cx, probs: list, notes: list, where: str, bond: bool) -> dict | None:
-    label, paren, rest = _label_and_paren(it.text)
+        label, paren, rest = m.group('l').strip().strip('「」').strip(), (m.group('p') or '').strip('（）'), m.group('r').strip()
+    else:
+        label, paren, rest = t, '', ''
     if not label:
         probs.append(prob('field-mismatch', where, f'選項「{it.text[:40]}」讀不出名字'))
         return None
     opt: dict = {'label': label}
-    # 括號：檢定、條件、帶標籤
     check = None
-    need_text = []
+    left = []
     if paren:
         for piece in split_top(norm(paren), '，,；;', keep_empty=False):
             ck, cps = parse_check(piece, cx)
             if ck and check is None:
                 check = ck
-                probs.extend({**p, 'text': where + ' ' + p['text']} for p in cps)
+                probs.extend(_src(p, where) for p in cps)
             else:
-                need_text.append(piece)
-    if need_text:
-        probs.append(prob('dict-miss', where + f' 選項「{label}」', f'選項括號裡的「{"，".join(need_text)[:60]}」沒有對應的規則（條件、人、標籤）'))
-    scene = None
-    sm = re.search(r'`adult_scene`\s*[：:].*?(?=。(?!\S)|$)', rest, re.S)
-    if sm:
+                left.append(piece)
+    if left:
+        probs.append(prob('dict-miss', where + f' 選項「{label}」', f'選項括號裡的「{"，".join(left)[:60]}」沒有對應的規則（條件、人、標籤）'))
+    sp = _scene_span(rest)
+    if sp:
         try:
-            scene = parse_scene(sm.group(0))
+            scene = parse_scene(rest[sp[0]:sp[1]])
+            opt['adult_scene'] = _scene_fix(scene, cx, probs, where + f' 選項「{label}」')
         except LangError as ex:
             probs.append(prob('field-mismatch', where + f' 選項「{label}」', f'adult_scene 讀不懂：{ex}'))
-        rest = (rest[:sm.start()] + ' ' + rest[sm.end():]).strip()
-    if scene:
-        opt['adult_scene'] = scene
+        rest = (rest[:sp[0]] + ' ' + rest[sp[1]:]).strip()
     if check:
         opt['check'] = check
-    # 結果文字：「成功：…」「結果：…」或整段
-    rest = re.sub(r'^成功\s*[：:，,]\s*', '', rest).strip()
-    out, ps, _ = parse_outcome(rest, cx)
-    probs.extend({**p, 'text': where + ' ' + p['text']} for p in ps)
+    # 成功、失敗兩支（原文明寫了失敗分支的才寫 fail；BQ 通則不補）
+    succ, fail = rest, ''
+    fm = re.search(r'[；;。]\s*失敗\s*[，,：:]\s*', rest)
+    if fm:
+        succ, fail = rest[:fm.start()], rest[fm.end():]
+    succ = re.sub(r'^成功\s*[：:，,]\s*', '', succ).strip()
+    out, ps, _ = parse_outcome(succ, cx)
+    probs.extend(_src(p, where + f' 選項「{label}」') for p in ps)
     if out:
         opt['success'] = out
+    if fail.strip():
+        fo, ps, _ = parse_outcome(fail, cx)
+        probs.extend(_src(p, where + f' 選項「{label}」失敗') for p in ps)
+        if fo:
+            opt['fail'] = fo
     return opt
 
 
-def convert_node(nd: RawNode, cx: Cx, probs: list, notes: list, bond: bool, stat: collections.Counter) -> dict | None:
+def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections.Counter, prev_at: dict | None) -> dict | None:
     where = f'{cx.line_id} 點 {nd.num}（行 {nd.line}）'
     h = split_head(nd)
     if 'colon_style' in h or nd.style == 'r':
         probs.append(prob('node-shape', where, '流竄 AI 線的「在哪／發生什麼／條件」子條列式與「：`net`，…；旗標；kind。」冒號式任務點還沒有讀法'))
         return None
-    node: dict = {'id': nd.num.lower(), 'title': nd.title}
+    node: dict = {'id': (f'{cx.line_id}_{nd.num}' if bond else nd.num).lower(), 'title': nd.title}
     if 'kind_raw' not in h:
         probs.append(prob('field-mismatch', where, '標頭沒有 kind'))
         return None
@@ -254,123 +294,166 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, notes: list, bond: bool, stat
     if kind is None:
         return None
     prose = [prose_after.strip()] if prose_after.strip() else []
-    if h.get('rest') and not h.get('kind_raw'):
-        prose.append(h['rest'])
     if 'at' in h:
-        at = parse_at(h['at'], cx, probs, notes, where)
+        at, ok = parse_at(h['at'], cx, probs, where, prev_at)
         if at:
             node['at'] = at
     if 'cond' in h:
         req, ps = parse_requires(h['cond'], cx)
-        probs.extend({**p, 'text': where + '：條件 ' + p['text']} for p in ps)
+        probs.extend(_src(p, where + '：條件') for p in ps)
         if req:
             node['requires'] = req
     if h.get('key'):
         node['key'] = True
-    if h['marks']:
-        notes.append(f'{where}：標題後的記號 {"".join(h["marks"])}（可錯過／互斥）由尾段的「可錯過／互斥」讀')
     items, bprose = body_items(nd)
     prose += bprose
     node['kind'] = kind
-    # 本文
-    opts = [it for it in items if it.label == '選項'] and [c for it in items if it.label == '選項' for c in it.children]
-    plain_bullets = [it for it in items if it.label is None]
-    done_it = None
+    done_it = next((it for it in items if it.bullet and re.match(r'^完成\s*[：:]', it.text if it.label is None else it.label + '：' + it.text)), None)
+    done_it = done_it or next((it for it in items if it.label == '完成'), None)
+    opt_items: list[Item] = []
     if bond:
-        for it in plain_bullets:
-            if re.match(r'^完成\s*[：:]', it.text):
-                done_it = it
-        opts = [it for it in plain_bullets if it is not done_it]
-        for lab in ('完成',):
-            for it in items:
-                if it.label == lab:
-                    done_it = it
-    if kind == 'choice' or (bond and kind == 'story' and len(opts) >= 2):
-        if kind == 'story':
+        opt_items = [it for it in items if it.bullet and it is not done_it]
+    else:
+        for it in items:
+            if it.label == '選項':
+                opt_items += it.children
+    if opt_items:
+        if kind != 'choice':
+            stat[f'{kind}_with_options→choice'] += 1
             node['kind'] = 'choice'
-            stat['bond_story_with_options→choice'] += 1
         os_ = []
-        for it in opts:
-            o = convert_option(it, cx, probs, notes, where, bond)
+        for it in opt_items:
+            o = convert_option(it, cx, probs, where)
             if o:
                 os_.append(o)
         if not (2 <= len(os_) <= 4):
             probs.append(prob('engine-limit', where, f'選項 {len(os_)} 個（引擎收 2～4 個；AUDIT-quests Q3、Q12 的拆法要逐點寫）'))
         else:
+            labs = [o['label'] for o in os_]
+            if len(set(labs)) != len(labs):
+                probs.append(prob('engine-limit', where, '選項的 label 在線內不能重複'))
             node['options'] = os_
-            if bond:
-                labs = [o['label'] for o in os_]
-                if len(set(labs)) != len(labs):
-                    probs.append(prob('engine-limit', where, '選項的 label 在線內不能重複'))
-    elif kind == 'story' and bond and len(opts) == 1:
-        o = convert_option(opts[0], cx, probs, notes, where, bond)
-        probs.append(prob('node-shape', where, 'BOND 的 story 只有一個選項條列：沒有對應的寫法'))
-    if kind == 'check':
+    elif kind == 'choice':
+        probs.append(prob('node-shape', where, 'kind 是 choice，但本文讀不出選項'))
+    if kind == 'check' and not opt_items:
         ck = None
         for it in items:
             if it.label == '檢定':
                 ck, cps = parse_check(it.text, cx)
-                probs.extend({**p, 'text': where + ' ' + p['text']} for p in cps)
+                probs.extend(_src(p, where) for p in cps)
                 if ck is None:
                     probs.append(prob('dict-miss', where, f'檢定「{it.text[:50]}」讀不出基本功與 DC'))
                 break
-        if ck is None and not any(it.label == '檢定' for it in items):
-            probs.append(prob('field-mismatch', where, 'kind 是 check，但本文沒有「檢定：」'))
+        else:
+            probs.append(prob('field-mismatch', where, 'kind 是 check，但本文沒有「檢定：」也沒有帶檢定的選項'))
         if ck:
             node['check'] = ck
     if kind in ('combat', 'netfight', 'commission', 'opinion'):
         probs.append(prob('engine-gap' if kind == 'commission' else 'node-shape', where, f'kind {kind}：遭遇、委託副本、輿論戰的本文還沒有讀法（見 commission.partial.json）'))
         return None
-    # 成功／失敗
     for it in items:
-        if it.label in ('成功', '結果', '完成') and kind != 'choice':
+        if it.label in ('成功', '結果') and not opt_items:
             out, ps, _ = parse_outcome(it.text, cx)
-            probs.extend({**p, 'text': where + ' ' + p['text']} for p in ps)
+            probs.extend(_src(p, where) for p in ps)
             if out:
-                node['success'] = _merge(node.get('success'), out)
-        elif it.label == '失敗':
+                node['success'] = out
+        elif it.label == '失敗' and not opt_items:
             out, ps, _ = parse_outcome(it.text, cx)
-            probs.extend({**p, 'text': where + ' ' + p['text']} for p in ps)
+            probs.extend(_src(p, where) for p in ps)
             if out:
                 node['fail'] = out
-    if kind == 'choice' and done_it is not None:
-        out, ps, _ = parse_outcome(re.sub(r'^完成\s*[：:]\s*', '', done_it.text), cx)
-        probs.extend({**p, 'text': where + ' ' + p['text']} for p in ps)
+        elif it.label in ('接著', '戰敗', '戰鬥', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限'):
+            probs.append(prob('node-shape', where, f'「{it.label}：{it.text[:40]}」這一種標籤的本文還沒有讀法'))
+    if done_it is not None:
+        txt = re.sub(r'^完成\s*[：:]\s*', '', done_it.text) if done_it.label is None else done_it.text
+        out, ps, _ = parse_outcome(txt, cx)
+        probs.extend(_src(p, where + ' 完成') for p in ps)
         if out:
-            node['success'] = _merge(node.get('success'), out)
-    elif kind == 'choice' and not bond:
-        for it in items:
-            if it.label in ('成功', '結果', '完成'):
-                out, ps, _ = parse_outcome(it.text, cx)
-                probs.extend({**p, 'text': where + ' ' + p['text']} for p in ps)
-                if out:
-                    node['success'] = _merge(node.get('success'), out)
-    left = [it for it in items if it.label in ('接著', '戰敗', '戰鬥', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限')]
-    for it in left:
-        probs.append(prob('node-shape', where, f'「{it.label}：{it.text[:40]}」這一種標籤的本文還沒有讀法'))
-    if bond and kind == 'check' and not any(it.label for it in items):
-        pass
-    node['text'] = ' '.join(x for x in prose if x).strip() or None
-    if node['text'] is None:
+            node['_done'] = out
+    node['text'] = ' '.join(x for x in prose if x).strip()
+    if not node['text']:
         del node['text']
     stat['nodes_read'] += 1
     return node
 
 
-def _merge(a: dict | None, b: dict) -> dict:
-    if not a:
-        return b
-    out = dict(a)
-    for k, v in b.items():
-        if k in ('set_flags', 'effects') and k in out:
-            out[k] = out[k] + [x for x in v if x not in out[k]]
-        elif k == 'counters' and k in out:
-            out[k] = {**out[k], **v}
-        elif k == 'text' and k in out:
-            out[k] = out[k] + '，' + v
-        else:
-            out[k] = v
+# ---------- 結局、feed、日子（BOND） ----------
+
+def _split_tail(sec: Sec) -> dict:
+    """尾段的標籤段落：{ 標籤: [(行號, 文字)] }。標籤是整行 `**標籤**` 開頭。"""
+    out: dict = {}
+    cur = None
+    for ln, l in sec.tail:
+        m = re.match(r'^\*\*(?P<k>[^*]+)\*\*(?P<r>.*)$', l.strip())
+        if m and not l.startswith(' ') and not l.lstrip().startswith('- '):
+            cur = m.group('k').strip()
+            out.setdefault(cur, [])
+            rest = m.group('r').strip()
+            if rest:
+                out[cur].append((ln, rest))
+            continue
+        if cur is not None and l.strip() and l.strip() != '---':
+            out[cur].append((ln, l))
     return out
+
+
+_NPCDESC = re.compile(r'`npc_desc`\s*[：:]\s*`(appearance|outfit|personality)`\s*(append|replace)\s*[：:]\s*「(.+?)」')
+
+
+def bond_endings(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
+    tail = _split_tail(sec)
+    key = next((k for k in tail if k.startswith('結局')), None)
+    endings: list = []
+    flags: dict = {}
+    if key is None:
+        return endings, flags
+    for ln, l in tail[key]:
+        m = re.match(r'^-\s*\*\*(?P<t>[^*]+)\*\*（`(?P<f>[a-z0-9_]+)`）\s*[：:]\s*(?P<r>.*)$', l.strip())
+        if not m:
+            if l.strip().startswith('-'):
+                probs.append(prob('node-shape', f'{cx.line_id} 結局（行 {ln}）', f'結局條列「{l.strip()[:50]}」不是「- **名**（`旗標`）：…」'))
+            continue
+        fl = m.group('f')
+        eid = re.sub(r'^.*?_end_', '', fl) if '_end_' in fl else fl
+        body = m.group('r')
+        effs = [{'kind': 'npc_desc', 'npc': cx.npc, 'field': d.group(1), 'op': d.group(2), 'text': d.group(3)} for d in _NPCDESC.finditer(body)]
+        if effs and cx.npc is None:
+            probs.append(prob('dict-miss', f'{cx.line_id} 結局', 'npc_desc 的人物查不到'))
+        left = _NPCDESC.sub('', body).strip(' 。；;')
+        if left and not effs:
+            probs.append(prob('node-shape', f'{cx.line_id} 結局「{m.group("t")}」', f'結局欄讀不出 npc_desc：「{left[:60]}」'))
+        e = {'id': eid, 'title': m.group('t').strip()}
+        if effs:
+            e['reward'] = {'effects': effs}
+        endings.append(e)
+        flags[fl] = eid
+    return endings, flags
+
+
+def bond_feed(sec: Sec, cx: Cx, probs: list) -> list | None:
+    tail = _split_tail(sec)
+    key = next((k for k in tail if k.startswith('`feed`') or k.startswith('feed')), None)
+    if key is None:
+        return None
+    from lib.ev_lang import parse_loose
+    out = []
+    for ln, l in tail[key]:
+        for m in re.finditer(r'`(\{.*?\})`', l):
+            try:
+                o = parse_loose(m.group(1))
+            except LangError as ex:
+                probs.append(prob('field-mismatch', f'{cx.line_id} feed（行 {ln}）', f'feed 讀不懂：{ex}'))
+                continue
+            who = o.get('who')
+            nid = cx.names.npc(who) if isinstance(who, str) and not who.startswith('$') else who
+            if who == cx.short:
+                nid = cx.npc
+            if not nid:
+                probs.append(prob('dict-miss', f'{cx.line_id} feed', f'feed 的 who「{who}」查不到'))
+                continue
+            o['who'] = nid
+            out.append(o)
+    return out or None
 
 
 # ---------- 線 ----------
@@ -381,17 +464,16 @@ def line_ids(sec: Sec) -> tuple[str, str]:
     return (m.group(1) if m else ''), t
 
 
-def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collections.Counter, un: list) -> dict:
+def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collections.Counter) -> dict:
     qid, _ = line_ids(sec)
     rel = dict(DOCS)[doc_key]
     probs: list = []
-    notes: list = []
     head = sec.heading
     prefix = qid.split('_', 1)[0]
-    # 人物：標題「名字「副題」」或「名字（…）」的名字
     title_name = re.split(r'[「（(]', head.title.replace('`', ''))[0].strip()
     cx = Cx(names, rules, npc=names.npc(title_name), prefix=qid)
     cx.line_id = qid
+    cx.short = qid.split('_', 1)[1] if '_' in qid else qid
     if not qid:
         raise Held('沒有系列 id')
     if prefix not in LINE_OF:
@@ -399,52 +481,103 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     e: dict = {'id': qid, 'title': re.sub(r'（`[^`]+`）\s*$', '', head.text).strip().replace('`', '')}
     sm = sec.fields.get('一句話')
     if sm:
-        e['summary'] = sm[1].rstrip('。') + '。' if not sm[1].endswith('。') else sm[1]
-    else:
-        probs.append(prob('missing', qid, '沒有「**一句話**」', hold=False))
+        e['summary'] = sm[1]
     e['line'] = LINE_OF.get(prefix, 'other')
-    # 標籤
+    bond = doc_key == 'BOND'
+    node_tags: dict = {}
     tg = sec.fields.get('標籤')
     tags: list = []
     if tg:
-        for t in re.findall(r'`([^`]+)`', tg[1]):
-            t = t.strip()
-            if re.match(r'^(ai|rogue|tendency):.+$', t) or t in ('pc_unwilling', 'target_unwilling', 'contract_dom', 'ntr', 'puppet_amnesia', 'blacktape', 'intimate_body', 'male_partner', 'female_partner', 'femboy_partner', 'trans_partner', 'futa_partner'):
-                tags.append(t)
-        rest = re.sub(r'`[^`]*`', '', tg[1])
-        if re.search(r'[一-鿿]', re.sub(r'[整條帶、，；。🔞第步另關掉的時 ]', '', rest)) and not tags:
-            notes.append(f'標籤欄「{tg[1][:50]}」讀不出標籤')
+        segs = split_top(tg[1], '；;', keep_empty=False)
+        for i, seg in enumerate(segs):
+            ts = [t.strip() for t in re.findall(r'`([^`]+)`', seg) if re.match(r'^(ai|rogue|tendency):.+$', t.strip()) or t.strip() in TAG_ENUM]
+            nm = re.match(r'^第\s*(\d+)\s*步', seg.strip())
+            if nm:
+                node_tags[nm.group(1)] = ts
+            elif ts:
+                tags += ts
+            elif re.search(r'[一-鿿]', re.sub(r'無|沒有', '', seg)) and not re.match(r'^(?:無|沒有)', seg.strip()) and '整條' not in seg and '🔞' not in seg:
+                probs.append(prob('dict-miss', qid + ' 標籤', f'標籤欄「{seg[:60]}」讀不出標籤', hold=False))
     if tags:
-        e['tags'] = tags
+        e['tags'] = list(dict.fromkeys(tags))
     st = sec.fields.get('開頭')
     if st:
-        e['start'] = parse_start(st[1], cx, probs, notes)
+        e['start'] = parse_start(st[1], cx, probs, [])
     else:
         probs.append(prob('missing', qid, '沒有「**開頭**」'))
         e['start'] = {'kind': 'auto'}
-    bond = doc_key == 'BOND'
     nodes: list = []
+    prev_at = None
     for nd in sec.nodes:
-        n = convert_node(nd, cx, probs, notes, bond, stat)
+        n = convert_node(nd, cx, probs, bond, stat, prev_at)
         if n:
+            prev_at = n.get('at', prev_at)
             nodes.append(n)
-    e['nodes'] = nodes
+    endings, eflags = ([], {})
+    if bond:
+        endings, eflags = bond_endings(sec, cx, probs)
+        feed = bond_feed(sec, cx, probs)
+        _bond_finish(e, nodes, cx, endings, eflags, feed, node_tags, probs, stat, qid)
+    else:
+        for h in sec.tail:
+            pass
+        if any(re.match(r'^\*\*結局', l.strip()) for _, l in sec.tail):
+            probs.append(prob('q-ending', qid, 'QUESTS 的結局欄（報酬、旗標、計數器的自由寫法）還沒有讀法：結局不進包，也就沒有 complete'))
+    e['nodes'] = [{k: v for k, v in n.items() if k != '_done'} for n in nodes]
+    if endings:
+        e['endings'] = endings
     if sec.h4:
-        probs.append(prob('engine-gap', qid, f'底下有 {len(sec.h4)} 個四級標題（{"、".join(h.title[:20] for h in sec.h4[:3])}…）：固定事件不是任務點，要由事件轉換器讀（events.py 只讀 LURE／ADULT／CITY 三份）', hold=False))
-    # 尾段：結局、可錯過／互斥／期限、具名敵人
-    tail_labels = [re.match(r'^\*\*([^*]+)\*\*', l.strip()).group(1) for _, l in sec.tail if re.match(r'^\*\*[^*]+\*\*', l.strip())]
-    for lab in tail_labels:
-        if '結局' in lab and not ('開頭' in lab):
-            pass
-    for ln, l in sec.tail:
-        s = l.strip()
-        if re.match(r'^\*\*(?:可錯過|什麼時候離開|具名敵人)', s) or re.match(r'^[-*]\s*[✕◌]', s):
-            pass
-    probs.append(prob('node-shape', qid, f'結局與尾段（{"、".join(dict.fromkeys(tail_labels))[:60]}）還沒有讀法：結局的報酬、互斥、可錯過、具名敵人', hold=True)) if sec.tail and any(re.match(r'^\*\*結局', l.strip()) for _, l in sec.tail) else None
+        probs.append(prob('engine-gap', qid, f'底下有 {len(sec.h4)} 個四級標題（{"、".join(h.title[:20] for h in sec.h4[:3])}…）：固定事件不是任務點，由事件轉換器讀（events.py 只讀 LURE／ADULT／CITY 三份）', hold=False))
+    if len(nodes) != len(sec.nodes):
+        probs.append(prob('node-shape', qid, f'{len(nodes)}/{len(sec.nodes)} 個任務點讀出來'))
     e['_probs'] = probs
-    e['_notes'] = notes
-    e['_src'] = {'doc': rel, 'section': head.text, 'line': head.line, 'nodes': len(sec.nodes)}
+    e['_src'] = {'doc': rel, 'section': head.text, 'line': head.line}
     return e
+
+
+def _bond_finish(e: dict, nodes: list, cx: Cx, endings: list, eflags: dict, feed, node_tags: dict, probs: list, stat: collections.Counter, qid: str) -> None:
+    """通則的轉換規則：完成旗標與歷練點放 extra、Q8 的步驟間隔、結局的 complete、最後一點的 feed。"""
+    last = len(nodes) - 1
+    name = qid.split('_', 1)[1] if '_' in qid else qid
+    is_bq = qid.startswith('bq_')
+    for i, n in enumerate(nodes):
+        d = n.pop('_done', None) if False else n.get('_done')
+        ex: dict = {}
+        if d:
+            ex.update({k: v for k, v in d.items() if k in ('set_flags', 'counters', 'effects', 'text')})
+        ex['xp'] = 30 if i == last else 20
+        if is_bq and i < last and cx.npc:
+            ex['later'] = {'npc': cx.npc, 'after_hours': 72, 'flags': {f'bq_wait_{name}_{i + 1}': True}}
+            stat['q8_wait'] += 1
+        if is_bq and i > 0:
+            n.setdefault('requires', {})['flag'] = {'key': f'bq_wait_{name}_{i}'}
+        n['extra'] = [ex]
+        m = re.search(r'(\d+)$', n['id'])
+        if m and m.group(1) in node_tags:
+            n['tags'] = node_tags[m.group(1)]
+    # complete：立結局旗標的選項（沒有就是最後一點的 extra）
+    if eflags:
+        hit = 0
+        for n in nodes:
+            for o in n.get('options', []):
+                for br in ('success', 'fail'):
+                    sf = (o.get(br) or {}).get('set_flags', [])
+                    for f in sf:
+                        if f in eflags:
+                            o[br]['complete'] = eflags[f]
+                            hit += 1
+            sf = (n.get('success') or {}).get('set_flags', [])
+            for f in sf:
+                if f in eflags:
+                    n['success']['complete'] = eflags[f]
+                    hit += 1
+        if not hit:
+            probs.append(prob('node-shape', qid, '結局的旗標沒有任何一個選項或任務點立它，complete 接不上'))
+    elif nodes:
+        nodes[last].setdefault('extra', [{}])[0]['complete'] = True
+        stat['complete_on_last'] += 1
+    if feed and nodes:
+        nodes[last]['feed'] = feed if len(feed) > 1 else feed[0]
 
 
 def convert(root: str = ROOT) -> dict:
@@ -452,30 +585,23 @@ def convert(root: str = ROOT) -> dict:
     rules = build_rules(names)
     entries, src, held, un = [], {}, [], []
     stat: collections.Counter = collections.Counter()
-    commissions: list = []
     for key, rel in DOCS:
         doc = md.load(os.path.join(root, rel))
         for sec in sections(doc):
             stat[f'lines_{key}'] += 1
             stat[f'nodes_total_{key}'] += len(sec.nodes)
             try:
-                e = convert_line(sec, key, names, rules, stat, un)
+                e = convert_line(sec, key, names, rules, stat)
             except Held as ex:
                 un.append({'kind': 'quest', 'id': sec.heading.title, 'class': 'missing', 'hold': True, 'line': sec.heading.line, 'text': sec.heading.text, 'reason': str(ex)})
                 held.append({'id': sec.heading.title, 'doc': rel, 'line': sec.heading.line})
                 continue
-            probs, notes, s = e.pop('_probs'), e.pop('_notes'), e.pop('_src')
-            for p in probs:
-                un.append({'kind': 'quest', 'id': e['id'], 'class': p['class'], 'hold': p['hold'], 'line': s['line'], 'text': p['text'], 'reason': p['reason']})
-            for n in notes:
-                un.append({'kind': 'quest', 'id': e['id'], 'class': 'note', 'hold': False, 'line': s['line'], 'text': n[:160], 'reason': '轉換時的說明（不影響進包）'})
-            if len(e['nodes']) != s['nodes']:
-                un.append({'kind': 'quest', 'id': e['id'], 'class': 'node-shape', 'hold': True, 'line': s['line'], 'text': f'{len(e["nodes"])}/{s["nodes"]} 個任務點讀出來', 'reason': '有任務點沒讀出來'})
-                probs.append(prob('node-shape', e['id'], '有任務點沒讀出來'))
+            probs, s = e.pop('_probs'), e.pop('_src')
             sch = schema.check_entry(schema.load_schema('quest'), e) if e['nodes'] else [{'path': 'nodes', 'msg': '沒有任務點'}]
             for p in sch:
-                un.append({'kind': 'quest', 'id': e['id'], 'class': 'schema', 'hold': True, 'line': s['line'], 'text': p['path'], 'reason': p['msg']})
                 probs.append(prob('schema', p['path'], p['msg']))
+            for p in probs:
+                un.append({'kind': 'quest', 'id': e['id'], 'class': p['class'], 'hold': p['hold'], 'line': s['line'], 'text': p['text'], 'reason': p['reason']})
             if any(p['hold'] for p in probs):
                 held.append({'id': e['id'], 'doc': rel, 'line': s['line'], 'entry': e})
                 stat['held_' + key] += 1
@@ -483,7 +609,7 @@ def convert(root: str = ROOT) -> dict:
                 entries.append(e)
                 src[e['id']] = {'doc': rel, 'section': s['section'], 'line': s['line']}
                 stat['in_' + key] += 1
-    return {'entries': entries, 'src': src, 'held': held, 'unresolved': un, 'stat': dict(stat), 'commissions': commissions}
+    return {'entries': entries, 'src': src, 'held': held, 'unresolved': un, 'stat': dict(stat)}
 
 
 def doc_ids(root: str = ROOT) -> dict:

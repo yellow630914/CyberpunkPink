@@ -1,0 +1,57 @@
+"""IMP-39：engine/data 暫定基本世界八種原樣複製（dev/work/IMP-39.md）。"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+import legacy_copy  # noqa: E402
+import build_all  # noqa: E402
+
+COUNTS = {'ability': 216, 'path': 8, 'origin': 7, 'arena_foe': 12, 'deep_sea': 8, 'maze_table': 2, 'net_site': 1, 'npc_life': 2}
+
+
+class LegacyCopy(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.res = legacy_copy.convert()
+
+    def test_kinds_and_counts(self):
+        self.assertEqual(set(self.res), set(COUNTS))
+        self.assertNotIn('encounter', self.res)
+        for k, n in COUNTS.items():
+            self.assertEqual(len(self.res[k][0]), n, k)
+
+    def test_identical_to_engine_data(self):
+        for k, (rel, _s) in legacy_copy.SOURCES.items():
+            with open(os.path.join(legacy_copy.DATA, rel), encoding='utf-8') as f:
+                raw = json.load(f)
+            self.assertEqual(self.res[k][0], raw, k)
+            self.assertEqual([e['id'] for e in self.res[k][0]], [e['id'] for e in raw], k)
+
+    def test_ids_unique_and_sourced(self):
+        for k, (entries, src) in self.res.items():
+            ids = [e['id'] for e in entries]
+            self.assertEqual(len(ids), len(set(ids)), k)
+            self.assertEqual(set(src), set(ids), k)
+            for s in src.values():
+                self.assertTrue(s['doc'].startswith('engine/data/') and s['section'])
+
+    def test_origin_not_filled(self):
+        for e in self.res['origin'][0]:
+            self.assertNotIn('kit_free', e)
+            self.assertNotIn('suggested', e)
+
+    def test_written_and_composed(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(legacy_copy.main(['--out', d]), 0)
+            for k in COUNTS:
+                self.assertTrue(os.path.exists(os.path.join(d, k + '.src.json')))
+            self.assertIn('legacy_copy.py', [s for s, _ in build_all.STEPS])
+
+
+if __name__ == '__main__':
+    unittest.main()

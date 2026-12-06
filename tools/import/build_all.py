@@ -9,7 +9,7 @@
   python3 -I tools/import/build_all.py            # 重跑全部再合成
   python3 -I tools/import/build_all.py --pack-only   # 只合成（不重跑轉換器）
 
-驗證：cd engine && npm run check-pack -- --fill-legacy ../tools/import/out/all.pack.json
+驗證：cd engine && npm run check-pack -- ../tools/import/out/all.pack.json
 """
 from __future__ import annotations
 
@@ -60,6 +60,7 @@ STEPS = [
     ('build_slice_c.py', []),
     ('events.py', []),
     ('defeat.py', []),
+    ('legacy_copy.py', []),
 ]
 
 # 不進總包的 out/<名>.json（不是內容種類，或是同名檔的別的輸出）

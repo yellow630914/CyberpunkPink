@@ -13,6 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from lib import coverage  # noqa: E402
+import legacy_copy  # noqa: E402
 
 OUT = os.path.join(HERE, 'out')
 
@@ -32,7 +33,9 @@ def main() -> int:
             rej = d.get('rejected', {}) if isinstance(d, dict) else {}
         holds = [u for u in un if isinstance(u, dict) and u.get('hold')]
         cls = collections.Counter(str(u.get('class') or u.get('cls')) for u in holds)
-        if k in coverage.DOC_SOURCES:
+        if k in legacy_copy.KINDS:
+            doc, mark = n, '†'  # IMP-39：engine/data 原樣複製，沒有設計書這一邊的對帳
+        elif k in coverage.DOC_SOURCES:
             doc = len(coverage.doc_ids(k))
             mark = ''
         else:
