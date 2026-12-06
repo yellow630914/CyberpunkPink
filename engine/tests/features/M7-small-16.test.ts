@@ -26,8 +26,9 @@ const root = (p: string): string => fileURLToPath(new URL(`../../../${p}`, impor
 const STREET: Rec = {
   id: 'm_t16_street', kind: 'street', size: [10, 5],
   sheets: [{
-    id: 'street', name: '街', size: [10, 5], layout: ['##########', '#F.......#', 'E........E', '#........#', '##########'],
+    id: 'street', name: '街', size: [10, 5], layout: ['##########', '#F.......#', 'E.1....2.E', '#........#', '##########'],
     cells: [{ id: 'F1', at: [1, 1], mark: 'F', name: '住處' }, { id: 'E1', at: [0, 2], mark: 'E', name: '西口' }, { id: 'E2', at: [9, 2], mark: 'E', name: '東口' }],
+    spots: [{ id: '!1', at: [2, 2], cover: 'sparse' }, { id: '!2', at: [7, 2], cover: 'dense' }],
   }],
 }
 const D = [['t16_hive', '蜂巢', 'b_t16_tower'], ['t16_k42', '四十二番街', 'b_t16_k42'], ['t16_port', '舊港', 'b_t16_port'], ['t16_sakura', '櫻町', 'b_t16_sakura'], ['t16_under', '地下層', 'b_t16_under']] as const
