@@ -182,7 +182,7 @@ const entryOf = (versions: Rec): Rec => ({
   id: 'df_fr', name: '選項數的戰敗', kind: 'generic', factions: [], fails_commission: false,
   versions: { default: { text: '開頭。', stages: [{ options: ['a', 'b', 'c', 'd'].map(opt) }] }, ...versions },
 })
-const loadWith = (e: Rec) => () => makeGame({ features: allFeatures(), content: [CORE_PACK, { id: 'fix_reach_defeat', content: { defeat_event: [e] } } as ContentPack] })
+const loadWith = (e: Rec) => () => makeGame({ features: allFeatures(), content: [CORE_PACK, { id: 'fix_reach_defeat', content: { defeat_event: [e] } } as unknown as ContentPack] })
 
 describe('不變式 2701：戰敗事件的選項數在載入時查', () => {
   it('yuri 版 inherit 4 個選項又 more 多一個：載入就報錯，點名事件與版本；不用等抽到那個版本', () => {

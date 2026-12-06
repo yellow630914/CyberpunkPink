@@ -80,3 +80,11 @@
 
 - 我在 Bash 用了一次沒有作用的 heredoc（`cat > /dev/null <<'EOF'`，沒有寫任何檔），並用 `node -e` 讀、改 scratchpad 裡的暫存包（`git show` 出來的舊 pack.json 拿掉一筆戰敗事件，只為了在舊資料上跑 check-pack）；專案檔都是用 Write／Edit 改的。
 - 我開工後總指揮提交了 FIX-scale（fe5bae4），那一筆把我當時已改好的 src 檔一起帶進去了（`defeat/body.ts`、`defeat/index.ts`、`enemies/pick.ts`、`enemies/stats.ts`、`fixer/gen.ts`、`fixer/reach.ts`）；`tests/features/FIX-reach.test.ts` 與文件還沒進 commit。
+
+## 總指揮審定（2026-12-06）
+
+收下。驗收全過，正式包 check-pack 0 error、可達性警告 0 條。
+1. 生成只挑可達的組合：列進待修清單（玩家匯入的圖被封住時的保險），這一輪不做。
+2. 支援型兵種（weapons 空、打法 none）不被現實挑兵抽到：照現狀；要放寬時再開單，列進待修清單。
+3. 化身的 kind 維持 human（IMP-56 已決定）。
+4. 載入時擋所有 flatStages 展開失敗：接受，比只擋選項數更好。

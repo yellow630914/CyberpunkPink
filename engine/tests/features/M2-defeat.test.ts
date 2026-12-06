@@ -710,7 +710,7 @@ describe('事件演不起來：不讓打輸的這一步整個回滾', () => {
     // 載入時已經擋了（上一條）；這裡載入合格的四個選項，載入之後再加第五個，驗執行時的防護還在
     const four = df('df_t', { factions: ['hizakura'], versions: one(...['a', 'b', 'c', 'd'].map((id) => opt(id, `選項${id}。`, id === 'a' ? { outcomes: { any: [cash(-100)] } } : {}))) })
     const g = arena({ faction: 'hizakura', events: [four, df('df_generic', { default: true })] })
-    const live = g.k.content.get<{ versions: { default: { stages: Array<{ options: unknown[] }> } } }>('defeat_event', 'df_t')!
+    const live = g.k.content.get('defeat_event', 'df_t') as unknown as { versions: { default: { stages: Array<{ options: unknown[] }> } } }
     live.versions.default.stages[0]!.options.push(opt('e', '選項e。'))
     const reports = await lose(g)
     expect(actions(reports)).toEqual(['battle.end', 'defeat.pending'])
