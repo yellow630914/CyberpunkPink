@@ -1579,3 +1579,4 @@
   - U4：暫定 id 全部放進正式世界，不要漏。AUDIT-legacy-ids 改以全部放進去為目標。
 - 2026-12-06（總指揮）：M7-small-11 審定；S11-1 照 ITEMS 7.2，沒寫合法性的飾品一律自由。
 - 2026-12-06（使用者）：id 只要有規則就好，功能正常為準。總指揮據此審定 AUDIT-legacy-ids 的 Q1～Q6，並修 colony 的 MIDDLEMEN_IDS（ai_／npc_ 都認）；開 IMP-42。
+- 2026-12-06（總指揮）：IMP-41 審定：出身有起始服裝了（CHARACTER 2.2）；普通彈藥照 ITEMS 5.1 不給；開 IMP-43 補設計圖的原廠組合（stock）。

@@ -46,6 +46,13 @@ def main() -> int:
         tot[0] += doc; tot[1] += n; tot[2] += held
         print(f'| {k} | {doc}{mark} | {n} | {held} | {sum(cls.values())}' + (f'（{"、".join(f"{c} {v}" for c, v in cls.most_common())}）' if cls else '') + ' |')
     print(f'| 合計 | {tot[0]} | {tot[1]} | {tot[2]} | |')
+    # IMP-42：legacy_copy --picks 只補指定 id 的種類，「進包」裡有幾筆是從 engine/data 補的（設計書這一邊沒有對帳）
+    for k in legacy_copy.PICKS:
+        sp = os.path.join(OUT, k + '.src.json')
+        if os.path.exists(sp):
+            s = json.load(open(sp, encoding='utf-8'))
+            m = sum(1 for i, v in s.items() if i != '_batch' and str(v.get('doc', '')).startswith('engine/data/'))
+            print(f'\n† {k}：進包裡有 {m} 筆是 legacy_copy --picks 從 engine/data 補的（暫定）')
     return 0
 
 

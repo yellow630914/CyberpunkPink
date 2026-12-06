@@ -57,11 +57,13 @@ STEPS = [
     ('world_trade.py', []),
     ('world_life.py', []),
     ('world_people.py', []),
+    ('npc_shells.py', []),   # IMP-42：流竄 AI 殼、npc_crow、npc_shirayuri 補進 npc.json
     ('build_slice_c.py', []),
     ('events.py', []),
     ('defeat.py', []),
     ('quests.py', []),
     ('legacy_copy.py', []),
+    ('legacy_copy.py', ['--picks']),   # IMP-42：event、enemy、defeat_event 只補缺的幾筆（要在 events、enemies、defeat 之後）
 ]
 
 # 不進總包的 out/<名>.json（不是內容種類，或是同名檔的別的輸出）

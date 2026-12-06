@@ -29,7 +29,10 @@ class LegacyCopy(unittest.TestCase):
         for k, (rel, _s) in legacy_copy.SOURCES.items():
             with open(os.path.join(legacy_copy.DATA, rel), encoding='utf-8') as f:
                 raw = json.load(f)
-            self.assertEqual(self.res[k][0], raw, k)
+            got = self.res[k][0]
+            if k == 'origin':  # IMP-41 補了 kit_free、suggested；其餘欄位原樣
+                got = [{f: v for f, v in e.items() if f not in ('kit_free', 'suggested')} for e in got]
+            self.assertEqual(got, raw, k)
             self.assertEqual([e['id'] for e in self.res[k][0]], [e['id'] for e in raw], k)
 
     def test_ids_unique_and_sourced(self):
@@ -38,12 +41,12 @@ class LegacyCopy(unittest.TestCase):
             self.assertEqual(len(ids), len(set(ids)), k)
             self.assertEqual(set(src), set(ids), k)
             for s in src.values():
-                self.assertTrue(s['doc'].startswith('engine/data/') and s['section'])
+                self.assertTrue((s['doc'].startswith('engine/data/') or k == 'origin') and s['section'])
 
-    def test_origin_not_filled(self):
+    def test_origin_filled_by_imp41(self):
         for e in self.res['origin'][0]:
-            self.assertNotIn('kit_free', e)
-            self.assertNotIn('suggested', e)
+            self.assertIn('kit_free', e)
+            self.assertIn('suggested', e)
 
     def test_written_and_composed(self):
         with tempfile.TemporaryDirectory() as d:

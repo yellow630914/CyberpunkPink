@@ -4,8 +4,8 @@
 這八種沒有從設計書轉的轉換器（原本就是設計書的轉寫，或設計書就是這份暫定名單），所以原樣複製 engine/data 的 JSON：
 ability、path、origin、arena_foe、deep_sea、maze_table、net_site、npc_life。**不改任何值、不補沒有的欄**。
 - encounter 不搬（AUDIT 題 U1，等使用者決定）。
-- origin 照現況搬，不補 kit_free、suggested（題 U2）。
-- deep_sea 的 sediment、habit 是暫定猜測（題 U3），照搬。
+- origin 先照 engine/data 搬，再從 CHARACTER 2.2 節的兩張表補 kit_free、suggested（IMP-41，題 U2 選 (b)；engine/data 不動，ui 的 withDemoOrigins 之後可以拿掉）。
+- deep_sea 的 sediment、habit 是暫定值（題 U3；CYBERSPACE 8.6 已寫上現值並標暫定），照搬。
 - 讀 engine/data 底下的 JSON 原檔；BASE_PACK 的組法見 engine/data/index.ts（pick(true)）。
 - 出處：每一筆的 doc 是複製來源的 JSON 檔，section 是該檔在 engine/data/index.ts SOURCES 記的設計書章節，line 是 0。
 
@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,7 +32,7 @@ DATA = os.path.join(ROOT, 'engine', 'data')
 SOURCES: dict[str, tuple[str, str]] = {
     'ability': ('rules/abilities.json', 'SKILL_TREES 槍手、掮客、潛網者；SKILLS 1.3、1.9、1.10 節（M7-skill-net-data、M7-skill-netrunner-meat 逐筆翻好的）'),
     'path': ('rules/paths.json', 'SKILL_TREES 八棵路數與 40 個共鳴；SKILLS 1.3、1.9、1.10 節'),
-    'origin': ('rules/origins.json', 'CHARACTER 第 2 節（缺 kit_free、suggested：AUDIT 題 U2，照現況）'),
+    'origin': ('rules/origins.json', 'CHARACTER 第 2 節表；kit_free、suggested 取自 2.2 節（IMP-41）'),
     'arena_foe': ('world/arena_foes.json', 'LEWD_SYSTEM 6.3「現在的名單（暫定，十二位）」（暫定）'),
     'deep_sea': ('world/deep_sea.json', 'CYBERSPACE 8.6 節（sediment、habit 是暫定值，設計書寫未定：AUDIT 題 U3）（暫定）'),
     'maze_table': ('rules/maze_tables.json', 'CYBERSPACE 8.2 節「寶箱」與「獎品表」d6（只有籌碼與再擲的列；不完整、暫定）'),
@@ -39,6 +40,60 @@ SOURCES: dict[str, tuple[str, str]] = {
     'npc_life': ('world/npc_life.json', 'NPC_SYSTEM 第 9 節（nl_poached 9.1；nl_relation 設計書寫明暫定）'),
 }
 KINDS = list(SOURCES)
+
+CHARACTER_DOC = 'docs/systems/CHARACTER.md'
+KIT_SECTION = 'CHARACTER 第 2 節表；kit_free、suggested 取自 2.2 節（IMP-41）'
+_ID = re.compile(r'`([a-z][a-z0-9_]*)`(?:\s*×\s*(\d+))?')
+
+
+def _ids(cell: str) -> list[dict]:
+    out = []
+    for m in _ID.finditer(cell):
+        e: dict = {'id': m.group(1)}
+        if m.group(2):
+            e['qty'] = int(m.group(2))
+        out.append(e)
+    return out
+
+
+def parse_kits(doc_path: str | None = None) -> dict[str, dict]:
+    """CHARACTER 2.2 節的兩張表 → {出身名: {kit_free, suggested_gear, line}}。第一張的第 2、3 欄是 kit_free，第二張的第 2 欄是 suggested.gear。"""
+    path = doc_path or os.path.join(ROOT, CHARACTER_DOC)
+    with open(path, encoding='utf-8') as f:
+        lines = f.read().split('\n')
+    start = next(i for i, l in enumerate(lines) if l.startswith('### 2.2 '))
+    end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith('## '))
+    out: dict[str, dict] = {}
+    table = 0
+    prev_table_row = False
+    for i in range(start, end):
+        l = lines[i]
+        is_row = l.startswith('|')
+        if is_row and not prev_table_row:
+            table += 1
+        prev_table_row = is_row
+        if not is_row:
+            continue
+        cells = [c.strip() for c in l.strip().strip('|').split('|')]
+        if cells[0] in ('出身',) or set(cells[0]) <= set('-: '):
+            continue
+        rec = out.setdefault(cells[0], {'line': i + 1})
+        if table == 1:
+            rec['kit_free'] = _ids(cells[1]) + _ids(cells[2])
+        elif table == 2:
+            rec['suggested_gear'] = _ids(cells[1])
+    return out
+
+
+def apply_kits(origins: list[dict], kits: dict[str, dict]) -> dict[str, dict]:
+    """把 kit_free、suggested 補到每個出身上（原地改），回每一筆的出處。"""
+    src = {}
+    for o in origins:
+        k = kits[o['name']]
+        o['kit_free'] = k['kit_free']
+        o['suggested'] = {'gear': k['suggested_gear']}
+        src[o['id']] = {'doc': CHARACTER_DOC, 'section': KIT_SECTION, 'line': k['line']}
+    return src
 
 
 def convert(data_dir: str | None = None) -> dict[str, tuple[list[dict], dict]]:
@@ -48,15 +103,74 @@ def convert(data_dir: str | None = None) -> dict[str, tuple[list[dict], dict]]:
         with open(os.path.join(base, rel), encoding='utf-8') as f:
             entries = json.load(f)
         doc = 'engine/data/' + rel
-        res[kind] = (entries, {e['id']: {'doc': doc, 'section': section, 'line': 0} for e in entries})
+        srcs = {e['id']: {'doc': doc, 'section': section, 'line': 0} for e in entries}
+        if kind == 'origin':
+            srcs.update(apply_kits(entries, parse_kits()))
+        res[kind] = (entries, srcs)
     return res
+
+
+# ---- 只補指定 id（IMP-42；dev/work/AUDIT-legacy-ids.md）----
+# 種類已經由轉換器寫進 out/<種類>.json、只缺幾筆的：從 engine/data 的 JSON 原檔照原樣挑出這幾筆，補在現有那一份的後面（已經有的 id 不動）。
+# 種類 → [(engine/data 底下的相對路徑, 挑 id 的規則（字首或完全相同）, 出處的 section；標「暫定」)]
+PICKS: dict[str, list[tuple[str, str, str]]] = {
+    'event': [
+        ('world/bodywork_events.json', 'ev_bw_', 'CHARACTER 1.4 節、DATA 8 節（身體感覺的事件，「第 43 張」那一條）、EVENTS 3.1 節 body_change／bodywork_day 觸發點；句子與機率暫定，等潤色（暫定）'),
+        ('world/events.json', 'ev_shop_', 'DOWNTIME 7.11 節「大失敗那一週」、EVENTS 4.6 節家園、3.1 節 shop_trouble 觸發點；設計書只寫機制，內容是暫定稿（暫定）'),
+    ],
+    'enemy': [('world/enemies.json', 'en_ev_', 'ENEMY_ROSTER「永晝園的住客」（十二個碎片敵人）、DATA 6.2 節；品名與數字暫定（暫定）')],
+    'defeat_event': [('world/defeat_events.json', 'df_generic', 'ENEMIES 6 節「在那之前所有敵人走一筆通用的 df_generic」、DATA 5 節（default 欄）（暫定）')],
+}
+
+
+def pick_ids(entries: list[dict], rule: str) -> list[dict]:
+    return [e for e in entries if e['id'].startswith(rule)]
+
+
+def convert_picks(out_dir: str, data_dir: str | None = None) -> dict[str, tuple[list[dict], dict, list[str]]]:
+    """回 {種類: (補完的整份筆, 出處, 這次補的 id)}。現有那一份 out/<種類>.json 沒有就丟 FileNotFoundError（要先跑轉換器）。"""
+    base = data_dir or DATA
+    res = {}
+    for kind, lst in PICKS.items():
+        cur, src = pack.read_kind(out_dir, kind)
+        src = {k: v for k, v in src.items() if k != '_batch'}
+        have = {e['id'] for e in cur}
+        added: list[str] = []
+        merged = list(cur)
+        for rel, rule, section in lst:
+            with open(os.path.join(base, rel), encoding='utf-8') as f:
+                raw = json.load(f)
+            for e in pick_ids(raw, rule):
+                if e['id'] in have:
+                    continue
+                have.add(e['id'])
+                merged.append(e)
+                added.append(e['id'])
+                src[e['id']] = {'doc': 'engine/data/' + rel, 'section': section, 'line': 0}
+        res[kind] = (merged, src, added)
+    return res
+
+
+def main_picks(out: str, data: str) -> int:
+    for kind, (entries, src, added) in convert_picks(out, data).items():
+        if not added:
+            print(f'{kind}: 沒有要補的')
+            continue
+        _, old_src = pack.read_kind(out, kind)
+        batch = dict(old_src.get('_batch') or {}, imp42_picks={'tool': TOOL, 'added': len(added), 'note': 'IMP-42 只補指定 id，原樣複製，標暫定'})
+        pack.write_kind(out, kind, entries, src, batch)
+        print(f'{kind}: 補 {len(added)} 筆（共 {len(entries)}）')
+    return 0
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='engine/data 暫定基本世界八種原樣複製')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
     ap.add_argument('--data', default=DATA)
+    ap.add_argument('--picks', action='store_true', help='只補指定 id（IMP-42）：event、enemy、defeat_event 裡缺的幾筆；要在轉換器之後跑')
     a = ap.parse_args(argv)
+    if a.picks:
+        return main_picks(a.out, a.data)
     for kind, (entries, src) in convert(a.data).items():
         pack.write_kind(a.out, kind, entries, src, {'tool': TOOL, 'source': SOURCES[kind][0], 'count': len(entries), 'note': 'IMP-39 原樣複製，不改值'})
         print(f'{kind}: {len(entries)} 筆')

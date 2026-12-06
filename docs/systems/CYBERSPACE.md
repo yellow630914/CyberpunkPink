@@ -727,6 +727,7 @@ ElondiaRPG 的地下城用光線當壓力。內海每一區換一樣東西：
 | 6 | 稀有：風格值 4～5 的限定 SKIN，或比組別高一級的構裝一件 |
 
 - 比賽籌碼在館的櫃台換現金（1 枚 C$10）或換獎品。限定 SKIN 只能用籌碼換，200 枚起。
+- **資料現況（暫定、不完整；使用者 2026-12-06 裁決 U3，照搬）**：內容種類 `maze_table` 現在只有兩張：`mzt_chest`（寶箱）三列，權重 2／1／1：比賽籌碼 3～8 枚、比賽籌碼 10～15 枚、擲獎品表；`mzt_prize`（獎品表）一列：三十枚籌碼。上面兩張表的回復腳本、比賽版構裝、正式版構裝、主題獎品與 SKIN 這幾列是物品與構裝的內容、不是固定的 id，資料沒寫；權重只是示意，等平衡與內容補上再定。
 
 **詞條**（d12）
 
@@ -1092,7 +1093,18 @@ ElondiaRPG 的地下城用光線當壓力。內海每一區換一樣東西：
 
 **海域**（d8）
 
-海域（d8 擲海域、軸、住著的生物 `creatures`、這裡特有的沉積、戰敗的習慣）與八種地形都已實作（M6-deep、M6-deep-seas）。表裡「地形與危險」欄寫設計意圖，實作的讀法與預設數字在表下面「地形的實作」。八筆資料 `deep_sea`（id `sea_1`～`sea_8`，照 d8 順序）、深海敵人 12 隻（含 `en_deep_reflection`、`en_deep_vortex`、`en_deep_whalefall`）與 `deep_rule.bosses` 已有（都在 `CORE_PACK`）；`dream_foe` 資料與程式預設都是 `en_deep_drift`。⚠ 每個海域的「這裡特有的沉積」與「戰敗時帶回的習慣」資料沒填（規格只有中文敘述、傾向標籤 id 未定），缺時該海域沒有特有沉積、戰敗沒有習慣。
+海域（d8 擲海域、軸、住著的生物 `creatures`、這裡特有的沉積、戰敗的習慣）與八種地形都已實作（M6-deep、M6-deep-seas）。表裡「地形與危險」欄寫設計意圖，實作的讀法與預設數字在表下面「地形的實作」。八筆資料 `deep_sea`（id `sea_1`～`sea_8`，照 d8 順序）、深海敵人 12 隻（含 `en_deep_reflection`、`en_deep_vortex`、`en_deep_whalefall`）與 `deep_rule.bosses` 已有（都在 `CORE_PACK`）；`dream_foe` 資料與程式預設都是 `en_deep_drift`。**暫定、待平衡**（使用者 2026-12-06 裁決 U3，照搬資料）：下表「這裡特有的沉積」與「戰敗時帶回的習慣」的中文敘述，資料（`deep_sea.sediment`、`deep_sea.habit`）現在填的是下面這幾個值。沉積是資料代理挑的近似品（不是設計書指名的零件）；習慣 id 是**自由的標籤**：引擎只要求格式（小寫英數與 `_ . : -`），戰敗時狀況寫成 `habit:<id>` 七天，不要求 id 在 `tendency_tag` 裡；id 不是傾向標籤時它只是一段帶回來的狀況（記著、顯示出來），不會改任何蠱惑或事件的權重（那個加倍只對真的傾向標籤算）。八個 id 都不是現有的傾向標籤（扮相軸沒有傾向標籤）。要不要補成傾向標籤、或對到既有的，留給平衡時再定。
+
+| 海域 | id | `sediment`（物品 id） | `habit`（標籤 id） |
+|---|---|---|---|
+| 繫泊林 | `sea_1` | `it_zip_tie` | `text_someone` |
+| 回聲廳 | `sea_2` | `it_noise_pack` | `turn_at_call` |
+| 溫水灣 | `sea_3` | `it_coolant_2` | `flinch_at_cold` |
+| 無聲帶 | `sea_4` | `it_script_eraser_1` | `close_eyes_in_quiet` |
+| 軟珊瑚原 | `sea_5` | `it_medgel_2` | `miss_something_in_mirror` |
+| 溫室 | `sea_6` | `it_medgel_3` | `warm_spot` |
+| 千衣迴廊 | `sea_7` | `it_smoke_2` | `uneasy_in_own_clothes` |
+| 鏡潮 | `sea_8` | `it_script_eraser_2` | `seek_self_in_others` |
 
 | d8 | 海域 | 軸 | 樣子 | 地形與危險 | 住著 | 這裡特有的沉積 | 戰敗時帶回的習慣（一週） |
 |---|---|---|---|---|---|---|---|

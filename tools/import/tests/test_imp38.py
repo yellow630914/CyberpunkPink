@@ -48,7 +48,7 @@ class TestQLang(unittest.TestCase):
     def test_check_skill_to_attr(self):
         ck, _ = parse_check('交涉 10', cx())
         self.assertEqual(ck['dc'], 10)
-        self.assertEqual(ck['skill'], 'persuade')
+        self.assertEqual(ck['skill'], 'negotiate')
 
 
 class TestParse(unittest.TestCase):

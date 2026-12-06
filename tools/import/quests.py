@@ -632,6 +632,33 @@ def convert(root: str = ROOT) -> dict:
     return {'entries': entries, 'src': src, 'held': held, 'unresolved': un, 'stat': dict(stat)}
 
 
+QUEST_NPCS = [
+    # QUESTS「fc_eden」第 1 點：「一位人偶「小雛」（AUDIT-quests Q19：她有名字，改成固定 NPC，npc 內容加一筆，交 cpp-data；id 擬 `npc_xiaochu`）」。
+    # 文件只給名字與「她」；年齡文件沒寫，照協調者指示（2026-12-06）填年齡下限 18，等設計書補。
+    {'id': 'npc_xiaochu', 'name': '小雛', 'kind': 'staff', 'gender': 'female', 'age': 18,
+     'note': '任務轉換補的骨架（IMP-38；出處 docs/content/QUESTS.md「fc_eden」第 1 點、AUDIT-quests Q19／AN5）：蜜糖會琉璃宮的人偶。文件只寫了名字與「她」；年齡 18 是年齡下限的暫填、kind 是載入檢查必填的暫填（staff，她在琉璃宮裡做事；兩者設計書都沒寫），外觀、勢力、住處等文件沒寫，不填。'},
+]
+
+
+def add_extra_npcs(out: str) -> None:
+    """任務引用、但 npc 轉換器沒有的人：補進 out/npc.json 與 npc.src.json（已有同 id 就不動；可重跑）。"""
+    p, ps = os.path.join(out, 'npc.json'), os.path.join(out, 'npc.src.json')
+    if not (os.path.exists(p) and os.path.exists(ps)):
+        return
+    es, src = json.load(open(p, encoding='utf-8')), json.load(open(ps, encoding='utf-8'))
+    have = {e['id'] for e in es}
+    new = [n for n in QUEST_NPCS if n['id'] not in have]
+    if not new:
+        return
+    for n in new:
+        es.append(n)
+        src[n['id']] = {'doc': 'docs/content/QUESTS.md', 'section': 'fc_eden 第 1 點（回收員的見習）', 'line': 5110}
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(json.dumps(es, ensure_ascii=False, indent=2) + '\n')
+    with open(ps, 'w', encoding='utf-8') as f:
+        f.write(json.dumps(src, ensure_ascii=False, indent=2) + '\n')
+
+
 def split_embedded(root: str = ROOT) -> dict:
     """內嵌在任務線裡的委託副本、opinion_setup、直播目標（goal_*）：照 import-plan 第 9 步「拆成各自的種類」。
     這一版只做盤點：把每一處的位置、所屬的線、原文記進 commission.partial.json（原文一字不動）；
@@ -695,6 +722,7 @@ def main(argv=None) -> int:
         f.write(json.dumps({'_batch': batch, 'unresolved': r['unresolved'], 'rejected': rejected_of(r), 'stat': r['stat']}, ensure_ascii=False, indent=2) + '\n')
     with open(os.path.join(a.out, 'quest.partial.json'), 'w', encoding='utf-8') as f:
         f.write(json.dumps({'_batch': batch, 'held': r['held']}, ensure_ascii=False, indent=2) + '\n')
+    add_extra_npcs(a.out)
     emb = split_embedded()
     for k, rows in emb.items():
         for x in rows:

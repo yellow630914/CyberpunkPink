@@ -654,6 +654,24 @@ def _apply_version_cast(e: dict, cast: list, items: dict, swaps: list, probs: li
     return new_cast
 
 
+_OPENINGS: dict = {}   # 事件 id → 開場原文（「開場：同 `<id>`」查用；convert 開頭填）
+
+
+def _open_text(t: str) -> str:
+    m = re.fullmatch(r'同\s*`([a-z0-9_]+)`\s*[。.]?', t)
+    return _OPENINGS.get(m.group(1), t) if m else t
+
+
+def _scope_in_where(body: str, current: str) -> str:
+    """IMP-42：觸發點那一行的括號說明寫了「範圍 <event_scopes 的 id>」（EVENTS_CITY 的 nt_colony_stall：`colony_stall`（渡口的攤子…；範圍 rogue_ai…））時，
+    這件事屬於那個範圍（所在大節「子網與內海」的範圍沒有 colony_stall 這個觸發點）。沒寫或查不到就用大節的範圍。"""
+    from lib.ev_where import SCOPES
+    for m in re.finditer(r'（[^）]*?範圍\s*([a-z_]+)', norm(body)):
+        if m.group(1) in SCOPES:
+            return m.group(1)
+    return current
+
+
 def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, un: list, stat: dict):
     eid = re_ev.id
     title = re_ev.title
@@ -669,6 +687,7 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
         return None
     if '範圍' in f:
         h2_scope = _scope_line(f['範圍'].body, h2_scope, probs)
+    h2_scope = _scope_in_where(f['在哪、條件'].body, h2_scope)   # IMP-42：「在哪、條件」括號說明裡的「範圍 rogue_ai」（nt_colony_stall）
     w = parse_where(f['在哪、條件'].body, h2_scope, names, d)
     tp = parse_type(f['類型'].body, d, names)
     probs += w.problems + tp['problems']
@@ -709,7 +728,7 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
         e['category'] = tp['category']
     if 'repeat_days' in tp:
         e['repeat_days'] = tp['repeat_days']
-    e['text'] = f['開場'].body.strip()
+    e['text'] = _open_text(f['開場'].body.strip())   # IMP-42：「同 `<id>`」照被指的那件的開場
     opts_item = f['選項']
     its = opts_item.children
     if not its and opts_item.body:
@@ -791,6 +810,9 @@ def convert(root: str = ROOT) -> dict:
     import commission_events
     legacy = {e['id']: e for e in commission_events.convert()['entries']}
     stat = collections.Counter()
+    for key, rel in DOCS:
+        doc = md.load(os.path.join(root, rel))
+        _OPENINGS.update({x.id: x.fields['開場'].body.strip() for x in raw_events(doc, 3) if '開場' in x.fields})
     for key, rel in DOCS:
         doc = md.load(os.path.join(root, rel))
         for ev in raw_events(doc, 3):

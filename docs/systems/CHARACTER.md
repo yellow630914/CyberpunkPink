@@ -274,7 +274,7 @@
 
 - **日常服裝**一套三件：上身、下身、鞋，各一件；全是 I 級（只有車族的沙漠靴與歡場的發光運動鞋是 II 級、價錢一樣低）、不是成人向、不是護甲，風格取出身那一區常見的穿法。出身的衣服只是衣服，擋不了子彈，也沒有戰鬥數值（有的帶一兩個風格或隱匿的小數字，照 ITEMS 7.1 節）。
 - 每個出身另外有「**板子**」`tool_board` 與「**預設化身**」`skin_default_avatar`（5.4 節白給的那兩樣），再加一兩件合身分的小東西（價錢都在 C$150 以下，沒有武器）。
-- **普通彈藥沒有寫進來**：5.4 節寫「兩個彈匣的普通彈藥」，但 [ITEMS](../gear/ITEMS.md) 5.1 節說普通彈藥「帶在身上就當成夠用，不計數」，沒有這個物品。兩邊衝突，先不給（待決定，見 IMP-41 工單）。
+- **普通彈藥不給**：照 [ITEMS](../gear/ITEMS.md) 5.1 節，普通彈藥不計數，5.4 節已改成一致（總指揮 2026-12-06）。
 
 | 出身 | 日常服裝（上身、下身、鞋） | 其他白給 |
 |---|---|---|
@@ -293,12 +293,12 @@
 | 蜂巢 | `cs_support_hotline_1`、`it_medgel_1` ×2 | I 級手槍 `wpn_generic_pistol_frame_v1`、I 級輕護甲（沒有指定哪一張，待決定）、I 級入門甲板 `cyb_starter_deck_100` |
 | 企業 | `it_medgel_1` | 那家企業的 II 級手槍（隨企業，待決定）、企業套裝 `arm_corp_suit_2` |
 | 車族 | `wear_longhaul_sand_cloak`、`tool_mech_toolkit_1` | II 級霰彈槍的框（同人）：`wpn_pump_shotgun_alley` 是無牌、`wpn_m2_shotgun` 是星旗，沒有同人的（待決定） |
-| 歡場 | `it_pheromone_smoke_peach_1` | I 級手槍 `wpn_generic_pistol_frame_v1`、電擊器（總包沒有 I 級的電擊器，只有電擊鞭 II 級，待決定）、歡場的 II 級服裝（成人向的不能用裝備點數買，所以不寫） |
+| 歡場 | `wear_champagne_sequin_gown`、`it_pheromone_smoke_peach_1` | I 級手槍 `wpn_generic_pistol_frame_v1`、電擊器（總包沒有 I 級的電擊器，只有電擊鞭 II 級，待決定） |
 | 舊港 | `it_script_backfill_1`、`it_coolant_1` | I 級手槍 `wpn_generic_pistol_frame_v1`、I 級輕護甲（同上，待決定）、I 級入門甲板 `cyb_starter_deck_100` |
 | 櫻町 | `wear_scarlet_night_festival_yukata`、`cs_net_cable_1` | 摺疊刀（總包沒有，待決定）、I 級入門甲板 `cyb_starter_deck_100` |
 | 地下層 | `cs_support_hotline_1`、`cs_heat_shroud_1`、`it_script_eraser_1` | I 級入門甲板 `cyb_starter_deck_100`、I 級手槍 `wpn_generic_pistol_frame_v1` |
 
-- 「一套 II 級服裝」：車族的防砂外套 `wear_longhaul_sand_cloak` 與櫻町的浴衣 `wear_scarlet_night_festival_yukata` 在 ITEMS 7.1 節是現成的物品，直接用；企業套裝在 ITEMS 是設計圖（3.3 節），歡場的服裝不選非成人向的又合身分的 II 級現成品（見上表）。
+- 「一套 II 級服裝」：車族的防砂外套 `wear_longhaul_sand_cloak`、歡場的香檳亮片晚禮服 `wear_champagne_sequin_gown`、櫻町的浴衣 `wear_scarlet_night_festival_yukata` 在 ITEMS 7.1 節是現成的物品（都不是成人向），直接用；企業套裝在 ITEMS 是設計圖（3.3 節），歸右欄。
 - 點數都在 12 點以內（價錢 ÷ 250 進位）；之後補回設計圖時，總和超過 12 點的由引擎照順序裁掉最後一件。
 
 ## 3. 生命軌跡
@@ -690,7 +690,7 @@
   | 範圍 | 武器、護甲與服裝、工具、消耗品、彈藥、甲板與構裝、SKIN；不能買義體（義體走 2.1 節的點數）、藥、成人道具 |
   | 牌子 | 照出身：企業出身才買得到那家企業的 II 級貨；其他出身買得到無牌、同人、織女、星旗 |
   | 沒花完的點數 | 每點換 C$250，和花掉的價目一樣（一點等於 C$250 的東西），不吃虧 |
-  | 白給的 | 一套出身那一區的日常服裝（風格對，沒有屬性）、一支板子、兩個彈匣的普通彈藥、預設化身的 SKIN |
+  | 白給的 | 一套出身那一區的日常服裝（風格對，沒有屬性）、一支板子、預設化身的 SKIN（普通彈藥照 [ITEMS](../gear/ITEMS.md) 5.1 節不計數，帶槍就當成夠用，不另外給） |
   | 畫面 | 第 6 步（橋與義體）與第 9 步（裝備）的側欄列出「身上已經有的」：出身白給的、日常服裝、這次已經選的義體與裝備，同類同位置的在清單上標「已經有」，免得重複挑 |
 
   量級：一把 I 級手槍 1 點、II 級手槍 3 點、II 級步槍 7 點、II 級防彈衣 4 點、I 級入門甲板 3 點、II 級入門甲板 10 點。「好槍、沒甲板」「普通的槍加甲板與兩個構裝」「護甲與一堆消耗品」都湊得出來。
