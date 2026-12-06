@@ -6,6 +6,7 @@ import { useUi } from './ui'
 import { useEditor } from './editor'
 import { saveNotes } from '../lib/packView'
 import { legacyProblem, packBundle, unpackBundle } from '../lib/engineSave'
+import type { WorldKind } from './engine'
 
 /**
  * 存檔的格子（localStorage）。設定的「存檔」分頁與「讀檔與存檔」對話框共用這一份，所以兩邊看到的是同一組格子。
@@ -41,6 +42,18 @@ export const useSaves = defineStore('saves', () => {
     const p = pack('手動')
     slots.value[i] = { slot: i, label: p.label, data: p.raw, savedAt: p.savedAt }
     return persist(SAVE_KEY, slots.value) ? null : '這個瀏覽器存不了（私密視窗或空間不夠）。'
+  }
+  /**
+   * 手動格 i 要被這一局覆蓋時，兩邊的世界不同就回傳 { saved, now }（格子裡存的、這一局的），否則 null。
+   * 空格、讀不出來的格子沒有可以比的世界，回傳 null；舊存檔沒有世界這一欄，當示意世界。只問不改：要不要覆蓋由畫面確認後再呼叫 saveTo。
+   */
+  function worldClash(i: number): { saved: WorldKind; now: WorldKind } | null {
+    const sv = slots.value[i]
+    if (!sv) return null
+    const r = unpackBundle(sv.data)
+    if (!r.ok) return null
+    const saved: WorldKind = r.bundle.meta.world ?? 'demo'
+    return saved === e.worldKind ? null : { saved, now: e.worldKind }
   }
   function autosave() {
     const p = pack('自動')
@@ -86,5 +99,5 @@ export const useSaves = defineStore('saves', () => {
     return loadRaw(sv.data)
   }
   function remove(i: number) { slots.value[i] = null; persist(SAVE_KEY, slots.value) }
-  return { slots, autos, pack, saveTo, autosave, loadRaw, loadFrom, remove }
+  return { slots, autos, pack, saveTo, worldClash, autosave, loadRaw, loadFrom, remove }
 })

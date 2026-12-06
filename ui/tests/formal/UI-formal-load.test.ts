@@ -13,6 +13,7 @@ import { useGame } from '../../src/stores/game'
 import { useSaves } from '../../src/stores/saves'
 import type { CreationDraft } from '@engine/src/features/creation'
 
+vi.mock('../../src/data/formal', async (orig) => (await import('../helpers/formalPatched')).patchedFormal(await orig<typeof import('../../src/data/formal')>()))
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
 const LOG = '/tmp/claude-0/-home-user-CyberpunkPink/59ded358-0440-5225-ba4d-18b6cdad343b/scratchpad/formal-run.json'

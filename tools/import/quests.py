@@ -33,6 +33,7 @@ from lib.q_place import Places  # noqa: E402
 from lib.q_lang import Cx, parse_check, parse_hours, parse_outcome, parse_requires, prob  # noqa: E402
 from lib.q_parse import RawNode, Sec, sections, split_head  # noqa: E402
 from lib.q_node import named_bases, quest_endings, read_combat  # noqa: E402
+from lib import q_embed  # noqa: E402
 
 TOOL = 'tools/import/quests.py'
 DOCS = [('QUESTS', 'docs/content/QUESTS.md'), ('BOND', 'docs/content/BOND_QUESTS.md')]
@@ -619,9 +620,8 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
         if not read_combat(kind, items, cx, probs, where, node, prose, getattr(cx, 'named', {})):
             return None
     elif kind in ('commission', 'opinion'):
-        # IMP-47 R9：委託副本、輿論戰的本文（階段、對手、積分…）沒有任務層的讀法，也還沒有對應的委託內容（Q-G）；
-        # 暫定近似成一個 story 任務點：本文整段放進 text，成功／失敗的旗標與效果照常讀（暫定）
-        what = '委託副本' if kind == 'commission' else '輿論戰'
+        # IMP-49：本文整段放進 text（不丟），任務點先記成 story 並掛 `_embed`（原文行與種類）；
+        # 線的全部任務點讀完之後由 `_embed_pass` 轉成 commission／opinion 內容（做不出來的維持 story 並記 approx）
         for it in items:
             if it.label in ('成功', '結果', '失敗', '完成', '備註', '選項', '戰鬥'):
                 continue
@@ -630,8 +630,7 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
                 parts.append(' ' + (f'{ch.label}：' if ch.label else '') + ch.text)
             prose.append(''.join(parts).replace('**', ''))
         node['kind'] = 'story'
-        probs.append(prob('approx', where, f'kind {kind}（{what}）暫定近似成 story：本文留在 text，沒有開副本（沒有對應的委託內容，Q-G；暫定）', hold=False))
-        probs.append(prob('engine-gap', where, f'{what}的階段、對手、積分沒有任務層的讀法；留成敘述（IMP-47 R9）', hold=False))
+        node['_embed'] = {'kind': kind, 'num': nd.num, 'line': nd.line, 'lines': [nd.head] + [t for _, _, t in nd.body]}
     for it in items:
         if it.label in ('成功', '結果') and not opt_items:
             out, ps, _ = parse_outcome(it.text, cx)
@@ -903,10 +902,11 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
         _bond_finish(e, nodes, cx, endings, eflags, feed, node_tags, probs, stat, qid)
     else:
         endings, eflags = _quest_ending_pass(sec, cx, probs)
+        _embed_pass(nodes, cx, probs, stat, qid, eflags, rel)
         _quest_finish(nodes, endings, eflags, probs, stat, qid)
     n_read = len(nodes)
     nodes = _expand_alts(nodes, stat)
-    e['nodes'] = [{k: v for k, v in n.items() if k not in ('_done', '_wait')} for n in nodes]
+    e['nodes'] = [{k: v for k, v in n.items() if k not in ('_done', '_wait', '_embed')} for n in nodes]
     if endings:
         e['endings'] = endings
     _sanitize_effects(e, probs, names, qid)
@@ -917,6 +917,125 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     e['_probs'] = probs
     e['_src'] = {'doc': rel, 'section': head.text, 'line': head.line}
     return e
+
+
+# ---------- 內嵌的委託副本、輿論戰（IMP-49；lib/q_embed.py） ----------
+
+def _cid_of(em: dict, qid: str) -> str:
+    head = em['lines'][0]
+    m = (re.search(r'kind\s*[：:]\s*委託副本[^`。]{0,8}`([a-z][a-z0-9_]+)`', head) or re.search(r'委託副本[（(]\s*`([a-z][a-z0-9_]+)`', head)
+         or re.search(r'委託\s*id\s*`([a-z][a-z0-9_]+)`', ' '.join(em['lines'][:3])) or re.search(r'kind\s*[：:]\s*委託\s*`([a-z][a-z0-9_]+)`', head)
+         or re.search(r'委託副本「[^」]+」[^`\n]{0,40}?[（(]`([a-z][a-z0-9_]+)`', ' '.join(em['lines'])) or re.search(r'委託 id `([a-z][a-z0-9_]+)`', ' '.join(em['lines'])))
+    if m and re.search(r'_c_', m.group(1)):
+        return m.group(1)
+    return re.sub(r'[^a-z0-9_]', '_', f'{qid}_c_{em["num"]}'.lower())
+
+
+def _embed_pass(nodes: list, cx, probs: list, stat: collections.Counter, qid: str, eflags: dict, rel: str) -> None:
+    """kind 是委託副本、opinion 的任務點 → commission／topic 內容與任務點的 `commission`／`opinion`；做不出來的維持 story 並記 approx（不擋）。"""
+    marks = [n for n in nodes if n.get('_embed')]
+    if not marks:
+        return
+    at_list = [n.get('at') or (n.get('_alts') or [None])[0] for n in nodes]
+    at_list = [a for a in at_list if isinstance(a, dict)]
+    line_at = next((a for a in at_list if q_embed._district_of(a)), None)
+    line_district = q_embed._district_of(line_at)
+    commission_sch = schema.load_schema('commission')
+    topic_sch = schema.load_schema('topic')
+    deferred: list = []
+    for n in marks:
+        em = n['_embed']
+        where = f'{qid} 點 {em["num"]}（行 {em["line"]}）'
+        if n.get('kind') != 'story':
+            n.pop('_embed', None)
+            continue
+        if em['kind'] == 'commission':
+            cid = _cid_of(em, qid)
+            n['_line'] = em['line']
+            ent, notes, errs = q_embed.build_commission(cid, qid, em['lines'], n, cx, line_district, line_at, em['num'])
+            n.pop('_line', None)
+            if ent is not None:
+                bad = schema.check_entry(commission_sch, ent)
+                if bad:
+                    errs = [f'{b["path"]}：{b["msg"]}' for b in bad]
+                    ent = None
+            if ent is None:
+                if cid in q_embed.REG['commission'] or any(e['_embed']['kind'] == 'commission' and e is not n for e in []):
+                    pass
+                deferred.append((n, em, cid, errs, where))
+                continue
+            q_embed.REG['commission'][cid] = ent
+            q_embed.REG['src'][('commission', cid)] = {'doc': rel, 'section': f'{qid} 點 {em["num"]}', 'line': em['line']}
+            n['kind'] = 'commission'
+            n['commission'] = cid
+            n.setdefault('success', {})
+            stat['embedded_commission'] += 1
+            for t in notes:
+                probs.append(prob('approx', where, t, hold=False))
+        else:
+            setup, notes, errs = q_embed.build_opinion(qid, em['num'], em['lines'], cx, n)
+            if setup is not None:
+                bad = schema.check_entry(topic_sch, {k: v for k, v in setup['topic'].items()})
+                if bad:
+                    errs = [f'{b["path"]}：{b["msg"]}' for b in bad]
+                    setup = None
+            if setup is None:
+                deferred.append((n, em, None, errs, where))
+                continue
+            n['kind'] = 'opinion'
+            n['opinion'] = {'setup': setup}
+            n.setdefault('success', {})
+            stat['embedded_opinion'] += 1
+            for t in notes:
+                probs.append(prob('approx', where, t, hold=False))
+    for n, em, cid, errs, where in deferred:
+        if em['kind'] == 'commission' and cid in q_embed.REG['commission'] and q_embed.REG['commission'][cid].get('series') == qid:
+            n['kind'] = 'commission'
+            n['commission'] = cid
+            n.setdefault('success', {})
+            stat['embedded_commission'] += 1
+            probs.append(prob('approx', where, f'這一點的內容寫在同一條線的別的任務點（委託 {cid}）：引用同一份委託（暫定）', hold=False))
+            continue
+        what = '委託副本' if em['kind'] == 'commission' else '輿論戰'
+        stat['embed_fallback_story'] += 1
+        probs.append(prob('approx', where, f'{what}轉不成內容（{"；".join(errs)[:120]}）：維持 story，本文留在 text（暫定）', hold=False))
+        probs.append(prob('engine-gap', where, f'{what}沒有轉成內容，任務點照 story 走', hold=False))
+    # 內文的「結果：」→ success；結局旗標接不到的，照內文的結算補接（IMP-47 Q8）
+    reach = {f for x in nodes for y in [x] + list(x.get('options', [])) for br in ('success', 'fail') for f in (y.get(br) or {}).get('set_flags', [])}
+    for n in marks:
+        em = n.pop('_embed', None)
+        if em is None or n.get('kind') not in ('commission', 'opinion'):
+            continue
+        where = f'{qid} 點 {em["num"]}（行 {em["line"]}）'
+        cl = q_embed.result_clause(em['lines'])
+        if cl:
+            out, ps, _ = parse_outcome(cl, cx)
+            probs.extend(_src(p, where + ' 結果') for p in ps)
+            _hoist(n, out)
+            succ = n.setdefault('success', {})
+            for k, v in out.items():
+                if k in ('set_flags',):
+                    succ['set_flags'] = list(dict.fromkeys(list(succ.get('set_flags', [])) + v))
+                elif k in ('effects', 'counters') and v:
+                    if k == 'effects':
+                        succ['effects'] = succ.get('effects', []) + [e for e in v if e not in succ.get('effects', [])]
+                    else:
+                        succ['counters'] = {**succ.get('counters', {}), **v}
+                elif k == 'xp':
+                    succ.setdefault('xp', v)
+                elif k == 'text':
+                    succ['text'] = ((succ.get('text', '') + ' ') + v).strip()
+                else:
+                    succ.setdefault(k, v)
+            stat['embedded_result_merged'] += 1
+            probs.append(prob('approx', where, '內文「結果：」的效果與旗標併進任務點的 success（IMP-47 Q8；暫定）', hold=False))
+        for f, br in q_embed.inner_flags(em['lines']):
+            if f in eflags and f not in reach:
+                holder = n.setdefault(br, {})
+                holder['set_flags'] = list(dict.fromkeys(list(holder.get('set_flags', [])) + [f]))
+                reach.add(f)
+                stat['embedded_end_flag'] += 1
+                probs.append(prob('approx', where, f'結局旗標 `{f}` 只在副本內文的結算才立：放到任務點的 {br}（贏＝success、平手或敗＝fail；暫定）', hold=False))
 
 
 def _quest_ending_pass(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
@@ -1041,6 +1160,7 @@ def _bond_finish(e: dict, nodes: list, cx: Cx, endings: list, eflags: dict, feed
 
 
 def convert(root: str = ROOT) -> dict:
+    q_embed.reset()
     names = Names()
     names.places = Places(names)
     rules = build_rules(names)
@@ -1152,6 +1272,20 @@ def rejected_of(r: dict) -> dict:
     return out
 
 
+def write_embedded_kinds(out: str, r: dict, batch: dict) -> None:
+    """IMP-49：任務點內嵌的委託副本、專屬議題 → out/commission.json、out/topic.json（只收有進包的線的；出處在 .src.json）。"""
+    in_pack = {e['id'] for e in r['entries']}
+    reg = q_embed.REG
+    cms = [e for e in reg['commission'].values() if e.get('series') in in_pack]
+    tps = [e for tid, e in reg['topic'].items() if reg['tseries'].get(tid) in in_pack and any(c['id'] and (c.get('opinion_setup') or {}).get('topic') == tid for c in cms)]
+    for kind, es in (('commission', cms), ('topic', tps)):
+        src = {e['id']: reg['src'].get((kind, e['id']), {'doc': 'docs/content/QUESTS.md', 'section': e.get('series', ''), 'line': 0}) for e in es}
+        for i, v in src.items():
+            if v.get('line') is None:
+                v['line'] = 0
+        pack.write_kind(out, kind, sorted(es, key=lambda x: x['id']), src, {**batch, 'tool': TOOL, 'ticket': 'IMP-49', 'count': len(es)})
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='QUESTS／BOND_QUESTS → quest（IMP-38）')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
@@ -1164,6 +1298,7 @@ def main(argv=None) -> int:
     with open(os.path.join(a.out, 'quest.partial.json'), 'w', encoding='utf-8') as f:
         f.write(json.dumps({'_batch': batch, 'held': r['held']}, ensure_ascii=False, indent=2) + '\n')
     add_extra_npcs(a.out)
+    write_embedded_kinds(a.out, r, batch)
     emb = split_embedded()
     for k, rows in emb.items():
         for x in rows:

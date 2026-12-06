@@ -7,8 +7,9 @@
   out/lore.todo.json         每段的出處（doc、section、line）與勢力 id
   docs/world/NPCS.md、CULTURE.md   K1（人物關係表）與 K3（萌的行為）從原文表格機械取出
   docs/world/WORLD.md        K2（用語對照、容易混的詞）
+  lore/reveal_gates.json     揭露條目各自對到的旗標（IMP-51；每條的依據、暫定與否、出處）
 輸出（out/）：
-  lore_entry.json            世界書條目（過欄位表）
+  lore_entry.json            世界書條目（過欄位表）；公開條目在前、揭露條目（lore_secret_*）接在後面
   lore_entry.src.json        出處（doc、section、line、from）
   lore_entry.unresolved.json 未解與要使用者／架構師決定的事
   lore.style_block.json      K2：用語規定的共用文風區塊（引擎沒有對應的內容種類，所以另出一份）
@@ -23,7 +24,10 @@
   K7 共用關鍵字維持    K8 勢力關係拆三條    K9 傳聞依地方拆    K10 橋接區一條、各區談身體併進區條目
   K11 流竄 AI 公開條目 gate.minSink 50
 不審核、不改寫：沒有加 adult、topics、警語，沒有刪任何因為內容的句子（最高準則）。
-揭露條目（reveal）這次不出，留在 prose.json（等第 9 步旗標）。
+揭露條目（IMP-51，2026-12-06）：prose.json 帶 reveal 的 81 條各出一筆（id `lore_secret_<三位序號>`，uid 接在公開條目後面；
+  key、keysecondary 同公開條目，content 是 reveal 的原文一字不改，mode keyword）；gate.flags 寫 `story:<旗標>`，旗標依 lore/reveal_gates.json
+  （設計書先、設計書沒寫的用最小讀法並標暫定）；對不到旗標的 10 條 mode 設 off、不寫 gate（不會送給 AI），列在 unresolved。
+  build() 的 entries 仍然只有公開條目，揭露條目在 reveal_entries；write_outputs 把兩者寫進同一份 lore_entry.json。
 
 用法（在 repo 根目錄）：python3 -I tools/import/lore_build.py [--out DIR]
 """
@@ -47,6 +51,8 @@ BATCH = 5
 DATE = '2026-12-05'
 UID0 = 1001
 PROSE = os.path.join(HERE, 'lore', 'prose.json')
+REVEAL_GATES = os.path.join(HERE, 'lore', 'reveal_gates.json')
+STORY_PREFIX = 'story:'      # 引擎任務旗標在 state.flags 的鍵（features/quest/model.ts STORY_FLAG_PREFIX）
 OUT = os.path.join(HERE, 'out')
 NPCS = 'docs/world/NPCS.md'
 CULTURE = 'docs/world/CULTURE.md'
@@ -389,12 +395,113 @@ def to_entry(s: dict) -> dict:
     return e
 
 
+# ---- 揭露條目（IMP-51）----
+
+def _set_flags(o, acc: set) -> None:
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k == 'set_flags' and isinstance(v, list):
+                acc.update(x for x in v if isinstance(x, str))
+            else:
+                _set_flags(v, acc)
+    elif isinstance(o, list):
+        for x in o:
+            _set_flags(x, acc)
+
+
+def flags_set_by_pack(out_dir: str) -> set:
+    """已轉好的任務、事件、委託連動、戰敗事件的資料裡 set_flags 立過的旗標名（不含 story:）。"""
+    acc: set = set()
+    for f in ('quest.json', 'event.json', 'event_cm.json', 'defeat_event.json', 'commission_link.json'):
+        p = os.path.join(out_dir, f)
+        if os.path.exists(p):
+            _set_flags(load_json(p), acc)
+    return acc
+
+
+def reveal_location(p: dict, todo: dict) -> dict:
+    """揭露文字在設計書的位置：{ doc, section, line }。line 是那一塊原文的起始行；找不到那一塊就用段落標題的行。"""
+    head = None
+    for r in p['from']:
+        t = todo.get(r)
+        if t is None:
+            continue
+        head = head or t
+        for b in t['blocks']:
+            if b['action_hint'] == 'hold_reveal':
+                return {'doc': t['doc'], 'section': t['section'], 'line': b['line_start']}
+    # moved_to_reveal：原文被標成 review 的塊（例：緋櫻家規第 2 條），用文字對
+    snippet = re.sub(r'[*\s]', '', p['reveal'])[:10]
+    for r in p['from']:
+        t = todo.get(r)
+        if t is None:
+            continue
+        for b in t['blocks']:
+            if snippet and snippet in re.sub(r'[*\s]', '', b['text']):
+                return {'doc': t['doc'], 'section': t['section'], 'line': b['line_start']}
+    if head is None:
+        raise ValueError(f'{p["ref"]}：揭露文字的出處對不到（from {p["from"]}）')
+    return {'doc': head['doc'], 'section': head['section'], 'line': head['line']}
+
+
+def build_reveal(inp: dict, public_specs: list[dict], first_uid: int, out_dir: str) -> dict:
+    """prose.json 帶 reveal 的條目 → 揭露條目。回傳 { specs, entries, src, unresolved, gates }。"""
+    prose, todo = inp['prose'], inp['todo']
+    gates_file = load_json(REVEAL_GATES)
+    gates = gates_file['gates']
+    by_ref = {s['ref']: s for s in public_specs}
+    revealed = [p for p in prose['entries'] if p.get('reveal')]
+    refs = [p['ref'] for p in revealed]
+    if set(refs) != set(gates) or len(refs) != len(gates):
+        raise ValueError(f'reveal_gates.json 的 ref 和 prose.json 帶 reveal 的條目對不上：多 {sorted(set(gates) - set(refs))}、少 {sorted(set(refs) - set(gates))}')
+    known = flags_set_by_pack(out_dir)
+    specs: list[dict] = []
+    src: dict = {}
+    unresolved: list[dict] = []
+    for i, p in enumerate(revealed):
+        g = gates[p['ref']]
+        pub = by_ref.get(p['ref'])
+        if pub is None:
+            raise ValueError(f'{p["ref"]}：揭露條目找不到對應的公開條目')
+        flags = [STORY_PREFIX + f for f in g['flags']]
+        s = spec(p['ref'] + '#reveal', p.get('from') or [p['ref']], pub['comment'] + '｜揭露後', pub['name'] + '：揭露後', pub['key'], p['reveal'], 'secret',
+                 keysecondary=pub['keysecondary'], mode='keyword' if flags else 'off', gate={'flags': flags} if flags else None,
+                 notes=f'IMP-51：旗標依據 {g["basis"]}' + ('（暫定）' if g['tentative'] else '（設計書）') + '：' + g['note'])
+        s['gate_info'] = g
+        s['loc'] = reveal_location(p, todo)
+        specs.append(s)
+    for i, s in enumerate(specs):
+        s['id'] = f'lore_secret_{i + 1:03d}'
+        s['uid'] = first_uid + i
+        g = s['gate_info']
+        src[s['id']] = {**s['loc'], 'from': s['from'], 'ref': s['ref'], 'gate': {'flags': g['flags'], 'basis': g['basis'], 'tentative': g['tentative'], 'note': g['note'],
+                                                                              'flag_source': g.get('flag_source')}}
+        if not g['flags']:
+            unresolved.append({'ref': s['ref'], 'id': s['id'], 'kind': 'reveal-no-flag', 'note': g['note'] + '。條目已出，mode off、沒有 gate；要給旗標才會開'})
+            continue
+        for f in g['flags']:
+            if f not in known:
+                unresolved.append({'ref': s['ref'], 'id': s['id'], 'kind': 'reveal-flag-not-set', 'flag': f,
+                                   'note': f'旗標 {f} 目前總包沒有任何內容會立起（{g["note"]}）；條目 gate 已寫，旗標有人立之後才會開'})
+    entries = [to_entry(s) for s in specs]
+    return {'specs': specs, 'entries': entries, 'src': src, 'unresolved': unresolved, 'gates': gates_file['_meta']}
+
+
+def reveal_stats(specs: list[dict]) -> dict:
+    by_basis: dict[str, int] = {}
+    for s in specs:
+        by_basis[s['gate_info']['basis']] = by_basis.get(s['gate_info']['basis'], 0) + 1
+    return {'total': len(specs), 'by_basis': by_basis, 'off': sum(1 for s in specs if s['mode'] == 'off'),
+            'tentative': sum(1 for s in specs if s['gate_info']['tentative'] and s['gate_info']['flags']),
+            'chars': sum(len(s['content']) for s in specs)}
+
+
 # ---- 檢查 ----
 
-def check_entries(entries: list[dict], district_ids: set[str], faction_ids: set[str]) -> list[dict]:
+def check_entries(entries: list[dict], district_ids: set[str], faction_ids: set[str], others: list[dict] | None = None) -> list[dict]:
     table = schema.load_schema('lore_entry')
     bad: list[dict] = []
-    uids = [e['uid'] for e in entries]
+    uids = [e['uid'] for e in entries] + [e['uid'] for e in (others or [])]
     if len(set(uids)) != len(uids):
         bad.append({'id': None, 'path': 'uid', 'msg': 'uid 重複'})
     for e in entries:
@@ -473,6 +580,7 @@ def build(out_dir: str = OUT) -> dict:
     specs = assign_ids(specs)
     entries = [to_entry(s) for s in specs]
     todo = inp['todo']
+    rev = build_reveal(inp, specs, UID0 + len(specs), out_dir)
     src: dict = {}
     for s in specs:
         first = next((r for r in s['from'] if r in todo), None)
@@ -481,6 +589,8 @@ def build(out_dir: str = OUT) -> dict:
             raise ValueError(f'{s["id"]}：from {s["from"]} 對不到出處')
         src[s['id']] = {**loc, 'from': s['from'], 'ref': s['ref']}
     bad = check_entries(entries, district_ids(), faction_id_set(out_dir))
+    bad += check_entries(rev['entries'], district_ids(), faction_id_set(out_dir), others=entries)
+    unresolved += rev['unresolved']
     for s in specs:
         if s.get('id_note'):
             unresolved.append({'ref': s['ref'], 'id': s['id'], 'kind': 'id-no-rule', 'note': s['id_note']})
@@ -498,14 +608,17 @@ def build(out_dir: str = OUT) -> dict:
          'note': '各人物條目末一句「認識的人：對方（關係）、……」只放關係欄，「一句話」欄沒放（原文每列一句，部分涉及秘密；放進去每位人物平均再多約 150 字）。要放的話改 relation_tail'},
     ]
     batch = {'batch': BATCH, 'date': DATE, 'tool': TOOL, 'unresolved': len(unresolved)}
+    batch['unresolved'] = len(unresolved)
     return {'entries': entries, 'src': src, 'bad': bad, 'unresolved': unresolved, 'batch': batch, 'specs': specs,
+            'reveal_entries': rev['entries'], 'reveal_src': rev['src'], 'reveal_specs': rev['specs'], 'reveal_stats': reveal_stats(rev['specs']),
             'style': style_block(world_doc), 'stats': stats_of(entries), 'overlap': key_overlap(entries)}
 
 
 def write_outputs(r: dict, out_dir: str) -> str:
     os.makedirs(out_dir, exist_ok=True)
-    pack.write_kind(out_dir, 'lore_entry', r['entries'], r['src'], r['batch'])
-    un = {'_batch': r['batch'], 'unresolved': r['unresolved'], 'rejected': r['bad'], 'stats': r['stats'],
+    all_entries = r['entries'] + r['reveal_entries']
+    pack.write_kind(out_dir, 'lore_entry', all_entries, {**r['src'], **r['reveal_src']}, r['batch'])
+    un = {'_batch': r['batch'], 'unresolved': r['unresolved'], 'rejected': r['bad'], 'stats': r['stats'], 'reveal_stats': r['reveal_stats'],
           'key_overlap': {k: v for k, v in sorted(r['overlap'].items())}}
     with open(os.path.join(out_dir, 'lore_entry.unresolved.json'), 'w', encoding='utf-8') as f:
         f.write(json.dumps(un, ensure_ascii=False, indent=2) + '\n')
@@ -516,7 +629,7 @@ def write_outputs(r: dict, out_dir: str) -> str:
     path = os.path.join(out_dir, 'slice-a-lore.pack.json')
     if os.path.exists(base_path):
         p = copy.deepcopy(pack.read_pack(base_path))
-        p['content']['lore_entry'] = r['entries']
+        p['content']['lore_entry'] = all_entries
         p['name'] = '基本世界（切片 A＋世界書）'
         pack.write_pack(path, p)
     return path
@@ -529,7 +642,9 @@ def main(argv=None) -> int:
     r = build(a.out)
     path = write_outputs(r, a.out)
     st = r['stats']
-    print(f"lore_entry {st['total']} 筆（{'、'.join(f'{c} {st['by_class'][c]['n']}' for c in CLASS_ORDER if c in st['by_class'])}）；"
+    rs = r['reveal_stats']
+    print(f"揭露條目 {rs['total']} 筆（有旗標 {rs['total'] - rs['off']}、其中暫定 {rs['tentative']}；off {rs['off']}；依據 {rs['by_basis']}）")
+    print(f"lore_entry 公開 {st['total']} 筆（{'、'.join(f'{c} {st['by_class'][c]['n']}' for c in CLASS_ORDER if c in st['by_class'])}）；"
           f"欄位問題 {len(r['bad'])}；unresolved {len(r['unresolved'])}；單條超過組上限 {len(st['single_entry_over_group_cap'])}；共用 key {len(r['overlap'])}")
     if os.path.exists(path):
         print('包：' + os.path.relpath(path, ROOT))

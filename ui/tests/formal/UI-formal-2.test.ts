@@ -1,0 +1,196 @@
+// 驗收測試：dev/work/UI-formal-2.md（cpp-ui）。
+// 一、存到已有存檔、而且存的是另一個世界的格子：先提醒、確認才覆蓋（空格、同世界、舊存檔的算法）；
+// 二、建角的出身說明（名稱、說明、身分、住處、白給、建議組合）讀引擎現在的 origin：正式世界是正式包的，示意世界是示意包的，介面不再自己寫一份；
+// 三、m5-layers 的 B043 允許清單只放正式包給 data/formal.ts。
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { readFileSync } from 'node:fs'
+import { FORMAL_BASE } from '../../src/data/formal'
+import { withDemoOrigins } from '../../src/data/demo'
+import { CORE_PACK } from '@engine/data'
+import { originCard, ITEM_KINDS } from '../../src/lib/originCard'
+import { packBundle } from '../../src/lib/engineSave'
+import { useEngine } from '../../src/stores/engine'
+import { useSaves } from '../../src/stores/saves'
+import { mountHeadless } from '../helpers/headlessMount'
+import NewGameScreen from '../../src/screens/NewGameScreen.vue'
+import SaveDialog from '../../src/dialogs/SaveDialog.vue'
+import SettingsDialog from '../../src/dialogs/SettingsDialog.vue'
+import creationSrc from '../../src/data/creation.ts?raw'
+
+vi.mock('../../src/data/formal', async (orig) => (await import('../helpers/formalPatched')).patchedFormal(await orig<typeof import('../../src/data/formal')>()))
+vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
+
+type Rec = Record<string, any>
+const mem = new Map<string, string>()
+const fakeStorage = {
+  getItem: (k: string) => mem.get(k) ?? null,
+  setItem: (k: string, v: string) => { mem.set(k, v) },
+  removeItem: (k: string) => { mem.delete(k) },
+}
+const router = () => createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<i/>' } }] })
+
+beforeEach(() => {
+  mem.clear()
+  ;(globalThis as { localStorage?: unknown }).localStorage = fakeStorage
+})
+afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage; delete (globalThis as { window?: unknown }).window })
+
+describe('存檔格被另一個世界的存檔覆蓋', () => {
+  it('worldClash：同世界、空格、讀不出來的格子不提醒；不同世界（含沒有世界欄位的舊存檔當示意世界）回傳兩邊的世界', () => {
+    setActivePinia(createPinia())
+    const e = useEngine()
+    const sv = useSaves()
+    expect(e.worldKind).toBe('demo') // 測試的建置預設是示意世界
+    expect(sv.worldClash(0)).toBeNull() // 空格
+    sv.saveTo(0)
+    expect(sv.worldClash(0)).toBeNull() // 同世界
+    e.pickWorld('formal')
+    expect(sv.worldClash(0)).toEqual({ saved: 'demo', now: 'formal' })
+    sv.saveTo(1)
+    expect(sv.worldClash(1)).toBeNull() // 正式世界存的格子，現在也在正式世界
+    e.pickWorld('demo')
+    expect(sv.worldClash(1)).toEqual({ saved: 'formal', now: 'demo' })
+    // 舊存檔：meta 沒有 world，當示意世界
+    const old = JSON.parse(sv.slots[0]!.data)
+    delete old.meta.world
+    sv.slots[2] = { slot: 2, label: '舊的', data: JSON.stringify(old) }
+    expect(sv.worldClash(2)).toBeNull()
+    e.pickWorld('formal')
+    expect(sv.worldClash(2)).toEqual({ saved: 'demo', now: 'formal' })
+    // 讀不出來的格子沒有世界可比
+    sv.slots[2] = { slot: 2, label: '壞的', data: '{壞' }
+    expect(sv.worldClash(2)).toBeNull()
+  })
+
+  it('存檔對話框：存到另一個世界的格子先出現提醒、沒有寫入；「再想想」不覆蓋、「覆蓋」才寫', () => {
+    const pinia = createPinia(); setActivePinia(pinia)
+    const e = useEngine(); const sv = useSaves()
+    sv.saveTo(0) // 示意世界的存檔
+    const before = sv.slots[0]!.data
+    e.pickWorld('formal')
+    const h = mountHeadless(SaveDialog, { entryId: 1 }, [pinia, router()])
+    const s = h.setup()
+    s.save(0)
+    expect(s.clash).toMatchObject({ slot: 0, saved: 'demo', now: 'formal' })
+    expect(sv.slots[0]!.data).toBe(before)
+    s.clash = null // 再想想
+    expect(sv.slots[0]!.data).toBe(before)
+    s.save(0)
+    s.save(0, true) // 確認覆蓋
+    expect(s.clash).toBeNull()
+    expect(JSON.parse(sv.slots[0]!.data).meta.world).toBe('formal')
+    // 同世界或空格：直接存，不問
+    s.save(0)
+    expect(s.clash).toBeNull()
+    s.save(2)
+    expect(s.clash).toBeNull()
+    expect(sv.slots[2]).not.toBeNull()
+    h.unmount()
+  })
+
+  it('設定的存檔分頁同一套：不同世界的格子先問', () => {
+    const pinia = createPinia(); setActivePinia(pinia)
+    const e = useEngine(); const sv = useSaves()
+    sv.saveTo(1)
+    e.pickWorld('formal')
+    const h = mountHeadless(SettingsDialog, { entryId: 1 }, [pinia, router()])
+    const s = h.setup()
+    s.save(1)
+    expect(s.clash).toMatchObject({ slot: 1, saved: 'demo', now: 'formal' })
+    s.save(1, true)
+    expect(JSON.parse(sv.slots[1]!.data).meta.world).toBe('formal')
+    h.unmount()
+  })
+
+  it('packBundle 的 meta.world 是 pack 時引擎的世界（提醒比的就是這一欄）', () => {
+    setActivePinia(createPinia())
+    const e = useEngine(); const sv = useSaves()
+    e.pickWorld('formal')
+    expect(JSON.parse(sv.pack('手動').raw).meta.world).toBe('formal')
+    expect(typeof packBundle).toBe('function')
+  })
+})
+
+describe('建角的出身讀引擎現在的 origin', () => {
+  const nameOf = (id: string): string | undefined => {
+    const c = FORMAL_BASE.content as Rec
+    for (const k of ITEM_KINDS) { const x = (c[k] ?? []).find((y: Rec) => y.id === id); if (x) return x.name }
+    return undefined
+  }
+
+  it('正式世界：七個出身的名稱、說明、住處、白給、建議組合都是正式 origin 的；換出身就換', async () => {
+    const pinia = createPinia(); setActivePinia(pinia)
+    const h = mountHeadless(NewGameScreen, {}, [pinia, router()])
+    const s = h.setup()
+    s.pickWorld('formal')
+    const ids = (FORMAL_BASE.content as Rec).origin.map((o: Rec) => o.id)
+    expect(ids).toEqual(['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'])
+    expect(s.eOrigins.map((o: Rec) => o.id)).toEqual(ids)
+    for (const id of ids) {
+      s.pickOrigin(id)
+      const src = (FORMAL_BASE.content as Rec).origin.find((o: Rec) => o.id === id)
+      const o = s.origin as Rec
+      expect(o.name, id).toBe(src.name)
+      expect(o.line, id).toBe(src.line)
+      expect(o.home, id).toBe(src.home)
+      expect(o.status, id).toBe(src.status === 'citizen' ? '市民' : '無籍')
+      expect(o.kitFree.length, id).toBe(src.kit_free.length)
+      expect(o.kitFree.every((t: string) => !/^(wear|tool|it|skin|cs)_/.test(t)), `${id} 白給有認得的名字`).toBe(true)
+      const sg = src.suggested
+      const gearRow = o.suggested.find((r: Rec) => r.label === '裝備')
+      expect(gearRow?.items.length ?? 0, id).toBe((sg.gear ?? []).length)
+      expect(o.suggested.some((r: Rec) => r.label === '橋'), id).toBe(!!sg.bridge)
+    }
+    // 蜂巢：建議組合的橋與裝備名字是正式包的
+    s.pickOrigin('hive')
+    const hive = s.origin as Rec
+    expect(hive.suggested.find((r: Rec) => r.label === '橋').items).toEqual([nameOf('cyb_hive_generic_100')])
+    expect(hive.suggested.find((r: Rec) => r.label === '裝備').items).toContain(`${nameOf('it_medgel_1')}×2`)
+    expect(hive.kitFree).toContain(`${nameOf('it_peachshop_bento')}×2`)
+    // 企業的好感是十二家選一：名字是引擎的勢力短名
+    s.pickOrigin('corp')
+    expect((s.ov as Rec).favor.length).toBe(12)
+    h.unmount()
+  })
+
+  it('示意世界也讀引擎：origin 是示意包補了白給與建議組合的那一份，名稱與說明照核心包', () => {
+    const pinia = createPinia(); setActivePinia(pinia)
+    const e = useEngine()
+    const h = mountHeadless(NewGameScreen, {}, [pinia, router()])
+    const s = h.setup()
+    s.pickWorld('demo')
+    expect(e.worldKind).toBe('demo')
+    const core = (withDemoOrigins(CORE_PACK).content as Rec).origin
+    expect(s.eOrigins.map((o: Rec) => o.id)).toEqual(core.map((o: Rec) => o.id))
+    for (const c of core) {
+      s.pickOrigin(c.id)
+      expect((s.origin as Rec).name).toBe(c.name)
+      expect((s.origin as Rec).home).toBe(c.home)
+    }
+    h.unmount()
+  })
+
+  it('originCard：只排版引擎給的資料；認不得的 id 顯示 id、數量 1 不寫×', () => {
+    const c = originCard({ id: 'x', name: 'X', line: 'L', status: 'unregistered', home: 'H', kit_free: [{ id: 'a' }, { id: 'b', qty: 3 }], suggested: { bridge: 'br', gear: [{ id: 'a', qty: 2 }] } }, id => (id === 'a' ? '甲' : undefined))
+    expect(c.status).toBe('無籍')
+    expect(c.kitFree).toEqual(['甲', 'b×3'])
+    expect(c.suggested).toEqual([{ label: '橋', items: ['br'] }, { label: '裝備', items: ['甲×2'] }])
+  })
+
+  it('src/data/creation.ts 不再有出身的字（ORIGINS、Origin 型別、各出身的特質與住處）', () => {
+    expect(creationSrc).not.toMatch(/export const ORIGINS|export interface Origin\b/)
+    expect(creationSrc).not.toContain('蜂巢四號塔的單位')
+  })
+})
+
+describe('m5-layers B043 的允許清單', () => {
+  it('ui/src 裡只有 data/formal.ts import 正式包', () => {
+    const f = readFileSync(new URL('../../src/data/formal.ts', import.meta.url), 'utf8')
+    expect(f).toMatch(/from '@engine\/packs\/base\/pack\.json'/)
+    const t = readFileSync(new URL('../../../engine/tests/smoke/m5-layers.test.ts', import.meta.url), 'utf8')
+    expect(t).toContain("@engine/packs/base/pack.json")
+    expect(t).toContain("p !== 'data/formal.ts'")
+  })
+})

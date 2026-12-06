@@ -89,6 +89,51 @@ def _write(out_dir: str, kind: str, entries: list, src: dict, unresolved: list, 
     return batch
 
 
+# 直播目標的名稱：文件（COMMISSION_TEMPLATES 的 goal_* 圍欄）只有 text、沒有 name；這裡照 text 縮成短名（只寫個大概，暫定；IMP-49）。
+GOAL_NAMES = {
+    'goal_no_one_down': '無人倒下',
+    'goal_two_crits': '兩次要害',
+    'goal_alert_under_60': '警戒不過六十',
+    'goal_trace_under_30': '追蹤不過三十',
+    'goal_every_link': '階段階階有連動',
+    'goal_decisive_fast': '決勝速戰',
+    'goal_op_major': '輿論大勝',
+    'goal_no_lethal': '不用實彈',
+    'goal_target_first': '兩回合收尾',
+    'goal_boom_live': '三回合收掉',
+    'goal_clean_grab': '乾淨得手',
+    'goal_carrier_untouched': '撤出無人倒',
+    'goal_target_unhurt': '不開打帶人出來',
+    'goal_walked_out': '他自己走出來',
+    'goal_escort_clean': '護送最後一段無人倒',
+    'goal_city_watching': '全城都在看',
+    'goal_two_out': '摸清被關者',
+    'goal_no_shot_collect': '不開打收回',
+    'goal_full_amount': '收得比欠的多',
+    'goal_leverage_3': '陪客契合六十',
+    'goal_never_suspected': '從未被疑',
+    'goal_perfect_fit': '客人很滿意',
+    'goal_all_tastes': '多知一個偏好',
+    'goal_beat_suppress': '兩回合壓制',
+    'goal_no_overload': '無人過載',
+    'goal_download_clean': '下載段無人倒',
+    'goal_no_white_alarm': '追蹤不過六十',
+    'goal_one_pass_delete': '一次刪掉備份',
+    'goal_seamless_edit': '無縫改稿',
+    'goal_one_pin': '一針定音',
+    'goal_talk_to_imprint': '聽印記指路',
+    'goal_through_vortex': '穿過漩渦',
+    'goal_board_wipe': '清空對手格子',
+    'goal_no_fake': '不出假料',
+    'goal_truth_only': '只靠真料',
+    'goal_source_safe': '消息來源平安',
+    'goal_hold_all': '一格不丟',
+    'goal_tape_gone': '毀掉帶子',
+    'goal_take_center': '佔住萬華鏡格',
+    'goal_wind_up': '風向上揚',
+}
+
+
 # ---- stream_goal ----
 
 def convert_goals(doc: md.Doc, hs: list) -> dict:
@@ -106,8 +151,11 @@ def convert_goals(doc: md.Doc, hs: list) -> dict:
             s2 = md.section_of(hs, f.line, 2)
             section = ' / '.join(x for x in (s2.text if s2 else '', s.text if s else '') if x)
             doc_ids[v['id']] = {'line': f.line, 'title': v.get('text', '')}
-            entries.append(dict(v))
-            src[v['id']] = {'doc': DOC, 'section': section, 'line': f.line}
+            ent = dict(v)
+            if not ent.get('name') and v['id'] in GOAL_NAMES:
+                ent['name'] = GOAL_NAMES[v['id']]   # 文件沒寫名稱：照 text 縮成短名（暫定）
+            entries.append(ent)
+            src[v['id']] = {'doc': DOC, 'section': section + '（name：文件沒寫，由 text 縮寫，暫定）', 'line': f.line}
     # 特殊任務專用的表：只登記
     h = sec(hs, '特殊任務專用')
     if h:

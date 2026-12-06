@@ -5,11 +5,12 @@ import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
+import SaveClashNote from '../components/SaveClashNote.vue'
 import { useSettings, type Settings } from '../stores/settings'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { useSaves } from '../stores/saves'
-import { useEngine } from '../stores/engine'
+import { useEngine, type WorldKind } from '../stores/engine'
 import { DEFAULT_INTIMATE_AT, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_INTIMATE_RANGE } from '@engine/src/features/npcs'
 import type { LifeSettings } from '@engine/src/features/npcs'
 import { failText } from '../lib/lifeView'
@@ -89,7 +90,14 @@ function onCatchup(ev: Event) { const n = numIn(ev); if (n !== null) void setLif
 function onIntimate(ev: Event) { const n = numIn(ev); if (n !== null) { lastIntimate.value = n; void setLife({ npcLifeIntimate: n }) } }
 function toggleEvery() { if (!life.value) return; if (life.value.npcLifeEvery === 0) void setLife({ npcLifeEvery: lastEvery.value }); else { lastEvery.value = life.value.npcLifeEvery; void setLife({ npcLifeEvery: 0 }) } }
 function toggleIntimate() { if (!life.value) return; if (life.value.npcLifeIntimate === null) void setLife({ npcLifeIntimate: lastIntimate.value }); else { lastIntimate.value = life.value.npcLifeIntimate; void setLife({ npcLifeIntimate: null }) } }
-function save(i: number) { const err = sv.saveTo(i); ui.toast(err ?? `存到了第 ${i + 1} 格。`, err ? 'warn' : 'info') }
+/** 存到已有存檔、而且存的是另一個世界的格子：先問（SaveClashNote），確認了才覆蓋 */
+const clash = ref<{ slot: number; saved: WorldKind; now: WorldKind } | null>(null)
+function save(i: number, confirmed = false) {
+  const c = confirmed ? null : sv.worldClash(i)
+  if (c) { clash.value = { slot: i, ...c }; return }
+  clash.value = null
+  const err = sv.saveTo(i); ui.toast(err ?? `存到了第 ${i + 1} 格。`, err ? 'warn' : 'info')
+}
 function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? `讀了第 ${i + 1} 格。`, err ? 'warn' : 'info') }
 </script>
 
@@ -249,6 +257,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="seg"><button type="button" @click="save(i)">存到這裡</button><button type="button" :class="{ 'is-unavailable': !slot }" :aria-disabled="!slot || undefined" :title="slot ? undefined : '這一格是空的。'" @click="slot ? load(i) : ui.toast('這一格是空的。', 'warn')">讀取</button></span>
         </div>
         </div>
+        <SaveClashNote v-if="clash" :slot="clash.slot" :saved="clash.saved" :now="clash.now" @yes="save(clash.slot, true)" @no="clash = null" />
         <div class="go"><button type="button" class="btn sm pri" @click="ui.open('saves')">打開讀檔與存檔</button></div>
       </template>
     </section>

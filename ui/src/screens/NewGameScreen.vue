@@ -15,6 +15,7 @@ import GearStep from '../components/creation/GearStep.vue'
 import WorldReport from '../components/WorldReport.vue'
 import { useEditor } from '../stores/editor'
 import { readPrefs, writePrefs } from '../lib/packStore'
+import { ITEM_KINDS, originCard } from '../lib/originCard'
 import { excludedTotal, moveId, playerRows } from '../lib/packView'
 import { makeRunId } from '../lib/runId'
 import type { WorldPack, LoadReport } from '@engine/src'
@@ -24,7 +25,7 @@ import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
 import type { AttrId } from '@engine/src'
 import {
-  ORIGINS, LOOKS, LOOK_GROUPS, BUILD_FIGURE, BODY_DETAILS, DETAIL_NONE, QUICK_STARTS,
+  LOOKS, LOOK_GROUPS, BUILD_FIGURE, BODY_DETAILS, DETAIL_NONE, QUICK_STARTS,
 } from '../data/creation'
 import { fmtMod } from '../lib/creation'
 import { pruneBodyPicks, randomBodyPicks, type BodyOptionsFor } from '../lib/bodyPick'
@@ -147,25 +148,27 @@ const NAMES = ['凜', '小穗', '阿海', '影', '朔夜', '千秋', '小滿', '
 function randomName() { basic.name = NAMES[Math.floor(Math.random() * NAMES.length)] }
 
 // ---- 2 出身 ----
-// 引擎的資料：屬性、基本功、出身、特質（id 是引擎的；顯示用 name）。假資料只剩引擎還沒有的欄位（起始身分的說法、起始的錢、出身的附註）。
+// 引擎的資料：屬性、基本功、出身、特質（id 是引擎的；顯示用 name）。出身的字（名稱、說明、身分、住處、白給、建議組合）全讀引擎現在的 origin（lib/originCard.ts）。
 e.creation.previewRules(rulesFromUi(st.s))
 watch(() => [st.s.difficulty, ...KNOB_KEYS.map((k) => st.s[k]), ...FILTER_ROWS.map((r) => st.s[r.k])], () => e.creation.previewRules(rulesFromUi(st.s)))
 const lim = computed(() => e.creation.limits)
-const eAttrs = e.creation.attributes
-const eSkills = e.creation.skills
-const eOrigins = e.creation.origins
-const ePerks = e.creation.perks.filter(p => p.category !== 'origin')
-const skillName = (id: string) => eSkills.find(s => s.id === id)?.name ?? id
-const attrName = (id: string) => eAttrs.find(a => a.id === id)?.name ?? id
+// 這幾份清單是現在這個引擎的內容：「世界」頁換了世界（pickWorld）就跟著換，所以是 computed、看 e.worldKind（UI-formal-2）
+const live = <T,>(f: () => T) => computed(() => { void e.worldKind; return f() })
+const eAttrs = live(() => e.creation.attributes)
+const eSkills = live(() => e.creation.skills)
+const eOrigins = live(() => e.creation.origins)
+const ePerks = live(() => e.creation.perks.filter(p => p.category !== 'origin'))
+const skillName = (id: string) => eSkills.value.find(s => s.id === id)?.name ?? id
+const attrName = (id: string) => eAttrs.value.find(a => a.id === id)?.name ?? id
 const ageBlock = (raw: string) => e.creation.ageBlock(raw)
 
 const originId = ref('hive')
-const eo = computed(() => eOrigins.find(o => o.id === originId.value)!)
+const eo = computed(() => eOrigins.value.find(o => o.id === originId.value)!)
 const originSkillId = computed(() => Object.keys(eo.value.skill_bonus)[0] ?? '')
 const origin = computed(() => {
-  const legacy = ORIGINS.find(o => o.id === originId.value)!
   const perk = e.creation.perks.find(p => p.id === eo.value.perk)
-  return { ...legacy, name: eo.value.name, line: eo.value.line, home: eo.value.home, favor: ov.value.favor, partner: ov.value.roster.map(r => r.name).join('、'), trait: { name: perk?.name ?? '', effect: perk?.desc ?? '' } }
+  const card = originCard(eo.value, id => ITEM_KINDS.map(k => e.contentName(k, id)).find(n => n !== undefined))
+  return { ...card, favor: ov.value.favor, partner: ov.value.roster.map(r => r.name).join('、'), trait: { name: perk?.name ?? '', effect: perk?.desc ?? '' } }
 })
 /** 出身給畫面顯示的名字（勢力的 id 與短名、開場名冊的 id 與名字）：問引擎 */
 const ov = computed(() => e.creation.originView(originId.value) ?? { favor: [], favorValue: 0, roster: [] })
@@ -184,7 +187,7 @@ const attrMod = (v: number) => e.creation.attrMod(v)
 /** 每一項的下拉只列還沒被別項選走的數字（加上它自己現在的值）。 */
 function freeValues(self: AttrId): number[] {
   const pool = [...lim.value.attrArray]
-  for (const a of eAttrs) if (a.id !== self && attrs[a.id as AttrId] !== undefined) { const i = pool.indexOf(attrs[a.id as AttrId]!); if (i >= 0) pool.splice(i, 1) }
+  for (const a of eAttrs.value) if (a.id !== self && attrs[a.id as AttrId] !== undefined) { const i = pool.indexOf(attrs[a.id as AttrId]!); if (i >= 0) pool.splice(i, 1) }
   return pool
 }
 const attrStepBlock = (a: AttrId, d: 1 | -1) => e.creation.attrStepBlock(attrs, attrBonus, a, d)
@@ -220,7 +223,7 @@ const picks = reactive<{ perks: string[] }>({ perks: [] })
 // ---- 7 特質 ----
 const tr = computed(() => e.creation.perkSummary(picks.perks))
 // 特質的內容篩選由引擎擋（perkBlock 與 creationBlocks 照存檔規則的 contentOff）；這裡不另外藏
-const perkList = computed(() => ePerks)
+const perkList = computed(() => ePerks.value)
 /** 被內容篩選關掉的特質：照樣列出、灰掉、寫原因（引擎的 perkFilterBlock），不能選 */
 const perkFilterWhy = (id: string) => e.creation.perkFilterBlock(id)
 const perkAddBlock = (id: string) => (picks.perks.includes(id) ? null : perkFilterWhy(id) ?? e.creation.perkBlock([...picks.perks, id]))
@@ -378,11 +381,11 @@ function start() {
   if (blocked.length) { stepIdx.value = stepOf(BLOCK_STEP[blocked[0].step]); ui.toast(blocked[0].reason, 'warn'); e.creation.previewRules(rulesFromUi(st.s)); return }
   g.character.name = basic.name.trim()
   g.character.origin = `${origin.value.name}出身`
-  g.character.attrs = eAttrs.map(a => ({ name: a.name, base: totals.value[a.id as AttrId], eff: totals.value[a.id as AttrId] }))
-  const perkOf = (id: string) => ePerks.find(p => p.id === id)!
+  g.character.attrs = eAttrs.value.map(a => ({ name: a.name, base: totals.value[a.id as AttrId], eff: totals.value[a.id as AttrId] }))
+  const perkOf = (id: string) => ePerks.value.find(p => p.id === id)!
   g.character.traits = { good: [origin.value.trait.name, ...picks.perks.map(perkOf).filter(t => !t.flaw).map(t => t.name)], bad: picks.perks.map(perkOf).filter(t => t.flaw).map(t => t.name) }
   const b: Record<string, number> = {}
-  for (const sk of eSkills) b[sk.name] = (basics[sk.id] ?? 0) + (eo.value.skill_bonus[sk.id] ?? 0)
+  for (const sk of eSkills.value) b[sk.name] = (basics[sk.id] ?? 0) + (eo.value.skill_bonus[sk.id] ?? 0)
   for (const k of Object.keys(g.basics)) g.basics[k] = b[k] ?? 0
   g.addLog({ prose: [`${basic.name.trim()}，${basic.age} 歲，${origin.value.line}。故事從${origin.value.home}開始。`], place: origin.value.home })
   ui.toast('角色建好了。')
@@ -401,7 +404,7 @@ const startRows = computed(() => {
   const now: Record<KnobKey, number> = { startSkillPoints: lim.value.skillPoints, startSkillMax: lim.value.skillMax, startCyberPoints: lim.value.cyberPoints, traitPoints: lim.value.perkPoints, startXp: summary.value.xp.total, startMoney: lim.value.startMoney }
   return START_ORDER.map((key) => ({ key, name: KNOBS[key].name, now: knobText(key, now[key]), def: knobText(key, KNOBS[key].def), changed: !st.isDefault(key) }))
 })
-const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id as AttrId]}（${fmtMod(attrMod(totals.value[a.id as AttrId]))}）`))
+const attrMods = computed(() => eAttrs.value.map(a => `${a.name} ${totals.value[a.id as AttrId]}（${fmtMod(attrMod(totals.value[a.id as AttrId]))}）`))
 </script>
 
 <template>
@@ -479,7 +482,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
           </template>
           <p v-else class="k" data-formal-note>示意模式的捷徑（契約開局、簾後館邀請函、示意任務線等）只在示意世界上提供；正式世界的開局照出身來：出身白給的衣物與建議的組合就是正式資料裡的。</p>
           <p class="setgrp">快速開始<Hint>每個出身準備兩個預設角色，一個偏戰鬥、一個偏非戰鬥。選了直接填好，最後一頁還能回頭改。</Hint></p>
-          <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ ORIGINS.find(o => o.id === q.origin)!.name }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>
+          <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ eOrigins.find(o => o.id === q.origin)?.name ?? q.origin }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>
         </template>
 
         <!-- 內容篩選 -->
@@ -616,7 +619,8 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
             <div>
               <label v-if="origin.id === 'corp'" class="fld"><span>原本那家企業<Hint>選的那一家決定好感給誰、買得到哪一家的橋。企業出身不帶債。</Hint></span><select v-model="favor" class="inp"><option v-for="f in ov.favor" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>
               <label v-else class="fld"><span>好感 25 的勢力<template v-if="ov.favor.length > 1">（選一）</template></span><select v-model="favor" class="inp"><option v-for="f in ov.favor" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>
-              <p v-if="origin.extra" class="empty-note mt">{{ origin.extra }}</p>
+              <div v-if="origin.kitFree.length" class="kv" data-origin-kit-free><span>出身白給</span><b>{{ origin.kitFree.join('、') }}</b></div>
+              <div v-for="r in origin.suggested" :key="r.label" class="kv" data-origin-suggested><span>建議組合・{{ r.label }}</span><b>{{ r.items.join('、') }}</b></div>
             </div>
           </div>
         </template>

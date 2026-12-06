@@ -4,8 +4,9 @@ import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
+import SaveClashNote from '../components/SaveClashNote.vue'
 import { useGame } from '../stores/game'
-import { useEngine } from '../stores/engine'
+import { useEngine, type WorldKind } from '../stores/engine'
 import { useSaves } from '../stores/saves'
 import { useUi } from '../stores/ui'
 import { snapshotUse } from '../lib/save'
@@ -26,7 +27,14 @@ const tab = ref(props.tab ?? 'slots')
 const TABS = [{ id: 'slots', label: '存檔' }, { id: 'io', label: '匯出與匯入' }, { id: 'snap', label: '委託副本的快照' }, { id: 'log', label: '紀錄的回退' }]
 const importError = ref<string | null>(null)
 
-function save(i: number) { const e = sv.saveTo(i); ui.toast(e ?? `存到了第 ${i + 1} 格。`, e ? 'warn' : 'info') }
+/** 存到已有存檔、而且存的是另一個世界的格子：先問（SaveClashNote），確認了才覆蓋 */
+const clash = ref<{ slot: number; saved: WorldKind; now: WorldKind } | null>(null)
+function save(i: number, confirmed = false) {
+  const c = confirmed ? null : sv.worldClash(i)
+  if (c) { clash.value = { slot: i, ...c }; return }
+  clash.value = null
+  const e = sv.saveTo(i); ui.toast(e ?? `存到了第 ${i + 1} 格。`, e ? 'warn' : 'info')
+}
 function load(list: 'slots' | 'autos', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info') }
 function exportFile() {
   const blob = new Blob([sv.pack('手動').raw], { type: 'application/json' })
@@ -84,6 +92,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
           </span>
         </div>
         </div>
+        <SaveClashNote v-if="clash" :slot="clash.slot" :saved="clash.saved" :now="clash.now" @yes="save(clash.slot, true)" @no="clash = null" />
         <p class="setgrp">自動存檔<Hint>長休之後與抵達一個新的區時各存一次，留最近的兩份。</Hint></p>
         <div class="grid2">
         <div v-for="(slot, i) in sv.autos" :key="'a' + i" class="setrow">

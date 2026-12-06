@@ -1,0 +1,46 @@
+import { CLASS_NAME } from '@engine/src/features/security'
+
+/**
+ * 建角「出身」那一步的說明卡（UI-formal-2）：名稱、說明、起始身分與住處、白給的東西、建議組合，全部讀引擎現在的 origin 內容
+ * （正式世界是正式包的 origin；示意世界是示意包補了 kit_free、suggested 的 origin），介面不再另寫一份出身的字。
+ * 只是把引擎給的資料排成字；不判斷能不能選、價格、點數（那些是引擎的）。
+ */
+export interface OriginSource {
+  id: string
+  name: string
+  line: string
+  status: string
+  home: string
+  kit_free?: Array<{ id: string; qty?: number }>
+  suggested?: { bridge?: string | null; cyber?: Array<{ blueprint: string; side?: 'l' | 'r' }>; gear?: Array<{ id: string; qty?: number }> }
+}
+export interface OriginCard {
+  id: string
+  name: string
+  line: string
+  /** 起始身分的說法（引擎的身分名：市民、無籍…） */
+  status: string
+  home: string
+  /** 出身白給的東西：「名字×數量」 */
+  kitFree: string[]
+  /** 建議組合：橋、其他義體、裝備各一列（沒寫的不列） */
+  suggested: Array<{ label: string; items: string[] }>
+}
+/** 東西可能是物品、設計圖、甲板（construct）或外觀（skin）：照這個順序找名字，都沒有就顯示 id */
+export const ITEM_KINDS = ['item', 'blueprint', 'construct', 'skin'] as const
+const withQty = (name: string, qty?: number): string => (qty !== undefined && qty > 1 ? `${name}×${qty}` : name)
+
+export function originCard(o: OriginSource, nameOf: (id: string) => string | undefined): OriginCard {
+  const nm = (id: string): string => nameOf(id) ?? id
+  const sg = o.suggested
+  const suggested: OriginCard['suggested'] = []
+  if (sg?.bridge) suggested.push({ label: '橋', items: [nm(sg.bridge)] })
+  if (sg?.cyber?.length) suggested.push({ label: '義體', items: sg.cyber.map((c) => nm(c.blueprint)) })
+  if (sg?.gear?.length) suggested.push({ label: '裝備', items: sg.gear.map((g) => withQty(nm(g.id), g.qty)) })
+  return {
+    id: o.id, name: o.name, line: o.line, home: o.home,
+    status: (CLASS_NAME as Record<string, string>)[o.status] ?? o.status,
+    kitFree: (o.kit_free ?? []).map((k) => withQty(nm(k.id), k.qty)),
+    suggested,
+  }
+}

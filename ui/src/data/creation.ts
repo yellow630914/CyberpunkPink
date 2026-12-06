@@ -1,6 +1,6 @@
 /**
  * 建角的資料（docs/systems/CHARACTER.md 第 1～5 節、CORE_RULES 第 1、2 節、CYBERWARE 第 7 節）。
- * 點數、數字、特質、生命軌跡、橋與義體、裝備的清單都是引擎與示意世界包的（data/demo/creation.ts）：這裡只有顯示用的名字與外觀的詞條。
+ * 點數、數字、特質、生命軌跡、橋與義體、裝備、出身的清單都是引擎的（正式世界是正式包；示意世界是 data/demo/creation.ts）：這裡只有顯示用的名字與外觀的詞條。
  */
 export const ATTRS = ['體格', '反應', '技術', '智識', '意志', '魅力'] as const
 export type AttrName = typeof ATTRS[number]
@@ -29,30 +29,7 @@ export const BASIC_SKILLS: Array<{ attr: AttrName; name: string; icon: string; h
 
 export const CORPS = ['緋櫻', '星旗', '崑崙', '蜜腺', '夜鶯', '萬華鏡', '伊甸園', '黑泉', '天使急救', '織女', '貞網局', '甜心食品'] as const
 
-export interface Origin {
-  id: string
-  name: string
-  line: string
-  skill: string
-  status: string
-  home: string
-  /** 好感 25 的勢力；兩個以上的是選一 */
-  favor: string[]
-  partner: string
-  trait: { name: string; effect: string }
-  /** 起始的錢的加減（CHARACTER 5.4 節：企業出身多、街頭出身少） */
-  money: number
-  extra?: string
-}
-export const ORIGINS: Origin[] = [
-  { id: 'hive', name: '蜂巢', line: '巨型公寓裡長大的孩子，現在是大人了', skill: '街頭直覺', status: '市民', home: '蜂巢四號塔的單位', favor: ['孤星連', '野良'], partner: '小麥', trait: { name: '巷子裡的眼睛', effect: '在蜂巢的街頭直覺 +2' }, money: -200 },
-  { id: 'corp', name: '企業', line: '社宅出身，離開了公司，或被公司離開', skill: '交涉', status: '市民（曾是社員）', home: '蜂巢四號塔的單位', favor: [...CORPS], partner: '潘妮', trait: { name: '看得懂合約', effect: '對企業的人社交檢定 +2' }, money: 800, extra: '十二家選一；選的那一家決定好感給誰、買得到哪一家的橋。不帶債。' },
-  { id: 'nomad', name: '車族', line: '荒地上的車隊，進城討生活', skill: '操縱', status: '無籍', home: '一台能住的車，停在舊港的車廠', favor: ['野薔薇'], partner: '真白', trait: { name: '方向盤長在手上', effect: '操縱 +2' }, money: -300 },
-  { id: 'pleasure', name: '歡場', line: '四十二番街的店裡長大、工作過', skill: '誘惑', status: '市民', home: '番街的隔間', favor: ['蜜糖會'], partner: '琥珀', trait: { name: '看人臉色', effect: '在歡場工作的收入 +15%' }, money: 0, extra: '扮相那一軸從 1 級開始，風格標籤「歡場」是「有」；四十二番街的豔名 +10。' },
-  { id: 'oldport', name: '舊港', line: '碼頭與黑市的人', skill: '隱匿', status: '無籍', home: '舊港的倉庫隔間', favor: ['胭脂堂'], partner: '奈奈', trait: { name: '黑市熟客', effect: '黑市的交易收入 +15%' }, money: -200 },
-  { id: 'sakura', name: '櫻町', line: '同人圈、女僕咖啡、劇場後台的人', skill: '表演', status: '市民', home: '櫻町的合租屋', favor: ['特攻姬', '女僕公會'], partner: '燈', trait: { name: '後台的人', effect: '在櫻町的表演 +2' }, money: 0, extra: '扮相那一軸從 1 級開始，風格標籤「櫻町系」是「有」；櫻町的豔名 +5。' },
-  { id: 'under', name: '地下層', line: '沒有登記的人，從下面上來的', skill: '機械', status: '無籍', home: '月台市的鋪位', favor: ['野良', '牆語者'], partner: '零', trait: { name: '沒有登記的臉', effect: '被掃到時認出你的臉 −2' }, money: -400 },
-]
+// 出身的名稱、說明、身分、住處、白給與建議組合都是引擎現在的 origin 內容（lib/originCard.ts），這裡不再有一份。
 
 /**
  * 外觀（CHARACTER 1.1 節、NPC_SYSTEM 4.3 節與 13.9～13.11 節的詞條）。和 NPC 用同一套部位：

@@ -1,0 +1,805 @@
+"""任務點內嵌的委託副本、輿論戰、直播目標，轉成獨立的內容（IMP-49；DATA 14.4 的 `commission`、`opinion`；IMP-38 Q-G、IMP-47 Q2／Q8）。
+
+出處：docs/content/QUESTS.md 每個 kind 是「委託副本」「opinion」的任務點的本文（類型、主面、規模、階段〔面〕、地圖、遭遇、給的連動、
+`opinion_setup` 的 json、直播目標、附帶條件、戰敗事件）；欄位照 DATA 第 9 節（commission）、OPINION 5.1（議題）、14.4（任務點的 `commission`／`opinion`）。
+
+做法（收束：文件沒寫的不補，寫了的照寫；近似的記 approx、不擋）：
+ - 一個 kind 是委託副本的任務點 → 一筆 `commission` 內容（`series` ＝ 線的 id，引擎要它），任務點寫 `kind: commission` 與 `commission: <id>`；
+   類型對 commission_type 的名字（沒有對應的近似成最接近的一型，暫定）；階段〔面〕照文件（沒寫就照那一型的階段表）；
+   現實面的地圖照文件的 `map_…`（沒寫就照類型的 fits 與區挑一張）、分支至少一條強攻（入口取那張圖的 E 標記）、遭遇照「遭遇：名 ×n」的位階（沒寫照位置給預設，暫定）；
+   `gives`／連動照「給 `x`」與連動一覽；有輿論面的階段要有 `opinion_setup`（文件有 json 就用，沒有就用類型的 opinion 欄）。
+ - 一個 kind 是 opinion 的任務點 → 任務點寫 `opinion: { setup: { topic, foe, strength, rounds, your_start } }`，議題整筆放在 setup 裡（OPINION 5.1 的格式）；
+   「議題「…」，分數 N」的 N 沒有對應的欄位（議題的分數是九格的分數表）：不寫、照議題類型的預設列（needPreset），記 approx。
+ - 文件登記的專屬議題（`tp_…`，COMMISSION_TEMPLATES「特殊任務專用」、QUESTS 的 `opinion_setup` json）→ `topic` 內容。
+ - 結局旗標只在副本內文的結算才立的（IMP-47 Q8，例 pth_idol 的 `_half`）：照內文的「平手或敗…設 `旗標`」放到任務點的 fail（贏的放 success）。
+ - 副本內文「結果：」的效果、旗標併進任務點的 success。
+讀不出來的（類型、地圖、區對不到）：這一點維持 story 並記 approx，不擋。
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from typing import Optional
+
+from .ev_lang import norm
+from .ev_names import ROOT
+
+_OUT = os.path.join(ROOT, 'tools', 'import', 'out')
+
+# ---------- 字典 ----------
+
+
+def _jl(name: str) -> list:
+    p = os.path.join(_OUT, name + '.json')
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
+
+
+class World:
+    def __init__(self) -> None:
+        self.enemy_by_name: dict[str, dict] = {}
+        for e in _jl('enemy'):
+            self.enemy_by_name.setdefault(e.get('name', ''), e)
+        self.enemy = {e['id']: e for e in _jl('enemy')}
+        self.types = {t['id']: t for t in _jl('commission_type')}
+        self.links = {l['id']: l for l in _jl('commission_link')}
+        self.maps = {m['id']: m for m in _jl('special_map')}
+        self.defeat = _jl('defeat_event')
+        self.pr = {p['id']: p for p in _jl('pr_opponent')}
+        self.block = {b['id']: b for b in _jl('block')}
+        self.site = {b['id']: b for b in _jl('site')}
+        self.area = {b['id']: b for b in _jl('area')}
+        self.district = {d['id']: d for d in _jl('district')}
+        self.goals = {g['id']: g for g in _jl('stream_goal')}
+        self.factions = {f['id'] for f in _jl('faction')}
+        p = os.path.join(ROOT, 'engine', 'data', 'rules', 'opinion_cards.json')
+        self.cards = {c['id'] for c in json.load(open(p, encoding='utf-8'))} if os.path.exists(p) else set()
+        p = os.path.join(ROOT, 'engine', 'data', 'rules', 'fixer_rules.json')
+        self.net_layers: dict = {}
+        if os.path.exists(p):
+            d = json.load(open(p, encoding='utf-8'))
+            d = d[0] if isinstance(d, list) else d
+            self.net_layers = (d.get('net') or d).get('net_layers') or {}
+        if not self.net_layers:
+            self.net_layers = {'1': ['core'], '2': ['staff', 'core'], '3': ['guest', 'staff', 'core'], '4': ['guest', 'staff', 'control', 'core']}
+
+
+_W: Optional[World] = None
+
+
+def world() -> World:
+    global _W
+    if _W is None:
+        _W = World()
+    return _W
+
+
+# 這一輪轉出來的獨立內容（quests.convert 開頭 reset、結尾讀出來寫 out/commission.json、out/topic.json）
+REG: dict = {'commission': {}, 'topic': {}, 'src': {}, 'tseries': {}}
+
+
+def reset() -> None:
+    global _W
+    _W = None
+    REG['commission'].clear()
+    REG['topic'].clear()
+    REG['src'].clear()
+    REG['tseries'].clear()
+
+
+# ---------- 小工具 ----------
+
+FACE_ZH = {'現實': 'meat', '內海': 'net', '輿論': 'opinion'}
+CIRC = '①②③④⑤⑥'
+ROMAN = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5}
+NUM_ZH = {'三': 3, '四': 4, '五': 5, '3': 3, '4': 4, '5': 5}
+SCALE_OF_N = {3: 'small', 4: 'medium', 5: 'large'}
+SCALE_ZH = {'小': 'small', '中': 'medium', '大': 'large'}
+
+TYPE_ALIASES = [   # (文件裡的字, commission_type id)；長的在前
+    ('保護溺感者', 'ct_type_escort'), ('網內打撈', 'ct_type_salvage'), ('奪取', 'ct_type_seize'), ('挖角', 'ct_type_poach'), ('綁架', 'ct_type_poach'),
+    ('討債', 'ct_type_collect'), ('回收', 'ct_type_collect'), ('竊密', 'ct_type_steal_data'), ('護送', 'ct_type_escort'), ('救援', 'ct_type_rescue'),
+    ('暗殺', 'ct_type_assassinate'), ('破壞', 'ct_type_sabotage'), ('蜜罐', 'ct_type_honeypot'), ('接待', 'ct_type_entertain'), ('獵溺', 'ct_type_hunt_drowned'),
+    ('抹除', 'ct_type_erase'), ('竄改', 'ct_type_tamper'), ('心智', 'ct_type_mind'), ('抹黑', 'ct_type_smear'), ('爆料', 'ct_type_expose'),
+    ('滅火', 'ct_type_firefight'), ('造勢', 'ct_type_promote'), ('洗白', 'ct_type_promote'),
+]
+_TYPE_RE = re.compile('|'.join(re.escape(a) for a, _ in sorted(TYPE_ALIASES, key=lambda x: -len(x[0]))))
+_TYPE_ID = dict(TYPE_ALIASES)
+
+# OPINION 3.2 的分數表（九格；列名對議題的「大眾／小眾／街頭／偶像」）
+PRESET_SCORES = {
+    '大眾': {'kaleido': 3, 'sakura': 2, 'nightingale': 1, 'tape': 1, 'doujin': 1, 'fanclub': 1, 'whisper': 1, 'wall': 1, 'relay': 0},
+    '小眾': {'kaleido': 0, 'sakura': 0, 'nightingale': 2, 'tape': 1, 'doujin': 3, 'fanclub': 2, 'whisper': 1, 'wall': 1, 'relay': 1},
+    '街頭': {'kaleido': 0, 'sakura': 1, 'nightingale': 0, 'tape': 2, 'doujin': 0, 'fanclub': 0, 'whisper': 3, 'wall': 2, 'relay': 2},
+    '偶像': {'kaleido': 2, 'sakura': 1, 'nightingale': 2, 'tape': 1, 'doujin': 2, 'fanclub': 3, 'whisper': 0, 'wall': 1, 'relay': 0},
+}
+CELL_ZH = {'萬華鏡': 'kaleido', '緋櫻映畫': 'sakura', '夜鶯直播': 'nightingale', '帶子街': 'tape', '同人圈': 'doujin', '應援圈': 'fanclub', '耳語': 'whisper', '牆報': 'wall', '地下轉播站': 'relay'}
+TOPIC_KIND_ZH = [('造勢', 'ignite'), ('爆料', 'ignite'), ('引爆', 'ignite'), ('抹黑', 'smear'), ('滅火', 'douse'), ('洗白', 'whitewash'), ('嫁禍', 'frame')]
+
+
+def _clean(s: str) -> str:
+    return norm(s).replace('**', '')
+
+
+def _p(cls: str, text: str, reason: str) -> dict:
+    return {'class': cls, 'text': text[:160], 'reason': reason, 'hold': False}
+
+
+def _num_zh(s: str) -> Optional[int]:
+    z = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10}
+    if s.isdigit():
+        return int(s)
+    return z.get(s)
+
+
+# ---------- 區、等級 ----------
+
+def _district_of(at: Optional[dict]) -> Optional[str]:
+    if not at:
+        return None
+    w = world()
+    wh = at.get('where')
+    if wh in ('block', 'bridge'):
+        b = w.block.get(at.get(wh))
+        return b.get('district') if b else None
+    if wh == 'site':
+        s = w.site.get(at.get('site'))
+        return s.get('district') if s else None
+    if wh == 'area':
+        a = w.area.get(at.get('area'))
+        return a.get('district') if a else None
+    return None
+
+
+def _grade_of(at: Optional[dict], district: Optional[str]) -> Optional[int]:
+    w = world()
+    if at:
+        if at.get('where') == 'site' and w.site.get(at.get('site'), {}).get('grade'):
+            return int(w.site[at['site']]['grade'])
+        if at.get('where') == 'area' and w.area.get(at.get('area'), {}).get('grade'):
+            return int(w.area[at['area']]['grade'])
+    d = w.district.get(district or '')
+    return int(d['grade']) if d and d.get('grade') else None
+
+
+# ---------- 階段 ----------
+
+_STAGE_RE = re.compile(r'(?:[①②③④⑤⑥]\s*)?(?P<n>[^〔〕→：:；;，,。（）()\n①②③④⑤⑥*|｜`]{1,24}?)\s*〔(?P<f>[現實內海輿論、，,\s]+)〕')
+_BOLD_STAGE_RE = re.compile(r'\*\*\s*[①②③④⑤⑥]\s*(?P<n>[^〔*]+?)\s*〔(?P<f>[^〕]+)〕')
+
+
+def _faces_of(s: str) -> list:
+    out = []
+    for z in re.findall(r'現實|內海|輿論', s):
+        f = FACE_ZH[z]
+        if f not in out:
+            out.append(f)
+    return out
+
+
+def _parse_stages(lines: list) -> tuple[list, Optional[list]]:
+    """(階段列表 [(名, [面])], 粗體階段的行號列表或 None)。有粗體的「① 名〔面〕」就用它（詳細寫法），否則用標頭那一行的「名〔面〕→ …」。"""
+    bold = []
+    for i, l in enumerate(lines):
+        m = _BOLD_STAGE_RE.search(l)
+        if m:
+            bold.append((i, m.group('n').strip(), _faces_of(m.group('f'))))
+    if len(bold) >= 3:
+        return [(n, f) for _, n, f in bold], [i for i, _, _ in bold]
+    best: list = []
+    for l in lines:
+        if '主面' not in l and '階段' not in l and '→' not in l:
+            continue
+        ms = [(m.group('n').strip(' ：:、'), _faces_of(m.group('f'))) for m in _STAGE_RE.finditer(l)]
+        ms = [(n, f) for n, f in ms if n and f]
+        if len(ms) >= 3 and len(ms) > len(best):
+            best = ms
+    return best, None
+
+
+def _plan_from_type(t: dict, scale: str) -> list:
+    s = t['stages']
+    ex = t.get('extra') or []
+    plan = [s[0], s[1], s[2]]
+    if scale == 'medium' and ex:
+        plan = [s[0], ex[0], s[1], s[2]]
+    elif scale == 'large' and len(ex) >= 2:
+        plan = [s[0], ex[0], s[1], ex[1], s[2]]
+    return [(x.get('name') or '', list(x['faces'])) for x in plan]
+
+
+# ---------- 敵人位階 ----------
+
+def _ranks(text: str) -> Optional[list]:
+    """「遭遇：看貨人 ×2、冰桶司機 ×1」→ 位階的陣列；「沒有」→ []；讀不出回 None。"""
+    m = re.search(r'遭遇[^：:。；\n]{0,10}[：:]\s*(?P<t>[^。\n]*)', text)
+    if not m:
+        return None
+    t = m.group('t')
+    if re.match(r'^\s*(沒有|無)', t):
+        return []
+    w = world()
+    out: list = []
+    for piece in re.split(r'[、；;]', t):
+        mm = re.match(r'^\s*(?:(?:地下|簽約|這|那)[的之]?是)?\s*(?P<name>[^×（(`]+?)\s*×\s*(?P<n>\d+)', piece)
+        if not mm:
+            continue
+        name = mm.group('name').strip(' 「」')
+        eid = re.search(r'`(en_[a-z0-9_]+)`', piece)
+        e = w.enemy.get(eid.group(1)) if eid else w.enemy_by_name.get(name)
+        if e is None:
+            for k, v in w.enemy_by_name.items():
+                if k and (name.endswith(k) or k.endswith(name)) and len(min(k, name, key=len)) >= 2:
+                    e = v
+                    break
+        rank = (e or {}).get('rank') or ('elite' if '具名' in piece else 'minion')
+        out += [rank] * min(int(mm.group('n')), 4)
+    return out[:6] if out else None
+
+
+# ---------- 連動 ----------
+
+_LINK_TYPE_ZH = {'代勞': 'skip', '減壓': 'ease', '開路': 'open', '麻煩': 'trouble'}
+
+
+def _link_def(lid: str, blob: str, notes: list) -> dict:
+    w = world()
+    if lid in w.links:
+        l = w.links[lid]
+        return {'type': l['type'], 'name': l['name']}
+    m = re.search(r'`' + re.escape(lid) + r'`\s*（\s*(代勞|減壓|開路|麻煩)', blob)
+    if m:
+        return {'type': _LINK_TYPE_ZH[m.group(1)], 'name': lid}
+    if lid in ('op_major', 'op_minor', 'op_lost'):
+        return {'type': {'op_major': 'open', 'op_minor': 'ease', 'op_lost': 'trouble'}[lid], 'name': lid}
+    notes.append(f'連動 `{lid}` 文件沒寫是代勞／減壓／開路哪一種，暫定 ease，名字暫用 id（暫定）')
+    return {'type': 'ease', 'name': lid}
+
+
+# ---------- opinion_setup 的 json ----------
+
+def _json_block(lines: list) -> Optional[dict]:
+    """本文裡「**opinion_setup**」底下的 ```json 圍欄 → dict。圍欄裡「pr_x（地下的）或 pr_y（簽約的）」這類的字串取第一個 id（暫定）。"""
+    start = None
+    for i, l in enumerate(lines):
+        if 'opinion_setup' in l and '**' in l:
+            start = i
+            break
+    if start is None:
+        return None
+    buf, on = [], False
+    for l in lines[start + 1:]:
+        s = l.strip()
+        if s.startswith('```'):
+            if on:
+                break
+            on = True
+            continue
+        if on:
+            buf.append(s)
+    if not buf:
+        return None
+    txt = '\n'.join(buf)
+    if not txt.lstrip().startswith('{'):
+        txt = '{' + txt + '}'
+    txt = re.sub(r'"([a-z_0-9]+)（[^"]*"', r'"\1"', txt)
+    try:
+        d = json.loads(txt)
+    except ValueError:
+        try:
+            d = json.loads(re.sub(r',\s*([}\]])', r'\1', txt))
+        except ValueError:
+            return None
+    if isinstance(d, dict) and isinstance(d.get('opinion_setup'), dict):
+        d = d['opinion_setup']   # 圍欄裡常帶外層的 "opinion_setup" 鍵
+    return d
+
+
+# ---------- 委託副本 ----------
+
+def _first_alias(prefix: str) -> Optional[str]:
+    i = max(prefix.rfind('類型：'), prefix.rfind('類型:'))
+    if i >= 0:
+        seg = prefix[i + 3:]
+    else:
+        j = max(prefix.rfind('委託副本：'), prefix.rfind('委託內容：'), prefix.rfind('委託副本:'))
+        seg = prefix[j + 5:] if j >= 0 else prefix
+        if j < 0 and '- ' in prefix:
+            seg = prefix[prefix.rfind('- ') + 2:]
+    m = _TYPE_RE.search(seg) or _TYPE_RE.search(prefix)
+    return m.group(0) if m else None
+
+
+def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_district: Optional[str], line_at: Optional[dict], num: str) -> tuple[Optional[dict], list, list]:
+    """(commission 內容 or None, notes, problems)。lines 是這個任務點的原文行（標頭＋本文）。"""
+    w = world()
+    notes: list = []
+    raw = list(lines)   # 粗體標記還在的原文（階段標題、opinion_setup 的標記要看粗體）
+    lines = [_clean(l) for l in lines]
+    T = '\n'.join(lines)
+    # --- 類型、主面 ---
+    type_id = None
+    alias = None
+    for l in lines:
+        i = l.find('主面')
+        if i >= 0:
+            a = _first_alias(l[:i])
+            if a:
+                alias, type_id = a, _TYPE_ID[a]
+                break
+    if type_id is None:
+        for l in lines:
+            if '委託副本' in l or '委託內容' in l:
+                m = _TYPE_RE.search(l)
+                if m:
+                    alias, type_id = m.group(0), _TYPE_ID[m.group(0)]
+                    break
+    if type_id is None or type_id not in w.types:
+        return None, notes, [f'讀不出委託的類型（{num}）']
+    if alias == '保護溺感者':
+        notes.append('類型「保護溺感者」（手寫的類型，文件寫「借護送與救援的規則」）沒有對應的 commission_type：近似成護送（ct_type_escort）（暫定）')
+    elif alias in ('洗白',):
+        notes.append('類型「洗白」近似成造勢／洗白（ct_type_promote）')
+    t = w.types[type_id]
+    m = re.search(r'主面\s*[：:]?\s*(現實|內海|輿論)', T)
+    main = FACE_ZH[m.group(1)] if m else t['main']
+    # --- 規模、階段 ---
+    scale = None
+    m = re.search(r'規模\s*[：:]\s*(小|中|大)', T) or re.search(r'(小|中|大)型', T)
+    if m:
+        scale = SCALE_ZH[m.group(1)]
+    nstage = None
+    m = re.search(r'(三|四|五|3|4|5)\s*(?:個)?\s*階段', T)
+    if m:
+        nstage = NUM_ZH[m.group(1)]
+    stages, bold_idx = _parse_stages(raw)
+    if len(stages) in (3, 4, 5):
+        if scale and SCALE_OF_N[len(stages)] != scale:
+            notes.append(f'文件的規模「{scale}」與列出的階段數 {len(stages)} 對不上，照列出的階段數定規模（暫定）')
+        scale = SCALE_OF_N[len(stages)]
+    else:
+        if stages:
+            notes.append(f'讀到 {len(stages)} 個「名〔面〕」階段，不是 3～5 個：階段照類型的階段表（暫定）')
+        stages = []
+        if scale is None and nstage:
+            scale = SCALE_OF_N[nstage]
+        if scale is None:
+            scale = 'small'
+            notes.append('文件沒寫規模：照 3 階段（小型）（暫定）')
+        stages = _plan_from_type(t, scale)
+        notes.append('文件沒有逐一列出階段與面：階段名與面照該類型（%s）的階段表（暫定）' % t['name'])
+    # 最後一個階段只有主面
+    last_name, last_faces = stages[-1]
+    if last_faces != [main]:
+        notes.append(f'最後一個階段列的面 {last_faces} 與主面不合：引擎要求最後一個階段只有主面，照主面 {main} 寫（暫定）')
+        stages[-1] = (last_name, [main])
+    # --- 等級、勢力、區 ---
+    district = _district_of(node.get('at')) or line_district
+    if district is None:
+        for z, did in getattr(cx.names, 'districts', {}).items():
+            if z in T:
+                district = did
+                break
+    if district is None and getattr(cx, 'districts', None):
+        district = cx.districts[0]
+        notes.append(f'任務點沒有地點：區照線的開頭寫的第一個區 {district}（暫定）')
+    gm = re.search(r'等級\s*[：:]?\s*(IV|V|I{1,3})(?![A-Za-z])', T)
+    grade = ROMAN[gm.group(1)] if gm else (_grade_of(node.get('at'), district) or _grade_of(line_at, district))
+    if grade is None:
+        return None, notes, [f'等級讀不出（{num}）：文件沒寫等級，所在地也查不到']
+    if not gm:
+        notes.append(f'文件沒寫等級：照所在地的等級 {grade}（暫定）')
+    if district is None:
+        return None, notes, [f'區讀不出（{num}）：任務點沒有地點（{node.get("at")}）']
+    # 目標勢力
+    tf = None
+    for pat in (r'目標勢力[^：:]*[：:]\s*([^。；｜（(，,]+)', r'對手[：:]\s*([^。；｜（(，,]+)', r'目標[：:]\s*([^。；｜（(，,]+)'):
+        mm = re.search(pat, T)
+        if mm:
+            fid = cx.names.faction(mm.group(1).strip('「」 `'))
+            if fid:
+                tf = fid
+                break
+    df_id = None
+    dm = re.search(r'戰敗事件[^`\n]{0,4}`([a-z_]+)`', T) or re.search(r'戰敗[：:]\s*`([a-z_]+)`', T)
+    if tf is None and dm:
+        pm2 = re.search(r'戰敗事件[^`\n]{0,4}`[a-z_]+`\s*[（(]\s*([^）)的]+)的預設', T) or re.search(r'戰敗[：:]\s*`[a-z_]+`\s*[（(]\s*([^）)的]+)的預設', T)
+        if pm2:
+            fid = cx.names.faction(pm2.group(1).strip('「」 `'))
+            if fid:
+                tf = fid
+                notes.append(f'目標勢力文件沒寫：照戰敗事件寫的「{pm2.group(1)}的預設」取 {fid}（暫定）')
+    cands = [d for d in w.defeat if dm and d.get('kind') == dm.group(1)]
+    if tf is None and cands:
+        fs = {f for d in cands for f in (d.get('factions') or [])}
+        if len(fs) == 1:
+            tf = next(iter(fs))
+            notes.append(f'目標勢力文件沒寫：照戰敗事件「{dm.group(1)}」的勢力 {tf}（暫定）')
+    if tf is None:
+        fm = re.match(r'^[a-z]+_([a-z0-9]+)$', qid)
+        if qid.startswith('fc_') and fm and fm.group(1) in w.factions:
+            tf = None   # 勢力線自己的勢力是委託人那一邊，不是目標；不猜
+        tf = 'none'
+        notes.append('目標勢力文件沒寫：寫 none（暫定）')
+    if dm:
+        if cands:
+            hit = [d for d in cands if tf in (d.get('factions') or [])] or cands
+            df_id = hit[0]['id']
+            if len(hit) > 1:
+                notes.append(f'戰敗事件類「{dm.group(1)}」有 {len(hit)} 筆，取第一筆 {df_id}（暫定）')
+        else:
+            notes.append(f'戰敗事件「{dm.group(1)}」沒有對應的 defeat_event：不寫 defeat_event')
+    # --- 名字 ---
+    nm = re.search(r'委託副本「([^」]+)」', T)
+    name = nm.group(1) if nm else node.get('title') or cid
+    ent: dict = {'id': cid, 'name': name, 'series': qid, 'kind': type_id, 'main': main, 'scale': scale, 'grade': grade, 'target_faction': tf, 'district': district}
+    if df_id:
+        ent['defeat_event'] = df_id
+    cm = re.search(r'附帶條件\*{0,2}\s*[：:](.*)', T)
+    if cm:
+        conds = list(dict.fromkeys(re.findall(r'`([a-z_]+)`', cm.group(1).split('。')[0] if '`' in cm.group(1) else '')))
+        if conds:
+            ent['conditions'] = conds
+    gl = [g for g in dict.fromkeys(re.findall(r'`(goal_[a-z0-9_]+)`', T))]
+    ok_g = [g for g in gl if g in w.goals and 'commission' in (w.goals[g].get('scope') or [])]
+    if ok_g:
+        ent['stream_goals'] = ok_g
+    miss_g = [g for g in gl if g not in ok_g]
+    if miss_g:
+        notes.append(f'直播目標 {"、".join(miss_g)} 不在直播目標內容裡（文件只在 COMMISSION_TEMPLATES 登記、沒有 check 可轉）：不寫進 stream_goals')
+    # --- 地圖 ---
+    meat_idx = [i for i, (_, fs) in enumerate(stages) if 'meat' in fs]
+    map_of: dict = {}
+    sheet_of: dict = {}
+    for i, l in enumerate(lines):
+        if '地圖' not in l and '階段用' not in l and '這一段用' not in l:
+            continue
+        for mm in re.finditer(r'第\s*(?P<ns>[\d、，,及和～~\s]+)\s*階段[^`]{0,40}?`(?P<m>map_[a-z0-9_]+)`(?:[^`]{0,20}?的\s*`(?P<s>[a-z0-9_]+)`)?', l):
+            for n in re.findall(r'\d+', mm.group('ns')):
+                map_of[int(n) - 1] = mm.group('m')
+                if mm.group('s'):
+                    sheet_of[int(n) - 1] = mm.group('s')
+    dflt = None
+    for l in lines:
+        mm = re.search(r'(?:現實面的地圖|這一段用|這一段|地圖)[^`\n]{0,12}`(map_[a-z0-9_]+)`', l)
+        if mm and not re.search(r'第\s*\d', l[:mm.start()][-12:]):
+            dflt = mm.group(1)
+            break
+    if dflt is None and map_of:
+        dflt = next(iter(map_of.values()))
+    if dflt is None and meat_idx:
+        # 沒寫地圖：照類型 fits、區的權重挑一張（暫定）
+        fit = [m for m in w.maps.values() if m['id'].startswith('map_') and not re.match(r'map_(b|br|st|ar)_', m['id']) and type_id.replace('ct_type_', '') in (m.get('fits') or [])]
+        fit = fit or [m for m in w.maps.values() if m['id'].startswith('map_') and not re.match(r'map_(b|br|st|ar)_', m['id'])]
+        fit.sort(key=lambda m: (-(m.get('district_weight') or {}).get(district, 0), m['id']))
+        dflt = fit[0]['id']
+        notes.append(f'文件沒寫現實面的地圖：照類型與區挑 {dflt}（暫定）')
+
+    def sheet_for(mid: str, k: int, want: Optional[str]) -> Optional[dict]:
+        sh = w.maps[mid]['sheets']
+        if want:
+            return next((s for s in sh if s['id'] == want), None)
+        return sh[min(k, len(sh) - 1)]
+
+    # --- 各階段的面 ---
+    # 每個階段每一面的原文：粗體階段標題底下的「- 現實：…」「- 內海：…」「- 輿論：…」；只有一面的階段是標題底下整段
+    face_txt: dict = {}
+    if bold_idx:
+        for si, bi in enumerate(bold_idx):
+            end = bold_idx[si + 1] if si + 1 < len(bold_idx) else len(lines)
+            seg = lines[bi + 1:end]
+            # 下一個頂層條列（「- **連動一覽**」等）以後不屬於這個階段
+            cut = len(seg)
+            for j, s in enumerate(seg):
+                if re.match(r'^\s{0,5}-\s*\*\*', raw[bi + 1 + j]) and not re.match(r'^\s*-\s*\*\*\s*[①-⑥]', raw[bi + 1 + j]):
+                    cut = j
+                    break
+            seg = seg[:cut]
+            cur = None
+            for s in seg:
+                mm = re.match(r'^\s*-\s*(現實|內海|輿論)\s*[：:](.*)$', s)
+                if mm:
+                    cur = FACE_ZH[mm.group(1)]
+                    face_txt[(si, cur)] = mm.group(2)
+                elif cur is not None:
+                    face_txt[(si, cur)] = face_txt.get((si, cur), '') + ' ' + s
+                else:
+                    face_txt[(si, '_')] = face_txt.get((si, '_'), '') + ' ' + s
+    links: dict = {}
+    net_stage_idx = [i for i, (_, fs) in enumerate(stages) if 'net' in fs]
+    layers = list(w.net_layers.get(str(len(net_stage_idx))) or (w.net_layers.get('4') or ['guest', 'staff', 'control', 'core'])[-len(net_stage_idx):] if net_stage_idx else [])
+    if len(net_stage_idx) > 4:
+        layers = ['guest'] * (len(net_stage_idx) - 4) + list(w.net_layers['4'])
+    dec = t.get('decisive') or {}
+    out_stages: list = []
+    meat_k = 0
+    for si, (sname, faces) in enumerate(stages):
+        final = si == len(stages) - 1
+        fobj: dict = {}
+        for f in faces:
+            txt = face_txt.get((si, f)) or ''
+            if len(faces) == 1:
+                txt = txt or face_txt.get((si, '_'), '')
+            if f == 'meat':
+                mid = map_of.get(si) or dflt
+                if mid not in w.maps:
+                    return None, notes, [f'地圖 {mid} 不在 special_map 裡（階段 {si + 1}）']
+                sh = sheet_for(mid, meat_k, sheet_of.get(si))
+                if sh is None:
+                    return None, notes, [f'地圖 {mid} 沒有圖 {sheet_of.get(si)}（階段 {si + 1}）']
+                cells = sh.get('cells') or []
+                es = [c['id'] for c in cells if c.get('mark') == 'E']
+                gs = [c['id'] for c in cells if c.get('mark') == 'G']
+                if not es:
+                    alt = next((x for x in w.maps[mid]['sheets'] if any(c.get('mark') == 'E' for c in (x.get('cells') or []))), None)
+                    if alt is None:
+                        return None, notes, [f'地圖 {mid} 沒有任何一張圖有入口（E）']
+                    notes.append(f'第 {si + 1} 階段文件指的圖 {sh["id"]}（地圖 {mid}）沒有入口標記（E）：現實面的入口改用同一張地圖的圖 {alt["id"]}（暫定）')
+                    sh, cells = alt, alt.get('cells') or []
+                    sheet_of[si] = alt['id']
+                    es = [c['id'] for c in cells if c.get('mark') == 'E']
+                    gs = [c['id'] for c in cells if c.get('mark') == 'G']
+                branches = [{'id': 'assault', 'kind': 'assault', 'entry': es[0]}]
+                if re.search(r'潛行', txt) and len(es) >= 2:
+                    branches.append({'id': 'stealth', 'kind': 'stealth', 'entry': es[1]})
+                if re.search(r'交涉', txt) and len(es) >= 3:
+                    branches.append({'id': 'talk', 'kind': 'talk', 'entry': es[2]})
+                enc = _ranks(txt)
+                if enc is None:
+                    enc = (['boss', 'minion'] if (final and dec.get('kind') == 'fight') else ['minion', 'minion'])
+                    if txt:
+                        notes.append(f'第 {si + 1} 階段現實面沒寫遭遇的人：給預設位階 {enc}（暫定，數值待平衡）')
+                    else:
+                        notes.append(f'第 {si + 1} 階段現實面文件沒有逐面的說明：遭遇給預設位階 {enc}（暫定，數值待平衡）')
+                if enc and not gs:
+                    notes.append(f'第 {si + 1} 階段地圖 {mid} 沒有保全崗（G）：遭遇留空')
+                    enc = []
+                fo: dict = {'map': mid, 'branches': branches, 'encounter': enc}
+                if mid and sh is not w.maps[mid]['sheets'][0] or sheet_of.get(si):
+                    fo['sheet'] = sh['id']
+                if final and main == 'meat' and dec:
+                    g = {k: v for k, v in dec.items() if k in ('kind', 'at', 'basic', 'with', 'goal', 'nature')}
+                    if g.get('at'):
+                        at_ids = [c['id'] for c in cells if c.get('mark') == g['at']]
+                        if at_ids:
+                            g['at'] = at_ids[0]
+                        else:
+                            g = None
+                            notes.append(f'決定性的步驟要的標記在地圖 {mid} 上找不到：不寫 goal')
+                    if g and g.get('with') == 'target':
+                        ent['target'] = {'id': cid + '_target', 'faction': tf}
+                        g['with'] = cid + '_target'
+                    if g and g.get('kind') == 'fight' and not enc:
+                        g = None
+                    if g:
+                        fo['goal'] = g
+                meat_k += 1
+            elif f == 'net':
+                k = net_stage_idx.index(si)
+                fo = {'layer': layers[k] if k < len(layers) else 'core', 'branches': [{'id': 'assault', 'kind': 'assault'}]}
+                enc = _ranks(txt)
+                if enc is None:
+                    enc = ['elite'] if (final and main == 'net') else ['minion']
+                fo['encounter'] = enc
+                obj = (t.get('net') or {}).get('objectives') or []
+                if final and main == 'net' and obj:
+                    fo['objective'] = {'kind': obj[-1]}
+                if re.search(r'潛行', txt):
+                    fo['branches'].append({'id': 'stealth', 'kind': 'stealth'})
+                if re.search(r'交涉', txt):
+                    fo['branches'].append({'id': 'talk', 'kind': 'talk'})
+            else:
+                fo = {'branches': [{'id': 'assault', 'kind': 'assault'}]}
+                if re.search(r'交涉', txt):
+                    fo['branches'].append({'id': 'talk', 'kind': 'talk'})
+                rm = re.search(r'(\d+|[一二三四五六七八九十]+)\s*回合', txt)
+                if rm and _num_zh(rm.group(1)):
+                    fo['rounds'] = _num_zh(rm.group(1))
+            gm2 = re.search(r'給\s*`([a-z_0-9]+)`', txt)
+            if gm2 and not final:
+                lid = gm2.group(1)
+                fo['gives'] = lid
+                if lid not in links:
+                    links[lid] = _link_def(lid, T, notes)
+            fobj[f] = fo
+        out_stages.append({'name': sname, 'faces': fobj})
+    ent['stages'] = out_stages
+    # --- 輿論戰設定 ---
+    opinion_open = any('opinion' in s['faces'] for s in out_stages)
+    if opinion_open:
+        js = _json_block(raw)
+        tfac = tf if tf in w.factions else None
+        pr_id = f'pr_{tfac}' if tfac and f'pr_{tfac}' in w.pr else None
+        setup: dict
+        if js and isinstance(js.get('topic'), dict) and js.get('opponent'):
+            setup = js
+            tp = dict(js['topic'])
+            tp['id'] = tp.get('id') or f'tp_{cid}'
+            tp.setdefault('name', name)
+            REG['topic'][tp['id']] = {k: v for k, v in tp.items() if k in ('id', 'name', 'kind', 'rounds', 'scores', 'involves', 'grade', 'target_cell', 'your_start', 'category', 'on_end')}
+            REG['tseries'][tp['id']] = qid
+            REG['src'][('topic', tp['id'])] = {'doc': 'docs/content/QUESTS.md', 'section': f'{qid} 點 {num} 的 opinion_setup（json 圍欄）', 'line': node.get('_line')}
+            setup = {**setup, 'topic': tp['id']}
+            op = setup.get('opponent')
+            if isinstance(op, dict) and op.get('named'):
+                op = {k: v for k, v in op.items() if k not in ('named', 'start')}   # 具名對手、開場位置：議題與對手內容沒有這兩個鍵
+            setup['opponent'] = op
+        else:
+            ob = t.get('opinion') or {}
+            tk = ob.get('topic_kind') or 'ignite'
+            tid = f'tp_{cid}'
+            REG['topic'][tid] = {'id': tid, 'name': name, 'kind': tk, 'scores': {}, 'involves': {'factions': [tfac] if tfac else [], 'people': [], 'types': list(ob.get('types') or [])}}
+            REG['tseries'][tid] = qid
+            REG['src'][('topic', tid)] = {'doc': 'docs/content/QUESTS.md', 'section': f'{qid} 點 {num}（文件沒寫議題：照類型的 opinion 欄、分數照議題類型的預設列；暫定）', 'line': node.get('_line')}
+            notes.append(f'輿論面文件沒有 opinion_setup 的 json：議題 {tid} 照類型的 opinion 欄（類型 {tk}），九格分數留空（議題類型的預設列），暫定')
+            setup = {'topic': tid, 'opponent': {'id': pr_id} if pr_id else {'id': 'pr_generic'}}
+            if not pr_id:
+                notes.append(f'輿論面的對手：目標勢力（{tf}）沒有專屬公關，寫引擎的通用公關 pr_generic（faceopen.ts 的 GENERIC_FOE；暫定）')
+            if ob.get('base'):
+                setup['base'] = ob['base']
+            if ob.get('from_links'):
+                setup['from_links'] = [dict(x) for x in ob['from_links']]
+        # from_links 指到的連動要在 links 或三個結果連動；沒有的補進 links（文件的連動一覽）；add_card 對不到的牌：去掉那個鍵並記
+        for row in setup.get('from_links') or []:
+            lk = row.get('link')
+            if lk and lk not in links and lk not in ('op_major', 'op_minor', 'op_lost'):
+                links[lk] = _link_def(lk, T, notes)
+            ac = row.get('add_card')
+            if ac and ac not in w.cards:
+                notes.append(f'開場表的牌 {ac} 沒有 opinion_card 內容（文件只在 COMMISSION_TEMPLATES 用一句話登記，數字語意不明）：這一列不寫 add_card（暫定）')
+                row.pop('add_card')
+        flagged = []
+        for row in setup.get('from_links') or []:
+            for bad in [k for k in row if k not in _FROM_LINK_KEYS and k != 'flag']:
+                row.pop(bad)
+                notes.append(f'開場表的列（{row.get("link") or row.get("flag")}）的「{bad}」開場表不收這一格：去掉（暫定，engine-gap）')
+            if 'flag' in row and 'link' not in row:
+                flagged.append(row)
+        if flagged:
+            setup['from_links'] = [r for r in setup['from_links'] if r not in flagged]
+            notes.append('開場表有「以旗標為條件」的列（' + '、'.join(str(r['flag']) for r in flagged) + '）：開場表只收連動，這幾列不寫（暫定，engine-gap：旗標條件的開場加減）')
+        kept = []
+        for row in setup.get('from_links') or []:
+            if set(row) - {'link', 'stage'}:
+                kept.append(row)
+            else:
+                notes.append(f'開場表的列（連動 {row.get("link")}）只剩 add_card、拿掉牌之後沒有別的加減：整列不寫（暫定）')
+        if 'from_links' in setup:
+            setup['from_links'] = kept
+        for k in ('op_major', 'op_minor', 'op_lost'):
+            if any(r.get('link') == k for r in setup.get('from_links') or []) and k not in links:
+                links[k] = _link_def(k, T, notes)
+        ent['opinion_setup'] = {k: v for k, v in setup.items() if v is not None}
+    ent['links'] = links
+    # 輿論面的 gives 是 op_major 等結果連動時要 links 有；已在上面補
+    # --- Python 側的格式核對（鏡像 commissionProblems 的主要幾條） ---
+    pr = _problems(ent)
+    if pr:
+        return None, notes, pr
+    return ent, notes, []
+
+
+_FROM_LINK_KEYS = {'link', 'stage', 'voice', 'wind', 'cells', 'add_card', 'opponent_pr_first_round', 'strength', 'opponent_pr_per_round', 'opponent_voice', 'opponent_cells', 'opponent_cost'}
+
+
+def _problems(e: dict) -> list:
+    p: list = []
+    n = {'small': 3, 'medium': 4, 'large': 5}[e['scale']]
+    if len(e['stages']) != n:
+        p.append(f'階段數 {len(e["stages"])} ≠ 規模 {e["scale"]} 的 {n}')
+    last = e['stages'][-1]['faces']
+    if list(last) != [e['main']]:
+        p.append('最後一個階段只能有主面')
+    for i, s in enumerate(e['stages']):
+        for f, fo in s['faces'].items():
+            if not any(b['kind'] == 'assault' for b in fo['branches']):
+                p.append(f'階段 {i + 1} 的 {f} 沒有強攻')
+            g = fo.get('gives')
+            if g and g not in e['links']:
+                p.append(f'階段 {i + 1} 的 gives {g} 不在 links')
+    if any('opinion' in s['faces'] for s in e['stages']) and 'opinion_setup' not in e:
+        p.append('有輿論面卻沒有 opinion_setup')
+    return p
+
+
+# ---------- 輿論戰（kind: opinion） ----------
+
+def build_opinion(qid: str, num: str, lines: list, cx, node: dict) -> tuple[Optional[dict], list, list]:
+    """(setup or None, notes, problems)。lines 是這個任務點的原文行。"""
+    w = world()
+    notes: list = []
+    T = '\n'.join(_clean(l) for l in lines)
+    # 這一點的「輿論戰」說明那一段：從「輿論戰」「腳本化」起，到「成功：」之前
+    seg = T
+    for pat in (r'腳本化[^\n]*', r'輿論戰[^\n]*'):
+        m = re.search(pat, T)
+        if m:
+            seg = T[m.start():]
+            break
+    seg = re.split(r'\n\s*(?:成功|失敗)\s*[：:]', seg)[0]
+    kind = 'ignite'
+    for z, k in TOPIC_KIND_ZH:
+        if re.search(r'[（(，,]\s*' + z + r'\s*[，,）)]|輿論戰[，,：:]\s*' + z + r'|' + z + r'，', seg[:60]):
+            kind = k
+            break
+    rounds = None
+    m = re.search(r'(\d+|[一二三四五六七八九十]+)\s*回合', seg)
+    if m:
+        rounds = _num_zh(m.group(1))
+    # 對手
+    foe = None
+    fac = None
+    mm = re.search(r'對手(?:是|：|:)?\s*([^，。；（(]+?)(?:的公關|的雜兵|（|，|。|；|$)', seg)
+    if mm:
+        fac = cx.names.faction(mm.group(1).strip('「」 `'))
+    pm = re.search(r'`(pr_[a-z_]+)`', seg)
+    if pm and pm.group(1) in w.pr:
+        foe = pm.group(1)
+    if foe is None and fac and f'pr_{fac}' in w.pr:
+        foe = f'pr_{fac}'
+    if foe is None:
+        fm = re.match(r'^fc_([a-z0-9]+)$', qid)
+        if fm and f'pr_{fm.group(1)}' in w.pr:
+            foe = f'pr_{fm.group(1)}'
+            notes.append(f'對手文件寫的是具名的人：改用這條線勢力的公關 {foe}（暫定）')
+    if foe is None:
+        for z in re.findall(r'(萬華鏡|緋櫻|星旗|崑崙|伊甸園|夜鶯)', seg):
+            f2 = cx.names.faction(z)
+            if f2 and f'pr_{f2}' in w.pr:
+                foe = f'pr_{f2}'
+                notes.append(f'對手文件沒寫勢力：取內文第一個提到的勢力的公關 {foe}（暫定）')
+                break
+    if foe is None:
+        return None, notes, ['輿論戰的對手讀不出（沒有勢力的公關可對）']
+    sm = re.search(r'強度\s*(?:是\s*)?([123])', seg)
+    # 議題
+    tn = re.search(r'議題「([^」]+)」', seg)
+    cat = next((k for k in PRESET_SCORES if (k + '議題' in seg) or (k == '街頭' and '街頭的事' in seg) or (k == '偶像' and '偶像的醜聞' in seg)), None)
+    scores = dict(PRESET_SCORES[cat]) if cat else {}
+    if cat:
+        notes.append(f'議題的分數照 OPINION 3.2 的「{cat}」列（文件只寫議題的類別）')
+    elif re.search(r'分數\s*\d', seg):
+        notes.append('文件的「分數 N」沒有對應的欄位（議題的分數是九格各一個數字）：九格分數留空，照議題類型的預設列（暫定，請設計書補九格的分數）')
+    your = None
+    ym = re.search(r'從(?:下排)?「([^」]+)」開場', seg)
+    if ym and ym.group(1) in CELL_ZH:
+        your = CELL_ZH[ym.group(1)]
+    elif re.search(r'從夜鶯直播那一格開場', seg):
+        your = 'nightingale'
+    tid = f'tp_{qid}_{re.sub(r"[^a-z0-9]", "", num.lower())}'
+    topic: dict = {'id': tid, 'name': tn.group(1) if tn else (node.get('title') or tid), 'kind': kind, 'scores': scores,
+                   'involves': {'factions': [foe[3:]] if foe[3:] in w.factions else [], 'people': [], 'types': []}}
+    if rounds:
+        topic['rounds'] = rounds
+    if your:
+        topic['your_start'] = your
+    setup: dict = {'topic': topic, 'foe': foe}
+    if sm:
+        setup['strength'] = int(sm.group(1))
+    if re.search(r'有\s*`|時(?:開場|牌庫|對手)|多一張|多佔一格|開場多', seg):
+        notes.append('內文有依旗標加減開場的句子（開場聲量、牌、佔格）：照原文留在任務點 text，沒有逐條轉成開場表（opinion setup 沒有依旗標的列；暫定）')
+    return setup, notes, []
+
+
+# ---------- 內文的結算旗標、結果 ----------
+
+def inner_flags(lines: list) -> list:
+    """內文裡「…設 `旗標`」的句子 → [(旗標, 'success'|'fail')]：句子裡有平手、敗、輸、失敗的歸 fail，其餘 success。只用在結局旗標接不到的補接（IMP-47 Q8）。"""
+    out: list = []
+    T = _clean('\n'.join(lines))
+    for sent in re.split(r'[。\n]', T):
+        fl = re.findall(r'設\s*`([a-z0-9_]+)`', sent)
+        if not fl:
+            continue
+        br = 'fail' if re.search(r'平手|敗|輸|失敗', sent.split('設')[0]) else 'success'
+        out += [(f, br) for f in fl]
+    return out
+
+
+def result_clause(lines: list) -> Optional[str]:
+    """內文「結果：…」那一句（到行尾）。"""
+    for l in lines:
+        m = re.search(r'結果\s*[：:]\s*(.+)$', _clean(l))
+        if m and ('設' in m.group(1) or re.search(r'敵對值|好感|親密度|C\$|歷練點', m.group(1))):
+            return m.group(1).strip()
+    return None

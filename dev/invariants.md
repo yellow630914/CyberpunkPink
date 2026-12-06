@@ -3591,6 +3591,14 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2688 | **開局的住處與位置由引擎照出身決定，在建角提交那一份報告裡**：home 在掛點 `report.before` 對 `creation.commit` 回答：出身的 `residence`（沒寫用 `start: true` 的住處）——家還是 `game.new` 給的那一份（或沒有家）就換成那一處（只有這一處、是家、押金 0）；人還沒站在任何街區、報告裡也沒有別人放的位置，就用 world 的效果 `move` 站到家的街區（住處寫了 `facility` 站在設施上，沒寫站在第一個入口），`location` 變更在 `creation.commit` 那一份報告裡；七個出身各開一局都有家與位置；已經站在某處的開局位置不動、只換家；家在建角前被改過的不換家、人站到那個家；沒有建角的開局照舊只有 `game.new` 的家、不放人；出身的 `residence` 查不到或不是文字擋載入（`origin/<id>：residence 引用了不存在的住處 <id>`、`origin/<id>：residence 要是住處（residence）的 id`） | CHARACTER 第 2 節、2.3 節；DOWNTIME 7.1 節；ADR 0072 第二節 | `tests/features/M7-small-16.test.ts`「不變式 2688」 |
 | 2689 | **正式包的資料與介面**：`engine/packs/base/pack.json` 七個出身都寫了 `residence`、查得到、和 CHARACTER 2.3 節的表一致（蜂巢、企業是 `rs_hive_tower4`）；每一件 `category: clothing` 的物品寫了 `covers`（服裝能佔的格）或標籤 `acc:leg`，`style.tag` 在風格表裡；出身白給與建議組合裡的服裝都寫了 `covers`；介面不再有 `formalStartFeature`（`ui/src/data/formal.ts`、`ui/src/stores/engine.ts`）；轉換器 `items.py` 照 7.1 節的小節填 `covers`、第一個風格與小屬性的風格合計填 `style`、單一數字的曝露度填 `exposure`、「扣上：全身」的外套填 `long`、襪加 `acc:leg`，`legacy_copy.py` 讀 CHARACTER 2.3 節填 `residence` | CHARACTER 2.3 節；ITEMS 7.1 節；ADR 0072 第三節 | `tests/features/M7-small-16.test.ts`「不變式 2689」；`tools/import/tests/test_m7_small_16.py` |
 
+## UI-formal-2（存檔跨世界的提醒、建角的出身讀引擎、B043 的允許清單）
+
+測試在 `ui/tests/formal/UI-formal-2.test.ts`（describe 的標題見「哪裡驗」）；B043 在 `engine/tests/smoke/m5-layers.test.ts`。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2690 | **存到已有存檔、而且存的是另一個世界的格子，先提醒、確認才覆蓋；建角的出身說明讀引擎現在的 origin；ui 對引擎的 import 只有一個例外**：`saves.worldClash(i)` 比格子的 `meta.world`（舊存檔沒有當示意世界）與這一局的世界，不同回傳兩邊的世界、空格與讀不出來的格子是 null；存檔對話框與設定的存檔分頁在不同世界時先出現 `SaveClashNote`、確認才 `saveTo`；建角出身那一步的名稱、說明、身分、住處、白給、建議組合經 `lib/originCard.ts` 讀引擎的 origin（正式世界是正式包的、示意世界是示意包的），`src/data/creation.ts` 沒有 `ORIGINS`；建角畫面的屬性、基本功、出身、特質清單跟著世界換；m5-layers 的 B043 允許清單除了 `@engine/src`、`src/features`、`src/features/<功能>`、`src/core`、`data`、`data/schemas`，只多一條 `@engine/packs/base/pack.json`，而且只有 `ui/src/data/formal.ts` 可以 import | UI-formal-load 問題 4、5；M7-small-16 問題 6 | `ui/tests/formal/UI-formal-2.test.ts`「存檔格被另一個世界的存檔覆蓋」「建角的出身讀引擎現在的 origin」「m5-layers B043 的允許清單」；`engine/tests/smoke/m5-layers.test.ts`「B043」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

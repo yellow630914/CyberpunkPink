@@ -246,10 +246,11 @@ class LoreBuildTest(unittest.TestCase):
             for f in ('lore_entry.json', 'lore_entry.src.json', 'lore_entry.unresolved.json', 'lore.style_block.json'):
                 self.assertTrue(os.path.exists(os.path.join(tmp, f)), f)
             got = lore_build.load_json(os.path.join(tmp, 'lore_entry.json'))
-            self.assertEqual(got, self.entries)
+            # IMP-51：寫出去的是公開條目加揭露條目（揭露在後）；build() 的 entries 仍然只有公開條目
+            self.assertEqual(got, self.entries + self.r['reveal_entries'])
             if os.path.exists(base):
                 p = lore_build.load_json(path)
-                self.assertEqual(len(p['content']['lore_entry']), len(self.entries))
+                self.assertEqual(len(p['content']['lore_entry']), len(self.entries) + len(self.r['reveal_entries']))
                 self.assertIn('enemy', p['content'])      # 切片 A 的種類還在
 
     def test_run_twice_same(self):
