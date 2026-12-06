@@ -103,6 +103,12 @@ class TestOutcomes(unittest.TestCase):
         self.assertEqual(ps, [])
         self.assertEqual(out['effects'], [{'kind': 'favor', 'key': '$pc.corp', 'amount': 3}])
 
+    def test_closed_form_pc_tokens_pass_through(self):
+        out, ps, _ = parse_outcome('`hostility { key: $pc.corp, amount: 5 }`', _cx())
+        self.assertEqual((ps, out['effects']), ([], [{'kind': 'hostility', 'key': '$pc.corp', 'amount': 5}]))
+        out, ps, _ = parse_outcome('第一個中間人的親密度 +5', _cx())
+        self.assertEqual(out['effects'], [{'kind': 'affinity', 'key': '$pc.fixer_npc', 'amount': 5}])
+
     def test_fixer_affinity_uses_pc_fixer_npc(self):
         out, ps, _ = parse_outcome('出身中間人的親密度 +5', _cx())
         self.assertEqual(out['effects'], [{'kind': 'affinity', 'key': '$pc.fixer_npc', 'amount': 5}])
