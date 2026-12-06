@@ -136,6 +136,7 @@ import { PASSIVE_SOURCE_NAMES, bridgeParamEffect, paramStatId, treeTierOf } from
 import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
+import { FORMAL_CONTENT, formalStartFeature } from '../data/formal'
 import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges, demoSinkChanges, demoVehicleChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft, LookPrivate } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, privateBlock, privateDraft, privateOf, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, kinkRoll, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
@@ -162,6 +163,8 @@ import { sanitizeImageSources, sanitizeImagePrompts } from '@engine/src'
 /** 示意局的開局：一般、主角是契約人（欠伊甸園的債，佇列三條）、主角是持約人（買下阿音的債） */
 export type StartKind = 'normal' | 'bound' | 'holder'
 /** 開新局的「示意模式」：關著時沒有任何示意捷徑（契約開局、簾後館邀請函、拍賣行常客的交情）；開著才依選項給。 */
+/** 這一局載哪個世界：formal 是正式基本世界（engine/packs/base/pack.json，預設）；demo 是介面自帶的示意世界（核心包加 ui/src/data/demo，示意模式用） */
+export type WorldKind = 'formal' | 'demo'
 export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean; /** 開局給一具機甲（mech_grant；背在身上，背包裡帶板材與零件） */ mechOwn?: boolean; /** 示意任務線：打開三條示意線的開頭（旗標 oth_demo_on） */ quest?: boolean; /** 示意：沉溺 65（過牆與永晝園的園門才過得去；牆外的示意） */ sink?: boolean }
 export interface ActOutcome {
   status: ActStatus | 'busy'
@@ -335,8 +338,10 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
   let promptsetNow: unknown
-  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = []): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(demo ? [demoStartFeature()] : []), ...features], content: [...(demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
+  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = false): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(formal ? [formalStartFeature()] : demo ? [demoStartFeature()] : []), ...features], content: [...(formal ? FORMAL_CONTENT : demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
   const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); return g }
+  /** 現在這個引擎載的世界（開新局可以換；讀檔照存檔記的換）。一開始是示意世界：沒有主角的墊底引擎與測試用它，畫面開新局時預設換成正式世界 */
+  const worldKind = ref<WorldKind>('demo')
   let game = build()
   // ---- 世界包（M7-ui-editor-io；UI 15.3）：疊哪些包、載入報告都是引擎的（Game.setPacks、loadReport）；這裡只轉接與記「現在疊的是哪一組」 ----
   /** 載入報告（開新局、換包、讀檔之後換成引擎現在的那一份；元件讀這個，不直接拿 game） */
@@ -364,8 +369,8 @@ export const useEngine = defineStore('engine', () => {
    * 不動現在的這一局、不建 Game，照這一組包試載入，回傳載入報告（開新局的「世界」頁在選包時用；引擎的 previewWorld）。
    * 內建的包出錯會丟錯：回傳 error。
    */
-  function previewPacks(list: readonly unknown[]): { report: LoadReport; error?: undefined } | { report?: undefined; error: string } {
-    try { return { report: previewWorld(list, { features: [...allFeatures(), demoStartFeature()], content: [withDemoOrigins(CORE_PACK), demoPack()] }).report } } catch (e) { return { error: (e as Error).message } }
+  function previewPacks(list: readonly unknown[], kind: WorldKind = worldKind.value): { report: LoadReport; error?: undefined } | { report?: undefined; error: string } {
+    try { return { report: previewWorld(list, kind === 'formal' ? { features: [...allFeatures(), formalStartFeature()], content: FORMAL_CONTENT } : { features: [...allFeatures(), demoStartFeature()], content: [withDemoOrigins(CORE_PACK), demoPack()] }).report } } catch (e) { return { error: (e as Error).message } }
   }
   /** 這一局是用「示意模式」開的（開新局的開關；關著沒有任何示意捷徑）。讀檔、測試自帶內容時是 false */
   const demoMode = ref(false)
@@ -618,13 +623,42 @@ export const useEngine = defineStore('engine', () => {
   }
 
   /**
+   * 換成另一個世界的引擎（開新局與讀檔用）：回傳「換回去」的函式。新的引擎沒有局、沒有玩家的包（packsKey '[]'）；
+   * 正式世界沒有示意的開局名冊與捷徑（出身的白給與建議組合是正式 origin 自己的 kit_free、suggested）。
+   */
+  function swapWorld(kind: WorldKind): () => void {
+    const prev = { game, packsKey, demoOn, kind: worldKind.value }
+    clearQueued()
+    game = build([], kind === 'demo', [], undefined, [], kind === 'formal')
+    worldKind.value = kind
+    packsKey = '[]'
+    demoOn = kind === 'demo'
+    imageJobs.value = []
+    imageRestored.value = 0
+    resetImageCache()
+    game.subscribe(onCommit)
+    game.onLive(onLive)
+    return () => {
+      clearQueued()
+      game = prev.game
+      packsKey = prev.packsKey
+      demoOn = prev.demoOn
+      worldKind.value = prev.kind
+      report.value = { ...game.loadReport }
+      refresh()
+    }
+  }
+  /** 讀檔前換世界（存檔記著它是哪個世界的）：換不換都回傳「換回去」的函式，沒換就是 null */
+  const setWorldKind = (kind: WorldKind): (() => void) | null => (kind === worldKind.value ? null : swapWorld(kind))
+
+  /**
    * 開新局；有 draft 時開局與建角一起提交（被擋下就原樣回傳是哪一步，原本那一局完全不動）。
    * packs（M7-deferred-entry；引擎 Game.newGame 的 packs）：這一局要疊的玩家的世界包。建角的檢查、開局的報告都在新的世界上跑，
    * 整件事成功才換上新的世界；任何一步失敗（含內建的包出錯）進行中的局完全不動，錯誤丟出去（訊息是引擎的原因）。
    * 換了世界（kernel）之後，綁在 kernel 上的設定（成人場景的模式）重新套一次。
    */
-  function newGame(opts: { seed: number; run?: string; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; people?: boolean; start?: StartKind; demo?: DemoOpts; packs?: readonly unknown[] }): CreationBlock[] {
-    const { draft, testContent, testFeatures, testProvider, people, start, demo, packs, ...rest } = opts
+  function newGame(opts: { seed: number; run?: string; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; people?: boolean; start?: StartKind; demo?: DemoOpts; packs?: readonly unknown[]; /** 這一局載哪個世界；沒給就沿用現在的 */ world?: WorldKind }): CreationBlock[] {
+    const { draft, testContent, testFeatures, testProvider, people, start, demo, packs, world: wantWorld, ...rest } = opts
     // 只給測試用：把測試自帶的最小內容接在核心的內容後面，換一個新的引擎（畫面與正式的流程不傳這個參數）
     if (testContent) {
       clearQueued()
@@ -634,9 +668,12 @@ export const useEngine = defineStore('engine', () => {
       resetImageCache()
       packsKey = '[]'
       demoOn = false
+      worldKind.value = 'demo'
       game.subscribe(onCommit)
       game.onLive(onLive)
     }
+    // 換世界（正式世界與示意世界各是一個引擎）：新的引擎建好才開局；開局被擋下或出錯就把原本那一個換回來，原本那一局完全不動
+    const back = !testContent && wantWorld !== undefined && wantWorld !== worldKind.value ? swapWorld(wantWorld) : null
     /** 成功之後才動的介面狀態：示意模式、開局次數、任務的字、世界包的記錄、載入報告、kernel 上的設定 */
     const landed = (): void => {
       demoMode.value = demo?.on === true
@@ -661,13 +698,14 @@ export const useEngine = defineStore('engine', () => {
           },
         })
       } catch (e) {
+        back?.()
         if (e instanceof CreationBlocked) return blocks
         throw e
       }
       landed()
       return []
     }
-    game.newGame({ ...rest, ...(packs !== undefined ? { packs } : {}) })
+    try { game.newGame({ ...rest, ...(packs !== undefined ? { packs } : {}) }) } catch (e) { back?.(); throw e }
     landed()
     return []
   }
@@ -4059,5 +4097,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

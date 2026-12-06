@@ -95,3 +95,4 @@
 - Q3 鄰里要回東西的旗標沒有人讀：接受近似，留在第二部分。
 - Q4 食物和嗜好品的標籤：等 IMP-45 交回後再補標籤，然後把 any 改成 tag。
 - Q5、Q6 與三條 weight_mods：接受，列進近似。
+- 補記（M7-small-13 之後）：`hm_door_assassin` 的看家選項改成讀 `need: home_staff { effect: watch }`（ADR 0068），不再用旗標 `home:droid_watch`。上面幾行舊寫法以此為準。

@@ -2703,10 +2703,10 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2031 | **兩種模式**：base 模式把檔案當 base 放進 builtin（`role: player` 的當成 base 並在 `notes` 說明，內容原樣）；player 模式包成 player（`id` 是保留的加 `chk_`、`needs.packs` 補 `[rules]`，沒改的不動、自己寫了 `needs.packs` 不補、沒有規則包不補），載入報告那一包是 player、`ok`；輸入的檔案值不被改 | import-plan 3.3 | 同上「2031」 |
 | 2032 | **有錯會抓到並指出是哪個檔案哪一筆**：欄位表、年齡（既有的 H5）、引用斷（player 模式逐筆剔除報 `partial`；base 模式整批擋、引擎只留 5 條的訊息列成全部）、ready 的問題、manifest、形狀錯（略過那一筆、算進 `dropped`）、不是 JSON、讀不到、內建規矩（role、不能 remove）、`--stack` 裡的包不合格、沒給包；沒有 `age` 的人物不補不報 | import-plan 3.5 | 同上「2032」 |
 | 2033 | **多個包照順序疊**：B 拿掉 A 新增的一筆，[A, B] 套得上、[B, A] 時 B 的 remove 報在 B；base 模式的載入報告順序就是給的順序、id 重複擋下 | import-plan 第 5 節第 1 步 | 同上「2033」 |
-| 2034 | **空殼正式包 `engine/packs/base/pack.json`**：manifest 合格、`role: base`、沒有內容；`--fill-legacy` 過（補的是暫定基本世界的每個種類）；不補時只剩規則包引用 `faction`／`item`／`enemy` 的 27 條斷引用（IMP-8-check-pack：每條直接講哪條規則要哪個 id，並有提示）（IMP-6 之後；原本是 39 條指向 `skill`；全部列出、沒有載入報告）；player 模式過；補缺不混種類、player 模式不補並說明 | import-plan D1 | 同上「2034」 |
+| 2034 | **正式基本世界 `engine/packs/base/pack.json`**（UI-formal-load 換掉原本的空殼；由 `tools/import/build_all.py` 產生）：manifest 合格、`role: base`、`id: base`、有內容；不補暫定資料（嚴格）疊在規則包上載入 0 錯、有載入報告、規則包指名的 14 個 `faction`／`item`／`enemy` id 都在；`--fill-legacy` 對它是空操作；player 模式過；補缺不混種類、player 模式不補並說明（補缺與「規則包不自給自足」27 條的行為改用記憶體裡只有 manifest 的空殼驗）（IMP-8-check-pack：每條直接講哪條規則要哪個 id，並有提示） | import-plan D1 | 同上「2034」 |
 | 2035 | **不審核**：同一個結構、任意的文字內容（空白、很長、特殊符號、多種語言）報告的結果一樣；報告裡沒有任何「不合規」「過濾」之類的判斷；凍結的輸入跑得過、同輸入同報告、暫定資料不被動到 | dev/project.md 最高準則 | 同上「2035」 |
 | 2036 | **命令列的外殼**：參數不對退出碼 2（stdout 空、stderr 有說明）、`--help` 0、讀不到的檔案是報告裡的 `file` 錯（退出碼 1）、相對路徑照 cwd、`--compact` 一行、`--mode=player`、`--stack` 寫法、有錯退出碼 1、`--out` 同時寫檔（寫不進去說在 stderr、不改退出碼） | import-plan 3.5 | 同上「2036」 |
-| 2037 | **真正的入口**：`node scripts/run-check-pack.mjs`：`@base` 退出碼 0、stdout 是 JSON 報告；空殼不補是 1、報告照樣在 stdout；`package.json` 有 `check-pack` script | import-plan 3.5 | 同上「2037」 |
+| 2037 | **真正的入口**：`node scripts/run-check-pack.mjs`：`@base` 退出碼 0、stdout 是 JSON 報告；正式基本世界 `packs/base/pack.json`（不補）退出碼 0、0 錯、報告照樣在 stdout；`package.json` 有 `check-pack` script | import-plan 3.5 | 同上「2037」 |
 | 2038 | （保留給 IMP-1-cli 的後續，還沒用） | — | — |
 | 2039 | （保留給 IMP-1-cli 的後續，還沒用） | — | — |
 

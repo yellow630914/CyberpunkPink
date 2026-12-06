@@ -1592,3 +1592,4 @@
 - 2026-12-06（總指揮）：IMP-40-formal-base 審定：正式基本世界產出到 engine/packs/base/pack.formal.json（54 種，約 4678 筆，check-pack 0 錯）；換掉空殼的工作留給 UI-formal-load。
 - 2026-12-06（總指揮）：開 UI-formal-load。介面改成載入正式世界不需要等任務線：之後任務進包，重跑 build_all 就會更新。
 - 2026-12-06（總指揮）：IMP-44 審定：BOND 44 條全部進包。os_、ex_、vl_ 22 條和 Q-D 展開開 IMP-46。凪「署名」的親密度照字面讀成 +14；只寫屬性的檢定照代理的對法。
+- 2026-12-06（總指揮）：M7-small-13 審定：商店有 20 間會上架成品（共 113 件）；看家改用條件 home_staff。原廠直營補牌子、home_staff 補韌體，開 M7-small-14。

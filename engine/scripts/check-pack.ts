@@ -31,7 +31,8 @@ export const USAGE = `用法：npm run check-pack -- [選項] <包.json>...
 包的路徑照執行指令的資料夾算。特別的路徑：@base 是 engine/data 的暫定基本世界（BASE_PACK）、@rules 是規則包（RULES_PACK）。
 多個包照給的順序疊。例：
   npm run check-pack -- @base                              暫定基本世界疊在規則包上（自證，0 個錯）
-  npm run check-pack -- --fill-legacy packs/base/pack.json 正式包（空殼）；沒寫的種類從暫定的補
+  npm run check-pack -- packs/base/pack.json               正式基本世界（疊在規則包上，0 個錯）
+  npm run check-pack -- --fill-legacy mine.json            只有 manifest 的基本包；沒寫的種類從暫定的補
   npm run check-pack -- --mode player mine.json            當成玩家的包疊在規則包與暫定基本世界上
 `
 

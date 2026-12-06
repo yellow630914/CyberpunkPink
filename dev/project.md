@@ -56,7 +56,7 @@ L0 型別 → L1 純工具 → L2 內容 → L3 狀態核心 → L4 規則核心
 - 都在 `engine/` 底下跑。第一次先 `npm install`。
 - `npm test`：主套件（核心、功能、冒煙、分層檢查、種子重播），收尾時要全過（什麼時候跑見下面「測試準則」）。`npx tsc --noEmit`：型別檢查，要沒有錯。
 - `npm run test:pending`：給下游的驗收測試（`engine/tests/pending/`），工單做完之前照預期失敗。只跑一張的：`npx vitest run --config vitest.pending.config.ts <工單名>`。工單完成後把測試檔搬到 `engine/tests/features/`（資料的搬到 `engine/tests/data/`），它就進主套件。
-- `npm run check-pack -- [選項] <包.json>...`：命令列的世界包檢查（IMP-1-cli；`--mode base|player`、`--fill-legacy`、`@base`、`@rules`；輸出 JSON 報告，有錯退出碼 1；用法見 `dev/work/IMP-1-cli.md`）。匯入與轉換的每一步都用它當最後一關。正式的基本世界在 `engine/packs/base/pack.json`（現在是空殼）。
+- `npm run check-pack -- [選項] <包.json>...`：命令列的世界包檢查（IMP-1-cli；`--mode base|player`、`--fill-legacy`、`@base`、`@rules`；輸出 JSON 報告，有錯退出碼 1；用法見 `dev/work/IMP-1-cli.md`）。匯入與轉換的每一步都用它當最後一關。正式的基本世界在 `engine/packs/base/pack.json`（UI-formal-load 起是完整的正式世界，由 `python3 tools/import/build_all.py` 產生）。
 - 資料夾與層的對照：`.claude/cpp/project.json` 的 `layers`。功能寫在 `engine/src/features/<功能>/`，做完在 `engine/src/features/index.ts` 的 `FEATURES` 加一行。
 - 功能只從 `engine/src/core`（寫成 `'../../core'`）import；測試可以另外 import `engine/src/testkit`（狀態工廠 `makeState`、`makeGame`，不變式檢查 `observed`）。
 - 介面的驗收測試在 `ui/tests/pending/`，跑法：在 `ui/` 跑 `npx vitest run --config vitest.pending.config.ts`。

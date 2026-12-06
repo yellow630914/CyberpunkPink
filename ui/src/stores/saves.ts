@@ -29,7 +29,7 @@ export const useSaves = defineStore('saves', () => {
   const e = useEngine()
   /** 這一局打包成一份存檔的文字 */
   const pack = (kind: '手動' | '自動'): { raw: string; label: string; savedAt: string } => {
-    const meta = g.saveMeta(kind)
+    const meta = { ...g.saveMeta(kind), world: e.worldKind }
     return { raw: packBundle(e.save(), g.serialize() as unknown as Record<string, unknown>, meta), label: meta.label, savedAt: meta.savedAt }
   }
   const slots = ref<Array<SlotEntry | null>>(read(SAVE_KEY, 3))
@@ -61,18 +61,21 @@ export const useSaves = defineStore('saves', () => {
     const r = unpackBundle(raw)
     if (!r.ok) return r.error
     // 原子：兩半都先驗證（不動現在的狀態），都過了才套用；套用到一半出事就退回原本的樣子
-    const bad = e.checkSave(r.bundle.engine) ?? legacyProblem(r.bundle.legacy)
-    if (bad) return bad
+    // 存檔記著它是哪個世界的（正式世界／示意世界各是一個引擎；舊存檔沒有這一欄，當示意世界）：先換成那個世界的引擎再驗證，失敗就換回來
     const prevEngine = e.save()
     const prevLegacy = g.serialize()
+    const undoWorld = e.setWorldKind(r.bundle.meta.world ?? 'demo')
+    const restore = (): void => { if (undoWorld) { undoWorld() } else e.load(prevEngine) }
+    const bad = e.checkSave(r.bundle.engine) ?? legacyProblem(r.bundle.legacy)
+    if (bad) { undoWorld?.(); return bad }
     try {
       const err = e.load(r.bundle.engine)
-      if (err) return err
+      if (err) { undoWorld?.(); return err }
       g.hydrate(r.bundle.legacy as unknown as Parameters<typeof g.hydrate>[0])
       remindPacks()
       return null
     } catch {
-      e.load(prevEngine)
+      restore()
       g.hydrate(prevLegacy)
       return '存檔讀不進來，已經退回原本的狀態。'
     }

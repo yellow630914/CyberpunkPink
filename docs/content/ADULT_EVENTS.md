@@ -1214,10 +1214,11 @@
 - **登場**：$a K（TS，31 歲）。
 - **開場**：K 的繪圖板上是一張只畫到一半的跨頁，兩個人的姿勢她改了十一次都不滿意。她把觸控筆咬在嘴裡，歪著頭看你，說截稿只剩三天，參考資料是不是可以由模特兒親自示範。
 - **選項**：
-  1. 只當模特兒擺姿勢（表演 13）。成功：`$a` 的親密度 +4、同人眾好感 +2；失敗：你的腳抽筋了，她笑了五分鐘，`$a` 的親密度 +2。
-  2. 一起示範（誘惑 10）。成功：`$a` 的親密度 +6、`tendency { tag: tg_fantasy }`。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'private' }`
-  3. 幫她趕稿，貼網點、顧印刷機（機械 13）。成功：她的新刊準時，旗標 `k_book_done`（推進她「想要」的事）。
+  1. 只當模特兒擺姿勢（表演 13）。成功：`$a` 的親密度 +4、同人眾好感 +2、旗標 `bond:k_met`；失敗：你的腳抽筋了，她笑了五分鐘，`$a` 的親密度 +2、旗標 `bond:k_met`。
+  2. 一起示範（誘惑 10）。成功：`$a` 的親密度 +6、`tendency { tag: tg_fantasy }`、旗標 `bond:k_met`；失敗：旗標 `bond:k_met`。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 交纏, place_kind: 'private' }`
+  3. 幫她趕稿，貼網點、顧印刷機（機械 13）。成功：她的新刊準時，旗標 `k_book_done`（推進她「想要」的事）、旗標 `bond:k_met`；失敗：旗標 `bond:k_met`。
 - **版本**：選項 2：男性主角（masc）：照常。看對方：K 有支配傾向時由她主導，她一邊畫一邊下指令；否則照開場公式。
+- **旗標**（IMP-46；IMP-44 的問題 5）：這件事發生過就立旗標 `bond:k_met`（每一個選項、成功或失敗都立）；`bq_k` 的開頭讀它（BOND_QUESTS「K」的「**開頭**」）。
 - **篩選**：`trans_partner` 關掉時整件不出現。選項 2 帶 `tendency:妄想`；夜課「照那本來演」「讓我看看你」用得到。
 
 ### 伊萊莎：書店打烊之後（`ev_ad_bond_eliza`）
@@ -1240,10 +1241,11 @@
 - **登場**：$a 佐伯遙（女性，29 歲）。
 - **開場**：走廊的燈管閃了兩下，遙抱著公事包站在你的門口，一開口還是「不好意思」。她說她家的熱水器壞了，她已經三天沒洗熱水澡，可不可以借你的浴室，十五分鐘就好。
 - **選項**：
-  1. 借她浴室，順便煮一碗麵給她（交涉 10）。成功：`$a` 的親密度 +4、鄰里 +1、一則情報（警備局的紀錄；她洗完就在你的沙發上睡著了，睡滿六小時之後她多話）。
-  2. 幫她修熱水器（機械 13）。成功：`$a` 的親密度 +3、鄰里 +1；失敗：越修越壞，修理費你出一半，`bill { amount: 30, name: '熱水器修理費的一半', weeks: 1, pay: either }`。
-  3. 跟她說浴缸夠兩個人（誘惑 10）。成功：`$a` 的親密度 +6。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 膝上, place_kind: 'private' }`
+  1. 借她浴室，順便煮一碗麵給她（交涉 10）。成功：`$a` 的親密度 +4、鄰里 +1、一則情報（警備局的紀錄；她洗完就在你的沙發上睡著了，睡滿六小時之後她多話）、旗標 `bond:haruka_met`；失敗：旗標 `bond:haruka_met`。
+  2. 幫她修熱水器（機械 13）。成功：`$a` 的親密度 +3、鄰里 +1、旗標 `bond:haruka_met`；失敗：越修越壞，修理費你出一半，`bill { amount: 30, name: '熱水器修理費的一半', weeks: 1, pay: either }`、旗標 `bond:haruka_met`。
+  3. 跟她說浴缸夠兩個人（誘惑 10）。成功：`$a` 的親密度 +6、旗標 `bond:haruka_met`；失敗：旗標 `bond:haruka_met`。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], start_position: 膝上, place_kind: 'private' }`
 - **版本**：選項 3：主角是 A。男性主角（masc）：照常；她很少主導，但「交給你」那一類的迎合用得多。百合（yuri）：主角主導。
+- **旗標**（IMP-46；IMP-44 的問題 5）：這件事發生過就立旗標 `bond:haruka_met`（每一個選項、成功或失敗都立，事件沒有「共通的結果」欄位，所以逐支寫）；`bq_haruka` 的開頭讀它（BOND_QUESTS「佐伯遙」的「**開頭**」）。
 - **篩選**：`female_partner` 關掉時整件不出現。`tendency:溺愛` 相合時權重加成。
 
 ### 戀人吃醋（`ev_ad_bond_lover_jealous`）

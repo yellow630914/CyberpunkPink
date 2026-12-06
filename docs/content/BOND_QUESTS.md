@@ -1462,7 +1462,7 @@
 
 - **一句話**：讓一個十四個月沒有請過假的社畜，睡滿六個小時，再睡滿一個週末。
 - **系列 id**：`bq_haruka`（故事）
-- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`ev_ad_bond_haruka` 已發生過一次；`flags_any` `rg_bigsis_gave_back`、`rg_bigsis_took_charge`（借流竄 AI「姐姐大人」的線）；蜂巢・四號塔（主角的據點或她的房間），深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flag { key: bond:haruka_met }`（`ev_ad_bond_haruka` 發生過就立這個旗標，ADULT_EVENTS 那一件；IMP-46）；`flags_any` `rg_bigsis_gave_back`、`rg_bigsis_took_charge`（借流竄 AI「姐姐大人」的線）；蜂巢・四號塔（主角的據點或她的房間），深夜。
 - **標籤**：整條 `tendency:溺愛`、`female_partner`；第 2 步另帶 `tendency:服從`。
 
 **任務點**
@@ -1722,7 +1722,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：替一個先把別人的反應畫好、再看對方照不照做的人，換一次不照稿走。
 - **系列 id**：`bq_k`（故事）
-- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`ev_ad_bond_k` 已發生過一次；`flags_any` `fc_doujin_end_wall`（借同人眾的線，賣畫師的結局不開）；`flags_none` `fc_doujin_end_sold`；蜂巢・四號塔七樓，深夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；親密度 ≥ 60；`flag { key: bond:k_met }`（`ev_ad_bond_k` 發生過就立這個旗標，ADULT_EVENTS 那一件；IMP-46）；`flags_any` `fc_doujin_end_wall`（借同人眾的線，賣畫師的結局不開）；`flags_none` `fc_doujin_end_sold`；蜂巢・四號塔七樓，深夜。
 - **標籤**：整條 `tendency:妄想`、`trans_partner`；第 2 步另帶 `tendency:支配`。
 
 **任務點**

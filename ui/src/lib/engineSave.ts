@@ -8,7 +8,7 @@ import { underageAt } from './save'
 export const BUNDLE_FORMAT = 'cyberpunkpink-ui-save'
 export const BUNDLE_VERSION = 1
 
-export interface BundleMeta { label: string; day: number; time: string; place: string; savedAt: string; kind?: '手動' | '自動' | '快照' }
+export interface BundleMeta { label: string; day: number; time: string; place: string; savedAt: string; kind?: '手動' | '自動' | '快照'; /** 這一局載的世界（正式世界／示意世界）；舊存檔沒有這一欄，一律當示意世界 */ world?: 'formal' | 'demo' }
 export interface Bundle { format: typeof BUNDLE_FORMAT; version: number; meta: BundleMeta; engine: string; legacy: Record<string, unknown> }
 
 export function packBundle(engine: string, legacy: Record<string, unknown>, meta: BundleMeta): string {
