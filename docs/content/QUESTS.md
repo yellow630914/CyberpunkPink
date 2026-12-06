@@ -1475,41 +1475,70 @@
 
 - **一句話**：女僕公會要不要從緋櫻手上獨立，由一件「請不要接」的委託開始。
 - **系列 id**：`fx_chihaya`（故事）
-- **開頭**：`start.kind: npc`（千早）；信譽熟面孔；櫻町・劇場通（白手套）。
+- **開頭**：`npc`（千早）；信譽熟面孔；櫻町・劇場通（白手套）。
 - **標籤**：無。
 
 **任務點**
 
-1. **請不要接**｜at `block` 劇場通（白手套）｜條件：認識千早｜kind `choice` → 委託副本。千早倒好茶，把三件委託放在桌上，指著其中一件說：「這一件，請不要接。」那是一件挖角：把一位前家政課的女僕「槿」從社宅群帶出來。
-   - ✕ 接：選項立 `fx_chihaya_pick_take`，接新點 ①a「接」（kind `commission`，委託 id `fx_chihaya_c_take`，`requires: fx_chihaya_pick_take`；AUDIT-quests Q13：選項不能帶委託副本；原本的「完成設 …」放那一點的 `success`：`fx_chihaya_took`、`fx_chihaya_mukuge`）。委託內容：挖角／綁架，主面現實，3 階段（接觸她〔現實、輿論〕→ 處理她的橋權〔內海、現實〕→ 帶出來〔現實〕），戰敗事件 `tuning`。踩點時調查（智識）DC 16 可以看出社宅群的監視是佈好的：槿自己不知道她是誘餌。完成設 `fx_chihaya_took`、`fx_chihaya_mukuge`（槿被帶出來，家政課記下主角的臉，緋櫻敵對值 +5）。
-   - ✕ 不接：`fx_chihaya_declined`，千早親密度 +5。一週後槿自己逃到白手套門口，② 照樣開。
-   - 歷練點 35（不接是 20）。
-2. **接槿**｜at `block` 社宅群｜條件：`fx_chihaya_mukuge` 或 `fx_chihaya_declined`、千早親密度 20｜kind `story`。槿要登記成公會的銅章女僕，千早請主角去社宅群接她：槿把行李收成一只小箱子，說登記那天她得走過整條劇場通。
-   - 結果：設 `fx_chihaya_escort_lead`。
-3. **進公會**｜at `block` 劇場通｜條件：`fx_chihaya_escort_lead`｜kind 委託副本。從社宅群出發，走過整條劇場通到公會。
-   - 委託副本：護送，主面現實，3 階段（出發前的安排〔現實、內海、輿論〕→ 路上〔現實〕→ 抵達〔現實〕），戰敗事件 `handed_over`（交給雇主，改走 `tuning`）。敵人是家政課女僕（`en_hz_hk_maid`，II 級）。
-   - 完成：`fx_chihaya_escorted`；歷練點 35；槿進名冊候選（`roster_add`，銅章女僕，主職名媛 2 階）。
-4. **一番**｜at `block` 劇場通（白手套）｜條件：`fx_chihaya_escorted`、千早親密度 40｜kind `choice`。家政課課長橘靜親自站在白手套的門口，說她是來接槿回家的。千早第一次放下茶杯時發出聲音。
-   - ✕ 交手：現實戰鬥，對手是橘靜的替身「放水的一番」（具名）＋一名家政課女僕。她打到一半就收刀。贏了設 `fx_chihaya_shizuka`。
-   - ✕ 談：交涉（魅力）DC 19；千早在場時協力 +2。成功設 `fx_chihaya_shizuka`、`fx_chihaya_soft`（之後家政課對主角的戰敗事件改走 `lesson`，一次）。
-   - ✕ 交人 ◌：`fx_chihaya_gave_up`，槿被帶走；千早親密度 −15；⑤ 只剩「留下」。
-   - 橘靜離開前對千早說：「下一次來的是公會。」千早事後告訴主角她怎麼離開家政課的：她手上有一份六年前奉公課的檢修單，上面記著那一批忠犬調校在一次事故之後失效，她自己在名單上，冠冕區的久我課長也在（`fx_chihaya_secret`）。
-   - 歷練點 35。
-5. **公會投票**｜at `block` 劇場通（公會的會堂）｜條件：`fx_chihaya_shizuka`、千早親密度 60｜kind `check` ＋ `opinion`。公會的三位金章女僕要投票決定要不要和緋櫻解約。
-   - 拉票：每位金章女僕一次交涉（魅力）DC 16，或花一個中人情。拉到兩票以上，下面的輿論戰開場多佔一格。
-   - 輿論戰（腳本化，6 回合）：議題「女僕是誰的」，分數 2；對手緋櫻映畫，強度 2。有 `fc_maids_vote_support`（女僕公會的線 ③ 支持脫離）時開場聲量 +2（照女僕公會的線）。
-   - ✕ 獨立：輿論戰贏了＋至少一票。`fx_chihaya_free`。
-   - ✕ 留下：輿論戰輸了，或主角選擇支持留下。`fx_chihaya_stay`。
-   - ✕ 千早離開：主角勸她拿著檢修單自己走（交涉（魅力）DC 13）。`fx_chihaya_left`。
-   - 歷練點 60。
+1. **請不要接**｜at：`block` 櫻町・劇場通（白手套）｜條件：`knows { npc: npc_chihaya }`｜kind：`choice`
+   千早倒好茶，把三件委託放在桌上，指著其中一件說：「這一件，請不要接。」那是一件挖角：把一位前家政課的女僕「槿」從社宅群帶出來。不接的話，一週後槿自己逃到白手套門口，② 照樣開。
+   選項：
+   - 接：成功：設 `fx_chihaya_pick_take`
+   - 不接：成功：設 `fx_chihaya_declined`；白鷺千早親密度 +5；歷練點 20
+1a. **接**｜at：`block` 櫻町・社宅群｜條件：`fx_chihaya_pick_take`｜kind：委託副本 `fx_chihaya_c_take`
+   委託內容：挖角／綁架，主面現實，3 階段（接觸她〔現實、輿論〕→ 處理她的橋權〔內海、現實〕→ 帶出來〔現實〕），戰敗事件 `tuning`。踩點時調查（智識）DC 16 可以看出社宅群的監視是佈好的：槿自己不知道她是誘餌。槿被帶出來，家政課記下主角的臉。（AUDIT-quests Q13：選項不能帶委託副本。）
+   成功：設 `fx_chihaya_took`；設 `fx_chihaya_mukuge`；緋櫻的敵對值 +5；歷練點 35。
+2. **接槿**｜at：`block` 櫻町・社宅群｜條件：`fx_chihaya_mukuge` 或 `fx_chihaya_declined`；白鷺千早親密度 20 以上｜kind：`story`
+   槿要登記成公會的銅章女僕，千早請主角去社宅群接她：槿把行李收成一只小箱子，說登記那天她得走過整條劇場通。
+   成功：設 `fx_chihaya_escort_lead`。
+3. **進公會**｜at：`block` 櫻町・劇場通｜條件：`fx_chihaya_escort_lead`｜kind：委託副本
+   從社宅群出發，走過整條劇場通到公會。委託副本：護送，主面現實，3 階段（出發前的安排〔現實、內海、輿論〕→ 路上〔現實〕→ 抵達〔現實〕），戰敗事件 `handed_over`（交給雇主，改走 `tuning`）。敵人是家政課女僕（`en_hz_hk_maid`，II 級）。
+   成功：設 `fx_chihaya_escorted`；歷練點 35；槿進名冊候選（`roster_add`，銅章女僕，主職名媛 2 階）。
+4. **一番**｜at：`block` 櫻町・劇場通（白手套）｜條件：`fx_chihaya_escorted`；白鷺千早親密度 40 以上｜kind：`choice`
+   家政課課長橘靜親自站在白手套的門口，說她是來接槿回家的。千早第一次放下茶杯時發出聲音。談的話，千早在場時協力 +2；談成了，之後家政課對主角的戰敗事件改走 `lesson`，一次。交人的話，槿被帶走，⑤ 只剩「留下」。
+   橘靜離開前對千早說：「下一次來的是公會。」千早事後告訴主角她怎麼離開家政課的：她手上有一份六年前奉公課的檢修單，上面記著那一批忠犬調校在一次事故之後失效，她自己在名單上，冠冕區的久我課長也在。
+   選項：
+   - 交手：成功：設 `fx_chihaya_pick_fight`
+   - 談（交涉 DC 19）：成功：設 `fx_chihaya_shizuka`；設 `fx_chihaya_soft`；設 `fx_chihaya_secret`；歷練點 35
+   - 交人：成功：設 `fx_chihaya_gave_up`；白鷺千早親密度 −15；設 `fx_chihaya_secret`；歷練點 35
+4a. **放水的一番**｜同上｜條件：`fx_chihaya_pick_fight`｜kind：`combat`
+   對手是橘靜的替身「放水的一番」（具名，見下）＋一名家政課女僕。她打到一半就收刀。
+   戰鬥：放水的一番 ×1、家政課女僕 ×1（`en_hz_hk_maid`）。等級：II。戰敗：`tuning`。
+   成功：設 `fx_chihaya_shizuka`；設 `fx_chihaya_secret`；歷練點 35。
+5. **公會投票**｜at：`block` 櫻町・劇場通（公會的會堂）｜條件：`fx_chihaya_shizuka`；白鷺千早親密度 60 以上｜kind：`choice`
+   公會的三位金章女僕要投票決定要不要和緋櫻解約。主角可以替獨立拉票、支持留下，或勸千早拿著檢修單自己走。
+   選項：
+   - 替獨立拉票：成功：設 `fx_chihaya_pick_free`
+   - 支持留下：成功：設 `fx_chihaya_stay`；歷練點 60
+   - 勸千早自己走（交涉 DC 13）：成功：設 `fx_chihaya_left`；歷練點 60
+5a. **第一位金章女僕**｜同上｜條件：`fx_chihaya_pick_free`｜kind：`choice`
+   每位金章女僕一次交涉，或花一個中人情。拉到兩票以上，下面的輿論戰開場多佔一格。
+   選項：
+   - 說服她（交涉 DC 16）：成功：設 `fx_chihaya_vote1`；設 `fx_chihaya_asked1`；失敗：設 `fx_chihaya_asked1`
+   - 用人情（`has_favor { dir: owed_to_pc, size: medium }`）：成功：`favor_spend { dir: owed_to_pc, size: medium }`；設 `fx_chihaya_vote1`；設 `fx_chihaya_asked1`
+5b. **第二位金章女僕**｜同上｜條件：`fx_chihaya_asked1`｜kind：`choice`
+   選項：
+   - 說服她（交涉 DC 16）：成功：設 `fx_chihaya_vote2`；設 `fx_chihaya_asked2`；失敗：設 `fx_chihaya_asked2`
+   - 用人情（`has_favor { dir: owed_to_pc, size: medium }`）：成功：`favor_spend { dir: owed_to_pc, size: medium }`；設 `fx_chihaya_vote2`；設 `fx_chihaya_asked2`
+5c. **第三位金章女僕**｜同上｜條件：`fx_chihaya_asked2`｜kind：`choice`
+   選項：
+   - 說服她（交涉 DC 16）：成功：設 `fx_chihaya_vote3`；設 `fx_chihaya_asked3`；失敗：設 `fx_chihaya_asked3`
+   - 用人情（`has_favor { dir: owed_to_pc, size: medium }`）：成功：`favor_spend { dir: owed_to_pc, size: medium }`；設 `fx_chihaya_vote3`；設 `fx_chihaya_asked3`
+5d. **女僕是誰的**｜同上｜條件：`fx_chihaya_asked3`；`fx_chihaya_vote1` 或 `fx_chihaya_vote2` 或 `fx_chihaya_vote3`｜kind：`opinion`
+   輿論戰（腳本化，6 回合）：議題「女僕是誰的」，分數 2；對手緋櫻映畫，強度 2。有 `fc_maids_vote_support`（女僕公會的線 ③ 支持脫離）時開場聲量 +2（照女僕公會的線）。獨立要輿論戰贏了＋至少一票。
+   成功：設 `fx_chihaya_free`；歷練點 60。
+   失敗：設 `fx_chihaya_stay`；歷練點 60。
+5e. **一票也沒有**｜同上｜條件：`fx_chihaya_asked3`；`flags_none: [fx_chihaya_vote1, fx_chihaya_vote2, fx_chihaya_vote3]`｜kind：`story`
+   沒有拉到任何一票，公會留下。
+   成功：設 `fx_chihaya_stay`；歷練點 60。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 獨立 | `fx_chihaya_free` | 女僕公會不再隨緋櫻（[GANGS](../world/GANGS.md) 1.1 節的主從改變）；女僕公會好感 +5；緋櫻敵對值 +10 | `hizakura` −1 | **V 級**纖維「白手套・無垢」；高級名冊：一位金章女僕進名冊候選 |
-| 留下 | `fx_chihaya_stay` | 家政課收編公會；千早留下當店長，說話更少；緋櫻好感 +5 | `hizakura` +1 | 現金 C$2,160（櫻町 II 的大型委託報酬） |
-| 千早離開 | `fx_chihaya_left` | 白手套由銀章女僕接手；千早離開櫻町，把檢修單的副本交給主角（`fx_chihaya_list_pc`，久我課長的線與奪的線會讀） | — | 檢修單的副本（物品） |
+- **獨立**（`fx_chihaya_free`）：女僕公會好感 +5；緋櫻的敵對值 +10；`hizakura −1`；物品「白手套・無垢」。
+- **留下**（`fx_chihaya_stay`）：緋櫻好感 +5；`hizakura +1`；C$2160。
+- **千早離開**（`fx_chihaya_left`）：設 `fx_chihaya_list_pc`；物品「檢修單的副本」。
+
+**備註**：獨立：女僕公會不再隨緋櫻（[GANGS](../world/GANGS.md) 1.1 節的主從改變）；「白手套・無垢」是 **V 級**纖維；高級名冊：一位金章女僕進名冊候選（沒有 id，見 DOC-Q2 Q-5）。留下：家政課收編公會；千早留下當店長，說話更少；C$2160 是櫻町 II 的大型委託報酬。千早離開：白手套由銀章女僕接手；千早離開櫻町，把檢修單的副本交給主角（`fx_chihaya_list_pc`，久我課長的線與奪的線會讀）；「檢修單的副本」ITEMS 還沒有（Q-5）。
 
 **可錯過／互斥／期限**：◌ ④ 交人則 ⑤ 只剩留下；✕ ① 接或不接、④ 三選一、⑤ 三選一。
 
