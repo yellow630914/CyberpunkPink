@@ -63,41 +63,41 @@
       },
       {
         "name": "軍工企業",
-        "src": "docs/gear/ITEMS.md:3200",
+        "src": "docs/gear/ITEMS.md:3201",
         "section": "14.2 機甲"
       },
       {
         "name": "較大的勢力",
-        "src": "docs/gear/ITEMS.md:3206",
+        "src": "docs/gear/ITEMS.md:3207",
         "section": "14.2 機甲"
       },
       {
         "name": "同人",
-        "src": "docs/gear/ITEMS.md:3210",
+        "src": "docs/gear/ITEMS.md:3211",
         "section": "14.2 機甲"
       },
       {
         "name": "夥伴的獨特機甲（只有那一位夥伴開，不賣、不進黑市；數字暫定）",
-        "src": "docs/gear/ITEMS.md:3214",
+        "src": "docs/gear/ITEMS.md:3215",
         "section": "14.2 機甲"
       },
       {
         "name": "機車",
-        "src": "docs/gear/ITEMS.md:3263",
+        "src": "docs/gear/ITEMS.md:3264",
         "section": "14.3 載具"
       },
       {
         "name": "汽車",
-        "src": "docs/gear/ITEMS.md:3269",
+        "src": "docs/gear/ITEMS.md:3270",
         "section": "14.3 載具"
       },
       {
         "name": "浮空車",
-        "src": "docs/gear/ITEMS.md:3274",
+        "src": "docs/gear/ITEMS.md:3275",
         "section": "14.3 載具"
       }
     ],
-    "distinct_ids": 1716,
+    "distinct_ids": 1717,
     "ids_with_several_names": {
       "cyb_eden_performer_fullsugar": [
         "伊甸園 伶・全糖",
@@ -6571,7 +6571,7 @@
       "table": "東西",
       "grade": "I",
       "also": [
-        "docs/gear/ITEMS.md:2144"
+        "docs/gear/ITEMS.md:2145"
       ]
     },
     "營養劑（一週份）": {
@@ -6686,5461 +6686,5468 @@
       "table": "東西",
       "grade": "I"
     },
+    "B2 的培養紀錄": {
+      "id": "it_quest_b2_culture_log",
+      "src": "docs/gear/ITEMS.md:1539",
+      "section": "5.2 消耗品",
+      "table": "東西",
+      "grade": "I"
+    },
     "蜜醇一桶": {
       "id": "cargo_honey_elixir_barrel",
-      "src": "docs/gear/ITEMS.md:1551",
+      "src": "docs/gear/ITEMS.md:1552",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "I"
     },
     "糰糧一箱": {
       "id": "cargo_ration_crate",
-      "src": "docs/gear/ITEMS.md:1552",
+      "src": "docs/gear/ITEMS.md:1553",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "I"
     },
     "偶像周邊一箱": {
       "id": "cargo_idol_merch_crate",
-      "src": "docs/gear/ITEMS.md:1553",
+      "src": "docs/gear/ITEMS.md:1554",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "I"
     },
     "同人本一箱": {
       "id": "cargo_doujinshi_crate",
-      "src": "docs/gear/ITEMS.md:1554",
+      "src": "docs/gear/ITEMS.md:1555",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "I"
     },
     "二手晶片一袋": {
       "id": "cargo_used_chip_bag",
-      "src": "docs/gear/ITEMS.md:1555",
+      "src": "docs/gear/ITEMS.md:1556",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "I"
     },
     "抑制劑一箱（20 週份）": {
       "id": "cargo_suppressant_crate",
-      "src": "docs/gear/ITEMS.md:1556",
+      "src": "docs/gear/ITEMS.md:1557",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "II"
     },
     "真的食物一冷藏箱": {
       "id": "cargo_real_food_cooler",
-      "src": "docs/gear/ITEMS.md:1557",
+      "src": "docs/gear/ITEMS.md:1558",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "II"
     },
     "黑帶一卷": {
       "id": "cargo_black_tape_roll",
-      "src": "docs/gear/ITEMS.md:1558",
+      "src": "docs/gear/ITEMS.md:1559",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "II"
     },
     "星旗軍剩槍管一箱": {
       "id": "cargo_starbelle_surplus_barrel_crate",
-      "src": "docs/gear/ITEMS.md:1559",
+      "src": "docs/gear/ITEMS.md:1560",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "II"
     },
     "紅線一盒（10 劑）": {
       "id": "cargo_redline_box",
-      "src": "docs/gear/ITEMS.md:1560",
+      "src": "docs/gear/ITEMS.md:1561",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "III"
     },
     "牆灰一包（5 劑）": {
       "id": "cargo_wall_ash_pack",
-      "src": "docs/gear/ITEMS.md:1561",
+      "src": "docs/gear/ITEMS.md:1562",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "III"
     },
     "生體樣本冷藏箱": {
       "id": "cargo_bio_sample_cooler",
-      "src": "docs/gear/ITEMS.md:1562",
+      "src": "docs/gear/ITEMS.md:1563",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "III"
     },
     "拆體客的二手義體一箱": {
       "id": "cargo_stripper_used_cyber_crate",
-      "src": "docs/gear/ITEMS.md:1563",
+      "src": "docs/gear/ITEMS.md:1564",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "III"
     },
     "星旗軍規電源一箱": {
       "id": "cargo_starbelle_milspec_power_crate",
-      "src": "docs/gear/ITEMS.md:1564",
+      "src": "docs/gear/ITEMS.md:1565",
       "section": "5.3 貨物",
       "table": "貨物",
       "grade": "IV"
     },
     "醫療包": {
       "id": "tool_medkit",
-      "src": "docs/gear/ITEMS.md:1575",
+      "src": "docs/gear/ITEMS.md:1576",
       "section": "6. 工具",
       "table": "工具",
       "grade": "I～III"
     },
     "義體工具組": {
       "id": "tool_cyber_toolkit",
-      "src": "docs/gear/ITEMS.md:1576",
+      "src": "docs/gear/ITEMS.md:1577",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II～III"
     },
     "破解器": {
       "id": "tool_cracker",
-      "src": "docs/gear/ITEMS.md:1577",
+      "src": "docs/gear/ITEMS.md:1578",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II～III"
     },
     "開鎖工具": {
       "id": "tool_lockpick_set",
-      "src": "docs/gear/ITEMS.md:1578",
+      "src": "docs/gear/ITEMS.md:1579",
       "section": "6. 工具",
       "table": "工具",
       "grade": "I～II"
     },
     "機械工具組": {
       "id": "tool_mech_toolkit",
-      "src": "docs/gear/ITEMS.md:1579",
+      "src": "docs/gear/ITEMS.md:1580",
       "section": "6. 工具",
       "table": "工具",
       "grade": "I～III"
     },
     "攜帶式工作台": {
       "id": "tool_portable_workbench",
-      "src": "docs/gear/ITEMS.md:1580",
+      "src": "docs/gear/ITEMS.md:1581",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II"
     },
     "鑑定儀": {
       "id": "tool_appraiser",
-      "src": "docs/gear/ITEMS.md:1581",
+      "src": "docs/gear/ITEMS.md:1582",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II～III"
     },
     "手持掃描器": {
       "id": "tool_handheld_scanner",
-      "src": "docs/gear/ITEMS.md:1582",
+      "src": "docs/gear/ITEMS.md:1583",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II"
     },
     "板子": {
       "id": "tool_board",
-      "src": "docs/gear/ITEMS.md:1583",
+      "src": "docs/gear/ITEMS.md:1584",
       "section": "6. 工具",
       "table": "工具",
       "grade": "I"
     },
     "跳線": {
       "id": "tool_jumper_cable",
-      "src": "docs/gear/ITEMS.md:1584",
+      "src": "docs/gear/ITEMS.md:1585",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II"
     },
     "中繼器": {
       "id": "tool_relay",
-      "src": "docs/gear/ITEMS.md:1585",
+      "src": "docs/gear/ITEMS.md:1586",
       "section": "6. 工具",
       "table": "工具",
       "grade": "III"
     },
     "遙控台": {
       "id": "tool_remote_console",
-      "src": "docs/gear/ITEMS.md:1586",
+      "src": "docs/gear/ITEMS.md:1587",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II～III"
     },
     "無人機維修包": {
       "id": "tool_drone_repair_kit",
-      "src": "docs/gear/ITEMS.md:1587",
+      "src": "docs/gear/ITEMS.md:1588",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II"
     },
     "夜視鏡": {
       "id": "tool_night_goggles",
-      "src": "docs/gear/ITEMS.md:1588",
+      "src": "docs/gear/ITEMS.md:1589",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II"
     },
     "抓鉤槍": {
       "id": "tool_grapple_gun",
-      "src": "docs/gear/ITEMS.md:1589",
+      "src": "docs/gear/ITEMS.md:1590",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II"
     },
     "屏蔽袋": {
       "id": "tool_shield_bag",
-      "src": "docs/gear/ITEMS.md:1590",
+      "src": "docs/gear/ITEMS.md:1591",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II"
     },
     "後台百寶箱": {
       "id": "tool_backstage_chest",
-      "src": "docs/gear/ITEMS.md:1591",
+      "src": "docs/gear/ITEMS.md:1592",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II"
     },
     "變聲領結": {
       "id": "tool_voice_bowtie",
-      "src": "docs/gear/ITEMS.md:1592",
+      "src": "docs/gear/ITEMS.md:1593",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II"
     },
     "跟拍蜂": {
       "id": "tool_follow_bee",
-      "src": "docs/gear/ITEMS.md:1593",
+      "src": "docs/gear/ITEMS.md:1594",
       "section": "6. 工具",
       "table": "工具",
       "grade": "II～III"
     },
     "攝影臂": {
       "id": "tool_camera_arm",
-      "src": "docs/gear/ITEMS.md:1594",
+      "src": "docs/gear/ITEMS.md:1595",
       "section": "6. 工具",
       "table": "工具",
       "grade": "I",
       "also": [
-        "docs/gear/ITEMS.md:1595"
+        "docs/gear/ITEMS.md:1596"
       ]
     },
     "帽子 初版／帽子 再版": {
       "id": "arm_hat",
-      "src": "docs/gear/ITEMS.md:1628",
+      "src": "docs/gear/ITEMS.md:1629",
       "section": "補的設計圖",
       "table": "設計圖",
       "grade": "I／II"
     },
     "手套 初版／手套 再版": {
       "id": "arm_gloves",
-      "src": "docs/gear/ITEMS.md:1629",
+      "src": "docs/gear/ITEMS.md:1630",
       "section": "補的設計圖",
       "table": "設計圖",
       "grade": "I／II"
     },
     "連身 初版／連身 再版": {
       "id": "arm_bodysuit",
-      "src": "docs/gear/ITEMS.md:1630",
+      "src": "docs/gear/ITEMS.md:1631",
       "section": "補的設計圖",
       "table": "設計圖",
       "grade": "I／II"
     },
     "改造 初版／改造 再版": {
       "id": "arm_modded",
-      "src": "docs/gear/ITEMS.md:1631",
+      "src": "docs/gear/ITEMS.md:1632",
       "section": "補的設計圖",
       "table": "設計圖",
       "grade": "I／II"
     },
     "蜜裁・微糖／蜜裁・半糖／蜜裁・全糖": {
       "id": "arm_honey_tailor",
-      "src": "docs/gear/ITEMS.md:1632",
+      "src": "docs/gear/ITEMS.md:1633",
       "section": "補的設計圖",
       "table": "設計圖",
       "grade": "I／II／III"
     },
     "巷口棒球帽": {
       "id": "wear_alley_baseball_cap",
-      "src": "docs/gear/ITEMS.md:1641",
+      "src": "docs/gear/ITEMS.md:1642",
       "section": "頭部",
       "table": "名字",
       "grade": "I"
     },
     "桃子屋小船帽": {
       "id": "wear_peachshop_boat_cap",
-      "src": "docs/gear/ITEMS.md:1642",
+      "src": "docs/gear/ITEMS.md:1643",
       "section": "頭部",
       "table": "名字",
       "grade": "I"
     },
     "白百合頭飾": {
       "id": "wear_white_lily_headdress",
-      "src": "docs/gear/ITEMS.md:1643",
+      "src": "docs/gear/ITEMS.md:1644",
       "section": "頭部",
       "table": "名字",
       "grade": "II"
     },
     "小天使護士帽": {
       "id": "wear_little_angel_nurse_cap",
-      "src": "docs/gear/ITEMS.md:1644",
+      "src": "docs/gear/ITEMS.md:1645",
       "section": "頭部",
       "table": "名字",
       "grade": "I"
     },
     "M42 大簷帽": {
       "id": "wear_m42_peaked_cap",
-      "src": "docs/gear/ITEMS.md:1645",
+      "src": "docs/gear/ITEMS.md:1646",
       "section": "頭部",
       "table": "名字",
       "grade": "II"
     },
     "孤星牛仔帽": {
       "id": "wear_lonestar_cowboy_hat",
-      "src": "docs/gear/ITEMS.md:1646",
+      "src": "docs/gear/ITEMS.md:1647",
       "section": "頭部",
       "table": "名字",
       "grade": "II"
     },
     "天上天下頭帶": {
       "id": "wear_heaven_and_earth_headband",
-      "src": "docs/gear/ITEMS.md:1647",
+      "src": "docs/gear/ITEMS.md:1648",
       "section": "頭部",
       "table": "名字",
       "grade": "I"
     },
     "天狐兜帽": {
       "id": "wear_celestial_fox_hood",
-      "src": "docs/gear/ITEMS.md:1648",
+      "src": "docs/gear/ITEMS.md:1649",
       "section": "頭部",
       "table": "名字",
       "grade": "II"
     },
     "防風鏡飛行帽": {
       "id": "wear_goggle_flight_cap",
-      "src": "docs/gear/ITEMS.md:1649",
+      "src": "docs/gear/ITEMS.md:1650",
       "section": "頭部",
       "table": "名字",
       "grade": "I"
     },
     "貓耳耳機": {
       "id": "wear_cat_ear_headphones",
-      "src": "docs/gear/ITEMS.md:1650",
+      "src": "docs/gear/ITEMS.md:1651",
       "section": "頭部",
       "table": "名字",
       "grade": "II"
     },
     "零號乳膠頭套": {
       "id": "wear_zero_latex_hood",
-      "src": "docs/gear/ITEMS.md:1651",
+      "src": "docs/gear/ITEMS.md:1652",
       "section": "頭部",
       "table": "名字",
       "grade": "II"
     },
     "Miss 七月牛角髮箍": {
       "id": "wear_miss_july_horn_hairband",
-      "src": "docs/gear/ITEMS.md:1652",
+      "src": "docs/gear/ITEMS.md:1653",
       "section": "頭部",
       "table": "名字",
       "grade": "I"
     },
     "兔耳髮箍・蜜": {
       "id": "wear_bunny_ear_hairband_honey",
-      "src": "docs/gear/ITEMS.md:1653",
+      "src": "docs/gear/ITEMS.md:1654",
       "section": "頭部",
       "table": "名字",
       "grade": "I"
     },
     "特攻黑口罩": {
       "id": "wear_tokkou_black_mask",
-      "src": "docs/gear/ITEMS.md:1659",
+      "src": "docs/gear/ITEMS.md:1660",
       "section": "面部",
       "table": "名字",
       "grade": "I"
     },
     "Ｑ嘴發光口罩": {
       "id": "wear_q_mouth_glow_mask",
-      "src": "docs/gear/ITEMS.md:1660",
+      "src": "docs/gear/ITEMS.md:1661",
       "section": "面部",
       "table": "名字",
       "grade": "I"
     },
     "稻荷狐面": {
       "id": "wear_inari_fox_mask",
-      "src": "docs/gear/ITEMS.md:1661",
+      "src": "docs/gear/ITEMS.md:1662",
       "section": "面部",
       "table": "名字",
       "grade": "I"
     },
     "社畜智慧眼鏡": {
       "id": "wear_salaryman_smart_glasses",
-      "src": "docs/gear/ITEMS.md:1662",
+      "src": "docs/gear/ITEMS.md:1663",
       "section": "面部",
       "table": "名字",
       "grade": "II"
     },
     "雲錦面紗": {
       "id": "wear_cloud_brocade_veil",
-      "src": "docs/gear/ITEMS.md:1663",
+      "src": "docs/gear/ITEMS.md:1664",
       "section": "面部",
       "table": "名字",
       "grade": "II"
     },
     "濾毒半罩": {
       "id": "wear_half_gas_mask",
-      "src": "docs/gear/ITEMS.md:1664",
+      "src": "docs/gear/ITEMS.md:1665",
       "section": "面部",
       "table": "名字",
       "grade": "II"
     },
     "SKIN・goodnight": {
       "id": "wear_skin_goodnight",
-      "src": "docs/gear/ITEMS.md:1665",
+      "src": "docs/gear/ITEMS.md:1666",
       "section": "面部",
       "table": "名字",
       "grade": "III"
     },
     "蕾絲眼紗": {
       "id": "wear_lace_eye_veil",
-      "src": "docs/gear/ITEMS.md:1666",
+      "src": "docs/gear/ITEMS.md:1667",
       "section": "面部",
       "table": "名字",
       "grade": "I"
     },
     "乖孩子嘴套": {
       "id": "wear_good_boy_muzzle",
-      "src": "docs/gear/ITEMS.md:1667",
+      "src": "docs/gear/ITEMS.md:1668",
       "section": "面部",
       "table": "名字",
       "grade": "I"
     },
     "巷口連帽T": {
       "id": "wear_alley_hoodie",
-      "src": "docs/gear/ITEMS.md:1673",
+      "src": "docs/gear/ITEMS.md:1674",
       "section": "上身",
       "table": "名字",
       "grade": "I"
     },
     "網眼發光背心": {
       "id": "wear_mesh_glow_vest",
-      "src": "docs/gear/ITEMS.md:1674",
+      "src": "docs/gear/ITEMS.md:1675",
       "section": "上身",
       "table": "名字",
       "grade": "I"
     },
     "櫻町水手服上衣": {
       "id": "wear_sakuramachi_sailor_top",
-      "src": "docs/gear/ITEMS.md:1675",
+      "src": "docs/gear/ITEMS.md:1676",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "櫻町立領制服": {
       "id": "wear_sakuramachi_stand_collar_uniform",
-      "src": "docs/gear/ITEMS.md:1676",
+      "src": "docs/gear/ITEMS.md:1677",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "男娘水手服上衣": {
       "id": "wear_otokonoko_sailor_top",
-      "src": "docs/gear/ITEMS.md:1677",
+      "src": "docs/gear/ITEMS.md:1678",
       "section": "上身",
       "table": "名字",
       "grade": "I"
     },
     "灰西裝白襯衫": {
       "id": "wear_gray_suit_white_shirt",
-      "src": "docs/gear/ITEMS.md:1678",
+      "src": "docs/gear/ITEMS.md:1679",
       "section": "上身",
       "table": "名字",
       "grade": "I"
     },
     "桃子屋制服上衣": {
       "id": "wear_peachshop_uniform_top",
-      "src": "docs/gear/ITEMS.md:1679",
+      "src": "docs/gear/ITEMS.md:1680",
       "section": "上身",
       "table": "名字",
       "grade": "I"
     },
     "料理長廚師服": {
       "id": "wear_chef_whites",
-      "src": "docs/gear/ITEMS.md:1680",
+      "src": "docs/gear/ITEMS.md:1681",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "執事背心": {
       "id": "wear_butler_vest",
-      "src": "docs/gear/ITEMS.md:1681",
+      "src": "docs/gear/ITEMS.md:1682",
       "section": "上身",
       "table": "名字",
       "grade": "III"
     },
     "M42 軍裝襯衫": {
       "id": "wear_m42_uniform_shirt",
-      "src": "docs/gear/ITEMS.md:1682",
+      "src": "docs/gear/ITEMS.md:1683",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "龍刺繡開襟衫": {
       "id": "wear_dragon_embroidered_cardigan",
-      "src": "docs/gear/ITEMS.md:1683",
+      "src": "docs/gear/ITEMS.md:1684",
       "section": "上身",
       "table": "名字",
       "grade": "I"
     },
     "雲錦短襦": {
       "id": "wear_cloud_brocade_short_ru",
-      "src": "docs/gear/ITEMS.md:1684",
+      "src": "docs/gear/ITEMS.md:1685",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "荷葉邊燈籠袖襯衫": {
       "id": "wear_ruffle_puff_sleeve_blouse",
-      "src": "docs/gear/ITEMS.md:1685",
+      "src": "docs/gear/ITEMS.md:1686",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "開台露肩針織衫": {
       "id": "wear_onair_offshoulder_knit",
-      "src": "docs/gear/ITEMS.md:1686",
+      "src": "docs/gear/ITEMS.md:1687",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "聖銀儀仗襯衣": {
       "id": "wear_holy_silver_dress_shirt",
-      "src": "docs/gear/ITEMS.md:1687",
+      "src": "docs/gear/ITEMS.md:1688",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "本台 PVC 襯衫": {
       "id": "wear_this_station_pvc_shirt",
-      "src": "docs/gear/ITEMS.md:1688",
+      "src": "docs/gear/ITEMS.md:1689",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "心形開胸女僕上衣": {
       "id": "wear_heart_cutout_maid_top",
-      "src": "docs/gear/ITEMS.md:1689",
+      "src": "docs/gear/ITEMS.md:1690",
       "section": "上身",
       "table": "名字",
       "grade": "III"
     },
     "乳牛比基尼上衣": {
       "id": "wear_cow_bikini_top",
-      "src": "docs/gear/ITEMS.md:1690",
+      "src": "docs/gear/ITEMS.md:1691",
       "section": "上身",
       "table": "名字",
       "grade": "I"
     },
     "放學後短水手服": {
       "id": "wear_afterschool_short_sailor",
-      "src": "docs/gear/ITEMS.md:1691",
+      "src": "docs/gear/ITEMS.md:1692",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "唐獅子繃帶上衣": {
       "id": "wear_karajishi_bandage_top",
-      "src": "docs/gear/ITEMS.md:1692",
+      "src": "docs/gear/ITEMS.md:1693",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "請入座乳膠束衣": {
       "id": "wear_please_be_seated_latex_corset",
-      "src": "docs/gear/ITEMS.md:1693",
+      "src": "docs/gear/ITEMS.md:1694",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "今晚幾位漆皮背心": {
       "id": "wear_tonight_how_many_vinyl_vest",
-      "src": "docs/gear/ITEMS.md:1694",
+      "src": "docs/gear/ITEMS.md:1695",
       "section": "上身",
       "table": "名字",
       "grade": "II"
     },
     "巷口工裝褲": {
       "id": "wear_alley_cargo_pants",
-      "src": "docs/gear/ITEMS.md:1700",
+      "src": "docs/gear/ITEMS.md:1701",
       "section": "下身",
       "table": "名字",
       "grade": "I"
     },
     "發光百褶短裙": {
       "id": "wear_glow_pleated_miniskirt",
-      "src": "docs/gear/ITEMS.md:1701",
+      "src": "docs/gear/ITEMS.md:1702",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "Live2D 全息裙擺": {
       "id": "wear_live2d_hologram_skirt",
-      "src": "docs/gear/ITEMS.md:1702",
+      "src": "docs/gear/ITEMS.md:1703",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "櫻町百褶裙": {
       "id": "wear_sakuramachi_pleated_skirt",
-      "src": "docs/gear/ITEMS.md:1703",
+      "src": "docs/gear/ITEMS.md:1704",
       "section": "下身",
       "table": "名字",
       "grade": "I"
     },
     "灰西裝窄管褲": {
       "id": "wear_gray_suit_slim_pants",
-      "src": "docs/gear/ITEMS.md:1704",
+      "src": "docs/gear/ITEMS.md:1705",
       "section": "下身",
       "table": "名字",
       "grade": "I"
     },
     "M42 綁腿軍褲": {
       "id": "wear_m42_gaiter_uniform_pants",
-      "src": "docs/gear/ITEMS.md:1705",
+      "src": "docs/gear/ITEMS.md:1706",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "孤星牛仔短褲": {
       "id": "wear_lonestar_denim_shorts",
-      "src": "docs/gear/ITEMS.md:1706",
+      "src": "docs/gear/ITEMS.md:1707",
       "section": "下身",
       "table": "名字",
       "grade": "I"
     },
     "師傅緋袴": {
       "id": "wear_master_scarlet_hakama",
-      "src": "docs/gear/ITEMS.md:1707",
+      "src": "docs/gear/ITEMS.md:1708",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "雲錦開衩寬褲": {
       "id": "wear_cloud_brocade_slit_pants",
-      "src": "docs/gear/ITEMS.md:1708",
+      "src": "docs/gear/ITEMS.md:1709",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "不良寬褲": {
       "id": "wear_delinquent_baggy_pants",
-      "src": "docs/gear/ITEMS.md:1709",
+      "src": "docs/gear/ITEMS.md:1710",
       "section": "下身",
       "table": "名字",
       "grade": "I"
     },
     "夜宴蓬裙": {
       "id": "wear_banquet_puffy_skirt",
-      "src": "docs/gear/ITEMS.md:1710",
+      "src": "docs/gear/ITEMS.md:1711",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "聖銀騎馬褲": {
       "id": "wear_holy_silver_breeches",
-      "src": "docs/gear/ITEMS.md:1711",
+      "src": "docs/gear/ITEMS.md:1712",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "嘶乳膠緊身褲": {
       "id": "wear_hiss_latex_tights",
-      "src": "docs/gear/ITEMS.md:1712",
+      "src": "docs/gear/ITEMS.md:1713",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "開襠漆皮長褲": {
       "id": "wear_open_crotch_vinyl_pants",
-      "src": "docs/gear/ITEMS.md:1713",
+      "src": "docs/gear/ITEMS.md:1714",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "晨露紗裙": {
       "id": "wear_morning_dew_gauze_skirt",
-      "src": "docs/gear/ITEMS.md:1714",
+      "src": "docs/gear/ITEMS.md:1715",
       "section": "下身",
       "table": "名字",
       "grade": "III"
     },
     "迷你緋袴": {
       "id": "wear_mini_scarlet_hakama",
-      "src": "docs/gear/ITEMS.md:1715",
+      "src": "docs/gear/ITEMS.md:1716",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "放學後超短裙": {
       "id": "wear_afterschool_micro_skirt",
-      "src": "docs/gear/ITEMS.md:1716",
+      "src": "docs/gear/ITEMS.md:1717",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "乳牛比基尼下著": {
       "id": "wear_cow_bikini_bottom",
-      "src": "docs/gear/ITEMS.md:1717",
+      "src": "docs/gear/ITEMS.md:1718",
       "section": "下身",
       "table": "名字",
       "grade": "I"
     },
     "只有光的全息裙": {
       "id": "wear_light_only_hologram_skirt",
-      "src": "docs/gear/ITEMS.md:1718",
+      "src": "docs/gear/ITEMS.md:1719",
       "section": "下身",
       "table": "名字",
       "grade": "II"
     },
     "家政課女僕服": {
       "id": "wear_housekeeping_maid_dress",
-      "src": "docs/gear/ITEMS.md:1724",
+      "src": "docs/gear/ITEMS.md:1725",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "III"
     },
     "白百合長裙女僕服・男娘": {
       "id": "wear_white_lily_long_maid_dress_otokonoko",
-      "src": "docs/gear/ITEMS.md:1725",
+      "src": "docs/gear/ITEMS.md:1726",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "天使白護士服": {
       "id": "wear_angel_white_nurse_uniform",
-      "src": "docs/gear/ITEMS.md:1726",
+      "src": "docs/gear/ITEMS.md:1727",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "I"
     },
     "天使白護理師服": {
       "id": "wear_angel_white_nurse_scrubs",
-      "src": "docs/gear/ITEMS.md:1727",
+      "src": "docs/gear/ITEMS.md:1728",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "晚禱修女服": {
       "id": "wear_vespers_nun_habit",
-      "src": "docs/gear/ITEMS.md:1728",
+      "src": "docs/gear/ITEMS.md:1729",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "師傅作巫女裝束": {
       "id": "wear_master_miko_outfit",
-      "src": "docs/gear/ITEMS.md:1729",
+      "src": "docs/gear/ITEMS.md:1730",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "雲錦旗袍": {
       "id": "wear_cloud_brocade_qipao",
-      "src": "docs/gear/ITEMS.md:1730",
+      "src": "docs/gear/ITEMS.md:1731",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "唐獅子旗袍": {
       "id": "wear_karajishi_qipao",
-      "src": "docs/gear/ITEMS.md:1731",
+      "src": "docs/gear/ITEMS.md:1732",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "香檳亮片晚禮服": {
       "id": "wear_champagne_sequin_gown",
-      "src": "docs/gear/ITEMS.md:1732",
+      "src": "docs/gear/ITEMS.md:1733",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "敞胸牛郎西裝": {
       "id": "wear_open_chest_host_suit",
-      "src": "docs/gear/ITEMS.md:1733",
+      "src": "docs/gear/ITEMS.md:1734",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "半糖兔女郎裝": {
       "id": "wear_halfsugar_bunny_suit",
-      "src": "docs/gear/ITEMS.md:1734",
+      "src": "docs/gear/ITEMS.md:1735",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "微糖兔男郎裝": {
       "id": "wear_lowsugar_bunny_boy_suit",
-      "src": "docs/gear/ITEMS.md:1735",
+      "src": "docs/gear/ITEMS.md:1736",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "I"
     },
     "逆兔女郎裝": {
       "id": "wear_reverse_bunny_suit",
-      "src": "docs/gear/ITEMS.md:1736",
+      "src": "docs/gear/ITEMS.md:1737",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "夜宴哥德羅莉塔": {
       "id": "wear_banquet_gothic_lolita",
-      "src": "docs/gear/ITEMS.md:1737",
+      "src": "docs/gear/ITEMS.md:1738",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "一番星打歌服": {
       "id": "wear_first_star_idol_costume",
-      "src": "docs/gear/ITEMS.md:1738",
+      "src": "docs/gear/ITEMS.md:1739",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "一番星打歌服・王子": {
       "id": "wear_first_star_idol_costume_prince",
-      "src": "docs/gear/ITEMS.md:1739",
+      "src": "docs/gear/ITEMS.md:1740",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "星屑魔法少女洋裝": {
       "id": "wear_stardust_magical_girl_dress",
-      "src": "docs/gear/ITEMS.md:1740",
+      "src": "docs/gear/ITEMS.md:1741",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "桃子屋工作連身服": {
       "id": "wear_peachshop_work_coverall",
-      "src": "docs/gear/ITEMS.md:1741",
+      "src": "docs/gear/ITEMS.md:1742",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "I"
     },
     "長途連身飛行服": {
       "id": "wear_longhaul_flight_coverall",
-      "src": "docs/gear/ITEMS.md:1742",
+      "src": "docs/gear/ITEMS.md:1743",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "灰西裝三件式": {
       "id": "wear_gray_three_piece_suit",
-      "src": "docs/gear/ITEMS.md:1743",
+      "src": "docs/gear/ITEMS.md:1744",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "灰西裝窄裙套裝": {
       "id": "wear_gray_skirt_suit",
-      "src": "docs/gear/ITEMS.md:1744",
+      "src": "docs/gear/ITEMS.md:1745",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "放學後體育服": {
       "id": "wear_afterschool_gym_wear",
-      "src": "docs/gear/ITEMS.md:1745",
+      "src": "docs/gear/ITEMS.md:1746",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "I"
     },
     "緋夜祭浴衣": {
       "id": "wear_scarlet_night_festival_yukata",
-      "src": "docs/gear/ITEMS.md:1746",
+      "src": "docs/gear/ITEMS.md:1747",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "午夜藍斜肩禮服": {
       "id": "wear_midnight_blue_asymmetric_gown",
-      "src": "docs/gear/ITEMS.md:1747",
+      "src": "docs/gear/ITEMS.md:1748",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "IV"
     },
     "黑絲絨晚禮服": {
       "id": "wear_black_velvet_gown",
-      "src": "docs/gear/ITEMS.md:1748",
+      "src": "docs/gear/ITEMS.md:1749",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "Ａ子駕駛員戰鬥服": {
       "id": "wear_ako_pilot_suit",
-      "src": "docs/gear/ITEMS.md:1749",
+      "src": "docs/gear/ITEMS.md:1750",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "桃子吉祥物玩偶裝": {
       "id": "wear_peach_mascot_costume",
-      "src": "docs/gear/ITEMS.md:1750",
+      "src": "docs/gear/ITEMS.md:1751",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "零七乳膠緊身衣": {
       "id": "wear_zero_seven_latex_bodysuit",
-      "src": "docs/gear/ITEMS.md:1751",
+      "src": "docs/gear/ITEMS.md:1752",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "開襠發光緊身衣": {
       "id": "wear_open_crotch_glow_bodysuit",
-      "src": "docs/gear/ITEMS.md:1752",
+      "src": "docs/gear/ITEMS.md:1753",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "大網眼連身衣": {
       "id": "wear_big_mesh_bodysuit",
-      "src": "docs/gear/ITEMS.md:1753",
+      "src": "docs/gear/ITEMS.md:1754",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "I"
     },
     "下午茶改造女僕服": {
       "id": "wear_teatime_modded_maid_dress",
-      "src": "docs/gear/ITEMS.md:1754",
+      "src": "docs/gear/ITEMS.md:1755",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "桃子屋裸體圍裙": {
       "id": "wear_peachshop_naked_apron",
-      "src": "docs/gear/ITEMS.md:1755",
+      "src": "docs/gear/ITEMS.md:1756",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "I"
     },
     "下一位改造護士服": {
       "id": "wear_next_patient_modded_nurse",
-      "src": "docs/gear/ITEMS.md:1756",
+      "src": "docs/gear/ITEMS.md:1757",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "神父不在乳膠修女服": {
       "id": "wear_father_away_latex_nun",
-      "src": "docs/gear/ITEMS.md:1757",
+      "src": "docs/gear/ITEMS.md:1758",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "本台金鍊微比基尼": {
       "id": "wear_this_station_gold_chain_micro_bikini",
-      "src": "docs/gear/ITEMS.md:1758",
+      "src": "docs/gear/ITEMS.md:1759",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "夜來香高衩旗袍": {
       "id": "wear_tuberose_high_slit_qipao",
-      "src": "docs/gear/ITEMS.md:1759",
+      "src": "docs/gear/ITEMS.md:1760",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "晚安活絲睡裙": {
       "id": "wear_goodnight_living_silk_nightgown",
-      "src": "docs/gear/ITEMS.md:1760",
+      "src": "docs/gear/ITEMS.md:1761",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "IV"
     },
     "愛與正義改造魔法少女服": {
       "id": "wear_love_justice_modded_magical_girl",
-      "src": "docs/gear/ITEMS.md:1761",
+      "src": "docs/gear/ITEMS.md:1762",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "今晚幾位皮帶裝": {
       "id": "wear_tonight_how_many_belt_outfit",
-      "src": "docs/gear/ITEMS.md:1762",
+      "src": "docs/gear/ITEMS.md:1763",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "頭版星形打歌服": {
       "id": "wear_front_page_star_idol_costume",
-      "src": "docs/gear/ITEMS.md:1763",
+      "src": "docs/gear/ITEMS.md:1764",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "III"
     },
     "男娘乳膠女僕服": {
       "id": "wear_otokonoko_latex_maid",
-      "src": "docs/gear/ITEMS.md:1764",
+      "src": "docs/gear/ITEMS.md:1765",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "III"
     },
     "自由鐘舞台裝": {
       "id": "wear_liberty_bell_stage_outfit",
-      "src": "docs/gear/ITEMS.md:1765",
+      "src": "docs/gear/ITEMS.md:1766",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "炸彈女郎裝": {
       "id": "wear_bombshell_outfit",
-      "src": "docs/gear/ITEMS.md:1766",
+      "src": "docs/gear/ITEMS.md:1767",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "金星啦啦隊服": {
       "id": "wear_venus_cheer_uniform",
-      "src": "docs/gear/ITEMS.md:1767",
+      "src": "docs/gear/ITEMS.md:1768",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "金星持旗手制服": {
       "id": "wear_venus_flag_bearer_uniform",
-      "src": "docs/gear/ITEMS.md:1768",
+      "src": "docs/gear/ITEMS.md:1769",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "露露餐館女侍制服": {
       "id": "wear_lulu_diner_waitress_uniform",
-      "src": "docs/gear/ITEMS.md:1769",
+      "src": "docs/gear/ITEMS.md:1770",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "I"
     },
     "海岸小姐綬帶泳裝": {
       "id": "wear_coast_miss_sash_swimsuit",
-      "src": "docs/gear/ITEMS.md:1770",
+      "src": "docs/gear/ITEMS.md:1771",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "白沙灣比基尼": {
       "id": "wear_whitesand_bay_bikini",
-      "src": "docs/gear/ITEMS.md:1771",
+      "src": "docs/gear/ITEMS.md:1772",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "午夜騎兵撕開式制服": {
       "id": "wear_midnight_cavalry_tearaway_uniform",
-      "src": "docs/gear/ITEMS.md:1772",
+      "src": "docs/gear/ITEMS.md:1773",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "國王的白色連身裝": {
       "id": "wear_king_white_jumpsuit",
-      "src": "docs/gear/ITEMS.md:1773",
+      "src": "docs/gear/ITEMS.md:1774",
       "section": "連身（上身＋下身）",
       "table": "名字",
       "grade": "II"
     },
     "巷口機能夾克": {
       "id": "wear_alley_tech_jacket",
-      "src": "docs/gear/ITEMS.md:1781",
+      "src": "docs/gear/ITEMS.md:1782",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "霓虹透明雨衣": {
       "id": "wear_neon_clear_raincoat",
-      "src": "docs/gear/ITEMS.md:1782",
+      "src": "docs/gear/ITEMS.md:1783",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "孤星 MA-1": {
       "id": "wear_lonestar_ma_1",
-      "src": "docs/gear/ITEMS.md:1783",
+      "src": "docs/gear/ITEMS.md:1784",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "紫電特攻服": {
       "id": "wear_violet_lightning_tokkou_uniform",
-      "src": "docs/gear/ITEMS.md:1784",
+      "src": "docs/gear/ITEMS.md:1785",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "社畜風衣": {
       "id": "wear_salaryman_trench",
-      "src": "docs/gear/ITEMS.md:1785",
+      "src": "docs/gear/ITEMS.md:1786",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "掮客的長風衣": {
       "id": "wear_broker_long_trench",
-      "src": "docs/gear/ITEMS.md:1786",
+      "src": "docs/gear/ITEMS.md:1787",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "長途防砂斗篷": {
       "id": "wear_longhaul_sand_cloak",
-      "src": "docs/gear/ITEMS.md:1787",
+      "src": "docs/gear/ITEMS.md:1788",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "櫻吹雪羽織": {
       "id": "wear_sakura_blizzard_haori",
-      "src": "docs/gear/ITEMS.md:1788",
+      "src": "docs/gear/ITEMS.md:1789",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "聖銀騎士披風": {
       "id": "wear_holy_silver_knight_cape",
-      "src": "docs/gear/ITEMS.md:1789",
+      "src": "docs/gear/ITEMS.md:1790",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "貓耳立繪帽T外套": {
       "id": "wear_cat_ear_portrait_hoodie_jacket",
-      "src": "docs/gear/ITEMS.md:1790",
+      "src": "docs/gear/ITEMS.md:1791",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "燕尾外套": {
       "id": "wear_tailcoat_jacket",
-      "src": "docs/gear/ITEMS.md:1791",
+      "src": "docs/gear/ITEMS.md:1792",
       "section": "外套",
       "table": "名字",
       "grade": "III"
     },
     "唐獅子刺繡夾克": {
       "id": "wear_karajishi_embroidered_jacket",
-      "src": "docs/gear/ITEMS.md:1792",
+      "src": "docs/gear/ITEMS.md:1793",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "舊羽織": {
       "id": "wear_worn_haori",
-      "src": "docs/gear/ITEMS.md:1793",
+      "src": "docs/gear/ITEMS.md:1794",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "舊披風": {
       "id": "wear_worn_cloak",
-      "src": "docs/gear/ITEMS.md:1794",
+      "src": "docs/gear/ITEMS.md:1795",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "象牙白長大衣": {
       "id": "wear_ivory_long_coat",
-      "src": "docs/gear/ITEMS.md:1795",
+      "src": "docs/gear/ITEMS.md:1796",
       "section": "外套",
       "table": "名字",
       "grade": "IV"
     },
     "只有這件乳膠風衣": {
       "id": "wear_only_this_latex_trench",
-      "src": "docs/gear/ITEMS.md:1796",
+      "src": "docs/gear/ITEMS.md:1797",
       "section": "外套",
       "table": "名字",
       "grade": "II"
     },
     "骨節半指手套": {
       "id": "wear_knuckle_fingerless_gloves",
-      "src": "docs/gear/ITEMS.md:1802",
+      "src": "docs/gear/ITEMS.md:1803",
       "section": "手",
       "table": "名字",
       "grade": "I"
     },
     "白百合短手套": {
       "id": "wear_white_lily_short_gloves",
-      "src": "docs/gear/ITEMS.md:1803",
+      "src": "docs/gear/ITEMS.md:1804",
       "section": "手",
       "table": "名字",
       "grade": "II"
     },
     "夜宴蕾絲短手套": {
       "id": "wear_banquet_lace_short_gloves",
-      "src": "docs/gear/ITEMS.md:1804",
+      "src": "docs/gear/ITEMS.md:1805",
       "section": "手",
       "table": "名字",
       "grade": "II"
     },
     "緞面歌劇手套": {
       "id": "wear_satin_opera_gloves",
-      "src": "docs/gear/ITEMS.md:1805",
+      "src": "docs/gear/ITEMS.md:1806",
       "section": "手",
       "table": "名字",
       "grade": "II"
     },
     "孤星戰術手套": {
       "id": "wear_lonestar_tactical_gloves",
-      "src": "docs/gear/ITEMS.md:1806",
+      "src": "docs/gear/ITEMS.md:1807",
       "section": "手",
       "table": "名字",
       "grade": "I"
     },
     "星屑長手套": {
       "id": "wear_stardust_long_gloves",
-      "src": "docs/gear/ITEMS.md:1807",
+      "src": "docs/gear/ITEMS.md:1808",
       "section": "手",
       "table": "名字",
       "grade": "II"
     },
     "嘶乳膠長手套": {
       "id": "wear_hiss_latex_long_gloves",
-      "src": "docs/gear/ITEMS.md:1808",
+      "src": "docs/gear/ITEMS.md:1809",
       "section": "手",
       "table": "名字",
       "grade": "I"
     },
     "網眼長手套": {
       "id": "wear_mesh_long_gloves",
-      "src": "docs/gear/ITEMS.md:1809",
+      "src": "docs/gear/ITEMS.md:1810",
       "section": "手",
       "table": "名字",
       "grade": "I"
     },
     "嗷肉球爪套": {
       "id": "wear_growl_paw_claw_gloves",
-      "src": "docs/gear/ITEMS.md:1810",
+      "src": "docs/gear/ITEMS.md:1811",
       "section": "手",
       "table": "名字",
       "grade": "I"
     },
     "巷口帆布高筒鞋": {
       "id": "wear_alley_canvas_high_tops",
-      "src": "docs/gear/ITEMS.md:1816",
+      "src": "docs/gear/ITEMS.md:1817",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "氣墊發光運動鞋": {
       "id": "wear_air_cushion_glow_sneakers",
-      "src": "docs/gear/ITEMS.md:1817",
+      "src": "docs/gear/ITEMS.md:1818",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "櫻花樂福鞋": {
       "id": "wear_sakura_loafers",
-      "src": "docs/gear/ITEMS.md:1818",
+      "src": "docs/gear/ITEMS.md:1819",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "公會瑪莉珍鞋": {
       "id": "wear_guild_mary_janes",
-      "src": "docs/gear/ITEMS.md:1819",
+      "src": "docs/gear/ITEMS.md:1820",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "雕花牛津鞋": {
       "id": "wear_carved_oxfords",
-      "src": "docs/gear/ITEMS.md:1820",
+      "src": "docs/gear/ITEMS.md:1821",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "天使軟底鞋": {
       "id": "wear_angel_soft_sole_shoes",
-      "src": "docs/gear/ITEMS.md:1821",
+      "src": "docs/gear/ITEMS.md:1822",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "晚禱繫帶皮鞋": {
       "id": "wear_vespers_lace_up_shoes",
-      "src": "docs/gear/ITEMS.md:1822",
+      "src": "docs/gear/ITEMS.md:1823",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "聖銀馬靴": {
       "id": "wear_holy_silver_riding_boots",
-      "src": "docs/gear/ITEMS.md:1823",
+      "src": "docs/gear/ITEMS.md:1824",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "白鼻緒草履": {
       "id": "wear_white_hanao_zori",
-      "src": "docs/gear/ITEMS.md:1824",
+      "src": "docs/gear/ITEMS.md:1825",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "雲頭繡花鞋": {
       "id": "wear_cloud_toe_embroidered_shoes",
-      "src": "docs/gear/ITEMS.md:1825",
+      "src": "docs/gear/ITEMS.md:1826",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "夜宴厚底長靴": {
       "id": "wear_banquet_platform_boots",
-      "src": "docs/gear/ITEMS.md:1826",
+      "src": "docs/gear/ITEMS.md:1827",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "亮片舞台短靴": {
       "id": "wear_sequin_stage_ankle_boots",
-      "src": "docs/gear/ITEMS.md:1827",
+      "src": "docs/gear/ITEMS.md:1828",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "小翅膀短靴": {
       "id": "wear_little_wing_ankle_boots",
-      "src": "docs/gear/ITEMS.md:1828",
+      "src": "docs/gear/ITEMS.md:1829",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "鋼頭工作靴": {
       "id": "wear_steel_toe_work_boots",
-      "src": "docs/gear/ITEMS.md:1829",
+      "src": "docs/gear/ITEMS.md:1830",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "鉚釘靴": {
       "id": "wear_rivet_boots",
-      "src": "docs/gear/ITEMS.md:1830",
+      "src": "docs/gear/ITEMS.md:1831",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "長途沙漠靴": {
       "id": "wear_longhaul_desert_boots",
-      "src": "docs/gear/ITEMS.md:1831",
+      "src": "docs/gear/ITEMS.md:1832",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "孤星牛仔靴": {
       "id": "wear_lonestar_cowboy_boots",
-      "src": "docs/gear/ITEMS.md:1832",
+      "src": "docs/gear/ITEMS.md:1833",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "孤星高跟牛仔靴": {
       "id": "wear_lonestar_heeled_cowboy_boots",
-      "src": "docs/gear/ITEMS.md:1833",
+      "src": "docs/gear/ITEMS.md:1834",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "露露的溜冰鞋": {
       "id": "wear_lulu_roller_skates",
-      "src": "docs/gear/ITEMS.md:1834",
+      "src": "docs/gear/ITEMS.md:1835",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "鐵片雪駄": {
       "id": "wear_iron_plate_setta",
-      "src": "docs/gear/ITEMS.md:1835",
+      "src": "docs/gear/ITEMS.md:1836",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "香檳細跟鞋": {
       "id": "wear_champagne_stilettos",
-      "src": "docs/gear/ITEMS.md:1836",
+      "src": "docs/gear/ITEMS.md:1837",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "灰色尖頭包鞋": {
       "id": "wear_gray_pointed_flats",
-      "src": "docs/gear/ITEMS.md:1837",
+      "src": "docs/gear/ITEMS.md:1838",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "酒紅麂皮樂福鞋": {
       "id": "wear_wine_suede_loafers",
-      "src": "docs/gear/ITEMS.md:1838",
+      "src": "docs/gear/ITEMS.md:1839",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "表情貼圖拖鞋": {
       "id": "wear_emoji_slippers",
-      "src": "docs/gear/ITEMS.md:1839",
+      "src": "docs/gear/ITEMS.md:1840",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "芭蕾高跟靴": {
       "id": "wear_ballet_heel_boots",
-      "src": "docs/gear/ITEMS.md:1840",
+      "src": "docs/gear/ITEMS.md:1841",
       "section": "鞋",
       "table": "名字",
       "grade": "III"
     },
     "紅漆過膝長靴": {
       "id": "wear_red_lacquer_thigh_boots",
-      "src": "docs/gear/ITEMS.md:1841",
+      "src": "docs/gear/ITEMS.md:1842",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "水晶舞台高跟鞋": {
       "id": "wear_crystal_stage_heels",
-      "src": "docs/gear/ITEMS.md:1842",
+      "src": "docs/gear/ITEMS.md:1843",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "鈴音舞鞋": {
       "id": "wear_bell_tone_dance_shoes",
-      "src": "docs/gear/ITEMS.md:1843",
+      "src": "docs/gear/ITEMS.md:1844",
       "section": "鞋",
       "table": "名字",
       "grade": "I"
     },
     "嗷蹄形高跟鞋": {
       "id": "wear_growl_hoof_heels",
-      "src": "docs/gear/ITEMS.md:1844",
+      "src": "docs/gear/ITEMS.md:1845",
       "section": "鞋",
       "table": "名字",
       "grade": "II"
     },
     "灰色運動內衣": {
       "id": "wear_gray_sports_bra",
-      "src": "docs/gear/ITEMS.md:1850",
+      "src": "docs/gear/ITEMS.md:1851",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "白羅紋背心": {
       "id": "wear_white_ribbed_tank",
-      "src": "docs/gear/ITEMS.md:1851",
+      "src": "docs/gear/ITEMS.md:1852",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "特攻纏胸布": {
       "id": "wear_tokkou_chest_wrap",
-      "src": "docs/gear/ITEMS.md:1852",
+      "src": "docs/gear/ITEMS.md:1853",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "夜宴蕾絲胸罩": {
       "id": "wear_banquet_lace_bra",
-      "src": "docs/gear/ITEMS.md:1853",
+      "src": "docs/gear/ITEMS.md:1854",
       "section": "內衣",
       "table": "名字",
       "grade": "II"
     },
     "酒紅鋼骨束腰": {
       "id": "wear_wine_steel_boned_corset",
-      "src": "docs/gear/ITEMS.md:1854",
+      "src": "docs/gear/ITEMS.md:1855",
       "section": "內衣",
       "table": "名字",
       "grade": "II"
     },
     "荷花肚兜": {
       "id": "wear_lotus_dudou",
-      "src": "docs/gear/ITEMS.md:1855",
+      "src": "docs/gear/ITEMS.md:1856",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "白襦袢": {
       "id": "wear_white_juban",
-      "src": "docs/gear/ITEMS.md:1856",
+      "src": "docs/gear/ITEMS.md:1857",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "可換墊舞台胸罩": {
       "id": "wear_swappable_pad_stage_bra",
-      "src": "docs/gear/ITEMS.md:1857",
+      "src": "docs/gear/ITEMS.md:1858",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "無縫白胸罩": {
       "id": "wear_seamless_white_bra",
-      "src": "docs/gear/ITEMS.md:1858",
+      "src": "docs/gear/ITEMS.md:1859",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "亞麻束胸": {
       "id": "wear_linen_binder",
-      "src": "docs/gear/ITEMS.md:1859",
+      "src": "docs/gear/ITEMS.md:1860",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "蕾絲吊帶襯衣": {
       "id": "wear_lace_camisole",
-      "src": "docs/gear/ITEMS.md:1860",
+      "src": "docs/gear/ITEMS.md:1861",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "星星乳貼": {
       "id": "wear_star_pasties",
-      "src": "docs/gear/ITEMS.md:1861",
+      "src": "docs/gear/ITEMS.md:1862",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "開杯胸罩": {
       "id": "wear_open_cup_bra",
-      "src": "docs/gear/ITEMS.md:1862",
+      "src": "docs/gear/ITEMS.md:1863",
       "section": "內衣",
       "table": "名字",
       "grade": "II"
     },
     "發光透明胸罩": {
       "id": "wear_glow_clear_bra",
-      "src": "docs/gear/ITEMS.md:1863",
+      "src": "docs/gear/ITEMS.md:1864",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "千代結龜甲縛": {
       "id": "wear_chiyo_knot_kikkou_bind",
-      "src": "docs/gear/ITEMS.md:1864",
+      "src": "docs/gear/ITEMS.md:1865",
       "section": "內衣",
       "table": "名字",
       "grade": "II"
     },
     "X 字皮革胸帶": {
       "id": "wear_x_shaped_leather_chest_harness",
-      "src": "docs/gear/ITEMS.md:1865",
+      "src": "docs/gear/ITEMS.md:1866",
       "section": "內衣",
       "table": "名字",
       "grade": "II"
     },
     "乳鈴細繩胸罩": {
       "id": "wear_nipple_bell_string_bra",
-      "src": "docs/gear/ITEMS.md:1866",
+      "src": "docs/gear/ITEMS.md:1867",
       "section": "內衣",
       "table": "名字",
       "grade": "I"
     },
     "蝴蝶結網紗短睡衣": {
       "id": "wear_bow_mesh_babydoll",
-      "src": "docs/gear/ITEMS.md:1867",
+      "src": "docs/gear/ITEMS.md:1868",
       "section": "內衣",
       "table": "名字",
       "grade": "II"
     },
     "螢光字平口褲": {
       "id": "wear_neon_text_boyshorts",
-      "src": "docs/gear/ITEMS.md:1873",
+      "src": "docs/gear/ITEMS.md:1874",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "桃子條紋內褲": {
       "id": "wear_peach_stripe_panties",
-      "src": "docs/gear/ITEMS.md:1874",
+      "src": "docs/gear/ITEMS.md:1875",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "夜宴蕾絲內褲": {
       "id": "wear_banquet_lace_panties",
-      "src": "docs/gear/ITEMS.md:1875",
+      "src": "docs/gear/ITEMS.md:1876",
       "section": "內褲",
       "table": "名字",
       "grade": "II"
     },
     "六尺褌": {
       "id": "wear_rokushaku_fundoshi",
-      "src": "docs/gear/ITEMS.md:1876",
+      "src": "docs/gear/ITEMS.md:1877",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "緋色腰卷": {
       "id": "wear_scarlet_koshimaki",
-      "src": "docs/gear/ITEMS.md:1877",
+      "src": "docs/gear/ITEMS.md:1878",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "無痕內褲": {
       "id": "wear_seamless_panties",
-      "src": "docs/gear/ITEMS.md:1878",
+      "src": "docs/gear/ITEMS.md:1879",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "都可以蕾絲內褲": {
       "id": "wear_anything_goes_lace_panties",
-      "src": "docs/gear/ITEMS.md:1879",
+      "src": "docs/gear/ITEMS.md:1880",
       "section": "內褲",
       "table": "名字",
       "grade": "II"
     },
     "黑色安全褲": {
       "id": "wear_black_safety_shorts",
-      "src": "docs/gear/ITEMS.md:1880",
+      "src": "docs/gear/ITEMS.md:1881",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "軍綠平角褲": {
       "id": "wear_olive_boxers",
-      "src": "docs/gear/ITEMS.md:1881",
+      "src": "docs/gear/ITEMS.md:1882",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "荷葉邊燈籠襯褲": {
       "id": "wear_ruffle_bloomers",
-      "src": "docs/gear/ITEMS.md:1882",
+      "src": "docs/gear/ITEMS.md:1883",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "立繪印花內褲": {
       "id": "wear_portrait_print_panties",
-      "src": "docs/gear/ITEMS.md:1883",
+      "src": "docs/gear/ITEMS.md:1884",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "緞面丁字褲": {
       "id": "wear_satin_thong",
-      "src": "docs/gear/ITEMS.md:1884",
+      "src": "docs/gear/ITEMS.md:1885",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "開襠蕾絲內褲": {
       "id": "wear_open_crotch_lace_panties",
-      "src": "docs/gear/ITEMS.md:1885",
+      "src": "docs/gear/ITEMS.md:1886",
       "section": "內褲",
       "table": "名字",
       "grade": "II"
     },
     "珍珠丁字褲": {
       "id": "wear_pearl_thong",
-      "src": "docs/gear/ITEMS.md:1886",
+      "src": "docs/gear/ITEMS.md:1887",
       "section": "內褲",
       "table": "名字",
       "grade": "II"
     },
     "發光透明內褲": {
       "id": "wear_glow_clear_panties",
-      "src": "docs/gear/ITEMS.md:1887",
+      "src": "docs/gear/ITEMS.md:1888",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "一拉就開細繩褲": {
       "id": "wear_pull_to_open_string_panties",
-      "src": "docs/gear/ITEMS.md:1888",
+      "src": "docs/gear/ITEMS.md:1889",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "網紗囊袋丁字褲": {
       "id": "wear_mesh_pouch_thong",
-      "src": "docs/gear/ITEMS.md:1889",
+      "src": "docs/gear/ITEMS.md:1890",
       "section": "內褲",
       "table": "名字",
       "grade": "I"
     },
     "蝴蝶鏤空內褲": {
       "id": "wear_butterfly_cutout_panties",
-      "src": "docs/gear/ITEMS.md:1890",
+      "src": "docs/gear/ITEMS.md:1891",
       "section": "內褲",
       "table": "名字",
       "grade": "II"
     },
     "絕對領域過膝襪": {
       "id": "wear_zettai_thigh_highs",
-      "src": "docs/gear/ITEMS.md:1898",
+      "src": "docs/gear/ITEMS.md:1899",
       "section": "襪",
       "table": "名字",
       "grade": "I"
     },
     "二十丹黑褲襪": {
       "id": "wear_twenty_denier_black_tights",
-      "src": "docs/gear/ITEMS.md:1899",
+      "src": "docs/gear/ITEMS.md:1900",
       "section": "襪",
       "table": "名字",
       "grade": "I"
     },
     "三層蕾絲過膝襪": {
       "id": "wear_triple_lace_thigh_highs",
-      "src": "docs/gear/ITEMS.md:1900",
+      "src": "docs/gear/ITEMS.md:1901",
       "section": "襪",
       "table": "名字",
       "grade": "I"
     },
     "白足袋": {
       "id": "wear_white_tabi",
-      "src": "docs/gear/ITEMS.md:1901",
+      "src": "docs/gear/ITEMS.md:1902",
       "section": "襪",
       "table": "名字",
       "grade": "I"
     },
     "螢光條紋長襪": {
       "id": "wear_neon_stripe_long_socks",
-      "src": "docs/gear/ITEMS.md:1902",
+      "src": "docs/gear/ITEMS.md:1903",
       "section": "襪",
       "table": "名字",
       "grade": "I"
     },
     "白絲襪": {
       "id": "wear_white_silk_stockings",
-      "src": "docs/gear/ITEMS.md:1903",
+      "src": "docs/gear/ITEMS.md:1904",
       "section": "襪",
       "table": "名字",
       "grade": "I"
     },
     "帆布綁腿": {
       "id": "wear_canvas_gaiters",
-      "src": "docs/gear/ITEMS.md:1904",
+      "src": "docs/gear/ITEMS.md:1905",
       "section": "襪",
       "table": "名字",
       "grade": "I"
     },
     "蝴蝶結蕾絲短襪": {
       "id": "wear_bow_lace_ankle_socks",
-      "src": "docs/gear/ITEMS.md:1905",
+      "src": "docs/gear/ITEMS.md:1906",
       "section": "襪",
       "table": "名字",
       "grade": "I"
     },
     "大網眼網襪": {
       "id": "wear_big_fishnet_stockings",
-      "src": "docs/gear/ITEMS.md:1906",
+      "src": "docs/gear/ITEMS.md:1907",
       "section": "襪",
       "table": "名字",
       "grade": "I"
     },
     "開襠亮面褲襪": {
       "id": "wear_open_crotch_glossy_tights",
-      "src": "docs/gear/ITEMS.md:1907",
+      "src": "docs/gear/ITEMS.md:1908",
       "section": "襪",
       "table": "名字",
       "grade": "II"
     },
     "乳膠過膝襪": {
       "id": "wear_latex_thigh_highs",
-      "src": "docs/gear/ITEMS.md:1908",
+      "src": "docs/gear/ITEMS.md:1909",
       "section": "襪",
       "table": "名字",
       "grade": "II"
     },
     "皮項圈": {
       "id": "acc_leather_collar",
-      "src": "docs/gear/ITEMS.md:1989",
+      "src": "docs/gear/ITEMS.md:1990",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "領巾": {
       "id": "acc_neckerchief",
-      "src": "docs/gear/ITEMS.md:1990",
+      "src": "docs/gear/ITEMS.md:1991",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "遮標頸環": {
       "id": "acc_barcode_cover_choker",
-      "src": "docs/gear/ITEMS.md:1991",
+      "src": "docs/gear/ITEMS.md:1992",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "沒有主人的項圈": {
       "id": "acc_masterless_collar",
-      "src": "docs/gear/ITEMS.md:1992",
+      "src": "docs/gear/ITEMS.md:1993",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "費洛蒙項圈": {
       "id": "acc_pheromone_collar",
-      "src": "docs/gear/ITEMS.md:1993",
+      "src": "docs/gear/ITEMS.md:1994",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "誓約（契約項圈）": {
       "id": "acc_contract_collar",
-      "src": "docs/gear/ITEMS.md:1994",
+      "src": "docs/gear/ITEMS.md:1995",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "叮叮（鈴鐺頸環）": {
       "id": "acc_bell_choker",
-      "src": "docs/gear/ITEMS.md:1995",
+      "src": "docs/gear/ITEMS.md:1996",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "哞哞（牛鈴項圈）": {
       "id": "acc_cowbell_collar",
-      "src": "docs/gear/ITEMS.md:1996",
+      "src": "docs/gear/ITEMS.md:1997",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "抬頭（姿勢項圈）": {
       "id": "acc_posture_collar",
-      "src": "docs/gear/ITEMS.md:1997",
+      "src": "docs/gear/ITEMS.md:1998",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "心跳（監測頸環）": {
       "id": "acc_monitor_choker",
-      "src": "docs/gear/ITEMS.md:1998",
+      "src": "docs/gear/ITEMS.md:1999",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "舊港珍珠": {
       "id": "acc_oldport_pearl",
-      "src": "docs/gear/ITEMS.md:1999",
+      "src": "docs/gear/ITEMS.md:2000",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "上鎖的心（心鎖頸鍊）": {
       "id": "acc_heart_lock_necklace",
-      "src": "docs/gear/ITEMS.md:2000",
+      "src": "docs/gear/ITEMS.md:2001",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "刺頭（刺釘項圈）": {
       "id": "acc_spiked_collar",
-      "src": "docs/gear/ITEMS.md:2001",
+      "src": "docs/gear/ITEMS.md:2002",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "沉默的鉻（埠罩頸環）": {
       "id": "acc_port_cover_choker",
-      "src": "docs/gear/ITEMS.md:2002",
+      "src": "docs/gear/ITEMS.md:2003",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "喉當（防刃頸圈）": {
       "id": "acc_cutproof_collar",
-      "src": "docs/gear/ITEMS.md:2003",
+      "src": "docs/gear/ITEMS.md:2004",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "崑崙瓔珞": {
       "id": "acc_kunlun_yingluo",
-      "src": "docs/gear/ITEMS.md:2004",
+      "src": "docs/gear/ITEMS.md:2005",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "聖帶（修女領）": {
       "id": "acc_nun_collar",
-      "src": "docs/gear/ITEMS.md:2005",
+      "src": "docs/gear/ITEMS.md:2006",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "夜宴（蕾絲頸環）": {
       "id": "acc_lace_choker",
-      "src": "docs/gear/ITEMS.md:2006",
+      "src": "docs/gear/ITEMS.md:2007",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "認識牌（狗牌）": {
       "id": "acc_dog_tag",
-      "src": "docs/gear/ITEMS.md:2007",
+      "src": "docs/gear/ITEMS.md:2008",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "蝴蝶結 v2（全息領結）": {
       "id": "acc_hologram_bowtie",
-      "src": "docs/gear/ITEMS.md:2008",
+      "src": "docs/gear/ITEMS.md:2009",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "II"
     },
     "串珠": {
       "id": "acc_beads",
-      "src": "docs/gear/ITEMS.md:2009",
+      "src": "docs/gear/ITEMS.md:2010",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "金色的大珠串": {
       "id": "acc_big_gold_beads",
-      "src": "docs/gear/ITEMS.md:2010",
+      "src": "docs/gear/ITEMS.md:2011",
       "section": "頸（22）",
       "table": "飾品",
       "grade": "I"
     },
     "吊帶襪": {
       "id": "acc_garter_stockings",
-      "src": "docs/gear/ITEMS.md:2018",
+      "src": "docs/gear/ITEMS.md:2019",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "I"
     },
     "槍套腿帶": {
       "id": "acc_holster_leg_strap",
-      "src": "docs/gear/ITEMS.md:2019",
+      "src": "docs/gear/ITEMS.md:2020",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "I"
     },
     "藏刃（刀鞘腿環）": {
       "id": "acc_sheath_leg_band",
-      "src": "docs/gear/ITEMS.md:2020",
+      "src": "docs/gear/ITEMS.md:2021",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "II"
     },
     "急救帶（注射腿環）": {
       "id": "acc_injector_leg_band",
-      "src": "docs/gear/ITEMS.md:2021",
+      "src": "docs/gear/ITEMS.md:2022",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "II"
     },
     "霓虹網（發光網襪）": {
       "id": "acc_glow_fishnets",
-      "src": "docs/gear/ITEMS.md:2022",
+      "src": "docs/gear/ITEMS.md:2023",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "I"
     },
     "絕對領域（聯名過膝襪）": {
       "id": "acc_collab_thigh_highs",
-      "src": "docs/gear/ITEMS.md:2023",
+      "src": "docs/gear/ITEMS.md:2024",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "II"
     },
     "叮噹步（腳踝鈴鍊）": {
       "id": "acc_ankle_bell_chain",
-      "src": "docs/gear/ITEMS.md:2024",
+      "src": "docs/gear/ITEMS.md:2025",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "I"
     },
     "蛇行（大腿鍊）": {
       "id": "acc_thigh_chain",
-      "src": "docs/gear/ITEMS.md:2025",
+      "src": "docs/gear/ITEMS.md:2026",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "II"
     },
     "同步環（磁吸大腿環）": {
       "id": "acc_magnetic_thigh_band",
-      "src": "docs/gear/ITEMS.md:2026",
+      "src": "docs/gear/ITEMS.md:2027",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "I"
     },
     "疾風（肌電腿環）": {
       "id": "acc_emg_leg_band",
-      "src": "docs/gear/ITEMS.md:2027",
+      "src": "docs/gear/ITEMS.md:2028",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "II"
     },
     "玻璃岸（高訂吊襪帶）": {
       "id": "acc_couture_garter_belt",
-      "src": "docs/gear/ITEMS.md:2028",
+      "src": "docs/gear/ITEMS.md:2029",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "II"
     },
     "喧嘩上等（特攻綁腿）": {
       "id": "acc_tokkou_leg_wraps",
-      "src": "docs/gear/ITEMS.md:2029",
+      "src": "docs/gear/ITEMS.md:2030",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "I"
     },
     "流光（全息腿紋）": {
       "id": "acc_hologram_leg_tattoo",
-      "src": "docs/gear/ITEMS.md:2030",
+      "src": "docs/gear/ITEMS.md:2031",
       "section": "腿（13）",
       "table": "飾品",
       "grade": "I"
     },
     "腕錶型板子": {
       "id": "acc_wristwatch_board",
-      "src": "docs/gear/ITEMS.md:2036",
+      "src": "docs/gear/ITEMS.md:2037",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "髮飾麥克風": {
       "id": "acc_hair_clip_mic",
-      "src": "docs/gear/ITEMS.md:2037",
+      "src": "docs/gear/ITEMS.md:2038",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "胸針鏡頭": {
       "id": "acc_brooch_camera",
-      "src": "docs/gear/ITEMS.md:2038",
+      "src": "docs/gear/ITEMS.md:2039",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "干擾耳環": {
       "id": "acc_jammer_earring",
-      "src": "docs/gear/ITEMS.md:2039",
+      "src": "docs/gear/ITEMS.md:2040",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "應援手環": {
       "id": "acc_cheer_wristband",
-      "src": "docs/gear/ITEMS.md:2040",
+      "src": "docs/gear/ITEMS.md:2041",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "I"
     },
     "通行戒": {
       "id": "acc_pass_ring",
-      "src": "docs/gear/ITEMS.md:2041",
+      "src": "docs/gear/ITEMS.md:2042",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "同聲（翻譯耳夾）": {
       "id": "acc_translator_ear_clip",
-      "src": "docs/gear/ITEMS.md:2042",
+      "src": "docs/gear/ITEMS.md:2043",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "雜訊（反錄音耳釘）": {
       "id": "acc_anti_rec_ear_stud",
-      "src": "docs/gear/ITEMS.md:2043",
+      "src": "docs/gear/ITEMS.md:2044",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "天使環（醫療手環）": {
       "id": "acc_medical_bracelet",
-      "src": "docs/gear/ITEMS.md:2044",
+      "src": "docs/gear/ITEMS.md:2045",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "電一下（電擊戒）": {
       "id": "acc_shock_ring",
-      "src": "docs/gear/ITEMS.md:2045",
+      "src": "docs/gear/ITEMS.md:2046",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "暗袋環（屏蔽臂環）": {
       "id": "acc_shield_arm_band",
-      "src": "docs/gear/ITEMS.md:2046",
+      "src": "docs/gear/ITEMS.md:2047",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "開播鍵（主播手環）": {
       "id": "acc_streamer_bracelet",
-      "src": "docs/gear/ITEMS.md:2047",
+      "src": "docs/gear/ITEMS.md:2048",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "I"
     },
     "換臉戒（全息投影戒）": {
       "id": "acc_hologram_ring",
-      "src": "docs/gear/ITEMS.md:2048",
+      "src": "docs/gear/ITEMS.md:2049",
       "section": "通用：功能（13）",
       "table": "飾品",
       "grade": "II"
     },
     "稻荷的御守": {
       "id": "acc_inari_charm",
-      "src": "docs/gear/ITEMS.md:2054",
+      "src": "docs/gear/ITEMS.md:2055",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "I"
     },
     "光紋貼片": {
       "id": "acc_light_pattern_patch",
-      "src": "docs/gear/ITEMS.md:2055",
+      "src": "docs/gear/ITEMS.md:2056",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "I"
     },
     "對戒": {
       "id": "acc_couple_ring",
-      "src": "docs/gear/ITEMS.md:2056",
+      "src": "docs/gear/ITEMS.md:2057",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "III"
     },
     "公會銅章": {
       "id": "acc_guild_bronze_badge",
-      "src": "docs/gear/ITEMS.md:2057",
+      "src": "docs/gear/ITEMS.md:2058",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "II"
     },
     "銀十字": {
       "id": "acc_silver_cross",
-      "src": "docs/gear/ITEMS.md:2058",
+      "src": "docs/gear/ITEMS.md:2059",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "I"
     },
     "鈴鐺髮繩": {
       "id": "acc_bell_hair_tie",
-      "src": "docs/gear/ITEMS.md:2059",
+      "src": "docs/gear/ITEMS.md:2060",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "I"
     },
     "冠冕（金袖扣）": {
       "id": "acc_gold_cufflinks",
-      "src": "docs/gear/ITEMS.md:2060",
+      "src": "docs/gear/ITEMS.md:2061",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "II"
     },
     "天上天下（特攻臂章）": {
       "id": "acc_tokkou_armband",
-      "src": "docs/gear/ITEMS.md:2061",
+      "src": "docs/gear/ITEMS.md:2062",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "II"
     },
     "白手套頭飾": {
       "id": "acc_whiteglove_headpiece",
-      "src": "docs/gear/ITEMS.md:2062",
+      "src": "docs/gear/ITEMS.md:2063",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "I"
     },
     "心之寶石（複製胸針）": {
       "id": "acc_replica_brooch",
-      "src": "docs/gear/ITEMS.md:2063",
+      "src": "docs/gear/ITEMS.md:2064",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "I"
     },
     "Stage（打歌髮夾）": {
       "id": "acc_idol_hairpin",
-      "src": "docs/gear/ITEMS.md:2064",
+      "src": "docs/gear/ITEMS.md:2065",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "II"
     },
     "喵喵耳（動態獸耳髮箍）": {
       "id": "acc_animated_beast_ear_hairband",
-      "src": "docs/gear/ITEMS.md:2065",
+      "src": "docs/gear/ITEMS.md:2066",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "II"
     },
     "今晚（兔耳髮箍）": {
       "id": "acc_bunny_ear_hairband",
-      "src": "docs/gear/ITEMS.md:2066",
+      "src": "docs/gear/ITEMS.md:2067",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "I"
     },
     "錢幣腰鍊": {
       "id": "acc_coin_waist_chain",
-      "src": "docs/gear/ITEMS.md:2067",
+      "src": "docs/gear/ITEMS.md:2068",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "II"
     },
     "斗笠": {
       "id": "acc_straw_hat",
-      "src": "docs/gear/ITEMS.md:2068",
+      "src": "docs/gear/ITEMS.md:2069",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "I"
     },
     "馬具鏈條腰帶": {
       "id": "acc_harness_chain_belt",
-      "src": "docs/gear/ITEMS.md:2069",
+      "src": "docs/gear/ITEMS.md:2070",
       "section": "通用：風格與身分（16）",
       "table": "飾品",
       "grade": "I"
     },
     "小星星（乳環）": {
       "id": "acc_nipple_ring",
-      "src": "docs/gear/ITEMS.md:2077",
+      "src": "docs/gear/ITEMS.md:2078",
       "section": "通用：穿孔與身體飾品（8）",
       "table": "飾品",
       "grade": "II"
     },
     "叮鈴（鈴鐺乳環）": {
       "id": "acc_bell_nipple_ring",
-      "src": "docs/gear/ITEMS.md:2078",
+      "src": "docs/gear/ITEMS.md:2079",
       "section": "通用：穿孔與身體飾品（8）",
       "table": "飾品",
       "grade": "II"
     },
     "搖搖（磁吸乳鏈）": {
       "id": "acc_magnetic_nipple_chain",
-      "src": "docs/gear/ITEMS.md:2079",
+      "src": "docs/gear/ITEMS.md:2080",
       "section": "通用：穿孔與身體飾品（8）",
       "table": "飾品",
       "grade": "II"
     },
     "小鋼珠（舌釘）": {
       "id": "acc_tongue_stud",
-      "src": "docs/gear/ITEMS.md:2080",
+      "src": "docs/gear/ITEMS.md:2081",
       "section": "通用：穿孔與身體飾品（8）",
       "table": "飾品",
       "grade": "II"
     },
     "霓虹臍（臍環）": {
       "id": "acc_navel_ring",
-      "src": "docs/gear/ITEMS.md:2081",
+      "src": "docs/gear/ITEMS.md:2082",
       "section": "通用：穿孔與身體飾品（8）",
       "table": "飾品",
       "grade": "I"
     },
     "祕密（私處穿孔）": {
       "id": "acc_intimate_piercing",
-      "src": "docs/gear/ITEMS.md:2082",
+      "src": "docs/gear/ITEMS.md:2083",
       "section": "通用：穿孔與身體飾品（8）",
       "table": "飾品",
       "grade": "I"
     },
     "脈衝釘（智慧穿孔）": {
       "id": "acc_smart_piercing",
-      "src": "docs/gear/ITEMS.md:2083",
+      "src": "docs/gear/ITEMS.md:2084",
       "section": "通用：穿孔與身體飾品（8）",
       "table": "飾品",
       "grade": "II"
     },
     "銀河（身體鍊）": {
       "id": "acc_body_chain",
-      "src": "docs/gear/ITEMS.md:2084",
+      "src": "docs/gear/ITEMS.md:2085",
       "section": "通用：穿孔與身體飾品（8）",
       "table": "飾品",
       "grade": "II"
     },
     "千代結（麻繩）": {
       "id": "it_toy_hemp_rope",
-      "src": "docs/gear/ITEMS.md:2143",
+      "src": "docs/gear/ITEMS.md:2144",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "I"
     },
     "蝴蝶結（緞帶手銬）": {
       "id": "it_toy_satin_ribbon_cuffs",
-      "src": "docs/gear/ITEMS.md:2145",
+      "src": "docs/gear/ITEMS.md:2146",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "I"
     },
     "黏黏（拘束膠帶）": {
       "id": "it_toy_bondage_tape",
-      "src": "docs/gear/ITEMS.md:2146",
+      "src": "docs/gear/ITEMS.md:2147",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "I"
     },
     "步鍊（腳鐐）": {
       "id": "it_toy_leg_shackles",
-      "src": "docs/gear/ITEMS.md:2147",
+      "src": "docs/gear/ITEMS.md:2148",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "I"
     },
     "密碼鎖": {
       "id": "it_toy_combination_lock",
-      "src": "docs/gear/ITEMS.md:2148",
+      "src": "docs/gear/ITEMS.md:2149",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "I"
     },
     "磁鎖手銬": {
       "id": "it_toy_magnetic_cuffs",
-      "src": "docs/gear/ITEMS.md:2149",
+      "src": "docs/gear/ITEMS.md:2150",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "II"
     },
     "蛇（記憶繩）": {
       "id": "it_toy_memory_rope",
-      "src": "docs/gear/ITEMS.md:2150",
+      "src": "docs/gear/ITEMS.md:2151",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "II"
     },
     "紅線（龜甲繩衣）": {
       "id": "it_toy_kikkou_rope_harness",
-      "src": "docs/gear/ITEMS.md:2151",
+      "src": "docs/gear/ITEMS.md:2152",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "II"
     },
     "拘束套組（磁吸環）": {
       "id": "it_toy_magnetic_rings",
-      "src": "docs/gear/ITEMS.md:2152",
+      "src": "docs/gear/ITEMS.md:2153",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "II"
     },
     "真空繭（拘束衣）": {
       "id": "it_toy_vacuum_cocoon",
-      "src": "docs/gear/ITEMS.md:2153",
+      "src": "docs/gear/ITEMS.md:2154",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "III"
     },
     "月吊（吊縛架）": {
       "id": "it_toy_suspension_frame",
-      "src": "docs/gear/ITEMS.md:2154",
+      "src": "docs/gear/ITEMS.md:2155",
       "section": "一、束具（12）",
       "table": "道具",
       "grade": "III"
     },
     "乖孩子（項圈）": {
       "id": "it_toy_good_boy_collar",
-      "src": "docs/gear/ITEMS.md:2162",
+      "src": "docs/gear/ITEMS.md:2163",
       "section": "二、項圈與牽繩（8）",
       "table": "道具",
       "grade": "I"
     },
     "散步（牽繩）": {
       "id": "it_toy_leash",
-      "src": "docs/gear/ITEMS.md:2163",
+      "src": "docs/gear/ITEMS.md:2164",
       "section": "二、項圈與牽繩（8）",
       "table": "道具",
       "grade": "I"
     },
     "搖鈴（主人鈴）": {
       "id": "it_toy_master_bell",
-      "src": "docs/gear/ITEMS.md:2164",
+      "src": "docs/gear/ITEMS.md:2165",
       "section": "二、項圈與牽繩（8）",
       "table": "道具",
       "grade": "I"
     },
     "光繩（全息牽繩）": {
       "id": "it_toy_hologram_leash",
-      "src": "docs/gear/ITEMS.md:2165",
+      "src": "docs/gear/ITEMS.md:2166",
       "section": "二、項圈與牽繩（8）",
       "table": "道具",
       "grade": "II"
     },
     "回家（定位項圈）": {
       "id": "it_toy_tracker_collar",
-      "src": "docs/gear/ITEMS.md:2166",
+      "src": "docs/gear/ITEMS.md:2167",
       "section": "二、項圈與牽繩（8）",
       "table": "道具",
       "grade": "II"
     },
     "聽話（訓練項圈）": {
       "id": "it_toy_training_collar",
-      "src": "docs/gear/ITEMS.md:2167",
+      "src": "docs/gear/ITEMS.md:2168",
       "section": "二、項圈與牽繩（8）",
       "table": "道具",
       "grade": "II"
     },
     "名牌（項圈與牽繩）": {
       "id": "it_toy_collar_and_leash",
-      "src": "docs/gear/ITEMS.md:2168",
+      "src": "docs/gear/ITEMS.md:2169",
       "section": "二、項圈與牽繩（8）",
       "table": "道具",
       "grade": "III"
     },
     "誠實（吐真項圈）": {
       "id": "it_toy_truth_collar",
-      "src": "docs/gear/ITEMS.md:2169",
+      "src": "docs/gear/ITEMS.md:2170",
       "section": "二、項圈與牽繩（8）",
       "table": "道具",
       "grade": "III"
     },
     "晚安（眼罩）": {
       "id": "it_toy_eye_mask",
-      "src": "docs/gear/ITEMS.md:2175",
+      "src": "docs/gear/ITEMS.md:2176",
       "section": "三、口與眼（9）",
       "table": "道具",
       "grade": "I"
     },
     "無聲（降噪耳塞）": {
       "id": "it_toy_noise_cancel_earplugs",
-      "src": "docs/gear/ITEMS.md:2176",
+      "src": "docs/gear/ITEMS.md:2177",
       "section": "三、口與眼（9）",
       "table": "道具",
       "grade": "I"
     },
     "咬咬（口球）": {
       "id": "it_toy_ball_gag",
-      "src": "docs/gear/ITEMS.md:2177",
+      "src": "docs/gear/ITEMS.md:2178",
       "section": "三、口與眼（9）",
       "table": "道具",
       "grade": "I"
     },
     "小貓舌（舌套）": {
       "id": "it_toy_tongue_sleeve",
-      "src": "docs/gear/ITEMS.md:2178",
+      "src": "docs/gear/ITEMS.md:2179",
       "section": "三、口與眼（9）",
       "table": "道具",
       "grade": "I"
     },
     "黑幕（全息眼罩）": {
       "id": "it_toy_hologram_blindfold",
-      "src": "docs/gear/ITEMS.md:2179",
+      "src": "docs/gear/ITEMS.md:2180",
       "section": "三、口與眼（9）",
       "table": "道具",
       "grade": "II"
     },
     "O（口環）": {
       "id": "it_toy_ring_gag",
-      "src": "docs/gear/ITEMS.md:2180",
+      "src": "docs/gear/ITEMS.md:2181",
       "section": "三、口與眼（9）",
       "table": "道具",
       "grade": "II"
     },
     "靜音（智慧口塞）": {
       "id": "it_toy_smart_gag",
-      "src": "docs/gear/ITEMS.md:2181",
+      "src": "docs/gear/ITEMS.md:2182",
       "section": "三、口與眼（9）",
       "table": "道具",
       "grade": "II"
     },
     "只給你聽（骨傳導耳機）": {
       "id": "it_toy_bone_conduction_headphones",
-      "src": "docs/gear/ITEMS.md:2182",
+      "src": "docs/gear/ITEMS.md:2183",
       "section": "三、口與眼（9）",
       "table": "道具",
       "grade": "II"
     },
     "零（感官隔離頭套）": {
       "id": "it_toy_sensory_deprivation_hood",
-      "src": "docs/gear/ITEMS.md:2183",
+      "src": "docs/gear/ITEMS.md:2184",
       "section": "三、口與眼（9）",
       "table": "道具",
       "grade": "III"
     },
     "小螃蟹（乳夾）": {
       "id": "it_toy_nipple_clamps",
-      "src": "docs/gear/ITEMS.md:2189",
+      "src": "docs/gear/ITEMS.md:2190",
       "section": "四、夾與貼片（7）",
       "table": "道具",
       "grade": "I"
     },
     "叮叮噹（鈴鐺乳夾）": {
       "id": "it_toy_bell_nipple_clamps",
-      "src": "docs/gear/ITEMS.md:2190",
+      "src": "docs/gear/ITEMS.md:2191",
       "section": "四、夾與貼片（7）",
       "table": "道具",
       "grade": "II"
     },
     "牽線（乳鏈夾）": {
       "id": "it_toy_chain_nipple_clamps",
-      "src": "docs/gear/ITEMS.md:2191",
+      "src": "docs/gear/ITEMS.md:2192",
       "section": "四、夾與貼片（7）",
       "table": "道具",
       "grade": "II"
     },
     "啾啾（吸吮器）": {
       "id": "it_toy_suction_toy",
-      "src": "docs/gear/ITEMS.md:2192",
+      "src": "docs/gear/ITEMS.md:2193",
       "section": "四、夾與貼片（7）",
       "table": "道具",
       "grade": "II"
     },
     "麻麻（電流貼片）": {
       "id": "it_toy_current_patches",
-      "src": "docs/gear/ITEMS.md:2193",
+      "src": "docs/gear/ITEMS.md:2194",
       "section": "四、夾與貼片（7）",
       "table": "道具",
       "grade": "II"
     },
     "穿孔鎖鏈": {
       "id": "it_toy_piercing_chain",
-      "src": "docs/gear/ITEMS.md:2194",
+      "src": "docs/gear/ITEMS.md:2195",
       "section": "四、夾與貼片（7）",
       "table": "道具",
       "grade": "II"
     },
     "放大鏡（感官晶片貼）": {
       "id": "it_toy_sense_chip_patch",
-      "src": "docs/gear/ITEMS.md:2195",
+      "src": "docs/gear/ITEMS.md:2196",
       "section": "四、夾與貼片（7）",
       "table": "道具",
       "grade": "III"
     },
     "小蜜蜂（跳蛋）": {
       "id": "it_toy_vibrating_egg",
-      "src": "docs/gear/ITEMS.md:2201",
+      "src": "docs/gear/ITEMS.md:2202",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "I"
     },
     "電子愛撫（脈衝貼）": {
       "id": "it_toy_pulse_patch",
-      "src": "docs/gear/ITEMS.md:2202",
+      "src": "docs/gear/ITEMS.md:2203",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "I"
     },
     "脈衝環": {
       "id": "it_toy_pulse_ring",
-      "src": "docs/gear/ITEMS.md:2203",
+      "src": "docs/gear/ITEMS.md:2204",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "II"
     },
     "大魔王（魔杖按摩器）": {
       "id": "it_toy_wand_massager",
-      "src": "docs/gear/ITEMS.md:2204",
+      "src": "docs/gear/ITEMS.md:2205",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "II"
     },
     "一起（情侶震動器）": {
       "id": "it_toy_couples_vibrator",
-      "src": "docs/gear/ITEMS.md:2205",
+      "src": "docs/gear/ITEMS.md:2206",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "II"
     },
     "十指（觸感手套）": {
       "id": "it_toy_haptic_gloves",
-      "src": "docs/gear/ITEMS.md:2206",
+      "src": "docs/gear/ITEMS.md:2207",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "II"
     },
     "出門散步（跳蛋內褲）": {
       "id": "it_toy_egg_panties",
-      "src": "docs/gear/ITEMS.md:2207",
+      "src": "docs/gear/ITEMS.md:2208",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "II"
     },
     "推推（打賞連動按摩棒）": {
       "id": "it_toy_tip_linked_massager",
-      "src": "docs/gear/ITEMS.md:2208",
+      "src": "docs/gear/ITEMS.md:2209",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "II"
     },
     "雷鳴（按摩棒）": {
       "id": "it_toy_massage_wand",
-      "src": "docs/gear/ITEMS.md:2209",
+      "src": "docs/gear/ITEMS.md:2210",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "III"
     },
     "回饋（神經刺激環）": {
       "id": "it_toy_neural_stim_ring",
-      "src": "docs/gear/ITEMS.md:2210",
+      "src": "docs/gear/ITEMS.md:2211",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "III"
     },
     "遠距戀愛（遙控玩具）": {
       "id": "it_toy_remote_toy",
-      "src": "docs/gear/ITEMS.md:2211",
+      "src": "docs/gear/ITEMS.md:2212",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "III"
     },
     "過載（超頻按摩棒）": {
       "id": "it_toy_overclock_massager",
-      "src": "docs/gear/ITEMS.md:2212",
+      "src": "docs/gear/ITEMS.md:2213",
       "section": "五、震動與遙控（12）",
       "table": "道具",
       "grade": "IV"
     },
     "標準型（智慧假陽具）": {
       "id": "it_toy_smart_dildo",
-      "src": "docs/gear/ITEMS.md:2218",
+      "src": "docs/gear/ITEMS.md:2219",
       "section": "六、插入（8）",
       "table": "道具",
       "grade": "I"
     },
     "寶石（肛塞）": {
       "id": "it_toy_butt_plug",
-      "src": "docs/gear/ITEMS.md:2219",
+      "src": "docs/gear/ITEMS.md:2220",
       "section": "六、插入（8）",
       "table": "道具",
       "grade": "I"
     },
     "抱抱杯（套具）": {
       "id": "it_toy_sleeve_toy",
-      "src": "docs/gear/ITEMS.md:2220",
+      "src": "docs/gear/ITEMS.md:2221",
       "section": "六、插入（8）",
       "table": "道具",
       "grade": "I"
     },
     "連珠（拉珠）": {
       "id": "it_toy_anal_beads",
-      "src": "docs/gear/ITEMS.md:2221",
+      "src": "docs/gear/ITEMS.md:2222",
       "section": "六、插入（8）",
       "table": "道具",
       "grade": "II"
     },
     "借你一根（穿戴式）": {
       "id": "it_toy_strap_on",
-      "src": "docs/gear/ITEMS.md:2222",
+      "src": "docs/gear/ITEMS.md:2223",
       "section": "六、插入（8）",
       "table": "道具",
       "grade": "II"
     },
     "插槽（義體接頭）": {
       "id": "it_toy_cyber_connector",
-      "src": "docs/gear/ITEMS.md:2223",
+      "src": "docs/gear/ITEMS.md:2224",
       "section": "六、插入（8）",
       "table": "道具",
       "grade": "II"
     },
     "打樁（抽插機）": {
       "id": "it_toy_thrusting_machine",
-      "src": "docs/gear/ITEMS.md:2224",
+      "src": "docs/gear/ITEMS.md:2225",
       "section": "六、插入（8）",
       "table": "道具",
       "grade": "III"
     },
     "量身（智慧套具）": {
       "id": "it_toy_smart_sleeve",
-      "src": "docs/gear/ITEMS.md:2225",
+      "src": "docs/gear/ITEMS.md:2226",
       "section": "六、插入（8）",
       "table": "道具",
       "grade": "III"
     },
     "喵尾（尾巴塞）": {
       "id": "it_toy_tail_plug",
-      "src": "docs/gear/ITEMS.md:2231",
+      "src": "docs/gear/ITEMS.md:2232",
       "section": "七、尾與獸化（4）",
       "table": "道具",
       "grade": "I"
     },
     "真心話（肌電尾巴）": {
       "id": "it_toy_emg_tail",
-      "src": "docs/gear/ITEMS.md:2232",
+      "src": "docs/gear/ITEMS.md:2233",
       "section": "七、尾與獸化（4）",
       "table": "道具",
       "grade": "II"
     },
     "變身濾鏡（全息獸化）": {
       "id": "it_toy_hologram_beastform",
-      "src": "docs/gear/ITEMS.md:2233",
+      "src": "docs/gear/ITEMS.md:2234",
       "section": "七、尾與獸化（4）",
       "table": "道具",
       "grade": "II"
     },
     "活尾（生體尾巴）": {
       "id": "it_toy_living_tail",
-      "src": "docs/gear/ITEMS.md:2234",
+      "src": "docs/gear/ITEMS.md:2235",
       "section": "七、尾與獸化（4）",
       "table": "道具",
       "grade": "III"
     },
     "小鳥籠（一次性貞操具）": {
       "id": "it_toy_disposable_chastity_device",
-      "src": "docs/gear/ITEMS.md:2242",
+      "src": "docs/gear/ITEMS.md:2243",
       "section": "八、貞操（6）",
       "table": "道具",
       "grade": "I"
     },
     "鎖具": {
       "id": "it_toy_chastity_lock_set",
-      "src": "docs/gear/ITEMS.md:2243",
+      "src": "docs/gear/ITEMS.md:2244",
       "section": "八、貞操（6）",
       "table": "道具",
       "grade": "II"
     },
     "封印（貞操胸罩）": {
       "id": "it_toy_chastity_bra",
-      "src": "docs/gear/ITEMS.md:2244",
+      "src": "docs/gear/ITEMS.md:2245",
       "section": "八、貞操（6）",
       "table": "道具",
       "grade": "II"
     },
     "差一點（寸止環）": {
       "id": "it_toy_edging_ring",
-      "src": "docs/gear/ITEMS.md:2245",
+      "src": "docs/gear/ITEMS.md:2246",
       "section": "八、貞操（6）",
       "table": "道具",
       "grade": "II"
     },
     "倒數（智慧貞操帶）": {
       "id": "it_toy_smart_chastity_belt",
-      "src": "docs/gear/ITEMS.md:2246",
+      "src": "docs/gear/ITEMS.md:2247",
       "section": "八、貞操（6）",
       "table": "道具",
       "grade": "III"
     },
     "樂園（鎖具）": {
       "id": "it_toy_paradise_lock",
-      "src": "docs/gear/ITEMS.md:2247",
+      "src": "docs/gear/ITEMS.md:2248",
       "section": "八、貞操（6）",
       "table": "道具",
       "grade": "IV"
     },
     "一夜限定（換裝包）": {
       "id": "it_toy_costume_swap_pack",
-      "src": "docs/gear/ITEMS.md:2255",
+      "src": "docs/gear/ITEMS.md:2256",
       "section": "九、服裝道具（8，另有一夜限定的十四款）",
       "table": "道具",
       "grade": "I"
     },
     "新婚（裸體圍裙）": {
       "id": "it_toy_naked_apron",
-      "src": "docs/gear/ITEMS.md:2256",
+      "src": "docs/gear/ITEMS.md:2257",
       "section": "九、服裝道具（8，另有一夜限定的十四款）",
       "table": "道具",
       "grade": "I"
     },
     "Cosplay 列印": {
       "id": "it_toy_cosplay_print_out",
-      "src": "docs/gear/ITEMS.md:2257",
+      "src": "docs/gear/ITEMS.md:2258",
       "section": "九、服裝道具（8，另有一夜限定的十四款）",
       "table": "道具",
       "grade": "I"
     },
     "心音（聽診器）": {
       "id": "it_toy_stethoscope",
-      "src": "docs/gear/ITEMS.md:2258",
+      "src": "docs/gear/ITEMS.md:2259",
       "section": "九、服裝道具（8，另有一夜限定的十四款）",
       "table": "道具",
       "grade": "I"
     },
     "閃亮亮（玩具變身手環）": {
       "id": "it_toy_transform_bracelet",
-      "src": "docs/gear/ITEMS.md:2259",
+      "src": "docs/gear/ITEMS.md:2260",
       "section": "九、服裝道具（8，另有一夜限定的十四款）",
       "table": "道具",
       "grade": "II"
     },
     "快速換裝（全息衣櫥）": {
       "id": "it_toy_hologram_wardrobe",
-      "src": "docs/gear/ITEMS.md:2260",
+      "src": "docs/gear/ITEMS.md:2261",
       "section": "九、服裝道具（8，另有一夜限定的十四款）",
       "table": "道具",
       "grade": "II"
     },
     "SKIN（虛擬主播面罩）": {
       "id": "it_toy_vtuber_mask",
-      "src": "docs/gear/ITEMS.md:2261",
+      "src": "docs/gear/ITEMS.md:2262",
       "section": "九、服裝道具（8，另有一夜限定的十四款）",
       "table": "道具",
       "grade": "II"
     },
     "第二層皮膚（噴塗乳膠）": {
       "id": "it_toy_spray_latex",
-      "src": "docs/gear/ITEMS.md:2262",
+      "src": "docs/gear/ITEMS.md:2263",
       "section": "九、服裝道具（8，另有一夜限定的十四款）",
       "table": "道具",
       "grade": "II"
     },
     "初戀（草莓香霧）": {
       "id": "it_toy_strawberry_mist",
-      "src": "docs/gear/ITEMS.md:2289",
+      "src": "docs/gear/ITEMS.md:2290",
       "section": "十、藥與香氛（7）",
       "table": "道具",
       "grade": "I"
     },
     "甜夜（香氛噴霧）": {
       "id": "it_toy_sweet_night_scent_spray",
-      "src": "docs/gear/ITEMS.md:2290",
+      "src": "docs/gear/ITEMS.md:2291",
       "section": "十、藥與香氛（7）",
       "table": "道具",
       "grade": "II"
     },
     "回頭（費洛蒙香水）": {
       "id": "it_toy_pheromone_perfume",
-      "src": "docs/gear/ITEMS.md:2291",
+      "src": "docs/gear/ITEMS.md:2292",
       "section": "十、藥與香氛（7）",
       "table": "道具",
       "grade": "II"
     },
     "敏敏（感度軟膏）": {
       "id": "it_toy_sensitivity_ointment",
-      "src": "docs/gear/ITEMS.md:2292",
+      "src": "docs/gear/ITEMS.md:2293",
       "section": "十、藥與香氛（7）",
       "table": "道具",
       "grade": "II"
     },
     "晚香玉（香氛噴霧）": {
       "id": "it_toy_tuberose_scent_spray",
-      "src": "docs/gear/ITEMS.md:2293",
+      "src": "docs/gear/ITEMS.md:2294",
       "section": "十、藥與香氛（7）",
       "table": "道具",
       "grade": "III"
     },
     "粉紅泡泡（吸入式感官擴增）": {
       "id": "it_toy_inhaled_sense_amp",
-      "src": "docs/gear/ITEMS.md:2294",
+      "src": "docs/gear/ITEMS.md:2295",
       "section": "十、藥與香氛（7）",
       "table": "道具",
       "grade": "III"
     },
     "斷片（迷香）": {
       "id": "it_toy_stupor_incense",
-      "src": "docs/gear/ITEMS.md:2295",
+      "src": "docs/gear/ITEMS.md:2296",
       "section": "十、藥與香氛（7）",
       "table": "道具",
       "grade": "III"
     },
     "暖流（按摩油）": {
       "id": "it_toy_massage_oil",
-      "src": "docs/gear/ITEMS.md:2301",
+      "src": "docs/gear/ITEMS.md:2302",
       "section": "十一、潤滑與其他（3）",
       "table": "道具",
       "grade": "I"
     },
     "延長賽（口香糖）": {
       "id": "it_toy_chewing_gum",
-      "src": "docs/gear/ITEMS.md:2302",
+      "src": "docs/gear/ITEMS.md:2303",
       "section": "十一、潤滑與其他（3）",
       "table": "道具",
       "grade": "I"
     },
     "冰火（雙效潤滑）": {
       "id": "it_toy_dual_lube",
-      "src": "docs/gear/ITEMS.md:2303",
+      "src": "docs/gear/ITEMS.md:2304",
       "section": "十一、潤滑與其他（3）",
       "table": "道具",
       "grade": "II"
     },
     "八爪（觸手手套）": {
       "id": "it_toy_tentacle_gloves",
-      "src": "docs/gear/ITEMS.md:2309",
+      "src": "docs/gear/ITEMS.md:2310",
       "section": "十二、觸手與改造（7）",
       "table": "道具",
       "grade": "I"
     },
     "章魚燒（觸手玩具）": {
       "id": "it_toy_tentacle_toy",
-      "src": "docs/gear/ITEMS.md:2310",
+      "src": "docs/gear/ITEMS.md:2311",
       "section": "十二、觸手與改造（7）",
       "table": "道具",
       "grade": "II"
     },
     "Q 彈（觸手凝膠）": {
       "id": "it_toy_tentacle_gel",
-      "src": "docs/gear/ITEMS.md:2311",
+      "src": "docs/gear/ITEMS.md:2312",
       "section": "十二、觸手與改造（7）",
       "table": "道具",
       "grade": "II"
     },
     "藤蔓（活觸手）": {
       "id": "it_toy_living_tentacle",
-      "src": "docs/gear/ITEMS.md:2312",
+      "src": "docs/gear/ITEMS.md:2313",
       "section": "十二、觸手與改造（7）",
       "table": "道具",
       "grade": "III"
     },
     "八岐（機械觸手背包）": {
       "id": "it_toy_mech_tentacle_backpack",
-      "src": "docs/gear/ITEMS.md:2313",
+      "src": "docs/gear/ITEMS.md:2314",
       "section": "十二、觸手與改造（7）",
       "table": "道具",
       "grade": "III"
     },
     "黏土（變形外皮）": {
       "id": "it_toy_shapeshift_skin",
-      "src": "docs/gear/ITEMS.md:2314",
+      "src": "docs/gear/ITEMS.md:2315",
       "section": "十二、觸手與改造（7）",
       "table": "道具",
       "grade": "III"
     },
     "女王蔓（觸手缸）": {
       "id": "it_toy_tentacle_tank",
-      "src": "docs/gear/ITEMS.md:2315",
+      "src": "docs/gear/ITEMS.md:2316",
       "section": "十二、觸手與改造（7）",
       "table": "道具",
       "grade": "IV"
     },
     "今晚誰（遊戲骰）": {
       "id": "it_toy_game_dice",
-      "src": "docs/gear/ITEMS.md:2321",
+      "src": "docs/gear/ITEMS.md:2322",
       "section": "十三、多人用（4）",
       "table": "道具",
       "grade": "I"
     },
     "分享（雙頭龍）": {
       "id": "it_toy_double_ended",
-      "src": "docs/gear/ITEMS.md:2322",
+      "src": "docs/gear/ITEMS.md:2323",
       "section": "十三、多人用（4）",
       "table": "道具",
       "grade": "II"
     },
     "大家的聲音（群播耳機）": {
       "id": "it_toy_group_cast_headphones",
-      "src": "docs/gear/ITEMS.md:2323",
+      "src": "docs/gear/ITEMS.md:2324",
       "section": "十三、多人用（4）",
       "table": "道具",
       "grade": "II"
     },
     "連線（感官共享網）": {
       "id": "it_toy_sense_share_net",
-      "src": "docs/gear/ITEMS.md:2324",
+      "src": "docs/gear/ITEMS.md:2325",
       "section": "十三、多人用（4）",
       "table": "道具",
       "grade": "III"
     },
     "耳邊（麥克風）": {
       "id": "it_toy_microphone",
-      "src": "docs/gear/ITEMS.md:2332",
+      "src": "docs/gear/ITEMS.md:2333",
       "section": "十四、錄影與直播用（8）",
       "table": "道具",
       "grade": "I"
     },
     "小眼睛": {
       "id": "it_toy_little_eye",
-      "src": "docs/gear/ITEMS.md:2333",
+      "src": "docs/gear/ITEMS.md:2334",
       "section": "十四、錄影與直播用（8）",
       "table": "道具",
       "grade": "I"
     },
     "兩人份（鏡頭）": {
       "id": "it_toy_lens",
-      "src": "docs/gear/ITEMS.md:2334",
+      "src": "docs/gear/ITEMS.md:2335",
       "section": "十四、錄影與直播用（8）",
       "table": "道具",
       "grade": "II"
     },
     "第三者（AR 觀眾眼鏡）": {
       "id": "it_toy_ar_audience_glasses",
-      "src": "docs/gear/ITEMS.md:2335",
+      "src": "docs/gear/ITEMS.md:2336",
       "section": "十四、錄影與直播用（8）",
       "table": "道具",
       "grade": "II"
     },
     "開播中（直播燈環）": {
       "id": "it_toy_stream_light_ring",
-      "src": "docs/gear/ITEMS.md:2336",
+      "src": "docs/gear/ITEMS.md:2337",
       "section": "十四、錄影與直播用（8）",
       "table": "道具",
       "grade": "II"
     },
     "感覺記錄器（感官帶貼片）": {
       "id": "it_toy_sensory_tape_patch",
-      "src": "docs/gear/ITEMS.md:2337",
+      "src": "docs/gear/ITEMS.md:2338",
       "section": "十四、錄影與直播用（8）",
       "table": "道具",
       "grade": "II"
     },
     "給他看（私訊直播）": {
       "id": "it_toy_private_stream",
-      "src": "docs/gear/ITEMS.md:2338",
+      "src": "docs/gear/ITEMS.md:2339",
       "section": "十四、錄影與直播用（8）",
       "table": "道具",
       "grade": "II"
     },
     "四面八方（環景鏡頭）": {
       "id": "it_toy_panorama_lens",
-      "src": "docs/gear/ITEMS.md:2339",
+      "src": "docs/gear/ITEMS.md:2340",
       "section": "十四、錄影與直播用（8）",
       "table": "道具",
       "grade": "III"
     },
     "戒尺": {
       "id": "it_toy_ruler_paddle",
-      "src": "docs/gear/ITEMS.md:2347",
+      "src": "docs/gear/ITEMS.md:2348",
       "section": "十五、拍打與標記（7）",
       "table": "道具",
       "grade": "I"
     },
     "啪啪（愛心皮拍）": {
       "id": "it_toy_heart_leather_paddle",
-      "src": "docs/gear/ITEMS.md:2348",
+      "src": "docs/gear/ITEMS.md:2349",
       "section": "十五、拍打與標記（7）",
       "table": "道具",
       "grade": "I"
     },
     "低溫（蠟燭）": {
       "id": "it_toy_candle",
-      "src": "docs/gear/ITEMS.md:2349",
+      "src": "docs/gear/ITEMS.md:2350",
       "section": "十五、拍打與標記（7）",
       "table": "道具",
       "grade": "I"
     },
     "九尾（智慧鞭）": {
       "id": "it_toy_smart_whip",
-      "src": "docs/gear/ITEMS.md:2350",
+      "src": "docs/gear/ITEMS.md:2351",
       "section": "十五、拍打與標記（7）",
       "table": "道具",
       "grade": "II"
     },
     "朱印（口紅）": {
       "id": "it_toy_lipstick",
-      "src": "docs/gear/ITEMS.md:2351",
+      "src": "docs/gear/ITEMS.md:2352",
       "section": "十五、拍打與標記（7）",
       "table": "道具",
       "grade": "II"
     },
     "署名（光敏刺青筆）": {
       "id": "it_toy_photosensitive_tattoo_pen",
-      "src": "docs/gear/ITEMS.md:2352",
+      "src": "docs/gear/ITEMS.md:2353",
       "section": "十五、拍打與標記（7）",
       "table": "道具",
       "grade": "II"
     },
     "所有物（皮下刻印）": {
       "id": "it_toy_subdermal_brand",
-      "src": "docs/gear/ITEMS.md:2353",
+      "src": "docs/gear/ITEMS.md:2354",
       "section": "十五、拍打與標記（7）",
       "table": "道具",
       "grade": "III"
     },
     "構裝「光刃」": {
       "id": "cs_light_blade",
-      "src": "docs/gear/ITEMS.md:2479",
+      "src": "docs/gear/ITEMS.md:2480",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「祈禱刃」": {
       "id": "cs_prayer_blade",
-      "src": "docs/gear/ITEMS.md:2480",
+      "src": "docs/gear/ITEMS.md:2481",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "II～IV"
     },
     "構裝「網線」": {
       "id": "cs_net_cable",
-      "src": "docs/gear/ITEMS.md:2481",
+      "src": "docs/gear/ITEMS.md:2482",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "I～III"
     },
     "構裝「客服專線」": {
       "id": "cs_support_hotline",
-      "src": "docs/gear/ITEMS.md:2482",
+      "src": "docs/gear/ITEMS.md:2483",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「入門手槍」": {
       "id": "cs_starter_pistol",
-      "src": "docs/gear/ITEMS.md:2483",
+      "src": "docs/gear/ITEMS.md:2484",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "I～III"
     },
     "構裝「彈幕」": {
       "id": "cs_barrage",
-      "src": "docs/gear/ITEMS.md:2484",
+      "src": "docs/gear/ITEMS.md:2485",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「懺悔」": {
       "id": "cs_confession",
-      "src": "docs/gear/ITEMS.md:2485",
+      "src": "docs/gear/ITEMS.md:2486",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "II～IV"
     },
     "構裝「夜巡」": {
       "id": "cs_night_patrol",
-      "src": "docs/gear/ITEMS.md:2486",
+      "src": "docs/gear/ITEMS.md:2487",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「長夜」": {
       "id": "cs_long_night",
-      "src": "docs/gear/ITEMS.md:2487",
+      "src": "docs/gear/ITEMS.md:2488",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "II～IV"
     },
     "構裝「洗版機」": {
       "id": "cs_spam_flooder",
-      "src": "docs/gear/ITEMS.md:2488",
+      "src": "docs/gear/ITEMS.md:2489",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「審判」": {
       "id": "cs_judgment",
-      "src": "docs/gear/ITEMS.md:2489",
+      "src": "docs/gear/ITEMS.md:2490",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "III～IV"
     },
     "構裝「靜電」": {
       "id": "cs_static",
-      "src": "docs/gear/ITEMS.md:2490",
+      "src": "docs/gear/ITEMS.md:2491",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「聖歌」": {
       "id": "cs_hymn",
-      "src": "docs/gear/ITEMS.md:2491",
+      "src": "docs/gear/ITEMS.md:2492",
       "section": "11.2 武器構裝",
       "table": "名字",
       "grade": "II～IV"
     },
     "構裝「客服窗」": {
       "id": "cs_support_window",
-      "src": "docs/gear/ITEMS.md:2499",
+      "src": "docs/gear/ITEMS.md:2500",
       "section": "11.3 防護構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「散熱罩」": {
       "id": "cs_heat_shroud",
-      "src": "docs/gear/ITEMS.md:2500",
+      "src": "docs/gear/ITEMS.md:2501",
       "section": "11.3 防護構裝",
       "table": "名字",
       "grade": "I～III"
     },
     "構裝「聖盾」": {
       "id": "cs_holy_shield",
-      "src": "docs/gear/ITEMS.md:2501",
+      "src": "docs/gear/ITEMS.md:2502",
       "section": "11.3 防護構裝",
       "table": "名字",
       "grade": "II～IV"
     },
     "構裝「誘餌」": {
       "id": "cs_decoy",
-      "src": "docs/gear/ITEMS.md:2502",
+      "src": "docs/gear/ITEMS.md:2503",
       "section": "11.3 防護構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「懺悔室」": {
       "id": "cs_confessional",
-      "src": "docs/gear/ITEMS.md:2503",
+      "src": "docs/gear/ITEMS.md:2504",
       "section": "11.3 防護構裝",
       "table": "名字",
       "grade": "II～IV"
     },
     "構裝「貞潔鎖」": {
       "id": "cs_chastity_lock",
-      "src": "docs/gear/ITEMS.md:2504",
+      "src": "docs/gear/ITEMS.md:2505",
       "section": "11.3 防護構裝",
       "table": "名字",
       "grade": "III～IV"
     },
     "構裝「光學迷彩」": {
       "id": "cs_optical_camo",
-      "src": "docs/gear/ITEMS.md:2512",
+      "src": "docs/gear/ITEMS.md:2513",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "II～IV"
     },
     "構裝「探針」": {
       "id": "cs_probe",
-      "src": "docs/gear/ITEMS.md:2513",
+      "src": "docs/gear/ITEMS.md:2514",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「後門鑰匙」": {
       "id": "cs_backdoor_key",
-      "src": "docs/gear/ITEMS.md:2514",
+      "src": "docs/gear/ITEMS.md:2515",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "I～III"
     },
     "構裝「雜訊產生器」": {
       "id": "cs_noise_generator",
-      "src": "docs/gear/ITEMS.md:2515",
+      "src": "docs/gear/ITEMS.md:2516",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「冷卻扇」": {
       "id": "cs_cooling_fan",
-      "src": "docs/gear/ITEMS.md:2516",
+      "src": "docs/gear/ITEMS.md:2517",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「鏡像」": {
       "id": "cs_mirror_image",
-      "src": "docs/gear/ITEMS.md:2517",
+      "src": "docs/gear/ITEMS.md:2518",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "I～IV"
     },
     "構裝「拆釘鉗」": {
       "id": "cs_stud_remover",
-      "src": "docs/gear/ITEMS.md:2518",
+      "src": "docs/gear/ITEMS.md:2519",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "I～III"
     },
     "構裝「回填器」": {
       "id": "cs_backfiller",
-      "src": "docs/gear/ITEMS.md:2519",
+      "src": "docs/gear/ITEMS.md:2520",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "II～IV"
     },
     "構裝「熔斷保險」": {
       "id": "cs_fuse_breaker",
-      "src": "docs/gear/ITEMS.md:2520",
+      "src": "docs/gear/ITEMS.md:2521",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "III～IV"
     },
     "構裝「鉤索」": {
       "id": "cs_grapple_line",
-      "src": "docs/gear/ITEMS.md:2521",
+      "src": "docs/gear/ITEMS.md:2522",
       "section": "11.4 工具構裝",
       "table": "名字",
       "grade": "I～III"
     },
     "程式「破城槌」": {
       "id": "cs_battering_ram",
-      "src": "docs/gear/ITEMS.md:2531",
+      "src": "docs/gear/ITEMS.md:2532",
       "section": "11.5 駭入程式",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「泥瓦匠」": {
       "id": "cs_bricklayer",
-      "src": "docs/gear/ITEMS.md:2532",
+      "src": "docs/gear/ITEMS.md:2533",
       "section": "11.5 駭入程式",
       "table": "名字",
       "grade": "II～IV"
     },
     "程式「拆遷隊」": {
       "id": "cs_demolition_crew",
-      "src": "docs/gear/ITEMS.md:2533",
+      "src": "docs/gear/ITEMS.md:2534",
       "section": "11.5 駭入程式",
       "table": "名字",
       "grade": "II～IV"
     },
     "程式「斷路器」": {
       "id": "cs_circuit_breaker",
-      "src": "docs/gear/ITEMS.md:2534",
+      "src": "docs/gear/ITEMS.md:2535",
       "section": "11.5 駭入程式",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「王座」": {
       "id": "cs_throne",
-      "src": "docs/gear/ITEMS.md:2535",
+      "src": "docs/gear/ITEMS.md:2536",
       "section": "11.5 駭入程式",
       "table": "名字",
       "grade": "III～IV"
     },
     "程式「拖把」": {
       "id": "cs_mop",
-      "src": "docs/gear/ITEMS.md:2536",
+      "src": "docs/gear/ITEMS.md:2537",
       "section": "11.5 駭入程式",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「紅點」": {
       "id": "cs_red_dot",
-      "src": "docs/gear/ITEMS.md:2537",
+      "src": "docs/gear/ITEMS.md:2538",
       "section": "11.5 駭入程式",
       "table": "名字",
       "grade": "I～III"
     },
     "程式「改寫」": {
       "id": "cs_rewrite",
-      "src": "docs/gear/ITEMS.md:2538",
+      "src": "docs/gear/ITEMS.md:2539",
       "section": "11.5 駭入程式",
       "table": "名字",
       "grade": "III～IV"
     },
     "構裝體「守門人」": {
       "id": "cs_body_gatekeeper",
-      "src": "docs/gear/ITEMS.md:2546",
+      "src": "docs/gear/ITEMS.md:2547",
       "section": "11.6 構裝體",
       "table": "名字",
       "grade": "II～IV"
     },
     "構裝體「巨大少女」": {
       "id": "cs_body_giant_girl",
-      "src": "docs/gear/ITEMS.md:2547",
+      "src": "docs/gear/ITEMS.md:2548",
       "section": "11.6 構裝體",
       "table": "名字",
       "grade": "I～III"
     },
     "構裝體「天使像」": {
       "id": "cs_body_angel_statue",
-      "src": "docs/gear/ITEMS.md:2548",
+      "src": "docs/gear/ITEMS.md:2549",
       "section": "11.6 構裝體",
       "table": "名字",
       "grade": "III～IV"
     },
     "構裝體「鐵處女」": {
       "id": "cs_body_iron_maiden",
-      "src": "docs/gear/ITEMS.md:2549",
+      "src": "docs/gear/ITEMS.md:2550",
       "section": "11.6 構裝體",
       "table": "名字",
       "grade": "III～IV"
     },
     "預設化身": {
       "id": "skin_default_avatar",
-      "src": "docs/gear/ITEMS.md:2610",
+      "src": "docs/gear/ITEMS.md:2611",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "空白 SKIN": {
       "id": "skin_blank",
-      "src": "docs/gear/ITEMS.md:2611",
+      "src": "docs/gear/ITEMS.md:2612",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "灰色工作 SKIN": {
       "id": "skin_gray_work",
-      "src": "docs/gear/ITEMS.md:2612",
+      "src": "docs/gear/ITEMS.md:2613",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "家政課女僕服（網內版）": {
       "id": "skin_housekeeping_maid_dress",
-      "src": "docs/gear/ITEMS.md:2613",
+      "src": "docs/gear/ITEMS.md:2614",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "白百合女僕服・男娘（網內版）": {
       "id": "skin_white_lily_maid_dress_otokonoko",
-      "src": "docs/gear/ITEMS.md:2614",
+      "src": "docs/gear/ITEMS.md:2615",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "執事燕尾服（網內版）": {
       "id": "skin_butler_tailcoat",
-      "src": "docs/gear/ITEMS.md:2615",
+      "src": "docs/gear/ITEMS.md:2616",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "白手套・總管": {
       "id": "skin_whiteglove_steward",
-      "src": "docs/gear/ITEMS.md:2616",
+      "src": "docs/gear/ITEMS.md:2617",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "下午茶女僕（網內版）": {
       "id": "skin_teatime_maid",
-      "src": "docs/gear/ITEMS.md:2617",
+      "src": "docs/gear/ITEMS.md:2618",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "心形開胸女僕": {
       "id": "skin_heart_cutout_maid",
-      "src": "docs/gear/ITEMS.md:2618",
+      "src": "docs/gear/ITEMS.md:2619",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "一番星打歌服（網內版）": {
       "id": "skin_first_star_idol_costume",
-      "src": "docs/gear/ITEMS.md:2619",
+      "src": "docs/gear/ITEMS.md:2620",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "一番星・王子（網內版）": {
       "id": "skin_first_star_prince",
-      "src": "docs/gear/ITEMS.md:2620",
+      "src": "docs/gear/ITEMS.md:2621",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "巨蛋舞台服": {
       "id": "skin_dome_stage_outfit",
-      "src": "docs/gear/ITEMS.md:2621",
+      "src": "docs/gear/ITEMS.md:2622",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "應援 T": {
       "id": "skin_cheer_t",
-      "src": "docs/gear/ITEMS.md:2622",
+      "src": "docs/gear/ITEMS.md:2623",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "頭版星形打歌服（網內版）": {
       "id": "skin_front_page_star_idol_costume",
-      "src": "docs/gear/ITEMS.md:2623",
+      "src": "docs/gear/ITEMS.md:2624",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "金星啦啦隊（網內版）": {
       "id": "skin_venus_cheer",
-      "src": "docs/gear/ITEMS.md:2624",
+      "src": "docs/gear/ITEMS.md:2625",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "金星持旗手（網內版）": {
       "id": "skin_venus_flag_bearer",
-      "src": "docs/gear/ITEMS.md:2625",
+      "src": "docs/gear/ITEMS.md:2626",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "M42 軍裝（網內版）": {
       "id": "skin_m42_uniform",
-      "src": "docs/gear/ITEMS.md:2626",
+      "src": "docs/gear/ITEMS.md:2627",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "孤星牛仔（網內版）": {
       "id": "skin_lonestar_cowboy",
-      "src": "docs/gear/ITEMS.md:2627",
+      "src": "docs/gear/ITEMS.md:2628",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "王牌飛行員": {
       "id": "skin_ace_pilot",
-      "src": "docs/gear/ITEMS.md:2628",
+      "src": "docs/gear/ITEMS.md:2629",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "X 字胸帶": {
       "id": "skin_x_shaped_chest_harness",
-      "src": "docs/gear/ITEMS.md:2629",
+      "src": "docs/gear/ITEMS.md:2630",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "自由鐘舞台裝（網內版）": {
       "id": "skin_liberty_bell_stage_outfit",
-      "src": "docs/gear/ITEMS.md:2630",
+      "src": "docs/gear/ITEMS.md:2631",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "炸彈女郎（網內版）": {
       "id": "skin_bombshell",
-      "src": "docs/gear/ITEMS.md:2631",
+      "src": "docs/gear/ITEMS.md:2632",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "雲錦旗袍（網內版）": {
       "id": "skin_cloud_brocade_qipao",
-      "src": "docs/gear/ITEMS.md:2632",
+      "src": "docs/gear/ITEMS.md:2633",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "雲錦短襦（網內版）": {
       "id": "skin_cloud_brocade_short_ru",
-      "src": "docs/gear/ITEMS.md:2633",
+      "src": "docs/gear/ITEMS.md:2634",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "仙俠・雲袖": {
       "id": "skin_xianxia_cloud_sleeves",
-      "src": "docs/gear/ITEMS.md:2634",
+      "src": "docs/gear/ITEMS.md:2635",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "崑崙・劍仙": {
       "id": "skin_kunlun_sword_immortal",
-      "src": "docs/gear/ITEMS.md:2635",
+      "src": "docs/gear/ITEMS.md:2636",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "晨露紗裙（網內版）": {
       "id": "skin_morning_dew_gauze_skirt",
-      "src": "docs/gear/ITEMS.md:2636",
+      "src": "docs/gear/ITEMS.md:2637",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "天使白護士服（網內版）": {
       "id": "skin_angel_white_nurse_uniform",
-      "src": "docs/gear/ITEMS.md:2637",
+      "src": "docs/gear/ITEMS.md:2638",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "天使白護理師（網內版）": {
       "id": "skin_angel_white_nurse",
-      "src": "docs/gear/ITEMS.md:2638",
+      "src": "docs/gear/ITEMS.md:2639",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "護士・夜班": {
       "id": "skin_nurse_night_shift",
-      "src": "docs/gear/ITEMS.md:2639",
+      "src": "docs/gear/ITEMS.md:2640",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "下一位改造護士服（網內版）": {
       "id": "skin_next_patient_modded_nurse",
-      "src": "docs/gear/ITEMS.md:2640",
+      "src": "docs/gear/ITEMS.md:2641",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "晚禱修女服（網內版）": {
       "id": "skin_vespers_nun_habit",
-      "src": "docs/gear/ITEMS.md:2641",
+      "src": "docs/gear/ITEMS.md:2642",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "修女・默禱": {
       "id": "skin_nun_silent_prayer",
-      "src": "docs/gear/ITEMS.md:2642",
+      "src": "docs/gear/ITEMS.md:2643",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "神父不在乳膠修女服（網內版）": {
       "id": "skin_father_away_latex_nun",
-      "src": "docs/gear/ITEMS.md:2643",
+      "src": "docs/gear/ITEMS.md:2644",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "聖銀儀仗（網內版）": {
       "id": "skin_holy_silver_ceremonial",
-      "src": "docs/gear/ITEMS.md:2644",
+      "src": "docs/gear/ITEMS.md:2645",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "騎士・聖銀全甲": {
       "id": "skin_knight_holy_silver_full_plate",
-      "src": "docs/gear/ITEMS.md:2645",
+      "src": "docs/gear/ITEMS.md:2646",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "見習騎士": {
       "id": "skin_squire",
-      "src": "docs/gear/ITEMS.md:2646",
+      "src": "docs/gear/ITEMS.md:2647",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "師傅作巫女裝束（網內版）": {
       "id": "skin_master_miko_outfit",
-      "src": "docs/gear/ITEMS.md:2647",
+      "src": "docs/gear/ITEMS.md:2648",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "巫女・神樂": {
       "id": "skin_miko_kagura",
-      "src": "docs/gear/ITEMS.md:2648",
+      "src": "docs/gear/ITEMS.md:2649",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "迷你緋袴（網內版）": {
       "id": "skin_mini_scarlet_hakama",
-      "src": "docs/gear/ITEMS.md:2649",
+      "src": "docs/gear/ITEMS.md:2650",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "星屑魔法少女（網內版）": {
       "id": "skin_stardust_magical_girl",
-      "src": "docs/gear/ITEMS.md:2650",
+      "src": "docs/gear/ITEMS.md:2651",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "魔法少女・變身": {
       "id": "skin_magical_girl_transform",
-      "src": "docs/gear/ITEMS.md:2651",
+      "src": "docs/gear/ITEMS.md:2652",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "鎮溺隊制式": {
       "id": "skin_drownwatch_standard",
-      "src": "docs/gear/ITEMS.md:2652",
+      "src": "docs/gear/ITEMS.md:2653",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "愛與正義改造魔法少女服（網內版）": {
       "id": "skin_love_justice_modded_magical_girl",
-      "src": "docs/gear/ITEMS.md:2653",
+      "src": "docs/gear/ITEMS.md:2654",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "客服姐姐": {
       "id": "skin_support_sis",
-      "src": "docs/gear/ITEMS.md:2654",
+      "src": "docs/gear/ITEMS.md:2655",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "立繪 midnight（網內版）": {
       "id": "skin_portrait_art_midnight",
-      "src": "docs/gear/ITEMS.md:2655",
+      "src": "docs/gear/ITEMS.md:2656",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "立繪 goodnight（網內版）": {
       "id": "skin_portrait_art_goodnight",
-      "src": "docs/gear/ITEMS.md:2656",
+      "src": "docs/gear/ITEMS.md:2657",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "開台露肩針織（網內版）": {
       "id": "skin_onair_offshoulder_knit",
-      "src": "docs/gear/ITEMS.md:2657",
+      "src": "docs/gear/ITEMS.md:2658",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "貓耳立繪帽T（網內版）": {
       "id": "skin_cat_ear_portrait_hoodie",
-      "src": "docs/gear/ITEMS.md:2658",
+      "src": "docs/gear/ITEMS.md:2659",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "只有光的全息裙（網內版）": {
       "id": "skin_light_only_hologram_skirt",
-      "src": "docs/gear/ITEMS.md:2659",
+      "src": "docs/gear/ITEMS.md:2660",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "香檳亮片晚禮服（網內版）": {
       "id": "skin_champagne_sequin_gown",
-      "src": "docs/gear/ITEMS.md:2660",
+      "src": "docs/gear/ITEMS.md:2661",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "敞胸牛郎西裝（網內版）": {
       "id": "skin_open_chest_host_suit",
-      "src": "docs/gear/ITEMS.md:2661",
+      "src": "docs/gear/ITEMS.md:2662",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "半糖兔女郎": {
       "id": "skin_halfsugar_bunny",
-      "src": "docs/gear/ITEMS.md:2662",
+      "src": "docs/gear/ITEMS.md:2663",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "微糖兔男郎": {
       "id": "skin_lowsugar_bunny_boy",
-      "src": "docs/gear/ITEMS.md:2663",
+      "src": "docs/gear/ITEMS.md:2664",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "今晚幾位皮帶裝（網內版）": {
       "id": "skin_tonight_how_many_belt_outfit",
-      "src": "docs/gear/ITEMS.md:2664",
+      "src": "docs/gear/ITEMS.md:2665",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "海岸小姐綬帶泳裝（網內版）": {
       "id": "skin_coast_miss_sash_swimsuit",
-      "src": "docs/gear/ITEMS.md:2665",
+      "src": "docs/gear/ITEMS.md:2666",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "薄紗": {
       "id": "skin_sheer_gauze",
-      "src": "docs/gear/ITEMS.md:2666",
+      "src": "docs/gear/ITEMS.md:2667",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "紫電特攻服（網內版）": {
       "id": "skin_violet_lightning_tokkou_uniform",
-      "src": "docs/gear/ITEMS.md:2667",
+      "src": "docs/gear/ITEMS.md:2668",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "龍刺繡開襟衫（網內版）": {
       "id": "skin_dragon_embroidered_cardigan",
-      "src": "docs/gear/ITEMS.md:2668",
+      "src": "docs/gear/ITEMS.md:2669",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "特攻服・同人版": {
       "id": "skin_tokkou_uniform_doujin_edition",
-      "src": "docs/gear/ITEMS.md:2669",
+      "src": "docs/gear/ITEMS.md:2670",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "夜宴哥德羅莉塔（網內版）": {
       "id": "skin_banquet_gothic_lolita",
-      "src": "docs/gear/ITEMS.md:2670",
+      "src": "docs/gear/ITEMS.md:2671",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "燈籠袖・男娘（網內版）": {
       "id": "skin_puff_sleeve_otokonoko",
-      "src": "docs/gear/ITEMS.md:2671",
+      "src": "docs/gear/ITEMS.md:2672",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "黑薔薇・夜宴": {
       "id": "skin_black_rose_banquet",
-      "src": "docs/gear/ITEMS.md:2672",
+      "src": "docs/gear/ITEMS.md:2673",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "請入座乳膠束衣（網內版）": {
       "id": "skin_please_be_seated_latex_corset",
-      "src": "docs/gear/ITEMS.md:2673",
+      "src": "docs/gear/ITEMS.md:2674",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "角色扮演・任意": {
       "id": "skin_cosplay_any",
-      "src": "docs/gear/ITEMS.md:2674",
+      "src": "docs/gear/ITEMS.md:2675",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "Ａ子駕駛員戰鬥服（網內版）": {
       "id": "skin_ako_pilot_suit",
-      "src": "docs/gear/ITEMS.md:2675",
+      "src": "docs/gear/ITEMS.md:2676",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "桃子吉祥物": {
       "id": "skin_peach_mascot",
-      "src": "docs/gear/ITEMS.md:2676",
+      "src": "docs/gear/ITEMS.md:2677",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "乳牛比基尼": {
       "id": "skin_cow_bikini",
-      "src": "docs/gear/ITEMS.md:2677",
+      "src": "docs/gear/ITEMS.md:2678",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "午夜騎兵（網內版）": {
       "id": "skin_midnight_cavalry",
-      "src": "docs/gear/ITEMS.md:2678",
+      "src": "docs/gear/ITEMS.md:2679",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "國王的白色連身裝（網內版）": {
       "id": "skin_king_white_jumpsuit",
-      "src": "docs/gear/ITEMS.md:2679",
+      "src": "docs/gear/ITEMS.md:2680",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "巷口三件式（網內版）": {
       "id": "skin_alley_three_piece",
-      "src": "docs/gear/ITEMS.md:2680",
+      "src": "docs/gear/ITEMS.md:2681",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "街頭帽T": {
       "id": "skin_street_hoodie",
-      "src": "docs/gear/ITEMS.md:2681",
+      "src": "docs/gear/ITEMS.md:2682",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "霓虹雨衣": {
       "id": "skin_neon_raincoat",
-      "src": "docs/gear/ITEMS.md:2682",
+      "src": "docs/gear/ITEMS.md:2683",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "網眼發光三件式（網內版）": {
       "id": "skin_mesh_glow_three_piece",
-      "src": "docs/gear/ITEMS.md:2683",
+      "src": "docs/gear/ITEMS.md:2684",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "串珠夜（網內版）": {
       "id": "skin_beads_night",
-      "src": "docs/gear/ITEMS.md:2684",
+      "src": "docs/gear/ITEMS.md:2685",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "故障藝術": {
       "id": "skin_glitch_art",
-      "src": "docs/gear/ITEMS.md:2685",
+      "src": "docs/gear/ITEMS.md:2686",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "本台 PVC": {
       "id": "skin_this_station_pvc",
-      "src": "docs/gear/ITEMS.md:2686",
+      "src": "docs/gear/ITEMS.md:2687",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "灰西裝三件式（網內版）": {
       "id": "skin_gray_three_piece_suit",
-      "src": "docs/gear/ITEMS.md:2687",
+      "src": "docs/gear/ITEMS.md:2688",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "灰西裝窄裙套裝（網內版）": {
       "id": "skin_gray_skirt_suit",
-      "src": "docs/gear/ITEMS.md:2688",
+      "src": "docs/gear/ITEMS.md:2689",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "冠冕・董事": {
       "id": "skin_crown_director",
-      "src": "docs/gear/ITEMS.md:2689",
+      "src": "docs/gear/ITEMS.md:2690",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "午夜藍斜肩禮服（網內版）": {
       "id": "skin_midnight_blue_asymmetric_gown",
-      "src": "docs/gear/ITEMS.md:2690",
+      "src": "docs/gear/ITEMS.md:2691",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "黑絲絨晚禮服（網內版）": {
       "id": "skin_black_velvet_gown",
-      "src": "docs/gear/ITEMS.md:2691",
+      "src": "docs/gear/ITEMS.md:2692",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "晚安活絲睡裙（網內版）": {
       "id": "skin_goodnight_living_silk_nightgown",
-      "src": "docs/gear/ITEMS.md:2692",
+      "src": "docs/gear/ITEMS.md:2693",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "白沙灣比基尼（網內版）": {
       "id": "skin_whitesand_bay_bikini",
-      "src": "docs/gear/ITEMS.md:2693",
+      "src": "docs/gear/ITEMS.md:2694",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "桃子屋制服（網內版）": {
       "id": "skin_peachshop_uniform",
-      "src": "docs/gear/ITEMS.md:2694",
+      "src": "docs/gear/ITEMS.md:2695",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "桃子屋工作連身服（網內版）": {
       "id": "skin_peachshop_work_coverall",
-      "src": "docs/gear/ITEMS.md:2695",
+      "src": "docs/gear/ITEMS.md:2696",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "鏽帶連身服": {
       "id": "skin_rustbelt_coverall",
-      "src": "docs/gear/ITEMS.md:2696",
+      "src": "docs/gear/ITEMS.md:2697",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "桃子屋裸體圍裙（網內版）": {
       "id": "skin_peachshop_naked_apron",
-      "src": "docs/gear/ITEMS.md:2697",
+      "src": "docs/gear/ITEMS.md:2698",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "露露餐館女侍（網內版）": {
       "id": "skin_lulu_diner_waitress",
-      "src": "docs/gear/ITEMS.md:2698",
+      "src": "docs/gear/ITEMS.md:2699",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "長途飛行服（網內版）": {
       "id": "skin_longhaul_flight_suit",
-      "src": "docs/gear/ITEMS.md:2699",
+      "src": "docs/gear/ITEMS.md:2700",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "車族・沙暴": {
       "id": "skin_nomad_sandstorm",
-      "src": "docs/gear/ITEMS.md:2700",
+      "src": "docs/gear/ITEMS.md:2701",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "唐獅子旗袍（網內版）": {
       "id": "skin_karajishi_qipao",
-      "src": "docs/gear/ITEMS.md:2701",
+      "src": "docs/gear/ITEMS.md:2702",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "唐獅子刺繡夾克（網內版）": {
       "id": "skin_karajishi_embroidered_jacket",
-      "src": "docs/gear/ITEMS.md:2702",
+      "src": "docs/gear/ITEMS.md:2703",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "滿背刺青": {
       "id": "skin_full_back_tattoo",
-      "src": "docs/gear/ITEMS.md:2703",
+      "src": "docs/gear/ITEMS.md:2704",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "櫻町水手服（網內版）": {
       "id": "skin_sakuramachi_sailor",
-      "src": "docs/gear/ITEMS.md:2704",
+      "src": "docs/gear/ITEMS.md:2705",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "男娘水手服（網內版）": {
       "id": "skin_otokonoko_sailor",
-      "src": "docs/gear/ITEMS.md:2705",
+      "src": "docs/gear/ITEMS.md:2706",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "放學後體育服（網內版）": {
       "id": "skin_afterschool_gym_wear",
-      "src": "docs/gear/ITEMS.md:2706",
+      "src": "docs/gear/ITEMS.md:2707",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "緋夜祭浴衣（網內版）": {
       "id": "skin_scarlet_night_festival_yukata",
-      "src": "docs/gear/ITEMS.md:2707",
+      "src": "docs/gear/ITEMS.md:2708",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "櫻吹雪聯名": {
       "id": "skin_sakura_blizzard_collab",
-      "src": "docs/gear/ITEMS.md:2708",
+      "src": "docs/gear/ITEMS.md:2709",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "櫻便服・街角聯名": {
       "id": "skin_sakura_casual_corner_collab",
-      "src": "docs/gear/ITEMS.md:2709",
+      "src": "docs/gear/ITEMS.md:2710",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "放學後短水手服（網內版）": {
       "id": "skin_afterschool_short_sailor",
-      "src": "docs/gear/ITEMS.md:2710",
+      "src": "docs/gear/ITEMS.md:2711",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "泳裝・樂園島": {
       "id": "skin_swimsuit_paradise_island",
-      "src": "docs/gear/ITEMS.md:2711",
+      "src": "docs/gear/ITEMS.md:2712",
       "section": "11.8 SKIN",
       "table": "名字"
     },
     "程式「迴圈攝影機」": {
       "id": "cs_loop_camera",
-      "src": "docs/gear/ITEMS.md:2802",
+      "src": "docs/gear/ITEMS.md:2803",
       "section": "裝置（2）",
       "table": "名字",
       "grade": "I～III"
     },
     "程式「誤報」": {
       "id": "cs_false_alarm",
-      "src": "docs/gear/ITEMS.md:2803",
+      "src": "docs/gear/ITEMS.md:2804",
       "section": "裝置（2）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「致盲」": {
       "id": "cs_blind",
-      "src": "docs/gear/ITEMS.md:2811",
+      "src": "docs/gear/ITEMS.md:2812",
       "section": "義體（7）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「鎖槍」": {
       "id": "cs_lock_gun",
-      "src": "docs/gear/ITEMS.md:2812",
+      "src": "docs/gear/ITEMS.md:2813",
       "section": "義體（7）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「卡關節」": {
       "id": "cs_joint_jam",
-      "src": "docs/gear/ITEMS.md:2813",
+      "src": "docs/gear/ITEMS.md:2814",
       "section": "義體（7）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「降頻」": {
       "id": "cs_downclock",
-      "src": "docs/gear/ITEMS.md:2814",
+      "src": "docs/gear/ITEMS.md:2815",
       "section": "義體（7）",
       "table": "名字",
       "grade": "II～IV"
     },
     "程式「脫殼」": {
       "id": "cs_shed_shell",
-      "src": "docs/gear/ITEMS.md:2815",
+      "src": "docs/gear/ITEMS.md:2816",
       "section": "義體（7）",
       "table": "名字",
       "grade": "II～IV"
     },
     "程式「斷藥」": {
       "id": "cs_cut_dose",
-      "src": "docs/gear/ITEMS.md:2816",
+      "src": "docs/gear/ITEMS.md:2817",
       "section": "義體（7）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「現形」": {
       "id": "cs_reveal",
-      "src": "docs/gear/ITEMS.md:2817",
+      "src": "docs/gear/ITEMS.md:2818",
       "section": "義體（7）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「白噪」": {
       "id": "cs_white_noise",
-      "src": "docs/gear/ITEMS.md:2825",
+      "src": "docs/gear/ITEMS.md:2826",
       "section": "神經（2）",
       "table": "名字",
       "grade": "II～IV"
     },
     "程式「共振」": {
       "id": "cs_resonance",
-      "src": "docs/gear/ITEMS.md:2826",
+      "src": "docs/gear/ITEMS.md:2827",
       "section": "神經（2）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「遺忘」": {
       "id": "cs_forget",
-      "src": "docs/gear/ITEMS.md:2834",
+      "src": "docs/gear/ITEMS.md:2835",
       "section": "控制（4）",
       "table": "名字",
       "grade": "II～IV"
     },
     "程式「誘導」": {
       "id": "cs_lure",
-      "src": "docs/gear/ITEMS.md:2835",
+      "src": "docs/gear/ITEMS.md:2836",
       "section": "控制（4）",
       "table": "名字",
       "grade": "II～IV"
     },
     "程式「繳械」": {
       "id": "cs_disarm",
-      "src": "docs/gear/ITEMS.md:2836",
+      "src": "docs/gear/ITEMS.md:2837",
       "section": "控制（4）",
       "table": "名字",
       "grade": "II～IV"
     },
     "程式「推檔」": {
       "id": "cs_push_gear",
-      "src": "docs/gear/ITEMS.md:2837",
+      "src": "docs/gear/ITEMS.md:2838",
       "section": "控制（4）",
       "table": "名字",
       "grade": "II～IV"
     },
     "程式「標記」": {
       "id": "cs_mark",
-      "src": "docs/gear/ITEMS.md:2845",
+      "src": "docs/gear/ITEMS.md:2846",
       "section": "支援（1）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「駭鏈路」": {
       "id": "cs_hack_link",
-      "src": "docs/gear/ITEMS.md:2853",
+      "src": "docs/gear/ITEMS.md:2854",
       "section": "機甲的快駭（3）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「機甲鎖槍」": {
       "id": "cs_mech_gun_lock",
-      "src": "docs/gear/ITEMS.md:2854",
+      "src": "docs/gear/ITEMS.md:2855",
       "section": "機甲的快駭（3）",
       "table": "名字",
       "grade": "I～IV"
     },
     "程式「推檔」（機甲版）": {
       "id": "cs_push_gear_mech_edition",
-      "src": "docs/gear/ITEMS.md:2855",
+      "src": "docs/gear/ITEMS.md:2856",
       "section": "機甲的快駭（3）",
       "table": "名字",
       "grade": "II～IV"
     },
     "十二樓": {
       "id": "part_floor_twelve",
-      "src": "docs/gear/ITEMS.md:2874",
+      "src": "docs/gear/ITEMS.md:2875",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "I"
     },
     "離職證明": {
       "id": "part_resignation_letter",
-      "src": "docs/gear/ITEMS.md:2875",
+      "src": "docs/gear/ITEMS.md:2876",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "I"
     },
     "長途": {
       "id": "part_long_haul",
-      "src": "docs/gear/ITEMS.md:2876",
+      "src": "docs/gear/ITEMS.md:2877",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "I"
     },
     "早班": {
       "id": "part_early_shift",
-      "src": "docs/gear/ITEMS.md:2877",
+      "src": "docs/gear/ITEMS.md:2878",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "I"
     },
     "字據": {
       "id": "part_promissory_note",
-      "src": "docs/gear/ITEMS.md:2878",
+      "src": "docs/gear/ITEMS.md:2879",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "I"
     },
     "破音": {
       "id": "part_cracked_voice",
-      "src": "docs/gear/ITEMS.md:2879",
+      "src": "docs/gear/ITEMS.md:2880",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "I"
     },
     "月台": {
       "id": "part_platform",
-      "src": "docs/gear/ITEMS.md:2880",
+      "src": "docs/gear/ITEMS.md:2881",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "I"
     },
     "第三發": {
       "id": "part_third_shot",
-      "src": "docs/gear/ITEMS.md:2881",
+      "src": "docs/gear/ITEMS.md:2882",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "I"
     },
     "縫縫的放大鏡": {
       "id": "part_stitchy_magnifier",
-      "src": "docs/gear/ITEMS.md:2882",
+      "src": "docs/gear/ITEMS.md:2883",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "I"
     },
     "烙鐵": {
       "id": "part_soldering_iron",
-      "src": "docs/gear/ITEMS.md:2883",
+      "src": "docs/gear/ITEMS.md:2884",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "柊": {
       "id": "part_hiiragi",
-      "src": "docs/gear/ITEMS.md:2884",
+      "src": "docs/gear/ITEMS.md:2885",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "剪刀": {
       "id": "part_scissors",
-      "src": "docs/gear/ITEMS.md:2885",
+      "src": "docs/gear/ITEMS.md:2886",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "借來的臉": {
       "id": "part_borrowed_face",
-      "src": "docs/gear/ITEMS.md:2886",
+      "src": "docs/gear/ITEMS.md:2887",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "五樓的絲": {
       "id": "part_fifth_floor_thread",
-      "src": "docs/gear/ITEMS.md:2887",
+      "src": "docs/gear/ITEMS.md:2888",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "第一張名片": {
       "id": "part_first_business_card",
-      "src": "docs/gear/ITEMS.md:2888",
+      "src": "docs/gear/ITEMS.md:2889",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "懷錶": {
       "id": "part_pocket_watch",
-      "src": "docs/gear/ITEMS.md:2889",
+      "src": "docs/gear/ITEMS.md:2890",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "算盤珠": {
       "id": "part_abacus_bead",
-      "src": "docs/gear/ITEMS.md:2890",
+      "src": "docs/gear/ITEMS.md:2891",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "第一則": {
       "id": "part_first_post",
-      "src": "docs/gear/ITEMS.md:2891",
+      "src": "docs/gear/ITEMS.md:2892",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "應援色": {
       "id": "part_cheer_color",
-      "src": "docs/gear/ITEMS.md:2892",
+      "src": "docs/gear/ITEMS.md:2893",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "夜露": {
       "id": "part_night_dew",
-      "src": "docs/gear/ITEMS.md:2893",
+      "src": "docs/gear/ITEMS.md:2894",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "II"
     },
     "雲雀": {
       "id": "part_skylark",
-      "src": "docs/gear/ITEMS.md:2894",
+      "src": "docs/gear/ITEMS.md:2895",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "III"
     },
     "老鴉的腿": {
       "id": "part_old_crow_leg",
-      "src": "docs/gear/ITEMS.md:2895",
+      "src": "docs/gear/ITEMS.md:2896",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "III"
     },
     "白袍": {
       "id": "part_white_coat",
-      "src": "docs/gear/ITEMS.md:2896",
+      "src": "docs/gear/ITEMS.md:2897",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "III"
     },
     "沉船帶的燈": {
       "id": "part_wreck_belt_lamp",
-      "src": "docs/gear/ITEMS.md:2897",
+      "src": "docs/gear/ITEMS.md:2898",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "III"
     },
     "首頁位": {
       "id": "part_front_page_slot",
-      "src": "docs/gear/ITEMS.md:2898",
+      "src": "docs/gear/ITEMS.md:2899",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "III"
     },
     "燈塔的鏡頭": {
       "id": "part_lighthouse_lens",
-      "src": "docs/gear/ITEMS.md:2899",
+      "src": "docs/gear/ITEMS.md:2900",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "III"
     },
     "轉播站的天線": {
       "id": "part_relay_station_antenna",
-      "src": "docs/gear/ITEMS.md:2900",
+      "src": "docs/gear/ITEMS.md:2901",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "III"
     },
     "舞台音": {
       "id": "part_stage_voice",
-      "src": "docs/gear/ITEMS.md:2901",
+      "src": "docs/gear/ITEMS.md:2902",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "III"
     },
     "最後一發": {
       "id": "wpn_last_shot",
-      "src": "docs/gear/ITEMS.md:2909",
+      "src": "docs/gear/ITEMS.md:2910",
       "section": "出身與路數的線",
       "table": "設計圖",
       "grade": "II"
     },
     "鳴鸞": {
       "id": "wpn_singing_phoenix",
-      "src": "docs/gear/ITEMS.md:2910",
+      "src": "docs/gear/ITEMS.md:2911",
       "section": "出身與路數的線",
       "table": "設計圖",
       "grade": "IV"
     },
     "再開一次": {
       "id": "cyb_open_once_more",
-      "src": "docs/gear/ITEMS.md:2916",
+      "src": "docs/gear/ITEMS.md:2917",
       "section": "出身與路數的線",
       "table": "設計圖",
       "grade": "III"
     },
     "白銀出勤包": {
       "id": "cyb_silver_duty_pack",
-      "src": "docs/gear/ITEMS.md:2917",
+      "src": "docs/gear/ITEMS.md:2918",
       "section": "出身與路數的線",
       "table": "設計圖",
       "grade": "III"
     },
     "誰教你": {
       "id": "cyb_who_taught_you",
-      "src": "docs/gear/ITEMS.md:2918",
+      "src": "docs/gear/ITEMS.md:2919",
       "section": "出身與路數的線",
       "table": "設計圖",
       "grade": "III"
     },
     "蜂巢互助・記帳": {
       "id": "part_hive_mutual_aid_bookkeeping",
-      "src": "docs/gear/ITEMS.md:2924",
+      "src": "docs/gear/ITEMS.md:2925",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "I"
     },
     "半夢・備用鎖": {
       "id": "part_half_dream_spare_lock",
-      "src": "docs/gear/ITEMS.md:2925",
+      "src": "docs/gear/ITEMS.md:2926",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "II"
     },
     "守仁": {
       "id": "part_shouren",
-      "src": "docs/gear/ITEMS.md:2926",
+      "src": "docs/gear/ITEMS.md:2927",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "II"
     },
     "十九歲": {
       "id": "part_nineteen",
-      "src": "docs/gear/ITEMS.md:2927",
+      "src": "docs/gear/ITEMS.md:2928",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "II"
     },
     "小手": {
       "id": "part_small_hand",
-      "src": "docs/gear/ITEMS.md:2928",
+      "src": "docs/gear/ITEMS.md:2929",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "II"
     },
     "實習證": {
       "id": "part_intern_badge",
-      "src": "docs/gear/ITEMS.md:2929",
+      "src": "docs/gear/ITEMS.md:2930",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "II"
     },
     "兩支通訊器": {
       "id": "part_two_comms",
-      "src": "docs/gear/ITEMS.md:2930",
+      "src": "docs/gear/ITEMS.md:2931",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "II"
     },
     "冊子": {
       "id": "part_booklet",
-      "src": "docs/gear/ITEMS.md:2931",
+      "src": "docs/gear/ITEMS.md:2932",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "II"
     },
     "四十次": {
       "id": "part_forty_times",
-      "src": "docs/gear/ITEMS.md:2932",
+      "src": "docs/gear/ITEMS.md:2933",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "II"
     },
     "錄音筆": {
       "id": "part_voice_recorder",
-      "src": "docs/gear/ITEMS.md:2933",
+      "src": "docs/gear/ITEMS.md:2934",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "II"
     },
     "前輩的開襟衫": {
       "id": "part_senpai_cardigan",
-      "src": "docs/gear/ITEMS.md:2934",
+      "src": "docs/gear/ITEMS.md:2935",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "I"
     },
     "柯爾的眼": {
       "id": "part_cole_eye",
-      "src": "docs/gear/ITEMS.md:2935",
+      "src": "docs/gear/ITEMS.md:2936",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "III"
     },
     "無哨": {
       "id": "part_no_whistle",
-      "src": "docs/gear/ITEMS.md:2936",
+      "src": "docs/gear/ITEMS.md:2937",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "III"
     },
     "白兜帽扣": {
       "id": "part_white_hood_clasp",
-      "src": "docs/gear/ITEMS.md:2937",
+      "src": "docs/gear/ITEMS.md:2938",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "III"
     },
     "受試者 R-19": {
       "id": "part_subject_r_19",
-      "src": "docs/gear/ITEMS.md:2938",
+      "src": "docs/gear/ITEMS.md:2939",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "III"
     },
     "櫻核・葉櫻": {
       "id": "part_sakura_core_leaf_sakura",
-      "src": "docs/gear/ITEMS.md:2939",
+      "src": "docs/gear/ITEMS.md:2940",
       "section": "中間人、夥伴與奪的線",
       "table": "零件",
       "grade": "IV"
     },
     "小夜燈": {
       "id": "part_nightlight",
-      "src": "docs/gear/ITEMS.md:2949",
+      "src": "docs/gear/ITEMS.md:2950",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "細框": {
       "id": "part_thin_frame",
-      "src": "docs/gear/ITEMS.md:2950",
+      "src": "docs/gear/ITEMS.md:2951",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "最後的退訂鍵": {
       "id": "part_last_unsubscribe_button",
-      "src": "docs/gear/ITEMS.md:2951",
+      "src": "docs/gear/ITEMS.md:2952",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "別人的衣服": {
       "id": "part_someone_elses_clothes",
-      "src": "docs/gear/ITEMS.md:2952",
+      "src": "docs/gear/ITEMS.md:2953",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "最低的那個音": {
       "id": "part_lowest_note",
-      "src": "docs/gear/ITEMS.md:2953",
+      "src": "docs/gear/ITEMS.md:2954",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "滿著的那一杯": {
       "id": "part_full_cup",
-      "src": "docs/gear/ITEMS.md:2954",
+      "src": "docs/gear/ITEMS.md:2955",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "看不見的線": {
       "id": "part_invisible_thread",
-      "src": "docs/gear/ITEMS.md:2955",
+      "src": "docs/gear/ITEMS.md:2956",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "毯子的一角": {
       "id": "part_blanket_corner",
-      "src": "docs/gear/ITEMS.md:2956",
+      "src": "docs/gear/ITEMS.md:2957",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "沒有人坐": {
       "id": "part_nobody_sits",
-      "src": "docs/gear/ITEMS.md:2957",
+      "src": "docs/gear/ITEMS.md:2958",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "IV"
     },
     "沒扣上的環": {
       "id": "part_unclasped_ring",
-      "src": "docs/gear/ITEMS.md:2958",
+      "src": "docs/gear/ITEMS.md:2959",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "可以了": {
       "id": "part_its_enough",
-      "src": "docs/gear/ITEMS.md:2959",
+      "src": "docs/gear/ITEMS.md:2960",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "III"
     },
     "落款": {
       "id": "part_sign_off",
-      "src": "docs/gear/ITEMS.md:2960",
+      "src": "docs/gear/ITEMS.md:2961",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "閉著的那一隻": {
       "id": "part_closed_eye",
-      "src": "docs/gear/ITEMS.md:2961",
+      "src": "docs/gear/ITEMS.md:2962",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "IV"
     },
     "反光板": {
       "id": "part_reflector",
-      "src": "docs/gear/ITEMS.md:2962",
+      "src": "docs/gear/ITEMS.md:2963",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "一口氣": {
       "id": "part_one_breath",
-      "src": "docs/gear/ITEMS.md:2963",
+      "src": "docs/gear/ITEMS.md:2964",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "醒著的腺": {
       "id": "part_awake_gland",
-      "src": "docs/gear/ITEMS.md:2964",
+      "src": "docs/gear/ITEMS.md:2965",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "III"
     },
     "營火": {
       "id": "part_campfire",
-      "src": "docs/gear/ITEMS.md:2965",
+      "src": "docs/gear/ITEMS.md:2966",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "III"
     },
     "油墨": {
       "id": "part_ink",
-      "src": "docs/gear/ITEMS.md:2966",
+      "src": "docs/gear/ITEMS.md:2967",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "甜口": {
       "id": "part_sweet_tooth",
-      "src": "docs/gear/ITEMS.md:2967",
+      "src": "docs/gear/ITEMS.md:2968",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "II"
     },
     "Reach 觸覺束": {
       "id": "part_reach_haptic_bundle",
-      "src": "docs/gear/ITEMS.md:2968",
+      "src": "docs/gear/ITEMS.md:2969",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "零件",
       "grade": "III"
     },
     "搖籃": {
       "id": "cyb_cradle",
-      "src": "docs/gear/ITEMS.md:2974",
+      "src": "docs/gear/ITEMS.md:2975",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "設計圖",
       "grade": "II"
     },
     "排好了": {
       "id": "cyb_all_lined_up",
-      "src": "docs/gear/ITEMS.md:2975",
+      "src": "docs/gear/ITEMS.md:2976",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "設計圖",
       "grade": "III"
     },
     "空碗": {
       "id": "cyb_empty_bowl",
-      "src": "docs/gear/ITEMS.md:2976",
+      "src": "docs/gear/ITEMS.md:2977",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "設計圖",
       "grade": "II"
     },
     "第七號放大鏡": {
       "id": "part_seventh_magnifier",
-      "src": "docs/gear/ITEMS.md:2986",
+      "src": "docs/gear/ITEMS.md:2987",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "熔爐的冠軍腰帶": {
       "id": "part_forge_champion_belt",
-      "src": "docs/gear/ITEMS.md:2987",
+      "src": "docs/gear/ITEMS.md:2988",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "I"
     },
     "Wildcard 初版譜": {
       "id": "part_wildcard_first_edition_score",
-      "src": "docs/gear/ITEMS.md:2988",
+      "src": "docs/gear/ITEMS.md:2989",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "七號的發條": {
       "id": "part_seventh_clockwork",
-      "src": "docs/gear/ITEMS.md:2989",
+      "src": "docs/gear/ITEMS.md:2990",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "隔簾": {
       "id": "part_partition_curtain",
-      "src": "docs/gear/ITEMS.md:2990",
+      "src": "docs/gear/ITEMS.md:2991",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "格窗": {
       "id": "part_lattice_window",
-      "src": "docs/gear/ITEMS.md:2991",
+      "src": "docs/gear/ITEMS.md:2992",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "熨痕": {
       "id": "part_iron_crease",
-      "src": "docs/gear/ITEMS.md:2992",
+      "src": "docs/gear/ITEMS.md:2993",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "最後一首": {
       "id": "part_last_song",
-      "src": "docs/gear/ITEMS.md:2993",
+      "src": "docs/gear/ITEMS.md:2994",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "排班表": {
       "id": "part_shift_roster",
-      "src": "docs/gear/ITEMS.md:2994",
+      "src": "docs/gear/ITEMS.md:2995",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "誓約之刃": {
       "id": "part_oath_blade",
-      "src": "docs/gear/ITEMS.md:2995",
+      "src": "docs/gear/ITEMS.md:2996",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "淨化名單": {
       "id": "part_purge_list",
-      "src": "docs/gear/ITEMS.md:2996",
+      "src": "docs/gear/ITEMS.md:2997",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "兵籍牌": {
       "id": "part_service_tag",
-      "src": "docs/gear/ITEMS.md:2997",
+      "src": "docs/gear/ITEMS.md:2998",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "II"
     },
     "縫線": {
       "id": "part_stitching",
-      "src": "docs/gear/ITEMS.md:2998",
+      "src": "docs/gear/ITEMS.md:2999",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "III"
     },
     "空白欄": {
       "id": "part_blank_field",
-      "src": "docs/gear/ITEMS.md:2999",
+      "src": "docs/gear/ITEMS.md:3000",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "III"
     },
     "七月號封面": {
       "id": "part_july_issue_cover",
-      "src": "docs/gear/ITEMS.md:3000",
+      "src": "docs/gear/ITEMS.md:3001",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "III"
     },
     "空白面板": {
       "id": "part_blank_panel",
-      "src": "docs/gear/ITEMS.md:3001",
+      "src": "docs/gear/ITEMS.md:3002",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "III"
     },
     "雲錦・最上": {
       "id": "part_cloud_brocade_mogami",
-      "src": "docs/gear/ITEMS.md:3002",
+      "src": "docs/gear/ITEMS.md:3003",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "III"
     },
     "夜露死苦": {
       "id": "part_yoroshiku",
-      "src": "docs/gear/ITEMS.md:3003",
+      "src": "docs/gear/ITEMS.md:3004",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "III"
     },
     "半拍": {
       "id": "part_half_beat",
-      "src": "docs/gear/ITEMS.md:3004",
+      "src": "docs/gear/ITEMS.md:3005",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "III"
     },
     "緋袴・祓": {
       "id": "part_scarlet_hakama_purification",
-      "src": "docs/gear/ITEMS.md:3005",
+      "src": "docs/gear/ITEMS.md:3006",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "III"
     },
     "束腰的繩": {
       "id": "part_corset_rope",
-      "src": "docs/gear/ITEMS.md:3006",
+      "src": "docs/gear/ITEMS.md:3007",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "III"
     },
     "Servo 一號驅動": {
       "id": "part_servo_unit_one_drive",
-      "src": "docs/gear/ITEMS.md:3007",
+      "src": "docs/gear/ITEMS.md:3008",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "零件",
       "grade": "IV"
     },
     "軟體「社章・一分咲」": {
       "id": "part_soft_guild_badge_s1",
-      "src": "docs/gear/ITEMS.md:3015",
+      "src": "docs/gear/ITEMS.md:3016",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "I"
     },
     "刃「寸止」": {
       "id": "part_blade_edging",
-      "src": "docs/gear/ITEMS.md:3016",
+      "src": "docs/gear/ITEMS.md:3017",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "機構「最後一發」": {
       "id": "part_action_last_shot",
-      "src": "docs/gear/ITEMS.md:3017",
+      "src": "docs/gear/ITEMS.md:3018",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "板材「M4 無主」": {
       "id": "part_plate_m4_ownerless",
-      "src": "docs/gear/ITEMS.md:3018",
+      "src": "docs/gear/ITEMS.md:3019",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "晶片「算盤·貳（青鸞）」": {
       "id": "part_chip_abacus_2_azure_phoenix",
-      "src": "docs/gear/ITEMS.md:3019",
+      "src": "docs/gear/ITEMS.md:3020",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "槍管「青鸞·肆」": {
       "id": "part_barrel_azure_phoenix_4",
-      "src": "docs/gear/ITEMS.md:3020",
+      "src": "docs/gear/ITEMS.md:3021",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "IV"
     },
     "外皮「夜班識別貼」": {
       "id": "part_skin_night_shift_id_patch",
-      "src": "docs/gear/ITEMS.md:3021",
+      "src": "docs/gear/ITEMS.md:3022",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "培養肌「流形・花（原型）」": {
       "id": "part_cultured_muscle_manifold_bloom_prototype",
-      "src": "docs/gear/ITEMS.md:3022",
+      "src": "docs/gear/ITEMS.md:3023",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "藥「白袍 零號」": {
       "id": "drug_white_coat_zero",
-      "src": "docs/gear/ITEMS.md:3023",
+      "src": "docs/gear/ITEMS.md:3024",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "軟體「客服腔」": {
       "id": "part_soft_support_tone",
-      "src": "docs/gear/ITEMS.md:3024",
+      "src": "docs/gear/ITEMS.md:3025",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "外皮「人設貼」": {
       "id": "part_skin_persona_patch",
-      "src": "docs/gear/ITEMS.md:3025",
+      "src": "docs/gear/ITEMS.md:3026",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "軟體「聚光 Director's Cut」": {
       "id": "part_soft_spotlight_directors_cut",
-      "src": "docs/gear/ITEMS.md:3026",
+      "src": "docs/gear/ITEMS.md:3027",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "IV"
     },
     "纖維「回收員的手套」": {
       "id": "part_fiber_collector_gloves",
-      "src": "docs/gear/ITEMS.md:3027",
+      "src": "docs/gear/ITEMS.md:3028",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "外皮「伊甸 原罪」": {
       "id": "part_skin_eden_original_sin",
-      "src": "docs/gear/ITEMS.md:3028",
+      "src": "docs/gear/ITEMS.md:3029",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "IV"
     },
     "板材「誓約甲片」": {
       "id": "part_plate_oath_scale",
-      "src": "docs/gear/ITEMS.md:3029",
+      "src": "docs/gear/ITEMS.md:3030",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "刃「晨禱」": {
       "id": "part_blade_matins",
-      "src": "docs/gear/ITEMS.md:3030",
+      "src": "docs/gear/ITEMS.md:3031",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "外皮「姐妹的臂章」": {
       "id": "part_skin_sister_armband",
-      "src": "docs/gear/ITEMS.md:3031",
+      "src": "docs/gear/ITEMS.md:3032",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "纖維「胭脂 繡」": {
       "id": "part_fiber_rouge_needlework",
-      "src": "docs/gear/ITEMS.md:3032",
+      "src": "docs/gear/ITEMS.md:3033",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "刃「十三骨」": {
       "id": "part_blade_thirteen_bones",
-      "src": "docs/gear/ITEMS.md:3033",
+      "src": "docs/gear/ITEMS.md:3034",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "致動器「齒輪」": {
       "id": "part_actuator_gear",
-      "src": "docs/gear/ITEMS.md:3034",
+      "src": "docs/gear/ITEMS.md:3035",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "纖維「南口」": {
       "id": "part_fiber_south_gate",
-      "src": "docs/gear/ITEMS.md:3035",
+      "src": "docs/gear/ITEMS.md:3036",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "感測器「三毛的鈴」": {
       "id": "part_sensor_calico_bell",
-      "src": "docs/gear/ITEMS.md:3036",
+      "src": "docs/gear/ITEMS.md:3037",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "I"
     },
     "外皮「屋頂的毛皮」": {
       "id": "part_skin_rooftop_fur",
-      "src": "docs/gear/ITEMS.md:3037",
+      "src": "docs/gear/ITEMS.md:3038",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "外皮「白兜帽」": {
       "id": "part_skin_white_hood",
-      "src": "docs/gear/ITEMS.md:3038",
+      "src": "docs/gear/ITEMS.md:3039",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "晶片「祈禱文・回聲」": {
       "id": "part_chip_prayer_text_echo",
-      "src": "docs/gear/ITEMS.md:3039",
+      "src": "docs/gear/ITEMS.md:3040",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "電源「營火」": {
       "id": "part_power_campfire",
-      "src": "docs/gear/ITEMS.md:3040",
+      "src": "docs/gear/ITEMS.md:3041",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "機構「狐火」": {
       "id": "part_action_foxfire",
-      "src": "docs/gear/ITEMS.md:3041",
+      "src": "docs/gear/ITEMS.md:3042",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "纖維「銀章圍裙」": {
       "id": "part_fiber_silver_badge_apron",
-      "src": "docs/gear/ITEMS.md:3042",
+      "src": "docs/gear/ITEMS.md:3043",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "晶片「初版的初版」": {
       "id": "part_chip_first_of_first",
-      "src": "docs/gear/ITEMS.md:3043",
+      "src": "docs/gear/ITEMS.md:3044",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "軟體「壁社團的怪癖」": {
       "id": "part_soft_wall_club_quirk",
-      "src": "docs/gear/ITEMS.md:3044",
+      "src": "docs/gear/ITEMS.md:3045",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "軟體「應援指揮」": {
       "id": "part_soft_cheer_conductor",
-      "src": "docs/gear/ITEMS.md:3045",
+      "src": "docs/gear/ITEMS.md:3046",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "板材「孤星」": {
       "id": "part_plate_lonestar",
-      "src": "docs/gear/ITEMS.md:3046",
+      "src": "docs/gear/ITEMS.md:3047",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "I"
     },
     "纖維「素衣」": {
       "id": "part_fiber_plain_robe",
-      "src": "docs/gear/ITEMS.md:3047",
+      "src": "docs/gear/ITEMS.md:3048",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "軟體「竊感・夜茶」": {
       "id": "part_soft_sense_theft_night_tea",
-      "src": "docs/gear/ITEMS.md:3048",
+      "src": "docs/gear/ITEMS.md:3049",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "感測器「白金三號的聽診」": {
       "id": "part_sensor_platinum_three_auscultation",
-      "src": "docs/gear/ITEMS.md:3049",
+      "src": "docs/gear/ITEMS.md:3050",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "致動器「織姬的關節」": {
       "id": "part_actuator_weaver_joint",
-      "src": "docs/gear/ITEMS.md:3050",
+      "src": "docs/gear/ITEMS.md:3051",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "晶片「許可章」": {
       "id": "part_chip_permit_seal",
-      "src": "docs/gear/ITEMS.md:3051",
+      "src": "docs/gear/ITEMS.md:3052",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "III"
     },
     "軟體「笑容考核（員工版）」": {
       "id": "part_soft_smile_audit_staff_edition",
-      "src": "docs/gear/ITEMS.md:3052",
+      "src": "docs/gear/ITEMS.md:3053",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "I"
     },
     "外皮「線民證」": {
       "id": "part_skin_informant_card",
-      "src": "docs/gear/ITEMS.md:3053",
+      "src": "docs/gear/ITEMS.md:3054",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "機械神經元「冷卻迴路」": {
       "id": "part_mech_neuron_cooling_loop",
-      "src": "docs/gear/ITEMS.md:3054",
+      "src": "docs/gear/ITEMS.md:3055",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "II"
     },
     "感測器「七號的眼睛」": {
       "id": "part_sensor_seventh_eye",
-      "src": "docs/gear/ITEMS.md:3055",
+      "src": "docs/gear/ITEMS.md:3056",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "I"
     },
     "小滿": {
       "id": "part_xiaoman",
-      "src": "docs/gear/ITEMS.md:3067",
+      "src": "docs/gear/ITEMS.md:3068",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "V"
     },
     "第零號": {
       "id": "part_number_zero",
-      "src": "docs/gear/ITEMS.md:3068",
+      "src": "docs/gear/ITEMS.md:3069",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "V"
     },
     "第一聲": {
       "id": "part_first_voice",
-      "src": "docs/gear/ITEMS.md:3069",
+      "src": "docs/gear/ITEMS.md:3070",
       "section": "出身與路數的線",
       "table": "名字",
       "grade": "V"
     },
     "不留痕": {
       "id": "cyb_no_trace",
-      "src": "docs/gear/ITEMS.md:3075",
+      "src": "docs/gear/ITEMS.md:3076",
       "section": "出身與路數的線",
       "table": "設計圖",
       "grade": "V"
     },
     "白手套・無垢": {
       "id": "part_whiteglove_immaculate",
-      "src": "docs/gear/ITEMS.md:3081",
+      "src": "docs/gear/ITEMS.md:3082",
       "section": "中間人、夥伴與奪的線",
       "table": "名字",
       "grade": "V"
     },
     "冰后的鑰匙": {
       "id": "part_ice_queen_key",
-      "src": "docs/gear/ITEMS.md:3082",
+      "src": "docs/gear/ITEMS.md:3083",
       "section": "中間人、夥伴與奪的線",
       "table": "名字",
       "grade": "V"
     },
     "散華": {
       "id": "part_scatter_blossom",
-      "src": "docs/gear/ITEMS.md:3083",
+      "src": "docs/gear/ITEMS.md:3084",
       "section": "中間人、夥伴與奪的線",
       "table": "名字",
       "grade": "V"
     },
     "空椅": {
       "id": "part_empty_chair",
-      "src": "docs/gear/ITEMS.md:3089",
+      "src": "docs/gear/ITEMS.md:3090",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "名字",
       "grade": "V"
     },
     "千眼": {
       "id": "part_thousand_eyes",
-      "src": "docs/gear/ITEMS.md:3090",
+      "src": "docs/gear/ITEMS.md:3091",
       "section": "流竄 AI 的線（關係與感官）",
       "table": "名字",
       "grade": "V"
     },
     "下一版": {
       "id": "part_next_edition",
-      "src": "docs/gear/ITEMS.md:3100",
+      "src": "docs/gear/ITEMS.md:3101",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "名字",
       "grade": "V"
     },
     "預設值": {
       "id": "part_default_value",
-      "src": "docs/gear/ITEMS.md:3101",
+      "src": "docs/gear/ITEMS.md:3102",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "名字",
       "grade": "V"
     },
     "Endless": {
       "id": "part_endless",
-      "src": "docs/gear/ITEMS.md:3102",
+      "src": "docs/gear/ITEMS.md:3103",
       "section": "流竄 AI 的線（身體、扮相與夜后）",
       "table": "名字",
       "grade": "V"
     },
     "刃「千歲」": {
       "id": "part_blade_chitose",
-      "src": "docs/gear/ITEMS.md:3108",
+      "src": "docs/gear/ITEMS.md:3109",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "V"
     },
     "晶片「夜曲 first light」": {
       "id": "part_chip_nocturne_first_light",
-      "src": "docs/gear/ITEMS.md:3109",
+      "src": "docs/gear/ITEMS.md:3110",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "V"
     },
     "神經元「熔線 爐心」": {
       "id": "part_neuron_meltline_furnace_core",
-      "src": "docs/gear/ITEMS.md:3110",
+      "src": "docs/gear/ITEMS.md:3111",
       "section": "勢力與其他的線",
       "table": "名稱",
       "grade": "V"
     },
     "構裝「服務中斷」": {
       "id": "cs_service_down",
-      "src": "docs/gear/ITEMS.md:3120",
+      "src": "docs/gear/ITEMS.md:3121",
       "section": "沉船帶（船魂的掉落）",
       "table": "名字",
       "grade": "V"
     },
     "構裝「最後一班」": {
       "id": "cs_last_train",
-      "src": "docs/gear/ITEMS.md:3124",
+      "src": "docs/gear/ITEMS.md:3125",
       "section": "沉船帶（船魂的掉落）",
       "table": "名字",
       "grade": "V"
     },
     "構裝「還原點」": {
       "id": "cs_restore_point",
-      "src": "docs/gear/ITEMS.md:3128",
+      "src": "docs/gear/ITEMS.md:3129",
       "section": "沉船帶（船魂的掉落）",
       "table": "名字",
       "grade": "V"
     },
     "程式「讀取中」": {
       "id": "cs_loading",
-      "src": "docs/gear/ITEMS.md:3132",
+      "src": "docs/gear/ITEMS.md:3133",
       "section": "沉船帶（船魂的掉落）",
       "table": "名字",
       "grade": "V"
     },
     "野馬": {
       "id": "mf_mustang",
-      "src": "docs/gear/ITEMS.md:3201",
+      "src": "docs/gear/ITEMS.md:3202",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～IV"
     },
     "M-40 戰時型": {
       "id": "mf_m_40_wartime_type",
-      "src": "docs/gear/ITEMS.md:3202",
+      "src": "docs/gear/ITEMS.md:3203",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "I～II"
     },
     "女武神": {
       "id": "mf_valkyrie",
-      "src": "docs/gear/ITEMS.md:3203",
+      "src": "docs/gear/ITEMS.md:3204",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～IV"
     },
     "戰姬機": {
       "id": "mf_idol_warrior_mech",
-      "src": "docs/gear/ITEMS.md:3204",
+      "src": "docs/gear/ITEMS.md:3205",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III～V（蕾、咲、花冠）"
     },
     "御劍": {
       "id": "mf_sword",
-      "src": "docs/gear/ITEMS.md:3205",
+      "src": "docs/gear/ITEMS.md:3206",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III～IV"
     },
     "聖騎士": {
       "id": "mf_paladin",
-      "src": "docs/gear/ITEMS.md:3207",
+      "src": "docs/gear/ITEMS.md:3208",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III～IV"
     },
     "鵲橋": {
       "id": "mf_magpie_bridge",
-      "src": "docs/gear/ITEMS.md:3208",
+      "src": "docs/gear/ITEMS.md:3209",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～III"
     },
     "拼裝機": {
       "id": "mf_jury_mech",
-      "src": "docs/gear/ITEMS.md:3209",
+      "src": "docs/gear/ITEMS.md:3210",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～IV"
     },
     "痛甲": {
       "id": "mf_itasha_armor",
-      "src": "docs/gear/ITEMS.md:3211",
+      "src": "docs/gear/ITEMS.md:3212",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "I～II（初版、再版）"
     },
     "回收者": {
       "id": "mf_salvager",
-      "src": "docs/gear/ITEMS.md:3212",
+      "src": "docs/gear/ITEMS.md:3213",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "I～III"
     },
     "試作零號": {
       "id": "mf_proto_zero",
-      "src": "docs/gear/ITEMS.md:3213",
+      "src": "docs/gear/ITEMS.md:3214",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "II～III"
     },
     "老七": {
       "id": "mf_old_seven",
-      "src": "docs/gear/ITEMS.md:3215",
+      "src": "docs/gear/ITEMS.md:3216",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III"
     },
     "雛": {
       "id": "mf_chick",
-      "src": "docs/gear/ITEMS.md:3216",
+      "src": "docs/gear/ITEMS.md:3217",
       "section": "14.2 機甲",
       "table": "名字",
       "grade": "III"
     },
     "街車": {
       "id": "vh_street_1",
-      "src": "docs/gear/ITEMS.md:3264",
+      "src": "docs/gear/ITEMS.md:3265",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "夜櫻": {
       "id": "vh_yozakura",
-      "src": "docs/gear/ITEMS.md:3265",
+      "src": "docs/gear/ITEMS.md:3266",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "咆哮": {
       "id": "vh_howl",
-      "src": "docs/gear/ITEMS.md:3266",
+      "src": "docs/gear/ITEMS.md:3267",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "二手夜櫻": {
       "id": "vh_yozakura_used",
-      "src": "docs/gear/ITEMS.md:3267",
+      "src": "docs/gear/ITEMS.md:3268",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "二手咆哮": {
       "id": "vh_howl_used",
-      "src": "docs/gear/ITEMS.md:3268",
+      "src": "docs/gear/ITEMS.md:3269",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "二手轎車": {
       "id": "vh_sedan_1",
-      "src": "docs/gear/ITEMS.md:3270",
+      "src": "docs/gear/ITEMS.md:3271",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "騾子": {
       "id": "vh_mule",
-      "src": "docs/gear/ITEMS.md:3271",
+      "src": "docs/gear/ITEMS.md:3272",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "二手騾子": {
       "id": "vh_mule_used",
-      "src": "docs/gear/ITEMS.md:3272",
+      "src": "docs/gear/ITEMS.md:3273",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "I"
     },
     "改裝車": {
       "id": "vh_rigged",
-      "src": "docs/gear/ITEMS.md:3273",
+      "src": "docs/gear/ITEMS.md:3274",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "雲梭": {
       "id": "vh_cloudshuttle",
-      "src": "docs/gear/ITEMS.md:3275",
+      "src": "docs/gear/ITEMS.md:3276",
       "section": "14.3 載具",
       "table": "名字",
       "grade": "II～III"
     },
     "渦輪加壓": {
       "id": "vm_turbo",
-      "src": "docs/gear/ITEMS.md:3288",
+      "src": "docs/gear/ITEMS.md:3289",
       "section": "14.3 載具",
       "table": "名字"
     },
     "大型貨架": {
       "id": "vm_rack_big",
-      "src": "docs/gear/ITEMS.md:3289",
+      "src": "docs/gear/ITEMS.md:3290",
       "section": "14.3 載具",
       "table": "名字"
     },
     "加大後車廂": {
       "id": "vm_trunk",
-      "src": "docs/gear/ITEMS.md:3290",
+      "src": "docs/gear/ITEMS.md:3291",
       "section": "14.3 載具",
       "table": "名字"
     },
     "加厚裝甲板": {
       "id": "vm_plate",
-      "src": "docs/gear/ITEMS.md:3291",
+      "src": "docs/gear/ITEMS.md:3292",
       "section": "14.3 載具",
       "table": "名字"
     },
     "加油站與修車廠": {
       "id": "gas_garage",
-      "src": "docs/gear/ITEMS.md:3297",
+      "src": "docs/gear/ITEMS.md:3298",
       "section": "14.3 載具",
       "table": "名字"
     },
     "二手車行": {
       "id": "used_car_lot",
-      "src": "docs/gear/ITEMS.md:3298",
+      "src": "docs/gear/ITEMS.md:3299",
       "section": "14.3 載具",
       "table": "名字"
     },
     "載具改裝": {
       "id": "vehicle_mod_shop",
-      "src": "docs/gear/ITEMS.md:3299",
+      "src": "docs/gear/ITEMS.md:3300",
       "section": "14.3 載具",
       "table": "名字"
     },
     "雙聯輕機槍": {
       "id": "mw_twin_lmg",
-      "src": "docs/gear/ITEMS.md:3318",
+      "src": "docs/gear/ITEMS.md:3319",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "火箭莢艙": {
       "id": "mw_rocket_pod",
-      "src": "docs/gear/ITEMS.md:3319",
+      "src": "docs/gear/ITEMS.md:3320",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "舊式機槍": {
       "id": "mw_old_mg",
-      "src": "docs/gear/ITEMS.md:3320",
+      "src": "docs/gear/ITEMS.md:3321",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"
     },
     "衝鋒機砲": {
       "id": "mw_burst_autocannon",
-      "src": "docs/gear/ITEMS.md:3321",
+      "src": "docs/gear/ITEMS.md:3322",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"
     },
     "刃臂": {
       "id": "mw_blade_arm",
-      "src": "docs/gear/ITEMS.md:3322",
+      "src": "docs/gear/ITEMS.md:3323",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "粒子刃": {
       "id": "mw_particle_blade",
-      "src": "docs/gear/ITEMS.md:3323",
+      "src": "docs/gear/ITEMS.md:3324",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "IV"
     },
     "主砲": {
       "id": "mw_main_cannon",
-      "src": "docs/gear/ITEMS.md:3324",
+      "src": "docs/gear/ITEMS.md:3325",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "IV"
     },
     "智慧步槍": {
       "id": "mw_smart_rifle",
-      "src": "docs/gear/ITEMS.md:3325",
+      "src": "docs/gear/ITEMS.md:3326",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "飛劍": {
       "id": "mw_flying_sword",
-      "src": "docs/gear/ITEMS.md:3326",
+      "src": "docs/gear/ITEMS.md:3327",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "IV"
     },
     "雷公・機載": {
       "id": "mw_thunder_god_onboard",
-      "src": "docs/gear/ITEMS.md:3327",
+      "src": "docs/gear/ITEMS.md:3328",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "電漿大劍": {
       "id": "mw_plasma_greatsword",
-      "src": "docs/gear/ITEMS.md:3328",
+      "src": "docs/gear/ITEMS.md:3329",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "霰彈砲": {
       "id": "mw_shotgun_cannon",
-      "src": "docs/gear/ITEMS.md:3329",
+      "src": "docs/gear/ITEMS.md:3330",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "鉻改手砲": {
       "id": "mw_chrome_hand_cannon",
-      "src": "docs/gear/ITEMS.md:3330",
+      "src": "docs/gear/ITEMS.md:3331",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "III"
     },
     "撞角": {
       "id": "mw_ram",
-      "src": "docs/gear/ITEMS.md:3331",
+      "src": "docs/gear/ITEMS.md:3332",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"
     },
     "輕機槍（撿來的）": {
       "id": "mw_lmg_scavenged",
-      "src": "docs/gear/ITEMS.md:3332",
+      "src": "docs/gear/ITEMS.md:3333",
       "section": "14.4 機甲的武裝",
       "table": "名字",
       "grade": "II"

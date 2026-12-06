@@ -115,7 +115,8 @@ class TestNewLines(Base):
     def test_ex_kajiwara_keeps_done_guard(self):
         req = self.q['ex_kajiwara']['start']['requires']
         self.assertIn('os_kajiwara_done', req['flags_none'])
-        self.assertIn('fc_police_end_dirty', req['flags_any'])
+        # IMP-47：任一旗標（fc_police_end_dirty 或戰敗事件 df_police_cell 立的 df:detained）
+        self.assertEqual([c['key'] for c in req['all'][0]['of']], ['story:fc_police_end_dirty', 'df:detained'])
 
     def test_option_text_has_no_bold_marks(self):
         for i, e in self.q.items():

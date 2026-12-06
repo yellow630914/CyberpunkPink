@@ -180,6 +180,24 @@ class TestLines(Base):
                             self.assertTrue(x.get('pilot'), e['id'])
 
 
+class TestStartsAndLater(Base):
+    def test_fc_starts_read(self):
+        self.assertEqual(self.q['fc_nectar']['start']['kind'], 'board')
+        self.assertTrue(self.q['fc_nectar']['start']['text'])
+        self.assertEqual(self.q['fc_eden']['start']['kind'], 'block')
+        self.assertNotIn('where', self.q['fc_eden']['start'])
+        self.assertEqual(self.q['fc_blackspring']['start']['kind'], 'block')
+
+    def test_later_effect(self):
+        c = _cx(line='cp_yuzu')
+        out, ps, _ = parse_outcome('設 `a_b`；`later { npc: npc_yuzu, after_hours: 1440, flags: [cp_yuzu_taken], requires: { flags_none: [x_y] } }`', c)
+        self.assertEqual(ps, [])
+        self.assertEqual(out['later'], {'npc': 'npc_yuzu', 'after_hours': 1440, 'flags': {'cp_yuzu_taken': True}, 'requires': {'flags_none': ['x_y']}})
+
+    def test_item_b2_in_dict(self):
+        self.assertTrue(NAMES.item('B2 的培養紀錄'))
+
+
 class TestDefeatDetained(unittest.TestCase):
     def test_df_police_cell_sets_flag(self):
         p = os.path.join(IMPORT, 'out', 'defeat_event.json')

@@ -105,6 +105,8 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
             nid = cx.names.npc(cand) if cand else None
             if nid:
                 break
+        if not nid and pm3:
+            paren_place = pm3.group('p')   # 人不在 NPCS：場所還是要（改成街區開頭，見下）
         if nid:
             paren_npc = nid
             paren_place = (pm3.group('p') if pm3 else None) or (tailp.strip() or None)
@@ -147,7 +149,19 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
             reqs[k] = v
     if kind == 'npc':
         who = paren_npc or cx.npc
-        if who is None:
+        if who is None and paren_place:
+            # 開頭的人不在 NPCS（沒有名字的人，例：回收員）：改成街區開頭，場所照括號，人物留在開頭的說明（暫定；DOC-Q4 的 fc_sweetheart 同一種近似）
+            alts0 = cx.places.parse(paren_place, cx.npc, cx.districts)
+            if alts0 and alts0[0].at.get('where') == 'block':
+                start['kind'] = 'block'
+                start['block'] = alts0[0].at['block']
+                if alts0[0].at.get('facility'):
+                    start['facility'] = alts0[0].at['facility']
+                probs.append(prob('approx', text, f'開頭的人（{paren[:20] if paren else ""}）不在 NPCS：暫定改成街區開頭，場所照括號（暫定）', hold=False))
+                who = '-'
+        if who == '-':
+            pass
+        elif who is None:
             probs.append(prob('dict-miss', text, '開頭是 npc，但開頭括號與這條線的標題都查不到人物（NPCS 的名字）'))
         else:
             start['npc'] = who
@@ -155,9 +169,21 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
             alts = cx.places.parse(paren_place, cx.npc, cx.districts)
             if alts:
                 where_at = alts[0].at
-        if where_at and where_at.get('where') == 'block':
+        if where_at and where_at.get('where') == 'block' and who != '-':
             start['where'] = dict(where_at)
     elif kind in ('block', 'board'):
+        note = getattr(cx, 'start_note', '') or ''
+        if (where_at is None or where_at.get('where') != 'block') and note:
+            # 開頭沒寫地點：讀「開頭的說明」第一段的場所（暫定）；board 的牆報字讀說明裡「…」
+            head = re.split(r'[：:，,。]', norm(note), maxsplit=1)[0]
+            alts1 = cx.places.parse(head, cx.npc, cx.districts)
+            if alts1 and alts1[0].at.get('where') == 'block':
+                where_at = alts1[0].at
+                probs.append(prob('approx', text, f'開頭沒寫地點，照「開頭的說明」讀成街區 {where_at["block"]}（暫定）', hold=False))
+            if kind == 'board' and board_text is None:
+                bq = re.search(r'「([^」]+)」', note)
+                if bq:
+                    board_text = bq.group(1)
         if where_at is None or where_at.get('where') != 'block':
             probs.append(prob('dict-miss', text, f'開頭是 {kind}，但讀不出街區（地點寫法見 DATA 14.4）'))
         else:
@@ -170,7 +196,11 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
             else:
                 start['text'] = board_text
     if kind == 'rogue':
-        start['rogue'] = cx.prefix.split('_', 1)[1] if '_' in cx.prefix else ''
+        rid = _rogue_id(getattr(cx, 'rogue_tag', '')) or _rogue_id(getattr(cx, 'title_name', ''))
+        if rid:
+            start['rogue'] = rid
+        else:
+            probs.append(prob('dict-miss', text, f'開頭是 rogue，但標題「{getattr(cx, "title_name", "")}」對不到流竄 AI（rogue_ai 的名字）'))
     if reqs:
         start['requires'] = reqs
     return start
@@ -476,6 +506,23 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
         if fo:
             opt['fail'] = fo
     return opt
+
+
+_ROGUE: dict | None = None
+
+
+def _rogue_id(name: str) -> str | None:
+    """流竄 AI 的 id：線的標題（「媽咪」）對 rogue_ai 內容的 name，剛好一筆才用。"""
+    global _ROGUE
+    if _ROGUE is None:
+        _ROGUE = {}
+        p = os.path.join(HERE, 'out', 'rogue_ai.json')
+        if os.path.exists(p):
+            with open(p, encoding='utf-8') as fh:
+                for x in json.load(fh):
+                    _ROGUE.setdefault(x['name'], []).append(x['id'])
+    ids = _ROGUE.get(name.strip())
+    return ids[0] if ids and len(ids) == 1 else None
 
 
 def _hoist(holder: dict, out: dict) -> dict:
@@ -786,6 +833,10 @@ def _sanitize_effects(e: dict, probs: list, names: Names, qid: str) -> None:
 
     walk(e.get('nodes'))
     walk(e.get('endings'))
+    for n in e.get('nodes', []):   # check 點只寫了 fail（成功沒有結果）：補空的 success（引擎要有；沒有加任何東西）
+        if n.get('kind') == 'check' and 'success' not in n:
+            n['success'] = {}
+            probs.append(prob('approx', f'{qid} 點 {n.get("id")}', 'check 點原文只寫失敗的結果：success 補空的 {}（成功時沒有任何結果；暫定）', hold=False))
 
 
 def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collections.Counter) -> dict:
@@ -799,6 +850,10 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     cx.line_id = qid
     cx.places = names.places
     st0 = sec.fields.get('開頭', (0, ''))[1]
+    cx.title_name = title_name
+    _tm = re.search(r'`rogue:([^`]+)`', sec.fields.get('標籤', (0, ''))[1])   # 標籤的第一個 `rogue:名` 是這條線的流竄 AI
+    cx.rogue_tag = _tm.group(1).strip() if _tm else ''
+    cx.start_note = sec.fields.get('開頭的說明', (0, ''))[1]
     cx.districts = [names.districts[k] for k in sorted((k for k in names.districts if k in st0), key=st0.index)]
     cx.short = qid.split('_', 1)[1] if '_' in qid else qid
     cx.named = named_bases([l for _, l in sec.tail])   # IMP-47：「具名敵人」的 base（戰鬥點的 foes 近似）

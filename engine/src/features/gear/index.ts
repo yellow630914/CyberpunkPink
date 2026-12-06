@@ -7,7 +7,7 @@
 //   數字  武器與護甲讀核心 productOf 的 stats（零件、drawback、帶著的怪癖、精工的 bonus 都在裡面；沒有這些時和 M1 一樣）
 //   內容  gear_rule（規則表，overridable，id: default；rules.ts）：負重、超重的懲罰、風格一致的加成、曝露度的兩個定值、染色的價錢與時間；
 //         設計圖（護甲與服裝）多讀 style、exposure、long；外皮零件多讀 style_tag 與 stats.style、stats.exposure；設施種類多讀 dye（店家代染）；物品（飾品）多讀 style
-//         服裝物品（category clothing；M7-small-16，dev/adr/0071）多讀 covers、exposure、long、style：寫了 covers 的當成「護甲 0、沒有槽的護甲設計圖」穿
+//         服裝物品（category clothing；M7-small-16，dev/adr/0072）多讀 covers、exposure、long、style：寫了 covers 的當成「護甲 0、沒有槽的護甲設計圖」穿
 //         （model.ts 的 clothingBlueprint；穿著格記物品 id，和飾品一樣）；標籤寫 acc:leg、acc:neck 的服裝（襪）戴在飾品格。欄位格式在核心（legal.ts 的 clothingWearProblems）
 //   數值  exposure（0～3）、style_value、carry_load、carry_cap（look.ts、weight.ts；義體的致動器之後用被動效果加 carry_cap）
 //   條件  exposure { min?, max? }、style { tag, min? }（看得到的那幾件裡這個標籤的風格值合計，沒寫 min 是至少 1）；用到別人登記的：at_facility、at_home

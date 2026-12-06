@@ -12,7 +12,7 @@
 //   掛點  bill.collect（每一處一項：家叫 rent、安全屋叫 rent:<id>；買斷的是管理費）、bill.settled（沒付成就累計欠繳週數，欠到 lock_weeks 週門鎖被換掉，付清才開）：
 //         宣告在 features/bills，這裡只掛處理函式；
 //   掛鉤  game.new（內容裡有 start 的住處，主角一開始就租著它、不收押金）、save.loaded（舊存檔的 ext.rest.home 搬成一個家，搬完清掉）、time.passed（工期到了：發 home.built）
-//         report.before（建角提交 creation.commit：照出身的 residence 換家，人還沒站在街區時用 world 的效果 move 放到那一處；start.ts，M7-small-16，dev/adr/0071）
+//         report.before（建角提交 creation.commit：照出身的 residence 換家，人還沒站在街區時用 world 的效果 move 放到那一處；start.ts，M7-small-16，dev/adr/0072）
 //   內容  出身（origin）多讀選填的 residence（開局的住處 id；ready 擋查不到的）
 //   格子  usesOf：人站在自己住處的設施上（每個住處每一級都有版面：自己的或內建的）列「回家」（鎖著的灰掉）；在家的地圖上站在大門列「出門」；peopleOn：家的地圖上回答住戶、家務、訪客站的格子（presence.ts；位置由 people.ts 的 personSpot 推導，不存檔）
 //   狀態  state.ext.home：{ bases: Record<id, Base>, main, seq, inside }（形狀見 model.ts；只經由報告裡的 ext 變更寫）

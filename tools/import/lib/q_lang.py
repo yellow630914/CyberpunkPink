@@ -504,6 +504,8 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
     laters: list = []
     xp = 0
     s = _clean(re.sub(r'(?<=\d),(?=\d{3})', '', text))   # C$1,800 的千分位逗號
+    # 括號裡寫明「只寫在正文／沒有讀者」的是說明，不是效果（例：fc_nectar「培養時間 −1 週只寫在正文」曾被讀成 time −1 小時）
+    s = re.sub(r'[（(][^（）()]*(?:只寫在正文|沒有讀者)[^（）()]*[）)]', '', s)
     for sent in split_top(s, '。', keep_empty=False):
         m = re.match(r'^\s*敘述\s*[：:]\s*(.+)$', sent, re.S)
         if m:   # IMP-44：整句是敘述（引擎沒有對應效果：感載少一點、多一個選項…）；留在 outcome.text，不丟

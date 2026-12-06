@@ -1677,6 +1677,19 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 
 **無人機 `drone`**（M7-engine-D；ITEMS 3.2 節、COMBAT_SYSTEM 9.1 節）：這件物品是一台無人機的型號。`{ kind, grade, net?, ram? }`：`kind` 是 `attack`、`shield`、`scout`、`medic`、`jammer`；`grade` 1～4（I～IV 級，生命與護甲照等級）；`net: true` 是內海的守衛程式（只在內海列）；`ram` 是內海指揮它開火花的 RAM（0 以上的整數，沒寫是 0）；不認得的鍵擋下。無人機物品的 id 慣例是 `drn_`，`category` 寫 `misc`。放在快取格，開打時一件變成一台（summons 的 `DroneDef`，名字與 `item` 照物品），照 9.1 節放出、指揮、收回；不是消耗品，戰後不扣。
 
+**服裝怎麼穿 `covers`、`exposure`、`long`、`style`**（M7-small-16，dev/adr/0072；[ITEMS](../gear/ITEMS.md) 7.1 節的成品服裝；轉換器 `tools/import/items.py` 照 7.1 節的小節與欄位填）：`covers`、`exposure`、`long` 只有 `category: clothing` 能寫（別的類別寫了擋載入）。
+
+- `covers`：佔哪幾個穿著格（[EQUIPMENT](../gear/EQUIPMENT.md) 第 2 節）的陣列：`head`、`face`、`upper`、`lower`、`outer`、`hands`、`shoes`、`underwear_top`、`underwear_bottom`（護甲格 `armor` 不行），至少一格、不重複；連身寫 `["upper", "lower"]`。**寫了才穿得上**：引擎（`features/gear`）把它當成一張護甲 0、沒有槽、輕甲的護甲設計圖穿，穿著格記的是**物品 id**（組出來的成品記 uid）；重量照物品的 `weight`。
+- `exposure`：0～3 的整數，曝露度（EQUIPMENT 第 5 節；真空的算法照舊），沒寫是 0。
+- `long`：`true` 是長外套（扣上時全身最多 1）。
+- `style`：`{ tag, value }`，風格表 `style_tag` 的 id 與風格值（飾品原本就有這一欄，服裝同一個寫法）。7.1 節寫了兩個風格的，現在只轉第一個。
+- **襪**：不寫 `covers`，標籤寫 `acc:leg`（戴在腿的飾品格，EQUIPMENT 第 3 節）。
+- 沒寫 `covers`、也不是戴在飾品格的服裝：載入時警告（不擋），要穿時擋下「（名字）的資料沒寫穿在哪一格，還不能穿。」
+
+```json
+{ "id": "wear_alley_hoodie", "name": "巷口連帽T", "category": "clothing", "grade": 1, "size": 1, "legal": "free", "price": 170, "style": { "tag": "street", "value": 1 }, "covers": ["upper"], "exposure": 0 }
+```
+
 ```json
 { "id": "drn_little_bee_200", "name": "小蜂-200", "category": "misc", "grade": 2, "size": 2, "legal": "register", "price": 2750, "drone": { "kind": "scout", "grade": 2 } }
 ```
@@ -2434,6 +2447,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | 家園的其他欄位（M5 收尾修正批；暫定） | `HomeState.depot { furniture, stacks, cash }`（寄放處，[DOWNTIME](DOWNTIME.md) 7.13 節，舊存檔當空的）；`BillLine.detail`（選填，帳單行的式子）與變更 `bills.writeoff { amount }`（補繳房租付清時扣掉帳單累積的同一筆欠款）；衍生數值 `roster_reliability`（away 定義，基礎是 `away_rule.reliability_default`、0～100；名冊接上時加 provider）；`FallView.house { live_mult, tape }`（簾後館落幕的視圖；`FallRecord` 多選填 `live_mult`、`tape`）；`PersonView.job_id`／`mode`、`roomsView` 每間房的 `tiles`（地板格位置）與 `rects`（外框）、`BaseView.pending` 每筆的 `w`／`h`、`BaseView.move_each`／`move_count`／`move_total`、`Listing.facility`、`ShopView.franchise_cut`、`ComfortTierView.effect_text`、`SocialOdds` 型別；`shop_trouble` 觸發點的 `where` 多 `shop`（店的種類）；報告 `home.depot`（寄放處進出，`system`）、`home.lie_low`（請名冊成員躲風頭） |
 | 條件（店面，M5-shop） | `has_shop { shop? }`（有開著的店，`shop` 寫種類）；`at_own_shop { shop? }`（人站在自己的店裡：一樓的地圖或那個住處的設施上）。欄位名是 `shop`，不是 `kind` |
 | 出身的記號（M7-small-15；dev/adr/0070；暫定） | 建角放進主角時，`actor.ext.origin` 多兩個選填的字：`corp`（前公司的勢力 id：出身好感給的那一家勢力 `class` 是 `corp` 才有，企業出身是十二家選一，選的那一家就是；其他出身沒有）、`fixer`（出身的中間人〔第一個中間人〕的 `fixer` id，讀出身內容的選填欄位 `fixer`；資料沒寫就沒有）。出身內容多一個選填欄位 `fixer: '<fixer id>'`（核心的 `OriginEntry` 不收這一欄，由 creation 讀；載入時查是不空的文字，內容裡有中間人時還查得到）。條件 `origin { id?, corp?, fixer? }`：`id` 是出身的 id；`corp: true` 是有前公司（企業出身）、寫勢力 id 是前公司就是那一家；`fixer: true` 是有出身的中間人、寫 `fixer` 的 id 是就是那一位；三個至少寫一個、寫了的都要對上；`true` 以外的布林不收（沒有前公司用 `not`）；看主角。事件的屬性代號 `$pc.corp`（前公司的勢力）、`$pc.fixer`（中間人的 fixer id）、`$pc.fixer_npc`（中間人的 NPC id，給 `affinity` 用）：導演問掛點 `director.role`，creation 只替主角答，沒有就換不到、那一筆整筆略過。**任務（quest）的效果也可以寫這三個代號**（M7-small-17，dev/adr/0071；見 14.4 節「任務效果的主角代號」），任務文件的寫法見 dev/work/M7-small-17.md |
+| 出身的開局住處（M7-small-16；dev/adr/0072；表上多數暫定） | 出身內容多一個選填欄位 `residence: '<residence id>'`（核心的 `OriginEntry` 不收這一欄，由 home 讀；載入時查是住處的 id、查得到，不然擋載入）。建角提交那一份報告（`creation.commit`）裡，home 在掛點 `report.before` 照它換家（家還是起點給的那一份才換；不收押金），人還沒站在任何街區時用 world 的效果 `move` 站到那一處的街區（住處寫了 `facility` 站在設施上）。沒寫的出身用 `start: true` 的住處。七個出身的值見 [CHARACTER](CHARACTER.md) 2.3 節（匯入 `tools/import/legacy_copy.py` 讀那張表） |
 | 旗標與報告（店面，M5-shop） | 旗標 `doujin_stall`（同人工坊週六有攤位）、`clinic_license`（診所有執照，沒有就是黑診所）、`eden_franchise`（接受伊甸園加盟）。報告 `shop.open`（deal）、`shop.manager`、`shop.shift`（`downtime`，觸發點 `work`；帶夥伴時多一拍 `shop.partner`，M7-economy-gaps）、`shop.close`、`shop.trouble`（大失敗那一週接在帳單之後，觸發點 `shop_trouble`）；帳單項目 id 前綴 `shop:`（營運費是第 9 項）；記號變更 `shop.mark`。要有人註冊才發效果：`clue`、`owed_to_pc`、`affinity`、`item`、`fame`、`insight`、`subs`、`footage`、`favor`、`hostility` |
 | `home_mod`（規則表） | 改裝：`name`、`cost`、`days`、`effect: { key, value? }`。內建五種：`hidden`（`stash`）、`shield`（`conceal` +1）、`power`（`power`）、`door`（`door_dc` +4）、`camera`（`camera`）；資料裡同 id 的整筆取代，新的 id 加進去，效果的鍵由讀的功能認 |
 | `curtain_rule.board`（簾後館檔期榜；M5-curtain-board；數字都暫定） | `{ teams: 7（別隊幾隊）, runs: [1, 3]（每隊每週幾場）, heat: [25, 95]（每場的場熱落在哪）, top: 3（前幾名有獎）, month_weeks: 4（月榜一段幾週）, names: string[]（別隊代號，預設「甲隊」～「庚隊」；不夠用天干再用序號）}`。狀態 `state.ext.curtain.board`：`{ weeks: [{ index, tier, mine, rank, others（由高到低）, prize }]（最近八週）, month: { from, mine, others } }`。報告 `curtain.board`（`downtime`；月結那一週多一拍 `curtain.board.month`）。別隊只有代號與一個數字，沒有內容 |

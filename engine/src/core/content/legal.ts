@@ -62,7 +62,7 @@ export function itemIsClothing(e: { category?: unknown }): boolean {
 }
 
 /**
- * 服裝物品能佔的穿著格（M7-small-16；dev/adr/0071）：穿著 10 格扣掉護甲格（ITEMS 7.1 節「穿著 10 格，護甲格除外」）。
+ * 服裝物品能佔的穿著格（M7-small-16；dev/adr/0072）：穿著 10 格扣掉護甲格（ITEMS 7.1 節「穿著 10 格，護甲格除外」）。
  * 等於 product.ts 的 WEAR_SLOTS 去掉 armor；這一檔不 import 別的內容模組的值，所以照抄一份（tests/features/M7-small-16.test.ts 鎖兩邊一致）。
  */
 export const CLOTHING_WEAR_SLOTS = ['head', 'face', 'upper', 'lower', 'outer', 'hands', 'shoes', 'underwear_top', 'underwear_bottom'] as const
@@ -71,7 +71,7 @@ export const CLOTHING_WEAR_SLOTS = ['head', 'face', 'upper', 'lower', 'outer', '
 export const CLOTHING_WEAR_FIELDS = ['covers', 'exposure', 'long'] as const
 
 /**
- * 物品上「怎麼穿」的欄位格式（M7-small-16；dev/adr/0071）：
+ * 物品上「怎麼穿」的欄位格式（M7-small-16；dev/adr/0072）：
  *   covers    穿著格的陣列（CLOTHING_WEAR_SLOTS 裡的，至少一格、不重複）；寫了 features/gear 的 equip 才收這件衣服
  *   exposure  0～3 的整數（上身、下身、連身、內衣、內褲；ITEMS 7.1 節「曝露度」欄）
  *   long      true 是長外套（扣上時連下身也蓋住；EQUIPMENT 第 5 節）

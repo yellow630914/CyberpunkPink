@@ -284,13 +284,15 @@ describe('不變式 2688：開局的住處與位置由引擎照出身決定（�
     expect(readHome(g.state).main).toBe('r_t16_sakura')
   })
 
-  it('家在建角之前已經被改過（不是開局給的那一份）：不換家', () => {
-    const rentSakura = { id: 't16_rent', install(k: Game['k']) { k.hooks.on('game.new', 't16_rent', () => [{ op: 'ext', key: 'home', value: { bases: { r_t16_sakura: { residence: 'r_t16_sakura', district: 't16_sakura', block: 'b_t16_sakura', level: 1, rent_weekly: 150, deposit: 300 } }, main: 'r_t16_sakura', seq: 0 } }]) } }
+  it('家在建角之前已經被改過（不是開局給的那一份）：不換家，人站到那個家的街區', () => {
+    // 這個掛鉤在 home 之後裝：game.new 的家整份換成櫻町的一處（收了押金）
+    const rentSakura = { id: 't16_rent', install(k: Game['k']) { k.hooks.on('game.new', 't16_rent', () => [{ op: 'ext', key: 'home', value: { bases: { r_t16_sakura: { id: 'r_t16_sakura', residence: 'r_t16_sakura', district: 't16_sakura', block: 'b_t16_sakura', level: 1, max_level: 2, home: true, rent_weekly: 150, deposit: 300 } }, main: 'r_t16_sakura', seq: 0 } }]) } }
     const g = started('hive', corePack(), [rentSakura as never])
     const h = readHome(g.state)
-    expect(Object.keys(h.bases).sort()).toEqual(['r_t16_sakura', 'r_t16_tower'].filter((id) => id in h.bases).sort())
+    expect(Object.keys(h.bases)).toEqual(['r_t16_sakura'])
+    expect(h.main).toBe('r_t16_sakura')
     expect(h.bases.r_t16_sakura).toMatchObject({ deposit: 300 })
-    expect(g.state.location).toMatchObject({ block: 'b_t16_tower' })
+    expect(g.state.location).toMatchObject({ district: 't16_sakura', block: 'b_t16_sakura' })
   })
 
   it('沒有建角的開局照舊：game.new 只給 start 的那一處當家，不放人', () => {
@@ -302,11 +304,13 @@ describe('不變式 2688：開局的住處與位置由引擎照出身決定（�
 
   it('出身的 residence 查不到、或不是文字：擋載入', () => {
     expect(() => mkGame(corePack([], { hive: 'r_nowhere' }))).toThrow(ContentError)
+    let problems: string[] = []
     try {
       mkGame(corePack([], { hive: 'r_nowhere', corp: 3 }))
     } catch (e) {
-      expect((e as ContentError).problems).toEqual(expect.arrayContaining(['origin/hive：residence 引用了不存在的住處 r_nowhere', 'origin/corp：residence 要是住處（residence）的 id']))
+      problems = (e as ContentError).problems
     }
+    expect(problems).toEqual(expect.arrayContaining(['origin/hive：residence 引用了不存在的住處 r_nowhere', 'origin/corp：residence 要是住處（residence）的 id']))
   })
 })
 

@@ -192,7 +192,7 @@ export function plainStack(state: Pick<GameState, 'inventory'>, id: string): Ite
 type Rec = Record<string, unknown>
 
 /**
- * 服裝物品當成一張設計圖讀（M7-small-16；dev/adr/0071）：category clothing、寫了 covers 的物品，
+ * 服裝物品當成一張設計圖讀（M7-small-16；dev/adr/0072）：category clothing、寫了 covers 的物品，
  * 穿脫、外觀（style、exposure、long）、重量、護甲（0）、生圖都照「護甲 0、沒有槽的護甲設計圖」那一套走，不另寫一份。
  * id 是物品的 id；沒有零件、沒有牌子，重量讀物品的 weight（沒寫 0），重量級一律輕。不是服裝、沒寫 covers 的回 undefined。
  * 同一筆物品回同一個物件（照登錄表裡的那一筆快取）。

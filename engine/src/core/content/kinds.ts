@@ -248,7 +248,7 @@ export interface ItemEntry extends ContentEntry {
    */
   style_pick?: StylePick
   /**
-   * 服裝怎麼穿（M7-small-16；dev/adr/0071；只有 category clothing 能寫，格式見 legal.ts 的 clothingWearProblems）：
+   * 服裝怎麼穿（M7-small-16；dev/adr/0072；只有 category clothing 能寫，格式見 legal.ts 的 clothingWearProblems）：
    * covers 佔哪幾個穿著格（護甲格除外）、exposure 曝露度 0～3、long 長外套。features/gear 把寫了 covers 的服裝當成「護甲 0 的設計圖」穿；
    * 風格照舊寫 style { tag, value }（和飾品一樣）。襪這類戴在飾品格的服裝不寫 covers，寫標籤 acc:leg。
    */
