@@ -62,8 +62,8 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
         return {'kind': 'auto'}
     kind = m.group(1)
     rest = s[:m.start()] + ' ' + s[m.end():]
-    rest = re.sub(r'^[\s（）()；;：:`]*(?:（她身上的話題）)?', '', rest)
-    rest = rest.replace('（她身上的話題）', '')
+    rest = rest.replace('（她身上的話題）', '').replace('（他身上的話題）', '')
+    rest = re.sub(r'^[\s（）()；;：:`]*', '', rest)
     start: dict = {'kind': kind}
     reqs: dict = {}
     where_blocks: list = []
@@ -119,7 +119,10 @@ def body_items(nd: RawNode) -> tuple[list[Item], list[str]]:
     for ln, ind, text in nd.body:
         if text.startswith('- '):
             body = text[2:].strip()
-            lm = re.match(r'^(?:\*\*)?(' + '|'.join(LABELS) + r')(?:\*\*)?\s*[：:]\s*(.*)$', body)
+            if re.match(r'^\*\*(?:退化|篩選與退化|版本|關於這個身體變化|配方)\*\*', body):
+                items.append(Item(ln, '備註', body, True, ind))
+                continue
+            lm =re.match(r'^(?:\*\*)?(' + '|'.join(LABELS) + r')(?:\*\*)?\s*[：:]\s*(.*)$', body)
             it = Item(ln, lm.group(1) if lm else None, lm.group(2) if lm else body, True, ind)
             if ind > top_ind and items:
                 host = items[-1]
@@ -231,7 +234,7 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
     t = re.sub(r'^\*\*|\*\*$', '', t)
     m = re.match(r'^(?P<l>「[^」]*」|[^：:（(]+?)\s*(?P<p>（[^（）]*(?:（[^（）]*）[^（）]*)*）)?\s*[：:]\s*(?P<r>.*)$', t, re.S)
     if m:
-        label, paren, rest = m.group('l').strip().strip('「」').strip(), (m.group('p') or '').strip('（）'), m.group('r').strip()
+        label, paren, rest = m.group('l').strip().strip('*').strip('「」').strip(), (m.group('p') or '').strip('（）'), m.group('r').strip()
     else:
         label, paren, rest = t, '', ''
     if not label:
@@ -243,11 +246,19 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
     if paren:
         for piece in split_top(norm(paren), '，,；;', keep_empty=False):
             ck, cps = parse_check(piece, cx)
+            ticks = re.findall(r'`([^`]+)`', piece)
             if ck and check is None:
                 check = ck
                 probs.extend(_src(p, where) for p in cps)
+            elif ticks and all(re.match(r'^(ai|rogue|tendency):.+$', t) or t in TAG_ENUM for t in ticks) and not re.search(r'有|沒有|不', piece):
+                opt.setdefault('tags', []).extend(ticks)
             else:
-                left.append(piece)
+                req, rps = parse_requires(piece, cx)
+                if req and not rps:
+                    for k, v in req.items():
+                        opt.setdefault('requires', {})[k] = v
+                else:
+                    left.append(piece)
     if left:
         probs.append(prob('dict-miss', where + f' 選項「{label}」', f'選項括號裡的「{"，".join(left)[:60]}」沒有對應的規則（條件、人、標籤）'))
     sp = _scene_span(rest)
@@ -312,7 +323,11 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
     done_it = done_it or next((it for it in items if it.label == '完成'), None)
     opt_items: list[Item] = []
     if bond:
-        opt_items = [it for it in items if it.bullet and it is not done_it]
+        opt_items = [it for it in items if it.bullet and it is not done_it and it.label != '備註']
+        for it in items:
+            if it.label == '備註':
+                prose.append('【' + it.text.replace('**', '') + '】')
+                probs.append(prob('q11-degrade', where, '「退化／版本／配方」註記：AUDIT-quests Q11 的規則③（場景照開，AI 的內容限制本來就不寫關掉的題材）下不另寫；④替代選項（not content_on）與⑤改地點拆兩點沒有逐條展開；全文放進任務點 text，不丟', hold=False))
     else:
         for it in items:
             if it.label == '選項':

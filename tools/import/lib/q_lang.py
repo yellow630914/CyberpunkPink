@@ -196,7 +196,7 @@ def parse_check(text: str, cx: Cx) -> tuple[Optional[dict], list]:
 # ---------- 結果 ----------
 
 _SET = re.compile(r'^(?:另?設|立起|並?立起?|也設|照樣設|同時設|都設|成功或失敗都設|成功與失敗都設)\s*')
-_AFF = re.compile(r'^(?P<w>[一-鿿A-Za-z·]{1,8}?)(?:的)?親密度\s*(?P<s>[+−]?)\s*' + _N + r'$')
+_AFF = re.compile(r'^(?:(?P<w>[一-鿿A-Za-z·]{1,8}?)(?:的)?)?親密度\s*(?P<s>[+−]?)\s*' + _N + r'$')
 _XP = re.compile(r'^歷練點\s*' + _N + r'$')
 _CASH = re.compile(r'^(?P<v>拿到先付的|拿到|得到|付清|付|花|收到|報酬)?\s*C\$\s*' + _N + r'$')
 _CNT = re.compile(r'^`?(?P<id>[a-z][a-z0-9_]*)\s*(?P<s>[+−])\s*(?P<n>\d+)`?$')
@@ -239,9 +239,9 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
                 continue
             m = _AFF.match(c)
             if m:
-                nid = _npc_of(m.group('w'), cx)
+                nid = _npc_of(m.group('w'), cx) if m.group('w') else cx.npc
                 if nid is None:
-                    probs.append(prob('dict-miss', c0, f'親密度的對象「{m.group("w")}」查不到是哪一位'))
+                    probs.append(prob('dict-miss', c0, f'親密度的對象「{m.group("w") or "（沒寫：這條線的人物）"}」查不到是哪一位'))
                     continue
                 effects.append({'kind': 'affinity', 'key': nid, 'amount': (-1 if m.group('s') == '−' else 1) * to_int(m.group('n'))})
                 continue
