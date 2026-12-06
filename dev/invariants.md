@@ -1200,7 +1200,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 950 | **效果的陣列寫法**：位置參數表 `EFFECT_ARGS`（少寫的用 `EFFECT_DEFAULTS`：`item`、`part` 的 `qty` 1、`flag` 的 `value` true；物件寫法 `{ kind, ... }` 原樣收；表上標 `object` 的種類第二個元素是物件、整個展開；沒有位置參數的種類只能寫物件、多寫參數是錯誤）；種類沒有人註冊是錯誤，**只在 `ready` 查**（內容先載入、功能後註冊）；效果自己的 `validate` 在空白狀態上問，`item`、`perk` 這兩種要看狀態的略過 | DATA 14.6、EVENTS 2.4 | M6-quest「轉換：效果與結果」四條 |
 | 951 | **結果 `Outcome`**：`set_flags`、`counters`、`effects`、`xp`、`feed`、`later`、`complete`（`true` 或結局 id）、`text` 轉成內部的一份；`close` 只有期限的 `on_expire` 收；不認得的鍵、`counters` 的 0 與非整數、負的 `xp` 是錯誤；沒寫的欄位是空值 | DATA 14.5、14.6 | M6-quest「結果」 |
 | 952 | **載入檢查的兩段（W21）**：`defineKind` 的 `validate`（`phase: 'load'`）只查寫法與格式，不查引用別的內容的東西；`ready` 查全部（npc、敵人、委託、區、街區、基本功、計數器、效果種類、`missable.closed_by` 的旗標有沒有人寫、可重複的事件帶 `counters`），有就丟 `ContentError` 整批擋；訊息點名「quest/<id>：」與欄位路徑 | DATA 14.12、ADR 0021 W21 | M6-quest「載入檢查」多條 |
-| 953 | **線與任務點的結構檢查**：id 前綴要登記、`line` 要對得上前綴、`flags_only` 的前綴（`lg_`）不能當線；任務點 id 與選項 `label` 在線裡、在一個點裡唯一；`choice` 2～4 個選項；`kind` 要有對應動作的欄位、別種的欄位不收；`at` 用 `placeProblems`（`site`、`area` 引擎還沒有，寫了就擋）；`foes` 的敵人帶 `npc` 欄位整條不收（替身規則）；`commission` 的 `series` 要是這條線；標籤要認得（`ai:`、`rogue:`、`tendency:` 開頭的收）；帶 `adult_scene` 的要有對應標籤、一個任務點最多一個 | DATA 14.2～14.4、14.12 | M6-quest「載入檢查」多條 |
+| 953 | **線與任務點的結構檢查**：id 前綴要登記、`line` 要對得上前綴、`flags_only` 的前綴（`lg_`）不能當線；任務點 id 與選項 `label` 在線裡、在一個點裡唯一；`choice` 2～4 個選項；`kind` 要有對應動作的欄位、別種的欄位不收；`at` 用 `placeProblems`（`site`、`area` 引擎還沒有，寫了就擋）；`foes` 的敵人帶 `npc` 欄位整條不收（替身規則）；`commission` 的 `series` 要是這條線；標籤要認得（`ai:`、`rogue:`、`tendency:` 開頭的收）；帶 `adult_scene` 的要有對應標籤、一條路徑上最多一個（M7-small-12 改：原本「任務點與選項合計一個」，細則見第 2666 條） | DATA 14.2～14.4、14.12 | M6-quest「載入檢查」多條 |
 | 954 | **結局、期限、互斥**：`complete` 指到存在的結局、至少一個任務點的結果走得到 `complete`（旗標只有這條線自己寫的要等任務點寫出來）；結局的 `reward` 不能再 `complete`；`exclusive` 與 `missable` 的旗標要是這條線自己寫得出來的；一條線最多一個任務點帶 `deadline`、`kind` 是 `city_event` 或 `days`、`on_expire` 一定要寫；傳奇線（`line: legend`）不寫 `exclusive`、`missable`、`deadline`、`repeatable`；`variants` 只認格式（版本的涵蓋與 `commission` 查得到留給 M6-legend） | DATA 14.5、14.12 | M6-quest「結局與 complete」「exclusive 與 missable」「deadline」「傳奇線」 |
 | 955 | **載入警告（收、但列在 `Feature.warnings`；沒有任何任務線時沒有警告）**：`title`／`summary` 空、讀了沒有人寫的旗標、寫了沒有人讀的旗標（結局報酬寫的與 `end_` 開頭的不算）、寫了別條線前綴的旗標（W86；傳奇的世界旗標 `end_`、`lg_` 誰都可以寫）、任務點永遠開不了、把某個標籤全關掉之後結局走不到、計數器沒有人推或沒有人讀、一條線把同一個計數器一路推超過範圍的一半、期限綁了沒有人定義的城市大事 | DATA 14.12、W30、W86 | M6-quest「載入警告」多條 |
 | 956 | **計數器的 `counters` 效果**：`ai: false`（B022）；每個計數器算 `applied`（夾值後實際動的量，已在邊界是 0 照記）、照 id 排序（和寫的順序無關）出 `story_counter` 變更，並記 `counter_log { id, applied, source, day }`（最多 `counter_log_max` 筆，舊的先掉）；`|delta|` ≤ 2 與非 0 在載入時擋（任務點與結局）；沒有宣告的計數器、空的 `values`、不認得的欄位整批不收；報告沒有一行白話（遊戲裡不直接顯示數字）；核心 `counter` 變更碰不到 `story:` | DATA 14.8、W38 | M6-quest「計數器」多條 |
@@ -3524,6 +3524,15 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2663 | **服裝一律自由**：沒寫 `legal` 的物品 `category: 'clothing'`（`itemIsClothing`）與設計圖 `kind: 'armor'` 而且基礎護甲 `armor` 是 0（`blueprintIsClothing`；衣服、面具、帽子）不管等級都補 `free`；基礎護甲 1 的護甲設計圖（防彈衣、裝甲制服）、飾品、成人道具、物品的 `armor` 類照等級；寫了的照寫的；成品照舊是設計圖與零件裡最嚴（服裝的設計圖裝了許可的纖維是許可，全生體 `free`）；`stackLegal`、`has_item`、trade 讀到的是同一個值 | ITEMS 1.1 節、3.3 節、7.1 節；使用者 2026-12-06 S10-2；ADR 0066 第一、二節 | `tests/features/M7-small-11.test.ts`「不變式 2663」 |
 | 2664 | **帶防掃描的外皮照共通的等級表**：外皮（`type: 'skin'`）帶防掃描（`partAntiScan`）時照 `GRADE_LEGAL`，I、II 級 `free`（不是 `register`）、III `permit`、IV `banned`，三種防掃描的寫法一樣；寫了的照寫的 | ITEMS 1.1 節、2.8 節；使用者 2026-12-06 S10-1；ADR 0066 第三節 | `tests/features/M7-small-11.test.ts`「不變式 2664」 |
 | 2665 | **傀儡只能選敵方**：`sk_netrunner_puppet` 內海的 `picks` 只有 `{ key: 'to', label: '改打誰', kind: 'foe', required: true }`，正式資料與夾具一字不差；夾具的原文與說明、SKILL_TREES 的內海欄寫「只能指定你的敵方」，不出現「我方」 | SKILL_TREES 潛網者「傀儡」；使用者 2026-12-06 D1；ADR 0066 第四節 | `tests/features/M7-small-11.test.ts`「不變式 2665」 |
+
+## M7-small-12（任務點的成人場景「一條路徑上最多一個」；IMP-38 Q-A 與總指揮審定；dev/work/M7-small-12.md、dev/adr/0067）
+
+測試在 `tests/features/M7-small-12.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。第 953 條「一個任務點最多一個」改成指到這裡。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2666 | **載入檢查：一條路徑上最多一個成人場景**：路徑＝一次結算（任務點加上選中的那個選項；結果、`extra`、`on_expire` 都不能寫 `adult_scene`）。任務點沒帶時，`choice` 的每個選項各帶一個照收（2～4 個全帶也收，`load` 與 `ready` 都不擋）；任務點自己帶了，選項都不帶照收；任務點帶了、選項又帶是錯誤，每個又帶的選項一條，路徑是 `nodes[i].options[j].adult_scene`，訊息是 `SCENE_TWICE`（「任務點已經帶了成人場景，選項不能再帶（一條路徑上最多一個成人場景）」）；舊訊息「任務點與選項合計」不再出現 | DATA 14.4（`adult_scene` 那一列、`choice` 的欄位）、14.12；IMP-38 Q-A；ADR 0067 | `tests/features/M7-small-12.test.ts`「不變式 2666」；`tests/features/M6-quest.test.ts`「標籤」、`tests/features/M6-quest-check.whitebox.test.ts`「DATA 14.12 tags」 |
+| 2667 | **執行時只開選中的那個選項的場景**：`settleNode` 一次結算最多 `launch` 一場 scene；選了的選項帶了就開它的（setup 是那個選項的 `adult_scene` 原樣），選項沒帶就看任務點的；沒選的選項的場景一律不看（選不帶場景的選項時一場都不開、報告不標 `adult`）。進不進場景的其他條件照舊：標籤沒被關、有人登記 scene、`when` 對得上這一支的成功程度（`tests/features/M6-quest-run.test.ts`「adult_scene」）；沒有人登記 scene 時結果照給 | DATA 14.4；ADR 0067 第二節 | `tests/features/M7-small-12.test.ts`「不變式 2667」 |
 
 ## M7 平行工單留下的空號（M7-red-sweep）
 

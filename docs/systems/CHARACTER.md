@@ -286,20 +286,21 @@
 | 櫻町 | `wear_otokonoko_sailor_top`、`wear_sakuramachi_pleated_skirt`、`wear_sakura_loafers` | `tool_board`、`skin_default_avatar`、`tool_voice_bowtie` |
 | 地下層 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_alley_canvas_high_tops` | `tool_board`、`skin_default_avatar`、`it_headlamp`、`tool_jumper_cable` |
 
-**建議組合的資料**（5.4 節那張表的轉寫；只寫現在引擎選得進去的）：武器、護甲與入門甲板是設計圖，總包的設計圖還沒有原廠組合 `stock`，建角選不進去（引擎會把它們整件裁掉），所以那幾件先不寫進資料，等設計圖有 `stock` 再補回來，補的時候放在清單最後。
+**建議組合的資料**（5.4 節那張表的轉寫；IMP-43 起設計圖都有原廠組合 `stock`，武器與護甲補在清單最後）。右欄是 5.4 節那幾件指到哪一張設計圖（暫定，等平衡再對）。
 
-| 出身 | `suggested.gear`（現在的資料） | 5.4 節有、但先不寫進資料的（設計圖沒有 `stock`） |
+| 出身 | `suggested.gear` | 5.4 節的武器、護甲指到哪一張（IMP-43 定的 id） |
 |---|---|---|
-| 蜂巢 | `cs_support_hotline_1`、`it_medgel_1` ×2 | I 級手槍 `wpn_generic_pistol_frame_v1`、I 級輕護甲（沒有指定哪一張，待決定）、I 級入門甲板 `cyb_starter_deck_100` |
-| 企業 | `it_medgel_1` | 那家企業的 II 級手槍（隨企業，待決定）、企業套裝 `arm_corp_suit_2` |
-| 車族 | `wear_longhaul_sand_cloak`、`tool_mech_toolkit_1` | II 級霰彈槍的框（同人）：`wpn_pump_shotgun_alley` 是無牌、`wpn_m2_shotgun` 是星旗，沒有同人的（待決定） |
-| 歡場 | `wear_champagne_sequin_gown`、`it_pheromone_smoke_peach_1` | I 級手槍 `wpn_generic_pistol_frame_v1`、電擊器（總包沒有 I 級的電擊器，只有電擊鞭 II 級，待決定） |
-| 舊港 | `it_script_backfill_1`、`it_coolant_1` | I 級手槍 `wpn_generic_pistol_frame_v1`、I 級輕護甲（同上，待決定）、I 級入門甲板 `cyb_starter_deck_100` |
-| 櫻町 | `wear_scarlet_night_festival_yukata`、`cs_net_cable_1` | 摺疊刀（總包沒有，待決定）、I 級入門甲板 `cyb_starter_deck_100` |
-| 地下層 | `cs_support_hotline_1`、`cs_heat_shroud_1`、`it_script_eraser_1` | I 級入門甲板 `cyb_starter_deck_100`、I 級手槍 `wpn_generic_pistol_frame_v1` |
+| 蜂巢 | `cs_support_hotline_1`、`it_medgel_1` ×2、`wpn_generic_pistol_frame_v1`、`arm_body_armor_1` | I 級手槍＝通用手槍框 初版（同人）；I 級輕護甲＝防彈衣 M1（星旗，I 級裡唯一帶基礎護甲 1 的；重量級是中，沒有 I 級「輕」的） |
+| 企業 | `it_medgel_1`、`wpn_generic_pistol_frame_200`、`arm_corp_suit_2` | 那家企業的 II 級手槍＝通用手槍框-200（織女；企業套裝-200 也是織女的牌子，「那家企業」取織女）；企業套裝＝企業套裝-200 |
+| 車族 | `wear_longhaul_sand_cloak`、`tool_mech_toolkit_1`、`wpn_pump_shotgun_alley` | II 級霰彈槍的框＝泵動霰彈槍・巷（無牌；總包沒有同人的霰彈槍框，取最接近的無牌 II 級） |
+| 歡場 | `wear_champagne_sequin_gown`、`it_pheromone_smoke_peach_1`、`wpn_generic_pistol_frame_v1`、`wpn_good_night_lowsugar` | I 級手槍＝通用手槍框 初版；電擊器＝晚安・微糖（伊甸園 I 級，「口紅大小的電擊器」，近戰格） |
+| 舊港 | `it_script_backfill_1`、`it_coolant_1`、`wpn_generic_pistol_frame_v1`、`arm_body_armor_1` | 同蜂巢：I 級手槍、I 級輕護甲 |
+| 櫻町 | `wear_scarlet_night_festival_yukata`、`cs_net_cable_1`、`wpn_willow_saber_novice` | 摺疊刀＝柳葉刀・入門作（胭脂堂的師傅 I 級刃，總包沒有摺疊刀，取 I 級最便宜的刀） |
+| 地下層 | `cs_support_hotline_1`、`cs_heat_shroud_1`、`it_script_eraser_1`、`wpn_generic_pistol_frame_v1` | I 級手槍 |
 
-- 「一套 II 級服裝」：車族的防砂外套 `wear_longhaul_sand_cloak`、歡場的香檳亮片晚禮服 `wear_champagne_sequin_gown`、櫻町的浴衣 `wear_scarlet_night_festival_yukata` 在 ITEMS 7.1 節是現成的物品（都不是成人向），直接用；企業套裝在 ITEMS 是設計圖（3.3 節），歸右欄。
-- 點數都在 12 點以內（價錢 ÷ 250 進位）；之後補回設計圖時，總和超過 12 點的由引擎照順序裁掉最後一件。
+- 「一套 II 級服裝」：車族的防砂外套 `wear_longhaul_sand_cloak`、歡場的香檳亮片晚禮服 `wear_champagne_sequin_gown`、櫻町的浴衣 `wear_scarlet_night_festival_yukata` 在 ITEMS 7.1 節是現成的物品（都不是成人向），直接用；企業套裝在 ITEMS 是設計圖（3.3 節）。
+- **入門甲板還不能寫**：5.4 節蜂巢、舊港、櫻町、地下層的「I 級入門甲板」是 `cyb_starter_deck_100`，但總包的甲板設計圖（ITEMS 3.1 節的 `cyb_starter_deck_*`、`cyb_deepwater_deck_*`、`cyb_sanctum_deck_*`）沒有 `deck` 欄（構裝槽、防火牆、RAM、散熱，ITEMS「基礎」欄的數字還沒轉成欄位），建角目錄不把它當甲板列，寫進 `suggested.gear` 會讓引擎把它和它前面的整串裝備一起裁掉。等甲板設計圖有 `deck` 欄再補，補在清單最後。
+- 點數都在 12 點以內（價錢 ÷ 250 進位；設計圖用原廠組合的成品價）；超過 12 點的由引擎照順序裁掉最後一件。
 
 ## 3. 生命軌跡
 

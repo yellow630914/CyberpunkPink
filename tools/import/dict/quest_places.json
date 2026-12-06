@@ -1,0 +1,43 @@
+{
+  "_meta": {
+    "name": "quest_places",
+    "tool": "手寫（IMP-44；Q-B 地點規則）",
+    "purpose": "任務線的 `at`、`start.where` 文字 → 街區／設施／npc 的規則補充字典。任務（QUESTS、BOND_QUESTS）共用；規則寫在 DATA 14.4「地點文字的對法」。",
+    "sources": "設施名對 LAYOUTS 各街區 F 標記（out/block.json 的 facilities）；district_default 讀 DISTRICTS／LAYOUTS 的順序；net 地點讀 SITES 第 13 節（內海的固定地點）；設施種類的詞對 SITES 16 的 facility_type。",
+    "rules": {
+      "block": "文字裡有街區名（LAYOUTS 標題，去掉「・」比對）就是那個街區；只有區名時對到那一區的預設街區（district_default）。",
+      "district_default": "那一區在 LAYOUTS 排的第一個街區（b_ 開頭，不含橋接區）。蜂巢＝天井市場（SITES：「白天的街頭事件中心」）。",
+      "facility": "在選定的街區裡，括號或「facility：」後的詞和該街區 facilities 的名字（去括號、去引號後）互相包含（至少 2 字）就是那個 F；沒有再對下面的 facility_words；都沒有就不寫 facility（私人房間、樓上、客廳這類，街區上沒有列）。",
+      "facility_type_only": "只寫設施種類（例：酒吧）：在那一條線「開頭」提到的區（依序）裡，找第一個有那種設施的街區與第一個那種設施。",
+      "net": "`net` 地點（內海）：還沒有網內街區、固定子網的內容（SITES 13 的 net_blocks 沒進包），改成 `npc`（跟著她：DATA 14.4 的 npc 地點，她此刻在哪就是哪）。",
+      "possessive": "「她的新場子」「他的診所」「主角的據點」這類沒有街區的說法：`npc`（跟著她）。"
+    }
+  },
+  "facility_alias": {
+    "街機店": "b_sakuramachi_senbon/F2",
+    "街機攤": "b_sakuramachi_senbon/F2",
+    "濱海企業飯店": "b_crown_shore/F3",
+    "企業飯店": "b_crown_shore/F3",
+    "主角的據點": "b_hive_tower4/F1",
+    "天使急救總站": "b_crown_garden/F6"
+  },
+  "facility_words": {
+    "酒吧": "club_bar",
+    "吧台": "club_bar",
+    "診所": "clinic",
+    "旅館": "hotel",
+    "餐館": "diner",
+    "澡堂": "bathhouse",
+    "劇場": "theater",
+    "舞台": "theater",
+    "賭場": "casino",
+    "教堂": "shrine",
+    "神社": "shrine"
+  },
+  "net": {
+    "樂園島": {"site": "SITES 13.4 樂園島的場館區", "mode": "follow_npc"},
+    "夜鶯核心機房": {"site": "SITES 5.2 夜鶯核心機房（內海的那一半）", "mode": "follow_npc"},
+    "零自己的頻道": {"site": "CYBERSPACE 頻道（零的個人頻道）", "mode": "follow_npc"},
+    "內海": {"site": "SITES 13", "mode": "follow_npc"}
+  }
+}

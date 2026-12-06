@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
 import legacy_copy  # noqa: E402
+import stock  # noqa: E402
 
 PACK = os.path.join(legacy_copy.HERE, 'out', 'all.pack.json')
 NEED_SLOTS = ('upper', 'lower', 'shoes')
@@ -81,7 +82,11 @@ class OriginKits(unittest.TestCase):
             pts = 0
             for e in o['suggested']['gear']:
                 x = self.item(e['id']) or next((c for c in self.content['construct'] if c['id'] == e['id']), None)
-                self.assertIsNotNone(x, e['id'])
+                if x is None:   # 設計圖（IMP-43）：點數照原廠組合的成品價
+                    bp = next((b for b in self.content['blueprint'] if b['id'] == e['id']), None)
+                    self.assertIsNotNone(bp, e['id'])
+                    parts = {p['id']: p for p in self.content['part']}
+                    x = {'price': stock.product_price(bp, bp['stock'], parts)}
                 pts += max(1, -(-x.get('price', 0) // 250)) * e.get('qty', 1)
             self.assertLessEqual(pts, 12, o['id'])
 

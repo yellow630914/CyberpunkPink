@@ -54,6 +54,17 @@ def pick(bp: dict, need: dict, pool: list[dict], order: dict) -> tuple[dict | No
     return None, ''
 
 
+def product_price(bp: dict, stock: dict, parts_by_id: dict) -> int:
+    """原廠成品的目錄價（和 engine 的 productPrice 同一個算法）：零件目錄價合計（二手零件 ×0.5）× 1.2 × 型係數（沒寫是 1），四捨五入。
+    測試用：建角點數＝這個價 ÷ 250 進位、最少 1。"""
+    total = 0.0
+    for v in stock.values():
+        for pid in (v if isinstance(v, list) else [v]):
+            p = parts_by_id[pid]
+            total += p.get('price', 0) * (0.5 if p.get('state') == 'used' else 1)
+    return int(total * 1.2 * bp.get('price_mult', 1) + 0.5 + 1e-9)
+
+
 def _name_of(cell: str) -> str | None:
     """表上一格的零件名。「常見的是 X」取 X；「任何…」「同人的任何一個」回 None（沒指定）；括號裡的數字與親和不看。"""
     t = re.sub(r'[`*]', '', cell or '').strip()
