@@ -46,7 +46,7 @@ export { buyBlock, checkout, dealBlock, favorPayBlock, payBlock, planCheckout, r
 export type { Cart, CartLine, CartPay, CheckoutPlan, PricedLine } from './checkout'
 export {
   DEFAULT_TRADE_CATEGORIES, DEFAULT_TRADE_RULES, PAY_NAME, bargainToday, candidatesOf, categoryMult, categoryName, clampMarket, closedToday, dealPrice, dealsToday, decayMult, discountOf, favorDiscount,
-  fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productSellBase, quote, round, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, wornCount,
+  fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productPoolCategory, productSellBase, quote, round, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
 export type { BargainRec, DealRow, BlackRules, Discount, Intake, LaunderRec, LaunderSite, LongRec, LongRules, Pay, PlatformRules, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
 export { sellHere, shopView } from './view'

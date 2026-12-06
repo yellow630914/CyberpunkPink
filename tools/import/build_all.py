@@ -101,9 +101,31 @@ def compose(out: str) -> dict:
             continue
         content[k] = es
         counts[k] = len(es)
-    p = pack.new_pack('base', '基本世界（全量機械轉換：設計書 → 總包）', 1, 'base', content, adult=True)
+    p = pack.new_pack('base', '基本世界', 1, 'base', content, adult=True, needs={'format': 1})
     pack.write_pack(os.path.join(out, 'all.pack.json'), p)
     return counts
+
+
+FORMAL_PATH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'engine', 'packs', 'base', 'pack.formal.json')
+
+
+def write_formal(out: str, path: str = FORMAL_PATH) -> int:
+    """IMP-40：把 out/all.pack.json 寫成正式基本包（engine/packs/base/pack.formal.json）。
+    行格式：每個種類一行開頭、每一筆一行（不縮排）；內容與總包逐筆相同，改一筆只動一行，diff 小。
+    寫到 pack.formal.json 而不是 pack.json：pack.json 是空殼，IMP-1-cli 測試（不變式 2034、2037）鎖著它（出處：dev/work/IMP-40-formal-base.md）。"""
+    p = pack.read_pack(os.path.join(out, 'all.pack.json'))
+    dump = lambda v: json.dumps(pack.js_normalize(v), ensure_ascii=False, separators=(',', ':'))
+    head = [f'"{k}":{dump(p[k])}' for k in ('format', 'id', 'name', 'version', 'role', 'adult', 'needs') if p.get(k) is not None]
+    kinds = []
+    for k in sorted(p['content']):
+        rows = ',\n'.join('    ' + dump(e) for e in p['content'][k])
+        kinds.append(f'  "{k}":[\n{rows}\n  ]')
+    text = '{\n' + ',\n'.join('  ' + h for h in head) + ',\n  "content":{\n' + ',\n'.join('  ' + x[2:] if False else x for x in kinds) + '\n  }\n}\n'
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+    assert json.loads(text) == json.loads(json.dumps(pack.js_normalize(p), ensure_ascii=False)), '正式包與總包內容不一致'
+    return len(text.encode('utf-8'))
 
 
 def main(argv=None) -> int:
@@ -116,6 +138,8 @@ def main(argv=None) -> int:
     counts = compose(a.out)
     print('all.pack.json：' + '、'.join(f'{k} {n}' for k, n in counts.items()))
     print(f'（共 {len(counts)} 種、{sum(counts.values())} 筆）')
+    size = write_formal(a.out)
+    print(f'engine/packs/base/pack.formal.json：{size} 位元組')
     return 0
 
 

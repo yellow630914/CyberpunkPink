@@ -1122,7 +1122,7 @@
    - **附帶條件**：`on_record`（決定性的那一場要開著自己的頻道打）。這一件本來就是要被看見，不帶 `no_exposure`。
    - **直播目標**：`goal_op_major`；`goal_take_center`（結束時佔著萬華鏡那一格）。
    輸（委託失敗，回退之後）時訂閱不漲；一週後可以再接一次這件副本，第二次對手的牌庫少兩張（他們以為你放棄了；寫在上面的 `from_links` 最後一列）。
-   成功：設 `pth_streamer_unthrottled`；訂閱 +200；公信力 +5。
+   成功：設 `pth_streamer_unthrottled`；`subs { amount: 200 }`；`credibility { amount: 5 }`。
    失敗：設 `pth_streamer_throttled`。
 4. **歸屬**｜不寫 at｜條件：`pth_streamer_unthrottled`；信譽搶手｜kind：`choice`
    三家都找上門。薇薇安說她不會替你選，然後花了一個小時告訴你每一家的壞話。潘妮在隊上時，她會說她想去哪一家，但選擇是你的；她的線讀這三個旗標。
@@ -1135,7 +1135,7 @@
    成功：設 `pth_streamer_end_kaleido`；萬華鏡好感 +10。敘述：訂閱的成長 ×1.5。
 4b. **簽緋櫻映畫**｜at：`block` 玻璃岸・遊艇碼頭（緋櫻映畫・燈塔分社）｜條件：`pth_streamer_pick_hizakura`｜kind：`story`
    你成為燈塔分社的特約，只播查證過的東西。
-   成功：設 `pth_streamer_end_hizakura`；公信力 +10；緋櫻好感 +5；`hizakura +1`。
+   成功：設 `pth_streamer_end_hizakura`；`credibility { amount: 10 }`；緋櫻好感 +5；`hizakura +1`。
 4c. **簽地下轉播站**｜at：`block` 地下層・轉播站｜條件：`pth_streamer_pick_relay`｜kind：`story`
    你的頻道封不掉，萬華鏡之後不能對你降流；推薦的權重偏低（MEDIA 4.1 節）。
    成功：設 `pth_streamer_end_relay`；牆語者好感 +5；野薔薇好感 +5；`hizakura −1`。
@@ -1164,41 +1164,56 @@
 
 - **一句話**：從十五個觀眾唱到整座城都聽得到，中間決定你的歌是誰的。
 - **系列 id**：`pth_idol`
-- **開頭**：`start.kind: npc`（燈在地下二階）；條件 `org_done`；信譽無名；`weekday` 日；櫻町・千本通（地下二階）。
+- **開頭**：`npc`（燈在地下二階）；條件：`org_done`；信譽無名；`time { weekday: [6] }`；櫻町・千本通（地下二階）。
+- **開頭的說明**：`time { weekday: [6] }` 是星期日。
 - **標籤**：🔞 ④ 的簽約選項有一條橋權條款，帶 `contract_dom`；關掉時合約只剩經濟與法律的效果（LEWD_SYSTEM 第 9 節）。
 
 **任務點**
 
-1. **第一場公演**｜at：`block` 櫻町・千本通（地下二階）｜條件：開頭；`weekday` 日｜kind：`check`
-   燈把她的開場十分鐘讓給你，說「唱爛了我就上去把你拉下來」。台下有十五個人，其中一個是柚，他報名的開場名額被你頂掉了，還是來了。
+1. **第一場公演**｜at：`block` 櫻町・千本通（地下二階）｜條件：`time { weekday: [6] }`｜kind：`check`
+   燈把她的開場十分鐘讓給你，說「唱爛了我就上去把你拉下來」。台下有十五個人，其中一個是柚，他報名的開場名額被你頂掉了，還是來了。失敗可以下週日再來。人氣見 MEDIA 9.2 節。
    檢定：表演 DC 13。
-   成功：設 `pth_idol_debut`；人氣 +5（MEDIA 9.2 節）；燈的親密度 +3。失敗可以下週日再來。
+   成功：設 `pth_idol_debut`；`popularity { key: $pc, amount: 5 }`；燈親密度 +3。
 2. **第一支親衛隊**｜at：`block` 櫻町・千本通（地下二階的後門）｜條件：`pth_idol_debut`；人氣 20 以上｜kind：`choice`
-   人氣到 20，後門開始有人等你。三個人自告奮勇要當隊長（親衛隊見 MEDIA 9.3 節），他們都是生成的行者，這裡定下他們的個性；選中的那一位成為固定 NPC，有自己的關係線（之後寫）。
+   人氣到 20，後門開始有人等你。三個人自告奮勇要當隊長（親衛隊見 MEDIA 9.3 節），他們都是生成的行者，這裡定下他們的個性；選中的那一位成為固定 NPC，有自己的關係線（之後寫）。阿圭是老派的應援人，穩，會打架（親衛隊做過頭的機率 −10%：沒有讀者，留旗標；MEDIA 的「做過頭的骰」要讀時由 MEDIA 補一句，AUDIT-quests Q10 c）。小鈴會剪片、會架網路；輿論戰裡親衛隊的水軍與聲援多 +1 聲量。大和田有錢，愛出風頭；每週替你付一次場地費（做過頭的機率 +10%：同上，留旗標）。隊長送你一件縫了你應援色的外套。
    選項：
-   - **阿圭**：老派的應援人，穩，會打架；設 `pth_idol_cap_kei`（親衛隊做過頭的機率 −10%：沒有讀者，留旗標；MEDIA 的「做過頭的骰」要讀時由 MEDIA 補一句，AUDIT-quests Q10 c）。
-   - **小鈴**：會剪片、會架網路；輿論戰裡親衛隊的水軍與聲援多 +1 聲量。設 `pth_idol_cap_rin`。
-   - **大和田**：有錢，愛出風頭；每週替你付一次場地費。設 `pth_idol_cap_owada`（做過頭的機率 +10%：同上，留旗標）。
-   成功：`pth_idol_cap_kei`、`pth_idol_cap_rin`、`pth_idol_cap_owada` 其中一個成立；隊長送你一件縫了你應援色的外套，獨特零件「應援色」（外皮，II 級）。
-3. **屋頂的演唱**｜不寫 at｜條件：`flags_any: [pth_idol_cap_kei, pth_idol_cap_owada, pth_idol_cap_rin]`（AUDIT-quests Q14）；信譽熟面孔｜kind：`choice`（AUDIT-quests Q12：選項只立 `pth_idol_pick_roof`／`pth_idol_pick_hiyasai`，各接下面兩點）
-   燈說，要讓歌被聽到，就要去沒有門票的地方唱。
+   - 阿圭：成功：設 `pth_idol_cap_kei`；物品「應援色」
+   - 小鈴：成功：設 `pth_idol_cap_rin`；物品「應援色」
+   - 大和田：成功：設 `pth_idol_cap_owada`；物品「應援色」
+3. **屋頂的演唱**｜不寫 at｜條件：`pth_idol_cap_kei` 或 `pth_idol_cap_owada` 或 `pth_idol_cap_rin`；信譽熟面孔｜kind：`choice`
+   燈說，要讓歌被聽到，就要去沒有門票的地方唱。屋頂村要三毛點頭；野良好感夠的話不用擲。緋夜祭要那件大事正在發生（G6 前標 pending）。
    選項：
-   - **屋頂村**（交涉 DC 13，要三毛點頭）：成功立 `pth_idol_pick_roof`，接 ③a、③b。
-   - **屋頂村**（野良好感 30 以上，不擲）：`requires: favor { faction: nora, min: 30 }`；立 `pth_idol_pick_roof`，同上（Q3：「A 或 B」拆成兩個選項）。
-   - **緋夜祭**：要 `city_event: 緋夜祭` 正在發生（G6 前標 pending）。立 `pth_idol_pick_hiyasai`，接 ③c、③d。
-   3a. **屋頂村：剪電線**（`roof_fight`）｜at：`block` 蜂巢・屋頂村｜`requires: pth_idol_pick_roof`｜kind：`combat`：開唱之前，對家的地下偶像的親衛隊長鐵板帶人來剪電線：鐵板（具名首領，見下，I 級）、同擔 ×1（`en_grd_fan`，同級雜兵）。戰敗：`lesson`（電線被剪，演唱改到下一次）。`success`：設 `pth_idol_roof_1`。
-   3b. **屋頂村：開唱**（`roof_sing`）｜at：`block` 蜂巢・屋頂村｜`requires: pth_idol_roof_1`｜kind：`check`：表演 DC 16。成功：人氣 +8；這一場被很多人錄下來，牆報上傳了一週；設 `pth_idol_rooftop`。
-   3c. **緋夜祭：剪電線**（`hiyasai_fight`）｜at：`block` 舊港・貨櫃場｜`requires: pth_idol_pick_hiyasai`｜kind：`combat`：同 ③a，鐵板（II 級）、同擔 ×1。`success`：設 `pth_idol_hiyasai_1`。
-   3d. **緋夜祭：開唱**（`hiyasai_sing`）｜at：`block` 舊港・貨櫃場｜`requires: pth_idol_hiyasai_1`｜kind：`check`：表演 DC 16。成功：人氣 +8；設 `pth_idol_rooftop`。（兩個舞台都立 `pth_idol_stage_roof`／`pth_idol_stage_hiyasai` 記下是哪一個。）
-4. **映像的合約**｜at：`site` 緋櫻映畫本社 `floor: 4F`（經紀部）｜條件：`pth_idol_rooftop`；人氣 40 以上；信譽有號｜kind：`choice` ✕
+   - 屋頂村，說服三毛（交涉 DC 13）：成功：設 `pth_idol_pick_roof`
+   - 屋頂村，野良的面子（野良好感 30 以上）：成功：設 `pth_idol_pick_roof`
+   - 緋夜祭（城市大事「緋夜祭」正在發生）：成功：設 `pth_idol_pick_hiyasai`
+3a. **屋頂村：剪電線**｜at：`block` 蜂巢・屋頂村｜條件：`pth_idol_pick_roof`｜kind：`combat`
+   開唱之前，對家的地下偶像的親衛隊長鐵板（具名首領，見下）帶人來剪電線。戰敗時電線被剪，演唱改到下一次。
+   戰鬥：鐵板 ×1、同擔 ×1（`en_grd_fan`）。等級：I。戰敗：`lesson`。
+   成功：設 `pth_idol_roof_1`。
+3b. **屋頂村：開唱**｜同上｜條件：`pth_idol_roof_1`｜kind：`check`
+   這一場被很多人錄下來，牆報上傳了一週。
+   檢定：表演 DC 16。
+   成功：`popularity { key: $pc, amount: 8 }`；設 `pth_idol_rooftop`；設 `pth_idol_stage_roof`。
+3c. **緋夜祭：剪電線**｜at：`block` 舊港・貨櫃城｜條件：`pth_idol_pick_hiyasai`｜kind：`combat`
+   同 ③a，緋夜祭在舊港的貨櫃場。
+   戰鬥：鐵板 ×1、同擔 ×1（`en_grd_fan`）。等級：II。戰敗：`lesson`。
+   成功：設 `pth_idol_hiyasai_1`。
+3d. **緋夜祭：開唱**｜同上｜條件：`pth_idol_hiyasai_1`｜kind：`check`
+   檢定：表演 DC 16。
+   成功：`popularity { key: $pc, amount: 8 }`；設 `pth_idol_rooftop`；設 `pth_idol_stage_hiyasai`。
+4. **映像的合約**｜at：`site` 緋櫻映畫本社 `floor: 4F`（經紀部）｜條件：`pth_idol_rooftop`；人氣 40 以上；信譽有號｜kind：`choice`
    緋櫻映畫的經紀人請你上四樓，桌上是一份很厚的合約。燈在隊上的話，她坐在你旁邊，一直沒說話，最後只問你一句「你的歌會變成誰的」。
-   選項：
-   - **簽**：設 `pth_idol_signed`。你成為公司偶像：人氣的上限 100（地下是 80）；每週固定收入（III 級）；公司的保全在大場地陪你。代價：合約有畢業條款（之後的線可以讀 `pth_idol_signed`）；有些歌不能唱、有些人不能見（MEDIA 9.4 節）。🔞 `contract_dom`：合約裡有一條交出部分橋權的條款（LEWD_SYSTEM 第 7 節），關掉時這一條不存在。計數器 `hizakura` +1。緋櫻好感 +10。
-   - **不簽**：設 `pth_idol_underground`。你留在地下：特攻姬好感 +10，她們在櫻町的巷子裡罩你（櫻町的盤查事件權重減半）；推薦的權重偏低。計數器 `hizakura` −1。
+   簽的話，你成為公司偶像：人氣的上限 100（地下是 80）；每週固定收入（III 級）；公司的保全在大場地陪你。代價：合約有畢業條款（之後的線可以讀 `pth_idol_signed`）；有些歌不能唱、有些人不能見（MEDIA 9.4 節）。🔞 `contract_dom`：合約裡有一條交出部分橋權的條款（LEWD_SYSTEM 第 7 節），關掉時這一條不存在。經紀部當場給你一件獨特零件。
+   不簽的話，你留在地下：特攻姬在櫻町的巷子裡罩你（櫻町的盤查事件權重減半）；推薦的權重偏低。特攻姬的裁縫當場給你一件獨特零件。
    燈的線讀這兩個旗標；她自己抽屜裡的那份合約是她的線任務。
-5. **大舞台**｜`key: true`｜不寫 at｜條件：`flags_any: [pth_idol_signed, pth_idol_underground]`；人氣 60 以上；信譽搶手｜kind：委託副本 `pth_idol_c_bigstage`（AUDIT-quests Q12：拆成 ⑤a、⑤b，兩點都 `key: true`、同一件委託副本；④ 的兩個旗標互斥，只會走到一點）
-   - ⑤a 簽約的：`requires: pth_idol_signed`；at `block` 櫻町・劇場通（緋櫻劇場），要 `city_event: 櫻祭與戰姬大公演`。你是大公演的開場。
-   - ⑤b 地下的：`requires: pth_idol_underground`；at `block` 舊港・貨櫃場（緋夜祭的主舞台），要 `city_event: 緋夜祭`。
+   選項：
+   - 簽：成功：設 `pth_idol_signed`；緋櫻好感 +10；`hizakura +1`；物品「舞台音」
+   - 不簽：成功：設 `pth_idol_underground`；特攻姬好感 +10；`hizakura −1`；物品「夜露」
+5. **大舞台：大公演的開場**｜`key: true`｜at：`block` 櫻町・劇場通（緋櫻劇場）｜條件：`pth_idol_signed`；人氣 60 以上；信譽搶手；城市大事「櫻祭與戰姬大公演」正在發生｜kind：委託副本 `pth_idol_c_bigstage`
+   簽約的那一條：你是大公演的開場。委託副本與 ⑤a 是同一件（內容寫在 ⑤a）；④ 的兩個旗標互斥，只會走到一點（AUDIT-quests Q12）。
+   成功：設 `pth_idol_bigstage`。
+5a. **大舞台：緋夜祭的主舞台**｜`key: true`｜at：`block` 舊港・貨櫃城｜條件：`pth_idol_underground`；人氣 60 以上；信譽搶手；城市大事「緋夜祭」正在發生｜kind：委託副本 `pth_idol_c_bigstage`
+   地下的那一條：舊港貨櫃場（緋夜祭的主舞台）。
    - **委託副本「整座城聽得到」**（`pth_idol_c_bigstage`）｜類型：造勢（`ignite`）｜主面：輿論｜規模：大（五個階段，歷練點 60）｜等級：II（櫻町與舊港的貨櫃場都照 II 級）｜委託人：主角自己的團隊（簽約的是緋櫻映畫的經紀部，地下的是親衛隊長與燈湊的場地費；報酬照造勢的類型係數 0.9）｜對手：簽約的是萬華鏡（它要搶大公演開場的版面），地下的是緋櫻映畫（它不要一個沒簽約的人在緋夜祭唱得比戰姬響）。親衛隊長（② 選的那一位）一定是同行。
    - **現實面的地圖**：簽約的用 `map_venue`（緋櫻劇場的小廳：觀眾區與舞台一張，後台與休息室一張）。地下的用 `map_container_yard`，把貨櫃堆中間那一塊空地換成緋夜祭的主舞台：貨櫃疊成兩層的背板，音控台架在一台冰桶車的車頂，撤離格是祭典組留給樂手的那條貨櫃縫。
    - **階段**
@@ -1218,7 +1233,7 @@
        - 打完之後的檢定（照原本）：表演 DC 19 唱完；有 `rehearsed` 時 DC 16。成功給 `song_finished`。檢定失敗時這一屆唱不完：副本照撤退處理，委託還在手上，這一屆的大事結束後等下一屆再來（⏳）。
      - **⑤ 當晚的輿論戰〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合造勢。你從下排開場，親衛隊的能力照人氣（MEDIA 9.3 節）。造勢的勝負照分數比對手高。
-       - 結算（照原本的分歧）：贏了，而且結束時你佔的格子比對手多：設 `pth_idol_bigstage`。打成平手或敗：這一件改寫戰敗的規則，不回退，歌已經唱完了；設 `pth_idol_bigstage`，人氣少加一半。
+       - 結算（照原本的分歧）：贏了，而且結束時你佔的格子比對手多：設 `pth_idol_bigstage`。打成平手或敗：這一件改寫戰敗的規則，不回退，歌已經唱完了；設 `pth_idol_bigstage_half`（結局「大舞台（平手或敗）」，人氣少加一半）。
    - **連動一覽**：`rehearsed`（減壓：第 4 階段的表演 DC 19 改成 16）；`good_footage`（→ 輿論：牌庫多一張「英雄」說法牌，風向 +2）；`crowd_shot`（→ 輿論：開場聲量 +3）；`inside_mail`（→ 輿論：牌庫多一張「內幕」）；`bought_slot`（→ 輿論：對手第一回合少 2 點公關點）；`platform_hacked`（→ 輿論：開場佔著夜鶯直播）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 在第 4 階段開出內應的分支）；`song_finished`（→ 輿論：開場聲量 +2；做完第 4 階段一定有）。
    - **輔助面**：第 1 階段派人去現實可以拿到 `rehearsed`（拿不到 `good_footage`，那一首要主角自己唱）；第 2 階段派人去現實拿 `crowd_shot`、去內海拿 `inside_mail`、去輿論最多拿到 `op_minor`；第 3 階段派人去內海拿 `platform_hacked`。三位隊長的分支只在主角自己玩那一面時才有。
    - **遭遇與具名敵人**：制式兵種用祭典組的酒客（`en_fest_reveler`）與煙火手（`en_fest_hanabi`）、緋櫻的警備局巡查（`en_hz_patrol`）與粉蕾絲・女僕型（`en_hz_lace_maid`）、萬華鏡的狗仔（`en_kd_paparazzi`）、棚內保全（`en_kd_studio_guard`）、濾鏡蕾絲（`en_kd_lace_filter`）與直播導演（`en_kd_director`）、親衛隊的同擔（`en_grd_fan`）與應援指揮（`en_grd_caller`），網內的白蕾絲（`en_lace_white_lamp`、`en_lace_white_keys`）、粉蕾絲・侍女（`en_lace_pink_maid`）與獵犬程式（`en_prog_hound`）。這條線的具名敵人鐵板在地下的那一條的第 4 階段，等級照緋夜祭的 II 級。
@@ -1249,14 +1264,14 @@
    - **戰敗**：現實與內海的階段用對手的預設：地下的走親衛隊的 `lesson`（被鐵板打倒時一樣），簽約的走萬華鏡的 `exposed`；`fails_commission: true`，回退到進副本之前，大事還沒結束時可以再進。決定性的輿論戰沒有戰敗事件，平手或敗照上面的分歧結算。
    - **附帶條件**：`on_record`（這一場要被錄下來：第 4 階段唱完的那一首要有任何一種鏡頭或副本直播錄到）。
    - **直播目標**：`goal_op_major`；簽約的另加 `goal_take_center`，地下的另加 `goal_wind_up`。
+   成功：設 `pth_idol_bigstage`。
 
 **結局**
 
-- **大舞台**（`pth_idol_bigstage`）：人氣 +15；親衛隊長的親密度 +10；燈的親密度 +10。報酬：**V 級**「第一聲」（聲帶的軟體）；歷練點 60。設 `pth_idol_done`。
-- ④ 的分支報酬：簽約的，經紀部給你獨特零件「舞台音」（軟體，III 級）；地下的，特攻姬的裁縫給你獨特零件「夜露」（外皮，III 級，特攻牌）。這兩件在 ④ 當場拿到。
-- 計數器：④ 簽 `hizakura` +1，不簽 `hizakura` −1。
+- **大舞台**（`pth_idol_bigstage`）：`popularity { key: $pc, amount: 15 }`；親衛隊長親密度 +10；燈親密度 +10；物品「第一聲」；歷練點 60；設 `pth_idol_done`。
+- **大舞台（平手或敗）**（`pth_idol_bigstage_half`）：`popularity { key: $pc, amount: 7 }`；親衛隊長親密度 +10；燈親密度 +10；物品「第一聲」；歷練點 60；設 `pth_idol_bigstage`；設 `pth_idol_done`。
 
-**V 級報酬**：「第一聲」，從 ⑤ 拿到（屬性見檔案最後的 V 級一覽）。
+**備註**：「第一聲」是 **V 級**聲帶的軟體，從 ⑤ 拿到（屬性見檔案最後的 V 級一覽）。④ 的分支報酬在 ④ 當場拿到：簽約的「舞台音」（軟體，III 級），地下的「夜露」（外皮，III 級，特攻牌）。計數器：④ 簽 `hizakura` +1，不簽 `hizakura` −1（寫在 ④ 的選項）。平手或敗的人氣 +15 少加一半，取 7。親衛隊長是 ② 選的那一位（生成的行者，還沒有 id）。
 
 **可錯過／互斥／期限**
 
@@ -1284,42 +1299,70 @@
 
 - **一句話**：在銀行發現之前，替蜂巢的中間人把住戶的債買回來。
 - **系列 id**：`fx_lian`（故事）
-- **開頭**：`start.kind: auto`；開場就開始；信譽無名；蜂巢・天井市場（阿蓮雜貨）。
+- **開頭**：`auto`；信譽無名；蜂巢・天井市場（阿蓮雜貨）。
+- **開頭的說明**：開場就開始。
 - **標籤**：無。
 
 **任務點**
 
-1. **行規**｜at `block` 天井市場（阿蓮雜貨）｜條件：開場｜kind `story` → 委託副本。阿蓮一邊替玩家盛一碗麵，一邊把八條行規一條一條講完（[LIFE](../world/LIFE.md) 第 9 節）。她接著給第一件委託：替互助會向一個欠了三個月房租還搬走的人收回押金。
-   - 檢定：交涉（魅力）DC 10，談預付。成功預付四成，失敗照行規先付三成。
-   - 委託副本：討債／回收，主面現實，3 階段（找到人〔現實、內海〕→ 上門〔現實〕→ 收走〔現實〕），戰敗事件 `robbed`（不算失敗，醒在這一階段的開頭）。直播目標：無。
-   - 完成：`fx_lian_rules`、`fx_lian_first_job`；歷練點 20；阿蓮親密度 +5。
-2. **第一筆借款**｜at `block` 天井市場｜條件：`fx_lian_first_job`、阿蓮親密度 20｜kind `choice`。收租無人機來敲門的那一週，阿蓮把一張寫著 C$600 的帳條推過櫃檯，不收利息，只要玩家照她排的日子還。
-   - ✕ 借：現金 +600，每週帳單加一個項目「阿蓮的帳」C$75 × 8 週（`fx_lian_loan`）。八週內還清設 `fx_lian_repaid`，阿蓮親密度 +8；有一週沒還，她不催，只把那一格塗成紅色（`fx_lian_late`，之後 ⑤ 的交涉 DC +3）。
-   - ✕ 不借：她改請玩家替她把一本帳送到互助會辦公室（`story`，一段路上的事件）。送到時設 `fx_lian_courier`。
-   - 還清或送到之後，她讓玩家看見帳本的最後幾頁：一欄一欄都是四號塔住戶的名字，旁邊寫著「已購回」。設 `fx_lian_ledger_seen`；歷練點 20。
-3. **稽核** ◌｜at `net` 緋櫻銀行蜂巢分行的子網（員工層）｜條件：`fx_lian_ledger_seen`、阿蓮親密度 40｜kind `check` → `netfight`。銀行的稽核程式在追一串用同一個匿名帳戶買進的債權，再三天就會追到阿蓮的店。阿蓮第一次開口拜託人。
-   - 先找出稽核檔：介面（智識）DC 13。失敗時追蹤度 +20，照樣進下一步。
-   - 不用潛的路：佐伯遙的親密度 20 以上時，可以請她在警備局的內勤系統裡把稽核單退回去，交涉（魅力）DC 16；成功直接跳到改帳，佐伯遙記一個小人情在主角帳上（`owed`）。
-   - 網內戰鬥：稽核蕾絲「朱筆」（具名敵人）。
-   - 改帳 ✕：掛到一家空殼公司（`fx_lian_hidden`）／掛到伊甸園的一家空殼（`fx_lian_hidden`、`fx_lian_framed_eden`；伊甸園敵對值 +5，銀行之後不會再查阿蓮）。
-   - 失敗（戰敗、或追蹤度到 90）：`fx_lian_failed`。阿蓮被緋櫻銀行告，雜貨店交給伊甸園收債，④、⑤ 永久關閉。戰敗事件是 `pinned`。
-   - 成功：歷練點 35；阿蓮親密度 +10。
-4. **湊錢**｜at `block` 天井市場（阿蓮雜貨）｜條件：`fx_lian_hidden`、阿蓮親密度 60｜kind `choice` ＋ 委託副本。銀行要把蜂巢兩棟塔的債權打包拍賣，阿蓮存的錢只夠一半。她要玩家湊另外的 C$4,000，或者想辦法讓底價降下來。
-   - 湊錢的方法（擇一或併用）：付現；用一個中人情向陸伯或夢露調頭寸；或者接下委託副本：竄改，主面內海，3 階段（拿到權限〔內海、現實〕→ 鋪路〔輿論、內海〕→ 改掉紀錄〔內海〕），把拍賣的底價改低一半，戰敗事件 `arrest`。
-   - 完成：湊到錢或底價降下來，設 `fx_lian_buy_lead`（拍賣在四號塔的樓下辦，阿蓮要玩家陪她去）。
-5. **買回**｜at `block` 四號塔（拍賣會場）｜條件：`fx_lian_buy_lead`｜kind `choice`。拍賣在四號塔的大廳開標，阿蓮站在最後一排，等玩家說先買哪一棟。
-   - 交涉（魅力）DC 13 說服阿蓮先買哪一棟（`fx_lian_late` 時 DC 16）。失敗時她自己決定買四號塔。
-   - ✕ 四號塔：`fx_lian_bought`、`fx_lian_bought_t4`。
-   - ✕ 九號塔：`fx_lian_bought`、`fx_lian_bought_t9`。她買下的是那棟封起來的塔，她從櫃檯看得到它的門。
-   - 歷練點 60。
+1. **行規**｜at：`block` 蜂巢・天井市場（阿蓮雜貨）｜kind：`check`
+   阿蓮一邊替玩家盛一碗麵，一邊把八條行規一條一條講完（[LIFE](../world/LIFE.md) 第 9 節）。她接著給第一件委託：替互助會向一個欠了三個月房租還搬走的人收回押金。先談預付：成功預付四成，失敗照行規先付三成。
+   檢定：交涉 DC 10。
+   成功：設 `fx_lian_terms`。敘述：預付四成。
+   失敗：設 `fx_lian_terms`。敘述：照行規先付三成。
+1a. **押金**｜同上｜條件：`fx_lian_terms`｜kind：委託副本
+   委託副本：討債／回收，主面現實，3 階段（找到人〔現實、內海〕→ 上門〔現實〕→ 收走〔現實〕），戰敗事件 `robbed`（不算失敗，醒在這一階段的開頭）。直播目標：無。
+   成功：設 `fx_lian_rules`；設 `fx_lian_first_job`；歷練點 20；阿蓮親密度 +5。
+2. **第一筆借款**｜at：`block` 蜂巢・天井市場（阿蓮雜貨）｜條件：`fx_lian_first_job`；阿蓮親密度 20 以上｜kind：`choice`
+   收租無人機來敲門的那一週，阿蓮把一張寫著 C$600 的帳條推過櫃檯，不收利息，只要玩家照她排的日子還。不借的話，她改請玩家替她把一本帳送到互助會辦公室。
+   選項：
+   - 借：成功：C$600；設 `fx_lian_loan`。敘述：每週帳單加一個項目「阿蓮的帳」C$75 × 8 週；八週內還清設 `fx_lian_repaid`，阿蓮親密度 +8；有一週沒還，她不催，只把那一格塗成紅色（`fx_lian_late`，之後 ⑤ 的交涉 DC +3）
+   - 不借：成功：設 `fx_lian_pick_courier`
+2a. **送帳本**｜同上｜條件：`fx_lian_pick_courier`｜kind：`story`
+   一段路上的事件，把帳本送到互助會辦公室。
+   成功：設 `fx_lian_courier`。
+2b. **帳本的最後幾頁**｜同上｜條件：`fx_lian_repaid` 或 `fx_lian_courier`｜kind：`story`
+   還清或送到之後，她讓玩家看見帳本的最後幾頁：一欄一欄都是四號塔住戶的名字，旁邊寫著「已購回」。
+   成功：設 `fx_lian_ledger_seen`；歷練點 20。
+3. **稽核**｜不寫 at｜條件：`fx_lian_ledger_seen`；阿蓮親密度 40 以上｜kind：`choice`
+   銀行的稽核程式在追一串用同一個匿名帳戶買進的債權，再三天就會追到阿蓮的店。阿蓮第一次開口拜託人。潛進緋櫻銀行蜂巢分行的子網（員工層），先找出稽核檔；找不到時追蹤度 +20，照樣進下一步。不用潛的路：請佐伯遙在警備局的內勤系統裡把稽核單退回去，成功直接跳到改帳，佐伯遙記一個小人情在主角帳上。
+   選項：
+   - 找出稽核檔（介面 DC 13）：成功：設 `fx_lian_dive`；失敗：設 `fx_lian_dive`。敘述：追蹤度 +20
+   - 請佐伯遙退件（佐伯遙親密度 20 以上，交涉 DC 16）：成功：設 `fx_lian_audit_cleared`；`owed 佐伯遙 small`
+3a. **朱筆**｜不寫 at｜條件：`fx_lian_dive`｜kind：`netfight`
+   稽核蕾絲「朱筆」（具名敵人，見下）。失敗（戰敗、或追蹤度到 90）：阿蓮被緋櫻銀行告，雜貨店交給伊甸園收債，④、⑤ 永久關閉。
+   戰鬥：朱筆 ×1。等級：I。戰敗：`pinned`。
+   成功：設 `fx_lian_audit_cleared`。
+   失敗：設 `fx_lian_failed`。
+3b. **改帳**｜不寫 at｜條件：`fx_lian_audit_cleared`｜kind：`choice`
+   掛到伊甸園的空殼的話，銀行之後不會再查阿蓮。
+   選項：
+   - 掛到一家空殼公司：成功：設 `fx_lian_hidden`；歷練點 35；阿蓮親密度 +10
+   - 掛到伊甸園的一家空殼：成功：設 `fx_lian_hidden`；設 `fx_lian_framed_eden`；伊甸園的敵對值 +5；歷練點 35；阿蓮親密度 +10
+4. **湊錢**｜at：`block` 蜂巢・天井市場（阿蓮雜貨）｜條件：`fx_lian_hidden`；阿蓮親密度 60 以上｜kind：`choice`
+   銀行要把蜂巢兩棟塔的債權打包拍賣，阿蓮存的錢只夠一半。她要玩家湊另外的 C$4,000，或者想辦法讓底價降下來。湊到錢或底價降下來之後，拍賣在四號塔的樓下辦，阿蓮要玩家陪她去。原本寫「擇一或併用」，這裡每一個方法都湊得到全部。
+   選項：
+   - 付現：成功：付 C$4000；設 `fx_lian_buy_lead`
+   - 向陸伯調頭寸（`has_favor { dir: owed_to_pc, who: npc_lubo, size: medium }`）：成功：`favor_spend { dir: owed_to_pc, who: npc_lubo, size: medium }`；設 `fx_lian_buy_lead`
+   - 向夢露調頭寸（`has_favor { dir: owed_to_pc, who: npc_monroe, size: medium }`）：成功：`favor_spend { dir: owed_to_pc, who: npc_monroe, size: medium }`；設 `fx_lian_buy_lead`
+   - 改掉拍賣的底價：成功：設 `fx_lian_pick_rig`
+4a. **竄改**｜不寫 at｜條件：`fx_lian_pick_rig`｜kind：委託副本
+   委託副本：竄改，主面內海，3 階段（拿到權限〔內海、現實〕→ 鋪路〔輿論、內海〕→ 改掉紀錄〔內海〕），把拍賣的底價改低一半，戰敗事件 `arrest`。
+   成功：設 `fx_lian_buy_lead`。
+5. **買回**｜at：`block` 蜂巢・四號塔（拍賣會場）｜條件：`fx_lian_buy_lead`｜kind：`choice`
+   拍賣在四號塔的大廳開標，阿蓮站在最後一排，等玩家說先買哪一棟。說服不了她時，她自己決定買四號塔。九號塔是那棟封起來的塔，她從櫃檯看得到它的門。
+   選項：
+   - 四號塔：成功：設 `fx_lian_bought`；設 `fx_lian_bought_t4`；歷練點 60
+   - 九號塔（`flags_none: [fx_lian_late]`，交涉 DC 13）：成功：設 `fx_lian_bought`；設 `fx_lian_bought_t9`；歷練點 60；失敗：設 `fx_lian_bought`；設 `fx_lian_bought_t4`；歷練點 60
+   - 九號塔，帳上有紅格（`fx_lian_late`，交涉 DC 16）：成功：設 `fx_lian_bought`；設 `fx_lian_bought_t9`；歷練點 60；失敗：設 `fx_lian_bought`；設 `fx_lian_bought_t4`；歷練點 60
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 買回四號塔 | `fx_lian_bought_t4` | 一次 `cash +200`（蜂巢房租 ×0.8 約八週的差額）；鄰里 +3；收租無人機不再進四號塔 | `hizakura` −1 | 獨特零件「蜂巢互助・記帳」（I）；阿蓮雜貨的後間給主角當儲物 |
-| 買回九號塔 | `fx_lian_bought_t9` | 一次 `cash +200`（房租 ×0.8 的差額）；九號塔的債權在阿蓮手上，之後的線可以讀這個旗標；阿蓮第一次提起她的丈夫 | `hizakura` −1 | 同上 |
-| 被告 | `fx_lian_failed` | 雜貨店交給伊甸園收債；阿蓮搬到互助會辦公室繼續發委託（報酬 −10% 只寫在正文，不扣錢）；蜂巢的街頭事件多出伊甸園回收員 | `contract` +1 | — |
+- **買回四號塔**（`fx_lian_bought_t4`）：C$200；鄰里 +3；`hizakura −1`；物品「蜂巢互助・記帳」。
+- **買回九號塔**（`fx_lian_bought_t9`）：C$200；`hizakura −1`；物品「蜂巢互助・記帳」。
+- **被告**（`fx_lian_failed`）：`contract +1`。
+
+**備註**：C$200 是蜂巢房租 ×0.8 約八週的差額（一次給）。買回四號塔：收租無人機不再進四號塔；阿蓮雜貨的後間給主角當儲物；「蜂巢互助・記帳」是獨特零件（I）。買回九號塔：九號塔的債權在阿蓮手上，之後的線可以讀這個旗標；阿蓮第一次提起她的丈夫。被告：雜貨店交給伊甸園收債；阿蓮搬到互助會辦公室繼續發委託（報酬 −10% 只寫在正文，不扣錢）；蜂巢的街頭事件多出伊甸園回收員。
 
 **可錯過／互斥／期限**：◌ ③ 失敗則 ④、⑤ 關閉；✕ ② 借或不借、③ 改帳的兩種、⑤ 兩棟塔；沒有期限。
 

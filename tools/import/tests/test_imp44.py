@@ -48,7 +48,7 @@ class TestPlaces(unittest.TestCase):
         self.assertEqual(len(a), 2)
 
     def test_unreadable_is_none(self):
-        self.assertIsNone(PLACES.parse('`block` 完全沒有這個地方', 'npc_lian', []))
+        self.assertIsNone(PLACES.parse('`block` 哈哈哈', 'npc_lian', []))
 
 
 class TestLang(unittest.TestCase):

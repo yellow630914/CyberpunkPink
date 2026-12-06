@@ -62,3 +62,21 @@
 | org_under ③ | at `net` 舊網節點；choice 接 netfight 或 combat | ③ 在月台市（身體放的售票亭）；③a netfight、③b combat、③c 撈回來的東西 story | 舊網節點是隨機的網內地圖，不能當 at；netfight 在人站的地方開（DATA 14.4） |
 | org_under 結局 | C$240（其中 C$40 是兩顆普通的電池） | C$128；物品：標準電池-100 兩個 | 委託錢扣掉先付；「普通的電池」對 ITEMS 的「標準電池-100」 |
 | org_week1 | at「最近的潛艙店」「照路數」「自己的住處」；② 沒有檢定卻是 check；③「機械或縫紉那一類」；⑤ 照路數的兩種 | ①②④⑤ 不寫 at；② 改 choice（現金 C$40／帳戶 C$34）；③ 機械 DC 10（CRAFTING：武器與護甲都用機械）、`at_home`；⑤ 兩個選項；⑥ `at_home`、`time { weekday: [0] }`；每點加「歷練點 5」；結局 C$150 | 說明的「每一點的獎勵」寫進每一點；「第一個中間人親密度 +1／+3」照出身，資料寫不出（Q-1） |
+| 路數八條 開頭 | `start.kind: npc`（某人在某處）；條件 `a`、b；…；說明接在後面 | `` `npc`（某人在某處）；條件：`a`；b；地點 ``；說明搬到「開頭的說明」 | 開頭的人不是標題那一位（R3）；`block`、`board` 開頭的地點與牆報文字沒有讀法（R8） |
+| pth_gunner ①③④⑤⑦ | 「喬在隊上時」寫在成功裡；③ combat 接 choice；④ 失敗同一行；⑦ choice 接 combat | ③ combat＋③a 烙鐵的下場 choice（活的 C$1200／淹死的 C$600）；④ 失敗另起一行（立 `pth_gunner_escort_hard`）；⑤ 選項帶物品「鳴鸞」；⑦ choice＋⑦a combat（物品「柊」）；「喬在隊上時：喬親密度 +3」原樣 | Q2、Q12；隊友在場的附加結果見 R6 |
+| pth_pilot ① | `hours` 退潮（6～10）；機械或運動；`fail` 接 combat | `hours` 6～10；兩個選項（失敗立 `pth_pilot_alarm`）；①a 回收無人機 combat | 時段寫法；Q3；Q2 |
+| pth_pilot ③ | at `net` 殘骸子網；netfight 接同步 DC 16 接 choice；真白的反應寫成選項 | ③ netfight（at 鏽帶・機甲墳場）；③a 撐住連線 check（真白在隊上時 +5，R6）；③b 雲雀 choice（物品「雲雀」；C$500＋敘述） | 固定子網沒有 at 的字典（R7），netfight 在人站的地方開；真白的那一條「不改選項」，不是選項 |
+| pth_pilot ④ | 4a～4c 縮排在 ④ 底下、`requires:` 寫法、行內 kind；4c「打一場，或付 C$15,000」 | 頂層 ④a～④d；④c 拼裝 choice（付 C$15000）＋④d 黑拳場 combat；三副骨架各帶 `mech_grant { frame: mf_mustang_3 / mf_idol_warrior_mech_3 / mf_jury_mech_3 }` | 結局的「機甲一具」看骨架而定，寫在拿到骨架的那一支；III 級照這條線的等級（Q-3）；戰姬的 `hizakura −1`、拼裝的無宿眾好感 +5 從結局表移到那一支 |
+| pth_pilot 結局 | 骨架表＋「報酬：機甲一具；設計圖「再開一次」；歷練點 60」 | 一行結局（物品「再開一次」）＋備註（表留著） | R1 |
+| pth_ripper ①②③ | 「醫療 DC 13，接著義體學 DC 13」；「調查 DC 13；接著義體學或介面 DC 16，或付 C$300」；check 接 combat | ① 醫療＋①a 義體學；② 調查（95 折寫成敘述）＋②a 三選項；③ 醫療（成功 saved、失敗 lost）＋③a 剪刀 combat（兩種都打，立 `pth_ripper_fought`） | Q2、Q3 |
+| pth_ripper ④ | 選項括號寫條件與「或付 C$4,000」；4a～4c 行內 | ④ 四選項（推薦信要 `pth_ripper_platinum_saved`；借器材要縫縫親密度 40 以上；自己買付 C$4000）；④a 筆試、④b 實作、④c 開店、④d 面試 | Q2、Q3；澄的筆記寫成 R6 |
+| pth_ripper 結局 | 三個結局各帶說明；住處的 Q22 說明 | 三行結局＋備註 | R1 |
+| pth_netrunner ②③④⑤ | at `net` 暗礁／沉船帶／夜鶯子網；③a、③b 行內；④ 成功裡依老師分歧；⑤ 三個檢定串起、失敗接 netfight | ②④⑤ 不寫 at（地名進本文）；③ 兩選項、③a／③b；④ 委託＋④a 伊萊莎 story、④b 回聲 choice（`wall +1`／回聲 −10），都立 `pth_netrunner_lesson`；⑤ 三點各一個檢定、任一失敗立 `pth_netrunner_caught` → ⑤c 點名簿 netfight | 隨機網內地圖不能當 at；Q2 |
+| pth_performer ① | 選項帶 `adult_scene`、兩階段檢定寫在一個選項裡；「馴化 +1（`bridge`）」 | 戴晶片（`puppet_amnesia`）／不戴；①a 表演、①b 誘惑或交涉；`bridge { param: docility, amount: 1 }`；收入 ×1.5 寫成敘述 | 選項括號的 `adult_scene` 讀不了（場景沒有寫欄位，對象由程式生成，同 org_pleasure 的 Q19 做法要另開事件，Q-4）；馴化是 `bridge` 效果的 docility |
+| pth_performer ②③④ | 兩個檢定串起、失敗接 combat；③ check 接 choice 接 combat | ② 表演 13＋②a 表演 16（失敗 → ②b combat）；③ 審核＋③a 名單＋③b 散場三選項（婉拒拆誘惑／交涉）＋③c 被看穿 combat；④ 定力＋④a 表演 | Q2、Q3；「打過的話」與沒打的兩支都給夢露 +5 與「借來的臉」（原文的成功兩支都算） |
+| pth_fixer ① | 派工擲骰：`allies: true`、那件事的基本功、DC 12 | `檢定：派工 DC 12（`allies: true`…）` 原樣（hold） | 基本功沒有定，轉換器也不讀 check 的 `allies`（R11） |
+| pth_fixer ②③ | 「街頭直覺 13 接交涉 16，或交涉 19」＋一行選項；③ 三選項接 combat、成功失敗寫在點上 | ② 兩選項＋②a 交涉＋②b 交給誰；③ 三選項；③a 陶三 combat（物品「懷錶」；打輸立 `pth_fixer_lost_fight`）；③b 放走或交給陸伯；③c 打輸之後賠或不賠 | Q2、Q3、Q12；「打輸而且不賠」拆成 ③c |
+| pth_fixer ④ | 條件「clean 且搶手，或 messy 且頂尖」；三題寫在一行；過幾題決定報酬；奈奈的位子 | ③d／③e 兩個邀請點（各一組條件，都立 `pth_fixer_invited`）；④～④b 三題（第二題「答應」立 `pth_fixer_betrayed`）；④c 奈奈；④d～④g 依過題數立 `pth_fixer_ninth`／`pth_fixer_ninth_half` | 條件沒有「或」的組合，拆成兩點；過題數用旗標組合判斷 |
+| pth_fixer 結局 | 八人各 +10（過兩題 +5）；名冊容量 +1 等 | 兩個結局（全過／過兩題，後者也立 `pth_fixer_ninth`）＋空著的椅子（「八位中間人的親密度歸零」原樣，R10）；名冊與派工 +1 搬到備註 | R1；名冊容量、派工人數、親密度歸零沒有效果（R10）；「千早」寫全名「白鷺千早」才查得到 |
+| pth_streamer ②③④ | 兩個檢定串起＋一行選擇；素材沒寫類型；③ 贏輸寫在一行；4a～4c 行內 | ② 隱匿＋②a 街頭直覺（素材（犯罪）、物品「第一則」）＋②b 三選項；③ 成功／失敗兩行；④ 三選項＋④a～④c；公信力照原樣 | 鎮溺隊上銬的現場，類型選犯罪（Q-4）；訂閱、公信力寫成 `subs`、`credibility`（DATA 效果表有）；隊友忠誠見 R10 |
+| pth_idol | `weekday` 日；人氣 +n；`flags_any`；選項 `requires: favor {…}`；③a～③d 行內；⑤a／⑤b 寫成條列；結局的人氣減半 | `time { weekday: [6] }`；`popularity { key: $pc, amount: n }`；「`a` 或 `b` 或 `c`」；③ 三選項；頂層 ③a～③d；⑤／⑤a 兩點同一件副本；兩個結局（平手或敗：人氣 +7，也立 `pth_idol_bigstage`） | 人氣的條件、城市大事的條件沒有讀法（R12、R13）；④ 的物品與計數器移到兩個選項 |

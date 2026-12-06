@@ -1589,3 +1589,4 @@
 - 2026-12-06（總指揮）：DOC-EV9 審定：23 件被擋事件全部進包（rejected 0）。看家旗標併進 M7-small-13；其他照收束近似。
 - 2026-12-06（總指揮）：IMP-45 審定：型係數、甲板、企業限定都轉了；hm_nb_rei 的中間人改成 fx_kuga；總包 4676 筆，check-pack 0 錯。
 - 2026-12-06（總指揮）：開 IMP-40-formal-base，先把正式世界包的產生步驟做好；任務進包後重跑即可。
+- 2026-12-06（總指揮）：IMP-40-formal-base 審定：正式基本世界產出到 engine/packs/base/pack.formal.json（54 種，約 4678 筆，check-pack 0 錯）；換掉空殼的工作留給 UI-formal-load。

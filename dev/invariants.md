@@ -3534,6 +3534,17 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2666 | **載入檢查：一條路徑上最多一個成人場景**：路徑＝一次結算（任務點加上選中的那個選項；結果、`extra`、`on_expire` 都不能寫 `adult_scene`）。任務點沒帶時，`choice` 的每個選項各帶一個照收（2～4 個全帶也收，`load` 與 `ready` 都不擋）；任務點自己帶了，選項都不帶照收；任務點帶了、選項又帶是錯誤，每個又帶的選項一條，路徑是 `nodes[i].options[j].adult_scene`，訊息是 `SCENE_TWICE`（「任務點已經帶了成人場景，選項不能再帶（一條路徑上最多一個成人場景）」）；舊訊息「任務點與選項合計」不再出現 | DATA 14.4（`adult_scene` 那一列、`choice` 的欄位）、14.12；IMP-38 Q-A；ADR 0067 | `tests/features/M7-small-12.test.ts`「不變式 2666」；`tests/features/M6-quest.test.ts`「標籤」、`tests/features/M6-quest-check.whitebox.test.ts`「DATA 14.12 tags」 |
 | 2667 | **執行時只開選中的那個選項的場景**：`settleNode` 一次結算最多 `launch` 一場 scene；選了的選項帶了就開它的（setup 是那個選項的 `adult_scene` 原樣），選項沒帶就看任務點的；沒選的選項的場景一律不看（選不帶場景的選項時一場都不開、報告不標 `adult`）。進不進場景的其他條件照舊：標籤沒被關、有人登記 scene、`when` 對得上這一支的成功程度（`tests/features/M6-quest-run.test.ts`「adult_scene」）；沒有人登記 scene 時結果照給 | DATA 14.4；ADR 0067 第二節 | `tests/features/M7-small-12.test.ts`「不變式 2667」 |
 
+## M7-small-13（商店的商品池算進設計圖成品、家用機娘看家的條件 home_staff；IMP-43 問題 2、DOC-EV9 Q2；dev/work/M7-small-13.md、dev/adr/0068）
+
+測試在 `tests/features/M7-small-13.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2668 | **商品池把有 `stock` 的設計圖成品也算進去，篩選跟物品一樣**：`candidatesOf` 回物品加成品（成品是 `productItem`：標價 `productPrice`、沒有 `stock` 的設計圖定不了價，不進池），類別比對 `catalog`、等級不超過 `grade_max`，整個池子照 id 排好；沒有成品能進的店（食物店、藥局、市場攤販……）池子與清單和以前一樣；沒有 `blueprint` 這一類內容時只有物品。不分牌子、不另外看合法性（暫定：商店資料沒有牌子欄、正規店「只賣到許可」由 `grade_max` 擋）。池子裡的成品照一般的流程買：貨架列、報價（目錄價那一步就是 `productPrice`）、結帳都不用 `fixed_products`，買到的那一疊帶原廠組合與 `uid` | TRADE 2 節「成品進商品池」；ITEMS 3.5 節；IMP-43 問題 2；ADR 0068 | `tests/features/M7-small-13.test.ts`「不變式 2668」 |
+| 2669 | **成品用自己的類別比對 `catalog`，一件 1 個**：`productPoolCategory`——武器 `weapon`、護甲 `armor`、基礎護甲 0 的服裝（`blueprintIsClothing`）`clothing`、義體 `mech`；只用在比對，成品本身（`productItem`）的 `category`、`tags` 不變（義體仍是 `part`）。所以槍店的 `catalog` 寫了 `part` 也不會列義體，服裝只進 `clothing` 的店、不進 `armor` 的店；成品每件固定 1 個（`tags` 有 `product` 的不照 `part` 的 2～5 個算）；`shop.fixed_products` 照舊（不管 `catalog` 與等級、和池子撞到同一件不重複） | TRADE 2 節；ITEMS 3.3 節（護甲 0 的服裝）；ADR 0068 | `tests/features/M7-small-13.test.ts`「不變式 2669」 |
+| 2670 | **條件 `home_staff { job?, effect? }` 現算「家有一個家務在作用」**：看家（家用機娘設成 `mode: 'alt'`）是 `{ effect: watch }`；讀 `activeJobs`（和闖空門先過關的 `hasJobEffect` 同一份）：要的家具有才算（沒有充電座不算）、被駭的機娘不算看家（換同人韌體後又算）、辭掉就沒有、沒有家不成立；`job` 對不上（例：`maid`）、看家時問 `effect: comfort` 都不成立；只看家（主屋）；不成立時的說明句是「家裡要有家用機娘在看家」。**不另立旗標 `home:droid_watch`**：雇、辭、被駭、換韌體、搬家、拆家具都會改這件事，條件現算不會和狀態脫鉤 | DOWNTIME 7.8、7.10 節；DOC-EV9 Q2；ADR 0068 | `tests/features/M7-small-13.test.ts`「不變式 2670」 |
+| 2671 | **`home_staff` 的格式與參數表**：`job`（不空的文字）與 `effect`（`comfort`／`watch`／`fed`／`guard`／`shop`／`chores`）至少寫一個，錯的各一句話；參數表 `data/schemas/params/condition/home_staff.json` 登記在 `params/index.ts`（`job` 指 `staff_job`、`effect` 有中文標籤、兩個欄位互相 `requiredWhen`） | DATA 1.3 節（條件的參數表）；ADR 0068 | `tests/features/M7-small-13.test.ts`「不變式 2671」；`tests/data/schemas.test.ts` |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。
