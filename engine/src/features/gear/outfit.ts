@@ -2,6 +2,7 @@
 //
 // 「服裝」是背包（state.inventory；穿在身上的也在裡面）裡的這兩種，一疊算 qty 件：
 //   1. 設計圖的 kind 是 armor 的成品（護甲與服裝同一種設計圖：EQUIPMENT 第 1 節）。風格照 pieceLook（設計圖的 style，from_skin 讀外皮零件的 style_tag）。
+//      寫了 covers 的服裝物品（ITEMS 7.1 節的成品服裝；M7-small-16）經 blueprintOf 當成護甲 0 的設計圖，也算在這裡，風格讀物品的 style。
 //   2. 實例資料寫了風格的道具：stack.data.style（字串）或 stack.data.styles（字串的陣列）。這是「可以換成那個風格」的道具的慣例
 //      （ITEMS 7.3：一夜限定的換裝包買的時候選一個風格、快速換裝存三套；誰寫進去由賣它、用它的功能決定，這裡只讀）。
 // 寫了 style 只數那個風格的；沒寫是任何一件。飾品（物品的 style）不算服裝。
