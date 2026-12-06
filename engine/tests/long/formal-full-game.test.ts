@@ -30,7 +30,7 @@ import { meterOf } from '../../src/core/state/meters'
 import { stationHere, stationsOf, transitOf } from '../../src/features/transit/model'
 import { taxi } from '../../src/features/transit/trip'
 import { advance, alight, board as boardRide, wait } from '../../src/features/transit'
-import { flow, partyUnit, passTime, passUntil, playStage, stateHash, surrender } from '../../src/testkit'
+import { flow, partyUnit, passTime, passUntil, playStage, stateHash, surrender, walkTo } from '../../src/testkit'
 import { fightOut } from '../../src/testkit/scenarios'
 
 const SEED = 20261121
@@ -80,6 +80,36 @@ function systemDraft(action: string, changes: unknown[], summary: string) {
 function bypassPlace(g: Game, block: string, facility?: string, why = '繞過'): void {
   const district = String((C.block ?? []).find((b) => b.id === block)?.district ?? '')
   g.commit(systemDraft('test.bypass_place', [{ op: 'location', to: { district, block, ...(facility ? { facility } : {}) } }], `（${why}）角色被放到 ${block}${facility ? ` 的 ${facility}` : ''}。`) as never)
+}
+
+/** 沿街區出口（BFS）走到最近有站的街區：逐段走出口，再走到站的標記；本街區有站就只走到站的標記。 */
+function moveAway(g: Game, notes: string[]): void {
+  const stations = stationsOf(g.k)
+  const goal = new Set(stations.map((s) => s.block))
+  const here = String(g.state.location.block ?? '')
+  const seen = new Set([here])
+  let queue: { block: string; path: string[] }[] = [{ block: here, path: [] }]
+  let found: { block: string; path: string[] } | undefined
+  while (queue.length && !found) {
+    const next: typeof queue = []
+    for (const cur of queue) {
+      if (goal.has(cur.block)) { found = cur; break }
+      const exits = ((C.block ?? []).find((b) => b.id === cur.block) as { exits?: Record<string, { to: string }> } | undefined)?.exits ?? {}
+      for (const [key, e] of Object.entries(exits)) if (!seen.has(e.to)) { seen.add(e.to); next.push({ block: e.to, path: [...cur.path, key] }) }
+    }
+    queue = next
+  }
+  if (!found) throw new Error(`沿出口找不到有站的街區（從 ${here} 出發）`)
+  for (const m of found.path) {
+    walkTo(g, m)
+    clearPending(g, notes)
+  }
+  const st = stations.find((s) => s.block === found!.block)!
+  if (st.at) {
+    walkTo(g, st.at)
+    clearPending(g, notes)
+  }
+  notes.push(`沿出口走到有站的街區 ${found.block}（出口 ${found.path.join('→') || '無，本街區就有站'}）`)
 }
 
 /** 眼前有事要先回應：照第一個選得了的選項走完，回傳走過幾件。 */
@@ -209,13 +239,18 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           mark('移動（計程車）')
           movedOk = true
         })
-        if (!movedOk) {
-          await step('繞過（B1）：放到有站的街區', () => {
-            const st = stationsOf(g.k).find((s) => s.block !== String(g.state.location.block ?? ''))
-            if (!st) throw new Error('沒有別的街區的站')
-            bypassPlace(g, st.block, st.at, '繞過 B1')
-            g.commit(systemDraft('test.bypass_visit', [{ op: 'transit.visit', station: st.key }, { op: 'cred', delta: 5000 }], '（繞過 B1）記成去過這一站，帳戶補 5000。') as never)
-            mark('繞過：移動到站')
+        if (!movedOk && origin === 'under') {
+          // IMP-55：under 的地下層與地面不相連，等資料補上再走；這一步標「等 IMP-55」，不硬繞
+          notes.push('等 IMP-55：under 的地下層與地面不相連，移動（地鐵）先不走')
+          mark('等 IMP-55（under 移動）')
+        } else if (!movedOk) {
+          await step('移動到有站的街區（沿出口走）', () => {
+            moveAway(g, notes)
+            mark('沿出口走到站')
+          })
+          await step('繞過：開局沒錢，補 500 付車資', () => {
+            g.commit(systemDraft('test.bypass_fare', [{ op: 'cred', delta: 500 }], '（繞過）開局帳戶是 0，測試補 500 付車資。') as never)
+            mark('繞過：付車資')
           })
           await step('移動（地鐵，到另一站）', () => {
             const onStation = stationHere(g.k, g.state)
@@ -321,8 +356,11 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           const plan = startPlan(g.k, g.state, q.id)
           if (!plan) throw new Error('startPlan 回 null')
           g.commit(systemDraft('quest.start', plan.changes, `開始「${plan.title}」。`) as never)
+          const n0 = (C.quest ?? []).find((x) => x.id === q.id) as { nodes: { id: string; at?: { block?: string; facility?: string } }[] }
+          const at0 = n0.nodes[0]?.at
+          if (at0?.block && at0.block !== g.state.location.block) bypassPlace(g, at0.block, at0.facility, '繞過：放到任務點的地方')
           g.commit(openNode(g.k, g.state, q.id, String(q.nodes![0]!.id)))
-          mark(`BOND 線（${q.id}，繞過補旗標）`)
+          mark(`BOND 線（${q.id}，繞過補旗標與地點）`)
         })
 
         // 7. org_corp：只有 corp 出身；繞過 B1，把人放到各節點的街區，一路走到「打一場」

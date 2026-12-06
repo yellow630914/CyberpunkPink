@@ -62,7 +62,7 @@ import {
 import { payoutDraft } from './pay'
 import { retreatRefund } from './hire'
 import { repNonCommissionCeil } from './rep'
-import { LINK_KIND, MODIFIER_KIND, TYPE_KIND, genProblems, linkProblems, modifierProblems, offersFor, typeProblems } from './gen'
+import { LINK_KIND, MODIFIER_KIND, TYPE_KIND, genProblems, genWarnings, linkProblems, modifierProblems, offersFor, typeProblems } from './gen'
 import { registerFixerAi } from './ai'
 import { installPush, pushedFor } from './push'
 import { pendingAnswer } from './pending'
@@ -98,7 +98,7 @@ export {
 export type { FixerOpinionRules, FromLinkTemplate, OpinionBuild, OpinionKind, OpinionSetupDraft, OpinionTemplate, ResultLink } from './opinion'
 export {
   DEFAULT_GEN_RULES, GEN_FACES, GEN_RETRIES, GEN_RULE_KIND, GEN_SCALES, LINK_KIND, MODIFIER_KIND, OFFERS_PER_DAY, TYPE_KIND,
-  commissionIdOf, eligibleTypes, facesOf, generate, generateTrace, genProblems, genRuleProblems, genRules, linkFaces, linkProblems, MODIFIER_KINDS, MODIFIER_ON, modifierProblems, offerIdOf, offerSeed, offersFor, registeredFaces, stagePlan, typeProblems,
+  commissionIdOf, eligibleTypes, facesOf, generate, generateTrace, genProblems, genRuleProblems, genRules, genWarnings, linkFaces, linkProblems, mapFitsType, MODIFIER_KINDS, MODIFIER_ON, modifierProblems, offerIdOf, offerSeed, offersFor, registeredFaces, stagePlan, typeProblems, typeShortCode, TYPE_ID_PREFIX,
 } from './gen'
 export type { DecisiveDef, GenFace, GenOpts, GenRules, GenTrace, LinkEntry, ModifierEffect, ModifierEntry, NetTemplate, StageTemplate, TypeEntry } from './gen'
 export type { Split, SplitOutside, SplitSegment, Wallet } from './pay'
@@ -444,6 +444,11 @@ export const fixerFeature: Feature = {
       const out = retreatRefund(k, restored, p.job)
       return out.changes.length > 0 ? out.changes : undefined
     })
+  },
+
+  // 資料檢查的警告（不擋載入）：有現實面階段的委託類型沒有任何地圖的 fits 含它（B116 之後：短碼或全 id 都算）
+  warnings(k: Kernel) {
+    return genWarnings(k)
   },
 
   ready(k: Kernel) {

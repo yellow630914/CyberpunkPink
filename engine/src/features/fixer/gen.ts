@@ -572,6 +572,23 @@ export function genProblems(k: Pick<Kernel, 'content'>): string[] {
   return p
 }
 
+/**
+ * 載入警告（不擋載入）：有現實面階段（stages 或 extra 的 faces 含 meat）的委託類型，所有 special_map 的 fits 都不含它（短碼或全 id 都算），
+ * 這一型現實面生成時沒有地圖可放，會一直生不出來。一型一句。
+ */
+export function genWarnings(k: Pick<Kernel, 'content'>): string[] {
+  const maps = k.content.list<MapEntry>('special_map')
+  const out: string[] = []
+  for (const t of k.content.list<TypeEntry>(TYPE_KIND)) {
+    const stages = [...(Array.isArray(t.stages) ? t.stages : []), ...(Array.isArray(t.extra) ? t.extra : [])]
+    const hasMeat = stages.some((s) => Array.isArray(s?.faces) && s.faces.includes('meat'))
+    if (hasMeat && !maps.some((m) => mapFitsType(m, t.id))) {
+      out.push(`${TYPE_KIND}/${t.id}：有現實面的階段，但所有 special_map 的 fits 都不含它（短碼 ${typeShortCode(t.id)} 或全 id 都沒有），現實面沒有地圖可放，這一型生不出來`)
+    }
+  }
+  return out
+}
+
 // ===================================================================================================================
 // 生成
 // ===================================================================================================================
@@ -582,6 +599,17 @@ interface MapEntry extends ContentEntry {
   fits?: string[]
   district_weight?: Record<string, number>
   sheets: Array<{ id: string; name?: string; cells?: Array<{ id: string; mark: string; name?: string }> }>
+}
+
+/** 委託類型 id 的前綴；`special_map.fits` 可以寫去掉它的短碼（steal_data）或全 id（ct_type_steal_data）。 */
+export const TYPE_ID_PREFIX = 'ct_type_'
+/** 類型 id 的短碼：去掉 `ct_type_` 前綴（沒有這個前綴的 id 原樣）。 */
+export const typeShortCode = (id: string): string => (id.startsWith(TYPE_ID_PREFIX) ? id.slice(TYPE_ID_PREFIX.length) : id)
+/** 地圖的 `fits` 有沒有這個類型：每一項可以寫短碼或全 id（全 id 是示意世界與玩家的包的寫法）。所有拿 fits 比對類型的地方都用這一個。 */
+export const mapFitsType = (m: { fits?: unknown }, typeId: string): boolean => {
+  if (!Array.isArray(m.fits)) return false
+  const short = typeShortCode(typeId)
+  return m.fits.some((f) => f === typeId || f === short)
 }
 
 /** 現在有人登記玩法的面：現實一定有（副本自己玩）；內海、輿論要有人登記那種活動（M3、M5）。 */
@@ -917,7 +945,7 @@ function build(c: Ctx): Offer | string {
   let map: MapEntry | undefined
   let sheetOf: number[] = []
   if (meatIdx.length > 0) {
-    const fitting = k.content.list<MapEntry>('special_map').filter((m) => Array.isArray(m.fits) && m.fits.includes(type.id) && sheetsFor(m, meatIdx.length, decisiveMark) !== null)
+    const fitting = k.content.list<MapEntry>('special_map').filter((m) => mapFitsType(m, type.id) && sheetsFor(m, meatIdx.length, decisiveMark) !== null)
     const weight = (m: MapEntry): number => (m.district_weight && Object.keys(m.district_weight).length > 0 ? Math.max(0, Number(m.district_weight[fixer.district] ?? 0)) : 1)
     const weighted = fitting.filter((m) => weight(m) > 0)
     const pool = weighted.length > 0 ? weighted : fitting

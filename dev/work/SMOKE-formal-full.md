@@ -104,3 +104,11 @@ hive 與 corp 在建角後睡覺會跳出一件開場事件，走一個選項就
 - 商店（B7 測試側已修）：改用 stockOf 挑現貨、buyBlock 過濾；買到 acc_nun_collar（現金）或 tool_appraiser_2（帳戶）。
 - under 的網內委託：標「等網內步驟」，不接。
 - 推進 14 天：報告前綴 bill、later、npc、test（nomad 等另有 event）。later 有出現；輿論（opinion）、世界書揭露（lore）沒有出現；新旗標只有 pth_gunner_duel_ready。
+
+## 第四輪（總指揮追加：S3、S4、S5、B1 測試側）
+
+- B1（測試側）：移動改為 moveAway，沿街區出口 BFS 走到最近有站的街區，逐段 walkTo 出口，再 walkTo 站的標記，接 rideStops（逐步 clearPending）。開局 cred 0，搭車前以「繞過：開局沒錢」補 500。pleasure、sakura 的站在本街區（F8），只走到站的標記。under 標「等 IMP-55」，不硬繞。結果：hive、corp、nomad、pleasure、oldport、sakura 的出口走法都到得了站；上車、等車、坐站、下車的回報都有記錄。
+- S4（under 地鐵）與 nomad 的地鐵：不是 boardRide 失敗。nomad 在千本通站的閘門被站務攔（「閘門擋板沒有打開，站務亭手伸向電話」），clearPending 照第一個選項走完後，車上的事件把乘客帶離車廂，之後 advance 回「你沒有在搭車」。判斷：引擎或資料（站務事件的第一選項會中斷搭乘），不是測試的上車判斷。
+- S3（bq 前置）：巡視結果旗標（fc_blackspring_escort、_released、_returned、_to_bare）補上，親密度與旗標門檻都補上後，startBlock 通過；但 openNode 回「你不在這個任務點的地方。」。判斷：測試的地點繞過不夠，hereMatches（src/features/quest/run.ts:330）還看地圖種類（maps.at），只改街區不改地圖；要走到任務點的標記才行。未解。
+- 不能再把巡視的 favor 設 60：bq 那條要求黑泉好感 ≤40，兩者互斥（設計上的分岔）。已移除。
+- S5（org_corp「12 點」）：12 個節點（3a、3c–3m）是各家前公司的變體，條件是 origin.corp 符合加 flags_none org_corp_item_lost。實測：3c–3l 擋在「前公司要是 X」（與 item_lost 無關，是出身的公司不符），3a 擋「現在還不到這一步」，3「這一步已經做完了」。item_lost 旗標確實寫上（true）。判斷：這 12 點是資料設計；與 coordinator 說的「只看 item_lost」不符，需要確認符合玩家前公司的那一點的擋法。
