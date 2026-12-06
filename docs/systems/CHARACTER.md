@@ -287,7 +287,7 @@
 | 櫻町 | `wear_otokonoko_sailor_top`、`wear_sakuramachi_pleated_skirt`、`wear_sakura_loafers` | `tool_board`、`skin_default_avatar`、`tool_voice_bowtie` | 扮相 1 級、風格標籤「櫻町系」、櫻町的豔名 +5 |
 | 地下層 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_alley_canvas_high_tops` | `tool_board`、`skin_default_avatar`、`it_headlamp`、`tool_jumper_cable` | — |
 
-身分附註只是顯示用的一句話（建角「起始身分」後面的括號），引擎不讀；實際的效果是出身特質與開場的資料（第 2 節）。附註的字照第 2 節的表（市民（曾是社員））與歡場、櫻町的傾向與豔名。
+身分附註只是顯示用的一句話（建角出身卡在「起始身分」下另起一行，標題「附註」），引擎不讀；實際的效果是出身特質與開場的資料（第 2 節）。附註的字照第 2 節的表（市民（曾是社員））與歡場、櫻町的傾向與豔名。
 
 **建議組合的資料**（5.4 節那張表的轉寫；IMP-43 起設計圖都有原廠組合 `stock`，武器與護甲補在清單最後）。右欄是 5.4 節那幾件指到哪一張設計圖（暫定，等平衡再對）。
 

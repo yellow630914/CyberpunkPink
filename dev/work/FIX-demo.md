@@ -20,14 +20,20 @@
 - `engine/src/core/content/kinds.ts`：`OriginEntry` 多 `class_note?: string`，載入時檢查不空的文字。引擎的內容驗證本來不會擋未知欄位，這兩行只是型別與格式檢查，引擎的功能不讀它。
 - `engine/data/rules/origins.json`：企業「曾是社員」；歡場「扮相 1 級、風格標籤「歡場」、四十二番街的豔名 +10」；櫻町「扮相 1 級、風格標籤「櫻町系」、櫻町的豔名 +5」。其他四個出身原本介面就沒有附註，不寫（見問題 1）。
 - `docs/systems/CHARACTER.md` 2.2 節的表多一欄「身分附註」，表後一句說明。
-- `ui/src/lib/originCard.ts`：`OriginSource.class_note`、卡片 `statusNote`（原樣，沒寫是空字串）；`ui/src/screens/NewGameScreen.vue` 的「起始身分」寫成「市民（曾是社員）」。
+- `ui/src/lib/originCard.ts`：`OriginSource.class_note`、卡片 `note`（原樣，沒寫是空字串）；`ui/src/screens/NewGameScreen.vue`（見下面總指揮的第 4 點）。
 - `tools/import/legacy_copy.py` 原樣複製，test_imp39 照舊綠，不用改期望值。
 
 ## 測試
 - `ui/tests/formal/UI-formal-2.test.ts` 多一條「出身的身分附註」。
 - 結果見回報（ui 全部、vue-tsc、engine 的 invariants-doc／schemas／layers／m5-layers、`tools/docs/check.py`）。
 
-## 要總指揮決定的問題
-1. 出身的 `class_note` 只有三個出身寫（企業、歡場、櫻町）；蜂巢、車族、舊港、地下層原本介面沒有附註，也沒寫。如果要把「無籍」之類的字也放進附註，請說一聲。
-2. 補的四位中間人在示意世界只有資料、沒有店面；之後正式匯入中間人時整包換掉。
-3. 我在 `engine/src/core/content/kinds.ts` 動了兩處（型別一行、檢查一行），工單原則上不改引擎；如果要退回，欄位表與資料仍成立，只是少了載入時的檢查。
+## 總指揮審定
+1. 蜂巢、車族、舊港、地下層不寫 `class_note`，照現狀。
+2. 四位中間人只有資料、沒有店面：可以，示意世界之後會退役。
+3. `engine/src/core/content/kinds.ts` 的兩行：接受。
+4. 附註改位置：出身卡「起始身分」只寫身分本身（市民）；`class_note` 另起一行，標題「附註」，內容照原字（企業、歡場、櫻町都讀得通）。
+   - `ui/src/lib/originCard.ts`：卡片欄位由 `statusNote` 改名 `note`。
+   - `ui/src/screens/NewGameScreen.vue`：「起始身分」只顯示 `origin.status`；有 `note` 時多一列 `data-origin-note`（附註）。
+   - `ui/tests/formal/UI-formal-2.test.ts`：示意世界七個出身逐一檢查 `note` 等於 `class_note`（沒寫是空字串）、`status` 只是身分；originCard 的測試改用 `note`。
+   - 不變式 2691、CHARACTER 2.2 節的說明句同步改字。
+   - 重跑：UI-formal-2 與 M4-ui-creation 33 條綠；vue-tsc 見回報。
