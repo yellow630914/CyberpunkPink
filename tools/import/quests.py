@@ -182,6 +182,8 @@ def parse_at(text: str, cx: Cx, probs: list, where: str, prev_at: dict | None) -
         return {'where': 'npc', 'npc': nid}, True
     if kind in ('block', 'bridge'):
         head = re.split(r'[（(]', rest)[0].strip().strip('，,')
+        if head == '同上' and prev_at:
+            return prev_at, True
         bid = cx.names.block(head)
         if bid is None:
             bl, _ = cx.names.find_places(head)
@@ -348,6 +350,9 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
             if len(set(labs)) != len(labs):
                 probs.append(prob('engine-limit', where, '選項的 label 在線內不能重複'))
             node['options'] = os_
+            n_scene = sum(1 for o in os_ if 'adult_scene' in o)
+            if n_scene > 1:
+                probs.append(prob('doc-vs-engine', where, f'{n_scene} 個選項各帶一個成人場景；DATA 14.4（adult_scene：「一點最多一個」，選項也算）與載入檢查只收一個。BOND 的寫法是「每個選項一種場景」，沒有照規則拆；要使用者定（Q 項）'))
     elif kind == 'choice':
         probs.append(prob('node-shape', where, 'kind 是 choice，但本文讀不出選項'))
     if kind == 'check' and not opt_items:
@@ -627,6 +632,39 @@ def convert(root: str = ROOT) -> dict:
     return {'entries': entries, 'src': src, 'held': held, 'unresolved': un, 'stat': dict(stat)}
 
 
+def split_embedded(root: str = ROOT) -> dict:
+    """內嵌在任務線裡的委託副本、opinion_setup、直播目標（goal_*）：照 import-plan 第 9 步「拆成各自的種類」。
+    這一版只做盤點：把每一處的位置、所屬的線、原文記進 commission.partial.json（原文一字不動）；
+    commission、stream_goal 的欄位轉換需要的字典（階段、面、委託模板 id）還沒有，每一筆記 engine-gap／unresolved，不猜。"""
+    rel, path = DOCS[0]
+    doc = md.load(os.path.join(root, path))
+    lines = open(os.path.join(root, path), encoding='utf-8').read().split('\n')
+    out = {'commission': [], 'opinion_setup': [], 'goal': []}
+    for sec in sections(doc):
+        qid, _ = line_ids(sec)
+        end = sec.end_line if hasattr(sec, 'end_line') else len(lines)
+        start = sec.heading.line
+        nxt = [s.heading.line for s in sections(doc) if s.heading.line > start]
+        end = min(nxt) if nxt else len(lines) + 1
+        i = start
+        while i < end:
+            ln = lines[i - 1]
+            m = re.search(r'委託副本「([^」]+)」', ln)
+            if m and re.search(r'類型\s*[：:]', ln + ' ' + (lines[i] if i < len(lines) else '')):
+                cid = re.search(r'（`([a-z][a-z0-9_]*)`）', ln)
+                out['commission'].append({'series': qid, 'name': m.group(1), 'id': cid.group(1) if cid else None, 'doc': rel, 'line': i, 'text': ln.strip()})
+            if re.search(r'\*\*opinion_setup\*\*', ln):
+                j = i
+                buf = []
+                while j < end and not re.match(r'^\s*```\s*$', lines[j]) and j < i + 40:
+                    buf.append(lines[j]); j += 1
+                out['opinion_setup'].append({'series': qid, 'doc': rel, 'line': i, 'text': ln.strip()})
+            for g in re.findall(r'`(goal_[a-z0-9_]+)`', ln):
+                out['goal'].append({'series': qid, 'goal': g, 'doc': rel, 'line': i})
+            i += 1
+    return out
+
+
 def doc_ids(root: str = ROOT) -> dict:
     """對帳用（lib/coverage.py）：兩份文件每一條線的系列 id。"""
     out: dict = {}
@@ -657,6 +695,15 @@ def main(argv=None) -> int:
         f.write(json.dumps({'_batch': batch, 'unresolved': r['unresolved'], 'rejected': rejected_of(r), 'stat': r['stat']}, ensure_ascii=False, indent=2) + '\n')
     with open(os.path.join(a.out, 'quest.partial.json'), 'w', encoding='utf-8') as f:
         f.write(json.dumps({'_batch': batch, 'held': r['held']}, ensure_ascii=False, indent=2) + '\n')
+    emb = split_embedded()
+    for k, rows in emb.items():
+        for x in rows:
+            r['unresolved'].append({'kind': {'commission': 'commission', 'opinion_setup': 'opinion_setup', 'goal': 'stream_goal'}[k], 'id': x['series'], 'class': 'engine-gap', 'hold': False, 'line': x['line'],
+                                    'text': x.get('text') or x.get('goal', ''), 'reason': '內嵌在任務線裡，要拆成獨立的內容種類；欄位轉換要的字典（階段、面、委託模板 id、目標 id 對 stream_goal）還沒有，這一版只盤點原文位置（quest_embedded.json），不猜'})
+    with open(os.path.join(a.out, 'quest_embedded.json'), 'w', encoding='utf-8') as f:
+        f.write(json.dumps({'_batch': {**batch, 'note': '內嵌委託副本、opinion_setup、直播目標的盤點（import-plan 第 9 步）'}, 'commission': emb['commission'], 'opinion_setup': emb['opinion_setup'], 'goal': emb['goal']}, ensure_ascii=False, indent=2) + '\n')
+    with open(os.path.join(a.out, 'quest.unresolved.json'), 'w', encoding='utf-8') as f:
+        f.write(json.dumps({'_batch': batch, 'unresolved': r['unresolved'], 'rejected': rejected_of(r), 'stat': {**r['stat'], 'embedded_commission': len(emb['commission']), 'embedded_opinion_setup': len(emb['opinion_setup']), 'embedded_goal_refs': len(emb['goal'])}}, ensure_ascii=False, indent=2) + '\n')
     print(f'quest：{len(r["entries"])} 條進包；暫不進包 {len(r["held"])} 條；unresolved {len(r["unresolved"])} 條 → {a.out}')
     print(r['stat'])
     return 0

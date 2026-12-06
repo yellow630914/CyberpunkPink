@@ -73,16 +73,18 @@ describe('不變式 2663：服裝一律自由——物品 category clothing、�
 
   it('直接呼叫：III～V 級的服裝是 free；同等級的其他東西照等級', () => {
     expect([3, 4, 5].map((grade) => itemDefaultLegal({ category: 'clothing', grade }))).toEqual(['free', 'free', 'free'])
-    expect([3, 4, 5].map((grade) => itemDefaultLegal({ category: 'accessory', grade }))).toEqual(['permit', 'banned', 'banned'])
+    // 飾品也自由（ITEMS 7.2 節；總指揮 2026-12-06，S11-1）；其他類別照等級
+    expect([3, 4, 5].map((grade) => itemDefaultLegal({ category: 'accessory', grade }))).toEqual(['free', 'free', 'free'])
+    expect([3, 4, 5].map((grade) => itemDefaultLegal({ category: 'tool', grade }))).toEqual(['permit', 'banned', 'banned'])
     expect([3, 4, 5].map((grade) => blueprintDefaultLegal({ kind: 'armor', armor: 0, grade }))).toEqual(['free', 'free', 'free'])
     expect([3, 4, 5].map((grade) => blueprintDefaultLegal({ kind: 'armor', armor: 1, grade }))).toEqual(['permit', 'banned', 'banned'])
   })
 
-  it('物品：服裝沒寫 legal 的補 free；飾品、成人道具、物品的 armor 類、雜物照等級；寫了的不動', () => {
+  it('物品：服裝與飾品沒寫 legal 的補 free；成人道具、物品的 armor 類、雜物照等級；寫了的不動', () => {
     const g = mk()
     expect(['it_s11_wear3', 'it_s11_wear4', 'it_s11_wear5'].map((id) => legalOf(g, 'item', id))).toEqual(['free', 'free', 'free'])
     expect(legalOf(g, 'item', 'it_s11_wear_set')).toBe('register')
-    expect(legalOf(g, 'item', 'it_s11_acc3')).toBe('permit')
+    expect(legalOf(g, 'item', 'it_s11_acc3')).toBe('free') // 飾品也自由（ITEMS 7.2；S11-1）
     expect(legalOf(g, 'item', 'it_s11_toy4')).toBe('banned')
     expect(legalOf(g, 'item', 'it_s11_armor3')).toBe('permit')
     expect(legalOf(g, 'item', 'it_s11_misc3')).toBe('permit')

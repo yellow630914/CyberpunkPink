@@ -155,7 +155,7 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
             add('immersion', {'min': to_int(m.group('n'))})
             continue
         # 反引號的條件：`counter { key: mascot, min: 3 }`、`has_perk { perk: origin_hive }`
-        m = re.match(r'^`(?P<kind>[a-z_][a-z0-9_]*)\s*(?P<rest>\{.*\})?`$', seg_n, re.S)
+        m = re.match(r'^`(?P<neg>not\s+)?(?P<kind>[a-z_][a-z0-9_]*)\s*(?P<rest>\{.*\})?`$', seg_n, re.S)
         if m and m.group('kind') not in ('flags', 'flags_none', 'flags_any'):
             try:
                 obj = parse_loose(m.group('rest')) if m.group('rest') else True
@@ -163,7 +163,13 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
                 probs.append(prob('field-mismatch', seg, f'條件「{m.group("kind")}」的參數讀不懂：{ex}'))
                 continue
             kind = m.group('kind')
-            if kind == 'counter' and isinstance(obj, dict) and 'key' in obj:
+            if m.group('neg'):
+                # DATA 14.5：其餘的鍵當條件種類，物件展開、true 是 { kind }、false 是它的 not；帶參數的 not 用 { all: [核心條件] }
+                if obj is True:
+                    req[kind] = False
+                else:
+                    req.setdefault('all', []).append({'kind': 'not', 'of': {'kind': kind, **obj}})
+            elif kind == 'counter' and isinstance(obj, dict) and 'key' in obj:
                 rng = {k: obj[k] for k in ('min', 'max', 'eq') if k in obj}
                 add('counters', {obj['key']: rng})
             else:
@@ -222,6 +228,7 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
             if not c:
                 continue
             c0 = c
+            c = re.sub(r'^(?:結果|成功)\s*[：:]\s*', '', c)
             c = _SET.sub('', c).strip()
             # 旗標（可帶括號說明）
             m = re.fullmatch(r'`([a-z][a-z0-9_]*)`(?:（[^）]*）)?', c)

@@ -98,4 +98,24 @@ describe('真的總包冒煙', () => {
     for (const c of crash.slice(0, 30)) console.log(c)
     expect(crash).toEqual([])
   }, 600000)
+  it('每一條任務線的第一個任務點開一次（IMP-38）：只許被擋下（ActionBlocked），不許丟別的例外', () => {
+    const { game: g } = makeGame({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: base }] } as never)
+    const snap = g.save('manual')
+    const crash: string[] = []
+    let lines = 0, opened = 0, blocked = 0
+    for (const q of all.content.quest ?? []) {
+      const nodes = q.nodes as Rec[] | undefined
+      if (!nodes?.length) { crash.push(`${String(q.id)}：沒有任務點`); continue }
+      lines++
+      g.load(snap)
+      try { g.launch('quest', { quest: String(q.id), node: String(nodes[0]!.id) }); opened++ } catch (e) {
+        const name = (e as Error)?.constructor?.name ?? 'x'
+        if (name === 'ActionBlocked') blocked++
+        else crash.push(`${String(q.id)}/${String(nodes[0]!.id)} → ${name}: ${(e as Error)?.message}`)
+      }
+    }
+    console.log('quest lines', lines, 'opened', opened, 'blocked', blocked, 'crash', crash.length)
+    for (const c of crash.slice(0, 30)) console.log(c)
+    expect(crash).toEqual([])
+  }, 600000)
 })

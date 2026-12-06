@@ -60,6 +60,7 @@ STEPS = [
     ('build_slice_c.py', []),
     ('events.py', []),
     ('defeat.py', []),
+    ('quests.py', []),
     ('legacy_copy.py', []),
 ]
 

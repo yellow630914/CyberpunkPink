@@ -61,6 +61,8 @@ DOC_SOURCES: dict[str, dict] = {
     # 事件（IMP-25）：LURE_EVENTS、ADULT_EVENTS、EVENTS_CITY 三份的「（`id`）」標題；戰敗事件另一份。
     'event': {'func': 'events:doc_ids'},
     'defeat_event': {'func': 'defeat:doc_ids'},
+    # 任務（IMP-38）：QUESTS、BOND_QUESTS 每一條線的「系列 id」。
+    'quest': {'func': 'quests:doc_ids'},
 }
 
 

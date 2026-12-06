@@ -84,8 +84,15 @@ export function blueprintDefaultLegal(bp: { grade?: unknown; kind?: unknown; arm
   return gradeLegal(bp.grade)
 }
 
-/** 物品沒寫 legal 時的值：服裝（itemIsClothing）一律自由（ITEMS 1.1 節）；其餘照等級（物品沒有材質與外皮的分別）。 */
+/** 物品算飾品的類別（ITEMS 7.2 節）。 */
+export const ACCESSORY_ITEM_CATEGORY = 'accessory'
+
+/**
+ * 物品沒寫 legal 時的值：服裝（itemIsClothing）一律自由（ITEMS 1.1 節）；飾品（`category: 'accessory'`）也自由——
+ * ITEMS 7.2 節「飾品多半自由……沒有許可以上的飾品」（會定位、放電、擋掃描的登記，要寫明；總指揮 2026-12-06，M7-small-11 的 S11-1）；其餘照等級。
+ */
 export function itemDefaultLegal(e: { grade?: unknown; category?: unknown }): Legal {
   if (itemIsClothing(e)) return 'free'
+  if (e.category === ACCESSORY_ITEM_CATEGORY) return 'free'
   return gradeLegal(e.grade)
 }
