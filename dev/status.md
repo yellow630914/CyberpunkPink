@@ -615,4 +615,5 @@
 | 11 | 自訂輿論牌 7 張 | 完成 | IMP-53 |
 | 12 | 補 5 張只有 id 的牌、org_corp 共用樓梯間戰敗事件 | 完成 | IMP-54 |
 | 13 | 示意世界紅燈修好、出身附註（class_note） | 完成 | FIX-demo |
+| 14 | 正式世界整局冒煙：委託看板（FIX-fits ✅）、地下層出入口與抹黑地圖（IMP-55）、冒煙腳本（SMOKE-formal-full） | 進行中 | FIX-fits、IMP-55、SMOKE-formal-full |
 | — | 白箱測試 | 暫停（使用者） | |

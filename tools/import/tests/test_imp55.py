@@ -89,6 +89,9 @@ class UndergroundConnected(unittest.TestCase):
             b = blocks[m['id'].removeprefix('map_')]
             self.assertEqual({c['id'] for c in sh['cells'] if c['mark'] == 'E'}, set(b['exits']), m['id'])
             self.assertEqual({c['id'] for c in sh['cells'] if c['mark'] == 'F'}, set(b['facilities']), m['id'])
+            # F 要連號、照由上到下、由左到右（引擎的 specialMapProblems）
+            fs = sorted((c['at'][1], c['at'][0], c['id']) for c in sh['cells'] if c['mark'] == 'F')
+            self.assertEqual([x[2] for x in fs], [f'F{i + 1}' for i in range(len(fs))], m['id'])
 
     def test_site_froms_still_point_at_facilities(self):
         blocks = {b['id']: b for b in load('block.json')}
@@ -99,7 +102,9 @@ class UndergroundConnected(unittest.TestCase):
                     self.assertIn(f['facility'], blocks[f['block']]['facilities'], (s['id'], e['id']))
         well = next(s for s in load('site.json') if s['id'] == 'st_well')
         under = next(e for e in well['entries'] if e['id'] == 'underground')
-        self.assertEqual(under['from'], {'block': 'b_under_platform_market', 'facility': 'F10'})
+        self.assertEqual(under['from'], {'block': 'b_under_platform_market', 'facility': 'F8'})
+        shaft = next(s for s in load('site.json') if s['id'] == 'st_mech_layer')
+        self.assertEqual(next(e for e in shaft['entries'] if e['id'] == 'shaft')['from'], {'block': 'b_under_platform_market', 'facility': 'F7'})
 
     def test_pack_matches(self):
         with open(os.path.join(ROOT, 'engine', 'packs', 'base', 'pack.json'), encoding='utf-8') as f:

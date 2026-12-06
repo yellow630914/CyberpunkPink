@@ -35,7 +35,7 @@ function draftFor(g: Game, origin: string): CreationDraft {
     attrBonus[a] = (attrBonus[a] ?? 0) + 1
     free--
   }
-  const o = g.k.content.get<{ favor?: { choose_one?: string[] } }>('origin', origin)
+  const o = g.k.content.get<{ id: string; favor?: { choose_one?: string[] } }>('origin', origin)
   const favor = o?.favor?.choose_one?.[0]
   return { name: '露', gender: 'female', age: 24, origin, ...(favor ? { originChoice: { favor } } : {}), attrPick, attrBonus, skills: {}, perks: [] }
 }

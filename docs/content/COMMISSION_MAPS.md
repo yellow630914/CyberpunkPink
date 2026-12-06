@@ -125,7 +125,8 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
     "assassinate",
     "poach",
     "expose",
-    "entertain"
+    "entertain",
+    "smear"
   ],
   "sheets": [
     {

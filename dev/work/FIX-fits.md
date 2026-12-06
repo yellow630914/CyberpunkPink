@@ -25,3 +25,7 @@
 
 - B118：`ct_type_smear` 沒有任何地圖的 `fits` 列它，check-pack 現在會警告它。補資料後，`formal-board.test.ts` 最後一條的 smear 例外可以拿掉。
 - `docs/content/COMMISSION_TEMPLATES.md:2327` 的樣本維持短碼，不用改。
+
+## 總指揮審定（2026-12-06）
+
+收下。fits 短碼和全 id 都對得上；有現實面階段的類型找不到地圖時載入會警告（ADR 0074、不變式 2697）。正式包七個出身開局看板都有件，formal-board 8 條全過。B116 結案。smear 的警告等 IMP-55 補完地圖再拿掉例外。tsc 在 probe 與 formal-full-game 兩個測試檔的型別錯，交給冒煙代理順手修。

@@ -62,7 +62,7 @@
   "st_mech_layer/b2/E1": {
    "from": {
     "block": "b_under_platform_market",
-    "facility": "F9"
+    "facility": "F7"
    },
    "src": {
     "doc": "LAYOUTS",
@@ -163,13 +163,13 @@
   "st_well/low/E1": {
    "from": {
     "block": "b_under_platform_market",
-    "facility": "F10"
+    "facility": "F8"
    },
    "src": {
     "doc": "LAYOUTS",
     "line": 1676
    },
-   "note": "「地下層的閘門」沒有 F；取月台市的 F10「舊泵站的閘門」（近似；IMP-55 之前取 F7「入口（四十二番街，地鐵的廢支線）」，F7 改成出口後移到 F10）"
+   "note": "「地下層的閘門」沒有 F；取月台市的 F8「舊泵站的閘門」（近似；IMP-55 之前取 F7「入口（四十二番街，地鐵的廢支線）」，F7 改成出口後移到新增的 F8）"
   },
   "st_forge/f1/E1": {
    "from": {
@@ -345,7 +345,7 @@
   "st_hizakura_tower/f2/E1": {
    "from": {
     "block": "b_crown_service",
-    "facility": "F10"
+    "facility": "F9"
    },
    "requires": {
     "kind": "flag",
@@ -371,7 +371,7 @@
   "st_night_core/g/E1": {
    "from": {
     "block": "b_crown_service",
-    "facility": "F10"
+    "facility": "F9"
    },
    "src": {
     "doc": "LAYOUTS",
@@ -381,7 +381,7 @@
   "st_night_core/g/E2": {
    "from": {
     "block": "b_crown_service",
-    "facility": "F9"
+    "facility": "F8"
    },
    "requires": {
     "kind": "flag",
@@ -395,7 +395,7 @@
   "st_night_core/b1/E1": {
    "from": {
     "block": "b_crown_service",
-    "facility": "F9"
+    "facility": "F8"
    },
    "requires": {
     "kind": "flag",
