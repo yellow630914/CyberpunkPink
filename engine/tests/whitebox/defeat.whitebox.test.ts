@@ -35,7 +35,7 @@ describe('白箱 defeat_event 的格式（DATA 第 5 節；ENEMIES 第 6 節）'
     ['versions', [], /versions 要是物件/],
     ['versions', {}, /versions 至少要寫一個版本/],
     ['versions', { weird: { text: 'x', effects: [] } }, /versions 的鍵只能是 default、masc、yuri（拿到 weird）/],
-    ['versions', { default: 'x' }, /versions\.default 要是 \{ text, effects \}/],
+    ['versions', { default: 'x' }, /versions\.default 要是 \{ text, stages \}.*\{ text, effects \}/],
     ['versions', { default: { text: ' ', effects: [] } }, /versions\.default\.text 要是一段敘事/],
     ['versions', { default: { text: 'x', effects: [3] } }, /versions\.default\.effects 要是效果（物件）的陣列/],
     ['default', 'yes', /default 要是 true 或 false/],

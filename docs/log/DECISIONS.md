@@ -1554,3 +1554,4 @@
 - 2026-12-05（總指揮）：UI-STYLE-2 審定：介面改讀引擎的風格表；示範資料的中文風格名換成 id。
 - 2026-12-05（總指揮）：DOC-FIX-1 審定：ct_mod_tuning 上調校、ct_mod_cyberware 改用 cyber_install、ev_ad_recog_fan 改回 chain；另外兩件因 chain 只能一層，維持 event_seed。
 - 2026-12-06（總指揮）：M7-small-9 審定（ADR 0064；不變式 2654～2656）：has_item 收 legal；轉換器跟上；開 M7-small-10（沒寫合法性的照等級推）。
+- 2026-12-06（總指揮）：M7-small-8 審定：scene.needs 載入查條件；on_missed 次數句；夜課 requires 維持寬鬆。

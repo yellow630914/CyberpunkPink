@@ -3501,9 +3501,19 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 2654 | **has_item 的 legal**：`legal` 是一個合法性或它們的陣列（任一個）；只數 `stackLegal` 在清單裡的那幾疊，件數合計到 `min`（沒寫 1）；和 `id`、`tag` 一起寫時寫了的全部要對上；沒寫 legal 的物品照載入時補的暫定值（`free`），不是對不上；背包空的或都對不上不成立 | ADR 0064 第一、三節；LIFE 3.1；ITEMS 第 1 節 | `tests/features/M7-small-9.test.ts`「不變式 2654」 |
+| 2654 | **has_item 的 legal**：`legal` 是一個合法性或它們的陣列（任一個）；只數 `stackLegal` 在清單裡的那幾疊，件數合計到 `min`（沒寫 1）；和 `id`、`tag` 一起寫時寫了的全部要對上；沒寫 legal 的物品照載入時補的值（照等級推，不變式 2660、ADR 0065；原本一律 `free`），不是對不上；背包空的或都對不上不成立 | ADR 0064 第一、三節；LIFE 3.1；ITEMS 第 1 節 | `tests/features/M7-small-9.test.ts`「不變式 2654」 |
 | 2655 | **一疊東西的合法性 `stackLegal`**：照物品（`item.legal`）→ 設計圖做成的成品（`productOf` 的 legal：設計圖與零件裡最嚴，全生體 free，沒有零件照 stock）→ 零件（`stackPart`，內嵌的未登錄零件照它自己寫的）→ 其餘背包種類（`legal` 是字串才算）的順序，第一個找得到的算；查不到或值不在 `LEGALITIES` 是 undefined，對不上任何合法性 | ADR 0064 第二節；CRAFTING 第 4 節 | `tests/features/M7-small-9.test.ts`「不變式 2655」 |
 | 2656 | **has_item 的格式、說明句與參數表**：`id`、`tag`、`legal` 至少一個；`legal` 不是合法性、空陣列、陣列裡有一個不是合法性都擋（訊息有「legal」）；說明句「要有違禁的東西」「要有 2 件許可或違禁的東西」「要有帶「x」標籤、違禁的東西」「要有違禁的<名字>」（合法性的中文名是核心的 `LEGALITY_NAMES`），沒寫 legal 的照舊；參數表 `condition/has_item` 的 `legal` 是 `oneOf`（一個值或非空陣列，值就是 `LEGALITIES`），三個參數都沒寫時三格都報必填，例子有一筆只寫 `legal: banned` | ADR 0064 第一節 | `tests/features/M7-small-9.test.ts`「不變式 2656」 |
+
+## M7-small-10（沒寫合法性的物品、設計圖、零件載入時照等級補；生體件與外皮自由、帶防掃描的照等級；核心的 `partAntiScan`／`partUnscannable`；M7-small-9 的 S9-1；dev/work/M7-small-10.md、dev/adr/0065）
+
+測試在 `tests/features/M7-small-10.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2660 | **沒寫 legal 的照等級補**：物品、設計圖、零件沒寫 `legal` 的，存進登錄表時照 `GRADE_LEGAL` 補（I、II `free`，III `permit`，IV、V `banned`；沒寫等級先補 I 級，所以是 `free`；`gradeLegal` 收到不是 1～5 的值也當 I 級）；寫了的 `legal` 照寫的；傳進 `load` 的那一份不改 | ITEMS 1.1 節；ADR 0065 第一、二節 | `tests/features/M7-small-10.test.ts`「不變式 2660」 |
+| 2661 | **生體件與外皮的例外**：零件 `material: 'bio'` 不管等級與防掃描都是 `free`；`type: 'skin'` 沒帶防掃描是 `free`，帶防掃描的照等級；防掃描（`partAntiScan`）是 `stats.scan_block` 大於 0，或 `traits` 有 `scan_immune`、`scan_proof`（`SCAN_TRAITS`）；`partUnscannable` 是生體件或帶防掃描；設計圖的槽（`require` 與 `optional`）至少一個、每一個都寫 `material: 'bio'` 的是 `free`，其餘照等級；物品只看等級 | ITEMS 1.1 節、第 9 節；EQUIPMENT 6.3 節；CRAFTING 3.4、8.1 節；ADR 0065 第二、三節 | `tests/features/M7-small-10.test.ts`「不變式 2661」 |
+| 2662 | **讀合法性的地方讀同一個值**：條件 `has_item` 與 `stackLegal`、成品（`productOf`：設計圖與零件補過的值裡最嚴，全生體照舊 `free`）、trade（`goodsOf`、`productItem`、`fenceable`）、npcs 的送禮（`giftGain` 的冒犯）、`home_seize` 讀到的都是登錄表裡補過的值，沒有一處另外預設 `free` | ADR 0065 第一節；ADR 0064 第三節 | `tests/features/M7-small-10.test.ts`「不變式 2662」 |
 
 ## M7 平行工單留下的空號（M7-red-sweep）
 

@@ -596,7 +596,7 @@
   - 來源是 `{ kind: 'status', id }`；公式的 `tier` 等照給的那一刻的（`unit.statuses[].n`；效果 `status` 與技能的 `apply` 會記，只有帶著效果的狀態記）。
 - **不觸發**：沒有打他的人、自己人或自己打的、正在做反應（技能反應的 `do`、狀態的 `on_attacked`、`on_hit_taken` 裡面的攻擊與傷害）、這一擊帶 `reaction` 標籤。
 - 戰鬥狀態裡的一筆多兩個欄位：`used`（這一層發動過幾次，1 以上才寫）、`n`（給的那一刻的 `tier`、`grade`、`spent`）。
-- 紀錄多一拍：「某某的反擊架式發動（這一層還能再發動 N 次）。」（`tag: 'status'`，`data { target, status, trigger, charges? }`；`trigger` 是 `turn_start`、`attacked`、`hit_taken`）。
+- 紀錄多一拍：「某某的反擊架式發動（這一層還能再發動 N 次）。」`on_missed` 觸發的那一拍寫「（這一層還能再發動 N 次；沒打中也算一次）」（MA14／M7-small-8）。（`tag: 'status'`，`data { target, status, trigger, charges? }`；`trigger` 是 `turn_start`、`attacked`、`hit_taken`、`missed`）。
 - 技能的條件「帶著某一類狀態」寫 `tag:<字>` 時，灰掉的原因列出帶著那個記號的狀態名（「要帶著恍惚或恐懼才能用。」）。
 
 **M7-DD4 加的**（dev/adr/0051；規則在 COMBAT_SYSTEM 第 4 節「代幣操作」）：
@@ -1685,7 +1685,8 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 
 | 種類 | 沒寫的欄位 → 補的值 |
 |---|---|
-| 共通 | `grade` → 1；`legal` → `free`；`desc` → 空字串（零件不補 `desc`） |
+| 共通 | `grade` → 1；`desc` → 空字串（零件不補 `desc`） |
+| 合法性 `legal`（M7-small-10，dev/adr/0065；不是暫定數字，是 [ITEMS](../gear/ITEMS.md) 1.1 節的規則） | 照等級：I、II `free`，III `permit`，IV、V `banned`（沒寫等級的先補 I 級）。**零件**：生體件（`material: bio`）一律 `free`；外皮（`type: skin`）沒帶防掃描的 `free`，帶防掃描的照等級——防掃描是 `stats.scan_block` 大於 0，或 `traits` 有 `scan_immune`、`scan_proof`。**設計圖**：槽（`require` 與 `optional`）每一個都寫 `material: bio` 的 `free`。寫了的照寫的 |
 | 物品 | `size` → 藥、消耗品、彈藥、零件、設計圖 0，其餘 1 |
 | 設計圖 | `price` → 等級基準 × 2（等級基準 I～V：150、500、1,600、6,000、20,000，ITEMS 1.3 節；V 不賣，暫定）；`optional` → 空 |
 | 武器的設計圖 | `size` 照武器類（近戰、手槍、神經手槍、神經近戰、鞭、干擾 1，衝鋒槍 2，步槍、霰彈槍 3，狙擊、機槍、重型 4；查不到 1）；`weight` → 1；`carry` → 近戰類 `melee`、手槍類 `side`、其餘 `main` |
