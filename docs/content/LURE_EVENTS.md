@@ -1727,7 +1727,7 @@
 
 ### 不是你的那一句話（`wa_kiss_latent_first`）
 
-- **在哪、條件**：`daily`（通知，不擋行動）；`requires: all [ malware { id: mw_fairy_kiss, stage: 0 }, not flag { key: kiss_first_seen } ]`（第一次進入潛伏後的第一個早上；吻的資料已有（DATA-2）；「只出現一次」寫成每個選項都立旗標 `kiss_first_seen`）。
+- **在哪、條件**：`daily`（通知，不擋行動）；`requires: all [ malware { id: mw_fairy_kiss, stage: 0 }, not flag { key: kiss_first_seen } ]`（第一次進入潛伏後的第一個早上，不套括號；「只出現一次」寫成每個選項都立旗標 `kiss_first_seen`）。
 - **類型**：傳聞。
 - **開場**：你刷牙的時候，腦子裡有一句話不是你想的，語氣是 `$src` 的語氣。它說早安，然後就不說了。
 - **選項**：
