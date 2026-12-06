@@ -53,7 +53,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
 | 11 | 格式錯誤一律擋下：欄位不對、id 重複、引用不存在的東西。壞的一批內容整批不收 | GAME_DESIGN 3 第 13 條 | `tests/core/content.test.ts`；`tests/core/effects.test.ts` |
-| 12 | 所有角色 18 歲以上：報告裡任何深度有低於 18 的年齡，整份不收（和讀檔同一條底線）；存檔裡任何深度有低於 18 的年齡，整筆拒絕、不自動改；生成的 NPC 年齡 ≥ 18 | AI_TASKS 3.19；PROMPTS H5；UI 14 | `tests/core/commit.test.ts`（含 W005）；`tests/core/save.test.ts`。NPC 的生成：之後（M2） |
+| 12 | 所有角色 18 歲以上：報告裡任何深度有低於 18 的年齡（叫 `age` 的欄位底下任何形狀都算：數字、範圍、陣列、物件、純數字的字串；機率權重與句子不算；總指揮 2026-12-06），整份不收（和讀檔同一條底線）；存檔裡任何深度有低於 18 的年齡，整筆拒絕、不自動改；生成的 NPC 年齡 ≥ 18 | AI_TASKS 3.19；PROMPTS H5；UI 14 | `tests/core/commit.test.ts`（含 W005）；`tests/core/save.test.ts`。NPC 的生成：之後（M2） |
 | 13 | 效果只能是封閉清單（登錄表裡註冊過的種類）；清單以外的是格式錯誤 | EVENTS 2.4 | `tests/core/effects.test.ts` |
 
 ## AI

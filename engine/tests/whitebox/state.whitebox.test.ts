@@ -302,11 +302,20 @@ describe('白箱 L3 通用變更的驗證與套用（GAME_DESIGN 3 第 13 條；
     expect(s.reports[0]!.narration).toEqual({ results: ['a'], text: '正文', uncovered: [0] })
   })
 
-  it('underageAt：最外層的 age 路徑寫成 age；不是數字的 age 不算（AI_TASKS 3.19；dev/invariants.md 第 12 條）', () => {
+  it('underageAt：最外層的 age 路徑寫成 age；age 底下的範圍、陣列、純數字字串都算；句子與機率不算（AI_TASKS 3.19；dev/invariants.md 第 12 條）', () => {
     expect(underageAt({ age: 3 })).toEqual(['age'])
     expect(underageAt([{ age: 17 }])).toEqual(['[0].age'])
-    expect(underageAt({ age: '12' })).toEqual([])
     expect(underageAt(null)).toEqual([])
+    // 總指揮 2026-12-06（白箱規劃 D5）：寫法換了也擋
+    expect(underageAt({ age: '12' })).toEqual(['age'])
+    expect(underageAt({ age: '16歲' })).toEqual(['age'])
+    expect(underageAt({ age: [12, 20] })).toEqual(['age[0]'])
+    expect(underageAt({ age: { min: 15, max: 70, main: [16, 30] } })).toEqual(['age.min', 'age.main[0]'])
+    expect(underageAt({ rules: [{ age: { male_from: 10 } }] })).toEqual(['rules[0].age.male_from'])
+    // 不算：句子、機率權重、18 以上
+    expect(underageAt({ age: { min: 18, main: [20, 35], main_chance: 0.7, weight: 3, lines: ['{他}的眼角有幾條細紋。'] } })).toEqual([])
+    expect(underageAt({ age: '二十出頭' })).toEqual([])
+    expect(underageAt({ age: [30, 50] })).toEqual([])
   })
 })
 
