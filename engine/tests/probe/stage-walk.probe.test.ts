@@ -233,6 +233,100 @@ describe('PROBE-stage-walk', () => {
     expect(true).toBe(true)
   })
 
+  // ---------------- B-八2 / 全出身逐階段 ----------------
+  // variant：smoke＝照冒煙的順序（建角、穿、睡覺、換衣服、接委託、出發）；plain＝上一個探針的順序（建角、穿、接委託、出發，不睡不換衣服）
+  for (const origin of ORIGINS) for (const variant of ['smoke', 'plain'] as const) {
+    it(`B-八2 ${origin} ${variant}`, async () => {
+      w('', `## 全出身逐階段 ${origin}（${variant === 'smoke' ? '冒煙順序：穿→睡→換衣服→接→出發' : '上一個探針順序：穿→接→出發'}）`, '')
+      const g = newFormal()
+      const draft = draftFor(g, origin)
+      g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
+      clear(g)
+      const inv = g.state.inventory.map((s) => ({ id: s.id, uid: (s.data as { uid?: string } | undefined)?.uid }))
+      w(`- 建議裝備 ${short(draft.gear)}；背包的武器與護甲 ${short(inv.filter((x) => /^wpn_|^arm_/.test(x.id)).map((x) => `${x.id}#${x.uid}`))}`)
+      for (const s of inv.filter((x) => /^wpn_|^arm_/.test(x.id))) {
+        try { g.commit(equip(g.k, g.state, 'pc', s.uid ?? s.id)) } catch (e) { w(`- equip ${s.id} 失敗：${(e as Error).message}`) }
+      }
+      w(`- 穿好之後 gear：${short(gearOf(g.state, 'pc'), 600)}`)
+      if (variant === 'smoke') {
+        const { sleepDraft } = await import('../../src/features/rest')
+        const { dressDraft } = await import('../../src/features/gear/dress')
+        g.commit(sleepDraft(g.k, g.state))
+        clear(g)
+        const kit = (FORMAL.content.origin!.find((o) => o.id === origin) as { kit_free?: { id: string }[] }).kit_free
+        const wear = kit?.find((x) => x.id.startsWith('wear_'))
+        if (wear) g.commit(dressDraft(g.k, g.state, { items: [{ item: wear.id }], by: '主角自己', until: 'manual' } as never))
+        w(`- 睡覺、換衣服（${wear?.id ?? '無'}）之後 gear：${short(gearOf(g.state, 'pc'), 600)}`)
+      }
+      const fixerId = String((FORMAL.content.origin!.find((o) => o.id === origin) as { fixer?: string }).fixer ?? '')
+      const fixerRow = FORMAL.content.fixer!.find((x) => x.id === fixerId) as { npc: string }
+      const view = board(g.k, g.state, fixerId)
+      type Row = { id: string; fixer: string; block?: string | null; offer: { commission: { stages?: { faces?: Record<string, unknown> }[] } } }
+      const row = (view.offers as unknown as Row[]).find((r) => !r.block && !!r.offer.commission?.stages?.[0]?.faces?.meat)
+      if (!row) { w('- 看板沒有地面面的委託'); return }
+      const opts = payOptions(g.k, row.offer as never, fixerRow.npc)
+      g.commit(accept(g.k, g.state, { id: row.id, fixer: row.fixer }, { pay: (opts.find((o) => !(o as unknown as { block?: string | null }).block) ?? opts[0])!.id } as never))
+      const job = latestJob(g.state)!
+      const jobId = job.id
+      const c = job.commission as unknown as { block?: string; main?: string; stages: Array<{ name?: string; faces: Record<string, { map?: string; sheet?: string; post?: string; goal?: { kind: string; at: string }; encounter?: string[]; branches?: Array<{ id: string; entry?: string; need?: unknown }> }> }> }
+      w(`- 委託 ${job.title}（${job.id}）；main=${(job.commission as unknown as { main?: string }).main}`)
+      c.stages.forEach((s, i) => { const m = s.faces.meat; w(`  - 階段 ${i + 1}「${s.name}」面：${Object.keys(s.faces).join('、')}；meat：${m ? `${m.map}/${m.sheet} post=${m.post} goal=${short(m.goal)} entries=${short(m.branches?.map((b) => `${b.id}:${b.entry}`))} 遭遇=${short(m.encounter)}` : '（沒有）'}`) })
+      if (typeof c.block === 'string' && c.block) place(g, c.block)
+      clear(g)
+      g.commit(go(g.k, g.state, jobId))
+      clear(g)
+      const unitsDump = (): string => {
+        const us = ((g.state as unknown as { battle?: { units?: Record<string, unknown> } }).battle?.units) ?? {}
+        return short(Object.values(us).map((u) => { const x = u as { id: string; side?: string; hp?: { now: number; max?: number }; armor?: number; name?: string; weapons?: Array<{ name: string; dice: number; flat: number; hit: number }>; wield?: unknown; ai?: unknown }; return `${x.id}/${x.side}/${x.name}/hp${x.hp?.now}/arm${x.armor}/${x.weapons?.map((q) => `${q.name} ${q.dice}d+${q.flat}h${q.hit}`).join('+') ?? '無武器'}` }), 1400)
+      }
+      let lost = false
+      const fight = async (label: string): Promise<void> => {
+        for (let i = 0; i < 6 && g.battle; i++) {
+          w(`- 開打（${label}）：${unitsDump()}`)
+          const r = await fightOut(g)
+          const rounds = (g.state as unknown as { battle?: { round?: number } }).battle?.round
+          w(`  - 結果 ${r?.outcome}${rounds ? `，回合 ${rounds}` : ''}`)
+          if (r?.outcome !== 'win') { lost = true; return }
+          clear(g)
+        }
+      }
+      for (let round = 1; round <= 4 && jobOf(g.state, jobId)?.status === 'active' && readRun(g.state); round++) {
+        const run = readRun(g.state)!
+        const stg = run.def.stages[run.stage - 1]!
+        const open = Object.keys(stg.faces)
+        w('', `#### 階段 ${run.stage}「${stg.name}」 step=${run.step} 開的面=${open.join('、')} 主面=${run.def.main}`)
+        if (run.step !== 'branch') {
+          const face = (stg.faces.meat ? 'meat' : open[0]) as 'meat' | 'net' | 'opinion'
+          try { g.commit(chooseFace(g.k, g.state, 'meat')); w('- chooseFace meat：成功') } catch (e) { w(`- chooseFace meat：被擋「${(e as Error).message}」；這個階段只開 ${open.join('、')}（若選 ${face} 會是別的玩法）`); break }
+        }
+        clear(g)
+        try { g.commit(chooseBranch(g.k, g.state, 'assault')) } catch (e) { w(`- chooseBranch assault：被擋「${(e as Error).message}」`); break }
+        clear(g)
+        const at = g.state.maps.at!
+        const inst = g.state.maps.instances[at.map] as unknown as { def: string; ext: { guards: Record<string, { foes: unknown[] }> } }
+        const meat = stg.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } }
+        const before = Object.fromEntries(Object.entries(inst.ext.guards).map(([k, v]) => [k, v.foes.length]))
+        for (const gd of Object.values(inst.ext.guards)) gd.foes = gd.foes.slice(0, 2)
+        w(`- 進場 ${at.sheet}(${at.x},${at.y})，守備 ${short(before)} → 砍成 2；battle ${g.battle ? 'on' : 'off'}；隊伍 ${short(g.state.party)}`)
+        await fight('入口')
+        for (const [label, id] of [['post', meat.post], ['goal', meat.goal?.at]] as const) {
+          if (lost || !id || readRun(g.state)?.step !== 'play') continue
+          const cell = SMAPS.find((m) => m.id === inst.def)!.sheets.find((s) => s.id === at.sheet)!.cells!.find((x) => x.id === id)!
+          const r = g.gridMove([cell.at[0], cell.at[1]])
+          w(`- walk ${label} ${id}${short(cell.at)}：${r.status}${r.reason ? `「${r.reason}」` : ''}`)
+          if (r.status !== 'applied') break
+          clear(g)
+          await fight(label)
+        }
+        if (lost) { const ev = takeDefeat(g); w(`- 輸了：戰敗事件 ${ev}；委託 ${jobOf(g.state, jobId)?.status}；run ${readRun(g.state)?.step ?? '無'}`); lost = false; if (jobOf(g.state, jobId)?.status !== 'active') break; continue }
+        const rn = readRun(g.state)
+        if (rn?.step === 'play') { w(`- 階段沒打完還在 play（目標沒達成）；站 ${g.state.maps.at?.sheet}(${g.state.maps.at?.x},${g.state.maps.at?.y})`); break }
+      }
+      w(`- 結束：委託 ${jobOf(g.state, jobId)?.status}`)
+      if (readRun(g.state)) g.commit(retreat(g.k, g.state))
+    })
+  }
+
   it('寫檔', () => {
     void gearOf; void creationBlocks; void ORIGINS
     if (OUT) writeFileSync(OUT, ['# probe: stage-walk 原始輸出', ...L].join('\n'))

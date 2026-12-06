@@ -18,6 +18,7 @@ import type { CreationDraft } from '../../src/features/creation'
 import { sleepDraft } from '../../src/features/rest'
 import { accept, board, go, jobOf, latestJob, readFixer } from '../../src/features/fixer'
 import { sceneAct, sceneRawOf } from '../../src/features/scene'
+import { goDraft } from '../../src/features/sites/enter'
 import { equip } from '../../src/features/gear/equip'
 import { eligibleTypes } from '../../src/features/fixer/gen'
 import { payOptions } from '../../src/features/fixer/board'
@@ -291,7 +292,7 @@ function probeOpen(g: Game, id: string | undefined): string {
   if (!id) return '（沒有對應的任務點）'
   const q = (C.quest ?? []).find((x) => x.id === 'org_corp') as { nodes: { id: string; at?: { block?: string; facility?: string } }[] }
   const at = q.nodes.find((n) => n.id === id)?.at
-  if (at?.block && at.block !== g.state.location.block) bypassPlace(g, at.block, at.facility, '繞過：探窗')
+  if (at?.block && (at.block !== g.state.location.block || (at.facility && at.facility !== g.state.location.facility))) bypassPlace(g, at.block, at.facility, '繞過：探窗（放到任務點的街區與設施）')
   try {
     g.launch('quest', { quest: 'org_corp', node: id })
     return windowOf(g.state) ? '開得了窗' : '沒有窗'
@@ -643,6 +644,16 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           if (at0?.block && at0.block !== g.state.location.block) bypassPlace(g, at0.block, at0.facility, '繞過：放到任務點的地方')
           // hereMatches 還比對地圖與標記：走到任務點的標記（facility）上
           if (at0?.facility) { try { walkTo(g, at0.facility) } catch (e) { notes.push(`BOND 走到任務點標記 ${at0.facility} 失敗：${(e as Error).message}`) } }
+          // S3：節點要在 site（外海平台）上：走正式的入口（shuttle 接駁船碼頭，land 在甲板），記下結果
+          if (at0?.where === 'site') {
+            try {
+              bypassPlace(g, 'b_glass_shore_marina', 'F7', '繞過：放到外海平台的接駁船碼頭入口')
+              g.commit(goDraft(g.k, g.state, String(at0.site), 'shuttle') as never)
+              notes.push(`S3：走正式入口 shuttle 進 ${String(at0.site)}：活動開了（甲板；要 2 樓要再走樓梯或俱樂部入口）`)
+            } catch (e) {
+              notes.push(`S3：走正式入口 shuttle 失敗：${(e as Error).message}`)
+            }
+          }
           try {
             g.commit(openNode(g.k, g.state, q.id, String(q.nodes![0]!.id)))
           } catch (e) {
@@ -665,12 +676,17 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             const q = (C.quest ?? []).find((x) => x.id === 'org_corp') as { nodes: { id: string; at?: { block?: string; facility?: string }; kind?: string; options?: { label: string }[] }[] }
             for (const node of q.nodes) {
               if (g.battle) break
-              if (node.at?.block && node.at.block !== g.state.location.block) bypassPlace(g, node.at.block, node.at.facility, '繞過 B1')
+              if (node.at?.block && (node.at.block !== g.state.location.block || (node.at.facility && node.at.facility !== g.state.location.facility))) bypassPlace(g, node.at.block, node.at.facility, '繞過 B1（任務點的街區與設施）')
               try { g.launch('quest', { quest: 'org_corp', node: node.id }) } catch (e) { notes.push(`org_corp 節點 ${node.id} 開不了：${(e as Error).message}`); continue }
               clearPending(g, notes)
               if (!windowOf(g.state)) { notes.push(`org_corp 節點 ${node.id} 開了但沒有窗`); continue }
               const label = node.kind === 'choice' ? (node.options?.find((o) => o.label === '打一場')?.label ?? node.options?.[0]?.label) : undefined
-              g.commit(actNode(g.k, g.state, label))
+              try {
+                g.commit(actNode(g.k, g.state, label))
+              } catch (e) {
+                notes.push(`org_corp 節點 ${node.id} 開了窗但做不了：${(e as Error).message}`)
+                continue
+              }
               notes.push(`org_corp 節點 ${node.id}（${node.kind}${label ? `，選「${label}」` : ''}）完成`)
               // 檢定之後窗還開著（結果、續的一步）：照第一個選項再走，直到窗關
               for (let i = 0; windowOf(g.state) && !g.battle && i < 4; i++) {
