@@ -223,36 +223,57 @@
 
 - **一句話**：替半夢處理一個狗仔，你可以用拳頭，也可以用一晚的接待。
 - **系列 id**：`org_pleasure`
-- **開頭**：`start: { kind: auto, requires: { has_perk: { perk: origin_pleasure } } }`（出身是建角給的 perk `origin_<id>`；「新遊戲」「信譽無名」不寫：auto 開局第一次檢查就成立，一條線只開一次，AUDIT-quests Q15）；四十二番街・中城的隔間。
+- **開頭**：`auto`；條件：`has_perk { perk: origin_pleasure }`。
+- **開頭的說明**：出身是建角給的 perk `origin_<id>`；「新遊戲」「信譽無名」不寫：auto 開局第一次檢查就成立，一條線只開一次（AUDIT-quests Q15）。地點是四十二番街・中城的隔間。
 - **標籤**：🔞 只在 ③ 的代班選項：`adult_scene`；對象性別照客人（`target:female`／`target:male`／`target:femboy`／`target:ts`／`target:futa`，被篩選關掉的不生成）；選擇戴晶片時加 `puppet_amnesia`。
 
 **起始的服裝與豔名**：開場的背包裡多一套「店服」：歡場風格、曝露度 2、I 級，夢露在 ① 叫你換上。番街的豔名 10 讓 ② 與 ③ 的番街 NPC 認得你：對話多一個「你是那家店的……」的選項，不改 DC。
 
 **任務點**
 
-1. **半夢的後門**｜at：`block` 四十二番街・中城（半夢）｜條件：開場｜kind：`story`
+1. **半夢的後門**｜at：`block` 四十二番街・中城段・北（半夢）｜條件：開場｜kind：`story`
    夢露在後門抽菸，菸嘴夾在指間，一句話要停兩次才說完。她把四條行規說了，又加上半夢自己的一條：晶片由每個人自己保管。她說最近有個狗仔專拍人偶下班的樣子，拍到的臉被賣去做「下班後的她」這種片，她要那張記憶卡（回收的小委託，I 級）。
    成功：設 `org_pleasure_mengluo`；拿到先付的 C$72；換上店服。
 2. **琥珀的桌子**｜at：`npc` 琥珀（半夢的休息室）｜條件：`org_pleasure_mengluo`｜kind：`check`
    琥珀坐在離你一張桌子遠的地方，臉上還是上一位客人選的那張面具。你們在同一條街上做過事，她認得你，但她先等你把話說完才開口。她把面具卸下來的那一刻，語氣變平了，問你今晚要不要幫忙。
    檢定：街頭直覺 DC 10（看出她戴的是哪一張面具）。
    成功：設 `org_pleasure_amber`，琥珀親密度 +2；她在那本紙筆的冊子裡寫了一行字，沒讓你看。
-3. **狗仔，或者代班**｜at：`block` 四十二番街・中城（帶子街，或半夢）｜條件：`org_pleasure_amber`｜kind：`choice`，接 `combat`、`check` 或成人場景
+3. **狗仔，或者代班**｜不寫 at｜條件：`org_pleasure_amber`｜kind：`choice`
    琥珀查到那個狗仔今晚會在帶子街賣片，他的編輯今晚在半夢訂了位。兩條路都能拿到記憶卡。
    選項：
-   - 去帶子街：隱匿 DC 13 把記憶卡摸走；失敗時改走戰鬥：狗仔 ×2（`en_kd_paparazzi`，I 級雜兵）、棚內保全 ×1（`en_kd_studio_guard`，I 級）。戰敗：`exposed`（不算失敗）。戰利品進你的背包；倒下的狗仔丟在巷子裡（翻了的人不補槍）。
-   - 🔞 在半夢代班接待那位編輯：（AUDIT-quests Q19：任務沒有登場角色，客人由程式生成寫不出來）這個選項的結果改成 `effects: [event_seed { id: ev_q_org_pleasure_editor }]`，立進度旗標 `org_pleasure_editor_seeded`；新開一件成人事件 `ev_q_org_pleasure_editor`：`cast: { a: { gen: { kind: citizen } } }`（客人由程式生成，性別照篩選），帶下面原本的 `adult_scene`。原文：`adult_scene`。客人由程式生成，性別照篩選；你可以選擇戴上半夢的晶片（加 `puppet_amnesia`，醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）或不戴。場景由玩家結束；結束時他把記憶卡的位置說了出來。關掉成人題材時：改成表演 DC 13 的陪酒，成功時一樣問到位置。
-   接著：記憶卡裡有琥珀的臉。夢露問你要不要把整張卡交給她，還是留一份備份（帶子不外流）。交出整張：夢露親密度 +3。留備份：拿到一段素材，琥珀親密度 −3。
-   成功：設 `org_pleasure_card`；代班時另設 `org_pleasure_shift`（夜課的體悟照場景結算）。
-4. **隔間**｜at：`block` 四十二番街・中城（自己的隔間）｜條件：`org_pleasure_card`｜kind：`story`
+   - 去帶子街：成功：設 `org_pleasure_pick_street`。
+   - 🔞 在半夢代班接待那位編輯：成功：設 `org_pleasure_pick_shift`。
+   - 在半夢陪那位編輯喝酒：成功：設 `org_pleasure_pick_drink`。
+3a. **帶子街**｜at：`block` 四十二番街・中城段・南（帶子街）｜條件：`org_pleasure_pick_street`｜kind：`check`
+   檢定：隱匿 DC 13（把記憶卡摸走）。
+   成功：設 `org_pleasure_got`。
+   失敗：設 `org_pleasure_fight`。
+3b. **帶子街的戰鬥**｜at：同上｜條件：`org_pleasure_fight`｜kind：`combat`
+   戰利品進你的背包；倒下的狗仔丟在巷子裡（翻了的人不補槍）。
+   戰鬥：狗仔 ×2（`en_kd_paparazzi`，I 級雜兵）、棚內保全 ×1（`en_kd_studio_guard`，I 級）。
+   戰敗：`exposed`（不算失敗）。
+   成功：設 `org_pleasure_got`。
+3c. **代班**｜at：`block` 四十二番街・中城段・北（半夢）｜條件：`org_pleasure_pick_shift`｜kind：`story`
+   🔞 客人由程式生成，性別照篩選；你可以選擇戴上半夢的晶片（加 `puppet_amnesia`，醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）或不戴。場景由玩家結束；結束時他把記憶卡的位置說了出來。（AUDIT-quests Q19：任務沒有登場角色，客人由程式生成寫不出來；新開一件成人事件 `ev_q_org_pleasure_editor`：`cast: { a: { gen: { kind: citizen } } }`，帶原本的 `adult_scene`。）
+   成功：`event_seed { id: ev_q_org_pleasure_editor }`，設 `org_pleasure_editor_seeded`、`org_pleasure_shift`、`org_pleasure_got`。
+3d. **陪酒**｜at：`block` 四十二番街・中城段・北（半夢）｜條件：`org_pleasure_pick_drink`｜kind：`check`
+   你陪那位編輯喝到第三杯，他開始把狗仔的事當成笑話講。成人題材關掉時代班改成這一條；開著時也可以選。
+   檢定：表演 DC 13。
+   成功：他把記憶卡的位置說了出來；設 `org_pleasure_got`。
+3e. **記憶卡**｜at：`block` 四十二番街・中城段・北（半夢）｜條件：`org_pleasure_got`｜kind：`choice`
+   記憶卡裡有琥珀的臉。夢露問你要不要把整張卡交給她，還是留一份備份（帶子不外流）。
+   選項：
+   - 交出整張：成功：夢露親密度 +3；設 `org_pleasure_card`。
+   - 留備份：成功：拿到一段素材（醜聞），琥珀親密度 −3；設 `org_pleasure_card`。
+4. **隔間**｜不寫 at｜條件：`org_pleasure_card`；`at_home`｜kind：`story`
    雷帶著兩碗麵敲門，他是第一個在你下班後請你吃麵、什麼也沒要的客人，後來成了朋友。夢露付清報酬，告訴你她的店隨時缺人，缺錢的時候可以先預支一週（欠的要還）。你把店服掛在隔間唯一的掛鉤上。
    成功：設 `org_rules_done`、`org_pleasure_done`、`org_done`。
 
 **結局**
 
-- **完成**：`org_pleasure_done`。歷練點 20；C$240；夢露、琥珀親密度 +5；蜜糖會好感 +2（處理狗仔這件事傳到了糖罐）。計數器：無。
-- **獨特零件**：夢露把店服的舊襯裡拆下來給你，「早班」（外皮，I 級）。
-- 琥珀開場就在名冊上；夢露的親密度照 NPC_SYSTEM 10.2 節的門檻計算，琥珀不受它影響。
+- **完成**（`org_pleasure_done`）：歷練點 20；C$168；夢露親密度 +5；琥珀親密度 +5；蜜糖會好感 +2；夢露把店服的舊襯裡拆下來給你，物品「早班」。
+
+**備註**：C$168 是委託錢 C$240 扣掉 ① 先付的 C$72。蜜糖會好感 +2 是處理狗仔這件事傳到了糖罐。「早班」是外皮，I 級。代班時的夜課體悟照場景結算。琥珀開場就在名冊上；夢露的親密度照 NPC_SYSTEM 10.2 節的門檻計算，琥珀不受它影響。
 
 **可錯過／互斥／期限**：③ 的兩條路只能走一條。成人題材全關時，代班改成陪酒，任務照走。
 
