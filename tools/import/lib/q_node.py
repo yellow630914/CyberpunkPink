@@ -5,7 +5,8 @@
 
 戰鬥點：
  - `戰鬥：名 ×n（`en_…`，…）、名 ×n、…`：每一項一個 foe。敵人 id 的來源依序是：反引號的 `en_…`（要查得到 out/enemy.json）、
-   名字剛好是某個制式敵人的名字、名字是同一條線「具名敵人」裡的某一位（用它的 `base` 的制式敵人代替：具名敵人還沒轉成 enemy 內容，近似，暫定）。
+   這條線的具名敵人（named_enemies.py 轉成的 enemy 內容，IMP-50；out/enemy.named.json）、名字剛好是某個制式敵人的名字、別名（enemy_named.json 的 aliases，暫定）、
+   名字是同一條線「具名敵人」裡的某一位而 enemy 內容沒有它（用它的 `base` 的制式敵人代替，近似，暫定；IMP-50 之後只剩轉不出來的才會走到）。
  - `戰敗：`<類>`（…）`：類（robbed、chrome…）對 defeat_event 的 `kind`；同一類有好幾筆時取敵人勢力對得上的第一筆（`factions`），都對不上取該類的第一筆（近似，暫定）。
    寫「不算失敗」就是只寫 defeat、不寫 fail（DATA 14.4）。「戰敗（自訂）」「戰敗：自訂」「戰敗：醒在…」這類沒有對應戰敗事件的：不寫 defeat，原文放進任務點 text（近似，暫定）。
  - `等級：II` → grade 2。
@@ -41,6 +42,14 @@ class FightDict:
         p = os.path.join(_OUT, 'defeat_event.json')
         if os.path.exists(p):
             self.defeat = json.load(open(p, encoding='utf-8'))
+        # IMP-50：具名敵人（named_enemies.py 寫的 out/enemy.named.json）：任務線 → { 名字（去括號與引號）: 敵人 id }；別名（文件沒寫是哪一種的敵人）
+        self.named_by_line: dict[str, dict[str, str]] = {}
+        self.aliases: dict[str, dict] = {}
+        p = os.path.join(_OUT, 'enemy.named.json')
+        if os.path.exists(p):
+            nd = json.load(open(p, encoding='utf-8'))
+            self.named_by_line = nd.get('by_line', {})
+            self.aliases = nd.get('aliases', {})
         self.kinds = {d.get('kind') for d in self.defeat}
         self.df_ids = {d['id'] for d in self.defeat}
 
@@ -133,7 +142,7 @@ def _by_stats(piece: str, fd: FightDict) -> Optional[str]:
     return nm[0] if nm and len(nm) == 1 else None
 
 
-def _foes(text: str, sec_named: dict, fd: FightDict, probs: list, where: str, notes: list) -> Optional[list]:
+def _foes(text: str, sec_named: dict, fd: FightDict, probs: list, where: str, notes: list, line_id: str = '') -> Optional[list]:
     foes: list = []
     ok = True
     for piece in split_top(text, '、', keep_empty=False):
@@ -153,8 +162,15 @@ def _foes(text: str, sec_named: dict, fd: FightDict, probs: list, where: str, no
         if eid is None:
             key = _plain(name)
             nm = fd.by_name.get(name.strip('「」 '))
-            if nm and len(nm) == 1:
+            line_named = fd.named_by_line.get(line_id, {})
+            if line_named.get(key) in fd.enemy:   # IMP-50：這條線的具名敵人（有自己的 enemy 內容）
+                eid = line_named[key]
+            elif nm and len(nm) == 1:
                 eid = nm[0]
+            elif name.strip('「」 ') in fd.aliases and fd.aliases[name.strip('「」 ')]['id'] in fd.enemy:
+                al = fd.aliases[name.strip('「」 ')]
+                eid = al['id']
+                notes.append(al['note'])
             elif key in sec_named and sec_named[key] in fd.enemy:
                 eid = sec_named[key]
                 notes.append(f'具名敵人「{name}」暫以它的 base（{eid}）代替；具名敵人還沒轉成 enemy 內容')
@@ -206,7 +222,7 @@ def read_combat(kind: str, items: list, cx, probs: list, where: str, node: dict,
         probs.append(prob('approx', where, '「對手照上表」依前公司分 12 組，戰鬥點只收固定的敵人；暫定近似成 story，原文留在 text（暫定）', hold=False))
         probs.append(prob('engine-gap', where, '戰鬥的對手依前公司而變（origin { corp }）沒有任務層的寫法；留成敘述', hold=False))
         return True
-    foes = _foes(subs['fight'], sec_named, fd, probs, where, notes)
+    foes = _foes(subs['fight'], sec_named, fd, probs, where, notes, getattr(cx, 'line_id', ''))
     if foes is None:
         return False
     spec: dict = {'foes': foes}

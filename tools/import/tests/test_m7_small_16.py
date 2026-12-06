@@ -47,8 +47,9 @@ class ClothingWear(unittest.TestCase):
         self.assertIs(self.items['wear_t_trench']['long'], True)
         self.assertNotIn('long', self.items['wear_t_jacket'])
         self.assertNotIn('long', self.items['wear_t_clear'])
-        clear = [u for u in self.c.unresolved if u['id'] == 'wear_t_clear' and u['class'] == 'engine-gap']
-        self.assertEqual(len(clear), 1)   # 透明外套引擎還沒有，記一筆
+        # 透明外套（M7-small-18 起引擎有 see_through）：不再記 engine-gap
+        self.assertEqual([u for u in self.c.unresolved if u['id'] == 'wear_t_clear' and u['class'] == 'engine-gap'], [])
+        self.assertIs(self.items['wear_t_clear']['see_through'], True)
 
     def test_socks_go_to_leg_accessory_slot(self):
         socks = self.items['wear_t_socks']

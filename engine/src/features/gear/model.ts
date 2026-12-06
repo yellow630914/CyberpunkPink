@@ -206,7 +206,12 @@ export function clothingBlueprint(k: Pick<Kernel, 'content'>, id: string): Bluep
   const bp = {
     id: item.id, kind: 'armor', name: item.name, desc: item.desc ?? '', brand: '', grade: item.grade, legal: item.legal, price: item.price ?? 0,
     size: item.size, weight: typeof item.weight === 'number' ? item.weight : 0, require: [], optional: [],
-    armor: 0, covers: [...item.covers] as WearSlot[], weight_class: 'light',
+    // 護甲：ITEMS 7.1 節「小屬性」的「護甲 +1」（家政課女僕服等少數件）寫在物品的 armor，沒寫 0（M7-small-18）
+    armor: typeof item.armor === 'number' && Number.isFinite(item.armor) && item.armor > 0 ? item.armor : 0, covers: [...item.covers] as WearSlot[], weight_class: 'light',
+    // 藏匿量：「藏匿量 N」寫在物品的 conceal；經 concealment 照設計圖的 conceal 算（外套敞開時減半；M7-small-18）
+    ...(typeof item.conceal === 'number' && item.conceal > 0 ? { conceal: item.conceal } : {}),
+    // 透明質地的外套：扣上也不蓋住底下（look.ts 不把它當外套）
+    ...(item.see_through === true ? { see_through: true } : {}),
     ...(item.style !== undefined ? { style: item.style } : {}),
     ...(item.exposure !== undefined ? { exposure: item.exposure } : {}),
     ...(item.long === true ? { long: true } : {}),

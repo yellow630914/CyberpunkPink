@@ -310,10 +310,53 @@ def _first_alias(prefix: str) -> Optional[str]:
     return m.group(0) if m else None
 
 
-def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_district: Optional[str], line_at: Optional[dict], num: str) -> tuple[Optional[dict], list, list]:
-    """(commission 內容 or None, notes, problems)。lines 是這個任務點的原文行（標頭＋本文）。"""
+# ---------- 兩種寫法並列的委託（IMP-50：pth_idol 5 簽約／5a 地下） ----------
+
+def _drop_clause(l: str, drop: str, keep: str) -> str:
+    """一行裡「{drop}的是／用／走／另加…」的子句整段拿掉（子句到括號外的「；」「。」或「，{keep}的」為止；括號內的標點不算）。"""
+    pat = re.compile(drop + r'(?:的)?(?:是|用|走|另加)')
+    while True:
+        m = pat.search(l)
+        if not m:
+            return l
+        i, depth, j = m.start(), 0, m.end()
+        while j < len(l):
+            ch = l[j]
+            if ch in '（(':
+                depth += 1
+            elif ch in '）)':
+                if depth == 0:
+                    break
+                depth -= 1
+            elif depth == 0 and (ch in '；。' or l.startswith('，' + keep, j)):
+                break
+            j += 1
+        if j < len(l) and l[j] == '；':
+            j += 1   # 子句後面的分號連著一起拿掉
+        l = l[:i] + l[j:]
+        l = re.sub(r'[，；](?=[。）)]|$)', '', l)
+
+
+def variant_lines(lines: list, keep: str, drop: str) -> list:
+    """兩份委託共用一段文字、用「地下的…，簽約的…」並列時，只留 keep 的那一邊（keep、drop 是「簽約的」「地下的」）。
+    json 圍欄裡的「a（地下的）或 b（簽約的）」也取 keep 那一個。"""
+    out = []
+    for l in lines:
+        l = re.sub(r'([a-z][a-z0-9_]*)（(地下的|簽約的)）或 ([a-z][a-z0-9_]*)（(地下的|簽約的)）',
+                   lambda m: m.group(1) if m.group(2) == keep else m.group(3), l)
+        if drop == '地下的':
+            l = re.sub(r'連動分支：地下的、[^。]*。', '', l)   # 只有地下的才有的分支（特攻姬封巷口）
+        out.append(_drop_clause(l, drop, keep))
+    return out
+
+
+def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_district: Optional[str], line_at: Optional[dict], num: str, variant: Optional[dict] = None) -> tuple[Optional[dict], list, list]:
+    """(commission 內容 or None, notes, problems)。lines 是這個任務點的原文行（標頭＋本文）。
+    variant（IMP-50）：{ keep, drop, name_suffix, target_faction, defeat_kind, defeat_faction }：兩種寫法並列的委託只取 keep 那一邊。"""
     w = world()
     notes: list = []
+    if variant:
+        lines = variant_lines(list(lines), variant['keep'], variant['drop'])
     raw = list(lines)   # 粗體標記還在的原文（階段標題、opinion_setup 的標記要看粗體）
     lines = [_clean(l) for l in lines]
     T = '\n'.join(lines)
@@ -429,9 +472,17 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                 notes.append(f'戰敗事件類「{dm.group(1)}」有 {len(hit)} 筆，取第一筆 {df_id}（暫定）')
         else:
             notes.append(f'戰敗事件「{dm.group(1)}」沒有對應的 defeat_event：不寫 defeat_event')
+    if variant:   # 並列兩種寫法的委託：對手勢力、戰敗事件照 keep 那一邊（文件的「對手：…」「戰敗：…」那兩句並列，讀不出一個）
+        tf = variant['target_faction']
+        hit = [d for d in w.defeat if d.get('kind') == variant['defeat_kind'] and variant['defeat_faction'] in (d.get('factions') or [])] \
+            or [d for d in w.defeat if d.get('kind') == variant['defeat_kind']]
+        df_id = hit[0]['id'] if hit else None
+        notes.append(f'並列兩種寫法的委託，這一份取「{variant["keep"]}」那一邊：對手勢力 {tf}、戰敗事件類 {variant["defeat_kind"]}（{df_id}）（IMP-50）')
     # --- 名字 ---
     nm = re.search(r'委託副本「([^」]+)」', T)
     name = nm.group(1) if nm else node.get('title') or cid
+    if variant:
+        name += variant['name_suffix']
     ent: dict = {'id': cid, 'name': name, 'series': qid, 'kind': type_id, 'main': main, 'scale': scale, 'grade': grade, 'target_faction': tf, 'district': district}
     if df_id:
         ent['defeat_event'] = df_id

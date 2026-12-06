@@ -13,7 +13,7 @@
 import type { ActorId, Change, Condition, ConditionCtx, Effect, EffectCtx, GameState, Kernel, Report, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, isRecord, toMinutes } from '../../core'
 import type { Gear, LockUntil, StashEntry, WardrobeLock } from './model'
-import { OWNER, gearFromRaw, gearOf } from './model'
+import { OWNER, clothingBlueprint, clothingOnAccessorySlot, gearFromRaw, gearOf } from './model'
 import { wearingProblems } from './wearing'
 import type { DressSpec, DressView } from './wardrobe'
 import type { UndressWhich } from './wardrobe'
@@ -112,7 +112,8 @@ function itemListProblems(raw: unknown, at: string, ctx: Pick<EffectCtx, 'conten
     if (bp) {
       if (bp.kind !== 'armor') p.push(`${at}[${i}]：${it.item} 不是衣物或護甲（設計圖的 kind 要是 armor）`)
     } else if (item) {
-      if (item.category !== 'accessory') p.push(`${at}[${i}]：${it.item} 不是飾品`)
+      // 飾品、寫了 covers 的服裝物品、戴在飾品格的服裝（襪）都收（M7-small-18）
+      if (!(item.category === 'accessory' || clothingBlueprint(ctx, it.item) || clothingOnAccessorySlot(item as never))) p.push(`${at}[${i}]：${it.item} 不是飾品，也不是穿得上的服裝`)
     } else p.push(`${at}[${i}]：查不到 ${it.item}（要是設計圖或飾品的 id）`)
     if (it.slot !== undefined && !(isStr(it.slot) && DESIGN_SLOTS.includes(it.slot))) p.push(`${at}[${i}] 的 slot 不是格位 id（${DESIGN_SLOTS.join('、')}）`)
   })

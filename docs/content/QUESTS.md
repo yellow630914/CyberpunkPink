@@ -145,9 +145,75 @@
    - 拿出離職文件講道理（交涉 DC 13）：成功：對方確認文件，回收單作廢，東西留在你手上；設 `org_corp_recall`、`org_corp_item_kept`。
    - 打一場：成功：設 `org_corp_pick_fight`。
    - 讓他們拿走：成功：設 `org_corp_item_lost`、`org_corp_recall`；前公司的好感 +3。
-3a. **打一場**｜at：同上｜條件：`org_corp_pick_fight`｜kind：`combat`
-   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。
-   戰鬥：對手照上表（建角選的那一家）。
+3a. **打一場：緋櫻重工**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: hizakura }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是緋櫻重工時來的是上表那一列的人。
+   戰鬥：外包的保全機娘 ×2（`en_orihime_guardroid`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3c. **打一場：星旗防務**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: starbelle }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是星旗防務時來的是上表那一列的人。
+   戰鬥：織女代工的巡邏無人機 ×3（`en_orihime_patrol`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3d. **打一場：崑崙智造**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: kunlun }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是崑崙智造時來的是上表那一列的人。
+   戰鬥：保全機娘 ×1（`en_orihime_guardroid`）、巡邏無人機 ×1（`en_orihime_patrol`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3e. **打一場：天使急救**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: angel }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是天使急救時來的是上表那一列的人。
+   戰鬥：市警的巡警 ×2（`en_police_patrol`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3f. **打一場：蜜腺生技**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: nectar }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是蜜腺生技時來的是上表那一列的人。
+   戰鬥：外包的保全機娘 ×2（`en_orihime_guardroid`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3g. **打一場：織女電子**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: orihime }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是織女電子時來的是上表那一列的人。
+   戰鬥：保全機娘 ×1（`en_orihime_guardroid`）、巡邏無人機 ×1（`en_orihime_patrol`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3h. **打一場：夜鶯系統**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: nightingale }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是夜鶯系統時來的是上表那一列的人。
+   戰鬥：市警的巡警 ×2（`en_police_patrol`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3i. **打一場：貞網局**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: netvigil }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是貞網局時來的是上表那一列的人。
+   戰鬥：市警的巡警 ×2（`en_police_patrol`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3j. **打一場：萬華鏡**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: kaleido }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是萬華鏡時來的是上表那一列的人。
+   戰鬥：狗仔 ×2（`en_kd_paparazzi`）、棚內保全 ×1（`en_kd_studio_guard`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3k. **打一場：甜心食品**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: sweetheart }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是甜心食品時來的是上表那一列的人。
+   戰鬥：倉儲保全 ×2（`en_sweetheart_warehouse`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3l. **打一場：黑泉能源**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: blackspring }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是黑泉能源時來的是上表那一列的人。
+   戰鬥：外包的保全機娘 ×2（`en_orihime_guardroid`）。
+   戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
+   成功：設 `org_corp_recall`、`org_corp_item_kept`。
+   失敗：設 `org_corp_item_lost`、`org_corp_recall`。
+3m. **打一場：伊甸園**｜at：同上｜條件：`org_corp_pick_fight`；`origin { corp: eden }`｜kind：`combat`
+   打贏時對方留下的零件進你的背包（東西歸帶頭的分）；倒下的人或機器要不要報廢，由你決定（翻了的人不補槍）。前公司是伊甸園時來的是上表那一列的人。
+   戰鬥：契約保全 ×2（`en_ed_contract_guard`）。
    戰敗（自訂）：醒在四號塔的樓梯間，那樣東西被收走了，不算失敗。
    成功：設 `org_corp_recall`、`org_corp_item_kept`。
    失敗：設 `org_corp_item_lost`、`org_corp_recall`。
@@ -376,7 +442,7 @@
 
 **結局**
 
-- **完成**（`org_sakura_done`）：歷練點 20；C$168；千早親密度 +5；燈親密度 +5；燈修好之後不要的那支舊麥克風的收音頭，物品「破音」。
+- **完成**（`org_sakura_done`）：歷練點 20；C$168；白鷺千早親密度 +5；燈親密度 +5；燈修好之後不要的那支舊麥克風的收音頭，物品「破音」。
 
 **備註**：C$168 是委託錢 C$240 扣掉 ① 先付的 C$72。「破音」是感測器，I 級。③ 原本四個做法（女僕公會那一項「戰鬥時她是友軍；不打時，交涉 DC 10」）：女僕公會寫成不打的那一支；要打的走「自己處理 → 打一場」。說服或嚇走拆成兩個選項（AUDIT-quests Q3），放在「自己處理」底下，選項才不超過四個。`time { weekday: [6] }` 是星期日。
 
@@ -464,7 +530,7 @@
    成功：設 `org_week1_craft`；歷練點 5。
 4. **第一場內海的仗**（第 5 天）｜不寫 at｜kind：`netfight`
    一間倒掉的小公司留下一座沒人管的子網（I 級，兩層），裡面還有一份帳。中間人說白蕾絲會拉警報，但這裡早就沒有人會來；粉的會試著釘住你，別讓她釘。教：內海戰鬥、感載與餘韻、閃斷、同步檔位、追蹤度、拔線。
-   戰鬥：白蕾絲 ×1、粉蕾絲 ×1（I 級雜兵）。
+   戰鬥：白蕾絲・提燈 ×1（`en_lace_white_lamp`）、粉蕾絲・侍女 ×1（`en_lace_pink_maid`）（I 級雜兵）。
    戰敗：`polluted` 的輕版（只加沉溺 +1，不算失敗）。
    成功：設 `org_week1_net`；歷練點 5。
 5. **開一集，或上一班**（第 6 天）｜不寫 at｜kind：`choice`
@@ -615,20 +681,20 @@
 4a. **星旗的骨架**｜at：`block` 蜂巢・東側（星旗零件的黑市）｜條件：`pth_pilot_pick_starbelle`｜kind：`check`
    黛比幫你找一副除役的野馬骨架，你跟賣家談價。骨架送到墳場邊的整備坑。
    檢定：交涉 DC 13。
-   成功：付 C$8000；設 `pth_pilot_frame_starbelle`；`mech_grant { frame: mf_mustang_3 }`
-   失敗：付 C$12000；設 `pth_pilot_frame_starbelle`；`mech_grant { frame: mf_mustang_3 }`
+   成功：付 C$8000；設 `pth_pilot_frame_starbelle`；`mech_grant { frame: mf_mustang_3, pilot: $pc }`
+   失敗：付 C$12000；設 `pth_pilot_frame_starbelle`；`mech_grant { frame: mf_mustang_3, pilot: $pc }`
 4b. **戰姬的骨架**｜at：`site` 緋櫻映畫本社 `floor: 1F`（整備庫）｜條件：`pth_pilot_pick_senki`｜kind：委託副本 `pth_pilot_c_hangar`
    委託副本「戰姬的骨架」。類型：奪取（實體）；主面：現實；四個階段（中型）：① 摸清楚〔現實、內海〕 ② 進去〔現實、內海〕：服務口的女僕公會派遣，或劇場的舊舞台機坑 ③ 中途〔現實、輿論〕：展示機的整備時間表被改，輿論是把公關的注意力引到一場假的握手會 ④ 拿到手並帶出來〔現實〕：警備局與一名家政課（III 級）。戰敗事件：`tuning`。直播目標：整備庫的監視器全程不拍到你的臉。
-   成功：設 `pth_pilot_frame_senki`；緋櫻的敵對值 +30；`hizakura −1`；`mech_grant { frame: mf_idol_warrior_mech_3 }`
+   成功：設 `pth_pilot_frame_senki`；緋櫻的敵對值 +30；`hizakura −1`；`mech_grant { frame: mf_idol_warrior_mech_3, pilot: $pc }`
 4c. **拼裝的骨架**｜at：`site` 熔爐｜條件：`pth_pilot_pick_scrap`｜kind：`choice`
    葛蕾塔替你把墳場撿來的骨頭焊起來，條件是你在她的黑拳場打一場，或付錢。熔爐的人看得懂它。
    選項：
    - 打一場：成功：設 `pth_pilot_pick_brawl`
-   - 付錢：成功：付 C$15000；設 `pth_pilot_frame_scrap`；無宿眾好感 +5；`mech_grant { frame: mf_jury_mech_3 }`
+   - 付錢：成功：付 C$15000；設 `pth_pilot_frame_scrap`；無宿眾好感 +5；`mech_grant { frame: mf_jury_mech_3, pilot: $pc }`
 4d. **黑拳場**｜同上｜條件：`pth_pilot_pick_brawl`｜kind：`combat`
    熔爐的黑拳手降到雜兵。
    戰鬥：熔爐的黑拳手 ×2（`en_chrome_brawler`）。等級：III。戰敗：`chrome`。
-   成功：設 `pth_pilot_frame_scrap`；無宿眾好感 +5；`mech_grant { frame: mf_jury_mech_3 }`
+   成功：設 `pth_pilot_frame_scrap`；無宿眾好感 +5；`mech_grant { frame: mf_jury_mech_3, pilot: $pc }`
 5. **第一次起飛**｜at：`block` 鏽帶・機甲墳場｜條件：`flags_any: [pth_pilot_frame_senki, pth_pilot_frame_starbelle, pth_pilot_frame_scrap]`（AUDIT-quests Q14）；信譽有號｜kind：委託副本 `pth_pilot_c_takeoff`
    骨架和核心在墳場邊的整備坑裡裝好了，可是機甲第一次站起來要一口氣灌滿同步，整備坑的電不夠。墳場深處那座舊電塔還通著鏽帶的高壓線，整備坑到電塔隔著半座墳場。還沒醒的機甲自己走不動，只能躺在瑪拉的拖板上被拖過去。墳場裡的拾荒機師老鴉知道這件事，他開著他用三具殘骸拼成的機甲在電塔底下等，他要你的核心。這一件的最後一場是機甲的教學：每場一次的大招（COMBAT_SYSTEM 9.3 節）在這裡第一次用。
    - **委託副本「第一次起飛」**（`pth_pilot_c_takeoff`）｜類型：護送（護送的是貨：還沒醒的機甲；最後一場借破壞的「打它的弱點」）｜主面：現實｜規模：大（五個階段，歷練點 60）｜等級：III（鏽帶的墳場深處照 III）｜委託人：主角自己（沒有報酬；瑪拉的拖板不收錢，她說第一次起飛要有人看著）｜目標勢力：拆體客（老鴉不屬於任何勢力，他雇了拆體客的人）。
@@ -1074,7 +1140,7 @@
    隊上的人也在畫面裡（帶子不外流）。問他們的話，每人一次交涉。
    選項：
    - 剪掉隊友的臉：成功：設 `pth_streamer_cut`。敘述：素材的看點 −1
-   - 不剪：成功：設 `pth_streamer_uncut`；隊友忠誠 −5
+   - 不剪：成功：設 `pth_streamer_uncut`；潘妮在隊上時：`loyalty { key: npc_penny, amount: −5 }`。敘述：原文寫「隊友忠誠 −5」沒寫是誰；這條線在場的隊友只有潘妮（開頭的試播她站在玻璃牆外），所以指定她（DOC-Q6，暫定）
    - 問他們（交涉 DC 10）：成功：設 `pth_streamer_asked`
 3. **降流**｜at：`block` 四十二番街・上城段（任一可以發布的地方）｜條件：`pth_streamer_scoop`；信譽有號｜kind：委託副本 `pth_streamer_c_throttle`
    你的第二則發出去之後，推薦的流量一夜之間掉到零。薇薇安說這是萬華鏡的首頁值班在處理你，他們不會刪你，只是讓沒有人看得到。她說要把它搶回來，光靠一場輿論戰不夠，你得先把料備好、把路鋪好。
@@ -2194,7 +2260,9 @@
 
 **可錯過／互斥**：◌ ③ 輸了小豆就找不回來；✕ ③ 叫醒或留下。
 
-**具名敵人**：玩偶熊「氣球熊」｜`kind: mascot`，整筆自寫｜II 級、精英｜一隻兩公尺高的粉紅色玩偶熊，胸口原本繡著一枚商標，被人用線縫掉了，只剩一圈拆過的針腳，手上的氣球從來不會飄走。生命照 II 級精英，沒有感載。招牌行動：**給你一顆**（對一個目標灌 8 點感載並讓他暈眩，那顆氣球會跟著他到戰鬥結束，花 2 點行動點，5 格）；**擁抱**（近戰一擊，命中時把目標拉近一格，3 格）。AI：prefer 小麥，focus 1.5，不逃。戰敗事件：`taken`，沒有成人場景。
+**具名敵人**：玩偶熊「氣球熊」｜base `en_masc_bear`（暫定，DOC-Q6：只給轉換器對敵人 id，數值照這一行整筆自寫）；`kind: mascot`｜II 級、精英｜一隻兩公尺高的粉紅色玩偶熊，胸口原本繡著一枚商標，被人用線縫掉了，只剩一圈拆過的針腳，手上的氣球從來不會飄走。生命照 II 級精英，沒有感載。招牌行動：**給你一顆**（對一個目標灌 8 點感載並讓他暈眩，那顆氣球會跟著他到戰鬥結束，花 2 點行動點，5 格）；**擁抱**（近戰一擊，命中時把目標拉近一格，3 格）。AI：prefer 小麥，focus 1.5，不逃。戰敗事件：`taken`，沒有成人場景。
+
+- **小一號的玩偶**：base `en_masc_peach`；吉祥物雜兵（暫定，DOC-Q6：③ 戰鬥點寫了「小一號的玩偶 ×2」，原文沒有說明，照 ENEMY_ROSTER 的吉祥物雜兵「桃子」）。
 
 ### 喬「最後一件」（`cp_jo_`）
 
@@ -2347,7 +2415,8 @@
    - 打一場：成功：設 `cp_cheng_pick_fight`
 4c. **拆體客**（第 5 段）｜at：同上｜條件：`cp_cheng_pick_fight`｜kind：`combat`
    上門的拆體客。
-   戰鬥：拆體客 ×2。等級：II。
+   （原文只寫勢力名「拆體客 ×2」，制式兵種有四種：看貨人、冰桶司機、拆件師傅、攤主；暫定取看貨人，DOC-Q6。）
+   戰鬥：拆體客・看貨人 ×2（`en_strp_picker`）。等級：II。
    成功：設 `cp_cheng_end_license`。
 
 **結局**
@@ -2918,6 +2987,7 @@
 5. **成人場景** 🔞（第 5 段）｜at：同上｜條件：`cp_shiori_end_live` 或 `cp_shiori_end_deal`｜kind：`story`
    公開直播或私下交易成功之後的那一晚，詩織回到頂樓的房間，請主角留下來。公開直播之後，她把小鳥的燈打開放在床頭，只錄給她自己看，不開播（標 `tendency:暴露`；那一項關掉時燈不開）；私下交易之後，燈是關著的，她把無人機面向牆壁。兩個人都是成年人、雙方情願；`female_partner` 關掉時不會走到成人場景，結局照樣成立。
    adult_scene：always／ai／mutual／none／none／[[$pc, shiori]]
+   成功：設 `cp_shiori_adult_done`。敘述：DOC-Q6 補：這一點原本沒有成功欄，引擎要求 story 點寫 success；旗標只用來標記「走過」，沒有任何點讀它。
 
 **結局**
 
@@ -3836,7 +3906,7 @@
 
 **結局**
 
-- **找到人**（`rg_tail_end_found`）：沉溺 +3；`tendency { tag: tg_littlesis, to: deep }`；`wall +1`。敘述：構裝「衣角」（牆外，拉住隊友：一名隊友這回合被推拉時不移動）。
+- **找到人**（`rg_tail_end_found`）：沉溺 +3；`tendency { tag: tg_littlesis, to: deep }`；`wall +1`；物品「衣角」。敘述：衣角是牆外的構裝（拉住隊友：一名隊友這回合被推拉時不移動；ITEMS 12 節的軟體零件，DOC-Q6）。
 - **送別**（`rg_tail_end_farewell`）：沉溺 +3；`tendency { tag: tg_littlesis, to: deep }`；`rogue_tail +1`；物品「最後的退訂鍵」。敘述：獨特零件「最後的退訂鍵」（II）。
 
 **可錯過／互斥／期限**：③ ✕。② 讀姐姐大人的線，但不依賴它完成。
@@ -4492,7 +4562,7 @@
 3. **② 軟著陸**（`want`）｜不寫 at｜條件：`rg_haze_origin`｜kind：委託副本
    地點是鏽帶的試驗田。階段：① 摸清楚：試驗田的換班與冷藏庫。② 進去：溫室與實驗棟之間的走廊。③ 拿到手並帶出來：配方的晶片與一批樣品。直播目標：拿到樣品時不觸發試驗田的封鎖。
    - 委託副本：奪取（實體），主面現實，小型 3 階段（摸清楚〔現實、內海〕→ 進去〔現實、內海〕→ 拿到手並帶出來〔現實〕），等級 III（鏽帶的試驗田），戰敗事件 `lab`。
-   成功：設 `rg_haze_want_done`；沉溺 +3；蜜腺的敵對值 +5。敘述：「軟著陸」樣品三劑（III 級的藥：一次長休就過完一次戒斷，醒來沉溺 +1；ITEMS 沒有這個物品，暫定寫成本文）。
+   成功：設 `rg_haze_want_done`；沉溺 +3；蜜腺的敵對值 +5；物品「軟著陸樣品」。敘述：「軟著陸」樣品三劑，一份算一件（III 級的藥：一次長休就過完一次戒斷，醒來沉溺 +1；ITEMS 4.2 節，DOC-Q6）。
 4. **③ 散出去，或毀掉**（`end`）｜不寫 at｜條件：`rg_haze_want_done`｜kind：`choice`
    地點在湯屋街。
    選項：
@@ -4782,7 +4852,7 @@
 **結局**
 
 - **放進抽屜**（`rg_curio_end_drawer`）：歷練點 35；`rogue_curio +1`；`tendency { tag: tg_fetish, to: deep }`；物品「第七號放大鏡」。敘述：那一件收在第七格，之後去標本館能看到它；三毛那邊：要來的這條沒還，野良好感 −5；換掉的那條她過一陣子才發現，一個月後一件事件「項圈的味道不對」。
-- **給還沒好**（`rg_curio_end_skin`）：歷練點 35；`rogue_curio −1`；`rogue_unfinished +2`；`tendency { tag: tg_fetish, to: deep }`。敘述：還沒好的下一副身體帶著那條項圈的紋路；三毛同上；牆外構裝「縫線的探針」（工具構裝，等級照本批共用）。
+- **給還沒好**（`rg_curio_end_skin`）：歷練點 35；`rogue_curio −1`；`rogue_unfinished +2`；`tendency { tag: tg_fetish, to: deep }`；物品「縫線的探針」。敘述：還沒好的下一副身體帶著那條項圈的紋路；三毛同上；縫線的探針是牆外的工具構裝（等級照本批共用；ITEMS 12 節的軟體零件，DOC-Q6）。
 - **還給原來的人**（`rg_curio_end_return`）：歷練點 35；野良好感 +5；三毛親密度 +5；`rogue_curio −1`；`rogue_unfinished −1`；`tendency { tag: tg_fetish, to: deep }`；`memory { text: "項圈是誰給的" }`；物品「第七號放大鏡」。敘述：三毛把項圈戴回去，第一次說了它是誰給的；典藏室只拿到牠自己做的一份紀錄。
 
 **可錯過／互斥／期限**：③ 三選一 ✕（`rg_curio_end_drawer`／`rg_curio_end_skin`／`rg_curio_end_return`）。`rg_curio_caught` 之後「做一條一樣的換掉」關閉 ◌。還沒好被篩選關掉時牠不在場，③ 只剩放進抽屜與還回去。
@@ -4856,8 +4926,8 @@
 
 **結局**
 
-- **放走**（`rg_awoo_end_free`）：歷練點 35；野良好感 +5；物品「Wildcard 初版譜」。敘述：嗷說追到就夠了，這才是遊戲；小鈴好感 +5（她是一次性的人物，沒有 NPC 條目，暫定寫成敘述）；小鈴進名冊候選。
-- **帶過牆**（`rg_awoo_end_bring`）：歷練點 35；野良好感 −5；`rogue_awoo +1`；`tendency { tag: tg_beast, to: deep }`；物品「Wildcard 初版譜」。敘述：小鈴之後偶爾在標本館出現；`rg_awoo_promised` 時野良好感改成 −10；牆外構裝「月光」（工具構裝：網內戰鬥的第一回合換位不花行動點）。
+- **放走**（`rg_awoo_end_free`）：歷練點 35；野良好感 +5；物品「Wildcard 初版譜」；小鈴親密度 +5；`roster_add { who: npc_xiaoling }`。敘述：嗷說追到就夠了，這才是遊戲；小鈴進名冊（DOC-Q6：補了她的 NPC 條目，原本的「好感 +5」改成親密度，「進名冊候選」改成 `roster_add`）。
+- **帶過牆**（`rg_awoo_end_bring`）：歷練點 35；野良好感 −5；`rogue_awoo +1`；`tendency { tag: tg_beast, to: deep }`；物品「Wildcard 初版譜」；物品「月光」。敘述：小鈴之後偶爾在標本館出現；`rg_awoo_promised` 時野良好感改成 −10；月光是牆外的工具構裝（網內戰鬥的第一回合換位不花行動點；ITEMS 12 節的軟體零件，DOC-Q6）。
 - **臉還給三毛**（`rg_awoo_face_returned`）：歷練點 35；三毛親密度 +10；`tendency { tag: tg_beast, to: deep }`。敘述：三毛摸了一下自己的臉，說二十年了；旗標 `rg_awoo_face_returned` 給野良線 ③「三毛的合約」讀：緋櫻映畫手上少了那張臉的原檔；報酬是一則情報（緋櫻映畫的肖像合約放在哪）。
 
 **可錯過／互斥／期限**：③ 放走 ✕ 帶過牆。① 原檔鎖上之後，臉的那一支關閉 ◌。
@@ -4887,7 +4957,7 @@
    失敗：`time +2`；沉溺 +1。敘述：可以再試。
 2. **試驗田的隔離室**（② 牠要的）｜at：`block` 鏽帶・機甲墳場｜條件：`rg_unfinished_origin`｜kind：委託副本 `rg_unfinished_c_field`
    委託副本「試驗田的隔離室」。類型：救援；主面：現實；四個階段（中型）：① 找到人〔現實、內海〕 ② 進去〔現實、內海〕 ③ 中途出了狀況：她的身體在搬動時又開始換〔現實、內海〕 ④ 把人帶出來〔現實〕：最後一階段的首領是具名敵人「柊」與四個 III 級的療養院警衛。目標勢力蜜腺（`nectar`），地點是蜜腺試驗田，等級 III。戰敗事件：`lab`。直播目標：不讓試驗田的臉被拍到（拍到蜜腺研究員的臉會讓蜜腺的敵對值 +10）。
-   成功：設 `rg_unfinished_want`；設 `rg_unfinished_saved`；沉溺 +3。敘述：被救出的人「瑞」（成年、性別在轉換中途）進名冊候選；做完之後，LURE_EVENTS 的委託 `wa_mm_unfinished_subject` 改成救別的人。
+   成功：設 `rg_unfinished_want`；設 `rg_unfinished_saved`；沉溺 +3；`roster_add { who: npc_rui }`。敘述：被救出的人「瑞」（成年、性別在轉換中途）進名冊候選（DOC-Q6：改成 `roster_add`）；做完之後，LURE_EVENTS 的委託 `wa_mm_unfinished_subject` 改成救別的人。
    失敗：敘述：照副本，回退。
 3. **好了**（③ 收尾）｜不寫 at｜條件：`rg_unfinished_want`｜kind：`choice`
    地點在無燈海。瑞的身體停在兩副之間，還沒好說牠可以替瑞換完，也可以替你換一次，牠自己也想看「好了」是什麼樣子。
@@ -4902,7 +4972,7 @@
 
 **結局**
 
-- **瑞換完**（`rg_unfinished_end_subject`）：歷練點 60；`tendency { tag: tg_morph, to: deep }`。敘述：瑞穩定下來，成為名冊上可以招募的改造師助手；她說她不會再換了；瑞親密度 +10（瑞沒有 NPC 條目，暫定寫成敘述）；牆外構裝「試衣鏡」（工具構裝：網內換一次 SKIN 不花行動點）。
+- **瑞換完**（`rg_unfinished_end_subject`）：歷練點 60；`tendency { tag: tg_morph, to: deep }`；瑞親密度 +10；物品「試衣鏡」。敘述：瑞穩定下來，成為名冊上可以招募的改造師助手（她在副本救出時已經進名冊候選）；她說她不會再換了；試衣鏡是牆外的工具構裝（網內換一次 SKIN 不花行動點；ITEMS 12 節的軟體零件，DOC-Q6）。
 - **自己換**（`rg_unfinished_end_self`）：歷練點 60；`tendency { tag: tg_morph, to: deep }`；物品「下一版」。敘述：主角的化身與現實的身體各得到一副還沒好挑的樣子（外觀由玩家在選項裡決定，可以之後回診所改回去）；V 級報酬。
 - **叫牠停下**（`rg_unfinished_end_stop`）：歷練點 60；`rogue_unfinished −1`；`tendency { tag: tg_morph, to: deep }`；物品「縫線」。敘述：還沒好第一次停在同一張臉上一整天；之後牠的委託少一些（委託通知的權重讀旗標 `rg_unfinished_end_stop` ×0.5，E33），但每一件的報酬多一則情報。
 
@@ -4949,7 +5019,7 @@
 **結局**
 
 - **配方給都可以**（`rg_either_end_recipe`）：歷練點 35；蜜腺的敵對值 +10；`rogue_either +1`；`tendency { tag: tg_genderfluid, to: deep }`；物品「空白欄」。敘述：配方流進牆外，之後刀巷的黑診所多一種便宜的轉換藥（III 級藥，市面出現）。
-- **交給葵**（`rg_either_end_her`）：歷練點 35；蜜糖會好感 +5；`tendency { tag: tg_genderfluid, to: deep }`；物品「空白欄」。敘述：葵把配方交給蜜糖會的互助診所，只給自己想要的人用；葵親密度 +10、進名冊候選（葵沒有 NPC 條目，暫定寫成敘述）。
+- **交給葵**（`rg_either_end_her`）：歷練點 35；蜜糖會好感 +5；`tendency { tag: tg_genderfluid, to: deep }`；物品「空白欄」；葵親密度 +10；`roster_add { who: npc_aoi }`。敘述：葵把配方交給蜜糖會的互助診所，只給自己想要的人用；葵進名冊候選（DOC-Q6：補了她的 NPC 條目，改成正式效果）。
 
 **可錯過／互斥／期限**：③ 二選一 ✕。
 
@@ -5046,7 +5116,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **主角關機**（`rg_unit07_end_rest_pc`）：歷練點 35；`tendency { tag: tg_doll, to: deep }`；物品「七號的發條」。敘述：主角少一天；馴化 +2（`bridge`，馴化沒有任務層的寫法，暫定寫成敘述）；零七說這是牠第一次被人當成同類。
 - **桃桃關機**（`rg_unit07_end_rest_peach`）：歷練點 35；桃桃七號親密度 +10；`tendency { tag: tg_doll, to: deep }`；物品「七號的發條」。敘述：桃桃七號的回報數據恢復正常，織女暫時不回收她；她多記得一句話。
-- **替牠關機**（`rg_unit07_end_off`）：歷練點 35；`wall -1`；`rogue_unit07 -1`；`tendency { tag: tg_doll, to: deep }`。敘述：零七休眠一個月，這段時間牠不蠱惑、群落裡見不到；桃桃七號身上的碎片沉睡；報酬是發條鑰匙（飾品，I 級：同步 +1；ITEMS 沒有這個物品，暫定寫成敘述）。
+- **替牠關機**（`rg_unit07_end_off`）：歷練點 35；`wall -1`；`rogue_unit07 -1`；`tendency { tag: tg_doll, to: deep }`；物品「發條鑰匙」。敘述：零七休眠一個月，這段時間牠不蠱惑、群落裡見不到；桃桃七號身上的碎片沉睡；發條鑰匙是飾品，I 級：同步 +1（ITEMS 7.2 節，DOC-Q6）。
 
 **可錯過／互斥／期限**：③ 三選一 ✕。
 
@@ -5094,8 +5164,8 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 **結局**
 
 - **裝在自己身上**（`rg_hiss_end_self`）：歷練點 35；沉溺 +3；`tendency { tag: tg_cyborg, to: deep }`；物品「Servo 一號驅動」。敘述：主角一條義肢換成 Servo 的驅動，之後不能換回原廠的（拆要鏘！ 本人）；驅動直接裝上；沉溺 +3 是原文「另外的」。
-- **裝在鐵蘭身上**（`rg_hiss_end_tielan`）：歷練點 35；無宿眾好感 +5；`tendency { tag: tg_cyborg, to: deep }`；物品「熔爐的冠軍腰帶」。敘述：鐵蘭成了熔爐的下一個幹部，欠你一次（`owed_to_pc` 中，鐵蘭沒有 NPC 條目，暫定寫成敘述）；無宿眾在舊港多一個不好惹的人。
-- **停手**（`rg_hiss_end_stop`）：歷練點 35；`rogue_hiss -1`；`tendency { tag: tg_cyborg, to: deep }`。敘述：鏘！ 說牠第一次聽到有人叫牠停；報酬是牆外構裝「洩壓閥」（防護構裝：一場一次，排掉 8 點感載）。
+- **裝在鐵蘭身上**（`rg_hiss_end_tielan`）：歷練點 35；無宿眾好感 +5；`tendency { tag: tg_cyborg, to: deep }`；物品「熔爐的冠軍腰帶」；鐵蘭欠你一個中人情。敘述：鐵蘭成了熔爐的下一個幹部，欠你一次（DOC-Q6：補了她的 NPC 條目，改成 `owed_to_pc` 中）；無宿眾在舊港多一個不好惹的人。
+- **停手**（`rg_hiss_end_stop`）：歷練點 35；`rogue_hiss -1`；`tendency { tag: tg_cyborg, to: deep }`；物品「洩壓閥」。敘述：鏘！ 說牠第一次聽到有人叫牠停；洩壓閥是牆外的防護構裝（一場一次，排掉 8 點感載；ITEMS 12 節的軟體零件，DOC-Q6）。
 
 **可錯過／互斥／期限**：③ 三選一 ✕。偷的那一條被抓之後，熔爐這一季不再讓主角報名 ◌（但戰鬥照樣開）。
 
@@ -5230,7 +5300,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    選項：
    - 比試：成功：設 `rg_xian_pick_duel`。敘述：在宴席上向她請教，一對一，主角可以帶一名隊員。
    - 向凌霄敬酒，在偏廳讓她失態（誘惑 DC 19）：成功：設 `rg_xian_want`；設 `rg_xian_toast`；沉溺 +3。敘述：她在偏廳失態；失敗她把酒放下，這個選項關閉。
-   - 說破（表演 DC 19）：成功：設 `rg_xian_want`；沉溺 +3。失敗：崑崙好感 −3。敘述：在宴席上當眾唱一段她母親的家鄉戲，這是調查 DC 16 先從崑崙的下人那裡問來的；成功她紅了眼眶，凌霄親密度 +5（凌霄沒有 NPC 條目，暫定寫成敘述）。
+   - 說破（表演 DC 19）：成功：設 `rg_xian_want`；沉溺 +3；凌霄親密度 +5。失敗：崑崙好感 −3。敘述：在宴席上當眾唱一段她母親的家鄉戲，這是調查 DC 16 先從崑崙的下人那裡問來的；成功她紅了眼眶（DOC-Q6：補了凌霄的 NPC 條目，親密度改成正式效果）。
 2a. **一對一**｜at：同上｜條件：`rg_xian_pick_duel`｜kind：`combat`
    在宴席上向她請教，一對一（主角可以帶一名隊員）。
    戰鬥：凌霄 ×1（`en_kl_senior`，IV 級首領）。戰敗：`arrest`。
@@ -5298,7 +5368,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 **結局**
 
 - **送給以西結**（`rg_absolve_end_ezekiel`）：歷練點 35；黑泉的敵對值 +5；物品「格窗」。敘述：以西結讀完不動聲色，隔天艾格尼絲被調離平台；他找你做事的報酬提高一成（他知道你知道了）；旗標可以給黑泉線「揭發他的人偶館」讀。
-- **燒掉**（`rg_absolve_end_burn`）：歷練點 35；`rogue_absolve -1`；物品「格窗」。敘述：艾格尼絲親密度 +8（艾格尼絲沒有 NPC 條目，暫定寫成敘述）；艾格尼絲留在平台；她之後是你在黑泉的內線（一週一則情報）。
+- **燒掉**（`rg_absolve_end_burn`）：歷練點 35；`rogue_absolve -1`；物品「格窗」；艾格尼絲親密度 +8。敘述：艾格尼絲留在平台（DOC-Q6：補了她的 NPC 條目，親密度改成正式效果）；她之後是你在黑泉的內線（一週一則情報）。
 
 **可錯過／互斥／期限**：② 兩種破戒擇一（先成功的那一種算）；③ 二選一 ✕。
 
@@ -5545,7 +5615,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 **結局**
 
-- **露臉**（`rg_firstsight_end_face`）：歷練點 35；`credibility { amount: 5 }`；萬華鏡的敵對值 +5；物品「半拍」。敘述：森川的臉上了全城的首頁，粉絲一半留下；森川親密度 +10（森川沒有 NPC 條目，暫定寫成敘述）。
+- **露臉**（`rg_firstsight_end_face`）：歷練點 35；`credibility { amount: 5 }`；萬華鏡的敵對值 +5；物品「半拍」；森川親密度 +10。敘述：森川的臉上了全城的首頁，粉絲一半留下（DOC-Q6：補了森川的 NPC 條目，親密度改成正式效果）。
 - **被剪掉**（`rg_firstsight_end_cut`）：歷練點 35；物品「半拍」。敘述：森川離開萬華鏡，不再直播。
 - **守住**（`rg_firstsight_end_keep`）：歷練點 35；萬華鏡的敵對值 +10；物品「半拍」。敘述：地下轉播站多一個台：之後輿論戰裡「地下轉播站」那一格開場時你多 1 點聲量；萬華鏡找不到原始檔，ミミ的新版改了臉；森川親密度 +10（暫定寫成敘述）。
 
@@ -5754,7 +5824,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 **結局**
 
-- **退役**（`rg_justice_end_retire`）：歷練點 35；物品「淨化名單」。敘述：星見離開鎮溺隊，在蜂巢開一間戒斷的互助會；星見親密度 +10（星見沒有 NPC 條目，暫定寫成敘述）；之後「回頭路」的 ① 多一位願意拉你的人（她不用親密度 70，只要 40）。
+- **退役**（`rg_justice_end_retire`）：歷練點 35；物品「淨化名單」；星見親密度 +10。敘述：星見離開鎮溺隊，在蜂巢開一間戒斷的互助會（DOC-Q6：補了星見的 NPC 條目，親密度改成正式效果）；之後「回頭路」的 ① 多一位願意拉你的人（她不用親密度 70，只要 40）。
 - **再出勤一次**（`rg_justice_end_sortie`）：歷練點 35；鎮溺隊好感 +5。敘述：星見回到隊上，她把冰后的原型交給你，說她自己已經不需要了；拿到的冰后原型多一條反面：愛與正義的聲音一直在耳邊（每週一件 `wa_justice_net` 一定抽到）；報酬是調校的原型「冰后・Sentinel」（見下面的備註，不是物品）。
 
 **可錯過／互斥／期限**：③ 二選一 ✕。
@@ -6293,7 +6363,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：當蜜腺的病人與合作者，或成為它的洩密者。
 - **系列 id**：`fc_nectar`
-- **開頭**：`board`；條件：蜜腺好感 40 以上；信譽熟面孔。
+- **開頭**：`board`（牆報：蜜腺試驗田招募夜班保全，供宿、附健檢）；條件：蜜腺好感 40 以上；信譽熟面孔；鏽帶・東門外（牆報）。
 - **開頭的說明**：鏽帶東門外的牆報：「蜜腺試驗田招募夜班保全，供宿、附健檢」。
 - **標籤**：🔞 `adult_scene`（② 的一個選項，`tendency:性別流動`，對象：TS）。
 
@@ -6636,7 +6706,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：贏得霍爾的信任，或揭開他的人偶館。
 - **系列 id**：`fc_blackspring`
-- **開頭**：`block`；條件：黑泉好感 40 以上；信譽熟面孔。
+- **開頭**：`block`；條件：黑泉好感 40 以上；信譽熟面孔；鏽帶・廠前鎮（黑泉私兵崗）。
 - **開頭的說明**：走進鏽帶廠前鎮的黑泉私兵崗，騎士長瑪德蓮叫住你。
 - **標籤**：🔞 `adult_scene`（③ 的一個選項，對象：女性，`tendency:修女`）。
 
@@ -8252,8 +8322,8 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    七個晚上，每晚有一個流竄 AI 來找你（照你身上的標籤挑，AI 寫）。一個定力檢定 DC 18（近似「七夜過五夜」）；隊友替你擲。
    檢定：定力 DC 18。
    成功：設 `oth_return_end`；時間 +168。
-   失敗：時間 +168。敘述：沉溺不變，手術不用重做；計數器 `oth_return_failed` +1。
-3b. **再試一週**（`withdrawal_again`）｜不寫 at（你的據點）｜條件：`at_home {}`；`oth_return_surgery`；`counter { key: oth_return_failed, min: 1 }`｜kind：`check`
+   失敗：設 `oth_return_failed`；時間 +168。敘述：沉溺不變，手術不用重做（原本寫計數器 `oth_return_failed` +1 記次數，計數器要宣告在引擎資料，改成旗標：只問「失敗過沒有」，DOC-Q6）。
+3b. **再試一週**（`withdrawal_again`）｜不寫 at（你的據點）｜條件：`at_home {}`；`oth_return_surgery`；`oth_return_failed`｜kind：`check`
    內容與 ③ 相同。不寫失敗（失敗就留在原點再試）。「四週後從 ② 再來」不寫（期限已經給了 ①）。
    檢定：定力 DC 18。
    成功：設 `oth_return_end`；時間 +168。
@@ -8262,7 +8332,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **回來了**（`oth_return_end`）：沉溺 −20；`hostility_floor { key: suppress, amount: −40 }`；歷練點 60。敘述：沉溺回到 80 上下；鎮溺隊的敵對值下限取消；正文留一句「拉你的人也沉下去了一點」（沉溺 +10 不寫，指不到他）。原本的「所有流竄 AI 的好感減半」刪除，流竄 AI 沒有好感數值。
 - **推開了**（`oth_return_refused`）：敘述：在 ①b 再推開。這條線結束，正文留一句他沒有再來。
-- 失敗不算結局：計數器 `oth_return_failed` 記次數，見 ③。
+- 失敗不算結局：旗標 `oth_return_failed` 記「失敗過」（不記次數），見 ③。
 
 **可錯過／互斥／期限**
 

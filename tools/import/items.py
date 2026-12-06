@@ -859,7 +859,12 @@ def style_pick_of(c: Ctx, row: Row, sid: str, line: int):
 #   style     「風格」欄的第一個標籤（括號裡的註解拿掉：「女僕（執事）」→ 女僕）換成 LEWD_SYSTEM 第 2 節的 id；值是「小屬性」欄的「風格 ±N」合計（沒寫是 0）
 #   exposure  「曝露度」欄整格是 0～3 的數字才寫（頭、面、手、鞋寫「—」不寫；外套寫的是扣上時蓋住哪裡，不寫）
 #   long      外套的「曝露度」欄寫「扣上：全身……」→ true（EQUIPMENT 第 5 節的長外套）
-# 讀不了的（多個風格標籤只取第一個、透明外套「扣上也不蓋住」）記進 unresolved（engine-gap，不擋這一筆）。
+# M7-small-18（dev/adr/0073）：
+#   conceal     「小屬性」欄的「藏匿量 N」（外套 3／5，寬袖、長袍、裙撐等 2～3）；寫了好幾個取最後一個，0 不寫
+#   armor       「小屬性」欄的「護甲 +N」「護甲 N（設計圖）」（家政課女僕服等少數件）→ 物品的 armor
+#   see_through 外套的「曝露度」欄寫「透明：不蓋」→ true（扣上也不蓋住底下，藏匿量 0）
+#   exposure    襪的「小屬性」寫「曝露度 +N（只在看得到腿時算）」→ exposure（引擎在腿看得到時才加）
+# 讀不了的（多個風格標籤只取第一個）記進 unresolved（engine-gap，不擋這一筆）。
 CLOTHING_COVERS = {'頭部': ['head'], '面部': ['face'], '上身': ['upper'], '下身': ['lower'], '連身': ['upper', 'lower'], '外套': ['outer'], '手': ['hands'], '鞋': ['shoes'], '內衣': ['underwear_top'], '內褲': ['underwear_bottom']}
 CLOTHING_ACC_TAG = {'襪': 'acc:leg'}
 
@@ -885,13 +890,25 @@ def clothing_wear(c: Ctx, row: Row, sid: str) -> dict:
         if len(names) > 1:
             c.u('item', sid, 'engine-gap', row.line, '、'.join(names), '現成單件掛了好幾個風格標籤；引擎的 style 只收一個，取第一個（M7-small-16）')
     ex = txt(row.get('曝露度') or '')
+    small = txt(row.get('小屬性') or '').replace('＋', '+')
     if re.fullmatch(r'[0-3]', ex):
         out['exposure'] = int(ex)
+    elif sub in CLOTHING_ACC_TAG:   # 襪：小屬性「曝露度 +1（只在看得到腿時算）」→ exposure（M7-small-18；引擎只在腿看得到時加）
+        m = re.search(r'曝露度 ?\+([1-3])', small)
+        if m:
+            out['exposure'] = int(m.group(1))
     if sub == '外套':
         if ex.startswith('扣上：全身'):
             out['long'] = True
         elif ex.startswith('透明'):
-            c.u('item', sid, 'engine-gap', row.line, ex, '透明外套「扣上也不蓋住底下」引擎還沒有（照一般的短外套穿；M7-small-16）')
+            out['see_through'] = True   # 「透明質地：扣上也不蓋住底下」（M7-small-18）
+    # 小屬性的藏匿量與護甲（M7-small-18）：「藏匿量 N」取最後一個（透明外套寫「藏匿量 3……藏匿量 0」，最後的 0 才算）；大於 0 才寫。「護甲 +N」「護甲 N（設計圖）」取最大的
+    conceal = [int(v) for v in re.findall(r'藏匿量 ?(\d+)', small)]
+    if conceal and conceal[-1] > 0:
+        out['conceal'] = conceal[-1]
+    armor = [int(v) for v in re.findall(r'護甲 ?\+?(\d+)', small)]
+    if armor and max(armor) > 0:
+        out['armor'] = max(armor)
     return out
 
 
@@ -942,7 +959,7 @@ def do_item(c: Ctx, row: Row) -> None:
                 tg.append(wear['acc_tag'])   # 襪戴在腿的飾品格（M7-small-16）
             if tg:
                 e['tags'] = tg
-        for k in ('style', 'covers', 'exposure', 'long'):   # M7-small-16：成品服裝怎麼穿
+        for k in ('style', 'covers', 'exposure', 'long', 'conceal', 'armor', 'see_through'):   # M7-small-16、M7-small-18：成品服裝怎麼穿
             if k in wear:
                 e[k] = wear[k]
         for k in ('牌子', '份量', '持續', '副作用', '標籤', '用法', '夜課', '風格', '剪裁', '曝露度', '外觀', '成人向', '貿易類別', '掃得到', '便宜／好賣', '能用在', '組法（設計圖＋零件）', '小屬性'):

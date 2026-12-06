@@ -46,6 +46,7 @@ STEPS = [
     ('commission_templates.py', []),
     ('enemies.py', []),
     ('build_net_batch.py', []),
+    ('named_enemies.py', []),   # IMP-50：具名敵人接在制式敵人後面（要在 enemies、build_net_batch 之後、quests 之前）
     ('pr_opponent.py', []),
     ('transit.py', []),
     ('build_slice_a.py', ['--with-lore']),

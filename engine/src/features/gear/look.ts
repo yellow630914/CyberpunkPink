@@ -92,6 +92,8 @@ export function pieceLook(k: Kernel, stack: ItemStack, bp: BlueprintEntry): Piec
 
 /** 長外套（設計圖寫 long: true）：扣上讓全身最多 1，連下身也蓋住。 */
 const isLong = (p: WornPiece): boolean => (p.bp as unknown as Rec).long === true
+/** 透明質地的外套（物品寫 see_through: true；ITEMS 7.1 節「扣上也不蓋住底下」）：不當外套算，底下照樣看得到、曝露度照底下算（M7-small-18）。 */
+const isSeeThrough = (p: WornPiece): boolean => (p.bp as unknown as Rec).see_through === true
 
 const itemEntry = (k: Kernel, id: string): (ItemEntry & Rec) | undefined => k.content.get<ItemEntry & Rec>('item', id)
 
@@ -111,7 +113,7 @@ function layersOf(pieces: WornPiece[], worn: Record<string, string | undefined>)
     top: byUid(worn.upper) ?? byUid(worn.armor), bottom: byUid(worn.lower), uwTop: byUid(worn.underwear_top), uwBottom: byUid(worn.underwear_bottom),
   }
   const outer = byUid(worn.outer)
-  if (outer && outer.uid !== worn.upper && outer.uid !== worn.lower) out.coat = outer
+  if (outer && outer.uid !== worn.upper && outer.uid !== worn.lower && !isSeeThrough(outer)) out.coat = outer
   return out
 }
 
@@ -130,8 +132,14 @@ export function coveredSlots(k: Kernel, state: GameState, actor: ActorId): Reado
   return coveredOf(layersOf(wornPieces(k, state, gear), gear.worn), gear.coat)
 }
 
+/** 腿格上的襪的曝露度（服裝物品的 exposure，0～3；沒寫、不是服裝是 0）。 */
+function legExposure(k: Kernel, id: string | undefined): number {
+  const e = id ? itemEntry(k, id)?.exposure : undefined
+  return typeof e === 'number' && Number.isInteger(e) && e > 0 ? Math.min(3, e) : 0
+}
+
 /** 曝露度（ElondiaRPG 的算法加外套）。 */
-function exposureLevel(k: Kernel, layers: Layers, coat: 'open' | 'closed'): number {
+function exposureLevel(k: Kernel, layers: Layers, coat: 'open' | 'closed', legs = 0): number {
   const rules = gearRules(k)
   const exp = (p: WornPiece): number => pieceLook(k, p.stack, p.bp).exposure
   // 真空：外面那件會走光（曝露度 ≥ 1），而且那一側底下沒穿內衣或內褲，多 1 點
@@ -144,6 +152,9 @@ function exposureLevel(k: Kernel, layers: Layers, coat: 'open' | 'closed'): numb
   }
   let top = side(layers.top, layers.uwTop)
   let bottom = side(layers.bottom, layers.uwBottom)
+  // 腿上的襪（網襪「曝露度 +1（只在看得到腿時算）」）：下身那一側加上去；長外套扣上、腿看不到時不算（M7-small-18）
+  const legsHidden = !!layers.coat && coat === 'closed' && isLong(layers.coat)
+  if (legs > 0 && !legsHidden) bottom = Math.min(rules.naked, bottom + legs)
   if (layers.coat && coat === 'closed') {
     top = 0
     if (isLong(layers.coat)) bottom = Math.min(bottom, 1)
@@ -202,7 +213,7 @@ export function styleOf(k: Kernel, state: GameState, actor: ActorId): StyleInfo 
   return {
     tags, main: best ? best[0] : null,
     unified: styled.length >= rules.unified_min && styled.every((p) => p.tag === styled[0]!.tag),
-    exposure: exposureLevel(k, layers, gear.coat),
+    exposure: exposureLevel(k, layers, gear.coat, legExposure(k, gear.acc.leg)),
     seen, threat,
   }
 }

@@ -4628,7 +4628,7 @@
 | 直播導演「九十秒」 | 薇薇安 ③ | `en_kd_director` | III 級、首領 | 輿論 | `exposed` |
 | 騎士長「灰十字」 | 瑪拉 ④ | `en_bs_knight_captain` | III 級、首領 | 現實 | `farm` |
 | 閘門守衛「門房」 | 伊萊莎 ④ | `en_lace_gatekeeper` | III 級、首領 | 內海 | `polluted` |
-| 玩偶熊「氣球熊」 | 小麥 ② | 自寫（`mascot`） | II 級、精英 | 現實 | `taken`（無成人場景） |
+| 玩偶熊「氣球熊」 | 小麥 ② | `en_masc_bear`（吉祥物；武器與站位沿用熊，招牌行動與 AI 另寫） | II 級、精英 | 現實 | `taken`（無成人場景） |
 | 回收官「哈洛威」 | 喬 ① | `en_sb_sergeant` | I 級、精英 | 現實 | `pow` |
 | 回聲的化身（替身） | 零 ③ | `en_whisper_hearer` | III 級、首領 | 內海 | `communion` |
 | 拆件師傅「老溫」 | 澄 ① | `en_strp_cutter` | II 級、精英 | 現實 | `stripped` |

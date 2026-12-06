@@ -472,7 +472,7 @@
       "maximum": 3,
       "x-cpp": {
         "label": "曝露度",
-        "help": "服裝才寫：0～3（ITEMS 7.1 節「曝露度」欄；內衣與內褲寫露出來時的值；頭、面、手、鞋與外套不寫）。沒寫當 0。",
+        "help": "服裝才寫：0～3（ITEMS 7.1 節「曝露度」欄；內衣與內褲寫露出來時的值；頭、面、手、鞋與外套不寫）。沒寫當 0。襪（標籤 acc:leg）寫的是小屬性的「曝露度 +N（只在看得到腿時算）」：戴在腿格時加在下身那一側，長外套扣上、腿看不到時不算（M7-small-18）。",
         "onlyWhen": {
           "category": [
             "clothing"
@@ -492,6 +492,51 @@
           ]
         },
         "order": 19
+      }
+    },
+    "conceal": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "藏匿量",
+        "help": "服裝與飾品才寫（EQUIPMENT 6.1 節；ITEMS 7.1 節「小屬性」的「藏匿量 N」）。外套與寬袖、長袍、裙撐這類寫在服裝上：身上每一件的取最大的那個，外套敞開時減半（無條件捨去、最少 1）；飾品（槍套、腿帶）寫的加在總量上。沒寫、0 不提供藏匿量。透明外套不寫（藏匿量 0）。M7-small-18。",
+        "onlyWhen": {
+          "category": [
+            "clothing",
+            "accessory"
+          ]
+        },
+        "lenient": "核心的 validate 不查；features/gear 在 ready 階段查（格式、只有服裝與飾品能寫；M7-small-18）。",
+        "order": 20
+      }
+    },
+    "armor": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "護甲",
+        "help": "服裝才寫：ITEMS 7.1 節「小屬性」的「護甲 +1」（家政課女僕服等少數件）。穿上之後算那一件的護甲，身上最高的一件算全身（不疊）。沒寫是 0（服裝擋不了子彈）。M7-small-18。",
+        "onlyWhen": {
+          "category": [
+            "clothing"
+          ]
+        },
+        "lenient": "核心的 validate 不查；features/gear 在 ready 階段查（格式、只有服裝與飾品能寫；M7-small-18）。",
+        "order": 21
+      }
+    },
+    "see_through": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "透明質地",
+        "help": "外套才寫：true 是透明外套，扣上也不蓋住底下（ITEMS 7.1 節「透明質地：扣上也不蓋住底下，藏匿量 0」）：看得到的、曝露度都照底下算，不當外套。M7-small-18。",
+        "onlyWhen": {
+          "category": [
+            "clothing"
+          ]
+        },
+        "lenient": "核心的 validate 不查；features/gear 在 ready 階段查（格式、只有服裝與飾品能寫；M7-small-18）。",
+        "order": 22
       }
     }
   },
@@ -983,7 +1028,8 @@
         "upper",
         "lower"
       ],
-      "exposure": 0
+      "exposure": 0,
+      "armor": 1
     },
     {
       "id": "it_demo_trench",
@@ -1001,7 +1047,22 @@
       "covers": [
         "outer"
       ],
-      "long": true
+      "long": true,
+      "conceal": 5
+    },
+    {
+      "id": "it_demo_clear_raincoat",
+      "name": "示範透明雨衣",
+      "desc": "透明的短雨衣，扣上也看得到底下。",
+      "category": "clothing",
+      "grade": 2,
+      "size": 1,
+      "legal": "free",
+      "price": 500,
+      "covers": [
+        "outer"
+      ],
+      "see_through": true
     }
   ]
 }

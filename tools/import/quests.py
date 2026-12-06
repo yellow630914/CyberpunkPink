@@ -931,6 +931,16 @@ def _cid_of(em: dict, qid: str) -> str:
     return re.sub(r'[^a-z0-9_]', '_', f'{qid}_c_{em["num"]}'.lower())
 
 
+# IMP-50（IMP-49 Q4）：同一段文字寫兩種條件與對手的委託，拆成兩份。(線, 任務點) → 設定。
+# 簽約的一份取文字裡「簽約的…」那一邊，地下的取「地下的…」那一邊；5（簽約）本身只有一句「與 ⑤a 是同一件」，內容拿 5a 的本文。
+EMBED_VARIANTS = {
+    ('pth_idol', '5'): {'keep': '簽約的', 'drop': '地下的', 'suffix': 'sign', 'name_suffix': '（簽約）', 'target_faction': 'kaleido',
+                        'defeat_kind': 'exposed', 'defeat_faction': 'kaleido', 'body_from': '5a'},
+    ('pth_idol', '5a'): {'keep': '地下的', 'drop': '簽約的', 'suffix': 'under', 'name_suffix': '（地下）', 'target_faction': 'hizakura',
+                         'defeat_kind': 'lesson', 'defeat_faction': 'guard', 'body_from': None},
+}
+
+
 def _embed_pass(nodes: list, cx, probs: list, stat: collections.Counter, qid: str, eflags: dict, rel: str) -> None:
     """kind 是委託副本、opinion 的任務點 → commission／topic 內容與任務點的 `commission`／`opinion`；做不出來的維持 story 並記 approx（不擋）。"""
     marks = [n for n in nodes if n.get('_embed')]
@@ -951,8 +961,16 @@ def _embed_pass(nodes: list, cx, probs: list, stat: collections.Counter, qid: st
             continue
         if em['kind'] == 'commission':
             cid = _cid_of(em, qid)
+            lines_ = em['lines']
+            var = EMBED_VARIANTS.get((qid, em['num']))
+            if var:
+                cid = f'{cid}_{var["suffix"]}'
+                if var['body_from']:
+                    src_em = next((x['_embed'] for x in marks if x.get('_embed') and x['_embed']['num'] == var['body_from']), None)
+                    if src_em is not None:
+                        lines_ = [em['lines'][0]] + src_em['lines'][1:]
             n['_line'] = em['line']
-            ent, notes, errs = q_embed.build_commission(cid, qid, em['lines'], n, cx, line_district, line_at, em['num'])
+            ent, notes, errs = q_embed.build_commission(cid, qid, lines_, n, cx, line_district, line_at, em['num'], var)
             n.pop('_line', None)
             if ent is not None:
                 bad = schema.check_entry(commission_sch, ent)

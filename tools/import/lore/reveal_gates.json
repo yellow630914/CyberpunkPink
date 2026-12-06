@@ -12,7 +12,7 @@
    "none": "對不到任何旗標：條目照出，mode 設 off、不寫 gate，不會送給 AI；等總指揮決定（工單第五節）"
   },
   "gate_flags_all_required": "gate.flags 是「全部要有」，不能寫「任一個」，所以每條只選一個每條路都會立起的旗標（blast_2046 例外：兩個證據都要有）",
-  "not_set_by_pack_now": "cp_mugi_secret、cp_cheng_secret：設計書有、cp_mugi／cp_cheng 兩條線目前不在總包（QUESTS 小麥、澄），旗標暫時沒有人立；線進包之後自動生效"
+  "not_set_by_pack_now": "（DOC-Q6 更新）cp_mugi_secret、cp_cheng_secret：cp_mugi／cp_cheng 兩條線已進總包，這兩個旗標現在都有人立，沒有例外了。10 條 off 的條目一條都沒改：它們等的線（九號塔線、傳奇四線、緋櫻家的線、戰姬畢業）還是沒進包，見 dev/work/DOC-Q6.md"
  },
  "gates": {
   "NPCS:158": {

@@ -12,7 +12,7 @@
 import type { ActorId, BlueprintEntry, Change, GameState, ItemEntry, Kernel } from '../../core'
 import { WEAR_SLOTS, clone, countItem, isRecord, toMinutes } from '../../core'
 import type { Gear, LockUntil, StashEntry, WardrobeLock } from './model'
-import { ACCESSORY_SLOTS, GENERIC_ACCESSORY_SLOTS, LENT_ACC_PREFIX, blueprintOf, clothingStack, fitQuick, gearOf, lentUid, quickCapacity, stackOf, sumQty, wornStack } from './model'
+import { ACCESSORY_SLOTS, GENERIC_ACCESSORY_SLOTS, LENT_ACC_PREFIX, blueprintOf, clothingBlueprint, clothingStack, fitQuick, gearOf, lentUid, quickCapacity, stackOf, sumQty, wearsOnAccessorySlot, wornStack } from './model'
 import { pieceLook, styleSpec } from './look'
 
 type Rec = Record<string, unknown>
@@ -298,6 +298,26 @@ function accFree(state: GameState, id: string): number {
   return countItem(state.inventory, id) - used
 }
 
+/** 背包裡的服裝物品（佔穿著格的那種）還有幾件沒穿著、沒收起來：每個人穿著算一件（連身佔兩格也只算一件），收納裡的每 covers 格算一件。 */
+function plainFree(state: GameState, id: string, coversLen: number): number {
+  let used = 0
+  for (const a of Object.values(state.actors)) {
+    const g = gearOf(state, a.id)
+    if (WEAR_SLOTS.some((w) => g.worn[w] === id)) used += 1
+    used += Math.ceil((g.stash ?? []).filter((e) => e.item === id).length / Math.max(1, coversLen))
+  }
+  return countItem(state.inventory, id) - used
+}
+
+/** 借來的那一件（uid）真的進背包時的變更：成品帶 uid 與零件；服裝物品（沒有實例資料）只加一件。找不到回 undefined。 */
+function lentGive(k: Kernel, state: GameState, uid: string): Change | undefined {
+  const stack = wornStack(state, uid)
+  if (!stack) return undefined
+  if (!k.content.get('blueprint', stack.id) && clothingBlueprint(k, stack.id)) return { op: 'item', id: stack.id, qty: 1 }
+  const bp = blueprintOf(k, stack)
+  return bp ? { op: 'item', id: stack.id, qty: 1, data: { uid, parts: clone((bp.stock ?? {}) as Rec) } } : undefined
+}
+
 interface Clause {
   item?: string | string[]
   style?: string | string[] | { tag: string; value_min?: number }
@@ -348,7 +368,18 @@ export function pickCandidates(k: Kernel, state: GameState, pick: Rec): Array<{ 
       if (f && matchFacts(f, pick as Clause)) out.push({ id: uid, slots: [...(bp.covers ?? [])], name: bp.name, acc: false, value: f.value })
     } else {
       const item = k.content.get<ItemEntry & Rec>('item', s.id)
-      if (!item || item.category !== 'accessory' || out.some((o) => o.id === s.id) || accFree(state, s.id) < 1) continue
+      if (!item || out.some((o) => o.id === s.id)) continue
+      // 服裝物品（寫了 covers；M7-small-18）：佔 covers 的格，穿著格記物品 id（和 equip 一樣）
+      const cover = clothingBlueprint(k, s.id)
+      if (cover) {
+        const covers = [...(cover.covers ?? [])]
+        if (!covers.some((c) => want.has(c)) || plainFree(state, s.id, covers.length) < 1) continue
+        const f = pieceFacts(k, state, s.id)
+        if (f && matchFacts(f, pick as Clause)) out.push({ id: s.id, slots: covers, name: item.name, acc: false, value: f.value })
+        continue
+      }
+      // 飾品，與戴在飾品格的服裝（襪；標籤 acc:leg、acc:neck）
+      if (!wearsOnAccessorySlot(item) || accFree(state, s.id) < 1) continue
       const tags = item.tags ?? []
       const slots = tags.includes('acc:neck') ? ['neck'] : tags.includes('acc:leg') ? ['leg'] : [...GENERIC]
       if (!slots.some((x) => want.has(x))) continue
@@ -427,9 +458,8 @@ export function dropLocks(k: Kernel, state: GameState, actor: ActorId, g: Gear, 
       for (const u of l.lent) {
         if (u.startsWith(LENT_ACC_PREFIX)) out.items.push({ op: 'item', id: u.split('#')[2]!, qty: 1 })
         else {
-          const stack = wornStack(state, u)
-          const bp = stack ? blueprintOf(k, stack) : undefined
-          if (stack && bp) out.items.push({ op: 'item', id: stack.id, qty: 1, data: { uid: u, parts: clone((bp.stock ?? {}) as Rec) } })
+          const give = lentGive(k, state, u)
+          if (give) out.items.push(give)
         }
       }
     }
@@ -501,7 +531,15 @@ export function planDress(k: Kernel, state: GameState, spec: DressSpec, rules: {
         continue
       }
       const item = k.content.get<ItemEntry & Rec>('item', it.item)
-      if (item && item.category === 'accessory') {
+      // 服裝物品（寫了 covers；M7-small-18）：借來的那一件的 uid 是 lent#…#物品 id，讀的時候照服裝物品穿（blueprintOf）
+      const cover = item ? clothingBlueprint(k, it.item) : undefined
+      if (item && cover) {
+        const uid = lentUid(seq, n++, it.item)
+        places.push({ slots: [...(cover.covers ?? [])], id: uid, lent: true, name: item.name })
+        lentList.push(uid)
+        continue
+      }
+      if (item && wearsOnAccessorySlot(item)) {
         const slot = accTarget(item, g, it.slot)
         places.push({ slots: [slot], id: it.item, lent: true, name: item.name })
         lentList.push(`${LENT_ACC_PREFIX}${slot}#${it.item}`)
@@ -569,9 +607,8 @@ export function planDress(k: Kernel, state: GameState, spec: DressSpec, rules: {
       if (!p.lent) continue
       if (isAccSlot(p.slots[0]!)) items.push({ op: 'item', id: p.id, qty: 1 })
       else {
-        const stack = wornStack(state, p.id)
-        const bp = stack ? blueprintOf(k, stack) : undefined
-        if (stack && bp) items.push({ op: 'item', id: stack.id, qty: 1, data: { uid: p.id, parts: clone((bp.stock ?? {}) as Rec) } })
+        const give = lentGive(k, state, p.id)
+        if (give) items.push(give)
       }
     }
     if (stash.length > 0) g.stash = stash

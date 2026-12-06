@@ -1,0 +1,40 @@
+{
+  "_doc": "IMP-50：具名敵人轉成 enemy（tools/import/named_enemies.py）用的對照。每一筆註明出處。",
+  "ids": {
+    "嵐": "en_nm_legend_arashi",
+    "「南門」黑爾": "en_nm_legend_hale",
+    "宵": "en_nm_legend_yoi",
+    "赤鳶": "en_nm_legend_akatobi",
+    "諾瓦": "en_nm_legend_nova",
+    "奧黛特": "en_nm_crew_odette",
+    "阿蟹": "en_nm_crew_akani",
+    "菫": "en_nm_crew_sumire"
+  },
+  "_ids_src": "ENEMY_ROSTER 七、具名敵人 末兩張表（傳奇人物、四支隊伍的隊長）：這幾位沒有寫在任何任務線的「具名敵人」段，id 手寫（legend、crew 前綴）。其餘的 id 照 en_nm_<任務線 id>_<序號>。",
+  "base_override": {},
+  "extras": [
+    {
+      "id": "en_nm_fc_nightingale_trained",
+      "name": "照你的打法訓練出來的蕾絲",
+      "base": "en_lace_pink_steward",
+      "rank": "elite",
+      "grades": [
+        3,
+        3
+      ],
+      "line_id": "fc_nightingale",
+      "doc": "docs/content/QUESTS.md",
+      "section": "fc_nightingale 點 2「蕾絲的測試員」：第三波，數值照粉蕾絲・管家（III 級精英）；先攻與挑目標照玩家最常用的打法（沒有對應的 AI 欄位，沿用 base；暫定）",
+      "line": 6407
+    }
+  ],
+  "aliases": [
+    {
+      "name": "小一號的玩偶",
+      "id": "en_masc_peach",
+      "note": "QUESTS cp_mugi 點 3「氣球」：氣球熊 ×1、小一號的玩偶 ×2。文件沒寫小一號的玩偶是哪一種敵人；同一份文件 oth_balloon 點 3 的同型遭遇是熊 ×1、桃子 ×2（en_masc_peach），暫以桃子代替（暫定，待文件確認）"
+    }
+  ],
+  "_extras_doc": "名單（ENEMY_ROSTER 七）與任務線的「具名敵人」段都沒列、但戰鬥點寫了的敵人。org_week1 點 4 的白蕾絲、粉蕾絲原本也在這裡，DOC-Q6 已把文件改成制式敵人的 id（`en_lace_white_lamp`、`en_lace_pink_maid`），不再需要。",
+  "_base_override_doc": "名單的 base 欄寫不出制式敵人 id 時才用（IMP-50 一開始有氣球熊；ENEMY_ROSTER 的那一格已改成 `en_masc_bear`，這裡清空）。"
+}
