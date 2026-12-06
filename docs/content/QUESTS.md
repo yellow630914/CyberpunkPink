@@ -5575,20 +5575,34 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：替星旗把舊兵與舊帳收回來，或在最後一步把它賣掉。
 - **系列 id**：`fc_starbelle`
-- **開頭**：`start.kind: npc`（黛比·瑞德，蜂巢東側的酒吧「彈殼」；喬在隊時改由喬開口）。條件：星旗好感 ≥ 40；信譽 有號。黛比把一張燙金的邀請卡推過吧台：「我不去。妳去。」
+- **開頭**：`npc`（黛比・瑞德在彈殼）；條件：星旗好感 40 以上；信譽有號。
+- **開頭的說明**：蜂巢東側的酒吧「彈殼」；喬在隊時改由喬開口（引擎沒有「在隊上就換人」的寫法，暫定）。黛比把一張燙金的邀請卡推過吧台：「我不去。妳去。」
 - **標籤**：無。
 
 **任務點**
 
-1. **領事樓的雞尾酒會**（`party`）｜at：`block` 冠冕區中央廣場（星旗領事樓）｜條件：開頭｜kind：check → story
-   - 交涉 DC 16 或表演 DC 16（穿畫報女郎或軍裝風格的衣服時 +2）。成功時沃克把你帶進露台單獨談；失敗時她在人群裡給你三分鐘，交代的事一樣，但她會讓人盯著你（② 的內海面追蹤度起始 +10，旗標 `fc_starbelle_doubted`）。
-   - 街頭直覺 DC 13：注意到一位緋櫻的隨員整晚都在看你，旗標 `fc_starbelle_watched`。
-   - 沃克要你替星旗找回散在城裡的老兵與軍規義體，第一件事是查清楚緋櫻在鏽帶囤了什麼。`fc_starbelle_party`，星旗好感 +5。
-2. **雙面**（`intel`）｜at：`block` 鏽帶機甲墳場（入口）｜條件：`fc_starbelle_party`；星旗好感 ≥ 50｜kind：委託副本 → choice
+1. **領事樓的雞尾酒會**（`party`）｜at：`block` 冠冕區・中央廣場（星旗領事樓）｜條件：開頭｜kind：`choice`
+   穿畫報女郎或軍裝風格的衣服時檢定 +2。成功時沃克把你帶進露台單獨談；失敗時她在人群裡給你三分鐘，交代的事一樣，但她會讓人盯著你（② 的內海面追蹤度起始 +10）。
+   選項：
+   - 用交涉（交涉 DC 16）：成功：設 `fc_starbelle_party_in`；失敗：設 `fc_starbelle_party_in`；設 `fc_starbelle_doubted`
+   - 用表演（表演 DC 16）：成功：設 `fc_starbelle_party_in`；失敗：設 `fc_starbelle_party_in`；設 `fc_starbelle_doubted`
+1a. **領事樓的雞尾酒會：隨員**（`party`）｜at：同上｜條件：`fc_starbelle_party_in`｜kind：`check`
+   注意到一位緋櫻的隨員整晚都在看你。
+   檢定：街頭直覺 DC 13。
+   成功：設 `fc_starbelle_watched`。
+1b. **領事樓的雞尾酒會：任務**（`party`）｜at：同上｜條件：`fc_starbelle_party_in`｜kind：`story`
+   沃克要你替星旗找回散在城裡的老兵與軍規義體，第一件事是查清楚緋櫻在鏽帶囤了什麼。
+   成功：設 `fc_starbelle_party`；星旗好感 +5。
+2. **雙面**（`intel`）｜at：`block` 鏽帶・機甲墳場（入口）｜條件：`fc_starbelle_party`；星旗好感 50 以上｜kind：委託副本
    - 竊密（資料），主面內海，中型 4 階段：拿到入口〔現實、內海〕→ 往下一層〔內海〕→ 緋櫻警備局鏽帶倉儲的資料埠（隔離區，只能從現實插）〔現實〕→ 下載〔內海〕。要的是緋櫻在鏽帶囤的機甲零件清單。
    - 戰敗事件 `pinned`。直播目標：不開播（軍事情報；開播則星旗好感 −10）。
-   - 出副本後，緋櫻的人來找你：要 `fc_starbelle_watched` 或久我課長親密度 ≥ 20 才會來。✕ 把真資料交給沃克（`fc_starbelle_intel_true`；星旗好感 +10）／讓久我課長換成做過手腳的版本再交（`fc_starbelle_intel_double`；緋櫻好感 +10，沃克不知道）。
-3. **孤星連的舊帳**（`ledger`）｜at：`site` 星旗前進基地（營區 → 軍需庫）｜條件：`fc_starbelle_intel_*`；星旗好感 ≥ 80；信譽 搶手｜kind：委託副本 `fc_starbelle_c_ledger` → choice
+   成功：設 `fc_starbelle_intel_done`。
+2a. **雙面：交件**（`intel`）｜at：同上｜條件：`fc_starbelle_intel_done`｜kind：`choice`
+   出副本後，緋櫻的人來找你：要久我課長親密度 20 以上或 `fc_starbelle_watched` 才會來。
+   選項：
+   - 把真資料交給沃克：成功：設 `fc_starbelle_intel_true`；星旗好感 +10
+   - 讓久我課長換成做過手腳的版本再交（久我課長親密度 20 以上 或 `fc_starbelle_watched`）：成功：設 `fc_starbelle_intel_double`；緋櫻好感 +10。敘述：沃克不知道。
+3. **孤星連的舊帳**（`ledger`）｜at：`block` 鏽帶・機甲墳場（星旗前進基地外圍；`site`，營區 → 軍需庫，暫定，見 DOC-Q3 R7）｜條件：`fc_starbelle_intel_true` 或 `fc_starbelle_intel_double`；星旗好感 80 以上；信譽搶手｜kind：委託副本（`fc_starbelle_c_ledger`）
    - 沃克要孤星連回來，可是她們的舊帳卡在基地：退伍金只付了一半，該歸還的義體沒有還。軍需官「鐵帳」布魯克少校不肯銷帳，授權主金鑰鎖在軍需庫。原本的三條路（交涉、潛入、硬取）都收進這件副本，分散在各階段的分支裡。
    - **委託副本「舊帳」**（`fc_starbelle_c_ledger`）｜類型：奪取（實體）｜主面：現實｜規模：大（五個階段，歷練點 60）｜等級：III（照原本的寫法，鏽帶的 III 級；基地本身是 IV 級要地，IV 級的守備只在警戒到 100 時出現）｜委託人：凱特·沃克（星旗領事）｜目標勢力：星旗（基地守備）。入口在機甲墳場的星旗前進基地外圍。
    - **現實面的地圖**：第 1 階段用 `map_checkpoint`（圍牆的哨塔與探照燈），第 2 階段用 `map_company_dorm`（營區的營房與畫報牆），第 3 階段用 `map_parking`（跑道邊的補給車場），第 4、5 階段用 `map_depot`（軍需庫，圖在 LAYOUTS 第 16 節）：一棟半埋在地下的混凝土倉庫，保險庫的門正對著唯一的出口坡道。

@@ -2,7 +2,7 @@
 // 規格：CHARACTER 第 2 節；DOC-Q2 Q-1 與總指揮審定；M7-small-14 Q4 與總指揮審定；DATA 1.3 節；dev/work/M7-small-15.md；dev/adr/0070；不變式 2676～2681。
 // 內容與替身都是測試自帶的最小假資料：三個出身（企業、舊港、蜂巢）、兩家企業、兩位中間人；家的那一半沿用 M7-small-14 的小世界（一條街、一個兩級的住處）。
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { Actor, Condition, ConditionCtx, ContentPack, Game, GameState, ReportDraft } from '../../src'
@@ -154,6 +154,17 @@ describe('不變式 2677：出身的中間人——出身資料的 fixer 記進 
     expect(test(g, { kind: 'origin', id: 'harbor', corp: true })).toBe(false)
     expect(test(g, { kind: 'origin', id: 'corp' })).toBe(true)
     expect(g.k.conditions.explain({ kind: 'origin', fixer: 'fx_lubo' } as Condition, ctxOf(g))).toBe('出身的中間人要是陸伯')
+  })
+
+  it('資料：engine/data 的七個出身都寫了 fixer（蜂巢與企業阿蓮、車族瑪拉、歡場夢露、舊港陸伯、櫻町千早、地下層伊萊莎）；總包建好的話，這些 id 都查得到', () => {
+    const origins = CORE_PACK.content.origin as unknown as Array<{ id: string; fixer?: string }>
+    expect(Object.fromEntries(origins.map((o) => [o.id, o.fixer]))).toEqual({
+      hive: 'fx_alian', corp: 'fx_alian', nomad: 'fx_mara', pleasure: 'fx_monroe', oldport: 'fx_lubo', sakura: 'fx_chihaya', under: 'fx_bookshop',
+    })
+    const file = fileURLToPath(new URL('../../../tools/import/out/all.pack.json', import.meta.url))
+    if (!existsSync(file)) return
+    const fixers = new Set(((JSON.parse(readFileSync(file, 'utf8')) as { content: Record<string, Array<{ id: string }>> }).content.fixer ?? []).map((f) => f.id))
+    for (const o of origins) expect(fixers.has(o.fixer!), `${o.id} → ${o.fixer}`).toBe(true)
   })
 
   it('不改舊的東西：沒有 fixer、不是企業的出身，ext.origin 還是原來那六個鍵', () => {
