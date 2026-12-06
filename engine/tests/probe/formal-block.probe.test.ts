@@ -147,6 +147,7 @@ describe('探針：正式世界的兩個阻斷', () => {
         }
         details.push(`- 走了 ${steps} 份報告，到 ${g.state.location.block}；時間 ${JSON.stringify(t0)} → ${JSON.stringify(g.state.time)}`)
       }
+      g.commit({ kind: 'action', action: 'probe.grant', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'cred', delta: 500 }], outcome: { result: 'ok', summary: '探針給帳戶 500（付車資用）。' } })
       const here2 = g.state.location.block!
       const st = stations.find((s) => s.block === here2)!
       const at = st.at
@@ -217,7 +218,7 @@ describe('探針：正式世界的兩個阻斷', () => {
         } catch (e) { bad.push(`${f}/${grade}/${rank}：${(e as Error).message.slice(0, 80)}`) }
       }
       w(`- 挑得到 ${okCount.n} 格；挑不到 ${bad.length} 格`)
-      for (const b of bad.slice(0, 60)) w(`  - ${b}`)
+      for (const b of bad.filter((x) => x.includes('挑不到敵人')).slice(0, 60)) w(`  - ${b}`)
     }
   })
 
