@@ -701,9 +701,18 @@ describe('被贖回：defeat.options', () => {
 // ---- 事件演不了 ----
 
 describe('事件演不起來：不讓打輸的這一步整個回滾', () => {
-  it('事件視窗不收（選項超過四個）：改成只列出結果，不演版照走，結果裡寫明原因', async () => {
+  it('選項超過四個的戰敗事件載入就擋（FIX-reach，不變式 2701），不等玩家輸了才發現', () => {
     const five = df('df_t', { factions: ['hizakura'], versions: one(...['a', 'b', 'c', 'd', 'e'].map((id) => opt(id, `選項${id}。`, id === 'a' ? { outcomes: { any: [cash(-100)] } } : {}))) })
-    const { g, reports } = await play({ faction: 'hizakura', events: [five, df('df_generic', { default: true })] })
+    expect(() => arena({ faction: 'hizakura', events: [five, df('df_generic', { default: true })] })).toThrow(/df_t.*5 個選項，最多 4 個/)
+  })
+
+  it('事件視窗不收（載入之後才變成選項超過四個，防護用）：改成只列出結果，不演版照走，結果裡寫明原因', async () => {
+    // 載入時已經擋了（上一條）；這裡載入合格的四個選項，載入之後再加第五個，驗執行時的防護還在
+    const four = df('df_t', { factions: ['hizakura'], versions: one(...['a', 'b', 'c', 'd'].map((id) => opt(id, `選項${id}。`, id === 'a' ? { outcomes: { any: [cash(-100)] } } : {}))) })
+    const g = arena({ faction: 'hizakura', events: [four, df('df_generic', { default: true })] })
+    const live = g.k.content.get<{ versions: { default: { stages: Array<{ options: unknown[] }> } } }>('defeat_event', 'df_t')!
+    live.versions.default.stages[0]!.options.push(opt('e', '選項e。'))
+    const reports = await lose(g)
     expect(actions(reports)).toEqual(['battle.end', 'defeat.pending'])
     expect(defeatOf(g.state)).toMatchObject({ stage: 'played', skipped: true })
     expect((reports[1]!.narration?.results ?? []).join('')).toMatch(/戰敗事件開不起來/)

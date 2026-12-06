@@ -3628,6 +3628,16 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 |---|---|---|---|
 | 2698 | **委託現實面開一個階段的地圖時，遭遇照出戰人數執行時縮減，模板不改**：出戰人數 `squadOf` 是主角加 `state.party` 裡查得到的夥伴（至少 1，同行不算）；不足四人時預算 = 模板那一組遭遇的點數（雜兵 1、精英 2.5、首領 5）− 1.5 × 少的人數（一般遭遇 4 點：1 人 −0.5、2 人 1、3 人 2.5、4 人 4；首領戰 8 點、輕的 2 點、重的 5.5 點各用自己的基準），從遭遇的尾巴往前砍到點數不超過預算，**至少留 1 個**（空的遭遇還是空的）；四人以上原樣、**不加敵人**；`scaleEncounter` 的 `keep` 標了的敵人不砍（全部必留就一個也不砍）；縮減排在連動的少一半與敵對值的多幾個之後、整組（含事件多出來的人）一起算，詞條多的那一場遭遇用同一個函式，增援不縮減，`replay` 照那一刻的人數再算；縮減過的那一場，強攻（與 `replay`）那份報告的 `narration.results` 多一句「隊伍只有 N 人，守備照人數縮減：A 個減成 B 個（預算 X 點）」，沒縮減的不說；點數表 `RANK_POINTS` 和 `ENEMY_CURVE.points` 同一張 | ENEMIES 第 13 節；COMMISSION_TEMPLATES「遭遇的寫法」；COMMISSIONS 6.1 節；ADR 0075；B119 | `tests/features/FIX-scale.test.ts`；`tests/features/M2-commission-run.test.ts`「不變式 2698」；`tests/features/M2-fix-review.test.ts`「應修 7」 |
 
+## FIX-reach（PROBE-stage-walk 的三條引擎修正：現實挑兵跳過沒有武器的兵種、特殊地圖的可達性警告、戰敗事件的選項數載入時查；dev/work/FIX-reach.md、dev/adr/0076）
+
+測試在 `tests/features/FIX-reach.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2699 | **現實的 enemy_pick 不挑沒有武器的兵種**：現實（`field` 不是 `net`）的候選除了蕾絲、程式、機甲、具名、掛在格上的、碎片，還排除沒寫 `weapons` 或 `weapons` 是空陣列的兵種（例：只寫 `constructs` 的網內化身，kind 是 human）；內海的挑選不變；這個勢力、位階的兵種全部沒有武器時，`pickCandidates` 是空的、`pickProblems` 回一句「挑不到敵人」（寫出勢力、等級、位階，現實的多提醒「要有武器」）、`pickEnemy` 丟同一句，不是 TypeError；`enemyUnit` 組武器時 `weapons` 不存在當空陣列，不丟 `Cannot read properties of undefined` | ENEMIES 1.6 節、第 13 節；PROBE-stage-walk 的 B-八3；ADR 0076 第一節 | `tests/features/FIX-reach.test.ts`「不變式 2699」 |
+| 2700 | **`special_map` 的可達性警告（載入時，不擋載入、生成不看）**：fits 非空的地圖，對每一張有入口（E）與崗（G）的圖頁、每個入口，算「連憑證、撬鎖、破門、接管都算上」走得到的格子（上鎖的門 `%` 過得去、連接格踩上去換圖站在 `land`（沒寫是對面接回來的連接格）再接著走、牆與水與窗與掩體與半掩體當牆）；到不了崗 G、或 fits 含它的類型的 `decisive.at` 標記（T、X 等，主面是現實的類型）時，一個入口一句警告，寫出圖（`special_map/<id>`）、圖頁、入口（`E1(x,y)`）、崗與目標與格子（`G1(x,y)`）；只要憑證（或撬鎖、接管）就到得了的不警告；沒寫 fits 或 fits 是空的圖不查；格式壞掉的圖不丟例外；`fixer` 的 `warnings`（`genWarnings`）一起回，check-pack 照現有的 `contentWarnings` 顯示 | COMMISSION_MAPS 第 1 節；SITES 12.5 節（門鎖）；PROBE-stage-walk 的 B-八1；ADR 0076 第二節 | `tests/features/FIX-reach.test.ts`「不變式 2700」 |
+| 2701 | **戰敗事件的選項數在載入時查**：`defeat` 的 `ready` 對每筆 `defeat_event` 每個有自己段落的版本跑一次和事件視窗開窗時同樣的展開（`flatStages`：inherit、swap、patch、more），展開不了（超過 4 個選項、改完一個不剩、patch 指到沒有的選項、id 撞到、inherit 繞回）或展開後有一段超過 4 個選項，載入就報錯（`ContentError`，一條一句，點名事件、版本、段）；只換 cast 的版本（沒寫段落）不重複報；剛好 4 個過 | DEFEAT_EVENTS；dev/adr/0056 1.2；PROBE-stage-walk 的 B-九3；ADR 0076 第三節 | `tests/features/FIX-reach.test.ts`「不變式 2701」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。
