@@ -190,3 +190,11 @@
 - `cd engine && npm run check-pack -- packs/base/pack.json`：0 錯誤；我的 enemy 79 筆、commission 2 份、quest 戰鬥點沒有任何錯誤或警告。
 - `cd tools/import && python3 -m unittest tests.test_imp50`：35 個全綠（解析、具名敵人的內容、戰鬥點引用、5／5a 兩份委託、STEPS 順序）。
 - `python3 tools/docs/check.py`：0 個問題。
+
+## 總指揮審定（2026-12-06）
+
+- 收下。具名敵人 79 筆進包，enemy 從 246 增加到 325；任務戰鬥點裡用基礎敵人頂替的從 22 處降到 1 處；pth_idol 拆成兩份委託；cp_mugi 進包。
+- Q1：選 B。QUESTS 的 cp_mugi 要寫明「小一號的玩偶」是哪一種，交 FIX-Q7。在那之前，A 先頂著。
+- Q2：選 A。QUESTS 的氣球熊改寫成 `base: en_masc_bear`，交 FIX-Q7。
+- Q3：選 B。補「自訂」戰敗會用到的幾筆戰敗事件（7 位），開 DOC-DF10，事件補好後回頭填 defeat。
+- Q4～Q8：照建議維持，都列進近似或留給平衡。
