@@ -4014,25 +4014,34 @@
 
 **任務點**
 
-1. **看不見的線**（`open`）：`net`，門町；story。你走到一半才發現腳踝上纏著一根銀線，絲在線的另一頭說，別擔心，你想走的時候她會知道。`rg_silk_open`。
-2. **① 沒有按鈕的退訂**（`origin`）：`at: { where: net, net: rg_silk_origin }`（一條走不到盡頭的退訂走廊）；check。介面 DC 16 找出走廊的設計：每走十步，畫面問一次「您確定嗎？」，回答「確定」就多出十步。失敗 `time +2`、`sink +1`。成功 `rg_silk_origin`、`sink +3`、`rogue_silk +1`。
-3. **② 糖罐裡的小椿**（`want`）
-   - 在哪：`block`，四十二番街・中城段・南，`facility`：糖罐（蜜糖會會館；⚠ 待補設施 id）。條件：`rg_silk_origin`。kind：check＋combat。
-   - 發生什麼：小椿（26 歲）是伊甸園的契約人，三週前從樂園的出借工作跑出來，蜜糖會收留她。今晚伊甸園派回收員來。絲說她自己說了不想走，那就讓她留下。
-   - 做法：
-     - 藏起來（隱匿 DC 16，蜜糖會好感 20 以上 −3）：成功 `rg_silk_hidden`，回收員撲空；失敗轉成戰鬥。
-     - 擋在門口：combat，具名敵人「收線的薇拉」加兩個契約保全（制式 `en_ed_contract_guard`，II 級）。贏 `rg_silk_fought`、`hostility eden +5`、`favor honey +5`；輸走戰敗事件 `contract`，小椿被帶走（`rg_silk_want_fail`，之後要用救援委託把她帶出樂園，AI 生成，主面現實）。
-   - 完成：`rg_silk_want_done`、`sink +3`、`affinity 小椿 +5`。
-4. **③ 剪，或被纏**（`end`）：`net`，門町，絲坐在線的中間；`rg_silk_want_done`；choice。
-   - **剪斷一根線**：絲替一位契約人剪斷伊甸園的橋權（小椿，或主角認識的另一位契約人）。他變回自由人，伊甸園追不回來。`rg_silk_end_cut`、`contract −1`、`hostility eden +5`、`rogue_silk −1`、（絲捨不得，旗標 `rg_silk_end_cut` 記著這件事）。`contract_dom` 關掉時改成抹掉那筆債的登記。
-   - **讓牠用線把你綁住，纏上一陣子，由牠主導和你做愛**：`rg_silk_end_bound`、`sink +2`、`condition 線`（工單 B：表加一列，時間照 rg_silk 的說明；AUDIT-quests Q21）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 絲]]，牠是主導的一方。
+1. **看不見的線**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海的門町。你走到一半才發現腳踝上纏著一根銀線，絲在線的另一頭說，別擔心，你想走的時候她會知道。
+   成功：設 `rg_silk_open`。
+2. **① 沒有按鈕的退訂**（`origin`）｜不寫 at｜條件：`rg_silk_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_silk_origin`（一條走不到盡頭的退訂走廊）。
+   檢定：介面 DC 16。找出走廊的設計：每走十步，畫面問一次「您確定嗎？」，回答「確定」就多出十步。
+   成功：設 `rg_silk_origin`；沉溺 +3；`rogue_silk +1`。
+   失敗：`time +2`；沉溺 +1。
+3. **② 糖罐裡的小椿**（`want`）｜at：`block` 四十二番街・中城段・南（糖罐：蜜糖會會館；⚠ 待補設施 id）｜條件：`rg_silk_origin`｜kind：`choice`
+   小椿（26 歲）是伊甸園的契約人，三週前從樂園的出借工作跑出來，蜜糖會收留她。今晚伊甸園派回收員來。絲說她自己說了不想走，那就讓她留下。蜜糖會好感 20 以上時藏起來的 DC −3。
+   選項：
+   - 藏起來（隱匿 DC 16）：成功：設 `rg_silk_hidden`；設 `rg_silk_want_done`；沉溺 +3；小椿親密度 +5。失敗：設 `rg_silk_pick_fight`。敘述：成功時回收員撲空；失敗轉成戰鬥。
+   - 擋在門口：成功：設 `rg_silk_pick_fight`。
+3a. **擋在門口**｜at：同上｜條件：`rg_silk_pick_fight`｜kind：`combat`
+   戰鬥：收線的薇拉 ×1（`en_ed_collector`，具名敵人，見下）、契約保全 ×2（`en_ed_contract_guard`，制式，II 級）。
+   戰敗：`contract`。
+   成功：設 `rg_silk_fought`；設 `rg_silk_want_done`；伊甸園的敵對值 +5；蜜糖會好感 +5；沉溺 +3；小椿親密度 +5。
+   失敗：設 `rg_silk_want_fail`；設 `rg_silk_want_done`；沉溺 +3；小椿親密度 +5。敘述：小椿被帶走；之後要用救援委託把她帶出樂園（AI 生成，主面現實）。
+4. **③ 剪，或被纏**（`end`）｜不寫 at｜條件：`rg_silk_want_done`｜kind：`choice`
+   地點在門町，絲坐在線的中間。
+   選項：
+   - 剪斷一根線：成功：設 `rg_silk_end_cut`；`contract −1`；伊甸園的敵對值 +5；`rogue_silk −1`。敘述：絲替一位契約人剪斷伊甸園的橋權（小椿，或主角認識的另一位契約人）。他變回自由人，伊甸園追不回來。絲捨不得，旗標 `rg_silk_end_cut` 記著這件事。`contract_dom` 關掉時改成抹掉那筆債的登記。
+   - 讓牠用線把你綁住：成功：設 `rg_silk_end_bound`；沉溺 +2；`condition { id: cd_thread }`。敘述：纏上一陣子，由牠主導和你做愛（時間照 rg_silk 的說明；工單 B：表加一列，AUDIT-quests Q21）。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 絲]]，牠是主導的一方。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 剪斷 | `rg_silk_end_cut` | `sink +3`；「束縛」→ 深；那位契約人可以進名冊 | `contract −1` | 構裝「剪刀」（牆外：解除一個隊友身上的釘住或壓制，每場一次） |
-| 被纏 | `rg_silk_end_bound` | `sink +3`、`rogue_silk +2`；「束縛」→ 深 | — | 獨特零件「看不見的線」（II） |
+- **剪斷**（`rg_silk_end_cut`）：沉溺 +3；`tendency { tag: tg_bind, to: deep }`；`contract −1`。敘述：那位契約人可以進名冊；構裝「剪刀」（牆外：解除一個隊友身上的釘住或壓制，每場一次）。
+- **被纏**（`rg_silk_end_bound`）：沉溺 +3；`rogue_silk +2`；`tendency { tag: tg_bind, to: deep }`；物品「看不見的線」。敘述：獨特零件「看不見的線」（II）。
 
 **可錯過／互斥／期限**：③ ✕。② 失敗不關線，小椿被帶走後 ③ 只能剪「另一位契約人」的線，直到她被救出。
 

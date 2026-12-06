@@ -2589,6 +2589,8 @@
 | 名字 | `id` | `kind` | `gender` | 年齡 | `faction` | `home`（區／街區） | `paths`（路數、位置、階） |
 |---|---|---|---|---|---|---|---|
 | 阿海 | `npc_ahai` | citizen | male | 66 | — | `oldport`／`b_oldport_pier` | — |
+| 小椿 | `npc_tsubaki` | citizen | female | 26 | `eden` | `kabuki42`／`b_kabuki42_mid_south` | — |
+| 阿暮 | `npc_amu` | citizen | male | 31 | `whisper` | `under`／`b_under_platform_market` | — |
 
 ### 阿海——舊港碼頭的老船工
 
