@@ -96,12 +96,18 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
     paren_place = None
     board_text = None     # IMP-47 R8：`board`（牆報：…）
     if kind == 'npc' and paren:
-        pm3 = re.match(r'^\s*(?P<n>.+?)\s*在\s*(?P<p>.+?)\s*$', paren)
-        nm = pm3.group('n') if pm3 else paren.strip()
-        nid = cx.names.npc(nm) if nm else None
+        head, _, tailp = re.split(r'(?<=[^，,])[，,]', paren, maxsplit=1) + [''] if re.search(r'[，,]', paren) else (paren, '', '')
+        head = head.strip()
+        pm3 = re.match(r'^\s*(?P<n>.+?)\s*在\s*(?P<p>.+?)\s*$', head)
+        nm = pm3.group('n') if pm3 else head
+        nid = None
+        for cand in dict.fromkeys([nm, nm.replace('・', '·'), nm.replace('·', '・')]):   # 間隔號有兩種寫法
+            nid = cx.names.npc(cand) if cand else None
+            if nid:
+                break
         if nid:
             paren_npc = nid
-            paren_place = pm3.group('p') if pm3 else None
+            paren_place = (pm3.group('p') if pm3 else None) or (tailp.strip() or None)
             paren = ''
     if kind == 'board' and paren:
         bm = re.match(r'^\s*牆報(?:上的一行)?\s*[：:]\s*(?P<t>.+?)\s*$', paren)
@@ -460,14 +466,24 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
     succ = re.sub(r'^成功\s*[：:，,]\s*', '', succ).strip()
     out, ps, _ = parse_outcome(succ, cx)
     probs.extend(_src(p, where + f' 選項「{label}」') for p in ps)
+    _hoist(opt, out)
     if out:
         opt['success'] = out
     if fail.strip():
         fo, ps, _ = parse_outcome(fail, cx)
         probs.extend(_src(p, where + f' 選項「{label}」失敗') for p in ps)
+        _hoist(opt, fo)
         if fo:
             opt['fail'] = fo
     return opt
+
+
+def _hoist(holder: dict, out: dict) -> dict:
+    """parse_outcome 讀出的「X在隊上時」（out['_extra']）搬到任務點／選項的 extra（IMP-47 R6）。"""
+    ex = out.pop('_extra', None)
+    if ex:
+        holder.setdefault('extra', []).extend(ex)
+    return out
 
 
 def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections.Counter, prev_at: dict | None) -> dict | None:
@@ -556,27 +572,41 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
         if not read_combat(kind, items, cx, probs, where, node, prose, getattr(cx, 'named', {})):
             return None
     elif kind in ('commission', 'opinion'):
-        probs.append(prob('engine-gap' if kind == 'commission' else 'node-shape', where, f'kind {kind}：委託副本、輿論戰的本文還沒有讀法（見 commission.partial.json）'))
-        return None
+        # IMP-47 R9：委託副本、輿論戰的本文（階段、對手、積分…）沒有任務層的讀法，也還沒有對應的委託內容（Q-G）；
+        # 暫定近似成一個 story 任務點：本文整段放進 text，成功／失敗的旗標與效果照常讀（暫定）
+        what = '委託副本' if kind == 'commission' else '輿論戰'
+        for it in items:
+            if it.label in ('成功', '結果', '失敗', '完成', '備註', '選項', '戰鬥'):
+                continue
+            parts = ([f'{it.label}：'] if it.label else []) + [it.text]
+            for ch in (it.children or []):
+                parts.append(' ' + (f'{ch.label}：' if ch.label else '') + ch.text)
+            prose.append(''.join(parts).replace('**', ''))
+        node['kind'] = 'story'
+        probs.append(prob('approx', where, f'kind {kind}（{what}）暫定近似成 story：本文留在 text，沒有開副本（沒有對應的委託內容，Q-G；暫定）', hold=False))
+        probs.append(prob('engine-gap', where, f'{what}的階段、對手、積分沒有任務層的讀法；留成敘述（IMP-47 R9）', hold=False))
     for it in items:
         if it.label in ('成功', '結果') and not opt_items:
             out, ps, _ = parse_outcome(it.text, cx)
             probs.extend(_src(p, where) for p in ps)
+            _hoist(node, out)
             if out:
                 node['success'] = out
         elif it.label == '失敗' and not opt_items:
             out, ps, _ = parse_outcome(it.text, cx)
             probs.extend(_src(p, where) for p in ps)
+            _hoist(node, out)
             if out:
                 node['fail'] = out
-        elif it.label in ('戰敗', '戰鬥') and kind in ('combat', 'netfight'):
-            continue   # read_combat 讀過了（IMP-47）
+        elif it.label in ('戰敗', '戰鬥') and kind in ('combat', 'netfight', 'commission', 'opinion'):
+            continue   # read_combat 讀過了；委託副本、輿論戰的戰敗已放進 text（IMP-47）
         elif it.label in ('接著', '戰敗', '戰鬥', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限'):
             probs.append(prob('node-shape', where, f'「{it.label}：{it.text[:40]}」這一種標籤的本文還沒有讀法'))
     if done_it is not None:
         txt = re.sub(r'^完成\s*[：:]\s*', '', done_it.text) if done_it.label is None else done_it.text
         out, ps, _ = parse_outcome(txt, cx)
         probs.extend(_src(p, where + ' 完成') for p in ps)
+        out.pop('_extra', None)
         if out:
             node['_done'] = out
     node['text'] = ' '.join(x for x in prose if x).strip()
@@ -650,6 +680,7 @@ def bond_endings(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
                 out, ps, _ = parse_outcome(rest, cx)
                 probs.extend(_src(p, f'{cx.line_id} 結局「{e["title"]}」') for p in ps)
                 out.pop('text', None)
+                out.pop('_extra', None)
                 rew.update(out)
         if rew:
             e['reward'] = rew
@@ -694,6 +725,67 @@ def line_ids(sec: Sec) -> tuple[str, str]:
     t = sec.fields.get('系列 id', (0, ''))[1]
     m = re.search(r'`([a-z][a-z0-9_]*)`', t)
     return (m.group(1) if m else ''), t
+
+
+_EVENT_IDS: set | None = None
+
+
+def _event_ids() -> set:
+    global _EVENT_IDS
+    if _EVENT_IDS is None:
+        import json as _j
+        p = os.path.join(HERE, 'out', 'event.json')
+        _EVENT_IDS = set()
+        if os.path.exists(p):
+            with open(p, encoding='utf-8') as fh:
+                _EVENT_IDS = {x['id'] for x in _j.load(fh)}
+    return _EVENT_IDS
+
+
+def _sanitize_effects(e: dict, probs: list, names: Names, qid: str) -> None:
+    """IMP-47：任務層寫不了、引擎核對會擋的效果與條件，改成不寫＋記一筆（效果的文字原本就留在 text）。
+    - `fight`（開打）：任務層的戰鬥是 combat 點，不是效果；
+    - `event_seed` 指到沒有的事件；`mech_grant` 沒寫 pilot（引擎要有）；
+    - requires.counters 用到沒有宣告的計數器：整條線 hold（要文件補計數器）。"""
+    ev = _event_ids()
+
+    def bad(x: dict) -> str | None:
+        if x.get('kind') == 'fight':
+            return '效果 fight（開打）任務層沒有；戰鬥由 combat 點開（暫定）'
+        if x.get('kind') == 'event_seed' and ev and x.get('id') not in ev:
+            return f'event_seed 的事件 {x.get("id")} 在 EVENTS 裡沒有（文件沒寫這件事件）；不寫效果'
+        if x.get('kind') == 'mech_grant' and not x.get('pilot'):
+            return 'mech_grant 沒寫 pilot（引擎要機師的 id；文件只寫 frame）；不寫效果'
+        return None
+
+    def walk(o) -> None:
+        if isinstance(o, dict):
+            effs = o.get('effects')
+            if isinstance(effs, list):
+                keep = []
+                for x in effs:
+                    why = bad(x) if isinstance(x, dict) else None
+                    if why:
+                        probs.append(prob('engine-gap', qid, why, hold=False))
+                    else:
+                        keep.append(x)
+                if keep:
+                    o['effects'] = keep
+                else:
+                    del o['effects']
+            req = o.get('requires')
+            if isinstance(req, dict) and isinstance(req.get('counters'), dict):
+                for k in req['counters']:
+                    if k not in names.counters:
+                        probs.append(prob('dict-miss', qid, f'條件用到計數器「{k}」，但沒有宣告（COUNTERS／counter 內容沒有這一筆；文件要補計數器）'))
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    walk(e.get('nodes'))
+    walk(e.get('endings'))
 
 
 def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collections.Counter) -> dict:
@@ -762,6 +854,7 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     e['nodes'] = [{k: v for k, v in n.items() if k not in ('_done', '_wait')} for n in nodes]
     if endings:
         e['endings'] = endings
+    _sanitize_effects(e, probs, names, qid)
     if sec.h4:
         probs.append(prob('engine-gap', qid, f'底下有 {len(sec.h4)} 個四級標題（{"、".join(h.title[:20] for h in sec.h4[:3])}…）：固定事件不是任務點，由事件轉換器讀（events.py 只讀 LURE／ADULT／CITY 三份）', hold=False))
     if n_read != len(sec.nodes):
@@ -803,7 +896,12 @@ def _quest_finish(nodes: list, endings: list, eflags: dict, probs: list, stat: c
                     hit += 1
     missing = [f for f in eflags if not any(f in (x.get(br) or {}).get('set_flags', []) for n in nodes for x in [n] + list(n.get('options', [])) for br in ('success', 'fail'))]
     for f in missing:
-        probs.append(prob('node-shape', qid, f'結局旗標 `{f}` 沒有任何一個選項或任務點立它，complete 接不上'))
+        # IMP-47：旗標只在副本／輿論戰的內文（階段之間的結算）才立、任務層看不到：這個結局暫時走不到（不擋；結局照寫，暫定）
+        probs.append(prob('approx', qid, f'結局旗標 `{f}` 沒有任何一個選項或任務點立它（多半寫在委託副本或輿論戰的內文裡）：結局照寫，暫時沒有任務點能接到它（暫定）', hold=False))
+    if hit == 0 and nodes:
+        nodes[-1].setdefault('success', {})['complete'] = True
+        stat['complete_on_last'] += 1
+        probs.append(prob('approx', qid, '沒有任何結局接得到：最後一個任務點的 success 寫 complete: true，線才走得完（暫定）', hold=False))
 
 
 def _expand_alts(nodes: list, stat: collections.Counter) -> list:

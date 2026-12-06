@@ -39,8 +39,17 @@
       "$ref": "cpp:text",
       "x-cpp": {
         "label": "住處",
-        "help": "開場住的地方，例：蜂巢四號塔的單位。",
+        "help": "開場住的地方，例：蜂巢四號塔的單位。給人看的一句話；開局真的租著哪一處看「開局的住處」（residence）。",
         "widget": "text"
+      }
+    },
+    "residence": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "開局的住處",
+        "help": "住處（residence）的 id，例 rs_hive_tower4；選填（CHARACTER 2.3 節的表；M7-small-16）。建角提交時主角的家換成這一處（不收押金），人放到它所在的街區；沒寫用標了 start 的那一處。查不到的住處擋載入。",
+        "ref": "residence"
       }
     },
     "skill_bonus": {
@@ -308,6 +317,7 @@
       "name": "完整出身",
       "line": "每一個欄位都寫到",
       "home": "示範的家",
+      "residence": "rs_hive_tower4",
       "skill_bonus": {
         "negotiate": 1,
         "streetwise": 2

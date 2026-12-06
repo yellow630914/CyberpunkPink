@@ -392,6 +392,107 @@
         "help": "買（購物車的列寫 styles）或拿到（效果 item 的 styles）的時候選 count 個風格，寫進那一疊的實例資料：一個是 data.style、兩個以上是 data.styles；條件 has_outfit 讀它（ITEMS 第 9 節；M7-tuning-core MA13）。",
         "order": 15
       }
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "tag": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "風格標籤",
+            "ref": "style_tag",
+            "help": "風格表（style_tag）的 id；查不到的載入時警告。"
+          }
+        },
+        "value": {
+          "type": "number",
+          "x-cpp": {
+            "label": "風格值",
+            "help": "可以是負的；ITEMS 7.1 節「小屬性」欄的「風格 +N」。"
+          }
+        }
+      },
+      "required": [
+        "tag",
+        "value"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "風格",
+        "help": "飾品與服裝的風格（EQUIPMENT 第 5 節；看得到的那幾件合計）。服裝只寫一個標籤：ITEMS 7.1 節掛好幾個的取第一個（M7-small-16）。",
+        "lenient": "核心的 validate 不查；features/gear 在 ready 階段查 { tag, value }（設計圖的 style 也是在那裡查）。",
+        "order": 16
+      }
+    },
+    "covers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": [
+          "head",
+          "face",
+          "upper",
+          "lower",
+          "outer",
+          "hands",
+          "shoes",
+          "underwear_top",
+          "underwear_bottom"
+        ],
+        "x-cpp": {
+          "labels": {
+            "head": "頭",
+            "face": "面",
+            "upper": "上身",
+            "lower": "下身",
+            "outer": "外套",
+            "hands": "手",
+            "shoes": "鞋",
+            "underwear_top": "內衣",
+            "underwear_bottom": "內褲"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "穿在哪幾格",
+        "help": "服裝才寫（M7-small-16；dev/adr/0072）：佔哪幾個穿著格（EQUIPMENT 第 2 節，護甲格除外；不重複，重複的載入時擋下）。連身寫上身與下身。寫了才穿得上：引擎把它當成護甲 0 的設計圖穿，格子裡記物品 id。襪不寫這一欄，寫標籤 acc:leg（戴在腿的飾品格）。",
+        "onlyWhen": {
+          "category": [
+            "clothing"
+          ]
+        },
+        "order": 17
+      }
+    },
+    "exposure": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "曝露度",
+        "help": "服裝才寫：0～3（ITEMS 7.1 節「曝露度」欄；內衣與內褲寫露出來時的值；頭、面、手、鞋與外套不寫）。沒寫當 0。",
+        "onlyWhen": {
+          "category": [
+            "clothing"
+          ]
+        },
+        "order": 18
+      }
+    },
+    "long": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "長外套",
+        "help": "服裝才寫：true 是長外套，扣上時全身最多 1、連下身也蓋住（EQUIPMENT 第 5 節；ITEMS 7.1 節外套的「扣上：全身 0～1」）。",
+        "onlyWhen": {
+          "category": [
+            "clothing"
+          ]
+        },
+        "order": 19
+      }
     }
   },
   "required": [
@@ -864,6 +965,43 @@
           "nurse"
         ]
       }
+    },
+    {
+      "id": "it_demo_maid_dress",
+      "name": "示範女僕服",
+      "desc": "黑底白圍裙的連身女僕服。",
+      "category": "clothing",
+      "grade": 2,
+      "size": 1,
+      "legal": "free",
+      "price": 400,
+      "style": {
+        "tag": "maid",
+        "value": 1
+      },
+      "covers": [
+        "upper",
+        "lower"
+      ],
+      "exposure": 0
+    },
+    {
+      "id": "it_demo_trench",
+      "name": "示範風衣",
+      "desc": "長到膝蓋的風衣，扣上時連下身也蓋住。",
+      "category": "clothing",
+      "grade": 2,
+      "size": 1,
+      "legal": "free",
+      "price": 600,
+      "style": {
+        "tag": "corporate",
+        "value": 1
+      },
+      "covers": [
+        "outer"
+      ],
+      "long": true
     }
   ]
 }

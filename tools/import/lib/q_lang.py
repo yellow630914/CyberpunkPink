@@ -26,6 +26,28 @@ SLOTS = {'清晨': (3, 7), '上午': (7, 11), '中午': (11, 15), '下午': (15,
 _SLOT_RE = '|'.join(sorted(SLOTS, key=len, reverse=True))
 ATTR_WORDS = {'身體': 'body', '反射': 'reflex', '技術': 'tech', '智識': 'intellect', '意志': 'resolve', '魅力': 'charm'}
 
+# 城市大事（EVENTS_CITY 的 `flag { key: city_event:<id> }`）；IMP-47 R13
+CITY_EVENTS = {'緋夜祭': 'scarlet_night', '櫻祭與戰姬大公演': 'sakura_fest', '夏祭': 'summer_fest', '串珠夜': 'bead_night', '停戰紀念日': 'armistice'}
+
+
+def _bare_kinds() -> set:
+    import json
+    import os
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'engine', 'data', 'schemas', 'params', 'condition')
+    out = set()
+    for f in os.listdir(d):
+        if f.endswith('.json'):
+            try:
+                with open(os.path.join(d, f), encoding='utf-8') as fh:
+                    sch = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            if not (sch.get('required') or []):   # 沒有必填欄位＝可以不帶參數
+                out.add(f[:-5])
+    return out
+
+
+_BARE_KINDS = _bare_kinds() & {'at_home', 'has_vehicle', 'has_home', 'has_shop', 'has_bridge', 'has_footage', 'rec_on', 'live_on', 'in_scene'}
 _FLAG = re.compile(r'^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$')
 _TICK_FLAG = re.compile(r'^`([a-z][a-z0-9_]*)`$')
 _N = r'(?P<n>\d[\d,]*)'
@@ -116,7 +138,13 @@ def _npc_of(raw: str, cx: Cx) -> Optional[str]:
     raw = raw.strip().strip('「」`').strip()
     if raw in ('', '她', '他', '她的', '他的', '牠'):
         return cx.npc
-    return cx.names.npc(raw)
+    nid = cx.names.npc(raw)
+    if nid is None and len(raw) >= 2:
+        # 只寫名（「千早」）：NPCS 裡名字剛好以它結尾的人剛好一位才用（暫定）
+        hits = {i for n, i in getattr(cx.names, 'npcs', {}).items() if n.endswith(raw) and n != raw} if isinstance(getattr(cx.names, 'npcs', None), dict) else set()
+        if len(hits) == 1:
+            nid = next(iter(hits))
+    return nid
 
 
 # ---------- 條件 ----------
@@ -171,6 +199,9 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
         if seg_n in ('開頭', '開場'):
             continue
         m = _TICK_FLAG.match(seg_n)
+        if m and m.group(1) in _BARE_KINDS:   # IMP-47：沒有參數的條件種類（`at_home` 等）寫成條件，不是旗標
+            req[m.group(1)] = True
+            continue
         if m and _FLAG.match(m.group(1)):
             add('flags', [m.group(1)])
             continue
@@ -179,7 +210,7 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
             add('flags_any', [p.strip().strip('`') for p in parts])
             continue
         # 「A，或 B」：各段讀成條件，再包成一個 any（IMP-44；DATA 14.5「any／all」）；只收讀得出來的
-        if re.search(r'[，,]?\s*或\s*', seg_n) and not re.search(r'^`', seg_n):
+        if re.search(r'[，,]?\s*或\s*', seg_n):
             parts = [x.strip() for x in re.split(r'\s*[，,]?\s*或\s*', seg_n) if x.strip()]
             conds, okk = [], len(parts) > 1
             for part in parts:
@@ -272,6 +303,20 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
             add('immersion', {'min': to_int(m.group('n'))})
             continue
         # 反引號的條件：`counter { key: mascot, min: 3 }`、`has_perk { perk: origin_hive }`
+        m = re.match(r'^`any\s*\[(?P<b>[^\]]*)\]`$', seg_n)
+        if m:   # IMP-47：`any [ flag 旗標, flag 旗標 ]`（任一旗標；有冒號的是事件旗標，照原樣當 key，沒有的是任務旗標 story:）
+            of, okk = [], True
+            for part in split_top(m.group('b'), ',，', keep_empty=False):
+                fm = re.match(r'^\s*flag\s+`?([a-z][a-z0-9_:]*)`?\s*$', part)
+                if not fm:
+                    okk = False
+                    break
+                of.append({'kind': 'flag', 'key': fm.group(1) if ':' in fm.group(1) else 'story:' + fm.group(1)})
+            if okk and len(of) > 1:
+                req.setdefault('all', []).append({'kind': 'any', 'of': of})
+            else:
+                probs.append(prob('dict-miss', seg, '`any [ … ]` 只收「flag 旗標」的清單'))
+            continue
         m = re.match(r'^`(?P<neg>not\s+)?(?P<kind>[a-z_][a-z0-9_]*)\s*(?P<rest>\{.*\})?`$', seg_n, re.S)
         if m and m.group('kind') not in ('flags', 'flags_none', 'flags_any'):
             try:
@@ -292,6 +337,28 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
             else:
                 req[kind] = obj
             continue
+        m = re.match(r'^人氣\s*' + _N + r'\s*以上$', seg_n)
+        if m:   # R12：條件 popularity（key 照效果的寫法用 $pc）
+            add('popularity', {'key': '$pc', 'min': to_int(m.group('n'))})
+            continue
+        m = re.match(r'^城市的?大事「(?P<e>[^」]+)」(?:正在發生|進行中)?(?P<x>或.*)?$', seg_n)
+        if m:   # R13
+            ev = m.group('e')
+            if ev == '淹水':
+                add('district_state', {'state': 'flood'})   # EVENTS_CITY ev_st_under_flood 的近似寫法
+                probs.append(prob('approx', seg, '城市大事「淹水」暫定讀成 district_state { state: flood }（EVENTS_CITY 水位開始上升的寫法；「或地下層的雨季事件」併進同一條，暫定）', hold=False))
+            elif ev in CITY_EVENTS:
+                req.setdefault('all', []).append({'kind': 'flag', 'key': 'city_event:' + CITY_EVENTS[ev]})
+            else:
+                probs.append(prob('dict-miss', seg, f'城市大事「{ev}」沒有 id（EVENTS_CITY 的 `flag {{ key: city_event:<id> }}` 名單）'))
+            continue
+        if re.match(r'^有一台載具$', seg_n):
+            add('has_vehicle', True)
+            continue
+        m = re.match(r'^有(?:一[份張件個把])?(?P<it>[^，、；。`「」]{2,20})$', seg_n)
+        if m and cx.names.item(m.group('it').strip()):
+            req.setdefault('all', []).append({'kind': 'has_item', 'id': cx.names.item(m.group('it').strip())})
+            continue
         probs.append(prob('dict-miss', seg, '條件的寫法沒有對應的規則（旗標、親密度、好感、信譽、時段、`kind {…}` 以外）'))
     return req, probs
 
@@ -304,6 +371,10 @@ _CHECK = re.compile(r'(?P<sk>[一-鿿]{2,5})(?:（(?P<attr>[一-鿿]{2})）)?\s*
 def parse_check(text: str, cx: Cx) -> tuple[Optional[dict], list]:
     """第一個「基本功 [DC] 數字」。讀不到回 (None, [])；基本功查不到回 problem。"""
     s = norm(text)
+    dm = re.match(r'^派工\s*(?:DC\s*)?(\d{1,2})(?!\d)', s)
+    if dm:
+        # R11：派工檢定沒有基本功（引擎用派出去的人的最佳基本功）；暫定用交涉（中間人的派工是談出來的），DC 照原文
+        return {'attr': 'charm', 'skill': 'negotiate', 'dc': int(dm.group(1))}, [prob('approx', dm.group(0), '「派工 DC n」沒有基本功：暫定用交涉（charm）；原文「派出去的人擲那件事的基本功」引擎沒有對應（DOC-Q2 R11；暫定）', hold=False)]
     for m in _CHECK.finditer(s):
         sk = m.group('sk')
         if sk in cx.skills:
@@ -329,6 +400,80 @@ def _flag_names(s: str) -> list[str]:
     return re.findall(r'`([a-z][a-z0-9_]*)`', s)
 
 
+_PARTY = re.compile(r'^(?P<w>[一-鿿A-Za-z·]{1,8}?)在隊上時\s*[：:]\s*(?P<r>.+)$', re.S)
+_OWED = re.compile(r'^(?P<w>她|他|牠|[一-鿿A-Za-z·]{2,8}?)欠你一個(?P<s>大|中|小)人情$')
+_CTR = re.compile(r'^計數器\s*`(?P<id>[a-z][a-z0-9_]*)`\s*(?P<s>[+−-])\s*(?P<n>\d+)\s*(?:[（(][^）)]*[）)])?$')
+_CTR_BARE = re.compile(r'^計數器\s*(?P<s>[+−-])\s*\d+')
+_ZERO = re.compile(r'歸零$')
+_LOYAL = re.compile(r'^隊友忠誠\s*(?P<s>[+−-])\s*(?P<n>\d+)$')
+_CRED = re.compile(r'^公信力\s*(?P<s>[+−-])\s*' + _N + r'(?:\s*[（(][^）)]*[）)])?$')
+_SIZE = {'大': 'big', '中': 'mid', '小': 'small'}
+
+
+def _special_clause(c: str, c0: str, cx: Cx, counters: dict, effects: list, narr: list, probs: list, extras: list) -> bool:
+    """IMP-47 的幾種句型（DOC-Q2 R6、R10）。讀了回 True。"""
+    m = _PARTY.match(c)
+    if m:   # R6「X在隊上時：效果」→ extra { requires: { allies: [X] }, … }
+        nid = _npc_of(m.group('w'), cx)
+        if nid is None:
+            probs.append(prob('dict-miss', c0, f'「在隊上時」的人「{m.group("w")}」查不到是哪一位（NPCS 的名字）'))
+            return True
+        sub, ps, _ = parse_outcome(m.group('r'), cx)
+        sub.pop('_extra', None)
+        probs.extend(ps)
+        if sub:
+            extras.append({'requires': {'allies': [nid]}, **sub})
+        return True
+    m = re.match(r'^前公司(?:的)?好感\s*(?P<s>[+−-])\s*' + _N + r'$', c)
+    if m:   # M7-small-17（dev/adr/0071）：任務效果可以寫 $pc.corp；非企業出身換不到、那一筆略過
+        effects.append({'kind': 'favor', 'key': '$pc.corp', 'amount': (-1 if m.group('s') in '−-' else 1) * to_int(m.group('n'))})
+        return True
+    m = re.match(r'^出身(?:的)?中間人(?:的)?(?:親密度|好感)\s*(?P<s>[+−-])\s*' + _N + r'$', c)
+    if m:
+        effects.append({'kind': 'affinity', 'key': '$pc.fixer_npc', 'amount': (-1 if m.group('s') in '−-' else 1) * to_int(m.group('n'))})
+        return True
+    if re.search(r'發現時', c) or re.search(r'進名冊候選', c):
+        narr.append(c0)   # 「被發現時才…」沒有延遲到某件事才發的效果；「進名冊候選」沒有候選的效果：留成敘述（不擋）
+        probs.append(prob('engine-gap', c0, '效果要等某件事發生（被發現時）或進名冊候選，沒有對應的效果寫法；留成敘述（IMP-47 R10）', hold=False))
+        return True
+    m = _CTR.match(c)
+    if m:
+        if m.group('id') in cx.names.counters:
+            v = int(m.group('n')) * (1 if m.group('s') == '+' else -1)
+            counters[m.group('id')] = counters.get(m.group('id'), 0) + v
+        else:
+            probs.append(prob('dict-miss', c0, f'計數器「{m.group("id")}」不在 COUNTERS 的名單'))
+        return True
+    if _CTR_BARE.match(c):
+        narr.append(c0)
+        probs.append(prob('engine-gap', c0, '「計數器 ±N」沒寫是哪一個計數器；留成敘述（要請文件寫上計數器 id）', hold=False))
+        return True
+    m = _CRED.match(c)
+    if m:
+        effects.append({'kind': 'credibility', 'key': '_', 'amount': (-1 if m.group('s') in '−-' else 1) * to_int(m.group('n'))})
+        return True
+    m = _LOYAL.match(c)
+    if m:   # 暫定：「隊友」＝這條線的夥伴（cx.npc）；引擎有 loyalty 效果，但文件沒寫是哪一位
+        if cx.npc:
+            effects.append({'kind': 'loyalty', 'key': cx.npc, 'amount': (-1 if m.group('s') in '−-' else 1) * int(m.group('n'))})
+            probs.append(prob('approx', c0, f'「隊友忠誠」暫定指這條線的夥伴 {cx.npc}（暫定）', hold=False))
+        else:
+            narr.append(c0)
+            probs.append(prob('engine-gap', c0, '「隊友忠誠」沒有指明是哪一位；留成敘述', hold=False))
+        return True
+    if _ZERO.search(c) and '親密度' in c:
+        narr.append(c0)   # R10：引擎的 affinity 效果只能加減，沒有「歸零」；留成敘述
+        probs.append(prob('engine-gap', c0, '親密度「歸零」沒有對應的效果（affinity 只能加減）；留成敘述（DOC-Q2 R10）', hold=False))
+        return True
+    m = _OWED.match(c)
+    if m:
+        nid = _npc_of(m.group('w'), cx)
+        if nid:
+            effects.append({'kind': 'owed_to_pc', 'who': nid, 'size': _SIZE[m.group('s')]})
+            return True
+    return False
+
+
 def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
     """一段結果的字 → (outcome, problems, narrative 小句)。narrative（純敘述）放進 outcome.text，不丟。"""
     out: dict = {}
@@ -337,6 +482,7 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
     flags: list = []
     counters: dict = {}
     effects: list = []
+    extras: list = []
     xp = 0
     s = _clean(re.sub(r'(?<=\d),(?=\d{3})', '', text))   # C$1,800 的千分位逗號
     for sent in split_top(s, '。', keep_empty=False):
@@ -357,6 +503,9 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
                 narr.append(m.group(1).strip())
                 continue
             c = _SET.sub('', c).strip()
+            sp = _special_clause(c, c0, cx, counters, effects, narr, probs, extras)
+            if sp:
+                continue
             # 旗標（可帶括號說明）
             m = re.fullmatch(r'`([a-z][a-z0-9_]*)`(?:（[^）]*）)?', c)
             if m and re.fullmatch(r'[a-z0-9]+(?:_[a-z0-9]+)+', m.group(1)):
@@ -389,6 +538,11 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
             if r.effects:
                 effects.extend(r.effects)
             for p in r.problems:
+                if p['class'] == 'dict-miss' and p['reason'].startswith('讀不出效果'):
+                    # IMP-47 R10：引擎沒有、也讀不出的效果：整句留成敘述，記一筆不擋的 engine-gap（DOC-Q2 R10）
+                    narr.append(c0)
+                    probs.append(prob('engine-gap', c0, '引擎沒有對應的效果（或寫法讀不出）；留成敘述（IMP-47 R10）', hold=False))
+                    continue
                 probs.append(prob(p['class'], c0, p['reason'], hold=True))
             narr.extend(r.narrative)
             if not r.effects and not r.problems and not r.narrative:
@@ -406,4 +560,6 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
         out['xp'] = xp
     if narr:
         out['text'] = '，'.join(dict.fromkeys(narr))
+    if extras:
+        out['_extra'] = extras   # 呼叫的人搬到任務點／選項的 extra（IMP-47 R6）
     return out, probs, narr

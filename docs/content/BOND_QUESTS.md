@@ -2535,9 +2535,9 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 - **一句話**：她把鑰匙串放到桌上，這一晚可以把事情簽成「不出勤」。
 - **系列 id**：`ex_kajiwara`（故事），1 步。
-- **開頭**：`start.kind: npc`（她身上的話題）；`flags_any` `fc_police_end_dirty`；`flags_none` `os_kajiwara_done`、`ex_kajiwara_refused`；旅館坡・商務旅館，夜。
+- **開頭**：`start.kind: npc`（她身上的話題）；`any [ flag fc_police_end_dirty, flag df:detained ]`（IMP-47；`df:detained` 由戰敗事件 `df_police_cell` 立，被拘留過就算）；`flags_none` `os_kajiwara_done`、`ex_kajiwara_refused`；旅館坡・商務旅館，夜。
 - **標籤**：整條 `tendency:支配`、`female_partner`。
-- **備註**：原本的行為條件讀事件紀錄裡市警拘留的戰敗事件 `df_police_cell` 發生過（分局長梶原簽所有拘留單，不另外判斷，也不新立旗標）；引擎沒有「某件事發生過」的條件，開頭只收 `fc_police_end_dirty` 一條路（比原本嚴，暫定）。
+- **備註**：原本的行為條件讀事件紀錄裡市警拘留的戰敗事件 `df_police_cell` 發生過（分局長梶原簽所有拘留單，不另外判斷，也不新立旗標）；引擎沒有「某件事發生過」的條件，所以 `df_police_cell` 的每一支都立旗標 `df:detained`，開頭讀它（IMP-47；IMP-46 問題 5）。
 
 **任務點**
 

@@ -1,0 +1,59 @@
+// L6 功能 quest：任務效果裡的主角屬性代號（M7-small-17；dev/adr/0071；ADR 0070 第三節）。
+//
+// 任務的效果可以寫 $pc.corp（前公司的勢力）、$pc.fixer（出身的中間人的 fixer id）、$pc.fixer_npc（他的 NPC id），例：["favor", "$pc.corp", 3]、["affinity", "$pc.fixer_npc", 5]。
+// 和事件同一套機制：問掛點 director.role（掛點由 director 宣告、creation 替主角回答），換代號用核心的 fillPlaceholders；沒有那個屬性（非企業出身沒有 $pc.corp）就換不到、
+// 那一筆整筆略過，不報錯（事件的規則，director/tokens.ts 的 settleTokens）。quest 不 import director（L6 之間不互相 import）：問掛點只要 k.hooks，換代號的函式在核心。
+// 只認 $pc 與 $pc.<屬性>：任務沒有登場角色與觸發點的代號，別的 $ 字串（feed、later 的句子）原樣留著。
+
+import type { Effect, GameState, Kernel } from '../../core'
+import { fillPlaceholders, isRecord } from '../../core'
+
+const ATTR_KEY = /^[a-z][a-z0-9_]*$/
+/** 主角代號：整個字串剛好是 $pc 或 $pc.<屬性>，或結尾是 _$pc.<屬性>（旗標名、計數器名）。 */
+const WHOLE = /^\$pc(?:\.[a-z][a-z0-9_]*)?$/
+const TAIL = /^[^\s$]+_\$pc(?:\.[a-z][a-z0-9_]*)?$/
+
+const isPcToken = (s: string): boolean => WHOLE.test(s) || TAIL.test(s)
+
+/** 這份結構（效果）裡有沒有主角代號（字串、物件的鍵）。 */
+export function usesPcToken(value: unknown): boolean {
+  if (typeof value === 'string') return isPcToken(value)
+  if (Array.isArray(value)) return value.some(usesPcToken)
+  if (isRecord(value)) return Object.entries(value).some(([key, v]) => (TAIL.test(key)) || usesPcToken(v))
+  return false
+}
+
+/** 換代號用的表：$pc 換成主角的 id，加上問 director.role 得到的 $pc.corp 等（同一個掛點、同樣的回答格式：鍵是小寫英數與底線、值是不空的字串）。 */
+export function pcIds(k: Pick<Kernel, 'hooks'>, state: GameState): Record<string, string> {
+  const id = state.pc ?? 'pc'
+  const out: Record<string, string> = {}
+  if (Object.hasOwn(state.actors, id)) {
+    for (const { result } of k.hooks.run('director.role', { state, actor: id })) {
+      if (!isRecord(result)) continue
+      for (const [key, v] of Object.entries(result)) {
+        const at = `pc.${key}`
+        if (ATTR_KEY.test(key) && typeof v === 'string' && v.length > 0 && out[at] === undefined) out[at] = v
+      }
+    }
+  }
+  return { ...out, pc: id }
+}
+
+/** feed、later 的句子裡夾著代號、結算時才換名字，不整筆略過（和事件的接縫一樣）。 */
+const SEAMS = new Set(['feed', 'later'])
+
+/**
+ * 結算前把效果裡的主角代號換成 id：換得到的換掉；換不到（沒有那個屬性）的效果整筆略過、不報錯（feed、later 例外，照舊留著）。
+ * 沒有用到主角代號的原樣回傳，不問掛點。
+ */
+export function settlePcTokens(k: Pick<Kernel, 'hooks'>, state: GameState, list: readonly Effect[]): Effect[] {
+  if (!list.some(usesPcToken)) return [...list]
+  const ids = pcIds(k, state)
+  const out: Effect[] = []
+  for (const e of list) {
+    if (!usesPcToken(e)) { out.push(e); continue }
+    const filled = fillPlaceholders(e, ids)
+    if (SEAMS.has(e.kind) || !usesPcToken(filled)) out.push(filled)
+  }
+  return out
+}

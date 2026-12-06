@@ -7,7 +7,7 @@
 // 出身的 kit_free（內容 origin 多讀 kit_free: [{ id, qty? }]）也由這裡給：不花點數，不檢查等級與類別；認不得的 id（構裝、SKIN……）留給別人。
 
 import type { BlueprintEntry, Change, FactionEntry, GameState, ItemEntry, Kernel, OriginEntry } from '../../core'
-import { clone, isRecord, productOf, productPrice } from '../../core'
+import { clone, isRecord, itemIsClothing, productOf, productPrice } from '../../core'
 import { styleSpec } from './look'
 
 interface DraftLike { origin?: string; originChoice?: { favor?: string }; gear?: unknown }
@@ -58,8 +58,11 @@ function ownedOf(k: Pick<Kernel, 'content'>, id: string, qty: number, from: 'kit
   const bp = gearBlueprint(k, id)
   if (bp) return { id, name: bp.name, category: bp.kind, slots: bp.kind === 'weapon' ? (bp.carry ? [bp.carry] : []) : [...(bp.covers ?? [])], qty, from }
   const item = k.content.get<ItemEntry>('item', id)
-  return item ? { id, name: item.name, category: item.category, qty, from } : undefined
+  return item ? { id, name: item.name, category: item.category, ...clothingSlots(item), qty, from } : undefined
 }
+
+/** 服裝物品寫了 covers 的，清單上列它佔的穿著格（M7-small-16；和護甲設計圖的 slots 一樣）。 */
+const clothingSlots = (item: ItemEntry): { slots?: string[] } => (itemIsClothing(item) && Array.isArray(item.covers) && item.covers.length > 0 ? { slots: [...item.covers] } : {})
 
 /** 出身白給的：{ id, qty? } 的清單。 */
 function kitOf(k: Pick<Kernel, 'content'>, draft: DraftLike): Array<{ id: string; qty: number }> {
@@ -157,7 +160,7 @@ export function catalogAnswer(k: Kernel, p: CatalogPayloadLike): { gear: Catalog
     for (const it of k.content.list<ItemEntry & { adult?: unknown; available?: unknown; creation?: unknown; brand?: unknown }>('item')) {
       if (it.creation === false || it.category === 'drug' || it.adult === true || !p.limits.gearKinds.includes(it.category) || it.grade > p.limits.gearGradeMax) continue
       const price = it.price ?? 0
-      gear.push({ id: it.id, name: it.name, desc: it.desc, grade: it.grade, brand: typeof it.brand === 'string' ? it.brand : '', price, points: gearPointsOf(price, p.limits), category: it.category, block: availableBlock(k, p.draft, it) })
+      gear.push({ id: it.id, name: it.name, desc: it.desc, grade: it.grade, brand: typeof it.brand === 'string' ? it.brand : '', price, points: gearPointsOf(price, p.limits), category: it.category, ...clothingSlots(it), block: availableBlock(k, p.draft, it) })
     }
   }
   if (k.content.hasKind('blueprint')) {

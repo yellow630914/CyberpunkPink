@@ -136,7 +136,7 @@ import { PASSIVE_SOURCE_NAMES, bridgeParamEffect, paramStatId, treeTierOf } from
 import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
-import { FORMAL_CONTENT, formalStartFeature } from '../data/formal'
+import { FORMAL_CONTENT } from '../data/formal'
 import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges, demoSinkChanges, demoVehicleChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft, LookPrivate } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, privateBlock, privateDraft, privateOf, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, kinkRoll, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
@@ -225,6 +225,7 @@ export const useEngine = defineStore('engine', () => {
   // 示意世界包（ui/src/data/demo；dev/work/M2-plan.md 使用者定案第 5 項）：引擎不再匯入內容，所以畫面自己帶一份，開新局時載入。
   // 測試自帶最小假資料（testContent）時不載入它。
   // 開局站在哪（示意包的起點）是 game.new 掛點給的變更（demoStartFeature），不另開一份報告，所以紀錄一開始是空的。
+  // 正式世界不用介面接：建角提交時引擎的 home 照出身的 residence 換家、放人（M7-small-16）。
   // 成人場景的模式（設定 scene_mode，預設精簡；下一場生效）：每個新建的引擎都套上現在的設定
   let sceneModeNow: SceneMode = 'simple'
   // 完整保留最近幾則日誌（M7-log-ui-2；設定「顯示」頁）：玩家的設定、跟著這台機器；每個新建的引擎都再設一次（引擎夾在 50～5000）
@@ -338,7 +339,7 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
   let promptsetNow: unknown
-  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = false): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(formal ? [formalStartFeature()] : demo ? [demoStartFeature()] : []), ...features], content: [...(formal ? FORMAL_CONTENT : demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
+  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = false): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(!formal && demo ? [demoStartFeature()] : []), ...features], content: [...(formal ? FORMAL_CONTENT : demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
   const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); return g }
   /** 現在這個引擎載的世界（開新局可以換；讀檔照存檔記的換）。一開始是示意世界：沒有主角的墊底引擎與測試用它，畫面開新局時預設換成正式世界 */
   const worldKind = ref<WorldKind>('demo')
@@ -370,7 +371,7 @@ export const useEngine = defineStore('engine', () => {
    * 內建的包出錯會丟錯：回傳 error。
    */
   function previewPacks(list: readonly unknown[], kind: WorldKind = worldKind.value): { report: LoadReport; error?: undefined } | { report?: undefined; error: string } {
-    try { return { report: previewWorld(list, kind === 'formal' ? { features: [...allFeatures(), formalStartFeature()], content: FORMAL_CONTENT } : { features: [...allFeatures(), demoStartFeature()], content: [withDemoOrigins(CORE_PACK), demoPack()] }).report } } catch (e) { return { error: (e as Error).message } }
+    try { return { report: previewWorld(list, kind === 'formal' ? { features: allFeatures(), content: FORMAL_CONTENT } : { features: [...allFeatures(), demoStartFeature()], content: [withDemoOrigins(CORE_PACK), demoPack()] }).report } } catch (e) { return { error: (e as Error).message } }
   }
   /** 這一局是用「示意模式」開的（開新局的開關；關著沒有任何示意捷徑）。讀檔、測試自帶內容時是 false */
   const demoMode = ref(false)

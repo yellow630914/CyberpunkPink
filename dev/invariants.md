@@ -3569,6 +3569,16 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2680 | **條件 `home_visitor { overnight? }` 現算「家裡有訪客留下來過夜」**：`overnight: true`＝家（主屋）現在有一位訪客的 `Visitor.overnight` 為真；`false`＝有訪客在家而且沒有要過夜；不寫＝有任何訪客；沒有家、沒有訪客不成立；留他過夜（`stayOverDraft`，同床也算）後成立、半夜還在；**只看還在家裡的訪客**：隔天 08:00 他離開（`Visitor` 那一筆整筆拿掉）後不成立，引擎不記「上一次誰過夜」（最小讀法）；兩位訪客一位過夜、一位不過夜時兩個方向各自成立，過夜的那位走了之後 `overnight: true` 不成立；住戶不是訪客；說明句是完整的一句話。**不立旗標 `home:guest_overnight`**。與效果 `home_visitor`（帶人上門）同名不同種，兩個登錄表各管各的 | DOWNTIME 7.9 節；M7-small-14 問題 4；ADR 0070 第四節 | `tests/features/M7-small-15.test.ts`「不變式 2680」 |
 | 2681 | **`home_visitor` 的格式與參數表；`hm_res_jealous` 用它**：`overnight` 只能是 `true`／`false`（不寫也行），多寫的欄位擋下；參數表 `params/condition/home_visitor.json` 登記在 `params/index.ts`；EVENTS_CITY 的 `hm_res_jealous` 的條件是 `all [ home_resident { type: cohabit }, home_visitor { overnight: true } ]`，文件裡不再有 `home:guest_overnight`，轉換器照常讀進包、`rejected` 0 | DATA 1.3 節（條件的參數表）；ADR 0070 第四節 | `tests/features/M7-small-15.test.ts`「不變式 2681」；`tests/data/M7-data-params.test.ts`；`tools/import` 的 events 轉換（`events.py`，rejected 0） |
 
+## M7-small-17（任務的效果指到前公司與出身的中間人：`$pc.corp`、`$pc.fixer`、`$pc.fixer_npc`；M7-small-15 問題 1 與總指揮審定；dev/work/M7-small-17.md、dev/adr/0071）
+
+測試在 `tests/features/M7-small-17.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2682 | **任務效果的 `$pc.corp`：結算前換成主角的前公司，沒有前公司整筆略過**：任務的效果（結果的 `effects`、結局的 `reward.effects`、期限的 `on_expire` 都經 `Run.effects`）結算前，`quest/roles.ts` 的 `settlePcTokens` 問掛點 `director.role`（和事件同一個掛點、同一份 creation 的回答，不 import director）把 `$pc`、`$pc.<屬性>` 換成 id；企業出身完成任務點，`["favor", "$pc.corp", 3]`（或物件寫法）加在選的那一家身上、別家不動，選另一家就加在另一家；`hostility` 同樣；非企業出身（舊港、蜂巢）與沒有出身記號的主角，那一筆整筆略過、不報錯、不動任何企業，同一份結果裡別的效果與旗標照常結算；沒有用到主角代號的效果原樣結算 | EVENTS 2.1 節；DATA 14.4、14.6 節；ADR 0070 第三節；ADR 0071 | `tests/features/M7-small-17.test.ts`「不變式 2682」 |
+| 2683 | **任務效果的 `$pc.fixer_npc`、`$pc.fixer`**：`["affinity", "$pc.fixer_npc", 5]` 加在主角出身的中間人的 NPC 身上（企業出身是阿蓮、舊港出身是陸伯，另一位不動）；同一份結果裡 `$pc.corp` 與 `$pc.fixer_npc` 各算各的；沒有中間人的出身（蜂巢）與沒有記號的主角，那一筆整筆略過、不報錯 | CHARACTER 第 2 節；ADR 0070 第三節；ADR 0071 | `tests/features/M7-small-17.test.ts`「不變式 2683」 |
+| 2684 | **載入時含主角代號的效果不被當成「查不到勢力」；只認 `$pc` 與 `$pc.<屬性>`**：`convertEffects` 後的格式檢查（`validateEffects`）對含 `$pc…` 代號的效果不驗（key 是代號、查不到勢力的 id；等結算換成 id），種類沒有人註冊照舊擋（載入丟錯，訊息含種類名）；`usesPcToken` 認整個字串 `$pc.corp`、結尾 `_$pc.fixer`、物件的鍵結尾，不認句子裡夾著的 `$500`、也不認 `$a.faction`（任務沒有登場角色與觸發點的代號）；`feed`、`later` 含代號時只換、不略過（句子裡的代號照舊留給結算換名字） | DATA 14.4 節；ADR 0071 | `tests/features/M7-small-17.test.ts`「不變式 2684」 |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

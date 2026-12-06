@@ -4,7 +4,8 @@
 這八種沒有從設計書轉的轉換器（原本就是設計書的轉寫，或設計書就是這份暫定名單），所以原樣複製 engine/data 的 JSON：
 ability、path、origin、arena_foe、deep_sea、maze_table、net_site、npc_life。**不改任何值、不補沒有的欄**。
 - encounter 不搬（AUDIT 題 U1，等使用者決定）。
-- origin 先照 engine/data 搬，再從 CHARACTER 2.2 節的兩張表補 kit_free、suggested（IMP-41，題 U2 選 (b)；engine/data 不動，ui 的 withDemoOrigins 之後可以拿掉）。
+- origin 先照 engine/data 搬，再從 CHARACTER 2.2 節的兩張表補 kit_free、suggested（IMP-41，題 U2 選 (b)；engine/data 不動，ui 的 withDemoOrigins 之後可以拿掉）；
+  2.3 節的表補 residence（開局的住處 id；M7-small-16，dev/adr/0072）。
 - deep_sea 的 sediment、habit 是暫定值（題 U3；CYBERSPACE 8.6 已寫上現值並標暫定），照搬。
 - 讀 engine/data 底下的 JSON 原檔；BASE_PACK 的組法見 engine/data/index.ts（pick(true)）。
 - 出處：每一筆的 doc 是複製來源的 JSON 檔，section 是該檔在 engine/data/index.ts SOURCES 記的設計書章節，line 是 0。
@@ -42,7 +43,7 @@ SOURCES: dict[str, tuple[str, str]] = {
 KINDS = list(SOURCES)
 
 CHARACTER_DOC = 'docs/systems/CHARACTER.md'
-KIT_SECTION = 'CHARACTER 第 2 節表；kit_free、suggested 取自 2.2 節（IMP-41）'
+KIT_SECTION = 'CHARACTER 第 2 節表；kit_free、suggested 取自 2.2 節（IMP-41）；residence 取自 2.3 節（M7-small-16）'
 _ID = re.compile(r'`([a-z][a-z0-9_]*)`(?:\s*×\s*(\d+))?')
 
 
@@ -62,7 +63,7 @@ def parse_kits(doc_path: str | None = None) -> dict[str, dict]:
     with open(path, encoding='utf-8') as f:
         lines = f.read().split('\n')
     start = next(i for i, l in enumerate(lines) if l.startswith('### 2.2 '))
-    end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith('## '))
+    end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith('## ') or lines[i].startswith('### '))   # 到 2.3 節（M7-small-16）或第 3 節為止
     out: dict[str, dict] = {}
     table = 0
     prev_table_row = False
@@ -84,6 +85,37 @@ def parse_kits(doc_path: str | None = None) -> dict[str, dict]:
             rec['suggested_gear'] = _ids(cells[1])
             rec['suggested_bridge'] = (_ids(cells[2]) or [{}])[0].get('id')   # IMP-45：第三欄 suggested.bridge（沒寫是 —）
     return out
+
+
+def parse_residences(doc_path: str | None = None) -> dict[str, dict]:
+    """M7-small-16（dev/adr/0072）：CHARACTER 2.3 節的表（| 出身 | `residence` | 依據 |）→ {出身名: {residence, line}}。第 2 欄是住處的 id。"""
+    path = doc_path or os.path.join(ROOT, CHARACTER_DOC)
+    with open(path, encoding='utf-8') as f:
+        lines = f.read().split('\n')
+    start = next((i for i, l in enumerate(lines) if l.startswith('### 2.3 ')), None)
+    if start is None:
+        return {}
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith('## ') or lines[i].startswith('### ')), len(lines))
+    out: dict[str, dict] = {}
+    for i in range(start, end):
+        l = lines[i]
+        if not l.startswith('|'):
+            continue
+        cells = [c.strip() for c in l.strip().strip('|').split('|')]
+        if cells[0] in ('出身',) or set(cells[0]) <= set('-: '):
+            continue
+        ids = _ids(cells[1]) if len(cells) > 1 else []
+        if ids:
+            out[cells[0]] = {'residence': ids[0]['id'], 'line': i + 1}
+    return out
+
+
+def apply_residences(origins: list[dict], residences: dict[str, dict]) -> None:
+    """把 residence（開局的住處 id）補到表上有的出身（原地改，接在 suggested 後面）；表上沒有的出身不寫（引擎用標了 start 的住處）。"""
+    for o in origins:
+        r = residences.get(o['name'])
+        if r:
+            o['residence'] = r['residence']
 
 
 def apply_kits(origins: list[dict], kits: dict[str, dict]) -> dict[str, dict]:
@@ -109,6 +141,7 @@ def convert(data_dir: str | None = None) -> dict[str, tuple[list[dict], dict]]:
         srcs = {e['id']: {'doc': doc, 'section': section, 'line': 0} for e in entries}
         if kind == 'origin':
             srcs.update(apply_kits(entries, parse_kits()))
+            apply_residences(entries, parse_residences())   # M7-small-16：開局的住處（CHARACTER 2.3 節）
         res[kind] = (entries, srcs)
     return res
 

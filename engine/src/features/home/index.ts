@@ -12,6 +12,8 @@
 //   掛點  bill.collect（每一處一項：家叫 rent、安全屋叫 rent:<id>；買斷的是管理費）、bill.settled（沒付成就累計欠繳週數，欠到 lock_weeks 週門鎖被換掉，付清才開）：
 //         宣告在 features/bills，這裡只掛處理函式；
 //   掛鉤  game.new（內容裡有 start 的住處，主角一開始就租著它、不收押金）、save.loaded（舊存檔的 ext.rest.home 搬成一個家，搬完清掉）、time.passed（工期到了：發 home.built）
+//         report.before（建角提交 creation.commit：照出身的 residence 換家，人還沒站在街區時用 world 的效果 move 放到那一處；start.ts，M7-small-16，dev/adr/0071）
+//   內容  出身（origin）多讀選填的 residence（開局的住處 id；ready 擋查不到的）
 //   格子  usesOf：人站在自己住處的設施上（每個住處每一級都有版面：自己的或內建的）列「回家」（鎖著的灰掉）；在家的地圖上站在大門列「出門」；peopleOn：家的地圖上回答住戶、家務、訪客站的格子（presence.ts；位置由 people.ts 的 personSpot 推導，不存檔）
 //   狀態  state.ext.home：{ bases: Record<id, Base>, main, seq, inside }（形狀見 model.ts；只經由報告裡的 ext 變更寫）
 //
@@ -54,6 +56,7 @@ import { installShop, readyShop } from './shopInstall'
 import { shopLines, shopSettled } from './shop'
 import { MANAGER_ACTION, shopRuleProblems } from './shopModel'
 import { installSleep } from './sleep'
+import { installStart, originResidenceProblems } from './start'
 import { craftStock, stashCount, stockLeft, takeStock } from './stash'
 import {
   BLOCK_KIND, DEFAULT_STAFF_JOBS, EXT, LEGACY_FIELD, LEGACY_EXT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, STAFF_KIND, basesHere, blankHome, homeRules, homeLayout, isText, modEntry, modProblems, orderedBases, readHome,
@@ -303,15 +306,8 @@ export const homeFeature: Feature = {
       return all.length > 0 ? all : undefined
     })
 
-    // ---- 開新局：有 start 的住處，主角一開始就租著它（不收押金） ----
-    k.hooks.on('game.new', OWNER, () => {
-      const start = k.content.list<ResidenceEntry>(RESIDENCE_KIND).find((r) => r.start === true)
-      if (!start) return undefined
-      const h = blankHome()
-      h.bases[start.id] = newBase(start, { home: true })
-      h.main = start.id
-      return [writeHome(h)]
-    })
+    // ---- 開新局：有 start 的住處，主角一開始就租著它（不收押金）；建角提交時照出身的 residence 換家、放到那一處的街區（start.ts；M7-small-16） ----
+    installStart(k)
 
     // ---- 讀檔：M2 的存檔把住處放在 ext.rest.home，搬成一個家 ----
     k.hooks.on('save.loaded', OWNER, ({ state }) => migrateLegacy(k, state))
@@ -430,7 +426,8 @@ export const homeFeature: Feature = {
 
   ready(k) {
     readyPeople(k)
-    const problems: string[] = [...readyShop(k)]
+    // 出身的 residence 要是住處的 id（M7-small-16）
+    const problems: string[] = [...readyShop(k), ...originResidenceProblems(k)]
     // 住處的街區與設施要真的在（block 是 world 的內容種類；沒有裝世界就不檢查）
     const hasBlocks = k.content.hasKind(BLOCK_KIND)
     for (const r of k.content.list<ResidenceEntry>(RESIDENCE_KIND)) {

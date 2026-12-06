@@ -10,6 +10,7 @@
 import type { Condition, Effect, GameState, Kernel } from '../../core'
 import { blankState, effectCtx, isRecord, isSafeInt } from '../../core'
 import { counterDef, isFlagName, questEntries, questRules, storyFlag } from './model'
+import { usesPcToken } from './roles'
 
 export interface ConvertOpts {
   /** 要不要查看別的內容的項目（預設 true） */
@@ -354,6 +355,8 @@ function validateEffects(k: Kernel, effects: Effect[], path: string): string[] {
   try { ctx = effectCtx(k, blankState(0), { source: 'builtin' }) } catch { return out }
   effects.forEach((e, i) => {
     if (STATE_DEPENDENT.has(e.kind)) return
+    // 含 $pc.corp 等主角代號的效果要等結算時換成 id 才驗得完整（事件同樣；種類有沒有人註冊在 convertEffects 查）
+    if (usesPcToken(e)) return
     try { out.push(...k.effects.validate([e], ctx, `${path}[${i}]`)) } catch { /* 要看狀態的檢查在空白狀態上做不了：略過 */ }
   })
   return out

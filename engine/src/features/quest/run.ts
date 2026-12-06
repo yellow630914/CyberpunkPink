@@ -26,6 +26,7 @@ import { blockedFlags, nodeBlocked } from './exclusive'
 import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
+import { settlePcTokens } from './roles'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
@@ -128,6 +129,8 @@ class Run {
   }
 
   effects(list: Effect[]): void {
+    // 主角代號（$pc.corp 等；roles.ts）：結算前換成 id，換不到的那一筆整筆略過
+    list = settlePcTokens(this.k, this.work, list)
     if (list.length === 0) return
     const res = this.k.effects.resolve(list, effectCtx(this.k, this.work, { source: 'builtin' }))
     if (res.errors.length > 0) {

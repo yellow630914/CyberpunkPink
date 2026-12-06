@@ -177,6 +177,7 @@
 - **tags**：`pc_unwilling`、`tendency:支配`、`tendency:束縛`、`tendency:恩與債`、`male_partner`（default、masc）、`female_partner`（yuri）。`male_partner` 關掉時改用 yuri 的特勤射手。
 - **fails_commission**：true。
 - **fallback**：`df_police_cell_plain`：做筆錄、繳罰金或拘留兩天，夜班的巡警只是一直來敲鐵門。
+- **旗標**（IMP-47；IMP-46 問題 5）：被拘留過就立旗標 `df:detained`（第一段每個選項、成功或失敗都立，事件沒有「共通的結果」欄位，所以逐支寫；masc 版第一段的 `fine` 整格換掉，旗標也一起寫回去）；BOND_QUESTS 的 `ex_kajiwara` 開頭讀它（`any [ flag fc_police_end_dirty, flag df:detained ]`）。
 
 ##### default
 
@@ -184,11 +185,11 @@
 
 **第一段：筆錄**。他說罰金照區的費率算，算出來的數字讓你自己看；你也可以打一通電話。
 
-- 「付罰金。」`id: fine` `cred −1000`、`hostility police −3`、`time 4`；不進第二段。
-- 「跟督察談，把案子改小。」`id: talk` 交涉 DC 13｜大成功：改成口頭警告，`hostility police −5`，不進第二段；成功：罰金減半，付了就走；失敗：照原價，付不出就進第二段；大失敗：他加一條妨礙公務，`hostility police +3`。
-- 「讓督察換一種方式收。」`id: seduce` 誘惑 DC 13｜成功：他把證物袋推回給你，說今晚的筆錄可以寫得很短；失敗：他收了你的好意，但罰單照開一半。
+- 「付罰金。」`id: fine` `cred −1000`、`hostility police −3`、`time 4`、`flag df:detained`；不進第二段。
+- 「跟督察談，把案子改小。」`id: talk` 交涉 DC 13｜大成功：改成口頭警告，`hostility police −5`、`flag df:detained`，不進第二段；成功：罰金減半，付了就走，`flag df:detained`；失敗：照原價，付不出就進第二段，`flag df:detained`；大失敗：他加一條妨礙公務，`hostility police +3`、`flag df:detained`。
+- 「讓督察換一種方式收。」`id: seduce` 誘惑 DC 13｜成功：他把證物袋推回給你，說今晚的筆錄可以寫得很短，`flag df:detained`；失敗：他收了你的好意，但罰單照開一半，`flag df:detained`。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
-- 「打電話叫人來保。」`id: call` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`：`owed $d small`、`cred −500`、`time 4`。
+- 「打電話叫人來保。」`id: call` `need: any [ roster_has, has_favor { dir: owed_to_pc } ]`：`owed $d small`、`cred −500`、`time 4`、`flag df:detained`。
 
 **第二段：拘留夜**。付不出錢的人留兩天。半夜，值夜班的巡警打開你那一間的鐵門，說他可以替你把拘留的時數改短，條件你自己猜。
 
@@ -202,7 +203,7 @@
 
 **開場**：你在拘留所的鐵椅上醒來，雙手被銬在桌腳上，督察把你的橋 ID 唸了兩遍，說你打倒三個巡警，罰金要加倍。值夜班的巡警站在門口，一直看著你被撕破的上衣。
 
-- **第一段**：`inherit default.stages.0`；patch：`{ fine: { outcomes: { any: [cred −2000, hostility police −3, time 4] } }, seduce: { adult_scene: { circles: [[$pc, $a, $b]] } } }`；開場改成：罰金加倍（`cred −2000`），其他
+- **第一段**：`inherit default.stages.0`；patch：`{ fine: { outcomes: { any: [cred −2000, hostility police −3, time 4, flag df:detained] } }, seduce: { adult_scene: { circles: [[$pc, $a, $b]] } } }`；開場改成：罰金加倍（`cred −2000`），其他
   - 註：「罰金加倍」：`any` 整格換掉，所以把原本的 `hostility police −3`、`time 4` 一起寫回去（只寫 `cred −2000` 會洗掉其他效果）。
 - **第二段**：`inherit default.stages.1`；adult_scene：`adult_scene: { circles: [[$pc, $a, $b]] }`；開場改成：半夜，巡警帶著督察一起下來。
   - 註：兩個場景（favor、refuse）都改成 circles [[$pc, $a, $b]]；督察與巡警一起下來。

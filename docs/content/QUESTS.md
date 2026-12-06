@@ -2776,10 +2776,10 @@
 1. **抵押品**（第 3 段）｜at：`block` 蜂巢・四號塔（柚的房間）｜條件：開頭｜kind：`choice`
    柚說他沒事。他房間門口的鞋櫃上壓著一張伊甸園的通知。看到通知之後，同時開始倒數 `cp_yuzu_clock`：六十天（他的生日）。
    選項：
-   - 看到通知（調查 DC 10）：成功：設 `cp_yuzu_secret`；設 `cp_yuzu_clock`
-   - 讓他自己說（交涉 DC 13）：成功：設 `cp_yuzu_secret`；設 `cp_yuzu_clock`
+   - 看到通知（調查 DC 10）：成功：設 `cp_yuzu_secret`；設 `cp_yuzu_clock`；`later { npc: npc_yuzu, after_hours: 1440, flags: [cp_yuzu_taken], requires: { flags_none: [cp_yuzu_paid, cp_yuzu_held, cp_yuzu_pick_tear] } }`
+   - 讓他自己說（交涉 DC 13）：成功：設 `cp_yuzu_secret`；設 `cp_yuzu_clock`；`later { npc: npc_yuzu, after_hours: 1440, flags: [cp_yuzu_taken], requires: { flags_none: [cp_yuzu_paid, cp_yuzu_held, cp_yuzu_pick_tear] } }`
 2. **那筆債**（第 4 段）◌⏳｜at：`block` 四十二番街・中城段・北（伊甸園的分店）｜條件：`cp_yuzu_secret`；柚親密度 60 以上｜kind：`choice`
-   倒數還沒到時才能選。倒數到了還沒選：設 `cp_yuzu_taken`（期限，DATA 14.9 節；引擎沒有對應的期限寫法，暫定）。
+   倒數還沒到時才能選。倒數 60 天（1440 小時）由 ① 的 `later` 計時（DOC-Q3 審定 Q6），到期時還沒選（沒有 `cp_yuzu_paid`、`cp_yuzu_held`、`cp_yuzu_pick_tear`）才設 `cp_yuzu_taken`；已經選了就作廢，不立旗標。
    選項：
    - 替他還：成功：付 C$12000；設 `cp_yuzu_paid`。敘述：可以分兩次付，第二次在到期前；柚堅持寫一張借據給主角，每週還 C$100。
    - 買下來：成功：付 C$8000；設 `cp_yuzu_held`。敘述：從伊甸園買下他的契約，主角成為持約人（LEWD_SYSTEM 7.5 節）。柚說他願意。
@@ -2922,7 +2922,7 @@
 **結局**
 
 - **公開直播**（`cp_shiori_end_live`）：物品「小鳥的鏡頭」。敘述：橋權解除，詩織的頻道一次 `subs +3,000`（訂閱 +30% 的差額）、她的公信力 +5，主角在四十二番街的豔名 +5。之後她每週有一集節目專門走玻璃岸以外的路。獨特零件「小鳥的鏡頭」（II，直播的開場熱度 +5）。
-- **私下交易**（`cp_shiori_end_deal`）：物品「小鳥的鏡頭」。敘述：橋權解除，主角欠一之瀨雅臣一個中的人情（他之後會來討：一件緋櫻銀行的討債委託，報酬照付）。詩織留隊。獨特零件「小鳥的鏡頭」（II）。
+- **私下交易**（`cp_shiori_end_deal`）：物品「小鳥的鏡頭」；`owed 一之瀨雅臣 mid`。敘述：橋權解除，主角欠一之瀨雅臣一個中的人情（他之後會來討：一件緋櫻銀行的討債委託，報酬照付）。詩織留隊。獨特零件「小鳥的鏡頭」（II）。
 - **跟車回去**（`cp_shiori_end_home`）：物品「小鳥」。敘述：詩織離開名冊，不再回來；之後只在玻璃岸的街頭事件裡出現，她穿著訂製的洋裝，左手無名指上又戴著戒指，看到主角時會用敬語點頭。主角留下那架無人機，獨特零件「小鳥」（I，一架攝影無人機，沒有直播的加成）。有 `cp_shiori_sold` 時另得 C$13,000，豔名在四十二番街 −5（有人看到主角下車時手上拿著什麼）。
 
 **什麼時候離開**：`cp_shiori_left`。另外，主角當面對她說「回家吧」兩次以上（對話選項，第二次要確認），她會在下一次結帳時離開名冊，線直接跳到 ④ 的「跟車回去」。
@@ -6204,30 +6204,62 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：在蜜糖會的元老與少壯之間，替姐妹們選一條路。
 - **系列 id**：`fc_honey`
-- **開頭**：`start.kind: npc`（蘿莎，四十二番街中城段・南的糖罐）。條件：蜜糖會好感 ≥ 40；信譽 熟面孔。
+- **開頭**：`npc`（蘿莎在糖罐）；條件：蜜糖會好感 40 以上；信譽熟面孔。
+- **開頭的說明**：四十二番街中城段・南的糖罐。
 - **標籤**：無。
 
 **任務點**
 
-1. **糖罐的會費**（`dues`）｜at：`block` 四十二番街中城段・南（糖罐）｜條件：開頭｜kind：choice → check
-   - ✕ 繳會費（II 級委託報酬下限的一半）／在互助診所值一班（醫療 DC 13）。
-   - 值班的夜裡，一位客人在走廊對姐妹動手。威嚇 DC 13 把他請出去；失敗時打一場（糖罐的客人，生成，II 級雜兵 ×2）。
-   - `fc_honey_member`；蜜糖會好感 +5；臂章一枚（獨特外皮「姐妹的臂章」，II 級）。
-2. **地下路線的一段護送**（`route`）｜at：`block` 四十二番街中城段・南（地下層入口）｜條件：`fc_honey_member`；蜜糖會好感 ≥ 50｜kind：委託副本
+1. **糖罐的會費**（`dues`）｜at：`block` 四十二番街中城段・南（糖罐）｜條件：開頭｜kind：`choice`
+   選項：
+   - 繳會費：成功：設 `fc_honey_member`；蜜糖會好感 +5。敘述：會費是 II 級委託報酬下限的一半；發一枚臂章（獨特外皮「姐妹的臂章」，II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+   - 在互助診所值一班（醫療 DC 13）：成功：設 `fc_honey_shift`
+1a. **糖罐的會費：走廊**（`dues`）｜at：同上｜條件：`fc_honey_shift`｜kind：`check`
+   值班的夜裡，一位客人在走廊對姐妹動手。
+   檢定：威嚇 DC 13。
+   成功：設 `fc_honey_member`；蜜糖會好感 +5。敘述：把他請出去；發一枚臂章（獨特外皮「姐妹的臂章」，II 級；暫寫在敘述）。
+   失敗：設 `fc_honey_brawl`。
+1b. **糖罐的會費：動手**（`dues`）｜at：同上｜條件：`fc_honey_brawl`｜kind：`combat`
+   戰鬥：酒客 ×2（原本：糖罐的客人，生成，II 級雜兵；暫定改用酒客）。等級：II。
+   成功：設 `fc_honey_member`；蜜糖會好感 +5。敘述：發一枚臂章（獨特外皮「姐妹的臂章」，II 級；暫寫在敘述）。
+2. **地下路線的一段護送**（`route`）｜at：`block` 四十二番街中城段・南（地下層入口）｜條件：`fc_honey_member`；蜜糖會好感 50 以上｜kind：委託副本
    - 護送，主面現實，小型 3 階段：出發前的安排〔現實、內海、輿論〕→ 路上（地下層的月台市、排水大廳）〔現實〕→ 抵達（鏽帶薔薇驛的一輛卡車）〔現實〕。要送的是一位剛逃出契約的姐妹。
    - 追的是伊甸園：回收員、契約保全（II 級）。戰敗事件 `contract`。直播目標：不開播（開播則路線曝光，蜜糖會好感 −10）。
-   - `fc_honey_route_done`；蜜糖會好感 +10；地下路線之後可以用（好感 60 的效果提前）。
-3. **會內路線之爭**（`split`）｜at：`block` 四十二番街中城段・南（糖罐 2F）｜條件：`fc_honey_route_done`；蜜糖會好感 ≥ 80；信譽 有號｜kind：choice（→ combat、check）
-   - 金恩雅私下找你：她要你進樂園確認妹妹在哪一層。蘿莎另外找你：恩雅動手之前，把她攔下來。
-   - ✕ 站元老：恩雅帶人出發的那一晚擋在糖罐門口。交涉 DC 19；失敗時打一場：「辣椒」（金恩雅的替身）、糖衣保鑣 ×1（II 級）。
-   - ✕ 站少壯：進樂園探路（`fc_eden_member` 時直接知道；否則隱匿 DC 19 從服務層摸到 B1），把樓層交給恩雅。旗標 `fc_honey_sister_found`。
-   - ✕ 兩邊都不站：找到妹妹（方法同上），交涉 DC 16 讓她說真話。旗標 `fc_honey_sister_found`、`fc_honey_sister_wants:<out|stay>`。
+   成功：設 `fc_honey_route_done`；蜜糖會好感 +10。敘述：地下路線之後可以用（好感 60 的效果提前）。
+3. **會內路線之爭**（`split`）｜at：`block` 四十二番街中城段・南（糖罐 2F）｜條件：`fc_honey_route_done`；蜜糖會好感 80 以上；信譽有號｜kind：`choice`
+   金恩雅私下找你：她要你進樂園確認妹妹在哪一層。蘿莎另外找你：恩雅動手之前，把她攔下來。
+   選項：
+   - 站元老：成功：設 `fc_honey_pick_elders`
+   - 站少壯：成功：設 `fc_honey_pick_war`
+   - 兩邊都不站：成功：設 `fc_honey_pick_sister`
+3a. **站元老：擋在門口**（`split`）｜at：同上｜條件：`fc_honey_pick_elders`｜kind：`check`
+   恩雅帶人出發的那一晚擋在糖罐門口。
+   檢定：交涉 DC 19。
+   成功：設 `fc_honey_end_elders`。
+   失敗：設 `fc_honey_elders_fight`。
+3b. **站元老：動手**（`split`）｜at：同上｜條件：`fc_honey_elders_fight`｜kind：`combat`
+   戰鬥：「辣椒」×1（金恩雅的替身，`en_honey_firebrand`，具名）、糖衣保鑣 ×1。等級：II。
+   成功：設 `fc_honey_end_elders`。
+3c. **站少壯：探路**（`split`）｜at：不寫 at（樂園服務層；`site` 沒有對得上的街區，暫定）｜條件：`fc_honey_pick_war`｜kind：`choice`
+   進樂園探路，把樓層交給恩雅。
+   選項：
+   - 直接知道樓層（`fc_eden_member`）：成功：設 `fc_honey_sister_found`；設 `fc_honey_end_war`
+   - 從服務層摸到 B1（隱匿 DC 19）：成功：設 `fc_honey_sister_found`；設 `fc_honey_end_war`
+3d. **兩邊都不站：找到妹妹**（`split`）｜at：不寫 at（樂園服務層）｜條件：`fc_honey_pick_sister`｜kind：`choice`
+   找到妹妹（方法同 3c）。
+   選項：
+   - 直接知道樓層（`fc_eden_member`）：成功：設 `fc_honey_sister_found`
+   - 從服務層摸到 B1（隱匿 DC 19）：成功：設 `fc_honey_sister_found`
+3e. **兩邊都不站：她說真話**（`split`）｜at：不寫 at｜條件：`fc_honey_sister_found`；`fc_honey_pick_sister`｜kind：`check`
+   交涉讓她說真話。她想出來或想留下，兩種都導向結局「妹妹自己選」（引擎沒有帶參數的旗標，暫定：`fc_honey_sister_wants:<out|stay>` 寫成本文）。
+   檢定：交涉 DC 16。
+   成功：設 `fc_honey_end_sister`。
 
 **結局**
 
-- **元老勝**（`fc_honey_end_elders`）：只守不攻延續；互助診所便宜一級；蘿莎親密度 +15、金恩雅 −20。計數器不動。歷練點 60。
-- **少壯勝**（`fc_honey_end_war`）：蜜糖會對伊甸園開戰。`district_state { district: kabuki42, state: gang_war, days: 7 }`（四十二番街一週的區域狀態「開戰」，回收員與蜜糖會在每條巷口對峙）；旗標 `fc_honey_war_week`（勢力事件 `weight_mods` ×2，E33；一週後由 `later` 清掉）；伊甸園對蜜糖會好感高的人敵對值 +10；蘿莎和伊甸園的默契破了，她離開糖罐一陣子。金恩雅親密度 +15。計數器 `contract` −1。歷練點 60。
-- **妹妹自己選**（`fc_honey_end_sister`）：她想出來時，恩雅不再開戰，改成一件只救一個人的委託（之後發出）；她想留下時，恩雅放下打火機，兩派和好。蘿莎與恩雅親密度各 +5。計數器不動。歷練點 60。
+- **元老勝**（`fc_honey_end_elders`）：歷練點 60；蘿莎親密度 +15；金恩雅親密度 −20。敘述：只守不攻延續；互助診所便宜一級。計數器不動。
+- **少壯勝**（`fc_honey_end_war`）：歷練點 60；金恩雅親密度 +15；`contract −1`。敘述：蜜糖會對伊甸園開戰，四十二番街一週的區域狀態「開戰」（`district_state { district: kabuki42, state: gang_war, days: 7 }`，回收員與蜜糖會在每條巷口對峙），旗標 `fc_honey_war_week`（勢力事件 `weight_mods` ×2，E33，一週後由 `later` 清掉），伊甸園對蜜糖會好感高的人敵對值 +10（引擎沒有對應寫法），蘿莎和伊甸園的默契破了，她離開糖罐一陣子。
+- **妹妹自己選**（`fc_honey_end_sister`）：歷練點 60；蘿莎親密度 +5；金恩雅親密度 +5。敘述：她想出來時，恩雅不再開戰，改成一件只救一個人的委託（之後發出）；她想留下時，恩雅放下打火機，兩派和好。計數器不動。
 
 **可錯過／互斥／期限**
 
@@ -6250,37 +6282,81 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：替胭脂堂選下一任堂主。
 - **系列 id**：`fc_rouge`
-- **開頭**：`start.kind: npc`（陸伯，舊港碼頭海棠樓 1F 的茶座）。條件：胭脂堂好感 ≥ 40；信譽 熟面孔。
+- **開頭**：`npc`（陸伯在舊港碼頭的茶座）；條件：胭脂堂好感 40 以上；信譽熟面孔。
+- **開頭的說明**：舊港碼頭海棠樓 1F 的茶座。
 - **標籤**：無。
 
 **任務點**
 
-1. **茶樓的規矩**（`teahouse`）｜at：`block` 舊港碼頭（海棠樓 1F）｜條件：開頭｜kind：check
-   - 一位喝醉的賭客在茶座拔槍。規矩是不在茶樓開槍。格鬥 DC 13（奪槍）／威嚇 DC 13／交涉 DC 13。
-   - 成功 `fc_rouge_rules`，胭脂堂好感 +5。你開了槍：`fc_rouge_broke_rule`，好感 −10，線照走，但 ④ 選紅綃時她會先問你這件事。
-2. **紅綃的事**（`hongxiao_job`）｜at：`block` 舊港貨櫃城｜條件：`fc_rouge_rules` 或 `fc_rouge_broke_rule`｜kind：check → combat
-   - 一個收數的打了欠債人的女兒，壞了「不動家人」。調查 DC 16 先找到他：你可以把他制伏帶回去。找不到時在貨櫃城的巷子裡打一場：收數的 ×2、堂口打仔（II 級）。
-   - `fc_rouge_hx_done`；胭脂堂好感 +5；紅綃親密度 +10。
-3. **沈克的事**（`shenke_job`）｜at：`block` 舊港碼頭（賭船「福星」）｜條件：同上｜kind：委託副本
+1. **茶樓的規矩**（`teahouse`）｜at：`block` 舊港碼頭（海棠樓 1F）｜條件：開頭｜kind：`choice`
+   一位喝醉的賭客在茶座拔槍。規矩是不在茶樓開槍。
+   選項：
+   - 奪槍（格鬥 DC 13）：成功：設 `fc_rouge_rules`；胭脂堂好感 +5
+   - 威嚇他（威嚇 DC 13）：成功：設 `fc_rouge_rules`；胭脂堂好感 +5
+   - 勸他（交涉 DC 13）：成功：設 `fc_rouge_rules`；胭脂堂好感 +5
+   - 開槍：成功：設 `fc_rouge_broke_rule`；胭脂堂好感 −10。敘述：線照走，但 ④ 選紅綃時她會先問你這件事。
+2. **紅綃的事**（`hongxiao_job`）｜at：`block` 舊港貨櫃城｜條件：`fc_rouge_rules` 或 `fc_rouge_broke_rule`｜kind：`check`
+   一個收數的打了欠債人的女兒，壞了「不動家人」。先找到他，就可以把他制伏帶回去。
+   檢定：調查 DC 16。
+   成功：設 `fc_rouge_hx_done`；胭脂堂好感 +5；紅綃親密度 +10。
+   失敗：設 `fc_rouge_hx_fight`。
+2a. **紅綃的事：巷子裡**（`hongxiao_job`）｜at：同上｜條件：`fc_rouge_hx_fight`｜kind：`combat`
+   找不到時在貨櫃城的巷子裡打一場。
+   戰鬥：收數的 ×2、堂口打仔 ×1。等級：II。
+   成功：設 `fc_rouge_hx_done`；胭脂堂好感 +5；紅綃親密度 +10。
+3. **沈克的事**（`shenke_job`）｜at：`block` 舊港碼頭（賭船「福星」）｜條件：`fc_rouge_rules` 或 `fc_rouge_broke_rule`｜kind：委託副本
    - 討債／回收，主面現實，小型 3 階段：替一家「有執照的債權公司」收一筆胭脂堂的舊債。戰敗事件 `debt_work`。直播目標：「拍到債主簽字的那一刻」。
    - 第一階段選現實時，調查 DC 16：那家公司的帳戶開在伊甸園名下（`fc_rouge_sk_eden_known`）。
-   - 收尾時沈克遞給你一個信封：裡面是紅綃身世的證據（她是九姑仇家的女兒）。收下：`fc_rouge_hx_secret`。
-   - `fc_rouge_sk_done`；胭脂堂好感 +5；沈克親密度 +10。
-4. **九姑的病**（`illness`）｜at：`block` 舊港碼頭（海棠樓 3F）｜條件：`fc_rouge_hx_done` 或 `fc_rouge_sk_done`；胭脂堂好感 ≥ 60｜kind：check → choice
-   - 九姑在帳房倒下。醫療 DC 16 自己穩住她；或者去夜市碼頭把黑診所「無名」的醫生接來，路上無宿眾的收費站攔人（威嚇 DC 16，或打一場：騎手 ×2，無宿眾的兵種最低 III 級，這一場照 III，只出兩人）。
-   - 九姑醒來，只問一句：「兩個孩子，你看到了什麼。」
-   - ✕ 說紅綃的好話／說沈克的好話／說出伊甸園的錢（要 `fc_rouge_sk_eden_known`）／說出紅綃的身世（要 `fc_rouge_hx_secret`）。旗標 `fc_rouge_testimony:<內容>`。說出身世時九姑說「我知道」，紅綃之後知道是你說的，親密度 −30。
-5. **接班式**（`succession`）｜at：`block` 舊港碼頭（海棠樓 2F）｜條件：`fc_rouge_testimony:*`；胭脂堂好感 ≥ 80；信譽 有號｜kind：choice → combat
-   - 照老規矩，堂主的人選定下來之前，反對的那一邊可以派紅棍出來問一句。你站哪一邊，就替那一邊接下紅棍。
-   - ✕ 站紅綃／站沈克（說出伊甸園的錢時九姑當場否決，這個選項關閉）／站奈奈（要奈奈的夥伴線走完，`cp_nana_end_abacus` 或 `cp_nana_end_leave`）。
-   - 戰鬥：紅棍「鐵扇」與堂口打仔 ×1（II 級）。你站紅綃而且說出了伊甸園的錢時，鐵扇不出手，這一場免了。
+   成功：設 `fc_rouge_sk_commission`。
+3a. **沈克的事：信封**（`shenke_job`）｜at：同上｜條件：`fc_rouge_sk_commission`｜kind：`choice`
+   收尾時沈克遞給你一個信封：裡面是紅綃身世的證據（她是九姑仇家的女兒）。
+   選項：
+   - 收下信封：成功：設 `fc_rouge_hx_secret`；設 `fc_rouge_sk_done`；胭脂堂好感 +5；沈克親密度 +10
+   - 不收：成功：設 `fc_rouge_sk_done`；胭脂堂好感 +5；沈克親密度 +10
+4. **九姑的病**（`illness`）｜at：`block` 舊港碼頭（海棠樓 3F）｜條件：`fc_rouge_hx_done` 或 `fc_rouge_sk_done`；胭脂堂好感 60 以上｜kind：`choice`
+   九姑在帳房倒下。
+   選項：
+   - 自己穩住她（醫療 DC 16）：成功：設 `fc_rouge_stable`
+   - 去接黑診所「無名」的醫生：成功：設 `fc_rouge_pick_doctor`。敘述：醫生在夜市碼頭，路上無宿眾的收費站攔人。
+4a. **九姑的病：收費站**（`illness`）｜at：`block` 舊港碼頭（夜市碼頭）｜條件：`fc_rouge_pick_doctor`｜kind：`choice`
+   選項：
+   - 威嚇收費的人（威嚇 DC 16）：成功：設 `fc_rouge_stable`
+   - 打一場：成功：設 `fc_rouge_toll_fight`
+4b. **九姑的病：收費站的騎手**（`illness`）｜at：同上｜條件：`fc_rouge_toll_fight`｜kind：`combat`
+   無宿眾的兵種最低 III 級，這一場照 III，只出兩人。
+   戰鬥：騎手 ×2。等級：III。
+   成功：設 `fc_rouge_stable`。
+4c. **九姑的病：兩個孩子**（`illness`）｜at：`block` 舊港碼頭（海棠樓 3F）｜條件：`fc_rouge_stable`｜kind：`choice`
+   九姑醒來，只問一句：「兩個孩子，你看到了什麼。」說出身世時九姑說「我知道」，紅綃之後知道是你說的，親密度 −30。
+   選項：
+   - 說紅綃的好話：成功：設 `fc_rouge_testimony_hongxiao`
+   - 說沈克的好話：成功：設 `fc_rouge_testimony_shenke`
+   - 說出伊甸園的錢（`fc_rouge_sk_eden_known`）：成功：設 `fc_rouge_testimony_eden`
+   - 說出紅綃的身世（`fc_rouge_hx_secret`）：成功：設 `fc_rouge_testimony_secret`；紅綃親密度 −30
+5. **接班式**（`succession`）｜at：`block` 舊港碼頭（海棠樓 2F）｜條件：胭脂堂好感 80 以上；信譽有號；`fc_rouge_testimony_hongxiao` 或 `fc_rouge_testimony_shenke` 或 `fc_rouge_testimony_eden` 或 `fc_rouge_testimony_secret`｜kind：`choice`
+   照老規矩，堂主的人選定下來之前，反對的那一邊可以派紅棍出來問一句。你站哪一邊，就替那一邊接下紅棍。你站紅綃而且說出了伊甸園的錢時，鐵扇不出手，這一場免了。說出伊甸園的錢時九姑當場否決，「站沈克」關閉。
+   選項：
+   - 站紅綃，鐵扇不出手（`fc_rouge_testimony_eden`）：成功：設 `fc_rouge_end_hongxiao`
+   - 站紅綃，接下紅棍（`flags_none: [fc_rouge_testimony_eden]`）：成功：設 `fc_rouge_pick_hongxiao`
+   - 站沈克（`flags_none: [fc_rouge_testimony_eden]`）：成功：設 `fc_rouge_pick_shenke`
+   - 站奈奈（`cp_nana_end_abacus` 或 `cp_nana_end_leave`）：成功：設 `fc_rouge_pick_nana`。敘述：要奈奈的夥伴線走完。
+5a. **接班式：紅棍**（`succession`）｜at：同上｜條件：`fc_rouge_pick_hongxiao` 或 `fc_rouge_pick_shenke` 或 `fc_rouge_pick_nana`｜kind：`combat`
+   戰鬥：紅棍「鐵扇」×1（`en_rouge_redpole`，具名）、堂口打仔 ×1。等級：II。
+   成功：設 `fc_rouge_fought`。
+5b. **接班式：紅綃**（`succession`）｜at：同上｜條件：`fc_rouge_fought`；`fc_rouge_pick_hongxiao`｜kind：`story`
+   成功：設 `fc_rouge_end_hongxiao`。
+5c. **接班式：沈克**（`succession`）｜at：同上｜條件：`fc_rouge_fought`；`fc_rouge_pick_shenke`｜kind：`story`
+   成功：設 `fc_rouge_end_shenke`。
+5d. **接班式：奈奈**（`succession`）｜at：同上｜條件：`fc_rouge_fought`；`fc_rouge_pick_nana`｜kind：`story`
+   成功：設 `fc_rouge_end_nana`。
 
 **結局**
 
-- **紅綃**（`fc_rouge_end_hongxiao`）：三條規矩留下來；借錢的利率降一級；渡輪不問貨。報酬：獨特纖維「胭脂 繡」（II 級）、歷練點 60。
-- **沈克**（`fc_rouge_end_shenke`）：胭脂堂的債權轉進伊甸園，伊甸園進舊港（舊港多了回收員的事件）；沈克付你一大筆現金（II 級委託報酬上限的兩倍）。計數器 `contract` +1。歷練點 60。
-- **奈奈**（`fc_rouge_end_nana`）：堂口換成年輕人的做法，舊港的生意對你開一半的門（胭脂堂好感 +10）。歷練點 60。
-- 陸伯的線 ④（`fx_lu_abacus_*`，算盤交給誰）讀這三個旗標。
+- **紅綃**（`fc_rouge_end_hongxiao`）：歷練點 60。敘述：三條規矩留下來；借錢的利率降一級；渡輪不問貨。報酬：獨特纖維「胭脂 繡」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **沈克**（`fc_rouge_end_shenke`）：歷練點 60；`contract +1`。敘述：胭脂堂的債權轉進伊甸園，伊甸園進舊港（舊港多了回收員的事件）；沈克付你一大筆現金（II 級委託報酬上限的兩倍）。
+- **奈奈**（`fc_rouge_end_nana`）：歷練點 60；胭脂堂好感 +10。敘述：堂口換成年輕人的做法，舊港的生意對你開一半的門。
+
+**備註**：陸伯的線 ④（`fx_lu_abacus_*`，算盤交給誰）讀這三個結局旗標。
 
 **可錯過／互斥／期限**
 
@@ -6304,22 +6380,29 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：把熔爐拉住，或推她過線。
 - **系列 id**：`fc_chrome`
-- **開頭**：`start.kind: block`（舊港倉庫區的黑拳報名處）。條件：無宿眾好感 ≥ 40，或沉溺 ≥ 60；信譽 有號。
+- **開頭**：`block`；條件：引擎沒有對應條件（原本：無宿眾好感 40 以上，或沉溺 60 以上）；信譽有號；舊港・倉庫區（黑拳報名處）。
 - **標籤**：🔞 `adult_scene`（② 的選項，多人分圈，`tendency:群與融合`；拒絕失敗的分支帶 `pc_unwilling`）。
 
 **任務點**
 
-1. **熔爐的黑拳**（`ring`）｜at：`site` 熔爐 3F｜條件：開頭｜kind：combat
-   - 一對一，隊友不上場，熱驅動可以用。對手是黑拳王「齒輪」（III 級精英，照對決的修正）。
-   - 贏：`fc_chrome_ring_won`，無宿眾好感 +10，齒輪把她的一條液壓缸送你（獨特致動器「齒輪」，III 級）。輸：戰敗事件 `chrome`，下一週可以再報名。
-2. **葛蕾塔的「分享」**（`share`）｜at：`site` 熔爐 4F｜條件：`fc_chrome_ring_won`；無宿眾好感 ≥ 60｜kind：choice（→ check）
-   - 葛蕾塔一邊哼一首點名用的兒歌，一邊邀你接上她們的同步，把餘韻分一份給你。
-   - ✕ 接受，加入她們的多人場景：🔞 `adult_scene`（多人分圈，`tendency:群與融合`）；沉溺 +5、無宿眾好感 +10；你在同步裡聽見那首兒歌的歌詞（`fc_chrome_heard_song`）。關掉相關細項時，分享只是一場同步，沉溺與好感照給。
-   - ✕ 拒絕，不接上她們的同步：定力 DC 19。成功 `fc_chrome_refused`，她笑著放你走，然後問你知不知道那首歌；失敗時 🔞 `pc_unwilling` 開著就進分享的場景，關掉時她只是笑。拒絕的人要調查 DC 16 從幹部口中問出歌詞（`fc_chrome_heard_song`）。
-3. **骨場深處的舊義眼**（`eye`）｜at：`area` 骨場深處（3 層）｜條件：`fc_chrome_heard_song`；無宿眾好感 ≥ 80｜kind：story
-   - 兒歌的歌詞裡有一間幼兒園的名字。骨場深處有一批拆體客沒賣掉的舊義眼，其中一顆是葛蕾塔第一次換掉的眼睛（她那雙灰綠色的眼睛就是義眼，外表完全看不出來），裡面最後存的一張照片是一排小朋友，和站在旁邊的她。你在骨場深處的貨堆前停下來，熔爐的老幹部「鐵砧」一路跟著你找到這裡。
-   - 結果：設 `fc_chrome_photo_lead`（鐵砧請你上熔爐 4F，那裡才是這件事的現場）。
-4. **幼兒園的照片**（`photo`）｜at：`site` 熔爐 4F｜條件：`fc_chrome_photo_lead`；無宿眾好感 ≥ 80｜kind：委託副本 `fc_chrome_c_photo`
+1. **熔爐的黑拳**（`ring`）｜at：`block` 舊港・倉庫區（熔爐 3F；`site` 暫定，見 DOC-Q3 R7）｜條件：開頭｜kind：`combat`
+   一對一，隊友不上場，熱驅動可以用。對手是黑拳王「齒輪」（III 級精英，照對決的修正）。
+   戰鬥：黑拳王「齒輪」×1（`en_chrome_brawler`，具名）。等級：III。
+   戰敗：`chrome`（不算失敗）。敘述：下一週可以再報名。
+   成功：設 `fc_chrome_ring_won`；無宿眾好感 +10。敘述：齒輪把她的一條液壓缸送你（獨特致動器「齒輪」，III 級；ITEMS 的名字帶種類，暫寫在敘述）。
+2. **葛蕾塔的「分享」**（`share`）｜at：`block` 舊港・倉庫區（熔爐 4F；`site` 暫定）｜條件：`fc_chrome_ring_won`；無宿眾好感 60 以上｜kind：`choice`
+   葛蕾塔一邊哼一首點名用的兒歌，一邊邀你接上她們的同步，把餘韻分一份給你。
+   選項：
+   - 接受，加入她們的多人場景（`tendency:群與融合`）：成功：設 `fc_chrome_heard_song`；沉溺 +5；無宿眾好感 +10；adult_scene：always／ai／mutual／none／none／[[$pc, $a, $b]]。敘述：你在同步裡聽見那首兒歌的歌詞，關掉相關細項時，分享只是一場同步，沉溺與好感照給。
+   - 拒絕，不接上她們的同步（定力 DC 19）：成功：設 `fc_chrome_refused`；失敗：設 `fc_chrome_refuse_failed`；adult_scene：fail／ai／forced／none／none／[[$pc, $a, $b]]。敘述：成功時她笑著放你走，然後問你知不知道那首歌；失敗時 `pc_unwilling` 開著就進分享的場景，關掉時她只是笑。
+2a. **葛蕾塔的「分享」：問歌詞**（`share`）｜at：同上｜條件：`fc_chrome_refused`｜kind：`check`
+   拒絕的人要從幹部口中問出歌詞。
+   檢定：調查 DC 16。
+   成功：設 `fc_chrome_heard_song`。
+3. **骨場深處的舊義眼**（`eye`）｜at：`block` 鏽帶・骨場（骨場深處，3 層；`area` 暫定，見 DOC-Q3 R7）｜條件：`fc_chrome_heard_song`；無宿眾好感 80 以上｜kind：`story`
+   兒歌的歌詞裡有一間幼兒園的名字。骨場深處有一批拆體客沒賣掉的舊義眼，其中一顆是葛蕾塔第一次換掉的眼睛（她那雙灰綠色的眼睛就是義眼，外表完全看不出來），裡面最後存的一張照片是一排小朋友，和站在旁邊的她。你在骨場深處的貨堆前停下來，熔爐的老幹部「鐵砧」一路跟著你找到這裡。
+   成功：設 `fc_chrome_photo_lead`。敘述：鐵砧請你上熔爐 4F，那裡才是這件事的現場。
+4. **幼兒園的照片**（`photo`）｜at：`block` 舊港・倉庫區（熔爐 4F；`site` 暫定）｜條件：`fc_chrome_photo_lead`；無宿眾好感 80 以上｜kind：委託副本（`fc_chrome_c_photo`）
    - 同一個晚上，熔爐在辦一場最大的分享，葛蕾塔的沉溺到了 99。熔爐的老幹部「鐵砧」在 4F 等你：她說首領快要過線了，熔爐裡沒有人敢叫她停，只有外人可以。
    - **委託副本「爐頂」**（`fc_chrome_c_photo`）｜類型：救援｜主面：現實｜規模：大（五個階段，歷練點 60；這是線的高潮）｜等級：III（骨場深處與熔爐都照 III 級）｜委託人：熔爐的老幹部「鐵砧」（生成 NPC，成年，無宿眾裡少數沉溺不到 60 的人）｜目標勢力：無宿眾（分享中的熔爐）與拆體客（骨場）。要「帶出來」的是葛蕾塔：把她從那一場分享裡拉回線的這一邊。
    - **現實面的地圖**：第 1、2 階段在骨場深處，用 `map_container_yard`（階段說明：廢車與報廢義體堆成的牆取代貨櫃）；第 4 階段用 `map_factory`（熔爐 1F～3F 的馬廄工坊、黑市與高爐）；第 5 階段用熔爐要地 `map_st_forge` 的 `f4`（爐頂，圖在 LAYOUTS 11.4 節；灌注管、分享的人與發熱的格子——站在上面每回合感載 +2——都在那一節的說明）。
@@ -6346,12 +6429,16 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **戰敗**：`chrome`；`fails_commission: true`。
    - **附帶條件**：`no_kill`（鐵砧說：她要回來的是首領，不是一具機器）。
    - **直播目標**：`goal_no_one_down`；另加 `goal_photo_shown`「在她倒下之前給她看了照片」（熱度 3，每級打賞 220）。熔爐的分享本來就開著同步，開播不違反任何條件。
-   - **結果**：`fc_chrome_anchored` 走結局「拉住」，`fc_chrome_pushed` 走結局「推過去」。
+   成功：設 `fc_chrome_c_photo_done`。敘述：第 5 階段的結果由 `fc_chrome_anchored`、`fc_chrome_pushed` 其中一個記下。
+4a. **幼兒園的照片：拉住**（`photo`）｜at：同上｜條件：`fc_chrome_c_photo_done`；`fc_chrome_anchored`｜kind：`story`
+   成功：設 `fc_chrome_end_anchor`。
+4b. **幼兒園的照片：推過去**（`photo`）｜at：同上｜條件：`fc_chrome_c_photo_done`；`fc_chrome_pushed`｜kind：`story`
+   成功：設 `fc_chrome_end_pushed`。
 
 **結局**
 
-- **拉住**（`fc_chrome_end_anchor`）：她記起了那間教室，留在線的這一邊。無宿眾收斂：舊港與鏽帶的路上被攔的事件減半；熔爐的改裝對你開放。葛蕾塔親密度 +20。報酬：V 級神經元「熔線 爐心」、歷練點 60。
-- **推過去**（`fc_chrome_end_pushed`）：她成為溺感者，舊港多了一件街頭事件「熔爐來分享」。無宿眾好感 +10（她們把這當成升天）；你的沉溺 +5。計數器 `wall` +1。歷練點 60。
+- **拉住**（`fc_chrome_end_anchor`）：歷練點 60；葛蕾塔親密度 +20。敘述：她記起了那間教室，留在線的這一邊。無宿眾收斂：舊港與鏽帶的路上被攔的事件減半；熔爐的改裝對你開放。報酬：V 級神經元「熔線 爐心」（ITEMS 的名字帶種類，暫寫在敘述）。
+- **推過去**（`fc_chrome_end_pushed`）：歷練點 60；無宿眾好感 +10；沉溺 +5；`wall +1`。敘述：她成為溺感者，舊港多了一件街頭事件「熔爐來分享」。無宿眾好感 +10 是因為她們把這當成升天。
 
 **可錯過／互斥／期限**
 
@@ -6379,31 +6466,66 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：在稻荷神社決定特攻姬的第八代。
 - **系列 id**：`fc_tokko`
-- **開頭**：`start.kind: npc`（鬼塚凜，櫻町千本通的町費亭）。條件：特攻姬好感 ≥ 40；信譽 熟面孔。
+- **開頭**：`npc`（鬼塚凜在町費亭）；條件：特攻姬好感 40 以上；信譽熟面孔。
+- **開頭的說明**：櫻町千本通的町費亭。
 - **標籤**：無。
 
 **任務點**
 
-1. **町費**（`dues`）｜at：`block` 櫻町千本通｜條件：開頭｜kind：choice
-   - 跟著後輩挨家收町費。只賣熟客的和菓子老店的婆婆這個月付不出來，因為緋櫻銀行漲了租。
-   - ✕ 替她墊（付 II 級委託報酬下限的四分之一；特攻姬好感 +5、鄰里式的口碑：千本通的熟客貨開放）／免了（凜看了你一眼，點頭；特攻姬好感 +5）／照收（特攻姬好感 +0）。`fc_tokko_dues`。
-2. **千本通南口的站崗**（`watch`）｜at：`block` 櫻町千本通（南口）｜條件：`fc_tokko_dues`；特攻姬好感 ≥ 50｜kind：combat → check
-   - 夜裡無宿眾的騎手想從南口穿過去。戰鬥：無宿眾的騎手 ×2、公路的獵手（櫻町是 II 級，但無宿眾的兵種最低是 III 級，這一場照 III；只有兩人一組的遭遇，預算照 II 級算）。
-   - 剩下一台車逃走：追。操縱 DC 16 兩次，或運動 DC 16 兩次（抄巷子）。
-   - `fc_tokko_watch`；特攻姬好感 +10；特攻姬的裁縫替你繡了一件（獨特纖維「南口」，II 級）。
-3. **和警備局的越界**（`border`）｜at：`block` 櫻町千本通（巷子）｜條件：`fc_tokko_watch`；特攻姬好感 ≥ 60｜kind：choice（→ combat、check）
-   - 警備局在巷子裡設了一個崗哨。
-   - ✕ 拆掉它（戰鬥：警備局巡查 ×3，II 級；緋櫻敵對值 +10；`fc_tokko_post_torn`）／談（交涉 DC 16；佐伯遙的親密度 ≥ 20 時她給你一份崗哨沒有核准的公文，−3；`fc_tokko_post_talked`）。
-   - 兩條路之後：凜的重機在混亂裡倒了，你幫她修。機械 DC 13 打開座墊下的工具盒，看到一疊撕碎的家政課錄取通知（`fc_tokko_saw_notice`）。她說：「別說出去。」
-4. **總長的決鬥**（`duel`）｜at：`block` 櫻町神社坡（稻荷神社）｜條件：`fc_tokko_post_*`；特攻姬好感 ≥ 80；信譽 有號｜kind：choice → combat｜觸發城市的大事「新年參拜」
-   - 副長「霞」在參拜的第三天向凜下戰書。照規矩，雙方各找一個代打。
-   - ✕ 替凜代打（對手是霞）／替霞代打（對手是凜的替身「第七代」）／推你自己的人（名冊上格鬥 3 以上、特攻姬好感 ≥ 40 的一位，你替她代打，對手照凜）／勸凜自己退（要 `fc_tokko_saw_notice`；交涉 DC 19；成功時不打，霞接任，凜把通知書的碎片燒掉）。
+1. **町費**（`dues`）｜at：`block` 櫻町・千本通｜條件：開頭｜kind：`choice`
+   跟著後輩挨家收町費。只賣熟客的和菓子老店的婆婆這個月付不出來，因為緋櫻銀行漲了租。
+   選項：
+   - 替她墊：成功：設 `fc_tokko_dues`；特攻姬好感 +5。敘述：付 II 級委託報酬下限的四分之一；千本通的熟客貨開放（鄰里式的口碑）。
+   - 免了：成功：設 `fc_tokko_dues`；特攻姬好感 +5。敘述：凜看了你一眼，點頭。
+   - 照收：成功：設 `fc_tokko_dues`。敘述：特攻姬好感不變。
+2. **千本通南口的站崗**（`watch`）｜at：`block` 櫻町・千本通（南口）｜條件：`fc_tokko_dues`；特攻姬好感 50 以上｜kind：`combat`
+   夜裡無宿眾的騎手想從南口穿過去。櫻町是 II 級，但無宿眾的兵種最低是 III 級，這一場照 III；只有兩人一組的遭遇，預算照 II 級算。
+   戰鬥：騎手 ×2、公路的獵手 ×1（騎手是無宿眾的）。等級：III。
+   成功：設 `fc_tokko_watch_won`。
+2a. **千本通南口的站崗：追車**（`watch`）｜at：同上｜條件：`fc_tokko_watch_won`｜kind：`choice`
+   剩下一台車逃走：追。要連過兩次，第一次。
+   選項：
+   - 開車追（操縱 DC 16）：成功：設 `fc_tokko_chase_1`
+   - 抄巷子（運動 DC 16）：成功：設 `fc_tokko_chase_1`
+2b. **千本通南口的站崗：追上**（`watch`）｜at：同上｜條件：`fc_tokko_chase_1`｜kind：`choice`
+   第二次。成功時特攻姬的裁縫替你繡了一件（獨特纖維「南口」，II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+   選項：
+   - 開車追（操縱 DC 16）：成功：設 `fc_tokko_watch`；特攻姬好感 +10
+   - 抄巷子（運動 DC 16）：成功：設 `fc_tokko_watch`；特攻姬好感 +10
+3. **和警備局的越界**（`border`）｜at：`block` 櫻町・千本通（巷子）｜條件：`fc_tokko_watch`；特攻姬好感 60 以上｜kind：`choice`
+   警備局在巷子裡設了一個崗哨。
+   選項：
+   - 拆掉它：成功：設 `fc_tokko_pick_tear`
+   - 談（交涉 DC 16）：成功：設 `fc_tokko_post_talked`。敘述：佐伯遙的親密度 20 以上時她給你一份崗哨沒有核准的公文，DC −3。
+3a. **和警備局的越界：拆崗哨**（`border`）｜at：同上｜條件：`fc_tokko_pick_tear`｜kind：`combat`
+   戰鬥：警備局巡查 ×3。等級：II。
+   成功：設 `fc_tokko_post_torn`；緋櫻的敵對值 +10；`hizakura −1`。敘述：走完時計數器 −1（櫻町的巷子不再歸警備局）。
+3b. **和警備局的越界：工具盒**（`border`）｜at：同上｜條件：`fc_tokko_post_torn` 或 `fc_tokko_post_talked`｜kind：`check`
+   兩條路之後：凜的重機在混亂裡倒了，你幫她修。打開座墊下的工具盒，看到一疊撕碎的家政課錄取通知。她說：「別說出去。」
+   檢定：機械 DC 13。
+   成功：設 `fc_tokko_saw_notice`。
+4. **總長的決鬥**（`duel`）｜at：`block` 櫻町・神社坡（稻荷神社）｜條件：`fc_tokko_post_torn` 或 `fc_tokko_post_talked`；特攻姬好感 80 以上；信譽有號；引擎沒有對應條件（原本：觸發城市的大事「新年參拜」）｜kind：`choice`
+   副長「霞」在參拜的第三天向凜下戰書。照規矩，雙方各找一個代打。
+   選項：
+   - 替凜代打：成功：設 `fc_tokko_pick_rin`。敘述：對手是霞。
+   - 替霞代打：成功：設 `fc_tokko_pick_kasumi`。敘述：對手是凜的替身「第七代」。
+   - 推你自己的人：成功：設 `fc_tokko_pick_yours`。敘述：名冊上格鬥 3 以上、特攻姬好感 40 以上的一位（引擎沒有對應條件），你替她代打，對手照凜。
+   - 勸凜自己退（`fc_tokko_saw_notice`，交涉 DC 19）：成功：設 `fc_tokko_end_eighth_kasumi`。敘述：成功時不打，霞接任，凜把通知書的碎片燒掉。
+4a. **總長的決鬥：替凜代打**（`duel`）｜at：同上｜條件：`fc_tokko_pick_rin`｜kind：`combat`
+   戰鬥：副長「霞」×1（`en_tokko_captain`，具名）。等級：II。
+   成功：設 `fc_tokko_end_rin`。
+4b. **總長的決鬥：替霞代打**（`duel`）｜at：同上｜條件：`fc_tokko_pick_kasumi`｜kind：`combat`
+   戰鬥：「第七代」×1（`en_tokko_captain`，具名，鬼塚凜的替身）。等級：II。
+   成功：設 `fc_tokko_end_eighth_kasumi`。
+4c. **總長的決鬥：你的人**（`duel`）｜at：同上｜條件：`fc_tokko_pick_yours`｜kind：`combat`
+   戰鬥：「第七代」×1（`en_tokko_captain`，具名，鬼塚凜的替身）。等級：II。
+   成功：設 `fc_tokko_end_eighth_yours`。
 
 **結局**
 
-- **凜續任**（`fc_tokko_end_rin`）：櫻町的巷子永遠放你過；機車追逐時有人幫（好感 80 的效果）；特攻服的設計圖（特攻，II 級）。歷練點 60。
-- **第八代**（`fc_tokko_end_eighth_kasumi`（霞接）或 `fc_tokko_end_eighth_yours`（你的人接））：新總長欠你一份情（中人情）；特攻姬好感 +10。凜離開特攻姬：勸退的話，她進名冊候選（槍手或格鬥向的行者，II 級）。歷練點 60。
-- 走完時有 `fc_tokko_post_torn`：計數器 `hizakura` −1（櫻町的巷子不再歸警備局）。
+- **凜續任**（`fc_tokko_end_rin`）：歷練點 60。敘述：櫻町的巷子永遠放你過；機車追逐時有人幫（好感 80 的效果）；特攻服的設計圖（特攻，II 級）。
+- **第八代（霞接）**（`fc_tokko_end_eighth_kasumi`）：歷練點 60；特攻姬好感 +10。敘述：新總長欠你一份情（中人情），凜離開特攻姬，勸退的話她進名冊候選（槍手或格鬥向的行者，II 級）。
+- **第八代（你的人接）**（`fc_tokko_end_eighth_yours`）：歷練點 60；特攻姬好感 +10。敘述：新總長欠你一份情（中人情）。凜離開特攻姬。
 
 **可錯過／互斥／期限**
 
@@ -6427,22 +6549,44 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：替屋頂村擋住拆遷，或陪野良搬到地下。
 - **系列 id**：`fc_nora`
-- **開頭**：`start.kind: npc`（三毛，蜂巢屋頂村的鐵皮屋）。條件：野良好感 ≥ 40；信譽 熟面孔。
+- **開頭**：`npc`（三毛在屋頂村的鐵皮屋）；條件：野良好感 40 以上；信譽熟面孔。
+- **開頭的說明**：蜂巢屋頂村的鐵皮屋。
 - **標籤**：無。
 
 **任務點**
 
-1. **貓道的記號**（`marks`）｜at：`area` 貓道迷宮（3 層）｜條件：開頭｜kind：check → combat
-   - 一位信差三天沒回來。每一層街頭直覺 DC 13 讀懂牆上的記號；失敗就多繞一段，遇一場地下層的遭遇（II 級）。
-   - 第三層：信差被兩個拆體客的看貨人堵在死巷裡。戰鬥：看貨人 ×2（地下層淺層照 II 級）。
-   - `fc_nora_marks`；野良好感 +5；信差送你一顆鈴（獨特感測器「三毛的鈴」，I 級）。
-2. **屋頂村的拆遷通知**（`notice`）｜at：`block` 蜂巢屋頂村｜條件：`fc_nora_marks`；野良好感 ≥ 60｜kind：opinion 或委託副本 或 choice
-   - 緋櫻銀行把拆遷通知貼在水塔上，四週後動工。三條路，挑一條：
-   - 輿論戰：街頭的事（OPINION 3.2 的表），對手緋櫻的公關，強度 2，六回合。
-   - 委託副本：竄改，主面內海，小型 3 階段：拿到權限〔內海、現實〕→ 鋪路〔輿論、內海〕→ 改掉紀錄〔內海〕。目標是緋櫻銀行的拆遷排程。戰敗事件 `pinned`。直播目標：不開播。
-   - 付錢：替屋頂村付一筆延期費（每週帳單一項，四週，I 級委託報酬下限的一半）；阿蓮的線 ② 借過第一筆錢（`fx_lian_loan`）時可以記在她的帳上。
-   - 成功：`fc_nora_stalled`，野良好感 +10。失敗（輿論戰輸、副本撤退後不再進）：`fc_nora_notice_failed`。
-3. **三毛的合約**（`contract`）｜`key: true`｜at：`site` 緋櫻映畫本社 5F（檔案室）｜條件：`fc_nora_stalled` 或 `fc_nora_notice_failed`；野良好感 ≥ 80；信譽 有號｜kind：委託副本 `fc_nora_c_contract`
+1. **貓道的記號：第一層**（`marks`）｜at：`block` 地下層・月台市（貓道迷宮第 1 層；`area` 暫定，見 DOC-Q3 R7）｜條件：開頭｜kind：`check`
+   一位信差三天沒回來。每一層街頭直覺 DC 13 讀懂牆上的記號；失敗就多繞一段，遇一場地下層的遭遇（II 級，生成）。
+   檢定：街頭直覺 DC 13。
+   成功：設 `fc_nora_marks_1`。
+   失敗：設 `fc_nora_marks_1`。敘述：多繞一段，遇一場地下層的遭遇（II 級）。
+1a. **貓道的記號：第二層**（`marks`）｜at：同上｜條件：`fc_nora_marks_1`｜kind：`check`
+   檢定：街頭直覺 DC 13。
+   成功：設 `fc_nora_marks_2`。
+   失敗：設 `fc_nora_marks_2`。敘述：多繞一段，遇一場地下層的遭遇（II 級）。
+1b. **貓道的記號：第三層**（`marks`）｜at：同上｜條件：`fc_nora_marks_2`｜kind：`check`
+   檢定：街頭直覺 DC 13。
+   成功：設 `fc_nora_marks_3`。
+   失敗：設 `fc_nora_marks_3`。敘述：多繞一段，遇一場地下層的遭遇（II 級）。
+1c. **貓道的記號：死巷**（`marks`）｜at：同上｜條件：`fc_nora_marks_3`｜kind：`combat`
+   第三層：信差被兩個拆體客的看貨人堵在死巷裡。
+   戰鬥：看貨人 ×2。等級：II。
+   成功：設 `fc_nora_marks`；野良好感 +5。敘述：信差送你一顆鈴（獨特感測器「三毛的鈴」，I 級；ITEMS 的名字帶種類，暫寫在敘述）。
+2. **屋頂村的拆遷通知**（`notice`）｜at：`block` 蜂巢・屋頂村｜條件：`fc_nora_marks`；野良好感 60 以上｜kind：`choice`
+   緋櫻銀行把拆遷通知貼在水塔上，四週後動工。三條路，挑一條。
+   選項：
+   - 輿論戰：成功：設 `fc_nora_pick_opinion`
+   - 竄改拆遷排程：成功：設 `fc_nora_pick_hack`
+   - 付錢：成功：設 `fc_nora_stalled`；野良好感 +10。敘述：替屋頂村付一筆延期費（每週帳單一項，四週，I 級委託報酬下限的一半）；阿蓮的線 ② 借過第一筆錢（`fx_lian_loan`）時可以記在她的帳上。
+2a. **屋頂村的拆遷通知：輿論戰**（`notice`）｜at：同上｜條件：`fc_nora_pick_opinion`｜kind：`opinion`
+   輿論戰：街頭的事（OPINION 3.2 的表），對手緋櫻的公關，強度 2，六回合。
+   成功：設 `fc_nora_stalled`；野良好感 +10。
+   失敗：設 `fc_nora_notice_failed`。
+2b. **屋頂村的拆遷通知：竄改**（`notice`）｜at：同上｜條件：`fc_nora_pick_hack`｜kind：委託副本
+   - 竄改，主面內海，小型 3 階段：拿到權限〔內海、現實〕→ 鋪路〔輿論、內海〕→ 改掉紀錄〔內海〕。目標是緋櫻銀行的拆遷排程。戰敗事件 `pinned`。直播目標：不開播。
+   成功：設 `fc_nora_stalled`；野良好感 +10。
+   失敗：設 `fc_nora_notice_failed`。敘述：副本撤退後不再進。
+3. **三毛的合約**（`contract`）｜`key: true`｜at：`block` 櫻町・劇場通（緋櫻映畫本社 5F 檔案室；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_nora_stalled` 或 `fc_nora_notice_failed`；野良好感 80 以上；信譽有號｜kind：委託副本（`fc_nora_c_contract`）
    - 緋櫻映畫要把三毛二十年前那張廣告的臉，拿去印新的拆遷宣傳：「新的屋頂，同一個笑容。」那份合約的肖像條款沒有寫到期日。合約只有一份紙本正本，鎖在 5F 巨大吉祥物肚子裡的檔案室；正本拿回來、當著三毛的面撕掉，條款才算作廢。
    - 原本的三選一（偷回來、談、讓她自己出面）收進第 2 階段，三條路各是一個面或一條分支，玩家在那個階段選一條走。
    - **委託副本「同一個笑容」**（`fc_nora_c_contract`）｜類型：奪取（實體）｜主面：現實｜規模：中（四個階段，歷練點 35）｜等級：III（緋櫻映畫本社是 III 級要地）｜委託人：三毛（野良）｜目標勢力：緋櫻（警備局、家政課、緋櫻映畫的公關）。
@@ -6487,12 +6631,16 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **戰敗**：警備局打倒你是 `arrest`；家政課女僕打倒你是 `tuning`。`fails_commission: true`。
    - **附帶條件**：`intact`（正本是紙，不能受範圍攻擊或爆炸的傷害）；`no_kill`。
    - **直播目標**：`goal_clean_grab`；`goal_no_lethal`。三毛不同意拍她的臉，選輿論那一面時另有：`goal_mike_heard`「三毛的那一場短輿論戰大勝」（熱度 3，每級打賞 150，頻道 `news`）。
-   - **成功**：`fc_nora_contract_back`（三條路都設同一個旗標）。
+   成功：設 `fc_nora_contract_back`。敘述：三條路都設同一個旗標。
+3a. **三毛的合約：屋頂村保住**（`contract`）｜at：同上｜條件：`fc_nora_contract_back`；`fc_nora_stalled`｜kind：`story`
+   成功：設 `fc_nora_end_kept`。
+3b. **三毛的合約：被拆**（`contract`）｜at：同上｜條件：`fc_nora_contract_back`；`fc_nora_notice_failed`｜kind：`story`
+   成功：設 `fc_nora_end_moved`。
 
 **結局**
 
-- **屋頂村保住**（`fc_nora_end_kept`）：`fc_nora_stalled` 且 `fc_nora_contract_back`。拆遷撤回；屋頂村的天線陣借你用（踩點時多揭開一項未知）；三毛親密度 +15。計數器 `hizakura` −1。歷練點 60。
-- **被拆**（`fc_nora_end_moved`）：其他情況。屋頂村變成工地，野良搬進地下層的月台市，天線陣跟著搬下去；屋頂村的事件改到月台市。拿回合約時三毛還是謝你（親密度 +10）。歷練點 60。
+- **屋頂村保住**（`fc_nora_end_kept`）：歷練點 60；三毛親密度 +15；`hizakura −1`。敘述：`fc_nora_stalled` 且 `fc_nora_contract_back`。拆遷撤回；屋頂村的天線陣借你用（踩點時多揭開一項未知）。
+- **被拆**（`fc_nora_end_moved`）：歷練點 60；三毛親密度 +10。敘述：其他情況。屋頂村變成工地，野良搬進地下層的月台市，天線陣跟著搬下去；屋頂村的事件改到月台市。拿回合約時三毛還是謝你。
 
 **可錯過／互斥／期限**
 
@@ -6514,29 +6662,51 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：成為牆語者，或成為出賣聖堂的人。
 - **系列 id**：`fc_whisper`
-- **開頭**：`start.kind: block`（走進地下層的轉播站，晚上 22 點開播前）。條件：牆語者好感 ≥ 40，或沉溺 ≥ 40；信譽 有號。
+- **開頭**：`block`；條件：引擎沒有對應條件（原本：牆語者好感 40 以上，或沉溺 40 以上）；信譽有號；地下層・轉播站。
+- **開頭的說明**：走進地下層的轉播站，晚上 22 點開播前。
 - **標籤**：🔞 `adult_scene`（③ 的選項，對象：女性，`tendency:藥`）。
 
 **任務點**
 
-1. **轉播站的值班**（`shift`）｜at：`block` 地下層轉播站｜條件：開頭｜kind：check 或 combat
-   - 值班到一半，貞網局下來臨檢。隱匿 DC 16 把天線井的設備藏好，再表演 DC 16 裝成來聽廣播的車族；或者打一場：戒律隊員 ×3（III 級；貞網局敵對值 +5）。
-   - `fc_whisper_shift`；牆語者好感 +5。
-2. **聖堂的入門**（`initiate`）｜at：`site` 聖堂（接入席）｜條件：`fc_whisper_shift`；牆語者好感 ≥ 60｜kind：netfight → choice
-   - 坐上接入席聽一次牆：沉溺 +3。網內戰鬥：聖堂養的遺魂 ×3（III 級），是入門的考驗。
-   - 選一個你聽得最清楚的聲音（玩家沒有關掉的流竄 AI 之一）：那個流竄 AI 記得你聽見了牠（`memory`），對應的傾向 +1（`tendency:<標籤>`）。旗標 `fc_whisper_initiate`、`fc_whisper_voice:<自稱>`。
-   - 牆語者好感 +10；聖堂的裁縫給你一頂白兜帽（獨特外皮「白兜帽」，III 級）。
-3. **祭司的吻**（`kiss`）｜at：`site` 聖堂（門前室）｜條件：`fc_whisper_initiate`；牆語者好感 ≥ 80；沉溺 ≥ 60；信譽 搶手｜kind：choice（→ netfight）
-   - 回聲說她可以把妖精的吻分給你：那會讓你一直聽得見牆。
-   - ✕ 接受：惡意韌體「妖精的吻」進入潛伏期（CYBERWARE 第 5 節，你自願的）；沉溺 +10。🔞 選項：回聲吻你，並和你進行一場成人場景（`adult_scene`，對象：女性，`tendency:藥`）；關掉時是一場儀式。
-   - ✕ 拒絕，但留下來當朋友。
-   - ✕ 把聖堂的位置與入門名冊交給貞網局：離開的路上回聲在網內攔你（網內戰鬥：「回聲」替身、信徒的化身 ×1，III 級）。
+1. **轉播站的值班**（`shift`）｜at：`block` 地下層・轉播站｜條件：開頭｜kind：`choice`
+   值班到一半，貞網局下來臨檢。
+   選項：
+   - 把設備藏好，裝成來聽廣播的車族：成功：設 `fc_whisper_pick_hide`
+   - 打一場：成功：設 `fc_whisper_pick_fight`
+1a. **轉播站的值班：藏設備**（`shift`）｜at：同上｜條件：`fc_whisper_pick_hide`｜kind：`check`
+   把天線井的設備藏好。
+   檢定：隱匿 DC 16。
+   成功：設 `fc_whisper_hid`。
+1b. **轉播站的值班：裝車族**（`shift`）｜at：同上｜條件：`fc_whisper_hid`｜kind：`check`
+   裝成來聽廣播的車族。
+   檢定：表演 DC 16。
+   成功：設 `fc_whisper_shift`；牆語者好感 +5。
+1c. **轉播站的值班：戒律隊員**（`shift`）｜at：同上｜條件：`fc_whisper_pick_fight`｜kind：`combat`
+   戰鬥：戒律隊員 ×3。等級：III。
+   成功：設 `fc_whisper_shift`；牆語者好感 +5；貞網局的敵對值 +5。
+2. **聖堂的入門**（`initiate`）｜at：`block` 地下層・聖堂前（聖堂接入席；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_whisper_shift`；牆語者好感 60 以上｜kind：`netfight`
+   坐上接入席聽一次牆。網內戰鬥是入門的考驗。
+   戰鬥：聖堂養的遺魂 ×3。等級：III。
+   成功：設 `fc_whisper_listened`；沉溺 +3。
+2a. **聖堂的入門：聽見的聲音**（`initiate`）｜at：同上｜條件：`fc_whisper_listened`｜kind：`story`
+   選一個你聽得最清楚的聲音（玩家沒有關掉的流竄 AI 之一）：那個流竄 AI 記得你聽見了牠（`memory`），對應的傾向 +1（`tendency:<標籤>`）。引擎沒有對應條件（原本：`fc_whisper_voice:<自稱>`，有參數的旗標；暫定寫成本文）。聖堂的裁縫給你一頂白兜帽（獨特外皮「白兜帽」，III 級；ITEMS 的名字帶種類，暫寫在敘述）。
+   成功：設 `fc_whisper_initiate`；牆語者好感 +10。
+3. **祭司的吻**（`kiss`）｜at：`block` 地下層・聖堂前（聖堂門前室；`site` 暫定）｜條件：`fc_whisper_initiate`；牆語者好感 80 以上；沉溺 60 以上；信譽搶手｜kind：`choice`
+   回聲說她可以把妖精的吻分給你：那會讓你一直聽得見牆。
+   選項：
+   - 接受（`tendency:藥`）：成功：設 `fc_whisper_end_kissed`；沉溺 +10；adult_scene：always／ai／mutual／none／none／[[$pc, $a]]。敘述：惡意韌體「妖精的吻」進入潛伏期（CYBERWARE 第 5 節，你自願的）；回聲吻你，並和你進行一場成人場景（對象：女性）；關掉時是一場儀式。
+   - 拒絕，但留下來當朋友（`flags_none: [fc_netvigil_end_informant]`）：成功：設 `fc_whisper_end_friend`。敘述：貞網局的線 `fc_netvigil_end_informant` 時，回聲知道你是誰，這個選項不出現。
+   - 把聖堂的位置與入門名冊交給貞網局：成功：設 `fc_whisper_pick_betray`
+3a. **祭司的吻：回聲攔你**（`kiss`）｜at：不寫 at｜條件：`fc_whisper_pick_betray`｜kind：`netfight`
+   離開的路上回聲在網內攔你。
+   戰鬥：「回聲」×1（`en_whisper_ferryman`，具名）、信徒的化身 ×1。等級：III。
+   成功：設 `fc_whisper_end_betray`。
 
 **結局**
 
-- **牆語者**（`fc_whisper_end_kissed`）：沉溺 +10（上面已給）；之後的線可以讀這個旗標；聖堂的技能便宜、舊網節點可以用。計數器 `wall` +1。報酬：獨特晶片「祈禱文・回聲」（III 級）、歷練點 60。
-- **朋友**（`fc_whisper_end_friend`）：聖堂對你開著門，課照上；不加沉溺。歷練點 60。
-- **出賣**（`fc_whisper_end_betray`）：貞網局好感 +20；牆語者敵對值 +60（之後每週在網內被傳話）；聖堂被掃蕩一週（地下層深層的路封住）。計數器 `wall` −1。歷練點 60。
+- **牆語者**（`fc_whisper_end_kissed`）：歷練點 60；`wall +1`。敘述：沉溺 +10 在 ③ 已給；之後的線可以讀這個旗標；聖堂的技能便宜、舊網節點可以用。報酬：獨特晶片「祈禱文・回聲」（III 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **朋友**（`fc_whisper_end_friend`）：歷練點 60。敘述：聖堂對你開著門，課照上；不加沉溺。
+- **出賣**（`fc_whisper_end_betray`）：歷練點 60；貞網局好感 +20；牆語者的敵對值 +60；`wall −1`。敘述：之後每週在網內被傳話；聖堂被掃蕩一週（地下層深層的路封住）。
 
 **可錯過／互斥／期限**
 
@@ -6560,27 +6730,36 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：成為車隊的一員。
 - **系列 id**：`fc_rose`
-- **開頭**：`start.kind: npc`（瑪拉，鏽帶薔薇驛她的卡車旁）。條件：野薔薇好感 ≥ 40；信譽 熟面孔。
+- **開頭**：`npc`（瑪拉在她的卡車旁）；條件：野薔薇好感 40 以上；信譽熟面孔。
+- **開頭的說明**：鏽帶薔薇驛她的卡車旁。
 - **標籤**：無。
 
 **任務點**
 
-1. **薔薇驛的過夜**（`night`）｜at：`block` 鏽帶薔薇驛｜條件：開頭｜kind：story → check
-   - 營火邊，車隊的人要你這一晚關掉橋的連線（不能用快駭與耳語，到天亮）。答應了才算客人。
-   - 街頭直覺 DC 13：發現你的裝備上被人黏了一個星旗的追蹤標（`fc_rose_tracker_found`）。沒發現：`fc_rose_tracker_missed`。
-   - 野薔薇好感 +5；`fc_rose_night`。
-2. **沙暴裡的車隊**（`storm`）｜at：`block` 鏽帶薔薇驛（出發）｜條件：`fc_rose_night`；野薔薇好感 ≥ 50｜kind：委託副本｜觸發城市的大事「沙暴」
+1. **薔薇驛的過夜**（`night`）｜at：`block` 鏽帶・薔薇驛｜條件：開頭｜kind：`story`
+   營火邊，車隊的人要你這一晚關掉橋的連線（不能用快駭與耳語，到天亮）。答應了才算客人。
+   成功：設 `fc_rose_agreed`。
+1a. **薔薇驛的過夜：追蹤標**（`night`）｜at：同上｜條件：`fc_rose_agreed`｜kind：`check`
+   留意你的裝備上有沒有被人黏了一個星旗的追蹤標。
+   檢定：街頭直覺 DC 13。
+   成功：設 `fc_rose_night`；設 `fc_rose_tracker_found`；野薔薇好感 +5。
+   失敗：設 `fc_rose_night`；設 `fc_rose_tracker_missed`；野薔薇好感 +5。
+2. **沙暴裡的車隊**（`storm`）｜at：`block` 鏽帶・薔薇驛（出發）｜條件：`fc_rose_night`；野薔薇好感 50 以上；引擎沒有對應條件（原本：觸發城市的大事「沙暴」）｜kind：委託副本
    - 護送，主面現實，中型 4 階段：出發前的安排〔現實、內海、輿論〕→ 外環公路〔現實〕→ 荒地邊緣，沙暴裡〔現實〕→ 抵達〔現實〕。
    - 敵人：無宿眾的公路獵手與「沙蝮」、黑泉私兵的檢查哨（III 級）。`fc_rose_tracker_missed` 時，第二階段多一場星旗的遭遇。
    - 戰敗事件 `stranded`。直播目標：「拍到沙暴裡亮著車燈的整個車隊」。
-   - `fc_rose_storm_done`；野薔薇好感 +10；車隊的技工替你換一顆電源（獨特電源「營火」，III 級）。
-3. **年輕人進城**（`kid`）｜at：`block` 四十二番街刀巷（黑診所「後巷」）｜條件：`fc_rose_storm_done`；野薔薇好感 ≥ 80；信譽 有號｜kind：choice → check
-   - 車隊的年輕人小磊偷跑進城，要在後巷裝橋。瑪拉的線 ③ 已經處理過小磊時（`fx_mara_lei_back` 或 `fx_mara_lei_stay`），這一次跑掉的是他的表妹阿禾。
-   - ✕ 把他帶回車隊（交涉 DC 16 或威嚇 DC 13）／讓他留下，替他付一家正規診所的手術費（II 級的義體安裝費）／讓他自己選（交涉 DC 16 讓他把話說完；他選留下或回去各一半）。旗標 `fc_rose_kid:<home|stayed|chose>`。
+   成功：設 `fc_rose_storm_done`；野薔薇好感 +10。敘述：車隊的技工替你換一顆電源（獨特電源「營火」，III 級；ITEMS 的名字帶種類，暫寫在敘述）。
+3. **年輕人進城**（`kid`）｜at：`block` 四十二番街・刀巷（黑診所「後巷」）｜條件：`fc_rose_storm_done`；野薔薇好感 80 以上；信譽有號｜kind：`choice`
+   車隊的年輕人小磊偷跑進城，要在後巷裝橋。瑪拉的線 ③ 已經處理過小磊時（`fx_mara_lei_back` 或 `fx_mara_lei_stay`），這一次跑掉的是他的表妹阿禾。
+   選項：
+   - 勸他回車隊（交涉 DC 16）：成功：設 `fc_rose_kid_home`；設 `fc_rose_end_family`
+   - 嚇他回車隊（威嚇 DC 13）：成功：設 `fc_rose_kid_home`；設 `fc_rose_end_family`
+   - 讓他留下，替他付手術費：成功：設 `fc_rose_kid_stayed`；設 `fc_rose_end_family`。敘述：付一家正規診所的手術費（II 級的義體安裝費）。
+   - 讓他自己選（交涉 DC 16）：成功：設 `fc_rose_kid_chose`；設 `fc_rose_end_family`。敘述：讓他把話說完，他選留下或回去各一半。
 
 **結局**
 
-- **一家人**（`fc_rose_end_family`）：`favor rose +20`（薔薇驛的車與改裝約 −20%；⚠ 暫定，M7-data-rules：規則表只有改裝折扣，目前只做改裝費 ×0.8；車價那一半沒有欄位）、荒地的路線、走私的門路；新角色可以選「無橋的出身」（LEWD_SYSTEM 第 1 節）的路線由這一家帶出。瑪拉親密度 +10。歷練點 60。
+- **一家人**（`fc_rose_end_family`）：野薔薇好感 +20；瑪拉親密度 +10；歷練點 60。敘述：薔薇驛的車與改裝約 −20%（⚠ 暫定，M7-data-rules：規則表只有改裝折扣，目前只做改裝費 ×0.8，車價那一半沒有欄位），荒地的路線、走私的門路，新角色可以選「無橋的出身」（LEWD_SYSTEM 第 1 節）的路線由這一家帶出。引擎沒有帶參數的旗標，之後車隊的事件照 `fc_rose_kid_home`、`fc_rose_kid_stayed`、`fc_rose_kid_chose` 寫。
 
 **可錯過／互斥／期限**
 
@@ -6606,26 +6785,48 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：查出是誰在替狐面挑倉庫，然後決定夏祭的煙火炸哪裡。
 - **系列 id**：`fc_festival`
-- **開頭**：`start.kind: event`（祭典組突然在舊港貨櫃場封街，戴狐狸面具的人塞給你一支捲好的旗子）。條件：祭典組好感 ≥ 20；信譽 熟面孔。
+- **開頭**：`event`（祭典組突然在舊港貨櫃場封街）；條件：祭典組好感 20 以上；信譽熟面孔。
+- **開頭的說明**：戴狐狸面具的人塞給你一支捲好的旗子。
 - **標籤**：無。
 
 **任務點**
 
-1. **擺攤**（`stall`）｜at：`block` 舊港貨櫃城（貨櫃場）｜條件：開頭｜kind：check
-   - 機械 DC 13 把煙火架好，或表演 DC 13 帶一段遊行。祭典組好感 +5，`fc_festival_helped`。
-   - 街頭直覺 DC 16：看到花火師把一箱不是煙火的東西搬進附近一間倉庫（`fc_festival_warehouse_seen`）。
-2. **倉庫的共通點**（`warehouse`）｜at：`block` 舊港倉庫區｜條件：`fc_festival_warehouse_seen`；祭典組好感 ≥ 30｜kind：check → choice
-   - 調查 DC 16，翻過去三場祭典炸掉的倉庫：每一間的貨主，債最後都被賣給伊甸園。替狐面把名單塞進面具底下的，是蜜糖會的一位帳房「小鈴」（`fc_festival_picker_known`）。
-   - ✕ 告訴狐面你知道了／不說／把小鈴的名字告訴伊甸園（伊甸園好感 +10、祭典組敵對值 +30、蜜糖會敵對值 +20；這條線結束，旗標 `fc_festival_end_sold`，歷練點照給）。
-3. **夏祭**（`summer`）｜at：`block` 舊港倉庫區｜條件：`fc_festival_picker_known`；祭典組好感 ≥ 40｜kind：choice（→ combat）｜觸發城市的大事「夏祭」
-   - 今晚的煙火要放進一間伊甸園的債權倉庫。
-   - ✕ 照炸（戰鬥：契約保全 ×3，II 級；伊甸園敵對值 +10）／換一個目標（你挑一個你有敵對值的勢力的倉庫，那個勢力敵對值 +10）／讓夏祭只是夏祭（交涉 DC 19 說服狐面；失敗時狐面說「那就用祭典的方式決定」，和你打一場，具名敵人）。
+1. **擺攤**（`stall`）｜at：`block` 舊港・貨櫃城（貨櫃場）｜條件：開頭｜kind：`choice`
+   選項：
+   - 把煙火架好（機械 DC 13）：成功：設 `fc_festival_helped`；祭典組好感 +5
+   - 帶一段遊行（表演 DC 13）：成功：設 `fc_festival_helped`；祭典組好感 +5
+1a. **擺攤：花火師**（`stall`）｜at：同上｜條件：`fc_festival_helped`｜kind：`check`
+   看到花火師把一箱不是煙火的東西搬進附近一間倉庫。
+   檢定：街頭直覺 DC 16。
+   成功：設 `fc_festival_warehouse_seen`。
+2. **倉庫的共通點**（`warehouse`）｜at：`block` 舊港・倉庫區｜條件：`fc_festival_warehouse_seen`；祭典組好感 30 以上｜kind：`check`
+   翻過去三場祭典炸掉的倉庫：每一間的貨主，債最後都被賣給伊甸園。替狐面把名單塞進面具底下的，是蜜糖會的一位帳房「小鈴」。
+   檢定：調查 DC 16。
+   成功：設 `fc_festival_picker_known`。
+2a. **倉庫的共通點：怎麼說**（`warehouse`）｜at：同上｜條件：`fc_festival_picker_known`｜kind：`choice`
+   選項：
+   - 告訴狐面你知道了：成功：設 `fc_festival_told`
+   - 不說：成功：設 `fc_festival_silent`
+   - 把小鈴的名字告訴伊甸園：成功：設 `fc_festival_end_sold`。敘述：這條線結束，歷練點照給。
+3. **夏祭**（`summer`）｜at：`block` 舊港・倉庫區｜條件：`fc_festival_picker_known`；`flags_none: [fc_festival_end_sold]`；祭典組好感 40 以上；引擎沒有對應條件（原本：觸發城市的大事「夏祭」）｜kind：`choice`
+   今晚的煙火要放進一間伊甸園的債權倉庫。
+   選項：
+   - 照炸：成功：設 `fc_festival_pick_boom`
+   - 換一個目標：成功：設 `fc_festival_end_redirect`。敘述：你挑一個你有敵對值的勢力的倉庫，那個勢力敵對值 +10。
+   - 讓夏祭只是夏祭（交涉 DC 19）：成功：設 `fc_festival_end_party`；失敗：設 `fc_festival_fight`。敘述：說服狐面，失敗時狐面說「那就用祭典的方式決定」。
+3a. **夏祭：照炸**（`summer`）｜at：同上｜條件：`fc_festival_pick_boom`｜kind：`combat`
+   戰鬥：契約保全 ×3。等級：II。
+   成功：設 `fc_festival_end_boom`；伊甸園的敵對值 +10。
+3b. **夏祭：狐面**（`summer`）｜at：同上｜條件：`fc_festival_fight`｜kind：`combat`
+   戰鬥：「狐面」×1（`en_fest_pyro`，具名）。等級：II。
+   成功：設 `fc_festival_end_party`。
 
 **結局**
 
-- **照炸**（`fc_festival_end_boom`）：祭典組好感 +10；夏祭之後四十二番街與舊港的伊甸園店家關門三天。歷練點 35。
-- **換目標**（`fc_festival_end_redirect`）：祭典組好感 +5；祭典開在哪裡你先知道（好感 40 的效果）。歷練點 35。
-- **只是夏祭**（`fc_festival_end_party`）：狐面摘下面具一半，說天亮前大家都還在，這樣就好。祭典組好感 +10，之後祭典組不再替蜜糖會炸倉庫（世界旗標 `world_festival_unaligned`：祭典組不再跟蜜糖會，主從改變）。歷練點 35。
+- **照炸**（`fc_festival_end_boom`）：祭典組好感 +10；歷練點 35。敘述：夏祭之後四十二番街與舊港的伊甸園店家關門三天。
+- **換目標**（`fc_festival_end_redirect`）：祭典組好感 +5；歷練點 35。敘述：祭典開在哪裡你先知道（好感 40 的效果）。
+- **只是夏祭**（`fc_festival_end_party`）：祭典組好感 +10；歷練點 35；設 `world_festival_unaligned`。敘述：狐面摘下面具一半，說天亮前大家都還在，這樣就好，之後祭典組不再替蜜糖會炸倉庫（世界旗標：祭典組不再跟蜜糖會，主從改變）。
+- **賣名字**（`fc_festival_end_sold`）：伊甸園好感 +10；祭典組的敵對值 +30；蜜糖會的敵對值 +20；歷練點 35。敘述：把小鈴的名字告訴伊甸園。
 
 **可錯過／互斥／期限**：✕ ② 三選一（賣名字直接結束）；③ 三選一。⏳ ③ 綁在夏祭：夏祭過了主角還沒到，煙火照原本的目標炸，這條線以「照炸」記，祭典組好感不加。
 
@@ -6645,29 +6846,42 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：拿到公會的銀章，然後替公會的未來投一票。
 - **系列 id**：`fc_maids`
-- **開頭**：`start.kind: npc`（白鷺千早，櫻町劇場通的「白手套」）。條件：女僕公會好感 ≥ 20；信譽 熟面孔。
+- **開頭**：`npc`（白鷺千早在白手套）；條件：女僕公會好感 20 以上；信譽熟面孔。
+- **開頭的說明**：櫻町劇場通的「白手套」。
 - **標籤**：無。
 
 **任務點**
 
-1. **見習的派遣**（`apprentice`）｜at：`block` 玻璃岸別墅區｜條件：開頭｜kind：委託副本 → choice
+1. **見習的派遣**（`apprentice`）｜at：`block` 玻璃岸・別墅區｜條件：開頭｜kind：委託副本
    - 護送，主面現實，小型 3 階段：出發前的安排〔現實、內海、輿論〕→ 路上〔現實〕→ 抵達〔現實〕。你穿女僕或執事的制服，護送一位玻璃岸的繼承人去鏡廳。路上夜宴社的甜派想吸他（III 級）。戰敗事件 `drained`。直播目標：不開播（公會行規）。
-   - 收尾時雇主要你把一枚竊聽花別在對手的外套上。行規是不問雇主的事。
-   - ✕ 照做（`fc_maids_loyal`）／照合約退回這一項，不做也不說（`fc_maids_returned`）／告訴對手（`fc_maids_betrayed`：女僕公會好感 −10，◌ 這條線關閉）。
-2. **銀章考核**（`silver`）｜at：`block` 櫻町劇場通（白手套的後院）｜條件：`fc_maids_loyal` 或 `fc_maids_returned`；女僕公會好感 ≥ 30｜kind：check → combat
-   - 禮儀：表演 DC 16（倒茶、應對、站姿）。
-   - 和金章女僕玖月過招，撐過 4 回合，或把她打到生命一半以下（具名敵人）。
-   - `fc_maids_silver`：公會的女僕可以召集（名冊多一位銀章女僕，II 級）、僕人的門（玻璃岸與冠冕區的服務層）。女僕公會好感 +10；銀章的圍裙（獨特纖維「銀章圍裙」，II 級）。
-3. **獨立派的茶會**（`tea`）｜at：`block` 櫻町劇場通（白手套 2F）｜條件：`fc_maids_silver`；女僕公會好感 ≥ 40｜kind：choice
-   - 獨立派要在投票前拉人。`fc_hizakura_named_defector` 時，你交出名字的那位領班這週沒有來，茶會的人都知道是誰說的：這一段開場千早親密度 −5，你要先過交涉 DC 16 才能發言。
-   - ✕ 支持脫離緋櫻（`fc_maids_end_independent`；旗標 `fc_maids_vote_support`：千早的線 ⑤ 的輿論戰開場聲量 +2）／支持留下（`fc_maids_end_stay`）／只做職人，不站邊（`fc_maids_end_craft`）。
-   - 千早的線 ⑤ 已經走完時（`fx_chihaya_free`、`fx_chihaya_stay` 或 `fx_chihaya_left`），這一段改成「投票之後的茶會」：你的選擇只改女僕公會好感（站在結果那一邊 +5，相反 −5），結局照你的選擇記。
+   成功：設 `fc_maids_commission`。
+1a. **見習的派遣：竊聽花**（`apprentice`）｜at：同上｜條件：`fc_maids_commission`｜kind：`choice`
+   收尾時雇主要你把一枚竊聽花別在對手的外套上。行規是不問雇主的事。告訴對手則這條線關閉。
+   選項：
+   - 照做：成功：設 `fc_maids_loyal`
+   - 照合約退回這一項，不做也不說：成功：設 `fc_maids_returned`
+   - 告訴對手：成功：設 `fc_maids_betrayed`；女僕公會好感 −10
+2. **銀章考核：禮儀**（`silver`）｜at：`block` 櫻町・劇場通（白手套的後院）｜條件：`fc_maids_loyal` 或 `fc_maids_returned`；女僕公會好感 30 以上｜kind：`check`
+   倒茶、應對、站姿。
+   檢定：表演 DC 16。
+   成功：設 `fc_maids_etiquette`。
+2a. **銀章考核：過招**（`silver`）｜at：同上｜條件：`fc_maids_etiquette`｜kind：`combat`
+   和金章女僕玖月過招，撐過 4 回合，或把她打到生命一半以下。
+   戰鬥：金章女僕玖月 ×1（`en_maid_gold`，具名）。等級：II。
+   戰敗：醒在白手套的休息室（不算失敗）。
+   成功：設 `fc_maids_silver`；女僕公會好感 +10。敘述：公會的女僕可以召集（名冊多一位銀章女僕，II 級），僕人的門（玻璃岸與冠冕區的服務層），銀章的圍裙（獨特纖維「銀章圍裙」，II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+3. **獨立派的茶會**（`tea`）｜at：`block` 櫻町・劇場通（白手套 2F）｜條件：`fc_maids_silver`；女僕公會好感 40 以上｜kind：`choice`
+   獨立派要在投票前拉人。`fc_hizakura_named_defector` 時，你交出名字的那位領班這週沒有來，茶會的人都知道是誰說的：這一段開場千早親密度 −5，你要先過交涉 DC 16 才能發言（引擎沒有對應條件，寫成本文）。千早的線 ⑤ 已經走完時（`fx_chihaya_free`、`fx_chihaya_stay` 或 `fx_chihaya_left`），這一段改成「投票之後的茶會」：你的選擇只改女僕公會好感（站在結果那一邊 +5，相反 −5），結局照你的選擇記（同樣寫成本文）。
+   選項：
+   - 支持脫離緋櫻：成功：設 `fc_maids_end_independent`；設 `fc_maids_vote_support`。敘述：千早的線 ⑤ 的輿論戰開場聲量 +2。
+   - 支持留下：成功：設 `fc_maids_end_stay`
+   - 只做職人，不站邊：成功：設 `fc_maids_end_craft`
 
 **結局**
 
-- **脫離派**（`fc_maids_end_independent`）：女僕公會好感 +10、緋櫻好感 −5。計數器不動（投票本身在千早的線）。歷練點 35。
-- **留下派**（`fc_maids_end_stay`）：緋櫻好感 +5；家政課的人在櫻町對你客氣一點。歷練點 35。
-- **職人**（`fc_maids_end_craft`）：女僕公會好感 +5；公會的訂製（白手套）便宜一級。歷練點 35。
+- **脫離派**（`fc_maids_end_independent`）：女僕公會好感 +10；緋櫻好感 −5；歷練點 35。敘述：計數器不動，投票本身在千早的線。
+- **留下派**（`fc_maids_end_stay`）：緋櫻好感 +5；歷練點 35。敘述：家政課的人在櫻町對你客氣一點。
+- **職人**（`fc_maids_end_craft`）：女僕公會好感 +5；歷練點 35。敘述：公會的訂製（白手套）便宜一級。
 
 **可錯過／互斥／期限**：◌ ① 背叛雇主，整條關閉。✕ ① 三選一；③ 三選一。
 
@@ -6687,24 +6901,38 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：成為拆體客的行內人。
 - **系列 id**：`fc_strippers`
-- **開頭**：`start.kind: block`（舊港倉庫區，拆體客的廂型車停車場）。條件：拆體客好感 ≥ 20；信譽 熟面孔。
+- **開頭**：`block`；條件：拆體客好感 20 以上；信譽熟面孔；舊港・倉庫區（拆體客的廂型車停車場）。
+- **開頭的說明**：舊港倉庫區，拆體客的廂型車停車場。
 - **標籤**：無。
 
 **任務點**
 
-1. **看貨**（`appraise`）｜at：`block` 舊港倉庫區｜條件：開頭｜kind：check
-   - 義體學 DC 13：認出冰桶裡那顆晶片是哪一版。成功 `fc_strippers_eye`，拆體客好感 +5；失敗可以下一次收貨日再來。
-2. **冷庫**（`coldstore`）｜at：`block` 舊港倉庫區（冷庫，這週的位置）｜條件：`fc_strippers_eye`；拆體客好感 ≥ 30｜kind：choice（→ check、combat）
-   - 他們帶你看冷庫。貨架上有一個過載倒地的人，還在呼吸。
-   - ✕ 動手拆（義體學 DC 16；沉溺 +1、拆體客好感 +10；`fc_strippers_cut`）／買下他（付 II 級委託報酬下限；他進名冊候選，忠誠起始 +20；`fc_strippers_bought`）／帶他走（戰鬥：拆件師傅、看貨人 ×2，II 級；拆體客敵對值 +15；`fc_strippers_rescued`，◌ ③ 關閉，走結局「收手」）。
-3. **初版的初版**（`first_edition`）｜at：`area` 骨場深處（3 層）｜條件：`fc_strippers_cut` 或 `fc_strippers_bought`；拆體客好感 ≥ 40｜kind：combat → choice
-   - 骨場今天吐出一台二十年前的織女展示機，裡面據說有一顆「-100 初版的初版」。另一攤的攤主「抽屜」也來了（具名敵人；看貨人 ×1，III 級）。
-   - 拿到之後：✕ 自己留著晶片／把晶片讓給抽屜（她欠你一個中人情）。
+1. **看貨**（`appraise`）｜at：`block` 舊港・倉庫區｜條件：開頭｜kind：`check`
+   認出冰桶裡那顆晶片是哪一版。失敗可以下一次收貨日再來（Q-2：失敗可再試，寫在本文）。
+   檢定：義體學 DC 13。
+   成功：設 `fc_strippers_eye`；拆體客好感 +5。
+2. **冷庫**（`coldstore`）｜at：`block` 舊港・倉庫區（冷庫，這週的位置）｜條件：`fc_strippers_eye`；拆體客好感 30 以上｜kind：`choice`
+   他們帶你看冷庫。貨架上有一個過載倒地的人，還在呼吸。帶他走則 ③ 關閉，走結局「收手」。
+   選項：
+   - 動手拆（義體學 DC 16）：成功：設 `fc_strippers_cut`；沉溺 +1；拆體客好感 +10
+   - 買下他：成功：設 `fc_strippers_bought`。敘述：付 II 級委託報酬下限，他進名冊候選，忠誠起始 +20（引擎沒有對應寫法）。
+   - 帶他走：成功：設 `fc_strippers_pick_rescue`
+2a. **冷庫：帶他走**（`coldstore`）｜at：同上｜條件：`fc_strippers_pick_rescue`｜kind：`combat`
+   戰鬥：拆件師傅 ×1、看貨人 ×2。等級：II。
+   成功：設 `fc_strippers_rescued`；設 `fc_strippers_end_out`；拆體客的敵對值 +15。
+3. **初版的初版**（`first_edition`）｜at：`block` 鏽帶・骨場（骨場深處，3 層；`area` 暫定，見 DOC-Q3 R7）｜條件：`fc_strippers_cut` 或 `fc_strippers_bought`；拆體客好感 40 以上｜kind：`combat`
+   骨場今天吐出一台二十年前的織女展示機，裡面據說有一顆「-100 初版的初版」。另一攤的攤主「抽屜」也來了。
+   戰鬥：攤主「抽屜」×1（`en_strp_boss`，具名）、看貨人 ×1。等級：III。
+   成功：設 `fc_strippers_chip`。
+3a. **初版的初版：晶片**（`first_edition`）｜at：同上｜條件：`fc_strippers_chip`｜kind：`choice`
+   選項：
+   - 自己留著晶片：成功：設 `fc_strippers_kept`；設 `fc_strippers_end_insider`。敘述：得到獨特晶片「初版的初版」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+   - 把晶片讓給抽屜：成功：設 `fc_strippers_gave`；設 `fc_strippers_end_insider`。敘述：她欠你一個中人情。
 
 **結局**
 
-- **行內人**（`fc_strippers_end_insider`）：`favor strippers +20`（二手義體約 −20%）、冷庫的位置每週知道。留著晶片時得到獨特晶片「初版的初版」（II 級）。歷練點 35。
-- **收手**（`fc_strippers_end_out`）：② 帶人走。拆體客記得你，但你倒在路邊時，他們會先看清楚是誰。歷練點 35。
+- **行內人**（`fc_strippers_end_insider`）：拆體客好感 +20；歷練點 35。敘述：二手義體約 −20%，冷庫的位置每週知道。
+- **收手**（`fc_strippers_end_out`）：歷練點 35。敘述：② 帶人走，拆體客記得你，但你倒在路邊時，他們會先看清楚是誰。
 
 **可錯過／互斥／期限**：◌ ② 帶人走則 ③ 關閉。✕ ② 三選一。
 
@@ -6724,24 +6952,38 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：在緋夜祭成為壁社團。
 - **系列 id**：`fc_doujin`
-- **開頭**：`start.kind: npc`（蒲公英，櫻町電器街的同人誌與同人程式店）。條件：同人眾好感 ≥ 20；信譽 無名。
+- **開頭**：`npc`（蒲公英在同人店）；條件：同人眾好感 20 以上；信譽無名。
+- **開頭的說明**：櫻町電器街的同人誌與同人程式店。
 - **標籤**：無。
 
 **任務點**
 
-1. **第一次擺攤**（`stall`）｜at：`block` 舊港夜市碼頭（同人程式攤）｜條件：開頭｜kind：check
-   - 機械 DC 13 或介面 DC 13 做一件東西擺出來賣。賣出去：`fc_doujin_stall`，同人眾好感 +5。
-2. **臥底**（`mole`）｜at：`block` 舊港夜市碼頭｜條件：`fc_doujin_stall`；同人眾好感 ≥ 30｜kind：check → choice
-   - 街頭直覺 DC 16：連續三晚來買同一種程式的那位客人是貞網局的臥底。沒認出來：之後的一週，同人伺服器被掃一次（同人眾好感 −5），可以下一次夜市再試。
-   - ✕ 揭穿他（貞網局敵對值 +10、同人眾好感 +5）／讓社團們悄悄換入口（介面 DC 16；同人眾好感 +10）／賣他一份假貨（表演 DC 16；同人眾好感 +5，貞網局之後會回來）。`fc_doujin_mole_done`。
-3. **緋夜祭**（`hiyasai`）｜at：`block` 舊港貨櫃城（貨櫃場）｜條件：`fc_doujin_mole_done`；同人眾好感 ≥ 40｜kind：choice → check｜觸發城市的大事「緋夜祭」
-   - 你的攤位排在午夜印刷隔壁。第二天，緋櫻的獵頭認出了畫師 K 的筆觸，要把她簽回去。
-   - ✕ 擋下獵頭，不讓她被簽走（交涉 DC 16 或威嚇 DC 16）／替獵頭把她簽回去（緋櫻好感 +5、同人眾好感 −15）。
+1. **第一次擺攤**（`stall`）｜at：`block` 舊港・夜市碼頭（同人程式攤）｜條件：開頭｜kind：`choice`
+   做一件東西擺出來賣，賣出去就算過。
+   選項：
+   - 做一件機械的東西（機械 DC 13）：成功：設 `fc_doujin_stall`；同人眾好感 +5
+   - 做一件程式（介面 DC 13）：成功：設 `fc_doujin_stall`；同人眾好感 +5
+2. **臥底**（`mole`）｜at：`block` 舊港・夜市碼頭｜條件：`fc_doujin_stall`；同人眾好感 30 以上｜kind：`check`
+   連續三晚來買同一種程式的那位客人是貞網局的臥底。沒認出來：之後的一週，同人伺服器被掃一次，可以下一次夜市再試。
+   檢定：街頭直覺 DC 16。
+   成功：設 `fc_doujin_mole_seen`。
+   失敗：設 `fc_doujin_swept`；同人眾好感 −5。
+2a. **臥底：怎麼處理**（`mole`）｜at：同上｜條件：`fc_doujin_mole_seen`｜kind：`choice`
+   選項：
+   - 揭穿他：成功：設 `fc_doujin_mole_done`；貞網局的敵對值 +10；同人眾好感 +5
+   - 讓社團們悄悄換入口（介面 DC 16）：成功：設 `fc_doujin_mole_done`；同人眾好感 +10
+   - 賣他一份假貨（表演 DC 16）：成功：設 `fc_doujin_mole_done`；同人眾好感 +5。敘述：貞網局之後會回來。
+3. **緋夜祭**（`hiyasai`）｜at：`block` 舊港・貨櫃城（貨櫃場）｜條件：`fc_doujin_mole_done`；同人眾好感 40 以上；引擎沒有對應條件（原本：觸發城市的大事「緋夜祭」）｜kind：`choice`
+   你的攤位排在午夜印刷隔壁。第二天，緋櫻的獵頭認出了畫師 K 的筆觸，要把她簽回去。
+   選項：
+   - 交涉擋下獵頭（交涉 DC 16）：成功：設 `fc_doujin_end_wall`
+   - 威嚇擋下獵頭（威嚇 DC 16）：成功：設 `fc_doujin_end_wall`
+   - 替獵頭把她簽回去：成功：設 `fc_doujin_end_sold`；緋櫻好感 +5；同人眾好感 −15
 
 **結局**
 
-- **壁社團**（`fc_doujin_end_wall`）：你在夜市有一個固定的攤位（據點的經營方式之一）；同人件的怪癖擲兩次挑一個（好感 40 的效果）。報酬：獨特軟體「壁社團的怪癖」（II 級）。歷練點 35。
-- **賣了畫師**（`fc_doujin_end_sold`）：緋櫻的獵頭欠你一份情（小人情）；午夜印刷不再和你說話。歷練點 35。
+- **壁社團**（`fc_doujin_end_wall`）：歷練點 35。敘述：你在夜市有一個固定的攤位（據點的經營方式之一），同人件的怪癖擲兩次挑一個（好感 40 的效果），報酬是獨特軟體「壁社團的怪癖」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **賣了畫師**（`fc_doujin_end_sold`）：歷練點 35。敘述：緋櫻的獵頭欠你一份情（小人情），午夜印刷不再和你說話。
 
 **可錯過／互斥／期限**：✕ ② 三選一；③ 兩選一。
 
@@ -6759,24 +7001,49 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：在紅椿隊升上幹部，然後決定那條同步交給誰。
 - **系列 id**：`fc_guard`
-- **開頭**：`start.kind: event`（櫻町劇場通，紅椿隊的據點在發新隊員的法被）。條件：親衛隊好感 ≥ 20；信譽 熟面孔。
+- **開頭**：`event`（櫻町劇場通，紅椿隊的據點在發新隊員的法被）；條件：親衛隊好感 20 以上；信譽熟面孔。
+- **開頭的說明**：櫻町劇場通，紅椿隊的據點在發新隊員的法被。
 - **標籤**：無。
 
 **任務點**
 
-1. **搶票**（`queue`）｜at：`block` 櫻町劇場通（握手會會場）｜條件：開頭｜kind：check
-   - 運動 DC 13 排到前面，或街頭直覺 DC 13 認出黃牛的人頭。`fc_guard_member`，親衛隊好感 +5。
-2. **地盤戰**（`turf`）｜at：`block` 櫻町劇場通（夜裡）｜條件：`fc_guard_member`；親衛隊好感 ≥ 30｜kind：combat 或 opinion
-   - 一位萬華鏡虛擬偶像的親衛隊「紫苑隊」來搶劇場前的廣場。打：同擔 ×3、應援指揮（II 級）。或打一場短的輿論戰（偶像的醜聞，四回合，對手親衛隊的公關，強度 1）。
-   - `fc_guard_turf`；親衛隊好感 +10。
-3. **應援指揮**（`call`）｜at：`block` 櫻町劇場通（緋櫻劇場）｜條件：`fc_guard_turf`；親衛隊好感 ≥ 40｜kind：check → combat → choice
-   - 椿的公演上，你帶三千人的應援同步。同步 DC 16，連過兩次。
-   - 紫苑隊的隊長混進來想搶同步：在觀眾席打一場（紫苑、同擔 ×1，II 級）。
-   - ✕ 把同步全交給椿（她的人氣上升；親衛隊好感 +5）／借給阿徹的親衛隊用一晚（`fc_guard_lent_channel`，別的線可以讀；阿徹親密度 +10）／自己留一份（每場委託一次，在櫻町叫一群應援的人來補遮蔽：叫名冊上的人支援的變體）。
+1. **搶票**（`queue`）｜at：`block` 櫻町・劇場通（握手會會場）｜條件：開頭｜kind：`choice`
+   選項：
+   - 排到前面（運動 DC 13）：成功：設 `fc_guard_member`；親衛隊好感 +5
+   - 認出黃牛的人頭（街頭直覺 DC 13）：成功：設 `fc_guard_member`；親衛隊好感 +5
+2. **地盤戰**（`turf`）｜at：`block` 櫻町・劇場通（夜裡）｜條件：`fc_guard_member`；親衛隊好感 30 以上｜kind：`choice`
+   一位萬華鏡虛擬偶像的親衛隊「紫苑隊」來搶劇場前的廣場。
+   選項：
+   - 打一場：成功：設 `fc_guard_pick_fight`
+   - 打一場短的輿論戰：成功：設 `fc_guard_pick_opinion`
+2a. **地盤戰：打**（`turf`）｜at：同上｜條件：`fc_guard_pick_fight`｜kind：`combat`
+   戰鬥：同擔 ×3、應援指揮 ×1。等級：II。
+   成功：設 `fc_guard_turf`；親衛隊好感 +10。
+2b. **地盤戰：輿論戰**（`turf`）｜at：同上｜條件：`fc_guard_pick_opinion`｜kind：`opinion`
+   輿論戰：偶像的醜聞，四回合，對手親衛隊的公關，強度 1。
+   成功：設 `fc_guard_turf`；親衛隊好感 +10。
+3. **應援指揮：第一次同步**（`call`）｜at：`block` 櫻町・劇場通（緋櫻劇場）｜條件：`fc_guard_turf`；親衛隊好感 40 以上｜kind：`check`
+   椿的公演上，你帶三千人的應援同步，要連過兩次。
+   檢定：同步 DC 16。
+   成功：設 `fc_guard_sync_1`。
+3a. **應援指揮：第二次同步**（`call`）｜at：同上｜條件：`fc_guard_sync_1`｜kind：`check`
+   檢定：同步 DC 16。
+   成功：設 `fc_guard_sync`。
+3b. **應援指揮：紫苑**（`call`）｜at：同上｜條件：`fc_guard_sync`｜kind：`combat`
+   紫苑隊的隊長混進來想搶同步：在觀眾席打一場。
+   戰鬥：紫苑 ×1（`en_grd_captain`，具名）、同擔 ×1。等級：II。
+   成功：設 `fc_guard_fought`。
+3c. **應援指揮：交給誰**（`call`）｜at：同上｜條件：`fc_guard_fought`｜kind：`choice`
+   選項：
+   - 把同步全交給椿：成功：設 `fc_guard_end_officer_tsubaki`；親衛隊好感 +5。敘述：她的人氣上升。
+   - 借給阿徹的親衛隊用一晚：成功：設 `fc_guard_lent_channel`；設 `fc_guard_end_officer_tetsu`；阿徹親密度 +10。敘述：別的線可以讀 `fc_guard_lent_channel`。
+   - 自己留一份：成功：設 `fc_guard_end_officer_self`。敘述：每場委託一次，在櫻町叫一群應援的人來補遮蔽（叫名冊上的人支援的變體）。
 
 **結局**
 
-- **幹部**（`fc_guard_end_officer_tsubaki`（椿）、`fc_guard_end_officer_tetsu`（阿徹）或 `fc_guard_end_officer_self`（自己））：劇場周邊放你過；偶像線的應援動員可以叫。報酬：獨特軟體「應援指揮」（II 級）。歷練點 35。
+- **幹部（椿）**（`fc_guard_end_officer_tsubaki`）：歷練點 35。敘述：劇場周邊放你過，偶像線的應援動員可以叫，報酬是獨特軟體「應援指揮」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **幹部（阿徹）**（`fc_guard_end_officer_tetsu`）：歷練點 35。敘述：同上。
+- **幹部（自己）**（`fc_guard_end_officer_self`）：歷練點 35。敘述：同上。
 
 **可錯過／互斥／期限**：✕ ③ 三選一。
 
@@ -6796,26 +7063,42 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：替孤星連決定要不要重新入伍。
 - **系列 id**：`fc_lonestar`
-- **開頭**：`start.kind: npc`（黛比·瑞德，蜂巢東側巡守站）。條件：孤星連好感 ≥ 20；信譽 無名。
+- **開頭**：`npc`（黛比・瑞德在巡守站）；條件：孤星連好感 20 以上；信譽無名。
+- **開頭的說明**：蜂巢東側巡守站。
 - **標籤**：無。
 
 **任務點**
 
-1. **東側的巡守**（`patrol`）｜at：`block` 蜂巢東側｜條件：開頭｜kind：choice（→ check）
-   - 巡守時，隊員攔下一個野良盤查。
-   - ✕ 站黛比（孤星連好感 +5、野良好感 −5）／替野良說話（交涉 DC 13；成功時黛比放人並記住你，孤星連好感 +0、野良好感 +5；失敗時兩邊都不高興）／不插手，讓隊員繼續盤查。`fc_lonestar_patrol`。
-2. **喬**（`jo`）｜at：`block` 蜂巢東側（酒吧「彈殼」）｜條件：`fc_lonestar_patrol`；孤星連好感 ≥ 30｜kind：story → check
-   - 喬在隊上（`allies`）：她第一次在黛比還在的時候走進彈殼。黛比放下杯子。交涉 DC 16 讓兩個人把話說完（`fc_lonestar_jo_met`；喬親密度 +5、黛比親密度 +10）；失敗時喬先走，這一段照樣算完成。
-   - 喬不在隊上：黛比託你帶一句話給喬，旗標 `fc_lonestar_message`（喬的夥伴線 `cp_jo_` 可以讀）。
-   - 孤星連好感 +5。
-3. **徵召**（`draft`）｜at：`block` 蜂巢東側（巡守站）｜條件：`fc_lonestar_jo_met` 或 `fc_lonestar_message`；孤星連好感 ≥ 40｜kind：choice（→ combat）
-   - 黛比告訴你，沃克要她重新入伍去辦一件事，條件是銷掉她的帳與那條腿。`fc_starbelle_end_reenlist` 或 `fc_starbelle_end_lonestar` 已經成立時，這一段直接照那個結果走。
-   - ✕ 勸她接／勸她不接：三天後星旗派人來「收回財產」，在東側打一場（范恩中尉、傭兵步兵 ×2，蜂巢照 I 級）／讓連上投票（交涉 DC 16 主持；成功時結果照你的意思，失敗時連上決定接）。
+1. **東側的巡守**（`patrol`）｜at：`block` 蜂巢・東側｜條件：開頭｜kind：`choice`
+   巡守時，隊員攔下一個野良盤查。
+   選項：
+   - 站黛比：成功：設 `fc_lonestar_patrol`；孤星連好感 +5；野良好感 −5
+   - 替野良說話（交涉 DC 13）：成功：設 `fc_lonestar_patrol`；野良好感 +5；失敗：設 `fc_lonestar_patrol`。敘述：成功時黛比放人並記住你，孤星連好感不變，失敗時兩邊都不高興。
+   - 不插手，讓隊員繼續盤查：成功：設 `fc_lonestar_patrol`
+2. **喬**（`jo`）｜at：`block` 蜂巢・東側（酒吧「彈殼」）｜條件：`fc_lonestar_patrol`；孤星連好感 30 以上｜kind：`choice`
+   喬在隊上時（引擎沒有對應條件，寫成本文）：她第一次在黛比還在的時候走進彈殼，黛比放下杯子。喬不在隊上時：黛比託你帶一句話給喬。
+   選項：
+   - 讓兩個人把話說完（交涉 DC 16）：成功：設 `fc_lonestar_jo_met`；喬親密度 +5；黛比親密度 +10；孤星連好感 +5；失敗：設 `fc_lonestar_jo_met`；孤星連好感 +5。敘述：只在喬在隊上時用，失敗時喬先走，這一段照樣算完成。
+   - 帶一句話給喬：成功：設 `fc_lonestar_message`；孤星連好感 +5。敘述：只在喬不在隊上時用，喬的夥伴線 `cp_jo_` 可以讀這個旗標。
+3. **徵召**（`draft`）｜at：`block` 蜂巢・東側（巡守站）｜條件：`fc_lonestar_jo_met` 或 `fc_lonestar_message`；孤星連好感 40 以上｜kind：`choice`
+   黛比告訴你，沃克要她重新入伍去辦一件事，條件是銷掉她的帳與那條腿。`fc_starbelle_end_reenlist` 或 `fc_starbelle_end_lonestar` 已經成立時，這一段直接照那個結果走（引擎沒有對應條件，寫成本文）。勸她接或不接，三天後星旗都會派人來「收回財產」，在東側打一場。
+   選項：
+   - 勸她接：成功：設 `fc_lonestar_pick_in`
+   - 勸她不接：成功：設 `fc_lonestar_pick_out`
+   - 讓連上投票，主張接（交涉 DC 16）：成功：設 `fc_lonestar_end_drafted`；失敗：設 `fc_lonestar_end_drafted`。敘述：交涉 DC 16 主持，失敗時連上決定接。
+   - 讓連上投票，主張不接（交涉 DC 16）：成功：設 `fc_lonestar_end_free`；失敗：設 `fc_lonestar_end_drafted`。敘述：成功時結果照你的意思，失敗時連上決定接。
+3a. **徵召：收回財產**（`draft`）｜at：同上｜條件：`fc_lonestar_pick_in` 或 `fc_lonestar_pick_out`｜kind：`combat`
+   戰鬥：范恩中尉 ×1（`en_sb_gunner`，具名）、傭兵步兵 ×2。等級：I。
+   成功：設 `fc_lonestar_fought`。
+3b. **徵召：編入**（`draft`）｜at：同上｜條件：`fc_lonestar_fought`；`fc_lonestar_pick_in`｜kind：`story`
+   成功：設 `fc_lonestar_end_drafted`。
+3c. **徵召：自己的連**（`draft`）｜at：同上｜條件：`fc_lonestar_fought`；`fc_lonestar_pick_out`｜kind：`story`
+   成功：設 `fc_lonestar_end_free`。
 
 **結局**
 
-- **編入**（`fc_lonestar_end_drafted`）：孤星連成為星旗的後備；星旗好感 +5；東側多了星旗的皮卡。歷練點 35。
-- **自己的連**（`fc_lonestar_end_free`）：孤星連好感 +10、星旗敵對值 +10；黛比的右腿要換（她來找縫縫，你可以出一半錢，黛比親密度 +10）。報酬：獨特板材「孤星」（I 級）。歷練點 35。
+- **編入**（`fc_lonestar_end_drafted`）：星旗好感 +5；歷練點 35。敘述：孤星連成為星旗的後備，東側多了星旗的皮卡。
+- **自己的連**（`fc_lonestar_end_free`）：孤星連好感 +10；星旗的敵對值 +10；歷練點 35。敘述：黛比的右腿要換（她來找縫縫，你可以出一半錢，黛比親密度 +10），報酬是獨特板材「孤星」（I 級；ITEMS 的名字帶種類，暫寫在敘述）。
 
 **可錯過／互斥／期限**：✕ ① 三選一；③ 三選一。和星旗的線互相讀（見上）。
 
@@ -6835,25 +7118,39 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：讓傳教所脫離黑泉的錢。
 - **系列 id**：`fc_bare`
-- **開頭**：`start.kind: npc`（約拿，鏽帶廠前鎮的傳教所）。條件：素體教好感 ≥ 20；信譽 熟面孔。
+- **開頭**：`npc`（約拿在傳教所）；條件：素體教好感 20 以上；信譽熟面孔。
+- **開頭的說明**：鏽帶廠前鎮的傳教所。
 - **標籤**：無。
 
 **任務點**
 
-1. **避難**（`refuge`）｜at：`block` 鏽帶廠前鎮（傳教所）｜條件：開頭｜kind：check
-   - 你帶一個人來（一位逃出契約的人，或一位戒渴癮的人），或者你自己來躲風頭。醫療 DC 13 陪他熬過第一夜。`fc_bare_refuge`；素體教好感 +5。
-2. **兩次拔橋**（`pull`）｜at：`block` 鏽帶廠前鎮（傳教所的後院）｜條件：`fc_bare_refuge`；素體教好感 ≥ 30｜kind：story → choice（→ combat、check）
-   - 早上，一位自願的人拔了橋，哭著笑出來。下午，大祓巫女白砂拖來一位不願意的契約工。
-   - ✕ 阻止（戰鬥：白砂、持鈴巫女 ×1，II 級；素體教好感 −10、約拿親密度 +10，他在一旁沒有動）／說服白砂讓他自己選（交涉 DC 16；成功時那個人選了留著橋離開）／旁觀。`fc_bare_pull:<stopped|talked|watched>`。
-3. **金主**（`funds`）｜at：`block` 鏽帶廠前鎮（傳教所）｜條件：`fc_bare_pull:*`；素體教好感 ≥ 40｜kind：choice → check
-   - 黑泉通知約拿：傳教所以後要把「得救的人」送去契約農場做工，否則斷錢。
-   - `fc_blackspring_end_bargain` 時，黑泉已經答應不再付強制拔橋的錢，這一段直接走「另找金主」，不用檢定。
-   - ✕ 另找金主（交涉 DC 16，對象是蘿莎或瑪拉，要那個勢力的好感 ≥ 20）／照黑泉的意思。
+1. **避難**（`refuge`）｜at：`block` 鏽帶・廠前鎮（傳教所）｜條件：開頭｜kind：`check`
+   你帶一個人來（一位逃出契約的人，或一位戒渴癮的人），或者你自己來躲風頭。陪他熬過第一夜。
+   檢定：醫療 DC 13。
+   成功：設 `fc_bare_refuge`；素體教好感 +5。
+2. **兩次拔橋**（`pull`）｜at：`block` 鏽帶・廠前鎮（傳教所的後院）｜條件：`fc_bare_refuge`；素體教好感 30 以上｜kind：`story`
+   早上，一位自願的人拔了橋，哭著笑出來。下午，大祓巫女白砂拖來一位不願意的契約工。
+   成功：設 `fc_bare_saw_pull`。
+2a. **兩次拔橋：你怎麼做**（`pull`）｜at：同上｜條件：`fc_bare_saw_pull`｜kind：`choice`
+   選項：
+   - 阻止：成功：設 `fc_bare_pick_stop`
+   - 說服白砂讓他自己選（交涉 DC 16）：成功：設 `fc_bare_pull_talked`。敘述：那個人選了留著橋離開。
+   - 旁觀：成功：設 `fc_bare_pull_watched`
+2b. **兩次拔橋：阻止**（`pull`）｜at：同上｜條件：`fc_bare_pick_stop`｜kind：`combat`
+   戰鬥：大祓巫女白砂 ×1（`en_bare_high`，具名）、持鈴巫女 ×1。等級：II。
+   成功：設 `fc_bare_pull_stopped`；素體教好感 −10；約拿親密度 +10。敘述：約拿在一旁沒有動。
+3. **金主**（`funds`）｜at：`block` 鏽帶・廠前鎮（傳教所）｜條件：素體教好感 40 以上；`fc_bare_pull_stopped` 或 `fc_bare_pull_talked` 或 `fc_bare_pull_watched`｜kind：`choice`
+   黑泉通知約拿：傳教所以後要把「得救的人」送去契約農場做工，否則斷錢。
+   選項：
+   - 找蘿莎當金主（蜜糖會好感 20 以上，交涉 DC 16）：成功：設 `fc_bare_end_free`
+   - 找瑪拉當金主（野薔薇好感 20 以上，交涉 DC 16）：成功：設 `fc_bare_end_free`
+   - 黑泉已經答應不再付強制拔橋的錢（`fc_blackspring_end_bargain`）：成功：設 `fc_bare_end_free`。敘述：直接走「另找金主」，不用檢定。
+   - 照黑泉的意思：成功：設 `fc_bare_end_kept`
 
 **結局**
 
-- **自己的傳教所**（`fc_bare_end_free`）：素體教不再跟黑泉（世界旗標 `world_bare_unaligned`，主從改變）；傳教所當避難所（在那裡敵對值消退加倍）；強制拔橋停止（拔橋手的事件只剩自願的）。報酬：獨特纖維「素衣」（II 級）。歷練點 35。
-- **照舊**（`fc_bare_end_kept`）：傳教所的人開始被送去農場；約拿親密度 −10。歷練點 35。
+- **自己的傳教所**（`fc_bare_end_free`）：歷練點 35；設 `world_bare_unaligned`。敘述：素體教不再跟黑泉（世界旗標，主從改變），傳教所當避難所（在那裡敵對值消退加倍），強制拔橋停止（拔橋手的事件只剩自願的），報酬是獨特纖維「素衣」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **照舊**（`fc_bare_end_kept`）：約拿親密度 −10；歷練點 35。敘述：傳教所的人開始被送去農場。
 
 **可錯過／互斥／期限**：✕ ② 三選一；③ 兩選一。
 
@@ -6873,27 +7170,41 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：入社，然後在假面夜決定伯爵夫人的面紗。
 - **系列 id**：`fc_banquet`
-- **開頭**：`start.kind: npc`（卡蜜拉，玻璃岸別墅區懸崖上的廢教堂，夜裡）。條件：夜宴社好感 ≥ 20；信譽 有號。
+- **開頭**：`npc`（卡蜜拉在廢教堂）；條件：夜宴社好感 20 以上；信譽有號。
+- **開頭的說明**：玻璃岸別墅區懸崖上的廢教堂，夜裡。
 - **標籤**：🔞 `adult_scene`（② 的選項，`target_unwilling` 或自願的對象；對象性別照玩家挑的人）。
 
 **任務點**
 
-1. **品味的考驗**（`taste`）｜at：`area` 懸崖下的走私洞（酒窖）｜條件：開頭｜kind：check
-   - 表演 DC 16 或誘惑 DC 16；穿高訂或哥德風格的衣服時 +2。漲潮前要出來。`fc_banquet_member`；夜宴社好感 +5。
-2. **挑選獵物**（`prey`）｜at：`block` 玻璃岸俱樂部街（鏡廳）｜條件：`fc_banquet_member`；夜宴社好感 ≥ 30｜kind：choice → check
-   - 卡蜜拉要你在派對上挑一個人，學怎麼分走他正在感覺的東西。
-   - 🔞 ✕ 對不知情的客人下手（`adult_scene`，`target_unwilling`；誘惑 DC 16）／找一位收錢的「捐獻者」（自願；`adult_scene`；交涉 DC 13）。`target_unwilling` 關掉時只剩第二個選項；兩個都不想要時，可以只在旁邊看卡蜜拉示範（不加好感）。
-   - 學會竊感類的程式（II 級，夜宴社的店）。`fc_banquet_prey`；夜宴社好感 +10。
-3. **假面夜**（`masque`）｜at：`block` 玻璃岸別墅區（廢教堂）｜條件：`fc_banquet_prey`；夜宴社好感 ≥ 40｜kind：choice（→ combat、check）｜觸發城市的大事「假面夜」
-   - 黑派的宴主莫爾迪要在今晚把卡蜜拉的真名告訴她的家族，好接下夜宴社。
-   - ✕ 守住（戰鬥：莫爾迪、黑派侍從 ×1，III 級；或表演 DC 19 在舞會上和卡蜜拉換面具，讓莫爾迪指錯人）／把身分賣給她的家族（III 級委託報酬上限的現金；夜宴社敵對值 +40）／陪她在家族的餐桌上自己摘下面紗（交涉 DC 19；失敗時她轉身就走，這條線以「守住」記，但卡蜜拉親密度 −10）。
+1. **品味的考驗**（`taste`）｜at：`block` 玻璃岸・別墅區（懸崖下的走私洞酒窖；`area` 暫定，見 DOC-Q3 R7）｜條件：開頭｜kind：`choice`
+   穿高訂或哥德風格的衣服時 +2。漲潮前要出來。
+   選項：
+   - 表演（表演 DC 16）：成功：設 `fc_banquet_member`；夜宴社好感 +5
+   - 誘惑（誘惑 DC 16）：成功：設 `fc_banquet_member`；夜宴社好感 +5
+2. **挑選獵物**（`prey`）｜at：`block` 玻璃岸・俱樂部街（鏡廳）｜條件：`fc_banquet_member`；夜宴社好感 30 以上｜kind：`choice`
+   卡蜜拉要你在派對上挑一個人，學怎麼分走他正在感覺的東西。學會竊感類的程式（II 級，夜宴社的店）。`target_unwilling` 關掉時只剩第二個選項。
+   選項：
+   - 對不知情的客人下手（誘惑 DC 16）：成功：設 `fc_banquet_prey`；夜宴社好感 +10；adult_scene：success／ai／forced／none／none／[[$pc, $a]]
+   - 找一位收錢的「捐獻者」（交涉 DC 13）：成功：設 `fc_banquet_prey`；夜宴社好感 +10；adult_scene：success／ai／work／none／none／[[$pc, $b]]
+   - 只在旁邊看卡蜜拉示範：成功：設 `fc_banquet_prey`。敘述：不加好感，兩個都不想要時用。
+3. **假面夜**（`masque`）｜at：`block` 玻璃岸・別墅區（廢教堂）｜條件：`fc_banquet_prey`；夜宴社好感 40 以上；引擎沒有對應條件（原本：觸發城市的大事「假面夜」）｜kind：`choice`
+   黑派的宴主莫爾迪要在今晚把卡蜜拉的真名告訴她的家族，好接下夜宴社。
+   選項：
+   - 打一場守住：成功：設 `fc_banquet_pick_fight`
+   - 在舞會上和卡蜜拉換面具，讓莫爾迪指錯人（表演 DC 19）：成功：設 `fc_banquet_end_guard`
+   - 把身分賣給她的家族：成功：設 `fc_banquet_end_sold`；夜宴社的敵對值 +40。敘述：拿到 III 級委託報酬上限的現金。
+   - 陪她在家族的餐桌上自己摘下面紗（交涉 DC 19）：成功：設 `fc_banquet_end_unveil`；失敗：設 `fc_banquet_end_guard`；卡蜜拉親密度 −10。敘述：失敗時她轉身就走，這條線以「守住」記。
+3a. **假面夜：莫爾迪**（`masque`）｜at：同上｜條件：`fc_banquet_pick_fight`｜kind：`combat`
+   戰鬥：宴主莫爾迪 ×1（`en_bnq_host`，具名）、黑派侍從 ×1。等級：III。
+   成功：設 `fc_banquet_end_guard`。
 
 **結局**
 
-- **守住**（`fc_banquet_end_guard`）：夜宴社好感 +10；卡蜜拉親密度 +15；廢教堂的入社考驗由你出題。報酬：獨特軟體「竊感・夜茶」（III 級）。歷練點 35。
-- **賣掉**（`fc_banquet_end_sold`）：卡蜜拉從夜宴社消失；甜派與黑派分家。歷練點 35。
-- **摘下面紗**（`fc_banquet_end_unveil`）：卡蜜拉在白天也用自己的名字；夜宴社照常，但不再對她家族的派對下手。卡蜜拉親密度 +20。歷練點 35。
-- `world_banquet_kaleido_split` 成立時（萬華鏡的線），三個結局都多一句：夜宴社的帶子改經地下轉播站賣。
+- **守住**（`fc_banquet_end_guard`）：夜宴社好感 +10；卡蜜拉親密度 +15；歷練點 35。敘述：廢教堂的入社考驗由你出題，報酬是獨特軟體「竊感・夜茶」（III 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **賣掉**（`fc_banquet_end_sold`）：歷練點 35。敘述：卡蜜拉從夜宴社消失，甜派與黑派分家。
+- **摘下面紗**（`fc_banquet_end_unveil`）：卡蜜拉親密度 +20；歷練點 35。敘述：卡蜜拉在白天也用自己的名字，夜宴社照常，但不再對她家族的派對下手。
+
+**備註**：`world_banquet_kaleido_split` 成立時（萬華鏡的線），三個結局都多一句：夜宴社的帶子改經地下轉播站賣。
 
 **可錯過／互斥／期限**：✕ ③ 三選一。⏳ ③ 綁在假面夜：假面夜過了主角還沒到，莫爾迪把卡蜜拉的真名告訴了她的家族，這條線以「賣掉」記，夜宴社的敵對值不加。
 
@@ -6913,24 +7224,36 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：替天使急救稽核諾拉·辛，或替她把紀錄刪掉。
 - **系列 id**：`fc_angel`
-- **開頭**：`start.kind: npc`（諾拉·辛，冠冕區空中花園的天使急救總站）。條件：天使急救好感 ≥ 20（有會員資格）；信譽 熟面孔。
+- **開頭**：`npc`（諾拉・辛在天使急救總站）；條件：天使急救好感 20 以上；信譽熟面孔。
+- **開頭的說明**：冠冕區空中花園的天使急救總站，好感 20 以上表示有會員資格。
 - **標籤**：無。
 
 **任務點**
 
-1. **同乘**（`ridealong`）｜at：`block` 四十二番街下城段（出勤現場）｜條件：開頭｜kind：combat → check
-   - 一位黃金會員在酒館外被打倒，對方還沒走。戰鬥：番街的打手（生成，II 級雜兵 ×3）。
-   - 醫療 DC 13 在浮空車上穩住會員。旁邊倒著一位非會員；諾拉看了你一眼，把他也抬上車。
-   - `fc_angel_ride`；天使急救好感 +5。
-2. **稽核**（`audit`）｜at：`net` 天使急救的子網（出勤紀錄）｜條件：`fc_angel_ride`；天使急救好感 ≥ 40｜kind：choice（→ check、opinion）
-   - 公司請你稽核諾拉的紀錄，付一筆 III 級的報酬（`cash` 固定值：報酬表 III 級的中間值；數字待查，AUDIT-quests Q20）。諾拉在總站的平台上抽菸，請你刪掉其中幾筆。
-   - ✕ 交給公司（天使急救好感 +10；諾拉被開除，她進名冊候選：改造師，III 級）／刪掉（介面 DC 16；失敗時天使急救敵對值 +10，諾拉還是被查到）／幫公司改規章：替「白金隊員可以順便救人，帳單由公司吸收」打一場造勢（輿論戰，大眾議題，對手天使急救的公關，強度 2；打贏時公司把它當成形象廣告）。
+1. **同乘：出勤現場**（`ridealong`）｜at：`block` 四十二番街・下城段（出勤現場）｜條件：開頭｜kind：`combat`
+   一位黃金會員在酒館外被打倒，對方還沒走。
+   戰鬥：收數的 ×3（原本：番街的打手，生成，II 級雜兵；暫定改用收數的）。等級：II。
+   成功：設 `fc_angel_fought`。
+1a. **同乘：浮空車上**（`ridealong`）｜at：同上｜條件：`fc_angel_fought`｜kind：`check`
+   在浮空車上穩住會員。旁邊倒著一位非會員，諾拉看了你一眼，把他也抬上車。
+   檢定：醫療 DC 13。
+   成功：設 `fc_angel_ride`；天使急救好感 +5。
+2. **稽核**（`audit`）｜不寫 at（天使急救的子網，出勤紀錄）｜條件：`fc_angel_ride`；天使急救好感 40 以上｜kind：`choice`
+   公司請你稽核諾拉的紀錄，付一筆 III 級的報酬（`cash` 固定值：報酬表 III 級的中間值，數字待查，AUDIT-quests Q20）。諾拉在總站的平台上抽菸，請你刪掉其中幾筆。
+   選項：
+   - 交給公司：成功：設 `fc_angel_end_company`；天使急救好感 +10。敘述：諾拉被開除，她進名冊候選（改造師，III 級）。
+   - 刪掉（介面 DC 16）：成功：設 `fc_angel_end_nora`；失敗：設 `fc_angel_nora_caught`；天使急救的敵對值 +10。敘述：失敗時諾拉還是被查到。
+   - 幫公司改規章：成功：設 `fc_angel_pick_policy`。敘述：替「白金隊員可以順便救人，帳單由公司吸收」打一場造勢。
+2a. **稽核：造勢**（`audit`）｜at：不寫 at｜條件：`fc_angel_pick_policy`｜kind：`opinion`
+   輿論戰：大眾議題，對手天使急救的公關，強度 2。打贏時公司把它當成形象廣告。
+   成功：設 `fc_angel_end_policy`。
+   失敗：設 `fc_angel_end_company`。
 
 **結局**
 
-- **公司**（`fc_angel_end_company`）：天使急救的到場時間快一級（沒有讀者，留旗標 `fc_angel_end_company`，只寫在正文）。歷練點 35。
-- **諾拉**（`fc_angel_end_nora`）：刪成功。諾拉欠你一個中人情，親密度 +15。報酬：獨特感測器「白金三號的聽診」（III 級）。歷練點 35。
-- **規章**（`fc_angel_end_policy`）：打贏造勢。好感 80 的效果提前：非會員的隊友也會被「順便」救，而且不寄帳單給伊甸園。歷練點 35。打輸時改走「公司」。
+- **公司**（`fc_angel_end_company`）：歷練點 35。敘述：天使急救的到場時間快一級（沒有讀者，留旗標 `fc_angel_end_company`，只寫在正文）。
+- **諾拉**（`fc_angel_end_nora`）：諾拉親密度 +15；歷練點 35。敘述：刪成功，諾拉欠你一個中人情，報酬是獨特感測器「白金三號的聽診」（III 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **規章**（`fc_angel_end_policy`）：歷練點 35。敘述：打贏造勢，好感 80 的效果提前，非會員的隊友也會被「順便」救，而且不寄帳單給伊甸園，打輸時改走「公司」。
 
 **可錯過／互斥／期限**：✕ ② 三選一。
 
@@ -6948,22 +7271,40 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：拿到織女的原廠認證。
 - **系列 id**：`fc_orihime`
-- **開頭**：`start.kind: block`（櫻町電器街的機娘維修鋪，貼著「原廠外包，急徵」）。條件：織女好感 ≥ 20；信譽 無名。
+- **開頭**：`block`；條件：織女好感 20 以上；信譽無名；櫻町・電器街（機娘維修鋪）。
+- **開頭的說明**：櫻町電器街的機娘維修鋪，貼著「原廠外包，急徵」。
 - **標籤**：無。
 
 **任務點**
 
-1. **外包維修**（`repair`）｜at：`block` 櫻町電器街（機娘維修鋪）｜條件：開頭｜kind：check
-   - 三台送修的機娘，機械 DC 13 各一次。修好三台：`fc_orihime_repair`，織女好感 +5。修好的那台櫃檯機娘每次見到你都會鞠躬到九十度。
-2. **展示間的首席**（`premier`）｜at：`block` 櫻町電器街（織女原廠店的展示間）｜條件：`fc_orihime_repair`；織女好感 ≥ 40｜kind：check 或 combat → choice
-   - 展示間的首席機娘「織姬」半夜自己換姿勢、自己走到窗邊。原廠查出是一段同人改的韌體混進了展示機。
-   - 介面 DC 19 從背後的檢修埠關掉它；失敗或選擇硬來時戰鬥：織姬、巡邏無人機 ×2（櫻町照 II 級）。
-   - ✕ 交回原廠／把那段同人韌體的紀錄留給蒲公英（同人眾好感 +5）。
+1. **外包維修：第一台**（`repair`）｜at：`block` 櫻町・電器街（機娘維修鋪）｜條件：開頭｜kind：`check`
+   三台送修的機娘，機械 DC 13 各一次。
+   檢定：機械 DC 13。
+   成功：設 `fc_orihime_repair_1`。
+1a. **外包維修：第二台**（`repair`）｜at：同上｜條件：`fc_orihime_repair_1`｜kind：`check`
+   檢定：機械 DC 13。
+   成功：設 `fc_orihime_repair_2`。
+1b. **外包維修：第三台**（`repair`）｜at：同上｜條件：`fc_orihime_repair_2`｜kind：`check`
+   修好三台之後，修好的那台櫃檯機娘每次見到你都會鞠躬到九十度。
+   檢定：機械 DC 13。
+   成功：設 `fc_orihime_repair`；織女好感 +5。
+2. **展示間的首席**（`premier`）｜at：`block` 櫻町・電器街（織女原廠店的展示間）｜條件：`fc_orihime_repair`；織女好感 40 以上｜kind：`choice`
+   展示間的首席機娘「織姬」半夜自己換姿勢、自己走到窗邊。原廠查出是一段同人改的韌體混進了展示機。
+   選項：
+   - 從背後的檢修埠關掉它（介面 DC 19）：成功：設 `fc_orihime_shutdown`；失敗：設 `fc_orihime_pick_fight`
+   - 硬來：成功：設 `fc_orihime_pick_fight`
+2a. **展示間的首席：硬來**（`premier`）｜at：同上｜條件：`fc_orihime_pick_fight`｜kind：`combat`
+   戰鬥：展示機「織姬」×1（`en_orihime_premier`，具名）、巡邏無人機 ×2（`en_orihime_patrol`，織女的）。等級：II。
+   成功：設 `fc_orihime_shutdown`。
+2b. **展示間的首席：韌體的紀錄**（`premier`）｜at：同上｜條件：`fc_orihime_shutdown`｜kind：`choice`
+   選項：
+   - 交回原廠：成功：設 `fc_orihime_end_certified`
+   - 把那段同人韌體的紀錄留給蒲公英：成功：設 `fc_orihime_end_doujin`；同人眾好感 +5
 
 **結局**
 
-- **原廠認證**（`fc_orihime_end_certified`）：維修費 −、電器街原廠店的 III 級零件開放（好感 60 的效果提前，但這一區只賣到 II 級時照 II 級）。「桃子屋的第七號」② 多一個選項。報酬：獨特致動器「織姬的關節」（II 級）。歷練點 35。
-- **同人的那一邊**（`fc_orihime_end_doujin`）：織女好感 +5；蒲公英欠你一份情（小人情）。歷練點 35。
+- **原廠認證**（`fc_orihime_end_certified`）：歷練點 35。敘述：維修費減少，電器街原廠店的 III 級零件開放（好感 60 的效果提前，但這一區只賣到 II 級時照 II 級），「桃子屋的第七號」② 多一個選項，報酬是獨特致動器「織姬的關節」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **同人的那一邊**（`fc_orihime_end_doujin`）：織女好感 +5；歷練點 35。敘述：蒲公英欠你一份情（小人情）。
 
 **可錯過／互斥／期限**：✕ ② 兩選一。
 
@@ -6983,22 +7324,31 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：成為貞網局的線人，或替霜把一張燒橋令改成暫緩。
 - **系列 id**：`fc_netvigil`
-- **開頭**：`start.kind: npc`（霜，地下層書店街的茶館）。條件：貞網局好感 ≥ 20；沉溺 < 50（還沒過牆）；信譽 有號。
+- **開頭**：`npc`（霜在書店街的茶館）；條件：貞網局好感 20 以上；信譽有號；引擎沒有對應條件（原本：沉溺 < 50，還沒過牆）。
+- **開頭的說明**：地下層書店街的茶館。
 - **標籤**：無。
 
 **任務點**
 
-1. **越牆者**（`tip`）｜at：`net` 暗礁｜條件：開頭｜kind：netfight → choice
-   - 一位越牆回來的潛網者「白鴿」在暗礁躲了一週。網內戰鬥：白鴿、獵犬程式 ×2（III 級）。
-   - 把她釘住之後：✕ 交給霜（`fc_netvigil_caught`；貞網局好感 +10）／放她走（`fc_netvigil_let_go`；霜在報告上寫「目標逃逸」，看了你很久）。
-2. **燒橋令**（`burn`）｜at：`block` 地下層書店街（霜的臨時辦公室）｜條件：`fc_netvigil_caught` 或 `fc_netvigil_let_go`；貞網局好感 ≥ 40｜kind：choice（→ check）
-   - 燒橋令簽下來了，對象是白鴿（`fc_netvigil_let_go` 時是另一位被抓到的越牆者）。霜拿著許可書，問你：「她說牆外很溫柔。你覺得呢？」
-   - ✕ 讓霜執行／替她改成「暫緩」（介面 DC 19，在局的許可系統裡改一個欄位；失敗時貞網局敵對值 +20，霜替你擋下來，霜親密度 +5）。
+1. **越牆者**（`tip`）｜不寫 at（暗礁，內海）｜條件：開頭｜kind：`netfight`
+   一位越牆回來的潛網者「白鴿」在暗礁躲了一週。
+   戰鬥：越牆者「白鴿」×1（`en_whisper_hearer`，具名）、獵犬程式 ×2。等級：III。
+   成功：設 `fc_netvigil_pinned`。
+1a. **越牆者：處置**（`tip`）｜at：不寫 at｜條件：`fc_netvigil_pinned`｜kind：`choice`
+   把她釘住之後。
+   選項：
+   - 交給霜：成功：設 `fc_netvigil_caught`；貞網局好感 +10
+   - 放她走：成功：設 `fc_netvigil_let_go`。敘述：霜在報告上寫「目標逃逸」，看了你很久。
+2. **燒橋令**（`burn`）｜at：`block` 地下層・書店街（霜的臨時辦公室）｜條件：`fc_netvigil_caught` 或 `fc_netvigil_let_go`；貞網局好感 40 以上｜kind：`choice`
+   燒橋令簽下來了，對象是白鴿（`fc_netvigil_let_go` 時是另一位被抓到的越牆者）。霜拿著許可書，問你：「她說牆外很溫柔。你覺得呢？」
+   選項：
+   - 讓霜執行：成功：設 `fc_netvigil_end_informant`
+   - 替她改成「暫緩」（介面 DC 19）：成功：設 `fc_netvigil_end_frost`；失敗：貞網局的敵對值 +20；霜親密度 +5。敘述：在局的許可系統裡改一個欄位，失敗時霜替你擋下來。
 
 **結局**
 
-- **線人**（`fc_netvigil_end_informant`）：暗礁被掃蕩前你會先知道；內海大街的爭端貞網局站你這邊。計數器 `wall` −1。報酬：獨特晶片「許可章」（III 級）。歷練點 35。
-- **暫緩**（`fc_netvigil_end_frost`）：霜親密度 +15；她之後問的問題一次比一次不像審訊（之後的線可以讀這個旗標）。歷練點 35。
+- **線人**（`fc_netvigil_end_informant`）：`wall −1`；歷練點 35。敘述：暗礁被掃蕩前你會先知道，內海大街的爭端貞網局站你這邊，報酬是獨特晶片「許可章」（III 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **暫緩**（`fc_netvigil_end_frost`）：霜親密度 +15；歷練點 35。敘述：她之後問的問題一次比一次不像審訊（之後的線可以讀這個旗標）。
 
 **可錯過／互斥／期限**：✕ ① 兩選一；② 兩選一。牆語者的線 ③ 讀 `fc_netvigil_end_informant`。
 
@@ -7018,17 +7368,27 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：成為甜心的金卡會員，或帶走第十四行。
 - **系列 id**：`fc_sweetheart`
-- **開頭**：`start.kind: npc`（桃子屋蜂巢店的店長，天井市場）。條件：甜心好感 ≥ 20（集點）；信譽 無名。
+- **開頭**：`block`；條件：甜心好感 20 以上；信譽無名；蜂巢・天井市場（桃子屋蜂巢店）。
+- **開頭的說明**：原本是店長開口，但店長不在 NPCS，暫定改成走進桃子屋蜂巢店（`block`）；好感 20 以上是集點。
 - **標籤**：無。
 
 **任務點**
 
-1. **夜班與笑容考核**（`shift`）｜at：`block` 蜂巢天井市場（桃子屋蜂巢店）｜條件：開頭｜kind：check
-   - 你的橋上掛著甜心的考核程式值一整個夜班。表演 DC 13，笑容分數合格。失敗時薪水扣一半，下週可以再排班。
-   - `fc_sweetheart_smile`；甜心好感 +5；店長給你員工版的考核程式（獨特軟體「笑容考核（員工版）」，I 級）。
-2. **中央廚房的參訪**（`kitchen`）｜at：`block` 鏽帶東門外（甜心的中央廚房，場景地圖）｜條件：`fc_sweetheart_smile`；甜心好感 ≥ 40｜kind：check → choice ✕，「偷配方」接委託副本 `fc_sweetheart_c_line14`
-   - 金卡會員的參訪團。調查 DC 16：牆上的生產排程寫著，下一季第十四行的劑量要往上調一級。參訪本身在城裡的地圖上走完，不在副本裡。
-   - ✕ 向料理長提建議（交涉 DC 19；成功時她把排程退回去，說「我們會再評估」）／偷配方（選項立 `fc_sweetheart_pick_recipe`，接新點 ②a「第十四行」：kind `commission`，`fc_sweetheart_c_line14`，`requires: fc_sweetheart_pick_recipe`，AUDIT-quests Q13；原本的隱匿 DC 16 與被發現時和糖霜夫人的那一場都收進副本）／什麼都不做。
+1. **夜班與笑容考核**（`shift`）｜at：`block` 蜂巢・天井市場（桃子屋蜂巢店）｜條件：開頭｜kind：`check`
+   你的橋上掛著甜心的考核程式值一整個夜班，笑容分數合格才算過。失敗時薪水扣一半，下週可以再排班。
+   檢定：表演 DC 13。
+   成功：設 `fc_sweetheart_smile`；甜心好感 +5。敘述：店長給你員工版的考核程式（獨特軟體「笑容考核（員工版）」，I 級；ITEMS 的名字帶種類，暫寫在敘述）。
+2. **中央廚房的參訪**（`kitchen`）｜at：`block` 鏽帶・東門外（甜心的中央廚房；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_sweetheart_smile`；甜心好感 40 以上｜kind：`check`
+   金卡會員的參訪團。牆上的生產排程寫著，下一季第十四行的劑量要往上調一級。參訪本身在城裡的地圖上走完，不在副本裡。
+   檢定：調查 DC 16。
+   成功：設 `fc_sweetheart_saw_schedule`。
+2a. **中央廚房的參訪：怎麼辦**（`kitchen`）｜at：同上｜條件：`fc_sweetheart_saw_schedule`｜kind：`choice`
+   選項：
+   - 向料理長提建議（交涉 DC 19）：成功：設 `fc_sweetheart_end_recipe`。敘述：她把排程退回去，說「我們會再評估」。
+   - 偷配方：成功：設 `fc_sweetheart_pick_recipe`
+   - 什麼都不做：成功：設 `fc_sweetheart_end_gold`
+2b. **第十四行**（`kitchen`）｜at：同上｜條件：`fc_sweetheart_pick_recipe`｜kind：委託副本（`fc_sweetheart_c_line14`）
+   - 原本的隱匿 DC 16 與被發現時和糖霜夫人的那一場都收進副本（AUDIT-quests Q13）。
    - **委託副本「第十四行」**（`fc_sweetheart_c_line14`）｜類型：竊密（資料）｜主面：內海｜規模：中（四個階段，歷練點 35）｜等級：II（鏽帶東門外照 II 級）｜委託人：沒有，這是主角自己決定的事，副本不給錢，報酬就是配方｜目標勢力：甜心。入口是第二天的參訪團集合點；參訪證還有效，所以進得去。
    - **隔離區**：配方的原始檔不在甜心的雲端，它鎖在料理長試味室的一台離線主機裡（隔離區）。簡報上寫明：第 3 階段只有現實，是必經的。
    - **現實面的地圖**：第 1、2 階段用 `map_factory`（中央廚房的生產線：攪拌槽、烘烤隧道、包裝線，空氣裡全是桃子香精）；第 3 階段用 `map_lab`（料理長的試味室：一排試吃台、一面貼滿笑臉貼紙的白板、角落那台離線主機的資料埠）。
@@ -7055,13 +7415,13 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **戰敗**：`fed`（甜心的預設）；`fails_commission: true`。
    - **附帶條件**：`no_trace`（甜心不能知道是誰拿走的；違反時收尾的那封「我們很遺憾」提早一週寄到）。
    - **直播目標**：`goal_download_clean`；另加 `goal_still_smiling`「整趟沒有被笑容考核程式提醒過一次」（掛著員工版的考核程式才算；熱度 3，每級打賞 120，頻道 `gossip`）。
-   - 達成：拿到物品「糰糧的配方（第十四行）」，走結局「帶走配方」。
+   成功：設 `fc_sweetheart_end_stolen`。敘述：拿到「糰糧的配方（第十四行）」（ITEMS 沒有這個物品，暫寫在敘述），走結局「帶走配方」。
 
 **結局**
 
-- **金卡**（`fc_sweetheart_end_gold`）：`favor sweetheart +15`（桃子屋約 −15%）、店員多塞一份。歷練點 35。
-- **退回排程**（`fc_sweetheart_end_recipe`）：全城的糰糧下一季不加量（世界旗標 `world_ration_dose_held`）。甜心好感 +5。歷練點 35。
-- **帶走配方**（`fc_sweetheart_end_stolen`）：物品「糰糧的配方（第十四行）」，可以交給「再一口」的流竄 AI 線，或拿去爆料（開場多佔一格）。甜心敵對值 +30，你收到一封以「我們很遺憾」開頭的信。歷練點 35。
+- **金卡**（`fc_sweetheart_end_gold`）：甜心好感 +15；歷練點 35。敘述：桃子屋約 −15%，店員多塞一份。
+- **退回排程**（`fc_sweetheart_end_recipe`）：甜心好感 +5；歷練點 35；設 `world_ration_dose_held`。敘述：全城的糰糧下一季不加量（世界旗標）。
+- **帶走配方**（`fc_sweetheart_end_stolen`）：甜心的敵對值 +30；歷練點 35。敘述：拿到「糰糧的配方（第十四行）」，可以交給「再一口」的流竄 AI 線，或拿去爆料（開場多佔一格），你收到一封以「我們很遺憾」開頭的信。
 
 **可錯過／互斥／期限**：✕ ② 三選一。
 
@@ -7081,22 +7441,44 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：當市警的線民，然後決定要不要替督察弄丟一份證物。
 - **系列 id**：`fc_police`
-- **開頭**：`start.kind: npc`（巡警，四十二番街下城段的派出所）。條件：市警好感 ≥ 20；信譽 熟面孔。
+- **開頭**：`block`；條件：市警好感 20 以上；信譽熟面孔；四十二番街・下城段（派出所）。
+- **開頭的說明**：原本是巡警開口，但巡警不在 NPCS，暫定改成走進四十二番街下城段的派出所（`block`）。
 - **標籤**：無。
 
 **任務點**
 
-1. **線民**（`tip`）｜at：`block` 四十二番街下城段｜條件：開頭｜kind：check（→ combat）
-   - 一個扒竊集團在片場附近作案。調查 DC 13 或街頭直覺 DC 13 找到他們的窩；你可以直接報，或先去堵（戰鬥：扒手 ×3，II 級）。`fc_police_informant`；市警好感 +5。
-2. **督察的私活**（`inspector`）｜at：`block` 四十二番街上城段（分局）｜條件：`fc_police_informant`；市警好感 ≥ 40｜kind：choice（→ combat、opinion）
-   - 分局督察樊要你把一份證物從證物室裡「弄丟」，那是一件胭脂堂（或伊甸園，看你哪一邊的敵對值低）的案子。
-   - ✕ 照辦（市警好感 +10）／揭發（交涉 DC 19 向市警的內部稽核報告；或打一場爆料：街頭的事，對手市警的公關，強度 2。之後樊帶人堵你，戰鬥：樊、巡警 ×1，II 級）／拒絕。
+1. **線民：找窩**（`tip`）｜at：`block` 四十二番街・下城段｜條件：開頭｜kind：`choice`
+   一個扒竊集團在片場附近作案，先找到他們的窩。
+   選項：
+   - 調查（調查 DC 13）：成功：設 `fc_police_found`
+   - 憑街頭直覺（街頭直覺 DC 13）：成功：設 `fc_police_found`
+1a. **線民：報還是堵**（`tip`）｜at：同上｜條件：`fc_police_found`｜kind：`choice`
+   選項：
+   - 直接報：成功：設 `fc_police_informant`；市警好感 +5
+   - 先去堵：成功：設 `fc_police_pick_fight`
+1b. **線民：堵扒手**（`tip`）｜at：同上｜條件：`fc_police_pick_fight`｜kind：`combat`
+   戰鬥：扒手 ×3。等級：II。
+   成功：設 `fc_police_informant`；市警好感 +5。
+2. **督察的私活**（`inspector`）｜at：`block` 四十二番街・上城段（分局）｜條件：`fc_police_informant`；市警好感 40 以上｜kind：`choice`
+   分局督察樊要你把一份證物從證物室裡「弄丟」，那是一件胭脂堂（或伊甸園，看你哪一邊的敵對值低）的案子。
+   選項：
+   - 照辦：成功：設 `fc_police_end_dirty`；市警好感 +10
+   - 向市警的內部稽核報告（交涉 DC 19）：成功：設 `fc_police_exposed`
+   - 打一場爆料：成功：設 `fc_police_pick_leak`
+   - 拒絕：成功：設 `fc_police_end_refused`
+2a. **督察的私活：爆料**（`inspector`）｜at：不寫 at｜條件：`fc_police_pick_leak`｜kind：`opinion`
+   輿論戰：街頭的事，對手市警的公關，強度 2。
+   成功：設 `fc_police_exposed`。
+2b. **督察的私活：樊帶人堵你**（`inspector`）｜at：同上｜條件：`fc_police_exposed`｜kind：`combat`
+   之後樊帶人堵你。
+   戰鬥：分局督察樊 ×1（`en_police_inspector`，具名）、巡警 ×1。等級：II。
+   成功：設 `fc_police_end_clean`。
 
 **結局**
 
-- **髒的線民**（`fc_police_end_dirty`）：收買市警便宜一半；一筆 II 級的報酬（`cash` 固定值：報酬表 II 級的中間值；數字待查）。歷練點 35。
-- **乾淨的線民**（`fc_police_end_clean`）：樊被調走；市警好感 +10，四十二番街的市警到場時間快一級（沒有讀者，留旗標 `fc_police_end_clean`，只寫在正文）。報酬：獨特外皮「線民證」（II 級）。歷練點 35。
-- **拒絕**（`fc_police_end_refused`）：市警好感 −5；之後的盤查照常。歷練點 35。
+- **髒的線民**（`fc_police_end_dirty`）：歷練點 35。敘述：收買市警便宜一半，一筆 II 級的報酬（`cash` 固定值：報酬表 II 級的中間值，數字待查）。
+- **乾淨的線民**（`fc_police_end_clean`）：市警好感 +10；歷練點 35。敘述：樊被調走，四十二番街的市警到場時間快一級（沒有讀者，留旗標 `fc_police_end_clean`，只寫在正文），報酬是獨特外皮「線民證」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **拒絕**（`fc_police_end_refused`）：市警好感 −5；歷練點 35。敘述：之後的盤查照常。
 
 **可錯過／互斥／期限**：✕ ② 三選一。
 
@@ -7116,15 +7498,16 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：把越線的白百合交給隔離，替她藏起來讓她退役，或送她去聖堂。
 - **系列 id**：`fc_suppress`
-- **開頭**：`start.kind: event`（舊港街頭的溺感事件，鎮溺隊到場，隔離班長請你幫忙封路）。條件：鎮溺隊好感 ≥ 20；沉溺 < 60；信譽 有號。
+- **開頭**：`event`（舊港街頭鎮溺隊到場處理溺感事件）；條件：鎮溺隊好感 20 以上；信譽有號；引擎沒有對應條件（原本：沉溺 < 60）。
+- **開頭的說明**：隔離班長請你幫忙封路。
 - **標籤**：無。
 
 **任務點**
 
-1. **協助獵溺**（`hunt`）｜at：`block` 舊港貨櫃城｜條件：開頭｜kind：委託副本
+1. **協助獵溺**（`hunt`）｜at：`block` 舊港・貨櫃城｜條件：開頭｜kind：委託副本
    - 獵溺，主面現實，小型 3 階段：找出他在哪〔現實、內海〕→ 搶在牆語者之前〔現實、輿論〕→ 制伏並帶走〔現實〕。目標是一位溺感的歌姬（舊港照 II 級）。戰敗事件 `spread`。直播目標：「淨化的那一刻」。
-   - `fc_suppress_hunt`；鎮溺隊好感 +10。
-2. **白百合**（`veteran`）｜at：`block` 舊港倉庫區｜條件：`fc_suppress_hunt`；鎮溺隊好感 ≥ 40｜kind：委託副本 `fc_suppress_c_lily` → choice
+   成功：設 `fc_suppress_hunt`；鎮溺隊好感 +10。
+2. **白百合**（`veteran`）｜at：`block` 舊港・倉庫區｜條件：`fc_suppress_hunt`；鎮溺隊好感 40 以上｜kind：委託副本（`fc_suppress_c_lily`）
    - 首席淨化官白百合帶你出一次勤，對手是三個溺感的人（II 級）。打到一半，她的沉溺過了 100：她換成溺感者的規則（ENEMIES 12.1 節），不再屬於任何一方。隔離班的後援已經在路上；他們一到，她會被直接送進隔離，你就沒有選擇了。你要搶在後援之前把她制伏並帶走，不能用實彈打倒她（打倒時這條線以「隔離」結束）。
    - **委託副本「越線」**（`fc_suppress_c_lily`）｜類型：獵溺｜主面：現實｜規模：中（四個階段，歷練點 35）｜等級：II（舊港照 II 級）｜委託人：開頭那位隔離班長（鎮溺隊），簡報上只寫「協助首席出勤」｜目標：前兩個階段是三個溺感的人，後兩個階段是越線的白百合；搶人的對手是鎮溺隊自己的後援班。
    - **現實面的地圖**：`map_warehouse`。舊港倉庫區的一座廢倉庫，前段是卸貨平台，中段是堆到天花板的貨架，後段是一間舊辦公室與通往運河的小門（撤離格）。三個溺感的人睡在貨架頂上用紙箱鋪的窩裡。
@@ -7165,13 +7548,18 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **戰敗**：溺感者這一邊（白百合或溺感的人）贏了走 `spread`；後援班贏了走 `quarantine`。兩者都是 `fails_commission: true`。
    - **附帶條件**：`alive`（白百合，預設就有）；`no_kill`。
    - **直播目標**：`goal_beat_suppress`（後援班進場之前就把她制伏了）；`goal_no_overload`。
-   - **制伏之後**（照原本）：✕ 報告（她被隔離）／替她藏起來，讓她退役（她進名冊，當退役的隊員；被發現時鎮溺隊好感 −10；有 `partner_silent` 時被發現的機率減半）／送她去聖堂（牆語者好感 +10、鎮溺隊敵對值 +20）。
+   成功：設 `fc_suppress_c_lily_done`。敘述：用實彈打倒她不算失敗，但委託直接結束在「報告」（設 `fc_suppress_end_report`），收尾的三選一不出現。
+2a. **白百合：制伏之後**（`veteran`）｜at：同上｜條件：`fc_suppress_c_lily_done`；`flags_none: [fc_suppress_end_report]`｜kind：`choice`
+   選項：
+   - 報告：成功：設 `fc_suppress_end_report`。敘述：她被隔離。
+   - 替她藏起來，讓她退役：成功：設 `fc_suppress_end_retire`。敘述：她進名冊，當退役的隊員，被發現時鎮溺隊好感 −10，有 `partner_silent` 時被發現的機率減半。
+   - 送她去聖堂：成功：設 `fc_suppress_end_crossed`；牆語者好感 +10；鎮溺隊的敵對值 +20
 
 **結局**
 
-- **隔離**（`fc_suppress_end_report`）：鎮溺隊好感 +10；之後你的 `quarantine` 帳單減半。歷練點 35。
-- **退役**（`fc_suppress_end_retire`）：白百合進名冊（改造師向的行者，II 級），她留著那支抑制劑飛鏢。報酬：獨特機械神經元「冷卻迴路」（II 級）。歷練點 35。
-- **聖堂**（`fc_suppress_end_crossed`）：她從聖堂偶爾傳話給你。流竄 AI「愛與正義」的線（`rg_justice_`）讀這個旗標。歷練點 35。
+- **隔離**（`fc_suppress_end_report`）：鎮溺隊好感 +10；歷練點 35。敘述：之後你的 `quarantine` 帳單減半。
+- **退役**（`fc_suppress_end_retire`）：歷練點 35。敘述：白百合進名冊（改造師向的行者，II 級），她留著那支抑制劑飛鏢，報酬是獨特機械神經元「冷卻迴路」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+- **聖堂**（`fc_suppress_end_crossed`）：歷練點 35。敘述：她從聖堂偶爾傳話給你，流竄 AI「愛與正義」的線（`rg_justice_`）讀這個旗標。
 
 **可錯過／互斥／期限**：✕ ② 三選一。
 

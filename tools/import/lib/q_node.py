@@ -111,6 +111,28 @@ def _split_subs(text: str) -> dict:
     return out
 
 
+_TIERS = {'雜兵': 'minion', '精英': 'elite', '首領': 'boss'}
+
+
+def _family(name: str, piece: str, whole: str, fd: FightDict) -> Optional[str]:
+    """「白蕾絲」這種家族名：沒有勢力的通用敵人裡名字是「白蕾絲・…」的；有寫位階（雜兵／精英／首領，在這一項或整行）就用位階挑，剛好一位才用（暫定）。"""
+    name = name.strip('「」 ')
+    cands = [e for e in fd.enemy.values() if (e.get('name') or '').startswith(name + '・') and (e.get('faction') in (None, 'none', ''))]
+    tier = next((v for k, v in _TIERS.items() if k in piece), None) or next((v for k, v in _TIERS.items() if k in whole), None)
+    if tier:
+        cands = [e for e in cands if (e.get('tier') or e.get('rank')) == tier]
+    return cands[0]['id'] if len(cands) == 1 else None
+
+
+def _by_stats(piece: str, fd: FightDict) -> Optional[str]:
+    """「…（數值照粉蕾絲・管家）」：數值照某個制式敵人，名字剛好一位就用它（暫定）。"""
+    m = re.search(r'數值照\s*([^）)，、；]+)', piece)
+    if not m:
+        return None
+    nm = fd.by_name.get(m.group(1).strip('「」 `'))
+    return nm[0] if nm and len(nm) == 1 else None
+
+
 def _foes(text: str, sec_named: dict, fd: FightDict, probs: list, where: str, notes: list) -> Optional[list]:
     foes: list = []
     ok = True
@@ -137,9 +159,14 @@ def _foes(text: str, sec_named: dict, fd: FightDict, probs: list, where: str, no
                 eid = sec_named[key]
                 notes.append(f'具名敵人「{name}」暫以它的 base（{eid}）代替；具名敵人還沒轉成 enemy 內容')
             else:
-                probs.append(prob('dict-miss', where + ' 戰鬥：' + piece, f'敵人「{name}」沒有 `en_…` id，也不是制式敵人或這條線「具名敵人」寫了 base 的人'))
-                ok = False
-                continue
+                alt = _family(name, piece, text, fd) or _by_stats(piece, fd)
+                if alt:
+                    eid = alt
+                    notes.append(f'敵人「{name}」不是制式敵人的全名，暫以 {eid}（{fd.enemy[eid].get("name")}）代替')
+                else:
+                    probs.append(prob('dict-miss', where + ' 戰鬥：' + piece, f'敵人「{name}」沒有 `en_…` id，也不是制式敵人或這條線「具名敵人」寫了 base 的人'))
+                    ok = False
+                    continue
         foes.append({'en': eid, 'n': n})
     return foes if ok and foes else None
 
@@ -171,8 +198,14 @@ def read_combat(kind: str, items: list, cx, probs: list, where: str, node: dict,
             subs['defeat'] = it.text.strip().rstrip('。').strip()
     notes: list = []
     if re.match(r'^對手照', subs['fight']):
-        probs.append(prob('dict-miss', where + ' 戰鬥：' + subs['fight'], '「對手照上表」要看建角選的前公司，存檔還沒有這個欄位（Q-1；M7-small-15）；沒有 `en_…` 可讀'))
-        return False
+        # 對手要看建角選的前公司（每家一組，原文 12 組）；任務層的戰鬥點只收一組固定的敵人：暫定近似成 story，原文留在 text（IMP-47）
+        node['kind'] = 'story'
+        prose.append('戰鬥：' + subs['fight'] + '。')
+        if subs.get('defeat'):
+            prose.append('戰敗：' + subs['defeat'] + '。')
+        probs.append(prob('approx', where, '「對手照上表」依前公司分 12 組，戰鬥點只收固定的敵人；暫定近似成 story，原文留在 text（暫定）', hold=False))
+        probs.append(prob('engine-gap', where, '戰鬥的對手依前公司而變（origin { corp }）沒有任務層的寫法；留成敘述', hold=False))
+        return True
     foes = _foes(subs['fight'], sec_named, fd, probs, where, notes)
     if foes is None:
         return False
@@ -240,6 +273,7 @@ def quest_endings(tail_lines: list, cx, probs: list, parse_outcome) -> tuple[lis
         e: dict = {'id': eid, 'title': m.group('t').strip()}
         out, ps, _ = parse_outcome(m.group('r'), cx)
         probs.extend({**p, 'text': f'結局「{e["title"]}」：' + p['text']} for p in ps)
+        out.pop('_extra', None)
         if out:
             e['reward'] = out
         endings.append(e)

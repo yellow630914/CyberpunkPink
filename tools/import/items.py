@@ -854,6 +854,47 @@ def style_pick_of(c: Ctx, row: Row, sid: str, line: int):
     return None
 
 
+# M7-small-16（dev/adr/0072）：7.1 節成品服裝怎麼穿。引擎 features/gear 把寫了 covers 的服裝物品當成「護甲 0 的設計圖」穿（核心 legal.ts 的 clothingWearProblems 驗格式）。
+#   covers    照小節（#### 頭部、面部、上身、下身、連身（上身＋下身）、外套、手、鞋、內衣、內褲）；「襪」不寫 covers，掛標籤 acc:leg（7.1 節「襪放在腿的飾品格」）
+#   style     「風格」欄的第一個標籤（括號裡的註解拿掉：「女僕（執事）」→ 女僕）換成 LEWD_SYSTEM 第 2 節的 id；值是「小屬性」欄的「風格 ±N」合計（沒寫是 0）
+#   exposure  「曝露度」欄整格是 0～3 的數字才寫（頭、面、手、鞋寫「—」不寫；外套寫的是扣上時蓋住哪裡，不寫）
+#   long      外套的「曝露度」欄寫「扣上：全身……」→ true（EQUIPMENT 第 5 節的長外套）
+# 讀不了的（多個風格標籤只取第一個、透明外套「扣上也不蓋住」）記進 unresolved（engine-gap，不擋這一筆）。
+CLOTHING_COVERS = {'頭部': ['head'], '面部': ['face'], '上身': ['upper'], '下身': ['lower'], '連身': ['upper', 'lower'], '外套': ['outer'], '手': ['hands'], '鞋': ['shoes'], '內衣': ['underwear_top'], '內褲': ['underwear_bottom']}
+CLOTHING_ACC_TAG = {'襪': 'acc:leg'}
+
+
+def clothing_wear(c: Ctx, row: Row, sid: str) -> dict:
+    """7.1 節一列 → {covers?, exposure?, long?, style?, acc_tag?}（M7-small-16）。不是 7.1 節的列回空的。"""
+    sub = re.sub(r'（.*$', '', txt(row.h4.text if row.h4 else '')).strip()
+    out: dict = {}
+    if sub in CLOTHING_COVERS:
+        out['covers'] = list(CLOTHING_COVERS[sub])
+    elif sub in CLOTHING_ACC_TAG:
+        out['acc_tag'] = CLOTHING_ACC_TAG[sub]
+    else:
+        return out
+    names = [head(w) for w in re.split(r'[、，]', txt(row.get('風格') or '')) if head(w) and head(w) not in ('—', '-')]
+    if names:
+        if names[0] in STYLE:
+            small = txt(row.get('小屬性') or '').replace('−', '-').replace('＋', '+')
+            value = sum(int(v) for v in re.findall(r'風格 ?([+-]\d+)', small))
+            out['style'] = {'tag': STYLE[names[0]][0], 'value': value}
+        else:
+            c.u('item', sid, 'dict-miss', row.line, names[0], f'風格「{names[0]}」不在 LEWD_SYSTEM 第 2 節的風格表，style 不寫')
+        if len(names) > 1:
+            c.u('item', sid, 'engine-gap', row.line, '、'.join(names), '現成單件掛了好幾個風格標籤；引擎的 style 只收一個，取第一個（M7-small-16）')
+    ex = txt(row.get('曝露度') or '')
+    if re.fullmatch(r'[0-3]', ex):
+        out['exposure'] = int(ex)
+    if sub == '外套':
+        if ex.startswith('扣上：全身'):
+            out['long'] = True
+        elif ex.startswith('透明'):
+            c.u('item', sid, 'engine-gap', row.line, ex, '透明外套「扣上也不蓋住底下」引擎還沒有（照一般的短外套穿；M7-small-16）')
+    return out
+
+
 def do_item(c: Ctx, row: Row) -> None:
     sid = id_of(row.get('id'))
     sec = sec_no(row.h3) if row.h3 and sec_no(row.h2) == '7' else sec_no(row.h2) if sec_no(row.h2) == '6' else sec_no(row.h3)
@@ -894,10 +935,16 @@ def do_item(c: Ctx, row: Row) -> None:
         sp = style_pick_of(c, row, ids[i], row.line) if cat == 'toy' else None
         if sp:
             e['style_pick'] = sp
+        wear = clothing_wear(c, row, ids[i]) if cat == 'clothing' else {}
         if cat in ('toy', 'accessory', 'clothing'):
             tg = item_tags(c, row, cat, ids[i], effect)
+            if wear.get('acc_tag') and wear['acc_tag'] not in tg:
+                tg.append(wear['acc_tag'])   # 襪戴在腿的飾品格（M7-small-16）
             if tg:
                 e['tags'] = tg
+        for k in ('style', 'covers', 'exposure', 'long'):   # M7-small-16：成品服裝怎麼穿
+            if k in wear:
+                e[k] = wear[k]
         for k in ('牌子', '份量', '持續', '副作用', '標籤', '用法', '夜課', '風格', '剪裁', '曝露度', '外觀', '成人向', '貿易類別', '掃得到', '便宜／好賣', '能用在', '組法（設計圖＋零件）', '小屬性'):
             if row.get(k):
                 e['_raw'][k] = txt(row.get(k))

@@ -109,17 +109,23 @@ describe('用正式世界開一局：建角、建議組合、商店、事件', (
     expect(e.report.packs.map(p => p.status)).toEqual(['ok', 'ok'])
     const log: Rec = { kit: have('wear_peachshop_uniform_top'), loc: st.location }
 
-    // 穿上：出身白給的衣物（kit_free）與建議組合裡組好的護甲、武器（背包裡帶 uid）；能不能穿、原因都是引擎的
+    // 穿上：出身白給的衣物（kit_free 的服裝物品；M7-small-16 起引擎的 equip 收寫了 covers 的服裝，格子裡記物品 id），
+    // 再穿建議組合裡組好的護甲、武器（背包裡帶 uid）；能不能穿、原因都是引擎的
+    const clothes = origin.kit_free.filter((k: Rec) => /^wear_/.test(k.id)).map((k: Rec) => k.id as string)
+    log.clothingBlock = clothes.map((id: string) => [id, e.gear.equipBlock(id)])
+    for (const id of clothes) {
+      expect(e.gear.equipBlock(id), id).toBeNull()
+      expect(e.gear.equip(id), id).toBeNull()
+    }
     const uidOf = (id: string): string => (st.inventory as Rec[]).find(x => x.id === id)!.data.uid as string
     const wear = [uidOf('arm_body_armor_1'), uidOf('wpn_generic_pistol_frame_v1')]
     for (const what of wear) {
       expect(e.gear.equipBlock(what), what).toBeNull()
       expect(e.gear.equip(what), what).toBeNull()
     }
-    // 已知缺口（工單「問題」第 1 條）：kit_free 的衣物（item.category clothing、沒有同 id 的設計圖）引擎的 equip 只收組好的設計圖與 accessory，穿不上；只記下原因，不鎖行為
-    log.clothingBlock = origin.kit_free.filter((k: Rec) => /^wear_/.test(k.id)).map((k: Rec) => [k.id, e.gear.equipBlock(k.id)])
     const worn = e.gear.of()
     log.worn = worn
+    expect(worn.worn).toMatchObject({ upper: 'wear_peachshop_uniform_top', lower: 'wear_alley_cargo_pants', shoes: 'wear_steel_toe_work_boots' })
     expect(Object.keys(worn.worn).length).toBeGreaterThan(0)
 
     // 到商店：走到天井市場，市場攤販（收現金）的貨架有東西，買一件
