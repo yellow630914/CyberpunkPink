@@ -100,11 +100,13 @@ const walkable = (ch: string): boolean => { const k = kindOf(ch); return k !== u
 const lockedCh = (ch: string): boolean => { const k = kindOf(ch); return k !== undefined && (CELL_TRAITS as Record<string, { locked?: boolean }>)[k]?.locked === true }
 
 /** 從 (sx,sy) 在同一張圖上 BFS；withKey 為真時上鎖的門（%）也過。回傳可達格集合（"x,y"）。單張圖，不跨連接格。 */
-function reach(sh: Sheet, start: [number, number], withKey: boolean): Set<string> {
+function reach(sh: Sheet, start: [number, number], withKey: boolean, linkCells: Set<string> = new Set()): Set<string> {
   const seen = new Set<string>([`${start[0]},${start[1]}`])
   const q: Array<[number, number]> = [start]
   while (q.length) {
     const [x, y] = q.shift()!
+    // 連接格：踩上去就換圖，不再往下走（起點除外）
+    if (linkCells.has(`${x},${y}`) && !(x === start[0] && y === start[1])) continue
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
       const nx = x + dx, ny = y + dy
       const ch = sh.layout[ny]?.[nx]
@@ -206,30 +208,34 @@ describe('PROBE-stage-walk', () => {
     const maps = SMAPS.filter((m) => (m.fits ?? []).length > 0)
     w(`- 共 ${maps.length} 張圖（全部 ${SMAPS.length} 張）`)
     // 引擎放行：walk 為真的格子；% 要憑證或接管控制區。可達性分兩種：不帶鑰匙、帶鑰匙。
+    // 只看委託會用到的：post 是任一個 G、目標是 X（reach 類）或 T（take、check）；入口是任一個 E（生成器各自亂數抽，不看能不能到）。
+    // 連接格（links）踩上去就換圖，所以在圖內算可達時當終點、不穿過去。
     let bad = 0
+    let pairs = 0
+    let badPairs = 0
     for (const m of maps) {
       const msgs: string[] = []
       for (const sh of m.sheets) {
         const entries = (sh.cells ?? []).filter((c) => c.mark === 'E')
-        const targets = (sh.cells ?? []).filter((c) => ['G', 'T', 'X', 'K', 'D', 'C', '&', '$'].includes(c.mark))
-        // 版面字元與標記一致性
-        for (const c of sh.cells ?? []) {
-          const ch = sh.layout[c.at[1]]?.[c.at[0]]
-          if (ch !== c.mark && !(c.mark === '!' )) msgs.push(`  - 標記 ${c.id} at (${c.at}) 版面字元是「${ch}」不是 ${c.mark}`)
-        }
+        const posts = (sh.cells ?? []).filter((c) => c.mark === 'G')
+        const goals = (sh.cells ?? []).filter((c) => c.mark === 'X' || c.mark === 'T')
+        const linkSet = new Set((sh.links ?? []).flatMap((l) => l.at.map((a) => `${a[0]},${a[1]}`)))
         for (const e of entries) {
-          const rNo = reach(sh, e.at, false), rKey = reach(sh, e.at, true)
-          const noReach = targets.filter((t) => !rNo.has(`${t.at[0]},${t.at[1]}`))
-          const noKey = targets.filter((t) => !rKey.has(`${t.at[0]},${t.at[1]}`))
-          if (noReach.length || noKey.length) {
-            msgs.push(`  - 圖 ${sh.id} 入口 ${e.id}(${e.at})：不帶鑰匙走不到 ${noReach.map((t) => `${t.id}(${t.at})`).join('、') || '—'}；連鑰匙也走不到 ${noKey.map((t) => `${t.id}(${t.at})`).join('、') || '—'}`)
+          const rKey = reach(sh, e.at, true, linkSet), rNo = reach(sh, e.at, false, linkSet)
+          for (const [label, ts] of [['post(G)', posts], ['goal(X/T)', goals]] as const) {
+            const never = ts.filter((t) => !rKey.has(`${t.at[0]},${t.at[1]}`))
+            const keyOnly = ts.filter((t) => rKey.has(`${t.at[0]},${t.at[1]}`) && !rNo.has(`${t.at[0]},${t.at[1]}`))
+            pairs += ts.length; badPairs += never.length
+            if (never.length) msgs.push(`  - 圖 ${sh.id} 入口 ${e.id}${short(e.at)} 到 ${label} 走不到（連憑證也不行）：${never.map((t) => `${t.id}${short(t.at)}`).join('、')}`)
+            if (keyOnly.length) msgs.push(`  - 圖 ${sh.id} 入口 ${e.id}${short(e.at)} 到 ${label} 要憑證／撬鎖／接管：${keyOnly.map((t) => `${t.id}${short(t.at)}`).join('、')}`)
           }
         }
         if (!entries.length) msgs.push(`  - 圖 ${sh.id} 沒有 E 入口`)
+        if (!posts.length) msgs.push(`  - 圖 ${sh.id} 沒有 G`)
       }
       if (msgs.length) { bad++; w(`- ${m.id}（${m.name}，fits ${m.fits!.join('/')}，${m.sheets.length} 張圖）`, ...msgs) }
     }
-    w(`- 有問題的圖 ${bad} / ${maps.length}`)
+    w(`- 有問題的圖 ${bad} / ${maps.length}；（入口, 目標）組合 ${pairs} 個，連憑證都走不到的 ${badPairs} 個`)
     expect(true).toBe(true)
   })
 
@@ -314,6 +320,16 @@ describe('PROBE-stage-walk', () => {
           const cell = SMAPS.find((m) => m.id === inst.def)!.sheets.find((s) => s.id === at.sheet)!.cells!.find((x) => x.id === id)!
           const r = g.gridMove([cell.at[0], cell.at[1]])
           w(`- walk ${label} ${id}${short(cell.at)}：${r.status}${r.reason ? `「${r.reason}」` : ''}`)
+          if (r.status !== 'applied' && r.reason?.includes('開不起來')) {
+            // 取堆疊：自己走一次 gridWalk、開一次戰鬥，把例外原文記下來
+            try {
+              const { gridWalk } = await import('../../src/core/grid/walk')
+              const { startBattle } = await import('../../src/core/battle/step')
+              const walked = gridWalk(g.k, g.state, [cell.at[0], cell.at[1]])
+              w(`  - gridWalk 的 battle 設定：${short(walked.battle, 1200)}`)
+              startBattle(g.k, structuredClone(g.state), walked.battle!)
+            } catch (e) { w(`  - 例外：${(e as Error).stack?.split('\n').slice(0, 8).join(' | ')}`) }
+          }
           if (r.status !== 'applied') break
           clear(g)
           await fight(label)
@@ -324,6 +340,71 @@ describe('PROBE-stage-walk', () => {
       }
       w(`- 結束：委託 ${jobOf(g.state, jobId)?.status}`)
       if (readRun(g.state)) g.commit(retreat(g.k, g.state))
+    })
+  }
+
+  // ---------------- B-九2：打輸一次之後委託還 active、副本還開著 ----------------
+  for (const origin of ORIGINS) {
+    it(`B-九2 ${origin} 第二件打輸一次之後`, async () => {
+      w('', `## B-九2 ${origin}：第二件「打輸一次」之後的活動與撤退／放棄`, '')
+      const { surrender } = await import('../../src/testkit/steps')
+      const { engage } = await import('../../src/testkit/steps')
+      const { drop, jobsOf } = await import('../../src/features/fixer')
+      const g = newFormal()
+      const draft = draftFor(g, origin)
+      g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
+      clear(g)
+      const inv = g.state.inventory.map((s) => ({ id: s.id, uid: (s.data as { uid?: string } | undefined)?.uid }))
+      for (const s of inv.filter((x) => /^wpn_|^arm_/.test(x.id))) g.commit(equip(g.k, g.state, 'pc', s.uid ?? s.id))
+      const fixerId = String((FORMAL.content.origin!.find((o) => o.id === origin) as { fixer?: string }).fixer ?? '')
+      const fixerRow = FORMAL.content.fixer!.find((x) => x.id === fixerId) as { npc: string }
+      type Row = { id: string; fixer: string; block?: string | null; offer: { commission: { stages?: { faces?: Record<string, unknown> }[] } } }
+      const acceptMeat = (): void => {
+        const view = board(g.k, g.state, fixerId)
+        const row = (view.offers as unknown as Row[]).find((r) => !r.block && !!r.offer.commission?.stages?.[0]?.faces?.meat)!
+        const opts = payOptions(g.k, row.offer as never, fixerRow.npc)
+        g.commit(accept(g.k, g.state, { id: row.id, fixer: row.fixer }, { pay: (opts.find((o) => !(o as unknown as { block?: string | null }).block) ?? opts[0])!.id } as never))
+      }
+      const blocked = (action: string): string => g.k.activity.blockOf(g.state, action, undefined) ?? '（沒有擋）'
+      // 第一件：只接、不出發（讓它留在手上，模擬冒煙「撤退收掉副本」之後還 active 的那件）
+      acceptMeat()
+      const first = latestJob(g.state)!
+      w(`- 第一件（接了不出發）：${first.title}（${first.id}）`)
+      // 第二件
+      acceptMeat()
+      const second = jobsOf(g.state).find((j) => j.status === 'active' && j.id !== first.id)!
+      const cb = (second.commission as unknown as { block?: string }).block
+      if (typeof cb === 'string' && cb) place(g, cb)
+      clear(g)
+      g.commit(go(g.k, g.state, second.id))
+      clear(g)
+      if (readRun(g.state)?.step !== 'branch') g.commit(chooseFace(g.k, g.state, 'meat'))
+      clear(g)
+      g.commit(chooseBranch(g.k, g.state, 'assault'))
+      clear(g)
+      try { if (!g.battle) engage(g) } catch (e) { w(`- engage 失敗（post 走不到，同 B-八1）：${(e as Error).message}`); if (readRun(g.state)) g.commit(retreat(g.k, g.state)); return }
+      await surrender(g)
+      const d = defeatOf(g.state)
+      w(`- 投降之後：戰敗事件 ${d?.event ?? '無'}；委託 ${second.title} 狀態 ${jobOf(g.state, second.id)?.status}`)
+      w(`- 接受之前：run=${short(readRun(g.state) ? { step: readRun(g.state)!.step, stage: readRun(g.state)!.stage } : null)}；商店買賣被擋？${blocked('commit:trade.checkout')}`)
+      w(`- 接受之前 defeatOf=${short(defeatOf(g.state), 500)}；眼前事件=${eventView(g.k, g.state)?.event ?? '無'}；場景=${sceneRawOf(g.state) ? '有' : '無'}`)
+      let ev = '(takeDefeat 丟錯)'
+      try { ev = takeDefeat(g) } catch (e) { w(`- takeDefeat 丟錯：${(e as Error).message.slice(0, 200)}（等著的戰敗還在 ${defeatOf(g.state) ? '是' : '否'}）`); return }
+      const run1 = readRun(g.state)
+      w(`- takeDefeat（${ev}）之後：第二件狀態 ${jobOf(g.state, second.id)?.status}；第一件狀態 ${jobOf(g.state, first.id)?.status}；run=${short(run1 ? { id: run1.def.id, step: run1.step, stage: run1.stage } : null)}`)
+      w(`- 此時 商店 commit:trade.checkout：${blocked('commit:trade.checkout')}`)
+      w(`- 此時 存檔 g.save()：${(() => { try { g.save('manual', ''); return '成功' } catch (e) { return `被擋「${(e as Error).message}」` } })()}`)
+      w(`- 此時 睡覺 commit:rest.sleep：${blocked('commit:rest.sleep')}`)
+      if (run1) {
+        const r = g.commit(retreat(g.k, g.state))
+        w(`- retreat：${r.map((x) => x.outcome.summary).join('｜')}`)
+        w(`- 撤退之後：第二件 ${jobOf(g.state, second.id)?.status}、第一件 ${jobOf(g.state, first.id)?.status}；run=${readRun(g.state) ? '還有' : '無'}；commit:trade.checkout：${blocked('commit:trade.checkout')}；commit:rest.sleep：${blocked('commit:rest.sleep')}`)
+      }
+      // 放棄：fixer.drop 一件 active 的
+      for (const j of jobsOf(g.state).filter((x) => x.status === 'active')) {
+        try { const r = g.commit(drop(g.k, g.state, j.id)); w(`- drop ${j.id}：${r.map((x) => x.outcome.summary).join('｜')}`) } catch (e) { w(`- drop ${j.id}：被擋「${(e as Error).message}」`) }
+      }
+      w(`- 最後：jobs ${short(jobsOf(g.state).map((j) => `${j.id}:${j.status}`))}`)
     })
   }
 

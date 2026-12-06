@@ -1,0 +1,665 @@
+# probe: stage-walk 原始輸出
+## B-八1 hive 重現
+
+- 委託 護送・商店街一段（cm_fx_alian__1__0），街區 b_hive_atrium
+- 階段 1「出發前的安排」開的面：meat、net；meat={"branches":[{"id":"assault","kind":"assault","name":"正面強攻","entry":"E3"},{"id":"talk","kind":"talk","name":"交涉","entry":"E1","need":{"basic":"negotiate","level":2}},{"id":"back_s1","kind":"scouted","name":"踩點才知道的路","entry":"E2","need":{"scouted":"route_s1"}}],"encounter":["minion","minion","minion","minion"],"gives":"trail_lost","map":"map_shop_street","sheet":"street","post":"G2"}
+- 階段 2「路上」開的面：meat；meat={"branches":[{"id":"assault","kind":"assault","name":"正面強攻","entry":"E3"},{"id":"talk","kind":"talk","name":"交涉","entry":"E1","need":{"basic":"negotiate","level":2}},{"id":"back_s2","kind":"scouted","name":"踩點才知道的路","entry":"E4","need":{"scouted":"route_s2"}}],"encounter":["minion","minion","minion","minion"],"gives":"checkpoint_cleared","map":"map_shop_street","sheet":"street","post":"G2"}
+- 階段 3「抵達」開的面：meat；meat={"branches":[{"id":"assault","kind":"assault","name":"正面強攻","entry":"E4"},{"id":"talk","kind":"talk","name":"交涉","entry":"E3","need":{"basic":"negotiate","level":2}}],"encounter":["elite","elite","minion","minion"],"map":"map_shop_street","sheet":"street","post":"G2","goal":{"kind":"reach","at":"X2"}}
+
+### 逐階段（照冒煙 playStageSafe：chooseFace → chooseBranch → 砍成 2 → 打 → walkTo post → walkTo goal）
+
+
+#### 第 1 圈：階段 1「出發前的安排」 step=face face=無 開的面=meat、net
+- chooseFace meat：成功
+- chooseBranch assault：成功
+- 站在 map_shop_street/street (12,2)；post=G2；goal=undefined；守備 {"G2":1}
+```
+0 #######E#####
+1 #XO,o,K,SoG,#
+2 E1,,,,G,,C,XE
+3 ######+######
+4 ###..T2o#T&##
+5 ###.OD..+$C##
+6 #######%#####
+7 E,o,3,,,,X,o#
+8 #############
+```
+- post G2：(6,2) mark=G；從站的位置可達（不帶鑰匙）=true；帶鑰匙=true
+- walkTo post G2 之前站在 street(12,2)
+  - 結果 applied
+- 戰鬥：win
+- 本圈之後：委託 active；run {"stage":2,"step":"face"}
+
+#### 第 2 圈：階段 2「路上」 step=face face=無 開的面=meat
+- chooseFace meat：成功
+- chooseBranch assault：成功
+- 站在 map_shop_street/street (6,2)；post=G2；goal=undefined；守備 {"G2":1}
+```
+0 #######E#####
+1 #XO,o,K,SoG,#
+2 E1,,,,G,,C,XE
+3 ######+######
+4 ###..T2o#T&##
+5 ###.OD..+$C##
+6 #######%#####
+7 E,o,3,,,,X,o#
+8 #############
+```
+- post G2：(6,2) mark=G；從站的位置可達（不帶鑰匙）=true；帶鑰匙=true
+- 戰鬥：win
+- 本圈之後：委託 active；run {"stage":3,"step":"face"}
+
+#### 第 3 圈：階段 3「抵達」 step=face face=無 開的面=meat
+- chooseFace meat：成功
+- chooseBranch assault：成功
+- 站在 map_shop_street/street (0,7)；post=G2；goal={"kind":"reach","at":"X2"}；守備 {"G2":1}
+```
+0 #######E#####
+1 #XO,o,K,SoG,#
+2 E1,,,,G,,C,XE
+3 ######+######
+4 ###..T2o#T&##
+5 ###.OD..+$C##
+6 #######%#####
+7 E,o,3,,,,X,o#
+8 #############
+```
+- post G2：(6,2) mark=G；從站的位置可達（不帶鑰匙）=false；帶鑰匙=false
+- goal X2：(11,2) mark=X；從站的位置可達（不帶鑰匙）=false；帶鑰匙=false
+- walkTo post G2 之前站在 street(0,7)
+  - 結果 refused：走不到那裡。
+- walkTo goal X2 之前站在 street(0,7)
+  - 結果 refused：走不到那裡。
+- 本圈之後：委託 active；run {"stage":3,"step":"play","face":"meat"}
+- （階段還在 play：目標沒達成，停）
+  - run {"def":{"id":"cm_fx_alian__1__0","name":"護送・商店街一段","kind":"ct_type_escort","main":"meat","scale":"small","grade":1,"target_faction":"nora","district":"hive","block":"b_hive_atrium","client":"fx_alian","employer":"hizakura","modifiers":["client_double_cross","suppress_nearby"],"mod_fx":[{"id":"suppress_nearby","stage":3,"reinforce":{"faction":"suppress"}}],"stages":[{"name":"出發前的安排","faces":{"meat":{"branches":[{"id":"assault","kind":"assault","name":"正面強攻","entry":"E3"},{"id":"talk","kind":"talk…
+
+## B-八1 靜態掃描：special_map（fits 有東西）
+
+- 共 30 張圖（全部 132 張）
+- map_office_small（小辦公室，fits steal_data/erase/tamper/honeypot/collect，1 張圖）
+  - 圖 office 入口 E1[5,0] 到 goal(X/T) 要憑證／撬鎖／接管：T1[1,1]、T2[3,1]、T3[1,5]、X1[1,7]
+  - 圖 office 入口 E2[0,6] 到 post(G) 要憑證／撬鎖／接管：G1[5,2]、G2[6,5]
+  - 圖 office 入口 E2[0,6] 到 goal(X/T) 要憑證／撬鎖／接管：T1[1,1]、T2[3,1]
+  - 圖 office 入口 E3[6,8] 到 goal(X/T) 要憑證／撬鎖／接管：T1[1,1]、T2[3,1]、T3[1,5]、X1[1,7]
+- map_office_floor（辦公樓層，fits steal_data/assassinate/poach/tamper/erase/smear，3 張圖）
+  - 圖 lobby 入口 E1[11,1] 到 post(G) 要憑證／撬鎖／接管：G1[6,2]、G2[1,6]
+  - 圖 lobby 入口 E2[0,2] 到 post(G) 要憑證／撬鎖／接管：G2[1,6]
+  - 圖 lobby 入口 E2[0,2] 到 goal(X/T) 要憑證／撬鎖／接管：X1[10,3]
+  - 圖 lobby 入口 E3[6,8] 到 post(G) 要憑證／撬鎖／接管：G1[6,2]
+  - 圖 lobby 入口 E3[6,8] 到 goal(X/T) 要憑證／撬鎖／接管：X1[10,3]
+  - 圖 floor 入口 E1[1,6] 到 post(G) 走不到（連憑證也不行）：G1[10,4]
+  - 圖 floor 入口 E1[1,6] 到 goal(X/T) 走不到（連憑證也不行）：T1[2,1]、T2[5,1]、T3[10,1]
+  - 圖 top 沒有 E 入口
+- map_server_room（機房，fits steal_data/erase/sabotage/tamper，1 張圖）
+  - 圖 server 入口 E1[3,0] 到 post(G) 要憑證／撬鎖／接管：G2[6,7]
+  - 圖 server 入口 E1[3,0] 到 goal(X/T) 要憑證／撬鎖／接管：T3[6,5]、X1[5,7]
+  - 圖 server 入口 E2[0,5] 到 post(G) 要憑證／撬鎖／接管：G1[2,1]、G2[6,7]
+  - 圖 server 入口 E2[0,5] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,1]、T2[6,1]、X1[5,7]
+  - 圖 server 入口 E3[4,8] 到 post(G) 要憑證／撬鎖／接管：G1[2,1]
+  - 圖 server 入口 E3[4,8] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,1]、T2[6,1]、T3[6,5]
+- map_lab（小型實驗室，fits seize/rescue/sabotage/steal_data，2 張圖）
+  - 圖 upper 入口 E1[0,4] 到 goal(X/T) 要憑證／撬鎖／接管：T1[9,1]
+  - 圖 upper 入口 E2[10,6] 到 goal(X/T) 要憑證／撬鎖／接管：T1[9,1]
+  - 圖 lower 入口 E1[2,0] 到 post(G) 要憑證／撬鎖／接管：G1[8,3]
+  - 圖 lower 入口 E1[2,0] 到 goal(X/T) 要憑證／撬鎖／接管：T2[9,2]
+- map_club（夜店、俱樂部，fits honeypot/assassinate/poach/expose/entertain/smear，2 張圖）
+  - 圖 dance 入口 E1[7,0] 到 goal(X/T) 要憑證／撬鎖／接管：X1[11,3]
+  - 圖 dance 入口 E2[12,1] 到 post(G) 要憑證／撬鎖／接管：G1[10,6]、G2[6,7]
+  - 圖 dance 入口 E2[12,1] 到 goal(X/T) 要憑證／撬鎖／接管：T1[7,1]
+  - 圖 dance 入口 E3[12,3] 到 post(G) 要憑證／撬鎖／接管：G1[10,6]、G2[6,7]
+  - 圖 dance 入口 E3[12,3] 到 goal(X/T) 要憑證／撬鎖／接管：T1[7,1]
+  - 圖 dance 入口 E4[6,8] 到 goal(X/T) 要憑證／撬鎖／接管：X1[11,3]
+  - 圖 vip 沒有 E 入口
+- map_doll_house（人偶館，fits rescue/honeypot/poach/steal_data/entertain，3 張圖）
+  - 圖 lobby 入口 E1[10,2] 到 post(G) 要憑證／撬鎖／接管：G1[3,7]
+  - 圖 lobby 入口 E2[6,8] 到 goal(X/T) 要憑證／撬鎖／接管：X1[9,2]
+  - 圖 booths 沒有 E 入口
+  - 圖 chips 入口 E1[0,3] 到 post(G) 要憑證／撬鎖／接管：G1[3,5]
+  - 圖 chips 入口 E1[0,3] 到 goal(X/T) 要憑證／撬鎖／接管：T2[8,1]
+- map_clinic（診所，fits seize/steal_data/rescue/mind/collect，1 張圖）
+  - 圖 clinic 入口 E1[0,2] 到 post(G) 要憑證／撬鎖／接管：G1[2,5]、G2[6,7]
+  - 圖 clinic 入口 E1[0,2] 到 goal(X/T) 要憑證／撬鎖／接管：T2[7,1]、T3[7,3]、X1[7,2]
+  - 圖 clinic 入口 E2[8,2] 到 goal(X/T) 要憑證／撬鎖／接管：T1[2,1]
+  - 圖 clinic 入口 E3[3,8] 到 goal(X/T) 要憑證／撬鎖／接管：T1[2,1]
+- map_mansion（宅邸，fits assassinate/steal_data/honeypot/poach/entertain/seize/smear，3 張圖）
+  - 圖 garden 入口 E1[12,3] 到 post(G) 走不到（連憑證也不行）：G1[2,6]、G2[6,7]
+  - 圖 garden 入口 E1[12,3] 到 goal(X/T) 走不到（連憑證也不行）：X1[0,2]、X2[11,4]
+  - 圖 garden 入口 E2[0,4] 到 goal(X/T) 要憑證／撬鎖／接管：X2[11,4]
+  - 圖 garden 入口 E3[6,8] 到 goal(X/T) 要憑證／撬鎖／接管：X2[11,4]
+  - 圖 hall 入口 E1[12,4] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,3]
+  - 圖 hall 入口 E2[12,7] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,3]
+  - 圖 hall 沒有 G
+  - 圖 upstairs 沒有 E 入口
+- map_studio（片場、攝影棚，fits erase/seize/expose/firefight/rescue/smear，1 張圖）
+  - 圖 studio 入口 E1[0,1] 到 post(G) 走不到（連憑證也不行）：G1[8,2]、G2[1,7]
+  - 圖 studio 入口 E1[0,1] 到 goal(X/T) 走不到（連憑證也不行）：T1[7,1]、T3[3,5]、X1[9,7]
+  - 圖 studio 入口 E2[0,7] 到 goal(X/T) 走不到（連憑證也不行）：T2[3,2]
+  - 圖 studio 入口 E3[10,7] 到 goal(X/T) 走不到（連憑證也不行）：T2[3,2]
+- map_apartment（公寓，fits assassinate/collect/poach/mind/rescue，2 張圖）
+  - 圖 ground 入口 E1[10,3] 到 goal(X/T) 要憑證／撬鎖／接管：T1[2,1]
+  - 圖 ground 入口 E2[5,8] 到 goal(X/T) 要憑證／撬鎖／接管：T1[2,1]
+- map_hotel（旅館，fits honeypot/assassinate/rescue/firefight/entertain/smear，2 張圖）
+  - 圖 front 入口 E1[10,2] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,1]
+  - 圖 front 入口 E2[4,8] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,1]
+  - 圖 rooms 入口 E1[10,6] 到 goal(X/T) 要憑證／撬鎖／接管：T1[1,2]
+- map_casino（賭場、賭船，fits seize/collect/honeypot/sabotage/entertain，2 張圖）
+  - 圖 hall 入口 E1[0,2] 到 post(G) 走不到（連憑證也不行）：G1[11,2]、G2[3,7]
+  - 圖 hall 入口 E1[0,2] 到 goal(X/T) 走不到（連憑證也不行）：T1[8,1]、T2[7,5]、X1[5,7]、X2[11,7]
+  - 圖 hall 入口 E2[12,7] 到 goal(X/T) 要憑證／撬鎖／接管：T1[8,1]
+  - 圖 hall 入口 E3[5,8] 到 goal(X/T) 要憑證／撬鎖／接管：T1[8,1]
+  - 圖 vip 入口 E1[0,0] 到 goal(X/T) 要憑證／撬鎖／接管：T2[11,4]
+- map_shop_street（商店街一段，fits escort/collect/sabotage/rescue/promote，1 張圖）
+  - 圖 street 入口 E1[7,0] 到 goal(X/T) 要憑證／撬鎖／接管：X3[9,7]
+  - 圖 street 入口 E2[0,2] 到 goal(X/T) 要憑證／撬鎖／接管：X3[9,7]
+  - 圖 street 入口 E3[12,2] 到 goal(X/T) 要憑證／撬鎖／接管：X3[9,7]
+  - 圖 street 入口 E4[0,7] 到 post(G) 走不到（連憑證也不行）：G1[10,1]、G2[6,2]
+  - 圖 street 入口 E4[0,7] 到 goal(X/T) 走不到（連憑證也不行）：T1[5,4]、T2[9,4]、X1[1,1]、X2[11,2]、X3[9,7]
+- map_convenience（超商，fits seize/steal_data/tamper/collect/firefight，1 張圖）
+  - 圖 store 入口 E1[2,0] 到 goal(X/T) 要憑證／撬鎖／接管：T2[6,2]
+  - 圖 store 入口 E2[0,3] 到 goal(X/T) 要憑證／撬鎖／接管：T2[6,2]
+  - 圖 store 入口 E3[3,8] 到 goal(X/T) 要憑證／撬鎖／接管：T2[6,2]
+- map_rooftop（屋頂與天台，fits assassinate/escort/sabotage/rescue，1 張圖）
+  - 圖 roof 入口 E1[8,2] 到 post(G) 走不到（連憑證也不行）：G2[2,6]
+  - 圖 roof 入口 E2[10,4] 到 post(G) 走不到（連憑證也不行）：G2[2,6]
+  - 圖 roof 入口 E3[3,8] 到 post(G) 走不到（連憑證也不行）：G1[7,5]
+  - 圖 roof 入口 E3[3,8] 到 goal(X/T) 走不到（連憑證也不行）：T1[2,2]、T2[4,3]、T3[8,3]、X1[9,4]、X2[9,6]
+- map_subway（地鐵月台與隧道，fits escort/seize/rescue/hunt_drowned，2 張圖）
+  - 圖 station 入口 E1[0,3] 到 post(G) 要憑證／撬鎖／接管：G2[5,6]
+  - 圖 station 入口 E1[0,3] 到 goal(X/T) 要憑證／撬鎖／接管：X1[1,7]
+  - 圖 station 入口 E2[3,8] 到 post(G) 要憑證／撬鎖／接管：G1[11,3]
+  - 圖 station 入口 E2[3,8] 到 goal(X/T) 要憑證／撬鎖／接管：T1[8,1]、T2[10,6]
+  - 圖 tunnel 沒有 G
+- map_sewer（排水道，fits escort/rescue/seize/hunt_drowned，3 張圖）
+  - 圖 entry 沒有 G
+  - 圖 junction 入口 E1[0,1] 到 goal(X/T) 要憑證／撬鎖／接管：T1[9,2]
+  - 圖 basin 沒有 G
+- map_venue（live house、劇場後台，fits assassinate/poach/escort/promote/firefight/entertain，2 張圖）
+  - 圖 backstage 入口 E1[10,2] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,1]
+  - 圖 backstage 入口 E2[4,7] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,1]
+- map_checkpoint（檢查哨、崗哨，fits rescue/sabotage/escort，1 張圖）
+  - 圖 checkpoint 入口 E1[5,0] 到 goal(X/T) 要憑證／撬鎖／接管：T2[2,5]、T3[1,7]
+  - 圖 checkpoint 入口 E2[7,1] 到 goal(X/T) 要憑證／撬鎖／接管：T2[2,5]、T3[1,7]
+  - 圖 checkpoint 入口 E3[5,8] 到 post(G) 要憑證／撬鎖／接管：G1[3,3]、G2[7,3]、G3[9,3]
+  - 圖 checkpoint 入口 E3[5,8] 到 goal(X/T) 要憑證／撬鎖／接管：T1[9,4]、T2[2,5]、T3[1,7]、X1[5,1]
+- map_maid_cafe（女僕咖啡廳，fits honeypot/entertain/poach/escort/steal_data，1 張圖）
+  - 圖 cafe 入口 E1[0,2] 到 post(G) 走不到（連憑證也不行）：G1[8,4]、G2[8,6]
+  - 圖 cafe 入口 E1[0,2] 到 goal(X/T) 走不到（連憑證也不行）：T2[8,1]、T3[2,6]、X1[9,7]
+  - 圖 cafe 入口 E2[10,7] 到 post(G) 走不到（連憑證也不行）：G1[8,4]、G2[8,6]
+  - 圖 cafe 入口 E2[10,7] 到 goal(X/T) 走不到（連憑證也不行）：T1[2,1]、T2[8,1]、T3[2,6]
+  - 圖 cafe 入口 E3[3,8] 到 goal(X/T) 走不到（連憑證也不行）：T1[2,1]、X1[9,7]
+  - 圖 cafe 入口 E3[3,8] 到 goal(X/T) 要憑證／撬鎖／接管：T2[8,1]
+- map_company_dorm（社宅，fits poach/mind/rescue/honeypot，2 張圖）
+  - 圖 rooms 入口 E1[2,0] 到 post(G) 要憑證／撬鎖／接管：G1[2,5]
+- map_service_level（塔的服務層，fits steal_data/poach/seize，2 張圖）
+  - 圖 kitchen 入口 E1[0,6] 到 goal(X/T) 走不到（連憑證也不行）：X1[11,7]
+  - 圖 kitchen 入口 E2[12,7] 到 post(G) 走不到（連憑證也不行）：G1[9,7]
+  - 圖 kitchen 入口 E2[12,7] 到 goal(X/T) 走不到（連憑證也不行）：T1[4,5]
+- map_dive_parlor（潛艙店，fits mind/rescue/steal_data/hunt_drowned，1 張圖）
+  - 圖 parlor 入口 E1[0,2] 到 post(G) 要憑證／撬鎖／接管：G2[2,6]
+  - 圖 parlor 入口 E1[0,2] 到 goal(X/T) 要憑證／撬鎖／接管：T2[5,3]、X1[7,5]、X2[4,7]
+  - 圖 parlor 入口 E2[8,5] 到 post(G) 要憑證／撬鎖／接管：G1[1,3]
+  - 圖 parlor 入口 E2[8,5] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,1]
+  - 圖 parlor 入口 E3[4,8] 到 post(G) 要憑證／撬鎖／接管：G1[1,3]
+  - 圖 parlor 入口 E3[4,8] 到 goal(X/T) 要憑證／撬鎖／接管：T1[3,1]
+- map_yacht（遊艇，fits honeypot/assassinate/seize/entertain/rescue，2 張圖）
+  - 圖 cabins 沒有 E 入口
+- map_truck_stop（驛站與休息站，fits escort/seize/collect/sabotage，2 張圖）
+  - 圖 diner 入口 E1[6,0] 到 post(G) 走不到（連憑證也不行）：G1[8,5]
+  - 圖 diner 入口 E1[6,0] 到 goal(X/T) 走不到（連憑證也不行）：T1[10,3]
+- 有問題的圖 25 / 30；（入口, 目標）組合 467 個，連憑證都走不到的 53 個
+
+## 全出身逐階段 hive（冒煙順序：穿→睡→換衣服→接→出發）
+
+- 建議裝備 [{"id":"cs_support_hotline_1"},{"id":"it_medgel_1","qty":2},{"id":"wpn_generic_pistol_frame_v1"},{"id":"arm_body_armor_1"},{"id":"cyb_starter_deck_100"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_v1#cg1","arm_body_armor_1#cg2"]
+- 穿好之後 gear：{"worn":{"armor":"cg2"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open"}
+- 睡覺、換衣服（wear_peachshop_uniform_top）之後 gear：{"worn":{"upper":"lent#1#0#wear_peachshop_uniform_top","armor":"cg2"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open","locks":[{"id":"dress_1","slots":["upper"],"put":{"upper":"lent#1#0#wear_peachshop_uniform_top"},"by":"主角自己","until":[{"k":"manual"}],"after":"return","lent":["lent#1#0#wear_peachshop_uniform_top"],"since":1020,"seq":1}],"dress_seq":1}
+- 委託 護送・商店街一段（of_fx_alian__1__0）；main=meat
+  - 階段 1「出發前的安排」面：meat、net；meat：map_shop_street/street post=G2 goal=undefined entries=["assault:E3","talk:E1","back_s1:E2"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「路上」面：meat；meat：map_shop_street/street post=G2 goal=undefined entries=["assault:E3","talk:E1","back_s2:E4"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「抵達」面：meat；meat：map_shop_street/street post=G2 goal={"kind":"reach","at":"X2"} entries=["assault:E4","talk:E3"] 遭遇=["elite","elite","minion","minion"]
+
+#### 階段 1「出發前的安排」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 street(12,2)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：applied
+- 開打（post）：["a1/ally/露/hp52/arm3/通用手槍框 初版 3d+0h2","f1/foe/扒手/hp36/arm0/電擊爪 4d+0h3"]
+  - 結果 win
+
+#### 階段 2「路上」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 street(12,2)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：applied
+- 開打（post）：["a1/ally/露/hp52/arm3/通用手槍框 初版 3d+0h2","f1/foe/扒手/hp36/arm0/電擊爪 4d+0h3"]
+  - 結果 win
+
+#### 階段 3「抵達」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 street(0,7)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：refused「走不到那裡。」
+- 階段沒打完還在 play（目標沒達成）；站 street(0,7)
+- 結束：委託 active
+
+## 全出身逐階段 hive（上一個探針順序：穿→接→出發）
+
+- 建議裝備 [{"id":"cs_support_hotline_1"},{"id":"it_medgel_1","qty":2},{"id":"wpn_generic_pistol_frame_v1"},{"id":"arm_body_armor_1"},{"id":"cyb_starter_deck_100"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_v1#cg1","arm_body_armor_1#cg2"]
+- 穿好之後 gear：{"worn":{"armor":"cg2"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open"}
+- 委託 護送・商店街一段（of_fx_alian__1__0）；main=meat
+  - 階段 1「出發前的安排」面：meat、net；meat：map_shop_street/street post=G2 goal=undefined entries=["assault:E3","talk:E1","back_s1:E2"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「路上」面：meat；meat：map_shop_street/street post=G2 goal=undefined entries=["assault:E3","talk:E1","back_s2:E4"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「抵達」面：meat；meat：map_shop_street/street post=G2 goal={"kind":"reach","at":"X2"} entries=["assault:E4","talk:E3"] 遭遇=["elite","elite","minion","minion"]
+
+#### 階段 1「出發前的安排」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 street(12,2)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：applied
+- 開打（post）：["a1/ally/露/hp52/arm3/通用手槍框 初版 3d+0h2","f1/foe/地下層的野犬/hp54/arm1/生體爪 3d+0h4"]
+  - 結果 win
+
+#### 階段 2「路上」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 street(6,2)，守備 {"G2":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp40/arm3/通用手槍框 初版 3d+0h2","f1/foe/扒手/hp36/arm0/電擊爪 4d+0h3"]
+  - 結果 win
+
+#### 階段 3「抵達」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 street(0,7)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：refused「走不到那裡。」
+- 階段沒打完還在 play（目標沒達成）；站 street(0,7)
+- 結束：委託 active
+
+## 全出身逐階段 corp（冒煙順序：穿→睡→換衣服→接→出發）
+
+- 建議裝備 [{"id":"it_medgel_1"},{"id":"wpn_generic_pistol_frame_200"},{"id":"arm_corp_suit_2"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_200#cg1","arm_corp_suit_2#cg2"]
+- 穿好之後 gear：{"worn":{"upper":"cg2","lower":"cg2"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open"}
+- 睡覺、換衣服（wear_gray_suit_white_shirt）之後 gear：{"worn":{"upper":"lent#1#0#wear_gray_suit_white_shirt"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open","locks":[{"id":"dress_1","slots":["upper","lower"],"put":{"upper":"lent#1#0#wear_gray_suit_white_shirt","lower":null},"by":"主角自己","until":[{"k":"manual"}],"after":"return","lent":["lent#1#0#wear_gray_suit_white_shirt"],"since":1020,"seq":1}],"stash":[{"slot":"upper","item":"cg2","lock":"dress_1"},{"slot":"lower","item":"cg2","lock":"dress_1"}],"dress_seq":1}
+- 委託 護送・商店街一段（of_fx_alian__1__0）；main=meat
+  - 階段 1「出發前的安排」面：meat、net；meat：map_shop_street/street post=G2 goal=undefined entries=["assault:E3","talk:E1","back_s1:E2"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「路上」面：meat；meat：map_shop_street/street post=G2 goal=undefined entries=["assault:E3","talk:E1","back_s2:E4"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「抵達」面：meat；meat：map_shop_street/street post=G2 goal={"kind":"reach","at":"X2"} entries=["assault:E4","talk:E3"] 遭遇=["elite","elite","minion","minion"]
+
+#### 階段 1「出發前的安排」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 street(12,2)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/通用手槍框-200 3d+2h2","f1/foe/扒手/hp36/arm0/電擊爪 4d+0h3"]
+  - 結果 win
+
+#### 階段 2「路上」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 street(12,2)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/通用手槍框-200 3d+2h2","f1/foe/扒手/hp36/arm0/電擊爪 4d+0h3"]
+  - 結果 win
+
+#### 階段 3「抵達」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 street(0,7)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：refused「走不到那裡。」
+- 階段沒打完還在 play（目標沒達成）；站 street(0,7)
+- 結束：委託 active
+
+## 全出身逐階段 corp（上一個探針順序：穿→接→出發）
+
+- 建議裝備 [{"id":"it_medgel_1"},{"id":"wpn_generic_pistol_frame_200"},{"id":"arm_corp_suit_2"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_200#cg1","arm_corp_suit_2#cg2"]
+- 穿好之後 gear：{"worn":{"upper":"cg2","lower":"cg2"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open"}
+- 委託 護送・商店街一段（of_fx_alian__1__0）；main=meat
+  - 階段 1「出發前的安排」面：meat、net；meat：map_shop_street/street post=G2 goal=undefined entries=["assault:E3","talk:E1","back_s1:E2"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「路上」面：meat；meat：map_shop_street/street post=G2 goal=undefined entries=["assault:E3","talk:E1","back_s2:E4"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「抵達」面：meat；meat：map_shop_street/street post=G2 goal={"kind":"reach","at":"X2"} entries=["assault:E4","talk:E3"] 遭遇=["elite","elite","minion","minion"]
+
+#### 階段 1「出發前的安排」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 street(12,2)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/通用手槍框-200 3d+2h2","f1/foe/地下層的野犬/hp54/arm1/生體爪 3d+0h4"]
+  - 結果 win
+
+#### 階段 2「路上」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 street(6,2)，守備 {"G2":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp40/arm0/通用手槍框-200 3d+2h2","f1/foe/扒手/hp36/arm0/電擊爪 4d+0h3"]
+  - 結果 win
+
+#### 階段 3「抵達」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 street(0,7)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[6,2]：refused「走不到那裡。」
+- 階段沒打完還在 play（目標沒達成）；站 street(0,7)
+- 結束：委託 active
+
+## 全出身逐階段 nomad（冒煙順序：穿→睡→換衣服→接→出發）
+
+- 建議裝備 [{"id":"wear_longhaul_sand_cloak"},{"id":"tool_mech_toolkit_1"},{"id":"wpn_pump_shotgun_alley"}]；背包的武器與護甲 ["wpn_pump_shotgun_alley#cg1"]
+- 穿好之後 gear：{"worn":{},"acc":{},"carry":{"main":"cg1"},"quick":[],"coat":"open"}
+- 睡覺、換衣服（wear_alley_hoodie）之後 gear：{"worn":{"upper":"lent#1#0#wear_alley_hoodie"},"acc":{},"carry":{"main":"cg1"},"quick":[],"coat":"open","locks":[{"id":"dress_1","slots":["upper"],"put":{"upper":"lent#1#0#wear_alley_hoodie"},"by":"主角自己","until":[{"k":"manual"}],"after":"return","lent":["lent#1#0#wear_alley_hoodie"],"since":960,"seq":1}],"dress_seq":1}
+- 委託 奪取（實體）・維修間與貨梯（of_fx_mara__1__0）；main=meat
+  - 階段 1「摸清楚」面：meat、net；meat：map_service_level/kitchen post=G1 goal=undefined entries=["assault:E1","stealth:E2","back_s1:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「進去」面：meat、net；meat：map_service_level/maint post=G1 goal=undefined entries=["assault:E1","stealth:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「拿到手並帶出來」面：meat；meat：map_service_level/maint post=G1 goal={"kind":"take","at":"T1"} entries=["assault:E1","stealth:E1","via_keycard:E1","back_s3:E1"] 遭遇=["boss","minion","minion","minion"]
+
+#### 階段 1「摸清楚」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 kitchen(0,6)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[9,7]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/泵動霰彈槍・巷 5d+2h2","f1/foe/傭兵步兵/hp55/arm3/步槍 4d+0h4"]
+  - 結果 win
+
+#### 階段 2「進去」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 maint(6,8)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[11,2]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/泵動霰彈槍・巷 5d+2h2","f1/foe/突擊女郎/hp61/arm1/霰彈槍 5d+0h4"]
+  - 結果 win
+
+#### 階段 3「拿到手並帶出來」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 maint(6,8)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[11,2]：refused「這裡的戰鬥開不起來（Cannot read properties of undefined (reading 'map')）。」
+  - gridWalk 的 battle 設定：{"mode":"meat","allies":[{"from":"actor","id":"pc"}],"foes":[{"from":"enemy_pick","faction":"starbelle","grade":2,"rank":"boss","seed":"cm_fx_mara__1__0/3/1"}],"cover":"sparse","field":{},"edge":"foe","origin":{"escapable":true,"place":"貨梯口","faction":"starbelle","ext":{"by":"commission","commission":"cm_fx_mara__1__0","stage":3,"face":"meat","decisive":true,"links":["escape_route","keycard"],"employer":"bare","map":"m4","sheet":"maint","guard":"G1","spot":"!4","at":[9,4],"patrol":true,"pre":{"spotted":true}}}}
+  - 例外：TypeError: Cannot read properties of undefined (reading 'map') |     at buildWeapons (/home/user/CyberpunkPink/engine/src/features/enemies/stats.ts:92:20) |     at enemyUnit (/home/user/CyberpunkPink/engine/src/features/enemies/stats.ts:175:14) |     at enemyPickUnit (/home/user/CyberpunkPink/engine/src/features/enemies/pick.ts:125:10) |     at /home/user/CyberpunkPink/engine/src/features/enemies/index.ts:84:60 |     at resolveUnit (/home/user/CyberpunkPink/engine/src/core/battle/units.ts:112:10) |     at /home/user/CyberpunkPink/engine/src/core/battle/setup.ts:97:20 |     at Array.forEach (<anonymous>)
+- 階段沒打完還在 play（目標沒達成）；站 maint(6,8)
+- 結束：委託 active
+
+## 全出身逐階段 nomad（上一個探針順序：穿→接→出發）
+
+- 建議裝備 [{"id":"wear_longhaul_sand_cloak"},{"id":"tool_mech_toolkit_1"},{"id":"wpn_pump_shotgun_alley"}]；背包的武器與護甲 ["wpn_pump_shotgun_alley#cg1"]
+- 穿好之後 gear：{"worn":{},"acc":{},"carry":{"main":"cg1"},"quick":[],"coat":"open"}
+- 委託 奪取（實體）・維修間與貨梯（of_fx_mara__1__0）；main=meat
+  - 階段 1「摸清楚」面：meat、net；meat：map_service_level/kitchen post=G1 goal=undefined entries=["assault:E1","stealth:E2","back_s1:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「進去」面：meat、net；meat：map_service_level/maint post=G1 goal=undefined entries=["assault:E1","stealth:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「拿到手並帶出來」面：meat；meat：map_service_level/maint post=G1 goal={"kind":"take","at":"T1"} entries=["assault:E1","stealth:E1","via_keycard:E1","back_s3:E1"] 遭遇=["boss","minion","minion","minion"]
+
+#### 階段 1「摸清楚」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 kitchen(0,6)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[9,7]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/泵動霰彈槍・巷 5d+2h2","f1/foe/傭兵步兵/hp55/arm3/步槍 4d+0h4"]
+  - 結果 win
+
+#### 階段 2「進去」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 maint(11,2)，守備 {"G1":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp48/arm0/泵動霰彈槍・巷 5d+2h2","f1/foe/傭兵步兵/hp55/arm3/步槍 4d+0h4"]
+  - 結果 win
+
+#### 階段 3「拿到手並帶出來」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 maint(6,8)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[11,2]：refused「這裡的戰鬥開不起來（Cannot read properties of undefined (reading 'map')）。」
+  - gridWalk 的 battle 設定：{"mode":"meat","allies":[{"from":"actor","id":"pc"}],"foes":[{"from":"enemy_pick","faction":"starbelle","grade":2,"rank":"boss","seed":"cm_fx_mara__1__0/3/1"}],"cover":"sparse","field":{},"edge":"foe","origin":{"escapable":true,"place":"貨梯口","faction":"starbelle","ext":{"by":"commission","commission":"cm_fx_mara__1__0","stage":3,"face":"meat","decisive":true,"links":["ev_skip_s2","escape_route","keycard"],"employer":"bare","map":"m4","sheet":"maint","guard":"G1","spot":"!4","at":[9,4],"patrol":true,"pre":{"spotted":true}}}}
+  - 例外：TypeError: Cannot read properties of undefined (reading 'map') |     at buildWeapons (/home/user/CyberpunkPink/engine/src/features/enemies/stats.ts:92:20) |     at enemyUnit (/home/user/CyberpunkPink/engine/src/features/enemies/stats.ts:175:14) |     at enemyPickUnit (/home/user/CyberpunkPink/engine/src/features/enemies/pick.ts:125:10) |     at /home/user/CyberpunkPink/engine/src/features/enemies/index.ts:84:60 |     at resolveUnit (/home/user/CyberpunkPink/engine/src/core/battle/units.ts:112:10) |     at /home/user/CyberpunkPink/engine/src/core/battle/setup.ts:97:20 |     at Array.forEach (<anonymous>)
+- 階段沒打完還在 play（目標沒達成）；站 maint(6,8)
+- 結束：委託 active
+
+## 全出身逐階段 pleasure（冒煙順序：穿→睡→換衣服→接→出發）
+
+- 建議裝備 [{"id":"wear_champagne_sequin_gown"},{"id":"it_pheromone_smoke_peach_1"},{"id":"wpn_generic_pistol_frame_v1"},{"id":"wpn_shock_whip_200"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_v1#cg1","wpn_shock_whip_200#cg2"]
+- 穿好之後 gear：{"worn":{},"acc":{},"carry":{"side":"cg1","melee":"cg2"},"quick":[],"coat":"open"}
+- 睡覺、換衣服（wear_mesh_glow_vest）之後 gear：{"worn":{"upper":"lent#1#0#wear_mesh_glow_vest"},"acc":{},"carry":{"side":"cg1","melee":"cg2"},"quick":[],"coat":"open","locks":[{"id":"dress_1","slots":["upper"],"put":{"upper":"lent#1#0#wear_mesh_glow_vest"},"by":"主角自己","until":[{"k":"manual"}],"after":"return","lent":["lent#1#0#wear_mesh_glow_vest"],"since":960,"seq":1}],"dress_seq":1}
+- 委託 蜜罐・客房層（of_fx_monroe__1__0）；main=meat
+  - 階段 1「接近他」面：meat；meat：map_hotel/front post=G1 goal=undefined entries=["assault:E1","stealth:E2","back_s1:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「獨處」面：meat；meat：map_hotel/rooms post=G1 goal=undefined entries=["assault:E1","stealth:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「取得把柄」面：meat；meat：map_hotel/rooms post=G1 goal={"kind":"scene","with":"cm_fx_monroe__1__0_target","goal":"footage"} entries=["assault:E1","stealth:E1","via_noticed:E1","back_s3:E1"] 遭遇=["boss","minion","minion","minion"]
+
+#### 階段 1「接近他」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 front(10,2)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[2,4]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/通用手槍框 初版 3d+0h2+電擊鞭-200 2d+0h3","f1/foe/看門人/hp61/arm3/磁鎖警棍 3d+0h4"]
+  - 結果 win
+
+#### 階段 2「獨處」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 rooms(10,6)，守備 {"G1":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp9/arm0/通用手槍框 初版 3d+0h2+電擊鞭-200 2d+0h3","f1/foe/看門人/hp61/arm3/磁鎖警棍 3d+0h4"]
+  - 結果 lose
+- 輸了：戰敗事件 df_pinned_eden；委託 failed；run 無
+- 結束：委託 failed
+
+## 全出身逐階段 pleasure（上一個探針順序：穿→接→出發）
+
+- 建議裝備 [{"id":"wear_champagne_sequin_gown"},{"id":"it_pheromone_smoke_peach_1"},{"id":"wpn_generic_pistol_frame_v1"},{"id":"wpn_shock_whip_200"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_v1#cg1","wpn_shock_whip_200#cg2"]
+- 穿好之後 gear：{"worn":{},"acc":{},"carry":{"side":"cg1","melee":"cg2"},"quick":[],"coat":"open"}
+- 委託 蜜罐・客房層（of_fx_monroe__1__0）；main=meat
+  - 階段 1「接近他」面：meat；meat：map_hotel/front post=G1 goal=undefined entries=["assault:E1","stealth:E2","back_s1:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「獨處」面：meat；meat：map_hotel/rooms post=G1 goal=undefined entries=["assault:E1","stealth:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「取得把柄」面：meat；meat：map_hotel/rooms post=G1 goal={"kind":"scene","with":"cm_fx_monroe__1__0_target","goal":"footage"} entries=["assault:E1","stealth:E1","via_noticed:E1","back_s3:E1"] 遭遇=["boss","minion","minion","minion"]
+
+#### 階段 1「接近他」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 front(10,2)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[2,4]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/通用手槍框 初版 3d+0h2+電擊鞭-200 2d+0h3","f1/foe/契約保全/hp55/arm2/感官彈槍 4d+0h4"]
+  - 結果 win
+
+#### 階段 2「獨處」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 rooms(2,5)，守備 {"G1":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp52/arm0/通用手槍框 初版 3d+0h2+電擊鞭-200 2d+0h3","f1/foe/契約保全/hp55/arm2/感官彈槍 4d+0h4"]
+  - 結果 win
+
+#### 階段 3「取得把柄」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 rooms(10,6)，守備 {"G1":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp52/arm0/通用手槍框 初版 3d+0h2+電擊鞭-200 2d+0h3","f1/foe/樂園的白衣/hp120/arm4/細刃 4d+0h5+磁鎖手銬的電擊 12d+0h5"]
+  - 結果 lose
+- 輸了：戰敗事件 df_pinned_eden；委託 failed；run 無
+- 結束：委託 failed
+
+## 全出身逐階段 oldport（冒煙順序：穿→睡→換衣服→接→出發）
+
+- 建議裝備 [{"id":"it_script_backfill_1"},{"id":"it_coolant_1"},{"id":"wpn_generic_pistol_frame_v1"},{"id":"arm_body_armor_1"},{"id":"cyb_starter_deck_100"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_v1#cg1","arm_body_armor_1#cg2"]
+- 穿好之後 gear：{"worn":{"armor":"cg2"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open"}
+- 睡覺、換衣服（wear_alley_hoodie）之後 gear：{"worn":{"upper":"lent#1#0#wear_alley_hoodie","armor":"cg2"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open","locks":[{"id":"dress_1","slots":["upper"],"put":{"upper":"lent#1#0#wear_alley_hoodie"},"by":"主角自己","until":[{"k":"manual"}],"after":"return","lent":["lent#1#0#wear_alley_hoodie"],"since":960,"seq":1}],"dress_seq":1}
+- 委託 破壞・下層：樣本區（of_fx_lubo__1__0）；main=meat
+  - 階段 1「摸清楚」面：meat、net；meat：map_lab/upper post=G1 goal=undefined entries=["assault:E1","talk:E2","back_s1:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「進去」面：meat、net；meat：map_lab/lower post=G2 goal=undefined entries=["assault:E1","talk:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「毀掉它」面：meat；meat：map_lab/lower post=G1 goal={"kind":"fight"} entries=["assault:E1","talk:E1","via_weak_point:E1","back_s3:E1"] 遭遇=["elite","elite","minion","minion"]
+
+#### 階段 1「摸清楚」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 upper(0,4)，守備 {"G1":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp52/arm3/通用手槍框 初版 3d+0h2","f1/foe/冰桶司機/hp55/arm2/衝鋒槍 3d+0h4"]
+  - 結果 win
+
+#### 階段 2「進去」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 lower(2,0)，守備 {"G2":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G2[2,5]：applied
+- 開打（post）：["a1/ally/露/hp40/arm3/通用手槍框 初版 3d+0h2","f1/foe/看貨人/hp50/arm2/麻醉槍 4d+0h4"]
+  - 結果 lose
+- 輸了：戰敗事件 df_stripped_oldport_van；委託 failed；run 無
+- 結束：委託 failed
+
+## 全出身逐階段 oldport（上一個探針順序：穿→接→出發）
+
+- 建議裝備 [{"id":"it_script_backfill_1"},{"id":"it_coolant_1"},{"id":"wpn_generic_pistol_frame_v1"},{"id":"arm_body_armor_1"},{"id":"cyb_starter_deck_100"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_v1#cg1","arm_body_armor_1#cg2"]
+- 穿好之後 gear：{"worn":{"armor":"cg2"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open"}
+- 委託 破壞・下層：樣本區（of_fx_lubo__1__0）；main=meat
+  - 階段 1「摸清楚」面：meat、net；meat：map_lab/upper post=G1 goal=undefined entries=["assault:E1","talk:E2","back_s1:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「進去」面：meat、net；meat：map_lab/lower post=G2 goal=undefined entries=["assault:E1","talk:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「毀掉它」面：meat；meat：map_lab/lower post=G1 goal={"kind":"fight"} entries=["assault:E1","talk:E1","via_weak_point:E1","back_s3:E1"] 遭遇=["elite","elite","minion","minion"]
+
+#### 階段 1「摸清楚」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 upper(0,4)，守備 {"G1":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp52/arm3/通用手槍框 初版 3d+0h2","f1/foe/冰桶司機/hp55/arm2/衝鋒槍 3d+0h4"]
+  - 結果 win
+
+#### 階段 2「進去」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 lower(2,5)，守備 {"G2":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp45/arm3/通用手槍框 初版 3d+0h2","f1/foe/看貨人/hp50/arm2/麻醉槍 4d+0h4"]
+  - 結果 win
+
+#### 階段 3「毀掉它」 step=face 開的面=meat 主面=meat
+- chooseFace meat：成功
+- 進場 lower(2,0)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[8,3]：refused「走不到那裡。」
+- 階段沒打完還在 play（目標沒達成）；站 lower(2,0)
+- 結束：委託 active
+
+## 全出身逐階段 sakura（冒煙順序：穿→睡→換衣服→接→出發）
+
+- 建議裝備 [{"id":"wear_scarlet_night_festival_yukata"},{"id":"cs_net_cable_1"},{"id":"wpn_willow_saber_novice"},{"id":"cyb_starter_deck_100"}]；背包的武器與護甲 ["wpn_willow_saber_novice#cg1"]
+- 穿好之後 gear：{"worn":{},"acc":{},"carry":{"melee":"cg1"},"quick":[],"coat":"open"}
+- 睡覺、換衣服（wear_otokonoko_sailor_top）之後 gear：{"worn":{"upper":"lent#1#0#wear_otokonoko_sailor_top"},"acc":{},"carry":{"melee":"cg1"},"quick":[],"coat":"open","locks":[{"id":"dress_1","slots":["upper"],"put":{"upper":"lent#1#0#wear_otokonoko_sailor_top"},"by":"主角自己","until":[{"k":"manual"}],"after":"return","lent":["lent#1#0#wear_otokonoko_sailor_top"],"since":960,"seq":1}],"dress_seq":1}
+- 委託 護送・檢查哨（of_fx_chihaya__1__0）；main=meat
+  - 階段 1「出發前的安排」面：meat、net；meat：map_checkpoint/checkpoint post=G1 goal=undefined entries=["assault:E2","talk:E3","back_s1:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「路上」面：meat；meat：map_checkpoint/checkpoint post=G3 goal=undefined entries=["assault:E1","talk:E2","back_s2:E3"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「抵達」面：meat；meat：map_checkpoint/checkpoint post=G1 goal={"kind":"reach","at":"X1"} entries=["assault:E3","talk:E1"] 遭遇=["elite","elite","minion","minion"]
+
+#### 階段 1「出發前的安排」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 checkpoint(7,1)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[3,3]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/柳葉刀・入門作 3d+4h3","f1/foe/同擔/hp41/arm1/螢光棒電擊棍 4d+0h3"]
+  - 結果 lose
+- 輸了：戰敗事件 df_lesson_guard_underground；委託 failed；run 無
+- 結束：委託 failed
+
+## 全出身逐階段 sakura（上一個探針順序：穿→接→出發）
+
+- 建議裝備 [{"id":"wear_scarlet_night_festival_yukata"},{"id":"cs_net_cable_1"},{"id":"wpn_willow_saber_novice"},{"id":"cyb_starter_deck_100"}]；背包的武器與護甲 ["wpn_willow_saber_novice#cg1"]
+- 穿好之後 gear：{"worn":{},"acc":{},"carry":{"melee":"cg1"},"quick":[],"coat":"open"}
+- 委託 護送・檢查哨（of_fx_chihaya__1__0）；main=meat
+  - 階段 1「出發前的安排」面：meat、net；meat：map_checkpoint/checkpoint post=G1 goal=undefined entries=["assault:E2","talk:E3","back_s1:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「路上」面：meat；meat：map_checkpoint/checkpoint post=G3 goal=undefined entries=["assault:E1","talk:E2","back_s2:E3"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「抵達」面：meat；meat：map_checkpoint/checkpoint post=G1 goal={"kind":"reach","at":"X1"} entries=["assault:E3","talk:E1"] 遭遇=["elite","elite","minion","minion"]
+
+#### 階段 1「出發前的安排」 step=face 開的面=meat、net 主面=meat
+- chooseFace meat：成功
+- 進場 checkpoint(7,1)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[3,3]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/柳葉刀・入門作 3d+4h3","f1/foe/同擔/hp41/arm1/螢光棒電擊棍 4d+0h3"]
+  - 結果 lose
+- 輸了：戰敗事件 df_lesson_guard_underground；委託 failed；run 無
+- 結束：委託 failed
+
+## 全出身逐階段 under（冒煙順序：穿→睡→換衣服→接→出發）
+
+- 建議裝備 [{"id":"cs_support_hotline_1"},{"id":"cs_heat_shroud_1"},{"id":"it_script_eraser_1"},{"id":"wpn_generic_pistol_frame_v1"},{"id":"cyb_starter_deck_100"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_v1#cg1"]
+- 穿好之後 gear：{"worn":{},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open"}
+- 睡覺、換衣服（wear_alley_hoodie）之後 gear：{"worn":{"upper":"lent#1#0#wear_alley_hoodie"},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open","locks":[{"id":"dress_1","slots":["upper"],"put":{"upper":"lent#1#0#wear_alley_hoodie"},"by":"主角自己","until":[{"k":"manual"}],"after":"return","lent":["lent#1#0#wear_alley_hoodie"],"since":960,"seq":1}],"dress_seq":1}
+- 委託 抹除・目標樓層（of_fx_bookshop__1__0）；main=net
+  - 階段 1「找出備份在哪」面：net、meat；meat：map_office_floor/lobby post=G1 goal=undefined entries=["assault:E2","talk:E1","back_s1:E3"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「毀掉離線的備份」面：meat、net；meat：map_office_floor/floor post=G1 goal=undefined entries=["assault:E1","talk:E1","back_s2:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「刪掉核心的資料」面：net；meat：（沒有）
+
+#### 階段 1「找出備份在哪」 step=face 開的面=net、meat 主面=net
+- chooseFace meat：成功
+- 進場 lobby(0,2)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[6,2]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/通用手槍框 初版 3d+0h2","f1/foe/扒手/hp44/arm1/電擊爪 4d+0h4"]
+  - 結果 win
+
+#### 階段 2「毀掉離線的備份」 step=face 開的面=meat、net 主面=net
+- chooseFace meat：成功
+- 進場 floor(1,6)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[10,4]：applied
+- 階段沒打完還在 play（目標沒達成）；站 lobby(1,1)
+- 結束：委託 active
+
+## 全出身逐階段 under（上一個探針順序：穿→接→出發）
+
+- 建議裝備 [{"id":"cs_support_hotline_1"},{"id":"cs_heat_shroud_1"},{"id":"it_script_eraser_1"},{"id":"wpn_generic_pistol_frame_v1"},{"id":"cyb_starter_deck_100"}]；背包的武器與護甲 ["wpn_generic_pistol_frame_v1#cg1"]
+- 穿好之後 gear：{"worn":{},"acc":{},"carry":{"side":"cg1"},"quick":[],"coat":"open"}
+- 委託 抹除・目標樓層（of_fx_bookshop__1__0）；main=net
+  - 階段 1「找出備份在哪」面：net、meat；meat：map_office_floor/lobby post=G1 goal=undefined entries=["assault:E2","talk:E1","back_s1:E3"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 2「毀掉離線的備份」面：meat、net；meat：map_office_floor/floor post=G1 goal=undefined entries=["assault:E1","talk:E1","back_s2:E1"] 遭遇=["minion","minion","minion","minion"]
+  - 階段 3「刪掉核心的資料」面：net；meat：（沒有）
+
+#### 階段 1「找出備份在哪」 step=face 開的面=net、meat 主面=net
+- chooseFace meat：成功
+- 進場 lobby(0,2)，守備 {"G1":1} → 砍成 2；battle off；隊伍 ["pc"]
+- walk post G1[6,2]：applied
+- 開打（post）：["a1/ally/露/hp52/arm0/通用手槍框 初版 3d+0h2","f1/foe/屋頂的信差/hp44/arm2/自製感官彈槍 4d+0h4"]
+  - 結果 win
+
+#### 階段 2「毀掉離線的備份」 step=face 開的面=meat、net 主面=net
+- chooseFace meat：成功
+- 進場 floor(10,4)，守備 {"G1":1} → 砍成 2；battle on；隊伍 ["pc"]
+- 開打（入口）：["a1/ally/露/hp52/arm0/通用手槍框 初版 3d+0h2","f1/foe/地下層的野犬/hp66/arm2/生體爪 3d+0h5"]
+  - 結果 win
+
+#### 階段 3「刪掉核心的資料」 step=face 開的面=net 主面=net
+- chooseFace meat：被擋「這個階段沒有開這一面。」；這個階段只開 net（若選 net 會是別的玩法）
+- 結束：委託 active
+
+## B-九2 hive：第二件「打輸一次」之後的活動與撤退／放棄
+
+- 第一件（接了不出發）：護送・商店街一段（of_fx_alian__1__0）
+- 投降之後：戰敗事件 df_pow_lonestar；委託 討債／回收・目標那一層 狀態 active
+- 接受之前：run={"step":"play","stage":1}；商店買賣被擋？先在戰敗的三個選擇裡選一個：接受結果、重來這場戰鬥，或回到這個階段開始時。
+- 接受之前 defeatOf={"event":"df_pow_lonestar","version":"yuri","faction":"lonestar","outcome":"surrender","fails_commission":true,"lines":["戰敗事件開不起來（這件內嵌的事件格式不對：yuri：yuri.1：改完之後有 5 個選項，最多 4 個。），這一次只列出結果。"],"choices":["accept","retry","stage"],"view":"always","skipped":true,"battle":"b4","stage":"played","tier":"faction","origin":{"by":"commission","ext":{"commission":"cm_fx_alian__1__1","stage":1,"face":"meat","links":["ev_skip_s2"],"employer":"nora","map":"m2","sheet":"ground","guard":"G1","spot":"!1","at":[5,6],…；眼前事件=無；場景=無
+- takeDefeat 丟錯：戰敗事件 df_pow_lonestar 的效果有問題：戰敗事件 df_pow_lonestar 的內文解不開：yuri.1：改完之後有 5 個選項，最多 4 個（等著的戰敗還在 是）
+
+## B-九2 corp：第二件「打輸一次」之後的活動與撤退／放棄
+
+- 第一件（接了不出發）：護送・商店街一段（of_fx_alian__1__0）
+- 投降之後：戰敗事件 df_pow_lonestar；委託 討債／回收・目標那一層 狀態 active
+- 接受之前：run={"step":"play","stage":1}；商店買賣被擋？先在戰敗的三個選擇裡選一個：接受結果、重來這場戰鬥，或回到這個階段開始時。
+- 接受之前 defeatOf={"event":"df_pow_lonestar","version":"yuri","faction":"lonestar","outcome":"surrender","fails_commission":true,"lines":["戰敗事件開不起來（這件內嵌的事件格式不對：yuri：yuri.1：改完之後有 5 個選項，最多 4 個。），這一次只列出結果。"],"choices":["accept","retry","stage"],"view":"always","skipped":true,"battle":"b4","stage":"played","tier":"faction","origin":{"by":"commission","ext":{"commission":"cm_fx_alian__1__1","stage":1,"face":"meat","links":["ev_skip_s2"],"employer":"nora","map":"m2","sheet":"ground","guard":"G1","spot":"!1","at":[5,6],…；眼前事件=無；場景=無
+- takeDefeat 丟錯：戰敗事件 df_pow_lonestar 的效果有問題：戰敗事件 df_pow_lonestar 的內文解不開：yuri.1：改完之後有 5 個選項，最多 4 個（等著的戰敗還在 是）
+
+## B-九2 nomad：第二件「打輸一次」之後的活動與撤退／放棄
+
+- 第一件（接了不出發）：奪取（實體）・維修間與貨梯（of_fx_mara__1__0）
+- 投降之後：戰敗事件 df_pow_starbelle；委託 奪取（實體）・餐廳與修車廠 狀態 active
+- 接受之前：run={"step":"play","stage":1}；商店買賣被擋？先在戰敗的三個選擇裡選一個：接受結果、重來這場戰鬥，或回到這個階段開始時。
+- 接受之前 defeatOf={"event":"df_pow_starbelle","version":"yuri","faction":"starbelle","outcome":"surrender","fails_commission":true,"lines":["時間：過了 24 小時","第 1 段「報名字、編號，其他不說。」要擲一次檢定，結果看骰面。","第 2 段有一筆要等登場角色才定得下來的結果，沒有算進去。"],"choices":["accept","retry","stage"],"view":"always","skipped":false,"battle":"b4","stage":"playing","tier":"faction","origin":{"by":"commission","ext":{"commission":"cm_fx_mara__1__1","stage":1,"face":"meat","links":["ev_skip_s2"],"employer":"bare","map":"m2","sheet":"pumps","guard":"G1","spot"…；眼前事件=df_pow_starbelle；場景=無
+- takeDefeat（df_pow_starbelle）之後：第二件狀態 failed；第一件狀態 active；run=null
+- 此時 商店 commit:trade.checkout：（沒有擋）
+- 此時 存檔 g.save()：成功
+- 此時 睡覺 commit:rest.sleep：（沒有擋）
+- drop of_fx_mara__1__0：放棄了「奪取（實體）・維修間與貨梯」。
+- 最後：jobs ["of_fx_mara__1__1:failed"]
+
+## B-九2 pleasure：第二件「打輸一次」之後的活動與撤退／放棄
+
+- 第一件（接了不出發）：蜜罐・客房層（of_fx_monroe__1__0）
+- engage 失敗（post 走不到，同 B-八1）：walkTo：走不過去（走不到那裡。）
+
+## B-九2 oldport：第二件「打輸一次」之後的活動與撤退／放棄
+
+- 第一件（接了不出發）：破壞・下層：樣本區（of_fx_lubo__1__0）
+- 投降之後：戰敗事件 df_stripped_oldport_van；委託 討債／回收・超商 狀態 active
+- 接受之前：run={"step":"play","stage":1}；商店買賣被擋？先在戰敗的三個選擇裡選一個：接受結果、重來這場戰鬥，或回到這個階段開始時。
+- 接受之前 defeatOf={"event":"df_stripped_oldport_van","version":"yuri","faction":"strippers","outcome":"surrender","fails_commission":true,"lines":["失去：現金 1,200","拿到：拆體客的二手義體一箱","帳單：新增改造師的裝回費用（600，2 週）","第 1 段「問她多少錢能買回來。」要擲一次檢定，結果看骰面。"],"choices":["accept","retry","stage"],"view":"always","skipped":false,"battle":"b4","stage":"playing","tier":"faction","origin":{"by":"commission","ext":{"commission":"cm_fx_lubo__1__1","stage":1,"face":"meat","links":["ev_skip_s2"],"employer":"chrome","map":"m2","sheet":"store","gu…；眼前事件=df_stripped_oldport_van；場景=無
+- takeDefeat（df_stripped_oldport_van）之後：第二件狀態 failed；第一件狀態 active；run=null
+- 此時 商店 commit:trade.checkout：（沒有擋）
+- 此時 存檔 g.save()：成功
+- 此時 睡覺 commit:rest.sleep：（沒有擋）
+- drop of_fx_lubo__1__0：放棄了「破壞・下層：樣本區」。
+- 最後：jobs ["of_fx_lubo__1__1:failed"]
+
+## B-九2 sakura：第二件「打輸一次」之後的活動與撤退／放棄
+
+- 第一件（接了不出發）：護送・檢查哨（of_fx_chihaya__1__0）
+- 投降之後：戰敗事件 df_lesson_guard_underground；委託 造勢／洗白・商店街一段 狀態 active
+- 接受之前：run={"step":"play","stage":1}；商店買賣被擋？先在戰敗的三個選擇裡選一個：接受結果、重來這場戰鬥，或回到這個階段開始時。
+- 接受之前 defeatOf={"event":"df_lesson_guard_underground","version":"yuri","faction":"guard","outcome":"surrender","fails_commission":true,"lines":["失去：現金 300","拿到：偶像周邊一箱","記下：guard_banned_7d","記下：guard_banned_7d","豔名（櫻町）：+2","傾向：多了「群與融合」"],"choices":["accept","retry","stage"],"view":"always","skipped":false,"battle":"b4","stage":"playing","tier":"enemy","origin":{"by":"commission","ext":{"commission":"cm_fx_chihaya__1__1","stage":1,"face":"meat","links":["ev_skip_s2"],"employer":"hizakura","map":"m2","sheet":"str…；眼前事件=df_lesson_guard_underground；場景=無
+- takeDefeat（df_lesson_guard_underground）之後：第二件狀態 failed；第一件狀態 active；run=null
+- 此時 商店 commit:trade.checkout：（沒有擋）
+- 此時 存檔 g.save()：成功
+- 此時 睡覺 commit:rest.sleep：（沒有擋）
+- drop of_fx_chihaya__1__0：放棄了「護送・檢查哨」。
+- 最後：jobs ["of_fx_chihaya__1__1:failed"]
+
+## B-九2 under：第二件「打輸一次」之後的活動與撤退／放棄
+
+- 第一件（接了不出發）：抹除・目標樓層（of_fx_bookshop__1__0）
+- 投降之後：戰敗事件 df_robbed_nora_roof；委託 抹除・攝影棚 狀態 active
+- 接受之前：run={"step":"play","stage":1}；商店買賣被擋？先在戰敗的三個選擇裡選一個：接受結果、重來這場戰鬥，或回到這個階段開始時。
+- 接受之前 defeatOf={"event":"df_robbed_nora_roof","version":"yuri","faction":"nora","outcome":"surrender","fails_commission":false,"lines":["拿到：二手晶片一袋","傾向：多了「獸」","狀態：蜜（2 小時）","第 1 段「追上那些偷你東西的人。」要擲一次檢定，結果看骰面。"],"choices":["accept","retry","stage"],"view":"always","skipped":false,"battle":"b4","stage":"playing","tier":"faction","origin":{"by":"core","ext":{"commission":"cm_fx_bookshop__1__1","stage":1,"face":"meat","links":["ev_skip_s2"],"employer":"whisper","map":"m2","sheet":"studio","guard":"G2","spot":"!2","at"…；眼前事件=df_robbed_nora_roof；場景=無
+- takeDefeat（df_robbed_nora_roof）之後：第二件狀態 active；第一件狀態 active；run={"id":"cm_fx_bookshop__1__1","step":"branch","stage":1}
+- 此時 商店 commit:trade.checkout：「抹除・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+- 此時 存檔 g.save()：成功
+- 此時 睡覺 commit:rest.sleep：「抹除・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。
+- retreat：你撤退了。｜你從副本撤退，所有進度回到進去之前；剛才那段經歷只留下紀錄。
+- 撤退之後：第二件 active、第一件 active；run=無；commit:trade.checkout：（沒有擋）；commit:rest.sleep：（沒有擋）
+- drop of_fx_bookshop__1__0：放棄了「抹除・目標樓層」。
+- drop of_fx_bookshop__1__1：放棄了「抹除・攝影棚」。
+- 最後：jobs []
