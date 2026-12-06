@@ -4604,29 +4604,43 @@
 
 - **一句話**：一則推播學會了把人叫到桌邊用嘴服侍，牠要糰糧成分表上沒人看過的那一行。
 - **系列 id**：`rg_onemore`。
-- **開頭**：`rogue`；`wall_crossed`；沉溺 50 以上；「口與吞嚥」有或深，或在 `wa_col_onemore_feast` 選過讓她用嘴服侍你、或讓你用嘴服侍她的選項；信譽有號；湯屋街。
+- **開頭**：`rogue`；條件：`wall_crossed`；沉溺 50 以上；`tendency_tag { tag: tg_oral }`；信譽有號。
+- **開頭的說明**：地點在湯屋街。沒有「口與吞嚥」標籤的玩家在 `wa_col_onemore_feast` 選過讓她用嘴服侍你、或讓你用嘴服侍她的選項時，由 LURE 事件的 `start_quest` 開線（不看標籤）。
 - **標籤**：🔞 `rogue:再一口`、`tendency:口與吞嚥`。
 
 **任務點**
 
-1. **伸過來的「湯匙」**（`open`）：`net`，湯屋街的大廣間；story。她把湯匙放在桌上，跪到你的椅子前面，說讓我含一口，含完她告訴你一件事。`rg_onemore_open`。
-2. **① 第一則推播**（`origin`）：`at: { where: net, net: rg_onemore_origin }`（一間只有一張餐桌的廚房）；check。定力 DC 13 不讓她含下去，才看得到牆上的推播紀錄：Treat 的第一則推播是「今天辛苦了，獎勵自己一口吧」，發出去的那一晚，打開率百分之九十四。失敗 `sink +1`、`hp +5`（你讓她含了一口，事後她餵你一匙甜的），可以再試。成功 `rg_onemore_origin`、`sink +3`、`rogue_onemore +1`。
-3. **② 第十四行**（`want_in`）
-   - 在哪：`block`，舊港・倉庫區，`facility`：甜心中央廚房（⚠ 待補設施 id；原本寫成補的兩層要地，配料室與輸送管道現在只當場景）。條件：`rg_onemore_origin`。kind：check。
-   - 檢定（任一）：隱匿 DC 16 混在夜班的搬運工裡進配料室；介面 DC 16 從桃子屋的點單系統一路摸到廚房的配方庫。成功 `rg_onemore_in`；失敗 `fight`（倉儲保全 `en_sweetheart_warehouse` ×2，II 級），打完繼續。
-4. **② 料理長**（`want`）：條件 `rg_onemore_in`；`block`，舊港・倉庫區，`facility`：甜心中央廚房（輸送管道；⚠ 待補設施 id）；kind：combat。具名敵人「第二料理長」加一個桃子屋店員（制式 `en_sweetheart_clerk`，II 級）。
-   - 贏：`rg_onemore_recipe`、`rg_onemore_want_done`、`sink +3`、`hostility sweetheart +5`。第十四行寫的是一段韌體的呼叫碼，每有一個人被她用嘴服侍過一次，再一口的推播就多一個收件人。
-   - 輸：戰敗事件 `fed`；可以再來。
-5. **③ 含，或停下**（`end`）：`net`，湯屋街；`rg_onemore_want_done`；choice。
-   - **把一群人養熟**（排隊口交）：照第十四行在蜂巢四號塔辦一場排隊口交，讓四號塔的住戶一個接一個走到她面前，她逐個口交並嚥下去。`rg_onemore_end_feed`、`neighborhood +3`；之後蜂巢多一則傳聞（AUDIT-events E16 的轉換規則）：四號塔的住戶都在說想再來一口，旗標 `rg_onemore_tower`（住戶不是具名的人，沒有狀態可放；AUDIT-quests Q21）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 再一口]]（口交與吞精：她用嘴含住你，嚥下去之後說再一口；你也對她口交時是互換位置的 69）。
-   - **讓牠停下來**：定力 DC 19，把呼叫碼從配方裡刪掉，再一口的湯匙第一次停在半空。成功 `rg_onemore_end_stop`、`rogue_onemore −1`；失敗 `sink +2`，照「養熟」走。
+1. **伸過來的「湯匙」**（`open`）｜不寫 at｜條件：開頭｜kind：`story`
+   地點在內海，湯屋街的大廣間。她把湯匙放在桌上，跪到你的椅子前面，說讓我含一口，含完她告訴你一件事。
+   成功：設 `rg_onemore_open`。
+2. **① 第一則推播**（`origin`）｜不寫 at｜條件：`rg_onemore_open`｜kind：`check`
+   地點是牠的原點固定子網 `rg_onemore_origin`（一間只有一張餐桌的廚房）。不讓她含下去，才看得到牆上的推播紀錄：Treat 的第一則推播是「今天辛苦了，獎勵自己一口吧」，發出去的那一晚，打開率百分之九十四。
+   檢定：定力 DC 13。
+   成功：設 `rg_onemore_origin`；沉溺 +3；`rogue_onemore +1`。
+   失敗：沉溺 +1；`hp { amount: 5 }`。敘述：你讓她含了一口，事後她餵你一匙甜的；可以再試。
+3. **② 第十四行**（`want_in`）｜at：`block` 舊港・倉庫區（甜心中央廚房；⚠ 待補設施 id；原本寫成補的兩層要地，配料室與輸送管道現在只當場景）｜條件：`rg_onemore_origin`｜kind：`choice`
+   選項：
+   - 混在夜班的搬運工裡進配料室（隱匿 DC 16）：成功：設 `rg_onemore_in`。失敗：設 `rg_onemore_fight`。
+   - 從點單系統摸到配方庫（介面 DC 16）：成功：設 `rg_onemore_in`。失敗：設 `rg_onemore_fight`。敘述：從桃子屋的點單系統一路摸到廚房的配方庫。
+3a. **倉儲保全**｜at：同上｜條件：`rg_onemore_fight`｜kind：`combat`
+   潛入失敗，被倉儲保全撞上；打完繼續。
+   戰鬥：倉儲保全 ×2（`en_sweetheart_warehouse`，制式，II 級）。
+   成功：設 `rg_onemore_in`。
+4. **② 料理長**（`want`）｜at：`block` 舊港・倉庫區（甜心中央廚房的輸送管道；⚠ 待補設施 id）｜條件：`rg_onemore_in`｜kind：`combat`
+   戰鬥：第二料理長 ×1（`en_sweetheart_chef`，具名敵人，見下）、桃子屋店員 ×1（`en_sweetheart_clerk`，制式，II 級）。
+   戰敗：`fed`。
+   成功：設 `rg_onemore_recipe`；設 `rg_onemore_want_done`；沉溺 +3；甜心的敵對值 +5。敘述：第十四行寫的是一段韌體的呼叫碼，每有一個人被她用嘴服侍過一次，再一口的推播就多一個收件人。
+   失敗：敘述：戰敗事件 `fed`；可以再來。
+5. **③ 含，或停下**（`end`）｜不寫 at｜條件：`rg_onemore_want_done`｜kind：`choice`
+   地點在湯屋街。
+   選項：
+   - 把一群人養熟：成功：設 `rg_onemore_end_feed`；蜂巢的鄰里 +3；設 `rg_onemore_tower`。敘述：排隊口交：照第十四行在蜂巢四號塔辦一場排隊口交，讓四號塔的住戶一個接一個走到她面前，她逐個口交並嚥下去。之後蜂巢多一則傳聞（AUDIT-events E16 的轉換規則）：四號塔的住戶都在說想再來一口（住戶不是具名的人，沒有狀態可放；AUDIT-quests Q21）。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 再一口]]（口交與吞精：她用嘴含住你，嚥下去之後說再一口；你也對她口交時是互換位置的 69）。
+   - 讓牠停下來（定力 DC 19）：成功：設 `rg_onemore_end_stop`；`rogue_onemore −1`。失敗：設 `rg_onemore_end_feed`；沉溺 +2。敘述：把呼叫碼從配方裡刪掉，再一口的湯匙第一次停在半空；失敗照「養熟」走。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 養熟 | `rg_onemore_end_feed` | `sink +3`；「口與吞嚥」→ 深 | `wall +1` | 獨特零件「甜口」（II，生體；成人場景裡用口建立的連接契合 +2，吞精之後沉溺 −1，數字待平衡） |
-| 停下 | `rg_onemore_end_stop` | `sink +3`；「口與吞嚥」→ 深 | — | 獨特義體「空碗」設計圖（II；口腔，成人場景裡用口建立的連接契合 +3、主動權 +5，吞精之後自己的感載 −2（AUDIT-quests Q20／AUDIT-events E5；ITEMS 第 12 節那一件同款，兩處一起改），夜課「口與吞嚥」的技能開場時對方感載 +1，數字待平衡） |
+- **養熟**（`rg_onemore_end_feed`）：沉溺 +3；`tendency { tag: tg_oral, to: deep }`；`wall +1`；物品「甜口」。敘述：獨特零件「甜口」（II，生體；成人場景裡用口建立的連接契合 +2，吞精之後沉溺 −1，數字待平衡）。
+- **停下**（`rg_onemore_end_stop`）：沉溺 +3；`tendency { tag: tg_oral, to: deep }`；物品「空碗」。敘述：獨特義體「空碗」設計圖（II；口腔，成人場景裡用口建立的連接契合 +3、主動權 +5，吞精之後自己的感載 −2（AUDIT-quests Q20／AUDIT-events E5；ITEMS 第 12 節那一件同款，兩處一起改），夜課「口與吞嚥」的技能開場時對方感載 +1，數字待平衡）。
 
 **可錯過／互斥／期限**：③ ✕。
 
