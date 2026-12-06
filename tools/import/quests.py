@@ -32,6 +32,7 @@ from lib.ev_names import Names  # noqa: E402
 from lib.q_place import Places  # noqa: E402
 from lib.q_lang import Cx, parse_check, parse_hours, parse_outcome, parse_requires, prob  # noqa: E402
 from lib.q_parse import RawNode, Sec, sections, split_head  # noqa: E402
+from lib.q_node import named_bases, quest_endings, read_combat  # noqa: E402
 
 TOOL = 'tools/import/quests.py'
 DOCS = [('QUESTS', 'docs/content/QUESTS.md'), ('BOND', 'docs/content/BOND_QUESTS.md')]
@@ -91,6 +92,22 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
                 pieces[-1] += '，' + piece
             else:
                 pieces.append(piece)
+    paren_npc = None      # IMP-47 R3：`npc`（X在Y）：X 是開頭談那件事的人（標題是路數名、組織名時用）
+    paren_place = None
+    board_text = None     # IMP-47 R8：`board`（牆報：…）
+    if kind == 'npc' and paren:
+        pm3 = re.match(r'^\s*(?P<n>.+?)\s*在\s*(?P<p>.+?)\s*$', paren)
+        nm = pm3.group('n') if pm3 else paren.strip()
+        nid = cx.names.npc(nm) if nm else None
+        if nid:
+            paren_npc = nid
+            paren_place = pm3.group('p') if pm3 else None
+            paren = ''
+    if kind == 'board' and paren:
+        bm = re.match(r'^\s*牆報(?:上的一行)?\s*[：:]\s*(?P<t>.+?)\s*$', paren)
+        if bm:
+            board_text = bm.group('t')
+            paren = ''
     if paren:
         for piece in split_top(paren, '；;', keep_empty=False):
             if re.search(r'`where`|，', piece) or cx.places.parse(re.sub(r'^`where`\s*[：:]\s*', '', piece), cx.npc, cx.districts):
@@ -123,12 +140,29 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
         for k, v in sub.items():
             reqs[k] = v
     if kind == 'npc':
-        if cx.npc is None:
-            probs.append(prob('dict-miss', text, '開頭是 npc，但這條線的人物查不到（標題的名字不在 NPCS）'))
+        who = paren_npc or cx.npc
+        if who is None:
+            probs.append(prob('dict-miss', text, '開頭是 npc，但開頭括號與這條線的標題都查不到人物（NPCS 的名字）'))
         else:
-            start['npc'] = cx.npc
+            start['npc'] = who
+        if where_at is None and paren_place:
+            alts = cx.places.parse(paren_place, cx.npc, cx.districts)
+            if alts:
+                where_at = alts[0].at
         if where_at and where_at.get('where') == 'block':
             start['where'] = dict(where_at)
+    elif kind in ('block', 'board'):
+        if where_at is None or where_at.get('where') != 'block':
+            probs.append(prob('dict-miss', text, f'開頭是 {kind}，但讀不出街區（地點寫法見 DATA 14.4）'))
+        else:
+            start['block'] = where_at['block']
+            if kind == 'block' and where_at.get('facility'):
+                start['facility'] = where_at['facility']
+        if kind == 'board':
+            if board_text is None:
+                probs.append(prob('field-mismatch', text, '開頭是 board，但括號裡沒有「牆報：…」那一行字'))
+            else:
+                start['text'] = board_text
     if kind == 'rogue':
         start['rogue'] = cx.prefix.split('_', 1)[1] if '_' in cx.prefix else ''
     if reqs:
@@ -229,6 +263,34 @@ def _site_at(text: str) -> dict | None:
     return at
 
 
+def _site_area_at(kind: str, text: str, cx: Cx) -> tuple[dict | None, str]:
+    """`site`／`area` 的 at（IMP-47 R7）：名字用 LAYOUTS 的要地（`st_`）與任務區域（`ar_`）標題，或直接寫在反引號裡的 id；
+    樓層：「`floor: 1F`」「5F」「第 4 層」＝第幾層（整數）；超過這一處的層數就不寫 floor（回說明）。其他文字（括號說明、「三張地圖」）不讀。"""
+    pre = 'st_' if kind == 'site' else 'ar_'
+    sid = None
+    for m in re.finditer(r'`(' + pre + r'[a-z0-9_]+)`', text):
+        if m.group(1) in cx.names.floor_ids:
+            sid = m.group(1)
+    if sid is None:
+        best = ''
+        for nm, i in cx.names.sites.items():
+            if i.startswith(pre) and nm in text and len(nm) > len(best):
+                best, sid = nm, i
+    if sid is None:
+        return None, ''
+    at: dict = {'where': kind, kind: sid}
+    n_floors = len(cx.names.floor_ids.get(sid, ()))
+    fm = re.search(r'`?floor\s*[：:]\s*(\d+)\s*F?`?', text) or re.search(r'(?<![A-Za-z])(\d+)\s*F(?![a-z])', text) or re.search(r'第\s*(\d+)\s*層', text)
+    note = ''
+    if fm:
+        n = int(fm.group(1))
+        if 1 <= n <= max(n_floors, 1) and n_floors:
+            at['floor'] = n
+        else:
+            note = f'{sid} 只有 {n_floors} 層，文件寫第 {n} 層，不寫 floor'
+    return at, note
+
+
 def parse_at(text: str, cx: Cx, probs: list, where: str, prev_at: dict | None) -> tuple[dict | None, bool]:
     """回 (地點, 讀成功)。「不寫 at」是 (None, True)；「同上」沿用上一點。"""
     s = norm(text)
@@ -248,12 +310,19 @@ def parse_at(text: str, cx: Cx, probs: list, where: str, prev_at: dict | None) -
             probs.append(prob('dict-miss', where + '：at ' + s, f'at npc「{nm}」查不到是哪一位'))
             return None, False
         return {'where': 'npc', 'npc': nid}, True
-    if kind == 'site':
-        at = _site_at(m.group(2))
-        if at:
-            return at, True
     if kind in ('site', 'area'):
-        probs.append(prob('dict-miss', where + '：at ' + s, f'地點種類 {kind} 的 id 要對 SITES（要地、任務區域）；這一條還沒有字典'))
+        at, note = _site_area_at(kind, m.group(2), cx)
+        if at is not None and 'floor' not in at and kind == 'site':   # 層名寫在括號（外海平台（俱樂部層））：照 SITES.md 的層表
+            old = _site_at(m.group(2))
+            if old and old.get('site') == at['site'] and 'floor' in old:
+                at['floor'] = old['floor']
+        if at is None:
+            at = _site_at(m.group(2)) if kind == 'site' else None
+        if at:
+            if note:
+                probs.append(prob('approx', where + '：at ' + s, note + '（暫定）', hold=False))
+            return at, True
+        probs.append(prob('dict-miss', where + '：at ' + s, f'地點種類 {kind}：名字不在 LAYOUTS 的{"要地" if kind == "site" else "任務區域"}（字典是 LAYOUTS 的 `st_`／`ar_` 標題；R7）'))
         return None, False
     alts = cx.places.parse(s, cx.npc, cx.districts)
     if not alts:
@@ -483,8 +552,11 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
             probs.append(prob('field-mismatch', where, 'kind 是 check，但本文沒有「檢定：」也沒有帶檢定的選項'))
         if ck:
             node['check'] = ck
-    if kind in ('combat', 'netfight', 'commission', 'opinion'):
-        probs.append(prob('engine-gap' if kind == 'commission' else 'node-shape', where, f'kind {kind}：遭遇、委託副本、輿論戰的本文還沒有讀法（見 commission.partial.json）'))
+    if kind in ('combat', 'netfight'):
+        if not read_combat(kind, items, cx, probs, where, node, prose, getattr(cx, 'named', {})):
+            return None
+    elif kind in ('commission', 'opinion'):
+        probs.append(prob('engine-gap' if kind == 'commission' else 'node-shape', where, f'kind {kind}：委託副本、輿論戰的本文還沒有讀法（見 commission.partial.json）'))
         return None
     for it in items:
         if it.label in ('成功', '結果') and not opt_items:
@@ -497,6 +569,8 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
             probs.extend(_src(p, where) for p in ps)
             if out:
                 node['fail'] = out
+        elif it.label in ('戰敗', '戰鬥') and kind in ('combat', 'netfight'):
+            continue   # read_combat 讀過了（IMP-47）
         elif it.label in ('接著', '戰敗', '戰鬥', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限'):
             probs.append(prob('node-shape', where, f'「{it.label}：{it.text[:40]}」這一種標籤的本文還沒有讀法'))
     if done_it is not None:
@@ -635,6 +709,7 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     st0 = sec.fields.get('開頭', (0, ''))[1]
     cx.districts = [names.districts[k] for k in sorted((k for k in names.districts if k in st0), key=st0.index)]
     cx.short = qid.split('_', 1)[1] if '_' in qid else qid
+    cx.named = named_bases([l for _, l in sec.tail])   # IMP-47：「具名敵人」的 base（戰鬥點的 foes 近似）
     if not qid:
         raise Held('沒有系列 id')
     if prefix not in LINE_OF:
@@ -680,10 +755,8 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
         feed = bond_feed(sec, cx, probs)
         _bond_finish(e, nodes, cx, endings, eflags, feed, node_tags, probs, stat, qid)
     else:
-        for h in sec.tail:
-            pass
-        if any(re.match(r'^\*\*結局', l.strip()) for _, l in sec.tail):
-            probs.append(prob('q-ending', qid, 'QUESTS 的結局欄（報酬、旗標、計數器的自由寫法）還沒有讀法：結局不進包，也就沒有 complete'))
+        endings, eflags = _quest_ending_pass(sec, cx, probs)
+        _quest_finish(nodes, endings, eflags, probs, stat, qid)
     n_read = len(nodes)
     nodes = _expand_alts(nodes, stat)
     e['nodes'] = [{k: v for k, v in n.items() if k not in ('_done', '_wait')} for n in nodes]
@@ -696,6 +769,41 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     e['_probs'] = probs
     e['_src'] = {'doc': rel, 'section': head.text, 'line': head.line}
     return e
+
+
+def _quest_ending_pass(sec: Sec, cx: Cx, probs: list) -> tuple[list, dict]:
+    """QUESTS 的結局（DOC-Q2 R1）：`**結局**` 底下一行一個結局 → endings。"""
+    tail = _split_tail(sec)
+    key = next((k for k in tail if k.startswith('結局')), None)
+    if key is None:
+        return [], {}
+    return quest_endings(tail[key], cx, probs, parse_outcome)
+
+
+def _quest_finish(nodes: list, endings: list, eflags: dict, probs: list, stat: collections.Counter, qid: str) -> None:
+    """結局旗標由哪一個選項或任務點的結果立起，那一支寫 `complete: <結局 id>`（同 BOND 的 complete）；沒有結局欄的線，最後一點寫 `complete: true`。"""
+    if not eflags:
+        if nodes:
+            nodes[-1].setdefault('success', {})['complete'] = True
+            stat['complete_on_last'] += 1
+            probs.append(prob('approx', qid, '文件沒有「**結局**」欄：最後一個任務點的 success 寫 complete: true（線要走得完；暫定）', hold=False))
+        return
+    hit = 0
+    for n in nodes:
+        for o in n.get('options', []):
+            for br in ('success', 'fail'):
+                for f in (o.get(br) or {}).get('set_flags', []):
+                    if f in eflags and 'complete' not in o[br]:
+                        o[br]['complete'] = eflags[f]
+                        hit += 1
+        for br in ('success', 'fail'):
+            for f in (n.get(br) or {}).get('set_flags', []):
+                if f in eflags and 'complete' not in n[br]:
+                    n[br]['complete'] = eflags[f]
+                    hit += 1
+    missing = [f for f in eflags if not any(f in (x.get(br) or {}).get('set_flags', []) for n in nodes for x in [n] + list(n.get('options', [])) for br in ('success', 'fail'))]
+    for f in missing:
+        probs.append(prob('node-shape', qid, f'結局旗標 `{f}` 沒有任何一個選項或任務點立它，complete 接不上'))
 
 
 def _expand_alts(nodes: list, stat: collections.Counter) -> list:

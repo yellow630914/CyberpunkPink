@@ -8,7 +8,7 @@ import type { Change, Effect, EffectCtx, GameState, ItemEntry, Kernel } from '..
 import { liveProblems, stackOf } from '../../core'
 import { withQuickTrim } from './equip'
 import type { Gear, GearGroup } from './model'
-import { GROUP_SLOTS, LENT_ACC_PREFIX, OWNER, blueprintOf, gearOf, isLentUid } from './model'
+import { GROUP_SLOTS, LENT_ACC_PREFIX, OWNER, blueprintOf, clothingStack, gearOf, isLentUid } from './model'
 import { pieceName, stashedCount } from './wardrobe'
 
 export const TAKE_KIND = 'gear_take'
@@ -64,6 +64,13 @@ function plan(k: Kernel, state: GameState, actor: string, e: TakeEffect): { chan
     if (stack) {
       changes.push({ op: 'item', id: stack.id, qty: -1, data: { uid } })
       names.push(blueprintOf(k, stack)?.name ?? stack.id)
+      continue
+    }
+    // 穿著的服裝物品（格子裡記物品 id；M7-small-16）：背包裡那一疊拿走一件
+    const plain = clothingStack(k, state, uid)
+    if (plain) {
+      changes.push({ op: 'item', id: plain.id, qty: -1 })
+      names.push(blueprintOf(k, plain)?.name ?? plain.id)
     }
   }
   const acc = new Map<string, number>()

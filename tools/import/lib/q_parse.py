@@ -149,6 +149,8 @@ def split_head(nd: RawNode) -> dict:
             continue
         if re.match(r'^(?:at\s*[：:]?|不寫\s*at)', s) and 'at' not in out:
             out['at'] = s
+        elif re.match(r'^同上(?:[（(][^）)]*[）)])?$', s) and 'at' not in out:   # IMP-47：`｜同上｜` 單獨一欄＝at 同上（DOC-Q2 第 1 節、DOC-Q3 第 2 節）
+            out['at'] = 'at：' + s
         elif re.match(r'^(?:條件|requires)\s*[：:]', s):
             out['cond'] = re.sub(r'^(?:條件|requires)\s*[：:]\s*', '', s)
         elif re.match(r'^kind\s*[：:]?', s):

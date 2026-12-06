@@ -1597,3 +1597,5 @@
 - 2026-12-06（總指揮）：M7-small-14 審定：原廠直營只賣自家牌子（shop.brand）、原廠韌體訂閱改用 home_staff firmware；home:guard 改成條件；訪客過夜的條件併入 M7-small-15。
 - 2026-12-06（總指揮）：UI-formal-load 審定：遊戲預設改載正式世界。衣物穿戴和開局位置開 M7-small-16；存檔提醒和建角改讀正式 origin 開 UI-formal-2；示意世界等內容全進包後再退役。
 - 2026-12-06（總指揮）：IMP-46 審定：BOND 全部 66 條任務線進包（bq 41、nb 3、os 17、ex 3、vl 2）。vl_ 掛在戰敗事件的選項上；df_police_cell 立旗標交給 IMP-47。
+- 2026-12-06（總指揮）：M7-small-15 審定：前公司和出身的中間人改用條件 origin 讀，訪客過夜改用 home_visitor 讀；任務效果的代號開 M7-small-17；hm_res_jealous 的開場改成「訪客還沒走」。
+- 2026-12-06（總指揮）：DOC-Q3 部分收下（34/92）；剩下的 fc 21 條開 DOC-Q4，rg 42 條開 DOC-Q5；npc 開頭改讀括號裡的名字，交給 IMP-47。

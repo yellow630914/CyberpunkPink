@@ -4,7 +4,7 @@
 
 import type { ActorId, BlueprintEntry, CarrySlot, FittedPart, GameState, ItemEntry, ItemStack, Kernel, PartEntry, PartNeed, WearSlot } from '../../core'
 import type { ProductInfo } from '../../core'
-import { BLUEPRINT_KINDS, CARRY_SLOTS, WEAR_SLOTS, WEIGHT_CLASSES, blueprintOf as blueprintOfContent, isRecord, partsOf as partsOfContent, productOf, stackOf } from '../../core'
+import { BLUEPRINT_KINDS, CARRY_SLOTS, WEAR_SLOTS, WEIGHT_CLASSES, blueprintOf as blueprintOfContent, isRecord, itemIsClothing, partsOf as partsOfContent, productOf, stackOf } from '../../core'
 
 // 設計圖與零件的格式搬進核心之後，gear 照舊從這裡拿這些名字
 export { BLUEPRINT_KINDS, CARRY_SLOTS, WEAR_SLOTS, WEIGHT_CLASSES, stackOf }
@@ -176,9 +176,59 @@ export function lentStack(uid: string): ItemStack | undefined {
   return id ? { id, qty: 1, data: { uid } } : undefined
 }
 
-/** 背包裡的成品，找不到再看是不是借來的。身上穿著的東西都經這個找。 */
+/**
+ * 背包裡的成品，找不到再看是不是借來的，再找不到是穿著的服裝物品（格子裡記物品 id，和飾品一樣；M7-small-16）。身上穿著的東西都經這個找。
+ * 服裝物品回背包裡那一疊（沒有 uid 的那一疊）；它是不是真的能穿由 blueprintOf 判斷（寫了 covers 的服裝才有設計圖）。
+ */
 export function wornStack(state: Pick<GameState, 'inventory'>, uid: string): ItemStack | undefined {
-  return stackOf(state, uid) ?? lentStack(uid)
+  return stackOf(state, uid) ?? lentStack(uid) ?? plainStack(state, uid)
+}
+
+/** 背包裡這個物品 id、沒有 uid 的那一疊（服裝、飾品這類不組裝的東西）；沒有是 undefined。 */
+export function plainStack(state: Pick<GameState, 'inventory'>, id: string): ItemStack | undefined {
+  return state.inventory.find((s) => s.id === id && s.qty > 0 && (s.data === undefined || s.data.uid === undefined))
+}
+
+type Rec = Record<string, unknown>
+
+/**
+ * 服裝物品當成一張設計圖讀（M7-small-16；dev/adr/0071）：category clothing、寫了 covers 的物品，
+ * 穿脫、外觀（style、exposure、long）、重量、護甲（0）、生圖都照「護甲 0、沒有槽的護甲設計圖」那一套走，不另寫一份。
+ * id 是物品的 id；沒有零件、沒有牌子，重量讀物品的 weight（沒寫 0），重量級一律輕。不是服裝、沒寫 covers 的回 undefined。
+ * 同一筆物品回同一個物件（照登錄表裡的那一筆快取）。
+ */
+const clothingBps = new WeakMap<object, BlueprintEntry>()
+export function clothingBlueprint(k: Pick<Kernel, 'content'>, id: string): BlueprintEntry | undefined {
+  const item = k.content.get<ItemEntry & Rec>('item', id)
+  if (!item || !itemIsClothing(item) || !Array.isArray(item.covers) || item.covers.length === 0) return undefined
+  const hit = clothingBps.get(item)
+  if (hit) return hit
+  const bp = {
+    id: item.id, kind: 'armor', name: item.name, desc: item.desc ?? '', brand: '', grade: item.grade, legal: item.legal, price: item.price ?? 0,
+    size: item.size, weight: typeof item.weight === 'number' ? item.weight : 0, require: [], optional: [],
+    armor: 0, covers: [...item.covers] as WearSlot[], weight_class: 'light',
+    ...(item.style !== undefined ? { style: item.style } : {}),
+    ...(item.exposure !== undefined ? { exposure: item.exposure } : {}),
+    ...(item.long === true ? { long: true } : {}),
+    ...(item.tags ? { tags: [...item.tags] } : {}),
+  } as unknown as BlueprintEntry
+  clothingBps.set(item, bp)
+  return bp
+}
+
+/** 戴在飾品格的服裝（襪；ITEMS 7.1 節「襪放在腿的飾品格」）：服裝而且標籤寫了 acc:neck 或 acc:leg。 */
+export function clothingOnAccessorySlot(item: Pick<ItemEntry, 'category' | 'tags'> | undefined): boolean {
+  return !!item && itemIsClothing(item) && (item.tags ?? []).some((t) => t === 'acc:neck' || t === 'acc:leg')
+}
+
+/** 戴得上飾品格的物品：飾品，或戴在飾品格的服裝（M7-small-16）。 */
+export function wearsOnAccessorySlot(item: Pick<ItemEntry, 'category' | 'tags'> | undefined): boolean {
+  return !!item && (item.category === 'accessory' || clothingOnAccessorySlot(item))
+}
+
+/** 背包裡一件穿得上的服裝物品（寫了 covers；M7-small-16）：回背包裡那一疊；不是、或背包裡沒有是 undefined。 */
+export function clothingStack(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'inventory'>, id: string): ItemStack | undefined {
+  return clothingBlueprint(k, id) ? plainStack(state, id) : undefined
 }
 
 /** 一個角色身上的四層。沒穿過東西的人是空的；回傳的是複本，改它不會改到狀態。 */
@@ -197,9 +247,9 @@ export const num = (v: unknown): number => (typeof v === 'number' && Number.isFi
 const stat = (p: PartEntry, key: string): number => (typeof p.stats?.[key] === 'number' && Number.isFinite(p.stats[key]) ? p.stats[key]! : 0)
 export { stat as partStat }
 
-/** 這一疊的設計圖（stack.id 是設計圖的 id）。 */
+/** 這一疊的設計圖（stack.id 是設計圖的 id）；服裝物品（寫了 covers）是它當成的那一張（clothingBlueprint；M7-small-16）。 */
 export function blueprintOf(k: Kernel, stack: ItemStack | undefined): BlueprintEntry | undefined {
-  return blueprintOfContent(k.content, stack)
+  return blueprintOfContent(k.content, stack) ?? (stack ? clothingBlueprint(k, stack.id) : undefined)
 }
 
 /** 一件成品裝著的零件（找不到的零件 id 略過；內嵌的零件也讀得到：經核心的 partOf）。type 是裝在哪一類（parts 的鍵）。 */
@@ -207,9 +257,16 @@ export function partsOf(k: Kernel, stack: ItemStack): FittedPart[] {
   return partsOfContent(k.content, stack.data)
 }
 
-/** 這一疊成品合起來是什麼（核心的 productOf：零件、drawback、quirk、精工的 bonus 都在 stats 裡）；不是成品、查不到設計圖是 undefined。 */
+/**
+ * 這一疊成品合起來是什麼（核心的 productOf：零件、drawback、quirk、精工的 bonus 都在 stats 裡）；不是成品、查不到設計圖是 undefined。
+ * 服裝物品（寫了 covers；M7-small-16）是一件沒有零件的成品：設計圖是 clothingBlueprint，重量是物品的重量，stats 是空的。
+ */
 export function productOfStack(k: Kernel, stack: ItemStack | undefined): ProductInfo | undefined {
-  return stack ? productOf(k.content, stack.id, stack.data) : undefined
+  if (!stack) return undefined
+  const info = productOf(k.content, stack.id, stack.data)
+  if (info) return info
+  const bp = clothingBlueprint(k, stack.id)
+  return bp ? { bp, parts: [], missing: [], grade: bp.grade, legal: bp.legal, brands: [], seams: 0, allBio: false, weight: bp.weight, stats: {}, affinity: {}, quirks: [] } : undefined
 }
 
 export interface WornPiece {

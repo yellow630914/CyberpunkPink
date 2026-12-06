@@ -12,7 +12,7 @@
 import type { ActorId, BlueprintEntry, Change, GameState, ItemEntry, Kernel } from '../../core'
 import { WEAR_SLOTS, clone, countItem, isRecord, toMinutes } from '../../core'
 import type { Gear, LockUntil, StashEntry, WardrobeLock } from './model'
-import { ACCESSORY_SLOTS, GENERIC_ACCESSORY_SLOTS, LENT_ACC_PREFIX, blueprintOf, fitQuick, gearOf, lentUid, quickCapacity, stackOf, sumQty, wornStack } from './model'
+import { ACCESSORY_SLOTS, GENERIC_ACCESSORY_SLOTS, LENT_ACC_PREFIX, blueprintOf, clothingStack, fitQuick, gearOf, lentUid, quickCapacity, stackOf, sumQty, wornStack } from './model'
 import { pieceLook, styleSpec } from './look'
 
 type Rec = Record<string, unknown>
@@ -402,7 +402,8 @@ export function dropLocks(k: Kernel, state: GameState, actor: ActorId, g: Gear, 
       continue
     }
     const e = stash.splice(i, 1)[0]!
-    const live = isAccSlot(s) ? countItem(state.inventory, e.item) > 0 : stackOf(state, e.item) !== undefined
+    // 收起來的原本那一件還在背包裡：飾品看份數；穿著格是成品，或寫了 covers 的服裝物品（M7-small-16）
+    const live = isAccSlot(s) ? countItem(state.inventory, e.item) > 0 : (stackOf(state, e.item) ?? clothingStack(k, state, e.item)) !== undefined
     if (live) {
       setRef(g, s, e.item)
       const list = back.get(was.id) ?? []

@@ -5,7 +5,7 @@ import type { Change, GameState, ItemEntry, Kernel } from '../../core'
 import { clone, countItem, isRecord } from '../../core'
 import type { Gear, GearGroup } from './model'
 import { isColor } from './dye'
-import { GROUP_SLOTS, OWNER, blueprintOf, gearFromRaw, gearOf, quickCapacity, setSlot, stackOf, sumQty } from './model'
+import { GROUP_SLOTS, OWNER, blueprintOf, clothingStack, gearFromRaw, gearOf, quickCapacity, setSlot, stackOf, sumQty, wearsOnAccessorySlot } from './model'
 import { quickBlock } from './quick'
 
 type SlotChange = Change & { id: string; group: GearGroup; slot: string; item: string | null }
@@ -36,9 +36,11 @@ export function installChanges(k: Kernel): void {
       if (typeof c.item !== 'string' || !c.item) return ['item 要是物品的編號，或 null（把這一格清掉）。']
       if (c.group === 'acc') {
         if (countItem(state.inventory, c.item) < 1) return ['背包裡沒有這一件。']
-        return k.content.get<ItemEntry>('item', c.item)?.category === 'accessory' ? [] : ['這一件不是飾品。']
+        // 飾品，或戴在飾品格的服裝（襪；M7-small-16）
+        return wearsOnAccessorySlot(k.content.get<ItemEntry>('item', c.item)) ? [] : ['這一件不是飾品。']
       }
-      const stack = stackOf(state, c.item)
+      // 成品（uid），或寫了 covers 的服裝物品（物品 id；M7-small-16）
+      const stack = stackOf(state, c.item) ?? (c.group === 'worn' ? clothingStack(k, state, c.item) : undefined)
       if (!stack) return ['背包裡沒有這一件。']
       const bp = blueprintOf(k, stack)
       if (c.group === 'carry') return bp?.kind === 'weapon' && bp.carry === c.slot ? [] : ['這一件不能帶在這一格。']

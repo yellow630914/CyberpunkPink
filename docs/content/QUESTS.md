@@ -5683,16 +5683,23 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：在崑崙破境成為長老，或讓全城知道槍在說什麼。
 - **系列 id**：`fc_kunlun`
-- **開頭**：`start.kind: npc`（沈棠，櫻町電器街織女原廠店的試射會）。條件：崑崙好感 ≥ 40；信譽 熟面孔。
+- **開頭**：`npc`（沈棠在織女原廠店）；條件：崑崙好感 40 以上；信譽熟面孔。
+- **開頭的說明**：櫻町電器街織女原廠店的試射會。
 - **標籤**：無。
 
 **任務點**
 
-1. **試用一把有槍靈的槍**（`trial`）｜at：`block` 櫻町電器街（試射廊）｜條件：開頭｜kind：check → choice
-   - 槍械 DC 13，連過三次（三輪靶）。失敗可以重來。
-   - 選青鸞的人格：清冷／溫柔／毒舌（`fc_kunlun_spirit:<人格>`）。之後它說的話照這個人格寫。
-   - `fc_kunlun_trial`；借你一把 II 級的崑崙步槍與青鸞，線結束前不收回。崑崙好感 +5。
-2. **資料中心**（`uplink`）｜at：`net` 崑崙的固定子網（資料中心）的入口｜條件：`fc_kunlun_trial`，而且帶著青鸞完成過一件委託；崑崙好感 ≥ 50｜kind：委託副本 `fc_kunlun_c_uplink` → choice
+1. **試用一把有槍靈的槍**（`trial`）｜at：`block` 櫻町・電器街（試射廊）｜條件：開頭｜kind：`check`
+   連過三次（三輪靶）。失敗可以重來。
+   檢定：槍械 DC 13。
+   成功：設 `fc_kunlun_shot`。
+1a. **試用一把有槍靈的槍：青鸞的人格**（`trial`）｜at：同上｜條件：`fc_kunlun_shot`｜kind：`choice`
+   借你一把 II 級的崑崙步槍與青鸞，線結束前不收回。之後它說的話照選的人格寫（原本寫成帶參數的旗標 `fc_kunlun_spirit:<人格>`，引擎沒有，暫定拆成三個旗標）。
+   選項：
+   - 清冷：成功：設 `fc_kunlun_spirit_cool`；設 `fc_kunlun_trial`；崑崙好感 +5
+   - 溫柔：成功：設 `fc_kunlun_spirit_gentle`；設 `fc_kunlun_trial`；崑崙好感 +5
+   - 毒舌：成功：設 `fc_kunlun_spirit_sharp`；設 `fc_kunlun_trial`；崑崙好感 +5
+2. **資料中心**（`uplink`）｜不寫 at（`net` 崑崙的固定子網〔資料中心〕的入口；子網還沒有內容，DATA 14.4 節）｜條件：`fc_kunlun_trial`；崑崙好感 50 以上；引擎沒有對應條件（原本：帶著青鸞完成過一件委託）｜kind：委託副本（`fc_kunlun_c_uplink`）
    - 青鸞在半夜開口：「我要去一個地方，你要不要跟。」你跟著它的封包往下潛。
    - **委託副本「回傳」**（`fc_kunlun_c_uplink`）｜類型：竊密（資料）｜主面：內海｜規模：中（四個階段，歷練點 35）｜等級：III（崑崙的資料中心照原本的 III 級；在櫻町的 II 與冠冕區的 IV 之間）｜委託人：青鸞（它不付錢；報酬照竊密的類型係數 1.0，由崑崙發給試用者的「回饋金」支付，崑崙不知道那是什麼的回饋）｜目標勢力：崑崙。沒有隔離區：回傳要一直送出去，資料中心的這一段接著內海。青鸞裝在主角的槍上，整趟都在。
    - **現實面的地圖**：`map_server_room`。櫻町電器街試射廊後面有一間崑崙的回傳中繼機房，城裡每一把崑崙槍的回傳都先經過這裡再送去資料中心。前室掛著外門弟子的制服，機櫃列上貼著每一把槍的序號，核心控制台旁邊是中繼的維修埠。
@@ -5716,18 +5723,31 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **戰敗**：網內被劍靈・粉蕾絲或閘門守衛打倒走 `pinned`；現實被崑崙的人打倒走崑崙的預設 `arrest`；`fails_commission: true`。
    - **附帶條件**：`no_trace`（青鸞說，回傳斷了一晚，它會被後台問話）。
    - **直播目標**：`goal_trace_under_30`；抄一份時另加 `goal_download_clean`。
-   - 崑崙好感 +5（照原本：你跟著它的試用品走，崑崙只看到一個很勤快的試用者）。`fc_kunlun_copy` 在 ③ 揭發時讓開場多佔一格。
-3. **師姐的破境考核**（`ascend`）｜at：`block` 冠冕區濱海（企業濱海飯店的頂樓演武場）｜條件：`fc_kunlun_seen`；崑崙好感 ≥ 80；信譽 搶手｜kind：choice → combat 或 opinion 或 netfight
-   - 師姐蘇凝說破境有一個條件：簽下青鸞的全權回傳，包括你的夢。
-   - ✕ 簽下全權回傳：和蘇凝一對一（具名敵人，隊友不上場）。輸了可以下週再來。
-   - ✕ 不簽，把回傳的事揭發出去（要 `fc_kunlun_copy`）：輿論戰，爆料，大眾議題（萬華鏡 3、緋櫻映畫 2，其他照 OPINION 3.2 的表），對手是崑崙的公關，強度 3，六回合；有那一份副本時開場多佔一格。
-   - ✕ 不簽，把青鸞從後台帶走（要 `flags_none: fc_kunlun_spirit_reset`）：網內戰鬥，在後台切斷青鸞的連線（劍靈・粉蕾絲 ×3、閘門守衛，IV 級），之後介面 DC 19 把它的人格搬到你的甲板上。
+   成功：設 `fc_kunlun_seen`；崑崙好感 +5。敘述：照原本：你跟著它的試用品走，崑崙只看到一個很勤快的試用者。`fc_kunlun_copy` 在 ③ 揭發時讓開場多佔一格。
+3. **師姐的破境考核**（`ascend`）｜at：`block` 冠冕區・濱海（企業濱海飯店的頂樓演武場）｜條件：`fc_kunlun_seen`；崑崙好感 80 以上；信譽搶手｜kind：`choice`
+   師姐蘇凝說破境有一個條件：簽下青鸞的全權回傳，包括你的夢。三選一，各接一個點。
+   選項：
+   - 簽下全權回傳：成功：設 `fc_kunlun_pick_sign`
+   - 不簽，把回傳的事揭發出去（`fc_kunlun_copy`）：成功：設 `fc_kunlun_pick_expose`
+   - 不簽，把青鸞從後台帶走：成功：設 `fc_kunlun_pick_free`。敘述：要沒有 `fc_kunlun_spirit_reset`（引擎沒有「選項要旗標不在」的寫法，暫定寫在敘述）。
+3a. **師姐的破境考核：蘇凝**（`ascend`）｜at：同上｜條件：`fc_kunlun_pick_sign`｜kind：`combat`
+   和蘇凝一對一（具名敵人，隊友不上場）。輸了可以下週再來。
+   戰鬥：師姐蘇凝 ×1（具名）。
+   成功：設 `fc_kunlun_end_elder`；歷練點 60。
+3b. **師姐的破境考核：揭發**（`ascend`）｜at：同上｜條件：`fc_kunlun_pick_expose`｜kind：`opinion`
+   輿論戰，爆料，大眾議題（萬華鏡 3、緋櫻映畫 2，其他照 OPINION 3.2 的表），對手是崑崙的公關，強度 3，六回合；有那一份副本時開場多佔一格。
+   成功：設 `fc_kunlun_end_exposed`；崑崙的敵對值 +30；`truth +1`；歷練點 60。
+   失敗：設 `fc_kunlun_expose_failed`；崑崙的敵對值 +20。敘述：可以在四週後用別的料再打一次。
+3c. **師姐的破境考核：帶走**（`ascend`）｜at：同上｜條件：`fc_kunlun_pick_free`｜kind：`netfight`
+   網內戰鬥，在後台切斷青鸞的連線（劍靈・粉蕾絲 ×3、閘門守衛，IV 級），之後介面 DC 19 把它的人格搬到你的甲板上。
+   戰鬥：劍靈・粉蕾絲 ×3（`en_kl_lace_sword`）、閘門守衛 ×1（`en_lace_gatekeeper`）。等級：IV。
+   成功：設 `fc_kunlun_end_freed`；崑崙的敵對值 +20；歷練點 60。
 
 **結局**
 
-- **長老**（`fc_kunlun_end_elder`）：打贏蘇凝。你在崑崙的稱號是「長老」；青鸞解開進階人格（每場一次，替你喊出一個被遮住的敵人：標記，2 格）；資料中心的訪客憑證；崑崙的店賣你 IV 級。代價：崑崙永遠知道你在哪，之後它的敵對值到 40 時，「追兵知道你在哪」的效果不會再消失。報酬：獨特槍管「青鸞·肆」（IV 級）、歷練點 60。
-- **揭發**（`fc_kunlun_end_exposed`）：打贏輿論戰。崑崙被迫讓使用者關掉回傳（世界旗標 `world_kunlun_uplink_optional`）；崑崙敵對值 +30，蘇凝之後會在街頭事件裡找你。計數器 `truth` +1。歷練點 60。打輸時旗標 `fc_kunlun_expose_failed`，崑崙敵對值 +20，可以在四週後用別的料再打一次。
-- **帶走**（`fc_kunlun_end_freed`）：青鸞離開崑崙的後台，成為你的槍靈，可以裝在任何一把槍上（命中 +1，1 格；不回傳）。崑崙敵對值 +20。歷練點 60。
+- **長老**（`fc_kunlun_end_elder`）：歷練點 60。敘述：打贏蘇凝。你在崑崙的稱號是「長老」；青鸞解開進階人格（每場一次，替你喊出一個被遮住的敵人：標記，2 格）；資料中心的訪客憑證；崑崙的店賣你 IV 級。代價：崑崙永遠知道你在哪，之後它的敵對值到 40 時，「追兵知道你在哪」的效果不會再消失。報酬：獨特槍管「青鸞·肆」（IV 級）。
+- **揭發**（`fc_kunlun_end_exposed`）：崑崙的敵對值 +30；`truth +1`；歷練點 60。敘述：打贏輿論戰。崑崙被迫讓使用者關掉回傳（世界旗標 `world_kunlun_uplink_optional`）；蘇凝之後會在街頭事件裡找你。打輸時旗標 `fc_kunlun_expose_failed`，崑崙敵對值 +20，可以在四週後用別的料再打一次。
+- **帶走**（`fc_kunlun_end_freed`）：崑崙的敵對值 +20；歷練點 60。敘述：青鸞離開崑崙的後台，成為你的槍靈，可以裝在任何一把槍上（命中 +1，1 格；不回傳）。
 
 **可錯過／互斥／期限**
 
@@ -5751,12 +5771,13 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：當蜜腺的病人與合作者，或成為它的洩密者。
 - **系列 id**：`fc_nectar`
-- **開頭**：`start.kind: board`（鏽帶東門外的牆報：「蜜腺試驗田招募夜班保全，供宿、附健檢」）。條件：蜜腺好感 ≥ 40；信譽 熟面孔。
+- **開頭**：`board`；條件：蜜腺好感 40 以上；信譽熟面孔。
+- **開頭的說明**：鏽帶東門外的牆報：「蜜腺試驗田招募夜班保全，供宿、附健檢」。
 - **標籤**：🔞 `adult_scene`（② 的一個選項，`tendency:性別流動`，對象：TS）。
 
 **任務點**
 
-1. **試驗田的夜班**（`night`）｜at：`block` 鏽帶機甲墳場（蜜腺試驗田的圍牆）｜條件：開頭｜kind：委託副本 `fc_nectar_c_nightshift` → choice
+1. **試驗田的夜班**（`night`）｜at：`block` 鏽帶・機甲墳場（蜜腺試驗田的圍牆）｜條件：開頭｜kind：委託副本（`fc_nectar_c_nightshift`）
    - 半夜有人從圍牆翻出來，是一位改造做到一半的受試者（成年，流形改造）。（AUDIT-quests Q19：這一段改成排一件事件 `event_seed { id: ev_q_fc_nectar_runaway }`，事件的 `cast: { a: { gen: { occupation: 受試者, adult: true } } }`，任務點只立進度旗標 `fc_nectar_runaway_seeded`，下面接委託副本。）她懷裡抱著一個保溫的培養匣，裡面是讓她的流形改造不會崩掉的培養液。拾荒的拆體客比你先看到她：他們把她和培養匣一起塞進冰桶車，往墳場裡開。夜班主管的指示只有一句：「把匣子拿回來，人也是。」
    - **委託副本「夜班」**（`fc_nectar_c_nightshift`）｜類型：奪取（實體）｜主面：現實｜規模：小（三個階段，歷練點 20）｜等級：II（機甲墳場的外圍照 II 級）｜委託人：蜜腺試驗田的夜班主管（你就是她今晚雇的保全）｜目標勢力：拆體客。
    - **現實面的地圖**：這一段用 `map_fence`（試驗田的圍牆，圖在 LAYOUTS 第 16 節）：拆體客的冰桶車停在一具半埋的星旗機甲後面，引擎沒熄。撤離格是試驗田的側門。第 2 階段的墳場段借用 `map_container_yard`（階段說明：殘骸取代貨櫃）。
@@ -5776,15 +5797,44 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **戰敗**：`stripped`（拆體客的預設）；`fails_commission: true`。
    - **附帶條件**：`intact`（培養匣不能受範圍攻擊或爆炸的傷害）；`alive`（她）。
    - **直播目標**：`goal_carrier_untouched`；`goal_no_one_down`。蜜腺的夜班規定不准開播，開了也照算，只是收尾時蜜腺好感 −3。
-   - **達成之後**：她抱著培養匣站在側門前，回頭看你。✕ 送回去（`fc_nectar_returned`；蜜腺好感 +5）／放她走（把培養匣交給她，隱匿 DC 16 改掉巡邏紀錄，有 `log_access` 時 DC 13；成功 `fc_nectar_released`，她進名冊候選；失敗 `fc_nectar_released_seen`，蜜腺敵對值 +10，這條線照走）。
-2. **療養院的休養**（`rest`）｜at：`site` 蜜腺療養院 1F～2F｜條件：`fc_nectar_returned` 或 `fc_nectar_released`；蜜腺好感 ≥ 50｜kind：story → check
-   - 蜜腺請你住一週。沉溺 −5（不低於下限）；伊蓮娜·莫雷蒂親自看你的病歷，她說話很溫和。
-   - 🔞 選項「流動體驗」：一週的體型轉換方案（`tendency:性別流動`）；接受時和主治醫師有一場成人場景（`adult_scene`，對象：TS）。關掉時只有體驗本身，沒有場景。
-   - 夜裡，調查 DC 16 找到往 B2 的路，看見培養槽（要地事件）；旗標 `fc_nectar_saw_b2`。被發現時（隱匿 DC 16 失敗）採樣長柯緹攔住你：交涉 DC 16 說你夢遊，或戰鬥（柯緹、療養院警衛 ×2，III 級）。戰鬥時蜜腺好感 −10，但線照走。
-   - 蜜腺好感 +5。
-3. **生體改造的贊助**（`sponsor`）｜at：`site` 蜜腺療養院 2F（手術室）｜條件：`fc_nectar_rest`；蜜腺好感 ≥ 80；信譽 有號｜kind：choice（→ combat）
-   - 莫雷蒂要贊助你的一件生體改造，條件是你成為她的試驗者，數據歸蜜腺。
-   - ✕ 接受贊助／接受，並在恢復期的那一晚把資料帶走（要 `fc_nectar_saw_b2`：介面 DC 16 下載，然後從 B2 打到 1F，戰鬥：柯緹、療養院警衛 ×2、看護蕾絲在內海面不參戰）／拒絕贊助。
+   成功：設 `fc_nectar_runaway_done`。
+1a. **試驗田的夜班：她**（`night`）｜at：同上｜條件：`fc_nectar_runaway_done`｜kind：`choice`
+   她抱著培養匣站在側門前，回頭看你。放她走時把培養匣交給她，隱匿 DC 16 改掉巡邏紀錄，有 `log_access` 時 DC 13；成功時她進名冊候選。
+   選項：
+   - 送回去：成功：設 `fc_nectar_returned`；蜜腺好感 +5
+   - 放她走（隱匿 DC 16）：成功：設 `fc_nectar_released`；失敗：設 `fc_nectar_released_seen`；蜜腺的敵對值 +10。敘述：失敗時這條線照走。
+2. **療養院的休養**（`rest`）｜at：`block` 玻璃岸・別墅區（蜜腺療養院 1F～2F；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_nectar_returned` 或 `fc_nectar_released`；蜜腺好感 50 以上｜kind：`story`
+   蜜腺請你住一週。伊蓮娜・莫雷蒂親自看你的病歷，她說話很溫和。🔞 選項「流動體驗」：一週的體型轉換方案（`tendency:性別流動`）；接受時和主治醫師有一場成人場景（對象：TS）。關掉時只有體驗本身，沒有場景。
+   成功：設 `fc_nectar_rest`；沉溺 −5；蜜腺好感 +5。敘述：沉溺不低於下限。
+   adult_scene：always／ai／mutual／none／none／[[$pc, $a]]
+2a. **療養院的夜裡**（`rest`）｜at：同上｜條件：`fc_nectar_rest`｜kind：`check`
+   夜裡找到往 B2 的路，看見培養槽（要地事件）。
+   檢定：調查 DC 16。
+   成功：設 `fc_nectar_saw_b2`。
+2b. **療養院的夜裡：被發現**（`rest`）｜at：同上｜條件：`fc_nectar_rest`｜kind：`check`
+   夜裡在走廊上不被發現。
+   檢定：隱匿 DC 16。
+   失敗：設 `fc_nectar_caught`。
+2c. **採樣長柯緹**（`rest`）｜at：同上｜條件：`fc_nectar_caught`｜kind：`choice`
+   採樣長柯緹攔住你。戰鬥時蜜腺好感 −10，但線照走。
+   選項：
+   - 說你夢遊（交涉 DC 16）：成功：設 `fc_nectar_talked_out`
+   - 戰鬥：成功：設 `fc_nectar_pick_fight`
+2d. **採樣長柯緹：戰鬥**（`rest`）｜at：同上｜條件：`fc_nectar_pick_fight`｜kind：`combat`
+   戰鬥：採樣長柯緹 ×1（具名）、療養院警衛 ×2。等級：III。
+   成功：設 `fc_nectar_talked_out`；蜜腺好感 −10。
+3. **生體改造的贊助**（`sponsor`）｜at：`block` 玻璃岸・別墅區（蜜腺療養院 2F，手術室；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_nectar_rest`；蜜腺好感 80 以上；信譽有號｜kind：`choice`
+   莫雷蒂要贊助你的一件生體改造，條件是你成為她的試驗者，數據歸蜜腺。
+   選項：
+   - 接受贊助：成功：設 `fc_nectar_end_whitecoat`；`favor nectar +20`；歷練點 60
+   - 接受，並在恢復期的那一晚把資料帶走（`fc_nectar_saw_b2`）：成功：設 `fc_nectar_pick_leak`
+   - 拒絕贊助：成功：設 `fc_nectar_end_decline`；歷練點 60
+3a. **生體改造的贊助：下載**（`sponsor`）｜at：同上｜條件：`fc_nectar_pick_leak`｜kind：`check`
+   檢定：介面 DC 16。
+   成功：設 `fc_nectar_downloaded`。
+3b. **生體改造的贊助：從 B2 打到 1F**（`sponsor`）｜at：同上｜條件：`fc_nectar_downloaded`｜kind：`combat`
+   戰鬥：採樣長柯緹 ×1（具名）、療養院警衛 ×2。等級：III。看護蕾絲在內海面不參戰。
+   成功：設 `fc_nectar_end_leak`；蜜腺好感 −20；蜜腺的敵對值 +30；歷練點 60。
 
 **結局**
 
@@ -5815,19 +5865,29 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：拿到夜鶯的管理憑證，成為下一代蕾絲的樣本，或者把機房的門賣給牆語者。
 - **系列 id**：`fc_nightingale`
-- **開頭**：`start.kind: event`（在夜鶯的子網裡追蹤度到過 60 以上、卻沒有被定位就脫身之後，耳語收到「白帽計畫」的邀請）。條件：夜鶯好感 ≥ 40；信譽 有號。at：`net` 內海大街（夜鶯的白帽入口）。
+- **開頭**：`event`；條件：夜鶯好感 40 以上；信譽有號。
+- **開頭的說明**：在夜鶯的子網裡追蹤度到過 60 以上、卻沒有被定位就脫身之後，耳語收到「白帽計畫」的邀請。地點：`net` 內海大街（夜鶯的白帽入口；子網沒有內容，不寫 at）。
 - **標籤**：🔞 `adult_scene`（② 的一個選項，`tendency:束縛`）。
 
 **任務點**
 
-1. **漏洞獎金**（`bounty`）｜at：`net` 暗礁｜條件：開頭｜kind：check → choice
-   - 介面 DC 16：在暗礁找到一個夜鶯掃不到的節點。你可以挑哪一個：同人眾的伺服器入口，或牆語者通往舊網節點的入口。
-   - ✕ 回報真的（`fc_nightingale_reported:<doujin|whisper>`；被回報的那一家敵對值 +10、夜鶯好感 +5）／回報一個做好的假節點（介面 DC 19；`fc_nightingale_fake`；夜鶯好感 +5）／不回報（這條線暫停，四週後邀請再來一次）。
-2. **蕾絲的測試員**（`tester`）｜at：`net` 夜鶯的測試子網｜條件：`fc_nightingale_reported:*` 或 `fc_nightingale_fake`；夜鶯好感 ≥ 50｜kind：netfight（三波）
-   - 新的粉蕾絲要學怎麼「待客」，你當它們的第一位客人。第一波粉蕾絲・客服型 ×3（III 級）；第二波粉蕾絲・管家（III 級精英）；第三波是一位照你的習慣訓練出來的蕾絲（數值照粉蕾絲・管家，它的先攻與挑目標照你最常用的打法）。
-   - 🔞 選項：讓第三波把你釘住，看它怎麼「留客」（`adult_scene`，`tendency:束縛`；是你簽了同意書的測試）。關掉時測試在釘住的那一刻結束。
-   - 旗標 `fc_nightingale_tester`、`fc_nightingale_profiled`（你的橋的輪廓進了夜鶯的資料庫）。夜鶯好感 +10；測試費給一件獨特軟體「客服腔」（II 級）。
-3. **核心機房的門禁**（`gate`）｜at：`site` 夜鶯核心機房 B1～B2｜條件：`fc_nightingale_tester`；夜鶯好感 ≥ 80；信譽 搶手｜kind：委託副本 `fc_nightingale_c_gate` → choice
+1. **漏洞獎金**（`bounty`）｜不寫 at（`net` 暗礁；子網沒有內容，DATA 14.4 節）｜條件：開頭｜kind：`check`
+   在暗礁找到一個夜鶯掃不到的節點。你可以挑哪一個：同人眾的伺服器入口，或牆語者通往舊網節點的入口。
+   檢定：介面 DC 16。
+   成功：設 `fc_nightingale_found`。
+1a. **漏洞獎金：回報**（`bounty`）｜不寫 at｜條件：`fc_nightingale_found`｜kind：`choice`
+   回報真的時被回報的那一家敵對值 +10（原本寫成帶參數的旗標 `fc_nightingale_reported:<doujin|whisper>`，引擎沒有，暫定拆成兩個旗標）。
+   選項：
+   - 回報同人眾的真節點：成功：設 `fc_nightingale_reported_doujin`；同人眾的敵對值 +10；夜鶯好感 +5
+   - 回報牆語者的真節點：成功：設 `fc_nightingale_reported_whisper`；牆語者的敵對值 +10；夜鶯好感 +5
+   - 回報一個做好的假節點（介面 DC 19）：成功：設 `fc_nightingale_fake`；夜鶯好感 +5
+   - 不回報：成功：敘述：這條線暫停，四週後邀請再來一次。
+2. **蕾絲的測試員**（`tester`）｜不寫 at（`net` 夜鶯的測試子網；子網沒有內容）｜條件：`fc_nightingale_reported_doujin` 或 `fc_nightingale_reported_whisper` 或 `fc_nightingale_fake`；夜鶯好感 50 以上｜kind：`netfight`
+   新的粉蕾絲要學怎麼「待客」，你當它們的第一位客人。第一波粉蕾絲・客服型 ×3（III 級）；第二波粉蕾絲・管家（III 級精英）；第三波是一位照你的習慣訓練出來的蕾絲（數值照粉蕾絲・管家，它的先攻與挑目標照你最常用的打法）。🔞 選項：讓第三波把你釘住，看它怎麼「留客」（`tendency:束縛`；是你簽了同意書的測試）。關掉時測試在釘住的那一刻結束。
+   戰鬥：粉蕾絲・客服型 ×3（`en_ng_lace_pink`）、粉蕾絲・管家 ×1（`en_lace_pink_steward`）、照你的打法訓練出來的蕾絲 ×1（數值照粉蕾絲・管家）。等級：III。三波。
+   成功：設 `fc_nightingale_tester`；設 `fc_nightingale_profiled`；夜鶯好感 +10。敘述：你的橋的輪廓進了夜鶯的資料庫；測試費給一件獨特軟體「客服腔」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+   adult_scene：always／ai／mutual／none／none／[[$pc, $a]]
+3. **核心機房的門禁**（`gate`）｜不寫 at（夜鶯核心機房 B1～B2，`site`；要地沒有對得上的街區，暫定，見 DOC-Q3 R7）｜條件：`fc_nightingale_tester`；夜鶯好感 80 以上；信譽搶手｜kind：委託副本（`fc_nightingale_c_gate`）
    - 你受雇測 B1 的門。守門的是機房主任「夜啼」（具名敵人）。`fc_nightingale_fake` 時夜啼開場就說出那個假節點，這一場她的感載上限 +4，而且不給你和談的選項。
    - **委託副本「白帽」**（`fc_nightingale_c_gate`）｜類型：竊密（資料）｜主面：內海｜規模：大（五個階段，歷練點 60，另計；線的結局照舊給 60）｜等級：IV（夜鶯核心機房是 IV 級要地）｜委託人：夜鶯的白帽計畫（報酬照竊密的類型係數 1.0；合約只保證你被抓到時不會被交給貞網局）｜目標勢力：夜鶯；B2 另有貞網局的駐點。要「偷」的是門禁的洞：一份證明你從外面走到了門後面的紀錄。
    - **隔離區**：門禁的子網在 B1～B2 之間，沒有接上內海，從夜鶯島怎麼打都進不去。第 3 階段是必經的現實階段：在 B2 插上資料埠，隔離區才打開，第 4、5 階段才做得了。這一點寫在簡報上。
@@ -5853,14 +5913,19 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **戰敗**：夜鶯的預設 `pinned`；`fails_commission: true`。第 4 階段被黑蕾絲打倒時照黑蕾絲的規則（斷線、沉溺暴漲），`fails_commission: true`。
    - **附帶條件**：`no_kill`（夜鶯的白帽合約：不准用實彈打倒它的人）；`no_copy`（紀錄只能交給夜鶯；選了賣給牆語者就算違反，報酬照公式扣，結局照常）。
    - **直播目標**：`goal_download_clean`；`goal_no_white_alarm`。
-   - 門開之後，B3 的大廳傳來一個女人的聲音，她說桌子已經擺好了，請你留下來。
-   - ✕ 交出報告／留在大廳／把門禁的洞賣給牆語者（要牆語者好感 ≥ 20）。
+   成功：設 `fc_nightingale_gate_done`。
+3a. **核心機房的門禁：大廳**（`gate`）｜不寫 at｜條件：`fc_nightingale_gate_done`｜kind：`choice`
+   門開之後，B3 的大廳傳來一個女人的聲音，她說桌子已經擺好了，請你留下來。
+   選項：
+   - 交出報告：成功：設 `fc_nightingale_end_admin`；夜鶯好感 +10；`wall −1`；歷練點 60
+   - 留在大廳：成功：設 `fc_nightingale_end_template`；沉溺 +5；歷練點 60
+   - 把門禁的洞賣給牆語者（牆語者好感 20 以上）：成功：設 `fc_nightingale_end_sold`；牆語者好感 +15；夜鶯的敵對值 +40；`wall +1`；歷練點 60
 
 **結局**
 
-- **管理憑證**（`fc_nightingale_end_admin`）：在夜鶯所有子網的追蹤度起始 −20。夜鶯好感 +10。計數器 `wall` −1（夜鶯拿你的報告把牆補得更密）。報酬：V 級晶片「夜曲 first light」、歷練點 60。
-- **樣本**（`fc_nightingale_end_template`）：你在大廳坐了一夜。夜鶯用你的資料做下一代粉蕾絲：在夜鶯的子網裡，你的快駭 −1（它們認得你的手）；沉溺 +5；你得到一個守衛程式「回禮」（III 級構裝：照你的打法替你守自己的子網）。計數器不動。歷練點 60。
-- **賣給牆語者**（`fc_nightingale_end_sold`）：牆語者好感 +15、夜鶯敵對值 +40；世界旗標 `world_whisper_core_route`（牆語者有了一條進機房的路）。計數器 `wall` +1。歷練點 60。
+- **管理憑證**（`fc_nightingale_end_admin`）：夜鶯好感 +10；`wall −1`；歷練點 60。敘述：在夜鶯所有子網的追蹤度起始 −20。夜鶯拿你的報告把牆補得更密。報酬：V 級晶片「夜曲 first light」。
+- **樣本**（`fc_nightingale_end_template`）：沉溺 +5；歷練點 60。敘述：你在大廳坐了一夜。夜鶯用你的資料做下一代粉蕾絲：在夜鶯的子網裡，你的快駭 −1（它們認得你的手）；你得到一個守衛程式「回禮」（III 級構裝：照你的打法替你守自己的子網）。計數器不動。
+- **賣給牆語者**（`fc_nightingale_end_sold`）：牆語者好感 +15；夜鶯的敵對值 +40；`wall +1`；歷練點 60。敘述：世界旗標 `world_whisper_core_route`（牆語者有了一條進機房的路）。
 
 **可錯過／互斥／期限**
 
@@ -5887,29 +5952,40 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：讓萬華鏡不再壓你的流，或者成為它的公關打手。
 - **系列 id**：`fc_kaleido`
-- **開頭**：`start.kind: event`（你在萬華鏡上開過三次以上的直播之後，街頭棚的星探在上城段攔住你）。條件：萬華鏡好感 ≥ 40；信譽 熟面孔。at：`block` 四十二番街上城段（萬華鏡街頭棚）。
+- **開頭**：`event`；條件：萬華鏡好感 40 以上；信譽熟面孔。
+- **開頭的說明**：你在萬華鏡上開過三次以上的直播之後，街頭棚的星探在上城段攔住你；四十二番街上城段（萬華鏡街頭棚）。
 - **標籤**：無。
 
 **任務點**
 
-1. **首頁推薦**（`frontpage`）｜at：`block` 四十二番街上城段（萬華鏡街頭棚）｜條件：開頭｜kind：check → choice
-   - 製作人給你一份人設：名字、口頭禪、三個要哭的點。✕ 照人設演（表演 DC 13；`fc_kaleido_persona`）／照自己（表演 DC 16；`fc_kaleido_self`）。失敗可以下週再錄一次。
-   - 首頁掛一天：訂閱 +，萬華鏡好感 +5；發一片獨特外皮「人設貼」（II 級）。
-2. **替它滅一場火**（`fire`）｜at：`block` 四十二番街中城段・南（帶子街）｜條件：`fc_kaleido_persona` 或 `fc_kaleido_self`；萬華鏡好感 ≥ 50｜kind：委託副本
+1. **首頁推薦**（`frontpage`）｜at：`block` 四十二番街・上城段（萬華鏡街頭棚）｜條件：開頭｜kind：`choice`
+   製作人給你一份人設：名字、口頭禪、三個要哭的點。失敗可以下週再錄一次。首頁掛一天：訂閱增加（數字原文沒有寫，暫不寫），萬華鏡好感 +5；發一片獨特外皮「人設貼」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+   選項：
+   - 照人設演（表演 DC 13）：成功：設 `fc_kaleido_persona`；萬華鏡好感 +5
+   - 照自己（表演 DC 16）：成功：設 `fc_kaleido_self`；萬華鏡好感 +5
+2. **替它滅一場火**（`fire`）｜at：`block` 四十二番街・中城段・南（帶子街）｜條件：`fc_kaleido_persona` 或 `fc_kaleido_self`；萬華鏡好感 50 以上｜kind：委託副本
    - 滅火，主面輿論，中型 4 階段：找出對方手上的料〔現實、內海〕→ 毀掉它、買下它〔現實、內海〕→ 先帶風向〔輿論、內海〕→ 輿論戰〔輿論〕。
    - 料是一位獨立記者的頻道「林檎」查到的：夜宴社偷來的感覺錄成帶子，經萬華鏡的灰色分區賣出去。對手是那個頻道（強度 2）。
    - 第二階段可以多做一件事：留一份副本（`fc_kaleido_kept_dirt`）。
    - 戰敗事件 `exposed`。直播目標：「讓觀眾以為什麼都沒發生」（整場的熱度不超過開場的兩倍）。
-   - 完成：`fc_kaleido_fire_done`，萬華鏡好感 +10。
-3. **球體的製作會議**（`meeting`）｜at：`block` 冠冕區中央廣場（萬華鏡球體）｜條件：`fc_kaleido_fire_done`；萬華鏡好感 ≥ 80；信譽 有號｜kind：choice（→ opinion）
-   - 導播瑪歌給你一份合約：每週替萬華鏡打一場抹黑或造勢，你的頻道永遠在推薦裡。
-   - ✕ 簽下合約／拿那份副本換條件（要 `fc_kaleido_kept_dirt`；交涉 DC 19 或威嚇 DC 19；失敗時瑪歌說「那就播啊」，進下一個選項）／當場爆料（要 `fc_kaleido_kept_dirt`）：輿論戰，爆料，大眾議題，對手是瑪歌（具名敵人），萬華鏡從正中央開場，六回合。
+   成功：設 `fc_kaleido_fire_done`；萬華鏡好感 +10。
+3. **球體的製作會議**（`meeting`）｜at：`block` 冠冕區・中央廣場（萬華鏡球體）｜條件：`fc_kaleido_fire_done`；萬華鏡好感 80 以上；信譽有號｜kind：`choice`
+   導播瑪歌給你一份合約：每週替萬華鏡打一場抹黑或造勢，你的頻道永遠在推薦裡。
+   選項：
+   - 簽下合約：成功：設 `fc_kaleido_end_hand`；歷練點 60
+   - 用交涉拿那份副本換條件（`fc_kaleido_kept_dirt`，交涉 DC 19）：成功：設 `fc_kaleido_end_free`；`hostility_floor { key: kaleido, amount: 10 }`；歷練點 60；失敗：設 `fc_kaleido_pick_expose`。敘述：失敗時瑪歌說「那就播啊」，進爆料。
+   - 用威嚇拿那份副本換條件（`fc_kaleido_kept_dirt`，威嚇 DC 19）：成功：設 `fc_kaleido_end_free`；`hostility_floor { key: kaleido, amount: 10 }`；歷練點 60；失敗：設 `fc_kaleido_pick_expose`。敘述：失敗時瑪歌說「那就播啊」，進爆料。
+   - 當場爆料（`fc_kaleido_kept_dirt`）：成功：設 `fc_kaleido_pick_expose`
+3a. **球體的製作會議：爆料**（`meeting`）｜at：同上｜條件：`fc_kaleido_pick_expose`｜kind：`opinion`
+   輿論戰，爆料，大眾議題，對手是瑪歌（具名敵人），萬華鏡從正中央開場，六回合。
+   成功：設 `fc_kaleido_end_exposed`；萬華鏡的敵對值 +40；`truth +1`；歷練點 60。
+   失敗：設 `fc_kaleido_expose_failed`；萬華鏡的敵對值 +30。敘述：公信力 −10，線結束。
 
 **結局**
 
-- **不降流**（`fc_kaleido_end_free`）：你的頻道不會再被萬華鏡降流。萬華鏡好感不變，但它記得你手上有東西（萬華鏡敵對值的下限 10）。歷練點 60。
-- **公關打手**（`fc_kaleido_end_hand`）：每週一件萬華鏡發的抹黑或造勢委託，報酬 ×1.5；公信力 −10。報酬：獨特軟體「聚光 Director's Cut」（IV 級）、歷練點 60。
-- **翻桌**（`fc_kaleido_end_exposed`）：打贏爆料。萬華鏡敵對值 +40；夜宴社與萬華鏡翻臉（世界旗標 `world_banquet_kaleido_split`，FACTIONS 第 4 節的主從改變）。計數器 `truth` +1。歷練點 60。打輸時 `fc_kaleido_expose_failed`：萬華鏡敵對值 +30、公信力 −10，線結束。
+- **不降流**（`fc_kaleido_end_free`）：`hostility_floor { key: kaleido, amount: 10 }`；歷練點 60。敘述：你的頻道不會再被萬華鏡降流。萬華鏡好感不變，但它記得你手上有東西（萬華鏡敵對值的下限 10）。
+- **公關打手**（`fc_kaleido_end_hand`）：歷練點 60。敘述：每週一件萬華鏡發的抹黑或造勢委託，報酬 ×1.5；公信力 −10。報酬：獨特軟體「聚光 Director's Cut」（IV 級）。
+- **翻桌**（`fc_kaleido_end_exposed`）：萬華鏡的敵對值 +40；`truth +1`；歷練點 60。敘述：打贏爆料。夜宴社與萬華鏡翻臉（世界旗標 `world_banquet_kaleido_split`，FACTIONS 第 4 節的主從改變）。打輸時 `fc_kaleido_expose_failed`：萬華鏡敵對值 +30、公信力 −10，線結束。
 
 **可錯過／互斥／期限**
 
@@ -5933,16 +6009,25 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：成為伊甸園的持約人與進貨的管道，或者用它的錢把人買出來。
 - **系列 id**：`fc_eden`
-- **開頭**：`start.kind: npc`（回收員蘭姆，四十二番街中城段・南的巷口）。條件：伊甸園好感 ≥ 40；信譽 熟面孔。她說：「今晚缺一個人跑腿，你來不來。」
+- **開頭**：`npc`（回收員蘭姆在四十二番街中城段・南的巷口）；條件：伊甸園好感 40 以上；信譽熟面孔。
+- **開頭的說明**：她說：「今晚缺一個人跑腿，你來不來。」
 - **標籤**：🔞 `adult_scene`、`contract_dom`（②、③），對象照玩家挑的契約人。
 
 **任務點**
 
-1. **回收員的見習**（`chase`）｜at：`block` 四十二番街中城段・南（琉璃宮後門 → 糖罐的巷子）｜條件：開頭｜kind：story → choice（→ combat）
-   - 一位人偶「小雛」（AUDIT-quests Q19：她有名字，改成固定 NPC，npc 內容加一筆，交 cpp-data；id 擬 `npc_xiaochu`，⚠ 待定）從琉璃宮後門跑出來，往糖罐的方向跑。你們追到巷口，蜜糖會的保鑣擋在前面。
-   - ✕ 硬闖（戰鬥：糖衣保鑣 ×2、亮片兔女郎，II 級；蜜糖會敵對值 +10；`fc_eden_caught`，伊甸園好感 +10）／讓她跑掉（表演 DC 16 讓蘭姆以為是她自己甩掉的；成功 `fc_eden_let_go`，蜜糖會好感 +5；失敗蘭姆看穿，和你打一場：蘭姆，II 級精英；打完 `fc_eden_let_go_seen`，伊甸園好感 −5）／送她去傳教所（要素體教好感 ≥ 20；她的橋被拔掉，契約跟著失效；`fc_eden_sent_bare`；蘭姆聳肩說「收不回來的就不算資產」）。
-   - 完成都發一件見習的配件：獨特纖維「回收員的手套」（II 級）。
-2. **樂園的會員**（`member`）｜at：`site` 樂園 1F｜條件：`fc_eden_*` 任一個 ① 的旗標；伊甸園好感 ≥ 60；信譽 有號｜kind：委託副本 `fc_eden_c_member` → story
+1. **回收員的見習**（`chase`）｜at：`block` 四十二番街・中城段・南（琉璃宮後門 → 糖罐的巷子）｜條件：開頭｜kind：`choice`
+   一位人偶「小雛」（AUDIT-quests Q19：她有名字，改成固定 NPC，npc 內容加一筆，交 cpp-data；id 擬 `npc_xiaochu`，⚠ 待定）從琉璃宮後門跑出來，往糖罐的方向跑。你們追到巷口，蜜糖會的保鑣擋在前面。完成都發一件見習的配件：獨特纖維「回收員的手套」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+   選項：
+   - 硬闖：成功：設 `fc_eden_pick_fight`
+   - 讓她跑掉（表演 DC 16）：成功：設 `fc_eden_let_go`；蜜糖會好感 +5；失敗：設 `fc_eden_pick_ram`。敘述：成功時讓蘭姆以為是她自己甩掉的；失敗時蘭姆看穿，和你打一場。
+   - 送她去傳教所（素體教好感 20 以上）：成功：設 `fc_eden_sent_bare`。敘述：她的橋被拔掉，契約跟著失效；蘭姆聳肩說「收不回來的就不算資產」。
+1a. **回收員的見習：硬闖**（`chase`）｜at：同上｜條件：`fc_eden_pick_fight`｜kind：`combat`
+   戰鬥：糖衣保鑣 ×2、亮片兔女郎 ×1。等級：II。
+   成功：設 `fc_eden_caught`；伊甸園好感 +10；蜜糖會的敵對值 +10。
+1b. **回收員的見習：蘭姆**（`chase`）｜at：同上｜條件：`fc_eden_pick_ram`｜kind：`combat`
+   戰鬥：回收員蘭姆 ×1（`en_ed_collector`，具名）。等級：II。
+   成功：設 `fc_eden_let_go_seen`；伊甸園好感 −5。
+2. **樂園的會員**（`member`）｜at：`block` 冠冕區・空中花園（樂園 1F；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_eden_caught` 或 `fc_eden_let_go` 或 `fc_eden_let_go_seen` 或 `fc_eden_sent_bare`；伊甸園好感 60 以上；信譽有號｜kind：委託副本（`fc_eden_c_member`）
    - 白薇親自面談。她說樂園的會員要兩位老會員點頭，其中一位今晚會來，想要人陪。「你陪他一晚，他喜歡你，你就是會員了。」
    - **委託副本「今晚的老會員」**（`fc_eden_c_member`）｜類型：接待｜主面：現實｜規模：中（四個階段，歷練點 35）｜等級：IV（樂園在冠冕區，IV 級要地）｜委託人：白薇（伊甸園）｜客人：一位樂園的老會員（`$a`，生成的成年 NPC，冠冕區某家企業的高層；性別照細項篩選生成，被篩選關掉的不生成）｜目標勢力：伊甸園（做得好，伊甸園好感 +；搞砸了，敵對值 +）。
    - **現實面的地圖**：第 1 階段用 `map_club`（空中花園的私人會所，老會員常去的那一間）；第 3、4 階段用要地 `map_st_paradise` 的 `f1`（樂園 1F，圖在 LAYOUTS 第 25.1 節；遭遇點 ①②，只有詞條帶來麻煩時才開打；樂園也是要地「伊甸園本店」）：白薇從 2F 的包廂看得到全部。
@@ -5981,18 +6066,31 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **附帶條件**：`client_rules`（照客人的規矩）；`no_exposure`（樂園不准拍）。
    - **戰敗**：只在詞條帶來的遭遇或內海的戰鬥裡發生；`contract`（伊甸園的預設）。`fails_commission: true`。
    - **直播目標**：不能開。樂園的單向鏡後面只有白薇。
-   - **達成之後**：`fc_eden_member`；伊甸園好感 +5；樂園的會員入口開放。客人很滿意時另外白薇親密度 +5，她說那位老會員已經在問你下一次什麼時候有空。
-   - 🔞 選項「試用的接待」（照原本，在副本外，達成之後的那一晚）：一位契約人陪你一晚（`adult_scene`：when always、gate ai、nature contract、role guest、goal none、circles [[$pc, $b]]；`contract_dom`，對象由玩家挑）。關掉時只有面談後的一杯酒。
-3. **持約人**（`holder`）｜at：`site` 樂園 2F（拍賣廳）｜條件：`fc_eden_member`；伊甸園好感 ≥ 80｜kind：choice
-   - 拍賣目錄上有你認識的人（要地事件）。你可以舉牌。
-   - ✕ 標下一份契約並持有（`fc_eden_holder`；🔞 `contract_dom`：之後有契約指令的成人事件；關掉時契約只剩經濟與法律的效果）／標下並當場作廢（付全額加作廢費；`fc_eden_voided`）／標下金恩雅的妹妹（要 `fc_honey_sister_found`；之後同樣選持有或作廢）／不舉牌，什麼都不標。
+   成功：設 `fc_eden_member`；伊甸園好感 +5。敘述：樂園的會員入口開放。客人很滿意時另外白薇親密度 +5，她說那位老會員已經在問你下一次什麼時候有空。
+2a. **樂園的會員：那一晚**（`member`）｜at：同上｜條件：`fc_eden_member`｜kind：`choice`
+   照原本，在副本外，達成之後的那一晚。🔞 一位契約人陪你一晚（`contract_dom`，對象由玩家挑）。關掉時只有面談後的一杯酒。
+   選項：
+   - 試用的接待：成功：adult_scene：always／ai／contract／guest／none／[[$pc, $b]]。敘述：一位契約人陪你一晚。
+   - 面談後的一杯酒：成功：敘述：只有一杯酒。
+3. **持約人**（`holder`）｜at：`block` 冠冕區・空中花園（樂園 2F，拍賣廳；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_eden_member`；伊甸園好感 80 以上｜kind：`choice`
+   拍賣目錄上有你認識的人（要地事件）。你可以舉牌。持有時 🔞 `contract_dom`：之後有契約指令的成人事件；關掉時契約只剩經濟與法律的效果。標下並作廢要付全額加作廢費。
+   選項：
+   - 標下一份契約並持有：成功：設 `fc_eden_holder`；設 `fc_eden_end_supplier`；`favor eden +20`；`contract +1`；歷練點 60
+   - 標下並當場作廢：成功：設 `fc_eden_voided`；設 `fc_eden_end_freed`；蜜糖會好感 +10；伊甸園好感 −10；`contract −1`；歷練點 60
+   - 標下金恩雅的妹妹（`fc_honey_sister_found`）：成功：設 `fc_eden_pick_sister`
+   - 不舉牌，什麼都不標：成功：設 `fc_eden_end_member`；歷練點 60
+3a. **持約人：金恩雅的妹妹**（`holder`）｜at：同上｜條件：`fc_eden_pick_sister`｜kind：`choice`
+   之後同樣選持有或作廢。
+   選項：
+   - 持有她的契約：成功：設 `fc_eden_holder`；設 `fc_eden_end_supplier`；`favor eden +20`；`contract +1`；歷練點 60
+   - 作廢她的契約：成功：設 `fc_eden_voided`；設 `fc_eden_end_freed`；蜜糖會好感 +10；伊甸園好感 −10；`contract −1`；歷練點 60
 
 **結局**
 
-- **進貨管道**（`fc_eden_end_supplier`）：持有契約。每四週伊甸園推兩份契約給你；`favor eden +20`（契約價錢約 −20%）。計數器 `contract` +1。歷練點 60。
-- **園長的候選**（`fc_eden_end_heir`）：持有三份以上的契約、伊甸園好感 80、白薇親密度 ≥ 40。白薇把你的名字寫進接班人的名單。計數器 `contract` +2。報酬：獨特外皮「伊甸 原罪」（IV 級）、歷練點 60。
-- **買來放走**（`fc_eden_end_freed`）：作廢。蜜糖會好感 +10、伊甸園好感 −10。計數器 `contract` −1。歷練點 60。
-- **只是會員**（`fc_eden_end_member`）：不標。會員資格留著，歷練點 60。
+- **進貨管道**（`fc_eden_end_supplier`）：`favor eden +20`；`contract +1`；歷練點 60。敘述：持有契約。每四週伊甸園推兩份契約給你（契約價錢約 −20%）。
+- **園長的候選**（`fc_eden_end_heir`）：`contract +2`；歷練點 60。敘述：持有三份以上的契約、伊甸園好感 80、白薇親密度 40 以上（引擎沒有「持有幾份契約」的條件，暫定不設旗標）。白薇把你的名字寫進接班人的名單。報酬：獨特外皮「伊甸 原罪」（IV 級）。「園長的候選」包含「進貨管道」的效果。
+- **買來放走**（`fc_eden_end_freed`）：蜜糖會好感 +10；伊甸園好感 −10；`contract −1`；歷練點 60。敘述：作廢。
+- **只是會員**（`fc_eden_end_member`）：歷練點 60。敘述：不標。會員資格留著。
 
 **可錯過／互斥／期限**
 
@@ -6016,13 +6114,18 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 - **一句話**：贏得霍爾的信任，或揭開他的人偶館。
 - **系列 id**：`fc_blackspring`
-- **開頭**：`start.kind: block`（走進鏽帶廠前鎮的黑泉私兵崗，騎士長瑪德蓮叫住你）。條件：黑泉好感 ≥ 40；信譽 熟面孔。
+- **開頭**：`block`；條件：黑泉好感 40 以上；信譽熟面孔。
+- **開頭的說明**：走進鏽帶廠前鎮的黑泉私兵崗，騎士長瑪德蓮叫住你。
 - **標籤**：🔞 `adult_scene`（③ 的一個選項，對象：女性，`tendency:修女`）。
 
 **任務點**
 
-1. **精煉廠的護衛**（`escort`）｜at：`site` 精煉廠（大門 → 發酵槽區）｜條件：開頭｜kind：check → 委託副本 `fc_blackspring_c_escort`
-   - 規矩：不在黑泉的人面前顯露改造。進副本之前，在大門的私兵檢查站：表演 DC 13 或隱匿 DC 13 把看得到的義體遮好；失敗時黑泉好感 −3，瑪德蓮多看你一眼（`fc_blackspring_shown`）。這一關不管成敗都進得去。
+1. **精煉廠的護衛：檢查站**（`escort`）｜at：`block` 鏽帶・廠前鎮（精煉廠大門的私兵檢查站；`site` 暫定，見 DOC-Q3 R7）｜條件：開頭｜kind：`choice`
+   規矩：不在黑泉的人面前顯露改造。進副本之前，在大門的私兵檢查站把看得到的義體遮好；失敗時黑泉好感 −3，瑪德蓮多看你一眼。這一關不管成敗都進得去。
+   選項：
+   - 用表演遮好（表演 DC 13）：成功：設 `fc_blackspring_gate_done`；失敗：設 `fc_blackspring_gate_done`；設 `fc_blackspring_shown`；黑泉好感 −3
+   - 用隱匿遮好（隱匿 DC 13）：成功：設 `fc_blackspring_gate_done`；失敗：設 `fc_blackspring_gate_done`；設 `fc_blackspring_shown`；黑泉好感 −3
+1a. **精煉廠的護衛**（`escort`）｜at：同上｜條件：`fc_blackspring_gate_done`｜kind：委託副本（`fc_blackspring_c_escort`）
    - 今晚一輛油罐車要從發酵槽區裝滿蜜醇，開到大門的卡車場，交給野薔薇的車隊。無宿眾的騎手放話要劫這一車。
    - **委託副本「蜜醇」**（`fc_blackspring_c_escort`）｜類型：護送（貨）｜主面：現實｜規模：小（三個階段，歷練點 20）｜等級：III（精煉廠是 III 級要地）｜委託人：騎士長瑪德蓮（黑泉）｜目標勢力（來攔的那一方）：無宿眾。
    - **現實面的地圖**：第 1、2 階段用 `map_factory`（發酵槽區與蒸餾塔下的廠內道路，空氣甜得發膩，槽與槽之間的高架走道是好的射擊位）；第 3 階段用 `map_truck_stop`（大門的卡車場：油罐車的車道、私兵的檢查亭、野薔薇的車隊停在車場的另一頭，那裡就是終點格）。
@@ -6042,21 +6145,42 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **附帶條件**：`intact`（油罐車不能受到範圍攻擊或爆炸的傷害；違反時蜜醇少一成，報酬照扣）；另有一條黑泉自己的規矩 `bs_unaltered`「不在黑泉的人面前顯露改造」：在有私兵看得到的格子用義體的主動效果或快駭，算違反，設 `fc_blackspring_shown`、黑泉好感 −3（整趟只扣一次）。
    - **戰敗**：`chrome`（來攔的那一方的預設）；`fails_commission: true`。
    - **直播目標**：`goal_escort_clean`（油罐車整趟沒有被命中）；`goal_no_one_down`。黑泉不喜歡被拍，開了直播時 `bs_unaltered` 算違反。
-   - `fc_blackspring_escort`；黑泉好感 +5；瑪德蓮給你一片見習騎士的甲片（獨特板材「誓約甲片」，II 級）。
-2. **契約農場的「巡視」**（`inspect`）｜at：`block` 鏽帶廠前鎮（契約農場的田邊）｜條件：`fc_blackspring_escort`；黑泉好感 ≥ 60｜kind：choice → check
-   - 隨軍修女帶你巡田，一位契約工丟下鋤頭往外跑。
-   - ✕ 把他抓回來（`fc_blackspring_returned`；黑泉好感 +5）／放他走（隱匿 DC 16 擋住修女的視線；`fc_blackspring_released`）／送去傳教所（約拿收下他；`fc_blackspring_to_bare`）。
-   - 調查 DC 16：農場辦公室的帳本裡夾著一張租約，承租人是玻璃岸的一間人偶館，出租人是黑泉的子公司（`fc_blackspring_deed_hint`）。
-3. **外海平台的告解室**（`confession`）｜at：`site` 外海平台（俱樂部層）｜條件：`fc_blackspring_inspect` 的任一旗標；黑泉好感 ≥ 80；信譽 搶手｜kind：story → choice（→ check、combat、opinion）
-   - 霍爾請你坐進告解室，要你說出身上裝了什麼。說完換他說：他的身體一年比一年不聽使喚，而他罵過所有能幫他的技術。
-   - 🔞 選項：告解室的另一邊不是神父，是一位修女（`adult_scene`，對象：女性，`tendency:修女`）。關掉時她只隔著格窗和你說話。
-   - ✕ 替他保守，接下他的信任／偷產權文件（要 `fc_blackspring_deed_hint`：調查 DC 19 找到平台的檔案室；被發現時戰鬥：瑪德蓮、禮拜衛隊 ×1，IV 級；拿到後交給賽琳·吳或潘妮，打一場爆料：大眾議題，對手黑泉的公關，強度 2，有文件時開場多佔一格）／用秘密換一件事：他的錢不再付給素體教的強制拔橋（交涉 DC 19）。
+   成功：設 `fc_blackspring_escort`；黑泉好感 +5。敘述：瑪德蓮給你一片見習騎士的甲片（獨特板材「誓約甲片」，II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+2. **契約農場的「巡視」**（`inspect`）｜at：`block` 鏽帶・廠前鎮（契約農場的田邊）｜條件：`fc_blackspring_escort`；黑泉好感 60 以上｜kind：`choice`
+   隨軍修女帶你巡田，一位契約工丟下鋤頭往外跑。
+   選項：
+   - 把他抓回來：成功：設 `fc_blackspring_returned`；黑泉好感 +5
+   - 放他走（隱匿 DC 16）：成功：設 `fc_blackspring_released`。敘述：擋住修女的視線。
+   - 送去傳教所：成功：設 `fc_blackspring_to_bare`。敘述：約拿收下他。
+2a. **契約農場的帳本**（`inspect`）｜at：同上｜條件：`fc_blackspring_escort`；黑泉好感 60 以上｜kind：`check`
+   農場辦公室的帳本裡夾著一張租約，承租人是玻璃岸的一間人偶館，出租人是黑泉的子公司。
+   檢定：調查 DC 16。
+   成功：設 `fc_blackspring_deed_hint`。
+3. **外海平台的告解室**（`confession`）｜不寫 at（外海平台俱樂部層，`site`；要地沒有對得上的街區，暫定，見 DOC-Q3 R7）｜條件：`fc_blackspring_returned` 或 `fc_blackspring_released` 或 `fc_blackspring_to_bare`；黑泉好感 80 以上；信譽搶手｜kind：`choice`
+   霍爾請你坐進告解室，要你說出身上裝了什麼。說完換他說：他的身體一年比一年不聽使喚，而他罵過所有能幫他的技術。🔞 告解室的另一邊不是神父，是一位修女（對象：女性，`tendency:修女`）。關掉時她只隔著格窗和你說話。
+   adult_scene：always／ai／mutual／none／none／[[$pc, $b]]
+   選項：
+   - 替他保守，接下他的信任：成功：設 `fc_blackspring_end_trust`；歷練點 60
+   - 偷產權文件（`fc_blackspring_deed_hint`）：成功：設 `fc_blackspring_pick_steal`
+   - 用秘密換一件事（交涉 DC 19）：成功：設 `fc_blackspring_end_bargain`；黑泉好感 +5；歷練點 60。敘述：他的錢不再付給素體教的強制拔橋。
+3a. **外海平台的檔案室**（`confession`）｜不寫 at｜條件：`fc_blackspring_pick_steal`｜kind：`check`
+   找到平台的檔案室。
+   檢定：調查 DC 19。
+   成功：設 `fc_blackspring_got_deed`。
+   失敗：設 `fc_blackspring_caught`。
+3b. **被發現**（`confession`）｜不寫 at｜條件：`fc_blackspring_caught`｜kind：`combat`
+   戰鬥：騎士長瑪德蓮 ×1（具名）、禮拜衛隊 ×1。等級：IV。
+   成功：設 `fc_blackspring_got_deed`。
+3c. **爆料**（`confession`）｜不寫 at｜條件：`fc_blackspring_got_deed`｜kind：`opinion`
+   拿到之後交給賽琳・吳或潘妮，打一場爆料：大眾議題，對手黑泉的公關，強度 2，有文件時開場多佔一格。
+   成功：設 `fc_blackspring_end_exposed`；黑泉的敵對值 +40；`truth +1`；歷練點 60。
+   失敗：設 `fc_blackspring_expose_failed`；黑泉的敵對值 +30。敘述：文件被收回。
 
 **結局**
 
-- **信任**（`fc_blackspring_end_trust`）：無橋私兵的雇傭權（名冊可以雇見習騎士，III 級）、蜜醇便宜（車的開銷 −）、黑泉俱樂部的門。報酬：獨特刃「晨禱」（III 級）、歷練點 60。
-- **揭開**（`fc_blackspring_end_exposed`）：打贏爆料。人偶館關門（世界旗標 `world_eden_dollhouse_closed`）；黑泉敵對值 +40。計數器 `truth` +1。歷練點 60。打輸：`fc_blackspring_expose_failed`，黑泉敵對值 +30，文件被收回。
-- **交換**（`fc_blackspring_end_bargain`）：黑泉好感 +5；素體教的線讀這個旗標。歷練點 60。
+- **信任**（`fc_blackspring_end_trust`）：歷練點 60。敘述：無橋私兵的雇傭權（名冊可以雇見習騎士，III 級）、蜜醇便宜（車的開銷減少）、黑泉俱樂部的門。報酬：獨特刃「晨禱」（III 級）。
+- **揭開**（`fc_blackspring_end_exposed`）：黑泉的敵對值 +40；`truth +1`；歷練點 60。敘述：打贏爆料。人偶館關門（世界旗標 `world_eden_dollhouse_closed`）。打輸：`fc_blackspring_expose_failed`，黑泉敵對值 +30，文件被收回。
+- **交換**（`fc_blackspring_end_bargain`）：黑泉好感 +5；歷練點 60。敘述：素體教的線讀這個旗標。
 
 **可錯過／互斥／期限**
 

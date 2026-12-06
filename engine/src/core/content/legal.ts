@@ -62,6 +62,34 @@ export function itemIsClothing(e: { category?: unknown }): boolean {
 }
 
 /**
+ * 服裝物品能佔的穿著格（M7-small-16；dev/adr/0071）：穿著 10 格扣掉護甲格（ITEMS 7.1 節「穿著 10 格，護甲格除外」）。
+ * 等於 product.ts 的 WEAR_SLOTS 去掉 armor；這一檔不 import 別的內容模組的值，所以照抄一份（tests/features/M7-small-16.test.ts 鎖兩邊一致）。
+ */
+export const CLOTHING_WEAR_SLOTS = ['head', 'face', 'upper', 'lower', 'outer', 'hands', 'shoes', 'underwear_top', 'underwear_bottom'] as const
+
+/** 服裝物品才能寫的三欄（M7-small-16）：佔哪幾個穿著格、曝露度、長外套。 */
+export const CLOTHING_WEAR_FIELDS = ['covers', 'exposure', 'long'] as const
+
+/**
+ * 物品上「怎麼穿」的欄位格式（M7-small-16；dev/adr/0071）：
+ *   covers    穿著格的陣列（CLOTHING_WEAR_SLOTS 裡的，至少一格、不重複）；寫了 features/gear 的 equip 才收這件衣服
+ *   exposure  0～3 的整數（上身、下身、連身、內衣、內褲；ITEMS 7.1 節「曝露度」欄）
+ *   long      true 是長外套（扣上時連下身也蓋住；EQUIPMENT 第 5 節）
+ * 三欄都只有服裝（category clothing）能寫。風格 style 照舊由 features/gear 在 ready 檢查（飾品也寫）。
+ */
+export function clothingWearProblems(e: { category?: unknown; covers?: unknown; exposure?: unknown; long?: unknown }): string[] {
+  const p: string[] = []
+  const slots = CLOTHING_WEAR_SLOTS as readonly unknown[]
+  if (e.covers !== undefined && !(Array.isArray(e.covers) && e.covers.length > 0 && e.covers.every((s) => slots.includes(s)) && new Set(e.covers).size === e.covers.length)) {
+    p.push(`covers 要是穿著格的陣列（${CLOTHING_WEAR_SLOTS.join('、')}；至少一格、不重複；服裝不佔護甲格）`)
+  }
+  if (e.exposure !== undefined && !(typeof e.exposure === 'number' && Number.isInteger(e.exposure) && e.exposure >= 0 && e.exposure <= 3)) p.push('exposure 要是 0～3 的整數')
+  if (e.long !== undefined && typeof e.long !== 'boolean') p.push('long 要是 true 或 false')
+  if (!itemIsClothing(e)) for (const f of CLOTHING_WEAR_FIELDS) if (e[f] !== undefined) p.push(`${f} 只有服裝（category: clothing）能寫`)
+  return p
+}
+
+/**
  * 這張設計圖做出來的是服裝：護甲設計圖（`kind: 'armor'`）而且基礎護甲 `armor` 是 0——ITEMS 3.3 節「護甲 0 的衣服、面具、手環、帽子是日用品」。
  * 基礎護甲 1 的（防彈衣、重甲、裝甲制服）是護甲，照等級。只看這兩欄：佔哪些穿著格（covers）、重量級都不管（dev/adr/0066 第二節）。
  */

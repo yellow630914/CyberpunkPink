@@ -237,6 +237,7 @@
 - 每個出身帶一個**出身特質**（第 4 節的格式），以及建角時多幾個相關的生命軌跡選項。
 - **每個出身從自己的住處開場**，名冊上已經有一位和這個出身有關的固定夥伴，另外加上雷（[NPCS](../world/NPCS.md) 第 4 節）。所以開場的內容要照出身各寫一份，這是 L4 的事。
 - **企業出身是十二家選一**，選的那一家決定好感給誰、買得到哪一家的橋。**企業出身不帶債**。
+- **建角時記下「前公司」與「出身的中間人」**（M7-small-15；dev/adr/0070；暫定）：任務與事件要讀這兩個值，所以放進主角的 `ext.origin`：`corp`（前公司，只有企業出身有：好感給的那一家企業）、`fixer`（第一個中間人，出身資料的選填欄位 `fixer`）。各出身的第一個中間人：蜂巢與企業是阿蓮（`fx_alian`）、車族瑪拉（`fx_mara`）、歡場夢露（`fx_monroe`）、舊港陸伯（`fx_lubo`）、櫻町白鷺千早（`fx_chihaya`）、地下層伊萊莎（`fx_bookshop`）。讀法：條件 `origin { id?, corp?, fixer? }`、事件效果的 `$pc.corp`、`$pc.fixer`、`$pc.fixer_npc`（[DATA](DATA.md) 的「出身的記號」）。
 - **歡場與櫻町出身另外有固定的傾向與豔名**：
 
 | 出身 | 傾向 | 豔名 |
@@ -759,6 +760,7 @@
     "status": "citizen", "home": "hive_unit",
     "favor": { "choose_one": ["lonestar", "nora"], "value": 25 },
     "perk": "origin_hive",
+    "fixer": "fx_alian",
     "lifepath_extra": ["neighbor_debt", "tower_nine_rumor"]
   },
   "lifepath_entry": {

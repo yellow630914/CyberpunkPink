@@ -23,6 +23,8 @@ import { ATTR_IDS } from '../types/ids'
 import { isId, isRecord } from '../util/sanitize'
 import type { ContentEntry, ContentRegistry } from './registry'
 import { fillItem } from './provisional'
+import type { CLOTHING_WEAR_SLOTS } from './legal'
+import { clothingWearProblems } from './legal'
 import { FACTION_DESC_FIELDS, NPC_DESC_FIELDS, descFieldIssues } from './desc'
 import type { StylePick } from './styles'
 import { registerStyleKind, stylePickProblems, styleTagOf } from './styles'
@@ -245,6 +247,14 @@ export interface ItemEntry extends ContentEntry {
    * 選的寫進那一疊的實例資料 data.style／data.styles（core/content/styles.ts），features/gear 的 has_outfit 讀
    */
   style_pick?: StylePick
+  /**
+   * 服裝怎麼穿（M7-small-16；dev/adr/0071；只有 category clothing 能寫，格式見 legal.ts 的 clothingWearProblems）：
+   * covers 佔哪幾個穿著格（護甲格除外）、exposure 曝露度 0～3、long 長外套。features/gear 把寫了 covers 的服裝當成「護甲 0 的設計圖」穿；
+   * 風格照舊寫 style { tag, value }（和飾品一樣）。襪這類戴在飾品格的服裝不寫 covers，寫標籤 acc:leg。
+   */
+  covers?: Array<(typeof CLOTHING_WEAR_SLOTS)[number]>
+  exposure?: number
+  long?: boolean
 }
 
 function lookRuleProblems(v: unknown): string[] {
@@ -380,6 +390,8 @@ export function registerCoreKinds(content: ContentRegistry): void {
       if (e.available !== undefined) p.push(...availableProblems(e.available))
       if (e.drone !== undefined) p.push(...droneProblems(e.drone))
       if (e.style_pick !== undefined) p.push(...stylePickProblems(e.style_pick))
+      // 服裝怎麼穿：covers、exposure、long（M7-small-16；只有服裝能寫）
+      p.push(...clothingWearProblems(e))
       if (e.effects !== undefined && !Array.isArray(e.effects)) p.push('effects 要是陣列')
       else if (e.effects !== undefined && e.category !== 'accessory') p.push('effects 只有飾品能寫（戴著才一直生效）；武器與護甲的 effects 寫在設計圖與零件上')
       if (e.use !== undefined) {

@@ -1,9 +1,9 @@
 // L6 裝備：穿上、帶上、脫下（EQUIPMENT 第 2～4 節；dev/work/M1-gear.md 第四節）。不花時間。
 
 import type { Change, ItemEntry, Kernel, GameState, ReportDraft, TimelineBeat, WeaponClassEntry } from '../../core'
-import { clone, countItem } from '../../core'
+import { clone, countItem, itemIsClothing } from '../../core'
 import type { Gear, GearGroup } from './model'
-import { ACCESSORY_SLOTS, CARRY_NAMES, GENERIC_ACCESSORY_SLOTS, blueprintOf, fitQuick, gearOf, quickCapacity, setSlot, stackOf, sumQty, wornPieces } from './model'
+import { ACCESSORY_SLOTS, CARRY_NAMES, GENERIC_ACCESSORY_SLOTS, blueprintOf, clothingStack, fitQuick, gearOf, quickCapacity, setSlot, stackOf, sumQty, wearsOnAccessorySlot, wornPieces } from './model'
 import { slotsTaken } from './numbers'
 import { lockBlock, stashedBy, topLockOf } from './wardrobe'
 
@@ -36,7 +36,8 @@ export function withQuickTrim(k: Kernel, state: GameState, actor: string, gear: 
 function planEquip(k: Kernel, state: GameState, actor: string, what: string, slot?: string): Plan {
   if (!state.actors[actor]) return blocked(`沒有 ${actor} 這個角色。`)
   const gear = gearOf(state, actor)
-  const stack = stackOf(state, what)
+  // 成品（uid），或寫了 covers 的服裝物品（物品 id；M7-small-16：當成護甲 0 的設計圖穿，格子裡記物品 id）
+  const stack = stackOf(state, what) ?? clothingStack(k, state, what)
   let changes: Change[]
   let summary: string
 
@@ -73,7 +74,10 @@ function planEquip(k: Kernel, state: GameState, actor: string, what: string, slo
   } else {
     if (countItem(state.inventory, what) < 1) return blocked('背包裡沒有這一件。')
     const item = k.content.get<ItemEntry>('item', what)
-    if (!item || item.category !== 'accessory') return blocked('這一件不能穿戴。')
+    // 服裝沒寫穿在哪（covers）也不是戴在飾品格的（標籤 acc:leg 這類）：資料缺，講清楚（M7-small-16）
+    if (item && itemIsClothing(item) && !wearsOnAccessorySlot(item)) return blocked(`${item.name}的資料沒寫穿在哪一格，還不能穿。`)
+    // 飾品，或戴在飾品格的服裝（襪；M7-small-16）
+    if (!item || !wearsOnAccessorySlot(item)) return blocked('這一件不能穿戴。')
     const tags = item.tags ?? []
     const target = tags.includes('acc:neck') ? 'neck' : tags.includes('acc:leg') ? 'leg' : GENERIC_ACCESSORY_SLOTS.find((s) => !gear.acc[s] && !topLockOf(gear, s))
     if (!target) return blocked(GENERIC_ACCESSORY_SLOTS.some((s) => topLockOf(gear, s)) ? (lockBlock(k, state, actor, gear, GENERIC_ACCESSORY_SLOTS) ?? '通用的飾品格被鎖住了。') : `通用的飾品格滿了（${GENERIC_ACCESSORY_SLOTS.length} 格）。`)
