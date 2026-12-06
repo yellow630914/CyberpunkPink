@@ -68,6 +68,6 @@ describe('正式世界開局：七個出身的中間人看板', () => {
     const g = newFormal()
     const w = g.contentWarnings().filter((x: string) => /^commission_type\/.*fits/.test(x))
     console.log('fits warnings', w)
-    expect(w.filter((x: string) => !x.includes('ct_type_smear'))).toEqual([])
+    expect(w).toEqual([])
   })
 })

@@ -58,7 +58,7 @@ function draftFor(g: Game, origin: string): CreationDraft {
     attrBonus[a] = (attrBonus[a] ?? 0) + 1
     free--
   }
-  const o = g.k.content.get<{ favor?: { choose_one?: string[] } }>('origin', origin)
+  const o = g.k.content.get<{ id: string; favor?: { choose_one?: string[] } }>('origin', origin)
   const favor = o?.favor?.choose_one?.[0]
   return { name: '露', gender: 'female', age: 24, origin, ...(favor ? { originChoice: { favor } } : {}), attrPick, attrBonus, skills: {}, perks: [] }
 }
@@ -214,7 +214,7 @@ describe('探針：正式世界的兩個阻斷', () => {
       const gg = start(o)
       const fx = String((FORMAL.content.origin!.find((x) => x.id === o) as { fixer: string }).fixer)
       const view = fixerBoard(gg.k, gg.state, fx)
-      w(`| ${fx}（出身 ${o}） | ${gg.k.content.get<{ kinds: string[] }>('fixer', fx)!.kinds.length} | ${eligibleTypes(gg.k, gg.k.content.get('fixer', fx) as never).length} | open=${view.open} offers=${view.offers.length} rep=${view.rep}${view.reason ? ` reason=${view.reason}` : ''} |`)
+      w(`| ${fx}（出身 ${o}） | ${gg.k.content.get<{ id: string; kinds: string[] }>('fixer', fx)!.kinds.length} | ${eligibleTypes(gg.k, gg.k.content.get('fixer', fx) as never).length} | open=${view.open} offers=${view.offers.length} rep=${view.rep}${view.reason ? ` reason=${view.reason}` : ''} |`)
     }
     const reasons = new Map<string, number>()
     for (const fx of fixers) {
@@ -222,7 +222,7 @@ describe('探針：正式世界的兩個阻斷', () => {
       per.push('', `### ${fx.id}（${fx.name ?? ''}；${fx.district ?? ''}/${fx.block ?? ''}）`, '', `- kinds：${fx.kinds.join('、') || '（無）'}；eligibleTypes：${types.map((t) => t.id).join('、') || '（無）'}`)
       for (const kind of fx.kinds) {
         if (!types.some((t) => t.id === kind)) {
-          const t = g.k.content.get<{ stages?: unknown[]; extra?: unknown[] }>('commission_type', kind)
+          const t = g.k.content.get<{ id: string; stages?: unknown[]; extra?: unknown[] }>('commission_type', kind)
           per.push(`- 類型 ${kind}：不在 eligibleTypes（${t ? `stages ${t.stages?.length ?? 0}、extra ${t.extra?.length ?? 0}` : '內容裡沒有這個類型'}）`)
         }
       }

@@ -16,8 +16,8 @@ import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationBlocks, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
 import { sleepDraft } from '../../src/features/rest'
-import { accept, board, go, latestJob } from '../../src/features/fixer'
-import { eligibleTypes, pushedOffer } from '../../src/features/fixer/gen'
+import { accept, board, go, latestJob, readFixer } from '../../src/features/fixer'
+import { eligibleTypes } from '../../src/features/fixer/gen'
 import { payOptions } from '../../src/features/fixer/board'
 import { defeatOf, acceptDefeat } from '../../src/features/defeat'
 import { chooseOption, eventView } from '../../src/features/director'
@@ -27,6 +27,10 @@ import { actNode, openNode, windowOf } from '../../src/features/quest/run'
 import { startBlock, startPlan } from '../../src/features/quest/start'
 import { dressDraft } from '../../src/features/gear/dress'
 import { meterOf } from '../../src/core/state/meters'
+import { chooseBranch, chooseFace, readRun } from '../../src/features/commission'
+import { exploreFeature } from '../../src/features/explore'
+import { markerByMark } from '../../src/testkit/steps'
+import type { Report } from '../../src/core/types'
 import { pcOriginMarks } from '../../src/features/creation/origin'
 import { currentMapKind } from '../../src/features/quest/run'
 import { stationHere, stationsOf, transitOf } from '../../src/features/transit/model'
@@ -68,7 +72,7 @@ function draftFor(g: Game, origin: string): CreationDraft {
     attrBonus[a] = (attrBonus[a] ?? 0) + 1
     free--
   }
-  const origin0 = g.k.content.get<{ favor?: { choose_one?: string[] } }>('origin', origin)
+  const origin0 = g.k.content.get<{ id: string; favor?: { choose_one?: string[] } }>('origin', origin)
   const favor = origin0?.favor?.choose_one?.[0]
   return { name: '露', gender: 'female', age: 24, origin, ...(favor ? { originChoice: { favor } } : {}), attrPick, attrBonus, skills: {}, perks: [] }
 }
@@ -82,6 +86,131 @@ function systemDraft(action: string, changes: unknown[], summary: string) {
 function bypassPlace(g: Game, block: string, facility?: string, why = '繞過'): void {
   const district = String((C.block ?? []).find((b) => b.id === block)?.district ?? '')
   g.commit(systemDraft('test.bypass_place', [{ op: 'location', to: { district, block, ...(facility ? { facility } : {}) } }], `（${why}）角色被放到 ${block}${facility ? ` 的 ${facility}` : ''}。`) as never)
+}
+
+/** 沿街區出口（BFS）走到指定的街區：逐段走出口，每段之後把眼前的事走完。 */
+function walkToBlock(g: Game, target: string, notes: string[], banned: Set<string> = new Set(), depth = 0): void {
+  const here = String(g.state.location.block ?? '')
+  if (here === target) return
+  if (depth > 8) throw new Error(`沿出口走到 ${target} 超過 8 段`)
+  // 第一段的出口若走不到（gridMove 拒絕），就換一個出口重試（banned 記下走不到的 出口）
+  const seen = new Set([here])
+  let queue: { block: string; path: string[] }[] = [{ block: here, path: [] }]
+  let found: { block: string; path: string[] } | undefined
+  while (queue.length && !found) {
+    const next: typeof queue = []
+    for (const cur of queue) {
+      if (cur.block === target) { found = cur; break }
+      const exits = ((C.block ?? []).find((b) => b.id === cur.block) as { exits?: Record<string, { to: string }> } | undefined)?.exits ?? {}
+      for (const [key, e] of Object.entries(exits)) {
+        if (cur.block === here && banned.has(`${here}:${key}`)) continue
+        if (!seen.has(e.to)) { seen.add(e.to); next.push({ block: e.to, path: [...cur.path, key] }) }
+      }
+    }
+    queue = next
+  }
+  if (!found) throw new Error(`沿出口找不到街區 ${target}（從 ${here} 出發）`)
+  const first = found.path[0]!
+  try {
+    walkTo(g, first)
+  } catch {
+    banned.add(`${here}:${first}`)
+    walkToBlock(g, target, notes, banned, depth + 1)
+    return
+  }
+  clearPending(g, notes)
+  // 站在那個出口的格子上（剛從另一邊進來）時，走過去不會換街區：這個出口不算，換別的
+  if (String(g.state.location.block ?? '') === here) {
+    banned.add(`${here}:${first}`)
+    walkToBlock(g, target, notes, banned, depth + 1)
+    return
+  }
+  notes.push(`走出口 ${first}：${here} → ${String(g.state.location.block ?? '?')}（目標 ${target}，還要 ${found.path.length - 1} 段）`)
+  if (found.path.length > 1) walkToBlock(g, target, notes, new Set(), depth + 1)
+  else notes.push(`沿出口走到委託的街區 ${target}（出口 ${first}，走了 ${depth + 1} 段）`)
+}
+
+/** 委託的階段輸了：戰敗事件照第一個選得了的選項走完，最後「接受結果」。 */
+function takeDefeat(g: Game, notes: string[]): void {
+  const d = defeatOf(g.state)
+  let n = 0
+  while (eventView(g.k, g.state) && n++ < 10) {
+    const ev = eventView(g.k, g.state)!
+    const o = ev.options.find((x) => !x.locked)
+    if (!o) throw new Error(`委託戰敗事件 ${ev.event} 的選項都選不了`)
+    g.commit(chooseOption(g.k, g.state, o.id))
+  }
+  if (defeatOf(g.state)) g.commit(acceptDefeat(g.k, g.state))
+  notes.push(`委託階段戰敗：${d?.event ?? '（沒有戰敗事件）'}，已接受結果`)
+}
+
+/**
+ * 玩一階段（強攻一路打到底），和 playStage 同一條路，只是每一步之前把眼前的事先走完
+ * （playStage 的中途事件會擋住下一步：「眼前有一件事要先回應」）。
+ */
+async function playStageSafe(g: Game, notes: string[]): Promise<Report[]> {
+  const out: Report[] = []
+  const cp = () => clearPending(g, notes)
+  // 回傳 false：輸了（戰敗等著，由呼叫的人處理）
+  const settle = async (): Promise<boolean> => {
+    for (let i = 0; i < 6 && g.battle; i++) {
+      const r = await fightOut(g)
+      if (!r) throw new Error('階段的戰鬥沒有開起來')
+      out.push(...r.reports)
+      if (r.outcome !== 'win') { notes.push(`階段的戰鬥輸了（${r.outcome}）：走戰敗`); return false }
+      cp()
+    }
+    return true
+  }
+  cp()
+  out.push(...g.commit(chooseFace(g.k, g.state, 'meat')))
+  cp()
+  out.push(...g.commit(chooseBranch(g.k, g.state, 'assault')))
+  cp()
+  if (!(await settle())) return out
+  const run = readRun(g.state)
+  if (!run || run.step !== 'play') return out
+  const face = run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } }
+  if (face.post) {
+    out.push(...walkTo(g, face.post))
+    cp()
+    if (!(await settle())) return out
+  }
+  if (readRun(g.state)?.step === 'play' && face.goal) {
+    out.push(...walkTo(g, face.goal.at))
+    cp()
+    if (!(await settle())) return out
+    if (face.goal.kind === 'take') { out.push(...g.commit(exploreFeature.useHere(g.k, g.state, 'take'))); cp() }
+    const exit = markerByMark(g, 'X')
+    if (exit) { out.push(...walkTo(g, exit)); cp() }
+    if (!(await settle())) return out
+  }
+  return out
+}
+
+/** 先走出口；出口走不到就改搭地鐵。兩樣都不通就丟錯（記成斷點）。 */
+function goToCommission(g: Game, target: string, notes: string[]): void {
+  try {
+    walkToBlock(g, target, notes)
+  } catch (e) {
+    notes.push(`出口走不到委託街區（${(e as Error).message}），改搭地鐵`)
+    metroTo(g, target, notes)
+  }
+}
+
+/** 走不到（出口不通）時改搭地鐵：從這一街區的站，搭到目標街區的站（同一條線）。 */
+function metroTo(g: Game, target: string, notes: string[]): void {
+  const here = String(g.state.location.block ?? '')
+  const from = stationsOf(g.k).find((s) => s.block === here)
+  const to = stationsOf(g.k).find((s) => s.block === target)
+  if (!from || !to) throw new Error(`沒有 ${from ? '' : '這裡'}${to ? '' : '目標'}的站，地鐵也到不了 ${target}`)
+  const line = from.lines.map((l) => l.line).find((l) => to.lines.some((x) => x.line === l))
+  if (!line) throw new Error(`${here} 的站與 ${target} 的站沒有同一條線`)
+  if (from.at) { walkTo(g, from.at); clearPending(g, notes) }
+  const stopId = (C.transit_line ?? []).find((l) => l.id === line) as unknown as { stops: { id: string; block: string }[] }
+  const dest = stopId.stops.find((s) => s.block === target)!
+  rideStops(g, line, dest.id, notes)
+  notes.push(`搭地鐵 ${line} 到委託的街區 ${target}`)
 }
 
 /** 沿街區出口（BFS）走到最近有站的街區：逐段走出口，再走到站的標記；本街區有站就只走到站的標記。 */
@@ -215,7 +344,8 @@ function runRoute(origin: string, body: (step: StepFn, g: Game, route: string[],
       return await f.step(label, () => { clearPending(g, notes); return fn() })
     } catch (e) {
       if (label.startsWith('建角')) throw e
-      notes.push(`${SOFT}「${label}」：${(e as Error).message.replace(/^冒煙「[^」]*」斷在第 \d+ 步「[^」]*」（[^）]*）：/, '')}`)
+      const where = ((e as Error).stack ?? '').split('\n').slice(1, 3).map((x) => x.trim()).join(' ← ')
+      notes.push(`${SOFT}「${label}」：${(e as Error).message.replace(/^冒煙「[^」]*」斷在第 \d+ 步「[^」]*」（[^）]*）：/, '')}${process.env.SMOKE_STACK ? `【${where}】` : ''}`)
       return undefined
     }
   }
@@ -269,6 +399,27 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           mark('換衣服')
         })
 
+        // 委託要真的走完：接（挑有地面面 meat 的那件，網內委託不挑）→ 出發 → 地面面打完 → 結算拿錢；再接一件打輸一次。
+        // 接在移動之前（出發從家這一側走得到委託的街區）。
+        type BoardRow = { id: string; fixer: string; block?: string | null; offer: unknown }
+        const hasMeat = (r: BoardRow): boolean => {
+          const c = (r.offer as { commission?: { stages?: { faces?: Record<string, unknown> }[] } }).commission
+          return !!c?.stages?.[0]?.faces?.meat
+        }
+        const acceptMeat = (): void => {
+          const view = board(g.k, g.state, fixerId)
+          const row = (view.offers as unknown as BoardRow[]).find((r) => !r.block && hasMeat(r))
+          if (!row) throw new Error(`看板沒有接得了、有地面面的委託（${view.offers.length} 件，${view.open ? '開著' : view.reason ?? '關著'}）`)
+          g.commit(accept(g.k, g.state, { id: row.id, fixer: row.fixer }, { pay: payFor(g, row.offer as never, fixerRow?.npc ?? '') } as never))
+        }
+        // 進帳可能是現金或帳戶（cred）：兩者加總看
+        const cashNow = (): number => { const m = (g.state as unknown as { money: { cash: number; cred: number } }).money; return m.cash + m.cred }
+        let cashBefore = 0
+        await step(`委託・接（中間人 ${fixerId}）`, () => {
+          acceptMeat()
+          mark('接委託')
+        })
+
         // 3. 移動到別的區：正常的（計程車只載去過的站）不行就繞過（標記）
         let movedOk = false
         await step('移動到別的區（計程車）', () => {
@@ -280,18 +431,17 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           mark('移動（計程車）')
           movedOk = true
         })
-        if (!movedOk && origin === 'under') {
-          // IMP-55：under 的地下層與地面不相連，等資料補上再走；這一步標「等 IMP-55」，不硬繞
-          notes.push('等 IMP-55：under 的地下層與地面不相連，移動（地鐵）先不走')
-          mark('等 IMP-55（under 移動）')
-        } else if (!movedOk) {
-          await step('移動到有站的街區（沿出口走）', () => {
-            moveAway(g, notes)
-            mark('沿出口走到站')
-          })
+        if (!movedOk) {
           await step('繞過：開局沒錢，補 500 付車資', () => {
             g.commit(systemDraft('test.bypass_fare', [{ op: 'cred', delta: 500 }], '（繞過）開局帳戶是 0，測試補 500 付車資。') as never)
             mark('繞過：付車資')
+          })
+          await step('移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）', () => {
+            const job = latestJob(g.state)
+            const cb = job?.commission.block
+            if (typeof cb === 'string' && cb) goToCommission(g, cb, notes)
+            else moveAway(g, notes)
+            mark('沿出口走到站')
           })
           await step('移動（地鐵，到另一站）', () => {
             const onStation = stationHere(g.k, g.state)
@@ -305,30 +455,64 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
         }
 
         // 4. 委託：under 的網內委託先標「等網內步驟」，不接；其他照看板（B2：看板空，標繞過的模板）
-        let accepted = false
-        if (origin === 'under') {
-          notes.push('等網內步驟：under 的第一件委託是網內（fx_bookshop），不接，之後戰鬥用直接開打')
-        } else {
-          await step(`委託（中間人 ${fixerId}）`, () => {
-            const view = board(g.k, g.state, fixerId)
-            const row = view.offers.find((r) => !r.block)
-            if (!row) throw new Error(`看板沒有接得了的委託（${view.open ? '開著' : view.reason ?? '關著'}，${view.offers.length} 件，信譽 ${view.rep}）`)
-            g.commit(accept(g.k, g.state, { id: row.id, fixer: row.fixer }, { pay: payFor(g, row.offer as never, fixerRow?.npc ?? '') } as never))
-            accepted = true
-            mark('接委託')
-          })
-          if (!accepted) {
-            await step('繞過（B2）：模板生成的委託', () => {
-              const fx = g.k.content.get<{ id: string; kinds: string[]; npc: string }>('fixer', fixerId)
-              if (!fx) throw new Error(`沒有中間人 ${fixerId}`)
-              const types = eligibleTypes(g.k, fx)
-              const offer = types.length ? pushedOffer(g.k, g.state, fx as never, `formal-full/${origin}`, types[0]!.id) : null
-              if (!offer) throw new Error(`生成失敗（可生成的類型 ${types.length}：${types.map((t) => t.id).join('、')}）`)
-              g.commit(accept(g.k, g.state, { id: offer.id, fixer: fx.id }, { pay: payFor(g, offer as never, fx.npc) } as never))
-              mark(`繞過：生成的委託（${types[0]!.id}）`)
-            })
+        await step('委託・出發', () => {
+          const job = latestJob(g.state)
+          if (!job) throw new Error('接了之後手上沒有委託')
+          cashBefore = cashNow()
+          const cb = job.commission.block
+          if (typeof cb === 'string' && cb) goToCommission(g, cb, notes)
+          clearPending(g, notes)
+          const gr = g.commit(go(g.k, g.state, job.id))
+          const ev = eventView(g.k, g.state)
+          notes.push(`出發後：報告 ${gr.map((r) => r.outcome.summary).join('｜').slice(0, 160)}；副本 run ${readRun(g.state) ? '有' : '沒有'}；等著的事件 ${ev?.event ?? '無'}`)
+          mark(`出發（${job.title}）`)
+        })
+        await step('委託・地面面打完、結算', async () => {
+          // 委託有 3 個階段：每一階段都玩（playStage 只玩一階），直到委託不再 active
+          const rs: Report[] = []
+          for (let i = 0; i < 4 && latestJob(g.state)?.status === 'active'; i++) {
+            rs.push(...(await playStageSafe(g, notes)))
+            if (defeatOf(g.state)) { takeDefeat(g, notes); break }
           }
-        }
+          notes.push(`階段玩完：${latestJob(g.state)?.status ?? '?'}（共 ${rs.length} 份報告）`)
+          notes.push(`結算相關報告：${rs.map((r) => r.outcome.summary).filter((s) => /報酬|入帳|付|款|錢|帳戶|現金|結算/.test(s)).slice(-3).join('｜') || '無'}`)
+          const job = latestJob(g.state)
+          notes.push(`委託狀態 ${job?.status ?? '?'}；現金 ${cashBefore} → ${cashNow()}`)
+          if (!job || (job.status !== 'done' && job.status !== 'failed')) throw new Error(`階段打完但委託狀態是 ${job?.status ?? '沒有'}`)
+          mark(job.status === 'done' ? '委託做完' : '委託失敗（階段輸了，接受結果）')
+        })
+        await step('委託・回報拿錢（結算）', () => {
+          const job = latestJob(g.state)!
+          const pend = readFixer(g.state).pending
+          notes.push(`結算：委託狀態 ${job.status}；待領 ${pend.length} 件（${pend.map((p) => p.outcome).join('、') || '無'}）；現金＋帳戶 ${cashBefore} → ${cashNow()}（扣了開銷的話會減少，這不算斷點）`)
+          if (job.status === 'done') mark('委託拿錢')
+          else mark('委託失敗的結算')
+        })
+        // 第二件：打輸一次（地面面投降），確認委託失敗的結算或戰敗事件接得上
+        await step('委託・打輸一次（投降）', async () => {
+          acceptMeat()
+          const job = latestJob(g.state)!
+          const cb2 = job.commission.block
+          if (typeof cb2 === 'string' && cb2) goToCommission(g, cb2, notes)
+          clearPending(g, notes)
+          g.commit(go(g.k, g.state, job.id))
+          g.commit(chooseFace(g.k, g.state, 'meat'))
+          g.commit(chooseBranch(g.k, g.state, 'assault'))
+          await surrender(g)
+          const d = defeatOf(g.state)
+          const after = latestJob(g.state)
+          notes.push(`委託打輸：戰敗事件 ${d?.event ?? '無'}；委託狀態 ${after?.status ?? '?'}`)
+          if (!d && after?.status !== 'failed') throw new Error(`委託打輸之後既沒有戰敗事件也沒有失敗結算（狀態 ${after?.status ?? '?'}）`)
+          let n = 0
+          while (eventView(g.k, g.state) && n++ < 10) {
+            const ev = eventView(g.k, g.state)!
+            const o = ev.options.find((x) => !x.locked)
+            if (!o) throw new Error(`委託戰敗事件 ${ev.event} 的選項都選不了`)
+            g.commit(chooseOption(g.k, g.state, o.id))
+          }
+          if (defeatOf(g.state)) g.commit(acceptDefeat(g.k, g.state))
+          mark('委託打輸接上')
+        })
 
         // 5. 戰鬥：一般敵人打贏、具名的柊（en_nm_pth_gunner_2，defeat df_duel_hiiragi）打輸
         await step('戰鬥・一般敵人打贏', async () => {
