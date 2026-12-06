@@ -31,3 +31,26 @@
 ## 完成時回報
 
 改了哪些檔、測試結果、遇到的規格問題。
+
+## 做了什麼
+
+- `engine/src/features/gear/numbers.ts`：`scanFinds` 的判斷改成 `parts.every((p) => partUnscannable(p.part))`（從 `'../../core'` 匯入），更新函式上的註解。
+- `engine/src/features/cyberware/lock.ts`：`scanAnswer` 同樣改成 `partUnscannable`，更新函式上的註解。
+- `engine/tests/pending/M7-scan-block.test.ts` 用 `git mv` 搬到 `engine/tests/features/M7-scan-block.test.ts`（內容未動）。
+- 「沒有零件的當成掃得到」（`parts.length > 0 &&`）、強度與大小的門檻、一個掃得到的零件就整件掃得到，都沒動。沒有鎖住舊行為而需要改的既有測試。
+
+## 測試
+
+- `M7-scan-block`：3 條全綠（搬動前的 pending 跑法與搬動後的主套件都過）。
+- `tests/boundary/B013-bio-parts-not-scanned`、`tests/boundary/gear-concealment.boundary`、`tests/features/M4-cyber-lock`、`tests/features/M2-security`：5 檔 152 條全過。
+- 另跑 `tests/features/M1-gear*`、`M4-cyber*`、`M4-gear*`、`M6-gear*`、`M6-fix-mech*`、`tests/whitebox`（51 檔 1538 條）與 `M4-contract*`、`M7-small-10`、`M4-followups-2`（5 檔 146 條）：全過。
+- `npx tsc --noEmit`：0 錯。`npm run layers`（分層檢查）：30 條過。`python3 tools/docs/check.py`：0 個問題。`npm run check-pack -- --fill-legacy ../tools/import/out/all.pack.json`：退出碼 0，無錯。
+- 全套 `npm test` 未跑（照測試準則集中在 M 級收尾）。
+
+## 問題
+
+- 沒有。ITEMS 第 9 節與 EQUIPMENT 6.3 節和核心的 `partUnscannable` 一致。
+
+## 總指揮審定（2026-12-06）
+
+- 收下。gear 和 cyberware 的掃描改用核心的 partUnscannable，帶防掃描的零件現在真的掃不到。驗收 3 條轉綠，相關測試全過。
