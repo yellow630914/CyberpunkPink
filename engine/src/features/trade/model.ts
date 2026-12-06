@@ -6,7 +6,7 @@
 //   shop_type   { id, name, catalog: [物品的類別或標籤], buys: [...], grade_max, cash: boolean | 'only', scan_registered?, shop_mult, temper?: number | null }
 //   shop        { id, type, name, district, block?, facility?, owner?: npc, backer?: faction, fixed?: [物品 id], fixed_products?: [設計圖 id] }
 //               fixed_products：貨架上固定放的成品（M4-craft）：設計圖加它的原廠組合（stock），價錢是核心的 productPrice；買到的那一疊帶完整的 ProductData
-//               商品池（candidatesOf）也把有 stock 的設計圖成品算進去（M7-small-13）：武器 weapon、護甲 armor、護甲 0 的服裝 clothing、義體 mech 比對 catalog，等級不超過 grade_max；一件一個
+//               商品池（candidatesOf）也把有 stock 的設計圖成品算進去（M7-small-13）：武器 weapon、護甲 armor、護甲 0 的服裝 clothing、義體 mech 比對 catalog，等級不超過 grade_max；件數武器與護甲照類別的規則、義體 1 個
 //   trade_rule  { id: 'default', ... }（規則的數字，蓋掉下面的 DEFAULT_TRADE_RULES）
 // 物品多讀的欄位：price（沒有就不上架也不收）、trade_category?（貿易類別；沒寫的照 category 與 tags 推）、cargo?: true（貨物）、no_sell?（不能賣）。
 // 組裝出來的成品（背包裡 id 是設計圖、data 是 ProductData 的一疊；M4-craft）不是 item 的一筆：productItem 把設計圖當成一個物品看（類別照設計圖的種類：武器、護甲、義體是 part），

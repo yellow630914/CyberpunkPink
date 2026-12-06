@@ -25,7 +25,7 @@
 | 等級 | `grade_max`，和物品一樣 | |
 | 合法性 | 不另外篩 | 物品的商品池也沒有；TRADE 2「正規的店只賣到許可」由 `grade_max`（III 級以內）擋；黑市的信譽可見度（`blackVisible`）本來就看 `grade` 與 `legal`，貨架與結帳都照舊走它 |
 | 牌子 | 不分 | 商店資料沒有牌子欄；原廠直營「只賣自家的」暫時讀成什麼牌子都賣（TRADE 2 註明） |
-| 件數 | 一件成品 1 個（`stockRange`：`tags` 有 `product` 的 `[1, 1]`） | TRADE 2「裝備每件 1 個」；義體成品的 `category` 是 `part`，不處理會照零件算 2～5 個 |
+| 件數 | 武器與護甲照 `stock_by_category`（預設裝備每件 1 個）；義體成品 1 個（`stockRange`：`tags` 有 `product` 的） | TRADE 2「裝備每件 1 個」；義體成品的 `category` 是 `part`，不處理會照零件算 2～5 個 |
 
 `shop.fixed_products` 照舊：不管 `catalog` 與等級，固定放在貨架上；和商品池撞到同一件時不重複。
 

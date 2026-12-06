@@ -1431,26 +1431,39 @@
    - **戰敗**：`contract`（伊甸園的預設；它自己的篩選分支照 ENEMIES 第 6 節）。第 1～3 階段的戰敗 `fails_commission: true`，回退到進副本之前。**第 4 階段例外**：戰敗、或保管櫃被打到 0、被搬出晶片室時不回退，`fails_commission: false`，副本在這裡結束，照原本的「失敗」走（見下）。
    - **附帶條件**：`no_collateral`（店裡的人偶與留宿的客人一個都不能被打倒；違反時夢露親密度 −3）。
    - **直播目標**：`goal_escort_clean`（保管櫃整趟沒有被命中）、`goal_no_one_down`。夢露同意開播；開了直播時第 3 階段的輿論面開場聲量 +1。
-   - 成功：`fx_monroe_defended`；歷練點 35；夢露親密度 +8。
-   - 失敗：`fx_monroe_burned`，半夢燒掉一半，保管櫃被搬走，④ 的輿論戰對手強度 +1。戰敗事件 `contract`（伊甸園的預設；它自己的篩選分支照 ENEMIES 第 6 節）。
-3. **那捲帶子**｜at `block` 半夢（二樓夢露的房間）｜條件：`fx_monroe_defended` 或 `fx_monroe_burned`、夢露親密度 40｜kind `choice`。夢露把一捲標著年份的帶子放在桌上，菸嘴放在旁邊。帶子裡是她戴晶片的那十二年裡的一晚：她站在伊甸園拍賣台的旁邊，笑著替主持人遞上下一位人偶的名牌。她怕的是自己當年站在賣人的那一邊。
-   - ✕ 陪她看：定力（意志）DC 13。成功她看完，沒有哭，把菸點起來（`fx_monroe_tape_seen`，親密度 +8）；失敗她看到一半關掉，之後再試。
-   - ✕ 替她看，挑能說的告訴她：`fx_monroe_tape_told`，親密度 +5。
-   - ✕ 毀掉 ◌：`fx_monroe_tape_burned`。她說謝謝，從此不再提那十二年。④ 的「遷走」選項關閉，因為她不再肯為了留住過去搬家。
-   - 歷練點 20。
-4. **第五次**｜at `block` 半夢｜條件：任一 ③ 旗標、夢露親密度 60｜kind `choice` ＋ `opinion` 或委託副本。伊甸園換了做法：在契約季買下半夢那棟樓的租約，要她搬走。
-   - ✕ 守住：腳本化的輿論戰（造勢，6 回合）。議題「誰保管人偶的晶片」，分數 2；對手伊甸園，強度 2（`fx_monroe_burned` 時 3），從玩家對面開場。有 `fx_monroe_tape_seen` 時夢露上台說自己的事，開場多一張「說法」牌。贏了設 `fx_monroe_kept`。
-   - ✕ 遷走：選項立 `fx_monroe_pick_move`，接新點 ④a「遷走」（kind `commission`，委託 id `fx_monroe_c_move`，`requires: fx_monroe_pick_move`；AUDIT-quests Q13：選項不能帶委託副本；原本的「完成設 …」放那一點的 `success`：`fx_monroe_moved`）。委託內容：護送，主面現實，3 階段（出發前的安排〔現實、內海、輿論〕→ 路上〔現實〕→ 抵達〔現實〕），把人偶與保管櫃送到地下層的月台市，戰敗事件 `contract`。完成設 `fx_monroe_moved`。
-   - ✕ 放手：`fx_monroe_lost`。
-   - 歷練點 60（放手是 20）。
+   - 失敗時半夢燒掉一半，保管櫃被搬走，④ 的輿論戰對手強度 +1。戰敗事件 `contract`（伊甸園的預設；它自己的篩選分支照 ENEMIES 第 6 節）。
+   成功：設 `fx_monroe_defended`；歷練點 35；夢露親密度 +8。
+   失敗：設 `fx_monroe_burned`。
+3. **那捲帶子**｜at：`block` 中城段・北（半夢）｜條件：`fx_monroe_defended` 或 `fx_monroe_burned`；夢露親密度 40 以上｜kind：`choice`
+   二樓夢露的房間。夢露把一捲標著年份的帶子放在桌上，菸嘴放在旁邊。帶子裡是她戴晶片的那十二年裡的一晚：她站在伊甸園拍賣台的旁邊，笑著替主持人遞上下一位人偶的名牌。她怕的是自己當年站在賣人的那一邊。陪她看完，她沒有哭，把菸點起來；撐不住的話她看到一半關掉，之後再試。毀掉的話，她說謝謝，從此不再提那十二年；④ 的「遷走」選項關閉，因為她不再肯為了留住過去搬家。
+   選項：
+   - 陪她看（定力 DC 13）：成功：設 `fx_monroe_tape_seen`；夢露親密度 +8；歷練點 20
+   - 替她看，挑能說的告訴她：成功：設 `fx_monroe_tape_told`；夢露親密度 +5；歷練點 20
+   - 毀掉：成功：設 `fx_monroe_tape_burned`；歷練點 20
+4. **第五次**｜at：`block` 中城段・北（半夢）｜條件：`fx_monroe_tape_seen` 或 `fx_monroe_tape_told` 或 `fx_monroe_tape_burned`；夢露親密度 60 以上｜kind：`choice`
+   伊甸園換了做法：在契約季買下半夢那棟樓的租約，要她搬走。
+   選項：
+   - 守住：成功：設 `fx_monroe_pick_keep`
+   - 遷走（`flags_none: [fx_monroe_tape_burned]`）：成功：設 `fx_monroe_pick_move`
+   - 放手：成功：設 `fx_monroe_lost`；歷練點 20
+4a. **守住**｜同上｜條件：`fx_monroe_pick_keep`；`flags_none: [fx_monroe_burned]`｜kind：`opinion`
+   腳本化的輿論戰（造勢，6 回合）。議題「誰保管人偶的晶片」，分數 2；對手伊甸園，強度 2，從玩家對面開場。有 `fx_monroe_tape_seen` 時夢露上台說自己的事，開場多一張「說法」牌。
+   成功：設 `fx_monroe_kept`；歷練點 60。
+4b. **守住（燒過之後）**｜同上｜條件：`fx_monroe_pick_keep`；`fx_monroe_burned`｜kind：`opinion`
+   同 ④a，對手伊甸園的強度是 3。輸了，半夢被收走。
+   成功：設 `fx_monroe_kept`；歷練點 60。
+   失敗：設 `fx_monroe_lost`。
+4c. **遷走**｜同上｜條件：`fx_monroe_pick_move`｜kind：委託副本 `fx_monroe_c_move`
+   委託內容：護送，主面現實，3 階段（出發前的安排〔現實、內海、輿論〕→ 路上〔現實〕→ 抵達〔現實〕），把人偶與保管櫃送到地下層的月台市，戰敗事件 `contract`。（AUDIT-quests Q13：選項不能帶委託副本。）
+   成功：設 `fx_monroe_moved`；歷練點 60。
 
 **結局**
 
-| 結局 | 條件 | 效果 | 計數器 | 報酬 |
-|---|---|---|---|---|
-| 半夢存續 | `fx_monroe_kept` | 四十二番街的伊甸園敵對值 +10；半夢在玩家的據點列表裡多一個「可以藏人」的去處（住處「半夢的後間」，cpp-data 加一筆：四十二番街（街區 `b_kabuki42_mid_north`）、`level: 0`、`rent: 0`、`conceal` 照藏身處、`requires: flag fx_monroe_kept`；AUDIT-quests Q22） | `contract` −1 | 獨特零件「半夢・備用鎖」（II）；夢露給主角一格晶片保管櫃（安全的快取，戰敗不會被搜走） |
-| 遷到月台市 | `fx_monroe_moved` | 半夢在月台市重開，客人少了一半；琥珀跟著搬 | — | 同上的零件；一次 `cash +500`（夢露的委託報酬 +10% 的差額；地下層的門路） |
-| 被收走 | `fx_monroe_lost`，或 `fx_monroe_burned` 之後 ④ 輸了 | 半夢成了伊甸園的分店；夢露留在四十二番街發委託，不再收人偶的委託；琥珀的線照她的離開條件走 | `contract` +1 | — |
+- **半夢存續**（`fx_monroe_kept`）：伊甸園的敵對值 +10；`contract −1`；物品「半夢・備用鎖」。
+- **遷到月台市**（`fx_monroe_moved`）：物品「半夢・備用鎖」；C$500。
+- **被收走**（`fx_monroe_lost`）：`contract +1`。
+
+**備註**：半夢存續：伊甸園的敵對值是四十二番街的；半夢在玩家的據點列表裡多一個「可以藏人」的去處（住處「半夢的後間」，cpp-data 加一筆：四十二番街（街區 `b_kabuki42_mid_north`）、`level: 0`、`rent: 0`、`conceal` 照藏身處、`requires: flag fx_monroe_kept`；AUDIT-quests Q22）；夢露給主角一格晶片保管櫃（安全的快取，戰敗不會被搜走）；「半夢・備用鎖」是獨特零件（II）。遷到月台市：半夢在月台市重開，客人少了一半；琥珀跟著搬；C$500 是夢露的委託報酬 +10% 的差額（地下層的門路）。被收走（放手，或 `fx_monroe_burned` 之後 ④ 輸了）：半夢成了伊甸園的分店；夢露留在四十二番街發委託，不再收人偶的委託；琥珀的線照她的離開條件走。④a 沒燒過時輸了，原本沒寫結果，照輿論戰的通則可以再打。
 
 **可錯過／互斥／期限**：◌ ③ 毀掉帶子則 ④ 不能遷走；✕ ③ 三選一、④ 三選一；沒有期限。
 

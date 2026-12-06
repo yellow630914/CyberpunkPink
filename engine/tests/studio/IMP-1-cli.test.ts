@@ -18,7 +18,11 @@ import { USAGE, runCli } from '../../scripts/check-pack'
 
 type Rec = Record<string, any>
 const ENGINE = fileURLToPath(new URL('../..', import.meta.url))
-const SHELL = join(ENGINE, 'packs/base/pack.json')
+const FORMAL = join(ENGINE, 'packs/base/pack.json')
+/** 只有 manifest 的空殼（原本的 packs/base/pack.json；UI-formal-load 換成正式世界後，「規則包指名的 id 基本世界沒帶」改用這份記憶體裡的空殼驗）。 */
+const SHELL_TEXT = JSON.stringify({ format: 'cpp-worldpack', id: 'base', name: '基本世界', version: 1, role: 'base', content: {} })
+const SHELL = 'packs/base/shell.json'
+const formalInput = (): PackInput => ({ path: FORMAL, text: readFileSync(FORMAL, 'utf8') })
 
 const env = { tables: FIELD_TABLES, features: allFeatures(), legacyBase: BASE_PACK }
 const RULES: PackInput = { path: '@rules', value: RULES_PACK }
@@ -218,42 +222,56 @@ describe('不變式 2033：多個包照順序疊（後面的看得到前面的�
   })
 })
 
-describe('不變式 2034：空殼正式包（engine/packs/base/pack.json）', () => {
-  const shell = (): Rec => JSON.parse(readFileSync(SHELL, 'utf8'))
+describe('不變式 2034：正式基本世界（engine/packs/base/pack.json）', () => {
+  const formal = (): Rec => JSON.parse(readFileSync(FORMAL, 'utf8'))
 
-  it('檔案在、manifest 合格、role base、id base、沒有內容；匯入器的 parsePackJson 讀得進來（只差 role）', () => {
-    expect(existsSync(SHELL)).toBe(true)
-    const p = shell()
-    expect(p).toMatchObject({ format: 'cpp-worldpack', id: 'base', role: 'base', version: 1, content: {} })
+  it('檔案在、manifest 合格、role base、id base；有內容；匯入器的 parsePackJson 讀得進來（只差 role）', () => {
+    expect(existsSync(FORMAL)).toBe(true)
+    const p = formal()
+    expect(p).toMatchObject({ format: 'cpp-worldpack', id: 'base', role: 'base', version: 1 })
+    expect(Object.keys(p.content).length).toBeGreaterThan(40)
     const r = parsePackJson(JSON.stringify({ ...p, role: 'player', id: 'x_base' }))
     expect(r.ok).toBe(true)
   })
 
-  it('--fill-legacy：過；補的是暫定基本世界的每個種類（輸入什麼都沒寫）', () => {
-    const r = run([{ path: SHELL, text: readFileSync(SHELL, 'utf8') }], 'base', [RULES], true)
+  it('嚴格（不補暫定資料）：疊在規則包上載入 0 錯；有載入報告、兩包都在；規則包指名的 14 個 id 都有', () => {
+    const r = run([formalInput()], 'base', [RULES], false)
     expect(r.errors).toEqual([])
-    expect(r.stackedOn).toEqual(['rules', FILL_PACK_ID])
-    expect(r.filled).toEqual(Object.entries(BASE_PACK.content).filter(([, l]) => l.length > 0).map(([k]) => k).sort())
-    expect(r.counts.total.entries).toBe(0)
-    expect(r.load!.packs.map((p) => p.id)).toEqual(['rules', FILL_PACK_ID, 'base'])
+    expect(r.ok).toBe(true)
+    expect(r.filled).toEqual([])
+    expect(r.stackedOn).toEqual(['rules'])
+    expect(r.load).not.toBeNull()
+    expect(r.load!.packs.map((p) => p.id)).toEqual(['rules', 'base'])
+    expect(r.notes.join('\n')).not.toMatch(/不自給自足/)
+    const content = formal().content as Rec
+    for (const [kind, want] of Object.entries(RULE_NEEDS)) for (const id of want) expect(content[kind].some((e: Rec) => e.id === id)).toBe(true)
   })
 
-  it('不補（嚴格）：規則包引用基本世界的 faction、item、enemy 共 27 條（全部列出、沒有載入報告）；每條直接講哪條規則要哪個 id，notes 提示「一定要帶它或蓋掉」，--fill-legacy 說是權宜做法（IMP-8-check-pack）', () => {
-    const r = run([{ path: SHELL, text: readFileSync(SHELL, 'utf8') }], 'base', [RULES], false)
-    expect(r.ok).toBe(false)
-    expect(r.errors.length).toBe(27)
-    expect(r.errors.every((e) => e.source === 'load' && e.pack === 'rules' && e.file === '@rules' && /^規則包的 \S+\/\S+.*要(勢力|物品|敵人)（(faction|item|enemy)） \S+，這個基本世界（含前面疊的包）裡沒有它。正式基本世界一定要帶它，或用自己的包蓋掉這條規則。$/.test(e.msg))).toBe(true)
-    expect(msgs(r).some((m) => /skill|attribute/.test(m))).toBe(false)
-    expect(r.load).toBeNull()
-    const n = r.notes.join('\n')
-    expect(n).toMatch(/規則包不自給自足.*共 27 條.*faction 4 個.*item 7 個.*enemy 3 個.*正式基本世界一定要帶這些 id，或用自己的包蓋掉那幾條規則/)
-    expect(n).toMatch(/--fill-legacy.*轉換期的權宜做法/)
+  it('--fill-legacy 對正式包是空操作：正式包每個暫定種類都有，不補', () => {
+    const r = run([formalInput()], 'base', [RULES], true)
+    expect(r.errors).toEqual([])
   })
 
   it('player 模式（疊在規則包與暫定基本世界上）：過', () => {
-    const r = run([{ path: SHELL, text: readFileSync(SHELL, 'utf8') }], 'player', [RULES, BASE])
+    const r = run([formalInput()], 'player', [RULES, BASE])
     expect(r.errors).toEqual([])
     expect(r.inputs[0]).toMatchObject({ appliedId: 'chk_base', appliedRole: 'player' })
+  })
+
+  it('空殼（只有 manifest）：--fill-legacy 過、補的是暫定基本世界的每個種類；不補是規則包引用的 27 條斷引用（以前鎖著 packs/base/pack.json 的那條，改用記憶體裡的空殼）', () => {
+    const shell = { path: SHELL, text: SHELL_TEXT }
+    const f = run([shell], 'base', [RULES], true)
+    expect(f.errors).toEqual([])
+    expect(f.stackedOn).toEqual(['rules', FILL_PACK_ID])
+    expect(f.filled).toEqual(Object.entries(BASE_PACK.content).filter(([, l]) => l.length > 0).map(([k]) => k).sort())
+    expect(f.counts.total.entries).toBe(0)
+    const r = run([shell], 'base', [RULES], false)
+    expect(r.ok).toBe(false)
+    expect(r.errors.length).toBe(27)
+    expect(r.errors.every((e) => e.source === 'load' && e.pack === 'rules' && e.file === '@rules' && /^規則包的 \S+\/\S+.*要(勢力|物品|敵人)（(faction|item|enemy)） \S+，這個基本世界（含前面疊的包）裡沒有它。正式基本世界一定要帶它，或用自己的包蓋掉這條規則。$/.test(e.msg))).toBe(true)
+    expect(r.load).toBeNull()
+    expect(r.notes.join('\n')).toMatch(/規則包不自給自足.*共 27 條.*faction 4 個.*item 7 個.*enemy 3 個.*正式基本世界一定要帶這些 id，或用自己的包蓋掉那幾條規則/)
+    expect(r.notes.join('\n')).toMatch(/--fill-legacy.*轉換期的權宜做法/)
   })
 
   it('補缺只補輸入沒有寫的種類：輸入寫了 lore_entry 就不補 lore_entry（一筆都不混）；player 模式給 fillLegacy 不補、說明原因', () => {
@@ -354,13 +372,13 @@ describe('不變式 2036：命令列的外殼（參數、退出碼、輸出、--
 describe('不變式 2037：真正的入口 npm run check-pack（scripts/run-check-pack.mjs）', () => {
   const node = (args: string[], cwd = ENGINE) => spawnSync(process.execPath, [join(ENGINE, 'scripts/run-check-pack.mjs'), ...args], { cwd, encoding: 'utf8', env: { ...process.env, INIT_CWD: cwd }, timeout: 60_000 })
 
-  it('自證：@base 退出碼 0、stdout 是一份 JSON 報告；正式包空殼不補是 1、報告照樣印在 stdout（每次啟動要幾秒：vite 轉整個引擎，所以只跑兩次；退出碼 2 與 stderr 在 2036 直接叫 runCli 驗）', () => {
+  it('自證：@base 退出碼 0、stdout 是一份 JSON 報告；正式包 packs/base/pack.json 不補也是 0、報告印在 stdout（每次啟動要幾秒：vite 轉整個引擎，所以只跑兩次；退出碼 2 與 stderr 在 2036 直接叫 runCli 驗）', () => {
     const ok = node(['--compact', '@base'])
     expect(ok.status).toBe(0)
     expect(JSON.parse(ok.stdout)).toMatchObject({ format: PACK_CHECK_FORMAT, ok: true, errorCount: 0 })
-    const shell = node(['--compact', 'packs/base/pack.json'])
-    expect(shell.status).toBe(1)
-    expect(JSON.parse(shell.stdout)).toMatchObject({ ok: false, mode: 'base' })
+    const formal = node(['--compact', 'packs/base/pack.json'])
+    expect(formal.status).toBe(0)
+    expect(JSON.parse(formal.stdout)).toMatchObject({ ok: true, mode: 'base', errorCount: 0 })
   }, 60_000)
 
   it('package.json 有 check-pack 這個 script，指到 scripts/run-check-pack.mjs', () => {
@@ -381,7 +399,7 @@ const RULE_NEEDS: Record<string, string[]> = {
 const NEEDED = Object.values(RULE_NEEDS).flat()
 /** 暫定基本世界拿掉某一種的某一筆。 */
 const baseWithout = (kind: string, id: string): PackInput => ({ path: '@base', value: { ...BASE_PACK, content: { ...BASE_PACK.content, [kind]: (BASE_PACK.content as Rec)[kind].filter((e: Rec) => e.id !== id) } } })
-const shellInput = (): PackInput => ({ path: SHELL, text: readFileSync(SHELL, 'utf8') })
+const shellInput = (): PackInput => ({ path: SHELL, text: SHELL_TEXT })
 
 describe('不變式 2048：規則包指名的內容不在基本世界裡——哪條規則（種類＋id＋欄位）要哪個 id，並提示怎麼辦', () => {
   it('空殼：14 個 id 一個不漏地被點名；每條錯帶規則的種類、id、欄位（path）與「要 X Y」；正式基本世界一定要帶它或蓋掉那條規則', () => {
@@ -429,13 +447,13 @@ describe('不變式 2048：規則包指名的內容不在基本世界裡——�
 
 describe('不變式 2049：base 模式檢查正式基本世界時，規則包永遠疊在下面一起看', () => {
   it('命令列預設的 stack 就是規則包（base 模式）；報告的 stackedOn 是 [rules]', () => {
-    const r = runCli(['--compact', '--fill-legacy', SHELL], ENGINE)
+    const r = runCli(['--compact', '--fill-legacy', FORMAL], ENGINE)
     const rep = JSON.parse(r.stdout) as PackCheckReport
     expect(rep.stackedOn[0]).toBe('rules')
     expect(rep.stack.map((p) => p.path)).toEqual(['@rules'])
-    const strict = JSON.parse(runCli(['--compact', SHELL], ENGINE).stdout) as PackCheckReport
+    const strict = JSON.parse(runCli(['--compact', FORMAL], ENGINE).stdout) as PackCheckReport
     expect(strict.stackedOn).toEqual(['rules'])
-    expect(strict.errorCount).toBe(27)
+    expect(strict.errorCount).toBe(0)
     expect(r.code).toBe(0)
   })
 

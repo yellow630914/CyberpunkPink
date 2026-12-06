@@ -12,8 +12,8 @@
 | QUESTS | 122 條全擋 | 122 條全擋（DOC-Q2 重寫後才進；新規則已共用） |
 | 單元測試 | — | 612 個全過（新增 `tools/import/tests/test_imp44.py` 16 個、test_imp38 兩個） |
 | `tools/docs/check.py` | — | 63 個檔案 0 個問題 |
-| `check-pack` | — | 1 個錯誤，**不是任務的**：`event/hm_nb_rei` 的 `start_commission.fixer` 寫 `npc_kuga`，要寫中間人 id `fx_kuga`（EVENTS_CITY 2527 行的事件，轉換器是 events.py；不是我的檔）。其餘 0 錯 |
-| 長冒煙 `real-pack-smoke` | — | 4 個全過，**但**要先把總包裡那一個 `npc_kuga` 換成 `fx_kuga`（我在總包檔上手動換過，沒動任何原始檔；重跑 build_all 會回到有錯的狀態，要等事件那邊修） |
+| `check-pack`（不加 --fill-legacy） | — | 0 錯（中途一度有 `event/hm_nb_rei` 的 `fixer: npc_kuga`，是別人的事件，後來他們修掉了） |
+| 長冒煙 `real-pack-smoke` | — | 4 個全過（含「每條任務線的第一個任務點開一次」，總包有 44 條 BOND 線） |
 
 ## 轉換器做了什麼（QUESTS 與 BOND 共用）
 
@@ -85,3 +85,17 @@
 - 新：`tools/import/lib/q_place.py`、`tools/import/dict/quest_places.json`、`tools/import/tests/test_imp44.py`
 - 改：`tools/import/quests.py`、`tools/import/lib/q_lang.py`、`tools/import/tests/test_imp38.py`、`docs/content/BOND_QUESTS.md`（只動上表的行）、`docs/systems/DATA.md`（14.4 節末加「地點文字的對法」）
 - 沒動：`engine/src`、`ui/`、`docs/content/QUESTS.md`
+
+## 總指揮審定（2026-12-06）
+
+- 收下。BOND 的 44 條線全部進包，有 145 個任務點，其中 78 個帶成人場景；hold 0 條，check-pack 0 錯。地點對法（q_place）已寫進 DATA 14.4。
+- 問題 1：照字面讀，「另外」表示加在「同上」之上，所以是 +14。
+- 問題 2：只寫屬性的檢定對到基本功：智識對調查、洞察對街頭直覺、意志對定力、反應對操縱。照這個對法定案。
+- 問題 3：nb_lulu 第 2 步的「露露的親密度 30 以上 −2」當成敘述就好，算近似。
+- 問題 4：引擎沒有的開頭條件，接受少寫一條，算近似，列進總表。
+- 問題 5：交給 IMP-46。`ev_ad_bond_haruka`、`ev_ad_bond_k` 這兩件事件發生時立旗標，任務開頭改讀這個旗標。
+- 問題 6：照開頭的酒吧規則。
+- 問題 7：沒有固定人物的成人場景圈、折扣類獎勵，保留成敘述，算近似。
+- 沒做的部分交給 IMP-46：
+  - os_、ex_、vl_ 這 22 條線（使用者說過不能漏，要全部進包）。
+  - Q-D 的 ④⑤ 要逐項展開。

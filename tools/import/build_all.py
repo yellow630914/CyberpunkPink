@@ -106,13 +106,13 @@ def compose(out: str) -> dict:
     return counts
 
 
-FORMAL_PATH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'engine', 'packs', 'base', 'pack.formal.json')
+FORMAL_PATH = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'engine', 'packs', 'base', 'pack.json')
 
 
 def write_formal(out: str, path: str = FORMAL_PATH) -> int:
-    """IMP-40：把 out/all.pack.json 寫成正式基本包（engine/packs/base/pack.formal.json）。
+    """IMP-40：把 out/all.pack.json 寫成正式基本包（engine/packs/base/pack.json）。
     行格式：每個種類一行開頭、每一筆一行（不縮排）；內容與總包逐筆相同，改一筆只動一行，diff 小。
-    寫到 pack.formal.json 而不是 pack.json：pack.json 是空殼，IMP-1-cli 測試（不變式 2034、2037）鎖著它（出處：dev/work/IMP-40-formal-base.md）。"""
+    （原本寫 pack.formal.json、pack.json 是空殼；UI-formal-load 換掉空殼後直接寫 pack.json。）"""
     p = pack.read_pack(os.path.join(out, 'all.pack.json'))
     dump = lambda v: json.dumps(pack.js_normalize(v), ensure_ascii=False, separators=(',', ':'))
     head = [f'"{k}":{dump(p[k])}' for k in ('format', 'id', 'name', 'version', 'role', 'adult', 'needs') if p.get(k) is not None]
@@ -139,7 +139,7 @@ def main(argv=None) -> int:
     print('all.pack.json：' + '、'.join(f'{k} {n}' for k, n in counts.items()))
     print(f'（共 {len(counts)} 種、{sum(counts.values())} 筆）')
     size = write_formal(a.out)
-    print(f'engine/packs/base/pack.formal.json：{size} 位元組')
+    print(f'engine/packs/base/pack.json：{size} 位元組')
     return 0
 
 
