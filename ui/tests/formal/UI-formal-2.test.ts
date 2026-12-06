@@ -168,6 +168,9 @@ describe('建角的出身讀引擎現在的 origin', () => {
       s.pickOrigin(c.id)
       expect((s.origin as Rec).name).toBe(c.name)
       expect((s.origin as Rec).home).toBe(c.home)
+      // 附註（class_note）原樣另列一行，「起始身分」只是身分本身
+      expect((s.origin as Rec).note).toBe(c.class_note ?? '')
+      expect((s.origin as Rec).status).toBe(c.status === 'citizen' ? '市民' : '無籍')
     }
     h.unmount()
   })
