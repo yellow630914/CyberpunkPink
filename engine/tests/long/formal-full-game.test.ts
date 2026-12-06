@@ -26,6 +26,7 @@ import { stockOf } from '../../src/features/trade/model'
 import { actNode, openNode, windowOf } from '../../src/features/quest/run'
 import { startBlock, startPlan } from '../../src/features/quest/start'
 import { dressDraft } from '../../src/features/gear/dress'
+import { meterOf } from '../../src/core/state/meters'
 import { stationHere, stationsOf, transitOf } from '../../src/features/transit/model'
 import { taxi } from '../../src/features/transit/trip'
 import { advance, alight, board as boardRide, wait } from '../../src/features/transit'
@@ -98,16 +99,21 @@ function clearPending(g: Game, notes: string[]): number {
 /** 地鐵一趟，每一步之後先把車上跳出來的事照第一選項走完。 */
 function rideStops(g: Game, line: string, dest: string, notes: string[]): void {
   const clear = () => clearPending(g, notes)
-  g.commit(boardRide(g.k, g.state, { line, pay: 'cred', dest }))
+  const sum = (r: { outcome: { summary: string } }[]) => r.map((x) => x.outcome.summary).join('｜')
+  const b = g.commit(boardRide(g.k, g.state, { line, pay: 'cred', dest }))
+  notes.push(`上車（board）回報：${sum(b).slice(0, 120)}`)
   clear()
-  g.commit(wait(g.k, g.state))
+  const w = g.commit(wait(g.k, g.state))
+  notes.push(`等車（wait）回報：${sum(w).slice(0, 120)}`)
   clear()
   for (let i = 0; i < 20; i++) {
     const r = g.commit(advance(g.k, g.state))
+    notes.push(`第 ${i + 1} 次 advance 回報：${sum(r).slice(0, 120)}`)
     clear()
     if (r.some((x) => x.outcome.summary.includes('這是你要去的那一站'))) break
   }
-  g.commit(alight(g.k, g.state))
+  const a = g.commit(alight(g.k, g.state))
+  notes.push(`下車（alight）回報：${sum(a).slice(0, 120)}`)
   clear()
 }
 
@@ -299,9 +305,20 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
         })
         await step('BOND 線・繞過補旗標後開一條', () => {
           const q = bonds.find((x) => (x.start?.requires?.flags ?? []).length > 0) ?? bonds[0]!
-          for (const f of q.start?.requires?.flags ?? []) g.commit(systemDraft('test.bypass_flag', [{ op: 'flag', key: `story:${f}`, value: true }], `（繞過）旗標 ${f}`) as never)
+          // 繞過（標明）：先把「契約農場的「巡視」」的結果旗標與派系好感補上，因為 bq 線的前置是它
+          const bypassChanges: unknown[] = [{ op: 'flag', key: 'story:fc_blackspring_escort', value: true }]
+          for (const f of ['fc_blackspring_released', 'fc_blackspring_returned', 'fc_blackspring_to_bare']) bypassChanges.push({ op: 'flag', key: `story:${f}`, value: true })
+          bypassChanges.push({ op: 'meter', kind: 'favor', key: 'blackspring', delta: 60 })
+          g.commit(systemDraft('test.bypass_prereq_patrol', bypassChanges as never, '（繞過）契約農場的「巡視」完成') as never)
+          const req = (q.start?.requires ?? {}) as { flags?: string[]; flags_any?: string[]; affinity?: Record<string, { min: number }> }
+          const flagKeys = [...(req.flags ?? []), ...(req.flags_any ?? []).slice(0, 1)]
+          for (const f of flagKeys) g.commit(systemDraft('test.bypass_flag', [{ op: 'flag', key: `story:${f}`, value: true }], `（繞過）旗標 ${f}`) as never)
+          for (const [npc, { min }] of Object.entries(req.affinity ?? {})) {
+            const now = meterOf(g.k, g.state, 'affinity', npc)
+            if (now < min) g.commit(systemDraft('test.bypass_affinity', [{ op: 'meter', kind: 'affinity', key: npc, delta: min - now }], `（繞過）${npc} 親密度補到 ${min}`) as never)
+          }
           const r = startBlock(g.k, g.state, q.id)
-          if (r !== null) throw new Error(`補了旗標還是擋：${r}`)
+          if (r !== null) throw new Error(`補了旗標與親密度還是擋：${r}`)
           const plan = startPlan(g.k, g.state, q.id)
           if (!plan) throw new Error('startPlan 回 null')
           g.commit(systemDraft('quest.start', plan.changes, `開始「${plan.title}」。`) as never)
@@ -358,6 +375,22 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             const flags = Object.keys(g.state.flags ?? {}).filter((k) => k.includes('org_corp'))
             notes.push(`org_corp 走完後的旗標：${flags.join('、') || '無'}`)
             mark('org_corp 戰敗接上')
+          })
+          await step('org_corp・「12 點」（item_lost 之後的戰鬥節點窗是否被擋）', () => {
+            const q = (C.quest ?? []).find((x) => x.id === 'org_corp') as { nodes: { id: string; at?: { block?: string; facility?: string }; kind?: string }[] }
+            const battleNodes = q.nodes.filter((n) => n.kind === 'combat' || /^3/.test(n.id))
+            const res: string[] = []
+            for (const node of battleNodes.slice(0, 12)) {
+              if (node.at?.block && node.at.block !== g.state.location.block) bypassPlace(g, node.at.block, node.at.facility, '繞過 B1（12 點檢查）')
+              try {
+                g.launch('quest', { quest: 'org_corp', node: node.id })
+                res.push(`${node.id}：開了${windowOf(g.state) ? '（有窗）' : '（沒有窗）'}`)
+              } catch (e) {
+                res.push(`${node.id}：擋（${(e as Error).message.slice(0, 40)}）`)
+              }
+            }
+            notes.push(`org_corp「12 點」檢查（主要看 item_lost 之後）：${res.join('；')}；旗標 story:org_corp_item_lost=${(g.state.flags ?? {})['story:org_corp_item_lost'] ?? '無'}`)
+            mark('org_corp 12 點檢查')
           })
         }
 
