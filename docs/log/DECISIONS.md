@@ -1150,7 +1150,7 @@
 
 ### AUDIO.md
 
-- 2026-12-07（使用者指示、音訊子 session）：真的音檔改由使用者的本機 ComfyUI 生成，音樂用 ACE-Step 1.5、音效、介面音與環境音用 Stable Audio Open 1.0。新增聲音生成工具 `tools/audiogen/`（照 elondia-moss 的寫法，只用 Node 內建模組）：150 槽各一筆提示詞（`prompts/`）、兩份 ComfyUI 工作流（照官方範本；音效的另外接 `ConditioningStableAudio` 指定長度）、網頁挑選、ffmpeg 後製（音效去頭尾靜音、峰值 −1 dBFS；音樂與環境音做無縫循環接縫、響度 −18／−26 LUFS；轉 ogg＋mp3）。匯出到 `ui/public/audio/<頻道>/<槽>.*`（`.gitignore` 擋掉，音檔照舊不進 repo），再寫成玩家的世界包 `audiogen-pack.json`（只有 `audio_asset`；音效與介面音在檔後面接回原本的合成音）。暫定：內建資料（`engine/data/rules/audio_assets.json`）先不改，要不要把生成的檔寫進內建對照等使用者；授權欄寫「AI 生成（模型名）」與模型頁（AUDIO 第 5 節），正式發行前再確認兩個模型的條款。AUDIO 第 6 節同步。
+- 2026-12-07（使用者指示、音訊子 session）：真的音檔改由使用者的本機 ComfyUI 生成，音樂用 ACE-Step 1.5、音效、介面音與環境音用 Stable Audio Open 1.0。做了一個聲音生成工具（照 elondia-moss 的寫法，只用 Node 內建模組；使用者裁決**工具不放進 repo**，同日從 repo 拿掉，交給使用者放在本機）：150 槽各一筆提示詞（`prompts/`）、兩份 ComfyUI 工作流（照官方範本；音效的另外接 `ConditioningStableAudio` 指定長度）、網頁挑選、ffmpeg 後製（音效去頭尾靜音、峰值 −1 dBFS；音樂與環境音做無縫循環接縫、響度 −18／−26 LUFS；轉 ogg＋mp3）。用 `--repo` 匯出到遊戲的 `ui/public/audio/<頻道>/<槽>.*`（`.gitignore` 擋掉，音檔照舊不進 repo），再寫成玩家的世界包 `audiogen-pack.json`（只有 `audio_asset`；音效與介面音在檔後面接回原本的合成音）。暫定：內建資料（`engine/data/rules/audio_assets.json`）先不改，要不要把生成的檔寫進內建對照等使用者；授權欄寫「AI 生成（模型名）」與模型頁（AUDIO 第 5 節），正式發行前再確認兩個模型的條款。AUDIO 第 6 節同步。
 
 ## 5. AI 與實作
 - 2026-11-21｜互動介面第三版：三個戰場重做成元件（`#/combat`、`#/netcombat`、`#/opinion`），舊的 iframe 路由轉到新的畫面，`public/legacy/` 的檔案還在、不再連過去；成人場景照舊用 iframe（原本四個 Demo 都是 iframe → 現在只剩成人場景）

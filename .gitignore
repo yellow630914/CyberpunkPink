@@ -10,6 +10,5 @@ ui/dist-preview/
 # 設計書匯入工具的轉換輸出（產物；import-plan 3.2）
 tools/import/out/
 
-# 聲音：音檔不進 repo（AUDIO 第 5 節）。聲音生成工具的成品與匯出到遊戲的檔都只留在本機
-tools/audiogen/out/
+# 聲音：音檔不進 repo（AUDIO 第 5 節）。聲音生成工具（repo 外）匯出到遊戲的檔只留在本機
 ui/public/audio/

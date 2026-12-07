@@ -218,5 +218,5 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 
 - 設定的「聲音」分頁、「聲音素材」頁、狀態列的靜音鍵、製作名單、聲音紀錄（最近 50 個提示與原因）：M7-audio-ui（M7 第 48 張）。
 - 真的音檔、下載腳本與素材包（音檔不進 repo）、音樂的風格：潤色那一步（[PLAN](../plan/PLAN.md) 3.1 節）。
-  - 生成工具（2026-12-07，暫定）：`tools/audiogen/`（說明見那個資料夾的 README.md）。用使用者本機的 ComfyUI，音樂是 ACE-Step 1.5，音效、介面音、環境音是 Stable Audio Open 1.0。每一槽一筆提示詞，挑好的檔匯出到 `ui/public/audio/<頻道>/<槽>.ogg` 與 `.mp3`（不進 repo），再寫成一個玩家的世界包（`audiogen-pack.json`，只改 `audio_asset`；音效與介面音的 `src` 最後接回原本的合成音）。內建的對照（第 5 節）還沒改。
+  - 生成工具（2026-12-07，暫定）：用使用者本機的 ComfyUI，音樂是 ACE-Step 1.5，音效、介面音、環境音是 Stable Audio Open 1.0。**工具不放在這個 repo**（使用者 2026-12-07）；它把挑好的檔匯出到 `ui/public/audio/<頻道>/<槽>.ogg` 與 `.mp3`（`.gitignore` 擋掉，不進 repo），再寫成一個玩家的世界包（`audiogen-pack.json`，只改 `audio_asset`；音效與介面音的 `src` 最後接回原本的合成音）。內建的對照（第 5 節）還沒改。
 - 動畫特效照同一組槽的 id 接。
