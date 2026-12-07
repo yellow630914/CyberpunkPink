@@ -1,0 +1,145 @@
+{
+ "engine": "sfx",
+ "slots": [
+  {
+   "id": "amb_city",
+   "label": "城裡的室外（白天）",
+   "prompt": "Busy futuristic megacity street ambience during the day, crowd murmur, distant traffic, hovering drones, shop signs buzzing, no music, field recording, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_night",
+   "label": "城裡的室外（夜晚；沒有就用白天的）",
+   "prompt": "Cyberpunk city street at night in light rain, rain on pavement, neon signs humming, distant sirens, occasional passing car, no music, field recording, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_indoor",
+   "label": "室內（站在設施上）",
+   "prompt": "Indoor room tone of a small shop in a big city, air conditioner hum, faint fluorescent buzz, muffled street noise outside, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_net",
+   "label": "網內",
+   "prompt": "Cyberspace ambience, soft digital data stream textures, gentle glitch sparkles, airy synthetic hum, calm electronic atmosphere, no melody, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_blackout",
+   "label": "所在的區正在斷電（室外）",
+   "prompt": "City blackout ambience, eerie silence, generators sputtering, distant shouting, dripping water, no electrical hum, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_blockade",
+   "label": "所在的區正在封鎖（室外）",
+   "prompt": "Street blockade ambience, idling armored vehicles, barrier fences rattling, megaphone orders in the distance, tense crowd, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_checkpoint",
+   "label": "所在的區正在臨檢（室外）",
+   "prompt": "Police checkpoint ambience, scanner beeps, radio chatter, footsteps in a queue, idling vehicles, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_clearance",
+   "label": "所在的區正在清倉（室外）",
+   "prompt": "Clearance sale street ambience, crowded bargain shoppers, shop loudspeaker announcements, plastic bags rustling, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_festival",
+   "label": "所在的區正在祭典（室外）",
+   "prompt": "Street festival ambience, crowd cheering, taiko drums in the distance, food stall sizzling, firecrackers, lively, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_flood",
+   "label": "所在的區正在淹水（室外）",
+   "prompt": "Flooded city street ambience, rushing water, heavy rain, wading splashes, dripping from buildings, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_gang_war",
+   "label": "所在的區正在火拼（室外）",
+   "prompt": "Gang war in the distance, sporadic gunfire echoing between buildings, shouting, car alarms, sirens, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_martial_law",
+   "label": "所在的區正在戒嚴（室外）",
+   "prompt": "Martial law city ambience, patrol drones overhead, heavy boots marching, curfew loudspeaker in distance, empty streets, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_protest",
+   "label": "所在的區正在抗議（室外）",
+   "prompt": "Street protest ambience, crowd chanting without clear words, megaphones, whistles, drums, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_raid",
+   "label": "所在的區正在掃蕩（室外）",
+   "prompt": "Police raid ambience, doors being kicked in, distant flashbang pops, sirens, helicopter rotor overhead, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_sandstorm",
+   "label": "所在的區正在沙暴（室外）",
+   "prompt": "Sandstorm ambience, howling wind, sand hissing against metal and glass, flapping tarps, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_shipment",
+   "label": "所在的區正在貨到港（室外）",
+   "prompt": "Busy harbor cargo arrival ambience, ship horns, cranes whirring, containers clanging, dock workers, seagulls, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_shortage",
+   "label": "所在的區正在斷貨（室外）",
+   "prompt": "Supply shortage street ambience, tense murmuring queue, shutters rattling closed, empty vending machines clunking, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_sink_sweep",
+   "label": "所在的區正在鎮溺隊清查（室外）",
+   "prompt": "Street inspection sweep ambience, security gate scanners beeping, officers questioning people in a queue, handheld radio static, tense crowd shuffling, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_throttle",
+   "label": "所在的區正在降流（室外）",
+   "prompt": "Network throttling city ambience, buzzing unstable neon, flickering screens with static, frustrated murmurs, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  },
+  {
+   "id": "amb_ds_worm_tide",
+   "label": "所在的區正在蠕蟲潮（室外）",
+   "prompt": "Malware outbreak street ambience, glitching shop speakers stuttering, corrupted electronic chirps from second-hand devices, uneasy murmurs, no music, seamless",
+   "seconds": 40,
+   "loop_crossfade": 3
+  }
+ ]
+}

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>緋夜城聲音生成</title>
+<style>
+  :root { --bg: #17101f; --panel: #221830; --line: #45305c; --text: #f3e9ff; --dim: #a993c4; --pink: #f06aa0; --mint: #6fe3c8; --warn: #ffb35c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, "Noto Sans TC", sans-serif; }
+  header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  header .st { color: var(--dim); font-size: 12px; }
+  main { display: grid; grid-template-columns: 320px 1fr 300px; height: calc(100vh - 52px); }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; height: auto; } }
+  section { overflow: auto; padding: 12px; border-right: 1px solid var(--line); }
+  h2 { font-size: 14px; margin: 14px 0 6px; color: var(--pink); }
+  h2:first-child { margin-top: 0; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--line); padding: 5px 10px; cursor: pointer; border-radius: 0; }
+  button:hover { border-color: var(--pink); }
+  button.main { border-color: var(--pink); background: #3a1c33; }
+  button:disabled { opacity: .45; cursor: default; }
+  input, select, textarea { background: #120c19; color: var(--text); border: 1px solid var(--line); padding: 4px 6px; font: inherit; }
+  textarea { width: 100%; resize: vertical; }
+  label { display: block; margin: 6px 0 2px; color: var(--dim); font-size: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  .row > div { flex: 1 1 90px; }
+  .row input, .row select { width: 100%; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tabs button.on { border-color: var(--pink); color: var(--pink); }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { padding: 5px 6px; border-bottom: 1px solid #2c2140; cursor: pointer; display: flex; gap: 6px; align-items: baseline; }
+  .list li.on { background: #33203f; }
+  .list .id { font-family: ui-monospace, monospace; font-size: 12px; }
+  .list .lab { color: var(--dim); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 11px; padding: 0 4px; border: 1px solid var(--line); color: var(--dim); }
+  .badge.ok { border-color: var(--mint); color: var(--mint); }
+  .badge.ed { border-color: var(--warn); color: var(--warn); }
+  .take { border: 1px solid var(--line); padding: 8px; margin: 8px 0; background: var(--panel); }
+  .take.chosen { border-color: var(--mint); }
+  .take audio { width: 100%; margin: 6px 0; }
+  .take .meta { font-size: 12px; color: var(--dim); word-break: break-all; }
+  .msg { padding: 6px 8px; margin: 8px 0; border-left: 3px solid var(--pink); background: #2a1626; white-space: pre-wrap; }
+  .msg.ok { border-color: var(--mint); background: #13281f; }
+  .hint { color: var(--dim); font-size: 12px; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; background: #0e0914; padding: 8px; max-height: 50vh; overflow: auto; }
+  .chk { display: flex; gap: 6px; align-items: center; margin: 4px 0; color: var(--dim); font-size: 12px; }
+  .chk input { width: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>緋夜城聲音生成</h1>
+  <span class="st" id="status">讀取中…</span>
+  <span style="flex:1"></span>
+  <button id="btnPack" title="把匯出的檔寫成世界包 audiogen-pack.json，在遊戲的「世界包」匯入">寫出世界包</button>
+</header>
+<main>
+  <section>
+    <div class="tabs" id="tabs"></div>
+    <input id="q" placeholder="搜尋 id 或說明" style="width:100%;margin-bottom:6px">
+    <div class="chk"><input type="checkbox" id="onlyTodo"><label for="onlyTodo" style="margin:0">只看還沒匯出的</label></div>
+    <ul class="list" id="list"></ul>
+  </section>
+
+  <section id="center">
+    <p class="hint">左邊選一槽。</p>
+  </section>
+
+  <section>
+    <h2>生成設定 <span class="hint" id="engineName"></span></h2>
+    <div id="settings"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnReset">恢復工作流預設</button>
+    </div>
+    <h2>匯出的後製</h2>
+    <div class="chk"><input type="checkbox" id="postOn" checked><label for="postOn" style="margin:0">用 ffmpeg 後製（循環接縫、音量、轉 ogg＋mp3）</label></div>
+    <div class="row">
+      <div><label>音樂響度 LUFS</label><input id="lufsBgm" type="number" value="-18" step="1"></div>
+      <div><label>環境音響度 LUFS</label><input id="lufsAmb" type="number" value="-26" step="1"></div>
+      <div><label>音效峰值 dBFS</label><input id="peak" type="number" value="-1" step="0.5"></div>
+    </div>
+    <p class="hint" id="ffHint"></p>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
+
+let slots = [], defaults = null, status = null, tab = store.get('ag-tab', 'bgm'), current = null, busy = false
+const TABS = [['bgm', '音樂'], ['sfx', '音效'], ['ui', '介面音'], ['amb', '環境音']]
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const j = await r.json().catch(() => ({ error: `回應不是 JSON（${r.status}）` }))
+  if (!r.ok) throw new Error(j.error || r.status)
+  return j
+}
+
+// ---- 設定（每一種模型一份，存在瀏覽器）
+const FIELDS = {
+  music: [
+    ['steps', '步數', 'number'], ['cfg', 'CFG', 'number'], ['sampler', '採樣器', 'text'], ['scheduler', '排程', 'text'], ['shift', 'shift', 'number'],
+    ['lm_cfg', 'LM 的 CFG', 'number'], ['temperature', 'LM 溫度', 'number'], ['generate_audio_codes', '用 LM 產生音訊碼（較慢、較好）', 'bool'],
+    ['tagSuffix', '每一首都接在描述後面的字', 'area'],
+  ],
+  sfx: [
+    ['steps', '步數', 'number'], ['cfg', 'CFG', 'number'], ['sampler', '採樣器', 'text'], ['scheduler', '排程', 'text'],
+    ['negative', '負面提示詞（共用）', 'area'], ['sfxSuffix', '音效、介面音接在後面的字', 'area'], ['ambSuffix', '環境音接在後面的字', 'area'],
+  ],
+}
+const SEED = [['seedMode', '種子', 'seed'], ['seedOffset', '固定種子的偏移', 'number'], ['seed', '手動種子', 'number'], ['count', '一次生成幾個', 'number']]
+const engineOf = (ch) => (ch === 'bgm' ? 'music' : 'sfx')
+function settingsOf(kind) {
+  const base = { ...defaults[kind], seedMode: 'fixed', seedOffset: 0, seed: 0, count: 2, tagSuffix: '', sfxSuffix: '', ambSuffix: '' }
+  return { ...base, ...store.get(`ag-set-${kind}`, {}) }
+}
+function renderSettings() {
+  const kind = engineOf(tab)
+  $('engineName').textContent = kind === 'music' ? `（ACE-Step 1.5：${defaults.workflows.music}）` : `（Stable Audio Open：${defaults.workflows.sfx}）`
+  const s = settingsOf(kind)
+  const field = ([k, label, type]) => {
+    if (type === 'bool') return `<div class="chk"><input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}><label style="margin:0">${label}</label></div>`
+    if (type === 'area') return `<label>${label}</label><textarea rows="2" data-k="${k}">${esc(s[k])}</textarea>`
+    if (type === 'seed') return `<div><label>${label}</label><select data-k="${k}">${[['fixed', '固定（由槽算出）'], ['random', '隨機'], ['manual', '手動']].map(([v, t]) => `<option value="${v}" ${s[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`
+    return `<div><label>${label}</label><input data-k="${k}" type="${type}" step="any" value="${esc(s[k])}"></div>`
+  }
+  const all = [...FIELDS[kind], ...SEED]
+  $('settings').innerHTML = `<div class="row">${all.filter((f) => f[2] !== 'area' && f[2] !== 'bool').map(field).join('')}</div>` + all.filter((f) => f[2] === 'area' || f[2] === 'bool').map(field).join('')
+  $('settings').querySelectorAll('[data-k]').forEach((el) => el.addEventListener('change', () => {
+    const cur = store.get(`ag-set-${kind}`, {})
+    const k = el.dataset.k
+    cur[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value
+    store.set(`ag-set-${kind}`, cur)
+  }))
+}
+$('btnReset').onclick = () => { store.set(`ag-set-${engineOf(tab)}`, {}); renderSettings() }
+
+// ---- 清單
+function renderTabs() {
+  $('tabs').innerHTML = TABS.map(([k, t]) => {
+    const n = slots.filter((s) => s.channel === k)
+    return `<button class="${k === tab ? 'on' : ''}" data-t="${k}">${t} ${n.filter((s) => s.exported).length}/${n.length}</button>`
+  }).join('')
+  $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { tab = b.dataset.t; store.set('ag-tab', tab); renderTabs(); renderList(); renderSettings() })
+}
+function renderList() {
+  const q = $('q').value.trim().toLowerCase()
+  const list = slots.filter((s) => s.channel === tab && (!$('onlyTodo').checked || !s.exported) && (!q || s.id.includes(q) || (s.label || '').toLowerCase().includes(q)))
+  $('list').innerHTML = list.map((s) => `<li data-id="${s.id}" class="${current?.slot.id === s.id ? 'on' : ''}"><span class="id">${s.id}</span><span class="lab">${esc(s.label)}</span>${s.edited ? '<span class="badge ed">改</span>' : ''}${s.takes ? `<span class="badge">${s.takes}</span>` : ''}${s.exported ? '<span class="badge ok">✓</span>' : ''}</li>`).join('')
+  $('list').querySelectorAll('li').forEach((li) => li.onclick = () => open(li.dataset.id))
+}
+$('q').oninput = renderList
+$('onlyTodo').onchange = renderList
+
+async function reloadSlots() { slots = (await api('/api/slots')).slots; renderTabs(); renderList() }
+
+// ---- 一槽
+async function open(id) {
+  current = await api(`/api/slot?id=${encodeURIComponent(id)}`)
+  renderList(); renderCenter()
+}
+function promptFields(s) {
+  if (s.engine === 'music') return [
+    ['tags', '描述（風格、樂器、情緒；英文較穩）', 'area', 5], ['lyrics', '歌詞（純器樂寫 [Instrumental]）', 'area', 2],
+    ['bpm', 'BPM', 'number'], ['keyscale', '調', 'text'], ['timesignature', '拍號（2、3、4、6）', 'text'], ['duration', '長度（秒）', 'number'], ['loop_crossfade', '循環接縫（秒；0 不做）', 'number'],
+    ['note', '備註', 'area', 1],
+  ]
+  return [
+    ['prompt', '描述（英文較穩）', 'area', 4], ['negative', '這一槽多加的負面', 'area', 1],
+    ['seconds', '長度（秒，1～47）', 'number'], ...(s.channel === 'amb' ? [['loop_crossfade', '循環接縫（秒；0 不做）', 'number']] : []), ['gain', '遊戲裡的音量倍數（0～2）', 'number'],
+    ['note', '備註', 'area', 1],
+  ]
+}
+function renderCenter() {
+  const { slot: s, takes, exported } = current
+  const f = promptFields(s)
+  const field = ([k, label, type, rows]) => type === 'area'
+    ? `<label>${label}</label><textarea rows="${rows}" data-p="${k}">${esc(s[k])}</textarea>`
+    : `<div><label>${label}</label><input data-p="${k}" type="${type}" step="any" value="${esc(s[k])}"></div>`
+  const chosen = exported?.from
+  $('center').innerHTML = `
+    <h2>${s.id} <span class="hint">${esc(s.label)}</span> ${s.edited ? '<span class="badge ed">手改過</span>' : ''}</h2>
+    ${s.synth ? `<p class="hint">現在遊戲裡是內建合成音 ${s.synth}；匯出之後檔讀不到時還是退回它。</p>` : ''}
+    ${f.filter((x) => x[2] === 'area' && x[0] !== 'note').map(field).join('')}
+    <div class="row">${f.filter((x) => x[2] !== 'area').map(field).join('')}</div>
+    ${f.filter((x) => x[0] === 'note').map(field).join('')}
+    <div class="row" style="margin-top:8px">
+      <button class="main" id="btnGen">生成</button>
+      <button id="btnSave">儲存手改的提示詞</button>
+      <button id="btnRevert" ${s.edited ? '' : 'disabled'}>改回內建的提示詞</button>
+      <button id="btnPreview">看送出的工作流</button>
+    </div>
+    <div id="msg"></div>
+    <h2>匯出</h2>
+    ${exported ? `<div class="take chosen"><div class="meta">${exported.files.map((f) => `<div>${esc(f)}</div><audio controls preload="none" src="/export/${f}"></audio>`).join('')}<div>來源：${esc(exported.from)}　${esc(exported.at)}</div></div><button id="btnUnexport">取消匯出</button>` : '<p class="hint">還沒匯出。</p>'}
+    <h2>成品（${takes.length}）</h2>
+    ${takes.map((t) => `<div class="take ${t.file === chosen ? 'chosen' : ''}">
+      <div class="row"><b style="flex:1">${esc(t.file)}</b><button class="main" data-x="${esc(t.file)}">選這個</button><button data-use="${esc(t.file)}">用這個的種子</button><button data-del="${esc(t.file)}">刪掉</button></div>
+      <audio controls preload="none" src="${t.url}"></audio>
+      <div class="meta">種子 ${t.meta.seed ?? '?'}・${t.meta.seconds ?? '?'} 秒・${t.meta.steps ?? '?'} 步・CFG ${t.meta.cfg ?? '?'}・${esc(t.meta.sampler ?? '')}/${esc(t.meta.scheduler ?? '')}<br>${esc(t.meta.tags ?? t.meta.prompt ?? '')}</div>
+    </div>`).join('') || '<p class="hint">還沒有。</p>'}`
+  const promptNow = () => {
+    const o = {}
+    $('center').querySelectorAll('[data-p]').forEach((el) => { o[el.dataset.p] = el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value })
+    return o
+  }
+  const say = (t, ok) => { $('msg').innerHTML = t ? `<div class="msg ${ok ? 'ok' : ''}">${esc(t)}</div>` : '' }
+  $('btnSave').onclick = async () => { try { await api('/api/prompt', { id: s.id, prompt: promptNow() }); await open(s.id); await reloadSlots(); say('存好了。', true) } catch (e) { say(e.message) } }
+  $('btnRevert').onclick = async () => { await api('/api/resetPrompt', { id: s.id }); await open(s.id); await reloadSlots() }
+  $('btnPreview').onclick = async () => { try { const r = await api('/api/preview', { id: s.id, settings: settingsOf(s.engine) }); $('msg').innerHTML = `<pre>${esc(JSON.stringify(r.workflow, null, 1))}</pre>` } catch (e) { say(e.message) } }
+  $('btnGen').onclick = () => generate(s, promptNow())
+  $('btnUnexport')?.addEventListener('click', async () => { await api('/api/unexport', { id: s.id }); await open(s.id); await reloadSlots() })
+  $('center').querySelectorAll('[data-x]').forEach((b) => b.onclick = async () => {
+    b.disabled = true; say('匯出中…', true)
+    try {
+      const post = { process: $('postOn').checked, lufs: Number(s.channel === 'amb' ? $('lufsAmb').value : $('lufsBgm').value), peak: Number($('peak').value), loopCrossfade: Number(promptNow().loop_crossfade || 0) }
+      const r = await api('/api/export', { id: s.id, file: b.dataset.x, post })
+      await open(s.id); await reloadSlots(); say(`匯出：${r.files.join('、')}${r.note ? `\n${r.note}` : ''}\n記得按右上角「寫出世界包」。`, true)
+    } catch (e) { b.disabled = false; say(e.message) }
+  })
+  $('center').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm(`刪掉 ${b.dataset.del}？`)) return; await api('/api/delete', { id: s.id, file: b.dataset.del }); await open(s.id); await reloadSlots() })
+  $('center').querySelectorAll('[data-use]').forEach((b) => b.onclick = () => {
+    const t = current.takes.find((x) => x.file === b.dataset.use)
+    const cur = store.get(`ag-set-${s.engine}`, {}); cur.seedMode = 'manual'; cur.seed = t.meta.seed; store.set(`ag-set-${s.engine}`, cur); renderSettings(); say(`種子改成手動 ${t.meta.seed}。`, true)
+  })
+}
+
+async function generate(s, prompt) {
+  if (busy) return
+  busy = true
+  const btn = $('btnGen'); btn.disabled = true
+  const say = (t, ok) => { $('msg').innerHTML = `<div class="msg ${ok ? 'ok' : ''}">${esc(t)}</div>` }
+  try {
+    // 先把畫面上的提示詞存起來（有改才存），生成照存好的
+    const changed = Object.entries(prompt).some(([k, v]) => String(v ?? '') !== String(s[k] ?? ''))
+    if (changed) await api('/api/prompt', { id: s.id, prompt })
+    const set = settingsOf(s.engine)
+    const n = Math.max(1, Math.min(16, Number(set.count) || 1))
+    const start = current.takes.length
+    for (let i = 0; i < n; i++) {
+      say(`生成中 ${i + 1}/${n}…（ComfyUI 跑完才會回來）`, true)
+      const one = { ...set }
+      if (set.seedMode === 'fixed') one.seedOffset = Number(set.seedOffset || 0) + start + i
+      if (set.seedMode === 'manual') one.seed = Number(set.seed || 0) + i
+      await api('/api/generate', { id: s.id, settings: one })
+      await open(s.id)
+    }
+    await reloadSlots()
+  } catch (e) { say(e.message) } finally { busy = false; if ($('btnGen')) $('btnGen').disabled = false }
+}
+
+$('btnPack').onclick = async () => {
+  try { const r = await api('/api/pack', {}); alert(`寫好了：${r.file}\n${r.count} 槽，版本 ${r.version}。\n在遊戲的設定 → 世界包匯入這個檔。`) } catch (e) { alert(e.message) }
+}
+
+;(async () => {
+  try {
+    ;[defaults, status] = await Promise.all([api('/api/defaults'), api('/api/status')])
+    const ff = status.ffmpeg
+    $('status').textContent = `ComfyUI：${status.comfy}　匯出：${status.export}`
+    $('ffHint').textContent = ff.ok ? `ffmpeg：有（ogg ${ff.vorbis ? '✓' : '✗'}、mp3 ${ff.mp3 ? '✓' : '✗'}）` : '這台機器沒有 ffmpeg：匯出時照原檔複製，不做循環接縫與音量。'
+    renderSettings()
+    await reloadSlots()
+    fetch('/comfy/system_stats').then((r) => { if (!r.ok) throw 0; $('status').textContent += '（已連上）' }).catch(() => { $('status').textContent += '（連不上 ComfyUI）' })
+  } catch (e) { $('status').textContent = `讀不到伺服器：${e.message}` }
+})()
+</script>
+</body>
+</html>
