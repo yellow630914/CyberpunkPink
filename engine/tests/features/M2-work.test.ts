@@ -187,7 +187,8 @@ describe('一班的結算：時數 × 時薪 × 階段的倍率 × 成功程度'
       const [r] = work(g, 'j_porter')
       expect(g.state.money.cash - before).toBe(paid[d])
       expect(r!.outcome.result).toBe(d)
-      expect(affinity(g)).toBe(d === 'fumble' ? 7 : 10)
+      // 親密度（FIX-shift-affinity）：8 小時，大成功 +8、成功 +5（16/3，零頭 1）、失敗不變、大失敗 −3
+      expect(affinity(g)).toBe(10 + { critical: 8, success: 5, fail: 0, fumble: -3 }[d])
     }
   })
 
@@ -414,7 +415,8 @@ describe('升階：做滿班數、雇主親密度到了、額外條件成立，�
   })
 
   it('親密度不到不問；班數不到不問；額外條件不成立不問', () => {
-    const lowAffinity = ready(19)
+    // 這一班成功 8 小時自己會加 +5：19 → 24 就到了；要「不到」得從更低起算（14 + 5 = 19）
+    const lowAffinity = ready(14)
     expect(shift(lowAffinity.k, lowAffinity.state, 'j_porter', 8).launch).toBeUndefined()
     const fewShifts = ready(20, 3)
     expect(shift(fewShifts.k, fewShifts.state, 'j_porter', 8).launch).toBeUndefined()
@@ -721,5 +723,154 @@ describe('交界', () => {
     const bonus = (g: G) => jobsHere(g.k, g.state)[0]!.check!.bonus
     expect(bonus(strong) - bonus(weak)).toBe(4)
     expect(makeActor({}).attrs.body).toBe(10)
+  })
+})
+
+// ---- 打工漲雇主親密度（FIX-shift-affinity；DOWNTIME 4.2a；不變式 2728～2731） ----
+// 每做 1 小時依這一班的成功程度加雇主的親密度：大成功 +1、成功 +2/3、失敗 0；大失敗整班 −3。量表是整數，零頭記在工作狀態的 aff（單位 1/affinity_scale 點）。
+
+describe('不變式 2728：每做 1 小時依成功程度加雇主親密度（大成功 +1、成功 +2/3、失敗 0），大失敗整班 −3', () => {
+  it('8 小時：大成功 +8、成功 +5（16/3）、失敗不變、大失敗 −3；報告的變更看得到雇主的親密度，資料也寫出來', () => {
+    const want: Record<Degree, number> = { critical: 8, success: 5, fail: 0, fumble: -3 }
+    for (const d of ['critical', 'success', 'fail', 'fumble'] as const) {
+      const g = forDegree(d, { setup: (x) => setAffinity(x, 10) })
+      const [r] = work(g, 'j_porter')
+      expect(affinity(g)).toBe(10 + want[d])
+      const metered = r!.changes.filter((c) => c.op === 'meter' && c.kind === 'affinity' && c.key === 'npc_boss')
+      expect(metered.map((c) => (c as unknown as { delta: number }).delta), d).toEqual(want[d] === 0 ? [] : [want[d]])
+      const data = (r!.timeline[0] as { data: Rec }).data
+      if (want[d] === 0) expect(data.employer).toBeUndefined()
+      else expect(data.employer).toEqual({ id: 'npc_boss', affinity: want[d] })
+    }
+  })
+
+  it('大失敗是整班 −3，和做幾小時無關（2 小時也是 −3），而且不動零頭', () => {
+    const g = forDegree('fumble', { hours: 2, setup: (x) => { setAffinity(x, 10); setJob(x, 'j_porter', { aff: 2 }) } })
+    work(g, 'j_porter', 2)
+    expect(affinity(g)).toBe(7)
+    expect(jobStateOf(g.state, 'j_porter').aff).toBe(2)
+  })
+
+  it('失敗：雇主親密度不變，零頭也不變', () => {
+    const g = forDegree('fail', { setup: (x) => { setAffinity(x, 10); setJob(x, 'j_porter', { aff: 2 }) } })
+    const [r] = work(g, 'j_porter')
+    expect(affinity(g)).toBe(10)
+    expect(r!.changes.some((c) => c.op === 'meter')).toBe(false)
+    expect(jobStateOf(g.state, 'j_porter').aff).toBe(2)
+  })
+
+  it('沒有雇主的工作不加；沒有人定義親密度（沒裝 npcs）時照常做完、不報錯', () => {
+    const g = make({ at: ['b_hive', 'F3'] })
+    const [r] = work(g, 'j_back')
+    expect(r!.changes.some((c) => c.op === 'meter')).toBe(false)
+    expect(jobStateOf(g.state, 'j_back').aff).toBeUndefined()
+    const n = make({ noMeters: true, pack: (dc) => base(dc, (c) => { c.job = c.job!.filter((j) => j.id === 'j_back'); c.job![0]!.employer = 'npc_boss' }), at: ['b_hive', 'F3'] })
+    expect(() => work(n, 'j_back')).not.toThrow()
+    expect(jobStateOf(n.state, 'j_back').aff).toBeUndefined()
+  })
+})
+
+describe('不變式 2729：不滿一點的零頭記在工作狀態，下一班接著湊；數字放規則表', () => {
+  /** 沒有 check 的搬貨（一律算成功）；一班可以選 1、2、4、6、8 小時 */
+  const sure = (rule: Rec = {}) => variant((c) => {
+    const j = c.job![0]!
+    delete j.check
+    j.stages = [{ name: '搬貨', mult: 1 }, { name: '領班', mult: 1.5, need: { hours: 30, affinity: 20 } }]
+    c.work_rule = [{ id: 'default', hours: [1, 2, 4, 6, 8], ...rule }]
+  })
+
+  it('1 小時一班連做 6 班：每班 2/3 點，親密度 0、1、2、2、3、4，零頭 2、1、0、2、1、0 輪流', () => {
+    const g = make({ pack: sure() })
+    const seen: number[] = []
+    const carry: Array<number | undefined> = []
+    for (let i = 0; i < 6; i++) {
+      work(g, 'j_porter', 1)
+      seen.push(affinity(g))
+      carry.push(jobStateOf(g.state, 'j_porter').aff)
+    }
+    expect(seen).toEqual([0, 1, 2, 2, 3, 4])
+    expect(carry).toEqual([2, 1, undefined, 2, 1, undefined])
+  })
+
+  it('零頭是普通的數字、讀得回來；壞掉的值當沒有', () => {
+    const g = make({ pack: sure() })
+    work(g, 'j_porter', 1)
+    expect(readWork(g.state).jobs.j_porter!.aff).toBe(2)
+    g.state.ext.work = { jobs: { j_porter: { shifts: 1, minutes: 60, stage: 0, asked: false, last: null, aff: 'x' } }, announce: null }
+    expect(jobStateOf(g.state, 'j_porter').aff).toBeUndefined()
+    g.state.ext.work = { jobs: { j_porter: { shifts: 1, minutes: 60, stage: 0, asked: false, last: null, aff: -1 } }, announce: null }
+    expect(jobStateOf(g.state, 'j_porter').aff).toBeUndefined()
+  })
+
+  it('改 affinity_scale 與 affinity_per_hour 就變（scale 2、成功 3：8 小時 +12）', () => {
+    const g = make({ pack: sure({ affinity_scale: 2, affinity_per_hour: { success: 3 } }) })
+    expect(workRules(g.k).affinity_scale).toBe(2)
+    expect(workRules(g.k).affinity_per_hour).toEqual({ critical: 3, success: 3, fail: 0 })
+    work(g, 'j_porter', 8)
+    expect(affinity(g)).toBe(12)
+    expect(jobStateOf(g.state, 'j_porter').aff).toBeUndefined()
+  })
+
+  it('預設值：scale 3、大成功 3、成功 2、失敗 0、大失敗 −3；格式不對在載入時擋下', () => {
+    expect(workRules(make().k)).toMatchObject({ affinity_scale: 3, affinity_per_hour: { critical: 3, success: 2, fail: 0 }, fumble_affinity: 3 })
+    const rule = (r: Rec) => variant((c) => { c.work_rule = [{ id: 'default', ...r }] })
+    expect(() => make({ pack: rule({ affinity_scale: 0 }) })).toThrow(ContentError)
+    expect(() => make({ pack: rule({ affinity_scale: 1.5 }) })).toThrow(ContentError)
+    expect(() => make({ pack: rule({ affinity_per_hour: { success: -1 } }) })).toThrow(ContentError)
+    expect(() => make({ pack: rule({ affinity_per_hour: { success: 0.5 } }) })).toThrow(ContentError)
+    expect(() => make({ pack: rule({ affinity_per_hour: { fumble: 1 } }) })).toThrow(ContentError)
+    expect(() => make({ pack: rule({ affinity_per_hour: 3 }) })).toThrow(ContentError)
+  })
+})
+
+describe('不變式 2730：全成功做滿 30 小時，雇主親密度 20，可以升職', () => {
+  it('第二階要累計 30 小時加親密度 20：8、8、8 小時（24 小時、親密度 16）還不問，再做 6 小時（30 小時、親密度 20）這一班報告帶升階的事件', () => {
+    const sure = variant((c) => {
+      const j = c.job![0]!
+      delete j.check
+      j.stages = [{ name: '搬貨', mult: 1 }, { name: '領班', mult: 1.5, need: { hours: 30, affinity: 20 } }]
+    })
+    const g = make({ pack: sure })
+    expect(affinity(g)).toBe(0)
+    for (const h of [8, 8, 8]) {
+      const d = shift(g.k, g.state, 'j_porter', h)
+      expect(d.launch).toBeUndefined()
+      g.commit(d)
+    }
+    expect(affinity(g)).toBe(16)
+    expect(jobStateOf(g.state, 'j_porter').minutes).toBe(24 * 60)
+    const final = shift(g.k, g.state, 'j_porter', 6)
+    expect(final.launch).toHaveLength(1)
+    expect(final.launch![0]).toMatchObject({ kind: 'event', origin: { by: 'work', ref: 'j_porter', ext: { job: 'j_porter', from: 0, to: 1 } } })
+    g.commit(final)
+    expect(affinity(g)).toBe(20)
+    expect(jobStateOf(g.state, 'j_porter')).toMatchObject({ minutes: 30 * 60, stage: 0, asked: true })
+    expect(eventView(g.k, g.state)!.options.map((o) => o.id)).toEqual(expect.arrayContaining(['promote', 'stay']))
+    g.commit(chooseOption(g.k, g.state, 'promote'))
+    expect(jobStateOf(g.state, 'j_porter').stage).toBe(1)
+  })
+
+  it('第三階要 72 小時加親密度 40：全成功做滿 72 小時是 48，過得了', () => {
+    const sure = variant((c) => {
+      const j = c.job![0]!
+      delete j.check
+      j.stages = [{ name: '一', mult: 1 }, { name: '二', mult: 1.5, need: { hours: 30, affinity: 20 } }, { name: '三', mult: 2.5, need: { hours: 72, affinity: 40 } }]
+    })
+    const g = make({ pack: sure })
+    setJob(g, 'j_porter', { stage: 1, minutes: 0 })
+    for (let i = 0; i < 9; i++) work(g, 'j_porter', 8)
+    expect(affinity(g)).toBe(48)
+    expect(jobStateOf(g.state, 'j_porter').minutes).toBe(72 * 60)
+    const job = g.k.content.get('job', 'j_porter') as never
+    expect(needProgress(g.k, g.state, job, jobStateOf(g.state, 'j_porter'), 2)!.affinity).toMatchObject({ have: 48, need: 40, ok: true })
+  })
+})
+
+describe('不變式 2731：這一班加的親密度算進升階判斷', () => {
+  it('搬貨第二階要累計 40 小時：累計 32 小時、親密度 15，成功做 8 小時（+5 到 20、累計 40 小時）就問；從 14 起（到 19）不問', () => {
+    const g = forDegree('success', { setup: (x) => { setJob(x, 'j_porter', { minutes: 32 * 60 }); setAffinity(x, 15) } })
+    expect(shift(g.k, g.state, 'j_porter', 8).launch).toHaveLength(1)
+    const h = forDegree('success', { setup: (x) => { setJob(x, 'j_porter', { minutes: 32 * 60 }); setAffinity(x, 14) } })
+    expect(shift(h.k, h.state, 'j_porter', 8).launch).toBeUndefined()
   })
 })

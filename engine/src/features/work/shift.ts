@@ -285,12 +285,26 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   if (partner) changes.push(...partner.changes)
   const lines: string[] = [...dressed.lines, ...partnerDress.lines]
 
-  // 大失敗：雇主親密度（固定的或生成的那一位；沒有人定義 affinity、或這一筆結算不成立就略過）
-  if (degree === 'fumble' && boss && rules.fumble_affinity > 0 && k.effects.has('affinity')) {
-    const res = k.effects.resolve([{ kind: 'affinity', key: boss.id, amount: -rules.fumble_affinity }], effectCtx(k, bossState, { source: 'builtin' }))
-    if (res.errors.length === 0) {
+  // 雇主親密度（固定的或生成的那一位；沒有人定義 affinity、或這一筆結算不成立就略過；DOWNTIME 4.2a）：
+  //   大失敗整班扣 fumble_affinity；其餘每做 1 小時依成功程度加 affinity_per_hour / affinity_scale 點，不滿一點的零頭記在工作狀態的 aff，下一班接著湊
+  //   （新生的雇主親密度從 0 起，舊雇主的零頭不帶過去）。這一班的結果先算進 bossState 再判升階。
+  let affCarry = boss?.spawned ? 0 : (js.aff ?? 0)
+  let affDelta = 0
+  if (boss && k.effects.has('affinity')) {
+    const move = (amount: number): boolean => {
+      const res = k.effects.resolve([{ kind: 'affinity', key: boss.id, amount }], effectCtx(k, bossState, { source: 'builtin' }))
+      if (res.errors.length > 0) return false
       changes.push(...res.changes)
       lines.push(...res.lines)
+      for (const c of res.changes) if (c.op === 'meter' && c.kind === 'affinity' && c.key === boss.id && typeof c.delta === 'number') affDelta += c.delta
+      return true
+    }
+    if (degree === 'fumble') {
+      if (rules.fumble_affinity > 0) move(-rules.fumble_affinity)
+    } else {
+      const total = affCarry + hours * rules.affinity_per_hour[degree]
+      const whole = Math.floor(total / rules.affinity_scale)
+      if (whole === 0 || move(whole)) affCarry = total - whole * rules.affinity_scale
     }
   }
 
@@ -318,6 +332,7 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   const done: JobState = {
     shifts: js.shifts + 1, minutes: js.minutes + minutes, stage: js.stage, asked: js.asked, last: null,
     ...(mode || js.modes ? { modes: { ...js.modes, ...(mode ? { [mode[0]]: modeMinutes } : {}) } } : {}), ...(bornId !== undefined ? { employer: bornId } : {}),
+    ...(affCarry > 0 ? { aff: affCarry } : {}),
   }
   let launch: Launch[] | undefined
   if (k.activity.get(EVENT_ACTIVITY)) {
@@ -341,7 +356,7 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   }
   const triggers: ReportTrigger[] = [{ point: WORK_POINT, where }]
   const place = facilityHere(k, state)?.name ?? facilityLabel(k, job.facility)
-  const data = { job: job.id, stage: at + 1, hours, degree: roll ? degree : null, amount, pay: job.pay, ...(mode ? { mode: mode[0] } : {}), ...(partner ? { with: partner.data } : {}) }
+  const data = { job: job.id, stage: at + 1, hours, degree: roll ? degree : null, amount, pay: job.pay, ...(mode ? { mode: mode[0] } : {}), ...(boss && affDelta !== 0 ? { employer: { id: boss.id, affinity: affDelta } } : {}), ...(partner ? { with: partner.data } : {}) }
   const party = withId !== undefined ? [{ id: withId, name: state.actors[withId]!.name }] : []
   if (amnesia) {
     // 戴著晶片的那一班：只留賺了多少與一句模糊的殘留，過程與附帶的句子都不寫（變更照做）

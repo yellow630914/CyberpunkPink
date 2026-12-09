@@ -106,6 +106,53 @@
         "help": "帶夥伴一起打工：他對主角的親密度要到幾才算同意（DOWNTIME 4.1d：40；M6-partner-work）",
         "readonly": true
       }
+    },
+    "affinity_scale": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "親密度零頭的分母",
+        "help": "affinity_per_hour 的單位是 1/這個數 點（預設 3，讓成功每小時 +2/3 整除；DOWNTIME 4.2a）",
+        "readonly": true
+      }
+    },
+    "affinity_per_hour": {
+      "type": "object",
+      "properties": {
+        "critical": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600,
+          "x-cpp": {
+            "label": "critical",
+            "readonly": true
+          }
+        },
+        "success": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600,
+          "x-cpp": {
+            "label": "success",
+            "readonly": true
+          }
+        },
+        "fail": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600,
+          "x-cpp": {
+            "label": "fail",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每小時加的雇主親密度",
+        "help": "每做 1 小時依這一班的成功程度加雇主的親密度，單位 1/affinity_scale 點（預設 3、2、0 即 +1、+2/3、0 每小時；DOWNTIME 4.2a）。大失敗看 fumble_affinity",
+        "readonly": true
+      }
     }
   },
   "required": [
@@ -133,7 +180,13 @@
         "fumble": 0
       },
       "fumble_affinity": 3,
-      "partner_affinity": 40
+      "partner_affinity": 40,
+      "affinity_scale": 3,
+      "affinity_per_hour": {
+        "critical": 3,
+        "success": 2,
+        "fail": 0
+      }
     }
   ]
 }

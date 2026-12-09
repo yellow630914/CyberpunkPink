@@ -209,7 +209,8 @@ describe('不變式 2646：升階的雇主親密度、升階事件、大失敗�
     work(g)
     const boss = bossOf(g)!
     const j = job(g)
-    expect(needProgress(g.k, g.state, j, jobStateOf(g.state, j.id), 1)).toMatchObject({ hours: { ok: true }, affinity: { have: 0, need: 20, ok: false }, met: false })
+    expect(needProgress(g.k, g.state, j, jobStateOf(g.state, j.id), 1)).toMatchObject({ hours: { ok: true }, affinity: { have: 10, need: 20, ok: false }, met: false })
+    // FIX-shift-affinity：沒有檢定的班算成功，兩個 8 小時的班各 +5（16/3 進位到下一班）＝ 10
     setAffinity(g, boss, 20)
     expect(needProgress(g.k, g.state, j, jobStateOf(g.state, j.id), 1)).toMatchObject({ affinity: { have: 20, ok: true }, met: true })
     work(g, 'j_s6_shop', 2)
@@ -247,7 +248,8 @@ describe('不變式 2647：事件的 { trigger: employer } 是同一位', () => 
     expect(openEventOf(g.state)).toBeNull()
     expect(g.state.actors[boss]).toBeTruthy()
     expect(readNpcs(g.state).gen[boss]).toBeTruthy()
-    expect(affinity(g, boss)).toBe(5)
+    // 事件加 5，加上第一班（沒有檢定算成功，8 小時）自己的 +5（FIX-shift-affinity）
+    expect(affinity(g, boss)).toBe(10)
     // 第二班：同一位登場
     work(g, 'j_s6_shop', 2)
     expect(openEventOf(g.state)!.cast.a).toBe(boss)

@@ -3821,3 +3821,14 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2725 | **建角時同一格兩件衣服衝突，後選的換掉先選的，並且說出來**：未選的卡寫「選了會換下：…」（同類而且部位重疊的白給與已選的，來自引擎的 `owned`），已選但被後選的佔格的卡寫「會被後選的…換下」，按買的時候提示；換下的衣服留在背包（引擎提交時的穿法不變：ADR 0077） | dev/待修清單 0aa；ADR 0077 | `ui/tests/fix/FIX-ui-3.test.ts` |
 | 2726 | **開局穿上預設化身**：出身白給的第一套 SKIN（正式包七個出身都是 `skin_default_avatar`）在建角提交時寫進 `actor.ext.deck.skin`（保留 `slots`、`scripts`，已經穿著 SKIN 的不蓋掉）；`wornSkin` 讀得到、背包裡仍有那一疊；選的飾品不自動戴（維持現狀） | dev/待修清單 0aa；ADR 0077 後續 | `engine/tests/features/FIX-ui-3.test.ts` |
 | 2727 | **沒有放大地圖的模式**：主畫面沒有「完整地圖」按鈕、對話框（`GridMapDialog` 檔案不存在）、`gridmap` 對話框名稱與快捷鍵 Shift+M（Shift+M 與 M 一樣開城市地圖）；地圖與日誌一直同時看得到（手機是底部分頁切換） | 使用者裁決 2026-12-06；dev/待修清單 0j；UI.md | `ui/tests/world/M7-ui-gridmap-viewport.test.ts` |
+
+## FIX-shift-affinity（0u 打工幾乎不漲雇主親密度；使用者 2026-12-09 定案數值；dev/work/FIX-shift-affinity.md）
+
+測試在 `tests/features/M2-work.test.ts`（最後四個 describe，標題以「不變式 <號碼>」開頭）與 `tests/long/formal-shift-affinity.test.ts`（正式包，長冒煙）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2728 | **打工每做 1 小時依這一班的成功程度加雇主的親密度：大成功 +1、成功 +2/3、失敗 0；大失敗整班 −3（和幾小時無關）**。雇主是固定的 `employer` 或生成的那一位（第一次上班生，親密度從 0 起）；沒有雇主的工作、沒有人定義親密度時不加不扣、照常做完。沒有檢定的班算成功。報告的變更多一筆雇主的 `meter affinity`（`delta` 是整點數），`work.shift` 那一拍的 `data.employer` 是 `{ id, affinity }`（沒有變動就沒有這一格）。數字在 `work_rule`：`affinity_per_hour`、`affinity_scale`、`fumble_affinity`，不寫死在程式 | DOWNTIME 4.2、4.2a 節；dev/待修清單 0u | `tests/features/M2-work.test.ts`、`tests/long/formal-shift-affinity.test.ts` |
+| 2729 | **不滿一點的零頭記在工作狀態 `ext.work.jobs[工作].aff`（單位 1/`affinity_scale` 點），下一班接著湊**：1 小時一班連做 6 班，親密度依序 0、1、2、2、3、4；失敗與大失敗不動零頭；新生的雇主零頭從 0 起；壞掉的 `aff`（非整數、負數）讀成沒有；`work_rule` 的 `affinity_scale`（1～60 整數）、`affinity_per_hour`（只有 `critical`、`success`、`fail`，0～600 整數）格式不對在載入時擋下；預設 3、{3, 2, 0} | DOWNTIME 4.2a 節 | `tests/features/M2-work.test.ts`、`tests/long/formal-shift-affinity.test.ts` |
+| 2730 | **全成功做滿 30 小時，雇主親密度恰好 20，這一班的報告帶升階的事件、選升之後進第二階**（8、8、8 小時時親密度 16、不問；再 6 小時到 20 才問）；全成功做滿 72 小時是 48，過得了第三階的 40 | DOWNTIME 4.1a、4.2a 節 | `tests/features/M2-work.test.ts` |
+| 2731 | **這一班自己加的親密度算進升階的檢查**（照這一班做完之後的狀態）：累計時數夠、親密度差 5、成功 8 小時就問；差 6 不問 | DOWNTIME 4.1a、4.2a 節；`shift.ts` 升階檢查 | `tests/features/M2-work.test.ts` |

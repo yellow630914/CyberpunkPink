@@ -628,12 +628,14 @@ describe('不帶人的班和以前逐位元組一樣', () => {
     expect(a.party).toEqual([])
     expect(a.timeline.map((x) => x.tag)).toEqual(['work.shift', 'work.roll'])
     expect(a.triggers![0]!.where).not.toHaveProperty('with')
-    expect(a.changes.map((c) => c.op)).toEqual(['time', ...(a.changes.some((c) => c.op === 'cash') ? ['cash'] : []), 'ext', 'rng'])
+    // FIX-shift-affinity：每做 1 小時依成功程度加雇主親密度，所以成功與大成功多一筆雇主的 meter、資料多 employer（失敗 0 沒有）
+    const gained = a.changes.some((c) => c.op === 'meter')
+    expect(a.changes.map((c) => c.op)).toEqual(['time', ...(a.changes.some((c) => c.op === 'cash') ? ['cash'] : []), ...(gained ? ['meter'] : []), 'ext', 'rng'])
     expect(a.changes.find((c) => c.op === 'rng')).toEqual({ op: 'rng', advance: 1 })
-    expect(Object.keys((a.timeline[0] as Rec).data)).toEqual(['job', 'stage', 'hours', 'degree', 'amount', 'pay'])
+    expect(Object.keys((a.timeline[0] as Rec).data)).toEqual(['job', 'stage', 'hours', 'degree', 'amount', 'pay', ...(gained ? ['employer'] : [])])
   })
 
-  it('golden：不帶人的一班（搬貨 8 小時、種子 7）的報告 sha256 和做這張工單之前一樣', () => {
+  it('golden：不帶人的一班（搬貨 8 小時、種子 7）的報告 sha256（FIX-shift-affinity 之後重算：多一筆雇主親密度的變更）', () => {
     const g = make({ seed: 7 })
     const d = shift(g.k, g.state, 'j_porter', 8)
     const sha = createHash('sha256').update(JSON.stringify(d)).digest('hex')
@@ -643,8 +645,8 @@ describe('不帶人的班和以前逐位元組一樣', () => {
     expect(createHash('sha256').update(JSON.stringify(c)).digest('hex')).toBe(GOLDEN_UNIFORM)
   })
 })
-const GOLDEN_SOLO = '2d8218c0f1056a9c09bfa6895157893a7a35495a037da49db9b7fe56c4e6870c'
-const GOLDEN_UNIFORM = 'c138c0be3ab543e29e8e47a9eaabd9c8300e034dead03bc9dfee158a6d2365d4'
+const GOLDEN_SOLO = 'b0a4d05d817d4a5cd2df811393ff83b43c5bfda4c50d618dad0fc2034fbd4b6c'
+const GOLDEN_UNIFORM = '35c3e201ecc2440c86d90c529a108bd2581dba2f145ff29ecf645d77fd5e0c71'
 
 // ===================================================================================================================
 describe('三份成人打工的第三階段條件（DOWNTIME 4.1a 末；內容不匯入，這裡只確認寫得出來）', () => {

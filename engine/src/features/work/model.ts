@@ -20,10 +20,12 @@
 //             employer_role（M7-small-6；dev/adr/0062）：沒有固定雇主的工作寫「生成的雇主」——title 是稱呼（店長、領班），gen 是生成的條件（寫法同事件 cast 的 gen，不分版本；
 //                    沒寫 kind 是 staff、沒寫 occupation 是 title、沒寫 district 是工作的 district）。和 employer 只能寫一個。第一次需要雇主時（上班、事件 { trigger: employer }）
 //                    經掛點 npc.spawn 生一位，id 記在 state.ext.work.jobs[工作].employer，之後同一份工作都是他（employer.ts）
-//   work_rule { id: 'default', hours, degree_mult, fumble_affinity, partner_affinity }：蓋掉下面 DEFAULT_WORK_RULES 的數字
+//   work_rule { id: 'default', hours, degree_mult, fumble_affinity, partner_affinity, affinity_scale, affinity_per_hour }：蓋掉下面 DEFAULT_WORK_RULES 的數字
+//             affinity_per_hour { critical, success, fail }：每做 1 小時依這一班的成功程度加雇主的親密度，單位是 1/affinity_scale 點（預設 scale 3：大成功 3 = +1、成功 2 = +2/3、失敗 0）；
+//             不滿一點的零頭記在工作狀態的 aff（DOWNTIME 4.2a；親密度量表是整數，沒有小數）
 //
 // 狀態 state.ext.work：{ jobs: { [工作 id]: { shifts, minutes, stage, asked, last, modes, employer } }, announce }（形狀見 WorkState；shifts 是班數，minutes 是累計分鐘，升階看它；modes 是每個模式累計的分鐘；
-//   employer 是生成的雇主的 id，只有寫 employer_role 的工作、生過之後才有）。
+//   employer 是生成的雇主的 id，只有寫 employer_role 的工作、生過之後才有；aff 是還沒湊滿一點的親密度零頭，單位 1/affinity_scale 點，沒有零頭就沒有這一格）。
 
 import type { Condition, ContentEntry, Degree, GameState, Kernel, SegmentId, Weekday } from '../../core'
 import { ATTR_IDS, DC_TIERS, SEGMENT_IDS, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, spawnGenProblems, tagsAllowed } from '../../core'
@@ -157,13 +159,23 @@ export interface WorkRules {
   fumble_affinity: number
   /** 帶夥伴一起打工：他對主角的親密度要到幾才算同意（DOWNTIME 4.1d：40；M6-partner-work） */
   partner_affinity: number
+  /** 打工漲雇主親密度的分母：affinity_per_hour 的單位是 1/affinity_scale 點（DOWNTIME 4.2a；預設 3，讓「成功每小時 +2/3」整除） */
+  affinity_scale: number
+  /** 每做 1 小時，依這一班的成功程度加雇主多少親密度（單位 1/affinity_scale 點；大失敗另看 fumble_affinity） */
+  affinity_per_hour: Record<AffinityDegree, number>
 }
+
+/** 打工會漲親密度的成功程度（大失敗是扣，看 fumble_affinity）。 */
+export const AFFINITY_DEGREES = ['critical', 'success', 'fail'] as const
+export type AffinityDegree = (typeof AFFINITY_DEGREES)[number]
 
 export const DEFAULT_WORK_RULES: WorkRules = {
   hours: [2, 4, 6, 8],
   degree_mult: { critical: 1.5, success: 1, fail: 0.5, fumble: 0 },
   fumble_affinity: 3,
   partner_affinity: 40,
+  affinity_scale: 3,
+  affinity_per_hour: { critical: 3, success: 2, fail: 0 },
 }
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -183,18 +195,35 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   }
   if (e.fumble_affinity !== undefined && !(isSafeInt(e.fumble_affinity) && e.fumble_affinity >= 0 && e.fumble_affinity <= 100)) p.push('fumble_affinity 要是 0～100 的整數')
   if (e.partner_affinity !== undefined && !(isSafeInt(e.partner_affinity) && e.partner_affinity >= -100 && e.partner_affinity <= 100)) p.push('partner_affinity 要是 −100～100 的整數（帶夥伴打工要的親密度）')
+  if (e.affinity_scale !== undefined && !(isSafeInt(e.affinity_scale) && e.affinity_scale >= 1 && e.affinity_scale <= 60)) p.push('affinity_scale 要是 1～60 的整數（親密度零頭的分母）')
+  if (e.affinity_per_hour !== undefined) {
+    if (!isRecord(e.affinity_per_hour)) p.push('affinity_per_hour 要是 { critical, success, fail }')
+    else {
+      for (const [key, v] of Object.entries(e.affinity_per_hour)) {
+        if (!(AFFINITY_DEGREES as readonly string[]).includes(key)) p.push(`affinity_per_hour.${key}：只有 ${AFFINITY_DEGREES.join('、')}（大失敗看 fumble_affinity）`)
+        else if (!(isSafeInt(v) && v >= 0 && v <= 600)) p.push(`affinity_per_hour.${key} 要是 0～600 的整數（單位 1/affinity_scale 點）`)
+      }
+    }
+  }
   return p
 }
 
 /** 現在生效的規則：資料 work_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。 */
 export function workRules(k: Pick<Kernel, 'content'>): WorkRules {
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
-  const out: WorkRules = { hours: [...DEFAULT_WORK_RULES.hours], degree_mult: { ...DEFAULT_WORK_RULES.degree_mult }, fumble_affinity: DEFAULT_WORK_RULES.fumble_affinity, partner_affinity: DEFAULT_WORK_RULES.partner_affinity }
+  const out: WorkRules = { hours: [...DEFAULT_WORK_RULES.hours], degree_mult: { ...DEFAULT_WORK_RULES.degree_mult }, fumble_affinity: DEFAULT_WORK_RULES.fumble_affinity, partner_affinity: DEFAULT_WORK_RULES.partner_affinity, affinity_scale: DEFAULT_WORK_RULES.affinity_scale, affinity_per_hour: { ...DEFAULT_WORK_RULES.affinity_per_hour } }
   if (!e) return out
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   if (e.hours !== undefined && !bad.has('hours')) out.hours = [...(e.hours as number[])].sort((a, b) => a - b)
   if (e.fumble_affinity !== undefined && !bad.has('fumble_affinity')) out.fumble_affinity = e.fumble_affinity as number
   if (e.partner_affinity !== undefined && !bad.has('partner_affinity')) out.partner_affinity = e.partner_affinity as number
+  if (e.affinity_scale !== undefined && !bad.has('affinity_scale')) out.affinity_scale = e.affinity_scale as number
+  if (isRecord(e.affinity_per_hour)) {
+    for (const d of AFFINITY_DEGREES) {
+      const v = (e.affinity_per_hour as Record<string, unknown>)[d]
+      if (isSafeInt(v) && v >= 0 && v <= 600) out.affinity_per_hour[d] = v
+    }
+  }
   if (isRecord(e.degree_mult)) {
     for (const d of DEGREES) {
       const v = (e.degree_mult as Record<string, unknown>)[d]
@@ -382,6 +411,8 @@ export interface JobState {
   modes?: Record<string, number>
   /** 生成的雇主的 id（寫 employer_role 的工作、生過之後才有；M7-small-6） */
   employer?: string
+  /** 還沒湊滿一點的雇主親密度零頭，單位 1/affinity_scale 點（打工每小時加的不是整數；DOWNTIME 4.2a）；沒有零頭就沒有這一格 */
+  aff?: number
 }
 
 export interface WorkState {
@@ -420,6 +451,7 @@ export function readWork(state: Pick<GameState, 'ext'>): WorkState {
       if (Object.keys(modes).length > 0) jobs[id]!.modes = modes
       // 生成的雇主（M7-small-6）：舊存檔沒有這一格，下次需要時再生
       if (isText(j.employer)) jobs[id]!.employer = j.employer
+      if (isSafeInt(j.aff) && j.aff > 0) jobs[id]!.aff = j.aff
     }
   }
   const a = r.announce

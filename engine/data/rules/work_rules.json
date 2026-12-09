@@ -15,6 +15,12 @@
       "fumble": 0
     },
     "fumble_affinity": 3,
-    "partner_affinity": 40
+    "partner_affinity": 40,
+    "affinity_scale": 3,
+    "affinity_per_hour": {
+      "critical": 3,
+      "success": 2,
+      "fail": 0
+    }
   }
 ]
