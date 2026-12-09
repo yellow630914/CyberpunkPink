@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { OwnedItem } from '@engine/src/features/creation'
+import { categoryName } from '../../lib/displayName'
+import { slotName } from '../../lib/gearView'
 
 /**
  * 「身上已經有的」（建角第 6、9 步的側欄）：讀引擎的 creationSummary().owned——出身白給的、日常服裝、這一份草稿已選的義體與裝備。
@@ -19,15 +21,15 @@ const picked = computed(() => shown.value.filter((o) => o.from === 'pick'))
 
 <template>
   <div class="owned" data-owned>
-    <p class="h">身上已經有的<span class="k">（引擎照這份草稿算的）</span></p>
+    <p class="h">身上已經有的</p>
     <p v-if="!shown.length" class="empty-note">還沒有。</p>
     <template v-if="kit.length">
       <p class="sub">出身白給的</p>
-      <div v-for="o in kit" :key="`k-${o.id}`" class="oi" data-owned-kit><b>{{ o.name }}<template v-if="o.qty > 1"> ×{{ o.qty }}</template></b><small>{{ CATEGORY[o.category] ?? o.category }}<template v-if="o.slots?.length">・{{ o.slots.join('、') }}</template></small></div>
+      <div v-for="o in kit" :key="`k-${o.id}`" class="oi" data-owned-kit><b>{{ o.name }}<template v-if="o.qty > 1"> ×{{ o.qty }}</template></b><small>{{ CATEGORY[o.category] ?? categoryName(o.category) }}<template v-if="o.slots?.length">・{{ o.slots.map(slotName).join('、') }}</template></small></div>
     </template>
     <template v-if="picked.length">
       <p class="sub">這一次選的</p>
-      <div v-for="(o, i) in picked" :key="`p-${i}-${o.id}`" class="oi" data-owned-pick><b>{{ o.name }}<template v-if="o.qty > 1"> ×{{ o.qty }}</template></b><small>{{ CATEGORY[o.category] ?? o.category }}<template v-if="o.slots?.length">・{{ o.slots.join('、') }}</template></small></div>
+      <div v-for="(o, i) in picked" :key="`p-${i}-${o.id}`" class="oi" data-owned-pick><b>{{ o.name }}<template v-if="o.qty > 1"> ×{{ o.qty }}</template></b><small>{{ CATEGORY[o.category] ?? categoryName(o.category) }}<template v-if="o.slots?.length">・{{ o.slots.map(slotName).join('、') }}</template></small></div>
     </template>
   </div>
 </template>

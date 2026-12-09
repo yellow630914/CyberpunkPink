@@ -19,7 +19,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi, PENDING_DIALOGS, type DialogName } from '../stores/ui'
 import { useSettings } from '../stores/settings'
 import { useGuides } from '../lib/useGuides'
-import { bodyRepairUse, lifeDialogOf } from '../lib/lifeView'
+import { bodyRepairUse, lifeDialogOf, quickRestOf, runQuickRest } from '../lib/lifeView'
 import { fmt } from '../lib/price'
 import { latestLogLine } from '../lib/logStrip'
 import type { Point, Facility } from '../data/types'
@@ -65,6 +65,8 @@ const diving = computed(() => e.dive.view().diving)
 const reefOn = computed(() => { const r = e.reef.view(); return diving.value && !netOn.value && (!!r.buy || r.start.here || !!r.chart || !!r.passage) })
 function toNet() { if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
 const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
+/** 手機上這一區的規矩預設收起來（字很長會佔掉大半個畫面；0ap U24）；桌面一直展開 */
+const customsOpen = ref(false)
 /** 手機地圖分頁底下固定的最新一行日誌（0ac） */
 const stripLine = computed(() => latestLogLine(g.log))
 const freeText = ref('')
@@ -125,7 +127,10 @@ provide(HERE_USE, async (id: string) => { await runUse(id); return { status: 'ap
 async function runUse(id: string) {
   const life = lifeDialogOf(id)
   const qu = e.quest.useOf(id)
-  if (qu) {
+  const quick = quickRestOf(id)
+  // 睡一覺、喘口氣：直接做（睡在哪、能不能睡、回復多少都是引擎的）；要選睡處或租房才開「休息」視窗（0ap U18）
+  if (quick) await runQuickRest(quick, e.rest, (t, k) => ui.toast(t, k), r => lastReport(r)?.outcome.summary)
+  else if (qu) {
     // 任務線的項目（任務：…、看牆報、敲門）：開視窗或牆報、敲門都是引擎的入口；擋下顯示引擎的原因
     if (qu.kind === 'board') { ui.openRoot('board'); return }
     const r = qu.kind === 'open' ? await e.quest.open(qu.quest, qu.node) : await e.quest.knock(qu.quest)
@@ -331,7 +336,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn sm" title="城市地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />城市<kbd>M</kbd></button>
             <Hint title="地圖">地圖是固定大小的視窗，街區比視窗大時視窗跟著你捲動，地圖上畫出附近的人，站到人旁邊（含斜角）才能說話，右欄「附近的人」只列現在能互動的人，其他人收在下面（有細框的是現在能說話的；同一格好幾個人畫一個加數字，點那一格列出他們）。點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。城市地圖（M）看你在哪裡，從那裡只能叫計程車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>
           </div>
-          <p v-if="customs" class="customs t-fine" data-customs>規矩：{{ customs }}</p>
+          <div v-if="customs" class="customs t-fine" :class="{ open: customsOpen }" data-customs><button type="button" class="customs-toggle btn sm" :aria-expanded="customsOpen" data-customs-toggle @click="customsOpen = !customsOpen">這一區的規矩（{{ customsOpen ? '收起' : '展開' }}）</button><p class="customs-body">規矩：{{ customs }}</p></div>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <div v-else class="empty-note">現在不在街區上。</div>
@@ -446,6 +451,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .maphd .grow { flex: 1; }
 .maphd .hours { font-size: var(--fs-fine); color: var(--ink-3); }
 .customs { margin: 0 0 var(--space-3); color: var(--ink-2); overflow-wrap: anywhere; }
+.customs-body { margin: 0; }
+.customs-toggle { display: none; }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); vertical-align: -1px; }
 .lg.qs { background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .lg.qr { background: var(--b); border-radius: 50%; }
@@ -498,11 +505,16 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .logp { overflow: visible; }
   .act { grid-template-columns: 1fr; }
   .ctx .btn { flex: 1; justify-content: center; }
-  .logstrip { display: flex; align-items: baseline; gap: var(--space-3); flex: none; width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-top: 2px solid var(--line); background: var(--bg-term); color: var(--ink-2); text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-fine); min-width: 0; }
+  .logstrip { position: relative; z-index: 1; display: flex; align-items: baseline; gap: var(--space-3); flex: none; width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-top: 2px solid var(--line); background: var(--bg-term); color: var(--ink-2); text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-fine); min-width: 0; }
   .ls-meta { flex: none; color: var(--ink-3); font-weight: 800; white-space: nowrap; }
   .ls-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mtabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-term); border-top: 2px solid var(--line); flex: none; }
-  .mtab { display: grid; place-items: center; padding: var(--space-4) 0 var(--space-5); font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }
+  .screen { --mtabs-h: 64px; }
+  .customs-toggle { display: inline-flex; }
+  .customs:not(.open) .customs-body { display: none; }
+  .customs.open .customs-body { margin-top: var(--space-2); }
+  /* 分頁列一定要點得到（0ap U24）：疊在日誌條與別的浮層之上，每一格至少 44px 高 */
+  .mtabs { position: relative; z-index: var(--z-sheet); display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-term); border-top: 2px solid var(--line); flex: none; }
+  .mtab { min-height: 44px; display: grid; place-items: center; padding: var(--space-4) 0 var(--space-5); font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }
   .mtab.on { color: var(--a); }
   .mtab.on::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; background: var(--a); border-radius: 0 0 3px 3px; }
 }

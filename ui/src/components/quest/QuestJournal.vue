@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tidyTitle } from '../../lib/displayName'
 import { computed, onBeforeUnmount } from 'vue'
 import type { QuestLogEntry } from '@engine/src/features/quest'
 import { useEngine } from '../../stores/engine'
@@ -32,7 +33,7 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
         <p class="sec" :data-journal-section="sec.section">{{ sec.name }}</p>
         <article v-for="q in sec.quests" :key="q.id" class="qcard" :class="sec.section" role="button" tabindex="0" data-journal-quest :data-quest="q.id" @click="see(q)" @keydown.enter.prevent="see(q)" @keydown.space.prevent="see(q)">
           <header>
-            <b>{{ q.title }}</b>
+            <b>{{ tidyTitle(q.title) }}</b>
             <i v-if="isNew(q)" class="dot" data-journal-new role="img" aria-label="有新的進度" />
             <span v-if="q.ending" class="tag">{{ q.ending.title }}</span>
             <span v-else-if="q.why" class="tag warn">{{ q.why }}</span>

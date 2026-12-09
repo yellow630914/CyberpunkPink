@@ -59,7 +59,7 @@ async function openHome() {
       <template v-if="home">
         <div class="kv"><span>住的地方</span><b>{{ home.name }}</b></div>
         <div class="kv"><span>週租</span><b><MoneyTag :kind="moneyKind(home.pool)" :amount="home.rent" /></b></div>
-        <div class="kv"><span>押金</span><b><MoneyTag :kind="moneyKind(home.pool)" :amount="home.deposit" /></b></div>
+        <div class="kv"><span>已付押金<Hint title="已付押金">租的時候實際付掉的押金，退租時拿回來。開局給的住處、買斷的住處沒有付過押金，所以是 0；下面租房清單的押金是「現在新租那一間要付的」，是另一個數字。</Hint></span><b data-home-deposit><MoneyTag :kind="moneyKind(home.pool)" :amount="home.deposit" /></b></div>
         <div class="kv"><span>欠繳</span><b :class="{ 'warn-t': home.arrears > 0 }">{{ home.arrears }} 週<template v-if="home.arrears > 0">（欠到 {{ home.lockWeeks }} 週門鎖會被換掉）</template></b></div>
         <div v-if="home.locked" class="blocking" data-locked>{{ home.name }}的門鎖被換掉了，房租付清才開。</div>
         <div class="go left"><ReasonButton sm :reason="leaveWhy" data-leave @go="leave">退租</ReasonButton><ReasonButton sm :reason="homeWhy" data-open-home @go="openHome">家園的地圖</ReasonButton></div>
@@ -95,7 +95,7 @@ async function openHome() {
       <p class="h">租房</p>
       <div v-for="r in residences" :key="r.id" class="res" :class="{ 'is-unavailable': !!r.block_reason }" :data-res="r.id">
         <span class="grow"><b>{{ r.name }}</b><small>{{ r.block ?? '' }}・第 {{ r.level }} 級・收{{ r.pools.map((p) => POOL_NAME[p]).join('、') }}</small></span>
-        <span class="mono">週租 {{ fmt(r.rent) }}・押金 {{ fmt(r.deposit) }}</span>
+        <span class="mono">週租 {{ fmt(r.rent) }}・新租要付押金 {{ fmt(r.deposit) }}</span>
         <ReasonButton sm :reason="r.block_reason" :data-rent-btn="r.id" @go="rent(r.id)">租</ReasonButton>
       </div>
       <div v-if="!residences.length" class="empty-note">還沒有可以租的地方。</div>

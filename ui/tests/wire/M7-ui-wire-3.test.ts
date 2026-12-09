@@ -240,9 +240,9 @@ describe('2077 mechOf 對藏起來的敵方機體只留主砲的瞄準', () => {
 
 // ---- 紀錄（8a） ----
 const entry = (id: string): EngineLogEntry => ({ id, time: '第 1 天 10:00', place: '蜂巢', prose: ['一段字'], changes: [], notices: [], kind: 'action' } as EngineLogEntry)
-describe('2078 LogView 讀 textInfo：工具列、不寫正文、併進上一樓', () => {
+describe('2078 LogView 讀 textInfo：工具列、不寫正文、併進上一條', () => {
   const info = (o: Rec) => ({ status: 'written', merged: false, why: null, chain: 'daily', chainName: '日常', ...o }) as never
-  it('written 畫插圖與續寫工具列；quiet 標「不寫正文」、說明是引擎的 why 與鏈名；merged 標「併進上一樓」', async () => {
+  it('written 畫插圖與續寫工具列；quiet 標「不寫正文」、說明是引擎的 why 與鏈名；merged 標「併進上一條」', async () => {
     const e = started()
     const spy = vi.spyOn(e, 'textInfo')
     spy.mockReturnValue(info({}))
@@ -257,7 +257,7 @@ describe('2078 LogView 讀 textInfo：工具列、不寫正文、併進上一樓
     expect(h).toContain('不寫正文')
     expect(h).toContain('日常不寫正文。（日常）')
     expect(h).toContain('data-text-mark="merged"')
-    expect(h).toContain('併進上一樓')
+    expect(h).toContain('併進上一條')
   })
   it('off 標「沒有正文」；none（系統紀錄）什麼都不標；找不到（null）也不標', async () => {
     const e = started()

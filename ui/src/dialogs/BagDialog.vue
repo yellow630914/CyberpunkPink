@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../lib/displayName'
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import GradeBadge from '../components/GradeBadge.vue'
@@ -126,7 +127,7 @@ function doQuick() {
         <div v-if="sel.size !== undefined" class="kv"><span>大小</span><b>{{ sel.size }}</b></div>
         <div v-for="l in weapon ? weaponLines(weapon) : []" :key="l.label" class="kv" :data-stat="l.label"><span>{{ l.label }}</span><b>{{ l.value }}</b></div>
         <template v-if="product">
-          <div class="kv" data-product-bp><span>設計圖</span><b>{{ product.info.bp.name }}・{{ product.info.bp.brand }}</b></div>
+          <div class="kv" data-product-bp><span>設計圖</span><b>{{ product.info.bp.name }}・{{ brandName(product.info.bp.brand) }}</b></div>
           <div class="kv"><span>品質</span><b data-quality>{{ QUALITY_NAME[String(sel.stack.data?.quality ?? 'standard')] ?? '標準' }}</b></div>
           <div class="kv"><span>狀態</span><b data-state>{{ STATE_NAME[String(sel.stack.data?.state ?? 'new')] ?? '全新' }}</b></div>
           <div class="kv"><span>價錢<Hint>引擎的目錄價；賣給店家時照店家的收購比例。</Hint></span><b data-price><MoneyTag kind="acc" :amount="product.price" /></b></div>

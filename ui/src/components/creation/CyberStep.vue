@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { brandName } from '../../lib/displayName'
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import KnobRow from './KnobRow.vue'
 import OwnedList from './OwnedList.vue'
+import StartMoney from './StartMoney.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { CATEGORY_NAME, CAT_COLOR } from '../../lib/skillView'
@@ -37,7 +39,7 @@ const cardOf = (row: CatalogRow, isBridge: boolean): Card | null => {
   const bp = eng.creation.blueprint(row.id)
   if (!bp) return null
   const one = eng.creation.lone(props.draft, 'cyber', { blueprint: row.id, ...(bp.needsSide ? { side: 'l' as const } : {}), ...(isBridge ? { bridge: true } : {}) })
-  return { id: row.id, name: row.name, brand: row.brand, grade: row.grade, desc: row.desc, part: isBridge ? '橋' : eng.creation.partName(bp.slot, 'l').replace(/^左/, ''), needsSide: bp.needsSide, points: one.points, sink: one.sink, block: row.block }
+  return { id: row.id, name: row.name, brand: brandName(row.brand), grade: row.grade, desc: row.desc, part: isBridge ? '橋' : eng.creation.partName(bp.slot, 'l').replace(/^左/, ''), needsSide: bp.needsSide, points: one.points, sink: one.sink, block: row.block }
 }
 const bridges = computed(() => catalog.value.bridges.map((r) => cardOf(r, true)).filter((c): c is Card => c !== null))
 const others = computed(() => catalog.value.cyber.map((r) => cardOf(r, false)).filter((c): c is Card => c !== null))
@@ -123,8 +125,8 @@ const capacity = computed(() => summary.value.capacity)
 
       <aside class="panel cut pad side">
         <div class="kv"><span>義體點數</span><b data-left>剩 {{ summary.cyber.left }}／{{ summary.cyber.total }}</b></div>
-        <div class="kv"><span>沒花完換的現金</span><b data-cash>C${{ summary.cyber.cash }}</b></div>
         <div class="kv"><span>沉溺的起點<Hint>選的義體的沉溺成本合計；沉溺的下限也是這個數字。</Hint></span><b data-sink>{{ summary.sink }}</b></div>
+        <StartMoney :money="summary.money" />
         <p class="h">橋的容量</p>
         <div class="kv" v-for="c in CATS" :key="c"><span :style="{ color: CAT_COLOR[c] }">{{ CATEGORY_NAME[c] }}</span><b class="mono" :data-cap="c">{{ capacity[c] }}</b></div>
         <p v-if="props.bridge === undefined" class="empty-note">選了橋就看得到四類的容量。</p>

@@ -1,3 +1,4 @@
+import { tidyTitle } from './displayName'
 import type { QuestLogEntry, QuestLogGroup, QuestMarker } from '@engine/src/features/quest'
 
 /**
@@ -61,7 +62,7 @@ export function markerLayout(markers: QuestMarker[], here: { map: string; sheet:
 }
 
 /** 一個標記的一行字：「開頭：標題」「回報：標題」 */
-export const markerText = (m: QuestMarker): string => `${m.role === 'start' ? '開頭' : '回報'}：${m.title}`
+export const markerText = (m: QuestMarker): string => `${m.role === 'start' ? '開頭' : '回報'}：${tidyTitle(m.title)}`
 
 // ---- 日誌 ----
 

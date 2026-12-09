@@ -31,7 +31,7 @@ export const KNOBS: Record<KnobKey, Knob> = {
   startCyberPoints: { key: 'startCyberPoints', rule: 'startCyberPoints', name: '起始義體點數', unit: '點', def: DEFAULT_RULES.startCyberPoints, lo: 0, hi: 30, step: 1, source: 'tentative', hint: '第 6 步買橋與義體的點數；沒花完的點數換成現金。' },
   traitPoints: { key: 'traitPoints', rule: 'startPerkPoints', name: '起始特質點', unit: '點', def: DEFAULT_RULES.startPerkPoints, lo: 0, hi: 8, step: 1, source: 'doc', hint: '用這些點買特質。出身另外送一個出身特質；缺陷可以退點。角色建好之後就用不到了。' },
   startXp: { key: 'startXp', rule: 'startXp', name: '起始歷練點', unit: '點', def: DEFAULT_RULES.startXp, lo: 0, hi: 1000, step: 50, source: 'tentative', hint: '第 8 步在技能樹上花的歷練點；沒花完的留著，建角之後照常用。' },
-  startMoney: { key: 'startMoney', rule: 'startMoney', name: '起始的錢', unit: '', money: true, def: DEFAULT_RULES.startMoney, lo: 0, hi: 20000, step: 500, source: 'tentative', hint: '開局的現金底數；沒花完的義體點數與裝備點數另外換成現金，加在它上面。' },
+  startMoney: { key: 'startMoney', rule: 'startMoney', name: '基本現金', unit: '', money: true, def: DEFAULT_RULES.startMoney, lo: 0, hi: 20000, step: 500, source: 'tentative', hint: '開局現金的底數；沒花完的義體點數與裝備點數另外換成現金，加在它上面（「開局的現金」那一欄列出全部的組成）。' },
 }
 
 /** 設定裡這六個欄位（traitPoints 沿用舊名，其餘跟引擎的鍵同名） */

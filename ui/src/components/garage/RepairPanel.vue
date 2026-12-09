@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../../lib/displayName'
 import { computed, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
@@ -82,7 +83,7 @@ const overhaul = (how: 'self' | 'shop') => say(e.garage.overhaul(props.view.id, 
     <p class="h" style="margin-top: var(--space-4)">要換的零件<Hint>致動器、電源、機械神經元各一件，加上修滿要的板材（每 20 點一件）。背包有的先用，沒有的用機甲殘件（一件抵兩件）；缺的要先買或做。清單與費用都是引擎的估價（兩欄的零件相同，只有費用與時間不同）。每件旁的價是參考價，不進總價；缺的那件寫內容裡最便宜的一件。</Hint></p>
     <ul class="parts" data-overhaul-parts>
       <li v-for="r in partRows(oh.shop.parts)" :key="r.key" :class="{ miss: !r.by }" data-part-row>
-        <span class="grow">{{ r.label }}<small>（{{ gradeName(r.grade) }} 級以上<template v-if="r.brand">・限{{ r.brand }}</template>）</small></span>
+        <span class="grow">{{ r.label }}<small>（{{ gradeName(r.grade) }} 級以上<template v-if="r.brand">・限{{ brandName(r.brand) }}</template>）</small></span>
         <b class="mono">×{{ r.qty }}</b><small>{{ partSource(r) }}</small><small v-if="partPriceText(r)" class="price" data-part-price>{{ partPriceText(r) }}</small>
       </li>
     </ul>

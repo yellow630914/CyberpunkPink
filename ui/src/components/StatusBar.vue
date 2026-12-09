@@ -11,7 +11,8 @@ import MoneyTag from './MoneyTag.vue'
 import Logo from './Logo.vue'
 import Hint from './Hint.vue'
 import { FULL_PAGES } from '../router'
-import { NO_GAME_PAGES } from '../lib/entry'
+import { devPagesOn, menuPages } from '../lib/entry'
+import { placeShort } from '../lib/displayName'
 
 /**
  * 狀態列（UI.md 3.1 節）：時間、所在、錢、帳單倒數、敵對值最高的兩個、鈴鐺、選單。全頁共用。
@@ -23,7 +24,7 @@ const eng = useEngine()
 /** 鈴鐺的件數：引擎的待處理清單（pendingList） */
 const pendingCount = computed(() => eng.pending.list().length)
 const inGame = computed(() => !props.bare || eng.hasCharacter)
-const pages = computed(() => (inGame.value ? FULL_PAGES : FULL_PAGES.filter(p => NO_GAME_PAGES.includes(p.path))))
+const pages = computed(() => menuPages(FULL_PAGES, { inGame: inGame.value, dev: devPagesOn() }))
 const dialogs = computed(() => (inGame.value ? MENU_DIALOGS : MENU_DIALOGS.filter(d => d.id === 'settings' || d.id === 'saves')))
 const audio = useAudio()
 const toggleMute = () => audio.setSettings({ volumes: { ...audio.settings.volumes }, muted: !audio.settings.muted })
@@ -52,18 +53,18 @@ function undoStep() {
       <div class="sep hide-m" />
       <div class="st"><b>第 {{ g.day }} 天</b><span class="hide-m">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
       <div class="sep hide-m" />
-      <div class="st hide-t"><span class="pill hot">{{ g.district.name }}</span>{{ g.loc.block }}<template v-if="g.facility">・{{ g.facility.name }}</template></div>
+      <div class="st hide-t"><span class="pill hot">{{ g.district.name }}</span>{{ g.loc.block }}<template v-if="g.facility">・{{ placeShort(g.facility.name) }}</template></div>
       <div class="sep hide-t" />
-      <div class="st money-st"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" class="hide-xs" /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
+      <div class="st money-st"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
       <div class="st hide-m">帳單 <b>{{ g.billIn }} 天</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>
-      <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span></div>
+      <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span><span v-if="!g.topHostility.length" class="hos none" title="沒有勢力對你敵對" data-hostility-none>0</span></div>
     </template>
     <div class="grow" />
     <button v-if="eng.images.jobs().length > 0" type="button" class="ibtn cut-bg" :aria-label="`生圖佇列 ${imageActive} 張進行中`" title="生圖佇列" data-image-queue-btn @click="ui.openRoot('imagequeue')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="none" stroke-width="2" style="stroke: var(--ink)" /><circle cx="9" cy="10" r="1.8" style="fill: var(--a)" /><path d="M4.5 17l5-4.5 3.5 3 3-2.5 3.5 4" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke: var(--ink)" /></svg>
       <span v-if="imageActive" class="badge-n" data-image-badge>{{ imageActive }}</span>
     </button>
-    <button type="button" class="ibtn cut-bg" :aria-label="audio.settings.muted ? '取消靜音' : '全部靜音'" :aria-pressed="audio.settings.muted" :title="audio.settings.muted ? '已靜音（點一下取消）' : '靜音'" data-mute-btn @click="toggleMute">
+    <button type="button" class="ibtn cut-bg mute-btn" :aria-label="audio.settings.muted ? '取消靜音' : '全部靜音'" :aria-pressed="audio.settings.muted" :title="audio.settings.muted ? '已靜音（點一下取消）' : '靜音'" data-mute-btn @click="toggleMute">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F3E9FF" /><template v-if="audio.settings.muted"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template><template v-else><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template></svg>
     </button>
     <button v-if="inGame" type="button" class="ibtn cut-bg" :aria-label="`待處理 ${pendingCount} 件`" title="待處理（N）" @click="ui.openRoot('pending')">
@@ -95,6 +96,7 @@ function undoStep() {
 .st { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: none; }
 .st b { color: var(--ink); font-weight: 800; }
 .hos { font: 800 var(--fs-sm) var(--mono); color: var(--warn); }
+.hos.none { color: var(--ink-3); }
 .sep { width: 2px; height: 22px; background: var(--line); flex: none; }
 .grow { flex: 1; }
 .ibtn { width: 34px; height: 34px; display: grid; place-items: center; position: relative; border: 0; cursor: pointer; flex: none; }
@@ -108,5 +110,7 @@ function undoStep() {
 [data-skin="net"] .ibtn { --cut-bg: var(--o); --cut-bg-hover: var(--o); }
 @media (max-width: 1100px) { .hide-t { display: none; } }
 @media (max-width: 720px) { .hide-m { display: none; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; } .status.back .money-st { display: none; } }
-@media (max-width: 400px) { .hide-xs { display: none; } }
+/* 手機：帳戶與現金都要看得到（0ap U24）；窄到放不下時先收靜音鈕（設定裡還有），再收 Logo */
+@media (max-width: 400px) { .status { gap: var(--space-2); padding: 0 var(--space-3); } .st { gap: var(--space-2); } .mute-btn { display: none; } }
+@media (max-width: 340px) { .logo { display: none; } }
 </style>

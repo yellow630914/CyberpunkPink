@@ -118,13 +118,13 @@ describe('附近的人（NearbyPeople；不變式 1348）', () => {
     expect(roleName('rogue')).toBe('流竄 AI')
   })
 
-  it('folded 預設收起：一行「還有 N 位在附近（現在不能互動）」；讀不到 localStorage 照預設收起', async () => {
+  it('folded 預設收起：一行「還有 N 位在附近，現在不能互動」；讀不到 localStorage 照預設收起', async () => {
     const { e, pinia } = start()
     fakeNearby(e, FAKE)
     for (const mode of [null, 'throw'] as const) {
       stubStore(mode)
       const dom = clean(await render(pinia, NearbyPeople))
-      expect(text(dom)).toContain('還有 2 位在附近（現在不能互動）')
+      expect(text(dom)).toContain('還有 2 位在附近，現在不能互動')
       expect(dom).not.toMatch(/data-folded-list/)
       expect(dom).not.toMatch(/data-why/)
     }

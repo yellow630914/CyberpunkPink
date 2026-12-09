@@ -306,3 +306,18 @@ AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components
 ## 開局穿著與換衣候選（FIX-wear，2026-12-09）
 
 開局穿著是引擎的（建角提交時白給的衣服、選的護甲、襪與武器直接穿上、帶上；dev/adr/0077）。介面只讀：`lib/gearView.ts` 的 `wearGroupOf`（服裝寫了 `covers` 屬於穿著格，標籤 `acc:leg`／`acc:neck` 與飾品屬於飾品格；只決定歸哪一組格子，能不能穿與原因仍問引擎的 `equipBlock`）、`slotCandidates` 收服裝物品、`carriedItem` 對穿著格認物品 id、服裝依 `covers` 第一格的圖示。`withOtherKinds(look, eng.contentName)` 補查 SKIN、構裝、快駭、甲板的名字：**背包不列 SKIN**（它是背包種類，在內海分頁的 SKIN 列管理；背包的件數也不算它），構裝與甲板顯示名字與類別。`BagDialog`、`GearTab` 用它包 `eng.gear.look`（`stores/engine.ts` 沒動）。測試：`tests/fix/FIX-wear.test.ts`。
+
+## 建角流程、主畫面互動與手機版面（0ap，2026-12-09）
+
+依據 dev/work/0ap-ui-flow.md、dev/reports/ui-playtest-2026-12-09.md。元件只編排，沒有新規則。
+
+- **標題**（U1）：沒有局也沒有存檔時「繼續」灰掉、不帶 ENTER；ENTER 的提示與 Enter 鍵改給「新遊戲」。
+- **建角底部列**（U2～U4）：步數寫成「第 N 步／共 10 步・名稱」，編號和上方分頁一致（世界、內容篩選不編號，寫「開始建角之前」）；「下一步」被擋時原因直接印在底部（`data-next-why`，是引擎的 blocks）；第一步的「上一步」是灰的（aria-disabled，沒有動作；專案規定不用 disabled 屬性）。
+- **草稿暫存**（U5）：`lib/creationDraft.ts` 把名字、外觀、出身、屬性、基本功、生命軌跡、橋與義體、技能、裝備、特質、身體的選擇與停在第幾步存在 sessionStorage（鍵 `cpp.creation-draft.v1`），重新整理後 `NewGameScreen` 在 setup 還原（先換回草稿當時的世界，出身不在這個世界就退回預設）；開局成功清掉。存不了、讀不了都當沒有，不丟錯；對不對、夠不夠點數仍是引擎照常檢查。
+- **開局的現金**（U8）：引擎的 `creationSummary.money` 是 `base ＋ cyber ＋ gear ＝ total`，建角提交時就是 `cash +total`（測試驗過進遊戲後的現金等於最後一步的 total）。`components/creation/StartMoney.vue` 把四個數字列在第 6、9 步側欄與最後一步總覽，右側摘要只留合計；第 9 步的旋鈕改名「基本現金」（原本叫「起始的錢」，和合計撞名）。
+- **版面**（U9、U10、U11）：右側摘要的標籤不斷行、屬性改成三欄小格；難度那一步的「每週帳單」一列放不下時換行；快速開始的灰掉原因直接印在標題下（`data-quick-why`）。
+- **睡一覺與喘口氣**（U18）：「這裡」列的 `rest.sleep`、`rest.breath` 直接做（`lib/lifeView.ts` 的 `quickRestOf`、`runQuickRest`；睡處照引擎的預設，也就是站的位置），不再先開休息視窗；工具列的「休息」仍開視窗（要選睡處、租房時）。
+- **住處的押金**（U19）：休息視窗的住處抬頭寫「已付押金」（開局給的住處不收押金，所以是 0），租房清單寫「新租要付押金」；兩個數字都是引擎的，意思不同。
+- **右上選單**（U20）：`lib/fullPages.ts` 的 `FULL_PAGES`（`router.ts` 轉出）標了 `dev` 的整頁跳轉（子網、地點、牆外、委託、現實戰鬥、內海戰鬥、輿論戰、成人場景）只在開發模式列（`lib/entry.ts` 的 `menuPages`、`devPagesOn`：`npm run dev`，或建置時設 `VITE_DEV_PAGES=on`）；正式遊玩只有標題、主畫面、家園、開新局、世界編輯器、AI 工坊。
+- **手機**（U24）：頂列帳戶與現金都顯示（≤400px 收靜音鈕，≤340px 再收 Logo）；分頁列疊在日誌條之上、每格至少 44px 高；地區的「規矩」預設收起、點了展開（桌面一直展開）。
+- 測試：`tests/flow/0ap-ui-flow.test.ts`。

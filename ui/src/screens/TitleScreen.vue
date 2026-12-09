@@ -43,12 +43,13 @@ function goOn() {
   if (err) { ui.toast(err, 'warn'); return }
   router.push('/')
 }
-/** Enter 繼續（沒有對話框開著、焦點不在別的按鈕上時）。 */
+/** Enter 做第一個能用的選項（0ap U1）：能繼續就繼續；沒有局也沒有存檔時繼續是灰的，Enter 改成開新遊戲，ENTER 的提示跟著換位置。沒有對話框開著、焦點不在別的按鈕上時才作用。 */
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Enter' || ui.stack.length) return
   const t = e.target as HTMLElement
   if (t && t.closest('button, input, select, textarea, a')) return
-  goOn()
+  if (canContinue.value) goOn()
+  else router.push('/newgame')
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
@@ -64,14 +65,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <p class="sub">緋　夜　城</p>
         <p class="yr mono">2069 · 自由市</p>
         <nav class="menu" aria-label="標題選單">
-          <button type="button" class="mi pri" :aria-disabled="!canContinue ? 'true' : undefined" data-continue @click="canContinue && goOn()">
+          <button type="button" class="mi" :class="{ pri: canContinue }" :aria-disabled="!canContinue ? 'true' : undefined" data-continue @click="canContinue && goOn()">
             <b>繼續</b>
             <small v-if="playing">第 {{ g.day }} 天 {{ g.timeLabel }}・{{ g.district.name }}</small>
             <small v-else-if="newest">讀最新的存檔：{{ newest.s.label }}</small>
             <small v-else>還沒有存檔，先開新遊戲</small>
-            <kbd>ENTER</kbd>
+            <kbd v-if="canContinue" data-enter-hint="continue">ENTER</kbd>
           </button>
-          <button type="button" class="mi" data-newgame @click="router.push('/newgame')"><b>新遊戲</b><small>選世界與內容篩選，再建角；難度在建角的最後一步</small></button>
+          <button type="button" class="mi" :class="{ pri: !canContinue }" data-newgame @click="router.push('/newgame')"><b>新遊戲</b><small>選世界與內容篩選，再建角；難度在建角的最後一步</small><kbd v-if="!canContinue" data-enter-hint="newgame">ENTER</kbd></button>
           <button type="button" class="mi" @click="ui.openRoot('saves')"><b>讀檔</b><small>{{ nSaves() }} 個存檔、{{ nAuto() }} 個自動存檔</small></button>
           <button type="button" class="mi" @click="ui.openRoot('saves', { tab: 'io' })"><b>匯入存檔</b><small>讀一個從別台機器匯出的檔案</small></button>
           <button type="button" class="mi" @click="router.push('/editor')"><b>世界編輯器</b><small>做自己的世界包</small></button>

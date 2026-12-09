@@ -1,27 +1,9 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 
-/**
- * 全頁（UI 規則 2）。對話框不在路由裡：它們疊在目前的全頁上（stores/ui.ts）。
- * 用 hash 路由：dist/ 放在任何路徑底下、直接用靜態伺服器打開都能用。
- */
-export interface FullPage { path: string; name: string; legacy?: string; pending?: string }
+import { FULL_PAGES, type FullPage } from './lib/fullPages'
 
-export const FULL_PAGES: FullPage[] = [
-  { path: '/title', name: '標題畫面' },
-  { path: '/', name: '主畫面與城市地圖' },
-  { path: '/home', name: '家園地圖' },
-  { path: '/subnet', name: '子網地圖' },
-  { path: '/site', name: '地點：要地與任務區域' },
-  { path: '/outside', name: '牆外：暗礁、深海與群落' },
-  { path: '/commission', name: '委託' },
-  { path: '/combat', name: '現實戰鬥' },
-  { path: '/netcombat', name: '內海戰鬥' },
-  { path: '/opinion', name: '輿論戰' },
-  { path: '/scene', name: '成人場景' },
-  { path: '/newgame', name: '開新局與建角' },
-  { path: '/editor', name: '世界編輯器' },
-  { path: '/workshop', name: 'AI 工坊' },
-]
+export { FULL_PAGES }
+export type { FullPage }
 
 export const router = createRouter({
   history: createWebHashHistory(),

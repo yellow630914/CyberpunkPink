@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../../lib/displayName'
 import { computed } from 'vue'
 import ItemSlot from '../../components/ItemSlot.vue'
 import { useEngine } from '../../stores/engine'
@@ -41,7 +42,7 @@ function click(r: (typeof rows.value)[number]) {
       <ItemSlot :item="{ id: r.part.id, name: r.part.name, grade: gradeOf(r.part.grade), icon: partIcon(r.part.type) }" size="sm" :qty="r.stack.qty > 1 ? r.stack.qty : undefined" inert />
       <span class="grow">
         <b :style="{ color: `var(--g${gradeOf(r.part.grade)})` }">{{ r.part.name }}</b>
-        <small>{{ r.part.brand }}・{{ MATERIAL_NAME[r.part.material] ?? r.part.material }}・{{ STATE_NAME[r.part.state] ?? r.part.state }}<template v-if="r.part.unreg">・未登錄</template></small>
+        <small>{{ brandName(r.part.brand) }}・{{ MATERIAL_NAME[r.part.material] ?? r.part.material }}・{{ STATE_NAME[r.part.state] ?? r.part.state }}<template v-if="r.part.unreg">・未登錄</template></small>
         <small v-if="statLines(r.part.stats).length">{{ statLines(r.part.stats).map((s) => `${s.name} ${s.text}`).join('　') }}</small>
         <small v-if="!r.ok" class="warn-t" data-why>{{ r.problems.join('') }}</small>
         <small v-else-if="r.overspec" class="warn-t" data-overspec>超規：比設計圖高一級，難度會升高</small>

@@ -2,6 +2,7 @@ import type { Change, LogArchiveEntry, Report, ReportThinking, TokenTally } from
 import type { ContentTag, GenderId } from '@engine/src'
 import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, foldDigest } from '@engine/src'
 import { enemyCoefOf, type DiffTable } from './difficulty'
+import { placeShort, tidyTitle } from './displayName'
 
 /**
  * 把引擎的東西轉成畫面要的樣子（純函式，不寫規則）：
@@ -172,7 +173,7 @@ export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc
     if (e.action !== undefined && LOG_HIDDEN_ACTIONS.has(e.action)) continue
     const paras = e.text ? e.text.split(/\n+/).filter((x) => x.trim() !== '') : []
     out.push({
-      id: e.id, archived: true, kind: e.kind, time: formatTime(e.time.start), place: placeName(e.location), summary: e.summary,
+      id: e.id, archived: true, kind: e.kind, time: formatTime(e.time.start), place: placeShort(placeName(e.location)), summary: e.summary,
       ...(e.input ? { input: e.input } : {}),
       prose: paras.length > 0 ? paras : [e.summary],
       hasText: paras.length > 0,
@@ -221,17 +222,19 @@ export function chainSkips(report: Pick<Report, 'timeline'>): Array<{ text: stri
 
 /** 一份報告轉成紀錄的一則（LogView 吃的樣子）。describe 沒給時用一個只有核心變更的核心來描述。 */
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
-  const loc = report.location
-  const place = placeName ? placeName(loc) : [loc.district, loc.block, loc.facility].filter((x): x is string => !!x).join(' · ')
+  // 標頭的地點用「做完之後在哪」：移動那一則寫抵達的地方，不寫出發地（報告的 location 是做之前的）
+  const arrived = [...report.changes].reverse().find((c) => c.op === 'location') as { op: 'location'; to?: Report['location'] } | undefined
+  const loc = arrived?.to ?? report.location
+  const place = placeShort(placeName ? placeName(loc) : [loc.district, loc.block, loc.facility].filter((x): x is string => !!x).join(' · '))
   // 段落照引擎的分法（reportParagraphs：換行分）：正文插圖的「第幾段之後」數的就是它（M7-ui-image-b）。空行分段的正文結果和以前一樣
   const paras = report.narration?.text ? reportParagraphs(report) : []
-  const prose = paras.length > 0 ? paras : [report.outcome.summary]
+  const prose = paras.length > 0 ? paras : [tidyTitle(report.outcome.summary)]
   const entry: EngineLogEntry = {
     id: report.id,
     kind: report.kind,
     time: formatTime(report.time.start),
     place,
-    summary: report.outcome.summary,
+    summary: tidyTitle(report.outcome.summary),
     prose,
     changes: legacyOr(report, describe(report.changes)).map((text) => {
       const kind = text.includes('+') ? 'plus' : text.includes('−') ? 'minus' : undefined

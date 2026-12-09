@@ -9,7 +9,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { partTypeName } from '@engine/src'
 import { weightText } from '../../lib/craftView'
-import { bagEntries, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponLines, withOtherKinds } from '../../lib/gearView'
+import { bagEntries, slotName, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponLines, withOtherKinds } from '../../lib/gearView'
 import type { GearCell, GearGroupId } from '../../lib/gearView'
 
 /**
@@ -196,7 +196,7 @@ function setCoat(coat: 'open' | 'closed') {
         <button v-for="n in STRENGTHS" :key="n" type="button" :class="{ on: strength === n }" :data-strength="n" @click="strength = n">強度 {{ n }}</button>
       </div>
       <div v-if="!carried.length" class="empty-note">身上沒有帶武器。</div>
-      <div v-for="w in carried" :key="w.uid" class="kv" data-scan><span>{{ w.slot }}・{{ w.name }}</span><b :class="{ 'warn-t': found.has(w.uid) }">{{ found.has(w.uid) ? '會被發現' : '掃不到' }}</b></div>
+      <div v-for="w in carried" :key="w.uid" class="kv" data-scan><span>{{ slotName(w.slot) }}・{{ w.name }}</span><b :class="{ 'warn-t': found.has(w.uid) }">{{ found.has(w.uid) ? '會被發現' : '掃不到' }}</b></div>
     </aside>
   </section>
 </template>

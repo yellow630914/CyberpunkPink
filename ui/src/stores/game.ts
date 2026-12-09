@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, reactive } from 'vue'
 import type { DistrictId } from '../data/types'
+import { placeShort } from '../lib/displayName'
 import { PROTAGONIST, PARTY } from '../data/character'
 import { DISTRICTS } from '../data/districts'
 import { legacyFacilityAt } from '../data/demo'
@@ -105,7 +106,7 @@ export const useGame = defineStore('game', () => {
     get block(): string { return where.value.block?.name ?? '' },
     get facility(): string | null { return facility.value?.id ?? null },
   })
-  const placeLabel = computed(() => [where.value.district?.name, where.value.block?.name, where.value.facility?.name].filter(Boolean).join(' · '))
+  const placeLabel = computed(() => [where.value.district?.name, where.value.block?.name, where.value.facility?.name].filter(Boolean).map((x) => placeShort(x as string)).join(' · '))
   /** 狀態列的敵對值：引擎的量表（舊的 hostility 只剩舊系統自己讀寫） */
   const topHostility = computed(() => eng.hostilityTop(2))
 
