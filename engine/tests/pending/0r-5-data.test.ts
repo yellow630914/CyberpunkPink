@@ -57,12 +57,12 @@ const HOURS: Record<string, { time: string[]; weekday?: number[] }> = {
   cyber_shop: { time: M }, electronics_row: { time: M }, apparel_shop: { time: [...M, 'prime'] }, maker_direct: { time: M },
   fan_stall: { time: ['prime', 'late'], weekday: [5] }, black_market: { time: ['prime', 'late'] }, cold_storage: { time: ['late'] },
   gacha_hall: { time: [...M, 'prime', 'late'] }, pawn_shop: { time: [...M, 'prime', 'late'] }, furniture_store: { time: M },
-  used_car_lot: { time: M }, bone_yard: { time: M }, sanatorium: { time: M }, studio: { time: M }, clinic: { time: M },
+  used_car_lot: { time: M }, bone_yard: { time: M }, sanatorium: { time: M }, studio: { time: M },
   diner: { time: ['dawn', ...M, 'prime'] }, club_bar: { time: ['prime', 'late'] }, doll_house: { time: ['prime', 'late', 'dawn'] },
   maid_cafe: { time: [...M, 'prime'] }, theater: { time: ['afternoon', 'prime'] }, casino: { time: ['prime', 'late'] },
   arena: { time: ['prime', 'late'] }, training_site: { time: [...M, 'prime'] }, cash_exchange: { time: ['prime', 'late'] },
 }
-const NO_HOURS = ['convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace']
+const NO_HOURS = ['convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace']
 
 // ---- SITES 16.6 節：第二張表 ----
 

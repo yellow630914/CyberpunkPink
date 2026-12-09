@@ -1151,7 +1151,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 骨場 | `bone_yard` | morning, noon, afternoon | — | 上午～下午 | |
 | 療養院 | `sanatorium` | morning, noon, afternoon | — | 上午～下午 | |
 | 片場 | `studio` | morning, noon, afternoon | — | 上午～下午 | |
-| 診所 | `clinic` | morning, noon, afternoon | — | 上午～下午 | 正規的；灰色、黑的與無名見下表 |
+| 診所 | `clinic` | — | — | 全天 | 正規的；白天門診，上午～下午以外是夜間急診（使用者 2026-12-09 裁決：正規診所有夜間急診，所以全天開；夜間急診的價格與能做的項目照門診，暫定）；灰色、黑的與無名見下表 |
 | 食堂與餐館 | `diner` | dawn, morning, noon, afternoon, prime | — | 清晨～黃金時段 | 麵攤與二十四小時的見下表 |
 | 夜店與酒吧 | `club_bar` | prime, late | — | 黃金時段～深夜 | |
 | 人偶館 | `doll_house` | prime, late, dawn | — | 黃金時段～清晨 | |
