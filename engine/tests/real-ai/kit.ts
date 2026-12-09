@@ -92,6 +92,11 @@ export class Ledger {
             attempt: req.meta.attempt, adult: req.adult === true, source: source.name, model: source.model, ms: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0, chars: 0,
           }
           ledger.rows.push(row)
+          // LEDGER_DUMP=<目錄>、LEDGER_DUMP_TASKS=<任務,任務>：把那些任務的請求與回應存到測試外的目錄（查 gate 的理由用；不進報告）
+          const dumpDir = process.env.LEDGER_DUMP
+          const dumpTasks = (process.env.LEDGER_DUMP_TASKS ?? '').split(',').filter(Boolean)
+          const dump = dumpDir && dumpTasks.includes(req.task) ? `${dumpDir}/${String(row.n).padStart(4, '0')}-${req.task.replace(/[^a-z0-9_]/gi, '_')}` : null
+          if (dump) { mkdirSync(dumpDir!, { recursive: true }); const body = JSON.stringify(req, null, 1); if (!leaks(body)) writeFileSync(`${dump}.req.json`, body) }
           const fault = ledger.faults.find((f) => f.task === req.task && f.times > 0)
           if (fault) {
             fault.times--
@@ -127,6 +132,7 @@ export class Ledger {
             throw e
           } finally {
             row.ms = Date.now() - t0
+            if (dump && row.text && !leaks(row.text)) writeFileSync(`${dump}.res.txt`, row.text)
           }
         },
         ...(inner.listModels ? { listModels: inner.listModels.bind(inner) } : {}),
