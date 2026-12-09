@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import type { Change, ContentPack, Feature } from '../../src'
-import { ActionBlocked, BattleRun, beginTurn, effectCtx, meterOf, modeAttr, modeOf } from '../../src'
+import { ActionBlocked, BattleRun, FOLD_OP, FOLD_TAG, beginTurn, effectCtx, meterOf, modeAttr, modeOf } from '../../src'
 import { FEATURES } from '../../src/features'
 import { chooseBranch, chooseFace, commissionView, readRun } from '../../src/features/commission'
 import { defeatOf } from '../../src/features/defeat'
@@ -106,7 +106,12 @@ describe('必修 1：網內放行成人場景（scene.start、commit:scene.）',
     // 一般的子網（不是熔斷的場地）打輸被接受：這一趟收掉，潛入的那一頭照舊被強制斷線、自動登出（不變）
     expect(readNetRun(g.state)).toBeNull()
     expect(readDive(g.state)).toBeNull()
-    expect(reportActions(g)).toEqual(expect.arrayContaining(['scene.start', 'defeat.accept', 'dive.exit']))
+    expect(reportActions(g)).toEqual(expect.arrayContaining(['scene.end', 'defeat.accept', 'dive.exit']))
+    // FIX-scene-log（0e；dev/adr/0082）：進行中的場景報告在結束時收進 scene.end（fold），日誌裡不再有單獨的 scene.start；開場那一份的拍子接在 scene.end 的最前面（tag 是 fold）
+    expect(reportActions(g)).not.toContain('scene.start')
+    const end = g.state.reports.find((r) => r.action === 'scene.end')!
+    expect(end.changes).toContainEqual(expect.objectContaining({ op: FOLD_OP, key: expect.stringMatching(/^scene:/) }))
+    expect(end.timeline.some((b) => b.tag === FOLD_TAG)).toBe(true)
   })
 
   it('委託的內海階段內海打輸（副本寫的 defeat_event 帶成人場景）：同一條路走得完，事件之後接受 = 委託失敗', async () => {

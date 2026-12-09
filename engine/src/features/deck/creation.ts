@@ -3,12 +3,12 @@
 // 掛點 creation.step 的 gear（第 9 步，features/creation 宣告；這裡只認名字與格式，不 import）：回答 picks 裡的構裝（內容種類 construct）、SKIN（skin）與快駭程式（quickhack，有人定義那個種類才收）。
 //   規則：等級不超過 gear_grade_max；類別 construct（快駭程式算構裝）、skin 要在 gear_kinds 裡；出身（與企業出身選的那一家）要對得上 available；
 //   一件的點數＝價錢 ÷ gear_point_price 進位、最少 1；數量是 1 以上的整數。提交時放進背包（裝不裝進甲板的槽由玩家在遊戲裡整理）。
-// 出身的 kit_free 裡的構裝與 SKIN 也由這裡給（不花點數；認不得的 id 留給別人）。
+// 出身的 kit_free 裡的構裝與 SKIN 也由這裡給（不花點數；認不得的 id 留給別人）；白給的第一套 SKIN 開局穿上（寫 actor.ext.deck.skin；FIX-ui-3 0aa）。
 // 甲板本身是腦部的義體，由 features/cyberware 回答。
 
 import type { Change, ContentEntry, FactionEntry, GameState, Kernel, OriginEntry } from '../../core'
 import { isRecord } from '../../core'
-import { CONSTRUCT_KIND, QUICKHACK_KIND, SKIN_KIND } from './model'
+import { CONSTRUCT_KIND, QUICKHACK_KIND, SKIN_KIND, extOf, extValue } from './model'
 
 interface DraftLike { origin?: string; originChoice?: { favor?: string }; gear?: unknown }
 interface LimitsLike { gearPointPrice: number; gearGradeMax: number; gearKinds: string[] }
@@ -16,6 +16,7 @@ interface Payload { state: GameState; draft: DraftLike; step: string; picks: unk
 interface Owned { id: string; name: string; category: string; slots?: string[]; qty: number; from: 'kit' | 'pick' }
 interface Answer { took: number[]; blocks?: string[]; points?: number; changes?: Change[]; owned?: Owned[] }
 
+const PC = 'pc'
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 const roman = (n: number): string => ROMAN[n] ?? String(n)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0
@@ -100,6 +101,7 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   // 出身白給的（不花點數）：認得的才給，其餘留給別人
   const origin = d.origin === undefined ? undefined : k.content.get<OriginEntry>('origin', d.origin)
   const kit = (origin as unknown as { kit_free?: unknown } | undefined)?.kit_free
+  let kitSkin: string | undefined
   if (Array.isArray(kit)) {
     for (const e of kit) {
       if (!isRecord(e) || !isText(e.id)) continue
@@ -108,8 +110,12 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
       const qty = Number.isInteger(e.qty) && (e.qty as number) >= 1 ? (e.qty as number) : 1
       changes.push({ op: 'item', id: f.id, qty })
       owned.push({ id: f.id, name: f.name, category: f.kind, qty, from: 'kit' })
+      if (f.kind === 'skin' && kitSkin === undefined) kitSkin = f.id
     }
   }
+  // 開局穿上預設化身（FIX-ui-3 0aa；dev/adr/0077 的後續）：白給的第一套 SKIN 寫成 actor.ext.deck.skin（原本在 features/gear 讀 ext.deck 寫，違反甲二；移到 ext 的主人這裡）。
+  // 保留 slots、scripts 與別的欄位；已經穿著 SKIN 的不蓋掉
+  if (kitSkin !== undefined && extOf(p.state, PC).skin === undefined) changes.push({ op: 'actor.ext', id: PC, key: 'deck', value: extValue(p.state, PC, { skin: kitSkin }) })
   if (took.length === 0 && changes.length === 0) return
   return { took, blocks, ...(d.gear !== undefined ? { points } : {}), changes, owned }
 }

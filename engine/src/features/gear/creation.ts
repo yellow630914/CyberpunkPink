@@ -5,7 +5,7 @@
 //   一件的點數＝價錢 ÷ gear_point_price 進位、最少 1（設計圖用 productPrice 配 stock）；數量是 1 以上的整數，點數乘數量。
 //   提交時：東西放進背包（設計圖的成品帶完整的零件，每一件各一疊、各有編號）；能穿的衣服、護甲、襪與武器直接穿上、帶上（FIX-wear；dev/adr/0077：
 //   白給的衣服先穿，選的接著放，同一格以後放的為準；放不下的留在背包），其餘由玩家在遊戲裡整理。
-//   白給的 SKIN（預設化身）開局穿上（actor.ext.deck.skin；FIX-ui-3 0aa）；選的飾品不自動戴（維持現狀）。
+//   白給的 SKIN（預設化身）開局穿上（actor.ext.deck.skin；FIX-ui-3 0aa）由 features/deck 的建角回答（ext 的主人；gear 不讀別的功能的 ext）；選的飾品不自動戴（維持現狀）。
 // 出身的 kit_free（內容 origin 多讀 kit_free: [{ id, qty? }]）也由這裡給：不花點數，不檢查等級與類別；認不得的 id（構裝、SKIN……）留給別人。
 
 import type { BlueprintEntry, Change, FactionEntry, GameState, ItemEntry, Kernel, OriginEntry } from '../../core'
@@ -179,14 +179,6 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   // 開局就穿著、帶著（FIX-wear；dev/adr/0077；CHARACTER 2.2 節「一開場就有衣服穿」）：白給的衣服先穿，這次選的衣服、護甲、武器、襪接著放，
   // 同一格以後放的為準；東西已經在背包裡（上面的 item 變更在前），gear.slot 驗得過
   changes.push(...wearChanges([...kitWear, ...pickWear], PC))
-  // 開局穿上預設化身（FIX-ui-3 0aa；dev/adr/0077 的後續）：白給的 SKIN（出身的 skin_default_avatar；item 變更由 features/deck 給）第一套穿上，
-  // 也就是 actor.ext.deck.skin。這裡只認 ext 的格式（deck 的 DeckExt：slots、scripts、skin），不 import deck；已經穿著 SKIN 的不蓋掉
-  const skin = kitOf(k, d).map((e) => e.id).find((id) => k.content.hasKind('skin') && k.content.has('skin', id))
-  if (skin) {
-    const cur = p.state.actors[PC]?.ext.deck
-    const base = isRecord(cur) ? cur : {}
-    if (base.skin === undefined) changes.push({ op: 'actor.ext', id: PC, key: 'deck', value: { ...base, slots: Array.isArray(base.slots) ? base.slots : [], scripts: Array.isArray(base.scripts) ? base.scripts : [], skin } })
-  }
   if (took.length === 0 && changes.length === 0 && d.gear === undefined) return
   // 草稿沒給選的東西（舊的給法）時只給出身白給的，不回答點數（花了幾點照 gearSpent）
   return { took, blocks, ...(d.gear !== undefined ? { points } : {}), changes, owned }
