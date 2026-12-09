@@ -3835,7 +3835,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 ## FIX-scene-said（0ab 成人場景說的話沒送進整場正文；dev/adr/0079；dev/work/FIX-scene-said.md）
 
-測試在 `tests/features/FIX-scene-said.test.ts`（場景功能）、`tests/shell/FIX-scene-said-narrate.test.ts`（外殼）與 `ui/tests/pending/FIX-scene-said.test.ts`（介面；做完搬到 `ui/tests/fix/FIX-scene-said.test.ts`）。describe 的標題以「不變式 <號碼>」開頭。
+測試在 `tests/features/FIX-scene-said.test.ts`（場景功能）、`tests/shell/FIX-scene-said-narrate.test.ts`（外殼）與 `ui/tests/fix/FIX-scene-said.test.ts`（介面）。describe 的標題以「不變式 <號碼>」開頭。
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
@@ -3843,4 +3843,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2733 | **整場結束的報告 `input` 是整場說過的話**：紀錄裡帶 `said` 的句子照說的順序一句一行（`sceneSaid`）；超過 15 句時留頭 5 句、尾 10 句，中間一行「（中間略過 n 句）」；一句都沒說就沒有 `input`。`closing`、`full`、`off` 三條路由，玩家停下、被打斷（`sceneInterrupt`）、單人場景都一樣；寫正文那一份請求的 `report.input` 是同一段字；`scene.end` 的 timeline 裡說話那幾拍的 `data.said` 是原文、字不變 | dev/待修清單 0ab；AI_TASKS 3.8 節第 6 步；PROMPTS 7.4 節第 2 點；dev/adr/0079 第二節 | `tests/features/FIX-scene-said.test.ts` |
 | 2734 | **外殼寫正文的 `<report>` 帶 `input`**：`narrateInputOf` 的 report 有草稿的 `input`（沒有或空字串就沒有這個鍵，請求和以前一樣）；`commitNarrated` 送出的寫正文請求與存下的報告都帶它；續寫、重寫（`moreText`）照報告的 `input` 帶 | PROMPTS 2.6 節「對話紀錄的轉接」、5.2 節（narrate 的 `<report>`）；dev/adr/0079 第三節 | `tests/shell/FIX-scene-said-narrate.test.ts` |
 | 2735 | **存檔相容**：紀錄裡沒有 `said` 的句子（舊存檔）當成沒說原文，結束的 `input` 只收有的、全沒有就沒有 `input`；存讀一輪之後 `said` 照樣在，之後結束照樣收得到。不加讀檔修復、不從舊報告回填 | dev/adr/0079 第五節 | `tests/features/FIX-scene-said.test.ts` |
-| 2736 | **介面的「這一場」直接讀引擎那一句的 `said`**：`scene.lines()` 的 `said` 就是 `ext.scene.lines` 那一句的 `said`（不再拿 `scene.act` 報告的 `input` 去配 timeline 的字）；只在紀錄裡有、報告沒有的原文也顯示 | dev/待修清單 0ab、0t；UI.md 第 10 節；dev/adr/0079 第六節 | `ui/tests/pending/FIX-scene-said.test.ts` |
+| 2736 | **介面的「這一場」直接讀引擎那一句的 `said`**：`scene.lines()` 的 `said` 就是 `ext.scene.lines` 那一句的 `said`（不再拿 `scene.act` 報告的 `input` 去配 timeline 的字）；只在紀錄裡有、報告沒有的原文也顯示 | dev/待修清單 0ab、0t；UI.md 第 10 節；dev/adr/0079 第六節 | `ui/tests/fix/FIX-scene-said.test.ts` |

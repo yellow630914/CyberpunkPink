@@ -64,7 +64,7 @@ const usageText = computed(() => {
 .sys b { color: var(--accent); }
 .tag-text { margin-left: var(--space-3); font-size: var(--fs-fine); font-weight: 800; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line); padding: 0 var(--space-2); }
 .tag-retracted { margin-left: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--bg-2); color: var(--ink-3); font-weight: 800; box-shadow: inset 0 0 0 1px var(--line-2); }
-.said { margin: 0 0 var(--space-3); padding-left: var(--space-4); border-left: 3px solid var(--line-2); color: var(--ink-2); overflow-wrap: anywhere; }
+.said { margin: 0 0 var(--space-3); padding-left: var(--space-4); border-left: 3px solid var(--line-2); color: var(--ink-2); overflow-wrap: anywhere; white-space: pre-line; }
 .sum { margin: 0 0 var(--space-3); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .bodybox { background: var(--bg-2); border-left: 4px solid var(--a); border-radius: 0 12px 12px 0; padding: var(--space-4) var(--space-5); max-width: 760px; margin: 0 0 var(--space-3); }
 .bodybox > :last-child, .bodybox .prose p:last-child { margin-bottom: 0; }

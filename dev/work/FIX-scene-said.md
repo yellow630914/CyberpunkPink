@@ -1,7 +1,7 @@
 # FIX-scene-said：成人場景說的話送進整場的正文（0ab；0t 的引擎部分）
 
 - 交給：**甲、cpp-feature**（場景功能與提示詞一行）→ 做完再 **乙、cpp-ui**（`scene.lines()` 一段）。乙要等甲：`SceneLine.said` 是甲加的型別，甲沒做完乙編譯不過。
-- 狀態：甲做完（2026-12-09），等乙。（原：待做。）外殼那一半架構師已經做好（見「已經做好的」）。
+- 狀態：做完（2026-12-09），待總指揮審定。（甲、乙都做完。）外殼那一半架構師已經做好（見「已經做好的」）。
 - 目標：
   - 主角在成人場景裡說的話（玩家寫的原文）記在整場紀錄的那一句。
   - 整場結束的報告 `input` 收整場說過的話，寫整場正文的 AI 讀得到。預設的 `closing` 模式也要。
@@ -231,6 +231,10 @@ export function logBeats(state: GameState): TimelineBeat[] {
 - 照工單第 1～7 步做，沒有不同的地方。2736 與乙的路徑沒動（乙做）。
 - 測試結果見交給總指揮的回報。
 
+### 乙（cpp-ui，2026-12-09）
+
+- 改的檔：`ui/src/stores/engine.ts`（`scene.lines()` 直接讀 `said`）；`ui/src/components/LogArchiveRow.vue`（`.said` 加 `white-space: pre-line`，總指揮追加）；`ui/tests/pending/FIX-scene-said.test.ts` 搬到 `ui/tests/fix/FIX-scene-said.test.ts`（多一條原始碼斷言）；`dev/invariants.md` 2736 與開頭句的路徑。
+
 ## 總指揮審定（2026-12-09）
 
 外殼部分收下，ADR 0079。
@@ -239,3 +243,7 @@ export function logBeats(state: GameState): TimelineBeat[] {
 3. LogArchiveRow 的 `.said` 加 `white-space: pre-line`：併進工單乙。
 4. 收尾的結果任務也帶玩家原話：列入待修 0ae，先不做。
 5. 自由行動續寫、重寫連帶帶原話：知悉，符合預期。
+
+## 總指揮審定（2026-12-09，乙）
+
+收下。ui 相關 8 檔 149 條重跑全過。0ab、0t 收尾。

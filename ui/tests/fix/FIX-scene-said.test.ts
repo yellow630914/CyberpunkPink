@@ -1,6 +1,8 @@
 // 驗收測試：dev/work/FIX-scene-said.md（cpp-ui 那一段）。dev/待修清單.md 0ab；dev/adr/0079；不變式 2736（dev/invariants.md「FIX-scene-said」）。
 // 場景日誌的原文直接讀引擎記在那一句的 said（SceneLine.said），不再用報告的文字與順序去配那一步報告的 input（FIX-ui-2 的 0t 做法）。
 // 引擎那一段（cpp-feature）做完之前這裡會紅：引擎的紀錄還沒有 said。
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { sceneRawOf } from '@engine/src/features/scene'
 import { setup as sceneSetup } from '../scene/fixtures'
@@ -32,5 +34,16 @@ describe('不變式 2736：場景日誌的原文直接讀引擎的 said', () => 
     expect(s.e.commit({ summary: '測試：紀錄多一句', action: 'scene.test_line', changes: [{ op: 'ext', key: 'scene', value: raw }] })).toBeNull()
     const said = s.e.scene.lines().filter((l) => l.said !== undefined).map((l) => l.said)
     expect(said).toEqual([first, '只在紀錄裡的原文。'])
+  })
+
+  it('原始碼：封存列的 .said 用 white-space: pre-line（整場結束那一列多句的原話分行）；scene.lines() 不再拿報告配對', () => {
+    const row = readFileSync(fileURLToPath(new URL('../../src/components/LogArchiveRow.vue', import.meta.url)), 'utf8')
+    expect(row).toMatch(/\.said\s*\{[^}]*white-space:\s*pre-line/)
+    const store = readFileSync(fileURLToPath(new URL('../../src/stores/engine.ts', import.meta.url)), 'utf8')
+    const at = store.indexOf('lines: (): Array<{ round: number; who: string; name: string')
+    expect(at).toBeGreaterThan(0)
+    const end = store.indexOf('nightBeats:', at)
+    expect(end).toBeGreaterThan(at)
+    expect(store.slice(at, end)).not.toMatch(/reports|r\.input/)
   })
 })

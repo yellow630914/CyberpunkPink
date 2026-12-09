@@ -1210,21 +1210,10 @@ export const useEngine = defineStore('engine', () => {
       void state.value
       const raw = sceneRawOf(game.state)
       if (!raw) return []
-      // 玩家說的原文：引擎把它放在那一步報告的 input（那一句 line 只寫「說了幾句話」）；照順序對到同一句的 talk 拍子上，原文逐字顯示
-      const reps = game.state.reports
-      let from = reps.length - 1
-      while (from >= 0 && reps[from]!.action !== 'scene.start') from--
-      const at = new Map<string, string[]>()
-      for (const r of reps.slice(from + 1)) {
-        if (r.action !== 'scene.act' || typeof r.input !== 'string' || r.input === '') continue
-        const beat = r.timeline.find((b) => b.actor === raw.pc && b.text.includes('說了'))
-        if (beat) { const q = at.get(beat.text) ?? []; q.push(r.input); at.set(beat.text, q) }
-      }
-      return raw.lines.map((l) => {
-        const q = l.who === raw.pc ? at.get(l.text) : undefined
-        const s = q && q.length > 0 ? q.shift() : undefined
-        return { round: l.round, who: l.who, name: l.who === raw.pc ? '你' : game.state.actors[l.who]?.name ?? l.who, text: l.text, ...(s !== undefined ? { said: s } : {}) }
-      })
+      // 玩家說的原文：引擎記在那一句的 said（SceneLine.said；FIX-scene-said），原文逐字顯示；沒說話的行沒有
+      return raw.lines.map((l) => ({
+        round: l.round, who: l.who, name: l.who === raw.pc ? '你' : game.state.actors[l.who]?.name ?? l.who, text: l.text, ...(l.said !== undefined ? { said: l.said } : {}),
+      }))
     },
     /** 這一場夜課技能的拍子（被動、反應、主動、道具、姿態、反應的開關、體位每回合）：引擎寫的字，分好類；舊的在前 */
     nightBeats: () => { void state.value; return nightBeatsOf(game.state.reports) },
