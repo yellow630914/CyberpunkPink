@@ -508,9 +508,20 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
         except LangError as ex:
             probs.append(prob('field-mismatch', where + f' 選項「{label}」', f'adult_scene 讀不懂：{ex}'))
         pre = re.sub(r'^成功\s*[，,：:]\s*', '', rest[:sp[0]].strip()).strip()
+        tail = rest[sp[1]:]
         if pre and not re.search(r'`|親密度|C\$|歷練點|\d', pre):
-            pre = '敘述：' + pre.rstrip('。；;，, ') + '。'   # 場景標記前的字是這個選項的敘述（IMP-44）
-        rest = (pre + ' ' + rest[sp[1]:]).strip()
+            # 場景標記前的字是這個選項的敘述（IMP-44）。標記拿走之後，標記前的「：」、標記後頭的「，」「。」不留成孤立的標點（0bt）：
+            # 「點了那個：`adult_scene`…，然後講不下去。」→「點了那個，然後講不下去。」；「…：`adult_scene`…。她坐著。」→「…。她坐著。」
+            body = pre.rstrip('。；;，,、：: ')
+            t2 = tail.lstrip()
+            if re.search(r'[。！？]$', pre):
+                rest = ('敘述：' + body + '。 ' + tail).strip()   # 標記前本來就是一句完整的話：照舊
+            elif re.match(r'[，,、；;]', t2):
+                rest = ('敘述：' + body + t2).strip()
+            else:
+                rest = ('敘述：' + body + '。 ' + re.sub(r'^[。.]\s*', '', t2)).strip()
+        else:
+            rest = (pre + ' ' + tail).strip()
     if check:
         opt['check'] = check
     # 成功、失敗兩支（原文明寫了失敗分支的才寫 fail；BQ 通則不補）

@@ -184,7 +184,7 @@
    - 只躺著看星星（定力 10）：不進場景，她靠在主角的肩上睡著，親密度 +3，`bq_mugi_sky`。
    - 完成：`bq_mugi_2`。
 3. **關上窗**｜at `block` 四號塔（小麥的小房間）或主角的據點｜條件：`bq_mugi_2`、夜｜kind `choice`。小麥自己提起：她怕被關在室內，可是想試一次，和主角在一起的時候，把門關上。
-   - 把門關上、窗戶留著，和小麥面對面做愛，抱著她直到她呼吸慢下來（定力 10）：`adult_scene`：when=always、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,mugi]]、`start_position`=面對面。她抓著主角的衣角，呼吸慢下來之後才放手。`bq_mugi_door`。
+   - 把門關上、窗戶留著，和小麥面對面做愛，抱著她直到她呼吸慢下來（定力 10）：`adult_scene`：when=always、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,mugi]]、`start_position`=面對面。她抓著主角的衣角，呼吸慢下來之後才放手。`bq_mugi_door`，立起 `bq_mugi_end_sky`（窗戶留著，她仍然選有天空的地方；0bt 補：原本這一項沒有立結局旗標，走完這一項線就停在第 3 步）。
    - 把門窗都關上，讓小麥整個人貼著你，和她做愛（交涉 13）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=交纏（她從頭到尾貼著主角）；`bq_mugi_closed`，立起 `bq_mugi_end_closed`。失敗：她喘得很快，說想去屋頂，主角陪她爬上去，親密度不變，立起 `bq_mugi_end_sky`。
    - 帶她回屋頂：不進場景，兩個人在水塔頂坐到天亮，`bq_mugi_end_sky`。
    - 完成：`bq_mugi_3`、`bq_mugi_life_on`。

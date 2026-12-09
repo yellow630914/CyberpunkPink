@@ -282,7 +282,7 @@ describe('0bs 正式世界：bq_mugi_3a「把門關上、窗戶留著……」�
       const win = openNode(g, 'bq_mugi', 'bq_mugi_3a', 'b_hive_tower4')
       const label = win.options[0]!.label
       const d = actNode(g.k, g.state, label)
-      if (d.outcome.result !== 'fail') continue // 這一局擲過了
+      if (!d.outcome.result.startsWith('fail')) continue // 這一局擲過了（結局那一步的結果寫成 fail:<結局>，0bt）
       failed = true
       expect(d.action).toBe('quest.node')
       expect((d.launch ?? []).filter((l) => l.kind === 'scene')).toHaveLength(1)

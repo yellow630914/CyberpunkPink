@@ -867,7 +867,7 @@
 
 | 鍵 | 內容 |
 |---|---|
-| `when` | `always`、`success`、`fail`：哪一種結果會走向成人場景（`always` 是不論成敗都走向場景；任務選項帶檢定又沒寫 `fail` 時，失敗也開場景，不走 retry，見 14.4 節的「檢定失敗沒寫 `fail`」） |
+| `when` | `always`、`success`、`fail`：哪一種結果會走向成人場景（`always` 是不論成敗都走向場景；任務選項帶檢定又沒寫 `fail` 時，失敗也開場景，不走 retry，見 14.4 節的「檢定失敗沒寫 `fail`」；`when` 不取代 `gate`：`gate: ai` 時失敗的那一拍仍交給 `scene_gate` 判斷，只是 <trigger> 會註明「失敗本來就走向這一場」，PROMPTS 5.5 節） |
 | `gate` | `ai` 是交給 AI 判定要不要進；`fixed` 是一定進（AI 關閉時所有事件都當成 `fixed`） |
 | `nature` | 這一場的性質：`mutual` 兩情相悅、`trade` 交易、`work` 工作、`contract` 契約、`forced` 被迫。它決定開場的主動權與篩選 |
 | `role` | 主角在這一場的身分：`guest` 客人、`worker` 工作的人、`holder` 持約人、`bound` 契約人、`none` |

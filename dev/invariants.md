@@ -4180,3 +4180,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/features/0bs-quest-option-fail.test.ts`。
 
 | 2861 | **選項的 `adult_scene.when` 是 always、檢定失敗又沒寫 `fail` 時，不走 retry，照 `success` 那一份結算並開場景**（`quest.node` 的 outcome 照樣是 fail；場景開不了時仍走 retry；寫了 `fail` 的照 `fail`）；**retry 與失敗結算的摘要帶選項 label（`$pc` 換成主角名字）與對象名字**，查不到名字的不寫、不把 id 給 AI | DATA.md 第 4 節、14.4 節；BOND_QUESTS 1.1 節；決策紀錄 2026-12-09 | `tests/features/0bs-quest-option-fail.test.ts` |
+
+## 0bt（scene_gate 知道這一步寫好要走向場景；任務文字的孤立標點；dev/work/0bt-quest-always-gate.md；不變式 2862）
+
+測試在 `engine/tests/shell/0bt-gate-leads.test.ts`、`engine/tests/features/0bt-quest-always-gate.test.ts`。
+
+| 2862 | **`when` 是 fail、或 always 而結果是失敗時，scene_gate 的 `<trigger>` 多一行「這一步寫好了：這個結果（失敗也算）本來就走向這一場，失敗本身不是不進的理由」**；成功與 `when: success` 的請求一字不變；`gate: ai` 照舊由 AI 判定，程式不替它決定；轉換器把場景標記拿掉後不留孤立的「：」「，」 | PROMPTS.md 5.5 節；DATA.md 第 4 節 when | `tests/shell/0bt-gate-leads.test.ts` |

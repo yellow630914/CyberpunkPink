@@ -158,6 +158,9 @@ def _drop_sentence(sent: str, code_ticks: bool, id_ticks: bool = False) -> bool:
 def _tidy(s: str) -> str:
     s = re.sub(r'[ \t]{2,}', ' ', s)
     s = re.sub(r'[（(]\s*[）)]', '', s)
+    # 括號裡的出處引用拿掉之後，括號內開頭的「，」、結尾的「，」不留（「（DOWNTIME 第 4 節，第一階段的工作）」→「（第一階段的工作）」；0bt）
+    s = re.sub(r'([（(])\s*[，、；：]+\s*', r'\1', s)
+    s = re.sub(r'\s*[，、；：]+\s*([）)])', r'\1', s)
     s = re.sub(r'\s+([，。；：、！？）」』])', r'\1', s)
     s = re.sub(r'([，；：、])\s*([。！？])', r'\2', s)
     s = re.sub(r'[，；、]\s*$', '', s)

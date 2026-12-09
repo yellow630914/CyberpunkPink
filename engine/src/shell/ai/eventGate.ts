@@ -42,6 +42,13 @@ export function gateInput(k: Kernel, state: GameState, o: { cast: ActorId[]; tri
   }
 }
 
+/**
+ * 資料寫明「這個結果走向場景」而這一拍是失敗（待修 0bt）：`when: fail`（開得了就是失敗的那一拍）、或 `when: always` 而結果是失敗。
+ * DATA 第 4 節：`when` 是哪一種結果走向場景、`gate` 才是要不要進；scene_gate 的前提寫「觸發它的那件事成了」，失敗的那一拍要另外說明，否則「大失敗」會被讀成不進的理由。
+ * 只是把資料寫的事實告訴它；進不進仍由它判斷（對方的關係、傾向、情境）。
+ */
+const leadsHere = (when: unknown, result: string): boolean => when === 'fail' || (when === 'always' && /^(fail|fumble)/.test(result))
+
 /** 事件結算那一份報告帶的第一筆要問 scene_gate 的場景，換成 scene_gate 的輸入。 */
 export function eventGateInput(k: Kernel, state: GameState, draft: ReportDraft): GateInput {
   const l = (draft.launch ?? []).find(isAiGate)
@@ -56,7 +63,7 @@ export function eventGateInput(k: Kernel, state: GameState, draft: ReportDraft):
     : undefined
   return gateInput(k, state, {
     cast: castOf(spec, state.pc),
-    trigger: { action: '事件', degree: draft.outcome.result, summary: draft.outcome.summary, ...(typeof spec.place === 'string' ? { place: spec.place } : {}) },
+    trigger: { action: '事件', degree: draft.outcome.result, summary: draft.outcome.summary, ...(typeof spec.place === 'string' ? { place: spec.place } : {}), ...(leadsHere(spec.when, draft.outcome.result) ? { leads: true as const } : {}) },
     forced: nature === 'forced', ...(fixed ? { fixed } : {}),
   })
 }
