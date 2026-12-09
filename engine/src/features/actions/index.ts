@@ -1,8 +1,8 @@
 // L6 功能：行動種類。把資料裡的每一筆 action_kind 註冊成核心的行動種類（AI_TASKS 3.1 節；CORE_RULES 第 3 節）。
 // 內容載入之後才跑（ready）：先檢查格式與引用，再註冊。
 
-import type { ActionHint, ActionKindEntry, Feature, Kernel } from '../../core'
-import { actionKindToDef, formatCtx } from '../../core'
+import type { ActionHint, ActionInput, ActionKindEntry, Change, Feature, GameState, Kernel } from '../../core'
+import { actionKindToDef, effectCtx, formatCtx } from '../../core'
 
 /** 自由行動的鏈（AI_TASKS 3.1 節）：沒有寫 chain 的行動種類走這一條 */
 const FREE_CHAIN = 'free_action'
@@ -30,6 +30,18 @@ function check(k: Kernel, e: ActionKindEntry): void {
   }
 }
 
+/**
+ * 可能進成人場景的行動的起手（待修 #27）：對象還不認識（沒有關係條目；例：街上還不是角色的人）就先認識他，他才成為角色，後面問得到 scene_gate（和 npcs 的互動「誘惑」同一個做法）。
+ * 不直接用 npcs：經登錄表問「認識」這個條件與 meet 這個效果，兩個都有才做；對象不能認識（查不到、是主角）meet 會丟掉，起手就是空的。
+ */
+function meetFirst(k: Kernel, state: GameState, input: ActionInput): Change[] {
+  const id = input.target
+  if (typeof id !== 'string' || !k.effects.has('meet') || !k.conditions.kinds().includes('knows')) return []
+  if (k.conditions.test({ kind: 'knows', npc: id } as never, { state, stats: k.stats, timeRules: k.timeRules })) return []
+  const res = k.effects.resolve([{ kind: 'meet', npc: id }], effectCtx(k, state, { source: 'builtin' }))
+  return res.errors.length > 0 ? [] : res.changes
+}
+
 export const actionsFeature: Feature = {
   id: 'actions',
   install() {},
@@ -40,6 +52,11 @@ export const actionsFeature: Feature = {
     // 寫了 owner 的那一筆留給那個功能自己註冊（它要加照對象算的 DC、每天的次數）：這裡不註冊。
     // 那個功能用核心的 actionKindToDef(e, k, 自己的 id) 把資料轉成定義，再加上自己的東西。
     // 資料裡的 free 取代核心內建的預設（核心的登錄表允許）
-    for (const e of entries) if (e.owner === undefined && (e.chain === undefined || e.chain === FREE_CHAIN || e.chain === ADULT_CHAIN)) k.actions.register(actionKindToDef(e, k))
+    for (const e of entries) {
+      if (e.owner !== undefined || !(e.chain === undefined || e.chain === FREE_CHAIN || e.chain === ADULT_CHAIN)) continue
+      const def = actionKindToDef(e, k)
+      if (e.chain === ADULT_CHAIN) def.prelude = (state, input) => meetFirst(k, state, input)
+      k.actions.register(def)
+    }
   },
 }

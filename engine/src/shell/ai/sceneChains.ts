@@ -15,7 +15,7 @@
 import type { ClampNote, GameState, Kernel, ReportDraft } from '../../core'
 import type { ActionInput } from '../../core/action/kinds'
 import type { ActionPending, Judgment } from '../../core/action/action'
-import { actionTailChanges, buildActionReport, rewardByRules } from '../../core/action/action'
+import { actionPrelude, actionTailChanges, buildActionReport, rewardByRules } from '../../core/action/action'
 import { DEGREE_NAME } from '../../core/rules/check'
 import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import type { ResolvedEffects } from '../../core/rules/effects'
@@ -29,7 +29,7 @@ import { callsFor } from './people'
 import { gateInput } from './eventGate'
 import type { ChainCtx, ChainDef, ChainTemplate, StepTemplate } from './chain'
 import type { JudgeOutput, NarrateOutput } from './freeAction'
-import { castOf, freeActionChain, proseFields, relateEnabled } from './freeAction'
+import { castOf, freeActionChain, proseFields, relateEnabled, rewardWithoutAffinity } from './freeAction'
 import type { NpcPlan, Settled } from './sceneBrief'
 import { afterNpcs, briefOf, digestOf, earlierLines, legalMoves, npcOrder, playOf, recentOf, settledOf, sinkInputOf, tendencyInputOf, turnPlayOf } from './sceneBrief'
 import type { GateFixed, GateInput, GateOutput, SceneRelateInput, SceneRewardInput, SexRecordInput, SexRecordOutput, SinkOutput, TalkInput, TalkOutput, TendencyOutput, TurnInput, TurnOutput } from './sceneTasks'
@@ -91,9 +91,24 @@ export interface SceneSetupResult {
 
 const asFree = (ctx: ChainCtx): ChainCtx => ({ ...ctx, input: (ctx.input as AdultActionInput).action })
 
+/**
+ * 進不進場景看的狀態（待修 #27）：鏈開始時的狀態，先套上行動的起手變更（ActionKindDef.prelude；例：對還不是角色的人互動，先認識他，他才成為 state.actors 裡的角色）。
+ * 報告把起手變更排在最前面（buildActionReport），所以場景開起來時他已經是角色。沒有起手變更是原本那一份（不複製）。
+ */
+const sceneStates = new WeakMap<ActionInput, { state: GameState; after: GameState }>()
+function sceneStateOf(ctx: ChainCtx): GameState {
+  const action = (ctx.input as AdultActionInput).action
+  const hit = sceneStates.get(action)
+  if (hit && hit.state === ctx.state) return hit.after
+  const after = actionPrelude(ctx.k, ctx.state, action).after
+  sceneStates.set(action, { state: ctx.state, after })
+  return after
+}
+
 function castIds(ctx: ChainCtx): string[] {
   const inp = ctx.input as AdultActionInput
-  return (inp.with ?? (inp.action.target ? [inp.action.target] : [])).filter((id) => !!ctx.state.actors[id] && id !== ctx.state.pc)
+  const state = sceneStateOf(ctx)
+  return (inp.with ?? (inp.action.target ? [inp.action.target] : [])).filter((id) => !!state.actors[id] && id !== state.pc)
 }
 
 function gateInputOf(ctx: ChainCtx): GateInput {
@@ -101,7 +116,7 @@ function gateInputOf(ctx: ChainCtx): GateInput {
   const free = ctx.draft.roll as ActionPending
   const { judgment } = ctx.draft.judge as JudgeOutput
   const def = ctx.k.actions.get(free.input.kind)
-  const state = ctx.state
+  const state = sceneStateOf(ctx)
   return gateInput(ctx.k, state, {
     cast: castIds(ctx),
     trigger: { action: def?.name ?? free.input.kind, degree: DEGREE_NAME[judgment.degree], summary: [judgment.reason, judgment.twist].filter(Boolean).join(' ') || free.input.text || '', ...((inp.place ?? inp.scene?.place) ? { place: inp.place ?? inp.scene?.place } : {}) },
@@ -145,7 +160,7 @@ export function adultActionChain(): ChainDef {
         const gate = ctx.draft.gate as GateOutput | undefined
         if (!gate || !gate.enter || !gate.nature) return { enter: false, reason: gate?.reason ?? '' }
         const setup = setupOf(ctx, gate)
-        const r = startProblems(ctx.k, ctx.state, setup)
+        const r = startProblems(ctx.k, sceneStateOf(ctx), setup)
         if (r.problems.length > 0) return { enter: false, reason: gate.reason, blocked: r.problems }
         return { enter: true, setup, reason: gate.reason }
       },
@@ -371,7 +386,9 @@ function finalDraft(ctx: ChainCtx): ReportDraft {
   const clamps: ClampNote[] = [...(d.clamps ?? [])]
   if (st) {
     // 算回報：驗過的效果落進這一份報告（沒有東西可以給時是空的）
-    const reward = ctx.draft.reward as ResolvedEffects | undefined
+    // 這一場每一個對象的親密度由場景的結束算（算關係或契合的範圍）：算回報給同一個人的不算，免得同一件事加兩次（0av；dev/adr/0088 第五節）
+    const given = ctx.draft.reward as ResolvedEffects | undefined
+    const reward = given ? rewardWithoutAffinity(ctx.k, ctx.state, given, new Set(st.pairs.map((p) => p.id))) : undefined
     if (reward && ctx.records.reward?.status === 'done') {
       d.changes = [...d.changes, ...reward.changes]
       results.push(...reward.lines)

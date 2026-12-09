@@ -9,6 +9,7 @@ import type { GameState, Report, ReportDraft } from '../core/types'
 import type { TextSlotDef } from '../core/action/texts'
 import { reportProse } from '../core/action/texts'
 import { isRecord } from '../core/util/sanitize'
+import { joinSentences } from '../core/util/text'
 import { OUTCOME_NAME, endBattle } from '../core/battle/step'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
@@ -93,7 +94,8 @@ export function battleEndChain(): ChainDef {
       return {
         ...draft,
         ...(rel?.changes.length ? { changes: [...draft.changes, ...rel.changes] } : {}),
-        ...(lines.length ? { outcome: { ...draft.outcome, summary: `${draft.outcome.summary}${lines.map((l) => `${l}。`).join('')}` } } : {}),
+        // 接句子照不變式 1252（行尾已經有句號、刪節號的不再補；U26）
+        ...(lines.length ? { outcome: { ...draft.outcome, summary: `${draft.outcome.summary}${joinSentences(lines)}` } } : {}),
         narration: { ...draft.narration, ...(lines.length ? { results } : {}), ...proseFields(text) },
       }
     },

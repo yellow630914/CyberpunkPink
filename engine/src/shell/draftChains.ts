@@ -14,6 +14,7 @@
 import type { Kernel } from '../core/kernel'
 import type { GameState, ReportDraft, ReportLocation } from '../core/types'
 import { clone } from '../core/util/clone'
+import { joinSentences } from '../core/util/text'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate, StepTemplate } from './ai/chain'
 import type { NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
@@ -99,9 +100,31 @@ export function entersNewPlace(state: GameState, draft: ReportDraft): boolean {
   return (!!to.facility && to.facility !== from.facility) || (!!to.block && to.block !== from.block) || (!!to.district && to.district !== from.district)
 }
 
+/**
+ * 算關係看的狀態（待修 #26）：草稿自己生了人（changes 有 actor.add；例：打工第一次上班才生的雇主）時，鏈開始時的狀態裡還沒有他，
+ * 算關係會看不到。這時換成「套過草稿的變更」的一份：套用時算關係交的變更本來就接在草稿的變更後面，所以人選、描述、親密度的夾值照那個時候的狀態算才對。
+ * 草稿沒有生人是原本的狀態（不複製）。套不起來（變更只在真正套用時才有的前提）退回原本的狀態。同一份草稿與同一份狀態只算一次。
+ */
+const castStates = new WeakMap<ReportDraft, { state: GameState; at: GameState }>()
+export function castStateOf(k: Kernel, state: GameState, draft: ReportDraft): GameState {
+  if (!draft.changes.some((c) => c.op === 'actor.add')) return state
+  const hit = castStates.get(draft)
+  if (hit && hit.state === state) return hit.at
+  let at = state
+  try {
+    at = clone(state)
+    k.changes.applyAll(at, clone(draft.changes))
+  } catch {
+    at = state
+  }
+  castStates.set(draft, { state, at })
+  return at
+}
+
 /** 這一次算關係看的人：草稿的 actor 與 party，再接掛點 relate.cast 的回答（relateCast：去重、只留 NPC、最多 8 位）。 */
 export function draftCast(k: Kernel, state: GameState, draft: ReportDraft): RelateInput['cast'] {
-  return relateCast(state, [draft.actor, ...draft.party.map((p) => p.id), ...relateCastAnswers(k, { state, action: draft.action ?? '', draft: clone(draft) })])
+  const at = castStateOf(k, state, draft)
+  return relateCast(at, [draft.actor, ...draft.party.map((p) => p.id), ...relateCastAnswers(k, { state: at, action: draft.action ?? '', draft: clone(draft) })])
 }
 
 const inputOf = (ctx: ChainCtx): NarratedInput => ctx.input as NarratedInput
@@ -114,7 +137,8 @@ function withRelate(draft: ReportDraft, rel: RelateOutput | undefined): ReportDr
   if (rel.changes.length) out.changes = [...out.changes, ...clone(rel.changes)]
   if (rel.lines.length) {
     out.narration = { ...out.narration, results: [...(out.narration?.results ?? []), ...rel.lines] }
-    out.outcome = { ...out.outcome, summary: `${out.outcome.summary}${rel.lines.map((l) => `${l}。`).join('')}` }
+    // 接句子照不變式 1252（行尾已經有句號、刪節號的不再補；U26）
+    out.outcome = { ...out.outcome, summary: `${out.outcome.summary}${joinSentences(rel.lines)}` }
   }
   return out
 }
@@ -163,7 +187,7 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
             ...(draft.action ? { action: draft.action } : {}), outcome: draft.outcome.result, summary: draft.outcome.summary,
             ...(draft.narration?.results?.length ? { results: draft.narration.results } : {}), timeline: clipBeats(draft.timeline.map((b) => b.text)),
           },
-          state: ctx.state,
+          state: castStateOf(ctx.k, ctx.state, draft),
         } satisfies RelateInput
       }
       const merged = withRelate(draft, relateOf(ctx))

@@ -22,6 +22,7 @@ import { battleSetupWithOrigin } from '../core/action/coreActivities'
 import { commitTurnIn } from '../core/action/turn'
 import type { BattleSetup } from '../core/battle/setup'
 import type { GridDir } from '../core/grid/model'
+import type { GridFollowUp } from '../core/grid/registry'
 import type { OpenMapOpts } from '../core/grid/walk'
 import type { GridView } from '../core/grid/view'
 import { GridBlocked, gridWalk, openMap } from '../core/grid/walk'
@@ -357,6 +358,11 @@ interface TextPatch {
   run?: ChainRun
   /** 從報告重寫：開始時那一份的正文（回來時被換過就不寫） */
   expect?: string
+  /**
+   * 只記用量（dev/adr/0088）：寫正文沒寫成、被停掉、被換掉、寫好卻沒寫回去的那幾次用掉的 token（spendUsage）。值是那時的局號（Game.gen）：
+   * 開新局、讀檔之後才輪到的不記。這一種不看 key、token，不動即時正文，也不寫正文
+   */
+  spend?: number
 }
 
 /** 散文槽沒寫回去的原因（Filler 的 FillSkip）→ 給玩家看的句子。 */
@@ -401,6 +407,10 @@ export class Game {
   private liveListeners: Array<() => void> = []
   /** 寫好的正文，判定中先留著（判定結束、notify 時寫回） */
   private textHeld: TextPatch[] = []
+  /** 第幾局（開新局、讀檔、換包各加一）：背景回來的用量對照它，換過局的不記（spendUsage；dev/adr/0088） */
+  private gen = 0
+  /** 每一條鏈寫正文那一段開始時是第幾局（textBegin 記；textEnd、textSpent 對照） */
+  private runGen = new WeakMap<ChainRun, number>()
   /** 正在續寫、重寫（moreText 等 AI 中）的報告：這段期間不封存 */
   private moreBusy = new Set<string>()
   /** 完整保留最近幾則日誌（ES；GAME_DESIGN 第 9 節「日誌的封存」）：玩家的設定，跟著瀏覽器、不進存檔（setLogKeep） */
@@ -467,6 +477,7 @@ export class Game {
       stream: (run, step, ev) => this.chainStream(run, step, ev),
       textBegin: (run, phase) => this.textBegin(run, phase),
       textEnd: (run, end, phase) => this.textEnd(run, end, phase),
+      textSpent: (run, usage) => this.textSpent(run, usage),
     }
     const fillHost = {
       get k() { return game.k },
@@ -483,6 +494,8 @@ export class Game {
       },
       // 散文槽即時追蹤（M7-live-text）：日誌那一條的正文一段一段進來
       track: (job: { kind: string; id: string; ref: string }) => this.slotTrack(job.id, job.ref),
+      // 沒寫回去的那一格用掉的 token（dev/adr/0088）：ref 是報告的 id（散文槽）就記到那一份（被收掉了記到收它的那一份）；不是報告的不記
+      spent: (job: { kind: string; id: string; ref: string }, usage: TokenTally) => this.spendUsage(job.ref, undefined, usage),
     }
     this.textFiller = new TextFiller(fillHost)
     this.formFiller = new FormFiller(fillHost)
@@ -695,6 +708,9 @@ export class Game {
     this.runs = []
     this.dropFills()
     this.stopAllText()
+    // 換一局：之後才回來的用量都不記（spendUsage；dev/adr/0088）
+    this.gen++
+    this.textHeld = []
     this.guideHeld = []
     // 場景備忘只在記憶體、不進存檔（M7-context-core）：開新局清空
     this.prompts.scene.clear()
@@ -1234,6 +1250,7 @@ export class Game {
     }
     // 等 AI 的這段期間，這一份不封存（Game.archiveLog 的保護）
     this.moreBusy.add(reportId)
+    const gen = this.gen
     let out: Awaited<ReturnType<typeof runTask>>
     try {
       out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain: 'more_text', step: o.mode, ...(adult ? { adult: true } : {}) }, { softFail: true })
@@ -1242,17 +1259,22 @@ export class Game {
     }
     const value = out.value as NarrateOutput | undefined
     const usage = usageOfAttempts(out.attempts)
+    // 沒寫回去的每一種結果：用掉的 token 照樣記到那一份（dev/adr/0088；換過局的不記）
+    const spent = <T>(r: T): T => {
+      if (usage) this.spendUsage(reportId, report.chain, usage, gen)
+      return r
+    }
     if (out.status !== 'done' || !value?.text) {
       const problems = out.error ? (out.error.details.length > 0 ? out.error.details : [out.error.message]) : []
-      return { status: 'failed', ...(problems.length > 0 ? { problems } : {}) }
+      return spent({ status: 'failed', ...(problems.length > 0 ? { problems } : {}) })
     }
     // 回來時：那一份還在、正文沒被換過、現在可以提交
     const now = this.state.reports.find((r) => r.id === reportId && !r.retracted)
-    if (!now || now.narration?.text !== old) return { status: 'stale' }
-    if (this.busyNow()) return refuse('上一個行動還在跑，等它結束再寫。')
-    if (this.live.get(reportId)?.view.status === 'writing') return refuse('這一段正文還在寫，等它寫完或停掉再寫。')
+    if (!now || now.narration?.text !== old) return spent({ status: 'stale' })
+    if (this.busyNow()) return spent(refuse('上一個行動還在跑，等它結束再寫。'))
+    if (this.live.get(reportId)?.view.status === 'writing') return spent(refuse('這一段正文還在寫，等它寫完或停掉再寫。'))
     const block2 = this.blockOf(`commit:${TEXT_FILL_ACTION}`)
-    if (block2) return refuse(block2)
+    if (block2) return spent(refuse(block2))
     const text = o.mode === 'continue' ? `${old}${MORE_TEXT_JOIN}${value.text}` : value.text
     const draft: ReportDraft = {
       kind: 'system', action: TEXT_FILL_ACTION, location: clone(this.state.location), party: [], timeline: [],
@@ -1276,7 +1298,7 @@ export class Game {
       this.notifyListeners(reports)
       return { status: 'applied', report: reports[0]! }
     } catch (e) {
-      return { status: 'failed', problems: [(e as Error)?.message ?? String(e)] }
+      return spent({ status: 'failed', problems: [(e as Error)?.message ?? String(e)] })
     }
   }
 
@@ -1481,10 +1503,13 @@ export class Game {
         delete entry.view.thinking.text
       })
     }
+    const gen = this.gen
     entry.done = (async () => {
       const out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain: 'rewrite', step: 'text', ...(adult ? { adult: true } : {}) }, { signal: ac.signal, onStream })
       const e = this.live.get(key)
-      if (!e || e.token !== token) return
+      // 被換掉、停掉、換過局：正文不寫；用掉的 token 照樣記（dev/adr/0088；換過局的不記）
+      const spent = (): void => { const u = usageOfAttempts(out.attempts); if (u) this.spendUsage(key, report.chain, u, gen) }
+      if (!e || e.token !== token) return spent()
       if (out.thinking !== undefined) e.view.thinking.text = out.thinking
       delete e.view.step
       const value = out.value as NarrateOutput | undefined
@@ -1496,6 +1521,7 @@ export class Game {
       } else {
         e.view.status = ac.signal.aborted ? 'cancelled' : 'failed'
         e.view.error = ac.signal.aborted ? '已經停掉了。' : (out.error?.message ?? '正文沒有寫成。')
+        spent()
       }
       this.emitLive()
     })().catch(() => undefined)
@@ -1551,6 +1577,7 @@ export class Game {
 
   /** 寫正文那一段在背景開始了（ChainEnv.textBegin）：開一筆即時正文。 */
   private textBegin(run: ChainRun, phase: number): void {
+    this.runGen.set(run, this.gen)
     const key = run.reports[0]?.id
     if (!key) return
     const report = this.state.reports.find((r) => r.id === key)
@@ -1571,6 +1598,8 @@ export class Game {
     const e = key ? this.live.get(key) : undefined
     if (!key || !e || e.run !== run || e.phase !== phase) {
       this.probe.emit('shell/game', 'text.live_drop', { chain: run.id, phase, status: end.status })
+      // 即時正文已經拿掉（關掉 AI、被別的換掉）：正文不寫，用掉的 token 照樣記（dev/adr/0088；換過局的不記）
+      if (key && end.usage) this.spendUsage(key, run.id, end.usage, this.runGen.get(run))
       return
     }
     if (end.thinking !== undefined) e.view.thinking.text = end.thinking
@@ -1586,8 +1615,43 @@ export class Game {
     } else {
       e.view.status = end.status
       e.view.error = end.status === 'cancelled' ? '已經停掉了。' : (end.error?.message ?? '正文沒有寫成。')
+      // 沒寫成、被停掉：正文不寫（留在即時正文、可以重寫），用掉的 token 記到那一份報告（dev/adr/0088；ADR 0034 第四節原本不記）
+      if (end.usage) this.spendUsage(key, run.id, end.usage, this.runGen.get(run))
     }
     this.emitLive()
+  }
+
+  /** 寫正文那一段被重寫換掉時用掉的 token（ChainEnv.textSpent）：記到那一條鏈的那一份報告。 */
+  private textSpent(run: ChainRun, usage: TokenTally): void {
+    const key = run.reports[0]?.id
+    if (key) this.spendUsage(key, run.id, usage, this.runGen.get(run))
+  }
+
+  /**
+   * 沒寫進正文的那幾次用掉的 token（dev/adr/0088；待修 #24 的延續）：寫正文失敗、被停掉、被重寫換掉、寫好卻沒寫回去、文字槽沒寫回去、續寫沒成。
+   * 往上加在那一份報告的 narration.usage（不動正文）；那一份被收掉了加在收它的那一份；不在了（回退掉了）、已經換成別條鏈的（chain 對不上）、
+   * 換過局的（gen 對不上：開新局、讀檔之後才回來的）不記。判定中先留著，和寫好的正文一起寫回（flushText）。
+   */
+  private spendUsage(report: string, chain: string | undefined, usage: TokenTally, gen: number | undefined = this.gen): void {
+    if (gen !== this.gen) return
+    const p: TextPatch = { key: '', token: -1, report, ...(chain !== undefined ? { chain } : {}), usage: clone(usage), spend: gen }
+    if (this.busyNow()) this.textHeld.push(p)
+    else this.applySpend(p)
+  }
+
+  /** 把一筆只記用量的寫上去（spendUsage）。 */
+  private applySpend(p: TextPatch): void {
+    if (p.spend !== this.gen || !p.usage) return
+    const r = this.state.reports.find((x) => x.id === p.report)
+    if (!r) return void this.usageToFolder(p.report, p.usage)
+    if (p.chain !== undefined && r.chain !== p.chain) return
+    try {
+      commitAtomic(this.k, this.state, (tx) => this.k.changes.applyAll(tx.work, [{ op: 'narration', report: r.id, usage: clone(p.usage!) }]))
+    } catch {
+      // 用量記不上去不影響遊戲（只是統計）
+      return
+    }
+    this.notifyListeners([])
   }
 
   /** 散文槽開始在背景寫（FillHost.track）：開一筆即時正文，回傳收串流與結果的回呼。 */
@@ -1643,8 +1707,14 @@ export class Game {
    * 對不上就丟掉：那一筆換過了（token）、報告不在了、報告不是這條鏈的、從報告重寫時正文已經被換過。
    */
   private applyText(p: TextPatch): void {
+    if (p.spend !== undefined) return this.applySpend(p)
     const e = this.live.get(p.key)
-    if (!e || e.token !== p.token) return void this.probe.emit('shell/game', 'text.live_drop', { report: p.report, reason: 'stale' })
+    if (!e || e.token !== p.token) {
+      this.probe.emit('shell/game', 'text.live_drop', { report: p.report, reason: 'stale' })
+      // 被換掉的那一次：正文不寫，用掉的 token 照樣記（dev/adr/0088）
+      if (p.usage) this.applySpend({ ...p, spend: this.gen })
+      return
+    }
     const at = this.state.reports.findIndex((r) => r.id === p.report)
     const r = at >= 0 ? this.state.reports[at] : undefined
     if (!r || (p.chain !== undefined && r.chain !== p.chain) || (p.expect !== undefined && (r.narration?.text ?? '') !== p.expect)) {
@@ -1709,7 +1779,8 @@ export class Game {
       e.abort?.abort()
     }
     this.live.clear()
-    this.textHeld = []
+    // 留著的正文不寫了；用掉的 token 照樣記（換成只記用量的；開新局、讀檔是在這之後才換局號，所以不會記到新的那一局，dev/adr/0088）
+    this.textHeld = this.textHeld.flatMap((p): TextPatch[] => (p.spend !== undefined ? [p] : p.usage ? [{ key: '', token: -1, report: p.report, ...(p.chain !== undefined ? { chain: p.chain } : {}), usage: p.usage, spend: this.gen }] : []))
     this.emitLive()
   }
 
@@ -1725,7 +1796,7 @@ export class Game {
       this.live.delete(key)
       changed = true
     }
-    this.textHeld = this.textHeld.filter((p) => this.live.get(p.key)?.token === p.token)
+    this.textHeld = this.textHeld.filter((p) => p.spend !== undefined || this.live.get(p.key)?.token === p.token)
     if (changed) this.emitLive()
   }
 
@@ -2110,7 +2181,8 @@ export class Game {
     try {
       reports = commitAtomic(this.k, this.state, (tx) => {
         const out = this.settleIn(tx, walked.draft, true)
-        for (const f of walked.followUps) out.push(...this.settleIn(tx, f, true))
+        // 函式形式的接續（GridFollowUp；dev/adr/0088）：用套完走路與前面幾份之後的狀態算草稿（例：出口接著的到達，location 是人站到出口之後的）
+        for (const f of walked.followUps) out.push(...this.settleIn(tx, this.followUpDraft(tx.work, f), true))
         if (walked.battle) {
           const blocked = this.k.activity.blockOf(tx.work, 'battle.start', undefined, { kind: 'battle', setup: walked.battle })
           if (blocked) throw new ActionBlocked(blocked)
@@ -2133,6 +2205,16 @@ export class Game {
     else if (beforeBattle) this.undo.pushSnapshot(beforeBattle, '開戰')
     this.notify(reports)
     return { status: 'applied', reports }
+  }
+
+  /** 走地圖的一份接續算成草稿：函式形式的用 at（交易裡當下的狀態）算，只讀（嚴格模式替它把關）。 */
+  private followUpDraft(at: GameState, f: GridFollowUp): ReportDraft {
+    if (typeof f !== 'function') return f
+    const changed = this.k.strict ? readGuard(at) : null
+    const draft = f(at)
+    const paths = changed?.() ?? []
+    if (paths.length) throw new Error(`走地圖的接續直接改了狀態：${paths.join('、')}`)
+    return draft
   }
 
   /** 打包成一份存檔的文字。savedAt 由外面給（引擎不看時鐘）。 */
@@ -2194,6 +2276,9 @@ export class Game {
     this.runs = []
     this.dropFills()
     this.stopAllText()
+    // 換一局：之後才回來的用量都不記（spendUsage；dev/adr/0088）
+    this.gen++
+    this.textHeld = []
     this.guideHeld = []
     // 場景備忘只在記憶體、不進存檔（M7-context-core）：讀檔清空
     this.prompts.scene.clear()

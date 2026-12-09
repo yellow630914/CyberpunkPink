@@ -223,8 +223,9 @@ function onEnter(ctx: GridCtx): GridEffect | void {
     // 通往封住的橋：人停在出口上（不換街區）；世界畫面照 worldView 的 closed 列付錢過、硬闖
     const closed = exitClosed(k, ctx.state, exit.to)
     if (closed) return { changes, triggers, stop: true, line: closed.reason }
-    // 換街區：這一步走到出口為止，到了隔壁那一塊是接著提交的另一份報告（world.arrive）
-    return { changes, triggers, followUps: [arrive(k, ctx.state, exit.to, exit.arrive)], stop: true, line: `從出口走向${to?.name ?? exit.to}。` }
+    // 換街區：這一步走到出口為止，到了隔壁那一塊是接著提交的另一份報告（world.arrive）。
+    // 照套完走路之後的狀態算（GridFollowUp 的函式形式；U29、dev/adr/0088）：報告的 location 是出口那一格（不是動身前站的設施）、時間與要關的小地圖都是走過去之後的
+    return { changes, triggers, followUps: [(at) => arrive(k, at, exit.to, exit.arrive)], stop: true, line: `從出口走向${to?.name ?? exit.to}。` }
   }
   if (fac && marker && room) {
     if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)] }

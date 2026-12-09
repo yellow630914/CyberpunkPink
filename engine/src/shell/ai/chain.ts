@@ -159,6 +159,11 @@ export interface ChainEnv {
   textBegin?(run: ChainRun, phase: number): void
   /** 寫正文那一段結束了（寫好、失敗、被停掉）：Game 把正文寫回那一份報告。phase 和開始時的一樣；對不上（回退、重試之後的舊結果）Game 丟掉 */
   textEnd?(run: ChainRun, end: TextPhaseEnd, phase: number): void
+  /**
+   * 寫正文那一段被重寫換掉時（retryText 在寫作中）已經用掉的 token（dev/adr/0088）：那一輪不會有 textEnd，這幾次的用量另外交給 Game 記到那一份報告。
+   * 已經跑完的步驟在換掉時交一次、還在跑的那一步回來時交一次；打開重來（reopen：那一份報告回退掉了）不交。
+   */
+  textSpent?(run: ChainRun, usage: TokenTally): void
 }
 
 /**
@@ -347,6 +352,8 @@ export class ChainRun {
   /** 寫正文那一段這一次的取消：停掉（stopText）、重寫（retryText 換一個新的）、打開重來（reopen） */
   private textAbort: AbortController | null = null
   private textJob: Promise<void> = Promise.resolve()
+  /** 被重寫換掉的那幾輪（retryText 在寫作中）：還在跑的那一步回來時，用掉的 token 交給 ChainEnv.textSpent */
+  private textRetired = new Set<number>()
 
   constructor(private env: ChainEnv, readonly def: ChainDef, state: GameState, input: unknown, settings: AiSettings) {
     this.id = `c${state.seq.chain + 1}`
@@ -432,7 +439,7 @@ export class ChainRun {
    * 跑步驟直到不能再跑（include 選這一輪跑哪幾步）。程式步驟出錯丟出去（其餘在跑的等它們結束）。
    * current：這一輪是不是還算數（重寫換了新的一輪時，舊的那一輪回來的結果不寫進步驟）。
    */
-  private async pump(include: (s: StepRecord) => boolean, signal: AbortSignal, taskEnv: TaskEnv, current: () => boolean = () => true): Promise<void> {
+  private async pump(include: (s: StepRecord) => boolean, signal: AbortSignal, taskEnv: TaskEnv, current: () => boolean = () => true, stale?: (usage: TokenTally) => void): Promise<void> {
     const inflight = new Map<string, Promise<void>>()
     let codeError: unknown
     for (;;) {
@@ -449,7 +456,7 @@ export class ChainRun {
           continue
         }
         this.set(s, 'running')
-        inflight.set(s.id, this.exec(s, t, signal, taskEnv, current).catch((e) => { codeError ??= e }).finally(() => { inflight.delete(s.id) }))
+        inflight.set(s.id, this.exec(s, t, signal, taskEnv, current, stale).catch((e) => { codeError ??= e }).finally(() => { inflight.delete(s.id) }))
       }
       if (progressed) continue
       if (inflight.size === 0) break
@@ -598,11 +605,13 @@ export class ChainRun {
     this.stateCopy = frozen
     const taskEnv = this.frozenEnv(frozen)
     const current = (): boolean => this.textAbort === ac
+    // 這一輪被重寫換掉之後才回來的那一步：用掉的 token 照樣交出去（textSpent；打開重來的不交）
+    const stale = (usage: TokenTally): void => { if (this.textRetired.has(phase)) this.spendText(usage) }
     try { this.env.textBegin?.(this, phase) } catch { /* 觀察者的錯不影響鏈 */ }
     this.textJob = (async () => {
       let end: TextPhaseEnd
       try {
-        await this.pump((s) => this.tail.has(s.id), ac.signal, taskEnv, current)
+        await this.pump((s) => this.tail.has(s.id), ac.signal, taskEnv, current, stale)
         end = this.textOutcome(ac.signal.aborted)
       } catch (e) {
         const thinking = this.thinkingOf((s) => this.tail.has(s.id))
@@ -642,6 +651,12 @@ export class ChainRun {
    */
   retryText(): boolean {
     if (this.status !== 'applied' || !this.deferred || !this.frozen) return false
+    // 寫作中被換掉（dev/adr/0088）：這一輪不會有 textEnd，已經跑完的那幾步的用量現在交出去，還在跑的那一步回來時交
+    if (this.textStatus === 'writing') {
+      this.textRetired.add(this.textPhase)
+      const spent = this.usageOf((s) => this.tail.has(s.id))
+      if (spent) this.spendText(spent)
+    }
     this.textAbort?.abort()
     this.textAbort = null
     for (const id of this.tail) {
@@ -660,12 +675,17 @@ export class ChainRun {
     return true
   }
 
+  /** 寫正文那一段被換掉時用掉的 token 交給外面（ChainEnv.textSpent）；外面的錯不影響鏈。 */
+  private spendText(usage: TokenTally): void {
+    try { this.env.textSpent?.(this, usage) } catch { /* Game 的錯不影響鏈 */ }
+  }
+
   /** 停掉寫正文那一段（玩家按停止、回退、讀檔、關掉 AI）：在跑的請求取消，結果是 cancelled（ChainEnv.textEnd）。沒有在寫就什麼都不做。 */
   stopText(): void {
     this.textAbort?.abort()
   }
 
-  private async exec(s: StepRecord, t: StepTemplate, signal: AbortSignal, taskEnv: TaskEnv, current: () => boolean): Promise<void> {
+  private async exec(s: StepRecord, t: StepTemplate, signal: AbortSignal, taskEnv: TaskEnv, current: () => boolean, stale?: (usage: TokenTally) => void): Promise<void> {
     if (t.kind === 'code') {
       const fn = this.def.codeSteps[t.run!]
       if (!fn) throw new Error(`任務鏈 ${this.template.chain}：沒有 ${t.run} 這個程式步驟`)
@@ -697,8 +717,12 @@ export class ChainRun {
       const outcome = await runTask(taskEnv, def, input, { settings: this.ctx.settings, chain: this.id, step: s.id, ...(adult ? { adult: true } : {}) }, {
         signal, forceFallback: !enabled || !!s.byRules, previousError: this.retryNotes[s.id], softFail: this.def.softFail?.(t, this.ctx) ?? false, onStream,
       })
-      // 換了新的一輪（重寫）：這一次的結果不寫進步驟
-      if (!current()) return
+      // 換了新的一輪（重寫）：這一次的結果不寫進步驟；用掉的 token 交給 stale（被重寫換掉的那一輪才記，dev/adr/0088）
+      if (!current()) {
+        const spent = usageOfAttempts(outcome.attempts)
+        if (spent) stale?.(spent)
+        return
+      }
       delete this.retryNotes[s.id]
       s.attempts = outcome.attempts
       s.model = outcome.model

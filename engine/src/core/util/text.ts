@@ -16,3 +16,26 @@ export function endSentence(s: string): string {
 export function joinSentences(lines: readonly string[]): string {
   return lines.map(endSentence).filter((l) => l.length > 0).join('')
 }
+
+/** 一句話去掉頭尾空白與句末的標點（SENTENCE_ENDS，連著幾個都去掉），比對用。 */
+function sentenceCore(s: string): string {
+  const chars = Array.from(s.trim())
+  while (chars.length > 0 && SENTENCE_ENDS.has(chars.at(-1)!)) chars.pop()
+  return chars.join('').trim()
+}
+
+/** 兩句是不是同一句：去掉頭尾空白與句末的標點再比（「X。」和「X」是同一句）。有一邊是空的就不是。 */
+export function sameSentence(a: string, b: string): boolean {
+  const x = sentenceCore(a)
+  return x !== '' && x === sentenceCore(b)
+}
+
+/**
+ * 這一句是不是已經寫在那一行裡（摘要去重用；U26）：整行就是這一句，或那一行是「標籤：內容」而內容就是這一句（例：「聽到一則傳聞：X」與「X。」）。
+ * 只比整句，不找片段。
+ */
+export function sentenceInLine(sentence: string, line: string): boolean {
+  if (sameSentence(sentence, line)) return true
+  const at = line.indexOf('：')
+  return at >= 0 && sameSentence(sentence, line.slice(at + 1))
+}

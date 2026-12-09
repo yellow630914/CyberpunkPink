@@ -78,7 +78,7 @@ export const WORLD_RULES_DEFAULT: readonly string[] = [`H5 ${HARD_H5_TEXT}`, `H1
 export const worldRulesText = (): string => `世界的固定規則（預設）：\n${WORLD_RULES_DEFAULT.join('\n')}`
 
 /** 成人場景的任務共用的：硬規則（H12 不替主角決定；H16、H17）、成人路由帶的共用區塊。 */
-const sceneSpec = (o: Pick<TaskPromptSpec, 'sections' | 'output' | 'hard' | 'vars'>): TaskPromptSpec => ({ ...o, adult: ['adult_scene'] })
+const sceneSpec = (o: Pick<TaskPromptSpec, 'sections' | 'output' | 'hard' | 'vars'> & { adult?: readonly string[] }): TaskPromptSpec => ({ ...o, adult: o.adult ?? ['adult_scene'] })
 
 // ======================================================================
 // scene_gate：進不進場景
@@ -208,7 +208,9 @@ export function gateTriggerLine(input: Pick<GateInput, 'trigger' | 'forced'>, fo
 function gateTask(): TaskDef<GateInput, GateOutput> {
   return {
     id: 'scene_gate', owner: 'shell', name: '進不進場景', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
+    // 進不進只是一個判斷：不帶成人場景的寫正文規則（共用區塊 adult_scene，約 1,500 字；待修 0aw 第 4 項、dev/adr/0087 後續），其餘（成人路由、成人的文風與世界書、硬規則）照舊
     prompt: sceneSpec({
+      adult: [],
       sections: ruleSections({
         role: GATE_RULES.role,
         framework: GATE_RULES.framework,

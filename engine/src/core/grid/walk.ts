@@ -10,7 +10,7 @@ import { clone } from '../util/clone'
 import type { GridDir } from './model'
 import { GRID_DIRS, Sheet, genMapProblems, pointKey, sightOf } from './model'
 import { passBlock } from './pass'
-import type { GridCtx, GridEffect, GridKernel, GridSheetCtx } from './registry'
+import type { GridCtx, GridEffect, GridFollowUp, GridKernel, GridSheetCtx } from './registry'
 // 下面兩個模組也 import 這個檔（循環）：只在函式裡呼叫，載入時不用
 import { facilityRoomDef } from './facility'
 import { isBlockMapHere } from './people'
@@ -178,9 +178,9 @@ function roomDoors(k: GridKernel, state: GameState, start: { sheet: Sheet; insta
  * 走一個目的地、站的是主角所在街區的圖時，先把「有小地圖、不是終點」的店門 F 當成走不過去找一次路，沒有路才照原本的（SITES 17.3；0r）；
  * 一個方向的一步不繞。進店是 world 在走上 F 時做的（0r-2），核心只負責繞路。
  * 每走進一格：記下看過的格子 → 進格的掛點（監視器、巡邏）→ 連接格換圖 → 這一格的標記。有東西要停（開打、事件）就停在那一格。
- * 回傳一份報告草稿與接著要提交的報告（由呼叫的人照順序提交）。
+ * 回傳一份報告草稿與接著要提交的報告（由呼叫的人照順序提交；函式形式的在提交時用當下的狀態算，GridFollowUp）。
  */
-export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number, number]): { draft: ReportDraft; followUps: ReportDraft[]; battle?: BattleSetup } {
+export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number, number]): { draft: ReportDraft; followUps: GridFollowUp[]; battle?: BattleSetup } {
   const start = gridHere(k, state)
   if (!start) throw new GridBlocked('現在不在格子地圖上。')
   if (state.battle) throw new GridBlocked('正在戰鬥，先把這一場打完。')
@@ -205,7 +205,7 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
     path = [{ x: pos.x + dx, y: pos.y + dy }]
   }
   const changes: Change[] = []
-  const followUps: ReportDraft[] = []
+  const followUps: GridFollowUp[] = []
   const lines: string[] = []
   const launch: Launch[] = []
   const triggers: ReportTrigger[] = []

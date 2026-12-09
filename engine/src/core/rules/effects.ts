@@ -117,7 +117,10 @@ export interface EffectDef<E extends Effect = Effect> {
    */
   clamp?(effect: E, ctx: EffectStepCtx): { effect: E | null; note?: Omit<ClampNote, 'path'> }
   toChanges(effect: E, ctx: EffectStepCtx): Change[]
-  /** 定案的結果的一行白話（<results> 與報告卡用）：「拿到：現金 12」。不寫欄位名稱。寫的是實際發生的量 */
+  /**
+   * 定案的結果的一行白話（<results> 與報告卡用）：「拿到：現金 12」。不寫欄位名稱。寫的是實際發生的量。
+   * 回空字串表示這一筆不寫成一行（玩家看不懂、也不必看的內部記號，例：旗標；dev/adr/0088）：變更照套，lines 不列它
+   */
   describe(effect: E, ctx: EffectStepCtx): string
 }
 
@@ -141,7 +144,7 @@ export interface ResolvedEffects {
   /** 驗過、夾過的效果 */
   effects: Effect[]
   changes: Change[]
-  /** 定案的結果，一行一筆，和 effects 一一對應 */
+  /** 定案的結果，一行一筆，照 effects 的順序；describe 回空字串的那幾筆不列（所以不一定和 effects 一樣多；dev/adr/0088） */
   lines: string[]
   clamps: ClampNote[]
   /** 格式錯誤：有任何一筆，整批算驗證不過（這一步失敗） */
@@ -201,6 +204,17 @@ export class EffectRegistry {
   /** AI 可以用的種類與它們的寫法（照註冊的順序，和 aiKinds 同一串；EffectDef.guide 沒寫的只有 kind）。複本，改了不影響登錄表。 */
   aiGuides(): EffectGuideRow[] {
     return [...this.defs.values()].filter((d) => d.ai !== false).map((d) => (d.guide ? { kind: d.kind, name: d.guide.name, fields: { ...d.guide.fields } } : { kind: d.kind }))
+  }
+
+  /**
+   * 一筆已經定案的效果（resolve 吐出來的，量是實際動的量）照 ctx.state 寫成變更與那一行（toChanges、describe；不驗、不夾、不套）。
+   * 給「定案之後要拿掉其中幾筆」的人找出那幾筆的變更與那一行（0av：同一個人的親密度只算一次；dev/adr/0088）。種類沒有註冊回 null。
+   */
+  render(effect: Effect, ctx: EffectCtx): { changes: Change[]; line: string } | null {
+    const def = this.defs.get(effect.kind)
+    if (!def) return null
+    const step: EffectStepCtx = { ...ctx, level: 'builtin' }
+    return { changes: def.toChanges(effect, step), line: def.describe(effect, step) }
   }
 
   /** 只驗格式（內容載入時檢查事件的 effects 用）。 */
@@ -302,7 +316,7 @@ export class EffectRegistry {
         }
         out.effects.push(effect)
         out.changes.push(...changes)
-        out.lines.push(line)
+        if (line) out.lines.push(line)
       }
       return { out, work, net }
     }

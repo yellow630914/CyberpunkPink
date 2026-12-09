@@ -630,6 +630,60 @@ export function judgeSettingOn(ctx: Pick<ChainCtx, 'k' | 'state' | 'settings'>):
   return other ? ctx.settings.judge_other : ctx.settings.judge_free
 }
 
+/** 算關係交了親密度變化的人（量表 affinity 的變更的 key）。 */
+function relatedPeople(rel: RelateOutput | undefined): Set<string> {
+  const out = new Set<string>()
+  for (const c of rel?.changes ?? []) {
+    const m = c as { op?: unknown; kind?: unknown; key?: unknown }
+    if (m.op === 'meter' && m.kind === 'affinity' && typeof m.key === 'string') out.add(m.key)
+  }
+  return out
+}
+
+/**
+ * 同一件事、同一個人的親密度只算一次（0av；dev/adr/0088）：人和主角的關係怎麼變是算關係的事（AI_TASKS 第 1 節第 2 條「一個步驟只做一件事」、
+ * 4.1 節 relate 交「每個人的好感變化」；PROMPTS 5.4 節），所以算關係交了某人的親密度變化時，算回報給同一個人的親密度不算（那一筆的變更與那一行都拿掉）。
+ * 算關係沒交的人（沒問 AI、走退路、這個人沒給量）照算回報的：規則表的親密度（例：聊天成功 +2）在 AI 關著時和以前一樣。
+ * 找那一筆的變更與那一行用 EffectRegistry.render（照現在的狀態寫）；找不到一模一樣的就整筆留著（寧可多記也不拆壞一半）。
+ */
+export function rewardAfterRelate(k: Kernel, state: GameState, reward: ResolvedEffects, rel: RelateOutput | undefined): ResolvedEffects {
+  return rewardWithoutAffinity(k, state, reward, relatedPeople(rel))
+}
+
+/**
+ * 算回報給這幾個人的親密度拿掉（變更與那一行一起；rewardAfterRelate 與成人場景的收尾共用：收尾段每一個對象的親密度由場景的結束算，dev/adr/0088 第五節）。
+ * 沒有要拿的原樣回傳同一份。
+ */
+export function rewardWithoutAffinity(k: Kernel, state: GameState, reward: ResolvedEffects, who: ReadonlySet<string>): ResolvedEffects {
+  if (who.size === 0) return reward
+  const drop = reward.effects.filter((e) => e.kind === 'affinity' && typeof e.key === 'string' && who.has(e.key))
+  if (drop.length === 0) return reward
+  const changes = [...reward.changes]
+  const lines = [...reward.lines]
+  const dropped: Effect[] = []
+  const ctx = makeEffectCtx(k, state, { source: 'builtin' })
+  for (const e of drop) {
+    const r = k.effects.render(e, ctx)
+    if (!r) continue
+    const at = r.changes.map((c) => changes.findIndex((x) => JSON.stringify(x) === JSON.stringify(c)))
+    const line = r.line ? lines.indexOf(r.line) : -1
+    if (at.some((i) => i < 0) || (r.line && line < 0)) continue
+    for (const i of [...at].sort((a, b) => b - a)) changes.splice(i, 1)
+    if (line >= 0) lines.splice(line, 1)
+    dropped.push(e)
+  }
+  if (dropped.length === 0) return reward
+  return { ...reward, effects: reward.effects.filter((e) => !dropped.includes(e)), changes, lines }
+}
+
+/** 這一次定案的回報：算回報交的，拿掉算關係已經算了的那幾個人的親密度（rewardAfterRelate；狀態和算回報驗證時一樣，先套上行動的起手變更）。 */
+function finalReward(ctx: ChainCtx): ResolvedEffects {
+  const reward = ctx.draft.reward as ResolvedEffects
+  const rel = ctx.draft.relate as RelateOutput | undefined
+  if (relatedPeople(rel).size === 0) return reward
+  return rewardAfterRelate(ctx.k, actionPrelude(ctx.k, ctx.state, (ctx.draft.roll as ActionPending).input).after, reward, rel)
+}
+
 /** 回報之外的定案結果：新的人、算關係（照這個順序；寫正文的 <results> 與報告的結果都這樣排）。 */
 function extraOf(ctx: ChainCtx): { changes: Change[]; lines: string[]; forms: ReportForm[] } {
   const person = ctx.draft.person as NewPersonResult | undefined
@@ -644,7 +698,7 @@ function extraOf(ctx: ChainCtx): { changes: Change[]; lines: string[]; forms: Re
 function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
   const pending = ctx.draft.roll as ActionPending
   const { judgment } = ctx.draft.judge as JudgeOutput
-  const reward = ctx.draft.reward as ResolvedEffects
+  const reward = finalReward(ctx)
   const def = ctx.k.actions.get(pending.input.kind)!
   return {
     mode,
@@ -714,7 +768,7 @@ export function freeActionChain(): ChainDef {
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
       const extra = extraOf(ctx)
       const draft = buildActionReport(ctx.k, ctx.state, {
-        pending, judgment: judged.judgment, reward: ctx.draft.reward as ResolvedEffects, judgeClamps: judged.clamps,
+        pending, judgment: judged.judgment, reward: finalReward(ctx), judgeClamps: judged.clamps,
         ...(text?.text ? { text: text.text, uncovered: text.uncovered, ...(text.unchecked?.length ? { unchecked: text.unchecked } : {}) } : {}),
         ...(extra.changes.length ? { extraChanges: extra.changes } : {}), ...(extra.lines.length ? { extraLines: extra.lines } : {}),
       })

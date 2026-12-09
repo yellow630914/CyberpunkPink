@@ -258,8 +258,9 @@ describe('不變式 2828：scene_gate 的規則不帶退路的寫法；<trigger>
     expect(`${off.system}\n${userOf(off)}`).not.toMatch(/forced|被迫/)
   })
 
-  it('提示詞的預設資料升到 0.3.4', () => {
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.4')
+  it('提示詞的預設資料升到 0.3.4（之後再升版：只要不低於 0.3.4）', () => {
+    const [a, b, c] = PROMPT_DEFAULTS.version.split('.').map(Number) as [number, number, number]
+    expect(a * 1e6 + b * 1e3 + c).toBeGreaterThanOrEqual(3004)
   })
 })
 

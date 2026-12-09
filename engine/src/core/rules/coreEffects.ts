@@ -111,7 +111,8 @@ export function registerCoreEffects(reg: EffectRegistry): void {
       return p
     },
     toChanges: (e): Change[] => [{ op: 'flag', key: e.key, value: e.value }],
-    describe: (e) => `記下：${e.key}`,
+    // 旗標是程式內部的記號（id），沒有給玩家看的名字：不寫成結果的一行（摘要、<results>、報告卡都不出現；0av、dev/adr/0088）
+    describe: () => '',
   })
 
   // 給的可以是任何背包種類（ContentKindDef.bag：item、part、construct、skin、quickhack；M7-engine-D、AUDIT-quests AUD-Q1）：
