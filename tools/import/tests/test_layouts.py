@@ -307,7 +307,7 @@ class LayoutsTest(unittest.TestCase):
         self.assertTrue([u for u in bad['unresolved'] if u['id'] == 'map_b_hive_atrium' and 'battle' in u['reason'] and u['hold'] is False])
 
     def test_doc_ids_and_coverage(self):
-        ids = maps.doc_ids()
+        ids = {i: v for i, v in maps.doc_ids().items() if not i.startswith('map_home_')}   # IMP-57：住處版面（HOME_LAYOUTS）另在 test_imp57
         want, _ = doc_counts()
         self.assertEqual(len([i for i in ids if re.match(r'^map_(br?_|st_|ar_)', i)]), sum(v for k, v in want.items() if k != 'quest'))
         self.assertEqual(len(ids) - 31, sum(want.values()))

@@ -170,6 +170,8 @@ def convert_residences(out: str = OUT) -> dict:
     dids = district_ids()
     blocks = {b['id']: b for b in read_json('block.json', out)}
     entries, src, unresolved = [], {}, []
+    import home_maps
+    home_layouts = home_maps.convert()['layouts']
     for t in md.tables(dd, sec.line, sec.end, hs):
         if t.header[:2] != ['住處', '`id`']:
             continue
@@ -210,11 +212,20 @@ def convert_residences(out: str = OUT) -> dict:
                 e['shop_ok'] = ex['shop_ok']
             if ex.get('garage'):
                 e['garage'] = True
+            # IMP-57：每一級的家園版面（HOME_LAYOUTS；起始等級到上限，缺一級就 hold，不猜）
+            lay = home_layouts.get(rid, {})
+            need = range(e['level'], e.get('max_level', e['level']) + 1)
+            miss = [n for n in need if n not in lay]
+            if miss:
+                unresolved.append(unres('residence', rid, 'missing', r.line, clean(r.cells[0]), f'HOME_LAYOUTS 沒有 {miss} 級的版面', hold=True))
+                continue
+            e['layouts'] = {str(n): lay[n] for n in need}
             entries.append(e)
             s = mk_src('DOWNTIME', '7.2 住處：租、買、搬', r.line)
             s['block_basis'] = ex['block_basis']
+            s['layouts_basis'] = 'docs/content/HOME_LAYOUTS.md（IMP-57；DOWNTIME 7.1、7.2、7.4）'
             src[rid] = s
-    unresolved.append(unres('residence', '*', 'field-skipped', 0, 'layouts', 'LAYOUTS 沒有住處各級的版面（map_home_*）；`layouts` 不寫'))
+    unresolved.append(unres('residence', '*', 'design-note', 0, 'layouts', 'IMP-57：每一級的家園版面照 docs/content/HOME_LAYOUTS.md（map_home_<住處 id>_l<等級>）寫進 `layouts`；設計書沒寫房間的住處照描述與規模畫（近似）'))
     unresolved.append(unres('residence', '*', 'field-skipped', 0, 'look（特色欄的文字）', '住處欄位表沒有 look：千本通的町費、防空室的人情付法與沒有天使急救，7.2 說「寫進 look」但 residence 沒有這個欄'))
     unresolved.append(unres('residence', '*', 'design-note', 0, 'shop_ok', '高樓層的打通戶「一樓可以頂一間天井市場的店面」、下城的公寓「一樓可以改店面」沒有說哪一種店；shop_ok 不寫（沒寫是不限）。鏽帶車庫「店面只能開工坊」寫 [workshop]，但 7.11 說工坊只能開在蜂巢、櫻町，兩處矛盾'))
     unresolved.append(unres('residence', '*', 'design-note', 0, 'requires', '玻璃岸別墅「要看起來像屬於這裡」沒有寫成條件，不寫'))

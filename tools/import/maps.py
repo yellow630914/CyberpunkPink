@@ -833,6 +833,9 @@ def doc_ids(root: str = ROOT) -> dict:
     # LAYOUTS（IMP-20）：街區、橋接區、要地、任務區域與任務專用地圖的圖 id（map_<id>）
     for i in convert_layouts(root=root)['doc_ids']:
         out[i] = {'line': 0, 'title': i}
+    # IMP-57：HOME_LAYOUTS 的住處版面（map_home_<住處 id>_l<等級>）
+    import home_maps
+    out.update(home_maps.doc_ids(root))
     return out
 
 
@@ -852,11 +855,15 @@ def main(argv=None) -> int:
     v = validate(r)
     L = convert_layouts(a.layouts)
     lv = validate(L)
-    batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved']) + len(L['unresolved'])}
-    pack.write_kind(a.out, 'special_map', v['entries'] + lv['entries'], {**v['src'], **lv['src']}, batch)
+    # IMP-57：住處的家園版面（HOME_LAYOUTS；kind home），和街區、要地一起進 special_map
+    import home_maps
+    Hm = home_maps.convert()
+    hv = validate(Hm)
+    batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved']) + len(L['unresolved']) + len(Hm['unresolved'])}
+    pack.write_kind(a.out, 'special_map', v['entries'] + lv['entries'] + hv['entries'], {**v['src'], **lv['src'], **hv['src']}, batch)
     _write_json(os.path.join(a.out, 'special_map.unresolved.json'),
-                {'_batch': batch, 'unresolved': r['unresolved'] + L['unresolved'], 'skipped': {**r['skipped'], **{'LAYOUTS:' + k: x for k, x in L['skipped'].items()}},
-                 'rejected': {**v['rejected'], **lv['rejected']}})
+                {'_batch': batch, 'unresolved': r['unresolved'] + L['unresolved'] + Hm['unresolved'], 'skipped': {**r['skipped'], **{'LAYOUTS:' + k: x for k, x in L['skipped'].items()}},
+                 'rejected': {**v['rejected'], **lv['rejected'], **hv['rejected']}})
     # block_exits：街區與橋接區的 exits（AY2、AY5）；佔位街區照 AY5 補對面的 E
     ex, exsrc = [], {}
     for i, e in L['exits'].items():
@@ -871,9 +878,9 @@ def main(argv=None) -> int:
     _write_json(os.path.join(a.out, 'area.partial.json'),
                 {'_note': '任務區域（LAYOUTS 的 ar_*）的區域資料，只含機械取得的欄位（AY7：M、P、L 的 kind 成為 encounters、traps、caches 的鍵）；_state 是必填但文件沒寫的欄位，不猜。',
                  'entries': L['areas']})
-    nsheets = sum(len(e['sheets']) for e in v['entries'] + lv['entries'])
-    print(f'special_map：寫出 {len(v["entries"]) + len(lv["entries"])} 個（COMMISSION_MAPS {len(v["entries"])}＋LAYOUTS {len(lv["entries"])}）、{nsheets} 張圖'
-          f'（文件 {len(r["doc_ids"]) + len(L["doc_ids"])}；沒進包 {len(v["rejected"]) + len(lv["rejected"])}；unresolved {len(r["unresolved"]) + len(L["unresolved"])}）→ {a.out}')
+    nsheets = sum(len(e['sheets']) for e in v['entries'] + lv['entries'] + hv['entries'])
+    print(f'special_map：寫出 {len(v["entries"]) + len(lv["entries"]) + len(hv["entries"])} 個（COMMISSION_MAPS {len(v["entries"])}＋LAYOUTS {len(lv["entries"])}＋HOME_LAYOUTS {len(hv["entries"])}）、{nsheets} 張圖'
+          f'（文件 {len(r["doc_ids"]) + len(L["doc_ids"]) + len(Hm["doc_ids"])}；沒進包 {len(v["rejected"]) + len(lv["rejected"]) + len(hv["rejected"])}；unresolved {len(r["unresolved"]) + len(L["unresolved"]) + len(Hm["unresolved"])}）→ {a.out}')
     print(f'block_exits：{len(L["exits"])} 張圖、{sum(len(e) for e in L["exits"].values())} 個出口；佔位街區 {len(L["placeholders"])}；area.partial：{len(L["areas"])} 筆')
     return 0
 
