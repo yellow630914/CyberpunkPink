@@ -327,9 +327,10 @@ for (const origin of ORIGINS) {
         }],
         ['做委託的一個階段', 1.5, async () => {
           const job = latestJob(g.state)
-          if (!job) throw new Error('沒有委託')
+          // 任務點開出來的委託（例：阿蓮「帳」的押金）不是中間人接的，沒有 latestJob，但副本已經開著：照樣打
+          if (!job && !readRun(g.state)) throw new Error('沒有委託')
           if (curStep < commissionCooldown && !readRun(g.state)) throw new Error('不能：剛打輸，先不做委託')
-          if (!readRun(g.state)) {
+          if (job && !readRun(g.state)) {
             const cb = job.commission.block
             if (typeof cb === 'string' && cb && cb !== g.state.location.block) await P.goBlock(cb)
             await doPending()
@@ -337,11 +338,12 @@ for (const origin of ORIGINS) {
             await doPending()
           }
           const r0 = readRun(g.state)
-          if (!r0) return `委託 ${jobOf(g.state, job.id)?.status}`
+          const status = () => (job ? jobOf(g.state, job.id)?.status : '任務的委託')
+          if (!r0) return `委託 ${status()}`
           if (r0.step !== 'branch' && r0.step !== 'play') { await P.narrate(() => chooseFace(g.k, g.state, 'meat'), '選面'); await doPending() }
           if (readRun(g.state)?.step === 'branch') { await P.narrate(() => chooseBranch(g.k, g.state, 'assault'), '選分支'); await doPending() }
           const run = readRun(g.state)
-          if (!run) return `委託 ${jobOf(g.state, job.id)?.status}`
+          if (!run) return `委託 ${status()}`
           const face = run.def.stages[run.stage - 1]?.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } } | undefined
           for (const to of [face?.post, face?.goal?.at].filter((x): x is string => !!x)) { if (readRun(g.state)?.step === 'play') { await P.walkOrOpen(to, to); await doPending() } }
           if (readRun(g.state)?.step === 'play' && rand() < 0.3) await P.narrate(() => retreat(g.k, g.state), '撤退')
@@ -352,7 +354,7 @@ for (const origin of ORIGINS) {
             commissionCooldown = curStep + 40
             return `委託第 ${run.stage} 階段打輸，撤退（${readRun(g.state) ? '還在副本裡' : '出來了'}）`
           }
-          return `委託第 ${run.stage} 階段 → ${readRun(g.state)?.step ?? '副本結束'}／${jobOf(g.state, job.id)?.status}`
+          return `委託第 ${run.stage} 階段 → ${readRun(g.state)?.step ?? '副本結束'}／${status()}`
         }],
       ]
 
@@ -407,6 +409,8 @@ for (const origin of ORIGINS) {
         await P.step(`#${step}`, async () => {
           await doPending()
           if (readRun(g.state) && curStep < commissionCooldown) { try { await P.narrate(() => retreat(g.k, g.state), '撤退') } catch { /* 撤不了 */ } await doPending() }
+          // 副本開著（自己接的或任務開出來的）：副本裡只能做副本的事，先打它
+          if (readRun(g.state) && curStep >= commissionCooldown) { const c = actions.find((x) => x[0] === '做委託的一個階段')!; const what = await c[2](); timeline.push(`#${step} 第 ${g.state.time.day} 天 ${g.state.time.hour} 點 ${g.state.location.block}：副本：${what}`); await doPending(); return }
           const total = actions.reduce((a, x) => a + x[1], 0)
           const order: typeof actions = []
           const pool = [...actions]
