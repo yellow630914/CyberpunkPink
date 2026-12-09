@@ -13,7 +13,7 @@ import { jobsHere } from '../../src/features/work/view'
 import { shift } from '../../src/features/work'
 import { exploreFeature } from '../../src/features/explore'
 import { markerByMark } from '../../src/testkit/steps'
-import { partyUnit, passTime, stateHash, surrender, walkTo } from '../../src/testkit'
+import { partyUnit, passTime, stateHash, surrender } from '../../src/testkit'
 import { rosterView } from '../../src/features/roster'
 import { fightOut } from '../../src/testkit/scenarios'
 import { accept, board, go, jobOf, latestJob, readFixer } from '../../src/features/fixer'
@@ -195,16 +195,18 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
         const inst = at ? (g.state.maps.instances[at.map] as unknown as { ext?: { guards?: Record<string, { foes: unknown[] }> } }) : undefined
         for (const gd of Object.values(inst?.ext?.guards ?? {})) gd.foes = gd.foes.slice(0, 2)
         const face = run.def.stages[run.stage - 1]?.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } } | undefined
-        const tryWalk = (to: string, what: string): boolean => {
-          try { walkTo(g, to); return true } catch (e) { P.find('note', `第 ${run.stage} 階段走不到${what} ${to}（${(e as Error).message}；人在 ${JSON.stringify(g.gridView()?.at)}）`); return false }
+        const tryWalk = async (to: string, what: string): Promise<boolean> => {
+          const ok = await P.walkOrOpen(to, `${what} ${to}`)
+          if (!ok && !g.battle) P.find('note', `第 ${run.stage} 階段走不到${what} ${to}（人在 ${JSON.stringify(g.gridView()?.at)}）`)
+          return ok || !!g.battle
         }
         let won = await fight()
-        if (won && face?.post && readRun(g.state)?.step === 'play' && tryWalk(face.post, '崗')) { await P.clear(); won = await fight() }
-        if (won && face?.goal && readRun(g.state)?.step === 'play' && tryWalk(face.goal.at, '目標')) {
+        if (won && face?.post && readRun(g.state)?.step === 'play' && (await tryWalk(face.post, '崗'))) { await P.clear(); won = await fight() }
+        if (won && face?.goal && readRun(g.state)?.step === 'play' && (await tryWalk(face.goal.at, '目標'))) {
           await P.clear(); won = await fight()
           if (won && face.goal.kind === 'take' && readRun(g.state)?.step === 'play') { try { await P.narrate(() => exploreFeature.useHere(g.k, g.state, 'take'), '拿目標') } catch (e) { P.note(`拿目標：${(e as Error).message}`) } }
           const exit = markerByMark(g, 'X')
-          if (won && exit && readRun(g.state)?.step === 'play' && tryWalk(exit, '出口')) { await P.clear(); won = await fight() }
+          if (won && exit && readRun(g.state)?.step === 'play' && (await tryWalk(exit, '出口'))) { await P.clear(); won = await fight() }
         }
         P.note(`第 ${run.stage} 階段：${won ? '贏' : '輸'}；之後 step=${readRun(g.state)?.step ?? '（副本結束）'}；委託 ${jobOf(g.state, jobId)?.status}`)
         if (!won) { await P.clear(); break }

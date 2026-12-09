@@ -11,7 +11,9 @@ import { acceptDefeat } from '../../src/features/defeat'
 import { sceneOptions, sceneRawOf } from '../../src/features/scene'
 import type { SceneInput } from '../../src/features/scene'
 import type { SceneResult } from '../../src/shell/game'
-import { fightOut } from '../../src/testkit/scenarios'
+import { fightOut, walkTo } from '../../src/testkit/scenarios'
+import { gridHere } from '../../src/core'
+import { unlock, unlockBlock } from '../../src/features/explore'
 import { nearbyPeople } from '../../src/features/npcs/nearby'
 import { arrive as worldArrive, leaveFacility, worldView } from '../../src/features/world'
 import { logEntryOf } from '../../../ui/src/lib/engineView'
@@ -183,6 +185,55 @@ export class Player {
       await this.clear()
     }
     return [...nearbyPeople(this.g.k, this.g.state).near, ...nearbyPeople(this.g.k, this.g.state).folded].find((x) => x.id === who)?.dist ?? -1
+  }
+
+  /**
+   * 走到一個標記；走不到時照玩家的做法：找看過的「上鎖的門」（door_locked），走到門旁、先撬鎖（pick）、不成就破門（break），
+   * 都經 commitNarrated；再走一次。回傳走到了沒有（走不到就記下原因，不丟錯）。
+   */
+  async walkOrOpen(to: string, what: string): Promise<boolean> {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try { walkTo(this.g, to); await this.clear(); return true } catch (e) {
+        const msg = (e as Error).message
+        if (msg.includes('戰鬥')) return false
+        const gv = this.g.gridView()
+        const here = gridHere(this.g.k, this.g.state)
+        if (!gv || !here) { this.note(`走不到${what}：${msg}`); return false }
+        let door: [number, number] | null = null
+        for (let y = 0; y < gv.size[1] && !door; y++) for (let x = 0; x < gv.size[0] && !door; x++) if (gv.cells[y]?.[x] !== null && here.sheet.kindAt(x, y) === 'door_locked') door = [x, y]
+        if (!door) {
+          // 探索：走到看過、走得過去、旁邊還有沒看過的格子的那一格（離現在最遠的），開了視野再找一次
+          const passable = (x: number, y: number) => gv.cells[y]?.[x] != null && !['wall', 'door_locked'].includes(here.sheet.kindAt(x, y) as string)
+          const unseenNext = (x: number, y: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const nx = x + a!, ny = y + b!; return nx >= 0 && ny >= 0 && nx < gv.size[0] && ny < gv.size[1] && gv.cells[ny]?.[nx] == null })
+          let best: [number, number] | null = null
+          let bestD = -1
+          for (let y = 0; y < gv.size[1]; y++) for (let x = 0; x < gv.size[0]; x++) {
+            if (!passable(x, y) || !unseenNext(x, y) || (x === gv.at[0] && y === gv.at[1])) continue
+            const d = Math.abs(x - gv.at[0]) + Math.abs(y - gv.at[1])
+            if (d > bestD) { bestD = d; best = [x, y] }
+          }
+          if (!best || attempt >= 3) { this.note(`走不到${what}，也沒看到上鎖的門：${msg}`); return false }
+          const r = this.g.gridMove(best)
+          this.note(`探索：往 ${best} 走（${r.status}${r.reason ? `：${r.reason}` : ''}）`)
+          await this.clear()
+          if (this.g.battle) return false
+          continue
+        }
+        const [dx, dy] = door
+        const side = ([[dx, dy + 1], [dx, dy - 1], [dx - 1, dy], [dx + 1, dy]] as Array<[number, number]>).find(([x, y]) => gv.cells[y]?.[x] && here.sheet.kindAt(x, y) !== 'wall' && here.sheet.kindAt(x, y) !== 'door_locked')
+        if (!side) { this.note(`門 ${door} 旁邊沒有站得到的格子`); return false }
+        if (gv.at[0] !== side[0] || gv.at[1] !== side[1]) { const r = this.g.gridMove(side); if (r.status !== 'applied') { this.note(`走不到門旁 ${side}：${r.reason}`); return false } await this.clear() }
+        for (const how of ['pick', 'break'] as const) {
+          if (unlockBlock(this.g.k, this.g.state, door, how)) continue
+          await this.narrate(() => unlock(this.g.k, this.g.state, door!, how), how === 'pick' ? '撬鎖' : '破門')
+          await this.clear()
+          this.note(`門 ${door}：${how === 'pick' ? '撬鎖' : '破門'} → ${here.sheet.kindAt(dx, dy) === 'door_locked' && gridHere(this.g.k, this.g.state)?.sheet.kindAt(dx, dy) === 'door_locked' ? '還鎖著' : '開了'}`)
+          if (gridHere(this.g.k, this.g.state)?.sheet.kindAt(dx, dy) !== 'door_locked') break
+        }
+        if (this.g.battle) return false
+      }
+    }
+    return false
   }
 
   /** 眼前的事走完：事件選第一個選得了的（經 AI 寫正文）、場景停下、戰鬥打完（結算經 AI）、等著的戰敗接受。回傳做了什麼。 */
