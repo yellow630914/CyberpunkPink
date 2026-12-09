@@ -188,7 +188,37 @@
             },
             "x-cpp": {
               "label": "營業時間",
-              "help": "沒寫就一直開；時段與星期都要符合。"
+              "help": "這一間的營業時間，蓋掉種類的 hours；{} 是全天，沒寫用種類的。時段與星期都要符合。"
+            }
+          },
+          "map": {
+            "type": [
+              "string",
+              "boolean"
+            ],
+            "x-cpp": {
+              "label": "小地圖",
+              "help": "這一間的小地圖，蓋掉種類的 map：special_map 的 id（kind 要是 facility）、true（內建的通用小房間）、false（這一間是一格）。沒寫看種類的。",
+              "widget": "json"
+            }
+          },
+          "staff": {
+            "type": [
+              "string",
+              "boolean"
+            ],
+            "x-cpp": {
+              "label": "無名店員",
+              "help": "沒有具名的人顧店時，無名店員的稱呼（非空字串）；false 是這一間沒有人顧。沒寫看種類的。",
+              "widget": "json"
+            }
+          },
+          "bgm": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+            "x-cpp": {
+              "label": "這一間的曲子",
+              "help": "曲子的 id（小寫英文、數字與底線）：人在這一間裡先放它。先留欄位，現在全部空著。"
             }
           }
         },
@@ -203,7 +233,7 @@
       },
       "x-cpp": {
         "label": "設施",
-        "help": "{ 標記 id: { type, name, npc?, open? } }：標記是版面上的 F。",
+        "help": "{ 標記 id: { type, name, npc?, open?, map?, staff?, bgm? } }：標記是版面上的 F。",
         "widget": "json"
       }
     },

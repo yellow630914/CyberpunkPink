@@ -3,7 +3,7 @@
 // 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
 
 import type { Condition, ContentEntry, GameState, Kernel } from '../../core'
-import { gridHere, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
+import { gridHere, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
 import type { ExtraOutcome, Outcome } from './convert'
 import { convertExtra, convertOutcome, convertRequires, outcomeFlags, requiresWhy } from './convert'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -170,7 +170,8 @@ const npcNear = (k: Kernel, state: GameState, npc: string): boolean => {
  */
 export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: string | null, marker?: string): boolean {
   // null：現在沒有開著任何格子地圖（讀存檔、沒有版面的局）——沒有「不是街區」的地圖擋著，照街區算
-  const street = mapKind === null || isStreetMapKind(mapKind)
+  // 店裡（設施的小地圖；0r）也算在街區：任務點掛在顧店的人身上時才對得上
+  const street = mapKind === null || isStreetMapKind(mapKind) || isFacilityMapKind(mapKind)
   if (at === undefined) return street
   if (!isRecord(at)) return false
   if (at.where === 'npc') {

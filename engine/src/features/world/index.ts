@@ -19,21 +19,23 @@
 // location.facility 放的是設施的標記 id（那一塊街區裡的哪一間，例：F1）；設施的種類查 block 的 facilities[標記].type。
 // 觸發點的 where：{ district, block }，走上設施的另外帶 facility（設施的種類）。
 
-import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, ReportTrigger } from '../../core'
-import { ContentError, compareText, districtMods, formatAmount, isSafeInt } from '../../core'
+import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, MarkerDef, ReportDraft, ReportTrigger } from '../../core'
+import { ContentError, compareText, districtMods, facilityRoomDef, formatAmount, inFacilityRoom, isSafeInt } from '../../core'
 import { arrive, blockTrigger, planArrive } from './arrive'
 import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
-import type { BlockEntry, DistrictEntry, FacilityTypeEntry } from './model'
+import type { BlockEntry, DistrictEntry, FacilityDef, FacilityTypeEntry } from './model'
 import {
-  BLOCK_KIND, CLOSED_REASON, DISTRICT_KIND, EXT, FACILITY_TYPE_KIND, OWNER, WALK_TRIGGER_EVERY,
-  blockEntry, blockProblems, districtEntry, districtProblems, exitsOf, facilitiesOf, facilityOpen, facilityTypeProblems, markerOf, sheetOfBlock,
+  BLOCK_KIND, DISTRICT_KIND, EXT, FACILITY_TYPE_KIND, OWNER, ROOM_OWNER, WALK_TRIGGER_EVERY,
+  blockEntry, blockProblems, closedReason, districtEntry, districtProblems, exitsOf, facilitiesOf, facilityHours, facilityOpen, facilityTypeProblems, hoursText, markerOf, sheetOfBlock,
   stepMinutes, worldBlockAt, worldOf, worldProblems,
 } from './model'
+import { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo } from './room'
 
 export { arrive, blockTrigger, planArrive } from './arrive'
 export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACTION, PAY_USE, bridgeClosed, bridgeToll, bridgesOf, exitClosed, forceBridge, payBridge } from './bridges'
-export { BLOCK_DESC_FIELDS, CLOSED_REASON, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, WALK_TRIGGER_EVERY, facilityOpen, stepMinutes, worldOf, worldProblems } from './model'
+export { BLOCK_DESC_FIELDS, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, ROOM_OWNER, SEGMENT_TEXT, WALK_TRIGGER_EVERY, WEEKDAY_TEXT, closedReason, facilityHours, facilityOpen, hoursText, stepMinutes, worldOf, worldProblems } from './model'
+export { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo, roomsOf } from './room'
 export { descTextOf, facilityTypeHere } from './describe'
 export type { BlockEntry, DistrictEntry, ExitDef, FacilityDef, FacilityTypeEntry, OpenDef, WorldState } from './model'
 
@@ -69,7 +71,17 @@ export interface WorldView {
     closed: { reason: string; state: string; dc: number; fee: number | null } | null
   }>
   /** 這一塊的設施與現在開不開；沒開的 reason 是給玩家看的原因 */
-  facilities: Array<{ marker: string; at: [number, number] | null; name: string; type: string; typeName: string; functions: string[]; npc?: string; open: boolean; reason: string | null }>
+  facilities: Array<{
+    marker: string; at: [number, number] | null; name: string; type: string; typeName: string; functions: string[]; npc?: string; open: boolean
+    /** 沒開的原因（帶營業時段的字）；開著是 null */
+    reason: string | null
+    /** 有沒有小地圖（走上 F 會進店） */
+    room: boolean
+    /** 營業時段的字（全天、上午～下午、週六全天……） */
+    hours: string
+  }>
+  /** 人在店裡（小地圖）時是這一間；不在是 null（0r；UI 3.16 節）。facility、exits、facilities 照舊是街上那一塊的 */
+  room: { marker: string; name: string; type: string; typeName: string; hours: string; open: boolean } | null
   /** 在街區裡一共走了幾格 */
   steps: number
   /** 去過的街區 */
@@ -82,6 +94,15 @@ const typeName = (k: Pick<Kernel, 'content'>, type: string): string => k.content
 export function facilityFunctions(k: Pick<Kernel, 'content'>, type: string): string[] {
   const f = k.content.get<FacilityTypeEntry>(FACILITY_TYPE_KIND, type)?.functions
   return Array.isArray(f) ? f.filter((x): x is string => typeof x === 'string' && x.length > 0) : []
+}
+
+/** 人站的實例是店的小地圖、而且 location.facility 有值時，是那一間；否則 null。world 認得自己的 owner，不必問核心的 inFacilityRoom。 */
+function roomView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, block: BlockEntry | undefined): WorldView['room'] {
+  const marker = state.location.facility
+  if (!block || !marker || !currentRoom(state)) return null
+  const f = facilitiesOf(block)[marker]
+  if (!f) return null
+  return { marker, name: f.name, type: f.type, typeName: typeName(k, f.type), hours: hoursText(facilityHours(k, f)), open: facilityOpen(k, state, f) }
 }
 
 /** 現在在哪一區哪一塊、這一塊的出口通到哪、這一塊的設施與開不開（給畫面的「這裡」與街區資訊用）。不在任何街區上時 district 與 block 是 null。 */
@@ -111,8 +132,13 @@ export function worldView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameS
     }) : [],
     facilities: block ? Object.entries(facilitiesOf(block)).map(([marker, f]) => {
       const open = facilityOpen(k, state, f)
-      return { marker, at: at(marker), name: f.name, type: f.type, typeName: typeName(k, f.type), functions: facilityFunctions(k, f.type), ...(f.npc !== undefined ? { npc: f.npc } : {}), open, reason: open ? null : CLOSED_REASON }
+      const hours = hoursText(facilityHours(k, f))
+      return {
+        marker, at: at(marker), name: f.name, type: f.type, typeName: typeName(k, f.type), functions: facilityFunctions(k, f.type), ...(f.npc !== undefined ? { npc: f.npc } : {}),
+        open, reason: open ? null : closedReason(hours), room: facilityRoomDef(k, block.id, marker) !== null, hours,
+      }
     }) : [],
+    room: roomView(k, state, block),
     steps: w.steps,
     visited: w.visited,
   }
@@ -165,7 +191,12 @@ export function walkStepMinutes(k: Pick<Kernel, 'content' | 'timeRules'>, state:
   return Math.ceil(stepMinutes(k, block) * districtMods(k, state, { district: block.district, block: block.id }).travel_mult)
 }
 
+/** 這一格站的是不是店的小地圖（owner 是 ROOM_OWNER）。 */
+const inRoomMap = (ctx: GridCtx): boolean => ctx.state.maps.instances[ctx.at.map]?.owner === ROOM_OWNER
+
 function onEnter(ctx: GridCtx): GridEffect | void {
+  // 店裡（0r；SITES 17.3）：走路不花時間、不加 world.steps、不發 walk；走上門口 E 就出店（這一段路到 E 為止，接著提交 world.leave）
+  if (inRoomMap(ctx)) return ctx.sheet.markerAt(ctx.at.x, ctx.at.y)?.mark === 'E' ? { stop: true, followUps: [leaveFacility(ctx.k, ctx.state)] } : undefined
   const block = worldBlockAt(ctx.k, ctx.state, ctx.at.map)
   if (!block) return
   const k = ctx.k as GridKernel
@@ -178,8 +209,10 @@ function onEnter(ctx: GridCtx): GridEffect | void {
   const marker = ctx.sheet.markerAt(ctx.at.x, ctx.at.y)
   const exit = marker ? exitsOf(block)[marker.id] : undefined
   const fac = marker ? facilitiesOf(block)[marker.id] : undefined
+  // 有小地圖的 F 是連接格（0r；dev/adr/0081 D4）：走上去（路上任何一步）這一段路停在那一格；location 照沒有設施寫，開著就接著進店（world.enter），關著留一句原因
+  const room = fac && marker ? facilityRoomDef(k, block.id, marker.id) : null
   // location.facility：停在設施上（這一段路計畫的最後一格）才設成它；路過的、被停下來沒走到終點的不算到了，離開原本站的那一格清掉
-  const onFacility = !!(fac && marker && ctx.last)
+  const onFacility = !!(fac && marker && ctx.last && !room)
   const base = { ...ctx.state.location, district: block.district, block: block.id }
   delete (base as { facility?: string }).facility
   if (onFacility && marker) changes.push({ op: 'location', to: { ...base, facility: marker.id } })
@@ -192,6 +225,10 @@ function onEnter(ctx: GridCtx): GridEffect | void {
     if (closed) return { changes, triggers, stop: true, line: closed.reason }
     // 換街區：這一步走到出口為止，到了隔壁那一塊是接著提交的另一份報告（world.arrive）
     return { changes, triggers, followUps: [arrive(k, ctx.state, exit.to, exit.arrive)], stop: true, line: `從出口走向${to?.name ?? exit.to}。` }
+  }
+  if (fac && marker && room) {
+    if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)] }
+    return { changes, triggers, stop: true, line: `到了${fac.name}。${closedReason(hoursText(facilityHours(k, fac)))}` }
   }
   if (fac && onFacility) {
     // 設施不擋路：路過的設施照走，只有停在最後一格才算到了（帶 enter_facility、設 location.facility）
@@ -207,7 +244,9 @@ function onEnter(ctx: GridCtx): GridEffect | void {
  * - 出口：列「前往<隔壁那塊街區>」（id 是 world.go；畫面照它呼叫 arrive(出口的 to, 出口的 arrive)）。
  *   平常走上出口那一格就換街區（這一步走到出口為止），人站在出口上是剛從隔壁過來、或是被帶到出口那一格（move 效果），這時可以再走回去。
  */
-function hereUses(ctx: GridCtx, marker: { id: string }): GridUse[] {
+function hereUses(ctx: GridCtx, marker: MarkerDef): GridUse[] {
+  // 店裡：門口 E 列「回到街上」，其他格沒有 world 的事
+  if (inRoomMap(ctx)) return marker.mark === 'E' ? [{ id: LEAVE_USE, name: '回到街上', block: null }] : []
   const block = worldBlockAt(ctx.k, ctx.state, ctx.at.map)
   if (!block) return []
   const exit = exitsOf(block)[marker.id]
@@ -220,8 +259,42 @@ function hereUses(ctx: GridCtx, marker: { id: string }): GridUse[] {
     return [go, ...pay, { id: FORCE_USE, name: '硬闖', block: null }]
   }
   const fac = facilitiesOf(block)[marker.id]
-  if (!fac || facilityOpen(ctx.k, ctx.state, fac)) return []
-  return [{ id: 'closed', name: '進去', block: CLOSED_REASON }]
+  if (!fac) return []
+  const open = facilityOpen(ctx.k, ctx.state, fac)
+  // 有小地圖的 F 是門：列一項「進去：<店名>」（打烊灰掉、帶營業時間）。人已經在店裡時，核心轉過來問的這一格（顧店的人用）不再列「進去」
+  if (facilityRoomDef(ctx.k, block.id, marker.id) !== null) {
+    if (inFacilityRoom(ctx.k, ctx.state)) return []
+    return [{ id: ENTER_USE, name: `進去：${fac.name}`, block: open ? null : closedReason(hoursText(facilityHours(ctx.k, fac))) }]
+  }
+  // 一格的設施：開著不列任何事（各功能自己列），沒開列一項灰掉的
+  return open ? [] : [{ id: 'closed', name: '進去', block: closedReason(hoursText(facilityHours(ctx.k, fac))) }]
+}
+
+/**
+ * 條件掛點 works_here（使用者 2026-12-09：打烊只請客人）：主角有沒有一份工作的工作地點是這一間。world 不 import work，條件由 work 註冊回答；
+ * 問的時候帶 { block（街區 id）, facility（標記 id）, type（設施的種類） }，工作的 facility 寫種類或「街區 id/標記 id」，兩種都要對得上。沒有人註冊時當成客人（不是在這裡打工）。
+ */
+export const WORKS_HERE = 'works_here'
+
+function worksHere(k: Kernel, state: GameState, block: BlockEntry, marker: string, f: FacilityDef): boolean {
+  if (!k.conditions.kinds().includes(WORKS_HERE)) return false
+  return k.conditions.test({ kind: WORKS_HERE, block: block.id, facility: marker, type: f.type }, { state, stats: k.stats, timeRules: k.timeRules })
+}
+
+/**
+ * 打烊請出去（回合結束）：人在店的小地圖裡、進門時開著（ext.room.open）、現在沒開、活動沒擋、而且不是在這一間打工的人，回一份 world.closed_out。
+ * 被事件帶進打烊中的店（open: false）不請；活動進行中（事件、場景、戰鬥）延到之後的回合；在這一間有打工的工作的人不是客人，照樣待著。
+ */
+function closedOut(k: Kernel, state: GameState): ReportDraft[] | undefined {
+  const room = currentRoom(state)
+  const info = room ? roomInfo(room) : undefined
+  if (!info || !info.open) return undefined
+  const block = blockEntry(k, info.block)
+  const f = block ? facilitiesOf(block)[info.facility] : undefined
+  if (!block || !f || facilityOpen(k, state, f)) return undefined
+  if (k.activity.blockOf(state, `commit:${CLOSED_OUT}`) !== null) return undefined
+  if (worksHere(k, state, block, info.facility, f)) return undefined
+  return [closedOutDraft(k, state)]
 }
 
 /** 站在出口上「前往」的項目 id。 */
@@ -261,10 +334,15 @@ export const worldFeature: Feature = {
       refs: (e) => [
         ['district', e.district], ['special_map', e.map],
         ...Object.values(exitsOf(e)).map((x): [string, string] => ['block', x.to]),
-        ...Object.values(facilitiesOf(e)).flatMap((f): Array<[string, string]> => [[FACILITY_TYPE_KIND, f.type], ...(f.npc !== undefined ? [['npc', f.npc] as [string, string]] : [])]),
+        ...Object.values(facilitiesOf(e)).flatMap((f): Array<[string, string]> => [
+          [FACILITY_TYPE_KIND, f.type], ...(f.npc !== undefined ? [['npc', f.npc] as [string, string]] : []), ...(typeof f.map === 'string' ? [['special_map', f.map] as [string, string]] : []),
+        ]),
       ],
     })
-    k.content.defineKind<FacilityTypeEntry>({ kind: FACILITY_TYPE_KIND, owner: OWNER, overridable: true, validate: facilityTypeProblems, fieldProblems: facilityTypeFieldProblems })
+    k.content.defineKind<FacilityTypeEntry>({
+      kind: FACILITY_TYPE_KIND, owner: OWNER, overridable: true, validate: facilityTypeProblems, fieldProblems: facilityTypeFieldProblems,
+      refs: (e) => (typeof e.map === 'string' ? [['special_map', e.map]] : []),
+    })
     installDescribers(k)
 
     k.changes.register<Change & { block: string; instance?: string }>({
@@ -336,6 +414,10 @@ export const worldFeature: Feature = {
 
     k.grid.onEnter(OWNER, onEnter)
     k.grid.usesOf(OWNER, hereUses)
+
+    // 打烊請出去（D10；SITES 16.6）：排在導演前面（order -10），這一回合的事做完、事件開出來之前先請出去
+    // 這一份是要回到快照的報告（rewind）時不請：狀態馬上要被換掉
+    k.hooks.on('turn.end', OWNER, ({ state, report }) => (report.rewind ? undefined : closedOut(k, state)), -10)
   },
 
   ready(k) {

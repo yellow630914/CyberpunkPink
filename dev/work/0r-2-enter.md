@@ -160,4 +160,15 @@ k.hooks.on('turn.end', OWNER, ({ state }) => closedOut(k, state), -10)
 
 ## 回報
 
-（做完寫在這裡）
+做完（2026-12-09，cpp-feature）。
+
+- 改的檔：`engine/src/features/world/{model,index,arrive}.ts`、新檔 `world/room.ts`；`quest/nodes.ts`（`hereMatches` 一行與 import）、`live/slot.ts`（`kindBlocks` 一行與 import）、`trade/index.ts`（「進店」只在 `location.facility` 是它時列）；`engine/data/schemas/block.json`、`facility_type.json`；`engine/tests/features/0r-2-enter.test.ts`（從 pending 搬來，多一組「只請客人」）；`engine/tests/features/M2-world.test.ts` 第 373、379、501～503 行（第 9 步的 1、2 類，共 5 行）；`dev/invariants.md` 2763～2770 的路徑（2766 加「只請客人」）與 0r 節頭一行。
+- 測試：`0r-2-enter` 36 全過（原 31 + 只請客人 5）；world、grid、work、quest、live、trade 相關檔與所有 import 世界功能的測試檔共 85 檔 2805 條全過；`layers`、`invariants-doc`、`m5-layers` 過；`python3 tools/docs/check.py` 0 個問題。`tsc --noEmit` 沒有新增錯誤（剩 4 個舊的：`tests/long/formal-full-game.test.ts`、`tests/probe/commission-defeat.probe.test.ts`）。`tests/smoke/m6-layers.test.ts` 甲二有 1 條紅，是 `features/gear/creation.ts` 讀 `actor.ext.deck`，不是這張造成的。
+- 只請客人：world 問條件 `works_here { block, facility（標記）, type（設施種類）}`（`WORKS_HERE` 常數、`worksHere()`），沒人註冊（`k.conditions.kinds()` 沒有它）當客人。**work 還沒註冊它**（work 不在這張的路徑裡）：驗收測試用替身註冊。
+- 工單沒寫但做了：（1）`turn.end` 這一份帶 `report.rewind` 時不請（不變式 2766 寫了「這一份不是 rewind」，工單沒寫，照不變式加了）；（2）在店裡時核心轉過來問的街上那一格（`facilityUsesHere`）world 不再列「進去：<店名>」（用 `inFacilityRoom` 擋），不然顧店的人身上會多一個「進去」。
+
+## 總指揮審定（2026-12-09）
+
+- 收。隔離 worktree 驗過：`0r-2-enter`、`M2-world` 93 條全過；`m5-layers` 過；tsc 只剩舊錯（SC-contact 提早搬檔的 24 個、formal-full-game 3 個、commission-defeat 1 個）；`invariants-doc` 只剩 2737～2744 指向 pending 的舊紅，SC-contact 提交後消。
+- 工單外做的兩項（rewind 不請、店裡不列「進去」）同意。
+- `works_here` 的 work 註冊開成待修 0ag：受雇但今天沒班算客人；m6-layers 甲二的舊紅開成 0ah。

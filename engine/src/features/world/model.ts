@@ -7,14 +7,14 @@
 //                    mods?（常駐修正：核心的 districtStatesAt 讀，格式是核心的 standingModsProblems；M7-engine-E） }
 //   block          { id, district, name, kind: 'block' | 'bridge', map: 地圖 id（special_map）, exits, facilities, mods?（同上，不收 fame_mult） }
 //                  exits       { [標記 id]: { to: 街區 id, arrive: 對面的標記 id } }（版面上的 E）
-//                  facilities  { [標記 id]: { type, name, npc?, open?: { time?: [時段], weekday?: [0～6] } } }（版面上的 F，核心的 facility 格）
-//   facility_type  { id, name }（清單是資料；別的功能多讀的欄位照樣放這裡）
+//                  facilities  { [標記 id]: { type, name, npc?, open?: { time?: [時段], weekday?: [0～6] }, map?, staff?, bgm? } }（版面上的 F，核心的 facility 格）
+//   facility_type  { id, name, functions?, hours?, map?, staff? }（清單是資料；別的功能多讀的欄位照樣放這裡；0r：hours 是營業時間的預設、map 是小地圖）
 // 一塊街區用的版面是那張地圖的第一張圖（sheets[0]）。
 //
 // 狀態 state.ext.world：{ instances: { [街區 id]: 地圖實例 id }, visited: [街區 id], steps: 走了幾格 }。
 
 import type { ContentEntry, DescField, GameState, Kernel, SegmentId, Weekday } from '../../core'
-import { SEGMENT_IDS, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, standingModsProblems } from '../../core'
+import { SEGMENT_IDS, isFacilityMapKind, isId, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, standingModsProblems } from '../../core'
 import type { MarkerDef, SheetDef, SpecialMapEntry, StandingMods } from '../../core'
 
 export const OWNER = 'world'
@@ -43,8 +43,45 @@ export const FACILITY_TYPE_DESC_FIELDS: readonly DescField[] = [{ id: 'desc', na
 export const DEFAULT_STEP_MINUTES = 1
 /** 在街區裡每走這麼多格帶一個 walk 的觸發點（EVENTS 3.1 節）。 */
 export const WALK_TRIGGER_EVERY = 10
-/** 設施沒開時給玩家看的原因。 */
-export const CLOSED_REASON = '現在沒有開。'
+/** 設施的小地圖的實例（0r；ADR 0081 第二節）：owner 是它，ext.room = { block, facility, open }。 */
+export const ROOM_OWNER = 'world:room'
+
+/** 時段的中文名（營業時段的字；核心沒有時段的中文名，只在 world 裡）。 */
+export const SEGMENT_TEXT: Record<SegmentId, string> = { dawn: '清晨', morning: '上午', noon: '中午', afternoon: '下午', prime: '黃金時段', late: '深夜' }
+/** 星期的中文名（0 是週一）。 */
+export const WEEKDAY_TEXT = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'] as const
+
+/** 一圈上的值切成連續的段（SITES 16.6「營業時段的字」）：每段從「前一格沒有」的那一格開始，照起點的位置排；一格寫名字，兩格以上寫「起～迄」，段之間用「、」。 */
+function ringText(has: boolean[], names: readonly string[]): string {
+  const n = has.length
+  const parts: string[] = []
+  for (let i = 0; i < n; i++) {
+    if (!has[i] || has[(i + n - 1) % n]) continue
+    let end = i
+    while (has[(end + 1) % n]) end += 1
+    parts.push(end === i ? names[i]! : `${names[i]!}～${names[end % n]!}`)
+  }
+  return parts.join('、')
+}
+
+/**
+ * 營業時段的字（SITES 16.6 節；畫面與原因句共用）：時段沒寫或六個都有是「全天」，連續的寫「上午～下午」（深夜之後接清晨），不連續用「、」接；
+ * 星期沒寫或七天都有就不寫，有就寫在前面（「週六的黃金時段～深夜」；只有星期寫「週六全天」）。
+ */
+export function hoursText(h: OpenDef | undefined): string {
+  const times: unknown[] = Array.isArray(h?.time) ? h.time : []
+  const days: unknown[] = Array.isArray(h?.weekday) ? h.weekday : []
+  const timeHas = SEGMENT_IDS.map((s) => times.includes(s))
+  const timeAll = timeHas.every(Boolean) || !timeHas.some(Boolean)
+  const timeText = timeAll ? '全天' : ringText(timeHas, SEGMENT_IDS.map((s) => SEGMENT_TEXT[s]))
+  const dayHas = WEEKDAY_TEXT.map((_, i) => days.includes(i))
+  if (dayHas.every(Boolean) || !dayHas.some(Boolean)) return timeText
+  const dayText = ringText(dayHas, WEEKDAY_TEXT)
+  return timeAll ? `${dayText}全天` : `${dayText}的${timeText}`
+}
+
+/** 設施沒開時給玩家看的原因（帶營業時段的字；text 是 hoursText 的結果）。 */
+export const closedReason = (text: string): string => `現在沒有開。營業時間：${text}。`
 
 export interface DistrictEntry extends ContentEntry {
   name: string
@@ -79,7 +116,14 @@ export interface FacilityDef {
   type: string
   name: string
   npc?: string
+  /** 營業時間：寫了就蓋掉種類的 hours；`{}` 是全天 */
   open?: OpenDef
+  /** 小地圖（0r；SITES 17.2）：special_map 的 id（kind: facility）、true（內建的通用小房間）、false（這一間不要）；沒寫看種類的 map */
+  map?: string | boolean
+  /** 沒有具名的人顧店時，無名店員的稱呼；false 是這一間沒有店員 */
+  staff?: string | false
+  /** 這一間自己的曲子（音樂的 id）；先留欄位 */
+  bgm?: string
 }
 
 export interface BlockEntry extends ContentEntry {
@@ -102,6 +146,12 @@ export interface FacilityTypeEntry extends ContentEntry {
   name: string
   /** 這一種設施提供的功能（DATA 第 12 節：buy、sell、work、rest、heal、modify、info、job_board、train、travel、dive……）；選填，沒寫是空的 */
   functions?: string[]
+  /** 這一種的營業時間預設（形狀同 FacilityDef.open；那一間寫了 open 就蓋掉） */
+  hours?: OpenDef
+  /** 這一種的小地圖：special_map 的 id、true（內建的通用小房間）、false（沒有） */
+  map?: string | boolean
+  /** 無名店員的稱呼；false 是沒有店員 */
+  staff?: string | false
 }
 
 export interface WorldState {
@@ -146,6 +196,32 @@ export function districtProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
+/** 營業時間的格式（DATA 12 節）：物件、只收 time 與 weekday、陣列非空、值不重複。label 是句子前面的名字（open 寫 `facilities/F1：open`、種類寫 `hours`）。 */
+function hoursProblems(v: unknown, label: string): string[] {
+  if (!isRecord(v)) return [`${label} 要是 { time?, weekday? }`]
+  const p: string[] = []
+  const extra = Object.keys(v).filter((key) => key !== 'time' && key !== 'weekday')
+  if (extra.length > 0) p.push(`${label} 只收 time 與 weekday（多了 ${extra.join('、')}）`)
+  const dup = (a: unknown[]) => new Set(a).size !== a.length
+  if (v.time !== undefined) {
+    if (!(Array.isArray(v.time) && v.time.length > 0 && v.time.every((s) => (SEGMENT_IDS as readonly unknown[]).includes(s)))) p.push(`${label}.time 要是時段 id 的陣列（${SEGMENT_IDS.join('、')}）`)
+    else if (dup(v.time)) p.push(`${label}.time 有重複的時段`)
+  }
+  if (v.weekday !== undefined) {
+    if (!(Array.isArray(v.weekday) && v.weekday.length > 0 && v.weekday.every((d) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6))) p.push(`${label}.weekday 要是 0～6 的陣列（0 是週一）`)
+    else if (dup(v.weekday)) p.push(`${label}.weekday 有重複的星期`)
+  }
+  return p
+}
+
+/** map 與 staff 的格式（設施的那一間與種類共用；prefix 是句子前面的名字，種類不帶）。 */
+function mapStaffProblems(v: Record<string, unknown>, prefix: string): string[] {
+  const p: string[] = []
+  if (v.map !== undefined && !(typeof v.map === 'boolean' || isText(v.map))) p.push(`${prefix}map 要是 special_map 的 id、true 或 false`)
+  if (v.staff !== undefined && !(v.staff === false || isText(v.staff))) p.push(`${prefix}staff 要是非空字串（無名店員的稱呼）或 false`)
+  return p
+}
+
 function facilityProblems(marker: string, f: unknown): string[] {
   const at = `facilities/${marker}`
   if (!isRecord(f)) return [`${at}：要是一個物件`]
@@ -153,14 +229,9 @@ function facilityProblems(marker: string, f: unknown): string[] {
   if (!isText(f.type)) p.push(`${at}：要有 type（設施的種類）`)
   if (!isText(f.name)) p.push(`${at}：要有 name`)
   if (f.npc !== undefined && !isText(f.npc)) p.push(`${at}：npc 要是 NPC 的 id`)
-  if (f.open !== undefined) {
-    if (!isRecord(f.open)) p.push(`${at}：open 要是 { time?, weekday? }`)
-    else {
-      const o = f.open
-      if (o.time !== undefined && !(Array.isArray(o.time) && o.time.length > 0 && o.time.every((s) => (SEGMENT_IDS as readonly unknown[]).includes(s)))) p.push(`${at}：open.time 要是時段 id 的陣列（${SEGMENT_IDS.join('、')}）`)
-      if (o.weekday !== undefined && !(Array.isArray(o.weekday) && o.weekday.length > 0 && o.weekday.every((d) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6))) p.push(`${at}：open.weekday 要是 0～6 的陣列（0 是週一）`)
-    }
-  }
+  if (f.open !== undefined) p.push(...hoursProblems(f.open, `${at}：open`))
+  p.push(...mapStaffProblems(f, `${at}：`))
+  if (f.bgm !== undefined && !isId(f.bgm)) p.push(`${at}：bgm 要是曲子的 id（小寫英文、數字、底線）`)
   return p
 }
 
@@ -193,6 +264,8 @@ export function blockProblems(e: Record<string, unknown>): string[] {
 export function facilityTypeProblems(e: Record<string, unknown>): string[] {
   const p = isText(e.name) ? [] : ['要有 name']
   if (e.functions !== undefined && !isIdList(e.functions)) p.push('functions 要是功能名字（文字）的陣列')
+  if (e.hours !== undefined) p.push(...hoursProblems(e.hours, 'hours'))
+  p.push(...mapStaffProblems(e, ''))
   return p
 }
 
@@ -222,9 +295,16 @@ export function stepMinutes(k: Cx, block: BlockEntry | undefined): number {
   return d && isSafeInt(d.step_minutes) && d.step_minutes >= 1 ? d.step_minutes : DEFAULT_STEP_MINUTES
 }
 
-/** 設施現在開不開：沒寫 open 就一直開；時段與星期都要在裡面（星期照時段算，深夜跨過午夜的那一段算前一天）。 */
-export function facilityOpen(k: Pick<Kernel, 'timeRules'>, state: GameState, f: FacilityDef): boolean {
-  const o = f.open
+/** 一間設施的營業時間：那一間寫了 open 就用它（`{}` 是全天），沒寫用種類的 hours；都沒寫是 undefined（全天）。 */
+export function facilityHours(k: Cx, f: FacilityDef): OpenDef | undefined {
+  if (f.open !== undefined) return f.open
+  const h = k.content.get<FacilityTypeEntry>(FACILITY_TYPE_KIND, f.type)?.hours
+  return isRecord(h) ? (h as OpenDef) : undefined
+}
+
+/** 設施現在開不開：營業時間（facilityHours）沒寫或 `{}` 就一直開；時段與星期都要在裡面（星期照時段算，深夜跨過午夜的那一段算前一天）。 */
+export function facilityOpen(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, f: FacilityDef): boolean {
+  const o = facilityHours(k, f)
   if (!o) return true
   if (o.time && !o.time.includes(segmentOf(state.time, k.timeRules))) return false
   if (o.weekday && !o.weekday.includes(segmentWeekdayOf(state.time, k.timeRules))) return false
@@ -291,7 +371,13 @@ export function worldProblems(k: Cx): string[] {
       if (!cell) p.push(`block/${b.id}：設施 ${marker}（${f.name}）在 ${b.map} 的版面上找不到`)
       else if (cell.mark !== 'F') p.push(`block/${b.id}：設施 ${marker}（${f.name}）在版面上要是 F（設施的標記），拿到的是 ${cell.mark}${cell.mark === 'E' ? '，那是出口的標記' : ''}`)
       if (!has(FACILITY_TYPE_KIND, f.type)) p.push(`block/${b.id}：設施 ${marker}（${f.name}）的種類 ${f.type} 沒有這筆 facility_type`)
+      const room = typeof f.map === 'string' ? k.content.get<SpecialMapEntry>('special_map', f.map) : undefined
+      if (room && !isFacilityMapKind(room.kind)) p.push(`block/${b.id}：設施 ${marker}（${f.name}）的 map ${f.map} 不是設施的小地圖（kind 要是 facility，現在是 ${String(room.kind)}）`)
     }
+  }
+  for (const t of k.content.list<FacilityTypeEntry>(FACILITY_TYPE_KIND)) {
+    const room = typeof t.map === 'string' ? k.content.get<SpecialMapEntry>('special_map', t.map) : undefined
+    if (room && !isFacilityMapKind(room.kind)) p.push(`facility_type/${t.id}：map ${t.map} 不是設施的小地圖（kind 要是 facility，現在是 ${String(room.kind)}）`)
   }
   return p
 }

@@ -78,6 +78,23 @@ const BUSY: Feature = {
   },
 }
 
+/**
+ * 條件 works_here 的替身（真的由 work 註冊；使用者 2026-12-09：打烊只請客人）：旗標 job 寫工作地點（設施種類，或「街區 id/標記 id」，同 work 的 job.facility），
+ * 問的時候帶 { block, facility（標記）, type }；對得上就是在這一間打工。
+ */
+const WORKS: Feature = {
+  id: 'test_works',
+  install(k) {
+    k.conditions.register({
+      kind: 'works_here', owner: 'test_works', validate: () => [],
+      test: (c, { state }) => {
+        const job = state.flags.job
+        return typeof job === 'string' && (job.includes('/') ? job === `${String(c.block)}/${String(c.facility)}` : job === c.type)
+      },
+    })
+  },
+}
+
 type G = ReturnType<typeof makeGame>['game']
 const world = (o: { time?: GameState['time']; pack?: ContentPack; features?: Feature[] } = {}): G =>
   makeGame({ features: o.features ?? [worldFeature], content: [o.pack ?? content()], patch: { time: o.time ?? { day: 3, hour: 9, minute: 0 } } }).game
@@ -311,6 +328,58 @@ describe('不變式 2766：打烊請出去', () => {
     g.commit(sys([{ op: 'flag', key: 'busy', value: null }]))
     expect(g.state.location.facility).toBeUndefined()
     expect(g.state.reports.some((r) => r.action === 'world.closed_out')).toBe(true)
+  })
+})
+
+describe('不變式 2766（只請客人；使用者 2026-12-09）：在這一間打工的人不請', () => {
+  const evening = { day: 3, hour: 18, minute: 30 }
+  const setJob = (g: G, job: string) => g.commit(sys([{ op: 'flag', key: 'job', value: job }]))
+  /** 進阿蓮雜貨（F1，上午～下午營業）、過一小時到打烊之後。 */
+  const closeUp = (g: G): void => {
+    enterShop(g)
+    passTime(g, 60)
+  }
+
+  it('在這一間打工（工作地點寫「街區/標記」）：打烊照樣待著，不發 closed_out', () => {
+    const g = world({ time: evening, features: [worldFeature, WORKS] })
+    setJob(g, 'b_market/F1')
+    closeUp(g)
+    expect(g.state.location).toEqual({ district: 'd_hive', block: 'b_market', facility: 'F1' })
+    expect(here(g).instance.owner).toBe('world:room')
+    expect(g.state.reports.some((r) => r.action === 'world.closed_out')).toBe(false)
+  })
+
+  it('工作地點寫設施種類：這一間是那一種也算在這裡打工', () => {
+    const g = world({ time: evening, features: [worldFeature, WORKS] })
+    setJob(g, 'fac_shop')
+    closeUp(g)
+    expect(g.state.location.facility).toBe('F1')
+    expect(g.state.reports.some((r) => r.action === 'world.closed_out')).toBe(false)
+  })
+
+  it('同一間店的客人（沒有這份工作）：照樣請出去', () => {
+    const g = world({ time: evening, features: [worldFeature, WORKS] })
+    closeUp(g)
+    expect(last(g).action).toBe('world.closed_out')
+    expect(g.state.location).toEqual({ district: 'd_hive', block: 'b_market' })
+    expect(here(g).instance.owner).toBe('world')
+  })
+
+  it('換一間自己沒有工作的店：照樣請（工作在別的街區、別的標記、別的種類都不算）', () => {
+    for (const job of ['b_tower/F1', 'b_market/F3', 'fac_bar']) {
+      const g = world({ time: evening, features: [worldFeature, WORKS] })
+      setJob(g, job)
+      closeUp(g)
+      expect(last(g).action, job).toBe('world.closed_out')
+      expect(g.state.location, job).toEqual({ district: 'd_hive', block: 'b_market' })
+    }
+  })
+
+  it('沒有人註冊 works_here：當成客人，請出去', () => {
+    const g = world({ time: evening })
+    expect(g.k.conditions.kinds()).not.toContain('works_here')
+    closeUp(g)
+    expect(last(g).action).toBe('world.closed_out')
   })
 })
 

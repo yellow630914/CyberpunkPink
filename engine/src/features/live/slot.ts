@@ -12,7 +12,7 @@
 
 import type { ActorId, AttrId, Change, ContentEntry, Effect, GameState, Kernel, ClampNote, ReportDraft, RollPart } from '../../core'
 import {
-  ATTR_IDS, ActionBlocked, addMinutes, checkParts, clone, computeDegree, dcFor, deriveRng, districtMods, effectCtx, gridHere, isRecord, isStreetMapKind, makeCheck, meterOf, tagsAllowed,
+  ATTR_IDS, ActionBlocked, addMinutes, checkParts, clone, computeDegree, dcFor, deriveRng, districtMods, effectCtx, gridHere, isFacilityMapKind, isRecord, isStreetMapKind, makeCheck, meterOf, tagsAllowed,
 } from '../../core'
 import { cameraPlan } from './camera'
 import type { CameraChoice } from './camera'
@@ -197,7 +197,8 @@ function kindBlocks(k: Kernel, state: GameState, slot: SlotRules, kind: SlotKind
   const rule = slot.kinds[kind]
   if (rule.street) {
     const g = gridHere(k, state)
-    if (!g || !isStreetMapKind(g.map.kind)) out.push(`${SLOT_KIND_NAME[kind]}直播要在城市的街區上：你現在不在街區地圖上。`)
+    // 店裡（設施的小地圖；0r）也算在街區
+    if (!g || !(isStreetMapKind(g.map.kind) || isFacilityMapKind(g.map.kind))) out.push(`${SLOT_KIND_NAME[kind]}直播要在城市的街區上：你現在不在街區地圖上。`)
   }
   if (!tagsAllowed(state.rules, rule.tags)) out.push(`${SLOT_KIND_NAME[kind]}直播的題材被你在內容篩選關掉了。`)
   return out

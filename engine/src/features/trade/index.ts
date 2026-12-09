@@ -74,8 +74,9 @@ export const tradeFeature: Feature = {
     })
 
     // ---- 站在設施上：列「進店」 ----
+    // 只有人「在這一間」（location.facility 就是這個標記）才列：站在有小地圖的門（街上的 F）上不列；店裡由核心轉過來的那一次 location.facility 就是它（0r）
     k.grid.usesOf(OWNER, (ctx, marker): GridUse[] =>
-      shopsAt(ctx.k, ctx.state.location.block, marker.id).map((s) => ({ id: `trade.shop:${s.id}`, name: `進店：${s.name}`, block: shopBlock(ctx.k as Kernel, ctx.state, s) })))
+      ctx.state.location.facility !== marker.id ? [] : shopsAt(ctx.k, ctx.state.location.block, marker.id).map((s) => ({ id: `trade.shop:${s.id}`, name: `進店：${s.name}`, block: shopBlock(ctx.k as Kernel, ctx.state, s) })))
 
     // ---- 殺價的結果（效果 bargain；行動種類 bargain 在 ready 照資料註冊）----
     registerBargainEffect(k)

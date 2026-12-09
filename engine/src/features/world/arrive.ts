@@ -2,9 +2,10 @@
 // 同一塊街區的實例整局只有一份（記在 state.ext.world.instances），看過的格子留著；回到原來那一塊是同一份實例。
 
 import type { Change, GameState, GridKernel, MarkerDef, ReportDraft, ReportTrigger, SheetDef } from '../../core'
-import { SIGHT, Sheet, clone, openMap } from '../../core'
+import { SIGHT, Sheet, clone, closeMap, facilityRoomDef, openMap } from '../../core'
 import type { BlockEntry } from './model'
-import { OWNER, blockEntry, facilitiesOf, markerOf, sheetOfBlock, worldOf } from './model'
+import { OWNER, ROOM_OWNER, blockEntry, facilitiesOf, facilityOpen, markerOf, sheetOfBlock, worldOf } from './model'
+import { roomsOf } from './room'
 
 type Kx = GridKernel
 
@@ -40,6 +41,7 @@ function revealed(sheet: Sheet, seen: string[], at: { x: number; y: number }): s
 /**
  * 到一塊街區要做的變更（純函式，不改狀態）：沒有實例就開一份（owner 是 world），有就沿用並把站的位置附近記成看過；
  * 接著 map.at、location、world.visit。state 是呼叫當下的狀態：一批效果裡好幾個 move 照順序套時，後面的看得到前面的結果。
+ * 設施的小地圖（0r；dev/adr/0081 D13）：最前面先關掉所有店的實例；標記是有小地圖的 F 時，街區之後再開店的實例（直接放進店裡，不發 enter_facility）。
  */
 export function planArrive(k: Kx, state: GameState, blockId: string, at?: string): ArrivePlan {
   const block = blockEntry(k, blockId)
@@ -50,7 +52,7 @@ export function planArrive(k: Kx, state: GameState, blockId: string, at?: string
   const marker = pickMarker(block, def, at)
   const known = worldOf(state).instances[block.id]
   const existing = known ? state.maps.instances[known] : undefined
-  const changes: Change[] = []
+  const changes: Change[] = roomsOf(state).flatMap((i) => closeMap(state, i.id))
   if (existing) {
     const state0 = existing.sheets[def.id]
     const sheet = new Sheet(def, state0?.cells ?? {})
@@ -65,6 +67,13 @@ export function planArrive(k: Kx, state: GameState, blockId: string, at?: string
     changes.push(...opened.changes, { op: 'world.visit', block: block.id, instance: opened.id })
   }
   const onFacility = marker.id in facilitiesOf(block)
+  const fac = onFacility ? facilitiesOf(block)[marker.id] : undefined
+  const room = fac ? facilityRoomDef(k, block.id, marker.id) : null
+  if (fac && room) {
+    // 這一批裡剛開了街區的實例：用 seq + 1 的狀態去開店的，兩份實例的 id 才會接著、不撞
+    const base = existing ? state : { ...state, maps: { ...state.maps, seq: state.maps.seq + 1 } }
+    changes.push(...openMap(k, base, room.builtin ? room.map : room.map.id, { owner: ROOM_OWNER, by: OWNER, ext: { room: { block: block.id, facility: marker.id, open: facilityOpen(k, state, fac) } } }).changes)
+  }
   changes.push({ op: 'location', to: { district: block.district, block: block.id, ...(onFacility ? { facility: marker.id } : {}) } })
   return { block, marker, changes }
 }

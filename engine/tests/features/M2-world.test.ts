@@ -370,13 +370,13 @@ describe('設施', () => {
   it('不在營業的時段：列一項灰掉的並寫原因', () => {
     const g = world({ time: { day: 1, hour: 1, minute: 0 } }) // 深夜
     go(g, 'b_market', 'F1')
-    expect(g.gridView()!.here.uses).toEqual([{ id: 'closed', name: '進去', block: '現在沒有開。' }])
+    expect(g.gridView()!.here.uses).toEqual([{ id: 'closed', name: '進去', block: '現在沒有開。營業時間：上午～下午。' }])
   })
 
   it('不在營業的星期：週六才開的酒吧，週二是灰的、週六開著', () => {
     const tue = world() // 第 1 天週二
     go(tue, 'b_market', 'F3')
-    expect(tue.gridView()!.here.uses.map((u) => u.block)).toEqual(['現在沒有開。'])
+    expect(tue.gridView()!.here.uses.map((u) => u.block)).toEqual(['現在沒有開。營業時間：週六全天。'])
     const sat = world({ time: { day: 5, hour: 8, minute: 0 } }) // 第 5 天週六
     go(sat, 'b_market', 'F3')
     expect(sat.gridView()!.here.uses).toEqual([])
@@ -498,9 +498,9 @@ describe('對外：worldView、cityGraph', () => {
     expect(v.facility).toBeNull()
     expect(v.exits).toEqual([{ marker: 'E2', at: [13, 2], to: 'b_tower', toName: '塔下', toDistrict: 'd_hive', toKind: 'block', arrive: 'E1', closed: null }])
     expect(v.facilities).toEqual([
-      { marker: 'F1', at: [1, 1], name: '後巷診所', type: 'fac_clinic', typeName: '診所', functions: [], open: true, reason: null },
-      { marker: 'F2', at: [6, 1], name: '中段的小攤', type: 'fac_stall', typeName: '攤販', functions: [], open: true, reason: null },
-      { marker: 'F3', at: [12, 1], name: '霓虹酒吧', type: 'fac_bar', typeName: '酒吧', functions: [], open: false, reason: '現在沒有開。' },
+      { marker: 'F1', at: [1, 1], name: '後巷診所', type: 'fac_clinic', typeName: '診所', functions: [], open: true, reason: null, room: false, hours: '上午～下午' },
+      { marker: 'F2', at: [6, 1], name: '中段的小攤', type: 'fac_stall', typeName: '攤販', functions: [], open: true, reason: null, room: false, hours: '全天' },
+      { marker: 'F3', at: [12, 1], name: '霓虹酒吧', type: 'fac_bar', typeName: '酒吧', functions: [], open: false, reason: '現在沒有開。營業時間：週六全天。', room: false, hours: '週六全天' },
     ])
     expect(v.steps).toBe(0)
     expect(v.visited).toEqual(['b_market'])
