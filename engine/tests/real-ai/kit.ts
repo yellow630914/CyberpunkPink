@@ -115,7 +115,8 @@ export class Ledger {
               if (ev.type === 'text') { row.chars += Array.from(ev.text).length; row.text = (row.text ?? '') + ev.text }
               if (ev.type === 'tool_call') row.text = (row.text ?? '') + JSON.stringify(ev.args)
               if (ev.type === 'done') {
-                    row.ms = Date.now() - t0
+                if (dump && row.text && !leaks(row.text)) writeFileSync(`${dump}.res.txt`, row.text)
+                row.ms = Date.now() - t0
                 row.stop = ev.stop
                 if (ev.model) row.served = ev.model
                 if (ev.refusal) row.refusal = ev.refusal.category ?? '（沒有類別）'
@@ -132,7 +133,6 @@ export class Ledger {
             throw e
           } finally {
             row.ms = Date.now() - t0
-            if (dump && row.text && !leaks(row.text)) writeFileSync(`${dump}.res.txt`, row.text)
           }
         },
         ...(inner.listModels ? { listModels: inner.listModels.bind(inner) } : {}),
