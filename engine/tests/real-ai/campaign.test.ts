@@ -284,6 +284,38 @@ for (const origin of ORIGINS) {
       expect(g.state.pc).toBeTruthy()
       scan()
 
+      // ---- 報告（每 50 步與最後各寫一次：外面的逾時砍掉時也留得下東西） ----
+      const writeReport = (done: number): void => {
+        const C = FORMAL.content
+        const t = ledger.totals()
+        const pct = (a: number, b: number) => `${a}／${b}（${((a / b) * 100).toFixed(1)}%）`
+        const md = [
+          `# 0s 長局：${origin}（${done}／${STEPS} 步）`, '', `自動產生（tests/real-ai/campaign.test.ts；${new Date().toISOString()}）。`, '',
+          '## 概況', '',
+          `- 遊戲時間：到第 ${g.state.time.day} 天 ${g.state.time.hour} 點；斷掉的步 ${fails}；存讀 ${saves} 次`,
+          `- AI：${t.calls} 次呼叫、${t.input + t.output + t.cacheRead + t.cacheWrite} token、約 US$${t.usd.toFixed(3)}、錯誤 ${t.errors}、拒絕 ${t.refusals}`,
+          `- 重試 ${P.findings.filter((f) => f.kind === 'retry').length}、用規則代替 ${P.findings.filter((f) => f.kind === 'rules').length}、被擋 ${P.findings.filter((f) => f.kind === 'refused').length}、日誌不一致 ${P.findings.filter((f) => f.kind === 'mismatch').length}`,
+          '', '## 涵蓋率', '',
+          `- 地區 ${pct(cov.districts.size, (C.district ?? []).length)}：${[...cov.districts].join('、')}`,
+          `- 街區 ${pct(cov.blocks.size, (C.block ?? []).length)}`,
+          `- 事件 ${pct(cov.events.size, (C.event ?? []).length)}：${[...cov.events.entries()].map(([k, v]) => `${k}${v > 1 ? `×${v}` : ''}`).join('、')}`,
+          `- 任務 ${pct(cov.quests.size, (C.quest ?? []).length)}：${[...cov.quests].join('、')}`,
+          `- NPC ${cov.npcs.size}；互動 ${[...cov.interact.entries()].map(([k, v]) => `${k}×${v}`).join('、')}；自由行動 ${cov.free}`,
+          `- 打工 ${pct(cov.jobs.size, (C.job ?? []).length)}：${[...cov.jobs].join('、')}`,
+          `- 店 ${pct(cov.shops.size, (C.shop ?? []).length)}；設施 ${cov.facilities.size}`,
+          `- 成人場景 ${cov.scenes}；戰鬥 ${cov.battles}；戰敗事件 ${[...cov.defeats].join('、') || '無'}`,
+          `- 報告動作：${[...cov.actions.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}×${v}`).join('、')}`,
+          '', '## 內容面', '', ...(content.length ? content.map((s) => `- ${s}`) : ['- （沒有）']),
+          '', '## 系統面', '', ...P.findings.filter((f) => f.kind !== 'retry').map((f) => `- 【${f.kind}】［${f.step}］${f.text}`), ...P.notes.filter((n) => n.startsWith('軟斷點')).map((n) => `- ${n}`),
+          '', '## 流水帳', '', ...timeline.map((s) => `- ${s}`), '',
+        ].join('\n')
+        mkdirSync(OUT, { recursive: true })
+        if (!leaks(md)) writeFileSync(`${OUT}${origin}.md`, md)
+        const prose = `# 0s 長局：${origin} 的 AI 正文（全部）\n\n${proseDump.join('\n')}`
+        if (!leaks(prose)) writeFileSync(`${OUT}${origin}-prose.md`, prose)
+        writeLedger(`campaign-${origin}`, ledger, { title: `0s 長局 ${origin} 帳本` })
+      }
+
       // ---- 主迴圈 ----
       let fails = 0
       for (let step = 1; step <= STEPS; step++) {
@@ -312,6 +344,7 @@ for (const origin of ORIGINS) {
         if (P.notes.at(-2)?.startsWith('軟斷點')) { fails++; timeline.push(`#${step} 斷了：${P.notes.at(-2)}`); await doPending().catch(() => {}) }
         if (step % 10 === 0) writeFileSync(`${PROGRESS}0s-campaign-${origin}.progress`, `${new Date().toISOString()} 第 ${step}／${STEPS} 步；遊戲第 ${g.state.time.day} 天；呼叫 ${ledger.rows.length}；US$${ledger.totals().usd.toFixed(3)}；斷 ${fails}；事件 ${cov.events.size}；街區 ${cov.blocks.size}\n`)
         if (step % 50 === 0) {
+          writeReport(step)
           const h0 = stateHash(g.state)
           const text = g.save()
           if (leaks(text)) content.push('【金鑰】存檔裡有金鑰')
@@ -321,35 +354,7 @@ for (const origin of ORIGINS) {
         }
       }
 
-      // ---- 報告 ----
-      const C = FORMAL.content
-      const t = ledger.totals()
-      const pct = (a: number, b: number) => `${a}／${b}（${((a / b) * 100).toFixed(1)}%）`
-      const md = [
-        `# 0s 長局：${origin}（${STEPS} 步）`, '', `自動產生（tests/real-ai/campaign.test.ts；${new Date().toISOString()}）。`, '',
-        '## 概況', '',
-        `- 遊戲時間：到第 ${g.state.time.day} 天 ${g.state.time.hour} 點；斷掉的步 ${fails}；存讀 ${saves} 次`,
-        `- AI：${t.calls} 次呼叫、${t.input + t.output + t.cacheRead + t.cacheWrite} token、約 US$${t.usd.toFixed(3)}、錯誤 ${t.errors}、拒絕 ${t.refusals}`,
-        `- 重試 ${P.findings.filter((f) => f.kind === 'retry').length}、用規則代替 ${P.findings.filter((f) => f.kind === 'rules').length}、被擋 ${P.findings.filter((f) => f.kind === 'refused').length}、日誌不一致 ${P.findings.filter((f) => f.kind === 'mismatch').length}`,
-        '', '## 涵蓋率', '',
-        `- 地區 ${pct(cov.districts.size, (C.district ?? []).length)}：${[...cov.districts].join('、')}`,
-        `- 街區 ${pct(cov.blocks.size, (C.block ?? []).length)}`,
-        `- 事件 ${pct(cov.events.size, (C.event ?? []).length)}：${[...cov.events.entries()].map(([k, v]) => `${k}${v > 1 ? `×${v}` : ''}`).join('、')}`,
-        `- 任務 ${pct(cov.quests.size, (C.quest ?? []).length)}：${[...cov.quests].join('、')}`,
-        `- NPC ${cov.npcs.size}；互動 ${[...cov.interact.entries()].map(([k, v]) => `${k}×${v}`).join('、')}；自由行動 ${cov.free}`,
-        `- 打工 ${pct(cov.jobs.size, (C.job ?? []).length)}：${[...cov.jobs].join('、')}`,
-        `- 店 ${pct(cov.shops.size, (C.shop ?? []).length)}；設施 ${cov.facilities.size}`,
-        `- 成人場景 ${cov.scenes}；戰鬥 ${cov.battles}；戰敗事件 ${[...cov.defeats].join('、') || '無'}`,
-        `- 報告動作：${[...cov.actions.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}×${v}`).join('、')}`,
-        '', '## 內容面', '', ...(content.length ? content.map((s) => `- ${s}`) : ['- （沒有）']),
-        '', '## 系統面', '', ...P.findings.filter((f) => f.kind !== 'retry').map((f) => `- 【${f.kind}】［${f.step}］${f.text}`), ...P.notes.filter((n) => n.startsWith('軟斷點')).map((n) => `- ${n}`),
-        '', '## 流水帳', '', ...timeline.map((s) => `- ${s}`), '',
-      ].join('\n')
-      mkdirSync(OUT, { recursive: true })
-      if (!leaks(md)) writeFileSync(`${OUT}${origin}.md`, md)
-      const prose = `# 0s 長局：${origin} 的 AI 正文（全部）\n\n${proseDump.join('\n')}`
-      if (!leaks(prose)) writeFileSync(`${OUT}${origin}-prose.md`, prose)
-      writeLedger(`campaign-${origin}`, ledger, { title: `0s 長局 ${origin} 帳本` })
+      writeReport(STEPS)
       expect(fails, `斷了 ${fails} 步`).toBeLessThan(STEPS / 5)
     }, 4 * 60 * 60 * 1000)
   })
