@@ -60,6 +60,8 @@ export interface NarratedInput {
  * report.people（shell/ai/people.ts 的 peopleFor；M7-context-core）：主角、報告的 actor 與隊伍裡每個人，每人只有 id、名字與關係標籤；
  * 外觀與描述在場景層（寫正文的 build 照 people 填 who）。
  * bystanders（M6-people-core；dev/adr/0023 P10）：身邊看得到、沒參與這件事的人（排除主角、隊伍、報告的 actor 與 party），最多 4 位；沒有就沒有這個鍵。
+ * report.input（FIX-scene-said；dev/adr/0079）：草稿的 input（玩家的原話；成人場景結束是整場說過的話，一行一句）原樣放進來，和自由行動的寫正文同一個鍵；
+ * 草稿沒有 input 就沒有這個鍵（請求和以前逐位元組相同）。
  */
 export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, mode: string, direction?: string): NarrateInput {
   const actor = draft.actor ? state.actors[draft.actor]?.name : undefined
@@ -70,7 +72,7 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
   return {
     mode,
     report: {
-      kind: draft.kind, ...(draft.action ? { action: draft.action } : {}), ...(actor ? { actor } : {}),
+      kind: draft.kind, ...(draft.action ? { action: draft.action } : {}), ...(actor ? { actor } : {}), ...(draft.input ? { input: draft.input } : {}),
       outcome: draft.outcome.result, summary: draft.outcome.summary, party: draft.party, timeline: clipBeats(draft.timeline.map((b) => b.text)),
       ...(draft.adult ? { adult: true } : {}),
       ...(calls.length > 0 ? { calls } : {}), ...(avatar !== undefined ? { avatar } : {}),

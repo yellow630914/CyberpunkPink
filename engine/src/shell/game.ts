@@ -2495,13 +2495,16 @@ function parseSlotKey(key: string): { slot: string; ref: string } | null {
   return m ? { slot: m[1]!, ref: m[2]! } : null
 }
 
-/** 照一份已經提交的報告寫正文的輸入（moreText 與從報告重寫共用）：<report> 是那一份的摘要與經過，<results> 是那一份原本的。 */
+/**
+ * 照一份已經提交的報告寫正文的輸入（moreText 與從報告重寫共用）：<report> 是那一份的摘要與經過，<results> 是那一份原本的。
+ * 報告有 input（玩家的原話；成人場景結束是整場說過的話）就原樣帶 report.input，和第一次寫正文一樣（FIX-scene-said；dev/adr/0079）。
+ */
 function reportNarrateInput(report: Report, mode: string): NarrateInput {
   const adult = report.adult === true
   return {
     mode,
     report: {
-      kind: report.kind, ...(report.action ? { action: report.action } : {}), outcome: report.outcome.result, summary: report.outcome.summary,
+      kind: report.kind, ...(report.action ? { action: report.action } : {}), ...(report.input ? { input: report.input } : {}), outcome: report.outcome.result, summary: report.outcome.summary,
       party: clone(report.party), timeline: clipBeats(report.timeline.map((b) => b.text)), ...(adult ? { adult: true } : {}),
     },
     results: [...(report.narration?.results ?? [])],
