@@ -4008,8 +4008,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | # | 不變式 | 出處 | 測試 |
 |---|---|---|---|
-| 2812 | **AI 關著，開場那一拍交代地點、對象、起因、體位、穿著、主動權與還沒碰到彼此**：第一句和原本的開場一句逐字相同（`你和○○進入了這一場（性質，setup.place）。`），後面依序接地點（`setup.place`，沒有就取主角所在最內層的地點名，加場所的種類）、起因（導演開的用事件的名字，任務、委託、直播各一句，其餘照性質）、身分（不是「沒有特別的身分」才有）、體位與每個人在上位或下位、每個人看得到的穿著（現實那一層；掛點 `image.subject` 的 `gear.*`，被外套蓋住的不列）、開場的主動權在誰手上，最後一句是「你們還沒有碰到彼此。」；報告的 `outcome.summary` 與那一拍同字 | LEWD_SYSTEM 3.5 節「開場的交代」；dev/adr/0080 第九節 | `tests/features/0o-scene-opening.test.ts` |
+| 2812 | **AI 關著，開場那一拍交代地點、對象、起因、體位、穿著、主動權與還沒碰到彼此**：第一句和原本的開場一句逐字相同（`你和○○進入了這一場（性質，setup.place）。`），後面依序接地點（`setup.place`，沒有就取主角所在最內層的地點名，加場所的種類）、起因（發起的人帶了 `origin.ext.cause` 用它，見 2817；沒有時導演開的用事件的名字，任務、委託、直播各一句，其餘照性質）、身分（不是「沒有特別的身分」才有）、體位與每個人在上位或下位、每個人看得到的穿著（現實那一層；掛點 `image.subject` 的 `gear.*`，被外套蓋住的不列）、開場的主動權在誰手上，最後一句是「你們還沒有碰到彼此。」；報告的 `outcome.summary` 與那一拍同字 | LEWD_SYSTEM 3.5 節「開場的交代」；dev/adr/0080 第九節 | `tests/features/0o-scene-opening.test.ts` |
 | 2813 | **資料不夠就退回簡短版**：每一句只在有資料時才出現；沒有地點名、沒有穿著、不認得的發起人時只剩第一句、起因（照性質）、體位、主動權、未接觸；單人場景沒有開場的交代（開場那一句不變、`SceneRaw.intro` 沒有） | 同上 | `tests/features/0o-scene-opening.test.ts` |
 | 2814 | **開場的交代在開場那一刻算好、存進 `SceneRaw.intro`，之後不變**：`intro.text` 就是玩家看到的開場；接觸、換體位之後不重算；舊存檔沒有這個欄位時 `briefOf` 沒有 `opening` | 同上；PROMPTS 5.5 節 scene_turn 第 8 條 | `tests/features/0o-scene-opening.test.ts` |
 | 2815 | **AI 開著，scene_turn 的輸入帶同一份開場的交代**：請求多一塊 `<opening>`（等於玩家看到的開場字），`<scene>` 與 `<input>` 的 `scene.opening` 帶結構（地點、起因、每個人的體位與穿著、主動權、`untouched`） | PROMPTS 5.5 節 scene_turn 第 8 條 | `tests/features/0o-scene-opening.test.ts` |
 | 2816 | **提示詞資料與程式的退路都有 `<opening>` 那一句**：scene_turn 的預設資料的規則提到它，沒有預設資料時程式裡的退路規則也有；預設資料版本 0.3.3 | PROMPTS 5.5 節；engine/data/prompts/README.md | `tests/features/0o-scene-opening.test.ts` |
+| 2817 | **導演開事件的成人場景時，起因寫玩家選的那個選項的文字**：場景的 `origin.ext.cause` = 選項的 `text`（登場角色的代號換成名字、去頭尾空白；選項沒有字就不帶）；開場的交代寫「起因是：<cause>。」（去句尾的。！？…標點、最多 `NOTE_LEN` 字照字算不切開一個字；全是標點或空白當沒有）；沒有 `cause`（舊存檔、別的發起人沒帶、不是字串）才退回事件的名字或照性質；`SceneRaw.intro.cause`、AI 開著的 `<opening>` 與 `scene.opening.cause` 是同一句；`gate: ai` 換過設定之後 origin 原樣保留 | LEWD_SYSTEM 3.5 節「開場的交代」；DATA 第 4 節；PROMPTS 5.5 節第 8 條 | `tests/features/0o-scene-opening.test.ts` |

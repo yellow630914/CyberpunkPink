@@ -1,4 +1,4 @@
-// 驗收測試：dev/work/0o-scene-opening.md（待修清單 0o；dev/adr/0080 第九節）。不變式 2812～2816（編號暫編，提交時重排）。
+// 驗收測試：dev/work/0o-scene-opening.md（待修清單 0o；dev/adr/0080 第九節）。不變式 2812～2816（編號暫編，提交時重排）；2817 是「後續」（起因寫選項文字）。
 // 成人場景一進來要交代：在哪裡、和誰、為什麼開始、兩人的位置與穿著、現在的狀態（還沒碰到彼此）。
 // AI 關著：開場那一拍的字由程式用場景資料組（features/scene/intro.ts 的 introOf）；AI 開著：同一份資料放進 scene_turn 的輸入（<opening>、scene.opening）。
 // 內容一律用測試自帶的最小假資料：面對面一個體位、兩個假技能；假的地點描述與假的穿著（掛點 image.subject 的回答，同裝備功能的格式）；安。
@@ -10,7 +10,7 @@ import { FakeProvider, inputOf, sectionOf } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
 import type { SceneRaw } from '../../src/features/scene'
-import { sceneAct, sceneFeature, sceneRawOf } from '../../src/features/scene'
+import { NOTE_LEN, causeText, sceneAct, sceneFeature, sceneRawOf } from '../../src/features/scene'
 import { chooseOption } from '../../src/features/director'
 import { briefOf, playOf } from '../../src/shell/ai/sceneBrief'
 import { CITY_PC, METER_CONTENT, makeActor, makeCityGame, makeGame, meterFeature, sceneCast, testMeter } from '../../src/testkit'
@@ -205,24 +205,85 @@ describe('不變式 2816：提示詞資料與程式的退路都有 <opening> 那
 })
 
 // =================================================================================================================================
-describe('不變式 2812（事件）：走導演的事件選項開場景，起因是事件的名字、地點是主角現在的街區', () => {
+describe('不變式 2812（事件）：走導演的事件選項開場景，起因是玩家選的選項文字（2817 的後續）、地點是主角現在的街區', () => {
+  const OPTION_TEXT = '試用，然後留下來'
   const EVENT = {
     id: 'ev_try_nectar', name: '蜜腺的試用品', scope: 'street', triggers: ['walk'],
     cast: [{ role: 'a', npc: 'npc_tw_ann' }],
     text: '推廣員排了一列小瓶子。',
-    options: [{ id: 'o_stay', text: '試用，然後留下來', outcomes: { any: [] }, adult_scene: { when: 'always', gate: 'fixed', nature: 'work', role: 'worker', goal: 'none', circles: [['$pc', '$a']], place_kind: 'private' } }],
+    options: [{ id: 'o_stay', text: OPTION_TEXT, outcomes: { any: [] }, adult_scene: { when: 'always', gate: 'fixed', nature: 'work', role: 'worker', goal: 'none', circles: [['$pc', '$a']], place_kind: 'private' } }],
   }
-  it('「試用」那一類：開場有事件名、對象、場所、身分、未接觸', () => {
+  const cityGame = () => {
     const pack = { id: 'try', content: { npc: [{ id: 'npc_tw_ann', name: 'ann', kind: 'citizen', gender: 'female', age: 26 }], event: [EVENT] } } as unknown as ContentPack
-    const g = makeCityGame({ content: [pack], seed: 11, actors: sceneCast('ann'), pc: CITY_PC }).game
+    return makeCityGame({ content: [pack], seed: 11, actors: sceneCast('ann'), pc: CITY_PC }).game
+  }
+  it('「試用」那一類：開場有選項文字、對象、場所、身分、未接觸（不再寫事件名）', () => {
+    const g = cityGame()
     g.launch('event', { event: 'ev_try_nectar' }, { by: 'test', ref: 'x' })
     const rs = g.commit(chooseOption(g.k, g.state, 'o_stay'))
     const text = rs.flatMap((r) => r.timeline).find((b) => b.tag === 'scene.start')!.text
     expect(text.startsWith('你和ann進入了這一場（工作）。')).toBe(true)
-    expect(text).toContain('起因是事件「蜜腺的試用品」。')
+    expect(text).toContain(`起因是：${OPTION_TEXT}。`)
+    expect(text).not.toContain('蜜腺的試用品')
     expect(text).toContain('你的身分是工作的人。')
     expect(text).toMatch(/你們在.+（私人的空間）。/)
     expect(text.endsWith('你們還沒有碰到彼此。')).toBe(true)
     expect(sceneRawOf(g.state)!.intro!.text).toBe(text)
+    expect(sceneRawOf(g.state)!.intro!.cause).toBe(`起因是：${OPTION_TEXT}`)
+    // 導演把選項文字放在場景的 origin.ext.cause（原樣、不加標點）；其餘的 origin 不變
+    expect(sceneRawOf(g.state)!.origin).toMatchObject({ by: 'director', ref: 'ev_try_nectar', ext: { event: 'ev_try_nectar', cause: OPTION_TEXT } })
+  })
+
+  it('沒有 cause（舊存檔、別的發起人沒帶）：退回事件的名字', () => {
+    const g = cityGame()
+    const rs = g.launch('scene', { with: ['npc_tw_ann'], nature: 'work', role: 'worker', place_kind: 'private' }, { by: 'director', ref: 'ev_try_nectar', ext: { event: 'ev_try_nectar' } })
+    const text = rs.flatMap((r) => r.timeline).find((b) => b.tag === 'scene.start')!.text
+    expect(text).toContain('起因是事件「蜜腺的試用品」。')
+    expect(text).not.toContain('起因是：')
+    // cause 是空白或不是字串：同樣退回
+    for (const cause of ['   ', '。', 7, null]) {
+      const h = cityGame()
+      const r2 = h.launch('scene', { with: ['npc_tw_ann'], nature: 'work', role: 'worker' }, { by: 'director', ref: 'ev_try_nectar', ext: { event: 'ev_try_nectar', cause } })
+      expect(r2.flatMap((r) => r.timeline).find((b) => b.tag === 'scene.start')!.text).toContain('起因是事件「蜜腺的試用品」。')
+    }
+  })
+})
+
+// =================================================================================================================================
+describe('不變式 2817：起因文字（origin.ext.cause）收下的樣子——去句尾標點、過長截短（NOTE_LEN）；AI 開著 <opening> 同一份', () => {
+  it('句尾的句號、驚嘆號、刪節號不重複；超過 NOTE_LEN 字只留前面（照字算）', () => {
+    expect(causeText('跟他走。')).toBe('跟他走')
+    expect(causeText('  接受他的提議……  ')).toBe('接受他的提議')
+    expect(causeText('試用，然後留下來')).toBe('試用，然後留下來')
+    const long = '字'.repeat(NOTE_LEN + 30)
+    expect(Array.from(causeText(long)!).length).toBe(NOTE_LEN)
+    // 補字（超過 BMP 的字）不被切開
+    expect(Array.from(causeText('𠀀'.repeat(NOTE_LEN + 5))!).length).toBe(NOTE_LEN)
+    expect(causeText('')).toBeUndefined()
+    expect(causeText('。。')).toBeUndefined()
+    expect(causeText(undefined)).toBeUndefined()
+    expect(causeText(3)).toBeUndefined()
+  })
+
+  it('任何發起人帶了 cause 都優先用它（不看 by 與性質）；太長的在開場裡也是截短的', () => {
+    const g = game()
+    const long = '很長的選項文字'.repeat(30)
+    const text = startOf(begin(g, {}, { by: 'someone', ref: 'x', ext: { cause: long } })).timeline[0]!.text
+    expect(text).toContain(`起因是：${causeText(long)}。`)
+    expect(text).not.toContain('起因是雙方都願意')
+    expect(S(g).intro!.cause).toBe(`起因是：${causeText(long)}`)
+  })
+
+  it('AI 開著：<opening> 與 scene.opening.cause 帶選項文字', async () => {
+    const fake = new FakeProvider()
+    const g = game({ fake, sceneAi: 'full' })
+    const b = await g.sceneBegin({ with: [ANN], nature: 'work', mode: 'simple' }, { origin: { by: 'director', ref: 'ev_x', ext: { event: 'ev_x', cause: '試用，然後留下來' } } })
+    expect(b.status, b.reason).toBe('applied')
+    expect((await g.sceneStep({ kind: 'end_turn' })).status).toBe('applied')
+    expect((await g.sceneStep()).status).toBe('applied')
+    const turns = fake.requestsFor('scene_turn')
+    expect(turns.length).toBeGreaterThan(0)
+    expect(sectionOf(turns[0]!, 'opening')).toContain('起因是：試用，然後留下來。')
+    expect(inputOf<Record<string, any>>(turns[0]!).scene.opening.cause).toBe('起因是：試用，然後留下來')
   })
 })

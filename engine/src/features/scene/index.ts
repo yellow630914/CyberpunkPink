@@ -65,7 +65,7 @@ import { watchedNow } from './watch'
 import { installSceneAudience } from './audience'
 import { introOf } from './intro'
 export type { SceneIntro } from './intro'
-export { INTRO_WEAR_MAX, introOf } from './intro'
+export { INTRO_WEAR_MAX, causeText, introOf } from './intro'
 
 export * from './model'
 export type { SceneWindow, SceneWindowAnswer } from './window'

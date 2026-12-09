@@ -875,6 +875,8 @@
 | `circles` | 分圈：每一圈列出參與的人（`$pc` 是主角，`$a`～`$d` 是事件的登場角色；不限人數） |
 | `start_position` | 起始的體位；不寫就由程式照人數與性質挑一個基本的 |
 
+**起因不用寫在 `adult_scene` 裡**（0o 後續）：導演開這個選項的場景時，自動把玩家選的那個選項的文字（登場角色的名字已換上）放進場景的 `origin.ext.cause`，開場的交代寫「起因是：<選項文字>」（LEWD_SYSTEM 3.5 節「開場的交代」）。`adult_scene` 沒有新欄位；選項文字是事件資料的 `text`，所以寫事件時把選項寫成一句清楚的起因即可。
+
 **`adult_scene` 與 `chain` 同一個選項**（M7-small-5；[dev/adr/0060](../../dev/adr/0060-場景做完再接續-origin-then-chain到戰敗事件-沉溺下限與每週上升-委託的on_done.md) 第二節）：同一個選項可以同時寫 `adult_scene` 與指示 `chain`，意思是**先演場景，場景結束才開下一件**。場景沒開（`when` 對不上、AI 判斷不進）時 `chain` 照常馬上開。下一件的 `requires` 與內容篩選在**場景結束的那一刻**驗（EVENTS 第 5 節 BP13）：不成立就不開，留一份報告 `event.chain_skip`（`data` 是 `{ event: 前一件, chain: 下一件, reason }`），場景照常結束。場景進行中存檔、讀檔，接續照樣在（記在場景的 `origin.then`）。其他指示（`fight`、`start`、`move` 到要地等）仍然不能和 `adult_scene` 寫在同一個選項（同一時間只開一段活動）。戰敗事件的選項同樣適用。
 
 `feed`（陣列，選填）：玩家經歷這件事之後，要在動態牆（[MEDIA](MEDIA.md) 13.2 節）出現的貼文。每一則：
