@@ -4,6 +4,7 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import EventBody from '../components/EventBody.vue'
 import { useEngine } from '../stores/engine'
+import { waitingOnAi } from '../lib/aiWait'
 import type { EngineLogEntry } from '../lib/engineView'
 
 /**
@@ -17,6 +18,8 @@ const scan = computed(() => e.event.scan())
 const deferred = computed(() => e.event.director().deferred)
 const result = ref<EngineLogEntry | null>(null)
 
+/** 等 AI 的時候（0bk）：選了選項或寫了「做別的」之後，玩家沒有下一步，視窗先收起來（不卸載：選完的結果還要寫回 result），主畫面日誌顯示判定卡；停在半路或跑完再回來 */
+const waiting = computed(() => waitingOnAi(e.judging))
 const visible = computed(() => e.eventInline === 0 && (view.value !== null || result.value !== null))
 const sub = computed(() => {
   const parts: string[] = []
@@ -27,7 +30,7 @@ const sub = computed(() => {
 </script>
 
 <template>
-  <Dialog v-if="visible" :entry-id="0" :locked="view !== null" :title="scan ? '掃橋' : '事件'" :sub="sub" size="md" @close="result = null">
+  <Dialog v-if="visible" v-show="!waiting" :entry-id="0" :locked="view !== null" :title="scan ? '掃橋' : '事件'" :sub="sub" size="md" @close="result = null">
     <template #header><Hint title="事件視窗">眼前有一件事要先回應：選一個選項，或在最下面寫下你要做的別的事。回應之前走路、休息、搭車都被擋下。有檢定的選項會寫基本功、難度與成功率；選完會看到擲骰與結果。延後的事件會在之後的某個時候再回來。</Hint></template>
     <EventBody v-model:result="result" />
   </Dialog>

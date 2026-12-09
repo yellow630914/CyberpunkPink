@@ -57,6 +57,7 @@ const chipTitle = (c: ChipView): string | undefined => [c.reason, c.revealed ? '
     <div class="after" :aria-label="`餘韻 ${person.glow.now}／${person.glow.max}`" data-glow>
       <span class="k">餘韻</span><i v-for="n in person.glow.max" :key="n" :class="{ on: n <= person.glow.now }" />
     </div>
+    <small v-if="who === 'pc' && !person.out && person.glow.max > 0 && person.glow.now >= person.glow.max" class="glow-warn" data-glow-warn role="status">餘韻 {{ person.glow.now }}／{{ person.glow.max }}：再過載一次會失神，場景結束。</small>
     <div v-if="pair" class="pm" :data-pair="person.id">
       <div class="mt"><span class="k">契合<Hint>你和這個人 0～100 的成績。刻度是評價的界線。</Hint></span><b class="mono" data-pair-fit>{{ pair.fit }}</b><span class="rate" data-pair-rating>{{ pair.rating.name }}</span></div>
       <div class="fit"><b :style="{ width: pair.fit + '%' }" /><i v-for="m in marks ?? []" :key="m" :style="{ left: m + '%' }" /></div>
@@ -100,6 +101,7 @@ const chipTitle = (c: ChipView): string | undefined => [c.reason, c.revealed ? '
 .pt.can { opacity: 1; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ap); }
 .pt.picked { opacity: 1; color: var(--ink); background: color-mix(in srgb, var(--ap) 24%, var(--bg-2)); box-shadow: inset 0 0 0 2px var(--ap); }
 .chips { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.glow-warn { color: var(--danger, var(--ep)); font-size: var(--fs-fine); font-weight: 800; }
 .band { color: var(--ep); font-size: var(--fs-fine); font-weight: 800; }
 .stn { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .seen { color: var(--ink-3); font-size: var(--fs-fine); }

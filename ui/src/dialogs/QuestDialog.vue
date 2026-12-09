@@ -6,6 +6,7 @@ import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import LogLiveText from '../components/LogLiveText.vue'
 import { useEngine } from '../stores/engine'
+import { waitingOnAi } from '../lib/aiWait'
 import { useUi } from '../stores/ui'
 import type { CheckView } from '@engine/src/features/quest'
 
@@ -23,6 +24,8 @@ const win = computed(() => eng.quest.window())
 const result = computed(() => eng.quest.result())
 const roll = computed(() => eng.quest.roll())
 const why = computed(() => eng.judgeWhy)
+/** 等 AI 的時候（0bk）：選了之後玩家沒有下一步，視窗先收起來（不卸載），主畫面日誌顯示判定卡；停在半路或跑完再回來 */
+const waiting = computed(() => waitingOnAi(eng.judging))
 /** 結果卡那一份報告的即時正文有字了：用它換掉結算的字 */
 const resultLive = computed(() => (result.value ? eng.liveOf(result.value.report) : null))
 const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text !== '')
@@ -61,7 +64,7 @@ const leave = () => go(() => eng.quest.leave())
 
 <template>
   <aside v-if="badge" class="qbadge" data-quest-wait-badge aria-live="polite"><i class="spin" aria-hidden="true" /><span>任務等待中：{{ tidyTitle(badge.title) }}</span></aside>
-  <Dialog v-if="mode" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :title="tidyTitle(mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title)" :sub="sub" size="md"
+  <Dialog v-if="mode" v-show="!waiting" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :title="tidyTitle(mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title)" :sub="sub" size="md"
     @close="closedResult = result!.seq">
     <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完才能做別的事；不想現在做，按「先放著」，任務點會一直開著。灰掉的選項會寫為什麼選不了。</Hint></template>
 

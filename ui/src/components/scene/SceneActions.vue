@@ -23,7 +23,7 @@ const props = defineProps<{
   /** 一開始就展開的清單（測試與深連結用；平常是點了才開） */
   initial?: 'skill' | 'item' | 'switch' | 'talk'
 }>()
-const emit = defineEmits<{ (e: 'choose', input: SceneInput): void; (e: 'react', input: SceneInput): void; (e: 'select', id: string): void; (e: 'end-turn'): void; (e: 'target', id: string | null): void }>()
+const emit = defineEmits<{ (e: 'choose', input: SceneInput): void; (e: 'react', input: SceneInput): void; (e: 'select', id: string): void; (e: 'end-turn'): void; (e: 'stop'): void; (e: 'target', id: string | null): void }>()
 const ui = useUi()
 const eng = useEngine()
 /** 在播一步的動畫，或判定中 */
@@ -42,6 +42,14 @@ const yours = computed(() => props.opts.turn === 'pc')
 function why(blocks: readonly string[]): void { ui.toast(reasonText(blocks), 'warn') }
 
 function press(a: ActionOption): void {
+  // 「停下」永遠可按（0bj）：等 AI 時也能按，按下去丟掉還在等的那一步、照規則收尾；平常的原因照引擎的
+  if (a.id === 'stop') {
+    emit('select', a.id)
+    if (!locked.value && a.blocks.length > 0) { open.value = ''; why(a.blocks); return }
+    open.value = ''
+    emit('stop')
+    return
+  }
   if (guard()) return
   emit('select', a.id)
   if (a.blocks.length > 0) { open.value = ''; why(a.blocks); return }
@@ -98,6 +106,7 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
 
 <template>
   <section class="panel cut pad acts" data-actions>
+    <slot name="wait" />
     <div class="aph">
       <span class="k">行動點</span>
       <span class="ap" :aria-label="`行動點 ${opts.ap.now}／${opts.ap.max}`" data-ap><i v-for="n in opts.ap.max" :key="n" :class="{ on: n <= opts.ap.now }" /></span>
@@ -121,8 +130,8 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
     <div class="abtns">
       <button
         v-for="(a, i) in shown" :key="a.id" type="button" class="ab"
-        :class="{ on: selected === a.id, 'is-unavailable': a.blocks.length > 0 || locked, stop: a.id === 'stop' }"
-        :aria-disabled="eng.judgeWhy ? 'true' : undefined" :title="eng.judgeWhy ?? (a.blocks.length ? reasonText(a.blocks) : undefined)" :data-act="a.id" @click="press(a)"
+        :class="{ on: selected === a.id, 'is-unavailable': a.id === 'stop' ? (a.blocks.length > 0 && !locked) : (a.blocks.length > 0 || locked), stop: a.id === 'stop' }"
+        :aria-disabled="eng.judgeWhy && a.id !== 'stop' ? 'true' : undefined" :title="a.id === 'stop' ? (locked ? '等 AI 的時候也可以停下：丟掉還在等的那一步，照規則結束。' : a.blocks.length ? reasonText(a.blocks) : undefined) : (eng.judgeWhy ?? (a.blocks.length ? reasonText(a.blocks) : undefined))" :data-act="a.id" @click="press(a)"
       ><span class="kn mono">{{ i + 1 }}</span>{{ a.name }}<small>{{ a.id === 'stop' ? '' : a.ap > 0 || !isGroup(a.id) ? `${a.ap} 點` : '▾' }}</small></button>
     </div>
 <div v-if="opts.inserted.length" class="ins" data-inserted>

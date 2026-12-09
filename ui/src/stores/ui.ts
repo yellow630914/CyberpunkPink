@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, shallowRef } from 'vue'
 import type { Point } from '../data/types'
-import { closesOnLog } from '../lib/closeOnLog'
+import { closesOnLog, closesOnWait } from '../lib/closeOnLog'
 
 /**
  * 對話框層（UI 規則 2）：對話框疊在全頁上，關掉回到原處；Esc 關最上面那一個；最多疊一層（同時兩個）。
@@ -69,11 +69,25 @@ export const useUi = defineStore('ui', () => {
     if (out.length > 0) stack.value = stack.value.filter((d) => !out.includes(d.id))
     return out
   }
+  /**
+   * 等 AI 的時候先回主畫面（0bk）：引擎開始問 AI（判定中）時，最上面規則說「玩家沒有下一步」的對話框先關掉（lib/closeOnLog.ts 的 closesOnWait），
+   * 往下一層看，直到碰到不關的為止。action 是這一步的行動名（不知道給 null）。回傳關掉的對話框 id。
+   */
+  function closeOnWait(action: string | null, canClose: (id: number) => boolean = () => true): number[] {
+    const out: number[] = []
+    for (let i = stack.value.length - 1; i >= 0; i--) {
+      const d = stack.value[i]!
+      if (!canClose(d.id) || !closesOnWait(d.name, action)) break
+      out.push(d.id)
+    }
+    if (out.length > 0) stack.value = stack.value.filter((d) => !out.includes(d.id))
+    return out
+  }
   function closeAll() { stack.value = []; menuOpen.value = false }
   function toast(text: string, kind: 'info' | 'warn' = 'info') {
     const id = seq++
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, toast, menuOpen, homeOpen, mover, setMover, pendingLater }
+  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, homeOpen, mover, setMover, pendingLater }
 })

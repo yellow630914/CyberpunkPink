@@ -47,6 +47,7 @@ import ArenaDialog from '../dialogs/ArenaDialog.vue'
 import ImageQueueDialog from '../dialogs/ImageQueueDialog.vue'
 import LiveSettle from './live/LiveSettle.vue'
 import { useEngine } from '../stores/engine'
+import { waitKey } from '../lib/aiWait'
 
 /** 對話框層：照 ui.stack 的順序畫。Esc 關最上面那一個（App.vue 的全域快捷鍵）。 */
 const REGISTRY: Record<DialogName, Component> = {
@@ -68,6 +69,11 @@ watch(() => ui.stack.map((d) => d.id), (ids) => {
 watch(() => eng.feed.seq, (seq) => {
   ui.closeOnLog(eng.feed.reports, (id) => (openedAt.get(id) ?? seq) < seq)
 })
+
+// ---- 等 AI 的時候先回主畫面（0bk）：引擎開始問 AI（判定中）時，玩家在這個視窗沒有下一步的就先關（日誌先顯示判定卡，AI 跑完再補）。
+// waitingAction 是 store 給的「這一步的行動名」（待總指揮套上，見 dev/work/0bk 回報）；還沒有時是 null，只有規則表寫 close 的視窗先關，其餘等報告提交 ----
+const waitingAction = (): string | null => (eng as unknown as { waitingAction?: string | null }).waitingAction ?? null
+watch(() => waitKey(eng.judging), (k) => { if (k) ui.closeOnWait(waitingAction()) })
 </script>
 
 <template>

@@ -10,6 +10,7 @@ import ScenePerson from '../components/scene/ScenePerson.vue'
 import type { ChipView } from '../components/scene/ScenePerson.vue'
 import SceneActions from '../components/scene/SceneActions.vue'
 import SceneContactBar from '../components/scene/SceneContactBar.vue'
+import SceneWaitBar from '../components/scene/SceneWaitBar.vue'
 import SceneCircles from '../components/scene/SceneCircles.vue'
 import SceneConfirm from '../components/scene/SceneConfirm.vue'
 import SceneDebrief from '../components/scene/SceneDebrief.vue'
@@ -19,6 +20,7 @@ import LiveGo from '../components/live/LiveGo.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import { defaultAction, hidesIntimate, isGroup, isSolo, needsPick, othersOf, intimateParts, partLabels, partNames, partState, pickMark, reasonText, signed } from '../lib/scene/sceneView'
 import { choiceOfInput, withTargetInput } from '../lib/scene/sceneInput'
+import { createSceneFlow } from '../lib/scene/sceneFlow'
 import { isTyping } from '../lib/keys'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
@@ -65,7 +67,12 @@ const gateTitle = computed(() => {
 })
 
 // ---- 進行中 ----
-const playing = ref(false)
+/**
+ * 一步一步走、等 AI、停下、重試、改用規則、對方的回合沒走完的原因：全在 lib/scene/sceneFlow（0bj）。
+ * 等 AI 時整排行動灰掉，但「停下」永遠可按；晚到的結果丟掉。
+ */
+const flow = createSceneFlow(e, { wait: () => wait.value, toast: (m, k) => ui.toast(m, k), notices: (r) => toastNotices(r) })
+const playing = flow.playing
 /** 指定的行動對象（角色的 id）；null 是讓引擎挑 */
 const target = ref<string | null>(null)
 /** 行動一次列出來：多人時照指定的對象算每個行動的原因與部位（引擎的 sceneOptions 收 target） */
@@ -94,22 +101,7 @@ function toastNotices(r: { notices?: string[] }): void {
 async function perform(input: SceneInput): Promise<void> {
   if (playing.value) return
   if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return } // 判定中（M7-live-text-ui-2）：原因是引擎的那一句
-  playing.value = true
-  try {
-    const r = await e.scene.act(withTarget(input))
-    picking.value = null
-    pickMy.value = null
-    toastNotices(r)
-    if (r.status !== 'applied') ui.toast(r.reason ?? '現在做不了。', 'warn')
-    else await catchUp()
-  } finally {
-    playing.value = false
-  }
-}
-/** 輪到別人的時候一步一步走完（引擎說輪到誰就看誰，畫面不自己數第幾步） */
-async function catchUp(): Promise<void> {
-  const t = e.scene.turn()
-  if (t && t.turn !== t.pc) await e.scene.partnerTurn(wait.value)
+  await flow.act(withTarget(input), { applied: () => { picking.value = null; pickMy.value = null } })
 }
 /** 同步按鈕的原因：全是引擎的（檔位本身的 blocks，加上行動 gear 那一列的選項 blocks，例如這回合換過了、還沒輪到） */
 function gearReasons(id: string, own: readonly string[]): string[] {
@@ -236,12 +228,10 @@ onMounted(async () => {
     const why = route.query.solo !== undefined ? await e.scene.soloAtHome() : await e.scene.startDemo(String(route.query.scene), typeof route.query.focus === 'string' && route.query.focus ? { focus: route.query.focus } : {})
     if (why) startWhy.value = why
   }
-  if (e.scene.active()) {
-    playing.value = true
-    try { await catchUp() } finally { playing.value = false }
-  }
+  flow.startTimer()
+  if (e.scene.active()) await flow.opening()
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
+onBeforeUnmount(() => { window.removeEventListener('keydown', onKey, true); flow.stopTimer() })
 function leave(): void {
   e.scene.clearEnded()
   void router.push(from.value)
@@ -355,7 +345,11 @@ function onKey(ev: KeyboardEvent): void {
         <span>{{ pickHint }}</span><button type="button" class="btn sm" data-pick-cancel @click="cancelPick">取消</button>
       </div>
 
-      <SceneActions ref="bar" :opts="opts" :playing="playing" :their-name="addressee" :selected="selected" :target="target" :focus="focus" @select="selected = $event" @choose="choose" @react="perform($event)" @target="target = $event" @end-turn="perform({ kind: 'end_turn' })" />
+      <SceneActions ref="bar" :opts="opts" :playing="playing" :their-name="addressee" :selected="selected" :target="target" :focus="focus" @select="selected = $event" @choose="choose" @react="perform($event)" @target="target = $event" @end-turn="perform({ kind: 'end_turn' })" @stop="flow.stop()">
+        <template #wait>
+          <SceneWaitBar v-if="flow.showBar.value" :running="flow.running.value" :step="flow.waitingFor.value" :secs="flow.secs.value" :slow="flow.slow.value" :paused-step="flow.paused.value?.name ?? null" :problem="flow.problem.value" :can-rules="flow.canRules.value" @stop="flow.stop()" @retry="flow.retry()" @rules="flow.rules()" />
+        </template>
+      </SceneActions>
 
       <aside class="side">
         <SceneNightLog :beats="nightBeats" />

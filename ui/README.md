@@ -57,6 +57,8 @@ npm run preview   # 在本機看建置結果
 
 **做完寫了日誌就關**（0be）：對話框做成一件事、結果只寫進主畫面日誌，就關回主畫面；規則表在 `src/lib/closeOnLog.ts`（每個 `DialogName` 一列：close／keep／只有幾種報告不關），`components/DialogHost.vue` 看引擎的 `feed` 統一關（`stores/ui.ts` 的 `closeOnLog`），失敗不關。測試 `tests/fix/0be-close-on-log.test.ts`。
 
+**等 AI 的時候先回主畫面**（0bk）：判定一開始（`lib/aiWait.ts` 的 `waitingOnAi`）`DialogHost` 就照 `closeOnLog.ts` 同一張表（`closesOnWait`）先關玩家沒有下一步的視窗，主畫面日誌先顯示判定卡；事件與任務視窗判定中收起來（`v-show`）；`components/AiWaitBar.vue`（App 層）在看不到日誌判定卡的地方（別的全頁、對話框上）顯示在等什麼、等多久，有「回主畫面」「取消」與停在半路的「重試」「照規則判」。測試 `tests/fix/0bk-ai-in-background.test.ts`。
+
 **五條介面規則**的做法見 [UI](../docs/art/UI.md) 的「互動版介面」一節。
 
 **第三版**（現實與內海戰鬥的規則在引擎；輿論戰的舊 Demo（`lib/combat/opinion.ts` 等）已經拿掉，畫面接 `features/opinion`（M5-ui-opinion））：

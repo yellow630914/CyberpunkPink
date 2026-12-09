@@ -46,3 +46,19 @@ export function closesOnLog(name: DialogName, reports: ReadonlyArray<{ action?: 
   if (rule === 'keep') return false
   return seen.some((a) => !rule.keep.test(a))
 }
+
+/**
+ * 等 AI 的時候先回主畫面（0bk；UI.md 1.1 節「等 AI 先回主畫面」）：按下去之後引擎要先問 AI（判定、算獎勵、算關係、進不進場景）才提交，
+ * 這段時間日誌還沒有報告，closeOnLog 要等到 AI 跑完才關，視窗就鎖在原頁等。同一張表的規則，判定一開始（judging 跑到套用之前的 AI 步驟）就先判一次：
+ * - close：玩家在這個視窗已經沒有下一步，馬上關回主畫面（日誌先顯示判定卡，AI 完成再補）；
+ * - keep：視窗自己顯示這一步的正文或結果（對話的回覆、拍賣、直播……），留著；等的時候畫面上一定有「取消」與「回主畫面」（AiWaitBar）；
+ * - { keep }：視窗裡有幾種步驟自己顯示結果，其餘的關。要知道這一步是哪一種：action 是引擎在跑的那一步的行動名（store 的 waitingAction）；
+ *   不知道（null）就留著，等報告提交時 closeOnLog 照舊關。
+ * 失敗：這一層只在 AI 真的開始判定之後才動；引擎一開始就擋下的（沒有判定）不關、照舊 toast。
+ */
+export function closesOnWait(name: DialogName, action: string | null): boolean {
+  const rule = CLOSE_RULES[name]
+  if (rule === 'close') return true
+  if (rule === 'keep') return false
+  return action !== null && !rule.keep.test(action)
+}

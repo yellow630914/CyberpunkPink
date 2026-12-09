@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DialogHost from './components/DialogHost.vue'
 import JudgeNote from './components/JudgeNote.vue'
+import AiWaitBar from './components/AiWaitBar.vue'
 import { useGame } from './stores/game'
 import { useEngine } from './stores/engine'
 import { useSettings } from './stores/settings'
@@ -194,4 +195,6 @@ watchEffect(() => {
   <RouterView />
   <DialogHost />
   <JudgeNote v-if="judgeNoteOn" />
+  <!-- 等 AI 的條（0bk）：看不到日誌判定卡的地方（別的全頁、疊在上面的對話框）顯示在等什麼、等多久，有「回主畫面」與「取消」 -->
+  <AiWaitBar />
 </template>
