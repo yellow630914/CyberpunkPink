@@ -123,7 +123,16 @@ for (let shard = 0; shard < SHARDS; shard++) {
           for (let k = 0; k < MAX_NODES; k++) {
             const entry = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === q.id)
             if (!entry || entry.status !== 'active') { if (entry?.status === 'done') st.finished++; path.push(entry ? `（${entry.status === 'done' ? '走完' : '停住'}${entry.ending ? `：${entry.ending.title}` : ''}${entry.why ? `：${entry.why}` : ''}）` : '（不見了）'); break }
-            const node = entry.open[0]
+            let node: (typeof entry.open)[number] | undefined = entry.open[0]
+            // QS_WAIT：沒有開著的點就等（繞過，標明：一次推 6 小時，最多 5 天），看後面的點開不開
+            if (!node && process.env.QS_WAIT) {
+              for (let h = 0; h < 20 && !node; h++) {
+                g.commit({ kind: 'system', action: 'test.wait_node', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 360 } as never], outcome: { result: 'ok', summary: '（繞過）等六小時。' } })
+                await clearAll()
+                node = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === q.id)?.open[0]
+              }
+              if (node) path.push('（等到下一個點）')
+            }
             if (!node) { st.noNode++; path.push('（沒有開著的任務點）'); break }
             const w = node.where
             // 換地方前先出店（任務點在別的街區，或要的是別的設施）
