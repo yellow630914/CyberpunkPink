@@ -1,0 +1,160 @@
+// 正式世界的人（IMP-58；待修清單 0m）：用正式包（engine/packs/base/pack.json）開局，走進各區之後
+//  1. 主要街區（每區一塊）白天的 npcsHere 至少有人（固定 NPC 的出沒表＋生成的人）；
+//  2. 固定 NPC 抽查：在他寫的時段、地點出現（NPCS 第 14 節的 14.2），別的時段、別的地方不在；
+//  3. 每區都生成了人（npc_gen），而且他們有出沒表。
+// 放長冒煙（tests/long，不進主套件）；跑法：npx vitest run --config vitest.long.config.ts formal-npcs。建角照 formal-board。
+
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it, vi } from 'vitest'
+import { Game } from '../../src'
+import { RULES_PACK } from '../../data'
+import { segmentOf } from '../../src/core/util/time'
+import { allFeatures } from '../../src/features'
+import { buildCreationReport, creationBlocks, creationLimits } from '../../src/features/creation'
+import type { CreationDraft } from '../../src/features/creation'
+import { chooseOption, eventView } from '../../src/features/director'
+import { npcOf, npcsHere, readNpcs, whereNow } from '../../src/features/npcs'
+import { arrive } from '../../src/features/world/arrive'
+
+vi.setConfig({ testTimeout: 280_000 })
+
+const SEED = 20261121
+const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Array<Record<string, unknown>>> }
+const ATTRS = ['body', 'reflex', 'intellect', 'charm', 'resolve', 'tech'] as const
+
+/** 每區一塊主要街區（DISTRICTS 各區的主要地標所在） */
+const MAIN: Array<[district: string, block: string]> = [
+  ['hive', 'b_hive_atrium'], ['kabuki42', 'b_kabuki42_mid_north'], ['sakuramachi', 'b_sakuramachi_senbon'], ['crown', 'b_crown_plaza'],
+  ['oldport', 'b_oldport_pier'], ['glass_shore', 'b_glass_shore_club_street'], ['rustbelt', 'b_rustbelt_rose_station'], ['under', 'b_under_platform_market'],
+]
+const DAY = ['dawn', 'morning', 'noon', 'afternoon'] as const
+
+const newFormal = (): Game => new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never, strict: true, ai: { ai: 0 } } as never)
+
+function draftFor(g: Game, origin: string): CreationDraft {
+  const lim = creationLimits(g.k, g.state)
+  const arr = [...lim.attrArray].sort((a, b) => b - a)
+  const attrPick: CreationDraft['attrPick'] = {}
+  ATTRS.forEach((a, i) => { attrPick[a] = arr[i] ?? 0 })
+  const attrBonus: CreationDraft['attrBonus'] = {}
+  let free = lim.attrFree
+  for (let i = 0; free > 0 && i < 60; i++) {
+    const a = ATTRS[i % ATTRS.length]!
+    if ((attrPick[a] ?? 0) + (attrBonus[a] ?? 0) + 1 > lim.attrMax) continue
+    attrBonus[a] = (attrBonus[a] ?? 0) + 1
+    free--
+  }
+  const o = g.k.content.get<{ id: string; favor?: { choose_one?: string[] } }>('origin', origin)
+  const favor = o?.favor?.choose_one?.[0]
+  return { name: '露', gender: 'female', age: 24, origin, ...(favor ? { originChoice: { favor } } : {}), attrPick, attrBonus, skills: {}, perks: [] }
+}
+
+function clear(g: Game): void {
+  for (let n = 0; n < 20 && eventView(g.k, g.state); n++) {
+    const o = eventView(g.k, g.state)!.options.find((x) => !x.locked)
+    if (!o) break
+    g.commit(chooseOption(g.k, g.state, o.id))
+  }
+}
+
+const systemDraft = (action: string, changes: unknown[], summary: string) => ({ kind: 'system' as const, action, location: {}, party: [], timeline: [], changes: changes as never[], outcome: { result: 'ok', summary } })
+
+/** 走進某個街區（開地圖、站到入口；world.arrive）：第一次走進一區時引擎在這時建那一區的名單。 */
+function placeAt(g: Game, _district: string, block: string): void {
+  g.commit(arrive(g.k, g.state, block))
+  clear(g)
+}
+
+/** 時間往後推，推到某個時段的開頭附近（每次 30 分鐘；最多推兩天）。 */
+function goTo(g: Game, segment: string): void {
+  for (let i = 0; i < 96 && segmentOf(g.state.time, g.k.timeRules) !== segment; i++) {
+    g.commit(systemDraft('test.time', [{ op: 'time', minutes: 30 }], '（測試）時間往後') as never)
+    clear(g)
+  }
+  expect(segmentOf(g.state.time, g.k.timeRules)).toBe(segment)
+}
+
+const idsHere = (g: Game): string[] => npcsHere(g.k, g.state).map((n) => n.id)
+
+function start(): Game {
+  const g = newFormal()
+  const draft = draftFor(g, 'hive')
+  expect(creationBlocks(g.k, g.state, draft)).toEqual([])
+  g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
+  clear(g)
+  return g
+}
+
+describe('正式世界的人：出沒表與生成', () => {
+  it('每一區走進去、白天（清晨～下午）主要街區都有人，生成的人也建好了', () => {
+    const g = start()
+    const empty: string[] = []
+    for (const [district, block] of MAIN) {
+      placeAt(g, district, block)
+      const roster = readNpcs(g.state).rosters[district]
+      expect(roster?.built, `${district} 的名單沒建`).toBe(true)
+      const gen = (roster?.ids ?? []).map((id) => npcOf(g.k, g.state, id)).filter((n) => n?.source === 'gen')
+      expect(gen.length, `${district} 沒有生成的人`).toBeGreaterThan(0)
+      for (const n of gen) expect(n!.haunts.length, `${n!.id} 沒有出沒表`).toBeGreaterThan(0)
+    }
+    for (const seg of DAY) {
+      goTo(g, seg)
+      for (const [district, block] of MAIN) {
+        placeAt(g, district, block)
+        const who = idsHere(g)
+        console.log(seg, block, who.length)
+        if (who.length === 0) empty.push(`${seg} ${block}`)
+      }
+    }
+    expect(empty, '白天沒有人的主要街區').toEqual([])
+  })
+
+  it('固定 NPC 抽查：在他寫的時段、地點出現（NPCS 14.2）', () => {
+    const g = start()
+    // 先走過幾區讓名單都建好（固定 NPC 住哪一區的名單，要那一區建好才會出現）
+    for (const [district, block] of MAIN) placeAt(g, district, block)
+    // [id, 時段, 區, 街區, 設施?]：每位在那個時段只有一列（沒有權重分流）
+    const checks: Array<[string, string, string, string, string?]> = [
+      ['npc_lian', 'noon', 'hive', 'b_hive_atrium', 'F1'],
+      ['npc_lian', 'afternoon', 'hive', 'b_hive_tower4'],
+      ['npc_fengfeng', 'noon', 'hive', 'b_hive_tower4', 'F4'],
+      ['npc_fengfeng', 'prime', 'hive', 'b_hive_atrium', 'F6'],
+      ['npc_sanmao', 'prime', 'hive', 'b_hive_rooftop', 'F6'],
+      ['npc_lulu', 'morning', 'hive', 'b_hive_east', 'F6'],
+      ['npc_kuga', 'noon', 'crown', 'b_crown_garden', 'F1'],
+      ['npc_kuga', 'late', 'sakuramachi', 'b_sakuramachi_dorms', 'F1'],
+      ['npc_chihaya', 'prime', 'sakuramachi', 'b_sakuramachi_theater', 'F4'],
+      ['npc_pudding', 'noon', 'sakuramachi', 'b_sakuramachi_senbon', 'F2'],
+      ['npc_lubo', 'morning', 'oldport', 'b_oldport_pier', 'F1'],
+      ['npc_vivian_cole', 'afternoon', 'glass_shore', 'b_glass_shore_villas', 'F1'],
+      ['npc_mara', 'prime', 'rustbelt', 'b_rustbelt_rose_station', 'F5'],
+      ['npc_eliza_varga', 'afternoon', 'under', 'b_under_bookstreet', 'F6'],
+      ['npc_monroe', 'late', 'kabuki42', 'b_kabuki42_mid_north', 'F1'],
+    ]
+    const wrong: string[] = []
+    for (const [id, seg, district, block, facility] of checks) {
+      goTo(g, seg)
+      const at = whereNow(g.k, g.state, id)
+      if (!at || at.district !== district || at.block !== block || at.facility !== facility) wrong.push(`${id} ${seg}：預期 ${block} ${facility ?? '街上'}，實際 ${JSON.stringify(at)}`)
+      // 站在那個街區時，附近的人（npcsHere）有他
+      placeAt(g, district, block)
+      if (!idsHere(g).includes(id)) wrong.push(`${id} ${seg}：站在 ${block}，npcsHere 沒有他`)
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('不在他寫的時段、地點就不出現（小麥以外的對照：阿蓮深夜不在碼頭、網內的蕾諾拉與澪哪裡都不在街上）', () => {
+    const g = start()
+    for (const [district, block] of MAIN) placeAt(g, district, block)
+    for (const seg of ['dawn', 'morning', 'noon', 'afternoon', 'prime', 'late']) {
+      goTo(g, seg)
+      expect(whereNow(g.k, g.state, 'npc_lenora'), `蕾諾拉 ${seg}`).toBeNull()
+      expect(whereNow(g.k, g.state, 'npc_mio'), `澪 ${seg}`).toBeNull()
+    }
+    goTo(g, 'late')
+    const lian = whereNow(g.k, g.state, 'npc_lian')
+    expect(lian?.block).toBe('b_hive_atrium')
+    expect(lian?.block).not.toBe('b_oldport_pier')
+  })
+})

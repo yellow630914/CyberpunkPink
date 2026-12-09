@@ -59,10 +59,12 @@ STEPS = [
     ('world_life.py', []),
     ('world_people.py', []),
     ('npc_shells.py', []),   # IMP-42：流竄 AI 殼、npc_crow、npc_shirayuri 補進 npc.json
+    ('world_npc_gen.py', []),   # IMP-58：生成 NPC 的規則 npc_gen（每區一筆，含出沒範本）與名字池 name_pool（要在 world_geo.py 之後）
     ('build_slice_c.py', []),
     ('events.py', []),
     ('defeat.py', []),
     ('quests.py', []),
+    ('world_haunts_late.py', []),   # IMP-58：任務轉換補進 npc.json 的人（小雛）的出沒表（NPCS 14.2；要在 quests.py 之後）
     ('legacy_copy.py', []),
     ('legacy_copy.py', ['--picks']),   # IMP-42：event、enemy、defeat_event 只補缺的幾筆（要在 events、enemies、defeat 之後）
     ('bond_life.py', []),   # IMP-48：BOND「解鎖的日子」表 → npc_life 的 nl_bq_* 列（要在 quests、legacy_copy 之後）

@@ -3,7 +3,9 @@
 
 npc（NPCS 1.5 資料對照表）：id、名字、kind、gender、age、faction、home（區／街區）、paths（路數、位置、階；只有 runner）。
   occupation：該人那一節標題「——」後面的第一段（「｜」之前；NPCS 第 2～10 節的標題格式）。
-  note：出處與文件沒寫的結構欄位。不寫：外觀、性格等文字欄（第 2～10 節的內文，這一批只做骨架）、bridge、sink、tendencies、haunts、affinity_gates、secret.gate（表下註：文件沒寫）。
+  note：出處與文件沒寫的結構欄位。不寫：外觀、性格等文字欄（第 2～10 節的內文，這一批只做骨架）、bridge、sink、tendencies、affinity_gates、secret.gate（表下註：文件沒寫）。
+  haunts（IMP-58）：NPCS 14.2 的出沒表（每位固定 NPC 的行程整理成 街區＋設施＋時段＋星期＋權重；來源欄「暫定」的是沒寫行程的人照 14.4 的預設）；
+    街區與設施標記要在 out/block.json 與地圖上（要在 world_geo.py 之後跑）；網內的人（14.3）沒有出沒表。
   「—」不寫；性別「文件沒寫」不寫；沒有家（—／—）不寫 home。
 fixer（DISTRICTS 12 中間人一覽）：id、npc、區、kinds、backer 照表；name 用那位 NPC 的名字（表的「中間人」欄是身分，不是名字）；
   block：dict/fixer_places.json（場所對 LAYOUTS 的 F 標記）；cut 一律 0.1（AS7，暫定）；min_rep 不寫。
@@ -19,9 +21,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from world_common import OUT, clean, district_ids, load_dict, load_doc, md, mk_src, tick, ticks, unres, validate, write_out  # noqa: E402
+import world_haunts  # noqa: E402
+from world_common import OUT, clean, district_ids, load_dict, load_doc, md, mk_src, read_json, tick, ticks, unres, validate, write_out  # noqa: E402
 
 TOOL = 'tools/import/world_people.py'
+SEC_HAUNTS = '14.2 固定 NPC 的出沒表（haunts；IMP-58）'
 SLOT = {'主職': 'main', '副職': 'sub', '第三': 'third'}
 CUT = 0.1
 
@@ -42,12 +46,31 @@ def _occupations(doc, hs) -> dict[str, str]:
     return out
 
 
-def convert_npcs(doc=None) -> dict:
+def _haunts_by_npc(doc, out: str = OUT) -> tuple[dict[str, list[dict]], dict[str, int], list[dict]]:
+    """NPCS 14.2 → { npc id: [haunt…] }（照表的順序）、{ npc id: 第一列的行號 }、不能用的列（unresolved）。
+    街區要在 out/block.json、設施標記要在那個街區的 facilities 與地圖（special_map）的格子上；對不上的列丟掉並記下來。"""
+    blocks = {b['id']: b for b in read_json('block.json', out)}
+    maps = {m['id']: m for m in read_json('special_map.json', out)}
+    by: dict[str, list[dict]] = {}
+    first: dict[str, int] = {}
+    bad: list[dict] = []
+    for r in world_haunts.parse_fixed(doc):
+        probs = world_haunts.place_problems(r['block'], r['facility'], blocks, maps)
+        if probs:
+            bad.append(unres('npc', r['npc'], 'bad-place', r['line'], f"{r['block']} {r['facility'] or ''}".strip(), '；'.join(probs) + '，這一列不寫'))
+            continue
+        by.setdefault(r['npc'], []).append(world_haunts.haunt_of(r, blocks))
+        first.setdefault(r['npc'], r['line'])
+    return by, first, bad
+
+
+def convert_npcs(doc=None, out: str = OUT) -> dict:
     doc = doc or load_doc('NPCS')
     hs = md.headings(doc)
     sec = next(h for h in hs if h.text.startswith('1.5 '))
     occ = _occupations(doc, hs)
-    entries, src, unresolved = [], {}, []
+    hauntmap, hauntline, hauntbad = _haunts_by_npc(doc, out)
+    entries, src, unresolved = [], {}, list(hauntbad)
     for t in md.tables(doc, sec.line, sec.end, hs):
         if '`id`' not in t.header:
             continue
@@ -77,15 +100,25 @@ def convert_npcs(doc=None) -> dict:
                 paths.append({'path': m.group(1), 'slot': SLOT[m.group(2)], 'tier': int(m.group(3))})
             if paths:
                 e['paths'] = paths
-            e['note'] = f'匯入骨架（IMP-30）：NPCS 1.5 資料對照表第 {r.line} 行。外觀、性格等文字欄與 bridge、sink、tendencies、haunts、affinity_gates、secret.gate 文件沒寫成資料，這一批不寫。'
+            if nid in hauntmap:
+                e['haunts'] = hauntmap[nid]
+            note = f'匯入骨架（IMP-30）：NPCS 1.5 資料對照表第 {r.line} 行。外觀、性格等文字欄與 bridge、sink、tendencies、affinity_gates、secret.gate 文件沒寫成資料，這一批不寫。'
+            if nid in hauntmap:
+                note += f'haunts：NPCS 14.2 出沒表第 {hauntline[nid]} 行起（IMP-58；來源是「暫定」的列是照職業、勢力、住處給的預設）。'
+            e['note'] = note
             entries.append(e)
-            src[nid] = mk_src('NPCS', '1.5 資料對照表（匯入用）', r.line)
+            src[nid] = mk_src('NPCS', '1.5 資料對照表（匯入用）' + ('；haunts：' + SEC_HAUNTS if nid in hauntmap else ''), r.line)
             if not o:
                 unresolved.append(unres('npc', nid, 'missing', r.line, name, '標題沒有「——職業」可取，`occupation` 不寫'))
             if by['`gender`'] not in ('female', 'male', 'femboy', 'trans_f', 'futa'):
                 unresolved.append(unres('npc', nid, 'missing', r.line, name, '性別文件沒寫，`gender` 留空（NPCS 1.5 註）'))
     unresolved.append(unres('npc', '*', 'field-skipped', 0, '外觀、穿著、性格、公開來歷等文字欄', 'NPCS 第 2～10 節每人的 appearance、outfit、personality、background、work、wants、fears、leanings、hook、lines、pitch、adult_notes、secret、knows：這一批只做骨架，內文欄之後另一批轉'))
-    unresolved.append(unres('npc', '*', 'field-skipped', 0, 'bridge、sink、tendencies、haunts、affinity_gates、secret.gate', 'NPCS 1.5 註：文件沒寫'))
+    unresolved.append(unres('npc', '*', 'field-skipped', 0, 'bridge、sink、tendencies、affinity_gates、secret.gate', 'NPCS 1.5 註：文件沒寫'))
+    # haunts（IMP-58）：14.2 是手整理的出沒表（行程文字 → 街區與設施）；沒有出沒表的人（網內的、只在委託裡登場的）列出來，不當成漏掉
+    offnet = {r['npc'] for r in world_haunts.parse_offnet(doc)}
+    for e in entries:
+        if e['id'] not in hauntmap:
+            unresolved.append(unres('npc', e['id'], 'no-haunts', 0, e.get('name', ''), '14.3：網內的人，沒有出沒表' if e['id'] in offnet else '沒有出沒表'))
     unresolved.append(unres('npc', '*', 'field-skipped', 0, 'attrs、skills、guard、wealth、body、persona', '設計書沒有逐人的數值'))
     return {'entries': entries, 'src': src, 'unresolved': unresolved}
 
@@ -124,7 +157,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='NPCS、DISTRICTS → npc、fixer')
     ap.add_argument('--out', default=OUT)
     a = ap.parse_args(argv)
-    n = convert_npcs()
+    n = convert_npcs(out=a.out)
     f = convert_fixers({e['id']: e['name'] for e in n['entries']})
     nv = validate('npc', n['entries'], n['src'])
     fv = validate('fixer', f['entries'], f['src'])
