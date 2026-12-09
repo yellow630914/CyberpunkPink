@@ -570,3 +570,18 @@ describe('交給 Game 與存檔', () => {
     expect(out).not.toContain('sk-ant')
   })
 })
+
+// 待修 0aq #32（dev/adr/0087 第七節）：Anthropic 的串流在沒有字的事件送 alive；思考的區塊開始送 phase: thinking、結束送 phase: answer（display: omitted 時中間沒有任何字）
+describe('0aq #32：Anthropic 送 alive 讓引擎知道連線還活著、模型在想', () => {
+  it('message_start 送 alive；思考區塊開始 alive(thinking)、結束 alive(answer)；文字照舊；alive 不影響 schema 被拒絕的重送判斷', async () => {
+    const evs = await collect(anthropicWith(fakeFetch(stream(claude({ thinking: [], text: ['好'] })))))
+    const alive = evs.filter((e) => e.type === 'alive') as Array<{ type: 'alive'; phase?: string }>
+    expect(evs[0]).toEqual({ type: 'alive' })
+    expect(alive.map((e) => e.phase ?? '-')).toEqual(['-', 'thinking', 'answer', '-'])
+    const at = (phase: string) => evs.findIndex((e) => e.type === 'alive' && (e as { phase?: string }).phase === phase)
+    expect(at('thinking')).toBeLessThan(at('answer'))
+    expect(at('answer')).toBeLessThan(evs.findIndex((e) => e.type === 'text'))
+    expect(textOf(evs)).toBe('好')
+    expect(doneOf(evs).stop).toBe('end')
+  })
+})

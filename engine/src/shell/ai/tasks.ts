@@ -336,6 +336,12 @@ const tell = (fn: ((ev: TaskStreamEvent) => void) | undefined, ev: TaskStreamEve
   try { fn(ev) } catch { /* 觀察者的錯不算這一次請求的錯 */ }
 }
 
+/**
+ * 模型在想、而想的內容不串流時（服務商送 alive 的 phase: thinking）閒置的上限（待修 #32；暫定 10 分鐘，和 Anthropic 不串流時 SDK 的上限一樣）。
+ * 一般的閒置上限（env.idleTimeoutMs，預設 IDLE_TIMEOUT_MS）比它長時用一般的。
+ */
+export const THINKING_IDLE_MS = 10 * 60 * 1000
+
 async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?: AbortSignal, onStream?: (ev: TaskStreamEvent) => void): Promise<Collected> {
   const ac = new AbortController()
   let timedOut = false
@@ -343,11 +349,14 @@ async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?
   let rejectAbort: (e: Error) => void = () => {}
   const aborted = new Promise<never>((_, reject) => { rejectAbort = reject })
   aborted.catch(() => {})
-  const fail = () => rejectAbort(new AiError(timedOut ? 'timeout' : 'cancel', timedOut ? `閒置超過 ${Math.round(env.idleTimeoutMs / 1000)} 秒` : '取消'))
+  // 服務商說模型在想、而想的內容不串流（alive 的 phase: thinking；待修 #32）：到 phase: answer 或下一個有內容的事件之前，閒置的上限放寬到 THINKING_IDLE_MS
+  let thinkingQuiet = false
+  const limit = (): number => (thinkingQuiet ? Math.max(env.idleTimeoutMs, THINKING_IDLE_MS) : env.idleTimeoutMs)
+  const fail = () => rejectAbort(new AiError(timedOut ? 'timeout' : 'cancel', timedOut ? `閒置超過 ${Math.round(limit() / 1000)} 秒` : '取消'))
   const onOuterAbort = () => { ac.abort(); fail() }
   const arm = () => {
     if (timer) clearTimeout(timer)
-    timer = setTimeout(() => { timedOut = true; ac.abort(); fail() }, env.idleTimeoutMs)
+    timer = setTimeout(() => { timedOut = true; ac.abort(); fail() }, limit())
   }
   if (signal?.aborted) throw new AiError('cancel', '取消')
   signal?.addEventListener('abort', onOuterAbort)
@@ -360,8 +369,9 @@ async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?
     for (;;) {
       const next = await Promise.race([it.next(), aborted])
       if (next.done) throw new AiError('network', '串流中斷：沒有收到結束的事件')
-      arm()
       const ev = next.value
+      thinkingQuiet = ev.type !== 'alive' ? false : ev.phase === undefined ? thinkingQuiet : ev.phase === 'thinking'
+      arm()
       if (ev.type === 'text') {
         text += ev.text
         tell(onStream, { type: 'text', text: ev.text, attempt })

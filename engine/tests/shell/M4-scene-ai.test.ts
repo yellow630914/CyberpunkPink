@@ -120,9 +120,11 @@ const taskCounts = (fake: FakeProvider): Record<string, number> => {
 }
 const lastReport = (g: G): Report => g.state.reports[g.state.reports.length - 1]!
 const bare = (r: Report) => {
-  const { narration: _n, chain: _c, ...rest } = r
+  const { narration: _n, chain: _c, clamps: _k, ...rest } = r
   // 收掉的報告記下的任務鏈 id（Report.folded 的 chain；待修 0af）和 chain 一樣是任務鏈的記號：AI 開著時每一步有鏈、關著時沒有，只比 id
-  return { ...rest, changes: rest.changes.filter((c) => c.op !== 'chain'), ...(rest.folded ? { folded: rest.folded.map((f) => f.id) } : {}) }
+  // 問了 AI 而沒成、走了退路的步驟在日誌留的一行（clamps 的 chain.<步驟>；待修 #23）也是：AI 關著時沒有，不比
+  const clamps = (r.clamps ?? []).filter((c) => !c.path.startsWith('chain.'))
+  return { ...rest, changes: rest.changes.filter((c) => c.op !== 'chain'), ...(rest.folded ? { folded: rest.folded.map((f) => f.id) } : {}), ...(clamps.length ? { clamps } : {}) }
 }
 
 /** 輪到對方就走一步；輪到玩家就停。回傳走了幾步。 */
@@ -259,7 +261,8 @@ describe('closing 模式（預設）：進場、收尾五個任務、正文在�
     const gate = inputOf<Record<string, any>>(by(fake, 'scene_gate')[0]!)
     expect(gate.natures.map((n: { id: string }) => n.id)).toEqual(['mutual', 'trade', 'work', 'contract', 'forced'])
     expect(gate.fixed).toMatchObject({ nature: 'mutual', goal: 'please' })
-    expect(gate.forced).toBe(false)
+    // forced 只在是 true 時送（待修 #30）
+    expect(gate.forced).toBeUndefined()
     expect(raw(g)).toMatchObject({ nature: 'mutual', goal: 'please', origin: { by: 'adult_action' } })
     // 任務鏈列看得到每一步的狀態
     expect(r.run!.steps.map((s) => [s.id, s.status])).toEqual([
@@ -481,7 +484,8 @@ describe('收尾的算回報（reward）：交易的場景', () => {
     expect(req.adult).not.toBe(true)
     expect(sectionOf(req, 'settle')).toMatch(/這一段是私下的時間/)
 
-    const bad = reward([{ kind: 'cash', amount: 20 }])
+    // 沒寫 from 的會被正規化補成 settle（待修 #23）：被擋下的是照抄的字在摘要裡找不到的
+    const bad = reward([{ kind: 'cash', amount: 20, from: { source: 'log', quote: '摘要裡沒有的一段話' } }])
     const f2 = new FakeProvider({ byTask: { reward: [bad, bad] } })
     const h = game({ fake: f2 })
     await h.sceneBegin(mutual({ nature: 'trade', role: 'worker' }))
@@ -994,6 +998,9 @@ describe('不變式：場景的 AI 任務全部失敗時，場景照規則走完
       expect(a.state.money).toEqual(b.state.money)
       expect(a.state.inventory).toEqual(b.state.inventory)
       expect(bare(a.state.reports.find((r) => r.action === 'scene.end')!)).toEqual(bare(b.state.reports.find((r) => r.action === 'scene.end')!))
+      // 走了退路的步驟在日誌留一行（待修 #23）：AI 開著而被拒絕的有，AI 關著的沒有
+      expect(a.state.reports.find((r) => r.action === 'scene.end')!.clamps!.some((c) => c.path === 'chain.reward' && c.from === 'refusal')).toBe(true)
+      expect((b.state.reports.find((r) => r.action === 'scene.end')!.clamps ?? []).some((c) => c.path.startsWith('chain.'))).toBe(false)
       // 步驟的狀態是 fallback（不是 failed）：任務鏈列看得到走了退路
       const end = a.state.chains[a.state.chains.length - 1]!
       const steps = (end.detail as { steps: Array<{ id: string; status: string }> }).steps

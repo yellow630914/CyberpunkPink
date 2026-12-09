@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { StepStatus } from '@engine/src'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
@@ -17,6 +17,18 @@ const view = computed(() => e.judging)
 const STATUS: Record<StepStatus, string> = { waiting: '等待', running: '進行中', done: '完成', failed: '出錯', fallback: '改用規則', skipped: '略過' }
 const failedActs = computed(() => (view.value?.failed ? e.stepActions(view.value.failed) : null))
 const failedStep = computed(() => view.value?.steps.find((s) => s.id === view.value?.failed) ?? null)
+/**
+ * 骰子框是暫定的（0as U25）：判定那一步（AI 選屬性與基本功、調 DC，或照規則判）還沒完成之前，引擎給的總值、DC、成功程度是程式先算的草稿，
+ * 判定完常常換成另一個技能與另一個結果（先看到失敗、幾秒後變成功）。這時只顯示骰面並標明暫定；判定那一步完成才顯示完整的算式。
+ * 這鏈沒有判定那一步（談判、可能進場景的行動）就沒有暫定的問題。
+ */
+const JUDGE_STEPS = ['judge', 'judge_by_rules']
+const provisional = computed(() => {
+  const v = view.value
+  if (!v?.check) return false
+  const js = v.steps.filter((s) => JUDGE_STEPS.includes(s.id))
+  return js.length > 0 && !js.some((s) => s.status === 'done' || s.status === 'fallback')
+})
 const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
 
 const card = ref<HTMLElement | null>(null)
@@ -27,7 +39,10 @@ watch(() => judgingScrollKey(view.value), async (k, old) => {
   if (!k || k === old) return
   if (!old) pinned = true // 新的一次判定：思考框重新跟著捲到底
   await nextTick()
-  card.value?.scrollIntoView?.({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' })
+  const show = (): void => { card.value?.scrollIntoView?.({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }) }
+  show()
+  // 停在半路（出事了）是玩家一定要看到的：版面還在長（思考、日誌的錨點補償）時第一次捲可能落空，隔一下再確認一次（0as U31）
+  if (view.value?.status === 'paused') setTimeout(show, 300)
 })
 const onThinkScroll = (): void => {
   const el = think.value
@@ -39,6 +54,23 @@ watch(() => view.value?.thinking ?? '', async () => {
   const el = think.value
   if (el) el.scrollTop = el.scrollHeight
 })
+
+/**
+ * 等多久（0as U32）：正在跑的那一步換了就從頭算，每秒更新一次；等超過 WAIT_NOTE 秒加一句提示，取消鈕一直都在。
+ * 只是顯示計時，不改引擎的逾時（引擎另外有沒回應就停的時限）。
+ */
+const WAIT_NOTE = 20
+const waited = ref(0)
+let since = 0
+let timer: ReturnType<typeof setInterval> | null = null
+watch(() => (view.value?.status === 'running' ? `${view.value.run}:${view.value.current ?? ''}` : ''), (k) => {
+  if (timer) { clearInterval(timer); timer = null }
+  waited.value = 0
+  if (!k) return
+  since = Date.now()
+  timer = setInterval(() => { waited.value = Math.floor((Date.now() - since) / 1000) }, 1000)
+}, { immediate: true })
+onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 
 async function retry(): Promise<void> {
   const id = view.value?.failed
@@ -64,7 +96,11 @@ function cancel(): void {
     </header>
     <p v-if="view.text" class="said" data-judging-text>「{{ view.text }}」</p>
 
-    <div v-if="view.check" class="check" data-judging-check>
+    <div v-if="view.check && provisional" class="check prov" data-judging-check data-judging-provisional>
+      <div class="d">{{ view.check.natural }}</div>
+      <div class="info">骰出 1d20(<b>{{ view.check.natural }}</b>)<span class="grade tmp">暫定</span><br><span class="t-fine">AI 還在選屬性與基本功；加值、DC 與結果等判定完才算數。</span></div>
+    </div>
+    <div v-else-if="view.check" class="check" data-judging-check>
       <div class="d">{{ view.check.total }}</div>
       <div class="info">
         1d20(<b>{{ view.check.natural }}</b>)<template v-for="p in view.check.parts" :key="p.label"> {{ sign(p.value) }} {{ p.label }}</template>
@@ -73,7 +109,7 @@ function cancel(): void {
         <span v-if="view.check.rerolls" class="rr">重擲 ×{{ view.check.rerolls }}</span>
       </div>
     </div>
-    <ul v-if="view.check && view.check.outcomes.some((o) => o.lines.length)" class="outs" data-judging-outcomes>
+    <ul v-if="view.check && !provisional && view.check.outcomes.some((o) => o.lines.length)" class="outs" data-judging-outcomes>
       <li v-for="o in view.check.outcomes" :key="o.degree" :class="{ now: o.name === view.check.degree }">
         <b>{{ o.name }}</b><span v-if="o.lines.length">{{ o.lines.join('；') }}</span><span v-else class="none">（沒有參考）</span>
       </li>
@@ -86,8 +122,9 @@ function cancel(): void {
       </li>
     </ol>
 
-    <p v-if="view.current" class="now" data-judging-current><span class="spin" aria-hidden="true" />正在{{ view.current }}……</p>
-    <details v-if="view.thinking" class="think" open data-judging-thinking>
+    <p v-if="view.current" class="now" data-judging-current><span class="spin" aria-hidden="true" />正在{{ view.current }}……<span v-if="waited >= 3" class="t-fine" data-judging-waited>已等 {{ waited }} 秒</span></p>
+    <p v-if="view.current && waited >= WAIT_NOTE" class="t-fine" data-judging-slow>等比較久了：可能是 AI 還在想，也可能連線卡住。可以按下面的「取消」這一次不算，再重做。</p>
+    <details v-if="view.thinking" class="think" data-judging-thinking>
       <summary>思考</summary>
       <p ref="think" @scroll="onThinkScroll">{{ view.thinking }}</p>
     </details>
@@ -119,6 +156,7 @@ function cancel(): void {
 .check .d { background: var(--a); color: #fff; font-weight: 900; font-size: var(--fs-xl); padding: var(--space-3) var(--space-5); display: grid; place-items: center; }
 .check .info { padding: var(--space-3) var(--space-4); font-size: var(--fs-sm); }
 .grade { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--c); color: var(--bg); font-weight: 800; margin-left: var(--space-2); }
+.grade.tmp { background: var(--bg-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .rr { color: var(--a); font-weight: 800; margin-left: var(--space-2); }
 .outs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--fs-fine); color: var(--ink-2); }
 .outs li { display: flex; gap: var(--space-3); }

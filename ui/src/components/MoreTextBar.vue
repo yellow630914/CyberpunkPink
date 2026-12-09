@@ -17,6 +17,9 @@ const direction = ref('')
 const working = ref(false)
 const prev = ref<string | null>(null)
 const note = ref('')
+/** 重寫一定要寫一句想怎麼改（引擎的 moreText 也會擋；這裡先讓按鈕看得出來，不是第二套規則）。續寫可以不寫 */
+const needDirection = computed(() => direction.value.trim() === '')
+const REWRITE_WHY = '重寫要先在上面寫一句想怎麼改。'
 
 const STATUS: Record<string, string> = {
   applied: '寫好了。',
@@ -26,6 +29,7 @@ const STATUS: Record<string, string> = {
 }
 async function run(mode: 'continue' | 'rewrite') {
   if (working.value) return
+  if (mode === 'rewrite' && needDirection.value) { note.value = REWRITE_WHY; return }
   const old = text.value
   working.value = true
   note.value = ''
@@ -45,10 +49,11 @@ async function run(mode: 'continue' | 'rewrite') {
     </div>
     <div v-if="open" class="box">
       <label class="sr-only" :for="`more-dir-${reportId}`">想怎麼寫</label>
-      <input :id="`more-dir-${reportId}`" v-model="direction" class="inp" type="text" maxlength="200" placeholder="想怎麼寫（續寫可以不寫；重寫一定要寫）" autocomplete="off" data-more-direction>
+      <input :id="`more-dir-${reportId}`" v-model="direction" class="inp" type="text" maxlength="200" placeholder="想怎麼寫？重寫要填，續寫可以不填" autocomplete="off" data-more-direction>
       <div class="row">
         <button type="button" class="btn sm" :aria-disabled="working ? 'true' : undefined" data-more-continue @click="run('continue')">續寫</button>
-        <button type="button" class="btn sm" :aria-disabled="working ? 'true' : undefined" data-more-rewrite @click="run('rewrite')">重寫</button>
+        <button type="button" class="btn sm" :class="{ 'is-unavailable': !working && needDirection }" :aria-disabled="working || needDirection ? 'true' : undefined" :title="needDirection ? REWRITE_WHY : undefined" data-more-rewrite @click="run('rewrite')">重寫</button>
+        <span v-if="needDirection && !working" class="t-fine" data-more-rewrite-why>{{ REWRITE_WHY }}</span>
       </div>
       <p v-if="note" class="t-fine" data-more-note>{{ note }}</p>
       <details v-if="prev" class="prev" data-more-prev>
@@ -61,8 +66,8 @@ async function run(mode: 'continue' | 'rewrite') {
 
 <style scoped>
 .row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
-.box { display: grid; gap: var(--space-3); margin-top: var(--space-3); max-width: 520px; }
+.box { display: grid; gap: var(--space-3); margin-top: var(--space-3); width: min(100%, 640px); }
 .inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 500 var(--fs-sm) var(--font); min-width: 0; width: 100%; box-sizing: border-box; }
 .prev p { white-space: pre-wrap; font-size: var(--fs-sm); color: var(--ink-2); margin: var(--space-2) 0 0; }
-.mt { margin-top: var(--space-2); }
+.mt { margin-top: var(--space-2); flex: 1 1 360px; }
 </style>

@@ -6,7 +6,7 @@ import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
-import { anchorShift, archiveLabel, archiveMoreLabel, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
+import { anchorShift, tidySummary, archiveLabel, archiveMoreLabel, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
 import type { Band, LogOrder } from '../lib/logWindow'
 import { groupAfter } from '../lib/imageView'
 import { liveParagraphs } from '../lib/engineView'
@@ -184,7 +184,7 @@ const summaryIsBody = (e: LogEntry | EngineLogEntry): boolean => {
   return sum !== '' && squash((liveParas(e)?.paras ?? e.prose).join('')).includes(sum)
 }
 const showSummary = (e: LogEntry | EngineLogEntry): boolean => 'summary' in e && (settings.s.logSummary || !hasBody(e)) && !summaryIsBody(e)
-const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? e.summary ?? '' : '')
+const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? tidySummary(e.summary ?? '') : '')
 /** 戰報（FIX-scene-log）：有 digest、沒有正文區（沒有正文、沒有即時正文）時才畫 */
 const digestOf = (e: LogEntry | EngineLogEntry): string[] | null => ('digest' in e && e.digest?.length && !hasBody(e) ? e.digest : null)
 defineEmits<{ (e: 'record', id: string): void }>()

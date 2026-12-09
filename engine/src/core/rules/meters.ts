@@ -26,7 +26,7 @@ import { isSafeInt } from '../util/sanitize'
 
 const own = (o: object | undefined, key: string): boolean => !!o && Object.hasOwn(o, key)
 import type { Condition, ConditionDef, ConditionRegistry } from './conditions'
-import type { Effect, EffectDef, EffectRegistry } from './effects'
+import type { Effect, EffectDef, EffectGuide, EffectRegistry } from './effects'
 import { effectLevel } from './effects'
 
 export type MeterEffect = Effect & { key?: string; amount: number; adjusted?: boolean; final?: boolean }
@@ -50,6 +50,17 @@ function adjustedAmount(def: MeterDef, e: MeterEffect, state: GameState, key: st
   return roundMeterAmount(def, def.adjust(state, key, e.amount))
 }
 
+/** key 那一欄給 AI 看的說明（照 keyed；不分對象的沒有 key）。 */
+const METER_KEY_GUIDE: Readonly<Record<MeterDef['keyed'], string | null>> = {
+  npc: '人的 id（必填）', faction: '勢力的 id（必填）', district: '區的 id（選填，不寫是現在這一區）', map: '選填，不寫是現在這張地圖', none: null,
+}
+
+/** 量表的效果給 AI 看的寫法（EffectDef.guide；待修 #23）：名字照量表，key 照 keyed，amount 是整數。 */
+export function meterGuide(def: Pick<MeterDef, 'name' | 'keyed'>): EffectGuide {
+  const key = METER_KEY_GUIDE[def.keyed] ?? null
+  return { name: def.name, fields: { ...(key ? { key } : {}), amount: '整數，正的加、負的減' } }
+}
+
 /**
  * 一種量表預設的同名效果（registerMeterRules 註冊的就是它）。量表寫了 ownEffect 的，定義它的功能用這個拿到預設的那一份、包一層再自己註冊
  * （例：敵對值的下限多收 days）。
@@ -62,6 +73,7 @@ export function meterEffectDef(def: MeterDef, meters: MeterRegistry): EffectDef<
   }
   return {
     kind: def.kind, owner: def.owner,
+    guide: meterGuide(def),
     validate: (raw, ctx) => {
       const p: string[] = []
       if (!isSafeInt(raw.amount)) p.push('amount 要是整數（不能是小數、無限、非數，也不能大到失真）')

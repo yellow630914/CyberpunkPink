@@ -102,6 +102,11 @@ export interface EffectDef<E extends Effect = Effect> {
    * 來源不是 builtin 的整批驗證不過（夾值關著也一樣：封閉清單不是上限）。例：debt（併債的結果）、bargain（殺價擲出來的結果）是內部結算用的。
    */
   ai?: boolean
+  /**
+   * 給 AI 看的寫法（待修 #23；dev/adr/0087 第一節）：一個短的中文名，與 kind、asked 以外每一欄怎麼寫。reward 的輸出格式那一段照它列出每一種 AI 可以用的效果，
+   * 模型第一次就寫得出必要的欄位。只是說明，不參與驗證（驗證照舊是 validate）；沒寫的種類只列名字。量表的效果由 meterEffectDef 照量表自動給。
+   */
+  guide?: EffectGuide
   /** 格式：欄位、型別、引用的 id 存不存在。回傳錯誤訊息（空的就是合格）。內容底線也在這裡擋。數量要是安全整數（isSafeInt） */
   validate(raw: Record<string, unknown>, ctx: EffectCtx): string[]
   /** 一件事合計的上限：這一筆在這個情境下（看 ctx.level）要不要算進合計、上下限是多少。回傳 null 就是不算 */
@@ -114,6 +119,22 @@ export interface EffectDef<E extends Effect = Effect> {
   toChanges(effect: E, ctx: EffectStepCtx): Change[]
   /** 定案的結果的一行白話（<results> 與報告卡用）：「拿到：現金 12」。不寫欄位名稱。寫的是實際發生的量 */
   describe(effect: E, ctx: EffectStepCtx): string
+}
+
+/**
+ * 一種效果給 AI 看的寫法（EffectDef.guide）。fields 的鍵是欄位名（不寫 kind、asked），值是一句說明：型別、合法的值、選填的寫「選填」。
+ * 例：{ name: '親密度', fields: { key: '人的 id（必填）', amount: '整數，正的加、負的減' } }。
+ */
+export interface EffectGuide {
+  name: string
+  fields: Readonly<Record<string, string>>
+}
+
+/** EffectRegistry.aiGuides 的一筆：AI 可以用的一種效果與它的寫法（沒寫 guide 的只有 kind）。 */
+export interface EffectGuideRow {
+  kind: string
+  name?: string
+  fields?: Record<string, string>
 }
 
 export interface ResolvedEffects {
@@ -175,6 +196,11 @@ export class EffectRegistry {
   /** AI 與玩家要的結果可以用的種類（EVENTS 2.4 節的封閉清單；給 AI 的提示與驗證的錯誤訊息用）。 */
   aiKinds(): string[] {
     return [...this.defs].filter(([, d]) => d.ai !== false).map(([kind]) => kind)
+  }
+
+  /** AI 可以用的種類與它們的寫法（照註冊的順序，和 aiKinds 同一串；EffectDef.guide 沒寫的只有 kind）。複本，改了不影響登錄表。 */
+  aiGuides(): EffectGuideRow[] {
+    return [...this.defs.values()].filter((d) => d.ai !== false).map((d) => (d.guide ? { kind: d.kind, name: d.guide.name, fields: { ...d.guide.fields } } : { kind: d.kind }))
   }
 
   /** 只驗格式（內容載入時檢查事件的 effects 用）。 */

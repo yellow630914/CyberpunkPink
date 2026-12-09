@@ -16,7 +16,8 @@ import { isRecord } from '../util/sanitize'
 import { toMinutes } from '../util/time'
 import { ChangeError } from './changes'
 import { underageAt } from './coreChanges'
-import { foldRefsOf } from './fold'
+import { foldRefsOf, foldedUsageOf } from './fold'
+import { addTokens, readTally, zeroTokens } from './tokens'
 import type { ReportBeforeAnswer } from './hooks'
 import type { StateKernel } from './kernel'
 
@@ -198,6 +199,9 @@ function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
   void _draftFolded
   const folded = foldRefsOf(work, trial)
   const report: Report = { ...rest, id, time: d.time ?? { start, end: clone(trial.time) }, ...(folded.length > 0 ? { folded } : {}) }
+  // 收掉的那幾份用掉的 token 併進這一份（待修 #24；dev/adr/0087 第六節）：日誌與封存的合計不因收合變少（dev/adr/0034「合計不變」）
+  const spent = folded.length > 0 ? foldedUsageOf(work, trial) : null
+  if (spent) report.narration = { ...report.narration, usage: addTokens(readTally(report.narration?.usage) ?? zeroTokens(), spent) }
   // 這份報告宣告整份換掉的鍵（在套用之前的狀態上問）
   const claims = new Map<string, Set<string>>(claimsOfChanges(k, work, d.changes).map((key) => [key, new Set<string>()]))
   // 這份報告讓時間往前走的話，記下開始之前的狀態給 time.passed 的掛鉤看（唯讀的複製；不走時間的報告不複製）

@@ -18,6 +18,7 @@ import type { ClampNote, GameState, Kernel } from '../../core'
 import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import type { Effect, ResolvedEffects } from '../../core/rules/effects'
 import { isRecord } from '../../core/util/sanitize'
+import { DEGREE_NAME } from '../../core/rules/check'
 import type { Goal, Nature, Role, SceneInput, SceneIntro, SinkKind, TalkEnv } from '../../features/scene'
 import { MAX_MOVES, NOTE_LEN, SYNC_GEARS } from '../../features/scene'
 import type { CallNames } from './people'
@@ -26,6 +27,7 @@ import type { TaskPromptSpec } from './compose'
 import { ruleSections } from './compose'
 import { HARD_ALL, HARD_CODE_TEXT, HARD_H5_TEXT, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { STRING_LIST, objectSchema } from './outputSchema'
+import { REWARD_PEOPLE_MAX, normalizeReward, peopleLines, quoteFound, rewardOutput } from './rewardFormat'
 
 const json = (v: unknown): string => JSON.stringify(v, null, 1)
 
@@ -175,29 +177,59 @@ function idsOf(list: ReadonlyArray<{ id?: unknown } | null | undefined> | undefi
   return out
 }
 
+/**
+ * scene_gate 的規則（待修 #30；dev/adr/0087 第五節）：會問到這一步，前提已經成立（行動成功、對方在場、內容篩選允許；sceneChains.ts 的 gate_possible、事件的 gate: ai）。
+ * 模型判斷的是「順著情境走，這一刻會不會發生」：沒有具體的原因就進。退路的寫法（沒有明寫就不進、不確定就不進）不給模型（那是 AI 關著或交不出時程式的做法）。
+ * 預設資料 tasks/scene_gate.json 的同名段落優先；這裡是程式的退路文字。
+ */
+export const GATE_RULES = {
+  role: '你判斷這一刻是不是順著情境走進了成人場景，只交出一份判斷。',
+  framework: [
+    '1. 會問你，表示前提已經成立：觸發它的那件事成了（<trigger> 寫了成功程度）、對方就在場、內容篩選允許這件事。',
+    '2. 順著情境走：對方的關係與傾向沒有和這件事相反、情境裡沒有讓它停下來的事，就進（enter: true）。主角主動示好而成功，對方也在，就是走到了這一步。',
+    '3. 不進要有具體的原因：對方的關係很差或傾向和這件事相反、<trigger> 寫了被打斷或對方拒絕、場所或情境讓這件事不可能發生。理由寫出那個原因。',
+    '4. 性質只能從 <natures> 選，選最貼近情境的那一個；目的從 <goals> 選，可以沒有。<input> 有 fixed（行動或事件明寫的場景設定）時，照它的性質與目的。',
+    '5. 開場的主動權由程式照公式算，你不決定誰主導。',
+  ],
+  forced: '「被迫」只在 <trigger> 註明「這個情境本來就是被迫的」時才可以選。',
+  execution: '多人時用 circles 給分圈：每圈最多四人、每個人只在一圈、主角在其中一圈。理由寫成一句完整的句子。',
+  negative: '不選清單以外的性質或目的，不替任何人決定主動權。',
+} as const
+
+/**
+ * <trigger> 那一行：「行動（成功程度）：摘要」，有場所接「場所：…」，情境本來就是被迫的（而且被迫在清單裡）接一句註明。
+ * 成功程度與場所原本只在 <input> 的 JSON 裡（待修 #30）。
+ */
+export function gateTriggerLine(input: Pick<GateInput, 'trigger' | 'forced'>, forcedOn: boolean): string {
+  const t = input.trigger
+  return `${t.action}（${(DEGREE_NAME as Record<string, string>)[t.degree] ?? t.degree}）：${t.summary}${t.place ? `\n場所：${t.place}` : ''}${forcedOn && input.forced ? '\n這個情境本來就是被迫的。' : ''}`
+}
+
 function gateTask(): TaskDef<GateInput, GateOutput> {
   return {
     id: 'scene_gate', owner: 'shell', name: '進不進場景', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
     prompt: sceneSpec({
       sections: ruleSections({
-        role: '你判斷一件事是不是走到了成人場景那一步，只交出一份判斷。不確定就不進。',
-        framework: '性質只能從 <natures> 選，目的從 <goals> 選（可以沒有）；開場的主動權由程式算，你不決定誰主導。',
+        role: GATE_RULES.role,
+        framework: GATE_RULES.framework,
         // 「被迫」那一句只在清單裡有被迫時才送（被內容篩選關掉的性質不出現在請求的任何地方）。條件只跟內容篩選走（這一局的設定），stable（M7-context-core）
-        extra: [{ id: 'forced', text: '「被迫」只在 <input> 的 forced 是 true（情境本來就是被迫的）時才可以選。', when: 'forced', stable: true }],
-        execution: '多人時用 circles 給分圈：每圈最多四人、每個人只在一圈、主角在其中一圈。理由寫成一句完整的句子。',
+        extra: [{ id: 'forced', text: GATE_RULES.forced, when: 'forced', stable: true }],
+        execution: GATE_RULES.execution,
+        negative: GATE_RULES.negative,
       }),
-      hard: hardList(HARD_ALL, ['H12'], HARD_WRITES), output: '用 submit_scene_gate 的格式交出。',
+      hard: hardList(HARD_ALL, ['H12'], HARD_WRITES), output: '用 submit_scene_gate 的格式交出：{ "enter": true 或 false, "nature": "<natures> 的 id", "goal": "<goals> 的 id（可以不寫）", "reason": "一句完整的句子" }；多人時加 "circles"。',
     }),
     schema: { name: 'submit_scene_gate', schema: GATE_SCHEMA },
     build: (input) => {
-      // 被內容篩選關掉的性質不出現在請求的任何地方：清單裡沒有它，forced 與明寫的設定（性質是它）也不送
+      // 被內容篩選關掉的性質不出現在請求的任何地方：清單裡沒有它，forced 與明寫的設定（性質是它）也不送。
+      // forced 只在是 true 時送（待修 #30：false 會被讀成「不進」的理由）
       const forcedOn = input.natures.some((n) => n.id === 'forced')
       const fixedOn = input.fixed !== undefined && input.natures.some((n) => n.id === input.fixed!.nature)
-      const shown = { ...input, ...(forcedOn ? {} : { forced: undefined }), ...(fixedOn ? {} : { fixed: undefined }) }
+      const shown = { ...input, forced: forcedOn && input.forced ? true : undefined, ...(fixedOn ? {} : { fixed: undefined }) }
       return {
       on: forcedOn ? ['forced'] : [],
       sections: [
-        ['trigger', `${input.trigger.action}：${input.trigger.summary}`], ['natures', input.natures.map((n) => `${n.id}：${n.name}`).join('\n')], ['goals', input.goals.map((g) => `${g.id}：${g.name}`).join('\n') || '（沒有）'],
+        ['trigger', gateTriggerLine(input, forcedOn)], ['natures', input.natures.map((n) => `${n.id}：${n.name}`).join('\n')], ['goals', input.goals.map((g) => `${g.id}：${g.name}`).join('\n') || '（沒有）'],
         ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(shown)],
       ],
       // 場景層的人（M7-context-core 第 8 項）：場景的對方，照場景的順序
@@ -682,30 +714,40 @@ export function sceneRewardPrompt(k: Kernel, input: SceneRewardInput): TaskPromp
     sections: [
       ['settle', input.scene.lines.join('\n')],
       ...saidSection(input.said),
+      // 這一場的人（id：名字；待修 #23）：寫到人的欄位用這裡的 id
+      ['people', peopleLines(scenePeople(input))],
       ['input', json({ ...data, kinds: k.effects.aiKinds() })],
     ],
+    output: rewardOutput(k, 'scene', { said: saidOf(input) !== null }),
   }
 }
 
+const saidOf = (input: SceneRewardInput): string | null => (typeof input.said === 'string' && input.said !== '' ? input.said : null)
+/** 收尾的算回報會寫到的人：這一場的人（主角以外，最多 REWARD_PEOPLE_MAX 位）。 */
+const scenePeople = (input: SceneRewardInput): Array<{ id: string; name: string }> =>
+  (input.scene.people ?? []).filter((p) => p.id !== input.state?.pc).slice(0, REWARD_PEOPLE_MAX).map((p) => ({ id: p.id, name: p.name }))
+
 /** 收尾的算回報的驗證：每一筆要有依據，再交給效果登錄表驗證與夾值（AI 的來源，不是內建的）。 */
 export function sceneRewardCheck(k: Kernel, raw: unknown, input: SceneRewardInput, clampAsked: boolean): TaskCheck<ResolvedEffects> {
-  if (!isRecord(raw) || !Array.isArray(raw.items)) return fail(['reward.items：要是一個陣列'])
+  const said = saidOf(input)
+  // 驗證之前先正規化（rewardFormat.ts 的 normalizeReward：缺 from 補 settle、人的名字換成 id、數量換成整數……；換不了的照舊驗）
+  const norm = normalizeReward(k, raw, { form: 'scene', lines: input.scene.lines, ...(said !== null ? { said } : {}), people: scenePeople(input) })
+  if (!isRecord(norm) || !Array.isArray(norm.items)) return fail(['reward.items：要是一個陣列，交 { "items": [ … ] }'])
   const errors: string[] = []
   const effects: unknown[] = []
-  raw.items.forEach((it, i) => {
+  norm.items.forEach((it, i) => {
     const at = `reward.items[${i}]`
     if (!isRecord(it)) return void errors.push(`${at}：要是一個物件`)
     const { from, ...effect } = it
     effects.push(effect)
-    if (!isRecord(from) || typeof from.source !== 'string') return void errors.push(`${at}.from：每一筆都要有依據（source 與 quote）`)
+    if (!isRecord(from) || typeof from.source !== 'string') return void errors.push(`${at}.from：每一筆都要有依據，寫 { "source": "settle" } 或 { "source": "log"${said !== null ? ' 或 "player"' : ''}, "quote": "照抄的一段字" }`)
     if (from.source === 'settle') return
-    // H14：照抄的那段字要真的在它說的來源裡（log：這一場的摘要；player：主角這一場說的話，待修 0ae）
-    const said = typeof input.said === 'string' && input.said !== '' ? input.said : null
-    if (from.source !== 'log' && !(from.source === 'player' && said !== null)) return void errors.push(`${at}.from.source：只能是 ${said !== null ? 'settle、log 或 player' : 'settle 或 log'}`)
-    const quote = typeof from.quote === 'string' ? from.quote.trim() : ''
+    // H14：照抄的那段字要真的在它說的來源裡（log：這一場的摘要；player：主角這一場說的話，待修 0ae）。比對時不看空白與標點
+    if (from.source !== 'log' && !(from.source === 'player' && said !== null)) return void errors.push(`${at}.from.source：「${String(from.source)}」不是合法的來源，只能是 ${said !== null ? 'settle、log 或 player' : 'settle 或 log'}`)
+    const shown = typeof from.quote === 'string' ? `「${from.quote}」` : '沒有寫'
     if (from.source === 'player') {
-      if (!quote || !said!.includes(quote)) errors.push(`${at}.from.quote：依據的那段字沒有出現在主角這一場說的話裡`)
-    } else if (!quote || !input.scene.lines.some((l) => l.includes(quote))) errors.push(`${at}.from.quote：依據的那段字沒有出現在這一場的摘要裡`)
+      if (!quoteFound(from.quote, said!)) errors.push(`${at}.from.quote：依據的那段字（${shown}）沒有出現在 <said> 裡。照抄裡面的一段字，或改成 { "source": "settle" }（不寫 quote）`)
+    } else if (!input.scene.lines.some((l) => quoteFound(from.quote, l))) errors.push(`${at}.from.quote：依據的那段字（${shown}）沒有出現在 <settle> 裡。照抄其中一行的一段字，或改成 { "source": "settle" }（不寫 quote）`)
   })
   if (errors.length > 0) return fail(errors)
   const pc = input.state.pc ?? 'pc'

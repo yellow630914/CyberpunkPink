@@ -15,7 +15,8 @@
 // 戰鬥（battle fold）與 report.fold 一樣記。
 // 純函式；不用亂數、不看時鐘。
 
-import type { Change, FoldedRef, GameState, Report, TimelineBeat } from '../types'
+import type { Change, FoldedRef, GameState, Report, TimelineBeat, TokenTally } from '../types'
+import { addTokens, readTally, tokensEmpty, zeroTokens } from './tokens'
 
 /** 變更的種類：收掉帶同一個 fold 鍵的報告（coreChanges.ts 註冊）。 */
 export const FOLD_OP = 'report.fold'
@@ -84,6 +85,18 @@ export function foldRefsOf(before: Pick<GameState, 'reports'>, after: Pick<GameS
     for (const f of Array.isArray(r.folded) ? r.folded : []) if (f && typeof f.id === 'string' && f.id !== '') add(f.id, f.chain)
   }
   return out
+}
+
+/**
+ * 收掉的那幾份用掉的 token 加起來（待修 #24；dev/adr/0087 第六節）：before 的 reports 有、after 沒有的，每一份的 narration.usage（它收過的已經併在它自己的 usage 裡，
+ * 所以只加直接被收的這幾份，不會算兩次）。commitReport 把它併進收它的那一份，日誌與封存的合計（logUsage().total）因此不因收合變少（dev/adr/0034「合計不變」）。
+ * 沒收任何一份、或收掉的都沒有用量是 null。
+ */
+export function foldedUsageOf(before: Pick<GameState, 'reports'>, after: Pick<GameState, 'reports'>): TokenTally | null {
+  const kept = new Set(after.reports.map((r) => r.id))
+  let sum = zeroTokens()
+  for (const r of before.reports) if (!kept.has(r.id) && readTally(r.narration?.usage)) sum = addTokens(sum, r.narration!.usage)
+  return tokensEmpty(sum) ? null : sum
 }
 
 /** 收掉這一份報告（id）的那一份（待修 0af）：還在 reports 裡、folded 有這個 id 的；沒有（沒被收、收它的那一份封存了、舊存檔沒記）是 undefined。 */

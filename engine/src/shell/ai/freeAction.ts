@@ -30,6 +30,7 @@ import type { TaskDef, TaskRegistry } from './tasks'
 import { ruleSections } from './compose'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
+import { normalizeReward, peopleLines, quoteFound, rewardOutput, rewardPeople } from './rewardFormat'
 import { objectSchema } from './outputSchema'
 
 const STR = { type: 'string' } as const
@@ -54,6 +55,7 @@ export const RELATE_SCHEMA = objectSchema({
 /**
  * 算回報的輸出格式那一句（0an）。reward 不送結構化輸出：每一筆是一個效果，欄位隨種類變（效果的登錄表沒有欄位的宣告），
  * 列不完的鍵 Anthropic 的 schema 寫不出來（每一層要 additionalProperties: false）。所以格式寫在這一句，回來的字照樣由 check 解析、驗證。
+ * 實際送的是 build 換上的 rewardOutput（rewardFormat.ts；待修 #23：from 的合法來源、整數、<people> 的 id、每一種效果的寫法）；這一句是 spec 的退路。
  */
 export const REWARD_OUTPUT = '用 submit_reward 的格式交出。只回一個 JSON 物件，不要加說明、不要用程式碼區塊：{ "items": [ { "kind": "<種類>", …這個種類的欄位, "from": { "source": "<依據的來源>", "quote": "<照抄的一段字>" } } ] }；玩家明說要的那一筆加 "asked"（照抄玩家的原話）。沒有東西可以給就交 { "items": [] }。'
 
@@ -433,32 +435,38 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       hard: hardList(HARD_ALL, HARD_RESULTS), output: REWARD_OUTPUT,
     },
     // 不送結構化輸出（0an；REWARD_OUTPUT 的說明）
+    // 一般的鏈：<people> 是這一次會寫到的人（id：名字）；輸出那一句照這一局的登錄表列每一種效果的寫法（rewardFormat.ts；待修 #23）
     build: (input) => isSceneReward(input) ? sceneRewardPrompt(k, input) : ({
       sections: [
         ['judgment', `${DEGREE_NAME[input.judgment.degree]}。${input.judgment.reason}${input.judgment.twist ? ` 轉折：${input.judgment.twist}` : ''}`],
         ['player', input.pending.input.text ?? ''],
+        ['people', peopleLines(rewardPeopleOf(k, input))],
         ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
       ],
+      output: rewardOutput(k, 'general'),
       who: actionWho(input.state, input.pending),
     }),
     check: (raw, input, ctx) => {
       // 成人場景的收尾：依據是這一場的摘要（sceneTasks.ts）
       if (isSceneReward(input)) return sceneRewardCheck(k, raw, input, ctx.settings.clamp_asked)
-      if (!isRecord(raw) || !Array.isArray(raw.items)) return { ok: false, errors: ['reward.items：要是一個陣列'] }
+      // 驗證之前先正規化（rewardFormat.ts 的 normalizeReward：缺 from 補 degree、人的名字換成 id、數量換成整數……；換不了的照舊驗）
+      const judgmentText = `${input.judgment.reason}\n${input.judgment.twist}`
+      const playerText = input.pending.input.text ?? ''
+      const norm = normalizeReward(k, raw, { form: 'general', judgment: judgmentText, player: playerText, people: rewardPeopleOf(k, input) })
+      if (!isRecord(norm) || !Array.isArray(norm.items)) return { ok: false, errors: ['reward.items：要是一個陣列，交 { "items": [ … ] }'] }
       const errors: string[] = []
       const effects: unknown[] = []
-      raw.items.forEach((it, i) => {
+      norm.items.forEach((it, i) => {
         const at = `reward.items[${i}]`
         if (!isRecord(it)) return void errors.push(`${at}：要是一個物件`)
         const { from, ...effect } = it
         effects.push(effect)
-        // H14：依據的那段字要真的出現在它說的來源裡（只照成功程度給的不用引用）
-        if (!isRecord(from) || typeof from.source !== 'string') return void errors.push(`${at}.from：H14 每一筆都要有依據（source 與 quote）`)
+        // H14：依據的那段字要真的出現在它說的來源裡（只照成功程度給的不用引用；比對時不看空白與標點）
+        if (!isRecord(from) || typeof from.source !== 'string') return void errors.push(`${at}.from：H14 每一筆都要有依據，寫 { "source": "degree" } 或 { "source": "judgment" 或 "player", "quote": "照抄的一段字" }`)
         if (from.source === 'degree') return
-        const quote = typeof from.quote === 'string' ? from.quote.trim() : ''
-        const haystack = from.source === 'judgment' ? `${input.judgment.reason}\n${input.judgment.twist}` : from.source === 'player' ? (input.pending.input.text ?? '') : null
-        if (haystack === null) errors.push(`${at}.from.source：只能是 degree、judgment、player`)
-        else if (!quote || !haystack.includes(quote)) errors.push(`${at}.from.quote：H14 依據的那段字沒有出現在${from.source === 'judgment' ? '判定' : '玩家的輸入'}裡`)
+        const haystack = from.source === 'judgment' ? judgmentText : from.source === 'player' ? playerText : null
+        if (haystack === null) errors.push(`${at}.from.source：「${String(from.source)}」不是合法的來源，只能是 degree、judgment、player`)
+        else if (!quoteFound(from.quote, haystack)) errors.push(`${at}.from.quote：H14 依據的那段字（${typeof from.quote === 'string' ? `「${from.quote}」` : '沒有寫'}）沒有出現在${from.source === 'judgment' ? ' <judgment> ' : ' <player> '}裡。照抄裡面的一段字，或改成 { "source": "degree" }（不寫 quote）`)
       })
       if (errors.length) return { ok: false, errors }
       const resolved = k.effects.resolve(effects, effectCtx(input, ctx.settings.clamp_asked, 'player'), 'reward.items')
@@ -538,6 +546,20 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   tasks.register(narrate)
   tasks.register(polish)
   tasks.register(relate)
+}
+
+/**
+ * 算回報這一次會寫到的人（<people>；待修 #23）：行動的對象、做的人（不是主角時）、隊上的人，再接掛點 relate.cast 的回答（事件裡登場的人）。
+ * 預覽的範例輸入可能缺欄位或掛鉤問不了：問不了的略過（算關係那一步照舊會問、照舊丟錯）。
+ */
+function rewardPeopleOf(k: Kernel, input: RewardInput): Array<{ id: string; name: string }> {
+  const state = input?.state
+  const pending = input?.pending
+  let extra: string[] = []
+  try {
+    if (state && pending?.input) extra = relateCastAnswers(k, { state, action: pending.input.kind, input: clone(pending.input) })
+  } catch { /* 預覽、範例輸入 */ }
+  return rewardPeople(state, [pending?.input?.target, pending?.actor, ...(state?.party ?? []), ...extra])
 }
 
 /** 判定與算回報的場景層的人（M7-context-core）：對象放第一個，再來是做的人（不是主角時）。 */

@@ -597,6 +597,7 @@ export const useEngine = defineStore('engine', () => {
     const f = loc.facility ? b?.facilities?.[loc.facility]?.name ?? loc.facility : ''
     return [d, loc.block ? b?.name ?? loc.block : '', f].filter(Boolean).join(' · ')
   }
+  const STEP_GONE = '這一步已經不在這條任務鏈上。'
   const chainSteps = computed(() => steps.value)
   const canUndo = computed(() => undoSize.value > 0)
   /**
@@ -891,7 +892,11 @@ export const useEngine = defineStore('engine', () => {
     busy.value = true
     const timer = setInterval(refreshSteps, 120)
     try {
-      const r = await f()
+      // 引擎在 f() 的同步段就換了新的一條鏈（lastRun）：馬上把複本換成新的，不要等 120 毫秒的計時。
+      // 否則 busy 變了引起的重畫會拿「上一條鏈的步驟」去問「這一條鏈」的步驟名與按鈕，引擎丟例外，任務鏈列的渲染中斷，Vue 的樹留下半成品（0as U28）
+      const pending = f()
+      refreshSteps()
+      const r = await pending
       return { status: r.status, ...(r.reason !== undefined ? { reason: r.reason } : {}), ...(r.notices && r.notices.length > 0 ? { notices: r.notices } : {}), reports: r.reports ?? [] }
     } finally {
       clearInterval(timer)
@@ -948,9 +953,14 @@ export const useEngine = defineStore('engine', () => {
   const useRules = (id: string) => run(() => game.useRules(id))
   const reroll = () => run(() => game.reroll())
 
-  const stepActions = (stepId: string): StepActions => game.stepActions(stepId)
-  /** 任務鏈列上一步的白話名字（引擎的 stepName：判定卡用同一份） */
-  const stepName = (stepId: string): string => game.lastRun?.stepName(stepId) ?? stepId
+  /** 這一步現在能按哪些鈕。畫面拿到的步驟清單可能比引擎的鏈舊一拍：引擎找不到那一步會丟例外，渲染中不可以丟，當作都不能按。 */
+  const stepActions = (stepId: string): StepActions => {
+    try { return game.stepActions(stepId) } catch { return { retry: STEP_GONE, useRules: STEP_GONE, reroll: STEP_GONE } }
+  }
+  /** 任務鏈列上一步的白話名字（引擎的 stepName：判定卡用同一份）；查不到（鏈已經換了）回 id，由畫面退回自己的名稱表 */
+  const stepName = (stepId: string): string => {
+    try { return game.lastRun?.stepName(stepId) ?? stepId } catch { return stepId }
+  }
 
   // ---- 判定卡與日誌的即時正文（M7-live-text；引擎的 Game.judging、liveTexts、stopText、rewriteText、cancelJudging） ----
   /** 這一份報告的即時正文（寫作中、失敗、被停掉）；寫好寫回報告之後沒有（畫面改讀報告的正文） */

@@ -315,12 +315,22 @@ describe('邊界：自由行動的鏈 × 量表的效果 × 「玩家要求的�
     expect(meterOf(g.k, g.state, 'hostility', 'f_corp')).toBe(10)
   })
 
-  it('不存在的勢力、少了 key、amount 是小數或字串：驗證不過算失敗，自動重試帶 <previous_error>（引用欄位的路徑）；都失敗後走退路（參考範圍的一半）', async () => {
+  it('amount 是小數或數字的字串：驗證前換成整數（四捨五入；待修 #23，dev/adr/0087 第三節），第一次就過', async () => {
+    for (const amount of [2.5, '3']) {
+      const reply = { json: { items: [item({ kind: 'favor', key: 'f_gang', amount, asked: ASKED })] } }
+      const { game: g, fake } = city({ ai: { ai: 1, clamp_asked: 0, retry: { reward: 1 } }, fake: { byTask: { judge: [judgeOk({ degree: 'success' })], reward: [reply, reply] } } })
+      const before = favorOf(g.state, g.k)
+      const { run } = await g.act({ kind: 'schmooze', text: TEXT })
+      expect(fake!.requestsFor('reward'), String(amount)).toHaveLength(1)
+      expect(run.step('reward').status, String(amount)).toBe('done')
+      expect(favorOf(g.state, g.k) - before, String(amount)).toBe(3)
+    }
+  })
+
+  it('不存在的勢力、少了 key（勢力分開記的不猜）、不存在的人：驗證不過算失敗，自動重試帶 <previous_error>（引用欄位的路徑）；都失敗後走退路（參考範圍的一半）', async () => {
     const bads = [
       { kind: 'favor', key: 'f_nobody', amount: 3 },
       { kind: 'favor', amount: 3 },
-      { kind: 'favor', key: 'f_gang', amount: 2.5 },
-      { kind: 'favor', key: 'f_gang', amount: '3' },
       { kind: 'loyalty', key: 'npc_nobody', amount: 3 },
     ]
     for (const bad of bads) {

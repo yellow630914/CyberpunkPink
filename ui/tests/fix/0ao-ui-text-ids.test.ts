@@ -1,4 +1,4 @@
-// 0ao：畫面不露內部 id 與開發註記（U6、U7、U12～U17、U21～U23）。不變式 (待編號)。
+// 0ao：畫面不露內部 id 與開發註記（U6、U7、U12～U17、U21～U23）。沒有新增不變式。
 import { describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'

@@ -143,6 +143,12 @@ export type AiEvent =
   | { type: 'thinking'; text: string }
   | { type: 'tool_call'; id: string; name: string; args: unknown }
   | { type: 'tool_result'; id: string; result: unknown }
+  /**
+   * 連線還活著、但這一刻沒有字可以送（待修 #32；dev/adr/0087 第七節）：服務商收到 message_start、ping、區塊的開始或結束時送。
+   * phase 是 thinking：模型開始了一段不串流內容的思考（Anthropic 的思考 display: omitted），runTask 改用思考的閒置上限（THINKING_IDLE_MS），
+   * 直到 phase 是 answer 的 alive 或任何有內容的事件；沒有 phase 的（ping）不改上限。只重設計時，沒有內容
+   */
+  | { type: 'alive'; phase?: 'thinking' | 'answer' }
   | {
     type: 'done'
     stop: 'end' | 'refusal' | 'max_tokens'

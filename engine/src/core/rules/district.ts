@@ -1034,6 +1034,8 @@ export function registerDistrictRules(k: DK, effects: EffectRegistry, conditions
   const noteOf = (notice: string): { effect: null; note: Omit<ClampNote, 'path'> } => ({ effect: null, note: { from: 'district_state', to: null, notice } })
   const effect: EffectDef<DistrictStateEffect> = {
     kind: 'district_state', owner: 'core',
+    // 算回報的輸出那一句列的寫法（待修 #23；dev/adr/0087）
+    guide: { name: '區域狀態', fields: { state: '區域狀態的 id（資料裡有的）', hours: '選填，1 以上的整數（小時），不寫照這一種的天數', why: '選填，一句話：為什麼' } },
     validate: (raw, ctx) => effectProblems(raw, ctx.content),
     clamp: (e, ctx: EffectStepCtx) => {
       const def = defOf(e.state)

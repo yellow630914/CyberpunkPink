@@ -55,7 +55,7 @@ function rawMessage(e: unknown, secret?: string): string {
 }
 
 const STATUS_TEXT: Record<string, string> = {
-  auth: '金鑰錯誤、沒有權限，或帳單有問題',
+  auth: '金鑰錯誤或沒有權限（也可能是帳單有問題）',
   bad_request: '請求不被接受（模型名稱、參數或請求大小有問題）',
   rate_limit: '太多請求，或用量到上限了',
   overloaded: '服務暫時不行',
