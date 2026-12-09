@@ -7,7 +7,7 @@
 // 重擺的亂數：deriveRng(state.rng, 'sites/area/<id>/<第幾次進去>')，報告帶 { op: 'rng', advance: 1 }：同一個存檔、同一次進去擺出來一樣。
 
 import type { BattleSetup, Change, GameState, GridCtx, GridEffect, GridSheetCtx, GridUse, Kernel, MapInstance, MarkerDef, ReportDraft, ReportTrigger, SheetDef, SpecialMapEntry, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, clone, closeMap, deriveRng, districtStates, effectCtx, gridHere, instanceDef, isRecord, isSafeInt, isStreetMapKind, openMap, pointKey, restDone, rollCheck, sleepChanges, sleepGate, toMinutes, weekNumberOf } from '../../core'
+import { ActionBlocked, DEGREE_NAME, clone, closeMap, deriveRng, districtStates, effectCtx, formatDuration, gridHere, instanceDef, isRecord, isSafeInt, isStreetMapKind, openMap, pointKey, restDone, rollCheck, sleepChanges, sleepGate, toMinutes, weekNumberOf } from '../../core'
 import type { AreaEntity, AreaTrap } from './areas'
 import { OPENED, STATE_KEY, WEEK, areaFloorId, areaFloorName, areaMapIdAt, areaOf, areaRules, areasOf, isKept, lightingOf, mapOfArea } from './areas'
 import { NO_STREET, beat, draftOf, endDraft, entryBlock, placeName, revealed } from './enter'
@@ -453,7 +453,7 @@ export function campBlock(k: Kernel, state: GameState): string | null {
   const gap = areaRules(k).camp_gap_hours * 60
   if (last !== undefined && gap > 0) {
     const since = toMinutes(state.time) - last
-    if (since < gap) return `距上次在營地睡一覺才過了 ${Math.max(0, Math.floor(since / 60))} 小時，至少要隔 ${areaRules(k).camp_gap_hours} 小時；累了的話先短休。`
+    if (since < gap) return `剛在營地睡醒，要再過 ${formatDuration(Math.ceil(gap - since))}才能再睡；累了可以先短休。`
   }
   return sleepGate(k, state, CAMP_KIND)
 }

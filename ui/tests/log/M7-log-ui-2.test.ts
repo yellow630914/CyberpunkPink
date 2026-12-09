@@ -146,6 +146,13 @@ describe('ES 封存的紀錄', () => {
     expect(row.prose).toEqual(['第一段', '第二段'])
     expect(row.changes).toEqual([])
   })
+  it('archiveRows 的地點是做完之後在哪（0au）：看下一則動身前的位置；最後一則看 after，沒給用自己的', () => {
+    const at = (district: string, id: string) => entry(id, { location: { district } })
+    const list = [at('hive', 'r1'), at('market', 'r2'), at('docks', 'r3')]
+    const name = (loc: { district?: string }) => loc.district ?? ''
+    expect(archiveRows(list, name).map((r) => r.place)).toEqual(['docks', 'docks', 'market'])
+    expect(archiveRows(list, name, { district: 'roof' }).map((r) => r.place)).toEqual(['roof', 'docks', 'market'])
+  })
   it('沒有正文時畫簡述；思考、沒過格式檢查的原因、成人、收回、用量都帶過來', () => {
     const usage = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 }
     const [a, b] = archiveRows([entry('r1'), entry('r2', { text: '字', unchecked: ['含 HP 數字'], thinking: { text: '想了想' }, adult: true, retracted: true, usage })], () => '')

@@ -503,10 +503,10 @@ describe('任務區域的長休與營地（1644、1645）', () => {
     enterArea(g, 'a_camp', 'F3')
     use(g, 'sites.camp')
     const u = usesHere(g).find((x) => x.id === 'sites.camp')!
-    expect(u.block).toMatch(/距上次在營地睡一覺才過了 0 小時，至少要隔 16 小時/)
+    expect(u.block).toMatch(/剛在營地睡醒，要再過 16 小時才能再睡/)
     expect(() => use(g, 'sites.camp')).toThrow(ActionBlocked)
     commit(g, [{ op: 'time', minutes: 15 * 60 }])
-    expect(() => use(g, 'sites.camp')).toThrow(/才過了 15 小時/)
+    expect(() => use(g, 'sites.camp')).toThrow(/剛在營地睡醒，要再過 1 小時才能再睡/)
     commit(g, [{ op: 'time', minutes: 60 }])
     expect(usesHere(g).find((x) => x.id === 'sites.camp')!.block).toBeNull()
     expect(use(g, 'sites.camp')[0]!.outcome.result).toBe('camped')

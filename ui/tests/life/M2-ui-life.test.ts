@@ -391,11 +391,11 @@ describe('休息與住處（引擎的 rest）', () => {
     expect(minutesOf(e)).toBe((g.state.time.day - 1) * 1440 + g.state.time.hour * 60 + g.state.time.minute)
     // 剛睡完：每一個選項都是灰的，原因是引擎的那一句
     const why = e.rest.sleepBlock()
-    expect(why).toContain('距上次睡一覺')
+    expect(why).toContain('剛睡醒，要再過')
     expect(e.rest.options().every((o) => o.block === why)).toBe(true)
     const h = await html(pinia, RestDialog)
     expect(h).toContain('data-sleep-why')
-    expect(strip(h)).toContain('距上次睡一覺')
+    expect(strip(h)).toContain('剛睡醒，要再過')
     expect((await e.rest.sleep('wild')).reason).toBe(why)
   })
 
@@ -418,7 +418,12 @@ describe('休息與住處（引擎的 rest）', () => {
     expect(e.money.cred).toBe(cred0 - res.deposit)
     expect(e.rest.home()).toMatchObject({ id: 'res_t', rent: 100, deposit: 200, arrears: 0, locked: false })
     expect(e.rest.residences()[0]!.block_reason).toContain('已經租著')
-    expect(strip(await html(pinia, RestDialog))).toContain('出租屋')
+    const dlg = await html(pinia, RestDialog)
+    expect(strip(dlg)).toContain('出租屋')
+    // 0au：現在住的那一列標「你住這裡」、不給租（沒有租的鈕）
+    expect(dlg).toContain('data-res-current')
+    expect(strip(dlg)).toContain('你住這裡')
+    expect(dlg).not.toContain('data-rent-btn="res_t"')
     // 在自己的住處：引擎列睡一覺與喘口氣
     const ids = e.world.grid()!.here.uses.map((u) => u.id)
     expect(ids).toEqual(expect.arrayContaining(['rest.sleep', 'rest.breath']))

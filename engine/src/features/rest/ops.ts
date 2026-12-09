@@ -147,7 +147,7 @@ export function sleepGapBlock(k: Kernel, state: GameState): string | null {
   const gap = restRules(k).sleep_gap_hours * 60
   if (rest.lastSleep !== null && gap > 0) {
     const since = toMinutes(state.time) - rest.lastSleep
-    if (since < gap) return `距上次睡一覺才過了 ${spanText(since)}，至少要隔 ${spanText(gap)}（還要等 ${spanText(gap - since)}）；累了的話先喘口氣。`
+    if (since < gap) return `剛睡醒，要再過 ${spanText(gap - since)}才能再睡；累了可以先喘口氣。`
   }
   return null
 }
