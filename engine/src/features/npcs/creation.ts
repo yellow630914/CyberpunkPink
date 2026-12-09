@@ -6,6 +6,8 @@
 //   提交時：存進生成人的資料、變成角色、認識（建關係條目）、進名單（升格）、記一句關係、親密度照資料寫的。
 //   hostility：帶著敵對值——所屬勢力的敵對值加這麼多（那個量表是別的功能定義的，沒裝或這個人沒有勢力時寫進提醒）；生成的人也記一個旗標 lifepath:<role>。
 //   roster: true：把這個人的 id 交給 creation 寫進主角的 ext.origin.roster（roster 在 creation.commit 之後把那一欄的人放進名冊）。
+// 生成的人的 id 讀 pick 的 npc_id（creation 決定；0am），沒有時才退回 lifepathNpcId。
+// 另一條 pick 帶 partner_from（指向某張表）與 partner_times（和主角幾次）時，那張表生成的人也記一筆性經歷（actor.ext.sex_record，和主角的 people 對得上）。
 // 這個功能只用 notes 說明沒做成的事，不擋草稿（內容的格式在載入時已經查過）。
 
 import type { Actor, Change, GameState, Kernel, OriginEntry } from '../../core'
@@ -22,8 +24,14 @@ type Role = keyof typeof ROLES
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v)
 
-/** 生成的人的 id：每張表最多一位，所以用表的名字。 */
+/**
+ * 舊的退路：pick 沒帶 npc_id 時（舊的呼叫端、舊存檔的重算）才用。id 的規則只有建角一處（features/creation 的 lifepathPersonId），
+ * 平常讀 pick 的 npc_id（0am；dev/adr/0085 第三節）；這裡留的是同一個舊規則：每張表最多一位，所以用表的名字。
+ */
 export const lifepathNpcId = (table: string): string => `gen_lp_${table}`
+
+/** 建角放進去的主角，id 固定是 pc（features/creation 的第 5 步與 buildCreationReport）。 */
+const PC = 'pc'
 
 /** 這個人住在哪一區：出身的住處是一個街區或一區的 id 就用它，查不到用現在站的那一區，再沒有就是空的（不進任何一區的名單）。 */
 function homeDistrict(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'location'>, originId: string | undefined): string {
@@ -44,6 +52,8 @@ export function answerCreation(k: Kernel, p: Payload, deps: { buildActor: (n: Np
   const notes: string[] = []
   const taken = takenNames(k, p.state)
   const names = new Set<string>()
+  /** 這一份回答真的生成了的人：表 → id */
+  const made = new Map<string, string>()
   const district = homeDistrict(k, p.state, p.draft.origin)
 
   p.picks.forEach((pick, index) => {
@@ -67,7 +77,7 @@ export function answerCreation(k: Kernel, p: Payload, deps: { buildActor: (n: Np
       faction = undefined
     }
 
-    const id = lifepathNpcId(table)
+    const id = isText(pick.npc_id) ? pick.npc_id : lifepathNpcId(table)
     const npc = generateNpc(k, p.state, district, `lifepath:${table}`, { id, kind: 'citizen', ...(faction !== undefined ? { faction } : {}), taken })
     if (!npc) {
       notes.push(`「${text}」的人物沒有生成：內容篩選把可以生成的性別都關掉了。`)
@@ -95,7 +105,18 @@ export function answerCreation(k: Kernel, p: Payload, deps: { buildActor: (n: Np
       else changes.push({ op: 'meter', kind: 'hostility', key: faction, delta: spec.hostility })
     }
     if (spec.roster === true) roster.push(id)
+    made.set(table, id)
   })
+
+  // 性經歷連到這一位（pick 的 partner_from、partner_times；0am）：主角那一邊由建角寫，這一位自己的性經歷（actor.ext.sex_record，
+  // LEWD_SYSTEM 3.4 節「主角、夥伴、NPC 各有一份」；格式照 scene 的 sexRecordOf）記和主角的 times 次，people 的鍵是主角。
+  // 只有這一份回答真的生成了那個人才寫（沒有生成的，建角那邊已經寫了提醒）。
+  for (const pick of p.picks) {
+    if (!isRecord(pick) || !isText(pick.partner_from) || !isInt(pick.partner_times) || pick.partner_times < 1) continue
+    const id = made.get(pick.partner_from)
+    if (id === undefined) continue
+    changes.push({ op: 'actor.ext', id, key: 'sex_record', value: { partners: 1, times: pick.partner_times, service_times: 0, people: { [PC]: pick.partner_times } } })
+  }
 
   return took.length > 0 ? { took, changes, roster, notes } : undefined
 }

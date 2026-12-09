@@ -47,3 +47,9 @@ CHARACTER 第 3 節：「那件事」附一則線索；性經歷「可能連到�
 - 總覽頁（`lifepathSummary`）多兩種結果：`clue`（「一則線索：…」）、`partner`（「對象裡有那位舊情人」）。介面只顯示 `text`，不用改。
 - 欄位表多 `clue`（`text` 必填）與 `partner_from`（只在有 `sex_record` 時寫）。
 - 沒做（工單第 6 節）：npcs 改讀 `npc_id`；共用的「那件事」六條的線索與其餘出身的專屬選項（等做內容時補）；「一條生活系列的開頭」（等系列的引擎種類）；線索池做好之後要不要給生命軌跡的線索固定的 id。
+
+## 後記（2026-12-09，0am）
+
+- npcs 已改讀選擇上的 `npc_id`（沒有時退回 `gen_lp_<表>`，存檔相容）。
+- 對方 NPC 也記一筆 `actor.ext.sex_record`（只記和主角幾次，`people: { pc: n }`）；次數由建角給的 `partner_times` 帶過去，規則只有一份。
+- `origin.lifepath_extra` 載入時檢查每個 id 都存在。

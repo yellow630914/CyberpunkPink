@@ -45,7 +45,7 @@ export const PARTNER_TABLES = ['family', 'incident', 'friend', 'enemy', 'ex', 'w
 
 /**
  * 這一張表的條目生成的人的 id（0ad；dev/adr/0085）。每張表最多選一條，所以用表的名字。creation 決定、經掛點 creation.step 的 pick 的 npc_id 告訴回答的功能；
- * npcs 現在自己算同一個規則（features/npcs/creation.ts 的 lifepathNpcId），之後改讀 npc_id。
+ * npcs 讀 pick 的 npc_id（0am），沒有時才退回舊規則（features/npcs/creation.ts 的 lifepathNpcId，存檔相容）。
  */
 export const lifepathPersonId = (table: LifepathTable): string => `gen_lp_${table}`
 
@@ -214,6 +214,15 @@ export function entryProblems(e: Record<string, unknown>): string[] {
 }
 
 export const lifepathRefs = (e: LifepathEntry): Array<[string, string]> => (e.origins ?? []).map((o) => ['origin', o] as [string, string])
+
+/** ready 的檢查（擋載入；0am）：出身的 lifepath_extra 列的每個 id 都要是存在的 lifepath_entry，寫錯的（拼錯、條目被刪）不會悄悄變成沒人看得到的選項。 */
+export function originExtraProblems(k: Pick<Kernel, 'content'>): string[] {
+  const out: string[] = []
+  for (const o of k.content.list<OriginEntry>('origin')) {
+    for (const id of o.lifepath_extra ?? []) if (!k.content.has(LIFEPATH_KIND, id)) out.push(`origin/${o.id}：lifepath_extra 引用了不存在的生命軌跡選項 ${id}`)
+  }
+  return out
+}
 
 // ---- 看得到哪些 ----
 
@@ -386,6 +395,7 @@ export interface LifepathAsk {
 
 /**
  * 提交時問掛點 creation.step（step: 'lifepath'）：picks 是每一條選的結果（加上 table、entry、text 三個鍵；帶 npc 的再加 npc_id：那個人要用的 id，0ad），
+ * 帶 partner_from 的 pick（性經歷連到那一位）多 partner_times：那一位自己的性經歷記幾次，和主角 people 裡的數一樣（0am）。
  * 好幾個功能的回答合起來；沒有人認得的 npc、tendency、axis、bridge 寫進提醒。草稿一條都沒選也要問（出身的固定傾向與豔名、自己挑的潛在性癖）。
  * actorExt 是放進主角時 actor.ext 已經有的東西（唯讀）。
  */
@@ -395,7 +405,9 @@ export function askLifepath(k: Pick<Kernel, 'hooks' | 'content'>, state: GameSta
   const picks = chosen.map((c) => {
     const { hostility, ...rest } = clone(c.entry.result)
     const npc = rest.npc !== undefined && hostility !== undefined && rest.npc.hostility === undefined ? { ...rest.npc, hostility } : rest.npc
-    return { table: c.table, entry: c.entry.id, text: c.text, ...rest, ...(npc ? { npc, npc_id: lifepathPersonId(c.table) } : {}) }
+    // 連到那一位的性經歷：多給那一位自己的性經歷要記幾次（和主角 people 裡的同一個數），回答的功能不必再算一次（0am）
+    const link = rest.partner_from !== undefined && rest.sex_record !== undefined ? { partner_times: partnerTimes({ partners: rest.sex_record.partners ?? 0, times: rest.sex_record.times ?? 0 }) } : {}
+    return { table: c.table, entry: c.entry.id, text: c.text, ...rest, ...link, ...(npc ? { npc, npc_id: lifepathPersonId(c.table) } : {}) }
   })
   const out: LifepathAsk = { ext: {}, changes: [], roster: [], notes: [] }
   const took = new Set<number>()

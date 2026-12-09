@@ -10,7 +10,7 @@ import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel
 import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, DEFAULT_ORGANS, GENDER_IDS, genderBodyProblem, isGender, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, isRecord, joinSentences, perkGrantChanges, formatCtx } from '../../core'
 import { abilitiesStepBlock, askStep, cyberStepBlock, dedupeExt, gearStepBlock, leftoverCash, pointsSpent } from './body'
 import type { BodyStep } from './body'
-import { CLUE_EFFECT, LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary } from './lifepath'
+import { CLUE_EFFECT, LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary, originExtraProblems } from './lifepath'
 import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
 import { bodyBlock, installBody, normalizeBody } from './lookBody'
 import { PRIVATE_ACTION, normalizePrivate, privateBlock } from './lookPrivate'
@@ -427,7 +427,7 @@ export const creationFeature: Feature = {
   },
   ready(k) {
     // creation_rule 的 cyber_point_price、cyber_install_mult、gear_point_price、gear_grade_max、gear_kinds 的格式在核心的內容檢查（M4-core-gaps 第 9 項）
-    const problems: string[] = [...originFixerProblems(k)]
+    const problems: string[] = [...originFixerProblems(k), ...originExtraProblems(k)]
     // 生命軌跡：結果引用的傾向標籤、勢力要查得到；已經有功能註冊的效果種類，格式要對（沒註冊的留到提交時寫進提醒）
     const fxCtx = formatCtx(k)
     for (const e of k.content.list<LifepathEntry>(LIFEPATH_KIND)) {

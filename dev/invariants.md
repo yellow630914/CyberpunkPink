@@ -3980,3 +3980,13 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2802 | **生成的人的 id 由建角決定**：帶 `npc` 的 pick 多一個 `npc_id` = `gen_lp_<表>`（`lifepathPersonId`），和 npcs 既有的規則一樣；沒有 `npc` 的 pick 不帶。回答 `creation.step` 的功能放進的人就是這個 id | dev/adr/0085 第三節；CHARACTER 5.5 節 | `tests/features/0ad-lifepath.test.ts` |
 | 2803 | **總覽頁多兩種結果**：`clue` 寫「一則線索：<照出身換好的那句>」，沒人註冊 `rumor` 時寫明不會生效；`partner` 只在指的那張表選了有人的條目時寫「對象裡有那位<表的稱呼>」 | dev/adr/0085；CHARACTER 5.5 節 | `tests/features/0ad-lifepath.test.ts` |
 | 2804 | **出身專屬的選項（`origin.lifepath_extra`）**：正式包每一條專屬條目只被一個出身認領、沒有換說法表，只有那個出身看得到（別的出身選它被擋「是別的出身才有的選項。」）；試接線的兩條在蜂巢（`lp_hive_tower_nine`）與地下層（`lp_under_radio_names`）。資料在 LIFEPATH 第 9 節，轉換器把它們接在共用條目後面並改寫 `origin.json` 的 `lifepath_extra`（跑兩次結果一樣）。正式包的性經歷三條（有經驗的）都 `partner_from: ex` | dev/adr/0085 第四節；LIFEPATH 第 8、9 節 | `tests/long/formal-lifepath.test.ts`、`tools/import/tests/test_imp60.py` |
+
+## 0am（生命軌跡與 npcs 的後續三件；dev/待修清單.md 0am；dev/work/0am.md；編號暫編，提交時重排）
+
+測試在 `tests/features/0am-lifepath-npc.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2805 | **生成的人的 id 只有建角一處規則**：npcs 回答 `creation.step`（lifepath）時，每一條帶 `npc` 的人用 pick 的 `npc_id`（人、關係、親密度、名冊都是這個 id）；pick 沒帶 `npc_id`（舊的呼叫端）才退回舊規則 `gen_lp_<表>`（存檔相容） | dev/adr/0085 第三節；待修清單 0am | `tests/features/0am-lifepath-npc.test.ts` |
+| 2806 | **`origin.lifepath_extra` 載入時查 id**：每個 id 都要是存在的 `lifepath_entry`，寫錯的擋載入（`origin/<出身>：lifepath_extra 引用了不存在的生命軌跡選項 <id>`，一次列出全部），沒寫或空陣列照過 | CHARACTER 第 2 節；dev/adr/0085 第四節 | `tests/features/0am-lifepath-npc.test.ts` |
+| 2807 | **性經歷連到那一位時，對方 NPC 也記一筆**：`partner_from` 指的那張表真的生成了人時，那個人的 `actor.ext.sex_record` = `{ partners: 1, times: n, service_times: 0, people: { pc: n } }`，`n` 和主角 `people` 裡的數同一個（`partnerTimes`，建角算好放在 pick 的 `partner_times`，npcs 不重算）；不連的情況（那張表跳過、選了沒有人的條目、性經歷沒寫 `partner_from`、沒裝 npcs）不記 | LEWD_SYSTEM 3.4 節；NPC_SYSTEM 8.1 節；DATA 第 8 節；dev/adr/0085 第二節 | `tests/features/0am-lifepath-npc.test.ts` |
