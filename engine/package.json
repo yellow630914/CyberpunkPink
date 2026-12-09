@@ -11,7 +11,8 @@
     "test:smoke": "vitest run tests/smoke && vitest run --config vitest.long.config.ts",
     "typecheck": "tsc --noEmit",
     "layers": "vitest run tests/core/layers.test.ts",
-    "check-pack": "node scripts/run-check-pack.mjs"
+    "check-pack": "node scripts/run-check-pack.mjs",
+    "test:real-ai": "node scripts/run-real-ai.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

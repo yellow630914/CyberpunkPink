@@ -1,0 +1,183 @@
+// 0s 真 AI 白箱的共用工具（dev/work/0s-handoff.md）：真的 Anthropic 服務商（ui/src/ai/providers/anthropic.ts，玩家用的同一份程式）、
+// 每一次請求的帳本（任務、模型、token、花費、耗時、停止原因、錯誤分類）、正式世界的 Game、報告寫檔。
+//
+// 金鑰的規矩：只從環境變數 CPP_API_KEY 讀；不印、不寫檔、不進快照。這裡沒有任何地方把它轉成字串輸出；
+// leakCheck 只回傳「有沒有出現」（布林），不回傳內容。
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { Game } from '../../src'
+import type { AiEvent, AiRequest, Provider, ProviderFactory, ProviderSource } from '../../src'
+import { RULES_PACK } from '../../data'
+import { allFeatures } from '../../src/features'
+import { makeAnthropic } from '../../../ui/src/ai/providers/anthropic'
+
+export const HAS_KEY = typeof process.env.CPP_API_KEY === 'string' && process.env.CPP_API_KEY.length > 0
+const KEY = (): string => process.env.CPP_API_KEY ?? ''
+
+export const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Record<string, unknown>[]> }
+
+/** 每百萬 token 的美金（claude-api 技能 2026-11-03 的表；cache 讀 0.1 倍、寫 1.25 倍）。Haiku 5.5 是 10 萬 token 以內的價。 */
+export const PRICE: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }> = {
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+}
+
+export const MODEL_SMALL = 'claude-haiku-5-5'
+
+export interface LedgerRow {
+  /** 第幾次請求（從 1 起） */
+  n: number
+  /** 當下的步驟名（Ledger.step 設的） */
+  step: string
+  task: string
+  chain?: string
+  chainStep?: string
+  attempt: number
+  adult: boolean
+  source: string
+  model: string
+  served?: string
+  ms: number
+  stop?: string
+  refusal?: string
+  error?: string
+  input: number
+  output: number
+  cacheRead: number
+  cacheWrite: number
+  usd: number
+  /** 回的字數（text 事件合計） */
+  chars: number
+}
+
+export function costOf(model: string, u: { input: number; output: number; cacheRead: number; cacheWrite: number }): number {
+  const p = PRICE[model] ?? PRICE['claude-opus-5-5']!
+  return (u.input * p.input + u.output * p.output + u.cacheRead * p.cacheRead + u.cacheWrite * p.cacheWrite) / 1_000_000
+}
+
+/** 帳本：包住服務商工廠，每一次請求記一列。 */
+export class Ledger {
+  rows: LedgerRow[] = []
+  current = '（開局前）'
+  step(name: string): void {
+    this.current = name
+  }
+
+  wrap(factory: ProviderFactory): ProviderFactory {
+    return (source: ProviderSource): Provider => {
+      const inner = factory(source)
+      const ledger = this
+      return {
+        source: inner.source,
+        get supports() { return inner.supports },
+        async *request(req: AiRequest, signal: AbortSignal): AsyncIterable<AiEvent> {
+          const t0 = Date.now()
+          const row: LedgerRow = {
+            n: ledger.rows.length + 1, step: ledger.current, task: req.task, ...(req.meta.chain ? { chain: req.meta.chain } : {}), ...(req.meta.step ? { chainStep: req.meta.step } : {}),
+            attempt: req.meta.attempt, adult: req.adult === true, source: source.name, model: source.model, ms: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0, chars: 0,
+          }
+          ledger.rows.push(row)
+          try {
+            for await (const ev of inner.request(req, signal)) {
+              if (ev.type === 'text') row.chars += Array.from(ev.text).length
+              if (ev.type === 'done') {
+                row.stop = ev.stop
+                if (ev.model) row.served = ev.model
+                if (ev.refusal) row.refusal = ev.refusal.category ?? '（沒有類別）'
+                if (ev.usage) {
+                  row.input = ev.usage.input; row.output = ev.usage.output
+                  row.cacheRead = ev.usage.cacheRead ?? 0; row.cacheWrite = ev.usage.cacheWrite ?? 0
+                  row.usd = costOf(row.served ?? row.model, row)
+                }
+              }
+              yield ev
+            }
+          } catch (e) {
+            row.error = `${(e as { kind?: string }).kind ?? "unknown"}：${(e as Error).message ?? ""} ${((e as { details?: string[] }).details ?? []).join(" / ")}`.slice(0, 400)
+            throw e
+          } finally {
+            row.ms = Date.now() - t0
+          }
+        },
+        ...(inner.listModels ? { listModels: inner.listModels.bind(inner) } : {}),
+      }
+    }
+  }
+
+  totals(rows = this.rows) {
+    const t = { calls: rows.length, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0, ms: 0, errors: 0, refusals: 0 }
+    for (const r of rows) {
+      t.input += r.input; t.output += r.output; t.cacheRead += r.cacheRead; t.cacheWrite += r.cacheWrite; t.usd += r.usd; t.ms += r.ms
+      if (r.error) t.errors++
+      if (r.stop === 'refusal') t.refusals++
+    }
+    return t
+  }
+
+  byStep(): Array<{ step: string; calls: number; tasks: string; usd: number; tokens: number; errors: number }> {
+    const out = new Map<string, LedgerRow[]>()
+    for (const r of this.rows) out.set(r.step, [...(out.get(r.step) ?? []), r])
+    return [...out.entries()].map(([step, rs]) => {
+      const t = this.totals(rs)
+      return { step, calls: t.calls, tasks: [...new Set(rs.map((r) => r.task))].join('、'), usd: t.usd, tokens: t.input + t.output + t.cacheRead + t.cacheWrite, errors: t.errors }
+    })
+  }
+}
+
+export interface RealOpts {
+  /** 主力的模型（預設 Haiku 5.5；必要的判定才換大模型） */
+  main?: string
+  small?: string
+  /** 疊在預設上的 AI 設定（cpp-ai-v1 的形狀） */
+  ai?: Record<string, unknown>
+  seed?: number
+}
+
+/** 正式世界、真的 Anthropic 服務商、帳本包著。沒有金鑰時不要呼叫（describe.skipIf(!HAS_KEY)）。 */
+export function realGame(ledger: Ledger, o: RealOpts = {}): Game {
+  const src = (name: string, model: string): ProviderSource => ({ name, provider: 'anthropic', model, apiKey: KEY() })
+  const sources = { 主力: src('主力', o.main ?? MODEL_SMALL), 便宜的小模型: src('便宜的小模型', o.small ?? MODEL_SMALL) }
+  return new Game({
+    features: allFeatures(),
+    content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never,
+    strict: true,
+    ai: { ai: true, ...o.ai },
+    sources,
+    fakeProvider: null,
+    providers: { anthropic: ledger.wrap(makeAnthropic({ pageProtocol: 'https:' }, new Set())) },
+  } as never)
+}
+
+/** 這段文字裡有沒有出現金鑰（只回布林，不回內容）。 */
+export function leaks(text: string): boolean {
+  const k = KEY()
+  return k.length > 8 && text.includes(k)
+}
+
+const fmt = (n: number, d = 4) => n.toFixed(d)
+
+/** 把帳本寫成 markdown（dev/reports/0s-runs/<name>.md）；回傳路徑。寫之前確認沒有金鑰。 */
+export function writeLedger(name: string, ledger: Ledger, extra: { title: string; notes?: string[]; steps?: string[] }): string {
+  const t = ledger.totals()
+  const lines: string[] = []
+  lines.push(`# ${extra.title}`, '', `自動產生（tests/real-ai；${new Date().toISOString()}）。金額照 tests/real-ai/kit.ts 的價目表估。`, '')
+  lines.push('## 合計', '', '| 呼叫 | input | output | cache 讀 | cache 寫 | 錯誤 | 拒絕 | 耗時（秒） | 估計花費（US$） |', '|---|---|---|---|---|---|---|---|---|')
+  lines.push(`| ${t.calls} | ${t.input} | ${t.output} | ${t.cacheRead} | ${t.cacheWrite} | ${t.errors} | ${t.refusals} | ${(t.ms / 1000).toFixed(1)} | ${fmt(t.usd)} |`, '')
+  if (extra.steps?.length) lines.push('## 步驟', '', ...extra.steps.map((s, i) => `${i + 1}. ${s}`), '')
+  lines.push('## 每一步', '', '| 步驟 | 呼叫 | 任務 | token | 錯誤 | US$ |', '|---|---|---|---|---|---|')
+  for (const s of ledger.byStep()) lines.push(`| ${s.step} | ${s.calls} | ${s.tasks} | ${s.tokens} | ${s.errors} | ${fmt(s.usd)} |`)
+  lines.push('', '## 每一次請求', '', '| # | 步驟 | 任務 | 鏈/步 | 試 | 成人 | 模型 | ms | 停 | in | out | c讀 | c寫 | 字 | 錯誤 |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+  for (const r of ledger.rows) {
+    lines.push(`| ${r.n} | ${r.step} | ${r.task} | ${r.chain ?? ''}/${r.chainStep ?? ''} | ${r.attempt} | ${r.adult ? '是' : ''} | ${r.served ?? r.model} | ${r.ms} | ${r.stop ?? ''}${r.refusal ? `(${r.refusal})` : ''} | ${r.input} | ${r.output} | ${r.cacheRead} | ${r.cacheWrite} | ${r.chars} | ${(r.error ?? '').replace(/\|/g, '/')} |`)
+  }
+  if (extra.notes?.length) lines.push('', '## 觀察', '', ...extra.notes.map((s) => `- ${s.replace(/\n/g, ' ')}`))
+  const text = lines.join('\n') + '\n'
+  if (leaks(text)) throw new Error('帳本裡出現了金鑰，不寫檔')
+  const dir = fileURLToPath(new URL('../../../dev/reports/0s-runs/', import.meta.url))
+  mkdirSync(dir, { recursive: true })
+  const path = `${dir}${name}.md`
+  writeFileSync(path, text)
+  return path
+}

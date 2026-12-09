@@ -6,7 +6,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
-    exclude: ['tests/pending/**', 'tests/long/**', 'node_modules/**'],
+    exclude: ['tests/pending/**', 'tests/long/**', 'tests/real-ai/**', 'node_modules/**'],
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },
