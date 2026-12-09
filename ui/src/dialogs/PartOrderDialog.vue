@@ -63,7 +63,7 @@ async function order() {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="委託台" :sub="view.desk ? `${view.desk.name}・${brandName(view.desk.brand)}` : '不在委託台'" size="xl">
-    <template #header><Hint title="委託台">同人社團接訂做：選類型、材質與等級，勾想要的方向（先勾的排前面），付現金晶片，等幾天回來取貨。拿到的是世界上只有一件的未登錄零件：數字照你選的方向由引擎定，名字、說明與怪癖那一句在交貨時才有。同時只能有幾張訂單、等級有上限，都寫在下面。</Hint></template>
+    <template #header><Hint title="委託台">同人社團接訂做：選類型、材質與等級，勾想要的方向（先勾的排前面），付現金晶片，等幾天回來取貨。拿到的是世界上只有一件的未登錄零件：數字照你選的方向由系統定，名字、說明與怪癖那一句在交貨時才有。同時只能有幾張訂單、等級有上限，都寫在下面。</Hint></template>
 
     <div v-for="(b, i) in view.blocks" :key="i" class="blocking mb" data-order-block>{{ b }}</div>
 
@@ -89,7 +89,7 @@ async function order() {
             </button>
           </div>
         </div>
-        <div class="pick"><span>想要的方向<Hint title="方向">勾幾個，勾的順序就是排的順序：先勾的排前面，引擎照順序把預算分給它們；沒勾的由社團自己看著辦。這一級放得下幾條屬性、每一條最多幾份，由引擎定。</Hint></span>
+        <div class="pick"><span>想要的方向<Hint title="方向">勾幾個，勾的順序就是排的順序：先勾的排前面，系統照順序把預算分給它們；沒勾的由社團自己看著辦。這一級放得下幾條屬性、每一條最多幾份，由系統定。</Hint></span>
           <div v-if="typeRow && typeRow.directions.length" class="chips">
             <button v-for="d in typeRow.directions" :key="d.id" type="button" class="btn sm" :class="{ pri: want.includes(d.id) }" :aria-pressed="want.includes(d.id)" :data-dir="d.id" @click="want = toggleWant(want, d.id)">
               <template v-if="want.includes(d.id)">{{ want.indexOf(d.id) + 1 }}. </template>{{ d.name }}<small v-if="d.grade_min" class="note">　{{ d.grade_min }} 級起</small>

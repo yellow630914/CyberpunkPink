@@ -20,7 +20,7 @@ const stacked = computed(() => (view.value?.slots ?? []).filter((s) => s.under.l
 
 <template>
   <section v-if="locks.length || stash.length || !readonly" class="dress" data-dress :data-actor="actor ?? 'pc'">
-    <p class="h">被要求的穿著<Hint title="被要求的穿著">事件、任務、打工與契約可以要你穿上某一身：鎖住的格不能換、脫、染；原本穿的收進「收起來的衣服」，期限到了換回來。原因句是引擎寫的。</Hint></p>
+    <p class="h">被要求的穿著<Hint title="被要求的穿著">事件、任務、打工與契約可以要你穿上某一身：鎖住的格不能換、脫、染；原本穿的收進「收起來的衣服」，期限到了換回來。原因句是系統寫的。</Hint></p>
     <div v-if="!locks.length" class="empty-note" data-dress-empty>現在沒有人要求你穿什麼。</div>
     <div v-for="l in locks" :key="l.id" class="lockrow" data-dress-lock :data-lock="l.id">
       <b>{{ l.by_name }}</b><small>{{ slotsOf(l) }}・{{ l.until }}</small>

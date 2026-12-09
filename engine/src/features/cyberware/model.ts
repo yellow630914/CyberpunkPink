@@ -227,11 +227,29 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
 const swapSinkOk = (v: unknown): v is { amount: number; days: number } =>
   isRecord(v) && isSafeInt(v.amount) && v.amount >= 0 && v.amount <= 100 && isSafeInt(v.days) && v.days >= 1 && v.days <= 365
 
-/** 現在生效的規則：資料 cyber_rule/default 蓋掉內建的預設（格式不對的欄位忽略；slots 與 surgeons 逐項蓋）。 */
+
+const deepFreeze = <T,>(v: T): T => {
+  if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
+    Object.freeze(v)
+    for (const x of Object.values(v)) deepFreeze(x)
+  }
+  return v
+}
+/** 合好的規則表照內容那一筆的物件身分快取（0bh）。沒有那一筆時共用一份預設。 */
+const RULES_BY_ENTRY = new WeakMap<object, CyberRules>()
+let RULES_DEFAULT: CyberRules | undefined
+
+/** 現在生效的規則：資料 cyber_rule/default 蓋掉內建的預設（格式不對的欄位忽略；slots 與 surgeons 逐項蓋）。同一份內容問到的是同一個物件，而且是唯讀的（凍結）：要改請自己複製。 */
 export function cyberRules(k: Pick<Kernel, 'content'>): CyberRules {
-  const out = clone(DEFAULT_CYBER_RULES)
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
-  if (!e) return out
+  if (!e) return (RULES_DEFAULT ??= deepFreeze(clone(DEFAULT_CYBER_RULES)))
+  let r = RULES_BY_ENTRY.get(e)
+  if (!r) RULES_BY_ENTRY.set(e, (r = deepFreeze(buildCyberRules(e))))
+  return r
+}
+
+function buildCyberRules(e: ContentEntry & Record<string, unknown>): CyberRules {
+  const out = clone(DEFAULT_CYBER_RULES)
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   const ok = (key: string): boolean => e[key] !== undefined && !bad.has(key)
   if (ok('slots')) for (const [part, n] of Object.entries(e.slots as Record<string, unknown>)) if (isPartId(part) && isSafeInt(n) && n >= 0 && n <= 16) out.slots[part] = n

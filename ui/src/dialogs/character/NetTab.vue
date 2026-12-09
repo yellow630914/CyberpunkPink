@@ -193,7 +193,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
     </div>
 
     <aside class="panel cut pad">
-      <p class="h">網內的數字<Hint>全部讀引擎的衍生數值（甲板、技能、義體加進去之後的結果）。外觀不改數值。</Hint></p>
+      <p class="h">網內的數字<Hint>全部讀系統的衍生數值（甲板、技能、義體加進去之後的結果）。外觀不改數值。</Hint></p>
       <div class="kv"><span>RAM 上限</span><b data-stat="ram_max">{{ nums.ramMax }}</b></div>
       <div class="kv"><span>RAM 回復</span><b data-stat="ram_regen">每回合 {{ nums.ramRegen }}</b></div>
       <div class="kv"><span>防護<Hint>裝著的防護構裝裡最高的那一件。</Hint></span><b data-stat="net_guard">{{ nums.guard }}</b></div>

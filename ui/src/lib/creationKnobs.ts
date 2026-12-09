@@ -27,7 +27,7 @@ export interface Knob {
 
 export const KNOBS: Record<KnobKey, Knob> = {
   startSkillPoints: { key: 'startSkillPoints', rule: 'startSkillPoints', name: '起始基本功點數', unit: '點', def: DEFAULT_RULES.startSkillPoints, lo: 0, hi: 30, step: 1, source: 'tentative', hint: '第 4 步可以分配的點數。調得比已經分配的少時，下一步會被擋住，要自己退掉一些，不會自動退。' },
-  startSkillMax: { key: 'startSkillMax', rule: 'startSkillMax', name: '基本功單項上限', unit: '級', def: DEFAULT_RULES.startSkillMax, lo: 0, hi: 6, step: 1, source: 'engine', hint: '建角時單項最高幾級；出身的加一另外算。基本功最高就是引擎的上限。' },
+  startSkillMax: { key: 'startSkillMax', rule: 'startSkillMax', name: '基本功單項上限', unit: '級', def: DEFAULT_RULES.startSkillMax, lo: 0, hi: 6, step: 1, source: 'engine', hint: '建角時單項最高幾級；出身的加一另外算。基本功最高就是系統的上限。' },
   startCyberPoints: { key: 'startCyberPoints', rule: 'startCyberPoints', name: '起始義體點數', unit: '點', def: DEFAULT_RULES.startCyberPoints, lo: 0, hi: 30, step: 1, source: 'tentative', hint: '第 6 步買橋與義體的點數；沒花完的點數換成現金。' },
   traitPoints: { key: 'traitPoints', rule: 'startPerkPoints', name: '起始特質點', unit: '點', def: DEFAULT_RULES.startPerkPoints, lo: 0, hi: 8, step: 1, source: 'doc', hint: '用這些點買特質。出身另外送一個出身特質；缺陷可以退點。角色建好之後就用不到了。' },
   startXp: { key: 'startXp', rule: 'startXp', name: '起始歷練點', unit: '點', def: DEFAULT_RULES.startXp, lo: 0, hi: 1000, step: 50, source: 'tentative', hint: '第 8 步在技能樹上花的歷練點；沒花完的留著，建角之後照常用。' },

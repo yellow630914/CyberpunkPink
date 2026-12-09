@@ -50,7 +50,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
     <div v-if="p.mult === 0" class="blocking">帳單倍率是 ×0：這一週不結算，收入照樣入帳。</div>
     <div v-else-if="p.stopsAt" class="blocking" data-stops>會停在「{{ rows.dues.find((r) => r.id === p.stopsAt)?.name ?? p.stopsAt }}」：之後的項目這一週都付不成。</div>
     <section v-if="lastRows.length" class="panel cut pad last" data-last>
-      <p class="h">{{ settled ? '剛結算的一週' : '上一次結算' }}<Hint>引擎記下的：每一項付了多少、沒付成的欠了多少。</Hint></p>
+      <p class="h">{{ settled ? '剛結算的一週' : '上一次結算' }}<Hint>系統記下的：每一項付了多少、沒付成的欠了多少。</Hint></p>
       <div v-for="r in lastRows" :key="r.id" class="bill sm" :class="{ short: r.unpaid > 0, skipped: r.skipped, inc: r.kind === 'income' }" :data-settled="r.id">
         <span class="grow"><b>{{ r.name }}</b></span>
         <span class="mono">{{ r.skipped ? '停掉' : r.kind === 'income' ? `+${fmt(r.paid)}` : `付 ${fmt(r.paid)}` }}</span>

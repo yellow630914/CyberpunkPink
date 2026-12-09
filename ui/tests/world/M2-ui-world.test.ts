@@ -286,7 +286,7 @@ describe('事件視窗', () => {
   it('標題寫還有幾件延後的', async () => {
     const { e, pinia } = await withEvent({ defer: true, extra: [] })
     expect(e.event.director().deferred).toBe(1)
-    expect(strip(await html(pinia, EventDialog))).toContain('還有 1 件延後的')
+    expect(strip(await html(pinia, EventDialog))).toContain('還有 1 件事稍後會回來')
   })
 
   it('沒有開著的事件時不畫視窗', async () => {

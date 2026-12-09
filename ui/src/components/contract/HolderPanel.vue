@@ -124,7 +124,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
       </div>
 
       <div data-body>
-        <p class="h mt">{{ v.name }}身上被裝了什麼<Hint>他身上現在的義體，每個部位每一槽；過了休養期才生效。來自引擎的 cyberView，這裡只看不改（手術在診所）。</Hint></p>
+        <p class="h mt">{{ v.name }}身上被裝了什麼<Hint>他身上現在的義體，每個部位每一槽；過了休養期才生效。來自系統的 cyberView，這裡只看不改（手術在診所）。</Hint></p>
         <template v-if="body">
           <div class="kv"><span>沉溺的下限</span><b data-floor>{{ body.sink_floor }}</b></div>
           <div class="kv"><span>沉溺</span><b>{{ body.sink }}</b></div>
@@ -139,7 +139,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
         <div v-else class="empty-note">查不到他的身體。</div>
       </div>
 
-      <p class="h mt">能調的項目<Hint>調整只改契約上寫的東西，參數只因為事件而變。每一項各自的擋住原因是引擎的；改規矩、住處、工作、分帳他都會記得。</Hint></p>
+      <p class="h mt">能調的項目<Hint>調整只改契約上寫的東西，參數只因為事件而變。每一項各自的擋住原因是系統的；改規矩、住處、工作、分帳他都會記得。</Hint></p>
       <div class="adj" data-adjust>
         <div class="arow" data-adjust-item="rules">
           <b>規矩</b>

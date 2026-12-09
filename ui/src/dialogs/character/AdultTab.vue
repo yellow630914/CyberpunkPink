@@ -93,7 +93,7 @@ const insight = computed(() => eng.night.list()?.insight ?? 0)
       </div>
       <NightClassPanel />
       <div v-if="lures.length" class="panel cut pad" data-lures>
-        <p class="h">找過你的流竄 AI<Hint>牠們靠登入、長休醒來或沉溺太高找上你。順著牠、拒絕或問牠是誰都會留下紀錄；問牠是誰會揭開一格「牠的事」。沒揭開的寫問號。累計與線索是引擎的 lureView。</Hint></p>
+        <p class="h">找過你的流竄 AI<Hint>牠們靠登入、長休醒來或沉溺太高找上你。順著牠、拒絕或問牠是誰都會留下紀錄；問牠是誰會揭開一格「牠的事」。沒揭開的寫問號。累計與線索是系統的 lureView。</Hint></p>
         <div v-for="a in lures" :key="a.id" class="ai" :data-lure="a.id">
           <div class="aih"><b>{{ a.name }}</b><span class="tag" data-follow>順著 {{ a.follow }} 次</span><span class="tag">拒絕 {{ a.refused }}</span><span class="tag">問過 {{ a.asked }}</span><span v-if="a.clue" class="tag hot" data-clue>有線索</span><span v-if="a.kiss" class="tag warn" data-kiss>身上有牠的吻</span></div>
           <div v-for="slot in LORE_SLOTS" :key="slot" class="kv" :data-lore="slot" :data-unknown="loreOf(a, slot) === null"><span>{{ LORE_SLOT_NAME[slot] }}</span><b :class="{ q: loreOf(a, slot) === null }">{{ loreOf(a, slot) ?? '？' }}</b></div>

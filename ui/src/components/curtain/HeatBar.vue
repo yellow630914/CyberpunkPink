@@ -24,7 +24,7 @@ const color = computed(() => (props.view.heat.ratio <= 0 ? 'var(--hp)' : props.v
     </div>
     <div class="bands" data-bands><span v-for="b in view.heat.bands" :key="b.from" class="tag" :class="{ hot: b.here }" :data-band="b.from">{{ bandLine(b) }}</span></div>
     <p v-if="view.live" class="note live" :class="{ lit: view.live.on }" data-live-heat :data-on="view.live.on || undefined">內場直播開著，每場戰鬥結束場熱 +{{ view.live.heat_per_battle }}。<template v-if="view.live.ran">這一趟開過內場直播：打賞 ×{{ view.live.tips_mult }}。</template></p>
-    <p v-if="view.tips_mult !== 1" class="note" data-tips-mult>這一趟的打賞乘 {{ view.tips_mult }}（主打的夜加成、包場的扣除，引擎算好的）。</p>
+    <p v-if="view.tips_mult !== 1" class="note" data-tips-mult>這一趟的打賞乘 {{ view.tips_mult }}（主打的夜加成、包場的扣除，系統算好的）。</p>
   </div>
 </template>
 

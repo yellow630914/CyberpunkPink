@@ -195,12 +195,29 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
-/** 現在生效的規則：資料 sink_rule/default 蓋掉內建的預設（格式不對的欄位忽略；decay、therapy、afterglow_carry 逐項蓋）。 */
+
+const deepFreeze = <T,>(v: T): T => {
+  if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
+    Object.freeze(v)
+    for (const x of Object.values(v)) deepFreeze(x)
+  }
+  return v
+}
+/** 合好的規則表照內容那一筆的物件身分快取（0bh：以前每問一次就複製預設表、驗證一遍內容，被動效果每算一次數值就問一次）。沒有那一筆時共用一份預設。 */
+const RULES_BY_ENTRY = new WeakMap<object, SinkRules>()
+let RULES_DEFAULT: SinkRules | undefined
+
+/** 現在生效的規則：資料 sink_rule/default 蓋掉內建的預設（格式不對的欄位忽略；decay、therapy、afterglow_carry 逐項蓋）。同一份內容問到的是同一個物件，而且是唯讀的（凍結）：要改請自己複製。 */
 export function sinkRules(k: Pick<Kernel, 'content'>): SinkRules {
+  const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
+  if (!e) return (RULES_DEFAULT ??= deepFreeze(clone(DEFAULT_SINK_RULES)))
+  let r = RULES_BY_ENTRY.get(e)
+  if (!r) RULES_BY_ENTRY.set(e, (r = deepFreeze(buildSinkRules(e))))
+  return r
+}
+
+function buildSinkRules(e: ContentEntry & Record<string, unknown>): SinkRules {
   const out = clone(DEFAULT_SINK_RULES)
-  if (!k.content.hasKind(RULE_KIND)) return out
-  const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
-  if (!e) return out
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：[]/)[0]))
   const ok = (key: string): boolean => e[key] !== undefined && !bad.has(key)
   if (ok('bands')) out.bands = clone(e.bands as SinkBand[])

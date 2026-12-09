@@ -345,6 +345,7 @@
           }
         },
         "text": { "$ref": "cpp:text", "x-cpp": { "label": "一句話", "order": 3 } },
+        "design_note": { "type": "string", "x-cpp": { "label": "設計說明", "help": "只給 AI 與編輯器看：旗標、計數器、條件的分支、評語、委託副本的資料表等。玩家畫面不顯示，也不會寫進日誌；「一句話」只放玩家看的敘事。", "widget": "longtext", "order": 3 } },
         "at": { "$ref": "#/$defs/place", "x-cpp": { "label": "在哪裡", "order": 4 } },
         "requires": { "$ref": "#/$defs/requires", "x-cpp": { "order": 5 } },
         "allies": { "$ref": "#/$defs/allies", "x-cpp": { "order": 6 } },
@@ -490,7 +491,7 @@
       },
       "nodes": [
         {
-          "id": "meet", "title": "見面", "kind": "story", "text": "她在吧檯等你。",
+          "id": "meet", "title": "見面", "kind": "story", "text": "她在吧檯等你。", "design_note": "旗標 ledger_seen 立起來之後她多說一句帳本的事（只給 AI 與編輯器看）。",
           "at": { "where": "npc", "npc": "npc_lian" },
           "requires": { "weekday": [4, 5] },
           "allies": ["npc_mashiro"], "grade": 2, "key": false, "tags": ["intimate_body"],

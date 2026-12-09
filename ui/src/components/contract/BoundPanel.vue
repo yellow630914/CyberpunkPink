@@ -78,7 +78,7 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
       </section>
 
       <section class="panel cut pad" data-queue>
-        <p class="h">指令佇列<Hint>抗拒要過定力檢定，DC 與成功率都是引擎算的（看馴化、沉溺與主僕關係）。抗拒失敗時，這條指令變成非做不可的事；過了期限還沒做，橋自己動手。</Hint></p>
+        <p class="h">指令佇列<Hint>抗拒要過定力檢定，DC 與成功率都是系統算的（看馴化、沉溺與主僕關係）。抗拒失敗時，這條指令變成非做不可的事；過了期限還沒做，橋自己動手。</Hint></p>
         <div class="empty-note" data-daily>每天持約人會擲一次要不要下新指令，機率 {{ Math.round(v.daily_chance * 100) }}%（佇列最多 {{ v.queue_max }} 條）。</div>
         <div v-for="o in rows" :key="o.id" class="order" :class="{ over: o.overdue, closed: !o.live }" :data-order="o.id" :data-state="o.stateName" :data-overdue="o.overdue">
           <span class="kc">{{ o.name }}</span>
@@ -117,7 +117,7 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
           <span v-if="eng.contract.negotiateBlock()" class="grow" data-negotiate-why>{{ eng.contract.negotiateBlock() }}</span>
         </div>
 
-        <p class="h mt">脫身<Hint>還沒發現的路不列出來。目前引擎只做了還清。</Hint></p>
+        <p class="h mt">脫身<Hint>還沒發現的路不列出來。目前系統只做了還清。</Hint></p>
         <template v-if="quote">
           <div v-for="r in payoffRows(quote, fmt)" :key="r.label" class="kv" :data-payoff-row="r.label"><span>{{ r.label }}</span><b>{{ r.value }}</b></div>
           <div class="go left">

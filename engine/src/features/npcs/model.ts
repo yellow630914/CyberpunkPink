@@ -1093,8 +1093,9 @@ export function whereIs(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameSta
   const day = segmentDayOf(state.time, k.timeRules)
   const options = haunts.filter((h) => (!h.time || h.time.includes(segment)) && (!h.weekday || h.weekday.includes(weekday)))
   if (options.length === 0) return null
-  // 回傳的是複本（和以前 npcOf 的複本一樣：呼叫的人拿到的不是狀態或內容裡的那一筆）
-  return clone(new Rng(hash32(state.rng.seed, 'npcs/where', id, day)).weighted(options, (h) => h.weight ?? 1))
+  // 回傳的是複本（和以前 npcOf 的複本一樣：呼叫的人拿到的不是狀態或內容裡的那一筆）。Haunt 只有純量與兩個陣列，不必走 JSON 一來一回（0bh）
+  const hit = new Rng(hash32(state.rng.seed, 'npcs/where', id, day)).weighted(options, (h) => h.weight ?? 1)
+  return { ...hit, ...(hit.time ? { time: [...hit.time] } : {}), ...(hit.weekday ? { weekday: [...hit.weekday] } : {}) }
 }
 
 /** 固定 NPC 內容那一筆的出沒表（整理過）：照內容那一筆的身分快取，唯讀。 */

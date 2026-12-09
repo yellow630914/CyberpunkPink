@@ -40,7 +40,7 @@ const sub = computed(() => (view.value ? `${view.value.frame.name} ${gradeName(v
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="機甲整備" :sub="sub" size="xl">
-    <template #header><Hint title="機甲整備">機體耐久在戰鬥之間不會回復，要修；每週的整備費從帳單扣，欠一週耐久上限就少一截。換一件武器 2 小時、換板材或輔助零件 1 小時。地方不同，能做的事不同：整備架、修車廠、整備坑、原廠。數字全是引擎算的。</Hint></template>
+    <template #header><Hint title="機甲整備">機體耐久在戰鬥之間不會回復，要修；每週的整備費從帳單扣，欠一週耐久上限就少一截。換一件武器 2 小時、換板材或輔助零件 1 小時。地方不同，能做的事不同：整備架、修車廠、整備坑、原廠。數字全是系統算的。</Hint></template>
     <Tabs v-model="tab" :tabs="tabs" />
     <div v-if="tab === 'bay'" class="mech" data-bay>
       <aside class="stack"><MechList :rows="rows" :selected="sel" :brand="frameBrand" @select="sel = $event" /></aside>

@@ -157,7 +157,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
 
       <!-- 零件 -->
       <aside class="panel cut pad parts" data-parts-col>
-        <p class="h">零件・{{ slot?.name ?? '' }}<Hint title="零件清單">背包裡的每一個零件。放不進這個槽的灰掉，原因是引擎寫的（類型、材質、等級、挑剔的設計圖）；比設計圖高一級的可以硬塞（超規），難度會升高。</Hint></p>
+        <p class="h">零件・{{ slot?.name ?? '' }}<Hint title="零件清單">背包裡的每一個零件。放不進這個槽的灰掉，原因是系統寫的（類型、材質、等級、挑剔的設計圖）；比設計圖高一級的可以硬塞（超規），難度會升高。</Hint></p>
         <PartList v-if="slot && bpId" :blueprint="bpId" :type="slot.type" :picked="pickedKeys" :stock="preview?.stock" @pick="put" />
         <div v-else class="empty-note">先選一個槽。</div>
       </aside>
@@ -192,7 +192,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
           <CrewPicker v-model="byId" />
           <MakerPicker v-model="makerId" :options="makers" />
           <template v-if="preview.difficulty">
-            <div class="kv"><span>難度<Hint title="難度的每一項">設計圖等級的標準 DC，加牌子數、機械接生體的接面、超規、橋與難度偏移。數字都是引擎算的。</Hint></span><b class="mono" data-dc>DC {{ preview.difficulty.total }}</b></div>
+            <div class="kv"><span>難度<Hint title="難度的每一項">設計圖等級的標準 DC，加牌子數、機械接生體的接面、超規、橋與難度偏移。數字都是系統算的。</Hint></span><b class="mono" data-dc>DC {{ preview.difficulty.total }}</b></div>
             <div v-for="l in preview.difficulty.lines" :key="l.id" class="kv sub" :data-diff="l.id"><span>{{ l.label }}</span><b class="mono">{{ l.value > 0 && l.id !== 'grade' ? `+${l.value}` : l.value }}</b></div>
           </template>
           <template v-if="preview.check">

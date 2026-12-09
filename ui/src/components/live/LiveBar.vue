@@ -54,7 +54,7 @@ async function doCut(): Promise<void> {
       <span v-if="s.first_person" class="tag" data-first-person>第一人稱</span>
       <span v-if="s.slot" class="tag" data-half>{{ s.slot.half_done ? '播到一半' : '準備收播' }}</span>
       <span class="grow" />
-      <Hint title="直播頂列">觀看數是引擎算的中心值（訂閱的基本盤 × 熱度），畫面每隔幾秒在 ±5% 裡起伏，只是氣氛；熱度、目標、打賞都是引擎記的。級距：冷清、熱、爆各一個顏色。直播中不能回退。</Hint>
+      <Hint title="直播頂列">觀看數是系統算的中心值（訂閱的基本盤 × 熱度），畫面每隔幾秒在 ±5% 裡起伏，只是氣氛；熱度、目標、打賞都是系統記的。級距：冷清、熱、爆各一個顏色。直播中不能回退。</Hint>
       <template v-if="props.cut && s.mode === 'activity'">
         <ReasonButton v-if="!confirming" sm :reason="cutWhy" data-cut @go="confirming = true">提早收播</ReasonButton>
         <template v-else>

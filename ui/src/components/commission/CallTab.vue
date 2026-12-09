@@ -100,7 +100,7 @@ async function go() {
 <template>
   <div class="cols3" data-call-tab>
     <section class="panel cut pad stack">
-      <p class="h">隊伍・跟著你玩的那一面走（最多 {{ crew.party }} 人含你）<Hint>名冊上的行者可以進隊伍；不打仗的人只能同行（最多 {{ crew.tagalong }} 位）。加不進去時按鈕會寫引擎的原因。</Hint></p>
+      <p class="h">隊伍・跟著你玩的那一面走（最多 {{ crew.party }} 人含你）<Hint>名冊上的行者可以進隊伍；不打仗的人只能同行（最多 {{ crew.tagalong }} 位）。加不進去時按鈕會寫系統的原因。</Hint></p>
       <div class="grid2" style="--col-min: 150px" data-party>
         <div v-for="id in party" :key="id" class="crew" :data-party-member="id"><b>{{ nameOf(id) }}</b><small>{{ id === pcId ? '你' : '隊伍' }}</small><button v-if="id !== pcId" type="button" class="btn sm ghost" @click="removeFromParty(id)">移除</button></div>
         <div v-for="n in slots" :key="'e' + n" class="crew empty">空格</div>
@@ -122,7 +122,7 @@ async function go() {
     </section>
 
     <section class="panel cut pad stack">
-      <p class="h">分帳<Hint>每一段前面標出用哪種錢付。用人情或付過錢請來的人列在條外，不佔比例。數字是引擎的分帳預覽（評價照 B 估）。</Hint></p>
+      <p class="h">分帳<Hint>每一段前面標出用哪種錢付。用人情或付過錢請來的人列在條外，不佔比例。數字是系統的分帳預覽（評價照 B 估）。</Hint></p>
       <template v-if="split">
         <div class="split" data-split>
           <span v-for="(s, i) in split.segments" :key="i" :class="['c' + ((i % 4) + 1)]" :style="{ flex: Math.max(1, s.amount) / segTotal }" :title="`${SEG_NAME[s.kind] ?? s.kind}：${s.name}`" data-segment>{{ s.name }}</span>

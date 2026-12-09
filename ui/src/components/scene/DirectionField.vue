@@ -28,7 +28,7 @@ function onInput(ev: Event): void {
     />
     <span class="row">
       <small class="cnt mono" :class="{ over: count.left < 0 }" data-direction-count>{{ count.used }}／{{ DIRECTION_LIMIT }}</small>
-      <small v-if="count.left < 0" class="over" data-direction-over>超過了：照樣送出，由引擎截到 {{ DIRECTION_LIMIT }} 字並提醒你。</small>
+      <small v-if="count.left < 0" class="over" data-direction-over>超過了：照樣送出，由系統截到 {{ DIRECTION_LIMIT }} 字並提醒你。</small>
       <small v-if="!live" class="why" data-direction-why>AI 關著，這一格不會用到。</small>
     </span>
   </label>

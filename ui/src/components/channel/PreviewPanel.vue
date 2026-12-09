@@ -33,7 +33,7 @@ const toWar = (): void => { if (scoopRef.value) void router.push({ path: '/opini
 
 <template>
   <div class="panel cut pad" data-preview>
-    <p class="h">預覽<Hint>1d20 加上下面每一項，對難度。評價與機率、結果都是引擎算的，和真的開拍用同一套。</Hint></p>
+    <p class="h">預覽<Hint>1d20 加上下面每一項，對難度。評價與機率、結果都是系統算的，和真的開拍用同一套。</Hint></p>
     <div v-if="pv.blocks.length" class="blocking" data-blocks><p v-for="b in pv.blocks" :key="b" data-block>{{ b }}</p></div>
     <template v-if="pv.roll">
       <div class="formula mono" data-formula>

@@ -31,7 +31,7 @@ async function open(): Promise<void> {
       <input v-model="name" class="inp" type="text" aria-label="頻道的名字" data-name placeholder="例：夜班之後">
     </label>
     <small class="cnt mono" :class="{ over }" data-count>{{ used }}／{{ rules.name_max }}</small>
-    <small v-if="over" class="over" data-over>超過了：照樣送出，由引擎只留前 {{ rules.name_max }} 個字並告訴你。</small>
+    <small v-if="over" class="over" data-over>超過了：照樣送出，由系統只留前 {{ rules.name_max }} 個字並告訴你。</small>
     <div class="go"><ReasonButton data-sfx="confirm" pri :reason="reason" data-open @go="open">開頻道</ReasonButton></div>
   </section>
 </template>

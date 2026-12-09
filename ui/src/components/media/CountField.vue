@@ -22,7 +22,7 @@ function onInput(ev: Event): void {
     <input v-else class="inp" type="text" :value="modelValue" :placeholder="placeholder" :aria-label="label" :data-input="field" @input="onInput">
     <span class="row">
       <small class="cnt mono" :class="{ over }" :data-count="field">{{ used }}／{{ limit }}</small>
-      <small v-if="over" class="over" :data-over="field">超過了：照樣送出，由引擎截到 {{ limit }} 字並提醒你。</small>
+      <small v-if="over" class="over" :data-over="field">超過了：照樣送出，由系統截到 {{ limit }} 字並提醒你。</small>
     </span>
   </label>
 </template>

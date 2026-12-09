@@ -122,6 +122,6 @@ describe('0ax 4：走路也同步任務鏈列', () => {
     const after = e.chainSteps.map((s) => s.id)
     expect(after).toEqual(before)
     for (const id of after) { expect(() => e.stepName(id)).not.toThrow(); expect(() => e.stepActions(id)).not.toThrow() }
-    expect(src('stores/engine.ts')).toMatch(/const r = game\.gridMove\(to\)\n[^\n]*\n\s*refresh\(\)/)
+    expect(src('stores/engine.ts')).toMatch(/const r = game\.gridMove\(to\)\n(?:[^\n]*\n){0,3}\s*if \(refreshed === seen\) refresh\(\)/)
   })
 })

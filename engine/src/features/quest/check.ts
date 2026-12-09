@@ -27,7 +27,7 @@ const isNodeId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9
 /** 內容篩選的標籤：EVENTS 第 6 節的清單，加上流竄 AI 與傾向題材（ai:、rogue:、tendency: 開頭）。 */
 const knownTag = (t: string): boolean => (CONTENT_TAGS as readonly string[]).includes(t) || /^(ai|rogue|tendency):.+/.test(t)
 
-const NODE_KEYS = ['id', 'title', 'kind', 'at', 'requires', 'allies', 'dress', 'key', 'tags', 'adult_scene', 'deadline', 'feed', 'later', 'text', 'grade', 'success', 'fail', 'alt', 'extra', 'check', 'options', 'combat', 'netfight', 'opinion', 'commission', 'variants']
+const NODE_KEYS = ['id', 'title', 'kind', 'at', 'requires', 'allies', 'dress', 'key', 'tags', 'adult_scene', 'deadline', 'feed', 'later', 'text', 'design_note', 'grade', 'success', 'fail', 'alt', 'extra', 'check', 'options', 'combat', 'netfight', 'opinion', 'commission', 'variants']
 const OPTION_KEYS = ['label', 'requires', 'allies', 'tags', 'adult_scene', 'text', 'check', 'combat', 'netfight', 'opinion', 'success', 'fail', 'alt', 'extra', 'goes']
 const START_KEYS = ['kind', 'requires', 'notice', 'npc', 'where', 'block', 'facility', 'text', 'district', 'rogue', 'weight', 'when']
 const ENTRY_KEYS = ['id', 'title', 'summary', 'line', 'tags', 'start', 'nodes', 'endings', 'exclusive', 'missable', 'repeatable']
@@ -346,6 +346,7 @@ function nodeProblems(x: Ctx, raw: unknown, i: number, seenIds: Set<string>, dea
   if (raw.key !== undefined && typeof raw.key !== 'boolean') x.p.push(`${path}.key：要是 true 或 false`)
   const tags = tagList(x, raw.tags, `${path}.tags`)
   if (raw.text !== undefined && !isText(raw.text)) x.p.push(`${path}.text：要是一句話`)
+  if (raw.design_note !== undefined && typeof raw.design_note !== 'string') x.p.push(`${path}.design_note：要是文字（只給 AI 與編輯器看的設計說明）`)
   if (raw.grade !== undefined && !(isSafeInt(raw.grade) && raw.grade >= 1 && raw.grade <= 5)) x.p.push(`${path}.grade：要是 1～5 的整數`)
   for (const f of ['feed', 'later'] as const) x.p.push(...convertFeed(x.k, f, raw[f], { refs: x.refs, path: `${path}.${f}` }).problems)
 

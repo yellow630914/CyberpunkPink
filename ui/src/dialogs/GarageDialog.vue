@@ -52,7 +52,7 @@ const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="車店與我的車" :sub="place ?? '買車、改裝、修理與後車廂'" size="lg">
     <template #header>
-      <Hint title="載具">自己的車：城市地圖的「自己開車」不付錢，時間看車（每台一趟幾分鐘，改裝會變）。後車廂是一個臨時的倉庫，以「種」算。在戰鬥裡是叫來的掩體（編隊），耐久照車；打爛了要先修好才能開、才叫得來。價錢、賣回價、修理費與灰掉的原因都是引擎算的。</Hint>
+      <Hint title="載具">自己的車：城市地圖的「自己開車」不付錢，時間看車（每台一趟幾分鐘，改裝會變）。後車廂是一個臨時的倉庫，以「種」算。在戰鬥裡是叫來的掩體（編隊），耐久照車；打爛了要先修好才能開、才叫得來。價錢、賣回價、修理費與灰掉的原因都是系統算的。</Hint>
       <button type="button" class="btn sm" @click="ui.open('mech')">機甲整備</button>
     </template>
     <Tabs v-model="cur" :tabs="tabs" />
@@ -78,7 +78,7 @@ const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?
         </div>
 
         <template v-if="shop.mods.length">
-          <p class="h" style="margin-top: var(--space-5)">改裝<Hint>每台車最多 {{ slots }} 個改裝，不重複。裝上、拆掉都在車店；折扣與價錢是引擎算的。</Hint></p>
+          <p class="h" style="margin-top: var(--space-5)">改裝<Hint>每台車最多 {{ slots }} 個改裝，不重複。裝上、拆掉都在車店；折扣與價錢是系統算的。</Hint></p>
           <div class="grid2">
             <div v-for="m in shop.mods" :key="m.id" class="lrow mod" :data-mod="m.id">
               <span class="grow"><b>{{ m.name }}</b><small>{{ effectText(m.effect) }}<template v-if="m.desc">・{{ m.desc }}</template></small></span>

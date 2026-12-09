@@ -137,7 +137,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
       </template>
 
       <template v-else>
-        <p class="setgrp">紀錄的回退<Hint>每一樓（一次提交）做之前引擎都留了一份狀態，回退就是換回那一份；回退一樓時，那一樓之後的樓與它們的任務鏈一起收回。只有最新一樓在套用之後還能重試：先用套用前的狀態收回這一次，再重跑。讀檔、開新局之後留不住，要重新做起。</Hint></p>
+        <p class="setgrp">紀錄的回退<Hint>每一樓（一次提交）做之前系統都留了一份狀態，回退就是換回那一份；回退一樓時，那一樓之後的樓與它們的任務鏈一起收回。只有最新一樓在套用之後還能重試：先用套用前的狀態收回這一次，再重跑。讀檔、開新局之後留不住，要重新做起。</Hint></p>
         <p v-if="!steps.length" class="empty-note" data-undo-empty>{{ eng.undoWhy ?? '現在沒有可以回退的樓。' }}</p>
         <div v-for="(label, i) in steps" :key="i" class="setrow" data-undo-row>
           <span class="nm mono">{{ i === 0 ? '最新' : `前 ${i}` }}</span>

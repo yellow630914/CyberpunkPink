@@ -61,7 +61,7 @@ const chipTitle = (c: ChipView): string | undefined => [c.reason, c.revealed ? '
     <div v-if="pair" class="pm" :data-pair="person.id">
       <div class="mt"><span class="k">契合<Hint>你和這個人 0～100 的成績。刻度是評價的界線。</Hint></span><b class="mono" data-pair-fit>{{ pair.fit }}</b><span class="rate" data-pair-rating>{{ pair.rating.name }}</span></div>
       <div class="fit"><b :style="{ width: pair.fit + '%' }" /><i v-for="m in marks ?? []" :key="m" :style="{ left: m + '%' }" /></div>
-      <div class="mt"><span class="k">主動權<Hint>50 以上在你手上。誰決定體位是引擎照主動權算的，結果寫在場景畫面上。</Hint></span><b class="mono" data-pair-init>{{ pair.init }}</b><span class="rate" data-pair-holder>{{ holder }}</span></div>
+      <div class="mt"><span class="k">主動權<Hint>50 以上在你手上。誰決定體位是系統照主動權算的，結果寫在場景畫面上。</Hint></span><b class="mono" data-pair-init>{{ pair.init }}</b><span class="rate" data-pair-holder>{{ holder }}</span></div>
       <div class="ini"><i :style="{ left: pair.init + '%' }" /></div>
     </div>
     <div v-if="stances.length" class="stn" data-stances><span class="k">開著</span><span v-for="x in stances" :key="x.id" class="tag" :data-stance="x.id">{{ x.name }}</span></div>

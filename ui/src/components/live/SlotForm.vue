@@ -104,7 +104,7 @@ async function start(): Promise<void> {
 
     <p class="h">想怎麼播（選填）</p>
     <textarea v-model="text" class="inp" rows="2" aria-label="自訂描述" placeholder="例：在天台彈吉他、順便吐槽樓下的店" data-slot-text />
-    <div class="cnt" :class="{ over: chars > pv.text_max }" data-slot-count>{{ chars }}／{{ pv.text_max }} 字<span v-if="chars > pv.text_max">（超過的字引擎不收）</span></div>
+    <div class="cnt" :class="{ over: chars > pv.text_max }" data-slot-count>{{ chars }}／{{ pv.text_max }} 字<span v-if="chars > pv.text_max">（超過的字系統不收）</span></div>
     <p v-if="judged" class="t-fine" data-slot-judged :data-source="judged.source">{{ judged.source === 'ai' ? '照你的描述判出來的標籤與方向（可以改），確認後才開播。' : '這次沒判出來，先放「不選」，可以自己選，確認後才開播。' }}</p>
     <p v-else-if="wantRead" class="t-fine" data-slot-ai-note>AI 開著：按「開播」時會先照描述判出標籤與方向，給你確認。</p>
     <p v-else class="t-fine" data-slot-ai-note>AI 開著時會照描述挑標籤與方向；現在照你選的。</p>
@@ -134,7 +134,7 @@ async function start(): Promise<void> {
     <div v-if="pv.first_person" class="fp" data-first-person><span class="tag hot">第一人稱直播</span><small>{{ fpLine }}</small></div>
 
     <section class="pre panel cut pad" aria-label="預覽" data-slot-preview>
-      <p class="h">預覽<Hint title="預覽">檢定是 1d20 ＋ 基本功 ＋ 方向 ＋ 設備，對上依訂閱定的難度；總熱度 ＝ 起始熱度 ＋ 檢定的結果 ＋（時長 − 1），最高 {{ pv.cap }}。機率與熱度都是引擎算的。</Hint></p>
+      <p class="h">預覽<Hint title="預覽">檢定是 1d20 ＋ 基本功 ＋ 方向 ＋ 設備，對上依訂閱定的難度；總熱度 ＝ 起始熱度 ＋ 檢定的結果 ＋（時長 − 1），最高 {{ pv.cap }}。機率與熱度都是系統算的。</Hint></p>
       <template v-if="pv.roll">
         <div class="kv"><span>檢定</span><b class="mono" data-roll-bonus>1d20 {{ signed(pv.roll.bonus) }}（{{ skillName(pv.roll.skill) }}）對難度 {{ pv.roll.dc }}</b></div>
         <ul class="parts"><li v-for="(p, i) in pv.roll.parts" :key="i" data-roll-part><span>{{ p.label }}</span><b class="mono">{{ signed(p.value) }}</b></li></ul>

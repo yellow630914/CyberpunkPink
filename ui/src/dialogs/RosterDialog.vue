@@ -62,7 +62,7 @@ async function remove(id: string) {
   <Dialog :entry-id="entryId" :stacked="stacked" title="名冊" :sub="`${view.size}／${view.cap}・召集在委託的召集頁・這一週派出去 ${outCount} 人`" size="xl">
     <template #header>
       <div class="filters fl"><button v-for="f in FILTERS" :key="f" type="button" :class="{ on: filter === f }" :data-filter="f" @click="filter = f">{{ f }}</button></div>
-      <Hint title="名冊">容量與出場費由引擎算：夥伴拿一份分紅；行者拿出場費。忠誠太低的人會在結帳時離開。名冊上的人要在這裡拿掉才會空出位子。</Hint>
+      <Hint title="名冊">容量與出場費由系統算：夥伴拿一份分紅；行者拿出場費。忠誠太低的人會在結帳時離開。名冊上的人要在這裡拿掉才會空出位子。</Hint>
     </template>
     <AwayLast />
     <p class="cap" data-cap>名冊 <b class="mono">{{ view.size }}／{{ view.cap }}</b>・空位 {{ free }}<span data-out-count>・這一週派出去 {{ outCount }} 人</span></p>
@@ -100,7 +100,7 @@ async function remove(id: string) {
       <article v-if="!shown.length" class="card empty cut"><b>{{ members.length ? '沒有符合的人' : '名冊是空的' }}</b><small>下面的候選人與認識的行者可以招募。</small></article>
     </div>
 
-    <h3 class="sec">候選人與可以招募的行者<Hint>候選人是你救過的人或別人介紹的人（忠誠起始值較高）；認識的行者也可以招募。DC、成功率與擋下的原因（名冊滿了、說要再想想）都是引擎的。</Hint></h3>
+    <h3 class="sec">候選人與可以招募的行者<Hint>候選人是你救過的人或別人介紹的人（忠誠起始值較高）；認識的行者也可以招募。DC、成功率與擋下的原因（名冊滿了、說要再想想）都是系統的。</Hint></h3>
     <div class="grid" data-recruits>
       <article v-for="r in recruits" :key="r.id" class="card panel cut" :data-recruit="r.id">
         <header class="ch">

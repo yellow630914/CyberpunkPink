@@ -116,10 +116,10 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
         </ol>
         <p class="h">談判<Hint title="談判">接案前可以再談一輪（交涉）：談成了報酬多一點，大失敗她今天不再給你這一件。每件委託一次。</Hint></p>
         <div class="kv"><span>報酬（她抽成 {{ Math.round((entry?.cut ?? 0) * 100) }}%）</span><b><MoneyTag kind="cash" :amount="row.offer.reward" :size="14" /></b></div>
-        <div v-if="row.brief.extra_label" class="kv" data-extra><span>另外多一樣<Hint title="報酬的另一樣東西">這件委託除了現金，還給一樣東西；現金已經是引擎算過的（報酬欄寫的就是談出來的數字），交涉與三種付法都算在這個數字上。東西在做完、結算的時候給。</Hint></span><b>{{ row.brief.extra_label }}</b></div>
+        <div v-if="row.brief.extra_label" class="kv" data-extra><span>另外多一樣<Hint title="報酬的另一樣東西">這件委託除了現金，還給一樣東西；現金已經是系統算過的（報酬欄寫的就是談出來的數字），交涉與三種付法都算在這個數字上。東西在做完、結算的時候給。</Hint></span><b>{{ row.brief.extra_label }}</b></div>
         <p v-if="row.haggled" class="t-fine" data-haggled>這件委託已經談過一輪了。</p>
         <p v-if="note.length" class="roll" data-note>{{ note.join(' ') }}</p>
-        <p class="h">怎麼付<Hint>三種付法各自到手多少、代價是什麼，都是引擎算的。</Hint></p>
+        <p class="h">怎麼付<Hint>三種付法各自到手多少、代價是什麼，都是系統算的。</Hint></p>
         <div class="grid2" style="--col-min: 190px">
           <button v-for="p in row.pay" :key="p.id" type="button" class="lrow pay" :class="{ on: payNow?.id === p.id, 'is-unavailable': !!p.block }" :aria-disabled="!!p.block || undefined" :data-pay="p.id" @click="p.block ? ui.toast(p.block, 'warn') : (pay = p.id)">
             <span class="grow"><b>{{ p.name }}</b><small>{{ p.cost }}</small><small v-if="p.block" class="warn-t">{{ p.block }}</small></span>

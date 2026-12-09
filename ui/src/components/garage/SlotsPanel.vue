@@ -48,7 +48,7 @@ const removeWhy = computed(() => (sel.value ? e.garage.refitBlock(props.view.id,
 <template>
   <section class="panel cut pad stack" data-slots>
     <template v-for="s in SLOTS" :key="s">
-      <p class="h">{{ SLOT_NAME[s] }}<Hint v-if="s === 'plates'">板材加耐久，連同骨架不超過同級精英生命的一個比例；換之前的預覽照引擎算。</Hint><Hint v-else-if="s === 'aux'">輔助槽的零件效果：同一種只算一件。</Hint></p>
+      <p class="h">{{ SLOT_NAME[s] }}<Hint v-if="s === 'plates'">板材加耐久，連同骨架不超過同級精英生命的一個比例；換之前的預覽照系統算。</Hint><Hint v-else-if="s === 'aux'">輔助槽的零件效果：同一種只算一件。</Hint></p>
       <div class="slots">
         <button v-for="sl in slotList(s)" :key="sl.index" type="button" class="ms" :class="{ on: sel?.slot === s && sel.index === sl.index, empty: !sl.item, broken: sl.broken }" :data-slot="`${s}:${sl.index}`" @click="pick(s, sl.index)">
           <small>{{ SLOT_NAME[s] }} {{ sl.index + 1 }}{{ sl.broken ? '・壞了' : '' }}</small>{{ sl.name ?? '空' }}<small v-if="sl.effect">{{ sl.effect }}</small>

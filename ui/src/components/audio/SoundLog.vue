@@ -19,7 +19,7 @@ onBeforeUnmount(() => { if (timer !== null) clearInterval(timer) })
 
 <template>
   <div data-snd-log>
-    <p class="snd-grp">現在在放<Hint>音樂與環境音是引擎照現在的地點與狀況挑的槽；音效數是還沒放完的。沒有聲音的槽（沒有素材、也沒換過）不會出聲。</Hint></p>
+    <p class="snd-grp">現在在放<Hint>音樂與環境音是系統照現在的地點與狀況挑的槽；音效數是還沒放完的。沒有聲音的槽（沒有素材、也沒換過）不會出聲。</Hint></p>
     <div class="snd-row" data-snd-playing>
       <span class="snd-nm">音樂</span><span class="snd-val" data-snd-playing-bgm>{{ now.bgm ?? '無' }}</span><span />
       <span class="snd-nm">環境音</span><span class="snd-val" data-snd-playing-amb>{{ now.amb ?? '無' }}</span><span />

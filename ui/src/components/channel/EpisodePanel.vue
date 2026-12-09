@@ -63,7 +63,7 @@ const whereText = computed(() => {
 
 <template>
   <div class="panel cut pad" data-episode>
-    <p class="h">節目<Hint>引擎給幾張就幾張。開不出來的灰掉，寫的是還差什麼；點得開，看原因。公演要有偶像的路數、獨家要有主播的路數，沒有的人看不到那一張。直播從戰鬥、副本、場景開，收播時直接記成一集，不從這裡開。</Hint></p>
+    <p class="h">節目<Hint>系統給幾張就幾張。開不出來的灰掉，寫的是還差什麼；點得開，看原因。公演要有偶像的路數、獨家要有主播的路數，沒有的人看不到那一張。直播從戰鬥、副本、場景開，收播時直接記成一集，不從這裡開。</Hint></p>
     <div class="shows">
       <button v-for="s in d.shows.value" :key="s.id" type="button" class="showc cut-sm" :class="{ on: d.showId.value === s.id, 'is-unavailable': !s.can }" :aria-disabled="!s.can ? 'true' : undefined" :data-show="s.id" :data-can="s.can" @click="d.pickShow(s.id)">
         <b>{{ s.name }}</b>
@@ -73,11 +73,11 @@ const whereText = computed(() => {
         <span v-else class="why">製作費要站上舞台才知道</span>
         <span v-if="s.why" class="why" data-why>{{ s.why }}</span>
       </button>
-      <p v-if="!d.shows.value.length" class="empty-note" data-no-shows>引擎沒有給任何節目。</p>
+      <p v-if="!d.shows.value.length" class="empty-note" data-no-shows>系統沒有給任何節目。</p>
     </div>
 
     <div class="opts">
-      <div class="setrow"><span class="nm">成人檔<Hint>擦邊與成人檔的倍率、豔名與公信力的代價是引擎的規則表；上鏡的人要同意。選不了的灰掉，寫的是原因。</Hint></span>
+      <div class="setrow"><span class="nm">成人檔<Hint>擦邊與成人檔的倍率、豔名與公信力的代價是系統的規則表；上鏡的人要同意。選不了的灰掉，寫的是原因。</Hint></span>
         <span class="segs"><button v-for="t in TIER_ORDER" :key="t" type="button" :class="{ on: d.tier.value === t, 'is-unavailable': t !== 'all' && d.current.value?.tiers.find((x) => x.id === t)?.can === false }" :data-tier="t" :aria-disabled="t !== 'all' && d.current.value?.tiers.find((x) => x.id === t)?.can === false ? 'true' : undefined" :title="d.current.value?.tiers.find((x) => x.id === t)?.can === false ? d.current.value?.tiers.find((x) => x.id === t)?.why ?? undefined : undefined" @click="d.setTier(t)">{{ TIER_TEXT[t] }} ×{{ rules.tiers[t].subs }}</button></span>
       </div>
       <p v-for="t in TIER_ORDER.filter((x) => x !== 'all' && d.current.value?.tiers.find((y) => y.id === x)?.can === false && d.current.value?.tiers.find((y) => y.id === x)?.why)" :key="t" class="why" :data-tier-why="t">{{ TIER_TEXT[t] }}檔：{{ d.current.value?.tiers.find((y) => y.id === t)?.why }}</p>

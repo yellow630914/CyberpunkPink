@@ -131,7 +131,7 @@ function doQuick() {
           <div class="kv" data-product-bp><span>設計圖</span><b>{{ product.info.bp.name }}・{{ brandName(product.info.bp.brand) }}</b></div>
           <div class="kv"><span>品質</span><b data-quality>{{ QUALITY_NAME[String(sel.stack.data?.quality ?? 'standard')] ?? '標準' }}</b></div>
           <div class="kv"><span>狀態</span><b data-state>{{ STATE_NAME[String(sel.stack.data?.state ?? 'new')] ?? '全新' }}</b></div>
-          <div class="kv"><span>價錢<Hint>引擎的目錄價；賣給店家時照店家的收購比例。</Hint></span><b data-price><MoneyTag kind="acc" :amount="product.price" /></b></div>
+          <div class="kv"><span>價錢<Hint>系統的目錄價；賣給店家時照店家的收購比例。</Hint></span><b data-price><MoneyTag kind="acc" :amount="product.price" /></b></div>
           <div class="kv"><span>重量</span><b>{{ weightText(product.info.weight) }}</b></div>
           <div class="kv"><span>合法性</span><b>{{ legalName(product.info.legal) }}</b></div>
           <div v-if="statLines(product.info.stats).length" class="chips mt"><span v-for="l in statLines(product.info.stats)" :key="l.key" class="tag" :data-stat="l.key">{{ l.name }} {{ l.text }}</span></div>
@@ -150,7 +150,7 @@ function doQuick() {
           <div v-if="sel.part.quirk" class="kv" data-part-quirk><span>怪癖</span><b>{{ quirkLine(eng.contentName('quirk', sel.part.quirk) ?? sel.part.quirk, sel.part.quirk_text) }}</b></div>
         </template>
         <div v-else-if="licence" class="kv" data-licence><span>授權書</span><b>教：{{ licence.name }}{{ licence.known ? '（已經會了）' : '' }}</b></div>
-        <div v-if="product && sel.category === 'armor'" class="kv" data-protect><span>護甲<Hint>這一件現在的護甲值（引擎算的：設計圖的基礎加纖維與板材）。</Hint></span><b>{{ Math.floor(eng.gear.armorOfStack(sel.stack)) }}</b></div>
+        <div v-if="product && sel.category === 'armor'" class="kv" data-protect><span>護甲<Hint>這一件現在的護甲值（系統算的：設計圖的基礎加纖維與板材）。</Hint></span><b>{{ Math.floor(eng.gear.armorOfStack(sel.stack)) }}</b></div>
         <ItemInfo class="mt" :id="sel.stack.id" :part="sel.part" lean :crafted="sel.crafted" data-bag-info />
         <template v-if="sellRows.length">
           <p class="h mt">賣給這裡</p>

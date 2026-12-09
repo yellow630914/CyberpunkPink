@@ -82,7 +82,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
 
     <section v-else-if="noBattle" class="panel cut bt-end" data-nobattle>
       <h3>現在沒有進行中的戰鬥</h3>
-      <p>戰鬥由引擎開：{{ props.fallback ? '從地點、委託或街上遇到的事走進來。' : '潛入子網遇上敵人，或接了網內的委託，才會開打。' }}</p>
+      <p>戰鬥由系統開：{{ props.fallback ? '從地點、委託或街上遇到的事走進來。' : '潛入子網遇上敵人，或接了網內的委託，才會開打。' }}</p>
       <div class="bt-btns"><button type="button" class="btn pri" data-back @click="leave">回去</button></div>
     </section>
 
