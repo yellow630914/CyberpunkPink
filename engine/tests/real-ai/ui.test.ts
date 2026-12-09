@@ -56,22 +56,39 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
   })
 
   /** 一個新的瀏覽器分頁：注入 AI 來源（兩個都 Haiku 5.5）與 AI 設定。 */
-  async function newPage(width: number, ai: Record<string, unknown> = {}): Promise<Page> {
+  async function newPage(width: number, ai: Record<string, unknown> = {}, noFix = false): Promise<Page> {
     const mobile = width < 600
     const ctx = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, deviceScaleFactor: 2, ...(mobile ? { isMobile: true, hasTouch: true } : {}) })
     const key = process.env.CPP_API_KEY ?? ''
     const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: MODEL_SMALL } } })
     await ctx.addInitScript(([sources, aiSettings]: [string, string]) => {
       localStorage.setItem('cpp.ai.sources', sources)
+      // 指南的首次彈窗會擋住點擊（介面的指南另由主 session 看）：關掉
+      localStorage.setItem('cpp-ui-settings-v1', JSON.stringify({ guidePopups: false }))
       if (aiSettings) localStorage.setItem('cpp-ai-v1', aiSettings)
     }, [JSON.stringify([src('主力'), src('便宜的小模型')]), Object.keys(ai).length ? JSON.stringify(ai) : ''])
+    // 測試的繞過（標明）：這個容器裡瀏覽器送 Authorization: Bearer（SDK 1.17 的寫法）會被回 401「x-api-key header is required」，
+    // Node 送同樣的標頭是 200（tests/real-ai/auth-probe.test.ts）。原因還沒確定（可能是代理），先在網路層把 Bearer 換成 x-api-key 才能往下測；記成 U25 待使用者本機確認。
+    if (!noFix) await ctx.route('https://api.anthropic.com/**', (route: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+      const h = { ...route.request().headers() }
+      if (h.authorization && !h['x-api-key']) { h['x-api-key'] = String(h.authorization).replace(/^Bearer\s+/i, ''); delete h.authorization }
+      return route.continue({ headers: h })
+    })
     const p = await ctx.newPage()
     p.__errors = [] as string[]
     p.on('pageerror', (e: Error) => p.__errors.push(`pageerror: ${e.message}`))
     p.on('console', (m: { type: () => string; text: () => string }) => { if (m.type() === 'error') p.__errors.push(`console: ${m.text().slice(0, 200)}`) })
     p.__inflight = 0
     const t0 = new Map<unknown, number>()
-    p.on('request', (r: { url: () => string }) => { if (r.url().includes('api.anthropic.com')) { p.__inflight++; t0.set(r, Date.now()) } })
+    p.on('request', (r: { url: () => string; method: () => string; headers: () => Record<string, string> }) => {
+      if (!r.url().includes('api.anthropic.com')) return
+      p.__inflight++; t0.set(r, Date.now())
+      const h = r.headers()
+      if (apiCalls.length < 3) log.push(`請求 ${r.method()} ${r.url()}；x-api-key ${h['x-api-key'] ? `有（${h['x-api-key'].length} 字，${h['x-api-key'] === key ? '等於' : '不等於'}注入的）` : '沒有'}；authorization ${h.authorization ? '有' : '沒有'}；browser-access ${h['anthropic-dangerous-direct-browser-access'] ?? '沒有'}`)
+    })
+    p.on('response', async (res: { url: () => string; status: () => number; text: () => Promise<string> }) => {
+      if (res.url().includes('api.anthropic.com') && res.status() >= 400) { const t = await res.text().catch(() => ''); if (!leaks(t)) log.push(`回應 ${res.status()}：${t.slice(0, 200)}`) }
+    })
     const done = (r: { url: () => string; response?: () => Promise<{ status: () => number } | null> }, failed: boolean) => {
       if (!r.url().includes('api.anthropic.com')) return
       p.__inflight--
