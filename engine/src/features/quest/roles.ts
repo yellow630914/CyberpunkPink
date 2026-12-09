@@ -57,3 +57,14 @@ export function settlePcTokens(k: Pick<Kernel, 'hooks'>, state: GameState, list:
   }
   return out
 }
+
+/**
+ * 場景開場的起因文字（0o 後續）：玩家選的那個任務選項的 label，主角代號 $pc 換成主角的名字、去頭尾空白；沒有選項或沒有字是 undefined（不帶）。
+ * 只認 $pc（任務沒有別的登場角色代號）；別的 $ 字串（例：「付他 C$2000」）原樣。照導演的做法放進場景的 origin.ext.cause，quest 不 import scene。
+ */
+export function causeOfOption(state: GameState, label: string | null | undefined): string | undefined {
+  if (typeof label !== 'string') return undefined
+  const name = (state.pc ? state.actors[state.pc]?.name : undefined) ?? ''
+  const text = (name !== '' ? label.replace(/\$pc(?![a-z0-9_])/g, name) : label).trim()
+  return text !== '' ? text : undefined
+}

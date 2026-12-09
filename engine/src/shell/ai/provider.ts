@@ -124,7 +124,10 @@ export interface AiRequest {
    */
   params?: TaskParams
   messages: AiMessage[]
-  /** 結構化輸出的格式；服務商不支援時改成「只回 JSON」的提示加程式解析，用同一套驗證 */
+  /**
+   * 結構化輸出的格式；服務商不支援時改成「只回 JSON」的提示加程式解析，用同一套驗證。
+   * 格式照 outputSchemaProblems 的規定（0an：每一層 object 寫 additionalProperties: false……）；介面的服務商帶著它被 400 拒時，當場改「只回 JSON」重送一次（PROMPTS 2.13）
+   */
   schema?: { name: string; schema: Record<string, unknown> }
   /** 只在 Agent 模式有 */
   tools?: ToolDef[]

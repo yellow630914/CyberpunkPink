@@ -30,6 +30,32 @@ import type { TaskDef, TaskRegistry } from './tasks'
 import { ruleSections } from './compose'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
+import { objectSchema } from './outputSchema'
+
+const STR = { type: 'string' } as const
+
+/**
+ * 判定交的（submit_judgment；0an：每一層都 additionalProperties: false）。degree 必填，其餘選填（沒寫照程式的參考值：屬性、基本功、DC、時間）。
+ * minutes、dc 的範圍由 sanitizeJudgment 夾。
+ */
+export const JUDGE_SCHEMA = objectSchema({
+  degree: { enum: ['critical', 'success', 'fail', 'fumble'] }, attr: STR, skill: STR, dc: { type: 'number' }, reason: STR, twist: STR,
+  minutes: { type: 'number' }, new_person: { type: 'boolean' }, asked: STR,
+}, ['degree'])
+
+/**
+ * 算關係交的（submit_relationship）：一般的鏈與成人場景收尾共用一份。一般的鏈收 id、amount、tag、memory；場景收尾收 id、amount（check 要求 amount）。
+ * 好感的範圍由 check 夾（relateCheck、sceneRelateCheck）。
+ */
+export const RELATE_SCHEMA = objectSchema({
+  items: { type: 'array', items: objectSchema({ id: STR, amount: { type: 'integer' }, tag: STR, memory: STR }, ['id']) },
+})
+
+/**
+ * 算回報的輸出格式那一句（0an）。reward 不送結構化輸出：每一筆是一個效果，欄位隨種類變（效果的登錄表沒有欄位的宣告），
+ * 列不完的鍵 Anthropic 的 schema 寫不出來（每一層要 additionalProperties: false）。所以格式寫在這一句，回來的字照樣由 check 解析、驗證。
+ */
+export const REWARD_OUTPUT = '用 submit_reward 的格式交出。只回一個 JSON 物件，不要加說明、不要用程式碼區塊：{ "items": [ { "kind": "<種類>", …這個種類的欄位, "from": { "source": "<依據的來源>", "quote": "<照抄的一段字>" } } ] }；玩家明說要的那一筆加 "asked"（照抄玩家的原話）。沒有東西可以給就交 { "items": [] }。'
 
 /** data/ai/chains.json 的那一筆（AI_TASKS 2.7 節），原樣照抄。 */
 export const FREE_ACTION_TEMPLATE: ChainTemplate = {
@@ -368,7 +394,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', style: true }),
       hard: hardList(HARD_ALL, ['H2', 'H12'], HARD_WRITES), output: '用 submit_judgment 的格式交出。', styles: ['judge'],
     },
-    schema: { name: 'submit_judgment', schema: { type: 'object', required: ['degree'], properties: { degree: { enum: ['critical', 'success', 'fail', 'fumble'] }, attr: { type: 'string' }, skill: { type: 'string' }, dc: { type: 'number' }, reason: { type: 'string' }, twist: { type: 'string' }, minutes: { type: 'number' }, new_person: { type: 'boolean' }, asked: { type: 'string' } } } },
+    schema: { name: 'submit_judgment', schema: JUDGE_SCHEMA },
     build: ({ state, pending }) => {
       const pc = state.actors[pending.actor]!
       const data = {
@@ -404,9 +430,9 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         framework: { text: '每一筆都要有依據（from）：成功程度、判定裡的一段字、或玩家的原話。', unless: 'scene', stable: true },
         extra: [{ id: 'scene', text: SCENE_REWARD_RULE, when: 'scene', stable: true }],
       }),
-      hard: hardList(HARD_ALL, HARD_RESULTS), output: '用 submit_reward 的格式交出。',
+      hard: hardList(HARD_ALL, HARD_RESULTS), output: REWARD_OUTPUT,
     },
-    schema: { name: 'submit_reward', schema: { type: 'object', required: ['items'], properties: { items: { type: 'array', items: { type: 'object', required: ['kind', 'from'] } } } } },
+    // 不送結構化輸出（0an；REWARD_OUTPUT 的說明）
     build: (input) => isSceneReward(input) ? sceneRewardPrompt(k, input) : ({
       sections: [
         ['judgment', `${DEGREE_NAME[input.judgment.degree]}。${input.judgment.reason}${input.judgment.twist ? ` 轉折：${input.judgment.twist}` : ''}`],
@@ -454,7 +480,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS), output: '用 submit_relationship 的格式交出。',
     },
-    schema: { name: 'submit_relationship', schema: { type: 'object', required: ['items'], properties: { items: { type: 'array' } } } },
+    schema: { name: 'submit_relationship', schema: RELATE_SCHEMA },
     build: (input) => isSceneRelate(input) ? sceneRelatePrompt(input) : ({
       // 狀態不進請求：只送 cast 與 report（<input> 也一樣）
       sections: [['report', json(input.report)], ['cast', input.cast.map((c) => `${c.id}：${c.name}`).join('\n') || '（沒有）'], ['input', json({ cast: input.cast, report: input.report })]],

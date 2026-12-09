@@ -11,6 +11,7 @@ import type { TaskCheck, TaskDef, TaskPrompt, TaskRegistry } from '../ai/tasks'
 import type { PromptSlot, TaskPromptSpec } from '../ai/compose'
 import { HARD_SLOT } from '../ai/compose'
 import { hardList } from '../ai/promptset'
+import { objectSchema } from '../ai/outputSchema'
 import { joinPrompt } from './compose'
 import type { ImagePrompts, ImageTaskId } from './prompts'
 import { DEFAULT_IMAGE_RULES, IMAGE_PROMPT_TASK, STORYBOARD_TASK } from './prompts'
@@ -113,7 +114,7 @@ export function imagePromptTask(): TaskDef<ImagePromptInput, ImagePromptOutput> 
     owner: IMAGE_TASK_OWNER,
     size: 'S',
     output: 'json',
-    schema: { name: 'submit_image_prompt', schema: { type: 'object', required: ['positive'], properties: { positive: { type: 'string' } } } },
+    schema: { name: 'submit_image_prompt', schema: objectSchema({ positive: { type: 'string' } }) },
     onExhausted: 'fallback',
     prompt: imagePromptSpec(IMAGE_PROMPT_TASK),
     build(input) {
@@ -195,21 +196,16 @@ export function storyboardTask(): TaskDef<StoryboardInput, StoryboardPlan> {
     output: 'json',
     schema: {
       name: 'submit_storyboard',
-      schema: {
-        type: 'object', required: ['images'],
-        properties: {
-          images: {
-            type: 'array',
-            items: {
-              type: 'object', required: ['after', 'rating', 'scene', 'characters'],
-              properties: {
-                after: { type: 'integer' }, rating: { enum: [...IMAGE_RATINGS] }, scene: { type: 'string' },
-                characters: { type: 'array', items: { type: 'object', required: ['ref', 'prompt'], properties: { ref: { type: 'string' }, position: { type: 'string' }, prompt: { type: 'string' } } } },
-              },
-            },
-          },
+      // 每一層 additionalProperties: false（0an）
+      schema: objectSchema({
+        images: {
+          type: 'array',
+          items: objectSchema({
+            after: { type: 'integer' }, rating: { enum: [...IMAGE_RATINGS] }, scene: { type: 'string' },
+            characters: { type: 'array', items: objectSchema({ ref: { type: 'string' }, position: { type: 'string' }, prompt: { type: 'string' } }, ['ref', 'prompt']) },
+          }),
         },
-      },
+      }),
     },
     onExhausted: 'fallback',
     prompt: imagePromptSpec(STORYBOARD_TASK),

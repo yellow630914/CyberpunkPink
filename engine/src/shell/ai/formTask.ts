@@ -16,6 +16,7 @@ import { HARD_ALL, HARD_IDS, hardList } from './promptset'
 import type { TaskDef, TaskGroup, TaskRegistry } from './tasks'
 import { TASK_GROUPS } from './tasks'
 import { ruleSections } from './compose'
+import { STRING_LIST, objectSchema } from './outputSchema'
 
 /** 填表任務收到的輸入。state、ctx、roster 只拿來驗證，不放進請求。 */
 export interface FormTaskInput {
@@ -70,10 +71,33 @@ export function formInputJson(input: Pick<FormTaskInput, 'form' | 'fields'>): Re
   return { form: input.form, fields: input.fields }
 }
 
-/** 結構化輸出的格式：一個物件（欄位隨狀態變，細節由 <fields> 說；驗證在 check）。 */
-const SCHEMA = {
-  type: 'object',
-  additionalProperties: { anyOf: [{ type: 'string' }, { type: 'integer' }, { type: 'array' }] },
+function leafSchema(f: unknown): Record<string, unknown> {
+  if (!isRecord(f)) return { type: 'string' }
+  if (f.type === 'pick') return STRING_LIST
+  if (f.type === 'int') return { type: 'integer' }
+  return f.lines !== undefined ? STRING_LIST : { type: 'string' }
+}
+const isOptional = (f: unknown): boolean => isRecord(f) && f.type === 'text' && f.optional === true
+
+/**
+ * 結構化輸出的格式（0an；dev/adr/0086）：鍵照這一次的 <fields> 列出，每一層 additionalProperties: false；
+ * pick 是一串字串、int 是整數、text 是字串（寫了 lines 是一串字串）、rows 是一串物件（列裡的欄照同樣規則）；可以不交的 text 不列進 required。
+ * 清單的 id、整數的範圍、字數、列數都不寫進 schema（結構化輸出不支援 enum 以外的範圍；清單照狀態變，放 enum 會一直換文法），寫在 <fields>、由 check 驗。
+ */
+export function formOutputSchema(fields: unknown): Record<string, unknown> {
+  const props: Record<string, Record<string, unknown>> = {}
+  const required: string[] = []
+  if (isRecord(fields)) {
+    for (const [key, f] of Object.entries(fields)) {
+      if (isRecord(f) && f.type === 'rows') {
+        const of = isRecord(f.of) ? f.of : {}
+        const subs = Object.fromEntries(Object.entries(of).map(([sub, g]) => [sub, leafSchema(g)]))
+        props[key] = { type: 'array', items: objectSchema(subs, Object.keys(of).filter((sub) => !isOptional(of[sub]))) }
+      } else props[key] = leafSchema(f)
+      if (!isOptional(f)) required.push(key)
+    }
+  }
+  return objectSchema(props, required)
 }
 
 /** 一張表的任務。 */
@@ -86,7 +110,8 @@ export function formTask(def: FormDef): TaskDef<FormTaskInput, FormOut | null> {
       sections: ruleSections({ role: def.describe, framework: def.rules ? [...def.rules] : FRAMEWORK }),
       hard, output: `用 ${def.submit} 的格式交出。只回 JSON：每一欄照 <fields> 寫，不要多的欄位。`,
     },
-    schema: { name: def.submit, schema: SCHEMA },
+    // 動態鍵：每一次各自的 schema（欄位照狀態算；0an）
+    schema: (input) => ({ name: def.submit, schema: formOutputSchema(input.fields) }),
     build: (input) => ({
       sections: [...input.sections, ['fields', formFieldsText(input.fields)], ['input', JSON.stringify(formInputJson(input), null, 1)]],
       ...(input.who?.length ? { who: [...input.who] } : {}),

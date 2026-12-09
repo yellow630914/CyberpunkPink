@@ -23,7 +23,7 @@ import { requestMessages } from './compose'
 import type { HardId, PromptDefaults, Promptset, SwitchableHardId } from './promptset'
 import { PROMPT_VERSION_PATTERN, hardOff, sanitizePromptDefaults, sanitizePromptset } from './promptset'
 import type { TaskEnv, TaskOutcome, TaskRegistry } from './tasks'
-import { composeTask, runTask } from './tasks'
+import { composeTask, runTask, taskSchemaOf } from './tasks'
 import { isRecord } from '../../core/util/sanitize'
 import type { DescField, DescRole } from '../../core/action/describe'
 import { DESC_ROLES } from '../../core/action/describe'
@@ -224,11 +224,13 @@ export class GamePrompts implements ComposeEnv {
     const env = this.envFor(o.promptset, o.state)
     const composed = composeTask(env, def, input, { settings, ...(adult ? { adult: true } : {}) }, { explain: true })
     const params = paramsFor(settings, def.id, composed.st?.params)
+    // 這一次送出的 schema（鍵隨輸入變的任務照輸入算；0an）
+    const schema = taskSchemaOf(def, input)
     // 預覽照服務商不收預填的排法（預填改成本次要求最後一段指示；M7-st-chat）
     const request: AiRequest = {
       task: def.id, system: composed.system, ...(composed.systemParts ? { systemParts: composed.systemParts } : {}),
       messages: requestMessages(composed, o.previousError ?? [], { prefill: false }),
-      ...(def.schema ? { schema: def.schema } : {}), ...(adult ? { adult: true } : {}), ...(params ? { params: { ...params } } : {}),
+      ...(schema ? { schema } : {}), ...(adult ? { adult: true } : {}), ...(params ? { params: { ...params } } : {}),
       meta: { chain: 'preview', attempt: 0, layers: composed.layers.map((l) => ({ ...l })) },
     }
     return { task: def.id, target: composed.target, adult, request, composed, hard: { sent: composed.hard, off: hardOff(env.promptset) } }

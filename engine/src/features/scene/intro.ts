@@ -7,7 +7,7 @@
 
 import type { ActorId, Kernel } from '../../core'
 import { isRecord } from '../../core'
-import { NATURE_NAME, ROLE_NAME } from './model'
+import { NATURE_NAME, NOTE_LEN, ROLE_NAME } from './model'
 import type { Nature } from './model'
 import type { Play } from './play'
 
@@ -20,7 +20,7 @@ export interface SceneIntro {
   place?: string
   /** private（私人的空間）、public（公共場所）、outside（室外）；沒寫沒有這個鍵 */
   place_kind?: string
-  /** 起因（一句，不含句號）：哪件事、哪個任務、誰接的委託，或照性質寫；一定有 */
+  /** 起因（一句，不含句號）：玩家選的選項文字（「起因是：……」）、哪件事、哪個任務、誰接的委託，或照性質寫；一定有 */
   cause: string
   /** 主角的身分（客人、工作的人……）；沒有特別的身分沒有這個鍵 */
   role?: string
@@ -68,12 +68,23 @@ function wearOf(k: Kernel, p: Play, id: ActorId): string[] {
   return out.slice(0, INTRO_WEAR_MAX)
 }
 
-/** 起因：發起的人是誰（origin.by）；查不到名字或不是已知的發起人，就照這一場的性質寫。 */
+/** 發起的人帶來的起因文字（origin.ext.cause；導演開場景時是玩家選的那個選項的文字）收下的樣子：去頭尾空白與句尾的標點，最多 NOTE_LEN 字（照字算）；沒有或全是空白的是 undefined。 */
+export function causeText(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined
+  const text = Array.from(raw.trim().replace(/[。.！!？?…\s]+$/u, '')).slice(0, NOTE_LEN).join('').trim()
+  return text !== '' ? text : undefined
+}
+
+/** 起因：發起的人帶了選項文字（origin.ext.cause）就用它；否則看發起的人是誰（origin.by），查不到名字或不是已知的發起人，就照這一場的性質寫。 */
 function causeOf(k: Kernel, p: Play): string {
   const o = p.s.origin
   const ext = isRecord(o.ext) ? o.ext : {}
+  const said = causeText(ext.cause)
+  if (said) return `起因是：${said}`
   const nameOf = (kind: string, id: unknown): string | undefined => {
-    const n = typeof id === 'string' ? k.content.get(kind, id)?.name : undefined
+    // 事件、任務的名字：事件寫 name，任務寫 title
+    const e = typeof id === 'string' ? k.content.get<{ id: string; name?: unknown; title?: unknown }>(kind, id) : undefined
+    const n = typeof e?.name === 'string' && e.name.trim() !== '' ? e.name : e?.title
     return typeof n === 'string' && n.trim() !== '' ? n : undefined
   }
   if (o.by === 'director') {

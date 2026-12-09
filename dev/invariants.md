@@ -4008,8 +4008,23 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | # | 不變式 | 出處 | 測試 |
 |---|---|---|---|
-| 2812 | **AI 關著，開場那一拍交代地點、對象、起因、體位、穿著、主動權與還沒碰到彼此**：第一句和原本的開場一句逐字相同（`你和○○進入了這一場（性質，setup.place）。`），後面依序接地點（`setup.place`，沒有就取主角所在最內層的地點名，加場所的種類）、起因（導演開的用事件的名字，任務、委託、直播各一句，其餘照性質）、身分（不是「沒有特別的身分」才有）、體位與每個人在上位或下位、每個人看得到的穿著（現實那一層；掛點 `image.subject` 的 `gear.*`，被外套蓋住的不列）、開場的主動權在誰手上，最後一句是「你們還沒有碰到彼此。」；報告的 `outcome.summary` 與那一拍同字 | LEWD_SYSTEM 3.5 節「開場的交代」；dev/adr/0080 第九節 | `tests/features/0o-scene-opening.test.ts` |
+| 2812 | **AI 關著，開場那一拍交代地點、對象、起因、體位、穿著、主動權與還沒碰到彼此**：第一句和原本的開場一句逐字相同（`你和○○進入了這一場（性質，setup.place）。`），後面依序接地點（`setup.place`，沒有就取主角所在最內層的地點名，加場所的種類）、起因（發起的人帶了 `origin.ext.cause` 用它，見 2817；沒有時導演開的用事件的名字，任務、委託、直播各一句，其餘照性質）、身分（不是「沒有特別的身分」才有）、體位與每個人在上位或下位、每個人看得到的穿著（現實那一層；掛點 `image.subject` 的 `gear.*`，被外套蓋住的不列）、開場的主動權在誰手上，最後一句是「你們還沒有碰到彼此。」；報告的 `outcome.summary` 與那一拍同字 | LEWD_SYSTEM 3.5 節「開場的交代」；dev/adr/0080 第九節 | `tests/features/0o-scene-opening.test.ts` |
 | 2813 | **資料不夠就退回簡短版**：每一句只在有資料時才出現；沒有地點名、沒有穿著、不認得的發起人時只剩第一句、起因（照性質）、體位、主動權、未接觸；單人場景沒有開場的交代（開場那一句不變、`SceneRaw.intro` 沒有） | 同上 | `tests/features/0o-scene-opening.test.ts` |
 | 2814 | **開場的交代在開場那一刻算好、存進 `SceneRaw.intro`，之後不變**：`intro.text` 就是玩家看到的開場；接觸、換體位之後不重算；舊存檔沒有這個欄位時 `briefOf` 沒有 `opening` | 同上；PROMPTS 5.5 節 scene_turn 第 8 條 | `tests/features/0o-scene-opening.test.ts` |
 | 2815 | **AI 開著，scene_turn 的輸入帶同一份開場的交代**：請求多一塊 `<opening>`（等於玩家看到的開場字），`<scene>` 與 `<input>` 的 `scene.opening` 帶結構（地點、起因、每個人的體位與穿著、主動權、`untouched`） | PROMPTS 5.5 節 scene_turn 第 8 條 | `tests/features/0o-scene-opening.test.ts` |
 | 2816 | **提示詞資料與程式的退路都有 `<opening>` 那一句**：scene_turn 的預設資料的規則提到它，沒有預設資料時程式裡的退路規則也有；預設資料版本 0.3.3 | PROMPTS 5.5 節；engine/data/prompts/README.md | `tests/features/0o-scene-opening.test.ts` |
+| 2817 | **導演開事件的成人場景時，起因寫玩家選的那個選項的文字**：場景的 `origin.ext.cause` = 選項的 `text`（登場角色的代號換成名字、去頭尾空白；選項沒有字就不帶）；開場的交代寫「起因是：<cause>。」（去句尾的。！？…標點、最多 `NOTE_LEN` 字照字算不切開一個字；全是標點或空白當沒有）；沒有 `cause`（舊存檔、別的發起人沒帶、不是字串）才退回事件的名字或照性質；`SceneRaw.intro.cause`、AI 開著的 `<opening>` 與 `scene.opening.cause` 是同一句；`gate: ai` 換過設定之後 origin 原樣保留 | LEWD_SYSTEM 3.5 節「開場的交代」；DATA 第 4 節；PROMPTS 5.5 節第 8 條 | `tests/features/0o-scene-opening.test.ts` |
+| 2818 | **任務選項開的成人場景，起因也寫玩家選的那個選項的文字**：玩家選了帶 `adult_scene` 的任務選項，場景的 `origin.ext.cause` = 選項的 `label`（主角代號 `$pc` 換成主角的名字、去頭尾空白），其餘的 origin（`by: quest`、`ref`、`ext.quest`、`ext.node`）不變；開場寫「起因是：<label>。」（同 2817 的收下規則）。任務點自己帶場景（沒有選項）、label 去空白後是空字串都不帶 `cause`，開場退回「起因是任務「<任務名>」」（任務名取內容的 `title`）；戰敗、俘虜、幕的合演與補演不是玩家選的選項文字，也不帶。quest 不 import scene | LEWD_SYSTEM 3.5 節「開場的交代」；dev/work/0o-scene-opening.md「後續」 | `tests/features/0o-scene-opening.test.ts` |
+
+## 0an（結構化輸出的 schema 合 Anthropic 的規定、被拒絕時當場改只回 JSON 重送；dev/待修清單.md 0an；dev/work/0s-f1-schema.md；dev/adr/0086；編號待定，總指揮協調後填）
+
+測試在 `engine/tests/shell/0s-f1-schema.test.ts`（引擎）與 `ui/tests/ai/M7-ai-providers*.test.ts`（服務商）；編號定了之後 describe 的標題補上「不變式 <號碼>」。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2819 | **每一份送出的 output schema 合結構化輸出的規定**（`outputSchemaProblems` 是空的）：根是 object；每一層 object 寫 `additionalProperties: false`、鍵在 `properties` 列出、`required` 只寫有的鍵；只用白名單的關鍵字（沒有 `minimum`、`maxLength`、`maxItems`、大於 1 的 `minItems`、`oneOf`……）；選填的欄位整份 ≤ 24、聯集 ≤ 16。固定的 schema 在 `TaskRegistry.register` 檢查，不合格丟錯（點名任務、schema 名與位置）；照輸入算的（文字槽、判讀、填表）用樣本輸入與壞掉的輸入算出來也合規定 | PROMPTS 2.13「結構化輸出的 schema」 | `0s-f1-schema.test.ts`「每一個任務實際送出的 schema」「寫壞的 schema 在一般測試就紅」 |
+| 2820 | **鍵不固定的任務照這一次的輸入算 schema**：text 的鍵照 `limits`（寫了 `lines` 的是一串字串，其餘字串）、intent 的 `picks` 鍵照 `fields`（每欄一串字串）、填表的鍵照 `<fields>`（pick 一串字串、int 整數、text 字串或一串字串、rows 一串封閉的物件），全部必填，只有 `optional` 的 text 不必填；**schema 不放隨狀態或內容篩選變的值**：`enum` 只出現在 judge 的 `degree`、prompt_review 的 `kind`、storyboard 的 `rating` | PROMPTS 2.13；sceneTasks.ts 檔頭（被篩掉的值不出現在請求） | `0s-f1-schema.test.ts`「動態鍵的任務照輸入算 schema」與 enum 那一條 |
+| 2821 | **output 是 json 的任務只有 reward 不送 schema**：格式寫在引擎接的輸出那一句（「只回一個 JSON 物件……{ "items": [ … ] }」），回來的字照樣解析、驗證 | PROMPTS 5.3 節「輸出」 | `0s-f1-schema.test.ts`「只有 reward 沒有」 |
+| 2822 | **schema 被 400 拒絕時當場改「只回 JSON」重送一次**（四家服務商共用 `withSchemaFallback`）：帶 schema、這個來源還沒記成不支援、還沒收到任何事件、分類是 `bad_request` 而且 HTTP 400 時，記成不支援，第二次不帶格式參數、system 接 JSON Schema 的提示；重送成功照常交出事件，重送再失敗丟那一次的錯（只重送一次）；沒帶 schema 的 400、帶 schema 但不是 400 的錯都不重送、不記；之後同一個 `makeProviders` 建的 Provider `supports.structured` 是 false、直接走「只回 JSON」 | PROMPTS 2.13「不支援結構化輸出時」 | `ui/tests/ai/M7-ai-providers.test.ts`（兩條 0an）、`M7-ai-providers-g.test.ts`、`M7-ai-providers-ui.test.ts` 的 schema 那一條 |
+| 2823 | **假的服務商照真的服務商擋 schema**：`strictSchema`（預設開）而且 `supports.structured` 是 true 時，請求帶不合規定的 schema 丟 `bad_request`（請求照樣記下、不用掉劇本）；關掉或不支援結構化輸出時照常回 | dev/test-harness.md 第 3 節 | `0s-f1-schema.test.ts`「FakeProvider」那一條 |
+| 2824 | **連線測試的結構化輸出那一項，送完來源被記成不支援就算失敗**：回應拿得到（服務商重送成功）但 `supports.structured` 變成 false，記 `{ ok: false, error.kind: 'bad_request' }`；下一次測顯示「不支援」 | PROMPTS 2.13「連線測試」 | `0s-f1-schema.test.ts`「連線測試」那一條 |

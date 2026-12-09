@@ -9,6 +9,8 @@ import { checkTextOut } from '../../core/action/texts'
 import type { TaskDef, TaskRegistry } from './tasks'
 import { ruleSections } from './compose'
 import { HARD_ALL, HARD_WRITES, hardList } from './promptset'
+import { STRING_LIST, objectSchema } from './outputSchema'
+import { isRecord } from '../../core/util/sanitize'
 
 /** 任務的 id。 */
 export const TEXT_TASK = 'text'
@@ -48,15 +50,26 @@ export function contextText(context: Record<string, unknown>): string {
 /** <input> 的機器可讀版（假的服務商與測試讀）：不含 roster。 */
 export const textInputJson = (input: TextInput): Record<string, unknown> => ({ slot: input.slot, limits: input.limits, names: input.names, context: input.context })
 
+/**
+ * submit_text 的 schema（0an）：鍵照這一槽的 limits 列出、全部必填；寫了 lines 的欄是一串字串，其他欄是一個字串。
+ * 字數、句數不寫進 schema（結構化輸出不支援 maxLength／maxItems），寫在提示詞、由 checkTextOut 驗。
+ * 同一槽的 limits 不變，schema 也不變（文法與提示詞快取都吃得到）。
+ */
+export function textOutputSchema(limits: unknown): Record<string, unknown> {
+  const props: Record<string, Record<string, unknown>> = {}
+  if (isRecord(limits)) {
+    for (const [key, l] of Object.entries(limits)) props[key] = isRecord(l) && l.lines !== undefined ? STRING_LIST : { type: 'string' }
+  }
+  return objectSchema(props)
+}
+
 export function registerTextTask(tasks: TaskRegistry): void {
   const task: TaskDef<TextInput, TextOut | null> = {
     id: TEXT_TASK, owner: 'shell', name: '文字槽', group: 'text', size: 'S', output: 'json', onExhausted: 'fallback',
     // 文風的分類 media 只對直播目標、彈幕、素材標題那三槽（compose.ts 的 MEDIA_TARGETS）
     prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK, style: true }), hard: hardList(HARD_ALL, HARD_WRITES), output: OUTPUT, styles: ['media'] },
-    schema: {
-      name: 'submit_text',
-      schema: { type: 'object', additionalProperties: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] } },
-    },
+    // 動態鍵：每一槽各自的 schema（0an；dev/adr/0086）
+    schema: (input) => ({ name: 'submit_text', schema: textOutputSchema(input.limits) }),
     build: (input) => ({
       target: `text:${input.slot}`,
       sections: [

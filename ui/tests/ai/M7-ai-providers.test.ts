@@ -198,8 +198,45 @@ describe('Anthropic', () => {
     const P = makeProviders({ fetch: bad.fetch, pageProtocol: 'https:' })
     const first = P.anthropic!(SONNET)
     expect(first.supports.structured).toBe(true)
+    // 0an：被拒絕之後當場改「只回 JSON」重送一次；重送也 400 才丟 bad_request
     expect((await failure(first, req({ schema }))).kind).toBe('bad_request')
+    expect(bad.calls).toHaveLength(2)
+    expect(bad.calls[1]!.body.output_config?.format).toBeUndefined()
     expect(P.anthropic!(SONNET).supports.structured).toBe(false)
+  })
+
+  it('0an（不變式 2822）：schema 被拒絕（400）時當場改「只回 JSON」重送一次：第二次不帶 output_config.format、system 接 JSON Schema 的提示，重送成功就照常回；之後同一個來源直接走「只回 JSON」', async () => {
+    const schema = { name: 'judge', schema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'], additionalProperties: false } }
+    const f = fakeFetch(
+      json(400, { type: 'error', error: { type: 'invalid_request_error', message: "output_config.format.schema: For 'object' type, 'additionalProperties' must be explicitly set to false" } }),
+      stream(claude({ text: ['{"ok":true}'] })),
+    )
+    const P = makeProviders({ fetch: f.fetch, pageProtocol: 'https:' })
+    const c = await collect(P.anthropic!(SONNET), req({ schema }))
+    expect(c.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text).join('')).toBe('{"ok":true}')
+    expect(c.at(-1)).toMatchObject({ type: 'done', stop: 'end' })
+    expect(f.calls).toHaveLength(2)
+    expect(f.calls[0]!.body.output_config?.format).toMatchObject({ type: 'json_schema' })
+    expect(f.calls[1]!.body.output_config?.format).toBeUndefined()
+    expect(JSON.stringify(f.calls[1]!.body.system)).toContain('JSON Schema')
+    expect(P.anthropic!(SONNET).supports.structured).toBe(false)
+    await collect(P.anthropic!(SONNET), req({ schema }))
+    expect(f.calls).toHaveLength(3)
+    expect(f.calls[2]!.body.output_config?.format).toBeUndefined()
+  })
+
+  it('0an：沒帶 schema 的 400、帶 schema 但不是 400 的錯，都不重送', async () => {
+    const schema = { name: 'judge', schema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'], additionalProperties: false } }
+    const a = fakeFetch(json(400, { type: 'error', error: { type: 'invalid_request_error', message: 'max_tokens: too large' } }), stream(claude()))
+    const Pa = makeProviders({ fetch: a.fetch, pageProtocol: 'https:' })
+    expect((await failure(Pa.anthropic!(SONNET), req())).kind).toBe('bad_request')
+    expect(a.calls).toHaveLength(1)
+    expect(Pa.anthropic!(SONNET).supports.structured).toBe(true)
+    const b = fakeFetch(json(429, { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } }), stream(claude()))
+    const Pb = makeProviders({ fetch: b.fetch, pageProtocol: 'https:' })
+    expect((await failure(Pb.anthropic!(SONNET), req({ schema }))).kind).toBe('rate_limit')
+    expect(b.calls).toHaveLength(1)
+    expect(Pb.anthropic!(SONNET).supports.structured).toBe(true)
   })
 
   it('systemParts 的 cache 變成 cache_control；沒有 systemParts 時整段 system 一塊、標一個斷點', async () => {

@@ -572,7 +572,7 @@ function stateAfter(k: Kernel, state: GameState, changes: Change[]): GameState {
 }
 
 /** 結果裡的指示 ＋ 場景，變成報告的 launch（一個選項最多開一段活動：格式檢查擋了同時寫）。 */
-function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: Array<Record<string, unknown>>, degree: Degree | null, ids: Record<string, string>): Launch[] {
+function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: Array<Record<string, unknown>>, degree: Degree | null, ids: Record<string, string>, names: Record<string, string>): Launch[] {
   const from: Origin = { by: 'director', ref: l.open.event, ext: { event: l.open.event, caller: l.open.origin.by, ...(l.open.origin.ref !== undefined ? { caller_ref: l.open.origin.ref } : {}) } }
   const out: Launch[] = []
   for (const d of list.filter(isDirective)) {
@@ -614,7 +614,10 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
   const scene = o.adult_scene as SceneSpec | undefined
   const chains = out.filter(isChainLaunch)
   if (scene && out.length === chains.length && sceneWhenMatches(scene.when, degree) && k.activity.get('scene')) {
-    return [{ kind: 'scene', setup: substitute(clone(scene), ids), origin: chains.length > 0 ? { ...from, then: chains } : from }]
+    // 起因（0o 後續）：玩家選的那個選項的文字（代號換成名字）放進場景的 origin.ext.cause，開場的交代照它寫；選項沒有字就不帶
+    const cause = fillNames(o.text, names).trim()
+    const origin: Origin = { ...from, ext: { ...from.ext, ...(cause !== '' ? { cause } : {}) }, ...(chains.length > 0 ? { then: chains } : {}) }
+    return [{ kind: 'scene', setup: substitute(clone(scene), ids), origin }]
   }
   return out
 }
@@ -819,7 +822,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const prep = (e: Record<string, unknown>): Record<string, unknown> => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids))
   // 戰鬥指示的 on_win（BO8；win.ts）：裡面的效果也在這一刻換代號，換不到的那一筆略過
   const list = settleTokens(outcomeList(o, degree).map((e) => (e.kind === 'fight' && Array.isArray(e[ON_WIN_KEY]) ? fightWithWin(e, prep, ids) : prep(e))), isDirective, isSeam)
-  const launch = launchesOf(k, state, l, o, list, degree, ids)
+  const launch = launchesOf(k, state, l, o, list, degree, ids, names)
   const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || launch.length > 0
   // feed、later（DATA 第 4 節）：玩家實際走過才排。選項寫的接在這一組結果後面；事件本身寫的在收尾時接在最後。沒有人註冊那個效果就略過
   const seams = [...seamEffects(k, o, ids, names, eventTags), ...(closing ? seamEffects(k, l.entry, ids, names, eventTags) : [])]

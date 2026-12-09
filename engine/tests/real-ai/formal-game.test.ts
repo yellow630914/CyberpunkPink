@@ -259,6 +259,14 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
       P.note(`誘惑前再走到旁邊：距離 ${await P.approach(who)}`)
       const sd = await P.act(interactInput(g.k, g.state, 'npc_seduce', who, { text: '靠過去，低聲說今晚不想一個人回去' }) as never, '誘惑')
       P.note(`誘惑：${sd.status}；鏈步驟 ${sd.run.steps.map((s) => `${s.id}:${s.status}`).join(' ')}；進場景 ${sceneRawOf(g.state) ? '是' : '否'}`)
+      if (!sceneRawOf(g.state)) {
+        // npc_seduce 沒有 chain: adult_action（待修 #29），問不到 scene_gate；改用行動 flirt（adult_action 鏈）對同一個人
+        P.note(`flirt 前走到旁邊：距離 ${await P.approach(who)}`)
+        const fl = await P.sceneSettle(await g.sceneBegin({ action: { kind: 'flirt', text: '靠過去，低聲說今晚不想一個人回去', target: who } } as never), '調情 flirt')
+        P.note(`flirt：${fl.status}；鏈步驟 ${fl.run?.steps.map((s) => `${s.id}:${s.status}`).join(' ') ?? ''}；進場景 ${sceneRawOf(g.state) ? '是' : '否'}${fl.reason ? `；${fl.reason}` : ''}`)
+        const gate = fl.run?.steps.find((s) => s.task === 'scene_gate')
+        if (gate) P.note(`scene_gate：${gate.status}；結果 ${JSON.stringify(gate.result ?? null).slice(0, 200)}`)
+      }
       const b = { reason: sd.reason }
       if (!sceneRawOf(g.state)) {
         P.find('note', `scene_gate 沒讓進場（${b.reason ?? ''}），改用 sceneBegin 直接開（介面的開場面板路徑）`)

@@ -125,7 +125,8 @@ export interface ConnectionTestOpts {
 /**
  * 連線測試（PROMPTS 2.13）：依序測三項，每一項都帶 params.maxTokens = 256。
  * 1. text：要它回一個字。收到 done、stop 是 end 或 max_tokens 就算過（會思考的模型可能把 256 用在思考上，仍算連得上）；被拒絕算失敗。
- * 2. structured：給 CONNECTION_TEST_SCHEMA；回應用 parseJsonLoose 讀，要有布林的 ok，否則 format 錯誤。supports.structured 是 false 就 skipped。
+ * 2. structured：給 CONNECTION_TEST_SCHEMA；回應用 parseJsonLoose 讀，要有布林的 ok，否則 format 錯誤。supports.structured 是 false 就 skipped；
+ *    送完 supports.structured 變成 false（schema 被拒絕、服務商改「只回 JSON」重送；0an）算 bad_request 失敗。
  * 3. tools：給 CONNECTION_TEST_TOOL；要收到 tool_call，否則 format 錯誤。supports.tools 是 false 就 skipped。
  * 一項失敗不影響下一項；取消之後剩下的各記一個 cancel。永遠不丟錯。
  */
@@ -142,6 +143,8 @@ export async function connectionTest(provider: Provider, o: ConnectionTestOpts):
     : await check(o, async () => {
       const got = await send(provider, baseRequest({ schema: { name: CONNECTION_TEST_SCHEMA.name, schema: { ...CONNECTION_TEST_SCHEMA.schema } } }, '回 {"ok": true}'), o.signal, timeoutMs)
       refused(got)
+      // 0an：服務商被拒絕之後當場改「只回 JSON」重送，回應照樣拿得到；但送完 supports.structured 變 false 就是結構化輸出被拒絕，這一項算失敗
+      if (!provider.supports.structured) throw new AiError('bad_request', '結構化輸出被拒絕：這個來源之後改用「只回 JSON」的提示')
       const raw = parseJsonLoose(got.text) as Record<string, unknown>
       if (typeof raw?.ok !== 'boolean') throw new AiError('format', '結構化輸出少了布林的 ok', ['ok：期望 true 或 false'])
     })

@@ -26,7 +26,7 @@ import { blockedFlags, nodeBlocked } from './exclusive'
 import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
-import { settlePcTokens } from './roles'
+import { causeOfOption, settlePcTokens } from './roles'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
@@ -248,7 +248,9 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   // 選項沒帶就看任務點的（載入檢查擋「任務點與它的選項都帶」，所以兩者不會同時有）
   const scene = opt?.raw.adult_scene ?? l.c.raw.adult_scene
   if (isRecord(scene) && k.activity.get('scene') && tagsAllowed(run.work.rules, [...l.c.tags, ...(opt?.tags ?? [])]) && sceneWhen(scene.when, branch)) {
-    run.launch.push({ kind: 'scene', setup: clone(scene), origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id } } })
+    // 起因（0o 後續）：玩家選的那個選項的文字放進場景的 origin.ext.cause，開場的交代照它寫；任務點直接帶的（沒選項）或選項沒字就不帶，開場退回任務名
+    const cause = causeOfOption(run.work, opt?.label)
+    run.launch.push({ kind: 'scene', setup: clone(scene), origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id, ...(cause !== undefined ? { cause } : {}) } } })
   }
   return { ending }
 }
