@@ -27,8 +27,8 @@ function pick(x: ChainStep): void {
 const KIND = { code: '程式', ai: 'AI', wait: '等玩家', apply: '套用' } as const
 
 type BoolKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
-const CHAIN_TOGGLES: Array<{ k: BoolKey; name: string; inSettings: boolean }> = [
-  { k: 'useAi', name: '使用 AI（總開關）', inSettings: true }, { k: 'judgeFree', name: '判定：自由行動', inSettings: true }, { k: 'judgeShift', name: '判定：打工的一班', inSettings: true },
+const CHAIN_TOGGLES: Array<{ k: BoolKey; name: string; inSettings: boolean; soon?: boolean }> = [
+  { k: 'useAi', name: '使用 AI（總開關）', inSettings: true }, { k: 'judgeFree', name: '判定：自由行動', inSettings: true }, { k: 'judgeShift', name: '判定：打工的一班', inSettings: true, soon: true },
   { k: 'judgeEvent', name: '判定：事件的「我要做別的」', inSettings: true }, { k: 'narrate', name: '敘事', inSettings: true }, { k: 'tradeProse', name: '交易要不要寫正文', inSettings: false },
   { k: 'polish', name: '潤色（一次開關全部）', inSettings: true }, { k: 'clampRequested', name: '玩家要求的結果也夾值', inSettings: true }, { k: 'agentMode', name: 'Agent 模式', inSettings: true }, { k: 'onlyQuery', name: '只開查詢', inSettings: false },
 ]
@@ -69,7 +69,8 @@ function stepLimit(k: 'event' | 'hook' | 'other', d: number): void {
     <div class="grid2" style="--col-min: 300px">
       <div v-for="r in CHAIN_TOGGLES" :key="r.k" class="setrow" :class="{ chg: !st.isDefault(r.k), off: r.k !== 'useAi' && !s.useAi }">
         <span class="nm">{{ r.name }}</span>
-        <button type="button" class="switch" role="switch" :aria-label="r.name" :aria-checked="s[r.k]" :class="{ on: s[r.k] }" @click="s[r.k] = !s[r.k]" />
+        <span v-if="r.soon" class="df" data-soon>尚未提供</span>
+        <button v-else type="button" class="switch" role="switch" :aria-label="r.name" :aria-checked="s[r.k]" :class="{ on: s[r.k] }" @click="s[r.k] = !s[r.k]" />
         <span class="df">{{ r.inSettings ? '設定裡也有' : '只在工坊' }}</span>
       </div>
       <div class="setrow"><span class="nm">戰鬥正文</span><span class="segs"><button v-for="v in ['結束時整場寫一次', '每回合一小段'] as const" :key="v" type="button" :class="{ on: s.combatProse === v }" @click="s.combatProse = v">{{ v }}</button></span><span class="df">只在工坊</span></div>

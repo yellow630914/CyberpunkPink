@@ -40,6 +40,9 @@ import { HERE_USE, favorTotals } from '../lib/peopleView'
 import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
+import HomeMapPane from '../components/home/HomeMapPane.vue'
+import HomeSidePane from '../components/home/HomeSidePane.vue'
+import { useHomeBoard } from '../lib/useHomeBoard'
 
 /**
  * 主畫面（UI.md 第 3 節）：左欄現在這一塊的街區圖（城市地圖是對話框，工具列「城市」或 M）、小隊、委託條；中欄工具列、紀錄、行動列；右欄附近的人、地點、進行中。
@@ -53,11 +56,17 @@ const ui = useUi()
 const st = useSettings()
 void PENDING_DIALOGS
 const router = useRouter()
-// 人在家的地圖裡（進門之後讀檔、回退）時主畫面沒有街區可畫：回到家園頁
 /** 成人時段直播接單人場景：表演結束回到主畫面，直播的對話框接著開（收播要在那裡按；引擎擋住別的事，所以回來就是它） */
 const slotScene = computed(() => e.live.view().session?.slot?.scene ?? null)
 watch(slotScene, (st, old) => { if (st === 'done' && old !== 'done' && ui.top?.name !== 'live') ui.openRoot('live') }, { immediate: true })
-watch(() => e.home.inside() !== null, (inHome) => { if (inHome) void router.push('/home') }, { immediate: true })
+/**
+ * 家園（0az；UI.md 12 節）：人在家的地圖裡（進門、讀檔、回退）時，左欄的地圖區換成家的格子地圖、右欄「地點、出口」換成家的抬頭、數字與分頁；
+ * 日誌、行動列、工具列、附近的人照常在。不在家裡時從工具列「家園」（H）也能打開擺設。擺設時收起小隊、委託與進行中，地圖放大（`data-home-build`）。
+ */
+const hb = useHomeBoard()
+const homeOn = computed(() => hb.shown)
+const homeBuild = computed(() => hb.shown && hb.mode === 'build')
+watch(homeOn, on => { if (on) mobileTab.value = 'map' })
 /** 潛入與子網：在網內的一趟行程裡就回到子網那一頁；其餘打開「潛入與登出」（站在接入點上列費用，潛入中列去處與登出；做不到的原因是引擎的） */
 const netOn = computed(() => e.net.view() !== null)
 const diving = computed(() => e.dive.view().diving)
@@ -152,7 +161,7 @@ async function runUse(id: string) {
     // 回家（引擎的 home.enter：開家的地圖實例、站到大門）：進了門才換到家園頁；被擋下顯示引擎的原因
     const r = await e.home.enter()
     if (r.status !== 'applied') ui.toast(r.reason ?? '現在進不去。', 'warn')
-    else void router.push('/home')
+    else mobileTab.value = 'map'
   } else if (id === 'world.enter' || id === 'world.leave') {
     // 進店、出店（引擎的 world.enter／world.leave）：開不開、能不能進都是引擎的；被擋下顯示引擎的原因
     const r = id === 'world.enter' ? await e.world.enter() : await e.world.leave()
@@ -283,7 +292,7 @@ const tools = computed(() => [
   ...(hasContract.value ? [{ id: 'contract', name: '契約', icon: 'ic-bs_perform' }] : []),
 ] as Array<{ id: string; name: string; icon: string; badge?: number; dot?: boolean }>)
 function tool(id: string) {
-  if (id === 'home') router.push('/home')
+  if (id === 'home') { ui.homeOpen = true; mobileTab.value = 'map' }
   else if (id === 'city') ui.openRoot('city')
   else ui.openRoot(id as DialogName)
 }
@@ -320,10 +329,15 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 <template>
   <div class="screen">
     <StatusBar />
-    <div class="main" :data-mtab="mobileTab">
+    <div class="main" :data-mtab="mobileTab" :data-home="homeOn ? 'on' : undefined" :data-home-build="homeBuild ? 'on' : undefined">
       <!-- 左欄 -->
       <div class="col left">
         <RidePanel v-if="ride" :ride="ride" />
+        <section v-else-if="homeOn" class="panel cut map pad" data-home-board>
+          <span class="tick" />
+          <div class="maphd"><p class="h">家園<template v-if="hb.cur">：{{ hb.cur.name }}</template></p></div>
+          <HomeMapPane :b="hb" />
+        </section>
         <section v-else class="panel cut map pad">
           <span class="tick" />
           <div class="maphd">
@@ -342,11 +356,11 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <div v-else class="empty-note">現在不在街區上。</div>
           <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
         </section>
-        <section class="panel cut pad party">
+        <section v-if="!homeBuild" class="panel cut pad party">
           <p class="h">小隊</p>
           <PartyRow v-for="m in e.partyRows()" :key="m.id" :m="m" />
         </section>
-        <section class="panel cut pad job">
+        <section v-if="!homeBuild" class="panel cut pad job">
           <p class="h">委託<Hint title="委託條">進行中的委託與它的階段。每一格寫階段名與可選的面（灰是現實、薄荷是內海、紫是輿論），現在的那格是粉色。點任一格打開委託頁（接案、踩點、召集、副本）。</Hint></p>
           <template v-if="job"><b>{{ job.title }}</b> <span class="tag">{{ e.fixer.entry(job.fixer)?.name ?? job.fixer }}</span></template><span v-else class="empty-note">手上沒有進行中的委託。</span>
           <div class="stages">
@@ -384,12 +398,13 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 
       <!-- 右欄 -->
       <div class="col right">
-        <NearbyPeople />
-        <section v-if="questRows.length" class="panel cut pad" data-quest-here>
+        <NearbyPeople v-if="!homeBuild" />
+        <section v-if="questRows.length && !homeOn" class="panel cut pad" data-quest-here>
           <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，照引擎的順序列（開頭在前、回報在後、新的在上）。圖示蓋住的設施與人在這裡也點得到：點一列會走過去。</Hint></p>
           <QuestMarkerList :items="questRows" @pick="pickMarker" />
         </section>
-        <section class="panel cut pad">
+        <HomeSidePane v-if="homeOn && !ride" :b="hb" />
+        <section v-else class="panel cut pad">
           <template v-if="ride">
             <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟：路線條、車廂的格子圖（可以用方向鍵走）。車廂裡的乘客列在「附近的人」；車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）是引擎列的，在左邊路線條底下；做不到的灰掉，點了說原因。</Hint></p>
             <div class="empty-note">你在{{ ride.line.name }}上；到站、下車、換目的地與別的事都在左邊路線條底下做。</div>
@@ -407,7 +422,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <div class="exits"><button v-for="x in exits" :key="x.marker" type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy }" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button></div>
           </template>
         </section>
-        <section class="panel cut pad" data-judge-free>
+        <section v-if="!homeBuild" class="panel cut pad" data-judge-free>
           <p class="h">進行中</p>
           <button type="button" class="ong ongb" @click="router.push('/commission')"><span class="k2" style="background: var(--ap)">委託</span>{{ job?.title ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
           <button type="button" class="ong ongb" data-favor-row @click="ui.openRoot('relations')"><span class="k2" style="background: var(--ep)">人情</span>欠你 {{ favorTotal.owedToYou }}<template v-if="favorTotal.youOwe">・<span class="warn-t">你欠 {{ favorTotal.youOwe }}</span></template><small>點開看是誰、多大</small></button>
@@ -490,6 +505,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .tgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-4); padding-top: var(--space-3); }
 .tgrid .tool { flex-direction: column; padding: var(--space-4) var(--space-3); justify-content: center; }
 
+/* 擺設時地圖放大：收起小隊、委託與進行中，左欄加寬（日誌與行動列還是在中欄） */
+.main[data-home-build] { grid-template-columns: minmax(380px, 1.25fr) minmax(0, 1fr) 330px; }
 @media (max-width: 1380px) { .main { grid-template-columns: 320px minmax(0, 1fr) 300px; } }
 @media (max-width: 1180px) and (min-width: 721px) {
   .main { grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }

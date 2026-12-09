@@ -1,5 +1,6 @@
 // M6-fix-carry-ui：引擎已經給的欄位接上、介面裡的規則判斷換掉、LiveGoals 夾回、媒體與結算的新欄位。
 // 引擎用真的（AI 關著），內容是測試自帶的最小假資料；沒有 DOM，畫面用 renderToString、原始碼用 ?raw 掃。
+import { useUi } from '../../src/stores/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -12,12 +13,15 @@ import { allFeatures } from '@engine/src/features'
 import { layoutProblems, readHome, roomsView } from '@engine/src/features/home'
 import { OPINION_SLOTS } from '@engine/src/features/opinion'
 import { useEngine } from '../../src/stores/engine'
-import HomeScreen from '../../src/screens/HomeScreen.vue'
+import HomeScreen from '../../src/screens/MainScreen.vue'
 import { clampWindow, LIVE_WIN_MIN } from '../../src/lib/liveWindow'
 import { opinionRewardText } from '../../src/lib/commissionView'
 import { slotName } from '../../src/lib/opinionView'
 import homeLibSrc from '../../src/lib/home.ts?raw'
-import homeScreenSrc from '../../src/screens/HomeScreen.vue?raw'
+import homeBoardSrc from '../../src/lib/useHomeBoard.ts?raw'
+import homeMapSrc from '../../src/components/home/HomeMapPane.vue?raw'
+import homeSideSrc from '../../src/components/home/HomeSidePane.vue?raw'
+const homeScreenSrc = homeBoardSrc + homeMapSrc + homeSideSrc
 import peopleSrc from '../../src/components/home/PeoplePanel.vue?raw'
 import basesSrc from '../../src/components/home/BasesPanel.vue?raw'
 import prepSrc from '../../src/components/opinion/PrepPanel.vue?raw'
@@ -113,6 +117,7 @@ async function render(pinia: ReturnType<typeof createPinia>): Promise<string> {
   const r = router()
   await r.push('/home')
   await r.isReady()
+  useUi(pinia).homeOpen = true
   const app = createSSRApp(HomeScreen)
   app.use(pinia)
   app.use(r)

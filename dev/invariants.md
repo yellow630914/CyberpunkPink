@@ -4065,3 +4065,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2838 | **第一次上班才生的雇主，算關係看得到他**：草稿有 `actor.add` 時，`draftCast` 與 relate 的輸入用套過草稿變更的狀態（`castStateOf`），`relate.cast` 列得到這一班才生的雇主（待修 #26） | AI_TASKS 3.13 | `0aw-ai-followups.test.ts` |
 | 2839 | **對還不是角色的人做會進場景的行動，先認識他再問進不進**：`chain: adult_action` 的行動有 `prelude = meetFirst`；adult_action 鏈的 cast、scene_gate 輸入與開場用套過 prelude 的狀態（`sceneStateOf`）；已認識、沒有對象、對象是主角時起手是空的（待修 #27） | NPC_SYSTEM 6.5、AI_TASKS 3.5 | `0aw-ai-followups.test.ts` |
 | 2840 | **scene_gate 的請求不帶成人場景的寫正文規則**：`sceneSpec` 給 scene_gate 的 `adult` 是空的；scene_turn、scene_talk、sex_record、sink、tendency 照舊帶 `adult_scene` | PROMPTS 5.5、9.6 | `0aw-ai-followups.test.ts` |
+
+## 0az（家園放在主畫面裡；dev/work/0az-home-in-main.md；不變式 2841）
+
+測試在 `ui/tests/home/M5-ui-home.test.ts`「0az」那一組。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2841 | **家園不是全頁**：人在家裡（或從工具列打開擺設）時，主畫面的日誌、行動列、工具列照常渲染，地圖區換成家的地圖、右欄換成家園側欄，沒有任何全頁換走主畫面；舊路由 `/home` 轉回 `/` | UI 12.0 節；決策紀錄 2026-12-09 | `M5-ui-home.test.ts` 0az 那一組 |

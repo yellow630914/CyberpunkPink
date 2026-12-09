@@ -237,7 +237,7 @@ describe('U1 標題的 ENTER 提示', () => {
 describe('U20 右上選單：正式遊玩不列開發跳頁', () => {
   it('正式模式：只有玩家用的整頁；開發模式才多出戰鬥、內海、輿論戰、成人場景等', () => {
     const player = menuPages(FULL_PAGES, { inGame: true, dev: false }).map(p => p.path)
-    expect(player).toEqual(['/title', '/', '/home', '/newgame', '/editor', '/workshop'])
+    expect(player).toEqual(['/title', '/', '/newgame', '/editor', '/workshop'])
     for (const bad of ['/combat', '/netcombat', '/opinion', '/scene', '/subnet', '/site', '/outside', '/commission']) expect(player).not.toContain(bad)
     const dev = menuPages(FULL_PAGES, { inGame: true, dev: true }).map(p => p.path)
     for (const p of ['/combat', '/netcombat', '/opinion', '/scene']) expect(dev).toContain(p)

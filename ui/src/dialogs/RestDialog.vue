@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
@@ -17,7 +16,6 @@ import { POOL_NAME, failText, moneyKind, ratePct, restBeats, type RestBeat } fro
 const props = defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
 const ui = useUi()
-const router = useRouter()
 
 const home = computed(() => e.rest.home())
 const options = computed(() => e.rest.options())
@@ -48,7 +46,6 @@ async function openHome() {
     if (r.status !== 'applied') { ui.toast(r.reason ?? '現在進不去。', 'warn'); return }
   }
   ui.close(props.entryId)
-  void router.push('/home')
 }
 </script>
 

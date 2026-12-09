@@ -8,7 +8,6 @@ export interface FullPage { path: string; name: string; legacy?: string; pending
 export const FULL_PAGES: FullPage[] = [
   { path: '/title', name: '標題畫面' },
   { path: '/', name: '主畫面與城市地圖' },
-  { path: '/home', name: '家園地圖' },
   { path: '/subnet', name: '子網地圖', dev: true },
   { path: '/site', name: '地點：要地與任務區域', dev: true },
   { path: '/outside', name: '牆外：暗礁、深海與群落', dev: true },
