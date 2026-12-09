@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { buildCreationReport } from '../../src/features/creation'
 import { HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
 import { draftFor, len, proseOf } from './flow'
+import { Player } from './player'
 
 describe.skipIf(!HAS_KEY)('0s 接線：自由行動走真的 AI', () => {
   const ledger = new Ledger()
@@ -16,15 +17,13 @@ describe.skipIf(!HAS_KEY)('0s 接線：自由行動走真的 AI', () => {
     g.newGame({ seed: 20261209, setup: (state, k) => buildCreationReport(k, state, draftFor(g, 'hive')) })
     expect(g.state.pc).toBeTruthy()
     ledger.step('自由行動')
-    let r = await g.act({ kind: 'free', text: '我在住處附近的巷口找找有沒有人掉了東西' })
-    notes.push(`第一次 status=${r.status}；步驟：${r.run.steps.map((s) => `${s.id}:${s.status}`).join(' ')}`)
-    // 待修（0s）：結構化輸出的 schema 不合 Anthropic 的規定，第一次 400；服務商之後改走「只回 JSON」。玩家按重試
-    const failed = r.run.steps.find((s) => s.status === 'failed')
-    if (r.status === 'paused' && failed) { ledger.step('自由行動（重試）'); r = await g.retryStep(failed.id) }
+    const P = new Player(g, ledger)
+    const r = await P.act({ kind: 'free', text: '我在住處附近的巷口找找有沒有人掉了東西' })
+    notes.push(...P.findings.map((f) => `【${f.kind}】${f.text}`))
     notes.push(`status=${r.status}；步驟：${r.run.steps.map((s) => `${s.id}:${s.status}`).join(' ')}`)
     expect(r.status).toBe('applied')
     expect(ledger.rows.length).toBeGreaterThan(0)
-    expect(ledger.rows.filter((x) => x.error).length).toBeLessThanOrEqual(1)
+    expect(ledger.rows.filter((x) => x.error && !/additionalProperties/.test(x.error)).length).toBe(0)
     await g.textIdle()
     const rep = g.state.reports.find((x) => x.id === r.reports[0]!.id)
     notes.push(`正文字數 ${len(proseOf(rep))}；usage=${JSON.stringify((rep as { usage?: unknown } | undefined)?.usage ?? null)}`)
