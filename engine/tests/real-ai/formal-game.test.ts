@@ -11,7 +11,8 @@ import { shopsAt, stockOf } from '../../src/features/trade/model'
 import { checkout, planCheckout } from '../../src/features/trade/checkout'
 import { jobsHere } from '../../src/features/work/view'
 import { shift } from '../../src/features/work'
-import { engage, partyUnit, stateHash, surrender, walkTo } from '../../src/testkit'
+import { engage, partyUnit, passTime, stateHash, surrender, walkTo } from '../../src/testkit'
+import { rosterView } from '../../src/features/roster'
 import { fightOut } from '../../src/testkit/scenarios'
 import { accept, board, go, jobOf, latestJob, readFixer } from '../../src/features/fixer'
 import { payOptions } from '../../src/features/fixer/board'
@@ -140,7 +141,10 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
     let jobId = ''
     await P.step(`委託・到中間人那裡接（${fixerId}）`, async () => {
       await P.goBlock('b_hive_atrium')
-      const view = board(g.k, g.state, fixerId)
+      let view = board(g.k, g.state, fixerId)
+      // 繞過（標明）：中間人不在店裡時讓時間一小時一小時過去，等到開門（玩家會去別處晃再回來）
+      for (let h = 0; h < 24 && !view.open; h++) { passTime(g, 60, '（繞過）等中間人回店裡。'); await P.clear(); view = board(g.k, g.state, fixerId) }
+      P.note(`看板：${view.open ? '開著' : view.reason}；${g.state.time.day} 天 ${g.state.time.hour} 點`)
       type Row = { id: string; fixer: string; block?: string | null; offer: { commission?: { stages?: Array<{ faces?: Record<string, unknown> }> } } }
       const row = (view.offers as unknown as Row[]).find((r) => !r.block && !!r.offer.commission?.stages?.[0]?.faces?.meat)
       if (!row) throw new Error(`看板沒有接得了、有地面面的委託（${view.offers.length} 件；${view.open ? '開著' : view.reason ?? '關著'}）`)
@@ -228,9 +232,10 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
     await P.step('成人場景：調情（scene_gate）→ 接觸（0p）→ 說話（0ae）→ 停下收尾', async () => {
       await P.clear()
       const near = nearbyPeople(g.k, g.state).near.filter((x) => x.role === 'npc' || x.by === 'npcs' || x.by === 'roster')
-      const roster = (g.state as unknown as { actors: Record<string, { role?: string }> }).actors
       P.note(`附近的人：${nearbyPeople(g.k, g.state).near.map((x) => `${x.name}(${x.role ?? x.by})`).join('、') || '無'}`)
-      const who = near[0]?.id ?? Object.keys(roster).find((id) => id !== g.state.pc && roster[id]?.role === 'companion')
+      const mates = rosterView(g.k, g.state).members.map((m) => m.id)
+      P.note(`名冊：${mates.join('、') || '無'}`)
+      const who = near[0]?.id ?? mates[0]
       if (!who) throw new Error('找不到可以調情的對象')
       const b = await g.sceneBegin({ action: { kind: 'flirt', text: '靠過去，低聲說今晚不想一個人回去', target: who } } as never)
       const b2 = await P.sceneSettle(b, '調情')
