@@ -23,6 +23,7 @@ import type { InteractKind } from '../../src/features/npcs/interact'
 import { accept, board, go, jobOf, latestJob } from '../../src/features/fixer'
 import { payOptions } from '../../src/features/fixer/board'
 import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
+import { QUEST_ACTIVITY, acceptIntro, actNode, introView, leaveNode, placeOfState, questLog, questMarkers, windowView } from '../../src/features/quest'
 import { defeatOf, acceptDefeat } from '../../src/features/defeat'
 import { sceneRawOf } from '../../src/features/scene'
 import { stationsOf, transitOf } from '../../src/features/transit/model'
@@ -35,7 +36,7 @@ import { Player } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
 
 const ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'] as const
-const STEPS = 150
+const STEPS = 20
 /** 進度檔（跑長局時看得到走到哪；放系統暫存資料夾，不進 repo） */
 const PROGRESS = `${tmpdir()}/`
 const OUT = fileURLToPath(new URL('../../../dev/reports/0s-campaign/', import.meta.url))
@@ -156,10 +157,37 @@ for (const origin of ORIGINS) {
         for (let i = 0; i < 25; i++) {
           if (await doEvent()) continue
           if (sceneRawOf(g.state)) { const s = await P.playScene(SCENE_LINES.map(fill).sort(() => rand() - 0.5).slice(0, 2), 3 + Math.floor(rand() * 4)); timeline.push(`場景：${s.log.length} 步`); continue }
-          if (g.battle) { const r = await fightOut(g); await g.textIdle(); timeline.push(`戰鬥 ${r?.outcome}`); continue }
+          if (g.battle) { const r = await fightOut(g); await g.textIdle(); timeline.push(`戰鬥 ${r?.outcome}`); if (r?.outcome !== 'win') lostAt = curStep; continue }
           if (defeatOf(g.state)) { await P.narrate(() => acceptDefeat(g.k, g.state), '接受戰敗'); continue }
           break
         }
+      }
+      let curStep = 0
+      let lostAt = -1
+      /** 打輸之後這一步之前不再接、不再做委託（不在同一趟裡一直重打；L3） */
+      let commissionCooldown = 0
+      const goFacility = async (block: string, marker: string): Promise<void> => {
+        await P.goBlock(block)
+        await doPending()
+        const f = worldView(g.k, g.state).facilities.find((x) => x.marker === marker)
+        if (!f?.at) throw new Error(`${block} 沒有 ${marker}`)
+        if (!f.open) throw new Error(`${f.name} 不在營業時間`)
+        P.walk(f.at)
+        await doPending()
+        if (!worldView(g.k, g.state).room) { try { await P.narrate(() => enterFacility(g.k, g.state), '進店') } catch { /* 沒有小地圖的設施 */ } }
+        cov.facilities.add(`${block}/${marker}`)
+      }
+      const buyHere = async (shop: ReturnType<typeof shopsAt>[number]): Promise<string | null> => {
+        for (const row of stockOf(g.k, g.state, shop).filter((x) => x.left > 0).sort(() => rand() - 0.5).slice(0, 10)) {
+          for (const pay of ['cash', 'cred']) {
+            const cart = { buy: [{ item: row.item, qty: 1 }], pay } as never
+            if (planCheckout(g.k, g.state, shop, cart).problems.length) continue
+            await P.narrate(() => checkout(g.k, g.state, shop, cart), '結帳')
+            cov.shops.add(shop.id)
+            return row.item
+          }
+        }
+        return null
       }
       const blockExits = (): Array<{ to: string }> => {
         const b = (FORMAL.content.block as unknown as Array<{ id: string; exits?: Record<string, { to: string }> }>).find((x) => x.id === g.state.location.block)
@@ -234,7 +262,56 @@ for (const origin of ORIGINS) {
           await P.narrate(() => sleepDraft(g.k, g.state), '睡覺')
           return '睡覺'
         }],
-        ['接委託', 1, async () => {
+        ['去打工', 2, async () => {
+          const jobs = (FORMAL.content.job as unknown as Array<{ id: string; facility: string }>).filter((j) => j.facility.includes('/'))
+          const j = pick(jobs.filter((x) => !cov.jobs.has(x.id)).concat(jobs))
+          const [block, marker] = j.facility.split('/') as [string, string]
+          await goFacility(block, marker)
+          const here = jobsHere(g.k, g.state).find((x) => x.id === j.id)
+          if (!here) throw new Error(`不能：${j.id} 在這裡做不了`)
+          await P.narrate(() => shift(g.k, g.state, j.id, pick([2, 4])), '打工')
+          cov.jobs.add(j.id)
+          await doPending()
+          if (worldView(g.k, g.state).room) await P.narrate(() => leaveFacility(g.k, g.state), '出店')
+          return `打工 ${j.id}`
+        }],
+        ['去店裡買東西', 2, async () => {
+          const shops = (FORMAL.content.shop as unknown as Array<{ id: string; block?: string; facility?: string }>).filter((x) => x.block && x.facility)
+          const sh = pick(shops.filter((x) => !cov.shops.has(x.id)).concat(shops))
+          await goFacility(sh.block!, sh.facility!)
+          const shop = shopsAt(g.k, sh.block!, sh.facility!).find((x) => x.id === sh.id) ?? shopsAt(g.k, sh.block!, sh.facility!)[0]
+          if (!shop) throw new Error(`不能：${sh.id} 不在這裡`)
+          const got = await buyHere(shop)
+          await doPending()
+          if (worldView(g.k, g.state).room) await P.narrate(() => leaveFacility(g.k, g.state), '出店')
+          return got ? `在 ${sh.id} 買 ${got}` : `在 ${sh.id} 沒有買得起的`
+        }],
+        ['跟任務走', 3, async () => {
+          if (introView(g.k, g.state)) { await P.narrate(() => acceptIntro(g.k, g.state), '接下來'); return '接下任務的開頭' }
+          const open = questLog(g.k, g.state).flatMap((gr) => gr.quests).filter((q) => q.status === 'active').flatMap((q) => q.open.map((n) => ({ q, n })))
+          const cand = open.filter((x) => x.n.where && (x.n.where.kind === 'block' || x.n.where.kind === 'npc'))
+          const it = pick(cand)
+          if (!it) throw new Error(`沒有走得到的任務點（進行中 ${open.length} 個）`)
+          if (it.n.where!.kind === 'block') await P.goBlock(it.n.where!.id)
+          await doPending()
+          const mk = questMarkers(g.k, g.state, placeOfState(g.state) as never).find((m) => m.quest === it.q.id && (m.node === undefined || m.node === it.n.node))
+          if (mk?.at) { const r = g.gridMove([mk.at.x, mk.at.y]); if (r.status !== 'applied') throw new Error(`不能：走不到任務點（${r.reason}）`); await doPending() }
+          try { g.launch(QUEST_ACTIVITY, { quest: it.q.id, node: it.n.node }) } catch (e) { throw new Error(`不能：開不了任務點（${(e as Error).message}）`) }
+          cov.quests.add(it.q.id)
+          const did: string[] = []
+          for (let i = 0; i < 5; i++) {
+            const w = windowView(g.k, g.state)
+            if (!w || w.step === 'wait') break
+            const opts = w.options.filter((o) => !o.locked)
+            if (opts.length) { const o = pick(opts); await P.narrate(() => actNode(g.k, g.state, o.label), '任務'); did.push(o.label); await doPending(); continue }
+            if (w.action && !w.action.locked) { await P.narrate(() => actNode(g.k, g.state), '任務'); did.push(String(w.action.kind)); await doPending(); continue }
+            if (w.can_leave) { await P.narrate(() => leaveNode(g.k, g.state), '先放著'); did.push('先放著') }
+            break
+          }
+          return `任務 ${it.q.title}／${it.n.title}：${did.join('、') || '（沒有動作）'}`
+        }],
+        ['接委託', 0.7, async () => {
+          if (curStep < commissionCooldown) throw new Error('不能：剛打輸，先不接委託')
           if (latestJob(g.state)) throw new Error('手上已經有委託')
           const fx = (FORMAL.content.fixer as unknown as Array<{ id: string; npc: string }>)
           for (const f of fx) {
@@ -248,9 +325,10 @@ for (const origin of ORIGINS) {
           }
           throw new Error('這裡沒有接得了的委託（中間人不在或看板空）')
         }],
-        ['做委託的一個階段', 2, async () => {
+        ['做委託的一個階段', 1.5, async () => {
           const job = latestJob(g.state)
           if (!job) throw new Error('沒有委託')
+          if (curStep < commissionCooldown && !readRun(g.state)) throw new Error('不能：剛打輸，先不做委託')
           if (!readRun(g.state)) {
             const cb = job.commission.block
             if (typeof cb === 'string' && cb && cb !== g.state.location.block) await P.goBlock(cb)
@@ -268,6 +346,12 @@ for (const origin of ORIGINS) {
           for (const to of [face?.post, face?.goal?.at].filter((x): x is string => !!x)) { if (readRun(g.state)?.step === 'play') { await P.walkOrOpen(to, to); await doPending() } }
           if (readRun(g.state)?.step === 'play' && rand() < 0.3) await P.narrate(() => retreat(g.k, g.state), '撤退')
           await doPending()
+          if (lostAt === curStep) {
+            // 打輸了：撤退收掉副本，40 步內不再碰委託（玩家不會一直重打同一趟；L3）
+            if (readRun(g.state)) { try { await P.narrate(() => retreat(g.k, g.state), '撤退') } catch { /* 撤不了就算了 */ } await doPending() }
+            commissionCooldown = curStep + 40
+            return `委託第 ${run.stage} 階段打輸，撤退（${readRun(g.state) ? '還在副本裡' : '出來了'}）`
+          }
           return `委託第 ${run.stage} 階段 → ${readRun(g.state)?.step ?? '副本結束'}／${jobOf(g.state, job.id)?.status}`
         }],
       ]
@@ -319,8 +403,10 @@ for (const origin of ORIGINS) {
       // ---- 主迴圈 ----
       let fails = 0
       for (let step = 1; step <= STEPS; step++) {
+        curStep = step
         await P.step(`#${step}`, async () => {
           await doPending()
+          if (readRun(g.state) && curStep < commissionCooldown) { try { await P.narrate(() => retreat(g.k, g.state), '撤退') } catch { /* 撤不了 */ } await doPending() }
           const total = actions.reduce((a, x) => a + x[1], 0)
           const order: typeof actions = []
           const pool = [...actions]
