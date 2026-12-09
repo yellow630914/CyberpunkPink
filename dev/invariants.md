@@ -4142,3 +4142,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/shell/0bi-ai-prose-fixes.test.ts`。
 
 | 2853 | **休息類的結果句只寫真的退掉的東西**（有感載才寫感載、有餘韻才寫餘韻、都沒有就不提）；**寫正文的 `<report>` 帶 protagonist、pov、day**，規則寫明主角寫成「你」、第 1 天沒有前幾天；**scene_gate 的 `<trigger>` 帶玩家原話**，`<natures>`、`<goals>` 每項附什麼時候選；說明只跟著清單項走，被篩掉的項連說明也不送；程式不改 AI 的答案 | PROMPTS.md 5.2、5.5、6.7 節；待修 #28 | `tests/shell/0bi-ai-prose-fixes.test.ts` |
+
+## 0bj／0bk 收尾（engine.ts 接線；dev/work/0bj-scene-safety.md、dev/work/0bk-ai-in-background.md；不變式 2854～2855）
+
+測試在 `ui/tests/scene/0bj-by-rules.test.ts`、`ui/tests/fix/0bk-waiting-action.test.ts`。
+
+| 2854 | **成人場景「改用規則繼續」不再發 AI 請求**：`sceneStep`／`sceneFinish` 收到 `rulesOnly` 時路由固定走 `pure`，store 的 `scene.byRules` 一律帶它；結束時不寫整場正文，和 AI 關著時一樣 | UI 1.1 節；0bj 工單 | `ui/tests/scene/0bj-by-rules.test.ts` |
+| 2855 | **`Game.waitingAction()` 是正在判定的那一步的行動名**（最新一條鏈 running 或 paused 才有，依輸入讀 `draft.action`、`action.kind`、`kind`，讀不到是 null）；視窗的 `{ keep }` 規則用它決定判定一開始留著還是關回主畫面；null 就留著等報告提交 | UI 1.1 節；決策紀錄 2026-12-09 | `ui/tests/fix/0bk-waiting-action.test.ts` |

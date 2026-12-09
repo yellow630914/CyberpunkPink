@@ -173,6 +173,8 @@ export interface ActResult {
 export interface ActOptions {
   /** 有步驟失敗、要等玩家處理時，自動改用規則（沒有畫面的測試與批次用） */
   autoRules?: boolean
+  /** 只用在成人場景（sceneStep、sceneFinish）：這一步完全不問 AI，照功能的純函式走（等 AI 太久時玩家按「改用規則繼續」；0bj）。其餘入口忽略 */
+  rulesOnly?: boolean
 }
 
 export interface CommitOptions {
@@ -1314,6 +1316,22 @@ export class Game {
     return last ? judgingOf(this.k, this.state, last.run, last.label, this.outcomeCache) : null
   }
 
+  /**
+   * 正在等的那一步的行動名（0bk）：最新一條鏈還在跑或停在半路時，讀鏈的輸入——收報告草稿的鏈（narrated 等）是 draft.action（gear.equip、rest.sleep、contract.trigger……），
+   * 可能進場景的行動是 action.kind，收行動的鏈（自由行動、談判）是 kind。讀不到（成人場景的一步、沒有判定）回 null。
+   * 介面用它和 closeOnLog 的 { keep } 規則比對：這一步是視窗自己顯示結果的那幾種就留著，其餘的先回主畫面。
+   */
+  waitingAction(): string | null {
+    const run = this.last?.run
+    if (!run || (run.status !== 'running' && run.status !== 'paused')) return null
+    const input = run.input
+    if (!isRecord(input)) return null
+    const name = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
+    if (isRecord(input.draft)) return name(input.draft.action)
+    if (isRecord(input.action)) return name(input.action.kind)
+    return name(input.kind)
+  }
+
   /** 判定中（最新一條鏈還在決定結果）：別的事都不能做，回傳原因；不在判定是 null。畫面照它把主要的按鈕灰掉、顯示原因。 */
   judgeBlock(): string | null {
     return this.busyNow() ? JUDGING_BLOCK : null
@@ -2083,7 +2101,7 @@ export class Game {
       if (e instanceof ActionBlocked) return this.sceneResult('refused', { reason: e.reason })
       throw e
     }
-    const route = this.sceneRoute()
+    const route: SceneRoute = opts.rulesOnly ? 'pure' : this.sceneRoute()
     const ended = d0.action === 'scene.end'
     const needsAi = route === 'full' && (mode === 'npc' ? aiTurnNeeded(scene) : input?.kind === 'talk')
     if (route === 'pure' || route === 'text' || (!ended && !needsAi)) return this.sceneCommit(d0, route, '場景', undefined, opts)
@@ -2107,7 +2125,7 @@ export class Game {
       if (e instanceof ActionBlocked) return this.sceneResult('refused', { reason: e.reason })
       throw e
     }
-    const route = this.sceneRoute()
+    const route: SceneRoute = opts.rulesOnly ? 'pure' : this.sceneRoute()
     const dir = this.directionFor(o.direction, route !== 'pure')
     const label = how === 'skip' ? '略過場景' : '場景結束'
     if (route === 'pure' || route === 'text') return this.sceneCommit(d0, route, label, dir, opts)
