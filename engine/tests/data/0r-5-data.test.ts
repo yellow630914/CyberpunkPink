@@ -109,13 +109,14 @@ function entrances(): Array<[string, string, string]> {
   return out
 }
 
+const fresh = (): ReturnType<typeof makeGame>['game'] => makeGame({
+  features: allFeatures(),
+  content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: C }] as never,
+  patch: { time: { day: 3, hour: 9, minute: 0 } },
+}).game
 let g: ReturnType<typeof makeGame>['game']
 beforeAll(() => {
-  g = makeGame({
-    features: allFeatures(),
-    content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: C }] as never,
-    patch: { time: { day: 3, hour: 9, minute: 0 } },
-  }).game
+  g = fresh()
 })
 
 // ===================================================================================================================
@@ -237,9 +238,11 @@ describe('DATA 12 節：門的 F 的鄰格（列出來給資料單看，不擋�
 
 describe('不變式 2779：進一間餐館', () => {
   it('西區小吃街（餐館、沒有人出沒）：帶進去就在店裡，顧店的是無名的「老闆」', () => {
-    g.commit(arrive(g.k, g.state, 'b_hive_west', 'F7'))
-    expect(g.state.location).toMatchObject({ block: 'b_hive_west', facility: 'F7' })
-    expect(worldView(g.k, g.state).room).toMatchObject({ marker: 'F7', type: 'diner', open: true })
-    expect(counterOf(g.k, g.state)!.host).toMatchObject({ name: '老闆', kind: 'staff' })
+    // 前面的測試在刀巷走進來時可能留下一個待回應的事件；這一條自己開一局（只改步驟，預期不變）
+    const h = fresh()
+    h.commit(arrive(h.k, h.state, 'b_hive_west', 'F7'))
+    expect(h.state.location).toMatchObject({ block: 'b_hive_west', facility: 'F7' })
+    expect(worldView(h.k, h.state).room).toMatchObject({ marker: 'F7', type: 'diner', open: true })
+    expect(counterOf(h.k, h.state)!.host).toMatchObject({ name: '老闆', kind: 'staff' })
   })
 })

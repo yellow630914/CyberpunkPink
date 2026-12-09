@@ -7,7 +7,8 @@
 - name：粗體的設施名（括號裡的店名不進 name）。
 - functions：「功能」欄的詞照 dict/facility.json 的 functions 對到 DATA 12 的代碼（買 buy、賣 sell、打工 work、休息 rest、治療 heal、
   改造 modify、學 train、情報 info、委託 job_board、交通 travel、潛入內海 dive）；沒有代碼的詞（修護甲、代工、娛樂、戰鬥、下注……）不轉，逐一列進 unresolved。
-- 不轉：營業時段（`hours`）、出現在哪些區（`districts`）、`shop`、`jobs`、`train` 課程（SITES 16 是文字敘述，沒有六個時段的 id 對照；引擎暫定資料同樣沒轉）。
+- 不轉：出現在哪些區（`districts`）、`shop`、`jobs`、`train` 課程（SITES 16 是文字敘述；引擎暫定資料同樣沒轉）。
+  營業時段（`hours`）、小地圖（`map`）、顧店的稱呼（`staff`）改由 facility_rooms.py 讀 SITES 16.6、17.5 節的表寫（0r-5）。
   這幾欄一次記一行 unresolved（field-skipped），不逐筆列。
 - 括號裡寫 ⚠ 暫定的（二手車行、載具改裝）照轉，名字照原文。
 
@@ -106,8 +107,8 @@ def convert(doc_path: str | None = None) -> dict:
             entries.append(e)
             src[fid] = {'doc': DOC, 'section': f'16. 設施總表 / {sub} / {name}', 'line': r.line}
     unresolved.append({'kind': 'facility_type', 'id': '*', 'class': 'field-skipped', 'hold': False, 'line': sec.line,
-                       'text': '營業時段、出現在哪些區、出處',
-                       'reason': 'SITES 16 的這幾欄是文字敘述，沒有對到 `hours`（六個時段 id）、`districts`、`shop`、`jobs`、`train` 的字典；這一批不轉（引擎暫定資料也沒轉）'})
+                       'text': '出現在哪些區、出處',
+                       'reason': 'SITES 16 的這幾欄是文字敘述，沒有對到 `districts`、`shop`、`jobs`、`train` 的字典；這一批不轉（引擎暫定資料也沒轉）。營業時段 `hours` 由 facility_rooms.py 寫（0r-5）'})
     return {'entries': entries, 'src': src, 'unresolved': unresolved, 'doc_ids': doc_ids}
 
 

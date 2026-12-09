@@ -54,6 +54,7 @@ STEPS = [
     ('tuning.py', []),
     ('build_slice_b.py', []),
     ('world_geo.py', []),
+    ('facility_rooms.py', []),   # 0r-5：設施的小地圖的範本、種類的 map／staff／hours、那一間的 open（要在 facility、maps、world_geo 之後）
     ('world_sites.py', []),
     ('world_trade.py', []),
     ('world_life.py', []),

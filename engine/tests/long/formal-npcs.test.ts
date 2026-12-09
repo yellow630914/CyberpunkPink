@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
-import { Game } from '../../src'
+import { Game, facilityRoomDef } from '../../src'
 import { RULES_PACK } from '../../data'
 import { segmentOf } from '../../src/core/util/time'
 import { allFeatures } from '../../src/features'
@@ -61,8 +61,10 @@ function clear(g: Game): void {
 const systemDraft = (action: string, changes: unknown[], summary: string) => ({ kind: 'system' as const, action, location: {}, party: [], timeline: [], changes: changes as never[], outcome: { result: 'ok', summary } })
 
 /** 走進某個街區（開地圖、站到入口；world.arrive）：第一次走進一區時引擎在這時建那一區的名單。 */
-function placeAt(g: Game, _district: string, block: string): void {
-  g.commit(arrive(g.k, g.state, block))
+function placeAt(g: Game, _district: string, block: string, facility?: string): void {
+  // 0r-5：有小地圖的設施裡的人在店裡（街上的 F 不站人），要進到那一間才看得到；沒有小地圖的照舊站在街區入口
+  const inside = facility !== undefined && facilityRoomDef(g.k, block, facility) !== null
+  g.commit(inside ? arrive(g.k, g.state, block, facility) : arrive(g.k, g.state, block))
   clear(g)
 }
 
@@ -76,6 +78,13 @@ function goTo(g: Game, segment: string): void {
 }
 
 const idsHere = (g: Game): string[] => npcsHere(g.k, g.state).map((n) => n.id)
+
+/** 這個時段在這塊街區的人（街上加上各間店裡的；0r-5：有小地圖的店裡的人不在街上）：照名單問每個人現在在哪裡 */
+const idsInBlock = (g: Game, block: string): string[] => {
+  const ids = new Set(idsHere(g))
+  for (const r of Object.values(readNpcs(g.state).rosters)) for (const id of r.ids) if (whereNow(g.k, g.state, id)?.block === block) ids.add(id)
+  return [...ids]
+}
 
 function start(): Game {
   const g = newFormal()
@@ -102,7 +111,7 @@ describe('正式世界的人：出沒表與生成', () => {
       goTo(g, seg)
       for (const [district, block] of MAIN) {
         placeAt(g, district, block)
-        const who = idsHere(g)
+        const who = idsInBlock(g, block)
         console.log(seg, block, who.length)
         if (who.length === 0) empty.push(`${seg} ${block}`)
       }
@@ -138,7 +147,7 @@ describe('正式世界的人：出沒表與生成', () => {
       const at = whereNow(g.k, g.state, id)
       if (!at || at.district !== district || at.block !== block || at.facility !== facility) wrong.push(`${id} ${seg}：預期 ${block} ${facility ?? '街上'}，實際 ${JSON.stringify(at)}`)
       // 站在那個街區時，附近的人（npcsHere）有他
-      placeAt(g, district, block)
+      placeAt(g, district, block, facility)
       if (!idsHere(g).includes(id)) wrong.push(`${id} ${seg}：站在 ${block}，npcsHere 沒有他`)
     }
     expect(wrong).toEqual([])

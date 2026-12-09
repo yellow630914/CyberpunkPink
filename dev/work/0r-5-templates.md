@@ -113,4 +113,70 @@
 
 ## 回報
 
-（做完寫在這裡）
+做完日：2026-12-09（cpp-data）。沒有 commit、沒有 stash。
+
+### 改了哪些檔
+
+- 新：`docs/content/FACILITY_LAYOUTS.md`（第 1 節寫法、第 2 節 18 張範本、第 3 節三間不開小地圖的店）；`tools/import/facility_rooms.py`；`tools/import/tests/test_0r5.py`（11 條）。
+- 改：`tools/import/build_all.py`（`STEPS` 在 `world_geo.py` 後加一行）、`tools/import/README.md`（步驟表加一列）、`tools/import/facility.py`（只改檔頭說明與「不轉」那筆 unresolved 的字）、`engine/packs/base/pack.json`（重建）、`dev/invariants.md` 的 2778、2779（只改「哪裡驗」）。
+- 搬：`engine/tests/pending/0r-5-data.test.ts` → `engine/tests/data/0r-5-data.test.ts`（`git mv`；相對路徑同一層，不用改）。
+- 既有測試（只改步驟）：`engine/tests/long/formal-npc-home.test.ts`、`engine/tests/long/formal-npcs.test.ts`（見下）。
+- `tools/import/out/` 是 gitignore 的，轉換器照常寫。
+- 沒碰 docs/world/（行號沒動，不用 lore_reref）、沒碰 scene、prompts、npcs、fixer、work、`dev/invariants.md` 其他列。
+
+### 張數與筆數
+
+- 轉換器摘要：範本 18 張、種類 `map` 40 種（`staff` 40）、`hours` **26** 種、`open` 21 間、`map: false` 3 間；unresolved 0。
+- pack.json 的 diff 只有預期的：`special_map` +18、`facility_type` 42 筆改（40 筆加 `map`＋`staff`；其中另有 `hours`；`arena`、`cash_exchange` 只加 `hours`）、`block` 13 塊改（21 個 `open`、3 個 `map: false`）；其餘種類逐筆比對一筆沒動，頂層欄位沒動。`pack.json` 重建前 git 狀態乾淨（FIX-start-bed、0r-1、0r-2、0r-3 都已提交）。
+- 出處：範本各筆的出處在 `special_map.src.json`（`FACILITY_LAYOUTS.md` 的行）；種類與街區改的欄位，逐欄的出處（SITES 16.6、17.5 節的行、FACILITY_LAYOUTS 第 3 節的行）寫在 `out/facility_rooms.unresolved.json` 的 `sources`。
+
+### 測試結果
+
+- `python3 -I -m unittest discover -s tools/import/tests -t tools/import`：885 條全綠（含 test_0r5 的 11 條）。
+- `python3 -I tools/import/build_all.py` 跑兩次，pack.json 逐位元組相同。
+- `npm run check-pack -- packs/base/pack.json`：0 error（1049 warning，不是這次加的）。
+- `npx vitest run tests/data/0r-5-data.test.ts`：69/69 過。
+- `python3 tools/docs/check.py`：67 個檔案 0 個問題。
+- 因資料改動而紅、已修：`tests/long/formal-npc-home`（2/2）、`tests/long/formal-npcs`（3/3）。
+- 沒紅（以新包實跑）：long 的 formal-board、formal-furniture、formal-home-sleep、formal-lifepath、formal-shift-affinity、real-pack-smoke；engine 的 `FIX-start-bed`、`FIX-ui-3`、`FIX-wear`、`M7-skill-keys`、`M7-small-16`、`M7-small-7`、`tests/probe/` 四支、`tests/smoke/m5-layers`、`tests/studio/IMP-1-cli`（和別的檔一起跑時 60 秒逾時，單獨跑 42/42 過）；ui 的 `UI-formal-2`、`UI-formal-load`、`FIX-ui-3`、`FIX-wear`、`M7-ui-editor-io`（同樣和別的檔一起跑時逾時，單獨跑 27/27）。
+- **原本就紅（換成 HEAD 的舊 pack.json 也一樣，和這張無關）**：`tests/long/formal-full-game`（7 條全紅，七個出身的 ROUTE 輸出新舊逐行相同；第一處是「移動到別的區（計程車）：沒有去過別的街區的站」）。
+- 沒跑整套（照指示）；`npx tsc` 有的錯都在別的檔（formal-full-game、commission-defeat），我改的檔沒有。
+
+### 改了哪些既有測試（只改步驟）
+
+- `tests/long/formal-npc-home.test.ts`：`placeAt` 加第三個參數 `facility`，那間有小地圖（`facilityRoomDef` 不是 null）就 `arrive(…, facility)` 進店，沒有就照舊；呼叫處（第 98 行附近）傳 `facility`；import 加 `facilityRoomDef`。為什麼：雷（`npc_ray`）中午在舊港碼頭 F3 魚市，魚市有了範本，人在店裡、街上的 F 不站人，預期（他出現在 npcsHere）不變。
+- `tests/long/formal-npcs.test.ts`：同一個 `placeAt` 改法；「固定 NPC 抽查」的 `placeAt` 傳 `facility`（12 個人在有小地圖的店裡）；「白天主要街區都有人」改用新的 `idsInBlock`（街上的人加上名單裡 `whereNow` 在這一塊街區的人），因為蠻荒帶玫瑰站清晨的人在店裡。預期不變（每塊主要街區白天有人）。
+- `tests/data/0r-5-data.test.ts`（驗收測試本身，只改步驟）：最後一條「進一間餐館」改成自己開一局（新增 `fresh()`，`beforeAll` 也用它）。原因：同一局前面「刀巷灰色診所」那條走進刀巷之後留了一件要回應的事，`commit` 擲 `ActionBlocked`，單獨跑就過。這是測試本身的順序相依，和資料無關。
+- 這三處都不在工單第 6 步的四種改法裡嚴格對得上（最接近第一種「進店之後再找」）；要總指揮認一下。
+
+### 「門的 F 的鄰格」清單（驗收測試印的，32 間）
+
+`b_hive_atrium/F3`、`b_hive_west/F7`、`F8`、`b_hive_east/F8`、`b_hive_rooftop/F6`、`b_kabuki42_knife_alley/F3`、`F7`、`F8`、`F9`、`b_kabuki42_lower/F6`、`F7`（3 格）、`b_kabuki42_hotel_slope/F2`、`F3`、`b_sakuramachi_theater/F3`、`F4`、`b_sakuramachi_senbon/F3`、`F4`、`b_sakuramachi_denki/F2`、`F3`、`F4`、`b_crown_plaza/F7`、`F8`、`b_crown_shore/F4`（3 格）、`b_oldport_pier/F2`、`F3`、`b_oldport_night_market/F2`、`F3`、`b_rustbelt_east_gate/F3`、`b_under_bookstreet/F3`、`br_ring_road/F1`（3 格）、`F3`（3 格）、`F7`（3 格）。其餘都是 2 格。
+
+我的建議：**一間都不用改街區版面**。我另外查了兩件事（用正式包的版面，走得過的格子照核心的性質）：
+1. 逐間把這個 F 當牆，這一塊街區的其他可走格子有沒有被切成兩塊：32 間都沒有（都是牆邊的凹槽，前面一格加旁邊一格，旁邊那格不通往別處）。
+2. 把這一塊所有有小地圖的 F 同時當牆，每個出口 E 與每個沒有小地圖的設施是否還互通：全部 39 塊街區都互通。
+所以尋路繞開 F 一定找得到別條路，不會出現「只能穿過店門」的路線。
+
+### 和工單不同、或表上的問題
+
+1. **`hours` 是 26 種，不是工單寫的 27**：SITES 16.6 第一張表的診所列 `time` 是 `—`（正規診所全天，使用者 2026-12-09 已改），所以不寫 `hours`；驗收測試的 `NO_HOURS` 也有 `clinic`、`HOURS` 有 26 筆。工單第 2 步與第 7 步的「27」是改診所之前的數字。
+2. SITES 16.6 第 1165 行「不寫 `hours`（全天）的種類」那一串沒有 `clinic`（診所列在表上寫 `—`），和表有一點出入；結果相同（不寫），建議之後補進那一串。
+3. 範本的名字取自 17.5 節的表；`N` 的名字是我定的：櫃台（店面、餐館、旅館、中間人的店、潛艙店、澡堂）、攤子、吧檯、掛號台、莊家席、售票口、工具台、接待台、祭壇、調度台、導演椅、地標（兩張地標範本）。
+4. 第 3 節「為什麼」欄是我寫的一句話；三間的名字和 `block.json` 的 `name` 完全一致。
+5. 轉換器多查了一條規矩：版面每一格 `.` 都要從 `E` 走得到（引擎的載入檢查本來就會擋）；多張圖時，非第一張的 `N` 不寫 `post: host`（現在沒有多張的範本，0r-6 的海棠樓要再看）。
+6. 範本版面是照尺寸與用途直接畫的，沒有借 COMMISSION_MAPS 的牆（17.5 節說可以借，沒有要求）；牆外圈、門在外牆、桌椅 `o`。
+7. 「一件事要回應」的順序相依（驗收測試最後一條）見上；這暗示 `arrive` 到刀巷會留事件，是既有行為。
+
+### 要總指揮決定的
+
+- 上面三處既有測試的步驟改法算不算「只改步驟」；尤其 `formal-npcs` 的「白天主要街區都有人」我把算法改成「街上＋店裡」。如果總指揮認為店裡的人不該算主要街區的人，這條預期就要改，不是我能改的。
+- `formal-full-game` 原本就全紅（和 0r 無關）；要不要另開單查（「沒有去過別的街區的站」，七個出身都是）。
+- 「門的 F 的鄰格」不改街區版面（見上）。
+
+## 總指揮審定（2026-12-09）
+
+- 收。總指揮重驗：0r-5-data、schemas、invariants-doc 251 條過；check-pack 0 error；import 885 條過；docs/check 0 個問題。
+- formal-npc-home、formal-npcs 的改法算「只改步驟」：店裡的人仍屬那塊街區，「白天主要街區都有人」算街上加店裡，預期不改。
+- 門的 F 的鄰格：照建議不改街區版面（逐間與整塊當牆都驗過互通）。
+- SITES 16.6 第 1165 行「不寫 hours 的種類」補 clinic：記入待修 0aj（文件小修）。formal-full-game 全紅照舊是待修 #20。

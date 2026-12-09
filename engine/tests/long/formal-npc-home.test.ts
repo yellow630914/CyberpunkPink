@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
-import { Game } from '../../src'
+import { Game, facilityRoomDef } from '../../src'
 import { RULES_PACK } from '../../data'
 import { segmentOf } from '../../src/core/util/time'
 import { allFeatures } from '../../src/features'
@@ -55,8 +55,10 @@ function clear(g: Game): void {
 const systemDraft = (action: string, changes: unknown[], summary: string) => ({ kind: 'system' as const, action, location: {}, party: [], timeline: [], changes: changes as never[], outcome: { result: 'ok', summary } })
 
 /** 走進某個街區（world.arrive）：第一次走進一區時引擎在這時建那一區的名單。 */
-function placeAt(g: Game, block: string): void {
-  g.commit(arrive(g.k, g.state, block))
+function placeAt(g: Game, block: string, facility?: string): void {
+  // 0r-5：有小地圖的設施裡的人在店裡（街上的 F 不站人），要進到那一間才看得到；沒有小地圖的照舊站在街區入口
+  const inside = facility !== undefined && facilityRoomDef(g.k, block, facility) !== null
+  g.commit(inside ? arrive(g.k, g.state, block, facility) : arrive(g.k, g.state, block))
   clear(g)
 }
 
@@ -94,7 +96,7 @@ describe('不變式 2721：正式包的固定 NPC 不等住處那一區的名單
     for (const [id, seg, district, block, facility, home] of checks) {
       expect(npcOf(g.k, g.state, id)!.home.district, `${id} 住的區`).toBe(home)
       goTo(g, seg)
-      placeAt(g, block)
+      placeAt(g, block, facility)
       expect(built(g, district), `${district} 走進去了，名單要建好`).toBe(true)
       expect(built(g, home), `${id} 住的 ${home} 沒走進去，名單不該建`).toBe(false)
       const at = whereNow(g.k, g.state, id)
