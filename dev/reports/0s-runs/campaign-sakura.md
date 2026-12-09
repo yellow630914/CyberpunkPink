@@ -1,12 +1,12 @@
 # 0s 長局 sakura 帳本
 
-自動產生（tests/real-ai；2026-12-09T22:41:40.275Z）。金額照 tests/real-ai/kit.ts 的價目表估。
+自動產生（tests/real-ai；2026-12-09T22:52:09.185Z）。金額照 tests/real-ai/kit.ts 的價目表估。
 
 ## 合計
 
 | 呼叫 | input | output | cache 讀 | cache 寫 | 錯誤 | 拒絕 | 耗時（秒） | 估計花費（US$） |
 |---|---|---|---|---|---|---|---|---|
-| 329 | 342916 | 196743 | 165728 | 669 | 3 | 0 | 1442.5 | 0.1344 |
+| 490 | 524649 | 291627 | 243317 | 669 | 3 | 0 | 2138.7 | 0.2008 |
 
 ## 每一步
 
@@ -96,6 +96,50 @@
 | #98 | 5 | judge、reward、narrate、flavor_roster | 11138 | 0 | 0.0019 |
 | #99 | 3 | judge、reward、narrate | 6852 | 0 | 0.0014 |
 | #100 | 4 | judge、reward、narrate、flavor_roster | 9366 | 0 | 0.0018 |
+| #101 | 4 | judge、reward、narrate | 7427 | 0 | 0.0011 |
+| #102 | 4 | judge、reward、narrate、flavor_roster | 9087 | 0 | 0.0017 |
+| #103 | 4 | judge、reward、narrate | 8422 | 0 | 0.0017 |
+| #104 | 3 | judge、reward、narrate | 6476 | 0 | 0.0012 |
+| #105 | 3 | judge、reward、narrate | 6663 | 0 | 0.0013 |
+| #106 | 4 | judge、reward、narrate、flavor_roster | 9132 | 0 | 0.0017 |
+| #107 | 4 | judge、reward、narrate | 8132 | 0 | 0.0014 |
+| #108 | 4 | judge、reward、narrate | 7453 | 0 | 0.0012 |
+| #109 | 3 | judge、reward、narrate | 6452 | 0 | 0.0012 |
+| #110 | 3 | judge、reward、narrate | 6277 | 0 | 0.0011 |
+| #111 | 3 | judge、reward、narrate | 6292 | 0 | 0.0011 |
+| #112 | 3 | judge、reward、narrate | 6373 | 0 | 0.0011 |
+| #114 | 4 | judge、relate、reward、narrate | 8251 | 0 | 0.0015 |
+| #115 | 4 | judge、reward、narrate、flavor_roster | 8772 | 0 | 0.0015 |
+| #116 | 3 | judge、reward、narrate | 6871 | 0 | 0.0014 |
+| #117 | 3 | judge、reward、narrate | 7118 | 0 | 0.0015 |
+| #118 | 4 | judge、relate、reward、narrate | 8893 | 0 | 0.0017 |
+| #119 | 3 | judge、reward、narrate | 7413 | 0 | 0.0015 |
+| #120 | 4 | judge、reward、narrate | 7796 | 0 | 0.0014 |
+| #121 | 4 | judge、relate、reward、narrate | 7601 | 0 | 0.0011 |
+| #123 | 3 | judge、reward、narrate | 6228 | 0 | 0.0011 |
+| #124 | 4 | judge、reward、narrate、flavor_roster | 10398 | 0 | 0.0024 |
+| #125 | 3 | judge、reward、narrate | 6077 | 0 | 0.0010 |
+| #126 | 4 | judge、reward、narrate、flavor_roster | 10131 | 0 | 0.0022 |
+| #127 | 4 | judge、reward、narrate | 8086 | 0 | 0.0014 |
+| #129 | 4 | judge、reward、narrate、flavor_roster | 10506 | 0 | 0.0024 |
+| #130 | 5 | judge、reward、narrate、flavor_roster | 11513 | 0 | 0.0024 |
+| #131 | 4 | judge、reward、narrate、flavor_roster | 9306 | 0 | 0.0019 |
+| #132 | 4 | judge、relate、reward、narrate | 7908 | 0 | 0.0013 |
+| #133 | 3 | judge、reward、narrate | 6742 | 0 | 0.0013 |
+| #134 | 4 | judge、reward、narrate、flavor_roster | 8779 | 0 | 0.0015 |
+| #135 | 3 | judge、reward、narrate | 7383 | 0 | 0.0015 |
+| #136 | 4 | judge、relate、reward、narrate | 8896 | 0 | 0.0017 |
+| #137 | 3 | judge、reward、narrate | 6972 | 0 | 0.0015 |
+| #140 | 4 | judge、reward、narrate | 7781 | 0 | 0.0013 |
+| #141 | 3 | judge、reward、narrate | 7244 | 0 | 0.0015 |
+| #143 | 5 | judge、reward、narrate、flavor_roster | 11630 | 0 | 0.0022 |
+| #144 | 4 | judge、reward、narrate、flavor_roster | 9881 | 0 | 0.0020 |
+| #145 | 4 | judge、reward、narrate、flavor_roster | 9801 | 0 | 0.0020 |
+| #146 | 3 | judge、reward、narrate | 6682 | 0 | 0.0012 |
+| #147 | 4 | judge、reward、narrate | 8167 | 0 | 0.0015 |
+| #148 | 4 | judge、relate、reward、narrate | 8714 | 0 | 0.0015 |
+| #149 | 3 | judge、reward、narrate | 6477 | 0 | 0.0011 |
+| #150 | 4 | judge、relate、reward、narrate | 8003 | 0 | 0.0013 |
 
 ## 每一次請求
 
@@ -430,3 +474,164 @@
 | 327 | #100 | reward | c108/reward | 1 |  | claude-haiku-5-5 | 1920 | end | 2270 | 151 | 0 | 0 | 13 |  |
 | 328 | #100 | narrate | c108/text | 1 |  | claude-haiku-5-5 | 6653 | end | 746 | 1005 | 645 | 0 | 409 |  |
 | 329 | #100 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 7144 | end | 1277 | 1282 | 682 | 0 | 384 |  |
+| 330 | #101 | judge | c109/judge | 1 |  | claude-haiku-5-5 | 1470 | end | 450 | 158 | 669 | 0 | 202 |  |
+| 331 | #101 | judge | c109/judge | 2 |  | claude-haiku-5-5 | 2146 | end | 505 | 155 | 669 | 0 | 196 |  |
+| 332 | #101 | reward | c109/reward | 1 |  | claude-haiku-5-5 | 2006 | end | 2292 | 136 | 0 | 0 | 15 |  |
+| 333 | #101 | narrate | c109/text | 1 |  | claude-haiku-5-5 | 6539 | end | 785 | 963 | 645 | 0 | 421 |  |
+| 334 | #102 | judge | c110/judge | 1 |  | claude-haiku-5-5 | 2350 | end | 447 | 195 | 669 | 0 | 236 |  |
+| 335 | #102 | reward | c110/reward | 1 |  | claude-haiku-5-5 | 2955 | end | 2290 | 265 | 0 | 0 | 15 |  |
+| 336 | #102 | narrate | c110/text | 1 |  | claude-haiku-5-5 | 7628 | end | 762 | 1070 | 645 | 0 | 469 |  |
+| 337 | #102 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 5206 | end | 1131 | 931 | 682 | 0 | 325 |  |
+| 338 | #103 | judge | c111/judge | 1 |  | claude-haiku-5-5 | 4267 | end | 455 | 500 | 669 | 0 | 173 |  |
+| 339 | #103 | judge | c111/judge | 2 |  | claude-haiku-5-5 | 4469 | end | 510 | 546 | 669 | 0 | 200 |  |
+| 340 | #103 | reward | c111/reward | 1 |  | claude-haiku-5-5 | 2762 | end | 2260 | 279 | 0 | 0 | 105 |  |
+| 341 | #103 | narrate | c111/text | 1 |  | claude-haiku-5-5 | 6736 | end | 738 | 1151 | 645 | 0 | 300 |  |
+| 342 | #104 | judge | c112/judge | 1 |  | claude-haiku-5-5 | 3551 | end | 442 | 379 | 669 | 0 | 192 |  |
+| 343 | #104 | reward | c112/reward | 1 |  | claude-haiku-5-5 | 2600 | end | 2330 | 242 | 0 | 0 | 15 |  |
+| 344 | #104 | narrate | c112/text | 1 |  | claude-haiku-5-5 | 6337 | end | 823 | 946 | 645 | 0 | 337 |  |
+| 345 | #105 | judge | c113/judge | 1 |  | claude-haiku-5-5 | 1853 | end | 445 | 193 | 669 | 0 | 234 |  |
+| 346 | #105 | reward | c113/reward | 1 |  | claude-haiku-5-5 | 3754 | end | 2290 | 381 | 0 | 0 | 110 |  |
+| 347 | #105 | narrate | c113/text | 1 |  | claude-haiku-5-5 | 8421 | end | 768 | 1272 | 645 | 0 | 390 |  |
+| 348 | #106 | judge | c114/judge | 1 |  | claude-haiku-5-5 | 1673 | end | 455 | 168 | 669 | 0 | 214 |  |
+| 349 | #106 | reward | c114/reward | 1 |  | claude-haiku-5-5 | 2615 | end | 2272 | 519 | 0 | 0 | 283 |  |
+| 350 | #106 | narrate | c114/text | 1 |  | claude-haiku-5-5 | 7841 | end | 824 | 1195 | 645 | 0 | 528 |  |
+| 351 | #106 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 3599 | end | 1259 | 444 | 682 | 0 | 404 |  |
+| 352 | #107 | judge | c115/judge | 1 |  | claude-haiku-5-5 | 2366 | end | 451 | 194 | 669 | 0 | 228 |  |
+| 353 | #107 | judge | c115/judge | 2 |  | claude-haiku-5-5 | 1660 | end | 506 | 186 | 669 | 0 | 223 |  |
+| 354 | #107 | reward | c115/reward | 1 |  | claude-haiku-5-5 | 3464 | end | 2322 | 476 | 0 | 0 | 142 |  |
+| 355 | #107 | narrate | c115/text | 1 |  | claude-haiku-5-5 | 7690 | end | 850 | 1164 | 645 | 0 | 342 |  |
+| 356 | #108 | judge | c116/judge | 1 |  | claude-haiku-5-5 | 2311 | end | 447 | 195 | 669 | 0 | 226 |  |
+| 357 | #108 | judge | c116/judge | 2 |  | claude-haiku-5-5 | 2024 | end | 523 | 148 | 669 | 0 | 187 |  |
+| 358 | #108 | reward | c116/reward | 1 |  | claude-haiku-5-5 | 2869 | end | 2246 | 433 | 0 | 0 | 258 |  |
+| 359 | #108 | narrate | c116/text | 1 |  | claude-haiku-5-5 | 4733 | end | 778 | 700 | 645 | 0 | 266 |  |
+| 360 | #109 | judge | c117/judge | 1 |  | claude-haiku-5-5 | 2321 | end | 445 | 202 | 669 | 0 | 241 |  |
+| 361 | #109 | reward | c117/reward | 1 |  | claude-haiku-5-5 | 4658 | end | 2306 | 363 | 0 | 0 | 242 |  |
+| 362 | #109 | narrate | c117/text | 1 |  | claude-haiku-5-5 | 7123 | end | 776 | 1046 | 645 | 0 | 475 |  |
+| 363 | #110 | judge | c118/judge | 1 |  | claude-haiku-5-5 | 1716 | end | 440 | 179 | 669 | 0 | 222 |  |
+| 364 | #110 | reward | c118/reward | 1 |  | claude-haiku-5-5 | 2711 | end | 2320 | 272 | 0 | 0 | 15 |  |
+| 365 | #110 | narrate | c118/text | 1 |  | claude-haiku-5-5 | 6800 | end | 817 | 935 | 645 | 0 | 399 |  |
+| 366 | #111 | judge | c119/judge | 1 |  | claude-haiku-5-5 | 1811 | end | 445 | 188 | 669 | 0 | 233 |  |
+| 367 | #111 | reward | c119/reward | 1 |  | claude-haiku-5-5 | 2735 | end | 2270 | 347 | 0 | 0 | 143 |  |
+| 368 | #111 | narrate | c119/text | 1 |  | claude-haiku-5-5 | 6632 | end | 761 | 967 | 645 | 0 | 340 |  |
+| 369 | #112 | judge | c120/judge | 1 |  | claude-haiku-5-5 | 2064 | end | 445 | 231 | 669 | 0 | 267 |  |
+| 370 | #112 | reward | c120/reward | 1 |  | claude-haiku-5-5 | 3277 | end | 2390 | 278 | 0 | 0 | 120 |  |
+| 371 | #112 | narrate | c120/text | 1 |  | claude-haiku-5-5 | 5638 | end | 872 | 843 | 645 | 0 | 324 |  |
+| 372 | #114 | judge | c121/judge | 1 |  | claude-haiku-5-5 | 1769 | end | 467 | 167 | 669 | 0 | 212 |  |
+| 373 | #114 | relate | c121/relate | 1 |  | claude-haiku-5-5 | 2313 | end | 428 | 190 | 698 | 0 | 105 |  |
+| 374 | #114 | reward | c121/reward | 1 |  | claude-haiku-5-5 | 2715 | end | 2252 | 511 | 0 | 0 | 236 |  |
+| 375 | #114 | narrate | c121/text | 1 |  | claude-haiku-5-5 | 7948 | end | 916 | 1308 | 645 | 0 | 331 |  |
+| 376 | #115 | judge | c122/judge | 1 |  | claude-haiku-5-5 | 2187 | end | 450 | 184 | 669 | 0 | 231 |  |
+| 377 | #115 | reward | c122/reward | 1 |  | claude-haiku-5-5 | 2998 | end | 2290 | 236 | 0 | 0 | 15 |  |
+| 378 | #115 | narrate | c122/text | 1 |  | claude-haiku-5-5 | 8177 | end | 768 | 1308 | 645 | 0 | 365 |  |
+| 379 | #115 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 3568 | end | 1149 | 391 | 682 | 0 | 367 |  |
+| 380 | #116 | judge | c123/judge | 1 |  | claude-haiku-5-5 | 2383 | end | 450 | 160 | 669 | 0 | 206 |  |
+| 381 | #116 | reward | c123/reward | 1 |  | claude-haiku-5-5 | 3138 | end | 2292 | 320 | 0 | 0 | 207 |  |
+| 382 | #116 | narrate | c123/text | 1 |  | claude-haiku-5-5 | 8744 | end | 762 | 1573 | 645 | 0 | 430 |  |
+| 383 | #117 | judge | c124/judge | 1 |  | claude-haiku-5-5 | 4411 | end | 440 | 401 | 669 | 0 | 201 |  |
+| 384 | #117 | reward | c124/reward | 1 |  | claude-haiku-5-5 | 2635 | end | 2318 | 315 | 0 | 0 | 136 |  |
+| 385 | #117 | narrate | c124/text | 1 |  | claude-haiku-5-5 | 8448 | end | 815 | 1515 | 645 | 0 | 360 |  |
+| 386 | #118 | judge | c125/judge | 1 |  | claude-haiku-5-5 | 2037 | end | 469 | 230 | 669 | 0 | 272 |  |
+| 387 | #118 | relate | c125/relate | 1 |  | claude-haiku-5-5 | 3030 | end | 564 | 229 | 698 | 0 | 93 |  |
+| 388 | #118 | reward | c125/reward | 1 |  | claude-haiku-5-5 | 2510 | end | 2428 | 333 | 0 | 0 | 130 |  |
+| 389 | #118 | narrate | c125/text | 1 |  | claude-haiku-5-5 | 9881 | end | 1058 | 1570 | 645 | 0 | 330 |  |
+| 390 | #119 | judge | c126/judge | 1 |  | claude-haiku-5-5 | 2063 | end | 465 | 203 | 669 | 0 | 221 |  |
+| 391 | #119 | reward | c126/reward | 1 |  | claude-haiku-5-5 | 3033 | end | 2418 | 460 | 0 | 0 | 127 |  |
+| 392 | #119 | narrate | c126/text | 1 |  | claude-haiku-5-5 | 9306 | end | 915 | 1638 | 645 | 0 | 381 |  |
+| 393 | #120 | judge | c127/judge | 1 |  | claude-haiku-5-5 | 4222 | end | 450 | 551 | 669 | 0 | 177 |  |
+| 394 | #120 | judge | c127/judge | 2 |  | claude-haiku-5-5 | 3230 | end | 505 | 395 | 669 | 0 | 175 |  |
+| 395 | #120 | reward | c127/reward | 1 |  | claude-haiku-5-5 | 2682 | end | 2202 | 308 | 0 | 0 | 101 |  |
+| 396 | #120 | narrate | c127/text | 1 |  | claude-haiku-5-5 | 4951 | end | 684 | 718 | 645 | 0 | 187 |  |
+| 397 | #121 | judge | c128/judge | 1 |  | claude-haiku-5-5 | 1455 | end | 484 | 174 | 669 | 0 | 217 |  |
+| 398 | #121 | relate | c128/relate | 1 |  | claude-haiku-5-5 | 4080 | end | 482 | 257 | 698 | 0 | 93 |  |
+| 399 | #121 | reward | c128/reward | 1 |  | claude-haiku-5-5 | 2357 | end | 2336 | 281 | 0 | 0 | 129 |  |
+| 400 | #121 | narrate | c128/text | 1 |  | claude-haiku-5-5 | 3900 | end | 974 | 601 | 645 | 0 | 230 |  |
+| 401 | #123 | judge | c129/judge | 1 |  | claude-haiku-5-5 | 1292 | end | 450 | 147 | 669 | 0 | 200 |  |
+| 402 | #123 | reward | c129/reward | 1 |  | claude-haiku-5-5 | 3239 | end | 2266 | 257 | 0 | 0 | 15 |  |
+| 403 | #123 | narrate | c129/text | 1 |  | claude-haiku-5-5 | 6419 | end | 763 | 1031 | 645 | 0 | 371 |  |
+| 404 | #124 | judge | c130/judge | 1 |  | claude-haiku-5-5 | 3625 | end | 447 | 423 | 669 | 0 | 192 |  |
+| 405 | #124 | reward | c130/reward | 1 |  | claude-haiku-5-5 | 2777 | end | 2244 | 393 | 0 | 0 | 136 |  |
+| 406 | #124 | narrate | c130/text | 1 |  | claude-haiku-5-5 | 9281 | end | 726 | 1634 | 645 | 0 | 374 |  |
+| 407 | #124 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 7664 | end | 1152 | 1383 | 682 | 0 | 305 |  |
+| 408 | #125 | judge | c131/judge | 1 |  | claude-haiku-5-5 | 1525 | end | 445 | 179 | 669 | 0 | 226 |  |
+| 409 | #125 | reward | c131/reward | 1 |  | claude-haiku-5-5 | 2089 | end | 2260 | 185 | 0 | 0 | 15 |  |
+| 410 | #125 | narrate | c131/text | 1 |  | claude-haiku-5-5 | 6196 | end | 751 | 943 | 645 | 0 | 343 |  |
+| 411 | #126 | judge | c132/judge | 1 |  | claude-haiku-5-5 | 2491 | end | 436 | 201 | 669 | 0 | 254 |  |
+| 412 | #126 | reward | c132/reward | 1 |  | claude-haiku-5-5 | 3699 | end | 2300 | 711 | 0 | 0 | 376 |  |
+| 413 | #126 | narrate | c132/text | 1 |  | claude-haiku-5-5 | 8380 | end | 842 | 1189 | 645 | 0 | 443 |  |
+| 414 | #126 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 6705 | end | 1264 | 1192 | 682 | 0 | 329 |  |
+| 415 | #127 | judge | c133/judge | 1 |  | claude-haiku-5-5 | 2427 | end | 463 | 197 | 669 | 0 | 231 |  |
+| 416 | #127 | judge | c133/judge | 2 |  | claude-haiku-5-5 | 1605 | end | 518 | 182 | 669 | 0 | 221 |  |
+| 417 | #127 | reward | c133/reward | 1 |  | claude-haiku-5-5 | 3096 | end | 2358 | 375 | 0 | 0 | 15 |  |
+| 418 | #127 | narrate | c133/text | 1 |  | claude-haiku-5-5 | 7577 | end | 855 | 1155 | 645 | 0 | 385 |  |
+| 419 | #129 | judge | c134/judge | 1 |  | claude-haiku-5-5 | 1915 | end | 451 | 181 | 669 | 0 | 214 |  |
+| 420 | #129 | reward | c134/reward | 1 |  | claude-haiku-5-5 | 3331 | end | 2312 | 483 | 0 | 0 | 141 |  |
+| 421 | #129 | narrate | c134/text | 1 |  | claude-haiku-5-5 | 10888 | end | 874 | 1757 | 645 | 0 | 496 |  |
+| 422 | #129 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 7698 | end | 1137 | 1315 | 682 | 0 | 380 |  |
+| 423 | #130 | judge | c135/judge | 1 |  | claude-haiku-5-5 | 3770 | end | 464 | 439 | 669 | 0 | 129 |  |
+| 424 | #130 | judge | c135/judge | 2 |  | claude-haiku-5-5 | 1520 | end | 519 | 171 | 669 | 0 | 210 |  |
+| 425 | #130 | reward | c135/reward | 1 |  | claude-haiku-5-5 | 3419 | end | 2280 | 406 | 0 | 0 | 100 |  |
+| 426 | #130 | narrate | c135/text | 1 |  | claude-haiku-5-5 | 6380 | end | 786 | 963 | 645 | 0 | 393 |  |
+| 427 | #130 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 9434 | end | 1124 | 1696 | 682 | 0 | 370 |  |
+| 428 | #131 | judge | c136/judge | 1 |  | claude-haiku-5-5 | 1294 | end | 449 | 154 | 669 | 0 | 194 |  |
+| 429 | #131 | reward | c136/reward | 1 |  | claude-haiku-5-5 | 3055 | end | 2258 | 347 | 0 | 0 | 15 |  |
+| 430 | #131 | narrate | c136/text | 1 |  | claude-haiku-5-5 | 6549 | end | 726 | 998 | 645 | 0 | 285 |  |
+| 431 | #131 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 7538 | end | 1103 | 1275 | 682 | 0 | 349 |  |
+| 432 | #132 | judge | c137/judge | 1 |  | claude-haiku-5-5 | 2222 | end | 436 | 188 | 669 | 0 | 221 |  |
+| 433 | #132 | relate | c137/relate | 1 |  | claude-haiku-5-5 | 1546 | end | 480 | 83 | 698 | 0 | 91 |  |
+| 434 | #132 | reward | c137/reward | 1 |  | claude-haiku-5-5 | 2746 | end | 2341 | 326 | 0 | 0 | 104 |  |
+| 435 | #132 | narrate | c137/text | 1 |  | claude-haiku-5-5 | 7138 | end | 996 | 1046 | 645 | 0 | 441 |  |
+| 436 | #133 | judge | c138/judge | 1 |  | claude-haiku-5-5 | 2054 | end | 462 | 176 | 669 | 0 | 228 |  |
+| 437 | #133 | reward | c138/reward | 1 |  | claude-haiku-5-5 | 4422 | end | 2336 | 571 | 0 | 0 | 214 |  |
+| 438 | #133 | narrate | c138/text | 1 |  | claude-haiku-5-5 | 7894 | end | 806 | 1077 | 645 | 0 | 536 |  |
+| 439 | #134 | judge | c139/judge | 1 |  | claude-haiku-5-5 | 4476 | end | 459 | 180 | 669 | 0 | 225 |  |
+| 440 | #134 | reward | c139/reward | 1 |  | claude-haiku-5-5 | 2631 | end | 2282 | 304 | 0 | 0 | 108 |  |
+| 441 | #134 | narrate | c139/text | 1 |  | claude-haiku-5-5 | 9040 | end | 770 | 1276 | 645 | 0 | 590 |  |
+| 442 | #134 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 2519 | end | 1156 | 356 | 682 | 0 | 333 |  |
+| 443 | #135 | judge | c140/judge | 1 |  | claude-haiku-5-5 | 2543 | end | 454 | 218 | 669 | 0 | 259 |  |
+| 444 | #135 | reward | c140/reward | 1 |  | claude-haiku-5-5 | 3865 | end | 2374 | 559 | 0 | 0 | 244 |  |
+| 445 | #135 | narrate | c140/text | 1 |  | claude-haiku-5-5 | 8991 | end | 920 | 1544 | 645 | 0 | 416 |  |
+| 446 | #136 | judge | c141/judge | 1 |  | claude-haiku-5-5 | 1866 | end | 436 | 225 | 669 | 0 | 259 |  |
+| 447 | #136 | relate | c141/relate | 1 |  | claude-haiku-5-5 | 1086 | end | 554 | 82 | 698 | 0 | 90 |  |
+| 448 | #136 | reward | c141/reward | 1 |  | claude-haiku-5-5 | 3111 | end | 2415 | 326 | 0 | 0 | 104 |  |
+| 449 | #136 | narrate | c141/text | 1 |  | claude-haiku-5-5 | 10493 | end | 1068 | 1778 | 645 | 0 | 404 |  |
+| 450 | #137 | judge | c142/judge | 1 |  | claude-haiku-5-5 | 1946 | end | 443 | 154 | 669 | 0 | 201 |  |
+| 451 | #137 | reward | c142/reward | 1 |  | claude-haiku-5-5 | 4023 | end | 2274 | 392 | 0 | 0 | 109 |  |
+| 452 | #137 | narrate | c142/text | 1 |  | claude-haiku-5-5 | 9758 | end | 738 | 1657 | 645 | 0 | 470 |  |
+| 453 | #140 | judge | c143/judge | 1 |  | claude-haiku-5-5 | 2395 | end | 461 | 207 | 669 | 0 | 235 |  |
+| 454 | #140 | judge | c143/judge | 2 |  | claude-haiku-5-5 | 2385 | end | 516 | 209 | 669 | 0 | 238 |  |
+| 455 | #140 | reward | c143/reward | 1 |  | claude-haiku-5-5 | 2555 | end | 2328 | 328 | 0 | 0 | 83 |  |
+| 456 | #140 | narrate | c143/text | 1 |  | claude-haiku-5-5 | 6824 | end | 792 | 957 | 645 | 0 | 479 |  |
+| 457 | #141 | judge | c144/judge | 1 |  | claude-haiku-5-5 | 1802 | end | 465 | 198 | 669 | 0 | 232 |  |
+| 458 | #141 | reward | c144/reward | 1 |  | claude-haiku-5-5 | 2487 | end | 2358 | 335 | 0 | 0 | 106 |  |
+| 459 | #141 | narrate | c144/text | 1 |  | claude-haiku-5-5 | 9735 | end | 855 | 1719 | 645 | 0 | 418 |  |
+| 460 | #143 | judge | c145/judge | 1 |  | claude-haiku-5-5 | 4194 | end | 437 | 566 | 669 | 0 | 230 |  |
+| 461 | #143 | reward | c145/reward | 1 |  | claude-haiku-5-5 | 1859 | end | 2306 | 146 | 0 | 0 | 15 |  |
+| 462 | #143 | narrate | c145/text | 1 |  | claude-haiku-5-5 | 9656 | end | 794 | 1554 | 645 | 0 | 389 |  |
+| 463 | #143 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 3404 | end | 1102 | 492 | 682 | 0 | 451 |  |
+| 464 | #143 | flavor_roster | / | 2 |  | claude-haiku-5-5 | 4148 | end | 1131 | 424 | 682 | 0 | 391 |  |
+| 465 | #144 | judge | c146/judge | 1 |  | claude-haiku-5-5 | 3130 | end | 461 | 263 | 669 | 0 | 289 |  |
+| 466 | #144 | reward | c146/reward | 1 |  | claude-haiku-5-5 | 4417 | end | 2440 | 379 | 0 | 0 | 15 |  |
+| 467 | #144 | narrate | c146/text | 1 |  | claude-haiku-5-5 | 10702 | end | 916 | 1872 | 645 | 0 | 411 |  |
+| 468 | #144 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 2953 | end | 1136 | 418 | 682 | 0 | 391 |  |
+| 469 | #145 | judge | c147/judge | 1 |  | claude-haiku-5-5 | 1944 | end | 461 | 201 | 669 | 0 | 234 |  |
+| 470 | #145 | reward | c147/reward | 1 |  | claude-haiku-5-5 | 3245 | end | 2348 | 241 | 0 | 0 | 15 |  |
+| 471 | #145 | narrate | c147/text | 1 |  | claude-haiku-5-5 | 7619 | end | 836 | 1213 | 645 | 0 | 496 |  |
+| 472 | #145 | flavor_roster | / | 1 |  | claude-haiku-5-5 | 8633 | end | 1123 | 1382 | 682 | 0 | 336 |  |
+| 473 | #146 | judge | c148/judge | 1 |  | claude-haiku-5-5 | 4159 | end | 445 | 189 | 669 | 0 | 238 |  |
+| 474 | #146 | reward | c148/reward | 1 |  | claude-haiku-5-5 | 2760 | end | 2344 | 196 | 0 | 0 | 15 |  |
+| 475 | #146 | narrate | c148/text | 1 |  | claude-haiku-5-5 | 7844 | end | 841 | 1353 | 645 | 0 | 356 |  |
+| 476 | #147 | judge | c149/judge | 1 |  | claude-haiku-5-5 | 2080 | end | 454 | 167 | 669 | 0 | 211 |  |
+| 477 | #147 | judge | c149/judge | 2 |  | claude-haiku-5-5 | 1619 | end | 509 | 143 | 669 | 0 | 187 |  |
+| 478 | #147 | reward | c149/reward | 1 |  | claude-haiku-5-5 | 3458 | end | 2272 | 366 | 0 | 0 | 213 |  |
+| 479 | #147 | narrate | c149/text | 1 |  | claude-haiku-5-5 | 8589 | end | 742 | 1531 | 645 | 0 | 440 |  |
+| 480 | #148 | judge | c150/judge | 1 |  | claude-haiku-5-5 | 3177 | end | 436 | 246 | 669 | 0 | 268 |  |
+| 481 | #148 | relate | c150/relate | 1 |  | claude-haiku-5-5 | 3875 | end | 596 | 344 | 698 | 0 | 83 |  |
+| 482 | #148 | reward | c150/reward | 1 |  | claude-haiku-5-5 | 3622 | end | 2457 | 389 | 0 | 0 | 104 |  |
+| 483 | #148 | narrate | c150/text | 1 |  | claude-haiku-5-5 | 7459 | end | 1102 | 1132 | 645 | 0 | 329 |  |
+| 484 | #149 | judge | c151/judge | 1 |  | claude-haiku-5-5 | 2229 | end | 462 | 193 | 669 | 0 | 241 |  |
+| 485 | #149 | reward | c151/reward | 1 |  | claude-haiku-5-5 | 2683 | end | 2332 | 185 | 0 | 0 | 15 |  |
+| 486 | #149 | narrate | c151/text | 1 |  | claude-haiku-5-5 | 7958 | end | 829 | 1162 | 645 | 0 | 527 |  |
+| 487 | #150 | judge | c152/judge | 1 |  | claude-haiku-5-5 | 1523 | end | 435 | 198 | 669 | 0 | 224 |  |
+| 488 | #150 | relate | c152/relate | 1 |  | claude-haiku-5-5 | 1065 | end | 500 | 87 | 698 | 0 | 90 |  |
+| 489 | #150 | reward | c152/reward | 1 |  | claude-haiku-5-5 | 2492 | end | 2322 | 170 | 0 | 0 | 15 |  |
+| 490 | #150 | narrate | c152/text | 1 |  | claude-haiku-5-5 | 8694 | end | 992 | 1287 | 645 | 0 | 317 |  |
