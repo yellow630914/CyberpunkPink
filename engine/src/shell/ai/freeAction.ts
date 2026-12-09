@@ -101,6 +101,11 @@ export interface RelateInput {
    * 試跑的樣本沒有它：那時只驗格式，不算變更。
    */
   state?: GameState
+  /**
+   * 這份草稿已經給過親密度的人（草稿的變更裡有他的親密度 meter；0bp）：算關係對他交的 amount 不算，標籤與共同記憶照收。
+   * 不放進請求。只有鏈的寫法要求時才有（draftChains 的 relateYieldsAffinity；現在只有打工，親密度是規則表算的獨立一筆）。
+   */
+  settled?: readonly string[]
 }
 /** 算關係交出的定案結果。退路什麼都不記（AI_TASKS 4.1 節 relate 的退路：「一般的鏈不變」）。 */
 export interface RelateOutput {
@@ -180,6 +185,7 @@ export function relateCheck(k: Kernel, raw: unknown, input: RelateInput): { ok: 
   const seen = new Set<string>()
   const effects: Effect[] = []
   const has = (kind: string): boolean => k.effects.has(kind)
+  const settled = new Set(input.settled ?? [])
   raw.items.forEach((it, i) => {
     const at = `items[${i}]`
     if (!isRecord(it)) return void errors.push(`${at}：要是一個物件`)
@@ -189,7 +195,7 @@ export function relateCheck(k: Kernel, raw: unknown, input: RelateInput): { ok: 
     seen.add(it.id)
     if (it.amount !== undefined) {
       if (typeof it.amount !== 'number' || !Number.isSafeInteger(it.amount)) errors.push(`${at}.amount：要是整數`)
-      else if (it.amount !== 0) {
+      else if (it.amount !== 0 && !settled.has(it.id)) {
         if (has('affinity')) effects.push({ kind: 'affinity', key: it.id, amount: it.amount })
         else errors.push(`${at}.amount：這一局沒有親密度`)
       }
@@ -276,7 +282,7 @@ export const COVERED_RULE = '正文的最後一行寫 <covered>，列出寫到�
 export const NARRATE_PROMPT: TaskPromptSpec = {
   sections: ruleSections({
     role: '照報告與定案的結果寫這一段正文。',
-    framework: '<results> 的每一行都要寫到，不寫 <results> 以外的收穫；擲骰與數值不寫進文字。視角是第二人稱：<report> 的 protagonist 是玩家扮演的主角，寫成「你」，不寫他的名字；day 是遊戲的第幾天，第 1 天沒有「前幾天」。',
+    framework: '<results> 的每一行都要寫到，不寫 <results> 以外的收穫；擲骰與數值不寫進文字。視角是第二人稱：<report> 的 protagonist 是玩家扮演的主角，寫成「你」，不寫他的名字；day 是遊戲的第幾天，第 1 天沒有「前幾天」。<results> 與 <report> 的 summary 是系統記下來的結果，不是要照抄的句子：寫成故事裡發生的事，不照抄記錄的句式（例：「某地開始有人在傳：……」要寫成誰在傳、怎麼傳進你耳裡，不原句搬進正文）。正文和對白全用{{language}}寫，不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。',
     extra: [
       { id: 'direction', text: DIRECTION_RULE },
       { id: 'bystanders', text: BYSTANDERS_RULE },
