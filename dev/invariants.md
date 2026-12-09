@@ -3981,6 +3981,17 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2803 | **總覽頁多兩種結果**：`clue` 寫「一則線索：<照出身換好的那句>」，沒人註冊 `rumor` 時寫明不會生效；`partner` 只在指的那張表選了有人的條目時寫「對象裡有那位<表的稱呼>」 | dev/adr/0085；CHARACTER 5.5 節 | `tests/features/0ad-lifepath.test.ts` |
 | 2804 | **出身專屬的選項（`origin.lifepath_extra`）**：正式包每一條專屬條目只被一個出身認領、沒有換說法表，只有那個出身看得到（別的出身選它被擋「是別的出身才有的選項。」）；試接線的兩條在蜂巢（`lp_hive_tower_nine`）與地下層（`lp_under_radio_names`）。資料在 LIFEPATH 第 9 節，轉換器把它們接在共用條目後面並改寫 `origin.json` 的 `lifepath_extra`（跑兩次結果一樣）。正式包的性經歷三條（有經驗的）都 `partner_from: ex` | dev/adr/0085 第四節；LIFEPATH 第 8、9 節 | `tests/long/formal-lifepath.test.ts`、`tools/import/tests/test_imp60.py` |
 
+## 0r-7（家具行：正式世界開兩間家具行；dev/待修清單.md 0y；dev/work/0r-7-furniture.md）
+
+測試在 `tests/data/0r-7-furniture.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2808 | **正式包有兩間家具行**：天井市場 F10「天井家具行」（shop 種類 `furniture_store_cash`）、電器街 F10「櫻町家具行」（`furniture_store`）；街區版面有那一格 F、旁邊有路；種類 `furniture_store` 用店面範本、「店員」、上午～下午；這兩間不寫自己的 open／map／staff；全包 `furniture_store` 的設施只有這兩間 | FURNITURE 第 7 節；SITES 16.1、16.6、17.5 節；LAYOUTS 2.1、17.3 節 | `tests/data/0r-7-furniture.test.ts`、`tools/import/tests/test_0r7.py` |
+| 2809 | **貨架**：櫻町家具行固定上架 31 件全部；天井家具行固定上架等級 1 的；別家店的家具貨架和 FURNITURE.md 第 2～4 節「賣的店」一致；沒有只在家具行賣的家具 | FURNITURE 第 7 節 | 同上 |
+| 2810 | **開著時進得去、買得到**：上午走上 F 就進店，店裡顧店的是無名的店員（`staff`），站到旁邊「進店」不灰，買得到固定上架的家具、背包有、錢少；別家店（天井市場糰糧攤、刀巷義體零件行）照舊買得到 | 同上；SITES 17.3、17.4 節 | 同上 |
+| 2811 | **打烊進不去**：營業時間「上午～下午」；夜晚走上 F 停在街上、不進店，路上的字帶「現在沒有開。營業時間：上午～下午。」 | SITES 16.6 節 | 同上 |
+
 ## 0am（生命軌跡與 npcs 的後續三件；dev/待修清單.md 0am；dev/work/0am.md；編號暫編，提交時重排）
 
 測試在 `tests/features/0am-lifepath-npc.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。

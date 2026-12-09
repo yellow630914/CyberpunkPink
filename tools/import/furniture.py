@@ -5,6 +5,7 @@
 - item：id、name、desc、category misc、grade（價格分帶，FURNITURE.md 第 1 節）、size 1、legal free、price、tags ['furniture']、trade_category furniture、
   furniture { function, comfort, size, beds?, style?, rooms?, storage?, safe?, seats?, fixed?, adult? }（格式 DOWNTIME 7.5、DATA item.furniture；engine features/home/furn.ts 的 furnProblems）。
 - shop.fixed：「賣的店」欄的每一個 shop id，把這一件加進那間店的 `fixed`（貨架上固定放的東西）。店要已經存在於 out/shop.json（world_trade.py 產的）。
+- 家具行（0r-7）：第 7 節的表「店｜貨架｜說明」，貨架寫「全部」或「等級 N」，那間家具行（`furniture_store` 種類的 shop）的 `fixed` 多放對應的家具；店不存在或種類不是家具行進 unresolved。
 - 出處：item.src.json 與 shop.src.json 每一筆有 doc、section、line；shop 另有 `fixed_furniture`（哪幾件、哪幾行）。
 
 要在 items.py（寫 item.json）與 world_trade.py（寫 shop.json）之後跑；不重複：同 id 的家具會被換掉、shop.fixed 裡的家具 id 重新算。
@@ -32,6 +33,7 @@ TOOL = 'tools/import/furniture.py'
 BATCH = {'batch': 'IMP-61', 'date': '2026-12-09', 'tool': TOOL}
 HEADER = ['id', '名稱', '功能', '舒適', '佔地', '其他', '風格', '價格', '賣的店', '說明', '依據']
 FUNCS = ('bed', 'workbench', 'surgery', 'netpod', 'stream', 'storage', 'safe', 'restraint', 'mechrack', 'kitchen', 'seat', 'decor', 'charger', 'tank')
+STORE_HEADER = ['店', '貨架', '說明']  # 第 7 節：家具行的貨架（0r-7）
 # 等級：價格分帶（FURNITURE.md 第 1 節；暫定）
 GRADE_BANDS = ((600, 1), (3000, 2), (8000, 3))
 GRADE_TOP = 4
@@ -150,6 +152,36 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
                 continue
             s.setdefault('fixed', []).append(x['item']['id'])
             ssrc[sid].setdefault('fixed_furniture', {'doc': DOC, 'section': x['section'], 'items': {}})['items'][x['item']['id']] = x['line']
+    # 家具行（0r-7）：第 7 節的表「店｜貨架｜說明」：全部、或等級 N（等級 ≤ N）的每一件固定上架
+    for t in md.tables(doc, 1, len(doc.lines), hs):
+        if t.header != STORE_HEADER:
+            continue
+        sec = t.section.text if t.section else ''
+        for r in t.rows:
+            if not r.ok:
+                unresolved.append({'kind': 'shop', 'id': '', 'class': 'field-mismatch', 'hold': True, 'line': r.line, 'text': '', 'reason': '欄數和表頭不一樣'})
+                continue
+            sid = (_ticks(r.by['店']) or [''])[0]
+            spec = r.by['貨架'].strip()
+            m = re.fullmatch(r'等級\s*(\d+)', spec)
+            if spec != '全部' and not m:
+                unresolved.append({'kind': 'shop', 'id': sid, 'class': 'field-mismatch', 'hold': True, 'line': r.line, 'text': spec, 'reason': '貨架欄要寫「全部」或「等級 N」'})
+                continue
+            s = by_shop.get(sid)
+            if s is None:
+                unresolved.append({'kind': 'shop', 'id': sid, 'class': 'ref', 'hold': True, 'line': r.line, 'text': spec, 'reason': f'家具行的 {sid} 不是現有的店（out/shop.json；街區版面要先有這間設施）'})
+                continue
+            if s.get('type') not in ('furniture_store', 'furniture_store_cash'):
+                unresolved.append({'kind': 'shop', 'id': sid, 'class': 'field-mismatch', 'hold': True, 'line': r.line, 'text': spec, 'reason': f'{sid} 的種類是 {s.get("type")}，不是家具行'})
+                continue
+            for x in ok:
+                if m and x['item']['grade'] > int(m.group(1)):
+                    continue
+                iid = x['item']['id']
+                if iid not in s.get('fixed', []):
+                    s.setdefault('fixed', []).append(iid)
+                rec = ssrc[sid].setdefault('fixed_furniture', {'doc': DOC, 'section': sec, 'items': {}})
+                rec['items'][iid] = r.line
     pack.write_kind(out, 'shop', shops, {k: v for k, v in ssrc.items()}, sbatch)
     with open(os.path.join(out, 'furniture.unresolved.json'), 'w', encoding='utf-8') as f:
         json.dump({'_batch': {**BATCH, 'unresolved': len(unresolved)}, 'unresolved': unresolved, 'skipped': {}, 'rejected': {}}, f, ensure_ascii=False, indent=2)
