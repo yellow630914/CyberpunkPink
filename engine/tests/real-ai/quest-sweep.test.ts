@@ -13,7 +13,7 @@ import { buildCreationReport } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
 import { defeatOf, acceptDefeat } from '../../src/features/defeat'
 import { sceneRawOf } from '../../src/features/scene'
-import { arrive, leaveFacility, worldView } from '../../src/features/world'
+import { arrive, enterFacility, leaveFacility, worldView } from '../../src/features/world'
 import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
 import { QUEST_ACTIVITY, acceptIntro, actNode, introView, leaveNode, placeOfState, questLog, questMarkers, windowView } from '../../src/features/quest'
 import { readStore, storeChange } from '../../src/features/quest/model'
@@ -44,7 +44,8 @@ interface QuestRow { id: string; title?: string; line?: string }
 for (let shard = 0; shard < SHARDS; shard++) {
   describe.skipIf(!HAS_KEY)(`0s 任務巡覽 片 ${shard}`, () => {
     it(`片 ${shard}`, async () => {
-      const mine = (FORMAL.content.quest as unknown as QuestRow[]).filter((_, i) => i % SHARDS === shard)
+      const ONLY = (process.env.QS_ONLY ?? '').split(',').filter(Boolean)
+      const mine = (FORMAL.content.quest as unknown as QuestRow[]).filter((q, i) => (ONLY.length ? ONLY.includes(q.id) && i % SHARDS === shard : i % SHARDS === shard))
       const ledger = new Ledger()
       const rows: string[] = []
       const content: string[] = []
@@ -125,10 +126,15 @@ for (let shard = 0; shard < SHARDS; shard++) {
             const node = entry.open[0]
             if (!node) { st.noNode++; path.push('（沒有開著的任務點）'); break }
             const w = node.where
+            // 換地方前先出店（任務點在別的街區，或要的是別的設施）
+            if (w && worldView(g.k, g.state).room && (w.kind !== 'block' || w.id !== g.state.location.block || w.facility !== g.state.location.facility)) { try { await P.narrate(() => leaveFacility(g.k, g.state), '出店') } catch { /* 出不去就算了 */ } }
             if (w && w.kind === 'block' && w.id !== g.state.location.block) { try { await P.narrate(() => arrive(g.k, g.state, w.id), `前往 ${w.name}`) } catch (e) { path.push(stuck(q.id, `到不了 ${w.kind}：${(e as Error).message}`)); break } await clearAll() }
             else if (w && w.kind !== 'block' && w.kind !== 'npc' && w.kind !== 'district') { path.push(stuck(q.id, `任務點在 ${w.kind}（巡覽不進）`)); break }
             const mk = questMarkers(g.k, g.state, placeOfState(g.state) as never).find((m) => m.quest === q.id && (m.node === undefined || m.node === node.node))
-            if (mk?.at) { const r = g.gridMove([mk.at.x, mk.at.y]); if (r.status !== 'applied') { path.push(stuck(q.id, `走不到標記：${r.reason}`)); break } await clearAll() }
+            if (mk?.at && !(w?.facility && g.state.location.facility === w.facility)) { const r = g.gridMove([mk.at.x, mk.at.y]); if (r.status !== 'applied') { path.push(stuck(q.id, `走不到標記：${r.reason}`)); break } await clearAll() }
+            // 玩家的做法：任務點在店裡就進店；在某個人身上就走到他旁邊
+            if (w?.facility && g.state.location.facility !== w.facility) { try { await P.narrate(() => enterFacility(g.k, g.state, w.facility), '進店') } catch (e) { path.push(stuck(q.id, `進不了店：${(e as Error).message}`)); break } await clearAll() }
+            if (w?.kind === 'npc') { const d = await P.approach(w.id); if (d < 0) { path.push(stuck(q.id, `對象不在附近（${w.name}）`)); break } }
             try { g.launch(QUEST_ACTIVITY, { quest: q.id, node: node.node }) } catch (e) { path.push(stuck(q.id, `開不了任務點：${(e as Error).message}`)); break }
             let acted = false
             for (let j = 0; j < 4; j++) {
@@ -136,7 +142,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
               if (!win) break
               if (win.step === 'wait') { path.push(...(await clearAll())); if (windowView(g.k, g.state)?.step === 'wait') { path.push(stuck(q.id, `視窗等著（${node.title}）`)); break } continue }
               const opts = win.options.filter((o) => !o.locked)
-              if (opts.length) { const o = opts[Math.floor(Math.random() * opts.length)]!; await P.narrate(() => actNode(g.k, g.state, o.label), '任務'); path.push(`${node.title}：${o.label}`); acted = true; path.push(...(await clearAll())); continue }
+              if (opts.length) { const pref = process.env.QS_PREFER ? opts.find((x) => new RegExp(process.env.QS_PREFER!).test(x.label)) : undefined; const o = pref ?? opts[Math.floor(Math.random() * opts.length)]!; await P.narrate(() => actNode(g.k, g.state, o.label), '任務'); path.push(`${node.title}：${o.label}`); acted = true; path.push(...(await clearAll())); continue }
               if (win.action && !win.action.locked) { await P.narrate(() => actNode(g.k, g.state), '任務'); path.push(`${node.title}：${win.action.kind}`); acted = true; path.push(...(await clearAll())); continue }
               if (!win.options.length && !win.action) { await P.narrate(() => actNode(g.k, g.state), '任務'); path.push(`${node.title}：（故事）`); acted = true; path.push(...(await clearAll())); continue }
               path.push(stuck(q.id, `選項與動作都鎖著（${node.title}）：${win.options.map((o) => o.locked).filter(Boolean)[0] ?? win.action?.locked ?? ''}`))
@@ -146,6 +152,8 @@ for (let shard = 0; shard < SHARDS; shard++) {
             if (!acted) break
             st.nodesDone++
           }
+          // 收尾：任務視窗還開著就先放著，免得擋到下一條
+          if (windowView(g.k, g.state)?.can_leave) { try { await P.narrate(() => leaveNode(g.k, g.state), '收尾') } catch { /* 放不下就算了 */ } }
         })
         scan(q.id)
         rows.push(`- ${q.id}（${q.line ?? '-'}）${q.title ?? ''}：${path.join(' → ')}`)
