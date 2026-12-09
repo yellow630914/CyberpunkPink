@@ -251,7 +251,7 @@ describe('不變式 2777：顧店的人', () => {
 
   it('atCounter：介面自己組的設施服務在店裡照 counterOf 灰掉（已經有原因的照舊；近了、不在店裡不動）', () => {
     const items = [{ id: 'svc:clinic', name: '裝義體與調校' }, { id: 'svc:garage', name: '買車', reason: '錢不夠。' }]
-    const far = { host: { id: 'x', name: '醫師', kind: 'staff' }, near: false, reason: '要站到醫師旁邊才行。' }
+    const far = { host: { id: 'x', name: '醫師', kind: 'staff' as const }, near: false, reason: '要站到醫師旁邊才行。' }
     expect(atCounter(items, far)).toEqual([{ id: 'svc:clinic', name: '裝義體與調校', reason: '要站到醫師旁邊才行。' }, { id: 'svc:garage', name: '買車', reason: '錢不夠。' }])
     expect(atCounter(items, { ...far, near: true, reason: null })).toEqual(items)
     expect(atCounter(items, null)).toEqual(items)

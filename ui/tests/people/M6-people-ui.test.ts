@@ -250,7 +250,7 @@ describe('人的格子動作路由表（PERSON_USE_ROUTES；不變式 1349）', 
 
   it('netrun 交給 net.use(id, ref)、colony 交給 colony.use(id, ref)，原因照引擎', async () => {
     const a = api()
-    expect(Object.keys(PERSON_USE_ROUTES).sort()).toEqual(['colony', 'netrun'])
+    expect(Object.keys(PERSON_USE_ROUTES).sort()).toEqual(['colony', 'netrun', 'npcs'])
     expect(await usePerson(a, { by: 'netrun', ref: 'p1' }, 'negotiate')).toBeNull()
     expect(a.net.use).toHaveBeenCalledWith('negotiate', 'p1')
     expect(await usePerson(a, { by: 'colony', ref: 'rs1' }, 'colony.talk')).toBe('要站到他旁邊才行。')

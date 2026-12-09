@@ -45,8 +45,8 @@ import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as f
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
-import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
-import type { InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
+import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
+import type { Counter, InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
 import { bodyRepairBlock, bodyRepairDraft, bodyRepairRows, lendBlock, lendDraft, lentTo } from '@engine/src/features/deck'
@@ -85,7 +85,7 @@ import type { DiveOptions, DiveView } from '@engine/src/features/dive'
 import { brackets as mazeBrackets, enter as mazeEnter, mazeView, useMaze } from '@engine/src/features/maze'
 import type { BracketRow, MazeView } from '@engine/src/features/maze'
 import type { NetrunView } from '@engine/src/features/netrun'
-import { arrive as worldArrive, cityGraph, forceBridge, payBridge, worldView } from '@engine/src/features/world'
+import { arrive as worldArrive, enterFacility, leaveFacility, cityGraph, forceBridge, payBridge, worldView } from '@engine/src/features/world'
 import { cityStateView, districtStateView } from '@engine/src'
 import type { DistrictStateViewData } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
@@ -1744,6 +1744,10 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 把人帶到一塊街區（報告 world.arrive）。測試與還沒有出口的畫面用；平常是走到出口那一格。 */
     arrive: (block: string, at?: string) => commitDrafts(() => worldArrive(game.k, game.state, block, at)),
+    /** 站在有小地圖的 F（門）上進店（引擎的 world.enter）；不在門上、打烊回 refused 與引擎的原因，狀態不動 */
+    enter: (): Promise<ActOutcome> => commitDrafts(() => enterFacility(game.k, game.state)),
+    /** 站在店裡的門口出店（引擎的 world.leave）；不在店裡回 refused（「你不在店裡。」） */
+    leave: (): Promise<ActOutcome> => commitDrafts(() => leaveFacility(game.k, game.state)),
     /**
      * 站在出口那一格上「前往」（引擎在這一格列的 world.go，GO_USE）：照出口的 to 與 arrive 叫引擎的 arrive。
      * 不在出口上時引擎沒有列這一項，這裡回傳 refused 與原因，狀態不動。
@@ -2536,6 +2540,8 @@ export const useEngine = defineStore('engine', () => {
     demoChanges: (): Change[] => seedChanges(),
     /** 這個位置、時段與星期對得上出沒表的人（引擎的 npcsHere） */
     here: (): Npc[] => { void state.value; return npcsHere(game.k, game.state) },
+    /** 這間店誰在顧、站得夠不夠近（引擎的 counterOf）；不在店裡是 null */
+    counter: (): Counter | null => { void state.value; return counterOf(game.k, game.state) },
     /** 附近的人（引擎的 nearbyPeople）：near 是相鄰而且現在有事可做的，folded 是其他看得到的人（寫原因、帶「走過去」）；名單、順序、原因都是引擎的 */
     nearby: (): { near: NearbyPerson[]; folded: NearbyPerson[] } => { void state.value; return withoutPassers(nearbyPeople(game.k, game.state)) },
     /** 遠端傳訊的選單（關係頁的「傳訊」）：每一項能不能做、原因、DC、成功率；話題帶 topic（任務話題由 quest.talk 帶 remote 做） */

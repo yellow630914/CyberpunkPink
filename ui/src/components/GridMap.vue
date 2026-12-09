@@ -12,7 +12,7 @@ import { useUi } from '../stores/ui'
  */
 /** 任務標記（優先度高於設施、出口、人的圖示）：這一格畫哪個圖示、幾條線、緊不緊；位置與狀態由畫面照引擎的標記視圖整理好交進來，地圖只畫 */
 export interface CellQuest { icon: 'start' | 'report'; count: number; urgent: boolean }
-export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; quest?: CellQuest; used?: boolean }
+export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; quest?: CellQuest; used?: boolean; dim?: boolean }
 export type FogState = 'hidden' | 'seen' | 'visible'
 export interface MapObject { id: string; x: number; y: number; w: number; h: number; label: string; icon?: string; rot?: number; selected?: boolean; ghost?: 'ok' | 'bad'; tone?: string; title?: string }
 /**
@@ -136,7 +136,7 @@ function over(e: MouseEvent) {
 <template>
   <div class="gm-wrap" data-judge-free :style="{ maxWidth: wrapMax }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
     <div class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pickOrSkip" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
-      <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
+      <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
           <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
           <span v-if="c.v.mark && !c.v.quest" class="mk">{{ c.v.mark }}</span>
@@ -203,6 +203,7 @@ function over(e: MouseEvent) {
 .k-bridge { background: var(--tile-floor); box-shadow: inset 0 0 0 2px var(--o); border: 2px dashed var(--warn); }
 .k-valve .mk, .k-bridge .mk { position: static; color: var(--warn); font-size: var(--fs-tiny); }
 .k-site { background: var(--tile-fac); box-shadow: inset 0 -3px 0 var(--tint, var(--b)); }
+.c.dim { filter: grayscale(1) brightness(0.6); }
 .c.used { opacity: .5; }
 .c.used .ci { opacity: .55; }
 .k-trap { background: color-mix(in srgb, var(--tile-floor) 80%, var(--warn)); }

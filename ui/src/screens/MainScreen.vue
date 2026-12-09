@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import RetreatPanel from '../components/body/RetreatPanel.vue'
@@ -33,9 +33,9 @@ import UndoButton from '../components/live/UndoButton.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
-import { customsOf, exitList, hereItems } from '../lib/worldView'
+import { atCounter, customsOf, exitList, hereItems, placeTitle } from '../lib/worldView'
 import { isSiteUse } from '../lib/siteView'
-import { favorTotals } from '../lib/peopleView'
+import { HERE_USE, favorTotals } from '../lib/peopleView'
 import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
@@ -117,6 +117,8 @@ function onStep(d: Point) { go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? '
  */
 const here = computed(() => (w.value.facility ? w.value.facilities.find(f => f.marker === w.value.facility!.marker) ?? null : null))
 /** 引擎列的項目要打開的畫面；還沒有畫面的給一句話 */
+// 顧店的人身上的項目走同一個 runUse（runUse 自己會跳提示，人那一列不重複跳）
+provide(HERE_USE, async (id: string) => { await runUse(id); return { status: 'applied' } })
 async function runUse(id: string) {
   const life = lifeDialogOf(id)
   const qu = e.quest.useOf(id)
@@ -143,6 +145,10 @@ async function runUse(id: string) {
     const r = await e.home.enter()
     if (r.status !== 'applied') ui.toast(r.reason ?? '現在進不去。', 'warn')
     else void router.push('/home')
+  } else if (id === 'world.enter' || id === 'world.leave') {
+    // 進店、出店（引擎的 world.enter／world.leave）：開不開、能不能進都是引擎的；被擋下顯示引擎的原因
+    const r = id === 'world.enter' ? await e.world.enter() : await e.world.leave()
+    if (r.status !== 'applied') ui.toast(r.reason ?? '現在進不去。', 'warn')
   } else if (id === 'world.go') {
     // 站在出口上「前往」：引擎的 arrive(出口的 to, 出口的 arrive)；被擋下顯示引擎的原因
     const r = await e.world.go()
@@ -187,30 +193,32 @@ const hereOpts = computed<HereOption[]>(() => {
   // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
   const arena = e.arena.options()
   const mine: HereOption[] = hereItems(grid.value).map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
-  if (here.value?.open) mine.push(...optionsOf(g.facility))
+  // 介面自己組的設施服務（以下全部進 extra）：在店裡算顧店的人的，不站到旁邊就灰掉（引擎的 counterOf）
+  const extra: HereOption[] = []
+  if (here.value?.open) extra.push(...optionsOf(g.facility))
   // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）
-  for (const l of e.home.listings().filter(x => x.here && !x.taken)) mine.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, run: () => { void rentHere(l.id) } })
+  for (const l of e.home.listings().filter(x => x.here && !x.taken)) extra.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, run: () => { void rentHere(l.id) } })
   // 組裝：站的設施帶 craft（店家、同人社團、原廠）時多一項；誰能做、工錢是引擎的 makers
   const craftHere = e.craft.here()
   // 進行中的活動（拍賣……）擋住的別的入口：灰掉、原因是引擎的那一句（blockOf）
-  if (craftHere) mine.push({ id: 'craft', name: `組裝（${craftHere.name}）`, sub: '設計圖、零件、換零件、拆解', reason: e.blockOf('commit:craft.assemble'), run: () => ui.openRoot('craft') })
+  if (craftHere) extra.push({ id: 'craft', name: `組裝（${craftHere.name}）`, sub: '設計圖、零件、換零件、拆解', reason: e.blockOf('commit:craft.assemble'), run: () => ui.openRoot('craft') })
   // 機構的課（引擎的 teachOptions：腳下的設施教的基本功）：有課才多一項「上課」
-  if (e.training.options().length) mine.push({ id: 'lesson', name: '上課', sub: `基本功 ${e.training.limits().facilityMax} 級以內`, reason: e.blockOf('commit:ability.lesson'), run: () => ui.openRoot('lesson') })
+  if (e.training.options().length) extra.push({ id: 'lesson', name: '上課', sub: `基本功 ${e.training.limits().facilityMax} 級以內`, reason: e.blockOf('commit:ability.lesson'), run: () => ui.openRoot('lesson') })
   // 同人社團的委託台（設施種類帶 unreg_desk）：訂做與取貨
   const desk = e.unreg.desk()
-  if (desk) mine.push(deskOption(desk, () => ui.openRoot('partorder'), e.blockOf('commit:unreg.order')))
+  if (desk) extra.push(deskOption(desk, () => ui.openRoot('partorder'), e.blockOf('commit:unreg.order')))
   // 拍賣行（設施種類帶 auction）：進行中的那一場照樣列、一直開得起來（回到拍賣廳）
   for (const h of e.auction.here()) {
     const s = e.auction.session(h.id)
-    mine.push(auctionOption(h, () => ui.openRoot('auction', { house: h.id }), e.auction.view() ? '正在拍賣中' : s ? stageOf(s).name : '近期沒有開槌'))
+    extra.push(auctionOption(h, () => ui.openRoot('auction', { house: h.id }), e.auction.view() ? '正在拍賣中' : s ? stageOf(s).name : '近期沒有開槌'))
   }
   // 契約：指令指定的地方就是這裡（引擎的 arriveBlock 成立）時多一項去做那一條；不在那裡的不列
   for (const o of e.contract.bound()?.queue ?? []) {
     if ((o.state === 'doing' || o.state === 'forced') && o.place && !o.arrived && e.contract.arriveBlock(o.id) === null) {
-      mine.push({ id: `contract.arrive:${o.id}`, name: `去做：${o.name}`, sub: `契約・${o.place_name ?? ''}`, run: () => { const why = e.contract.arrive(o.id); if (why) ui.toast(why, 'warn') } })
+      extra.push({ id: `contract.arrive:${o.id}`, name: `去做：${o.name}`, sub: `契約・${o.place_name ?? ''}`, run: () => { const why = e.contract.arrive(o.id); if (why) ui.toast(why, 'warn') } })
     }
   }
-  return mine
+  return [...mine, ...(w.value.room ? atCounter(extra, e.people.counter()) : extra)]
 })
 /** 戰後可以解剖的對象（引擎的 dissectOptions：打贏之後一小時內、一場一次）：不必站在設施上，所以另外列 */
 const dissectOpts = computed<HereOption[]>(() => {
@@ -311,7 +319,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <section v-else class="panel cut map pad">
           <span class="tick" />
           <div class="maphd">
-            <p class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
+            <p v-if="w.room" class="h">{{ placeTitle(w).title }}</p>
+            <p v-else class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
+            <span v-if="placeTitle(w).hours" class="hours" data-place-hours>{{ placeTitle(w).hours }}</span>
             <!-- 這裡：現在這一區的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView） -->
             <DistrictStateTags :rows="districtRows" />
             <span class="grow" />
@@ -320,7 +330,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           </div>
           <p v-if="customs" class="customs t-fine" data-customs>規矩：{{ customs }}</p>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
-          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="`${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
+          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <div v-else class="empty-note">現在不在街區上。</div>
           <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
         </section>
@@ -429,6 +439,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .maphd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .maphd .h { margin: 0; }
 .maphd .grow { flex: 1; }
+.maphd .hours { font-size: var(--fs-fine); color: var(--ink-3); }
 .customs { margin: 0 0 var(--space-3); color: var(--ink-2); overflow-wrap: anywhere; }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); vertical-align: -1px; }

@@ -125,4 +125,17 @@ export function atCounter<T extends { reason?: string | null }>(items: T[], coun
 
 ## 回報
 
-（做完寫在這裡）
+第 2～8 步做完（2026-12-09，cpp-ui；第 1 步已在 76827cf）。
+
+- 改的檔：`ui/src/lib/worldView.ts`（`CellInfo.dim`、設施門、店裡的 `E`、`placeTitle`、`atCounter`）、`ui/src/components/GridMap.vue`（`dim`）、`ui/src/lib/peopleView.ts`（`personTag`、`HERE_USE`、`here`、路由表 `npcs`、fixture 不畫代幣）、`ui/src/components/people/PersonRow.vue`、`ui/src/screens/MainScreen.vue`（標題與營業時間、`world.enter`／`world.leave`、`provide(HERE_USE)`、`extra` 套 `atCounter`）、`ui/src/stores/engine.ts`（只 `world.enter`／`leave`、`people.counter` 與 import）、`dev/invariants.md` 2776、2777 的路徑；`git mv` 驗收測試到 `ui/tests/world/0r-4-ui.test.ts`。
+- 測試：`0r-4-ui`、`FIX-ui-3` 全過；`tests/world`、`tests/people` 共 10 檔 186 條全過；`npx vue-tsc --noEmit` 0 個錯；`tools/docs/check.py` 0 個問題。沒有跑整套。
+- 和工單不同：
+  1. `PersonUseApi.here` 寫成可選（`here?`），沒有時 `npcs` 路由回「這件事還沒有畫面。」；原因是既有 `ui/tests/people/M6-people-ui.test.ts` 的假 api 沒有 `here`，必填會讓 vue-tsc 紅。
+  2. 工單外改了兩個測試檔：`M6-people-ui.test.ts` 第 253 行路由表的鍵多了 `npcs`（必然）；`0r-4-ui.test.ts` 的 `atCounter` 那條假資料 `kind: 'staff'` 加 `as const`（型別檢查，行為不變）。
+  3. 店裡標題直接用 `placeTitle(w).title`（不再加區名），街上照舊「<區>・<街區>」。
+- 要總指揮決定：沒有。介面裡沒有發現要搬進引擎的規則。
+
+## 總指揮審定（2026-12-09）
+
+- 收。隔離 worktree 驗過：ui/tests/world、ui/tests/people、FIX-ui-3 共 186 條全過，vue-tsc 0 錯，invariants-doc 過。
+- `PersonUseApi.here` 可選、M6-people-ui 路由鍵多 `npcs`、0r-4-ui 測試加 `as const`、店裡標題不加區名：同意。

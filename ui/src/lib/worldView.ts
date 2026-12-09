@@ -1,6 +1,7 @@
 import type { DistrictStateRow, DistrictStateViewData, GridView } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
 import type { RideView, TransitView } from '@engine/src/features/transit'
+import type { Counter } from '@engine/src/features/npcs'
 
 /**
  * 引擎的世界、交通、事件視窗的檢視整理成畫面要的樣子（M2-ui-world）。
@@ -10,7 +11,7 @@ import type { RideView, TransitView } from '@engine/src/features/transit'
 // ---- 街區圖 ----
 
 /** GridMap 的一格長什麼樣子（和 components/GridMap.vue 的 CellView 同一個形狀） */
-export interface CellInfo { kind: string; icon?: string; mark?: string; title?: string; tint?: string }
+export interface CellInfo { kind: string; icon?: string; mark?: string; title?: string; tint?: string; dim?: boolean }
 
 /** 引擎的格子種類 → 畫面的格子樣式。沒看過的格子是 null（迷霧由 fogOf 決定）。 */
 const KIND_STYLE: Record<string, string> = { wall: 'building', floor: 'street', ground: 'street', spot: 'street', door: 'door', crowd: 'street' }
@@ -52,9 +53,13 @@ export function cellInfo(x: number, y: number, grid: GridView, world: WorldView,
   const at = (p: { at: [number, number] | null }) => p.at !== null && p.at[0] === x && p.at[1] === y
   if (kind === 'facility') {
     const f = world.facilities.find(at)
+    // 有小地圖的設施畫成門（0r；UI.md 3.16）：關著的灰掉並寫引擎的原因
+    if (f?.room) return f.open ? { kind: 'door', title: f.name } : { kind: 'door', title: `${f.name}（${f.reason ?? '現在沒有開'}）`, dim: true }
     if (f) return { kind: 'fac', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), title: f.open ? f.name : `${f.name}（${f.reason ?? '現在沒有開'}）`, ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
   }
   if (kind === 'entry') {
+    // 人在店裡：門口是回街上（不拿街區出口的座標比：店裡的門和街區出口可能同一個座標）
+    if (world.room) return { kind: 'exit', mark: '↩', title: '回到街上' }
     const e = world.exits.find(at)
     // 封住的橋（DOWNTIME 6.2 節）：畫成「×」，原因是引擎的 closed.reason
     if (e?.closed) return { kind: 'exit', mark: '×', title: e.closed.reason }
@@ -63,6 +68,18 @@ export function cellInfo(x: number, y: number, grid: GridView, world: WorldView,
   const blocked = BLOCKED_CELL[kind]
   if (blocked && kind !== 'wall') return { ...blocked }
   return { kind: KIND_STYLE[kind] ?? 'street' }
+}
+
+/** 地圖區的標題（UI.md 3.16）：店裡是「<街區>・<設施>」加營業時間的字（引擎的 room.hours）；街上只有街區名、hours 是 null */
+export function placeTitle(view: WorldView): { title: string; hours: string | null } {
+  if (view.room) return { title: `${view.block?.name ?? ''}・${view.room.name}`, hours: view.room.hours }
+  return { title: view.block?.name ?? '', hours: null }
+}
+
+/** 介面自己組的設施服務（不是 usesOf 給的）在店裡算顧店的人的：counter 不相鄰時，沒有原因的項目都用 counter.reason 灰掉；已經有原因的照舊。counter 是 null 或相鄰原樣回傳 */
+export function atCounter<T extends { reason?: string | null }>(items: T[], counter: Counter | null): T[] {
+  if (!counter || counter.near) return items
+  return items.map((x) => (x.reason ? x : { ...x, reason: counter.reason }))
 }
 
 /** 迷霧：看過的格子顯示，沒看過的蓋住。 */

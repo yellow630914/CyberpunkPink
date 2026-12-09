@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import type { NearbyPerson } from '@engine/src/features/npcs'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { approachTarget, factionOf, identityOf, roleName, usePerson, walkToApproach } from '../../lib/peopleView'
+import { HERE_USE, NO_PERSON_SCREEN, approachTarget, factionOf, identityOf, personTag, usePerson, walkToApproach } from '../../lib/peopleView'
 
 /**
  * 附近的人的一列（NearbyPeople 與地圖上「這一格的人」共用；dev/work/M6-people-ui.md 第 2 項）。
@@ -18,7 +18,9 @@ const e = useEngine()
 const ui = useUi()
 
 const npc = computed(() => (props.p.npc ? e.people.npc(props.p.id) : null))
-const role = computed(() => roleName(props.p.role))
+const role = computed(() => personTag(props.p))
+// 主畫面的 runUse：顧店的人身上的項目走同一條路（沒有主畫面時說還沒有畫面）
+const hereUse = inject(HERE_USE, null)
 const stage = computed(() => (props.p.known ? e.people.stage(props.p.id).name : ''))
 const target = computed(() => approachTarget(props.p))
 
@@ -28,7 +30,7 @@ function approach() {
   if (!r.ok) ui.toast(r.reason ?? '現在走不過去。', 'warn')
 }
 async function doUse(id: string) {
-  const why = await usePerson(e, props.p, id)
+  const why = await usePerson({ net: e.net, colony: e.colony, here: { use: hereUse ?? (async () => ({ status: 'refused', reason: NO_PERSON_SCREEN })) } }, props.p, id)
   if (why) ui.toast(why, 'warn')
 }
 </script>

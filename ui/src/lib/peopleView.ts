@@ -4,6 +4,7 @@ import { TOPIC_PREFIX } from '@engine/src/features/quest'
  * DC 與每一條來源、成功率、能不能做的原因、親密度的階段、名冊容量、出場費、招募的 DC，一律是引擎的（stores/engine.ts 的 people）；
  * 這裡沒有任何門檻與公式：看得到的數字都是引擎回的，這裡只換成顯示用的字（百分比、名字、日期）。
  */
+import type { InjectionKey } from 'vue'
 import type { GameTime } from '@engine/src'
 import { formatTime } from '@engine/src'
 import type { FavorsState } from '@engine/src/features/favors'
@@ -255,6 +256,15 @@ export const SOURCE_NAME: Record<string, string> = { rescued: '你救過', intro
 export const ROLE_NAME: Readonly<Record<string, string>> = { resident: '住戶', visitor: '訪客', staff: '家務', passenger: '乘客', net: '網內的人', rogue: '流竄 AI', passerby: '路人' }
 export const roleName = (role: string | undefined): string => (role ? ROLE_NAME[role] ?? '' : '')
 
+/**
+ * 身分的小字（UI.md 3.16）：顧店的具名人寫「顧店」；店員與設施本身不寫（名字就是稱呼）；其他照 roleName。
+ * 誰顧店、他是誰是引擎的（by npcs、ref host），這裡只換字。
+ */
+export function personTag(p: { role?: string; by?: string; ref?: string }): string {
+  if (p.by === 'npcs' && p.ref === 'host') return p.role === 'npc' ? '顧店' : ''
+  return roleName(p.role)
+}
+
 /** 地圖上人的圖示種類（MapToken.kind）：resident、visitor、staff 照名，其餘（npc、net、rogue、passenger、沒寫）都是 npc（ART_STYLE 沒有另外的顏色就沿用 npc） */
 export type PersonTokenKind = 'npc' | 'resident' | 'visitor' | 'staff'
 export function tokenKindOf(role: string | undefined): PersonTokenKind {
@@ -293,7 +303,8 @@ export interface PersonToken { id: string; x: number; y: number; label: string; 
  * 主角和人同一格時主角的角標是那一格的人數。`before` 是別的棋子（巡邏……），放在人的前面。位置全是引擎的 at，這裡不挑。
  */
 export function gridTokens(people: readonly SeenPerson[] | undefined, me: readonly [number, number], before: PersonToken[] = []): PersonToken[] {
-  const cells = personCells(people ?? [])
+  // 設施本身（role fixture：獻花台之類）不畫代幣；照舊列在附近的人裡
+  const cells = personCells((people ?? []).filter((p) => p.role !== 'fixture'))
   const mine = cells.find((c) => c.x === me[0] && c.y === me[1])
   const out: PersonToken[] = [...before, ...cells.map((c): PersonToken => ({ id: `people:${c.x},${c.y}`, x: c.x, y: c.y, label: c.label, kind: c.kind, title: c.title, person: true, near: c.near, ...(c.count > 1 ? { count: c.count } : {}) }))]
   out.push({ id: 'me', x: me[0], y: me[1], label: '你', kind: 'me', ...(mine ? { count: mine.count } : {}) })
@@ -320,7 +331,11 @@ export type UseOutcome = { status: string; reason?: string | null }
 export interface PersonUseApi {
   net: { use: (id: string, at?: string) => Promise<UseOutcome> }
   colony: { use: (id: string, at?: string) => Promise<UseOutcome> }
+  /** 顧店的人身上的項目就是街上那一格的項目：和在格子上點一樣走主畫面的 runUse（HERE_USE） */
+  here?: { use: (id: string) => Promise<UseOutcome> }
 }
+/** 主畫面的 runUse（「這裡」的項目怎麼做）提供給人那一列：顧店的人身上的項目走同一條路（UI.md 3.16） */
+export const HERE_USE: InjectionKey<(id: string) => Promise<UseOutcome>> = Symbol('here-use')
 /**
  * 人的格子動作路由表（不變式 1349）：按了一個人的 uses，依他的 `by`（回答 peopleOn 的功能）交給那個功能的入口；
  * 原因照引擎顯示。沒有在表裡的 `by`：uses 先顯示、按了說「這件事還沒有畫面。」（之後的功能照這個表加）。
@@ -328,6 +343,7 @@ export interface PersonUseApi {
 export const PERSON_USE_ROUTES: Readonly<Record<string, (api: PersonUseApi, useId: string, ref: string | undefined) => Promise<UseOutcome>>> = {
   netrun: (api, id, ref) => api.net.use(id, ref),
   colony: (api, id, ref) => api.colony.use(id, ref),
+  npcs: async (api, id) => (api.here ? api.here.use(id) : { status: 'refused', reason: NO_PERSON_SCREEN }),
 }
 /** 做一個人的一項格子動作：回 null 是做成了，否則是要給玩家看的原因 */
 export async function usePerson(api: PersonUseApi, p: Pick<NearbyPerson, 'by' | 'ref'>, useId: string): Promise<string | null> {
