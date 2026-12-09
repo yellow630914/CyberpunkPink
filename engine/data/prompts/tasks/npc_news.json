@@ -1,6 +1,6 @@
 {
   "task": "npc_news",
-  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework、execution、negative 與 recipe 是暫定：PROMPTS 5.8 節 npc_news 的規則要點（程式一次問一個人，規格寫的是一批）與注入配方；標籤只寫程式實際送的 <person>、<events>；只寫一般版，成人向的變體沒有接",
+  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework、execution、negative 與 recipe 是暫定：PROMPTS 5.8 節 npc_news 的規則要點（程式一次問一個人，規格寫的是一批）與注入配方；標籤只寫程式實際送的 <person>、<events>；只寫一般版，成人向的變體沒有接；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
   "sections": {
     "role": "主角又見到一個認識的人。你照 <events> 列的近況，寫一段他這陣子過得怎樣，可以帶他自己的語氣。",
     "framework": [
@@ -10,7 +10,8 @@
       "4. 不要和 <data> 的記憶互相矛盾。"
     ],
     "execution": [
-      "把 <events> 照時間串成一段他自己會說的話或旁人的轉述，結尾可以帶一句他對主角的態度。"
+      "把 <events> 照時間串成一段他自己會說的話或旁人的轉述，結尾可以帶一句他對主角的態度。",
+      "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是：寫「半小時後」，不寫 half an hour later；寫「看了看時鐘」，不寫 looking at the clock。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ],
     "negative": [
       "不加 <events> 以外的大事，不替主角說話，不寫數字以外的新設定。"

@@ -473,7 +473,7 @@ describe('格甲一 8：寫正文的 <bystanders>（視野內、依距離、最�
     const b = narrateReq(hidden.fake)
     expect(sectionOf(a, 'bystanders')).toBeNull()
     expect(a.system).toContain(BYSTANDERS_RULE)
-    expect(Object.keys(inputOf(a))).toEqual(['mode', 'report', 'results'])
+    expect(Object.keys(inputOf(a))).toEqual(['mode', 'report'])
     expect(JSON.stringify({ system: b.system, messages: b.messages })).toBe(JSON.stringify({ system: a.system, messages: a.messages }))
   })
 

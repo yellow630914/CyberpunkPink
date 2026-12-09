@@ -41,6 +41,12 @@ export const COMPOSE_VARS: ReadonlyArray<{ id: string; name: string; example?: s
 /** 沒有預設資料時 language 的值。 */
 export const DEFAULT_LANGUAGE = '繁體中文'
 
+/**
+ * 每個寫字的任務在 execution 最後一條放的語言規則（0bq；dev/work/0bq-prose-language.md）：framework 與硬規則 H7 離輸出太遠，Haiku 偶爾在時間、動作、狀語上夾英文。
+ * 只調規則文字，不偵測、不改寫 AI 的輸出。預設資料（engine/data/prompts/tasks/*.json）的 execution 寫同一句，測試鎖一字不差。
+ */
+export const LANGUAGE_RULE = '所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是：寫「半小時後」，不寫 half an hour later；寫「看了看時鐘」，不寫 looking at the clock。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。'
+
 /** 時段的名字（CORE_RULES 7.4 節）。 */
 export const SLOT_NAME: Record<string, string> = { dawn: '清晨', morning: '上午', noon: '中午', afternoon: '下午', prime: '黃金時段', late: '深夜' }
 

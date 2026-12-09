@@ -107,8 +107,8 @@ describe('0bp L7、L5：寫正文的規則（提示詞 0.3.7）', () => {
     return g.prompts.preview('narrate', { mode: 'new', report: { action: '閒晃' }, results: ['蜂巢開始有人在傳：誰在樓梯間哭。'] } as never, {}).request.system
   }
 
-  it('版本 0.3.7', () => {
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.7')
+  it('版本 0.3.7 或之後（0.3.8 起 0bq 另外鎖）', () => {
+    expect(['0.3.7', '0.3.8']).toContain(PROMPT_DEFAULTS.version)
   })
 
   it('L5：narrate 的規則寫明正文與對白全用{{language}}、不夾整句或片語的外語（專有名詞、招呼、口頭禪除外）；請求裡的{{language}}換成繁體中文', () => {

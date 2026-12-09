@@ -164,7 +164,8 @@ describe('不變式 1441：段落的取法', () => {
     expect(d.blocks.find((b) => b.id === 'rules.role')).toMatchObject({ source: 'defaults', text: 'D_NARRATE_ROLE' })
     expect(d.blocks.find((b) => b.id === 'rules.framework')).toMatchObject({ source: 'code' })
     expect(d.blocks.find((b) => b.id === 'rules.negative')!.text).toBe('D_NEG_1\nD_NEG_2')
-    expect(d.blocks.some((b) => b.id === 'rules.execution')).toBe(false)
+    // 0bq：程式的退路在 execution 放語言規則（LANGUAGE_RULE），預設資料沒寫這一段時照送
+    expect(d.blocks.find((b) => b.id === 'rules.execution')).toMatchObject({ source: 'code' })
     const set = { format: 'cpp-promptset', name: 'x', tasks: { narrate: { rules: { diff: [{ at: 'role', replace: 'P1' }, { at: 'role', replace: 'P2 {{city}}{{nope}}' }] } } } }
     const p = game.prompts.preview('narrate', input, { promptset: set }).composed
     expect(p.blocks.find((b) => b.id === 'rules.role')).toMatchObject({ source: 'promptset', text: 'P2 測試城' })

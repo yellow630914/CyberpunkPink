@@ -1,6 +1,6 @@
 {
   "task": "npc_act",
-  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework 是暫定：PROMPTS 5.8 節 npc_act 的規則要點，只寫單輪（多輪談判不做）；標籤只寫程式實際送的 <cast>、<goal>、<outcomes>、<dice>；execution、negative 與 recipe 是暫定（PROMPTS 5.8 節的注入配方）",
+  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework 是暫定：PROMPTS 5.8 節 npc_act 的規則要點，只寫單輪（多輪談判不做）；標籤只寫程式實際送的 <cast>、<goal>、<outcomes>、<dice>；execution、negative 與 recipe 是暫定（PROMPTS 5.8 節的注入配方）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
   "sections": {
     "role": "主角要請 <cast> 的這個人幫一個大忙。你扮演他，寫他此刻的態度一句，與 2 到 5 個主角可以採取的做法。",
     "framework": [
@@ -13,7 +13,8 @@
     ],
     "execution": [
       "先想這個人的性格和他跟主角的關係，再決定他吃哪一套、怕哪一套。",
-      "親密度高時選項偏軟、難度偏低；親密度低或有過節時偏硬。"
+      "親密度高時選項偏軟、難度偏低；親密度低或有過節時偏硬。",
+      "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是：寫「半小時後」，不寫 half an hour later；寫「看了看時鐘」，不寫 looking at the clock。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ],
     "negative": [
       "不寫談判的經過與結果，不替主角說話，不超出 <dice> 的難度範圍。"

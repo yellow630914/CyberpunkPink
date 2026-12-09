@@ -4161,3 +4161,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/shell/0bp-work-intimacy-dup.test.ts`。
 
 | 2857 | **打工一班的雇主親密度只算一次**：班的草稿照規則表給過親密度的人（DOWNTIME 4.2a，含零頭與門檻），`work_shift` 的 relate 不再收他的 `amount`，標籤與共同記憶照收；草稿沒給的人照算；事件、委託、輿論戰照 ADR 0088 相加；AI 關著或 relate 走退路時套用的和功能交的相同 | AI_TASKS 3.13 節；決策紀錄 2026-12-09 | `tests/shell/0bp-work-intimacy-dup.test.ts` |
+
+## 0bq（寫字的任務都帶語言規則；dev/work/0bq-prose-language.md；不變式 2858）
+
+測試在 `engine/tests/shell/0bq-prose-language.test.ts`。
+
+| 2858 | **每個會寫出玩家看得到的字的任務，execution 最後一條是同一句 `LANGUAGE_RULE`**（時間、動作、狀語也用 `{{language}}`）；預設資料與程式退路都有，資料檔的字和常數一字不差；只調給 AI 的規則，不偵測、不改寫 AI 的輸出，帶英文的正文照樣原樣收 | PROMPTS.md 6.2 節；最高準則 | `tests/shell/0bq-prose-language.test.ts` |

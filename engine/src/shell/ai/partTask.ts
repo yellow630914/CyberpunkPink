@@ -12,6 +12,7 @@ import type { FrameView, UnregText } from '../../features/unreg'
 import { textProblems } from '../../features/unreg'
 import type { TaskDef, TaskRegistry } from './tasks'
 import { ruleSections } from './compose'
+import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_WRITES, hardList } from './promptset'
 
 /** 任務的 id。 */
@@ -61,7 +62,7 @@ const FRAMEWORK = [
 export function registerPartTask(k: Kernel, tasks: TaskRegistry): void {
   const task: TaskDef<PartInput, UnregText | null> = {
     id: PART_TASK, owner: 'shell', name: '未登錄零件', group: 'on_demand', size: 'M', output: 'json', onExhausted: 'fallback', retries: PART_RETRIES,
-    prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK }), hard: hardList(HARD_ALL, HARD_WRITES), output: '用 submit_part 的格式交出 name、desc、quirk 三段文字。' },
+    prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK, execution: LANGUAGE_RULE }), hard: hardList(HARD_ALL, HARD_WRITES), output: '用 submit_part 的格式交出 name、desc、quirk 三段文字。' },
     schema: {
       name: 'submit_part',
       schema: {

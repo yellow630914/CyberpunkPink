@@ -1,6 +1,6 @@
 {
   "task": "text:stream_chat",
-  "source": "暫定：PROMPTS 5.9 節 stream_chat 的規則要點，段落標籤照 textTask.ts 實際送的（context、names）改寫；只寫 framework 與 execution，其餘用 text 那一份",
+  "source": "暫定：PROMPTS 5.9 節 stream_chat 的規則要點，段落標籤照 textTask.ts 實際送的（context、names）改寫；只寫 framework 與 execution，其餘用 text 那一份；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
   "sections": {
     "framework": [
       "1. 你替直播面板寫一批彈幕，寫觀眾對剛才亮點的反應；每一句是一個觀眾，每一句不能超過它寫的字數。",
@@ -9,7 +9,8 @@
     ],
     "execution": [
       "用網路的口氣寫。熱度高時句子多而且興奮；熱度低時句子少，會有人說想轉台。",
-      "不寫數字，不寫介面的名詞。"
+      "不寫數字，不寫介面的名詞。",
+      "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是：寫「半小時後」，不寫 half an hour later；寫「看了看時鐘」，不寫 looking at the clock。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ]
   },
   "hard": {},

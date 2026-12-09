@@ -25,6 +25,7 @@ import type { CallNames } from './people'
 import type { TaskCheck, TaskDef, TaskPrompt, TaskRegistry } from './tasks'
 import type { TaskPromptSpec } from './compose'
 import { ruleSections } from './compose'
+import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_CODE_TEXT, HARD_H5_TEXT, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { STRING_LIST, objectSchema } from './outputSchema'
 import { REWARD_PEOPLE_MAX, normalizeReward, peopleLines, quoteFound, rewardOutput } from './rewardFormat'
@@ -402,7 +403,7 @@ function turnTask(): TaskDef<TurnInput, TurnOutput> {
           '只能從 <legal> 選，照順序列出，總花費不超過這個人的行動點；不能選「停下」；切換體位要有主動權，而且會讓所有連接重來。',
           '<opening> 是這一場開場時的情況（地點、起因、體位、穿著、主動權、碰到彼此了沒有），動作與台詞照它寫，不要和它矛盾；後來的變化看 <scene> 與 <recent>。',
         ],
-        execution: `最後給一句動作或台詞（${TURN_LINE_MAX} 字以內，寫成完整的句子，不露骨）。契合、主動權、感載都由程式算，不寫數字。`,
+        execution: [`最後給一句動作或台詞（${TURN_LINE_MAX} 字以內，寫成完整的句子，不露骨）。契合、主動權、感載都由程式算，不寫數字。`, LANGUAGE_RULE],
       }),
       hard: hardList(HARD_ALL, ['H12', 'H15'], HARD_WRITES), output: '用 submit_scene_action 的格式交出。',
     }),
@@ -553,7 +554,7 @@ function sexTask(): TaskDef<SexRecordInput, SexRecordOutput> {
       sections: ruleSections({
         role: '你讀一場成人場景的紀錄，替每一對參與者記下一筆性經歷。',
         framework: `參與者（with）只能是 <people> 裡在場的人；「第一次」以 <firsts> 為準，你不判斷；一句話（note）寫這一對這一次的樣子，${NOTE_LEN} 字以內，完整的句子，不露骨，不寫數字。`,
-        execution: SAID_RULE,
+        execution: [SAID_RULE, LANGUAGE_RULE],
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS, HARD_WRITES), output: '用 record_sex 的格式交出。',
     }),
