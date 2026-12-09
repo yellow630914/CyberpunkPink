@@ -12,7 +12,7 @@ import type { StepRecord, JudgingView, LiveText } from '@engine/src'
 import { JUDGING_BLOCK, LOG_KEEP_DEFAULT } from '@engine/src'
 import { CORE_PACK, IMAGE_DEFAULTS, PROMPT_DEFAULTS, PROMPT_HISTORY } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, unequipBlock as gearUnequipBlock, dressLockChange, dressRules, dyeQuote as gearDyeQuote, weaponOf } from '@engine/src/features/gear'
+import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, unequipBlock as gearUnequipBlock, dressLockChange, dressRules, dyeQuote as gearDyeQuote, weaponOf, stockFacts, pieceArmor } from '@engine/src/features/gear'
 import type { DressView, DyeOpts } from '@engine/src/features/gear'
 import * as craftFx from '@engine/src/features/craft'
 import { dissectDraft, dissectOptions, unitFormView } from '@engine/src/features/enemies'
@@ -33,6 +33,8 @@ import type { QuestMarkerSet } from '../lib/questView'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
+import { itemInfoOf, type InfoNames, type ItemInfo } from '../lib/itemInfo'
+import { brandName as infoBrandName } from '../lib/displayName'
 import { abilitiesOf, prepView, prep as abilityPrep, prepBlock as abilityPrepBlock, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
 import type { AbilityEntry, AbilityState, PathEntry, PrepInput, PrepView } from '@engine/src/features/abilities'
 import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
@@ -1500,6 +1502,40 @@ export const useEngine = defineStore('engine', () => {
       } catch {
         return null
       }
+    },
+    /**
+     * 一件東西的詳細性能與功用（0bb；設計圖、物品、零件、甲板、構裝、SKIN 都從這裡查）：規格、被動效果、戰鬥行動、道具用法。
+     * 內容與數字是引擎的（武器與護甲的合計是 stockFacts、義體的戰鬥欄位是 readBattle），畫面只排版（lib/itemInfo.ts）。查不到是 null。
+     * part 給了就用它（未登錄的內嵌零件不在內容裡）。
+     */
+    /** 背包裡一件組好的護甲現在的護甲值（引擎的 pieceArmor）；不是護甲是 0 */
+    armorOfStack: (stack: ItemStack): number => {
+      void state.value
+      const bp = game.k.content.get<BlueprintEntry>('blueprint', stack.id)
+      return bp?.kind === 'armor' ? pieceArmor(game.k, stack, bp) : 0
+    },
+    info: (id: string, part?: PartEntry): ItemInfo | null => {
+      void state.value
+      const c = game.k.content
+      const infoNames: InfoNames = {
+        attr: (a) => game.k.stats.attrName(a as never), skill: (x) => game.k.stats.skillName(x), status: statusName,
+        brand: (b) => infoBrandName(b), content: (kind, cid) => c.get<{ id: string; name?: string }>(kind, cid)?.name, partType: (t) => partTypeName(t),
+      }
+      try {
+        const bp = c.get<BlueprintEntry>('blueprint', id)
+        if (bp) return itemInfoOf({ blueprint: bp, facts: stockFacts(game.k, game.state, id), ...(cyberware.readBattle(bp.battle) ? { battle: cyberware.readBattle(bp.battle)! } : {}) }, infoNames)
+        const it = c.get<ItemEntry>('item', id)
+        if (it) return itemInfoOf({ item: it }, infoNames)
+        const pt = part ?? c.get<PartEntry>('part', id)
+        if (pt) return itemInfoOf({ part: pt }, infoNames)
+        for (const kind of ['deck', 'construct', 'skin'] as const) {
+          const o = c.get<{ id: string; name?: string; desc?: string; grade?: number; brand?: string; price?: number; legal?: string }>(kind, id)
+          if (o?.name) return itemInfoOf({ other: { kind, name: o.name, desc: o.desc ?? '', grade: o.grade ?? 1, ...(o.brand ? { brand: o.brand } : {}), ...(o.price !== undefined ? { price: o.price } : {}), ...(o.legal ? { legal: o.legal } : {}) } }, infoNames)
+        }
+      } catch {
+        return null
+      }
+      return null
     },
   }
 

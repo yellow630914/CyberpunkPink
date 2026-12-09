@@ -6,6 +6,7 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
 import ItemSlot from '../components/ItemSlot.vue'
+import ItemInfo from '../components/ItemInfo.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import QuoteCard from '../components/body/QuoteCard.vue'
@@ -196,6 +197,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
           <label v-if="picked?.kind === 'bridge'" class="chk"><input v-model="keepOld" type="checkbox" data-keep> 舊的那一座收回背包（二手）</label>
           <QuoteCard v-if="picked" :title="picked.kind === 'bridge' ? '換橋的報價' : '手術的報價'" :rows="installTable" :reason="installReason" action="動手術" data-install @go="install" />
           <p v-else class="empty-note">從左邊選一件義體，這裡會寫出報價。</p>
+          <ItemInfo v-if="picked" :id="picked.id" data-clinic-info />
         </section>
       </div>
 

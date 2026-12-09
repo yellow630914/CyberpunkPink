@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { toMinutes } from '@engine/src'
 import type { PartId } from '@engine/src/features/cyberware'
 import ItemSlot from '../../components/ItemSlot.vue'
+import ItemInfo from '../../components/ItemInfo.vue'
 import GradeBadge from '../../components/GradeBadge.vue'
 import Hint from '../../components/Hint.vue'
 import Icon from '../../components/Icon.vue'
@@ -83,6 +84,7 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
             <div v-if="sel.effects.length" class="kv" data-piece-effects><span>效果</span><b class="chips"><span v-for="(t, i) in pieceEffectLines(sel, eng.body.names)" :key="i" class="tag" :class="{ dim: sel.status !== 'ready' }">{{ t }}</span></b></div>
             <div v-if="sel.quirks.length" class="kv"><span>怪癖</span><b class="chips"><span v-for="q in sel.quirks" :key="q.id" class="tag warn">{{ q.name }}</span></b></div>
             <div v-if="sel.lock" class="kv" data-lock><span>授權鎖<Hint>訂閱沒付就鎖住，沉溺成本照算；契約的鎖要解開或付清才能拆。</Hint></span><b style="color: var(--g4)">{{ sel.lock.kind === 'subscription' ? '訂閱' : '契約' }}<template v-if="sel.lock.holder">・{{ sel.lock.holder }}</template><template v-if="sel.lock.owed > 0">・欠 {{ sel.lock.owed }}</template></b></div>
+            <ItemInfo :id="sel.bp" lean no-effects data-piece-info />
             <div class="go"><ReasonButton sm :reason="gate" data-act="remove" @go="toClinic('remove', { uid: sel.uid })">拆下</ReasonButton><ReasonButton sm :reason="gate" data-act="repair" @go="toClinic('repair', { uid: sel.uid })">送修與解鎖</ReasonButton></div>
           </template>
           <template v-else-if="row">

@@ -1,0 +1,48 @@
+/**
+ * 結果寫進主畫面日誌的視窗，做完就關回主畫面（0be；UI.md 1.1 節「做完寫了日誌就關」）。
+ *
+ * 只整理，不判斷規則：「做成了」就是引擎這一步提交了日誌看得到的報告（失敗引擎不提交報告，原因照舊 toast，視窗留著）。
+ * 每個對話框關不關寫在 CLOSE_RULES 一張表：
+ * - close：做成就關；keep：永遠不關（視窗本身顯示正文或結果、或只是在整理東西）；
+ * - { keep }：這幾種報告不關（視窗自己顯示結果或只是調整），其餘的關。
+ * 時間流逝順帶產生的報告（帳單、事件、NPC 生活……AMBIENT）不算「這一步寫的日誌」。
+ * 不在這裡寫任何遊戲規則；DialogHost 看引擎的 feed 呼叫 ui.closeOnLog。
+ */
+import type { DialogName } from '../stores/ui'
+import { LOG_HIDDEN_ACTIONS } from './engineView'
+
+export type CloseRule = 'close' | 'keep' | { keep: RegExp }
+
+/** 順帶出現的報告（時間過了、週一結算、事件開窗、NPC 的日子）：不算玩家這一步寫進日誌的那一則 */
+export const AMBIENT = /^(bill\.(settle|notice)|event\.|director\.|later\.|npc\.(life|life_rules)$|security\.decay|contract\.order|character\.afterglow|explore\.loop|defeat\.pending)/
+
+export const CLOSE_RULES: Record<DialogName, CloseRule> = {
+  // 做完一件事就走的：結果在日誌
+  board: 'close', bodyrepair: 'close', repair: 'close', city: 'close', clinic: 'close', dive: 'close', dye: 'close', fixer: 'close',
+  lesson: 'close', partorder: 'close', pending: 'close', reef: 'close', social: 'close', transit: 'close', work: 'close', arena: 'close',
+  // 有一兩種步驟視窗自己顯示結果或只是調整：這幾種不關
+  bag: { keep: /^gear\./ },
+  shop: { keep: /^(bargain|trade\.(long|launder))$/ },
+  rest: { keep: /^rest\.(sleep|breath)$/ },
+  contract: { keep: /^contract\.(trigger|refuse)$/ },
+  garage: { keep: /^vehicle\.(stash|pick)/ },
+  mech: { keep: /^mech\.shift/ },
+  roster: { keep: /^(away\.|roster\.muster)/ },
+  // 視窗本身接正文或結果，或只是整理、設定、瀏覽
+  auction: 'keep', craft: 'keep', curtain: 'keep', live: 'keep', cut: 'keep', talk: 'keep', relations: 'keep', character: 'keep', skills: 'keep',
+  channel: 'keep', bills: 'keep', settings: 'keep', saves: 'keep', memo: 'keep', guide: 'keep', difficulty: 'keep', packs: 'keep', imagequeue: 'keep',
+}
+
+/** 日誌看得到的報告（排除隱藏的與順帶的） */
+export const visibleActions = (reports: ReadonlyArray<{ action?: string }>): string[] =>
+  reports.map((r) => r.action ?? '').filter((a) => !LOG_HIDDEN_ACTIONS.has(a) && !AMBIENT.test(a))
+
+/** 這一批報告提交之後，這個對話框要不要關 */
+export function closesOnLog(name: DialogName, reports: ReadonlyArray<{ action?: string }>): boolean {
+  const seen = visibleActions(reports)
+  if (seen.length === 0) return false
+  const rule = CLOSE_RULES[name]
+  if (rule === 'close') return true
+  if (rule === 'keep') return false
+  return seen.some((a) => !rule.keep.test(a))
+}

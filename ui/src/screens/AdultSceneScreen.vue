@@ -9,6 +9,7 @@ import TrackBar from '../components/TrackBar.vue'
 import ScenePerson from '../components/scene/ScenePerson.vue'
 import type { ChipView } from '../components/scene/ScenePerson.vue'
 import SceneActions from '../components/scene/SceneActions.vue'
+import SceneContactBar from '../components/scene/SceneContactBar.vue'
 import SceneCircles from '../components/scene/SceneCircles.vue'
 import SceneConfirm from '../components/scene/SceneConfirm.vue'
 import SceneDebrief from '../components/scene/SceneDebrief.vue'
@@ -292,6 +293,8 @@ function onKey(ev: KeyboardEvent): void {
       </header>
       <LiveBar />
 
+      <SceneContactBar :view="v" :name-of="nameOf" :label-of="labelOf" :simple="simple" :solo="solo" />
+
       <section class="stage" :class="{ solo, group }">
         <ScenePerson who="pc" :person="pc" :chips="chipsOf('pc', pc)" :simple="simple" :role-text="solo ? '' : roleText(pc)" :part-label="labelOf" @part="onPart('pc', pc, $event)" />
         <div class="mid">
@@ -379,7 +382,7 @@ function onKey(ev: KeyboardEvent): void {
 
 <style scoped>
 .scene-screen { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
-.sc { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "head head" "stage side" "circles side" "links side" "pick side" "acts side"; gap: var(--space-4); padding: var(--space-4); align-content: start; }
+.sc { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "head head" "contact side" "stage side" "circles side" "links side" "pick side" "acts side"; gap: var(--space-4); padding: var(--space-4); align-content: start; }
 /* 操作格固定在畫面底部（待修 0d）：場景日誌自己捲動，不把操作格往下推 */
 .sc > :deep(.acts) { grid-area: acts; position: sticky; bottom: 0; z-index: 2; background: var(--bg-1); max-height: 60vh; overflow-y: auto; }
 .head { grid-area: head; display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
@@ -421,7 +424,7 @@ function onKey(ev: KeyboardEvent): void {
 .log .ln { margin: 0; padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-sm); line-height: 1.7; }
 .log .ln small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .none { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
-@media (max-width: 1100px) { .sc { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage" "circles" "links" "pick" "acts" "side"; } }
+@media (max-width: 1100px) { .sc { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "contact" "stage" "circles" "links" "pick" "acts" "side"; } }
 @media (max-width: 720px) {
   .sc { padding: var(--space-3); gap: var(--space-3); }
   .stage, .stage.solo { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }

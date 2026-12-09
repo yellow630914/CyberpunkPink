@@ -209,12 +209,12 @@ function optionsOf(f: Facility | null): HereOption[] {
 const hereOpts = computed<HereOption[]>(() => {
   // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
   const arena = e.arena.options()
-  const mine: HereOption[] = hereItems(grid.value).map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
+  const mine: HereOption[] = hereItems(grid.value).map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
   // 介面自己組的設施服務（以下全部進 extra）：在店裡算顧店的人的，不站到旁邊就灰掉（引擎的 counterOf）
   const extra: HereOption[] = []
   if (here.value?.open) extra.push(...optionsOf(g.facility))
   // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）
-  for (const l of e.home.listings().filter(x => x.here && !x.taken)) extra.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, run: () => { void rentHere(l.id) } })
+  for (const l of e.home.listings().filter(x => x.here && !x.taken)) extra.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, confirm: `要租「${l.name}」嗎？週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}，租下就會付錢。`, run: () => { void rentHere(l.id) } })
   // 組裝：站的設施帶 craft（店家、同人社團、原廠）時多一項；誰能做、工錢是引擎的 makers
   const craftHere = e.craft.here()
   // 進行中的活動（拍賣……）擋住的別的入口：灰掉、原因是引擎的那一句（blockOf）
@@ -487,12 +487,12 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .ongb:hover { background: var(--bg-3); }
 .logp { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2) var(--space-5) var(--space-4); }
 .judge-why { margin: var(--space-2) 0 0; font-size: var(--fs-fine); font-weight: 800; color: var(--a); }
-.act { padding: var(--space-4); display: grid; grid-template-columns: 1fr auto; gap: var(--space-4); align-items: center; flex: none; }
+.act { padding: var(--space-4); display: grid; grid-template-columns: minmax(220px, 1fr) auto; gap: var(--space-4); align-items: center; flex: none; }
 .input { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-width: 0; }
 .input input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--ink); font: 500 var(--fs-md) var(--font); outline: none; }
 .input input::placeholder { color: var(--ink-3); }
 .die { width: 24px; height: 24px; flex: none; background: var(--a); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.ctx { display: flex; gap: var(--space-3); }
+.ctx { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .rec-btn .rdot { font-style: normal; color: var(--hp); margin-right: var(--space-2); }
 .rec-btn.off { opacity: .6; } .rec-btn.off .rdot { color: var(--ink-3); }
 .svc { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-weight: 700; border: 0; cursor: pointer; color: var(--ink); font-size: var(--fs-ui); }
@@ -506,6 +506,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .tgrid .tool { flex-direction: column; padding: var(--space-4) var(--space-3); justify-content: center; }
 
 /* 擺設時地圖放大：收起小隊、委託與進行中，左欄加寬（日誌與行動列還是在中欄） */
+.main[data-home-build] .act { grid-template-columns: minmax(0, 1fr); } /* 擺設時中欄變窄：行動列換到輸入框下面，輸入框保有整列寬（0bc） */
 .main[data-home-build] { grid-template-columns: minmax(380px, 1.25fr) minmax(0, 1fr) 330px; }
 @media (max-width: 1380px) { .main { grid-template-columns: 320px minmax(0, 1fr) 300px; } }
 @media (max-width: 1180px) and (min-width: 721px) {

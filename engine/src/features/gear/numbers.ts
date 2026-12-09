@@ -80,8 +80,9 @@ export function bodyArmorOf(k: Kernel, state: GameState, actor: string): number 
 
 // ---- 武器 ----
 
-function buildWeapon(k: Kernel, state: GameState, actor: string, stack: ItemStack, bp: BlueprintEntry): BattleWeapon {
-  const uid = stack.data!.uid as string
+/** actor 是 null 是目錄預覽（0bb）：只算零件與類型給的數字，不含這個人的屬性與技能 */
+function buildWeapon(k: Kernel, state: GameState, actor: string | null, stack: ItemStack, bp: BlueprintEntry): BattleWeapon {
+  const uid = typeof stack.data?.uid === 'string' ? stack.data.uid : bp.id
   const cls = k.content.require<WeaponClassEntry>('weapon_class', bp.class ?? '')
   // 零件、零件的 drawback、帶著的怪癖與精工的 bonus 都在 productOf 的 stats 裡
   const info = productOfStack(k, stack)
@@ -96,13 +97,13 @@ function buildWeapon(k: Kernel, state: GameState, actor: string, stack: ItemStac
   const dd = sum('damage_dice')
   const wholeDice = Math.trunc(dd)
   const halfFlat = Math.round((dd - wholeDice) * DICE_FLAT)
-  const a = state.actors[actor]!
+  const a = actor === null ? null : state.actors[actor]!
   const w = weaponFromClass(k.content, cls.id, {
     id: uid, item: uid, name: bp.name,
     // 命中：DATA 7.2 寫 hit、ITEMS 2.13 寫 accuracy，兩個都讀（M7-engine-D）
-    hit: attrMod(k.stats.effectiveAttr(state, actor, cls.attr)) + (a.skills[cls.skill] ?? 0) + sum('hit') + sum('accuracy'),
+    hit: (actor === null || a === null ? 0 : attrMod(k.stats.effectiveAttr(state, actor, cls.attr)) + (a.skills[cls.skill] ?? 0)) + sum('hit') + sum('accuracy'),
     extraDice: gradeExtra + wholeDice,
-    flat: sum('damage') + halfFlat + (melee ? attrMod(k.stats.effectiveAttr(state, actor, 'body')) : 0),
+    flat: sum('damage') + halfFlat + (melee && actor !== null ? attrMod(k.stats.effectiveAttr(state, actor, 'body')) : 0),
     pierce: sum('pierce'),
     range: [cls.range[0], cls.range[1] + sum('range_far')],
     ...(cls.mag ? { mag: cls.mag + sum('mag') } : {}),
@@ -128,6 +129,23 @@ export function weaponOf(k: Kernel, state: GameState, actor: string, uid: string
   const bp = blueprintOf(k, stack)
   if (bp?.kind !== 'weapon') throw new Error('這一件不是武器。')
   return buildWeapon(k, state, actor, stack, bp)
+}
+
+/**
+ * 一件設計圖的原廠組合（零件用 stock）的數字，目錄與商店的詳情用（0bb）：武器是戰鬥裡的數字（命中只含零件給的，不含這個人的屬性與技能）、護甲是這一件的護甲值。
+ * 不是武器、不是護甲、或查不到是空的。
+ */
+export function stockFacts(k: Kernel, state: GameState, bpId: string): { weapon?: BattleWeapon; armor?: number } {
+  const bp = k.content.get<BlueprintEntry>('blueprint', bpId)
+  if (!bp) return {}
+  const stack: ItemStack = { id: bpId, qty: 1 }
+  try {
+    if (bp.kind === 'weapon') return { weapon: buildWeapon(k, state, null, stack, bp) }
+    if (bp.kind === 'armor') return { armor: pieceArmor(k, stack, bp) }
+  } catch {
+    return {}
+  }
+  return {}
 }
 
 /** 攜帶格裡的武器：主武器、副武器、近戰的順序（背包裡已經不在的略過）。 */

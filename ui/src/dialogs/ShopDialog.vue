@@ -7,6 +7,7 @@ import DistrictStateTags from '../components/DistrictStateTags.vue'
 import ShopBlack from '../components/shop/ShopBlack.vue'
 import ShopLaunder from '../components/shop/ShopLaunder.vue'
 import ItemSlot from '../components/ItemSlot.vue'
+import ItemInfo from '../components/ItemInfo.vue'
 import GradeBadge from '../components/GradeBadge.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
@@ -204,6 +205,10 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <b class="mono" :class="{ plus: r.mode === 'sell' }">{{ lineOf(r) ? `${r.mode === 'sell' ? '+' : ''}${fmt(lineOf(r)!.total)}` : '—' }}</b>
           <button type="button" class="rm" :aria-label="`拿掉${nameOf(r.item)}`" @click="remove(r)">✕</button>
         </div>
+        <template v-if="focus">
+          <p class="h mt" data-shop-info-h>{{ nameOf(focus.item) }}・性能與功用</p>
+          <ItemInfo :id="focus.item" :crafted="focus.uid !== undefined" data-shop-info />
+        </template>
         <template v-if="focusQuote">
           <p class="h mt">{{ focusQuote.name }}・{{ focusQuote.mode === 'buy' ? '價格' : '收購價' }}拆解<Hint>每一步照引擎算的：名字、乘多少、▲ 變貴 ▼ 變便宜，到這一步為止的數字。</Hint></p>
           <div class="brk" data-breakdown>

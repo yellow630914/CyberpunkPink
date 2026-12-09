@@ -22,6 +22,7 @@ import GridMap from '../../src/components/GridMap.vue'
 import GearStep from '../../src/components/creation/GearStep.vue'
 import gridMapSrc from '../../src/components/GridMap.vue?raw'
 import gearStepSrc from '../../src/components/creation/GearStep.vue?raw'
+import pickBarSrc from '../../src/components/creation/PickBar.vue?raw'
 import type { CreationDraft } from '@engine/src/features/creation'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -125,7 +126,9 @@ describe('不變式 2724：建角服裝清單可排序與篩選（0c）', () => 
     for (const r of rows) if (r.exposure !== undefined) expect([0, 1, 2, 3]).toContain(r.exposure)
   })
   it('畫面：清單上方有排序與篩選，只編排（排序與篩選在 lib/gearPickView，不在元件裡寫規則）', () => {
-    for (const k of ['data-pick-sort', 'data-pick-slot', 'data-pick-exposure', 'data-pick-available']) expect(gearStepSrc).toContain(k)
+    // 0bb：排序與篩選列抽成 PickBar（第 6 步與第 9 步共用），GearStep 掛它
+    for (const k of ['data-pick-sort', 'data-pick-slot', 'data-pick-exposure', 'data-pick-available']) expect(pickBarSrc).toContain(k)
+    expect(gearStepSrc).toContain('<PickBar')
     expect(gearStepSrc).toContain("from '../../lib/gearPickView'")
   })
 })

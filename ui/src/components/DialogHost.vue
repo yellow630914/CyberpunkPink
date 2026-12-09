@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type Component } from 'vue'
+import { type Component, watch } from 'vue'
 import { useUi, type DialogName } from '../stores/ui'
 import BagDialog from '../dialogs/BagDialog.vue'
 import CharacterDialog from '../dialogs/CharacterDialog.vue'
@@ -57,6 +57,17 @@ const REGISTRY: Record<DialogName, Component> = {
 }
 const ui = useUi()
 const eng = useEngine()
+
+// ---- 做完寫了日誌就關（0be）：每個對話框第一次出現時記下當時的 feed 序號；之後引擎提交了日誌看得到的報告，
+// 關掉在那之後才打開的、規則說要關的那幾個（lib/closeOnLog.ts 的表）。這一步自己打開的（帳單、事件）序號和它一樣，不關 ----
+const openedAt = new Map<number, number>()
+watch(() => ui.stack.map((d) => d.id), (ids) => {
+  for (const id of ids) if (!openedAt.has(id)) openedAt.set(id, eng.feed.seq)
+  for (const id of [...openedAt.keys()]) if (!ids.includes(id)) openedAt.delete(id)
+}, { immediate: true, flush: 'sync' })
+watch(() => eng.feed.seq, (seq) => {
+  ui.closeOnLog(eng.feed.reports, (id) => (openedAt.get(id) ?? seq) < seq)
+})
 </script>
 
 <template>
