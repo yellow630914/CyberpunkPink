@@ -28,6 +28,7 @@ export const BLOCKED_CELL: Readonly<Record<string, CellInfo>> = {
   half_cover: { kind: 'cover', title: '半掩體（過不去）' },
   door_locked: { kind: 'locked', mark: '鎖', title: '上鎖的門' },
   furniture: { kind: 'building', title: '家具' },
+  post: { kind: 'counter', title: '櫃台' },
 }
 
 /**
