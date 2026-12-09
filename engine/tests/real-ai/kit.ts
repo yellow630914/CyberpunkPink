@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { Game } from '../../src'
 import type { AiEvent, AiRequest, Provider, ProviderFactory, ProviderSource } from '../../src'
+import { AiError } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { makeAnthropic } from '../../../ui/src/ai/providers/anthropic'
@@ -58,8 +59,18 @@ export function costOf(model: string, u: { input: number; output: number; cacheR
 }
 
 /** 帳本：包住服務商工廠，每一次請求記一列。 */
+/** 故障注入（退路測試）：符合 task 的下 times 次請求不送出去，改成這種故障。hang 是一直不回（等引擎的閒置逾時把它取消）。 */
+export interface Fault {
+  task: string
+  kind: 'network' | 'overloaded' | 'refusal' | 'hang' | 'garbage'
+  times: number
+}
+
 export class Ledger {
   rows: LedgerRow[] = []
+  faults: Fault[] = []
+  /** 注入過的故障（照順序） */
+  injected: Array<{ n: number; task: string; kind: Fault['kind'] }> = []
   current = '（開局前）'
   step(name: string): void {
     this.current = name
@@ -79,6 +90,19 @@ export class Ledger {
             attempt: req.meta.attempt, adult: req.adult === true, source: source.name, model: source.model, ms: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, usd: 0, chars: 0,
           }
           ledger.rows.push(row)
+          const fault = ledger.faults.find((f) => f.task === req.task && f.times > 0)
+          if (fault) {
+            fault.times--
+            ledger.injected.push({ n: row.n, task: req.task, kind: fault.kind })
+            row.error = `注入：${fault.kind}`
+            if (fault.kind === 'network') throw new AiError('network', '（注入）連不到服務。')
+            if (fault.kind === 'overloaded') throw new AiError('overloaded', '（注入）服務忙碌。（HTTP 529）')
+            if (fault.kind === 'refusal') { yield { type: 'done', stop: 'refusal', usage: { input: 0, output: 0 }, model: source.model, refusal: { category: 'injected' } }; return }
+            if (fault.kind === 'garbage') { yield { type: 'text', text: '這不是 JSON，也不是正文該有的樣子 }}}' }; yield { type: 'done', stop: 'end', usage: { input: 0, output: 0 }, model: source.model }; return }
+            // hang：等取消
+            await new Promise<void>((resolve) => { if (signal.aborted) resolve(); else signal.addEventListener('abort', () => resolve(), { once: true }) })
+            throw new AiError(signal.aborted ? 'timeout' : 'network', '（注入）沒有回應。')
+          }
           try {
             for await (const ev of inner.request(req, signal)) {
               if (ev.type === 'text') row.chars += Array.from(ev.text).length
@@ -134,6 +158,8 @@ export interface RealOpts {
   /** 疊在預設上的 AI 設定（cpp-ai-v1 的形狀） */
   ai?: Record<string, unknown>
   seed?: number
+  /** 閒置逾時（毫秒；hang 的故障用短的） */
+  idleTimeoutMs?: number
 }
 
 /** 正式世界、真的 Anthropic 服務商、帳本包著。沒有金鑰時不要呼叫（describe.skipIf(!HAS_KEY)）。 */
@@ -147,6 +173,7 @@ export function realGame(ledger: Ledger, o: RealOpts = {}): Game {
     ai: { ai: true, ...o.ai },
     sources,
     fakeProvider: null,
+    ...(o.idleTimeoutMs ? { idleTimeoutMs: o.idleTimeoutMs } : {}),
     providers: { anthropic: ledger.wrap(makeAnthropic({ pageProtocol: 'https:' }, new Set())) },
   } as never)
 }

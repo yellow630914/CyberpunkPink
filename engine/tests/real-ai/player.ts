@@ -12,6 +12,7 @@ import { sceneOptions, sceneRawOf } from '../../src/features/scene'
 import type { SceneInput } from '../../src/features/scene'
 import type { SceneResult } from '../../src/shell/game'
 import { fightOut } from '../../src/testkit/scenarios'
+import { nearbyPeople } from '../../src/features/npcs/nearby'
 import { arrive as worldArrive, leaveFacility, worldView } from '../../src/features/world'
 import { logEntryOf } from '../../../ui/src/lib/engineView'
 import type { Ledger } from './kit'
@@ -168,6 +169,20 @@ export class Player {
     await this.clear()
     this.note(`出口 ${key}：${here} → ${String(this.g.state.location.block ?? '?')}`)
     await this.goBlock(target, depth + 1)
+  }
+
+  /** 走到一個人旁邊（附近的人的 approach；人會走動，最多追 4 次）。回傳最後的距離（看不到是 -1）。 */
+  async approach(who: string): Promise<number> {
+    for (let i = 0; i < 4; i++) {
+      const all = [...nearbyPeople(this.g.k, this.g.state).near, ...nearbyPeople(this.g.k, this.g.state).folded]
+      const p = all.find((x) => x.id === who)
+      if (!p) return -1
+      if (p.dist <= 1) return p.dist
+      if (!p.approach) return p.dist
+      this.walk(p.approach.to)
+      await this.clear()
+    }
+    return [...nearbyPeople(this.g.k, this.g.state).near, ...nearbyPeople(this.g.k, this.g.state).folded].find((x) => x.id === who)?.dist ?? -1
   }
 
   /** 眼前的事走完：事件選第一個選得了的（經 AI 寫正文）、場景停下、戰鬥打完（結算經 AI）、等著的戰敗接受。回傳做了什麼。 */

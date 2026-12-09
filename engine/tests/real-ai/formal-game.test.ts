@@ -13,7 +13,7 @@ import { jobsHere } from '../../src/features/work/view'
 import { shift } from '../../src/features/work'
 import { exploreFeature } from '../../src/features/explore'
 import { markerByMark } from '../../src/testkit/steps'
-import { engage, partyUnit, passTime, stateHash, surrender, walkTo } from '../../src/testkit'
+import { partyUnit, passTime, stateHash, surrender, walkTo } from '../../src/testkit'
 import { rosterView } from '../../src/features/roster'
 import { fightOut } from '../../src/testkit/scenarios'
 import { accept, board, go, jobOf, latestJob, readFixer } from '../../src/features/fixer'
@@ -161,7 +161,7 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
       P.note(`接了 ${latestJob(g.state)?.title}（${jobId}），街區 ${String(latestJob(g.state)?.commission.block ?? '')}`)
     })
 
-    await P.step('委託・出發、打第一階段（戰鬥結算經 AI）', async () => {
+    await P.step('委託・出發、每一階段打完（戰鬥結算經 AI）', async () => {
       const job = latestJob(g.state)
       if (!job) throw new Error('手上沒有委託')
       const cb = job.commission.block
@@ -169,16 +169,6 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
       await P.clear()
       await P.narrate(() => go(g.k, g.state, job.id), '出發')
       await P.clear()
-      if (readRun(g.state)?.step !== 'branch') await P.narrate(() => chooseFace(g.k, g.state, 'meat'), '選面')
-      await P.clear()
-      await P.narrate(() => chooseBranch(g.k, g.state, 'assault'), '選分支')
-      await P.clear()
-      const run = readRun(g.state)
-      const face = run?.def.stages[run.stage - 1]?.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } } | undefined
-      // 繞過（標明，同 formal-full-game）：保全崗守備砍成 2 個（待修 #1/B119 縮減回來後拿掉）
-      const at = g.state.maps.at
-      const inst = at ? (g.state.maps.instances[at.map] as unknown as { ext?: { guards?: Record<string, { foes: unknown[] }> } }) : undefined
-      for (const gd of Object.values(inst?.ext?.guards ?? {})) gd.foes = gd.foes.slice(0, 2)
       const fight = async (): Promise<boolean> => {
         for (let i = 0; i < 6 && g.battle; i++) {
           const r = await fightOut(g)
@@ -186,26 +176,37 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
           const end = r?.reports.at(-1)
           const rep = end ? g.state.reports.find((x) => x.id === end.id) : undefined
           P.note(`戰鬥 ${r?.outcome}；結算 ${end?.action}，正文 ${len(proseOf(rep))} 字；收了 ${rep?.folded?.length ?? 0} 則`)
-          if (rep?.folded?.length) {
-            const miss = rep.folded.filter((f) => !resolveReport(g.state, (f as { id: string }).id))
-            if (miss.length) P.find('mismatch', `戰鬥收掉的報告查不到：${miss.map((f) => (f as { id: string }).id).join('、')}`)
-          }
+          for (const f of rep?.folded ?? []) if (!resolveReport(g.state, (f as { id: string }).id)) P.find('mismatch', `戰鬥收掉的 ${(f as { id: string }).id} 查不到`)
           if (r?.outcome !== 'win') return false
           await P.clear()
         }
         return true
       }
-      if (!g.battle && face?.post) { walkTo(g, face.post); await P.clear() }
-      if (!g.battle && readRun(g.state)?.step === 'play') engage(g)
-      let won = await fight()
-      for (let n = 0; n < 3 && won && readRun(g.state)?.step === 'play' && face?.goal; n++) {
-        walkTo(g, face.goal.at); await P.clear(); won = await fight()
-        if (face.goal.kind === 'take' && readRun(g.state)?.step === 'play') { try { await P.narrate(() => exploreFeature.useHere(g.k, g.state, 'take'), '拿目標') } catch (e) { P.note(`拿目標：${(e as Error).message}`) } }
-        const exit = markerByMark(g, 'X'); if (exit) { walkTo(g, exit); await P.clear() }
-        break
+      for (let stage = 0; stage < 4 && jobOf(g.state, jobId)?.status === 'active' && readRun(g.state); stage++) {
+        const run0 = readRun(g.state)!
+        if (run0.step !== 'branch' && run0.step !== 'play') await P.narrate(() => chooseFace(g.k, g.state, 'meat'), `第 ${run0.stage} 階段選面`)
+        await P.clear()
+        if (readRun(g.state)?.step === 'branch') await P.narrate(() => chooseBranch(g.k, g.state, 'assault'), `第 ${readRun(g.state)!.stage} 階段選分支`)
+        await P.clear()
+        const run = readRun(g.state)
+        if (!run) break
+        // 繞過（標明，同 formal-full-game）：保全崗守備砍成 2 個（待修 #1／B119 縮減回來後拿掉）
+        const at = g.state.maps.at
+        const inst = at ? (g.state.maps.instances[at.map] as unknown as { ext?: { guards?: Record<string, { foes: unknown[] }> } }) : undefined
+        for (const gd of Object.values(inst?.ext?.guards ?? {})) gd.foes = gd.foes.slice(0, 2)
+        const face = run.def.stages[run.stage - 1]?.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } } | undefined
+        let won = await fight()
+        if (won && face?.post && readRun(g.state)?.step === 'play') { walkTo(g, face.post); await P.clear(); won = await fight() }
+        if (won && face?.goal && readRun(g.state)?.step === 'play') {
+          walkTo(g, face.goal.at); await P.clear(); won = await fight()
+          if (won && face.goal.kind === 'take' && readRun(g.state)?.step === 'play') { try { await P.narrate(() => exploreFeature.useHere(g.k, g.state, 'take'), '拿目標') } catch (e) { P.note(`拿目標：${(e as Error).message}`) } }
+          const exit = markerByMark(g, 'X')
+          if (won && exit && readRun(g.state)?.step === 'play') { walkTo(g, exit); await P.clear(); won = await fight() }
+        }
+        P.note(`第 ${run.stage} 階段：${won ? '贏' : '輸'}；之後 step=${readRun(g.state)?.step ?? '（副本結束）'}；委託 ${jobOf(g.state, jobId)?.status}`)
+        if (!won) { await P.clear(); break }
       }
-      P.note(`第一階段 ${won ? '贏' : '輸'}；委託狀態 ${jobOf(g.state, jobId)?.status}`)
-      if (defeatOf(g.state)) await P.clear()
+      P.note(`委託最後：${jobOf(g.state, jobId)?.status}；待領 ${readFixer(g.state).pending.length} 件；錢 ${JSON.stringify(g.state.money)}`)
     })
 
     await P.step('委託・收尾（撤退或結算）', async () => {
@@ -248,14 +249,14 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
       P.note(`名冊：${mates.join('、') || '無'}`)
       const who = near[0]?.id ?? mates[0]
       if (!who) throw new Error('找不到可以調情的對象')
-      const person = nearbyPeople(g.k, g.state).near.find((x) => x.id === who)
-      if (person?.approach && person.approach.steps > 0) { P.walk(person.approach.to); await P.clear() }
+      P.note(`走到旁邊：距離 ${await P.approach(who)}`)
       // 照介面：還不認識的人先「認識」（meetNpc，變成角色），再聊天、再誘惑（npc_seduce；走成人路由與 scene_gate）
       if (!g.state.actors[who]) await P.narrate(() => meetNpc(g.k, g.state, who), '認識')
       const ia = interactions(g.k, g.state, who)
       P.note(`互動：${ia.map((x) => `${x.kind}${x.reason ? `(擋:${x.reason})` : ''}`).join('、')}`)
       const chat = await P.act(interactInput(g.k, g.state, 'npc_chat', who, { text: '問她在這一帶住多久了，最近有沒有什麼新鮮事' }) as never, '聊天')
       P.note(`聊天：${chat.status}；鏈步驟 ${chat.run.steps.map((s) => `${s.id}:${s.status}`).join(' ')}`)
+      P.note(`誘惑前再走到旁邊：距離 ${await P.approach(who)}`)
       const sd = await P.act(interactInput(g.k, g.state, 'npc_seduce', who, { text: '靠過去，低聲說今晚不想一個人回去' }) as never, '誘惑')
       P.note(`誘惑：${sd.status}；鏈步驟 ${sd.run.steps.map((s) => `${s.id}:${s.status}`).join(' ')}；進場景 ${sceneRawOf(g.state) ? '是' : '否'}`)
       const b = { reason: sd.reason }
