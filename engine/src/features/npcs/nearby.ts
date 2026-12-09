@@ -85,7 +85,8 @@ export function nearbyPeople(k: Kernel, state: GameState): { near: NearbyPerson[
     else if (p.role === PASSER_ROLE) why = PASSER_WHY
     else if (base.npc) {
       const list = interactions(k, state, p.id)
-      if (!list.some((x) => x.ok)) why = list[0]?.reason ?? NO_ACTION_WHY
+      // 顧店的具名 NPC：店的用途有一件做得到就展開（今天不想再談也一樣；0r）
+      if (!list.some((x) => x.ok) && !uses.some((u) => u.block === null)) why = list[0]?.reason ?? NO_ACTION_WHY
     } else if (!uses.some((u) => u.block === null)) why = NO_ACTION_WHY
     if (why === undefined) near.push(view)
     else folded.push({ ...view, why })

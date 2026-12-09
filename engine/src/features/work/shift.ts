@@ -4,7 +4,7 @@
 // 改狀態的入口都是「匯出一個純函式，回傳報告草稿」，不成立丟 ActionBlocked（原因一句一條）：介面交給 Game.commit（或 commitNarrated 寫正文）。
 
 import type { ActivityEndReturn, Change, CheckRoll, Condition, Degree, GameState, Kernel, Launch, Origin, ReportDraft, ReportOutcome, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, districtMods, effectCtx, formatAmount, formatDuration, incomeMult, meterOf, rollCheck, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, districtMods, effectCtx, formatAmount, formatDuration, inFacilityRoom, incomeMult, meterOf, rollCheck, toMinutes } from '../../core'
 import type { JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, StageDef, WorkRules } from './model'
 import {
   EXT, OWNER, POOL_NAME, PROMOTE_ACTION, SHIFT_ACTION, WORK_POINT,
@@ -288,9 +288,12 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   // 雇主親密度（固定的或生成的那一位；沒有人定義 affinity、或這一筆結算不成立就略過；DOWNTIME 4.2a）：
   //   大失敗整班扣 fumble_affinity；其餘每做 1 小時依成功程度加 affinity_per_hour / affinity_scale 點，不滿一點的零頭記在工作狀態的 aff，下一班接著湊
   //   （新生的雇主親密度從 0 起，舊雇主的零頭不帶過去）。這一班的結果先算進 bossState 再判升階。
+  // 雇主不在店裡（D8；DOWNTIME 4.2a）：在設施的小地圖裡、雇主是固定的具名 NPC、npc_here 不成立 → 這一班不動親密度（大失敗也不扣）、不動零頭
+  const away = job.employer !== undefined && inFacilityRoom(k, state) && k.conditions.kinds().includes('npc_here')
+    && !k.conditions.test({ kind: 'npc_here', npc: job.employer }, condCtx(k, state))
   let affCarry = boss?.spawned ? 0 : (js.aff ?? 0)
   let affDelta = 0
-  if (boss && k.effects.has('affinity')) {
+  if (boss && !away && k.effects.has('affinity')) {
     const move = (amount: number): boolean => {
       const res = k.effects.resolve([{ kind: 'affinity', key: boss.id, amount }], effectCtx(k, bossState, { source: 'builtin' }))
       if (res.errors.length > 0) return false

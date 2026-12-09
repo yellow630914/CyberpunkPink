@@ -1,0 +1,44 @@
+{
+  "of": "condition",
+  "kind": "works_here",
+  "label": "在這間打工",
+  "help": "主角現在在班上（上班、加班、被這一班的事件留下），而且那份工作的地點就是這一間（街區、標記、種類）。world 打烊請客人出去時問它；一般內容不必寫。",
+  "description": "出處：SITES 16.6 節、dev/adr/0081 第五節、dev/work/0r-3-host.md 追加段；欄位照 engine/src/features/work/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "block": {
+      "type": "string",
+      "x-cpp": {
+        "label": "街區",
+        "ref": "block"
+      }
+    },
+    "facility": {
+      "type": "string",
+      "x-cpp": {
+        "label": "設施標記",
+        "help": "那一塊街區裡的設施標記 id（例：F2）。"
+      }
+    },
+    "type": {
+      "type": "string",
+      "x-cpp": {
+        "label": "設施種類",
+        "ref": "facility_type"
+      }
+    }
+  },
+  "required": [
+    "block",
+    "facility",
+    "type"
+  ],
+  "examples": [
+    {
+      "kind": "works_here",
+      "block": "b_hive_1",
+      "facility": "F2",
+      "type": "convenience_store"
+    }
+  ]
+}

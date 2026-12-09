@@ -358,6 +358,7 @@ import conditionTuning from './condition/tuning.json'
 import conditionVehicleOwned from './condition/vehicle_owned.json'
 import conditionWatched from './condition/watched.json'
 import conditionWearing from './condition/wearing.json'
+import conditionWorksHere from './condition/works_here.json'
 import conditionWounded from './condition/wounded.json'
 
 export const PARAM_TABLES: ParamTable[] = [
@@ -718,5 +719,6 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionVehicleOwned as ParamTable,
   conditionWatched as ParamTable,
   conditionWearing as ParamTable,
+  conditionWorksHere as ParamTable,
   conditionWounded as ParamTable,
 ]

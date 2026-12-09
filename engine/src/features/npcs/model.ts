@@ -63,6 +63,8 @@ export interface Haunt {
   time?: SegmentId[]
   weekday?: Weekday[]
   weight?: number
+  /** 在這間做什麼（設施的小地圖；SITES 17.4）：現在只有 'host'（顧店）。只對寫了 facility 的一筆有意義 */
+  post?: string
 }
 
 export interface PathRow {
@@ -611,6 +613,10 @@ function hauntProblems(raw: unknown, path: string, needDistrict: boolean): strin
     if (list.length === 0 || !list.every((d) => isSafeInt(d) && d >= 0 && d <= 6)) p.push(`${path}.weekday 要是 0（週一）～6（週日）（一個或一個陣列）`)
   }
   if (r.weight !== undefined && !(isNum(r.weight) && r.weight > 0)) p.push(`${path}.weight 要是大於 0 的數字`)
+  if (r.post !== undefined) {
+    if (r.post !== 'host') p.push(`${path}.post 現在只收 host（顧店）`)
+    if (r.facility === undefined) p.push(`${path}.post 要和 facility 一起寫（顧哪一間）`)
+  }
   return p
 }
 
@@ -854,6 +860,7 @@ export function normalizeHaunt(h: Record<string, unknown>, district?: string): H
     ...(h.facility !== undefined ? { facility: h.facility as string } : {}),
     ...(time ? { time } : {}), ...(weekday ? { weekday } : {}),
     ...(h.weight !== undefined ? { weight: h.weight as number } : {}),
+    ...(h.post !== undefined ? { post: h.post as string } : {}),
   }
 }
 

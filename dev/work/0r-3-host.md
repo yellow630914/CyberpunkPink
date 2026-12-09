@@ -141,7 +141,27 @@ const away = job.employer !== undefined && inFacilityRoom(k, state) && k.conditi
 
 ## 回報
 
-（做完寫在這裡）
+做完（2026-12-09，cpp-feature）。含檔尾「追加：work 註冊 works_here」。
+
+- 改的檔：
+  - npcs：`model.ts`（`Haunt.post`、`normalizeHaunt` 帶過去、`hauntProblems` 兩句）、`cells.ts`（`candidateCells` 匯出並放寬成 `GridCtx`、`installCells` 店裡走 `roomPeople`、街上有小地圖的 F 不站人）、`nearby.ts`、`index.ts`（匯出 `counterOf`、`Counter`）、新檔 `room.ts`（`roomPeople`、`counterOf`、`HOST_REF`）。
+  - fixer：`board.ts`（`fixerAway`；`fixersHere` 的 reason、`board` 的 gate 先問它）、`index.ts`（只加 `fixerAway`）。
+  - work：`shift.ts`（雇主不在不動親密度與零頭）、`model.ts`（`onShiftJob`、`jobIsFacility`；`jobAtFacility` 改用後者）、`index.ts`（註冊條件 `works_here`）。
+  - 資料：`engine/data/schemas/npc.json`（haunts 加 `post`，範例的出沒也寫 `post: "host"`，欄位表一致性檢查要求）；**工單沒列的兩個檔**：`engine/data/schemas/params/condition/works_here.json`（新）與 `params/index.ts`（兩行），原因見下「和工單不同」。
+  - 測試與文件：`git mv engine/tests/pending/0r-3-host.test.ts engine/tests/features/0r-3-host.test.ts`；dev/invariants.md 不變式 2771～2775 的路徑；`dev/待修清單.md` 的 0ag 移到已修。
+- 測試：`0r-3-host` 23 條全過（原 18 條 + 追加 5 條 works_here）。相關的 npcs、fixer、work、world、quest、live、trade、director、grid 等 78 個檔 2421 條過；`core/layers`、`smoke/m5-layers`、`smoke/invariants-doc` 過；`python3 tools/docs/check.py` 0 個問題；`tsc --noEmit` 只剩已知的 formal-full-game 3 個、commission-defeat 1 個。
+  - 仍紅 2 條，都不是這張造成（見下）：`tests/data/schemas.test.ts` 的 `block`、`facility_type` 兩條（連帶 `M7-data-params-2` 一條），訊息是 block 範例沒寫到 `map、staff、bgm`、facility_type 的 `hours` 用了 `uniqueItems`，是 0r-2 的 schema 改動（block.json、facility_type.json）留下的。
+- 效能：只跑了相關子集，沒跑全套，沒有改之前的對照；那 81 個檔合計 194 秒（含大量重的 whitebox、長測試），沒有看到哪個變慢。店裡每次 `gridPeople` 都會替顧店的人問一次 `facilityUsesHere`，照工單沒加快取；要看數字得等總指揮跑全套。
+- 和工單不同、或工單沒寫而做了的：
+  1. 驗收測試檔本身修了三處（它是從來沒跑過的草稿）：`make` 在沒裝 fixer、work 時不帶 `fixer`、`job` 內容（否則載入就丟「沒有這個內容種類」）；工作的 `stages` 改兩階（引擎要 2～3 階）；「附近的人」那條站位 `(3,3)` 是半掩體走不上去，改 `(3,2)`（距離 2、看得到）。測試要驗的行為沒改。
+  2. 新增條件 `works_here` 要有參數表（`M7-data-params` 的「每一種條件都有一張」會紅），所以多加 `params/condition/works_here.json` 與 `params/index.ts` 兩行；這兩個不在工單的路徑裡，請總指揮確認。
+  3. `works_here`「在班上」的定義是我定的（工單只寫「上班、加班、被打工事件留下」）：從最後一份報告往前看，中間只隔著事件（kind `event`）的每一步、`work.shift_end`、`work.uniform_off`、`work.promote`，找到 `work.shift`（取觸發點 work 的 `where.job`）就算；碰到別的報告（走路、買東西、等待）就不算。所以上班那一回合做完打烊不被請，之後再做任何別的事，下一回合的結算就把他當客人請出去。**不靠 `work.shift_end` 標記**：那一份只有「有制服的工作」才會寫。比法在 `jobIsFacility`（種類，或「街區/標記」）。
+  4. `hauntProblems` 的兩句各自獨立判斷（`post` 不是 host 與沒寫 facility 可以同時報）。
+  5. `fixerAway` 的 `fixer.npc` 為空字串時回 null，照工單。
+- 要總指揮決定的問題：
+  1. 「在班上」的定義（上條 3）：工單沒給判準，這個是「看報告的尾巴」。如果規格想要「這一班整個時段都算」（例如跨過打烊的長班）需要另外記狀態；現在 8 小時一班是一份報告瞬間做完，所以只保護做完班的那一回合。
+  2. 上面兩條 schema 紅（block、facility_type）是 0r-2 留的，要不要併進 0r-5（資料單，正在改 schema 範例與 hours）處理。
+  3. 顧店的具名 NPC 站得近時，`nearbyPeople` 現在在「交談全被擋、但店的用途做得到」時展開；其他有 `uses` 的具名 NPC（家裡的人等）若 `uses` 有一件做得到，也會因為這個條件跟著展開（工單文字如此，沒有另外限定 `ref === 'host'`）。實際會不會影響要看有沒有別的功能給具名 NPC 放 `uses`；現有測試沒有紅。
 
 ## 追加（總指揮 2026-12-09）：work 註冊 `works_here`（待修 0ag）
 
@@ -152,3 +172,10 @@ const away = job.employer !== undefined && inFacilityRoom(k, state) && k.conditi
 - 不 import world（分層）：條件的欄位自己宣告型別。
 - 測試加在 `engine/tests/features/0r-3-host.test.ts` 末尾一組：真實 work 註冊下，上班中打烊不被請；同一間沒在班上被請；別間照請。
 - 做完把 `dev/待修清單.md` 的 0ag 那一列移到「已修」。
+
+## 總指揮審定（2026-12-09）
+
+- 收。工單外的兩個檔（`params/condition/works_here.json`、`params/index.ts`）同意，M7-data-params 要求每種條件都有參數表。
+- 「在班上」的判準（往回找 `work.shift`、碰到別的報告算下班）同意：做完班的那一回合不請，下一個動作之後就是客人，符合使用者「只請客人」「受雇沒班算客人」。長班整段保護目前不做。
+- `nearbyPeople` 展開沒限定 `ref === 'host'`：先照工單，之後有別的功能放 `uses` 再看。
+- 0r-2 留下的 schema 範例紅（block 範例沒寫 map/staff/bgm、facility_type 的 hours 用了 `uniqueItems`）總指揮一併修了：拿掉 `uniqueItems`（載入檢查已擋重複），兩個範例補欄位。

@@ -508,7 +508,34 @@ export function facilityHere(k: Cx, state: Pick<GameState, 'location'>): { block
 export function jobAtFacility(k: Cx, state: Pick<GameState, 'location'>, job: Pick<JobEntry, 'facility'>): boolean {
   const here = facilityHere(k, state)
   if (!here) return false
-  return job.facility.includes('/') ? job.facility === `${here.block}/${here.marker}` : job.facility === here.type
+  return jobIsFacility(job, here.block, here.marker, here.type)
+}
+
+/** 在班上時，這一班之後還可能接著出現的報告（升階的事件、換回制服的標記）；事件（kind 'event'）的每一步也是。 */
+const SHIFT_FOLLOW = ['work.shift_end', 'work.uniform_off', 'work.promote']
+
+/**
+ * 主角現在「在班上」的是哪份工作（條件 works_here 用；0r-3）：從最後一份報告往前找，中間只隔著這一班接著出現的東西（事件的每一步、升階、換回制服）才算；
+ * 一碰到別的報告（走路、買東西、等待……）就是下班了。找到的是上班那一份（work.shift）時回它的工作 id（報告的觸發點 work 的 where.job）。
+ * 所以上班當下、加班（接著再做一班）、被這一班開出來的事件留下的時候都算在班上；受雇但這一班已經過了、做了別的事就不算。
+ */
+export function onShiftJob(state: Pick<GameState, 'reports'>): string | null {
+  for (let i = state.reports.length - 1; i >= 0; i--) {
+    const r = state.reports[i]!
+    if (r.retracted) continue
+    if (r.action === SHIFT_ACTION) {
+      const job = r.triggers?.find((t) => t.point === WORK_POINT)?.where?.job
+      return typeof job === 'string' ? job : null
+    }
+    if (r.kind === 'event' || (r.action !== undefined && SHIFT_FOLLOW.includes(r.action))) continue
+    return null
+  }
+  return null
+}
+
+/** 這份工作的設施就是這一間嗎（種類對上，或「街區/標記」對上）。 */
+export function jobIsFacility(job: Pick<JobEntry, 'facility'>, block: string, marker: string, type: string): boolean {
+  return job.facility.includes('/') ? job.facility === `${block}/${marker}` : job.facility === type
 }
 
 /** 這個位置能做的工作：設施對上，而且（工作寫了區的話）在那一區。 */

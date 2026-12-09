@@ -1,0 +1,102 @@
+// L6 功能 npcs：設施的小地圖裡的人（0r-3；SITES 17.4；NPC_SYSTEM 5.2 節「店裡的人」；dev/adr/0081 第三節）。
+//
+// - 人在店裡（小地圖）時，peopleOn 回答「這一張圖上站著誰」：顧店的人站在服務點 N 上、身上帶這間店的功能；客人站在空位。
+// - 都是推導的，不進存檔：「誰在這間」和街上同一個挑法（whereIs、resolveHaunt、candidateCells、同一個 walkCell 鍵），所以一個人在街上看不到、在店裡看得到，兩邊一致。
+// - 顧店的人，照順序取第一個：(1) 出沒表這個時段排在這間而且寫了 post: host 的具名 NPC（好幾位取 id 最小的）(2) 街區資料寫的這間的主人，而且他現在在這間
+//   (3) staff: false 的店：設施本身 (4) 無名店員（稱呼照 facility.staff、facility_type.staff、「店員」）。
+// - counterOf：給畫面「這間誰在顧、站得夠不夠近」。
+// 純函式：不改狀態。
+
+import type { ContentEntry, GameState, Kernel, GridSheetCtx, Presence } from '../../core'
+import { compareText, facilityStreetCtx, facilityUsesHere, farUseBlock, gridPeople, inFacilityRoom, isRecord, segmentDayOf, segmentOf, standCells } from '../../core'
+import { candidateCells } from './cells'
+import { OWNER, cityIds, npcOf, resolveHaunt, whereIs } from './model'
+import { streetRules, walkCell } from './street'
+
+/** 顧店的人身上帶的 ref（核心不解讀；畫面認得）。 */
+export const HOST_REF = 'host'
+
+export interface Counter {
+  host: { id: string; name: string; kind: 'npc' | 'staff' | 'fixture' }
+  /** 相鄰（切比雪夫 ≤ 1，同 gridPeople 的 near） */
+  near: boolean
+  /** 不相鄰是 farUseBlock(名字)，相鄰是 null */
+  reason: string | null
+}
+
+const text = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : undefined)
+
+/**
+ * 店裡的人（k.grid.peopleOn 的回答，人在設施的小地圖時）：[顧店的人, ...客人]。只放在第一張圖；街區對不到這一間的 F 時是空的。
+ * 沒有找到服務點（版面檢查保證第一張圖有）就不放顧店的人，客人照放。
+ */
+export function roomPeople(ctx: GridSheetCtx): Presence[] {
+  const { k, state } = ctx
+  const block = state.location.block
+  const marker = state.location.facility
+  if (block === undefined || marker === undefined) return []
+  const street = facilityStreetCtx(k, state)
+  if (!street) return []
+  // 多張圖的店，人都在第一張（SPEC-0r 問題 19）
+  if (ctx.sheet.def.id !== ctx.map.sheets[0]?.id) return []
+
+  const day = segmentDayOf(state.time, k.timeRules)
+  const segment = segmentOf(state.time, k.timeRules)
+  const walk = { ...streetRules(k).walk, step_minutes: 0 }
+
+  // 誰在這間（和街上同一個挑法）
+  const inside: Array<{ id: string; name: string; post?: string }> = []
+  for (const id of cityIds(k, state)) {
+    if (state.party.includes(id)) continue
+    const h = whereIs(k, state, id)
+    if (!h) continue
+    const r = resolveHaunt(k, state, id, h)
+    if (r.block !== block || r.facility === undefined) continue
+    const cells = candidateCells(street, r.facility, () => [])
+    const at = walkCell(k, state, ['npcs/cell', id, day, segment], cells, walk)
+    if (!at) continue
+    const f = (street.sheet.def.cells ?? []).find((m) => m.mark === 'F' && m.at[0] === at[0] && m.at[1] === at[1])
+    if (f?.id !== marker) continue
+    const n = npcOf(k, state, id)
+    if (n) inside.push({ id, name: n.name, ...(h.post !== undefined ? { post: h.post } : {}) })
+  }
+
+  // 顧店的人
+  const entry = k.content.get<ContentEntry & { facilities?: unknown }>('block', block)
+  const fac = entry && isRecord(entry.facilities) && isRecord(entry.facilities[marker]) ? (entry.facilities[marker] as Record<string, unknown>) : {}
+  const type = typeof fac.type === 'string' ? k.content.get<ContentEntry & { staff?: unknown }>('facility_type', fac.type) : undefined
+  let host: { id: string; name: string; role: string } | undefined
+  const named = inside.filter((p) => p.post === 'host').sort((a, b) => compareText(a.id, b.id))[0]
+  if (named) host = { id: named.id, name: named.name, role: 'npc' }
+  else {
+    const owner = typeof fac.npc === 'string' ? inside.find((p) => p.id === fac.npc) : undefined
+    if (owner) host = { id: owner.id, name: owner.name, role: 'npc' }
+    else if (fac.staff === false || (fac.staff === undefined && type?.staff === false)) host = { id: `npcs:fixture:${block}:${marker}`, name: text(fac.name) ?? marker, role: 'fixture' }
+    else host = { id: `npcs:clerk:${block}:${marker}:host`, name: text(fac.staff) ?? text(type?.staff) ?? '店員', role: 'staff' }
+  }
+
+  const out: Presence[] = []
+  const post = (ctx.sheet.def.cells ?? []).find((m) => m.mark === 'N' && m.post === 'host')
+  if (post) out.push({ id: host.id, name: host.name, at: [post.at[0], post.at[1]], role: host.role, ref: HOST_REF, uses: facilityUsesHere(k, state) })
+
+  // 客人
+  const stand = standCells(ctx.sheet)
+  for (const p of inside) {
+    if (p.id === host.id) continue
+    const at = walkCell(k, state, ['npcs/cell', p.id, day, segment], stand, walk)
+    if (at) out.push({ id: p.id, name: p.name, at, role: 'npc' })
+  }
+  return out
+}
+
+/**
+ * 這間店現在誰在顧、站得夠不夠近（給畫面；UI 3.16）。不在小地圖裡、或這一張圖上沒有顧店的人是 null。
+ * 顧店的人是 gridPeople 裡 npcs 回答、ref 是 host 的那一位。唯讀。
+ */
+export function counterOf(k: Kernel, state: GameState): Counter | null {
+  if (!inFacilityRoom(k, state)) return null
+  const p = gridPeople(k, state).find((x) => x.by === OWNER && x.ref === HOST_REF)
+  if (!p) return null
+  const kind = p.role === 'npc' ? 'npc' : p.role === 'fixture' ? 'fixture' : 'staff'
+  return { host: { id: p.id, name: p.name, kind }, near: p.near, reason: p.near ? null : farUseBlock(p.name) }
+}

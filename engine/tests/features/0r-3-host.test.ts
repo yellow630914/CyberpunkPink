@@ -15,7 +15,7 @@ import { board, fixerFeature, fixersHere } from '../../src/features/fixer'
 import { counterOf, nearbyPeople, npcsFeature, npcsHere } from '../../src/features/npcs'
 import { jobStateOf, shift, workFeature } from '../../src/features/work'
 import { arrive, worldFeature } from '../../src/features/world'
-import { makeGame, peopleOf, personOf, standOn } from '../../src/testkit'
+import { makeGame, passTime, peopleOf, personOf, standOn } from '../../src/testkit'
 
 type Rec = Record<string, any>
 
@@ -55,7 +55,7 @@ const at = (block: string, facility?: string, more: Rec = {}): Rec => ({ distric
 const MORNING = ['morning']
 
 const FIXERS = [{ id: 'fx_lian', name: '阿蓮', npc: 'npc_lian', district: 'd_hive', block: 'b_market', kinds: ['a'], cut: 0.1 }]
-const JOBS = [{ id: 'j_help', name: '顧店幫手', facility: 'b_market/F1', employer: 'npc_lian', wage: 10, pay: 'cash', stages: [{ name: '幫手', mult: 1 }] }]
+const JOBS = [{ id: 'j_help', name: '顧店幫手', facility: 'b_market/F1', employer: 'npc_lian', wage: 10, pay: 'cash', stages: [{ name: '幫手', mult: 1 }, { name: '主幫手', mult: 1.5, need: { hours: 24, affinity: 0 } }] }]
 
 const content = (patch: (c: Record<string, Rec[]>) => void = () => {}): ContentPack => {
   const c: Record<string, Rec[]> = {
@@ -103,9 +103,16 @@ const content = (patch: (c: Record<string, Rec[]>) => void = () => {}): ContentP
 type G = ReturnType<typeof makeGame>['game']
 const DAY = { day: 3, hour: 9, minute: 0 }
 const AFTERNOON = { day: 3, hour: 16, minute: 0 }
+/** fixer、job 這兩種內容只在裝了那個功能時才帶（沒裝的功能不認得那一種內容）。 */
+function packFor(pack: ContentPack, extra: Feature[]): ContentPack {
+  const c = { ...(pack.content as unknown as Record<string, Rec[]>) }
+  if (!extra.includes(fixerFeature)) delete c.fixer
+  if (!extra.includes(workFeature)) delete c.job
+  return { ...pack, content: c as unknown as ContentPack['content'] }
+}
 const make = (o: { time?: GameState['time']; pack?: ContentPack; extra?: Feature[] } = {}): G =>
   makeGame({
-    features: [STUBS, USES, worldFeature, npcsFeature, ...(o.extra ?? [])], content: [o.pack ?? content()], seed: 7,
+    features: [STUBS, USES, worldFeature, npcsFeature, ...(o.extra ?? [])], content: [packFor(o.pack ?? content(), o.extra ?? [])], seed: 7,
     patch: { time: o.time ?? DAY, money: { cred: 100, cash: 100 } },
   }).game
 
@@ -223,7 +230,7 @@ describe('不變式 2773：counterOf 與附近的人', () => {
     const g = make({ time: AFTERNOON })
     enter(g, 'F1')
     const id = 'npcs:clerk:b_market:F1:host'
-    standOn(g, 3, 3)
+    standOn(g, 3, 2)
     expect(nearbyPeople(g.k, g.state).folded.find((p) => p.id === id)?.why).toBe('在 2 格外')
     standOn(g, 2, 3)
     const near = nearbyPeople(g.k, g.state).near.find((p) => p.id === id)!
@@ -279,5 +286,66 @@ describe('不變式 2775：雇主不在不加親密度', () => {
     const [a0, c0] = [aff(g), carry(g)]
     g.commit(shift(g.k, g.state, 'j_help', 8))
     expect(aff(g) !== a0 || carry(g) !== c0).toBe(true)
+  })
+})
+
+describe('追加（待修 0ag）：work 註冊 works_here——打烊只請客人', () => {
+  /** 阿蓮雜貨只在上午開（09:00 進店，過了中午就打烊）。 */
+  const pack = (): ContentPack => content((c) => { c.block!.find((b) => b.id === 'b_market')!.facilities.F1.open = { time: ['morning'] } })
+  const cond = (g: G, block: string, facility: string, type: string): boolean =>
+    g.k.conditions.test({ kind: 'works_here', block, facility, type }, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules })
+  const made = (): G => make({ pack: pack(), extra: [workFeature] })
+  const lastAction = (g: G): string | undefined => g.state.reports[g.state.reports.length - 1]?.action
+
+  it('work 註冊了條件，欄位要是字串', () => {
+    const g = made()
+    expect(g.k.conditions.kinds()).toContain('works_here')
+  })
+
+  it('上班中打烊：這一班做完打烊了也不被請', () => {
+    const g = made()
+    enter(g, 'F1')
+    g.commit(shift(g.k, g.state, 'j_help', 8))
+    expect(g.state.time.hour).toBeGreaterThanOrEqual(17)
+    expect(g.state.location).toEqual({ district: 'd_hive', block: 'b_market', facility: 'F1' })
+    expect(g.state.reports.some((r) => r.action === 'world.closed_out')).toBe(false)
+    expect(cond(g, 'b_market', 'F1', 'fac_shop')).toBe(true)
+  })
+
+  it('同一間、受雇但沒在班上（沒做過班，或這一班已經過了）：算客人，打烊被請', () => {
+    const g = made()
+    enter(g, 'F1')
+    passTime(g, 360)
+    expect(lastAction(g)).toBe('world.closed_out')
+    expect(g.state.location).toEqual({ district: 'd_hive', block: 'b_market' })
+
+    const h = made()
+    enter(h, 'F1')
+    h.commit(shift(h.k, h.state, 'j_help', 8))
+    expect(h.state.location.facility).toBe('F1')
+    passTime(h, 10)
+    expect(lastAction(h)).toBe('world.closed_out')
+    expect(h.state.location.facility).toBeUndefined()
+  })
+
+  it('別間照請：這份工作的設施不是這一間（標記不同、種類不同、街區不同）', () => {
+    const g = made()
+    enter(g, 'F1')
+    g.commit(shift(g.k, g.state, 'j_help', 8))
+    expect(cond(g, 'b_market', 'F1', 'fac_shop')).toBe(true)
+    expect(cond(g, 'b_market', 'F2', 'fac_clinic')).toBe(false)
+    expect(cond(g, 'b_tower', 'F1', 'fac_shop')).toBe(false)
+  })
+
+  it('工作地點寫設施種類：這一種的店都算；沒有任何班的時候是假', () => {
+    const g = make({
+      pack: content((c) => { c.job![0]!.facility = 'fac_shop'; c.block!.find((b) => b.id === 'b_market')!.facilities.F1.open = { time: ['morning'] } }),
+      extra: [workFeature],
+    })
+    expect(cond(g, 'b_market', 'F1', 'fac_shop')).toBe(false)
+    enter(g, 'F1')
+    g.commit(shift(g.k, g.state, 'j_help', 8))
+    expect(cond(g, 'b_market', 'F1', 'fac_shop')).toBe(true)
+    expect(cond(g, 'b_market', 'F2', 'fac_clinic')).toBe(false)
   })
 })

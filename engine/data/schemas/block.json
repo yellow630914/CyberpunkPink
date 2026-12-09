@@ -625,6 +625,9 @@
           "type": "convenience_store",
           "name": "二十四小時超商",
           "npc": "npc_lian",
+          "map": "fac_convenience_store",
+          "staff": false,
+          "bgm": "bgm_p_convenience",
           "open": {
             "time": [
               "morning",
@@ -717,6 +720,9 @@
           "type": "convenience_store",
           "name": "二十四小時超商",
           "npc": "npc_lian",
+          "map": "fac_convenience_store",
+          "staff": false,
+          "bgm": "bgm_p_convenience",
           "open": {
             "time": [
               "morning",

@@ -36,7 +36,7 @@ import type { Change, Condition, ConditionCtx, ContentEntry, Feature, GameState,
 import { ContentError, formatCtx } from '../../core'
 import type { JobEntry } from './model'
 import {
-  BLOCK_KIND, FACILITY_TYPE_KIND, JOB_KIND, OWNER, RULE_KIND, effectiveStage, isText, jobProblems, jobStateOf, jobsAt, ruleProblems,
+  BLOCK_KIND, FACILITY_TYPE_KIND, JOB_KIND, OWNER, RULE_KIND, effectiveStage, isText, jobIsFacility, jobProblems, jobStateOf, jobsAt, onShiftJob, ruleProblems,
 } from './model'
 import { installChains } from './chains'
 import { employerFor, recordEmployer } from './employer'
@@ -58,7 +58,9 @@ export type { JobView, ModeView, ShiftOptionView, StageView } from './view'
 
 type StageCondition = Condition & { job: string; min?: number; max?: number }
 
-const isStageNo = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 3
+type WorksHereCondition = Condition & { block: string; facility: string; type: string }
+
+const isStageNo =(v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 3
 
 /** 在自己的店工作的入口 id（M5-shop：做是家園功能的 workShift，這裡只是把入口列出來；work 不 import home，靠條件 at_own_shop 相接）。 */
 export const OWN_SHOP_USE = 'shop.shift'
@@ -115,6 +117,18 @@ export const workFeature: Feature = {
         if (!job) return false
         const stage = effectiveStage(state.rules, job, jobStateOf(state, c.job).stage) + 1
         return stage >= (c.min ?? 1) && stage <= (c.max ?? 3)
+      },
+    })
+
+    // 條件 works_here（world 打烊請出去時問；使用者 2026-12-09：打烊只請客人）：主角現在在班上（上班、加班、被這一班的事件留下），而且那份工作的設施就是這一間。
+    // 欄位 block、facility（標記）、type（設施種類）由 world 帶；work 不 import world，型別自己宣告。受雇但沒在班上是假（算客人）
+    k.conditions.register<WorksHereCondition>({
+      kind: 'works_here', owner: OWNER,
+      validate: (raw) => (['block', 'facility', 'type'] as const).filter((f) => !isText(raw[f])).map((f) => `${f} 要是字串`),
+      test(c, { state }: ConditionCtx) {
+        const id = onShiftJob(state)
+        const job = id === null ? undefined : k.content.get<JobEntry>(JOB_KIND, id)
+        return job !== undefined && jobIsFacility(job, c.block, c.facility, c.type)
       },
     })
 

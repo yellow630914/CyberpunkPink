@@ -67,7 +67,6 @@
             }
           },
           "minItems": 1,
-          "uniqueItems": true,
           "x-cpp": {
             "label": "開的時段",
             "help": "清晨、上午、中午、下午、黃金時段、深夜。",
@@ -82,7 +81,6 @@
             "maximum": 6
           },
           "minItems": 1,
-          "uniqueItems": true,
           "x-cpp": {
             "label": "開的星期",
             "help": "0～6，0 是週一。",
@@ -281,6 +279,22 @@
     {
       "id": "clinic_all",
       "name": "綜合診所",
+      "map": "fac_clinic",
+      "staff": false,
+      "hours": {
+        "time": [
+          "morning",
+          "noon",
+          "afternoon"
+        ],
+        "weekday": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
       "functions": [
         "heal",
         "rest",

@@ -6,17 +6,18 @@
 //   條件 npc_here／npc_near 與互動（interactBlock）、行動指定對象（action.target）都用這裡。
 // - 互動的擋（nearBlock）：在格子圖上一律要相鄰；原因句寫出距離、「不在這裡」或「不在你看得到的地方」。
 
-import type { ContentEntry, GameState, GridKernel, GridSheetCtx, Kernel, Presence } from '../../core'
-import { gridHere, gridPeople, hash32, isBlockMapHere, standCells, segmentDayOf, segmentOf } from '../../core'
+import type { ContentEntry, GameState, GridCtx, GridKernel, GridSheetCtx, Kernel, Presence } from '../../core'
+import { facilityRoomDef, gridHere, gridPeople, hash32, inFacilityRoom, isBlockMapHere, isFacilityMapKind, standCells, segmentDayOf, segmentOf } from '../../core'
 import { cityIds, hauntHere, npcOf, placeOf, resolveHaunt, whereIs } from './model'
 import type { Npc } from './model'
 import { OWNER } from './model'
+import { roomPeople } from './room'
 import { passerPeople, streetRules, walkCell } from './street'
 
 type Cx = Pick<Kernel, 'content' | 'timeRules'> & GridKernel
 
 /** 這一塊街區的圖上，出沒表的一筆要站的格子（寫了設施：標記 id 等於它、或 facilities[標記].type 等於它的 F 格；沒寫：街上的候選格）。 */
-function candidateCells(ctx: GridSheetCtx, facility: string | undefined, street: () => Array<[number, number]>): Array<[number, number]> {
+export function candidateCells(ctx: GridCtx, facility: string | undefined, street: () => Array<[number, number]>): Array<[number, number]> {
   if (facility === undefined) return street()
   const block = ctx.state.location.block
   const entry = block !== undefined ? ctx.k.content.get<ContentEntry & { facilities?: unknown }>('block', block) : undefined
@@ -47,6 +48,11 @@ function streetPeople(ctx: GridSheetCtx): Presence[] {
     // 站在街上（沒寫設施）的人在時段裡慢慢走動（M7-npc-gaps；walk.step_minutes 是 0 就不動）；站在設施格上的人不動
     const cells = candidateCells(ctx, r.facility, streetCells)
     const at = r.facility === undefined ? walkCell(k, state, ['npcs/cell', id, day, segment], cells, walk) : walkCell(k, state, ['npcs/cell', id, day, segment], cells, { ...walk, step_minutes: 0 })
+    // 有小地圖的那一間，F 上不站人（他在店裡，不站在門上；0r-3）
+    if (at && r.facility !== undefined) {
+      const f = (ctx.sheet.def.cells ?? []).find((m) => m.mark === 'F' && m.at[0] === at[0] && m.at[1] === at[1])
+      if (f && facilityRoomDef(k, state.location.block, f.id) !== null) continue
+    }
     const n = npcOf(k, state, id)
     if (at && n) out.push({ id, name: n.name, at, role: 'npc' })
   }
@@ -76,6 +82,8 @@ export function ridersOf(k: Pick<Kernel, 'content' | 'timeRules'>, q: PassengerQ
 /** 註冊：街上的人站在格子上（回答 k.grid.peopleOn）、車上的乘客（回答 transit.passengers）。 */
 export function installCells(k: Kernel): void {
   k.grid.peopleOn(OWNER, (ctx) => {
+    // 店裡（0r；SITES 17.4）：顧店的人與客人；路人不進店
+    if (isFacilityMapKind(ctx.map.kind)) return inFacilityRoom(ctx.k, ctx.state) ? roomPeople(ctx) : []
     if (!isBlockMapHere(ctx.k, ctx.state, ctx.instance)) return []
     // 具名的人之後接無名路人（M7-npc-gaps；規則沒開時是空的）
     return [...streetPeople(ctx), ...passerPeople(ctx)]

@@ -231,6 +231,16 @@
               "help": "大於 0。"
             },
             "exclusiveMinimum": 0
+          },
+          "post": {
+            "type": "string",
+            "enum": [
+              "host"
+            ],
+            "x-cpp": {
+              "label": "顧店",
+              "help": "寫 host：這個時段他站在這間店的服務點上顧店（SITES 17.4 節）。只對寫了設施的一筆有意義。"
+            }
           }
         },
         "required": [
@@ -905,7 +915,8 @@
             0,
             1
           ],
-          "weight": 2
+          "weight": 2,
+          "post": "host"
         }
       ],
       "persona": {

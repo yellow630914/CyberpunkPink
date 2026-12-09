@@ -70,6 +70,8 @@ export { FACE_ONLY, MSG_CHAT, MSG_KINDS, MSG_MEET, MSG_NEWS, messageBlock, messa
 export type { MessageView, MsgActionInput, MsgKind } from './msg'
 export { NO_ACTION_WHY, nearbyPeople } from './nearby'
 export type { NearbyPerson } from './nearby'
+export { counterOf } from './room'
+export type { Counter } from './room'
 export { npcView } from './view'
 export type { NpcView } from './view'
 export {
