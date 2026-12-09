@@ -142,3 +142,13 @@ const away = job.employer !== undefined && inFacilityRoom(k, state) && k.conditi
 ## 回報
 
 （做完寫在這裡）
+
+## 追加（總指揮 2026-12-09）：work 註冊 `works_here`（待修 0ag）
+
+0r-2 讓 world 在打烊時問條件 `{ kind: 'works_here', block, facility（標記）, type（設施種類）}`，沒人註冊就當客人。這張順手在 work 註冊它：
+
+- 可以多改：`engine/src/features/work/index.ts`（註冊條件，照第 106 行 `StageCondition` 的寫法）、`engine/src/features/work/model.ts`（需要時加一個比對函式）。
+- 為真：主角**正在上班、加班、或被打工事件留下**，而且那份工作的 `job.facility` 等於 `type`，或等於 `${block}/${facility}`（比法參考 `jobAtFacility`）。受雇但現在沒在班上 → 假（算客人）。
+- 不 import world（分層）：條件的欄位自己宣告型別。
+- 測試加在 `engine/tests/features/0r-3-host.test.ts` 末尾一組：真實 work 註冊下，上班中打烊不被請；同一間沒在班上被請；別間照請。
+- 做完把 `dev/待修清單.md` 的 0ag 那一列移到「已修」。
