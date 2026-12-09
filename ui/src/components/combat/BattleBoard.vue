@@ -92,7 +92,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
         <span class="tag hot" data-round>第 {{ view.round }} 回合</span>
         <NetTrace v-if="trace" :bar="trace" :bump="traceBump" />
         <span class="grow" />
-        <span v-if="view.field.dark" class="tag warn" data-field="dark">黑暗<Hint>全場迴避 +2；有夜視的單位攻擊時不受影響（COMBAT_SYSTEM 2.5 節）。</Hint></span>
+        <span v-if="view.field.dark" class="tag warn" data-field="dark">黑暗<Hint>全場迴避 +2；有夜視的單位攻擊時不受影響。</Hint></span>
         <template v-for="n in view.nodes" :key="n.id">
           <button v-if="hit(`n:${n.id}`)" type="button" class="tag tgt" :class="stateOf(hit(`n:${n.id}`))" :title="hit(`n:${n.id}`)?.reason || undefined" :data-node="n.id" @click="activate(hit(`n:${n.id}`))">{{ n.name }}・{{ n.used ? '用過了' : n.taken ? '拿下了' : '沒拿下' }}</button>
           <span v-else class="tag" :class="{ hot: n.taken && !n.used }" :data-node="n.id">{{ n.name }}・{{ n.used ? '用過了' : n.taken ? '拿下了' : '沒拿下' }}</span>

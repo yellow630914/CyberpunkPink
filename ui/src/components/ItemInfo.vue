@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { PartEntry } from '@engine/src/features/gear'
+import { useEngine } from '../stores/engine'
+
+/**
+ * 義體與裝備的詳細性能與功用（0bb）：建角、背包、裝備、商店、診所共用的一塊。
+ * 規格（大小、重量、價錢、部位、護甲、武器的骰數射程、義體的侵入度與沉溺成本與授權鎖……）、
+ * 一直生效的效果、戰鬥裡多出來的行動與開關、道具的用法。內容與數字是引擎的（store 的 gear.info），這裡只排版。
+ * fold：收在一個「詳細性能」的摺疊裡（清單的卡片用，手機也好按）；沒給就直接展開（詳情欄用）。
+ * lean：宿主已經寫了價錢、大小、合法性這幾列（背包的詳情），這裡不重複。
+ */
+const props = defineProps<{ id: string; part?: PartEntry; fold?: boolean; lean?: boolean; /** 背包裡組好的成品：武器與護甲的數字由宿主寫（那一件自己的），這裡不放原廠組合的 */ crafted?: boolean; /** 宿主已經列了效果（身體分頁的已裝義體） */ noEffects?: boolean; label?: string }>()
+const eng = useEngine()
+const info = computed(() => eng.gear.info(props.id, props.part))
+const LEAN_HIDE = new Set(['legal', 'size', 'price', 'weight', 'type', 'brand', 'cells'])
+const PREFIX_HIDE = ['stat.', 'drawback.']
+const CRAFTED_HIDE = ['w.', 'class', 'armor']
+const hidden = (key: string): boolean => (props.lean && (LEAN_HIDE.has(key) || PREFIX_HIDE.some((p) => key.startsWith(p)))) || (!!props.crafted && CRAFTED_HIDE.some((p) => key === p || key.startsWith(p)))
+const rows = computed(() => (info.value ? info.value.rows.filter((r) => !hidden(r.key)) : []))
+</script>
+
+<template>
+  <component :is="fold ? 'details' : 'div'" v-if="info" class="iinfo" :class="{ fold }" :data-iinfo="id">
+    <summary v-if="fold">{{ label ?? '詳細性能與功用' }}</summary>
+    <div :class="{ body: fold }">
+      <p v-if="info.desc" class="desc" data-iinfo-desc>{{ info.desc }}</p>
+      <div v-if="fold || info.tags.length" class="chips"><span v-if="fold" class="tag" data-iinfo-type>{{ info.typeName }}</span><span v-for="t in info.tags" :key="t" class="tag">{{ t }}</span></div>
+      <div v-if="rows.length" class="rows"><div v-for="r in rows" :key="r.key" class="kv" data-iinfo-row :data-key="r.key"><span>{{ r.label }}</span><b>{{ r.value }}</b></div></div>
+      <template v-if="info.effects.length && !noEffects"><p class="h">一直生效</p><ul class="list" data-iinfo-effects><li v-for="(e, i) in info.effects" :key="i">{{ e }}</li></ul></template>
+      <template v-if="info.actions.length"><p class="h">戰鬥裡的行動</p><ul class="list" data-iinfo-actions><li v-for="a in info.actions" :key="a.key"><b>{{ a.name }}</b><small>{{ a.cost }}</small><span v-if="a.text">{{ a.text }}</span></li></ul></template>
+      <template v-if="info.extras.length"><p class="h">戰鬥裡的修正</p><ul class="list" data-iinfo-extras><li v-for="(e, i) in info.extras" :key="i">{{ e }}</li></ul></template>
+      <template v-if="info.uses.length"><p class="h">怎麼用</p><ul class="list" data-iinfo-uses><li v-for="(e, i) in info.uses" :key="i">{{ e }}</li></ul></template>
+      <p v-if="info.plain && !info.effects.length" class="plain" data-iinfo-plain>沒有額外的效果。</p>
+    </div>
+  </component>
+</template>
+
+<style scoped>
+.iinfo { display: grid; gap: var(--space-2); min-width: 0; }
+.iinfo > div:not(.body) { display: grid; gap: var(--space-2); min-width: 0; }
+.iinfo.fold { display: block; margin-top: var(--space-2); }
+.fold > summary { cursor: pointer; font-size: var(--fs-fine); font-weight: 800; color: var(--ink-2); padding: var(--space-2) 0; list-style: none; }
+.fold > summary::before { content: '▸ '; }
+.fold[open] > summary::before { content: '▾ '; }
+.body { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-3); background: var(--bg-2); min-width: 0; }
+.desc { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); column-gap: var(--space-5); }
+.rows .kv { max-width: none; }
+.h { margin: var(--space-2) 0 0; font-size: var(--fs-fine); font-weight: 800; color: var(--ink-3); }
+.list { margin: 0; padding: 0 0 0 var(--space-5); display: grid; gap: var(--space-1); font-size: var(--fs-sm); color: var(--ink-2); }
+.list small { color: var(--ink-3); margin: 0 var(--space-2); font-size: var(--fs-fine); }
+.plain { margin: 0; color: var(--ink-3); font-size: var(--fs-fine); }
+</style>

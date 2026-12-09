@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useGame } from '../stores/game'
+import { useSaves } from '../stores/saves'
 import { useEngine } from '../stores/engine'
 import { useAudio } from '../stores/audio'
 import { favorTotals } from '../lib/peopleView'
@@ -37,6 +38,16 @@ const MENU_DIALOGS: Array<{ id: DialogName; name: string }> = [
   { id: 'settings', name: '設定' }, { id: 'saves', name: '讀檔與存檔' }, { id: 'pending', name: '待處理' }, { id: 'bills', name: '每週帳單' }, { id: 'memo', name: '備忘錄' },
 ]
 /** 回退一步：不能回退時（沒有可退的步驟、直播中）說出引擎的原因 */
+const saves = useSaves()
+/** 存檔、讀檔、快速存讀（0bc：放在右上角，不藏在選單裡）。沒有存檔規則會擋存讀；判定中引擎不收，原因是引擎的 judgeWhy；快速讀檔沒有自動格時說原因 */
+const quickLoadWhy = computed(() => eng.judgeWhy ?? (saves.autos[0] ? null : '還沒有快速存檔：先按一次快速存檔。'))
+function quickSaveBtn() { if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } ui.toast(saves.quickSave()) }
+function quickLoadBtn() {
+  if (quickLoadWhy.value) { ui.toast(quickLoadWhy.value, 'warn'); return }
+  const err = saves.quickLoad()
+  ui.toast(err ?? '快速讀檔：讀回最新的自動格。', err ? 'warn' : 'info')
+}
+function openSaves(tab: 'slots') { if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } ui.openRoot('saves', { tab }) }
 function undoStep() {
   if (eng.undoWhy) { ui.toast(eng.undoWhy, 'warn'); return }
   ui.menuOpen = false
@@ -64,6 +75,20 @@ function undoStep() {
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="none" stroke-width="2" style="stroke: var(--ink)" /><circle cx="9" cy="10" r="1.8" style="fill: var(--a)" /><path d="M4.5 17l5-4.5 3.5 3 3-2.5 3.5 4" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke: var(--ink)" /></svg>
       <span v-if="imageActive" class="badge-n" data-image-badge>{{ imageActive }}</span>
     </button>
+    <div v-if="inGame" class="qs" role="group" aria-label="存檔與讀檔" data-save-bar>
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="存檔" :title="eng.judgeWhy || '存檔（選一格）'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-save-btn @click="openSaves('slots')">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4z" fill="#F3E9FF"/><rect x="7" y="4" width="8" height="5" fill="#17111F"/><rect x="7" y="13" width="10" height="7" fill="#F06AA0"/></svg>
+      </button>
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="讀檔" :title="eng.judgeWhy || '讀檔（選一格）'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-load-btn @click="openSaves('slots')">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M12 18v-6m-3 3l3-3 3 3" fill="none" stroke="#F06AA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="快速存檔" :title="eng.judgeWhy || '快速存檔（F5）：存進自動格'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4z" fill="#F3E9FF"/><path d="M13 7l-4 6h3l-1 5 4-6h-3z" fill="#F06AA0"/></svg>
+      </button>
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!quickLoadWhy }" aria-label="快速讀檔" :title="quickLoadWhy || '快速讀檔（F9）：讀回最新的自動格'" :aria-disabled="quickLoadWhy ? 'true' : undefined" data-quickload-btn @click="quickLoadBtn()">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M13 10l-4 5h3l-1 4 4-5h-3z" fill="#F06AA0"/></svg>
+      </button>
+    </div>
     <button type="button" class="ibtn cut-bg mute-btn" :aria-label="audio.settings.muted ? '取消靜音' : '全部靜音'" :aria-pressed="audio.settings.muted" :title="audio.settings.muted ? '已靜音（點一下取消）' : '靜音'" data-mute-btn @click="toggleMute">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F3E9FF" /><template v-if="audio.settings.muted"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template><template v-else><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template></svg>
     </button>
@@ -101,6 +126,8 @@ function undoStep() {
 .grow { flex: 1; }
 .ibtn { width: 34px; height: 34px; display: grid; place-items: center; position: relative; border: 0; cursor: pointer; flex: none; }
 .menu-wrap { position: relative; }
+.qs { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.ibtn.is-unavailable { opacity: .45; }
 .menu { position: absolute; right: 0; top: 42px; width: 240px; max-height: calc(100dvh - 64px); overflow: auto; padding: var(--space-4); display: grid; gap: var(--space-2); background: var(--bg-1); z-index: var(--z-sheet); box-shadow: inset 0 0 0 2px var(--a), var(--shadow); }
 .menu .h { margin: var(--space-3) 0 var(--space-1); }
 .mi { display: flex; justify-content: space-between; align-items: center; background: var(--bg-2); border: 0; padding: var(--space-3) var(--space-4); font-weight: 800; font-size: var(--fs-ui); cursor: pointer; color: var(--ink); text-align: left; }
@@ -109,7 +136,7 @@ function undoStep() {
 [data-skin="net"] .status { background: var(--bg-1); border-bottom: 3px solid var(--o); }
 [data-skin="net"] .ibtn { --cut-bg: var(--o); --cut-bg-hover: var(--o); }
 @media (max-width: 1100px) { .hide-t { display: none; } }
-@media (max-width: 720px) { .hide-m { display: none; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; } .status.back .money-st { display: none; } }
+@media (max-width: 720px) { .hide-m { display: none; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; flex-wrap: wrap; height: auto; min-height: 48px; padding-block: var(--space-2); } .qs { order: 9; flex: 1 1 100%; justify-content: flex-end; } .status.back .money-st { display: none; } }
 /* 手機：帳戶與現金都要看得到（0ap U24）；窄到放不下時先收靜音鈕（設定裡還有），再收 Logo */
 @media (max-width: 400px) { .status { gap: var(--space-2); padding: 0 var(--space-3); } .st { gap: var(--space-2); } .mute-btn { display: none; } }
 @media (max-width: 340px) { .logo { display: none; } }

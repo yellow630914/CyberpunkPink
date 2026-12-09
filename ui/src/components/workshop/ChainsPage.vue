@@ -44,7 +44,7 @@ function stepLimit(k: 'event' | 'hook' | 'other', d: number): void {
 <template>
   <div data-chains>
     <h3>任務鏈・總覽<Hint>鏈的清單與每一步都是引擎登記的：步驟照依賴排，程式、AI、套用三種顏色。調整只能錦上添花（開關選用的步驟）；主幹不能拿掉。</Hint></h3>
-    <p class="setgrp">引擎登記的鏈（{{ templates.length }} 條）<Hint>這一頁只列引擎已經登記的鏈；其餘還沒做的鏈（AI_TASKS 第 3 節）做好之後自動出現在這裡。</Hint></p>
+    <p class="setgrp">引擎登記的鏈（{{ templates.length }} 條）<Hint>這一頁只列引擎已經登記的鏈；其餘還沒做的鏈做好之後自動出現在這裡。</Hint></p>
     <div class="chips"><button v-for="t in templates" :key="t.chain" type="button" class="tag chainbtn" :class="{ hot: current?.chain === t.chain }" :data-chain="t.chain" @click="ws.chainId = t.chain">{{ chainLabel(t) }}</button></div>
     <template v-if="current">
       <p class="note mt">{{ chainLabel(current) }} <span class="mono">{{ current.chain }}</span>・{{ current.steps.length }} 步{{ current.hooks?.length ? `・Agent 掛點：${current.hooks.join('、')}` : '' }}</p>

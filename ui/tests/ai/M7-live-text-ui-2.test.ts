@@ -339,6 +339,8 @@ describe('不變式 1967：成人場景判定中行動列灰掉並寫原因；�
     const acts = tagsOf(html, 'data-act=')
     expect(acts.length).toBeGreaterThan(0)
     for (const a of acts) {
+      // 0bj（不變式 2849）：「停下」等 AI 時也能按，不灰掉、不寫判定中的原因
+      if (a.includes('data-act="stop"')) { expect(a).not.toContain('aria-disabled="true"'); continue }
       expect(a).toContain('aria-disabled="true"')
       expect(a).toContain(`title="${JUDGING_BLOCK}"`)
     }

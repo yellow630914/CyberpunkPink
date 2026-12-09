@@ -125,7 +125,7 @@ export interface EngineLogEntry {
  * 日誌不畫的報告（走路每一步一份、記帳、時間、背景補字、指南）：完整的報告與封存的紀錄用同一份名單（M7-log-ui-2）。
  * 只是畫面的過濾，不是遊戲規則；這幾種報告照樣在引擎裡。
  */
-export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', GUIDE_ACTION])
+export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION])
 
 /**
  * 「做之前最新一則」之後的報告（M7-log-ui-2；取代「做之前的報告數」的位置切片：存檔時舊的報告會被封存、位置會變，id 不會）。

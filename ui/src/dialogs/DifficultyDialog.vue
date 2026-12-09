@@ -24,7 +24,7 @@ const isDefault = (g: 'boss' | 'low12' | 'low3' | 'low45', k: keyof Coef) => t[g
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="自訂難度" sub="只能改敵人的係數與 DC 的偏移；其他存檔規則各自獨立" size="lg">
-    <template #header><Hint title="自訂難度">敵人的係數乘在 ENEMIES 1.5 節的目標值上；傷害乘在位階的傷害倍率之後，對生命與感載都算。網內的敵人只有感載，所以網內的難度就是感載上限與傷害那兩欄。輿論戰對手每回合的公關點加減，最少 1 點。DC 的偏移加在所有寫成檔位的 DC 上。</Hint></template>
+    <template #header><Hint title="自訂難度">敵人的係數乘在各級敵人的目標值上；傷害乘在位階的傷害倍率之後，對生命與感載都算。網內的敵人只有感載，所以網內的難度就是感載上限與傷害那兩欄。輿論戰對手每回合的公關點加減，最少 1 點。DC 的偏移加在所有寫成檔位的 DC 上。</Hint></template>
     <div class="setrow">
       <span class="nm">從預設複製</span>
       <span class="segs"><button v-for="p in (Object.keys(DIFF_PRESETS) as PresetName[])" :key="p" type="button" :class="{ on: from === p }" @click="from = p">{{ p }}</button></span>

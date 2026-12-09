@@ -98,6 +98,10 @@ export const useSaves = defineStore('saves', () => {
     if (!sv) return '這一格是空的。'
     return loadRaw(sv.data)
   }
+  /** 快速存檔（F5、狀態列的閃電存檔鈕）：存進最新的自動格；回傳要提示的話 */
+  function quickSave(): string { autosave(); return '快速存檔：存進了自動格。' }
+  /** 快速讀檔（F9、狀態列的閃電讀檔鈕）：讀最新的自動格；回傳錯誤，成功是 null */
+  function quickLoad(): string | null { return loadFrom('autos', 0) }
   function remove(i: number) { slots.value[i] = null; persist(SAVE_KEY, slots.value) }
-  return { slots, autos, pack, saveTo, worldClash, autosave, loadRaw, loadFrom, remove }
+  return { slots, autos, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, loadFrom, remove }
 })

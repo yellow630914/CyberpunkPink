@@ -4,11 +4,13 @@ import Hint from '../Hint.vue'
 import KnobRow from './KnobRow.vue'
 import StartMoney from './StartMoney.vue'
 import OwnedList from './OwnedList.vue'
+import PickBar from './PickBar.vue'
+import ItemInfo from '../ItemInfo.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { unavailable } from '../../lib/unavailable'
 import { ACCESSORY_SLOTS, CARRY_SLOTS, WEAR_SLOTS } from '@engine/src/features/gear'
-import { PICK_SORTS, NO_FILTER, arrange, exposureChoices, isFiltered, replacedBy, slotChoices, type PickFilter, type PickSort } from '../../lib/gearPickView'
+import { NO_FILTER, arrange, categoryChoices, exposureChoices, replacedBy, slotChoices, type PickFilter, type PickSort } from '../../lib/gearPickView'
 import { slotName } from '../../lib/gearView'
 import type { CreationDraft } from '@engine/src/features/creation'
 
@@ -25,13 +27,13 @@ const summary = computed(() => eng.creation.summary(props.draft))
 const blocks = computed(() => eng.creation.stepBlocks(props.draft, 'gear'))
 const owned = computed(() => summary.value.owned)
 
-interface Card { id: string; name: string; desc: string; grade: number; kind: string; points: number; price: number; slots: string[]; exposure?: number; category: string; /** 這個出身現在買不得的原因（引擎的目錄） */ block: string | null }
+interface Card { id: string; name: string; desc: string; grade: number; kind: string; brand: string; points: number; price: number; slots: string[]; exposure?: number; category: string; /** 這個出身現在買不得的原因（引擎的目錄） */ block: string | null }
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 const KIND_NAME: Record<string, string> = { weapon: '武器', armor: '護甲', clothing: '服裝', accessory: '飾品', tool: '工具', consumable: '消耗品', ammo: '彈藥', construct: '構裝', skin: 'SKIN', deck: '甲板', cyberware: '甲板', blueprint: '設計圖', misc: '雜物' }
 /** 買得到什麼、分四組、依等級與價錢排好：引擎的 creationCatalog（各功能回答；GEAR_GROUPS 的順序） */
 const groups = computed(() => eng.creation.catalog(props.draft).gear.map((g) => ({
   cat: g.group,
-  cards: g.rows.map((r): Card => ({ id: r.id, name: r.name, desc: r.desc, grade: r.grade, kind: KIND_NAME[r.category] ?? r.category, points: r.points, price: r.price, slots: r.slots ?? [], ...(r.exposure !== undefined ? { exposure: r.exposure } : {}), category: r.category, block: r.block })),
+  cards: g.rows.map((r): Card => ({ id: r.id, name: r.name, desc: r.desc, grade: r.grade, kind: KIND_NAME[r.category] ?? r.category, brand: r.brand, points: r.points, price: r.price, slots: r.slots ?? [], ...(r.exposure !== undefined ? { exposure: r.exposure } : {}), category: r.category, block: r.block })),
 })))
 
 const qtyOf = (id: string) => { const g = props.gear.find((x) => x.id === id); return g ? g.qty ?? 1 : 0 }
@@ -54,11 +56,9 @@ const filter = ref<PickFilter>({ ...NO_FILTER })
 const allCards = computed(() => groups.value.flatMap((g) => g.cards))
 const slotOpts = computed(() => slotChoices(allCards.value, SLOT_ORDER))
 const expOpts = computed(() => exposureChoices(allCards.value))
+const catOpts = computed(() => categoryChoices(allCards.value, (c) => KIND_NAME[c] ?? c))
 const shown = computed(() => groups.value.map((g) => ({ cat: g.cat, cards: arrange(g.cards, sort.value, filter.value, SLOT_ORDER) })).filter((g) => g.cards.length > 0))
 function resetPick() { sort.value = 'default'; filter.value = { ...NO_FILTER } }
-const setSlot = (v: string) => { filter.value = { ...filter.value, slot: v } }
-const setExp = (v: string) => { filter.value = { ...filter.value, exposure: v === '' ? null : Number(v) } }
-const setOnly = (v: boolean) => { filter.value = { ...filter.value, onlyAvailable: v } }
 const addDraft = (id: string): CreationDraft => ({ ...props.draft, gear: nextGear(id, +1) })
 function nextGear(id: string, d: 1 | -1): Array<{ id: string; qty?: number }> {
   const cur = qtyOf(id)
@@ -92,13 +92,7 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
     <p v-if="summary.gear.over > 0" class="blocking" data-gear-over>超出 {{ summary.gear.over }}，要退掉一些。</p>
     <p class="setgrp">只能買 I～II 級<Hint>一件的點數、能買哪些類別、哪些出身才買得到，都由引擎算；不能買義體（義體走上一步的點數）、藥、成人道具。出身另外白給的列在右邊最上面。</Hint></p>
     <div v-if="kit.has" class="go left"><button type="button" class="btn sm pri" data-act="suggest" @click="suggest">出身的建議組合</button><small v-if="trimmedNote" class="why" data-kit-trimmed>{{ trimmedNote }}</small></div>
-    <div class="pickbar" data-pickbar role="group" aria-label="排序與篩選">
-      <label>排序<select class="inp" :value="sort" data-pick-sort @change="sort = ($event.target as HTMLSelectElement).value as PickSort"><option v-for="o in PICK_SORTS" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
-      <label>部位<select class="inp" :value="filter.slot" data-pick-slot @change="setSlot(($event.target as HTMLSelectElement).value)"><option value="">全部</option><option v-for="o in slotOpts" :key="o.id" :value="o.id">{{ o.name }}</option></select></label>
-      <label v-if="expOpts.length">曝露度<select class="inp" :value="filter.exposure ?? ''" data-pick-exposure @change="setExp(($event.target as HTMLSelectElement).value)"><option value="">全部</option><option v-for="n in expOpts" :key="n" :value="n">{{ n }}</option></select></label>
-      <label class="chk"><input type="checkbox" :checked="filter.onlyAvailable" data-pick-available @change="setOnly(($event.target as HTMLInputElement).checked)">只看買得到的</label>
-      <button v-if="sort !== 'default' || isFiltered(filter)" type="button" class="btn sm ghost" data-pick-reset @click="resetPick">清除</button>
-    </div>
+    <PickBar v-model:sort="sort" v-model:filter="filter" :slot-opts="slotOpts" :exp-opts="expOpts" :category-opts="catOpts" @reset="resetPick" />
     <p v-if="!shown.length" class="empty-note" data-pick-empty>沒有符合的東西。<button type="button" class="btn sm ghost" @click="resetPick">清除篩選</button></p>
     <div class="cols">
       <div>
@@ -109,7 +103,9 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
               <span class="grow"><b>{{ c.name }}</b><small>{{ c.kind }}・{{ ROMAN[c.grade] }}<template v-if="c.slots.length">・{{ c.slots.map(slotName).join('、') }}</template><template v-if="c.exposure !== undefined">・曝露 {{ c.exposure }}</template><template v-if="qtyOf(c.id)">・已選 ×{{ qtyOf(c.id) }}</template></small>
                 <small v-if="qtyOf(c.id) === 0 && replaces(c).length" class="have" data-have>選了會換下：{{ names(replaces(c)) }}（同一格只穿後選的）</small>
                 <small v-else-if="qtyOf(c.id) > 0 && shadowed(c).length" class="have" data-shadowed>會被後選的{{ names(shadowed(c)) }}換下（留在背包）</small>
-                <small v-if="qtyOf(c.id) === 0 && addBlock(c.id)" class="why" data-why>{{ addBlock(c.id) }}</small></span>
+                <small v-if="qtyOf(c.id) === 0 && addBlock(c.id)" class="why" data-why>{{ addBlock(c.id) }}</small>
+                <ItemInfo :id="c.id" fold />
+              </span>
               <b class="pt mono" data-points>{{ c.points }} 點</b>
               <button type="button" class="btn sm" v-bind="unavailable(qtyOf(c.id) === 0 ? addBlock(c.id) : null)" :data-add="c.id" @click="add(c.id)">買</button>
             </div>
@@ -133,9 +129,6 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-5); align-items: start; }
 .pick small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .pick .have { color: var(--ram); }
-.pickbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); }
-.pickbar label { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); color: var(--ink-3); }
-.pickbar .chk { color: var(--ink-2); }
 .pick .why { color: var(--warn); }
 .pt { font-size: var(--fs-sm); color: var(--ap); white-space: nowrap; }
 .side { display: grid; gap: var(--space-2); align-content: start; }

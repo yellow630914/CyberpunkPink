@@ -25,7 +25,7 @@ export const GOOGLE_MODEL_HINTS: Partial<Record<ProviderId, Array<{ id: string; 
 }
 export const MAIN_SOURCE_NAME = '主力'
 export const CHEAP_SOURCE_NAME = '便宜的小模型'
-export const NEXT_TICKET = '下一張工單'
+export const NEXT_TICKET = '之後的版本會補上'
 
 export const blankConfig = (provider: ProviderId): ProviderConfig => ({ apiKey: '', model: DEFAULT_MODEL[provider] ?? '' })
 

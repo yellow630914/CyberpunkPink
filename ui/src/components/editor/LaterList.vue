@@ -91,7 +91,7 @@ const slotId = (r: Row): string => (typeof atOf(r).slot === 'string' ? (atOf(r).
   <div class="ll" data-later-list>
     <datalist :id="npcList"><option value="$a" /><option value="$b" /><option v-for="o in ed.idsOf(['npc'])" :key="o" :value="o" /></datalist>
     <datalist :id="evList"><option v-for="o in ed.idsOf(['event'])" :key="o" :value="o" /></datalist>
-    <p class="note">不經過 NPC 自己的日子的池子：專情的門檻、幾天擲一次與補擲上限管不到它<Hint>DATA 第 4 節。它是這件事「一定會有」的後續，沒有機率（長出事件的 p 除外）。</Hint></p>
+    <p class="note">不經過 NPC 自己的日子的池子：專情的門檻、幾天擲一次與補擲上限管不到它<Hint>它是這件事「一定會有」的後續，沒有機率（長出事件的 p 除外）。</Hint></p>
     <div v-for="(r, i) in rows" :key="i" class="item" data-later-row>
       <div class="top">
         <b class="n">第 {{ i + 1 }} 個延遲結果</b><span class="grow" />

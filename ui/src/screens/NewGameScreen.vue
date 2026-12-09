@@ -455,7 +455,7 @@ const startRows = computed(() => {
             <div class="prow" :class="{ on: worldKind === 'formal' }" data-pack-row="builtin-formal">
               <span class="pinfo">
                 <b>基本世界（正式）</b>
-                <small>緋夜城 2069・規則包加上正式基本世界（街區、商店、打工、住處、事件、NPC 都是設計書轉出來的內容）</small>
+                <small>緋夜城 2069・規則包加上正式基本世界（街區、商店、打工、住處、事件、NPC 都是正式內容）</small>
                 <small v-if="worldKind === 'formal'" data-builtin-report :class="{ why: !builtinOk }">載入報告：<template v-for="(p, i) in builtinRows" :key="p.id"><template v-if="i">・</template>{{ p.name }} {{ p.applied }} 筆</template>・{{ builtinOk ? '0 錯' : '有問題，看世界編輯器的檢查' }}</small>
               </span>
               <button type="button" class="btn sm" role="radio" :aria-checked="worldKind === 'formal'" :class="{ on: worldKind === 'formal' }" data-world="formal" @click="pickWorld('formal')">{{ worldKind === 'formal' ? '已選' : '選這個' }}</button>
@@ -617,7 +617,7 @@ const startRows = computed(() => {
               </template>
             </section>
             <section class="lgrp cut-sm derived" data-derived>
-              <h4>改造與風格<Hint>這三樣不在這裡選，由你身上真的有的東西推出來（NPC_SYSTEM 13.11 節的模板）：外露的義體看第 6 步裝的義體與牌子，獸化看第 6 步裝的獸耳與尾巴（系也在那裡選），風格看第 9 步的穿著（加上出身白給的那一套日常服裝）。要改，回那兩步改。</Hint></h4>
+              <h4>改造與風格<Hint>這三樣不在這裡選，由你身上真的有的東西推出來：外露的義體看第 6 步裝的義體與牌子，獸化看第 6 步裝的獸耳與尾巴（系也在那裡選），風格看第 9 步的穿著（加上出身白給的那一套日常服裝）。要改，回那兩步改。</Hint></h4>
               <div class="dl"><span class="k">外露的義體</span>
                 <p v-for="(t, i) in derived.cyber" :key="i">{{ t }}</p><p v-if="!derived.cyber.length" class="empty-note">看不出來：沒有裝看得見的義體。</p></div>
               <div class="dl"><span class="k">獸化</span>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { defaultOption, type HereOption } from '../lib/here'
+import { askingHere, defaultOption, runHere, type HereOption } from '../lib/here'
 
 /**
  * 「這裡」的選單（UI.md 1.1 節的到達規則）：到了就列出來，不自動執行。預設選項黃框、帶 E 的鍵帽；
@@ -17,6 +17,17 @@ const def = computed(() => defaultOption(props.options))
 function click(o: HereOption) {
   const why = whyOf(o)
   if (why) { ui.toast(why, 'warn'); return }
+  runHere(o)
+}
+/** 這個選單有人在問「確定嗎」；選項不見了或換了一批（換了地方）就取消 */
+const asking = computed(() => (askingHere.value && props.options.some(o => o.id === askingHere.value!.id) ? askingHere.value : null))
+watch(() => props.options.map(o => o.id).join('|'), () => { if (askingHere.value && !props.options.some(o => o.id === askingHere.value!.id) && !asking.value) askingHere.value = null })
+function yes() {
+  const o = asking.value
+  if (!o) return
+  const why = whyOf(o)
+  askingHere.value = null
+  if (why) { ui.toast(why, 'warn'); return }
   o.run()
 }
 </script>
@@ -28,6 +39,10 @@ function click(o: HereOption) {
       <kbd v-if="def && o.id === def.id" class="ekey" aria-hidden="true">E</kbd>
       <span class="nm">{{ o.name }}</span><small v-if="o.sub" class="sub">{{ o.sub }}</small>
     </button>
+    <div v-if="asking" class="ask" role="alertdialog" aria-label="確認" data-here-confirm>
+      <p>{{ asking.confirm }}</p>
+      <div class="go"><button type="button" class="btn sm pri" data-here-yes @click="yes">確定</button><button type="button" class="btn sm ghost" data-here-no @click="askingHere = null">取消</button></div>
+    </div>
   </div>
 </template>
 
@@ -39,4 +54,7 @@ function click(o: HereOption) {
 .hopt.auto { box-shadow: inset 0 0 0 2px var(--ap); background: color-mix(in srgb, var(--ap) 16%, var(--bg-2)); }
 .hopt .sub { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 .ekey { flex: none; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 5px; background: var(--ap); color: #17111F; font: 900 var(--fs-label) var(--mono); box-shadow: 0 2px 0 #9b7a26; }
+.ask { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: color-mix(in srgb, var(--warn) 16%, var(--bg-2)); box-shadow: inset 3px 0 0 var(--warn); max-width: 880px; flex-basis: 100%; }
+.ask p { margin: 0; font-size: var(--fs-ui); font-weight: 700; overflow-wrap: anywhere; }
+.ask .go { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 </style>

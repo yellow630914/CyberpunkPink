@@ -5,6 +5,9 @@ import Hint from '../Hint.vue'
 import KnobRow from './KnobRow.vue'
 import OwnedList from './OwnedList.vue'
 import StartMoney from './StartMoney.vue'
+import PickBar from './PickBar.vue'
+import ItemInfo from '../ItemInfo.vue'
+import { NO_FILTER, arrange, slotChoices, type PickFilter, type PickSort } from '../../lib/gearPickView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { CATEGORY_NAME, CAT_COLOR } from '../../lib/skillView'
@@ -31,7 +34,7 @@ const summary = computed(() => eng.creation.summary(props.draft))
 const blocks = computed(() => eng.creation.stepBlocks(props.draft, 'cyber'))
 const owned = computed(() => summary.value.owned)
 
-interface Card { id: string; name: string; brand: string; grade: number; desc: string; part: string; needsSide: boolean; points: number; sink: number; /** 這個出身現在買不得的原因（引擎的目錄） */ block: string | null }
+interface Card { id: string; name: string; brand: string; grade: number; desc: string; part: string; slots: string[]; price: number; category: string; needsSide: boolean; points: number; sink: number; /** 這個出身現在買不得的原因（引擎的目錄） */ block: string | null }
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 /** 買得到什麼是引擎的 creationCatalog（各功能回答、依等級與價錢排好）；沉溺成本與左右是引擎的報價與設計圖 */
 const catalog = computed(() => eng.creation.catalog(props.draft))
@@ -39,10 +42,22 @@ const cardOf = (row: CatalogRow, isBridge: boolean): Card | null => {
   const bp = eng.creation.blueprint(row.id)
   if (!bp) return null
   const one = eng.creation.lone(props.draft, 'cyber', { blueprint: row.id, ...(bp.needsSide ? { side: 'l' as const } : {}), ...(isBridge ? { bridge: true } : {}) })
-  return { id: row.id, name: row.name, brand: brandName(row.brand), grade: row.grade, desc: row.desc, part: isBridge ? '橋' : eng.creation.partName(bp.slot, 'l').replace(/^左/, ''), needsSide: bp.needsSide, points: one.points, sink: one.sink, block: row.block }
+  return { id: row.id, name: row.name, brand: brandName(row.brand), grade: row.grade, desc: row.desc, part: isBridge ? '橋' : eng.creation.partName(bp.slot, 'l').replace(/^左/, ''), slots: row.slots ?? (bp.slot ? [bp.slot] : []), price: row.price, category: isBridge ? 'bridge' : 'cyber', needsSide: bp.needsSide, points: one.points, sink: one.sink, block: row.block }
 }
 const bridges = computed(() => catalog.value.bridges.map((r) => cardOf(r, true)).filter((c): c is Card => c !== null))
 const others = computed(() => catalog.value.cyber.map((r) => cardOf(r, false)).filter((c): c is Card => c !== null))
+
+// ---- 排序與篩選（0bb：和第 9 步同一個 PickBar 與 lib/gearPickView；橋與其他義體一起篩）----
+const sort = ref<PickSort>('default')
+const filter = ref<PickFilter>({ ...NO_FILTER })
+const allCards = computed(() => [...bridges.value, ...others.value])
+/** 部位的順序：目錄裡第一次出現的順序（引擎的目錄已經排好） */
+const slotOrder = computed(() => [...new Set(allCards.value.flatMap((c) => c.slots))])
+const slotOpts = computed(() => slotChoices(allCards.value, slotOrder.value))
+const bridgesShown = computed(() => arrange(bridges.value, sort.value, filter.value, slotOrder.value))
+const othersShown = computed(() => arrange(others.value, sort.value, filter.value, slotOrder.value))
+const resetPick = () => { sort.value = 'default'; filter.value = { ...NO_FILTER } }
+const SORTS: PickSort[] = ['default', 'slot', 'price', 'points']
 /** 出身的建議組合（引擎的 suggestedKit）：換成建議的橋與義體；超過點數而裁掉的引擎說是哪幾件 */
 const kit = computed(() => eng.creation.suggested(props.draft))
 const trimmedNote = ref('')
@@ -93,12 +108,17 @@ const capacity = computed(() => summary.value.capacity)
     <div class="cols">
       <div>
         <div v-if="kit.has" class="go left"><button type="button" class="btn sm pri" data-act="suggest-cyber" @click="useKit">出身的建議組合</button><small v-if="trimmedNote" class="note-line" data-kit-trimmed>{{ trimmedNote }}</small></div>
+        <PickBar v-model:sort="sort" v-model:filter="filter" :slot-opts="slotOpts" :sorts="SORTS" @reset="resetPick" />
+        <p v-if="!bridgesShown.length && !othersShown.length" class="empty-note" data-pick-empty>沒有符合的東西。<button type="button" class="btn sm ghost" @click="resetPick">清除篩選</button></p>
         <p class="setgrp">橋・選一座<Hint>橋決定四類技能的容量（現實／內海／社交／媒體）。企業出身才選得到那家企業的橋；也可以不要橋，但要先看過後果。</Hint></p>
         <div class="grid2">
-          <button v-for="c in bridges" :key="c.id" type="button" class="lrow pick" :class="{ on: bridgeOn(c.id), 'is-unavailable': !!bridgeBlock(c.id) }" :title="bridgeBlock(c.id) ?? undefined" :data-bridge="c.id" :aria-pressed="bridgeOn(c.id)" @click="pickBridge(c.id)">
-            <span class="grow"><b>{{ c.name }}</b><small>{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><small v-if="bridgeBlock(c.id)" class="why" data-why>{{ bridgeBlock(c.id) }}</small></span>
-            <b class="pt mono" data-points>{{ c.points }}</b>
-          </button>
+          <div v-for="c in bridgesShown" :key="c.id" class="pickwrap">
+            <button type="button" class="lrow pick" :class="{ on: bridgeOn(c.id), 'is-unavailable': !!bridgeBlock(c.id) }" :title="bridgeBlock(c.id) ?? undefined" :data-bridge="c.id" :aria-pressed="bridgeOn(c.id)" @click="pickBridge(c.id)">
+              <span class="grow"><b>{{ c.name }}</b><small>{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><small v-if="bridgeBlock(c.id)" class="why" data-why>{{ bridgeBlock(c.id) }}</small></span>
+              <b class="pt mono" data-points>{{ c.points }}</b>
+            </button>
+            <ItemInfo :id="c.id" fold />
+          </div>
           <button type="button" class="lrow pick" :class="{ on: props.bridge === null }" data-bridge="none" :aria-pressed="props.bridge === null" @click="askNoBridge">
             <span class="grow"><b>沒有橋</b><small>不裝橋：選之前會先說明後果。</small></span><b class="pt mono">0</b>
           </button>
@@ -111,8 +131,8 @@ const capacity = computed(() => summary.value.capacity)
 
         <p class="setgrp">其他義體<Hint>每一件照常算沉溺的下限：開場改得越多，沉溺的起點越高。手臂與腿要選左右。</Hint></p>
         <div class="grid2">
-          <div v-for="c in others" :key="c.id" class="lrow pick" :class="{ on: sides(c).some((s) => cyberOn(c.id, s)) }" :data-cyber="c.id">
-            <span class="grow"><b>{{ c.name }}</b><small>{{ c.part }}・{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small></span>
+          <div v-for="c in othersShown" :key="c.id" class="lrow pick" :class="{ on: sides(c).some((s) => cyberOn(c.id, s)) }" :data-cyber="c.id">
+            <span class="grow"><b>{{ c.name }}</b><small>{{ c.part }}・{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><ItemInfo :id="c.id" fold /></span>
             <span class="sidebtns">
               <button v-for="s in sides(c)" :key="s ?? 'x'" type="button" class="btn sm" :class="{ pri: cyberOn(c.id, s), 'is-unavailable': !!cyberBlock(c.id, s) }" v-bind="unavailable(cyberBlock(c.id, s))" :data-pick="`${c.id}${s ? ':' + s : ''}`" :aria-pressed="cyberOn(c.id, s)" @click="pickCyber(c.id, s)">{{ cyberOn(c.id, s) ? '拿掉' : '選' }}{{ sideName(s) }}</button>
             </span>
@@ -140,6 +160,8 @@ const capacity = computed(() => summary.value.capacity)
 <style scoped>
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-5); align-items: start; }
 .pick { margin-bottom: var(--space-2); }
+.pickwrap { min-width: 0; }
+.pickwrap > .pick { width: 100%; margin-bottom: 0; }
 .pick small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .pick .why { color: var(--warn); }
 .pt { font-size: var(--fs-md); color: var(--ap); min-width: 26px; text-align: right; }

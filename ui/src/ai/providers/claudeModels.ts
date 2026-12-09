@@ -49,6 +49,6 @@ export function claudeModelInfo(model: string): ClaudeModelInfo {
 /** 設定頁的模型建議：兩款預設的放最前面（DECISIONS「M7 第二批裁決」第 8 條）。 */
 export const CLAUDE_MODEL_HINTS: Array<{ id: string; note?: string }> = [
   { id: 'claude-sonnet-5-5', note: '預設的主力' },
-  { id: 'claude-haiku-5-5', note: '便宜的任務用（AI_TASKS 第 4 節標「小」的）' },
+  { id: 'claude-haiku-5-5', note: '便宜的任務用（標「小」的那些）' },
   { id: 'claude-opus-5-5' },
 ]

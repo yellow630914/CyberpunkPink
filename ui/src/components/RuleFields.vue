@@ -24,7 +24,7 @@ function step(k: 'xpMult' | 'billMult' | 'moneyMult', d: number, lo: number, hi:
   if (k === 'billMult') s.billRule = (Object.entries(PRESET_MULT).find(([, m]) => m === v)?.[0] as BillPreset | undefined) ?? s.billRule
 }
 const multRows = computed(() => [
-  { k: 'xpMult' as const, name: '歷練倍率', lo: 0.5, hi: 2, hint: '乘在所有的歷練點上，和難度無關（CORE_RULES 第 7 節）。' },
+  { k: 'xpMult' as const, name: '歷練倍率', lo: 0.5, hi: 2, hint: '乘在所有的歷練點上，和難度無關。' },
   { k: 'moneyMult' as const, name: '報酬與戰利品的錢', lo: 0.1, hi: 3, hint: '委託的報酬與戰利品的錢；和難度無關。' },
 ])
 void props

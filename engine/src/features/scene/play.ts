@@ -2183,7 +2183,7 @@ export class Play {
     if (both && both.parts.every((part) => this.s.links.some((l) => l.mine === part || l.theirs === part))) {
       const n = rollDie(this.dice, parseDie(both.load) ?? NO_DIE)
       this.hurt(pc, n, pc)
-      this.beats.push(beat(pc, `前後兩處都被連著，這一回合自己的感載多了 ${n} 點。`, 'solo.both_links', { load: n, pose: pose!.id }))
+      this.beats.push(beat(pc, `私處與後庭都被連著，這一回合自己的感載多了 ${n} 點。`, 'solo.both_links', { load: n, pose: pose!.id }))
       if (this.ended) return
     }
     if (pose?.upkeep?.pace) this.addFit(pose.upkeep.pace, pc)

@@ -240,7 +240,7 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
           <span v-for="l in linkNames" :key="l.id" class="tag mint" data-stage-link>{{ l.name }}</span>
           <span v-if="!linkNames.length" class="t-fine">還沒有拿到連動。</span>
         </section>
-        <section v-if="v.city" class="panel cut pad evt" data-event><span class="k">城市事件・{{ v.slot }}</span><b data-event-name>{{ v.city.name }}</b><span class="t-fine" data-event-text>{{ v.city.text }}</span><Hint>每回合開始翻一張，只影響這一回合。OPINION 5.3 節。</Hint></section>
+        <section v-if="v.city" class="panel cut pad evt" data-event><span class="k">城市事件・{{ v.slot }}</span><b data-event-name>{{ v.city.name }}</b><span class="t-fine" data-event-text>{{ v.city.text }}</span><Hint>每回合開始翻一張，只影響這一回合。</Hint></section>
 
         <OpBribe v-if="v.pending === 'bribe'" :v="v" :busy="working" @answer="answerBribe" />
         <OpVisit v-if="v.pending === 'visit' || showVisitResult" :v="v" :busy="working" @resolve="resolveVisit" @dismiss="visitSeen = visitKey" />

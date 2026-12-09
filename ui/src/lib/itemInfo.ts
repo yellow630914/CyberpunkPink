@@ -1,0 +1,227 @@
+/**
+ * 義體與裝備的詳細性能與功用（0bb）：把引擎的內容（設計圖、物品、零件）整理成「規格、一直生效的效果、戰鬥裡的行動、道具的用法」幾塊字。
+ * 純函式，只整理與排版：數字都是內容上寫的或引擎給的（武器與護甲的合計是引擎的 stockFacts），這裡不判斷、不算規則。
+ * 建角、背包、裝備、商店、診所共用同一份（元件 `ItemInfo.vue`）。
+ */
+import type { BattleWeapon, ItemEntry } from '@engine/src'
+import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
+import type { BattleDef } from '@engine/src/features/cyberware'
+import type { PassiveEffect } from '@engine/src'
+import { effectText, modName, signed, statName, type EffectNames } from './bodyView'
+import { CATEGORY_NAMES, legalName, slotName, weaponLines } from './gearView'
+import { partStatRows, partTags } from './partsView'
+import { fmt } from './price'
+import { categoryName } from './displayName'
+
+/** 一件東西的內容來源（store 的 gear.info 回的；不管是設計圖、物品還是零件，只會有一個） */
+export interface InfoSource {
+  blueprint?: BlueprintEntry
+  item?: ItemEntry
+  part?: PartEntry
+  /** 引擎算的原廠組合數字（武器、護甲） */
+  facts?: { weapon?: BattleWeapon; armor?: number }
+  /** 義體的戰鬥欄位（引擎的 readBattle 讀過的） */
+  battle?: BattleDef
+  /** 不是設計圖、物品、零件的內容（甲板、構裝、SKIN）：只有名字與說明這幾欄 */
+  other?: { kind: string; name: string; desc: string; grade: number; brand?: string; price?: number; legal?: string }
+}
+
+export interface InfoNames extends EffectNames {
+  /** 狀態名（沒有就退回 id） */
+  status(id: string): string | undefined
+  /** 牌子名 */
+  brand(id: string): string
+  /** 內容的名字（武器類型、零件類型……） */
+  content(kind: string, id: string): string | undefined
+  /** 零件類型的名字 */
+  partType(type: string): string
+}
+
+export interface InfoRow { key: string; label: string; value: string }
+export interface InfoAction { key: string; name: string; cost: string; text: string }
+
+export interface ItemInfo {
+  kind: 'blueprint' | 'item' | 'part'
+  name: string
+  desc: string
+  /** 種類的白話（武器、護甲、義體、橋、甲板、飾品、零件……） */
+  typeName: string
+  grade: number
+  rows: InfoRow[]
+  tags: string[]
+  /** 一直生效的效果（被動）：每條一行 */
+  effects: string[]
+  /** 戰鬥裡多出來的行動：名字、花費、做什麼 */
+  actions: InfoAction[]
+  /** 戰鬥裡的開關、隨感載的修正、對特定對手的修正、藥泵 */
+  extras: string[]
+  /** 道具的用法（戰鬥中從快取格拿出來用）與無人機 */
+  uses: string[]
+  /** 都沒有功用可寫（只是穿著或材料）時，畫面說一句 */
+  plain: boolean
+}
+
+export const INVASIVENESS_NAME: Record<string, string> = { surface: '表層', light: '輕度', invasive: '侵入', heavy: '重度', extreme: '極端' }
+export const LOCK_NAME: Record<string, string> = { subscription: '訂閱制（斷繳就鎖）', contract: '合約制（違約就鎖）' }
+export const USE_TARGET_NAME: Record<string, string> = { self: '自己', ally: '一位盟友', foe: '一個敵人', ally_slot: '盟友的位置', foe_slot: '敵人的位置', slot: '一個位置' }
+export const DRONE_NAME: Record<string, string> = { attack: '攻擊型', shield: '護盾型', scout: '偵察型', medic: '醫療型', jammer: '干擾型' }
+const GEAR_NAME: Record<string, string> = { shallow: '淺層', standard: '標準', deep: '深層', full: '全開' }
+const WEIGHT_CLASS: Record<string, string> = { light: '輕', medium: '中', heavy: '重' }
+const OP_NAME: Record<string, string> = {
+  attack: '攻擊', strike: '打擊', damage: '傷害', load: '感載', heal: '回復生命', vent: '散熱', afterglow: '餘韻', status: '施加狀態', unstatus: '解除狀態', cleanse: '清除負面狀態',
+  steal: '偷走狀態', flip: '翻轉狀態', detonate: '引爆', soft_cover: '丟出煙霧或軟掩護', check: '檢定', shift: '推拉位置', move: '移動', swap: '換位', cover: '掩護', ap: '行動點',
+  mag: '彈匣', mag_cap: '彈匣上限', layers_max: '餘韻層數上限', pool: '資源池', implant: '義體開關', revive: '救起', wound: '處理傷勢', out: '退出戰鬥', field: '改變場地', reveal: '揭露',
+  order: '下令', sink: '沉溺', throw: '投擲', subdue: '制伏', bind: '束縛', decoy: '誘餌', tease: '挑逗', buff: '增益', branch: '分支', one_of: '擇一', drug: '用藥',
+}
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const row = (key: string, label: string, value: string): InfoRow => ({ key, label, value })
+
+/** 一個戰鬥效果（item.use 或義體的行動裡的一項）寫成一小句：名字加內容上寫的數字、狀態、回合 */
+export function opText(e: Record<string, unknown>, names: Pick<InfoNames, 'status'>): string {
+  const op = typeof e.op === 'string' ? e.op : '?'
+  const parts: string[] = []
+  if (isNum(e.amount)) parts.push(signed(e.amount))
+  else if (typeof e.amount === 'string') parts.push(e.amount === 'full' ? '全滿' : e.amount)
+  if (isNum(e.hp)) parts.push(`${e.hp} 點`)
+  if (isNum(e.layers)) parts.push(`${e.layers} 層`)
+  if (isNum(e.levels)) parts.push(`${e.levels} 級`)
+  if (typeof e.status === 'string') parts.push(names.status(e.status) ?? e.status)
+  if (isNum(e.stacks)) parts.push(`${e.stacks} 層`)
+  if (isNum(e.count)) parts.push(`${e.count} 個`)
+  if (isNum(e.rounds)) parts.push(`${e.rounds} 回合`)
+  if (isNum(e.turns)) parts.push(`${e.turns} 回合`)
+  if (isNum(e.n)) parts.push(`${e.n} 格`)
+  return `${OP_NAME[op] ?? op}${parts.length ? ` ${parts.join('・')}` : ''}`
+}
+const opsText = (ops: readonly Record<string, unknown>[] | undefined, names: Pick<InfoNames, 'status'>): string => (ops ?? []).map((o) => opText(o, names)).join('；')
+
+const effectsOf = (list: unknown, names: EffectNames): string[] => (Array.isArray(list) ? (list as PassiveEffect[]).map((e) => effectText(e, names)) : [])
+
+function battleLines(b: BattleDef, names: InfoNames): { actions: InfoAction[]; extras: string[] } {
+  const actions: InfoAction[] = b.actions.map((a) => ({
+    key: a.id, name: a.name,
+    cost: [`${a.ap} 點行動點`, a.uses?.turn ? `每回合 ${a.uses.turn} 次` : '', a.uses?.battle ? `每場 ${a.uses.battle} 次` : '', a.jammable ? '斷藥時不能用' : ''].filter(Boolean).join('・'),
+    text: opsText(a.do, names),
+  }))
+  const extras: string[] = []
+  if (b.toggle) {
+    const up = typeof b.toggle.upkeep === 'number' ? `每回合開始感載 ${signed(b.toggle.upkeep)}` : `每回合開始感載：${Object.entries(b.toggle.upkeep).map(([g, n]) => `${GEAR_NAME[g] ?? g} ${signed(n as number)}`).join('、')}`
+    const mods = b.toggle.mods.map((m) => `${modName(m.mod)} ${signed(m.amount)}${m.layer ? `（${m.layer === 'meat' ? '現實' : '內海'}）` : ''}`).join('、')
+    extras.push(`開關「${b.toggle.name}」：開著時${up}${b.toggle.levels ? '，開的時候選同步檔位' : ''}${mods ? `；${mods}` : ''}`)
+  }
+  for (const s of b.scaling) extras.push(`每 ${s.per_load} 點感載：${modName(s.mod)} ${signed(s.amount)}${s.tags?.includes('melee') ? '（拿近戰武器時）' : ''}`)
+  for (const v of b.vs) extras.push(`對手帶「${v.other_tags.join('、')}」時：${modName(v.mod)} ${signed(v.amount)}`)
+  if (b.pump) extras.push(`藥泵：${b.pump.doses ? `一座放 ${b.pump.doses} 劑` : '一座放規則表的劑數'}`)
+  return { actions, extras }
+}
+
+function weaponRows(w: BattleWeapon, names: InfoNames, withHit: boolean): InfoRow[] {
+  const out: InfoRow[] = []
+  const cls = names.content('weapon_class', w.class)
+  if (cls) out.push(row('class', '類型', cls))
+  for (const l of weaponLines(w)) if (withHit || l.label !== '命中') out.push(row(`w.${l.label}`, l.label, l.value))
+  if (w.far) out.push(row('w.far', '遠處', `距離 ${w.far.beyond} 以上 ${w.far.dice}d6`))
+  return out
+}
+
+/** 一件東西整理成畫面要的資料；內容查不到是 null */
+export function itemInfoOf(src: InfoSource, names: InfoNames): ItemInfo | null {
+  if (src.blueprint) return blueprintInfo(src, src.blueprint, names)
+  if (src.item) return itemInfo(src.item, names)
+  if (src.part) return partInfo(src.part, names)
+  if (src.other) return otherInfo(src.other, names)
+  return null
+}
+
+function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): ItemInfo {
+  const rows: InfoRow[] = []
+  const isBridge = bp.kind === 'cyberware' && bp.slot === 'bridge'
+  const typeName = isBridge ? '橋' : bp.kind === 'cyberware' ? (bp.deck ? '甲板' : '義體') : CATEGORY_NAMES[bp.kind] ?? categoryName(bp.kind)
+  if (bp.brand) rows.push(row('brand', '牌子', names.brand(bp.brand)))
+  rows.push(row('legal', '合法性', legalName(bp.legal)))
+  if (isNum(bp.size)) rows.push(row('size', '大小', String(bp.size)))
+  if (isNum(bp.weight) && bp.weight > 0) rows.push(row('weight', '重量', String(bp.weight)))
+  if (isNum(bp.price)) rows.push(row('price', '價錢', fmt(bp.price)))
+  if (bp.kind === 'weapon') {
+    if (bp.carry) rows.push(row('carry', '帶在', slotName(bp.carry)))
+    if (src.facts?.weapon) rows.push(...weaponRows(src.facts.weapon, names, true))
+  }
+  if (bp.kind === 'armor') {
+    if (src.facts?.armor !== undefined) rows.push(row('armor', '護甲', String(Math.floor(src.facts.armor))))
+    if (bp.covers?.length) rows.push(row('covers', '佔格', bp.covers.map(slotName).join('、')))
+    if (bp.weight_class) rows.push(row('wclass', '重量級', WEIGHT_CLASS[bp.weight_class] ?? bp.weight_class))
+  }
+  if (isNum(bp.conceal) && bp.conceal > 0) rows.push(row('conceal', '藏匿量', String(bp.conceal)))
+  if (isNum(bp.conceal_add) && bp.conceal_add > 0) rows.push(row('conceal_add', '內藏槽', `+${bp.conceal_add}`))
+  if (isNum(bp.quick) && bp.quick > 0) rows.push(row('quick', '快取格', `+${bp.quick}`))
+  if (bp.kind === 'cyberware') {
+    if (bp.slot) rows.push(row('part', '部位', slotName(bp.slot)))
+    if (bp.invasiveness) rows.push(row('invasiveness', '侵入度', INVASIVENESS_NAME[bp.invasiveness] ?? bp.invasiveness))
+    if (isNum(bp.sink_cost)) rows.push(row('sink', '沉溺成本', String(bp.sink_cost)))
+    rows.push(row('needs_bridge', '需要橋', bp.needs_bridge === false ? '不需要' : '需要'))
+    if (bp.lock) rows.push(row('lock', '授權鎖', LOCK_NAME[bp.lock] ?? bp.lock))
+    if (isNum(bp.upkeep_weekly) && bp.upkeep_weekly > 0) rows.push(row('upkeep', '每週維護', fmt(bp.upkeep_weekly)))
+    if (bp.bridge?.tuning_slots !== undefined) rows.push(row('tuning', '調校槽', String(bp.bridge.tuning_slots)))
+    if (bp.deck) {
+      rows.push(row('deck.slots', '程式槽', String(bp.deck.slots)), row('deck.firewall', '防火牆', String(bp.deck.firewall)))
+      if (bp.deck.ram?.max !== undefined) rows.push(row('deck.ram', 'RAM', `${bp.deck.ram.max}${bp.deck.ram.regen !== undefined ? `（每回合回 ${bp.deck.ram.regen}）` : ''}`))
+      if (bp.deck.cooling !== undefined) rows.push(row('deck.cooling', '散熱', String(bp.deck.cooling)))
+    }
+  }
+  const b = src.battle ? battleLines(src.battle, names) : { actions: [], extras: [] }
+  const effects = effectsOf(bp.effects, names)
+  const need = [...(bp.require ?? []), ...(bp.optional ?? [])]
+  const tags: string[] = []
+  if (need.length) tags.push(...new Set(need.map((n) => names.partType(n.type))))
+  return {
+    kind: 'blueprint', name: bp.name, desc: bp.desc ?? '', typeName, grade: bp.grade, rows, tags, effects, actions: b.actions, extras: b.extras, uses: [],
+    plain: effects.length === 0 && b.actions.length === 0 && b.extras.length === 0 && bp.kind !== 'weapon' && bp.kind !== 'armor' && !bp.deck && !bp.bridge,
+  }
+}
+
+function itemInfo(it: ItemEntry, names: InfoNames): ItemInfo {
+  const rows: InfoRow[] = []
+  rows.push(row('legal', '合法性', legalName(it.legal)))
+  rows.push(row('size', '大小', String(it.size)))
+  if (isNum(it.weight) && it.weight > 0) rows.push(row('weight', '重量', String(it.weight)))
+  if (isNum(it.price)) rows.push(row('price', '價錢', fmt(it.price)))
+  if (it.covers?.length) rows.push(row('covers', '佔格', it.covers.map(slotName).join('、')))
+  if (isNum(it.exposure)) rows.push(row('exposure', '曝露度', String(it.exposure)))
+  if (it.long) rows.push(row('long', '長外套', '是'))
+  if (isNum((it as { conceal?: number }).conceal) && (it as { conceal?: number }).conceal! > 0) rows.push(row('conceal', '藏匿量', `+${(it as { conceal?: number }).conceal}`))
+  if (it.use) rows.push(row('consumable', '用法', it.consumable === false ? '可重複使用' : '用掉就沒了'))
+  const effects = effectsOf(it.effects, names)
+  const uses: string[] = []
+  if (it.use) {
+    const u = it.use
+    uses.push(`戰鬥中從快取格拿出來用：${u.ap} 點行動點${u.ap_other !== undefined ? `（替旁人用 ${u.ap_other} 點）` : ''}，對象：${USE_TARGET_NAME[u.target] ?? u.target}${u.range ? `，距離 ${u.range[0]}～${u.range[1]}` : ''}`)
+    const what = opsText(u.effects, names)
+    if (what) uses.push(`效果：${what}`)
+  }
+  if (it.drone) uses.push(`無人機：${DRONE_NAME[it.drone.kind] ?? it.drone.kind}・${it.drone.grade} 級${it.drone.net ? '（內海的守衛程式）' : ''}${it.drone.ram ? `，RAM ${it.drone.ram}` : ''}`)
+  const tags = [...(it.tags ?? [])]
+  return {
+    kind: 'item', name: it.name, desc: it.desc ?? '', typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses,
+    plain: effects.length === 0 && uses.length === 0,
+  }
+}
+
+function partInfo(p: PartEntry, names: InfoNames): ItemInfo {
+  const rows: InfoRow[] = [row('type', '類型', names.partType(p.type)), row('brand', '牌子', p.brand ? names.brand(p.brand) : '—'), row('legal', '合法性', legalName(p.legal)), row('size', '大小', String(p.size))]
+  if (isNum(p.weight) && p.weight > 0) rows.push(row('weight', '重量', String(p.weight)))
+  if (isNum(p.price)) rows.push(row('price', '價錢', fmt(p.price)))
+  rows.push(row('cells', '格數', String(p.cells)))
+  for (const r of partStatRows(p)) rows.push(row(`stat.${r.key}`, r.name, r.text))
+  for (const [k, v] of Object.entries(p.drawback ?? {})) if (isNum(v) && v !== 0) rows.push(row(`drawback.${k}`, `代價・${statName(k)}`, signed(v)))
+  const effects = effectsOf(p.effects, names)
+  return { kind: 'part', name: p.name, desc: p.desc ?? '', typeName: `零件・${names.partType(p.type)}`, grade: p.grade, rows, tags: partTags(p), effects, actions: [], extras: [], uses: [], plain: false }
+}
+
+function otherInfo(o: NonNullable<InfoSource['other']>, names: InfoNames): ItemInfo {
+  const rows: InfoRow[] = []
+  if (o.brand) rows.push(row('brand', '牌子', names.brand(o.brand)))
+  if (o.legal) rows.push(row('legal', '合法性', legalName(o.legal)))
+  if (isNum(o.price)) rows.push(row('price', '價錢', fmt(o.price)))
+  return { kind: 'item', name: o.name, desc: o.desc, typeName: CATEGORY_NAMES[o.kind] ?? categoryName(o.kind), grade: o.grade, rows, tags: [], effects: [], actions: [], extras: [], uses: [], plain: false }
+}

@@ -197,7 +197,7 @@ export const DEFAULT_SHOP_KINDS: readonly ShopKindEntry[] = [
       { id: 'favor', name: '一個小人情', chance: 0.2, effects: [{ kind: 'owed_to_pc', who: '$guest', size: 'small' }] },
       { id: 'regular', name: '一位客人的好感', chance: 0.3, effects: [{ kind: 'affinity', key: '$guest', amount: 1 }] },
     ],
-    stages: STAGES2, note: '派工可以多派一個人（away 讀條件 has_shop { kind: bar }）',
+    stages: STAGES2, note: '派工可以多派一個人',
   },
   {
     id: 'clinic', name: '診所', districts: ['hive', 'kabuki42', 'oldport'], fitting: 15000, base: 900, check: { attr: 'tech', skill: 'medicine' }, manager: { skill: 'medicine', min: 3 },
@@ -206,7 +206,7 @@ export const DEFAULT_SHOP_KINDS: readonly ShopKindEntry[] = [
       { id: 'lesson', name: '一次請教的機會', chance: 0.25, effects: [{ kind: 'clue', from: 'shop_lesson' }] },
       { id: 'free_treat', name: '替名冊上的人免費治療', chance: 0.2, effects: [{ kind: 'free_treat' }] },
     ],
-    stages: STAGES2, note: '自己與名冊的治療、手術 −30%（medical 讀條件 has_shop { shop: clinic }；名冊上的人免費治療是顧班的獎勵，效果 free_treat）；沒有執照（旗標 clinic_license）就是黑診所：市警的上門機率加成',
+    stages: STAGES2, note: '自己與名冊的治療、手術 −30%；名冊上的人免費治療是顧班的獎勵；沒有執照就是黑診所：市警的上門機率加成',
   },
   {
     id: 'doll', name: '小型人偶館', districts: ['kabuki42'], fitting: 20000, base: 1500, check: { attr: 'charm', skill: ['negotiate', 'seduce'] }, tags: ['puppet_amnesia'],
@@ -222,7 +222,7 @@ export const DEFAULT_SHOP_KINDS: readonly ShopKindEntry[] = [
       { id: 'insight', name: '一點體悟', chance: 0.15, effects: [{ kind: 'insight', amount: 1 }] },
     ],
     stages: [...STAGES2, { name: '常客與熟人', need: { hours: 72, extra: { kind: 'fame', min: 20 } }, tags: ['puppet_amnesia'] }],
-    note: '伊甸園敵對值每週 +2，除非蜜糖會好感 40 以上，或接受加盟（旗標 eden_franchise：敵對值不漲，抽三成營收）',
+    note: '伊甸園敵對值每週 +2，除非蜜糖會好感 40 以上，或接受加盟（敵對值不漲，抽三成營收）',
   },
   {
     id: 'relay', name: '轉播站', fitting: 10000, base: 200, check: { attr: 'charm', skill: 'perform' },
@@ -230,7 +230,7 @@ export const DEFAULT_SHOP_KINDS: readonly ShopKindEntry[] = [
       { id: 'subs', name: '一批訂閱', chance: 0.4, effects: [{ kind: 'subs', amount: 5 }] },
       { id: 'footage', name: '一段素材', chance: 0.3, effects: [{ kind: 'footage', type: 'street', quality: 2, title: '轉播站裡拍到的畫面', origin: 'own' }] },
     ],
-    stages: STAGES2, note: '棚內設備每類放兩件（衍生數值 studio_slots 是 2）；頻道的據點；剪片的地點（條件 at_own_shop { kind: relay }）',
+    stages: STAGES2, note: '棚內設備每類放兩件；頻道的據點；剪片的地點',
   },
   {
     id: 'workshop', name: '同人工坊', districts: ['hive', 'sakuramachi'], fitting: 6000, base: 500, check: { attr: 'tech', skill: 'mechanics' },
@@ -241,7 +241,7 @@ export const DEFAULT_SHOP_KINDS: readonly ShopKindEntry[] = [
       { id: 'blueprint', name: '一張設計圖的線索', chance: 0.2, effects: [{ kind: 'clue', from: 'shop_blueprint' }] },
       { id: 'circle', name: '同人眾的好感', chance: 0.25, effects: [{ kind: 'favor', key: 'doujin', amount: 1 }] },
     ],
-    stages: STAGES2, note: '每週六同人夜市有攤位；站在自己的工坊裡就是同人社團的委託台、每天都能訂做與取貨（unreg 讀條件 at_own_shop { shop: workshop }）',
+    stages: STAGES2, note: '每週六同人夜市有攤位；站在自己的工坊裡就是同人社團的委託台、每天都能訂做與取貨',
   },
 ]
 

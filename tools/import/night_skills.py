@@ -47,7 +47,7 @@ USE_WORD = {'passive': '被動', 'reaction': '反應', 'talk': '說話', 'active
 ID_RE = re.compile(r'^nt_[a-z0-9_]+$')
 
 # 部位（NIGHT_LESSONS 體位一覽下面「部位 id」那一條；DATA 1 節的尾、觸手）。「手」是兩手都可以：hand_l、hand_r。
-PART = {'口': ['mouth'], '手': ['hand_l', 'hand_r'], '左手': ['hand_l'], '右手': ['hand_r'], '胸': ['chest'], '前': ['front'], '後': ['back'],
+PART = {'口': ['mouth'], '手': ['hand_l', 'hand_r'], '左手': ['hand_l'], '右手': ['hand_r'], '胸': ['chest'], '私處': ['front'], '後庭': ['back'], '前': ['front'], '後': ['back'],   # 「前」「後」是開發時的舊簡稱（使用者 2026-12-09，0bg）：只收不寫
         '腿足': ['legs'], '加裝': ['addon'], '尾': ['tail'], '觸手': ['tentacle']}
 ALL_PARTS = ['mouth', 'hand_l', 'hand_r', 'chest', 'front', 'back', 'legs', 'addon']   # 「對方任兩個部位」：體位一覽的部位 id 八個
 SOLO = {'可以': 'ok', '可以（接自己）': 'ok', '要有觀眾': 'audience', '不能': 'no'}
@@ -350,13 +350,13 @@ def _double_true():
 
 
 def parts_of(cell: str):
-    """「手 → 胸、前、後、加裝」→ (my 部位 id 陣列, their 部位 id 陣列 或 'by_target', 說明 dict)。讀不懂回 (None, None, {'bad': 原因})。"""
+    """「手 → 胸、私處、後庭、加裝」→ (my 部位 id 陣列, their 部位 id 陣列 或 'by_target', 說明 dict)。讀不懂回 (None, None, {'bad': 原因})。"""
     info: dict = {}
     if '→' not in cell:
         return None, None, {'bad': '部位欄沒有「→」'}
     a, b = [x.strip() for x in cell.split('→', 1)]
     both = re.fullmatch(r'自己的兩個部位（(.+)）', a)
-    if both and b == '對方的前與加裝，或前與後':   # 兩邊都要（M7-small-1 IN3）：第一條接前，第二條接加裝或後
+    if both and b in ('對方的私處與加裝，或私處與後庭', '對方的前與加裝，或前與後'):   # 兩邊都要（M7-small-1 IN3）：第一條接前，第二條接加裝或後
         my = []
         for tok in both.group(1).split('、'):
             if tok not in PART:
@@ -367,7 +367,7 @@ def parts_of(cell: str):
     for tok in re.split(r'[、]', a):
         tok = tok.strip()
         if tok not in PART:
-            return None, None, {'bad': f'我的部位「{tok}」不在部位表（口、手、左手、右手、胸、前、後、腿足、加裝、尾、觸手）'}
+            return None, None, {'bad': f'我的部位「{tok}」不在部位表（口、手、左手、右手、胸、私處、後庭、腿足、加裝、尾、觸手）'}
         my += [p for p in PART[tok] if p not in my]
     if b == '由對方指定':
         return my, 'by_target', info
@@ -587,7 +587,7 @@ def convert_link(nm: str, r: dict, extra: dict | None, link_covers: list, posn: 
     for w in why:
         note_left.append(f'深：{w}')
     if info.get('any_two'):
-        note_left.append('部位欄寫「對方任兩個部位」：their_part 寫體位一覽的八個部位 id（口、左右手、胸、前、後、腿足、加裝），寫 `double: { same_part: true }`：一次兩條連接，同一條觸手（M7-small-2；欄位表沒有 same_part 時 _double_true 退回 true）')
+        note_left.append('部位欄寫「對方任兩個部位」：their_part 寫體位一覽的八個部位 id（口、左右手、胸、私處、後庭、腿足、加裝），寫 `double: { same_part: true }`：一次兩條連接，同一條觸手（M7-small-2；欄位表沒有 same_part 時 _double_true 退回 true）')
     e: dict = {'id': sid, 'name': nm}
     if r['branch']:
         e['branch'] = r['branch']

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type Component } from 'vue'
+import { type Component, watch } from 'vue'
 import { useUi, type DialogName } from '../stores/ui'
 import BagDialog from '../dialogs/BagDialog.vue'
 import CharacterDialog from '../dialogs/CharacterDialog.vue'
@@ -47,6 +47,7 @@ import ArenaDialog from '../dialogs/ArenaDialog.vue'
 import ImageQueueDialog from '../dialogs/ImageQueueDialog.vue'
 import LiveSettle from './live/LiveSettle.vue'
 import { useEngine } from '../stores/engine'
+import { waitKey } from '../lib/aiWait'
 
 /** 對話框層：照 ui.stack 的順序畫。Esc 關最上面那一個（App.vue 的全域快捷鍵）。 */
 const REGISTRY: Record<DialogName, Component> = {
@@ -57,6 +58,22 @@ const REGISTRY: Record<DialogName, Component> = {
 }
 const ui = useUi()
 const eng = useEngine()
+
+// ---- 做完寫了日誌就關（0be）：每個對話框第一次出現時記下當時的 feed 序號；之後引擎提交了日誌看得到的報告，
+// 關掉在那之後才打開的、規則說要關的那幾個（lib/closeOnLog.ts 的表）。這一步自己打開的（帳單、事件）序號和它一樣，不關 ----
+const openedAt = new Map<number, number>()
+watch(() => ui.stack.map((d) => d.id), (ids) => {
+  for (const id of ids) if (!openedAt.has(id)) openedAt.set(id, eng.feed.seq)
+  for (const id of [...openedAt.keys()]) if (!ids.includes(id)) openedAt.delete(id)
+}, { immediate: true, flush: 'sync' })
+watch(() => eng.feed.seq, (seq) => {
+  ui.closeOnLog(eng.feed.reports, (id) => (openedAt.get(id) ?? seq) < seq)
+})
+
+// ---- 等 AI 的時候先回主畫面（0bk）：引擎開始問 AI（判定中）時，玩家在這個視窗沒有下一步的就先關（日誌先顯示判定卡，AI 跑完再補）。
+// waitingAction 是 store 給的「這一步的行動名」（待總指揮套上，見 dev/work/0bk 回報）；還沒有時是 null，只有規則表寫 close 的視窗先關，其餘等報告提交 ----
+const waitingAction = (): string | null => (eng as unknown as { waitingAction?: string | null }).waitingAction ?? null
+watch(() => waitKey(eng.judging), (k) => { if (k) ui.closeOnWait(waitingAction()) })
 </script>
 
 <template>

@@ -81,7 +81,7 @@ const probs = (path: string) => ed.problemsAt(path)
     </section>
 
     <section class="blk" data-nl-p>
-      <h4>機率<Hint>每次擲這一列的機率。固定的是 0～1 的數字；算式是「底，加上某個值每幾點加多少」。數字欄在 15.2.2 的暫定裡唯讀，能不能改以引擎的檢查為準。</Hint></h4>
+      <h4>機率<Hint>每次擲這一列的機率。固定的是 0～1 的數字；算式是「底，加上某個值每幾點加多少」。數字欄目前唯讀，能不能改以引擎的檢查為準。</Hint></h4>
       <div class="prow">
         <select class="inp" :disabled="ro" :value="pIsFormula ? 'formula' : 'fixed'" aria-label="機率的寫法" data-p-mode @change="setPMode(($event.target as HTMLSelectElement).value as 'fixed' | 'formula')">
           <option value="fixed">固定機率</option>

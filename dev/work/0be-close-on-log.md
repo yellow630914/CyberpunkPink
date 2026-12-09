@@ -7,4 +7,4 @@
 - 失敗（引擎回原因、沒寫日誌）時不關，照舊 toast 原因。
 - 做法盡量共用一個「做完寫了日誌就關」的小工具，不要每個視窗各寫一份。
 - 排在 0bc（主畫面右上角、E 鍵）之後；不改 ui/src/stores/engine.ts 以外另有獨佔的檔案時照當時的分派。
-- 測試 ui/tests/fix/0be-close-on-log.test.ts；不變式待編號。
+- 測試 ui/tests/fix/0be-close-on-log.test.ts；不變式 2847。

@@ -1782,16 +1782,16 @@ def skipped_no_id(c: Ctx) -> None:
 # ---- 體位（NIGHT_LESSONS 體位一覽）----
 
 ROLE_ID = {'A': 'a', 'B': 'b', 'C': 'c', 'D': 'd'}
-# 部位 id：NIGHT_LESSONS 體位一覽下面「部位 id」那一條（口 mouth、左手 hand_l、右手 hand_r、胸 chest、前 front、後 back、腿足 legs、加裝 addon）；
+# 部位 id：NIGHT_LESSONS 體位一覽下面「部位 id」那一條（口 mouth、左手 hand_l、右手 hand_r、胸 chest、私處 front、後庭 back、腿足 legs、加裝 addon）；
 # 表上寫「手」是兩手都可以（hand_l、hand_r 各一條連接）。
-PART_ID = {'口': ['mouth'], '手': ['hand_l', 'hand_r'], '左手': ['hand_l'], '右手': ['hand_r'], '胸': ['chest'], '前': ['front'], '後': ['back'],
+PART_ID = {'口': ['mouth'], '手': ['hand_l', 'hand_r'], '左手': ['hand_l'], '右手': ['hand_r'], '胸': ['chest'], '私處': ['front'], '後庭': ['back'], '前': ['front'], '後': ['back'],   # 「前」「後」是開發時的舊簡稱（0bg）：只收不寫
            '腿足': ['legs'], '加裝': ['addon'], '尾': ['tail'], '觸手': ['tentacle']}
 DEFAULT_DRIFT = 3   # 體位一覽開頭：上位每回合主動權 +3（另寫的除外）
 
 
 def parse_links(cell: str):
     """「連接」欄 → (links, bad)。每條以「；」分開：<來源> <↔或→> <目的>。
-    來源：「A 前」「A 手、C 手」「A 手、口、前」（後面的部位沿用前一個的位置）；目的：「B 胸、前」「C 或 D 的前、加裝」。
+    來源：「A 私處」「A 手、C 手」「A 手、口、私處」（後面的部位沿用前一個的位置）；目的：「B 胸、私處」「C 或 D 的私處、加裝」。
     ↔＝哪一邊都可以先建立：兩個方向各寫一條；→＝只有左邊的人建立得了：一條（引擎的 links 沒有方向欄，方向就是 from→to）。
     「手」展開成 hand_l、hand_r；來源的每個部位對目的的每個部位各一條。括號裡的註解不看。"""
     links, bad = [], []
@@ -1828,12 +1828,12 @@ def parse_links(cell: str):
             srcs += [(ROLE_ID[last], pid) for pid in PART_ID[part]]
         dsts, okr = [], True
         mm = re.match(r'^((?:[A-D]\s*或\s*)+[A-D])\s*的\s*(.+)$', right)
-        if mm:   # 「C 或 D 的前、加裝」
+        if mm:   # 「C 或 D 的私處、加裝」
             roles = [ROLE_ID[x] for x in re.findall(r'[A-D]', mm.group(1))]
             parts = [x.strip() for x in mm.group(2).split('、') if x.strip()]
             okr = all(x in PART_ID for x in parts)
             dsts = [(r, pid) for r in roles for x in parts for pid in PART_ID.get(x, [])]
-        else:    # 「B 胸、前」「A 前、C 前」：後面的部位沿用前一個的位置
+        else:    # 「B 胸、私處」「A 私處、C 私處」：後面的部位沿用前一個的位置
             last = None
             for tok in [x.strip() for x in right.split('、') if x.strip()]:
                 m3 = re.match(r'^([A-D])\s*(\S+)$', tok)

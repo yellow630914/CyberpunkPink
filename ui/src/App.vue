@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DialogHost from './components/DialogHost.vue'
 import JudgeNote from './components/JudgeNote.vue'
+import AiWaitBar from './components/AiWaitBar.vue'
 import { useGame } from './stores/game'
 import { useEngine } from './stores/engine'
 import { useSettings } from './stores/settings'
@@ -11,6 +12,7 @@ import { useSaves } from './stores/saves'
 import { useWorkshop } from './stores/workshop'
 import { useAudio } from './stores/audio'
 import { keyAction, isTyping } from './lib/keys'
+import { askingHere } from './lib/here'
 import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
 import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
@@ -133,7 +135,8 @@ function onKey(e: KeyboardEvent) {
   e.preventDefault()
   switch (a.type) {
     case 'escape':
-      if (ui.menuOpen) ui.menuOpen = false
+      if (askingHere.value) askingHere.value = null
+      else if (ui.menuOpen) ui.menuOpen = false
       else if (ui.stack.length) ui.close()
       else if (route.path !== '/title') ui.menuOpen = true
       break
@@ -142,8 +145,8 @@ function onKey(e: KeyboardEvent) {
     case 'city': ui.openRoot('city'); break
     case 'home': ui.homeOpen = true; if (route.path !== '/') router.push('/'); break
     case 'dialog': ui.openRoot(a.name); break
-    case 'quicksave': { useSaves().autosave(); ui.toast('快速存檔：存進了自動格。'); break }
-    case 'quickload': { const err = useSaves().loadFrom('autos', 0); ui.toast(err ?? '快速讀檔：讀回最新的自動格。', err ? 'warn' : 'info'); break }
+    case 'quicksave': ui.toast(useSaves().quickSave()); break
+    case 'quickload': { const err = useSaves().quickLoad(); ui.toast(err ?? '快速讀檔：讀回最新的自動格。', err ? 'warn' : 'info'); break }
   }
 }
 onMounted(() => {
@@ -192,4 +195,6 @@ watchEffect(() => {
   <RouterView />
   <DialogHost />
   <JudgeNote v-if="judgeNoteOn" />
+  <!-- 等 AI 的條（0bk）：看不到日誌判定卡的地方（別的全頁、疊在上面的對話框）顯示在等什麼、等多久，有「回主畫面」與「取消」 -->
+  <AiWaitBar />
 </template>

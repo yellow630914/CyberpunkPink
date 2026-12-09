@@ -9,6 +9,7 @@
 
 import type { Condition, Effect, GameState, Kernel } from '../../core'
 import { blankState, effectCtx, isRecord, isSafeInt } from '../../core'
+import type { QuestEntry } from './model'
 import { counterDef, isFlagName, questEntries, questRules, storyFlag } from './model'
 import { usesPcToken } from './roles'
 
@@ -51,18 +52,30 @@ export function requiresWhy(k: Kernel, state: GameState, conds: readonly Conditi
  * 從任務線的原始資料裡找「結果的 set_flags 寫了這個旗標」的第一個任務點；找不到（旗標是事件、世界包寫的）不補，核心的通用句不露鍵名。
  */
 function flagText(k: Kernel, name: string): string | undefined {
-  const writes = (v: unknown): boolean => {
-    if (Array.isArray(v)) return v.some(writes)
-    if (!isRecord(v)) return false
-    if (Array.isArray(v.set_flags) && v.set_flags.includes(name)) return true
-    return Object.values(v).some(writes)
-  }
+  // 每一條任務線的「旗標 → 第一個寫它的任務點標題」只掃一次（照內容那一筆的身分快取）；以前每問一個旗標就把全部任務線的整棵樹掃一遍（0ba）
   for (const e of questEntries(k)) {
-    for (const n of Array.isArray(e.nodes) ? e.nodes : []) {
-      if (isRecord(n) && isText(n.title) && writes(n)) return `要先完成『${n.title}』`
-    }
+    const title = flagWriters(e).get(name)
+    if (title !== undefined) return `要先完成『${title}』`
   }
   return undefined
+}
+
+/** 內容那一筆（唯讀的資料）→ 旗標 → 第一個寫它的任務點標題。內容換了就是另一個物件，舊的由 WeakMap 自己放掉。 */
+const WRITERS = new WeakMap<object, Map<string, string>>()
+function flagWriters(e: QuestEntry): Map<string, string> {
+  let m = WRITERS.get(e)
+  if (m) return m
+  m = new Map()
+  const out = m
+  const collect = (v: unknown, title: string): void => {
+    if (Array.isArray(v)) { for (const x of v) collect(x, title); return }
+    if (!isRecord(v)) return
+    if (Array.isArray(v.set_flags)) for (const f of v.set_flags) if (typeof f === 'string' && !out.has(f)) out.set(f, title)
+    for (const x of Object.values(v)) collect(x, title)
+  }
+  for (const n of Array.isArray(e.nodes) ? e.nodes : []) if (isRecord(n) && isText(n.title)) collect(n, n.title)
+  WRITERS.set(e, m)
+  return m
 }
 
 const flagCondOf = (k: Kernel, name: string): Condition => {

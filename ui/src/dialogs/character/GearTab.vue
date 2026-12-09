@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import GradeBadge from '../../components/GradeBadge.vue'
 import Hint from '../../components/Hint.vue'
 import ItemSlot from '../../components/ItemSlot.vue'
+import ItemInfo from '../../components/ItemInfo.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
 import DressPanel from './DressPanel.vue'
 import { useEngine } from '../../stores/engine'
@@ -129,6 +130,7 @@ function setCoat(coat: 'open' | 'closed') {
         <p class="h">快取格・第 {{ sel.index + 1 }} 格</p>
         <template v-if="selQuick?.item">
           <div class="dh"><ItemSlot :item="selQuick.item" size="md" inert /><div><h3 :style="{ color: `var(--g${selQuick.item.grade})` }">{{ withoutGradeMark(selQuick.item.name, selQuick.item.grade) }}</h3><GradeBadge :grade="selQuick.item.grade" /></div></div>
+          <ItemInfo :id="selQuick.item.id" lean data-quick-info />
         </template>
         <div v-else class="empty-note">這一格是空的。</div>
         <p class="h mt">背包裡能放進來的</p>
@@ -160,6 +162,8 @@ function setCoat(coat: 'open' | 'closed') {
           </div>
           <div v-for="l in selWeapon ? weaponLines(selWeapon) : []" :key="l.label" class="kv"><span>{{ l.label }}</span><b>{{ l.value }}</b></div>
           <div v-for="(p, i) in selParts" :key="i" class="kv" data-part><span>{{ partTypeName(p.type) }}</span><b :style="{ color: `var(--g${p.part.grade})` }">{{ p.part.name }}</b></div>
+          <div v-if="selEntry.crafted && selEntry.category === 'armor'" class="kv" data-protect><span>護甲</span><b>{{ Math.floor(eng.gear.armorOfStack(selEntry.stack)) }}</b></div>
+          <ItemInfo :id="selEntry.stack.id" lean :crafted="selEntry.crafted" data-gear-info />
         </template>
         <div v-else class="empty-note">這一格是空的。</div>
         <div v-if="selDress?.locked" class="blocking" data-slot-lock>{{ selDress.reason }}</div>

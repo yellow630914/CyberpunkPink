@@ -200,13 +200,13 @@ class VehicleModShopTest(unittest.TestCase):
 
 class PositionTest(unittest.TestCase):
     def test_parse_links(self):
-        links, bad = items.parse_links('A 前↔B 前；A 口→B 胸；A 手、C 手→B 胸；B 口→C 或 D 的前、加裝（換邊不算切換）')
+        links, bad = items.parse_links('A 私處↔B 私處；A 口→B 胸；A 手、C 手→B 胸；B 口→C 或 D 的私處、加裝（換邊不算切換）')
         self.assertEqual(bad, [])
         self.assertIn({'from': ['b', 'front'], 'to': ['a', 'front']}, links)      # ↔ 兩個方向
         self.assertNotIn({'from': ['b', 'chest'], 'to': ['a', 'mouth']}, links)   # → 一個方向
         self.assertIn({'from': ['c', 'hand_r'], 'to': ['b', 'chest']}, links)     # 手＝左右手各一條
         self.assertIn({'from': ['b', 'mouth'], 'to': ['d', 'addon']}, links)
-        _, bad = items.parse_links('A 鼻→B 前')
+        _, bad = items.parse_links('A 鼻→B 私處')
         self.assertTrue(bad)
 
     def test_real_doc_positions(self):
