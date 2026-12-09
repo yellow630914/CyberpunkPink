@@ -468,11 +468,28 @@ function merge(base: unknown, over: unknown): unknown {
   return over === undefined ? base : over
 }
 
+const deepFreeze = <T,>(v: T): T => {
+  if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
+    Object.freeze(v)
+    for (const x of Object.values(v)) deepFreeze(x)
+  }
+  return v
+}
+/** 合好的規則表照內容那一筆的身分快取（0ba：以前每問一次就把一整張預設表複製、合併一遍，每走一步問幾千次）。沒有那一筆時共用預設的那一份。 */
+const RULES_BY_ENTRY = new WeakMap<object, NpcRules>()
+let RULES_DEFAULT: NpcRules | undefined
+
+/** 合起來的規則表（內建預設＋資料蓋掉的）。同一份內容問到的是同一個物件，而且是唯讀的（凍結）：要改請自己複製。 */
 export function npcRules(k: Pick<Kernel, 'content'>): NpcRules {
   const e = k.content.get(RULE_KIND, 'default')
-  if (!e) return clone(DEFAULT_NPC_RULES)
-  const { id: _id, ...rest } = e
-  return merge(clone(DEFAULT_NPC_RULES), rest) as NpcRules
+  if (!e) return (RULES_DEFAULT ??= deepFreeze(clone(DEFAULT_NPC_RULES)))
+  let r = RULES_BY_ENTRY.get(e)
+  if (!r) {
+    const { id: _id, ...rest } = e
+    r = deepFreeze(clone(merge(clone(DEFAULT_NPC_RULES), rest) as NpcRules))
+    RULES_BY_ENTRY.set(e, r)
+  }
+  return r
 }
 
 const isRange = (v: unknown, lo = -Infinity, hi = Infinity): boolean => Array.isArray(v) && v.length === 2 && v.every((n) => isSafeInt(n) && n >= lo && n <= hi) && (v[0] as number) <= (v[1] as number)
@@ -993,8 +1010,35 @@ export function cityIds(k: Cx, state: Pick<GameState, 'ext' | 'actors'>): string
 
 /** 不在任何名單上的固定 NPC 算不算城裡的人（cityIds 後半段的條件）：住處不是空字串、住處那一區的名單還沒建、沒有 dead。 */
 function derivedInCity(k: Cx, state: Pick<GameState, 'ext' | 'actors'>, id: string): boolean {
-  const n = npcOf(k, state, id)
-  return !!n && n.source === 'fixed' && !!n.home.district && readNpcs(state).rosters[n.home.district]?.built !== true && !n.flags.includes('dead')
+  // 只讀 source、home、flags 三個欄位：不整個人複製出來（0ba；結果和 npcOf 的那三欄一樣：生成的讀存檔，固定的讀內容、再讓存檔的變動蓋掉）
+  const s = readNpcs(state)
+  let source: string, home: Npc['home'] | undefined, flags: readonly string[]
+  if (own(s.gen, id)) {
+    const g = s.gen[id]!
+    ;({ source, home, flags } = g)
+  } else {
+    const e = k.content.get<NpcEntry>(NPC_KIND, id)
+    if (!e) return false
+    const base = fixedHome(e)
+    const over = own(s.over, id) ? s.over[id]! : undefined
+    source = over?.source ?? 'fixed'
+    home = over?.home ?? base.home
+    flags = over?.flags ?? base.flags
+  }
+  return source === 'fixed' && !!home?.district && readNpcs(state).rosters[home.district]?.built !== true && !flags.includes('dead')
+}
+
+/** 固定 NPC 內容那一筆的 home 與 flags（照 fromContent 的寫法整理；快取，唯讀）。 */
+const HOME_BY_ENTRY = new WeakMap<object, { home: Npc['home']; flags: string[] }>()
+function fixedHome(e: NpcEntry): { home: Npc['home']; flags: string[] } {
+  let r = HOME_BY_ENTRY.get(e)
+  if (!r) {
+    const haunts = fixedHaunts(e)
+    const home = isRecord(e.home) ? { district: e.home.district as string, ...(e.home.block !== undefined ? { block: e.home.block as string } : {}) } : { district: haunts[0]?.district ?? '', ...(haunts[0]?.block !== undefined ? { block: haunts[0].block } : {}) }
+    r = { home, flags: Array.isArray(e.flags) ? [...(e.flags as string[])] : [] }
+    HOME_BY_ENTRY.set(e, r)
+  }
+  return r
 }
 
 /** 他算不算城裡的人（等於 cityIds(k, state).includes(id)，但不用走過整份內容）。 */
@@ -1038,17 +1082,43 @@ export function absent(state: Pick<GameState, 'actors' | 'ext' | 'time'>, id: st
  * 同一天、同一個時段永遠是同一筆，所以同一個時刻不會同時在兩個地方；日子換了重算。深夜算前一天（和時段與星期同一個算法）。
  */
 export function whereIs(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, id: string): Haunt | null {
-  const npc = npcOf(k, state, id)
-  if (!npc || absent(state, id)) return null
+  // 只要出沒表：不整個人複製出來（0ba：每走一步對城裡每個人問一次，複製一個人比挑一筆出沒貴很多）
+  const haunts = hauntsOf(k, state, id)
+  if (!haunts || absent(state, id)) return null
   // 約好了的見面（遠端傳訊「約見面」，msg.ts；npc_state 的名字 約見面:<街區>）：到期之前他在那一塊街區（站街上）
   const meet = meetBlockOf(k, state, id)
   if (meet) return meet
   const segment = segmentOf(state.time, k.timeRules)
   const weekday = segmentWeekdayOf(state.time, k.timeRules)
   const day = segmentDayOf(state.time, k.timeRules)
-  const options = npc.haunts.filter((h) => (!h.time || h.time.includes(segment)) && (!h.weekday || h.weekday.includes(weekday)))
+  const options = haunts.filter((h) => (!h.time || h.time.includes(segment)) && (!h.weekday || h.weekday.includes(weekday)))
   if (options.length === 0) return null
-  return new Rng(hash32(state.rng.seed, 'npcs/where', id, day)).weighted(options, (h) => h.weight ?? 1)
+  // 回傳的是複本（和以前 npcOf 的複本一樣：呼叫的人拿到的不是狀態或內容裡的那一筆）
+  return clone(new Rng(hash32(state.rng.seed, 'npcs/where', id, day)).weighted(options, (h) => h.weight ?? 1))
+}
+
+/** 固定 NPC 內容那一筆的出沒表（整理過）：照內容那一筆的身分快取，唯讀。 */
+const HAUNTS_BY_ENTRY = new WeakMap<object, Haunt[]>()
+function fixedHaunts(e: NpcEntry): Haunt[] {
+  let h = HAUNTS_BY_ENTRY.get(e)
+  if (!h) {
+    h = Array.isArray(e.haunts) ? e.haunts.filter(isRecord).map((x) => normalizeHaunt(x)) : []
+    HAUNTS_BY_ENTRY.set(e, h)
+  }
+  return h
+}
+
+/**
+ * 一個人的出沒表（唯讀，不要改它）：等於 npcOf(...)?.haunts，但不複製整個人。
+ * 生成的讀存檔；固定的讀內容那一筆（整理過、有快取），存檔裡的變動（over）寫了 haunts 就蓋掉；查不到回傳 undefined。
+ */
+function hauntsOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext'>, id: string): readonly Haunt[] | undefined {
+  const s = readNpcs(state)
+  if (own(s.gen, id)) return s.gen[id]!.haunts
+  const e = k.content.get<NpcEntry>(NPC_KIND, id)
+  if (!e) return undefined
+  const over = own(s.over, id) ? s.over[id]!.haunts : undefined
+  return over !== undefined ? over : fixedHaunts(e)
 }
 
 /** 站的那一間設施的種類（location.facility 是標記 id，種類查街區的 facilities；沒有 block 的內容就查不到）。 */

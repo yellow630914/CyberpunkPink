@@ -9,7 +9,7 @@
 
 import type { GridUse, Kernel, GameState } from '../../core'
 import { approachOf, gridHere, gridPeople, meterOf } from '../../core'
-import { interactions } from './interact'
+import { interactionGate } from './interact'
 import { AFFINITY, OWNER, knows, npcOf, npcsHere } from './model'
 import { npcView } from './view'
 import { PASSER_ROLE, doingOf } from './street'
@@ -84,9 +84,10 @@ export function nearbyPeople(k: Kernel, state: GameState): { near: NearbyPerson[
     let why: string | undefined
     if (!p.near) why = `在 ${p.dist} 格外`
     else if (base.npc) {
-      const list = interactions(k, state, p.id)
+      // 只問擋不擋（不算 DC 與成功率；0ba）。p.near 而且 p.seen（上面濾過）就是 nearBlock 的 null：直接傳進去，不再重排一遍這一處的人
+      const gate = interactionGate(k, state, p.id, null)
       // 顧店的具名 NPC：店的用途有一件做得到就展開（今天不想再談也一樣；0r）
-      if (!list.some((x) => x.ok) && !uses.some((u) => u.block === null)) why = list[0]?.reason ?? NO_ACTION_WHY
+      if (!gate.ok && !uses.some((u) => u.block === null)) why = gate.reason ?? NO_ACTION_WHY
     } else if (!uses.some((u) => u.block === null)) why = NO_ACTION_WHY
     if (why === undefined) near.push(view)
     else folded.push({ ...view, why })

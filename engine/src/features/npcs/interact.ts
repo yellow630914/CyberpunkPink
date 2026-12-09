@@ -397,11 +397,12 @@ export function dealInput(k: Cx, state: GameState, target: string, raw: unknown)
  * 在格子圖上一律要相鄰（nearBlock：不在這裡、看不到、N 格外；隊友永遠可以；不在格子圖上照出沒表）；不認識但相鄰可以互動（互動讓人認識他）。
  * input 是 null 時是列選單用的（還沒選禮物、類別），只看對象與今天的次數。
  */
-export function interactBlock(k: Cx & GridKernel, state: GameState, kind: InteractKind, npcId: string | undefined, input: NpcActionInput | null): string | null {
+export function interactBlock(k: Cx & GridKernel, state: GameState, kind: InteractKind, npcId: string | undefined, input: NpcActionInput | null, near?: string | null): string | null {
   if (npcId === undefined || npcId === '') return '要先指定對象。'
   const n = npcOf(k, state, npcId)
   if (!n || npcId === state.pc) return '查不到這個人。'
-  const far = nearBlock(k, state, n)
+  // near：呼叫的人已經問過 nearBlock 就傳進來（一份清單對同一個人問八次，不必每次重排一遍這一處的人；0ba）
+  const far = near !== undefined ? near : nearBlock(k, state, n)
   if (far !== null) return far
   const rules = interactRules(k)
   const done = doneToday(state, npcId)
@@ -750,6 +751,34 @@ export function interactions(k: Kernel, state: GameState, npc: string): Interact
     }
   }
   return out
+}
+
+/**
+ * 這一刻對這個人，有沒有一件做得到的事（等於 interactions 的 some(ok)），沒有的話第一項灰掉的原因（等於 list[0].reason；清單是空的是 undefined）。
+ * 「附近的人」只要知道這兩件事，不需要 DC 與成功率（那是整張清單最貴的部分：每一項都要算一遍檢定的各條來源），所以另外寫一個只問擋不擋的。
+ * 順序、條件與 interactions 一模一樣；near 是呼叫的人已經問過的 nearBlock（不傳就自己問一次）。
+ */
+export function interactionGate(k: Kernel, state: GameState, npc: string, near?: string | null): { ok: boolean; reason: string | null | undefined } {
+  const n = npcOf(k, state, npc)
+  const far = near !== undefined ? near : n ? nearBlock(k, state, n) : null
+  let first: string | null | undefined
+  let seen = false
+  const note = (reason: string | null): boolean => {
+    if (!seen) { seen = true; first = reason }
+    return reason === null
+  }
+  for (const id of INTERACT_KINDS) {
+    const def = k.actions.get(id)
+    if (!def || def.owner !== OWNER) continue
+    const entry = k.content.get<ActionKindEntry>('action_kind', id)
+    if (note(interactBlock(k, state, id, npc, null, far) ?? dataBlock(k, state, entry))) return { ok: true, reason: null }
+  }
+  const ask = (kind: string): boolean => k.conditions.kinds().includes(kind) && k.conditions.test({ kind, npc }, { state, stats: k.stats, timeRules: k.timeRules, ...(state.pc ? { actor: state.pc } : {}) })
+  if (n && npc !== state.pc) {
+    if ((ask('can_teach') || ask('can_tutor')) && note(far)) return { ok: true, reason: null }
+    for (const t of topicsOf(k, state, npc)) if (note(t.block ?? null)) return { ok: true, reason: null }
+  }
+  return { ok: false, reason: first }
 }
 
 export interface InteractExtra {
