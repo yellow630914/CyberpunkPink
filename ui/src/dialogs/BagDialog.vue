@@ -12,7 +12,7 @@ import { partTypeName } from '@engine/src'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { GRADE_COLOR_NAME, GRADE_LABEL } from '../lib/grade'
-import { BAG_FILTERS, EMPTY_FILTERS, bagEntries, legalName, quickCells, quickPut, slotName, weaponLines } from '../lib/gearView'
+import { BAG_FILTERS, EMPTY_FILTERS, bagEntries, legalName, quickCells, quickPut, slotName, weaponLines, withOtherKinds } from '../lib/gearView'
 import { MATERIAL_NAME, QUALITY_NAME, STATE_NAME, dyeOfColors, gradeOf, statLines, weightText } from '../lib/craftView'
 import type { BagFilterId } from '../lib/gearView'
 import { partStatRows, partTags, quirkLine } from '../lib/partsView'
@@ -24,7 +24,7 @@ import { partStatRows, partTags, quirkLine } from '../lib/partsView'
 const props = defineProps<{ entryId: number; stacked?: boolean; select?: string }>()
 const eng = useEngine()
 const ui = useUi()
-const look = eng.gear.look
+const look = withOtherKinds(eng.gear.look, eng.contentName)
 const NOT_YET = '還沒有開放。'
 
 const filter = ref<BagFilterId>('all')
@@ -33,7 +33,8 @@ const selKey = ref<string | null>(props.select ?? null)
 const inventory = computed(() => eng.gear.inventory())
 const lock = computed(() => eng.gear.lock())
 const list = computed(() => bagEntries(look, inventory.value, filter.value))
-const total = computed(() => inventory.value.reduce((n, s) => n + s.qty, 0))
+/** 共幾件：背包裡看得到的（SKIN 在內海分頁的收藏裡，不算） */
+const total = computed(() => bagEntries(look, inventory.value).reduce((n, e) => n + e.qty, 0))
 const sel = computed(() => list.value.find((e) => e.key === selKey.value) ?? list.value[0] ?? null)
 const weapon = computed(() => (sel.value?.category === 'weapon' && sel.value.what ? eng.gear.weapon(sel.value.what) : null))
 /** 組好的成品：設計圖、每個槽的零件、品質、怪癖、狀態、數值與目錄價（引擎的 productOf 與 productPrice） */

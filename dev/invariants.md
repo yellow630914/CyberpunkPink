@@ -3639,6 +3639,21 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2701 | **戰敗事件的選項數在載入時查**：`defeat` 的 `ready` 對每筆 `defeat_event` 每個有自己段落的版本跑一次和事件視窗開窗時同樣的展開（`flatStages`：inherit、swap、patch、more），展開不了（超過 4 個選項、改完一個不剩、patch 指到沒有的選項、id 撞到、inherit 繞回）或展開後有一段超過 4 個選項，載入就報錯（`ContentError`，一條一句，點名事件、版本、段）；只換 cast 的版本（沒寫段落）不重複報；剛好 4 個過 | DEFEAT_EVENTS；dev/adr/0056 1.2；PROBE-stage-walk 的 B-九3；ADR 0076 第三節 | `tests/features/FIX-reach.test.ts`「不變式 2701」 |
 | 2702 | **介面的四條小修（FIX-ui-1）**：(a) 換世界、開新局、換回原本的世界之後，新的（或換回來的）引擎帶著最後一次 `setAi` 的 AI 設定（總開關、任務指到哪個來源），不退回預設；(b) 報告變動標籤（「得到／失去 ×n」）顯示名稱，物品、設計圖、零件、SKIN 等都走內容的 `name`，查不到名稱才寫 id，日誌、事件結果卡、戰報、輿論戰結尾同一套；(c) 在標題畫面讀檔（含匯入）成功後關掉對話框、導到主遊戲畫面，在遊戲中讀檔不動，失敗不動；(d) 「附近的人」清單（`near`、`folded` 與折疊那一行的數字）不列 `passerby`，地圖上照畫 | 待修清單 0a、0n、0l、0v；NPC_SYSTEM 5.2 節「無名路人」 | `ui/tests/fix/FIX-ui-1.test.ts` |
 
+## FIX-wear（0g 正式世界衣服穿不上、開局沒穿衣服；0f 白給的 SKIN 被當物品；dev/work/FIX-wear.md、dev/adr/0077）
+
+測試在 `tests/features/FIX-wear.test.ts`（引擎，用正式包七個出身）與 `ui/tests/fix/FIX-wear.test.ts`（介面；describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2703 | **出身白給的衣服建角時自動穿上**：建角提交那份報告（`creation.commit`）裡，`kit_free` 的服裝物品（寫了 `covers`）照 `covers` 穿在穿著格（格子記物品 id），襪（標籤 `acc:leg`）戴在腿格；七個出身開局穿著格都有衣服（上身、下身、鞋），曝露度不是「幾乎沒穿」。穿上的變更在 `item` 變更之後、過 `gear.slot` 的驗證 | CHARACTER 2.2 節、EQUIPMENT 第 2 節、ADR 0077 | `tests/features/FIX-wear.test.ts` |
+| 2704 | **這次選的護甲、武器、衣服也直接穿上、帶上**：護甲成品穿在 `covers` 的格（格子記 uid）、武器帶在 `carry` 那一格；白給的先放、選的後放，同一格以後放的為準，連身類佔的格整件換掉、不留半件；其餘（工具、消耗品、飾品、構裝、SKIN）留在背包。建議組合的防彈衣 M1 開局穿在護甲格 | CHARACTER 5.4 節、ADR 0077 | `tests/features/FIX-wear.test.ts` |
+| 2705 | **襪（沒寫 `covers`、標籤 `acc:leg`）建角時戴在腿的飾品格**，不佔穿著格 | ADR 0073、0077 | `tests/features/FIX-wear.test.ts` |
+| 2706 | **重甲不和外套一起穿**：建角要放的東西裡，會變成「重甲加外套」的那一件不穿、留在背包（其餘照放，不丟錯） | EQUIPMENT 第 2 節、ADR 0077 | `tests/features/FIX-wear.test.ts` |
+| 2707 | **世界檢查：出身 `kit_free` 的每個 id 要是 item 或 skin**：構裝、設計圖等其他種類，與查不到的 id，報錯（路徑 `kit_free[i].id`，說是哪一種）；正式包七個出身 0 個錯。`npm run check-pack` 與世界編輯器共用（`checkWorld`），只查格式與引用，不審核內容 | CHARACTER 2.2 節、ADR 0077 | `tests/features/FIX-wear.test.ts` |
+| 2708 | **開局穿著、介面讀得到**：正式世界七個出身開局，裝備分頁穿著格的上身、下身、鞋有東西，名字是中文名、圖示不是問號；蜂巢的護甲格是防彈衣 M1 | UI.md 8.2 節、ADR 0077 | `ui/tests/fix/FIX-wear.test.ts` |
+| 2709 | **換衣的候選收服裝物品**：格子的候選有背包裡 `covers` 含這一格的服裝物品（連身的在上身與下身都是）、護甲成品、襪（標籤 `acc:leg`，只在腿格，不在通用格）；背包裡的服裝有可以穿的編號（物品 id）；穿著格裡記物品 id 的服裝，畫面讀得到那一件。能不能穿、為什麼不能仍是引擎的 `equipBlock` | EQUIPMENT 第 2、3 節、ADR 0072、0073、0077 | `ui/tests/fix/FIX-wear.test.ts` |
+| 2710 | **背包不列 SKIN、服裝依部位有圖示、構裝顯示名字**：SKIN 是 SKIN 收藏（內海分頁 `deckView.skins`）的一套，背包列表與件數都不含；服裝的圖示依 `covers` 第一格（上身、下身、鞋……），襪是腿的圖示；構裝、快駭、甲板顯示名字與類別，不再是代碼 | CHARACTER 2.2 節、ADR 0077 | `ui/tests/fix/FIX-wear.test.ts` |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。

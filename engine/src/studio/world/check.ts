@@ -15,6 +15,24 @@ import { checkEntry, resolveNode } from '../schema'
 import type { WorldContext, WorldProblem, WorldView } from './types'
 import { buildView, entriesOf, kindsOfPack, nameKeyOf, withEntry } from './view'
 
+/**
+ * 出身的白給（kit_free）每一項的 id 要是物品（item）或 SKIN（skin）（FIX-wear 0f；dev/adr/0077）：
+ * 構裝、義體、設計圖或查不到的 id 報錯（只查格式與引用，不審核內容）。出身有幾筆 kit_free 不同寫法的格式問題由欄位表報，這裡只看長得像 { id } 的那幾項。
+ */
+function kitFreeProblems(view: WorldView, entry: ContentEntry): WorldProblem[] {
+  const kit = (entry as { kit_free?: unknown }).kit_free
+  if (!Array.isArray(kit)) return []
+  const has = (kind: string, id: string): boolean => (view.kinds[kind] ?? []).some((x) => x.id === id)
+  const out: WorldProblem[] = []
+  kit.forEach((x, i) => {
+    if (!isRecord(x) || typeof x.id !== 'string' || x.id === '') return
+    if (has('item', x.id) || has('skin', x.id)) return
+    const other = ['blueprint', 'construct', 'quickhack', 'deck', 'part', 'vehicle'].find((kind) => has(kind, x.id as string))
+    out.push(errorOf({ source: 'schema', path: `kit_free[${i}].id`, msg: other ? `白給的 ${x.id} 是「${other}」，白給只收物品（item）或 SKIN（skin）。` : `白給的 ${x.id} 查不到：要是物品（item）或 SKIN（skin）的 id。` }))
+  })
+  return out
+}
+
 /** 問題的索引鍵：`<包>:<種類>/<id>`。 */
 export const entryKey = (pack: string, kind: string, id: string): string => `${pack}:${kind}/${id}`
 
@@ -114,6 +132,13 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
         const mine = checkEntryQuick(table, e)
         for (const p of mine) pushTo(byEntry, problems, { ...p, kind, id: e.id, pack: pack.id, op: 'set' })
         if (errorCount(mine) > 0) errors++
+      }
+    }
+    if (wanted(pack.id)) {
+      for (const e of entriesOf(pack, 'origin')) {
+        const mine = kitFreeProblems(view, e)
+        for (const p of mine) pushTo(byEntry, problems, { ...p, kind: 'origin', id: e.id, pack: pack.id, op: 'set' })
+        if (mine.length > 0) errors++
       }
     }
     const info = view.packs.find((x) => x.id === pack.id)

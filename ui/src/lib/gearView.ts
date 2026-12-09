@@ -34,6 +34,45 @@ export interface GearLookup {
   covered?(): readonly string[]
   /** 風格標籤的名字（引擎內容的傾向標籤；沒給就顯示標籤 id） */
   styleName?(id: string): string
+  /** 背包裡不是物品、設計圖、零件的疊（SKIN、構裝、快駭、甲板）：是哪一種與名字；沒給或不是就是 undefined（FIX-wear 0f） */
+  other?(id: string): { kind: OtherKind; name: string } | undefined
+}
+
+/** 引擎裡「背包種類」但不是物品的幾種：各有自己的畫面（內海分頁的 SKIN 與構裝、甲板）。 */
+export type OtherKind = 'skin' | 'construct' | 'quickhack' | 'deck'
+const OTHER_KINDS: readonly OtherKind[] = ['skin', 'construct', 'quickhack', 'deck']
+
+/**
+ * 給查內容的介面補上「其他背包種類」的名字（SKIN、構裝、快駭、甲板；用 store 的 contentName 查，不寫規則）。
+ * 背包與裝備分頁用它：SKIN 不列在背包裡（它是內海分頁的 SKIN 收藏），構裝等顯示成名字，不再是代碼。
+ */
+export function withOtherKinds(look: GearLookup, nameOf: (kind: string, id: string) => string | undefined): GearLookup {
+  return {
+    ...look,
+    other: (id) => {
+      for (const kind of OTHER_KINDS) {
+        let name: string | undefined
+        try { name = nameOf(kind, id) } catch { name = undefined }
+        if (name) return { kind, name }
+      }
+      return undefined
+    },
+  }
+}
+
+/** 背包裡看得到的疊：SKIN 另外收在內海分頁的 SKIN 收藏，不列在背包。 */
+const inBag = (look: GearLookup, stack: ItemStack): boolean => look.other?.(stack.id)?.kind !== 'skin'
+
+/**
+ * 這件物品能穿在哪裡（只看內容上寫的）：寫了 covers 的服裝穿在穿著格；標籤 acc:leg、acc:neck 的服裝（襪）和飾品戴在飾品格。
+ * 能不能穿、為什麼不能由引擎回答（equipBlock）；這裡只決定它屬於哪一組格子（FIX-wear 0g）。
+ */
+export function wearGroupOf(item: ItemEntry | undefined): 'worn' | 'acc' | null {
+  if (!item) return null
+  if (item.category === 'accessory') return 'acc'
+  if (item.category !== 'clothing') return null
+  if (Array.isArray(item.covers) && item.covers.length > 0) return 'worn'
+  return (item.tags ?? []).some((t) => t === 'acc:leg' || t === 'acc:neck') ? 'acc' : null
 }
 
 /** 背包裡那一疊的風格（實例資料 data.style 一個、data.styles 多個）；沒有是空的 */
@@ -84,10 +123,18 @@ function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   if (bp?.kind === 'weapon') return SLOT_META[bp.carry ?? '']?.icon ?? 'ic-carry_side'
   if (bp?.kind === 'armor') return SLOT_META[bp.covers?.[0] ?? '']?.icon ?? 'ic-slot_armor'
   if (kind === 'part') return 'ic-part_plate'
-  if (kind === 'accessory') {
+  if (kind === 'accessory' || kind === 'clothing') {
     const t = item?.tags?.find((x) => x.startsWith('acc:'))?.slice(4) ?? ''
+    // 服裝：依部位（寫了 covers 的取第一格；連身的衣服用上身）。襪沒有 covers，戴在腿的飾品格
+    if (kind === 'clothing') return ACC_ICON[t] ?? SLOT_META[item?.covers?.[0] ?? '']?.icon ?? 'ic-slot_top'
     return ACC_ICON[t] ?? 'ic-acc_ring'
   }
+  if (kind === 'tool') return 'ic-tool'
+  if (kind === 'toy') return 'ic-adult'
+  if (kind === 'drug') return 'ic-drug'
+  if (kind === 'skin') return 'ic-skin'
+  if (kind === 'construct' || kind === 'quickhack') return 'ic-net_tool'
+  if (kind === 'deck') return 'ic-cw_brain'
   if (kind === 'cargo') return 'ic-cargo'
   if (kind === 'consumable' || kind === 'ammo') return 'ic-consumable'
   return 'ic-unknown'
@@ -108,6 +155,7 @@ const CATEGORY_FILTER: Record<string, BagFilterId> = {
 export const CATEGORY_NAMES: Record<string, string> = {
   weapon: '武器', armor: '護甲', clothing: '衣服', accessory: '飾品', part: '零件', blueprint: '設計圖',
   consumable: '消耗品', ammo: '彈藥', cargo: '貨物', tool: '工具', toy: '成人道具', misc: '雜物',
+  skin: 'SKIN', construct: '構裝', quickhack: '快駭程式', deck: '甲板',
 }
 /** 背包裡的一格（一疊）整理後的樣子。 */
 export interface BagEntry {
@@ -160,7 +208,7 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
     const legal = legalName(item.legal)
     const nm = styledName(look, item.name, stack)
     return {
-      key: stack.id, what: item.category === 'accessory' ? stack.id : null, stack, qty: stack.qty, category: item.category, filter: CATEGORY_FILTER[item.category] ?? 'misc', type: CATEGORY_NAMES[item.category] ?? item.category,
+      key: stack.id, what: wearGroupOf(item) !== null ? stack.id : null, stack, qty: stack.qty, category: item.category, filter: CATEGORY_FILTER[item.category] ?? 'misc', type: CATEGORY_NAMES[item.category] ?? item.category,
       name: nm, grade: clampGrade(item.grade), legal, size: item.size, crafted: false, ...quick(look, stack),
       slotItem: { id: stack.id, name: nm, grade: clampGrade(item.grade), icon: iconOf(item.category, undefined, item), legality: legal },
     }
@@ -182,6 +230,13 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
       slotItem: { id: stack.id, name: sheet.name, grade: clampGrade(sheet.grade), icon: iconOf('blueprint'), legality: legal },
     }
   }
+  const other = look.other?.(stack.id)
+  if (other) {
+    return {
+      key: stack.id, what: null, stack, qty: stack.qty, category: other.kind, filter: 'misc', type: CATEGORY_NAMES[other.kind] ?? other.kind, name: other.name, grade: 1, legal: '自由', crafted: false, ...quick(look, stack),
+      slotItem: { id: stack.id, name: other.name, grade: 1, icon: iconOf(other.kind) },
+    }
+  }
   return { key: stack.id, what: null, stack, qty: stack.qty, category: 'misc', filter: 'misc', type: '雜物', name: stack.id, grade: 1, legal: '自由', crafted: false, ...quick(look, stack), slotItem: { id: stack.id, name: stack.id, grade: 1, icon: 'ic-unknown' } }
 }
 
@@ -189,7 +244,7 @@ const byGradeName = (a: BagEntry, b: BagEntry): number => b.grade - a.grade || a
 
 /** 背包整理成清單：等級高的在前、同級照名字；filter 不是 all 時只留那一類。 */
 export function bagEntries(look: GearLookup, inventory: readonly ItemStack[], filter: BagFilterId = 'all'): BagEntry[] {
-  return inventory.filter((s) => s.qty > 0).map((s) => bagEntry(look, s)).filter((e) => filter === 'all' || e.filter === filter).sort(byGradeName)
+  return inventory.filter((s) => s.qty > 0 && inBag(look, s)).map((s) => bagEntry(look, s)).filter((e) => filter === 'all' || e.filter === filter).sort(byGradeName)
 }
 
 /** 成品的組成（零件的類型、名字、等級）。 */
@@ -240,7 +295,8 @@ export function carriedItem(look: GearLookup, inventory: readonly ItemStack[], g
     const s = inventory.find((x) => x.id === ref && !x.data?.uid) ?? { id: ref, qty: 1 }
     return look.item(ref) ? bagEntry(look, s) : null
   }
-  const stack = stackByUid(inventory, ref)
+  // 成品記 uid；服裝物品（M7-small-16）記物品 id，背包裡沒有 uid 的那一疊
+  const stack = stackByUid(inventory, ref) ?? (group === 'worn' && look.item(ref) ? inventory.find((x) => x.id === ref && !x.data?.uid && x.qty > 0) : undefined)
   return stack ? bagEntry(look, stack) : null
 }
 
@@ -267,11 +323,16 @@ export function slotCandidates(look: GearLookup, inventory: readonly ItemStack[]
   for (const stack of inventory) {
     const e = bagEntry(look, stack)
     if (e.what === null) continue
+    const item = e.crafted ? undefined : look.item(stack.id)
     if (group === 'acc') {
-      if (e.category !== 'accessory') continue
-      const tags = look.item(stack.id)?.tags ?? []
+      // 飾品，或戴在飾品格的服裝（襪：標籤 acc:leg；ADR 0073）
+      if (wearGroupOf(item) !== 'acc') continue
+      const tags = item?.tags ?? []
       const special = ['neck', 'leg'].find((t) => tags.includes(`acc:${t}`))
       if (slot === 'neck' || slot === 'leg' ? special !== slot : !!special) continue
+    } else if (group === 'worn' && item) {
+      // 服裝物品（category clothing）：寫了 covers 的、covers 含這一格的（M7-small-16；ADR 0072）
+      if (wearGroupOf(item) !== 'worn' || !item.covers?.includes(slot as never)) continue
     } else {
       const bp = look.blueprint(stack.id)
       if (!bp || !e.crafted) continue

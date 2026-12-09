@@ -302,3 +302,7 @@ AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components
 ## 網內補接（M7-ui-net，2026-12-05）
 
 接上引擎 B5～B7：換回花探索輪、構裝體原廠修（`dialogs/BodyRepairDialog.vue`）、帶潛（`NetTab` 的「帶潛」；`stores/engine.ts` 的 `deck.lend`）、輔助槽效果句（`SlotsPanel`）、探索駭開與監視器迴圈（`RunTab`；`commission.master/hackDoorBlock/cameras/loop`）、`skillView.hullLine`、`HoldButton` 的 `desc`。只編排；原因句全是引擎的。測試：`tests/net/M7-ui-net.test.ts`。細節見 dev/work/M7-ui-net.md。
+
+## 開局穿著與換衣候選（FIX-wear，2026-12-09）
+
+開局穿著是引擎的（建角提交時白給的衣服、選的護甲、襪與武器直接穿上、帶上；dev/adr/0077）。介面只讀：`lib/gearView.ts` 的 `wearGroupOf`（服裝寫了 `covers` 屬於穿著格，標籤 `acc:leg`／`acc:neck` 與飾品屬於飾品格；只決定歸哪一組格子，能不能穿與原因仍問引擎的 `equipBlock`）、`slotCandidates` 收服裝物品、`carriedItem` 對穿著格認物品 id、服裝依 `covers` 第一格的圖示。`withOtherKinds(look, eng.contentName)` 補查 SKIN、構裝、快駭、甲板的名字：**背包不列 SKIN**（它是背包種類，在內海分頁的 SKIN 列管理；背包的件數也不算它），構裝與甲板顯示名字與類別。`BagDialog`、`GearTab` 用它包 `eng.gear.look`（`stores/engine.ts` 沒動）。測試：`tests/fix/FIX-wear.test.ts`。

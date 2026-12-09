@@ -9,7 +9,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { partTypeName } from '@engine/src'
 import { weightText } from '../../lib/craftView'
-import { bagEntries, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponLines } from '../../lib/gearView'
+import { bagEntries, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponLines, withOtherKinds } from '../../lib/gearView'
 import type { GearCell, GearGroupId } from '../../lib/gearView'
 
 /**
@@ -25,7 +25,7 @@ const sel = ref<Sel>(
   props.select ? ('quick' in props.select ? { kind: 'quick', index: props.select.quick } : { kind: 'slot', group: props.select.group, slot: props.select.slot }) : null,
 )
 
-const look = eng.gear.look
+const look = withOtherKinds(eng.gear.look, eng.contentName)
 const gear = computed(() => eng.gear.of())
 const inventory = computed(() => eng.gear.inventory())
 const lock = computed(() => eng.gear.lock())

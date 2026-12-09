@@ -3,12 +3,14 @@
 // 掛點 creation.step 的 gear（第 9 步，features/creation 宣告；這裡只認名字與格式，不 import）：回答 picks 裡它認得的——物品（內容種類 item）與武器、護甲的設計圖。
 //   規則：等級不超過 gear_grade_max；類別要在 gear_kinds 裡（藥、成人道具（物品帶 adult: true）、義體不行）；出身（與企業出身選的那一家）要對得上 available；
 //   一件的點數＝價錢 ÷ gear_point_price 進位、最少 1（設計圖用 productPrice 配 stock）；數量是 1 以上的整數，點數乘數量。
-//   提交時：東西放進背包（設計圖的成品帶完整的零件，每一件各一疊、各有編號）；沒穿也沒帶，由玩家在遊戲裡整理。
+//   提交時：東西放進背包（設計圖的成品帶完整的零件，每一件各一疊、各有編號）；能穿的衣服、護甲、襪與武器直接穿上、帶上（FIX-wear；dev/adr/0077：
+//   白給的衣服先穿，選的接著放，同一格以後放的為準；放不下的留在背包），其餘由玩家在遊戲裡整理。
 // 出身的 kit_free（內容 origin 多讀 kit_free: [{ id, qty? }]）也由這裡給：不花點數，不檢查等級與類別；認不得的 id（構裝、SKIN……）留給別人。
 
 import type { BlueprintEntry, Change, FactionEntry, GameState, ItemEntry, Kernel, OriginEntry } from '../../core'
 import { clone, isRecord, itemIsClothing, productOf, productPrice } from '../../core'
 import { styleSpec } from './look'
+import { clothingBlueprint, clothingOnAccessorySlot } from './model'
 
 interface DraftLike { origin?: string; originChoice?: { favor?: string }; gear?: unknown }
 interface LimitsLike { gearPointPrice: number; gearGradeMax: number; gearKinds: string[] }
@@ -16,6 +18,7 @@ interface Payload { state: GameState; draft: DraftLike; step: string; picks: unk
 interface Owned { id: string; name: string; category: string; slots?: string[]; qty: number; from: 'kit' | 'pick' }
 interface Answer { took: number[]; blocks?: string[]; points?: number; changes?: Change[]; owned?: Owned[]; notes?: string[] }
 
+const PC = 'pc'
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 const roman = (n: number): string => ROMAN[n] ?? String(n)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0
@@ -64,6 +67,43 @@ function ownedOf(k: Pick<Kernel, 'content'>, id: string, qty: number, from: 'kit
 /** 服裝物品寫了 covers 的，清單上列它佔的穿著格（M7-small-16；和護甲設計圖的 slots 一樣）。 */
 const clothingSlots = (item: ItemEntry): { slots?: string[] } => (itemIsClothing(item) && Array.isArray(item.covers) && item.covers.length > 0 ? { slots: [...item.covers] } : {})
 
+/** 開局要穿上、帶上的一件（FIX-wear；dev/adr/0077）：ref 是穿著格記的東西（成品的 uid、服裝與襪的物品 id）。 */
+interface WearPick { ref: string; group: 'worn' | 'acc' | 'carry'; slots: string[]; heavy: boolean }
+
+/** 這一件放進背包之後，能不能直接穿上或帶上；不能（飾品、工具、消耗品……）是 undefined。first 是成品的 uid（設計圖的成品才有）。 */
+function wearOf(k: Pick<Kernel, 'content'>, id: string, first: string): WearPick | undefined {
+  const bp = gearBlueprint(k, id)
+  if (bp) {
+    if (bp.kind === 'weapon') return bp.carry ? { ref: first, group: 'carry', slots: [bp.carry], heavy: false } : undefined
+    const covers = [...(bp.covers ?? [])] as string[]
+    return covers.length > 0 ? { ref: first, group: 'worn', slots: covers, heavy: bp.weight_class === 'heavy' } : undefined
+  }
+  const item = k.content.has('item', id) ? k.content.get<ItemEntry>('item', id) : undefined
+  const cloth = clothingBlueprint(k, id)
+  if (cloth) return { ref: id, group: 'worn', slots: [...(cloth.covers ?? [])] as string[], heavy: false }
+  // 襪：戴在腿的飾品格（ADR 0073；沒有 covers，標籤 acc:leg）
+  if (clothingOnAccessorySlot(item)) return { ref: id, group: 'acc', slots: [(item!.tags ?? []).includes('acc:neck') ? 'neck' : 'leg'], heavy: false }
+  return undefined
+}
+
+/**
+ * 一份「誰穿在哪一格」：先放白給的、再放這次選的，後放的把同一格的前一件整件換掉（連身類佔的每一格一起清）。
+ * 重甲不和外套一起穿（EQUIPMENT 第 2 節）：會變成重甲加外套的那一件不穿。不能放的不報錯，留在背包裡。
+ */
+function wearChanges(picks: readonly WearPick[], actor: string): Change[] {
+  const placed: WearPick[] = []
+  for (const p of picks) {
+    if (p.slots.length === 0) continue
+    const rest = placed.filter((q) => !(q.group === p.group && q.slots.some((s) => p.slots.includes(s))))
+    const worn = rest.filter((q) => q.group === 'worn')
+    const outer = (x: WearPick): boolean => x.group === 'worn' && x.slots.includes('outer')
+    if (p.group === 'worn' && ((p.heavy && worn.some(outer)) || (outer(p) && worn.some((q) => q.heavy)))) continue
+    placed.length = 0
+    placed.push(...rest, p)
+  }
+  return placed.flatMap((p) => p.slots.map((slot): Change => ({ op: 'gear.slot', id: actor, group: p.group, slot, item: p.ref })))
+}
+
 /** 出身白給的：{ id, qty? } 的清單。 */
 function kitOf(k: Pick<Kernel, 'content'>, draft: DraftLike): Array<{ id: string; qty: number }> {
   const origin = draft.origin === undefined ? undefined : k.content.get<OriginEntry>('origin', draft.origin)
@@ -87,6 +127,8 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   const owned: Owned[] = []
   let points = 0
   let made = 0
+  const pickWear: WearPick[] = []
+  const kitWear: WearPick[] = []
 
   p.picks.forEach((pick, index) => {
     if (!isRecord(pick) || !isText(pick.id)) return
@@ -116,6 +158,8 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
     const price = item ? (item.price ?? 0) : productPrice(k.content, bp!.id)
     points += gearPointsOf(price, p.limits) * qty
     changes.push(...giveChanges(k, id, qty, 'cg', made + 1))
+    const w = wearOf(k, id, `cg${made + 1}`)
+    if (w) pickWear.push(w)
     if (bp) made += qty
     const o = ownedOf(k, id, qty, 'pick')
     if (o) owned.push(o)
@@ -125,10 +169,15 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   for (const { id, qty } of kitOf(k, d)) {
     if (!k.content.has('item', id) && !gearBlueprint(k, id)) continue
     changes.push(...giveChanges(k, id, qty, 'ck', made + 1))
+    const w = wearOf(k, id, `ck${made + 1}`)
+    if (w) kitWear.push(w)
     if (gearBlueprint(k, id)) made += qty
     const o = ownedOf(k, id, qty, 'kit')
     if (o) owned.push(o)
   }
+  // 開局就穿著、帶著（FIX-wear；dev/adr/0077；CHARACTER 2.2 節「一開場就有衣服穿」）：白給的衣服先穿，這次選的衣服、護甲、武器、襪接著放，
+  // 同一格以後放的為準；東西已經在背包裡（上面的 item 變更在前），gear.slot 驗得過
+  changes.push(...wearChanges([...kitWear, ...pickWear], PC))
   if (took.length === 0 && changes.length === 0 && d.gear === undefined) return
   // 草稿沒給選的東西（舊的給法）時只給出身白給的，不回答點數（花了幾點照 gearSpent）
   return { took, blocks, ...(d.gear !== undefined ? { points } : {}), changes, owned }
