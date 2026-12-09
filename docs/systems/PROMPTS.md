@@ -1561,14 +1561,14 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 | 圖生圖（強度） | 有（自訂流程要有 `%image%`、`%denoise%`） | 有 | 有（編輯） |
 | 局部重繪（遮罩） | 有（自訂流程要有 `%mask%`） | 有（專用模型） | 看模型 |
 | 參考圖 | 沒有（要用寫死在自訂流程裡） | 沒有 | 最多 4 張 |
-| 一張多人分開描述 | 沒有 | 有（每人一段、中心點） | 沒有 |
+| 一張多人分開描述 | 沒有（MOSS-Image 模式：有，每人一個框） | 有（每人一段、中心點） | 沒有 |
 | **成人路由** | **可以** | **可以** | **不可以** |
 | 同時幾張 | 1 | 1 | 2 |
-| 預處理產生 | 標籤 | 標籤 | 英文句子 |
+| 預處理產生 | 標籤（MOSS-Image 模式：英文句子） | 標籤 | 英文句子 |
 
 - **ComfyUI 照 ElondiaRPG 的整套流程**（第二批裁決第 4 條；照搬思路，程式自己寫，M7-plan 第 39 張）：
   - **設定組**：可以存好幾組、隨時切換。
-  - **三種模式**：Checkpoint；UNet 分開載入（模型、文字編碼器、VAE）；**自訂工作流程**（API 格式，用 `%佔位%`：`%prompt%`、`%negative%`、`%width%`、`%height%`、`%seed%`、`%steps%`、`%scale%`、`%sampler%`、`%scheduler%`、`%model%`、`%image%`、`%mask%`、`%denoise%`）。
+  - **四種模式**：Checkpoint；UNet 分開載入（模型、文字編碼器、VAE）；**MOSS-Image**（見下「MOSS-Image 補記」）；**自訂工作流程**（API 格式，用 `%佔位%`：`%prompt%`、`%negative%`、`%width%`、`%height%`、`%seed%`、`%steps%`、`%scale%`、`%sampler%`、`%scheduler%`、`%model%`、`%image%`、`%mask%`、`%denoise%`）。
   - LoRA 清單（強度、開關）、高解析修復。
   - 從伺服器（`/object_info`）讀下拉清單；從工作流程匯入成設定組（列出略過的節點）；**送出前檢查節點在不在**；上傳底圖與遮罩（圖生圖、局部重繪）；`/prompt` → `/history` → `/view`；400 的錯誤翻成看得懂的句子。
   - 能力表照設定組算：自訂流程有 `%image%` 才算支援圖生圖、有 `%mask%` 才算局部重繪。
@@ -1579,6 +1579,15 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
     - 自訂流程的佔位寫在 JSON 的字串值裡；整個值剛好是佔位時換成原本的型別（數字、字串），夾在字串中間時換成文字；沒加引號的也收。要底圖或遮罩（`%image%`、`%mask%`）但這一張沒有時，這一張失敗並說清楚缺什麼。
     - 送出前讀 `/object_info`（30 秒快取；讀不到就跳過檢查），列出伺服器上沒有的節點與下拉欄位填了不在清單裡的檔名；LoadImage 的檔名不查。`/prompt` 的 400 把 `error.type` 與 `node_errors` 翻成白話（最多 5 條）；`/history` 的 `execution_error` 記憶體不夠有專門一句。取消時正在跑的 `/interrupt`、排隊中的從 `/queue` 刪掉，只動自己的 prompt。
     - 匯入：讀 API 格式的工作流程，找到取樣器後沿連線讀出模型、LoRA、文字編碼器、VAE、取樣設定、高解析修復；沒用上的節點列在「沒帶進設定組」；提示詞文字不帶進來；也可以原樣存成自訂流程（寫死的值自動換成佔位）。編輯器格式（不是 API 格式）的檔案會被指出來。
+    - **MOSS-Image 補記**（0bn；照 ElondiaRPG 的 MOSS 適配移植，程式在 `ui/src/ai/image/mossLayout.ts`、`comfyProfile.ts` 的 `buildMoss`、`comfyImport.ts`；測試 `ui/tests/image/0bn-comfy-moss.test.ts`）：
+      - **版面由 AI 排、座標由程式算**：MOSS 的正向提示詞是版面 JSON（`summary.caption` 加一組框，`bbox` 是以畫面中心為原點、單位是像素的 `[y1, x1, y2, x2]`）。大語言模型不擅長算術、也不知道畫布多大，所以 AI 只寫**相對版面**：整張圖的描述 `caption`、每個框 `label`（`character`、`object`、`text`）、`x: [左, 右]`、`y: [上, 下]`（佔畫面的百分比，原點在左上）、這張圖專屬的 `negative`。程式送出前依**這一遍的畫布**換算；高解析修復的第二遍用放大後的畫布（取 16 的倍數）再編碼一次，圖生圖不做高解析。
+      - **修正與預設版面**：超出 0～100 夾回去、左右寫反對調、太小的撐到 3%、沒有範圍的框丟掉、沒寫字的文字框當物件；最多 24 個框；也收 `box: [x1, y1, x2, y2]`（都不超過 1 時當比例）與 MOSS 原本的 `summary.caption`。回覆不是 JSON 時（含壞掉的 JSON）整段當描述，不丟例外；JSON 前後多出來的字（引擎接的畫風、微調的詞）併進描述。沒有任何人物框時：引擎給了 `chars`（一張多人分開描述）就每人一個框，有中心點以它為中心、沒有就從左到右平均分（人越多框越窄）；沒有 `chars` 而且是直的畫布（立繪）就整段描述當唯一一個居中的人物框；橫的畫布沒有人物就只有描述。
+      - **和引擎的接口**：MOSS 設定組的能力表是 `promptMode: 'sentence'`（預處理寫英文句子，而不是標籤）、`multiChar: true`、尺寸步進 16。引擎的 `image_prompt` 預設仍只寫一般的描述，所以預設走的是「整段當描述＋預設框」；想讓 AI 自己排框，在任務頁把 `MOSS_LAYOUT_INSTRUCTIONS`（設定頁「給 AI 的版面寫法」可複製）貼進 `image_prompt` 的規則，AI 回的 JSON 就會被讀成版面。H5 照舊由引擎接在最後；版面的整理只看形狀（數字、範圍、標籤種類），不看描述文字。
+      - **工作流程**：`UNETLoader` →（`LoraLoaderModelOnly` ×N，LoRA 只接模型）→（`ModelSamplingAuraFlow`，shift 是 0 就不加）→（`SkipLayerGuidanceDiTSimple`，預設第 22 層、0～0.5，可關）→ `KSampler`；`CLIPLoader`（類型 `moss_image`）、`EmptyFlux2LatentImage`（圖生圖與局部重繪照舊用 `LoadImage`→`ImageScale`→`VAEEncode`）、`VAELoader`；負面提示詞是這一張的負面接上版面專屬的 `negative`。高解析修復預設 2 倍、`bilinear`、重繪 0.65（雙採）。
+      - **設定組**：`mode: 'moss'`，多 `shift`、`slg`；新增 MOSS 設定組或從別的模式切過來時換上 MOSS 的預設（文字編碼器類型 `moss_image`、一般的一套參數、SLG 開）；切出去時把 `moss_image` 換回 `stable_diffusion`。**兩套參數**一鍵套用：一般（30 步、cfg 4、euler / simple、shift 5）；8 步蒸餾 LoRA（DMD2 之類，LoRA 權重 1）是 12 步、cfg 1.5、euler / beta、不加 shift。缺什麼的提醒與 UNet 模式相同（UNet、文字編碼器、VAE）。
+      - **匯入**：從取樣器往回找的模型鏈會穿過 `ModelSamplingAuraFlow` 與 `SkipLayerGuidanceDiTSimple`（讀出 shift 與 SLG）；文字編碼器類型是 `moss_image` 或用 `EmptyFlux2LatentImage` 的 UNet 工作流程讀成 MOSS 模式，工作流程裡原本的提示詞不用（會說一句）；不是 MOSS 的流程裡這幾個節點列在「沒帶進設定組」。自訂流程也把 `EmptyFlux2LatentImage` 的寬高換成佔位。
+      - **送出前檢查**：缺 `EmptyFlux2LatentImage`、`ModelSamplingAuraFlow`、`SkipLayerGuidanceDiTSimple`，或伺服器不認得 `moss_image` 類型時，多說一句「MOSS-Image 要用比較新的 ComfyUI」。
+      - **和 ElondiaRPG 不同的地方**：這裡的畫風、負面、尺寸、固定的年齡與體型標籤由引擎的提示詞組接，設定組沒有「固定前綴」「負面」「尺寸」「LoRA 觸發詞」欄，所以 MOSS 版面不另外加前綴（畫風已在引擎給的 `positive` 裡）；日誌插圖的分鏡用 `chars` 的中心點排框，不另寫 `items`；預處理的 MOSS 寫法改成可貼進任務規則的文字，不另設「預處理選單」；還沒做：收尾的放大後重繪、臉與手的局部重繪、近景貼回全景。
     - **不審核**：提示詞、負面、工作流程、模型名、LoRA 名原樣送；檢查只看伺服器上有沒有那個節點與檔案。
 - 服務的來源（網址、金鑰、各家選項）和文字的來源一樣只存在瀏覽器，不進存檔、匯出與佇列的快照。
 

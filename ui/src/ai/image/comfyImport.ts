@@ -3,7 +3,7 @@
 // H5：工作流程原樣收，不看內容；提示詞文字不帶進設定組（提示詞是遊戲組的）。
 
 import { defaultComfyProfile, parseWorkflow } from './comfyProfile'
-import type { ComfyGraph, ComfyLora, ComfyProfile } from './comfyProfile'
+import type { ComfyGraph, ComfyLora, ComfyProfile, ComfySlg } from './comfyProfile'
 import { AiError } from '@engine/src'
 
 type Rec = Record<string, unknown>
@@ -65,10 +65,21 @@ export function importComfyWorkflow(text: string, name = '匯入的設定組'): 
     const loras: ComfyLora[] = []
     let m: unknown = s.model
     let base: ComfyGraph[string] | undefined
+    // MOSS 才重現得了的節點（shift 與 Skip Layer Guidance）：不是 MOSS 時留在「沒帶進設定組」裡
+    let shift = 0
+    let slg: ComfySlg | undefined
+    const mossIds: string[] = []
     for (let i = 0; i < 40; i++) {
       const n = node(m)
       if (!n) break
       used.add((m as [string, number])[0])
+      if (n.class_type === 'ModelSamplingAuraFlow' || n.class_type === 'SkipLayerGuidanceDiTSimple') {
+        mossIds.push((m as [string, number])[0])
+        if (n.class_type === 'ModelSamplingAuraFlow') shift = typeof n.inputs.shift === 'number' ? n.inputs.shift : 5
+        else slg = { on: true, layers: typeof n.inputs.single_layers === 'string' && n.inputs.single_layers ? n.inputs.single_layers : '22', start: typeof n.inputs.start_percent === 'number' ? n.inputs.start_percent : 0, end: typeof n.inputs.end_percent === 'number' ? n.inputs.end_percent : 0.5 }
+        m = n.inputs.model
+        continue
+      }
       if (n.class_type === 'LoraLoader' || n.class_type === 'LoraLoaderModelOnly') {
         if (typeof n.inputs.lora_name === 'string') loras.unshift({ name: n.inputs.lora_name, strength: typeof n.inputs.strength_model === 'number' ? n.inputs.strength_model : 1, on: true })
         m = n.inputs.model
@@ -101,6 +112,7 @@ export function importComfyWorkflow(text: string, name = '匯入的設定組'): 
     if (base?.class_type === 'CheckpointLoaderSimple') {
       p.mode = 'checkpoint'
       p.checkpoint = String(base.inputs.ckpt_name ?? '')
+      for (const id of mossIds) used.delete(id)
       out.profile = p
     } else if (base?.class_type === 'UNETLoader') {
       p.mode = 'unet'
@@ -111,6 +123,17 @@ export function importComfyWorkflow(text: string, name = '匯入的設定組'): 
       else out.notes.push('找不到文字編碼器的載入節點，請自己在設定組裡選。')
       if (vaeNode?.class_type === 'VAELoader') p.vae = String(vaeNode.inputs.vae_name ?? '')
       else out.notes.push('找不到 VAE 的載入節點，請自己在設定組裡選。')
+      // MOSS-Image：文字編碼器的類型是 moss_image，或用 Flux 2 的空白潛空間
+      const latent = node(s.latent_image)
+      if (p.clipType === 'moss_image' || latent?.class_type === 'EmptyFlux2LatentImage') {
+        p.mode = 'moss'
+        p.clip2 = ''
+        p.shift = shift
+        p.slg = slg ?? { ...p.slg, on: false }
+        for (const id of mossIds) used.add(id)
+        if (isLink(s.latent_image)) used.add(s.latent_image[0])
+        out.notes.push('MOSS 的正向提示詞由遊戲依版面組出來：工作流程裡原本的提示詞不會用到。')
+      } else for (const id of mossIds) used.delete(id)
       out.profile = p
     } else {
       out.notes.push(`模型是用「${base?.class_type ?? '找不到的節點'}」載入的，設定組只認 Checkpoint 與 UNet 兩種載入方式。可以改存成自訂工作流程。`)
@@ -151,7 +174,7 @@ export function placeholderize(g: ComfyGraph, samplerIds: string[]): string {
     if (i === 0) { text(n.inputs.positive, 'prompt'); text(n.inputs.negative, 'negative') }
   })
   for (const n of Object.values(c)) {
-    if (n.class_type === 'EmptyLatentImage' || n.class_type === 'EmptySD3LatentImage') { lit(n, 'width', 'width'); lit(n, 'height', 'height') }
+    if (n.class_type === 'EmptyLatentImage' || n.class_type === 'EmptySD3LatentImage' || n.class_type === 'EmptyFlux2LatentImage') { lit(n, 'width', 'width'); lit(n, 'height', 'height') }
     if (n.class_type === 'CheckpointLoaderSimple') lit(n, 'ckpt_name', 'model')
   }
   return JSON.stringify(c, null, 1)

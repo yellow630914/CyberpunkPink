@@ -5,16 +5,16 @@ import type { ImageSource } from '@engine/src'
 import Hint from '../Hint.vue'
 import { useUi } from '../../stores/ui'
 import {
-  COMFY_MODES, COMFY_MODE_NAME, COMFY_PLACEHOLDERS, COMFY_SAMPLERS, COMFY_SCHEDULERS, COMFY_UPSCALE_METHODS, MAX_COMFY_LORAS, MAX_COMFY_PROFILES,
+  COMFY_MODES, COMFY_MODE_NAME, COMFY_MODE_NOTE, COMFY_PLACEHOLDERS, COMFY_SAMPLERS, COMFY_SCHEDULERS, COMFY_UPSCALE_METHODS, MAX_COMFY_LORAS, MAX_COMFY_PROFILES, MOSS_LAYOUT_INSTRUCTIONS, MOSS_PROFILES,
   activeComfyProfile, addComfyProfile, buildComfyGraph, checkGraph, comfyOptionsOf, describeCheck, duplicateComfyProfile, importComfyWorkflow, loadComfyInfo,
-  patchComfyProfile, placeholdersIn, profileProblems, removeComfyProfile, renameComfyProfile, selectComfyProfile,
+  mossProfileChange, patchComfyProfile, placeholdersIn, profileProblems, removeComfyProfile, renameComfyProfile, selectComfyProfile, switchComfyMode,
 } from '../../ai/image'
-import type { ComfyImportResult, ComfyInfo, ComfyMode, ComfyOptions, ComfyProfile } from '../../ai/image'
+import type { ComfyImportResult, ComfyInfo, ComfyMode, ComfyOptions, ComfyProfile, MossProfileId } from '../../ai/image'
 import { AiError } from '@engine/src'
 
 /**
- * 設定的「生圖來源」裡，ComfyUI 那個來源的設定組區塊（PROMPTS 10.4；M7-image-comfy）：多組設定組可以切換、三種模式、LoRA、高解析修復、
- * 從伺服器讀下拉清單、匯入工作流程、檢查節點。只編排：清理、能力表、組圖、匯入、檢查都在 ai/image/comfy*.ts。
+ * 設定的「生圖來源」裡，ComfyUI 那個來源的設定組區塊（PROMPTS 10.4；M7-image-comfy）：多組設定組可以切換、四種模式、LoRA、高解析修復、
+ * 從伺服器讀下拉清單、匯入工作流程、檢查節點。MOSS-Image 模式（0bn）多兩套參數、shift、Skip Layer Guidance 與「給 AI 的版面寫法」。只編排：清理、能力表、組圖、匯入、檢查都在 ai/image/comfy*.ts。
  */
 const props = defineProps<{ source: ImageSource }>()
 const emit = defineEmits<{ options: [options: ComfyOptions] }>()
@@ -117,6 +117,18 @@ function takeImported(kind: 'profile' | 'custom'): void {
   importText.value = ''
 }
 const modeName = (m: ComfyMode): string => COMFY_MODE_NAME[m]
+
+// ---- MOSS ----
+const mossIds = Object.keys(MOSS_PROFILES) as MossProfileId[]
+const patchSlg = (change: Partial<ComfyProfile['slg']>): void => patch({ slg: { ...prof.value.slg, ...change } })
+/** 目前的取樣參數是哪一套（都對得上才亮） */
+const mossActive = computed<MossProfileId | null>(() => {
+  const p = prof.value
+  return mossIds.find((id) => { const m = MOSS_PROFILES[id]; return p.defaults.steps === m.steps && p.defaults.cfg === m.cfg && p.defaults.sampler === m.sampler && p.defaults.scheduler === m.scheduler && p.shift === m.shift }) ?? null
+})
+async function copyRules(): Promise<void> {
+  try { await navigator.clipboard.writeText(MOSS_LAYOUT_INSTRUCTIONS); ui.toast('已複製。貼到任務頁「生成立繪、紀錄插圖」的規則裡。', 'info') } catch { ui.toast('這個瀏覽器不讓網頁寫剪貼簿：請自己選取上面的文字複製。', 'warn') }
+}
 </script>
 
 <template>
@@ -144,8 +156,9 @@ const modeName = (m: ComfyMode): string => COMFY_MODE_NAME[m]
     <p v-if="status" class="status" :class="status.ok ? 'ok' : 'err'" data-comfy-status role="status">{{ status.text }}</p>
 
     <div class="seg" role="group" aria-label="模式" data-comfy-mode>
-      <button v-for="m in COMFY_MODES" :key="m" type="button" :class="{ on: prof.mode === m }" :aria-pressed="prof.mode === m" :data-mode-opt="m" @click="patch({ mode: m })">{{ COMFY_MODE_NAME[m] }}</button>
+      <button v-for="m in COMFY_MODES" :key="m" type="button" :class="{ on: prof.mode === m }" :aria-pressed="prof.mode === m" :data-mode-opt="m" @click="patch(switchComfyMode(prof, m))">{{ COMFY_MODE_NAME[m] }}</button>
     </div>
+    <p class="note" data-comfy-mode-note>{{ COMFY_MODE_NOTE[prof.mode] }}</p>
     <ul v-if="problems.length" class="problems" data-comfy-problems><li v-for="t in problems" :key="t">{{ t }}</li></ul>
 
     <!-- Checkpoint -->
@@ -157,8 +170,8 @@ const modeName = (m: ComfyMode): string => COMFY_MODE_NAME[m]
       </div>
     </div>
 
-    <!-- UNet 分開載入 -->
-    <div v-else-if="prof.mode === 'unet'" class="grid" data-mode-fields="unet">
+    <!-- UNet 分開載入、MOSS-Image（模型、文字編碼器、VAE 分開載入；MOSS 只用一個文字編碼器，類型是 moss_image） -->
+    <div v-else-if="prof.mode === 'unet' || prof.mode === 'moss'" class="grid" :data-mode-fields="prof.mode">
       <div class="f">
         <label :for="uid('unet')">UNet 模型</label>
         <input :id="uid('unet')" class="inp" type="text" :list="uid('unets')" :value="prof.unet" autocomplete="off" spellcheck="false" data-comfy-unet @change="patch({ unet: val($event) })">
@@ -174,21 +187,21 @@ const modeName = (m: ComfyMode): string => COMFY_MODE_NAME[m]
         <input :id="uid('clip')" class="inp" type="text" :list="uid('clips')" :value="prof.clip" autocomplete="off" spellcheck="false" data-comfy-clip @change="patch({ clip: val($event) })">
         <datalist :id="uid('clips')"><option v-for="n in list('clips')" :key="n" :value="n" /></datalist>
       </div>
-      <div class="f">
+      <div v-if="prof.mode === 'unet'" class="f">
         <label :for="uid('clip2')">第二個文字編碼器<Hint>需要兩個的模型（例如 Flux 的 clip_l 加 t5）才填；留空只用一個。</Hint></label>
         <input :id="uid('clip2')" class="inp" type="text" :list="uid('clips')" :value="prof.clip2" autocomplete="off" spellcheck="false" @change="patch({ clip2: val($event) })">
       </div>
       <div class="f">
         <label :for="uid('ctype')">文字編碼器的種類</label>
         <input :id="uid('ctype')" class="inp" type="text" :list="uid('ctypes')" :value="prof.clipType" autocomplete="off" spellcheck="false" @change="patch({ clipType: val($event) })">
-        <datalist :id="uid('ctypes')"><option v-for="n in list('clipTypes', ['stable_diffusion', 'sd3', 'flux', 'hunyuan_video', 'lumina2', 'wan'])" :key="n" :value="n" /></datalist>
+        <datalist :id="uid('ctypes')"><option v-for="n in list('clipTypes', prof.mode === 'moss' ? ['moss_image'] : ['stable_diffusion', 'sd3', 'flux', 'hunyuan_video', 'lumina2', 'wan'])" :key="n" :value="n" /></datalist>
       </div>
       <div class="f">
         <label :for="uid('vae')">VAE</label>
         <input :id="uid('vae')" class="inp" type="text" :list="uid('vaes')" :value="prof.vae" autocomplete="off" spellcheck="false" data-comfy-vae @change="patch({ vae: val($event) })">
         <datalist :id="uid('vaes')"><option v-for="n in list('vaes')" :key="n" :value="n" /></datalist>
       </div>
-      <p class="note wide">需要額外節點的模型（例如 Flux 的引導強度）請用「自訂工作流程」。</p>
+      <p v-if="prof.mode === 'unet'" class="note wide">需要額外節點的模型（例如 Flux 的引導強度）請用「自訂工作流程」。</p>
     </div>
 
     <!-- 自訂工作流程 -->
@@ -207,7 +220,34 @@ const modeName = (m: ComfyMode): string => COMFY_MODE_NAME[m]
       </div>
     </div>
 
-    <!-- LoRA 與高解析修復：只有內建的兩種模式 -->
+    <!-- MOSS 專用：兩套參數、shift、Skip Layer Guidance、給 AI 的版面寫法 -->
+    <template v-if="prof.mode === 'moss'">
+      <p class="sgrp sub">MOSS 參數<Hint>一鍵套用步數、cfg、取樣器、排程與 shift（下面「預設的取樣」會跟著變）。一般是 30 步、cfg 4、euler / simple、shift 5；8 步蒸餾 LoRA（DMD2 之類，LoRA 權重 1）是 12 步、cfg 1.5、euler / beta、不加 shift。shift 設 0 就不加 ModelSamplingAuraFlow 節點。</Hint></p>
+      <div class="seg" role="group" aria-label="MOSS 的參數" data-moss-profiles>
+        <button v-for="id in mossIds" :key="id" type="button" :class="{ on: mossActive === id }" :aria-pressed="mossActive === id" :data-moss-profile="id" @click="patch(mossProfileChange(prof, id))">{{ MOSS_PROFILES[id].name }}</button>
+      </div>
+      <div class="grid" data-moss-fields>
+        <div class="f"><label :for="uid('shift')">shift（ModelSamplingAuraFlow）</label><input :id="uid('shift')" class="inp" type="number" min="0" max="20" step="0.5" :value="prof.shift" data-moss-shift @change="patch({ shift: numOf($event, prof.shift) })"></div>
+        <div class="f">
+          <span class="lbl">Skip Layer Guidance</span>
+          <button type="button" class="switch" role="switch" :aria-checked="prof.slg.on" aria-label="Skip Layer Guidance" :class="{ on: prof.slg.on }" data-moss-slg @click="patchSlg({ on: !prof.slg.on })" />
+        </div>
+        <template v-if="prof.slg.on">
+          <div class="f"><label :for="uid('slgl')">層（逗號分隔）</label><input :id="uid('slgl')" class="inp" type="text" :value="prof.slg.layers" autocomplete="off" @change="patchSlg({ layers: val($event) })"></div>
+          <div class="f"><label :for="uid('slgs')">開始</label><input :id="uid('slgs')" class="inp" type="number" min="0" max="1" step="0.05" :value="prof.slg.start" @change="patchSlg({ start: numOf($event, prof.slg.start) })"></div>
+          <div class="f"><label :for="uid('slge')">結束</label><input :id="uid('slge')" class="inp" type="number" min="0" max="1" step="0.05" :value="prof.slg.end" @change="patchSlg({ end: numOf($event, prof.slg.end) })"></div>
+        </template>
+      </div>
+      <p class="note" data-moss-note>MOSS 的 LoRA 只接模型。提示詞是版面：AI 寫的 JSON（整張圖的描述加幾個框，每個框是佔畫面的百分比）會由遊戲依畫布換算成座標，高解析修復的第二遍用放大後的畫布再算一次；AI 沒寫框時，一張多人的圖每人一個預設框，單人立繪是居中的一個框。尺寸會取 16 的倍數。</p>
+      <details class="imp" data-moss-rules>
+        <summary>給 AI 的版面寫法（可複製）</summary>
+        <p class="note">預設的預處理只寫一般的描述。想讓 AI 自己排框，把下面這段貼進任務頁「生成立繪、紀錄插圖」（image_prompt）的規則；沒貼也能用，框由遊戲補預設的。</p>
+        <textarea class="inp code" rows="8" readonly :value="MOSS_LAYOUT_INSTRUCTIONS" aria-label="MOSS 版面的寫法" />
+        <div class="row"><button type="button" class="btn sm" data-moss-copy @click="copyRules()">複製</button></div>
+      </details>
+    </template>
+
+    <!-- LoRA 與高解析修復：只有內建的三種模式 -->
     <template v-if="prof.mode !== 'custom'">
       <p class="sgrp sub">LoRA<Hint>最多 {{ MAX_COMFY_LORAS }} 條；關掉的不會串進去。</Hint></p>
       <div v-for="(l, i) in prof.loras" :key="i" class="lora" data-comfy-lora>

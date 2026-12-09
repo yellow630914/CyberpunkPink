@@ -115,6 +115,7 @@ export function makeComfy(deps: ImageDeps = {}): ImageProviderFactory {
             positive: req.positive, negative: req.negative ?? '', w: req.params.w, h: req.params.h, seed,
             steps: req.params.steps ?? d.steps, cfg: req.params.cfg ?? d.cfg, sampler: req.params.sampler ?? d.sampler, scheduler: req.params.scheduler ?? d.scheduler,
             denoise: req.params.strength ?? 0.7,
+            ...(req.chars?.length ? { chars: req.chars } : {}),
             ...(req.init ? { image: `cpp-${tag}-init.png` } : {}),
             ...(req.init && req.mask ? { mask: `cpp-${tag}-mask.png` } : {}),
           }

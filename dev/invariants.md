@@ -4130,3 +4130,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `tools/import/tests/test_player_text.py`。
 
 | 2851 | **任務節點的 `text` 只放玩家看的敘事**；旗標名、分支條件、算式、評語、委託副本資料表放 `design_note`，只給 AI 與世界編輯器看，玩家畫面、日誌、牆報不顯示；引擎不讀 `design_note`，載入時只查是文字；`text` 搬空時引擎組「線名：點名。」 | DATA.md 任務節點欄位；決策紀錄 2026-12-09 | 之後（工具測試 tools/import/tests/test_player_text.py） |
+
+## 0bn（ComfyUI 的 MOSS-Image 模式；dev/work/0bn-comfy-moss.md；不變式 2852）
+
+測試在 `ui/tests/image/0bn-comfy-moss.test.ts`。
+
+| 2852 | **MOSS 版面只看形狀，不看描述文字**：AI 寫的框（百分比）由程式夾回 0～100、左右寫反對調、太小撐到 3%、沒範圍的丟掉、最多 24 個框，再換算成 MOSS 座標；回覆不是 JSON 或 JSON 壞掉時整段當描述、不丟例外；高解析第二遍用放大後的畫布重算座標；描述文字原樣送出，不改寫、不過濾 | PROMPTS.md 10.4 節 MOSS-Image 補記；決策紀錄 2026-12-09（不審核） | `ui/tests/image/0bn-comfy-moss.test.ts` |
