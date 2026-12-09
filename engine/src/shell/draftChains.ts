@@ -39,6 +39,11 @@ export interface DraftChainSpec {
   gate?: boolean
   /** 有沒有「算關係」這一步 */
   relate?: boolean
+  /**
+   * 算關係不再給草稿已經給過親密度的人加一次（0bp）：功能的結算自己就是這件事的親密度（規則表、有零頭與升階要接著用），
+   * 算關係對同一個人交的 amount 不算（標籤與共同記憶照收）；草稿沒給那個人親密度時算關係的照算。沒寫是照舊相加（事件的結果加上 AI 的判斷；dev/adr/0088 第五節）。
+   */
+  relateYieldsAffinity?: boolean
   /** 寫正文：mode 是寫正文的模式（沒寫照呼叫的那一個，平常是 new）；false 是這條鏈沒有寫正文 */
   text: { mode?: string } | false
   /** 這一份要不要寫正文（沒寫是每一份都寫）：只看草稿與鏈開始時的狀態，不看設定。純函式 */
@@ -127,6 +132,16 @@ export function draftCast(k: Kernel, state: GameState, draft: ReportDraft): Rela
   return relateCast(at, [draft.actor, ...draft.party.map((p) => p.id), ...relateCastAnswers(k, { state: at, action: draft.action ?? '', draft: clone(draft) })])
 }
 
+/** 草稿裡已經有親密度變更的人（量表 affinity 的 meter 變更的 key；0bp）。 */
+export function settledAffinity(draft: ReportDraft): string[] {
+  const out = new Set<string>()
+  for (const c of draft.changes) {
+    const m = c as { op?: unknown; kind?: unknown; key?: unknown }
+    if (m.op === 'meter' && m.kind === 'affinity' && typeof m.key === 'string') out.add(m.key)
+  }
+  return [...out]
+}
+
 const inputOf = (ctx: ChainCtx): NarratedInput => ctx.input as NarratedInput
 const relateOf = (ctx: ChainCtx): RelateOutput | undefined => ctx.draft.relate as RelateOutput | undefined
 
@@ -188,6 +203,7 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
             ...(draft.narration?.results?.length ? { results: draft.narration.results } : {}), timeline: clipBeats(draft.timeline.map((b) => b.text)),
           },
           state: castStateOf(ctx.k, ctx.state, draft),
+          ...(spec.relateYieldsAffinity ? { settled: settledAffinity(draft) } : {}),
         } satisfies RelateInput
       }
       const merged = withRelate(draft, relateOf(ctx))
@@ -244,7 +260,8 @@ export const DRAFT_CHAIN_SPECS: readonly DraftChainSpec[] = [
   // 3.21 收播：寫正文（broadcast，短篇）
   { chain: 'stream_end', name: '收播', code: 'live', text: { mode: 'broadcast' } },
   // 3.13 打工的一班：算關係（雇主、帶去的夥伴）→ 寫正文。判定與小費的算回報照 dev/adr/0016 G15 仍由程式（等使用者；dev/work/M7-chains.md 題 1）
-  { chain: 'work_shift', name: '打工的一班', code: 'work', relate: true, text: {} },
+  // 雇主的親密度是規則表算的獨立一筆（DOWNTIME 4.2a：零頭、升階都接著它），算關係對同一個人不再加第二次（0bp）
+  { chain: 'work_shift', name: '打工的一班', code: 'work', relate: true, relateYieldsAffinity: true, text: {} },
 ]
 
 /** 上面每一條的 ChainDef（Game 建構時登記）。 */

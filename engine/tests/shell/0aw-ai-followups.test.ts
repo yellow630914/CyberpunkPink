@@ -49,7 +49,7 @@ describe('不變式 2838：打工第一次上班才生的雇主，算關係看�
     expect((input.cast as Rec[]).map((c) => c.id)).toEqual([boss])
   })
 
-  it('算關係交的雇主變更接在生人之後套用：第一次上班 AI 給他 +3，報告裡有、狀態裡的親密度是班的加上這一筆', async () => {
+  it('算關係交的雇主變更接在生人之後套用：第一次上班 AI 給他 +3 與一句記憶，記憶接在生人之後、親密度只有班自己的那一筆（0bp）', async () => {
     const reply = (req: AiRequest): FakeReply => {
       const input = JSON.parse(sectionOf(req, 'input')!) as Rec
       return { json: { items: [{ id: input.cast[0].id, amount: 3, memory: '她看你把貨架理得很整齊。' }] } }
@@ -61,9 +61,10 @@ describe('不變式 2838：打工第一次上班才生的雇主，算關係看�
     const rep = r.reports[0]!
     const ops = rep.changes.map((c) => c.op)
     expect(ops.indexOf('actor.add')).toBeGreaterThanOrEqual(0)
-    expect(ops.indexOf('actor.add')).toBeLessThan(rep.changes.findIndex((c) => c.op === 'meter' && c.key === boss && c.delta === 3))
+    // 算關係交的共同記憶排在生人之後（amount 的 +3 不再另加：班自己已經給了雇主親密度，0bp）
+    expect(ops.indexOf('actor.add')).toBeLessThan(rep.changes.findIndex((c) => JSON.stringify(c).includes('她看你把貨架理得很整齊')))
     expect(game.state.actors[boss]).toBeTruthy()
-    expect(meterOf(game.k, game.state, 'affinity', boss)).toBeGreaterThanOrEqual(3)
+    expect(meterOf(game.k, game.state, 'affinity', boss)).toBe(1)
     expect((rep.narration!.results ?? []).join('')).toContain('她看你把貨架理得很整齊')
   })
 

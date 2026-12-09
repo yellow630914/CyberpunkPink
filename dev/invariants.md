@@ -4155,3 +4155,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/shell/0bo-empty-results.test.ts`。
 
 | 2856 | **寫正文的請求不送空的 `<results>`**：沒有結果時送 `NO_RESULTS` 一句規則面的事實，`<input>` 拿掉空的 `results` 鍵；有結果時請求不變。**正文收回來只依形狀整理請求標籤**：頭尾、獨占一行或整段包住的標籤拿掉、正文照留；標籤夾在句中、包一小段或在反引號裡算這一次失敗，走既有重試與退路，不進日誌。不看內容主題、不篩選、不改寫正文本身 | PROMPTS.md 5.2 節；AI_TASKS 正文原文那一條 | `tests/shell/0bo-empty-results.test.ts` |
+
+## 0bp（打工親密度不重複加；正文不照抄系統結果句、全用設定語言；dev/work/0bp-work-intimacy-dup.md；不變式 2857）
+
+測試在 `engine/tests/shell/0bp-work-intimacy-dup.test.ts`。
+
+| 2857 | **打工一班的雇主親密度只算一次**：班的草稿照規則表給過親密度的人（DOWNTIME 4.2a，含零頭與門檻），`work_shift` 的 relate 不再收他的 `amount`，標籤與共同記憶照收；草稿沒給的人照算；事件、委託、輿論戰照 ADR 0088 相加；AI 關著或 relate 走退路時套用的和功能交的相同 | AI_TASKS 3.13 節；決策紀錄 2026-12-09 | `tests/shell/0bp-work-intimacy-dup.test.ts` |
