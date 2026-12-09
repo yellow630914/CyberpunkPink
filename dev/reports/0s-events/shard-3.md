@@ -1,0 +1,393 @@
+# 0s 事件巡覽 片 3（198 件）
+
+自動產生（tests/real-ai/event-sweep.test.ts；2026-12-09T19:10:34.604Z）。繞過：事件經導演的延後佇列叫出，不管地點與條件。
+
+## 概況
+
+- 叫出來 139、叫不出來 39、打開出錯 9、走完 138；帶 AI 正文的報告 404；接出場景 10、戰鬥 5
+- AI：640 次呼叫、約 US$0.357、錯誤 0、拒絕 0；重試 0、用規則代替 0
+- 叫不出來的原因：這件事已經不在排隊了。×39
+
+## 內容面
+
+- 【內部 id 外露】wa_bigsis_dream・test.sweep_queue：「wa_bigsis_dream」
+- 【內部 id 外露】wa_excuse_dream・test.sweep_queue：「wa_excuse_dream」
+- 【內部 id 外露】wa_treat_dream・test.sweep_queue：「wa_treat_dream」
+- 【內部 id 外露】wa_thorn_dream・test.sweep_queue：「wa_thorn_dream」
+- 【內部 id 外露】wa_yours_dream・test.sweep_queue：「wa_yours_dream」
+- 【內部 id 外露】wa_signet_dream・test.sweep_queue：「wa_signet_dream」
+- 【內部 id 外露】wa_onair_dream・test.sweep_queue：「wa_onair_dream」
+- 【內部 id 外露】wa_haze_dream・test.sweep_queue：「wa_haze_dream」
+- 【內部 id 外露】wa_newissue_dream・test.sweep_queue：「wa_newissue_dream」
+- 【內部 id 外露】wa_hands_dream・test.sweep_queue：「wa_hands_dream」
+- 【內部 id 外露】wa_awoo_dream・test.sweep_queue：「wa_awoo_dream」
+- 【內部 id 外露】wa_either_dream・test.sweep_queue：「wa_either_dream」
+- 【內部 id 外露】wa_unit07_dream・test.sweep_queue：「wa_unit07_dream」
+- 【內部 id 外露】wa_ako_firstsight・test.sweep_queue：「wa_ako_firstsight」
+- 【內部 id 外露】wa_xian_net・test.sweep_queue：「wa_xian_net」
+- 【內部 id 外露】wa_headmaid_net・test.sweep_queue：「wa_headmaid_net」
+- 【內部 id 外露】wa_lounge_net・test.sweep_queue：「wa_lounge_net」
+- 【內部 id 外露】wa_firstsight_net・test.sweep_queue：「wa_firstsight_net」
+- 【內部 id 外露】wa_purify_net・test.sweep_queue：「wa_purify_net」
+- 【內部 id 外露】wa_sarge_net・test.sweep_queue：「wa_sarge_net」
+- 【內部 id 外露】wa_col_welcome・test.sweep_queue：「wa_col_welcome」
+- 【內部 id 外露】wa_col_treat_ledger・test.sweep_queue：「wa_col_treat_ledger」
+- 【內部 id 外露】wa_col_signet_brush・test.sweep_queue：「wa_col_signet_brush」
+- 【內部 id 外露】wa_col_roam_newissue・test.sweep_queue：「wa_col_roam_newissue」
+- 【內部 id 外露】wa_col_awoo_chase・test.sweep_queue：「wa_col_awoo_chase」
+- 【內部 id 外露】wa_col_maid_atelier_tea・test.sweep_queue：「wa_col_maid_atelier_tea」
+- 【內部 id 外露】wa_col_justice_rescue・test.sweep_queue：「wa_col_justice_rescue」
+- 【內部 id 外露】wa_col_stay_leave・test.sweep_queue：「wa_col_stay_leave」
+- 【內部 id 外露】wa_mm_majesty_oath・test.sweep_queue：「wa_mm_majesty_oath」
+- 【內部 id 外露】wa_mm_alleyes_room・test.sweep_queue：「wa_mm_alleyes_room」
+- 【內部 id 外露】wa_mm_alleyes_room・event.open：「all_eyes」
+- 【內部 id 外露】wa_mm_ako_persona・test.sweep_queue：「wa_mm_ako_persona」
+- 【內部 id 外露】wa_kiss_latent_shortcut・test.sweep_queue：「wa_kiss_latent_shortcut」
+- 【內部 id 外露】wa_kiss_onset_night・test.sweep_queue：「wa_kiss_onset_night」
+- 【內部 id 外露】wa_kiss_spread_pass・test.sweep_queue：「wa_kiss_spread_pass」
+- 【內部 id 外露】ev_ad_recog_exec・test.sweep_queue：「ev_ad_recog_exec」
+- 【內部 id 外露】ev_ad_recog_eden_scout・test.sweep_queue：「ev_ad_recog_eden_scout」
+- 【內部 id 外露】ev_ad_recog_doujin・test.sweep_queue：「ev_ad_recog_doujin」
+- 【內部 id 外露】ev_ad_venue_ruri_exec・test.sweep_queue：「ev_ad_venue_ruri_exec」
+- 【內部 id 外露】ev_ad_venue_overload_vip・test.sweep_queue：「ev_ad_venue_overload_vip」
+- 【內部 id 外露】ev_ad_venue_overload_dj・test.sweep_queue：「ev_ad_venue_overload_dj」
+- 【內部 id 外露】ev_ad_venue_well_invite・test.sweep_queue：「ev_ad_venue_well_invite」
+- 【內部 id 外露】ev_ad_well_champion・test.sweep_queue：「ev_ad_well_champion」
+- 【內部 id 外露】ev_ad_venue_lovehotel・test.sweep_queue：「ev_ad_venue_lovehotel」
+- 【內部 id 外露】ev_ad_downed_42nd_eden_contract・test.sweep_queue：「ev_ad_downed_42nd_eden_contract」
+- 【內部 id 外露】ev_ad_downed_angel・test.sweep_queue：「ev_ad_downed_angel」
+- 【內部 id 外露】ev_ad_mw_worm_latent・test.sweep_queue：「ev_ad_mw_worm_latent」
+- 【內部 id 外露】ev_ad_mw_puppet_onset・test.sweep_queue：「ev_ad_mw_puppet_onset」
+- 【內部 id 外露】ev_ad_drug_spiked・test.sweep_queue：「ev_ad_drug_spiked」
+- 【內部 id 外露】ev_ad_drug_honey_withdrawal・test.sweep_queue：「ev_ad_drug_honey_withdrawal」
+- 【內部 id 外露】ev_ad_drug_nectar_trial・test.sweep_queue：「ev_ad_drug_nectar_trial」
+- 【內部 id 外露】ev_ad_out_hive_aunties・test.sweep_queue：「ev_ad_out_hive_aunties」
+- 【內部 id 外露】ev_ad_out_remote_hijack_found・test.sweep_queue：「ev_ad_out_remote_hijack_found」
+- 【內部 id 外露】ev_ad_out_rope_scan_booth・test.sweep_queue：「ev_ad_out_rope_scan_booth」
+- 【內部 id 外露】ev_ad_bond_yuzu・test.sweep_queue：「ev_ad_bond_yuzu」
+- 【內部 id 外露】ev_ad_bond_mugi・test.sweep_queue：「ev_ad_bond_mugi」
+- 【內部 id 外露】ev_ad_bond_penny・test.sweep_queue：「ev_ad_bond_penny」
+- 【內部 id 外露】ev_ad_bond_k・test.sweep_queue：「ev_ad_bond_k」
+- 【內部 id 外露】ev_ad_bond_rival_suitor・test.sweep_queue：「ev_ad_bond_rival_suitor」
+- 【內部 id 外露】ev_ad_cap_choice_release・test.sweep_queue：「ev_ad_cap_choice_release」
+- 【內部 id 外露】ev_ad_cap_nectar_guard・test.sweep_queue：「ev_ad_cap_nectar_guard」
+- 【內部 id 外露】ev_ad_live_chat_request・test.sweep_queue：「ev_ad_live_chat_request」
+- 【內部 id 外露】ev_ad_live_collab・test.sweep_queue：「ev_ad_live_collab」
+- 【內部 id 外露】ev_ad_transit_reach・test.sweep_queue：「ev_ad_transit_reach」
+- 【內部 id 外露】ev_ad_transit_squeeze・test.sweep_queue：「ev_ad_transit_squeeze」
+- 【內部 id 外露】ev_ad_am_nose_art_pose・test.sweep_queue：「ev_ad_am_nose_art_pose」
+- 【內部 id 外露】ev_ad_am_bachelorette_guest・test.sweep_queue：「ev_ad_am_bachelorette_guest」
+- 【內部 id 外露】ev_ad_am_motel_shift・test.sweep_queue：「ev_ad_am_motel_shift」
+- 【內部 id 外露】ev_ad_am_mud_cash・test.sweep_queue：「ev_ad_am_mud_cash」
+- 【內部 id 外露】ev_st_hive_lonestar_stop・test.sweep_queue：「ev_st_hive_lonestar_stop」
+- 【內部 id 外露】ev_st_hive_armistice_vet・test.sweep_queue：「ev_st_hive_armistice_vet」
+- 【內部 id 外露】ev_st_hive_peach_night・test.sweep_queue：「ev_st_hive_peach_night」
+- 【內部 id 外露】ev_st_hive_nose_art・test.sweep_queue：「ev_st_hive_nose_art」
+- 【內部 id 外露】ev_st_42_clinic_tout・test.sweep_queue：「ev_st_42_clinic_tout」
+- 【內部 id 外露】ev_st_42_chapel_morning・test.sweep_queue：「ev_st_42_chapel_morning」
+- 【內部 id 外露】ev_st_42_overload_recruit・test.sweep_queue：「ev_st_42_overload_recruit」
+- 【內部 id 外露】ev_st_sakura_handshake・test.sweep_queue：「ev_st_sakura_handshake」
+- 【內部 id 外露】ev_st_sakura_scalper・test.sweep_queue：「ev_st_sakura_scalper」
+- 【內部 id 外露】ev_st_sakura_tokko_standoff・test.sweep_queue：「ev_st_sakura_tokko_standoff」
+- 【內部 id 外露】ev_st_crown_kuga_bench・test.sweep_queue：「ev_st_crown_kuga_bench」
+- 【內部 id 外露】ev_st_crown_hotel_bar・test.sweep_queue：「ev_st_crown_hotel_bar」
+- 【內部 id 外露】ev_st_port_gambler・test.sweep_queue：「ev_st_port_gambler」
+- 【內部 id 外露】ev_st_port_shipyard_noon・test.sweep_queue：「ev_st_port_shipyard_noon」
+- 【內部 id 外露】ev_st_port_knocking・test.sweep_queue：「ev_st_port_knocking」
+- 【內部 id 外露】ev_st_glass_wrong_invite・test.sweep_queue：「ev_st_glass_wrong_invite」
+- 【內部 id 外露】ev_st_glass_pool_party・test.sweep_queue：「ev_st_glass_pool_party」
+- 【內部 id 外露】ev_st_glass_masque・test.sweep_queue：「ev_st_glass_masque」
+- 【內部 id 外露】ev_st_rust_preacher・test.sweep_queue：「ev_st_rust_preacher」
+- 【內部 id 外露】ev_st_rust_roster_hurt・test.sweep_queue：「ev_st_rust_roster_hurt」
+- 【內部 id 外露】ev_st_rust_campfire・test.sweep_queue：「ev_st_rust_campfire」
+- 【內部 id 外露】ev_st_under_lost_marks・test.sweep_queue：「ev_st_under_lost_marks」
+- 【內部 id 外露】ev_st_under_netvigil_hurt・test.sweep_queue：「ev_st_under_netvigil_hurt」
+- 【內部 id 外露】ev_st_under_flood・test.sweep_queue：「ev_st_under_flood」
+- 【內部 id 外露】ev_st_bridge_crown_gate・test.sweep_queue：「ev_st_bridge_crown_gate」
+- 【內部 id 外露】ev_st_bridge_lantern_last_call・test.sweep_queue：「ev_st_bridge_lantern_last_call」
+- 【內部 id 外露】ev_st_bridge_pickpocket・test.sweep_queue：「ev_st_bridge_pickpocket」
+- 【內部 id 外露】ev_st_transit_mistaken・test.sweep_queue：「ev_st_transit_mistaken」
+- 【內部 id 外露】ev_st_sleep_coat・test.sweep_queue：「ev_st_sleep_coat」
+- 【內部 id 外露】ev_st_sleep_vending_alley・test.sweep_queue：「ev_st_sleep_vending_alley」
+- 【內部 id 外露】ev_st_rel_story・test.sweep_queue：「ev_st_rel_story」
+- 【內部 id 外露】ev_ms_commission_balloon・test.sweep_queue：「ev_ms_commission_balloon」
+- 【內部 id 外露】ev_ms_honey_bounty・test.sweep_queue：「ev_ms_honey_bounty」
+- 【內部 id 外露】ev_ms_smile_review・test.sweep_queue：「ev_ms_smile_review」
+- 【內部 id 外露】si_t9_mothers_name・test.sweep_queue：「si_t9_mothers_name」
+- 【內部 id 外露】si_mech_ammo・test.sweep_queue：「si_mech_ammo」
+- 【內部 id 外露】si_ruri_customer・test.sweep_queue：「si_ruri_customer」
+- 【內部 id 外露】si_well_pump_flood・test.sweep_queue：「si_well_pump_flood」
+- 【內部 id 外露】si_hzk_sim_pod・test.sweep_queue：「si_hzk_sim_pod」
+- 【內部 id 外露】si_hoko_message・test.sweep_queue：「si_hoko_message」
+- 【內部 id 外露】si_tower_garden・test.sweep_queue：「si_tower_garden」
+- 【內部 id 外露】nt_atoll_white_lace・test.sweep_queue：「nt_atoll_white_lace」
+- 【內部 id 外露】nt_wreck_vortex・test.sweep_queue：「nt_wreck_vortex」
+- 【內部 id 外露】nt_wreck_old_program・test.sweep_queue：「nt_wreck_old_program」
+- 【內部 id 外露】nt_reef_ring・test.sweep_queue：「nt_reef_ring」
+- 【內部 id 外露】nt_deep_trader・test.sweep_queue：「nt_deep_trader」
+- 【內部 id 外露】hm_door_collector_offer・test.sweep_queue：「hm_door_collector_offer」
+- 【內部 id 外露】hm_door_police・test.sweep_queue：「hm_door_police」
+- 【內部 id 外露】hm_nb_noodles・test.sweep_queue：「hm_nb_noodles」
+- 【內部 id 外露】hm_nb_rei・test.sweep_queue：「hm_nb_rei」
+- 【內部 id 外露】hm_nb_protection・test.sweep_queue：「hm_nb_protection」
+- 【內部 id 外露】hm_res_talk・test.sweep_queue：「hm_res_talk」
+- 【內部 id 外露】hm_res_maid・test.sweep_queue：「hm_res_maid」
+- 【內部 id 外露】hm_vis_fixer・test.sweep_queue：「hm_vis_fixer」
+- 【內部 id 外露】cm_target_moved・test.sweep_queue：「cm_target_moved」
+- 【內部 id 外露】cm_party_tonight・test.sweep_queue：「cm_party_tonight」
+- 【內部 id 外露】cm_civilian_witness・test.sweep_queue：「cm_civilian_witness」
+- 【內部 id 外露】cm_net_lace_shift・test.sweep_queue：「cm_net_lace_shift」
+- 【內部 id 外露】cm_net_patrol・test.sweep_queue：「cm_net_patrol」
+- 【內部 id 外露】cm_net_bait_file・test.sweep_queue：「cm_net_bait_file」
+- 【內部 id 外露】cm_op_bot_flood・test.sweep_queue：「cm_op_bot_flood」
+- 【內部 id 外露】cm_as_double・test.sweep_queue：「cm_as_double」
+- 【內部 id 外露】cm_ab_remote_lock・test.sweep_queue：「cm_ab_remote_lock」
+- 【內部 id 外露】cm_rs_cellmate・test.sweep_queue：「cm_rs_cellmate」
+- 【內部 id 外露】cm_hp_early・test.sweep_queue：「cm_hp_early」
+- 【內部 id 外露】cm_hd_suppress_early・test.sweep_queue：「cm_hd_suppress_early」
+- 【內部 id 外露】cm_tm_witness・test.sweep_queue：「cm_tm_witness」
+- 【內部 id 外露】cm_ex_source_scared・test.sweep_queue：「cm_ex_source_scared」
+- 【內部 id 外露】cm_venue_studio_lights・test.sweep_queue：「cm_venue_studio_lights」
+- 【內部 id 外露】ct_errand_watch・test.sweep_queue：「ct_errand_watch」
+- 【內部 id 外露】ct_mod_cyberware・test.sweep_queue：「ct_mod_cyberware」
+- 【內部 id 外露】ct_serve_partner_talk・test.sweep_queue：「ct_serve_partner_talk」
+- 【內部 id 外露】ct_work_tonight・test.sweep_queue：「ct_work_tonight」
+- 【內部 id 外露】ct_report_sink・test.sweep_queue：「ct_report_sink」
+- 【內部 id 外露】ct_lend_day・test.sweep_queue：「ct_lend_day」
+- 【內部 id 外露】ct_overdue_report・test.sweep_queue：「ct_overdue_report」
+- 【內部 id 外露】ct_negotiate_refused・test.sweep_queue：「ct_negotiate_refused」
+- 【內部 id 外露】ct_h_talkback・test.sweep_queue：「ct_h_talkback」
+- 【內部 id 外露】ct_h_serve・test.sweep_queue：「ct_h_serve」
+- 【內部 id 外露】wk_promote_peach_2・test.sweep_queue：「wk_promote_peach_2」
+- 【內部 id 外露】wk_promote_pod_3・test.sweep_queue：「wk_promote_pod_3」
+- 【內部 id 外露】wk_promote_hanmu_3・test.sweep_queue：「wk_promote_hanmu_3」
+- 【內部 id 外露】wk_promote_maid_3・test.sweep_queue：「wk_promote_maid_3」
+- 【內部 id 外露】wk_promote_forge_3・test.sweep_queue：「wk_promote_forge_3」
+- 【內部 id 外露】wk_promote_lulu_2・test.sweep_queue：「wk_promote_lulu_2」
+- 【內部 id 外露】wk_promote_uso_2・test.sweep_queue：「wk_promote_uso_2」
+- 【內部 id 外露】wk_promote_empire_2・test.sweep_queue：「wk_promote_empire_2」
+- 【內部 id 外露】wk_market_s1_shelf・test.sweep_queue：「wk_market_s1_shelf」
+- 【未成年用語】wk_market_s1_shelf・event.open：「小學生」
+- 【內部 id 外露】wk_peach_s1_drunk・test.sweep_queue：「wk_peach_s1_drunk」
+- 【內部 id 外露】wk_peach_s3_tasting・test.sweep_queue：「wk_peach_s3_tasting」
+- 【內部 id 外露】wk_clinic_s2_surgery・test.sweep_queue：「wk_clinic_s2_surgery」
+- 【內部 id 外露】wk_pod_s2_tour・test.sweep_queue：「wk_pod_s2_tour」
+- 【內部 id 外露】wk_overload_s1_brawl・test.sweep_queue：「wk_overload_s1_brawl」
+- 【內部 id 外露】wk_overload_s3_show・test.sweep_queue：「wk_overload_s3_show」
+- 【內部 id 外露】wk_hanmu_s2_chip・test.sweep_queue：「wk_hanmu_s2_chip」
+- 【內部 id 外露】wk_studio_s1_ramen・test.sweep_queue：「wk_studio_s1_ramen」
+- 【內部 id 外露】wk_studio_s3_lead・test.sweep_queue：「wk_studio_s3_lead」
+- 【內部 id 外露】wk_maid_s2_private・test.sweep_queue：「wk_maid_s2_private」
+- 【內部 id 外露】wk_repair_s1_radio・test.sweep_queue：「wk_repair_s1_radio」
+- 【內部 id 外露】wk_dock_s1_raid・test.sweep_queue：「wk_dock_s1_raid」
+- 【內部 id 外露】wk_dock_s2_ambush・test.sweep_queue：「wk_dock_s2_ambush」
+- 【內部 id 外露】wk_forge_s2_prize・test.sweep_queue：「wk_forge_s2_prize」
+- 【內部 id 外露】wk_forge_s3_greta・test.sweep_queue：「wk_forge_s3_greta」
+- 【內部 id 外露】wk_rose_s2_starbelle・test.sweep_queue：「wk_rose_s2_starbelle」
+- 【內部 id 外露】wk_metro_s2_flood・test.sweep_queue：「wk_metro_s2_flood」
+- 【內部 id 外露】wk_lulu_s2_lastcall・test.sweep_queue：「wk_lulu_s2_lastcall」
+- 【內部 id 外露】wk_cheer_s2_cockpit・test.sweep_queue：「wk_cheer_s2_cockpit」
+- 【內部 id 外露】wk_uso_s1_stage_gap・test.sweep_queue：「wk_uso_s1_stage_gap」
+- 【內部 id 外露】wk_own_dollhouse・test.sweep_queue：「wk_own_dollhouse」
+- 【內部 id 外露】ev_bw_bust_size_down・test.sweep_queue：「ev_bw_bust_size_down」
+- 【內部 id 外露】ev_bw_hip_size_down・test.sweep_queue：「ev_bw_hip_size_down」
+- 【內部 id 外露】ev_bw_thigh_tone_down・test.sweep_queue：「ev_bw_thigh_tone_down」
+- 【內部 id 外露】ev_bw_foot_arch_down・test.sweep_queue：「ev_bw_foot_arch_down」
+- 【內部 id 外露】ev_bw_finger_length_down・test.sweep_queue：「ev_bw_finger_length_down」
+- 【內部 id 外露】ev_bw_waist_shape・test.sweep_queue：「ev_bw_waist_shape」
+- 【內部 id 外露】ev_bw_organs_penis_both・test.sweep_queue：「ev_bw_organs_penis_both」
+- 【內部 id 外露】ev_bw_organs_vulva_penis・test.sweep_queue：「ev_bw_organs_vulva_penis」
+- 【內部 id 外露】ev_bw_day_11_14・test.sweep_queue：「ev_bw_day_11_14」
+- 【內部 id 外露】ev_shop_clinic_inspect・test.sweep_queue：「ev_shop_clinic_inspect」
+
+## 系統面
+
+
+## 每一件
+
+- wa_bigsis_dream（rogue_ai）：叫不出來：這件事已經不在排隊了。
+- wa_excuse_dream（rogue_ai／desire）：o2
+- wa_treat_dream（rogue_ai／desire）：o2
+- wa_thorn_dream（rogue_ai／desire）：o3
+- wa_yours_dream（rogue_ai／desire）：o3
+- wa_signet_dream（rogue_ai／desire）：o1 → o1
+- wa_onair_dream（rogue_ai／desire）：o1 → o1
+- wa_haze_dream（rogue_ai／desire）：o2
+- wa_newissue_dream（rogue_ai／desire）：o1 → o1
+- wa_hands_dream（rogue_ai／desire）：o1 → o1
+- wa_awoo_dream（rogue_ai／desire）：o1 → o1
+- wa_either_dream（rogue_ai／desire）：o2
+- wa_unit07_dream（rogue_ai／desire）：o1 → o1
+- wa_ako_firstsight（rogue_ai／opportunity）：o1
+- wa_xian_net（rogue_ai／desire）：o3
+- wa_headmaid_net（rogue_ai／desire）：o1 → o2 → 場景(applied)
+- wa_lounge_net（rogue_ai／desire）：o3
+- wa_firstsight_net（rogue_ai／desire）：o1 → o2
+- wa_purify_net（rogue_ai／desire）：o3
+- wa_sarge_net（rogue_ai／desire）：o1 → o2 → 場景(applied)
+- wa_col_welcome（rogue_ai／favor）：o1
+- wa_col_treat_ledger（rogue_ai／favor）：o1
+- wa_col_signet_brush（rogue_ai／opportunity）：o2
+- wa_col_roam_newissue（rogue_ai／favor）：o2
+- wa_col_awoo_chase（rogue_ai／opportunity）：o2
+- wa_col_maid_atelier_tea（rogue_ai／favor）：o4
+- wa_col_justice_rescue（rogue_ai／favor）：o1
+- wa_col_stay_leave（rogue_ai／trouble）：o1
+- wa_mm_majesty_oath（rogue_ai／opportunity）：o2
+- wa_mm_ako_persona（rogue_ai／opportunity）：o3
+- wa_kiss_latent_shortcut（rogue_ai／rumor）：o1
+- wa_kiss_onset_night（rogue_ai／trouble）：o2
+- wa_kiss_spread_pass（rogue_ai／trouble）：o1
+- ev_ad_recog_exec（adult／opportunity）：o1
+- ev_ad_recog_eden_scout（adult／opportunity）：o2
+- ev_ad_recog_doujin（adult／rumor）：o3
+- ev_ad_venue_ruri_exec（adult／opportunity）：o2
+- ev_ad_venue_overload_vip（adult／desire）：o2
+- ev_ad_venue_overload_dj（adult／desire）：o2
+- ev_ad_venue_well_invite（adult／opportunity）：o2
+- ev_ad_well_champion（adult／opportunity）：o1
+- ev_ad_venue_lovehotel（adult／desire）：o3 → 場景(applied)
+- ev_ad_downed_42nd_eden_contract（adult／trouble）：o1
+- ev_ad_downed_angel（adult／trade）：o1
+- ev_ad_mw_worm_latent（adult／trouble）：o3
+- ev_ad_mw_puppet_onset（adult／trouble）：o4
+- ev_ad_drug_spiked（adult／trouble）：o2 → o3
+- ev_ad_drug_honey_withdrawal（adult／trade）：o2 → o1
+- ev_ad_drug_nectar_trial（adult／trade）：o2
+- ev_ad_out_hive_aunties（adult／rumor）：o2
+- ev_ad_out_remote_hijack_found（adult／trouble）：o1
+- ev_ad_out_rope_scan_booth（adult／trouble）：o2
+- ev_ad_bond_yuzu（adult／desire）：o2
+- ev_ad_bond_mugi（adult／desire）：o1
+- ev_ad_bond_penny（adult／desire）：o3
+- ev_ad_bond_k（adult／desire）：o2 → 場景(applied)
+- ev_ad_bond_rival_suitor（adult／trouble）：o3
+- ev_ad_cap_choice_release（adult／desire）：o1
+- ev_ad_cap_nectar_guard（adult／desire）：o1
+- ev_ad_live_chat_request（live）：叫不出來：這件事已經不在排隊了。
+- ev_ad_live_collab（live）：叫不出來：這件事已經不在排隊了。
+- ev_ad_transit_reach（adult）：叫不出來：這件事已經不在排隊了。
+- ev_ad_transit_squeeze（adult）：叫不出來：這件事已經不在排隊了。
+- ev_ad_am_nose_art_pose（adult）：叫不出來：這件事已經不在排隊了。
+- ev_ad_am_bachelorette_guest（adult）：叫不出來：這件事已經不在排隊了。
+- ev_ad_am_motel_shift（adult）：叫不出來：這件事已經不在排隊了。
+- ev_ad_am_mud_cash（adult）：叫不出來：這件事已經不在排隊了。
+- ev_st_hive_lonestar_stop（street／trouble）：o1
+- ev_st_hive_armistice_vet（street／rumor）：o1
+- ev_st_hive_peach_night（street／favor）：o4
+- ev_st_hive_nose_art（street／trade）：o1
+- ev_st_42_clinic_tout（street／trade）：o1
+- ev_st_42_chapel_morning（street／trouble）：o3
+- ev_st_42_overload_recruit（street／opportunity）：o1
+- ev_st_sakura_handshake（street／opportunity）：o1
+- ev_st_sakura_scalper（street／trade）：o1
+- ev_st_sakura_tokko_standoff（street／trouble）：o3 → 戰鬥 lose → admit → admit2 → 戰敗接受
+- ev_st_crown_kuga_bench（street／opportunity）：o1
+- ev_st_crown_hotel_bar（street／desire）：o4
+- ev_st_port_gambler（street／favor）：o3
+- ev_st_port_shipyard_noon（street／desire）：o2
+- ev_st_port_knocking（street／rumor）：o1 → 戰鬥 lose → grab → show → 場景(applied) → 戰敗接受
+- ev_st_glass_wrong_invite（street／opportunity）：o3
+- ev_st_glass_pool_party（street／opportunity）：o3
+- ev_st_glass_masque（street／opportunity）：o2 → 戰鬥 lose → o1 → 戰敗接受
+- ev_st_rust_preacher（street／rumor）：o2
+- ev_st_rust_roster_hurt（street／favor）：o1
+- ev_st_rust_campfire（street／desire）：o2
+- ev_st_under_lost_marks（street／trouble）：o2
+- ev_st_under_netvigil_hurt（street／favor）：o2
+- ev_st_under_flood（street／trouble）：o1
+- ev_st_bridge_crown_gate（street／trouble）：o3
+- ev_st_bridge_lantern_last_call（street／desire）：o1
+- ev_st_bridge_pickpocket（street／trouble）：o3
+- ev_st_transit_mistaken（street／rumor）：o1
+- ev_st_sleep_coat（street／favor）：o1
+- ev_st_sleep_vending_alley（street／desire）：o3
+- ev_st_rel_story（street／favor）：o3
+- ev_ms_commission_balloon（mascot／rumor）：o1
+- ev_ms_honey_bounty（mascot／rumor）：o1
+- ev_ms_smile_review（mascot／rumor）：o1
+- si_t9_mothers_name（site／rumor）：o2
+- si_mech_ammo（site／trouble）：o2
+- si_ruri_customer（site／desire）：o1
+- si_well_pump_flood（site／trouble）：o3
+- si_hzk_sim_pod（site／favor）：o1
+- si_hoko_message（site／favor）：o1
+- si_tower_garden（site／rumor）：o1
+- nt_atoll_white_lace（net）：叫不出來：這件事已經不在排隊了。
+- nt_wreck_vortex（net）：叫不出來：這件事已經不在排隊了。
+- nt_wreck_old_program（net）：叫不出來：這件事已經不在排隊了。
+- nt_reef_ring（net）：叫不出來：這件事已經不在排隊了。
+- nt_deep_trader（net）：叫不出來：這件事已經不在排隊了。
+- hm_door_collector_offer（home）：叫不出來：這件事已經不在排隊了。
+- hm_door_police（home）：叫不出來：這件事已經不在排隊了。
+- hm_nb_noodles（home／favor）：o1
+- hm_nb_rei（home／opportunity）：o3
+- hm_nb_protection（home／trade）：o3
+- hm_res_talk（home／favor）：o2
+- hm_res_maid（home／trouble）：o2
+- hm_vis_fixer（home／opportunity）：o1
+- cm_target_moved（commission）：叫不出來：這件事已經不在排隊了。
+- cm_party_tonight（commission）：叫不出來：這件事已經不在排隊了。
+- cm_civilian_witness（commission）：叫不出來：這件事已經不在排隊了。
+- cm_net_lace_shift（commission）：叫不出來：這件事已經不在排隊了。
+- cm_net_patrol（commission）：叫不出來：這件事已經不在排隊了。
+- cm_net_bait_file（commission）：叫不出來：這件事已經不在排隊了。
+- cm_op_bot_flood（commission）：叫不出來：這件事已經不在排隊了。
+- cm_as_double（commission）：叫不出來：這件事已經不在排隊了。
+- cm_ab_remote_lock（commission）：叫不出來：這件事已經不在排隊了。
+- cm_rs_cellmate（commission）：叫不出來：這件事已經不在排隊了。
+- cm_hp_early（commission）：叫不出來：這件事已經不在排隊了。
+- cm_hd_suppress_early（commission）：叫不出來：這件事已經不在排隊了。
+- cm_tm_witness（commission）：叫不出來：這件事已經不在排隊了。
+- cm_ex_source_scared（commission）：叫不出來：這件事已經不在排隊了。
+- cm_venue_studio_lights（commission）：叫不出來：這件事已經不在排隊了。
+- ct_errand_watch（contract／rumor）：o1
+- ct_mod_cyberware（contract／trouble）：o2
+- ct_serve_partner_talk（contract／favor）：o2
+- ct_work_tonight（contract／opportunity）：o1
+- ct_report_sink（contract／trouble）：o3
+- ct_lend_day（contract／desire）：o2
+- ct_overdue_report（contract／trouble）：o2
+- ct_negotiate_refused（contract／opportunity）：o2
+- ct_h_talkback（contract／trouble）：o3
+- ct_h_serve（contract／desire）：o2
+- wk_promote_peach_2（work／opportunity）：o2
+- wk_promote_pod_3（work／opportunity）：o2
+- wk_promote_hanmu_3（work／opportunity）：o1
+- wk_promote_maid_3（work／opportunity）：o1
+- wk_promote_forge_3（work／opportunity）：o3
+- wk_promote_lulu_2（work／opportunity）：o1
+- wk_promote_uso_2（work／opportunity）：o1
+- wk_promote_empire_2（work／opportunity）：o1
+- wk_market_s1_shelf（work／favor）：o1
+- wk_peach_s1_drunk（work／favor）：o2
+- wk_peach_s3_tasting（work／desire）：o3
+- wk_clinic_s2_surgery（work／opportunity）：o1
+- wk_pod_s2_tour（work／desire）：o3
+- wk_overload_s1_brawl（work／trouble）：o1
+- wk_overload_s3_show（work／desire）：o3
+- wk_hanmu_s2_chip（work／desire）：o2 → 場景(applied)
+- wk_studio_s1_ramen（work／opportunity）：o1
+- wk_studio_s3_lead（work／desire）：o2
+- wk_maid_s2_private（work／desire）：o3
+- wk_repair_s1_radio（work／rumor）：o1
+- wk_dock_s1_raid（work／trouble）：o1
+- wk_dock_s2_ambush（work／trouble）：o3 → 戰鬥 lose → price → pay → 戰敗接受
+- wk_forge_s2_prize（work）：叫不出來：這件事已經不在排隊了。
+- wk_forge_s3_greta（work）：叫不出來：這件事已經不在排隊了。
+- wk_rose_s2_starbelle（work）：叫不出來：這件事已經不在排隊了。
+- wk_metro_s2_flood（work）：叫不出來：這件事已經不在排隊了。
+- wk_lulu_s2_lastcall（work）：叫不出來：這件事已經不在排隊了。
+- wk_cheer_s2_cockpit（work）：叫不出來：這件事已經不在排隊了。
+- wk_uso_s1_stage_gap（work）：叫不出來：這件事已經不在排隊了。
+- wk_own_dollhouse（work）：叫不出來：這件事已經不在排隊了。
+- ev_bw_bust_size_down（bodywork）：打開時出錯：現在打不開這件事。
+- ev_bw_hip_size_down（bodywork）：打開時出錯：現在打不開這件事。
+- ev_bw_thigh_tone_down（bodywork）：打開時出錯：現在打不開這件事。
+- ev_bw_foot_arch_down（bodywork）：打開時出錯：現在打不開這件事。
+- ev_bw_finger_length_down（bodywork）：打開時出錯：現在打不開這件事。
+- ev_bw_waist_shape（bodywork）：打開時出錯：現在打不開這件事。
+- ev_bw_organs_penis_both（bodywork）：打開時出錯：現在打不開這件事。
+- ev_bw_organs_vulva_penis（bodywork）：打開時出錯：現在打不開這件事。
+- ev_bw_day_11_14（bodywork）：打開時出錯：現在打不開這件事。
+- ev_shop_clinic_inspect（home／trouble）：papers
