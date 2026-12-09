@@ -1,24 +1,24 @@
-# 0s 長局：under（100／150 步）
+# 0s 長局：under（150／150 步）
 
-自動產生（tests/real-ai/campaign.test.ts；2026-12-09T18:00:25.050Z）。
+自動產生（tests/real-ai/campaign.test.ts；2026-12-09T18:24:12.575Z）。
 
 ## 概況
 
-- 遊戲時間：到第 3 天 23 點；斷掉的步 0；存讀 1 次
-- AI：512 次呼叫、985995 token、約 US$0.216、錯誤 3、拒絕 0
-- 重試 1、用規則代替 0、被擋 26、日誌不一致 0
+- 遊戲時間：到第 4 天 15 點；斷掉的步 0；存讀 3 次
+- AI：918 次呼叫、1790444 token、約 US$0.387、錯誤 3、拒絕 0
+- 重試 2、用規則代替 0、被擋 43、日誌不一致 0
 
 ## 涵蓋率
 
 - 地區 4／8（50.0%）：under、hive、oldport、kabuki42
 - 街區 8／69（11.6%）
-- 事件 5／795（0.6%）：ev_st_sleep_coat、ev_st_under_lost_marks、ev_ms_balloon_wire、ev_st_under_barter、df_robbed_nora_roof×16
+- 事件 5／795（0.6%）：ev_st_sleep_coat、ev_st_under_lost_marks、ev_ms_balloon_wire、ev_st_under_barter、df_robbed_nora_roof×34
 - 任務 2／188（1.1%）：org_under、fx_lian
-- NPC 5；互動 npc_ask_big×3、npc_seduce×2、npc_intimidate×1、npc_ask_mid×1；自由行動 59
+- NPC 9；互動 npc_ask_big×3、npc_seduce×6、npc_intimidate×3、npc_ask_mid×3、npc_chat×1、npc_ask_small×2；自由行動 80
 - 打工 1／19（5.3%）：jb_overload_bar
 - 店 1／52（1.9%）；設施 5
-- 成人場景 16；戰鬥 20；戰敗事件 無
-- 報告動作：grid.move×63、free×59、world.arrive×34、text.fill×22、event.open×20、event.close×20、commission.branch×20、battle.end×20、defeat.pending×17、defeat.accept×17、event.choose×16、scene.end×16、form.fill×12、world.enter×6、world.leave×6、commission.face×5、condition.end×5、npc.meet×4、roster.join×3、quest.seen×3、npc_ask_big×3、commission.milestone×3、quest.node×2、fixer.accept×2、fixer.go×2、commission.enter×2、character.afterglow×2、game.new×1、creation.commit×1、quest.start×1、trade.checkout×1、quest.open×1、grid.arrive×1、rewind×1、commission.failed×1、fixer.payout×1、rest.sleep×1、npc_seduce×1、work.shift×1、npc_intimidate×1、commission.pressure×1、npc_ask_mid×1
+- 成人場景 33；戰鬥 38；戰敗事件 無
+- 報告動作：grid.move×81、free×80、text.fill×40、event.open×38、event.close×38、commission.branch×38、battle.end×38、defeat.pending×35、defeat.accept×35、world.arrive×34、form.fill×34、event.choose×34、scene.end×33、condition.end×8、world.enter×6、world.leave×6、commission.face×5、npc.meet×4、roster.join×3、quest.seen×3、npc_ask_big×3、commission.milestone×3、npc_intimidate×3、character.afterglow×3、npc_ask_mid×3、quest.node×2、fixer.accept×2、fixer.go×2、commission.enter×2、npc_ask_small×2、game.new×1、creation.commit×1、quest.start×1、trade.checkout×1、quest.open×1、grid.arrive×1、rewind×1、commission.failed×1、fixer.payout×1、rest.sleep×1、npc_seduce×1、work.shift×1、commission.pressure×1、npc_chat×1
 
 ## 內容面
 
@@ -52,6 +52,23 @@
 - 【refused】［#92］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
 - 【refused】［#96］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
 - 【refused】［#99］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#101］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#103］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#109］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#111］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#114］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#117］行動：誘惑 杜有才：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#120］行動：誘惑 唐一諾：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#122］行動：誘惑 前田博之：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#123］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#126］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#127］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#128］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#130］行動：誘惑 比爾·湯瑪斯：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#131］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#143］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#144］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
+- 【refused】［#148］認識（npc.meet）：被擋下（「救援・攝影棚」進行中，只能做副本裡的事（探索、戰鬥、副本裡的事件）；要離開只有做完、撤退或全員倒下。）
 
 ## 流水帳
 
@@ -156,3 +173,53 @@
 - #98 第 3 天 23 點 b_hive_atrium：跟附近的人互動：交涉（中請託） 小野春香
 - #99 第 3 天 23 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
 - #100 第 3 天 23 點 b_hive_atrium：自由行動：我盯著街上的監視器，看看它轉向哪裡
+- #101 第 4 天 0 點 b_hive_atrium：自由行動：我試著跟附近的店員打好關係
+- #102 第 4 天 0 點 b_hive_atrium：跟附近的人互動：交涉（中請託） 杜有才
+- #103 第 4 天 2 點 b_hive_atrium：自由行動：我跟一隻流浪的機械貓玩了一會兒
+- #104 第 4 天 2 點 b_hive_atrium：跟附近的人互動：交涉（中請託） 孫國強
+- #105 第 4 天 3 點 b_hive_atrium：自由行動：我試著撬開一個被丟在路邊的置物櫃
+- #106 第 4 天 3 點 b_hive_atrium：跟附近的人互動：威嚇 前田博之
+- #107 第 4 天 4 點 b_hive_atrium：自由行動：我在牆上的塗鴉裡找有沒有幫派留下的記號
+- #108 第 4 天 4 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #109 第 4 天 4 點 b_hive_atrium：自由行動：我檢查一下身上的裝備有沒有哪裡壞了
+- #110 第 4 天 4 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #111 第 4 天 4 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #112 第 4 天 5 點 b_hive_atrium：自由行動：我在天井市場找一個能看到整條街的高處
+- #113 第 4 天 5 點 b_hive_atrium：自由行動：我檢查一下身上的裝備有沒有哪裡壞了
+- #114 第 4 天 5 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #115 第 4 天 5 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #116 第 4 天 5 點 b_hive_atrium：自由行動：我找個安靜的地方小睡十分鐘
+- #117 第 4 天 5 點 b_hive_atrium：跟附近的人互動：誘惑 杜有才
+- #118 第 4 天 5 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #119 第 4 天 5 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #120 第 4 天 5 點 b_hive_atrium：跟附近的人互動：誘惑 唐一諾
+- #121 第 4 天 6 點 b_hive_atrium：自由行動：我在天井市場找找有沒有人在徵臨時工
+- #122 第 4 天 6 點 b_hive_atrium：跟附近的人互動：誘惑 前田博之
+- #123 第 4 天 6 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #124 第 4 天 6 點 b_hive_atrium：跟附近的人互動：聊天 唐一諾
+- #125 第 4 天 7 點 b_hive_atrium：跟附近的人互動：威嚇 小野春香
+- #126 第 4 天 7 點 b_hive_atrium：自由行動：我找個安靜的地方小睡十分鐘
+- #127 第 4 天 7 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #128 第 4 天 7 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #129 第 4 天 7 點 b_hive_atrium：自由行動：我在天井市場的攤子之間殺價，想用最少的錢買到吃的
+- #130 第 4 天 7 點 b_hive_atrium：跟附近的人互動：誘惑 比爾·湯瑪斯
+- #131 第 4 天 8 點 b_hive_atrium：自由行動：我對著櫥窗整理頭髮，順便看身後有沒有人跟著
+- #132 第 4 天 8 點 b_hive_atrium：自由行動：我靠著欄杆抽菸，裝作若無其事地觀察人群
+- #133 第 4 天 9 點 b_hive_atrium：自由行動：我檢查一下身上的裝備有沒有哪裡壞了
+- #134 第 4 天 10 點 b_hive_atrium：自由行動：我盯著街上的監視器，看看它轉向哪裡
+- #135 第 4 天 11 點 b_hive_atrium：自由行動：我對著櫥窗整理頭髮，順便看身後有沒有人跟著
+- #136 第 4 天 11 點 b_hive_atrium：自由行動：我找個角落坐下，聽旁邊的人在聊什麼
+- #137 第 4 天 11 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #138 第 4 天 11 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #139 第 4 天 11 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #140 第 4 天 11 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #141 第 4 天 11 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #142 第 4 天 12 點 b_hive_atrium：跟附近的人互動：交涉（小請託） 唐一諾
+- #143 第 4 天 12 點 b_hive_atrium：自由行動：我檢查一下身上的裝備有沒有哪裡壞了
+- #144 第 4 天 13 點 b_hive_atrium：自由行動：我在網路上搜尋天井市場最近發生過的事
+- #145 第 4 天 14 點 b_hive_atrium：自由行動：我在天井市場找一個能看到整條街的高處
+- #146 第 4 天 15 點 b_hive_atrium：跟附近的人互動：交涉（小請託） 小野春香
+- #147 第 4 天 15 點 b_hive_atrium：自由行動：我在天井市場四處看看，留意有沒有什麼不對勁的地方
+- #148 第 4 天 15 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #149 第 4 天 15 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
+- #150 第 4 天 15 點 b_hive_atrium：做委託的一個階段：委託第 2 階段 → branch／active
