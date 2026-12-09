@@ -1,12 +1,12 @@
 # 0s 長局 pleasure 帳本
 
-自動產生（tests/real-ai；2026-12-09T19:59:08.789Z）。金額照 tests/real-ai/kit.ts 的價目表估。
+自動產生（tests/real-ai；2026-12-09T20:56:20.444Z）。金額照 tests/real-ai/kit.ts 的價目表估。
 
 ## 合計
 
 | 呼叫 | input | output | cache 讀 | cache 寫 | 錯誤 | 拒絕 | 耗時（秒） | 估計花費（US$） |
 |---|---|---|---|---|---|---|---|---|
-| 615 | 535032 | 530637 | 343779 | 5017 | 0 | 0 | 4211.9 | 0.3229 |
+| 1400 | 1261192 | 1141443 | 799479 | 5017 | 0 | 0 | 9669.8 | 0.7055 |
 
 ## 每一步
 
@@ -85,6 +85,56 @@
 | #98 | 17 | narrate、scene_gate、sex_record、sink、tendency、relate | 40230 | 0 | 0.0096 |
 | #99 | 16 | narrate、memory_merge、scene_gate | 41339 | 0 | 0.0094 |
 | #100 | 18 | narrate、scene_gate、memory_merge、sex_record、sink、tendency、relate | 41944 | 0 | 0.0087 |
+| #101 | 15 | narrate、scene_gate、memory_merge、sex_record、sink、tendency、relate | 31182 | 0 | 0.0064 |
+| #102 | 15 | narrate、scene_gate、memory_merge、sex_record、sink、tendency、relate | 32917 | 0 | 0.0074 |
+| #103 | 12 | narrate、scene_gate、sex_record、sink、tendency、relate | 25432 | 0 | 0.0058 |
+| #104 | 25 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 59796 | 0 | 0.0138 |
+| #105 | 13 | narrate、scene_gate、sex_record、sink、tendency、relate | 27087 | 0 | 0.0057 |
+| #106 | 17 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 34746 | 0 | 0.0066 |
+| #107 | 14 | narrate、scene_gate、sex_record、sink、tendency、relate、memory_merge | 27917 | 0 | 0.0056 |
+| #108 | 7 | narrate、scene_gate | 16951 | 0 | 0.0042 |
+| #109 | 23 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 56761 | 0 | 0.0134 |
+| #110 | 15 | narrate、memory_merge、scene_gate | 38908 | 0 | 0.0089 |
+| #111 | 17 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 38050 | 0 | 0.0083 |
+| #112 | 13 | narrate、memory_merge、scene_gate | 32347 | 0 | 0.0074 |
+| #113 | 8 | narrate、scene_gate、memory_merge | 18143 | 0 | 0.0041 |
+| #114 | 11 | narrate、memory_merge、scene_gate | 24861 | 0 | 0.0052 |
+| #115 | 26 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 65104 | 0 | 0.0155 |
+| #116 | 21 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 49984 | 0 | 0.0106 |
+| #117 | 7 | narrate、scene_gate | 16116 | 0 | 0.0039 |
+| #118 | 19 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 40464 | 0 | 0.0078 |
+| #119 | 14 | narrate、scene_gate、sex_record、sink、tendency、relate、memory_merge | 31625 | 0 | 0.0073 |
+| #120 | 14 | narrate、memory_merge、scene_gate | 35485 | 0 | 0.0078 |
+| #121 | 14 | narrate、scene_gate、reward、sex_record、sink、tendency、relate | 31391 | 0 | 0.0069 |
+| #122 | 14 | narrate、scene_gate、sex_record、sink、tendency、relate | 28522 | 0 | 0.0059 |
+| #123 | 18 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 39332 | 0 | 0.0078 |
+| #124 | 23 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 52561 | 0 | 0.0106 |
+| #125 | 17 | narrate、scene_gate、sex_record、sink、tendency、relate | 41270 | 0 | 0.0098 |
+| #126 | 17 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 37287 | 0 | 0.0075 |
+| #127 | 19 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 42127 | 0 | 0.0086 |
+| #128 | 18 | narrate、scene_gate、sex_record、sink、tendency、relate、memory_merge | 43503 | 0 | 0.0101 |
+| #129 | 8 | narrate、scene_gate | 20569 | 0 | 0.0050 |
+| #130 | 11 | narrate、memory_merge、scene_gate | 26967 | 0 | 0.0059 |
+| #131 | 12 | narrate、memory_merge、scene_gate | 28588 | 0 | 0.0061 |
+| #132 | 8 | narrate、scene_gate、memory_merge | 18685 | 0 | 0.0042 |
+| #133 | 18 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 39226 | 0 | 0.0076 |
+| #134 | 19 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 41502 | 0 | 0.0080 |
+| #135 | 18 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 39653 | 0 | 0.0079 |
+| #136 | 20 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 43782 | 0 | 0.0084 |
+| #137 | 17 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 36637 | 0 | 0.0071 |
+| #138 | 15 | narrate、scene_gate、sex_record、sink、tendency、relate | 32051 | 0 | 0.0067 |
+| #139 | 13 | narrate、scene_gate、sex_record、sink、tendency、relate | 26778 | 0 | 0.0060 |
+| #140 | 15 | narrate、scene_gate、reward、sex_record、sink、tendency、relate、memory_merge | 32602 | 0 | 0.0067 |
+| #141 | 16 | narrate、scene_gate、sex_record、sink、tendency、relate、memory_merge | 34662 | 0 | 0.0073 |
+| #142 | 9 | narrate、scene_gate | 23927 | 0 | 0.0061 |
+| #143 | 21 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 48952 | 0 | 0.0099 |
+| #144 | 18 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 40027 | 0 | 0.0082 |
+| #145 | 19 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 43534 | 0 | 0.0090 |
+| #146 | 20 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 45455 | 0 | 0.0088 |
+| #147 | 21 | narrate、memory_merge、scene_gate、reward、sex_record、sink、tendency、relate | 52113 | 0 | 0.0104 |
+| #148 | 12 | narrate、memory_merge、scene_gate | 28119 | 0 | 0.0052 |
+| #149 | 22 | narrate、memory_merge、scene_gate、sex_record、sink、tendency、relate | 53486 | 0 | 0.0117 |
+| #150 | 7 | narrate、scene_gate | 15482 | 0 | 0.0036 |
 
 ## 每一次請求
 
@@ -705,3 +755,788 @@
 | 613 | #100 | narrate | c284/text | 1 | 是 | claude-haiku-5-5 | 10399 | end | 1038 | 1475 | 546 | 0 | 453 |  |
 | 614 | #100 | memory_merge | / | 1 |  | claude-haiku-5-5 | 2624 | end | 1081 | 171 | 592 | 0 | 154 |  |
 | 615 | #100 | narrate | c285/text | 1 |  | claude-haiku-5-5 | 5820 | end | 482 | 745 | 546 | 0 | 239 |  |
+| 616 | #101 | narrate | c286/text | 1 |  | claude-haiku-5-5 | 5339 | end | 520 | 801 | 546 | 0 | 240 |  |
+| 617 | #101 | narrate | c287/text | 1 |  | claude-haiku-5-5 | 9434 | end | 1948 | 1147 | 546 | 0 | 499 |  |
+| 618 | #101 | narrate | / | 1 |  | claude-haiku-5-5 | 9828 | end | 412 | 1220 | 546 | 0 | 449 |  |
+| 619 | #101 | narrate | c288/text | 1 |  | claude-haiku-5-5 | 2159 | end | 582 | 209 | 546 | 0 | 187 |  |
+| 620 | #101 | scene_gate | c289/gate | 1 | 是 | claude-haiku-5-5 | 1417 | end | 1099 | 111 | 979 | 0 | 146 |  |
+| 621 | #101 | narrate | c289/text | 1 | 是 | claude-haiku-5-5 | 7515 | end | 678 | 1047 | 546 | 0 | 410 |  |
+| 622 | #101 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8496 | end | 1067 | 925 | 592 | 0 | 147 |  |
+| 623 | #101 | sex_record | c290/sex | 1 | 是 | claude-haiku-5-5 | 1501 | end | 576 | 81 | 638 | 0 | 99 |  |
+| 624 | #101 | sink | c290/sink | 1 | 是 | claude-haiku-5-5 | 3656 | end | 572 | 359 | 601 | 0 | 98 |  |
+| 625 | #101 | tendency | c290/tend | 1 | 是 | claude-haiku-5-5 | 1235 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 626 | #101 | relate | c290/relate | 1 |  | claude-haiku-5-5 | 2035 | end | 439 | 128 | 535 | 0 | 42 |  |
+| 627 | #101 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4861 | end | 1067 | 572 | 592 | 0 | 157 |  |
+| 628 | #101 | narrate | c290/text | 1 | 是 | claude-haiku-5-5 | 13395 | end | 1102 | 2284 | 546 | 0 | 597 |  |
+| 629 | #101 | narrate | c291/text | 1 |  | claude-haiku-5-5 | 4963 | end | 482 | 652 | 546 | 0 | 291 |  |
+| 630 | #101 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4301 | end | 1100 | 704 | 592 | 0 | 147 |  |
+| 631 | #102 | narrate | c292/text | 1 |  | claude-haiku-5-5 | 5808 | end | 520 | 821 | 546 | 0 | 284 |  |
+| 632 | #102 | narrate | c293/text | 1 |  | claude-haiku-5-5 | 8703 | end | 1354 | 1236 | 546 | 0 | 278 |  |
+| 633 | #102 | narrate | / | 1 |  | claude-haiku-5-5 | 9483 | end | 480 | 1426 | 546 | 0 | 363 |  |
+| 634 | #102 | narrate | c294/text | 1 |  | claude-haiku-5-5 | 6976 | end | 634 | 970 | 546 | 0 | 378 |  |
+| 635 | #102 | scene_gate | c295/gate | 1 | 是 | claude-haiku-5-5 | 1903 | end | 1182 | 135 | 979 | 0 | 162 |  |
+| 636 | #102 | narrate | c295/text | 1 | 是 | claude-haiku-5-5 | 10462 | end | 648 | 1657 | 546 | 0 | 403 |  |
+| 637 | #102 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6354 | end | 1068 | 656 | 592 | 0 | 148 |  |
+| 638 | #102 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6323 | end | 1068 | 822 | 592 | 0 | 148 |  |
+| 639 | #102 | sex_record | c296/sex | 1 | 是 | claude-haiku-5-5 | 4317 | end | 640 | 538 | 638 | 0 | 102 |  |
+| 640 | #102 | sink | c296/sink | 1 | 是 | claude-haiku-5-5 | 3577 | end | 587 | 394 | 601 | 0 | 108 |  |
+| 641 | #102 | tendency | c296/tend | 1 | 是 | claude-haiku-5-5 | 749 | end | 422 | 10 | 527 | 0 | 11 |  |
+| 642 | #102 | relate | c296/relate | 1 |  | claude-haiku-5-5 | 2459 | end | 448 | 132 | 535 | 0 | 42 |  |
+| 643 | #102 | narrate | c296/text | 1 | 是 | claude-haiku-5-5 | 12612 | end | 1088 | 2221 | 546 | 0 | 629 |  |
+| 644 | #102 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4804 | end | 1101 | 670 | 592 | 0 | 151 |  |
+| 645 | #102 | narrate | c297/text | 1 |  | claude-haiku-5-5 | 4848 | end | 482 | 629 | 546 | 0 | 208 |  |
+| 646 | #103 | narrate | c298/text | 1 |  | claude-haiku-5-5 | 5319 | end | 520 | 806 | 546 | 0 | 197 |  |
+| 647 | #103 | narrate | c299/text | 1 |  | claude-haiku-5-5 | 9159 | end | 1752 | 1148 | 546 | 0 | 508 |  |
+| 648 | #103 | narrate | / | 1 |  | claude-haiku-5-5 | 9741 | end | 412 | 1590 | 546 | 0 | 379 |  |
+| 649 | #103 | narrate | c300/text | 1 |  | claude-haiku-5-5 | 7964 | end | 634 | 1150 | 546 | 0 | 463 |  |
+| 650 | #103 | scene_gate | c301/gate | 1 | 是 | claude-haiku-5-5 | 4725 | end | 1090 | 734 | 979 | 0 | 132 |  |
+| 651 | #103 | narrate | c301/text | 1 | 是 | claude-haiku-5-5 | 9971 | end | 646 | 1306 | 546 | 0 | 410 |  |
+| 652 | #103 | sex_record | c302/sex | 1 | 是 | claude-haiku-5-5 | 3360 | end | 576 | 452 | 638 | 0 | 109 |  |
+| 653 | #103 | sink | c302/sink | 1 | 是 | claude-haiku-5-5 | 2975 | end | 572 | 302 | 601 | 0 | 83 |  |
+| 654 | #103 | tendency | c302/tend | 1 | 是 | claude-haiku-5-5 | 1044 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 655 | #103 | relate | c302/relate | 1 |  | claude-haiku-5-5 | 3139 | end | 439 | 200 | 535 | 0 | 53 |  |
+| 656 | #103 | narrate | c302/text | 1 | 是 | claude-haiku-5-5 | 9414 | end | 1124 | 1315 | 546 | 0 | 621 |  |
+| 657 | #103 | narrate | c303/text | 1 |  | claude-haiku-5-5 | 4795 | end | 482 | 660 | 546 | 0 | 212 |  |
+| 658 | #104 | narrate | c304/text | 1 |  | claude-haiku-5-5 | 6230 | end | 520 | 1036 | 546 | 0 | 230 |  |
+| 659 | #104 | narrate | / | 1 |  | claude-haiku-5-5 | 47540 | end | 914 | 1004 | 546 | 0 | 169 |  |
+| 660 | #104 | narrate | / | 1 |  | claude-haiku-5-5 | 44457 | end | 764 | 1104 | 546 | 0 | 156 |  |
+| 661 | #104 | narrate | / | 1 |  | claude-haiku-5-5 | 39051 | end | 916 | 1249 | 546 | 0 | 224 |  |
+| 662 | #104 | narrate | / | 1 |  | claude-haiku-5-5 | 7611 | end | 688 | 1241 | 546 | 0 | 183 |  |
+| 663 | #104 | narrate | / | 1 |  | claude-haiku-5-5 | 7331 | end | 784 | 1172 | 546 | 0 | 148 |  |
+| 664 | #104 | narrate | / | 1 |  | claude-haiku-5-5 | 8713 | end | 770 | 1459 | 546 | 0 | 233 |  |
+| 665 | #104 | narrate | / | 1 |  | claude-haiku-5-5 | 10715 | end | 986 | 2018 | 546 | 0 | 206 |  |
+| 666 | #104 | narrate | / | 1 |  | claude-haiku-5-5 | 9280 | end | 770 | 1647 | 546 | 0 | 152 |  |
+| 667 | #104 | narrate | c305/text | 1 |  | claude-haiku-5-5 | 6274 | end | 3360 | 847 | 546 | 0 | 273 |  |
+| 668 | #104 | narrate | / | 1 |  | claude-haiku-5-5 | 7636 | end | 480 | 1346 | 546 | 0 | 359 |  |
+| 669 | #104 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5798 | end | 1089 | 964 | 592 | 0 | 180 |  |
+| 670 | #104 | narrate | c306/text | 1 |  | claude-haiku-5-5 | 8358 | end | 634 | 1091 | 546 | 0 | 438 |  |
+| 671 | #104 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4741 | end | 1089 | 776 | 592 | 0 | 150 |  |
+| 672 | #104 | scene_gate | c307/gate | 1 | 是 | claude-haiku-5-5 | 1423 | end | 1160 | 125 | 979 | 0 | 156 |  |
+| 673 | #104 | narrate | c307/text | 1 | 是 | claude-haiku-5-5 | 7247 | end | 648 | 1096 | 546 | 0 | 336 |  |
+| 674 | #104 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1687 | end | 1122 | 164 | 592 | 0 | 151 |  |
+| 675 | #104 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4882 | end | 1122 | 827 | 592 | 0 | 147 |  |
+| 676 | #104 | sex_record | c308/sex | 1 | 是 | claude-haiku-5-5 | 3277 | end | 664 | 379 | 638 | 0 | 100 |  |
+| 677 | #104 | sink | c308/sink | 1 | 是 | claude-haiku-5-5 | 3708 | end | 602 | 390 | 601 | 0 | 116 |  |
+| 678 | #104 | tendency | c308/tend | 1 | 是 | claude-haiku-5-5 | 884 | end | 434 | 10 | 527 | 0 | 11 |  |
+| 679 | #104 | relate | c308/relate | 1 |  | claude-haiku-5-5 | 2034 | end | 457 | 168 | 535 | 0 | 42 |  |
+| 680 | #104 | narrate | c308/text | 1 | 是 | claude-haiku-5-5 | 9810 | end | 1112 | 1414 | 546 | 0 | 609 |  |
+| 681 | #104 | memory_merge | / | 1 |  | claude-haiku-5-5 | 2311 | end | 1122 | 164 | 592 | 0 | 151 |  |
+| 682 | #104 | narrate | c309/text | 1 |  | claude-haiku-5-5 | 6614 | end | 482 | 986 | 546 | 0 | 250 |  |
+| 683 | #105 | narrate | c310/text | 1 |  | claude-haiku-5-5 | 6382 | end | 520 | 921 | 546 | 0 | 223 |  |
+| 684 | #105 | narrate | / | 1 |  | claude-haiku-5-5 | 13349 | end | 1018 | 1306 | 546 | 0 | 175 |  |
+| 685 | #105 | narrate | c311/text | 1 |  | claude-haiku-5-5 | 7564 | end | 2280 | 883 | 546 | 0 | 274 |  |
+| 686 | #105 | narrate | / | 1 |  | claude-haiku-5-5 | 9512 | end | 480 | 1534 | 546 | 0 | 341 |  |
+| 687 | #105 | narrate | c312/text | 1 |  | claude-haiku-5-5 | 2851 | end | 582 | 232 | 546 | 0 | 205 |  |
+| 688 | #105 | scene_gate | c313/gate | 1 | 是 | claude-haiku-5-5 | 1219 | end | 1151 | 125 | 979 | 0 | 158 |  |
+| 689 | #105 | narrate | c313/text | 1 | 是 | claude-haiku-5-5 | 7248 | end | 648 | 1065 | 546 | 0 | 397 |  |
+| 690 | #105 | sex_record | c314/sex | 1 | 是 | claude-haiku-5-5 | 3405 | end | 616 | 315 | 638 | 0 | 100 |  |
+| 691 | #105 | sink | c314/sink | 1 | 是 | claude-haiku-5-5 | 2861 | end | 567 | 300 | 601 | 0 | 86 |  |
+| 692 | #105 | tendency | c314/tend | 1 | 是 | claude-haiku-5-5 | 1177 | end | 406 | 10 | 527 | 0 | 11 |  |
+| 693 | #105 | relate | c314/relate | 1 |  | claude-haiku-5-5 | 751 | end | 436 | 28 | 535 | 0 | 42 |  |
+| 694 | #105 | narrate | c314/text | 1 | 是 | claude-haiku-5-5 | 11910 | end | 1038 | 1921 | 546 | 0 | 466 |  |
+| 695 | #105 | narrate | c315/text | 1 |  | claude-haiku-5-5 | 4136 | end | 482 | 575 | 546 | 0 | 197 |  |
+| 696 | #106 | narrate | c316/text | 1 |  | claude-haiku-5-5 | 6093 | end | 520 | 909 | 546 | 0 | 218 |  |
+| 697 | #106 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8298 | end | 1102 | 777 | 592 | 0 | 151 |  |
+| 698 | #106 | narrate | c317/text | 1 |  | claude-haiku-5-5 | 8226 | end | 1774 | 1012 | 546 | 0 | 347 |  |
+| 699 | #106 | narrate | / | 1 |  | claude-haiku-5-5 | 6760 | end | 480 | 857 | 546 | 0 | 294 |  |
+| 700 | #106 | narrate | c318/text | 1 |  | claude-haiku-5-5 | 5958 | end | 634 | 763 | 546 | 0 | 379 |  |
+| 701 | #106 | memory_merge | / | 1 |  | claude-haiku-5-5 | 2546 | end | 1135 | 163 | 592 | 0 | 149 |  |
+| 702 | #106 | scene_gate | c319/gate | 1 | 是 | claude-haiku-5-5 | 1130 | end | 1157 | 122 | 979 | 0 | 148 |  |
+| 703 | #106 | narrate | c319/text | 1 | 是 | claude-haiku-5-5 | 7655 | end | 648 | 1067 | 546 | 0 | 396 |  |
+| 704 | #106 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1676 | end | 1135 | 165 | 592 | 0 | 152 |  |
+| 705 | #106 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1190 | end | 1135 | 164 | 592 | 0 | 150 |  |
+| 706 | #106 | sex_record | c320/sex | 1 | 是 | claude-haiku-5-5 | 4316 | end | 634 | 459 | 638 | 0 | 105 |  |
+| 707 | #106 | sink | c320/sink | 1 | 是 | claude-haiku-5-5 | 3560 | end | 582 | 312 | 601 | 0 | 98 |  |
+| 708 | #106 | tendency | c320/tend | 1 | 是 | claude-haiku-5-5 | 886 | end | 418 | 10 | 527 | 0 | 11 |  |
+| 709 | #106 | relate | c320/relate | 1 |  | claude-haiku-5-5 | 2167 | end | 445 | 140 | 535 | 0 | 42 |  |
+| 710 | #106 | narrate | c320/text | 1 | 是 | claude-haiku-5-5 | 12221 | end | 1084 | 2069 | 546 | 0 | 539 |  |
+| 711 | #106 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4901 | end | 1135 | 626 | 592 | 0 | 144 |  |
+| 712 | #106 | narrate | c321/text | 1 |  | claude-haiku-5-5 | 4335 | end | 482 | 569 | 546 | 0 | 212 |  |
+| 713 | #107 | narrate | c322/text | 1 |  | claude-haiku-5-5 | 5790 | end | 520 | 833 | 546 | 0 | 273 |  |
+| 714 | #107 | narrate | c323/text | 1 |  | claude-haiku-5-5 | 7421 | end | 1602 | 842 | 546 | 0 | 349 |  |
+| 715 | #107 | narrate | / | 1 |  | claude-haiku-5-5 | 10358 | end | 412 | 1574 | 546 | 0 | 430 |  |
+| 716 | #107 | narrate | c324/text | 1 |  | claude-haiku-5-5 | 3513 | end | 582 | 381 | 546 | 0 | 315 |  |
+| 717 | #107 | scene_gate | c325/gate | 1 | 是 | claude-haiku-5-5 | 1118 | end | 1085 | 109 | 979 | 0 | 137 |  |
+| 718 | #107 | narrate | c325/text | 1 | 是 | claude-haiku-5-5 | 7237 | end | 646 | 1085 | 546 | 0 | 351 |  |
+| 719 | #107 | sex_record | c326/sex | 1 | 是 | claude-haiku-5-5 | 3201 | end | 576 | 423 | 638 | 0 | 105 |  |
+| 720 | #107 | sink | c326/sink | 1 | 是 | claude-haiku-5-5 | 3288 | end | 572 | 378 | 601 | 0 | 96 |  |
+| 721 | #107 | tendency | c326/tend | 1 | 是 | claude-haiku-5-5 | 749 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 722 | #107 | relate | c326/relate | 1 |  | claude-haiku-5-5 | 2939 | end | 439 | 197 | 535 | 0 | 42 |  |
+| 723 | #107 | narrate | c326/text | 1 | 是 | claude-haiku-5-5 | 9809 | end | 1058 | 1282 | 546 | 0 | 524 |  |
+| 724 | #107 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4698 | end | 1113 | 618 | 592 | 0 | 144 |  |
+| 725 | #107 | narrate | c327/text | 1 |  | claude-haiku-5-5 | 4185 | end | 482 | 562 | 546 | 0 | 238 |  |
+| 726 | #107 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4561 | end | 1146 | 694 | 592 | 0 | 153 |  |
+| 727 | #108 | narrate | c328/text | 1 |  | claude-haiku-5-5 | 5027 | end | 520 | 780 | 546 | 0 | 219 |  |
+| 728 | #108 | narrate | c329/text | 1 |  | claude-haiku-5-5 | 10192 | end | 1652 | 1461 | 546 | 0 | 319 |  |
+| 729 | #108 | narrate | / | 1 |  | claude-haiku-5-5 | 12074 | end | 412 | 1839 | 546 | 0 | 473 |  |
+| 730 | #108 | narrate | c330/text | 1 |  | claude-haiku-5-5 | 5476 | end | 634 | 751 | 546 | 0 | 279 |  |
+| 731 | #108 | scene_gate | c331/gate | 1 | 是 | claude-haiku-5-5 | 2324 | end | 1073 | 127 | 979 | 0 | 164 |  |
+| 732 | #108 | narrate | c331/text | 1 | 是 | claude-haiku-5-5 | 8506 | end | 646 | 1167 | 546 | 0 | 428 |  |
+| 733 | #108 | narrate | c332/text | 1 |  | claude-haiku-5-5 | 7262 | end | 482 | 1152 | 546 | 0 | 268 |  |
+| 734 | #109 | narrate | c333/text | 1 |  | claude-haiku-5-5 | 7759 | end | 520 | 1075 | 546 | 0 | 472 |  |
+| 735 | #109 | narrate | / | 1 |  | claude-haiku-5-5 | 45338 | end | 996 | 2503 | 546 | 0 | 196 |  |
+| 736 | #109 | narrate | / | 1 |  | claude-haiku-5-5 | 33674 | end | 704 | 1163 | 546 | 0 | 174 |  |
+| 737 | #109 | narrate | / | 1 |  | claude-haiku-5-5 | 28186 | end | 1016 | 1240 | 546 | 0 | 187 |  |
+| 738 | #109 | narrate | / | 1 |  | claude-haiku-5-5 | 7558 | end | 800 | 1225 | 546 | 0 | 167 |  |
+| 739 | #109 | narrate | / | 1 |  | claude-haiku-5-5 | 8046 | end | 886 | 1298 | 546 | 0 | 224 |  |
+| 740 | #109 | narrate | / | 1 |  | claude-haiku-5-5 | 7442 | end | 782 | 1268 | 546 | 0 | 208 |  |
+| 741 | #109 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4139 | end | 1134 | 667 | 592 | 0 | 153 |  |
+| 742 | #109 | narrate | c334/text | 1 |  | claude-haiku-5-5 | 8247 | end | 3332 | 1392 | 546 | 0 | 325 |  |
+| 743 | #109 | narrate | / | 1 |  | claude-haiku-5-5 | 8875 | end | 412 | 1660 | 546 | 0 | 402 |  |
+| 744 | #109 | narrate | c335/text | 1 |  | claude-haiku-5-5 | 5023 | end | 634 | 660 | 546 | 0 | 308 |  |
+| 745 | #109 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4000 | end | 1167 | 684 | 592 | 0 | 153 |  |
+| 746 | #109 | scene_gate | c336/gate | 1 | 是 | claude-haiku-5-5 | 4067 | end | 1099 | 480 | 979 | 0 | 138 |  |
+| 747 | #109 | narrate | c336/text | 1 | 是 | claude-haiku-5-5 | 12000 | end | 646 | 1891 | 546 | 0 | 473 |  |
+| 748 | #109 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4999 | end | 1167 | 731 | 592 | 0 | 153 |  |
+| 749 | #109 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4133 | end | 1167 | 737 | 592 | 0 | 153 |  |
+| 750 | #109 | sex_record | c337/sex | 1 | 是 | claude-haiku-5-5 | 3384 | end | 576 | 392 | 638 | 0 | 108 |  |
+| 751 | #109 | sink | c337/sink | 1 | 是 | claude-haiku-5-5 | 3453 | end | 572 | 483 | 601 | 0 | 110 |  |
+| 752 | #109 | tendency | c337/tend | 1 | 是 | claude-haiku-5-5 | 678 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 753 | #109 | relate | c337/relate | 1 |  | claude-haiku-5-5 | 1228 | end | 439 | 28 | 535 | 0 | 42 |  |
+| 754 | #109 | narrate | c337/text | 1 | 是 | claude-haiku-5-5 | 10235 | end | 1068 | 1436 | 546 | 0 | 381 |  |
+| 755 | #109 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4962 | end | 1167 | 679 | 592 | 0 | 153 |  |
+| 756 | #109 | narrate | c338/text | 1 |  | claude-haiku-5-5 | 4404 | end | 482 | 545 | 546 | 0 | 204 |  |
+| 757 | #110 | narrate | c339/text | 1 |  | claude-haiku-5-5 | 5389 | end | 520 | 777 | 546 | 0 | 262 |  |
+| 758 | #110 | narrate | / | 1 |  | claude-haiku-5-5 | 35175 | end | 974 | 1326 | 546 | 0 | 190 |  |
+| 759 | #110 | narrate | / | 1 |  | claude-haiku-5-5 | 29859 | end | 946 | 1048 | 546 | 0 | 173 |  |
+| 760 | #110 | narrate | / | 1 |  | claude-haiku-5-5 | 24906 | end | 804 | 1324 | 546 | 0 | 224 |  |
+| 761 | #110 | narrate | / | 1 |  | claude-haiku-5-5 | 9135 | end | 876 | 1573 | 546 | 0 | 209 |  |
+| 762 | #110 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5616 | end | 1156 | 1011 | 592 | 0 | 156 |  |
+| 763 | #110 | narrate | c340/text | 1 |  | claude-haiku-5-5 | 7472 | end | 3390 | 1051 | 546 | 0 | 326 |  |
+| 764 | #110 | narrate | / | 1 |  | claude-haiku-5-5 | 8515 | end | 480 | 1445 | 546 | 0 | 318 |  |
+| 765 | #110 | narrate | c341/text | 1 |  | claude-haiku-5-5 | 5899 | end | 634 | 808 | 546 | 0 | 304 |  |
+| 766 | #110 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4245 | end | 1189 | 678 | 592 | 0 | 153 |  |
+| 767 | #110 | scene_gate | c342/gate | 1 | 是 | claude-haiku-5-5 | 1869 | end | 1160 | 128 | 979 | 0 | 173 |  |
+| 768 | #110 | narrate | c342/text | 1 | 是 | claude-haiku-5-5 | 7152 | end | 648 | 996 | 546 | 0 | 398 |  |
+| 769 | #110 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6557 | end | 1189 | 921 | 592 | 0 | 153 |  |
+| 770 | #110 | narrate | c343/text | 1 |  | claude-haiku-5-5 | 4618 | end | 482 | 636 | 546 | 0 | 268 |  |
+| 771 | #110 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4696 | end | 1189 | 742 | 592 | 0 | 153 |  |
+| 772 | #111 | narrate | c344/text | 1 |  | claude-haiku-5-5 | 8186 | end | 520 | 1279 | 546 | 0 | 353 |  |
+| 773 | #111 | narrate | c345/text | 1 |  | claude-haiku-5-5 | 10994 | end | 1646 | 1703 | 546 | 0 | 416 |  |
+| 774 | #111 | narrate | / | 1 |  | claude-haiku-5-5 | 10015 | end | 412 | 1603 | 546 | 0 | 380 |  |
+| 775 | #111 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4808 | end | 1166 | 528 | 592 | 0 | 153 |  |
+| 776 | #111 | narrate | c346/text | 1 |  | claude-haiku-5-5 | 4965 | end | 634 | 761 | 546 | 0 | 273 |  |
+| 777 | #111 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4637 | end | 1166 | 745 | 592 | 0 | 153 |  |
+| 778 | #111 | scene_gate | c347/gate | 1 | 是 | claude-haiku-5-5 | 3475 | end | 1104 | 424 | 979 | 0 | 138 |  |
+| 779 | #111 | narrate | c347/text | 1 | 是 | claude-haiku-5-5 | 7918 | end | 678 | 1142 | 546 | 0 | 478 |  |
+| 780 | #111 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3979 | end | 1199 | 634 | 592 | 0 | 153 |  |
+| 781 | #111 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5088 | end | 1199 | 744 | 592 | 0 | 118 |  |
+| 782 | #111 | sex_record | c348/sex | 1 | 是 | claude-haiku-5-5 | 3192 | end | 606 | 323 | 638 | 0 | 100 |  |
+| 783 | #111 | sink | c348/sink | 1 | 是 | claude-haiku-5-5 | 3250 | end | 597 | 385 | 601 | 0 | 101 |  |
+| 784 | #111 | tendency | c348/tend | 1 | 是 | claude-haiku-5-5 | 956 | end | 430 | 10 | 527 | 0 | 11 |  |
+| 785 | #111 | relate | c348/relate | 1 |  | claude-haiku-5-5 | 2349 | end | 454 | 106 | 535 | 0 | 42 |  |
+| 786 | #111 | narrate | c348/text | 1 | 是 | claude-haiku-5-5 | 11589 | end | 1096 | 1726 | 546 | 0 | 432 |  |
+| 787 | #111 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5352 | end | 1199 | 716 | 592 | 0 | 153 |  |
+| 788 | #111 | narrate | c349/text | 1 |  | claude-haiku-5-5 | 4715 | end | 482 | 571 | 546 | 0 | 209 |  |
+| 789 | #112 | narrate | c350/text | 1 |  | claude-haiku-5-5 | 5285 | end | 520 | 761 | 546 | 0 | 214 |  |
+| 790 | #112 | narrate | / | 1 |  | claude-haiku-5-5 | 20163 | end | 860 | 1444 | 546 | 0 | 206 |  |
+| 791 | #112 | narrate | / | 1 |  | claude-haiku-5-5 | 15645 | end | 586 | 1300 | 546 | 0 | 174 |  |
+| 792 | #112 | narrate | c351/text | 1 |  | claude-haiku-5-5 | 11236 | end | 2570 | 1661 | 546 | 0 | 427 |  |
+| 793 | #112 | narrate | / | 1 |  | claude-haiku-5-5 | 8441 | end | 412 | 1165 | 546 | 0 | 494 |  |
+| 794 | #112 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4541 | end | 1194 | 750 | 592 | 0 | 154 |  |
+| 795 | #112 | narrate | c352/text | 1 |  | claude-haiku-5-5 | 7210 | end | 634 | 1018 | 546 | 0 | 310 |  |
+| 796 | #112 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5029 | end | 1194 | 782 | 592 | 0 | 153 |  |
+| 797 | #112 | scene_gate | c353/gate | 1 | 是 | claude-haiku-5-5 | 1663 | end | 1059 | 127 | 979 | 0 | 158 |  |
+| 798 | #112 | narrate | c353/text | 1 | 是 | claude-haiku-5-5 | 6778 | end | 576 | 938 | 546 | 0 | 378 |  |
+| 799 | #112 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4045 | end | 1227 | 655 | 592 | 0 | 152 |  |
+| 800 | #112 | narrate | c354/text | 1 |  | claude-haiku-5-5 | 5238 | end | 482 | 701 | 546 | 0 | 282 |  |
+| 801 | #112 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4795 | end | 1227 | 789 | 592 | 0 | 153 |  |
+| 802 | #113 | narrate | c355/text | 1 |  | claude-haiku-5-5 | 7521 | end | 520 | 985 | 546 | 0 | 335 |  |
+| 803 | #113 | narrate | c356/text | 1 |  | claude-haiku-5-5 | 9488 | end | 1384 | 1119 | 546 | 0 | 352 |  |
+| 804 | #113 | narrate | / | 1 |  | claude-haiku-5-5 | 8451 | end | 480 | 1302 | 546 | 0 | 320 |  |
+| 805 | #113 | narrate | c357/text | 1 |  | claude-haiku-5-5 | 6817 | end | 634 | 955 | 546 | 0 | 361 |  |
+| 806 | #113 | scene_gate | c358/gate | 1 | 是 | claude-haiku-5-5 | 1031 | end | 1138 | 114 | 979 | 0 | 152 |  |
+| 807 | #113 | narrate | c358/text | 1 | 是 | claude-haiku-5-5 | 7101 | end | 578 | 1091 | 546 | 0 | 407 |  |
+| 808 | #113 | narrate | c359/text | 1 |  | claude-haiku-5-5 | 5309 | end | 482 | 689 | 546 | 0 | 303 |  |
+| 809 | #113 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4004 | end | 1196 | 629 | 592 | 0 | 150 |  |
+| 810 | #114 | narrate | c360/text | 1 |  | claude-haiku-5-5 | 5858 | end | 520 | 804 | 546 | 0 | 347 |  |
+| 811 | #114 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4976 | end | 1103 | 163 | 592 | 0 | 150 |  |
+| 812 | #114 | narrate | c361/text | 1 |  | claude-haiku-5-5 | 12318 | end | 1830 | 1897 | 546 | 0 | 439 |  |
+| 813 | #114 | narrate | / | 1 |  | claude-haiku-5-5 | 10758 | end | 412 | 1654 | 546 | 0 | 432 |  |
+| 814 | #114 | narrate | c362/text | 1 |  | claude-haiku-5-5 | 3313 | end | 582 | 316 | 546 | 0 | 271 |  |
+| 815 | #114 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4652 | end | 1103 | 798 | 592 | 0 | 148 |  |
+| 816 | #114 | scene_gate | c363/gate | 1 | 是 | claude-haiku-5-5 | 1893 | end | 1053 | 135 | 979 | 0 | 175 |  |
+| 817 | #114 | narrate | c363/text | 1 | 是 | claude-haiku-5-5 | 6562 | end | 576 | 982 | 546 | 0 | 290 |  |
+| 818 | #114 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1233 | end | 1103 | 163 | 592 | 0 | 150 |  |
+| 819 | #114 | narrate | c364/text | 1 |  | claude-haiku-5-5 | 4592 | end | 482 | 676 | 546 | 0 | 223 |  |
+| 820 | #114 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4661 | end | 1103 | 783 | 592 | 0 | 159 |  |
+| 821 | #115 | narrate | c365/text | 1 |  | claude-haiku-5-5 | 6790 | end | 520 | 1036 | 546 | 0 | 283 |  |
+| 822 | #115 | narrate | / | 1 |  | claude-haiku-5-5 | 57973 | end | 870 | 1194 | 546 | 0 | 172 |  |
+| 823 | #115 | narrate | / | 1 |  | claude-haiku-5-5 | 52912 | end | 882 | 1177 | 546 | 0 | 196 |  |
+| 824 | #115 | narrate | / | 1 |  | claude-haiku-5-5 | 47686 | end | 956 | 1390 | 546 | 0 | 208 |  |
+| 825 | #115 | narrate | / | 1 |  | claude-haiku-5-5 | 8539 | end | 912 | 1552 | 546 | 0 | 227 |  |
+| 826 | #115 | narrate | / | 1 |  | claude-haiku-5-5 | 9887 | end | 834 | 1865 | 546 | 0 | 241 |  |
+| 827 | #115 | narrate | / | 1 |  | claude-haiku-5-5 | 7864 | end | 746 | 1350 | 546 | 0 | 183 |  |
+| 828 | #115 | narrate | / | 1 |  | claude-haiku-5-5 | 9141 | end | 882 | 1560 | 546 | 0 | 207 |  |
+| 829 | #115 | narrate | / | 1 |  | claude-haiku-5-5 | 8378 | end | 862 | 1394 | 546 | 0 | 186 |  |
+| 830 | #115 | narrate | c366/text | 1 |  | claude-haiku-5-5 | 10546 | end | 3320 | 1469 | 546 | 0 | 662 |  |
+| 831 | #115 | narrate | / | 1 |  | claude-haiku-5-5 | 10717 | end | 480 | 1833 | 546 | 0 | 461 |  |
+| 832 | #115 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4649 | end | 1256 | 723 | 592 | 0 | 118 |  |
+| 833 | #115 | narrate | c367/text | 1 |  | claude-haiku-5-5 | 8904 | end | 634 | 1328 | 546 | 0 | 319 |  |
+| 834 | #115 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4140 | end | 1256 | 608 | 592 | 0 | 150 |  |
+| 835 | #115 | scene_gate | c368/gate | 1 | 是 | claude-haiku-5-5 | 1479 | end | 1135 | 126 | 979 | 0 | 155 |  |
+| 836 | #115 | narrate | c368/text | 1 | 是 | claude-haiku-5-5 | 7138 | end | 578 | 1107 | 546 | 0 | 332 |  |
+| 837 | #115 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4114 | end | 1256 | 589 | 592 | 0 | 129 |  |
+| 838 | #115 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4205 | end | 1256 | 681 | 592 | 0 | 150 |  |
+| 839 | #115 | sex_record | c369/sex | 1 | 是 | claude-haiku-5-5 | 4731 | end | 644 | 658 | 638 | 0 | 91 |  |
+| 840 | #115 | sink | c369/sink | 1 | 是 | claude-haiku-5-5 | 4729 | end | 594 | 349 | 601 | 0 | 97 |  |
+| 841 | #115 | tendency | c369/tend | 1 | 是 | claude-haiku-5-5 | 896 | end | 430 | 10 | 527 | 0 | 11 |  |
+| 842 | #115 | relate | c369/relate | 1 |  | claude-haiku-5-5 | 2226 | end | 445 | 113 | 535 | 0 | 42 |  |
+| 843 | #115 | sex_record | c369/sex | 2 | 是 | claude-haiku-5-5 | 3271 | end | 682 | 415 | 638 | 0 | 89 |  |
+| 844 | #115 | narrate | c369/text | 1 | 是 | claude-haiku-5-5 | 12243 | end | 1118 | 1938 | 546 | 0 | 528 |  |
+| 845 | #115 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5404 | end | 1256 | 697 | 592 | 0 | 150 |  |
+| 846 | #115 | narrate | c370/text | 1 |  | claude-haiku-5-5 | 4026 | end | 482 | 588 | 546 | 0 | 151 |  |
+| 847 | #116 | narrate | c371/text | 1 |  | claude-haiku-5-5 | 5678 | end | 520 | 799 | 546 | 0 | 231 |  |
+| 848 | #116 | narrate | / | 1 |  | claude-haiku-5-5 | 25497 | end | 886 | 1523 | 546 | 0 | 204 |  |
+| 849 | #116 | narrate | / | 1 |  | claude-haiku-5-5 | 22234 | end | 768 | 1072 | 546 | 0 | 161 |  |
+| 850 | #116 | narrate | / | 1 |  | claude-haiku-5-5 | 12867 | end | 1040 | 1322 | 546 | 0 | 215 |  |
+| 851 | #116 | narrate | c372/text | 1 |  | claude-haiku-5-5 | 8378 | end | 3302 | 1150 | 546 | 0 | 648 |  |
+| 852 | #116 | narrate | / | 1 |  | claude-haiku-5-5 | 8369 | end | 480 | 1387 | 546 | 0 | 314 |  |
+| 853 | #116 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4271 | end | 1260 | 734 | 592 | 0 | 150 |  |
+| 854 | #116 | narrate | c373/text | 1 |  | claude-haiku-5-5 | 6030 | end | 634 | 850 | 546 | 0 | 324 |  |
+| 855 | #116 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3809 | end | 1260 | 633 | 592 | 0 | 149 |  |
+| 856 | #116 | scene_gate | c374/gate | 1 | 是 | claude-haiku-5-5 | 1649 | end | 1135 | 121 | 979 | 0 | 157 |  |
+| 857 | #116 | narrate | c374/text | 1 | 是 | claude-haiku-5-5 | 6115 | end | 578 | 923 | 546 | 0 | 366 |  |
+| 858 | #116 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3932 | end | 1260 | 663 | 592 | 0 | 150 |  |
+| 859 | #116 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3535 | end | 1260 | 615 | 592 | 0 | 150 |  |
+| 860 | #116 | reward | c375/reward | 1 |  | claude-haiku-5-5 | 2046 | end | 2375 | 136 | 0 | 0 | 15 |  |
+| 861 | #116 | sex_record | c375/sex | 1 | 是 | claude-haiku-5-5 | 3458 | end | 636 | 439 | 638 | 0 | 106 |  |
+| 862 | #116 | sink | c375/sink | 1 | 是 | claude-haiku-5-5 | 3169 | end | 580 | 437 | 601 | 0 | 91 |  |
+| 863 | #116 | tendency | c375/tend | 1 | 是 | claude-haiku-5-5 | 1192 | end | 418 | 10 | 527 | 0 | 11 |  |
+| 864 | #116 | relate | c375/relate | 1 |  | claude-haiku-5-5 | 6167 | end | 505 | 142 | 535 | 0 | 42 |  |
+| 865 | #116 | narrate | c375/text | 1 | 是 | claude-haiku-5-5 | 13491 | end | 1114 | 2230 | 546 | 0 | 606 |  |
+| 866 | #116 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4652 | end | 1260 | 561 | 592 | 0 | 150 |  |
+| 867 | #116 | narrate | c376/text | 1 |  | claude-haiku-5-5 | 5598 | end | 482 | 784 | 546 | 0 | 246 |  |
+| 868 | #117 | narrate | c377/text | 1 |  | claude-haiku-5-5 | 7215 | end | 520 | 1028 | 546 | 0 | 315 |  |
+| 869 | #117 | narrate | c378/text | 1 |  | claude-haiku-5-5 | 9238 | end | 1604 | 1050 | 546 | 0 | 355 |  |
+| 870 | #117 | narrate | / | 1 |  | claude-haiku-5-5 | 12892 | end | 412 | 1798 | 546 | 0 | 436 |  |
+| 871 | #117 | narrate | c379/text | 1 |  | claude-haiku-5-5 | 6839 | end | 634 | 1033 | 546 | 0 | 344 |  |
+| 872 | #117 | scene_gate | c380/gate | 1 | 是 | claude-haiku-5-5 | 1915 | end | 1061 | 115 | 979 | 0 | 159 |  |
+| 873 | #117 | narrate | c380/text | 1 | 是 | claude-haiku-5-5 | 6944 | end | 576 | 867 | 546 | 0 | 303 |  |
+| 874 | #117 | narrate | c381/text | 1 |  | claude-haiku-5-5 | 4894 | end | 482 | 681 | 546 | 0 | 265 |  |
+| 875 | #118 | narrate | c382/text | 1 |  | claude-haiku-5-5 | 4192 | end | 520 | 609 | 546 | 0 | 164 |  |
+| 876 | #118 | narrate | c383/text | 1 |  | claude-haiku-5-5 | 7223 | end | 1290 | 786 | 546 | 0 | 315 |  |
+| 877 | #118 | narrate | / | 1 |  | claude-haiku-5-5 | 9049 | end | 480 | 1356 | 546 | 0 | 334 |  |
+| 878 | #118 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5618 | end | 1276 | 586 | 592 | 0 | 150 |  |
+| 879 | #118 | narrate | c384/text | 1 |  | claude-haiku-5-5 | 5937 | end | 682 | 858 | 546 | 0 | 284 |  |
+| 880 | #118 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5061 | end | 1276 | 642 | 592 | 0 | 150 |  |
+| 881 | #118 | scene_gate | c385/gate | 1 | 是 | claude-haiku-5-5 | 1616 | end | 1130 | 118 | 979 | 0 | 163 |  |
+| 882 | #118 | narrate | c385/text | 1 | 是 | claude-haiku-5-5 | 5757 | end | 578 | 887 | 546 | 0 | 306 |  |
+| 883 | #118 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3741 | end | 1276 | 575 | 592 | 0 | 150 |  |
+| 884 | #118 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3423 | end | 1276 | 523 | 592 | 0 | 150 |  |
+| 885 | #118 | reward | c386/reward | 1 |  | claude-haiku-5-5 | 1517 | end | 2377 | 136 | 0 | 0 | 15 |  |
+| 886 | #118 | sex_record | c386/sex | 1 | 是 | claude-haiku-5-5 | 4614 | end | 634 | 694 | 638 | 0 | 83 |  |
+| 887 | #118 | sink | c386/sink | 1 | 是 | claude-haiku-5-5 | 2829 | end | 577 | 344 | 601 | 0 | 100 |  |
+| 888 | #118 | tendency | c386/tend | 1 | 是 | claude-haiku-5-5 | 830 | end | 414 | 10 | 527 | 0 | 11 |  |
+| 889 | #118 | relate | c386/relate | 1 |  | claude-haiku-5-5 | 3723 | end | 508 | 190 | 535 | 0 | 42 |  |
+| 890 | #118 | sex_record | c386/sex | 2 | 是 | claude-haiku-5-5 | 4031 | end | 679 | 498 | 638 | 0 | 91 |  |
+| 891 | #118 | narrate | c386/text | 1 | 是 | claude-haiku-5-5 | 12518 | end | 1130 | 2028 | 546 | 0 | 553 |  |
+| 892 | #118 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5306 | end | 1276 | 579 | 592 | 0 | 119 |  |
+| 893 | #118 | narrate | c387/text | 1 |  | claude-haiku-5-5 | 3727 | end | 482 | 484 | 546 | 0 | 202 |  |
+| 894 | #119 | narrate | c388/text | 1 |  | claude-haiku-5-5 | 10184 | end | 520 | 1645 | 546 | 0 | 383 |  |
+| 895 | #119 | narrate | / | 1 |  | claude-haiku-5-5 | 16870 | end | 834 | 1630 | 546 | 0 | 187 |  |
+| 896 | #119 | narrate | c389/text | 1 |  | claude-haiku-5-5 | 10779 | end | 2110 | 1456 | 546 | 0 | 509 |  |
+| 897 | #119 | narrate | / | 1 |  | claude-haiku-5-5 | 9852 | end | 412 | 1177 | 546 | 0 | 536 |  |
+| 898 | #119 | narrate | c390/text | 1 |  | claude-haiku-5-5 | 7876 | end | 672 | 1037 | 546 | 0 | 444 |  |
+| 899 | #119 | scene_gate | c391/gate | 1 | 是 | claude-haiku-5-5 | 3352 | end | 1046 | 361 | 979 | 0 | 140 |  |
+| 900 | #119 | narrate | c391/text | 1 | 是 | claude-haiku-5-5 | 7051 | end | 576 | 958 | 546 | 0 | 355 |  |
+| 901 | #119 | sex_record | c392/sex | 1 | 是 | claude-haiku-5-5 | 3216 | end | 606 | 330 | 638 | 0 | 105 |  |
+| 902 | #119 | sink | c392/sink | 1 | 是 | claude-haiku-5-5 | 3465 | end | 597 | 394 | 601 | 0 | 88 |  |
+| 903 | #119 | tendency | c392/tend | 1 | 是 | claude-haiku-5-5 | 758 | end | 430 | 10 | 527 | 0 | 11 |  |
+| 904 | #119 | relate | c392/relate | 1 |  | claude-haiku-5-5 | 2118 | end | 454 | 138 | 535 | 0 | 42 |  |
+| 905 | #119 | narrate | c392/text | 1 | 是 | claude-haiku-5-5 | 14259 | end | 1146 | 1960 | 546 | 0 | 666 |  |
+| 906 | #119 | narrate | c393/text | 1 |  | claude-haiku-5-5 | 4565 | end | 482 | 604 | 546 | 0 | 288 |  |
+| 907 | #119 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3751 | end | 1230 | 570 | 592 | 0 | 123 |  |
+| 908 | #120 | narrate | c394/text | 1 |  | claude-haiku-5-5 | 7943 | end | 520 | 1006 | 546 | 0 | 282 |  |
+| 909 | #120 | narrate | / | 1 |  | claude-haiku-5-5 | 32456 | end | 992 | 1616 | 546 | 0 | 182 |  |
+| 910 | #120 | narrate | / | 1 |  | claude-haiku-5-5 | 23753 | end | 952 | 1321 | 546 | 0 | 155 |  |
+| 911 | #120 | narrate | / | 1 |  | claude-haiku-5-5 | 17063 | end | 906 | 1553 | 546 | 0 | 154 |  |
+| 912 | #120 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3993 | end | 1134 | 571 | 592 | 0 | 117 |  |
+| 913 | #120 | narrate | c395/text | 1 |  | claude-haiku-5-5 | 11870 | end | 3492 | 2049 | 546 | 0 | 525 |  |
+| 914 | #120 | narrate | / | 1 |  | claude-haiku-5-5 | 8884 | end | 480 | 1650 | 546 | 0 | 394 |  |
+| 915 | #120 | narrate | c396/text | 1 |  | claude-haiku-5-5 | 2906 | end | 582 | 290 | 546 | 0 | 247 |  |
+| 916 | #120 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1593 | end | 1134 | 130 | 592 | 0 | 123 |  |
+| 917 | #120 | scene_gate | c397/gate | 1 | 是 | claude-haiku-5-5 | 1001 | end | 1129 | 108 | 979 | 0 | 128 |  |
+| 918 | #120 | narrate | c397/text | 1 | 是 | claude-haiku-5-5 | 7770 | end | 578 | 1312 | 546 | 0 | 331 |  |
+| 919 | #120 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1489 | end | 1134 | 130 | 592 | 0 | 123 |  |
+| 920 | #120 | narrate | c398/text | 1 |  | claude-haiku-5-5 | 5084 | end | 482 | 709 | 546 | 0 | 277 |  |
+| 921 | #120 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1540 | end | 1134 | 130 | 592 | 0 | 123 |  |
+| 922 | #121 | narrate | c399/text | 1 |  | claude-haiku-5-5 | 5171 | end | 520 | 730 | 546 | 0 | 174 |  |
+| 923 | #121 | narrate | / | 1 |  | claude-haiku-5-5 | 13960 | end | 972 | 1318 | 546 | 0 | 218 |  |
+| 924 | #121 | narrate | c400/text | 1 |  | claude-haiku-5-5 | 13858 | end | 2188 | 1952 | 546 | 0 | 438 |  |
+| 925 | #121 | narrate | / | 1 |  | claude-haiku-5-5 | 8961 | end | 480 | 1410 | 546 | 0 | 388 |  |
+| 926 | #121 | narrate | c401/text | 1 |  | claude-haiku-5-5 | 3823 | end | 582 | 265 | 546 | 0 | 229 |  |
+| 927 | #121 | scene_gate | c402/gate | 1 | 是 | claude-haiku-5-5 | 1632 | end | 1111 | 123 | 979 | 0 | 168 |  |
+| 928 | #121 | narrate | c402/text | 1 | 是 | claude-haiku-5-5 | 9131 | end | 578 | 1588 | 546 | 0 | 323 |  |
+| 929 | #121 | reward | c403/reward | 1 |  | claude-haiku-5-5 | 1853 | end | 2375 | 156 | 0 | 0 | 15 |  |
+| 930 | #121 | sex_record | c403/sex | 1 | 是 | claude-haiku-5-5 | 8516 | end | 628 | 448 | 638 | 0 | 100 |  |
+| 931 | #121 | sink | c403/sink | 1 | 是 | claude-haiku-5-5 | 3260 | end | 580 | 388 | 601 | 0 | 103 |  |
+| 932 | #121 | tendency | c403/tend | 1 | 是 | claude-haiku-5-5 | 1302 | end | 418 | 10 | 527 | 0 | 11 |  |
+| 933 | #121 | relate | c403/relate | 1 |  | claude-haiku-5-5 | 2202 | end | 505 | 159 | 535 | 0 | 42 |  |
+| 934 | #121 | narrate | c403/text | 1 | 是 | claude-haiku-5-5 | 13131 | end | 1152 | 1963 | 546 | 0 | 560 |  |
+| 935 | #121 | narrate | c404/text | 1 |  | claude-haiku-5-5 | 4923 | end | 482 | 662 | 546 | 0 | 286 |  |
+| 936 | #122 | narrate | c405/text | 1 |  | claude-haiku-5-5 | 7379 | end | 520 | 989 | 546 | 0 | 410 |  |
+| 937 | #122 | narrate | / | 1 |  | claude-haiku-5-5 | 13234 | end | 1056 | 1290 | 546 | 0 | 236 |  |
+| 938 | #122 | narrate | c406/text | 1 |  | claude-haiku-5-5 | 8016 | end | 2248 | 872 | 546 | 0 | 379 |  |
+| 939 | #122 | narrate | / | 1 |  | claude-haiku-5-5 | 11410 | end | 412 | 1491 | 546 | 0 | 402 |  |
+| 940 | #122 | narrate | c407/text | 1 |  | claude-haiku-5-5 | 2884 | end | 634 | 315 | 546 | 0 | 264 |  |
+| 941 | #122 | scene_gate | c408/gate | 1 | 是 | claude-haiku-5-5 | 3148 | end | 1059 | 318 | 979 | 0 | 147 |  |
+| 942 | #122 | narrate | c408/text | 1 | 是 | claude-haiku-5-5 | 8796 | end | 576 | 1366 | 546 | 0 | 305 |  |
+| 943 | #122 | sex_record | c409/sex | 1 | 是 | claude-haiku-5-5 | 3250 | end | 592 | 267 | 638 | 0 | 97 |  |
+| 944 | #122 | sink | c409/sink | 1 | 是 | claude-haiku-5-5 | 3198 | end | 587 | 369 | 601 | 0 | 121 |  |
+| 945 | #122 | tendency | c409/tend | 1 | 是 | claude-haiku-5-5 | 924 | end | 424 | 10 | 527 | 0 | 11 |  |
+| 946 | #122 | relate | c409/relate | 1 |  | claude-haiku-5-5 | 2945 | end | 442 | 168 | 535 | 0 | 42 |  |
+| 947 | #122 | sex_record | c409/sex | 2 | 是 | claude-haiku-5-5 | 3071 | end | 630 | 260 | 638 | 0 | 96 |  |
+| 948 | #122 | narrate | c409/text | 1 | 是 | claude-haiku-5-5 | 9109 | end | 1060 | 1170 | 546 | 0 | 521 |  |
+| 949 | #122 | narrate | c410/text | 1 |  | claude-haiku-5-5 | 4830 | end | 482 | 629 | 546 | 0 | 312 |  |
+| 950 | #123 | narrate | c411/text | 1 |  | claude-haiku-5-5 | 8391 | end | 520 | 1208 | 546 | 0 | 423 |  |
+| 951 | #123 | narrate | c412/text | 1 |  | claude-haiku-5-5 | 9134 | end | 1892 | 1083 | 546 | 0 | 307 |  |
+| 952 | #123 | narrate | / | 1 |  | claude-haiku-5-5 | 10740 | end | 412 | 1689 | 546 | 0 | 476 |  |
+| 953 | #123 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6196 | end | 1253 | 712 | 592 | 0 | 147 |  |
+| 954 | #123 | narrate | c413/text | 1 |  | claude-haiku-5-5 | 2017 | end | 582 | 211 | 546 | 0 | 183 |  |
+| 955 | #123 | memory_merge | / | 1 |  | claude-haiku-5-5 | 2005 | end | 1253 | 192 | 592 | 0 | 165 |  |
+| 956 | #123 | scene_gate | c414/gate | 1 | 是 | claude-haiku-5-5 | 1085 | end | 1061 | 119 | 979 | 0 | 154 |  |
+| 957 | #123 | narrate | c414/text | 1 | 是 | claude-haiku-5-5 | 6694 | end | 576 | 903 | 546 | 0 | 257 |  |
+| 958 | #123 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5313 | end | 1286 | 703 | 592 | 0 | 117 |  |
+| 959 | #123 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5092 | end | 1286 | 860 | 592 | 0 | 117 |  |
+| 960 | #123 | reward | c415/reward | 1 |  | claude-haiku-5-5 | 1647 | end | 2375 | 134 | 0 | 0 | 15 |  |
+| 961 | #123 | sex_record | c415/sex | 1 | 是 | claude-haiku-5-5 | 1579 | end | 576 | 79 | 638 | 0 | 99 |  |
+| 962 | #123 | sink | c415/sink | 1 | 是 | claude-haiku-5-5 | 3363 | end | 572 | 343 | 601 | 0 | 87 |  |
+| 963 | #123 | tendency | c415/tend | 1 | 是 | claude-haiku-5-5 | 1420 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 964 | #123 | relate | c415/relate | 1 |  | claude-haiku-5-5 | 2038 | end | 505 | 112 | 535 | 0 | 42 |  |
+| 965 | #123 | narrate | c415/text | 1 | 是 | claude-haiku-5-5 | 12458 | end | 1084 | 2109 | 546 | 0 | 599 |  |
+| 966 | #123 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5937 | end | 1286 | 774 | 592 | 0 | 123 |  |
+| 967 | #123 | narrate | c416/text | 1 |  | claude-haiku-5-5 | 4335 | end | 482 | 618 | 546 | 0 | 225 |  |
+| 968 | #124 | narrate | c417/text | 1 |  | claude-haiku-5-5 | 6905 | end | 520 | 934 | 546 | 0 | 379 |  |
+| 969 | #124 | narrate | / | 1 |  | claude-haiku-5-5 | 35849 | end | 872 | 1916 | 546 | 0 | 161 |  |
+| 970 | #124 | narrate | / | 1 |  | claude-haiku-5-5 | 27489 | end | 970 | 1488 | 546 | 0 | 178 |  |
+| 971 | #124 | narrate | / | 1 |  | claude-haiku-5-5 | 19422 | end | 974 | 1436 | 546 | 0 | 203 |  |
+| 972 | #124 | narrate | / | 1 |  | claude-haiku-5-5 | 9053 | end | 808 | 1444 | 546 | 0 | 182 |  |
+| 973 | #124 | narrate | c418/text | 1 |  | claude-haiku-5-5 | 8392 | end | 3422 | 1198 | 546 | 0 | 516 |  |
+| 974 | #124 | narrate | / | 1 |  | claude-haiku-5-5 | 8717 | end | 480 | 1585 | 546 | 0 | 435 |  |
+| 975 | #124 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1663 | end | 1263 | 181 | 592 | 0 | 167 |  |
+| 976 | #124 | narrate | c419/text | 1 |  | claude-haiku-5-5 | 3647 | end | 582 | 396 | 546 | 0 | 338 |  |
+| 977 | #124 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1649 | end | 1263 | 221 | 592 | 0 | 197 |  |
+| 978 | #124 | scene_gate | c420/gate | 1 | 是 | claude-haiku-5-5 | 1483 | end | 1121 | 121 | 979 | 0 | 157 |  |
+| 979 | #124 | narrate | c420/text | 1 | 是 | claude-haiku-5-5 | 6749 | end | 578 | 1031 | 546 | 0 | 344 |  |
+| 980 | #124 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1983 | end | 1296 | 227 | 592 | 0 | 212 |  |
+| 981 | #124 | memory_merge | / | 1 |  | claude-haiku-5-5 | 902 | end | 1296 | 130 | 592 | 0 | 123 |  |
+| 982 | #124 | reward | c421/reward | 1 |  | claude-haiku-5-5 | 2498 | end | 2375 | 191 | 0 | 0 | 15 |  |
+| 983 | #124 | sex_record | c421/sex | 1 | 是 | claude-haiku-5-5 | 3840 | end | 624 | 481 | 638 | 0 | 93 |  |
+| 984 | #124 | sink | c421/sink | 1 | 是 | claude-haiku-5-5 | 3265 | end | 572 | 349 | 601 | 0 | 88 |  |
+| 985 | #124 | tendency | c421/tend | 1 | 是 | claude-haiku-5-5 | 757 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 986 | #124 | relate | c421/relate | 1 |  | claude-haiku-5-5 | 2201 | end | 505 | 136 | 535 | 0 | 42 |  |
+| 987 | #124 | sex_record | c421/sex | 2 | 是 | claude-haiku-5-5 | 3619 | end | 669 | 380 | 638 | 0 | 96 |  |
+| 988 | #124 | narrate | c421/text | 1 | 是 | claude-haiku-5-5 | 11705 | end | 1136 | 1465 | 546 | 0 | 705 |  |
+| 989 | #124 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3360 | end | 1296 | 252 | 592 | 0 | 229 |  |
+| 990 | #124 | narrate | c422/text | 1 |  | claude-haiku-5-5 | 4477 | end | 482 | 591 | 546 | 0 | 207 |  |
+| 991 | #125 | narrate | c423/text | 1 |  | claude-haiku-5-5 | 7362 | end | 520 | 1026 | 546 | 0 | 357 |  |
+| 992 | #125 | narrate | / | 1 |  | claude-haiku-5-5 | 45411 | end | 1094 | 1863 | 546 | 0 | 258 |  |
+| 993 | #125 | narrate | / | 1 |  | claude-haiku-5-5 | 35077 | end | 940 | 1398 | 546 | 0 | 234 |  |
+| 994 | #125 | narrate | / | 1 |  | claude-haiku-5-5 | 27125 | end | 874 | 1213 | 546 | 0 | 200 |  |
+| 995 | #125 | narrate | / | 1 |  | claude-haiku-5-5 | 6550 | end | 818 | 1111 | 546 | 0 | 195 |  |
+| 996 | #125 | narrate | / | 1 |  | claude-haiku-5-5 | 8828 | end | 902 | 1504 | 546 | 0 | 210 |  |
+| 997 | #125 | narrate | c424/text | 1 |  | claude-haiku-5-5 | 9831 | end | 3388 | 1259 | 546 | 0 | 597 |  |
+| 998 | #125 | narrate | / | 1 |  | claude-haiku-5-5 | 10027 | end | 412 | 1714 | 546 | 0 | 406 |  |
+| 999 | #125 | narrate | c425/text | 1 |  | claude-haiku-5-5 | 2916 | end | 582 | 284 | 546 | 0 | 252 |  |
+| 1000 | #125 | scene_gate | c426/gate | 1 | 是 | claude-haiku-5-5 | 3394 | end | 1060 | 439 | 979 | 0 | 143 |  |
+| 1001 | #125 | narrate | c426/text | 1 | 是 | claude-haiku-5-5 | 9078 | end | 576 | 1219 | 546 | 0 | 292 |  |
+| 1002 | #125 | sex_record | c427/sex | 1 | 是 | claude-haiku-5-5 | 4559 | end | 630 | 532 | 638 | 0 | 96 |  |
+| 1003 | #125 | sink | c427/sink | 1 | 是 | claude-haiku-5-5 | 3412 | end | 617 | 346 | 601 | 0 | 100 |  |
+| 1004 | #125 | tendency | c427/tend | 1 | 是 | claude-haiku-5-5 | 964 | end | 446 | 10 | 527 | 0 | 11 |  |
+| 1005 | #125 | relate | c427/relate | 1 |  | claude-haiku-5-5 | 2134 | end | 466 | 156 | 535 | 0 | 42 |  |
+| 1006 | #125 | narrate | c427/text | 1 | 是 | claude-haiku-5-5 | 9676 | end | 1128 | 1301 | 546 | 0 | 563 |  |
+| 1007 | #125 | narrate | c428/text | 1 |  | claude-haiku-5-5 | 7245 | end | 482 | 1128 | 546 | 0 | 306 |  |
+| 1008 | #126 | narrate | c429/text | 1 |  | claude-haiku-5-5 | 4332 | end | 520 | 630 | 546 | 0 | 118 |  |
+| 1009 | #126 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8577 | end | 1399 | 672 | 592 | 0 | 118 |  |
+| 1010 | #126 | narrate | c430/text | 1 |  | claude-haiku-5-5 | 9730 | end | 1814 | 1137 | 546 | 0 | 464 |  |
+| 1011 | #126 | narrate | / | 1 |  | claude-haiku-5-5 | 11041 | end | 412 | 1695 | 546 | 0 | 466 |  |
+| 1012 | #126 | narrate | c431/text | 1 |  | claude-haiku-5-5 | 3029 | end | 582 | 328 | 546 | 0 | 273 |  |
+| 1013 | #126 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3694 | end | 1432 | 533 | 592 | 0 | 146 |  |
+| 1014 | #126 | scene_gate | c432/gate | 1 | 是 | claude-haiku-5-5 | 3239 | end | 1052 | 324 | 979 | 0 | 147 |  |
+| 1015 | #126 | narrate | c432/text | 1 | 是 | claude-haiku-5-5 | 6878 | end | 576 | 841 | 546 | 0 | 269 |  |
+| 1016 | #126 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4611 | end | 1432 | 689 | 592 | 0 | 178 |  |
+| 1017 | #126 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3436 | end | 1432 | 501 | 592 | 0 | 117 |  |
+| 1018 | #126 | sex_record | c433/sex | 1 | 是 | claude-haiku-5-5 | 1456 | end | 576 | 74 | 638 | 0 | 95 |  |
+| 1019 | #126 | sink | c433/sink | 1 | 是 | claude-haiku-5-5 | 3924 | end | 572 | 518 | 601 | 0 | 116 |  |
+| 1020 | #126 | tendency | c433/tend | 1 | 是 | claude-haiku-5-5 | 1167 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 1021 | #126 | relate | c433/relate | 1 |  | claude-haiku-5-5 | 2625 | end | 439 | 153 | 535 | 0 | 42 |  |
+| 1022 | #126 | narrate | c433/text | 1 | 是 | claude-haiku-5-5 | 11349 | end | 1034 | 1856 | 546 | 0 | 447 |  |
+| 1023 | #126 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5678 | end | 1432 | 703 | 592 | 0 | 122 |  |
+| 1024 | #126 | narrate | c434/text | 1 |  | claude-haiku-5-5 | 6343 | end | 482 | 965 | 546 | 0 | 267 |  |
+| 1025 | #127 | narrate | c435/text | 1 |  | claude-haiku-5-5 | 7914 | end | 520 | 1106 | 546 | 0 | 397 |  |
+| 1026 | #127 | narrate | / | 1 |  | claude-haiku-5-5 | 16202 | end | 846 | 1269 | 546 | 0 | 186 |  |
+| 1027 | #127 | memory_merge | / | 1 |  | claude-haiku-5-5 | 7988 | end | 1296 | 530 | 592 | 0 | 122 |  |
+| 1028 | #127 | narrate | c436/text | 1 |  | claude-haiku-5-5 | 11704 | end | 2174 | 1745 | 546 | 0 | 500 |  |
+| 1029 | #127 | narrate | / | 1 |  | claude-haiku-5-5 | 6985 | end | 480 | 1156 | 546 | 0 | 248 |  |
+| 1030 | #127 | narrate | c437/text | 1 |  | claude-haiku-5-5 | 5515 | end | 634 | 757 | 546 | 0 | 302 |  |
+| 1031 | #127 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3544 | end | 1329 | 470 | 592 | 0 | 125 |  |
+| 1032 | #127 | scene_gate | c438/gate | 1 | 是 | claude-haiku-5-5 | 1096 | end | 1117 | 129 | 979 | 0 | 169 |  |
+| 1033 | #127 | narrate | c438/text | 1 | 是 | claude-haiku-5-5 | 6377 | end | 578 | 970 | 546 | 0 | 325 |  |
+| 1034 | #127 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3413 | end | 1329 | 513 | 592 | 0 | 126 |  |
+| 1035 | #127 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4191 | end | 1329 | 583 | 592 | 0 | 122 |  |
+| 1036 | #127 | sex_record | c439/sex | 1 | 是 | claude-haiku-5-5 | 3254 | end | 634 | 378 | 638 | 0 | 92 |  |
+| 1037 | #127 | sink | c439/sink | 1 | 是 | claude-haiku-5-5 | 3434 | end | 577 | 367 | 601 | 0 | 106 |  |
+| 1038 | #127 | tendency | c439/tend | 1 | 是 | claude-haiku-5-5 | 997 | end | 414 | 10 | 527 | 0 | 11 |  |
+| 1039 | #127 | relate | c439/relate | 1 |  | claude-haiku-5-5 | 1180 | end | 442 | 28 | 535 | 0 | 42 |  |
+| 1040 | #127 | sex_record | c439/sex | 2 | 是 | claude-haiku-5-5 | 3238 | end | 679 | 374 | 638 | 0 | 101 |  |
+| 1041 | #127 | narrate | c439/text | 1 | 是 | claude-haiku-5-5 | 13477 | end | 1120 | 2105 | 546 | 0 | 577 |  |
+| 1042 | #127 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5554 | end | 1329 | 544 | 592 | 0 | 122 |  |
+| 1043 | #127 | narrate | c440/text | 1 |  | claude-haiku-5-5 | 3895 | end | 482 | 538 | 546 | 0 | 184 |  |
+| 1044 | #128 | narrate | c441/text | 1 |  | claude-haiku-5-5 | 6087 | end | 520 | 925 | 546 | 0 | 179 |  |
+| 1045 | #128 | narrate | / | 1 |  | claude-haiku-5-5 | 38564 | end | 898 | 2094 | 546 | 0 | 226 |  |
+| 1046 | #128 | narrate | / | 1 |  | claude-haiku-5-5 | 28898 | end | 712 | 1194 | 546 | 0 | 175 |  |
+| 1047 | #128 | narrate | / | 1 |  | claude-haiku-5-5 | 28857 | end | 1070 | 2416 | 546 | 0 | 228 |  |
+| 1048 | #128 | narrate | / | 1 |  | claude-haiku-5-5 | 6608 | end | 686 | 1095 | 546 | 0 | 170 |  |
+| 1049 | #128 | narrate | c442/text | 1 |  | claude-haiku-5-5 | 7106 | end | 3318 | 990 | 546 | 0 | 371 |  |
+| 1050 | #128 | narrate | / | 1 |  | claude-haiku-5-5 | 11371 | end | 412 | 1813 | 546 | 0 | 463 |  |
+| 1051 | #128 | narrate | c443/text | 1 |  | claude-haiku-5-5 | 7067 | end | 634 | 1010 | 546 | 0 | 408 |  |
+| 1052 | #128 | scene_gate | c444/gate | 1 | 是 | claude-haiku-5-5 | 3762 | end | 1057 | 458 | 979 | 0 | 144 |  |
+| 1053 | #128 | narrate | c444/text | 1 | 是 | claude-haiku-5-5 | 6147 | end | 576 | 818 | 546 | 0 | 252 |  |
+| 1054 | #128 | sex_record | c445/sex | 1 | 是 | claude-haiku-5-5 | 1586 | end | 606 | 83 | 638 | 0 | 103 |  |
+| 1055 | #128 | sink | c445/sink | 1 | 是 | claude-haiku-5-5 | 3626 | end | 597 | 348 | 601 | 0 | 99 |  |
+| 1056 | #128 | tendency | c445/tend | 1 | 是 | claude-haiku-5-5 | 1041 | end | 430 | 10 | 527 | 0 | 11 |  |
+| 1057 | #128 | relate | c445/relate | 1 |  | claude-haiku-5-5 | 2149 | end | 454 | 183 | 535 | 0 | 42 |  |
+| 1058 | #128 | narrate | c445/text | 1 | 是 | claude-haiku-5-5 | 11681 | end | 1102 | 1710 | 546 | 0 | 431 |  |
+| 1059 | #128 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5567 | end | 1306 | 674 | 592 | 0 | 122 |  |
+| 1060 | #128 | narrate | c446/text | 1 |  | claude-haiku-5-5 | 5944 | end | 482 | 887 | 546 | 0 | 203 |  |
+| 1061 | #128 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1086 | end | 1339 | 126 | 592 | 0 | 121 |  |
+| 1062 | #129 | narrate | c447/text | 1 |  | claude-haiku-5-5 | 7228 | end | 520 | 1020 | 546 | 0 | 296 |  |
+| 1063 | #129 | narrate | / | 1 |  | claude-haiku-5-5 | 19551 | end | 1112 | 1929 | 546 | 0 | 201 |  |
+| 1064 | #129 | narrate | c448/text | 1 |  | claude-haiku-5-5 | 7483 | end | 2444 | 812 | 546 | 0 | 242 |  |
+| 1065 | #129 | narrate | / | 1 |  | claude-haiku-5-5 | 9898 | end | 412 | 1434 | 546 | 0 | 361 |  |
+| 1066 | #129 | narrate | c449/text | 1 |  | claude-haiku-5-5 | 6283 | end | 634 | 839 | 546 | 0 | 300 |  |
+| 1067 | #129 | scene_gate | c450/gate | 1 | 是 | claude-haiku-5-5 | 1399 | end | 1058 | 118 | 979 | 0 | 148 |  |
+| 1068 | #129 | narrate | c450/text | 1 | 是 | claude-haiku-5-5 | 8556 | end | 576 | 1567 | 546 | 0 | 375 |  |
+| 1069 | #129 | narrate | c451/text | 1 |  | claude-haiku-5-5 | 5186 | end | 482 | 811 | 546 | 0 | 198 |  |
+| 1070 | #130 | narrate | c452/text | 1 |  | claude-haiku-5-5 | 7821 | end | 520 | 1106 | 546 | 0 | 270 |  |
+| 1071 | #130 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8592 | end | 1326 | 753 | 592 | 0 | 119 |  |
+| 1072 | #130 | narrate | c453/text | 1 |  | claude-haiku-5-5 | 10148 | end | 1764 | 1120 | 546 | 0 | 467 |  |
+| 1073 | #130 | narrate | / | 1 |  | claude-haiku-5-5 | 10845 | end | 412 | 1633 | 546 | 0 | 437 |  |
+| 1074 | #130 | narrate | c454/text | 1 |  | claude-haiku-5-5 | 3316 | end | 582 | 316 | 546 | 0 | 263 |  |
+| 1075 | #130 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6145 | end | 1359 | 845 | 592 | 0 | 159 |  |
+| 1076 | #130 | scene_gate | c455/gate | 1 | 是 | claude-haiku-5-5 | 2017 | end | 1058 | 148 | 979 | 0 | 168 |  |
+| 1077 | #130 | narrate | c455/text | 1 | 是 | claude-haiku-5-5 | 10831 | end | 576 | 1473 | 546 | 0 | 414 |  |
+| 1078 | #130 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5728 | end | 1359 | 587 | 592 | 0 | 120 |  |
+| 1079 | #130 | narrate | c456/text | 1 |  | claude-haiku-5-5 | 6700 | end | 482 | 923 | 546 | 0 | 228 |  |
+| 1080 | #130 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4790 | end | 1359 | 643 | 592 | 0 | 117 |  |
+| 1081 | #131 | narrate | c457/text | 1 |  | claude-haiku-5-5 | 7478 | end | 520 | 1032 | 546 | 0 | 398 |  |
+| 1082 | #131 | narrate | c457/text | 2 |  | claude-haiku-5-5 | 6686 | end | 613 | 929 | 546 | 0 | 367 |  |
+| 1083 | #131 | narrate | c458/text | 1 |  | claude-haiku-5-5 | 9919 | end | 1952 | 1349 | 546 | 0 | 306 |  |
+| 1084 | #131 | narrate | / | 1 |  | claude-haiku-5-5 | 8610 | end | 480 | 1268 | 546 | 0 | 329 |  |
+| 1085 | #131 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6237 | end | 1329 | 693 | 592 | 0 | 117 |  |
+| 1086 | #131 | narrate | c459/text | 1 |  | claude-haiku-5-5 | 3360 | end | 582 | 283 | 546 | 0 | 240 |  |
+| 1087 | #131 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5881 | end | 1329 | 759 | 592 | 0 | 122 |  |
+| 1088 | #131 | scene_gate | c460/gate | 1 | 是 | claude-haiku-5-5 | 1176 | end | 1113 | 107 | 979 | 0 | 139 |  |
+| 1089 | #131 | narrate | c460/text | 1 | 是 | claude-haiku-5-5 | 9436 | end | 578 | 1604 | 546 | 0 | 397 |  |
+| 1090 | #131 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3938 | end | 1362 | 626 | 592 | 0 | 117 |  |
+| 1091 | #131 | narrate | c461/text | 1 |  | claude-haiku-5-5 | 4722 | end | 482 | 583 | 546 | 0 | 271 |  |
+| 1092 | #131 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3448 | end | 1362 | 484 | 592 | 0 | 123 |  |
+| 1093 | #132 | narrate | c462/text | 1 |  | claude-haiku-5-5 | 6340 | end | 520 | 863 | 546 | 0 | 317 |  |
+| 1094 | #132 | narrate | c463/text | 1 |  | claude-haiku-5-5 | 7434 | end | 1960 | 896 | 546 | 0 | 232 |  |
+| 1095 | #132 | narrate | / | 1 |  | claude-haiku-5-5 | 8873 | end | 412 | 1056 | 546 | 0 | 354 |  |
+| 1096 | #132 | narrate | c464/text | 1 |  | claude-haiku-5-5 | 6364 | end | 634 | 775 | 546 | 0 | 241 |  |
+| 1097 | #132 | scene_gate | c465/gate | 1 | 是 | claude-haiku-5-5 | 1695 | end | 1060 | 132 | 979 | 0 | 150 |  |
+| 1098 | #132 | narrate | c465/text | 1 | 是 | claude-haiku-5-5 | 9867 | end | 576 | 1511 | 546 | 0 | 343 |  |
+| 1099 | #132 | narrate | c466/text | 1 |  | claude-haiku-5-5 | 4488 | end | 482 | 611 | 546 | 0 | 238 |  |
+| 1100 | #132 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5446 | end | 1355 | 995 | 592 | 0 | 124 |  |
+| 1101 | #133 | narrate | c467/text | 1 |  | claude-haiku-5-5 | 7215 | end | 520 | 1086 | 546 | 0 | 287 |  |
+| 1102 | #133 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8728 | end | 1262 | 581 | 592 | 0 | 122 |  |
+| 1103 | #133 | narrate | c468/text | 1 |  | claude-haiku-5-5 | 7874 | end | 1998 | 791 | 546 | 0 | 274 |  |
+| 1104 | #133 | narrate | / | 1 |  | claude-haiku-5-5 | 10224 | end | 480 | 1445 | 546 | 0 | 333 |  |
+| 1105 | #133 | narrate | c469/text | 1 |  | claude-haiku-5-5 | 2681 | end | 582 | 274 | 546 | 0 | 228 |  |
+| 1106 | #133 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5893 | end | 1262 | 458 | 592 | 0 | 124 |  |
+| 1107 | #133 | scene_gate | c470/gate | 1 | 是 | claude-haiku-5-5 | 1458 | end | 1131 | 125 | 979 | 0 | 162 |  |
+| 1108 | #133 | narrate | c470/text | 1 | 是 | claude-haiku-5-5 | 7191 | end | 578 | 993 | 546 | 0 | 227 |  |
+| 1109 | #133 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3503 | end | 1262 | 478 | 592 | 0 | 124 |  |
+| 1110 | #133 | reward | c471/reward | 1 |  | claude-haiku-5-5 | 2066 | end | 2377 | 124 | 0 | 0 | 15 |  |
+| 1111 | #133 | sex_record | c471/sex | 1 | 是 | claude-haiku-5-5 | 4391 | end | 628 | 500 | 638 | 0 | 102 |  |
+| 1112 | #133 | sink | c471/sink | 1 | 是 | claude-haiku-5-5 | 3306 | end | 577 | 444 | 601 | 0 | 113 |  |
+| 1113 | #133 | tendency | c471/tend | 1 | 是 | claude-haiku-5-5 | 1405 | end | 414 | 10 | 527 | 0 | 11 |  |
+| 1114 | #133 | relate | c471/relate | 1 |  | claude-haiku-5-5 | 2600 | end | 508 | 130 | 535 | 0 | 42 |  |
+| 1115 | #133 | narrate | c471/text | 1 | 是 | claude-haiku-5-5 | 12004 | end | 1100 | 1857 | 546 | 0 | 518 |  |
+| 1116 | #133 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4876 | end | 1262 | 448 | 592 | 0 | 124 |  |
+| 1117 | #133 | narrate | c472/text | 1 |  | claude-haiku-5-5 | 6335 | end | 482 | 992 | 546 | 0 | 246 |  |
+| 1118 | #133 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3796 | end | 1406 | 599 | 592 | 0 | 127 |  |
+| 1119 | #134 | narrate | c473/text | 1 |  | claude-haiku-5-5 | 6123 | end | 520 | 844 | 546 | 0 | 360 |  |
+| 1120 | #134 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8578 | end | 1287 | 637 | 592 | 0 | 121 |  |
+| 1121 | #134 | narrate | c474/text | 1 |  | claude-haiku-5-5 | 9155 | end | 1408 | 1040 | 546 | 0 | 308 |  |
+| 1122 | #134 | narrate | / | 1 |  | claude-haiku-5-5 | 7993 | end | 480 | 999 | 546 | 0 | 301 |  |
+| 1123 | #134 | narrate | c475/text | 1 |  | claude-haiku-5-5 | 4668 | end | 634 | 691 | 546 | 0 | 224 |  |
+| 1124 | #134 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4514 | end | 1287 | 573 | 592 | 0 | 129 |  |
+| 1125 | #134 | scene_gate | c476/gate | 1 | 是 | claude-haiku-5-5 | 1679 | end | 1141 | 113 | 979 | 0 | 152 |  |
+| 1126 | #134 | narrate | c476/text | 1 | 是 | claude-haiku-5-5 | 5160 | end | 578 | 883 | 546 | 0 | 195 |  |
+| 1127 | #134 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3996 | end | 1287 | 743 | 592 | 0 | 131 |  |
+| 1128 | #134 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3702 | end | 1287 | 609 | 592 | 0 | 122 |  |
+| 1129 | #134 | reward | c477/reward | 1 |  | claude-haiku-5-5 | 1649 | end | 2385 | 128 | 0 | 0 | 15 |  |
+| 1130 | #134 | sex_record | c477/sex | 1 | 是 | claude-haiku-5-5 | 4381 | end | 658 | 513 | 638 | 0 | 97 |  |
+| 1131 | #134 | sink | c477/sink | 1 | 是 | claude-haiku-5-5 | 2905 | end | 597 | 367 | 601 | 0 | 91 |  |
+| 1132 | #134 | tendency | c477/tend | 1 | 是 | claude-haiku-5-5 | 771 | end | 430 | 10 | 527 | 0 | 11 |  |
+| 1133 | #134 | relate | c477/relate | 1 |  | claude-haiku-5-5 | 3207 | end | 520 | 190 | 535 | 0 | 42 |  |
+| 1134 | #134 | narrate | c477/text | 1 | 是 | claude-haiku-5-5 | 11660 | end | 1128 | 1841 | 546 | 0 | 451 |  |
+| 1135 | #134 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4736 | end | 1287 | 637 | 592 | 0 | 124 |  |
+| 1136 | #134 | narrate | c478/text | 1 |  | claude-haiku-5-5 | 4296 | end | 482 | 627 | 546 | 0 | 216 |  |
+| 1137 | #134 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4196 | end | 1413 | 594 | 592 | 0 | 122 |  |
+| 1138 | #135 | narrate | c479/text | 1 |  | claude-haiku-5-5 | 9612 | end | 520 | 1422 | 546 | 0 | 444 |  |
+| 1139 | #135 | memory_merge | / | 1 |  | claude-haiku-5-5 | 7927 | end | 1291 | 468 | 592 | 0 | 122 |  |
+| 1140 | #135 | narrate | c480/text | 1 |  | claude-haiku-5-5 | 8533 | end | 2160 | 900 | 546 | 0 | 411 |  |
+| 1141 | #135 | narrate | / | 1 |  | claude-haiku-5-5 | 9582 | end | 412 | 1470 | 546 | 0 | 413 |  |
+| 1142 | #135 | narrate | c481/text | 1 |  | claude-haiku-5-5 | 6789 | end | 634 | 1012 | 546 | 0 | 422 |  |
+| 1143 | #135 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3572 | end | 1291 | 395 | 592 | 0 | 122 |  |
+| 1144 | #135 | scene_gate | c482/gate | 1 | 是 | claude-haiku-5-5 | 3826 | end | 1052 | 385 | 979 | 0 | 140 |  |
+| 1145 | #135 | narrate | c482/text | 1 | 是 | claude-haiku-5-5 | 5207 | end | 576 | 789 | 546 | 0 | 197 |  |
+| 1146 | #135 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3692 | end | 1291 | 601 | 592 | 0 | 117 |  |
+| 1147 | #135 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3281 | end | 1291 | 441 | 592 | 0 | 122 |  |
+| 1148 | #135 | sex_record | c483/sex | 1 | 是 | claude-haiku-5-5 | 1507 | end | 576 | 76 | 638 | 0 | 97 |  |
+| 1149 | #135 | sink | c483/sink | 1 | 是 | claude-haiku-5-5 | 3734 | end | 572 | 422 | 601 | 0 | 97 |  |
+| 1150 | #135 | tendency | c483/tend | 1 | 是 | claude-haiku-5-5 | 1051 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 1151 | #135 | relate | c483/relate | 1 |  | claude-haiku-5-5 | 1280 | end | 439 | 28 | 535 | 0 | 42 |  |
+| 1152 | #135 | narrate | c483/text | 1 | 是 | claude-haiku-5-5 | 12940 | end | 1038 | 1955 | 546 | 0 | 564 |  |
+| 1153 | #135 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5649 | end | 1291 | 611 | 592 | 0 | 122 |  |
+| 1154 | #135 | narrate | c484/text | 1 |  | claude-haiku-5-5 | 5012 | end | 482 | 703 | 546 | 0 | 277 |  |
+| 1155 | #135 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4018 | end | 1419 | 566 | 592 | 0 | 122 |  |
+| 1156 | #136 | narrate | c485/text | 1 |  | claude-haiku-5-5 | 6472 | end | 520 | 867 | 546 | 0 | 295 |  |
+| 1157 | #136 | memory_merge | / | 1 |  | claude-haiku-5-5 | 7224 | end | 1307 | 427 | 592 | 0 | 122 |  |
+| 1158 | #136 | narrate | c486/text | 1 |  | claude-haiku-5-5 | 13148 | end | 1710 | 1924 | 546 | 0 | 479 |  |
+| 1159 | #136 | narrate | / | 1 |  | claude-haiku-5-5 | 8679 | end | 480 | 1280 | 546 | 0 | 336 |  |
+| 1160 | #136 | narrate | c487/text | 1 |  | claude-haiku-5-5 | 5816 | end | 634 | 832 | 546 | 0 | 231 |  |
+| 1161 | #136 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5083 | end | 1307 | 510 | 592 | 0 | 122 |  |
+| 1162 | #136 | scene_gate | c488/gate | 1 | 是 | claude-haiku-5-5 | 1584 | end | 1143 | 121 | 979 | 0 | 155 |  |
+| 1163 | #136 | narrate | c488/text | 1 | 是 | claude-haiku-5-5 | 6191 | end | 578 | 955 | 546 | 0 | 225 |  |
+| 1164 | #136 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3396 | end | 1307 | 537 | 592 | 0 | 132 |  |
+| 1165 | #136 | memory_merge | / | 1 |  | claude-haiku-5-5 | 2774 | end | 1307 | 522 | 592 | 0 | 122 |  |
+| 1166 | #136 | reward | c489/reward | 1 |  | claude-haiku-5-5 | 1835 | end | 2377 | 156 | 0 | 0 | 15 |  |
+| 1167 | #136 | sex_record | c489/sex | 1 | 是 | claude-haiku-5-5 | 3836 | end | 646 | 584 | 638 | 0 | 94 |  |
+| 1168 | #136 | sink | c489/sink | 1 | 是 | claude-haiku-5-5 | 2540 | end | 587 | 336 | 601 | 0 | 93 |  |
+| 1169 | #136 | tendency | c489/tend | 1 | 是 | claude-haiku-5-5 | 864 | end | 424 | 10 | 527 | 0 | 11 |  |
+| 1170 | #136 | relate | c489/relate | 1 |  | claude-haiku-5-5 | 2257 | end | 508 | 168 | 535 | 0 | 42 |  |
+| 1171 | #136 | sex_record | c489/sex | 2 | 是 | claude-haiku-5-5 | 4010 | end | 691 | 575 | 638 | 0 | 101 |  |
+| 1172 | #136 | narrate | c489/text | 1 | 是 | claude-haiku-5-5 | 9493 | end | 1116 | 1303 | 546 | 0 | 576 |  |
+| 1173 | #136 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4656 | end | 1307 | 504 | 592 | 0 | 122 |  |
+| 1174 | #136 | narrate | c490/text | 1 |  | claude-haiku-5-5 | 4239 | end | 482 | 522 | 546 | 0 | 267 |  |
+| 1175 | #136 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3355 | end | 1443 | 483 | 592 | 0 | 124 |  |
+| 1176 | #137 | narrate | c491/text | 1 |  | claude-haiku-5-5 | 5403 | end | 520 | 739 | 546 | 0 | 332 |  |
+| 1177 | #137 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8502 | end | 1329 | 706 | 592 | 0 | 131 |  |
+| 1178 | #137 | narrate | c492/text | 1 |  | claude-haiku-5-5 | 9389 | end | 1696 | 1020 | 546 | 0 | 404 |  |
+| 1179 | #137 | narrate | / | 1 |  | claude-haiku-5-5 | 7544 | end | 480 | 907 | 546 | 0 | 348 |  |
+| 1180 | #137 | narrate | c493/text | 1 |  | claude-haiku-5-5 | 6332 | end | 634 | 970 | 546 | 0 | 308 |  |
+| 1181 | #137 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5237 | end | 1329 | 571 | 592 | 0 | 121 |  |
+| 1182 | #137 | scene_gate | c494/gate | 1 | 是 | claude-haiku-5-5 | 2172 | end | 1132 | 161 | 979 | 0 | 195 |  |
+| 1183 | #137 | narrate | c494/text | 1 | 是 | claude-haiku-5-5 | 6744 | end | 578 | 1143 | 546 | 0 | 229 |  |
+| 1184 | #137 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8172 | end | 1329 | 635 | 592 | 0 | 122 |  |
+| 1185 | #137 | reward | c495/reward | 1 |  | claude-haiku-5-5 | 2115 | end | 2377 | 133 | 0 | 0 | 15 |  |
+| 1186 | #137 | sex_record | c495/sex | 1 | 是 | claude-haiku-5-5 | 4433 | end | 632 | 630 | 638 | 0 | 107 |  |
+| 1187 | #137 | sink | c495/sink | 1 | 是 | claude-haiku-5-5 | 2926 | end | 577 | 403 | 601 | 0 | 97 |  |
+| 1188 | #137 | tendency | c495/tend | 1 | 是 | claude-haiku-5-5 | 650 | end | 414 | 10 | 527 | 0 | 11 |  |
+| 1189 | #137 | relate | c495/relate | 1 |  | claude-haiku-5-5 | 2646 | end | 508 | 232 | 535 | 0 | 42 |  |
+| 1190 | #137 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6772 | end | 1329 | 523 | 592 | 0 | 122 |  |
+| 1191 | #137 | narrate | c495/text | 1 | 是 | claude-haiku-5-5 | 10460 | end | 1164 | 1327 | 546 | 0 | 621 |  |
+| 1192 | #137 | narrate | c496/text | 1 |  | claude-haiku-5-5 | 4444 | end | 482 | 547 | 546 | 0 | 253 |  |
+| 1193 | #138 | narrate | c497/text | 1 |  | claude-haiku-5-5 | 7479 | end | 520 | 1084 | 546 | 0 | 270 |  |
+| 1194 | #138 | narrate | / | 1 |  | claude-haiku-5-5 | 24396 | end | 954 | 1326 | 546 | 0 | 208 |  |
+| 1195 | #138 | narrate | / | 1 |  | claude-haiku-5-5 | 17846 | end | 888 | 1394 | 546 | 0 | 181 |  |
+| 1196 | #138 | narrate | c498/text | 1 |  | claude-haiku-5-5 | 7301 | end | 3076 | 797 | 546 | 0 | 236 |  |
+| 1197 | #138 | narrate | / | 1 |  | claude-haiku-5-5 | 5903 | end | 480 | 887 | 546 | 0 | 355 |  |
+| 1198 | #138 | narrate | c499/text | 1 |  | claude-haiku-5-5 | 2851 | end | 582 | 260 | 546 | 0 | 234 |  |
+| 1199 | #138 | scene_gate | c500/gate | 1 | 是 | claude-haiku-5-5 | 1016 | end | 1118 | 132 | 979 | 0 | 163 |  |
+| 1200 | #138 | narrate | c500/text | 1 | 是 | claude-haiku-5-5 | 8449 | end | 578 | 1055 | 546 | 0 | 377 |  |
+| 1201 | #138 | sex_record | c501/sex | 1 | 是 | claude-haiku-5-5 | 3823 | end | 626 | 513 | 638 | 0 | 86 |  |
+| 1202 | #138 | sink | c501/sink | 1 | 是 | claude-haiku-5-5 | 3325 | end | 577 | 413 | 601 | 0 | 94 |  |
+| 1203 | #138 | tendency | c501/tend | 1 | 是 | claude-haiku-5-5 | 780 | end | 414 | 10 | 527 | 0 | 11 |  |
+| 1204 | #138 | relate | c501/relate | 1 |  | claude-haiku-5-5 | 1110 | end | 442 | 28 | 535 | 0 | 42 |  |
+| 1205 | #138 | sex_record | c501/sex | 2 | 是 | claude-haiku-5-5 | 3204 | end | 671 | 398 | 638 | 0 | 99 |  |
+| 1206 | #138 | narrate | c501/text | 1 | 是 | claude-haiku-5-5 | 11430 | end | 1110 | 1765 | 546 | 0 | 476 |  |
+| 1207 | #138 | narrate | c502/text | 1 |  | claude-haiku-5-5 | 4742 | end | 482 | 639 | 546 | 0 | 292 |  |
+| 1208 | #139 | narrate | c503/text | 1 |  | claude-haiku-5-5 | 7068 | end | 520 | 1001 | 546 | 0 | 304 |  |
+| 1209 | #139 | narrate | c504/text | 1 |  | claude-haiku-5-5 | 6948 | end | 1506 | 713 | 546 | 0 | 208 |  |
+| 1210 | #139 | narrate | / | 1 |  | claude-haiku-5-5 | 10361 | end | 480 | 1526 | 546 | 0 | 387 |  |
+| 1211 | #139 | narrate | c505/text | 1 |  | claude-haiku-5-5 | 6824 | end | 634 | 937 | 546 | 0 | 334 |  |
+| 1212 | #139 | scene_gate | c506/gate | 1 | 是 | claude-haiku-5-5 | 1357 | end | 1147 | 124 | 979 | 0 | 157 |  |
+| 1213 | #139 | narrate | c506/text | 1 | 是 | claude-haiku-5-5 | 10067 | end | 578 | 1590 | 546 | 0 | 378 |  |
+| 1214 | #139 | sex_record | c507/sex | 1 | 是 | claude-haiku-5-5 | 3112 | end | 628 | 387 | 638 | 0 | 94 |  |
+| 1215 | #139 | sink | c507/sink | 1 | 是 | claude-haiku-5-5 | 3307 | end | 572 | 470 | 601 | 0 | 104 |  |
+| 1216 | #139 | tendency | c507/tend | 1 | 是 | claude-haiku-5-5 | 875 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 1217 | #139 | relate | c507/relate | 1 |  | claude-haiku-5-5 | 2357 | end | 439 | 111 | 535 | 0 | 42 |  |
+| 1218 | #139 | sex_record | c507/sex | 2 | 是 | claude-haiku-5-5 | 4331 | end | 666 | 522 | 638 | 0 | 93 |  |
+| 1219 | #139 | narrate | c507/text | 1 | 是 | claude-haiku-5-5 | 12687 | end | 1038 | 1871 | 546 | 0 | 465 |  |
+| 1220 | #139 | narrate | c508/text | 1 |  | claude-haiku-5-5 | 5421 | end | 482 | 676 | 546 | 0 | 304 |  |
+| 1221 | #140 | narrate | c509/text | 1 |  | claude-haiku-5-5 | 5830 | end | 520 | 885 | 546 | 0 | 224 |  |
+| 1222 | #140 | narrate | c510/text | 1 |  | claude-haiku-5-5 | 11088 | end | 1612 | 1425 | 546 | 0 | 384 |  |
+| 1223 | #140 | narrate | / | 1 |  | claude-haiku-5-5 | 9613 | end | 480 | 1384 | 546 | 0 | 333 |  |
+| 1224 | #140 | narrate | c511/text | 1 |  | claude-haiku-5-5 | 5897 | end | 634 | 860 | 546 | 0 | 369 |  |
+| 1225 | #140 | scene_gate | c512/gate | 1 | 是 | claude-haiku-5-5 | 1604 | end | 1131 | 130 | 979 | 0 | 170 |  |
+| 1226 | #140 | narrate | c512/text | 1 | 是 | claude-haiku-5-5 | 6954 | end | 578 | 994 | 546 | 0 | 306 |  |
+| 1227 | #140 | reward | c513/reward | 1 |  | claude-haiku-5-5 | 2268 | end | 2373 | 210 | 0 | 0 | 15 |  |
+| 1228 | #140 | sex_record | c513/sex | 1 | 是 | claude-haiku-5-5 | 3399 | end | 620 | 398 | 638 | 0 | 94 |  |
+| 1229 | #140 | sink | c513/sink | 1 | 是 | claude-haiku-5-5 | 3307 | end | 573 | 372 | 601 | 0 | 96 |  |
+| 1230 | #140 | tendency | c513/tend | 1 | 是 | claude-haiku-5-5 | 1175 | end | 412 | 10 | 527 | 0 | 11 |  |
+| 1231 | #140 | relate | c513/relate | 1 |  | claude-haiku-5-5 | 3016 | end | 502 | 250 | 535 | 0 | 42 |  |
+| 1232 | #140 | narrate | c513/text | 1 | 是 | claude-haiku-5-5 | 12049 | end | 1126 | 1519 | 546 | 0 | 689 |  |
+| 1233 | #140 | memory_merge | / | 1 |  | claude-haiku-5-5 | 7138 | end | 1434 | 644 | 592 | 0 | 122 |  |
+| 1234 | #140 | narrate | c514/text | 1 |  | claude-haiku-5-5 | 8170 | end | 482 | 1164 | 546 | 0 | 284 |  |
+| 1235 | #140 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1693 | end | 1467 | 127 | 592 | 0 | 120 |  |
+| 1236 | #141 | narrate | c515/text | 1 |  | claude-haiku-5-5 | 6341 | end | 520 | 983 | 546 | 0 | 219 |  |
+| 1237 | #141 | narrate | / | 1 |  | claude-haiku-5-5 | 15633 | end | 1050 | 1439 | 546 | 0 | 189 |  |
+| 1238 | #141 | narrate | c516/text | 1 |  | claude-haiku-5-5 | 8329 | end | 2196 | 918 | 546 | 0 | 364 |  |
+| 1239 | #141 | narrate | / | 1 |  | claude-haiku-5-5 | 10559 | end | 412 | 1597 | 546 | 0 | 406 |  |
+| 1240 | #141 | narrate | c517/text | 1 |  | claude-haiku-5-5 | 3488 | end | 582 | 267 | 546 | 0 | 223 |  |
+| 1241 | #141 | scene_gate | c518/gate | 1 | 是 | claude-haiku-5-5 | 3531 | end | 1056 | 335 | 979 | 0 | 138 |  |
+| 1242 | #141 | narrate | c518/text | 1 | 是 | claude-haiku-5-5 | 7448 | end | 576 | 1108 | 546 | 0 | 434 |  |
+| 1243 | #141 | sex_record | c519/sex | 1 | 是 | claude-haiku-5-5 | 1514 | end | 594 | 87 | 638 | 0 | 105 |  |
+| 1244 | #141 | sink | c519/sink | 1 | 是 | claude-haiku-5-5 | 3972 | end | 587 | 357 | 601 | 0 | 95 |  |
+| 1245 | #141 | tendency | c519/tend | 1 | 是 | claude-haiku-5-5 | 1047 | end | 422 | 10 | 527 | 0 | 11 |  |
+| 1246 | #141 | relate | c519/relate | 1 |  | claude-haiku-5-5 | 1932 | end | 448 | 159 | 535 | 0 | 42 |  |
+| 1247 | #141 | sex_record | c519/sex | 2 | 是 | claude-haiku-5-5 | 2960 | end | 632 | 313 | 638 | 0 | 104 |  |
+| 1248 | #141 | narrate | c519/text | 1 | 是 | claude-haiku-5-5 | 12773 | end | 1090 | 1893 | 546 | 0 | 482 |  |
+| 1249 | #141 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6977 | end | 1458 | 922 | 592 | 0 | 134 |  |
+| 1250 | #141 | narrate | c520/text | 1 |  | claude-haiku-5-5 | 4875 | end | 482 | 627 | 546 | 0 | 269 |  |
+| 1251 | #141 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4141 | end | 1491 | 581 | 592 | 0 | 112 |  |
+| 1252 | #142 | narrate | c521/text | 1 |  | claude-haiku-5-5 | 8632 | end | 520 | 1391 | 546 | 0 | 373 |  |
+| 1253 | #142 | narrate | / | 1 |  | claude-haiku-5-5 | 28798 | end | 934 | 2086 | 546 | 0 | 220 |  |
+| 1254 | #142 | narrate | / | 1 |  | claude-haiku-5-5 | 17352 | end | 766 | 1289 | 546 | 0 | 190 |  |
+| 1255 | #142 | narrate | c522/text | 1 |  | claude-haiku-5-5 | 14913 | end | 2720 | 2251 | 546 | 0 | 675 |  |
+| 1256 | #142 | narrate | / | 1 |  | claude-haiku-5-5 | 8518 | end | 480 | 1396 | 546 | 0 | 271 |  |
+| 1257 | #142 | narrate | c523/text | 1 |  | claude-haiku-5-5 | 2749 | end | 582 | 205 | 546 | 0 | 179 |  |
+| 1258 | #142 | scene_gate | c524/gate | 1 | 是 | claude-haiku-5-5 | 1818 | end | 1113 | 112 | 979 | 0 | 144 |  |
+| 1259 | #142 | narrate | c524/text | 1 | 是 | claude-haiku-5-5 | 9152 | end | 578 | 1159 | 546 | 0 | 503 |  |
+| 1260 | #142 | narrate | c525/text | 1 |  | claude-haiku-5-5 | 4159 | end | 482 | 516 | 546 | 0 | 239 |  |
+| 1261 | #143 | narrate | c526/text | 1 |  | claude-haiku-5-5 | 5355 | end | 520 | 759 | 546 | 0 | 258 |  |
+| 1262 | #143 | narrate | / | 1 |  | claude-haiku-5-5 | 31469 | end | 992 | 1528 | 546 | 0 | 206 |  |
+| 1263 | #143 | narrate | / | 1 |  | claude-haiku-5-5 | 22953 | end | 882 | 1248 | 546 | 0 | 214 |  |
+| 1264 | #143 | narrate | / | 1 |  | claude-haiku-5-5 | 15222 | end | 930 | 1445 | 546 | 0 | 184 |  |
+| 1265 | #143 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3706 | end | 1452 | 536 | 592 | 0 | 125 |  |
+| 1266 | #143 | narrate | c527/text | 1 |  | claude-haiku-5-5 | 6148 | end | 3248 | 805 | 546 | 0 | 331 |  |
+| 1267 | #143 | narrate | / | 1 |  | claude-haiku-5-5 | 6666 | end | 480 | 873 | 546 | 0 | 314 |  |
+| 1268 | #143 | narrate | c528/text | 1 |  | claude-haiku-5-5 | 3278 | end | 582 | 334 | 546 | 0 | 281 |  |
+| 1269 | #143 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6091 | end | 1485 | 579 | 592 | 0 | 112 |  |
+| 1270 | #143 | scene_gate | c529/gate | 1 | 是 | claude-haiku-5-5 | 1487 | end | 1138 | 122 | 979 | 0 | 167 |  |
+| 1271 | #143 | narrate | c529/text | 1 | 是 | claude-haiku-5-5 | 8540 | end | 578 | 1380 | 546 | 0 | 254 |  |
+| 1272 | #143 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4033 | end | 1485 | 505 | 592 | 0 | 101 |  |
+| 1273 | #143 | reward | c530/reward | 1 |  | claude-haiku-5-5 | 1774 | end | 2377 | 166 | 0 | 0 | 15 |  |
+| 1274 | #143 | sex_record | c530/sex | 1 | 是 | claude-haiku-5-5 | 4773 | end | 638 | 598 | 638 | 0 | 97 |  |
+| 1275 | #143 | sink | c530/sink | 1 | 是 | claude-haiku-5-5 | 3639 | end | 587 | 394 | 601 | 0 | 87 |  |
+| 1276 | #143 | tendency | c530/tend | 1 | 是 | claude-haiku-5-5 | 909 | end | 424 | 10 | 527 | 0 | 11 |  |
+| 1277 | #143 | relate | c530/relate | 1 |  | claude-haiku-5-5 | 2546 | end | 508 | 129 | 535 | 0 | 42 |  |
+| 1278 | #143 | sex_record | c530/sex | 2 | 是 | claude-haiku-5-5 | 4456 | end | 676 | 576 | 638 | 0 | 98 |  |
+| 1279 | #143 | narrate | c530/text | 1 | 是 | claude-haiku-5-5 | 12599 | end | 1106 | 2112 | 546 | 0 | 559 |  |
+| 1280 | #143 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4813 | end | 1485 | 517 | 592 | 0 | 98 |  |
+| 1281 | #143 | narrate | c531/text | 1 |  | claude-haiku-5-5 | 3987 | end | 482 | 535 | 546 | 0 | 236 |  |
+| 1282 | #144 | narrate | c532/text | 1 |  | claude-haiku-5-5 | 6679 | end | 520 | 955 | 546 | 0 | 277 |  |
+| 1283 | #144 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8829 | end | 1457 | 530 | 592 | 0 | 101 |  |
+| 1284 | #144 | narrate | c533/text | 1 |  | claude-haiku-5-5 | 9812 | end | 1346 | 1344 | 546 | 0 | 341 |  |
+| 1285 | #144 | narrate | / | 1 |  | claude-haiku-5-5 | 10643 | end | 480 | 1602 | 546 | 0 | 370 |  |
+| 1286 | #144 | narrate | c534/text | 1 |  | claude-haiku-5-5 | 6285 | end | 634 | 827 | 546 | 0 | 355 |  |
+| 1287 | #144 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4127 | end | 1490 | 570 | 592 | 0 | 101 |  |
+| 1288 | #144 | scene_gate | c535/gate | 1 | 是 | claude-haiku-5-5 | 1080 | end | 1125 | 134 | 979 | 0 | 164 |  |
+| 1289 | #144 | narrate | c535/text | 1 | 是 | claude-haiku-5-5 | 6835 | end | 578 | 1151 | 546 | 0 | 280 |  |
+| 1290 | #144 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3430 | end | 1490 | 516 | 592 | 0 | 99 |  |
+| 1291 | #144 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4965 | end | 1490 | 573 | 592 | 0 | 99 |  |
+| 1292 | #144 | sex_record | c536/sex | 1 | 是 | claude-haiku-5-5 | 3787 | end | 630 | 459 | 638 | 0 | 85 |  |
+| 1293 | #144 | sink | c536/sink | 1 | 是 | claude-haiku-5-5 | 4196 | end | 577 | 553 | 601 | 0 | 102 |  |
+| 1294 | #144 | tendency | c536/tend | 1 | 是 | claude-haiku-5-5 | 598 | end | 414 | 10 | 527 | 0 | 11 |  |
+| 1295 | #144 | relate | c536/relate | 1 |  | claude-haiku-5-5 | 592 | end | 442 | 28 | 535 | 0 | 42 |  |
+| 1296 | #144 | sex_record | c536/sex | 2 | 是 | claude-haiku-5-5 | 3207 | end | 675 | 397 | 638 | 0 | 99 |  |
+| 1297 | #144 | narrate | c536/text | 1 | 是 | claude-haiku-5-5 | 12811 | end | 1110 | 2034 | 546 | 0 | 543 |  |
+| 1298 | #144 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6931 | end | 1490 | 606 | 592 | 0 | 102 |  |
+| 1299 | #144 | narrate | c537/text | 1 |  | claude-haiku-5-5 | 4403 | end | 482 | 608 | 546 | 0 | 258 |  |
+| 1300 | #145 | narrate | c538/text | 1 |  | claude-haiku-5-5 | 6085 | end | 520 | 942 | 546 | 0 | 197 |  |
+| 1301 | #145 | narrate | / | 1 |  | claude-haiku-5-5 | 20868 | end | 818 | 1035 | 546 | 0 | 166 |  |
+| 1302 | #145 | narrate | / | 1 |  | claude-haiku-5-5 | 16169 | end | 646 | 1261 | 546 | 0 | 125 |  |
+| 1303 | #145 | memory_merge | / | 1 |  | claude-haiku-5-5 | 9039 | end | 1473 | 573 | 592 | 0 | 143 |  |
+| 1304 | #145 | narrate | c539/text | 1 |  | claude-haiku-5-5 | 7939 | end | 2340 | 1115 | 546 | 0 | 498 |  |
+| 1305 | #145 | narrate | / | 1 |  | claude-haiku-5-5 | 9055 | end | 412 | 1575 | 546 | 0 | 443 |  |
+| 1306 | #145 | narrate | c540/text | 1 |  | claude-haiku-5-5 | 8384 | end | 682 | 1062 | 546 | 0 | 394 |  |
+| 1307 | #145 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1604 | end | 1506 | 103 | 592 | 0 | 101 |  |
+| 1308 | #145 | scene_gate | c541/gate | 1 | 是 | claude-haiku-5-5 | 3256 | end | 1056 | 403 | 979 | 0 | 147 |  |
+| 1309 | #145 | narrate | c541/text | 1 | 是 | claude-haiku-5-5 | 6457 | end | 576 | 938 | 546 | 0 | 333 |  |
+| 1310 | #145 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3826 | end | 1506 | 568 | 592 | 0 | 102 |  |
+| 1311 | #145 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4285 | end | 1506 | 487 | 592 | 0 | 102 |  |
+| 1312 | #145 | sex_record | c542/sex | 1 | 是 | claude-haiku-5-5 | 3273 | end | 624 | 270 | 638 | 0 | 103 |  |
+| 1313 | #145 | sink | c542/sink | 1 | 是 | claude-haiku-5-5 | 3150 | end | 615 | 368 | 601 | 0 | 99 |  |
+| 1314 | #145 | tendency | c542/tend | 1 | 是 | claude-haiku-5-5 | 715 | end | 448 | 10 | 527 | 0 | 11 |  |
+| 1315 | #145 | relate | c542/relate | 1 |  | claude-haiku-5-5 | 2386 | end | 454 | 127 | 535 | 0 | 42 |  |
+| 1316 | #145 | narrate | c542/text | 1 | 是 | claude-haiku-5-5 | 13490 | end | 1168 | 2093 | 546 | 0 | 500 |  |
+| 1317 | #145 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5411 | end | 1506 | 554 | 592 | 0 | 102 |  |
+| 1318 | #145 | narrate | c543/text | 1 |  | claude-haiku-5-5 | 3945 | end | 482 | 558 | 546 | 0 | 212 |  |
+| 1319 | #146 | narrate | c544/text | 1 |  | claude-haiku-5-5 | 7065 | end | 520 | 969 | 546 | 0 | 399 |  |
+| 1320 | #146 | narrate | / | 1 |  | claude-haiku-5-5 | 20109 | end | 948 | 1499 | 546 | 0 | 213 |  |
+| 1321 | #146 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8988 | end | 1489 | 624 | 592 | 0 | 102 |  |
+| 1322 | #146 | narrate | c545/text | 1 |  | claude-haiku-5-5 | 8751 | end | 2374 | 984 | 546 | 0 | 332 |  |
+| 1323 | #146 | narrate | / | 1 |  | claude-haiku-5-5 | 6769 | end | 480 | 1223 | 546 | 0 | 299 |  |
+| 1324 | #146 | narrate | c546/text | 1 |  | claude-haiku-5-5 | 5715 | end | 672 | 782 | 546 | 0 | 370 |  |
+| 1325 | #146 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3353 | end | 1522 | 458 | 592 | 0 | 101 |  |
+| 1326 | #146 | scene_gate | c547/gate | 1 | 是 | claude-haiku-5-5 | 1599 | end | 1107 | 121 | 979 | 0 | 166 |  |
+| 1327 | #146 | narrate | c547/text | 1 | 是 | claude-haiku-5-5 | 7661 | end | 578 | 1119 | 546 | 0 | 351 |  |
+| 1328 | #146 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3146 | end | 1522 | 411 | 592 | 0 | 101 |  |
+| 1329 | #146 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3487 | end | 1522 | 530 | 592 | 0 | 102 |  |
+| 1330 | #146 | reward | c548/reward | 1 |  | claude-haiku-5-5 | 1716 | end | 2381 | 151 | 0 | 0 | 15 |  |
+| 1331 | #146 | sex_record | c548/sex | 1 | 是 | claude-haiku-5-5 | 3552 | end | 660 | 487 | 638 | 0 | 97 |  |
+| 1332 | #146 | sink | c548/sink | 1 | 是 | claude-haiku-5-5 | 3757 | end | 601 | 423 | 601 | 0 | 98 |  |
+| 1333 | #146 | tendency | c548/tend | 1 | 是 | claude-haiku-5-5 | 1168 | end | 436 | 10 | 527 | 0 | 11 |  |
+| 1334 | #146 | relate | c548/relate | 1 |  | claude-haiku-5-5 | 2744 | end | 514 | 171 | 535 | 0 | 42 |  |
+| 1335 | #146 | sex_record | c548/sex | 2 | 是 | claude-haiku-5-5 | 3247 | end | 705 | 369 | 638 | 0 | 97 |  |
+| 1336 | #146 | narrate | c548/text | 1 | 是 | claude-haiku-5-5 | 12375 | end | 1014 | 1781 | 546 | 0 | 477 |  |
+| 1337 | #146 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4967 | end | 1522 | 392 | 592 | 0 | 101 |  |
+| 1338 | #146 | narrate | c549/text | 1 |  | claude-haiku-5-5 | 4617 | end | 482 | 656 | 546 | 0 | 223 |  |
+| 1339 | #147 | narrate | c550/text | 1 |  | claude-haiku-5-5 | 6869 | end | 520 | 1011 | 546 | 0 | 442 |  |
+| 1340 | #147 | narrate | / | 1 |  | claude-haiku-5-5 | 26824 | end | 1010 | 1504 | 546 | 0 | 223 |  |
+| 1341 | #147 | narrate | / | 1 |  | claude-haiku-5-5 | 18966 | end | 716 | 1246 | 546 | 0 | 160 |  |
+| 1342 | #147 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8639 | end | 1504 | 580 | 592 | 0 | 138 |  |
+| 1343 | #147 | narrate | c551/text | 1 |  | claude-haiku-5-5 | 5511 | end | 2928 | 682 | 546 | 0 | 581 |  |
+| 1344 | #147 | narrate | / | 1 |  | claude-haiku-5-5 | 6527 | end | 480 | 951 | 546 | 0 | 351 |  |
+| 1345 | #147 | narrate | c552/text | 1 |  | claude-haiku-5-5 | 3492 | end | 582 | 344 | 546 | 0 | 287 |  |
+| 1346 | #147 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3908 | end | 1537 | 589 | 592 | 0 | 102 |  |
+| 1347 | #147 | narrate | c551/text | 2 |  | claude-haiku-5-5 | 11586 | end | 3021 | 1651 | 546 | 0 | 841 |  |
+| 1348 | #147 | scene_gate | c553/gate | 1 | 是 | claude-haiku-5-5 | 1775 | end | 1140 | 111 | 979 | 0 | 155 |  |
+| 1349 | #147 | narrate | c553/text | 1 | 是 | claude-haiku-5-5 | 7905 | end | 578 | 1232 | 546 | 0 | 363 |  |
+| 1350 | #147 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4067 | end | 1537 | 656 | 592 | 0 | 100 |  |
+| 1351 | #147 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5610 | end | 1537 | 679 | 592 | 0 | 124 |  |
+| 1352 | #147 | reward | c554/reward | 1 |  | claude-haiku-5-5 | 1961 | end | 2379 | 131 | 0 | 0 | 15 |  |
+| 1353 | #147 | sex_record | c554/sex | 1 | 是 | claude-haiku-5-5 | 3948 | end | 650 | 509 | 638 | 0 | 104 |  |
+| 1354 | #147 | sink | c554/sink | 1 | 是 | claude-haiku-5-5 | 3590 | end | 582 | 414 | 601 | 0 | 94 |  |
+| 1355 | #147 | tendency | c554/tend | 1 | 是 | claude-haiku-5-5 | 1214 | end | 418 | 10 | 527 | 0 | 11 |  |
+| 1356 | #147 | relate | c554/relate | 1 |  | claude-haiku-5-5 | 2722 | end | 511 | 172 | 535 | 0 | 42 |  |
+| 1357 | #147 | narrate | c554/text | 1 | 是 | claude-haiku-5-5 | 11993 | end | 1122 | 1885 | 546 | 0 | 517 |  |
+| 1358 | #147 | memory_merge | / | 1 |  | claude-haiku-5-5 | 6157 | end | 1537 | 689 | 592 | 0 | 139 |  |
+| 1359 | #147 | narrate | c555/text | 1 |  | claude-haiku-5-5 | 4127 | end | 482 | 596 | 546 | 0 | 200 |  |
+| 1360 | #148 | narrate | c556/text | 1 |  | claude-haiku-5-5 | 4949 | end | 520 | 617 | 546 | 0 | 239 |  |
+| 1361 | #148 | narrate | / | 1 |  | claude-haiku-5-5 | 17095 | end | 928 | 1394 | 546 | 0 | 170 |  |
+| 1362 | #148 | memory_merge | / | 1 |  | claude-haiku-5-5 | 8645 | end | 1562 | 594 | 592 | 0 | 138 |  |
+| 1363 | #148 | narrate | c557/text | 1 |  | claude-haiku-5-5 | 9887 | end | 2250 | 1067 | 546 | 0 | 442 |  |
+| 1364 | #148 | narrate | / | 1 |  | claude-haiku-5-5 | 6304 | end | 480 | 1109 | 546 | 0 | 280 |  |
+| 1365 | #148 | narrate | c558/text | 1 |  | claude-haiku-5-5 | 5324 | end | 634 | 762 | 546 | 0 | 256 |  |
+| 1366 | #148 | memory_merge | / | 1 |  | claude-haiku-5-5 | 3009 | end | 1595 | 173 | 592 | 0 | 167 |  |
+| 1367 | #148 | scene_gate | c559/gate | 1 | 是 | claude-haiku-5-5 | 1129 | end | 1128 | 131 | 979 | 0 | 163 |  |
+| 1368 | #148 | narrate | c559/text | 1 | 是 | claude-haiku-5-5 | 5238 | end | 578 | 800 | 546 | 0 | 223 |  |
+| 1369 | #148 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1893 | end | 1595 | 192 | 592 | 0 | 181 |  |
+| 1370 | #148 | narrate | c560/text | 1 |  | claude-haiku-5-5 | 4788 | end | 482 | 583 | 546 | 0 | 245 |  |
+| 1371 | #148 | memory_merge | / | 1 |  | claude-haiku-5-5 | 1852 | end | 1595 | 181 | 592 | 0 | 172 |  |
+| 1372 | #149 | narrate | c561/text | 1 |  | claude-haiku-5-5 | 5966 | end | 520 | 828 | 546 | 0 | 345 |  |
+| 1373 | #149 | narrate | / | 1 |  | claude-haiku-5-5 | 43559 | end | 1008 | 1069 | 546 | 0 | 161 |  |
+| 1374 | #149 | narrate | / | 1 |  | claude-haiku-5-5 | 37655 | end | 782 | 1173 | 546 | 0 | 184 |  |
+| 1375 | #149 | narrate | / | 1 |  | claude-haiku-5-5 | 30081 | end | 894 | 1220 | 546 | 0 | 228 |  |
+| 1376 | #149 | narrate | / | 1 |  | claude-haiku-5-5 | 10045 | end | 860 | 1709 | 546 | 0 | 220 |  |
+| 1377 | #149 | narrate | / | 1 |  | claude-haiku-5-5 | 8567 | end | 876 | 1372 | 546 | 0 | 244 |  |
+| 1378 | #149 | narrate | c562/text | 1 |  | claude-haiku-5-5 | 5505 | end | 3360 | 832 | 546 | 0 | 235 |  |
+| 1379 | #149 | narrate | / | 1 |  | claude-haiku-5-5 | 11037 | end | 480 | 1899 | 546 | 0 | 457 |  |
+| 1380 | #149 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4279 | end | 1620 | 511 | 592 | 0 | 151 |  |
+| 1381 | #149 | narrate | c563/text | 1 |  | claude-haiku-5-5 | 2329 | end | 582 | 204 | 546 | 0 | 183 |  |
+| 1382 | #149 | scene_gate | c564/gate | 1 | 是 | claude-haiku-5-5 | 1527 | end | 1124 | 107 | 979 | 0 | 143 |  |
+| 1383 | #149 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4963 | end | 1620 | 726 | 592 | 0 | 99 |  |
+| 1384 | #149 | narrate | c564/text | 1 | 是 | claude-haiku-5-5 | 6325 | end | 578 | 1103 | 546 | 0 | 242 |  |
+| 1385 | #149 | memory_merge | / | 1 |  | claude-haiku-5-5 | 4029 | end | 1653 | 688 | 592 | 0 | 105 |  |
+| 1386 | #149 | sex_record | c565/sex | 1 | 是 | claude-haiku-5-5 | 3869 | end | 624 | 542 | 638 | 0 | 100 |  |
+| 1387 | #149 | sink | c565/sink | 1 | 是 | claude-haiku-5-5 | 3577 | end | 572 | 472 | 601 | 0 | 88 |  |
+| 1388 | #149 | tendency | c565/tend | 1 | 是 | claude-haiku-5-5 | 905 | end | 410 | 10 | 527 | 0 | 11 |  |
+| 1389 | #149 | relate | c565/relate | 1 |  | claude-haiku-5-5 | 1176 | end | 439 | 28 | 535 | 0 | 42 |  |
+| 1390 | #149 | sex_record | c565/sex | 2 | 是 | claude-haiku-5-5 | 3742 | end | 669 | 525 | 638 | 0 | 100 |  |
+| 1391 | #149 | narrate | c565/text | 1 | 是 | claude-haiku-5-5 | 15525 | end | 1100 | 2387 | 546 | 0 | 639 |  |
+| 1392 | #149 | memory_merge | / | 1 |  | claude-haiku-5-5 | 5425 | end | 1653 | 703 | 592 | 0 | 107 |  |
+| 1393 | #149 | narrate | c566/text | 1 |  | claude-haiku-5-5 | 4418 | end | 482 | 634 | 546 | 0 | 253 |  |
+| 1394 | #150 | narrate | c567/text | 1 |  | claude-haiku-5-5 | 6668 | end | 520 | 968 | 546 | 0 | 330 |  |
+| 1395 | #150 | narrate | c568/text | 1 |  | claude-haiku-5-5 | 8339 | end | 1414 | 889 | 546 | 0 | 275 |  |
+| 1396 | #150 | narrate | / | 1 |  | claude-haiku-5-5 | 11926 | end | 412 | 1568 | 546 | 0 | 397 |  |
+| 1397 | #150 | narrate | c569/text | 1 |  | claude-haiku-5-5 | 5533 | end | 634 | 783 | 546 | 0 | 287 |  |
+| 1398 | #150 | scene_gate | c570/gate | 1 | 是 | claude-haiku-5-5 | 1166 | end | 1051 | 128 | 979 | 0 | 152 |  |
+| 1399 | #150 | narrate | c570/text | 1 | 是 | claude-haiku-5-5 | 6764 | end | 576 | 1018 | 546 | 0 | 332 |  |
+| 1400 | #150 | narrate | c571/text | 1 |  | claude-haiku-5-5 | 5760 | end | 482 | 784 | 546 | 0 | 248 |  |

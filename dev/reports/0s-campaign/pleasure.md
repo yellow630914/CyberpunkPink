@@ -1,24 +1,24 @@
-# 0s 長局：pleasure（100／150 步）
+# 0s 長局：pleasure（150／150 步）
 
-自動產生（tests/real-ai/campaign.test.ts；2026-12-09T19:59:08.785Z）。
+自動產生（tests/real-ai/campaign.test.ts；2026-12-09T20:56:20.440Z）。
 
 ## 概況
 
-- 遊戲時間：到第 4 天 8 點；斷掉的步 0；存讀 1 次
-- AI：615 次呼叫、1414465 token、約 US$0.323、錯誤 0、拒絕 0
+- 遊戲時間：到第 4 天 8 點；斷掉的步 0；存讀 3 次
+- AI：1400 次呼叫、3207131 token、約 US$0.705、錯誤 0、拒絕 0
 - 重試 0、用規則代替 0、被擋 0、日誌不一致 0
 
 ## 涵蓋率
 
 - 地區 6／8（75.0%）：kabuki42、under、hive、sakuramachi、oldport、rustbelt
 - 街區 23／69（33.3%）
-- 事件 9／795（1.1%）：ev_ad_drug_nectar_trial、ev_st_sleep_coat×2、ev_st_hive_peach_night、ev_st_under_lost_marks、ev_ad_out_hive_aunties、ev_st_port_chrome_toll、ev_st_hive_lost_elder、ev_st_42_tape_booth、df_robbed_nora_roof×39
+- 事件 9／795（1.1%）：ev_ad_drug_nectar_trial、ev_st_sleep_coat×2、ev_st_hive_peach_night、ev_st_under_lost_marks、ev_ad_out_hive_aunties、ev_st_port_chrome_toll、ev_st_hive_lost_elder、ev_st_42_tape_booth、df_robbed_nora_roof×89
 - 任務 2／188（1.1%）：fx_lian、org_pleasure
 - NPC 5；互動 npc_seduce×1、npc_chat×2、npc_ask_small×1；自由行動 12
 - 打工 4／19（21.1%）：jb_overload_bar、jb_forge_sparring、jb_stitch_assistant、jb_peach_night
 - 店 2／52（3.8%）；設施 20
-- 成人場景 24；戰鬥 40；戰敗事件 無
-- 報告動作：grid.move×149、world.arrive×78、text.fill×49、event.open×48、event.close×48、commission.branch×40、battle.end×40、defeat.pending×39、event.choose×39、defeat.accept×39、scene.end×24、world.enter×15、world.leave×15、free×12、form.fill×10、npc.meet×5、work.shift×4、roster.join×3、quest.seen×3、condition.end×2、npc_chat×2、trade.checkout×2、quest.node×2、commission.face×2、game.new×1、creation.commit×1、quest.start×1、rest.sleep×1、npc_seduce×1、fixer.accept×1、quest.open×1、npc_ask_small×1、fixer.go×1、commission.enter×1、commission.milestone×1、npc.life×1、commission.pressure×1
+- 成人場景 60；戰鬥 90；戰敗事件 無
+- 報告動作：grid.move×199、text.fill×99、event.open×98、event.close×98、commission.branch×90、battle.end×90、defeat.pending×89、event.choose×89、defeat.accept×89、world.arrive×78、scene.end×60、form.fill×48、world.enter×15、world.leave×15、free×12、npc.meet×5、work.shift×4、roster.join×3、quest.seen×3、condition.end×2、npc_chat×2、trade.checkout×2、quest.node×2、commission.face×2、game.new×1、creation.commit×1、quest.start×1、rest.sleep×1、npc_seduce×1、fixer.accept×1、quest.open×1、npc_ask_small×1、fixer.go×1、commission.enter×1、commission.milestone×1、npc.life×1、commission.pressure×1
 
 ## 內容面
 
@@ -130,3 +130,53 @@
 - #98 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
 - #99 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
 - #100 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #101 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #102 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #103 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #104 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #105 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #106 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #107 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #108 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #109 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #110 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #111 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #112 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #113 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #114 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #115 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #116 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #117 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #118 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #119 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #120 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #121 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #122 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #123 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #124 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #125 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #126 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #127 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #128 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #129 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #130 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #131 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #132 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #133 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #134 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #135 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #136 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #137 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #138 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #139 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #140 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #141 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #142 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #143 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #144 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #145 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #146 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #147 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #148 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #149 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active
+- #150 第 4 天 8 點 b_hive_atrium：副本：委託第 2 階段 → branch／active

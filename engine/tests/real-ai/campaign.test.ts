@@ -166,6 +166,8 @@ for (const origin of ORIGINS) {
       let lostAt = -1
       /** 打輸之後這一步之前不再接、不再做委託（不在同一趟裡一直重打；L3） */
       let commissionCooldown = 0
+      let sameStage = 0
+      let lastStageKey = ''
       const goFacility = async (block: string, marker: string): Promise<void> => {
         await P.goBlock(block)
         await doPending()
@@ -410,7 +412,20 @@ for (const origin of ORIGINS) {
           await doPending()
           if (readRun(g.state) && curStep < commissionCooldown) { try { await P.narrate(() => retreat(g.k, g.state), '撤退') } catch { /* 撤不了 */ } await doPending() }
           // 副本開著（自己接的或任務開出來的）：副本裡只能做副本的事，先打它
-          if (readRun(g.state) && curStep >= commissionCooldown) { const c = actions.find((x) => x[0] === '做委託的一個階段')!; const what = await c[2](); timeline.push(`#${step} 第 ${g.state.time.day} 天 ${g.state.time.hour} 點 ${g.state.location.block}：副本：${what}`); await doPending(); return }
+          if (readRun(g.state) && curStep >= commissionCooldown) {
+            // 同一階段連打 4 次還過不去（打輸會回到階段開始、時間也退回；L3）：撤退、冷卻
+            const key = `${readRun(g.state)!.stage}`
+            sameStage = key === lastStageKey ? sameStage + 1 : 1
+            lastStageKey = key
+            if (sameStage > 4) {
+              try { await P.narrate(() => retreat(g.k, g.state), '撤退') } catch { /* 撤不了 */ }
+              commissionCooldown = curStep + 40
+              timeline.push(`#${step} 同一階段打了 ${sameStage - 1} 次還過不去，撤退`)
+              await doPending()
+              return
+            }
+            const c = actions.find((x) => x[0] === '做委託的一個階段')!; const what = await c[2](); timeline.push(`#${step} 第 ${g.state.time.day} 天 ${g.state.time.hour} 點 ${g.state.location.block}：副本：${what}`); await doPending(); return
+          }
           const total = actions.reduce((a, x) => a + x[1], 0)
           const order: typeof actions = []
           const pool = [...actions]
