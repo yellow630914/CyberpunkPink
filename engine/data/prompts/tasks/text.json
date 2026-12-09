@@ -1,6 +1,6 @@
 {
   "task": "text",
-  "source": "role、framework 搬自 textTask.ts；execution、negative 是暫定：規格沒有文字槽通用的規則要點，依 AI_TASKS 4.5 節與 PROMPTS 5.9 節的精神寫",
+  "source": "role、framework 搬自 textTask.ts；execution、negative 是暫定：規格沒有文字槽通用的規則要點，依 AI_TASKS 4.5 節與 PROMPTS 5.9 節的精神寫；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
   "sections": {
     "role": "你替遊戲裡的一格文字重寫它的字，交出每一欄的字。",
     "framework": [
@@ -10,7 +10,8 @@
       "4. 玩家寫的字只拿來參考氣氛。"
     ],
     "execution": [
-      "每一欄都寫成有主詞和動詞的完整句子，口氣照這一格的用途與情境。"
+      "每一欄都寫成有主詞和動詞的完整句子，口氣照這一格的用途與情境。",
+      "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是：寫「半小時後」，不寫 half an hour later；寫「看了看時鐘」，不寫 looking at the clock。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ],
     "negative": [
       "不改 <context> 裡的任何數字與事實，不寫介面的名詞，不用套話。"

@@ -1,6 +1,6 @@
 {
   "task": "design_part",
-  "source": "role、framework 搬自 partTask.ts；execution、negative 是暫定：PROMPTS 5.8 節 design_part 的規則要點",
+  "source": "role、framework 搬自 partTask.ts；execution、negative 是暫定：PROMPTS 5.8 節 design_part 的規則要點；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
   "sections": {
     "role": "你替一個未登錄的零件起名字、寫說明與怪癖。",
     "framework": [
@@ -11,7 +11,8 @@
       "5. 玩家的描述（<request>）只拿來決定氣氛。"
     ],
     "execution": [
-      "說明與怪癖都寫成有主詞和動詞的完整句子；怪癖寫使用者實際會遇到的狀況，例如多久要保養一次、卡在哪種情況、授權鎖在什麼時候彈出來。"
+      "說明與怪癖都寫成有主詞和動詞的完整句子；怪癖寫使用者實際會遇到的狀況，例如多久要保養一次、卡在哪種情況、授權鎖在什麼時候彈出來。",
+      "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是：寫「半小時後」，不寫 half an hour later；寫「看了看時鐘」，不寫 looking at the clock。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ],
     "negative": [
       "不寫數字，不改 <frame> 的任何資料，不和樣本的名字重複。"

@@ -8,6 +8,7 @@ import type { TextLimit, TextOut } from '../../core/action/texts'
 import { checkTextOut } from '../../core/action/texts'
 import type { TaskDef, TaskRegistry } from './tasks'
 import { ruleSections } from './compose'
+import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_WRITES, hardList } from './promptset'
 import { STRING_LIST, objectSchema } from './outputSchema'
 import { isRecord } from '../../core/util/sanitize'
@@ -67,7 +68,7 @@ export function registerTextTask(tasks: TaskRegistry): void {
   const task: TaskDef<TextInput, TextOut | null> = {
     id: TEXT_TASK, owner: 'shell', name: '文字槽', group: 'text', size: 'S', output: 'json', onExhausted: 'fallback',
     // 文風的分類 media 只對直播目標、彈幕、素材標題那三槽（compose.ts 的 MEDIA_TARGETS）
-    prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK, style: true }), hard: hardList(HARD_ALL, HARD_WRITES), output: OUTPUT, styles: ['media'] },
+    prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK, style: true, execution: LANGUAGE_RULE }), hard: hardList(HARD_ALL, HARD_WRITES), output: OUTPUT, styles: ['media'] },
     // 動態鍵：每一槽各自的 schema（0an；dev/adr/0086）
     schema: (input) => ({ name: 'submit_text', schema: textOutputSchema(input.limits) }),
     build: (input) => ({

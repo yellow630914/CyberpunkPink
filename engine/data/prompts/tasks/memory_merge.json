@@ -1,6 +1,6 @@
 {
   "task": "memory_merge",
-  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-log-memory）；framework 搬自同一張表的 rules；execution、negative 是暫定：PROMPTS 5.8 節 memory_merge 的規則要點、NPC_SYSTEM 8.3 節；標籤只寫程式實際送的 <merged>、<people>；沒有 recipe（只看被合併的那幾筆與參與人的名字，不附 <data>）",
+  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-log-memory）；framework 搬自同一張表的 rules；execution、negative 是暫定：PROMPTS 5.8 節 memory_merge 的規則要點、NPC_SYSTEM 8.3 節；標籤只寫程式實際送的 <merged>、<people>；沒有 recipe（只看被合併的那幾筆與參與人的名字，不附 <data>）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
   "sections": {
     "role": "共同記憶太多時，程式把幾筆舊的日常記憶合併成一筆。你替 <merged> 的每一筆合併寫一句摘要，讓玩家回頭翻記憶時一眼看得出那段日子發生過什麼。",
     "framework": [
@@ -9,7 +9,8 @@
       "3. 提到人用 <people> 的名字；主角寫「你」。"
     ],
     "execution": [
-      "先找出那幾筆共同的事（同一個人、同一個地方、同一類的事），再用一句話收起來；差很多的幾件事用頓號並列。"
+      "先找出那幾筆共同的事（同一個人、同一個地方、同一類的事），再用一句話收起來；差很多的幾件事用頓號並列。",
+      "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是：寫「半小時後」，不寫 half an hour later；寫「看了看時鐘」，不寫 looking at the clock。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ],
     "negative": [
       "不評論、不下結論，不寫 <merged> 沒有的人與事，不寫數字。"

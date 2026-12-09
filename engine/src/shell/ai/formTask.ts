@@ -16,6 +16,7 @@ import { HARD_ALL, HARD_IDS, hardList } from './promptset'
 import type { TaskDef, TaskGroup, TaskRegistry } from './tasks'
 import { TASK_GROUPS } from './tasks'
 import { ruleSections } from './compose'
+import { LANGUAGE_RULE } from './vars'
 import { STRING_LIST, objectSchema } from './outputSchema'
 
 /** 填表任務收到的輸入。state、ctx、roster 只拿來驗證，不放進請求。 */
@@ -107,7 +108,7 @@ export function formTask(def: FormDef): TaskDef<FormTaskInput, FormOut | null> {
   return {
     id: def.id, owner: def.owner, name: def.name, ...(group ? { group } : {}), size: def.size, output: 'json', onExhausted: 'fallback',
     prompt: {
-      sections: ruleSections({ role: def.describe, framework: def.rules ? [...def.rules] : FRAMEWORK }),
+      sections: ruleSections({ role: def.describe, framework: def.rules ? [...def.rules] : FRAMEWORK, execution: LANGUAGE_RULE }),
       hard, output: `用 ${def.submit} 的格式交出。只回 JSON：每一欄照 <fields> 寫，不要多的欄位。`,
     },
     // 動態鍵：每一次各自的 schema（欄位照狀態算；0an）

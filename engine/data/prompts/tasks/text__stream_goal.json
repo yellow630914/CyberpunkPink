@@ -1,6 +1,6 @@
 {
   "task": "text:stream_goal",
-  "source": "暫定：PROMPTS 5.9 節 stream_goal 的規則要點，段落標籤照 textTask.ts 實際送的（context、names）改寫；只寫 framework 與 execution，其餘用 text 那一份",
+  "source": "暫定：PROMPTS 5.9 節 stream_goal 的規則要點，段落標籤照 textTask.ts 實際送的（context、names）改寫；只寫 framework 與 execution，其餘用 text 那一份；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
   "sections": {
     "framework": [
       "1. 你替幾個已經抽好的直播目標各換一個說法，讓它聽起來像觀眾或頻道會說的話。",
@@ -8,7 +8,8 @@
       "3. 文字裡要提到人，只能用 <names> 裡的名字。"
     ],
     "execution": [
-      "每個目標寫一句，照頻道的定位：成人台要撩，新聞台要硬，八卦台要酸，地下台要野。說法本身不寫露骨的內容。"
+      "每個目標寫一句，照頻道的定位：成人台要撩，新聞台要硬，八卦台要酸，地下台要野。說法本身不寫露骨的內容。",
+      "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是：寫「半小時後」，不寫 half an hour later；寫「看了看時鐘」，不寫 looking at the clock。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ]
   },
   "hard": {},

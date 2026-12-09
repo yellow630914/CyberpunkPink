@@ -28,6 +28,7 @@ import { SCENE_RELATE_RULE, SCENE_REWARD_RULE, isSceneRelate, isSceneReward, sce
 import type { TaskPromptSpec } from './compose'
 import type { TaskDef, TaskRegistry } from './tasks'
 import { ruleSections } from './compose'
+import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
 import { normalizeReward, peopleLines, quoteFound, rewardOutput, rewardPeople } from './rewardFormat'
@@ -288,6 +289,7 @@ export const NARRATE_PROMPT: TaskPromptSpec = {
       { id: 'bystanders', text: BYSTANDERS_RULE },
     ],
     style: true,
+    execution: LANGUAGE_RULE,
   }),
   hard: hardList(HARD_ALL, ['H2', 'H3', 'H12'], HARD_WRITES), output: COVERED_RULE, styles: ['narrate'], adult: ['adult_scene'], prose: true,
 }
@@ -421,7 +423,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   const judge: TaskDef<JudgeInput, JudgeOutput> = {
     id: 'judge', owner: 'shell', name: '判定', group: 'turn', size: 'M', output: 'json', onExhausted: 'wait',
     prompt: {
-      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', style: true }),
+      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', style: true, execution: LANGUAGE_RULE }),
       hard: hardList(HARD_ALL, ['H2', 'H12'], HARD_WRITES), output: '用 submit_judgment 的格式交出。', styles: ['judge'],
     },
     schema: { name: 'submit_judgment', schema: JUDGE_SCHEMA },
@@ -513,6 +515,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       sections: ruleSections({
         role: { text: '你讀這一次的結果，判斷在場的具名 NPC 和主角的關係怎麼變。只算這一次真的有互動的人，每一筆要有依據。', unless: 'scene', stable: true },
         extra: [{ id: 'scene', text: SCENE_RELATE_RULE, when: 'scene', stable: true }, { id: 'general', text: RELATE_GENERAL_RULE, unless: 'scene', stable: true }],
+        execution: LANGUAGE_RULE,
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS), output: '用 submit_relationship 的格式交出。',
     },
@@ -550,7 +553,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   const polish: TaskDef<NarrateInput & { text: string }, NarrateOutput> = {
     id: 'polish', owner: 'shell', name: '潤色', group: 'turn', size: 'L', output: 'text', onExhausted: 'fallback',
     prompt: {
-      sections: ruleSections({ role: '只改文字，不改任何結果。', framework: '<results> 的每一行照樣要在。', style: true }),
+      sections: ruleSections({ role: '只改文字，不改任何結果。', framework: '<results> 的每一行照樣要在。', style: true, execution: LANGUAGE_RULE }),
       hard: hardList(HARD_ALL, ['H2', 'H3', 'H12'], HARD_WRITES), output: COVERED_RULE, styles: ['narrate'], adult: ['adult_scene'], prose: true,
     },
     build: (input) => {
