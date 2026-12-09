@@ -4149,3 +4149,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | 2854 | **成人場景「改用規則繼續」不再發 AI 請求**：`sceneStep`／`sceneFinish` 收到 `rulesOnly` 時路由固定走 `pure`，store 的 `scene.byRules` 一律帶它；結束時不寫整場正文，和 AI 關著時一樣 | UI 1.1 節；0bj 工單 | `ui/tests/scene/0bj-by-rules.test.ts` |
 | 2855 | **`Game.waitingAction()` 是正在判定的那一步的行動名**（最新一條鏈 running 或 paused 才有，依輸入讀 `draft.action`、`action.kind`、`kind`，讀不到是 null）；視窗的 `{ keep }` 規則用它決定判定一開始留著還是關回主畫面；null 就留著等報告提交 | UI 1.1 節；決策紀錄 2026-12-09 | `ui/tests/fix/0bk-waiting-action.test.ts` |
+
+## 0bo（寫正文時不送空的結果；正文整理請求標籤；dev/work/0bo-empty-results.md；不變式 2856）
+
+測試在 `engine/tests/shell/0bo-empty-results.test.ts`。
+
+| 2856 | **寫正文的請求不送空的 `<results>`**：沒有結果時送 `NO_RESULTS` 一句規則面的事實，`<input>` 拿掉空的 `results` 鍵；有結果時請求不變。**正文收回來只依形狀整理請求標籤**：頭尾、獨占一行或整段包住的標籤拿掉、正文照留；標籤夾在句中、包一小段或在反引號裡算這一次失敗，走既有重試與退路，不進日誌。不看內容主題、不篩選、不改寫正文本身 | PROMPTS.md 5.2 節；AI_TASKS 正文原文那一條 | `tests/shell/0bo-empty-results.test.ts` |
