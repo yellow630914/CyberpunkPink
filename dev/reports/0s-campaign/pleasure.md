@@ -1,37 +1,68 @@
-# 0s 長局：pleasure（100／150 步）
+# 0s 長局：pleasure（150／150 步）
 
-自動產生（tests/real-ai/campaign.test.ts；2026-12-09T21:39:29.012Z）。
+自動產生（tests/real-ai/campaign.test.ts；2026-12-09T21:52:16.685Z）。
 
 ## 概況
 
-- 遊戲時間：到第 6 天 21 點；斷掉的步 0；存讀 1 次
-- AI：265 次呼叫、621101 token、約 US$0.135、錯誤 0、拒絕 0
-- 重試 12、用規則代替 0、被擋 0、日誌不一致 0
+- 遊戲時間：到第 8 天 10 點；斷掉的步 0；存讀 3 次
+- AI：450 次呼叫、1029627 token、約 US$0.217、錯誤 0、拒絕 0
+- 重試 26、用規則代替 0、被擋 29、日誌不一致 0
 
 ## 涵蓋率
 
 - 地區 6／8（75.0%）：kabuki42、under、hive、sakuramachi、oldport、rustbelt
-- 街區 22／69（31.9%）
-- 事件 13／795（1.6%）：ev_ad_drug_nectar_trial、ev_st_sleep_coat×2、ev_st_hive_peach_night×2、ev_st_bridge_south_toll、ev_st_rust_boneyard_scale、ev_ad_venue_overload_floor、df_robbed_nora_roof×4、ev_st_sleep_robbed、ev_st_under_lost_marks、ev_st_rust_convoy、df_chrome_forge_pit、ev_ad_venue_overload_dj、ev_st_hive_pink_leak
+- 街區 23／69（33.3%）
+- 事件 16／795（2.0%）：ev_ad_drug_nectar_trial、ev_st_sleep_coat×2、ev_st_hive_peach_night×2、ev_st_bridge_south_toll、ev_st_rust_boneyard_scale、ev_ad_venue_overload_floor、df_robbed_nora_roof×9、ev_st_sleep_robbed、ev_st_under_lost_marks、ev_st_rust_convoy、df_chrome_forge_pit、ev_ad_venue_overload_dj、ev_st_hive_pink_leak、ev_st_hive_lonestar_stop、ev_ad_drug_spiked、ev_ad_drug_spiked_honey
 - 任務 2／188（1.1%）：fx_lian、org_pleasure
-- NPC 10；互動 npc_seduce×1、npc_chat×3、npc_ask_big×1、npc_ask_small×3、npc_intimidate×1；自由行動 22
+- NPC 12；互動 npc_seduce×7、npc_chat×7、npc_ask_big×2、npc_ask_small×3、npc_intimidate×2、npc_ask_mid×3；自由行動 40
 - 打工 8／19（42.1%）：jb_overload_bar、jb_rose_garage、jb_forge_sparring、jb_peach_night、jb_stitch_assistant、jb_calendar_studio、jb_uso_troupe、jb_platform_guide
-- 店 2／52（3.8%）；設施 31
-- 成人場景 2；戰鬥 6；戰敗事件 無
-- 報告動作：grid.move×159、world.arrive×107、world.enter×26、world.leave×26、free×22、text.fill×19、event.open×18、event.close×18、form.fill×11、npc.meet×10、work.shift×10、battle.end×6、event.choose×6、commission.branch×5、defeat.pending×5、defeat.accept×5、trade.checkout×4、roster.join×3、quest.seen×3、condition.end×3、npc_chat×3、npc_ask_small×3、rest.sleep×2、quest.node×2、commission.face×2、scene.end×2、game.new×1、creation.commit×1、quest.start×1、npc_seduce×1、fixer.accept×1、quest.open×1、npc_ask_big×1、npc.life×1、fixer.go×1、commission.enter×1、commission.milestone×1、character.afterglow×1、commission.pressure×1、commission.retreat×1、rewind×1、npc_intimidate×1、bill.notice×1
+- 店 2／52（3.8%）；設施 34
+- 成人場景 5；戰鬥 11；戰敗事件 無
+- 報告動作：grid.move×199、world.arrive×129、free×40、world.enter×31、world.leave×30、text.fill×27、event.open×26、event.close×26、form.fill×16、npc.meet×12、work.shift×11、battle.end×11、event.choose×11、commission.branch×10、defeat.pending×10、defeat.accept×10、npc_chat×7、condition.end×5、scene.end×5、trade.checkout×4、roster.join×3、quest.seen×3、npc_ask_small×3、commission.enter×3、commission.face×3、commission.retreat×3、rewind×3、npc_ask_mid×3、rest.sleep×2、npc_seduce×2、quest.open×2、quest.node×2、npc_ask_big×2、npc.life×2、fixer.go×2、commission.pressure×2、npc_intimidate×2、game.new×1、creation.commit×1、quest.start×1、fixer.accept×1、commission.milestone×1、character.afterglow×1、bill.notice×1、bill.settle×1、security.decay×1、quest.act×1
 
 ## 內容面
 
-- （沒有）
+- 【存讀】第 100 步存讀之後雜湊不同
 
 ## 每次呼叫的英文片語（依任務）
 
-- 呼叫 265；含英文片語的呼叫 0
+- 呼叫 450；含英文片語的呼叫 0
 
 ## 系統面
 
+- 【refused】［#123］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#124］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#124］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#124］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#125］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#127］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#132］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#133］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#133］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#133］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#134］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#135］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#137］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#137］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#138］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#140］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#140］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#141］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#141］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#142］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#143］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#144］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#146］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#149］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#149］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#149］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#150］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#150］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#150］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 - 軟斷點「#4」：帝國座・午夜騎兵只在週四深夜才開，現在沒開。【at shift (/home/user/CyberpunkPink/engine/src/features/work/shift.ts:248:20) ← at /home/user/CyberpunkPink/engine/tests/real-ai/campaign.test.ts:274:33】
 - 軟斷點「#76」：半夢・人偶館要先選一種做法：人偶晶片（chip）、清醒模式（awake）。【at shift (/home/user/CyberpunkPink/engine/src/features/work/shift.ts:248:20) ← at /home/user/CyberpunkPink/engine/tests/real-ai/campaign.test.ts:274:33】
+- 軟斷點「#109」：帝國座・午夜騎兵只在週四深夜才開，現在沒開。【at shift (/home/user/CyberpunkPink/engine/src/features/work/shift.ts:248:20) ← at /home/user/CyberpunkPink/engine/tests/real-ai/campaign.test.ts:274:33】
+- 軟斷點「#113」：自由鐘勞軍團・舞者與歌手只在週五、週六才開，現在沒開。【at shift (/home/user/CyberpunkPink/engine/src/features/work/shift.ts:248:20) ← at /home/user/CyberpunkPink/engine/tests/real-ai/campaign.test.ts:274:33】
 
 ## 流水帳
 
@@ -137,3 +168,53 @@
 - #98 第 6 天 19 點 b_hive_east：去店裡買東西：在 s_hive_east_f7 沒有買得起的
 - #99 第 6 天 20 點 b_hive_east：自由行動：我跟蹤一個看起來鬼鬼祟祟的人一小段路
 - #100 第 6 天 21 點 b_hive_atrium：去店裡買東西：在 s_hive_atrium_f5 沒有買得起的
+- #101 第 6 天 22 點 b_hive_atrium：自由行動：我去看看公告欄上有沒有尋人啟事
+- #102 第 6 天 23 點 b_hive_atrium：進店逛逛：進 阿蓮雜貨
+- #103 第 7 天 4 點 b_hive_east：去打工：打工 jb_calendar_studio
+- #104 第 7 天 4 點 br_east_gate：往別的街區：→ br_east_gate
+- #105 第 7 天 4 點 b_rustbelt_east_gate：往別的街區：→ b_rustbelt_east_gate
+- #106 第 7 天 6 點 b_rustbelt_east_gate：跟附近的人互動：交涉（大請託） 梅寶
+- #107 第 7 天 7 點 b_rustbelt_east_gate：進店逛逛：進 地鐵紅線「東門」
+- #108 第 7 天 9 點 b_rustbelt_east_gate：進店逛逛：進 市警的檢查哨
+- #110 第 7 天 15 點 b_hive_atrium：去店裡買東西：在 s_hive_atrium_f2 沒有買得起的
+- #111 第 7 天 15 點 b_hive_atrium：跟附近的人互動：交涉（中請託） 斯凱勒·史密斯
+- #112 第 7 天 15 點 br_overpass：往別的街區：→ br_overpass
+- 事件 ev_ad_drug_spiked／o1
+- 事件 ev_ad_drug_spiked_honey／o3
+- #114 第 7 天 19 點 b_hive_atrium：做委託的一個階段：委託第 1 階段 → branch／active
+- #115 第 7 天 19 點 b_hive_atrium：副本：委託第 1 階段 → branch／active
+- #116 第 7 天 19 點 b_hive_atrium：副本：委託第 1 階段 → branch／active
+- #117 第 7 天 19 點 b_hive_atrium：副本：委託第 1 階段 → branch／active
+- #118 第 7 天 19 點 b_hive_atrium：副本：委託第 1 階段 → branch／active
+- #119 同一階段打了 4 次還過不去，撤退
+- #120 第 7 天 20 點 b_hive_atrium：跟附近的人互動：誘惑 丁惠如
+- #121 第 7 天 20 點 b_hive_atrium：跟任務走：任務 阿蓮「帳」／押金：commission
+- #122 第 7 天 21 點 b_hive_atrium：跟附近的人互動：聊天 阿蓮
+- #123 第 7 天 21 點 b_hive_atrium：自由行動：我跟一隻流浪的機械貓玩了一會兒
+- #124 第 7 天 21 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #125 第 7 天 22 點 b_hive_atrium：跟附近的人互動：交涉（中請託） 阿蓮
+- #126 第 7 天 22 點 b_hive_atrium：自由行動：我坐在路邊整理今天聽到的消息
+- #127 第 7 天 23 點 b_hive_atrium：自由行動：我問路過的人最近這一帶有什麼新鮮事
+- #128 第 8 天 0 點 b_hive_atrium：自由行動：我在牆上的塗鴉裡找有沒有幫派留下的記號
+- #129 第 8 天 0 點 b_hive_atrium：跟附近的人互動：聊天 阿蓮
+- #130 第 8 天 1 點 b_hive_atrium：跟附近的人互動：聊天 阿蓮
+- #131 第 8 天 1 點 b_hive_atrium：跟附近的人互動：交涉（中請託） 阿蓮
+- #132 第 8 天 2 點 b_hive_atrium：自由行動：我試著撬開一個被丟在路邊的置物櫃
+- #133 第 8 天 2 點 b_hive_atrium：自由行動：我買一杯最便宜的飲料，順便跟老闆搭話
+- #134 第 8 天 3 點 b_hive_atrium：跟附近的人互動：聊天 阿蓮
+- #135 第 8 天 3 點 b_hive_atrium：自由行動：我在天井市場找一個能看到整條街的高處
+- #136 第 8 天 4 點 b_hive_atrium：自由行動：我走進一條沒走過的小巷探探路
+- #137 第 8 天 4 點 b_hive_atrium：自由行動：我拿出終端，查一下附近的懸賞
+- #138 第 8 天 4 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #139 第 8 天 5 點 b_hive_atrium：自由行動：我在天井市場四處看看，留意有沒有什麼不對勁的地方
+- #140 第 8 天 6 點 b_hive_atrium：自由行動：我拿出終端，查一下附近的懸賞
+- #141 第 8 天 6 點 b_hive_atrium：自由行動：我找個安靜的地方小睡十分鐘
+- #142 第 8 天 7 點 b_hive_atrium：自由行動：我走進一條沒走過的小巷探探路
+- #143 第 8 天 7 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #144 第 8 天 7 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #145 第 8 天 8 點 b_hive_atrium：自由行動：我對著櫥窗整理頭髮，順便看身後有沒有人跟著
+- #146 第 8 天 8 點 b_hive_atrium：跟附近的人互動：威嚇 阿蓮
+- #147 第 8 天 9 點 b_hive_atrium：自由行動：我盯著街上的監視器，看看它轉向哪裡
+- #148 第 8 天 9 點 b_hive_atrium：自由行動：我在天井市場找找有沒有人在徵臨時工
+- #149 第 8 天 10 點 b_hive_atrium：自由行動：我跟蹤一個看起來鬼鬼祟祟的人一小段路
+- #150 第 8 天 10 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
