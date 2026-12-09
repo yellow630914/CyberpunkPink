@@ -222,19 +222,19 @@ describe('載入時擋下不合格的固定 NPC', () => {
 // ---- 名單與生成 ----
 
 describe('名單：第一次走進一區時建立', () => {
-  it('人數對得上資料：固定 NPC 佔名額（街坊與行者各自算），職員不佔；其餘補生成的人', () => {
+  it('固定 NPC 不佔名額：名額全給生成的人', () => {
     const g = make()
     expect(rosterOf(g, 'd_hive')).toEqual([])
     go(g, 'd_hive', 'b_market')
     const ids = rosterOf(g, 'd_hive')
     const kinds = ids.map((id) => npcOf(g.k, g.state, id)!.kind)
-    expect(kinds.filter((x) => x === 'citizen')).toHaveLength(6)
-    expect(kinds.filter((x) => x === 'runner')).toHaveLength(4)
+    expect(kinds.filter((x) => x === 'citizen')).toHaveLength(10)
+    expect(kinds.filter((x) => x === 'runner')).toHaveLength(5)
     expect(kinds.filter((x) => x === 'staff')).toHaveLength(1)
-    // 固定的在前（照 id 排）：安、日班、鮑勃、兩邊跑、週五、診所；後面五個是生成的（2 個街坊、3 個行者）
+    // 固定的在前（照 id 排）：安、日班、鮑勃、兩邊跑、週五、診所；後面十個是生成的（6 個街坊、4 個行者）
     expect(ids.slice(0, 6)).toEqual(['npc_ann', 'npc_bob', 'npc_clinic', 'npc_day', 'npc_fri', 'npc_split'])
     const gens = ids.slice(6)
-    expect(gens.map((id) => npcOf(g.k, g.state, id)!.kind)).toEqual(['citizen', 'citizen', 'runner', 'runner', 'runner'])
+    expect(gens.map((id) => npcOf(g.k, g.state, id)!.kind)).toEqual(['citizen', 'citizen', 'citizen', 'citizen', 'citizen', 'citizen', 'runner', 'runner', 'runner', 'runner'])
     expect(gens[0]).toBe(genId('d_hive', 1))
     expect(Object.keys(genOf(g))).toEqual(gens)
     expect(readNpcs(g.state).rosters.d_hive!.built).toBe(true)
@@ -265,7 +265,7 @@ describe('名單：第一次走進一區時建立', () => {
     go(g, 'd_hive')
     go(g, 'd_rust')
     const all = Object.values(genOf(g))
-    expect(all).toHaveLength(5 + 6)
+    expect(all).toHaveLength(10 + 6)
     for (const n of all) {
       expect(n.age).toBeGreaterThanOrEqual(18)
       expect(n.age).toBeLessThanOrEqual(75)
@@ -348,7 +348,13 @@ describe('名單：第一次走進一區時建立', () => {
     const d = make({ seed: 11 })
     go(d, 'd_rust')
     go(d, 'd_hive')
-    expect(genOf(d)).toEqual(genOf(a))
+    // 名字全城不重複，撞名時重抽，所以先到的區會影響後到的區的名字；其他欄位照（種子＋區）不受順序影響
+    const noName = (g: ReturnType<typeof make>) => Object.fromEntries(Object.entries(genOf(g)).map(([id, n]) => [id, { ...n, name: '' }]))
+    expect(noName(d)).toEqual(noName(a))
+    for (const g of [a, d]) {
+      const names = Object.values(genOf(g)).map((n) => n.name)
+      expect(new Set(names).size).toBe(names.length)
+    }
   })
 
   it('性別：預設五種都有；把某一種對象性別關掉，生成的名單裡就沒有那一種；全關了就不生成（只剩固定的）', () => {
@@ -360,7 +366,7 @@ describe('名單：第一次走進一區時建立', () => {
     const noMale = make({ seed: 3, contentOff: ['male_partner'], content: (c) => { c.npc_gen![0]!.citizens = 40; c.npc_gen![0]!.runners = 40 } })
     go(noMale, 'd_hive')
     const g2 = Object.values(genOf(noMale))
-    expect(g2).toHaveLength(80 - 5)
+    expect(g2).toHaveLength(80)
     expect(g2.some((n) => n.gender === 'male')).toBe(false)
     expect(g2.some((n) => n.gender === 'female')).toBe(true)
 

@@ -112,7 +112,7 @@ describe('正式世界的人：出沒表與生成', () => {
 
   it('固定 NPC 抽查：在他寫的時段、地點出現（NPCS 14.2）', () => {
     const g = start()
-    // 先走過幾區讓名單都建好（固定 NPC 住哪一區的名單，要那一區建好才會出現）
+    // 先走過幾區：固定 NPC 不等住處那一區的名單（FIX-npc-home，ADR 0078），這裡走過是為了讓那幾區的名單照舊建好
     for (const [district, block] of MAIN) placeAt(g, district, block)
     // [id, 時段, 區, 街區, 設施?]：每位在那個時段只有一列（沒有權重分流）
     const checks: Array<[string, string, string, string, string?]> = [

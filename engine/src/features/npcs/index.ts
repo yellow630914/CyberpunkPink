@@ -45,7 +45,7 @@ import { installRel } from './rel'
 import { ceilOf, gateWaiting, installTemplates, lineWaiting, templateProblems } from './templates'
 import {
   AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, TEMP_FLAG,
-  affinityStage, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, ruleProblems, stageIndex, STAGES,
+  affinityStage, cityIds, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, rosterIds, ruleProblems, stageIndex, STAGES,
 } from './model'
 
 export { FIGURES, figureWeights, genEntryOf, genId, generateNpc, genderWeights, isStructured, npcLookText, npcOutfit, planRoster } from './generate'
@@ -65,7 +65,7 @@ export { AFFINITY_MAX, BUILTIN_TEMPLATES, RELATION_EVENT, TEMPLATE_KIND, ceilOf,
 export type { Gate, GateView, Need, Template } from './templates'
 export { TOPIC_KIND, topicsOf } from './topics'
 export type { Topic } from './topics'
-export { nearBlock, npcNear, npcSame } from './cells'
+export { nearBlock, npcNear, npcSame, ridersOf } from './cells'
 export { FACE_ONLY, MSG_CHAT, MSG_KINDS, MSG_MEET, MSG_NEWS, messageBlock, messageEffects, messageInput, messageOptions } from './msg'
 export type { MessageView, MsgActionInput, MsgKind } from './msg'
 export { NO_ACTION_WHY, nearbyPeople } from './nearby'
@@ -98,7 +98,7 @@ export { MEMORY_MERGE_QUEUE, MEMORY_MERGE_TEXTS, MERGE_FORM, MERGE_REF, compactM
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
 export {
   ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,
-  FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, hauntBlocks, hauntHere, pickBlock, resolveHaunt, whereNow, npcsProblems, occupationRowOf, parseFact, readNpcs, relationOf, rosterIds, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
+  FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, hauntBlocks, hauntHere, pickBlock, resolveHaunt, whereNow, npcsProblems, occupationRowOf, parseFact, readNpcs, relationOf, rosterIds, cityIds, inCity, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
 } from './model'
 export type { DescField, DescPart, GateState, LifeSettingsPatch, Memory, MemoryMerge, MemoryWhere, NewsItem, RelPending } from './model'
 export type { Axis, BridgeParam, FigureBand, FigureMod, FigureRules, Gender, GenEntry, Haunt, OccupationRow, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
@@ -400,14 +400,19 @@ function registerChanges(k: Kernel): void {
     apply(state, c) {
       const s = ensureNpcs(state)
       if (own(s.gen, c.npc)) s.gen[c.npc] = { ...s.gen[c.npc]!, ...clone(c.patch) } as Npc
-      else s.over[c.npc] = { ...(s.over[c.npc] ?? {}), ...clone(c.patch) } as Partial<Npc>
+      else {
+        // 推導進城的固定 NPC（不在任何名單上）改住處：先放進新住處那一區的名單，免得新住處已經建好時他消失（dev/adr/0078 第四節）
+        const virtual = isRecord(c.patch.home) && !rosterIds(state).includes(c.npc) && cityIds(k, state).includes(c.npc)
+        s.over[c.npc] = { ...(s.over[c.npc] ?? {}), ...clone(c.patch) } as Partial<Npc>
+        if (virtual) addToRoster(s, c.npc, npcOf(k, state, c.npc)?.home.district)
+      }
     },
   })
 }
 
 // ---- 登場角色（director.cast） ----
 
-/** 內容裡住在這一區的固定 NPC（照 id 排，名單與名額用）。 */
+/** 內容裡住在這一區的固定 NPC（照 id 排，名單用；不佔名額）。 */
 export function fixedHomed(k: Kernel, state: GameState, district: string): Npc[] {
   return k.content.list(NPC_KIND)
     .map((e) => npcOf(k, state, e.id)!)

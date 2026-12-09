@@ -979,15 +979,20 @@ export function rosterIds(state: Pick<GameState, 'ext'>): string[] {
 export function cityIds(k: Cx, state: Pick<GameState, 'ext' | 'actors'>): string[] {
   const out = rosterIds(state)
   const seen = new Set(out)
-  const rosters = readNpcs(state).rosters
   const extra: string[] = []
-  for (const e of k.content.list<NpcEntry>(NPC_KIND)) {
-    if (seen.has(e.id)) continue
-    const n = npcOf(k, state, e.id)
-    if (!n || !n.home.district || rosters[n.home.district]?.built === true || n.flags.includes('dead')) continue
-    extra.push(e.id)
-  }
+  for (const e of k.content.list<NpcEntry>(NPC_KIND)) if (!seen.has(e.id) && derivedInCity(k, state, e.id)) extra.push(e.id)
   return [...out, ...extra.sort()]
+}
+
+/** 不在任何名單上的固定 NPC 算不算城裡的人（cityIds 後半段的條件）：住處不是空字串、住處那一區的名單還沒建、沒有 dead。 */
+function derivedInCity(k: Cx, state: Pick<GameState, 'ext' | 'actors'>, id: string): boolean {
+  const n = npcOf(k, state, id)
+  return !!n && n.source === 'fixed' && !!n.home.district && readNpcs(state).rosters[n.home.district]?.built !== true && !n.flags.includes('dead')
+}
+
+/** 他算不算城裡的人（等於 cityIds(k, state).includes(id)，但不用走過整份內容）。 */
+export function inCity(k: Cx, state: Pick<GameState, 'ext' | 'actors'>, id: string): boolean {
+  return rosterIds(state).includes(id) || (k.content.has(NPC_KIND, id) && !own(readNpcs(state).gen, id) && derivedInCity(k, state, id))
 }
 
 /** 他身上有沒有一個還沒到期的標記（效果 npc_state；到期的當沒有）。 */
@@ -1096,8 +1101,16 @@ export function resolveHaunt(k: Pick<Kernel, 'content' | 'timeRules'>, state: Pi
   return block === undefined ? h : { ...h, block }
 }
 
-/** 他現在這個時段大概在哪：{ 區, 街區, 設施? }（只寫區的解析成一塊街區；不在任何地方、或解析不出街區是 null）。給關係頁的「今天大概在哪」。 */
+/**
+ * 他現在這個時段大概在哪：{ 區, 街區, 設施? }（只寫區的解析成一塊街區；不在任何地方、或解析不出街區是 null）。給關係頁的「今天大概在哪」。
+ * 不算城裡的人（inCity：被名單事件移出名單的人、死了的，生成的與固定的一樣；使用者 2026-12-09）回傳 null，不再照出沒表報位置。
+ */
 export function whereNow(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, id: string): { district: string; block: string; facility?: string } | null {
+  return inCity(k, state, id) ? placeOf(k, state, id) : null
+}
+
+/** whereNow 不查城裡的人（呼叫的人已經從 cityIds 挑出來的，例：ridersOf）。 */
+export function placeOf(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, id: string): { district: string; block: string; facility?: string } | null {
   const h = whereIs(k, state, id)
   if (!h) return null
   const r = resolveHaunt(k, state, id, h)

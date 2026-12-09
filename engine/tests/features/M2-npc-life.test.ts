@@ -827,6 +827,7 @@ describe('名單的變動：每 3 天每份名單 25% 發生一件', () => {
     const g = make({ rule: { roster: { chance: 1, weights: { join: 1, leave: 0, move: 0, trouble: 0 } } } })
     go(g, 'd_a')
     const a0 = rosterIds(g, 'd_a').length
+    const s0 = readNpcs(g.state).seq.d_a ?? 0
     expect(readNpcs(g.state).rosters.d_b).toBeUndefined()
     days(g, 9)
     expect(rosterIds(g, 'd_a')).toHaveLength(a0 + 3)
@@ -836,7 +837,7 @@ describe('名單的變動：每 3 天每份名單 25% 發生一件', () => {
     expect(added.every((id) => npcOf(g.k, g.state, id)?.source === 'gen')).toBe(true)
     const names = Object.values(readNpcs(g.state).gen).map((n) => n.name)
     expect(new Set(names).size).toBe(names.length)
-    expect(readNpcs(g.state).seq.d_a).toBe(3)
+    expect(readNpcs(g.state).seq.d_a).toBe(s0 + 3)
     // 兩區都建好：每區各一件
     go(g, 'd_b')
     const b0 = rosterIds(g, 'd_b').length

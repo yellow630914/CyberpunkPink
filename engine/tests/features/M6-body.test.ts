@@ -331,7 +331,7 @@ describe('M6-body：生成時抽 look.body（NPC_SYSTEM 13.9、13.10 節）', ()
     // 第一份報告在這一區提交時，npcs 自己建名單（report.before）
     g.commit({ kind: 'action', action: 'test.roster', location: { district: 'd_a' }, party: [], timeline: [], changes: [{ op: 'time', minutes: 1 } as Change], outcome: { result: 'ok', summary: '建名單' } } as ReportDraft)
     const ids = Object.keys(readNpcs(g.state).gen)
-    expect(ids).toHaveLength(2) // 三個名額，固定的人佔一個
+    expect(ids).toHaveLength(3) // 三個名額全給生成的人（固定的人不佔，ADR 0078）
     for (const id of ids) expect(npcOf(g.k, g.state, id)!.look.body).toBeDefined()
     // 存讀之後還在、而且一樣
     const kept = JSON.stringify(npcOf(g.k, g.state, ids[0]!)!.look)

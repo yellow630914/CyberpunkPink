@@ -1,7 +1,7 @@
 # FIX-npc-home：固定 NPC 不等住處那一區的名單（0z）；固定 NPC 不佔名額（使用者 2026-12-09）
 
 - 交給：cpp-feature
-- 狀態：**待做**（cpp-architect 2026-12-09 寫好規格、ADR、不變式與驗收測試）
+- 狀態：做完（2026-12-09），待總指揮審定
 - 目標：（一）固定 NPC 從開局就照出沒表出現在任何街區，不用先走進他住的那一區；名單事件照舊作用在他身上。（二）建名單時固定 NPC 不佔名額，npc_gen 的人數全部給生成的人。
 - 規格出處：dev/待修清單.md 0z；docs/systems/NPC_SYSTEM.md 3.1 節（表下第一句）、3.2 節、5.2 節開頭「誰會被推導」（**都已經改好**）；docs/world/NPCS.md 14.2（正式包的出沒表）；**dev/adr/0078（必讀，做法以它為準）**。
 - 決定：dev/adr/0078；不變式 2716～2722（dev/invariants.md「FIX-npc-home」）。
@@ -126,7 +126,12 @@ export function cityIds(k: Cx, state: Pick<GameState, 'ext' | 'actors'>): string
 
 ## 回報
 
-（cpp-feature 做完寫在這裡：改了哪些檔、測試結果、既有測試改了哪幾行、遇到的規格問題。）
+做完（2026-12-09）。
+
+- 改的檔：`engine/src/features/npcs/model.ts`（新 `cityIds`、`inCity`、`placeOf`；`hauntHere` 改用 `cityIds`；`whereNow` 改成只回城裡的人）、`cells.ts`、`generate.ts`、`index.ts`；測試搬到 `tests/features/FIX-npc-home.test.ts`、`tests/long/formal-npc-home.test.ts`；既有測試 6 條照表改（M2-npcs 4、M2-npc-life 1、M6-body 1）；`dev/invariants.md` 3662～3674 的路徑；`tests/long/formal-npcs.test.ts` 一行註解。
+- 和工單不同的地方（總指揮裁決 2026-12-09）：被名單事件移出名單的人（搬走、死了；生成的與固定的），`whereNow` 回 null。做法：`inCity(k, state, id)`（名單上、或推導進城的固定 NPC）；`whereNow` 先查它，再走原本的算法（拆成 `placeOf`，`ridersOf` 已經從 `cityIds` 挑人，直接用 `placeOf`，免得 O(n²)）。補了一條測試（不變式 2717 那一組，固定與生成的各一位，left 與 died）。不變式 2717 的字句加了一句。
+- 結果：驗收 18 條全過；和 NPC 有關的 60 個檔 1703 條全過；layers、invariants-doc 過；長冒煙 formal-npcs、formal-npc-home、real-pack-smoke 全過；`tsc` 只有既有 4 個錯；`check.py` 0。
+- 規格問題：NPC_SYSTEM 5.2 沒寫 `whereNow` 對移出名單的人回 null（ADR 0078 「沒處理」那一條已經被這次裁決取代），docs 沒有改，請總指揮決定是否補一句。
 
 ## 總指揮審定（2026-12-09）
 
@@ -135,3 +140,7 @@ export function cityIds(k: Cx, state: Pick<GameState, 'ext' | 'actors'>): string
 2. 被移出名單的人 `whereNow` 回 null，加進本單。
 3. 名字維持全城不重複。
 4. 舊存檔已建的區不補生成。
+
+## 總指揮審定實作（2026-12-09）
+
+收下。NPC_SYSTEM 5.2 與 ADR 0078 補上 whereNow 回 null 的說法。

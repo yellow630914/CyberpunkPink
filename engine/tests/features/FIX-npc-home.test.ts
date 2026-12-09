@@ -1,6 +1,5 @@
-// 給下游的驗收測試（寫好、現在會失敗）：dev/work/FIX-npc-home.md（cpp-feature）。待修清單 0z 與使用者 2026-12-09 的裁決（固定 NPC 不佔名額）。
+// 驗收測試（FIX-npc-home 完成後從 tests/pending 搬來）：dev/work/FIX-npc-home.md（cpp-feature）。待修清單 0z 與使用者 2026-12-09 的裁決（固定 NPC 不佔名額）。
 // 規格：NPC_SYSTEM 3.1（表下第一句）、3.2、5.2 節；dev/adr/0078；不變式 2716～2720（dev/invariants.md「FIX-npc-home」）。
-// 做完之後搬到 tests/features/FIX-npc-home.test.ts（import 的相對路徑不變）。
 //
 // 測試世界：testkit 的 testWorld（蜂巢 tw_hive：市場 tw_market、塔下 tw_tower；鏽帶 tw_rust：院子 tw_yard）。這個檔多加：
 //   通勤的阿霜 npc_fh_commuter  住鏽帶（home tw_rust／tw_yard），出沒表只有蜂巢的市場（街上、整天）：住處那一區沒走進去也要在市場看得到她
@@ -125,6 +124,22 @@ describe('不變式 2717：住處那一區建名單時照舊進名單，之後�
       expect(personOf(g, COMMUTER), `${why} 之後不該出現`).toBeUndefined()
       expect(cityIds(g.k, g.state)).not.toContain(COMMUTER)
       if (why === 'died') expect(npcOf(g.k, g.state, COMMUTER)!.flags).toContain('dead')
+    }
+  })
+
+  it('被名單事件移出名單的人（搬走、死了；固定的與生成的）：whereNow 回 null，不再照出沒表報位置（總指揮裁決 2026-12-09）', () => {
+    for (const why of ['left', 'died'] as const) {
+      const g = atMarket()
+      standAt(g, 'tw_yard', 'E1')
+      expect(whereNow(g.k, g.state, COMMUTER), '還在名單上時照出沒表').toMatchObject({ district: 'tw_hive', block: 'tw_market' })
+      const gen = genIn(g, 'tw_hive', 'citizen')[0]!
+      expect(whereNow(g.k, g.state, gen)).not.toBeNull()
+      sys(g, [
+        { op: 'npcs.life.leave', npc: COMMUTER, district: 'tw_rust', why, drop: false } as Change,
+        { op: 'npcs.life.leave', npc: gen, district: 'tw_hive', why, drop: false } as Change,
+      ])
+      expect(whereNow(g.k, g.state, COMMUTER), `固定的人 ${why} 之後`).toBeNull()
+      expect(whereNow(g.k, g.state, gen), `生成的人 ${why} 之後`).toBeNull()
     }
   })
 

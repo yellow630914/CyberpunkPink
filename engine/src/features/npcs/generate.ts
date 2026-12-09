@@ -382,7 +382,7 @@ function usedNames(k: Cx, state: Pick<GameState, 'ext'>): Set<string> {
 export const takenNames = usedNames
 
 /**
- * 建一區的名單（第一次走進這一區時）：固定 NPC 佔名額（職員不佔）、其餘照 npc_gen 的人數補生成的人。
+ * 建一區的名單（第一次走進這一區時）：固定 NPC 不佔名額（使用者 2026-12-09；ADR 0078 第三節）：名額全給生成的人，只扣掉名單建好之前就在名單上的生成的人。
  * 這一區沒有 npc_gen、也沒有固定 NPC 住在這裡，就不建（回傳 null）；已經建過的也是 null。
  */
 export function planRoster(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext' | 'actors'>, district: string, fixed: Npc[]): Change | null {
@@ -394,8 +394,8 @@ export function planRoster(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext'
   const keep = [...fixed.map((n) => n.id), ...extras.filter((id) => !fixed.some((n) => n.id === id))]
   if (!entry && keep.length === 0) return null
 
-  // 已經在名單裡的人佔掉的名額（先升格的臨時 NPC 也算）
-  const kindOf = (id: string): NpcKind | undefined => fixed.find((n) => n.id === id)?.kind ?? s.gen[id]?.kind
+  // 已經在名單裡的生成的人佔掉的名額（先升格的臨時 NPC、搬進來的）；固定 NPC 不算
+  const kindOf = (id: string): NpcKind | undefined => s.gen[id]?.kind
   const have = { citizen: 0, runner: 0, staff: 0 }
   for (const id of keep) {
     const kd = kindOf(id)

@@ -1,8 +1,8 @@
-// 給下游的驗收測試（寫好、現在會失敗）：dev/work/FIX-npc-home.md（cpp-feature）。用正式包（engine/packs/base/pack.json）開局：
+// 驗收測試（FIX-npc-home 完成後從 tests/pending 搬來）：dev/work/FIX-npc-home.md（cpp-feature）。用正式包（engine/packs/base/pack.json）開局：
 //  1. 固定 NPC 不等住處那一區的名單：不走進他住的那一區，直接到他上班的街區，在 NPCS 14.2 寫的時段看得到他（霜、雷、緋櫻朔）；
 //  2. 固定 NPC 不佔名額：冠冕區、玻璃岸第一次走進去，名單裡生成的街坊、行者人數等於那一區 npc_gen 的 citizens、runners。
 // 規格：NPC_SYSTEM 3.1（表下第一句）、3.2、5.2 節；NPCS 14.2；dev/adr/0078；不變式 2721、2722。
-// 很慢（正式包），做完之後搬到 tests/long/formal-npc-home.test.ts（長冒煙，不進主套件；import 的相對路徑不變）。
+// 很慢（正式包）；長冒煙，不進主套件。
 // 建角與走路照 tests/long/formal-npcs.test.ts。名額從包裡的 npc_gen 讀，不寫死（IMP-59 可能調名額）。
 
 import { readFileSync } from 'node:fs'

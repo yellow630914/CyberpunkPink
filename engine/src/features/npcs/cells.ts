@@ -8,7 +8,7 @@
 
 import type { ContentEntry, GameState, GridKernel, GridSheetCtx, Kernel, Presence } from '../../core'
 import { gridHere, gridPeople, hash32, isBlockMapHere, standCells, segmentDayOf, segmentOf } from '../../core'
-import { hauntHere, npcOf, resolveHaunt, rosterIds, whereIs, whereNow } from './model'
+import { cityIds, hauntHere, npcOf, placeOf, resolveHaunt, whereIs } from './model'
 import type { Npc } from './model'
 import { OWNER } from './model'
 import { passerPeople, streetRules, walkCell } from './street'
@@ -27,7 +27,7 @@ function candidateCells(ctx: GridSheetCtx, facility: string | undefined, street:
 }
 
 /**
- * 街上與設施裡的人（k.grid.peopleOn 的回答；P1、P2）：名單上不在隊伍、沒有缺席的人，whereIs 挑好出沒的一筆之後解析街區與格子。
+ * 街上與設施裡的人（k.grid.peopleOn 的回答；P1、P2）：城裡的人（cityIds）裡不在隊伍、沒有缺席的人，whereIs 挑好出沒的一筆之後解析街區與格子。
  * 挑到的街區不是主角所在的這一塊、或這一塊的圖上對不到格子（沒有那個 F、沒有候選格）的人不出現。
  */
 function streetPeople(ctx: GridSheetCtx): Presence[] {
@@ -38,7 +38,7 @@ function streetPeople(ctx: GridSheetCtx): Presence[] {
   const streetCells = (): Array<[number, number]> => (street ??= standCells(ctx.sheet))
   const out: Presence[] = []
   const walk = streetRules(k).walk
-  for (const id of rosterIds(state)) {
+  for (const id of cityIds(k, state)) {
     if (state.party.includes(id)) continue
     const h = whereIs(k, state, id)
     if (!h) continue
@@ -57,15 +57,15 @@ function streetPeople(ctx: GridSheetCtx): Presence[] {
 interface PassengerQuery { state: GameState; line: string; trip: string; stop: number; districts: string[]; count: number }
 
 /**
- * 車上的乘客（P11；回答 transit.passengers）：名單上不在隊伍、沒有缺席、現在（whereNow）在 districts 這幾區的街上（沒寫設施）的人；
+ * 車上的乘客（P11；回答 transit.passengers）：城裡的人（cityIds）裡不在隊伍、沒有缺席、現在（whereNow）在 districts 這幾區的街上（沒寫設施）的人；
  * 每一位算 hash32(種子, 'npcs/ride', id, 這一趟, 這一站)，取最小的前 count 位（同值取 id 小的）。同一站同一批，下一站換一批。
  */
 export function ridersOf(k: Pick<Kernel, 'content' | 'timeRules'>, q: PassengerQuery): Array<{ id: string; name: string }> {
   const { state } = q
   const pool: Array<{ id: string; name: string; h: number }> = []
-  for (const id of rosterIds(state)) {
+  for (const id of cityIds(k, state)) {
     if (state.party.includes(id)) continue
-    const where = whereNow(k, state, id)
+    const where = placeOf(k, state, id)
     if (!where || where.facility !== undefined || !q.districts.includes(where.district)) continue
     const n = npcOf(k, state, id)
     if (n) pool.push({ id, name: n.name, h: hash32(state.rng.seed, 'npcs/ride', id, q.trip, q.stop) })
