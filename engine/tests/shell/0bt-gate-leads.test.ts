@@ -1,6 +1,7 @@
 // 0bt（dev/work/0bt-quest-always-gate.md）：scene_gate 的輸入。不變式 2862。
 // 資料寫明「這個結果走向場景」（adult_scene.when 是 always／fail）而這一拍是失敗時，<trigger> 另外說明失敗不是不進的理由；
 // 進不進仍交給 AI（gate: ai 不變）。其他情況（成功、when: success）一個字都不多。
+// 這裡的草稿 origin 是 test（事件那條路）；任務寫的場景成功那一拍的新行為（trigger.leadsOk）在 0bu-quest-gate-cast.test.ts。
 
 import { describe, expect, it } from 'vitest'
 import type { Launch, ReportDraft } from '../../src'

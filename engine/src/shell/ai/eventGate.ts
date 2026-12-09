@@ -7,12 +7,33 @@
 // 輸入照 adult_action 那一條鏈的 GateInput 一樣的形狀（共用 gateInput）。
 
 import type { ActorId, GameState, Kernel, Launch, ReportDraft } from '../../core'
-import { contentAllowed, isRecord, meterOf, thenOf } from '../../core'
+import { clone, contentAllowed, isRecord, meterOf, thenOf } from '../../core'
 import type { Goal, Nature, SceneSetup } from '../../features/scene'
 import { GOALS, GOAL_NAME, NATURE_FILTER, NATURE_NAME, startProblems, tendencyTagIds } from '../../features/scene'
 import { callsFor } from './people'
 import type { GateFixed, GateInput, GateOutput } from './sceneTasks'
 import { GATE_NATURES } from './sceneTasks'
+
+/**
+ * 算關係看的狀態（待修 #26）：草稿自己生了人（changes 有 actor.add；例：打工第一次上班才生的雇主）時，鏈開始時的狀態裡還沒有他，
+ * 算關係會看不到。這時換成「套過草稿的變更」的一份：套用時算關係交的變更本來就接在草稿的變更後面，所以人選、描述、親密度的夾值照那個時候的狀態算才對。
+ * 草稿沒有生人是原本的狀態（不複製）。套不起來（變更只在真正套用時才有的前提）退回原本的狀態。同一份草稿與同一份狀態只算一次。
+ */
+const castStates = new WeakMap<ReportDraft, { state: GameState; at: GameState }>()
+export function castStateOf(k: Kernel, state: GameState, draft: ReportDraft): GameState {
+  if (!draft.changes.some((c) => c.op === 'actor.add')) return state
+  const hit = castStates.get(draft)
+  if (hit && hit.state === state) return hit.at
+  let at = state
+  try {
+    at = clone(state)
+    k.changes.applyAll(at, clone(draft.changes))
+  } catch {
+    at = state
+  }
+  castStates.set(draft, { state, at })
+  return at
+}
 
 /** 這份報告有沒有要問 scene_gate 的場景（launch 的 scene 帶 gate: ai）。 */
 export const hasAiGate = (draft: ReportDraft): boolean => (draft.launch ?? []).some(isAiGate)
@@ -49,6 +70,12 @@ export function gateInput(k: Kernel, state: GameState, o: { cast: ActorId[]; tri
  */
 const leadsHere = (when: unknown, result: string): boolean => when === 'fail' || (when === 'always' && /^(fail|fumble)/.test(result))
 
+/**
+ * 任務點或任務選項寫的場景（origin.ext.quest；待修 0bu Q6）：場景有開出來，就是這個結果本來就走向它（`when` 對得上才會有這一筆 launch）。
+ * 不是失敗那一拍時，<trigger> 也要說一聲：只有結果的摘要，AI 看不出這一步是寫好要進場景的。事件的場景不加（成功那一拍照舊一個字不多）。
+ */
+const questLeads = (l: Launch, result: string): boolean => isRecord(l.origin?.ext) && typeof l.origin.ext.quest === 'string' && !/^(fail|fumble)/.test(result)
+
 /** 事件結算那一份報告帶的第一筆要問 scene_gate 的場景，換成 scene_gate 的輸入。 */
 export function eventGateInput(k: Kernel, state: GameState, draft: ReportDraft): GateInput {
   const l = (draft.launch ?? []).find(isAiGate)
@@ -61,9 +88,14 @@ export function eventGateInput(k: Kernel, state: GameState, draft: ReportDraft):
       ...(typeof spec.place === 'string' ? { place: spec.place } : {}), ...(Array.isArray(spec.with) ? { with: spec.with as string[] } : {}), ...(Array.isArray(spec.circles) ? { circles: spec.circles as string[][] } : {}),
     }
     : undefined
-  return gateInput(k, state, {
+  // 場景的對象可能是這份草稿自己請來的（任務場景的固定 NPC 經 director.cast 到場，actor.add 排在草稿的變更裡；待修 0bu Q7）：看套過草稿的狀態
+  const at = castStateOf(k, state, draft)
+  return gateInput(k, at, {
     cast: castOf(spec, state.pc),
-    trigger: { action: '事件', degree: draft.outcome.result, summary: draft.outcome.summary, ...(typeof spec.place === 'string' ? { place: spec.place } : {}), ...(leadsHere(spec.when, draft.outcome.result) ? { leads: true as const } : {}) },
+    trigger: {
+      action: '事件', degree: draft.outcome.result, summary: draft.outcome.summary, ...(typeof spec.place === 'string' ? { place: spec.place } : {}),
+      ...(leadsHere(spec.when, draft.outcome.result) ? { leads: true as const } : questLeads(l, draft.outcome.result) ? { leadsOk: true as const } : {}),
+    },
     forced: nature === 'forced', ...(fixed ? { fixed } : {}),
   })
 }
@@ -88,7 +120,7 @@ export function applyGate(k: Kernel, state: GameState, draft: ReportDraft, gate:
     if (!gate.enter || !gate.nature) { out.push(...thenOf(l.origin)); continue }
     const spec = l.setup as Record<string, unknown>
     const setup = { ...spec, nature: gate.nature, gate: 'fixed', ...(gate.goal ? { goal: gate.goal } : {}), ...(gate.circles ? { circles: gate.circles } : {}) } as SceneSetup
-    if (startProblems(k, state, setup).problems.length > 0) {
+    if (startProblems(k, castStateOf(k, state, draft), setup).problems.length > 0) {
       out.push({ ...l, setup: { ...spec, gate: 'fixed' } })
       continue
     }

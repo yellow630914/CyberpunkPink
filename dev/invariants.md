@@ -4186,3 +4186,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/shell/0bt-gate-leads.test.ts`、`engine/tests/features/0bt-quest-always-gate.test.ts`。
 
 | 2862 | **`when` 是 fail、或 always 而結果是失敗時，scene_gate 的 `<trigger>` 多一行「這一步寫好了：這個結果（失敗也算）本來就走向這一場，失敗本身不是不進的理由」**；成功與 `when: success` 的請求一字不變；`gate: ai` 照舊由 AI 判定，程式不替它決定；轉換器把場景標記拿掉後不留孤立的「：」「，」 | PROMPTS.md 5.5 節；DATA.md 第 4 節 when | `tests/shell/0bt-gate-leads.test.ts` |
+
+## 0bu（任務場景的 scene_gate 看得到對象；成功也說明這一步走向場景；dev/work/0bu-quest-gate-cast.md；不變式 2863）
+
+測試在 `engine/tests/shell/0bu-quest-gate-cast.test.ts`、`engine/tests/features/0bu-quest-gate-cast.test.ts`。
+
+| 2863 | **scene_gate 的輸入與套用都看套過草稿變更的狀態**：任務這一步才請到場的固定 NPC 也在 `<cast>`（名字、親密度、傾向標籤），AI 照 cast 寫的 circles 不被當成對象不在場而丟掉；**任務場景不是失敗的那一拍，`<trigger>` 帶「這一步寫好了：這個結果本來就走向這一場。」**；失敗照 0bt 的「失敗也算」；事件場景的成功一字不變；gate: ai 仍由 AI 判定 | PROMPTS.md 5.5 節 | `tests/shell/0bu-quest-gate-cast.test.ts` |
