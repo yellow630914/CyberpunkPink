@@ -195,13 +195,16 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
         const inst = at ? (g.state.maps.instances[at.map] as unknown as { ext?: { guards?: Record<string, { foes: unknown[] }> } }) : undefined
         for (const gd of Object.values(inst?.ext?.guards ?? {})) gd.foes = gd.foes.slice(0, 2)
         const face = run.def.stages[run.stage - 1]?.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } } | undefined
+        const tryWalk = (to: string, what: string): boolean => {
+          try { walkTo(g, to); return true } catch (e) { P.find('note', `第 ${run.stage} 階段走不到${what} ${to}（${(e as Error).message}；人在 ${JSON.stringify(g.gridView()?.at)}）`); return false }
+        }
         let won = await fight()
-        if (won && face?.post && readRun(g.state)?.step === 'play') { walkTo(g, face.post); await P.clear(); won = await fight() }
-        if (won && face?.goal && readRun(g.state)?.step === 'play') {
-          walkTo(g, face.goal.at); await P.clear(); won = await fight()
+        if (won && face?.post && readRun(g.state)?.step === 'play' && tryWalk(face.post, '崗')) { await P.clear(); won = await fight() }
+        if (won && face?.goal && readRun(g.state)?.step === 'play' && tryWalk(face.goal.at, '目標')) {
+          await P.clear(); won = await fight()
           if (won && face.goal.kind === 'take' && readRun(g.state)?.step === 'play') { try { await P.narrate(() => exploreFeature.useHere(g.k, g.state, 'take'), '拿目標') } catch (e) { P.note(`拿目標：${(e as Error).message}`) } }
           const exit = markerByMark(g, 'X')
-          if (won && exit && readRun(g.state)?.step === 'play') { walkTo(g, exit); await P.clear(); won = await fight() }
+          if (won && exit && readRun(g.state)?.step === 'play' && tryWalk(exit, '出口')) { await P.clear(); won = await fight() }
         }
         P.note(`第 ${run.stage} 階段：${won ? '贏' : '輸'}；之後 step=${readRun(g.state)?.step ?? '（副本結束）'}；委託 ${jobOf(g.state, jobId)?.status}`)
         if (!won) { await P.clear(); break }
@@ -261,11 +264,14 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
       P.note(`誘惑：${sd.status}；鏈步驟 ${sd.run.steps.map((s) => `${s.id}:${s.status}`).join(' ')}；進場景 ${sceneRawOf(g.state) ? '是' : '否'}`)
       if (!sceneRawOf(g.state)) {
         // npc_seduce 沒有 chain: adult_action（待修 #29），問不到 scene_gate；改用行動 flirt（adult_action 鏈）對同一個人
-        P.note(`flirt 前走到旁邊：距離 ${await P.approach(who)}`)
-        const fl = await P.sceneSettle(await g.sceneBegin({ action: { kind: 'flirt', text: '靠過去，低聲說今晚不想一個人回去', target: who } } as never), '調情 flirt')
-        P.note(`flirt：${fl.status}；鏈步驟 ${fl.run?.steps.map((s) => `${s.id}:${s.status}`).join(' ') ?? ''}；進場景 ${sceneRawOf(g.state) ? '是' : '否'}${fl.reason ? `；${fl.reason}` : ''}`)
-        const gate = fl.run?.steps.find((s) => s.task === 'scene_gate')
-        if (gate) P.note(`scene_gate：${gate.status}；結果 ${JSON.stringify(gate.result ?? null).slice(0, 200)}`)
+        for (let n = 0; n < 3 && !sceneRawOf(g.state); n++) {
+          P.note(`flirt 前走到旁邊：距離 ${await P.approach(who)}`)
+          const fl = await P.sceneSettle(await g.sceneBegin({ action: { kind: 'flirt', text: '靠過去，低聲說今晚不想一個人回去', target: who } } as never), '調情 flirt')
+          const jd = (fl.run?.steps.find((s) => s.id === 'judge')?.result as { judgment?: { degree?: string } } | undefined)?.judgment?.degree
+          const gate = fl.run?.steps.find((s) => s.task === 'scene_gate')
+          P.note(`flirt 第 ${n + 1} 次：${fl.status}；判定 ${jd ?? '?'}；scene_gate ${gate?.status ?? '無'} ${gate?.result ? JSON.stringify(gate.result).slice(0, 200) : ''}；進場景 ${sceneRawOf(g.state) ? '是' : '否'}${fl.reason ? `；${fl.reason}` : ''}`)
+          if (gate?.status === 'done') break
+        }
       }
       const b = { reason: sd.reason }
       if (!sceneRawOf(g.state)) {

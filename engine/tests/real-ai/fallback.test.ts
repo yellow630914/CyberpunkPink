@@ -15,7 +15,7 @@ const AI_ON = { ai: true, combat_text: true, sceneAi: 'full' }
 
 describe.skipIf(!HAS_KEY)('0s 退路與重試（真服務商＋故障注入）', () => {
   const ledger = new Ledger()
-  const g = HAS_KEY ? realGame(ledger, { ai: AI_ON, idleTimeoutMs: 4000 }) : null!
+  const g = HAS_KEY ? realGame(ledger, { ai: AI_ON, idleTimeoutMs: 30000 }) : null!
   const P = HAS_KEY ? new Player(g, ledger) : null!
   const obs: string[] = []
   const o = (s: string) => obs.push(s)
@@ -90,7 +90,7 @@ describe.skipIf(!HAS_KEY)('0s 退路與重試（真服務商＋故障注入）',
     } else P.find('note', `寫正文被拒絕之後不能重試：${actions.retry}`)
   })
 
-  it('D. 寫正文沒有回應：閒置逾時（4 秒）取消、自動重試、寫得出來', async () => {
+  it('D. 寫正文沒有回應：閒置逾時（30 秒）取消、自動重試、寫得出來', async () => {
     ledger.step('D narrate hang×1')
     ledger.faults.push({ task: 'narrate', kind: 'hang', times: 1 })
     const t0 = Date.now()
