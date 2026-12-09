@@ -148,6 +148,7 @@ import { debriefOf } from '../lib/scene/sceneView'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
+import { withoutPassers } from '../lib/peopleView'
 import { LOG_HIDDEN_ACTIONS, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
@@ -340,7 +341,9 @@ export const useEngine = defineStore('engine', () => {
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
   let promptsetNow: unknown
   const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = false): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(!formal && demo ? [demoStartFeature()] : []), ...features], content: [...(formal ? FORMAL_CONTENT : demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
-  const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); return g }
+  // 最後一次交給引擎的 AI 設定（引擎的形狀；setAi 時存）：換世界、開新局重建 Game 時一併補上，任務指到哪個來源、AI 總開關才不會退回預設（待修清單 0a）
+  let aiNow: Record<string, unknown> | null = null
+  const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); if (aiNow !== null) g.setAiSettings(JSON.parse(JSON.stringify(aiNow))); return g }
   /** 現在這個引擎載的世界（開新局可以換；讀檔照存檔記的換）。一開始是示意世界：沒有主角的墊底引擎與測試用它，畫面開新局時預設換成正式世界 */
   const worldKind = ref<WorldKind>('demo')
   let game = build()
@@ -517,7 +520,7 @@ export const useEngine = defineStore('engine', () => {
     if (!r) return
     opinionEnd.value = {
       seq: ++endSeq, action: r.action ?? '', outcome: r.outcome.result, summary: r.outcome.summary, beats: r.timeline.map((b) => b.text),
-      changes: game.k.changes.describe(game.state, r.changes).filter((l) => l.trim() !== ''), war: warMemo.value ? structuredClone(warMemo.value) : null, launched: (r.launch?.length ?? 0) > 0,
+      changes: describeChanges(game.state, r.changes).filter((l) => l.trim() !== ''), war: warMemo.value ? structuredClone(warMemo.value) : null, launched: (r.launch?.length ?? 0) > 0,
     }
   }
   function rememberLive(): void {
@@ -557,12 +560,14 @@ export const useEngine = defineStore('engine', () => {
   game.subscribe(onCommit)
   game.onLive(onLive)
 
+  /** 一份報告轉成日誌的一筆卡（變動標籤用名稱）：事件視窗的結果卡用 */
+  const logEntry = (r: Report): EngineLogEntry => logEntryOf(r, (c: Change[]) => describeChanges(game.state, c), placeName)
   const hasCharacter = computed(() => state.value.pc !== null)
   const pc = computed<Actor | null>(() => (state.value.pc === null ? null : state.value.actors[state.value.pc] ?? null))
   const money = computed(() => ({ cred: state.value.money.cred, cash: state.value.money.cash }))
   const timeLabel = computed(() => `${String(state.value.time.hour).padStart(2, '0')}:${String(state.value.time.minute).padStart(2, '0')}`)
   const log = computed<EngineLogEntry[]>(() => {
-    const describe = (c: Change[]): string[] => game.k.changes.describe(state.value, c)
+    const describe = (c: Change[]): string[] => describeChanges(state.value, c)
     // 走路（grid.move）每一步都是一份報告，不放進紀錄（位置與時間在狀態列；到了哪、碰到什麼事各有自己的報告）
     return state.value.reports.filter((r) => r.action === undefined || !LOG_HIDDEN_ACTIONS.has(r.action)).map((r) => logEntryOf(r, describe, placeName)).reverse()
   })
@@ -643,6 +648,8 @@ export const useEngine = defineStore('engine', () => {
     return () => {
       clearQueued()
       game = prev.game
+      // 換走的這段時間設定可能改過：換回來的那一個引擎也補上最後一次的 AI 設定
+      withSceneMode(game)
       packsKey = prev.packsKey
       demoOn = prev.demoOn
       worldKind.value = prev.kind
@@ -961,7 +968,9 @@ export const useEngine = defineStore('engine', () => {
   const textIdle = async (): Promise<void> => { await game.textIdle(); refreshLive() }
 
   function setAi(ui: Partial<UiAiFields>): void {
-    game.setAiSettings(aiSettingsFromUi(ui))
+    const raw = aiSettingsFromUi(ui)
+    aiNow = { ...(aiNow ?? {}), ...(JSON.parse(JSON.stringify(raw)) as Record<string, unknown>) }
+    game.setAiSettings(raw)
     aiTick.value++
   }
   /** 換一組來源：存進 localStorage（存不了回 false，這一次照樣用得到）、過 sanitizeSources 交給引擎。 */
@@ -1227,7 +1236,7 @@ export const useEngine = defineStore('engine', () => {
     /** 戰報卡的欄位（評價、體悟、關係、餘韻、AI 的正文、每個對象各一列）；還沒有結束是 null */
     debrief: (): Debrief | null => {
       const r = sceneEnded.value
-      return r ? debriefOf(r, (c) => game.k.changes.describe(state.value, c), (fit) => ratingOf(sceneRules(game.k), fit).name, (id) => state.value.actors[id]?.name ?? id) : null
+      return r ? debriefOf(r, (c) => describeChanges(state.value, c), (fit) => ratingOf(sceneRules(game.k), fit).name, (id) => state.value.actors[id]?.name ?? id) : null
     },
     clearEnded(): void { sceneEnded.value = null; sceneNotices.value = [] },
     /** 玩家的一步（Game.sceneStep；給 stop 就是結束） */
@@ -1337,6 +1346,25 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 內容的名字（道具、狀態……；顯示用，查內容不是規則）；查不到是 undefined */
   const contentName = (kind: string, id: string): string | undefined => game.k.content.get<{ id: string; name?: string }>(kind, id)?.name
+  /** 背包裡的東西可能是物品、設計圖、零件、SKIN、構裝、機甲武器：先查常見的幾種，再掃其他種類；都沒有名字就退回 id */
+  const ITEM_KINDS = ['item', 'blueprint', 'part', 'skin', 'construct', 'mech_weapon'] as const
+  function stackName(id: string): string {
+    for (const kind of ITEM_KINDS) { const n = game.k.content.hasKind(kind) ? contentName(kind, id) : undefined; if (n) return n }
+    for (const kind of game.k.content.kindIds()) { const n = contentName(kind, id); if (n) return n }
+    return id
+  }
+  /**
+   * 報告變更的每一行（引擎的 k.changes.describe）；引擎寫「得到 id ×n」的那一類（op item）換成名稱，其他行照引擎的。
+   * 順序與引擎一致（每筆各自描述，沒有字的略過）。
+   */
+  function describeChanges(s: GameState, changes: readonly Change[]): string[] {
+    const out: string[] = []
+    for (const c of changes) {
+      if (c.op === 'item' && typeof c.id === 'string' && typeof c.qty === 'number') { out.push(`${c.qty > 0 ? '得到' : '失去'} ${stackName(c.id)} ×${Math.abs(c.qty)}`); continue }
+      out.push(...game.k.changes.describe(s, [c]))
+    }
+    return out
+  }
 
 
   // ---- 裝備與背包（EQUIPMENT；dev/work/M1b-ui-gear.md）：全部轉接 features/gear，畫面不自己判斷 ----
@@ -2501,7 +2529,7 @@ export const useEngine = defineStore('engine', () => {
     /** 這個位置、時段與星期對得上出沒表的人（引擎的 npcsHere） */
     here: (): Npc[] => { void state.value; return npcsHere(game.k, game.state) },
     /** 附近的人（引擎的 nearbyPeople）：near 是相鄰而且現在有事可做的，folded 是其他看得到的人（寫原因、帶「走過去」）；名單、順序、原因都是引擎的 */
-    nearby: (): { near: NearbyPerson[]; folded: NearbyPerson[] } => { void state.value; return nearbyPeople(game.k, game.state) },
+    nearby: (): { near: NearbyPerson[]; folded: NearbyPerson[] } => { void state.value; return withoutPassers(nearbyPeople(game.k, game.state)) },
     /** 遠端傳訊的選單（關係頁的「傳訊」）：每一項能不能做、原因、DC、成功率；話題帶 topic（任務話題由 quest.talk 帶 remote 做） */
     messageOptions: (id: string): MessageView[] => { void state.value; return messageOptions(game.k, game.state, id) },
     /** 送出一則傳訊（傳訊聊天、問近況、約見面；約見面的 where 是街區 id，不給就是現在站的街區）：被擋下的原因是引擎的 */
@@ -2581,7 +2609,7 @@ export const useEngine = defineStore('engine', () => {
     talkLog: (id: string, limit = 12): EngineLogEntry[] => {
       void state.value
       return game.state.reports.filter((r) => r.args?.target === id && r.action !== 'ui.legacy' && r.action !== TEXT_FILL).slice(-limit)
-        .map((r) => logEntryOf(r, (c: Change[]) => game.k.changes.describe(game.state, c), placeName))
+        .map((r) => logEntryOf(r, (c: Change[]) => describeChanges(game.state, c), placeName))
     },
     /** 名冊：容量、成員（出場費、忠誠、有空沒有）、候選人、同行 */
     roster: () => { void state.value; return rosterView(game.k, game.state) },
@@ -3690,6 +3718,8 @@ export const useEngine = defineStore('engine', () => {
   const ai = {
     /** AI 總開關（引擎的設定） */
     enabled: (): boolean => { void aiTick.value; return game.settings.ai },
+    /** 各任務現在指到哪個來源（引擎設定的 src；任務 id → 來源名，沒指的不在表裡）：測試與設定頁核對用 */
+    taskSources: (): Record<string, string> => { void aiTick.value; return { ...game.settings.src } },
     /** 這個判讀現在會不會問 AI（總開關與該判讀的開關都開；引擎的 intentOn） */
     intentOn: (id: string): boolean => { void aiTick.value; return game.settings.ai && intentOn(game.settings, id) },
     /** 這一槽現在會不會問 AI（總開關、該槽的開關與舊的背景開關都開；引擎的 textOn） */
@@ -4120,5 +4150,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

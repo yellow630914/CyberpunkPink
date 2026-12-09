@@ -84,9 +84,9 @@ describe('B10 經濟：合夥、黑市、洗錢、長期折扣、平台、拍賣
 })
 
 describe('B8 人：近況、路人、韌體、警衛陣營', () => {
-  it('路人有名稱；NearbyPeople 把路人收成一列', () => {
+  it('路人有名稱（地圖照畫）；NearbyPeople 不列路人（FIX-ui-1 的 0v）', () => {
     expect(ROLE_NAME.passerby).toBeTruthy()
-    expect(code(nearbySrc)).toMatch(/passer/)
+    expect(code(nearbySrc)).not.toMatch(/passer/)
   })
   it('PeoplePanel：換韌體走 home.reflash，雇警衛可選陣營走 home.factions；不顯示 spy', () => {
     const c = code(peopleSrc)

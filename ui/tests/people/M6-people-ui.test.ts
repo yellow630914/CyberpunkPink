@@ -21,7 +21,7 @@ import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo
 import NearbyPeople from '../../src/components/people/NearbyPeople.vue'
 import GridMap from '../../src/components/GridMap.vue'
 import SpiritSub from '../../src/components/garage/SpiritSub.vue'
-import { NO_PERSON_SCREEN, PERSON_USE_ROUTES, approachTarget, gridTokens, messageRows, personCells, roleName, tokenKindOf, usePerson, walkToApproach } from '../../src/lib/peopleView'
+import { NO_PERSON_SCREEN, PERSON_USE_ROUTES, withoutPassers, approachTarget, gridTokens, messageRows, personCells, roleName, tokenKindOf, usePerson, walkToApproach } from '../../src/lib/peopleView'
 import { SPIRIT_MUTE, spiritRow } from '../../src/lib/garageView'
 import { markerLayout, markersOf } from '../../src/lib/questView'
 import homeScreenSrc from '../../src/screens/HomeScreen.vue?raw'
@@ -170,15 +170,14 @@ describe('附近的人（NearbyPeople；不變式 1348）', () => {
     }
     // 順序照引擎給的（near 在前、folded 在後；同一份陣列順著 v-for）
     expect(nearbySrc).toContain('v-for="p in list.near"')
-    // 收起來的名單照引擎的順序，只分成「有名字的」與「路人」兩組（splitPassers，M7-ui-gaps）
-    expect(nearbySrc).toContain('splitPassers(list.value.folded)')
-    expect(nearbySrc).toContain('v-for="p in named"')
+    // 收起來的名單照引擎的順序；無名路人在 store 的 people.nearby 就拿掉了（FIX-ui-1 的 0v）
+    expect(nearbySrc).toContain('v-for="p in list.folded"')
   })
 
   it('真引擎：people.nearby() 就是引擎的 nearbyPeople（示意世界、另一個引擎讀同一份存檔）', () => {
     const { e } = start()
     const g = oracle(e)
-    expect(e.people.nearby()).toEqual(nearbyPeople(g.k, g.state))
+    expect(e.people.nearby()).toEqual(withoutPassers(nearbyPeople(g.k, g.state)))
     // 「走過去」的入口也是引擎的 approachOf：不在格子圖上是 null
     expect(e.world.approach([0, 0])).toBe(e.world.grid() ? e.world.approach([0, 0]) : null)
   })

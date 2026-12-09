@@ -12,6 +12,11 @@ export function entryRedirect(to: { path: string; query: Record<string, unknown>
   return '/title'
 }
 
+/** 讀檔成功之後要去哪：人在標題畫面（還沒有在局裡的頁面）就導到主遊戲畫面；在遊戲中讀檔維持原處（null）。待修清單 0l */
+export function afterLoadTarget(path: string): string | null {
+  return path === '/title' ? '/' : null
+}
+
 /** 註冊進場守衛；hasGame 每次導向時才問（讀檔、開新局之後就變了） */
 export function installEntryGuard(r: Router, hasGame: () => boolean): void {
   r.beforeEach((to) => entryRedirect(to, hasGame()) ?? true)

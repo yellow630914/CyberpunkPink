@@ -11,6 +11,8 @@ import { useSaves } from '../stores/saves'
 import { useUi } from '../stores/ui'
 import { snapshotUse } from '../lib/save'
 import { useGuides } from '../lib/useGuides'
+import { afterLoadTarget } from '../lib/entry'
+import { useRouter } from 'vue-router'
 
 /**
  * 讀檔與存檔（UI 第 15 節、樣稿 docs/mockups/title.html 的「讀檔」「回退與快照」）。
@@ -22,6 +24,7 @@ const g = useGame()
 const sv = useSaves()
 const eng = useEngine()
 const ui = useUi()
+const router = useRouter()
 useGuides().trigger('g_save')
 const tab = ref(props.tab ?? 'slots')
 const TABS = [{ id: 'slots', label: '存檔' }, { id: 'io', label: '匯出與匯入' }, { id: 'snap', label: '委託副本的快照' }, { id: 'log', label: '紀錄的回退' }]
@@ -35,7 +38,14 @@ function save(i: number, confirmed = false) {
   clash.value = null
   const e = sv.saveTo(i); ui.toast(e ?? `存到了第 ${i + 1} 格。`, e ? 'warn' : 'info')
 }
-function load(list: 'slots' | 'autos', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info') }
+/** 讀檔成功：在標題畫面讀的，關掉對話框、導到遊戲畫面；在遊戲中讀的維持原處（待修清單 0l） */
+function landed() {
+  const to = afterLoadTarget(router?.currentRoute.value.path ?? '')
+  if (to === null) return
+  ui.closeAll()
+  void router?.push(to)
+}
+function load(list: 'slots' | 'autos', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 function exportFile() {
   const blob = new Blob([sv.pack('手動').raw], { type: 'application/json' })
   const a = document.createElement('a')
@@ -51,6 +61,7 @@ async function importFile(e: Event) {
   importError.value = err
   if (!err) ui.toast(`讀了「${f.name}」。`)
   ;(e.target as HTMLInputElement).value = ''
+  if (!err) landed()
 }
 const snaps = computed(() => [...g.snapshots].reverse())
 function useSnap(id: string) {

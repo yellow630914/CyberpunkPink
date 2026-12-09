@@ -5,7 +5,7 @@ import ScanDialog from '../dialogs/ScanDialog.vue'
 import LogLiveText from './LogLiveText.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { logEntryOf, type EngineLogEntry } from '../lib/engineView'
+import type { EngineLogEntry } from '../lib/engineView'
 
 /**
  * 事件視窗的內容（UI.md 3.1 節；EVENTS 3.6 節）：正文、登場的人、選項（選不了的灰掉並寫引擎的原因；有檢定的寫基本功、難度、成功率、誰擲）、
@@ -34,7 +34,7 @@ const why = computed(() => e.judgeWhy)
 /** 這一步提交的報告裡的事件那一份（擲骰與結果）轉成要顯示的卡 */
 function cardOf(reports: Report[] | undefined): EngineLogEntry | null {
   const r = reports?.find(x => x.action?.startsWith('event.')) ?? reports?.[0]
-  return r ? logEntryOf(r) : null
+  return r ? e.logEntry(r) : null
 }
 async function choose(id: string) {
   const r = await e.event.choose(id)

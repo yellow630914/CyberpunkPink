@@ -363,10 +363,8 @@ export function messageRows(list: MessageView[]): MessageRow[] {
   }))
 }
 
-/** 收起來的名單分兩組：有名字的人與路人（只分組，順序照引擎給的） */
-export function splitPassers(folded: readonly NearbyPerson[]): { named: NearbyPerson[]; passers: NearbyPerson[] } {
-  const named: NearbyPerson[] = []
-  const passers: NearbyPerson[] = []
-  for (const p of folded) (p.role === PASSER_ROLE ? passers : named).push(p)
-  return { named, passers }
+/** 附近的人清單不列無名路人（使用者裁決 2026-12-07；地圖照畫，引擎的 gridView.people 不動）：順序照引擎給的 */
+export function withoutPassers<T extends { near: readonly NearbyPerson[]; folded: readonly NearbyPerson[] }>(list: T): { near: NearbyPerson[]; folded: NearbyPerson[] } {
+  const keep = (p: NearbyPerson): boolean => p.role !== PASSER_ROLE
+  return { near: list.near.filter(keep), folded: list.folded.filter(keep) }
 }
