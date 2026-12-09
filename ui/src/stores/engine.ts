@@ -220,7 +220,7 @@ export interface EndRecord {
 /** 住處的抬頭（引擎的住處與押金、欠繳）：哪一間、週租、押金、欠了幾週、鎖了沒有 */
 export interface HomeView { id: string; name: string; rent: number; level: Level; deposit: number; pool: 'cred' | 'cash'; arrears: number; locked: boolean; lockWeeks: number }
 /** 內容裡的一處住處：押金照引擎的規則（週租 × 週數）；block_reason 是現在租不了的原因（引擎的 rentBlock），租得了是 null */
-export interface ResidenceView { id: string; name: string; rent: number; level: Level; deposit: number; pools: Array<'cred' | 'cash'>; block: string | null; block_reason: string | null }
+export interface ResidenceView { id: string; name: string; rent: number; level: Level; deposit: number; pools: Array<'cred' | 'cash'>; block: string | null; block_reason: string | null; /** 這一處就是現在的家（引擎 listings 的 current） */ current: boolean }
 
 const EFFECT_PARAMS = paramIndex(PARAM_TABLE_LIST)
 export const useEngine = defineStore('engine', () => {
@@ -578,7 +578,7 @@ export const useEngine = defineStore('engine', () => {
    */
   const archived = computed<LogArchiveEntry[]>(() => { void state.value; return game.logArchive().entries })
   /** 封存的紀錄畫成的列（新的在前；過濾與 log 一樣） */
-  const archivedRows = computed<ArchiveRow[]>(() => archiveRows(archived.value, placeName))
+  const archivedRows = computed<ArchiveRow[]>(() => archiveRows(archived.value, placeName, state.value.reports[0]?.location))
   /** 存檔裡記得到的用量（引擎的 logUsage：完整的報告、封存的、合計；失敗的請求不在裡面，完整的帳在 AI 工坊的用量） */
   const usage = computed<LogUsage>(() => { void state.value; return game.logUsage() })
   /** 現在的「完整保留最近幾則日誌」（引擎夾過的值） */
@@ -1782,6 +1782,8 @@ export const useEngine = defineStore('engine', () => {
     /** 走：一個方向（一格）或一個目的地（照最短路走，遇到事情就停）。被擋下回傳引擎的原因。 */
     walk(to: GridDir | [number, number]): { ok: boolean; reason?: string } {
       const r = game.gridMove(to)
+      // 走路不經過 run()：任務鏈列的步驟複本與狀態在這裡同步（換鏈時拿舊步驟問新鏈的 U28 由 run() 的同步段處理，這裡不換鏈）
+      refresh()
       if (r.status === 'refused') return { ok: false, reason: r.reason ?? '現在走不了。' }
       return { ok: true }
     },
@@ -2297,9 +2299,10 @@ export const useEngine = defineStore('engine', () => {
     /** 內容裡的住處與現在租不租得了（原因是引擎的）；押金是引擎的 depositOf */
     residences: (): ResidenceView[] => {
       void state.value
+      const main = game.state.ext.home ? homeFx.readHome(game.state).main : null
       return game.k.content.list<ResidenceEntry>('residence').map((r) => ({
         id: r.id, name: r.name, rent: r.rent, level: r.level, deposit: depositOf(game.k, r), pools: residencePools(r),
-        block: game.k.content.get<{ id: string; name?: string }>('block', r.block)?.name ?? null, block_reason: rentBlock(game.k, game.state, r.id),
+        block: game.k.content.get<{ id: string; name?: string }>('block', r.block)?.name ?? null, block_reason: rentBlock(game.k, game.state, r.id), current: main === r.id,
       }))
     },
     leaveBlock: (): string | null => { void state.value; return leaveBlock(game.k, game.state) },

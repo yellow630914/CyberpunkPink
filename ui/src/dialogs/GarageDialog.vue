@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../lib/gearView'
 import { brandName } from '../lib/displayName'
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
@@ -61,7 +62,7 @@ const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?
       <template v-else>
         <div class="grid2 cards">
           <article v-for="v in shop.vehicles" :key="v.id" class="panel cut pad veh" :data-vehicle="v.id">
-            <div class="vh"><GradeBadge :grade="(v.grade as Grade)" /><b class="t-card">{{ v.name }}</b><span class="tag">{{ brandName(v.brand) }}</span><span class="tag">{{ className(v.class) }}</span></div>
+            <div class="vh"><GradeBadge :grade="(v.grade as Grade)" /><b class="t-card">{{ withoutGradeMark(v.name, v.grade) }}</b><span class="tag">{{ brandName(v.brand) }}</span><span class="tag">{{ className(v.class) }}</span></div>
             <p v-for="(t, i) in traitLines(v.traits)" :key="i" class="t-fine">{{ t }}</p>
             <div class="grid2" style="--col-min: 130px">
               <div v-if="v.seats" class="kv"><span>座位</span><b>{{ v.seats }}</b></div>

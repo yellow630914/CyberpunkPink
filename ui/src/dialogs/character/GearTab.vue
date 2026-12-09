@@ -9,7 +9,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { partTypeName } from '@engine/src'
 import { weightText } from '../../lib/craftView'
-import { bagEntries, slotName, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponLines, withOtherKinds } from '../../lib/gearView'
+import { bagEntries, withoutGradeMark, slotName, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponLines, withOtherKinds } from '../../lib/gearView'
 import type { GearCell, GearGroupId } from '../../lib/gearView'
 
 /**
@@ -128,7 +128,7 @@ function setCoat(coat: 'open' | 'closed') {
       <template v-if="sel?.kind === 'quick'">
         <p class="h">快取格・第 {{ sel.index + 1 }} 格</p>
         <template v-if="selQuick?.item">
-          <div class="dh"><ItemSlot :item="selQuick.item" size="md" inert /><div><h3 :style="{ color: `var(--g${selQuick.item.grade})` }">{{ selQuick.item.name }}</h3><GradeBadge :grade="selQuick.item.grade" /></div></div>
+          <div class="dh"><ItemSlot :item="selQuick.item" size="md" inert /><div><h3 :style="{ color: `var(--g${selQuick.item.grade})` }">{{ withoutGradeMark(selQuick.item.name, selQuick.item.grade) }}</h3><GradeBadge :grade="selQuick.item.grade" /></div></div>
         </template>
         <div v-else class="empty-note">這一格是空的。</div>
         <p class="h mt">背包裡能放進來的</p>
@@ -150,7 +150,7 @@ function setCoat(coat: 'open' | 'closed') {
             <ItemSlot :item="selEntry.slotItem" size="md" inert />
             <div>
               <div class="k">{{ selEntry.type }}<template v-if="selEntry.brand">・{{ selEntry.brand }}</template></div>
-              <h3 :style="{ color: `var(--g${selEntry.grade})` }">{{ selEntry.name }}</h3>
+              <h3 :style="{ color: `var(--g${selEntry.grade})` }">{{ withoutGradeMark(selEntry.name, selEntry.grade) }}</h3>
               <div class="chips">
                 <GradeBadge :grade="selEntry.grade" />
                 <span v-if="selEntry.legal !== '自由'" class="tag warn">{{ selEntry.legal }}</span>
