@@ -5,6 +5,7 @@
 //   一件的點數＝價錢 ÷ gear_point_price 進位、最少 1（設計圖用 productPrice 配 stock）；數量是 1 以上的整數，點數乘數量。
 //   提交時：東西放進背包（設計圖的成品帶完整的零件，每一件各一疊、各有編號）；能穿的衣服、護甲、襪與武器直接穿上、帶上（FIX-wear；dev/adr/0077：
 //   白給的衣服先穿，選的接著放，同一格以後放的為準；放不下的留在背包），其餘由玩家在遊戲裡整理。
+//   白給的 SKIN（預設化身）開局穿上（actor.ext.deck.skin；FIX-ui-3 0aa）；選的飾品不自動戴（維持現狀）。
 // 出身的 kit_free（內容 origin 多讀 kit_free: [{ id, qty? }]）也由這裡給：不花點數，不檢查等級與類別；認不得的 id（構裝、SKIN……）留給別人。
 
 import type { BlueprintEntry, Change, FactionEntry, GameState, ItemEntry, Kernel, OriginEntry } from '../../core'
@@ -178,6 +179,14 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   // 開局就穿著、帶著（FIX-wear；dev/adr/0077；CHARACTER 2.2 節「一開場就有衣服穿」）：白給的衣服先穿，這次選的衣服、護甲、武器、襪接著放，
   // 同一格以後放的為準；東西已經在背包裡（上面的 item 變更在前），gear.slot 驗得過
   changes.push(...wearChanges([...kitWear, ...pickWear], PC))
+  // 開局穿上預設化身（FIX-ui-3 0aa；dev/adr/0077 的後續）：白給的 SKIN（出身的 skin_default_avatar；item 變更由 features/deck 給）第一套穿上，
+  // 也就是 actor.ext.deck.skin。這裡只認 ext 的格式（deck 的 DeckExt：slots、scripts、skin），不 import deck；已經穿著 SKIN 的不蓋掉
+  const skin = kitOf(k, d).map((e) => e.id).find((id) => k.content.hasKind('skin') && k.content.has('skin', id))
+  if (skin) {
+    const cur = p.state.actors[PC]?.ext.deck
+    const base = isRecord(cur) ? cur : {}
+    if (base.skin === undefined) changes.push({ op: 'actor.ext', id: PC, key: 'deck', value: { ...base, slots: Array.isArray(base.slots) ? base.slots : [], scripts: Array.isArray(base.scripts) ? base.scripts : [], skin } })
+  }
   if (took.length === 0 && changes.length === 0 && d.gear === undefined) return
   // 草稿沒給選的東西（舊的給法）時只給出身白給的，不回答點數（花了幾點照 gearSpent）
   return { took, blocks, ...(d.gear !== undefined ? { points } : {}), changes, owned }
@@ -195,9 +204,14 @@ interface CatalogRowLike {
   points: number
   category: string
   slots?: string[]
+  /** 曝露度 0～3（服裝物品與護甲設計圖寫了數字的；FIX-ui-3 0c，建角清單的排序與篩選用） */
+  exposure?: number
   block: string | null
 }
 interface CatalogPayloadLike { state: GameState; draft: DraftLike; limits: LimitsLike }
+
+/** 目錄列上的曝露度：0～3 的整數才給（'from_skin' 與沒寫的不給）。 */
+const exposureOf = (raw: unknown): { exposure?: number } => (typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw <= 3 ? { exposure: raw } : {})
 
 /**
  * 掛點 creation.catalog 的回答：物品（類別要在 gear_kinds 裡、不是藥、不是成人道具、等級在 gear_grade_max 以內、沒寫 creation: false）與武器、護甲的設計圖（要有完整的原廠組合）。
@@ -209,7 +223,7 @@ export function catalogAnswer(k: Kernel, p: CatalogPayloadLike): { gear: Catalog
     for (const it of k.content.list<ItemEntry & { adult?: unknown; available?: unknown; creation?: unknown; brand?: unknown }>('item')) {
       if (it.creation === false || it.category === 'drug' || it.adult === true || !p.limits.gearKinds.includes(it.category) || it.grade > p.limits.gearGradeMax) continue
       const price = it.price ?? 0
-      gear.push({ id: it.id, name: it.name, desc: it.desc, grade: it.grade, brand: typeof it.brand === 'string' ? it.brand : '', price, points: gearPointsOf(price, p.limits), category: it.category, ...clothingSlots(it), block: availableBlock(k, p.draft, it) })
+      gear.push({ id: it.id, name: it.name, desc: it.desc, grade: it.grade, brand: typeof it.brand === 'string' ? it.brand : '', price, points: gearPointsOf(price, p.limits), category: it.category, ...clothingSlots(it), ...exposureOf((it as { exposure?: unknown }).exposure), block: availableBlock(k, p.draft, it) })
     }
   }
   if (k.content.hasKind('blueprint')) {
@@ -220,7 +234,7 @@ export function catalogAnswer(k: Kernel, p: CatalogPayloadLike): { gear: Catalog
       const price = productPrice(k.content, bp.id)
       gear.push({
         id: bp.id, name: bp.name, desc: bp.desc, grade: bp.grade, brand: bp.brand, price, points: gearPointsOf(price, p.limits), category: bp.kind,
-        slots: bp.kind === 'weapon' ? (bp.carry ? [bp.carry] : []) : [...(bp.covers ?? [])], block: availableBlock(k, p.draft, bp as { available?: unknown }),
+        slots: bp.kind === 'weapon' ? (bp.carry ? [bp.carry] : []) : [...(bp.covers ?? [])], ...exposureOf((bp as { exposure?: unknown }).exposure), block: availableBlock(k, p.draft, bp as { available?: unknown }),
       })
     }
   }

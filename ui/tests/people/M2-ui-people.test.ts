@@ -160,8 +160,8 @@ describe('附近的人（引擎的 npcsHere）', () => {
     expect(mine).toEqual(ids(npcsHere(g.k, g.state)))
     expect(mine).toContain('npc_day')
     expect(mine).toContain('npc_run')
-    // 生成規則（8 位街坊、4 位行者）：固定 NPC 六位佔名額，其餘六位是生成的，也在名單上
-    expect(mine.filter((id) => id.startsWith('gen_'))).toHaveLength(6)
+    // 生成規則（8 位街坊、4 位行者）：固定 NPC 不佔名額（ADR 0078），十二位都是生成的，也在名單上
+    expect(mine.filter((id) => id.startsWith('gen_'))).toHaveLength(12)
   })
 
   it('晚上才在的人白天不在，天黑之後才出現；白天才在的人相反', async () => {

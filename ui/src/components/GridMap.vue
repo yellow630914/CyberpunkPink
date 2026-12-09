@@ -185,6 +185,12 @@ function over(e: MouseEvent) {
 .k-entrance { background: var(--tile-door); box-shadow: inset 0 0 0 2px var(--a); }
 .k-street { background: var(--tile-street); }
 .k-building { background: var(--tile-building); cursor: default; }
+/* 走不過去的格子（FIX-ui-3 0h；lib/worldView 的 BLOCKED_CELL）：水、掩體、窗、鎖著的門，各有自己的樣子，不能像地板 */
+.k-water { background: color-mix(in srgb, var(--net) 35%, var(--tile-building)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--net) 60%, transparent); cursor: default; }
+.k-cover { background: color-mix(in srgb, var(--tile-wall) 70%, var(--tile-street)); box-shadow: inset 0 0 0 2px var(--warn); cursor: default; }
+.k-window { background: var(--tile-building); box-shadow: inset 0 0 0 2px var(--b); cursor: default; }
+.k-locked { background: var(--tile-door); box-shadow: inset 0 0 0 2px var(--warn); border: 2px dashed var(--warn); }
+.k-locked .mk { color: var(--warn); }
 .k-hall { background: color-mix(in srgb, var(--tile-floor) 70%, var(--tile-street)); }
 .k-fac { background: var(--tile-fac); box-shadow: inset 0 -3px 0 var(--b); }
 .k-exit { background: var(--tile-street); box-shadow: inset 0 0 0 2px var(--b); }

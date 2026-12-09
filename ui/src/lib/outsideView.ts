@@ -4,7 +4,7 @@ import type { DeepView } from '@engine/src/features/deep'
 import type { ColonyView } from '@engine/src/features/colony'
 import type { CellOut } from './netrunView'
 import type { HereOption } from './here'
-import { sinkText } from './netrunView'
+import { sinkText, LINK_MARK, NODE_INFO } from './netrunView'
 
 /**
  * 牆外的檢視整理（M6-ui-outside）：把引擎的 reefView、wreckView、deepView、colonyView 排成畫面要的樣子。
@@ -137,6 +137,11 @@ export function colonyCell(x: number, y: number, grid: GridView, view: ColonyVie
   const f = view.ferry
   if (f?.rest && f.rest.sheet === grid.sheet && sameAt(f.rest.at, x, y)) return { kind: 'node', icon: COLONY_ICON.rest, tint: 'var(--ok)', title: '長休的地方', ...(f.rest.slept ? { mark: '✓' } : {}) }
   if (f?.stall && f.stall.sheet === grid.sheet && sameAt(f.stall.at, x, y)) return { kind: 'node', icon: COLONY_ICON.stall, tint: 'var(--ap)', title: '攤子' }
+  // 走不過去的鏈路與節點（單向、遭遇、機關；FIX-ui-3 0h）：照子網的畫法，不退回鏈路
+  const lm = LINK_MARK[kind]
+  if (lm) return { kind: kind === 'net_valve' ? 'valve' : 'bridge', mark: lm.mark, title: lm.title }
+  const ni = kind === 'net_foe' || kind === 'net_puzzle' ? NODE_INFO[kind] : undefined
+  if (ni) return { kind: 'node', icon: ni.icon, tint: ni.color, title: ni.name }
   return { kind: 'link' }
 }
 

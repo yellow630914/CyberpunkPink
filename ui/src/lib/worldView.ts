@@ -16,6 +16,21 @@ export interface CellInfo { kind: string; icon?: string; mark?: string; title?: 
 const KIND_STYLE: Record<string, string> = { wall: 'building', floor: 'street', ground: 'street', spot: 'street', door: 'door', crowd: 'street' }
 
 /**
+ * 走不過去的格子（引擎 CELL_TRAITS 裡 walk:false 的現實格子）一律要畫得出「擋住」的樣子，不能退回地板（FIX-ui-3 0h）。
+ * 名單是引擎的性質（畫面不判斷能不能走，只是每一種擋住的格子都有對應的畫法；測試 ui/tests/fix/FIX-ui-3.test.ts 對著引擎的表逐種檢查）。
+ * 每個地圖畫法（街區、車廂、家園、委託、要地）的最後一步都先問這張表，再退回自己的預設。
+ */
+export const BLOCKED_CELL: Readonly<Record<string, CellInfo>> = {
+  wall: { kind: 'wall' },
+  water: { kind: 'water', title: '水（過不去）' },
+  window: { kind: 'window', title: '窗' },
+  cover: { kind: 'cover', title: '掩體（過不去）' },
+  half_cover: { kind: 'cover', title: '半掩體（過不去）' },
+  door_locked: { kind: 'locked', mark: '鎖', title: '上鎖的門' },
+  furniture: { kind: 'building', title: '家具' },
+}
+
+/**
  * 車廂的格子（引擎的 ride 地圖：牆 wall、地板 floor、出入口 entry、座位 half_cover）換成畫面的樣式；沒看過的是空白。
  * 站在月台還是車廂由引擎的 gridView().sheet 決定，這裡只畫格子。
  */
@@ -25,7 +40,7 @@ export function rideCellOf(kind: string | null): CellInfo {
     case 'wall': return { kind: 'wall' }
     case 'entry': return { kind: 'door', title: '出入口（車門、月台入口）' }
     case 'half_cover': return { kind: 'building', title: '座位' }
-    default: return { kind: 'hall' }
+    default: return BLOCKED_CELL[kind] ? { ...BLOCKED_CELL[kind]! } : { kind: 'hall' }
   }
 }
 
@@ -44,6 +59,8 @@ export function cellInfo(x: number, y: number, grid: GridView, world: WorldView,
     if (e?.closed) return { kind: 'exit', mark: '×', title: e.closed.reason }
     if (e) return { kind: 'exit', mark: '→', title: `往${e.toName}` }
   }
+  const blocked = BLOCKED_CELL[kind]
+  if (blocked && kind !== 'wall') return { ...blocked }
   return { kind: KIND_STYLE[kind] ?? 'street' }
 }
 

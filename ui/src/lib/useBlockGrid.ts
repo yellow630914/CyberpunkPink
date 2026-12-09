@@ -8,7 +8,7 @@ import { gridTokens, personCells } from './peopleView'
 
 /**
  * 現在這一塊街區的格子地圖資料（引擎的 gridView 與 worldView 整理成 GridMap 吃的樣子）：
- * 主畫面左上的固定視窗與「完整地圖」對話框共用同一份，兩邊畫的東西一定一樣。
+ * 主畫面左上的固定視窗用（沒有放大地圖的模式，使用者 2026-12-06）。
  * 這裡只整理與畫，不判斷：每一格是什麼、看不看得到、人站哪、任務標記放哪都是引擎給的；走路交給引擎的 world.walk。
  */
 export function useBlockGrid() {

@@ -1,5 +1,6 @@
 import type { HereOption } from './here'
 import { pct } from './format'
+import { BLOCKED_CELL } from './worldView'
 export { pointKey, furnitureSet, walkableKind } from './home'
 
 /**
@@ -27,10 +28,14 @@ export function homeCellOf(kind: string | null, zone: string | null | undefined,
   if (!kind) return { kind: 'void' }
   switch (kind) {
     case 'wall': case 'window': return { kind: 'wall' }
-    case 'door': case 'door_locked': return { kind: 'door', title: '門' }
+    case 'door': return { kind: 'door', title: '門' }
     case 'entry': return { kind: 'entrance', title: '大門' }
-    default: { const tint = roomTint(order, zone); return { kind: 'room', ...(tint ? { tint } : {}) } }
+    // 家具那一格在底下是地板（家具由 objects 畫在上面）；其餘走不過去的格子（鎖著的門、水、掩體）照 BLOCKED_CELL 畫出擋住的樣子
+    case 'furniture': break
+    default: if (BLOCKED_CELL[kind]) return { ...BLOCKED_CELL[kind]! }
   }
+  const tint = roomTint(order, zone)
+  return { kind: 'room', ...(tint ? { tint } : {}) }
 }
 
 /** 引擎的機率（0～1）寫成百分比 */

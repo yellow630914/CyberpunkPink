@@ -32,6 +32,8 @@ export interface CatalogRow {
   category: string
   /** 部位（義體）、穿戴或攜帶的位置（武器、護甲） */
   slots?: string[]
+  /** 曝露度 0～3（服裝與護甲寫了數字的；建角清單排序、篩選用；FIX-ui-3 0c） */
+  exposure?: number
   /** 現在選不得的原因（出身或勢力不對）；選得到是 null */
   block: string | null
 }

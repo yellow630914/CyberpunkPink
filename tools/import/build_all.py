@@ -69,6 +69,7 @@ STEPS = [
     ('legacy_copy.py', []),
     ('legacy_copy.py', ['--picks']),   # IMP-42：event、enemy、defeat_event 只補缺的幾筆（要在 events、enemies、defeat 之後）
     ('bond_life.py', []),   # IMP-48：BOND「解鎖的日子」表 → npc_life 的 nl_bq_* 列（要在 quests、legacy_copy 之後）
+    ('lifepath.py', []),   # IMP-60：生命軌跡七張表（docs/content/LIFEPATH.md）→ lifepath_entry；查勢力與特質引用，所以要在 factions、perks、origin 之後
 ]
 
 # 不進總包的 out/<名>.json（不是內容種類，或是同名檔的別的輸出）

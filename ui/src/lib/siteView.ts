@@ -1,6 +1,7 @@
 import type { GridView } from '@engine/src'
 import type { AreaView, SiteView } from '@engine/src/features/sites'
 import type { CellView, FogState } from '../components/GridMap.vue'
+import { BLOCKED_CELL } from './worldView'
 import { markerLayout, type MarkerGroup, type MarkerLayout } from './questView'
 
 /**
@@ -52,7 +53,7 @@ export function siteCellOf(x: number, y: number, grid: GridView, markers: SiteMa
   if (!kind) return { kind: 'void' }
   if (kind === 'wall') return { kind: 'wall' }
   const info = SITE_KINDS[kind]
-  if (!info) return { kind: kind === 'door' || kind === 'window' ? 'door' : 'floor' }
+  if (!info) return BLOCKED_CELL[kind] ? { ...BLOCKED_CELL[kind]! } : { kind: kind === 'door' ? 'door' : 'floor' }
   const m = markers.find((r) => r.at[0] === x && r.at[1] === y)
   const done = !!m && m.used
   return {
