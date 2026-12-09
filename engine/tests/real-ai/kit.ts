@@ -95,7 +95,7 @@ export class Ledger {
           // LEDGER_DUMP=<目錄>、LEDGER_DUMP_TASKS=<任務,任務>：把那些任務的請求與回應存到測試外的目錄（查 gate 的理由用；不進報告）
           const dumpDir = process.env.LEDGER_DUMP
           const dumpTasks = (process.env.LEDGER_DUMP_TASKS ?? '').split(',').filter(Boolean)
-          const dump = dumpDir && dumpTasks.includes(req.task) ? `${dumpDir}/${String(row.n).padStart(4, '0')}-${req.task.replace(/[^a-z0-9_]/gi, '_')}` : null
+          const dump = dumpDir && dumpTasks.includes(req.task) ? `${dumpDir}/${Date.now()}-${String(row.n).padStart(4, '0')}-${req.task.replace(/[^a-z0-9_]/gi, '_')}` : null
           if (dump) { mkdirSync(dumpDir!, { recursive: true }); const body = JSON.stringify(req, null, 1); if (!leaks(body)) writeFileSync(`${dump}.req.json`, body) }
           const fault = ledger.faults.find((f) => f.task === req.task && f.times > 0)
           if (fault) {
@@ -115,7 +115,7 @@ export class Ledger {
               if (ev.type === 'text') { row.chars += Array.from(ev.text).length; row.text = (row.text ?? '') + ev.text }
               if (ev.type === 'tool_call') row.text = (row.text ?? '') + JSON.stringify(ev.args)
               if (ev.type === 'done') {
-                row.ms = Date.now() - t0
+                    row.ms = Date.now() - t0
                 row.stop = ev.stop
                 if (ev.model) row.served = ev.model
                 if (ev.refusal) row.refusal = ev.refusal.category ?? '（沒有類別）'
