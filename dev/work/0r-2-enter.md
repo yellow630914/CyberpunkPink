@@ -126,6 +126,8 @@ k.hooks.on('turn.end', OWNER, ({ state }) => closedOut(k, state), -10)
 
 `closedOut`：人在店的實例上、`ext.room.open === true`、那一間現在 `facilityOpen` 是 false、`k.activity.blockOf(state, `commit:${CLOSED_OUT}`) === null` → `[closedOutDraft(k, state)]`，否則 `undefined`。被事件帶進打烊中的店（`open: false`）不請；活動進行中延到之後的回合（驗收測試有）。
 
+**使用者 2026-12-09 追加：只請客人。** 主角在這一間有打工的工作（工作地點是這一間）就不請。world 不能 import work：用條件掛點（例 `works_here { facility }`），work 註冊回答「主角有沒有一份工作的工作地點是這一間」；沒有人註冊時當成客人。closedOut 在其他條件都成立後先問它，回 true 就 `undefined`。補驗收測試：在這一間打工的人打烊不被請出去；同一間店的客人被請出去；換一間沒有工作的店照請。規格見 SITES 16.6、ADR 0081 第五節。
+
 ### 7. 帶進店與清掉（`arrive.ts` 的 `planArrive`）
 
 - 最前面：每一份 `roomsOf(state)` 的 `closeMap(state, id)`。
