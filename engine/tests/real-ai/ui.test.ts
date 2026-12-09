@@ -147,6 +147,16 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
     await p.waitForTimeout(2500)
   }
 
+  /** 點一下（5 秒內點不到就記下來、不丟錯）。 */
+  async function tap(_p: Page, loc: any, what: string, L: (s: string) => void): Promise<boolean> { // eslint-disable-line @typescript-eslint/no-explicit-any
+    try { await loc.click({ timeout: 5000 }); return true } catch (e) { L(`點不到「${what}」：${(e as Error).message.split('\n')[0]}`); return false }
+  }
+  /** 手機版切分頁（地圖、紀錄、這裡、工具）；桌機沒有這一列就不動。 */
+  async function tab(p: Page, name: string): Promise<void> {
+    const t = p.locator('nav, footer').getByText(name, { exact: true }).last()
+    if (await t.count() && await t.isVisible()) { await t.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(400) }
+  }
+
   async function freeAction(p: Page, text: string): Promise<void> {
     const box = p.getByPlaceholder('自由行動：想做什麼……')
     await box.click()
@@ -172,32 +182,35 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
       await shot(p, width, '04-free-done', '自由行動寫完')
 
       // 續寫／重寫：最新那一則的按鈕
-      const more = p.getByRole('button', { name: '續寫／重寫' }).last()
-      if (await more.count()) {
-        await more.click()
+      // 紀錄是新的在上：最新那一則（剛才的自由行動）是第一個
+      const more = p.getByRole('button', { name: '續寫／重寫' }).first()
+      if (await more.count() && await tap(p, more, '續寫／重寫', L)) {
         await p.waitForTimeout(600)
-        await shot(p, width, '05-more-dialog', '續寫／重寫的選單')
-        const rewrite = p.getByRole('button', { name: /重寫/ }).last()
-        L(`續寫／重寫選單的按鈕：${(await p.locator('button:visible').allInnerTexts()).filter((s: string) => /續寫|重寫|取消/.test(s)).join('、')}`)
-        if (await rewrite.count()) { await rewrite.click().catch(() => {}); L(`重寫等了 ${await settle(p)} 毫秒`); await shot(p, width, '06-rewritten', '按重寫之後') }
-        await p.keyboard.press('Escape').catch(() => {})
+        await shot(p, width, '05-more-dialog', '續寫／重寫展開（最新那一則）')
+        const dir = p.getByPlaceholder(/想怎麼寫/).first()
+        if (await dir.count()) await dir.fill('改成從鄰居的角度寫，短一點')
+        const rewrite = p.getByRole('button', { name: '重寫', exact: true }).first()
+        if (await rewrite.count() && await tap(p, rewrite, '重寫', L)) { await p.waitForTimeout(1500); await shot(p, width, '06a-rewriting', '按重寫 1.5 秒（寫作中）'); L(`重寫等了 ${await settle(p)} 毫秒`); await shot(p, width, '06-rewritten', '重寫完') }
       } else L('找不到「續寫／重寫」')
+      await tab(p, '這裡')
 
       // 睡覺（側欄的睡一覺 → 視窗裡再按一次）
       const sleep = p.getByRole('button', { name: '睡一覺' }).first()
-      if (await sleep.count() && await sleep.isVisible()) {
-        await sleep.click(); await p.waitForTimeout(800)
-        const again = p.getByRole('button', { name: '睡一覺' }).last()
-        if (await again.count()) await again.click().catch(() => {})
+      if (await sleep.count() && await tap(p, sleep, '睡一覺（側欄）', L)) {
+        await p.waitForTimeout(800)
+        const again = p.locator('[role=dialog]').getByRole('button', { name: '睡一覺' }).last()
+        if (await again.count()) await tap(p, again, '睡一覺（視窗裡）', L)
         L(`睡覺等了 ${await settle(p)} 毫秒`)
         await p.keyboard.press('Escape').catch(() => {})
+        await tab(p, '紀錄')
         await shot(p, width, '07-slept', '睡一覺之後')
+        await tab(p, '這裡')
       } else L('手機上看不到「睡一覺」（在別的分頁）')
 
       // 換街區：往天井市場（路上可能開事件）
       const go = p.getByRole('button', { name: /往天井市場/ }).first()
-      if (await go.count() && await go.isVisible()) {
-        await go.click()
+      if (await go.count() && await tap(p, go, '往天井市場', L)) {
+        await tab(p, '紀錄')
         L(`往天井市場等了 ${await settle(p, 3000)} 毫秒`)
         await shot(p, width, '08-moved', '往天井市場之後（可能有事件視窗）')
       } else L('看不到「往天井市場」')
@@ -209,7 +222,7 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
         L(`開著的視窗按鈕：${texts.map((s) => s.replace(/\n/g, '/')).slice(0, 8).join('、')}`)
         const pick = opts.filter({ hasNotText: /關閉|×|\?|延後/ }).first()
         if (!(await pick.count())) break
-        await pick.click().catch(() => {})
+        await tap(p, pick, '事件選項', L)
         L(`視窗選了一項，等了 ${await settle(p)} 毫秒`)
         await shot(p, width, `09-event-${i}`, '事件選了一項之後')
       }
@@ -232,7 +245,7 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
         L(`故障 ${name}：看得到的按鈕有 ${btns.filter((s) => /重試|規則|停止|重寫|略過/.test(s)).join('、') || '（沒有重試／規則類的按鈕）'}`)
         await p.unroute('https://api.anthropic.com/**')
         const useRules = p.getByRole('button', { name: /用規則/ }).first()
-        if (await useRules.count() && await useRules.isVisible()) { await useRules.click().catch(() => {}); L(`故障 ${name}：按了用規則代替，等了 ${await settle(p)} 毫秒`); await shot(p, width, `11-fault-${name}-rules`, '按「用規則代替」之後') }
+        if (await useRules.count() && await useRules.isVisible() && await tap(p, useRules, '用規則代替', L)) { L(`故障 ${name}：按了用規則代替，等了 ${await settle(p)} 毫秒`); await shot(p, width, `11-fault-${name}-rules`, '按「用規則代替」之後') }
         else { L(`故障 ${name}：沒有「用規則代替」可按，等 ${await settle(p)} 毫秒`); await shot(p, width, `11-fault-${name}-after`, '故障之後（沒有按任何東西）') }
       }
 
@@ -240,7 +253,7 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
       await p.goto(`${BASE}/#/workshop`)
       await p.waitForTimeout(1500)
       const usage = p.getByText('用量', { exact: false }).first()
-      if (await usage.count()) { await usage.click().catch(() => {}); await p.waitForTimeout(1000) }
+      if (await usage.count()) { await tap(p, usage, '用量', L); await p.waitForTimeout(1000) }
       await shot(p, width, '12-usage', 'AI 工坊的用量')
       expect(true).toBe(true)
     }, 900_000)
