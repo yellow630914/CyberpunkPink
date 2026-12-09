@@ -307,7 +307,7 @@ class Life(unittest.TestCase):
         self.assertEqual(r['rs_hive_roof_shack']['requires'], {'kind': 'favor', 'key': 'nora', 'min': 20})
         self.assertIsNone(r['rs_hive_roof_shack']['buy'])
         self.assertEqual(r['rs_glass_shore_villa']['comfort'], 5)
-        self.assertEqual(r['rs_rustbelt_garage']['shop_ok'], ['workshop'])
+        self.assertEqual(r['rs_rustbelt_garage']['shop_ok'], ['workshop', 'relay'])   # IMP-59（使用者 2026-12-09）
         for x in self.res:
             self.assertIn(x['block'], self.blocks)
             self.assertEqual(self.blocks[x['block']]['district'], x['district'])

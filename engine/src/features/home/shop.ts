@@ -285,7 +285,8 @@ function openBlockFor(k: Kernel, state: GameState, b: Base, kind: ShopKindEntry,
     const names = r.shop_ok.map((id) => shopKindOf(k, id)?.name ?? id)
     return names.length > 0 ? `${name}的一樓開不了${kind.name}，只能開：${names.join('、')}。` : `${name}的一樓開不了店。`
   }
-  if (kind.districts && !kind.districts.includes(b.district)) return `${kind.name}不能開在${districtName(k, b.district)}，只能開在：${kind.districts.map((d) => districtName(k, d)).join('、')}。`
+  // 住處的 shop_ok 明寫了這一種，就不受種類的「能開在」限制（使用者 2026-12-09：薔薇驛車庫的工坊、臨海別墅的酒吧、診所、人偶館）
+  if (kind.districts && !r?.shop_ok?.includes(kind.id) && !kind.districts.includes(b.district)) return `${kind.name}不能開在${districtName(k, b.district)}，只能開在：${kind.districts.map((d) => districtName(k, d)).join('、')}。`
   if (payFor(state.money, kind.fitting, o.pay) === null) {
     return `裝潢${kind.name}要 ${formatAmount(kind.fitting)}，帳戶有 ${formatAmount(state.money.cred)}、現金有 ${formatAmount(state.money.cash)}，不夠。`
   }

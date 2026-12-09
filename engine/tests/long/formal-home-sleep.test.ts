@@ -12,7 +12,8 @@ import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationBlocks, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
-import { enterBlock, enterDraft, exitBlock, exitDraft, homeLayout, homeView, insideOf, layoutOf, layoutProblems, maxLevelOf, readHome } from '../../src/features/home'
+import { enterBlock, enterDraft, exitBlock, exitDraft, homeLayout, homeView, insideOf, layoutOf, layoutProblems, maxLevelOf, readHome, shopKinds } from '../../src/features/home'
+import type { Base } from '../../src/features/home'
 import { sleepBlock, sleepDraft } from '../../src/features/rest'
 
 const SEED = 20261121
@@ -111,4 +112,58 @@ describe('正式世界的家（IMP-57）', () => {
       }
     })
   }
+})
+
+// ---- 店面種類（IMP-59；DOWNTIME 7.11） ----
+describe('正式世界的店面種類（IMP-59）', () => {
+  const KINDS = ['bar', 'clinic', 'doll', 'relay', 'workshop']
+
+  /** 把住處當成三級的樣子（只給 shopKinds 讀：等級、區、住處 id）。 */
+  const level3 = (g: Game, residence: string): Base => {
+    const r = g.k.content.get<{ id: string; district: string; block: string }>('residence', residence)!
+    const base = readHome(g.state).bases[Object.keys(readHome(g.state).bases)[0]!]!
+    return { ...base, id: residence, residence, district: r.district, block: r.block, level: 3, max_level: 3, construction: null, store: undefined, shop: undefined } as Base
+  }
+
+  it('正式包有店面種類五種（出處 DOWNTIME 7.11）', () => {
+    const rows = (FORMAL.content.shop_kind ?? []) as Array<{ id: string; name: string; fitting: number; base: number; districts?: string[] }>
+    expect(rows.map((r) => r.id).sort()).toEqual([...KINDS].sort())
+    const by = Object.fromEntries(rows.map((r) => [r.id, r]))
+    expect([by.bar!.fitting, by.clinic!.fitting, by.doll!.fitting, by.relay!.fitting, by.workshop!.fitting]).toEqual([8000, 15000, 20000, 10000, 6000])
+    expect([by.bar!.base, by.clinic!.base, by.doll!.base, by.relay!.base, by.workshop!.base]).toEqual([600, 900, 1500, 200, 500])
+    expect(by.relay!.districts, '轉播站任何區都行').toBeUndefined()
+    expect(by.doll!.districts).toEqual(['kabuki42'])
+  })
+
+  it('三級住處列得出可開的店面種類（錢夠的話）', () => {
+    const g = newFormal()
+    const draft = draftFor(g, 'hive')
+    g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
+    g.state.money.cred = 1_000_000
+    const res = (FORMAL.content.residence ?? []) as Array<{ id: string; max_level?: number; level?: number; shop_ok?: string[] }>
+    const lv3 = res.filter((r) => (r.max_level ?? r.level ?? 0) >= 3)
+    expect(lv3.map((r) => r.id).sort()).toEqual(['rs_glass_shore_villa', 'rs_hive_high_unit', 'rs_kabuki42_lower_flat', 'rs_rustbelt_garage'])
+    // 使用者 2026-12-09 裁決的 shop_ok（DOWNTIME 7.11）
+    const WANT: Record<string, string[]> = {
+      rs_hive_high_unit: ['bar', 'clinic', 'relay', 'workshop'],
+      rs_kabuki42_lower_flat: ['bar', 'clinic', 'doll', 'relay'],
+      rs_rustbelt_garage: ['relay', 'workshop'],
+      rs_glass_shore_villa: ['bar', 'clinic', 'doll', 'relay'],
+    }
+    for (const r of lv3) {
+      expect([...(r.shop_ok ?? [])].sort(), `${r.id} 的 shop_ok`).toEqual(WANT[r.id])
+      const all = shopKinds(g.k, g.state, level3(g, r.id))
+      // 每一處都列得出五種（不能開的有原因）
+      expect(all.map((o) => o.id).sort(), r.id).toEqual([...KINDS].sort())
+      for (const o of all) if (!o.ok) expect(o.why, `${r.id} ${o.id}`).toBeTruthy()
+      // shop_ok 以外的種類一定擋住
+      for (const o of all.filter((x) => !WANT[r.id]!.includes(x.id))) expect(o.ok, `${r.id} 不能開 ${o.id}`).toBe(false)
+      // shop_ok 裡的種類一定開得了：住處明寫的種類蓋過「能開在」的區限制（IMP-59 審定）
+      for (const o of all.filter((x) => WANT[r.id]!.includes(x.id))) expect(o.ok, `${r.id} 開得了 ${o.id}：${o.why}`).toBe(true)
+    }
+    // 不受區限制的種類，打通戶與下城公寓一定開得了
+    const okIds = (id: string): string[] => shopKinds(g.k, g.state, level3(g, id)).filter((o) => o.ok).map((o) => o.id)
+    expect(okIds('rs_hive_high_unit').sort()).toEqual(['bar', 'clinic', 'relay', 'workshop'])
+    expect(okIds('rs_kabuki42_lower_flat').sort()).toEqual(['bar', 'clinic', 'doll', 'relay'])
+  })
 })

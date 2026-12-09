@@ -9,12 +9,12 @@
   "residences": {
     "rs_hive_tower4": {"block": "b_hive_tower4", "pay": "either", "start": true, "block_basis": "住處名『四號塔的單位』＝街區名『四號塔』（SITES 2）"},
     "rs_hive_roof_shack": {"block": "b_hive_rooftop", "pay": "cash", "requires": {"kind": "favor", "key": "nora", "min": 20}, "block_basis": "『屋頂村的鐵皮屋』＝街區『屋頂村』；『野良好感 20 以上才租得到』→ favor nora 20"},
-    "rs_hive_high_unit": {"block": "b_hive_tower4", "pay": "either", "block_basis": "『高樓層的打通戶』沒有寫街區；DECISIONS 2026-11-21『打通戶沿用四號塔的二級圖』，放四號塔（近似）"},
+    "rs_hive_high_unit": {"block": "b_hive_tower4", "pay": "either", "shop_ok": ["bar", "clinic", "relay", "workshop"], "shop_basis": "使用者 2026-12-09 裁決（IMP-59）：酒吧、診所、轉播站、同人工坊", "block_basis": "『高樓層的打通戶』沒有寫街區；DECISIONS 2026-11-21『打通戶沿用四號塔的二級圖』，放四號塔（近似）"},
     "rs_sakura_senbon_flat": {"block": "b_sakuramachi_senbon", "pay": "cred", "block_basis": "『千本通的老公寓』＝街區『千本通』"},
     "rs_oldport_container": {"block": "b_oldport_container_city", "pay": "cash", "comfort": -1, "garage": true, "block_basis": "『貨櫃屋』→ 貨櫃城（舊港）；表沒有寫街區（近似）"},
-    "rs_kabuki42_lower_flat": {"block": "b_kabuki42_lower", "pay": "either", "block_basis": "『下城的臨街公寓』＝街區『下城段』"},
+    "rs_kabuki42_lower_flat": {"block": "b_kabuki42_lower", "pay": "either", "shop_ok": ["bar", "clinic", "doll", "relay"], "shop_basis": "使用者 2026-12-09 裁決（IMP-59）：酒吧、診所、小型人偶館、轉播站", "block_basis": "『下城的臨街公寓』＝街區『下城段』"},
     "rs_under_bunker": {"block": "b_under_platform_market", "pay": "cash", "comfort": -1, "garage": true, "block_basis": "SITES 第 391 行：月台市（`b_under_platform_market`）的設施列「防空室（住處，`rs_under_bunker`；DOWNTIME 7.2）」；DISTRICTS 第 531 行同（IMP-26B 補回，IMP-30 AU7、DOC-sliceC-2 Q2）"},
-    "rs_rustbelt_garage": {"block": "b_rustbelt_rose_station", "pay": "cash", "garage": true, "shop_ok": ["workshop"], "block_basis": "『薔薇驛的車庫』＝街區『薔薇驛』；『店面只能開工坊』→ shop_ok [workshop]"},
-    "rs_glass_shore_villa": {"block": "b_glass_shore_villas", "pay": "cred", "comfort": 5, "garage": true, "block_basis": "『臨海的別墅』→ 別墅區（玻璃岸）；『自帶舒適 +5』"}
+    "rs_rustbelt_garage": {"block": "b_rustbelt_rose_station", "pay": "cash", "garage": true, "shop_ok": ["workshop", "relay"], "shop_basis": "工坊：DOWNTIME 7.11 例外（IMP-30 AU8）；轉播站：使用者 2026-12-09 裁決（IMP-59）", "block_basis": "『薔薇驛的車庫』＝街區『薔薇驛』；『店面只能開工坊』→ shop_ok [workshop]"},
+    "rs_glass_shore_villa": {"block": "b_glass_shore_villas", "pay": "cred", "comfort": 5, "garage": true, "shop_ok": ["relay", "bar", "clinic", "doll"], "shop_basis": "使用者 2026-12-09 裁決（IMP-59）：轉播站照規則；酒吧（會員制的私人沙龍）、診所（富人的私人診所）、小型人偶館（私宅裡的）是 7.11 的例外", "block_basis": "『臨海的別墅』→ 別墅區（玻璃岸）；『自帶舒適 +5』"}
   }
 }

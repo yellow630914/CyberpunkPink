@@ -223,11 +223,13 @@ def convert_residences(out: str = OUT) -> dict:
             entries.append(e)
             s = mk_src('DOWNTIME', '7.2 住處：租、買、搬', r.line)
             s['block_basis'] = ex['block_basis']
+            if ex.get('shop_basis'):
+                s['shop_basis'] = ex['shop_basis']
             s['layouts_basis'] = 'docs/content/HOME_LAYOUTS.md（IMP-57；DOWNTIME 7.1、7.2、7.4）'
             src[rid] = s
     unresolved.append(unres('residence', '*', 'design-note', 0, 'layouts', 'IMP-57：每一級的家園版面照 docs/content/HOME_LAYOUTS.md（map_home_<住處 id>_l<等級>）寫進 `layouts`；設計書沒寫房間的住處照描述與規模畫（近似）'))
     unresolved.append(unres('residence', '*', 'field-skipped', 0, 'look（特色欄的文字）', '住處欄位表沒有 look：千本通的町費、防空室的人情付法與沒有天使急救，7.2 說「寫進 look」但 residence 沒有這個欄'))
-    unresolved.append(unres('residence', '*', 'design-note', 0, 'shop_ok', '高樓層的打通戶「一樓可以頂一間天井市場的店面」、下城的公寓「一樓可以改店面」沒有說哪一種店；shop_ok 不寫（沒寫是不限）。鏽帶車庫「店面只能開工坊」寫 [workshop]，但 7.11 說工坊只能開在蜂巢、櫻町，兩處矛盾'))
+    unresolved.append(unres('residence', '*', 'design-note', 0, 'shop_ok', '設計書沒寫三級住處各能開哪幾種店；shop_ok 照使用者 2026-12-09 的裁決（IMP-59；DOWNTIME 7.11 例外段）：打通戶 酒吧、診所、轉播站、同人工坊；下城公寓 酒吧、診所、小型人偶館、轉播站；車庫 工坊（7.11 例外）、轉播站；臨海別墅 轉播站、酒吧、診所、小型人偶館'))
     unresolved.append(unres('residence', '*', 'design-note', 0, 'requires', '玻璃岸別墅「要看起來像屬於這裡」沒有寫成條件，不寫'))
     return {'entries': entries, 'src': src, 'unresolved': unresolved}
 

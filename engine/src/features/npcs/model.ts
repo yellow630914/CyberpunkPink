@@ -956,7 +956,7 @@ export function knowFactText(fact: string, tagName: (tag: string) => string = (t
 
 // ---- 今天在哪（NPC_SYSTEM 5.2 節）----
 
-/** 所有名單上的人（每一區已經建好的名單，不重複；先固定、後生成的順序照名單）。 */
+/** 所有名單上的人（含還沒建好、先記下的名單；不重複；先固定、後生成的順序照名單）。 */
 export function rosterIds(state: Pick<GameState, 'ext'>): string[] {
   const seen = new Set<string>()
   const out: string[] = []
@@ -969,6 +969,25 @@ export function rosterIds(state: Pick<GameState, 'ext'>): string[] {
     }
   }
   return out
+}
+
+/**
+ * 城裡的人（FIX-npc-home；dev/adr/0078 第一節）：名單上的人（rosterIds，順序不變），後面接「不在任何名單上、住處那一區的名單還沒建、
+ * home.district 不是空字串、flags 沒有 dead」的固定 NPC（內容 npc 的每一筆，照 id 排）。
+ * 推導、不存檔：住處那一區第一次建名單時他照舊進那份名單（排最前面），之後照名單走（名單事件移出名單的不再出現）。
+ */
+export function cityIds(k: Cx, state: Pick<GameState, 'ext' | 'actors'>): string[] {
+  const out = rosterIds(state)
+  const seen = new Set(out)
+  const rosters = readNpcs(state).rosters
+  const extra: string[] = []
+  for (const e of k.content.list<NpcEntry>(NPC_KIND)) {
+    if (seen.has(e.id)) continue
+    const n = npcOf(k, state, e.id)
+    if (!n || !n.home.district || rosters[n.home.district]?.built === true || n.flags.includes('dead')) continue
+    extra.push(e.id)
+  }
+  return [...out, ...extra.sort()]
 }
 
 /** 他身上有沒有一個還沒到期的標記（效果 npc_state；到期的當沒有）。 */
@@ -1087,11 +1106,11 @@ export function whereNow(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameSt
 
 /**
  * 現在這個位置（區、街區、設施）、時段與星期對得上出沒表的人（不在格子圖上時的退路，dev/adr/0023 P7）：
- * 只寫區的出沒照 resolveHaunt 解析成一塊街區（站在某一塊街區時才解析；沒有街區時照舊整區都算）。名單照順序（固定的在前）。
+ * 只寫區的出沒照 resolveHaunt 解析成一塊街區（站在某一塊街區時才解析；沒有街區時照舊整區都算）。城裡的人照 cityIds 的順序。
  */
 export function hauntHere(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState): Npc[] {
   const out: Npc[] = []
-  for (const id of rosterIds(state)) {
+  for (const id of cityIds(k, state)) {
     const h = whereIs(k, state, id)
     if (h && hauntMatches(k, state.location.block !== undefined ? resolveHaunt(k, state, id, h) : h, state.location)) out.push(npcOf(k, state, id)!)
   }

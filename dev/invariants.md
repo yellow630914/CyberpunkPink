@@ -3659,6 +3659,20 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2714 | **成人場景結束後整場的正文寫完仍留在戰報卡**：戰報卡讀的是狀態裡現在那一份 `scene.end` 報告（不是結束那一刻的副本），背景正文寫完後 `debrief().text` 有字、主日誌同一條有這段；離開鈕寫「繼續」，玩家按了才離開（畫面不自己跳走） | UI.md 第 10 節；dev/待修清單 0q | `ui/tests/fix/FIX-ui-2.test.ts`「不變式 2714」 |
 | 2715 | **說話之後場景日誌顯示說的原文**：`scene.lines()` 每句多 `said`（玩家輸入的原文，逐字，取自那一步報告的 `input`），日誌那一句下面照寫；沒說話的行沒有 `said` | LEWD_SYSTEM 第 3 節；dev/待修清單 0t | `ui/tests/fix/FIX-ui-2.test.ts`「不變式 2715」 |
 
+## FIX-npc-home（0z 固定 NPC 要等住處那一區的名單建好才出現；使用者 2026-12-09：固定 NPC 不佔名額；dev/work/FIX-npc-home.md、dev/adr/0078）
+
+測試在 `tests/pending/FIX-npc-home.test.ts`（testWorld 加兩位住鏽帶的固定 NPC；describe 的標題以「不變式 <號碼>」開頭）與 `tests/pending/FIX-npc-home.formal.test.ts`（正式包）。工單做完時分別搬到 `tests/features/FIX-npc-home.test.ts` 與 `tests/long/formal-npc-home.test.ts`（長冒煙），下表「哪裡驗」跟著改。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2716 | **固定 NPC 不等住處那一區的名單**：城裡的人（`cityIds`）＝每份名單上的人（`rosterIds`，順序不變）＋不在任何名單上、住處那一區的名單還沒建、`home.district` 不是空的、沒有 `dead` 的固定 NPC（照 id 排在後面、不重複）。街上的格子（`peopleOn`）、`npcsHere`、條件 `npc_here`、不在格子圖上的退路（`hauntHere`）、車上的乘客（`ridersOf`）都從這批人挑，和 `whereNow` 一致；缺席（被捕等）照舊不出現。算它不改狀態、不建名單、存檔沒有新欄位 | NPC_SYSTEM 3.2、5.2 節；ADR 0078 一 | `tests/pending/FIX-npc-home.test.ts` |
+| 2717 | **住處那一區建名單時照舊進名單，之後名單事件作用在他身上**：住在那一區的固定 NPC 照 id 排在名單最前面；被 `npcs.life.leave`（搬走、死了）移出名單之後哪裡都不再出現；`npcs.life.move` 進新那一區的名單、住處跟著換；名單事件只擲建好的名單（住處那一區沒建名單時不會被挑到） | NPC_SYSTEM 3.2 節；ADR 0078 一、二 | `tests/pending/FIX-npc-home.test.ts` |
+| 2718 | **固定 NPC 不佔名額**：第一次建名單時生成的街坊、行者人數等於 npc_gen 的 `citizens`、`runners`，只扣掉名單建好之前就在那份名單上的生成的人（升格、搬進來的）；固定 NPC（街坊、行者、職員）不算 | NPC_SYSTEM 3.1 節（表下第一句；使用者 2026-12-09）；ADR 0078 三 | `tests/pending/FIX-npc-home.test.ts` |
+| 2719 | **存檔相容**：沒有新欄位、不寫讀檔修復，存讀前後狀態一樣；舊存檔讀進來照同一條規則：已經建好的區照名單（不補生成、搬走的人不加回來），還沒建的區的固定 NPC 照出沒表出現 | ADR 0078 五 | `tests/pending/FIX-npc-home.test.ts` |
+| 2720 | **`npcs.patch` 改住處不讓人消失**：對象是推導進城的固定 NPC（在 `cityIds`、不在 `rosterIds`）而且 patch 有 `home` 時，套上之後放進新住處那一區的名單；改的不是住處、或他已經在名單上，名單不動 | ADR 0078 四 | `tests/pending/FIX-npc-home.test.ts` |
+| 2721 | **正式包：不走進住處那一區也看得到**：蜂巢出身開局，霜（住地下層）上午在冠冕區服務層 F8、雷（住四十二番街）中午在舊港碼頭 F3、緋櫻朔（住櫻町）黃金時段在冠冕區中央廣場 F5，`whereNow` 與 `npcsHere` 都有他；那三區的名單整趟都沒建 | NPCS 14.2；ADR 0078 一 | `tests/pending/FIX-npc-home.formal.test.ts` |
+| 2722 | **正式包：固定 NPC 不佔名額**：冠冕區、玻璃岸第一次走進去，名單裡生成的街坊、行者人數等於包裡那一區 npc_gen 的 `citizens`、`runners`（從包讀，不寫死）；住那一區的固定 NPC 在名單上、排在前面 | NPC_SYSTEM 3.1 節；ADR 0078 三 | `tests/pending/FIX-npc-home.formal.test.ts` |
+
 ## M7 平行工單留下的空號（M7-red-sweep）
 
 M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的號碼在這裡補成佔位列，讓 `tests/smoke/invariants-doc.test.ts` 的「編號從 1 起連續」成立（同 2016～2019 的做法）。之後要用這些號碼的工單**改掉這裡的那一列**（搬到自己的一節），不要另外加一列；M7 收尾重編時整節拿掉。
