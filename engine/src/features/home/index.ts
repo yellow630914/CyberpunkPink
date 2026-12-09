@@ -252,7 +252,8 @@ export const homeFeature: Feature = {
         const b = condBase(state, c.base, 'here')
         return !!b && stashCount(b, c.item) >= (c.qty ?? 1)
       },
-      describe: (c) => `箱子裡要有${c.item}${c.qty !== undefined && c.qty > 1 ? ` ×${c.qty}` : ''}`,
+      // 寫物品的名稱（待修 0al）：查不到退回 id
+      describe: (c) => `箱子裡要有${k.content.stackName(c.item)}${c.qty !== undefined && c.qty > 1 ? ` ×${c.qty}` : ''}`,
     })
     // home_mod（M7-engine-G BM9）：人所在的那一處（不寫 base；沒有就是家）蓋好了這個改裝（home_mod 的 id，例 camera）。home_has_item 只看箱子裡的東西，不看改裝
     k.conditions.register<Condition & { mod: string; base?: string }>({
@@ -265,7 +266,7 @@ export const homeFeature: Feature = {
         const b = condBase(state, c.base, 'here')
         return !!b && b.mods.includes(c.mod)
       },
-      describe: (c) => `${c.base === 'main' ? '家' : '這個住處'}要裝了${c.mod}`,
+      describe: (c) => `${c.base === 'main' ? '家' : '這個住處'}要裝了${modEntry(k, c.mod)?.name ?? c.mod}`,
     })
     k.conditions.register<Condition & { min?: number; max?: number }>({
       kind: 'home_level', owner: OWNER,

@@ -3,7 +3,7 @@
 
 import type { Change, Condition, ConditionCtx, GameState, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
-import { isText, readHome } from './model'
+import { isText, readHome, residenceEntry } from './model'
 import { ownShopHere, shopBases, troubleDraft } from './shop'
 import { SHOP_KIND, TROUBLE_OP, shopKindOf, shopKindProblems, skillsOf } from './shopModel'
 
@@ -54,7 +54,8 @@ export function installShop(k: Kernel, owner: string): void {
       ...(isSafeInt(c.week) ? [] : ['week 要是整數']), ...(isText(c.district) ? [] : ['district 要是區的 id']),
     ],
     apply: () => undefined,
-    describe: (c) => `店面大失敗：${c.base}（${c.kind}）`,
+    // 寫住處與店面種類的名稱（待修 0al）：查不到退回 id
+    describe: (c) => `店面大失敗：${residenceEntry(k, c.base)?.name ?? c.base}（${shopKindOf(k, c.kind)?.name ?? c.kind}）`,
   })
   k.hooks.on('report.after', owner, ({ state, report }) => {
     if (!report.action?.startsWith('bill.') || !report.changes.some((c) => c.op === TROUBLE_OP)) return undefined

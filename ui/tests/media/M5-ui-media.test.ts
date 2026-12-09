@@ -15,6 +15,7 @@ import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { angleOptions, cutPreview, mediaView, sellPrice, uploadPreview, CLIP_TITLE_MAX, CLIP_INTRO_MAX } from '@engine/src/features/media'
 import { useEngine } from '../../src/stores/engine'
+import engineSrc from '../../src/stores/engine.ts?raw'
 import { useGame } from '../../src/stores/game'
 import { useCutDraft } from '../../src/lib/useCutDraft'
 import { MULTI_ANGLE } from '../../src/lib/mediaView'
@@ -202,6 +203,16 @@ describe('1 紀錄', () => {
     expect(h).toContain(`data-log-record="${map.r1![0]!.id}"`)
     expect(mainSrc).toContain("ui.openRoot('cut', { tab: 'records', record: id })")
     expect(mainSrc).toContain('data-rec-entry')
+  })
+})
+
+describe('不變式 2794：戰鬥或活動收合之後，錄影紅點對到收它的那一則', () => {
+  it('byReport() 的鍵走引擎的 resolveReport（被收的 id 換成收它的那一份；沒被收的原樣）', async () => {
+    const { e } = await setup()
+    record(e, { source: { kind: 'battle', ref: 'b2', report: 'r_keep' } })
+    // 沒被收的：resolveReport 回自己，鍵不變（收合的對應在引擎的 0af-fold-refs 測）
+    expect(e.media.byReport().r_keep).toHaveLength(1)
+    expect(engineSrc).toMatch(/resolveReport\(game\.state, rep\)\?\.id \?\? rep/)
   })
 })
 

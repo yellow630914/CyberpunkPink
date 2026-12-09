@@ -91,6 +91,7 @@ export function registerFloor(k: Kernel): void {
       // 順手把已經到期的拿掉（沒有別的地方會掃）
       state.ext[FLOORS_EXT] = { floors: [...timedFloors(state).filter((f) => f.until > now), { faction: c.key, value: c.value, until: c.until }] }
     },
-    describe: (c) => `敵對值（${c.key}）的下限至少 ${c.value}（有期限）`,
+    // 勢力寫名稱（和效果的摘要同一個找法；待修 0al）：查不到退回 id
+    describe: (c, s) => `敵對值（${meterKeyLabel(FLOOR_DEF, c.key, s, k.content)}）的下限至少 ${c.value}（有期限）`,
   })
 }

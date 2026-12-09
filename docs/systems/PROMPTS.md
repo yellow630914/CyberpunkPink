@@ -275,7 +275,7 @@ AI 工坊是設定裡的一區，所有和 AI 有關的管理都放在這裡。�
 | 相容服務的預設網址 | 下拉選單給常見的：OpenRouter、DeepSeek、智譜 GLM（BigModel、Z.ai）、通義千問（DashScope）、Moonshot、Ollama（本機）、LM Studio（本機） |
 | 瀏覽器直連（Q14，暫照建議） | **請求直接從瀏覽器送出**，沒有代理；兩家官方 SDK 都要開「允許在瀏覽器裡用」，因為金鑰本來就只在玩家自己的瀏覽器。相容服務看那一家接不接受。**連線失敗的提示照網址給**（只有沒有狀態碼的連線錯誤才看網址，不比對訊息的文字）：網址格式不對；網頁是 https 而網址是 http（非本機）：瀏覽器不讓它連；網址是本機：要允許跨來源請求（CORS）並允許從公開網頁連到私人網路；其餘：「連不到這個服務，它可能不接受瀏覽器直接連線」。實測（使用者 2026-12-04，在 ElondiaRPG 的同一套接法）：**DeepSeek、智譜可以從瀏覽器直連**；DashScope、Moonshot 未實測 |
 | 每個任務的模型 | 每個任務一列：服務商、模型、思考與取樣的參數；預設照 [AI_TASKS](../plan/AI_TASKS.md) 第 4 節的大小（大、中、小）給。**參數看服務商**：Anthropic 調 `effort`（`low`、`medium`、`high`、`xhigh`、`max`）；OpenAI 與相容 OpenAI 的服務調溫度。現在的 Claude 模型不收 `temperature`、`top_p`、`top_k`，送了會被服務商拒絕（400），所以 Anthropic 來源的那一列不顯示這三欄，連線測試的報告上寫「這個模型不收溫度，改用 effort」。**逐欄合併（M7，暫定讀法）**：任務自己的參數一欄一欄蓋掉 `*`（全部任務共用的那一列），不是整列取代；任務只設了 `effort` 時，溫度照用 `*` 的 |
-| 成人路由的來源 | `narrate_adult`、`scene`（scene_gate、scene_turn、scene_talk 共用）、`aftercare`（sex_record、sink、tendency 共用）、`npc_news_adult`、`image_adult`。預設和一般的來源相同，玩家可以分開 |
+| 成人路由的來源 | `narrate_adult`、`scene`（scene_gate、scene_turn、scene_talk 共用）、`aftercare`（sex_record、sink、tendency 共用；主角有說話時 reward、relate 也借它，0al）、`npc_news_adult`、`image_adult`。預設和一般的來源相同，玩家可以分開 |
 | 備用模型 | 每個任務可以設一個。**三條規則（M7-ai-core，暫定讀法）**：①重試 ≥ 1 次的任務，最後一次用備用；②連線類的錯誤（逾時、網路、限流、過載）之後，剩下的每一次都用備用；③連線類的錯誤發生在最後一次、而且還沒用過備用時，多給一次用備用的機會，所以重試 0 次的任務遇到網路錯誤也會用備用試一次。**被拒絕、金鑰錯、請求錯都不換**，以免把被拒的內容送到玩家沒選的服務商（7.2 節、11.2 節）。**成人路由的五個來源先不設備用模型**：走成人路由的任務一律用同一個成人來源，那一列的備用欄只對一般路由有效。第一次換到備用時，探針發 `task.fallback_model`。**生圖沒有備用** |
 | 伺服器端的拒絕備援（Anthropic，Q15，暫照建議） | Anthropic 的 API 在請求被安全機制拒絕時，可以在同一次呼叫裡改用另一個 Claude 模型重跑（它不離開 Anthropic，但換上的是玩家沒選的模型）。**預設打開，每個來源可以關；只對有這個功能的模型帶**（能力表上標了的，例：Sonnet 5.5 有，Haiku 5.5 沒有）。換了模型時，任務鏈列顯示「這一步改由 <模型> 回答」。它和上一列「被拒絕時不換」不衝突：那一列管**我們自己的**備用模型 |
 | 錯誤的分類（M7-ai-core） | 見下面的表；自動重試看這個分類 |
@@ -1274,7 +1274,7 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 
 | 層 | 一般路由 | 成人路由 |
 |---|---|---|
-| ① 模型來源 | 各任務自己的來源 | `narrate_adult`（成人的寫正文、成人直播的彈幕）；`scene`（scene_gate、scene_turn、scene_talk）；`aftercare`（sex_record、sink、tendency）；`npc_news_adult`；`image_adult`。預設和一般同一個，玩家可以分開；不借用別的任務的設定 |
+| ① 模型來源 | 各任務自己的來源 | `narrate_adult`（成人的寫正文、成人直播的彈幕）；`scene`（scene_gate、scene_turn、scene_talk）；`aftercare`（sex_record、sink、tendency；主角有說話時 reward、relate 也借它，0al）；`npc_news_adult`；`image_adult`。預設和一般同一個，玩家可以分開；不借用別的任務的設定 |
 | ② 條目 | 文風、自訂、世界書標成「成人向」的不送 | 送；放在斷點①之後、輸出格式與 H5 之前（3.1 節第 5 項） |
 | ③ 銜接資料 | 成人場景的紀錄在 `<continuity>` 裡換成「（一段私下的時間，已經結束）」 | 原文 |
 | ④ 資料與工具 | 配方不附 `actor_adult`、`cast_adult`、`scene`；`get_character` 不回傳傾向與橋參數的細節；`get_scene`、`get_sex_record` 不在清單上 | 都有 |

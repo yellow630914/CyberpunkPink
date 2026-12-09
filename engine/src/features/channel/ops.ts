@@ -4,7 +4,8 @@
 import type { Change, GameState, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
 import type { ChannelState, Episode, GearRow, Role, Sponsor, Staff } from './model'
-import { EXT, GEAR_CLASSES, OPEN_ACTION, OWN, OWNER, ROLES, channelRules, channelValue, isText, readChannel } from './model'
+import { poolName } from './budget'
+import { EXT, GEAR_CLASSES, OPEN_ACTION, OWN, OWNER, ROLES, ROLE_NAME, channelRules, channelValue, isText, readChannel } from './model'
 
 const write = (state: GameState, fn: (c: ChannelState) => void): void => {
   const c = readChannel(state)
@@ -129,7 +130,8 @@ export function installOps(k: Kernel): void {
     op: 'channel.sponsor_end', owner: OWNER,
     validate: (s, c) => (!readChannel(s).open ? [NOT_OPEN] : readChannel(s).sponsors.some((x) => x.faction === c.faction) ? [] : [`沒有 ${String(c.faction)} 的贊助`]),
     apply: (s, c) => write(s, (ch) => { ch.sponsors = ch.sponsors.filter((x) => x.faction !== c.faction) }),
-    describe: (c) => `終止 ${c.faction} 的贊助`,
+    // 寫勢力的名稱（待修 0al）：查不到退回 id
+    describe: (c) => `終止 ${poolName(k, c.faction)} 的贊助`,
   })
 
   k.changes.register<Change & { episodes?: number; lives?: number; adult_reco?: boolean; reset?: true; mark?: number }>({
@@ -178,7 +180,11 @@ export function installOps(k: Kernel): void {
       if (c.staff === null) delete ch.staff[c.role]
       else ch.staff[c.role] = { who: c.staff.who, hired: c.staff.hired, wage: c.staff.wage, unpaid_weeks: 0 }
     }),
-    describe: (c) => (c.staff === null ? `${c.role} 的位子空了` : `${c.role} 的位子換成 ${c.staff.who}`),
+    // 位子寫名稱（ROLE_NAME）、人寫名字（待修 0al）：查不到退回 id
+    describe: (c, s) => {
+      const seat = ROLE_NAME[c.role] ?? c.role
+      return c.staff === null ? `${seat} 的位子空了` : `${seat} 的位子換成 ${s.actors[c.staff.who]?.name ?? c.staff.who}`
+    },
   })
 
   k.changes.register<Change & { role: Role; unpaid_weeks: number }>({
@@ -209,7 +215,7 @@ export function installOps(k: Kernel): void {
       return p
     },
     apply: (s, c) => write(s, (ch) => { ch.gear.push({ uid: c.gear.uid, item: c.gear.item, cls: c.gear.cls, grade: c.gear.grade, portable: c.gear.portable }); ch.seq += 1 }),
-    describe: (c) => `裝上設備 ${c.gear.item}`,
+    describe: (c) => `裝上設備 ${k.content.stackName(c.gear.item)}`,
   })
 
   k.changes.register<Change & { uid: string }>({

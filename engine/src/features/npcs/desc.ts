@@ -19,6 +19,12 @@ const isField = (v: unknown): v is DescField => (DESC_FIELDS as readonly unknown
 
 export type DescView = Record<DescField, string>
 
+/** 三段描述的名稱（變更與效果的摘要共用；待修 0al）。 */
+const DESC_FIELD_LABEL: Record<DescField, string> = { appearance: '外觀', outfit: '穿著', personality: '性格' }
+
+/** 這個人的名字：存檔裡的角色先、再內容的 npc，查不到退回 id。 */
+const npcName = (k: Pick<Kernel, 'content'>, state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? String(k.content.get(NPC_KIND, id)?.name ?? id)
+
 /** 是固定 NPC（內容 npc 裡有）。 */
 export const isFixed = (k: Pick<Kernel, 'content'>, id: string): boolean => k.content.has(NPC_KIND, id)
 
@@ -61,7 +67,7 @@ export function installDesc(k: Kernel): void {
         part.add.push(c.text)
       }
     },
-    describe: (c) => `${c.npc} 的描述改了（${c.field}）`,
+    describe: (c, s) => `${npcName(k, s, c.npc)} 的描述改了（${DESC_FIELD_LABEL[c.field] ?? c.field}）`,
   })
 
   k.effects.register<DescEffect>({
@@ -81,8 +87,8 @@ export function installDesc(k: Kernel): void {
       : { effect: null, note: { from: e.npc, to: null, limit: 'npc_desc', notice: `${e.npc} 不是固定的人物，沒有改他的描述。` } }),
     toChanges: (e): Change[] => [{ op: 'npcs.desc', npc: e.npc, field: e.field, mode: e.op, text: e.text }],
     describe(e, ctx) {
-      const name = ctx.state.actors[e.npc]?.name ?? String(ctx.content.get(NPC_KIND, e.npc)?.name ?? e.npc)
-      const label = { appearance: '外觀', outfit: '穿著', personality: '性格' }[e.field]
+      const name = npcName(k, ctx.state, e.npc)
+      const label = DESC_FIELD_LABEL[e.field]
       return `${name}的${label}${e.op === 'replace' ? '換了' : '多了一筆'}：${e.text}`
     },
   })

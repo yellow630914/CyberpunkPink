@@ -41,6 +41,8 @@ export { OUTCOME_NAME, TROUBLE_NAME } from './model'
 export type { AwayJobAnswer, AwayJobEntry, AwayRules, AwayState, AwayTermsAnswer, LastRow, OutEntry, Outcome, Trouble } from './model'
 
 const own = (o: object | undefined, key: string): boolean => !!o && Object.hasOwn(o, key)
+/** 摘要與條件說明句寫角色的名字（待修 0al）：查不到退回 id（和效果的 describe 同一個找法）。 */
+const whoName = (state: Pick<GameState, 'actors'>, id: string): string => (own(state.actors, id) ? state.actors[id]!.name : id)
 const write = (state: GameState, fn: (s: ReturnType<typeof readAway>) => void): void => {
   const s = readAway(state)
   fn(s)
@@ -90,19 +92,19 @@ export const awayFeature: Feature = {
         return p
       },
       apply: (s, c) => write(s, (st) => { st.out[c.who] = JSON.parse(JSON.stringify(c.entry)) as OutEntry }),
-      describe: (c) => `派工：${c.who} 派去${c.entry.name}`,
+      describe: (c, s) => `派工：${whoName(s, c.who)} 派去${c.entry.name}`,
     })
     k.changes.register<Change & { who: string; week: number }>({
       op: 'away.recall', owner: OWNER,
       validate: (s, c) => [...(own(readAway(s).out, c.who) ? [] : [`${String(c.who)} 沒有派出去`]), ...(isSafeInt(c.week) ? [] : ['week 要是整數'])],
       apply: (s, c) => write(s, (st) => { delete st.out[c.who]; st.recalled[c.who] = c.week }),
-      describe: (c) => `派工：${c.who} 叫回來了`,
+      describe: (c, s) => `派工：${whoName(s, c.who)} 叫回來了`,
     })
     k.changes.register<Change & { who: string }>({
       op: 'away.mark', owner: OWNER,
       validate: (s, c) => (own(readAway(s).out, c.who) ? [] : [`${String(c.who)} 沒有派出去`]),
       apply: (s, c) => write(s, (st) => { st.out[c.who]!.trouble = true }),
-      describe: (c) => `派工：${c.who} 這一週會出事`,
+      describe: (c, s) => `派工：${whoName(s, c.who)} 這一週會出事`,
     })
     k.changes.register<Change & { week: number; last: LastRow[] }>({
       op: 'away.settle', owner: OWNER,
@@ -139,7 +141,7 @@ export const awayFeature: Feature = {
         const who = c.who ?? ctx.actor
         return !!who && own(readAway(ctx.state).out, who)
       },
-      describe: (c) => (c.who ? `${c.who}要派在外面` : '要有人派在外面'),
+      describe: (c, ctx) => (c.who ? `${whoName(ctx.state, c.who)}要派在外面` : '要有人派在外面'),
     })
 
     k.hooks.on('game.new', OWNER, () => [{ op: 'ext', key: EXT, value: awayValue(blankAway()) } as Change])

@@ -112,11 +112,12 @@ export const DEFAULT_SOURCE_NAME = '主力'
 /**
  * 成人路由：任務走成人路由時看設定的 adult 表，鍵是「成人來源」的名字（PROMPTS 2.13 節：narrate_adult、scene、aftercare、npc_news_adult、image_adult；預設和一般的來源相同）。
  * 寫正文與潤色共用 narrate_adult；場景的三個任務共用 scene；收尾的三個任務共用 aftercare；表裡沒有的任務用自己的 id 當鍵。
+ * 收尾的 reward、relate 在主角有說話時走成人路由（0ae；玩家說的話可能是成人內容，自己的來源可能不收），所以也借 aftercare 的來源（待修 0al）；沒說話走一般路由，不看這張表。
  */
 export const ADULT_SOURCE_KEY: Record<string, string> = {
   narrate: 'narrate_adult', polish: 'narrate_adult',
   scene_gate: 'scene', scene_turn: 'scene', scene_talk: 'scene',
-  sex_record: 'aftercare', sink: 'aftercare', tendency: 'aftercare',
+  sex_record: 'aftercare', sink: 'aftercare', tendency: 'aftercare', reward: 'aftercare', relate: 'aftercare',
   npc_news: 'npc_news_adult', image: 'image_adult',
   // 生圖的預處理與分鏡（M7-image-core；PROMPTS 10.2 節）：成人的那幾張走 image_adult
   image_prompt: 'image_adult', storyboard: 'image_adult',

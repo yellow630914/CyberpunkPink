@@ -98,7 +98,11 @@ export const vehiclesFeature: Feature = {
         o.wrecked = true
         state.ext[EXT] = JSON.parse(JSON.stringify(s)) as Record<string, unknown>
       },
-      describe: (c) => `車打爛了：${c.uid}`,
+      // 寫車的型號名稱（待修 0al）：找不到這台或型號查不到退回 uid
+      describe(c, s) {
+        const o = readVehicles(s, modSlotsOf(k)).owned.find((x) => x.uid === c.uid)
+        return `車打爛了：${(o ? vehicleEntry(k, o.id)?.name : undefined) ?? c.uid}`
+      },
     })
 
     // ---- 條件 ----

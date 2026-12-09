@@ -115,8 +115,8 @@ describe('白箱 M5 home 的條件：成立與說明句（DOWNTIME 7.1、7.7）'
     expect(test(g, { kind: 'home_has_item', item: 'it_tw_cloud' })).toBe(false)
     expect(test(g, { kind: 'home_has_item', item: 'it_tw_lic', base: 'main' })).toBe(true)
     expect(test(g, { kind: 'home_has_item', item: 'it_tw_lic', base: 'nope' })).toBe(false)
-    expect(explain(g, { kind: 'home_has_item', item: 'it_tw_lic', qty: 4 })).toBe('箱子裡要有it_tw_lic ×4')
-    expect(explain(g, { kind: 'home_has_item', item: 'it_tw_cloud' })).toBe('箱子裡要有it_tw_cloud')
+    expect(explain(g, { kind: 'home_has_item', item: 'it_tw_lic', qty: 4 })).toBe('箱子裡要有授權書「手槍」 ×4')
+    expect(explain(g, { kind: 'home_has_item', item: 'it_tw_cloud' })).toBe('箱子裡要有雲絲')
     // 出門之後預設的「這一處」是家（沒有站在任何一處上時退回家）
     walkTo(g, 'E1')
     g.commit(exitDraft(g.k, g.state))

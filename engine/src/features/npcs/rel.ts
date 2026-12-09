@@ -140,7 +140,7 @@ export function installRel(k: Kernel): void {
         if (s.rel_pending.length === 0) delete s.rel_pending
       }
     },
-    describe: (c) => `關係標籤：${c.npc}${c.tag === null ? '（清除）' : ` → ${c.tag}`}`,
+    describe: (c, s) => `關係標籤：${nameOf(k, s, c.npc)}${c.tag === null ? '（清除）' : ` → ${tagName(k, c.tag)}`}`,
   })
   k.changes.register<Change & { npc: string; tag: string | null; from: string; at: RelPending['at'] }>({
     op: 'npcs.rel_pending', owner: 'npcs',

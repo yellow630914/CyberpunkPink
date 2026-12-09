@@ -383,7 +383,7 @@ function registerChanges(k: Kernel): void {
         else r[f] = c[f] as string
       }
     },
-    describe: (c) => `稱呼改了：${c.npc}`,
+    describe: (c, s) => `稱呼改了：${nameOf(k, s, c.npc)}`,
   })
   // 與主角的關係（一句話；AI 提議、玩家確認或改寫）
   k.changes.register<Change & { npc: string; text: string }>({

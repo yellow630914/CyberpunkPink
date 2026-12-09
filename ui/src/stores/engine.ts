@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { BattleToken, BattleUnit, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG } from '@engine/src'
+import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
 import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
@@ -148,7 +148,6 @@ import { debriefOf } from '../lib/scene/sceneView'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
-import { withoutPassers } from '../lib/peopleView'
 import { LOG_HIDDEN_ACTIONS, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
@@ -1356,24 +1355,9 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 內容的名字（道具、狀態……；顯示用，查內容不是規則）；查不到是 undefined */
   const contentName = (kind: string, id: string): string | undefined => game.k.content.get<{ id: string; name?: string }>(kind, id)?.name
-  /** 背包裡的東西可能是物品、設計圖、零件、SKIN、構裝、機甲武器：先查常見的幾種，再掃其他種類；都沒有名字就退回 id */
-  const ITEM_KINDS = ['item', 'blueprint', 'part', 'skin', 'construct', 'mech_weapon'] as const
-  function stackName(id: string): string {
-    for (const kind of ITEM_KINDS) { const n = game.k.content.hasKind(kind) ? contentName(kind, id) : undefined; if (n) return n }
-    for (const kind of game.k.content.kindIds()) { const n = contentName(kind, id); if (n) return n }
-    return id
-  }
-  /**
-   * 報告變更的每一行（引擎的 k.changes.describe）；引擎寫「得到 id ×n」的那一類（op item）換成名稱，其他行照引擎的。
-   * 順序與引擎一致（每筆各自描述，沒有字的略過）。
-   */
+  /** 報告變更的每一行：引擎的 k.changes.describe（item 的名稱引擎已寫，待修 0w；介面不再特別處理）。 */
   function describeChanges(s: GameState, changes: readonly Change[]): string[] {
-    const out: string[] = []
-    for (const c of changes) {
-      if (c.op === 'item' && typeof c.id === 'string' && typeof c.qty === 'number') { out.push(`${c.qty > 0 ? '得到' : '失去'} ${stackName(c.id)} ×${Math.abs(c.qty)}`); continue }
-      out.push(...game.k.changes.describe(s, [c]))
-    }
-    return out
+    return game.k.changes.describe(s, changes)
   }
 
 
@@ -2545,7 +2529,7 @@ export const useEngine = defineStore('engine', () => {
     /** 這間店誰在顧、站得夠不夠近（引擎的 counterOf）；不在店裡是 null */
     counter: (): Counter | null => { void state.value; return counterOf(game.k, game.state) },
     /** 附近的人（引擎的 nearbyPeople）：near 是相鄰而且現在有事可做的，folded 是其他看得到的人（寫原因、帶「走過去」）；名單、順序、原因都是引擎的 */
-    nearby: (): { near: NearbyPerson[]; folded: NearbyPerson[] } => { void state.value; return withoutPassers(nearbyPeople(game.k, game.state)) },
+    nearby: (): { near: NearbyPerson[]; folded: NearbyPerson[] } => { void state.value; return nearbyPeople(game.k, game.state) },
     /** 遠端傳訊的選單（關係頁的「傳訊」）：每一項能不能做、原因、DC、成功率；話題帶 topic（任務話題由 quest.talk 帶 remote 做） */
     messageOptions: (id: string): MessageView[] => { void state.value; return messageOptions(game.k, game.state, id) },
     /** 送出一則傳訊（傳訊聊天、問近況、約見面；約見面的 where 是街區 id，不給就是現在站的街區）：被擋下的原因是引擎的 */
@@ -3599,7 +3583,9 @@ export const useEngine = defineStore('engine', () => {
       const out: Record<string, Array<{ id: string; got: boolean }>> = {}
       for (const r of Object.values(mediaFx.readMedia(game.state).records)) {
         const rep = r.source.report
-        if (rep) (out[rep] ??= []).push({ id: r.id, got: r.by !== null })
+        // 戰鬥或活動收合之後，被收的 id 對到收它的那一份（待修 0ak；引擎的 resolveReport）
+        const key = rep ? resolveReport(game.state, rep)?.id ?? rep : ''
+        if (key) (out[key] ??= []).push({ id: r.id, got: r.by !== null })
       }
       return out
     }, {}),

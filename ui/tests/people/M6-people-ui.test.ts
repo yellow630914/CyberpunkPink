@@ -21,7 +21,7 @@ import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo
 import NearbyPeople from '../../src/components/people/NearbyPeople.vue'
 import GridMap from '../../src/components/GridMap.vue'
 import SpiritSub from '../../src/components/garage/SpiritSub.vue'
-import { NO_PERSON_SCREEN, PERSON_USE_ROUTES, withoutPassers, approachTarget, gridTokens, messageRows, personCells, roleName, tokenKindOf, usePerson, walkToApproach } from '../../src/lib/peopleView'
+import { NO_PERSON_SCREEN, PERSON_USE_ROUTES,approachTarget, gridTokens, messageRows, personCells, roleName, tokenKindOf, usePerson, walkToApproach } from '../../src/lib/peopleView'
 import { SPIRIT_MUTE, spiritRow } from '../../src/lib/garageView'
 import { markerLayout, markersOf } from '../../src/lib/questView'
 import homeScreenSrc from '../../src/screens/HomeScreen.vue?raw'
@@ -179,7 +179,6 @@ describe('附近的人（NearbyPeople；不變式 1348）', () => {
     const g = oracle(e)
     // 待修 0w（不變式 2784）：引擎的 nearbyPeople 本身就不回路人，store 的再過濾不改任何東西
     expect(e.people.nearby()).toEqual(nearbyPeople(g.k, g.state))
-    expect(withoutPassers(nearbyPeople(g.k, g.state))).toEqual(nearbyPeople(g.k, g.state))
     // 「走過去」的入口也是引擎的 approachOf：不在格子圖上是 null
     expect(e.world.approach([0, 0])).toBe(e.world.grid() ? e.world.approach([0, 0]) : null)
   })

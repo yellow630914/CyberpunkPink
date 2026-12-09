@@ -10,7 +10,7 @@ import { formatTime } from '@engine/src'
 import type { FavorsState } from '@engine/src/features/favors'
 import { SIZE_NAME } from '@engine/src/features/favors'
 import type { InteractionView, MessageView, Memory, NearbyPerson, NewsItem, Npc, Relation } from '@engine/src/features/npcs'
-import { BRIDGE_PARAMS, PASSER_ROLE, CATEGORY_NAME, KIND_NAME, READ_CATEGORIES, STAGES, knowFactText, parseFact } from '@engine/src/features/npcs'
+import { BRIDGE_PARAMS,CATEGORY_NAME, KIND_NAME, READ_CATEGORIES, STAGES, knowFactText, parseFact } from '@engine/src/features/npcs'
 import type { ReadCategory } from '@engine/src/features/npcs'
 import type { Candidate, RosterRow } from '@engine/src/features/roster'
 
@@ -377,13 +377,4 @@ export function messageRows(list: MessageView[]): MessageRow[] {
     dcTitle: v.mods.map((m) => `${m.label} ${signed(m.value)}`).join('；'),
     chanceText: pct(v.chance),
   }))
-}
-
-/**
- * 附近的人清單不列無名路人（使用者裁決 2026-12-07；地圖照畫，引擎的 gridView.people 不動）：順序照引擎給的。
- * 待修 0w 起引擎的 nearbyPeople 本身就不回路人，這裡只是無害的再過濾（store 的 people.nearby 還接著它；結果和引擎給的一模一樣）。
- */
-export function withoutPassers<T extends { near: readonly NearbyPerson[]; folded: readonly NearbyPerson[] }>(list: T): { near: NearbyPerson[]; folded: NearbyPerson[] } {
-  const keep = (p: NearbyPerson): boolean => p.role !== PASSER_ROLE
-  return { near: list.near.filter(keep), folded: list.folded.filter(keep) }
 }

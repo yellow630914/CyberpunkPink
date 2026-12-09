@@ -3950,3 +3950,19 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2791 | **手機地圖分頁底下固定一條最新日誌**：只在手機寬度（<= 720px）、地圖分頁畫；內容是最新一則的時間、地點與一行摘要（沒有摘要用正文第一段），過長省略；點了切到日誌分頁；桌機與平板版面不變。取字在 `lib/logStrip.ts`，只整理不判斷 | dev/待修清單.md 0ac；FIX-ui-3 回報 | `ui/tests/fix/0ac.test.ts` |
 | 2792 | **沒有甲板時內海分頁也標穿著中的 SKIN**：引擎 `deckView.skins[].worn` 在沒有甲板時永遠是 false；內海分頁用引擎的 `wornSkin`（讀 `ext.deck.skin`，store 的 `deck.wornSkin()`）併進去，恰好穿著的那一套標穿著，其餘不動。穿著與否以引擎為準，介面只併不判斷 | dev/待修清單.md 0ac；dev/adr/0077 | `ui/tests/fix/0ac.test.ts` |
 | 2793 | **出身卡寫出開局送的家具**：建角出身卡多一列「家裡一開始就有」，id 由引擎 `startFurnitureOf`（store 的 `creation.startFurniture(originId)`）給，名稱從內容查（查不到顯示 id）；沒有送家具的出身不畫這一列 | dev/adr/0083；dev/待修清單.md 0ac | `ui/tests/fix/0ac.test.ts` |
+
+## 0ak（錄影紅點對到收合後的那一則、變動標籤直接用引擎的 describe；dev/待修清單.md 0ak；dev/work/0ak-ui.md）
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2794 | **錄影紅點的鍵是引擎的 `resolveReport(state, source.report)?.id`**：素材的 `source.report` 被戰鬥或活動的結束收掉了，`media.byReport()` 的鍵換成收它的那一份；沒被收的原樣；找不到退回原 id | dev/adr/0084；dev/待修清單.md 0ak | `ui/tests/media/M5-ui-media.test.ts`「不變式 2794」 |
+| 2795 | **變動標籤與附近的人不在介面再處理**：`describeChanges` 就是 `k.changes.describe`（item 名稱引擎已寫）；`people.nearby()` 就是引擎的 `nearbyPeople`（不列路人）；介面沒有 `withoutPassers` | dev/work/0w-names.md；dev/待修清單.md 0ak | `ui/tests/fix/FIX-ui-1.test.ts`（0n、0v）、`ui/tests/people/M6-people-ui.test.ts` |
+
+## 0al（功能自己的變更摘要與條件說明句寫名稱、reward 與 relate 在成人路由借 aftercare 的來源；dev/待修清單.md 0al；dev/work/0al.md）
+
+測試在 `tests/features/0al-names.test.ts`、`tests/shell/0al-adult-source.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2796 | **功能自己的變更摘要與條件說明句寫名稱**：物品照 `ContentRegistry.stackName`（頻道的設備、home_has_item）；勢力照內容的名稱（頻道終止贊助、帳單的債、security 有期限的下限）；角色與 NPC 照存檔裡的名字、再照內容的 npc（頻道編制、npcs 的稱呼、描述、關係標籤、away 的派出、叫回、出事與條件 away_out）；位子（製作、線人、公關）、描述欄位（外觀、穿著、性格）、關係標籤、改裝（home_mod）、住處（店面大失敗）、店面種類、車的型號、帳單項目各用自己的名稱表；查不到一律退回 id（車找不到那一台退回 uid）。只改字句，變更的驗證與套用不動 | 待修清單 0w、0al；dev/work/0w-names.md | `tests/features/0al-names.test.ts` |
+| 2797 | **reward、relate 在成人路由借 aftercare 的來源**：`ADULT_SOURCE_KEY` 的收尾五個任務（reward、relate、sex_record、sink、tendency）都對到 `aftercare`；成人場景收尾主角有說話（2789）時，reward、relate 的請求落在 aftercare 指定的來源，沒指定就退回自己的來源；沒說話走一般路由，落在自己的來源，不看成人來源。備用模型照成人路由一律沒有 | 待修清單 0al；dev/work/0ae-0af.md；PROMPTS 2.13、7.2 節 | `tests/shell/0al-adult-source.test.ts` |

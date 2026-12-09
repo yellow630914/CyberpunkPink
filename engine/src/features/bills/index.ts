@@ -48,6 +48,10 @@ interface DebtEffect extends Effect { to: string; amount: number; rate: number }
 
 const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${-n}`)
 
+// 變更的摘要寫名稱（待修 0al）：帳單項目照這一週的項目表（效果的摘要同一個找法），勢力照內容的 name；查不到退回 id
+const lineName = (k: Pick<Kernel, 'hooks' | 'content' | 'meters' | 'timeRules'>, state: GameState, id: string): string => currentLines(k, state).find((l) => l.id === id)?.name ?? id
+const factionName = (k: Pick<Kernel, 'content'>, id: string): string => k.content.get<{ id: string; name?: string }>('faction', id)?.name ?? id
+
 export const billsFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
@@ -64,7 +68,7 @@ export const billsFeature: Feature = {
         b.tweaks[c.item] = (b.tweaks[c.item] ?? 0) + c.delta
         store(state, b)
       },
-      describe: (c) => `帳單：${c.item} 這一週 ${sign(c.delta)}`,
+      describe: (c, s) => `帳單：${lineName(k, s, c.item)} 這一週 ${sign(c.delta)}`,
     })
     k.changes.register<Change & Omit<ExtraItem, 'id'>>({
       op: 'bills.extra', owner: OWNER,
@@ -88,7 +92,7 @@ export const billsFeature: Feature = {
         b.grace[c.item] = Math.max(b.grace[c.item] ?? 0, c.until)
         store(state, b)
       },
-      describe: (c) => `帳單寬限：${c.item}`,
+      describe: (c, s) => `帳單寬限：${lineName(k, s, c.item)}`,
     })
     // 銷帳（M5 收尾修正批；home 補繳房租用）：別的功能自己把欠的錢付清了，這裡把累積的欠款扣掉同一個數，下一週付清時才不會把它又轉成債（重複收）。
     // 只動欠款（arrears），不動欠繳週數：之後照帳單自己的算法，這一週付清就歸零、解開鎖住的東西。
@@ -114,7 +118,7 @@ export const billsFeature: Feature = {
         b.debts.push({ id: `d${b.seq}`, to: c.to, principal: c.principal, rate: c.rate, pay: c.pay })
         store(state, b)
       },
-      describe: (c) => `一筆新的債：${c.principal}（${c.to}）`,
+      describe: (c) => `一筆新的債：${c.principal}（${factionName(k, c.to)}）`,
     })
 
     // ---- 效果 ----

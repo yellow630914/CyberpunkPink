@@ -11,7 +11,6 @@ import { useEngine } from '../../src/stores/engine'
 import { useSaves } from '../../src/stores/saves'
 import { useUi } from '../../src/stores/ui'
 import { afterLoadTarget } from '../../src/lib/entry'
-import { withoutPassers } from '../../src/lib/peopleView'
 import { mountHeadless } from '../helpers/headlessMount'
 import SaveDialog from '../../src/dialogs/SaveDialog.vue'
 import nearbySrc from '../../src/components/people/NearbyPeople.vue?raw'
@@ -154,15 +153,7 @@ describe('0l 讀檔之後去哪', () => {
 })
 
 describe('0v 無名路人不進附近的人', () => {
-  const person = (id: string, role?: string) => ({ id, name: id, role, why: '', approach: null }) as never
-  it('withoutPassers：near 與 folded 都拿掉 passerby，其餘順序不動', () => {
-    const out = withoutPassers({ near: [person('甲', 'resident'), person('路1', 'passerby')], folded: [person('乙'), person('路2', 'passerby'), person('丙', 'visitor')] } as never)
-    expect(out.near.map((p) => p.id)).toEqual(['甲'])
-    expect(out.folded.map((p) => p.id)).toEqual(['乙', '丙'])
-  })
-  it('只有路人時折疊的那一行也沒有（數量是濾過的）；元件沒有路人的分組與「路過的人」', () => {
-    const out = withoutPassers({ near: [], folded: [person('路1', 'passerby'), person('路2', 'passerby')] } as never)
-    expect(out.folded).toHaveLength(0)
+  it('元件沒有路人的分組與「路過的人」（引擎的 nearbyPeople 已不列路人，待修 0w、0ak）', () => {
     expect(nearbySrc).not.toMatch(/passers|路過/)
   })
   it('store 的 people.nearby() 沒有路人', () => {
