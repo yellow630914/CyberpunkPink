@@ -56,7 +56,7 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
   })
 
   /** 一個新的瀏覽器分頁：注入 AI 來源（兩個都 Haiku 5.5）與 AI 設定。 */
-  async function newPage(width: number, ai: Record<string, unknown> = {}, noFix = false): Promise<Page> {
+  async function newPage(width: number, ai: Record<string, unknown> = {}, noFix = true): Promise<Page> {
     const mobile = width < 600
     const ctx = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, deviceScaleFactor: 2, ...(mobile ? { isMobile: true, hasTouch: true } : {}) })
     const key = process.env.CPP_API_KEY ?? ''
