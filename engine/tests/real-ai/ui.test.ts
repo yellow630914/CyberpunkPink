@@ -133,10 +133,10 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
     await p.waitForTimeout(1500)
     const next = p.getByRole('button', { name: '下一步' })
     for (let i = 0; i < 16 && (await next.count()); i++) {
-      const step: string = await p.locator('text=/\\d+／12・/').first().innerText().catch(() => '?')
+      const step: string = (await p.locator('body').innerText()).match(/第 \d+ 步／共 \d+ 步・\S+|\d+／\d+・\S+/)?.[0] ?? '?'
       if (await next.isDisabled()) {
-        if (step.includes('基本資料')) await p.locator('input').first().fill('露')
-        const sug = p.getByRole('button', { name: '出身的建議組合' })
+        if (step.includes('基本資料')) await p.locator('input:visible').first().fill('露')
+        const sug = p.getByRole('button', { name: /建議/ })
         if (await sug.count()) { await sug.first().click(); await p.waitForTimeout(300) }
         if (await next.isDisabled()) throw new Error(`建角卡在 ${step}`)
       }

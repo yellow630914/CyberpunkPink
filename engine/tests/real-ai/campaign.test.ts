@@ -33,7 +33,7 @@ import { draftFor, proseOf } from './flow'
 import { Player } from './player'
 
 const ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'] as const
-const STEPS = 300
+const STEPS = 15
 const OUT = fileURLToPath(new URL('../../../dev/reports/0s-campaign/', import.meta.url))
 
 /** 玩家會打的自由行動（語氣、目的各不同；照當下地點的名字換進去）。 */

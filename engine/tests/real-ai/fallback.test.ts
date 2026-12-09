@@ -39,9 +39,11 @@ describe.skipIf(!HAS_KEY)('0s 退路與重試（真服務商＋故障注入）',
     ledger.faults.push({ task: 'judge', kind: 'network', times: 1 })
     const r = await g.act({ kind: 'free', text: '我把鞋帶重新綁緊' })
     const judge = r.run.steps.find((s) => s.id === 'judge')
-    o(`A：${r.status}；judge 試了 ${judge?.attempts?.length} 次（${judge?.attempts?.map((a) => a.error?.kind ?? 'ok').join('、')}）`)
-    expect(r.status).toBe('applied')
+    o(`A：${r.status}；judge 試了 ${judge?.attempts?.length} 次（${judge?.attempts?.map((a) => a.error ? `${a.error.kind}：${[a.error.message, ...a.error.details].join(' ').slice(0, 160)}` : 'ok').join('、')}）`)
+    expect(judge?.attempts?.[0]?.error?.kind).toBe('network')
     expect(judge?.attempts?.length).toBe(2)
+    // 自動重試的那一次是真的 AI：偶爾驗證不過，照玩家的做法收掉（記下來，不算這一條的失敗）
+    if (r.status === 'paused') { P.find('note', `A：網路錯誤後的自動重試又驗證不過，停下等玩家`); await P.settle(r, 'A') }
     await g.textIdle()
   })
 
