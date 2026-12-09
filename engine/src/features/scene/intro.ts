@@ -82,7 +82,9 @@ function causeOf(k: Kernel, p: Play): string {
   const said = causeText(ext.cause)
   if (said) return `起因是：${said}`
   const nameOf = (kind: string, id: unknown): string | undefined => {
-    const n = typeof id === 'string' ? k.content.get(kind, id)?.name : undefined
+    // 事件、任務的名字：事件寫 name，任務寫 title
+    const e = typeof id === 'string' ? k.content.get<{ id: string; name?: unknown; title?: unknown }>(kind, id) : undefined
+    const n = typeof e?.name === 'string' && e.name.trim() !== '' ? e.name : e?.title
     return typeof n === 'string' && n.trim() !== '' ? n : undefined
   }
   if (o.by === 'director') {

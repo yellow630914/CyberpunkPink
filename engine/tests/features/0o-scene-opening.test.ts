@@ -12,6 +12,8 @@ import { lewdFeature } from '../../src/features/lewd'
 import type { SceneRaw } from '../../src/features/scene'
 import { NOTE_LEN, causeText, sceneAct, sceneFeature, sceneRawOf } from '../../src/features/scene'
 import { chooseOption } from '../../src/features/director'
+import { actNode as questActNode, questFeature } from '../../src/features/quest'
+import { causeOfOption } from '../../src/features/quest/roles'
 import { briefOf, playOf } from '../../src/shell/ai/sceneBrief'
 import { CITY_PC, METER_CONTENT, makeActor, makeCityGame, makeGame, meterFeature, sceneCast, testMeter } from '../../src/testkit'
 import { PROMPT_DEFAULTS } from '../../data/prompts'
@@ -246,6 +248,69 @@ describe('不變式 2812（事件）：走導演的事件選項開場景，起�
       const r2 = h.launch('scene', { with: ['npc_tw_ann'], nature: 'work', role: 'worker' }, { by: 'director', ref: 'ev_try_nectar', ext: { event: 'ev_try_nectar', cause } })
       expect(r2.flatMap((r) => r.timeline).find((b) => b.tag === 'scene.start')!.text).toContain('起因是事件「蜜腺的試用品」。')
     }
+  })
+})
+
+// =================================================================================================================================
+describe('不變式 2818：任務選項開的成人場景，起因寫玩家選的選項文字（沒有 label 退回任務名）', () => {
+  const QHOME = { where: 'block', block: 'blk_home' }
+  const SCENE = { when: 'always', gate: 'fixed', nature: 'mutual', role: 'none', goal: 'none', circles: [[PC, ANN]], place_kind: 'private' }
+  const questStubs: Feature = {
+    id: 'q_stubs',
+    install(k) {
+      for (const kind of ['block', 'district']) k.content.defineKind({ kind, owner: 'q_stubs', validate: () => [] })
+      for (const kind of ['in_party', 'in_roster', 'npc_here', 'city_event']) k.conditions.register({ kind, owner: 'q_stubs', validate: () => [], test: () => false })
+    },
+  }
+  const QUEST = (nodes: Array<Record<string, unknown>>): Record<string, unknown> => ({
+    id: 'fx_t', title: '蜜腺的差事', summary: '測試用。', line: 'fixer', start: { kind: 'block', block: 'blk_home' }, tags: ['ntr'], nodes,
+    endings: [{ id: 'good', title: '好結局' }],
+  })
+  const OPTIONS = [
+    { label: '  接下他的提議，$pc 留下來  ', adult_scene: SCENE, success: { complete: 'good' } },
+    { label: '拒絕', success: {} },
+  ]
+  const NODE = { id: 'c', title: '選一邊', kind: 'choice', at: QHOME, options: OPTIONS }
+  const questGame = (nodes: Array<Record<string, unknown>>) => {
+    const content = [
+      PACK, METER_CONTENT,
+      { id: 'q_support', content: { block: [{ id: 'blk_home', name: '老街' }], district: [{ id: 'd_old', name: '舊城' }] } } as unknown as ContentPack,
+      { id: 'q_quests', content: { quest: [QUEST(nodes)] } } as unknown as ContentPack,
+    ]
+    const ann = makeActor({ id: ANN, name: '安', role: 'npc', gender: 'female', ext: { bridge: BRIDGE } })
+    const g = makeGame({
+      features: [questStubs, questFeature, characterFeature, lewdFeature, meterFeature(AFFINITY), sceneFeature], content,
+      pc: { ext: { bridge: BRIDGE, tendency: { axes: {}, points: {}, tags: {} } } }, actors: [ann], ai: { ai: 0 },
+    }).game
+    g.state.location = { district: 'd_old', block: 'blk_home' } as never
+    const r = g.k.effects.resolve([{ kind: 'start_quest', quest: 'fx_t' }], { state: g.state, stats: g.k.stats, rules: g.state.rules, source: 'builtin' } as never)
+    expect(r.errors).toEqual([])
+    g.commit({ kind: 'event', action: 'event.test', location: {}, party: [], timeline: [], changes: r.changes, outcome: { result: 'ok', summary: '測試' } })
+    return g
+  }
+  const openingOf = (rs: Report[]): string => rs.flatMap((r) => r.timeline).find((b) => b.tag === 'scene.start')!.text
+
+  it('玩家選了帶場景的選項：origin.ext.cause 是選項 label（$pc 換成名字、去頭尾空白），開場寫「起因是：<label>」', () => {
+    const g = questGame([NODE])
+    g.launch('quest', { quest: 'fx_t', node: 'c' })
+    const rs = g.commit(questActNode(g.k, g.state, OPTIONS[0]!.label))
+    const text = openingOf(rs)
+    const label = `接下他的提議，${g.state.actors[g.state.pc!]!.name} 留下來`
+    expect(text).toContain(`起因是：${label}。`)
+    expect(text).not.toContain('起因是任務')
+    expect(S(g).origin).toMatchObject({ by: 'quest', ref: 'fx_t.c', ext: { quest: 'fx_t', node: 'c', cause: label } })
+    expect(S(g).intro!.cause).toBe(`起因是：${label}`)
+  })
+
+  it('沒有選項（任務點自己帶場景）或選項的 label 是空白：不帶 cause，開場退回任務名', () => {
+    const g = questGame([{ id: 's', title: '直接開', kind: 'story', at: QHOME, adult_scene: SCENE, success: { complete: 'good' } }])
+    const rs = g.launch('quest', { quest: 'fx_t', node: 's' })
+    expect(openingOf(rs)).toContain('起因是任務「蜜腺的差事」。')
+    expect((S(g).origin.ext as Record<string, unknown>).cause).toBeUndefined()
+    expect(causeOfOption(g.state, '   ')).toBeUndefined()
+    expect(causeOfOption(g.state, undefined)).toBeUndefined()
+    expect(causeOfOption(g.state, null)).toBeUndefined()
+    expect(causeOfOption(g.state, '付他 C$2000')).toBe('付他 C$2000')
   })
 })
 
