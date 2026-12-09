@@ -63,6 +63,9 @@ import { MAX_MOVES, Play, diceOf, inputProblem } from './play'
 import { sceneWindow } from './window'
 import { watchedNow } from './watch'
 import { installSceneAudience } from './audience'
+import { introOf } from './intro'
+export type { SceneIntro } from './intro'
+export { INTRO_WEAR_MAX, introOf } from './intro'
 
 export * from './model'
 export type { SceneWindow, SceneWindowAnswer } from './window'
@@ -411,8 +414,10 @@ function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   const both = knownAll(k, state, p.ids)
   const start = (o.start ? both.find((x) => x.id === o.start) : undefined) ?? both[0]!
   p.enter(start, p.decider())
-  const names = o.seated.map((id) => state.actors[id]!.name).join('、')
-  const text = `你和${names}進入了這一場（${NATURE_NAME[o.nature]}${o.place ? `，${o.place}` : ''}）。`
+  // 開場的交代（0o）：第一句和原本的開場一句逐字相同，後面接地點、起因、體位與穿著、主動權、還沒碰到彼此（程式組字；資料不夠就退回簡短版）
+  const intro = introOf(p)!
+  p.s.intro = intro
+  const text = intro.text
   const d = sceneDraft(state, p, 'scene.start', [beat(o.pc, text, 'scene.start', { with: o.seated[0], nature: o.nature, position: start.id, ...(o.seated.length > 1 ? { people: o.seated } : {}), ...(r.summary?.reveal ? { reveal: r.summary.reveal } : {}) })], [{ op: 'uid', advance: 1 }, { op: 'ext', key: EXT, value: clone(p.s) }], 'start', text)
   return [d]
 }

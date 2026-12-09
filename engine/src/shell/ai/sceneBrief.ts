@@ -31,10 +31,13 @@ export function briefOf(p: Play): SceneBrief {
   const s = p.s
   const nm = (id: ActorId): string => nameOf(p.state, id)
   const goal = s.goal
+  const intro = s.intro
   return {
     kind: s.kind, layer: s.layer, round: s.round, nature: s.nature, nature_name: NATURE_NAME[s.nature], role_name: ROLE_NAME[s.role],
     goal: goal ? { id: goal, name: GOAL_NAME[goal], progress: s.goal_progress ?? 0, done_at: p.rules.goal_done_at } : null,
     ...(s.place ? { place: s.place } : {}),
+    // 開場的交代（0o）：開場那一刻存下來的同一份（地點、起因、體位與穿著、主動權、還沒碰到彼此），之後不跟著場上的變化改
+    ...(intro ? { opening: intro } : {}),
     position: { id: s.position, name: p.positionName() },
     people: s.seats.map((x) => ({
       id: x.id, name: nm(x.id), load: [p.load[x.id]!, p.loadMax[x.id]!] as [number, number], glow: [p.glow[x.id]!, p.glowMax[x.id]!] as [number, number], ap: [x.ap, p.apMax[x.id]!] as [number, number],

@@ -34,6 +34,21 @@
           "kind": "pair",
           "layer": "meat",
           "round": 2,
+          "opening": {
+            "text": "你和小蝶進入了這一場（兩情相悅）。你們在雨澄的住處（私人的空間）。起因是雙方都願意。體位是「面對面」：你在上位，小蝶在下位。你穿著短外套、長褲，小蝶穿著吊帶背心。開場的主動權在你手上。你們還沒有碰到彼此。",
+            "layer": "meat",
+            "nature_name": "兩情相悅",
+            "place": "雨澄的住處",
+            "place_kind": "private",
+            "cause": "起因是雙方都願意",
+            "position": "面對面",
+            "people": [
+              { "id": "pc", "name": "你", "upper": true, "wear": ["短外套", "長褲"] },
+              { "id": "npc_demo_a", "name": "小蝶", "upper": false, "wear": ["吊帶背心"] }
+            ],
+            "initiative": "pc",
+            "untouched": true
+          },
           "nature": "mutual",
           "nature_name": "兩情相悅",
           "role_name": "沒有特別的身分",

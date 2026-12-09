@@ -10,6 +10,7 @@
 import type { Actor, ActorId, Condition, ContentEntry, GameState, Kernel, Origin, SyncGear, TimelineBeat } from '../../core'
 import { BASE_SCENE_PARTS, DOCILITY_VS_PREFIX, SYNC_GEARS, clone, isRecord, isSyncGear, syncCapOf, syncGearIndex, vsStat } from '../../core'
 import { applyDeep, isAxisTag, isDeepTag, knowFor, nightFieldProblems, openingOf, resonanceSceneProblems, sceneFor } from './night'
+import type { SceneIntro } from './intro'
 import type { NightUse, NightUseDef, PartBonus, SceneLike, TimedKind } from './skills'
 import { NIGHT_USES, isUse, markOf, passiveExtraProblems, readPartBonus, readUseDef, useOfScene } from './skills'
 
@@ -1050,6 +1051,8 @@ export interface SceneRaw {
   place_kind?: string
   /** 開場指定的部位（只看這裡）：用的人 → 對象 → 部位 */
   focus?: Record<ActorId, Record<ActorId, string>>
+  /** 開場的交代（0o；intro.ts 的 introOf 在開場那一刻算好、之後不變）：玩家看到的開場那一段字，和 AI 開著時 scene_turn 的 opening 同一份。單人與舊存檔沒有 */
+  intro?: SceneIntro
 }
 
 export const MAX_LINES = 300

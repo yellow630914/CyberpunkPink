@@ -213,6 +213,8 @@ describe('讀舊的：沒有 v 的 pc／partner 一對一場景轉成第二版',
       // 舊形狀沒有 place_kind；測試的預設地點是街區，開場會推成公共場所（NS-FOLLOW-1），所以先把地點拿掉
       g.state.location = {}
       begin(g, { ...SETUP, goal: 'info' })
+      // 舊形狀也沒有 intro（0o 加的可選欄位，舊存檔沒有就不送 <opening>）：兩局都拿掉，才比得出轉換有沒有丟別的東西
+      delete (raw(g) as { intro?: unknown }).intro
       act(g, { kind: 'talk', text: '你好', pick: talkParts })
       act(g, { kind: 'skill', id: 'nt_hold' })
       act(g, { kind: 'end_turn' })

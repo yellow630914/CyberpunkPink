@@ -18,7 +18,7 @@ import type { ClampNote, GameState, Kernel } from '../../core'
 import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import type { Effect, ResolvedEffects } from '../../core/rules/effects'
 import { isRecord } from '../../core/util/sanitize'
-import type { Goal, Nature, Role, SceneInput, SinkKind, TalkEnv } from '../../features/scene'
+import type { Goal, Nature, Role, SceneInput, SceneIntro, SinkKind, TalkEnv } from '../../features/scene'
 import { MAX_MOVES, NOTE_LEN, SYNC_GEARS } from '../../features/scene'
 import type { CallNames } from './people'
 import type { TaskCheck, TaskDef, TaskPrompt, TaskRegistry } from './tasks'
@@ -192,6 +192,8 @@ export interface SceneBrief {
   role_name: string
   goal: { id: string; name: string; progress: number; done_at: number } | null
   place?: string
+  /** 開場的交代（0o；features/scene 的 introOf，和 AI 關著時玩家看到的開場同一份）：地點、起因、身分、體位與每個人的穿著、主動權、還沒碰到彼此。單人沒有 */
+  opening?: SceneIntro
   position: { id: string; name: string }
   /** 每個人：稱呼（NPC，玩家寫了才有）與化身的外觀描述（內海那一層才有，玩家寫了才有） */
   people: Array<{ id: string; name: string; load: [number, number]; glow: [number, number]; ap: [number, number]; climax: number; gear: string; out?: boolean; avatar?: string } & CallNames>
@@ -308,7 +310,10 @@ function turnTask(): TaskDef<TurnInput, TurnOutput> {
     prompt: sceneSpec({
       sections: ruleSections({
         role: '你替成人場景裡的一個人選這一回合的行動。主角由玩家操作，你不替主角行動。',
-        framework: '只能從 <legal> 選，照順序列出，總花費不超過這個人的行動點；不能選「停下」；切換體位要有主動權，而且會讓所有連接重來。',
+        framework: [
+          '只能從 <legal> 選，照順序列出，總花費不超過這個人的行動點；不能選「停下」；切換體位要有主動權，而且會讓所有連接重來。',
+          '<opening> 是這一場開場時的情況（地點、起因、體位、穿著、主動權、碰到彼此了沒有），動作與台詞照它寫，不要和它矛盾；後來的變化看 <scene> 與 <recent>。',
+        ],
         execution: `最後給一句動作或台詞（${TURN_LINE_MAX} 字以內，寫成完整的句子，不露骨）。契合、主動權、感載都由程式算，不寫數字。`,
       }),
       hard: hardList(HARD_ALL, ['H12', 'H15'], HARD_WRITES), output: '用 submit_scene_action 的格式交出。',
@@ -316,6 +321,8 @@ function turnTask(): TaskDef<TurnInput, TurnOutput> {
     schema: { name: 'submit_scene_action', schema: { type: 'object', required: ['moves', 'line'], properties: { moves: { type: 'array' }, line: { type: 'string' } } } },
     build: (input) => ({
       sections: [
+        // 開場的交代（0o）：<opening> 是玩家 AI 關著時看到的那一段字；結構的那一份留在 <scene> 與 <input> 的 opening
+        ...(input.scene?.opening ? [['opening', input.scene.opening.text] as [string, string]] : []),
         ['scene', json(input.scene)], ['legal', json(input.legal)], ['recent', input.recent.join('\n') || '（這一場才剛開始）'],
         ...(input.earlier.length > 0 ? [['earlier', input.earlier.join('\n')] as [string, string]] : []), ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)],
       ],

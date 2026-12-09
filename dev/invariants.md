@@ -3990,3 +3990,15 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2805 | **生成的人的 id 只有建角一處規則**：npcs 回答 `creation.step`（lifepath）時，每一條帶 `npc` 的人用 pick 的 `npc_id`（人、關係、親密度、名冊都是這個 id）；pick 沒帶 `npc_id`（舊的呼叫端）才退回舊規則 `gen_lp_<表>`（存檔相容） | dev/adr/0085 第三節；待修清單 0am | `tests/features/0am-lifepath-npc.test.ts` |
 | 2806 | **`origin.lifepath_extra` 載入時查 id**：每個 id 都要是存在的 `lifepath_entry`，寫錯的擋載入（`origin/<出身>：lifepath_extra 引用了不存在的生命軌跡選項 <id>`，一次列出全部），沒寫或空陣列照過 | CHARACTER 第 2 節；dev/adr/0085 第四節 | `tests/features/0am-lifepath-npc.test.ts` |
 | 2807 | **性經歷連到那一位時，對方 NPC 也記一筆**：`partner_from` 指的那張表真的生成了人時，那個人的 `actor.ext.sex_record` = `{ partners: 1, times: n, service_times: 0, people: { pc: n } }`，`n` 和主角 `people` 裡的數同一個（`partnerTimes`，建角算好放在 pick 的 `partner_times`，npcs 不重算）；不連的情況（那張表跳過、選了沒有人的條目、性經歷沒寫 `partner_from`、沒裝 npcs）不記 | LEWD_SYSTEM 3.4 節；NPC_SYSTEM 8.1 節；DATA 第 8 節；dev/adr/0085 第二節 | `tests/features/0am-lifepath-npc.test.ts` |
+
+## 0o（成人場景的開場交代；dev/待修清單.md 0o；dev/work/0o-scene-opening.md；dev/adr/0080 第九節；編號暫編，提交時重排）
+
+測試在 `tests/features/0o-scene-opening.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2812 | **AI 關著，開場那一拍交代地點、對象、起因、體位、穿著、主動權與還沒碰到彼此**：第一句和原本的開場一句逐字相同（`你和○○進入了這一場（性質，setup.place）。`），後面依序接地點（`setup.place`，沒有就取主角所在最內層的地點名，加場所的種類）、起因（導演開的用事件的名字，任務、委託、直播各一句，其餘照性質）、身分（不是「沒有特別的身分」才有）、體位與每個人在上位或下位、每個人看得到的穿著（現實那一層；掛點 `image.subject` 的 `gear.*`，被外套蓋住的不列）、開場的主動權在誰手上，最後一句是「你們還沒有碰到彼此。」；報告的 `outcome.summary` 與那一拍同字 | LEWD_SYSTEM 3.5 節「開場的交代」；dev/adr/0080 第九節 | `tests/features/0o-scene-opening.test.ts` |
+| 2813 | **資料不夠就退回簡短版**：每一句只在有資料時才出現；沒有地點名、沒有穿著、不認得的發起人時只剩第一句、起因（照性質）、體位、主動權、未接觸；單人場景沒有開場的交代（開場那一句不變、`SceneRaw.intro` 沒有） | 同上 | `tests/features/0o-scene-opening.test.ts` |
+| 2814 | **開場的交代在開場那一刻算好、存進 `SceneRaw.intro`，之後不變**：`intro.text` 就是玩家看到的開場；接觸、換體位之後不重算；舊存檔沒有這個欄位時 `briefOf` 沒有 `opening` | 同上；PROMPTS 5.5 節 scene_turn 第 8 條 | `tests/features/0o-scene-opening.test.ts` |
+| 2815 | **AI 開著，scene_turn 的輸入帶同一份開場的交代**：請求多一塊 `<opening>`（等於玩家看到的開場字），`<scene>` 與 `<input>` 的 `scene.opening` 帶結構（地點、起因、每個人的體位與穿著、主動權、`untouched`） | PROMPTS 5.5 節 scene_turn 第 8 條 | `tests/features/0o-scene-opening.test.ts` |
+| 2816 | **提示詞資料與程式的退路都有 `<opening>` 那一句**：scene_turn 的預設資料的規則提到它，沒有預設資料時程式裡的退路規則也有；預設資料版本 0.3.3 | PROMPTS 5.5 節；engine/data/prompts/README.md | `tests/features/0o-scene-opening.test.ts` |
