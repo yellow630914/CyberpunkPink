@@ -165,8 +165,9 @@ describe('不變式 2840：scene_gate 的請求不帶成人場景的寫正文規
     expect(sys).toContain('H12')
   })
 
-  it('提示詞的預設資料升到 0.3.5；narrate 的規則多了「身體的感受只寫報告與 <results> 裡有的」（待修 #28）', () => {
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.5')
+  it('提示詞的預設資料版本不低於 0.3.5（0bi 升到 0.3.6）；narrate 的規則多了「身體的感受只寫報告與 <results> 裡有的」（待修 #28）', () => {
+    const [maj, min, pat] = PROMPT_DEFAULTS.version.split('.').map(Number)
+    expect(maj! * 10000 + min! * 100 + pat!).toBeGreaterThanOrEqual(305)
     const narrate = PROMPT_DEFAULTS.tasks.find((t) => t.task === 'narrate')!
     const lines = (narrate.sections as Record<string, string | string[]>).execution as string[]
     expect(lines.some((l) => l.includes('身體的感受只寫報告與 <results> 裡有的') && l.includes('沒有的不要編'))).toBe(true)

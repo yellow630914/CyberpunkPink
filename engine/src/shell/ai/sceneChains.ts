@@ -119,7 +119,7 @@ function gateInputOf(ctx: ChainCtx): GateInput {
   const state = sceneStateOf(ctx)
   return gateInput(ctx.k, state, {
     cast: castIds(ctx),
-    trigger: { action: def?.name ?? free.input.kind, degree: DEGREE_NAME[judgment.degree], summary: [judgment.reason, judgment.twist].filter(Boolean).join(' ') || free.input.text || '', ...((inp.place ?? inp.scene?.place) ? { place: inp.place ?? inp.scene?.place } : {}) },
+    trigger: { action: def?.name ?? free.input.kind, degree: DEGREE_NAME[judgment.degree], summary: [judgment.reason, judgment.twist].filter(Boolean).join(' ') || free.input.text || '', ...(free.input.text ? { text: free.input.text } : {}), ...((inp.place ?? inp.scene?.place) ? { place: inp.place ?? inp.scene?.place } : {}) },
     forced: inp.forced === true,
     ...(inp.scene ? { fixed: inp.scene } : {}),
   })

@@ -327,20 +327,45 @@ function overlay<T extends object>(base: T, entry: Record<string, unknown> | und
 
 const badKeys = (problems: string[]): Set<string> => new Set(problems.map((m) => m.split(/[ .[：]/)[0]!))
 
+
+const deepFreeze = <T,>(v: T): T => {
+  if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
+    Object.freeze(v)
+    for (const x of Object.values(v)) deepFreeze(x)
+  }
+  return v
+}
+/** 合好的規則表照內容那一筆的物件身分快取（0bh：以前每問一次就複製預設、逐鍵驗證；畫面每次重算都問）。沒有那一筆時共用一份預設。回傳的是唯讀的（凍結）：要改請自己複製。 */
+const REEF_BY_ENTRY = new WeakMap<object, ReefRules>()
+const WRECK_BY_ENTRY = new WeakMap<object, WreckRules>()
+let REEF_DEFAULT: ReefRules | undefined
+let WRECK_DEFAULT: WreckRules | undefined
+
 export function reefRules(k: Pick<Kernel, 'content'>): ReefRules {
   const e = k.content.hasKind(REEF_RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(REEF_RULE_KIND, 'default') : undefined
-  const out = overlay(DEFAULT_REEF, e, e ? badKeys(reefRuleProblems(e)) : new Set())
-  if (e && isObj(e.reach) && isObj(e.reach.wall) && !badKeys(reefRuleProblems(e)).has('reach')) out.reach = { wall: { ...DEFAULT_REEF.reach.wall, ...(clone(e.reach.wall) as Partial<ReachRule>) } }
-  return out
+  if (!e) return (REEF_DEFAULT ??= deepFreeze(overlay(DEFAULT_REEF, undefined, new Set())))
+  let r = REEF_BY_ENTRY.get(e)
+  if (!r) {
+    const bad = badKeys(reefRuleProblems(e))
+    const out = overlay(DEFAULT_REEF, e, bad)
+    if (isObj(e.reach) && isObj(e.reach.wall) && !bad.has('reach')) out.reach = { wall: { ...DEFAULT_REEF.reach.wall, ...(clone(e.reach.wall) as Partial<ReachRule>) } }
+    REEF_BY_ENTRY.set(e, (r = deepFreeze(out)))
+  }
+  return r
 }
 
 export function wreckRules(k: Pick<Kernel, 'content'>): WreckRules {
   const e = k.content.hasKind(WRECK_RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(WRECK_RULE_KIND, 'default') : undefined
-  const bad = e ? badKeys(wreckRuleProblems(e)) : new Set<string>()
-  const out = overlay(DEFAULT_WRECK, e, bad)
-  // region 整筆換掉的話（資料自己寫了一整筆）不和預設混：只有寫了的欄位蓋在預設的區上
-  if (e && isObj(e.region) && !bad.has('region')) out.region = { ...clone(DEFAULT_REGION), ...clone(e.region) }
-  return out
+  if (!e) return (WRECK_DEFAULT ??= deepFreeze(overlay(DEFAULT_WRECK, undefined, new Set())))
+  let r = WRECK_BY_ENTRY.get(e)
+  if (!r) {
+    const bad = badKeys(wreckRuleProblems(e))
+    const out = overlay(DEFAULT_WRECK, e, bad)
+    // region 整筆換掉的話（資料自己寫了一整筆）不和預設混：只有寫了的欄位蓋在預設的區上
+    if (isObj(e.region) && !bad.has('region')) out.region = { ...clone(DEFAULT_REGION), ...clone(e.region) }
+    WRECK_BY_ENTRY.set(e, (r = deepFreeze(out)))
+  }
+  return r
 }
 
 // ---- 狀態 ----

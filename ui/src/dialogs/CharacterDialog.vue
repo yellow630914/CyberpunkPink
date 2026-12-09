@@ -101,7 +101,7 @@ const sinkNow = computed(() => eng.body.sink())
             <div class="src">{{ a.src ?? '—' }}</div>
           </div>
         </div>
-        <p class="h mt">基本功<Hint>十八項，每項 0～6 級。花多少歷練點、能不能直接升、5 級與 6 級要有人教（金色細框）都是引擎說的。基本功不佔橋的容量。</Hint></p>
+        <p class="h mt">基本功<Hint>十八項，每項 0～6 級。花多少歷練點、能不能直接升、5 級與 6 級要有人教（金色細框）都是系統說的。基本功不佔橋的容量。</Hint></p>
         <div class="basics">
           <div v-for="a in ATTRS" :key="a" class="bgrp">
             <div class="k">{{ a }}</div>
@@ -116,7 +116,7 @@ const sinkNow = computed(() => eng.body.sink())
         </div>
         <p class="h mt">暫時狀態<Hint>身上現在有的暫時狀態與還剩多久。標「只對某某」的，只對那個人的檢定有效。</Hint></p>
         <ConditionRows />
-        <p class="h mt" data-sink-band>沉溺 {{ sinkNow?.value ?? 0 }}・{{ sinkNow?.band.name ?? '' }}<Hint title="這一段">這一段與前面每一段的得失在身體分頁的沉溺一欄，數字與名字都是引擎的。</Hint></p>
+        <p class="h mt" data-sink-band>沉溺 {{ sinkNow?.value ?? 0 }}・{{ sinkNow?.band.name ?? '' }}<Hint title="這一段">這一段與前面每一段的得失在身體分頁的沉溺一欄，數字與名字都是系統的。</Hint></p>
       </section>
 
       <!-- 身體：讀引擎（character/BodyTab.vue） -->

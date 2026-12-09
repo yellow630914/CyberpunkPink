@@ -407,6 +407,22 @@ export const useEngine = defineStore('engine', () => {
 
   const snapshot = (): GameState => structuredClone(game.state)
   const state = shallowRef<GameState>(snapshot())
+  /**
+   * 依狀態複本快取一個查詢（0bh）：同一份 state.value 之內不管被問幾次只算一次，狀態一換（refresh）下一次問才重算。
+   * 畫面上好幾個地方各自問同一件事（主畫面與附近的人的名單、格子圖、素材視圖……）以前每問一次就把引擎算一遍，一步之後要算好幾遍。
+   * 只給「不收參數、結果只看引擎的狀態」的查詢用；回傳的物件是共用的，呼叫的人不要改它。
+   */
+  function byState<T>(f: () => T): () => T {
+    let at: GameState | null = null
+    let value!: T
+    return () => {
+      const s = state.value
+      if (s !== at) { value = f(); at = s }
+      return value
+    }
+  }
+  /** 現在這一張格子圖（引擎的 gridView）：街區、內海、據點、車上各畫面共用同一份（byState） */
+  const gridNow = byState((): GridView | null => game.gridView())
   const steps = shallowRef<StepRecord[]>([])
   const undoSize = ref(0)
   const busy = ref(false)
@@ -416,6 +432,8 @@ export const useEngine = defineStore('engine', () => {
    */
   const judging = shallowRef<JudgingView | null>(null)
   const liveTexts = shallowRef<LiveText[]>([])
+  /** 正在等的那一步的行動名（0bk；DialogHost 照 closeOnLog 的 { keep } 規則決定視窗關不關）：隨判定卡更新，讀不到是 null */
+  const waitingAction = computed<string | null>(() => { void judging.value; return game.waitingAction() })
   const LIVE_MS = 60
   let liveTimer: ReturnType<typeof setTimeout> | null = null
   function refreshLive(): void {
@@ -436,7 +454,10 @@ export const useEngine = defineStore('engine', () => {
     steps.value = structuredClone(game.lastRun?.steps ?? [])
     judging.value = game.judging()
   }
+  /** refresh 跑過幾次（走路用它看引擎的提交通知已經替它刷新過了沒有） */
+  let refreshed = 0
   function refresh(): void {
+    refreshed++
     state.value = snapshot()
     undoSize.value = game.undo.size
     refreshSteps()
@@ -1264,6 +1285,15 @@ export const useEngine = defineStore('engine', () => {
     act: (input: SceneInput) => sceneRun(() => game.sceneStep(input)),
     /** 對方的一步（輪到他的時候；Game.sceneStep 不給行動）。多人時一次走完一整輪 */
     next: () => sceneRun(() => game.sceneStep()),
+    /**
+     * 只走規則、完全不問 AI 的一步（Game 的 ActOptions.rulesOnly；0bj）：等 AI 太久、玩家按「改用規則繼續」時用。
+     * 引擎在 AI 關著時本來就是這個走法，所以結果和關掉 AI 玩一樣；對方的回合照規則走、結束照規則收尾（不寫整場正文）。
+     */
+    byRules: {
+      act: (input: SceneInput) => sceneRun(() => game.sceneStep(input, { rulesOnly: true })),
+      next: () => sceneRun(() => game.sceneStep(undefined, { rulesOnly: true })),
+      finish: (o: { how?: 'stop' | 'skip' | 'interrupt'; direction?: string } = {}) => sceneRun(() => game.sceneFinish(o, { rulesOnly: true })),
+    },
     /** 結束：停下（預設）、略過（還沒有任何行動時才行；direction 是「想怎麼發生」，原樣送出、不篩選）、被外面打斷 */
     finish: (o: { how?: 'stop' | 'skip' | 'interrupt'; direction?: string } = {}) => sceneRun(() => game.sceneFinish(o)),
     /** 略過：不操作，引擎直接算出結果；寫法指令原樣交給引擎 */
@@ -1767,7 +1797,7 @@ export const useEngine = defineStore('engine', () => {
     /** 內容的原始資料（區、街區的名字與示意包多給的欄位；顯示用，不是規則） */
     entry: <T extends object>(kind: string, id: string): T | undefined => game.k.content.get<T & { id: string }>(kind, id),
     /** 現在這一塊的格子：看過的格子、站的位置、這一格能做的事、四個方向走不走得過去 */
-    grid: (): GridView | null => { void state.value; return game.gridView() },
+    grid: gridNow,
     /** 現在站的這一張圖的地圖定義 id 與層（任務標記的 at 用的是地圖定義的 id，gridView.map 是這一局的實例 id，不能直接比）；不在格子上是 null */
     mapKey: (): { map: string; sheet: string } | null => {
       void state.value
@@ -1817,9 +1847,11 @@ export const useEngine = defineStore('engine', () => {
     approach: (at: [number, number]): { to: [number, number]; steps: number } | null => { void state.value; return approachOf(game.k, game.state, at) },
     /** 走：一個方向（一格）或一個目的地（照最短路走，遇到事情就停）。被擋下回傳引擎的原因。 */
     walk(to: GridDir | [number, number]): { ok: boolean; reason?: string } {
+      const seen = refreshed
       const r = game.gridMove(to)
-      // 走路不經過 run()：任務鏈列的步驟複本與狀態在這裡同步（換鏈時拿舊步驟問新鏈的 U28 由 run() 的同步段處理，這裡不換鏈）
-      refresh()
+      // 走路不經過 run()：任務鏈列的步驟複本與狀態在這裡同步（換鏈時拿舊步驟問新鏈的 U28 由 run() 的同步段處理，這裡不換鏈）。
+      // 走成了的那一步引擎提交完就通知過（onCommit 已經 refresh；之後補上的正文、指南記號也各自通知），不再整份狀態複製第二遍（0bh）；被擋下的沒有提交，照舊刷新
+      if (refreshed === seen) refresh()
       if (r.status === 'refused') return { ok: false, reason: r.reason ?? '現在走不了。' }
       return { ok: true }
     },
@@ -1836,7 +1868,7 @@ export const useEngine = defineStore('engine', () => {
     /** 現在這一趟的畫面資料（引擎的 netrunView）；沒有在網內是 null */
     view: (): NetrunView | null => { void state.value; return netrunView(game.k, game.state) },
     /** 這一層的格子（看過的、站的位置）：和街區圖同一份 gridView */
-    grid: (): GridView | null => { void state.value; return game.gridView() },
+    grid: gridNow,
     /** 這一層看過的標記與現在看得到的格子（視野半徑與看穿是引擎的） */
     sheet: (): NetSheet | null => {
       void state.value
@@ -1907,14 +1939,14 @@ export const useEngine = defineStore('engine', () => {
     /** 這一層的格子（看過的、站的位置、這一格能做的事）；不在要地或任務區域是 null */
     grid: (): GridView | null => {
       void state.value
-      return sitesFx.siteView(game.k, game.state) || sitesFx.areaView(game.k, game.state) ? game.gridView() : null
+      return sitesFx.siteView(game.k, game.state) || sitesFx.areaView(game.k, game.state) ? gridNow() : null
     },
     /** 這一層看過的標記與現在看得到的格子 */
     sheet: (): SiteSheet | null => {
       void state.value
       const h = gridHere(game.k, game.state)
       if (!h) return null
-      const sight = game.gridView()?.sight ?? sightOf(h.sheet.def)
+      const sight = gridNow()?.sight ?? sightOf(h.sheet.def)
       // 標記：引擎的 siteView／areaView 的 markers（name、kind、used 都是它的）；沒看過的（kind 是 unknown）不給
       const list = (sitesFx.siteView(game.k, game.state) ?? sitesFx.areaView(game.k, game.state))?.markers ?? sitesFx.markersOfSheet(h.sheet.def, h.sheetState.seen, h.sheetState.cells, h.sheet)
       const markers = list.filter((m) => m.kind !== 'unknown').map(markerRowOf)
@@ -2007,7 +2039,7 @@ export const useEngine = defineStore('engine', () => {
   // ---- 潛入與登出（M3-ui-dive）：全部轉接 features/dive 與 features/maze；費用、能不能去、評價、押金都是引擎的 ----
   const dive = {
     options: (): DiveOptions => { void state.value; return diveOptions(game.k, game.state) },
-    view: (): DiveView => { void state.value; return diveView(game.k, game.state) },
+    view: byState((): DiveView => diveView(game.k, game.state)),
     /** 潛入（付費、租甲板、記下身體在哪）；被擋下回傳引擎的原因 */
     enter: (): Promise<ActOutcome> => commitDrafts(() => diveEnter(game.k, game.state), '潛入'),
     /** 選一個去處（自己去挖的子網、街區……） */
@@ -2036,7 +2068,7 @@ export const useEngine = defineStore('engine', () => {
   }
 
   const transit = {
-    view: (): TransitView => { void state.value; return transitView(game.k, game.state) },
+    view: byState((): TransitView => transitView(game.k, game.state)),
     /** 上車的原因（可以上車回傳 null） */
     boardBlock: (input: BoardInput): string | null => { void state.value; return game.blockOf('commit:transit.board') ?? transitBoardBlock(game.k, game.state, input) },
     board: (input: BoardInput) => commitDrafts(() => transitBoard(game.k, game.state, input)),
@@ -2294,7 +2326,7 @@ export const useEngine = defineStore('engine', () => {
 
   const bills = {
     /** 下一次要付的每一項、帳戶與現金夠不夠、會停在哪一項、下坡的四格（引擎的 billPreview） */
-    preview: (): BillPreview => { void state.value; return billPreview(game.k, game.state) },
+    preview: byState((): BillPreview => billPreview(game.k, game.state)),
     /** 改設定被活動擋住的原因（副本裡不能改）；可以改是 null */
     lock: (): string | null => { void state.value; return game.blockOf('commit:bill.set') },
     /** 一項改成用現金付、或這一項不付了 */
@@ -2377,13 +2409,13 @@ export const useEngine = defineStore('engine', () => {
     /** 每一處（家排第一）：抬頭、升級的錢與工期、待擺放（引擎的 homeView） */
     bases: (): homeFx.BaseView[] => { void state.value; return homeFx.homeView(game.k, game.state) },
     /** 腳下這塊街區能租的住處與現在租不租得到（引擎的 listings） */
-    listings: (): homeFx.Listing[] => { void state.value; return homeFx.listings(game.k, game.state) },
+    listings: byState((): homeFx.Listing[] => homeFx.listings(game.k, game.state)),
     /** 看的是哪一處：人在裡面的、站著的，再沒有是家（引擎的 pickBase） */
     baseId: (): string | null => { void state.value; return homeBase()?.id ?? null },
     /** 人現在在哪一處的地圖裡；不在家裡是 null */
     inside: (): { base: string; map: string } | null => { void state.value; const i = homeFx.insideOf(game.state); return i ? { base: i.base, map: i.map } : null },
     /** 家的地圖現在的格子（引擎的 gridView）；不在家裡是 null */
-    grid: (): GridView | null => { void state.value; return homeFx.insideOf(game.state) ? game.gridView() : null },
+    grid: (): GridView | null => { void state.value; return homeFx.insideOf(game.state) ? gridNow() : null },
     /** 這一處這一級的版面（special_map 的資料）：每一格的種類、房間的字母、房間的名字；沒畫版面是 null */
     layout: (baseId?: string): HomeLayoutView | null => {
       void state.value
@@ -2576,9 +2608,9 @@ export const useEngine = defineStore('engine', () => {
     /** 這個位置、時段與星期對得上出沒表的人（引擎的 npcsHere） */
     here: (): Npc[] => { void state.value; return npcsHere(game.k, game.state) },
     /** 這間店誰在顧、站得夠不夠近（引擎的 counterOf）；不在店裡是 null */
-    counter: (): Counter | null => { void state.value; return counterOf(game.k, game.state) },
+    counter: byState((): Counter | null => counterOf(game.k, game.state)),
     /** 附近的人（引擎的 nearbyPeople）：near 是相鄰而且現在有事可做的，folded 是其他看得到的人（寫原因、帶「走過去」）；名單、順序、原因都是引擎的 */
-    nearby: (): { near: NearbyPerson[]; folded: NearbyPerson[] } => { void state.value; return nearbyPeople(game.k, game.state) },
+    nearby: byState((): { near: NearbyPerson[]; folded: NearbyPerson[] } => nearbyPeople(game.k, game.state)),
     /** 遠端傳訊的選單（關係頁的「傳訊」）：每一項能不能做、原因、DC、成功率；話題帶 topic（任務話題由 quest.talk 帶 remote 做） */
     messageOptions: (id: string): MessageView[] => { void state.value; return messageOptions(game.k, game.state, id) },
     /** 送出一則傳訊（傳訊聊天、問近況、約見面；約見面的 where 是街區 id，不給就是現在站的街區）：被擋下的原因是引擎的 */
@@ -2712,8 +2744,7 @@ export const useEngine = defineStore('engine', () => {
   // ---- 主畫面的小隊與狀態列的敵對值：讀引擎的隊伍、生命值、感載與量表 ----
   const statOf = (id: string, stat: string, fallback: number): number => (game.k.stats.hasStat(stat) ? Math.max(1, game.k.stats.stat(game.state, id, stat)) : fallback)
   /** 小隊（引擎的 state.party；生命值與感載上限是引擎的衍生數值 max_hp、load_cap）。主職是路數的名字（沒有路數的主角不寫） */
-  function partyRows(): PartyMember[] {
-    void state.value
+  const partyRows = byState((): PartyMember[] => {
     const s = game.state
     return s.party.flatMap((id): PartyMember[] => {
       const a = s.actors[id]
@@ -2721,7 +2752,7 @@ export const useEngine = defineStore('engine', () => {
       const main = (Array.isArray(a.ext.paths) ? a.ext.paths as Array<{ path: string; slot: string }> : []).find((p) => p.slot === 'main')
       return [{ id, name: a.name, role: main ? peopleLook.path(main.path) : '', sink: a.sink, hp: [a.hp, statOf(id, 'max_hp', Math.max(1, a.hp))], load: [a.load, statOf(id, 'load_cap', Math.max(1, a.load))], afterglow: a.afterglow, ...(game.k.stats.hasStat('afterglow_cap') ? { afterglowCap: game.k.stats.stat(game.state, id, 'afterglow_cap') } : {}), me: id === s.pc, ...(body.painBlind(id) ? { hpBlur: true } : {}) }]
     })
-  }
+  })
   /** 敵對值清單（引擎的 hostilityView：floor 已是永久與有期限取較高，floor_days 是有期限的那一個剩幾天） */
   function hostilityRows(): HostilityRow[] {
     void state.value
@@ -3227,7 +3258,7 @@ export const useEngine = defineStore('engine', () => {
       /** 現在預備好、等著帶進戰鬥的（引擎的 prepView：名字、剩多久 left、提示 hint、綁哪件委託、選了誰；畫面照抄） */
       prepared: (): PrepView[] => { void state.value; return game.state.pc ? prepView(game.k, game.state, game.state.pc) : [] },
       /** 預備時要選的人（prep.target 是 person 的）：附近的人（引擎的 nearbyPeople 的 near） */
-      people: (): Array<{ id: string; name: string }> => { void state.value; return ask(() => nearbyPeople(game.k, game.state).near.map((n) => ({ id: n.id, name: n.name })), []) },
+      people: byState((): Array<{ id: string; name: string }> => ask(() => people.nearby().near.map((n) => ({ id: n.id, name: n.name })), [])),
       /** 預備時算在哪一件委託：進行中的那件（引擎的 commissionView）；沒有是 undefined */
       commission: (): string | undefined => { void state.value; return ask(() => commissionView(game.k, game.state)?.id, undefined) },
       /** 現在預備得了嗎：先看進行中的活動，再問引擎的 prepBlock；可以是 null */
@@ -3265,7 +3296,7 @@ export const useEngine = defineStore('engine', () => {
   // ---- 感官擂台（M7-deferred-entry；features/arena）：今天的對手、賠率、押多少、報名都是引擎的；這裡只轉接 ----
   const arena = {
     /** 這裡能不能打、擂台的規矩（級別、押的上限、賠率的規則）、你的感載上限與戰績；不在擂台 name 是 null */
-    options: (): ArenaOptions | null => ask(() => arenaOptions(game.k, game.state), null),
+    options: byState((): ArenaOptions | null => ask(() => arenaOptions(game.k, game.state), null)),
     /** 這裡的擂台、戰績與給的每個對手各自的報價（押 stake、場次 grade）與不能的原因 */
     view: (o: { foes?: string[]; stake?: number; grade?: number } = {}): ArenaView | null => ask(() => arenaView(game.k, game.state, o), null),
     /** 這裡能不能報名（不看對手與押多少）：第一條原因；能是 null */
@@ -3567,7 +3598,7 @@ export const useEngine = defineStore('engine', () => {
   const EMPTY_MEDIA: mediaFx.MediaView = { rec: true, recording: false, recorder: null, lenses: [], cams: [], records: [], footage: [], clips: [] }
   const media = {
     /** 錄影的開關、現在在場的鏡頭、夾著的攝影臂與針孔、紀錄、素材庫與片（引擎的 mediaView） */
-    view: (): mediaFx.MediaView => ask(() => mediaFx.mediaView(game.k, game.state), EMPTY_MEDIA),
+    view: byState((): mediaFx.MediaView => ask(() => mediaFx.mediaView(game.k, game.state), EMPTY_MEDIA)),
     /** 開或關錄影不成立的原因（已經是那個樣子、有活動擋著）；成立是 null */
     recordingBlock: (on: boolean): string | null => ask(() => mediaFx.recordingBlock(game.k, game.state, on), '現在開關不了錄影。'),
     setRecording: (on: boolean): Promise<ActOutcome> => commitDrafts(() => mediaFx.setRecording(game.k, game.state, on), '錄影'),
@@ -4000,15 +4031,14 @@ export const useEngine = defineStore('engine', () => {
   // ---- 任務線（M6-ui-quest）：全部轉接 features/quest；標記的位置與狀態、日誌、牆報、視窗的選項與原因、能不能做都是引擎的 ----
   const quest = {
     /** 這一塊街區的任務標記：只問引擎的 questMarkers 一次（不帶設施，設施上的點也在裡面；位置是它的 at，對位在 lib/questView 的 markerLayout） */
-    markerSet: (): QuestMarkerSet => {
-      void state.value
+    markerSet: byState((): QuestMarkerSet => {
       const w = worldView(game.k, game.state)
       if (!w.block) return { block: [], boards: [] }
       const place = { ...(w.district ? { district: w.district.id } : {}), block: w.block.id }
       // 哪幾間是牆報板：引擎的 boardsHere（M7-ui-wire-3；介面不自己讀 facility_type.board）
       const boards = questFx.boardsHere(game.k, game.state, w.block.id)
       return { block: questFx.questMarkers(game.k, game.state, place), boards }
-    },
+    }),
     /** 日誌：依線分組（引擎的 questLog） */
     log: (): questFx.QuestLogGroup[] => { void state.value; return questFx.questLog(game.k, game.state) },
     /** 失效的進度（讀檔時內容裡已經沒有的線或任務點）：引擎的 questOrphans，一筆一句 */
@@ -4209,5 +4239,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

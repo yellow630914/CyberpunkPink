@@ -83,10 +83,15 @@ export function checkGraph(graph: ComfyGraph, info: ComfyInfo): ComfyCheck {
   return { missing, badValues }
 }
 
+/** MOSS-Image 才用到的節點（缺的時候多說一句：ComfyUI 要更新到支援 MOSS 的版本） */
+export const MOSS_NODES = ['EmptyFlux2LatentImage', 'ModelSamplingAuraFlow', 'SkipLayerGuidanceDiTSimple'] as const
+
 /** 檢查的結果寫成一段白話；沒問題回 null。 */
 export function describeCheck(c: ComfyCheck): string | null {
   const lines: string[] = []
   if (c.missing.length) lines.push(`ComfyUI 上沒有這些節點：${c.missing.join('、')}。請在 ComfyUI 裝上提供它們的自訂節點，或換一組設定。`)
+  if (c.missing.some((m) => (MOSS_NODES as readonly string[]).includes(m))) lines.push('MOSS-Image 要用比較新的 ComfyUI（有 EmptyFlux2LatentImage 與 moss_image 文字編碼器類型）；先更新 ComfyUI。ModelSamplingAuraFlow、SkipLayerGuidanceDiTSimple 不想用時，在設定組裡把 shift 設成 0、關掉 Skip Layer Guidance。')
+  if (c.badValues.some((b) => b.cls === 'CLIPLoader' && b.field === 'type' && b.value === 'moss_image')) lines.push('這個 ComfyUI 還不認得 moss_image 這種文字編碼器類型：先更新 ComfyUI。')
   for (const b of c.badValues.slice(0, 5)) lines.push(`節點 ${b.node}（${b.cls}）的「${b.field}」填了「${b.value}」，ComfyUI 的清單裡沒有。`)
   if (c.badValues.length > 5) lines.push(`（另外還有 ${c.badValues.length - 5} 個欄位也對不上。）`)
   return lines.length ? lines.join('\n') : null

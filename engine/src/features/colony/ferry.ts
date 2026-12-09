@@ -163,7 +163,9 @@ export function restDraft(k: Kernel, state: GameState): ReportDraft {
   const prev = readColony(state)
   changes.push(colonyChange({ ...prev, visit: { ...st.visit, slept: true } }))
   const hours = minutes % 60 === 0 ? `${minutes / 60} 小時` : `${minutes} 分鐘`
-  const summary = `你們在渡口的長休格睡了一覺（${hours}）：傷口都好了，感載與餘韻都退了，下一場戰鬥的 RAM 是滿的。沉溺沒有動。`
+  // 感載與餘韻本來就是 0 的人睡醒，不寫「退了」（待修 0bi #28：AI 會把它寫成前幾天殘留的感覺）
+  const gone = [...(changes.some((c) => c.op === 'actor.track' && c.track === 'load') ? ['感載'] : []), ...(changes.some((c) => c.op === 'actor.track' && c.track === 'afterglow') ? ['餘韻'] : [])]
+  const summary = `你們在渡口的長休格睡了一覺（${hours}）：傷口都好了，${gone.length > 0 ? `${gone.join('與')}${gone.length > 1 ? '都' : ''}退了，` : ''}下一場戰鬥的 RAM 是滿的。沉溺沒有動。`
   return draftOf(state, ACTIONS.rest, 'rested', summary, changes)
 }
 

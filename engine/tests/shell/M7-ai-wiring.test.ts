@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, AiRequest, Change, Feature, FormDef, FormFields, ReportDraft, TextSlotDef } from '../../src'
 import {
-  FORM_FILL_ACTION, FormRegistry, MORE_TEXT_JOIN, NARRATE_MODES, Probe, PromptDataRegistry, RELATE_MEMORY_MAX, REPORT_SELF, TEXT_FILL_ACTION, checkFormOut, clipRows, countOf, fakeForm,
+  FORM_FILL_ACTION, FormRegistry, MORE_TEXT_JOIN, NARRATE_MODES, NO_RESULTS, Probe, PromptDataRegistry, RELATE_MEMORY_MAX, REPORT_SELF, TEXT_FILL_ACTION, checkFormOut, clipRows, countOf, fakeForm,
   formChangeProblems, formFieldsProblems, formOn, formTaskInput, inputOf, modeLine, relateCast, relateCheck, reportProse, sanitizeAiSettings, sanitizeRecipe, sanitizeRecipeTune, sectionOf,
 } from '../../src'
 import { BATTLE_SETUPS, TEST_COMBAT, makeActor, makeGame, observed, stateHash, testMeter } from '../../src/testkit'
@@ -399,13 +399,13 @@ describe('不變式 1611：散文槽（TextSlotDef.narrate）走寫正文的模�
     expect(() => game.k.texts.define({ ...OPENING, id: 'p4', limits: { text: { max: 9, lines: [1, 2] } } })).toThrow(/lines/)
   })
 
-  it('跑 narrate：<mode> 是「event_open：寫法」、<report> 是 context、<results> 是空的（（沒有））；apply 收 { text }；一份 text.fill', async () => {
+  it('跑 narrate：<mode> 是「event_open：寫法」、<report> 是 context、<results> 是「沒有另外定案的結果」那一句；apply 收 { text }；一份 text.fill', async () => {
     const { game, fake } = make({ fake: { byTask: { narrate: [{ text: '門鈴響了，一個人推門進來。\n<covered></covered>' }] } } })
     await game.fillTexts('toy_opening', ['a'])
     const req = fake!.requestsFor('narrate')[0]!
     expect(sectionOf(req, 'mode')).toBe(modeLine('event_open'))
     expect(JSON.parse(sectionOf(req, 'report')!)).toEqual({ 事件: '有人走進店裡', 貨: '舊型義眼' })
-    expect(sectionOf(req, 'results')).toBe('（沒有）')
+    expect(sectionOf(req, 'results')).toBe(NO_RESULTS)
     expect(fake!.requestsFor('text')).toHaveLength(0)
     expect(shopOf(game.state).notes).toEqual({ a: '門鈴響了，一個人推門進來。' })
     expect(fills(game, TEXT_FILL_ACTION)).toHaveLength(1)

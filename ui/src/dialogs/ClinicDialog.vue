@@ -163,12 +163,12 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
   <Dialog :entry-id="entryId" :stacked="stacked" title="診所" :sub="`${title}・${sub}`" size="xl">
     <template #header>
       <Tabs v-model="tab" :tabs="TABS" />
-      <Hint title="診所">站在診所上請診所動刀，或在住處自己動刀（要學過手術）。每一項先看報價，確認才送；擋住的原因是引擎的。</Hint>
+      <Hint title="診所">站在診所上請診所動刀，或在住處自己動刀（要學過手術）。每一項先看報價，確認才送；擋住的原因是系統的。</Hint>
     </template>
     <div v-if="gate" class="panel pad blocking" data-gate>{{ gate }}</div>
     <template v-else>
       <div v-if="clinicMode && !bwTab" class="surgeons" data-surgeons>
-        <span class="k">誰來做<Hint title="動刀的人">診所穩定（會登記）；無照與黑診所便宜但有併發症的機率；自己動刀不收錢，要過檢定。這裡有哪幾種、費率與機率都是引擎的。</Hint></span>
+        <span class="k">誰來做<Hint title="動刀的人">診所穩定（會登記）；無照與黑診所便宜但有併發症的機率；自己動刀不收錢，要過檢定。這裡有哪幾種、費率與機率都是系統的。</Hint></span>
         <div class="segs">
           <button v-for="s in surgeonBar" :key="s.id" type="button" :class="{ on: current?.id === s.id, 'is-unavailable': !!s.block }" :data-surgeon="s.id" :title="s.block ?? undefined" @click="s.block ? ui.toast(s.block, 'warn') : (via = s.id)">{{ s.name }}</button>
         </div>
@@ -220,7 +220,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
       <!-- 換零件 -->
       <div v-else-if="tab === 'modify'" class="cl" data-tab="modify">
         <section class="panel cut pad stack">
-          <p class="h">換哪一件<Hint>小手術：換掉成品裡的一個零件。橋與有授權鎖的不行或要先處理，原因是引擎的。</Hint></p>
+          <p class="h">換哪一件<Hint>小手術：換掉成品裡的一個零件。橋與有授權鎖的不行或要先處理，原因是系統的。</Hint></p>
           <button v-for="p in pieces.filter((x) => !x.deck)" :key="p.uid" type="button" class="lrow" :class="{ on: mdUid === p.uid }" :data-md-piece="p.uid" @click="mdUid = p.uid">
             <span class="grow"><b>{{ p.name }}</b><small>{{ p.partName }}</small></span>
           </button>
@@ -287,7 +287,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
       <!-- 戒斷 -->
       <div v-else-if="tab === 'detox'" class="cl one" data-tab="detox">
         <section class="panel cut pad stack">
-          <p class="h">戒斷療程<Hint>在提供療程的地方做：成癮值下降、要花幾天。費用與時間是引擎的報價。</Hint></p>
+          <p class="h">戒斷療程<Hint>在提供療程的地方做：成癮值下降、要花幾天。費用與時間是系統的報價。</Hint></p>
           <p class="k" data-detox-here>{{ drugs?.detox_here ? `這裡：${drugs.detox_here.name}${drugs.detox_here.free ? '（不收錢）' : ''}` : '這裡沒有提供戒斷療程。' }}</p>
           <div v-if="!detoxList.length" class="empty-note">沒有成癮的藥。</div>
           <article v-for="a in detoxList" :key="a.id" class="item" :data-detox="a.id">
@@ -300,7 +300,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
       <!-- 洗點 -->
       <div v-else-if="tab === 'respec'" class="cl one" data-tab="respec">
         <section class="panel cut pad stack">
-          <p class="h">洗點<Hint>洗掉一棵樹（或全部）學會的技能：歷練點退回來、樹的累計跟著扣、裝著的卸下，要付錢、過一天。基本功不能退，夜課不在這裡洗。費用、時間、原因都是引擎的。</Hint></p>
+          <p class="h">洗點<Hint>洗掉一棵樹（或全部）學會的技能：歷練點退回來、樹的累計跟著扣、裝著的卸下，要付錢、過一天。基本功不能退，夜課不在這裡洗。費用、時間、原因都是系統的。</Hint></p>
           <div v-if="!respecTrees.length" class="empty-note" data-empty>還沒有學會任何技能，沒有可以洗的。</div>
           <article v-for="t in respecTrees" :key="t.id" class="item" :data-respec="t.id">
             <b>{{ t.name }}</b>

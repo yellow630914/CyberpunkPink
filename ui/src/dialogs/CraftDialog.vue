@@ -30,7 +30,7 @@ const sub = computed(() => `會的設計圖 ${eng.craft.known().length} 張${her
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="組裝" :sub="sub" size="xl">
     <template #header>
-      <Hint title="組裝">設計圖寫明一定要哪些零件、可以加哪些。設計圖的等級是零件等級的上限；高一級的零件可以硬塞（超規），難度升高。難度、成功率、價錢都是引擎算的，換零件時預覽跟著變。原廠全套有套裝加成。</Hint>
+      <Hint title="組裝">設計圖寫明一定要哪些零件、可以加哪些。設計圖的等級是零件等級的上限；高一級的零件可以硬塞（超規），難度升高。難度、成功率、價錢都是系統算的，換零件時預覽跟著變。原廠全套有套裝加成。</Hint>
     </template>
     <Tabs v-model="tab" :tabs="tabs" />
     <div class="body-gap">

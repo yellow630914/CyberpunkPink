@@ -54,7 +54,7 @@ function go() {
 <template>
   <div class="cl" data-surgery-panel>
     <section class="panel cut pad stack">
-      <p class="h">現在的器官<Hint title="生殖器手術">可以裝、拆、換；至少要留一種。價錢不打折。做完之後的性別是引擎照身體查表算出來的，不能選。療程進行中、術後休養中、私密部位還裝著義體時做不了。</Hint></p>
+      <p class="h">現在的器官<Hint title="生殖器手術">可以裝、拆、換；至少要留一種。價錢不打折。做完之後的性別是系統照身體查表算出來的，不能選。療程進行中、術後休養中、私密部位還裝著義體時做不了。</Hint></p>
       <p class="big" :data-organs-now="organsKey(now)">{{ organsName(now) }}</p>
       <p v-if="view?.recoveryUntil !== null && view?.recoveryUntil !== undefined" class="blocking" data-recovery>術後休養到 {{ formatTime(fromMinutes(view.recoveryUntil)) }}。</p>
       <p class="h">做完之後的器官</p>

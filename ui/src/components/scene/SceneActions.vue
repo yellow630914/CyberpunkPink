@@ -115,7 +115,7 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
       <button type="button" class="btn sm" :class="{ 'is-unavailable': endWhy.length > 0 || locked }" :aria-disabled="eng.judgeWhy ? 'true' : undefined" :title="eng.judgeWhy ?? (endWhy.length ? reasonText(endWhy) : undefined)" data-end-turn @click="endTurn">結束回合</button>
     </div>
     <div v-if="opts.targets.length > 1 && shown.some((a) => a.targeted)" class="tg" role="group" aria-label="行動的對象" data-targets>
-      <span class="k">對象<Hint>主導、迎合、挑逗、技能、道具、說話要作用在誰。選「自動」就由引擎挑（契合最低的、接得上的那一個）。</Hint></span>
+      <span class="k">對象<Hint>主導、迎合、挑逗、技能、道具、說話要作用在誰。選「自動」就由系統挑（契合最低的、接得上的那一個）。</Hint></span>
       <button type="button" class="btn sm" :class="{ pri: !target }" data-target="auto" @click="emit('target', null)">自動</button>
       <button v-for="x in opts.targets" :key="x.id" type="button" class="btn sm" :class="{ pri: target === x.id }" :data-target="x.id" @click="emit('target', x.id)">{{ x.name }}</button>
     </div>
@@ -135,7 +135,7 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
       ><span class="kn mono">{{ i + 1 }}</span>{{ a.name }}<small>{{ a.id === 'stop' ? '' : a.ap > 0 || !isGroup(a.id) ? `${a.ap} 點` : '▾' }}</small></button>
     </div>
 <div v-if="opts.inserted.length" class="ins" data-inserted>
-      <span class="k">這一步多出來的選項<Hint>別的功能（例如妖精的吻）在這個時候插進來的選項。每一項的行動點與做不到的原因是引擎的。</Hint></span>
+      <span class="k">這一步多出來的選項<Hint>別的功能（例如妖精的吻）在這個時候插進來的選項。每一項的行動點與做不到的原因是系統的。</Hint></span>
       <button
         v-for="o in opts.inserted" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': o.blocks.length > 0 || locked }"
         :title="o.blocks.length ? reasonText(o.blocks) : undefined" :data-inserted-id="o.id" @click="pressInserted(o)"

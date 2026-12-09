@@ -132,6 +132,20 @@ export function peopleFor(k: Kernel, state: GameState, ids: readonly ActorId[], 
   return out
 }
 
+// ---- 寫正文的視角與時間（待修 0bi #28）----
+
+/**
+ * 寫正文 <report> 多的三個鍵：protagonist（玩家扮演的主角的名字）、pov（視角，預設 second：第二人稱，主角寫成「你」）、day（這個行動開始時是遊戲的第幾天）。
+ * 原本報告只有 actor 與 people 裡的名字，AI 看不出哪一位是玩家、也沒人告訴它用什麼人稱，寫成「露在你單位的房間裡躺下」；
+ * 也沒有天數，開局第一晚的睡覺被寫成「前幾天殘留的餘韻」（PROMPTS 6.7 節：視角預設第二人稱；{{pov}} 還沒有登記，先放在報告裡）。沒有主角時是空的。
+ */
+export function narrateFrame(state: Pick<GameState, 'pc' | 'actors' | 'time'> | undefined): { protagonist?: string; pov?: 'second'; day?: number } {
+  // 預覽、範例輸入與測試的假環境可能沒有狀態：沒有就什麼都不加
+  const name = state?.pc ? state.actors?.[state.pc]?.name : undefined
+  if (!state || !name) return {}
+  return { protagonist: name, pov: 'second', ...(state.time ? { day: state.time.day } : {}) }
+}
+
 // ---- 身邊的人（M6-people-core）----
 
 /** 給 AI 的人名最多幾個字（暫定：AI_TASKS 沒有寫；和 npc_life 的名字上限 20 同一個數）。 */

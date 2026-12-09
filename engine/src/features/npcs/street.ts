@@ -48,10 +48,27 @@ export const DEFAULT_STREET_RULES: StreetRules = {
   walk: { step_minutes: 0, range: 2, passers: true },
 }
 
+const deepFreeze = <T,>(v: T): T => {
+  if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
+    Object.freeze(v)
+    for (const x of Object.values(v)) deepFreeze(x)
+  }
+  return v
+}
+/** 合好的規則表照內容那一筆的物件身分快取（0bh：以前每問一次就複製一遍；街上每個人每一步都問）。沒有那一筆時共用一份預設。回傳的是唯讀的（凍結）：要改請自己複製。 */
+const RULES_BY_ENTRY = new WeakMap<object, StreetRules>()
+let RULES_DEFAULT: StreetRules | undefined
+
 export function streetRules(k: Pick<Kernel, 'content'>): StreetRules {
   const e = k.content.hasKind(STREET_KIND) ? k.content.get<ContentEntry & Partial<StreetRules>>(STREET_KIND, 'default') : undefined
+  if (!e) return (RULES_DEFAULT ??= deepFreeze(clone(DEFAULT_STREET_RULES)))
+  let r = RULES_BY_ENTRY.get(e)
+  if (!r) RULES_BY_ENTRY.set(e, (r = deepFreeze(buildStreetRules(e))))
+  return r
+}
+
+function buildStreetRules(e: ContentEntry & Partial<StreetRules>): StreetRules {
   const out = clone(DEFAULT_STREET_RULES)
-  if (!e) return out
   if (e.passers) {
     if (e.passers.count) out.passers.count = clone(e.passers.count)
     if (e.passers.pool) out.passers.pool = clone(e.passers.pool)

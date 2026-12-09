@@ -22,7 +22,7 @@ import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import type { CallNames } from './people'
-import { avatarTextFor, bystandersFor, inNetNow, peopleFor, personFor } from './people'
+import { avatarTextFor, bystandersFor, inNetNow, narrateFrame, peopleFor, personFor } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { SCENE_RELATE_RULE, SCENE_REWARD_RULE, isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskPromptSpec } from './compose'
@@ -32,6 +32,7 @@ import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
 import { normalizeReward, peopleLines, quoteFound, rewardOutput, rewardPeople } from './rewardFormat'
 import { objectSchema } from './outputSchema'
+import { cleanRequestTags } from './proseTags'
 
 const STR = { type: 'string' } as const
 
@@ -275,7 +276,7 @@ export const COVERED_RULE = '正文的最後一行寫 <covered>，列出寫到�
 export const NARRATE_PROMPT: TaskPromptSpec = {
   sections: ruleSections({
     role: '照報告與定案的結果寫這一段正文。',
-    framework: '<results> 的每一行都要寫到，不寫 <results> 以外的收穫；擲骰與數值不寫進文字。',
+    framework: '<results> 的每一行都要寫到，不寫 <results> 以外的收穫；擲骰與數值不寫進文字。視角是第二人稱：<report> 的 protagonist 是玩家扮演的主角，寫成「你」，不寫他的名字；day 是遊戲的第幾天，第 1 天沒有「前幾天」。',
     extra: [
       { id: 'direction', text: DIRECTION_RULE },
       { id: 'bystanders', text: BYSTANDERS_RULE },
@@ -305,7 +306,20 @@ export function proseFields(t: Pick<NarrateOutput, 'text' | 'uncovered' | 'unche
 }
 
 const json = (v: unknown) => JSON.stringify(v, null, 1)
-const numbered = (lines: string[]) => (lines.length ? lines.map((l, i) => `${i + 1}. ${l}`).join('\n') : '（沒有）')
+const numbered = (lines: string[]) => (lines.length ? lines.map((l, i) => `${i + 1}. ${l}`).join('\n') : NO_RESULTS)
+
+/**
+ * <results> 沒有任何一筆時送的規則面事實（0bo）：不送空標籤或「（沒有）」，模型會把它讀成「請求缺東西」而回後設的說明。
+ * 寫的是事實與寫法（只照報告寫、不補收穫），不含編號；<covered> 照樣可以空著。
+ */
+export const NO_RESULTS = '這一步沒有另外定案的結果（沒有數值變化）：只照 report 的經過與摘要寫，不自己補收穫、損失或狀態的變化。'
+
+/** <input> 的 JSON：<results> 已經在自己的段落，空的時候不再重複一個 `"results": []`（模型會把它讀成空的）。 */
+function inputJson<T extends { results: string[] }>(input: T): Omit<T, 'results'> | T {
+  if (input.results.length > 0) return input
+  const { results: _r, ...rest } = input
+  return rest
+}
 
 /** 取出正文結尾的 <covered>，拿掉它，回傳正文與寫到的編號。沒有交就是 null。 */
 export function splitCovered(raw: string): { text: string; covered: number[] | null } {
@@ -348,7 +362,12 @@ export const UNCHECKED_NUMBERS = '正文裡寫了擲骰、DC 或傷害、生命�
  */
 function checkProse(raw: unknown, results: string[], max?: number): { ok: true; value: NarrateOutput; marks: string[] } | { ok: false; errors: string[]; salvage?: NarrateOutput } {
   if (typeof raw !== 'string') return { ok: false, errors: ['正文要是文字'] }
-  const { text, covered } = splitCovered(raw)
+  const split = splitCovered(raw)
+  const { covered } = split
+  // 請求用過的標籤（0bo）：殘留的拿掉；整段在講請求的格式（提到 <results> 之類）不是正文，這一次算失敗，走重試或退路，不寫進日誌
+  const tags = cleanRequestTags(split.text)
+  if (tags.meta) return { ok: false, errors: [META_ERROR] }
+  const text = tags.text
   if (!text) return { ok: false, errors: ['正文是空的'] }
   if (max !== undefined && Array.from(text).length > max) return { ok: false, errors: [`正文 ${Array.from(text).length} 字，超過這一格的 ${max} 字`] }
   // 對照：少了哪一行，或沒有交 <covered>，標「沒寫到」。不算失敗、不改任何結果
@@ -359,6 +378,9 @@ function checkProse(raw: unknown, results: string[], max?: number): { ok: true; 
   if (errors.length > 0) return { ok: false, errors: errors.slice(0, 1), salvage: { text, uncovered, unchecked: proseUnchecked(text) } }
   return { ok: true, value: { text, uncovered }, marks: uncovered.length ? ['uncovered'] : [] }
 }
+
+/** 正文提到請求的標籤時的失敗原因（會當 <previous_error> 回給模型重試）。 */
+export const META_ERROR = '正文裡出現了請求用的標籤名（像 results、report 的角括號標籤）：只寫這一段的正文本身，不要說明或引用請求的格式；沒有可寫的收穫就只照 report 的經過寫。'
 
 /** 一段正文沒過哪幾條硬規則（H10、H4），白話；過了是空的。潤色的退路（照用寫正文的那一段）也用它，沒過的記號才不會在潤色失敗時掉。 */
 export function proseUnchecked(text: string): string[] {
@@ -507,7 +529,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       sections: [
         ['mode', modeLine(input.mode)], ['report', json(input.report)], ...(input.bystanders?.length ? [['bystanders', bystanderLines(input.bystanders)] as [string, string]] : []),
         ...(input.written !== undefined ? [['written', input.written] as [string, string]] : []),
-        ['results', numbered(input.results)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(narrateInputJson(input))],
+        ['results', numbered(input.results)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(inputJson(narrateInputJson(input)))],
       ],
       // 匯入的酒館預設要的這一步的 user 與 {{char}}（M7-st-chat；匯入沒有生效時不用）
       chat: stChatOf(k, input),
@@ -529,7 +551,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       // 潤色不帶身邊的人（dev/adr/0023 P10）：寫正文的那一份輸入原樣傳過來時把它拿掉
       const { bystanders: _drop, ...rest } = input
       return {
-        sections: [['text', rest.text], ['results', numbered(rest.results)], ['input', json(rest)]],
+        sections: [['text', rest.text], ['results', numbered(rest.results)], ['input', json(inputJson(rest))]],
         chat: stChatOf(k, rest),
       }
     },
@@ -704,6 +726,7 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
     mode,
     report: {
       kind: def.reportKind, action: def.name, actor: ctx.state.actors[pending.actor]!.name, ...(pending.input.text ? { input: pending.input.text } : {}),
+      ...narrateFrame(ctx.state),
       ...avatarPart(ctx.k, ctx.state, pending.actor),
       ...(pending.input.target && ctx.state.actors[pending.input.target] ? { target: personFor(ctx.state, pending.input.target) } : {}),
       degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: judgment.minutes,

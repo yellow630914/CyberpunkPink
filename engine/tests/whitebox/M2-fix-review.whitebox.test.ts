@@ -286,7 +286,8 @@ describe('M2-fix-review 13（AI_TASKS 4.1 節正文的硬規則 H4：機制的�
   it('滿血喘口氣：只有第一句，沒有回血的句子也沒有回血的變更', () => {
     const t = full()
     const d = breathDraft(t.game.k, t.game.state)
-    expect(d.narration?.results).toEqual(['你坐下來喘了口氣，感載與餘韻都退了。'])
+    // 感載與餘韻本來就是 0：不寫「退了」（待修 0bi #28）
+    expect(d.narration?.results).toEqual(['你坐下來喘了口氣。'])
     expect(d.changes.some((c) => c.op === 'actor.track' && c.track === 'hp')).toBe(false)
   })
 })

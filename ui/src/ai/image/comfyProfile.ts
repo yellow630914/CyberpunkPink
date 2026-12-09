@@ -2,16 +2,24 @@
 // 存在 ImageSource.options（引擎不解讀，只限制總大小）。H5：提示詞、工作流程、模型名原樣用，這裡沒有任何內容檢查。
 
 import { AiError } from '@engine/src'
-import type { ImageCaps, ImageSource } from '@engine/src'
+import type { ImageCaps, ImageChar, ImageSource } from '@engine/src'
+import { defaultLayout, enlargedCanvas, mossLayoutJson } from './mossLayout'
 
 export const COMFY_DEFAULT_URL = 'http://127.0.0.1:8188'
 export const MAX_COMFY_PROFILES = 12
 export const MAX_COMFY_LORAS = 16
 export const MAX_WORKFLOW_CHARS = 200_000
 
-export const COMFY_MODES = ['checkpoint', 'unet', 'custom'] as const
+export const COMFY_MODES = ['checkpoint', 'unet', 'moss', 'custom'] as const
 export type ComfyMode = (typeof COMFY_MODES)[number]
-export const COMFY_MODE_NAME: Record<ComfyMode, string> = { checkpoint: 'Checkpoint', unet: 'UNet 分開載入', custom: '自訂工作流程' }
+export const COMFY_MODE_NAME: Record<ComfyMode, string> = { checkpoint: 'Checkpoint', unet: 'UNet 分開載入', moss: 'MOSS-Image', custom: '自訂工作流程' }
+/** 模式的一句說明（設定頁） */
+export const COMFY_MODE_NOTE: Record<ComfyMode, string> = {
+  checkpoint: '一個檔案就包含模型、文字編碼器與 VAE（SD1.5、SDXL……）。',
+  unet: '模型、文字編碼器、VAE 分開載入（Flux、Qwen-Image……）。',
+  moss: 'MOSS-Image（UNet＋qwen 文字編碼器＋flux2 VAE）：提示詞是版面 JSON，每個框佔畫面的百分比由 AI 寫，座標由程式依畫布換算；LoRA 只接模型。',
+  custom: '貼上自己的工作流程（API 格式），可以用任何節點與外掛。',
+}
 
 /** 自訂流程可以用的佔位（寫在 JSON 的字串值裡，前後各一個 %）。 */
 export const COMFY_PLACEHOLDERS = ['prompt', 'negative', 'width', 'height', 'seed', 'steps', 'scale', 'sampler', 'scheduler', 'model', 'image', 'mask', 'denoise'] as const
@@ -24,6 +32,8 @@ export const COMFY_UPSCALE_METHODS = ['nearest-exact', 'bilinear', 'area', 'bicu
 export interface ComfyLora { name: string; strength: number; on: boolean }
 export interface ComfyHires { on: boolean; scale: number; steps: number; denoise: number; method: string }
 export interface ComfyDefaults { steps: number; cfg: number; sampler: string; scheduler: string }
+/** MOSS 的 Skip Layer Guidance（SkipLayerGuidanceDiTSimple） */
+export interface ComfySlg { on: boolean; layers: string; start: number; end: number }
 
 export interface ComfyProfile {
   name: string
@@ -44,15 +54,56 @@ export interface ComfyProfile {
   workflow: string
   /** 自訂流程的 %model%；沒填用 checkpoint */
   model: string
+  /** MOSS：ModelSamplingAuraFlow 的 shift（0 是不加這個節點；用 8 步蒸餾 LoRA 時通常不加） */
+  shift: number
+  /** MOSS：Skip Layer Guidance */
+  slg: ComfySlg
 }
+
+/** MOSS 的兩套參數：一般（30 步、CFG 4、shift 5）與 8 步蒸餾 LoRA（DMD2 之類，CFG 1～1.5） */
+export const MOSS_PROFILES = {
+  standard: { name: '一般（30 步）', steps: 30, cfg: 4, sampler: 'euler', scheduler: 'simple', shift: 5 },
+  turbo: { name: '8 步蒸餾 LoRA', steps: 12, cfg: 1.5, sampler: 'euler', scheduler: 'beta', shift: 0 },
+} as const
+export type MossProfileId = keyof typeof MOSS_PROFILES
 
 export interface ComfyOptions { profiles: ComfyProfile[]; active: string }
 
-export const defaultComfyProfile = (name = '設定組 1'): ComfyProfile => ({
-  name, mode: 'checkpoint', checkpoint: '', unet: '', weightDtype: 'default', clip: '', clip2: '', clipType: 'stable_diffusion', vae: '',
-  loras: [], hires: { on: false, scale: 1.5, steps: 15, denoise: 0.5, method: 'nearest-exact' },
-  defaults: { steps: 28, cfg: 6, sampler: 'euler_ancestral', scheduler: 'normal' }, workflow: '', model: '',
-})
+export const defaultComfyProfile = (name = '設定組 1', mode: ComfyMode = 'checkpoint'): ComfyProfile => {
+  const p: ComfyProfile = {
+    name, mode, checkpoint: '', unet: '', weightDtype: 'default', clip: '', clip2: '', clipType: 'stable_diffusion', vae: '',
+    loras: [], hires: { on: false, scale: 1.5, steps: 15, denoise: 0.5, method: 'nearest-exact' },
+    defaults: { steps: 28, cfg: 6, sampler: 'euler_ancestral', scheduler: 'normal' }, workflow: '', model: '',
+    shift: 0, slg: { on: false, layers: '22', start: 0, end: 0.5 },
+  }
+  return mode === 'moss' ? { ...p, ...mossFields(p) } : p
+}
+
+/** MOSS 的預設值（文字編碼器類型、一般的一套參數、SLG、高解析修復的倍率）：新增 MOSS 設定組與從別的模式切過來時用。 */
+function mossFields(p: ComfyProfile): Pick<ComfyProfile, 'clip2' | 'clipType' | 'shift' | 'slg' | 'defaults' | 'hires'> {
+  const s = MOSS_PROFILES.standard
+  return {
+    clip2: '', clipType: 'moss_image', shift: s.shift, slg: { on: true, layers: '22', start: 0, end: 0.5 },
+    defaults: { steps: s.steps, cfg: s.cfg, sampler: s.sampler, scheduler: s.scheduler },
+    hires: { ...p.hires, scale: 2, method: 'bilinear', steps: s.steps, denoise: 0.65 },
+  }
+}
+
+/** 換模式要一起改的欄位：換成 MOSS 時換上 MOSS 的預設（原本不是 MOSS 才換）；從 MOSS 換出去時把 moss_image 的類型換回一般的。 */
+export function switchComfyMode(p: ComfyProfile, mode: ComfyMode): Partial<Omit<ComfyProfile, 'name'>> {
+  if (mode === p.mode) return {}
+  if (mode === 'moss') return { mode, ...mossFields(p) }
+  const base = defaultComfyProfile(p.name)
+  return p.mode === 'moss'
+    ? { mode, clipType: p.clipType === 'moss_image' ? base.clipType : p.clipType, shift: 0, slg: { ...p.slg, on: false }, defaults: base.defaults, hires: base.hires }
+    : { mode }
+}
+
+/** 套用 MOSS 的一套參數（步數、CFG、取樣器、排程、shift）；高解析修復的步數跟著。 */
+export function mossProfileChange(p: ComfyProfile, id: MossProfileId): Partial<Omit<ComfyProfile, 'name'>> {
+  const s = MOSS_PROFILES[id]
+  return { defaults: { steps: s.steps, cfg: s.cfg, sampler: s.sampler, scheduler: s.scheduler }, shift: s.shift, hires: { ...p.hires, steps: s.steps } }
+}
 
 // ---- 清理（存下來與讀回來都過一次）----
 
@@ -66,7 +117,9 @@ export function sanitizeComfyProfile(raw: unknown): ComfyProfile | null {
   if (!isRec(raw)) return null
   const name = str(raw.name)
   if (!name) return null
-  const d = defaultComfyProfile(name)
+  const mode: ComfyMode = (COMFY_MODES as readonly unknown[]).includes(raw.mode) ? (raw.mode as ComfyMode) : 'checkpoint'
+  const d = defaultComfyProfile(name, mode)
+  const sl = isRec(raw.slg) ? raw.slg : {}
   const h = isRec(raw.hires) ? raw.hires : {}
   const df = isRec(raw.defaults) ? raw.defaults : {}
   const loras: ComfyLora[] = []
@@ -77,7 +130,7 @@ export function sanitizeComfyProfile(raw: unknown): ComfyProfile | null {
   }
   return {
     name,
-    mode: (COMFY_MODES as readonly unknown[]).includes(raw.mode) ? (raw.mode as ComfyMode) : d.mode,
+    mode,
     checkpoint: str(raw.checkpoint), unet: str(raw.unet), weightDtype: str(raw.weightDtype, d.weightDtype) || d.weightDtype,
     clip: str(raw.clip), clip2: str(raw.clip2), clipType: str(raw.clipType, d.clipType) || d.clipType, vae: str(raw.vae),
     loras,
@@ -85,6 +138,8 @@ export function sanitizeComfyProfile(raw: unknown): ComfyProfile | null {
     defaults: { steps: Math.round(num(df.steps, d.defaults.steps, 1, 150)), cfg: num(df.cfg, d.defaults.cfg, 0, 30), sampler: str(df.sampler, d.defaults.sampler) || d.defaults.sampler, scheduler: str(df.scheduler, d.defaults.scheduler) || d.defaults.scheduler },
     workflow: typeof raw.workflow === 'string' && raw.workflow.length <= MAX_WORKFLOW_CHARS ? raw.workflow : '',
     model: str(raw.model),
+    shift: num(raw.shift, d.shift, 0, 20),
+    slg: { on: typeof sl.on === 'boolean' ? sl.on : d.slg.on, layers: str(sl.layers, d.slg.layers) || d.slg.layers, start: num(sl.start, d.slg.start, 0, 1), end: num(sl.end, d.slg.end, 0, 1) },
   }
 }
 
@@ -214,6 +269,8 @@ export interface ComfyInput {
   /** 上傳後的檔名（含子資料夾） */
   image?: string
   mask?: string
+  /** MOSS：一張圖裡分開描述的人（引擎給的 chars；沒有框時依它補人物框） */
+  chars?: readonly ImageChar[]
 }
 
 /** 自訂流程：把佔位換成值。整個值剛好是佔位時保持原本的型別；夾在字串中間時換成文字。 */
@@ -252,7 +309,15 @@ export function literalSize(text: string): { w: number; h: number } | null {
 
 /** 能力表照設定組算（PROMPTS 10.4）。 */
 export function comfyCaps(p: ComfyProfile): ImageCaps {
-  const base = { references: 0, multiChar: false, adult: true, promptMode: 'tags', maxConcurrent: 1, minIntervalMs: 0 } as const
+  const base = { references: 0, multiChar: false, adult: true, promptMode: 'tags' as 'tags' | 'sentence', maxConcurrent: 1, minIntervalMs: 0 }
+  if (p.mode === 'moss') {
+    // 預處理寫英文句子（版面的描述）；一張多人分開描述：每人一個框；尺寸是 16 的倍數（flux2 的 VAE）
+    return {
+      ...base, promptMode: 'sentence', multiChar: true, negative: true, seed: true, steps: { min: 1, max: 150 }, cfg: { min: 0, max: 30 },
+      samplers: withDefault(COMFY_SAMPLERS, p.defaults.sampler), schedulers: withDefault(COMFY_SCHEDULERS, p.defaults.scheduler),
+      sizes: { min: 64, max: 4096, step: 16 }, img2img: true, inpaint: true,
+    }
+  }
   if (p.mode !== 'custom') {
     return {
       ...base, negative: true, seed: true, steps: { min: 1, max: 150 }, cfg: { min: 0, max: 30 },
@@ -279,12 +344,35 @@ export function comfyCaps(p: ComfyProfile): ImageCaps {
 
 type Link = [string, number]
 
-/** Checkpoint 或 UNet 分開載入。圖生圖與局部重繪看有沒有 image、mask；高解析修復只用在文生圖。 */
-export function buildComfyGraph(p: ComfyProfile, input: ComfyInput): ComfyGraph {
-  if (p.mode === 'custom') return fillWorkflow(p, input)
+type Add = (class_type: string, inputs: Record<string, unknown>, title?: string) => string
+
+function graphBuilder(): { g: ComfyGraph; add: Add } {
   const g: ComfyGraph = {}
   let n = 0
-  const add = (class_type: string, inputs: Record<string, unknown>): string => { const id = String(++n); g[id] = { class_type, inputs }; return id }
+  const add: Add = (class_type, inputs, title) => { const id = String(++n); g[id] = { class_type, inputs, ...(title ? { _meta: { title } } : {}) }; return id }
+  return { g, add }
+}
+
+/** 圖生圖與局部重繪的潛空間：底圖縮放到這一張的尺寸 → VAEEncode；有遮罩再加 SetLatentNoiseMask（遮罩白色是要重畫的地方）。文生圖回 null。 */
+function imageLatent(add: Add, input: ComfyInput, vae: Link): Link | null {
+  if (input.image === undefined) return null
+  const scaled = (file: string): string => {
+    const load = add('LoadImage', { image: file })
+    return add('ImageScale', { image: [load, 0], upscale_method: 'lanczos', width: input.w, height: input.h, crop: 'disabled' })
+  }
+  let latent: Link = [add('VAEEncode', { pixels: [scaled(input.image), 0], vae }), 0]
+  if (input.mask !== undefined) {
+    const m = add('ImageToMask', { image: [scaled(input.mask), 0], channel: 'red' })
+    latent = [add('SetLatentNoiseMask', { samples: latent, mask: [m, 0] }), 0]
+  }
+  return latent
+}
+
+/** Checkpoint、UNet 分開載入、MOSS。圖生圖與局部重繪看有沒有 image、mask；高解析修復只用在文生圖。 */
+export function buildComfyGraph(p: ComfyProfile, input: ComfyInput): ComfyGraph {
+  if (p.mode === 'custom') return fillWorkflow(p, input)
+  if (p.mode === 'moss') return buildMoss(p, input)
+  const { g, add } = graphBuilder()
 
   let model: Link, clip: Link, vae: Link
   if (p.mode === 'checkpoint') {
@@ -304,28 +392,13 @@ export function buildComfyGraph(p: ComfyProfile, input: ComfyInput): ComfyGraph 
   const pos = add('CLIPTextEncode', { text: input.positive, clip })
   const neg = add('CLIPTextEncode', { text: input.negative, clip })
 
-  const scaled = (file: string): string => {
-    const load = add('LoadImage', { image: file })
-    return add('ImageScale', { image: [load, 0], upscale_method: 'lanczos', width: input.w, height: input.h, crop: 'disabled' })
-  }
-  let latent: Link
-  let denoise = 1
-  const img2img = input.image !== undefined
-  if (img2img) {
-    const enc = add('VAEEncode', { pixels: [scaled(input.image!), 0], vae })
-    latent = [enc, 0]
-    denoise = input.denoise
-    if (input.mask !== undefined) {
-      const m = add('ImageToMask', { image: [scaled(input.mask), 0], channel: 'red' })
-      latent = [add('SetLatentNoiseMask', { samples: latent, mask: [m, 0] }), 0]
-    }
-  } else {
-    latent = [add('EmptyLatentImage', { width: input.w, height: input.h, batch_size: 1 }), 0]
-  }
+  const fromImage = imageLatent(add, input, vae)
+  const img2img = fromImage !== null
+  const latent: Link = fromImage ?? [add('EmptyLatentImage', { width: input.w, height: input.h, batch_size: 1 }), 0]
   const sampler = (samples: Link, steps: number, d: number): string => add('KSampler', {
     model, seed: input.seed, steps, cfg: input.cfg, sampler_name: input.sampler, scheduler: input.scheduler, positive: [pos, 0], negative: [neg, 0], latent_image: samples, denoise: d,
   })
-  let out = sampler(latent, input.steps, denoise)
+  let out = sampler(latent, input.steps, img2img ? input.denoise : 1)
   if (!img2img && p.hires.on) {
     const up = add('LatentUpscaleBy', { samples: [out, 0], upscale_method: p.hires.method, scale_by: p.hires.scale })
     out = sampler([up, 0], p.hires.steps, p.hires.denoise)
@@ -335,11 +408,51 @@ export function buildComfyGraph(p: ComfyProfile, input: ComfyInput): ComfyGraph 
   return g
 }
 
+/** 逗號接起來，每段去掉結尾的逗號與空白。 */
+const joinTags = (...parts: Array<string | undefined>): string => parts.map((x) => (x ?? '').trim().replace(/[,，\s]+$/, '')).filter(Boolean).join(', ')
+
+/**
+ * MOSS-Image：UNETLoader → LoraLoaderModelOnly ×N →（ModelSamplingAuraFlow）→（SkipLayerGuidanceDiTSimple）→ KSampler；
+ * CLIPLoader（moss_image）、EmptyFlux2LatentImage、VAELoader。正向提示詞是版面 JSON：
+ * 把相對版面（input.positive 裡的版面，沒有就用 chars 與預設框補）依這一遍的畫布換算，高解析修復的第二遍用放大後的畫布再編碼一次。
+ * 負面提示詞：這一張的負面（input.negative）接上版面裡這張圖專屬的。
+ */
+function buildMoss(p: ComfyProfile, input: ComfyInput): ComfyGraph {
+  const { g, add } = graphBuilder()
+  const layout = defaultLayout(input.positive, input.chars, input.w, input.h)
+  let model: Link = [add('UNETLoader', { unet_name: p.unet, weight_dtype: p.weightDtype || 'default' }), 0]
+  const clip: Link = [add('CLIPLoader', { clip_name: p.clip, type: p.clipType.trim() || 'moss_image' }), 0]
+  const vae: Link = [add('VAELoader', { vae_name: p.vae }), 0]
+  for (const l of p.loras) {
+    if (!l.on || !l.name.trim()) continue
+    model = [add('LoraLoaderModelOnly', { lora_name: l.name, strength_model: l.strength, model }), 0]
+  }
+  if (p.shift > 0) model = [add('ModelSamplingAuraFlow', { shift: p.shift, model }), 0]
+  if (p.slg.on) model = [add('SkipLayerGuidanceDiTSimple', { double_layers: '', single_layers: p.slg.layers, start_percent: p.slg.start, end_percent: p.slg.end, model }, 'SLG'), 0]
+  const encode = (w: number, h: number, title: string): Link => [add('CLIPTextEncode', { text: mossLayoutJson(layout, w, h), clip }, title), 0]
+  const positive = encode(input.w, input.h, '正向（版面 JSON）')
+  const neg: Link = [add('CLIPTextEncode', { text: joinTags(input.negative, layout.negative), clip }, '反向'), 0]
+  const fromImage = imageLatent(add, input, vae)
+  const img2img = fromImage !== null
+  const latent: Link = fromImage ?? [add('EmptyFlux2LatentImage', { width: input.w, height: input.h, batch_size: 1 }), 0]
+  const sampler = { seed: input.seed, sampler_name: input.sampler, scheduler: input.scheduler, model, negative: neg }
+  let samples = add('KSampler', { ...sampler, positive, steps: input.steps, cfg: input.cfg, denoise: img2img ? input.denoise : 1, latent_image: latent })
+  if (p.hires.on && !img2img) {
+    // 第二遍的畫布放大了：版面的座標照新的畫布重算
+    const c = enlargedCanvas(input.w, input.h, p.hires.scale)
+    const up = add('LatentUpscaleBy', { upscale_method: p.hires.method, scale_by: p.hires.scale, samples: [samples, 0] })
+    samples = add('KSampler', { ...sampler, positive: encode(c.w, c.h, '正向（第二遍的版面）'), steps: p.hires.steps, cfg: input.cfg, denoise: p.hires.denoise, latent_image: [up, 0] }, '高解析修復')
+  }
+  const dec = add('VAEDecode', { samples: [samples, 0], vae })
+  add('PreviewImage', { images: [dec, 0] })
+  return g
+}
+
 /** 沒有 /object_info 時，設定組缺什麼欄位還沒填（給設定頁提醒；自訂流程看 JSON 讀不讀得進來）。 */
 export function profileProblems(p: ComfyProfile): string[] {
   const out: string[] = []
   if (p.mode === 'checkpoint' && !p.checkpoint) out.push('還沒選 checkpoint。')
-  if (p.mode === 'unet') {
+  if (p.mode === 'unet' || p.mode === 'moss') {
     if (!p.unet) out.push('還沒選 UNet 模型。')
     if (!p.clip) out.push('還沒選文字編碼器。')
     if (!p.vae) out.push('還沒選 VAE。')

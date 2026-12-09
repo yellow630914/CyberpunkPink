@@ -71,9 +71,8 @@ watch(() => eng.feed.seq, (seq) => {
 })
 
 // ---- 等 AI 的時候先回主畫面（0bk）：引擎開始問 AI（判定中）時，玩家在這個視窗沒有下一步的就先關（日誌先顯示判定卡，AI 跑完再補）。
-// waitingAction 是 store 給的「這一步的行動名」（待總指揮套上，見 dev/work/0bk 回報）；還沒有時是 null，只有規則表寫 close 的視窗先關，其餘等報告提交 ----
-const waitingAction = (): string | null => (eng as unknown as { waitingAction?: string | null }).waitingAction ?? null
-watch(() => waitKey(eng.judging), (k) => { if (k) ui.closeOnWait(waitingAction()) })
+// waitingAction 是 store 給的「這一步的行動名」；讀不到是 null，只有規則表寫 close 的視窗先關，其餘等報告提交 ----
+watch(() => waitKey(eng.judging), (k) => { if (k) ui.closeOnWait(eng.waitingAction) })
 </script>
 
 <template>

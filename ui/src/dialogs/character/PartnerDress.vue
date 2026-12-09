@@ -37,7 +37,7 @@ const dyeBlock = (uid: string): string | null => eng.dye.block({ uid, by: 'shop'
 
 <template>
   <section v-if="view" class="pdress" data-partner-dress :data-actor="actor">
-    <p class="h">身上的穿著<Hint title="替夥伴換衣服">脫下、換上、染色都是引擎做的，和你自己一樣；鎖住的格（事件、任務、打工要他穿的）不能動，原因是引擎寫的。換上的東西從你的背包拿。</Hint></p>
+    <p class="h">身上的穿著<Hint title="替夥伴換衣服">脫下、換上、染色都是系統做的，和你自己一樣；鎖住的格（事件、任務、打工要他穿的）不能動，原因是系統寫的。換上的東西從你的背包拿。</Hint></p>
     <div v-if="!rows.length" class="empty-note" data-pd-empty>他身上沒有穿著什麼。</div>
     <div v-for="s in rows" :key="s.slot" class="prow" :data-pd-slot="s.slot" :data-locked="s.locked ? 'true' : undefined">
       <span class="sn">{{ slotName(s.slot) }}</span>

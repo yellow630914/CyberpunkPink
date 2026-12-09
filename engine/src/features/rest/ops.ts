@@ -44,6 +44,16 @@ function clearChanges(state: GameState, ids: string[], loadPct?: (id: string) =>
   return out
 }
 
+/**
+ * 這一批變更真的退掉了什麼：有感載退了才寫「感載」、有餘韻退了才寫「餘韻」，都沒有就是空字串（待修 0bi #28）。
+ * 睡醒時感載與餘韻本來就是 0 的人（例如開局第一晚），結果的句子不能寫「感載與餘韻都退了」：AI 會把它寫成「前幾天殘留的感載像潮水一樣退去」。
+ */
+function clearedText(changes: readonly Change[]): string {
+  const hit = (track: string): boolean => changes.some((c) => c.op === 'actor.track' && c.track === track && typeof c.delta === 'number' && c.delta < 0)
+  const parts = [...(hit('load') ? ['感載'] : []), ...(hit('afterglow') ? ['餘韻'] : [])]
+  return parts.length === 0 ? '' : `${parts.join('與')}${parts.length > 1 ? '都' : ''}退了`
+}
+
 const hpChange = (id: string, delta: number): Change[] => (delta > 0 ? [{ op: 'actor.track', id, track: 'hp', delta }] : [])
 /** 休息回的生命值乘上 rest_heal_pct（好得快；無條件捨去；沒有這個數值就是原本的）。 */
 const healMult = (k: Kernel, state: GameState, id: string, hp: number): number => (hp > 0 && k.stats.hasStat(REST_HEAL_PCT) ? Math.max(0, Math.floor((hp * (100 + k.stats.stat(state, id, REST_HEAL_PCT))) / 100)) : hp)
@@ -95,8 +105,9 @@ export function breathDraft(k: Kernel, state: GameState): ReportDraft {
   changes.push(writeRest(rest))
   changes.push(...restDone(k, state, 'breath'))
 
+  const cleared = clearedText(changes)
   const lines = [
-    '你坐下來喘了口氣，感載與餘韻都退了。',
+    `你坐下來喘了口氣${cleared ? `，${cleared}` : ''}。`,
     ...(heals ? gained.map((g) => healLine(nameOf(state, g.id), g.hp, 'breath')) : ['這一次沒有回復生命值：兩次睡一覺之間，喘口氣能回復的次數有限，已經用完了。']),
   ]
   const beats: TimelineBeat[] = lines.map((text, i) => ({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: i === 0 ? 'rest.breath' : 'rest.heal', ...(i > 0 && heals ? { data: { ...gained[i - 1] } } : {}) }))
@@ -289,7 +300,8 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
     }
   }
 
-  lines.push(`你在${spot.name}睡了一覺（${spanText(rules.sleep_minutes)}），感載與餘韻都退了。${pool && spot.cost > 0 ? `付了 ${formatAmount(spot.cost)}（${POOL_NAME[pool]}）。` : ''}`)
+  const cleared = clearedText(changes)
+  lines.push(`你在${spot.name}睡了一覺（${spanText(rules.sleep_minutes)}）${cleared ? `，${cleared}` : ''}。${pool && spot.cost > 0 ? `付了 ${formatAmount(spot.cost)}（${POOL_NAME[pool]}）。` : ''}`)
   for (const g of gained) lines.push(healLine(nameOf(state, g.id), g.hp, 'sleep', g.capped))
   const beats: TimelineBeat[] = lines.map((text, i) => ({
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: i === 0 ? 'rest.sleep' : 'rest.heal',

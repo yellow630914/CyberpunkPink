@@ -17,11 +17,24 @@ export interface StartPlan {
   via: string
 }
 
+/**
+ * 一條線開頭的 requires 轉好的樣子（照內容那一筆的身分快取；0bh：街區的任務標記每次重算都對每一條線轉一遍，旗標的說明句還要掃全部任務線）。
+ * 和 nodes.ts 的 compiledNode 一樣：同一個內核、同一筆內容轉出來的結果不會變（轉換只看內容）；回傳的條件是唯讀用的。
+ */
+const STARTS = new WeakMap<Kernel, WeakMap<object, ReturnType<typeof convertRequires>>>()
+function startRequires(k: Kernel, entry: QuestEntry): ReturnType<typeof convertRequires> {
+  let per = STARTS.get(k)
+  if (!per) STARTS.set(k, (per = new WeakMap()))
+  let c = per.get(entry)
+  if (!c) per.set(entry, (c = convertRequires(k, isRecord(entry.start) ? entry.start.requires : undefined, { path: 'start.requires' })))
+  return c
+}
+
 const titleOf = (e: QuestEntry): string => (typeof e.title === 'string' && e.title.trim() ? e.title : e.id)
 
 /** 開頭的 requires 現在擋住的原因；成立是 null。轉不出來的（資料壞了）也算擋住。 */
 export function startRequiresWhy(k: Kernel, state: GameState, entry: QuestEntry): string | null {
-  const c = convertRequires(k, isRecord(entry.start) ? entry.start.requires : undefined, { path: 'start.requires' })
+  const c = startRequires(k, entry)
   if (c.problems.length > 0) return '這條任務線的開頭條件寫壞了，開不了。'
   return requiresWhy(k, state, c.conditions, '開頭的條件還沒有成立。')
 }

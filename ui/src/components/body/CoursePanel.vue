@@ -64,7 +64,7 @@ const setPick = (f: BodyField, v: string) => { if (v) pick[f] = v; else delete p
     <CourseProgress v-if="view?.course" />
     <div v-else class="cl">
       <section class="panel cut pad stack" data-fields>
-        <p class="h">選要改的格子<Hint title="身體的十四格">七個部位各兩格。有級數的格子往目標一級一級長，每長一級要一段時間；臉的陽剛↔女性化和形狀類各有自己的價錢。一次最多幾格、哪些值選得了，都是引擎的報價說了算。</Hint></p>
+        <p class="h">選要改的格子<Hint title="身體的十四格">七個部位各兩格。有級數的格子往目標一級一級長，每長一級要一段時間；臉的陽剛↔女性化和形狀類各有自己的價錢。一次最多幾格、哪些值選得了，都是系統的報價說了算。</Hint></p>
         <div v-for="g in BODY_PARTS" :key="g.part" class="grp">
           <div class="k">{{ g.part }}</div>
           <label v-for="f in g.fields" :key="f" class="row" :class="{ on: !!pick[f] }" :data-field="f" :data-current="eng.bodywork.current(f) ?? ''">

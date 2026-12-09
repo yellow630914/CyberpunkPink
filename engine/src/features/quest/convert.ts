@@ -52,12 +52,23 @@ export function requiresWhy(k: Kernel, state: GameState, conds: readonly Conditi
  * 從任務線的原始資料裡找「結果的 set_flags 寫了這個旗標」的第一個任務點；找不到（旗標是事件、世界包寫的）不補，核心的通用句不露鍵名。
  */
 function flagText(k: Kernel, name: string): string | undefined {
-  // 每一條任務線的「旗標 → 第一個寫它的任務點標題」只掃一次（照內容那一筆的身分快取）；以前每問一個旗標就把全部任務線的整棵樹掃一遍（0ba）
-  for (const e of questEntries(k)) {
-    const title = flagWriters(e).get(name)
-    if (title !== undefined) return `要先完成『${title}』`
-  }
-  return undefined
+  const title = allWriters(k).get(name)
+  return title !== undefined ? `要先完成『${title}』` : undefined
+}
+
+/**
+ * 全部任務線合起來的「旗標 → 第一個寫它的任務點標題」（先任務線的順序、再任務點的順序）：照任務線那一串內容的身分快取（0bh；0ba 只快取了每一條線的，
+ * 每問一個旗標還是要把任務線的清單複製、逐條查一遍）。任務線的清單換了（增、刪、取代）就重算。
+ */
+const MERGED = new WeakMap<Kernel, { entries: QuestEntry[]; map: Map<string, string> }>()
+function allWriters(k: Kernel): Map<string, string> {
+  const list = questEntries(k)
+  const hit = MERGED.get(k)
+  if (hit && hit.entries.length === list.length && hit.entries.every((e, i) => e === list[i])) return hit.map
+  const map = new Map<string, string>()
+  for (const e of list) for (const [f, title] of flagWriters(e)) if (!map.has(f)) map.set(f, title)
+  MERGED.set(k, { entries: list, map })
+  return map
 }
 
 /** 內容那一筆（唯讀的資料）→ 旗標 → 第一個寫它的任務點標題。內容換了就是另一個物件，舊的由 WeakMap 自己放掉。 */

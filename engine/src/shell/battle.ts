@@ -14,6 +14,7 @@ import { OUTCOME_NAME, endBattle } from '../core/battle/step'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
 import { proseFields, relateCast, relateEnabled } from './ai/freeAction'
+import { narrateFrame } from './ai/people'
 
 export const BATTLE_END_TEMPLATE: ChainTemplate = {
   chain: 'battle_end',
@@ -78,7 +79,7 @@ export function battleEndChain(): ChainDef {
       return {
         mode: step.mode ?? 'combat',
         // result 是結果給人看的名字（勝利、戰敗、脫離、投降）；outcome 是它的 id
-        report: { kind: draft.kind, action: '戰鬥', outcome: draft.outcome.result, result: OUTCOME_NAME[draft.outcome.result] ?? draft.outcome.result, summary: draft.outcome.summary, party: draft.party, timeline },
+        report: { kind: draft.kind, action: '戰鬥', outcome: draft.outcome.result, result: OUTCOME_NAME[draft.outcome.result] ?? draft.outcome.result, summary: draft.outcome.summary, party: draft.party, timeline, ...narrateFrame(ctx.state) },
         // 定案的結果：戰鬥的結算，接著算關係交的（和報告的結果同一個順序）
         results: [...(draft.narration?.results ?? []), ...(relateOf(ctx)?.lines ?? [])],
         ...(direction ? { direction } : {}),

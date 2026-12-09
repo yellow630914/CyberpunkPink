@@ -71,7 +71,7 @@ function accepted(jobId: string) { open(jobId) }
           </button>
         </section>
         <section class="panel cut pad" data-favors>
-          <p class="h">人情<Hint>欠你的（金色）與你欠的（橘色）。用掉一個是引擎的人情帳（不能用的寫原因）；你欠的在「關係」答應或回絕。</Hint></p>
+          <p class="h">人情<Hint>欠你的（金色）與你欠的（橘色）。用掉一個是系統的人情帳（不能用的寫原因）；你欠的在「關係」答應或回絕。</Hint></p>
           <div v-if="!owedToYou.length && !youOwe.length" class="empty-note">沒有人情往來。</div>
           <div v-for="o in owedToYou" :key="o.id" class="fav" :data-favor="o.id">
             <span class="grow"><b>{{ o.whoName }}</b><small>欠你・{{ o.size }}<template v-if="o.note">・{{ o.note }}</template></small></span>

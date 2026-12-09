@@ -478,7 +478,9 @@ export function campDraft(k: Kernel, state: GameState): ReportDraft {
   const end = toMinutes(state.time) + rules.camp_minutes
   changes.push(...sleepChanges(k, state, { spot: CAMP_KIND, minutes: rules.camp_minutes }))
   changes.push(sitesChange({ ...readSites(state), camped: end }))
-  const summary = `你在${marker.name}睡了一覺（${Math.round(rules.camp_minutes / 60)} 小時），感載與餘韻都退了。`
+  // 感載與餘韻本來就是 0 的人睡醒，不寫「退了」（待修 0bi #28：AI 會把它寫成前幾天殘留的感覺）
+  const gone = [...(changes.some((c) => c.op === 'actor.track' && c.track === 'load') ? ['感載'] : []), ...(changes.some((c) => c.op === 'actor.track' && c.track === 'afterglow') ? ['餘韻'] : [])]
+  const summary = `你在${marker.name}睡了一覺（${Math.round(rules.camp_minutes / 60)} 小時）${gone.length > 0 ? `，${gone.join('與')}${gone.length > 1 ? '都' : ''}退了` : ''}。`
   return draftOf(state, ACT_CAMP, summary, 'camped', changes, {
     timeline: [beat(state, 'area.camp', summary, { area: area.id, marker: marker.id, minutes: rules.camp_minutes })],
     triggers: [trigger(TRIGGER_REST, area, here.at.sheet)],

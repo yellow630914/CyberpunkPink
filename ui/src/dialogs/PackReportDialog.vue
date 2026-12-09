@@ -21,7 +21,7 @@ const orphans = computed(() => e.quest.orphans().length)
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="世界包與載入報告" :sub="`${excludedTotal(e.report)} 筆被剔除・${droppedTotal(e.report)} 筆拿掉某一欄・${e.report.warnings.length} 條警告`" size="lg">
-    <template #header><Hint title="載入報告">世界包存在這個瀏覽器裡，不進存檔；存檔只記用過哪些包與版本。被剔除的內容照引擎給的原因顯示，那一筆會回到前面的版本（內建有就是內建的）。</Hint></template>
+    <template #header><Hint title="載入報告">世界包存在這個瀏覽器裡，不進存檔；存檔只記用過哪些包與版本。被剔除的內容照系統給的原因顯示，那一筆會回到前面的版本（內建有就是內建的）。</Hint></template>
     <section class="panel cut pad">
       <WorldReport :report="e.report" :names="names" />
       <p v-if="orphans" class="k" data-orphans>另外有 {{ orphans }} 項任務進度因為內容不見了被搬進「失效」，在備忘錄的任務日誌裡看。</p>

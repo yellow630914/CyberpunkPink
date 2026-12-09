@@ -488,13 +488,13 @@ const startRows = computed(() => {
           <p v-if="preview.error" class="blocking" data-pack-error>{{ preview.error }}</p>
           <WorldReport v-else-if="preview.report" :report="preview.report" />
           <template v-if="worldKind === 'demo'">
-          <p class="setgrp">示意模式<Hint>示意世界包附的捷徑：一開局就帶著契約、拿到簾後館的邀請函、拍賣行常客的交情夠寫推薦函，方便直接看對應的畫面。關著時這些選項與按鈕都不出現。內容都由引擎照它的規則建立。</Hint></p>
+          <p class="setgrp">示意模式<Hint>示意世界包附的捷徑：一開局就帶著契約、拿到簾後館的邀請函、拍賣行常客的交情夠寫推薦函，方便直接看對應的畫面。關著時這些選項與按鈕都不出現。內容都由系統照它的規則建立。</Hint></p>
           <div class="setrow" data-demo-switch>
             <span class="nm">示意模式</span><span class="val">{{ demoOn ? '開著：下面的示意捷徑可以選' : '關著：沒有任何示意捷徑' }}</span>
             <button type="button" class="switch" role="switch" aria-label="示意模式" :aria-checked="demoOn" :class="{ on: demoOn }" data-demo-on @click="demoOn = !demoOn" />
           </div>
           <template v-if="demoOn">
-            <p class="setgrp">開局的契約<Hint>一開局就帶著一份契約，方便直接看契約面板的兩面。契約的內容與指令都由引擎建立。</Hint></p>
+            <p class="setgrp">開局的契約<Hint>一開局就帶著一份契約，方便直接看契約面板的兩面。契約的內容與指令都由系統建立。</Hint></p>
             <div class="segs startkind" role="radiogroup" aria-label="開局的契約" data-start-kind>
               <button v-for="k in START_KINDS" :key="k.id" type="button" role="radio" :aria-checked="startKind === k.id" :class="{ on: startKind === k.id }" :data-start="k.id" :title="k.line" @click="startKind = k.id">{{ k.name }}</button>
             </div>
@@ -710,7 +710,7 @@ const startRows = computed(() => {
           <KnobRow k="traitPoints" :over="tr.over" />
           <p class="setgrp">起始 {{ lim.perkPoints }} 點，另送出身特質「{{ origin.trait.name }}」<Hint>每個特質 1～3 點：一格（例如一項基本功 +2）是 2 點；最多 {{ lim.flawMax }} 個缺陷，每個退 1～3 點；特質總數上限 {{ lim.perkMax }} 個（不含出身特質與缺陷）。特質不佔橋的容量。</Hint></p>
           <PerkList :perks="perkList" :picked="picks.perks" :add-block="perkAddBlock" :filter-why="perkFilterWhy" @toggle="togglePerk" />
-          <div class="go"><button type="button" class="btn sm" v-bind="unavailable('自訂特質要引擎先有這種資料，這一版還不能用。')">自訂</button></div>
+          <div class="go"><button type="button" class="btn sm" v-bind="unavailable('自訂特質要系統先有這種資料，這一版還不能用。')">自訂</button></div>
           <div v-if="block" class="blocking">{{ block }}</div>
         </template>
 
@@ -724,7 +724,7 @@ const startRows = computed(() => {
         <template v-else>
           <h2>難度與存檔規則</h2>
           <RuleFields compact />
-          <p class="setgrp">起始數字<Hint>這些數字在各自的步驟調（基本功第 4 步、義體第 6 步、特質第 7 步、技能第 8 步、錢第 9 步）；這裡只列引擎實際收到的值，改過的標出來。</Hint></p>
+          <p class="setgrp">起始數字<Hint>這些數字在各自的步驟調（基本功第 4 步、義體第 6 步、特質第 7 步、技能第 8 步、錢第 9 步）；這裡只列系統實際收到的值，改過的標出來。</Hint></p>
           <div class="grid2" data-start-summary>
             <div v-for="r in startRows" :key="r.key" class="kv" :class="{ chg: r.changed }" :data-sum-row="r.key"><span>{{ r.name }}</span><b>{{ r.now }}<span v-if="r.changed" class="tag hot" data-sum-changed>改過</span><small class="kdef">　預設 {{ r.def }}</small></b></div>
           </div>

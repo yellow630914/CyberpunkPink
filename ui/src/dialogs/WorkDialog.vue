@@ -88,7 +88,7 @@ async function shift(job: string, hours: number) {
       </div>
 
       <template v-if="j.partners.length">
-        <p class="h mt">帶誰一起<Hint title="帶夥伴打工">夥伴自己擲一次、錢另外算一份給他、那一班他在忙；帶得了帶不了與原因都是引擎寫的；今天還沒陪過你的，這一班會加親密度，加多少標在名字後面。</Hint></p>
+        <p class="h mt">帶誰一起<Hint title="帶夥伴打工">夥伴自己擲一次、錢另外算一份給他、那一班他在忙；帶得了帶不了與原因都是系統寫的；今天還沒陪過你的，這一班會加親密度，加多少標在名字後面。</Hint></p>
         <div class="partners" data-partners>
           <button type="button" class="btn sm" :class="{ pri: partnerOf(j.id) === null }" :aria-pressed="partnerOf(j.id) === null" data-partner="none" @click="withOf[j.id] = null">自己一個人</button>
           <ReasonButton v-for="p in j.partners" :key="p.id" sm :pri="partnerOf(j.id) === p.id" :reason="p.ok ? null : p.reason ?? '現在帶不了。'" :data-partner="p.id" :class="{ on: partnerOf(j.id) === p.id }" @go="withOf[j.id] = p.id">{{ p.name }}<small v-if="p.gain > 0" class="gain" :data-partner-gain="p.gain">　親密度 +{{ p.gain }}</small></ReasonButton>

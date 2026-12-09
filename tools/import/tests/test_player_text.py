@@ -142,3 +142,56 @@ class FormalPack(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class QuestDesignNote(unittest.TestCase):
+    """0bl：任務點文字拆成玩家看的 text 與只給 AI 與編輯器看的 design_note。"""
+
+    def test_sentence_with_id_moves(self):
+        keep, moved = pt.split_design_text('夢露在後門抽菸。有 `fx_monroe_tape_seen` 時她多說一句。')
+        self.assertEqual(keep, '夢露在後門抽菸。')
+        self.assertEqual(moved, [('tick', '有 `fx_monroe_tape_seen` 時她多說一句。')])
+
+    def test_paren_only_moves_paren(self):
+        keep, moved = pt.split_design_text('你可以戴上晶片（加 `puppet_amnesia`，醒來只記得開始）或不戴。')
+        self.assertEqual(keep, '你可以戴上晶片或不戴。')
+        self.assertEqual(moved[0][1], '（加 `puppet_amnesia`，醒來只記得開始）')
+
+    def test_bracket_unit_not_split(self):
+        keep, moved = pt.split_design_text('她坐下來。【退化（`tendency:護士` 關掉）：她穿平常的衣服。】')
+        self.assertEqual(keep, '她坐下來。【退化：她穿平常的衣服。】')
+        self.assertEqual(moved, [('tick', '（`tendency:護士` 關掉）')])
+
+    def test_table_tail_moves(self):
+        keep, moved = pt.split_design_text('她要你跟車。 委託副本「拖車」。類型：護送；主面：現實；三個階段：① 出發。')
+        self.assertEqual(keep, '她要你跟車。')
+        self.assertEqual(moved[0][0], 'table')
+        keep, moved = pt.split_design_text('委託副本：竄改，主面內海，3 階段，戰敗事件 `arrest`。')
+        self.assertEqual(keep, '')
+
+    def test_account_name_kept(self):
+        keep, moved = pt.split_design_text('@all_eyes 的聲音說：你好。')
+        self.assertEqual((keep, moved), ('@all_eyes 的聲音說：你好。', []))
+
+    def test_pass_and_empty(self):
+        content = {'quest': [{'id': 'q', 'nodes': [
+            {'id': '1', 'title': 'T', 'kind': 'story', 'text': '設 `a_b`。', 'success': {'text': '好'}},
+            {'id': '2', 'title': 'U', 'kind': 'story', 'text': '敘事。有 `x_y` 時加一句。'}]}]}
+        pt.clean_pack_content(content)
+        n1, n2 = content['quest'][0]['nodes']
+        self.assertNotIn('text', n1)
+        self.assertEqual(n1['design_note'], '設 `a_b`。')
+        self.assertEqual(n2['text'], '敘事。')
+        self.assertEqual(n2['design_note'], '有 `x_y` 時加一句。')
+
+    def test_formal_pack_player_text_clean(self):
+        with open(PACK, encoding='utf-8') as f:
+            quests = json.load(f)['content']['quest']
+        bad = []
+        for q in quests:
+            for n in q['nodes']:
+                for h, k, _ in pt._node_text_slots(n):
+                    v = h.get(k)
+                    if isinstance(v, str) and (pt._RE_TICK_ANY.search(v) or pt._RE_TABLE_HEAD.search(v) or pt._RE_COMMENT.search(v)):
+                        bad.append((q['id'], n['id'], v[:50]))
+        self.assertEqual(bad, [])

@@ -176,7 +176,7 @@ async function runUse(id: string) {
     const r = kind === 'world.pay' ? await e.world.pay(how as 'cash' | 'cred') : await e.world.force(how as 'intimidate' | 'negotiate')
     if (r.status === 'refused') ui.toast(r.reason ?? '現在過不去。', 'warn')
     else ui.toast(lastReport(r)?.outcome.summary ?? '做完了。')
-  } else ui.toast('這一項的畫面還沒有接上引擎。')
+  } else ui.toast('這一項的畫面還沒有接上系統。')
 }
 const districtRows = computed(() => e.world.districtStates().rows)
 /** 這一區的規矩（district 的 customs；M7-engine-E GE4） */
@@ -208,8 +208,10 @@ function optionsOf(f: Facility | null): HereOption[] {
 }
 const hereOpts = computed<HereOption[]>(() => {
   // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
-  const arena = e.arena.options()
-  const mine: HereOption[] = hereItems(grid.value).map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
+  // 戰績只有站在擂台上才用得到：別處不問（問一次要把主角與對手的數值算一遍）
+  const items = hereItems(grid.value)
+  const arena = items.some(i => i.id === 'arena.enter') ? e.arena.options() : null
+  const mine: HereOption[] = items.map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
   // 介面自己組的設施服務（以下全部進 extra）：在店裡算顧店的人的，不站到旁邊就灰掉（引擎的 counterOf）
   const extra: HereOption[] = []
   if (here.value?.open) extra.push(...optionsOf(g.facility))
@@ -400,13 +402,13 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
       <div class="col right">
         <NearbyPeople v-if="!homeBuild" />
         <section v-if="questRows.length && !homeOn" class="panel cut pad" data-quest-here>
-          <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，照引擎的順序列（開頭在前、回報在後、新的在上）。圖示蓋住的設施與人在這裡也點得到：點一列會走過去。</Hint></p>
+          <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，照系統的順序列（開頭在前、回報在後、新的在上）。圖示蓋住的設施與人在這裡也點得到：點一列會走過去。</Hint></p>
           <QuestMarkerList :items="questRows" @pick="pickMarker" />
         </section>
         <HomeSidePane v-if="homeOn && !ride" :b="hb" />
         <section v-else class="panel cut pad">
           <template v-if="ride">
-            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟：路線條、車廂的格子圖（可以用方向鍵走）。車廂裡的乘客列在「附近的人」；車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）是引擎列的，在左邊路線條底下；做不到的灰掉，點了說原因。</Hint></p>
+            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟：路線條、車廂的格子圖（可以用方向鍵走）。車廂裡的乘客列在「附近的人」；車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）是系統列的，在左邊路線條底下；做不到的灰掉，點了說原因。</Hint></p>
             <div class="empty-note">你在{{ ride.line.name }}上；到站、下車、換目的地與別的事都在左邊路線條底下做。</div>
           </template>
           <template v-else>

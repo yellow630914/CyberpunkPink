@@ -357,7 +357,7 @@ def _placeholder_ticks_pass(content: dict, notes: list, stat: dict) -> None:
             walk(e, kind, e.get('id'))
 
 
-def clean_pack_content(content: dict, devnotes: list | None = None) -> dict:
+def clean_pack_content(content: dict, devnotes: list | None = None, records: list | None = None) -> dict:
     """就地清 content（{種類: [筆…]}）；回各種類各欄位的處理件數。"""
     notes = devnotes if devnotes is not None else []
     stat: dict[str, dict[str, int]] = {}
@@ -378,8 +378,164 @@ def clean_pack_content(content: dict, devnotes: list | None = None) -> dict:
                         stat.setdefault(kind, {}).setdefault(path, 0)
                         stat[kind][path] += 1
                 _walk(e, path.split('.'), fn)
+    _quest_design_note_pass(content, notes, stat, records)
     _drop_empty(content, notes, stat)
     return stat
+
+
+# ---- 0bl：任務點的玩家文字與設計說明分開 ----
+# 任務表的「怎麼做」欄整格轉成 `text`，裡面夾著旗標、計數器、算式、評語，甚至整張「委託副本」資料表。
+# 這裡把那些句子搬到任務點的 `design_note`（只給 AI 與編輯器看，玩家畫面不顯示），`text` 只留敘事。
+# 不改字：搬走的句子與括號原樣放進 design_note；搬空的欄位拿掉，不補寫（引擎沒有 text 時自己組「線名：點名。」）。
+# 出處：dev/work/0bl-quest-design-note.md；docs/log/DECISIONS.md 2026-12-09 兩條裁決。
+_RE_TICK_ANY = re.compile(r'`[^`]*`')
+_RE_SNAKE = re.compile(r'(?<![A-Za-z0-9_@])[a-z]+(?:_[a-z0-9]+)+(?![A-Za-z0-9_])')
+_RE_COMMENT = re.compile(r'引擎沒有對應|暫定|原文如此|照原文留在這裡|◌|待補|待定|⚠|TODO')
+# 委託副本資料表的開頭（從這裡到文字結尾都是貼進來的表）。三種寫法：
+#  1. 「委託副本「名」（`id`…）｜類型：…」 2. 「（護送：）委託副本「名」。類型：…」 3. 「護送，主面現實，小型 3 階段：…」「階段：① …」
+_RE_TABLE_HEAD = re.compile(
+    r'委託副本「[^」]*」（`[^`]*`[^）]*）｜'
+    r'|(?:(?<=^)|(?<=[。！？ ]))(?:[^。，：；\s]{1,6}：)?委託副本「[^」]*」。類型：'
+    r'|(?:(?<=^)|(?<=[。！？ ]))[^。，：；\s]{1,12}，主面(?:現實|內海|輿論)，'
+    r'|(?:(?<=^)|(?<=[。！？ ]))階段：①'
+    r'|(?:(?<=^)|(?<=[。！？ ]))委託(?:副本|內容)：')
+_RE_TABLE_STUB = re.compile(r'^\s*委託副本「[^」]*」(?:[（(][^）)]*[）)])?[。.]?\s*$')
+_RE_PAREN = re.compile(r'[（(][^（）()]*[）)]')
+
+
+def _design_kind(s: str) -> str | None:
+    """這一段有沒有設計內容：回類別（comment／tick／snake），沒有回 None。"""
+    if _RE_COMMENT.search(s):
+        return 'comment'
+    if _RE_TICK_ANY.search(s):
+        return 'tick'
+    if _RE_SNAKE.search(s):
+        return 'snake'
+    return None
+
+
+_OPEN, _CLOSE = '【「『', '】」』'
+
+
+def _design_sentences(s: str) -> list[str]:
+    """依 。！？ 切句；反引號、【】、「」、『』裡面的不切（引號裡的話與【退化…】是一個單位）。"""
+    out: list[str] = []
+    cur: list[str] = []
+    depth = 0
+    tick = False
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        cur.append(ch)
+        if ch == '`':
+            tick = not tick
+        elif not tick:
+            if ch in _OPEN:
+                depth += 1
+            elif ch in _CLOSE:
+                depth = max(0, depth - 1)
+            elif ch in '。！？' and depth == 0:
+                while i + 1 < len(s) and s[i + 1] in '」』】':
+                    i += 1
+                    cur.append(s[i])
+                out.append(''.join(cur))
+                cur = []
+        i += 1
+    if cur:
+        out.append(''.join(cur))
+    return out
+
+
+def split_design_text(s: str) -> tuple[str, list[tuple[str, str]]]:
+    """一段任務文字 → (留給玩家的敘事, [(類別, 搬走的原文)…])。類別：table、comment、tick、snake。"""
+    if not isinstance(s, str) or not s:
+        return s, []
+    moved: list[tuple[str, str]] = []
+    m = _RE_TABLE_HEAD.search(s)
+    if m:
+        # 「委託副本「名」（`id`）｜類型：…」之後整段都是貼進來的資料表（階段、地圖、連動一覽…）
+        moved.append(('table', s[m.start():].strip()))
+        s = s[:m.start()]
+    kept: list[str] = []
+    for sent in _design_sentences(s):
+        if not sent.strip():
+            continue
+        if _RE_TABLE_STUB.match(sent):
+            moved.append(('table', sent.strip()))
+            continue
+        k = _design_kind(sent)
+        if k is None:
+            kept.append(sent)
+            continue
+        # 設計內容只在括號裡：括號搬走，句子的其餘留給玩家
+        protected = _RE_TICK_ANY.sub(lambda mm: _protect(mm.group(0)), sent)
+        bad = [g for g in _RE_PAREN.finditer(protected) if _design_kind(_restore(g.group(0)))]
+        if bad:
+            rest = protected
+            for g in reversed(bad):
+                rest = rest[:g.start()] + rest[g.end():]
+            rest = _restore(rest)
+            if _design_kind(rest) is None and len(re.sub(r'[\s，、。：；！？]', '', rest)) >= 2:
+                for g in bad:
+                    moved.append((_design_kind(_restore(g.group(0))) or k, _restore(g.group(0))))
+                kept.append(_tidy_keep_end(rest))
+                continue
+        moved.append((k, sent.strip()))
+    return _tidy(''.join(kept)), moved
+
+
+def _tidy_keep_end(s: str) -> str:
+    s = re.sub(r'[ \t]{2,}', ' ', s)
+    s = re.sub(r'\s+([，。；：、！？）」』])', r'\1', s)
+    return s
+
+
+# 任務點裡有文字的位置：(容器, 鍵, 給 design_note 的前綴)
+def _node_text_slots(n: dict):
+    yield n, 'text', ''
+    for br, lab in (('success', '成功'), ('fail', '失敗'), ('alt', '第三種結果')):
+        o = n.get(br)
+        if isinstance(o, dict):
+            yield o, 'text', f'〔{lab}〕'
+    for i, o in enumerate(n.get('options') or []):
+        if not isinstance(o, dict):
+            continue
+        name = o.get('label', i + 1)
+        yield o, 'text', f'〔選項「{name}」〕'
+        for br, lab in (('success', '成功'), ('fail', '失敗')):
+            oo = o.get(br)
+            if isinstance(oo, dict):
+                yield oo, 'text', f'〔選項「{name}」{lab}〕'
+    for i, ex in enumerate(n.get('extra') or []):
+        if isinstance(ex, dict):
+            yield ex, 'text', f'〔額外 {i + 1}〕'
+
+
+def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: list | None = None) -> None:
+    for q in content.get('quest', []):
+        for n in q.get('nodes', []):
+            parts: list[str] = []
+            for holder, key, prefix in _node_text_slots(n):
+                old = holder.get(key)
+                if not isinstance(old, str) or not old:
+                    continue
+                new, moved = split_design_text(old)
+                if not moved:
+                    continue
+                parts.append((prefix + ' ' if prefix else '') + ' '.join(t for _, t in moved))
+                emptied = not new
+                if emptied:
+                    del holder[key]
+                else:
+                    holder[key] = new
+                for cat, _t in moved:
+                    stat.setdefault('quest', {}).setdefault(f'design_note：{cat}', 0)
+                    stat['quest'][f'design_note：{cat}'] += 1
+                if records is not None:
+                    records.append({'quest': q['id'], 'node': n['id'], 'slot': prefix or 'text', 'field': key, 'before': old, 'after': new,
+                                    'moved': [{'kind': c, 'text': t} for c, t in moved], 'emptied': emptied})
+            if parts:
+                n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + parts)
 
 
 _EMPTY_OK = {'quest': {'nodes[].text'}}

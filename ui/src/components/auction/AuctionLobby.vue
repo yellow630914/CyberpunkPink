@@ -86,7 +86,7 @@ const pct = (n: number): string => `${Math.round(n * 100)}%`
     </section>
 
     <section class="panel cut pad cat" data-catalog>
-      <p class="h">目錄<Hint title="預展與看貨">預展的時段裡，站在拍賣行裡可以看貨：零件與義體擲一次檢定（用你最高的那一項基本功），成功才知道是不是仿品或有瑕疵；失敗只知道看不出什麼。一件一次。藝術品、機密與契約沒有仿品的問題。價錢與成功率都是引擎算的。</Hint></p>
+      <p class="h">目錄<Hint title="預展與看貨">預展的時段裡，站在拍賣行裡可以看貨：零件與義體擲一次檢定（用你最高的那一項基本功），成功才知道是不是仿品或有瑕疵；失敗只知道看不出什麼。一件一次。藝術品、機密與契約沒有仿品的問題。價錢與成功率都是系統算的。</Hint></p>
       <div v-if="catalog && !catalog.open" class="empty-note" data-catalog-closed>目錄還沒有公布：{{ e.auction.at(catalog.at) }}公布。</div>
       <div v-else-if="!catalog" class="empty-note">沒有這一家拍賣行的目錄。</div>
       <template v-else>

@@ -19,7 +19,7 @@ const PARTNER_STEPS = 40
 type Eng = ReturnType<typeof useEngine>
 export interface StepResult { status: string; reason?: string; notices?: string[] }
 /**
- * 只走規則、不問 AI 的一步（引擎的 ActOptions.rulesOnly；store 的 scene.byRules）。引擎那一張還沒接上時是 undefined：畫面不顯示「改用規則繼續」，其餘照常。
+ * 只走規則、不問 AI 的一步（引擎的 ActOptions.rulesOnly；store 的 scene.byRules）。測試用的假 store 沒有它時是 undefined：畫面不顯示「改用規則繼續」，其餘照常。
  */
 export interface RulesApi {
   act(input: SceneInput): Promise<StepResult>
@@ -57,7 +57,7 @@ export function createSceneFlow(e: Eng, o: FlowOptions) {
   let redo: Redo | null = null
   let timer: ReturnType<typeof setInterval> | null = null
 
-  const rulesApi = (): RulesApi | null => (e.scene as unknown as { byRules?: RulesApi }).byRules ?? null
+  const rulesApi = (): RulesApi | null => (e.scene as { byRules?: RulesApi }).byRules ?? null
   const canRules = computed(() => rulesApi() !== null || paused.value !== null)
   /** 鏈停在半路（某個 AI 步驟失敗、等玩家處理）：引擎的判定卡說的 */
   const paused = computed<{ id: string; name: string } | null>(() => {

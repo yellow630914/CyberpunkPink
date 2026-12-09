@@ -81,7 +81,7 @@ function enter(foe: string): void {
       </section>
 
       <section class="panel cut pad foes" data-arena-foes>
-        <p class="h">對手<Hint title="對手">今天的對手每天換一批（照存檔的種子，讀檔重來也一樣）。賠率與贏了拿多少、能不能報名都是引擎算的。</Hint></p>
+        <p class="h">對手<Hint title="對手">今天的對手每天換一批（照存檔的種子，讀檔重來也一樣）。賠率與贏了拿多少、能不能報名都是系統算的。</Hint></p>
         <div class="grid2">
           <article v-for="r in rows" :key="r.foe" class="foe cut-sm" :class="{ 'is-unavailable': r.block }" data-foe :data-foe-id="r.foe">
             <header><span class="fn"><b>{{ r.name }}</b><small v-if="r.today?.text" class="k" data-foe-text>{{ r.today.text }}</small></span><span v-if="r.quote" class="tag" data-foe-grade>第 {{ r.quote.grade }} 級</span></header>

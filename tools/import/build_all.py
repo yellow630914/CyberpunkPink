@@ -112,8 +112,13 @@ def compose(out: str) -> dict:
         counts[k] = len(es)
     # 0at：玩家看得到的文字去掉設計書出處與開發註記（被拿掉的字寫進 out/player_text.devnotes.json）
     notes: list = []
-    stat = player_text.clean_pack_content(content, notes)
+    split_records: list = []
+    stat = player_text.clean_pack_content(content, notes, split_records)
     player_text.write_devnotes(out, notes, stat)
+    # 0bl：任務點文字拆成 text 與 design_note 的逐筆記錄（改前、改後、搬走的句子），給對照報告用
+    with open(os.path.join(out, 'quest_split.json'), 'w', encoding='utf-8') as fh:
+        json.dump({'_batch': {'tool': 'tools/import/player_text.py', 'ticket': '0bl', 'count': len(split_records)}, 'records': split_records}, fh, ensure_ascii=False, indent=1)
+        fh.write('\n')
     p = pack.new_pack('base', '基本世界', 1, 'base', content, adult=True, needs={'format': 1})
     pack.write_pack(os.path.join(out, 'all.pack.json'), p)
     return counts

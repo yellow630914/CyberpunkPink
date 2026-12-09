@@ -43,7 +43,7 @@ async function send() {
 
 <template>
   <div v-if="row" class="menu" :data-away-menu="who">
-    <p class="h">派他去<Hint title="派工">派出去的人週一 06:00 結算：擲一次、算錢，可能帶回東西或出事；一個人一週一件，叫回來之後這一週不能再派。成功率、錢、DC 都是引擎算的。</Hint></p>
+    <p class="h">派他去<Hint title="派工">派出去的人週一 06:00 結算：擲一次、算錢，可能帶回東西或出事；一個人一週一件，叫回來之後這一週不能再派。成功率、錢、DC 都是系統算的。</Hint></p>
     <p v-if="termsText(row)" class="note" data-terms>{{ termsText(row) }}</p>
     <p v-else class="note" data-terms>出場費 <MoneyTag kind="cash" :amount="row.fee" :size="12" />（從結果的錢裡扣）</p>
     <div v-if="!row.jobs.length" class="empty-note" data-no-jobs>這個人現在沒有可以派的事。</div>

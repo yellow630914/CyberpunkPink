@@ -4124,3 +4124,34 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | # | 不變式 | 出處 | 測試 |
 |---|---|---|---|
 | 2850 | **判定一開始，規則表寫 close 的視窗就關回主畫面**（主畫面日誌顯示判定卡），事件與任務視窗判定中收起來；留在原頁等的地方（對話、地點與子網與牆外與委託全頁、戰鬥結算、輿論戰）一定有等待列：在等什麼、等了幾秒、取消、回主畫面（戰鬥與場景中不給）、重試、照規則判 | UI 1.1 節；決策紀錄 2026-12-09 | `0bk-ai-in-background.test.ts` |
+
+## 0bl（任務文字只留玩家看的敘事，設計註記搬到 design_note；dev/work/0bl-quest-design-note.md；不變式 2851）
+
+測試在 `tools/import/tests/test_player_text.py`。
+
+| 2851 | **任務節點的 `text` 只放玩家看的敘事**；旗標名、分支條件、算式、評語、委託副本資料表放 `design_note`，只給 AI 與世界編輯器看，玩家畫面、日誌、牆報不顯示；引擎不讀 `design_note`，載入時只查是文字；`text` 搬空時引擎組「線名：點名。」 | DATA.md 任務節點欄位；決策紀錄 2026-12-09 | 之後（工具測試 tools/import/tests/test_player_text.py） |
+
+## 0bn（ComfyUI 的 MOSS-Image 模式；dev/work/0bn-comfy-moss.md；不變式 2852）
+
+測試在 `ui/tests/image/0bn-comfy-moss.test.ts`。
+
+| 2852 | **MOSS 版面只看形狀，不看描述文字**：AI 寫的框（百分比）由程式夾回 0～100、左右寫反對調、太小撐到 3%、沒範圍的丟掉、最多 24 個框，再換算成 MOSS 座標；回覆不是 JSON 或 JSON 壞掉時整段當描述、不丟例外；高解析第二遍用放大後的畫布重算座標；描述文字原樣送出，不改寫、不過濾 | PROMPTS.md 10.4 節 MOSS-Image 補記；決策紀錄 2026-12-09（不審核） | `ui/tests/image/0bn-comfy-moss.test.ts` |
+
+## 0bi（AI 正文與場景判斷的修正；dev/work/0bi-ai-prose-fixes.md；不變式 2853）
+
+測試在 `engine/tests/shell/0bi-ai-prose-fixes.test.ts`。
+
+| 2853 | **休息類的結果句只寫真的退掉的東西**（有感載才寫感載、有餘韻才寫餘韻、都沒有就不提）；**寫正文的 `<report>` 帶 protagonist、pov、day**，規則寫明主角寫成「你」、第 1 天沒有前幾天；**scene_gate 的 `<trigger>` 帶玩家原話**，`<natures>`、`<goals>` 每項附什麼時候選；說明只跟著清單項走，被篩掉的項連說明也不送；程式不改 AI 的答案 | PROMPTS.md 5.2、5.5、6.7 節；待修 #28 | `tests/shell/0bi-ai-prose-fixes.test.ts` |
+
+## 0bj／0bk 收尾（engine.ts 接線；dev/work/0bj-scene-safety.md、dev/work/0bk-ai-in-background.md；不變式 2854～2855）
+
+測試在 `ui/tests/scene/0bj-by-rules.test.ts`、`ui/tests/fix/0bk-waiting-action.test.ts`。
+
+| 2854 | **成人場景「改用規則繼續」不再發 AI 請求**：`sceneStep`／`sceneFinish` 收到 `rulesOnly` 時路由固定走 `pure`，store 的 `scene.byRules` 一律帶它；結束時不寫整場正文，和 AI 關著時一樣 | UI 1.1 節；0bj 工單 | `ui/tests/scene/0bj-by-rules.test.ts` |
+| 2855 | **`Game.waitingAction()` 是正在判定的那一步的行動名**（最新一條鏈 running 或 paused 才有，依輸入讀 `draft.action`、`action.kind`、`kind`，讀不到是 null）；視窗的 `{ keep }` 規則用它決定判定一開始留著還是關回主畫面；null 就留著等報告提交 | UI 1.1 節；決策紀錄 2026-12-09 | `ui/tests/fix/0bk-waiting-action.test.ts` |
+
+## 0bo（寫正文時不送空的結果；正文整理請求標籤；dev/work/0bo-empty-results.md；不變式 2856）
+
+測試在 `engine/tests/shell/0bo-empty-results.test.ts`。
+
+| 2856 | **寫正文的請求不送空的 `<results>`**：沒有結果時送 `NO_RESULTS` 一句規則面的事實，`<input>` 拿掉空的 `results` 鍵；有結果時請求不變。**正文收回來只依形狀整理請求標籤**：頭尾、獨占一行或整段包住的標籤拿掉、正文照留；標籤夾在句中、包一小段或在反引號裡算這一次失敗，走既有重試與退路，不進日誌。不看內容主題、不篩選、不改寫正文本身 | PROMPTS.md 5.2 節；AI_TASKS 正文原文那一條 | `tests/shell/0bo-empty-results.test.ts` |
