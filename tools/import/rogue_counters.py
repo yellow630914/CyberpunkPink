@@ -40,7 +40,7 @@ def convert(doc_path: str | None = None) -> dict:
         if not m:
             continue
         rid = m.group('id')[3:]
-        e = {'id': f'rogue_{rid}', 'name': f'{m.group("name")}的親近', 'desc': f'流竄 AI「{m.group("name")}」的關係：疏遠（−）到親近（＋）。取代原本的好感數值（AUDIT-quests Q4、AN1）。', 'min': RANGE[0], 'max': RANGE[1], 'start': 0}
+        e = {'id': f'rogue_{rid}', 'name': f'{m.group("name")}的親近', 'desc': f'流竄 AI「{m.group("name")}」的關係：疏遠（−）到親近（＋）。取代原本的好感數值。', 'min': RANGE[0], 'max': RANGE[1], 'start': 0}
         probs = schema.check_entry(schema.load_schema('counter'), e)
         if probs:
             unresolved.append({'kind': 'counter', 'id': e['id'], 'class': 'schema', 'hold': True, 'line': h.line, 'reason': '；'.join(p['msg'] for p in probs)})

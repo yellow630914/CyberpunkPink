@@ -67,7 +67,7 @@ describe('U13 任務名與巢狀引號', () => {
   })
   it('任務標記的字', () => {
     const m = { role: 'report', title: '蜂巢的開場（org_hive_）：天井市場的帳' } as never
-    expect(markerText(m)).toBe('回報：蜂巢的開場：天井市場的帳')
+    expect(markerText(m, tidyTitle)).toBe('回報：蜂巢的開場：天井市場的帳')
   })
 })
 
