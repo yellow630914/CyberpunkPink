@@ -2739,7 +2739,7 @@
 | `npc_hebo` | 中午 | `b_hive_atrium` | F6 | — | — | 行程 | 麵攤 | |
 | `npc_hebo` | 下午、深夜 | `b_hive_tower4` | F2 | — | — | 行程 | 何伯的樓長室 | |
 | `npc_hebo` | 黃金時段 | `b_hive_tower4` | F7 | — | — | 行程 | 公共浴室外面 | |
-| `npc_fengfeng` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | F4 | — | — | 行程 | 縫縫診所（地下室） | |
+| `npc_fengfeng` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | F4 | — | — | 行程 | 縫縫診所（地下室） | 顧店 |
 | `npc_fengfeng` | 黃金時段 | `b_hive_atrium` | F6 | — | — | 行程 | 麵攤 | |
 | `npc_haruka` | 清晨 | `b_hive_atrium` | F9 | — | — | 行程 | 地鐵紅線「蜂巢天井」 | |
 | `npc_haruka` | 上午、中午、下午、黃金時段 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔一樓的警備局本部 | |
@@ -2751,7 +2751,7 @@
 | `npc_debbie_reed` | 下午 | `b_hive_east` | — | — | — | 行程 | 到隊員家裡走一圈（街上） | |
 | `npc_debbie_reed` | 黃金時段 | `b_hive_east` | F2 | — | — | 行程 | 酒吧「彈殼」 | |
 | `npc_debbie_reed` | 深夜 | `b_hive_east` | F1 | — | — | 行程 | 東側巡守站 | |
-| `npc_lulu` | 全 | `b_hive_east` | F6 | — | — | 行程 | 露露餐館與樓上 | |
+| `npc_lulu` | 全 | `b_hive_east` | F6 | — | — | 行程 | 露露餐館與樓上 | 顧店 |
 | `npc_maggie` | 清晨、上午、中午、下午、深夜 | `b_hive_east` | F4 | — | — | 行程 | 月曆工坊 | |
 | `npc_maggie` | 黃金時段 | `b_hive_east` | F2 | — | — | 行程 | 酒吧「彈殼」 | |
 | `npc_sanmao` | 清晨 | `b_hive_rooftop` | F2 | — | — | 行程 | 菜園 | |
@@ -2905,7 +2905,7 @@
 | `npc_rin` | 黃金時段 | `b_sakuramachi_shrine_hill` | F2 | — | 2 | 行程 | 神社坡的社務所 | |
 | `npc_rin` | 黃金時段 | `b_sakuramachi_senbon` | F1 | — | 1 | 行程 | 地下二階看場子 | |
 | `npc_rin` | 深夜 | `b_sakuramachi_shrine_hill` | F4 | — | — | 行程 | 重機停車場 | |
-| `npc_pudding` | 全 | `b_sakuramachi_senbon` | F2 | — | — | 行程 | 布丁的遊樂場（街機店與樓上） | |
+| `npc_pudding` | 全 | `b_sakuramachi_senbon` | F2 | — | — | 行程 | 布丁的遊樂場（街機店與樓上） | 顧店 |
 | `npc_rabbit` | 深夜 | `b_kabuki42_mid_north` | — | — | 2 | 在哪 | 目擊紀錄集中在深夜的中城段・北 | |
 | `npc_rabbit` | 深夜 | `b_kabuki42_hotel_slope` | — | — | 2 | 在哪 | 旅館坡 | |
 | `npc_rabbit` | 深夜 | `br_canal_bridge` | — | — | 1 | 在哪 | 運河橋（文件寫「蜂巢的運河橋」，資料裡運河橋屬舊港，見 14.7） | |
@@ -2935,7 +2935,7 @@
 | `npc_echo` | 黃金時段 | `b_under_relay` | F1 | — | — | 行程 | 轉播站的播音室 | |
 | `npc_echo` | 深夜 | `b_under_backbone` | F6 | — | — | 行程 | 骨幹的門 | |
 | `npc_theo_mensah` | 清晨 | `b_sakuramachi_senbon` | F3 | — | — | 行程 | 松之湯 | |
-| `npc_theo_mensah` | 上午、中午、下午、黃金時段、深夜 | `b_kabuki42_upper` | F4 | — | — | 行程 | 烏木廳（街區表沒有，近似為上城段的高級酒吧，見 14.7） | |
+| `npc_theo_mensah` | 上午、中午、下午、黃金時段、深夜 | `b_kabuki42_upper` | F4 | — | — | 行程 | 烏木廳（街區表沒有，近似為上城段的高級酒吧，見 14.7） | 顧店 |
 | `npc_saya` | 清晨 | `b_kabuki42_hotel_slope` | F2 | — | — | 行程 | 無人櫃檯的商務旅館 | |
 | `npc_saya` | 上午、中午、黃金時段 | `b_kabuki42_upper` | F8 | — | — | 行程 | 市警四十二番街分局 | |
 | `npc_saya` | 下午 | `b_kabuki42_upper` | F8 | — | 1 | 行程 | 分局 | |
