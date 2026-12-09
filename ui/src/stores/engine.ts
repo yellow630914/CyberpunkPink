@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import type { BattleToken, BattleUnit, SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
+import type { BattleToken, BattleUnit, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
 import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
 import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
@@ -340,7 +340,7 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
   let promptsetNow: unknown
-  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = false): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(!formal && demo ? [demoStartFeature()] : []), ...features], content: [...(formal ? FORMAL_CONTENT : demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
+  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = false): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(!formal && demo ? [demoStartFeature()] : []), ...features], content: [...(formal ? FORMAL_CONTENT : demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? (formal ? null : new FakeProvider()), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
   // 最後一次交給引擎的 AI 設定（引擎的形狀；setAi 時存）：換世界、開新局重建 Game 時一併補上，任務指到哪個來源、AI 總開關才不會退回預設（待修清單 0a）
   let aiNow: Record<string, unknown> | null = null
   const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); if (aiNow !== null) g.setAiSettings(JSON.parse(JSON.stringify(aiNow))); return g }
@@ -1206,10 +1206,25 @@ export const useEngine = defineStore('engine', () => {
     /** 行動一次列出來：花費、原因、要選的部位、技能與道具與體位各自的選項、預覽 */
     options: (target?: string | null): SceneOptions | null => { void state.value; return sceneOptions(game.k, game.state, target ? { target } : {}) },
     /** 這一場每一回合的那一句（照角色的 id：多人時哪一句是誰說的）；名字是狀態裡的 */
-    lines: (): Array<{ round: number; who: string; name: string; text: string }> => {
+    lines: (): Array<{ round: number; who: string; name: string; text: string; said?: string }> => {
       void state.value
       const raw = sceneRawOf(game.state)
-      return raw ? raw.lines.map((l) => ({ round: l.round, who: l.who, name: l.who === raw.pc ? '你' : game.state.actors[l.who]?.name ?? l.who, text: l.text })) : []
+      if (!raw) return []
+      // 玩家說的原文：引擎把它放在那一步報告的 input（那一句 line 只寫「說了幾句話」）；照順序對到同一句的 talk 拍子上，原文逐字顯示
+      const reps = game.state.reports
+      let from = reps.length - 1
+      while (from >= 0 && reps[from]!.action !== 'scene.start') from--
+      const at = new Map<string, string[]>()
+      for (const r of reps.slice(from + 1)) {
+        if (r.action !== 'scene.act' || typeof r.input !== 'string' || r.input === '') continue
+        const beat = r.timeline.find((b) => b.actor === raw.pc && b.text.includes('說了'))
+        if (beat) { const q = at.get(beat.text) ?? []; q.push(r.input); at.set(beat.text, q) }
+      }
+      return raw.lines.map((l) => {
+        const q = l.who === raw.pc ? at.get(l.text) : undefined
+        const s = q && q.length > 0 ? q.shift() : undefined
+        return { round: l.round, who: l.who, name: l.who === raw.pc ? '你' : game.state.actors[l.who]?.name ?? l.who, text: l.text, ...(s !== undefined ? { said: s } : {}) }
+      })
     },
     /** 這一場夜課技能的拍子（被動、反應、主動、道具、姿態、反應的開關、體位每回合）：引擎寫的字，分好類；舊的在前 */
     nightBeats: () => { void state.value; return nightBeatsOf(game.state.reports) },
@@ -1235,7 +1250,9 @@ export const useEngine = defineStore('engine', () => {
     demoOpening: (id: string): string | null => DEMO_SCENES.find((x) => x.id === id)?.opening ?? null,
     /** 戰報卡的欄位（評價、體悟、關係、餘韻、AI 的正文、每個對象各一列）；還沒有結束是 null */
     debrief: (): Debrief | null => {
-      const r = sceneEnded.value
+      // 結束那一刻存的是副本，背景寫好的正文是之後才寫進狀態裡的同一份報告：讀現在的那一份（找不到才用副本），正文寫完才不會從戰報卡上消失（待修 0q）
+      const snap = sceneEnded.value
+      const r = snap ? state.value.reports.find((x) => x.id === snap.id) ?? snap : null
       return r ? debriefOf(r, (c) => describeChanges(state.value, c), (fit) => ratingOf(sceneRules(game.k), fit).name, (id) => state.value.actors[id]?.name ?? id) : null
     },
     clearEnded(): void { sceneEnded.value = null; sceneNotices.value = [] },
@@ -2341,8 +2358,8 @@ export const useEngine = defineStore('engine', () => {
     layout: (baseId?: string): HomeLayoutView | null => {
       void state.value
       const b = homeBase(baseId)
-      const id = b ? homeFx.layoutOf(game.k, b, b.level) : null
-      const map = id ? game.k.content.get<SpecialMapEntry>('special_map', id) : undefined
+      // 住處自己寫的版面，沒寫的退回引擎內建預設（內建的不在 content 裡，同 layoutDef）
+      const map = b ? homeFx.homeLayout(game.k, b, b.level) : null
       if (!map) return null
       const sheets = map.sheets.map((def): HomeSheet => {
         const sh = new Sheet(def)

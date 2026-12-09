@@ -205,6 +205,8 @@ async function sleepInBed() {
   if (why) ui.toast(why, 'warn')
   else ui.toast(lastReport(r)?.outcome.summary ?? '睡了一覺。')
 }
+/** 沒有地圖時的「整理」：切到擺設、打開家具分頁；不判斷任何規則 */
+function tidy() { mode.value = 'build'; sideTab.value = 'bag' }
 async function solo() {
   const why = await e.scene.soloAtHome()
   if (why) ui.toast(why, 'warn')
@@ -269,7 +271,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
           <span v-if="sizeText" class="k" data-map-size>{{ sizeText }}</span>
           <Hint title="家園地圖">走路：點地板，你會照最短的路走過去；走到大門或家具旁邊，側欄「這裡」列出能做的事（黃框、帶 E 的是預設，按 E 做它，大門是出門）。住戶與訪客自己走動。擺設：點家具選取，可以轉向（R）、移動、收起；從右欄背包裡的家具擺新的，預覽綠色是放得下、紅色是放不下並寫出原因。鍵盤：方向鍵或 WASD 走一格（擺設時移動游標），E 互動或放下；不必先點地圖。擺設不用站在家裡。</Hint>
         </div>
-        <div v-if="!layout || !sheet" class="empty-note" data-no-layout>{{ cur ? `${cur.name}的這一級還沒有畫好地圖。` : '你現在沒有住處。' }}</div>
+        <template v-if="!layout || !sheet">
+          <div class="empty-note" data-no-layout>{{ cur ? `${cur.name}的這一級還沒有畫好地圖。` : '你現在沒有住處。' }}</div>
+          <div v-if="cur" class="nomap" data-nomap-actions>
+            <ReasonButton sm :reason="e.rest.sleepBlock()" data-nomap-sleep @go="sleepInBed">睡覺</ReasonButton>
+            <button type="button" class="btn sm" data-nomap-tidy @click="tidy">整理家具</button>
+          </div>
+        </template>
         <GridMap v-else :w="sheet.w" :h="sheet.h" :cell="cellView" :objects="objects" :tokens="tokens" :areas="areas" :max-cell="62" label="家園的格子地圖"
           @cell="onCell" @object="onObject" @hover="(p) => (hover = p)" @step="onStep" @enter="onEnter" />
         <div v-if="!inside && layout" class="outside" data-outside>
@@ -324,6 +332,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 .mh .k { margin-left: auto; }
 .buildbar { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); min-height: 34px; }
 .outside { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); font-size: var(--fs-sm); color: var(--ink-3); }
+.nomap { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
 .side { display: grid; gap: var(--space-4); min-width: 0; }
 @media (max-width: 1180px) { .home { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .home { padding: var(--space-3); } }

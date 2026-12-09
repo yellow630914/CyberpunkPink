@@ -3653,6 +3653,11 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2708 | **開局穿著、介面讀得到**：正式世界七個出身開局，裝備分頁穿著格的上身、下身、鞋有東西，名字是中文名、圖示不是問號；蜂巢的護甲格是防彈衣 M1 | UI.md 8.2 節、ADR 0077 | `ui/tests/fix/FIX-wear.test.ts` |
 | 2709 | **換衣的候選收服裝物品**：格子的候選有背包裡 `covers` 含這一格的服裝物品（連身的在上身與下身都是）、護甲成品、襪（標籤 `acc:leg`，只在腿格，不在通用格）；背包裡的服裝有可以穿的編號（物品 id）；穿著格裡記物品 id 的服裝，畫面讀得到那一件。能不能穿、為什麼不能仍是引擎的 `equipBlock` | EQUIPMENT 第 2、3 節、ADR 0072、0073、0077 | `ui/tests/fix/FIX-wear.test.ts` |
 | 2710 | **背包不列 SKIN、服裝依部位有圖示、構裝顯示名字**：SKIN 是 SKIN 收藏（內海分頁 `deckView.skins`）的一套，背包列表與件數都不含；服裝的圖示依 `covers` 第一格（上身、下身、鞋……），襪是腿的圖示；構裝、快駭、甲板顯示名字與類別，不再是代碼 | CHARACTER 2.2 節、ADR 0077 | `ui/tests/fix/FIX-wear.test.ts` |
+| 2711 | **住處沒寫版面時，畫面拿得到內建版面；沒有地圖時側欄有睡覺與整理**：`home.layout()` 走引擎 `homeLayout`（住處的 layouts 沒寫退回內建預設，同 `layoutDef`），沒寫版面的住處畫得出格子地圖、沒有「沒畫好」；版面真的讀不到時，側欄仍有睡覺（可不可以由 `rest.sleepBlock` 決定）與整理家具兩個按鈕 | ADR 0023 P12；dev/待修清單 0x | `ui/tests/fix/FIX-ui-2.test.ts`「不變式 2711」 |
+| 2712 | **正式世界沒有金鑰不接假的服務商**：正式世界的 `Game` 不給 `fakeProvider`，沒有可用來源時 `ProviderHub.resolve` 回 null，寫正文略過、走事件與規則寫好的退路文字，日誌裡沒有「（假的服務商）」；示意世界與測試仍接假的服務商 | ADR 0006、AI_TASKS；dev/待修清單 0b | `ui/tests/fix/FIX-ui-2.test.ts`「不變式 2712」 |
+| 2713 | **成人場景的操作格固定、日誌自己捲動**：操作格 `position: sticky; bottom: 0`，場景日誌有高度上限與 `overflow-y: auto` | UI.md 第 10 節；dev/待修清單 0d | `ui/tests/fix/FIX-ui-2.test.ts`「不變式 2713」 |
+| 2714 | **成人場景結束後整場的正文寫完仍留在戰報卡**：戰報卡讀的是狀態裡現在那一份 `scene.end` 報告（不是結束那一刻的副本），背景正文寫完後 `debrief().text` 有字、主日誌同一條有這段；離開鈕寫「繼續」，玩家按了才離開（畫面不自己跳走） | UI.md 第 10 節；dev/待修清單 0q | `ui/tests/fix/FIX-ui-2.test.ts`「不變式 2714」 |
+| 2715 | **說話之後場景日誌顯示說的原文**：`scene.lines()` 每句多 `said`（玩家輸入的原文，逐字，取自那一步報告的 `input`），日誌那一句下面照寫；沒說話的行沒有 `said` | LEWD_SYSTEM 第 3 節；dev/待修清單 0t | `ui/tests/fix/FIX-ui-2.test.ts`「不變式 2715」 |
 
 ## M7 平行工單留下的空號（M7-red-sweep）
 

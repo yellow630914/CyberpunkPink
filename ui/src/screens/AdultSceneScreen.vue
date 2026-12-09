@@ -352,7 +352,7 @@ function onKey(ev: KeyboardEvent): void {
         <SceneNightLog :beats="nightBeats" />
         <section class="panel cut pad log" data-lines>
           <p class="h">這一場・每回合一句</p>
-          <p v-for="(l, i) in lines" :key="i" class="ln"><small>第 {{ l.round }} 回合・{{ l.name }}</small>{{ l.text }}</p>
+          <p v-for="(l, i) in lines" :key="i" class="ln"><small>第 {{ l.round }} 回合・{{ l.name }}</small>{{ l.text }}<q v-if="l.said" class="said" data-said>{{ l.said }}</q></p>
           <p class="empty-note">完整的文字等你按「停下」之後一次寫。</p>
         </section>
       </aside>
@@ -367,14 +367,15 @@ function onKey(ev: KeyboardEvent): void {
       </section>
     </div>
 
-    <SceneDebrief v-if="debrief" :debrief="debrief" :fold="st.s.foldAdult" :leave-text="from === '/' ? '回去' : '回到剛才'" @leave="leave" />
+    <SceneDebrief v-if="debrief" :debrief="debrief" :fold="st.s.foldAdult" leave-text="繼續" @leave="leave" />
   </div>
 </template>
 
 <style scoped>
 .scene-screen { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .sc { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "head head" "stage side" "circles side" "links side" "pick side" "acts side"; gap: var(--space-4); padding: var(--space-4); align-content: start; }
-.sc > :deep(.acts) { grid-area: acts; }
+/* 操作格固定在畫面底部（待修 0d）：場景日誌自己捲動，不把操作格往下推 */
+.sc > :deep(.acts) { grid-area: acts; position: sticky; bottom: 0; z-index: 2; background: var(--bg-1); max-height: 60vh; overflow-y: auto; }
 .head { grid-area: head; display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .goal { display: grid; gap: var(--space-1); min-width: 180px; }
 .grow { flex: 1; }
@@ -408,6 +409,8 @@ function onKey(ev: KeyboardEvent): void {
 .lk.new { box-shadow: inset 3px 0 0 var(--ram); }
 .pickbar { grid-area: pick; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: color-mix(in srgb, var(--ap) 18%, var(--bg-2)); font-weight: 800; }
 .side { grid-area: side; display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+.log { max-height: min(55vh, 520px); overflow-y: auto; overscroll-behavior: contain; }
+.log .ln .said { display: block; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
 .log .ln { margin: 0; padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-sm); line-height: 1.7; }
 .log .ln small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .none { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
