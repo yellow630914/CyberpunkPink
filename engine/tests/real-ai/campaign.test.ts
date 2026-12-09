@@ -31,9 +31,10 @@ import { fightOut } from '../../src/testkit/scenarios'
 import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
 import { draftFor, proseOf } from './flow'
 import { Player } from './player'
+import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
 
 const ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'] as const
-const STEPS = 15
+const STEPS = 300
 const OUT = fileURLToPath(new URL('../../../dev/reports/0s-campaign/', import.meta.url))
 
 /** 玩家會打的自由行動（語氣、目的各不同；照當下地點的名字換進去）。 */
@@ -117,6 +118,8 @@ for (const origin of ORIGINS) {
           if (r.action === 'battle.end') cov.battles++
           if (r.action === 'defeat.pending') { const d = defeatOf(g.state); if (d) cov.defeats.add(d.event) }
           const text = proseOf(r)
+          // 日誌不顯示的（text.fill、form.fill、grid.move……）不檢查內容：玩家看不到
+          if (LOG_HIDDEN_ACTIONS.has(r.action ?? '')) continue
           const all = [r.outcome.summary, text].join('\n')
           for (const [name, re] of CONTENT_RULES) { const m = all.match(re); if (m) content.push(`【${name}】${r.id}（${r.action}）：「${m[0].slice(0, 40)}」`) }
           const rep = repeatedSentence(all)
