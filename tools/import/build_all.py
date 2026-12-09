@@ -58,6 +58,7 @@ STEPS = [
     ('world_trade.py', []),
     ('world_life.py', []),
     ('world_shop.py', []),   # IMP-59：店面種類 shop_kind（DOWNTIME 7.11；表上的欄照表，其餘讀 engine/data/rules/shop_kinds.json）
+    ('furniture.py', []),   # IMP-61：家具（docs/content/FURNITURE.md）→ item（furniture 欄位）與 shop.fixed；要在 items.py、world_trade.py 之後
     ('world_people.py', []),
     ('npc_shells.py', []),   # IMP-42：流竄 AI 殼、npc_crow、npc_shirayuri 補進 npc.json
     ('world_npc_gen.py', []),   # IMP-58：生成 NPC 的規則 npc_gen（每區一筆，含出沒範本）與名字池 name_pool（要在 world_geo.py 之後）
