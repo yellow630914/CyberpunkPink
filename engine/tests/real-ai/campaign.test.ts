@@ -36,7 +36,7 @@ import { Player } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
 
 const ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'] as const
-const STEPS = 20
+const STEPS = 150
 /** 進度檔（跑長局時看得到走到哪；放系統暫存資料夾，不進 repo） */
 const PROGRESS = `${tmpdir()}/`
 const OUT = fileURLToPath(new URL('../../../dev/reports/0s-campaign/', import.meta.url))
