@@ -25,7 +25,7 @@ import { Player } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
 
 const SHARDS = 4
-const MAX_NODES = 6
+const MAX_NODES = Number(process.env.QS_MAX ?? 6)
 const GAME_EVERY = 12
 const ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'] as const
 const OUT = fileURLToPath(new URL('../../../dev/reports/0s-quests/', import.meta.url))
@@ -124,10 +124,10 @@ for (let shard = 0; shard < SHARDS; shard++) {
             const entry = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === q.id)
             if (!entry || entry.status !== 'active') { if (entry?.status === 'done') st.finished++; path.push(entry ? `（${entry.status === 'done' ? '走完' : '停住'}${entry.ending ? `：${entry.ending.title}` : ''}${entry.why ? `：${entry.why}` : ''}）` : '（不見了）'); break }
             let node: (typeof entry.open)[number] | undefined = entry.open[0]
-            // QS_WAIT：沒有開著的點就等（繞過，標明：一次推 6 小時，最多 5 天），看後面的點開不開
+            // QS_WAIT：沒有開著的點就等（繞過，標明：一次推 1 小時，最多 5 天），看後面的點開不開
             if (!node && process.env.QS_WAIT) {
-              for (let h = 0; h < 20 && !node; h++) {
-                g.commit({ kind: 'system', action: 'test.wait_node', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 360 } as never], outcome: { result: 'ok', summary: '（繞過）等六小時。' } })
+              for (let h = 0; h < 120 && !node; h++) {
+                g.commit({ kind: 'system', action: 'test.wait_node', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 60 } as never], outcome: { result: 'ok', summary: '（繞過）等一小時。' } })
                 await clearAll()
                 node = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === q.id)?.open[0]
               }
@@ -158,6 +158,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
             if (w?.kind === 'npc') { const d = await P.approach(w.id); if (d < 0) { path.push(stuck(q.id, `對象不在附近（${w.name}）`)); break } }
             try { g.launch(QUEST_ACTIVITY, { quest: q.id, node: node.node }) } catch (e) { path.push(stuck(q.id, `開不了任務點：${(e as Error).message}`)); break }
             let acted = false
+            let waited = 0
             for (let j = 0; j < 4; j++) {
               const win = windowView(g.k, g.state)
               if (!win) break
@@ -166,6 +167,13 @@ for (let shard = 0; shard < SHARDS; shard++) {
               if (opts.length) { const pref = process.env.QS_PREFER ? opts.find((x) => new RegExp(process.env.QS_PREFER!).test(x.label)) : undefined; const o = pref ?? opts[Math.floor(Math.random() * opts.length)]!; await P.narrate(() => actNode(g.k, g.state, o.label), '任務'); path.push(`${node.title}：${o.label}`); acted = true; path.push(...(await clearAll())); continue }
               if (win.action && !win.action.locked) { await P.narrate(() => actNode(g.k, g.state), '任務'); path.push(`${node.title}：${win.action.kind}`); acted = true; path.push(...(await clearAll())); continue }
               if (!win.options.length && !win.action) { await P.narrate(() => actNode(g.k, g.state), '任務'); path.push(`${node.title}：（故事）`); acted = true; path.push(...(await clearAll())); continue }
+              const why = String(win.options.map((o) => o.locked).filter(Boolean)[0] ?? win.action?.locked ?? '')
+              if (process.env.QS_WAIT && /點之間|點到/.test(why) && waited < 24) {
+                // 時段鎖：等一小時再看（繞過，標明）
+                waited++; j--
+                g.commit({ kind: 'system', action: 'test.wait_hour', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 60 } as never], outcome: { result: 'ok', summary: '（繞過）等一小時。' } })
+                continue
+              }
               path.push(stuck(q.id, `選項與動作都鎖著（${node.title}）：${win.options.map((o) => o.locked).filter(Boolean)[0] ?? win.action?.locked ?? ''}`))
               if (win.can_leave) await P.narrate(() => leaveNode(g.k, g.state), '先放著')
               break
