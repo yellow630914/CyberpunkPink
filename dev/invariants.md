@@ -4174,3 +4174,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | 2859 | **任務點開成人場景前，`$pc` 換成主角的 id，`with`／`circles` 裡還不是角色的固定 NPC 由 `director.cast` 請到場**（不重複請、已在場的不問；請不到的原樣留著由場景擋並說原因）；轉換器對沒寫 circles／with／solo 的任務場景補 `[['$pc', 這條線的人]]` | DATA.md 14.4 節；BOND_QUESTS 1.3 節 | `tests/features/0br-quest-scene-target.test.ts` |
 | 2860 | **AI 正文裡的 HTML 換行標籤（`<br>`、`<br/>`、`</br>`，不分大小寫）換成換行**，多出的空行收成一個；只看標籤形狀，其他標籤與文字逐字不變 | PROMPTS.md 5.2 節正文整理 | `tests/shell/0br-break-tags.test.ts` |
+
+## 0bs（任務選項 always 失敗也開場景；失敗摘要帶選項與對象；dev/work/0bs-quest-option-fail.md；不變式 2861）
+
+測試在 `engine/tests/features/0bs-quest-option-fail.test.ts`。
+
+| 2861 | **選項的 `adult_scene.when` 是 always、檢定失敗又沒寫 `fail` 時，不走 retry，照 `success` 那一份結算並開場景**（`quest.node` 的 outcome 照樣是 fail；場景開不了時仍走 retry；寫了 `fail` 的照 `fail`）；**retry 與失敗結算的摘要帶選項 label（`$pc` 換成主角名字）與對象名字**，查不到名字的不寫、不把 id 給 AI | DATA.md 第 4 節、14.4 節；BOND_QUESTS 1.1 節；決策紀錄 2026-12-09 | `tests/features/0bs-quest-option-fail.test.ts` |

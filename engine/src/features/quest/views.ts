@@ -40,7 +40,7 @@ export interface QuestWhere {
   marker?: string
 }
 
-const nameOf = (k: Kernel, kind: string, id: string): string => {
+export const nameOf = (k: Kernel, kind: string, id: string): string => {
   const e = k.content.hasKind(kind) ? (k.content.get(kind, id) as (ContentEntry & { name?: unknown }) | undefined) : undefined
   return typeof e?.name === 'string' && e.name.trim() ? e.name : id
 }
