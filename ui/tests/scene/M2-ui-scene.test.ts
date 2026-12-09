@@ -60,24 +60,29 @@ describe('1 確認框', () => {
 })
 
 describe('2 行動：灰掉的寫引擎的原因', () => {
-  it('沒有連接時主導、迎合、挑逗是灰的，title 是引擎的原因；說話之後亮起來', async () => {
+  // B 類（SC-contact）：主導、迎合要先碰到彼此（說話不算），挑逗未接觸是隔空撩撥所以不灰
+  it('還沒有碰到彼此時主導、迎合是灰的，title 是引擎的原因，挑逗不灰；撫摸之後亮起來，說話不算', async () => {
     const s = await setup()
     const o = s.e.scene.options()!
-    for (const id of ['dominate', 'yield', 'tease']) {
+    for (const id of ['dominate', 'yield']) {
       const a = o.actions.find((x) => x.id === id)!
-      expect(a.blocks.join('')).toContain('還沒有連接')
+      expect(a.blocks.join('')).toContain('還沒有碰到彼此')
     }
+    expect(o.actions.find((x) => x.id === 'tease')!.blocks).toEqual([])
     let h = await page(s)
-    for (const id of ['dominate', 'yield', 'tease']) {
+    for (const id of ['dominate', 'yield']) {
       const t = tagOf(h, `data-act="${id}"`)
       expect(t).toContain('is-unavailable')
-      expect(attrOf(t, 'title')).toContain('還沒有連接')
+      expect(attrOf(t, 'title')).toContain('還沒有碰到彼此')
     }
+    expect(tagOf(h, 'data-act="tease"')).not.toContain('is-unavailable')
     expect(tagOf(h, 'data-act="restrain"')).not.toContain('is-unavailable')
+    // 說話建立的連接不算接觸：主導照樣灰
     await act(s, { kind: 'talk' })
     h = await page(s)
-    // 說話之後輪到對方：先走完對方的回合再看
-    await rest(s)
+    for (const id of ['dominate', 'yield']) expect(tagOf(h, `data-act="${id}"`)).toContain('is-unavailable')
+    // 撫摸之後（同一個回合，行動點還夠）三個都亮
+    await act(s, { kind: 'skill', id: 'basic_touch' } as SceneInput)
     h = await page(s)
     for (const id of ['dominate', 'yield', 'tease']) expect(tagOf(h, `data-act="${id}"`)).not.toContain('is-unavailable')
     expect(sceneRawOf(s.e.state)!.links.length).toBeGreaterThan(0)
@@ -117,7 +122,8 @@ describe('3 做一步之後：畫面的數字是引擎的', () => {
   })
   it('預覽的數字是引擎回的：畫面上的字就是 previewLines(引擎的 preview)', async () => {
     const s = await setup()
-    await act(s, { kind: 'talk' })
+    // A 類（SC-contact）：先撫摸碰到彼此，接觸之後預設選中的才是主導
+    await act(s, { kind: 'skill', id: 'basic_touch' } as SceneInput)
     await rest(s)
     const o = s.e.scene.options()!
     const a = o.actions.find((x) => x.id === 'dominate')!

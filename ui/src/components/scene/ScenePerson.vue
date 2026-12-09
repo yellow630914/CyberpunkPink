@@ -46,6 +46,7 @@ const chipTitle = (c: ChipView): string | undefined => [c.reason, c.revealed ? '
     <div class="who">
       <b class="t-card">{{ person.name }}</b>
       <span v-if="person.out" class="tag" data-out>已經退出</span>
+      <span v-if="pair && pair.contact === false && !person.out" class="tag" :data-no-contact="person.id">還沒碰到</span>
       <small>{{ roleText ? `${roleText}・` : '' }}敏感度 {{ person.sensitivity }}</small>
       <small data-gear-now>同步：{{ person.gear.name }}</small>
       <small v-if="person.climax > 0" data-climax>到了 {{ person.climax }} 次</small>

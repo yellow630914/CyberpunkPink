@@ -3847,7 +3847,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 ## SC-contact（0p 成人場景的接觸；使用者 2026-12-09 定案；dev/adr/0080；dev/work/SC-contact.md、SC-contact-ui.md）
 
-測試：引擎的（2737～2744）已搬到 `engine/tests/features/SC-contact.test.ts`（場景功能與 AI 摘要）；介面的（2745）現在在 `ui/tests/pending/SC-contact-ui.test.ts`，工單做完搬到 `ui/tests/scene/SC-contact-ui.test.ts`，並改「哪裡驗」的路徑。describe 的標題以「不變式 <號碼>」開頭。數字都是暫定（平衡時整批調），不變式只鎖規則的形狀與規則表的預設值。
+測試：引擎的（2737～2744）已搬到 `engine/tests/features/SC-contact.test.ts`（場景功能與 AI 摘要）；介面的（2745）已搬到 `ui/tests/scene/SC-contact-ui.test.ts`。describe 的標題以「不變式 <號碼>」開頭。數字都是暫定（平衡時整批調），不變式只鎖規則的形狀與規則表的預設值。
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
@@ -3859,7 +3859,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2742 | **換體位與接觸**：精簡版切換體位之後，接得回去的基本接觸照舊接回，仍然算接觸；完整版切換體位重置所有連接，回到未接觸（主導又被擋） | LEWD_SYSTEM 3.5 節第三、八點；dev/adr/0080 第二節 | `tests/features/SC-contact.test.ts` |
 | 2743 | **AI 的合法行動與提示詞**：未接觸時 `legalMoves` 沒有主導、迎合，有三個基本接觸（照 blocks）與挑逗；接觸之後有主導。scene_turn 的 framework 有一行講「還沒有碰到彼此」 | PROMPTS 5.5 節 scene_turn；AI_TASKS scene_turn 那一列；dev/adr/0080 第七節 | `tests/features/SC-contact.test.ts` |
 | 2744 | **規則表的預設與存檔相容**：`DEFAULT_SCENE_RULES` 有 `tease_far { their: '1d3', mine: '1d3', fit: 2, init: 5 }`、`partner_connect { lead_round: 1, follow_round: 2, learned: 2, basic: 1, max_own: 2 }`、`partner_weights` 每個性質的 `connect`（mutual 2、trade 2、work 2、contract 2、forced 3、captive 1），資料 `scene_rule/default` 逐格相同。存檔格式的版本不變；座位只多選填的 `waited`（舊存檔讀成沒等過） | dev/adr/0080 第五、八節 | `tests/features/SC-contact.test.ts`；`tests/data/M4-data-rules.test.ts` |
-| 2745 | **介面：未接觸的提示、基本接觸排最前、預設選中撫摸**：`SceneView.contact` 是 false 時場景中間有 `data-contact`「還沒有碰到彼此」，接觸之後沒有；連接區沒有連接時的空白說明不提說話。行動列在一般的行動前面列 `SceneOptions.basics`（每個 `data-basic="<id>"`、標「基本」、做不到的灰掉帶引擎的原因），數字鍵 1～9 照舊對應一般的行動；未接觸時預設選中第一個做得到的基本接觸（預覽是它的），已接觸照舊預設主導。完整版選基本接觸時照引擎的部位選項點部位（`choiceOfInput` 認得 `basics`）。多人時每個人的卡看 `pairs[id].contact` 寫「還沒碰到」 | UI.md 第 10 節；dev/adr/0080 第六節 | `ui/tests/pending/SC-contact-ui.test.ts` |
+| 2745 | **介面：未接觸的提示、基本接觸排最前、預設選中撫摸**：`SceneView.contact` 是 false 時場景中間有 `data-contact`「還沒有碰到彼此」，接觸之後沒有；連接區沒有連接時的空白說明不提說話。行動列在一般的行動前面列 `SceneOptions.basics`（每個 `data-basic="<id>"`、標「基本」、做不到的灰掉帶引擎的原因），數字鍵 1～9 照舊對應一般的行動；未接觸時預設選中第一個做得到的基本接觸（預覽是它的），已接觸照舊預設主導。完整版選基本接觸時照引擎的部位選項點部位（`choiceOfInput` 認得 `basics`）。多人時每個人的卡看 `pairs[id].contact` 寫「還沒碰到」 | UI.md 第 10 節；dev/adr/0080 第六節 | `ui/tests/scene/SC-contact-ui.test.ts` |
 
 ## FIX-scene-log（0e 一段活動的日誌收成一則；dev/adr/0082；dev/work/FIX-scene-log.md）
 

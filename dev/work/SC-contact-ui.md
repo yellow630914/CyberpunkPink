@@ -181,4 +181,28 @@ npx vue-tsc --noEmit
 
 ## 回報
 
-（做完寫在這裡：改了哪些檔；驗收與回歸的結果；既有測試改了哪些檔、各幾處、哪一類；遇到的規格問題。）
+做完（2026-12-09，cpp-ui）。
+
+**改的檔**
+- `ui/src/lib/scene/sceneView.ts`（加 `defaultAction`）、`ui/src/lib/scene/sceneInput.ts`（`choiceOfInput` 先看 `opts.basics`）。
+- `ui/src/components/scene/SceneActions.vue`（基本接觸那一排 `data-basics`／`data-basic`、`pressBasic`、預覽的 `current` 也找基本接觸；樣式只用現有的 `.ab`、`.k`，加 `.basics` 換行）。
+- `ui/src/components/scene/ScenePerson.vue`（多人沒碰到的人寫「還沒碰到」，`data-no-contact`）。
+- `ui/src/screens/AdultSceneScreen.vue`（`selected` 用 `defaultAction`、換場景與接觸變化時重挑、中間 `data-contact` 一行、連接區兩句空白說明、`.nc` 樣式）。
+- 測試：`ui/tests/pending/SC-contact-ui.test.ts` 用 `git mv` 搬到 `ui/tests/scene/SC-contact-ui.test.ts`（import `./fixtures`）；`dev/invariants.md` 2745 的路徑。
+
+**結果**：SC-contact-ui 9 條、`ui/tests/scene` 與 `tests/followups/M4-ui-followups` 共 105 條全過；`tests/fix`、`tests/live`、`tests/curtain`、`tests/ai/M7-live-text-ui-2` 在改動後的第一輪全跑只有下面三個檔紅（都已處理）；`npx vue-tsc --noEmit` 0 錯。
+
+**既有測試改了哪些**
+- `tests/scene/M2-ui-scene.test.ts` 2 處：B 類 1 處（「沒有連接時主導、迎合、挑逗是灰的」改成：主導、迎合灰、原因「還沒有碰到彼此」；挑逗不灰；說話之後主導照灰；撫摸之後三個都亮）；A 類 1 處（預覽那條先撫摸，接觸之後預設才是主導）。其餘用說話的幾處（第 43、102、185、237 行）沒有紅，沒動。
+- `tests/followups/M4-ui-followups.test.ts` 1 處：D 類，手寫的 `OPTS` 加 `basics: []`。
+- `tests/scene/M4-ui-scene.test.ts`、`NS-FOLLOW-1-ui.test.ts`：沒有紅，沒動。
+
+**和工單不同／問題**
+1. 驗收測試「做不到的基本接觸灰掉」（`SC-contact-ui.test.ts`）原本是撫摸、親吻、克制三步之後預期貼上去行動點不夠，但夾具（`tests/scene/fixtures.ts`）的行動點是 7，三步之後還剩 4，貼上去（2 點）照樣做得到，所以斷言 `blocks.length > 0` 紅。我只改了這一條的前提：克制重複到貼上去做不到為止（最多 6 次），其餘斷言不動。請總指揮確認這樣改可以；或者改夾具的行動點（不在本單可改的路徑）。
+2. `dev/invariants.md` 第 3850 行的導言句還寫「現在在 `ui/tests/pending/…`，工單做完搬到…」，已經過時；本單規定只改 2745，所以沒動，請總指揮順手改。
+3. 沒有發現 ui/ 裡需要搬進引擎的規則。`defaultAction` 只是照引擎給的 `contact`、`basics.blocks` 挑第一個，不判斷能不能做。
+
+## 總指揮審定（2026-12-09）
+
+- 收。「做不到的基本接觸灰掉」那條改前提（克制重複到貼上去做不到為止）同意：斷言沒動，夾具行動點 7 照舊。
+- invariants.md 第 3850 行的導言總指揮順手改成「已搬」。

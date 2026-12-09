@@ -273,6 +273,7 @@ const OPTS = {
       { id: 'fit_floor', name: '契合拉到 50', ap: 1, blocks: ['這一場用過了。'], picks: [], pairs: [], preview: null },
     ] }),
   ],
+  basics: [],
   inserted: [
     { id: 'whisper', owner: 'rogue_ai', name: '照耳語說的做', ap: 1, blocks: [], input: { kind: 'talk', text: '嗯。' } },
     { id: 'blocked', owner: 'rogue_ai', name: '再聽一次', ap: 2, blocks: ['行動點不夠。'], input: { kind: 'talk' } },

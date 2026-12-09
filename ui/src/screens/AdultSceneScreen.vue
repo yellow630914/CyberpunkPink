@@ -16,7 +16,7 @@ import SceneNightLog from '../components/scene/SceneNightLog.vue'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveGo from '../components/live/LiveGo.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
-import { hidesIntimate, isGroup, isSolo, needsPick, othersOf, intimateParts, partLabels, partNames, partState, pickMark, reasonText, signed } from '../lib/scene/sceneView'
+import { defaultAction, hidesIntimate, isGroup, isSolo, needsPick, othersOf, intimateParts, partLabels, partNames, partState, pickMark, reasonText, signed } from '../lib/scene/sceneView'
 import { choiceOfInput, withTargetInput } from '../lib/scene/sceneInput'
 import { isTyping } from '../lib/keys'
 import { useEngine } from '../stores/engine'
@@ -65,11 +65,16 @@ const gateTitle = computed(() => {
 
 // ---- 進行中 ----
 const playing = ref(false)
-const selected = ref('dominate')
 /** 指定的行動對象（角色的 id）；null 是讓引擎挑 */
 const target = ref<string | null>(null)
 /** 行動一次列出來：多人時照指定的對象算每個行動的原因與部位（引擎的 sceneOptions 收 target） */
 const opts = computed(() => e.scene.options(target.value))
+/** 預設選中的行動：還沒有碰到彼此時是撫摸（第一個做得到的基本接觸），其他時候是主導（lib 的 defaultAction） */
+const selected = ref(defaultAction(v.value, opts.value))
+watch(() => [v.value?.id, v.value?.contact] as const, ([id, c], [oldId, oldC]) => {
+  if (id !== oldId || (c === false && oldC !== false)) selected.value = defaultAction(v.value, opts.value)
+  else if (c === true && oldC === false && (opts.value?.basics ?? []).some((b) => b.id === selected.value)) selected.value = 'dominate'
+})
 watch(() => v.value?.id, () => { target.value = null })
 watch(() => others.value.map((x) => x.id + x.out).join(), () => { if (target.value && !others.value.some((x) => x.id === target.value && !x.out)) target.value = null })
 /** 哪些行動照「行動的對象」算：引擎的 ActionOption.targeted（多人才有，單人全部是 false） */
@@ -290,6 +295,7 @@ function onKey(ev: KeyboardEvent): void {
       <section class="stage" :class="{ solo, group }">
         <ScenePerson who="pc" :person="pc" :chips="chipsOf('pc', pc)" :simple="simple" :role-text="solo ? '' : roleText(pc)" :part-label="labelOf" @part="onPart('pc', pc, $event)" />
         <div class="mid">
+          <p v-if="v.contact === false" class="panel cut pad nc" data-contact>還沒有碰到彼此：先用撫摸、親吻或技能、道具碰到對方，主導與迎合才用得出來。</p>
           <button type="button" class="panel cut pad pos" :class="{ 'is-unavailable': switchBlocks.length > 0 }" :title="switchBlocks.length ? reasonText(switchBlocks) : solo ? '點開可以換姿勢。' : '點開可以換體位。'" data-position @click="togglePos">
             <span class="k">{{ solo ? '姿勢' : '體位' }}</span><b class="t-card" data-position-name>{{ v.position.name }}</b>
             <small v-if="!solo">{{ upperText }}{{ multText }}</small>
@@ -324,7 +330,7 @@ function onKey(ev: KeyboardEvent): void {
         <template v-if="simple">
           <p v-if="v.simple_note" class="t-fine" data-simple-note>{{ v.simple_note }}</p>
           <p class="h" data-effects>持續效果：{{ v.effects.count }} 條<Hint>精簡版由系統挑部位、自動接線。持續效果每回合自動生效一次；數字是引擎算好的大概值。</Hint></p>
-          <p v-if="v.effects.count === 0" class="empty-note">還沒有持續效果：用技能、道具或說話建立一條。</p>
+          <p v-if="v.effects.count === 0" class="empty-note">還沒有持續效果：先用撫摸、親吻或技能、道具碰到對方。</p>
           <p v-else class="t-fine">每回合約：{{ solo ? '自己' : `${theirName}的感載 +${v.effects.target_load}、你` }} +{{ v.effects.my_load }}、{{ solo ? '節奏' : '契合' }} {{ signed(v.effects.fit) }}。</p>
         </template>
         <template v-else>
@@ -332,7 +338,7 @@ function onKey(ev: KeyboardEvent): void {
             <button type="button" class="lk-toggle" :aria-expanded="linksOpen" @click="linksOpen = !linksOpen">連著 {{ v.links.length }} 條</button>
             <span class="lk-long">連接・每條每回合自動生效一次</span><Hint>連接是「我的某個部位」接著「對象的某個部位」，建立之後一直持續。同一個部位換事做，舊的就斷；換體位全部重來。</Hint>
           </p>
-          <div v-if="!v.links.length" class="empty-note">還沒有連接：用技能、道具或說話建立一條。</div>
+          <div v-if="!v.links.length" class="empty-note">還沒有連接：先用撫摸、親吻或技能、道具碰到對方。</div>
           <div class="lks" :class="{ open: linksOpen }">
             <div v-for="l in v.links" :key="l.id" class="lk" :class="{ new: l.fresh }" data-link>
               <b>{{ nameOf(l.by_id) }} {{ labelOf(l.mine) }}</b><span class="ar">{{ l.kind === 'talk' ? '↔' : '→' }}</span><b>{{ nameOf(l.to_id) }} {{ labelOf(l.theirs) }}</b>
@@ -386,6 +392,7 @@ function onKey(ev: KeyboardEvent): void {
 .stage.solo { grid-template-columns: minmax(0, 1fr) minmax(200px, 320px); }
 .others { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .mid { display: grid; gap: var(--space-3); align-content: center; min-width: 0; }
+.nc { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); text-align: center; overflow-wrap: anywhere; }
 .pos { display: grid; gap: var(--space-1); text-align: center; width: 100%; border: 0; color: var(--ink); cursor: pointer; }
 .pos small { color: var(--ink-3); font-size: var(--fs-fine); }
 .pospop { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }

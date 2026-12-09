@@ -77,8 +77,16 @@ function say(): void {
   talkText.value = ''
   emit('choose', text ? { kind: 'talk', text } : { kind: 'talk' })
 }
+/** 基本接觸（SC-contact）：照引擎的順序；做不到的灰掉並說原因，做得到就直接送出（完整版由畫面接手選部位） */
+function pressBasic(c: ChoiceOption): void {
+  if (guard()) return
+  emit('select', c.id)
+  if (c.blocks.length > 0) { open.value = ''; why(c.blocks); return }
+  open.value = ''
+  emit('choose', c.input)
+}
 const group = computed(() => props.opts.actions.find((a) => a.id === open.value && isGroup(a.id)) ?? null)
-const current = computed(() => props.opts.actions.find((a) => a.id === props.selected) ?? null)
+const current = computed<{ name: string; blocks: string[]; preview: Preview | null } | null>(() => props.opts.actions.find((a) => a.id === props.selected) ?? props.opts.basics.find((b) => b.id === props.selected) ?? null)
 const lines = computed(() => previewLines(props.focus?.preview ?? current.value?.preview, props.theirName))
 const endWhy = computed(() => props.opts.end_turn.blocks)
 function endTurn(): void { if (guard()) return; if (endWhy.value.length > 0) why(endWhy.value); else emit('end-turn') }
@@ -101,6 +109,14 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
       <span class="k">對象<Hint>主導、迎合、挑逗、技能、道具、說話要作用在誰。選「自動」就由引擎挑（契合最低的、接得上的那一個）。</Hint></span>
       <button type="button" class="btn sm" :class="{ pri: !target }" data-target="auto" @click="emit('target', null)">自動</button>
       <button v-for="x in opts.targets" :key="x.id" type="button" class="btn sm" :class="{ pri: target === x.id }" :data-target="x.id" @click="emit('target', x.id)">{{ x.name }}</button>
+    </div>
+    <div v-if="opts.basics.length" class="abtns basics" role="group" aria-label="基本接觸" data-basics>
+      <span class="k">基本<Hint>每個人都會的接觸，不用學。還沒有碰到彼此時先用這些碰到對方，主導與迎合才用得出來。</Hint></span>
+      <button
+        v-for="b in opts.basics" :key="b.id" type="button" class="ab"
+        :class="{ on: selected === b.id, 'is-unavailable': b.blocks.length > 0 || locked }"
+        :aria-disabled="eng.judgeWhy ? 'true' : undefined" :title="eng.judgeWhy ?? (b.blocks.length ? reasonText(b.blocks) : undefined)" :data-basic="b.id" @click="pressBasic(b)"
+      >{{ b.name }}<small>{{ b.ap }} 點</small></button>
     </div>
     <div class="abtns">
       <button
@@ -148,6 +164,9 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
 .ap i { width: 16px; height: 16px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--bg-3); }
 .ap i.on { background: var(--ap); }
 .abtns { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--space-3); }
+.basics { display: flex; flex-wrap: wrap; align-items: stretch; }
+.basics .k { align-self: center; }
+.basics .ab { flex: 1 1 96px; min-width: 0; }
 .ab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 58px; padding: var(--space-3); background: var(--bg-2); border: 0; font-weight: 900; font-size: var(--fs-md); cursor: pointer; color: var(--ink); }
 .ab small { font: 700 var(--fs-fine) var(--mono); color: var(--ink-3); min-height: 1em; }
 .ab.on { box-shadow: inset 0 0 0 2px var(--ink-2); }

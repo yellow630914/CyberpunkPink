@@ -27,6 +27,7 @@ const same = (a: SceneInput, b: SceneInput): boolean =>
  */
 export function choiceOfInput(opts: SceneOptions, input: SceneInput): ChoiceOption | null {
   if (input.kind !== 'skill' && input.kind !== 'item') return null
-  const list = opts.actions.find((x) => x.id === input.kind)?.choices ?? []
+  // 基本接觸（SC-contact）的輸入是 { kind: 'skill', id }：先看 opts.basics，再看技能那一組
+  const list = [...(input.kind === 'skill' ? opts.basics ?? [] : []), ...(opts.actions.find((x) => x.id === input.kind)?.choices ?? [])]
   return list.find((x) => x.input === input) ?? list.find((x) => same(x.input, input)) ?? null
 }

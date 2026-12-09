@@ -8,7 +8,7 @@ import type { SceneInput } from '@engine/src/features/scene'
 import AdultSceneScreen from '../../src/screens/AdultSceneScreen.vue'
 import { choiceOfInput } from '../../src/lib/scene/sceneInput'
 import * as sceneViewLib from '../../src/lib/scene/sceneView'
-import { BEA, TRIO, attrOf, html, setup, tagOf, text, type Setup } from '../scene/fixtures'
+import { BEA, TRIO, attrOf, html, setup, tagOf, text, type Setup } from './fixtures'
 
 // 整頁的元件會 import 路由檔：伺服器端渲染用不到，只留頁面清單
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -104,7 +104,8 @@ describe('不變式 2745：基本接觸排在行動列最前面', () => {
     const s = await setup()
     await act(s, { kind: 'skill', id: 'basic_touch' } as SceneInput)
     await act(s, { kind: 'skill', id: 'basic_kiss' } as SceneInput)
-    await act(s, { kind: 'restrain' })
+    // 夾具的行動點是 7（不是 4）：用克制把行動點花到不夠貼上去（2 點）為止
+    for (let i = 0; i < 6 && s.e.scene.options()!.basics.find((b) => b.id === 'basic_press')!.blocks.length === 0; i++) await act(s, { kind: 'restrain' })
     const press = s.e.scene.options()!.basics.find((b) => b.id === 'basic_press')!
     expect(press.blocks.length).toBeGreaterThan(0)
     const h = await page(s)

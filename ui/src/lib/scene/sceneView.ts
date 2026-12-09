@@ -1,7 +1,19 @@
 import { DIRECTION_MAX } from '@engine/src'
 import type { Report } from '@engine/src'
-import type { ActionOption, ChoiceOption, PartView, PersonView, Preview, PreviewLoad, ScenePair, ScenePick, SceneView } from '@engine/src/features/scene'
+import type { ActionOption, ChoiceOption, PartView, PersonView, Preview, PreviewLoad, ScenePair, ScenePick, SceneOptions, SceneView } from '@engine/src/features/scene'
 import { END_NAME } from '@engine/src/features/scene'
+
+/**
+ * 行動列預設選中的（UI.md 第 10 節「行動列」；SC-contact）：
+ * - 還沒有碰到彼此（引擎的 SceneView.contact 是 false）時，是第一個做得到的基本接觸，都做不到就是第一個；
+ * - 其他時候照舊是主導。
+ * 單人沒有 contact，所以照舊。
+ */
+export function defaultAction(v: Pick<SceneView, 'contact'> | null | undefined, opts: Pick<SceneOptions, 'basics'> | null | undefined): string {
+  if (v?.contact !== false) return 'dominate'
+  const list = opts?.basics ?? []
+  return (list.find((b) => b.blocks.length === 0) ?? list[0])?.id ?? 'dominate'
+}
 
 /**
  * 成人場景的畫面整理（M2-ui-scene）：只整理引擎給的東西——部位的標籤與內容篩選、預覽的字、戰報卡的欄位。
