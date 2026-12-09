@@ -1,12 +1,12 @@
-# 0s 長局：sakura（50／150 步）
+# 0s 長局：sakura（100／150 步）
 
-自動產生（tests/real-ai/campaign.test.ts；2026-12-09T21:30:33.184Z）。
+自動產生（tests/real-ai/campaign.test.ts；2026-12-09T21:41:27.698Z）。
 
 ## 概況
 
-- 遊戲時間：到第 2 天 11 點；斷掉的步 0；存讀 0 次
-- AI：165 次呼叫、361770 token、約 US$0.072、錯誤 3、拒絕 0
-- 重試 8、用規則代替 0、被擋 48、日誌不一致 0
+- 遊戲時間：到第 3 天 13 點；斷掉的步 0；存讀 1 次
+- AI：337 次呼叫、730531 token、約 US$0.141、錯誤 3、拒絕 0
+- 重試 25、用規則代替 0、被擋 113、日誌不一致 0
 
 ## 涵蓋率
 
@@ -14,11 +14,11 @@
 - 街區 5／69（7.2%）
 - 事件 4／795（0.5%）：cm_new_scan_gate、ev_st_sleep_coat、cm_civilian_witness、cm_body_found
 - 任務 1／188（0.5%）：fx_lian
-- NPC 2；互動 npc_ask_small×2、npc_intimidate×3、npc_seduce×5、npc_chat×3；自由行動 21
+- NPC 2；互動 npc_ask_small×3、npc_intimidate×10、npc_seduce×9、npc_chat×7、npc_ask_big×2、npc_ask_mid×1；自由行動 52
 - 打工 0／19（0.0%）：
 - 店 0／52（0.0%）；設施 3
 - 成人場景 0；戰鬥 6；戰敗事件 無
-- 報告動作：free×22、grid.move×17、world.arrive×9、commission.face×6、commission.branch×6、battle.end×6、text.fill×5、world.enter×4、grid.arrive×4、commission.milestone×4、event.open×4、event.close×4、world.leave×3、npc_intimidate×3、npc_chat×3、roster.join×2、quest.seen×2、npc.meet×2、npc_ask_small×2、quest.open×2、commission.enter×2、rewind×2、form.fill×2、game.new×1、creation.commit×1、quest.start×1、fixer.accept×1、quest.node×1、fixer.go×1、defeat.pending×1、defeat.accept×1、commission.failed×1、fixer.payout×1、rest.sleep×1、quest.act×1、character.afterglow×1、commission.retreat×1
+- 報告動作：free×53、grid.move×17、npc_intimidate×10、form.fill×10、world.arrive×9、npc_chat×7、commission.face×6、commission.branch×6、battle.end×6、text.fill×5、world.enter×4、grid.arrive×4、commission.milestone×4、event.open×4、event.close×4、npc_ask_small×3、world.leave×3、roster.join×2、quest.seen×2、npc.meet×2、quest.open×2、commission.enter×2、rewind×2、game.new×1、creation.commit×1、quest.start×1、fixer.accept×1、quest.node×1、fixer.go×1、defeat.pending×1、defeat.accept×1、commission.failed×1、fixer.payout×1、rest.sleep×1、quest.act×1、character.afterglow×1、commission.retreat×1、npc_ask_mid×1
 
 ## 內容面
 
@@ -26,7 +26,8 @@
 
 ## 每次呼叫的英文片語（依任務）
 
-- 呼叫 165；含英文片語的呼叫 0
+- 呼叫 337；含英文片語的呼叫 1
+- ［#100］narrate：「half an hour」
 
 ## 系統面
 
@@ -78,6 +79,71 @@
 - 【refused】［#47］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 - 【refused】［#47］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 - 【refused】［#49］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#55］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#56］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#57］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#59］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#59］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#60］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#61］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#61］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#62］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#63］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#65］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#65］接委託（fixer.accept）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#65］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#66］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#67］接委託（fixer.accept）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#67］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#68］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#68］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#69］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#69］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#70］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#70］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#75］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#75］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#76］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#77］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#77］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#77］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#79］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#80］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#80］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#80］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#81］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#81］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#82］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#82］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#83］行動：交涉（大請託） 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#85］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#85］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#86］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#86］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#86］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#87］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#87］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#89］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#90］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#91］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#91］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#92］行動：交涉（大請託） 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#93］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#96］接委託（fixer.accept）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#97］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#97］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#97］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#97］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#98］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#98］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#99］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#99］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#99］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#99］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#99］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#100］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#100］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#100］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 
 ## 流水帳
 
@@ -138,3 +204,53 @@
 - #48 第 2 天 11 點 b_hive_atrium：自由行動：我對著櫥窗整理頭髮，順便看身後有沒有人跟著
 - #49 第 2 天 11 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
 - #50 第 2 天 11 點 b_hive_atrium：跟附近的人互動：聊天 阿蓮
+- #51 第 2 天 12 點 b_hive_atrium：自由行動：我走進一條沒走過的小巷探探路
+- #52 第 2 天 12 點 b_hive_atrium：自由行動：我拿出終端，查一下附近的懸賞
+- #53 第 2 天 13 點 b_hive_atrium：自由行動：我坐在路邊整理今天聽到的消息
+- #54 第 2 天 13 點 b_hive_atrium：跟附近的人互動：威嚇 阿蓮
+- #55 第 2 天 13 點 b_hive_atrium：跟附近的人互動：威嚇 阿蓮
+- #56 第 2 天 14 點 b_hive_atrium：自由行動：我買一杯最便宜的飲料，順便跟老闆搭話
+- #57 第 2 天 14 點 b_hive_atrium：跟附近的人互動：威嚇 阿蓮
+- #58 第 2 天 16 點 b_hive_atrium：自由行動：我拿出終端，查一下附近的懸賞
+- #59 第 2 天 16 點 b_hive_atrium：自由行動：我找個安靜的地方小睡十分鐘
+- #60 第 2 天 17 點 b_hive_atrium：自由行動：我對著櫥窗整理頭髮，順便看身後有沒有人跟著
+- #61 第 2 天 17 點 b_hive_atrium：自由行動：我幫一個提著重物的老人把東西搬上樓
+- #62 第 2 天 18 點 b_hive_atrium：自由行動：我問路過的人最近這一帶有什麼新鮮事
+- #63 第 2 天 19 點 b_hive_atrium：自由行動：我試著撬開一個被丟在路邊的置物櫃
+- #64 第 2 天 19 點 b_hive_atrium：跟附近的人互動：聊天 阿蓮
+- #65 第 2 天 20 點 b_hive_atrium：自由行動：我試著跟附近的店員打好關係
+- #66 第 2 天 20 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #67 第 2 天 21 點 b_hive_atrium：自由行動：我對著櫥窗整理頭髮，順便看身後有沒有人跟著
+- #68 第 2 天 21 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #69 第 2 天 21 點 b_hive_atrium：跟附近的人互動：聊天 阿蓮
+- #70 第 2 天 22 點 b_hive_atrium：自由行動：我在天井市場的攤子之間殺價，想用最少的錢買到吃的
+- #71 第 2 天 22 點 b_hive_atrium：自由行動：我檢查一下身上的裝備有沒有哪裡壞了
+- #72 第 2 天 22 點 b_hive_atrium：跟附近的人互動：威嚇 阿蓮
+- #73 第 3 天 0 點 b_hive_atrium：自由行動：我走進一條沒走過的小巷探探路
+- #74 第 3 天 0 點 b_hive_atrium：自由行動：我檢查一下身上的裝備有沒有哪裡壞了
+- #75 第 3 天 2 點 b_hive_atrium：自由行動：我跟一隻流浪的機械貓玩了一會兒
+- #76 第 3 天 2 點 b_hive_atrium：自由行動：我試著打聽阿蓮最近在忙什麼
+- #77 第 3 天 3 點 b_hive_atrium：自由行動：我盯著街上的監視器，看看它轉向哪裡
+- #78 第 3 天 3 點 b_hive_atrium：跟附近的人互動：交涉（小請託） 阿蓮
+- #79 第 3 天 4 點 b_hive_atrium：自由行動：我在天井市場四處看看，留意有沒有什麼不對勁的地方
+- #80 第 3 天 4 點 b_hive_atrium：自由行動：我在天井市場找一個能看到整條街的高處
+- #81 第 3 天 5 點 b_hive_atrium：自由行動：我在天井市場四處看看，留意有沒有什麼不對勁的地方
+- #82 第 3 天 5 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #83 第 3 天 5 點 b_hive_atrium：跟附近的人互動：交涉（大請託） 阿蓮
+- #84 第 3 天 5 點 b_hive_atrium：自由行動：我拿出終端，查一下附近的懸賞
+- #85 第 3 天 6 點 b_hive_atrium：自由行動：我檢查一下身上的裝備有沒有哪裡壞了
+- #86 第 3 天 6 點 b_hive_atrium：自由行動：我試著打聽阿蓮最近在忙什麼
+- #87 第 3 天 7 點 b_hive_atrium：跟附近的人互動：聊天 阿蓮
+- #88 第 3 天 8 點 b_hive_atrium：跟附近的人互動：交涉（中請託） 阿蓮
+- #89 第 3 天 8 點 b_hive_atrium：自由行動：我試著跟附近的店員打好關係
+- #90 第 3 天 9 點 b_hive_atrium：自由行動：我問路過的人最近這一帶有什麼新鮮事
+- #91 第 3 天 9 點 b_hive_atrium：跟附近的人互動：威嚇 阿蓮
+- #92 第 3 天 9 點 b_hive_atrium：跟附近的人互動：交涉（大請託） 阿蓮
+- #93 第 3 天 10 點 b_hive_atrium：跟附近的人互動：聊天 阿蓮
+- #94 第 3 天 10 點 b_hive_atrium：跟附近的人互動：威嚇 阿蓮
+- #95 第 3 天 10 點 b_hive_atrium：跟附近的人互動：威嚇 阿蓮
+- #96 第 3 天 11 點 b_hive_atrium：自由行動：我對著櫥窗整理頭髮，順便看身後有沒有人跟著
+- #97 第 3 天 11 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #98 第 3 天 11 點 b_hive_atrium：自由行動：我幫一個提著重物的老人把東西搬上樓
+- #99 第 3 天 12 點 b_hive_atrium：自由行動：我去看看公告欄上有沒有尋人啟事
+- #100 第 3 天 13 點 b_hive_atrium：自由行動：我跟蹤一個看起來鬼鬼祟祟的人一小段路

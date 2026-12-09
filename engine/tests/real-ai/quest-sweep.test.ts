@@ -133,7 +133,19 @@ for (let shard = 0; shard < SHARDS; shard++) {
             const mk = questMarkers(g.k, g.state, placeOfState(g.state) as never).find((m) => m.quest === q.id && (m.node === undefined || m.node === node.node))
             if (mk?.at && !(w?.facility && g.state.location.facility === w.facility)) { const r = g.gridMove([mk.at.x, mk.at.y]); if (r.status !== 'applied') { path.push(stuck(q.id, `走不到標記：${r.reason}`)); break } await clearAll() }
             // 玩家的做法：任務點在店裡就進店；在某個人身上就走到他旁邊
-            if (w?.facility && g.state.location.facility !== w.facility) { try { await P.narrate(() => enterFacility(g.k, g.state, w.facility), '進店') } catch (e) { path.push(stuck(q.id, `進不了店：${(e as Error).message}`)); break } await clearAll() }
+            if (w?.facility && g.state.location.facility !== w.facility) {
+              let err = ''
+              for (let h = 0; h < 24; h++) {
+                try { await P.narrate(() => enterFacility(g.k, g.state, w.facility), '進店'); err = ''; break } catch (e) {
+                  err = (e as Error).message
+                  if (!err.includes('沒有開')) break
+                  // 玩家會在門口等到開門：用繞過（標明）把時間推一小時
+                  g.commit({ kind: 'system', action: 'test.wait_open', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 60 } as never], outcome: { result: 'ok', summary: '（繞過）在門口等一小時。' } })
+                }
+              }
+              if (err) { path.push(stuck(q.id, `進不了店：${err}`)); break }
+              await clearAll()
+            }
             if (w?.kind === 'npc') { const d = await P.approach(w.id); if (d < 0) { path.push(stuck(q.id, `對象不在附近（${w.name}）`)); break } }
             try { g.launch(QUEST_ACTIVITY, { quest: q.id, node: node.node }) } catch (e) { path.push(stuck(q.id, `開不了任務點：${(e as Error).message}`)); break }
             let acted = false
