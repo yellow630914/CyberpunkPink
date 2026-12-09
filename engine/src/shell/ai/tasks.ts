@@ -13,6 +13,7 @@ import type { ComposeEnv, ComposedPrompt, TaskPromptSpec } from './compose'
 import { composePrompt, renderSections, requestLayers, requestMessages, userText } from './compose'
 import { DEFAULT_CLEAN_TAGS } from './promptset'
 import { effectiveRegex, processProse } from './regex'
+import { outputSchemaProblems } from './outputSchema'
 
 /** 逾時：閒置 3 分鐘（收到文字、思考或工具呼叫就重設）。所有任務一致（AI_TASKS 2.6 節）。 */
 export const IDLE_TIMEOUT_MS = 180_000
@@ -99,8 +100,13 @@ export interface TaskDef<I = unknown, O = unknown> {
   /** 模型大小：大＝寫長文、中＝判斷要看情境、小＝格式固定 */
   size: TaskSize
   output: 'json' | 'text'
-  /** 結構化輸出的格式 */
-  schema?: { name: string; schema: Record<string, unknown> }
+  /**
+   * 結構化輸出的格式（0an；PROMPTS 2.13「結構化輸出的 schema」）：每一層 object 都要 additionalProperties: false、列出 properties，
+   * 不寫服務商不支援的關鍵字（outputSchema.ts 的 outputSchemaProblems；註冊時檢查固定的那一份，不合格丟錯）。
+   * 鍵隨輸入變的任務（文字槽、判讀、填表）寫成函式，照這一次的輸入算（taskSchemaOf）；欄位列不完的（reward：效果的欄位隨種類變）不給 schema，
+   * 格式寫在 prompt.output 那一句（「只回 JSON：…」）
+   */
+  schema?: TaskSchema | ((input: I) => TaskSchema)
   /** 自動重試都失敗之後：wait 停下來等玩家（判定與寫正文），fallback 自動用規則代替（其他任務） */
   onExhausted: 'wait' | 'fallback'
   /**
@@ -122,13 +128,29 @@ export interface TaskDef<I = unknown, O = unknown> {
   fallback(input: I, ctx: TaskCtx): O
 }
 
+/** 結構化輸出的格式（AiRequest.schema 的形狀）：名字與 JSON Schema。 */
+export interface TaskSchema {
+  name: string
+  schema: Record<string, unknown>
+}
+
+/** 這一次送出的 schema（0an）：固定的照用；函式的照這一次的輸入算。沒有 schema 是 undefined。 */
+export function taskSchemaOf<I>(def: Pick<TaskDef<I, unknown>, 'schema'>, input: I): TaskSchema | undefined {
+  return typeof def.schema === 'function' ? def.schema(input) : def.schema
+}
+
 export class TaskRegistry {
   private defs = new Map<string, TaskDef>()
 
   constructor(private probe: Probe) {}
 
+  /** 註冊一個任務。id 重複丟錯；固定的 schema 不合結構化輸出的規定（outputSchemaProblems）丟錯，點名任務與位置。 */
   register<I, O>(def: TaskDef<I, O>): void {
     if (this.defs.has(def.id)) throw new Error(`AI 任務重複註冊：${def.id}（已經由 ${this.defs.get(def.id)!.owner} 註冊）`)
+    if (def.schema && typeof def.schema !== 'function') {
+      const bad = outputSchemaProblems(def.schema.schema)
+      if (bad.length > 0) throw new Error(`AI 任務 ${def.id} 的 schema（${def.schema.name}）不合結構化輸出的規定：${bad.join('；')}`)
+    }
     this.defs.set(def.id, def as unknown as TaskDef)
     this.probe.emit('shell/ai/tasks', 'registry.register', { registry: 'tasks', id: def.id, owner: def.owner })
   }
@@ -390,6 +412,8 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
   const maxAttempts = 1 + (def.retries ?? retriesFor(ctx.settings, def.id))
   // 匯入的酒館預設的取樣只套在寫正文（composed.st 只有寫正文才有）：* → 匯入的 → 任務自己的
   const params = paramsFor(ctx.settings, def.id, composed.st?.params)
+  // 這一次的 schema（鍵隨輸入變的任務照輸入算；0an）：每一次嘗試都送同一份
+  const schema = taskSchemaOf(def, input)
   let previousError = [...(opts.previousError ?? [])]
   // switched：連線類的錯誤之後改用備用（規則 2）；extra：規則 3 的那一次已經給過；waitMs：下一次送出前要等多久（rate_limit）
   let limit = maxAttempts, switched = false, extra = false, usedBackup = false, waitMs = 0
@@ -427,7 +451,7 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
     const req: AiRequest = {
       task: def.id, system: composed.system, ...(composed.systemParts ? { systemParts: composed.systemParts.map((p) => ({ ...p })) } : {}),
       messages,
-      ...(def.schema ? { schema: def.schema } : {}), ...(ctx.adult ? { adult: true } : {}),
+      ...(schema ? { schema } : {}), ...(ctx.adult ? { adult: true } : {}),
       ...(params ? { params: { ...params } } : {}),
       meta: { chain: ctx.chain, step: ctx.step, attempt: n, layers },
     }

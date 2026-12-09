@@ -5,7 +5,7 @@ import type { AiEvent, AiMessage, AiRequest, Provider, ProviderFactory, Provider
 import { AiError } from '@engine/src'
 import type OpenAI from 'openai'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, optionOf, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks } from './common'
+import { DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, optionOf, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks, withSchemaFallback } from './common'
 import type { ProviderDeps, ReasoningLevel, UnstructuredSet } from './common'
 import { classifyError } from './errors'
 
@@ -170,8 +170,8 @@ export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): P
       })
     }
 
-    async function* run(req: AiRequest, signal: AbortSignal): AsyncGenerator<AiEvent> {
-      const body = buildOpenAiBody(source, req, { structured: !unstructured.has(key) }) // 先驗 extraBody：不是物件就不送
+    async function* run(req: AiRequest, signal: AbortSignal, structured: boolean): AsyncGenerator<AiEvent> {
+      const body = buildOpenAiBody(source, req, { structured }) // 先驗 extraBody：不是物件就不送
       const c = await client()
       if (!streamOf(source)) {
         const res = (await c.chat.completions.create(body as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming, { signal })) as unknown as Rec
@@ -223,16 +223,9 @@ export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): P
     return {
       source,
       get supports() { return { structured: !unstructured.has(key), tools: true } },
-      async *request(req, signal) {
-        try {
-          yield* run(req, signal)
-        } catch (e) {
-          const err = classifyError(e, { signal, baseUrl: source.baseUrl, pageProtocol: pageProtocol(), secret: source.apiKey })
-          // 帶 schema 的請求被 400 拒絕（服務不支援 json_schema）：這個來源之後改走「只回 JSON」
-          if (req.schema && err.kind === 'bad_request' && (e as { status?: number })?.status === 400) unstructured.add(key)
-          throw err
-        }
-      },
+      // 帶 schema 的請求被 400 拒絕（服務不支援 json_schema，或 strict 不收這份 schema）：這個來源記成不支援，當場改「只回 JSON」重送一次（0an）
+      request: (req, signal) => withSchemaFallback(req, key, unstructured, (structured) => run(req, signal, structured),
+        (e) => classifyError(e, { signal, baseUrl: source.baseUrl, pageProtocol: pageProtocol(), secret: source.apiKey })),
       async listModels({ signal } = {}) {
         try {
           const page = await (await client()).models.list({ signal })

@@ -5,9 +5,11 @@
 // - 對抗模式：adversarial() 把一份合格的回應弄壞：壞掉的 JSON、超出上限的數值、不存在的 id、少欄位、多欄位、
 //   拒絕、逾時、串流中斷、asked 對不上、少交 <covered>。
 // - 記錄每一次收到的請求，讓測試檢查請求裡有沒有 <results>、<previous_error> 等。
+// - 照真的服務商擋 schema（strictSchema，預設開；0an）：請求帶的 schema 不合結構化輸出的規定就丟 bad_request。
 
 import type { AiErrorKind, AiEvent, AiRequest, Provider, ProviderSource } from './provider'
 import { AiError } from './provider'
+import { outputSchemaProblems } from './outputSchema'
 
 export interface FakeReply {
   /** 回應的文字（寫正文）；json 與 text 擇一 */
@@ -305,6 +307,11 @@ export interface FakeProviderOpts {
   source?: Partial<ProviderSource>
   /** 改能力（連線測試的「不支援」） */
   supports?: Partial<Provider['supports']>
+  /**
+   * 照真的服務商擋 schema（0an；預設開）：支援結構化輸出時，請求帶的 schema 不合 outputSchemaProblems 就丟 bad_request（真的 Anthropic 回 400），
+   * 不用掉劇本。測寫壞的 schema 以外的情況才關。
+   */
+  strictSchema?: boolean
 }
 
 /** 假的服務商的預設來源。 */
@@ -340,6 +347,10 @@ export class FakeProvider implements Provider {
 
   async *request(req: AiRequest, signal: AbortSignal): AsyncIterable<AiEvent> {
     this.requests.push(JSON.parse(JSON.stringify(req)) as AiRequest)
+    if (req.schema && this.supports.structured && this.opts.strictSchema !== false) {
+      const bad = outputSchemaProblems(req.schema.schema)
+      if (bad.length > 0) throw new AiError('bad_request', `假的服務商：${req.schema.name} 的 schema 不合結構化輸出的規定（${bad[0]}）`, bad)
+    }
     const reply = this.next(req)
     if (reply.delayMs) await sleep(reply.delayMs, signal)
     if (reply.networkError) throw new AiError('network', reply.networkError)

@@ -155,20 +155,30 @@ describe('Gemini（SDK）', () => {
     expect(f4.calls[0]!.body.generationConfig.thinkingConfig).toEqual({ includeThoughts: true })
   })
 
-  it('schema：結構化輸出；被 400 拒絕後這個來源改走「只回 JSON」', async () => {
-    const schema = { name: 'out', schema: { type: 'object', properties: { a: { type: 'string' } } } }
-    const f = fakeFetch(stream(gem({ text: ['{}'] })), json(400, { error: { code: 400, status: 'INVALID_ARGUMENT', message: 'schema' } }), stream(gem({ text: ['{}'] })))
+  it('schema：結構化輸出；被 400 拒絕時當場改「只回 JSON」重送一次（0an，不變式 2822），這個來源之後也走「只回 JSON」', async () => {
+    const schema = { name: 'out', schema: { type: 'object', properties: { a: { type: 'string' } }, additionalProperties: false } }
+    const bad = () => json(400, { error: { code: 400, status: 'INVALID_ARGUMENT', message: 'schema' } })()
+    const f = fakeFetch(stream(gem({ text: ['{}'] })), bad, stream(gem({ text: ['{"a":"x"}'] })), stream(gem({ text: ['{}'] })))
     const providers = makeProviders({ fetch: f.fetch })
     const p = providers.gemini!(GEM)
     await collect(p, req({ schema }))
     expect(f.calls[0]!.body.generationConfig.responseMimeType).toBe('application/json')
     expect(f.calls[0]!.body.generationConfig.responseJsonSchema).toEqual(schema.schema)
     expect(p.supports.structured).toBe(true)
-    expect((await failure(p, req({ schema }))).kind).toBe('bad_request')
-    expect(providers.gemini!(GEM).supports.structured).toBe(false)
-    await collect(providers.gemini!(GEM), req({ schema }))
+    const evs = await collect(p, req({ schema }))
+    expect(evs.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text).join('')).toBe('{"a":"x"}')
+    expect(f.calls[1]!.body.generationConfig.responseJsonSchema).toEqual(schema.schema)
     expect(f.calls[2]!.body.generationConfig.responseMimeType).toBeUndefined()
     expect(f.calls[2]!.body.systemInstruction.parts[0].text).toContain('JSON')
+    expect(providers.gemini!(GEM).supports.structured).toBe(false)
+    await collect(providers.gemini!(GEM), req({ schema }))
+    expect(f.calls).toHaveLength(4)
+    expect(f.calls[3]!.body.generationConfig.responseMimeType).toBeUndefined()
+    // 重送也 400：照常丟 bad_request，不再送第三次
+    const g = fakeFetch(bad, bad, stream(gem({ text: ['{}'] })))
+    const p2 = makeProviders({ fetch: g.fetch }).gemini!(GEM)
+    expect((await failure(p2, req({ schema }))).kind).toBe('bad_request')
+    expect(g.calls).toHaveLength(2)
   })
 
   it('tools：functionDeclarations；functionCall 變 tool_call', async () => {

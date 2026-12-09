@@ -6,7 +6,7 @@ import { AiError, serverFallbackOf } from '@engine/src'
 import type Anthropic from '@anthropic-ai/sdk'
 import { claudeModelInfo } from './claudeModels'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks } from './common'
+import { DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks, withSchemaFallback } from './common'
 import type { ProviderDeps, UnstructuredSet } from './common'
 import { classifyError } from './errors'
 
@@ -110,7 +110,7 @@ export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet)
     const key = sourceKey(source)
     const pageProtocol = (): string => deps.pageProtocol ?? pageProtocolNow()
 
-    async function* run(req: AiRequest, signal: AbortSignal): AsyncGenerator<AiEvent> {
+    async function* run(req: AiRequest, signal: AbortSignal, structured: boolean): AsyncGenerator<AiEvent> {
       const mod = await import('@anthropic-ai/sdk')
       const Ctor = (mod.default ?? (mod as unknown as { Anthropic: typeof mod.default }).Anthropic) as typeof Anthropic
       const client = new Ctor({
@@ -122,7 +122,7 @@ export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet)
         ...(streamOf(source) ? {} : { timeout: 10 * 60 * 1000 }),
         ...(deps.fetch ? { fetch: deps.fetch } : {}),
       })
-      const { body, fallback } = buildAnthropicBody(source, req, { structured: !unstructured.has(key) })
+      const { body, fallback } = buildAnthropicBody(source, req, { structured })
       if (!streamOf(source)) {
         const msg = (fallback
           ? await client.beta.messages.create({ ...body, betas: [FALLBACK_BETA] } as unknown as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming, { signal })
@@ -185,16 +185,9 @@ export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet)
     return {
       source,
       get supports() { return { structured: !unstructured.has(key), tools: true } },
-      async *request(req, signal) {
-        try {
-          yield* run(req, signal)
-        } catch (e) {
-          const err = classifyError(e, { signal, baseUrl: source.baseUrl, pageProtocol: pageProtocol(), secret: source.apiKey })
-          // 帶 schema 的請求被 400 拒絕：這個來源之後改走「只回 JSON」
-          if (req.schema && err.kind === 'bad_request' && (e as { status?: number })?.status === 400) unstructured.add(key)
-          throw err
-        }
-      },
+      // 帶 schema 的請求被 400 拒絕：這個來源記成不支援，當場改「只回 JSON」重送一次（0an；withSchemaFallback）
+      request: (req, signal) => withSchemaFallback(req, key, unstructured, (structured) => run(req, signal, structured),
+        (e) => classifyError(e, { signal, baseUrl: source.baseUrl, pageProtocol: pageProtocol(), secret: source.apiKey })),
       async listModels({ signal } = {}) {
         try {
           const mod = await import('@anthropic-ai/sdk')

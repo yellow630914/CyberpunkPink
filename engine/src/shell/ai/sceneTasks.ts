@@ -25,8 +25,38 @@ import type { TaskCheck, TaskDef, TaskPrompt, TaskRegistry } from './tasks'
 import type { TaskPromptSpec } from './compose'
 import { ruleSections } from './compose'
 import { HARD_ALL, HARD_CODE_TEXT, HARD_H5_TEXT, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
+import { STRING_LIST, objectSchema } from './outputSchema'
 
 const json = (v: unknown): string => JSON.stringify(v, null, 1)
+
+// ---- 結構化輸出的格式（0an：每一層 additionalProperties: false、列出 properties）----
+// 性質、目的、行動、沉溺的種類都寫成字串，不放 enum：清單隨這一場與內容篩選變，被篩掉的值不能出現在請求的任何地方（檔頭）；清單由提示詞給、check 驗。
+const STR = { type: 'string' } as const
+const NUM = { type: 'number' } as const
+
+/** scene_gate 交的：進不進、性質、目的、理由、分圈（一串圈，每一圈一串角色 id）。 */
+export const GATE_SCHEMA = objectSchema({
+  enter: { type: 'boolean' }, nature: STR, goal: STR, reason: STR, circles: { type: 'array', items: STRING_LIST },
+}, ['enter', 'reason'])
+/** scene_turn 交的：一串行動（SceneInput 的欄位，moveShape 驗）與一句動作或台詞。 */
+export const TURN_SCHEMA = objectSchema({
+  moves: {
+    type: 'array',
+    items: objectSchema({
+      kind: STR, id: STR, position: STR, gear: STR, value: NUM, target: STR, text: STR,
+      pick: objectSchema({ my_part: STR, their_part: STR }, []),
+    }, ['kind']),
+  },
+  line: STR,
+})
+/** scene_talk 交的：契合的變化、目的的進度、答不答應、一句理由（範圍由 talkCheck 夾）。 */
+export const TALK_SCHEMA = objectSchema({ fit: NUM, goal: NUM, agree: { type: 'boolean' }, reason: STR }, ['fit', 'reason'])
+/** sex_record 交的：每一對一筆。 */
+export const SEX_SCHEMA = objectSchema({ records: { type: 'array', items: objectSchema({ with: STR, kind: STR, note: STR }, ['with', 'note']) } })
+/** sink 交的：種類、變化、理由（範圍由 sinkCheck 夾）。 */
+export const SINK_SCHEMA = objectSchema({ kind: STR, amount: NUM, reason: STR })
+/** tendency 交的：<touched> 裡的標籤 id。 */
+export const TENDENCY_SCHEMA = objectSchema({ tags: STRING_LIST })
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const fail = (errors: string[]): { ok: false; errors: string[] } => ({ ok: false, errors })
@@ -158,7 +188,7 @@ function gateTask(): TaskDef<GateInput, GateOutput> {
       }),
       hard: hardList(HARD_ALL, ['H12'], HARD_WRITES), output: '用 submit_scene_gate 的格式交出。',
     }),
-    schema: { name: 'submit_scene_gate', schema: { type: 'object', required: ['enter', 'reason'], properties: { enter: { type: 'boolean' }, nature: { type: 'string' }, goal: { type: 'string' }, reason: { type: 'string' }, circles: { type: 'array' } } } },
+    schema: { name: 'submit_scene_gate', schema: GATE_SCHEMA },
     build: (input) => {
       // 被內容篩選關掉的性質不出現在請求的任何地方：清單裡沒有它，forced 與明寫的設定（性質是它）也不送
       const forcedOn = input.natures.some((n) => n.id === 'forced')
@@ -318,7 +348,7 @@ function turnTask(): TaskDef<TurnInput, TurnOutput> {
       }),
       hard: hardList(HARD_ALL, ['H12', 'H15'], HARD_WRITES), output: '用 submit_scene_action 的格式交出。',
     }),
-    schema: { name: 'submit_scene_action', schema: { type: 'object', required: ['moves', 'line'], properties: { moves: { type: 'array' }, line: { type: 'string' } } } },
+    schema: { name: 'submit_scene_action', schema: TURN_SCHEMA },
     build: (input) => ({
       sections: [
         // 開場的交代（0o）：<opening> 是玩家 AI 關著時看到的那一段字；結構的那一份留在 <scene> 與 <input> 的 opening
@@ -394,7 +424,7 @@ function talkTask(): TaskDef<TalkInput, TalkOutput | null> {
       }),
       hard: hardList(HARD_ALL, ['H12'], HARD_WRITES), output: '用 submit_scene_talk 的格式交出。',
     }),
-    schema: { name: 'submit_scene_talk', schema: { type: 'object', required: ['fit', 'reason'], properties: { fit: { type: 'number' }, goal: { type: 'number' }, agree: { type: 'boolean' }, reason: { type: 'string' } } } },
+    schema: { name: 'submit_scene_talk', schema: TALK_SCHEMA },
     build: (input) => ({
       sections: [['talk', `${input.talk.speaker.name}說：${input.talk.text || '（沒有寫內容）'}`], ['scene', json(input.scene)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)]],
       // 場景層的人（M7-context-core 第 8 項）：說話的雙方
@@ -469,7 +499,7 @@ function sexTask(): TaskDef<SexRecordInput, SexRecordOutput> {
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS, HARD_WRITES), output: '用 record_sex 的格式交出。',
     }),
-    schema: { name: 'record_sex', schema: { type: 'object', required: ['records'], properties: { records: { type: 'array', items: { type: 'object', required: ['with', 'note'] } } } } },
+    schema: { name: 'record_sex', schema: SEX_SCHEMA },
     build: (input) => ({
       sections: [
         ['log', input.log.join('\n') || '（沒有紀錄）'], ...saidSection(input.said), ['firsts', json(input.firsts)], ['people', input.people.map((p) => `${p.id}：${p.name}`).join('\n')],
@@ -539,7 +569,7 @@ function sinkTask(): TaskDef<SinkInput, SinkOutput | null> {
       hard: hardList(HARD_ALL, HARD_RESULTS, HARD_WRITES), output: '用 submit_sink 的格式交出。',
       vars: { sink_kinds: '這一場可以選的沉溺種類（一行一種）', sink_range: '這一場沉溺變化的範圍（例：−2～+2）' },
     }),
-    schema: { name: 'submit_sink', schema: { type: 'object', required: ['kind', 'amount', 'reason'], properties: { kind: { type: 'string' }, amount: { type: 'number' }, reason: { type: 'string' } } } },
+    schema: { name: 'submit_sink', schema: SINK_SCHEMA },
     build: (input) => ({
       vars: { sink_kinds: input.kinds.map((k) => SINK_NAME[k]).join('\n'), sink_range: `${input.range[0]}～+${input.range[1]}` },
       sections: [['kinds', input.kinds.join('、')], ['log', input.log.join('\n') || '（沒有紀錄）'], ...saidSection(input.said), ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)]],
@@ -586,7 +616,7 @@ function tendencyTask(): TaskDef<TendencyInput, TendencyOutput> {
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS, ['H16', 'H17']), output: '用 add_tendency 的格式交出。',
     }),
-    schema: { name: 'add_tendency', schema: { type: 'object', required: ['tags'], properties: { tags: { type: 'array', items: { type: 'string' } } } } },
+    schema: { name: 'add_tendency', schema: TENDENCY_SCHEMA },
     build: (input) => ({
       sections: [
         ['touched', input.touched.map((t) => `${t.id}：${t.name}`).join('\n') || '（沒有）'], ['log', input.log.join('\n') || '（沒有紀錄）'], ...saidSection(input.said),

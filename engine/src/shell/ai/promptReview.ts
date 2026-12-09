@@ -93,7 +93,8 @@ const SCHEMA = {
     type: 'object', required: ['suggestions'], additionalProperties: false,
     properties: {
       suggestions: {
-        type: 'array', maxItems: REVIEW_MAX_SUGGESTIONS,
+        // 最多幾筆不寫進 schema（結構化輸出不支援 maxItems；0an），由 check 只收前 REVIEW_MAX_SUGGESTIONS 筆
+        type: 'array',
         items: {
           type: 'object', required: ['block', 'excerpt', 'kind', 'problem', 'fix'], additionalProperties: false,
           properties: {

@@ -10,6 +10,7 @@ import { isRecord } from '../../core/util/sanitize'
 import type { TaskDef, TaskRegistry } from './tasks'
 import { ruleSections } from './compose'
 import { HARD_ALL, hardList } from './promptset'
+import { STRING_LIST, objectSchema } from './outputSchema'
 
 /** 任務的 id。 */
 export const INTENT_TASK = 'intent'
@@ -54,17 +55,22 @@ export function intentInputJson(input: Pick<IntentInput, 'id' | 'fields'>): Reco
   return { id: input.id, fields: Object.fromEntries(Object.entries(input.fields).map(([k, f]) => [k, { name: f.name, min: f.min, max: f.max, from: f.from.map((o) => ({ id: o.id, name: o.name, ...(o.hint ? { hint: o.hint } : {}) })) }])) }
 }
 
+/**
+ * submit_picks 的 schema（0an）：picks 的鍵照這一次的 fields 列出、全部必填，每一欄一串字串。
+ * 選項的 id 不寫成 enum：清單照狀態算、隨時會變（快取），範圍由 checkIntentPicks 驗；個數也不寫（結構化輸出不支援 maxItems）。
+ */
+export function intentOutputSchema(fields: unknown): Record<string, unknown> {
+  const picks: Record<string, Record<string, unknown>> = {}
+  if (isRecord(fields)) for (const key of Object.keys(fields)) picks[key] = STRING_LIST
+  return objectSchema({ picks: objectSchema(picks) })
+}
+
 export function registerIntentTask(tasks: TaskRegistry): void {
   const task: TaskDef<IntentInput, Record<string, string[]>> = {
     id: INTENT_TASK, owner: 'shell', name: '判讀', group: 'intent', size: 'S', output: 'json', onExhausted: 'fallback', retries: INTENT_RETRIES,
     prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK }), hard: hardList(HARD_ALL, ['H16', 'H17']), output: OUTPUT },
-    schema: {
-      name: 'submit_picks',
-      schema: {
-        type: 'object', required: ['picks'], additionalProperties: false,
-        properties: { picks: { type: 'object', additionalProperties: { type: 'array', items: { type: 'string' } } } },
-      },
-    },
+    // 動態鍵：每一次判讀各自的 schema（0an；dev/adr/0086）
+    schema: (input) => ({ name: 'submit_picks', schema: intentOutputSchema(input.fields) }),
     build: (input) => ({
       target: `intent:${input.id}`,
       sections: [

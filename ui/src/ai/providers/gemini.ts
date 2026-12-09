@@ -7,7 +7,7 @@ import type { AiEvent, AiMessage, AiRequest, Provider, ProviderFactory, Provider
 import { AiError } from '@engine/src'
 import type { GoogleGenAI } from '@google/genai'
 import { pageProtocolNow } from './connectionHint'
-import { DEFAULT_MAX_TOKENS, jsonOnlyHint, once, reasoningOf, showThinkingOf, sourceKey, streamOf } from './common'
+import { DEFAULT_MAX_TOKENS, jsonOnlyHint, once, reasoningOf, showThinkingOf, sourceKey, streamOf, withSchemaFallback } from './common'
 import type { ProviderDeps, ReasoningLevel, UnstructuredSet } from './common'
 import { classifyError } from './errors'
 
@@ -160,18 +160,11 @@ export async function* sdkStream(source: ProviderSource, req: AiRequest, signal:
   yield* geminiEvents(stream as AsyncIterable<GeminiChunk>, source)
 }
 
-/** 共用的 request 外殼：錯誤分類、schema 被拒絕後記旗標。 */
+/** 共用的 request 外殼：錯誤分類；schema 被 400 拒絕時記旗標、當場改「只回 JSON」重送一次（0an；withSchemaFallback）。 */
 export function wrapRequest(source: ProviderSource, deps: ProviderDeps, unstructured: UnstructuredSet, run: (req: AiRequest, signal: AbortSignal, structured: boolean) => AsyncGenerator<AiEvent>): Provider['request'] {
   const key = sourceKey(source)
-  return async function* (req, signal) {
-    try {
-      yield* run(req, signal, !unstructured.has(key))
-    } catch (e) {
-      const err = classifyGoogleError(e, { signal, baseUrl: source.baseUrl, pageProtocol: deps.pageProtocol ?? pageProtocolNow(), secret: source.apiKey })
-      if (req.schema && err.kind === 'bad_request' && (e as { status?: number })?.status === 400) unstructured.add(key)
-      throw err
-    }
-  }
+  return (req, signal) => withSchemaFallback(req, key, unstructured, (structured) => run(req, signal, structured),
+    (e) => classifyGoogleError(e, { signal, baseUrl: source.baseUrl, pageProtocol: deps.pageProtocol ?? pageProtocolNow(), secret: source.apiKey }))
 }
 
 export function makeGemini(deps: ProviderDeps, unstructured: UnstructuredSet): ProviderFactory {

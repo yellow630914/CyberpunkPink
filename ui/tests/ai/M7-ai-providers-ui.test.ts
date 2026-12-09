@@ -271,18 +271,21 @@ describe('服務商的其他分支', () => {
   const drain = async (p: Provider, r: AiRequest): Promise<AiEvent[]> => { const out: AiEvent[] = []; for await (const e of p.request(r, new AbortController().signal)) out.push(e); return out }
   const SONNET: ProviderSource = { name: 'main', provider: 'anthropic', model: 'claude-sonnet-5-5', apiKey: 'sk-ant-secret-1' }
 
-  it('結構化輸出被拒絕之後，那個來源改走「只回 JSON」：不再送 response_format，system 多一段 JSON Schema 提示', async () => {
+  it('結構化輸出被拒絕時當場改「只回 JSON」重送一次（0an，不變式 2822）：第二次不送 response_format，system 多一段 JSON Schema 提示；那個來源之後也走「只回 JSON」', async () => {
     const f = fakeFetch(() => new Response(JSON.stringify({ error: { message: 'bad schema' } }), { status: 400, headers: { 'content-type': 'application/json' } }), stream(chat('{"ok":true}')))
     const P = makeProviders({ fetch: f.fetch, pageProtocol: 'https:' })
     const src: ProviderSource = { name: 'c', provider: 'openai_compatible', model: 'q', baseUrl: 'https://api.example.com/v1' }
-    const schema = { name: 'judge', schema: { type: 'object', properties: { ok: { type: 'boolean' } } } }
-    await expect(drain(P.openai_compatible!(src), req({ schema }))).rejects.toMatchObject({ kind: 'bad_request' })
+    const schema = { name: 'judge', schema: { type: 'object', properties: { ok: { type: 'boolean' } }, additionalProperties: false } }
+    const evs = await drain(P.openai_compatible!(src), req({ schema }))
+    expect(evs.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text).join('')).toBe('{"ok":true}')
     expect(f.calls[0]!.body.response_format).toMatchObject({ type: 'json_schema' })
+    expect('response_format' in f.calls[1]!.body).toBe(false)
+    expect(JSON.stringify(f.calls[1]!.body.messages[0])).toContain('JSON')
     const again = P.openai_compatible!(src)
     expect(again.supports.structured).toBe(false)
     await drain(again, req({ schema }))
-    expect('response_format' in f.calls[1]!.body).toBe(false)
-    expect(JSON.stringify(f.calls[1]!.body.messages[0])).toContain('JSON')
+    expect(f.calls).toHaveLength(3)
+    expect('response_format' in f.calls[2]!.body).toBe(false)
   })
 
   it('錯誤文字裡的金鑰蓋掉；沒有狀態碼的串流錯誤看回應本文的類型（overloaded_error）', () => {
