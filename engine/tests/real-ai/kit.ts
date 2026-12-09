@@ -51,6 +51,8 @@ export interface LedgerRow {
   usd: number
   /** 回的字數（text 事件合計） */
   chars: number
+  /** 回的原文（text 事件與 tool_call 參數）；只在測試裡做語言檢查，不寫進報告全文 */
+  text?: string
 }
 
 export function costOf(model: string, u: { input: number; output: number; cacheRead: number; cacheWrite: number }): number {
@@ -105,7 +107,8 @@ export class Ledger {
           }
           try {
             for await (const ev of inner.request(req, signal)) {
-              if (ev.type === 'text') row.chars += Array.from(ev.text).length
+              if (ev.type === 'text') { row.chars += Array.from(ev.text).length; row.text = (row.text ?? '') + ev.text }
+              if (ev.type === 'tool_call') row.text = (row.text ?? '') + JSON.stringify(ev.args)
               if (ev.type === 'done') {
                 row.ms = Date.now() - t0
                 row.stop = ev.stop
@@ -208,4 +211,32 @@ export function writeLedger(name: string, ledger: Ledger, extra: { title: string
   const path = `${dir}${name}.md`
   writeFileSync(path, text)
   return path
+}
+
+/** 英文片語：連續 3 個以上的英文字（中間可有空白、標點），排除 id 樣式（底線、冒號、全小寫無空白）。 */
+const ENGLISH_RUN = /[A-Za-z][A-Za-z'’-]*(?:[ ,.;!?]+[A-Za-z][A-Za-z'’-]*){2,}/g
+function stringsOf(v: unknown, out: string[]): void {
+  if (typeof v === 'string') out.push(v)
+  else if (Array.isArray(v)) for (const x of v) stringsOf(x, out)
+  else if (v && typeof v === 'object') for (const x of Object.values(v)) stringsOf(x, out)
+}
+/** 從一次呼叫的回應找英文片語；JSON 的話只看字串值。回傳片語（最多 5 個）。 */
+export function englishIn(text: string | undefined): string[] {
+  if (!text) return []
+  const vals: string[] = []
+  const t = text.trim()
+  let parsed = false
+  if (t.startsWith('{') || t.startsWith('[')) { try { stringsOf(JSON.parse(t), vals); parsed = true } catch { /* 不是完整 JSON，整段看 */ } }
+  if (!parsed) vals.push(text.replace(/<[^>]{0,40}>/g, ' '))
+  const hits: string[] = []
+  for (const v of vals) {
+    if (/^[a-z0-9_:.$-]+$/.test(v)) continue
+    for (const m of v.matchAll(ENGLISH_RUN)) {
+      const w = m[0].trim()
+      if (/[_:]/.test(w) || /^[A-Z0-9 .-]+$/.test(w)) continue
+      hits.push(w)
+      if (hits.length >= 5) return hits
+    }
+  }
+  return hits
 }

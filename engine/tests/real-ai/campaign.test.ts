@@ -30,7 +30,7 @@ import { stationsOf, transitOf } from '../../src/features/transit/model'
 import { taxi, taxiBlock } from '../../src/features/transit'
 import { stateHash } from '../../src/testkit'
 import { fightOut } from '../../src/testkit/scenarios'
-import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
+import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger, englishIn } from './kit'
 import { draftFor, proseOf } from './flow'
 import { Player } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
@@ -394,6 +394,8 @@ for (const origin of ORIGINS) {
           `- 成人場景 ${cov.scenes}；戰鬥 ${cov.battles}；戰敗事件 ${[...cov.defeats].join('、') || '無'}`,
           `- 報告動作：${[...cov.actions.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}×${v}`).join('、')}`,
           '', '## 內容面', '', ...(content.length ? content.map((s) => `- ${s}`) : ['- （沒有）']),
+          '', '## 每次呼叫的英文片語（依任務）', '', `- 呼叫 ${ledger.rows.length}；含英文片語的呼叫 ${ledger.rows.filter((r) => englishIn(r.text).length).length}`,
+          ...ledger.rows.filter((r) => englishIn(r.text).length).map((r) => `- ［${r.step}］${r.task}：${englishIn(r.text).map((w) => `「${w}」`).join('、')}`),
           '', '## 系統面', '', ...P.findings.filter((f) => f.kind !== 'retry').map((f) => `- 【${f.kind}】［${f.step}］${f.text}`), ...P.notes.filter((n) => n.startsWith('軟斷點')).map((n) => `- ${n}`),
           '', '## 流水帳', '', ...timeline.map((s) => `- ${s}`), '',
         ].join('\n')
