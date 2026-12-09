@@ -956,7 +956,7 @@ describe('結束與四級結果（OPINION 5.1）', () => {
     expect(ends[0]!.result).toMatchObject({ topic: 'tp_ignite', kind: 'ignite', side: 'attack', you: 4, foe: 1, rounds: 2, grade: 4, faction: null, mode: 'solo' })
     expect(ends[0]!.result.cells).toMatchObject({ kaleido: 'you', whisper: 'you', tape: 'foe', doujin: null })
     expect(e!.outcome.result).toBe('minor')
-    expect(g.state.reports.map((r) => r.action).filter((a) => a?.startsWith('opinion.'))).toEqual(['opinion.start', 'opinion.turn', 'opinion.turn', 'opinion.end'])
+    expect(g.state.reports.map((r) => r.action).filter((a) => a?.startsWith('opinion.'))).toEqual(['opinion.end']) // 每一步收進結束那一份（FIX-scene-log）
   })
 
   it('認輸：直接結算算敗，活動交回', () => {
@@ -1272,7 +1272,7 @@ describe('進行中的限制（活動 opinion）', () => {
     const g = make()
     const reports = [...begin(g), ...turn(g), ...g.commit(concede(g.k, g.state))]
     for (const r of reports) {
-      expect(r.changes.every((c) => ['uid', 'rng', 'opinion.war', 'snapshot.take'].includes(c.op)), r.action).toBe(true) // 開戰前的快照（solo 也留，乙 11）
+      expect(r.changes.every((c) => ['uid', 'rng', 'opinion.war', 'snapshot.take', 'report.fold'].includes(c.op)), r.action).toBe(true) // 開戰前的快照（solo 也留，乙 11）
       expect(tags(r).some((t) => t.startsWith('login') || t.includes('trace'))).toBe(false)
     }
   })

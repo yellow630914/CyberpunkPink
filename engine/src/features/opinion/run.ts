@@ -3,7 +3,7 @@
 // （所以同一個種子、同樣的操作，整場逐份報告相同；讀檔再接著打也一樣）。
 
 import type { Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { clamp, clone, deriveRng, meterOf, type Rng } from '../../core'
+import { clamp, clone, deriveRng, foldBeats, foldChange, foldKey, meterOf, type Rng } from '../../core'
 import { scoreOf, cellsOwnedBy } from './board'
 import type { CityEffect, Outcome, OpinionRules, EndBy, War, WarResult } from './model'
 import { CELLS, CELL_NAME, SLOTS, WAR_OP, cardCatalog, cityCatalog, opinionRules } from './model'
@@ -220,12 +220,19 @@ export class Run {
 
   // ---- 草稿 ----
 
+  /**
+   * 這一份報告的草稿。不收掉戰役的（war 不是 null）帶 fold（這一場的鍵）；收掉戰役的（war: null）把這一場每一步的報告收掉，
+   * 經過接在 timeline 前面，摘要照舊是這一步自己的拍子（FIX-scene-log；dev/adr/0082 第三節）。
+   */
   draft(action: string, result: string, summary: string, o: { war?: War | null; extra?: Change[]; first?: Change[] } = {}): ReportDraft {
     const war = o.war === undefined ? this.w : o.war
-    const changes: Change[] = [...(o.first ?? []), ...this.changes, { op: WAR_OP, war: war === null ? null : clone(war) }, ...(o.extra ?? []), { op: 'rng', advance: 1 }]
+    const key = foldKey('opinion', this.w.id)
+    const closing = war === null
+    const changes: Change[] = [...(o.first ?? []), ...this.changes, { op: WAR_OP, war: closing ? null : clone(war) }, ...(closing ? [foldChange(key)] : []), ...(o.extra ?? []), { op: 'rng', advance: 1 }]
     return {
-      kind: 'broadcast', action, location: clone(this.state.location), ...(this.state.pc ? { actor: this.state.pc } : {}), party: [], timeline: this.beats, changes,
-      outcome: { result, summary }, ...(this.plain.length > 0 ? { narration: { results: this.plain } } : {}),
+      kind: 'broadcast', action, location: clone(this.state.location), ...(this.state.pc ? { actor: this.state.pc } : {}), party: [],
+      timeline: closing ? [...foldBeats(this.state, key), ...this.beats] : this.beats, changes,
+      outcome: { result, summary }, ...(this.plain.length > 0 ? { narration: { results: this.plain } } : {}), ...(closing ? {} : { fold: key }),
     }
   }
 }

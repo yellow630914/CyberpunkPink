@@ -1030,6 +1030,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 - **要地在引擎裡的欄位**（完整的在 [DATA](../systems/DATA.md) 14.4 節）：每一層寫 `id`、`name`（樣本的 `access` 只存、不讀）；入口寫 `{ id, name, from, land, requires?, fight? }`。樣本裡的 `via` 改寫成 `from { site, floor, at }`（指另一處要地的某一層，地下通道；街上的入口寫 `{ block, facility }`）；入口的 `kind` 不讀，入口一律在街上或通道，由 `from` 的有無分。要地沒有 `subnet` 欄位（使用者 2026-12-05 拿掉；寫了也不讀、不警告）；`hazard`（層的危害，M7-world-gaps 已做，規則見下一條）、`alarm_minutes`（增援時間）與 `reinforce`（增援的敵人，寫法同 `fight`；1.3 節）也已讀；`phase`、字串形式的 `facilities` 與 `exit` 也沒讀。
 - **層的 `hazard`（M7-world-gaps 已做；使用者 2026-12-04 裁決，細節暫定）**：**只用在要地**，每進一層算一次（進入、走樓梯換層、事件換層、從地下通道回到另一處的那一層；同一層裡走動不重算）：那一層的感載 +`strain_per_stage`（只影響主角、最多加到感載上限 −1）、擲一次抵抗檢定（`resist`：`attr`、`skill`、`dc`），失敗照 `fail`（`{ "immersion": 2, "load": 5 }`＝沉溺 +2、感載再 +5；沉溺走核心的 `sinkUpChanges`）。任務區域與其他地方不讀。報告：進來與換層的那份帶拍子 `site.hazard`（感載）與 `grid.roll`（檢定），走樓梯換層另接一份 `sites.hazard`。欄位格式見 [DATA](../systems/DATA.md) 14.4 節的要地那一列。
 - **入口的 `alarm_minutes` 與要地的 `reinforce`（M7-world-gaps 已做，暫定）**：規則見 1.3 節「警報與增援」。入口寫了 `alarm_minutes` 卻沒寫 `reinforce` 是載入警告。
+- **街區的 `facilities` 在引擎裡**是物件：鍵是標記 id，值是 `{ type, name, npc?, open?, map?, staff?, bgm? }`（[DATA](../systems/DATA.md) 第 12 節）。`open` 是這一間的營業時間（16.6 節），`map`、`staff` 是小地圖與顧店的稱呼（第 17 節），`bgm` 是這一間自己的曲子（17.7 節）。
 - `commission_maps` 每一筆另外有 `sheets`：每一張圖的格子版面（`layout`、`zones`）、標記的座標、遭遇點、控制區、巡邏與張與張的連接。欄位見 [DATA](../systems/DATA.md) 9.3 節，三十個模板的版面見 [COMMISSION_MAPS](../content/COMMISSION_MAPS.md)。
 
 ## 16. 設施總表
@@ -1037,7 +1038,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 第 2～9 節的街區表寫的是「這一塊有哪些店」；這一節反過來，寫**每一種設施能做什麼**：買、賣、打工、休息、治療、改造、情報、委託、學、交通。商店的細節（賣什麼、收不收現金、掃不掃橋）在 [TRADE](../systems/TRADE.md) 第 2 節，打工的時薪與檢定在 [DOWNTIME](../systems/DOWNTIME.md) 4.1 節，向機構學基本功在 [CORE_RULES](../systems/CORE_RULES.md) 7.5 節；這裡只把它們合在一起，給介面與商店的資料查。
 
 - **功能**是畫面上點進設施之後出現的選項：「買」「賣」開交易（[TRADE](../systems/TRADE.md)）；「休息」開睡處（[DOWNTIME](../systems/DOWNTIME.md) 2.3 節）；「打工」開那一份工作；「情報」是打聽或買傳聞；「委託」是接委託或找隊友；「學」是付學費上課。一種設施有哪幾個功能是種類決定的，同一種的每一間都一樣，個別的店只多不少（例：縫縫診所多了「打工」）。
-- **營業時段**用六個時段（[CORE_RULES](../systems/CORE_RULES.md) 7.4 節）。「白天」指上午到下午，「夜晚」指黃金時段到深夜。區的日夜（[DISTRICTS](DISTRICTS.md) 1.4 節）與區域狀態（[DOWNTIME](../systems/DOWNTIME.md) 第 6 節）會再改：火拼時兩成的店關門，斷電時潛艙店不能潛入。
+- **營業時段**用六個時段（[CORE_RULES](../systems/CORE_RULES.md) 7.4 節）。「白天」指上午到下午，「夜晚」指黃金時段到深夜。區的日夜（[DISTRICTS](DISTRICTS.md) 1.4 節）與區域狀態（[DOWNTIME](../systems/DOWNTIME.md) 第 6 節）會再改：火拼時兩成的店關門，斷電時潛艙店不能潛入。下面各表的「營業時段」欄是說明；**引擎讀的是 16.6 節的兩張表**（每一種的預設與個別的店；0r，使用者 2026-12-09）。
 - **id**（每張表第二欄）是設施種類的 id，程式、街區的 `facilities` 清單與別的設計書用它，名字照舊是顯示用。id **不帶前綴**（不寫 `fac_`），小寫英文加底線，沿用引擎已有的 id（43 種全部對得上）；新加的種類照同樣的寫法。圖示的 `ic-fac_…` 是圖示的 id，和這裡無關。
 - 設施的種類是資料，世界包可以在世界編輯器的「世界 → 設施」裡新增或修改（[UI](../art/UI.md) 第 15 節、[DATA](../systems/DATA.md) 第 12 節）。
 
@@ -1115,3 +1116,218 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 
 - **為什麼要有**：街區表有 375 項設施，其中菜園、水塔、鴿舍、神龕這類沒有功能的地方，上面各種類裡沒有對得上的；不加這一種，轉換時只能刪掉，街區會變得只有店。`landmark` 是一筆資料（`facility_type`，`functions: []`），不碰引擎；世界包可以照 [DATA](../systems/DATA.md) 第 12 節自己加或改。
 - 名字 → 種類的字典由轉換規則建（cpp-data，以這一節的「出現在哪些區」為底）；F 標記等街區版面稽核。
+
+### 16.6 營業時間（資料；0r，使用者 2026-12-09）
+
+**怎麼算開不開**：
+
+- 每一種設施的預設寫在種類上（`facility_type.hours`），個別的店寫在街區那一間（`block.facilities.<標記>.open`），**店的蓋掉種類的**；店寫 `open: {}` 是全天。兩邊都沒寫是全天。格式都是 `{ time?, weekday? }`：`time` 是時段的 id（`dawn` 清晨、`morning` 上午、`noon` 中午、`afternoon` 下午、`prime` 黃金時段、`late` 深夜），`weekday` 是 0～6（0 是週一）；兩個都寫時兩個都要對（[DATA](../systems/DATA.md) 第 12 節）。
+- 深夜跨過午夜：凌晨 0～3 點算前一天的深夜，星期也算前一天（[CORE_RULES](../systems/CORE_RULES.md) 7.4 節的「時段算在第幾天」）。
+- **營業時段的字**（畫面與原因句共用，引擎算好給畫面）：六個都有是「全天」；連續的時段寫成「上午～下午」，跨過深夜的照一圈接（例：黃金時段、深夜、清晨寫「黃金時段～清晨」）；不連續的用「、」接；有星期時寫在前面（「週六的黃金時段～深夜」；只有星期寫「週六全天」）。
+- **打烊時**：
+  - 有小地圖的店（第 17 節）：街上那一格 F 只列一項灰掉的「進去：<店名>」，原因是「現在沒有開。營業時間：<字>。」，走上去停在 F 上、不進去。
+  - 人在店裡時打烊：這一回合做的事做完之後請出去，站回街上那一格 F，日誌一句「<店名>打烊了，你被請回街上。」正在進行事件、場景、戰鬥時，等它結束之後的回合再請。被事件帶進一間打烊中的店（「你被帶到診所」）不請出去。
+  - 沒有小地圖的設施（17.1 節的出入口、自助、地標）：站上去照舊算「在這間」，列一項灰掉的「進去」，原因同上；其他功能照舊列。所以**有功能又沒有小地圖的設施，資料不寫時段**（寫全天），出入口兼店的三間（17.1 節）照下表寫全天。
+- 區域狀態的「兩成的店關門」（[DOWNTIME](../systems/DOWNTIME.md) 第 6 節）另外算，不寫在這裡。
+
+**每一種的預設**（轉換器把這張表寫進 `facility_type.hours`；沒列的種類不寫 `hours`，就是全天）：
+
+| 種類 | id | `time` | `weekday` | 營業時段的字 | 備註 |
+|---|---|---|---|---|---|
+| 市場攤販 | `market_stall` | morning, noon, afternoon | — | 上午～下午 | 夜晚只剩麵攤（麵攤是 `diner`，見下表） |
+| 藥局 | `pharmacy` | dawn, morning, noon, afternoon, prime | — | 清晨～黃金時段 | |
+| 槍店 | `gun_shop` | morning, noon, afternoon, prime, late | — | 上午～深夜 | |
+| 義體店 | `cyber_shop` | morning, noon, afternoon | — | 上午～下午 | 刀巷黑的那幾間見下表 |
+| 電器行 | `electronics_row` | morning, noon, afternoon | — | 上午～下午 | 二手的見下表 |
+| 服飾店 | `apparel_shop` | morning, noon, afternoon, prime | — | 上午～黃金時段 | |
+| 原廠直營 | `maker_direct` | morning, noon, afternoon | — | 上午～下午 | |
+| 同人攤 | `fan_stall` | prime, late | 5 | 週六的黃金時段～深夜 | 高架橋下的同人夜市；緋夜祭表示不了（⚠ 暫定）；現有的兩間見下表 |
+| 黑市 | `black_market` | prime, late | — | 黃金時段～深夜 | 地下層的見下表 |
+| 冷庫 | `cold_storage` | late | — | 深夜 | |
+| 扭蛋會館 | `gacha_hall` | morning, noon, afternoon, prime, late | — | 上午～深夜 | |
+| 當舖 | `pawn_shop` | morning, noon, afternoon, prime, late | — | 上午～深夜 | |
+| 家具行 | `furniture_store` | morning, noon, afternoon | — | 上午～下午 | |
+| 二手車行 | `used_car_lot` | morning, noon, afternoon | — | 上午～下午 | |
+| 骨場 | `bone_yard` | morning, noon, afternoon | — | 上午～下午 | |
+| 療養院 | `sanatorium` | morning, noon, afternoon | — | 上午～下午 | |
+| 片場 | `studio` | morning, noon, afternoon | — | 上午～下午 | |
+| 診所 | `clinic` | morning, noon, afternoon | — | 上午～下午 | 正規的；灰色、黑的與無名見下表 |
+| 食堂與餐館 | `diner` | dawn, morning, noon, afternoon, prime | — | 清晨～黃金時段 | 麵攤與二十四小時的見下表 |
+| 夜店與酒吧 | `club_bar` | prime, late | — | 黃金時段～深夜 | |
+| 人偶館 | `doll_house` | prime, late, dawn | — | 黃金時段～清晨 | |
+| 女僕咖啡 | `maid_cafe` | morning, noon, afternoon, prime | — | 上午～黃金時段 | |
+| 舞台與劇場 | `theater` | afternoon, prime | — | 下午～黃金時段 | 「依日子」表示不了，⚠ 暫定每天開；固定的日子寫在打工與事件上 |
+| 賭場與遊戲中心 | `casino` | prime, late | — | 黃金時段～深夜 | 遊戲中心見下表 |
+| 感官擂台 | `arena` | prime, late | — | 黃金時段～深夜 | 現有的一間是出入口，見下表 |
+| 訓練的地方 | `training_site` | morning, noon, afternoon, prime | — | 上午～黃金時段 | ⚠ 暫定（設計書寫「照各處」） |
+| 現金晶片兌換攤 | `cash_exchange` | prime, late | — | 黃金時段～深夜 | 自助、沒有小地圖 |
+
+不寫 `hours`（全天）的種類：`convenience_store`、`tape_street`（「白天開一半」表示不了，⚠ 暫定全天）、`platform_market`、`gas_garage`、`vehicle_mod_shop`、`tuning_clinic`、`mission`、`aid_clinic`、`pod_shop`、`hotel`、`bathhouse`（清晨到深夜就是六個時段）、`fixer_shop`（店照常開，中間人本人在不在見 17.4 節）、`notice_board`、`police_station`、`transit_stop`（停駛照交通的規則）、`shrine`、`landmark`、`workplace`（營業日寫在工作上）。
+
+**個別的店**（轉換器把 `open` 寫進那一塊街區的 `facilities.<標記>`；`{}` 是全天）：
+
+| 街區 | 標記 | 名字 | 種類 | `open` | 為什麼 |
+|---|---|---|---|---|---|
+| `b_kabuki42_hotel_slope` | F3 | 藥局 | `pharmacy` | `{}` | 旅館坡那一間全天開（16.1 節） |
+| `b_oldport_night_market` | F6 | 二手武器攤 | `gun_shop` | time: prime, late | 夜市碼頭的攤，照夜市開（16.1 節的「熔爐只開夜晚」說的是要地裡的，⚠ 暫定） |
+| `b_kabuki42_knife_alley` | F9 | 授權鎖解鎖攤 | `cyber_shop` | time: prime, late | 刀巷黑的那幾間開夜晚（⚠ 暫定是哪幾間） |
+| `b_kabuki42_knife_alley` | F10 | 二手義體寄賣 | `cyber_shop` | time: prime, late | 同上 |
+| `b_sakuramachi_denki` | F2 | 二手甲板行 | `electronics_row` | time: morning, noon, afternoon, prime, late | 二手的開到深夜 |
+| `b_kabuki42_knife_alley` | F2 | 灰色診所（一） | `clinic` | time: prime, late | 灰色的開夜晚 |
+| `b_kabuki42_knife_alley` | F3 | 灰色診所（二） | `clinic` | time: prime, late | 同上 |
+| `b_kabuki42_knife_alley` | F4 | 灰色診所（三） | `clinic` | time: prime, late | 同上 |
+| `b_kabuki42_knife_alley` | F5 | 黑診所「後巷」 | `clinic` | time: prime, late | 黑的開夜晚 |
+| `b_oldport_night_market` | F2 | 黑診所「無名」 | `clinic` | `{}` | 無名白天也開 |
+| `b_hive_atrium` | F6 | 麵攤 | `diner` | `{}` | 麵攤開到深夜（清晨～深夜就是全天） |
+| `b_kabuki42_lower` | F5 | 立食麵攤 | `diner` | `{}` | 同上 |
+| `br_ring_road` | F3 | 二十四小時的餐館 | `diner` | `{}` | 名字就是 |
+| `b_kabuki42_mid_south` | F5 | 遊戲中心 | `casino` | `{}` | 遊戲中心全天 |
+| `b_sakuramachi_senbon` | F2 | 布丁的遊樂場 | `casino` | `{}` | 同上 |
+| `b_sakuramachi_denki` | F7 | 同人誌與同人程式店 | `fan_stall` | time: morning, noon, afternoon, prime | 電器街的店面，不是夜市的攤（⚠ 暫定） |
+| `b_oldport_night_market` | F7 | 同人程式攤 | `fan_stall` | time: prime, late | 夜市每晚開（⚠ 暫定） |
+| `b_under_drain_hall` | F1 | 交易台 | `black_market` | `{}` | 地下層全天 |
+| `b_under_bookstreet` | F2 | 黑市倉庫 | `black_market` | `{}` | 同上 |
+| `b_kabuki42_mid_south` | F3 | 井的入口 | `arena` | `{}` | 要地「井」的入口，沒有小地圖（17.1 節）；擂台的時段由擂台自己管（⚠ 暫定：現在全天能報名） |
+| `b_kabuki42_upper` | F3 | 老劇院「帝國座」的燈泡看板 | `theater` | `{}` | 任務區域「帝國座的地下」的入口，沒有小地圖；週四深夜的打工在這裡 |
+
+- 這兩張表之外的店照種類的預設。之後世界包或資料單要改某一間，只改第二張表（或直接寫街區的 `open`）。
+
+## 17. 設施的小地圖（0r，使用者 2026-12-09）
+
+有功能的店是一張**小地圖**：街上那一格 F 是門，走上去就進到店裡；店的功能掛在店裡**顧店的人**身上，站到他旁邊才列出來。引擎的決定與理由見 dev/adr/0081；資料欄位見 [DATA](../systems/DATA.md) 9.4、12 節；人怎麼站見 [NPC_SYSTEM](../systems/NPC_SYSTEM.md) 5.2 節；畫面見 [UI](../art/UI.md) 3.16 節。
+
+### 17.1 哪些設施有小地圖
+
+| 設施 | 小地圖 | 誰定 |
+|---|---|---|
+| 有功能的店（16.1～16.4 節的種類，下面幾種除外） | 種類的範本（17.5 節） | `facility_type.map` |
+| 名店（17.6 節的 8 間） | 自己手畫的一張 | `block.facilities.<標記>.map` |
+| 有人出沒的地標（出沒表有人會來、沒有功能；37 個） | 地標範本（室內或戶外） | `block.facilities.<標記>.map` |
+| 出入口：要地、任務區域、住處、車站的設施 | **沒有**，照舊一格：本來就會帶人進到另一張圖 | 種類不寫 `map`（地標、車站），或那一間寫 `map: false` |
+| 出入口兼店的三間：井的入口（擂台）、黑拳的報名處（工作場所）、帝國座的燈泡看板（劇場） | **沒有**（D16） | 那一間寫 `map: false` |
+| 自助：牆報板、現金晶片兌換攤 | **沒有**（D12）：本身就是一面牆、一台機器 | 種類不寫 `map` |
+| 純地標（沒有人出沒） | **沒有**（D1）：之後有人、有曲子再照地標範本補 | 不寫 |
+
+- **小地圖要資料明寫才有**：種類與那一間都沒寫 `map`（或寫 `false`）就是一格，和以前一樣。測試包與世界包不寫就不受影響。
+- **一格的設施**照舊：停在 F 上就算「在這間」，各功能照舊列在那一格上；打烊照 16.6 節。
+
+### 17.2 小地圖的資料
+
+- 是一筆 `special_map`，`kind: "facility"`，版面的寫法同街區（[DATA](../systems/DATA.md) 9.3 節的 `sheets`：版面、區塊、標記）。家園的 `rooms` 不用。
+- **門口 `E`**：至少一個。走上去就回到街上。
+- **服務點 `N`**（格子種類 `post`）：顧店的人站的地方；走不上去、看得穿（像櫃台），玩家站到旁邊。標記寫 `"post": "host"`：這一點是顧店的人站的（至少一個）。之後名店要分人（掛號、醫師）再加別的值。
+- **桌椅、貨架**用半掩體 `o`（走不過去、看得穿），和車廂的座位同一個寫法。
+- **不能畫 `F` 與 `X`**（和要地同一條理由：同名的標記會讓別的功能以為人站在街上的另一間設施上）；不要求遭遇點。
+- 大小：寬 5～13、高 4～9（載入檢查的上限）；範本建議 7×5～11×9。可以有好幾張圖（樓層），用樓梯的 `links` 接，照要地的寫法；進門站第一張圖的第一個 `E`。
+- 室內室外照地圖的 `indoor`（攤位、長椅這類戶外的寫 `false`）。
+
+```json
+{
+  "id": "map_fac_diner", "name": "餐館", "kind": "facility", "indoor": true, "size": [9, 6],
+  "sheets": [{
+    "id": "main", "name": "店裡", "size": [9, 6],
+    "layout": ["#########", "#..o.o..#", "#.......#", "#..o.o..#", "#N#.....#", "####E####"],
+    "cells": [
+      { "id": "E1", "at": [4, 5], "mark": "E", "name": "門口" },
+      { "id": "N1", "at": [1, 4], "mark": "N", "post": "host", "name": "櫃台" }
+    ]
+  }]
+}
+```
+
+**誰用哪一張**（找到第一個就用）：
+
+1. 街區那一間的 `facilities.<標記>.map`：字串是那一筆 special_map 的 id；`true` 是內建的通用小房間；`false` 是不開小地圖（不再往下找）。
+2. 種類的 `facility_type.map`：同上三種寫法。
+3. 都沒寫：不開小地圖。
+
+**內建的通用小房間**（`true`；引擎裡的一筆，不在內容裡，進門時整筆存進那一份地圖）：7×5，室內。
+
+```
+#######
+#.o.o.#
+#.....#
+#N....#
+###E###
+```
+
+`N`（1,3）是 `post: host` 的服務點，`E`（3,4）是門口，兩個 `o` 是桌子。範本還沒畫的種類先用它。
+
+### 17.3 進出
+
+- **進去**：在街上走上一間有小地圖的設施的 F（路上經過也算，和走上街區的出口一樣），這一段路停在那一格，接著進到店裡，站在門口 `E`。引擎記下「人在這一間」（`location.facility` 是那個標記），發觸發點 `enter_facility`。
+- **路過不會被拉進去**：走到別處時，路線先繞開不是目的地的 F；沒有別條路才從 F 上過，那時就會進去。
+- **出來**：在店裡走上門口 `E`，回到街上那一格 F，`location.facility` 清掉。站在 F 上不會又被拉進去；F 上列一項「進去：<店名>」，按了再進去。
+- **店裡**：走路不花時間，不發街頭的 `walk` 觸發點（和家裡一樣）。存檔時人在店裡也存得了，讀回來還在裡面。
+- **打烊**：照 16.6 節。關著的店走上 F 停在 F 上、不進去，「進去」灰掉並寫營業時間；人在裡面時打烊，請出去。
+- **事件的 `move`**（或任何「到一塊街區的某個標記」）帶到一間有小地圖的設施時，直接放進那間的店裡（「你被帶到診所」）；被帶到別處時店的小地圖關掉。
+- **在店裡打起來**（D14）：照現在的做法開打，打完回到店裡。小地圖當戰場之後再說。
+- 出入口類與一格的設施完全照舊。
+
+### 17.4 顧店的人、客人
+
+- **街上那一格 F 不再列這間的功能**，只是門。店的功能（「進店」、打工、休息、治療、改造、潛入、修構裝、報名、委託板、任務點……也就是以前站在那一格會列的每一項）列在**顧店的人**身上，站到他旁邊（相鄰，含斜角）才能按；遠的灰掉「要站到<名字>旁邊才行。」
+- **誰顧店**（找到第一個就是他；NPC_SYSTEM 5.2 節）：
+  1. 這個時段出沒表排在這間、那一筆寫了「顧店」（`post: host`）的具名 NPC；
+  2. 街區資料寫的這間主人（`facilities.<標記>.npc`），而且他這個時段照出沒表在這間；
+  3. 這間寫了 `staff: false`（地標這類沒有人顧的）：服務點上是設施本身（名字照店名）；
+  4. 都沒有：**無名的店員**，稱呼照這間的 `staff`、再照種類的 `staff`（17.5 節），都沒寫是「店員」。他不存檔、不能聊天或交朋友，只負責店的功能。
+- **人的功能只有本人在才有**（D8、D17）：
+  - 中間人的委託板：中間人本人在店裡才開，不在灰掉「<名字>現在不在店裡。」（店的其他功能由店員代班照常）。
+  - 打工的雇主是具名 NPC 的那幾份：打工照常，但雇主本人不在場時不加雇主的親密度（[DOWNTIME](../systems/DOWNTIME.md) 4.2a 節）。
+  - 一格的店照舊（不看本人在不在）。
+- **中間人在店裡的時段**（D17）：每一位期望每天至少 4 個時段在自己的店裡（出沒表的權重算期望值）；照 [NPCS](NPCS.md) 14.1 節的規則調出沒表。
+- **客人**：出沒表排在這間、沒寫「顧店」的具名 NPC，站在店裡的空位（位置照「人、日子、時段」推導，不存檔，和街上同一個做法），一樣能聊天、交涉。出沒表寫的是設施種類時，照街上原本的挑法先挑出一間。
+- 生成的居民與路人不進店（D15）；出入口與一格的設施照舊讓人站在 F 上。
+
+### 17.5 範本（轉換器讀這張表寫 `facility_type.map` 與 `staff`）
+
+版面畫在 `docs/content/FACILITY_LAYOUTS.md`（0r-5 新增；寫法同 [HOME_LAYOUTS](../content/HOME_LAYOUTS.md)）。底稿可以借委託副本（[COMMISSION_MAPS](../content/COMMISSION_MAPS.md)）的牆、門與區塊，拿掉保全、監視器、目標這些標記另存一張（D3）。
+
+| 範本 | `map` id | 大小 | 給哪些種類 | 顧店的稱呼 `staff` | 室內 |
+|---|---|---|---|---|---|
+| 店面 | `map_fac_shop` | 9×6 | `convenience_store`、`pharmacy`、`gun_shop`、`cyber_shop`、`apparel_shop`、`maker_direct`、`pawn_shop`、`electronics_row`、`gacha_hall`、`tape_street`、`furniture_store` | 店員 | 是 |
+| 攤位 | `map_fac_stall` | 7×5 | `market_stall`、`fan_stall`、`black_market`、`cold_storage`、`platform_market`、`bone_yard` | 攤主 | 否 |
+| 餐館 | `map_fac_diner` | 9×6 | `diner` | 老闆 | 是 |
+| 夜店與酒吧 | `map_fac_bar` | 11×7 | `club_bar` | 調酒師 | 是 |
+| 診所 | `map_fac_clinic` | 9×7 | `clinic`、`aid_clinic`、`tuning_clinic`、`sanatorium` | 醫師 | 是 |
+| 旅館 | `map_fac_hotel` | 9×7 | `hotel` | 櫃台 | 是 |
+| 中間人的店 | `map_fac_fixer` | 7×5 | `fixer_shop` | 看店的 | 是 |
+| 賭場 | `map_fac_casino` | 11×7 | `casino` | 莊家 | 是 |
+| 劇場 | `map_fac_theater` | 11×7 | `theater` | 售票口 | 是 |
+| 修車廠 | `map_fac_garage` | 11×7 | `gas_garage`、`vehicle_mod_shop`、`used_car_lot` | 技師 | 否 |
+| 潛艙店 | `map_fac_pod` | 9×6 | `pod_shop` | 店員 | 是 |
+| 澡堂 | `map_fac_bath` | 9×6 | `bathhouse` | 櫃台 | 是 |
+| 大廳 | `map_fac_hall` | 9×6 | `training_site`（教練）、`police_station`（值班的警員） | 照括號 | 是 |
+| 禮拜處 | `map_fac_chapel` | 9×6 | `shrine`、`mission` | 神職的人 | 是 |
+| 工作場所 | `map_fac_work` | 11×7 | `workplace` | 工頭 | 是 |
+| 片場 | `map_fac_studio` | 11×7 | `studio` | 導演 | 是 |
+| （名店先用內建的） | `true` | 7×5 | `doll_house`（調酒師）、`maid_cafe`（女僕長） | 照括號 | 是 |
+| 地標：室內 | `map_fac_landmark_in` | 7×5 | 不給種類；有人出沒的室內地標那一間寫 | `staff: false` | 是 |
+| 地標：戶外 | `map_fac_landmark_out` | 7×5 | 不給種類；有人出沒的戶外地標那一間寫 | `staff: false` | 否 |
+
+- 不寫 `map` 的種類：`transit_stop`、`notice_board`、`cash_exchange`、`landmark`、`arena`（現有的一間是出入口）。
+- 範本的版面都要有 `post: host` 的 `N`（地標範本也要，放「設施本身」的那一格，例：獻花台、神龕）。
+- 只有一間的人偶館、女僕咖啡就是名店半夢與白手套（17.6 節），不另做範本：0r-5 先讓種類用內建的通用小房間，0r-6 手畫之後由那一間的 `map` 蓋掉。
+
+### 17.6 名店
+
+- **一定要手畫的 8 間**（街區資料寫了主人的）：
+
+  | 街區 | 標記 | 名字 | `map` id（暫定） | 備註 |
+  |---|---|---|---|---|
+  | `b_hive_atrium` | F1 | 阿蓮雜貨 | `map_fac_p_lian` | 前面是雜貨、後面是委託的小間 |
+  | `b_kabuki42_mid_north` | F1 | 半夢 | `map_fac_p_hanmu` | 吧檯、包廂；頂樓可另一張 |
+  | `b_sakuramachi_theater` | F4 | 白手套 | `map_fac_p_white_gloves` | 店面、樓上的店長室 |
+  | `b_crown_garden` | F1 | 久我的長椅 | `map_fac_p_kuga_bench` | 戶外：花園的一角、一張長椅 |
+  | `b_oldport_pier` | F1 | 海棠樓 | `map_fac_p_haitang` | 三張圖：1F 茶座、2F 包廂、3F 帳房，樓梯接 |
+  | `b_glass_shore_villas` | F1 | 製作人的別墅 | `map_fac_p_vivian_villa` | 客廳與試鏡間 |
+  | `b_rustbelt_rose_station` | F1 | 瑪拉的卡車 | `map_fac_p_mara_truck` | 戶外：卡車與旁邊的營火 |
+  | `b_under_bookstreet` | F1 | 探員的書店 | `map_fac_p_eliza_books` | 書架、後面的閱覽桌 |
+
+- 其餘有特色、資料單覺得值得的（白槌、琉璃宮前的、過載……）可以加，預估合計 8～15 張；沒畫的照範本。
+
+### 17.7 每一間的曲子
+
+- 街區那一間可以寫 `bgm`（曲子的 id，小寫英文加底線）：人在這一間裡（不論有沒有小地圖）先放 `bgm_p_<曲子 id>`，沒有素材再照種類的 `bgm_f_<種類>`、再照區（[AUDIO](../art/AUDIO.md) 2.3 節、第 3 節）。同一首曲子可以給好幾間。
+- **現在全部空著**（使用者 2026-12-09：先留欄位與接口）。之後音訊那邊給清單，資料單照清單填 `bgm`，素材放 `bgm_p_<曲子 id>` 的槽。

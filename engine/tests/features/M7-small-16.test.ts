@@ -328,10 +328,12 @@ describe('不變式 2689：正式包的資料——七個出身的 residence 照
     const at = doc.findIndex((l) => l.startsWith('### 2.3 '))
     expect(at).toBeGreaterThan(0)
     const table: Record<string, string> = {}
+    let on = false // 2.3 節有兩張表（住處、開局的家具；FIX-start-bed）：只讀表頭第二欄是 residence 的那一張
     for (const l of doc.slice(at + 1)) {
       if (l.startsWith('## ') || l.startsWith('### ')) break
+      if (l.startsWith('| 出身 |')) on = l.split('|')[2]!.includes('residence')
       const m = /^\| (\S+) \| `([a-z0-9_]+)` \|/.exec(l)
-      if (m) table[m[1]!] = m[2]!
+      if (m && on) table[m[1]!] = m[2]!
     }
     const origins = pack.content.origin!
     expect(origins).toHaveLength(7)

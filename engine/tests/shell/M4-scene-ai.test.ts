@@ -201,7 +201,7 @@ describe('AI 關著：三個入口和直接呼叫功能的純函式逐欄相同'
     await play(a, 'shell')
     await play(b, 'direct')
     expect(a.state.reports.length).toBe(b.state.reports.length)
-    expect(a.state.reports.length).toBeGreaterThan(base + 4)
+    expect(a.state.reports.slice(base).map((r) => r.action)).toContain('scene.end') // 每一步結束時收掉（FIX-scene-log）
     expect(a.state.reports.slice(base)).toEqual(b.state.reports.slice(base))
     expect(a.state.reports.some((r) => r.chain)).toBe(false)
     expect(a.state.actors).toEqual(b.state.actors)

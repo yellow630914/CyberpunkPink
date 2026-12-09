@@ -50,7 +50,7 @@ describe('1 確認框', () => {
     expect(s.e.scene.active()).toBe(false)
     const ends = reportsOf(s, 'scene.end')
     expect(ends).toHaveLength(1)
-    expect(s.e.state.reports.length).toBeGreaterThan(before)
+    expect(s.e.state.reports.length).toBeGreaterThanOrEqual(before) // 開場那一份收進 scene.end（FIX-scene-log）
     // 紀錄裡看得到這一份
     expect(s.e.log.some((l) => l.prose.join('').includes('略過'))).toBe(true)
     const h = await page(s)

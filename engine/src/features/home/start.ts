@@ -9,16 +9,83 @@
 //            （換了家是這一處；家被別人改過就是那個家。住處寫了 facility 就站在那個設施上；沒寫站在版面的第一個入口）。
 //            已經站在某處的開局（示意世界在 game.new 放人）不動。
 //   兩樣都加在同一份報告裡：之後的 report.after（任務自動開始、名冊）看得到家與位置。沒有裝 world（沒有 move 這個效果）就只記家。
+//   家具  出身寫了 start_furniture（[{ id, room? }]；FIX-start-bed；dev/adr/0083）：同一份報告裡把這幾件家具擺進家的那一間房（room 是版面 zones 的字母；
+//         沒寫是版面的第一間房，就是主室），照版面從左上角一格一格找第一個放得下的位置（先不轉，再轉；擺放的檢查和玩家自己擺同一個 placeCheck）。
+//         放不下、家沒有版面、這份報告裡別人寫了家、或根本沒有家：那一件放進背包，不丟錯。查不到、不是家具的 id 略過。
 // ready：出身寫了 residence，要是住處的 id（查不到擋載入）。
 
 import type { Change, ContentEntry, GameState, Kernel, OriginEntry, ReportDraft } from '../../core'
 import { effectCtx, isRecord } from '../../core'
-import type { ResidenceEntry } from './model'
-import { EXT, OWNER, RESIDENCE_KIND, blankHome, isText, readHome, writeHome } from './model'
+import { furnDef, layoutAt } from './furn'
+import type { HomeState, ResidenceEntry, Rot } from './model'
+import { EXT, OWNER, RESIDENCE_KIND, blankHome, homeRules, isText, readHome, writeHome } from './model'
 import { newBase } from './ops'
+import { nextUid, placeCheck } from './place'
 
-/** 出身資料多出來的一欄：開局的住處（residence 的 id）。 */
-export type OriginWithResidence = OriginEntry & { residence?: unknown }
+/** 出身資料多出來的兩欄：開局的住處（residence 的 id）、開局擺在家裡的家具（start_furniture）。 */
+export type OriginWithResidence = OriginEntry & { residence?: unknown; start_furniture?: unknown }
+
+/** 開局送的一件家具：物品的 id（要有 furniture 欄位）；room 是擺在哪一間房（版面 zones 的字母），沒寫是版面的第一間房（主室）。 */
+export interface StartFurn {
+  id: string
+  room?: string
+}
+
+/** 這個出身開局送的家具（沒寫、格式不對的項目略過；查不到或不是家具的 id 也略過）。 */
+export function startFurnitureOf(k: Pick<Kernel, 'content'>, originId: string | undefined): StartFurn[] {
+  const origin = originId !== undefined && k.content.hasKind('origin') ? k.content.get<OriginWithResidence>('origin', originId) : undefined
+  const raw = origin?.start_furniture
+  if (!Array.isArray(raw)) return []
+  const out: StartFurn[] = []
+  for (const e of raw) {
+    if (!isRecord(e) || !isText(e.id) || furnDef(k, e.id) === null) continue
+    out.push({ id: e.id, ...(isText(e.room) ? { room: e.room } : {}) })
+  }
+  return out
+}
+
+/** 試擺的順序：先不轉，不行再轉 90 度（長條形的家具貼著牆放得下）。 */
+const START_ROTS: readonly Rot[] = [0, 90]
+
+/**
+ * 把開局的家具擺進家（h 就地改：h.main 那一處的 furniture 與 h.seq）。放不下的 id 回傳（要放進背包）。
+ * 擺放的檢查就是玩家自己擺的 placeCheck（超出地圖、壓牆、擋門、家具位、堵路……）；它要背包裡有那件，所以對一份試擺用的狀態副本問。
+ */
+export function placeStartFurniture(k: Kernel, state: GameState, h: HomeState, list: readonly StartFurn[]): string[] {
+  const base = h.main !== null ? h.bases[h.main] : undefined
+  const layout = base ? layoutAt(k, base, base.level, homeRules(k).slots_default) : null
+  const spill: string[] = []
+  for (const f of list) {
+    const zone = layout ? (f.room ?? Object.keys(layout.rooms)[0]) : undefined
+    if (!base || !layout || zone === undefined || !layout.rooms[zone]) {
+      spill.push(f.id)
+      continue
+    }
+    const probe = { ...state, ext: { ...state.ext, [EXT]: JSON.parse(JSON.stringify(h)) as Record<string, unknown> }, inventory: [...state.inventory, { id: f.id, qty: 1 }] } as GameState
+    let found: { sheet: string; x: number; y: number; rot: Rot } | null = null
+    search: for (const rot of START_ROTS) {
+      for (const sheet of layout.order) {
+        const s = layout.sheets[sheet]!
+        for (let y = 0; y < s.h; y++) {
+          for (let x = 0; x < s.w; x++) {
+            if (s.zoneAt(x, y) !== zone) continue
+            const r = placeCheck(k, probe, { base: base.id, item: f.id, sheet, x, y, rot })
+            if (r.ok && r.room === zone) {
+              found = { sheet, x, y, rot }
+              break search
+            }
+          }
+        }
+      }
+    }
+    if (!found) {
+      spill.push(f.id)
+      continue
+    }
+    base.furniture.push({ uid: nextUid(h), item: f.id, ...found })
+  }
+  return spill
+}
 
 /** 建角提交的報告（features/creation 的 buildCreationReport）。 */
 export const CREATION_ACTION = 'creation.commit'
@@ -71,17 +138,24 @@ export function draftOriginId(draft: Pick<ReportDraft, 'changes'>): string | und
 }
 
 /**
- * 建角提交時要補的變更（report.before 的回答）：照出身換家、把人放到住處的街區。都不用補時是空的。
+ * 建角提交時要補的變更（report.before 的回答）：照出身換家、把家具擺進家、把人放到住處的街區。都不用補時是空的。
  * state 是提交當下的工作副本（主角還沒放進去）；draft 是建角那一份報告。
  */
 export function creationStartChanges(k: Kernel, state: GameState, draft: Pick<ReportDraft, 'changes'>): Change[] {
-  const r = startResidenceOf(k, draftOriginId(draft))
-  if (!r) return []
+  const originId = draftOriginId(draft)
+  const r = startResidenceOf(k, originId)
+  const furn = startFurnitureOf(k, originId)
+  if (!r && furn.length === 0) return []
   const out: Change[] = []
   // 家：這份報告裡沒有別人寫家，家還是開局那一份、而且不是這一處
   const homeWritten = draft.changes.some((c) => c.op === 'ext' && c.key === EXT)
-  const replace = !homeWritten && readHome(state).main !== r.id && untouchedHome(k, state)
-  if (replace) out.push(writeHome(freshHome(r)))
+  const replace = r !== undefined && !homeWritten && readHome(state).main !== r.id && untouchedHome(k, state)
+  // 家具：擺進「之後住的那一處」（換了家是出身的這一處，沒換是現在的家）；這份報告裡別人寫了家就不動它，家具進背包
+  const home: HomeState | null = replace ? freshHome(r!) : homeWritten ? null : readHome(state)
+  const spill = furn.length === 0 ? [] : home ? placeStartFurniture(k, state, home, furn) : furn.map((f) => f.id)
+  if (replace || (home && furn.length > spill.length)) out.push(writeHome(home!))
+  for (const id of spill) out.push({ op: 'item', id, qty: 1 })
+  if (!r) return out
   // 位置：人還沒站在任何街區，這份報告也沒有別人放的位置；沒有裝 world（沒有 move）就不放。
   // 站到「之後住的那一處」：換了家是出身的這一處；家被別人改過（沒換）就是現在的家（查不到才用出身的這一處）
   const placed = isText(state.location.block) || draft.changes.some((c) => c.op === 'location' || c.op === 'map.at')

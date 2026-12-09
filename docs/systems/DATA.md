@@ -746,6 +746,16 @@
 
 「深」：連接的寫 `deep.on_use`、`deep.link`（骰也收骰的陣列）；非連接的寫 `deep.scene`（整份換掉，用法要一樣）。
 
+**基本接觸**（使用者 2026-12-09；[LEWD_SYSTEM](LEWD_SYSTEM.md) 3.5 節第四點；dev/adr/0080）：`basic_touch`（撫摸）、`basic_kiss`（親吻）、`basic_press`（貼上去）三筆是引擎內建的夜課技能，每個人都會、不用學。內容寫同一個 id 的 `night_skill` 就整筆換掉（和單人姿勢 `solo_pose` 同一個做法）：要有 `name` 與連接用法的 `scene`；**不寫 `branch`、`tier`**（寫了是載入錯：它們不在夜課的列表、學不了），也不寫 `insight`、`requires`。
+
+**場景規則表裡和接觸有關的鍵**（`scene_rule/default`；引擎的預設在 `features/scene/model.ts` 的 `DEFAULT_SCENE_RULES`，資料逐格相同；數字暫定）：
+
+| 鍵 | 內容 | 預設 |
+|---|---|---|
+| `tease_far` | 對沒有接觸的人挑逗（隔空撩撥）：`their`、`mine` 是骰，`fit`、`init` 是數字 | `{ "their": "1d3", "mine": "1d3", "fit": 2, "init": 5 }` |
+| `partner_connect` | 對方（AI 關著時）主動接觸：有主動權從第 `lead_round` 回合起、沒有從第 `follow_round` 回合起；接法的權重 `learned`（學來的）、`basic`（基本接觸）；他自己建立的接觸最多 `max_own` 條 | `{ "lead_round": 1, "follow_round": 2, "learned": 2, "basic": 1, "max_own": 2 }` |
+| `partner_weights.<性質>.connect` | 接觸之後「再接一條」的權重（和同一格的 `dominate`、`yield`、`tease` 一起抽） | mutual 2、trade 2、work 2、contract 2、forced 3、captive 1 |
+
 ```json
 {
   "id": "nt_rel_leash_3", "name": "牽著走", "branch": "relation", "tier": 3,
@@ -2124,7 +2134,9 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | `home` | 住處的版面（第 13 節） | 不要求 |
 | `ride` | **搭車用的車廂與月台**（M6 收尾，DISTRICTS 1.2.1；`transit_line.map` 指它，見 12.1）：不要求遭遇點。約定兩張圖：`id: platform`（月台）與 `id: car`（車廂），各有一個入口 `E1`；上車站在月台的 `E1`，車來了換到車廂的 `E1`（車門）。座位用半掩體 `o`（走不上去、看得穿）。載入時查：special_map 有這一筆、`kind` 是 `ride`、有 `platform` 與 `car` 兩張圖。沒寫 `map` 的線用程式內建的一張（`transit_ride_default`：月台 9×4、車廂 9×5，兩排座位夾走道；不在內容裡，上車時整筆存進實例） | 不要求 |
 | `site`、`area` | 要地與任務區域（第 14 節；版面上不能畫設施 `F` 與撤離點 `X`） | 不要求 |
+| `facility` | **設施的小地圖**（0r，使用者 2026-12-09；[SITES](../world/SITES.md) 第 17 節）：店裡。至少一個門口 `E`、至少一個寫了 `"post": "host"` 的服務點 `N`（格子種類 `post`：走不上去、看得穿）；不能畫 `F` 與 `X`；每張圖寬 5～13、高 4～9；可以好幾張圖，用 `links` 接。`facility_type.map` 或街區那一間的 `map` 指它（第 12 節）。寫 `true` 時用程式內建的一張（`FACILITY_DEFAULT_MAP`：7×5，一個門口、一個服務點、兩張桌子；不在內容裡，進門時整筆存進實例） | 不要求 |
 
+- **服務點的 `post`（選填字串，0r）**：標記（`cells` 的一筆）可以寫 `post`，說這一點站的是誰：現在只有 `host`（顧店的人，[NPC_SYSTEM](NPC_SYSTEM.md) 5.2 節）。只寫在 `N` 上；`facility` 種類的地圖至少要有一個 `post: host`。別的種類寫了只存、不讀。
 - **`indoor`（選填布林，M7-gaps-core）**：整張地圖都是室內（每一張圖可以用 `sheets[].indoor` 蓋掉，9.3 節）；沒寫是室外。浮空車只有室外叫得進戰鬥（ITEMS 14.3）。
 - **`battle`（選填，暫定）**：任務點的 `combat.map`（14.4 節）指到這張地圖時，戰鬥的 `origin.place` 用這張地圖的 `name`；地圖本身可以選填 `battle: { cover?, field? }`，當這個場地開打的遮蔽與場地效果。這個欄位是實作時讀出來的，原設計沒有；2026-12-05 總指揮定案保留（任務專用地圖與要地已在用；欄位表由 M7-engine-F 補）。
 
@@ -2376,7 +2388,8 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
   "id": "clinic", "name": "診所", "group": "body",
   "functions": ["heal", "modify", "rest", "sell", "train"],
   "shop": "clinic", "jobs": ["jb_stitch_assistant"], "train": ["medicine", "cyberware"],
-  "hours": { "default": ["morning", "noon", "afternoon"], "black": ["evening", "late"] },
+  "hours": { "time": ["morning", "noon", "afternoon"] },
+  "map": "map_fac_clinic", "staff": "醫師",
   "districts": ["hive", "kabuki42", "oldport", "sakuramachi", "rustbelt", "glass_shore"],
   "desc": "替人治療與動手術的地方。正規的在白天開，灰色與黑的在夜晚開。"
 }
@@ -2387,11 +2400,25 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | `functions` | 點進來之後的選項：`buy`、`sell`、`work`、`rest`、`heal`、`modify`、`info`、`job_board`（委託）、`train`、`travel`、`dive`（潛入內海）。載入檢查收字串陣列；world 的 `worldView` 把它帶給畫面（現在那一間與這一塊的每一間都有，沒寫是空的；M7-engine-followups 第二輪）。街區那一邊的店寫了 `npc` 時，fixer 的 `fixersHere` 照它找店主是哪幾位中間人（暫定） |
 | `shop` | 對應 [TRADE](TRADE.md) 第 2 節的商店種類；不賣東西的設施沒有這一欄 |
 | `jobs`、`train` | 這一種設施可以開的打工（[DOWNTIME](DOWNTIME.md) 4.1 節）與機構課程的基本功（[CORE_RULES](CORE_RULES.md) 7.5 節）；個別的店從裡面挑 |
-| `hours` | 六個時段的 id；可以依店的類別分開寫（例：正規、黑的） |
+| `hours` | **這一種的預設營業時間**（0r，使用者 2026-12-09，取代原本「依店的類別分開寫」的寫法）：`{ time?, weekday? }`，`time` 是六個時段的 id、`weekday` 是 0～6（0 是週一），寫法同街區那一間的 `open`。沒寫是全天；街區那一間寫了 `open` 就用那一間的（`open: {}` 是全天）。數字照 [SITES](../world/SITES.md) 16.6 節。載入檢查：物件、只收這兩個鍵、陣列非空、值不重複 |
+| `map` | 選填（0r）：這一種的小地圖。字串是 `kind: facility` 的 special_map 的 id；`true` 是內建的通用小房間；`false` 或沒寫是一格（[SITES](../world/SITES.md) 第 17 節）。街區那一間的 `map` 蓋掉它。載入檢查：字串要查得到、而且那一筆的 `kind` 是 `facility` |
+| `staff` | 選填（0r）：無名店員的稱呼（店員、醫師、調酒師……），非空字串；`false` 是沒有人顧（地標這類，服務點上放設施本身）。沒寫是「店員」。街區那一間的 `staff` 蓋掉它 |
 | `districts` | 預設出現在哪些區，給世界包新增街區時參考；實際的位置看街區的清單 |
 | `avatar` | 選填布林（暫定，W90）。`true` 的設施才能改化身的詞條（網內街區的 SKIN 店），[CYBERSPACE](CYBERSPACE.md) 4.1 節；載入檢查收布林 |
 | `bodywork` | M7 已做（第 42、43 張）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做身體療程與生殖器手術（[CHARACTER](CHARACTER.md) 1.4 節；內建的是療養院 `sanatorium`，資料已寫 `bodywork: {}`）；規則在第 8 節的 `bodywork_rule` |
 
+
+**街區那一間（`block.facilities.<標記>`）**：`{ type, name, npc?, open?, map?, staff?, bgm? }`。`type` 是這一筆的 id，`name` 是店名，`npc` 是店主（顧店的人的第二順位，[NPC_SYSTEM](NPC_SYSTEM.md) 5.2 節；中間人的店靠它找中間人）。0r 加的（使用者 2026-12-09；[SITES](../world/SITES.md) 16.6 節、第 17 節）：
+
+| 欄位 | 意思 |
+|---|---|
+| `open` | 這一間的營業時間，蓋掉種類的 `hours`；`{}` 是全天 |
+| `map` | 這一間的小地圖，蓋掉種類的（字串、`true`、`false` 同上） |
+| `staff` | 這一間的無名店員稱呼，蓋掉種類的；`false` 是沒有人顧 |
+| `bgm` | 這一間自己的曲子 id（小寫英文、數字、底線）：人在這一間裡先放 `bgm_p_<bgm>`（[AUDIO](../art/AUDIO.md) 2.3 節）。現在全部空著 |
+
+- 載入檢查（world）：`open` 同 `hours`；`map` 同種類的 `map`；`staff` 是非空字串或 `false`；`bgm` 是 id 格式的字串。
+- **門的 F 的鄰格**（正式包的資料測試列出來，不擋）：有小地圖的設施，街上那一格 F 有兩個以上走得上去的鄰格時，它可能是別條路線必經的一格（尋路會先繞開它，沒有別條路才進店；[SITES](../world/SITES.md) 17.3 節）。資料單看清單決定要不要改版面。
 
 **區 id 以這份為準**（使用者 2026-12-05，import-plan I1）：上面範例 `districts` 那份清單是七區加地下層全文件統一的區 id：`hive` 蜂巢、`kabuki42` 四十二番街、`sakuramachi` 櫻町、`crown` 冠冕區、`oldport` 舊港、`glass_shore` 玻璃岸、`rustbelt` 鏽帶、`under` 地下層（範例的清單只列了六個，沒有冠冕區與地下層，這裡補上）。別的寫法（`sakura`、`42nd`、`street42`、`ave42`、`old_port`、`old_port_corp`、`rust`、`glass`）不再使用；設計書裡同名的 `sakura`（緋櫻映畫的格子 id、出身 id、風格 id）是別種 id，不是區。街區、橋接區、要地的 id 不在這一條裡。
 
@@ -2453,7 +2480,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | 家園的其他欄位（M5 收尾修正批；暫定） | `HomeState.depot { furniture, stacks, cash }`（寄放處，[DOWNTIME](DOWNTIME.md) 7.13 節，舊存檔當空的）；`BillLine.detail`（選填，帳單行的式子）與變更 `bills.writeoff { amount }`（補繳房租付清時扣掉帳單累積的同一筆欠款）；衍生數值 `roster_reliability`（away 定義，基礎是 `away_rule.reliability_default`、0～100；名冊接上時加 provider）；`FallView.house { live_mult, tape }`（簾後館落幕的視圖；`FallRecord` 多選填 `live_mult`、`tape`）；`PersonView.job_id`／`mode`、`roomsView` 每間房的 `tiles`（地板格位置）與 `rects`（外框）、`BaseView.pending` 每筆的 `w`／`h`、`BaseView.move_each`／`move_count`／`move_total`、`Listing.facility`、`ShopView.franchise_cut`、`ComfortTierView.effect_text`、`SocialOdds` 型別；`shop_trouble` 觸發點的 `where` 多 `shop`（店的種類）；報告 `home.depot`（寄放處進出，`system`）、`home.lie_low`（請名冊成員躲風頭） |
 | 條件（店面，M5-shop） | `has_shop { shop? }`（有開著的店，`shop` 寫種類）；`at_own_shop { shop? }`（人站在自己的店裡：一樓的地圖或那個住處的設施上）。欄位名是 `shop`，不是 `kind` |
 | 出身的記號（M7-small-15；dev/adr/0070；暫定） | 建角放進主角時，`actor.ext.origin` 多兩個選填的字：`corp`（前公司的勢力 id：出身好感給的那一家勢力 `class` 是 `corp` 才有，企業出身是十二家選一，選的那一家就是；其他出身沒有）、`fixer`（出身的中間人〔第一個中間人〕的 `fixer` id，讀出身內容的選填欄位 `fixer`；資料沒寫就沒有）。出身內容多一個選填欄位 `fixer: '<fixer id>'`（核心的 `OriginEntry` 不收這一欄，由 creation 讀；載入時查是不空的文字，內容裡有中間人時還查得到）。條件 `origin { id?, corp?, fixer? }`：`id` 是出身的 id；`corp: true` 是有前公司（企業出身）、寫勢力 id 是前公司就是那一家；`fixer: true` 是有出身的中間人、寫 `fixer` 的 id 是就是那一位；三個至少寫一個、寫了的都要對上；`true` 以外的布林不收（沒有前公司用 `not`）；看主角。事件的屬性代號 `$pc.corp`（前公司的勢力）、`$pc.fixer`（中間人的 fixer id）、`$pc.fixer_npc`（中間人的 NPC id，給 `affinity` 用）：導演問掛點 `director.role`，creation 只替主角答，沒有就換不到、那一筆整筆略過。**任務（quest）的效果也可以寫這三個代號**（M7-small-17，dev/adr/0071；見 14.4 節「任務效果的主角代號」），任務文件的寫法見 dev/work/M7-small-17.md |
-| 出身的開局住處（M7-small-16；dev/adr/0072；表上多數暫定） | 出身內容多一個選填欄位 `residence: '<residence id>'`（核心的 `OriginEntry` 不收這一欄，由 home 讀；載入時查是住處的 id、查得到，不然擋載入）。建角提交那一份報告（`creation.commit`）裡，home 在掛點 `report.before` 照它換家（家還是起點給的那一份才換；不收押金），人還沒站在任何街區時用 world 的效果 `move` 站到那一處的街區（住處寫了 `facility` 站在設施上）。沒寫的出身用 `start: true` 的住處。七個出身的值見 [CHARACTER](CHARACTER.md) 2.3 節（匯入 `tools/import/legacy_copy.py` 讀那張表） |
+| 出身的開局住處（M7-small-16；dev/adr/0072；表上多數暫定） | 出身內容多一個選填欄位 `residence: '<residence id>'`（核心的 `OriginEntry` 不收這一欄，由 home 讀；載入時查是住處的 id、查得到，不然擋載入）。建角提交那一份報告（`creation.commit`）裡，home 在掛點 `report.before` 照它換家（家還是起點給的那一份才換；不收押金），人還沒站在任何街區時用 world 的效果 `move` 站到那一處的街區（住處寫了 `facility` 站在設施上）。沒寫的出身用 `start: true` 的住處。七個出身的值見 [CHARACTER](CHARACTER.md) 2.3 節（匯入 `tools/import/legacy_copy.py` 讀那張表）。**開局的家具**（FIX-start-bed；dev/adr/0083；使用者 2026-12-09）：出身另有選填欄位 `start_furniture: [{ id, room? }]`（同樣由 home 讀；`id` 是有 `furniture` 欄位的物品，`room` 是版面 zones 的字母、沒寫是第一間房＝主室）；建角提交時 home 在同一份報告裡照版面把它擺進家（左上角起第一個放得下的位置，檢查同玩家自己擺的 `placeCheck`），放不下、沒有家、別人寫了家或房間不存在的那一件放進背包，查不到或不是家具的項目略過；check-pack 擋不是家具的 id。七個出身各一張床，見 CHARACTER 2.3 節 |
 | 旗標與報告（店面，M5-shop） | 旗標 `doujin_stall`（同人工坊週六有攤位）、`clinic_license`（診所有執照，沒有就是黑診所）、`eden_franchise`（接受伊甸園加盟）。報告 `shop.open`（deal）、`shop.manager`、`shop.shift`（`downtime`，觸發點 `work`；帶夥伴時多一拍 `shop.partner`，M7-economy-gaps）、`shop.close`、`shop.trouble`（大失敗那一週接在帳單之後，觸發點 `shop_trouble`）；帳單項目 id 前綴 `shop:`（營運費是第 9 項）；記號變更 `shop.mark`。要有人註冊才發效果：`clue`、`owed_to_pc`、`affinity`、`item`、`fame`、`insight`、`subs`、`footage`、`favor`、`hostility` |
 | `home_mod`（規則表） | 改裝：`name`、`cost`、`days`、`effect: { key, value? }`。內建五種：`hidden`（`stash`）、`shield`（`conceal` +1）、`power`（`power`）、`door`（`door_dc` +4）、`camera`（`camera`）；資料裡同 id 的整筆取代，新的 id 加進去，效果的鍵由讀的功能認 |
 | `curtain_rule.board`（簾後館檔期榜；M5-curtain-board；數字都暫定） | `{ teams: 7（別隊幾隊）, runs: [1, 3]（每隊每週幾場）, heat: [25, 95]（每場的場熱落在哪）, top: 3（前幾名有獎）, month_weeks: 4（月榜一段幾週）, names: string[]（別隊代號，預設「甲隊」～「庚隊」；不夠用天干再用序號）}`。狀態 `state.ext.curtain.board`：`{ weeks: [{ index, tier, mine, rank, others（由高到低）, prize }]（最近八週）, month: { from, mine, others } }`。報告 `curtain.board`（`downtime`；月結那一週多一拍 `curtain.board.month`）。別隊只有代號與一個數字，沒有內容 |

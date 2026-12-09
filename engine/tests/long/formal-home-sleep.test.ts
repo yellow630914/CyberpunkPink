@@ -12,7 +12,7 @@ import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationBlocks, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
-import { enterBlock, enterDraft, exitBlock, exitDraft, homeLayout, homeView, insideOf, layoutOf, layoutProblems, maxLevelOf, readHome, shopKinds } from '../../src/features/home'
+import { defOfRow, enterBlock, enterDraft, exitBlock, exitDraft, footprint, hereUses, homeLayout, homeView, insideOf, layoutOf, layoutProblems, maxLevelOf, readHome, roomsView, shopKinds } from '../../src/features/home'
 import type { Base } from '../../src/features/home'
 import { sleepBlock, sleepDraft } from '../../src/features/rest'
 
@@ -166,4 +166,63 @@ describe('正式世界的店面種類（IMP-59）', () => {
     expect(okIds('rs_hive_high_unit').sort()).toEqual(['bar', 'clinic', 'relay', 'workshop'])
     expect(okIds('rs_kabuki42_lower_flat').sort()).toEqual(['bar', 'clinic', 'doll', 'relay'])
   })
+})
+
+// ---- 開局送的床（FIX-start-bed；使用者 2026-12-09；dev/adr/0083；不變式 2757；CHARACTER 2.3 節「開局的家具」） ----
+// 七個出身開局：家裡主室已經擺著那個出身的床，進門站在床旁邊列得出「睡一覺」，睡得了；背包裡沒有那張床。
+const START_BED: Record<(typeof ORIGINS)[number], string> = {
+  hive: 'fu_hive_foldbed', corp: 'fu_bunk', nomad: 'fu_capsule', pleasure: 'fu_futon', oldport: 'fu_mattress', sakura: 'fu_futon', under: 'fu_mattress',
+}
+
+describe('正式世界開局送的床（FIX-start-bed）', () => {
+  it('七個出身的資料都寫了 start_furniture，是有 furniture 欄位、功能是床的物品', () => {
+    const items = new Map((FORMAL.content.item ?? []).map((e) => [e.id as string, e as { furniture?: { function?: unknown } }]))
+    const origins = FORMAL.content.origin as Array<{ id: string; start_furniture?: Array<{ id: string; room?: string }>; kit_free?: Array<{ id: string }> }>
+    expect(origins.map((o) => o.id).sort()).toEqual([...ORIGINS].sort())
+    for (const o of origins) {
+      const want = START_BED[o.id as (typeof ORIGINS)[number]]
+      expect(o.start_furniture, `${o.id} 的 start_furniture`).toEqual([{ id: want }])
+      const f = items.get(want)?.furniture
+      expect(f, `${want} 不是家具`).toBeDefined()
+      expect([f!.function].flat(), `${want} 不是床`).toContain('bed')
+      // 家具不寫在白給裡（白給只收物品與 SKIN）
+      expect((o.kit_free ?? []).map((x) => x.id), `${o.id} 的 kit_free 不該有家具`).not.toContain(want)
+    }
+  })
+
+  for (const origin of ORIGINS) {
+    it(`出身 ${origin}：開局家裡主室擺著 ${START_BED[origin]}，站旁邊列得出睡一覺，背包裡沒有它`, () => {
+      const g = newFormal()
+      const draft = draftFor(g, origin)
+      expect(creationBlocks(g.k, g.state, draft)).toEqual([])
+      g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
+      const bed = START_BED[origin]
+
+      // 家裡主室有那張床（只有它一件），沒有進背包、也不是待擺放
+      const home = readHome(g.state).bases[readHome(g.state).main!]!
+      expect(home.furniture.map((r) => r.item), `${origin} 家裡的家具`).toEqual([bed])
+      const main = roomsView(g.k, g.state, home.id).find((r) => r.zone === 'm') // 每個住處的第一間房（主室；防空室叫主廳）
+      expect(main?.furniture.map((f) => f.item), `${origin} 的主室`).toEqual([bed])
+      expect(g.state.inventory.filter((s) => s.id === bed), `${origin} 的背包不該有 ${bed}`).toEqual([])
+      expect(home.pending).toEqual([])
+
+      // 進門，站到床旁邊的一格：列得出睡一覺
+      expect(enterBlock(g.k, g.state)).toBeNull()
+      g.commit(enterDraft(g.k, g.state))
+      const row = readHome(g.state).bases[home.id]!.furniture[0]!
+      const fp = footprint(defOfRow(g.k, row), row.rot)
+      const around: Array<[number, number]> = []
+      for (let dy = 0; dy < fp.h; dy++) around.push([row.x - 1, row.y + dy], [row.x + fp.w, row.y + dy])
+      for (let dx = 0; dx < fp.w; dx++) around.push([row.x + dx, row.y - 1], [row.x + dx, row.y + fp.h])
+      const stood = around.find((p) => p[0] >= 0 && p[1] >= 0 && g.gridMove(p).status === 'applied')
+      expect(stood, `${origin}：床旁邊沒有站得到的格子`).toBeDefined()
+      expect(hereUses(g.k, g.state).map((u) => [u.id, u.item])).toContainEqual(['sleep', bed])
+
+      // 睡一覺：時間往前
+      expect(sleepBlock(g.k, g.state)).toBeNull()
+      const before = JSON.stringify(g.state.time)
+      g.commit(sleepDraft(g.k, g.state))
+      expect(JSON.stringify(g.state.time)).not.toBe(before)
+    })
+  }
 })

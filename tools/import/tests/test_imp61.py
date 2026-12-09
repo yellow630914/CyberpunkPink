@@ -110,7 +110,7 @@ class Furniture(unittest.TestCase):
         self.assertTrue(cheap)
 
     def test_no_starting_furniture(self):
-        """DOWNTIME 與 CHARACTER 沒寫開局送家具：出身的白給（kit_free）裡沒有家具。"""
+        """出身的白給（kit_free）裡沒有家具：白給只收物品與 SKIN（進背包）；開局送的床走 start_furniture（FIX-start-bed，dev/adr/0083），擺在家裡。"""
         fids = {e['id'] for e in self.items}
         for o in load('origin.json'):
             for k, v in o.items():

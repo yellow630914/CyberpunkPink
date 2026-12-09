@@ -175,7 +175,8 @@ function cellMap(cells: Array<{ x: number; y: number }>, value: { kind: string }
   return Object.fromEntries(cells.map((c) => [pointKey(c.x, c.y), value]))
 }
 
-const nextUid = (h: HomeState): string => {
+/** 下一件家具的 uid（f1、f2……；h.seq 往上加）。擺放與開局送家具（start.ts）共用。 */
+export const nextUid = (h: HomeState): string => {
   h.seq += 1
   return `f${h.seq}`
 }

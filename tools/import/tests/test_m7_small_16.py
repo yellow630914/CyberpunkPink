@@ -93,6 +93,55 @@ class Residences(unittest.TestCase):
         legacy_copy.apply_residences(origins, {})
         self.assertNotIn('residence', origins[0])
 
+    def test_start_furniture_table_does_not_leak_into_residences(self):
+        """2.3 節有兩張表（住處、開局的家具）：parse_residences 只讀表頭第二欄是 residence 的那一張（FIX-start-bed）。"""
+        text = ('# 角色\n\n### 2.3 開局的住處\n\n| 出身 | `residence` | 依據 |\n|---|---|---|\n| 蜂巢 | `rs_x` | a |\n\n'
+                '| 出身 | `start_furniture` | 依據 |\n|---|---|---|\n| 蜂巢 | `fu_x` | b |\n\n## 3. 生命軌跡\n')
+        with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8') as f:
+            f.write(text)
+            path = f.name
+        try:
+            self.assertEqual({k: v['residence'] for k, v in legacy_copy.parse_residences(path).items()}, {'蜂巢': 'rs_x'})
+            self.assertEqual({k: v['start_furniture'] for k, v in legacy_copy.parse_start_furniture(path).items()}, {'蜂巢': [{'id': 'fu_x'}]})
+        finally:
+            os.unlink(path)
+
+
+class StartFurniture(unittest.TestCase):
+    """FIX-start-bed（dev/adr/0083）：CHARACTER 2.3 節「開局的家具」那張表 → origin.start_furniture。"""
+
+    def test_real_table(self):
+        r = legacy_copy.parse_start_furniture()
+        self.assertEqual({k: [x['id'] for x in v['start_furniture']] for k, v in r.items()}, {
+            '蜂巢': ['fu_hive_foldbed'], '企業': ['fu_bunk'], '車族': ['fu_capsule'], '歡場': ['fu_futon'],
+            '舊港': ['fu_mattress'], '櫻町': ['fu_futon'], '地下層': ['fu_mattress'],
+        })
+
+    def test_convert_writes_start_furniture_on_every_origin(self):
+        origins, _src = legacy_copy.convert()['origin']
+        self.assertEqual(len(origins), 7)
+        for o in origins:
+            self.assertEqual(len(o.get('start_furniture', [])), 1, o['id'])
+            self.assertTrue(o['start_furniture'][0]['id'].startswith('fu_'), o['id'])
+            # 家具不寫在白給裡
+            self.assertNotIn(o['start_furniture'][0]['id'], [x['id'] for x in o['kit_free']], o['id'])
+
+    def test_every_start_furniture_is_a_bed(self):
+        """要先跑過 build_all.py（讀 out/item.json）：每個開局的家具是正式包裡功能有 bed 的家具。"""
+        import json
+        with open(os.path.join(legacy_copy.HERE, 'out', 'item.json'), encoding='utf-8') as f:
+            items = json.load(f)
+        funcs = lambda e: e['furniture']['function'] if isinstance(e['furniture']['function'], list) else [e['furniture']['function']]  # noqa: E731
+        beds = {e['id'] for e in items if 'furniture' in e and 'bed' in funcs(e)}
+        for k, v in legacy_copy.parse_start_furniture().items():
+            for x in v['start_furniture']:
+                self.assertIn(x['id'], beds, k)
+
+    def test_missing_section_means_no_start_furniture(self):
+        origins = [{'id': 'hive', 'name': '蜂巢'}]
+        legacy_copy.apply_start_furniture(origins, {})
+        self.assertNotIn('start_furniture', origins[0])
+
 
 if __name__ == '__main__':
     unittest.main()

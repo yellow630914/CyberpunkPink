@@ -3,7 +3,7 @@
 // 整場的正文是結束之後 AI 的事：這份報告帶 adult: true，由外殼用 commitNarrated 寫（成人路由）。
 
 import type { Change, ClampNote, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { attachActivityEnd, clone, contentAllowed, effectCtx, endActivity, meterOf } from '../../core'
+import { attachActivityEnd, clone, contentAllowed, effectCtx, endActivity, foldBeats, foldChange, foldKey, meterOf } from '../../core'
 import { SINK_KIND_NAME, favoritesOf, planGrowth, planSink, readClosing, relateAmount, relateStrays, sexNotes } from './close'
 import type { Fx } from './close'
 import type { EndReason, PartnerLook } from './model'
@@ -33,13 +33,22 @@ function settleSink(k: Kernel, state: GameState, pc: string, amount: number): { 
   return { changes: r.changes, actual, clamps: r.clamps }
 }
 
-/** 一份報告共用的欄位。 */
+/** 一份報告共用的欄位。不是 scene.end 的都帶 fold（這一場的鍵）：結束時收掉，經過接進 scene.end（FIX-scene-log；dev/adr/0082）。 */
 export function sceneDraft(state: GameState, p: Play, action: string, timeline: TimelineBeat[], changes: Change[], result: string, summary: string): ReportDraft {
   // 內海的場景每一拍標 net（M4-scene-net）
   const beats = p.s.layer === 'net' ? timeline.map((b): TimelineBeat => ({ ...b, layer: 'net' })) : timeline
   return {
     kind: 'social', action, location: clone(state.location), actor: p.s.pc, party: [], timeline: beats, changes, outcome: { result, summary }, adult: true,
+    ...(action === 'scene.end' ? {} : { fold: sceneFoldKey(p) }),
   }
+}
+
+/** 這一場的 fold 鍵（FIX-scene-log）。 */
+const sceneFoldKey = (p: Play): string => foldKey('scene', p.s.id)
+
+/** 開場那一份（scene.start）的拍子：結束時接在 scene.end 的最前面（整場紀錄 logBeats 沒有開場那一句；FIX-scene-log）。 */
+function openingBeats(state: GameState, p: Play): TimelineBeat[] {
+  return foldBeats(state, sceneFoldKey(p), { only: (r) => r.action === 'scene.start' })
 }
 
 /** 感載與餘韻跟著人走：差多少就加減多少（actor.track）。結束時感載歸零。 */
@@ -248,7 +257,8 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
     `餘韻：${glowText}。`, ...end.lines,
   ]
   const finalBeat = beat(s.pc, `場景結束：${END_NAME[reason]}。契合 ${fit}，${band.name}。`, 'scene.end', { reason, fit, rating: band.id, insight, max_gear: maxGear, ...(multi ? { pairs: pairResult } : {}) })
-  const d = sceneDraft(state, p, 'scene.end', [...lead, ...p.beats, finalBeat], changes, reason, `${END_NAME[reason]}。契合 ${fit}，${band.name}。`)
+  // 收掉這一場開場與每一步的報告，開場那一句接在最前面（FIX-scene-log；dev/adr/0082）
+  const d = sceneDraft(state, p, 'scene.end', [...openingBeats(state, p), ...lead, ...p.beats, finalBeat], [...changes, foldChange(sceneFoldKey(p))], reason, `${END_NAME[reason]}。契合 ${fit}，${band.name}。`)
   if (amnesia) d.outcome.amnesia = true
   d.narration = { results }
   const clamps = [...notes, ...fx.clamps]
@@ -342,7 +352,8 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
     `餘韻：${glowText}。`, ...end.lines,
   ]
   const finalBeat = beat(s.pc, `場景結束：${END_NAME[reason]}。節奏 ${pace}，${band.name}。`, 'scene.end', { reason, solo: true, pace, rating: band.id, insight, max_gear: maxGear })
-  const d = sceneDraft(state, p, 'scene.end', [...lead, ...p.beats, finalBeat], changes, reason, `${END_NAME[reason]}。節奏 ${pace}，${band.name}。`)
+  // 收掉這一場開場與每一步的報告，開場那一句接在最前面（FIX-scene-log；dev/adr/0082）
+  const d = sceneDraft(state, p, 'scene.end', [...openingBeats(state, p), ...lead, ...p.beats, finalBeat], [...changes, foldChange(sceneFoldKey(p))], reason, `${END_NAME[reason]}。節奏 ${pace}，${band.name}。`)
   if (amnesia) d.outcome.amnesia = true
   d.narration = { results }
   const clamps = [...notes, ...fx.clamps]

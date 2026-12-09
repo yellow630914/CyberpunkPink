@@ -69,6 +69,8 @@ export { addModBlock, addModDraft, arrearsOwed, buyBlock, buyDraft, leaveBlock, 
 export { rentDraft as rent, leaveDraft as leave, buyDraft as buy, sellDraft as sell, setMainDraft as setMain, upgradeDraft as upgrade, addModDraft as addMod, payArrearsDraft as payArrears } from './ops'
 export type { BuyOpts, ModOpts, MoveOpts, RentOpts, UpgradeOpts } from './ops'
 export { enterBlock, enterDraft, exitBlock, exitDraft, furniturePatches, insideOf } from './enter'
+export { startFurnitureOf } from './start'
+export type { StartFurn } from './start'
 export { FURN_FUNCS } from './model'
 export type { ComfortTier, FurnitureRow, Rot, UseRule } from './model'
 export { defOfRow, footprint, furnDef, furnProblems, roomsProblems } from './furn'

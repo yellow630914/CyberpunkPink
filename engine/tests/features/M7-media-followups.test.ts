@@ -453,7 +453,7 @@ describe('CV：回到這個階段開始也退素材次數（1905）', () => {
     expect([usesOf(g, a), usesOf(g, other)]).toEqual([2, 3])
     lose(g)
     const d = backToStage(g.k, g.state)
-    expect(d.timeline[0]!.data).toEqual({ kind: 'stage', refund: [a] })
+    expect(d.timeline.at(-1)!.data).toEqual({ kind: 'stage', refund: [a] })
     const [r] = g.commit(d)
     expect(r!.rewind?.kind).toBe('stage')
     expect(readWar(g.state)).toBeNull()
@@ -466,7 +466,7 @@ describe('CV：回到這個階段開始也退素材次數（1905）', () => {
     begin(g, { bring: [a] })
     lose(g)
     const d = backToStage(g.k, g.state)
-    expect(d.timeline[0]!.data).toEqual({ kind: 'opinion', refund: [a] })
+    expect(d.timeline.at(-1)!.data).toEqual({ kind: 'opinion', refund: [a] })
     g.commit(d)
     expect(usesOf(g, a)).toBe(3)
   })
@@ -477,7 +477,7 @@ describe('CV：回到這個階段開始也退素材次數（1905）', () => {
     begin(g)
     lose(g)
     expect(retryRefunds(g.state)).toEqual([])
-    expect(backToStage(g.k, g.state).timeline[0]!.data).toEqual({ kind: 'stage' })
+    expect(backToStage(g.k, g.state).timeline.at(-1)!.data).toEqual({ kind: 'stage' })
   })
 
   it('不超過回去之後的次數；再開一次再扣、再回階段再退，不越退越多', () => {

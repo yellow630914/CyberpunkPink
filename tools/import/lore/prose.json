@@ -2911,8 +2911,8 @@
     {
       "ref": "new:edges",
       "from": [
-        "DISTRICTS:549",
-        "DISTRICTS:562"
+        "DISTRICTS:551",
+        "DISTRICTS:564"
       ],
       "comment": "周邊與外面的世界",
       "key": [
@@ -3543,10 +3543,10 @@
       "notes": "最深處的流竄 AI；PROMPTS 9.6 的公開條目：建議 gate.minSink 50（cpp-data 填）。「門路」一欄（蠱惑方式與任務線）留給之後的蠱惑、委託條目，不進這一條。"
     },
     {
-      "ref": "DISTRICTS:288",
+      "ref": "DISTRICTS:290",
       "from": [
-        "DISTRICTS:288",
-        "DISTRICTS:270"
+        "DISTRICTS:290",
+        "DISTRICTS:272"
       ],
       "comment": "蜂巢",
       "key": [],
@@ -3554,10 +3554,10 @@
       "notes": "IMP-5c：區條目，照 DISTRICTS 該節整理（一句話、樣子、誰管、地標只留「是什麼」、區域規則去掉數值與機制、街頭事件舉例、2.1 各區怎麼談論身體併進來）；拿掉的：地標表的「玩法」欄、數值（鄰里量表、敵對值、觀光客稅）、事件與任務的連結。"
     },
     {
-      "ref": "DISTRICTS:318",
+      "ref": "DISTRICTS:320",
       "from": [
-        "DISTRICTS:318",
-        "DISTRICTS:270"
+        "DISTRICTS:320",
+        "DISTRICTS:272"
       ],
       "comment": "四十二番街",
       "key": [],
@@ -3565,10 +3565,10 @@
       "notes": "IMP-5c：區條目，照 DISTRICTS 該節整理（一句話、樣子、誰管、地標只留「是什麼」、區域規則去掉數值與機制、街頭事件舉例、2.1 各區怎麼談論身體併進來）；拿掉的：地標表的「玩法」欄、數值（鄰里量表、敵對值、觀光客稅）、事件與任務的連結。"
     },
     {
-      "ref": "DISTRICTS:352",
+      "ref": "DISTRICTS:354",
       "from": [
-        "DISTRICTS:352",
-        "DISTRICTS:270"
+        "DISTRICTS:354",
+        "DISTRICTS:272"
       ],
       "comment": "櫻町",
       "key": [],
@@ -3576,10 +3576,10 @@
       "notes": "IMP-5c：區條目，照 DISTRICTS 該節整理（一句話、樣子、誰管、地標只留「是什麼」、區域規則去掉數值與機制、街頭事件舉例、2.1 各區怎麼談論身體併進來）；拿掉的：地標表的「玩法」欄、數值（鄰里量表、敵對值、觀光客稅）、事件與任務的連結。"
     },
     {
-      "ref": "DISTRICTS:385",
+      "ref": "DISTRICTS:387",
       "from": [
-        "DISTRICTS:385",
-        "DISTRICTS:270"
+        "DISTRICTS:387",
+        "DISTRICTS:272"
       ],
       "comment": "冠冕區",
       "key": [],
@@ -3587,10 +3587,10 @@
       "notes": "IMP-5c：區條目，照 DISTRICTS 該節整理（一句話、樣子、誰管、地標只留「是什麼」、區域規則去掉數值與機制、街頭事件舉例、2.1 各區怎麼談論身體併進來）；拿掉的：地標表的「玩法」欄、數值（鄰里量表、敵對值、觀光客稅）、事件與任務的連結。"
     },
     {
-      "ref": "DISTRICTS:418",
+      "ref": "DISTRICTS:420",
       "from": [
-        "DISTRICTS:418",
-        "DISTRICTS:270"
+        "DISTRICTS:420",
+        "DISTRICTS:272"
       ],
       "comment": "舊港",
       "key": [],
@@ -3598,10 +3598,10 @@
       "notes": "IMP-5c：區條目，照 DISTRICTS 該節整理（一句話、樣子、誰管、地標只留「是什麼」、區域規則去掉數值與機制、街頭事件舉例、2.1 各區怎麼談論身體併進來）；拿掉的：地標表的「玩法」欄、數值（鄰里量表、敵對值、觀光客稅）、事件與任務的連結。"
     },
     {
-      "ref": "DISTRICTS:450",
+      "ref": "DISTRICTS:452",
       "from": [
-        "DISTRICTS:450",
-        "DISTRICTS:270"
+        "DISTRICTS:452",
+        "DISTRICTS:272"
       ],
       "comment": "玻璃岸",
       "key": [],
@@ -3609,10 +3609,10 @@
       "notes": "IMP-5c：區條目，照 DISTRICTS 該節整理（一句話、樣子、誰管、地標只留「是什麼」、區域規則去掉數值與機制、街頭事件舉例、2.1 各區怎麼談論身體併進來）；拿掉的：地標表的「玩法」欄、數值（鄰里量表、敵對值、觀光客稅）、事件與任務的連結。"
     },
     {
-      "ref": "DISTRICTS:480",
+      "ref": "DISTRICTS:482",
       "from": [
-        "DISTRICTS:480",
-        "DISTRICTS:270"
+        "DISTRICTS:482",
+        "DISTRICTS:272"
       ],
       "comment": "鏽帶",
       "key": [],
@@ -3620,10 +3620,10 @@
       "notes": "IMP-5c：區條目，照 DISTRICTS 該節整理（一句話、樣子、誰管、地標只留「是什麼」、區域規則去掉數值與機制、街頭事件舉例、2.1 各區怎麼談論身體併進來）；拿掉的：地標表的「玩法」欄、數值（鄰里量表、敵對值、觀光客稅）、事件與任務的連結。"
     },
     {
-      "ref": "DISTRICTS:511",
+      "ref": "DISTRICTS:513",
       "from": [
-        "DISTRICTS:511",
-        "DISTRICTS:270"
+        "DISTRICTS:513",
+        "DISTRICTS:272"
       ],
       "comment": "地下層",
       "key": [],

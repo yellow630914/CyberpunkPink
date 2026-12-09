@@ -177,6 +177,8 @@ const liveParas = (e: LogEntry | EngineLogEntry): { paras: string[]; writing: bo
 const hasBody = (e: LogEntry | EngineLogEntry): boolean => !('summary' in e) || !!('hasText' in e && e.hasText) || liveParas(e) !== null
 const showSummary = (e: LogEntry | EngineLogEntry): boolean => 'summary' in e && (settings.s.logSummary || !hasBody(e))
 const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? e.summary ?? '' : '')
+/** 戰報（FIX-scene-log）：有 digest、沒有正文區（沒有正文、沒有即時正文）時才畫 */
+const digestOf = (e: LogEntry | EngineLogEntry): string[] | null => ('digest' in e && e.digest?.length && !hasBody(e) ? e.digest : null)
 defineEmits<{ (e: 'record', id: string): void }>()
 </script>
 
@@ -205,6 +207,9 @@ defineEmits<{ (e: 'record', id: string): void }>()
         </div>
         <div v-if="e.changes?.length" class="chg" data-log-changes>
           <span v-for="c in e.changes" :key="c.text" :class="c.kind">{{ c.text }}</span>
+        </div>
+        <div v-if="digestOf(e)" class="digest" data-log-digest>
+          <p v-for="(d, i) in digestOf(e)!" :key="'d' + i" data-log-digest-line>{{ d }}</p>
         </div>
       </div>
       <div :class="{ bodybox: hasBody(e) }" :data-log-body="hasBody(e) ? '' : undefined">
@@ -280,6 +285,8 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .grade { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--c); color: var(--bg); font-weight: 800; margin-left: var(--space-2); }
 .grade.fail { background: var(--hp); color: #fff; }
 .twist { color: var(--a); font-weight: 800; margin-left: var(--space-2); }
+.digest { margin-top: var(--space-2); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
+.digest p { margin: 0; }
 .chg { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
 .sumbox .chg { margin-top: 0; }
 .chg span { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-2) var(--space-3); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }

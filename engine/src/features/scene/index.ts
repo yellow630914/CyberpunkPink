@@ -45,7 +45,7 @@
 //   closing（結束時 AI 的收尾結果：sink、tendency、sex_record、relate；程式驗過才用，AI 關著就全照規則；M4-scene-close，結算的細節在 close.ts 與 end.ts）。
 
 import type { ActorId, Condition, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear } from '../../core'
-import { ActionBlocked, ContentError, SYNC_DEEP_TAG, clamp, clone, isRecord, syncGearIndex } from '../../core'
+import { ActionBlocked, ContentError, FOLD_OP, SYNC_DEEP_TAG, clamp, clone, isRecord, syncGearIndex } from '../../core'
 import type { ActivityDef } from '../../core'
 import type { Closing } from './close'
 import { endDraft, logBeats, sceneDraft, stepDraft } from './end'
@@ -803,7 +803,8 @@ export const sceneFeature: Feature = {
       const s = sceneRawOf(state)
       if (!s || s.layer !== 'net' || s.dream === true) return
       const d = sceneInterrupt(k, state)
-      return { changes: d.changes, lines: d.narration?.results ?? [], launch: d.launch ?? [], ...(d.rewind ? { rewind: d.rewind } : {}) }
+      // 結算併進別人的報告，那一份沒有這一場的經過：不收這一場的每一步（FIX-scene-log；dev/adr/0082 第二節）
+      return { changes: d.changes.filter((c) => c.op !== FOLD_OP), lines: d.narration?.results ?? [], launch: d.launch ?? [], ...(d.rewind ? { rewind: d.rewind } : {}) }
     })
 
     // 回到快照之後性經歷留著（工單；AI_TASKS 第 1 節：場景之後的紀錄不隨回退消失）

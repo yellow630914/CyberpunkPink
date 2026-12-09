@@ -472,7 +472,7 @@ describe('決定性的一步沒贏：三選一（V37、COMBAT_SYSTEM 8.4）', ()
     expect(JSON.stringify(g.state.ext.toy_c)).toBe(JSON.stringify({ stage: 1, face: 'opinion' }))
     expect(before).toBe(JSON.stringify({ stage: 1, face: 'opinion' }))
     expect(g.state.rng.cursor).toBeGreaterThan(rngBefore)
-    expect(g.state.reports.some((x) => x.action === 'opinion.start' && x.retracted === true)).toBe(true)
+    expect(g.state.reports.filter((x) => x.action?.startsWith('opinion.')).map((x) => [x.action, x.retracted === true])).toEqual([['opinion.retry', true]]) // 每一步收進重來那一份（FIX-scene-log）
     expect(ends).toEqual([])
   })
 

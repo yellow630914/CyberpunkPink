@@ -29,6 +29,7 @@
 // | narration | report, text?, uncovered?, results?, thinking? | 替一份已經提交的報告補上正文（寫正文在結果之後才有；思考照段落併進去，M7-live-text） |
 // | uid | advance | 流水號往前（戰鬥、地圖實例這類要一個不重複的 id 的東西） |
 // | battle | state（null 是結束）, step?, fold? | 整份換掉進行中的戰鬥；step 把這份報告記成這場戰鬥的一步；fold 在結束時把每一步的報告收掉（dev/adr/0011） |
+// | report.fold | key | 一段活動（成人場景、輿論戰）結束：state.reports 裡 fold 等於 key 的報告全部拿掉（它們的經過已經接進這一份的 timeline；core/state/fold.ts，dev/adr/0082）。key 是非空字串；沒有可收的也合法 |
 // | map.open | instance | 開一份地圖的實例。帶 place（要地、任務區域、固定子網、群落；M6-sites-core）時 place.sheets 要是定義的圖（mapPlaceProblems）。實例可以自己帶定義（gen：生成的地圖，整份存在實例裡）：定義要過內容種類 special_map 的檢查、id 等於 def、seed 是安全整數、by 是字串，不合格整筆不收；記進紀錄時 gen 只留 seed 與 by，不留整份定義（它在 state.maps） |
 // | map.close | id | 清掉一份實例（人還站在裡面就不行） |
 // | map.at | to（null 是離開格子地圖） | 換位置 |
@@ -57,6 +58,7 @@ import { BUSY_NOTE_MAX } from './busy'
 import { sanitizeRules } from './saveRules'
 import { DEFAULT_RULES } from './blank'
 import { addTokens, readTally, zeroTokens } from './tokens'
+import { FOLD_OP } from './fold'
 
 /**
  * 地圖實例自己帶的定義（MapInstance.gen）的形狀：是物件、map 是物件而且它的 id 等於實例的 def、seed 是安全整數、by 是非空的字串。
@@ -483,6 +485,13 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
       // 這份報告是這場戰鬥的一步：記下它的 id（正在套用的這一份是 r<流水號 + 1>）
       if (c.step) s.battle.steps.push(`r${s.seq.report + 1}`)
     },
+  })
+
+  // 一段活動結束時收掉每一步的報告（FIX-scene-log；dev/adr/0082；core/state/fold.ts）。正在套用的這一份還沒進 reports，不會收到自己
+  reg.register<Change & { key: string }>({
+    op: FOLD_OP, owner: 'core',
+    validate: (_s, c) => (typeof c.key === 'string' && c.key.trim() !== '' ? [] : ['key 要是非空的字串（foldKey 做的）']),
+    apply: (s, c) => { s.reports = s.reports.filter((r) => r.fold !== c.key) },
   })
 
   const instanceOf = (s: GameState, id: unknown): MapInstance | undefined => (typeof id === 'string' ? s.maps.instances[id] : undefined)

@@ -1,6 +1,6 @@
 # SPEC-0p：成人場景的「接觸」流程（草案）
 
-- 狀態：**草案，等使用者決定**。這份只是規格的提案：沒有改程式、設計書與資料。
+- 狀態：**定案**（使用者 2026-12-09：D1～D12 全部照建議）。正式規格已經寫進設計書（LEWD_SYSTEM、NIGHT_LESSONS、DATA、PROMPTS、AI_TASKS、UI.md 第 10 節）；決定見 dev/adr/0080、不變式 2737～2745；工單 dev/work/SC-contact.md（cpp-feature）、dev/work/SC-contact-ui.md（cpp-ui）。以下保留草案原文當查證紀錄，和 ADR 0080 不一致的以 ADR 為準（例：資料不加 `basic: true`、對方每回合只等一次）。
 - 來源：待修清單 0p（使用者 2026-12-07）。
 - 寫的人：cpp-architect，2026-12-09。
 - 讀過的：LEWD_SYSTEM 第 3 節（3.1～3.5）與第 10 節；NIGHT_LESSONS 的「共通」與「體位一覽」；PROMPTS 5.5 節；`engine/src/features/scene/`（play.ts、index.ts、model.ts、night.ts、view.ts）、`engine/src/features/nightclass/model.ts`；正式包 `engine/packs/base/pack.json`；規則表 `engine/data/rules/scene_rules.json`。

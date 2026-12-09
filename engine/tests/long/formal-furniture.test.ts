@@ -73,7 +73,7 @@ describe('正式世界的家具表（IMP-61）', () => {
     for (const e of list) expect(sold.has(e.id), `${e.id} 沒有店賣`).toBe(true)
   })
 
-  it('買一張床，擺進四號塔一級的主室，站在旁邊列得出「睡一覺」', () => {
+  it('開局已經有一張床（蜂巢折疊壁床，FIX-start-bed）；再買一張床擺進四號塔一級的主室，站在旁邊列得出「睡一覺」', () => {
     const g = newFormal()
     const draft = draftFor(g, 'hive')
     expect(creationBlocks(g.k, g.state, draft)).toEqual([])
@@ -81,7 +81,8 @@ describe('正式世界的家具表（IMP-61）', () => {
     const home = Object.values(readHome(g.state).bases)[0]!
     expect(home.residence).toBe('rs_hive_tower4')
     expect(home.level).toBe(1)
-    expect(home.furniture, '開局沒有家具（DOWNTIME 與 CHARACTER 沒寫送家具）').toEqual([])
+    // 開局送的那一張擺在主室左上角（1,1）（1 × 2，佔 (1,1)(1,2)）；使用者 2026-12-09 裁決，dev/adr/0083
+    expect(home.furniture.map((r) => [r.item, r.x, r.y, r.rot])).toEqual([['fu_hive_foldbed', 1, 1, 0]])
 
     // 買：天井市場的糰糧與二手衣攤固定賣折疊床墊（40）
     const shop = 's_hive_atrium_f3'
@@ -90,16 +91,16 @@ describe('正式世界的家具表（IMP-61）', () => {
     g.commit(checkout(g.k, g.state, shop, { buy: [{ item: 'fu_mattress', qty: 1 }], pay: 'cred' }))
     expect(g.state.inventory.some((s) => s.id === 'fu_mattress')).toBe(true)
 
-    // 進門、把床擺在主室左上角（1,1）（1 × 2，佔 (1,1)(1,2)）
+    // 進門、把新買的床擺在送的那一張旁邊（3,1）（1 × 2，佔 (3,1)(3,2)）
     expect(enterBlock(g.k, g.state)).toBeNull()
     g.commit(enterDraft(g.k, g.state))
     expect(insideOf(g.state)?.base).toBe(home.id)
-    g.commit(placeDraft(g.k, g.state, { item: 'fu_mattress', x: 1, y: 1 }))
+    g.commit(placeDraft(g.k, g.state, { item: 'fu_mattress', x: 3, y: 1 }))
     const b = readHome(g.state).bases[home.id]!
-    expect(b.furniture.map((r) => r.item)).toEqual(['fu_mattress'])
+    expect(b.furniture.map((r) => r.item)).toEqual(['fu_hive_foldbed', 'fu_mattress'])
 
-    // 站在床旁邊（2,1）：列得出睡一覺
-    expect(g.gridMove([2, 1]).status).toBe('applied')
+    // 站在新買的床旁邊（4,1）：列得出睡一覺
+    expect(g.gridMove([4, 1]).status).toBe('applied')
     expect(hereUses(g.k, g.state).map((u) => [u.id, u.item])).toContainEqual(['sleep', 'fu_mattress'])
 
     // 睡一覺：時間往前

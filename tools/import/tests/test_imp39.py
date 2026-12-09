@@ -32,8 +32,9 @@ class LegacyCopy(unittest.TestCase):
             got = self.res[k][0]
             # IMP-41 補了 kit_free、suggested（CHARACTER 2.2 節）；M7-small-16 補了 residence（CHARACTER 2.3 節，開局的住處）；其餘欄位原樣。
             # residence 只進總包、不寫回 engine/data：核心包沒有住處，寫進去核心包會因「查不到住處」擋載入（dev/adr/0072 第三節）
+            # start_furniture（開局擺在家裡的家具；FIX-start-bed，CHARACTER 2.3 節）同 residence：只進總包、不寫回 engine/data（engine/data 的 origin 不動）
             if k == 'origin':
-                got = [{f: v for f, v in e.items() if f not in ('kit_free', 'suggested', 'residence')} for e in got]
+                got = [{f: v for f, v in e.items() if f not in ('kit_free', 'suggested', 'residence', 'start_furniture')} for e in got]
             self.assertEqual(got, raw, k)
             self.assertEqual([e['id'] for e in self.res[k][0]], [e['id'] for e in raw], k)
 

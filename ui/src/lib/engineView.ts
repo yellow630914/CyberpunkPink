@@ -1,6 +1,6 @@
 import type { Change, LogArchiveEntry, Report, ReportThinking, TokenTally } from '@engine/src'
 import type { ContentTag, GenderId } from '@engine/src'
-import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION } from '@engine/src'
+import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, foldDigest } from '@engine/src'
 import { enemyCoefOf, type DiffTable } from './difficulty'
 
 /**
@@ -111,6 +111,11 @@ export interface EngineLogEntry {
   retracted?: boolean
   /** 報告寫了正文（prose 是正文的段落；沒有時 prose 是摘要那一句）。M7-live-text：寫正文在背景時畫面靠它決定要不要換成即時正文 */
   hasText?: boolean
+  /**
+   * 戰報（FIX-scene-log；dev/adr/0082；UI.md 3.2 節）：這一則收掉了一段活動（戰鬥、成人場景、輿論戰）而且沒有正文時，引擎的 foldDigest：
+   * 整場的經過一拍一行，網內的前面加「〔網〕」。有正文、不是結束那一則時沒有這個欄位
+   */
+  digest?: string[]
   /** 模型的思考（報告的 narration.thinking，原文；judge 是判定那幾步的、text 是寫正文的）。M7-live-text */
   thinking?: { judge?: string; text?: string }
 }
@@ -250,6 +255,11 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
   if (skips.length > 0) entry.skips = skips
   if (report.retracted) entry.retracted = true
   if (paras.length > 0) entry.hasText = true
+  // AI 關著（或正文還沒寫）時的戰報：收掉一段活動的那一則才有（FIX-scene-log）
+  if (paras.length === 0) {
+    const digest = foldDigest(report)
+    if (digest) entry.digest = digest
+  }
   const th = report.narration?.thinking
   if (th && (th.judge || th.text)) entry.thinking = { ...(th.judge ? { judge: th.judge } : {}), ...(th.text ? { text: th.text } : {}) }
   return entry

@@ -9,7 +9,7 @@
 // 收買被接受與被找上門帶走不給三選一，直接交回 lost。
 
 import type { GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone } from '../../core'
+import { ActionBlocked, clone, foldBeats, foldChange, foldKey } from '../../core'
 import { OPINION_SNAPSHOT } from './faceopen'
 import { ACCEPT_ACTION, BACK_ACTION, RETRY_ACTION, readWar } from './model'
 import { retryRefunds } from './refund'
@@ -51,9 +51,11 @@ export function lostChoices(k: Kernel, state: GameState): { retry: string | null
 }
 
 function rewindDraft(state: GameState, action: string, kind: string, summary: string, text: string, fresh: boolean, refund: string[] = []): ReportDraft {
+  // 收掉這一場每一步的報告，經過接在前面；回去之後這一份標成被收回，日誌裡這一場只剩它（FIX-scene-log；dev/adr/0082 第三節）
+  const key = foldKey('opinion', readWar(state)!.id)
   return {
     kind: 'broadcast', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
-    timeline: [{ layer: 'meat', text, tag: action, data: { kind, ...(refund.length > 0 ? { refund } : {}) } }], changes: [],
+    timeline: [...foldBeats(state, key), { layer: 'meat', text, tag: action, data: { kind, ...(refund.length > 0 ? { refund } : {}) } }], changes: [foldChange(key)],
     outcome: { result: 'rewound', summary: text }, rewind: { kind, summary, ...(fresh ? { fresh: true } : {}) },
     narration: { results: [text] },
   }

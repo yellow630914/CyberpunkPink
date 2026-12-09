@@ -13,7 +13,7 @@ import type { FieldTable } from '../schema'
 import type { EntryProblem } from '../schema'
 import { checkEntry, resolveNode } from '../schema'
 import type { WorldContext, WorldProblem, WorldView } from './types'
-import { buildView, entriesOf, kindsOfPack, nameKeyOf, withEntry } from './view'
+import { buildView, entriesOf, findEntry, kindsOfPack, nameKeyOf, withEntry } from './view'
 
 /**
  * 出身的白給（kit_free）每一項的 id 要是物品（item）或 SKIN（skin）（FIX-wear 0f；dev/adr/0077）：
@@ -29,6 +29,34 @@ function kitFreeProblems(view: WorldView, entry: ContentEntry): WorldProblem[] {
     if (has('item', x.id) || has('skin', x.id)) return
     const other = ['blueprint', 'construct', 'quickhack', 'deck', 'part', 'vehicle'].find((kind) => has(kind, x.id as string))
     out.push(errorOf({ source: 'schema', path: `kit_free[${i}].id`, msg: other ? `白給的 ${x.id} 是「${other}」，白給只收物品（item）或 SKIN（skin）。` : `白給的 ${x.id} 查不到：要是物品（item）或 SKIN（skin）的 id。` }))
+  })
+  return out
+}
+
+/**
+ * 出身的開局家具（start_furniture：[{ id, room? }]；FIX-start-bed、dev/adr/0083）每一項的 id 要是有 furniture 欄位的物品（item）：
+ * 不是物品、物品不是家具、查不到都報錯；格式不對（不是陣列、項目不是 { id }、room 不是字串）也報。只查格式與引用，不審核內容。
+ */
+function startFurnitureProblems(view: WorldView, entry: ContentEntry): WorldProblem[] {
+  const raw = (entry as { start_furniture?: unknown }).start_furniture
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) return [errorOf({ source: 'schema', path: 'start_furniture', msg: 'start_furniture 要是 { id, room? } 的陣列。' })]
+  const has = (kind: string, id: string): boolean => (view.kinds[kind] ?? []).some((e) => e.id === id)
+  const out: WorldProblem[] = []
+  raw.forEach((x, i) => {
+    if (!isRecord(x) || typeof x.id !== 'string' || x.id === '') {
+      out.push(errorOf({ source: 'schema', path: `start_furniture[${i}]`, msg: `start_furniture[${i}] 要是 { id, room? }，id 是家具（有 furniture 欄位的物品）的 id。` }))
+      return
+    }
+    if (x.room !== undefined && (typeof x.room !== 'string' || x.room === '')) out.push(errorOf({ source: 'schema', path: `start_furniture[${i}].room`, msg: `start_furniture[${i}].room 要是房間的字母（版面 zones 的字，沒寫是主室）。` }))
+    const item = findEntry(view, 'item', x.id)
+    if (item) {
+      const winner = item.layers[item.layers.length - 1]?.entry as (ContentEntry & { furniture?: unknown }) | undefined
+      if (!isRecord(winner?.furniture)) out.push(errorOf({ source: 'schema', path: `start_furniture[${i}].id`, msg: `開局的家具 ${x.id} 不是家具：物品要有 furniture 欄位。` }))
+      return
+    }
+    const other = ['blueprint', 'skin', 'construct', 'quickhack', 'deck', 'part', 'vehicle'].find((kind) => has(kind, x.id as string))
+    out.push(errorOf({ source: 'schema', path: `start_furniture[${i}].id`, msg: other ? `開局的家具 ${x.id} 是「${other}」，要是有 furniture 欄位的物品（item）。` : `開局的家具 ${x.id} 查不到：要是有 furniture 欄位的物品（item）的 id。` }))
   })
   return out
 }
@@ -136,7 +164,7 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
     }
     if (wanted(pack.id)) {
       for (const e of entriesOf(pack, 'origin')) {
-        const mine = kitFreeProblems(view, e)
+        const mine = [...kitFreeProblems(view, e), ...startFurnitureProblems(view, e)]
         for (const p of mine) pushTo(byEntry, problems, { ...p, kind: 'origin', id: e.id, pack: pack.id, op: 'set' })
         if (mine.length > 0) errors++
       }

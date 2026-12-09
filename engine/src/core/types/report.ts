@@ -11,7 +11,7 @@ export type ReportKind = (typeof REPORT_KINDS)[number]
 
 /**
  * 一筆變更。op 是登錄表裡的種類：核心註冊的那幾種列在 core/state/coreChanges.ts 開頭的表（cred、cash、time、flag、counter、story_counter、item、location、rng、rules、
- * actor.add、actor.remove、actor.track、actor.skill、actor.perk、actor.condition、actor.ext、actor.gender、pc、party、ext、chain、narration、uid、battle、map.*、snapshot.*、meter），
+ * actor.add、actor.remove、actor.track、actor.skill、actor.perk、actor.condition、actor.ext、actor.gender、pc、party、ext、chain、narration、uid、battle、report.fold、map.*、snapshot.*、meter），
  * 核心的其他檔另有幾種（閒話的 buzz.add、區域狀態的 district.add、district.end、指南的 guide）；其餘由功能註冊。其他欄位由那個種類自己定義。
  */
 export interface Change {
@@ -244,6 +244,12 @@ export interface Report {
   forms?: ReportForm[]
   /** 這一份是成人場景（GAME_DESIGN 第 9 節的 adult_scene 記號）：寫正文時走成人路由，其餘規則不因它而不同 */
   adult?: boolean
+  /**
+   * 這一份是一段活動（成人場景、輿論戰……）的一步，結束時收掉（FIX-scene-log；dev/adr/0082）：值是 foldKey(種類, 活動的 id)。
+   * 活動結束的那一份帶變更 report.fold（同一個鍵），套用時把帶這個鍵的報告從 state.reports 拿掉，它們的經過接進結束那一份的 timeline（core/state/fold.ts）。
+   * 沒有這個鍵的報告不會被收；結束的那一份自己不帶。戰鬥照舊走 battle 變更的 fold（dev/adr/0011），不用這個欄位
+   */
+  fold?: string
 }
 
 /** 還沒提交的報告：id 與時間由 commitReport 補上。 */

@@ -295,427 +295,427 @@
       "section": "文化：霓虹底下的御宅城市 / 11. 小眾文化 / 11.4 城外與傳說",
       "basis": "old-todo"
     },
-    "NPCS:158": {
+    "NPCS:175": {
       "new": "NPCS:175",
       "section": "固定 NPC / 2. 八位中間人 / 阿蓮（林秋蓮，37）——蜂巢的中間人",
       "basis": "old-todo"
     },
-    "NPCS:181": {
+    "NPCS:198": {
       "new": "NPCS:198",
       "section": "固定 NPC / 2. 八位中間人 / 夢露（39）——四十二番街的中間人",
       "basis": "old-todo"
     },
-    "NPCS:204": {
+    "NPCS:221": {
       "new": "NPCS:221",
       "section": "固定 NPC / 2. 八位中間人 / 白鷺千早（31）——櫻町的中間人",
       "basis": "old-todo"
     },
-    "NPCS:227": {
+    "NPCS:244": {
       "new": "NPCS:244",
       "section": "固定 NPC / 2. 八位中間人 / 久我課長（46）——冠冕區的中間人",
       "basis": "old-todo"
     },
-    "NPCS:250": {
+    "NPCS:267": {
       "new": "NPCS:267",
       "section": "固定 NPC / 2. 八位中間人 / 陸伯（陸守仁，67）——舊港的中間人",
       "basis": "old-todo"
     },
-    "NPCS:273": {
+    "NPCS:290": {
       "new": "NPCS:290",
       "section": "固定 NPC / 2. 八位中間人 / 薇薇安·柯爾（38）——玻璃岸的中間人",
       "basis": "old-todo"
     },
-    "NPCS:296": {
+    "NPCS:313": {
       "new": "NPCS:313",
       "section": "固定 NPC / 2. 八位中間人 / 瑪拉（29）——鏽帶的中間人",
       "basis": "old-todo"
     },
-    "NPCS:319": {
+    "NPCS:336": {
       "new": "NPCS:336",
       "section": "固定 NPC / 2. 八位中間人 / 伊萊莎·瓦爾加（42）——地下層的中間人，街上叫她「書店的伊萊」",
       "basis": "old-todo"
     },
-    "NPCS:346": {
+    "NPCS:363": {
       "new": "NPCS:363",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 何伯（71）——四號塔的樓長",
       "basis": "old-todo"
     },
-    "NPCS:369": {
+    "NPCS:386": {
       "new": "NPCS:386",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 縫縫（35）——地下室診所的無照改造師",
       "basis": "old-todo"
     },
-    "NPCS:390": {
+    "NPCS:407": {
       "new": "NPCS:407",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 佐伯遙（29）——住在隔壁的社畜｜緋櫻警備局內勤",
       "basis": "old-todo"
     },
-    "NPCS:411": {
+    "NPCS:428": {
       "new": "NPCS:428",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 桃桃七號（機娘，法律上是家電，沒有年齡）——桃子屋蜂巢店的夜班店員",
       "basis": "old-todo"
     },
-    "NPCS:431": {
+    "NPCS:448": {
       "new": "NPCS:448",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 黛比·瑞德（43）——孤星連的蜂巢東側隊長｜人稱「上士」",
       "basis": "old-todo"
     },
-    "NPCS:453": {
+    "NPCS:470": {
       "new": "NPCS:470",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 露露（34）——蜂巢東側「露露餐館」的老闆娘｜星旗機師的遺孀",
       "basis": "old-todo"
     },
-    "NPCS:475": {
+    "NPCS:492": {
       "new": "NPCS:492",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 瑪姬（40）——孤星連車庫後面「月曆工坊」的噴槍師傅｜戰後服役的退伍兵",
       "basis": "old-todo"
     },
-    "NPCS:497": {
+    "NPCS:514": {
       "new": "NPCS:514",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 三毛（39）——屋頂村的頭｜野良",
       "basis": "old-todo"
     },
-    "NPCS:519": {
+    "NPCS:536": {
       "new": "NPCS:536",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / Min（27）——同人社團「午夜印刷」寫程式的",
       "basis": "old-todo"
     },
-    "NPCS:540": {
+    "NPCS:557": {
       "new": "NPCS:557",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 蒲公英（24）——同人社團「午夜印刷」改硬體的",
       "basis": "old-todo"
     },
-    "NPCS:562": {
+    "NPCS:579": {
       "new": "NPCS:579",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / K（31）——同人社團「午夜印刷」畫圖的",
       "basis": "old-todo"
     },
-    "NPCS:583": {
+    "NPCS:600": {
       "new": "NPCS:600",
       "section": "固定 NPC / 3. 蜂巢的鄰居 / 久我玲（22）——久我課長的派遣助理｜住在蜂巢",
       "basis": "old-todo"
     },
-    "NPCS:641": {
+    "NPCS:658": {
       "new": "NPCS:658",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 小麥（22）——蜂巢的信差｜掮客／名媛",
       "basis": "old-todo"
     },
-    "NPCS:664": {
+    "NPCS:681": {
       "new": "NPCS:681",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 喬（Jo，42）——獨立接委託的退伍兵｜槍手／機師",
       "basis": "old-todo"
     },
-    "NPCS:687": {
+    "NPCS:704": {
       "new": "NPCS:704",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 零（Zero，24）——牆語者出走的潛網者｜潛網者／改造師",
       "basis": "old-todo"
     },
-    "NPCS:709": {
+    "NPCS:726": {
       "new": "NPCS:726",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 澄（24）——縫縫的徒弟｜改造師／潛網者",
       "basis": "old-todo"
     },
-    "NPCS:732": {
+    "NPCS:749": {
       "new": "NPCS:749",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 潘妮（25）——被開除的實習記者｜主播／潛網者",
       "basis": "old-todo"
     },
-    "NPCS:755": {
+    "NPCS:772": {
       "new": "NPCS:772",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 奈奈（23），代號「九」——胭脂堂的跑腿｜掮客／名媛／槍手",
       "basis": "old-todo"
     },
-    "NPCS:778": {
+    "NPCS:795": {
       "new": "NPCS:795",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 琥珀（32）——「半夢」的人偶｜名媛／掮客",
       "basis": "old-todo"
     },
-    "NPCS:801": {
+    "NPCS:818": {
       "new": "NPCS:818",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 燈（23）——「地下二階」的地下偶像｜偶像／潛網者",
       "basis": "old-todo"
     },
-    "NPCS:824": {
+    "NPCS:841": {
       "new": "NPCS:841",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 真白（22）——逃走的候補機師｜機師／偶像／槍手",
       "basis": "old-todo"
     },
-    "NPCS:846": {
+    "NPCS:863": {
       "new": "NPCS:863",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 雷（Ray，27）——跑酒吧與賭場的掮客｜掮客／槍手",
       "basis": "old-todo"
     },
-    "NPCS:870": {
+    "NPCS:887": {
       "new": "NPCS:887",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 柚（Yuzu，20）——蜂巢四號塔的見習藝人｜名媛／偶像",
       "basis": "old-todo"
     },
-    "NPCS:896": {
+    "NPCS:913": {
       "new": "NPCS:913",
       "section": "固定 NPC / 4. 可以同行的夥伴 / 詩織（Shiori，24）——玻璃岸出走的夜間主播｜主播／名媛",
       "basis": "old-todo"
     },
-    "NPCS:926": {
+    "NPCS:943": {
       "new": "NPCS:943",
       "section": "固定 NPC / 5. 企業的臉 / 緋櫻千歲（61）——緋櫻第四代家主，稱「御前」",
       "basis": "old-todo"
     },
-    "NPCS:949": {
+    "NPCS:966": {
       "new": "NPCS:966",
       "section": "固定 NPC / 5. 企業的臉 / 緋櫻家：家規與繼承",
       "basis": "old-todo"
     },
-    "NPCS:971": {
+    "NPCS:988": {
       "new": "NPCS:988",
       "section": "固定 NPC / 5. 企業的臉 / 緋櫻正嗣（40）——御前的長子，緋櫻銀行的頭取",
       "basis": "old-todo"
     },
-    "NPCS:993": {
+    "NPCS:1010": {
       "new": "NPCS:1010",
       "section": "固定 NPC / 5. 企業的臉 / 緋櫻綾女（36）——御前的長女，緋櫻映畫的社長",
       "basis": "old-todo"
     },
-    "NPCS:1016": {
+    "NPCS:1033": {
       "new": "NPCS:1033",
       "section": "固定 NPC / 5. 企業的臉 / 緋櫻朔（31）——御前的次女，奉公課的課長",
       "basis": "old-todo"
     },
-    "NPCS:1038": {
+    "NPCS:1055": {
       "new": "NPCS:1055",
       "section": "固定 NPC / 5. 企業的臉 / 橘靜（33）——緋櫻家政課課長，稱「一番」",
       "basis": "old-todo"
     },
-    "NPCS:1060": {
+    "NPCS:1077": {
       "new": "NPCS:1077",
       "section": "固定 NPC / 5. 企業的臉 / 天羽光（24）——戰姬的中心位，王牌機師",
       "basis": "old-todo"
     },
-    "NPCS:1082": {
+    "NPCS:1099": {
       "new": "NPCS:1099",
       "section": "固定 NPC / 5. 企業的臉 / 榊冬華（41）——緋櫻奉公課的首席技師",
       "basis": "old-todo"
     },
-    "NPCS:1104": {
+    "NPCS:1121": {
       "new": "NPCS:1121",
       "section": "固定 NPC / 5. 企業的臉 / 凱特·沃克（38）——星旗駐緋夜城領事，上校",
       "basis": "old-todo"
     },
-    "NPCS:1126": {
+    "NPCS:1143": {
       "new": "NPCS:1143",
       "section": "固定 NPC / 5. 企業的臉 / 沈棠（34）——崑崙智造的區域代表",
       "basis": "old-todo"
     },
-    "NPCS:1148": {
+    "NPCS:1165": {
       "new": "NPCS:1165",
       "section": "固定 NPC / 5. 企業的臉 / 諾拉·辛（33）——天使急救的出勤隊長，呼號「白金三號」",
       "basis": "old-todo"
     },
-    "NPCS:1169": {
+    "NPCS:1186": {
       "new": "NPCS:1186",
       "section": "固定 NPC / 5. 企業的臉 / 伊蓮娜·莫雷蒂（44）——蜜腺生技的首席研究員",
       "basis": "old-todo"
     },
-    "NPCS:1191": {
+    "NPCS:1208": {
       "new": "NPCS:1208",
       "section": "固定 NPC / 5. 企業的臉 / 鈴蘭（Suzuran，31）——蜜腺生技抑制劑事業部的部長",
       "basis": "old-todo"
     },
-    "NPCS:1215": {
+    "NPCS:1232": {
       "new": "NPCS:1232",
       "section": "固定 NPC / 5. 企業的臉 / 霜（33）——貞網局探員，代號",
       "basis": "old-todo"
     },
-    "NPCS:1237": {
+    "NPCS:1254": {
       "new": "NPCS:1254",
       "section": "固定 NPC / 5. 企業的臉 / 蕾諾拉——夜鶯核心機房的粉蕾絲，半個 AI",
       "basis": "old-todo"
     },
-    "NPCS:1257": {
+    "NPCS:1274": {
       "new": "NPCS:1274",
       "section": "固定 NPC / 5. 企業的臉 / 賽琳·吳（35）——萬華鏡的當家主播",
       "basis": "old-todo"
     },
-    "NPCS:1279": {
+    "NPCS:1296": {
       "new": "NPCS:1296",
       "section": "固定 NPC / 5. 企業的臉 / 以西結·霍爾（64）——黑泉能源的董事",
       "basis": "old-todo"
     },
-    "NPCS:1301": {
+    "NPCS:1318": {
       "new": "NPCS:1318",
       "section": "固定 NPC / 5. 企業的臉 / 白薇（38）——伊甸園本店「樂園」的園長",
       "basis": "old-todo"
     },
-    "NPCS:1325": {
+    "NPCS:1342": {
       "new": "NPCS:1342",
       "section": "固定 NPC / 6. 街上的臉 / 蘿莎（39）——蜜糖會的會長，人稱「糖姐」",
       "basis": "old-todo"
     },
-    "NPCS:1347": {
+    "NPCS:1364": {
       "new": "NPCS:1364",
       "section": "固定 NPC / 6. 街上的臉 / 金恩雅（27）——蜜糖會少壯派的頭，人稱「辣椒」",
       "basis": "old-todo"
     },
-    "NPCS:1368": {
+    "NPCS:1385": {
       "new": "NPCS:1385",
       "section": "固定 NPC / 6. 街上的臉 / 九姑（79）——胭脂堂的堂主",
       "basis": "old-todo"
     },
-    "NPCS:1390": {
+    "NPCS:1407": {
       "new": "NPCS:1407",
       "section": "固定 NPC / 6. 街上的臉 / 紅綃（35）——九姑的義女，接班人選之一",
       "basis": "old-todo"
     },
-    "NPCS:1412": {
+    "NPCS:1429": {
       "new": "NPCS:1429",
       "section": "固定 NPC / 6. 街上的臉 / 沈克（28）——九姑的親孫，另一位人選",
       "basis": "old-todo"
     },
-    "NPCS:1435": {
+    "NPCS:1452": {
       "new": "NPCS:1452",
       "section": "固定 NPC / 6. 街上的臉 / 葛蕾塔（40）——無宿眾的首領，人稱「熔爐」",
       "basis": "old-todo"
     },
-    "NPCS:1456": {
+    "NPCS:1473": {
       "new": "NPCS:1473",
       "section": "固定 NPC / 6. 街上的臉 / 鬼塚凜（25）——特攻姬第七代總長",
       "basis": "old-todo"
     },
-    "NPCS:1478": {
+    "NPCS:1495": {
       "new": "NPCS:1495",
       "section": "固定 NPC / 6. 街上的臉 / 布丁（Pudding，33）——千本通街機店的店長",
       "basis": "old-todo"
     },
-    "NPCS:1501": {
+    "NPCS:1518": {
       "new": "NPCS:1518",
       "section": "固定 NPC / 6. 街上的臉 / 兔子（年齡不明）——「吉祥物」裡帶頭的那一套",
       "basis": "old-todo"
     },
-    "NPCS:1517": {
+    "NPCS:1534": {
       "new": "NPCS:1534",
       "section": "固定 NPC / 6. 街上的臉 / 阿徹（31）——天羽光親衛隊的隊長，人稱「團長」",
       "basis": "old-todo"
     },
-    "NPCS:1539": {
+    "NPCS:1556": {
       "new": "NPCS:1556",
       "section": "固定 NPC / 6. 街上的臉 / 卡蜜拉（27）——夜宴社的社長，人稱「伯爵夫人」",
       "basis": "old-todo"
     },
-    "NPCS:1559": {
+    "NPCS:1576": {
       "new": "NPCS:1576",
       "section": "固定 NPC / 6. 街上的臉 / 凪（Nagi，28）——鏡廳的領班",
       "basis": "old-todo"
     },
-    "NPCS:1582": {
+    "NPCS:1599": {
       "new": "NPCS:1599",
       "section": "固定 NPC / 6. 街上的臉 / 狐面（年齡不明，成年）——祭典組的召集人",
       "basis": "old-todo"
     },
-    "NPCS:1598": {
+    "NPCS:1615": {
       "new": "NPCS:1615",
       "section": "固定 NPC / 6. 街上的臉 / 約拿（55）——素體教的牧者",
       "basis": "old-todo"
     },
-    "NPCS:1620": {
+    "NPCS:1637": {
       "new": "NPCS:1637",
       "section": "固定 NPC / 6. 街上的臉 / 多莉（Dolly，29）——野薔薇的油罐車司機",
       "basis": "old-todo"
     },
-    "NPCS:1644": {
+    "NPCS:1661": {
       "new": "NPCS:1661",
       "section": "固定 NPC / 6. 街上的臉 / 回聲（30）——牆語者的祭司",
       "basis": "old-todo"
     },
-    "NPCS:1666": {
+    "NPCS:1683": {
       "new": "NPCS:1683",
       "section": "固定 NPC / 6. 街上的臉 / 澪（沒有年齡）——當紅的虛擬偶像",
       "basis": "old-todo"
     },
-    "NPCS:1682": {
+    "NPCS:1699": {
       "new": "NPCS:1699",
       "section": "固定 NPC / 6. 街上的臉 / 西奧（Theo Mensah，36）——四十二番街「烏木廳」的主人，人稱「館主」",
       "basis": "old-todo"
     },
-    "NPCS:1721": {
+    "NPCS:1738": {
       "new": "NPCS:1738",
       "section": "固定 NPC / 6. 街上的臉 / 梶原沙耶（36）——市警四十二番街分局的分局長，街上叫她「局長」",
       "basis": "old-todo"
     },
-    "NPCS:1743": {
+    "NPCS:1760": {
       "new": "NPCS:1760",
       "section": "固定 NPC / 6. 街上的臉 / 水城瑠奈（34），代號「金盞花」——鎮溺隊的隊長",
       "basis": "old-todo"
     },
-    "NPCS:2246": {
+    "NPCS:2263": {
       "new": "NPCS:2263",
       "section": "固定 NPC / 9. 其他的邊緣行者 / 白標——替企業做不掛牌子的事",
       "basis": "old-todo"
     },
-    "NPCS:2253": {
+    "NPCS:2270": {
       "new": "NPCS:2270",
       "section": "固定 NPC / 9. 其他的邊緣行者 / 奧黛特（Odette，33）——白標的隊長｜槍手／掮客",
       "basis": "old-todo"
     },
-    "NPCS:2276": {
+    "NPCS:2293": {
       "new": "NPCS:2293",
       "section": "固定 NPC / 9. 其他的邊緣行者 / 海鷗——舊港截貨的人",
       "basis": "old-todo"
     },
-    "NPCS:2284": {
+    "NPCS:2301": {
       "new": "NPCS:2301",
       "section": "固定 NPC / 9. 其他的邊緣行者 / 阿蟹（30）——海鷗的頭｜槍手／改造師",
       "basis": "old-todo"
     },
-    "NPCS:2305": {
+    "NPCS:2322": {
       "new": "NPCS:2322",
       "section": "固定 NPC / 9. 其他的邊緣行者 / 快一秒——在內海搶先的人",
       "basis": "old-todo"
     },
-    "NPCS:2313": {
+    "NPCS:2330": {
       "new": "NPCS:2330",
       "section": "固定 NPC / 9. 其他的邊緣行者 / 菫（Sumire，26）——快一秒帶頭的人｜潛網者",
       "basis": "old-todo"
     },
-    "NPCS:2335": {
+    "NPCS:2352": {
       "new": "NPCS:2352",
       "section": "固定 NPC / 9. 其他的邊緣行者 / 第一手——接輿論案的人",
       "basis": "old-todo"
     },
-    "NPCS:2343": {
+    "NPCS:2360": {
       "new": "NPCS:2360",
       "section": "固定 NPC / 9. 其他的邊緣行者 / 潔絲（Jess，28）——第一手的主播｜主播／名媛",
       "basis": "old-todo"
     },
-    "NPCS:2391": {
+    "NPCS:2408": {
       "new": "NPCS:2408",
       "section": "固定 NPC / 10. 傳奇人物 / 10.2 嵐（東雲嵐，47）——緋櫻戰時的重型機甲王牌｜戰姬事業部的名譽教官",
       "basis": "old-todo"
     },
-    "NPCS:2415": {
+    "NPCS:2432": {
       "new": "NPCS:2432",
       "section": "固定 NPC / 10. 傳奇人物 / 10.3 「南門」黑爾（Victoria Hale，46）——星旗前進基地的一級士官長",
       "basis": "old-todo"
     },
-    "NPCS:2439": {
+    "NPCS:2456": {
       "new": "NPCS:2456",
       "section": "固定 NPC / 10. 傳奇人物 / 10.4 宵（Yoi，48）——夜鶯的牆巡長",
       "basis": "old-todo"
     },
-    "NPCS:2462": {
+    "NPCS:2479": {
       "new": "NPCS:2479",
       "section": "固定 NPC / 10. 傳奇人物 / 10.5 赤鳶（本名葉淺，43）——舊港的槍手｜燒掉債的人",
       "basis": "old-todo"
     },
-    "NPCS:2486": {
+    "NPCS:2503": {
       "new": "NPCS:2503",
       "section": "固定 NPC / 10. 傳奇人物 / 10.6 諾瓦（Nova，45）——反企業的潛網者｜四千個名字",
       "basis": "old-todo"
     },
-    "NPCS:2509": {
+    "NPCS:2526": {
       "new": "NPCS:2526",
       "section": "固定 NPC / 10. 傳奇人物 / 10.7 卡門（Carmen，44）——沒有畢業的人｜地下偶像的源頭",
       "basis": "old-todo"
     },
-    "NPCS:2533": {
+    "NPCS:2550": {
       "new": "NPCS:2550",
       "section": "固定 NPC / 10. 傳奇人物 / 10.7b 「雷鳥」莫里森（Cassandra Morrison，44）——星旗的機甲王牌｜還沒打完的那一場（使用者 2026-11-25 新增，細節待潤色）",
       "basis": "old-todo"
@@ -790,27 +790,27 @@
       "section": "世界觀：緋夜城，2069 / 6. 這個世界特有的東西",
       "basis": "old-todo"
     },
-    "NPCS:1963": {
+    "NPCS:1980": {
       "new": "NPCS:1980",
       "section": "固定 NPC / 8. 流竄 AI：牆外的居民",
       "basis": "old-todo"
     },
-    "NPCS:1967": {
+    "NPCS:1984": {
       "new": "NPCS:1984",
       "section": "固定 NPC / 8. 流竄 AI：牆外的居民 / 8.1 牠們是什麼",
       "basis": "old-todo"
     },
-    "NPCS:1981": {
+    "NPCS:1998": {
       "new": "NPCS:1998",
       "section": "固定 NPC / 8. 流竄 AI：牆外的居民 / 8.2 名單",
       "basis": "old-todo"
     },
-    "NPCS:2115": {
+    "NPCS:2132": {
       "new": "NPCS:2132",
       "section": "固定 NPC / 8. 流竄 AI：牆外的居民 / 8.3 怎麼遇到牠們",
       "basis": "old-todo"
     },
-    "NPCS:2182": {
+    "NPCS:2199": {
       "new": "NPCS:2199",
       "section": "固定 NPC / 8. 流竄 AI：牆外的居民 / 8.4 台詞與在哪",
       "basis": "old-todo"
@@ -955,7 +955,7 @@
       "section": "世界觀：緋夜城，2069 / 5. 街上的人",
       "basis": "old-todo"
     },
-    "NPCS:2231": {
+    "NPCS:2248": {
       "new": "NPCS:2248",
       "section": "固定 NPC / 9. 其他的邊緣行者",
       "basis": "old-todo"
@@ -1025,12 +1025,12 @@
       "section": "勢力關係 / 8. 公家機關，以及不在名單上的 / 8.3 市警與鎮溺隊怎麼編",
       "basis": "old-todo"
     },
-    "NPCS:2366": {
+    "NPCS:2383": {
       "new": "NPCS:2383",
       "section": "固定 NPC / 10. 傳奇人物",
       "basis": "old-todo"
     },
-    "NPCS:2542": {
+    "NPCS:2559": {
       "new": "NPCS:2559",
       "section": "固定 NPC / 10. 傳奇人物 / 10.8 街上怎麼聽說他們（目擊與傳聞）",
       "basis": "old-todo"
@@ -1051,102 +1051,61 @@
       "basis": "old-todo"
     },
     "DISTRICTS:549": {
-      "new": "DISTRICTS:549",
+      "new": "DISTRICTS:551",
       "section": "各區 / 11. 周邊：地圖的邊緣",
       "basis": "old-todo"
     },
     "DISTRICTS:562": {
-      "new": "DISTRICTS:562",
+      "new": "DISTRICTS:564",
       "section": "各區 / 11. 周邊：地圖的邊緣 / 11.1 外面現在是什麼樣子",
       "basis": "old-todo"
     },
     "DISTRICTS:288": {
-      "new": "DISTRICTS:288",
+      "new": "DISTRICTS:290",
       "section": "各區 / 3. 蜂巢",
       "basis": "old-todo"
     },
     "DISTRICTS:270": {
-      "new": "DISTRICTS:270",
+      "new": "DISTRICTS:272",
       "section": "各區 / 2. 一覽 / 2.1 各區怎麼談論身體",
       "basis": "old-todo"
     },
     "DISTRICTS:318": {
-      "new": "DISTRICTS:318",
+      "new": "DISTRICTS:320",
       "section": "各區 / 4. 四十二番街",
       "basis": "old-todo"
     },
     "DISTRICTS:352": {
-      "new": "DISTRICTS:352",
+      "new": "DISTRICTS:354",
       "section": "各區 / 5. 櫻町",
       "basis": "old-todo"
     },
     "DISTRICTS:385": {
-      "new": "DISTRICTS:385",
+      "new": "DISTRICTS:387",
       "section": "各區 / 6. 冠冕區",
       "basis": "old-todo"
     },
     "DISTRICTS:418": {
-      "new": "DISTRICTS:418",
+      "new": "DISTRICTS:420",
       "section": "各區 / 7. 舊港",
       "basis": "old-todo"
     },
     "DISTRICTS:450": {
-      "new": "DISTRICTS:450",
+      "new": "DISTRICTS:452",
       "section": "各區 / 8. 玻璃岸",
       "basis": "old-todo"
     },
     "DISTRICTS:480": {
-      "new": "DISTRICTS:480",
+      "new": "DISTRICTS:482",
       "section": "各區 / 9. 鏽帶",
       "basis": "old-todo"
     },
     "DISTRICTS:511": {
-      "new": "DISTRICTS:511",
+      "new": "DISTRICTS:513",
       "section": "各區 / 10. 地下層",
       "basis": "old-todo"
     }
   },
   "text_changed": [],
-  "new_segments": [
-    {
-      "ref": "NPCS:2648",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目）"
-    },
-    {
-      "ref": "NPCS:2652",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目） / 小鈴——野良的信差"
-    },
-    {
-      "ref": "NPCS:2657",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目） / 瑞——被救出來的轉換中的人"
-    },
-    {
-      "ref": "NPCS:2662",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目） / 葵——正在轉換的成年人"
-    },
-    {
-      "ref": "NPCS:2667",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目） / 艾格尼絲——黑泉的隨軍修女"
-    },
-    {
-      "ref": "NPCS:2672",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目） / 凌霄——崑崙的師姐"
-    },
-    {
-      "ref": "NPCS:2677",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目） / 森川——ミミ的中之人"
-    },
-    {
-      "ref": "NPCS:2682",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目） / 星見——鎮溺隊的資深隊員"
-    },
-    {
-      "ref": "NPCS:2687",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目） / 鐵蘭——熔爐的冠軍"
-    },
-    {
-      "ref": "NPCS:2692",
-      "section": "固定 NPC / 13. 流竄 AI 任務裡補的人物（第二批，最小條目） / 女僕長——Homemaker 的人形"
-    }
-  ]
+  "new_segments": []
 }

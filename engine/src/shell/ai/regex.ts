@@ -9,10 +9,11 @@
 // scope 是 prompt（只改送給模型的歷史）、display（只改顯示）與 places 是 input（玩家輸入）的正則由用到的地方呼叫 applyRegex（M7-st-chat、介面）。
 // 正則編不過的跳過（不丟錯）；不做內容審查。
 
+import { NET_BEAT_MARK } from '../../core'
 import type { CleanTag, RegexRule } from './promptset'
 
-/** 網內段落的標記（PROMPTS 6.3 節；**暫定**：照 11.1 節 AI 關時戰報的寫法，網內的每一段前面加「〔網〕」）。 */
-export const NET_MARK = '〔網〕'
+/** 網內段落的標記（PROMPTS 6.3 節；**暫定**：照 11.1 節 AI 關時戰報的寫法，網內的每一段前面加「〔網〕」）。和 AI 關著時的戰報（core 的 foldDigest）同一個字。 */
+export const NET_MARK = NET_BEAT_MARK
 
 /** 內建的兩條（PROMPTS 6.8 節）。find 只是給 AI 工坊顯示的；實際做法在 builtinApply。 */
 export const BUILTIN_REGEX: readonly RegexRule[] = [

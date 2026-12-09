@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { BattleToken, BattleUnit, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
+import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG } from '@engine/src'
 import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
@@ -190,7 +190,9 @@ export interface OpinionEndCard {
   /** 結果的四級（major、minor、draw、lost）或 captured（被帶走）、bribed 之類報告自己的 result */
   outcome: string
   summary: string
-  /** 報告每一拍的字 */
+  /** 結束那一份報告的 id（戰役結束之後 opinion.log() 讀它的每一拍；FIX-scene-log） */
+  report: string
+  /** 這一步自己的拍子（收進來的整場經過不列；FIX-scene-log） */
   beats: string[]
   /** 報告變更的每一行（引擎的 k.changes.describe） */
   changes: string[]
@@ -519,7 +521,7 @@ export const useEngine = defineStore('engine', () => {
     const r = reports.find((x) => x.action !== undefined && OPINION_ENDERS.has(x.action))
     if (!r) return
     opinionEnd.value = {
-      seq: ++endSeq, action: r.action ?? '', outcome: r.outcome.result, summary: r.outcome.summary, beats: r.timeline.map((b) => b.text),
+      seq: ++endSeq, action: r.action ?? '', outcome: r.outcome.result, summary: r.outcome.summary, report: r.id, beats: r.timeline.filter((b) => b.tag !== FOLD_TAG).map((b) => b.text),
       changes: describeChanges(game.state, r.changes).filter((l) => l.trim() !== ''), war: warMemo.value ? structuredClone(warMemo.value) : null, launched: (r.launch?.length ?? 0) > 0,
     }
   }
@@ -1193,8 +1195,8 @@ export const useEngine = defineStore('engine', () => {
       ended = x.ended
       return x
     })
-    const fresh = reportsAfter(game.state.reports, before)
-    const end = fresh.find((x) => x.action === 'scene.end')
+    // 結束那一份從這一步回報的報告找：做之前最新的那一則可能已經被收掉了（FIX-scene-log）；找不到才照舊往後找
+    const end = r.reports.find((x) => x.action === 'scene.end') ?? reportsAfter(game.state.reports, before).find((x) => x.action === 'scene.end')
     if (end) sceneEnded.value = structuredClone(end)
     sceneNotices.value = r.notices ?? []
     return { ...r, ended: ended || !!end }
@@ -3839,9 +3841,15 @@ export const useEngine = defineStore('engine', () => {
     /** 結算卡（結束那一份報告收成的）；關掉之後是 null */
     ended: (): OpinionEndCard | null => opinionEnd.value,
     dismissEnded: (): void => { opinionEnd.value = null },
-    /** 這一場開始以來的紀錄：每一份輿論報告的每一拍（引擎報告的 timeline），舊的在前 */
+    /** 這一場開始以來的紀錄：每一份輿論報告的每一拍（引擎報告的 timeline），舊的在前；戰役結束之後是結束那一份的每一拍 */
     log: (): Array<{ id: string; action: string; text: string; tag: string | null }> => {
       void state.value
+      // 戰役結束之後：每一步已經收進結束那一份（FIX-scene-log）；給結算卡那一份的每一拍
+      if (!opinionFx.readWar(game.state)) {
+        const card = opinionEnd.value
+        const end = card ? game.state.reports.find((r) => r.id === card.report) : undefined
+        return end ? end.timeline.map((b, i) => ({ id: `${end.id}.${i}`, action: end.action ?? '', text: b.text, tag: b.tag ?? null })) : []
+      }
       const list = game.state.reports.filter((r) => !r.retracted)
       let from = -1
       for (let i = list.length - 1; i >= 0; i--) if (list[i]!.action === 'opinion.start') { from = i; break }
