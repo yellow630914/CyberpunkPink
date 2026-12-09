@@ -33,7 +33,7 @@ import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
 import { normalizeReward, peopleLines, quoteFound, rewardOutput, rewardPeople } from './rewardFormat'
 import { objectSchema } from './outputSchema'
-import { cleanRequestTags } from './proseTags'
+import { cleanBreakTags, cleanRequestTags } from './proseTags'
 
 const STR = { type: 'string' } as const
 
@@ -375,7 +375,8 @@ function checkProse(raw: unknown, results: string[], max?: number): { ok: true; 
   // 請求用過的標籤（0bo）：殘留的拿掉；整段在講請求的格式（提到 <results> 之類）不是正文，這一次算失敗，走重試或退路，不寫進日誌
   const tags = cleanRequestTags(split.text)
   if (tags.meta) return { ok: false, errors: [META_ERROR] }
-  const text = tags.text
+  // HTML 的換行標籤（<br>、</br>）換成換行（0br；只看標籤的形狀）
+  const text = cleanBreakTags(tags.text).text
   if (!text) return { ok: false, errors: ['正文是空的'] }
   if (max !== undefined && Array.from(text).length > max) return { ok: false, errors: [`正文 ${Array.from(text).length} 字，超過這一格的 ${max} 字`] }
   // 對照：少了哪一行，或沒有交 <covered>，標「沒寫到」。不算失敗、不改任何結果
