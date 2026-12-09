@@ -2,7 +2,7 @@
 // 規格：SITES 17.2 節（小地圖的資料、內建的通用小房間）、17.3 節（路過不會被拉進去）、17.7 節（每一間的曲子）；DATA 9.4 節（kind facility、post）、12 節；AUDIO 2.3 節、第 3 節。
 // 內容一律用測試自帶的最小假資料：一塊 14×5 的街（F1 沒有小地圖、F2 用內建的、F3 用範本 map_t_shop）、一條只有一條路的窄巷、一張 9×6 的店面範本。
 // 街區、設施種類這兩種內容由測試的假功能定義（核心照種類的名字讀，不 import world）；格子用途由假功能 USES 回答。
-// 做完搬到 engine/tests/core/0r-1-core.test.ts。
+// 2026-12-09 0r-1 做完，從 engine/tests/pending/ 搬來。
 
 import { describe, expect, it } from 'vitest'
 import type { Feature, GameState, Kernel, MusicContext, ReportDraft, SpecialMapEntry } from '../../src'

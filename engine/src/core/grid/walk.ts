@@ -11,6 +11,9 @@ import type { GridDir } from './model'
 import { GRID_DIRS, Sheet, genMapProblems, pointKey, sightOf } from './model'
 import { passBlock } from './pass'
 import type { GridCtx, GridEffect, GridKernel, GridSheetCtx } from './registry'
+// 下面兩個模組也 import 這個檔（循環）：只在函式裡呼叫，載入時不用
+import { facilityRoomDef } from './facility'
+import { isBlockMapHere } from './people'
 
 export class GridBlocked extends Error {
   constructor(public readonly reason: string) {
@@ -157,7 +160,23 @@ export function indoorHere(k: GridKernel, state: GameState): boolean {
 }
 
 /**
+ * 尋路要先繞開的店門（SITES 17.3「路過不會被拉進去」；0r；dev/adr/0081 第一節）：站的這一份實例是主角所在街區的那一張（isBlockMapHere）時，
+ * 這一張圖上每個有小地圖（facilityRoomDef 不是 null）、不是終點 to 的 F 格（'x,y'）。不是街區圖是空的。
+ */
+function roomDoors(k: GridKernel, state: GameState, start: { sheet: Sheet; instance: MapInstance }, to: readonly [number, number]): Set<string> {
+  const out = new Set<string>()
+  if (!isBlockMapHere(k, state, start.instance)) return out
+  for (const m of start.sheet.def.cells ?? []) {
+    if (m.mark !== 'F' || (m.at[0] === to[0] && m.at[1] === to[1])) continue
+    if (facilityRoomDef(k, state.location.block, m.id) !== null) out.add(pointKey(m.at[0], m.at[1]))
+  }
+  return out
+}
+
+/**
  * 走一段路：一個方向（走一格），或一個目的地（照最短路一格一格走）。走不過去丟 GridBlocked，附原因。
+ * 走一個目的地、站的是主角所在街區的圖時，先把「有小地圖、不是終點」的店門 F 當成走不過去找一次路，沒有路才照原本的（SITES 17.3；0r）；
+ * 一個方向的一步不繞。進店是 world 在走上 F 時做的（0r-2），核心只負責繞路。
  * 每走進一格：記下看過的格子 → 進格的掛點（監視器、巡邏）→ 連接格換圖 → 這一格的標記。有東西要停（開打、事件）就停在那一格。
  * 回傳一份報告草稿與接著要提交的報告（由呼叫的人照順序提交）。
  */
@@ -172,7 +191,11 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
   if (Array.isArray(to)) {
     // 放行規則拿到的 at 是「從哪一格往那一格走」：尋路時每一格都用它的前一格問（單向的鏈路才認得出從哪一邊來）
     const pass = (x: number, y: number, from?: { x: number; y: number }) => passBlock({ ...start, sheet, at: from ? { ...pos, x: from.x, y: from.y } : pos }, x, y) === null
-    const found = sheet.findPath({ x: pos.x, y: pos.y }, { x: to[0], y: to[1] }, pass)
+    const from = { x: pos.x, y: pos.y }
+    const dest = { x: to[0], y: to[1] }
+    // 路過不被拉進店（0r；SITES 17.3）：有小地圖、不是終點的 F 先當成走不過去找一次；沒有路才照原本的
+    const avoid = roomDoors(k, state, start, to)
+    const found = (avoid.size ? sheet.findPath(from, dest, (x, y, f) => !avoid.has(pointKey(x, y)) && pass(x, y, f)) : null) ?? sheet.findPath(from, dest, pass)
     if (!found) throw new GridBlocked('走不到那裡。')
     path = found.slice(1)
   } else {

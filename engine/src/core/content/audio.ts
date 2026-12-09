@@ -1,7 +1,7 @@
 // L2 內容：聲音的固定槽與兩種內容（dev/work/M7-audio-core.md；dev/adr/0024 D13 與「實作補記：M7-audio-core」；docs/art/AUDIO.md；DATA 第 17 節）。
 //
 // 使用者第四批裁決（DECISIONS「M7 第四批裁決」Q40～Q43）：
-// - 聲音的位置先定好、固定下來：哪個畫面、哪一拍、哪種報告結果、哪種情境放哪一槽，是這個檔裡的固定表（AUDIO_SLOTS、四族、BEAT_SLOTS、ROLL_SLOTS、REPORT_SLOTS、ACTIVITY_MUSIC）。
+// - 聲音的位置先定好、固定下來：哪個畫面、哪一拍、哪種報告結果、哪種情境放哪一槽，是這個檔裡的固定表（AUDIO_SLOTS、五族、BEAT_SLOTS、ROLL_SLOTS、REPORT_SLOTS、ACTIVITY_MUSIC）。
 //   任務或事件的資料不能自己指定播放聲音；世界包只改「一槽放哪個檔」（audio_asset），不帶音檔。
 // - 音效先用合成音（SYNTH_PRESETS）；音樂與環境音的槽先留空（播放層處理空槽）。
 // - 最高準則：玩家匯入的音檔、世界包裡的素材原樣用，只查格式；授權欄不擋（內建資料的授權由資料測試要求）。
@@ -119,10 +119,19 @@ export const AUDIO_SLOTS: readonly AudioSlotDef[] = [
   slot('amb_net', 'amb', 'net', '網內'),
 ]
 
+/**
+ * 每一間設施自己的曲子那一族的對象（0r；SITES 17.7；AUDIO 2.3）：不是內容種類，是街區那一間的 bgm 欄位（block.facilities.<標記>.bgm），
+ * shell 的 audioManifest 另外列舉（所有街區寫過的 bgm）。
+ */
+export const FACILITY_BGM_TARGET = 'facility_bgm'
+
 /** 一族槽：前綴＋某一種內容的 id（例：bgm_d_<區>）。label 裡的 {name} 換成那一筆的名字（沒有名字用 id）。 */
 export interface AudioSlotFamily {
   prefix: string
-  /** 對象是哪一種內容 */
+  /**
+   * 對象是哪一種內容（district、facility_type、district_state）；FACILITY_BGM_TARGET（'facility_bgm'）不是內容種類，
+   * 是街區那一間的 bgm 欄位，shell 的 audioManifest 另外列舉
+   */
   kind: string
   channel: AudioChannel
   group: AudioGroup
@@ -130,12 +139,13 @@ export interface AudioSlotFamily {
 }
 
 /**
- * 四族（對象不當成引用：核心包沒有區；查不到的只是不會出聲，清單上標 orphan。同 ADR 0025 對區的處理）。
+ * 五族（對象不當成引用：核心包沒有區；查不到的只是不會出聲，清單上標 orphan。同 ADR 0025 對區的處理）。
  * 族的前綴不會是任何固定槽的開頭（bgm_d_ 對 bgm_day、bgm_defeat、bgm_deep；bgm_n_ 對 bgm_net）。
  */
 export const AUDIO_SLOT_FAMILIES: readonly AudioSlotFamily[] = [
   { prefix: 'bgm_d_', kind: 'district', channel: 'bgm', group: 'city', label: '在{name}（白天）' },
   { prefix: 'bgm_n_', kind: 'district', channel: 'bgm', group: 'city', label: '在{name}（夜晚；沒有就用這一區白天的或城裡夜晚的）' },
+  { prefix: 'bgm_p_', kind: FACILITY_BGM_TARGET, channel: 'bgm', group: 'place', label: '在{name}（這一間自己的曲子）' },
   { prefix: 'bgm_f_', kind: 'facility_type', channel: 'bgm', group: 'place', label: '站在{name}' },
   { prefix: 'amb_ds_', kind: 'district_state', channel: 'amb', group: 'city', label: '所在的區正在{name}（室外）' },
 ]
@@ -150,7 +160,7 @@ export interface AudioSlotInfo extends AudioSlotDef {
 
 const SLOT_BY_ID = new Map(AUDIO_SLOTS.map((s) => [s.id, s]))
 
-/** 這個 id 是哪一槽：固定的、或四族之一（前綴之後要是 id）；都不是回傳 null。族的 label 的 {name} 換成 id（要名字的用外殼的清單）。 */
+/** 這個 id 是哪一槽：固定的、或五族之一（前綴之後要是 id）；都不是回傳 null。族的 label 的 {name} 換成 id（要名字的用外殼的清單）。 */
 export function audioSlotOf(id: string): AudioSlotInfo | null {
   const fixed = SLOT_BY_ID.get(id)
   if (fixed) return { ...fixed }
@@ -415,7 +425,7 @@ export function audioSrcProblem(src: unknown, at = 'src'): string | null {
 export function audioAssetProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (typeof e.id === 'string' && !audioSlotOf(e.id)) {
-    p.push(`沒有這一槽 ${e.id}（槽是固定的清單 AUDIO_SLOTS，或四族 ${AUDIO_SLOT_FAMILIES.map((f) => `${f.prefix}<${f.kind}>`).join('、')}）`)
+    p.push(`沒有這一槽 ${e.id}（槽是固定的清單 AUDIO_SLOTS，或五族 ${AUDIO_SLOT_FAMILIES.map((f) => `${f.prefix}<${f.kind}>`).join('、')}）`)
   }
   p.push(...closedKeys('', e, ASSET_KEYS))
   if (Array.isArray(e.src)) {

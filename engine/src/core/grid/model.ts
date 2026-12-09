@@ -14,6 +14,8 @@ export const DEFAULT_LEGEND: Record<string, CellKind> = {
   E: 'entry', T: 'target', D: 'data_port', C: 'control', G: 'guard', S: 'camera', K: 'credential', X: 'extract', F: 'facility',
   // 任務區域（地下城式；SITES 第 11 節、dev/adr/0021 W104；M6-sites-core）：遭遇、陷阱、藏貨、安全點
   M: 'lurk', P: 'snare', L: 'cache', R: 'rest_spot',
+  // 設施的小地圖（0r；SITES 17.2）：服務點
+  N: 'post',
   1: 'spot', 2: 'spot', 3: 'spot', 4: 'spot', 5: 'spot', 6: 'spot', 7: 'spot', 8: 'spot', 9: 'spot',
 }
 
@@ -69,6 +71,9 @@ export const CELL_TRAITS: Record<CellKind, CellTraits> = {
   snare: { walk: true, see: true, mark: 'P' },
   cache: { walk: true, see: true, mark: 'L' },
   rest_spot: { walk: true, see: true, mark: 'R' },
+  // ---- 設施的小地圖（0r；SITES 17.2；dev/adr/0081 第一節）：服務點 N（櫃台）。顧店的人站在上面（人可以站在走不上去的格子上）、玩家站到旁邊；
+  // 走不上去、看得穿，和 half_cover 一樣。標記的 post 說這一點站的是誰（現在只有 host）。站上去的事沒有（走不上去），用途掛在顧店的人身上（npcs） ----
+  post: { walk: false, see: true, mark: 'N' },
   // ---- 網內的節點（M3；CYBERSPACE 8.1 節的「節點」表；dev/adr/0018 第五節）：標記用小寫字母，和現實的大寫不撞（C 是現實的控制面板、c 是網內的控制節點）。
   // 鏈路是 floor，不通的地方是 wall；全部看得穿。節點的規則（處理過改成什麼、放行的條件）由 netrun 這類功能註冊，核心只有這十三種的性質 ----
   net_gate: { walk: true, see: true, mark: 'g' },
@@ -315,8 +320,22 @@ const SITE_FORBIDDEN: Record<string, string> = {
   extract: '要地與任務區域的地圖不能畫撤離點（X）：探索會把它當成離開委託副本的出口；要地與任務區域從入口 E 出去。',
 }
 
+/** 設施的小地圖（店裡；SITES 第 17 節；0r）。用它的功能（world、npcs）自己問 isFacilityMapKind。 */
+export const FACILITY_MAP_KINDS: readonly string[] = ['facility']
+/** 這個種類的地圖是不是設施的小地圖。 */
+export const isFacilityMapKind = (kind: unknown): boolean => typeof kind === 'string' && FACILITY_MAP_KINDS.includes(kind)
+
+/** 設施的小地圖每張圖的大小（SITES 17.2；載入檢查的上限）：寬 5～13、高 4～9。 */
+const FACILITY_SHEET_SIZE = { w: [5, 13], h: [4, 9] } as const
+
+/** 設施的小地圖不能畫的格子種類，與原因（一句）。 */
+const FACILITY_FORBIDDEN: Record<string, string> = {
+  facility: '設施的小地圖不能畫設施（F）：人在店裡時 state.location.facility 是街上那一間，同名的標記會讓別的功能以為人站在另一間上。',
+  extract: '設施的小地圖不能畫撤離點（X）：店裡從門口 E 出去。',
+}
+
 export interface SheetCheckOpts {
-  /** 每一張至少要有幾個遭遇點；預設 2（COMMISSION_MAPS 第 1 節），街區地圖、網內的地圖、家與車廂的地圖是 0 */
+  /** 每一張至少要有幾個遭遇點；預設 2（COMMISSION_MAPS 第 1 節），街區地圖、網內的地圖、家、車廂、要地與設施的小地圖是 0 */
   minSpots?: number
 }
 
@@ -342,6 +361,8 @@ function sheetShapeProblems(def: SheetDef, at: string): string[] {
     if (!isGridPoint(m.at)) p.push(`${at}：cells[${i}]（${String(m.id)}）的 at 要是 [x, y] 兩個整數`)
     // 群落居民的門（MarkerDef.rogue_door）：寫了就要是流竄 AI 的 id（非空字串；查不查得到由 colony 的載入檢查管）
     if (m.rogue_door !== undefined && (typeof m.rogue_door !== 'string' || !m.rogue_door.trim())) p.push(`${at}：cells[${i}]（${String(m.id)}）的 rogue_door 要是流竄 AI 的 id（非空字串）`)
+    // 服務點（MarkerDef.post；0r）：寫了就要是非空字串。每一種地圖都查（別的種類寫了只存、不讀）
+    if (m.post !== undefined && (typeof m.post !== 'string' || !m.post.trim())) p.push(`${at}：標記 ${String(m.id)} 的 post 要是非空字串（現在只有 host）`)
   })
   rows('spots').forEach((s, i) => {
     if (!isRecord(s)) return void p.push(`${at}：spots[${i}] 要是物件`)
@@ -418,17 +439,37 @@ export function specialMapProblems(e: Record<string, unknown>): string[] {
   const ids = sheets.map((s) => s?.id)
   if (new Set(ids).size !== ids.length) p.push('sheets 的 id 不能重複')
   const site = isSiteMapKind(e.kind)
-  const opts: SheetCheckOpts = isStreetMapKind(e.kind) || isNetMapKind(e.kind) || isHomeMapKind(e.kind) || isRideMapKind(e.kind) || site ? { minSpots: 0 } : {}
-  for (const s of sheets) {
+  const facility = isFacilityMapKind(e.kind)
+  const opts: SheetCheckOpts = isStreetMapKind(e.kind) || isNetMapKind(e.kind) || isHomeMapKind(e.kind) || isRideMapKind(e.kind) || site || facility ? { minSpots: 0 } : {}
+  const drawnKinds = (s: SheetDef): Set<CellKind | undefined> => {
+    const legend = { ...DEFAULT_LEGEND, ...(s.legend ?? {}) }
+    return new Set(s.layout.flatMap((row) => [...row].map((ch) => legend[ch])))
+  }
+  sheets.forEach((s, i) => {
     const own = sheetProblems(s, ids as string[], opts)
     p.push(...own)
     // 要地與任務區域：不能畫設施與撤離點（每一種一張圖一句）
     if (site && !own.length) {
-      const legend = { ...DEFAULT_LEGEND, ...(s.legend ?? {}) }
-      const drawn = new Set(s.layout.flatMap((row) => [...row].map((ch) => legend[ch])))
+      const drawn = drawnKinds(s)
       for (const [kind, why] of Object.entries(SITE_FORBIDDEN)) if (drawn.has(kind)) p.push(`sheets/${s.id}：${why}`)
     }
-  }
+    // 設施的小地圖（0r；SITES 17.2）：每張圖的大小、不能畫設施與撤離點
+    if (facility && !own.length) {
+      const [w, h] = s.size
+      if (w < FACILITY_SHEET_SIZE.w[0] || w > FACILITY_SHEET_SIZE.w[1] || h < FACILITY_SHEET_SIZE.h[0] || h > FACILITY_SHEET_SIZE.h[1]) {
+        p.push(`sheets/${s.id}：設施的小地圖每張圖寬 5～13、高 4～9（現在是 ${w}×${h}）`)
+      }
+      const drawn = drawnKinds(s)
+      for (const [kind, why] of Object.entries(FACILITY_FORBIDDEN)) if (drawn.has(kind)) p.push(`sheets/${s.id}：${why}`)
+    }
+    // 第一張圖（進門站的那一張）：門口與顧店的服務點。這兩句不等 sheetProblems 沒問題才查：沒有門口時 sheetProblems 已經報「走不進來」，
+    // 這裡再說清楚是設施的小地圖要的；只讀得到的標記（cells 不是陣列、某一筆不是物件就跳過那一筆）
+    if (facility && i === 0 && isRecord(s)) {
+      const cells = (Array.isArray(s.cells) ? s.cells : []).filter((m) => isRecord(m))
+      if (!cells.some((m) => m.mark === 'E')) p.push(`sheets/${String(s.id)}：設施的小地圖的第一張圖至少要有一個門口（E）`)
+      if (!cells.some((m) => m.mark === 'N' && m.post === 'host')) p.push(`sheets/${String(s.id)}：設施的小地圖的第一張圖至少要有一個寫了 "post": "host" 的服務點（N）`)
+    }
+  })
   return p
 }
 

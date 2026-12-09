@@ -10,13 +10,15 @@ import type { Kernel } from '../../core/kernel'
 import type { Change, GameState, Report, SegmentId, TimelineBeat } from '../../core/types'
 import type { AudioAssetEntry, AudioChannel, AudioGroup, AudioLicense, AudioLoop, AudioRule, BeatSlotSplit, ReportCueOn } from '../../core/content/audio'
 import {
-  ACTIVITY_MUSIC, AUDIO_ASSET_KIND, AUDIO_GROUPS, AUDIO_SLOTS, AUDIO_SLOT_FAMILIES, BEAT_SLOTS, REPORT_SLOTS, ROLL_SLOTS, SYNTH_PREFIX,
+  ACTIVITY_MUSIC, AUDIO_ASSET_KIND, AUDIO_GROUPS, AUDIO_SLOTS, AUDIO_SLOT_FAMILIES, BEAT_SLOTS, FACILITY_BGM_TARGET, REPORT_SLOTS, ROLL_SLOTS, SYNTH_PREFIX,
   audioRuleOf, audioSlotOf, familySlotId, isBattleEvent,
 } from '../../core/content/audio'
+import type { ContentRegistry } from '../../core/content/registry'
 import { modeOf } from '../../core/battle/rules'
 import { districtStatesAt, isStandingState } from '../../core/rules/district'
 import { segmentOf } from '../../core/util/time'
-import { compareText } from '../../core/util/compare'
+import { compareNatural, compareText } from '../../core/util/compare'
+import { isId, isRecord } from '../../core/util/sanitize'
 
 // ---- 音效提示 ----
 
@@ -129,6 +131,8 @@ export interface MusicContext {
   facility: string | null
   /** 所在設施的種類：條件 at_facility 問出來的（照設施種類的 id，第一個對到的）；沒有人登記這個條件是 null */
   facility_type: string | null
+  /** 這一間設施自己的曲子（block.facilities[標記].bgm；SITES 17.7；不是 id 格式、沒寫、不在設施上是 null） */
+  facility_bgm: string | null
   /** 在自己的住處（條件 at_home；沒有人登記是 false） */
   home: boolean
   segment: SegmentId
@@ -169,6 +173,13 @@ export function musicContextOf(k: Kernel, state: GameState, o: { title?: boolean
     const types = k.content.list('facility_type').map((t) => t.id).sort(compareText)
     facilityType = types.find((t) => asks(k, state, { kind: 'at_facility', types: [t] })) ?? null
   }
+  // 這一間自己的曲子（0r；SITES 17.7）：街區照內容種類的名字讀（核心與外殼都不 import world）
+  let facilityBgm: string | null = null
+  if (loc.block && loc.facility) {
+    const facilities = k.content.get<{ id: string; facilities?: unknown }>('block', loc.block)?.facilities
+    const f = isRecord(facilities) ? facilities[loc.facility] : undefined
+    if (isRecord(f) && isId(f.bgm)) facilityBgm = f.bgm
+  }
   const segment = segmentOf(state.time, k.timeRules)
   let states: string[] = []
   try {
@@ -185,6 +196,7 @@ export function musicContextOf(k: Kernel, state: GameState, o: { title?: boolean
     block: loc.block ?? null,
     facility: loc.facility ?? null,
     facility_type: facilityType,
+    facility_bgm: facilityBgm,
     home: asks(k, state, { kind: 'at_home' }),
     segment,
     night: rule.night_segments.includes(segment),
@@ -205,7 +217,8 @@ const uniq = (list: string[]): string[] => [...new Set(list)]
 
 /**
  * 情境 → 候選的槽（docs/art/AUDIO.md 第 3 節；工單第 3 節的順序）：
- * 標題 → 戰鬥（首領、內海、現實；不往外找）→ 活動（越內層越先，stop 的不再往外找；被別的活動 over 的不問）→ 地點（住處、設施種類、區與夜晚、城裡）。
+ * 標題 → 戰鬥（首領、內海、現實；不往外找）→ 活動（越內層越先，stop 的不再往外找；被別的活動 over 的不問）→
+ * 地點（住處、這一間自己的曲子、設施種類、區與夜晚、城裡；AUDIO 第 3 節第 4 點）。
  * 環境音：內海的戰鬥與網內的活動是 amb_net；其餘照地點（室內 amb_indoor；室外照區域狀態、夜晚、城裡）。
  */
 export function musicFor(k: Kernel, ctx: MusicContext): MusicPick {
@@ -241,6 +254,7 @@ export function musicFor(k: Kernel, ctx: MusicContext): MusicPick {
   }
   if (!bgmDone) {
     if (ctx.home) bgm.push('bgm_home')
+    if (ctx.facility_bgm) bgm.push(familySlotId('bgm_p_', ctx.facility_bgm))
     if (ctx.facility_type) bgm.push(familySlotId('bgm_f_', ctx.facility_type))
     const d = ctx.district
     if (d && ctx.night) bgm.push(familySlotId('bgm_n_', d), 'bgm_night', familySlotId('bgm_d_', d), 'bgm_day')
@@ -302,7 +316,7 @@ export interface AudioCredit {
 }
 
 export interface AudioManifest {
-  /** 每一槽：固定槽照 AUDIO_SLOTS 的順序，接著四族（照族的順序、對象的 id） */
+  /** 每一槽：固定槽照 AUDIO_SLOTS 的順序，接著五族（照族的順序、對象的 id） */
   slots: AudioSlotView[]
   /** 預載群組 → 槽 id */
   groups: Record<AudioGroup, string[]>
@@ -327,6 +341,28 @@ function assetView(e: AudioAssetEntry, channel: AudioChannel): AudioAsset {
   }
 }
 
+const nameOr = (name: unknown, id: string): string => (typeof name === 'string' && name.trim() ? name : id)
+
+/**
+ * 每一間設施自己的曲子那一族的對象（0r；SITES 17.7）：所有街區（照 id 排）的 facilities（照標記的自然順序：F2 在 F10 前面）裡寫了合格 bgm（id 格式）的，
+ * 曲子 id → 第一間寫了它的店名（沒有店名用曲子 id）。沒有街區這種內容是空的。
+ */
+function facilityTunes(content: ContentRegistry): Map<string, string> {
+  const out = new Map<string, string>()
+  if (!content.hasKind('block')) return out
+  const blocks = content.list<{ id: string; facilities?: unknown }>('block').slice().sort((a, b) => compareText(a.id, b.id))
+  for (const b of blocks) {
+    if (!isRecord(b.facilities)) continue
+    const facilities = b.facilities
+    for (const marker of Object.keys(facilities).sort(compareNatural)) {
+      const f = facilities[marker]
+      if (!isRecord(f) || !isId(f.bgm) || out.has(f.bgm)) continue
+      out.set(f.bgm, nameOr(f.name, f.bgm))
+    }
+  }
+  return out
+}
+
 /** 每一槽、素材、預載群組、總設定、製作名單（給播放層與設定頁）。唯讀。 */
 export function audioManifest(k: Kernel): AudioManifest {
   const content = k.content
@@ -338,12 +374,11 @@ export function audioManifest(k: Kernel): AudioManifest {
   const slots: AudioSlotView[] = AUDIO_SLOTS.map((s) => view(s.id, s.channel, s.group, s.label))
   const assets = content.list<AudioAssetEntry>(AUDIO_ASSET_KIND)
   for (const f of AUDIO_SLOT_FAMILIES) {
-    const targets = new Map<string, string>()
-    if (content.hasKind(f.kind)) {
-      for (const t of content.list(f.kind)) {
-        const name = (t as { name?: unknown }).name
-        targets.set(t.id, typeof name === 'string' && name.trim() ? name : t.id)
-      }
+    let targets = new Map<string, string>()
+    // 每一間自己的曲子不是內容種類：從街區那一間的 bgm 欄位列舉
+    if (f.kind === FACILITY_BGM_TARGET) targets = facilityTunes(content)
+    else if (content.hasKind(f.kind)) {
+      for (const t of content.list(f.kind)) targets.set(t.id, nameOr((t as { name?: unknown }).name, t.id))
     }
     const ids = new Set<string>(targets.keys())
     // 有素材、對象卻查不到的（世界包寫了別的區）：照列，標 orphan

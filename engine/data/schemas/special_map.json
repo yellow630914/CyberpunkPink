@@ -1,6 +1,6 @@
 {
   "kind": "special_map",
-  "description": "地圖（DATA 9.3；COMMISSION_MAPS 第 1 節；core/grid/model.ts 的 specialMapProblems）：一份地圖一筆，裡面一到幾張圖（sheets）。街區、網內、家、車廂、要地、任務區域、委託副本都用它；kind 決定它屬於哪個世界（block、bridge、subnet、maze、wreck、deep、evergleam、home、ride、site、area，或委託副本的模板種類）。validate 會檢查每一張圖的版面、標記與版面對得上、每個標記與地板從入口走得到。",
+  "description": "地圖（DATA 9.3；COMMISSION_MAPS 第 1 節；core/grid/model.ts 的 specialMapProblems）：一份地圖一筆，裡面一到幾張圖（sheets）。街區、網內、家、車廂、要地、任務區域、設施的小地圖（店裡）、委託副本都用它；kind 決定它屬於哪個世界（block、bridge、subnet、maze、wreck、deep、evergleam、home、ride、site、area、facility，或委託副本的模板種類）。validate 會檢查每一張圖的版面、標記與版面對得上、每個標記與地板從入口走得到。",
   "x-cpp": {
     "category": "world",
     "group": "地圖",
@@ -34,7 +34,7 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "種類",
-        "help": "模板的種類：block、bridge、subnet、maze、wreck、deep、evergleam、home、ride、site、area，或委託副本的模板（office_small、club……）。"
+        "help": "模板的種類：block、bridge、subnet、maze、wreck、deep、evergleam、home、ride、site、area、facility（店裡），或委託副本的模板（office_small、club……）。"
       }
     },
     "size": {
@@ -132,7 +132,7 @@
             "minItems": 1,
             "x-cpp": {
               "label": "版面",
-              "help": "一列一個字串、一格一個字元，列數等於高、每列的長度等於寬。#牆 .地板 +門 E入口 T目標 G守衛 C控制 D資料埠 S攝影機 K憑證 X撤離 F設施 O掩體 o半掩體 1～9遭遇點。",
+              "help": "一列一個字串、一格一個字元，列數等於高、每列的長度等於寬。#牆 .地板 +門 E入口 T目標 G守衛 C控制 D資料埠 S攝影機 K憑證 X撤離 F設施 N服務點 O掩體 o半掩體 1～9遭遇點。",
               "widget": "json"
             }
           },
@@ -325,6 +325,14 @@
                   "x-cpp": {
                     "label": "流竄 AI 的門",
                     "help": "群落居民的門：住在這扇門後面的流竄 AI 的 id。"
+                  }
+                },
+                "post": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "服務點",
+                    "help": "設施的小地圖：這一點站的是誰。現在只有 host（顧店的人）；只寫在 N 上。"
                   }
                 },
                 "rogue_spot": {
@@ -788,7 +796,8 @@
                 3
               ],
               "mark": "C",
-              "name": "控制面板"
+              "name": "控制面板",
+              "post": "host"
             }
           ],
           "spots": [

@@ -65,7 +65,7 @@ function stateIn(k: Kernel, o: { district?: string; block?: string; facility?: s
 }
 
 const ctxOf = (o: Partial<MusicContext> = {}): MusicContext => ({
-  title: false, activities: [], battle: null, district: null, block: null, facility: null, facility_type: null, home: false,
+  title: false, activities: [], battle: null, district: null, block: null, facility: null, facility_type: null, facility_bgm: null, home: false,
   segment: 'morning', night: false, district_states: [], ...o,
 })
 

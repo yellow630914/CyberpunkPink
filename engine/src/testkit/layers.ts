@@ -385,7 +385,7 @@ export function checkActionModes(files: Record<string, string>): M3Violation[] {
  * 地圖的處理函式一開頭「先看是哪一個世界的地圖」用的函式（M3：網內與迷宮館；M6-people-core：街區、家、車廂與「主角所在街區的地圖」；dev/adr/0023 P13）。
  * 訊息照這張表列出來。
  */
-export const GRID_GUARD_FUNCTIONS = ['isNetMapKind', 'inRun', 'hereOf', 'isMazeInstance', 'isStreetMapKind', 'isHomeMapKind', 'isRideMapKind', 'isBlockMapHere'] as const
+export const GRID_GUARD_FUNCTIONS = ['isNetMapKind', 'inRun', 'hereOf', 'isMazeInstance', 'isStreetMapKind', 'isHomeMapKind', 'isRideMapKind', 'isBlockMapHere', 'isFacilityMapKind', 'inFacilityRoom'] as const
 const GRID_GUARD = new RegExp(`\\b(?:${GRID_GUARD_FUNCTIONS.join('|')})\\s*\\(`)
 const GRID_HOOKS = /\bk\.grid\.(onEnter|usesOf|onMark|peopleOn)\s*\(/g
 /** 一定受檢的功能（M3）：netrun、maze、explore。 */
@@ -441,7 +441,8 @@ function splitArgs(args: string): string[] {
 
 /**
  * 地圖的處理函式（k.grid 的 onEnter、usesOf、onMark、peopleOn）一開頭就先看這是哪一個世界的地圖：現實的街區與房間、還是網內的生成地圖
- * （GRID_GUARD_FUNCTIONS：isNetMapKind、這一趟的行程 inRun、迷宮館的 hereOf／isMazeInstance、isStreetMapKind、isHomeMapKind、isRideMapKind、isBlockMapHere）。
+ * （GRID_GUARD_FUNCTIONS：isNetMapKind、這一趟的行程 inRun、迷宮館的 hereOf／isMazeInstance、isStreetMapKind、isHomeMapKind、isRideMapKind、isBlockMapHere、
+ * 設施的小地圖的 isFacilityMapKind／inFacilityRoom）。
  * 不先看的話，同一個功能的處理函式會在另一個世界的地圖上作用（「誰站在這張圖上」會把人放到別人的地圖上）。
  * 看的範圍：處理函式的前 600 個字；處理函式只是呼叫同一個功能裡的另一個函式時（例：usesOf(OWNER, (ctx, m) => usesAt(k, ctx, m))），看那個函式的前 600 個字。
  * features 是要查的功能（資料夾名字；沒給是 gridGuardFeatures(files)：netrun、maze、explore 加上註冊 peopleOn 的功能）；

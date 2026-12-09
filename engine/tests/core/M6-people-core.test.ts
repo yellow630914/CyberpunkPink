@@ -524,11 +524,11 @@ describe('格甲一 9：testkit 的 standOn、meet、peopleOf 與分層檢查的
     expect(gridGuardFeatures(files)).toEqual(['netrun', 'maze', 'explore', 'zz_people'])
   })
 
-  it('分層檢查的反例：註冊 peopleOn 卻沒先守門會被抓（訊息列出八個守門函式）；先看了 isBlockMapHere、isRideMapKind 的不算', () => {
+  it('分層檢查的反例：註冊 peopleOn 卻沒先守門會被抓（訊息列出十個守門函式；最後兩個是 0r-1 加的）；先看了 isBlockMapHere、isRideMapKind 的不算', () => {
     const reg = (handler: string) => ({ 'features/zz_people/index.ts': `export function install(k: Kernel) {\n  k.grid.peopleOn(OWNER, ${handler})\n}\n` })
     const bad = checkGridWorldGuards(reg('(ctx) => {\n    return listPeople(ctx)\n  }'), ['zz_people'])
     expect(bad.map((v) => v.rule)).toEqual(['grid-world'])
-    expect(bad[0]!.message).toBe('features/zz_people/index.ts：k.grid.peopleOn 的處理函式一開頭沒有先看是哪個世界的地圖（isNetMapKind、inRun、hereOf、isMazeInstance、isStreetMapKind、isHomeMapKind、isRideMapKind、isBlockMapHere 其中一個）')
+    expect(bad[0]!.message).toBe('features/zz_people/index.ts：k.grid.peopleOn 的處理函式一開頭沒有先看是哪個世界的地圖（isNetMapKind、inRun、hereOf、isMazeInstance、isStreetMapKind、isHomeMapKind、isRideMapKind、isBlockMapHere、isFacilityMapKind、inFacilityRoom 其中一個）')
     expect(checkGridWorldGuards(reg('(ctx) => {\n    if (!isBlockMapHere(ctx.k, ctx.state, ctx.instance)) return []\n    return listPeople(ctx)\n  }'), ['zz_people'])).toEqual([])
     expect(checkGridWorldGuards(reg('(ctx) => {\n    if (!isRideMapKind(ctx.map.kind)) return []\n    return []\n  }'), ['zz_people'])).toEqual([])
     // 不給功能清單時用 gridGuardFeatures：註冊 peopleOn 的功能自動受檢（它的 usesOf 也一起查）

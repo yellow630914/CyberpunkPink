@@ -153,4 +153,14 @@ const found = (avoid.size ? sheet.findPath(from, dest, (x, y, f) => !avoid.has(p
 
 ## 回報
 
-（做完寫在這裡）
+2026-12-09，cpp-architect（總指揮指定）。做完；驗收測試 22 條全過，已搬到 `engine/tests/core/0r-1-core.test.ts`。
+
+- 改的檔：`engine/src/core/types/grid.ts`、`core/grid/model.ts`、`core/grid/walk.ts`、`core/grid/index.ts`、新檔 `core/grid/facility.ts`、`core/content/audio.ts`、`shell/audio/index.ts`、`testkit/layers.ts`（`GRID_GUARD_FUNCTIONS` 與它的說明註解）、`engine/data/schemas/special_map.json`、`dev/invariants.md`（2758～2762 的「哪裡驗」，2758 的「整份」改「第一張圖」）、dev/adr/0081 文末「實作補記：0r-1」。
+- 既有測試改的地方：`tests/shell/M7-audio-core.test.ts` 第 68 行（`facility_bgm: null`，照工單）；工單沒列、跟著改的三處：`tests/core/grid.test.ts` 第 42 行（預設圖例多 `N`）、`tests/whitebox/grid.whitebox.test.ts` 第 104～107 行（「標記格走得上去」除外 `post`，另驗 `post` 的性質）、`tests/core/M6-people-core.test.ts` 第 527、531 行（守門訊息列十個函式）。欄位表的範例 2 的 C1 多寫 `"post": "host"`（一致性檢查要範例寫到每一個欄位）。
+- 和工單不同：第一張圖的門口與 `post: host` 兩句不等版面檢查過關就查（沒有門口時 `sheetProblems` 先報「走不進來」，照工單那一句出不來，驗收測試要它）；`bgm_p_` 有素材、沒人寫那首曲子時照其他族標 `orphan`；`roomDoors` 寫在 walk.ts 不匯出（walk↔facility↔people 模組循環，只在函式裡用）；`facilityRoomDef` 的參數型別寫 `Pick<GridKernel, 'content'>`；多匯出常數 `FACILITY_BGM_TARGET`。細節見 ADR 0081「實作補記：0r-1」。
+- 測試：相關 16 個檔（grid、grid-m2、grid-m3、mapgen、seams-m5、sites-core-m6、M6-people-core、layers、grid 白箱、M2-world、M7-world-gaps、M7-audio-core、M7-audio-data、schemas、invariants-doc、0r-1-core）630 條全過；另跑 M7-engine-E、M6-people-ride-home 也過。`npx tsc --noEmit` 和開工前一樣是 4 個既有錯誤（`tests/long/formal-full-game.test.ts` 3 個、`tests/probe/commission-defeat.probe.test.ts` 1 個），沒有新增。`python3 tools/docs/check.py` 0 個問題。沒跑整套。
+- 介面：`ui/tests/fix/FIX-ui-3.test.ts` 還紅 1 條：`post` 在「委託」那一種畫法（`ui/src/lib/commissionView.ts` 的 `mapCell`）落到 `default` 變成 `fac`（看起來走得過去）；0r-4 第 1 步只改了 `worldView.ts` 的 `BLOCKED_CELL` 與 `GridMap.vue`，`mapCell` 那一串 `case 'water': … case 'furniture':` 要再加 `case 'post':`（介面的檔，這張不碰）。
+
+## 總指揮審定（2026-12-09）
+
+收下。和工單不同的四點都同意，第 1 點（沒有門口的店報兩句）保留。FIX-ui-3 那條紅燈由總指揮補上 `ui/src/lib/commissionView.ts` 的 `case 'post':`，ui 的 FIX-ui-3 加 world 共 84 條全過。SC-contact 同時改了 dev/invariants.md，等它交回後一起提交。
