@@ -11,6 +11,8 @@ import { shopsAt, stockOf } from '../../src/features/trade/model'
 import { checkout, planCheckout } from '../../src/features/trade/checkout'
 import { jobsHere } from '../../src/features/work/view'
 import { shift } from '../../src/features/work'
+import { exploreFeature } from '../../src/features/explore'
+import { markerByMark } from '../../src/testkit/steps'
 import { engage, partyUnit, passTime, stateHash, surrender, walkTo } from '../../src/testkit'
 import { rosterView } from '../../src/features/roster'
 import { fightOut } from '../../src/testkit/scenarios'
@@ -21,6 +23,7 @@ import { acceptDefeat, defeatOf } from '../../src/features/defeat'
 import { chooseOption, eventView } from '../../src/features/director'
 import { sceneRawOf } from '../../src/features/scene'
 import { nearbyPeople } from '../../src/features/npcs/nearby'
+import { interactInput, interactions, meetNpc } from '../../src/features/npcs'
 import { resolveReport } from '../../src/core/state/fold'
 import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
 import { draftFor, len, proseOf } from './flow'
@@ -38,6 +41,8 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
     const notes = [
       ...p.findings.map((f) => `【${f.kind}】［${f.step}］${f.text}`),
       `帳本 token ${u.ledger}；日誌（logUsage）記的 ${u.log}`,
+      `帳本照任務：${Object.entries(ledger.rows.reduce((m, r) => { m[r.task] = (m[r.task] ?? 0) + r.input + r.output + r.cacheRead + r.cacheWrite; return m }, {} as Record<string, number>)).map(([k, v]) => `${k} ${v}`).join('、')}`,
+      `日誌照動作：${Object.entries(p.g.state.reports.reduce((m, r) => { const t = r.narration?.usage; if (t) m[r.action ?? r.kind] = (m[r.action ?? r.kind] ?? 0) + t.input + t.output + t.cacheRead + t.cacheWrite; return m }, {} as Record<string, number>)).map(([k, v]) => `${k} ${v}`).join('、')}`,
       ...p.notes,
     ]
     writeLedger('formal-game', ledger, { title: `0s 正式世界一整局（${ORIGIN}，種子 ${SEED}）`, steps: p.route, notes })
@@ -191,8 +196,14 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
         return true
       }
       if (!g.battle && face?.post) { walkTo(g, face.post); await P.clear() }
-      if (!g.battle) engage(g)
-      const won = await fight()
+      if (!g.battle && readRun(g.state)?.step === 'play') engage(g)
+      let won = await fight()
+      for (let n = 0; n < 3 && won && readRun(g.state)?.step === 'play' && face?.goal; n++) {
+        walkTo(g, face.goal.at); await P.clear(); won = await fight()
+        if (face.goal.kind === 'take' && readRun(g.state)?.step === 'play') { try { await P.narrate(() => exploreFeature.useHere(g.k, g.state, 'take'), '拿目標') } catch (e) { P.note(`拿目標：${(e as Error).message}`) } }
+        const exit = markerByMark(g, 'X'); if (exit) { walkTo(g, exit); await P.clear() }
+        break
+      }
       P.note(`第一階段 ${won ? '贏' : '輸'}；委託狀態 ${jobOf(g.state, jobId)?.status}`)
       if (defeatOf(g.state)) await P.clear()
     })
@@ -237,9 +248,15 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
       P.note(`名冊：${mates.join('、') || '無'}`)
       const who = near[0]?.id ?? mates[0]
       if (!who) throw new Error('找不到可以調情的對象')
-      const b = await g.sceneBegin({ action: { kind: 'flirt', text: '靠過去，低聲說今晚不想一個人回去', target: who } } as never)
-      const b2 = await P.sceneSettle(b, '調情')
-      P.note(`調情（${who}）：${b2.status}；進場景 ${b.started === true ? '是' : '否'}${b.reason ? `；${b.reason}` : ''}`)
+      // 照介面：還不認識的人先「認識」（meetNpc，變成角色），再聊天、再誘惑（npc_seduce；走成人路由與 scene_gate）
+      if (!g.state.actors[who]) await P.narrate(() => meetNpc(g.k, g.state, who), '認識')
+      const ia = interactions(g.k, g.state, who)
+      P.note(`互動：${ia.map((x) => `${x.kind}${x.reason ? `(擋:${x.reason})` : ''}`).join('、')}`)
+      const chat = await P.act(interactInput(g.k, g.state, 'npc_chat', who, { text: '問她在這一帶住多久了，最近有沒有什麼新鮮事' }) as never, '聊天')
+      P.note(`聊天：${chat.status}；鏈步驟 ${chat.run.steps.map((s) => `${s.id}:${s.status}`).join(' ')}`)
+      const sd = await P.act(interactInput(g.k, g.state, 'npc_seduce', who, { text: '靠過去，低聲說今晚不想一個人回去' }) as never, '誘惑')
+      P.note(`誘惑：${sd.status}；鏈步驟 ${sd.run.steps.map((s) => `${s.id}:${s.status}`).join(' ')}；進場景 ${sceneRawOf(g.state) ? '是' : '否'}`)
+      const b = { reason: sd.reason }
       if (!sceneRawOf(g.state)) {
         P.find('note', `scene_gate 沒讓進場（${b.reason ?? ''}），改用 sceneBegin 直接開（介面的開場面板路徑）`)
         const d = await P.sceneSettle(await g.sceneBegin({ with: [who], nature: 'mutual', mode: 'simple', place_kind: 'private' } as never), '直接開場')
