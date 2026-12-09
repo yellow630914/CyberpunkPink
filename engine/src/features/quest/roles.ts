@@ -5,8 +5,8 @@
 // 那一筆整筆略過，不報錯（事件的規則，director/tokens.ts 的 settleTokens）。quest 不 import director（L6 之間不互相 import）：問掛點只要 k.hooks，換代號的函式在核心。
 // 只認 $pc 與 $pc.<屬性>：任務沒有登場角色與觸發點的代號，別的 $ 字串（feed、later 的句子）原樣留著。
 
-import type { Effect, GameState, Kernel } from '../../core'
-import { fillPlaceholders, isRecord } from '../../core'
+import type { Change, Effect, GameState, Kernel } from '../../core'
+import { clone, fillPlaceholders, isRecord } from '../../core'
 
 const ATTR_KEY = /^[a-z][a-z0-9_]*$/
 /** 主角代號：整個字串剛好是 $pc 或 $pc.<屬性>，或結尾是 _$pc.<屬性>（旗標名、計數器名）。 */
@@ -67,4 +67,37 @@ export function causeOfOption(state: GameState, label: string | null | undefined
   const name = (state.pc ? state.actors[state.pc]?.name : undefined) ?? ''
   const text = (name !== '' ? label.replace(/\$pc(?![a-z0-9_])/g, name) : label).trim()
   return text !== '' ? text : undefined
+}
+
+/** 場景設定裡列出的人（with、circles 的每個字串；去重、保留順序）。 */
+function peopleOf(setup: Record<string, unknown>): string[] {
+  const out: string[] = []
+  const add = (v: unknown): void => { if (typeof v === 'string' && v !== '' && !out.includes(v)) out.push(v) }
+  if (Array.isArray(setup.with)) setup.with.forEach(add)
+  if (Array.isArray(setup.circles)) for (const c of setup.circles) if (Array.isArray(c)) c.forEach(add)
+  return out
+}
+
+/**
+ * 任務點帶的成人場景要開場時的設定（DATA 14.4、第 4 節 circles；0br）：
+ * ① `$pc` 換成主角的 id（只認 $pc，和事件的 circles 同一套；整個字串剛好是 $pc 才換）；
+ * ② 場景要求對象已經在場（state.actors）；固定的 NPC 還沒變成角色時，問掛點 director.cast（spec { npc: id }，和事件指定固定 NPC 同一條路；npcs 回答）請他到場，
+ *    回傳的 actor.add 變更排在這份報告裡（場景開場時他已經在）。問不到的（查不到這個人）原樣留著，由場景自己擋並說原因。
+ * quest 不 import npcs、scene：只問掛點；不改傳進來的。
+ */
+export function sceneSetupOf(k: Pick<Kernel, 'hooks'>, state: GameState, scene: Record<string, unknown>, quest: string): { setup: Record<string, unknown>; changes: Change[] } {
+  const setup = fillPlaceholders(clone(scene), { pc: state.pc ?? 'pc' })
+  const changes: Change[] = []
+  const made = new Set<string>()
+  for (const id of peopleOf(setup)) {
+    if (id === state.pc || Object.hasOwn(state.actors, id) || made.has(id)) continue
+    for (const { result } of k.hooks.run('director.cast', { state, event: `quest:${quest}`, role: 'scene', spec: { npc: id } })) {
+      const r = result as { actor?: unknown; changes?: Change[] } | undefined
+      if (!r || r.actor !== id) continue
+      changes.push(...clone(r.changes ?? []))
+      made.add(id)
+      break
+    }
+  }
+  return { setup, changes }
 }

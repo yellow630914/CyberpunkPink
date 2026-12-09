@@ -26,7 +26,7 @@ import { blockedFlags, nodeBlocked } from './exclusive'
 import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
-import { causeOfOption, settlePcTokens } from './roles'
+import { causeOfOption, sceneSetupOf, settlePcTokens } from './roles'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
@@ -250,7 +250,10 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   if (isRecord(scene) && k.activity.get('scene') && tagsAllowed(run.work.rules, [...l.c.tags, ...(opt?.tags ?? [])]) && sceneWhen(scene.when, branch)) {
     // 起因（0o 後續）：玩家選的那個選項的文字放進場景的 origin.ext.cause，開場的交代照它寫；任務點直接帶的（沒選項）或選項沒字就不帶，開場退回任務名
     const cause = causeOfOption(run.work, opt?.label)
-    run.launch.push({ kind: 'scene', setup: clone(scene), origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id, ...(cause !== undefined ? { cause } : {}) } } })
+    // 場景的對象：$pc 換成主角的 id（和事件一樣）；固定的 NPC 還不是角色時先經 director.cast 請他到場，變更排在這份報告裡（場景要求對象已經在場）
+    const setup = sceneSetupOf(k, run.work, scene, qid)
+    run.apply(setup.changes)
+    run.launch.push({ kind: 'scene', setup: setup.setup, origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id, ...(cause !== undefined ? { cause } : {}) } } })
   }
   return { ending }
 }

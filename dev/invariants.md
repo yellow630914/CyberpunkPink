@@ -4167,3 +4167,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/shell/0bq-prose-language.test.ts`。
 
 | 2858 | **每個會寫出玩家看得到的字的任務，execution 最後一條是同一句 `LANGUAGE_RULE`**（時間、動作、狀語也用 `{{language}}`）；預設資料與程式退路都有，資料檔的字和常數一字不差；只調給 AI 的規則，不偵測、不改寫 AI 的輸出，帶英文的正文照樣原樣收 | PROMPTS.md 6.2 節；最高準則 | `tests/shell/0bq-prose-language.test.ts` |
+
+## 0br（任務的成人場景對象到場；正文的 HTML 換行標籤；dev/work/0br-quest-scene-target.md；不變式 2859～2860）
+
+測試在 `engine/tests/features/0br-quest-scene-target.test.ts`、`engine/tests/shell/0br-break-tags.test.ts`。
+
+| 2859 | **任務點開成人場景前，`$pc` 換成主角的 id，`with`／`circles` 裡還不是角色的固定 NPC 由 `director.cast` 請到場**（不重複請、已在場的不問；請不到的原樣留著由場景擋並說原因）；轉換器對沒寫 circles／with／solo 的任務場景補 `[['$pc', 這條線的人]]` | DATA.md 14.4 節；BOND_QUESTS 1.3 節 | `tests/features/0br-quest-scene-target.test.ts` |
+| 2860 | **AI 正文裡的 HTML 換行標籤（`<br>`、`<br/>`、`</br>`，不分大小寫）換成換行**，多出的空行收成一個；只看標籤形狀，其他標籤與文字逐字不變 | PROMPTS.md 5.2 節正文整理 | `tests/shell/0br-break-tags.test.ts` |

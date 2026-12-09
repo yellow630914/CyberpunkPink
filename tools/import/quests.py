@@ -407,6 +407,9 @@ def _scene_fix(scene: dict, cx: Cx, probs: list, where: str) -> dict:
                     g2.append(x)
             out.append(g2)
         scene['circles'] = out
+    elif 'with' not in scene and not scene.get('solo') and cx.npc:
+        # 文件沒寫 circles 的場景（bq_ 長線的第二、三步常見）：照 BOND_QUESTS 1.3、1.8 節，對象就是這條線的人（0br；場景一定要有對象，沒寫就開不了）
+        scene['circles'] = [['$pc', cx.npc]]
     return scene
 
 

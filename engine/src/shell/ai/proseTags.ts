@@ -6,6 +6,9 @@
 // - 整段包在一對標籤裡（開頭是開標籤、結尾是關標籤）：拿掉這一對，裡面的字照留。
 // - 其餘（標籤夾在句子中間、包著一小段、被反引號包住）：這一段是在講請求的格式，不是這一步的正文；回 meta，由寫正文的檢查當成這次失敗（重試或退路），不寫進日誌。
 // 標籤名只取請求裡真的用過的（組裝的段落與 system 的區塊）；<covered> 由 splitCovered 處理，不在這裡。
+//
+// 另一種同類的格式整理（0br；cleanBreakTags）：模型有時寫出 HTML 的換行標籤（<br>、<br/>、<br />、</br>，大小寫不拘），正文就多出一行 `</br>`。
+// 只看標籤的形狀、不看內容：每一個都換成換行（標籤前後的空白一併收掉），因此多出來的空行收成一個空行、頭尾的空行去掉。其他標籤一律不動。
 
 /** 請求裡用過的標籤名（system 的區塊、user 的段落）。 */
 export const REQUEST_TAGS: readonly string[] = [
@@ -76,4 +79,17 @@ export function cleanRequestTags(raw: string): TagClean {
   let text = raw
   for (const h of drop.sort((a, b) => b.index - a.index)) text = text.slice(0, h.index) + text.slice(h.end)
   return { text: text.trim(), meta: false, removed: drop.length }
+}
+
+const BREAK_RE = /[ \t]*<\/?br\s*\/?>[ \t]*/gi
+
+/**
+ * 把 HTML 的換行標籤（<br>、<br/>、<br />、</br>）換成換行（0br）。沒有這種標籤時原樣回傳（逐字相同）；有時多出來的空行收成一個空行、頭尾去空白。
+ * 只看標籤的形狀，不看內容講什麼。
+ */
+export function cleanBreakTags(raw: string): { text: string; removed: number } {
+  let removed = 0
+  const swapped = raw.replace(BREAK_RE, () => { removed++; return '\n' })
+  if (removed === 0) return { text: raw, removed: 0 }
+  return { text: swapped.replace(/\n{3,}/g, '\n\n').trim(), removed }
 }
