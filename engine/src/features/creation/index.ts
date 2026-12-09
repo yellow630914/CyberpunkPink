@@ -6,11 +6,11 @@
 // 出身的記號（origin.ts；M7-small-15）：建角時 ext.origin 多記前公司 corp 與出身的中間人 fixer；條件 origin { id?, corp?, fixer? }、屬性代號 $pc.corp／$pc.fixer／$pc.fixer_npc 讀它。
 // 檢查回傳 string | null：null 是沒問題，字串是擋住的原因（給玩家看的完整句子）。
 
-import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, ReportDraft, SkillId } from '../../core'
-import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, DEFAULT_ORGANS, GENDER_IDS, genderBodyProblem, isGender, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, isRecord, perkGrantChanges, formatCtx } from '../../core'
+import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, ReportDraft, SkillId, TimelineBeat } from '../../core'
+import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, DEFAULT_ORGANS, GENDER_IDS, genderBodyProblem, isGender, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, isRecord, joinSentences, perkGrantChanges, formatCtx } from '../../core'
 import { abilitiesStepBlock, askStep, cyberStepBlock, dedupeExt, gearStepBlock, leftoverCash, pointsSpent } from './body'
 import type { BodyStep } from './body'
-import { LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary } from './lifepath'
+import { CLUE_EFFECT, LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary } from './lifepath'
 import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
 import { bodyBlock, installBody, normalizeBody } from './lookBody'
 import { PRIVATE_ACTION, normalizePrivate, privateBlock } from './lookPrivate'
@@ -35,8 +35,8 @@ export type { PrivateGroupKey, PrivateGroupOption, PrivateGroupTable, PrivateOpt
 export { DEFAULT_GEAR_KINDS, LIFEPATH_TABLES, creationLimits } from './model'
 export { originMarks, pcOriginMarks } from './origin'
 export type { OriginMarks, OriginWithFixer } from './origin'
-export { BRIDGE_TWEAK_MAX, LIFEPATH_KIND, MAX_KINKS, NPC_ROLES, ROLE_NAME, TABLE_NAME, kinkChoices, kinkRoll, lifepathBlock, lifepathProblems, lifepathRoll, lifepathTables, textOf } from './lifepath'
-export type { LifepathEntry, LifepathNpc, LifepathOption, LifepathOutcome, LifepathResult, LifepathSummaryRow, LifepathTableView, LifepathTendency, NpcRole } from './lifepath'
+export { BRIDGE_TWEAK_MAX, CLUE_EFFECT, CLUE_MAX, LIFEPATH_KIND, MAX_KINKS, NPC_ROLES, PARTNER_TABLES, ROLE_NAME, TABLE_NAME, clueText, kinkChoices, kinkRoll, lifepathBlock, lifepathPersonId, lifepathProblems, lifepathRoll, lifepathTables, partnerTimes, textOf } from './lifepath'
+export type { LifepathClue, LifepathClueLine, LifepathEntry, LifepathNpc, LifepathOption, LifepathOutcome, LifepathResult, LifepathSummaryRow, LifepathTableView, LifepathTendency, NpcRole } from './lifepath'
 export { DEFAULT_BEAST_LINE, DEFAULT_BEAST_LINES, DEFAULT_BRAND_LINES, GEAR_GROUPS, creationCatalog, creationLook, lookTexts, suggestedKit } from './catalog'
 export type { CatalogAnswer, CatalogPayload, CatalogRow, CreationCatalog, DerivedLook, LookAnswer, LookPayload, LookTexts, SuggestedKit } from './catalog'
 export { BODY_STEPS, abilitiesStepBlock, askStep, creationSummary, cyberStepBlock, gearStepBlock, leftoverCash, pointsSpent } from './body'
@@ -380,12 +380,14 @@ export function buildCreationReport(k: Kernel, state: GameState, draft: Creation
   const gr = perkGrantChanges(k, grantWork, 'pc', actor.perks)
   changes.push(...gr.changes)
   const notes = [...notes0, ...lp.notes, ...fx.notes, ...gr.notes]
+  // 生命軌跡的線索（0ad；dev/adr/0085）：效果的說明句接在摘要後面（日誌看得到，和事件的寫法一樣），也各寫一拍
+  const timeline: TimelineBeat[] = fx.clues.map((c) => ({ layer: 'meat', actor: 'pc', text: c.text, tag: 'lifepath.clue', data: { table: c.table, entry: c.entry } }))
   return {
     kind: 'system', action: 'creation.commit', location: clone(state.location), actor: 'pc',
-    party: [], timeline: [],
+    party: [], timeline,
     changes,
     ...(notes.length > 0 ? { clamps: notes } : {}),
-    outcome: { result: 'created', summary: `${actor.name}的故事從${origin.name}開始。` },
+    outcome: { result: 'created', summary: joinSentences([`${actor.name}的故事從${origin.name}開始。`, ...fx.clues.map((c) => c.text)]) },
   }
 }
 
@@ -438,6 +440,11 @@ export const creationFeature: Feature = {
       if (f !== undefined && f !== 'origin' && !k.content.has('faction', f)) problems.push(`${at}：result.npc.faction_from 引用了不存在的勢力 ${f}`)
       for (const [i, fx] of (r.effects ?? []).entries()) {
         if (k.effects.has(fx.kind as string)) problems.push(...k.effects.validate([fx], fxCtx, `result.effects[${i}]`).map((m) => `${at}：${m}`))
+      }
+      // 線索（0ad）：變成的那一筆效果有人註冊時，每一句照它的格式驗（沒註冊的留到提交時寫進提醒）
+      if (r.clue && k.effects.has(CLUE_EFFECT)) {
+        const lines: Array<[string, string]> = [['result.clue.text', r.clue.text], ...Object.entries(r.clue.texts ?? {}).map(([o, t]): [string, string] => [`result.clue.texts.${o}`, t])]
+        for (const [path, text] of lines) problems.push(...k.effects.validate([{ kind: CLUE_EFFECT, text }], fxCtx, path).map((m) => `${at}：${m}`))
       }
     }
     if (problems.length) throw new ContentError(problems)

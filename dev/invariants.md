@@ -3966,3 +3966,17 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 |---|---|---|---|
 | 2796 | **功能自己的變更摘要與條件說明句寫名稱**：物品照 `ContentRegistry.stackName`（頻道的設備、home_has_item）；勢力照內容的名稱（頻道終止贊助、帳單的債、security 有期限的下限）；角色與 NPC 照存檔裡的名字、再照內容的 npc（頻道編制、npcs 的稱呼、描述、關係標籤、away 的派出、叫回、出事與條件 away_out）；位子（製作、線人、公關）、描述欄位（外觀、穿著、性格）、關係標籤、改裝（home_mod）、住處（店面大失敗）、店面種類、車的型號、帳單項目各用自己的名稱表；查不到一律退回 id（車找不到那一台退回 uid）。只改字句，變更的驗證與套用不動 | 待修清單 0w、0al；dev/work/0w-names.md | `tests/features/0al-names.test.ts` |
 | 2797 | **reward、relate 在成人路由借 aftercare 的來源**：`ADULT_SOURCE_KEY` 的收尾五個任務（reward、relate、sex_record、sink、tendency）都對到 `aftercare`；成人場景收尾主角有說話（2789）時，reward、relate 的請求落在 aftercare 指定的來源，沒指定就退回自己的來源；沒說話走一般路由，落在自己的來源，不看成人來源。備用模型照成人路由一律沒有 | 待修清單 0al；dev/work/0ae-0af.md；PROMPTS 2.13、7.2 節 | `tests/shell/0al-adult-source.test.ts` |
+
+## 0ad（生命軌跡的結果加線索與連到那一位、出身專屬的選項試接線；dev/待修清單.md 0ad；dev/work/0ad-lifepath.md）
+
+測試在 `tests/features/0ad-lifepath.test.ts`、`tests/long/formal-lifepath.test.ts`（describe 或 it 的標題以「不變式 <號碼>」開頭），轉換器的部分在 `tools/import/tests/test_imp60.py`。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2798 | **線索 `result.clue` 的格式**：`{ text, texts? }`，`text` 一句話最多 80 字，`texts` 是「出身的 id → 一句話（最多 80 字）」，不收別的鍵；七張表都能寫。載入時有人註冊效果 `rumor`，`text` 與每一句 `texts` 再照它的格式驗；沒人註冊不擋載入 | dev/adr/0085 第一節；CHARACTER 5.5 節；EVENTS 2.4 節 | `tests/features/0ad-lifepath.test.ts` |
+| 2799 | **線索在提交時變成效果 `rumor`**：和 `effects` 同一條路（`k.effects` 驗、套、說明），照出身換好那一句（沒有這個出身用 `text`）；計數器 `rumor:heard` +1；說明句接在建角報告的摘要後面，timeline 各一拍（tag `lifepath.clue`）；同一條的 `effects` 先、線索在後，多張表照表的順序。沒人註冊 `rumor` 時不算、寫一句提醒（`lifepath.<表>.clue`），摘要不多字、不丟錯；沒有線索時摘要與 timeline 和以前一樣 | dev/adr/0085 第一節；CHARACTER 5.5 節 | `tests/features/0ad-lifepath.test.ts` |
+| 2800 | **連到那一位 `result.partner_from` 的格式**：只有性經歷（`sex`）那張表能寫；值是會生成人的六張表之一（family、incident、friend、enemy、ex、want）；要搭配 `sex_record`，而且 `partners` 與 `times` 都至少 1 | dev/adr/0085 第二節；CHARACTER 5.5 節 | `tests/features/0ad-lifepath.test.ts` |
+| 2801 | **連到那一位在提交時寫進主角的 `sex_record.people`**：`partner_from` 指的那張表選了帶 `npc` 的條目、而且那個人真的放進了狀態（回答的 `actor.add`），`people[<那個人的 id>]` = round(times ÷ partners) 夾在 1～times；那張表跳過或選了沒有人的條目，不連也不提醒；那張表有人但沒有生成（沒裝 npcs），不連，寫一句提醒（`lifepath.sex.partner_from`） | dev/adr/0085 第二節；DATA 8 節 | `tests/features/0ad-lifepath.test.ts`、`tests/long/formal-lifepath.test.ts` |
+| 2802 | **生成的人的 id 由建角決定**：帶 `npc` 的 pick 多一個 `npc_id` = `gen_lp_<表>`（`lifepathPersonId`），和 npcs 既有的規則一樣；沒有 `npc` 的 pick 不帶。回答 `creation.step` 的功能放進的人就是這個 id | dev/adr/0085 第三節；CHARACTER 5.5 節 | `tests/features/0ad-lifepath.test.ts` |
+| 2803 | **總覽頁多兩種結果**：`clue` 寫「一則線索：<照出身換好的那句>」，沒人註冊 `rumor` 時寫明不會生效；`partner` 只在指的那張表選了有人的條目時寫「對象裡有那位<表的稱呼>」 | dev/adr/0085；CHARACTER 5.5 節 | `tests/features/0ad-lifepath.test.ts` |
+| 2804 | **出身專屬的選項（`origin.lifepath_extra`）**：正式包每一條專屬條目只被一個出身認領、沒有換說法表，只有那個出身看得到（別的出身選它被擋「是別的出身才有的選項。」）；試接線的兩條在蜂巢（`lp_hive_tower_nine`）與地下層（`lp_under_radio_names`）。資料在 LIFEPATH 第 9 節，轉換器把它們接在共用條目後面並改寫 `origin.json` 的 `lifepath_extra`（跑兩次結果一樣）。正式包的性經歷三條（有經驗的）都 `partner_from: ex` | dev/adr/0085 第四節；LIFEPATH 第 8、9 節 | `tests/long/formal-lifepath.test.ts`、`tools/import/tests/test_imp60.py` |

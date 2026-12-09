@@ -306,12 +306,74 @@
             "help": "{ 參數: 加減（不為 0、±10 以內） }；只有性經歷那張表能寫。",
             "widget": "json"
           }
+        },
+        "clue": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "pattern": "\\S",
+              "maxLength": 80,
+              "x-cpp": {
+                "label": "線索",
+                "help": "一句話，最多 80 字。建角時變成一則傳聞（效果 rumor）。",
+                "widget": "text"
+              }
+            },
+            "texts": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 80
+              },
+              "x-cpp": {
+                "label": "依出身換說法",
+                "help": "{ 出身 id: 一句話 }；沒有這個出身的用上一格。",
+                "widget": "json"
+              }
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "附一則線索",
+            "help": "{ text, texts? }；每張表都能寫（CHARACTER 第 3 節「那件事」附一則線索；dev/adr/0085）。"
+          }
+        },
+        "partner_from": {
+          "type": "string",
+          "enum": [
+            "family",
+            "incident",
+            "friend",
+            "enemy",
+            "ex",
+            "want"
+          ],
+          "x-cpp": {
+            "label": "對象裡有那一位",
+            "labels": {
+              "family": "家人",
+              "incident": "那件事",
+              "friend": "朋友",
+              "enemy": "仇人",
+              "ex": "舊情",
+              "want": "想要的"
+            },
+            "help": "性經歷的對象裡有這張表給的那一位（那張表選的條目有人才連）；只有性經歷那張表能寫，要搭配性經歷記錄（對象數與次數至少 1）。",
+            "onlyWhen": {
+              "sex_record": "present"
+            }
+          }
         }
       },
       "additionalProperties": false,
       "x-cpp": {
         "label": "結果",
-        "help": "只能是這幾種；其他的鍵載入時擋下。sex_record、bridge 只有性經歷那張表；tendency、axis 只有性經歷與潛在性癖兩張表（validate 會查；欄位表看不到上一層的 table，所以沒有寫成條件）。"
+        "help": "只能是這幾種；其他的鍵載入時擋下。sex_record、bridge、partner_from 只有性經歷那張表；tendency、axis 只有性經歷與潛在性癖兩張表（validate 會查；欄位表看不到上一層的 table，所以沒有寫成條件）。"
       }
     }
   },
@@ -376,7 +438,14 @@
         },
         "bridge": {
           "sensitivity": 5
-        }
+        },
+        "clue": {
+          "text": "示範的一則線索",
+          "texts": {
+            "hive": "蜂巢的說法"
+          }
+        },
+        "partner_from": "ex"
       }
     },
     {
