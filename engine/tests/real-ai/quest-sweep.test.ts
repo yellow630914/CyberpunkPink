@@ -155,7 +155,13 @@ for (let shard = 0; shard < SHARDS; shard++) {
               if (err) { path.push(stuck(q.id, `進不了店：${err}`)); break }
               await clearAll()
             }
-            if (w?.kind === 'npc') { const d = await P.approach(w.id); if (d < 0) { path.push(stuck(q.id, `對象不在附近（${w.name}）`)); break } }
+            if (w?.kind === 'npc' && !g.state.party.includes(w.id)) {
+              const d = await P.approach(w.id)
+              if (d < 0 && process.env.QS_PARTY) {
+                // 繞過（標明）：把對象直接加進隊伍（強制開局跳過了讓她跟著的前置）
+                try { g.commit({ kind: 'system', action: 'test.join_party', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'party', id: w.id } as never], outcome: { result: 'ok', summary: `（繞過）${w.id} 加進隊伍。` } }); path.push(`（繞過：${w.id} 入隊）`) } catch (e) { path.push(stuck(q.id, `加不進隊伍：${(e as Error).message}`)); break }
+              } else if (d < 0) { path.push(stuck(q.id, `對象不在附近（${w.name}）`)); break }
+            }
             try { g.launch(QUEST_ACTIVITY, { quest: q.id, node: node.node }) } catch (e) { path.push(stuck(q.id, `開不了任務點：${(e as Error).message}`)); break }
             let acted = false
             let waited = 0
