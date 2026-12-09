@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
@@ -17,7 +16,6 @@ import { POOL_NAME, failText, moneyKind, ratePct, restBeats, type RestBeat } fro
 const props = defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
 const ui = useUi()
-const router = useRouter()
 
 const home = computed(() => e.rest.home())
 const options = computed(() => e.rest.options())
@@ -27,7 +25,6 @@ const breaths = computed(() => e.rest.breaths())
 const residences = computed(() => e.rest.residences())
 const leaveWhy = computed(() => e.rest.leaveBlock())
 /** 這一處是不是現在的家（住處抬頭的 id 是引擎 homeOf 給的；清單那一列標「你住這裡」，不給租） */
-const isCurrent = (id: string): boolean => home.value?.id === id
 
 /** 剛才睡的一覺：引擎時間軸的每一拍（含認床的 rest.load） */
 const lastBeats = ref<RestBeat[]>([])
@@ -49,7 +46,6 @@ async function openHome() {
     if (r.status !== 'applied') { ui.toast(r.reason ?? '現在進不去。', 'warn'); return }
   }
   ui.close(props.entryId)
-  void router.push('/home')
 }
 </script>
 
@@ -95,10 +91,10 @@ async function openHome() {
 
     <section class="panel cut pad mt" data-rent>
       <p class="h">租房</p>
-      <div v-for="r in residences" :key="r.id" class="res" :class="{ 'is-unavailable': !!r.block_reason, cur: isCurrent(r.id) }" :data-res="r.id" :data-current="isCurrent(r.id) ? '' : undefined">
-        <span class="grow"><b>{{ r.name }}</b><span v-if="isCurrent(r.id)" class="tag hot" data-res-current>你住這裡</span><small>{{ r.block ?? '' }}・第 {{ r.level }} 級・收{{ r.pools.map((p) => POOL_NAME[p]).join('、') }}</small></span>
+      <div v-for="r in residences" :key="r.id" class="res" :class="{ 'is-unavailable': !!r.block_reason, cur: r.current }" :data-res="r.id" :data-current="r.current ? '' : undefined">
+        <span class="grow"><b>{{ r.name }}</b><span v-if="r.current" class="tag hot" data-res-current>你住這裡</span><small>{{ r.block ?? '' }}・第 {{ r.level }} 級・收{{ r.pools.map((p) => POOL_NAME[p]).join('、') }}</small></span>
         <span class="mono">週租 {{ fmt(r.rent) }}・新租要付押金 {{ fmt(r.deposit) }}</span>
-        <span v-if="isCurrent(r.id)" class="here-note" data-res-here>你已經住在這裡了。</span>
+        <span v-if="r.current" class="here-note" data-res-here>你已經住在這裡了。</span>
         <ReasonButton v-else sm :reason="r.block_reason" :data-rent-btn="r.id" @go="rent(r.id)">租</ReasonButton>
       </div>
       <div v-if="!residences.length" class="empty-note">還沒有可以租的地方。</div>

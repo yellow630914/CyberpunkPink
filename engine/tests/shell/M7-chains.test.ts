@@ -264,7 +264,8 @@ describe('不變式 1757：草稿鏈的算關係', () => {
     const rep = r.reports[0]!
     expect(rep.changes).toContainEqual(expect.objectContaining({ op: 'meter', kind: 'affinity', key: 'n2', delta: 8 }))
     expect(rep.narration!.results).toEqual(['toy.event 的結果', '親密度（路人乙）：+8', '記住了：一起看完了那場騷動。'])
-    expect(rep.outcome.summary).toBe('toy.event。親密度（路人乙）：+8。記住了：一起看完了那場騷動。。')
+    // 行尾已經有句號的不再補（不變式 1252；U26）
+    expect(rep.outcome.summary).toBe('toy.event。親密度（路人乙）：+8。記住了：一起看完了那場騷動。')
     expect(sectionOf(fake!.requestsFor('narrate')[0]!, 'results')).toContain('記住了：一起看完了那場騷動。')
   })
   it('沒有人：算關係略過、不問 AI；AI 關著走退路（什麼都不記）', async () => {

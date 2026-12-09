@@ -176,7 +176,7 @@ describe('邊界 EVENTS 2.4：M2 量表的每件上限（AI 給的）', () => {
             return read(on, m) === read(off, m) && JSON.stringify(a.changes) === JSON.stringify(b.changes) && a.clamps.length === b.clamps.length
           },
         ), { numRuns: 30 })
-      })
+      }, 120_000) // 同上：整批平行跑時偶爾超過 10 秒（2026-12-09 驗證 0av 時碰到）
 
       it('格式的底線（關、asked 對得上也照擋）：小數、字串、非數、無限、超過安全整數都是格式錯誤，整批不收', () => {
         for (const bad of [2.5, '5', Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.MAX_SAFE_INTEGER + 2, null, undefined, true]) {

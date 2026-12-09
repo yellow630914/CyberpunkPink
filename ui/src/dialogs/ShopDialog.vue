@@ -13,7 +13,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
-import { legalName } from '../lib/gearView'
+import { legalName, withoutGradeMark } from '../lib/gearView'
 import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
 /**
@@ -167,7 +167,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <div v-for="r in view.shelf" :key="r.item" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock), sel: focus?.mode === 'buy' && focus.item === r.item }" :style="{ '--gc': `var(--g${r.grade})` }" :data-item="r.item">
             <ItemSlot :item="slotOf(r.item, r.name)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
             <div class="gi">
-              <b>{{ r.name }}</b>
+              <b>{{ withoutGradeMark(r.name, r.grade) }}</b>
               <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ r.tradeCategoryName }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template></small>
             </div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price_cash !== undefined && !favorOn ? r.price_cash : r.price" :size="13" /><small>剩 {{ r.left }}<template v-if="r.price_cash !== undefined">・{{ favorOn ? '人情面額' : '現金價' }}</template></small></div>
@@ -178,7 +178,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <div v-if="!view.sell.length" class="empty-note">背包裡沒有這間店收的東西。</div>
           <div v-for="r in view.sell" :key="`${r.item}:${r.uid ?? ''}`" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(r.item)})` }" :data-sell-item="r.item">
             <ItemSlot :item="slotOf(r.item, r.name)" :qty="r.qty" size="sm" @select="focus = { mode: 'sell', item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }" />
-            <div class="gi"><b>{{ r.name }}</b><small>{{ r.tradeCategoryName }}<template v-if="r.cargo">・貨物</template><template v-if="r.decay < 1">・收購 ×{{ r.decay.toFixed(2) }}</template></small></div>
+            <div class="gi"><b>{{ withoutGradeMark(r.name, gradeOf(r.item)) }}</b><small>{{ r.tradeCategoryName }}<template v-if="r.cargo">・貨物</template><template v-if="r.decay < 1">・收購 ×{{ r.decay.toFixed(2) }}</template></small></div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price" :size="13" /><small>×{{ r.qty }}</small></div>
             <ReasonButton sm :reason="r.block ?? lock" @go="addSell(r.item, r.uid)">放進車</ReasonButton>
           </div>

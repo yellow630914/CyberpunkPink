@@ -506,6 +506,25 @@ describe('收尾的算回報（reward）：交易的場景', () => {
     expect(got).toBeLessThan(99999999)
     expect(lastReport(g).clamps!.length).toBeGreaterThan(0)
   })
+
+  it('算回報給了這一場對象的親密度：不算（每一個對象的親密度由場景的結束算，同一件事不加兩次；0av、dev/adr/0088 第五節）', async () => {
+    const run = async (items: unknown[]) => {
+      const fake = new FakeProvider({ byTask: { reward: [reward(items)] } })
+      const g = game({ fake, seed: 11 })
+      await g.sceneBegin(mutual({ nature: 'trade', role: 'worker' }))
+      const r = await g.sceneFinish()
+      expect(r.status, r.reason).toBe('applied')
+      return { g, rep: lastReport(g) }
+    }
+    const cash = { kind: 'cash', amount: 20, from: { source: 'settle' } }
+    const plain = await run([cash])
+    const both = await run([cash, { kind: 'affinity', key: 'npc_ann', amount: 5, from: { source: 'settle' } }])
+    expect(both.g.state.meters.affinity?.npc_ann).toBe(plain.g.state.meters.affinity?.npc_ann)
+    expect(both.g.state.money.cash).toBe(plain.g.state.money.cash)
+    const affinity = (rep: Report) => rep.changes.filter((c) => c.op === 'meter' && (c as { kind?: string }).kind === 'affinity')
+    expect(affinity(both.rep)).toEqual(affinity(plain.rep))
+    expect(both.rep.narration!.results).toEqual(plain.rep.narration!.results)
+  })
 })
 
 // ======================================================================

@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 
+import { useUi } from './stores/ui'
 import { FULL_PAGES, type FullPage } from './lib/fullPages'
 
 export { FULL_PAGES }
@@ -13,7 +14,7 @@ export const router = createRouter({
     { path: '/newgame', component: () => import('./screens/NewGameScreen.vue') },
     { path: '/editor', component: () => import('./screens/WorldEditorScreen.vue') },
     { path: '/workshop', component: () => import('./screens/AiWorkshopScreen.vue') },
-    { path: '/home', component: () => import('./screens/HomeScreen.vue') },
+    { path: '/home', redirect: () => { useUi().homeOpen = true; return '/' } }, // 舊路由（相容）：家園在主畫面裡（0az）
     { path: '/subnet', component: () => import('./screens/SubnetScreen.vue') },
     { path: '/site', component: () => import('./screens/SiteScreen.vue') },
     { path: '/outside', component: () => import('./screens/OutsideScreen.vue') },

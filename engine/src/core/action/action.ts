@@ -11,6 +11,7 @@ import { ATTR_IDS } from '../types'
 import { clone } from '../util/clone'
 import { clamp, isRecord, isSafeInt, str } from '../util/sanitize'
 import { deriveRng } from '../util/rng'
+import { joinSentences, sentenceInLine } from '../util/text'
 import { formatDuration, toMinutes } from '../util/time'
 import type { RulesKernel } from '../rules/kernel'
 import { DEGREE_NAME, checkParts, computeDegree, dcFor, makeCheck, verdictOf } from '../rules/check'
@@ -152,6 +153,18 @@ export function rerollAction(k: ActionKernel, state: GameState, pending: ActionP
   return prepareAction(k, state, pending.input, pending.reroll + 1, history)
 }
 
+/**
+ * AI 寫的 skill 是不是「不用基本功」（0av；照 dev/adr/0087 的正規化原則：只有一種讀法才換）：null、空字串（含只有空白）、"none"（不分大小寫、頭尾空白不算）。
+ * 這一局真的有一項 id 叫 none 的基本功時，"none" 照那一項算，不換。
+ */
+function noSkill(k: ActionKernel, raw: unknown): boolean {
+  if (raw === null) return true
+  if (typeof raw !== 'string') return false
+  const t = raw.trim()
+  if (t === '') return true
+  return t.toLowerCase() === 'none' && !k.content.has('skill', t)
+}
+
 /** 退路的判定：照骰值與參考 DC，轉折留空（AI_TASKS 4.1 節）。 */
 export function fallbackJudgment(pending: ActionPending): Judgment {
   return {
@@ -186,7 +199,7 @@ export function sanitizeJudgment(k: ActionKernel, state: GameState, pending: Act
   if (!DEGREES.includes(raw.degree as Degree)) errors.push(`judgment.degree：只能是 ${DEGREES.join('、')}（拿到 ${JSON.stringify(raw.degree)}）`)
   const attr = raw.attr === undefined ? pending.attr : (raw.attr as AttrId)
   if (!(ATTR_IDS as readonly unknown[]).includes(attr)) errors.push(`judgment.attr：只能是 ${ATTR_IDS.join('、')}（拿到 ${JSON.stringify(raw.attr)}）`)
-  const skill = raw.skill === undefined ? pending.skill : raw.skill === null || raw.skill === '' ? undefined : (raw.skill as SkillId)
+  const skill = raw.skill === undefined ? pending.skill : noSkill(k, raw.skill) ? undefined : (raw.skill as SkillId)
   if (skill !== undefined && (typeof skill !== 'string' || (k.content.list('skill').length > 0 && !k.content.has('skill', skill)))) errors.push(`judgment.skill：沒有 ${JSON.stringify(raw.skill)} 這項基本功`)
   if (raw.dc !== undefined && !(typeof raw.dc === 'number' && isSafeInt(Math.round(raw.dc)))) errors.push('judgment.dc：要是數字（不能是無限、非數，也不能大到失真）')
   if (raw.minutes !== undefined && !(typeof raw.minutes === 'number' && raw.minutes >= 0 && isSafeInt(Math.round(raw.minutes)) && isSafeInt(toMinutes(state.time) + Math.round(raw.minutes)))) errors.push('judgment.minutes：要是 0 以上的數字（不能是無限、非數，也不能大到失真）')
@@ -356,7 +369,9 @@ export function buildActionReport(k: ActionKernel, state: GameState, r: ActionRe
   const override = r.pending.replaced ? r.pending.replaced.why.replace(/。$/, '') : null
   const lines = [...(override ? [override] : []), ...r.reward.lines, ...(r.extraLines ?? [])]
   const rollLine = `骰 ${j.roll.natural}，合計 ${j.roll.total}，對 DC ${j.roll.dc}`
-  const summary = [`${actor.name}：${def.name}，${DEGREE_NAME[j.degree]}（${rollLine}）。`, j.twist, ...lines.map((l) => `${l}。`)].filter(Boolean).join('')
+  // 摘要照不變式 1252 接句子（行尾已經有句號的不再補；U26）；轉折和某一行結果是同一句（例：轉折「X。」、傳聞「聽到一則傳聞：X」）只寫那一行
+  const twist = j.twist && !lines.some((l) => sentenceInLine(j.twist, l)) ? j.twist : ''
+  const summary = `${actor.name}：${def.name}，${DEGREE_NAME[j.degree]}（${rollLine}）。${joinSentences([twist, ...lines])}`
   const clamps = [...(r.judgeClamps ?? []), ...r.reward.clamps]
   return {
     kind: def.reportKind, action: def.id, location: clone(state.location), actor: r.pending.actor,

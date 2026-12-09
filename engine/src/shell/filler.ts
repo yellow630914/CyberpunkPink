@@ -40,6 +40,11 @@ export interface FillHost {
    * 這一格開始在背景寫（只有宣告 live 的那一種：散文槽；M7-live-text）：回傳收串流與結果的回呼（Game 的日誌即時正文）。沒給、或回 undefined 就不追。
    */
   track?(job: { kind: string; id: string; ref: string }): FillTrack | undefined
+  /**
+   * 這一格問了 AI、用掉了 token，卻沒有寫回去（AI 沒寫成、寫回去時那一格不在了、被擋下、不合格；dev/adr/0088）：用量交給 Game 記（ref 是報告的 id 時記到那一份，
+   * 被收掉了記到收它的那一份）。回退、讀檔、開新局、關掉 AI 丟掉的（drop 之後才回來的）不交。
+   */
+  spent?(job: { kind: string; id: string; ref: string }, usage: TokenTally): void
 }
 
 /** 一格背景寫的即時追蹤（FillHost.track）：串流進來的事件、最後的結果（done：寫回去了；failed：沒寫成或寫不回去；cancelled：被丟掉）。 */
@@ -193,9 +198,10 @@ export class Filler<D extends { id: string }> {
     }
   }
 
-  /** 寫回去，告訴追蹤的人結果。 */
+  /** 寫回去，告訴追蹤的人結果。沒寫回去的，用掉的 token 交給 Game（FillHost.spent）。 */
   private finish(def: D, ref: string, value: unknown, thinking: string | undefined, track: FillTrack | undefined, usage?: TokenTally): void {
     const why = this.settle(def, ref, value, thinking, usage)
+    if (why !== null && usage) this.spent(def, ref, usage)
     if (!track) return
     const text = isText(value) ? value.text : undefined
     const th = thinking !== undefined ? { thinking } : {}
@@ -237,6 +243,7 @@ export class Filler<D extends { id: string }> {
         }
         const value = out.status === 'done' && out.value ? this.kind.value(def, out.value) : null
         if (value === null || value === undefined) {
+          if (usage) this.spent(def, ref, usage)
           if (track) tell(() => track!.end({ status: ac.signal.aborted ? 'cancelled' : 'failed', ...(out.error ? { error: out.error.message } : {}), ...th }))
           return void this.probe('skip', this.tag(def.id, ref, { reason: 'failed' satisfies FillSkip, status: out.status, ...(out.error ? { error: out.error.kind } : {}) }))
         }
@@ -320,6 +327,11 @@ export class Filler<D extends { id: string }> {
       if (e instanceof NumbersChanged) return this.skip('reject', def, ref, 'numbers', { paths: e.paths })
       return this.skip('reject', def, ref, 'rejected', { error: (e as Error)?.message ?? String(e) })
     }
+  }
+
+  /** 沒寫回去的這一格用掉的 token 交給 Game（FillHost.spent；Game 的錯不影響背景）。 */
+  private spent(def: D, ref: string, usage: TokenTally): void {
+    tell(() => this.host.spent?.({ kind: this.kind.prefix, id: def.id, ref }, clone(usage)))
   }
 
   /** 記一筆沒寫回去（探針 <prefix>.drop 或 .reject），回傳原因。 */

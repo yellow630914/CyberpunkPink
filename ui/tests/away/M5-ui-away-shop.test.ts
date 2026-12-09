@@ -2,6 +2,7 @@
 // 內容用測試自帶的最小假資料：一條街（兩個住處設施）、三張版面（二級一張圖、三級兩張圖：樓上與一樓店面）、三位名冊上的行者；用引擎真的 away、home、roster、bills、idol；
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 來檢查；數字拿另一個獨立的引擎（讀同一份存檔）直接呼叫引擎函式來比。
 
+import { useUi } from '../../src/stores/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -18,7 +19,7 @@ import { incomeLineId, readHome, shopKinds, shopView } from '@engine/src/feature
 import { joinChanges, musterBlocks } from '@engine/src/features/roster'
 import { makeActor } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
-import HomeScreen from '../../src/screens/HomeScreen.vue'
+import HomeScreen from '../../src/screens/MainScreen.vue'
 import RosterDialog from '../../src/dialogs/RosterDialog.vue'
 import BillsDialog from '../../src/dialogs/BillsDialog.vue'
 import WorkDialog from '../../src/dialogs/WorkDialog.vue'
@@ -32,7 +33,10 @@ import { estimateRows, kindCards } from '../../src/lib/shopView'
 import { lastText, termsText } from '../../src/lib/awayView'
 import { useOptions } from '../../src/lib/homeView'
 import rosterSrc from '../../src/dialogs/RosterDialog.vue?raw'
-import homeSrc from '../../src/screens/HomeScreen.vue?raw'
+import homeBoardSrc from '../../src/lib/useHomeBoard.ts?raw'
+import homeMapSrc from '../../src/components/home/HomeMapPane.vue?raw'
+import homeSideSrc from '../../src/components/home/HomeSidePane.vue?raw'
+const homeSrc = homeBoardSrc + homeMapSrc + homeSideSrc
 import awayViewSrc from '../../src/lib/awayView.ts?raw'
 import shopViewSrc from '../../src/lib/shopView.ts?raw'
 import menuSrc from '../../src/components/away/AwayMenu.vue?raw'
@@ -127,6 +131,7 @@ async function html(pinia: ReturnType<typeof createPinia>, comp: object, props: 
   const r = router()
   await r.push('/home')
   await r.isReady()
+  if (comp === HomeScreen) useUi(pinia).homeOpen = true
   const app = createSSRApp(comp, props)
   app.use(pinia)
   app.use(r)

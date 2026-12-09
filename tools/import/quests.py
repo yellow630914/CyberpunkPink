@@ -449,17 +449,29 @@ def _short_scene(rest: str, short: str, has_check: bool) -> str:
 def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
     t = it.text.strip()
     t = re.sub(r'^\*\*|\*\*$', '', t)
-    m = re.match(r'^(?P<l>「[^」]*」|[^：:（(]+?)\s*(?P<p>（[^（）]*(?:（[^（）]*）[^（）]*)*）)?\s*[：:]\s*(?P<r>.*)$', t, re.S)
+    if it.label and it.label != '失敗':
+        t = it.label + '：' + t   # 「戰鬥：成功：…」的「戰鬥」是選項名，不是本文的標籤（0ay）
+    PAREN = r'（[^（）]*(?:（[^（）]*）[^（）]*)*）'
+    m = re.match(r'^(?P<l>「[^」]*」|[^：:（(]+?)\s*(?P<p>' + PAREN + r'(?:\s*' + PAREN + r')*)?\s*[：:]\s*(?P<r>.*)$', t, re.S)
     if m:
-        label, paren, rest = m.group('l').strip().strip('*').strip('「」').strip(), (m.group('p') or '').strip('（）'), m.group('r').strip()
+        label, rest = m.group('l').strip().strip('*').strip('「」').strip(), m.group('r').strip()
+        groups = re.findall(PAREN, m.group('p') or '')
+        # 沒有反引號的第一組括號（例：「（已調校）」）是給玩家看的區別，留在標籤；其餘（檢定、條件、旗標）照舊讀成欄位
+        if len(groups) > 1 and '`' not in groups[0]:
+            label += groups[0]
+            groups = groups[1:]
+        paren = '；'.join(g.strip('（）') for g in groups)
     else:
         label, paren, rest = t, '', ''
+    flag_label = re.match(r'^有\s*`([a-z0-9_]+)`$', label)
     rest = rest.replace('**', '')   # 粗體標記不是內容（IMP-46）
     label = re.sub(r'^✕\s*|\s*◌$', '', label).strip()   # ✕＝互斥（選項本來就互斥）、◌＝可錯過的標記，不是選項名的一部分
     if not label:
         probs.append(prob('field-mismatch', where, f'選項「{it.text[:40]}」讀不出名字'))
         return None
     opt: dict = {'label': label}
+    if flag_label:
+        opt['requires'] = {'flags': [flag_label.group(1)]}   # 「有 `旗標`」是條件；標籤由 _bond_finish 換成同旗標結局的名稱
     check = None
     left = []
     if paren:
@@ -597,6 +609,15 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
             node['kind'] = 'choice'
         os_ = []
         for it in opt_items:
+            host = next((x for x in reversed(os_) if 'check' in x and 'fail' not in x), None) if it.label == '失敗' else None
+            if host is not None:
+                # 選項之間的「失敗：…」條列是最近一個帶檢定的選項的失敗分支，不是另一個選項（0ay）
+                fo, ps, _ = parse_outcome(it.text, cx)
+                probs.extend(_src(p, where + f' 選項「{host["label"]}」失敗') for p in ps)
+                _hoist(host, fo)
+                if fo:
+                    host['fail'] = fo
+                continue
             o = convert_option(it, cx, probs, where)
             if o:
                 os_.append(o)
@@ -1161,6 +1182,17 @@ def _bond_finish(e: dict, nodes: list, cx: Cx, endings: list, eflags: dict, feed
         n['extra'] = [ex]
         m = re.search(r'(\d+)$', n['id'])
         # 規則①（AUDIT-quests Q11）：任務點的 tags 只放線的主題材；「第 N 步另帶」的次要題材標在揭開它的選項上（文件的選項括號），不標任務點
+    # 「有 `旗標`」的選項：標籤換成立這個旗標的結局名稱（0ay）
+    titles = {f: next((e['title'] for e in endings if e['id'] == i), None) for f, i in eflags.items()}
+    for n in nodes:
+        for o in n.get('options', []):
+            fm = re.match(r'^有\s*`([a-z0-9_]+)`$', o['label'])
+            if fm:
+                t = titles.get(fm.group(1))
+                if t and t not in [x['label'] for x in n['options']]:
+                    o['label'] = t
+                else:
+                    probs.append(prob('field-mismatch', f'{qid} {n["id"]}', f'選項「{o["label"]}」的旗標找不到結局名稱可當標籤'))
     # complete：立結局旗標的選項（沒有就是最後一點的 extra）
     if eflags:
         hit = 0

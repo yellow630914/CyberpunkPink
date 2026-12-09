@@ -4,6 +4,7 @@ import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
 import GradeBadge from '../GradeBadge.vue'
+import { withoutGradeMark } from '../../lib/gearView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import type { RouteId, RouteOffer, RouteOffers } from '@engine/src/features/mech'
@@ -54,7 +55,7 @@ function buy(o: RouteOffer) {
       <template v-if="rt.id === 'auction' && view('auction')?.offers.length"><label class="t-fine"><input v-model="haggle" type="checkbox" data-haggle /> 出價時交涉壓價（沒談成照起標價）</label></template>
       <div v-for="o in view(rt.id)?.offers ?? []" :key="o.key" class="lrow offer" :data-offer="`${rt.id}:${o.key}`">
         <GradeBadge :grade="o.grade" />
-        <span class="grow"><b>{{ o.name }}</b><small v-if="o.block">{{ o.block }}</small></span>
+        <span class="grow"><b>{{ withoutGradeMark(o.name, o.grade) }}</b><small v-if="o.block">{{ o.block }}</small></span>
         <MoneyTag kind="acc" :amount="o.price" :size="12" />
         <template v-if="o.route === 'auction'">
           <span v-if="o.bid" class="tag" :class="{ hot: o.bid.top === 'pc' }" data-bid-state>{{ o.bid.top === 'pc' ? '你領先' : '對手領先' }}・第 {{ o.bid.rounds }} 輪（還剩 {{ o.bid.rounds_left }}）</span>

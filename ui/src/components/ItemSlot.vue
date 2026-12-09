@@ -5,6 +5,7 @@ import Icon from './Icon.vue'
 import GradeBadge from './GradeBadge.vue'
 import { gradeColorVar } from '../lib/grade'
 import { useUi } from '../stores/ui'
+import { withoutGradeMark } from '../lib/gearView'
 import { hexOf, type Dye } from '../lib/craftView'
 
 /**
@@ -51,6 +52,8 @@ const iconId = computed(() => {
 })
 const color = computed(() => (props.item && !props.unknown ? gradeColorVar(props.item.grade) : 'var(--line-2)'))
 const name = computed(() => (props.unknown ? '包著的盒子' : props.item?.name ?? '空'))
+/** 旁邊有等級徽章時，名字尾巴的羅馬數字去掉（沒有徽章的未鑑定或空格保留原名） */
+const shownName = computed(() => (props.item && !props.unknown ? withoutGradeMark(name.value, props.item.grade) : name.value))
 const dyeStyle = computed(() => (props.dye && props.item ? { '--dye-p': hexOf(props.dye.primary), '--dye-s': hexOf(props.dye.secondary) } : {}))
 const aria = computed(() => [props.label, name.value, props.item && !props.unknown ? `等級 ${props.item.grade}` : ''].filter(Boolean).join('，'))
 </script>
@@ -68,7 +71,7 @@ const aria = computed(() => [props.label, name.value, props.item && !props.unkno
     </span>
     <span v-if="showName || label" class="nm">
       <small v-if="label">{{ label }}</small>
-      <b v-if="showName">{{ name }}</b>
+      <b v-if="showName">{{ shownName }}</b>
       <em v-if="note" class="note">{{ note }}</em>
     </span>
   </component>

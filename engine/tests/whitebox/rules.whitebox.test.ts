@@ -226,7 +226,9 @@ describe('白箱 L4 效果的登錄表（EVENTS 2.4 封閉清單；AI_TASKS 2.5�
     expect(k.effects.validate([{ kind: 'flag', key: 'ai:x', value: {} }], ctx)[0]).toMatch(/value 只能是/)
     const r = k.effects.resolve([{ kind: 'flag', key: 'ai:x', value: null }], ctx)
     expect(r.changes).toEqual([{ op: 'flag', key: 'ai:x', value: null }])
-    expect(r.lines).toEqual(['記下：ai:x'])
+    // 旗標是內部的記號：變更照套，不寫成結果的一行（摘要、<results> 都不出現；0av、dev/adr/0088）
+    expect(r.effects).toHaveLength(1)
+    expect(r.lines).toEqual([])
   })
 
   it('item：目錄沒載入、不存在的、格式不對、拿走不夠，都是錯誤；等級超過這一區整筆拿掉（EVENTS 2.4 item）', () => {

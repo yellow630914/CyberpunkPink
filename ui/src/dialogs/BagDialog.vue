@@ -13,7 +13,7 @@ import { partTypeName } from '@engine/src'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { GRADE_COLOR_NAME, GRADE_LABEL } from '../lib/grade'
-import { BAG_FILTERS, EMPTY_FILTERS, bagEntries, legalName, quickCells, quickPut, slotName, weaponLines, withOtherKinds } from '../lib/gearView'
+import { BAG_FILTERS, EMPTY_FILTERS, bagEntries, legalName, withoutGradeMark, quickCells, quickPut, slotName, weaponLines, withOtherKinds } from '../lib/gearView'
 import { MATERIAL_NAME, QUALITY_NAME, STATE_NAME, dyeOfColors, gradeOf, statLines, weightText } from '../lib/craftView'
 import type { BagFilterId } from '../lib/gearView'
 import { partStatRows, partTags, quirkLine } from '../lib/partsView'
@@ -115,7 +115,7 @@ function doQuick() {
           <ItemSlot :item="sel.slotItem" size="lg" inert :dye="dye" />
           <div>
             <div class="k"><span data-type>{{ sel.type }}</span><template v-if="sel.brand">・{{ sel.brand }}</template></div>
-            <h3>{{ sel.name }}</h3>
+            <h3>{{ withoutGradeMark(sel.name, sel.grade) }}</h3>
             <div class="chips">
               <GradeBadge :grade="sel.grade" />
               <span v-if="sel.legal !== '自由'" class="tag warn">{{ sel.legal }}</span>

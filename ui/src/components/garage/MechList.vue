@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../../lib/gearView'
 import { brandName } from '../../lib/displayName'
 import GradeBadge from '../GradeBadge.vue'
 import type { OwnMechView } from '@engine/src/features/mech'
@@ -15,7 +16,7 @@ defineEmits<{ (e: 'select', id: string): void }>()
     <button v-for="r in rows" :key="r.id" type="button" class="lrow mrow" role="option" :aria-selected="selected === r.id" :class="{ on: selected === r.id }" :data-mech-row="r.id" @click="$emit('select', r.id)">
       <GradeBadge :grade="r.grade" />
       <span class="grow">
-        <b>{{ r.frame.name }}</b>
+        <b>{{ withoutGradeMark(r.frame.name, r.grade) }}</b>
         <small>{{ [brand(r.frame.id) ? brandName(brand(r.frame.id)) : null, r.pilot.name, WHERE_NAME[r.where]].filter(Boolean).join('・') }}</small>
       </span>
       <span class="st">

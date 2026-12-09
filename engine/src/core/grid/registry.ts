@@ -29,12 +29,21 @@ export interface GridCtx {
   last: boolean
 }
 
+/**
+ * 接著要提交的一份報告（dev/adr/0088）：一份算好的草稿，或一個函式——外殼在同一筆提交裡，套完走路與前面幾份之後，用那時的狀態叫它算草稿。
+ * 函式只讀狀態（嚴格模式替它把關）。用函式的時機：草稿裡的東西（報告的 location、要關掉的小地圖、時間）要以人已經站過去為準。
+ */
+export type GridFollowUp = ReportDraft | ((state: GameState) => ReportDraft)
+
 /** 站上一格之後要發生的事。 */
 export interface GridEffect {
   /** 加進這一步的報告的變更 */
   changes?: Change[]
-  /** 接著要提交的報告（開一場戰鬥、一件事件）。有這個的時候這一段路到這一格為止 */
-  followUps?: ReportDraft[]
+  /**
+   * 接著要提交的報告（開一場戰鬥、一件事件、走出出口到了某一區）。有這個的時候這一段路到這一格為止。
+   * 草稿要照「走過去之後」的狀態算的（例：出口接著的到達，報告的 location、關掉的小地圖、時間都要是人站到出口之後的）寫成函式（GridFollowUp）。
+   */
+  followUps?: GridFollowUp[]
   /** 在這一格開打（走到敵人那一格就開打；COMBAT_SYSTEM 第 10 節）。這一段路到這一格為止；外殼提交完這一步之後照這份設定開戰 */
   battle?: BattleSetup
   /**

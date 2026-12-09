@@ -108,7 +108,7 @@ watch(() => [eng.curtain.fall()?.step ?? null, route.path] as const, ([step, pat
 }, { immediate: true, flush: 'post' })
 
 // ---- 回到標題（M7-live-text）：背景還在寫的正文都停掉（引擎的 stopAllText；寫好的不動，開新局與讀檔時引擎自己會停） ----
-watch(() => route.path, (path) => { if (path === '/title') eng.stopAllText() })
+watch(() => route.path, (path) => { if (path === '/title') { eng.stopAllText(); ui.homeOpen = false } })
 
 // ---- 成人場景進行中：畫面換到場景，別的全頁的入口被擋（引擎也不收別的報告；這裡只是不讓人停在別的畫面上） ----
 const sceneRouter = useRouter()
@@ -122,7 +122,7 @@ sceneRouter.beforeEach((to, from) => {
 
 // ---- 全域快捷鍵（UI.md 1.1 節、lib/keys.ts）：不必先點地圖；打字時與對話框開著時不走 ----
 const router = useRouter()
-const IN_GAME = new Set(['/', '/home', '/subnet', '/site'])
+const IN_GAME = new Set(['/', '/subnet', '/site'])
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
   const a = keyAction(e, {
@@ -140,7 +140,7 @@ function onKey(e: KeyboardEvent) {
     case 'move': ui.mover?.step({ x: a.dx, y: a.dy }); break
     case 'interact': ui.mover?.interact(); break
     case 'city': ui.openRoot('city'); break
-    case 'home': if (route.path !== '/home') router.push('/home'); break
+    case 'home': ui.homeOpen = true; if (route.path !== '/') router.push('/'); break
     case 'dialog': ui.openRoot(a.name); break
     case 'quicksave': { useSaves().autosave(); ui.toast('快速存檔：存進了自動格。'); break }
     case 'quickload': { const err = useSaves().loadFrom('autos', 0); ui.toast(err ?? '快速讀檔：讀回最新的自動格。', err ? 'warn' : 'info'); break }

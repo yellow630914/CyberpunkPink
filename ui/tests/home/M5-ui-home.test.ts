@@ -17,11 +17,12 @@ import { allFeatures } from '@engine/src/features'
 import { comfortView, hereUses, layoutProblems, peopleView, placeCheck, readHome, roomsView, stashPutBlock, stashView, upgradeBlock, upgradeCostOf, visitChance } from '@engine/src/features/home'
 import { makeActor } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
-import HomeScreen from '../../src/screens/HomeScreen.vue'
+import HomeScreen from '../../src/screens/MainScreen.vue'
 import { comfortRows, homeCellOf, useOptions } from '../../src/lib/homeView'
 import DiveDialog from '../../src/dialogs/DiveDialog.vue'
 import PartList from '../../src/dialogs/craft/PartList.vue'
 import assembleSrc from '../../src/dialogs/craft/AssemblePane.vue?raw'
+import { useUi } from '../../src/stores/ui'
 import statsSrc from '../../src/components/home/HomeStats.vue?raw'
 import { demoPack } from '../../src/data/demo'
 import { HOME_FURNITURE } from '../../src/data/demo/home'
@@ -111,10 +112,11 @@ function oracle(e: Eng): Game {
   return g
 }
 const router = () => createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }, { path: '/home', component: { render: () => null } }, { path: '/subnet', component: { render: () => null } }] })
-async function render(pinia: ReturnType<typeof createPinia>): Promise<string> {
+async function render(pinia: ReturnType<typeof createPinia>, open = true): Promise<string> {
   const r = router()
   await r.push('/home')
   await r.isReady()
+  if (open) useUi(pinia).homeOpen = true
   const app = createSSRApp(HomeScreen)
   app.use(pinia)
   app.use(r)
@@ -523,8 +525,8 @@ describe('掃原始碼：畫面沒有自己的規則', () => {
     const s = get('/lib/home.ts')!
     for (const w of ['validatePlacement', 'deriveRooms', 'comfort(', 'storage(', 'shopWeek']) expect(s, w).not.toContain(w)
   })
-  it('HomeScreen.vue 與家園的元件沒有自己算舒適度或檢查擺放的函式，也不寫死色碼', () => {
-    const files = Object.entries(all).filter(([k]) => /\/screens\/HomeScreen\.vue$|\/components\/home\//.test(k))
+  it('useHomeBoard 與家園的元件沒有自己算舒適度或檢查擺放的函式，也不寫死色碼', () => {
+    const files = Object.entries(all).filter(([k]) => /\/lib\/useHomeBoard\.ts$|\/components\/home\//.test(k))
     expect(files.length).toBeGreaterThanOrEqual(8)
     for (const [f, s] of files) {
       for (const w of ['validatePlacement', 'deriveRooms', 'comfortOf(', 'storageOf(', 'shopWeek', 'Math.random']) expect(s, `${f} ${w}`).not.toContain(w)
@@ -536,5 +538,45 @@ describe('掃原始碼：畫面沒有自己的規則', () => {
       const s = get(f)!
       for (const w of ['堵死', '家具位', '1.25', '不能擋住門', '整件要放在']) expect(s, `${f} ${w}`).not.toContain(w)
     }
+  })
+})
+
+// ---- 0az：家園放在主畫面裡（日誌、行動列、工具列、附近的人都在；出門換回街區圖） ----
+describe('0az 家園在主畫面裡（不變式 2841）', () => {
+  it('人在家裡：地圖區是家的地圖、右欄是家園側欄，而且自由行動、休息、直播、輿論戰、錄影與工具列都還在', async () => {
+    const { pinia } = await setup({ inside: true })
+    const dom = clean(await render(pinia))
+    expect(dom).toContain('data-home-board')
+    expect(dom).toContain('data-home-map')
+    expect(dom).toContain('data-home-side')
+    expect(dom).not.toContain('data-block-map')
+    expect(dom).toContain('id="free"')
+    for (const k of ['data-rest', 'data-dive', 'data-opinion-entry', 'data-rec-entry']) expect(dom, k).toContain(k)
+    expect(text(dom)).toContain('直播')
+    expect(text(dom)).toContain('附近的人')
+  })
+  it('不在家裡：還是街區圖；從工具列打開家園（ui.homeOpen）才換成只能擺設的家地圖，有「回街上」', async () => {
+    const { pinia } = await setup()
+    const street = clean(await render(pinia, false))
+    expect(street).not.toContain('data-home-board')
+    const ui = useUi(pinia)
+    ui.homeOpen = true
+    const open = clean(await render(pinia))
+    expect(open).toContain('data-home-board')
+    expect(open).toContain('data-home-close')
+  })
+  it('擺設模式收起小隊、委託條、附近的人與進行中（主畫面原始碼）；日誌與行動列不收', async () => {
+    const main = (await import('../../src/screens/MainScreen.vue?raw')).default as string
+    for (const k of ['class="panel cut pad party"', 'class="panel cut pad job"', '<NearbyPeople', '<p class="h">進行中</p>']) expect(main.split('\n').find((l) => l.includes(k) || main.includes(k)) !== undefined, k).toBe(true)
+    expect(main).toMatch(/<section v-if="!homeBuild" class="panel cut pad party"/)
+    expect(main).toMatch(/<section v-if="!homeBuild" class="panel cut pad job"/)
+    expect(main).toMatch(/<NearbyPeople v-if="!homeBuild"/)
+    expect(main).not.toMatch(/<section[^>]*homeBuild[^>]*class="panel cut logp"/)
+  })
+  it('舊路由 #/home 轉到主畫面', async () => {
+    const real = await vi.importActual<typeof import('../../src/router')>('../../src/router').catch(() => null)
+    void real
+    const src = (await import('../../src/router.ts?raw')).default as string
+    expect(src).toMatch(/path: '\/home', redirect/)
   })
 })

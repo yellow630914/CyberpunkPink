@@ -4,6 +4,7 @@
 // 0d 成人場景的操作格固定、日誌自己捲動
 // 0q 成人場景結束後整場的正文寫完仍留在戰報卡，按「繼續」才離開，主日誌那一條也有這段正文
 // 0t 說話之後場景日誌顯示說的原文
+import { useUi } from '../../src/stores/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -13,7 +14,7 @@ import type { ContentPack } from '@engine/src'
 import { FakeProvider } from '@engine/src'
 import type { CreationDraft } from '@engine/src/features/creation'
 import { useEngine } from '../../src/stores/engine'
-import HomeScreen from '../../src/screens/HomeScreen.vue'
+import HomeScreen from '../../src/screens/MainScreen.vue'
 import AdultSceneScreen from '../../src/screens/AdultSceneScreen.vue'
 import SceneDebrief from '../../src/components/scene/SceneDebrief.vue'
 import sceneSrc from '../../src/screens/AdultSceneScreen.vue?raw'
@@ -67,6 +68,7 @@ async function renderHome(pinia: ReturnType<typeof createPinia>): Promise<string
   const r = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
   await r.push('/home')
   await r.isReady()
+  useUi(pinia).homeOpen = true
   const app = createSSRApp(HomeScreen)
   app.use(pinia)
   app.use(r)

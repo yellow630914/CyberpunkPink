@@ -4042,3 +4042,34 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2829 | **NPC 互動的誘惑走 adult_action 這條鏈**：資料的 npc_seduce 寫 `chain: adult_action`；對已經是角色的人判定成功時問得到 scene_gate | NPC_SYSTEM 6.5 節；dev/adr/0087 第八節 | `engine/tests/shell/0aq-ai-quality.test.ts` |
 | 2830 | **收合時被收掉的報告的用量併進收它的那一份**：收的那一份的 `narration.usage` 是自己的加上被收掉的（`foldedUsageOf`），`logUsage` 的合計和收合之前一樣；寫正文挪到後面、寫完之前那一份被收掉時，用量記到收它的那一份（正文不寫） | dev/adr/0034 第四節；dev/adr/0087 第六節 | `engine/tests/shell/0aq-ai-quality.test.ts` |
 | 2831 | **服務商說模型在想時放寬閒置的上限**：收到 `alive`（phase: thinking）之後到 phase: answer 或有內容的事件之前，閒置的上限是 `THINKING_IDLE_MS`；沒有 phase 的 alive 只重設計時、不改上限；Anthropic 在 message_start、ping、區塊開始送 alive，思考的區塊開始與結束各送 thinking、answer；alive 不算 schema 重送判斷裡的「收到東西」 | dev/adr/0087 第七節；AI_TASKS 2.6 節 | `engine/tests/shell/0aq-ai-quality.test.ts`、`ui/tests/ai/M7-ai-providers.test.ts` |
+
+## 0av（走出口的到達、摘要接句子與轉折去重、沒寫進正文的用量、judge 的 skill "none"、旗標不寫成一行、親密度只算一次；dev/work/0av-engine-followups.md；dev/adr/0088；不變式 2832～2837）
+
+測試在 `engine/tests/shell/0av-engine-followups.test.ts`，場景收尾那一條在 `engine/tests/shell/M4-scene-ai.test.ts`。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2832 | **走地圖的接續可以照走過去之後的狀態算**：`GridEffect.followUps` 的一份可以是函式 `(state) => ReportDraft`，`Game.gridMove` 在同一筆提交裡套完走路（含它的回合流程）與前面幾份之後用當下的狀態叫它；函式只讀，嚴格模式下直接改狀態丟錯、整步不成立。走出口換街區時到達那一份（`world.arrive`）的 `location` 是出口那一格；路上開事件（walk）順序是 走路 → 開事件 → 到達，一到就開（enter_block）是 走路 → 到達 → 開事件，兩種的 `location`、街區、世界畫面、格子畫面的位置都對得上 | dev/adr/0088 第一節；DATA 14.3 節（報告的 `location` 是動身前） | `0av-engine-followups.test.ts` U29 那一組 |
+| 2833 | **行動的摘要照不變式 1252 接句子，轉折和某一行結果是同一句只寫一次**：摘要、草稿鏈的算關係、戰鬥結束接在後面的句子都經 `joinSentences`（沒有句號補一個、已經有句號或刪節號不再補，沒有「。。」）；`sentenceInLine`（整行，或「標籤：內容」的內容，去頭尾空白與句末標點後整句相同；片段不算）成立時不寫轉折；`narration.results` 不變 | dev/adr/0088 第二節；不變式 1252 | `0av-engine-followups.test.ts` U26 那一組；`M7-chains.test.ts` |
+| 2834 | **沒寫進正文的那幾次用掉的 token 也記進那一份報告**：寫正文失敗、被停掉、寫作中被重寫換掉、寫好卻寫不回去、續寫與從報告重寫沒成、文字槽與填表沒寫回去（ref 是報告）——用量往上加在那一份的 `narration.usage`（被收掉的加在 `foldedInto`），正文不動；判定中先留著；報告的 chain 對不上不記；換過局（開新局、讀檔、換包）之後才回來的不記；回退掉的不記。`logUsage` 的合計規則不變 | dev/adr/0088 第三節；dev/adr/0034 第四節 | `0av-engine-followups.test.ts` 用量那一組（含戰鬥每一回合的小段被收掉） |
+| 2835 | **judge 的 skill 寫 `"none"`、空字串、只有空白、`null` 當成不用基本功**（`"none"` 不分大小寫、頭尾空白不算）；這一局真的有一項 id 叫 `none` 的基本功時照那一項；沒寫 skill 照行動種類的，其他不存在的值照舊是錯 | dev/adr/0088 第六節；dev/adr/0087 第三節 | `0av-engine-followups.test.ts` skill "none" 那一組 |
+| 2836 | **旗標不寫成給玩家看的一行**：flag 效果的 describe 是空字串，`EffectRegistry.resolve` 不列 describe 是空字串的那一筆（lines 照 effects 的順序，但可以比較少）；變更照套；摘要、`<results>`、報告卡都沒有旗標的 id | dev/adr/0088 第四節；DATA 14.5 節 | `0av-engine-followups.test.ts` 旗標那一組；`rules.whitebox.test.ts`、`M6-director-seams.test.ts` |
+| 2837 | **同一件事、同一個人的親密度只算一次**：自由行動與成人場景的收尾，算關係（relate）交了某人的親密度變化時，算回報（reward）給同一個人的親密度不算（那一筆的變更與那一行一起拿掉；用 `EffectRegistry.render` 照狀態寫出來找，找不到一模一樣的整筆就留著）；relate 沒給的人照 reward；AI 關著時規則表的親密度照舊；`rewardAfterRelate` 不改傳進來的那一份，沒有可拿的原樣回傳同一份 | dev/adr/0088 第五節；AI_TASKS 第 1 節第 2 條、4.1 節；PROMPTS 5.4 節 | `0av-engine-followups.test.ts` 親密度那一組；`M4-scene-ai.test.ts` 場景收尾那一條 |
+
+## 0aw（打工第一班的雇主算關係、對還不是角色的人先認識、scene_gate 不帶 adult_scene；dev/work/0aw-ai-followups.md；不變式 2838～2840）
+
+測試在 `engine/tests/shell/0aw-ai-followups.test.ts`。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2838 | **第一次上班才生的雇主，算關係看得到他**：草稿有 `actor.add` 時，`draftCast` 與 relate 的輸入用套過草稿變更的狀態（`castStateOf`），`relate.cast` 列得到這一班才生的雇主（待修 #26） | AI_TASKS 3.13 | `0aw-ai-followups.test.ts` |
+| 2839 | **對還不是角色的人做會進場景的行動，先認識他再問進不進**：`chain: adult_action` 的行動有 `prelude = meetFirst`；adult_action 鏈的 cast、scene_gate 輸入與開場用套過 prelude 的狀態（`sceneStateOf`）；已認識、沒有對象、對象是主角時起手是空的（待修 #27） | NPC_SYSTEM 6.5、AI_TASKS 3.5 | `0aw-ai-followups.test.ts` |
+| 2840 | **scene_gate 的請求不帶成人場景的寫正文規則**：`sceneSpec` 給 scene_gate 的 `adult` 是空的；scene_turn、scene_talk、sex_record、sink、tendency 照舊帶 `adult_scene` | PROMPTS 5.5、9.6 | `0aw-ai-followups.test.ts` |
+
+## 0az（家園放在主畫面裡；dev/work/0az-home-in-main.md；不變式 2841）
+
+測試在 `ui/tests/home/M5-ui-home.test.ts`「0az」那一組。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2841 | **家園不是全頁**：人在家裡（或從工具列打開擺設）時，主畫面的日誌、行動列、工具列照常渲染，地圖區換成家的地圖、右欄換成家園側欄，沒有任何全頁換走主畫面；舊路由 `/home` 轉回 `/` | UI 12.0 節；決策紀錄 2026-12-09 | `M5-ui-home.test.ts` 0az 那一組 |

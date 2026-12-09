@@ -1,37 +1,27 @@
-<script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import StatusBar from '../components/StatusBar.vue'
-import GridMap, { type CellView, type MapObject, type MapToken, type MapArea } from '../components/GridMap.vue'
-import HereOptions from '../components/HereOptions.vue'
-import Hint from '../components/Hint.vue'
-import Tabs from '../components/Tabs.vue'
-import ReasonButton from '../components/ReasonButton.vue'
-import HomeHead from '../components/home/HomeHead.vue'
-import HomeStats from '../components/home/HomeStats.vue'
-import RoomsPanel from '../components/home/RoomsPanel.vue'
-import FurniturePanel from '../components/home/FurniturePanel.vue'
-import PeoplePanel from '../components/home/PeoplePanel.vue'
-import NearbyPeople from '../components/people/NearbyPeople.vue'
-import BasesPanel from '../components/home/BasesPanel.vue'
-import StashPanel from '../components/home/StashPanel.vue'
-import ShopPanel from '../components/home/ShopPanel.vue'
-import { pressE, type HereOption } from '../lib/here'
-import { failText, lifeDialogOf } from '../lib/lifeView'
-import { footOf, furnIcon, homeCellOf, roomTint, useOptions } from '../lib/homeView'
-import { gridTokens } from '../lib/peopleView'
+import type { CellView, MapObject, MapToken, MapArea } from '../components/GridMap.vue'
+import { pressE, type HereOption } from './here'
+import { failText, lifeDialogOf } from './lifeView'
+import { footOf, furnIcon, homeCellOf, roomTint, useOptions } from './homeView'
+import { gridTokens } from './peopleView'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { Point } from '../data/types'
 
 /**
- * 家園地圖（UI 第 12 節、規則 3）：和地下城、子網同一個格子地圖元件。畫面只編排：格子、位置、放不放得下、用途、舒適度、儲物、住戶、機率、能不能做與原因
- * 全是引擎 features/home 的（stores/engine 的 `home` 轉接）。走路時點地板或方向鍵走、E 做這一格；擺設時點家具選取、轉向（R）、移動、收起，從側欄擺新的；
- * 拿著家具時游標下的預覽每移一格問一次引擎的 placeCheck：綠的放得下，紅的直接寫出原因。人站哪一格是引擎給的（gridView().people，推導的，重新整理不會跳）；畫面不挑格子、不用亂數。
+ * 家園在主畫面裡的狀態與動作（0az；UI.md 12 節）：家園不再是另開的全頁，和設施小地圖一樣放在主畫面的地圖區；
+ * 這裡是原本 HomeScreen 的全部編排，拆給 `HomeMapPane`（左欄地圖區）與 `HomeSidePane`（右欄「這裡」）兩塊共用。
+ * 畫面只編排：格子、位置、放不放得下、用途、舒適度、儲物、住戶、機率、能不能做與原因全是引擎 features/home 的（stores/engine 的 `home` 轉接）。
+ * 走路時點地板或方向鍵走、E 做這一格；擺設時點家具選取、轉向（R）、移動、收起，從側欄擺新的；
+ * 拿著家具時游標下的預覽每移一格問一次引擎的 placeCheck：綠的放得下，紅的直接寫出原因。人站哪一格是引擎給的（gridView().people，推導的）；畫面不挑格子、不用亂數。
+ * `shown`：人在家裡面，或是從工具列「家園」（H）打開擺設（不在家裡也能擺設）；`ui.homeOpen` 是後者的旗標，出門或回街上時關掉。
  */
+export function useHomeBoard() {
 const e = useEngine()
 const ui = useUi()
 const router = useRouter()
+const shown = computed(() => e.home.inside() !== null || ui.homeOpen)
 
 type Placing =
   | { kind: 'new'; item: string; stack?: string; name: string; w: number; h: number; rot: 0 | 90 | 180 | 270 }
@@ -139,7 +129,7 @@ async function putAway() {
 }
 /** 擺設時 R 轉向、Esc 取消；處理掉的鍵標成 defaultPrevented，全域快捷鍵（R 名冊、Esc 選單）就不再接。 */
 function onKey(ev: KeyboardEvent) {
-  if (mode.value !== 'build' || ui.stack.length) return
+  if (!shown.value || mode.value !== 'build' || ui.stack.length) return
   const t = ev.target as HTMLElement | null
   if (t?.closest?.('input, textarea, select')) return
   if (ev.key === 'r' || ev.key === 'R') { ev.preventDefault(); void rotate() }
@@ -191,7 +181,7 @@ async function exitHome() {
   const r = await e.home.exit()
   const why = failText(r, '現在出不去。')
   if (why) { ui.toast(why, 'warn'); return }
-  void router.push('/')
+  ui.homeOpen = false
 }
 async function enterHome() {
   const r = await e.home.enter()
@@ -257,83 +247,22 @@ const hereName = computed(() => {
 // ---- 人（引擎的 gridView().people：住戶、訪客、家務站哪一格是引擎推導的，不是畫面挑的） ----
 /** 人在家裡面才有格子；擺設時人在別處（不在家裡）就沒有人的棋子，主角也不畫 */
 const tokens = computed<MapToken[]>(() => (inside.value && grid.value && grid.value.sheet === sheet.value?.id ? gridTokens(grid.value.people, grid.value.at) : []))
+
+// ---- 進出：進家（或打開擺設）時從走路／擺設起，離開時清掉選取與拿著的家具 ----
+watch(shown, (on) => {
+  placing.value = null; selected.value = null; lastReason.value = null; stashOpen.value = false
+  if (on) { mode.value = e.home.inside() ? 'walk' : 'build'; sideTab.value = 'rooms' }
+})
+watch(() => e.home.inside() !== null, (inside) => { if (inside) mode.value = 'walk'; else if (shown.value) mode.value = 'build'; else ui.homeOpen = false })
 onMounted(() => window.addEventListener('keydown', onKey, true))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
-</script>
+/** 沒住進家裡、只是打開擺設的時候，回到街上（地圖區換回街區圖） */
+function closeBrowse() { ui.homeOpen = false }
 
-<template>
-  <div class="screen">
-    <StatusBar back :title="`家園${cur ? `：${cur.name}` : ''}`" />
-    <div class="home">
-      <section class="panel cut pad mapp">
-        <div class="mh">
-          <Tabs :model-value="mode" :tabs="[{ id: 'walk', label: '走路', disabled: !inside }, { id: 'build', label: '擺設' }]" @update:model-value="switchMode" @blocked="ui.toast('你不在家裡面，先回家才能走動。', 'warn')" />
-          <span v-if="sizeText" class="k" data-map-size>{{ sizeText }}</span>
-          <Hint title="家園地圖">走路：點地板，你會照最短的路走過去；走到大門或家具旁邊，側欄「這裡」列出能做的事（黃框、帶 E 的是預設，按 E 做它，大門是出門）。住戶與訪客自己走動。擺設：點家具選取，可以轉向（R）、移動、收起；從右欄背包裡的家具擺新的，預覽綠色是放得下、紅色是放不下並寫出原因。鍵盤：方向鍵或 WASD 走一格（擺設時移動游標），E 互動或放下；不必先點地圖。擺設不用站在家裡。</Hint>
-        </div>
-        <template v-if="!layout || !sheet">
-          <div class="empty-note" data-no-layout>{{ cur ? `${cur.name}的這一級還沒有畫好地圖。` : '你現在沒有住處。' }}</div>
-          <div v-if="cur" class="nomap" data-nomap-actions>
-            <ReasonButton sm :reason="e.rest.sleepBlock()" data-nomap-sleep @go="sleepInBed">睡覺</ReasonButton>
-            <button type="button" class="btn sm" data-nomap-tidy @click="tidy">整理家具</button>
-          </div>
-        </template>
-        <GridMap v-else :w="sheet.w" :h="sheet.h" :cell="cellView" :objects="objects" :tokens="tokens" :areas="areas" :max-cell="62" label="家園的格子地圖"
-          @cell="onCell" @object="onObject" @hover="(p) => (hover = p)" @step="onStep" @enter="onEnter" />
-        <div v-if="!inside && layout" class="outside" data-outside>
-          <span>你不在家裡面，只能擺設。走到住處的設施上，「這裡」會列出「回家」。</span>
-          <ReasonButton sm :reason="e.home.enterBlock()" data-enter @go="enterHome">回家</ReasonButton>
-        </div>
-        <div v-if="mode === 'build'" class="buildbar" data-buildbar>
-          <template v-if="placing">
-            <span class="tag hot">擺放：{{ placing.name }}</span>
-            <button type="button" class="btn sm" data-rotate @click="rotate">轉向（R）</button>
-            <button type="button" class="btn sm" @click="placing = null; lastReason = null">取消</button>
-            <span v-if="ghostReason || lastReason" class="blocking" data-ghost-reason>{{ ghostReason || lastReason }}</span>
-          </template>
-          <template v-else-if="selFurn">
-            <span class="tag hot">{{ selFurn.name }}</span>
-            <button type="button" class="btn sm" data-rotate @click="rotate">轉向（R）</button>
-            <button type="button" class="btn sm" data-move @click="startMove">移動</button>
-            <ReasonButton sm :reason="e.home.pickUpBlock(selFurn.uid)" data-pick-up @go="putAway">收起</ReasonButton>
-            <span v-if="lastReason" class="blocking">{{ lastReason }}</span>
-          </template>
-          <span v-else class="k">點一件家具選取，或從右欄擺一件新的。</span>
-        </div>
-      </section>
-
-      <aside class="side">
-        <HomeHead v-if="cur" :base="cur" :size="sizeText" @tab="(id) => (sideTab = id)" />
-        <section v-if="mode === 'walk'" class="panel cut pad" data-home-here>
-          <p class="h">這裡<template v-if="hereName">：{{ hereName }}</template></p>
-          <HereOptions v-if="hereOpts.length" :options="hereOpts" />
-          <div v-else class="empty-note">走到大門或家具旁邊（床、箱子、工作台、接入艙……），這裡會列出能做的事。</div>
-        </section>
-        <NearbyPeople v-if="inside" />
-        <StashPanel v-if="stashOpen && baseId" :base="baseId" @close="stashOpen = false" />
-        <HomeStats v-if="baseId" :base="baseId" />
-        <section class="panel cut pad">
-          <Tabs v-model="sideTab" :tabs="[{ id: 'rooms', label: '房間' }, { id: 'bag', label: '家具' }, { id: 'people', label: '人' }, ...(shopSheet ? [{ id: 'shop', label: '店面' }] : []), { id: 'place', label: '住處' }]" />
-          <RoomsPanel v-if="sideTab === 'rooms' && baseId" :base="baseId" :order="order" :selected="selected" @select="(uid) => { mode = 'build'; selected = uid; placing = null }" />
-          <FurniturePanel v-else-if="sideTab === 'bag' && baseId" :base="baseId" :pending="cur?.pending ?? []" @place="startPlace" />
-          <PeoplePanel v-else-if="sideTab === 'people' && baseId" :base="baseId" />
-          <ShopPanel v-else-if="sideTab === 'shop' && baseId && shopSheet" :base="baseId" />
-          <BasesPanel v-else-if="sideTab === 'place'" />
-        </section>
-      </aside>
-    </div>
-  </div>
-</template>
-
-<style scoped>
-.screen { min-height: 100vh; display: flex; flex-direction: column; }
-.home { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-4); padding: var(--space-4); align-items: start; }
-.mh { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); }
-.mh .k { margin-left: auto; }
-.buildbar { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); min-height: 34px; }
-.outside { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); font-size: var(--fs-sm); color: var(--ink-3); }
-.nomap { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
-.side { display: grid; gap: var(--space-4); min-width: 0; }
-@media (max-width: 1180px) { .home { grid-template-columns: 1fr; } }
-@media (max-width: 720px) { .home { padding: var(--space-3); } }
-</style>
+return reactive({
+  shown, mode, sideTab, selected, placing, hover, lastReason, stashOpen,
+  inside, grid, bases, baseId, cur, layout, shopSheet, sheet, order, furn, mePos, sizeText, cellView, areas, objects, selFurn, ghostReason, tokens,
+  hereOpts, hereName,
+  startPlace, startMove, rotate, putAway, onCell, onObject, onStep, onEnter, switchMode, enterHome, sleepInBed, tidy, closeBrowse,
+})
+}

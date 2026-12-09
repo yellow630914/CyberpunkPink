@@ -24,7 +24,10 @@ import SpiritSub from '../../src/components/garage/SpiritSub.vue'
 import { NO_PERSON_SCREEN, PERSON_USE_ROUTES,approachTarget, gridTokens, messageRows, personCells, roleName, tokenKindOf, usePerson, walkToApproach } from '../../src/lib/peopleView'
 import { SPIRIT_MUTE, spiritRow } from '../../src/lib/garageView'
 import { markerLayout, markersOf } from '../../src/lib/questView'
-import homeScreenSrc from '../../src/screens/HomeScreen.vue?raw'
+import homeBoardSrc from '../../src/lib/useHomeBoard.ts?raw'
+import homeMapSrc from '../../src/components/home/HomeMapPane.vue?raw'
+import homeSideSrc from '../../src/components/home/HomeSidePane.vue?raw'
+const homeScreenSrc = homeBoardSrc + homeMapSrc + homeSideSrc
 import homeViewSrc from '../../src/lib/homeView.ts?raw'
 import homeLibSrc from '../../src/lib/home.ts?raw'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
@@ -285,7 +288,7 @@ describe('家、車廂、網內與主畫面', () => {
       expect(src).not.toContain('stepToward')
     }
     expect(homeScreenSrc).not.toContain('setInterval')
-    expect(homeScreenSrc).toContain('<NearbyPeople')
+    expect(mainSrc).toContain('<NearbyPeople')
     expect(homeScreenSrc).toContain('PeoplePanel')
   })
 
@@ -304,7 +307,7 @@ describe('家、車廂、網內與主畫面', () => {
   })
 
   it('主畫面：右欄是 NearbyPeople，說明寫了附近的人；沒有「這裡的人」', () => {
-    expect(mainSrc).toContain('<NearbyPeople />')
+    expect(mainSrc).toContain('<NearbyPeople')
     expect(mainSrc).toContain('站到人旁邊（含斜角）才能說話')
     expect(mainSrc).not.toContain('這裡的人')
     expect(mainSrc).not.toContain('e.people.here()')

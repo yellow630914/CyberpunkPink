@@ -129,7 +129,8 @@ describe('feed／later：事件視窗結算的那一刻換成效果', () => {
     const draft = chooseOption(g.k, g.state, 'o1')
     expect(draft.action).toBe('event.close')
     // 效果的順序：結果自己的在前，選項的 feed 在 later 之前
-    expect(draft.narration!.results).toEqual(['記下：drank', '排了一則feed', '排了一則feed', '排了一則later'])
+    // 旗標不寫成結果的一行（0av；dev/adr/0088）
+    expect(draft.narration!.results).toEqual(['排了一則feed', '排了一則feed', '排了一則later'])
     const rs = g.commit(draft)
     expect(g.state.flags.drank).toBe(true)
     expect(rowsOf(g.state)).toEqual([
@@ -205,7 +206,7 @@ describe('feed／later：事件視窗結算的那一刻換成效果', () => {
     const da = chooseOption(a.k, a.state, 'o1')
     const db = chooseOption(b.k, b.state, 'o1')
     expect(JSON.stringify(db)).toBe(JSON.stringify(da))
-    expect(db.narration!.results).toEqual(['記下：drank'])
+    expect(db.narration?.results ?? []).toEqual([])
   })
 
   it('格式的載入檢查：不是陣列整批擋；有人註冊就問那個效果的 validate（缺欄位擋），沒人註冊只查是陣列', () => {
@@ -225,13 +226,13 @@ describe('feed／later：事件視窗結算的那一刻換成效果', () => {
     const g = make([note], { content: { event_scope: [{ ...SCOPES[0], triggers: { enter_block: 1 } }] } })
     const rs = g.commit(draftOf('test.step', [{ op: 'time', minutes: 5 }], { triggers: [{ point: 'enter_block' }] }))
     const n = rs.find((r) => r.action === 'event.notice')!
-    expect(n.narration!.results).toEqual(['記下：heard', '排了一則feed', '排了一則later'])
+    expect(n.narration!.results).toEqual(['排了一則feed', '排了一則later'])
     expect(g.state.flags.heard).toBe(true)
     expect(rowsOf(g.state).map((r) => r.kind)).toEqual(['feed', 'later'])
     // 沒人註冊：只剩原本的效果
     const h = make([note], { features: [], content: { event_scope: [{ ...SCOPES[0], triggers: { enter_block: 1 } }] } })
     const hs = h.commit(draftOf('test.step', [{ op: 'time', minutes: 5 }], { triggers: [{ point: 'enter_block' }] }))
-    expect(hs.find((r) => r.action === 'event.notice')!.narration!.results).toEqual(['記下：heard'])
+    expect(hs.find((r) => r.action === 'event.notice')!.narration?.results ?? []).toEqual([])
     expect(h.state.flags.heard).toBe(true)
   })
 

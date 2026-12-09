@@ -54,10 +54,11 @@ const TABS = [
   { id: 'game', label: '遊戲' }, { id: 'display', label: '顯示' }, { id: 'sound', label: '聲音' }, { id: 'save', label: '存檔' },
 ]
 type BoolKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
-const AI_ROWS: Array<{ k: BoolKey; name: string; hint: string }> = [
+/** soon：開關還沒有效果（照 2026-12-09 使用者裁決標「尚未提供」並停用；設定欄保留，存檔不動） */
+const AI_ROWS: Array<{ k: BoolKey; name: string; hint: string; soon?: boolean }> = [
   { k: 'useAi', name: '使用 AI', hint: '關掉時每一步都走程式的退路：判定照骰值與參考 DC，正文換成戰報，遊戲照樣能玩完。' },
   { k: 'judgeFree', name: '判定：自由行動', hint: '自由行動的結果交給 AI 判定；關掉時照骰值。' },
-  { k: 'judgeShift', name: '判定：打工的一班', hint: '打工的一班交給 AI 判定。' },
+  { k: 'judgeShift', name: '判定：打工的一班', hint: '尚未提供：現在打工的一班照程式擲骰與小費結算，AI 只寫正文與算關係。', soon: true },
   { k: 'judgeEvent', name: '判定：事件的「我要做別的」', hint: '事件裡自己寫的選項交給 AI 判定。' },
   { k: 'narrate', name: '敘事', hint: '交易與戰鬥的正文。' },
   { k: 'polish', name: '潤色', hint: '正文寫完後再潤一次；比較慢。' },
@@ -118,8 +119,9 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
         <div class="grid2">
         <div v-for="r in AI_ROWS" :key="r.k" class="srow" :class="{ chg: !st.isDefault(r.k), off: r.k !== 'useAi' && !s.useAi }">
           <span class="nm2">{{ r.name }}<Hint :text="r.hint" /></span>
-          <button type="button" class="sw" role="switch" :aria-checked="s[r.k]" :aria-label="r.name" :class="{ on: s[r.k] }" @click="s[r.k] = !s[r.k]" />
-          <span class="df">預設 <b>{{ st.defaults[r.k] ? '開' : '關' }}</b></span>
+          <span v-if="r.soon" class="df" data-soon>尚未提供</span>
+          <button v-else type="button" class="sw" role="switch" :aria-checked="s[r.k]" :aria-label="r.name" :class="{ on: s[r.k] }" @click="s[r.k] = !s[r.k]" />
+          <span class="df">{{ r.soon ? '' : '預設 ' }}<b v-if="!r.soon">{{ st.defaults[r.k] ? '開' : '關' }}</b></span>
         </div>
         </div>
         <div class="srow" :class="{ chg: !st.isDefault('sceneAi'), off: !s.useAi }" data-scene-ai>

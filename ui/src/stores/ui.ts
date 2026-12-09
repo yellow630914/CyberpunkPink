@@ -30,6 +30,8 @@ export const useUi = defineStore('ui', () => {
   let seq = 1
   /** 系統選單（狀態列右上）：Esc 在沒有對話框時打開它 */
   const menuOpen = ref(false)
+  /** 家園（0az）：不在家裡時從工具列「家園」打開擺設的旗標；主畫面的地圖區換成家的地圖。出門、回街上時關掉 */
+  const homeOpen = ref(false)
   const mover = shallowRef<Mover | null>(null)
   /** 待處理按了「稍後」的 id：只記在介面這一側（不寫存檔），同一件不再自己跳出對話框；那件事從清單裡消失之後忘掉 */
   const pendingLater = ref<string[]>([])
@@ -57,5 +59,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, toasts, open, openRoot, close, closeAll, toast, menuOpen, mover, setMover, pendingLater }
+  return { stack, top, toasts, open, openRoot, close, closeAll, toast, menuOpen, homeOpen, mover, setMover, pendingLater }
 })
