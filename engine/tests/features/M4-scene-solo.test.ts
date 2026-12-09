@@ -445,7 +445,7 @@ describe('技能與道具（單人：自己的部位接自己的部位）', () =
     expect(raw(g).links[0]).toMatchObject({ by: 'pc', to: 'pc', kind: 'skill', source: 'nt_ok', mine: 'hand_l', theirs: 'front', link: { my_load: 0, their_load: '1d6', fit: 2 } })
     expect(r.timeline[0]!.data).toMatchObject({ id: 'nt_ok', my_load: 4, pace: 3, my_part: 'hand_l', their_part: 'front' })
     expect(r.timeline[0]!.data).not.toHaveProperty('init')
-    expect(r.timeline[0]!.text).toMatch(/接上自己的前/)
+    expect(r.timeline[0]!.text).toMatch(/接上自己的私處/)
     expect(r.timeline[0]!.text).not.toMatch(/\d/)
   })
 

@@ -331,11 +331,38 @@ def _enemy_signature_pass(content: dict, notes: list, stat: dict) -> None:
         e['signature'] = keep
 
 
+# 0bg：事件與戰敗事件的文字裡，角色代號 `$a`、`$b`、`$src` 外面的反引號是設計書的排版；引擎換名字時只換 `$a`，反引號會原樣顯示給玩家。
+_RE_PH_TICK = re.compile(r'`(\$[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?)`')
+_PH_TICK_KINDS = ('event', 'defeat_event')
+
+
+def _placeholder_ticks_pass(content: dict, notes: list, stat: dict) -> None:
+    def walk(node, kind: str, eid) -> None:
+        if isinstance(node, dict):
+            for k, v in list(node.items()):
+                if isinstance(v, str) and k in ('text', 'label', 'summary', 'title') and _RE_PH_TICK.search(v):
+                    new = _RE_PH_TICK.sub(r'\1', v)
+                    node[k] = new
+                    notes.append({'kind': kind, 'id': eid, 'path': k, 'original': v, 'cleaned': new})
+                    stat.setdefault(kind, {}).setdefault('`$x` 的反引號', 0)
+                    stat[kind]['`$x` 的反引號'] += 1
+                else:
+                    walk(v, kind, eid)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, kind, eid)
+
+    for kind in _PH_TICK_KINDS:
+        for e in content.get(kind, []):
+            walk(e, kind, e.get('id'))
+
+
 def clean_pack_content(content: dict, devnotes: list | None = None) -> dict:
     """就地清 content（{種類: [筆…]}）；回各種類各欄位的處理件數。"""
     notes = devnotes if devnotes is not None else []
     stat: dict[str, dict[str, int]] = {}
     _enemy_signature_pass(content, notes, stat)
+    _placeholder_ticks_pass(content, notes, stat)
     for kind, paths in FIELDS.items():
         for e in content.get(kind, []):
             eid = e.get('id')

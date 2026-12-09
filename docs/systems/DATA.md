@@ -21,7 +21,7 @@
 | AI 回來的文字 | 文字槽（[AI_TASKS](../plan/AI_TASKS.md) 4.8 節）只能改寫資料裡的字串欄位（`ext`、`actor.ext`、`narration` 三種變更），不能動任何數字或布林；功能自己決定哪一格有文字槽，欄位的上限寫在功能的宣告裡。判讀的清單由狀態算，AI 只能從清單裡選；文字槽的限制 `limits`（每欄字數、`lines` 句數）可以是固定的表，也可以是照現在狀態算的函式，`lines` 最少可以是 0（暫定） |
 | 角色的狀況（`Actor.conditions`） | 每一筆 `{ name, until?, … }`；`busy` 多兩個選填欄位：`by`（誰放的：`away` 派工、`home` 店長、`channel` 頻道編制）與 `note`（一句話，最長 40 字，例：「頻道的製作」），變更 `actor.condition` 同樣可以帶；壞的整筆不收，舊檔沒有這兩欄照常讀。核心的 `busyBy(state, id, now)` 回沒過期的 busy 的 `{ by?, note? }`（暫定）。**暫時狀態**（[EVENTS](EVENTS.md) 2.4.1 節；M7-engine-B）也放在這裡：id 是狀態表 `condition_def` 那一列的 id（`cd_…`）或 `habit:<傾向>`，`by: 'condition'`、`note` 是名字；事件型的到期、覆寫與「下一次」用過沒記在 `actor.ext.condition`。核心的 `liveConditions`、`hasLiveCondition`、`habitTags` 讀沒過期的 |
 | 基本功與屬性 | 用英文 id。屬性：`body` 體格、`reflex` 反應、`tech` 技術、`intellect` 智識、`resolve` 意志、`charm` 魅力。屬性、基本功、勢力與具名 NPC 的 id 表在 1.1 節 |
-| 身體的部位 | `mouth` 口、`hand_l` 左手、`hand_r` 右手、`chest` 胸、`front` 前、`back` 後、`legs` 腿足、`addon` 加裝（加裝的器官；2026-12-05 補，體位一覽的連接用）；義體與化身多出來的部位自己取 id（`tail` 尾、`tentacle` 觸手）。內海化身能開的是 `addon`、`tail`、`tentacle`；加裝一律寫 `addon`、觸手一律寫 `tentacle`（M7-small-2：化身原本的 `extra` 改成 `addon`，舊存檔讀檔時改寫） |
+| 身體的部位 | `mouth` 口、`hand_l` 左手、`hand_r` 右手、`chest` 胸、`front` 私處、`back` 後庭、`legs` 腿足、`addon` 加裝（加裝的器官；2026-12-05 補，體位一覽的連接用）；義體與化身多出來的部位自己取 id（`tail` 尾、`tentacle` 觸手）。內海化身能開的是 `addon`、`tail`、`tentacle`；加裝一律寫 `addon`、觸手一律寫 `tentacle`（M7-small-2：化身原本的 `extra` 改成 `addon`，舊存檔讀檔時改寫） |
 | 服裝的風格 | **風格表是規則表 `style_tag`**（M7-small-7，dev/adr/0063）：一個風格一筆 `{ id, name, desc?, tendency? }`，資料在規則包 `engine/data/rules/style_tags.json`，內建 [LEWD_SYSTEM](LEWD_SYSTEM.md) 第 2 節的 23 個（`tendency: true` 是同時當扮相軸傾向的 14 個）。別處寫風格一律寫這張表的 **id**（英文小寫加底線，不寫中文名）：設計圖與物品的 `style.tag`、零件的 `style_tag`、SKIN 的 `style`、條件 `style`／`skin_style` 的 `tag`、`has_outfit` 的 `style`、`wearing` 子句的 `style`、`style_pick.from`。**怎麼擴充**：在任何一個包（基本世界或玩家的包）的 `style_tag` 加一筆新的 id 就是新的風格；寫同一個 id 是整筆取代（改名字、說明）。寫了風格表沒有的 id 載入照收，只在載入報告與 `check-pack` 的警告列一句（不擋）。介面讀核心的 `styleList`（全部）、`styleChoices`（照 `style_pick` 的 from）、`styleName` |
 | 體型 | `masc` 陽剛、`fem` 陰柔、`andro` 中性。這是身體的樣子，和戰敗事件版本 `masc`（男性主角的寫法）是兩回事，版本不看體型 |
 | 性別 | `female`、`male`、`femboy` 偽娘與男娘、`trans_f`（TS，只有男跨女一種）、`futa` 扶他。版本照性別分：`male` 只走 `masc`；`female` 走 `default` 與 `yuri`；其他完全不限。分版本的一般事件也照這條抽（事件視窗沒拿到指定的版本時；M7-engine-A），登場角色的 `gen.gender` 照抽到的版本生人（第 4 節）。版本只決定登場角色的性別與寫法；主被動由 `adult_scene` 的 `nature`、`role`、`start_position` 與開場主動權公式決定（[LEWD_SYSTEM](LEWD_SYSTEM.md) 3.5 節）。**M7（核心已做）**：遊戲中途改性別只有核心變更 `{ "op": "actor.gender", "id", "gender" }`（值要是這五個之一；佔用 `actor:<id>:gender`）；改身體讓查表（[CHARACTER](CHARACTER.md) 1.3 節）換了性別時由引擎在同一份報告裡接這一筆，功能與資料不直接寫 |
@@ -840,14 +840,14 @@
 | 眼 | — | 同上；錄影義體在這裡 |
 | 耳與喉 | 口 | 聲帶與舌的改造算在口 |
 | 手臂 | 左手、右手 | 兩隻分開算 |
-| 軀幹 | 胸、後 | |
+| 軀幹 | 胸、後庭 | |
 | 皮膚 | 全部 | 皮膚類的零件替每個部位加同一個修正 |
-| 私密（`intimate`，舊稱性器） | 前、後 | 加裝的器官另外多一個部位 |
+| 私密（`intimate`，舊稱性器） | 私處、後庭 | 加裝的器官另外多一個部位 |
 | 腿 | 腿足 | |
 | 尾與獸化的附加物 | 自己的 id | 多出一個部位 |
 | 觸手的改造 | 觸手 | 多出一個部位；夜課的觸手技能讓它同時接兩條連接 |
 
-場景的部位一共是：口、左手、右手、胸、前、後、腿足，加上改造多出來的加裝、尾、觸手。「前」不分哪一種身體。
+場景的部位一共是：口、左手、右手、胸、私處、後庭、腿足，加上改造多出來的加裝、尾、觸手。「私處」不分哪一種身體。
 
 設計圖多兩個欄位來寫這件事：
 

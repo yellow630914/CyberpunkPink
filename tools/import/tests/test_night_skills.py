@@ -77,15 +77,17 @@ class Parsers(unittest.TestCase):
         self.assertEqual(ns.norm('+1d6＋1d3、−2d6'), '+1d6+1d3、-2d6')
 
     def test_parts(self):
-        self.assertEqual(ns.parts_of('手 → 後、胸、腿足'), (['hand_l', 'hand_r'], ['back', 'chest', 'legs'], {}))
-        my, th, info = ns.parts_of('左手、右手 → 兩個不同對象的胸、前、加裝')
+        self.assertEqual(ns.parts_of('手 → 後庭、胸、腿足'), (['hand_l', 'hand_r'], ['back', 'chest', 'legs'], {}))
+        my, th, info = ns.parts_of('左手、右手 → 兩個不同對象的胸、私處、加裝')
         self.assertEqual((my, th, info), (['hand_l', 'hand_r'], ['chest', 'front', 'addon'], {'two_targets': True}))
-        self.assertEqual(ns.parts_of('口、手、前、後 → 由對方指定')[1], 'by_target')
-        self.assertEqual(ns.parts_of('口、尾 → 後、胸、腿足、尾')[0], ['mouth', 'tail'])
+        self.assertEqual(ns.parts_of('口、手、私處、後庭 → 由對方指定')[1], 'by_target')
+        self.assertEqual(ns.parts_of('口、尾 → 後庭、胸、腿足、尾')[0], ['mouth', 'tail'])
         self.assertEqual(ns.parts_of('觸手 → 對方任兩個部位')[0], ['tentacle'])
         self.assertEqual(ns.parts_of('觸手 → 對方任兩個部位')[1], ns.ALL_PARTS)
-        self.assertTrue(ns.parts_of('手 → 前、胸、後、對方的義體部位')[2]['cyber'])
-        self.assertEqual(ns.parts_of('自己的兩個部位（前、加裝、手、口） → 對方的前與加裝，或前與後'), (['front', 'addon', 'hand_l', 'hand_r', 'mouth'], ['front'], {'both_ways': ['addon', 'back']}))
+        self.assertTrue(ns.parts_of('手 → 私處、胸、後庭、對方的義體部位')[2]['cyber'])
+        self.assertEqual(ns.parts_of('自己的兩個部位（私處、加裝、手、口） → 對方的私處與加裝，或私處與後庭'), (['front', 'addon', 'hand_l', 'hand_r', 'mouth'], ['front'], {'both_ways': ['addon', 'back']}))
+        # 開發時的舊簡稱「前」「後」只收不寫（0bg）：舊寫法照樣讀得懂
+        self.assertEqual(ns.parts_of('手 → 前、後')[1], ['front', 'back'])
 
     def test_use_sentence(self):
         on, left = ns.parse_use_sentence(ns.norm('用出時對方感載 +1d6＋1d3、自己 +1d6，契合 +4，主動權 +5'))

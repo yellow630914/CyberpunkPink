@@ -80,7 +80,7 @@
   {
     "id": "cd_honey",
     "name": "蜜",
-    "text": "被下了催情劑：定力 −2，每個時段感載 +5；可以把開場確認框（4.7 節）交給 scene_gate",
+    "text": "被下了催情劑：定力 −2，每個時段感載 +5。",
     "effects": [
       {
         "check": {
@@ -130,7 +130,7 @@
   {
     "id": "cd_honey_fume",
     "name": "蜜醇醉",
-    "text": "吸到精煉廠的蜜醇：同「蜜」，但不能交給 scene_gate",
+    "text": "吸到精煉廠的蜜醇：同「蜜」。",
     "effects": [
       {
         "check": {
@@ -415,7 +415,7 @@
   {
     "id": "cd_guilt",
     "name": "內疚",
-    "text": "照 [QUESTS](../content/QUESTS.md)「久我課長 × 真白」那條線的寫法",
+    "text": "她心裡有愧，這十天會比平常更常來找你。",
     "duration": {
       "days": 10
     },
@@ -1204,7 +1204,7 @@
   {
     "id": "cd_locked",
     "name": "鎖著",
-    "text": "沉溺的衝動事件不發生；到期 sink +2",
+    "text": "沉溺的衝動事件不發生；到期沉溺 +2。",
     "on_end": [
       {
         "kind": "sink",
@@ -1300,7 +1300,7 @@
   {
     "id": "cd_escorted",
     "name": "被護送中",
-    "text": "別人打他時攻擊者的命中 −2（hit_against）",
+    "text": "別人打他時，攻擊者的命中 −2。",
     "effects": [
       {
         "mod": "hit_against",
@@ -1315,7 +1315,7 @@
   {
     "id": "cd_drunk_partner",
     "name": "對方醉了",
-    "text": "成人場景開場的契合 −1（scene_fit_start，暫定）",
+    "text": "成人場景開場的契合 −1。",
     "effects": [
       {
         "stat": "scene_fit_start",

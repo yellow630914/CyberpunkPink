@@ -109,7 +109,7 @@ describe('AI 來源頁的編排（useSourceEditor）', () => {
 
   it('連線測試：那一家還沒接上（沒有登記的工廠）、缺模型名稱，說原因而不是跑下去', async () => {
     const g = await testSource({ name: 'g', provider: 'gemini', configs: { gemini: { apiKey: 'k', model: 'gemini-x' } } }, {})
-    expect(g.error).toContain('下一張工單')
+    expect(g.error).toContain('之後的版本會補上')
     const m = await testSource({ name: 'm', provider: 'anthropic', configs: { anthropic: { apiKey: 'k', model: '' } } }, PROVIDERS)
     expect(m.error).toContain('模型')
     expect(reportRows({ text: { ok: true, ms: 1 }, structured: { ok: false, ms: 0, skipped: true }, tools: { ok: false, ms: 5, error: { kind: 'format', message: '沒有呼叫' } } }).map((r) => r.state)).toEqual(['ok', 'skip', 'fail'])
@@ -123,7 +123,7 @@ describe('AI 來源頁的編排（useSourceEditor）', () => {
     expect(h.e.models.a).toEqual(['m-a', 'm-b'])
     const none = editor([{ name: 'x', provider: 'gemini', configs: { gemini: { apiKey: 'k', model: 'g' } } }], {})
     await none.e.listModels('x')
-    expect(none.e.modelError.x).toContain('下一張工單')
+    expect(none.e.modelError.x).toContain('之後的版本會補上')
   })
 })
 

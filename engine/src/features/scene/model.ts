@@ -53,10 +53,10 @@ export const NATURE_FILTER: Partial<Record<Nature, { tag: string; name: string }
   contract: { tag: 'contract_dom', name: '契約支配' },
 }
 
-/** 場景的部位（LEWD_SYSTEM 3.5 節第四點；DATA 1 節、3.2、3.4）。「前」不分哪一種身體。加裝一律是 `addon`、觸手一律是 `tentacle`（DATA 第 1 節；內海化身、體位一覽、轉換器同一套，M7-small-2 SM1）。 */
+/** 場景的部位（LEWD_SYSTEM 3.5 節第四點；DATA 1 節、3.2、3.4）。「私處」（front）不分哪一種身體。加裝一律是 `addon`、觸手一律是 `tentacle`（DATA 第 1 節；內海化身、體位一覽、轉換器同一套，M7-small-2 SM1）。 */
 export const BASE_PARTS = BASE_SCENE_PARTS
 export const PART_NAME: Record<string, string> = {
-  mouth: '口', hand_l: '左手', hand_r: '右手', chest: '胸', front: '前', back: '後', legs: '腿足', addon: '加裝', toy: '道具', tail: '尾', tentacle: '觸手',
+  mouth: '口', hand_l: '左手', hand_r: '右手', chest: '胸', front: '私處', back: '後庭', legs: '腿足', addon: '加裝', toy: '道具', tail: '尾', tentacle: '觸手',
 }
 export const partName = (id: string): string => PART_NAME[id] ?? id
 

@@ -2,7 +2,7 @@
   {
     "id": "it_zip_tie",
     "name": "束帶",
-    "desc": "制伏用：把一個動不了的人綁起來，讓他退出戰鬥（COMBAT_SYSTEM 第 7 節）。",
+    "desc": "制伏用：把一個動不了的人綁起來，讓他退出戰鬥。",
     "category": "consumable",
     "grade": 1,
     "size": 0,

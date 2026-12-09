@@ -26,7 +26,7 @@ const range = (r: { min?: number; max?: number }): string => (r.min !== undefine
       <b>劇情計數器</b>
       <span class="k" data-counter-total>{{ rows.length }} 個</span>
       <span v-if="unwrittenCount" class="tag warn" data-counter-unwritten-total>{{ unwrittenCount }} 個沒有地方寫</span>
-      <Hint>編輯器編的是宣告，不是目前的值。誰推它、誰讀它是從內容的條件與效果收集的（DATA 14.8、UI 15.2.3）；「沒有地方寫」是世界裡沒有任何一筆寫得出它。</Hint>
+      <Hint>編輯器編的是宣告，不是目前的值。誰推它、誰讀它是從內容的條件與效果收集的；「沒有地方寫」是世界裡沒有任何一筆寫得出它。</Hint>
     </div>
     <div v-if="!rows.length" class="empty-note">世界裡沒有劇情計數器。</div>
     <article v-for="r in rows" :key="r.id" class="card" :class="{ warn: r.unwritten || !r.declared }" data-counter :data-id="r.id">

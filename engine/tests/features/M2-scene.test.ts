@@ -583,7 +583,7 @@ describe('技能、道具與連接', () => {
     expect(blocked(() => sceneAct(g.k, g.state, { kind: 'skill', id: 'nt_kiss', pick: talkParts }))).toMatch(/要在面對面才用得出來，現在是從後面/)
     // 技能的部位不在清單裡
     expect(blocked(() => sceneAct(g.k, g.state, { kind: 'skill', id: 'nt_hold', pick: { my_part: 'mouth', their_part: 'chest' } }))).toMatch(/用不了你的「口」：只能用左手、右手/)
-    expect(blocked(() => sceneAct(g.k, g.state, { kind: 'skill', id: 'nt_hold', pick: { my_part: 'hand_l', their_part: 'front' } }))).toMatch(/接不到對方的「前」：只能接胸、後/)
+    expect(blocked(() => sceneAct(g.k, g.state, { kind: 'skill', id: 'nt_hold', pick: { my_part: 'hand_l', their_part: 'front' } }))).toMatch(/接不到對方的「私處」：只能接胸、後庭/)
     // 從後面：左手接胸碰得到
     act(g, { kind: 'skill', id: 'nt_hold', pick: { my_part: 'hand_l', their_part: 'chest' } }, dice(1, 1, 1))
     expect(S(g).links[0]).toMatchObject({ mine: 'hand_l', theirs: 'chest' })
@@ -638,7 +638,7 @@ describe('技能、道具與連接', () => {
     expect(hold.picks.map((p) => p.key)).toEqual(['my_part', 'their_part'])
     // 面對面：左手可以接胸與後，右手只能接胸
     expect(hold.pairs.filter((p) => p.blocks.length === 0).map((p) => `${p.my_part}>${p.their_part}`)).toEqual(['hand_l>chest', 'hand_l>back', 'hand_r>chest'])
-    expect(hold.pairs.find((p) => p.my_part === 'hand_r' && p.their_part === 'back')!.blocks).toEqual(['面對面碰不到：你的右手接不到對方的後，換一個體位。'])
+    expect(hold.pairs.find((p) => p.my_part === 'hand_r' && p.their_part === 'back')!.blocks).toEqual(['面對面碰不到：你的右手接不到對方的後庭，換一個體位。'])
     expect(hold.preview).toMatchObject({ ap: 2, fit: 4, init: 15, link: true })
     expect(hold.preview.target_load).toMatchObject({ dice: '2d6', mult: 1.88, min: 4, max: 23 })
   })

@@ -369,7 +369,7 @@
       "first_aid"
     ],
     "hint_note": {
-      "success": "照 DOWNTIME 3.1 節：回 1d6 + 醫療等級、算處理過",
+      "success": "回 1d6 + 醫療等級、算處理過",
       "narrow": "同成功",
       "fail": "沒處理好；大失敗 −1d4"
     }

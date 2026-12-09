@@ -131,6 +131,14 @@ class FormalPack(unittest.TestCase):
         # 只給 AI／編輯器看的欄位不處理：npc.note 仍是匯入骨架的備註
         self.assertTrue(any('IMP-30' in (n.get('note') or '') for n in self.content['npc']))
 
+    def test_placeholder_ticks_removed(self):
+        content = {'event': [{'id': 'ev_x', 'stages': [{'options': [{'text': '隨它去，和 `$a` 做愛，`cash +30`。'}]}]}], 'defeat_event': []}
+        pt.clean_pack_content(content)
+        self.assertEqual(content['event'][0]['stages'][0]['options'][0]['text'], '隨它去，和 $a 做愛，`cash +30`。')
+        for kind in ('event', 'defeat_event'):
+            for e in self.content[kind]:
+                self.assertNotRegex(json.dumps(e, ensure_ascii=False), r'`\$[a-z]')
+
 
 if __name__ == '__main__':
     unittest.main()
