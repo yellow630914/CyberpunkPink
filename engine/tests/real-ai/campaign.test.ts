@@ -5,6 +5,7 @@
 // 寫到 dev/reports/0s-campaign/<出身>.md；所有 AI 正文另存 <出身>-prose.md 給人讀。
 // 跑法：cd engine && npm run test:real-ai -- campaign -t hive    （一個出身一局；不加 -t 就七個出身依序跑）
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { Report } from '../../src/core/types'
@@ -35,6 +36,8 @@ import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
 
 const ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'] as const
 const STEPS = 300
+/** 進度檔（跑長局時看得到走到哪；放系統暫存資料夾，不進 repo） */
+const PROGRESS = `${tmpdir()}/`
 const OUT = fileURLToPath(new URL('../../../dev/reports/0s-campaign/', import.meta.url))
 
 /** 玩家會打的自由行動（語氣、目的各不同；照當下地點的名字換進去）。 */
@@ -307,6 +310,7 @@ for (const origin of ORIGINS) {
         })
         scan()
         if (P.notes.at(-2)?.startsWith('軟斷點')) { fails++; timeline.push(`#${step} 斷了：${P.notes.at(-2)}`); await doPending().catch(() => {}) }
+        if (step % 10 === 0) writeFileSync(`${PROGRESS}0s-campaign-${origin}.progress`, `${new Date().toISOString()} 第 ${step}／${STEPS} 步；遊戲第 ${g.state.time.day} 天；呼叫 ${ledger.rows.length}；US$${ledger.totals().usd.toFixed(3)}；斷 ${fails}；事件 ${cov.events.size}；街區 ${cov.blocks.size}\n`)
         if (step % 50 === 0) {
           const h0 = stateHash(g.state)
           const text = g.save()
