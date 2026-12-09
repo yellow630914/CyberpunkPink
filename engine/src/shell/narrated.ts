@@ -13,7 +13,7 @@ import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
 import { bystandersPart, proseFields } from './ai/freeAction'
-import { avatarTextFor, bystandersFor, callsFor, peopleFor } from './ai/people'
+import { avatarTextFor, bystandersFor, callsFor, narrateFrame, peopleFor } from './ai/people'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
@@ -75,6 +75,7 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
       kind: draft.kind, ...(draft.action ? { action: draft.action } : {}), ...(actor ? { actor } : {}), ...(draft.input ? { input: draft.input } : {}),
       outcome: draft.outcome.result, summary: draft.outcome.summary, party: draft.party, timeline: clipBeats(draft.timeline.map((b) => b.text)),
       ...(draft.adult ? { adult: true } : {}),
+      ...narrateFrame(state),
       ...(calls.length > 0 ? { calls } : {}), ...(avatar !== undefined ? { avatar } : {}),
       ...(people.length > 0 ? { people } : {}),
     },

@@ -4136,3 +4136,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `ui/tests/image/0bn-comfy-moss.test.ts`。
 
 | 2852 | **MOSS 版面只看形狀，不看描述文字**：AI 寫的框（百分比）由程式夾回 0～100、左右寫反對調、太小撐到 3%、沒範圍的丟掉、最多 24 個框，再換算成 MOSS 座標；回覆不是 JSON 或 JSON 壞掉時整段當描述、不丟例外；高解析第二遍用放大後的畫布重算座標；描述文字原樣送出，不改寫、不過濾 | PROMPTS.md 10.4 節 MOSS-Image 補記；決策紀錄 2026-12-09（不審核） | `ui/tests/image/0bn-comfy-moss.test.ts` |
+
+## 0bi（AI 正文與場景判斷的修正；dev/work/0bi-ai-prose-fixes.md；不變式 2853）
+
+測試在 `engine/tests/shell/0bi-ai-prose-fixes.test.ts`。
+
+| 2853 | **休息類的結果句只寫真的退掉的東西**（有感載才寫感載、有餘韻才寫餘韻、都沒有就不提）；**寫正文的 `<report>` 帶 protagonist、pov、day**，規則寫明主角寫成「你」、第 1 天沒有前幾天；**scene_gate 的 `<trigger>` 帶玩家原話**，`<natures>`、`<goals>` 每項附什麼時候選；說明只跟著清單項走，被篩掉的項連說明也不送；程式不改 AI 的答案 | PROMPTS.md 5.2、5.5、6.7 節；待修 #28 | `tests/shell/0bi-ai-prose-fixes.test.ts` |

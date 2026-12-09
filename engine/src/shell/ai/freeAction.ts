@@ -22,7 +22,7 @@ import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import type { CallNames } from './people'
-import { avatarTextFor, bystandersFor, inNetNow, peopleFor, personFor } from './people'
+import { avatarTextFor, bystandersFor, inNetNow, narrateFrame, peopleFor, personFor } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { SCENE_RELATE_RULE, SCENE_REWARD_RULE, isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskPromptSpec } from './compose'
@@ -275,7 +275,7 @@ export const COVERED_RULE = '正文的最後一行寫 <covered>，列出寫到�
 export const NARRATE_PROMPT: TaskPromptSpec = {
   sections: ruleSections({
     role: '照報告與定案的結果寫這一段正文。',
-    framework: '<results> 的每一行都要寫到，不寫 <results> 以外的收穫；擲骰與數值不寫進文字。',
+    framework: '<results> 的每一行都要寫到，不寫 <results> 以外的收穫；擲骰與數值不寫進文字。視角是第二人稱：<report> 的 protagonist 是玩家扮演的主角，寫成「你」，不寫他的名字；day 是遊戲的第幾天，第 1 天沒有「前幾天」。',
     extra: [
       { id: 'direction', text: DIRECTION_RULE },
       { id: 'bystanders', text: BYSTANDERS_RULE },
@@ -704,6 +704,7 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
     mode,
     report: {
       kind: def.reportKind, action: def.name, actor: ctx.state.actors[pending.actor]!.name, ...(pending.input.text ? { input: pending.input.text } : {}),
+      ...narrateFrame(ctx.state),
       ...avatarPart(ctx.k, ctx.state, pending.actor),
       ...(pending.input.target && ctx.state.actors[pending.input.target] ? { target: personFor(ctx.state, pending.input.target) } : {}),
       degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: judgment.minutes,

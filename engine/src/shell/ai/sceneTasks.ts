@@ -87,6 +87,28 @@ const sceneSpec = (o: Pick<TaskPromptSpec, 'sections' | 'output' | 'hard' | 'var
 /** scene_gate 可以選的性質（AI_TASKS 3.5 節：兩情相悅、交易、工作、契約、被迫；俘虜與單人不經過它）。 */
 export const GATE_NATURES: readonly Nature[] = ['mutual', 'trade', 'work', 'contract', 'forced']
 
+/**
+ * 每個性質、目的在請求裡的一句說明（待修 0bi 第 3 項）：<natures>、<goals> 原本只有「id：名字」，AI 只能憑名字猜；
+ * 搭訕成功被判成「交易」、目的被判成「套話」。說明跟著清單走，所以被內容篩選關掉的性質（不在清單裡）連它的說明也不出現在請求的任何地方。
+ * 說明只講這個選項在什麼情況下選，不提別的選項的名字。
+ */
+export const NATURE_HINT: Readonly<Record<string, string>> = {
+  mutual: '雙方自願、沒有條件；調情、搭訕、示好、互相有意思，成功了多半是這一種',
+  trade: '一方付出錢或東西、另一方給身體作交換；<trigger> 或玩家的原話寫了價碼、報酬、交換才選',
+  work: '主角在場所上班，或接了這份差事',
+  contract: '照契約或委託約定好的關係',
+  forced: '只有 <trigger> 有註明時才選',
+}
+export const GOAL_HINT: Readonly<Record<string, string>> = {
+  info: '這一場是為了打聽消息；<trigger> 或玩家的原話寫了要打聽什麼才選',
+  please: '這一場是為了讓對方滿意，例如服務、討好',
+  obey: '這一場是為了讓對方照主角的意思做',
+  stall: '這一場是為了把對方留在原地、拖時間',
+  footage: '這一場是為了拍下或錄下來',
+}
+/** <natures>、<goals> 的一行：「id：名字」，有說明接「（說明）」。 */
+export const choiceLine = (c: { id: string; name: string }, hints: Readonly<Record<string, string>>): string => (hints[c.id] ? `${c.id}：${c.name}（${hints[c.id]}）` : `${c.id}：${c.name}`)
+
 /** 行動或事件明寫的場景設定：AI 關著、或交不出合格的結果時照它進。 */
 export interface GateFixed {
   nature: Nature
@@ -105,7 +127,7 @@ export interface GateInput {
   /** 在場的人（對方；多人時每一個）：關係的親密度與（內容篩選之後的）傾向標籤的名字；稱呼（玩家寫了才有） */
   cast: Array<{ id: string; name: string; affinity: number; tags: string[] } & CallNames>
   /** 觸發它的報告摘要：行動、成功程度、結果、場所 */
-  trigger: { action: string; degree: string; summary: string; place?: string }
+  trigger: { action: string; degree: string; summary: string; place?: string; /** 玩家寫的原話（行動的 input.text；有才有；待修 0bi 第 3 項） */ text?: string }
   /** 可選的性質與目的：已經依內容篩選刪過 */
   natures: Array<{ id: Nature; name: string }>
   goals: Array<{ id: Goal; name: string }>
@@ -188,7 +210,7 @@ export const GATE_RULES = {
     '1. 會問你，表示前提已經成立：觸發它的那件事成了（<trigger> 寫了成功程度）、對方就在場、內容篩選允許這件事。',
     '2. 順著情境走：對方的關係與傾向沒有和這件事相反、情境裡沒有讓它停下來的事，就進（enter: true）。主角主動示好而成功，對方也在，就是走到了這一步。',
     '3. 不進要有具體的原因：對方的關係很差或傾向和這件事相反、<trigger> 寫了被打斷或對方拒絕、場所或情境讓這件事不可能發生。理由寫出那個原因。',
-    '4. 性質只能從 <natures> 選，選最貼近情境的那一個；目的從 <goals> 選，可以沒有。<input> 有 fixed（行動或事件明寫的場景設定）時，照它的性質與目的。',
+    '4. 性質只能從 <natures> 選，選最貼近情境的那一個，每一項括號裡的說明是什麼時候選；目的從 <goals> 選，<trigger> 與玩家的原話沒有明確的目的就不寫，不要為了填欄位硬選一個。<input> 有 fixed（行動或事件明寫的場景設定）時，照它的性質與目的。',
     '5. 開場的主動權由程式照公式算，你不決定誰主導。',
   ],
   forced: '「被迫」只在 <trigger> 註明「這個情境本來就是被迫的」時才可以選。',
@@ -202,7 +224,9 @@ export const GATE_RULES = {
  */
 export function gateTriggerLine(input: Pick<GateInput, 'trigger' | 'forced'>, forcedOn: boolean): string {
   const t = input.trigger
-  return `${t.action}（${(DEGREE_NAME as Record<string, string>)[t.degree] ?? t.degree}）：${t.summary}${t.place ? `\n場所：${t.place}` : ''}${forcedOn && input.forced ? '\n這個情境本來就是被迫的。' : ''}`
+  // 玩家的原話（待修 0bi 第 3 項）：判定的理由是 AI 的轉述，原話才看得出玩家要做的是什麼；和摘要一樣就不重複
+  const said = t.text && t.text.trim() !== '' && t.text !== t.summary ? `\n玩家寫的：${t.text}` : ''
+  return `${t.action}（${(DEGREE_NAME as Record<string, string>)[t.degree] ?? t.degree}）：${t.summary}${said}${t.place ? `\n場所：${t.place}` : ''}${forcedOn && input.forced ? '\n這個情境本來就是被迫的。' : ''}`
 }
 
 function gateTask(): TaskDef<GateInput, GateOutput> {
@@ -231,7 +255,7 @@ function gateTask(): TaskDef<GateInput, GateOutput> {
       return {
       on: forcedOn ? ['forced'] : [],
       sections: [
-        ['trigger', gateTriggerLine(input, forcedOn)], ['natures', input.natures.map((n) => `${n.id}：${n.name}`).join('\n')], ['goals', input.goals.map((g) => `${g.id}：${g.name}`).join('\n') || '（沒有）'],
+        ['trigger', gateTriggerLine(input, forcedOn)], ['natures', input.natures.map((n) => choiceLine(n, NATURE_HINT)).join('\n')], ['goals', input.goals.map((g) => choiceLine(g, GOAL_HINT)).join('\n') || '（沒有）'],
         ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(shown)],
       ],
       // 場景層的人（M7-context-core 第 8 項）：場景的對方，照場景的順序
