@@ -121,7 +121,8 @@ const taskCounts = (fake: FakeProvider): Record<string, number> => {
 const lastReport = (g: G): Report => g.state.reports[g.state.reports.length - 1]!
 const bare = (r: Report) => {
   const { narration: _n, chain: _c, ...rest } = r
-  return { ...rest, changes: rest.changes.filter((c) => c.op !== 'chain') }
+  // 收掉的報告記下的任務鏈 id（Report.folded 的 chain；待修 0af）和 chain 一樣是任務鏈的記號：AI 開著時每一步有鏈、關著時沒有，只比 id
+  return { ...rest, changes: rest.changes.filter((c) => c.op !== 'chain'), ...(rest.folded ? { folded: rest.folded.map((f) => f.id) } : {}) }
 }
 
 /** 輪到對方就走一步；輪到玩家就停。回傳走了幾步。 */

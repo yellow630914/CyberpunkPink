@@ -172,7 +172,8 @@ describe('1330：附近的人的 near 都相鄰而且至少有一件做得到的
     for (const [x, y] of standCells(gridHere(g.k, g.state)!.sheet)) {
       standOn(g, x, y)
       const view = nearby(g)
-      const seen = peopleOf(g).filter((p) => p.seen).map((p) => p.id).sort()
+      // 無名路人不列（待修 0w、不變式 2782）
+      const seen = peopleOf(g).filter((p) => p.seen && p.role !== 'passerby').map((p) => p.id).sort()
       expect([...view.near, ...view.folded].map((p) => p.id).sort()).toEqual(seen)
       for (const p of view.near) {
         expect(p.near).toBe(true)

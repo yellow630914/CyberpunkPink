@@ -250,7 +250,20 @@ export interface Report {
    * 沒有這個鍵的報告不會被收；結束的那一份自己不帶。戰鬥照舊走 battle 變更的 fold（dev/adr/0011），不用這個欄位
    */
   fold?: string
+  /**
+   * 這一份提交時收掉的報告（待修 0af；dev/adr/0084）：每一份的 id 與它的任務鏈（有才有），照它們在 state.reports 的順序；
+   * 被收掉的那一份自己收過的（它的 folded）攤平接在它後面。由 commitReport 在套用之前照「套用前有、套用後沒有」算（report.fold 與戰鬥的 battle fold 都算），
+   * 草稿寫了也不算；沒收任何一份的沒有這個鍵。查詢用 core/state/fold.ts 的 resolveReport、resolveChainReport：被收掉的 id 找得到收它的這一份。
+   */
+  folded?: FoldedRef[]
 }
 
-/** 還沒提交的報告：id 與時間由 commitReport 補上。 */
-export type ReportDraft = Omit<Report, 'id' | 'time'> & { time?: { start: GameTime; end: GameTime } }
+/** 一份被收掉的報告留下的記號（Report.folded 的一筆；待修 0af）。 */
+export interface FoldedRef {
+  id: string
+  /** 它屬於哪一條任務鏈（Report.chain；沒有就沒有） */
+  chain?: string
+}
+
+/** 還沒提交的報告：id、時間、收掉了哪幾份（folded）由 commitReport 補上。 */
+export type ReportDraft = Omit<Report, 'id' | 'time' | 'folded'> & { time?: { start: GameTime; end: GameTime } }

@@ -1754,7 +1754,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1327 | **只寫區的出沒同一時刻只在一塊街區，同一時段同一個人的格子不變**：出沒表只寫區的，每個（人、日子、時段）用 `pickBlock(種子, ['npcs/block', id, 日, 時段], 那一區的街區)` 解析成恰好一塊（`resolveHaunt`），再用 `pickCell` 取一個候選格；任何種子、任何時段，站遍那一區每塊街區，同一個人只在其中一塊出現；`whereNow` 與格子上看到他的那一塊一致；不在任何地方是 null | ADR 0023 P1、P2 | `tests/features/M6-npc-people.test.ts`「1330」 |
 | 1328 | **`npc_near` 成立時 `npc_here` 一定成立；隊友兩個都成立**：在格子圖上 `npc_here` 是「這張圖上有他（不論距離）」、`npc_near` 是切比雪夫 ≤ `NEAR_RANGE`；不在格子圖上兩個都照出沒表（`hauntHere`）；隊伍裡的人永遠都成立 | ADR 0023 P7 | `tests/features/M6-npc-people.test.ts`「1331」；`tests/features/M6-people-npcs.test.ts` |
 | 1329 | **在格子圖上，npcs 的每一種互動與指定 NPC 為對象的行動都要相鄰**：`interactBlock` 先問 `nearBlock`（寫出距離、「不在這裡」、「不在你看得到的地方」），斜角相鄰、同一格可以；掛點 `action.target` 的回答（招募、自由行動指定對象……）同一套，行動自己的條件先問；事件視窗、成人場景進行中不問；`far_kinds`（規則表）與 `npcs.msg.` 開頭的行動不問；被擋時狀態不動、`act` 回 `refused` | ADR 0023 P6、P7 | `tests/features/M6-npc-people.test.ts`「1332」 |
-| 1330 | **附近的人：near 都相鄰而且至少有一件做得到的事，其餘看得到的在 folded 並有原因，看不到的不列**：`nearbyPeople` 回 `{ near, folded }` 兩邊加起來等於 `gridPeople` 裡 `seen` 的人，同距離照 `gridPeople` 的順序；折疊的原因是「在 N 格外」、具名 NPC 第一項的原因、或「現在沒有可以和他做的事。」；具名 NPC 帶 `known`、`affinity`、`rel`；不在格子圖上時對得上出沒表的全部在 near（dist 0、at [-1,-1]） | ADR 0023 P8 | `tests/features/M6-npc-people.test.ts`「1333」；`tests/features/M6-people-npcs.test.ts` |
+| 1330 | **附近的人：near 都相鄰而且至少有一件做得到的事，其餘看得到的在 folded 並有原因，看不到的不列**：`nearbyPeople` 回 `{ near, folded }` 兩邊加起來等於 `gridPeople` 裡 `seen` 的人（無名路人除外，見 2782），同距離照 `gridPeople` 的順序；折疊的原因是「在 N 格外」、具名 NPC 第一項的原因、或「現在沒有可以和他做的事。」；具名 NPC 帶 `known`、`affinity`、`rel`；不在格子圖上時對得上出沒表的全部在 near（dist 0、at [-1,-1]） | ADR 0023 P8 | `tests/features/M6-npc-people.test.ts`「1333」；`tests/features/M6-people-npcs.test.ts` |
 | 1331 | **遠端傳訊（`npcs.msg.chat`／`news`／`meet`）：認識的人不在身邊也能傳訊，當面的互動不因此放行**：只在資料有 `npc_chat` 時存在；不認識的人三種都灰掉（「還不認識」）；傳訊聊天的親密度是聊天的 `msg.chat_pct`%（預設一半）、每天一次並也算當天的聊天；問近況揭開一則「最近去過哪」；約見面成功後他到期（`msg.meet_hours`，預設 6 小時）之前在主角現在（或指定）的街區（npc_state `約見面:<街區>`，`whereIs` 先看它），到期恢復出沒表；失聯的人傳不了；話題只開規則表 `msg.topic_acts` 列的入口（預設 `quest.talk`），交件與回報灰掉並寫「這要當面說。」 | 使用者 2026-12-04（遠端傳訊）；ADR 0023 補記 | `tests/features/M6-npc-people.test.ts`「1334」 |
 | 1332 | **乘客：回答 `transit.passengers` 只回街上、在那幾區、沒寫設施、不在隊伍的人，同一站兩次一樣、下一站換一批** | ADR 0023 P11 | `tests/features/M6-npc-people.test.ts`「第 8 項」 |
 | 1333 | **請教與上課問相鄰，帶夥伴打工只要同一處**：`can_teach`／`can_tutor` 的上課那一步同一處但不相鄰是「<名字>不在旁邊：要站到他旁邊才能上課。」、不在同一處是舊句子；夥伴打工與其他「身邊」的條件照舊用 `npc_here` | ADR 0023 P7；M6-people 第 9、10 項 | `tests/features/M6-npc-people.test.ts`「第 9、10 項」 |
@@ -2241,7 +2241,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1684 | **耳目**：雇的時候擲出的 `spy` 旗標在職期間讓職位 `spy_for` 的勢力視同曝光（上門機率的曝光倍率 ×2），辭掉就恢復；該勢力上門時觸發點 `where` 多 `spied: true`；`exposed` 欄位只反映真的曝光，報告與畫面的檢視都看不到旗標（不告訴玩家）；`spy_chance` 沒擲中不外洩 | DOWNTIME 7.8、7.10 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 五」 |
 | 1685 | **機娘被駭與同人韌體**：每個週一對在職、`hackable`、沒換過同人韌體的機娘擲 `hack_pct`（只看種子），中了記 `hacked`、固定句子、觸發點 `where.hacked`；被駭的機娘設成看家不再算看家（效果 `ok: false`、舒適度不變）、外洩給敵對值最高的勢力（沒有敵對值就沒有外洩）；`reflash` 花 `reflash_cost`（先扣帳戶、不夠扣現金）換同人韌體，清掉 `hacked` 與 `spy`、之後不再被駭、不再外洩，只有可換的家務、沒換過、錢夠才行；舊存檔沒有新欄位照舊讀 | DOWNTIME 7.8 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 六」 |
 | 1686 | **無名路人**：`npc_street_rule.passers` 依時段給人數範圍與樣式（權重、`segments`）；預設（沒有資料、時段 0 人、沒有樣式）一個也沒有；路人是 `role: 'passerby'`、`by: 'npcs'`、id `passerby:<街區>:<序號>`、`uses` 空、站在街上的候選格；人數、樣式、格子只看（存檔種子、街區、日子、時段、序號），同一刻問兩次一樣、不動狀態；只在街區圖上有 | NPC_SYSTEM 5.2；ADR 0023 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 七」的前四條 |
-| 1687 | **路人的互動面**：路人不進 `npcsHere`（沒有 NPC 資料、不能互動）；附近的人把路人列進來，相鄰的折疊、原因「只是路過的人。」、帶 `doing`；路人不擋路、可以和主角同格；具名的人照舊 | NPC_SYSTEM 5.3；ADR 0023 P1 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 七」的後兩條 |
+| 1687 | **路人的互動面**：路人不進 `npcsHere`（沒有 NPC 資料、不能互動）；附近的人不列路人（2026-12-09 待修 0w 改：原本列進來、相鄰的折疊，現在見 2782）；路人不擋路、可以和主角同格；具名的人照舊 | NPC_SYSTEM 5.3；ADR 0023 P1 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 七」的後兩條 |
 | 1688 | **活動小字**：`doingOf` 是純函式：符合的列（`facility`、`segment`、`role`、`faction`、`attr`，寫了的條件都要成立）裡條件寫得最多的勝出、同分取前面的；沒有符合是 `undefined`；字句由（人、日子、時段）的固定亂數挑，同一個時段同一句、不動狀態；路人先用自己樣式的 `doing`，沒有再走 `activities`；AI 關著照常有 | NPC_SYSTEM 5.3 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 八」的 1688 |
 | 1689 | **附近的人的 `doing`**：`NearbyPerson.doing` 選填（有符合才有）；不在格子圖上的退路（照出沒表）也給 | NPC_SYSTEM 5.3 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 八」的 1689 |
 | 1690 | **走動**：`walk.step_minutes`＞0 時站在街上的人（與 `walk.passers` 為真時的路人）每過一步換一格（從時段開頭算），第 0 步與不走動時逐格相同、一步最多走 `range` 格、永遠在候選格裡、同一份狀態同一格；`step_minutes: 0`（預設）不走、設施格上的人不動；`walk.passers: false` 路人不動；`walkCell` 是純函式（候選空回 null） | NPC_SYSTEM 5.2；ADR 0023 P5 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 九」的 1690 |
@@ -3916,3 +3916,37 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2778 | **正式包：範本與種類**：17.5 節的 16 張範本與 2 張地標範本都在、`kind: facility`、大小與室內照表、過 `specialMapProblems`、顧店的 `N` 旁邊有從門口走得到的空位（客人至少 3 格）；每一種的 `map`、`staff` 照表（不寫 `map` 的五種沒寫） | SITES 17.5 節 | `tests/data/0r-5-data.test.ts`；`tools/import/tests/test_0r5.py` |
 | 2779 | **正式包：營業時間與出入口**：每一種的 `hours` 照 16.6 節第一張表（沒列的不寫）；第二張表的店 `open` 照表；出入口類的設施（要地、任務區域、住處、車站的 F）沒有小地圖，三間店兼出入口寫 `map: false`；載入正式包進一間餐館，顧店的是「老闆」 | SITES 16.6 節、17.1 節 | `tests/data/0r-5-data.test.ts`；`tools/import/tests/test_0r5.py` |
 | 2780 | **正式包：名店與出沒**：17.6 節的 8 間有自己的 `map`（海棠樓三張圖、樓梯接）；有人出沒的地標寫地標範本與 `staff: false`；出沒表的 `post` 只有 `host`，同一間、同一個時段最多一位；8 位中間人每天在自己店裡的時段期望值至少 4（權重算、七天平均） | SITES 17.6 節；NPCS 14.1 節 | `tests/pending/0r-6-named.test.ts` |
+
+## 0w（變動標籤的名稱、附近的人不列路人，從介面搬回引擎；dev/待修清單.md 0w；dev/work/0w-names.md）
+
+測試在 `engine/tests/features/0w-names.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。跟著改的舊測試：`engine/tests/features/M7-npc-gaps.test.ts`（1687）、`engine/tests/features/M6-npc-people.test.ts`（1330）、`ui/tests/people/M6-people-ui.test.ts`（1348，也驗 2784）。1687、1330 的文字一併改了。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2781 | **物品變動的摘要寫名稱**：變更 `item` 的 `describe`（`k.changes.describe`；報告卡與日誌的變動標籤）寫「得到／失去 <名稱> ×n」，名稱是 `ContentRegistry.stackName(id)`（2783）；查不到才寫 id。只有變更登錄表、沒給內容（單獨測變更）時寫 id | 待修清單 0w；不變式 2702 (b) | `tests/features/0w-names.test.ts` |
+| 2783 | **背包裡一疊東西的名字 `ContentRegistry.stackName`**：先照 `bagEntry`（背包種類，item 最先；背包種類比註冊得早的非背包種類先）；那一筆沒寫名字、或這個 id 不是背包種類（設計圖做成的成品、甲板、機甲武器這類）時，照註冊的順序看其他種類，第一個寫了 `name` 的；規則表（`overridable`）不看；都沒有回傳 id。只讀 | 待修清單 0w | `tests/features/0w-names.test.ts` |
+| 2782 | **附近的人不列無名路人（引擎）**：`nearbyPeople` 的 `near`、`folded` 都不列 `role: 'passerby'`（相鄰的也不列）；`gridPeople`、`gridView.people` 照有（地圖照畫）；其他看得到的人照舊列（兩邊加起來等於 `gridPeople` 裡看得到、不是路人的人）。介面的 `withoutPassers` 留著，是無害的再過濾。之後有功能要含路人的名單，加參數，不改預設 | 待修清單 0w；使用者裁決 2026-12-07；NPC_SYSTEM 5.2 節「無名路人」 | `tests/features/0w-names.test.ts`；`tests/features/M7-npc-gaps.test.ts`「1687」 |
+| 2784 | **介面的附近的人就是引擎的**：store 的 `people.nearby()` 等於引擎的 `nearbyPeople`（示意世界、另一個引擎讀同一份存檔）；`withoutPassers` 套在引擎的結果上不改任何東西（引擎已經不列路人，介面的再過濾是無害的） | 待修清單 0w；不變式 1348、2702 (d) | `ui/tests/people/M6-people-ui.test.ts` |
+
+## 0ae-0af（收尾的結果任務帶主角說過的話；收合之後從被收的報告 id 找到收它的那一份；dev/待修清單.md 0ae、0af；dev/work/0ae-0af.md；dev/adr/0084）
+
+測試在 `engine/tests/core/0af-fold-refs.test.ts` 與 `engine/tests/shell/0ae-closing-said.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 2785 | **收合的報告記下收掉的 id**：`commitTree` 比較套用前後的 `state.reports`，把套用前有、套用後沒有的報告記在這一份的 `folded`，`report.fold` 與戰鬥的 `battle` 收合都算。每筆是 `{ id, chain? }`，照原本的順序；被收的報告自己有 `folded` 時攤平一起記，不重複。沒有收東西就沒有這個鍵；草稿寫了 `folded` 一律丟掉，`ReportDraft` 沒有這個鍵。`foldRefsOf` 不改輸入 | dev/adr/0084 第一節；AI_TASKS 3.8 節 | `tests/core/0af-fold-refs.test.ts` |
+| 2786 | **從被收的 id 找到收它的那一份**：`resolveReport(state, id)` 是報告自己，不在就是 `folded` 有這個 id 的那一份，都沒有是 undefined；`foldedInto` 只找後者；`resolveChainReport(state, chain)` 是 `chain` 對得上的報告，不然是 `folded` 裡有這個鏈的那一份。戰鬥加媒體：錄影的 `source.report`（最後一步）查得到戰鬥結束那一份，它的 `folded` 的 id 等於 `battle.steps`。成人場景：每一步的 id 與鏈都查得到 `scene.end` 那一份。都是唯讀 | dev/adr/0084 第一節 | `tests/core/0af-fold-refs.test.ts` |
+| 2787 | **存檔相容**：`folded` 存讀檔照樣留著；舊存檔的報告沒有 `folded`，查被收的 id 是 undefined，不出錯；存檔格式的版本不變 | dev/adr/0084 第一節 | `tests/core/0af-fold-refs.test.ts` |
+| 2788 | **收尾的五個結果任務帶 `said`**：成人場景收尾時，reward、relate、sex_record、sink、tendency 的輸入 `said` 與 `<said>` 段，都等於結束那一份報告的 `input`（`sceneSaid`，超過 15 句留頭 5 尾 10）。主角沒說話時沒有 `said` 鍵，也沒有 `<said>` 段。這五個任務的系統段有沒有說話都一樣，有一句「`<said>`（有才有）」 | dev/adr/0084 第二節；PROMPTS 5.3、5.4、5.6 節 | `tests/shell/0ae-closing-said.test.ts` |
+| 2789 | **reward、relate 有說話才走成人路由**：成人場景收尾的 reward、relate 這兩步，有 `said` 時請求是成人路由，沒有時照舊走一般，讀的是摘要（`<settle>` 第一行是「這一段是私下的時間。」） | dev/adr/0084 第二節；PROMPTS 7.2 節 | `tests/shell/0ae-closing-said.test.ts` |
+| 2790 | **reward 的依據 `player`**：場景收尾的 reward 收 `from.source: 'player'`，條件是有 `said`，而且 `quote` 出現在 `said` 裡。引的字不在 `said` 裡，或沒有 `said` 時用 `player`，都算不過，重試後走退路（什麼都不給）。`settle`、`log` 照舊 | dev/adr/0084 第二節；PROMPTS 5.3 節；H14 | `tests/shell/0ae-closing-said.test.ts` |
+
+## 0ac（手機地圖分頁的最新日誌條、沒有甲板時內海分頁標穿著中的 SKIN、出身卡寫開局家具；dev/待修清單.md 0ac；dev/work/0ac-ui.md）
+
+測試在 `ui/tests/fix/0ac.test.ts`（describe 的標題以「不變式 <號碼>」開頭）。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2791 | **手機地圖分頁底下固定一條最新日誌**：只在手機寬度（<= 720px）、地圖分頁畫；內容是最新一則的時間、地點與一行摘要（沒有摘要用正文第一段），過長省略；點了切到日誌分頁；桌機與平板版面不變。取字在 `lib/logStrip.ts`，只整理不判斷 | dev/待修清單.md 0ac；FIX-ui-3 回報 | `ui/tests/fix/0ac.test.ts` |
+| 2792 | **沒有甲板時內海分頁也標穿著中的 SKIN**：引擎 `deckView.skins[].worn` 在沒有甲板時永遠是 false；內海分頁用引擎的 `wornSkin`（讀 `ext.deck.skin`，store 的 `deck.wornSkin()`）併進去，恰好穿著的那一套標穿著，其餘不動。穿著與否以引擎為準，介面只併不判斷 | dev/待修清單.md 0ac；dev/adr/0077 | `ui/tests/fix/0ac.test.ts` |
+| 2793 | **出身卡寫出開局送的家具**：建角出身卡多一列「家裡一開始就有」，id 由引擎 `startFurnitureOf`（store 的 `creation.startFurniture(originId)`）給，名稱從內容查（查不到顯示 id）；沒有送家具的出身不畫這一列 | dev/adr/0083；dev/待修清單.md 0ac | `ui/tests/fix/0ac.test.ts` |

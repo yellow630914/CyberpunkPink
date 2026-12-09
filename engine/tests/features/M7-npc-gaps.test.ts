@@ -510,16 +510,15 @@ describe('M7-npc-gaps 七：無名路人（1686、1687）', () => {
     expect(passers(g3)).toHaveLength(3)
   })
 
-  it('1687 路人不進 npcsHere（沒有 NPC 資料）、不能互動；附近的人把路人列進來：相鄰時折疊、原因「只是路過的人。」、帶 doing；具名的人照舊', () => {
+  it('1687 路人不進 npcsHere（沒有 NPC 資料）、不能互動；附近的人不列路人（相鄰的也不列；待修 0w、不變式 2782），格子上照有；具名的人照舊', () => {
     const g = lane({ passers: { count: EVERY([3, 3]), pool: POOL } })
     expect(npcs.npcsHere(g.k, g.state).map((n) => n.id)).toEqual(peopleOf(g).filter((p) => p.role !== 'passerby').map((p) => p.id))
     expect(peopleOf(g).some((p) => p.id === M6_HEBO)).toBe(true)
     const target = passers(g)[0]!
     meet(g, target.id)
+    expect(personOf(g, target.id)).toMatchObject({ role: 'passerby', near: true })
     const view = npcs.nearbyPeople(g.k, g.state)
-    const row = [...view.near, ...view.folded].find((p) => p.id === target.id)!
-    expect(row).toMatchObject({ role: 'passerby', near: true, npc: false, why: '只是路過的人。', doing: '在等人。' })
-    expect(view.near.some((p) => p.role === 'passerby')).toBe(false)
+    expect([...view.near, ...view.folded].some((p) => p.role === 'passerby')).toBe(false)
   })
 
   it('1687 路人不擋路、可以和主角同格；站在要地的地圖上沒有路人（只有街區圖）', () => {

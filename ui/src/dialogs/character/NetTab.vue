@@ -9,7 +9,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { dyeOfColors } from '../../lib/craftView'
 import { hasMarks } from '../../lib/outsideView'
-import { LEGAL_NAME, grade, bumpScript, candidateLine, constructLines, deckSlot, pieceSlot, skinSlot, slotRows, slotsText } from '../../lib/deckView'
+import { LEGAL_NAME, grade, bumpScript, candidateLine, constructLines, deckSlot, pieceSlot, skinSlot, slotRows, slotsText, withWornSkin } from '../../lib/deckView'
 
 /**
  * 角色的「內海」分頁（UI 8.2 節，ITEMS 11.9 節、CYBERSPACE 4.2、4.3 節）：甲板、構裝槽、帶著的腳本、SKIN；右欄是網內的數字。
@@ -84,7 +84,9 @@ const scriptRows = computed(() => {
 const bump = (item: string, by: 1 | -1) => say(eng.deck.scripts(bumpScript(eng.deck.scriptList(), item, by)))
 
 // ---- SKIN ----
-const worn = computed(() => view.value?.skins.find((s) => s.worn) ?? null)
+// 沒有甲板時引擎的 skins[].worn 全是 false，穿著以引擎 wornSkin（ext.deck.skin）為準（0ac）
+const skins = computed(() => withWornSkin(view.value?.skins ?? [], eng.deck.wornSkin()))
+const worn = computed(() => skins.value.find((s) => s.worn) ?? null)
 
 // ---- 掃橋看得到 ----
 const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.piece.name, legal: eng.deck.construct(e.piece.id)?.legal ?? 'free' })).filter((x) => x.legal !== 'free'))
@@ -182,7 +184,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       <p class="h mt">SKIN・{{ view?.skins.length ?? 0 }} 套<Hint>化身的穿著，只是外觀；背包裡有才穿得上。戰鬥中不能換。</Hint></p>
       <div v-if="!view?.skins.length" class="empty-note">背包裡沒有 SKIN。</div>
       <div class="cgrid" data-testid="skins">
-        <ItemSlot v-for="s in view?.skins" :key="s.item" :item="skinSlot(s)" slot-icon="ic-skin" show-name :selected="s.worn" :label="s.worn ? '穿著' : undefined" :dye="dyeOfColors(eng.dye.colorsOf(s.item))" :unavailable="s.worn ? null : s.block" @select="s.worn ? null : say(eng.deck.skin(s.item), '換好 SKIN 了。')" />
+        <ItemSlot v-for="s in skins" :key="s.item" :item="skinSlot(s)" slot-icon="ic-skin" show-name :selected="s.worn" :label="s.worn ? '穿著' : undefined" :dye="dyeOfColors(eng.dye.colorsOf(s.item))" :unavailable="s.worn ? null : s.block" @select="s.worn ? null : say(eng.deck.skin(s.item), '換好 SKIN 了。')" />
       </div>
       <div class="go left"><ReasonButton sm :reason="worn ? null : '沒有穿著的 SKIN。'" data-open-dye @go="ui.open('dye', { uid: worn!.item, where: 'net', place: '化身編輯' })">染 SKIN 的顏色</ReasonButton></div>
     </div>

@@ -10,7 +10,7 @@
 // | flag | key, value（null 是拿掉） | 劇情旗標，只有這一種寫法 |
 // | counter | key, delta | 計數器。鍵是 story: 開頭的（劇情計數器）整筆不收：那只能用 story_counter（DATA 14.8 節） |
 // | story_counter | id, delta, applied, min, max | 劇情計數器 counters['story:'+id]：加上 applied（效果 counters 算好的「夾值之後實際動的量」），再夾一次 min～max（DATA 14.8 節；M6-core-seams） |
-// | item | id, qty（負的是拿走）, data? | 背包 |
+// | item | id, qty（負的是拿走）, data? | 背包；摘要寫內容的名字（ContentRegistry.stackName），查不到寫 id |
 // | location | to | 換地點 |
 // | rng | advance | 亂數游標往前（每條任務鏈套用時一次） |
 // | rules | patch | 改存檔規則；值照 sanitizeRules 驗（超出範圍的不合法），沒有寫到的欄位跟著調整（選了預設難度，DC 偏移跟著走） |
@@ -181,6 +181,7 @@ export interface MeterEnv {
  * serialize：問 kernel 現在有沒有注入序列化函式（snapshot.take 用；它是之後才注入的，所以每次問，不在登錄時抓）。
  * 不給的話（單獨測某一種變更）就當沒注入。
  * meterEnv：meter 變更用的量表登錄表與內容；不給的話（單獨測某一種變更）meter 變更一律當作沒有人定義。
+ * 這份內容也給 item 的摘要查名字（ContentRegistry.stackName；待修 0w），不給就寫 id。
  */
 export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((state: GameState) => string) | undefined = () => undefined, meterEnv?: MeterEnv): void {
   reg.register(money('cred', '帳戶'))
@@ -246,7 +247,8 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
       else if (uidOf(c) !== undefined) removeItemByUid(s.inventory, c.id, uidOf(c), -c.qty)
       else removeItem(s.inventory, c.id, -c.qty)
     },
-    describe: (c) => `${c.qty > 0 ? '得到' : '失去'} ${c.id} ×${Math.abs(c.qty)}`,
+    // 摘要寫名稱（待修 0w）：照內容的 stackName（背包種類先、再其他種類），查不到（或單獨測、沒給內容）才寫 id
+    describe: (c) => `${c.qty > 0 ? '得到' : '失去'} ${meterEnv?.content.stackName(c.id) ?? c.id} ×${Math.abs(c.qty)}`,
   })
 
   reg.register<Change & { to: ReportLocation }>({

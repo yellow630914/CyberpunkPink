@@ -29,12 +29,14 @@ export interface OriginCard {
   kitFree: string[]
   /** 建議組合：橋、其他義體、裝備各一列（沒寫的不列） */
   suggested: Array<{ label: string; items: string[] }>
+  /** 開局送、已經擺在家裡的家具（FIX-start-bed 的 start_furniture）：名字（內容查；查不到顯示 id） */
+  startFurniture: string[]
 }
 /** 東西可能是物品、設計圖、甲板（construct）或外觀（skin）：照這個順序找名字，都沒有就顯示 id */
 export const ITEM_KINDS = ['item', 'blueprint', 'construct', 'skin'] as const
 const withQty = (name: string, qty?: number): string => (qty !== undefined && qty > 1 ? `${name}×${qty}` : name)
 
-export function originCard(o: OriginSource, nameOf: (id: string) => string | undefined): OriginCard {
+export function originCard(o: OriginSource, nameOf: (id: string) => string | undefined, startFurniture: readonly string[] = []): OriginCard {
   const nm = (id: string): string => nameOf(id) ?? id
   const sg = o.suggested
   const suggested: OriginCard['suggested'] = []
@@ -47,5 +49,6 @@ export function originCard(o: OriginSource, nameOf: (id: string) => string | und
     note: o.class_note ?? '',
     kitFree: (o.kit_free ?? []).map((k) => withQty(nm(k.id), k.qty)),
     suggested,
+    startFurniture: startFurniture.map(nm),
   }
 }

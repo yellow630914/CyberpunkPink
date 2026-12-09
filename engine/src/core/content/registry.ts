@@ -163,6 +163,22 @@ export class ContentRegistry {
   }
 
   /**
+   * 背包裡一疊東西（ItemStack.id、變更 item 的 id）給玩家看的名字（待修 0w；dev/work/0w-names.md）。只讀。
+   * 先照 bagEntry（背包種類，item 最先）；那一筆沒寫名字、或這個 id 不是背包種類（設計圖做成的成品、甲板、機甲武器這類也會進背包）時，
+   * 照註冊的順序看其他種類（規則表不看），第一個寫了名字的；都沒有回傳 id。
+   */
+  stackName(id: string): string {
+    const bag = this.bagEntry(id)?.entry[NAME_FIELD]
+    if (isText(bag)) return bag
+    for (const [kind, store] of this.stores) {
+      if (this.kinds.get(kind)?.overridable === true) continue
+      const name = store.get(id)?.[NAME_FIELD]
+      if (isText(name)) return name
+    }
+    return id
+  }
+
+  /**
    * 兩個背包種類有同一個 id（背包的疊分不出是哪一種）：記在後面那一種上。readyFeatures 查。
    * 例外：前面那一筆是 item 而且名字一樣——那是同一件東西在物品目錄的那一面（商店、背包的顯示；舊的測試資料給構裝與 SKIN 配同名的物品），
    * bagEntry 照順序先拿到 item 的那一筆，名字一樣就不會說錯。

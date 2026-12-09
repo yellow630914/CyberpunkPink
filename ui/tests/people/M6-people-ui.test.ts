@@ -177,7 +177,9 @@ describe('附近的人（NearbyPeople；不變式 1348）', () => {
   it('真引擎：people.nearby() 就是引擎的 nearbyPeople（示意世界、另一個引擎讀同一份存檔）', () => {
     const { e } = start()
     const g = oracle(e)
-    expect(e.people.nearby()).toEqual(withoutPassers(nearbyPeople(g.k, g.state)))
+    // 待修 0w（不變式 2784）：引擎的 nearbyPeople 本身就不回路人，store 的再過濾不改任何東西
+    expect(e.people.nearby()).toEqual(nearbyPeople(g.k, g.state))
+    expect(withoutPassers(nearbyPeople(g.k, g.state))).toEqual(nearbyPeople(g.k, g.state))
     // 「走過去」的入口也是引擎的 approachOf：不在格子圖上是 null
     expect(e.world.approach([0, 0])).toBe(e.world.grid() ? e.world.approach([0, 0]) : null)
   })

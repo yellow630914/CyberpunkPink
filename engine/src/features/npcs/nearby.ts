@@ -2,6 +2,8 @@
 //
 // 畫面只有一個「附近的人」元件，涵蓋所有回答 k.grid.peopleOn 的功能（街上的 NPC、家裡的人、乘客、網內的人、流竄 AI）：能互動的展開（near），
 // 其他看得到的人折疊（folded）並寫原因；看不到的人不列（不劇透位置）。npcs 讀核心的 gridPeople，不 import 別的功能。
+// 無名路人（role passerby）不列（待修 0w；使用者裁決 2026-12-07「附近的人清單不列無名路人」，原本只在介面濾，總指揮 2026-12-09 定成引擎的預設）：
+// 地圖照畫（gridPeople、gridView.people 不動）。之後有功能要含路人的名單，加參數，不改這個預設。
 // 不在格子圖上（委託收尾之後、少數過場）：照出沒表，對得上的全部在 near（at [-1,-1]、dist 0、approach null、by npcs）。
 // 純函式：不改狀態。
 
@@ -43,8 +45,6 @@ export interface NearbyPerson {
 }
 
 export const NO_ACTION_WHY = '現在沒有可以和他做的事。'
-/** 無名路人相鄰時折疊的原因（M7-npc-gaps）。 */
-export const PASSER_WHY = '只是路過的人。'
 
 /** 活動小字（有符合的規則才有這個欄位）。 */
 function doingPart(k: Kernel, state: GameState, p: { id: string; role?: string; ref?: string }): { doing?: string } {
@@ -62,6 +62,7 @@ function npcPart(k: Kernel, state: GameState, id: string): Pick<NearbyPerson, 'n
  * 附近的人：near（相鄰而且現在至少有一件做得到的事）與 folded（其他看得到的人，why 寫原因）。
  * 做得到的事：具名 NPC 看 interactions 有一項沒有擋；其他看 uses 有一件 block 是 null。
  * 排序：照距離（小的在前），同距離照 gridPeople 的順序；folded 同。
+ * 無名路人（PASSER_ROLE）兩邊都不列（待修 0w）。
  */
 export function nearbyPeople(k: Kernel, state: GameState): { near: NearbyPerson[]; folded: NearbyPerson[] } {
   if (gridHere(k, state) === null) {
@@ -70,7 +71,7 @@ export function nearbyPeople(k: Kernel, state: GameState): { near: NearbyPerson[
       folded: [],
     }
   }
-  const people = gridPeople(k, state).filter((p) => p.seen).map((p, i) => ({ p, i })).sort((a, b) => a.p.dist - b.p.dist || a.i - b.i)
+  const people = gridPeople(k, state).filter((p) => p.seen && p.role !== PASSER_ROLE).map((p, i) => ({ p, i })).sort((a, b) => a.p.dist - b.p.dist || a.i - b.i)
   const near: NearbyPerson[] = []
   const folded: NearbyPerson[] = []
   for (const { p } of people) {
@@ -82,7 +83,6 @@ export function nearbyPeople(k: Kernel, state: GameState): { near: NearbyPerson[
     }
     let why: string | undefined
     if (!p.near) why = `在 ${p.dist} 格外`
-    else if (p.role === PASSER_ROLE) why = PASSER_WHY
     else if (base.npc) {
       const list = interactions(k, state, p.id)
       // 顧店的具名 NPC：店的用途有一件做得到就展開（今天不想再談也一樣；0r）

@@ -161,6 +161,11 @@ export interface Settled {
   sink_cap: number
   /** 功能結算的白話結果（不含成人的細節；給收尾的算回報與算關係的摘要用） */
   results: string[]
+  /**
+   * 主角整場說過的話（待修 0ae；dev/adr/0084）：結束那一份草稿的 input，也就是功能的 sceneSaid（玩家寫的原文，照順序一句一行；超過 15 句留頭 5 句、尾 10 句，
+   * 中間一行「（中間略過 n 句）」；dev/adr/0079）。一句都沒說是沒有。收尾的五個任務都帶它（<said>）。
+   */
+  said?: string
 }
 
 /** 內容篩選之後這一場碰到的標籤（有名字與軸）。 */
@@ -219,6 +224,8 @@ export function settledOf(k: Kernel, state: GameState, scene: SceneRaw, d: Repor
     },
     log: logOf(d.timeline), relations: pairIds.map((id) => ({ id, name: nameOf(state, id), affinity: meterOf(k, state, 'affinity', id) })), sink_now: state.actors[scene.pc]?.sink ?? 0,
     sink_rule: sinkRuleOf(k, state, scene, pairIds), sink_cap: rules.sink_cap, results,
+    // 整場說過的話（待修 0ae）：scene.end 草稿的 input 就是功能的 sceneSaid（同一個截斷規則；含結束這一步說的那一句）
+    ...(typeof d.input === 'string' && d.input !== '' ? { said: d.input } : {}),
   }
 }
 
@@ -235,14 +242,17 @@ export function digestOf(scene: SceneRaw, st: Settled): SceneDigest {
   }
 }
 
-/** 算沉溺的輸入：玩家的寫法指令不給它（沉溺不受指令影響）。「被迫」這一種只在這一場的性質是被迫時才列。 */
+/**
+ * 算沉溺的輸入：玩家的寫法指令不給它（沉溺不受指令影響）；主角整場說過的話（said，角色說出口的話，不是指令）給（待修 0ae）。
+ * 「被迫」這一種只在這一場的性質是被迫時才列。
+ */
 export function sinkInputOf(st: Settled): SinkInput {
   return {
     nature: st.nature, nature_name: st.nature_name, kinds: st.nature === 'forced' ? ['anchor', 'trade', 'forced', 'other'] : ['anchor', 'trade', 'other'], rule: st.sink_rule, range: [-st.sink_cap, st.sink_cap],
-    sink_now: st.sink_now, relations: st.relations, log: st.log,
+    sink_now: st.sink_now, relations: st.relations, log: st.log, ...(st.said ? { said: st.said } : {}),
   }
 }
 
 export function tendencyInputOf(st: Settled, direction?: string): TendencyInput {
-  return { touched: st.touched, log: st.log, ...(direction ? { direction } : {}) }
+  return { touched: st.touched, log: st.log, ...(st.said ? { said: st.said } : {}), ...(direction ? { direction } : {}) }
 }

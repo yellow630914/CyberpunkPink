@@ -16,6 +16,7 @@ import { isRecord } from '../util/sanitize'
 import { toMinutes } from '../util/time'
 import { ChangeError } from './changes'
 import { underageAt } from './coreChanges'
+import { foldRefsOf } from './fold'
 import type { ReportBeforeAnswer } from './hooks'
 import type { StateKernel } from './kernel'
 
@@ -192,7 +193,11 @@ function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
   // 先算出結束的時間：套一次才知道
   const trial = clone(work)
   k.changes.applyAll(trial, d.changes)
-  const report: Report = { ...d, id, time: d.time ?? { start, end: clone(trial.time) } }
+  // 這一份收掉了哪幾份（待修 0af；dev/adr/0084）：套用前有、套用後沒有的（report.fold、戰鬥的 battle fold）。草稿自己寫的 folded 不算
+  const { folded: _draftFolded, ...rest } = d as ReportDraft & { folded?: unknown }
+  void _draftFolded
+  const folded = foldRefsOf(work, trial)
+  const report: Report = { ...rest, id, time: d.time ?? { start, end: clone(trial.time) }, ...(folded.length > 0 ? { folded } : {}) }
   // 這份報告宣告整份換掉的鍵（在套用之前的狀態上問）
   const claims = new Map<string, Set<string>>(claimsOfChanges(k, work, d.changes).map((key) => [key, new Set<string>()]))
   // 這份報告讓時間往前走的話，記下開始之前的狀態給 time.passed 的掛鉤看（唯讀的複製；不走時間的報告不複製）

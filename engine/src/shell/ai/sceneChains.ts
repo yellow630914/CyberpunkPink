@@ -460,8 +460,9 @@ export function sceneRoundChain(): ChainDef {
     },
     // 場景的 AI 任務（每回合的兩個、收尾的五個）失敗都走退路，不擋住這一步與場景的結束；寫正文照一般的處理（被拒絕停下來等玩家）
     softFail: (step) => step.task !== 'narrate' && step.task !== 'polish',
-    // 只有寫正文走成人路由（reward、relate 讀的是摘要版，一般路由；新的六個任務自己就是成人）
-    adult: (_ctx, step) => step?.task === 'narrate' || step?.task === 'polish',
+    // 寫正文走成人路由（新的六個任務自己就是成人）。reward、relate 讀的是摘要版，走一般路由；
+    // 但這一場主角有說話（settle 帶 said，玩家寫的原文）時，它們的輸入帶 <said>，改走成人路由（待修 0ae；dev/adr/0084；PROMPTS 7.2 節：一般路由不收成人場景的原文）
+    adult: (ctx, step) => step?.task === 'narrate' || step?.task === 'polish' || ((step?.task === 'reward' || step?.task === 'relate') && !!settledOfCtx(ctx)?.said),
     aiInput: (step, ctx) => {
       const inp = inputOf(ctx)
       const scene = sceneOf(ctx)
@@ -485,10 +486,12 @@ export function sceneRoundChain(): ChainDef {
         return step.task === 'polish' ? { ...input, mode: 'polish', text: (ctx.draft.text as NarrateOutput | undefined)?.text ?? '' } : input
       }
       if (!st) throw new Error(`場景的一步還沒有結束，不該問 ${String(step.task)}`)
+      // 主角整場說過的話（待修 0ae；dev/adr/0084）：收尾的五個任務都帶（有說話才有），依據可以是玩家的原話（PROMPTS 第 4 節 H14）
+      const said = st.said ? { said: st.said } : {}
       switch (step.task) {
-        case 'reward': return { scene: digestOf(scene, st), state: ctx.state, hint: [] } satisfies SceneRewardInput
-        case 'relate': return { scene: digestOf(scene, st), cast: st.pairs.map((p) => ({ id: p.id, name: p.name, fit: p.fit, rating: p.band, range: p.range })) } satisfies SceneRelateInput
-        case 'sex_record': return { nature: st.nature, people: st.present.filter((x) => x.id !== scene.pc), log: st.log, firsts: st.firsts, types: [st.nature], ...(inp.direction ? { direction: inp.direction } : {}) } satisfies SexRecordInput
+        case 'reward': return { scene: digestOf(scene, st), state: ctx.state, hint: [], ...said } satisfies SceneRewardInput
+        case 'relate': return { scene: digestOf(scene, st), cast: st.pairs.map((p) => ({ id: p.id, name: p.name, fit: p.fit, rating: p.band, range: p.range })), ...said } satisfies SceneRelateInput
+        case 'sex_record': return { nature: st.nature, people: st.present.filter((x) => x.id !== scene.pc), log: st.log, firsts: st.firsts, types: [st.nature], ...said, ...(inp.direction ? { direction: inp.direction } : {}) } satisfies SexRecordInput
         case 'sink': return sinkInputOf(st)
         case 'tendency': return tendencyInputOf(st, inp.direction)
       }

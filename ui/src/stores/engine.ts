@@ -49,7 +49,7 @@ import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, ca
 import type { Counter, InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
-import { bodyRepairBlock, bodyRepairDraft, bodyRepairRows, lendBlock, lendDraft, lentTo } from '@engine/src/features/deck'
+import { bodyRepairBlock, bodyRepairDraft, bodyRepairRows, lendBlock, lendDraft, lentTo, wornSkin } from '@engine/src/features/deck'
 import type { BodyRepairRow, RepairHow } from '@engine/src/features/deck'
 import { mechView } from '@engine/src/features/mech'
 import * as mechFx from '@engine/src/features/mech'
@@ -881,6 +881,8 @@ export const useEngine = defineStore('engine', () => {
     get attributes(): AttributeEntry[] { return game.k.content.list<AttributeEntry>('attribute') },
     get skills(): SkillEntry[] { return game.k.content.list<SkillEntry>('skill') },
     get origins(): OriginEntry[] { return game.k.content.list<OriginEntry>('origin') },
+    /** 出身開局送的家具的物品 id（FIX-start-bed；引擎的 startFurnitureOf：查不到、不是家具的略過） */
+    startFurniture: (originId: string): string[] => homeFx.startFurnitureOf(game.k, originId).map((f) => f.id),
     get perks(): PerkEntry[] { return game.k.content.list<PerkEntry>('perk') },
   }
 
@@ -2709,6 +2711,8 @@ export const useEngine = defineStore('engine', () => {
     /** 整頁唯讀的原因（戰鬥中、網內的行程進行中……；引擎的那一句）；可以動是 null */
     lock: (): string | null => { void state.value; return game.blockOf('commit:deck.install') },
     view: (): DeckView | null => { void state.value; return game.state.pc === null ? null : deckView(game.k, game.state, game.state.pc) },
+    /** 現在穿著的 SKIN 的 id（引擎的 wornSkin，讀 ext.deck.skin；沒有甲板的角色也有）；沒穿是 null */
+    wornSkin: (): string | null => { void state.value; return game.state.pc === null ? null : wornSkin(game.k, game.state, game.state.pc)?.id ?? null },
     /** 構裝的內容（畫面寫它的種類與數字；查不到是 undefined） */
     construct: (id: string): ConstructEntry | undefined => game.k.content.get<ConstructEntry>('construct', id),
     /** 網內的數字（引擎的衍生數值）；沒有主角全是 0 */

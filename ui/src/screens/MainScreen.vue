@@ -21,6 +21,7 @@ import { useSettings } from '../stores/settings'
 import { useGuides } from '../lib/useGuides'
 import { bodyRepairUse, lifeDialogOf } from '../lib/lifeView'
 import { fmt } from '../lib/price'
+import { latestLogLine } from '../lib/logStrip'
 import type { Point, Facility } from '../data/types'
 import HereOptions from '../components/HereOptions.vue'
 import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
@@ -64,6 +65,8 @@ const diving = computed(() => e.dive.view().diving)
 const reefOn = computed(() => { const r = e.reef.view(); return diving.value && !netOn.value && (!!r.buy || r.start.here || !!r.chart || !!r.passage) })
 function toNet() { if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
 const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
+/** 手機地圖分頁底下固定的最新一行日誌（0ac） */
+const stripLine = computed(() => latestLogLine(g.log))
 const freeText = ref('')
 
 // ---- 街區格子（引擎的 gridView 與 worldView） ----
@@ -421,6 +424,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         </section>
       </div>
     </div>
+    <!-- 手機的地圖分頁看不到日誌：底下固定一條最新的一行，點了切到日誌分頁（0ac；桌機不顯示） -->
+    <button v-if="mobileTab === 'map' && stripLine" type="button" class="logstrip" data-log-strip data-judge-free :aria-label="`最新日誌：${stripLine.text}。點了看日誌`" @click="mobileTab = 'log'"><span class="ls-meta">{{ stripLine.meta }}</span><span class="ls-text">{{ stripLine.text }}</span></button>
     <nav class="mtabs" data-judge-free aria-label="主畫面的分頁">
       <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="mobileTab = t.id">{{ t.n }}</button>
     </nav>
@@ -474,7 +479,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .ong small { display: block; color: var(--ink-3); font-size: var(--fs-fine); margin-top: var(--space-1); }
 .k2 { font-size: var(--fs-tiny); font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 5px; margin-right: var(--space-3); color: #17111F; }
 .warn-t { color: var(--warn); }
-.mtabs { display: none; }
+.mtabs, .logstrip { display: none; }
 .tgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-4); padding-top: var(--space-3); }
 .tgrid .tool { flex-direction: column; padding: var(--space-4) var(--space-3); justify-content: center; }
 
@@ -493,6 +498,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .logp { overflow: visible; }
   .act { grid-template-columns: 1fr; }
   .ctx .btn { flex: 1; justify-content: center; }
+  .logstrip { display: flex; align-items: baseline; gap: var(--space-3); flex: none; width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-top: 2px solid var(--line); background: var(--bg-term); color: var(--ink-2); text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-fine); min-width: 0; }
+  .ls-meta { flex: none; color: var(--ink-3); font-weight: 800; white-space: nowrap; }
+  .ls-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mtabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-term); border-top: 2px solid var(--line); flex: none; }
   .mtab { display: grid; place-items: center; padding: var(--space-4) 0 var(--space-5); font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }
   .mtab.on { color: var(--a); }

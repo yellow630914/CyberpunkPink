@@ -21,6 +21,14 @@ export function pieceSlot(p: { id: string; name: string; grade: number; class?: 
 export const deckSlot = (d: { item: string; name: string; grade: number }): SlotItem => ({ id: d.item, name: d.name, grade: grade(d.grade), l2: 'ic-cw_brain' })
 export const skinSlot = (s: { item: string; name: string }): SlotItem => ({ id: s.item, name: s.name, grade: grade(1), l2: 'ic-skin' })
 
+/**
+ * 沒有甲板的角色，引擎 deckView.skins[].worn 永遠是 false（deckOf 沒甲板時 skin 回 null），實際穿著卻寫在 ext.deck.skin（0ac）。
+ * 這裡只把引擎 wornSkin 給的 id 併進去標「穿著中」；穿著中是哪一套不在這裡判斷。
+ */
+export function withWornSkin<T extends { item: string; worn: boolean }>(skins: readonly T[], wornId: string | null): T[] {
+  return skins.map((s) => (wornId !== null && s.item === wornId && !s.worn ? { ...s, worn: true } : s))
+}
+
 export interface CellRow { cell: DeckCell; item: SlotItem | null; label?: string }
 /** 構裝槽一排：有東西的格寫種類，佔兩槽以上的件後面的格標「接上一格」，被專屬構裝佔掉的格標出來。 */
 export function slotRows(view: DeckView): CellRow[] {

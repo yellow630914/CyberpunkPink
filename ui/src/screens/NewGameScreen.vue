@@ -167,7 +167,7 @@ const eo = computed(() => eOrigins.value.find(o => o.id === originId.value)!)
 const originSkillId = computed(() => Object.keys(eo.value.skill_bonus)[0] ?? '')
 const origin = computed(() => {
   const perk = e.creation.perks.find(p => p.id === eo.value.perk)
-  const card = originCard(eo.value, id => ITEM_KINDS.map(k => e.contentName(k, id)).find(n => n !== undefined))
+  const card = originCard(eo.value, id => ITEM_KINDS.map(k => e.contentName(k, id)).find(n => n !== undefined), e.creation.startFurniture(eo.value.id))
   return { ...card, favor: ov.value.favor, partner: ov.value.roster.map(r => r.name).join('、'), trait: { name: perk?.name ?? '', effect: perk?.desc ?? '' } }
 })
 /** 出身給畫面顯示的名字（勢力的 id 與短名、開場名冊的 id 與名字）：問引擎 */
@@ -621,6 +621,7 @@ const attrMods = computed(() => eAttrs.value.map(a => `${a.name} ${totals.value[
               <label v-if="origin.id === 'corp'" class="fld"><span>原本那家企業<Hint>選的那一家決定好感給誰、買得到哪一家的橋。企業出身不帶債。</Hint></span><select v-model="favor" class="inp"><option v-for="f in ov.favor" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>
               <label v-else class="fld"><span>好感 25 的勢力<template v-if="ov.favor.length > 1">（選一）</template></span><select v-model="favor" class="inp"><option v-for="f in ov.favor" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>
               <div v-if="origin.kitFree.length" class="kv" data-origin-kit-free><span>出身白給</span><b>{{ origin.kitFree.join('、') }}</b></div>
+              <div v-if="origin.startFurniture.length" class="kv" data-origin-start-furniture><span>家裡一開始就有</span><b>{{ origin.startFurniture.join('、') }}</b></div>
               <div v-for="r in origin.suggested" :key="r.label" class="kv" data-origin-suggested><span>建議組合・{{ r.label }}</span><b>{{ r.items.join('、') }}</b></div>
             </div>
           </div>

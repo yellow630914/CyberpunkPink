@@ -379,7 +379,10 @@ export function messageRows(list: MessageView[]): MessageRow[] {
   }))
 }
 
-/** 附近的人清單不列無名路人（使用者裁決 2026-12-07；地圖照畫，引擎的 gridView.people 不動）：順序照引擎給的 */
+/**
+ * 附近的人清單不列無名路人（使用者裁決 2026-12-07；地圖照畫，引擎的 gridView.people 不動）：順序照引擎給的。
+ * 待修 0w 起引擎的 nearbyPeople 本身就不回路人，這裡只是無害的再過濾（store 的 people.nearby 還接著它；結果和引擎給的一模一樣）。
+ */
 export function withoutPassers<T extends { near: readonly NearbyPerson[]; folded: readonly NearbyPerson[] }>(list: T): { near: NearbyPerson[]; folded: NearbyPerson[] } {
   const keep = (p: NearbyPerson): boolean => p.role !== PASSER_ROLE
   return { near: list.near.filter(keep), folded: list.folded.filter(keep) }
