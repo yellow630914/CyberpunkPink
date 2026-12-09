@@ -248,6 +248,8 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
       P.note(`名冊：${mates.join('、') || '無'}`)
       const who = near[0]?.id ?? mates[0]
       if (!who) throw new Error('找不到可以調情的對象')
+      const person = nearbyPeople(g.k, g.state).near.find((x) => x.id === who)
+      if (person?.approach && person.approach.steps > 0) { P.walk(person.approach.to); await P.clear() }
       // 照介面：還不認識的人先「認識」（meetNpc，變成角色），再聊天、再誘惑（npc_seduce；走成人路由與 scene_gate）
       if (!g.state.actors[who]) await P.narrate(() => meetNpc(g.k, g.state, who), '認識')
       const ia = interactions(g.k, g.state, who)

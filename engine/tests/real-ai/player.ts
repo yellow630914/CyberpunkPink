@@ -104,6 +104,7 @@ export class Player {
         r = await this.g.useRules(failed.id)
       }
     }
+    for (const st of r.run.steps) for (const a of st.attempts ?? []) if (a.error && a.error.kind !== 'bad_request') this.find('retry', `${label}：${st.id} 第 ${a.n} 次 ${a.error.kind}：${[a.error.message, ...a.error.details].join(' ').slice(0, 200)}`)
     if (r.status === 'refused') this.find('refused', `${label}：被擋下（${r.reason ?? ''}）`)
     else if (r.status !== 'applied') this.find('error', `${label}：鏈結束在 ${r.status}`)
     return r
