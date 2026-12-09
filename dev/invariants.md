@@ -4100,3 +4100,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | # | 不變式 | 出處 | 測試 |
 |---|---|---|---|
 | 2847 | **對話框做成一件事、結果只寫進主畫面日誌，就關回主畫面**：每個 `DialogName` 在 `lib/closeOnLog.ts` 有一列規則（close／keep／只有幾種報告不關），由 `DialogHost` 看引擎的 feed 統一關；失敗（沒有提交報告）不關；時間流逝順帶的報告與隱藏的報告不算；只關這一步之前就開著的視窗 | UI 1.1 節 | `0be-close-on-log.test.ts` |
+
+## 0bf（成人場景過載到餘韻疊滿之後不卡住；dev/work/0bf-overload-stuck.md；不變式 2848）
+
+測試在 `engine/tests/features/0bf-overload-stuck.test.ts`。
+
+| # | 不變式 | 出處 | 測試 |
+|---|---|---|---|
+| 2848 | **主角過載到餘韻疊滿（第三次）之後場景還在，行動與「停下」都做得到；再過載一次（第四次）一定以 `pc_out` 收尾**，回到沒有活動的狀態；AI 開著時收尾鏈照常，寫正文被拒絕也不擋結束 | LEWD_SYSTEM 3.5 節；CORE_RULES 4.2 節 | `0bf-overload-stuck.test.ts` |
