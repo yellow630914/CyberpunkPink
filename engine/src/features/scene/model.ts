@@ -889,7 +889,35 @@ export interface LinkRec {
   bonus?: string[]
 }
 
-export interface SceneLine { round: number; who: ActorId; text: string }
+/**
+ * 整場紀錄的一句（ext.scene.lines）。said：主角說話時玩家寫的原文（FIX-scene-said；dev/adr/0079）：最多 SAID_LEN 字（saidText 收下的樣子）；
+ * 只在主角說話而且寫了字的那一句才有（對方說話、沒寫字的、舊存檔都沒有）。text 照舊是中性的一句（「你對安說了幾句話。」），原文不放進 text。
+ */
+export interface SceneLine { round: number; who: ActorId; text: string; said?: string }
+
+/** 一次說話收下的原文最多幾字（SceneLine.said、那一步報告的 input；照字算；和 scene_turn 的一句、寫法指令同一個上限；FIX-scene-said） */
+export const SAID_LEN = 200
+/** 整場說過的話（scene.end 報告的 input）最多幾句：超過時留頭 head 句、尾 tail 句，中間一行「（中間略過 n 句）」（同寫正文的 timeline 留頭尾的做法；數字暫定） */
+export const SAID_KEEP = { head: 5, tail: 10 } as const
+
+/** 玩家寫的一句原文收下的樣子（FIX-scene-said）：沒寫、全是空白的是 undefined；超過 SAID_LEN 字（照字算，不切開一個字）只留前面；其餘原樣（不去頭尾空白、不篩選）。 */
+export function saidText(text: string | undefined): string | undefined {
+  if (typeof text !== 'string' || text.trim() === '') return undefined
+  const chars = Array.from(text)
+  return chars.length > SAID_LEN ? chars.slice(0, SAID_LEN).join('') : text
+}
+
+/**
+ * 整場說過的話（scene.end 報告的 input；FIX-scene-said；dev/adr/0079）：整場紀錄（lines）裡帶 said 的那幾句照順序一句一行；
+ * 超過 SAID_KEEP 的句數時留頭尾、中間一行「（中間略過 n 句）」。一句都沒有是 undefined（舊存檔的紀錄沒有 said，就當沒說）。
+ */
+export function sceneSaid(s: Pick<SceneRaw, 'lines'>): string | undefined {
+  const all = s.lines.flatMap((l) => (typeof l.said === 'string' && l.said !== '' ? [l.said] : []))
+  if (all.length === 0) return undefined
+  const { head, tail } = SAID_KEEP
+  const kept = all.length <= head + tail ? all : [...all.slice(0, head), `（中間略過 ${all.length - head - tail} 句）`, ...all.slice(-tail)]
+  return kept.join('\n')
+}
 
 /** 這一圈的一個人（第一個是主角）：行動點、同步檔位、這一場的記號。 */
 export interface Seat {
@@ -1028,7 +1056,7 @@ export function upgradeScene(old: Record<string, unknown>): SceneRaw {
     const { double, ...rest } = l as Record<string, unknown>
     return { ...(rest as unknown as LinkRec), by, to: by === pc ? partner : pc, ...(double === true ? { double: true as const } : {}) }
   }) : []
-  const lines = Array.isArray(old.lines) ? (old.lines as unknown[]).filter(isRecord).map((l): SceneLine => ({ round: num(l.round), who: who(l.who), text: str(l.text) })) : []
+  const lines = Array.isArray(old.lines) ? (old.lines as unknown[]).filter(isRecord).map((l): SceneLine => ({ round: num(l.round), who: who(l.who), text: str(l.text), ...(typeof l.said === 'string' && l.said !== '' ? { said: l.said } : {}) })) : []
   const { partner: _p, ap: _a, gear: _g, max_gear: _mg, shifted: _sh, sink_gain: _sg, climax: _c, received: _r, teased: _t, restrained: _re, fit: _f, init: _i, first_person: _fp, ...keep } = old
   void [_p, _a, _g, _mg, _sh, _sg, _c, _r, _t, _re, _f, _i, _fp]
   return {

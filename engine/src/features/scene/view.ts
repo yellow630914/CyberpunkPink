@@ -97,7 +97,7 @@ export interface LinkView {
 }
 
 /** 每一回合的那一句；who 是說話的人的角色 id（M4-core-gaps 第 17 項：以前是 'pc'、'partner'） */
-export interface LineView { round: number; who: string; text: string }
+export interface LineView { round: number; who: string; text: string; /** 主角說的原文（SceneLine.said；FIX-scene-said）：有才有 */ said?: string }
 
 /** 主角對這一圈某個人的：契合、主動權與評價（第二版的 pairs）。離開了這一圈的人（換圈、失神退出）這一對的紀錄還在，現在不在這一圈的列在 SceneView 的 away。 */
 export interface PairView { fit: number; init: number; first: boolean; rating: { id: string; name: string }; holder: Who }
@@ -262,7 +262,7 @@ export function sceneView(k: Kernel, state: GameState, selected?: SceneInput): S
     positions: solo
       ? p.poses.map((x) => ({ id: x.id, name: x.name, blocks: p.blocks(pcId, { kind: 'switch', position: x.id }, true) }))
       : knownPositions(k, state, s.pc, p.activeIds().length).map((x) => ({ id: x.id, name: x.name, blocks: p.blocks(pcId, { kind: 'switch', position: x.id }, true) })),
-    lines: s.lines.map((l) => ({ round: l.round, who: l.who, text: l.text })),
+    lines: s.lines.map((l) => ({ round: l.round, who: l.who, text: l.text, ...(l.said !== undefined ? { said: l.said } : {}) })),
     ...(solo ? { pace: s.pace ?? 0, audience: watchedNow(k, state, s) } : {}),
   }
   const folded = s.circles.flatMap((c) => c.people)

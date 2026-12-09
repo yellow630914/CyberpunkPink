@@ -1,7 +1,7 @@
 # FIX-scene-said：成人場景說的話送進整場的正文（0ab；0t 的引擎部分）
 
 - 交給：**甲、cpp-feature**（場景功能與提示詞一行）→ 做完再 **乙、cpp-ui**（`scene.lines()` 一段）。乙要等甲：`SceneLine.said` 是甲加的型別，甲沒做完乙編譯不過。
-- 狀態：待做（2026-12-09）。外殼那一半架構師已經做好（見「已經做好的」）。
+- 狀態：甲做完（2026-12-09），等乙。（原：待做。）外殼那一半架構師已經做好（見「已經做好的」）。
 - 目標：
   - 主角在成人場景裡說的話（玩家寫的原文）記在整場紀錄的那一句。
   - 整場結束的報告 `input` 收整場說過的話，寫整場正文的 AI 讀得到。預設的 `closing` 模式也要。
@@ -225,7 +225,11 @@ export function logBeats(state: GameState): TimelineBeat[] {
 
 ## 回報
 
-（做的人寫在這裡。）
+### 甲（cpp-feature，2026-12-09）
+
+- 改的檔：`engine/src/features/scene/model.ts`、`play.ts`、`end.ts`、`view.ts`；`engine/data/prompts/shared/blocks.json`（`adult_scene` 加一行）；`engine/tests/features/M4-scene-seats.test.ts`（`toLegacy` 那一行）；`engine/tests/pending/FIX-scene-said.test.ts` 搬到 `engine/tests/features/FIX-scene-said.test.ts`；`dev/invariants.md`（2732、2733、2735 與開頭句的路徑）。
+- 照工單第 1～7 步做，沒有不同的地方。2736 與乙的路徑沒動（乙做）。
+- 測試結果見交給總指揮的回報。
 
 ## 總指揮審定（2026-12-09）
 

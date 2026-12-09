@@ -200,7 +200,7 @@ describe('讀舊的：沒有 v 的 pc／partner 一對一場景轉成第二版',
       link_seq: s.link_seq, teased: { pc: a!.teased, partner: b!.teased }, restrained: { pc: a!.restrained, partner: b!.restrained },
       gear: { pc: a!.gear, partner: b!.gear }, max_gear: { pc: a!.max_gear, partner: b!.max_gear }, shifted: { pc: a!.shifted, partner: b!.shifted }, sink_gain: { pc: a!.sink_gain, partner: b!.sink_gain },
       turn_began: s.turn_began, climax: { pc: a!.climax, partner: b!.climax }, received: { pc: a!.received, partner: b!.received }, used_positions: s.used_positions, touched: s.touched,
-      lines: s.lines.map((l) => ({ round: l.round, who: w(l.who), text: l.text })), first_person: pair.first, origin: s.origin,
+      lines: s.lines.map((l) => ({ round: l.round, who: w(l.who), text: l.text, ...(l.said !== undefined ? { said: l.said } : {}) })), first_person: pair.first, origin: s.origin,
     }
     if (dropGearFields) for (const k of ['gear', 'max_gear', 'shifted', 'sink_gain', 'turn_began']) delete old[k]
     return JSON.parse(JSON.stringify(old)) as Record<string, unknown>

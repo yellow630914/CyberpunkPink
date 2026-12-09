@@ -7,7 +7,7 @@ import { attachActivityEnd, clone, contentAllowed, effectCtx, endActivity, meter
 import { SINK_KIND_NAME, favoritesOf, planGrowth, planSink, readClosing, relateAmount, relateStrays, sexNotes } from './close'
 import type { Fx } from './close'
 import type { EndReason, PartnerLook } from './model'
-import { ACTIVITY, END_NAME, EXT, GOAL_NAME, beat, ratingOf, recordSceneWith, recordSolo, sceneDefOf, sexRecordOf, sceneRawOf, soloPosesSeen } from './model'
+import { ACTIVITY, END_NAME, EXT, GOAL_NAME, beat, ratingOf, recordSceneWith, recordSolo, sceneDefOf, sceneSaid, sexRecordOf, sceneRawOf, soloPosesSeen } from './model'
 import type { Play } from './play'
 import { MARK_EXT } from './skills'
 import { watchedNow } from './watch'
@@ -75,10 +75,10 @@ function settleEffects(k: Kernel, state: GameState, actor: string, list: Fx[]): 
   return r.errors.length > 0 ? { changes: [], lines: [], clamps: [] } : { changes: r.changes, lines: r.lines, clamps: r.clamps }
 }
 
-/** 場景的一整場紀錄（結束的報告帶它，AI 寫整場的正文讀它）。 */
+/** 場景的一整場紀錄（結束的報告帶它，AI 寫整場的正文讀它）。主角說話的那一句 data 帶 said（原文；FIX-scene-said），字照舊。 */
 export function logBeats(state: GameState): TimelineBeat[] {
   const s = sceneRawOf(state)
-  return s ? s.lines.map((l) => beat(l.who, l.text, 'scene.line')) : []
+  return s ? s.lines.map((l) => beat(l.who, l.text, 'scene.line', l.said !== undefined ? { said: l.said } : undefined)) : []
 }
 
 /**
@@ -253,7 +253,9 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
   d.narration = { results }
   const clamps = [...notes, ...fx.clamps]
   if (clamps.length > 0) d.clamps = clamps
-  if (p.said) d.input = p.said
+  // 整場說過的話（FIX-scene-said；dev/adr/0079）：寫整場的正文拿得到（外殼的 narrateInputOf 放進 <report> 的 input）
+  const said = sceneSaid(p.s)
+  if (said !== undefined) d.input = said
   return attachActivityEnd(d, end)
 }
 
@@ -345,6 +347,8 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
   d.narration = { results }
   const clamps = [...notes, ...fx.clamps]
   if (clamps.length > 0) d.clamps = clamps
-  if (p.said) d.input = p.said
+  // 整場說過的話（FIX-scene-said；dev/adr/0079）：寫整場的正文拿得到（外殼的 narrateInputOf 放進 <report> 的 input）
+  const said = sceneSaid(p.s)
+  if (said !== undefined) d.input = said
   return attachActivityEnd(d, end)
 }

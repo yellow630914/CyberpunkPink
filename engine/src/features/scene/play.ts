@@ -7,7 +7,7 @@ import { SYNC_GEARS, attrMod, checkParts, clone, deriveRng, isRecord, isSyncGear
 import type { ActionId, BodyRec, CircleRec, Die, DieSpec, Dice, EndReason, LinkRec, PairNature, PairRec, PositionEntry, SceneDef, SceneRaw, SceneRules, Seat, SoloPose } from './model'
 import {
   ACTION_NAME, BASE_PARTS, NO_DIE, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isNoDie, knowOf, knownAll, knownPositions, knownSkills, normalizeSeats,
-  openingFit, openingInit, parseDice, parseDie, partName, poseHasPart, poseReaches, rollDie, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
+  openingFit, openingInit, parseDice, parseDie, partName, poseHasPart, poseReaches, rollDie, saidText, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
 } from './model'
 import type { OnceEntry, OnceKind, PerRoundEntry, Resonance } from './night'
 import { BIND_TAG, ONCE_SCOPE, condEnv, resonanceOf, styleMatches, withRules } from './night'
@@ -333,10 +333,11 @@ export class Play {
   /** 受到感載時用的敏感度：人的有效值加被接的那個部位的修正（P64）。 */
   sensAt(id: ActorId, part?: string): number { return this.sens[id]! + this.partMod(id, part) }
 
-  line(w: ActorId, text: string, tag?: string, data?: Record<string, unknown>): void {
-    this.s.lines.push({ round: this.s.round, who: w, text })
+  /** 記一句進整場紀錄與這一步的拍子。said 是主角說話的原文（saidText 收下的；FIX-scene-said）：有才寫進那一句與那一拍的 data.said。 */
+  line(w: ActorId, text: string, tag?: string, data?: Record<string, unknown>, said?: string): void {
+    this.s.lines.push({ round: this.s.round, who: w, text, ...(said !== undefined ? { said } : {}) })
     if (this.s.lines.length > MAX_LINES) this.s.lines.splice(0, this.s.lines.length - MAX_LINES)
-    this.beats.push(beat(w, text, tag, data))
+    this.beats.push(beat(w, text, tag, said !== undefined ? { ...(data ?? {}), said } : data))
   }
 
   // ---- 夜課的六種用法（M7-night-skills；skills.ts；dev/adr/0050） ----
@@ -1549,13 +1550,15 @@ export class Play {
       const r = this.pairFor(w, { mine: [...TALK_PARTS], theirs: this.partsOf(t), tag: null }, input.pick, false, t)
       if (!('reasons' in r) && !this.ended && this.inCircle(t) && this.inCircle(w)) this.addLink(w, t, 'talk', 'talk', '說話', r, { my_load: 0, their_load: 0, fit: 0 })
     }
-    if (this.isPc(w) && input.text) this.said = input.text.slice(0, 200)
+    // 主角說話的原文（FIX-scene-said）：收進那一句與那一拍（said），也是這一步報告的 input；對方說話不收
+    const said = this.isPc(w) ? saidText(input.text) : undefined
+    if (said !== undefined) this.said = said
     const fx = ud && !this.ended ? this.applyFx(w, ud.effect, this.solo ? null : t, skill!.tag !== undefined ? { pick: skill!.tag } : {}) : {}
     // 單人：對看著的人說，契合的變化就是節奏的變化（報告的 data 用 pace）
-    const said = skill ? `「${skill.name}」` : '幾句話'
-    this.line(w, this.solo ? `你對看著的人說了${said}。` : this.isPc(w) ? `你對${this.name(t)}說了${said}。` : `${this.name(w)}開口說了${said}。`, 'talk', {
+    const what = skill ? `「${skill.name}」` : '幾句話'
+    this.line(w, this.solo ? `你對看著的人說了${what}。` : this.isPc(w) ? `你對${this.name(t)}說了${what}。` : `${this.name(w)}開口說了${what}。`, 'talk', {
       ...(this.solo ? { pace: fit } : { fit, goal }), ...extra, ...(skill ? { id: skill.id, ...fx, ...(skill.tag !== undefined ? { tag: skill.tag } : {}) } : {}),
-    })
+    }, said)
     if (check) this.beats[this.beats.length - 1]!.roll = check
     // 被動「說話時」（用這個聲音叫你：戴著 SKIN 時對方感載 +1d6）
     if (!this.solo) this.fire(w, 'talk', t)
