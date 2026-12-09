@@ -88,7 +88,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
             log.push(`事件 ${ev.event}`)
             continue
           }
-          if (sceneRawOf(g.state)) { await P.playScene(['你好。'], 2); log.push('場景'); continue }
+          if (sceneRawOf(g.state)) { const sr = sceneRawOf(g.state)!; const desc = `場景（${sr.nature}${sr.goal ? `／${sr.goal}` : ''}；${sr.seats.map((x) => (x as { id?: string }).id ?? String(x)).join('+')}；${sr.position}）`; await P.playScene(['你好。'], 2); log.push(desc); continue }
           if (g.battle) { const r = await fightOut(g); await g.textIdle(); log.push(`戰鬥 ${r?.outcome}`); continue }
           if (defeatOf(g.state)) { await P.narrate(() => acceptDefeat(g.k, g.state), '接受戰敗'); log.push('戰敗'); continue }
           const run = readRun(g.state)
@@ -162,7 +162,16 @@ for (let shard = 0; shard < SHARDS; shard++) {
                 try { g.commit({ kind: 'system', action: 'test.join_party', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'party', id: w.id } as never], outcome: { result: 'ok', summary: `（繞過）${w.id} 加進隊伍。` } }); path.push(`（繞過：${w.id} 入隊）`) } catch (e) { path.push(stuck(q.id, `加不進隊伍：${(e as Error).message}`)); break }
               } else if (d < 0) { path.push(stuck(q.id, `對象不在附近（${w.name}）`)); break }
             }
-            try { g.launch(QUEST_ACTIVITY, { quest: q.id, node: node.node }) } catch (e) { path.push(stuck(q.id, `開不了任務點：${(e as Error).message}`)); break }
+            let launchErr = ''
+            for (let h = 0; h < 24; h++) {
+              try { g.launch(QUEST_ACTIVITY, { quest: q.id, node: node.node }); launchErr = ''; break } catch (e) {
+                launchErr = (e as Error).message
+                if (!(process.env.QS_WAIT && /點之間|點到/.test(launchErr))) break
+                // 時段鎖：等一小時再開（繞過，標明）
+                g.commit({ kind: 'system', action: 'test.wait_hour', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 60 } as never], outcome: { result: 'ok', summary: '（繞過）等一小時。' } })
+              }
+            }
+            if (launchErr) { path.push(stuck(q.id, `開不了任務點：${launchErr}`)); break }
             let acted = false
             let waited = 0
             for (let j = 0; j < 4; j++) {
