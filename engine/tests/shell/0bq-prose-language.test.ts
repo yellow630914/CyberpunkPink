@@ -38,14 +38,15 @@ function requestOf(g: ReturnType<typeof gameOf>, task: string, slot?: string) {
 const rows = [...WRITERS.filter((t) => t !== 'text').map((t) => ({ task: t, slot: undefined as string | undefined })), ...TEXT_SLOTS.map((s) => ({ task: 'text', slot: s as string | undefined }))]
 
 describe('0bq：每個寫字的任務都帶語言規則（提示詞 0.3.8）', () => {
-  it('版本 0.3.8', () => {
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.8')
+  it('版本 0.3.9（0.3.8 起有語言規則；0.3.9 拿掉英文反例）', () => {
+    expect(PROMPT_DEFAULTS.version).toBe('0.3.9')
   })
 
   it('LANGUAGE_RULE 帶 {{language}}、兩個具體的例子（時間狀語「半小時後」與動作「看了看時鐘」）與例外（專有名詞、招呼、口頭禪）', () => {
     expect(LANGUAGE_RULE).toContain('{{language}}')
     expect(LANGUAGE_RULE).toContain('半小時後')
-    expect(LANGUAGE_RULE).toContain('half an hour later')
+    expect(LANGUAGE_RULE).toContain('半小時後')
+    expect(LANGUAGE_RULE.replace('{{language}}', '')).not.toMatch(/[A-Za-z]{3,}/)
     expect(LANGUAGE_RULE).toContain('看了看時鐘')
     expect(LANGUAGE_RULE).toMatch(/專有名詞、招呼與口頭禪/)
   })
