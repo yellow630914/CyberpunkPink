@@ -83,6 +83,7 @@ export class Ledger {
             for await (const ev of inner.request(req, signal)) {
               if (ev.type === 'text') row.chars += Array.from(ev.text).length
               if (ev.type === 'done') {
+                row.ms = Date.now() - t0
                 row.stop = ev.stop
                 if (ev.model) row.served = ev.model
                 if (ev.refusal) row.refusal = ev.refusal.category ?? '（沒有類別）'
