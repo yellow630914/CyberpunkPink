@@ -94,7 +94,7 @@ class Templates(unittest.TestCase):
         cls.src = load('special_map.src.json')
 
     def test_eighteen(self):
-        self.assertEqual(sum(1 for i in self.maps if i.startswith('map_fac_')), 18)
+        self.assertEqual(sum(1 for i in self.maps if i.startswith('map_fac_') and not i.startswith('map_fac_p_')), 18)   # map_fac_p_ 是 0r-6 的名店
         self.assertEqual(set(TEMPLATES) - set(self.maps), set())
 
     def test_each(self):

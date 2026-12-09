@@ -3,6 +3,8 @@
 
 讀：
 - docs/content/FACILITY_LAYOUTS.md 第 2 節：每個 `### 2.N 名稱（`map_fac_…`）` 一張範本 → `special_map`（kind facility）；第 3 節的表 → 那一間寫 `map: false`。
+- docs/content/FACILITY_LAYOUTS.md 第 4 節（0r-6）：每個 `### 4.N 名字（`map_fac_p_…`）` 一張名店的圖（可以好幾張，樓梯接）→ `special_map`，並在「- 街區：`<街區>` <標記>」那一間寫 `map: <id>`；
+  街區、標記、名字、圖 id 要和 SITES 17.6 節的表一致，樓梯要接得回來。第 5 節的表（街區、標記、名字、範本 in／out）→ 那一間寫地標範本與 `staff: false`。
 - docs/world/SITES.md 17.5 節的表 → `facility_type.map`、`facility_type.staff`（大小與室內拿來對版面）。
 - docs/world/SITES.md 16.6 節第一張表 → `facility_type.hours`；第二張表 → 那一塊街區的 `facilities.<標記>.open`（同時查種類對不對）。
 
@@ -185,48 +187,59 @@ def sites_templates(doc_sites, hs) -> dict:
     return out
 
 
+def _read_map(doc, h, unresolved):
+    """一個 `### N.M 名稱（`map_fac_…`）` 標題 → { id, name, indoor, sheets, head }；讀不出來記 unresolved、回 None。
+    head 是標題到第一個圍欄之間的文字（第 4 節從這裡讀「- 街區：」）。"""
+    mid = h.id
+    name = re.sub(r'^\d+\.\d+\s*', '', h.title).strip()
+    a, b = h.line + 1, h.end
+    body = '\n'.join(doc.lines[a - 1:b])
+    head = body.split('```')[0]
+    if '- 室內' in head:
+        indoor = True
+    elif '- 戶外' in head:
+        indoor = False
+    else:
+        unresolved.append(unres('special_map', mid, 'field-mismatch', h.line, h.text, '標題下面要有「- 室內」或「- 戶外」'))
+        return None
+    nm = re.search(r'^\s*[-*]\s*服務點：\s*(.+?)\s*$', body, re.M)
+    if not nm:
+        unresolved.append(unres('special_map', mid, 'field-mismatch', h.line, h.text, '標題下面要有「- 服務點：<名字>」'))
+        return None
+    fences = [f for f in md.fences(doc, a, b) if f.lang == 'text']
+    if not fences:
+        unresolved.append(unres('special_map', mid, 'field-mismatch', h.line, h.text, '找不到 ```text 版面'))
+        return None
+    sheets = []
+    for n, f in enumerate(fences):
+        sid, sname = 'main', '店裡'
+        for i in range(f.line - 1, max(a - 1, f.line - 4), -1):
+            lm = re.match(r'^\*\*(.+?)\*\*\s*$', doc.lines[i - 1])
+            if lm:
+                idm = _ID_PAT.search(lm.group(1))
+                sid = idm.group(1) if idm else sid
+                sname = re.sub(r'[（(].*$', '', lm.group(1)).strip() or sname
+                break
+        sh = _sheet(doc, f, sid, sname, n == 0, nm.group(1), unresolved, mid)
+        if sh is None:
+            return None
+        sheets.append(sh)
+    return {'id': mid, 'name': name, 'indoor': indoor, 'sheets': sheets, 'head': head}
+
+
 def convert_templates(doc, hs, tpl, unresolved):
     entries, src = [], {}
     parent = section(hs, '2')
     for h in hs:
         if not (h.level == 3 and h.id and h.id.startswith('map_fac_')):
             continue
+        if parent is None or not (parent.line < h.line <= parent.end):
+            continue   # 第 4 節的名店不在這裡讀
         mid = h.id
-        name = re.sub(r'^\d+\.\d+\s*', '', h.title).strip()
-        a, b = h.line + 1, h.end
-        body = '\n'.join(doc.lines[a - 1:b])
-        if '- 室內' in body.split('```')[0]:
-            indoor = True
-        elif '- 戶外' in body.split('```')[0]:
-            indoor = False
-        else:
-            unresolved.append(unres('special_map', mid, 'field-mismatch', h.line, h.text, '標題下面要有「- 室內」或「- 戶外」'))
+        r = _read_map(doc, h, unresolved)
+        if r is None:
             continue
-        nm = re.search(r'^\s*[-*]\s*服務點：\s*(.+?)\s*$', body, re.M)
-        if not nm:
-            unresolved.append(unres('special_map', mid, 'field-mismatch', h.line, h.text, '標題下面要有「- 服務點：<名字>」'))
-            continue
-        fences = [f for f in md.fences(doc, a, b) if f.lang == 'text']
-        if not fences:
-            unresolved.append(unres('special_map', mid, 'field-mismatch', h.line, h.text, '找不到 ```text 版面'))
-            continue
-        sheets = []
-        for n, f in enumerate(fences):
-            sid, sname = 'main', '店裡'
-            for i in range(f.line - 1, max(a - 1, f.line - 4), -1):
-                lm = re.match(r'^\*\*(.+?)\*\*\s*$', doc.lines[i - 1])
-                if lm:
-                    idm = _ID_PAT.search(lm.group(1))
-                    sid = idm.group(1) if idm else sid
-                    sname = re.sub(r'[（(].*$', '', lm.group(1)).strip() or sname
-                    break
-            sh = _sheet(doc, f, sid, sname, n == 0, nm.group(1), unresolved, mid)
-            if sh is None:
-                sheets = []
-                break
-            sheets.append(sh)
-        if not sheets:
-            continue
+        name, indoor, sheets = r['name'], r['indoor'], r['sheets']
         probs = layout_problems(sheets[0])
         t = tpl.get(mid)
         if t is None:
@@ -243,6 +256,188 @@ def convert_templates(doc, hs, tpl, unresolved):
         entries.append({'id': mid, 'name': name, 'kind': 'facility', 'indoor': indoor, 'size': sheets[0]['size'], 'sheets': sheets})
         src[mid] = {'doc': DOC_LAYOUTS, 'section': f'{parent.text if parent else "2. 範本"} / {h.text}', 'line': h.line}
     return entries, src
+
+
+# ---- 名店（FACILITY_LAYOUTS 第 4 節；SITES 17.6 節）----
+
+SIZE_W, SIZE_H = (5, 13), (4, 9)
+_BLOCK_LINE = re.compile(r'^\s*[-*]\s*街區：\s*`([a-z0-9_]+)`\s+(F\d+)\s*$', re.M)
+
+
+def sites_named(doc_sites, hs) -> dict:
+    """SITES 17.6 節的表 → { (街區, 標記): { name, id, line } }。"""
+    h = section(hs, '17.6')
+    out: dict = {}
+    if h is None:
+        return out
+    for t in md.tables(doc_sites, h.line, h.end, hs):
+        hd = [bare(c) for c in t.header]
+        if not (hd[:3] == ['街區', '標記', '名字'] and len(hd) >= 4 and hd[3].startswith('map id')):
+            continue
+        for r in t.rows:
+            if not r.ok:
+                continue
+            b, ids = (ticks(r.cells[0]) or [None])[0], ticks(r.cells[3])
+            if b and ids:
+                out[(b, bare(r.cells[1]))] = {'name': bare(r.cells[2]), 'id': ids[0], 'line': r.line}
+    return out
+
+
+def sheets_problems(sheets: list) -> list[str]:
+    """好幾張圖時：每張的大小、不畫 F／X、樓梯接到存在的圖而且有接回來、每一格地板從門口或樓梯走得到。第一張另外照 layout_problems。"""
+    p = []
+    ids = [s['id'] for s in sheets]
+    if len(set(ids)) != len(ids):
+        p.append(f'圖的 id 重複：{ids}')
+    for s in sheets:
+        w, h = s['size']
+        if not (SIZE_W[0] <= w <= SIZE_W[1] and SIZE_H[0] <= h <= SIZE_H[1]):
+            p.append(f'{s["id"]}：大小 {w}×{h} 超出寬 5～13、高 4～9')
+    first = sheets[0]
+    for s in sheets[1:]:
+        lay = s['layout']
+        w, h = s['size']
+        if len(lay) != h or any(len(r) != w for r in lay):
+            p.append(f'{s["id"]}：版面和大小 {w}×{h} 對不上')
+            continue
+        drawn = {ch for r in lay for ch in r} & FORBIDDEN
+        if drawn:
+            p.append(f'{s["id"]}：不能畫 {"、".join(sorted(drawn))}')
+        starts = [tuple(pt) for l in s.get('links', []) for pt in l['at']]
+        if not starts:
+            p.append(f'{s["id"]}：沒有樓梯（連接），走不進來')
+            continue
+        seen = set(starts)
+        q = deque(starts)
+        while q:
+            x, y = q.popleft()
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                a, b = x + dx, y + dy
+                if 0 <= a < w and 0 <= b < h and (a, b) not in seen and lay[b][a] in '.':
+                    seen.add((a, b))
+                    q.append((a, b))
+        lost = sorted((x, y) for y, r in enumerate(lay) for x, ch in enumerate(r) if ch == '.' and (x, y) not in seen)
+        if lost:
+            p.append(f'{s["id"]}：地板 {lost[:3]} 從樓梯走不到')
+        for l in s.get('links', []):
+            for x, y in l['at']:
+                if lay[y][x] != '.':
+                    p.append(f'{s["id"]}：樓梯 ({x},{y}) 不是地板')
+    by = {s['id']: s for s in sheets}
+    for s in sheets:
+        w, h = s['size']
+        for l in s.get('links', []):
+            t = by.get(l['to'])
+            if t is None:
+                p.append(f'{s["id"]}：樓梯接到不存在的圖 {l["to"]}')
+                continue
+            lx, ly = l['land']
+            if not (0 <= lx < t['size'][0] and 0 <= ly < t['size'][1]) or t['layout'][ly][lx] not in '.':
+                p.append(f'{s["id"]}：樓梯落在 {l["to"]} 的 ({lx},{ly}) 不是地板')
+            if not any(m['to'] == s['id'] for m in t.get('links', [])):
+                p.append(f'{s["id"]}→{l["to"]}：{l["to"]} 沒有接回 {s["id"]} 的樓梯')
+    seen_s = {first['id']}
+    for _ in sheets:
+        for s in sheets:
+            if s['id'] in seen_s:
+                seen_s.update(l['to'] for l in s.get('links', []))
+    if seen_s != set(ids):
+        p.append(f'從第一張走不到的圖：{sorted(set(ids) - seen_s)}')
+    return p
+
+
+def convert_named(doc, hs, named: dict, blocks: dict, unresolved, sources):
+    """第 4 節 → (special_map 的筆, 出處, { (街區, 標記): { map } })。街區、標記、名字、圖 id 要和 SITES 17.6 節的表一致，不一致整張不進包。"""
+    entries, src, edits = [], {}, {}
+    parent = section(hs, '4')
+    seen = set()
+    for h in hs:
+        if not (h.level == 3 and h.id and h.id.startswith('map_fac_p_')):
+            continue
+        if parent is None or not (parent.line < h.line <= parent.end):
+            continue
+        mid = h.id
+        r = _read_map(doc, h, unresolved)
+        if r is None:
+            continue
+        bm = _BLOCK_LINE.search(r['head'])
+        if not bm:
+            unresolved.append(unres('special_map', mid, 'field-mismatch', h.line, h.text, '標題下面要有「- 街區：`<街區 id>` <標記>」'))
+            continue
+        b, m = bm.group(1), bm.group(2)
+        probs = layout_problems(r['sheets'][0]) + sheets_problems(r['sheets'])
+        f = (blocks.get(b) or {}).get('facilities', {}).get(m)
+        if f is None:
+            probs.append(f'街區或標記對不到：{b} {m}')
+        elif re.sub(r'[（(].*$', '', f.get('name', '')).strip() != r['name']:
+            probs.append(f'名字「{r["name"]}」和 block 資料的「{f.get("name")}」不同')
+        row = named.get((b, m))
+        if row is None:
+            probs.append(f'SITES 17.6 節的表沒有 {b} {m}')
+        else:
+            if row['name'] != r['name']:
+                probs.append(f'名字「{r["name"]}」和 SITES 17.6 節的表「{row["name"]}」不同')
+            if row['id'] != mid:
+                probs.append(f'圖 id {mid} 和 SITES 17.6 節的表 {row["id"]} 不同')
+        if (b, m) in seen:
+            probs.append(f'{b} {m} 寫了兩張')
+        seen.add((b, m))
+        if probs:
+            for s in probs:
+                unresolved.append(unres('special_map', mid, 'field-mismatch', h.line, h.text, s))
+            continue
+        sh0 = r['sheets'][0]
+        entries.append({'id': mid, 'name': r['name'], 'kind': 'facility', 'indoor': r['indoor'], 'size': sh0['size'], 'sheets': r['sheets']})
+        src[mid] = {'doc': DOC_LAYOUTS, 'section': f'{parent.text} / {h.text}', 'line': h.line}
+        edits[(b, m)] = {'map': mid}
+        sources.append({'kind': 'block', 'id': f'{b}/{m}', 'field': 'map', 'doc': DOC_LAYOUTS, 'section': '4. 名店', 'line': h.line})
+    for (b, m), row in named.items():
+        if (b, m) not in seen:
+            unresolved.append(unres('special_map', row['id'], 'ref-missing', row['line'], f'{b} {m} {row["name"]}', 'SITES 17.6 節的名店在 FACILITY_LAYOUTS 第 4 節沒有畫', doc=DOC_SITES))
+    return entries, src, edits
+
+
+# ---- 有人出沒的地標（第 5 節）----
+
+LANDMARK_MAPS = {'in': 'map_fac_landmark_in', 'out': 'map_fac_landmark_out'}
+
+
+def convert_landmarks(doc, hs, blocks: dict, made: set, unresolved, sources):
+    """第 5 節的表 → { (街區, 標記): { map, staff: False } }。那一間要是 `landmark`、範本欄只能是 in／out。"""
+    edits: dict = {}
+    h = section(hs, '5')
+    if h is None:
+        return edits
+    for t in md.tables(doc, h.line, h.end, hs):
+        hd = [bare(c) for c in t.header]
+        if hd[:4] != ['街區', '標記', '名字', '範本']:
+            continue
+        for r in t.rows:
+            if not r.ok:
+                unresolved.append(unres('block', None, 'field-mismatch', r.line, '', '欄數和表頭不同'))
+                continue
+            b, m = (ticks(r.cells[0]) or [None])[0], bare(r.cells[1])
+            f = (blocks.get(b) or {}).get('facilities', {}).get(m)
+            if f is None:
+                unresolved.append(unres('block', b, 'ref-missing', r.line, f'{b} {m}', '街區或標記對不到'))
+                continue
+            if f.get('type') != 'landmark':
+                unresolved.append(unres('block', b, 'field-mismatch', r.line, f'{b} {m}', f'那一間的 type 是 {f.get("type")}，不是 landmark，不寫 map'))
+                continue
+            nm = bare(r.cells[2])
+            if nm != f.get('name'):
+                unresolved.append(unres('block', b, 'field-mismatch', r.line, nm, f'名字和 block 資料的「{f.get("name")}」不同', hold=True))
+                continue
+            key = LANDMARK_MAPS.get(bare(r.cells[3]))
+            if key is None or key not in made:
+                unresolved.append(unres('block', b, 'field-mismatch', r.line, bare(r.cells[3]), '範本欄只能寫 in 或 out（而且範本要進了包）'))
+                continue
+            if (b, m) in edits:
+                unresolved.append(unres('block', b, 'field-mismatch', r.line, f'{b} {m}', '同一間寫了兩列'))
+                continue
+            edits[(b, m)] = {'map': key, 'staff': False}
+            sources.append({'kind': 'block', 'id': f'{b}/{m}', 'field': 'map／staff', 'doc': DOC_LAYOUTS, 'section': '5. 地標', 'line': r.line})
+    return edits
 
 
 # ---- 種類的 map、staff、hours ----
@@ -384,10 +579,26 @@ def block_edits(doc_sites, hs, doc_lay, hs_lay, blocks: dict, unresolved, source
     return edits
 
 
-def apply_block_edits(blocks: list, edits: dict, unresolved) -> tuple[int, int]:
+def merge_block_edits(unresolved, *parts) -> dict:
+    """好幾份 { (街區, 標記): {…} } 合起來；同一間的 map 被兩處寫（例：第 3 節 false 又被第 4 節指到）時都不寫、記 unresolved（hold）。"""
+    out: dict = {}
+    clash = set()
+    for part in parts:
+        for k, ed in part.items():
+            cur = out.setdefault(k, {})
+            if 'map' in ed and 'map' in cur:
+                clash.add(k)
+            cur.update(ed)
+    for k in sorted(clash):
+        out.pop(k, None)
+        unresolved.append(unres('block', k[0], 'field-mismatch', 0, f'{k[0]} {k[1]}', 'map 被寫了兩次（第 3、4、5 節重複），這一間都不寫'))
+    return out
+
+
+def apply_block_edits(blocks: list, edits: dict, unresolved) -> dict:
     table = schema.load_schema('block')
     by = {b['id']: b for b in blocks}
-    n_open = n_map = 0
+    n = {'open': 0, 'nomap': 0, 'named': 0, 'landmark': 0}
     for (b, m), ed in edits.items():
         e = by[b]
         trial = copy.deepcopy(e)
@@ -397,9 +608,12 @@ def apply_block_edits(blocks: list, edits: dict, unresolved) -> tuple[int, int]:
             unresolved.append(unres('block', b, 'schema', 0, f'{m} {json.dumps(ed, ensure_ascii=False)}', f'欄位表不過：{probs}', doc=DOC_SITES))
             continue
         e['facilities'][m].update(ed)
-        n_open += 'open' in ed
-        n_map += 'map' in ed
-    return n_open, n_map
+        n['open'] += 'open' in ed
+        mp = ed.get('map')
+        n['nomap'] += mp is False
+        n['named'] += isinstance(mp, str) and mp.startswith('map_fac_p_')
+        n['landmark'] += mp in LANDMARK_MAPS.values()
+    return n
 
 
 # ---- 主程式 ----
@@ -424,16 +638,24 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
     apply_edits(types, t_edits, 'facility_type', unresolved)
 
     blocks, bsrc = pack.read_kind(out, 'block')
+    own_maps = set(LANDMARK_MAPS.values())
     for b in blocks:
-        for f in (b.get('facilities') or {}).values():
+        for f in (b.get('facilities') or {}).values():   # 重跑：先把上一次寫的拿掉
             f.pop('open', None)
-            if f.get('map') is False:
+            mp = f.get('map')
+            if mp is False or (isinstance(mp, str) and (mp.startswith('map_fac_p_') or mp in own_maps)):
                 f.pop('map')
-    b_edits = block_edits(doc_sites, hs_sites, doc_lay, hs_lay, {b['id']: b for b in blocks}, unresolved, sources)
-    n_open, n_nomap = apply_block_edits(blocks, b_edits, unresolved)
+            if f.get('staff') is False:
+                f.pop('staff')
+    by_block = {b['id']: b for b in blocks}
+    n_entries, n_src, n_edits = convert_named(doc_lay, hs_lay, sites_named(doc_sites, hs_sites), by_block, unresolved, sources)
+    l_edits = convert_landmarks(doc_lay, hs_lay, by_block, made, unresolved, sources)
+    b_edits = block_edits(doc_sites, hs_sites, doc_lay, hs_lay, by_block, unresolved, sources)
+    b_edits = merge_block_edits(unresolved, b_edits, n_edits, l_edits)
+    n = apply_block_edits(blocks, b_edits, unresolved)
 
-    return {'templates': tentries, 'tsrc': tsrc, 'types': types, 'tysrc': tysrc, 'blocks': blocks, 'bsrc': bsrc,
-            'unresolved': unresolved, 'sources': sources, 'n_open': n_open, 'n_nomap': n_nomap}
+    return {'templates': tentries, 'tsrc': tsrc, 'named': n_entries, 'nsrc': n_src, 'types': types, 'tysrc': tysrc, 'blocks': blocks, 'bsrc': bsrc,
+            'unresolved': unresolved, 'sources': sources, 'n_open': n['open'], 'n_nomap': n['nomap'], 'n_named': n['named'], 'n_landmark': n['landmark']}
 
 
 def _write_kind_keep(out: str, kind: str, entries: list, src: dict, note: dict):
@@ -450,14 +672,14 @@ def main(argv=None) -> int:
     note = {'tool': TOOL, 'unresolved': len(r['unresolved'])}
 
     smap, ssrc = pack.read_kind(a.out, 'special_map')
-    new = {e['id']: e for e in r['templates']}
+    new = {e['id']: e for e in r['templates'] + r['named']}
     smap = [new.pop(e['id'], e) for e in smap] + list(new.values())
-    ssrc = dict(ssrc, **r['tsrc'])
+    ssrc = dict(ssrc, **r['tsrc'], **r['nsrc'])
     _write_kind_keep(a.out, 'special_map', smap, ssrc, note)
     _write_kind_keep(a.out, 'facility_type', r['types'], r['tysrc'], note)
     _write_kind_keep(a.out, 'block', r['blocks'], r['bsrc'], note)
 
-    batch = {'batch': '0r-5', 'date': '2026-12-09', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
+    batch = {'batch': '0r-5、0r-6', 'date': '2026-12-09', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
     with open(os.path.join(a.out, 'facility_rooms.unresolved.json'), 'w', encoding='utf-8') as f:
         json.dump({'_batch': batch, 'unresolved': r['unresolved'], 'sources': r['sources']}, f, ensure_ascii=False, indent=2)
         f.write('\n')
@@ -465,7 +687,7 @@ def main(argv=None) -> int:
     n_map = sum(1 for e in r['types'] if 'map' in e)
     n_staff = sum(1 for e in r['types'] if 'staff' in e)
     n_hours = sum(1 for e in r['types'] if 'hours' in e)
-    print(f'facility_rooms：範本 {len(r["templates"])} 張、種類寫了 map {n_map} 種（staff {n_staff}）、hours {n_hours} 種、open {r["n_open"]} 間、map:false {r["n_nomap"]} 間；unresolved {len(r["unresolved"])}')
+    print(f'facility_rooms：範本 {len(r["templates"])} 張、種類寫了 map {n_map} 種（staff {n_staff}）、hours {n_hours} 種、open {r["n_open"]} 間、map:false {r["n_nomap"]} 間、名店 {r["n_named"]} 間（{len(r["named"])} 張）、地標 {r["n_landmark"]} 間；unresolved {len(r["unresolved"])}')
     holds = [u for u in r['unresolved'] if u.get('hold')]
     for u in r['unresolved']:
         print(' ', ('HOLD ' if u.get('hold') else '') + json.dumps(u, ensure_ascii=False))

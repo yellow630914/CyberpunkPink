@@ -1,7 +1,7 @@
 # 設施的小地圖（16 張範本、2 張地標範本）
 
 > 上層：[SITES](../world/SITES.md) 第 17 節（小地圖的資料、範本表在 17.5 節、哪些設施有小地圖在 17.1 節）、[DATA](../systems/DATA.md) 9.4 節（`facility` 地圖種類、`post`）。記法：[HOME_LAYOUTS](HOME_LAYOUTS.md) 的版面圍欄，只有一欄（沒有右邊的區塊）。資料：[DATA](../systems/DATA.md) 9.3 節（`special_map`，`kind: facility`）。
-> 這份是設施小地圖的範本版面（工單 0r-5；使用者 2026-12-09 定案，dev/adr/0081）。轉換器 `tools/import/facility_rooms.py` 讀這份：第 2 節的每一張寫成一筆 `special_map`，第 3 節的三間寫 `map: false`；每一種設施用哪一張、顧店的稱呼，由 SITES 17.5 節的表決定，不在這裡。名店與地標那一間的版面是 0r-6 的事，之後加「4. 名店」「5. 地標」兩節。所有登場的人都是成年人。
+> 這份是設施小地圖的範本版面（工單 0r-5；使用者 2026-12-09 定案，dev/adr/0081）。轉換器 `tools/import/facility_rooms.py` 讀這份：第 2 節的每一張寫成一筆 `special_map`，第 3 節的三間寫 `map: false`；每一種設施用哪一張、顧店的稱呼，由 SITES 17.5 節的表決定，不在這裡。第 4 節是名店（0r-6）手畫的 8 張，第 5 節是有人出沒的地標用哪一張範本（0r-6）。所有登場的人都是成年人。
 
 ## 1. 寫法
 
@@ -304,3 +304,244 @@
 | `b_kabuki42_mid_south` | F3 | 井的入口 | 擂台（`arena`）；要地「井」的入口 |
 | `b_oldport_warehouse` | F7 | 黑拳的報名處 | 工作場所（`workplace`）；黑拳要地的報名處 |
 | `b_kabuki42_upper` | F3 | 老劇院「帝國座」的燈泡看板 | 劇場（`theater`）；任務區域「帝國座的地下」的入口 |
+
+## 4. 名店
+
+> 工單 0r-6（2026-12-09）。[SITES](../world/SITES.md) 17.6 節的 8 間，各畫自己的一張（海棠樓三張）；名字與圖 id 照 17.6 節的表。轉換器 `tools/import/facility_rooms.py` 讀每個 `### 4.N` 標題：`- 街區：` 那一行指到那一間，轉成一筆 `special_map`，並在那一間寫 `map: <id>`。寫法、版面的規矩同第 1 節；每張圖寬 5～13、高 4～9。備註欄的東西盡量畫出來；「樓上」「頂樓」若 17.6 節只說「可以另一張」，這一版畫在同一張圖的另一個房間，沒有另開一張（海棠樓除外）。
+
+### 4.1 阿蓮雜貨（`map_fac_p_lian`）
+
+- 街區：`b_hive_atrium` F1
+- 室內
+- 服務點：櫃台
+
+前面是雜貨店面，右邊隔一道牆是委託的小間（牆上有缺口）。
+
+```text
+   01234567890
+ 0 ###########
+ 1 #oo.oo#...#
+ 2 #.....#.o.#
+ 3 #.oo.....o#
+ 4 #.....#...#
+ 5 #.o.N.#####
+ 6 #####E#####
+```
+
+### 4.2 半夢（`map_fac_p_hanmu`）
+
+- 街區：`b_kabuki42_mid_north` F1
+- 室內
+- 服務點：吧檯
+
+左邊是吧檯與散座，右邊隔牆是兩間包廂（牆上有缺口）；頂樓沒有另畫。
+
+```text
+   01234567890
+ 0 ###########
+ 1 #ooNoo.#o.#
+ 2 #......#..#
+ 3 #.o.o....o#
+ 4 #......#..#
+ 5 #.o.o..#o.#
+ 6 #####E#####
+```
+
+### 4.3 白手套（`map_fac_p_white_gloves`）
+
+- 街區：`b_sakuramachi_theater` F4
+- 室內
+- 服務點：櫃台
+
+大廳的小桌與櫃台；右上角是樓上的店長室（這一版畫在同一張圖裡，牆上有缺口）。
+
+```text
+   01234567890
+ 0 ###########
+ 1 #o.o.o.#..#
+ 2 #........o#
+ 3 #.o.o.o.###
+ 4 #.........#
+ 5 #.o.o.o.N.#
+ 6 #.........#
+ 7 #####E#####
+```
+
+### 4.4 久我的長椅（`map_fac_p_kuga_bench`）
+
+- 街區：`b_crown_garden` F1
+- 戶外
+- 服務點：長椅
+
+花園的一角，四周是花圃，正中一張長椅。
+
+```text
+   012345678
+ 0 #########
+ 1 #oo...oo#
+ 2 #.......#
+ 3 #...N...#
+ 4 #.......#
+ 5 #o.....o#
+ 6 ####E####
+```
+
+### 4.5 海棠樓（`map_fac_p_haitang`）
+
+- 街區：`b_oldport_pier` F1
+- 室內
+- 服務點：櫃台
+
+三張圖：1F 茶座（進門、櫃台）、2F 包廂（中間的走道、兩側的包廂）、3F 帳房。樓梯：1F 右上角上 2F；2F 走道的兩端，南端下 1F、北端上 3F；3F 左下角下 2F。
+
+**1F 茶座（`f1`）**
+
+```text
+   01234567890
+ 0 ###########
+ 1 #.oo.oo...#
+ 2 #.........#
+ 3 #.oo.oo.oo#
+ 4 #.........#
+ 5 #.o.N.o...#
+ 6 #.........#
+ 7 #####E#####
+```
+
+- 連接：(9,1) → `f2`，落在 (5,4)
+
+**2F 包廂（`f2`）**
+
+```text
+   01234567890
+ 0 ###########
+ 1 #.o.#.#.o.#
+ 2 #...#.#...#
+ 3 #.o.....o.#
+ 4 #...#.#...#
+ 5 #.o.#.#.o.#
+ 6 ###########
+```
+
+- 連接：(5,5) → `f1`，落在 (9,2)
+- 連接：(5,1) → `f3`，落在 (2,4)
+
+**3F 帳房（`f3`）**
+
+```text
+   012345678
+ 0 #########
+ 1 #oo...oo#
+ 2 #.......#
+ 3 #..ooo..#
+ 4 #.......#
+ 5 #########
+```
+
+- 連接：(1,4) → `f2`，落在 (5,2)
+
+### 4.6 製作人的別墅（`map_fac_p_vivian_villa`）
+
+- 街區：`b_glass_shore_villas` F1
+- 室內
+- 服務點：接待台
+
+左邊是客廳，右邊隔牆是試鏡間（牆上有缺口）。
+
+```text
+   0123456789012
+ 0 #############
+ 1 #o.o.o.#....#
+ 2 #......#...o#
+ 3 #..oo......o#
+ 4 #......#...o#
+ 5 #.o.N.o#....#
+ 6 #......#....#
+ 7 ####E########
+```
+
+### 4.7 瑪拉的卡車（`map_fac_p_mara_truck`）
+
+- 街區：`b_rustbelt_rose_station` F1
+- 戶外
+- 服務點：貨台
+
+上面一排是卡車，貨台在車尾；右邊是營火，左下角堆著貨箱。
+
+```text
+   01234567890
+ 0 ###########
+ 1 #ooNooo...#
+ 2 #.........#
+ 3 #.......o.#
+ 4 #.........#
+ 5 #.o.......#
+ 6 #####E#####
+```
+
+### 4.8 探員的書店（`map_fac_p_eliza_books`）
+
+- 街區：`b_under_bookstreet` F1
+- 室內
+- 服務點：櫃台
+
+進門是書架與櫃台；後面隔一道牆（缺口在中間）是閱覽桌。
+
+```text
+   01234567890
+ 0 ###########
+ 1 #.o.o.o.o.#
+ 2 #.........#
+ 3 ###..######
+ 4 #.oo...oo.#
+ 5 #.........#
+ 6 #.oo.N.oo.#
+ 7 #.........#
+ 8 #####E#####
+```
+
+## 5. 地標
+
+> 工單 0r-6。有人出沒、不是出入口的地標（[SITES](../world/SITES.md) 17.1 節；37 間）用地標範本：這一份是名單。算法：`out/npc.json` 的 `haunts` 寫了街區與設施、那一間的種類是 `landmark`，而且不是出入口（要地的 `entries[].from`、任務區域的 `entrance`、住處、車站的停靠點）。出沒表（[NPCS](../world/NPCS.md) 14.2 節）改了、有人換地方出沒時，這一份要跟著對一次（驗收測試與 `tests/test_0r6.py` 會查）。轉換器對每一列：那一間寫 `map: map_fac_landmark_in`（`in`）或 `map_fac_landmark_out`（`out`）與 `staff: false`。
+>
+> 範本欄：`in` 是室內（屋子、辦公室、宿舍、機房），`out` 是戶外（廣場、步道、屋頂、泥灘、停車場、亭子這類露天的）。照名字與 [SITES](../world/SITES.md) 的描述判斷；沒有明寫的是暫定（⚠ 這幾間：天使急救總站、萬華鏡街頭棚、廢燈塔、修船廠、無宿眾的收費站、卡車休息站、特攻姬的町費亭、門）。
+
+| 街區 | 標記 | 名字 | 範本 |
+|---|---|---|---|
+| `b_crown_garden` | F6 | 天使急救總站（浮空平台） | out |
+| `b_crown_plaza` | F2 | 議事堂（地下是鎮溺隊本部） | in |
+| `b_crown_plaza` | F3 | 星旗領事樓 | in |
+| `b_crown_plaza` | F4 | 萬華鏡球體的基座 | out |
+| `b_crown_shore` | F2 | 濱海步道 | out |
+| `b_crown_shore` | F3 | 企業的濱海飯店 | in |
+| `b_crown_shore` | F7 | 慢跑道 | out |
+| `b_glass_shore_club_street` | F3 | 黑泉俱樂部 | in |
+| `b_hive_atrium` | F8 | 互助會辦公室 | in |
+| `b_hive_east` | F1 | 東側巡守站 | in |
+| `b_hive_rooftop` | F2 | 菜園 | out |
+| `b_hive_rooftop` | F3 | 水塔 | out |
+| `b_hive_rooftop` | F4 | 天線陣 | out |
+| `b_hive_tower4` | F2 | 何伯的樓長室 | in |
+| `b_hive_tower4` | F5 | 午夜印刷（七樓） | in |
+| `b_hive_tower4` | F6 | 佐伯遙的隔壁 | in |
+| `b_kabuki42_upper` | F2 | 萬華鏡街頭棚 | out |
+| `b_oldport_crater_bay` | F1 | 沉沒的機甲 | out |
+| `b_oldport_crater_bay` | F5 | 泥灘 | out |
+| `b_oldport_crater_bay` | F6 | 廢燈塔 | in |
+| `b_oldport_pier` | F5 | 修船廠 | out |
+| `b_oldport_pier` | F6 | 真白的車廠 | in |
+| `b_oldport_warehouse` | F2 | 無宿眾的收費站 | out |
+| `b_rustbelt_east_gate` | F2 | 卡車休息站 | out |
+| `b_rustbelt_rose_station` | F5 | 宿營地（營火夜的泥坑摔角） | out |
+| `b_sakuramachi_dorms` | F1 | 宿舍棟（十二棟） | in |
+| `b_sakuramachi_senbon` | F7 | 特攻姬的町費亭 | out |
+| `b_sakuramachi_shrine_hill` | F2 | 特攻姬的集會所（社務所） | in |
+| `b_sakuramachi_shrine_hill` | F4 | 重機停車場 | out |
+| `b_sakuramachi_theater` | F5 | 女僕公會宿舍 | in |
+| `b_sakuramachi_theater` | F6 | 親衛隊的據點（一） | in |
+| `b_sakuramachi_theater` | F11 | 巨型螢幕廣場 | out |
+| `b_under_backbone` | F6 | 門（通往粉牆的接入點） | in |
+| `b_under_bookstreet` | F4 | 舊網節點 | in |
+| `b_under_relay` | F1 | 播音室 | in |
+| `b_under_relay` | F4 | 唱片牆 | in |
+| `b_under_sanctum_front` | F3 | 接入席 | in |

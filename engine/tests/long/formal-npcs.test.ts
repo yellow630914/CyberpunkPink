@@ -137,7 +137,7 @@ describe('正式世界的人：出沒表與生成', () => {
       ['npc_pudding', 'noon', 'sakuramachi', 'b_sakuramachi_senbon', 'F2'],
       ['npc_lubo', 'morning', 'oldport', 'b_oldport_pier', 'F1'],
       ['npc_vivian_cole', 'afternoon', 'glass_shore', 'b_glass_shore_villas', 'F1'],
-      ['npc_mara', 'prime', 'rustbelt', 'b_rustbelt_rose_station', 'F5'],
+      ['npc_mara', 'prime', 'rustbelt', 'b_rustbelt_rose_station', 'F1'],   // 0r-6（D17）：黃金時段從宿營地 F5 改到卡車 F1
       ['npc_eliza_varga', 'afternoon', 'under', 'b_under_bookstreet', 'F6'],
       ['npc_monroe', 'late', 'kabuki42', 'b_kabuki42_mid_north', 'F1'],
     ]

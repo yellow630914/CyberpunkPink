@@ -2704,312 +2704,313 @@
 - **時段**照 [CORE_RULES](../systems/CORE_RULES.md) 7.4 節的六個：清晨、上午、中午、下午、黃金時段、深夜（`dawn`、`morning`、`noon`、`afternoon`、`prime`、`late`）；「全」是六個都有。**星期**欄寫「一」到「日」（週一到週日），「除六」是除了週六；「—」是每天。
 - **街區**寫街區（block）的 id，區由街區決定。**設施**寫那個街區的設施標記（`F1`、`F2`……；標記的名字見 DISTRICTS、SITES 的街區表，街區的資料在 `block.facilities`）；「—」是站在街上（引擎的規則：沒寫設施的人站在沒有標記的街格上）。設施有小地圖時（[SITES](SITES.md) 第 17 節；0r，使用者 2026-12-09），寫了那一間的人在那間的小地圖裡，不站在街上的 F。
 - **站位**欄（`post`；0r-6 加這一欄，轉換器讀）：寫「顧店」（`host`）的那一列，那個時段他是那間的**顧店的人**，站在服務點上、身上帶店的功能；空白是客人。說明欄寫了「顧店」「櫃檯」「吧檯」「看攤」這類的，多半是顧店。同一間同一個時段只該有一位寫顧店（好幾位時取 id 小的那位，其餘當客人）。街區資料寫了主人（`block.facilities.<標記>.npc`）的店，主人在店裡就算顧店，不寫也行。
-- **中間人在店裡的時段**（D17）：八位中間人每一位，**期望每天至少 4 個時段在自己的店裡**（有權重的照期望值算：例如下午兩列權重 1:1、一列在店裡，算 0.5 個時段）。不在店裡時委託板關（[SITES](SITES.md) 17.4 節）。現在不夠的是久我（2）、瑪拉（2）、洛波（3），由 0r-6 調出沒表（建議：洛波黃金時段改在海棠樓〔3 → 4〕；久我上午與黃金時段改在長椅〔2 → 4〕；瑪拉黃金時段〔宿營地〕改在卡車，上午、中午權重 3 的交易棚那兩列也改在卡車〔2 → 4.5〕；下午的修車廠不動，那裡是她當雇主的打工）。
+- **中間人在店裡的時段**（D17）：八位中間人每一位，**期望每天至少 4 個時段在自己的店裡**（有權重的照期望值算：例如下午兩列權重 1:1、一列在店裡，算 0.5 個時段）。不在店裡時委託板關（[SITES](SITES.md) 17.4 節）。已照建議調整（0r-6）。
 - **來源**欄：「行程」是該人那一節的「行程」文字；「在哪」是第 6 節那種只寫「在哪」的人；「暫定」是文件沒寫、照職業、所屬勢力與住處（`npc.home`）給的預設，14.4 節有規則。**說明**欄寫文字對到哪一個街區或設施，近似的寫出近似在哪裡。
 - 文件寫的地點在街區表裡沒有的（例：「烏木廳」「房間」「樓上」），用同一個街區裡意思最近的設施，沒有就站在那個街區的街上，說明欄寫明。**文件沒寫、或前後對不上的，不猜**，列在 14.7。
 
 ### 14.2 固定 NPC 的出沒表
 
-| id | 時段 | 街區 | 設施 | 星期 | 權重 | 來源 | 說明 |
-|---|---|---|---|---|---|---|---|
-| `npc_lian` | 清晨、上午、中午 | `b_hive_atrium` | F1 | — | — | 行程 | 阿蓮雜貨顧店 |
-| `npc_lian` | 下午 | `b_hive_tower4` | — | — | — | 行程 | 到四號塔挨家送貨（街上） |
-| `npc_lian` | 黃金時段、深夜 | `b_hive_atrium` | F1 | — | — | 行程 | 櫃檯與後間 |
-| `npc_monroe` | 清晨、上午、中午、黃金時段、深夜 | `b_kabuki42_mid_north` | F1 | — | — | 行程 | 半夢的頂樓、吧檯 |
-| `npc_monroe` | 下午 | `b_kabuki42_mid_south` | F1 | — | 1 | 行程 | 到糖罐找老姐妹喝茶 |
-| `npc_monroe` | 下午 | `b_kabuki42_mid_north` | F1 | — | 1 | 行程 | 半夢的包廂面試 |
-| `npc_chihaya` | 全 | `b_sakuramachi_theater` | F4 | — | — | 行程 | 白手套與樓上的店長室 |
-| `npc_kuga` | 清晨、深夜 | `b_sakuramachi_dorms` | F1 | — | — | 行程 | 社宅群的課長級宿舍（宿舍棟） |
-| `npc_kuga` | 上午、黃金時段 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 |
-| `npc_kuga` | 中午、下午 | `b_crown_garden` | F1 | — | — | 行程 | 久我的長椅 |
-| `npc_lubo` | 清晨 | `b_oldport_pier` | F3 | — | — | 行程 | 魚市 |
-| `npc_lubo` | 上午、中午、下午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓 |
-| `npc_lubo` | 黃金時段、深夜 | `b_oldport_pier` | — | — | — | 行程 | 九姑老宅與魚市後面的老屋，街區表沒有，近似為碼頭的街上 |
-| `npc_vivian_cole` | 全 | `b_glass_shore_villas` | F1 | — | — | 行程 | 製作人的別墅 |
-| `npc_mara` | 清晨、深夜 | `b_rustbelt_rose_station` | F1 | — | — | 行程 | 瑪拉的卡車 |
-| `npc_mara` | 上午、中午 | `b_rustbelt_rose_station` | F4 | — | 3 | 行程 | 交易棚 |
-| `npc_mara` | 上午、中午 | `b_rustbelt_mech_graveyard` | F8 | — | 1 | 行程 | 荒地邊緣畫地圖 |
-| `npc_mara` | 下午 | `b_rustbelt_rose_station` | F3 | — | — | 行程 | 修車廠 |
-| `npc_mara` | 黃金時段 | `b_rustbelt_rose_station` | F5 | — | — | 行程 | 宿營地 |
-| `npc_eliza_varga` | 清晨、上午、中午、黃金時段 | `b_under_bookstreet` | F1 | — | — | 行程 | 探員的書店（店面與後房） |
-| `npc_eliza_varga` | 下午 | `b_under_bookstreet` | F6 | — | — | 行程 | 茶館 |
-| `npc_eliza_varga` | 深夜 | `b_under_bookstreet` | F4 | — | — | 行程 | 舊網節點旁 |
-| `npc_hebo` | 清晨、上午 | `b_hive_tower4` | — | — | — | 行程 | 走廊（街上） |
-| `npc_hebo` | 中午 | `b_hive_atrium` | F6 | — | — | 行程 | 麵攤 |
-| `npc_hebo` | 下午、深夜 | `b_hive_tower4` | F2 | — | — | 行程 | 何伯的樓長室 |
-| `npc_hebo` | 黃金時段 | `b_hive_tower4` | F7 | — | — | 行程 | 公共浴室外面 |
-| `npc_fengfeng` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | F4 | — | — | 行程 | 縫縫診所（地下室） |
-| `npc_fengfeng` | 黃金時段 | `b_hive_atrium` | F6 | — | — | 行程 | 麵攤 |
-| `npc_haruka` | 清晨 | `b_hive_atrium` | F9 | — | — | 行程 | 地鐵紅線「蜂巢天井」 |
-| `npc_haruka` | 上午、中午、下午、黃金時段 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔一樓的警備局本部 |
-| `npc_haruka` | 深夜 | `b_hive_tower4` | F6 | — | — | 行程 | 佐伯遙的隔壁（她的房門） |
-| `npc_peachy_7` | 全 | `b_hive_atrium` | F2 | — | — | 行程 | 桃子屋（白天倉庫充電、夜班店員） |
-| `npc_debbie_reed` | 清晨 | `b_hive_east` | F5 | — | — | 行程 | 靶場 |
-| `npc_debbie_reed` | 上午、中午 | `b_hive_east` | F1 | — | 3 | 行程 | 東側巡守站 |
-| `npc_debbie_reed` | 上午、中午 | `b_hive_east` | — | — | 1 | 行程 | 帶人上街盤查 |
-| `npc_debbie_reed` | 下午 | `b_hive_east` | — | — | — | 行程 | 到隊員家裡走一圈（街上） |
-| `npc_debbie_reed` | 黃金時段 | `b_hive_east` | F2 | — | — | 行程 | 酒吧「彈殼」 |
-| `npc_debbie_reed` | 深夜 | `b_hive_east` | F1 | — | — | 行程 | 東側巡守站 |
-| `npc_lulu` | 全 | `b_hive_east` | F6 | — | — | 行程 | 露露餐館與樓上 |
-| `npc_maggie` | 清晨、上午、中午、下午、深夜 | `b_hive_east` | F4 | — | — | 行程 | 月曆工坊 |
-| `npc_maggie` | 黃金時段 | `b_hive_east` | F2 | — | — | 行程 | 酒吧「彈殼」 |
-| `npc_sanmao` | 清晨 | `b_hive_rooftop` | F2 | — | — | 行程 | 菜園 |
-| `npc_sanmao` | 上午、中午 | `b_hive_rooftop` | F3 | — | — | 行程 | 水塔的陰影 |
-| `npc_sanmao` | 下午 | `b_hive_rooftop` | F4 | — | — | 行程 | 天線陣 |
-| `npc_sanmao` | 黃金時段 | `b_hive_rooftop` | F6 | — | — | 行程 | 屋頂酒攤 |
-| `npc_sanmao` | 深夜 | `b_hive_rooftop` | F1 | — | — | 行程 | 三毛的鐵皮屋 |
-| `npc_min` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | F5 | — | — | 行程 | 午夜印刷（七樓） |
-| `npc_min` | 黃金時段 | `b_hive_tower4` | F5 | 除六 | — | 行程 | 午夜印刷 |
-| `npc_min` | 黃金時段 | `br_overpass` | — | 六 | — | 行程 | 週六晚上到高架橋下的同人夜市 |
-| `npc_dandelion` | 清晨、中午、下午、深夜 | `b_hive_tower4` | F5 | — | — | 行程 | 午夜印刷 |
-| `npc_dandelion` | 上午 | `b_sakuramachi_denki` | F2 | — | — | 行程 | 電器街的二手甲板行 |
-| `npc_dandelion` | 黃金時段 | `b_hive_tower4` | F5 | 除六 | — | 行程 | 午夜印刷門口 |
-| `npc_dandelion` | 黃金時段 | `br_overpass` | — | 六 | — | 行程 | 週六在高架橋下的同人夜市擺攤 |
-| `npc_k` | 清晨、上午、下午、黃金時段、深夜 | `b_hive_tower4` | F5 | — | — | 行程 | 午夜印刷 |
-| `npc_k` | 中午 | `b_hive_atrium` | F3 | — | — | 行程 | 天井市場的攤販 |
-| `npc_kuga_rei` | 清晨 | `b_hive_atrium` | F9 | — | — | 行程 | 通勤（地鐵紅線「蜂巢天井」） |
-| `npc_kuga_rei` | 上午、中午 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 |
-| `npc_kuga_rei` | 下午 | `b_crown_garden` | F1 | — | — | 行程 | 久我的長椅 |
-| `npc_kuga_rei` | 黃金時段、深夜 | `b_hive_tower4` | — | — | — | 行程 | 送文件到各戶門口、房間（街上） |
-| `npc_xiaomai` | 清晨 | `b_hive_atrium` | F8 | — | — | 行程 | 互助會辦公室領信 |
-| `npc_xiaomai` | 上午、中午、下午 | `b_hive_tower4` | — | — | 2 | 行程 | 在各棟塔之間送信 |
-| `npc_xiaomai` | 上午、中午、下午 | `b_hive_rooftop` | — | — | 1 | 行程 | 屋頂村送信 |
-| `npc_xiaomai` | 上午、中午、下午 | `b_hive_west` | — | — | 1 | 行程 | 蜂巢送信（西棟，近似） |
-| `npc_xiaomai` | 上午、中午、下午 | `b_kabuki42_lower` | — | — | 1 | 行程 | 順路跑一趟下城段 |
-| `npc_xiaomai` | 黃金時段 | `b_hive_rooftop` | F3 | — | — | 行程 | 水塔上 |
-| `npc_xiaomai` | 深夜 | `b_hive_tower4` | — | — | — | 行程 | 頂樓樓梯間旁的小房間（街上） |
-| `npc_jo` | 清晨 | `b_oldport_container_city` | F1 | — | — | 行程 | 貨櫃住宅的屋頂 |
-| `npc_jo` | 上午、中午 | `b_oldport_pier` | F1 | — | 2 | 行程 | 去中間人那裡接委託（陸伯） |
-| `npc_jo` | 上午、中午 | `b_hive_west` | — | — | 1 | 行程 | 到蜂巢從西棟繞 |
-| `npc_jo` | 下午 | `b_oldport_night_market` | F6 | — | 2 | 行程 | 二手武器攤 |
-| `npc_jo` | 下午 | `b_oldport_night_market` | F2 | — | 1 | 行程 | 黑診所「無名」 |
-| `npc_jo` | 黃金時段 | `b_oldport_night_market` | F1 | — | — | 行程 | 夜市碼頭的酒攤（沒有任務的晚上） |
-| `npc_jo` | 深夜 | `b_oldport_container_city` | F1 | — | 3 | 行程 | 回貨櫃擦槍 |
-| `npc_jo` | 深夜 | `b_hive_east` | F2 | — | 1 | 行程 | 彈殼吧檯 |
-| `npc_zero` | 清晨、上午 | `b_under_platform_market` | F2 | — | — | 行程 | 廢棄地鐵車廂（近似為不問身分的住處） |
-| `npc_zero` | 中午 | `b_under_platform_market` | F3 | — | — | 行程 | 月台茶攤 |
-| `npc_zero` | 下午 | `b_under_platform_market` | F4 | — | — | 行程 | 修理匠 |
-| `npc_cheng` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | F4 | — | — | 行程 | 縫縫診所 |
-| `npc_cheng` | 黃金時段 | `b_sakuramachi_denki` | F2 | — | 1 | 行程 | 電器街逛零件 |
-| `npc_cheng` | 黃金時段 | `b_kabuki42_knife_alley` | F6 | — | 1 | 行程 | 刀巷的義體零件行 |
-| `npc_penny` | 清晨 | `b_hive_atrium` | F7 | — | — | 行程 | 牆報板 |
-| `npc_penny` | 上午、中午、下午、黃金時段 | `b_hive_west` | — | — | — | 行程 | 追線索的門口不明；住處在西棟，近似為西棟的街上 |
-| `npc_nana` | 清晨、上午 | `b_oldport_pier` | F2 | — | — | 行程 | 賭船「福星」的艙房 |
-| `npc_nana` | 中午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓 |
-| `npc_nana` | 下午 | `b_oldport_night_market` | — | — | 2 | 行程 | 夜市碼頭收消息 |
-| `npc_nana` | 下午 | `b_oldport_pier` | F7 | — | 1 | 行程 | 渡輪口 |
-| `npc_nana` | 黃金時段、深夜 | `b_oldport_pier` | F2 | — | — | 行程 | 福星的賭桌 |
-| `npc_amber` | 清晨、上午、中午 | `b_kabuki42_lower` | F9 | — | — | 行程 | 下城的臨街公寓（二手店樓上的套房，近似） |
-| `npc_amber` | 下午 | `b_kabuki42_lower` | — | — | — | 行程 | 下城段的舊書店與咖啡店（街上，近似） |
-| `npc_amber` | 黃金時段、深夜 | `b_kabuki42_mid_north` | F1 | — | — | 行程 | 半夢 |
-| `npc_akari` | 清晨、上午、深夜 | `b_sakuramachi_senbon` | F9 | — | — | 行程 | 千本通的老公寓（老書店樓上） |
-| `npc_akari` | 中午 | `b_sakuramachi_senbon` | F4 | — | — | 行程 | 居酒屋 |
-| `npc_akari` | 下午 | `b_sakuramachi_senbon` | F1 | — | 2 | 行程 | 地下二階的練團室 |
-| `npc_akari` | 下午 | `b_sakuramachi_senbon` | — | — | 1 | 行程 | 商店街的屋簷下 |
-| `npc_akari` | 黃金時段 | `b_sakuramachi_senbon` | F1 | — | — | 行程 | 地下二階駐唱 |
-| `npc_mashiro` | 清晨、上午、中午、下午、深夜 | `b_oldport_pier` | F6 | — | — | 行程 | 真白的車廠 |
-| `npc_mashiro` | 黃金時段 | `b_oldport_crater_bay` | F1 | — | — | 行程 | 彈坑灣的沉沒機甲 |
-| `npc_ray` | 清晨、上午 | `b_kabuki42_mid_south` | F4 | — | — | 行程 | 胭脂堂小賭場樓上的租屋（近似） |
-| `npc_ray` | 中午 | `b_oldport_pier` | F3 | — | — | 行程 | 魚市 |
-| `npc_ray` | 下午 | `br_crown_gate_south` | — | — | — | 行程 | 冠冕門・南附近的咖啡館（近似為橋接區） |
-| `npc_ray` | 黃金時段、深夜 | `b_kabuki42_mid_north` | F2 | — | 2 | 行程 | 過載 |
-| `npc_ray` | 黃金時段、深夜 | `b_oldport_pier` | F2 | — | 1 | 行程 | 福星 |
-| `npc_ray` | 黃金時段、深夜 | `b_kabuki42_upper` | F3 | — | 1 | 行程 | 帝國座 |
-| `npc_yuzu` | 清晨、上午、中午 | `b_hive_tower4` | — | — | — | 行程 | 四號塔的房間（街上） |
-| `npc_yuzu` | 下午 | `b_hive_atrium` | F3 | — | — | 行程 | 天井市場買材料 |
-| `npc_yuzu` | 黃金時段 | `b_kabuki42_mid_north` | — | 除六、日 | — | 行程 | 四十二番街的小店（哪一間沒寫，近似為中城段・北的街上） |
-| `npc_yuzu` | 黃金時段 | `b_sakuramachi_senbon` | F1 | 六、日 | — | 行程 | 週末到地下二階唱開場 |
-| `npc_yuzu` | 深夜 | `b_kabuki42_mid_north` | — | — | — | 行程 | 四十二番街的小店（近似） |
-| `npc_shiori` | 清晨、上午 | `b_kabuki42_hotel_slope` | F2 | — | — | 行程 | 無人櫃檯的商務旅館 |
-| `npc_shiori` | 中午 | `b_kabuki42_lower` | F5 | — | — | 行程 | 立食麵攤 |
-| `npc_shiori` | 下午 | `b_kabuki42_hotel_slope` | — | — | — | 行程 | 走今晚直播的巷子 |
-| `npc_shiori` | 黃金時段、深夜 | `b_kabuki42_hotel_slope` | — | — | 2 | 行程 | 直播帶觀眾走巷子 |
-| `npc_shiori` | 黃金時段、深夜 | `br_kabuki42_back_alley` | — | — | 1 | 行程 | 暗巷 |
-| `npc_chitose` | 全 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 7F |
-| `npc_masatsugu` | 全 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 6F、3F、1F |
-| `npc_ayame` | 清晨、上午、深夜 | `b_sakuramachi_theater` | F7 | — | — | 行程 | 緋櫻映畫本社 |
-| `npc_ayame` | 中午 | `b_kabuki42_upper` | F5 | — | — | 行程 | 料亭 |
-| `npc_ayame` | 下午、黃金時段 | `b_sakuramachi_theater` | F1 | — | — | 行程 | 緋櫻劇場 |
-| `npc_saku` | 清晨、上午、中午、下午 | `b_sakuramachi_dorms` | F7 | — | — | 行程 | 奉公課分館 |
-| `npc_saku` | 黃金時段 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔向御前呈報 |
-| `npc_saku` | 深夜 | `b_sakuramachi_dorms` | F1 | — | — | 行程 | 課長宿舍 |
-| `npc_shizuka` | 全 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 5F 家政課 |
-| `npc_shizuka` | 下午 | `b_crown_plaza` | — | — | 1 | 行程 | 親自出勤（街上） |
-| `npc_hikari` | 清晨、深夜 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 4F 的模擬艙與宿舍 |
-| `npc_hikari` | 上午、中午 | `b_sakuramachi_theater` | F7 | — | — | 行程 | 緋櫻映畫本社的練習室 |
-| `npc_hikari` | 下午 | `b_sakuramachi_theater` | F2 | 除日 | — | 行程 | 握手會 |
-| `npc_hikari` | 下午 | `b_sakuramachi_theater` | F1 | 日 | — | 行程 | 週日下午緋櫻劇場公演 |
-| `npc_hikari` | 黃金時段 | `b_sakuramachi_theater` | F11 | — | — | 行程 | 上節目與直播（巨型螢幕廣場，近似） |
-| `npc_touka` | 清晨、深夜 | `b_sakuramachi_dorms` | F1 | — | — | 行程 | 技師宿舍（宿舍棟） |
-| `npc_touka` | 上午、中午、黃金時段 | `b_sakuramachi_dorms` | F7 | — | — | 行程 | 奉公課分館的卸載室與 B1 |
-| `npc_touka` | 下午 | `b_sakuramachi_dorms` | F3 | — | — | 行程 | 恢復室（社員診所，近似） |
-| `npc_kate_walker` | 清晨、上午、中午、深夜 | `b_crown_plaza` | F3 | — | — | 行程 | 星旗領事樓 |
-| `npc_kate_walker` | 下午 | `b_crown_plaza` | F3 | — | 2 | 行程 | 領事樓接見孤星連的老兵 |
-| `npc_kate_walker` | 下午 | `b_rustbelt_mech_graveyard` | F7 | — | 1 | 行程 | 視察星旗前進基地 |
-| `npc_kate_walker` | 黃金時段 | `b_crown_plaza` | F3 | — | 2 | 行程 | 領事樓的雞尾酒會 |
-| `npc_kate_walker` | 黃金時段 | `b_kabuki42_upper` | F4 | — | 1 | 行程 | 上城段的高級酒吧 |
-| `npc_shen_tang` | 清晨 | `b_crown_shore` | F2 | — | — | 行程 | 濱海步道 |
-| `npc_shen_tang` | 上午、中午 | `b_crown_plaza` | F6 | — | 1 | 行程 | 拜訪經銷點（企業大廳，近似） |
-| `npc_shen_tang` | 上午、中午 | `b_crown_shore` | F3 | — | 1 | 行程 | 企業飯店 |
-| `npc_shen_tang` | 下午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓 |
-| `npc_shen_tang` | 黃金時段 | `b_kabuki42_upper` | F5 | — | — | 行程 | 上城段的料亭 |
-| `npc_shen_tang` | 深夜 | `b_crown_shore` | F3 | — | — | 行程 | 企業飯店的海景套房 |
-| `npc_nora_sin` | 清晨、黃金時段、深夜 | `b_crown_garden` | F6 | — | — | 行程 | 天使急救總站 |
-| `npc_nora_sin` | 上午、中午、下午 | `b_crown_garden` | F6 | — | 3 | 行程 | 總站待命 |
-| `npc_nora_sin` | 上午、中午、下午 | `b_crown_garden` | — | — | 1 | 行程 | 出勤（街上） |
-| `npc_elena_moretti` | 全 | `b_glass_shore_villas` | F3 | — | — | 行程 | 蜜腺療養院 |
-| `npc_suzuran` | 清晨 | `b_glass_shore_villas` | F2 | — | — | 行程 | 別墅區的白色公寓 |
-| `npc_suzuran` | 上午、中午、黃金時段、深夜 | `b_glass_shore_villas` | F3 | — | — | 行程 | 蜜腺療養院的辦公室 |
-| `npc_suzuran` | 下午 | `b_kabuki42_hotel_slope` | F3 | — | 1 | 行程 | 巡蜜腺藥局（藥局，近似） |
-| `npc_suzuran` | 下午 | `b_kabuki42_knife_alley` | F1 | — | 1 | 行程 | 巡蜜腺診所（正規診所，近似） |
-| `npc_frost` | 清晨、深夜 | `b_under_platform_market` | F2 | — | — | 行程 | 不問身分的住處 |
-| `npc_frost` | 上午、中午 | `b_crown_service` | F8 | — | — | 行程 | 夜鶯核心機房的貞網局駐點 |
-| `npc_frost` | 下午 | `b_under_bookstreet` | F6 | — | — | 行程 | 茶館 |
-| `npc_frost` | 黃金時段 | `b_under_bookstreet` | — | — | — | 行程 | 追查越牆者（街上，近似） |
-| `npc_selene_wu` | 全 | `b_crown_plaza` | F4 | — | — | 行程 | 萬華鏡球體 |
-| `npc_ezekiel_hall` | 清晨、深夜 | `b_glass_shore_villas` | — | — | — | 行程 | 最北的宅邸（街上，近似） |
-| `npc_ezekiel_hall` | 上午、黃金時段 | `b_glass_shore_club_street` | F3 | — | — | 行程 | 黑泉俱樂部 |
-| `npc_ezekiel_hall` | 中午、下午 | `b_rustbelt_factory_town` | F1 | — | 1 | 行程 | 精煉廠視察 |
-| `npc_ezekiel_hall` | 中午、下午 | `b_glass_shore_marina` | F7 | — | 1 | 行程 | 外海平台視察（接駁船，近似） |
-| `npc_baiwei` | 清晨、深夜 | `b_crown_garden` | — | — | — | 行程 | 空中花園旁的住宅塔（街上，近似） |
-| `npc_baiwei` | 上午、中午、下午 | `b_crown_garden` | F7 | — | — | 行程 | 樂園的會員入口 |
-| `npc_baiwei` | 黃金時段 | `b_crown_garden` | F7 | — | 2 | 行程 | 主持契約拍賣 |
-| `npc_baiwei` | 黃金時段 | `b_kabuki42_upper` | F1 | — | 1 | 行程 | 巡視琉璃宮 |
-| `npc_rosa` | 清晨、上午、中午、下午 | `b_kabuki42_mid_south` | F1 | — | — | 行程 | 糖罐 |
-| `npc_rosa` | 黃金時段 | `b_kabuki42_mid_south` | — | — | 1 | 行程 | 中城段的各家店走一圈 |
-| `npc_rosa` | 黃金時段 | `b_kabuki42_mid_north` | — | — | 1 | 行程 | 中城段的各家店走一圈 |
-| `npc_rosa` | 深夜 | `b_kabuki42_mid_south` | F2 | — | — | 行程 | 帶子街的巷口 |
-| `npc_eunah` | 清晨、上午 | `b_kabuki42_mid_south` | — | — | — | 行程 | 中城段・南的合租公寓（街上，近似） |
-| `npc_eunah` | 中午 | `b_kabuki42_mid_south` | F1 | — | — | 行程 | 糖罐的後巷 |
-| `npc_eunah` | 下午 | `b_kabuki42_upper` | F1 | — | 1 | 行程 | 琉璃宮外面 |
-| `npc_eunah` | 下午 | `b_crown_garden` | F7 | — | 1 | 行程 | 樂園外面 |
-| `npc_eunah` | 黃金時段、深夜 | `b_kabuki42_mid_south` | — | — | 2 | 行程 | 中城段巡店 |
-| `npc_eunah` | 黃金時段、深夜 | `b_kabuki42_mid_north` | — | — | 1 | 行程 | 中城段巡店 |
-| `npc_jiugu` | 清晨、上午、中午、黃金時段、深夜 | `b_oldport_pier` | — | — | — | 行程 | 碼頭盡頭的胭脂堂老宅（街上，近似） |
-| `npc_jiugu` | 下午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓二樓的包廂 |
-| `npc_hongxiao` | 清晨、下午、黃金時段、深夜 | `b_oldport_pier` | — | — | — | 行程 | 老宅與偏房（街上，近似） |
-| `npc_hongxiao` | 上午、中午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓收帳 |
-| `npc_shen_ke` | 清晨、深夜 | `b_kabuki42_upper` | — | — | — | 行程 | 上城段的企業公寓（街上，近似） |
-| `npc_shen_ke` | 上午 | `b_crown_plaza` | F6 | — | — | 行程 | 冠冕區見企業的人（企業大廳，近似） |
-| `npc_shen_ke` | 中午、下午 | `b_oldport_pier` | — | — | — | 行程 | 回舊港陪九姑、碼頭喝茶 |
-| `npc_shen_ke` | 黃金時段 | `b_kabuki42_upper` | F5 | — | — | 行程 | 上城段的料亭 |
-| `npc_greta` | 清晨 | `b_oldport_warehouse` | F3 | — | — | 行程 | 熔爐的大門與爐頂 |
-| `npc_greta` | 上午、中午 | `b_oldport_warehouse` | F3 | — | 3 | 行程 | 熔爐的工坊 |
-| `npc_greta` | 上午、中午 | `b_oldport_warehouse` | F2 | — | 1 | 行程 | 無宿眾的收費站 |
-| `npc_greta` | 下午、黃金時段、深夜 | `b_oldport_warehouse` | F7 | — | — | 行程 | 黑拳場（黑拳的報名處，近似） |
-| `npc_rin` | 清晨 | `b_sakuramachi_shrine_hill` | F1 | — | — | 行程 | 稻荷神社 |
-| `npc_rin` | 上午、中午 | `b_sakuramachi_senbon` | F7 | — | — | 行程 | 特攻姬的町費亭 |
-| `npc_rin` | 下午 | `b_sakuramachi_senbon` | — | — | 2 | 行程 | 巡櫻町的巷子 |
-| `npc_rin` | 下午 | `br_sakuramachi_arcade` | — | — | 1 | 行程 | 巡櫻町的巷子（拱廊） |
-| `npc_rin` | 黃金時段 | `b_sakuramachi_shrine_hill` | F2 | — | 2 | 行程 | 神社坡的社務所 |
-| `npc_rin` | 黃金時段 | `b_sakuramachi_senbon` | F1 | — | 1 | 行程 | 地下二階看場子 |
-| `npc_rin` | 深夜 | `b_sakuramachi_shrine_hill` | F4 | — | — | 行程 | 重機停車場 |
-| `npc_pudding` | 全 | `b_sakuramachi_senbon` | F2 | — | — | 行程 | 布丁的遊樂場（街機店與樓上） |
-| `npc_rabbit` | 深夜 | `b_kabuki42_mid_north` | — | — | 2 | 在哪 | 目擊紀錄集中在深夜的中城段・北 |
-| `npc_rabbit` | 深夜 | `b_kabuki42_hotel_slope` | — | — | 2 | 在哪 | 旅館坡 |
-| `npc_rabbit` | 深夜 | `br_canal_bridge` | — | — | 1 | 在哪 | 運河橋（文件寫「蜂巢的運河橋」，資料裡運河橋屬舊港，見 14.7） |
-| `npc_che` | 清晨、黃金時段 | `b_sakuramachi_theater` | F1 | — | — | 行程 | 緋櫻劇場 |
-| `npc_che` | 上午、中午 | `b_sakuramachi_theater` | F6 | — | — | 行程 | 親衛隊的據點（一） |
-| `npc_che` | 下午 | `b_sakuramachi_theater` | — | — | — | 行程 | 劇場通（街上） |
-| `npc_che` | 深夜 | `b_sakuramachi_denki` | F3 | — | — | 行程 | 無人機鋪的二樓 |
-| `npc_camilla` | 清晨、上午、中午、下午 | `b_glass_shore_villas` | F2 | — | — | 行程 | 別墅群的家族宅邸 |
-| `npc_camilla` | 黃金時段 | `b_glass_shore_club_street` | F1 | — | 1 | 行程 | 鏡廳 |
-| `npc_camilla` | 黃金時段 | `b_glass_shore_club_street` | F5 | — | 1 | 行程 | 香檳酒吧 |
-| `npc_camilla` | 深夜 | `b_glass_shore_villas` | F4 | — | — | 行程 | 廢教堂 |
-| `npc_nagi` | 清晨、上午、中午、黃金時段、深夜 | `b_glass_shore_club_street` | F1 | — | — | 行程 | 鏡廳與樓上的員工房 |
-| `npc_nagi` | 下午 | `b_glass_shore_club_street` | F4 | — | 1 | 行程 | 高級訂製店 |
-| `npc_nagi` | 下午 | `b_glass_shore_club_street` | F2 | — | 1 | 行程 | 拍賣行「白槌」 |
-| `npc_kitsune` | 黃金時段、深夜 | `b_oldport_night_market` | — | — | 1 | 在哪 | 沒有祭典時偶爾在夜市碼頭（祭典那幾晚改寫出沒，由事件做） |
-| `npc_kitsune` | 黃金時段、深夜 | `br_overpass` | — | — | 1 | 在哪 | 高架橋下 |
-| `npc_jonah` | 清晨、下午、黃金時段、深夜 | `b_rustbelt_factory_town` | F3 | — | — | 行程 | 傳教所 |
-| `npc_jonah` | 上午、中午 | `b_rustbelt_factory_town` | — | — | — | 行程 | 廠前鎮的路口 |
-| `npc_dolly` | 清晨、深夜 | `b_rustbelt_rose_station` | F3 | — | — | 行程 | 修車廠 |
-| `npc_dolly` | 上午 | `br_ring_road` | — | — | — | 行程 | 沿外環公路送燃料 |
-| `npc_dolly` | 中午 | `b_rustbelt_east_gate` | F2 | — | — | 行程 | 卡車休息站 |
-| `npc_dolly` | 下午 | `b_rustbelt_boneyard` | — | — | — | 行程 | 骨場旁邊的小路 |
-| `npc_dolly` | 黃金時段 | `b_rustbelt_rose_station` | F5 | — | — | 行程 | 宿營地 |
-| `npc_echo` | 清晨、上午 | `b_under_sanctum_front` | F3 | — | — | 行程 | 接入席 |
-| `npc_echo` | 中午 | `b_under_sanctum_front` | — | — | — | 行程 | 前庭一帶（街上，近似） |
-| `npc_echo` | 下午 | `b_under_sanctum_front` | F6 | — | — | 行程 | 聖堂 |
-| `npc_echo` | 黃金時段 | `b_under_relay` | F1 | — | — | 行程 | 轉播站的播音室 |
-| `npc_echo` | 深夜 | `b_under_backbone` | F6 | — | — | 行程 | 骨幹的門 |
-| `npc_theo_mensah` | 清晨 | `b_sakuramachi_senbon` | F3 | — | — | 行程 | 松之湯 |
-| `npc_theo_mensah` | 上午、中午、下午、黃金時段、深夜 | `b_kabuki42_upper` | F4 | — | — | 行程 | 烏木廳（街區表沒有，近似為上城段的高級酒吧，見 14.7） |
-| `npc_saya` | 清晨 | `b_kabuki42_hotel_slope` | F2 | — | — | 行程 | 無人櫃檯的商務旅館 |
-| `npc_saya` | 上午、中午、黃金時段 | `b_kabuki42_upper` | F8 | — | — | 行程 | 市警四十二番街分局 |
-| `npc_saya` | 下午 | `b_kabuki42_upper` | F8 | — | 1 | 行程 | 分局 |
-| `npc_saya` | 下午 | `b_crown_garden` | F4 | — | 1 | 行程 | 空中花園的咖啡亭 |
-| `npc_saya` | 深夜 | `b_kabuki42_hotel_slope` | — | 五、六 | — | 行程 | 週五、週六帶班查房 |
-| `npc_saya` | 深夜 | `b_kabuki42_hotel_slope` | F2 | 除五、六 | — | 行程 | 回旅館 |
-| `npc_runa` | 清晨、上午、中午、下午、黃金時段 | `b_crown_plaza` | F2 | — | — | 行程 | 議事堂地下的鎮溺隊本部 |
-| `npc_runa` | 深夜 | `b_crown_plaza` | F2 | — | 1 | 行程 | 本部 |
-| `npc_runa` | 深夜 | `b_crown_shore` | F2 | — | 1 | 行程 | 濱海步道 |
-| `npc_odette` | 清晨 | `b_crown_shore` | F7 | — | — | 行程 | 慢跑道 |
-| `npc_odette` | 上午 | `b_crown_garden` | F4 | — | — | 行程 | 咖啡亭 |
-| `npc_odette` | 中午、下午、黃金時段、深夜 | `b_crown_shore` | F3 | — | — | 行程 | 企業的濱海飯店 |
-| `npc_axie` | 清晨、中午、下午 | `b_oldport_container_city` | F1 | — | — | 行程 | 貨櫃住宅（頂層的貨櫃與屋頂） |
-| `npc_axie` | 上午 | `b_oldport_night_market` | F3 | — | 1 | 行程 | 夜市碼頭賣貨 |
-| `npc_axie` | 上午 | `b_oldport_crater_bay` | — | — | 1 | 行程 | 潛水撈彈坑灣 |
-| `npc_sumire` | 清晨、上午 | `b_kabuki42_mid_south` | F6 | — | — | 行程 | 潛艙店（文件寫中城段・北，那一塊沒有潛艙店，見 14.7） |
-| `npc_sumire` | 中午 | `b_kabuki42_mid_south` | F8 | — | — | 行程 | 桃子屋 |
-| `npc_jess` | 清晨、上午、下午、黃金時段、深夜 | `b_glass_shore_club_street` | — | — | — | 行程 | 商業大樓頂樓的工作室（街上，近似） |
-| `npc_jess` | 中午 | `b_glass_shore_club_street` | F5 | — | — | 行程 | 香檳酒吧 |
-| `npc_arashi` | 清晨、上午、中午、深夜 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 4F 的模擬艙與教官室 |
-| `npc_arashi` | 下午 | `b_sakuramachi_theater` | F7 | — | — | 行程 | 緋櫻映畫本社 |
-| `npc_arashi` | 黃金時段 | `b_sakuramachi_theater` | F1 | 日 | — | 行程 | 公演的晚上站在劇場最後面的走道（照 10.8 的週日） |
-| `npc_arashi` | 黃金時段 | `b_crown_plaza` | F5 | 除日 | — | 暫定 | 沒有公演的晚上，文件沒寫，留在教官室 |
-| `npc_hale` | 清晨、上午、中午、黃金時段、深夜 | `b_rustbelt_mech_graveyard` | F7 | — | — | 行程 | 星旗前進基地（營區、靶場、機庫） |
-| `npc_hale` | 下午 | `b_rustbelt_mech_graveyard` | F7 | — | 2 | 行程 | 指揮所 |
-| `npc_hale` | 下午 | `b_rustbelt_east_gate` | F2 | — | 1 | 行程 | 東門外的卡車休息站 |
-| `npc_yoi` | 清晨、上午、中午、下午 | `b_crown_service` | F8 | — | — | 行程 | 夜鶯核心機房 B1 的值班室 |
-| `npc_akatobi` | 清晨 | `b_oldport_crater_bay` | F5 | — | — | 行程 | 泥灘 |
-| `npc_akatobi` | 上午、深夜 | `b_oldport_crater_bay` | F6 | — | — | 行程 | 廢燈塔 |
-| `npc_akatobi` | 中午、下午 | `b_oldport_container_city` | F5 | — | — | 行程 | 貨櫃城的小雜貨 |
-| `npc_akatobi` | 黃金時段 | `b_oldport_night_market` | F1 | — | — | 行程 | 夜市碼頭的酒攤 |
-| `npc_nova` | 清晨、上午、深夜 | `b_under_relay` | F1 | — | — | 行程 | 轉播站的播音室 |
-| `npc_nova` | 中午、下午 | `b_under_relay` | F4 | — | 3 | 行程 | 唱片牆後面寫碼 |
-| `npc_nova` | 中午、下午 | `b_under_bookstreet` | F6 | — | 1 | 行程 | 書店街的茶館 |
-| `npc_carmen` | 清晨、上午、深夜 | `b_oldport_night_market` | — | — | — | 行程 | 夜市碼頭最尾端的舊渡船（街上，近似） |
-| `npc_carmen` | 中午 | `b_oldport_night_market` | F1 | — | — | 行程 | 夜市碼頭的麵攤（夜市，近似） |
-| `npc_carmen` | 下午 | `b_sakuramachi_senbon` | — | — | — | 行程 | 地下二階對面的屋簷下 |
-| `npc_carmen` | 黃金時段 | `b_sakuramachi_senbon` | F1 | — | — | 行程 | 地下的場子（每天不同，近似為地下二階） |
-| `npc_morrison` | 全 | `b_rustbelt_mech_graveyard` | F7 | — | — | 暫定 | 10.7b 寫「前進基地的機庫」，行程留到潤色；先放在前進基地 |
-| `npc_mukuge` | 全 | `b_sakuramachi_dorms` | F1 | — | — | 暫定 | 住在社宅群（第 11 節） |
-| `npc_maid_gold` | 清晨、深夜 | `b_sakuramachi_theater` | F5 | — | — | 暫定 | 女僕公會宿舍 |
-| `npc_maid_gold` | 上午、中午、下午、黃金時段 | `b_sakuramachi_theater` | F4 | — | — | 暫定 | 白手套（女僕公會的人，白天上班） |
-| `npc_guard_captain` | 清晨、上午、深夜 | `b_sakuramachi_senbon` | F9 | — | — | 暫定 | 住處（千本通的老公寓） |
-| `npc_guard_captain` | 中午、下午、黃金時段 | `b_sakuramachi_senbon` | F1 | — | — | 暫定 | 對家的地下偶像的場子（地下二階，近似） |
-| `npc_ichinose_masaomi` | 全 | `b_crown_plaza` | F5 | — | — | 暫定 | 緋櫻銀行的常務，上班在緋櫻塔 |
-| `npc_ahai` | 清晨、上午、中午、下午 | `b_oldport_pier` | F5 | — | — | 暫定 | 老船工，修船廠 |
-| `npc_ahai` | 黃金時段、深夜 | `b_oldport_pier` | — | — | — | 暫定 | 住處在碼頭（街上） |
-| `npc_tsubaki` | 全 | `b_kabuki42_mid_south` | F1 | — | — | 暫定 | 躲在糖罐（第 12 節） |
-| `npc_amu` | 全 | `b_under_platform_market` | F2 | — | — | 暫定 | 月台市的帳篷（不問身分的住處，近似） |
-| `npc_xiaoqiao` | 清晨、上午、深夜 | `b_under_platform_market` | F2 | — | — | 暫定 | 住處（月台市） |
-| `npc_xiaoqiao` | 中午、下午、黃金時段 | `b_under_platform_market` | — | — | — | 暫定 | 月台市的街上 |
-| `npc_moqi` | 全 | `b_oldport_pier` | — | — | — | 暫定 | 舊店在舊港碼頭（街上，近似） |
-| `npc_lili` | 中午、下午、黃金時段 | `b_kabuki42_upper` | F2 | — | — | 暫定 | 主播，萬華鏡街頭棚 |
-| `npc_lili` | 清晨、上午、深夜 | `b_kabuki42_upper` | — | — | — | 暫定 | 住處（上城段的街上） |
-| `npc_lin_xiao` | 全 | `b_kabuki42_upper` | — | — | — | 暫定 | 夜鶯客服中心的夜班主管；客服中心不在街區表，放在住處所在的街上 |
-| `npc_wall_circle_boss` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | — | — | — | 暫定 | 住處（四號塔的街上） |
-| `npc_wall_circle_boss` | 黃金時段 | `b_hive_tower4` | — | 除六 | — | 暫定 | 住處 |
-| `npc_wall_circle_boss` | 黃金時段 | `br_overpass` | — | 六 | — | 暫定 | 同人夜市的常客（照蒲公英的週六） |
-| `npc_xiaoling` | 全 | `b_hive_rooftop` | — | — | 2 | 暫定 | 野良的信差，野良的地盤是屋頂村；`home` 沒寫 |
-| `npc_xiaoling` | 全 | `b_hive_atrium` | — | — | 1 | 暫定 | 天井市場 |
-| `npc_rui` | 全 | `b_kabuki42_knife_alley` | F5 | — | — | 暫定 | `home` 沒寫；被救出來、轉換中，放在刀巷的黑診所「後巷」（第 13 節葵的做法） |
-| `npc_aoi` | 全 | `b_glass_shore_villas` | F3 | — | — | 暫定 | 蜜腺療養院的後門（第 13 節） |
-| `npc_agnes` | 清晨、上午、深夜 | `b_glass_shore_villas` | — | — | — | 暫定 | 住處（別墅區） |
-| `npc_agnes` | 中午、下午 | `b_glass_shore_marina` | F7 | — | — | 暫定 | 外海平台聽工人告解（接駁船，近似） |
-| `npc_agnes` | 黃金時段 | `b_glass_shore_club_street` | F3 | — | — | 暫定 | 黑泉俱樂部 |
-| `npc_lingxiao` | 清晨、上午、中午、下午 | `b_crown_plaza` | F6 | — | — | 暫定 | 崑崙的師姐，企業大廳 |
-| `npc_lingxiao` | 黃金時段、深夜 | `b_crown_plaza` | — | — | — | 暫定 | 住處所在的街區（街上） |
-| `npc_morikawa` | 中午、下午、黃金時段 | `b_kabuki42_upper` | F2 | — | — | 暫定 | 虛擬主播的中之人，萬華鏡街頭棚 |
-| `npc_morikawa` | 清晨、上午、深夜 | `b_kabuki42_upper` | — | — | — | 暫定 | 住處（街上） |
-| `npc_hoshimi` | 清晨、上午、中午、下午 | `b_crown_plaza` | F2 | — | — | 暫定 | 鎮溺隊本部（議事堂地下） |
-| `npc_hoshimi` | 黃金時段、深夜 | `b_hive_tower4` | — | — | — | 暫定 | 住處（四號塔的街上） |
-| `npc_tielan` | 清晨、上午、深夜 | `b_oldport_container_city` | — | — | — | 暫定 | 住處（貨櫃城的街上） |
-| `npc_tielan` | 中午、下午、黃金時段 | `b_oldport_warehouse` | F7 | — | — | 暫定 | 熔爐的黑拳場冠軍（黑拳的報名處，近似） |
-| `npc_headmaid` | 全 | `b_sakuramachi_theater` | F4 | — | — | 暫定 | 長裙女僕，放在白手套 |
-| `npc_xiaochu` | 全 | `b_kabuki42_upper` | F1 | — | — | 暫定 | 琉璃宮的人偶（QUESTS `fc_eden`，不在第 1.5 節的表裡，`home` 沒寫） |
+| id | 時段 | 街區 | 設施 | 星期 | 權重 | 來源 | 說明 | 站位 |
+|---|---|---|---|---|---|---|---|---|
+| `npc_lian` | 清晨、上午、中午 | `b_hive_atrium` | F1 | — | — | 行程 | 阿蓮雜貨顧店 | 顧店 |
+| `npc_lian` | 下午 | `b_hive_tower4` | — | — | — | 行程 | 到四號塔挨家送貨（街上） | |
+| `npc_lian` | 黃金時段、深夜 | `b_hive_atrium` | F1 | — | — | 行程 | 櫃檯與後間 | 顧店 |
+| `npc_monroe` | 清晨、上午、中午、黃金時段、深夜 | `b_kabuki42_mid_north` | F1 | — | — | 行程 | 半夢的頂樓、吧檯 | 顧店 |
+| `npc_monroe` | 下午 | `b_kabuki42_mid_south` | F1 | — | 1 | 行程 | 到糖罐找老姐妹喝茶 | |
+| `npc_monroe` | 下午 | `b_kabuki42_mid_north` | F1 | — | 1 | 行程 | 半夢的包廂面試 | 顧店 |
+| `npc_chihaya` | 全 | `b_sakuramachi_theater` | F4 | — | — | 行程 | 白手套與樓上的店長室 | 顧店 |
+| `npc_kuga` | 清晨、深夜 | `b_sakuramachi_dorms` | F1 | — | — | 行程 | 社宅群的課長級宿舍（宿舍棟） | |
+| `npc_kuga` | 上午、黃金時段 | `b_crown_garden` | F1 | — | — | 行程 | 久我的長椅（0r-6：中間人在店裡的時段，D17；原本在緋櫻塔） | 顧店 |
+| `npc_kuga` | 中午、下午 | `b_crown_garden` | F1 | — | — | 行程 | 久我的長椅 | 顧店 |
+| `npc_lubo` | 清晨 | `b_oldport_pier` | F3 | — | — | 行程 | 魚市 | |
+| `npc_lubo` | 上午、中午、下午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓 | 顧店 |
+| `npc_lubo` | 黃金時段 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓（0r-6：中間人在店裡的時段，D17；原本和深夜一起在碼頭的街上） | 顧店 |
+| `npc_lubo` | 深夜 | `b_oldport_pier` | — | — | — | 行程 | 九姑老宅與魚市後面的老屋，街區表沒有，近似為碼頭的街上 | |
+| `npc_vivian_cole` | 全 | `b_glass_shore_villas` | F1 | — | — | 行程 | 製作人的別墅 | 顧店 |
+| `npc_mara` | 清晨、深夜 | `b_rustbelt_rose_station` | F1 | — | — | 行程 | 瑪拉的卡車 | 顧店 |
+| `npc_mara` | 上午、中午 | `b_rustbelt_rose_station` | F1 | — | 3 | 行程 | 卡車旁做交易（0r-6：中間人在店裡的時段，D17；原本在交易棚 F4） | 顧店 |
+| `npc_mara` | 上午、中午 | `b_rustbelt_mech_graveyard` | F8 | — | 1 | 行程 | 荒地邊緣畫地圖 | |
+| `npc_mara` | 下午 | `b_rustbelt_rose_station` | F3 | — | — | 行程 | 修車廠 | |
+| `npc_mara` | 黃金時段 | `b_rustbelt_rose_station` | F1 | — | — | 行程 | 卡車旁的營火（0r-6：中間人在店裡的時段，D17；原本在宿營地 F5） | 顧店 |
+| `npc_eliza_varga` | 清晨、上午、中午、黃金時段 | `b_under_bookstreet` | F1 | — | — | 行程 | 探員的書店（店面與後房） | 顧店 |
+| `npc_eliza_varga` | 下午 | `b_under_bookstreet` | F6 | — | — | 行程 | 茶館 | |
+| `npc_eliza_varga` | 深夜 | `b_under_bookstreet` | F4 | — | — | 行程 | 舊網節點旁 | |
+| `npc_hebo` | 清晨、上午 | `b_hive_tower4` | — | — | — | 行程 | 走廊（街上） | |
+| `npc_hebo` | 中午 | `b_hive_atrium` | F6 | — | — | 行程 | 麵攤 | |
+| `npc_hebo` | 下午、深夜 | `b_hive_tower4` | F2 | — | — | 行程 | 何伯的樓長室 | |
+| `npc_hebo` | 黃金時段 | `b_hive_tower4` | F7 | — | — | 行程 | 公共浴室外面 | |
+| `npc_fengfeng` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | F4 | — | — | 行程 | 縫縫診所（地下室） | |
+| `npc_fengfeng` | 黃金時段 | `b_hive_atrium` | F6 | — | — | 行程 | 麵攤 | |
+| `npc_haruka` | 清晨 | `b_hive_atrium` | F9 | — | — | 行程 | 地鐵紅線「蜂巢天井」 | |
+| `npc_haruka` | 上午、中午、下午、黃金時段 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔一樓的警備局本部 | |
+| `npc_haruka` | 深夜 | `b_hive_tower4` | F6 | — | — | 行程 | 佐伯遙的隔壁（她的房門） | |
+| `npc_peachy_7` | 全 | `b_hive_atrium` | F2 | — | — | 行程 | 桃子屋（白天倉庫充電、夜班店員） | |
+| `npc_debbie_reed` | 清晨 | `b_hive_east` | F5 | — | — | 行程 | 靶場 | |
+| `npc_debbie_reed` | 上午、中午 | `b_hive_east` | F1 | — | 3 | 行程 | 東側巡守站 | |
+| `npc_debbie_reed` | 上午、中午 | `b_hive_east` | — | — | 1 | 行程 | 帶人上街盤查 | |
+| `npc_debbie_reed` | 下午 | `b_hive_east` | — | — | — | 行程 | 到隊員家裡走一圈（街上） | |
+| `npc_debbie_reed` | 黃金時段 | `b_hive_east` | F2 | — | — | 行程 | 酒吧「彈殼」 | |
+| `npc_debbie_reed` | 深夜 | `b_hive_east` | F1 | — | — | 行程 | 東側巡守站 | |
+| `npc_lulu` | 全 | `b_hive_east` | F6 | — | — | 行程 | 露露餐館與樓上 | |
+| `npc_maggie` | 清晨、上午、中午、下午、深夜 | `b_hive_east` | F4 | — | — | 行程 | 月曆工坊 | |
+| `npc_maggie` | 黃金時段 | `b_hive_east` | F2 | — | — | 行程 | 酒吧「彈殼」 | |
+| `npc_sanmao` | 清晨 | `b_hive_rooftop` | F2 | — | — | 行程 | 菜園 | |
+| `npc_sanmao` | 上午、中午 | `b_hive_rooftop` | F3 | — | — | 行程 | 水塔的陰影 | |
+| `npc_sanmao` | 下午 | `b_hive_rooftop` | F4 | — | — | 行程 | 天線陣 | |
+| `npc_sanmao` | 黃金時段 | `b_hive_rooftop` | F6 | — | — | 行程 | 屋頂酒攤 | |
+| `npc_sanmao` | 深夜 | `b_hive_rooftop` | F1 | — | — | 行程 | 三毛的鐵皮屋 | |
+| `npc_min` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | F5 | — | — | 行程 | 午夜印刷（七樓） | |
+| `npc_min` | 黃金時段 | `b_hive_tower4` | F5 | 除六 | — | 行程 | 午夜印刷 | |
+| `npc_min` | 黃金時段 | `br_overpass` | — | 六 | — | 行程 | 週六晚上到高架橋下的同人夜市 | |
+| `npc_dandelion` | 清晨、中午、下午、深夜 | `b_hive_tower4` | F5 | — | — | 行程 | 午夜印刷 | |
+| `npc_dandelion` | 上午 | `b_sakuramachi_denki` | F2 | — | — | 行程 | 電器街的二手甲板行 | |
+| `npc_dandelion` | 黃金時段 | `b_hive_tower4` | F5 | 除六 | — | 行程 | 午夜印刷門口 | |
+| `npc_dandelion` | 黃金時段 | `br_overpass` | — | 六 | — | 行程 | 週六在高架橋下的同人夜市擺攤 | |
+| `npc_k` | 清晨、上午、下午、黃金時段、深夜 | `b_hive_tower4` | F5 | — | — | 行程 | 午夜印刷 | |
+| `npc_k` | 中午 | `b_hive_atrium` | F3 | — | — | 行程 | 天井市場的攤販 | 顧店 |
+| `npc_kuga_rei` | 清晨 | `b_hive_atrium` | F9 | — | — | 行程 | 通勤（地鐵紅線「蜂巢天井」） | |
+| `npc_kuga_rei` | 上午、中午 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 | |
+| `npc_kuga_rei` | 下午 | `b_crown_garden` | F1 | — | — | 行程 | 久我的長椅 | |
+| `npc_kuga_rei` | 黃金時段、深夜 | `b_hive_tower4` | — | — | — | 行程 | 送文件到各戶門口、房間（街上） | |
+| `npc_xiaomai` | 清晨 | `b_hive_atrium` | F8 | — | — | 行程 | 互助會辦公室領信 | |
+| `npc_xiaomai` | 上午、中午、下午 | `b_hive_tower4` | — | — | 2 | 行程 | 在各棟塔之間送信 | |
+| `npc_xiaomai` | 上午、中午、下午 | `b_hive_rooftop` | — | — | 1 | 行程 | 屋頂村送信 | |
+| `npc_xiaomai` | 上午、中午、下午 | `b_hive_west` | — | — | 1 | 行程 | 蜂巢送信（西棟，近似） | |
+| `npc_xiaomai` | 上午、中午、下午 | `b_kabuki42_lower` | — | — | 1 | 行程 | 順路跑一趟下城段 | |
+| `npc_xiaomai` | 黃金時段 | `b_hive_rooftop` | F3 | — | — | 行程 | 水塔上 | |
+| `npc_xiaomai` | 深夜 | `b_hive_tower4` | — | — | — | 行程 | 頂樓樓梯間旁的小房間（街上） | |
+| `npc_jo` | 清晨 | `b_oldport_container_city` | F1 | — | — | 行程 | 貨櫃住宅的屋頂 | |
+| `npc_jo` | 上午、中午 | `b_oldport_pier` | F1 | — | 2 | 行程 | 去中間人那裡接委託（陸伯） | |
+| `npc_jo` | 上午、中午 | `b_hive_west` | — | — | 1 | 行程 | 到蜂巢從西棟繞 | |
+| `npc_jo` | 下午 | `b_oldport_night_market` | F6 | — | 2 | 行程 | 二手武器攤 | |
+| `npc_jo` | 下午 | `b_oldport_night_market` | F2 | — | 1 | 行程 | 黑診所「無名」 | |
+| `npc_jo` | 黃金時段 | `b_oldport_night_market` | F1 | — | — | 行程 | 夜市碼頭的酒攤（沒有任務的晚上） | |
+| `npc_jo` | 深夜 | `b_oldport_container_city` | F1 | — | 3 | 行程 | 回貨櫃擦槍 | |
+| `npc_jo` | 深夜 | `b_hive_east` | F2 | — | 1 | 行程 | 彈殼吧檯 | |
+| `npc_zero` | 清晨、上午 | `b_under_platform_market` | F2 | — | — | 行程 | 廢棄地鐵車廂（近似為不問身分的住處） | |
+| `npc_zero` | 中午 | `b_under_platform_market` | F3 | — | — | 行程 | 月台茶攤 | |
+| `npc_zero` | 下午 | `b_under_platform_market` | F4 | — | — | 行程 | 修理匠 | |
+| `npc_cheng` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | F4 | — | — | 行程 | 縫縫診所 | |
+| `npc_cheng` | 黃金時段 | `b_sakuramachi_denki` | F2 | — | 1 | 行程 | 電器街逛零件 | |
+| `npc_cheng` | 黃金時段 | `b_kabuki42_knife_alley` | F6 | — | 1 | 行程 | 刀巷的義體零件行 | |
+| `npc_penny` | 清晨 | `b_hive_atrium` | F7 | — | — | 行程 | 牆報板 | |
+| `npc_penny` | 上午、中午、下午、黃金時段 | `b_hive_west` | — | — | — | 行程 | 追線索的門口不明；住處在西棟，近似為西棟的街上 | |
+| `npc_nana` | 清晨、上午 | `b_oldport_pier` | F2 | — | — | 行程 | 賭船「福星」的艙房 | |
+| `npc_nana` | 中午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓 | |
+| `npc_nana` | 下午 | `b_oldport_night_market` | — | — | 2 | 行程 | 夜市碼頭收消息 | |
+| `npc_nana` | 下午 | `b_oldport_pier` | F7 | — | 1 | 行程 | 渡輪口 | |
+| `npc_nana` | 黃金時段、深夜 | `b_oldport_pier` | F2 | — | — | 行程 | 福星的賭桌 | |
+| `npc_amber` | 清晨、上午、中午 | `b_kabuki42_lower` | F9 | — | — | 行程 | 下城的臨街公寓（二手店樓上的套房，近似） | |
+| `npc_amber` | 下午 | `b_kabuki42_lower` | — | — | — | 行程 | 下城段的舊書店與咖啡店（街上，近似） | |
+| `npc_amber` | 黃金時段、深夜 | `b_kabuki42_mid_north` | F1 | — | — | 行程 | 半夢 | |
+| `npc_akari` | 清晨、上午、深夜 | `b_sakuramachi_senbon` | F9 | — | — | 行程 | 千本通的老公寓（老書店樓上） | |
+| `npc_akari` | 中午 | `b_sakuramachi_senbon` | F4 | — | — | 行程 | 居酒屋 | |
+| `npc_akari` | 下午 | `b_sakuramachi_senbon` | F1 | — | 2 | 行程 | 地下二階的練團室 | |
+| `npc_akari` | 下午 | `b_sakuramachi_senbon` | — | — | 1 | 行程 | 商店街的屋簷下 | |
+| `npc_akari` | 黃金時段 | `b_sakuramachi_senbon` | F1 | — | — | 行程 | 地下二階駐唱 | |
+| `npc_mashiro` | 清晨、上午、中午、下午、深夜 | `b_oldport_pier` | F6 | — | — | 行程 | 真白的車廠 | |
+| `npc_mashiro` | 黃金時段 | `b_oldport_crater_bay` | F1 | — | — | 行程 | 彈坑灣的沉沒機甲 | |
+| `npc_ray` | 清晨、上午 | `b_kabuki42_mid_south` | F4 | — | — | 行程 | 胭脂堂小賭場樓上的租屋（近似） | |
+| `npc_ray` | 中午 | `b_oldport_pier` | F3 | — | — | 行程 | 魚市 | |
+| `npc_ray` | 下午 | `br_crown_gate_south` | — | — | — | 行程 | 冠冕門・南附近的咖啡館（近似為橋接區） | |
+| `npc_ray` | 黃金時段、深夜 | `b_kabuki42_mid_north` | F2 | — | 2 | 行程 | 過載 | |
+| `npc_ray` | 黃金時段、深夜 | `b_oldport_pier` | F2 | — | 1 | 行程 | 福星 | |
+| `npc_ray` | 黃金時段、深夜 | `b_kabuki42_upper` | F3 | — | 1 | 行程 | 帝國座 | |
+| `npc_yuzu` | 清晨、上午、中午 | `b_hive_tower4` | — | — | — | 行程 | 四號塔的房間（街上） | |
+| `npc_yuzu` | 下午 | `b_hive_atrium` | F3 | — | — | 行程 | 天井市場買材料 | |
+| `npc_yuzu` | 黃金時段 | `b_kabuki42_mid_north` | — | 除六、日 | — | 行程 | 四十二番街的小店（哪一間沒寫，近似為中城段・北的街上） | |
+| `npc_yuzu` | 黃金時段 | `b_sakuramachi_senbon` | F1 | 六、日 | — | 行程 | 週末到地下二階唱開場 | |
+| `npc_yuzu` | 深夜 | `b_kabuki42_mid_north` | — | — | — | 行程 | 四十二番街的小店（近似） | |
+| `npc_shiori` | 清晨、上午 | `b_kabuki42_hotel_slope` | F2 | — | — | 行程 | 無人櫃檯的商務旅館 | |
+| `npc_shiori` | 中午 | `b_kabuki42_lower` | F5 | — | — | 行程 | 立食麵攤 | |
+| `npc_shiori` | 下午 | `b_kabuki42_hotel_slope` | — | — | — | 行程 | 走今晚直播的巷子 | |
+| `npc_shiori` | 黃金時段、深夜 | `b_kabuki42_hotel_slope` | — | — | 2 | 行程 | 直播帶觀眾走巷子 | |
+| `npc_shiori` | 黃金時段、深夜 | `br_kabuki42_back_alley` | — | — | 1 | 行程 | 暗巷 | |
+| `npc_chitose` | 全 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 7F | |
+| `npc_masatsugu` | 全 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 6F、3F、1F | |
+| `npc_ayame` | 清晨、上午、深夜 | `b_sakuramachi_theater` | F7 | — | — | 行程 | 緋櫻映畫本社 | |
+| `npc_ayame` | 中午 | `b_kabuki42_upper` | F5 | — | — | 行程 | 料亭 | |
+| `npc_ayame` | 下午、黃金時段 | `b_sakuramachi_theater` | F1 | — | — | 行程 | 緋櫻劇場 | |
+| `npc_saku` | 清晨、上午、中午、下午 | `b_sakuramachi_dorms` | F7 | — | — | 行程 | 奉公課分館 | |
+| `npc_saku` | 黃金時段 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔向御前呈報 | |
+| `npc_saku` | 深夜 | `b_sakuramachi_dorms` | F1 | — | — | 行程 | 課長宿舍 | |
+| `npc_shizuka` | 全 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 5F 家政課 | |
+| `npc_shizuka` | 下午 | `b_crown_plaza` | — | — | 1 | 行程 | 親自出勤（街上） | |
+| `npc_hikari` | 清晨、深夜 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 4F 的模擬艙與宿舍 | |
+| `npc_hikari` | 上午、中午 | `b_sakuramachi_theater` | F7 | — | — | 行程 | 緋櫻映畫本社的練習室 | |
+| `npc_hikari` | 下午 | `b_sakuramachi_theater` | F2 | 除日 | — | 行程 | 握手會 | |
+| `npc_hikari` | 下午 | `b_sakuramachi_theater` | F1 | 日 | — | 行程 | 週日下午緋櫻劇場公演 | |
+| `npc_hikari` | 黃金時段 | `b_sakuramachi_theater` | F11 | — | — | 行程 | 上節目與直播（巨型螢幕廣場，近似） | |
+| `npc_touka` | 清晨、深夜 | `b_sakuramachi_dorms` | F1 | — | — | 行程 | 技師宿舍（宿舍棟） | |
+| `npc_touka` | 上午、中午、黃金時段 | `b_sakuramachi_dorms` | F7 | — | — | 行程 | 奉公課分館的卸載室與 B1 | |
+| `npc_touka` | 下午 | `b_sakuramachi_dorms` | F3 | — | — | 行程 | 恢復室（社員診所，近似） | |
+| `npc_kate_walker` | 清晨、上午、中午、深夜 | `b_crown_plaza` | F3 | — | — | 行程 | 星旗領事樓 | |
+| `npc_kate_walker` | 下午 | `b_crown_plaza` | F3 | — | 2 | 行程 | 領事樓接見孤星連的老兵 | |
+| `npc_kate_walker` | 下午 | `b_rustbelt_mech_graveyard` | F7 | — | 1 | 行程 | 視察星旗前進基地 | |
+| `npc_kate_walker` | 黃金時段 | `b_crown_plaza` | F3 | — | 2 | 行程 | 領事樓的雞尾酒會 | |
+| `npc_kate_walker` | 黃金時段 | `b_kabuki42_upper` | F4 | — | 1 | 行程 | 上城段的高級酒吧 | |
+| `npc_shen_tang` | 清晨 | `b_crown_shore` | F2 | — | — | 行程 | 濱海步道 | |
+| `npc_shen_tang` | 上午、中午 | `b_crown_plaza` | F6 | — | 1 | 行程 | 拜訪經銷點（企業大廳，近似） | |
+| `npc_shen_tang` | 上午、中午 | `b_crown_shore` | F3 | — | 1 | 行程 | 企業飯店 | |
+| `npc_shen_tang` | 下午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓 | |
+| `npc_shen_tang` | 黃金時段 | `b_kabuki42_upper` | F5 | — | — | 行程 | 上城段的料亭 | |
+| `npc_shen_tang` | 深夜 | `b_crown_shore` | F3 | — | — | 行程 | 企業飯店的海景套房 | |
+| `npc_nora_sin` | 清晨、黃金時段、深夜 | `b_crown_garden` | F6 | — | — | 行程 | 天使急救總站 | |
+| `npc_nora_sin` | 上午、中午、下午 | `b_crown_garden` | F6 | — | 3 | 行程 | 總站待命 | |
+| `npc_nora_sin` | 上午、中午、下午 | `b_crown_garden` | — | — | 1 | 行程 | 出勤（街上） | |
+| `npc_elena_moretti` | 全 | `b_glass_shore_villas` | F3 | — | — | 行程 | 蜜腺療養院 | |
+| `npc_suzuran` | 清晨 | `b_glass_shore_villas` | F2 | — | — | 行程 | 別墅區的白色公寓 | |
+| `npc_suzuran` | 上午、中午、黃金時段、深夜 | `b_glass_shore_villas` | F3 | — | — | 行程 | 蜜腺療養院的辦公室 | |
+| `npc_suzuran` | 下午 | `b_kabuki42_hotel_slope` | F3 | — | 1 | 行程 | 巡蜜腺藥局（藥局，近似） | |
+| `npc_suzuran` | 下午 | `b_kabuki42_knife_alley` | F1 | — | 1 | 行程 | 巡蜜腺診所（正規診所，近似） | |
+| `npc_frost` | 清晨、深夜 | `b_under_platform_market` | F2 | — | — | 行程 | 不問身分的住處 | |
+| `npc_frost` | 上午、中午 | `b_crown_service` | F8 | — | — | 行程 | 夜鶯核心機房的貞網局駐點 | |
+| `npc_frost` | 下午 | `b_under_bookstreet` | F6 | — | — | 行程 | 茶館 | |
+| `npc_frost` | 黃金時段 | `b_under_bookstreet` | — | — | — | 行程 | 追查越牆者（街上，近似） | |
+| `npc_selene_wu` | 全 | `b_crown_plaza` | F4 | — | — | 行程 | 萬華鏡球體 | |
+| `npc_ezekiel_hall` | 清晨、深夜 | `b_glass_shore_villas` | — | — | — | 行程 | 最北的宅邸（街上，近似） | |
+| `npc_ezekiel_hall` | 上午、黃金時段 | `b_glass_shore_club_street` | F3 | — | — | 行程 | 黑泉俱樂部 | |
+| `npc_ezekiel_hall` | 中午、下午 | `b_rustbelt_factory_town` | F1 | — | 1 | 行程 | 精煉廠視察 | |
+| `npc_ezekiel_hall` | 中午、下午 | `b_glass_shore_marina` | F7 | — | 1 | 行程 | 外海平台視察（接駁船，近似） | |
+| `npc_baiwei` | 清晨、深夜 | `b_crown_garden` | — | — | — | 行程 | 空中花園旁的住宅塔（街上，近似） | |
+| `npc_baiwei` | 上午、中午、下午 | `b_crown_garden` | F7 | — | — | 行程 | 樂園的會員入口 | |
+| `npc_baiwei` | 黃金時段 | `b_crown_garden` | F7 | — | 2 | 行程 | 主持契約拍賣 | |
+| `npc_baiwei` | 黃金時段 | `b_kabuki42_upper` | F1 | — | 1 | 行程 | 巡視琉璃宮 | |
+| `npc_rosa` | 清晨、上午、中午、下午 | `b_kabuki42_mid_south` | F1 | — | — | 行程 | 糖罐 | |
+| `npc_rosa` | 黃金時段 | `b_kabuki42_mid_south` | — | — | 1 | 行程 | 中城段的各家店走一圈 | |
+| `npc_rosa` | 黃金時段 | `b_kabuki42_mid_north` | — | — | 1 | 行程 | 中城段的各家店走一圈 | |
+| `npc_rosa` | 深夜 | `b_kabuki42_mid_south` | F2 | — | — | 行程 | 帶子街的巷口 | |
+| `npc_eunah` | 清晨、上午 | `b_kabuki42_mid_south` | — | — | — | 行程 | 中城段・南的合租公寓（街上，近似） | |
+| `npc_eunah` | 中午 | `b_kabuki42_mid_south` | F1 | — | — | 行程 | 糖罐的後巷 | |
+| `npc_eunah` | 下午 | `b_kabuki42_upper` | F1 | — | 1 | 行程 | 琉璃宮外面 | |
+| `npc_eunah` | 下午 | `b_crown_garden` | F7 | — | 1 | 行程 | 樂園外面 | |
+| `npc_eunah` | 黃金時段、深夜 | `b_kabuki42_mid_south` | — | — | 2 | 行程 | 中城段巡店 | |
+| `npc_eunah` | 黃金時段、深夜 | `b_kabuki42_mid_north` | — | — | 1 | 行程 | 中城段巡店 | |
+| `npc_jiugu` | 清晨、上午、中午、黃金時段、深夜 | `b_oldport_pier` | — | — | — | 行程 | 碼頭盡頭的胭脂堂老宅（街上，近似） | |
+| `npc_jiugu` | 下午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓二樓的包廂 | |
+| `npc_hongxiao` | 清晨、下午、黃金時段、深夜 | `b_oldport_pier` | — | — | — | 行程 | 老宅與偏房（街上，近似） | |
+| `npc_hongxiao` | 上午、中午 | `b_oldport_pier` | F1 | — | — | 行程 | 海棠樓收帳 | |
+| `npc_shen_ke` | 清晨、深夜 | `b_kabuki42_upper` | — | — | — | 行程 | 上城段的企業公寓（街上，近似） | |
+| `npc_shen_ke` | 上午 | `b_crown_plaza` | F6 | — | — | 行程 | 冠冕區見企業的人（企業大廳，近似） | |
+| `npc_shen_ke` | 中午、下午 | `b_oldport_pier` | — | — | — | 行程 | 回舊港陪九姑、碼頭喝茶 | |
+| `npc_shen_ke` | 黃金時段 | `b_kabuki42_upper` | F5 | — | — | 行程 | 上城段的料亭 | |
+| `npc_greta` | 清晨 | `b_oldport_warehouse` | F3 | — | — | 行程 | 熔爐的大門與爐頂 | |
+| `npc_greta` | 上午、中午 | `b_oldport_warehouse` | F3 | — | 3 | 行程 | 熔爐的工坊 | |
+| `npc_greta` | 上午、中午 | `b_oldport_warehouse` | F2 | — | 1 | 行程 | 無宿眾的收費站 | |
+| `npc_greta` | 下午、黃金時段、深夜 | `b_oldport_warehouse` | F7 | — | — | 行程 | 黑拳場（黑拳的報名處，近似） | |
+| `npc_rin` | 清晨 | `b_sakuramachi_shrine_hill` | F1 | — | — | 行程 | 稻荷神社 | |
+| `npc_rin` | 上午、中午 | `b_sakuramachi_senbon` | F7 | — | — | 行程 | 特攻姬的町費亭 | |
+| `npc_rin` | 下午 | `b_sakuramachi_senbon` | — | — | 2 | 行程 | 巡櫻町的巷子 | |
+| `npc_rin` | 下午 | `br_sakuramachi_arcade` | — | — | 1 | 行程 | 巡櫻町的巷子（拱廊） | |
+| `npc_rin` | 黃金時段 | `b_sakuramachi_shrine_hill` | F2 | — | 2 | 行程 | 神社坡的社務所 | |
+| `npc_rin` | 黃金時段 | `b_sakuramachi_senbon` | F1 | — | 1 | 行程 | 地下二階看場子 | |
+| `npc_rin` | 深夜 | `b_sakuramachi_shrine_hill` | F4 | — | — | 行程 | 重機停車場 | |
+| `npc_pudding` | 全 | `b_sakuramachi_senbon` | F2 | — | — | 行程 | 布丁的遊樂場（街機店與樓上） | |
+| `npc_rabbit` | 深夜 | `b_kabuki42_mid_north` | — | — | 2 | 在哪 | 目擊紀錄集中在深夜的中城段・北 | |
+| `npc_rabbit` | 深夜 | `b_kabuki42_hotel_slope` | — | — | 2 | 在哪 | 旅館坡 | |
+| `npc_rabbit` | 深夜 | `br_canal_bridge` | — | — | 1 | 在哪 | 運河橋（文件寫「蜂巢的運河橋」，資料裡運河橋屬舊港，見 14.7） | |
+| `npc_che` | 清晨、黃金時段 | `b_sakuramachi_theater` | F1 | — | — | 行程 | 緋櫻劇場 | |
+| `npc_che` | 上午、中午 | `b_sakuramachi_theater` | F6 | — | — | 行程 | 親衛隊的據點（一） | |
+| `npc_che` | 下午 | `b_sakuramachi_theater` | — | — | — | 行程 | 劇場通（街上） | |
+| `npc_che` | 深夜 | `b_sakuramachi_denki` | F3 | — | — | 行程 | 無人機鋪的二樓 | |
+| `npc_camilla` | 清晨、上午、中午、下午 | `b_glass_shore_villas` | F2 | — | — | 行程 | 別墅群的家族宅邸 | |
+| `npc_camilla` | 黃金時段 | `b_glass_shore_club_street` | F1 | — | 1 | 行程 | 鏡廳 | |
+| `npc_camilla` | 黃金時段 | `b_glass_shore_club_street` | F5 | — | 1 | 行程 | 香檳酒吧 | |
+| `npc_camilla` | 深夜 | `b_glass_shore_villas` | F4 | — | — | 行程 | 廢教堂 | |
+| `npc_nagi` | 清晨、上午、中午、黃金時段、深夜 | `b_glass_shore_club_street` | F1 | — | — | 行程 | 鏡廳與樓上的員工房 | |
+| `npc_nagi` | 下午 | `b_glass_shore_club_street` | F4 | — | 1 | 行程 | 高級訂製店 | |
+| `npc_nagi` | 下午 | `b_glass_shore_club_street` | F2 | — | 1 | 行程 | 拍賣行「白槌」 | |
+| `npc_kitsune` | 黃金時段、深夜 | `b_oldport_night_market` | — | — | 1 | 在哪 | 沒有祭典時偶爾在夜市碼頭（祭典那幾晚改寫出沒，由事件做） | |
+| `npc_kitsune` | 黃金時段、深夜 | `br_overpass` | — | — | 1 | 在哪 | 高架橋下 | |
+| `npc_jonah` | 清晨、下午、黃金時段、深夜 | `b_rustbelt_factory_town` | F3 | — | — | 行程 | 傳教所 | |
+| `npc_jonah` | 上午、中午 | `b_rustbelt_factory_town` | — | — | — | 行程 | 廠前鎮的路口 | |
+| `npc_dolly` | 清晨、深夜 | `b_rustbelt_rose_station` | F3 | — | — | 行程 | 修車廠 | |
+| `npc_dolly` | 上午 | `br_ring_road` | — | — | — | 行程 | 沿外環公路送燃料 | |
+| `npc_dolly` | 中午 | `b_rustbelt_east_gate` | F2 | — | — | 行程 | 卡車休息站 | |
+| `npc_dolly` | 下午 | `b_rustbelt_boneyard` | — | — | — | 行程 | 骨場旁邊的小路 | |
+| `npc_dolly` | 黃金時段 | `b_rustbelt_rose_station` | F5 | — | — | 行程 | 宿營地 | |
+| `npc_echo` | 清晨、上午 | `b_under_sanctum_front` | F3 | — | — | 行程 | 接入席 | |
+| `npc_echo` | 中午 | `b_under_sanctum_front` | — | — | — | 行程 | 前庭一帶（街上，近似） | |
+| `npc_echo` | 下午 | `b_under_sanctum_front` | F6 | — | — | 行程 | 聖堂 | |
+| `npc_echo` | 黃金時段 | `b_under_relay` | F1 | — | — | 行程 | 轉播站的播音室 | |
+| `npc_echo` | 深夜 | `b_under_backbone` | F6 | — | — | 行程 | 骨幹的門 | |
+| `npc_theo_mensah` | 清晨 | `b_sakuramachi_senbon` | F3 | — | — | 行程 | 松之湯 | |
+| `npc_theo_mensah` | 上午、中午、下午、黃金時段、深夜 | `b_kabuki42_upper` | F4 | — | — | 行程 | 烏木廳（街區表沒有，近似為上城段的高級酒吧，見 14.7） | |
+| `npc_saya` | 清晨 | `b_kabuki42_hotel_slope` | F2 | — | — | 行程 | 無人櫃檯的商務旅館 | |
+| `npc_saya` | 上午、中午、黃金時段 | `b_kabuki42_upper` | F8 | — | — | 行程 | 市警四十二番街分局 | |
+| `npc_saya` | 下午 | `b_kabuki42_upper` | F8 | — | 1 | 行程 | 分局 | |
+| `npc_saya` | 下午 | `b_crown_garden` | F4 | — | 1 | 行程 | 空中花園的咖啡亭 | |
+| `npc_saya` | 深夜 | `b_kabuki42_hotel_slope` | — | 五、六 | — | 行程 | 週五、週六帶班查房 | |
+| `npc_saya` | 深夜 | `b_kabuki42_hotel_slope` | F2 | 除五、六 | — | 行程 | 回旅館 | |
+| `npc_runa` | 清晨、上午、中午、下午、黃金時段 | `b_crown_plaza` | F2 | — | — | 行程 | 議事堂地下的鎮溺隊本部 | |
+| `npc_runa` | 深夜 | `b_crown_plaza` | F2 | — | 1 | 行程 | 本部 | |
+| `npc_runa` | 深夜 | `b_crown_shore` | F2 | — | 1 | 行程 | 濱海步道 | |
+| `npc_odette` | 清晨 | `b_crown_shore` | F7 | — | — | 行程 | 慢跑道 | |
+| `npc_odette` | 上午 | `b_crown_garden` | F4 | — | — | 行程 | 咖啡亭 | |
+| `npc_odette` | 中午、下午、黃金時段、深夜 | `b_crown_shore` | F3 | — | — | 行程 | 企業的濱海飯店 | |
+| `npc_axie` | 清晨、中午、下午 | `b_oldport_container_city` | F1 | — | — | 行程 | 貨櫃住宅（頂層的貨櫃與屋頂） | |
+| `npc_axie` | 上午 | `b_oldport_night_market` | F3 | — | 1 | 行程 | 夜市碼頭賣貨 | |
+| `npc_axie` | 上午 | `b_oldport_crater_bay` | — | — | 1 | 行程 | 潛水撈彈坑灣 | |
+| `npc_sumire` | 清晨、上午 | `b_kabuki42_mid_south` | F6 | — | — | 行程 | 潛艙店（文件寫中城段・北，那一塊沒有潛艙店，見 14.7） | |
+| `npc_sumire` | 中午 | `b_kabuki42_mid_south` | F8 | — | — | 行程 | 桃子屋 | |
+| `npc_jess` | 清晨、上午、下午、黃金時段、深夜 | `b_glass_shore_club_street` | — | — | — | 行程 | 商業大樓頂樓的工作室（街上，近似） | |
+| `npc_jess` | 中午 | `b_glass_shore_club_street` | F5 | — | — | 行程 | 香檳酒吧 | |
+| `npc_arashi` | 清晨、上午、中午、深夜 | `b_crown_plaza` | F5 | — | — | 行程 | 緋櫻塔 4F 的模擬艙與教官室 | |
+| `npc_arashi` | 下午 | `b_sakuramachi_theater` | F7 | — | — | 行程 | 緋櫻映畫本社 | |
+| `npc_arashi` | 黃金時段 | `b_sakuramachi_theater` | F1 | 日 | — | 行程 | 公演的晚上站在劇場最後面的走道（照 10.8 的週日） | |
+| `npc_arashi` | 黃金時段 | `b_crown_plaza` | F5 | 除日 | — | 暫定 | 沒有公演的晚上，文件沒寫，留在教官室 | |
+| `npc_hale` | 清晨、上午、中午、黃金時段、深夜 | `b_rustbelt_mech_graveyard` | F7 | — | — | 行程 | 星旗前進基地（營區、靶場、機庫） | |
+| `npc_hale` | 下午 | `b_rustbelt_mech_graveyard` | F7 | — | 2 | 行程 | 指揮所 | |
+| `npc_hale` | 下午 | `b_rustbelt_east_gate` | F2 | — | 1 | 行程 | 東門外的卡車休息站 | |
+| `npc_yoi` | 清晨、上午、中午、下午 | `b_crown_service` | F8 | — | — | 行程 | 夜鶯核心機房 B1 的值班室 | |
+| `npc_akatobi` | 清晨 | `b_oldport_crater_bay` | F5 | — | — | 行程 | 泥灘 | |
+| `npc_akatobi` | 上午、深夜 | `b_oldport_crater_bay` | F6 | — | — | 行程 | 廢燈塔 | |
+| `npc_akatobi` | 中午、下午 | `b_oldport_container_city` | F5 | — | — | 行程 | 貨櫃城的小雜貨 | |
+| `npc_akatobi` | 黃金時段 | `b_oldport_night_market` | F1 | — | — | 行程 | 夜市碼頭的酒攤 | |
+| `npc_nova` | 清晨、上午、深夜 | `b_under_relay` | F1 | — | — | 行程 | 轉播站的播音室 | |
+| `npc_nova` | 中午、下午 | `b_under_relay` | F4 | — | 3 | 行程 | 唱片牆後面寫碼 | |
+| `npc_nova` | 中午、下午 | `b_under_bookstreet` | F6 | — | 1 | 行程 | 書店街的茶館 | |
+| `npc_carmen` | 清晨、上午、深夜 | `b_oldport_night_market` | — | — | — | 行程 | 夜市碼頭最尾端的舊渡船（街上，近似） | |
+| `npc_carmen` | 中午 | `b_oldport_night_market` | F1 | — | — | 行程 | 夜市碼頭的麵攤（夜市，近似） | |
+| `npc_carmen` | 下午 | `b_sakuramachi_senbon` | — | — | — | 行程 | 地下二階對面的屋簷下 | |
+| `npc_carmen` | 黃金時段 | `b_sakuramachi_senbon` | F1 | — | — | 行程 | 地下的場子（每天不同，近似為地下二階） | |
+| `npc_morrison` | 全 | `b_rustbelt_mech_graveyard` | F7 | — | — | 暫定 | 10.7b 寫「前進基地的機庫」，行程留到潤色；先放在前進基地 | |
+| `npc_mukuge` | 全 | `b_sakuramachi_dorms` | F1 | — | — | 暫定 | 住在社宅群（第 11 節） | |
+| `npc_maid_gold` | 清晨、深夜 | `b_sakuramachi_theater` | F5 | — | — | 暫定 | 女僕公會宿舍 | |
+| `npc_maid_gold` | 上午、中午、下午、黃金時段 | `b_sakuramachi_theater` | F4 | — | — | 暫定 | 白手套（女僕公會的人，白天上班） | |
+| `npc_guard_captain` | 清晨、上午、深夜 | `b_sakuramachi_senbon` | F9 | — | — | 暫定 | 住處（千本通的老公寓） | |
+| `npc_guard_captain` | 中午、下午、黃金時段 | `b_sakuramachi_senbon` | F1 | — | — | 暫定 | 對家的地下偶像的場子（地下二階，近似） | |
+| `npc_ichinose_masaomi` | 全 | `b_crown_plaza` | F5 | — | — | 暫定 | 緋櫻銀行的常務，上班在緋櫻塔 | |
+| `npc_ahai` | 清晨、上午、中午、下午 | `b_oldport_pier` | F5 | — | — | 暫定 | 老船工，修船廠 | |
+| `npc_ahai` | 黃金時段、深夜 | `b_oldport_pier` | — | — | — | 暫定 | 住處在碼頭（街上） | |
+| `npc_tsubaki` | 全 | `b_kabuki42_mid_south` | F1 | — | — | 暫定 | 躲在糖罐（第 12 節） | |
+| `npc_amu` | 全 | `b_under_platform_market` | F2 | — | — | 暫定 | 月台市的帳篷（不問身分的住處，近似） | |
+| `npc_xiaoqiao` | 清晨、上午、深夜 | `b_under_platform_market` | F2 | — | — | 暫定 | 住處（月台市） | |
+| `npc_xiaoqiao` | 中午、下午、黃金時段 | `b_under_platform_market` | — | — | — | 暫定 | 月台市的街上 | |
+| `npc_moqi` | 全 | `b_oldport_pier` | — | — | — | 暫定 | 舊店在舊港碼頭（街上，近似） | |
+| `npc_lili` | 中午、下午、黃金時段 | `b_kabuki42_upper` | F2 | — | — | 暫定 | 主播，萬華鏡街頭棚 | |
+| `npc_lili` | 清晨、上午、深夜 | `b_kabuki42_upper` | — | — | — | 暫定 | 住處（上城段的街上） | |
+| `npc_lin_xiao` | 全 | `b_kabuki42_upper` | — | — | — | 暫定 | 夜鶯客服中心的夜班主管；客服中心不在街區表，放在住處所在的街上 | |
+| `npc_wall_circle_boss` | 清晨、上午、中午、下午、深夜 | `b_hive_tower4` | — | — | — | 暫定 | 住處（四號塔的街上） | |
+| `npc_wall_circle_boss` | 黃金時段 | `b_hive_tower4` | — | 除六 | — | 暫定 | 住處 | |
+| `npc_wall_circle_boss` | 黃金時段 | `br_overpass` | — | 六 | — | 暫定 | 同人夜市的常客（照蒲公英的週六） | |
+| `npc_xiaoling` | 全 | `b_hive_rooftop` | — | — | 2 | 暫定 | 野良的信差，野良的地盤是屋頂村；`home` 沒寫 | |
+| `npc_xiaoling` | 全 | `b_hive_atrium` | — | — | 1 | 暫定 | 天井市場 | |
+| `npc_rui` | 全 | `b_kabuki42_knife_alley` | F5 | — | — | 暫定 | `home` 沒寫；被救出來、轉換中，放在刀巷的黑診所「後巷」（第 13 節葵的做法） | |
+| `npc_aoi` | 全 | `b_glass_shore_villas` | F3 | — | — | 暫定 | 蜜腺療養院的後門（第 13 節） | |
+| `npc_agnes` | 清晨、上午、深夜 | `b_glass_shore_villas` | — | — | — | 暫定 | 住處（別墅區） | |
+| `npc_agnes` | 中午、下午 | `b_glass_shore_marina` | F7 | — | — | 暫定 | 外海平台聽工人告解（接駁船，近似） | |
+| `npc_agnes` | 黃金時段 | `b_glass_shore_club_street` | F3 | — | — | 暫定 | 黑泉俱樂部 | |
+| `npc_lingxiao` | 清晨、上午、中午、下午 | `b_crown_plaza` | F6 | — | — | 暫定 | 崑崙的師姐，企業大廳 | |
+| `npc_lingxiao` | 黃金時段、深夜 | `b_crown_plaza` | — | — | — | 暫定 | 住處所在的街區（街上） | |
+| `npc_morikawa` | 中午、下午、黃金時段 | `b_kabuki42_upper` | F2 | — | — | 暫定 | 虛擬主播的中之人，萬華鏡街頭棚 | |
+| `npc_morikawa` | 清晨、上午、深夜 | `b_kabuki42_upper` | — | — | — | 暫定 | 住處（街上） | |
+| `npc_hoshimi` | 清晨、上午、中午、下午 | `b_crown_plaza` | F2 | — | — | 暫定 | 鎮溺隊本部（議事堂地下） | |
+| `npc_hoshimi` | 黃金時段、深夜 | `b_hive_tower4` | — | — | — | 暫定 | 住處（四號塔的街上） | |
+| `npc_tielan` | 清晨、上午、深夜 | `b_oldport_container_city` | — | — | — | 暫定 | 住處（貨櫃城的街上） | |
+| `npc_tielan` | 中午、下午、黃金時段 | `b_oldport_warehouse` | F7 | — | — | 暫定 | 熔爐的黑拳場冠軍（黑拳的報名處，近似） | |
+| `npc_headmaid` | 全 | `b_sakuramachi_theater` | F4 | — | — | 暫定 | 長裙女僕，放在白手套 | |
+| `npc_xiaochu` | 全 | `b_kabuki42_upper` | F1 | — | — | 暫定 | 琉璃宮的人偶（QUESTS `fc_eden`，不在第 1.5 節的表裡，`home` 沒寫） | |
 
 ### 14.3 不放街上的人與時段
 

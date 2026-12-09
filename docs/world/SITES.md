@@ -1162,7 +1162,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 訓練的地方 | `training_site` | morning, noon, afternoon, prime | — | 上午～黃金時段 | ⚠ 暫定（設計書寫「照各處」） |
 | 現金晶片兌換攤 | `cash_exchange` | prime, late | — | 黃金時段～深夜 | 自助、沒有小地圖 |
 
-不寫 `hours`（全天）的種類：`convenience_store`、`tape_street`（「白天開一半」表示不了，⚠ 暫定全天）、`platform_market`、`gas_garage`、`vehicle_mod_shop`、`tuning_clinic`、`mission`、`aid_clinic`、`pod_shop`、`hotel`、`bathhouse`（清晨到深夜就是六個時段）、`fixer_shop`（店照常開，中間人本人在不在見 17.4 節）、`notice_board`、`police_station`、`transit_stop`（停駛照交通的規則）、`shrine`、`landmark`、`workplace`（營業日寫在工作上）。
+不寫 `hours`（全天）的種類：`convenience_store`、`tape_street`（「白天開一半」表示不了，⚠ 暫定全天）、`platform_market`、`gas_garage`、`vehicle_mod_shop`、`tuning_clinic`、`clinic`（夜間急診）、`mission`、`aid_clinic`、`pod_shop`、`hotel`、`bathhouse`（清晨到深夜就是六個時段）、`fixer_shop`（店照常開，中間人本人在不在見 17.4 節）、`notice_board`、`police_station`、`transit_stop`（停駛照交通的規則）、`shrine`、`landmark`、`workplace`（營業日寫在工作上）。
 
 **個別的店**（轉換器把 `open` 寫進那一塊街區的 `facilities.<標記>`；`{}` 是全天）：
 

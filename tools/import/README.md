@@ -79,7 +79,7 @@ tools/import/
   npc_gen.py            NPC_SYSTEM 13.1～13.11 → name_pool（女名、男名、中性名分開，勢力先於區）、每區的 npc_gen（13.8 的職業列：類、勢力、義體列、身分；DISTRICTS 第 2 節的獸化態度與主場風格）、npc_rule 的文字表（綽號詞、部位句子、年紀、鬍子、牌子的外觀）；規格沒給的對照（綽號與職業、風格的單品）不猜，留在 npc_rules.json 由人維護（NPC-GEN-1、ADR 0053）
   world_common.py       切片 C 共用：讀設計書與 out/、出處、欄位表驗證、寫 out/<種類>.json（IMP-30）
   world_geo.py          DISTRICTS、SITES、LAYOUTS → district、block（含橋接區）；facilities 照 dict/facility_names.json；mods 讀 out/district_mods.json、block_mods.json（IMP-30）
-  facility_rooms.py     FACILITY_LAYOUTS（範本、不開小地圖的店）、SITES 16.6／17.5 節的表 → special_map（kind facility，18 張）、facility_type 的 map／staff／hours、block 的 open／map: false（0r-5；要在 facility、maps、world_geo 之後）
+  facility_rooms.py     FACILITY_LAYOUTS（範本、不開小地圖的店、名店、有人出沒的地標）、SITES 16.6／17.5／17.6 節的表 → special_map（kind facility，範本 18 張＋名店 8 張）、facility_type 的 map／staff／hours、block 的 open／map／staff（0r-5、0r-6；要在 facility、maps、world_geo 之後；名店寫 `map: <id>`，地標寫地標範本與 `staff: false`，第 5 節的名單要跟出沒表對得上，test_0r6 會查）
   world_sites.py        SITES、LAYOUTS → site（要地）、area（任務區域；SITES 11.1 的資料行與表）（IMP-30）
   world_trade.py        TRADE 2 → shop_type（含 `_cash` 變體）；街區的商店設施 → shop（IMP-30）
   world_life.py         DOWNTIME 4.1、4.1a、7.2；EVENTS_CITY 打工階段表 → job、residence（IMP-30）
