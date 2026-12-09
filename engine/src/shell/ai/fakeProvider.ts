@@ -258,7 +258,8 @@ export function adversarial(mode: AdversarialMode, req: AiRequest): FakeReply {
         return { json: rest }
       }
       if (req.task === 'judge') { const { degree: _d, ...rest } = j!; return { json: rest } }
-      if (req.task === 'reward') return { json: { items: [{ kind: 'cash', amount: 5 }] } }
+      // 算回報：拿掉種類（缺 from 會被正規化補成 degree，不再是驗證不過的例子；待修 #23）
+      if (req.task === 'reward') return { json: { items: [{ amount: 5, from: { source: 'degree' } }] } }
       return good
     case 'extra_field':
       // 文字槽：夾帶數字欄位（想偷偷改觀看數、熱度）；其他任務：多出來的欄位

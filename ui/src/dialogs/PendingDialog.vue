@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tidyTitle } from '../lib/displayName'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Dialog from '../components/Dialog.vue'
@@ -38,7 +39,7 @@ async function call(p: PendingItem): Promise<void> {
 }
 function later(p: PendingItem) {
   if (!ui.pendingLater.includes(p.id)) ui.pendingLater.push(p.id)
-  ui.toast(`「${p.title}」先放著；不會再自己跳出來，期限照走。`)
+  ui.toast(`「${tidyTitle(p.title)}」先放著；不會再自己跳出來，期限照走。`)
 }
 </script>
 
@@ -51,7 +52,7 @@ function later(p: PendingItem) {
       <div v-for="p in list" :key="p.id" class="pend" :class="{ block: p.blocking }" :data-pending="p.id">
         <span class="kc" :style="{ '--c': pendingKindColor(p.kind) }">{{ pendingKindName(p.kind) }}</span>
         <div class="grow">
-          <b>{{ p.title }}</b>
+          <b>{{ tidyTitle(p.title) }}</b>
           <p v-if="p.body">{{ p.body }}</p>
         </div>
         <span v-if="p.due !== null" class="due mono" data-due>{{ pendingDue(p.due) }}</span>

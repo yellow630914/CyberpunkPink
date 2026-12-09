@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../lib/displayName'
 import { computed, ref, watch } from 'vue'
 import { REQUEST_MAX } from '@engine/src/features/unreg'
 import type { OrderInput } from '@engine/src/features/unreg'
@@ -61,7 +62,7 @@ async function order() {
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="委託台" :sub="view.desk ? `${view.desk.name}・${view.desk.brand}` : '不在委託台'" size="xl">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="委託台" :sub="view.desk ? `${view.desk.name}・${brandName(view.desk.brand)}` : '不在委託台'" size="xl">
     <template #header><Hint title="委託台">同人社團接訂做：選類型、材質與等級，勾想要的方向（先勾的排前面），付現金晶片，等幾天回來取貨。拿到的是世界上只有一件的未登錄零件：數字照你選的方向由引擎定，名字、說明與怪癖那一句在交貨時才有。同時只能有幾張訂單、等級有上限，都寫在下面。</Hint></template>
 
     <div v-for="(b, i) in view.blocks" :key="i" class="blocking mb" data-order-block>{{ b }}</div>

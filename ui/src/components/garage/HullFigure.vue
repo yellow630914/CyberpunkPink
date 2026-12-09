@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../../lib/displayName'
 import { computed } from 'vue'
 import GradeBadge from '../GradeBadge.vue'
 import Hint from '../Hint.vue'
@@ -21,7 +22,7 @@ const syncOk = computed(() => props.view.pilot.sync >= props.view.summary.sync_n
     <div class="fig" aria-hidden="true">
       <svg viewBox="0 0 120 140"><path d="M60 8l14 10v16l-14 8l-14-8V18z" /><path d="M36 46h48l8 40H28z" /><path d="M28 50l-16 30l8 6l14-24M92 50l16 30l-8 6l-14-24" /><path d="M40 88l-6 44h14l6-36h12l6 36h14l-6-44z" /></svg>
     </div>
-    <p class="name"><GradeBadge :grade="view.grade" /><b class="t-card">{{ view.frame.name }}</b><span v-if="brand" class="tag">{{ brand }}</span><span v-if="view.unique" class="tag hot">獨特</span></p>
+    <p class="name"><GradeBadge :grade="view.grade" /><b class="t-card">{{ view.frame.name }}</b><span v-if="brand" class="tag">{{ brandName(brand) }}</span><span v-if="view.unique" class="tag hot">獨特</span></p>
     <div class="kv"><span>要的同步</span><b data-sync>{{ view.summary.sync_need }} 級・{{ view.pilot.name }} {{ view.pilot.sync }} 級<span :class="syncOk ? 'ok-t' : 'warn-t'">（{{ syncOk ? '夠' : '不夠' }}）</span></b></div>
     <div class="kv"><span>在哪</span><b>{{ WHERE_NAME[view.where] }}<span v-if="view.seized" class="warn-t">・{{ view.seized.text }}</span></b></div>
     <div class="kv"><span>修理係數</span><b>×{{ view.frame.repair_coef }}</b></div>

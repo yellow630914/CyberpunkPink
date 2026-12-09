@@ -44,6 +44,7 @@ const SHORT_NOTICE: Record<'cred' | 'cash', (held: number) => string> = {
 
 const moneyEffect = (kind: 'cred' | 'cash', name: string): EffectDef<MoneyEffect> => ({
   kind, owner: 'core',
+  guide: { name, fields: { amount: '整數，正的是拿到、負的是失去' } },
   validate: (raw) => (isSafeInt(raw.amount) ? [] : ['amount 要是整數（不能是小數、無限、非數，也不能大到失真）']),
   budget: (e, ctx) => {
     if (ctx.level === 'floor' || (ctx.level === 'builtin' && e.amount <= 0)) return null
@@ -80,6 +81,7 @@ export function registerCoreEffects(reg: EffectRegistry): void {
 
   reg.register<Effect & { hours: number }>({
     kind: 'time', owner: 'core',
+    guide: { name: '多花的時間', fields: { hours: '0 以上的數字（小時）' } },
     validate: (raw) => (typeof raw.hours === 'number' && Number.isFinite(raw.hours) && raw.hours >= 0 && isSafeInt(Math.round(raw.hours * 60)) ? [] : ['hours 要是 0 以上的數字（換算成分鐘之後不能大到失真）']),
     // time 自己沒有上限；但一次行動總共花的時間（判定的時間加上結算裡的 time）合計後受行動種類的時間上限管（EVENTS 2.4 節）
     budget: (e, ctx) => {
@@ -98,6 +100,7 @@ export function registerCoreEffects(reg: EffectRegistry): void {
 
   reg.register<Effect & { key: string; value: boolean | number | string | null }>({
     kind: 'flag', owner: 'core',
+    guide: { name: '旗標', fields: { key: '以 ai: 開頭的字串', value: '布林、數字、字串或 null' } },
     validate: (raw, ctx) => {
       const p: string[] = []
       if (typeof raw.key !== 'string' || !raw.key) p.push('key 要是字串')
@@ -118,6 +121,7 @@ export function registerCoreEffects(reg: EffectRegistry): void {
   // 沒寫照舊（那一件沒有風格，has_outfit 不算它）。只有拿到（qty 正的）時能寫
   reg.register<Effect & { id: string; qty: number; styles?: string[] }>({
     kind: 'item', owner: 'core',
+    guide: { name: '物品', fields: { id: '物品的 id（資料裡有的）', qty: '不為 0 的整數，正的是拿到、負的是失去' } },
     validate: (raw, ctx) => {
       if (!isId(raw.id)) return ['id 的格式不對']
       if (!isSafeInt(raw.qty) || raw.qty === 0) return ['qty 要是不為 0 的整數（不能大到失真）']

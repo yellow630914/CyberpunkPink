@@ -9,6 +9,7 @@ import type { BattleWeapon } from '@engine/src'
 import type { BlueprintEntry, Gear, PartEntry } from '@engine/src/features/gear'
 import { ACCESSORY_SLOTS, CARRY_SLOTS, WEAR_SLOTS } from '@engine/src/features/gear'
 import type { Grade } from '../data/types'
+import { brandName, categoryName, plainName } from './displayName'
 
 /** 物品格要的最小資料（ItemSlot 讀這幾個欄位）。 */
 export interface SlotItem {
@@ -109,7 +110,9 @@ export const SLOT_META: Record<string, SlotMeta> = {
   any1: { name: '通用', icon: 'ic-acc_ring' }, any2: { name: '通用', icon: 'ic-acc_ring' }, any3: { name: '通用', icon: 'ic-acc_ring' },
   main: { name: '主武器', icon: 'ic-carry_main' }, side: { name: '副武器', icon: 'ic-carry_side' }, melee: { name: '近戰', icon: 'ic-carry_melee' },
 }
-export const slotName = (slot: string): string => SLOT_META[slot]?.name ?? slot
+/** 義體的部位（blueprint.slot） */
+const BODY_SLOT_NAMES: Record<string, string> = { bridge: '橋', brain: '腦', eye: '眼', ear_throat: '耳喉', torso: '軀幹', skin: '外皮', arm: '手臂', leg: '腿', intimate: '私處' }
+export const slotName = (slot: string): string => SLOT_META[slot]?.name ?? plainName(slot, BODY_SLOT_NAMES)
 
 export const GROUP_TITLES: Record<GearGroupId, string> = { worn: '穿著', acc: '飾品', carry: '攜帶' }
 const GROUP_SLOT_IDS: Record<GearGroupId, readonly string[]> = { worn: WEAR_SLOTS, acc: ACCESSORY_SLOTS, carry: CARRY_SLOTS }
@@ -117,6 +120,16 @@ const GROUP_SLOT_IDS: Record<GearGroupId, readonly string[]> = { worn: WEAR_SLOT
 // ---- 物品的樣子 ----
 
 const ACC_ICON: Record<string, string> = { neck: 'ic-acc_neck', leg: 'ic-acc_leg' }
+
+/** 名字尾巴的等級記號（「急救凝膠 I」）和等級徽章重複時拿掉，只留徽章 */
+export function withoutGradeMark(name: string, grade: number | undefined): string {
+  const roman = ['', 'I', 'II', 'III', 'IV', 'V'][grade ?? 0]
+  if (!roman) return name
+  const m = name.match(/^(.*\S)\s+(I|II|III|IV|V)$/)
+  return m && m[2] === roman ? m[1]! : name
+}
+/** 資料的類別不準時（類別是「消耗品」但不是吃用的東西）逐件指定圖標；顯示用，資料修正後可以拿掉（0ao 報告） */
+const ITEM_ICON: Readonly<Record<string, string>> = { it_burner_phone: 'ic-tool' }
 
 /** 一件東西的第 2 層圖標（引擎的內容沒有第 3 層圖標，退回第 2 層）。 */
 function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
@@ -199,18 +212,18 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
   if (bp && uid) {
     const legal = legalName(bp.legal)
     return {
-      key: uid, what: bp.kind === 'cyberware' ? null : uid, stack, qty: stack.qty, category: bp.kind, filter: bp.kind === 'cyberware' ? 'cyberware' : 'gear', type: CATEGORY_NAMES[bp.kind] ?? bp.kind, name: bp.name, grade: clampGrade(bp.grade), brand: bp.brand, legal, size: bp.size, crafted: true, ...quick(look, stack),
+      key: uid, what: bp.kind === 'cyberware' ? null : uid, stack, qty: stack.qty, category: bp.kind, filter: bp.kind === 'cyberware' ? 'cyberware' : 'gear', type: CATEGORY_NAMES[bp.kind] ?? categoryName(bp.kind), name: bp.name, grade: clampGrade(bp.grade), brand: bp.brand ? brandName(bp.brand) : undefined, legal, size: bp.size, crafted: true, ...quick(look, stack),
       slotItem: { id: uid, name: bp.name, grade: clampGrade(bp.grade), icon: iconOf(bp.kind, bp), legality: legal },
     }
   }
   const item = look.item(stack.id)
   if (item) {
     const legal = legalName(item.legal)
-    const nm = styledName(look, item.name, stack)
+    const nm = styledName(look, withoutGradeMark(item.name, item.grade), stack)
     return {
-      key: stack.id, what: wearGroupOf(item) !== null ? stack.id : null, stack, qty: stack.qty, category: item.category, filter: CATEGORY_FILTER[item.category] ?? 'misc', type: CATEGORY_NAMES[item.category] ?? item.category,
+      key: stack.id, what: wearGroupOf(item) !== null ? stack.id : null, stack, qty: stack.qty, category: item.category, filter: CATEGORY_FILTER[item.category] ?? 'misc', type: CATEGORY_NAMES[item.category] ?? categoryName(item.category),
       name: nm, grade: clampGrade(item.grade), legal, size: item.size, crafted: false, ...quick(look, stack),
-      slotItem: { id: stack.id, name: nm, grade: clampGrade(item.grade), icon: iconOf(item.category, undefined, item), legality: legal },
+      slotItem: { id: stack.id, name: nm, grade: clampGrade(item.grade), icon: ITEM_ICON[stack.id] ?? iconOf(item.category, undefined, item), legality: legal },
     }
   }
   const part = look.stackPart?.(stack) ?? look.part(stack.id)
@@ -218,7 +231,7 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
     const legal = legalName(part.legal)
     const key = typeof stack.data?.uid === 'string' ? stack.data.uid : stack.id
     return {
-      key, what: null, stack, qty: stack.qty, category: 'part', filter: 'part', type: `零件・${part.unreg ? '未登錄・' : ''}${partTypeName(part.type)}`, name: part.name, grade: clampGrade(part.grade), brand: part.brand, legal, size: part.size, crafted: false, part, ...quick(look, stack),
+      key, what: null, stack, qty: stack.qty, category: 'part', filter: 'part', type: `零件・${part.unreg ? '未登錄・' : ''}${partTypeName(part.type)}`, name: part.name, grade: clampGrade(part.grade), brand: part.brand ? brandName(part.brand) : undefined, legal, size: part.size, crafted: false, part, ...quick(look, stack),
       slotItem: { id: key, name: part.name, grade: clampGrade(part.grade), icon: iconOf('part'), legality: legal, ...(part.unreg ? { unique: true } : {}) },
     }
   }
@@ -226,14 +239,14 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
   if (sheet) {
     const legal = legalName(sheet.legal)
     return {
-      key: stack.id, what: null, stack, qty: stack.qty, category: 'blueprint', filter: 'blueprint', type: '設計圖', name: sheet.name, grade: clampGrade(sheet.grade), brand: sheet.brand, legal, size: sheet.size, crafted: false, ...quick(look, stack),
+      key: stack.id, what: null, stack, qty: stack.qty, category: 'blueprint', filter: 'blueprint', type: '設計圖', name: sheet.name, grade: clampGrade(sheet.grade), brand: sheet.brand ? brandName(sheet.brand) : undefined, legal, size: sheet.size, crafted: false, ...quick(look, stack),
       slotItem: { id: stack.id, name: sheet.name, grade: clampGrade(sheet.grade), icon: iconOf('blueprint'), legality: legal },
     }
   }
   const other = look.other?.(stack.id)
   if (other) {
     return {
-      key: stack.id, what: null, stack, qty: stack.qty, category: other.kind, filter: 'misc', type: CATEGORY_NAMES[other.kind] ?? other.kind, name: other.name, grade: 1, legal: '自由', crafted: false, ...quick(look, stack),
+      key: stack.id, what: null, stack, qty: stack.qty, category: other.kind, filter: 'misc', type: CATEGORY_NAMES[other.kind] ?? categoryName(other.kind), name: other.name, grade: 1, legal: '自由', crafted: false, ...quick(look, stack),
       slotItem: { id: stack.id, name: other.name, grade: 1, icon: iconOf(other.kind) },
     }
   }

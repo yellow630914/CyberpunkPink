@@ -65,6 +65,20 @@ def clean(s: str) -> str:
     return md.strip_md(s).replace('`', '').strip()
 
 
+# 設計書的出處引用與開發註記（0ar）：括號裡「規格名＋第 N 節」、「暫定，工單號」、「IMP-NN」、「AUDIT-…」這幾種；玩家的說明欄不留。
+_DEV_PAREN = re.compile(
+    r'\s*[（(]\s*(?:'
+    r'(?:[A-Z][A-Z_]{2,}|AUDIT-[\w-]+)[^（）()]*?(?:第\s*[\d.]+\s*節|[\d.]+\s*節|\bQ\d+|\bAN\d+)[^（）()]*'
+    r'|暫定，[^（）()]*(?:DOC|IMP|M\d)[-\w]*[^（）()]*'
+    r'|IMP-\d+[^（）()]*'
+    r')[）)]')
+
+
+def strip_dev_refs(s: str) -> str:
+    """去掉說明文字裡的設計書出處引用與開發註記（只動括號整段；其餘照原文）。"""
+    return _DEV_PAREN.sub('', s).strip()
+
+
 def paren_free(s: str) -> str:
     return re.sub(r'\s*[（(].*?[）)]', '', s).strip()
 

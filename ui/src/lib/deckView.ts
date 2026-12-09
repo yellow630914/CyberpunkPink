@@ -1,6 +1,7 @@
 import type { DeckCandidate, DeckCell, DeckView, ConstructEntry } from '@engine/src/features/deck'
 import type { SlotItem } from './gearView'
 import type { Grade } from '../data/types'
+import { brandName } from './displayName'
 import { ITEMS } from '../data/items'
 
 /**
@@ -51,7 +52,7 @@ export function constructLines(e: ConstructEntry | undefined): Array<[string, st
   if (e.class === 'weapon') out.push(['每次攻擊 RAM', String(e.ram ?? 0)], ['類型', e.type === 'jam' ? '干擾' : e.type === 'pleasure' ? '快感' : '神經'])
   if (e.class === 'defense') out.push(['防護', String(e.guard ?? 0)])
   if (e.class === 'tool') out.push(e.passive ? ['被動', '裝著就有效'] : ['行動點', String(e.ap ?? 0)], ...(e.passive ? [] : [['RAM', String(e.ram ?? 0)] as [string, string]]))
-  if (e.brand) out.push(['牌子', e.brand])
+  if (e.brand) out.push(['牌子', brandName(e.brand)])
   out.push(['合法性', LEGAL_NAME[e.legal] ?? e.legal])
   return out
 }

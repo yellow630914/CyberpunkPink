@@ -32,6 +32,8 @@ import { pruneBodyPicks, randomBodyPicks, type BodyOptionsFor } from '../lib/bod
 import { FILTER_ROWS, GENDER_OPTIONS, rulesFromUi } from '../lib/engineView'
 import { unavailable } from '../lib/unavailable'
 import PerkList from '../components/creation/PerkList.vue'
+import StartMoney from '../components/creation/StartMoney.vue'
+import { clearDraft, readDraft, writeDraft, type CreationSnapshot } from '../lib/creationDraft'
 import { demoDefault } from '../lib/demoDefault'
 import { worldDefault } from '../lib/worldDefault'
 import { DEMO_MECH_ENCOUNTER } from '../data/demo/mech'
@@ -54,8 +56,17 @@ const STEPS: Array<{ id: StepId; name: string }> = [
   { id: 1, name: '基本資料' }, { id: 2, name: '出身' }, { id: 3, name: '屬性' }, { id: 4, name: '基本功' }, { id: 5, name: '生命軌跡' },
   { id: 6, name: '橋與義體' }, { id: 7, name: '特質' }, { id: 8, name: '技能' }, { id: 9, name: '錢與裝備' }, { id: 10, name: '難度與存檔規則' },
 ]
-const stepIdx = ref(0)
+/** 建到一半重新整理：把暫存的草稿讀回來（0ap U5；lib/creationDraft.ts）。沒有草稿是 null，一切照原本的預設 */
+const restored: CreationSnapshot | null = readDraft()
+/** 還原用：把暫存的值蓋到一個 reactive 物件上（先清空再放，避免舊的鍵留著） */
+function replaceInto<T extends object>(target: T, src: Record<string, unknown>): void {
+  for (const k of Object.keys(target)) delete (target as Record<string, unknown>)[k]
+  Object.assign(target, src)
+}
+const stepIdx = ref(restored ? Math.min(restored.stepIdx, STEPS.length - 1) : 0)
 const step = computed(() => STEPS[stepIdx.value].id)
+/** 第 N 步的編號：和上方分頁的數字一樣（世界、內容篩選在編號之前，不編號；0ap U3） */
+const stepLabel = computed(() => (typeof step.value === 'number' ? `第 ${step.value} 步／共 10 步・${STEPS[stepIdx.value].name}` : `${STEPS[stepIdx.value].name}（開始建角之前）`))
 
 // ---- 世界 ----
 // 世界包存在瀏覽器（IndexedDB，不進存檔；UI 15.3）。預設只有內建的世界；勾了的玩家的包照順序疊上去（後面的蓋前面的）。
@@ -71,7 +82,9 @@ const rows = computed(() => {
 })
 const chosenPacks = computed(() => chosen.value.map(id => bag.value.get(id)).filter((p): p is WorldPack => !!p))
 /** 這一局載哪個世界（預設正式基本世界；示意世界是介面自帶的那一份，示意模式的捷徑只在它上面）。選了就先換引擎：建角的選項讀的是現在的引擎 */
-const worldKind = ref<WorldKind>(worldDefault())
+const worldKind = ref<WorldKind>(restored?.world ?? worldDefault())
+// 還原草稿時先把引擎換成草稿當時的世界：出身、技能這些清單讀的是現在的引擎，id 才對得上
+if (restored && restored.world !== e.worldKind) e.pickWorld(restored.world)
 function pickWorld(k: WorldKind): void {
   worldKind.value = k
   e.pickWorld(k)
@@ -131,6 +144,7 @@ const basic = reactive<Record<string, string>>({
   chest: DETAIL_NONE, waist: DETAIL_NONE, hips: DETAIL_NONE, legs: DETAIL_NONE, feet: DETAIL_NONE, hands: DETAIL_NONE,
   looks: '', background: '',
 })
+if (restored) Object.assign(basic, restored.basic)
 /** 外觀的一格現在用不到（例：沒有獸化時的「派別」）：灰掉、不能選（UI.md 1.1 節）。 */
 const lookOff = (f: { needs?: { k: string; not: string } }) => !!f.needs && basic[f.needs.k] === f.needs.not
 /** 隨機：身形、臉與眼、髮、細節抽自 LOOK_GROUPS；十四欄與私處抽自引擎給的選項（看目前的性別）。 */
@@ -162,7 +176,7 @@ const skillName = (id: string) => eSkills.value.find(s => s.id === id)?.name ?? 
 const attrName = (id: string) => eAttrs.value.find(a => a.id === id)?.name ?? id
 const ageBlock = (raw: string) => e.creation.ageBlock(raw)
 
-const originId = ref('hive')
+const originId = ref(restored?.originId && eOrigins.value.some(o => o.id === restored.originId) ? restored.originId : 'hive')
 const eo = computed(() => eOrigins.value.find(o => o.id === originId.value)!)
 const originSkillId = computed(() => Object.keys(eo.value.skill_bonus)[0] ?? '')
 const origin = computed(() => {
@@ -173,13 +187,14 @@ const origin = computed(() => {
 /** 出身給畫面顯示的名字（勢力的 id 與短名、開場名冊的 id 與名字）：問引擎 */
 const ov = computed(() => e.creation.originView(originId.value) ?? { favor: [], favorValue: 0, roster: [] })
 /** 好感給哪個勢力：勢力的 id */
-const favor = ref<string>(e.creation.originView(originId.value)?.favor[0]?.id ?? '')
+const favor = ref<string>(restored?.favor || (e.creation.originView(originId.value)?.favor[0]?.id ?? ''))
 function pickOrigin(id: string) { originId.value = id; favor.value = e.creation.originView(id)?.favor[0]?.id ?? '' }
 const genderName = computed(() => GENDER_OPTIONS.find(o => o.id === basic.gender)?.name ?? basic.gender)
 
 // ---- 3 屬性 ----
 const attrs = reactive<Partial<Record<AttrId, number>>>({ body: 12, reflex: 15, tech: 8, intellect: 13, resolve: 10, charm: 14 })
 const attrBonus = reactive<Partial<Record<AttrId, number>>>({ resolve: 2 })
+if (restored) { replaceInto(attrs, restored.attrs); replaceInto(attrBonus, restored.attrBonus) }
 const totals = computed(() => e.creation.attrTotals(attrs, attrBonus))
 const budget = computed(() => e.creation.attrBudget(attrBonus))
 const freeLeft = computed(() => budget.value.left)
@@ -201,6 +216,7 @@ function setAttr(a: AttrId, raw: string) { if (raw === '') delete attrs[a]; else
 
 // ---- 4 基本功 ----
 const basics = reactive<Record<string, number>>({ firearms: 3, stealth: 2, negotiate: 2, streetwise: 2, athletics: 1 })
+if (restored) replaceInto(basics, restored.basics)
 const bLeft = computed(() => e.creation.skillLeft(basics))
 /** 按下去之後的那一份先問引擎。 */
 const basicNext = (id: string, d: 1 | -1) => ({ ...basics, [id]: (basics[id] ?? 0) + d })
@@ -212,13 +228,13 @@ function basicStep(id: string, d: 1 | -1) {
 }
 
 // ---- 5 生命軌跡、6 橋與義體、8 技能、9 錢與裝備：選的存在草稿裡，點數、原因、白給的、換多少現金全是引擎的（e.creation.summary 等） ----
-const lifepath = ref<Record<string, string>>({})
-const kinks = ref<Array<{ tag: string; latent?: boolean }>>([])
-const bridge = ref<string | null | undefined>(undefined)
-const cyber = ref<Array<{ blueprint: string; side?: 'l' | 'r' }>>([])
-const abilities = ref<string[]>([])
-const gear = ref<Array<{ id: string; qty?: number }>>([])
-const picks = reactive<{ perks: string[] }>({ perks: [] })
+const lifepath = ref<Record<string, string>>(restored ? { ...restored.lifepath } : {})
+const kinks = ref<Array<{ tag: string; latent?: boolean }>>(restored ? restored.kinks.map(k => ({ ...k })) : [])
+const bridge = ref<string | null | undefined>(restored ? restored.bridge : undefined)
+const cyber = ref<Array<{ blueprint: string; side?: 'l' | 'r' }>>(restored ? restored.cyber.map(c => ({ ...c })) : [])
+const abilities = ref<string[]>(restored ? [...restored.abilities] : [])
+const gear = ref<Array<{ id: string; qty?: number }>>(restored ? restored.gear.map(x => ({ ...x })) : [])
+const picks = reactive<{ perks: string[] }>({ perks: restored ? [...restored.perks] : [] })
 
 // ---- 7 特質 ----
 const tr = computed(() => e.creation.perkSummary(picks.perks))
@@ -235,7 +251,7 @@ function togglePerk(id: string) {
 }
 
 // ---- 外觀裡推出來的三樣（第四版）：外露的義體看第 6 步、獸化看第 6 步的耳與尾、風格看第 9 步的穿著（加上出身白給的那一套）；名字與牌子是引擎設計圖的 ----
-const beastLine = ref('貓')
+const beastLine = ref(restored?.beastLine || '貓')
 const stepOf = (n: number) => STEPS.findIndex(x => x.id === n)
 const summary = computed(() => e.creation.summary(draft.value))
 const money = computed(() => summary.value.money.total)
@@ -244,14 +260,14 @@ const derived = computed(() => e.creation.look(draft.value))
 const hasBeast = computed(() => derived.value.beast.length > 0)
 
 // ---- 身體（M6-ui-people；CHARACTER 1.2 節）：十四個欄位的下拉（值與順序、預設都是引擎的 creationLook.body）各一格自由輸入；自由輸入原樣送，不 trim、不擋字數（超過的由引擎收成上限並提醒） ----
-const bodyPick = reactive<Record<string, string>>({})
+const bodyPick = reactive<Record<string, string>>(restored ? { ...restored.bodyPick } : {})
 /** 問引擎：照這組選擇，十四格各自列什麼（只看性別與胸、臉的選擇；補充文字不影響） */
 const bodyOptionsFor: BodyOptionsFor = (picks) => e.creation.look({ gender: basic.gender, look: { body: picks } } as CreationDraft).body
 /** 每列的「補充」按鈕：按了才展開那一列的自由輸入（鍵是部位名；臉是 face、私處是 private） */
 const moreOpen = reactive<Record<string, boolean>>({})
 const toggleMore = (k: string) => { moreOpen[k] = !moreOpen[k] }
 // ---- 私處（成人；選項與性別對應都是引擎的 creationLook.private）----
-const privPick = reactive<Record<string, string>>({})
+const privPick = reactive<Record<string, string>>(restored ? { ...restored.privPick } : {})
 // 私處的組只看性別：不能走 derived（derived 要整份草稿，草稿又要私處的選擇，會繞成一圈，第一次算的時候草稿是 undefined）
 const privGroups = computed(() => e.creation.look({ gender: basic.gender } as CreationDraft).private.groups)
 // 換性別時清掉不屬於新性別的那一組
@@ -340,6 +356,19 @@ const firstBlocked = computed(() => {
   return list[0] ?? null
 })
 function next() { if (stepIdx.value < STEPS.length - 1) stepIdx.value++ }
+/** 「下一步」被擋時，在按鈕旁邊直接寫缺什麼（0ap U2）：這一步的原因是引擎的 blocks；世界與內容篩選沒有擋 */
+const nextWhy = computed<string | null>(() => (stepIdx.value < STEPS.length - 1 ? block.value : firstBlocked.value ? firstBlocked.value[1] : null))
+
+// ---- 草稿暫存（0ap U5）：選的東西一有變動就存進 sessionStorage，重新整理後還原；開局成功就清掉 ----
+const snapshot = computed<CreationSnapshot>(() => ({
+  v: 1, stepIdx: stepIdx.value, world: worldKind.value, basic: { ...basic }, originId: originId.value, favor: favor.value,
+  attrs: { ...attrs } as Record<string, number>, attrBonus: { ...attrBonus } as Record<string, number>, basics: { ...basics },
+  lifepath: { ...lifepath.value }, kinks: kinks.value.map(k => ({ ...k })), ...(bridge.value !== undefined ? { bridge: bridge.value } : {}),
+  cyber: cyber.value.map(c => ({ ...c })), abilities: [...abilities.value], gear: gear.value.map(x => ({ ...x })), perks: [...picks.perks],
+  beastLine: beastLine.value, bodyPick: { ...bodyPick }, privPick: { ...privPick },
+}))
+let draftClosed = false
+watch(snapshot, v => { if (!draftClosed) writeDraft(v) })
 function go(i: number) {
   // 往後跳要先過前面每一步的檢查
   if (i > stepIdx.value && firstBlocked.value && firstBlocked.value[0] < i) { stepIdx.value = firstBlocked.value[0]; ui.toast(firstBlocked.value[1]!, 'warn'); return }
@@ -389,6 +418,8 @@ function start() {
   for (const k of Object.keys(g.basics)) g.basics[k] = b[k] ?? 0
   g.addLog({ prose: [`${basic.name.trim()}，${basic.age} 歲，${origin.value.line}。故事從${origin.value.home}開始。`], place: origin.value.home })
   ui.toast('角色建好了。')
+  draftClosed = true
+  clearDraft()
   // 機甲的示範戰鬥（示意模式的開局選項）：建好角直接進那一場遭遇
   if (demoIs.value && demoOpts.value.mech) router.push({ path: '/combat', query: { enc: DEMO_MECH_ENCOUNTER, from: '/' } })
   else router.push('/')
@@ -404,7 +435,6 @@ const startRows = computed(() => {
   const now: Record<KnobKey, number> = { startSkillPoints: lim.value.skillPoints, startSkillMax: lim.value.skillMax, startCyberPoints: lim.value.cyberPoints, traitPoints: lim.value.perkPoints, startXp: summary.value.xp.total, startMoney: lim.value.startMoney }
   return START_ORDER.map((key) => ({ key, name: KNOBS[key].name, now: knobText(key, now[key]), def: knobText(key, KNOBS[key].def), changed: !st.isDefault(key) }))
 })
-const attrMods = computed(() => eAttrs.value.map(a => `${a.name} ${totals.value[a.id as AttrId]}（${fmtMod(attrMod(totals.value[a.id as AttrId]))}）`))
 </script>
 
 <template>
@@ -482,6 +512,7 @@ const attrMods = computed(() => eAttrs.value.map(a => `${a.name} ${totals.value[
           </template>
           <p v-else class="k" data-formal-note>示意模式的捷徑（契約開局、簾後館邀請函、示意任務線等）只在示意世界上提供；正式世界的開局照出身來：出身白給的衣物與建議的組合就是正式資料裡的。</p>
           <p class="setgrp">快速開始<Hint>每個出身準備兩個預設角色，一個偏戰鬥、一個偏非戰鬥。選了直接填好，最後一頁還能回頭改。</Hint></p>
+          <p class="k" data-quick-why>{{ QUICK_REASON }}</p>
           <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ eOrigins.find(o => o.id === q.origin)?.name ?? q.origin }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>
         </template>
 
@@ -713,7 +744,7 @@ const attrMods = computed(() => eAttrs.value.map(a => `${a.name} ${totals.value[
               <div class="kv"><span>技能</span><b>{{ abilities.length }} 個・剩 {{ summary.xp.left }} 歷練點</b></div>
               <div class="kv"><span>裝備</span><b>{{ gear.length }} 種・剩 {{ summary.gear.left }} 點</b></div>
               <div class="kv"><span>身上已經有的</span><b data-ov-owned>{{ summary.owned.map(o => o.name).join('、') || '沒有' }}</b></div>
-              <div class="kv"><span>起始的錢</span><b><MoneyTag kind="cash" :amount="money" /></b></div>
+              <StartMoney :money="summary.money" />
             </div>
           </div>
           <div v-if="lifeRows.length" class="lifeov" data-life-ov>
@@ -732,7 +763,8 @@ const attrMods = computed(() => eAttrs.value.map(a => `${a.name} ${totals.value[
         <div class="kv"><span>名字</span><b>{{ basic.name || '（你取的名字）' }}</b></div>
         <div class="kv"><span>年齡</span><b :class="{ 'warn-t': !!ageBlock(basic.age) }">{{ basic.age }}</b></div>
         <div class="kv"><span>出身</span><b>{{ origin.name }}</b></div>
-        <div class="kv"><span>屬性</span><b class="mono">{{ eAttrs.map(a => totals[a.id as AttrId] || '—').join('・') }}</b></div>
+        <p class="h">屬性</p>
+        <div class="sumattrs" data-sum-attrs><span v-for="a in eAttrs" :key="a.id" class="sa"><small>{{ a.name }}</small><b class="mono">{{ attrs[a.id as AttrId] !== undefined ? totals[a.id as AttrId] : '—' }}</b></span></div>
         <div class="kv"><span>基本功</span><b>剩 {{ bLeft }} 點</b></div>
         <div class="kv"><span>橋</span><b>{{ bridgeName }}</b></div>
         <div class="kv"><span>義體點數</span><b>剩 {{ summary.cyber.left }}</b></div>
@@ -740,15 +772,15 @@ const attrMods = computed(() => eAttrs.value.map(a => `${a.name} ${totals.value[
         <div class="kv"><span>特質點</span><b>剩 {{ tr.left }}</b></div>
         <div class="kv"><span>歷練點</span><b>剩 {{ summary.xp.left }}</b></div>
         <div class="kv"><span>裝備點數</span><b>剩 {{ summary.gear.left }}</b></div>
-        <div class="kv"><span>起始的錢（現金）</span><b>{{ money }}</b></div>
-        <p class="empty-note mt">{{ attrMods.join('、') }}</p>
+        <div class="kv" data-sum-money><span>開局的現金<Hint>基本現金，加上沒花完的義體點數與裝備點數換的；進遊戲時手上就是這個數字。各項的拆解在第 6、9 步與最後一步。</Hint></span><b><MoneyTag kind="cash" :amount="money" /></b></div>
       </aside>
     </div>
     <footer class="nav">
-      <ReasonButton free :reason="stepIdx === 0 ? '這是第一步。' : null" @go="stepIdx--">上一步</ReasonButton>
-      <span class="grow mono">{{ stepIdx + 1 }}／{{ STEPS.length }}・{{ STEPS[stepIdx].name }}</span>
-      <ReasonButton free v-if="stepIdx < STEPS.length - 1" pri :reason="block" @go="next">下一步</ReasonButton>
-      <ReasonButton data-sfx="confirm" free v-else pri :reason="firstBlocked ? firstBlocked[1] : null" @go="start">開始</ReasonButton>
+      <button v-if="stepIdx === 0" type="button" class="btn" aria-disabled="true" title="這是第一步，沒有上一步。" data-prev>上一步</button>
+      <ReasonButton v-else free data-prev @go="stepIdx--">上一步</ReasonButton>
+      <span class="grow mono" data-step-label>{{ stepLabel }}<small v-if="nextWhy" class="whynext" role="status" data-next-why>{{ stepIdx < STEPS.length - 1 ? '要先處理：' : '還不能開始：' }}{{ nextWhy }}</small></span>
+      <ReasonButton free v-if="stepIdx < STEPS.length - 1" pri :reason="block" data-next @go="next">下一步</ReasonButton>
+      <ReasonButton data-sfx="confirm" free v-else pri :reason="firstBlocked ? firstBlocked[1] : null" data-start @go="start">開始</ReasonButton>
     </footer>
   </div>
 </template>
@@ -774,10 +806,19 @@ const attrMods = computed(() => eAttrs.value.map(a => `${a.name} ${totals.value[
 .st.done .mono { background: var(--b); color: #17111F; }
 .st.on { background: var(--a); color: #fff; }
 .body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-4); padding: var(--space-4); align-items: start; max-width: 1360px; width: 100%; margin: 0 auto; }
+.sum .kv { grid-template-columns: auto minmax(0, 1fr); }
+.sum .kv > span:first-child { white-space: nowrap; min-width: 0; }
+.sum .h { margin: var(--space-3) 0 var(--space-2); }
+.sumattrs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-2); }
+.sumattrs .sa { display: grid; gap: 0; justify-items: center; padding: var(--space-2) 0; background: var(--bg-2); }
+.sumattrs small { color: var(--ink-3); font-size: var(--fs-tiny); white-space: nowrap; }
+.sumattrs b { font-size: var(--fs-md); }
 .page h2 { margin: 0 0 var(--space-4); font-size: var(--fs-page); }
 .nav { position: sticky; bottom: 0; display: flex; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-5); background: var(--bg-term); border-top: 2px solid var(--line); z-index: 5; }
 .grow { flex: 1; min-width: 0; }
 .nav .grow { text-align: center; color: var(--ink-3); font-size: var(--fs-sm); }
+.nav .whynext { display: block; margin-top: var(--space-1); color: var(--warn); font-size: var(--fs-fine); font-weight: 800; overflow-wrap: anywhere; text-align: center; }
+@media (max-width: 720px) { .nav { padding: var(--space-3) var(--space-3); gap: var(--space-3); } }
 .form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-4); }
 .fld { display: grid; gap: var(--space-2); font-size: var(--fs-sm); font-weight: 800; color: var(--ink-2); min-width: 0; }
 .fld > span:first-child { display: inline-flex; gap: var(--space-2); align-items: center; }

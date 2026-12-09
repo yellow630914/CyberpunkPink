@@ -146,6 +146,14 @@ describe('丙 5：home 的 view 欄位', () => {
     expect(row.facility).toBe('F1')
   })
 
+  it('listings 的 current 只標現在的家（0au；介面標「你住這裡」）', () => {
+    const g = furnished()
+    const rows = listings(g.k, g.state)
+    expect(rows.find((l) => l.id === HOME_RESIDENCE)!.current).toBe(true)
+    expect(rows.filter((l) => l.current)).toHaveLength(1)
+    expect(rows.find((l) => l.id === HOME_RESIDENCE)!.taken).toBe(true)
+  })
+
   it('shopView 帶 franchise_cut（規則表 home_rule.shop.franchise_cut，預設 0.3）', () => {
     const g = HOME_SETUPS.shop().game
     expect(shopView(g.k, g.state)!.franchise_cut).toBe(0.3)

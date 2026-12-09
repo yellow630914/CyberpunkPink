@@ -1,3 +1,4 @@
+import { placeShort } from './displayName'
 import type { DistrictStateRow, DistrictStateViewData, GridView } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
 import type { RideView, TransitView } from '@engine/src/features/transit'
@@ -55,7 +56,7 @@ export function cellInfo(x: number, y: number, grid: GridView, world: WorldView,
     const f = world.facilities.find(at)
     // 有小地圖的設施畫成門（0r；UI.md 3.16）：關著的灰掉並寫引擎的原因
     if (f?.room) return f.open ? { kind: 'door', title: f.name } : { kind: 'door', title: `${f.name}（${f.reason ?? '現在沒有開'}）`, dim: true }
-    if (f) return { kind: 'fac', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), title: f.open ? f.name : `${f.name}（${f.reason ?? '現在沒有開'}）`, ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
+    if (f) return { kind: 'fac', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), title: f.open ? placeShort(f.name) : `${placeShort(f.name)}（${f.reason ?? '現在沒有開'}）`, ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
   }
   if (kind === 'entry') {
     // 人在店裡：門口是回街上（不拿街區出口的座標比：店裡的門和街區出口可能同一個座標）
@@ -125,7 +126,17 @@ export interface CityDistrictView { id: string; name: string; grade: number; x: 
 
 /** 區的規矩（district 的 customs 描述欄；M7-engine-E GE4）：常駐的規則不列在區域狀態裡，玩家從這一句讀到。沒寫是空字串。 */
 export function customsOf(entry: Record<string, unknown> | undefined): string {
-  return typeof entry?.customs === 'string' ? entry.customs.trim() : ''
+  return typeof entry?.customs === 'string' ? playerPart(entry.customs.trim()) : ''
+}
+/** 開發註記的記號：暫定、工單編號（M7-xxx）、規格章節（EVENTS 2.2、2.4 節）、英文 key（neighborhood、foo_bar） */
+const DEV_NOTE = /暫定|\bM\d+-[A-Za-z]|[A-Z]{3,}\s*\d|\d+(?:\.\d+)?\s*節|\b[a-z]+_[a-z_]+\b|\bneighborhood\b/
+/** 說明裡夾了開發註記時只留玩家看的那一段：每一行從第一個帶開發記號的句子起整段丟掉（資料該把兩者分開，見 0ao 報告）。 */
+export function playerPart(text: string): string {
+  return text.split('\n').map((line) => {
+    const sentences = line.split(/(?<=。)/)
+    const at = sentences.findIndex((x) => DEV_NOTE.test(x))
+    return (at < 0 ? sentences : sentences.slice(0, at)).join('').trim()
+  }).filter(Boolean).join('\n')
 }
 
 /** 區與街區怎麼連（cityGraph）加上區的資料（地圖位置 map_x／map_y、物價、治安 security 與風格 style：district 內容的欄位，沒寫就空著）。 */

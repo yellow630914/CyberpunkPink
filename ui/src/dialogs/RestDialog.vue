@@ -26,6 +26,8 @@ const breathWhy = computed(() => e.rest.breathBlock())
 const breaths = computed(() => e.rest.breaths())
 const residences = computed(() => e.rest.residences())
 const leaveWhy = computed(() => e.rest.leaveBlock())
+/** 這一處是不是現在的家（住處抬頭的 id 是引擎 homeOf 給的；清單那一列標「你住這裡」，不給租） */
+const isCurrent = (id: string): boolean => home.value?.id === id
 
 /** 剛才睡的一覺：引擎時間軸的每一拍（含認床的 rest.load） */
 const lastBeats = ref<RestBeat[]>([])
@@ -59,7 +61,7 @@ async function openHome() {
       <template v-if="home">
         <div class="kv"><span>住的地方</span><b>{{ home.name }}</b></div>
         <div class="kv"><span>週租</span><b><MoneyTag :kind="moneyKind(home.pool)" :amount="home.rent" /></b></div>
-        <div class="kv"><span>押金</span><b><MoneyTag :kind="moneyKind(home.pool)" :amount="home.deposit" /></b></div>
+        <div class="kv"><span>已付押金<Hint title="已付押金">租的時候實際付掉的押金，退租時拿回來。開局給的住處、買斷的住處沒有付過押金，所以是 0；下面租房清單的押金是「現在新租那一間要付的」，是另一個數字。</Hint></span><b data-home-deposit><MoneyTag :kind="moneyKind(home.pool)" :amount="home.deposit" /></b></div>
         <div class="kv"><span>欠繳</span><b :class="{ 'warn-t': home.arrears > 0 }">{{ home.arrears }} 週<template v-if="home.arrears > 0">（欠到 {{ home.lockWeeks }} 週門鎖會被換掉）</template></b></div>
         <div v-if="home.locked" class="blocking" data-locked>{{ home.name }}的門鎖被換掉了，房租付清才開。</div>
         <div class="go left"><ReasonButton sm :reason="leaveWhy" data-leave @go="leave">退租</ReasonButton><ReasonButton sm :reason="homeWhy" data-open-home @go="openHome">家園的地圖</ReasonButton></div>
@@ -93,10 +95,11 @@ async function openHome() {
 
     <section class="panel cut pad mt" data-rent>
       <p class="h">租房</p>
-      <div v-for="r in residences" :key="r.id" class="res" :class="{ 'is-unavailable': !!r.block_reason }" :data-res="r.id">
-        <span class="grow"><b>{{ r.name }}</b><small>{{ r.block ?? '' }}・第 {{ r.level }} 級・收{{ r.pools.map((p) => POOL_NAME[p]).join('、') }}</small></span>
-        <span class="mono">週租 {{ fmt(r.rent) }}・押金 {{ fmt(r.deposit) }}</span>
-        <ReasonButton sm :reason="r.block_reason" :data-rent-btn="r.id" @go="rent(r.id)">租</ReasonButton>
+      <div v-for="r in residences" :key="r.id" class="res" :class="{ 'is-unavailable': !!r.block_reason, cur: isCurrent(r.id) }" :data-res="r.id" :data-current="isCurrent(r.id) ? '' : undefined">
+        <span class="grow"><b>{{ r.name }}</b><span v-if="isCurrent(r.id)" class="tag hot" data-res-current>你住這裡</span><small>{{ r.block ?? '' }}・第 {{ r.level }} 級・收{{ r.pools.map((p) => POOL_NAME[p]).join('、') }}</small></span>
+        <span class="mono">週租 {{ fmt(r.rent) }}・新租要付押金 {{ fmt(r.deposit) }}</span>
+        <span v-if="isCurrent(r.id)" class="here-note" data-res-here>你已經住在這裡了。</span>
+        <ReasonButton v-else sm :reason="r.block_reason" :data-rent-btn="r.id" @go="rent(r.id)">租</ReasonButton>
       </div>
       <div v-if="!residences.length" class="empty-note">還沒有可以租的地方。</div>
     </section>
@@ -117,5 +120,8 @@ async function openHome() {
 .res { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-bottom: var(--space-2); font-size: var(--fs-sm); }
 .res small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .grow { min-width: 0; }
+.res.cur { box-shadow: inset 0 0 0 2px var(--a); }
+.res .tag { margin-left: var(--space-2); }
+.here-note { color: var(--ink-3); font-size: var(--fs-fine); }
 @media (max-width: 560px) { .res { grid-template-columns: minmax(0, 1fr) auto; } .res .mono { grid-column: 1 / -1; order: 3; } }
 </style>

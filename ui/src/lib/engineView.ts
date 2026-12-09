@@ -2,6 +2,7 @@ import type { Change, LogArchiveEntry, Report, ReportThinking, TokenTally } from
 import type { ContentTag, GenderId } from '@engine/src'
 import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, foldDigest } from '@engine/src'
 import { enemyCoefOf, type DiffTable } from './difficulty'
+import { placeShort, tidyTitle } from './displayName'
 
 /**
  * 把引擎的東西轉成畫面要的樣子（純函式，不寫規則）：
@@ -165,14 +166,16 @@ export interface ArchiveRow {
  * 封存的紀錄（引擎 logArchive().entries，舊到新）→ 畫出來的列（新的在前，和 log 同一個順序）。
  * 過濾與完整的日誌一樣（LOG_HIDDEN_ACTIONS）；地點的名字由 placeName 換（和日誌共用）；字原樣，不改寫、不篩選。
  */
-export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc: LogArchiveEntry['location']) => string): ArchiveRow[] {
+export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc: LogArchiveEntry['location']) => string, after?: LogArchiveEntry['location']): ArchiveRow[] {
   const out: ArchiveRow[] = []
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i]!
     if (e.action !== undefined && LOG_HIDDEN_ACTIONS.has(e.action)) continue
+    // 報告的 location 是動身前的位置（DATA 任務點「走進」的定義）；封存的紀錄沒有變更列表，「做完之後在哪」看下一則動身前的位置（最後一則看 after：下一份完整報告的 location，沒給就用自己的）
+    const loc = i + 1 < entries.length ? entries[i + 1]!.location : (after ?? e.location)
     const paras = e.text ? e.text.split(/\n+/).filter((x) => x.trim() !== '') : []
     out.push({
-      id: e.id, archived: true, kind: e.kind, time: formatTime(e.time.start), place: placeName(e.location), summary: e.summary,
+      id: e.id, archived: true, kind: e.kind, time: formatTime(e.time.start), place: placeShort(placeName(loc)), summary: e.summary,
       ...(e.input ? { input: e.input } : {}),
       prose: paras.length > 0 ? paras : [e.summary],
       hasText: paras.length > 0,
@@ -221,17 +224,19 @@ export function chainSkips(report: Pick<Report, 'timeline'>): Array<{ text: stri
 
 /** 一份報告轉成紀錄的一則（LogView 吃的樣子）。describe 沒給時用一個只有核心變更的核心來描述。 */
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
-  const loc = report.location
-  const place = placeName ? placeName(loc) : [loc.district, loc.block, loc.facility].filter((x): x is string => !!x).join(' · ')
+  // 標頭的地點用「做完之後在哪」：移動那一則寫抵達的地方，不寫出發地（報告的 location 是做之前的）
+  const arrived = [...report.changes].reverse().find((c) => c.op === 'location') as { op: 'location'; to?: Report['location'] } | undefined
+  const loc = arrived?.to ?? report.location
+  const place = placeShort(placeName ? placeName(loc) : [loc.district, loc.block, loc.facility].filter((x): x is string => !!x).join(' · '))
   // 段落照引擎的分法（reportParagraphs：換行分）：正文插圖的「第幾段之後」數的就是它（M7-ui-image-b）。空行分段的正文結果和以前一樣
   const paras = report.narration?.text ? reportParagraphs(report) : []
-  const prose = paras.length > 0 ? paras : [report.outcome.summary]
+  const prose = paras.length > 0 ? paras : [tidyTitle(report.outcome.summary)]
   const entry: EngineLogEntry = {
     id: report.id,
     kind: report.kind,
     time: formatTime(report.time.start),
     place,
-    summary: report.outcome.summary,
+    summary: tidyTitle(report.outcome.summary),
     prose,
     changes: legacyOr(report, describe(report.changes)).map((text) => {
       const kind = text.includes('+') ? 'plus' : text.includes('−') ? 'minus' : undefined

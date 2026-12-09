@@ -105,6 +105,24 @@ export function* anthropicMessageEvents(msg: RawEvent, source: ProviderSource): 
   else yield { type: 'done', stop: stop === 'max_tokens' || stop === 'model_context_window_exceeded' ? 'max_tokens' : 'end', usage: tokens, model: served }
 }
 
+/**
+ * 建 SDK 客戶端的選項（U33）。SDK 1.17 把 `apiKey` 一律送成 `Authorization: Bearer <key>`（瀏覽器與 Node 都一樣），
+ * 但 Anthropic 的 API 金鑰要走 `x-api-key`（Bearer 是給 OAuth 權杖的）：有的代理與環境會因此 401「x-api-key header is required」。
+ * 所以金鑰明確放 `x-api-key`，並把 SDK 自己加的 Authorization 標頭關掉（值設 null）。瀏覽器直連要的
+ * `anthropic-dangerous-direct-browser-access` 由 `dangerouslyAllowBrowser` 帶。
+ */
+export function anthropicClientOptions(source: ProviderSource, deps: ProviderDeps): Record<string, unknown> {
+  const key = source.apiKey ?? ''
+  return {
+    apiKey: key,
+    defaultHeaders: { 'x-api-key': key, Authorization: null },
+    ...(source.baseUrl ? { baseURL: source.baseUrl } : {}),
+    dangerouslyAllowBrowser: true,
+    maxRetries: 0,
+    ...(deps.fetch ? { fetch: deps.fetch } : {}),
+  }
+}
+
 export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet): ProviderFactory {
   return (source: ProviderSource): Provider => {
     const key = sourceKey(source)
@@ -114,13 +132,9 @@ export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet)
       const mod = await import('@anthropic-ai/sdk')
       const Ctor = (mod.default ?? (mod as unknown as { Anthropic: typeof mod.default }).Anthropic) as typeof Anthropic
       const client = new Ctor({
-        apiKey: source.apiKey ?? '',
-        ...(source.baseUrl ? { baseURL: source.baseUrl } : {}),
-        dangerouslyAllowBrowser: true,
-        maxRetries: 0,
+        ...anthropicClientOptions(source, deps),
         // 不串流時 SDK 會照 max_tokens 估時間、太長就拒絕送：給一個明確的上限（引擎另外有 3 分鐘沒回應就停的逾時）
         ...(streamOf(source) ? {} : { timeout: 10 * 60 * 1000 }),
-        ...(deps.fetch ? { fetch: deps.fetch } : {}),
       })
       const { body, fallback } = buildAnthropicBody(source, req, { structured })
       if (!streamOf(source)) {
@@ -144,22 +158,32 @@ export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet)
         usage.cacheWrite = num(u.cache_creation_input_tokens) ?? usage.cacheWrite
       }
       const tools = new Map<number, { id: string; name: string; json: string }>()
+      // 思考的區塊（待修 #32）：開始時告訴引擎「在想」（display: omitted 時中間沒有任何字），結束時回到一般的閒置上限
+      const thinkingBlocks = new Set<number>()
       let stop: string | null | undefined
       let category: string | undefined
       for await (const ev of stream) {
         if (ev.type === 'message_start') {
           model = typeof ev.message?.model === 'string' ? ev.message.model : model
           readUsage(ev.message?.usage)
+          yield { type: 'alive' }
+        } else if (ev.type === 'ping') {
+          yield { type: 'alive' }
         } else if (ev.type === 'content_block_start') {
           const b = ev.content_block as RawEvent | undefined
           if (b?.type === 'tool_use') tools.set(ev.index, { id: String(b.id), name: String(b.name), json: '' })
           else if (b?.type === 'fallback' && typeof b.to?.model === 'string') model = b.to.model // 伺服器端的拒絕備援換了模型
+          if (b?.type === 'thinking' || b?.type === 'redacted_thinking') {
+            thinkingBlocks.add(ev.index)
+            yield { type: 'alive', phase: 'thinking' }
+          } else yield { type: 'alive' }
         } else if (ev.type === 'content_block_delta') {
           const d = ev.delta as RawEvent
           if (d.type === 'text_delta' && d.text) yield { type: 'text', text: d.text }
           else if (d.type === 'thinking_delta' && d.thinking) yield { type: 'thinking', text: d.thinking }
           else if (d.type === 'input_json_delta') { const t = tools.get(ev.index); if (t) t.json += d.partial_json ?? '' }
         } else if (ev.type === 'content_block_stop') {
+          if (thinkingBlocks.delete(ev.index)) yield { type: 'alive', phase: 'answer' }
           const t = tools.get(ev.index)
           if (t) {
             tools.delete(ev.index)
@@ -192,7 +216,7 @@ export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet)
         try {
           const mod = await import('@anthropic-ai/sdk')
           const Ctor = (mod.default ?? (mod as unknown as { Anthropic: typeof mod.default }).Anthropic) as typeof Anthropic
-          const client = new Ctor({ apiKey: source.apiKey ?? '', ...(source.baseUrl ? { baseURL: source.baseUrl } : {}), dangerouslyAllowBrowser: true, maxRetries: 0, ...(deps.fetch ? { fetch: deps.fetch } : {}) })
+          const client = new Ctor(anthropicClientOptions(source, deps))
           const page = await client.models.list({ limit: 1000 }, { signal })
           return page.data.map((m) => m.id)
         } catch (e) {

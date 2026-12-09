@@ -187,8 +187,10 @@ describe('不變式 2815：AI 開著，scene_turn 的輸入帶開場的交代（
 
 // =================================================================================================================================
 describe('不變式 2816：提示詞資料與程式的退路都有 <opening> 那一句；版本 0.3.3', () => {
-  it('scene_turn 的預設資料的規則提到 <opening>，版本升到 0.3.3', () => {
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.3')
+  it('scene_turn 的預設資料的規則提到 <opening>，版本升到 0.3.3（之後的版本照樣有）', () => {
+    // 0.3.4（0aq）之後再升版：只要不低於 0.3.3
+    const v = PROMPT_DEFAULTS.version.split('.').map(Number)
+    expect(v[0]! * 1e6 + v[1]! * 1e3 + v[2]!).toBeGreaterThanOrEqual(3_003)
     const task = (PROMPT_DEFAULTS.tasks as Array<Record<string, any>>).find((x) => x.task === 'scene_turn')!
     const framework = ([] as string[]).concat(task.sections.framework)
     expect(framework.some((l) => l.includes('<opening>'))).toBe(true)

@@ -45,7 +45,7 @@ void props
       <span class="df">預設 <b>×1</b></span>
     </div>
     </div>
-    <div class="setrow" :class="{ chg: !st.isDefault('billMult') || !st.isDefault('billRule') }">
+    <div class="setrow bill" :class="{ chg: !st.isDefault('billMult') || !st.isDefault('billRule') }" data-bill-row>
       <span class="nm">每週帳單<Hint>四個快捷的檔位一次設好倍率與下坡的節奏：關閉不結算；寬鬆金額 ×0.5、付不出來只到鎖義體為止；標準每一步間隔 7 天；嚴苛金額 ×1.5、每一步間隔 4 天。選了以後倍率還可以細調（×0～2）。</Hint></span>
       <span class="segs"><button v-for="p in PRESETS" :key="p" type="button" :class="{ on: s.billRule === p }" @click="preset(p)">{{ p }}</button></span>
       <span class="stepper"><button type="button" aria-label="帳單倍率減少" @click="step('billMult', -0.1, 0, 2)">−</button><b>×{{ s.billMult }}</b><button type="button" aria-label="帳單倍率增加" @click="step('billMult', 0.1, 0, 2)">＋</button></span>
@@ -92,6 +92,11 @@ void props
 </template>
 
 <style scoped>
+/* 每週帳單這一列：名字、四個檔位、倍率加減鈕放不下一行時換行，不能超出卡片（0ap U10） */
+.setrow.bill { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); overflow: hidden; }
+.setrow.bill > .nm { flex: 1 1 140px; }
+.setrow.bill > .segs { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }
+.setrow.bill > .stepper { flex: none; }
 .diffs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); }
 .dcard { padding: var(--space-4) var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); font-weight: 800; cursor: pointer; }
 .dcard.on { background: var(--bg-3); box-shadow: inset 0 0 0 2px var(--a); }

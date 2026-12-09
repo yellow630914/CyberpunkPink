@@ -21,7 +21,7 @@ const visible = computed(() => e.eventInline === 0 && (view.value !== null || re
 const sub = computed(() => {
   const parts: string[] = []
   if (view.value && view.value.stage.count > 1) parts.push(`第 ${view.value.stage.index + 1} 段，共 ${view.value.stage.count} 段`)
-  parts.push(deferred.value > 0 ? `還有 ${deferred.value} 件延後的` : '沒有延後的事件')
+  if (deferred.value > 0) parts.push(`還有 ${deferred.value} 件事稍後會回來`)
   return parts.join('・')
 })
 </script>

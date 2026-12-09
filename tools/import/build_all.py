@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from lib import pack  # noqa: E402
+import player_text  # noqa: E402
 
 # 世界書（lore.py、lore_build.py）在 factions 之後：prose.json 的 ref 是「文件:行號」，文件改過、行號跑掉時 lore_build 會報「對不到出處」並失敗（總包這時讀 out/ 現有的 lore_entry.json）；
 # 修法是 lore_reref.py（用章節標題的文字對回現行行號，README「世界書條目」；IMP-33）。
@@ -109,6 +110,10 @@ def compose(out: str) -> dict:
             continue
         content[k] = es
         counts[k] = len(es)
+    # 0at：玩家看得到的文字去掉設計書出處與開發註記（被拿掉的字寫進 out/player_text.devnotes.json）
+    notes: list = []
+    stat = player_text.clean_pack_content(content, notes)
+    player_text.write_devnotes(out, notes, stat)
     p = pack.new_pack('base', '基本世界', 1, 'base', content, adult=True, needs={'format': 1})
     pack.write_pack(os.path.join(out, 'all.pack.json'), p)
     return counts

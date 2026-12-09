@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../../lib/displayName'
 import { computed, ref, watch } from 'vue'
 import Hint from '../../components/Hint.vue'
 import ItemSlot from '../../components/ItemSlot.vue'
@@ -76,7 +77,7 @@ const reason = computed(() => (preview.value ? preview.value.block : '先選要�
           <p class="h">{{ detail.info.bp.name }}的零件<Hint title="換零件">點一個位置，再從右邊選要換上去的零件。換下來的零件回背包（生體的換下來就死）；空的選配槽也可以裝一個。</Hint></p>
           <button v-for="r in rows" :key="r.key" type="button" class="lrow sr" :class="{ on: r.key === rowKey }" :data-swap-row="r.key" @click="rowKey = r.key">
             <ItemSlot :item="r.part ? { id: r.part.id, name: r.part.name, grade: gradeOf(r.part.grade), icon: partIcon(r.type) } : null" :slot-icon="partIcon(r.type)" size="sm" inert />
-            <span class="grow"><b>{{ partTypeName(r.type) }}<template v-if="r.index > 0"> 第 {{ r.index + 1 }} 個</template></b><small>{{ r.part ? `${r.part.name}・${r.part.brand}・${MATERIAL_NAME[r.part.material] ?? r.part.material}` : '空' }}</small></span>
+            <span class="grow"><b>{{ partTypeName(r.type) }}<template v-if="r.index > 0"> 第 {{ r.index + 1 }} 個</template></b><small>{{ r.part ? `${r.part.name}・${brandName(r.part.brand)}・${MATERIAL_NAME[r.part.material] ?? r.part.material}` : '空' }}</small></span>
             <span class="tag" :class="{ warn: r.required && !r.part }">{{ r.required ? '必要' : '選配' }}</span>
           </button>
         </template>

@@ -37,6 +37,7 @@ import { blankState } from '../core/state/blank'
 import { newRunId } from '../core/state/run'
 import type { CommitTx } from '../core/state/commit'
 import { commitAtomic, commitReport, commitReportAll } from '../core/state/commit'
+import { foldedInto } from '../core/state/fold'
 import { sanitizeRules } from '../core/state/saveRules'
 import { clone, readGuard, replaceInPlace } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
@@ -1648,6 +1649,8 @@ export class Game {
     const r = at >= 0 ? this.state.reports[at] : undefined
     if (!r || (p.chain !== undefined && r.chain !== p.chain) || (p.expect !== undefined && (r.narration?.text ?? '') !== p.expect)) {
       this.live.delete(p.key)
+      // 那一份在寫的時候被一段活動的結束收掉了（例：戰鬥最後一回合的小段還在寫，戰鬥就結束了）：正文不寫，用掉的 token 照樣記到收它的那一份（待修 #24；dev/adr/0087 第六節）
+      if (!r && p.usage) this.usageToFolder(p.report, p.usage)
       this.probe.emit('shell/game', 'text.live_drop', { report: p.report, reason: 'gone' })
       return void this.emitLive()
     }
@@ -1683,6 +1686,17 @@ export class Game {
     // 自動插圖只看有正文的報告：第一次有正文時再問一次
     if (!e.hadText && p.text !== undefined) this.images.observe([this.state.reports[at]!])
     this.emitLive()
+  }
+
+  /** 被收掉的那一份（id）的用量加到收它的那一份（foldedInto；找不到就不記）。只加 usage，不動正文。 */
+  private usageToFolder(id: string, usage: TokenTally): void {
+    const into = foldedInto(this.state, id)
+    if (!into) return
+    try {
+      commitAtomic(this.k, this.state, (tx) => this.k.changes.applyAll(tx.work, [{ op: 'narration', report: into.id, usage: clone(usage) }]))
+    } catch {
+      // 用量記不上去不影響遊戲（只是統計）
+    }
   }
 
   /**

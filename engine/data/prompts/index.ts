@@ -84,7 +84,7 @@ export const PROMPT_SAMPLES: Record<string, unknown[]> = Object.fromEntries(SAMP
 
 /** 每一批資料的出處（JSON 不能寫註解，所以寫在這裡；「暫定」是規格有要點、程式還沒有的，照 PROMPTS 13.4 節先寫一版）。 */
 export const PROMPT_SOURCES: Record<string, string> = {
-  version: 'PROMPTS 13.4 節：預設的版本號；第一版 0.1.0，PROMPT_HISTORY 是空的；0.2.0 加五個填表任務、intent:pr_move、各任務的 recipe、relate 的 general（M7-ai-wiring-data）；0.3.2 成人場景收尾的五個任務（reward、relate 的 scene 段，sex_record、sink、tendency 的 execution）加 <said> 那一句（待修 0ae；dev/adr/0084）；0.3.3 scene_turn 的規則加 <opening>（開場的交代）那一句（待修 0o）',
+  version: 'PROMPTS 13.4 節：預設的版本號；第一版 0.1.0，PROMPT_HISTORY 是空的；0.2.0 加五個填表任務、intent:pr_move、各任務的 recipe、relate 的 general（M7-ai-wiring-data）；0.3.2 成人場景收尾的五個任務（reward、relate 的 scene 段，sex_record、sink、tendency 的 execution）加 <said> 那一句（待修 0ae；dev/adr/0084）；0.3.3 scene_turn 的規則加 <opening>（開場的交代）那一句（待修 0o）；0.3.4 scene_gate 的規則改寫（會問到表示前提成立，沒有具體的原因就進；待修 #30）、reward 的 framework 加 <people> 與整數那一點（待修 #23；dev/adr/0087）',
   'shared/hard': 'PROMPTS 第 4 節的表（H1～H4、H6～H17；H5 是引擎常數，不寫）改寫成給模型看的一兩句；H16、H17 搬自 promptset.ts 的 HARD_CODE_TEXT 改寫',
   'shared/limits': 'PROMPTS 第 8 節；鍵是 versions.ts 的十二個 CONTENT_TAGS 加內容自己的 restraint、public、contract（ui/src/lib/engineView.ts 的 FILTER_TAGS）；句子（暫定）是白話的「不寫什麼」，不點題材的 id 與名字（不變式 334）',
   'shared/blocks.city': 'PROMPTS 6.1 節（城市總覽、用語對照、感覺的詞彙三條，1,500 字以內）；內容照 WORLD 第 1、5、7 節與 PROMPTS 6.5 節的表（暫定的字）',

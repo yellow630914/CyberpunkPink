@@ -43,6 +43,27 @@ export function lifeDialogOf(useId: string): LifeDialog | null {
   return null
 }
 
+/**
+ * 「這裡」列的睡一覺與喘口氣（引擎的 rest.sleep、rest.breath）：點了直接做，不再先開休息視窗讓人再按一次（0ap U18）。
+ * 睡在哪由引擎問：不指定睡處時引擎照站的位置挑（自己的住處、有床位的設施、露宿）。休息視窗仍可從工具列的「休息」打開（要選睡處、租房、看回復率的時候）。
+ */
+export function quickRestOf(useId: string): 'sleep' | 'breath' | null {
+  return useId === 'rest.sleep' ? 'sleep' : useId === 'rest.breath' ? 'breath' : null
+}
+/** 直接睡或喘口氣；做不成顯示引擎的原因。回傳有沒有做成 */
+export async function runQuickRest<R extends { status: string; reason?: string }>(
+  kind: 'sleep' | 'breath',
+  rest: { sleep: () => Promise<R>; breath: () => Promise<R> },
+  say: (text: string, kind?: 'info' | 'warn') => void,
+  summaryOf: (r: R) => string | undefined,
+): Promise<boolean> {
+  const r = await (kind === 'sleep' ? rest.sleep() : rest.breath())
+  const why = failText(r, kind === 'sleep' ? '現在睡不了。' : '現在喘不了口氣。')
+  if (why) { say(why, 'warn'); return false }
+  say(summaryOf(r) ?? (kind === 'sleep' ? '睡了一覺。' : '喘了口氣。'))
+  return true
+}
+
 /** 格子上的「送修構裝體」「自己修構裝體」「原廠修構裝體」（引擎的 deck.body_repair:shop|self|factory:<構裝體 id>）；不是這一類是 null */
 export function bodyRepairUse(useId: string): { how: 'shop' | 'self' | 'factory'; id: string } | null {
   const m = /^deck\.body_repair:(shop|self|factory):(.+)$/.exec(useId)

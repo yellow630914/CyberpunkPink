@@ -80,6 +80,7 @@
 - 自動模式再加 `intent` 與 `text`（M5-core-ai；判讀與文字槽的通用任務）：`intent` 每一欄回 `<input>.fields` 清單的第一個（那一欄要挑 min 個就挑前 min 個）；`text` 每一欄回固定的一句 `AUTO_TEXT`（超過上限就截短；有 `lines` 的欄回句數下限那麼多句）。十種對抗模式對這兩個任務也有意義：`bad_json`、`over_cap`（挑太多／超長）、`unknown_id`（判讀：清單以外的值）、`missing_field`、`extra_field`（文字槽：夾帶 `viewers`、`heat` 數字欄位）、`refusal`、`timeout`、`stream_break`；`asked_mismatch` 與 `no_covered` 對它們不適用（回合格的）。名字不在清單裡這種對抗要看遊戲裡的角色，用自己的劇本（`byTask.text`）。劇本的回應可以帶 `delayMs`，讓背景的任務在途中停一下（測讀檔、回退、同一格排隊）。
 - 記錄每一次收到的請求，讓測試檢查請求裡有沒有 `<results>`、`<previous_error>` 等；請求的 `adult` 欄位記下它走的是不是成人路由。
 - **照真的服務商擋 schema**（0an；dev/adr/0086；`strictSchema`，預設開）：`supports.structured` 是 true 時，請求帶的 schema 不合 `outputSchemaProblems`（每一層 object 要 `additionalProperties: false` 等，PROMPTS 2.13「結構化輸出的 schema」）就丟 `bad_request`，和真的 Anthropic 回 400 一樣；請求照樣記下、劇本不用掉。只有要測「寫壞的 schema」以外的事又非送壞 schema 不可時才傳 `strictSchema: false`。真的服務商在這時會當場改「只回 JSON」重送一次（`ui/src/ai/providers/common.ts` 的 `withSchemaFallback`），假的服務商不重送：引擎這一層看到的就是 `bad_request`。
+- **0aq 的兩處**（dev/adr/0087）：對抗模式 `missing_field` 對 `reward` 改成拿掉 `kind`（`{ items: [{ amount: 5, from: { source: 'degree' } }] }`）：拿掉 `from` 現在會在驗證前被補成 degree，不再是壞掉的例子。測試要模擬真的服務商的 `alive` 事件（模型在想、沒有字）時，自己包一層 Provider，在 `request` 裡先 `yield { type: 'alive', phase: 'thinking' }` 再交給假的服務商（例：`engine/tests/shell/0aq-ai-quality.test.ts` 的 #32）；假的服務商自己不送 alive。
 
 ## 4. 種子重播
 - 測試失敗時把種子、初始狀態的建構方式與輸入序列存成 `engine/tests/fixtures/repro/<id>.json`。

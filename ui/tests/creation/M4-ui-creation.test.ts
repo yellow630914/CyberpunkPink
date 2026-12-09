@@ -17,6 +17,7 @@ import { NO_BRIDGE_NOTE } from '@engine/src/features'
 import { NO_BRIDGE_ABILITY } from '@engine/src/features'
 import { NEEDS_TEACHER } from '@engine/src/features/abilities'
 import { useEngine } from '../../src/stores/engine'
+import { fmt as fmtMoney } from '../../src/lib/price'
 import { mountHeadless } from '../helpers/headlessMount'
 import { demoPack, withDemoOrigins } from '../../src/data/demo'
 import { rulesFromUi } from '../../src/lib/engineView'
@@ -314,7 +315,9 @@ describe('第 9 步：錢與裝備', () => {
     expect(kit).toEqual(expect.arrayContaining(['it_wear_hive', 'it_d2d2de', 'it_ammo_std']))
     const html = clean(await render(pinia, GearStep, { draft: d, gear: d.gear }))
     expect(text(html)).toContain(`剩 ${s.gear.left}／${s.gear.total}`)
-    expect(text(html)).toContain(`C$${s.gear.cash}`)
+    // 開局的現金拆成基本、義體換的、裝備換的與合計（0ap U8；數字照 fmt 加千分位）
+    for (const n of [s.money.base, s.money.cyber, s.money.gear, s.money.total]) expect(text(html)).toContain(fmtMoney(n))
+    expect(html).toContain('data-sm-total')
     expect(html).toContain('data-owned-kit')
     expect(html.indexOf('data-owned-kit')).toBeLessThan(html.indexOf('data-owned-pick'))
     // 日常服裝已經有了：清單上的外套標「已經有」，指到白給的那一套

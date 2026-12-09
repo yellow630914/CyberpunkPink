@@ -30,6 +30,7 @@ block
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -75,6 +76,55 @@ def _bullets_after(doc, h, label_re: str) -> tuple[list[str], int] | None:
                     break
             return out, n
     return None
+
+
+def _strip_paren(s: str, start: int) -> int:
+    """s[start] 是左括號；回傳配對的右括號之後的位置（括號可以巢狀）。"""
+    depth = 0
+    for i in range(start, len(s)):
+        if s[i] in '（(':
+            depth += 1
+        elif s[i] in '）)':
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return len(s)
+
+
+def split_dev_notes(bullets: list[str]) -> tuple[list[str], list[str]]:
+    """區域規則的條目：玩家看的話與開發註記分開（0ar；區的欄位表沒有開發欄，註記寫到 out/district.devnotes.json）。
+
+    開發註記的三種寫法：
+    - 括號「（資料：……）」（括號可巢狀）整段；
+    - 「數值（暫定，……）：」起到條目結尾（含後面的「（EVENTS 2.2、2.4 節）」）；
+    - 整條以「沿用 ElondiaRPG」開頭的（引擎的光線規則怎麼接，不是給玩家的說明）。
+    另外去掉括號裡只有「規格名＋第 N 節」的出處引用。
+    """
+    player: list[str] = []
+    dev: list[str] = []
+    for b in bullets:
+        if b.startswith('沿用 ElondiaRPG'):
+            dev.append(b)
+            continue
+        t = b
+        m = re.search(r'數值（暫定[^）]*）[：:]', t)
+        if m:
+            dev.append(t[m.start():])
+            t = t[:m.start()]
+        while True:
+            m = re.search(r'\s*（資料：', t)
+            if not m:
+                break
+            op = t.index('（', m.start())
+            end = _strip_paren(t, op)
+            dev.append(t[op:end])
+            t = t[:m.start()] + t[end:]
+        refs = re.findall(r'\s*（[A-Z_]{3,}[^（）]{0,12}?(?:第\s*[\d.]+\s*節|[\d.]+\s*節)）', t)
+        for ref in refs:
+            dev.append(ref.strip())
+            t = t.replace(ref, '', 1)
+        player.append(t.strip())
+    return player, dev
 
 
 def parse_market(doc, hs) -> tuple[dict, list]:
@@ -163,6 +213,7 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
                     secu[did] = (clean(r.by['治安']), clean(r.by['主場風格']), r.line)
     # 各區那一節的文字
     texts: dict[str, dict] = {}
+    devnotes: dict[str, dict] = {}
     for h in dh:
         if h.level != 2:
             continue
@@ -176,7 +227,10 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
                 tx[field] = (clean(r[0]), r[1])
         b = _bullets_after(ddoc, h, '區域規則')
         if b:
-            tx['customs'] = ('\n'.join(clean(x) for x in b[0]), b[1])
+            pl, dv = split_dev_notes([clean(x) for x in b[0]])
+            tx['customs'] = ('\n'.join(pl), b[1])
+            if dv:
+                devnotes[did] = {'customs': dv, 'src': mk_src('DISTRICTS', h.text, b[1])}
         texts[did] = tx
     market, mun = parse_market(tdoc, th)
     unresolved += mun
@@ -282,7 +336,8 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
                 unresolved.append(unres('block', bid, 'dict-miss', bsrc[bid]['line'], f'{fid} {nm}', 'facility_names 沒有這個名字，寫 `landmark`（AS6 沒有功能的地方，近似）'))
             if ty == 'landmark' and f'{bid}/{fid}' in workplaces:
                 ty = 'workplace'
-            item = {'type': ty, 'name': nm}
+            # 0ar：名字不帶分類（「主角的單位（一級據點）」→「主角的單位」）；字典照原文查，上面已查完
+            item = {'type': ty, 'name': re.sub(r'（[零一二三四五]級據點）\s*$', '', nm)}
             fp = fixer_places.get(f'{bid}/{fid}')
             if fp:
                 item['npc'] = fp['npc']
@@ -320,7 +375,7 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
     for did in dist:
         pass
     return {'districts': entries, 'dsrc': dsr, 'blocks': allb, 'bsrc': bsrc, 'unresolved': unresolved, 'step_line': step_line,
-            'text_lines': {d: {k: v[1] for k, v in t.items()} for d, t in texts.items()},
+            'devnotes': devnotes, 'text_lines': {d: {k: v[1] for k, v in t.items()} for d, t in texts.items()},
             'secu_lines': {d: v[2] for d, v in secu.items()}, 'market_lines': {d: v[1] for d, v in market.items()}}
 
 
@@ -334,6 +389,8 @@ def main(argv=None) -> int:
     dv = validate('district', r['districts'], dsrc)
     bv = validate('block', r['blocks'], r['bsrc'])
     write_out('district', dv, [u for u in r['unresolved'] if u['kind'] == 'district'], TOOL, a.out)
+    with open(os.path.join(a.out, 'district.devnotes.json'), 'w', encoding='utf-8') as fh:
+        json.dump({'note': '區域規則裡的開發註記（0ar：玩家看的 customs 已拿掉這些；出處照各筆的 src）', 'districts': r['devnotes']}, fh, ensure_ascii=False, indent=2)
     write_out('block', bv, [u for u in r['unresolved'] if u['kind'] == 'block'], TOOL, a.out)
     print(f'district：{len(dv["entries"])} 筆（沒過欄位表 {len(dv["rejected"])}）；block：{len(bv["entries"])} 筆（街區 {sum(1 for e in bv["entries"] if e["kind"] == "block")}、橋接區 {sum(1 for e in bv["entries"] if e["kind"] == "bridge")}；沒過 {len(bv["rejected"])}）')
     return 0

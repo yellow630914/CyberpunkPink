@@ -64,7 +64,7 @@ describe('不變式 2791：手機地圖分頁底下固定一條最新日誌（0a
     expect(mainSrc).toContain("v-if=\"mobileTab === 'map' && stripLine\"")
     expect(mainSrc).toContain("@click=\"mobileTab = 'log'\"")
     expect(mainSrc).toContain('.mtabs, .logstrip { display: none; }')
-    const strip = mainSrc.slice(mainSrc.indexOf('.logstrip { display: flex'), mainSrc.indexOf('.mtabs { display: grid'))
+    const strip = mainSrc.slice(mainSrc.indexOf('.logstrip { position: relative'), mainSrc.indexOf('.mtabs { position: relative'))
     expect(strip).toContain('var(--bg-term)')
     expect(strip).not.toMatch(/#[0-9a-fA-F]{3,6}\b/)
   })

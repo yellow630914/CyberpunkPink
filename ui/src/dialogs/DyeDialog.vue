@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../lib/displayName'
 import { computed, reactive, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
@@ -24,7 +25,7 @@ interface Target { uid: string; name: string; sub: string; grade: number; icon: 
 const targets = computed<Target[]>(() => {
   const made = eng.craft.products().flatMap((stack) => {
     const d = eng.craft.detail(stack)
-    return d && d.info.bp.kind !== 'cyberware' ? [{ uid: stack.data!.uid as string, name: d.info.bp.name, sub: d.info.bp.brand, grade: d.info.bp.grade, icon: bpIcon(d.info.bp.kind), skin: false }] : []
+    return d && d.info.bp.kind !== 'cyberware' ? [{ uid: stack.data!.uid as string, name: d.info.bp.name, sub: brandName(d.info.bp.brand), grade: d.info.bp.grade, icon: bpIcon(d.info.bp.kind), skin: false }] : []
   })
   const skins = (eng.deck.view()?.skins ?? []).map((s) => ({ uid: s.item, name: s.name, sub: s.worn ? 'SKIN・穿著' : 'SKIN', grade: 1, icon: 'ic-skin', skin: true }))
   // 替夥伴染（關係詳情的穿著區打開）：只有他身上的那一件（uid 與名字由呼叫的人給；顏色、價錢、能不能染是引擎的 dyeDraft，帶 actor）

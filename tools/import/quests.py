@@ -49,6 +49,15 @@ class Held(Exception):
     pass
 
 
+def _clean_title(text: str) -> str:
+    """任務線的標題：拿掉結尾括號裡的系列 id（0ar；玩家不看內部 id）。
+    「蜂巢的開場（org_hive_）」→「蜂巢的開場」；「第一週（org_week1_，新手教學的第二段）」→「第一週（新手教學的第二段）」。"""
+    t = text.replace('`', '').strip()
+    t = re.sub(r'（\s*[a-z][a-z0-9]*_[a-z0-9_]*\s*）\s*$', '', t)
+    t = re.sub(r'（\s*[a-z][a-z0-9]*_[a-z0-9_]*\s*[，,]\s*', '（', t)
+    return t.strip()
+
+
 def _src(p: dict, where: str) -> dict:
     return {**p, 'text': (where + ' ' + p['text']).strip()}
 
@@ -860,7 +869,7 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
         raise Held('沒有系列 id')
     if prefix not in LINE_OF:
         probs.append(prob('dict-miss', qid, f'前綴「{prefix}」不在 DATA 14.2 的線分組'))
-    e: dict = {'id': qid, 'title': re.sub(r'（`[^`]+`）\s*$', '', head.text).strip().replace('`', '')}
+    e: dict = {'id': qid, 'title': _clean_title(head.text)}
     sm = sec.fields.get('一句話')
     if sm:
         e['summary'] = sm[1]

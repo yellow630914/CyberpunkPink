@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { factionName } from '../../lib/displayName'
 import { computed, ref } from 'vue'
 import Hint from '../../components/Hint.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
@@ -35,7 +36,7 @@ function dissect(key: string) {
         <span class="grow">
           <b>{{ o.name }}<template v-if="o.human">（人）</template></b>
           <small v-if="o.items.length">可能拆到：{{ o.items.map((i) => i.name).join('、') }}</small>
-          <small>代價：{{ o.sink > 0 ? `沉溺 +${o.sink}` : '沒有沉溺' }}<template v-if="o.hostility">；{{ o.hostility.faction }}的敵對值 +{{ o.hostility.amount }}</template>・{{ minutesText(DISSECT_MINUTES) }}</small>
+          <small>代價：{{ o.sink > 0 ? `沉溺 +${o.sink}` : '沒有沉溺' }}<template v-if="o.hostility">；{{ factionName(o.hostility.faction) }}的敵對值 +{{ o.hostility.amount }}</template>・{{ minutesText(DISSECT_MINUTES) }}</small>
         </span>
         <ReasonButton data-sfx="confirm" sm pri :reason="o.block" data-dissect-go @go="dissect(o.key)">解剖</ReasonButton>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../../lib/displayName'
 import { computed, reactive, ref, watch } from 'vue'
 import GradeBadge from '../../components/GradeBadge.vue'
 import Hint from '../../components/Hint.vue'
@@ -105,7 +106,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
         <div v-if="!list.length" class="empty-note" data-no-bp>還沒有會做的設計圖。買一張授權書或拆一件成品就會了。</div>
         <button v-for="b in list" :key="b.id" type="button" class="lrow bpr" :class="{ on: b.id === bpId }" :data-bp="b.id" @click="pickBp(b.id)">
           <ItemSlot :item="{ id: b.id, name: b.name, grade: gradeOf(b.grade), icon: bpIcon(b.kind) }" size="sm" inert />
-          <span class="grow"><b :style="{ color: `var(--g${gradeOf(b.grade)})` }">{{ b.name }}</b><small>{{ KIND_NAME[b.kind] ?? b.kind }}・{{ b.brand }}</small></span>
+          <span class="grow"><b :style="{ color: `var(--g${gradeOf(b.grade)})` }">{{ b.name }}</b><small>{{ KIND_NAME[b.kind] ?? b.kind }}・{{ brandName(b.brand) }}</small></span>
           <GradeBadge :grade="gradeOf(b.grade)" />
         </button>
         <template v-if="licences.length">
@@ -123,7 +124,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
           <div class="bph">
             <ItemSlot :item="{ id: preview.blueprint.id, name: preview.blueprint.name, grade: gradeOf(preview.blueprint.grade), icon: bpIcon(preview.blueprint.kind) }" size="md" inert />
             <div>
-              <div class="k">設計圖・{{ KIND_NAME[preview.blueprint.kind] ?? preview.blueprint.kind }}・{{ preview.blueprint.brand }}</div>
+              <div class="k">設計圖・{{ KIND_NAME[preview.blueprint.kind] ?? preview.blueprint.kind }}・{{ brandName(preview.blueprint.brand) }}</div>
               <h3 :style="{ color: `var(--g${gradeOf(preview.blueprint.grade)})` }">{{ preview.blueprint.name }}</h3>
               <div class="chips"><GradeBadge :grade="gradeOf(preview.blueprint.grade)" /><span class="tag">零件上限同級，高一級算超規</span></div>
             </div>
@@ -140,7 +141,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
               <ItemSlot :item="{ id: p.id, name: p.name, grade: gradeOf(p.grade), icon: partIcon(s.type) }" size="sm" inert />
               <span class="grow">
                 <b :style="{ color: `var(--g${gradeOf(p.grade)})` }">{{ p.name }}</b>
-                <small>{{ p.brand }}・{{ MATERIAL_NAME[p.material] ?? p.material }}<template v-if="p.unreg">・未登錄</template></small>
+                <small>{{ brandName(p.brand) }}・{{ MATERIAL_NAME[p.material] ?? p.material }}<template v-if="p.unreg">・未登錄</template></small>
                 <small v-if="p.problems.length" class="warn-t">{{ p.problems.join('') }}</small>
                 <small v-else-if="p.overspec" class="warn-t" data-overspec-tag>超規</small>
                 <small v-if="p.stock" data-picked-stock>{{ p.stock }}</small>

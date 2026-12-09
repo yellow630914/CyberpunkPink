@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import KnobRow from './KnobRow.vue'
-import MoneyTag from '../MoneyTag.vue'
+import StartMoney from './StartMoney.vue'
 import OwnedList from './OwnedList.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
@@ -118,8 +118,7 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
       </div>
       <aside class="panel cut pad side">
         <div class="kv"><span>裝備點數</span><b data-left>剩 {{ summary.gear.left }}／{{ summary.gear.total }}</b></div>
-        <div class="kv"><span>沒花完換的現金</span><b data-cash>C${{ summary.gear.cash }}</b></div>
-        <div class="kv"><span>起始的錢（含義體點數換的）</span><b data-money><MoneyTag kind="cash" :amount="summary.money.total" /></b></div>
+        <StartMoney :money="summary.money" />
         <OwnedList :owned="owned" />
         <p class="h">已選</p>
         <div v-if="!chosen.length" class="empty-note">還沒選。點左邊的物品加進來。</div>

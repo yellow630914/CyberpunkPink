@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tidyTitle } from '../lib/displayName'
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
@@ -59,8 +60,8 @@ const leave = () => go(() => eng.quest.leave())
 </script>
 
 <template>
-  <aside v-if="badge" class="qbadge" data-quest-wait-badge aria-live="polite"><i class="spin" aria-hidden="true" /><span>任務等待中：{{ badge.title }}</span></aside>
-  <Dialog v-if="mode" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :title="mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title" :sub="sub" size="md"
+  <aside v-if="badge" class="qbadge" data-quest-wait-badge aria-live="polite"><i class="spin" aria-hidden="true" /><span>任務等待中：{{ tidyTitle(badge.title) }}</span></aside>
+  <Dialog v-if="mode" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :title="tidyTitle(mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title)" :sub="sub" size="md"
     @close="closedResult = result!.seq">
     <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完才能做別的事；不想現在做，按「先放著」，任務點會一直開著。灰掉的選項會寫為什麼選不了。</Hint></template>
 

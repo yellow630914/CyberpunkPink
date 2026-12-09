@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../lib/displayName'
 import { computed, ref } from 'vue'
 import type { WindowInput, WindowOption } from '@engine/src/features/unreg'
 import Hint from './Hint.vue'
@@ -51,7 +52,7 @@ async function go() {
     <p class="h">勢力的窗口<Hint title="固定窗口">好感到門檻、手上有一個那個勢力（或它的首領）欠你的大人情，可以換一件未登錄零件：等級是窗口的上限，牌子是那個勢力的。每個勢力只能換一次；換了之後大人情少一個。</Hint></p>
     <div v-for="r in rows" :key="r.faction" class="wrow" :class="{ 'is-unavailable': r.blocks.length > 0 }" :data-window="r.faction">
       <div class="head">
-        <span class="grow"><b>{{ r.name }}</b><small data-window-favor>好感 {{ r.favor }}／{{ r.favor_need }}・給的是 {{ r.grade }} 級（牌子 {{ r.brand }}）<template v-if="r.used">・已經換過了</template></small></span>
+        <span class="grow"><b>{{ r.name }}</b><small data-window-favor>好感 {{ r.favor }}／{{ r.favor_need }}・給的是 {{ r.grade }} 級（牌子 {{ brandName(r.brand) }}）<template v-if="r.used">・已經換過了</template></small></span>
         <ReasonButton sm pri :reason="r.blocks.length ? r.blocks.join('') : null" data-window-open @go="start(r)">換一件未登錄零件</ReasonButton>
       </div>
       <small v-for="(b, i) in r.blocks" :key="i" class="why" data-window-block>{{ b }}</small>

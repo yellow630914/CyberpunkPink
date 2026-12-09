@@ -319,13 +319,15 @@ describe('收尾的 reward：每一筆要有依據，再過效果登錄表（AI 
     ['不是物件', 'x', /reward\.items：要是一個陣列/],
     ['items 不是陣列', { items: {} }, /reward\.items/],
     ['項目不是物件', { items: [1] }, /reward\.items\[0\]：要是一個物件/],
-    ['沒有依據', { items: [{ kind: 'cash', amount: 5 }] }, /\.from：每一筆都要有依據/],
-    ['依據的 source 不是字串', { items: [{ kind: 'cash', amount: 5, from: { source: 3 } }] }, /\.from：每一筆都要有依據/],
-    ['source 不認得', { items: [{ kind: 'cash', amount: 5, from: { source: 'dream' } }] }, /from\.source：只能是 settle 或 log/],
-    ['log 沒有引句', { items: [{ kind: 'cash', amount: 5, from: { source: 'log' } }] }, /from\.quote：依據的那段字沒有出現/],
+    // 沒寫依據、source 不是字串、不認得的 source 而沒有引句：驗證前補成 settle（待修 #23；dev/adr/0087 第三節），見下一條
+    ['source 不認得、引句哪裡都找不到', { items: [{ kind: 'cash', amount: 5, from: { source: 'dream', quote: '她送了我一把劍' } }] }, /from\.source：「dream」不是合法的來源，只能是 settle 或 log/],
+    ['log 沒有引句', { items: [{ kind: 'cash', amount: 5, from: { source: 'log' } }] }, /from\.quote：依據的那段字（沒有寫）沒有出現/],
     ['引句是空白', { items: [{ kind: 'cash', amount: 5, from: { source: 'log', quote: '   ' } }] }, /from\.quote/],
     ['引句不在摘要裡', { items: [{ kind: 'cash', amount: 5, from: { source: 'log', quote: '她送了我一把劍' } }] }, /from\.quote/],
   ]
+  it('沒寫依據、source 不是字串、不認得的 source 而沒有引句：驗證前補成 settle，照收（待修 #23）', () => {
+    for (const from of [undefined, { source: 3 }, { source: 'dream' }]) expect(run({ items: [{ kind: 'cash', amount: 5, ...(from ? { from } : {}) }] }).ok, JSON.stringify(from)).toBe(true)
+  })
   for (const [what, raw, re] of bad) {
     it(`${what}：不收`, () => {
       const r = run(raw)

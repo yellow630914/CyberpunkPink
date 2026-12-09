@@ -30,6 +30,7 @@ sys.path.insert(0, HERE)
 
 from lib import md, pack, part_attrs, pending, refs, schema  # noqa: E402
 from lib.style_ids import style_id  # noqa: E402
+from world_common import strip_dev_refs  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/gear/ITEMS.md'
@@ -930,7 +931,7 @@ def do_item(c: Ctx, row: Row) -> None:
             e['category'] = cat
         effect = txt(row.get('效果', '外觀'))
         if row.get('效果'):
-            e['desc'] = effect
+            e['desc'] = strip_dev_refs(effect)
         if gs:
             e['grade'] = gs[i]
         if prices and prices[i] is not None:
@@ -983,7 +984,7 @@ def do_drone(c: Ctx, row: Row, state: dict) -> None:
     name = head(row.get('設計圖'))
     kind = txt(row.get('型號 kind')).strip('`')
     grade = lead_num(row.get('等級'))
-    desc = txt(row.get('說明'))
+    desc = strip_dev_refs(txt(row.get('說明')))
     last = state.setdefault('drone_desc', {})
     if desc.startswith('同上') and last.get('v'):
         desc = last['v']
@@ -1246,7 +1247,7 @@ def do_quickhack(c: Ctx, row: Row) -> None:
     if b:
         e['brand'] = b
     if row.get('效果'):
-        e['desc'] = txt(row.get('效果'))
+        e['desc'] = strip_dev_refs(txt(row.get('效果')))
     tg = txt(row.get('對象')).strip('`').strip()
     if tg:
         e['target'] = tg
@@ -1545,7 +1546,7 @@ def do_vehicle_mod(c: Ctx, row: Row) -> None:
         else:
             c.u('vehicle_mod', sid, 'dict-miss', row.line, cl, '限定的類有詞不是 機車、汽車、浮空車，classes 不寫')
     if txt(row.get('說明')):
-        e['desc'] = txt(row.get('說明'))
+        e['desc'] = strip_dev_refs(txt(row.get('說明')))
     c.add('vehicle_mod', e, row)
 
 

@@ -61,7 +61,8 @@ export function markerLayout(markers: QuestMarker[], here: { map: string; sheet:
 }
 
 /** 一個標記的一行字：「開頭：標題」「回報：標題」 */
-export const markerText = (m: QuestMarker): string => `${m.role === 'start' ? '開頭' : '回報'}：${m.title}`
+/** 標題的整理（拿掉 id 括號、巢狀引號，0ao）由呼叫的元件傳 displayName 的 tidyTitle 進來：這個 lib 只有型別匯入 */
+export const markerText = (m: QuestMarker, tidy: (t: string) => string = (t) => t): string => `${m.role === 'start' ? '開頭' : '回報'}：${tidy(m.title)}`
 
 // ---- 日誌 ----
 

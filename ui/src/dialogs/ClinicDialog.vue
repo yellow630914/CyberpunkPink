@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { slotName } from '../lib/gearView'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { SurgeonKind } from '@engine/src/features/cyberware'
 import Dialog from '../components/Dialog.vue'
@@ -185,7 +186,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
           <div v-if="!bag.length" class="empty-note">背包裡沒有可以裝的義體。</div>
           <button v-for="b in bag" :key="b.uid" type="button" class="lrow" :class="{ on: pickUid === b.uid }" :data-bag="b.uid" @click="pickUid = b.uid">
             <ItemSlot :item="slotItemOf(b, b.slot && b.slot in PART_UI ? PART_UI[b.slot as PartId].icon : undefined)" size="sm" inert />
-            <span class="grow"><b>{{ b.name }}</b><small>{{ b.kind === 'bridge' ? '橋（換橋）' : b.kind === 'deck' ? '甲板（腦部）' : b.slot }}</small></span>
+            <span class="grow"><b>{{ b.name }}</b><small>{{ b.kind === 'bridge' ? '橋（換橋）' : b.kind === 'deck' ? '甲板（腦部）' : slotName(b.slot ?? '') }}</small></span>
           </button>
         </section>
         <section class="stack">

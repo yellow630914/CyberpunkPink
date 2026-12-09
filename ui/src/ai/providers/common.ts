@@ -55,7 +55,8 @@ export async function* withSchemaFallback(
   const structured = !unstructured.has(key)
   let yielded = false
   try {
-    for await (const ev of run(structured)) { yielded = true; yield ev }
+    // alive（待修 #32）不算收到東西：只是連線還活著
+    for await (const ev of run(structured)) { if (ev.type !== 'alive') yielded = true; yield ev }
     return
   } catch (e) {
     const err = classify(e)

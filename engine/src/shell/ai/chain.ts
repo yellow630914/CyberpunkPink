@@ -14,6 +14,7 @@ import type { Kernel } from '../../core/kernel'
 import { commitTurn } from '../../core/action/turn'
 import { clone } from '../../core/util/clone'
 import type { AiErrorKind } from './provider'
+import { aiErrorText } from './provider'
 import type { AiSettings } from './settings'
 import type { AttemptLog, TaskEnv, TaskRegistry, TaskStreamEvent } from './tasks'
 import { runTask, usageOfAttempts } from './tasks'
@@ -206,6 +207,16 @@ export const STEP_NAMES: Readonly<Record<string, string>> = {
   judge: '判斷成不成功', reward: '算獎勵', relate: '算關係', scene_gate: '要不要進場景', narrate: '寫正文', polish: '潤色',
   scene_turn: '對方怎麼做', scene_talk: '這句話說得怎樣', sex_record: '記下這一場', sink: '算沉溺', tendency: '算傾向', design_part: '設計零件',
   apply: '套用',
+}
+
+/**
+ * 問了 AI 而沒成、自動走了退路的那一步在日誌留的一行（報告的 clamps；待修 #23，dev/adr/0087 第四節）。path 是 chain.<步驟的 id>，from 是錯誤的分類，to 是 rules。
+ * 白話：不出現欄位名稱與硬規則編號。
+ */
+export function fallbackNotice(name: string, s: Pick<StepRecord, 'id' | 'error'>): ClampNote {
+  const kind = s.error?.kind ?? 'code'
+  const why = kind === 'format' || kind === 'validation' ? 'AI 交回來的格式試了幾次都不對' : kind === 'refusal' ? 'AI 拒絕回答' : kind === 'timeout' ? 'AI 等太久沒有回應' : `AI 沒有成功（${kind === 'code' ? '程式錯誤' : aiErrorText(kind)}）`
+  return { path: `chain.${s.id}`, from: kind, to: 'rules', notice: `「${name}」${why}，這一步照規則處理。` }
 }
 
 /** 一步的白話名字（見 STEP_NAMES）。tasks 給的話，表裡沒有的 AI 步驟用任務的 name。 */
@@ -505,6 +516,9 @@ export class ChainRun {
     const draft = this.def.apply(this.ctx)
     apply.status = 'done'
     draft.chain = this.id
+    // 問了 AI 而沒成、自動走了退路的步驟（待修 #23；dev/adr/0087 第四節）：日誌留一行讓玩家知道（不是 AI 關著、也不是玩家按了用規則代替）
+    const fellBack = this.steps.filter((s) => s.kind === 'ai' && s.status === 'fallback' && s.error && !s.byRules && !this.tail.has(s.id))
+    if (fellBack.length > 0) draft.clamps = [...(draft.clamps ?? []), ...fellBack.map((s) => fallbackNotice(this.stepName(s.id), s))]
     // 套用之前每一步的思考（判定、算回報、進不進場景……）跟著報告存（ReportNarration.thinking.judge）；沒有思考就沒有這個鍵
     const judge = this.thinkingOf((s) => !this.tail.has(s.id))
     if (judge !== undefined) draft.narration = { ...draft.narration, thinking: { ...draft.narration?.thinking, judge } }

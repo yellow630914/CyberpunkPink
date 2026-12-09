@@ -358,6 +358,7 @@ export function registerBuzzRules(k: BK, effects: EffectRegistry, conditions: Co
   const dropped = (e: BuzzEffect): { effect: null; note: Omit<ClampNote, 'path'> } => ({ effect: null, note: { from: e.district ?? null, to: null, notice: '閒話只能從你現在所在的這一區傳出去，這一筆沒有算。' } })
   const effect: EffectDef<BuzzEffect> = {
     kind: 'buzz', owner: 'core',
+    guide: { name: '閒話', fields: { text: '1～80 字的一句話', npc: '人的 id（npc、faction、pc 至少寫一個：這則閒話關於誰）', faction: '勢力的 id', pc: 'true：關於主角', fake: '選填，true 是假消息' } },
     validate: (raw, ctx) => effectProblems(raw, ctx.content, ctx.state, ctx.formatOnly === true),
     // AI 的（cap）一件事最多一則；其他照寫
     budget: (e, ctx): EffectBudget<BuzzEffect> | null => (ctx.level === 'cap'

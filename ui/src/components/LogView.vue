@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { TextInfo } from '@engine/src'
+import { placeTail } from '../lib/displayName'
 import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
-import { anchorShift, archiveLabel, archiveMoreLabel, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
+import { anchorShift, tidySummary, archiveLabel, archiveMoreLabel, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
 import type { Band, LogOrder } from '../lib/logWindow'
 import { groupAfter } from '../lib/imageView'
 import { liveParagraphs } from '../lib/engineView'
@@ -143,7 +144,7 @@ watch(order, async () => { await nextTick(); revealLatest() })
 /**
  * 插圖與續寫／重寫的工具列：只有引擎說「有正文」的那一則才畫（M7-ui-wire-3／8a；取代「沒有正文就收起來」的暫定判斷）。
  * 這一份是怎麼回事全讀引擎的 textInfo（status、merged、why、chainName）：written 畫工具列；quiet（這一種照設計不寫：日常、輿論戰的一步、同地方的走動、接委託）
- * 與 off（AI 或寫正文關著）在系統行標「不寫正文」「沒有正文」，原因（why）放進說明；merged 標「併進上一樓」；none（系統紀錄）什麼都不標。
+ * 與 off（AI 或寫正文關著）在系統行標「不寫正文」「沒有正文」，原因（why）放進說明；merged 標「併進上一條」；none（系統紀錄）什麼都不標。
  * 寫作中、沒寫成的重寫在 LogLiveText；沒過格式檢查（narration.unchecked）在 UncheckedNote。
  */
 const infoOf = (e: LogEntry | EngineLogEntry): TextInfo | null => ('kind' in e && !('retracted' in e && e.retracted) ? eng.textInfo(String(e.id)) : null)
@@ -156,7 +157,7 @@ const marksOf = (e: LogEntry | EngineLogEntry): Array<{ text: string; title: str
   const out: Array<{ text: string; title: string; key: string }> = []
   if (i.status === 'quiet') out.push({ text: '不寫正文', title: `${i.why ?? '這一種不寫正文。'}${chain}`, key: 'quiet' })
   else if (i.status === 'off') out.push({ text: '沒有正文', title: `${i.why ?? ''}${chain}`, key: 'off' })
-  if (i.merged) out.push({ text: '併進上一樓', title: `這一份沒有算新的一樓，併進上一樓${chain}。`, key: 'merged' })
+  if (i.merged) out.push({ text: '併進上一條', title: `這一份沒有算新的一條，併進上一條${chain}。`, key: 'merged' })
   return out
 }
 /**
@@ -175,8 +176,15 @@ const liveParas = (e: LogEntry | EngineLogEntry): { paras: string[]; writing: bo
  * 設定「日誌顯示摘要」關掉時有正文的那一則只畫正文；沒有正文的照樣畫摘要，它是這一則唯一的內容。舊格式的紀錄（沒有 summary）照舊整段當正文。
  */
 const hasBody = (e: LogEntry | EngineLogEntry): boolean => !('summary' in e) || !!('hasText' in e && e.hasText) || liveParas(e) !== null
-const showSummary = (e: LogEntry | EngineLogEntry): boolean => 'summary' in e && (settings.s.logSummary || !hasBody(e))
-const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? e.summary ?? '' : '')
+/** 摘要和正文是同一段字（開場那種報告：摘要就是正文）：只畫一次，留正文 */
+const summaryIsBody = (e: LogEntry | EngineLogEntry): boolean => {
+  if (!('summary' in e) || !e.summary || !hasBody(e)) return false
+  const squash = (t: string): string => t.replace(/\s+/g, '')
+  const sum = squash(e.summary)
+  return sum !== '' && squash((liveParas(e)?.paras ?? e.prose).join('')).includes(sum)
+}
+const showSummary = (e: LogEntry | EngineLogEntry): boolean => 'summary' in e && (settings.s.logSummary || !hasBody(e)) && !summaryIsBody(e)
+const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? tidySummary(e.summary ?? '') : '')
 /** 戰報（FIX-scene-log）：有 digest、沒有正文區（沒有正文、沒有即時正文）時才畫 */
 const digestOf = (e: LogEntry | EngineLogEntry): string[] | null => ('digest' in e && e.digest?.length && !hasBody(e) ? e.digest : null)
 defineEmits<{ (e: 'record', id: string): void }>()
@@ -194,7 +202,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
     <div v-if="order === 'newTop'" class="latest" data-log-latest><slot name="latest" /></div>
     <article v-for="e in rows" :key="e.id" class="entry" :data-log-id="String(e.id)" :class="{ retracted: 'retracted' in e && e.retracted }">
       <div class="sumbox" data-log-summary-box>
-        <div class="sys">{{ e.time }} · <b>{{ e.place }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span><span v-for="m in marksOf(e)" :key="m.key" class="tag-text" :title="m.title" :data-text-mark="m.key">{{ m.text }}</span></div>
+        <div class="sys">{{ e.time }} · <b class="pl-full">{{ e.place }}</b><b class="pl-short">{{ placeTail(e.place) }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span><span v-for="m in marksOf(e)" :key="m.key" class="tag-text" :title="m.title" :data-text-mark="m.key">{{ m.text }}</span></div>
         <p v-if="showSummary(e) && summaryOf(e)" class="sum" data-log-summary>{{ summaryOf(e) }}</p>
         <div v-if="e.roll" class="check">
           <div class="d">{{ e.roll.die + e.roll.mod }}</div>
@@ -272,6 +280,8 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .bodybox > :last-child { margin-bottom: 0; }
 .sys { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-3); margin-bottom: var(--space-3); }
 .sys b { color: var(--accent); }
+.pl-short { display: none; }
+@media (max-width: 720px) { .pl-full { display: none; } .pl-short { display: inline; } }
 .prose { line-height: var(--lh-prose); font-size: calc(17px * var(--fs-scale)); max-width: 720px; }
 .prose p { margin: 0 0 var(--space-4); }
 .say { color: #F58DBA; }

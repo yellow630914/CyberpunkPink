@@ -110,6 +110,8 @@ export interface Listing {
   here: boolean
   /** 已經租著或買下了 */
   taken: boolean
+  /** 這一處就是現在的家（readHome 的 main）；介面標「你住這裡」，租的鈕不給 */
+  current: boolean
   /** 現在租不到的原因（給玩家看的完整句子）；租得到是 null */
   reason: string | null
 }
@@ -120,6 +122,6 @@ export function listings(k: Kernel, state: GameState): Listing[] {
   return k.content.list<NonNullable<ReturnType<typeof residenceEntry>>>('residence').map((r) => ({
     id: r.id, name: r.name, district: r.district, districtName: textOf(k, DISTRICT_KIND, r.district), block: r.block, blockName: textOf(k, BLOCK_KIND, r.block), ...(r.facility !== undefined ? { facility: r.facility } : {}),
     level: r.level, max_level: (r.max_level ?? r.level) as Level, rent: r.rent, deposit: depositOf(k, r), buy: buyPriceOf(k, r), pay: payKindOf(r), pools: residencePools(r),
-    conceal: r.conceal ?? 0, here: state.location.block === r.block, taken: !!h.bases[r.id], reason: rentBlock(k, state, r.id),
+    conceal: r.conceal ?? 0, here: state.location.block === r.block, taken: !!h.bases[r.id], current: h.main === r.id, reason: rentBlock(k, state, r.id),
   }))
 }

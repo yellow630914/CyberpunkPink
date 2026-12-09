@@ -61,3 +61,23 @@ export function isFollowing(order: LogOrder, view: Band, log: Band, slack = FOLL
  * 錨點的位置（相對可視範圍上緣）從 before 變成 after，捲動量就加上差。
  */
 export const anchorShift = (before: number, after: number): number => after - before
+
+/**
+ * 摘要的顯示整理（0as U26）：引擎把轉折、傳聞等句子接成一段，句子本身已帶句號時會變成「。。」，轉折與傳聞是同一句時也會講兩次。
+ * 只動顯示：連續的句號收成一個；某一句是另一句的後半（「聽到一則傳聞：X」與「X」）就只留較長的那一句。句子的來源在引擎，這裡不改內容。
+ */
+export function tidySummary(text: string): string {
+  const t = text.replace(/[。.]{2,}/g, '。').replace(/。\s*。/g, '。')
+  const parts = t.split(/(?<=。)/).map((x) => x.trim()).filter((x) => x !== '')
+  const core = (x: string): string => x.replace(/。$/, '')
+  const keep = parts.filter((p, i) => {
+    const c = core(p)
+    if (c === '') return false
+    return !parts.some((q, j) => {
+      if (i === j) return false
+      const d = core(q)
+      return d === c ? j < i : d.length > c.length && (d.endsWith(`：${c}`) || d.endsWith(`:${c}`))
+    })
+  })
+  return keep.join('')
+}

@@ -98,7 +98,8 @@ const style = computed(() => ({
 .goal.done { box-shadow: inset 3px 0 0 var(--ok); color: var(--ok); }
 .proj { font-size: var(--fs-fine); color: var(--ink-3); }
 @media (max-width: 760px) {
-  .lw { left: 12px; right: 12px; bottom: 12px; width: auto; max-width: none; resize: none; max-height: 50vh; }
+  /* 主畫面手機版底下有一排分頁：浮窗（縮成一條時也是）要在它上面，不能蓋住分頁（0ap U24；--mtabs-h 由主畫面設） */
+  .lw { left: 12px; right: 12px; bottom: calc(12px + var(--mtabs-h, 0px)); width: auto; max-width: none; resize: none; max-height: 50vh; }
   .lw.min { left: auto; }
   .lw-bar { cursor: default; }
 }

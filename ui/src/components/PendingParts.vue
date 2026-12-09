@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brandName } from '../lib/displayName'
 import { computed } from 'vue'
 import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
@@ -34,7 +35,7 @@ async function byRules(id: string) {
     <p v-if="!rows.length" class="empty-note" data-pending-empty>沒有等著交貨的零件。</p>
     <div v-for="r in rows" :key="r.id" class="prow" :data-pending="r.id" :data-source="r.source">
       <span class="grow">
-        <b data-pending-name>{{ r.frame.typeName }}・{{ r.frame.gradeName }} 級<small class="sub">　{{ r.frame.materialName }}・{{ r.frame.brandName }}</small></b>
+        <b data-pending-name>{{ r.frame.typeName }}・{{ r.frame.gradeName }} 級<small class="sub">　{{ r.frame.materialName }}・{{ brandName(r.frame.brandName) }}</small></b>
         <small data-pending-from>來源：{{ r.from || '不明' }}</small>
         <small v-if="r.frame.quirk" data-pending-quirk>怪癖：{{ r.frame.quirk.name }}</small>
         <small v-if="r.order && r.waiting" class="eta" data-eta>還要 {{ r.days_left }} 天</small>

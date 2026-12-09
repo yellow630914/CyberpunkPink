@@ -311,7 +311,7 @@ describe('不變式 1834：營地睡也算睡（rest 與 sites 共用間隔與�
     expect(sleepBlock(g.k, g.state)).toBeNull()
     campLike(g)
     expect(readRest(g.state)).toMatchObject({ lastSleep: start + 480, breaths: 0 })
-    expect(sleepBlock(g.k, g.state)).toMatch(/距上次睡一覺才過了/)
+    expect(sleepBlock(g.k, g.state)).toMatch(/剛睡醒，要再過 \d+ 小時才能再睡/)
   })
 
   it('在別處睡過：營地的 campBlock 也被同一個間隔擋住（核心的 sleepGate）', () => {
@@ -319,7 +319,7 @@ describe('不變式 1834：營地睡也算睡（rest 與 sites 共用間隔與�
     expect(campBlock(g.k, g.state)).toBeNull()
     g.commit(sleepDraft(g.k, g.state))
     expect(readRest(g.state).lastSleep).toBe(toMinutes(g.state.time))
-    expect(campBlock(g.k, g.state)).toMatch(/距上次睡一覺才過了/)
+    expect(campBlock(g.k, g.state)).toMatch(/剛睡醒，要再過 \d+ 小時才能再睡/)
   })
 })
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { QuestMarker } from '@engine/src/features/quest'
 import { markerText } from '../../lib/questView'
+import { tidyTitle } from '../../lib/displayName'
 
 /**
  * 任務標記的清單（地圖上方沒有格子可標的一條、同一格多條線的展開、右欄「任務」共用）：順序照引擎給的（開啟點在前、回報點在後、再照 since 新的在上）。
@@ -15,7 +16,7 @@ const emit = defineEmits<{ (e: 'pick', m: QuestMarker): void }>()
     <li v-for="(m, i) in items" :key="`${m.role}:${m.quest}:${m.node ?? ''}:${i}`">
       <button type="button" class="qrow" :class="{ urgent: m.status === 'urgent' }" data-quest-row :data-quest-role="m.role" @click="emit('pick', m)">
         <span class="qi" :class="['q-' + m.role, { urgent: m.status === 'urgent' }]" aria-hidden="true">{{ m.role === 'start' ? '!' : '?' }}</span>
-        <span class="qt">{{ markerText(m) }}<small v-if="m.where.kind !== 'board' && m.where.name">{{ m.where.name }}</small></span>
+        <span class="qt">{{ markerText(m, tidyTitle) }}<small v-if="m.where.kind !== 'board' && m.where.name">{{ m.where.name }}</small></span>
       </button>
     </li>
   </ul>
