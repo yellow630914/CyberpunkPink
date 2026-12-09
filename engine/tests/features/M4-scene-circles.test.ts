@@ -283,9 +283,9 @@ describe('作用在誰身上：連著的每個人、少一顆骰', () => {
     expect(seatOf(g, 'npc_ann').received).toBe(before)
     expect(seatOf(g, 'npc_bo').received).toBe(hit(2, 60, 1))
     const h = trio()
-    expect(blocked(() => act(h, { kind: 'tease' }))).toMatch(/還沒有連接/)
+    expect(blocked(() => act(h, { kind: 'dominate' }))).toMatch(/還沒有碰到彼此/) // SC-contact：挑逗不再被擋（隔空撩撥），改用主導
     act(h, { kind: 'skill', id: 'nt_a', target: 'npc_ann', pick: parts('hand_l', 'chest') })
-    expect(blocked(() => act(h, { kind: 'tease', target: 'npc_bo' }))).toMatch(/和波還沒有連接/)
+    expect(blocked(() => act(h, { kind: 'dominate', target: 'npc_bo' }))).toMatch(/和波還沒有碰到彼此/)
   })
 
   it('技能、道具、說話：好幾個人的完整版要給 target；給了不在這一圈的人被擋；沒給時 sceneOptions 的預覽照預設的對象', () => {
@@ -344,7 +344,8 @@ describe('別人對別人：只算感載與高潮，不算契合與主動權（P
     act(g, { kind: 'end_turn' })
     idle(g, 'npc_bo')
     seatOf(g, 'npc_ann').ap = 1
-    next(g)
+    // SC-contact C 類：AI 關著時他的一步先碰主角（目標是主角）；這一條測的是「沒給 target 時引擎挑」，所以改用外面給的一步（不寫 target）
+    next(g, { moves: { npc_ann: [{ kind: 'skill', id: 'nt_reach' }] } })
     expect(raw(g).links.map((l) => [l.by, l.to, l.source])).toEqual([['npc_ann', 'npc_bo', 'nt_reach']])
   })
 
@@ -487,7 +488,8 @@ describe('失神：退出、連接斷掉、人數對不上時自動換體位（�
     expect(sceneRawOf(g.state)).not.toBeNull()
     expect(raw(g).roles).toEqual({ pc: 'a' })
     // 沒有人可以做事：只剩換圈、叫人、結束回合、停下
-    expect(blocked(() => act(g, { kind: 'dominate' }))).toMatch(/還沒有連接/)
+    expect(blocked(() => act(g, { kind: 'dominate' }))).toMatch(/還沒有碰到彼此/)
+    expect(blocked(() => act(g, { kind: 'tease' }))).toBe('這一圈裡沒有別人。') // SC-contact：這一圈只剩自己時挑逗擋下
     const round = raw(g).round
     const [e] = act(g, { kind: 'end_turn' })
     expect(e!.action).toBe('scene.act')
@@ -973,6 +975,16 @@ const pair = (o: Opts = {}, extra: Record<string, unknown> = {}): Game => {
 }
 /** 輪到對方（回合交出去）。 */
 const handOver = (g: Game): void => { act(g, { kind: 'end_turn' }) }
+/** SC-contact（0p）：說話的連接不算接觸。這些測的不是開場，保留舊行為：把說話的連接當成接觸（只在測試裡）。 */
+const asContact = (g: Game): void => {
+  for (const l of raw(g).links) if (l.kind === 'talk') { l.kind = 'skill'; l.source = 'basic_touch' }
+}
+/** 直接放一條主角碰安的連接（視窗掛點已經裝上、會把任何行動換掉時用；不經過行動）。 */
+const putContact = (g: Game): void => {
+  const s = raw(g)
+  s.link_seq += 1
+  s.links.push({ id: s.link_seq, by: 'pc', to: 'npc_ann', kind: 'skill', source: 'basic_touch', name: '撫摸', mine: 'hand_l', theirs: 'chest', link: { my_load: 0, their_load: 0, fit: 0 }, round: s.round })
+}
 const timelineOf = (d: { timeline: Array<{ tag?: string; text: string; actor?: string; data?: Record<string, unknown>; roll?: unknown }> }, tag: string) => d.timeline.filter((b) => b.tag === tag)
 const hook = (g: Game, name: string, fn: (p: Record<string, unknown>) => unknown): void => { (g.k.hooks.on as unknown as (n: string, o: string, f: (p: Record<string, unknown>) => unknown) => void)(name, 'test_hook', fn) }
 
@@ -1123,6 +1135,7 @@ describe('第 16 項：成人場景的視窗（掛點 scene.window）', () => {
 
   it('替玩家選：玩家送出 dominate，實際做的是 tease（紀錄多一拍 scene.override 與原因）；玩家按停下不換；換進去的行動做不到就不換', () => {
     const g = pair()
+    asContact(g) // SC-contact A 類小幫手：主導要先接觸
     insertTease(g, { replace: { input: { kind: 'tease' }, why: '那個聲音搶在你前面開了口。' } })
     const [r] = act(g, { kind: 'dominate' })
     expect(beatsOf(r!, 'scene.override')[0]).toMatchObject({ text: '那個聲音搶在你前面開了口。', data: { owner: 'test_hook', from: 'dominate', to: 'tease' } })
@@ -1135,6 +1148,7 @@ describe('第 16 項：成人場景的視窗（掛點 scene.window）', () => {
     expect(sceneRawOf(h.state)).toBeNull()
     // 換進去的行動現在做不到（沒學過的技能）：不換，照原本送出的做
     const i = pair()
+    asContact(i) // SC-contact A 類小幫手
     insertTease(i, { replace: { input: { kind: 'skill', id: 'no_such_skill' }, why: '亂換。' } })
     const [x] = act(i, { kind: 'dominate' })
     expect(beatsOf(x!, 'scene.override')).toEqual([])
@@ -1154,7 +1168,7 @@ describe('第 16 項：成人場景的視窗（掛點 scene.window）', () => {
     const mk = (stage: number, whisper?: Record<string, unknown>): Game => {
       const g = game({ features: [lureFeature, KISS(stage)], content: [AI(whisper)] })
       begin(g, setup(['npc_ann']))
-      act(g, { kind: 'talk', pick: parts('mouth', 'mouth') }, { dice: dice(13) })
+      putContact(g) // SC-contact A 類：以前先說一句話建立連接；現在擴散階段會把說話換成挑逗（挑逗不再被擋），直接放一條接觸的連接
       return g
     }
     const W = { label: '聽牠的', scene: { kind: 'tease' }, free: '好', replace_chance: 1, why: '牠搶先替你選了。' }

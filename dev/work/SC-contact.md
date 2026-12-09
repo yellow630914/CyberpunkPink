@@ -430,7 +430,45 @@ npx tsc --noEmit
 
 ## 回報
 
-（做完寫在這裡：改了哪些檔；驗收與回歸的結果；既有測試改了哪些檔、各幾處、哪一類；用了 A 類小幫手或 C 類 `connect: 0` 的是哪幾條；遇到的規格問題。）
+做完（2026-12-09，cpp-feature）。
+
+**改的檔**
+- 場景：`engine/src/features/scene/model.ts`（基本接觸三筆與 `isBasicContact`、`sceneDefOf` 退回內建、`knownSkills`、`skillProblems`、規則表 `tease_far`／`partner_connect`／`connect`、座位 `waited`）、`play.ts`（`contactWith`／`hasContact` 取代 `linkedWith`、`blocks`、`basic()` 隔空撩撥、`perform`、`preview`、`choiceFor`、`connectOptions`）、`view.ts`（`PairView.contact`、`SceneView.contact`、`SceneOptions.basics`、`known.skills` 去掉基本接觸）。
+- 外殼：`engine/src/shell/ai/sceneTasks.ts`、`sceneBrief.ts`（`pairs[id].contact`）。
+- 資料：`engine/data/rules/scene_rules.json`、`engine/data/schemas/scene_rule.json`、`engine/data/prompts/tasks/scene_turn.json`（framework 第 4 條）、`engine/data/prompts/version.json`（0.3.0 → 0.3.1，0ab 甲一併算）。
+- 測試：`engine/tests/pending/SC-contact.test.ts` 搬到 `engine/tests/features/SC-contact.test.ts`（git mv，內容沒動）；`dev/invariants.md` 2737～2744 的「哪裡驗」與草稿說明；本檔回報。
+- `grep -rn linkedWith engine ui` 是空的。
+
+**結果**：SC-contact 28 條全過。回歸 89 個檔、2236 過、2 紅（都不是這張造成的，見下）。`tests/core/layers`、`tests/smoke/invariants-doc` 過。`python3 tools/docs/check.py` 0 個問題。`npx tsc --noEmit` 沒有新增錯誤（剩下的 `tests/long/formal-full-game.test.ts` 648～652 行 `where`／`site`、`tests/probe/commission-defeat.probe.test.ts` 109 行 `ContentEntry` 不是這張的）。
+
+**既有測試改了哪些（逐條；沒有刪測試、沒有放寬別的斷言）**
+- `tests/features/M2-scene.test.ts`（約 21 處）
+  - B：「沒有連接時主導、迎合、挑逗被擋」改成主導、迎合是新句子、挑逗不擋（blocks 空）；說話之後主導照被擋；撫摸之後三種都做得到。
+  - A（小幫手 `asContact`，把說話的連接改成 `kind:'skill'`、`source:'basic_touch'`）：`linked()`（主導、迎合、挑逗、行動點用完共 5 條）、行動點不夠、餘韻 +10%、並躺、感載滿了、對方被灌滿、讓對方高潮、餘韻疊滿 pc_out、對方失神 partner_out、有目的 please、結束的報告整場一句一句、規則數字（`scene_rule/default`）、每一步一句中性描述，共 13 條用了。
+  - C：「對方也會用自己的技能」（骰面改 5／1；總權重 5；沒標籤時只剩三個基本接觸，結果改 `basic_touch`）、「亂數是 scene/<id>/<第幾步>」（改被迫、檢查第一顆骰 `int(1,3)` 對到哪個基本接觸）、「沒有連接：對方用自己的技能或說話建立一條」（改寫成：兩情相悅第 1 回合只等一次隔空撩撥、被迫第 1 回合用撫摸、有學來的技能時照權重）、「有連接：照性質加權抽」（A 小幫手加 C 類 `partner_weights.<性質>.connect: 0`，總權重和以前一樣）。
+- `tests/features/M3-scene-sync.test.ts`（5 處）：A 小幫手 3 條（selfLoad、全檔過載沉溺、sync_rule 蓋掉深檔）；「精簡版走完一整場」的腳本第一個主導改成 `basic_touch`（A，改成先撫摸）；第 556 行只改註解（B）。
+- `tests/features/M4-scene.whitebox.test.ts`（1 處，B）：dominate、yield 都是 `/還沒有碰到彼此/`，挑逗那一行換成迎合。
+- `tests/features/M4-scene-circles.test.ts`（6 處）：B 2 處（第 286、288 行：挑逗換主導，`/還沒有碰到彼此/`、`/和波還沒有碰到彼此/`）；第 490 行改 `/還沒有碰到彼此/` 並加 `'這一圈裡沒有別人。'` 的斷言（B）；C 1 處（「NPC 沒給 target 挑契合最低的」：對方的一步現在先碰主角，改用外面給的一步 `moves: { npc_ann: [{ kind:'skill', id:'nt_reach' }] }` 測引擎挑對象）；視窗兩條「替玩家選」（A 小幫手）與「妖精的吻」（A：說話會被替換成挑逗，改成 `putContact` 直接放一條接觸的連接）。
+- `tests/features/M4-scene-seats.test.ts`（2 處）：`toAnn` 加 A 小幫手（env.moves 的 4 條一起修好）；`sceneView` 一對一 `pairs` 整份比對多 `contact: false`（E）。
+- `tests/features/M4-nightclass.test.ts`（1 處，C）：「對象會用推出來的技能」改被迫（主動權在他手上，第 1 回合就碰）。
+- `tests/features/M7-night-skills.test.ts`（2 處）：「立正」放的連接改成接觸的（A，`basic_touch`）；「2516 NPC 自動的一步只用連接技能」第 1 回合是 `{ kind:'tease', target:'pc' }`、第 2 回合只從三個基本接觸與 `nt_hand` 挑（C、D）。
+- `tests/shell/M4-scene-ai.test.ts`（4 處）：挑逗被拒改主導 `/還沒有碰到彼此/`（B）；`legal` 改成沒有主導、迎合，有挑逗（B／D）；「一場十回合」請求數（C：對方現在會碰主角，主角十回合內失神，改規則包 `partner_connect.lead_round/follow_round: 99` 讓他一直只等，數的是請求數）。
+- `tests/smoke/m2.test.ts`（1 處，A）：說話之後加一步撫摸才主導；行動點剛好用完，回合自己交給對方，所以 `end_turn` 改成「還輪到主角才交」。
+
+沒用到的類：D 的 `knownSkills` 整份比對、E 的 scene_turn／scene_talk 整份輸入比對（只有 seats 那一條）都沒有紅；`talk_link`（整夜開麥）相關測試照舊過。用了 A 類小幫手：M2-scene 13 條、M3-scene-sync 3 條、M4-scene-circles 3 條（asContact 2、putContact 1）、M4-scene-seats `toAnn`（影響 env.moves 一組）、M7-night-skills 1 條（直接放接觸的連接）。用了 C 類 `connect: 0`：M2-scene「有連接：照性質加權抽」1 條（兩個性質各自設）。
+
+**紅燈（不是這張造成的，沒動）**
+1. `tests/features/M3-fix-review.test.ts`「潛入中、自己去的子網裡內海打輸…」：最後一行斷言報告的 action 含 `scene.start`，但 0e（FIX-scene-log）之後進行中的場景報告被收進 `scene.end` 的 `report.fold`，日誌裡沒有 `scene.start`。要改成不含 `scene.start`（0e 的測試欠帳）。
+2. `tests/smoke/m6-layers.test.ts`「甲二」：`features/gear/creation.ts` 讀了 `actor.ext.deck`（別的功能的鍵，ACTOR_EXT_EXCEPTIONS 沒有）。gear 那邊的事。
+3. `vitest.long.config.ts`：`tests/long/formal-full-game.test.ts` 七條全紅，斷在移動、委託、副本那一帶（「沒有去過別的街區的站」「抹除・攝影棚進行中…」），輸出裡沒有任何碰到彼此、基本接觸或 scene 的字，且該檔本身有 tsc 錯誤（`where`／`site`），看起來是 0r-1（格子、設施）還沒收完。沒有 stash，不能比對改前的狀態；請總指揮等 0r-1 提交後再跑一次確認。
+
+**和工單不同／要注意的地方**
+- `sceneDefOf` 的退回寫成 `type Entry` 後 `as unknown as Entry`（工單寫的 `as ContentEntry & {...}` 型別不接）。
+- `basic()` 迴圈裡原本遮住外層 `mine` 的 `const mine = roll(...)` 改名 `myDie`，不是只加新變數。
+- 規格表：LEWD_SYSTEM 3.5 節第四點與 NIGHT_LESSONS 基本接觸的表逐格對過，兩邊一致，沒有停下。
+- 規格問題：沒有矛盾。一個觀察：被迫、主動權在對方手上時，PC 沒動作也會被連續碰，十回合內會失神（M4-scene-ai 那條要設規則才不失神），平衡時看；數字都在規則表。
+- 介面（SC-contact-ui 那張）要注意：`PairView.contact`、`SceneOptions.basics` 是必填，ui 的假資料、型別若自己組這兩個型別要補；我沒碰 `ui/`，沒跑 `vue-tsc`。
+- 搬測試檔用的是 `git mv`（工單要求「搬」）；沒有 commit、沒有 stash。第一次改規則表時我用了一支 python 一次改檔，被擋下後全部改用 Edit 重做，沒有留下殘留。
 
 ## 總指揮審定（2026-12-09）
 
@@ -441,3 +479,9 @@ npx tsc --noEmit
 4. 架構師自己定的五點（對方未接觸時每回合只等一次、基本接觸固定三個 id、`SceneOptions.basics`、刪 `linkedWith`、一圈只剩自己時擋挑逗）：照準。
 5. 舊測試照工單的兩種「保留舊數字」做法改，回報裡逐一列出。
 6. 等 FIX-scene-log（0e）提交後再派。
+
+## 總指揮審定（2026-12-09）
+
+- 收。隔離 worktree 驗過：SC-contact 與改過的 9 個場景測試檔、invariants-doc、layers 共 494 條；M2-scene「六十個種子」在 12 檔並行時逾時紅一次，單獨跑兩次 87 條全過，判定為負載下逾時，不是行為錯。tsc 只剩舊的 formal-full-game 3、commission-defeat 1。
+- `M3-fix-review` 斷言 `scene.start` 的紅是 0e（場景日誌收合）留下的測試欠帳，記入待修 0ai。formal-full-game 長測照舊是待修 #20。
+- 平衡（被迫時對方連續碰、十回合內失神）留給平衡 session。介面那張 SC-contact-ui 要補 `PairView.contact`、`SceneOptions.basics`。

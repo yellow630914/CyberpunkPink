@@ -6,7 +6,7 @@ import type { ActorId, Condition, GameState, Kernel, RollPart, SyncGear, SyncRul
 import { SYNC_GEARS, attrMod, checkParts, clone, deriveRng, isRecord, isSyncGear, makeCheck, syncBlocks, syncRuleOf } from '../../core'
 import type { ActionId, BodyRec, CircleRec, Die, DieSpec, Dice, EndReason, LinkRec, PairNature, PairRec, PositionEntry, SceneDef, SceneRaw, SceneRules, Seat, SoloPose } from './model'
 import {
-  ACTION_NAME, BASE_PARTS, NO_DIE, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isNoDie, knowOf, knownAll, knownPositions, knownSkills, normalizeSeats,
+  ACTION_NAME, BASE_PARTS, NO_DIE, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isBasicContact, isNoDie, knowOf, knownAll, knownPositions, knownSkills, normalizeSeats,
   openingFit, openingInit, parseDice, parseDie, partName, poseHasPart, poseReaches, rollDie, saidText, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
 } from './model'
 import type { OnceEntry, OnceKind, PerRoundEntry, Resonance } from './night'
@@ -225,14 +225,19 @@ export class Play {
   opp(id: ActorId): ActorId { return this.activeIds().find((x) => x !== id) ?? this.ids.find((x) => x !== id) ?? id }
   /** 這個人在這一圈裡嗎（沒退出）。 */
   inCircle(id: ActorId): boolean { return this.s.seats.some((x) => x.id === id && !x.out) }
-  /** 這個人現在和哪些人連著（照連接建立的順序；只算還在這一圈的）。 */
-  linkedWith(id: ActorId): ActorId[] {
+  /** 這個人現在和哪些人有接觸（SC-contact；dev/adr/0080 第一節）：不是說話的連接（技能、道具、基本接觸建立的）；照連接建立的順序、只算還在這一圈的、不重複。 */
+  contactWith(id: ActorId): ActorId[] {
     const out: ActorId[] = []
     for (const l of this.s.links) {
+      if (l.kind === 'talk') continue
       const o = l.by === id ? l.to : l.to === id ? l.by : null
       if (o !== null && this.inCircle(o) && !out.includes(o)) out.push(o)
     }
     return out
+  }
+  /** a、b 之間有沒有接觸的連接（誰建立的都算；兩個人都要還在這一圈）。 */
+  hasContact(a: ActorId, b: ActorId): boolean {
+    return this.inCircle(a) && this.inCircle(b) && this.s.links.some((l) => l.kind !== 'talk' && ((l.by === a && l.to === b) || (l.by === b && l.to === a)))
   }
   /** 這一步在算的「主角的那一對」：另一端是誰（P33：只有主角對每個人記契合與主動權；NPC 對 NPC 沒有）。 */
   ctx: ActorId | null = null
@@ -465,7 +470,7 @@ export class Play {
       if (fx.reveal === 'sensitive') { const part = this.sensitivePart(t); if (part) this.reveal(w, t, [part]) }
       if (fx.reveal === 'parts') this.reveal(w, t, this.partsOf(t))
     }
-    for (const x of fx.linked_load || fx.linked_fit ? this.linkedWith(w) : []) {
+    for (const x of fx.linked_load || fx.linked_fit ? this.contactWith(w) : []) {
       if (this.ended) break
       const before = this.seat(x).climax
       add('linked_load', this.loadOn(x, fx.linked_load, w))
@@ -474,7 +479,7 @@ export class Play {
     }
     if (fx.circle_fit) for (const x of this.activeOthers(w)) add('circle_fit', this.addFit(fx.circle_fit, w, this.pairIdOf(w, x) ?? undefined))
     // 沒有對象時的主動權（變身）：對連著的每個人
-    if (t === null && fx.init) for (const x of this.linkedWith(w)) this.addInit(fx.init, w, this.pairIdOf(w, x) ?? undefined)
+    if (t === null && fx.init) for (const x of this.contactWith(w)) this.addInit(fx.init, w, this.pairIdOf(w, x) ?? undefined)
     if (fx.my_load) add('my_load', this.loadOn(w, fx.my_load, w))
     if (fx.goal && this.s.goal_progress !== null) {
       const before = this.s.goal_progress
@@ -999,12 +1004,17 @@ export class Play {
         }
         break
       }
-      case 'dominate': case 'yield': case 'tease': {
-        const linked = this.linkedWith(w)
-        if (linked.length === 0) out.push('還沒有連接：先用技能、道具或說話建立一條。')
-        else if (given !== undefined && !linked.includes(given)) out.push(`和${this.name(given)}還沒有連接。`)
+      case 'dominate': case 'yield': {
+        // 要先接觸（SC-contact）：說話的連接不算
+        const touching = this.contactWith(w)
+        if (touching.length === 0) out.push('還沒有碰到彼此：先用撫摸、親吻這類動作或連接的技能、道具碰到對方。說話不算。')
+        else if (given !== undefined && !touching.includes(given)) out.push(`和${this.name(given)}還沒有碰到彼此。`)
         break
       }
+      case 'tease':
+        // 不看接觸：沒有接觸的對象是隔空撩撥（打折，basic() 裡算）。這一圈沒有別人時擋（以前是「沒有連接」順便擋下的）
+        if (this.activeOthers(w).length === 0) out.push('這一圈裡沒有別人。')
+        break
       case 'restrain': case 'faster': case 'slower':
         break
       case 'gear': {
@@ -1143,7 +1153,7 @@ export class Play {
     const out: string[] = []
     switch (ud.use) {
       case 'active':
-        if (ud.to === 'links' && this.linkedWith(w).length === 0) out.push(`「${name}」要透過現有的連接：先建立一條。`)
+        if (ud.to === 'links' && this.contactWith(w).length === 0) out.push(`「${name}」要透過碰到對方的連接作用：先碰到對方（說話不算）。`)
         if (ud.to === 'circle' && this.activeOthers(w).length === 0) out.push('這一圈裡沒有別人。')
         break
       case 'talk': {
@@ -1201,6 +1211,13 @@ export class Play {
     // 共鳴 tease_flat、tease_exposure：挑逗時對方的感載多幾點（原始值）
     const flat = kind === 'tease' ? this.teaseExtra(w) : 0
     const dice = (n: number, plus = 0): Die => ({ sign: 1, n: Math.max(1, n - minus), sides: 6, flat: plus })
+    // 隔空撩撥（SC-contact；ADR 0080 第三節）：挑逗的對象只有一個、而且和他沒有接觸。數字在規則表 tease_far；不扣 multi_dice_minus（只有一個對象）
+    const far = kind === 'tease' && targets.length === 1 && !this.hasContact(w, targets[0]!)
+    const tf = mine.tease_far
+    const farDie = (spec: string, plus = 0): Die => {
+      const d = parseDie(spec) ?? NO_DIE
+      return plus !== 0 ? { ...d, flat: d.flat + plus } : d
+    }
     // 咬牙忍住：下一次主導多幾顆骰（用掉就歸零）
     const seat = this.seat(w)
     const more = kind === 'dominate' ? seat.dom_dice ?? 0 : 0
@@ -1219,12 +1236,12 @@ export class Play {
       if (this.ended) break
       if (!this.inCircle(t) || !this.inCircle(w)) continue
       this.ctx = this.ctxOf(w, t)
-      const their = roll(dice(r.their + more, flat))
-      const mine = roll(dice(r.mine))
+      const their = roll(far ? farDie(tf.their, flat) : dice(r.their + more, flat))
+      const myDie = roll(far ? farDie(tf.mine) : dice(r.mine))
       const x = this.hurt(t, their, w)
-      const y = this.hurt(w, mine, w)
-      const z = this.addFit(r.fit, w, this.ctx ?? undefined)
-      this.addInit(r.init, w, this.ctx ?? undefined)
+      const y = this.hurt(w, myDie, w)
+      const z = this.addFit(far ? tf.fit : r.fit, w, this.ctx ?? undefined)
+      this.addInit(far ? tf.init : r.init, w, this.ctx ?? undefined)
       per[t] = { target_load: x, my_load: y, fit: z }
       a += x
       b += y
@@ -1236,9 +1253,11 @@ export class Play {
     const text = {
       dominate: this.isPc(w) ? `你掌握了節奏。` : `${this.name(w)}掌握了節奏。`,
       yield: this.isPc(w) ? `你順著${names}的節奏迎上去。` : `${this.name(w)}順著${targets.length === 1 && this.isPc(targets[0]!) ? '你' : names}的節奏迎上來。`,
-      tease: this.isPc(w) ? `你放慢下來，吊著${names}。` : `${this.name(w)}放慢下來，吊著${targets.length === 1 && this.isPc(targets[0]!) ? '你' : names}。`,
+      tease: far
+        ? this.isPc(w) ? `你隔著一點距離撩撥${names}。` : `${this.name(w)}隔著一點距離撩撥${this.isPc(targets[0]!) ? '你' : names}。`
+        : this.isPc(w) ? `你放慢下來，吊著${names}。` : `${this.name(w)}放慢下來，吊著${targets.length === 1 && this.isPc(targets[0]!) ? '你' : names}。`,
     }[kind]
-    this.line(w, text, kind, { target_load: a, my_load: b, fit: f, init: r.init, ...(targets.length > 1 ? { targets: per } : {}), ...(more > 0 ? { more_dice: more } : {}) })
+    this.line(w, text, kind, { target_load: a, my_load: b, fit: f, init: far ? tf.init : r.init, ...(far ? { far: true } : {}), ...(targets.length > 1 ? { targets: per } : {}), ...(more > 0 ? { more_dice: more } : {}) })
     // 被動的觸發（記在那一行之後）：每回合第一次主導或挑逗（有人在看）、每次主導（對著鏡頭笑）；每個對象各一次
     for (const t of hit) {
       if (first) this.fire(w, 'first_basic', t)
@@ -1250,7 +1269,7 @@ export class Play {
     this.spend(w, this.rulesFor(w).cost.restrain)
     // 反應「不准停」（連著他的人）：這個克制無效，效果照反應寫的（對方感載 +1d6）
     if (!this.solo) {
-      const r = this.react('their_restrain', this.linkedWith(w), w)
+      const r = this.react('their_restrain', this.contactWith(w), w)
       if (r?.fx.cancel) {
         const rest: SceneFx = { ...r.fx }
         delete rest.cancel
@@ -1273,7 +1292,7 @@ export class Play {
     this.seat(w).restrained = true
     this.line(w, this.isPc(w) ? '你深吸一口氣，把自己壓住。' : `${this.name(w)}閉上眼，慢了下來。`, 'restrain', { my_load: before - this.load[w]!, ...(mult.length > 0 ? { halved: true } : {}) })
     // 被動「克制時」（再忍一下、咬牙忍住、不可以喔、我不會認輸的）：對方是連著的第一個人（沒有就是這一圈第一個別人）
-    if (!this.ended) this.fire(w, 'restrain', this.solo ? null : this.linkedWith(w)[0] ?? this.activeOthers(w)[0] ?? null)
+    if (!this.ended) this.fire(w, 'restrain', this.solo ? null : this.contactWith(w)[0] ?? this.activeOthers(w)[0] ?? null)
   }
 
   /** 挑逗時對方的感載多幾點：共鳴 tease_flat 加上曝露度加成（tease_exposure：每高 1 多 per、最多 max；內海看化身的曝露度）。 */
@@ -1327,7 +1346,7 @@ export class Play {
     const given = this.solo ? undefined : input.target
     // 用在自己身上：主動寫 to: self、自己用的道具（self_ok）、單人
     const self = this.solo || ud.to === 'self' || (ud.use === 'item' && ud.self_ok && given === w)
-    const to = self ? [] : ud.to === 'links' ? this.linkedWith(w) : ud.to === 'circle' ? this.activeOthers(w) : [this.target(w, input)]
+    const to = self ? [] : ud.to === 'links' ? this.contactWith(w) : ud.to === 'circle' ? this.activeOthers(w) : [this.target(w, input)]
     this.spend(w, ud.ap)
     this.markUsed(w, input.id, to.length === 1 ? to[0] : undefined)
     if (info.tag && !this.s.touched.includes(info.tag)) this.s.touched.push(info.tag)
@@ -1776,7 +1795,9 @@ export class Play {
           const seat = this.s.seats.find((x) => x.id === w)
           if (seat) seat[input.kind === 'dominate' ? 'dom_used' : 'yield_used'] = (seat[input.kind === 'dominate' ? 'dom_used' : 'yield_used'] ?? 0) + 1
         }
-        return this.basic(w, input.target !== undefined ? [input.target] : this.linkedWith(w), input.kind)
+        const to = input.target !== undefined ? [input.target] : this.contactWith(w)
+        // 挑逗和誰都沒有接觸：隔空撩撥引擎挑的那一個（SC-contact）
+        return this.basic(w, to.length > 0 || input.kind !== 'tease' ? to : [this.autoTarget(w, input)], input.kind)
       }
       case 'restrain': return this.restrain(w)
       case 'dress': return this.dress(w)
@@ -1877,16 +1898,57 @@ export class Play {
       if (best) return { kind: 'switch', position: best.id }
     }
     if (this.load[w]! >= this.rules.partner_restrain_at * this.loadMax[w]! && !this.seat(w).restrained && ok({ kind: 'restrain' })) return { kind: 'restrain' }
-    if (this.linkedWith(w).length === 0) {
-      // 自動的一步只用連接技能（要先建立一條連接）；非連接的用法交給外面（AI 的 scene_turn）
-      const skills = knownSkills(this.k, this.state, w).filter((id) => sceneDefOf(this.k, 'skill', id)?.def.use === undefined && ok({ kind: 'skill', id }))
-      if (skills.length > 0) return { kind: 'skill', id: skills[this.dice.int(0, skills.length - 1)]! }
-      return ok({ kind: 'talk' }) ? { kind: 'talk' } : null
-    }
-    const cands = (['dominate', 'yield', 'tease'] as const).filter((kind) => ok({ kind }))
-    if (cands.length === 0) return null
+    // 3～5（SC-contact；LEWD_SYSTEM 3.5 節第五點「對方的一步」；dev/adr/0080 第四節）。非連接的用法（姿態、主動、說話以外的）交給外面（AI 的 scene_turn）
+    const pc = s.pc
+    const conn = this.rules.partner_connect
     const weights = this.rules.partner_weights[s.nature as PairNature] ?? this.rules.partner_weights.mutual
-    return { kind: this.weighted(cands, (kind) => weights[kind]) }
+    if (!this.isPc(w) && this.inCircle(pc) && !this.hasContact(w, pc)) {
+      // 3：輪到他接——主動權在他手上（這一對的 init < 50；看做決定那一刻的）時第 lead_round 回合起，不在時第 follow_round 回合起
+      const lead = (s.pairs[w]?.init ?? 50) < 50
+      if (s.round >= (lead ? conn.lead_round : conn.follow_round)) {
+        const list = this.connectOptions(w, pc)
+        if (list.length > 0) return { kind: 'skill', id: this.weighted(list, (x) => x.weight).id, target: pc }
+      }
+      // 4：等，每回合只等一次（座位的 waited 記回合）：隔空撩撥，做不到就說話；都做不到或這一回合等過了，交出回合
+      const seat = this.seat(w)
+      if (seat.waited === s.round) return null
+      seat.waited = s.round
+      if (ok({ kind: 'tease', target: pc })) return { kind: 'tease', target: pc }
+      if (ok({ kind: 'talk', target: pc })) return { kind: 'talk', target: pc }
+      return null
+    }
+    // 5：已接觸——主導、迎合、挑逗照舊只放做得到的；再接一條（connect）放在最後，舊的三個的骰面範圍不變
+    const cands: Array<'dominate' | 'yield' | 'tease' | 'connect'> = (['dominate', 'yield', 'tease'] as const).filter((kind) => ok({ kind }))
+    const own = s.links.filter((l) => l.by === w && l.kind !== 'talk').length
+    const more = !this.isPc(w) && this.inCircle(pc) && own < conn.max_own ? this.connectOptions(w, pc).filter((x) => own + x.count <= conn.max_own) : []
+    if (more.length > 0 && weights.connect > 0) cands.push('connect')
+    if (cands.length === 0) return null
+    const kind = this.weighted(cands, (x) => weights[x])
+    return kind === 'connect' ? { kind: 'skill', id: this.weighted(more, (x) => x.weight).id, target: pc } : { kind }
+  }
+
+  /**
+   * w 現在能用來碰 to 的接法（SC-contact；dev/adr/0080 第四節「能用的接法」），照 knownSkills 的順序，不擲骰：
+   * 會的、連接用法（def.use 沒寫）的技能；權重（基本接觸 partner_connect.basic、學來的 learned）大於 0；blocks 是空的；
+   * 自動挑出來的那一組部位不會中斷任何接觸的連接（中斷說話的連接可以）。count：一次建立幾條（second、targets 2 算 2）。
+   */
+  private connectOptions(w: ActorId, to: ActorId): Array<{ id: string; weight: number; count: number }> {
+    const conn = this.rules.partner_connect
+    const out: Array<{ id: string; weight: number; count: number }> = []
+    for (const id of knownSkills(this.k, this.state, w)) {
+      const info = sceneDefOf(this.k, 'skill', id, this.actor(w))
+      if (!info || info.def.use !== undefined) continue
+      const weight = isBasicContact(id) ? conn.basic : conn.learned
+      if (weight <= 0) continue
+      if (this.blocks(w, { kind: 'skill', id, target: to }).length > 0) continue
+      const cand = candOf(info.def, info.tag)
+      if (!cand) continue
+      const pair = this.pairFor(w, cand, undefined, true, to)
+      if ('reasons' in pair) continue
+      if (this.breakingLinks(w, to, pair, cand.double === true).some((l) => l.kind !== 'talk')) continue
+      out.push({ id, weight, count: info.def.second || info.def.targets === 2 ? 2 : 1 })
+    }
+    return out
   }
 
   /**
@@ -2085,7 +2147,7 @@ export class Play {
           if (this.isPc(id)) for (const x of this.activeOthers(id)) this.addInit(d, id, x)
           else this.addInit(d, id, id)
         }
-        if (st.def.linked_fit) for (const x of this.linkedWith(id)) this.addFit(st.def.linked_fit, id, this.pairIdOf(id, x) ?? undefined)
+        if (st.def.linked_fit) for (const x of this.contactWith(id)) this.addFit(st.def.linked_fit, id, this.pairIdOf(id, x) ?? undefined)
       }
     }
   }
@@ -2231,7 +2293,7 @@ export class Play {
     if (this.solo) return this.previewSolo(w, input)
     const single = input.kind === 'skill' || input.kind === 'item' || input.kind === 'talk'
     const given = 'target' in input ? input.target : undefined
-    const o = given ?? (single ? this.autoTarget(w, input) : this.linkedWith(w)[0] ?? this.autoTarget(w, input))
+    const o = given ?? (single ? this.autoTarget(w, input) : this.contactWith(w)[0] ?? this.autoTarget(w, input))
     const seat = this.seat(w)
     const dice = (d: Die, target: ActorId, part?: string): PreviewLoad | null => {
       if (isNoDie(d)) return null
@@ -2241,9 +2303,19 @@ export class Play {
       return { dice: dieTextOf(d, extra), mult: round2(m), min: Math.round(r.min * m), max: Math.round(r.max * m), avg: round1(r.avg * m) }
     }
     const basic = (kind: 'dominate' | 'yield' | 'tease'): Preview => {
-      const r = this.rulesFor(w)[kind]
-      // 連著不只一個人時每個人的骰數少 multi_dice_minus 顆（最少 1 顆）
-      const minus = given === undefined && this.linkedWith(w).length > 1 ? this.rulesFor(w).multi_dice_minus : 0
+      const rr = this.rulesFor(w)
+      const r = rr[kind]
+      // 隔空撩撥（SC-contact）：指定的對象沒有接觸，或沒指定而且和誰都沒有接觸
+      if (kind === 'tease' && (given !== undefined ? !this.hasContact(w, given) : this.contactWith(w).length === 0)) {
+        const their = parseDie(rr.tease_far.their) ?? NO_DIE
+        const fit = rr.tease_far.fit
+        return {
+          ap: costOf(this, { kind }, w), target_load: dice({ ...their, flat: their.flat + this.teaseExtra(w) }, o), my_load: dice(parseDie(rr.tease_far.mine) ?? NO_DIE, w),
+          fit: fit > 0 ? Math.round(fit * this.boost(w)) : fit, init: rr.tease_far.init, link: false,
+        }
+      }
+      // 接觸著不只一個人時每個人的骰數少 multi_dice_minus 顆（最少 1 顆）
+      const minus = given === undefined && this.contactWith(w).length > 1 ? rr.multi_dice_minus : 0
       return {
         ap: costOf(this, { kind }, w), target_load: dice({ sign: 1, n: Math.max(1, r.their - minus), sides: 6, flat: kind === 'tease' ? this.teaseExtra(w) : 0 }, o), my_load: dice({ sign: 1, n: Math.max(1, r.mine - minus), sides: 6, flat: 0 }, w),
         fit: r.fit > 0 ? Math.round(r.fit * this.boost(w)) : r.fit, init: r.init, link: false,

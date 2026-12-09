@@ -633,7 +633,7 @@ describe('NPC 會哪些夜課（P32）', () => {
 
   it('對象會用推出來的技能（輪到他的時候用得出來）', () => {
     const g = game({ ann: annExt() })
-    g.launch('scene', setup, { by: 'test' })
+    g.launch('scene', { ...setup, nature: 'forced' }, { by: 'test' }) // SC-contact C 類：主動權在他手上，第 1 回合他就碰主角（兩情相悅時他第 2 回合才接）
     const known = knownOf(g).skills
     g.commit(sceneAct(g.k, g.state, { kind: 'end_turn' }))
     for (let i = 0; i < 10 && sceneRawOf(g.state) && sceneRawOf(g.state)!.turn !== 'pc'; i++) g.commit(sceneNext(g.k, g.state))

@@ -146,6 +146,10 @@ const TALK_OK = 13
 const talkParts = { my_part: 'mouth', their_part: 'mouth' }
 /** 主角說一句話，在面對面建立 口↔口 的連接（花 1 點）。 */
 const talk = (g: Game, d = TALK_OK) => act(g, { kind: 'talk', text: '你好', pick: talkParts }, dice(d))
+/** SC-contact（0p）：說話的連接不算接觸。這些測的是檔位的倍率，不是開場，保留舊數字：把說話的連接當成接觸（只在測試裡）。 */
+const asContact = (g: Game): void => {
+  for (const l of sceneRawOf(g.state)!.links) if (l.kind === 'talk') { l.kind = 'skill'; l.source = 'basic_touch' }
+}
 
 
 // ---- 這一批的幫手 ----
@@ -274,6 +278,7 @@ describe('檔位的效果', () => {
     const g = game()
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手
     setGear(g, 'pc', gear)
     act(g, { kind: 'yield' }, dice(2, 3, 4))
     return pc(g).load
@@ -331,6 +336,7 @@ describe('檔位的效果', () => {
       const g = game({ ...FULL_PC, pc: { ...FULL_PC.pc, load: 30 } })
       begin(g)
       talk(g)
+      asContact(g) // SC-contact A 類小幫手
       setGear(g, 'pc', gear)
       act(g, { kind: 'dominate' }, dice(1, 1, 6)) // 自己 1d6 = 6：深 6 × 1.1 × 1.5 = 10、全 6 × 1.1 × 2.5 = 17，都超過 35 − 30
       const climaxed = seat(g, PC).climax
@@ -379,6 +385,7 @@ describe('檔位的效果', () => {
     const g = game({ packs })
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手
     setGear(g, 'pc', 'deep')
     act(g, { kind: 'yield' }, dice(2, 3, 4))
     expect(pc(g).load).toBe(14)
@@ -495,7 +502,7 @@ describe('沒有人換檔時和原來一樣', () => {
     const out: string[] = []
     const snap = () => out.push(JSON.stringify([sceneRawOf(g.state), pc(g).load, ann(g).load, pc(g).afterglow, ann(g).afterglow]))
     const script: SceneInput[] = [
-      { kind: 'talk', pick: talkParts }, { kind: 'dominate' }, { kind: 'skill', id: 'nt_hold' }, { kind: 'end_turn' }, { kind: 'yield' }, { kind: 'tease' }, { kind: 'restrain' }, { kind: 'dominate' },
+      { kind: 'talk', pick: talkParts }, { kind: 'skill', id: 'basic_touch' }, { kind: 'skill', id: 'nt_hold' }, { kind: 'end_turn' }, { kind: 'yield' }, { kind: 'tease' }, { kind: 'restrain' }, { kind: 'dominate' },
       { kind: 'end_turn' }, { kind: 'tease' }, { kind: 'yield' }, { kind: 'end_turn' }, { kind: 'dominate' }, { kind: 'tease' }, { kind: 'end_turn' },
     ]
     for (const input of script) {
@@ -553,7 +560,7 @@ describe('畫面資料', () => {
     delete (S(g) as unknown as Record<string, unknown>).turn_began
     const w = sceneView(g.k, g.state)!
     expect(w.seats[0]!.gear).toMatchObject({ now: 'standard', max: 'standard', shifted: false })
-    expect(() => act(g, { kind: 'dominate' })).toThrow(ActionBlocked) // 還沒有連接，照常被擋，不是壞掉
+    expect(() => act(g, { kind: 'dominate' })).toThrow(ActionBlocked) // 還沒有碰到彼此，照常被擋，不是壞掉
     act(g, { kind: 'gear', gear: 'deep' })
     expect(seat(g, PC).gear).toBe('deep')
   })

@@ -283,6 +283,8 @@ describe('env.moves：外面給的一串行動', () => {
   const toAnn = (g: Game): void => {
     begin(g)
     act(g, { kind: 'talk', text: '你好', pick: talkParts })
+    // SC-contact（0p）A 類小幫手：說話的連接不算接觸；這幾條測的是外面給的一串行動，保留舊數字，把說話的連接當成接觸（只在測試裡）
+    for (const l of raw(g).links) if (l.kind === 'talk') { l.kind = 'skill'; l.source = 'basic_touch' }
     act(g, { kind: 'end_turn' })
     expect(raw(g).turn).toBe('npc_ann')
   }
@@ -733,7 +735,7 @@ describe('sceneView 一對一', () => {
     expect(v.kind).toBe('pair')
     expect(v.layer).toBe('meat')
     expect(v.seats.map((x) => x.id)).toEqual(['pc', 'npc_ann'])
-    expect(v.pairs).toEqual({ npc_ann: { fit: 25, init: 55, first: true, rating: { id: 'poor', name: '不合' }, holder: 'pc' } })
+    expect(v.pairs).toEqual({ npc_ann: { fit: 25, init: 55, first: true, rating: { id: 'poor', name: '不合' }, holder: 'pc', contact: false } }) // SC-contact E 類：多 contact（說話的連接不算接觸）
     expect(v.circles).toEqual([])
     // 輪到安之後 turn 是舊名字 partner
     act(g, { kind: 'end_turn' })

@@ -252,6 +252,8 @@ export interface SceneRules {
   dominate: { their: number; mine: number; fit: number; init: number }
   yield: { their: number; mine: number; fit: number; init: number }
   tease: { their: number; mine: number; fit: number; init: number }
+  /** 未接觸的挑逗（隔空撩撥；SC-contact）：對方、自己受到的感載（骰）、契合、主動權 */
+  tease_far: { their: string; mine: string; fit: number; init: number }
   /** 克制：自己的感載 −（base ＋ 意志調整值） */
   restrain_base: number
   climax_init_self: number
@@ -271,8 +273,13 @@ export interface SceneRules {
   partner_gear_down_at: number
   /** 全檔過載加的沉溺、AI 給的沉溺變化，一場結算時最多動這麼多（CORE_RULES 4.3 節：每場 −4～+4） */
   sink_cap: number
-  /** 對方的一步裡主導、迎合、挑逗的權重，照性質 */
-  partner_weights: Record<PairNature, { dominate: number; yield: number; tease: number }>
+  /** 對方的一步裡主導、迎合、挑逗、再接一條（connect）的權重，照性質 */
+  partner_weights: Record<PairNature, { dominate: number; yield: number; tease: number; connect: number }>
+  /**
+   * 對方什麼時候、用什麼主動接觸（SC-contact；LEWD_SYSTEM 3.5 節第五點「對方的一步」）：主動權在他手上時第 lead_round 回合起、
+   * 不在時第 follow_round 回合起；學來的連接技能（learned）與基本接觸（basic）的權重；自己建立的接觸最多 max_own 條
+   */
+  partner_connect: { lead_round: number; follow_round: number; learned: number; basic: number; max_own: number }
   /** 契合 ≤ quit_fit 而且過了 quit_rounds 回合：對方不玩了 */
   quit_fit: number
   quit_rounds: number
@@ -336,6 +343,7 @@ export const DEFAULT_SCENE_RULES: SceneRules = {
   dominate: { their: 2, mine: 1, fit: 2, init: 10 },
   yield: { their: 1, mine: 2, fit: 8, init: -10 },
   tease: { their: 1, mine: 1, fit: 4, init: 5 },
+  tease_far: { their: '1d3', mine: '1d3', fit: 2, init: 5 },
   restrain_base: 2,
   climax_init_self: -15,
   climax_init_cause: 10,
@@ -349,13 +357,14 @@ export const DEFAULT_SCENE_RULES: SceneRules = {
   partner_gear_down_at: 0.7,
   sink_cap: 4,
   partner_weights: {
-    mutual: { dominate: 3, yield: 3, tease: 2 },
-    trade: { dominate: 2, yield: 4, tease: 2 },
-    work: { dominate: 1, yield: 4, tease: 3 },
-    contract: { dominate: 4, yield: 2, tease: 2 },
-    forced: { dominate: 5, yield: 1, tease: 2 },
-    captive: { dominate: 1, yield: 5, tease: 2 },
+    mutual: { dominate: 3, yield: 3, tease: 2, connect: 2 },
+    trade: { dominate: 2, yield: 4, tease: 2, connect: 2 },
+    work: { dominate: 1, yield: 4, tease: 3, connect: 2 },
+    contract: { dominate: 4, yield: 2, tease: 2, connect: 2 },
+    forced: { dominate: 5, yield: 1, tease: 2, connect: 3 },
+    captive: { dominate: 1, yield: 5, tease: 2, connect: 1 },
   },
+  partner_connect: { lead_round: 1, follow_round: 2, learned: 2, basic: 1, max_own: 2 },
   quit_fit: 10,
   quit_rounds: 3,
   bands: [
@@ -808,6 +817,11 @@ export function skillProblems(e: Record<string, unknown>): string[] {
     else if (useOfScene(e.deep.scene) !== useOfScene(e.scene)) p.push('deep.scene.use 要和 scene.use 一樣')
     else p.push(...nightSceneProblems(e.deep.scene).map((x) => `deep.${x}`))
   }
+  // 基本接觸（SC-contact；dev/adr/0080 第二節）：同一個 id 換掉內建的那一筆；每個人都會，所以不寫 branch、tier；一定是連接的用法
+  if (typeof e.id === 'string' && isBasicContact(e.id)) {
+    if (e.branch !== undefined || e.tier !== undefined) p.push(`基本接觸（${e.id}）不寫 branch、tier：每個人都會，不用學。`)
+    if (e.scene === undefined || useOfScene(e.scene) !== 'link') p.push(`基本接觸（${e.id}）要有 scene，而且是連接的用法。`)
+  }
   return p
 }
 
@@ -837,7 +851,9 @@ export function nightSceneProblems(scene: unknown): string[] {
  * 不算對方也有的契合加成、不記成這一場碰到的標籤（M7-small-1 IN4 (b)；dev/adr/0057 第三節）。
  */
 export function sceneDefOf(k: Pick<Kernel, 'content'>, kind: 'skill' | 'item', id: string, actor?: Actor): { name: string; def: SceneDef; tag: string | null; tags: string[]; consumable: boolean } | null {
-  const e = k.content.get<ContentEntry & { name?: unknown; tag?: unknown; tags?: unknown; scene?: unknown; consumable?: unknown; deep?: unknown }>(kind === 'skill' ? SKILL_KIND : 'item', id)
+  type Entry = ContentEntry & { name?: unknown; tag?: unknown; tags?: unknown; scene?: unknown; consumable?: unknown; deep?: unknown }
+  // 內容沒有同 id 的才退回內建的基本接觸（SC-contact；整筆換掉、不合併）
+  const e = k.content.get<Entry>(kind === 'skill' ? SKILL_KIND : 'item', id) ?? (kind === 'skill' && isBasicContact(id) ? (BASIC_CONTACTS[id] as unknown as Entry) : undefined)
   if (!e || e.scene === undefined) return null
   const tag = isText(e.tag) && !isAxisTag(e.tag) ? e.tag : null
   const base = { name: typeof e.name === 'string' ? e.name : id, tag, tags: textList(e.tags) ? e.tags : [], consumable: e.consumable === true }
@@ -961,6 +977,8 @@ export interface Seat {
   restrain_full?: number
   first_basic?: number
   free_grant?: number
+  /** 對方的一步「等」過的回合（SC-contact；每回合只等一次：隔空撩撥或說話）。只在等過時才寫；舊存檔沒有，讀成沒等過 */
+  waited?: number
   /** 用過之後這一場生效的部位加成（連接技能的 part_bonus） */
   bonus?: Array<PartBonus & { src: string }>
   /** 這一場算了幾次服務（on_use.service） */
@@ -1221,6 +1239,28 @@ export interface SoloPose {
   both_links?: { parts: string[]; load: string }
 }
 
+// ---- 三個基本接觸（SC-contact；dev/adr/0080 第二節；LEWD_SYSTEM 3.5 節第四點的表，數字暫定） ----
+
+/** 基本接觸的 id，照這個順序列（knownSkills、SceneOptions.basics）。每個人都會、不用學；內容寫同一個 id 的 night_skill 就整筆換掉。 */
+export const BASIC_CONTACT_IDS = ['basic_touch', 'basic_kiss', 'basic_press'] as const
+export const isBasicContact = (id: string): boolean => (BASIC_CONTACT_IDS as readonly string[]).includes(id)
+
+/** 內建的原始資料：形狀和內容的 night_skill 一樣（沒有 branch、tier、tag），照 sceneDefOf 讀（同 DEFAULT_SOLO_POSES 的做法）。 */
+export const BASIC_CONTACTS: Readonly<Record<string, { id: string; name: string; scene: Record<string, unknown> }>> = {
+  basic_touch: {
+    id: 'basic_touch', name: '撫摸',
+    scene: { ap: 1, my_part: ['hand_l', 'hand_r'], their_part: ['chest', 'front', 'back', 'legs', 'mouth'], on_use: { their_load: '1d6', my_load: '1d6', fit: 3 }, link: { their_load: '1d3' }, solo: 'ok' },
+  },
+  basic_kiss: {
+    id: 'basic_kiss', name: '親吻',
+    scene: { ap: 1, my_part: ['mouth'], their_part: ['mouth', 'chest'], on_use: { their_load: '1d3', my_load: '1d3', fit: 5 }, link: { fit: 1 }, solo: 'no' },
+  },
+  basic_press: {
+    id: 'basic_press', name: '貼上去',
+    scene: { ap: 2, my_part: ['front', 'addon'], their_part: ['front', 'back'], on_use: { their_load: '2d6', my_load: '1d6', fit: 2 }, link: { their_load: '1d3', my_load: '1d3' }, solo: 'no' },
+  },
+}
+
 /** 內建的五個姿勢；資料（solo_pose 種類）寫同一個 id 就整筆換掉，寫新的 id 就多一個。 */
 export const DEFAULT_SOLO_POSES: readonly SoloPose[] = [
   { id: 'solo_spread', name: '張腿仰躺', reach: ['front', 'chest', 'mouth', 'legs'], hand_only: [], mult: 1, link_pace: { front: 1 } },
@@ -1343,9 +1383,14 @@ export function openingPace(k: Kernel, state: GameState, o: { pc: string; layer?
   return Math.max(0, Math.min(100, sceneRules(k).solo.pace_start + openingOf(k, state, o.pc, { adjusted: false, layer: o.layer ?? 'meat', solo: true }).fit))
 }
 
-/** 這個人會的夜課技能（有 scene 欄位、內容篩選沒關掉的）；對方沒寫 skills 時是推出來的（night.ts 的 npcKnow，P32）。 */
+/**
+ * 這個人在場景裡會的夜課技能：三個基本接觸（照 BASIC_CONTACT_IDS 的順序；每個人都會，SC-contact）＋學會的（去掉重複），
+ * 再過 sceneDefOf 與內容篩選。對方沒寫 skills 時學會的是推出來的（night.ts 的 npcKnow，P32）。
+ * 畫面的「學會的夜課」（PersonView.known.skills、SceneOptions 的技能那一組）自己去掉基本接觸。
+ */
 export function knownSkills(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: ActorId): string[] {
-  return knowFor(k, state, id).skills.filter((s) => {
+  const learned = knowFor(k, state, id).skills.filter((s) => !isBasicContact(s))
+  return [...BASIC_CONTACT_IDS, ...learned].filter((s) => {
     const d = sceneDefOf(k, 'skill', s)
     return !!d && !filteredOut(state, [d.tag, ...d.tags])
   })

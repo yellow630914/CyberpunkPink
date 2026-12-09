@@ -197,10 +197,14 @@ async function sceneFlow(f: Flow, g: Game): Promise<void> {
     expect(sceneRawOf(g.state)!.links).toHaveLength(0)
     g.commit(sceneAct(k, g.state, { kind: 'talk', text: '你好。' }))
     expect(sceneRawOf(g.state)!.links).toHaveLength(1)
+    // SC-contact（0p）：說話的連接不算接觸，要先撫摸才能主導
+    g.commit(sceneAct(k, g.state, { kind: 'skill', id: 'basic_touch' }))
+    expect(sceneRawOf(g.state)!.links).toHaveLength(2)
     const ap = sceneRawOf(g.state)!.seats[0]!.ap
     g.commit(sceneAct(k, g.state, { kind: 'dominate' }))
     expect(sceneRawOf(g.state)!.seats[0]!.ap).toBeLessThan(ap)
-    g.commit(sceneAct(k, g.state, { kind: 'end_turn' }))
+    // 說話 1 ＋ 撫摸 1 ＋ 主導 2：行動點剛好用完，回合自己交給對方
+    if (sceneRawOf(g.state)!.turn === g.state.pc) g.commit(sceneAct(k, g.state, { kind: 'end_turn' }))
     for (let i = 0; i < 12 && (sceneRawOf(g.state)?.turn ?? g.state.pc) !== g.state.pc; i++) g.commit(sceneNext(k, g.state))
     expect(sceneRawOf(g.state)).toMatchObject({ turn: 'pc', round: 2 })
   })

@@ -461,7 +461,8 @@ describe('2504、2507 說話的技能', () => {
     doIt(p, 'pc', { kind: 'skill', id: 'nt_attention' })
     expect(p.s.pairs[ann]!.init).toBe(65)
     p.s.turn = ann
-    p.s.links.push({ id: 60, by: ann, to: 'pc', kind: 'talk', source: 'talk', name: '說話', mine: 'mouth', theirs: 'mouth', link: { my_load: 0, their_load: 0, fit: 0 }, round: 1 })
+    // SC-contact A 類：說話的連接不算接觸，這條測的是立正，所以放一條接觸的連接（撫摸）
+    p.s.links.push({ id: 60, by: ann, to: 'pc', kind: 'skill', source: 'basic_touch', name: '撫摸', mine: 'hand_l', theirs: 'chest', link: { my_load: 0, their_load: 0, fit: 0 }, round: 1 })
     expect(p.blocks(ann, { kind: 'dominate' })).toEqual(['命令還在：對方這一個行動只能迎合。'])
     expect(p.blocks(ann, { kind: 'yield' })).toEqual([])
     p.perform(ann, { kind: 'yield' })
@@ -749,7 +750,12 @@ describe('2516 NPC 自動的一步只用連接技能；2517 沒用到新鍵的�
     begin(g)
     const p = play(g)
     p.s.turn = ann
-    expect(p.choiceFor(ann)).toEqual({ kind: 'skill', id: 'nt_hand' })
+    // SC-contact C 類：沒有接觸時他先等；第 2 回合輪到他接，只在能用的連接技能（三個基本接觸與學來的 nt_hand）裡挑，說話與主動的（nt_whisper、nt_together）不在內
+    expect(p.choiceFor(ann)).toEqual({ kind: 'tease', target: 'pc' })
+    p.s.round = 2
+    const c = p.choiceFor(ann)
+    expect(c).toMatchObject({ kind: 'skill', target: 'pc' })
+    expect(['basic_touch', 'basic_kiss', 'basic_press', 'nt_hand']).toContain((c as { id: string }).id)
   })
 
   it('一般的連接技能用過之後座位沒有 used、fx 這些新欄位', () => {

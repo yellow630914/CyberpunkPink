@@ -295,6 +295,43 @@
         "label": "tease"
       }
     },
+    "tease_far": {
+      "type": "object",
+      "properties": {
+        "their": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "their"
+          }
+        },
+        "mine": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "mine"
+          }
+        },
+        "fit": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fit",
+            "readonly": true
+          }
+        },
+        "init": {
+          "type": "number",
+          "x-cpp": {
+            "label": "init",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "tease_far",
+        "help": "未接觸的挑逗（隔空撩撥）：對方、自己受到的感載（骰）、契合、主動權"
+      }
+    },
     "restrain_base": {
       "type": "number",
       "x-cpp": {
@@ -470,6 +507,13 @@
                 "label": "tease",
                 "readonly": true
               }
+            },
+            "connect": {
+              "type": "number",
+              "x-cpp": {
+                "label": "connect",
+                "readonly": true
+              }
             }
           },
           "x-cpp": {
@@ -497,6 +541,13 @@
               "type": "number",
               "x-cpp": {
                 "label": "tease",
+                "readonly": true
+              }
+            },
+            "connect": {
+              "type": "number",
+              "x-cpp": {
+                "label": "connect",
                 "readonly": true
               }
             }
@@ -528,6 +579,13 @@
                 "label": "tease",
                 "readonly": true
               }
+            },
+            "connect": {
+              "type": "number",
+              "x-cpp": {
+                "label": "connect",
+                "readonly": true
+              }
             }
           },
           "x-cpp": {
@@ -555,6 +613,13 @@
               "type": "number",
               "x-cpp": {
                 "label": "tease",
+                "readonly": true
+              }
+            },
+            "connect": {
+              "type": "number",
+              "x-cpp": {
+                "label": "connect",
                 "readonly": true
               }
             }
@@ -586,6 +651,13 @@
                 "label": "tease",
                 "readonly": true
               }
+            },
+            "connect": {
+              "type": "number",
+              "x-cpp": {
+                "label": "connect",
+                "readonly": true
+              }
             }
           },
           "x-cpp": {
@@ -615,6 +687,13 @@
                 "label": "tease",
                 "readonly": true
               }
+            },
+            "connect": {
+              "type": "number",
+              "x-cpp": {
+                "label": "connect",
+                "readonly": true
+              }
             }
           },
           "x-cpp": {
@@ -624,7 +703,51 @@
       },
       "x-cpp": {
         "label": "partner_weights",
-        "help": "對方的一步裡主導、迎合、挑逗的權重，照性質"
+        "help": "對方的一步裡主導、迎合、挑逗、再接一條的權重，照性質"
+      }
+    },
+    "partner_connect": {
+      "type": "object",
+      "properties": {
+        "lead_round": {
+          "type": "number",
+          "x-cpp": {
+            "label": "lead_round",
+            "readonly": true
+          }
+        },
+        "follow_round": {
+          "type": "number",
+          "x-cpp": {
+            "label": "follow_round",
+            "readonly": true
+          }
+        },
+        "learned": {
+          "type": "number",
+          "x-cpp": {
+            "label": "learned",
+            "readonly": true
+          }
+        },
+        "basic": {
+          "type": "number",
+          "x-cpp": {
+            "label": "basic",
+            "readonly": true
+          }
+        },
+        "max_own": {
+          "type": "number",
+          "x-cpp": {
+            "label": "max_own",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "partner_connect",
+        "help": "對方什麼時候、用什麼主動接觸：主動權在他手上時第 lead_round 回合起、不在時第 follow_round 回合起；學來的連接技能與基本接觸的權重；自己建立的接觸最多 max_own 條"
       }
     },
     "quit_fit": {
@@ -1134,6 +1257,12 @@
         "fit": 4,
         "init": 5
       },
+      "tease_far": {
+        "their": "1d3",
+        "mine": "1d3",
+        "fit": 2,
+        "init": 5
+      },
       "restrain_base": 2,
       "climax_init_self": -15,
       "climax_init_cause": 10,
@@ -1160,33 +1289,46 @@
         "mutual": {
           "dominate": 3,
           "yield": 3,
-          "tease": 2
+          "tease": 2,
+          "connect": 2
         },
         "trade": {
           "dominate": 2,
           "yield": 4,
-          "tease": 2
+          "tease": 2,
+          "connect": 2
         },
         "work": {
           "dominate": 1,
           "yield": 4,
-          "tease": 3
+          "tease": 3,
+          "connect": 2
         },
         "contract": {
           "dominate": 4,
           "yield": 2,
-          "tease": 2
+          "tease": 2,
+          "connect": 2
         },
         "forced": {
           "dominate": 5,
           "yield": 1,
-          "tease": 2
+          "tease": 2,
+          "connect": 3
         },
         "captive": {
           "dominate": 1,
           "yield": 5,
-          "tease": 2
+          "tease": 2,
+          "connect": 1
         }
+      },
+      "partner_connect": {
+        "lead_round": 1,
+        "follow_round": 2,
+        "learned": 2,
+        "basic": 1,
+        "max_own": 2
       },
       "quit_fit": 10,
       "quit_rounds": 3,

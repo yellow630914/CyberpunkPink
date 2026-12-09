@@ -192,8 +192,8 @@ export interface SceneBrief {
   position: { id: string; name: string }
   /** 每個人：稱呼（NPC，玩家寫了才有）與化身的外觀描述（內海那一層才有，玩家寫了才有） */
   people: Array<{ id: string; name: string; load: [number, number]; glow: [number, number]; ap: [number, number]; climax: number; gear: string; out?: boolean; avatar?: string } & CallNames>
-  /** 主角對這一圈每個人的契合與主動權（50 以上在主角手上）與評價 */
-  pairs: Record<string, { fit: number; init: number; rating: string }>
+  /** 主角對這一圈每個人的契合與主動權（50 以上在主角手上）與評價；contact：碰到彼此了沒有（說話的連接不算；SC-contact） */
+  pairs: Record<string, { fit: number; init: number; rating: string; contact: boolean }>
   links: Array<{ by: string; to: string; name: string; mine: string; theirs: string }>
   /** 別的圈（不展開、不跑 AI）：只有誰和一個契合 */
   other_circles: Array<{ id: string; people: string[]; fit: number }>

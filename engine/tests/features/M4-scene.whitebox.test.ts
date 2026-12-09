@@ -114,11 +114,11 @@ describe('單人沒有對象（LEWD_SYSTEM 3.5 節第九點）與只有單人才
     const solo = start({ solo: true, mode: 'full' })
     expect(reason(solo, { kind: 'once', id: 'fit_floor' })).toMatch(/只有你和對象之間才用得出這個功夫/)
   })
-  it('換衣服（dress）沒有那個共鳴不能用；沒有連接就不能主導、迎合、挑逗', () => {
+  it('換衣服（dress）沒有那個共鳴不能用；沒有接觸就不能主導、迎合（SC-contact：挑逗不再被擋）', () => {
     const pair = start({ with: [id('ann')], nature: 'mutual', goal: 'please', mode: 'full' })
     expect(reason(pair, { kind: 'dress' })).toMatch(/沒有脫換衣服的功夫/)
-    expect(reason(pair, { kind: 'dominate' })).toMatch(/還沒有連接/)
-    expect(reason(pair, { kind: 'tease' })).toMatch(/還沒有連接/)
+    expect(reason(pair, { kind: 'dominate' })).toMatch(/還沒有碰到彼此/)
+    expect(reason(pair, { kind: 'yield' })).toMatch(/還沒有碰到彼此/)
   })
   it('壞輸入整串不套：格式不對的行動丟 ActionBlocked 而不是程式錯誤，狀態一個字都不變', () => {
     const g = start({ with: [id('ann')], nature: 'mutual', goal: 'please', mode: 'full' })

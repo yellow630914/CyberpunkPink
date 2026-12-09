@@ -5,7 +5,7 @@ import type { GameState, Kernel } from '../../core'
 import type { SyncGear } from '../../core'
 import { clone } from '../../core'
 import type { ActionId, CircleRec, LinkRec, PositionEntry, SceneKind, SceneLayer, SceneRaw, Who } from './model'
-import { NO_DIE, SYNC_GEARS, ACTION_NAME, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, dieText, knownPositions, knownSkills, parseDice, partName, isIntimatePart, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
+import { BASIC_CONTACT_IDS, NO_DIE, SYNC_GEARS, ACTION_NAME, isBasicContact, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, dieText, knownPositions, knownSkills, parseDice, partName, isIntimatePart, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
 import type { Preview, SceneInput } from './play'
 import { Play, candOf, costOf, diceOf } from './play'
 import { watchedNow } from './watch'
@@ -100,7 +100,11 @@ export interface LinkView {
 export interface LineView { round: number; who: string; text: string; /** 主角說的原文（SceneLine.said；FIX-scene-said）：有才有 */ said?: string }
 
 /** 主角對這一圈某個人的：契合、主動權與評價（第二版的 pairs）。離開了這一圈的人（換圈、失神退出）這一對的紀錄還在，現在不在這一圈的列在 SceneView 的 away。 */
-export interface PairView { fit: number; init: number; first: boolean; rating: { id: string; name: string }; holder: Who }
+export interface PairView {
+  fit: number; init: number; first: boolean; rating: { id: string; name: string }; holder: Who
+  /** 主角和這個人碰到彼此了沒有（SC-contact；說話的連接不算）；不在這一圈的是 false */
+  contact: boolean
+}
 
 export interface SceneView {
   id: string
@@ -130,6 +134,8 @@ export interface SceneView {
   seats: PersonView[]
   /** 主角對這一圈每個人（不含主角）的契合與主動權，照對象的 id */
   pairs: Record<string, PairView>
+  /** 主角碰到對方了沒有（SC-contact；說話的連接不算）：一對一是那個人，多人是這一圈任何一個人；單人沒有這個鍵 */
+  contact?: boolean
   /** 別的圈（不展開） */
   circles: CircleRec[]
   links: LinkView[]
@@ -204,7 +210,7 @@ function personView(p: Play, w: string): PersonView {
   return {
     id: a.id, name: a.name, load: { now: p.load[w]!, max: p.loadMax[w]! }, glow: { now: p.glow[w]!, max: p.glowMax[w]! }, ap: { now: p.seat(w).ap, max: p.apMax[w]! }, sensitivity: p.sens[w]!,
     role: p.s.roles[w] ?? '', upper: p.isUpper(w), parts, tags: p.isPc(w) ? tendencyTagIds(a) : [], climax: p.seat(w).climax, out: p.seat(w).out === true, gear: gearView(p, w),
-    known: { skills: knownSkills(p.k, p.state, w), positions: p.solo ? [] : knownPositions(p.k, p.state, w, p.activeIds().length).map((x) => x.id) },
+    known: { skills: knownSkills(p.k, p.state, w).filter((x) => !isBasicContact(x)), positions: p.solo ? [] : knownPositions(p.k, p.state, w, p.activeIds().length).map((x) => x.id) },
     ...nightView(p, w),
   }
 }
@@ -249,7 +255,7 @@ export function sceneView(k: Kernel, state: GameState, selected?: SceneInput): S
   const pairs: Record<string, PairView> = {}
   for (const [id, pr] of Object.entries(s.pairs)) {
     const b = ratingOf(p.rules, pr.fit)
-    pairs[id] = { fit: pr.fit, init: pr.init, first: pr.first, rating: { id: b.id, name: b.name }, holder: pr.init >= 50 ? 'pc' : 'partner' }
+    pairs[id] = { fit: pr.fit, init: pr.init, first: pr.first, rating: { id: b.id, name: b.name }, holder: pr.init >= 50 ? 'pc' : 'partner', contact: p.hasContact(pcId, id) }
   }
   const seats = s.seats.map((x) => personView(p, x.id))
   const view: SceneView = {
@@ -258,7 +264,7 @@ export function sceneView(k: Kernel, state: GameState, selected?: SceneInput): S
     goal: s.goal ? { id: s.goal, name: GOAL_NAME[s.goal], progress: solo ? Math.max(s.goal_progress ?? 0, fit) : s.goal_progress ?? 0, done_at: p.rules.goal_done_at, done: (solo ? Math.max(s.goal_progress ?? 0, fit) : s.goal_progress ?? 0) >= p.rules.goal_done_at } : null,
     position,
     fit, rating: { id: band.id, name: band.name }, fit_marks: p.rules.bands.map((b) => b.min).filter((m) => m > 0).sort((a, b) => a - b), init: solo ? 50 : p.pair.init, holder: solo ? 'pc' : p.who(p.holder()),
-    seats, pairs, circles: clone(s.circles), links, effects, decider: p.decider(), away: Object.keys(s.pairs).filter((id) => !p.inCircle(id)),
+    seats, pairs, ...(solo ? {} : { contact: p.contactWith(pcId).length > 0 }), circles: clone(s.circles), links, effects, decider: p.decider(), away: Object.keys(s.pairs).filter((id) => !p.inCircle(id)),
     positions: solo
       ? p.poses.map((x) => ({ id: x.id, name: x.name, blocks: p.blocks(pcId, { kind: 'switch', position: x.id }, true) }))
       : knownPositions(k, state, s.pc, p.activeIds().length).map((x) => ({ id: x.id, name: x.name, blocks: p.blocks(pcId, { kind: 'switch', position: x.id }, true) })),
@@ -350,6 +356,11 @@ export interface SceneOptions {
   targets: Array<{ id: string; name: string }>
   ap: { now: number; max: number }
   actions: ActionOption[]
+  /**
+   * 三個基本接觸（SC-contact；每個人都會）：照 BASIC_CONTACT_IDS 的順序各一個選項，形狀和技能的選項一樣（input 是 { kind: 'skill', id }，
+   * 多人時照指定的對象加 target）。畫面排在行動列最前面。單人只列單人用得出來的（solo 不是 no：只有撫摸）。
+   */
+  basics: ChoiceOption[]
   /** 回合交給對方（沒用完的行動點留到下回合） */
   end_turn: { blocks: string[] }
   /** 別的功能在這個視窗插進來的選項（掛點 scene.window；妖精的吻擴散階段）：選了就送出 input；blocks 是現在做不到的原因（空的是能做） */
@@ -417,6 +428,7 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
   const skills: ChoiceOption[] = []
   const plainChoice = (input: SceneInput, id: string, name: string, ap: number): ChoiceOption => ({ id, name, ap, blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: p.preview(w, input), input })
   for (const id of knownSkills(k, state, s.pc)) {
+    if (isBasicContact(id)) continue // 基本接觸另外列在 basics；技能那一組只列學會的
     const info = sceneDefOf(k, 'skill', id, p.actor(w))
     if (!info || info.def.use === 'passive' || info.def.use === 'reaction') continue
     const ud = info.def.ud
@@ -440,6 +452,15 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     const tags = ud.pick === 'their_tag' && !solo ? p.pickTags(at ?? p.autoTarget(w, { kind: 'skill', id })) : []
     if (tags.length === 0) skills.push(choice({ kind: 'skill', id }, id, info.name, info.def.ap, mine, theirs))
     for (const tag of tags) skills.push(choice({ kind: 'skill', id, tag }, `${id}:${tag}`, `${info.name}（${p.tagName(tag)}）`, info.def.ap, mine, theirs))
+  }
+  const known = knownSkills(k, state, s.pc)
+  const basics: ChoiceOption[] = []
+  for (const id of BASIC_CONTACT_IDS) {
+    if (!known.includes(id)) continue // 內容篩選關掉的（換掉的那一筆掛了標籤時）
+    const info = sceneDefOf(k, 'skill', id, p.actor(w))
+    if (!info || (solo && info.def.solo === 'no')) continue
+    const cand = candOf(info.def, info.tag)
+    basics.push(choice({ kind: 'skill', id }, id, info.name, info.def.ap, cand?.mine ?? [], cand?.theirs ?? []))
   }
   const reactions: NonNullable<SceneOptions['reactions']> = []
   if (!solo) {
@@ -525,5 +546,5 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
   // 別的功能插進來的選項（掛點 scene.window）：每一個帶現在做不做得到的原因
   const inserted = sceneWindow(k, state, p).options.map((o) => ({ id: o.id, owner: o.owner, name: o.label, ap: costOf(p, o.input, w), blocks: p.blocks(w, o.input, true), input: o.input }))
   const listed: ActionOption[] = actions.map((a) => ({ ...a, targeted: !solo && TARGETED_ACTIONS.has(a.id) }))
-  return { turn: p.who(s.turn), round: s.round, targets: p.activeOthers(w).map((id) => ({ id, name: state.actors[id]?.name ?? id })), ap: { now: p.seat(w).ap, max: p.apMax[w]! }, actions: listed, end_turn: { blocks: turn }, inserted, ...(reactions.length > 0 ? { reactions } : {}) }
+  return { turn: p.who(s.turn), round: s.round, targets: p.activeOthers(w).map((id) => ({ id, name: state.actors[id]?.name ?? id })), ap: { now: p.seat(w).ap, max: p.apMax[w]! }, actions: listed, basics, end_turn: { blocks: turn }, inserted, ...(reactions.length > 0 ? { reactions } : {}) }
 }

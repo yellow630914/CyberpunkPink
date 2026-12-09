@@ -234,9 +234,9 @@ describe('AI 關著：三個入口和直接呼叫功能的純函式逐欄相同'
     const noInput = await g.sceneStep()
     expect(noInput.status).toBe('refused')
     expect(noInput.reason).toMatch(/輪到你了/)
-    const noLink = await g.sceneStep({ kind: 'tease' })
+    const noLink = await g.sceneStep({ kind: 'dominate' }) // SC-contact：挑逗不再被擋（隔空撩撥），改用主導
     expect(noLink.status).toBe('refused')
-    expect(noLink.reason).toMatch(/還沒有連接/)
+    expect(noLink.reason).toMatch(/還沒有碰到彼此/)
     expect(JSON.stringify(g.state)).toBe(before)
     await g.sceneStep({ kind: 'end_turn' })
     expect((await g.sceneStep({ kind: 'tease' })).reason).toMatch(/還沒輪到你/)
@@ -627,8 +627,9 @@ describe('full 模式：三個人的一圈，每回合每個由程式控制的�
     expect(loadOf(second, 'npc_bo')).toBeGreaterThan(0)
     expect(second.earlier).toHaveLength(1)
     expect(first.earlier).toHaveLength(0)
-    // 合法行動是程式算好的：第一次沒有連接，主導與挑逗不在清單裡
-    expect(first.legal.some((m: { kind: string }) => m.kind === 'tease')).toBe(false)
+    // 合法行動是程式算好的：第一次沒有接觸，主導與迎合不在清單裡，挑逗在（隔空撩撥；SC-contact B 類）
+    expect(first.legal.some((m: { kind: string }) => m.kind === 'dominate' || m.kind === 'yield')).toBe(false)
+    expect(first.legal.some((m: { kind: string }) => m.kind === 'tease')).toBe(true)
     expect(first.legal.some((m: { kind: string; id?: string }) => m.kind === 'skill' && m.id === 'nt_reach')).toBe(true)
     // 結算：波的感載真的增加了；兩句話在報告的紀錄裡；任務鏈列的 t1、t2 都是 done
     expect(r.reports[0]!.timeline.map((b) => b.text)).toEqual(expect.arrayContaining(['安把手伸向波。', '波低下了頭。']))
@@ -668,7 +669,8 @@ describe('full 模式：三個人的一圈，每回合每個由程式控制的�
 
   it('一場十回合的三人場景：請求數（給使用者看成本）', async () => {
     const fake = new FakeProvider()
-    const g = await startGroup(fake)
+    // SC-contact C 類：對方現在會主動碰主角，十回合下來主角先失神；這一條數的是請求數，不是接觸，所以把「輪到他接」放到很後面（他只每回合等一次）
+    const g = await startGroup(fake, { sceneRule: { partner_connect: { lead_round: 99, follow_round: 99 } } })
     let rounds = 0
     let asked = 0
     for (; rounds < 10 && sceneRawOf(g.state); rounds++) {

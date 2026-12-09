@@ -150,6 +150,10 @@ const TALK_OK = 13
 const talkParts = { my_part: 'mouth', their_part: 'mouth' }
 /** 主角說一句話，在面對面建立 口↔口 的連接（花 1 點）。 */
 const talk = (g: Game, d = TALK_OK) => act(g, { kind: 'talk', text: '你好', pick: talkParts }, dice(d))
+/** SC-contact（0p）：說話的連接不算接觸。這些測的不是開場，保留舊數字：把說話的連接當成接觸（只在測試裡）。 */
+const asContact = (g: Game): void => {
+  for (const l of S(g).links) if (l.kind === 'talk') { l.kind = 'skill'; l.source = 'basic_touch' }
+}
 
 // ======================================================================
 describe('開場', () => {
@@ -275,15 +279,19 @@ describe('開場', () => {
 
 // ======================================================================
 describe('九種行動：現在能不能做與原因', () => {
-  it('沒有連接時主導、迎合、挑逗被擋並有原因；說話之後有一條連接，三種就能做', () => {
+  it('沒有接觸時主導、迎合被擋並有原因（挑逗不擋，是隔空撩撥）；說話的連接不算接觸；撫摸之後三種就能做（SC-contact 改）', () => {
+    const NO_CONTACT = '還沒有碰到彼此：先用撫摸、親吻這類動作或連接的技能、道具碰到對方。說話不算。'
     const g = game()
     begin(g)
-    for (const kind of ['dominate', 'yield', 'tease'] as const) expect(blocked(() => sceneAct(g.k, g.state, { kind }))).toBe('還沒有連接：先用技能、道具或說話建立一條。')
+    for (const kind of ['dominate', 'yield'] as const) expect(blocked(() => sceneAct(g.k, g.state, { kind }))).toBe(NO_CONTACT)
     const opts = sceneOptions(g.k, g.state)!
-    for (const id of ['dominate', 'yield', 'tease']) expect(opts.actions.find((a) => a.id === id)!.blocks).toEqual(['還沒有連接：先用技能、道具或說話建立一條。'])
+    for (const id of ['dominate', 'yield']) expect(opts.actions.find((a) => a.id === id)!.blocks).toEqual([NO_CONTACT])
+    expect(opts.actions.find((a) => a.id === 'tease')!.blocks).toEqual([])
     talk(g)
     expect(S(g).links).toHaveLength(1)
     expect(S(g).links[0]).toMatchObject({ by: 'pc', kind: 'talk', mine: 'mouth', theirs: 'mouth' })
+    for (const id of ['dominate', 'yield']) expect(sceneOptions(g.k, g.state)!.actions.find((a) => a.id === id)!.blocks).toEqual([NO_CONTACT])
+    act(g, { kind: 'skill', id: 'basic_touch' })
     for (const id of ['dominate', 'yield', 'tease']) expect(sceneOptions(g.k, g.state)!.actions.find((a) => a.id === id)!.blocks).toEqual([])
   })
 
@@ -291,6 +299,7 @@ describe('九種行動：現在能不能做與原因', () => {
     const g = game()
     begin(g)
     talk(g) // 4 → 3
+    asContact(g) // SC-contact A 類小幫手：這一條測的是行動點不夠，不是接觸
     seat(g, PC).ap = 1
     expect(blocked(() => sceneAct(g.k, g.state, { kind: 'dominate' }))).toBe('行動點不夠：這個行動要 2 點，你只剩 1 點。')
     expect(sceneOptions(g.k, g.state)!.actions.find((a) => a.id === 'dominate')!.blocks).toEqual(['行動點不夠：這個行動要 2 點，你只剩 1 點。'])
@@ -352,6 +361,7 @@ describe('主導、迎合、挑逗、克制（固定骰面驗數字）', () => {
     const g = game(o)
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手：保留舊數字
     return g
   }
 
@@ -437,6 +447,7 @@ describe('主導、迎合、挑逗、克制（固定骰面驗數字）', () => {
     const g = game({ pc: { afterglow: 2 } })
     begin(g)
     talk(g) // 契合 +5 ×1.2 = 6
+    asContact(g) // SC-contact A 類小幫手：保留舊數字
     expect(pair(g).fit).toBe(26)
     act(g, { kind: 'dominate' }, dice(3, 4, 2))
     expect(ann(g).load).toBe(hit(7, 100, 1.5, 2))
@@ -689,13 +700,14 @@ describe('技能與道具的補充', () => {
     const g = game({ annExt: { scene: { skills: ['nt_hold'], positions: [] }, tendency: { axes: {}, points: {}, tags } } })
     begin(g, { ...SETUP, nature: 'forced' }) // 對方拿上位（面對面的手只有上位那一邊碰得到）
     act(g, { kind: 'end_turn' })
-    next(g, dice(0, 1, 1, 1, 1, 1, 1)) // 挑技能（只有一個：0）、2d6、1d6
+    // SC-contact C 類：對方的一步要先接觸，能用的接法 = 三個基本接觸（權重 1）＋學來的 nt_hold（權重 2），總權重 5；第一顆骰挑接法（5 → 牽著走）、2d6、1d6
+    next(g, dice(5, 1, 1, 1, 1, 1, 1))
     expect(S(g).links.map((l) => [l.by, l.source])).toEqual([[ANN, 'nt_hold']])
-    const h = game({ annExt: { scene: { skills: ['nt_hold'], positions: [] } } }) // 沒有標籤
+    const h = game({ annExt: { scene: { skills: ['nt_hold'], positions: [] } } }) // 沒有標籤：牽著走用不了，只剩三個基本接觸（總權重 3）
     begin(h, { ...SETUP, nature: 'forced' })
     act(h, { kind: 'end_turn' })
-    next(h)
-    expect(h.state.ext.scene && S(h).links.map((l) => [l.by, l.source])).toEqual([[ANN, 'talk']])
+    next(h, dice(1, 1, 1, 1, 1, 1))
+    expect(h.state.ext.scene && S(h).links.map((l) => [l.by, l.source])).toEqual([[ANN, 'basic_touch']])
   })
 
   it('並躺（沒有上位）：說話可以用手勢接手；體位的標籤與倍率照資料', () => {
@@ -705,6 +717,7 @@ describe('技能與道具的補充', () => {
     expect(S(g).links[0]).toMatchObject({ mine: 'hand_l', theirs: 'hand_l' })
     expect(S(g).roles).toEqual({ [PC]: 'a', [ANN]: 'b' })
     expect(sceneView(g.k, g.state)!.position.upper).toBeNull()
+    asContact(g) // SC-contact A 類小幫手：這一條測並躺的倍率，不是接觸
     act(g, { kind: 'dominate' }, dice(2, 2, 1))
     expect(ann(g).load).toBe(hit(4, 100, 1)) // 並躺的倍率 ×1
   })
@@ -731,6 +744,7 @@ describe('感載、高潮與餘韻', () => {
     const g = game({ pc: { load: 33 } })
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手：保留舊數字
     const init = pair(g).init
     // 主導：對方 +2d6 [1,1]；自己 1d6 [5] → 33 + 5 = 38 ≥ 35 → 高潮
     act(g, { kind: 'dominate' }, dice(1, 1, 5))
@@ -749,6 +763,7 @@ describe('感載、高潮與餘韻', () => {
     const g = game({ ann: { load: 30 } })
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手：保留舊數字
     const init = pair(g).init
     act(g, { kind: 'dominate' }, dice(6, 6, 1)) // 12 × 1.875 = 22.5 → 23；30 + 23 ≥ 35
     expect(ann(g).load).toBe(0)
@@ -761,6 +776,7 @@ describe('感載、高潮與餘韻', () => {
     const g = game({ ann: { load: 34 } })
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手：保留舊數字
     act(g, { kind: 'dominate' }, dice(1, 1, 1))
     expect(ann(g).afterglow).toBe(1)
     expect(sceneRawOf(g.state)).not.toBeNull()
@@ -770,6 +786,7 @@ describe('感載、高潮與餘韻', () => {
     const g = game({ pc: { load: 33, afterglow: 3 } })
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手：保留舊數字
     const rs = act(g, { kind: 'dominate' }, dice(1, 1, 5))
     expect(rs[0]!.action).toBe('scene.end')
     expect(rs[0]!.outcome.result).toBe('pc_out')
@@ -783,6 +800,7 @@ describe('感載、高潮與餘韻', () => {
     const g = game({ ann: { load: 34, afterglow: 3 } })
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手：保留舊數字
     const rs = act(g, { kind: 'dominate' }, dice(1, 1, 1))
     expect(rs[0]!.action).toBe('scene.end')
     expect(rs[0]!.outcome.result).toBe('partner_out')
@@ -857,29 +875,44 @@ describe('對方的一步（sceneNext）', () => {
     const a = sceneNext(g.k, g.state)
     const b = sceneNext(g.k, g.state)
     expect(JSON.stringify(a)).toBe(JSON.stringify(b))
-    // 用的就是這個用途的亂數：沒有連接、沒有技能 → 說話，自然骰 = deriveRng(…).int(1, 20)
-    const nat = deriveRng(g.state.rng, `scene/${S(g).id}/1`).int(1, 20)
-    expect(a.timeline.find((x) => x.roll)!.roll!.natural).toBe(nat)
+    // 用的就是這個用途的亂數（SC-contact C 類：被迫、主動權在他手上，第 1 回合他碰主角；三個基本接觸權重各 1，第一顆骰挑接法 int(1, 3)）
+    const f = game()
+    begin(f, { ...SETUP, nature: 'forced' })
+    act(f, { kind: 'end_turn' })
+    const nat = deriveRng(f.state.rng, `scene/${S(f).id}/1`).int(1, 3)
+    f.commit(sceneNext(f.k, f.state))
+    expect(S(f).links.map((l) => l.source)).toEqual([['basic_touch', 'basic_kiss', 'basic_press'][nat - 1]])
   })
 
-  it('沒有連接：對方用自己的技能或說話建立一條；有技能就用技能', () => {
+  it('沒有接觸：對方用自己的技能或基本接觸碰主角；還沒輪到他就等（隔空撩撥），不說話（SC-contact C 類）', () => {
+    // 兩情相悅（主動權在主角手上）第 1 回合：他等一次，不碰
+    const w = game()
+    begin(w)
+    act(w, { kind: 'end_turn' })
+    next(w)
+    expect(S(w).links).toEqual([])
+    expect(S(w).lines.filter((l) => l.who === ANN).map((l) => l.text)).toEqual(['安隔著一點距離撩撥你。'])
+    // 被迫（主動權在他手上）第 1 回合：沒有學夜課，用基本接觸（總權重 3；骰面 1 → 撫摸；2d6 與 1d6 各兩顆）
     const g = game()
-    begin(g)
+    begin(g, { ...SETUP, nature: 'forced' })
     act(g, { kind: 'end_turn' })
-    next(g)
-    expect(S(g).links.map((l) => [l.by, l.source])).toEqual([[ANN, 'talk']])
+    next(g, dice(1, 1, 1, 1, 1, 1))
+    expect(S(g).links.map((l) => [l.by, l.source])).toEqual([[ANN, 'basic_touch']])
+    // 有學來的連接技能：照權重（學來的 2、基本的各 1，總權重 5；骰面 5 → 學來的）
     const h = game({ annExt: { scene: { skills: ['nt_kiss'], positions: [] } } })
-    begin(h)
+    begin(h, { ...SETUP, nature: 'forced' })
     act(h, { kind: 'end_turn' })
-    next(h)
+    next(h, dice(5, 1, 1, 1, 1, 1, 1))
     expect(S(h).links.map((l) => [l.by, l.source, l.mine, l.theirs])).toEqual([[ANN, 'nt_kiss', 'mouth', 'mouth']])
   })
 
   it('有連接：照性質在主導、迎合、挑逗裡加權抽（俘虜幾乎只迎合、被迫幾乎只主導）；亂數固定時結果固定', () => {
+    // SC-contact：A 類小幫手把說話的連接當成接觸；C 類把這個性質的 connect 權重設 0，總權重和以前一樣
     const choose = (nature: string, r: number) => {
-      const g = game()
+      const g = game({ rules: { partner_weights: { [nature]: { connect: 0 } } } })
       begin(g, { ...SETUP, nature })
       talk(g)
+      asContact(g)
       act(g, { kind: 'end_turn' })
       const rs = next(g, dice(r, 1, 1, 1, 1))
       return rs[0]!.timeline[0]!.tag
@@ -955,6 +988,7 @@ describe('對方的一步（sceneNext）', () => {
     const g = game()
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手
     act(g, { kind: 'dominate' }, dice(1, 1, 1))
     expect(S(g).lines.map((l) => l.text)).toEqual(['你對安說了幾句話。', '你掌握了節奏。'])
     for (const l of S(g).lines) expect(l.text).not.toMatch(/\d/)
@@ -1109,6 +1143,7 @@ describe('結束與結算', () => {
     const g = game({ ann: { load: 34 } })
     begin(g, { ...SETUP, goal: 'please' })
     talk(g)
+    asContact(g) // SC-contact A 類小幫手
     act(g, { kind: 'dominate' }, dice(1, 1, 1))
     expect(S(g).goal_progress).toBe(12 + 20)
     const s = game()
@@ -1123,6 +1158,7 @@ describe('結束與結算', () => {
     const g = game()
     begin(g)
     talk(g)
+    asContact(g) // SC-contact A 類小幫手
     act(g, { kind: 'dominate' }, dice(1, 1, 1))
     const [r] = act(g, { kind: 'stop' })
     expect(r!.timeline.map((b) => b.text)).toEqual(expect.arrayContaining(['你對安說了幾句話。', '你掌握了節奏。', '你停了下來。']))
@@ -1548,6 +1584,7 @@ describe('內容與規則的格式', () => {
     begin(g)
     expect(pair(g).fit).toBe(40)
     talk(g, 8) // DC 8：自然 8 剛好成功
+    asContact(g) // SC-contact A 類小幫手
     expect(pair(g).fit).toBe(45)
     act(g, { kind: 'dominate' }, dice(1, 1, 1))
     expect(pair(g).fit).toBe(51)

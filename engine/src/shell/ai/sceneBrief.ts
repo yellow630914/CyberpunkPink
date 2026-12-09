@@ -42,7 +42,7 @@ export function briefOf(p: Play): SceneBrief {
       // 玩家寫的稱呼與化身描述原樣給 AI（M4-followups-2 第 2 項）；化身只在內海那一層給
       ...callsFor(p.state, x.id), ...(s.layer === 'net' && avatarTextFor(p.state, x.id) !== undefined ? { avatar: avatarTextFor(p.state, x.id) } : {}),
     })),
-    pairs: Object.fromEntries(Object.entries(s.pairs).filter(([id]) => p.inCircle(id)).map(([id, pr]) => [id, { fit: pr.fit, init: pr.init, rating: ratingOf(p.rules, pr.fit).name }])),
+    pairs: Object.fromEntries(Object.entries(s.pairs).filter(([id]) => p.inCircle(id)).map(([id, pr]) => [id, { fit: pr.fit, init: pr.init, rating: ratingOf(p.rules, pr.fit).name, contact: p.hasContact(s.pc, id) }])),
     links: s.links.map((l) => ({ by: nm(l.by), to: nm(l.to), name: l.name, mine: partName(l.mine), theirs: partName(l.theirs) })),
     other_circles: s.circles.map((c) => ({ id: c.id, people: c.people.map(nm), fit: c.fit })),
   }
