@@ -78,7 +78,8 @@ describe.skipIf(!HAS_KEY && !DRY)('0s 重驗 0e0', () => {
     out.push('## 1、2、6. 第一週 ④ 下去打 → ④a 開戰', '')
     const stat: Record<string, { first: number; n: number; escort: number; noEscort: number; swaps: number; broken: number; win: number; lose: number; stuck: number; other: number; doubleBracket: number }> = {}
     const brokenMsgs = new Set<string>()
-    for (const origin of ORIGINS) {
+    const ONLY = (process.env.VER_ORIGINS ?? '').split(',').filter(Boolean)
+    for (const origin of ORIGINS.filter((o) => !ONLY.length || ONLY.includes(o))) {
       const s = (stat[origin] = { first: 0, n: 0, escort: 0, noEscort: 0, swaps: 0, broken: 0, win: 0, lose: 0, stuck: 0, other: 0, doubleBracket: 0 })
       for (let k = 0; k < SEEDS; k++) {
         const g = mk()
@@ -102,7 +103,10 @@ describe.skipIf(!HAS_KEY && !DRY)('0s 重驗 0e0', () => {
         const n0 = g.state.reports.length
         try { await P.narrate(() => actNode(g.k, g.state), `${origin} ④a 開戰`) } catch (err) { out.push(`- ${line[0]}：開戰出錯 ${(err as Error).message}`) }
         const startText = g.state.reports.slice(n0).map((r) => `${r.outcome?.summary ?? ''} ${proseOf(r)}`).join(' ')
-        const escort = /帶你潛|帶.{0,6}潛，借來的/.test(startText)
+        // 引擎寫的那一句只看 summary（正文是 AI 寫的，可能自己寫出「帶你潛」，另外記）
+        const sumText = g.state.reports.slice(n0).map((r) => r.outcome?.summary ?? '').join(' ')
+        const escort = /帶你潛，借來的/.test(sumText)
+        const proseHit = g.state.reports.slice(n0).map((r) => proseOf(r)).join(' ').match(/.{0,40}帶你潛.{0,30}/)?.[0]
         if (!g.battle) { out.push(`- ${line[0]}：沒有開戰；${short(startText, 200)}`); continue }
         s.n++
         if (escort) s.escort++; else s.noEscort++
@@ -135,7 +139,7 @@ describe.skipIf(!HAS_KEY && !DRY)('0s 重驗 0e0', () => {
         else if (f?.outcome === 'lose' || f?.outcome === 'defeat') s.lose++
         else s.other++
         out.push(`- ${line[0]}：開戰那一則「帶你潛」${escort ? '有' : '沒有'}；主角的構裝 ${cons.join('、') || '（沒有）'}；第一個回合 net_attack ${first}；破損 ${sawBroken ? '有' : '沒有'}；換武器 ${f?.swaps ?? 0} 次；結果 ${f?.outcome}${f?.stuck ? `（${f.stuck}）；最後一次攻擊灰的原因：${lastWhy}` : ''}`)
-        out.push(`  - 開戰：${short(startText, 220)}`)
+        out.push(`  - 開戰（summary）：${short(sumText, 160)}${proseHit ? `；正文裡出現「帶你潛」：…${proseHit}…` : ''}`)
       }
       const decked = DECKED.has(origin)
       v(`1／2（${origin} ④a）`, s.n > 0 && s.first === s.n && (decked ? s.noEscort === s.n : s.escort === s.n), `開戰 ${s.n} 場；第一回合能攻擊 ${s.first}；「帶你潛」${s.escort} 場（期望 ${decked ? 0 : s.n}）；破損 ${s.broken} 場、換武器共 ${s.swaps} 次；贏 ${s.win}、輸 ${s.lose}、僵住 ${s.stuck}、其他 ${s.other}`)
@@ -149,7 +153,7 @@ describe.skipIf(!HAS_KEY && !DRY)('0s 重驗 0e0', () => {
     const md = [`# 0s 重驗 0e0${DRY ? '（AI 關閉）' : ''}（自動產生）`, '', `tests/real-ai/verify-0e0.test.ts；${new Date().toISOString()}；每個出身 ${SEEDS} 個種子。開線是標明的繞過（test.verify_quest）。`, '',
       `- AI：${t.calls} 次呼叫、約 US$${t.usd.toFixed(3)}、錯誤 ${t.errors}`, '', '## 判定', '', ...verdicts, '', ...out, ''].join('\n')
     mkdirSync(OUT, { recursive: true })
-    if (!leaks(md)) writeFileSync(`${OUT}${DRY ? '0e0-dry' : '0e0-auto'}.md`, md)
+    if (!leaks(md)) writeFileSync(`${OUT}${DRY ? '0e0-dry' : '0e0-auto'}${process.env.VER_ORIGINS ? '-' + process.env.VER_ORIGINS.replace(/,/g, '-') : ''}.md`, md)
     if (!DRY) writeLedger('verify-0e0', ledger, { title: '0s 重驗 0e0 帳本' })
     expect(verdicts.length).toBeGreaterThan(0)
   }, 60 * 60 * 1000)
