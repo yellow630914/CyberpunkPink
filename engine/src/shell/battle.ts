@@ -47,6 +47,17 @@ function fighters(ctx: ChainCtx): RelateInput['cast'] {
   return relateCast(ctx.state, Object.values(ctx.state.battle?.units ?? {}).map((u) => u.actor))
 }
 
+/**
+ * 這一場是誰、為什麼在這裡（dev/adr/0111 第五節；AI_TASKS 3.18 節）：開戰的功能寫在戰鬥的 origin.ext.foe（現實面委託的一組守衛，explore 的 battleFor 寫），
+ * 寫正文的 report 帶它。name 要是不空的字串才算有；why 不空才帶。沒有就是 undefined（report 沒有這個鍵，其他戰鬥的請求逐位元組不變）。
+ * 讀的是任務鏈開始時的狀態（結算那一步還沒套用，戰鬥還在；和 narrateFrame、算關係的 fighters 同一份）。字原樣照抄。
+ */
+export function battleFoeOf(state: Pick<GameState, 'battle'> | undefined): { name: string; why?: string } | undefined {
+  const foe = state?.battle?.origin.ext?.foe
+  if (!isRecord(foe) || typeof foe.name !== 'string' || !foe.name.trim()) return undefined
+  return { name: foe.name, ...(typeof foe.why === 'string' && foe.why.trim() ? { why: foe.why } : {}) }
+}
+
 /** 算關係交出的（走了退路或略過是沒有）。 */
 const relateOf = (ctx: ChainCtx): RelateOutput | undefined => ctx.draft.relate as RelateOutput | undefined
 
@@ -77,12 +88,15 @@ export function battleEndChain(): ChainDef {
       const direction = (ctx.input as BattleEndInput | null)?.direction
       const draft = ctx.draft.settle as ReportDraft
       const timeline = clipBeats(draft.timeline.map((b) => b.text))
+      const foe = battleFoeOf(ctx.state)
       return {
         mode: step.mode ?? 'combat',
         // result 是結果給人看的名字（勝利、戰敗、脫離、投降）；outcome 是它的 id
         // net：網內的戰鬥（深海、竄網）時的地點（掛點 ai.net；0cv）；沒有人回答就沒有這個鍵
+        // foe：現實面委託的這一組守衛的名字與交代（dev/adr/0111；AI_TASKS 3.18 節）；origin.ext.foe 沒寫就沒有這個鍵
         report: {
           kind: draft.kind, action: '戰鬥', outcome: draft.outcome.result, result: OUTCOME_NAME[draft.outcome.result] ?? draft.outcome.result, summary: draft.outcome.summary, party: draft.party, timeline, ...narrateFrame(ctx.state),
+          ...(foe ? { foe } : {}),
           ...netReportPart(narrateNetOf(ctx.k, ctx.state, { ids: [] })),
         },
         // 定案的結果：戰鬥的結算，接著算關係交的（和報告的結果同一個順序）

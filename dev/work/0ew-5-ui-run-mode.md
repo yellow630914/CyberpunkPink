@@ -16,10 +16,11 @@
   - `ui/src/components/commission/StageDialog.vue`、`ContactCard.vue`、`AlertBreakdown.vue`（新；**這張只做能用的最小版**，完整版面是 0ew-6）
   - `ui/src/lib/`：`commissionView.ts`、`netrunView.ts`（`leaveTo`）、`opinionView.ts`（`returnTo`）、`keys.ts`（空白鍵「等一格」）、新的 lib 檔（副本模式的判斷與圖層的整理）
   - `ui/tests/`：把 `ui/tests/pending/0ew-5-run-mode.test.ts` 搬到對應的位置；你新寫的測試
-- 可以用的介面（0ew-2、0ew-3 交回後照它們回報的實際欄位改這一節）：
-  - explore（`@engine/src/features/explore`）：`guardView`、`doorView`、`contactView`、`contactAct`、`askGuard`、`waitTurn`；現有的 `unlock`、`unlockBlock`、`cameras`、`loopCamera`、`masterOf`、`exploreFeature.useHere`
-  - commission（`@engine/src/features/commission`）：`commissionView` 的新欄位 `place`、`brief`、`goal.at`、`goal.text`、`alert.parts`、`preview`、`cover`；`goalAt`
-  - 走路：`gridWalk` 回傳的 `blocked`（停在門旁邊的原因）；`GridBlocked` 的原因句
+- 可以用的介面（最少的欄位以 dev/adr/0111 第五節為準；0ew-2、0ew-3 交回後照它們回報的實際欄位補這一節）：
+  - explore（`@engine/src/features/explore`）：`guardView(k, state)`、`doorView(k, state, at)`、`contactView(k, state)`（純讀）；`contactAct(k, state, choice)`、`askGuard(k, state, post)`、`waitTurn(k, state)`（回 `ReportDraft`，照 `commitDrafts` 提交）；現有的 `unlock`、`unlockBlock`、`cameras`、`loopCamera`、`masterOf`、`exploreFeature.useHere`
+  - commission（`@engine/src/features/commission`）：`commissionView` 的新欄位 `place?`、`brief`、`goal.at`、`goal.text`、`alert.parts`（`{ start, stage }`）、`preview`（`{ map, sheet, entries, guards, goal } | null`）、`cover`；`goalAt(k, state, run)`
+  - 走路：`game.gridMove()` 回傳的 `blocked?: { at, reason }`（停在擋路的門前；報告照舊提交、日誌已經寫原因）；`GridBlocked` 的原因句（第一步就走不了）
+  - 這張要定的名字（待過測試 `ui/tests/pending/0ew-5-run-mode.test.ts` 照這些驗；dev/adr/0111 第九節）：`ui/src/lib/runMode.ts` 的 `inRunMode(view)`、`routeOnRunStart(prevId, nextId, path)`、`routeOnRunEnd(prevId, nextId, lastAction, settledJob)`；store 的 `commission.guards`、`door`、`contact`、`contactAct`、`askGuard`、`wait`、`goal`、`alertParts`、`preview`
   - store 現有的寫法：`commitDrafts`、`ask`、`game.blockOf`（照 `engine.ts` 第 2300 行附近 `commission` 那一組）
 - 不可以做的事：
   - 不在畫面算規則：成功率、視線格子、巡邏的下一步、★ 的位置、能不能按的原因，一律讀引擎。
@@ -51,7 +52,7 @@
 
 ### 2. 切頁（`App.vue`、lib）
 
-- 新的 lib 函式（例：`lib/runMode.ts` 的 `inRunMode(view)`）：進行中的活動是委託、`step` 不是 `done`、而且現在這一段選的是現實面（或還在選面：階段對話框要在主畫面跳）時是 true。
+- 新的 lib 函式 `lib/runMode.ts` 的 `inRunMode(view)`：有副本、`step` 不是 `done`，而且是選面或選路（`face`、`branch`，不管選了哪一面：階段對話框在主畫面跳），或在玩（`play`）而這一段選的是現實面（`faces[].chosen`）時是 true。換頁的判斷也放在這個檔：`routeOnRunStart`、`routeOnRunEnd`（下面兩條；`App.vue` 的 `watch` 只呼叫它們）。
 - 委託從「沒有」變成「有」（`commissionView()?.id` 從 null 變成有值，例如召集頁按「出發」）而且人在 `/commission`：換到 `/`。任務線開出來的委託本來就在 `/`，不用換。
 - 戰鬥：現在的 `watch` 送 `/combat` 時帶 `from: route.fullPath`，主畫面開戰就是 `/`，打完回 `/`（確認戰鬥頁回去讀的是 `from`；`RunTab.vue` 帶的 `from: '/commission'` 之後拿掉，那是 0ew-6）。
 - `netrunView.leaveTo('face.net')` 改成 `'/'`；`netBattleLeaveTo`（內海戰鬥打完、行程沒了時去哪）最後一行原本「副本還在或手上有委託回 `/commission`」改成回 `/`（副本還在時就是副本模式）。改了期待的測試（`ui/tests/net/` 裡的）一起改，回報列出來。

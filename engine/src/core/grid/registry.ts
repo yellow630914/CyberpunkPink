@@ -85,6 +85,13 @@ export type MarkTrigger = (ctx: GridCtx, marker: MarkerDef) => GridEffect | void
 export type EnterHook = (ctx: GridCtx) => GridEffect | void
 /** 過不過得去（上鎖的門）：回傳 null 是放行；字串是擋住的原因（給玩家看的句子）。 */
 export type PassRule = (ctx: GridCtx, x: number, y: number) => string | null
+/**
+ * 走進 (x, y) 之前問（任何走得上去的格子，不只要條件的格子；dev/adr/0111 第一節）：回傳字串就擋（原因是給玩家看的句子），null 是不管。
+ * 用在「這一刻整張圖都不能走」（遭遇卡待選）與「有人站在那一格擋路」（守衛）。牆、版面外照舊是地形的原因，不問它；
+ * 問過它才問上鎖的門的放行規則。尋路（findPath 繞開被擋的格子）、一個方向的一步、畫面的四個方向（gridView.moves）、approachOf 都照它。
+ * 純函式：只讀 ctx.state（尋路時每一格都會問，要便宜）。ctx.at 是「從哪一格走過來」。
+ */
+export type StepRule = (ctx: GridCtx, x: number, y: number) => string | null
 
 /** 這一格現在能做的事（畫面：走到上面立刻列出來，按 E 才做；UI 1.1 節）。 */
 export interface GridUse {
@@ -143,6 +150,7 @@ export class GridRegistry {
   private marks = new Map<string, Array<{ owner: string; fn: MarkTrigger }>>()
   private enters: Array<{ owner: string; fn: EnterHook }> = []
   private passes = new Map<string, Array<{ owner: string; fn: PassRule }>>()
+  private steps: Array<{ owner: string; fn: StepRule }> = []
   private uses: Array<{ owner: string; fn: UseProvider }> = []
   private sheets: Array<{ owner: string; fn: SheetHook }> = []
   private lights: Array<{ owner: string; fn: LightRule }> = []
@@ -182,6 +190,16 @@ export class GridRegistry {
 
   passRules(kind: string): PassRule[] {
     return (this.passes.get(kind) ?? []).map((x) => x.fn)
+  }
+
+  /** 走進任何一格之前問（見 StepRule；dev/adr/0111 第一節）。照註冊的順序，第一個回原因的算數。 */
+  stepRule(owner: string, fn: StepRule): void {
+    this.steps.push({ owner, fn })
+    this.reg('grid.step', owner, owner)
+  }
+
+  stepRules(): StepRule[] {
+    return this.steps.map((x) => x.fn)
   }
 
   /** 站在一個標記上能做的事（拿、插上、偷、接管、打開、帶走）。 */

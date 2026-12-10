@@ -15,11 +15,12 @@
   - `engine/src/features/commission/*`
   - `engine/src/features/fixer/board.ts`、`engine/src/features/fixer/gen.ts`、`engine/src/features/fixer/reach.ts`
   - `engine/tests/features/`：把 `engine/tests/pending/0ew-3-commission.test.ts` 搬過來；`engine/tests/features/0eh-deposit-commission.test.ts` 與 `engine/tests/features/M2-commission-run.test.ts` 裡驗「進圖就 spotted」的那幾條改成新的期待；`engine/tests/smoke/` 裡跑委託現實面的（`m2.test.ts`、`m3.test.ts` 等，跑起來紅了才改）照新規則改
-- 可以用的介面（0ew-1 定案後回頭改這一節）：
-  - 核心 `engine/src/core/grid/sight.ts`：`sees`、`sightCells`、`guardSight`、`pickSpot`
-  - 核心 `Sheet`（`marker`、`zoneAt`、`walkable`、`findPath`、`def.patrols`、`def.spots`）、`openMap`
-  - `Feature.warnings`（載入警告；`engine/src/core/kernel.ts`）
-  - explore 的 `placeGuards` **不用了**：ext 由這裡直接寫（形狀照 ADR）；commission 不 import explore
+- 可以用的介面（0ew-1 已提交；名字與形狀以 dev/adr/0111 為準）：
+  - 核心 `engine/src/core/grid/sight.ts`（從 `engine/src` 匯出）：`sees(sheet, a, b, range?)`、`sightCells(sheet, from, range)`、`guardSight(content, { patrol, dark })`（生成與載入警告照白天：`dark: false`）、`GUARD_SIGHT`、`pickSpot(sheets, sheet, post, wanted?)`（★ 與探索開戰用同一份，兩邊一定是同一個點）
+  - 核心 `Sheet`（`marker`、`zoneAt`、`walkable`、`traitsAt().locked`、`findPath(from, to, pass)`、`def.patrols`、`def.spots`）、`openMap`；「鎖著的門算走得到」的走法：`pass = (x, y) => sheet.walkable(x, y) || !!sheet.traitsAt(x, y).locked`（和 `gridWalk` 找擋路格的那一份一樣）
+  - `Feature.warnings`（載入警告；`engine/src/core/kernel.ts`）；句子照 dev/adr/0111 第五節
+  - explore 的 `placeGuards` **不用了**：ext 由這裡直接寫（形狀照 ADR 第四節：`ext.guards.<組>.members`、`ext.direct`、`ext.cover`、`ext.controlled_by`）；commission 不 import explore
+  - `commissionView` 新欄位與 `goalAt` 的形狀照 ADR 第五節（待過測試照那些驗）
 - 不可以做的事：
   - 不 import 別的功能（explore、netrun…）；守衛的畫面資料（位置、視線、巡邏）由 explore 的 `guardView` 給，**不放進 `commissionView`**（0ew-1 ADR 第五節）。
   - 不改 `ui/`、核心、資料檔、轉換器。
@@ -97,6 +98,11 @@
 - 生成時挑入口（和 `reachPlan` 一起看）：先挑進圖那一格不在這一段任何一個守衛（崗位、巡邏起點）視線裡的入口；視線用核心的 `sees` 加 `guardSight`（白天、不黑暗；站崗的距離看崗位、巡邏的看巡邏起點）。
 - 走得通的入口全都在視線裡時照樣可以用，不放棄那張圖（COMMISSIONS 第 9 節）。
 - 載入警告（`fixer` 的 `genWarnings` 旁邊加一段，或 `reach.ts` 加一個函式）：fits 非空的地圖，某個入口進圖那一格在某個 `G` 的視線裡（照站崗的距離；那個 G 有巡邏路線的也照站崗算），一個入口一句。正式包的委託自己寫的入口，在 `commission` 的 `warnings` 也照同樣的算法列（「<委託>第 N 段的入口 <E> 在 <G> 的視線裡」）。
+
+### 7b. 遭遇卡待選時擋地圖上的動作
+
+- 這張地圖的 `ext.contact` 有值（探索的遭遇卡還沒選）時，`checkBlock`（動手的檢定）與 `playScene` 都擋，原因「先決定要不要動手。」（dev/adr/0111 第四節；commission 讀得到 ext，不必 import explore）。
+- `ext.controlled_by`：內海那邊接管的區（`ext.controlled` 的每一筆）寫上是哪個連動的名字，畫面滑過門時寫它。
 
 ### 8. 戰鬥的 origin 帶交代
 

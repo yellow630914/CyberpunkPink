@@ -12,11 +12,13 @@
 - 可以改的路徑：
   - `engine/src/features/explore/*`
   - `engine/tests/features/`：把 `engine/tests/pending/0ew-2-explore.test.ts` 搬過來；explore 原有的測試（`engine/tests/features/M2-explore.test.ts` 裡驗 `spotted` 的幾條）「被看到就當場開打」改成新的期待（同一張單改，不另外留）
-- 可以用的介面（0ew-1 定案後回頭改這一節）：
-  - 核心 `engine/src/core/grid/sight.ts`：`sees(sheet, a, b, range?)`、`sightCells(sheet, from, range)`、`guardSight(content, { patrol, dark })`、`GUARD_SIGHT`、`pickSpot(sheets, sheet, post, wanted?)`
-  - 核心 `sightHere(k, ctx)`、`sightOf(def)`（判斷黑暗與隊上有沒有光）
-  - 核心 `gridWalk` 的 `stop`（遭遇卡停下）、`blocked`（擋路的門）
-  - 登錄表：`k.grid.onEnter`、`k.grid.passRule`、`k.grid.usesOf`、`k.battle.onEnd`、`k.hooks.on('map.arrive' | 'report.before')`、`k.activity.allow`、`k.content`（登記 `explore_rule`）
+  - `engine/data/schemas/explore_rule.json`（新；內容照 dev/adr/0111 第八節原樣）與 `engine/data/schemas/index.ts` 的 `FIELD_TABLES` 加一行：**和登記 `explore_rule` 同一筆提交**（`engine/tests/data/schemas.test.ts` 要求新種類和欄位表一起來）
+  - `docs/systems/DATA.md` 1.2 節的總表補 `explore_rule` 一列（9.5 節已經寫好）
+- 可以用的介面（0ew-1 已提交；名字與形狀以 dev/adr/0111 為準）：
+  - 核心 `engine/src/core/grid/sight.ts`（從 `engine/src` 匯出）：`sees(sheet, a, b, range?)`、`sightCells(sheet, from, range)`（站得上去的格子、照列由上到下、不含自己）、`lineBetween(a, b)`、`guardSight(content, { patrol, dark })`、`guardDark(k, ctx)`（這一刻對守衛是不是黑暗：圖的視野比平常短、而且隊上沒有光；第 2 節直接用它）、`GUARD_SIGHT`、`GUARD_SIGHT_LIMITS`、`EXPLORE_RULE_KIND`／`EXPLORE_RULE_ID`、`pickSpot(sheets, sheet, post, wanted?)`；`chebyshev`（`core/grid/people.ts`）
+  - 核心 `gridWalk`：效果的 `stop`（遭遇卡停下）；回傳的 `blocked?: GridWalkBlocked`（`{ at, reason }`：點走不到的格子時走到擋路格前停下）；`game.gridMove()` 也回 `blocked`
+  - 登錄表：**`k.grid.stepRule(owner, fn)`**（新，dev/adr/0111 第一節：走進任何一格之前問，回原因句就擋；尋路、四個方向、`approachOf` 都照它。守衛站的格子、遭遇卡待選時任何一格用這個）、`k.grid.passRule`（只管上鎖的格子：門、網內的鎖）、`k.grid.onEnter`、`k.grid.usesOf`、`k.battle.onEnd`、`k.hooks.on('map.arrive' | 'report.before')`（對帳的那一個排 1000）、`k.activity.allow`、`k.content`（登記 `explore_rule`）
+  - 核心 `checkPassChance(bonus, dc)`（`core/rules/check.ts`；`doorView` 的成功率用它）
   - explore 現有的 `rollFor`（`uses.ts`，有 `roller` 參數）、`dcBase`、`extOf`、`extChange`
 - 不可以做的事：
   - 不 import 別的功能（commission、netrun、sites…）；委託寫什麼只從 ext 讀。
@@ -29,12 +31,12 @@
 ### 1. 規則表 `explore_rule`
 
 - 在 explore 的 `install` 登記內容種類 `explore_rule`（id `default`，可蓋），`validate` 照 DATA 9.5 節：`sight_post`、`sight_patrol` 1～9 的整數，`sight_dark` 0～9 的整數；都是選填，沒寫用 `GUARD_SIGHT`。
-- 規則表的資料檔與欄位表由 0ew-4 寫；這張用測試自帶的資料。
+- 欄位表（`engine/data/schemas/explore_rule.json`，照 dev/adr/0111 第八節）和登記同一筆提交；資料檔（`engine/data/rules/explore_rules.json`）由 0ew-4 在這張提交之後寫。這張的測試用測試自帶的資料。
 
 ### 2. 視線（`sight.ts`、`walk.ts`）
 
 - `sees` 換成核心的，帶距離：站崗的用 `guardSight(content, { patrol: false, dark })`，巡邏的用 `{ patrol: true, dark }`。
-- 黑暗：這一張圖的預設視野比平常短（`sightOf(sheet.def) < 5`），而且沒有照明把隊伍的視野拉長（`sightHere(k, ctx) <= sightOf(sheet.def)`）。隊上有光就不減（SITES 12.5 節「黑暗」）。
+- 黑暗：用核心的 `guardDark(k, ctx)`（這一張圖的預設視野比平常短，而且沒有照明把隊伍的視野拉長；隊上有光就不減，SITES 12.5 節「黑暗」）。
 - explore 自己的 `between`、`sees`、`pickSpot` 拿掉（改用核心的）；巡邏的 `patrolOf`、`stepMover` 留著。
 
 ### 3. 一組守衛（`ext.ts`、`walk.ts`）
@@ -57,7 +59,7 @@
 | 巡邏的成員走進你那一格或你旁邊 | 照上面兩列（看到你是 `seen`，相鄰而沒看到是 `near`） | 照上面兩列 |
 | 代勞：`ext.direct` 而且進圖那一格就在成員旁邊 | `how = 'direct'` | 同左 |
 
-- `ext.slipped` 裡的組（潛行繞過成功）：走出這一組全部成員的視線之前不再擲、不再跳卡；走出去就從 `slipped` 拿掉。
+- `ext.slipped` 裡的組（潛行繞過成功）：在這一組成員的視線裡、旁邊都不再擲、不再跳卡；人走到一格**不在任何成員的視線裡、而且和每個成員的 Chebyshev 距離都大於 1**（斜角相鄰也算還在旁邊）時從 `slipped` 拿掉（dev/adr/0111 第三節）。潛行繞過的報告每個人一拍（beat 帶 `roll` 與 `actor`）。
 - 日誌的寫法：潛行「<守衛>看了你一眼，你低頭走過去」，交涉（`ext.cover === 'talk'`）「<守衛>擺擺手讓你過去」。
 
 新的動作（函式從 `engine/src/features/explore/index.ts` 匯出；報告的 `action` 都用 `grid.` 開頭，委託的放行清單 `commit:grid.` 已經包含）：
@@ -74,7 +76,8 @@
 | `askGuard(k, state, member)` | `grid.ask` | 沒有待選的卡、那個成員在你上下左右相鄰 | 主動找他打：寫 `how: 'ask'` 的卡（選項是先動手、算了） |
 | `waitTurn(k, state)` | `grid.wait` | 沒有待選的卡 | 原地等一拍：巡邏的人走一格；不算監視器的警戒；之後照樣看有沒有被看到、有沒有人走到你旁邊 |
 
-- `contact` 待選時：`k.grid.passRule` 對任何格子回「先決定要不要動手。」；巡邏不動；`waitTurn`、`askGuard`、撬鎖、駭開、用標記都擋（原因同一句）。
+- `contact` 待選時：**`k.grid.stepRule`**（不是 `passRule`：`passRule` 只問上鎖的格子）對任何格子回「先決定要不要動手。」；巡邏不動；`waitTurn`、`askGuard`、撬鎖、駭開、迴圈、用標記都擋（原因同一句）。守衛站的格子也用 `stepRule` 回「<組的名字>擋在那裡。」。
+- 三個動作回傳 `ReportDraft`（和 `unlock` 一樣）。開戰放在 `launch: [{ kind: 'battle', setup, origin }]`，`origin.by` 照 `ext.origin.by`（沒有寫 `'explore'`）：核心的 `battleSetupWithOrigin` 會用它蓋掉 `setup.origin.ext.by`，兩個不一樣的話委託認不出是它的那一場（dev/adr/0111 第五節）。
 - 跳卡的那一步本身是一份報告（回退回到跳卡之前，SITES 12.5 節「遭遇卡」）；開戰那一步另一份。
 - 開戰的 `origin.ext` 多 `foe: { name, why }`（組的 `name`、`why`；沒寫用 ext 給的預設——commission 寫好預設才交過來，這裡沒有就不帶）。
 - 遭遇卡的內容同時寫一則日誌（報告的摘要寫是誰、怎麼發現的、誰先手）。
@@ -83,12 +86,12 @@
 
 - explore 自己加的每一筆都寫一筆：監視器（`camera`；同一個區塊連續走的合成一筆，`steps` 加一、`n` 加二，`text` 是「在<區塊>的監視器底下走了 N 格（警戒 +X）」）、潛行或交涉過了被看到（`seen`）、撬鎖失敗（`pick_fail`）、破門（`break`）、駭開失敗（`hack_fail`）、迴圈失敗（`loop_fail`）。寫法照 SITES 12.5 節「警戒從哪來」的表。
 - 報告的 `outcome.summary` 照原因寫（不要只寫「監視器拍到你了。」）。
-- 別人加的（事件、AI 的效果、連動）：掛 `k.hooks.on('report.before')`，草稿裡對這張地圖警戒的變更、而這份草稿沒有同時寫 `alert_log` 的，補一筆 `why: 'other'`，`text` 用報告的摘要（0ew-1 ADR 第六節）。
+- 別人加的（事件、AI 的效果、連動）：掛 `k.hooks.on('report.before', 'explore', fn, 1000)`，照 dev/adr/0111 第六節對帳：算出這份草稿實際的變化（照順序套 `set`／`delta`、每一步夾 0～100）與已經記的明細的加總之差；這份草稿自己有寫明細的，差額算進它的最後一筆（`text` 結尾的「（警戒 ±N）」跟著改）；沒寫的加一筆 `why: 'other'`，`text` 用報告的摘要；新的一筆 `n` 是 0 不寫。`map.ext` 一定接在草稿最後、以最新的那一份 ext 為底。
 - `n` 是夾在 0～100 之後實際加上去的量，加總等於警戒的變化。
 
 ### 6. 給畫面的視圖（都是純讀，不提交）
 
-- `guardView(k, state)`：這張圖上每一組（還在的）——`id`、`name`、`why`、勢力、打倒了沒；每個成員：位置、站崗或巡邏、人數、看得到的格子（`sightCells`）、巡邏的路線與下一步、接下來往哪個區塊走、有沒有看到你、`ext.waved`／`slipped` 的狀態。沒放人的 G 不列（UI 7.4.2 節「沒放人的崗位不畫」）。
+- `guardView(k, state)`：這張圖上每一組（打倒的也列，`beaten: true`）——`id`、`name`、`why`、勢力、打倒了沒；每個成員：位置、站崗或巡邏、人數、看多遠（`range`）、看得到的格子（`sightCells`）、巡邏的路線（`route[0]` 就是下一步 `next`）、接下來往哪個區塊走（`nextZone`：區塊的名字）、有沒有看到你、`ext.waved`／`slipped` 的狀態。沒放人的 G 不列（UI 7.4.2 節「沒放人的崗位不畫」）。三個視圖最少要有的欄位見 dev/adr/0111 第五節（待過測試照那些驗）。
 - `doorView(k, state, at)`：一扇門的每一種開法：撬鎖、破門（只有強攻）、駭開、用憑證、接管控制面板；每一種的成功率（和真的擲骰同一個算法：DC、加值、擲幾顆；用同一個函式算，不要另外寫一份）、會加的警戒、不能用的原因（`unlockBlock` 的句子）、憑證在哪個 `K`、哪個 `C` 管這一區、有沒有被連動打開。
 - `gridWalk` 停在門旁邊時，報告的摘要寫「<門>鎖著。」（`passRule('door_locked')` 的原因句改成這樣開頭，後面的辦法交給 `doorView`）。
 

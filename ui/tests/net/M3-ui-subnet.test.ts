@@ -368,7 +368,9 @@ describe('目標與下載', () => {
     // 生成的地圖有的目標被遭遇擋在後面：換種子找一張走得到目標的
     for (let sd = 1; sd < 60; sd++) {
       reveal(t.e)
-      if (t.e.net.walk(t.e.net.view()!.goal.at!.pos).ok) break
+      // 0ew-1：點走不到的格子會停在擋路格前面（ok 也是 true），要真的站上目標才算
+      const goal = t.e.net.view()!.goal.at!.pos
+      if (t.e.net.walk(goal).ok && JSON.stringify(at(t.e)) === JSON.stringify(goal)) break
       t = start({ kind: 'face.net', setup: { seed: sd, objective: { kind: 'download', turns: 3 } } })
     }
     const { e, pinia } = t

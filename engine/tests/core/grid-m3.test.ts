@@ -332,11 +332,14 @@ describe('處理完的節點改成地板、走過就斷的鏈路改成牆（map.
   // 有繞路：從入口到 (5,1)，穿過 net_foe 4 步，繞一圈 8 步
   const RING = ['#######', '#E.f..#', '#.###.#', '#.....#', '#######']
 
-  it('net_foe 擋在唯一的路上：走不到；改成 floor 之後走得過去', () => {
+  it('net_foe 擋在唯一的路上：點後面走到它旁邊停下（blocked）；改成 floor 之後走得過去', () => {
     const { game } = makeGame()
     openGen(game, netMap('gen_one', CORRIDOR))
-    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
-    expect(game.gridMove('east').status).toBe('applied')
+    // 現實與內海同一套（dev/adr/0111 第一節）：走到擋路的節點前一格停下，回傳那一格與原因
+    const r = game.gridMove([5, 1])
+    expect(r).toMatchObject({ status: 'applied', blocked: { at: [3, 1], reason: '有東西守在這個節點上。' } })
+    expect(r.reports[0]!.outcome.summary).toBe('走了 1 格。有東西守在這個節點上。')
+    expect(game.state.maps.at).toMatchObject({ x: 2, y: 1 })
     expect(game.gridMove('east')).toMatchObject({ status: 'refused', reason: '有東西守在這個節點上。' })
     patchCell(game, '3,1', 'floor')
     expect(game.gridView()!.moves.east).toBeNull()
@@ -376,7 +379,7 @@ describe('處理完的節點改成地板、走過就斷的鏈路改成牆（map.
     patchCell(game, '3,1', 'wall')
     expect(game.gridView()!.moves.east).toBe('那邊走不過去。')
     expect(game.gridMove('east')).toMatchObject({ status: 'refused', reason: '那邊走不過去。' })
-    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '那裡被牆隔開了，走不到。' })
   })
 
   it('上鎖的門沒有人註冊放行規則時，原因照舊是「門鎖著。」（沒寫 lockedReason 的種類）', () => {
@@ -400,7 +403,8 @@ describe('單向的鏈路：放行規則看從哪一邊來（net_valve）', () =
     expect(game.gridMove('west').status).toBe('applied') // (4,1)
     expect(game.gridView()!.moves.west).toBe('這條鏈路只能從西邊過。')
     expect(game.gridMove('west')).toMatchObject({ status: 'refused', reason: '這條鏈路只能從西邊過。' })
-    expect(game.gridMove([1, 1])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    // 點後面：第一步就被單向的那一格擋下，原因照放行規則（dev/adr/0111 第一節）
+    expect(game.gridMove([1, 1])).toMatchObject({ status: 'refused', reason: '這條鏈路只能從西邊過。' })
   })
 
   it('沒有人註冊放行規則：兩邊都過不去，原因是預設的句子', () => {
@@ -408,17 +412,18 @@ describe('單向的鏈路：放行規則看從哪一邊來（net_valve）', () =
     openGen(game, netMap('gen_one', ['#######', '#E.v..#', '#######']))
     game.gridMove('east')
     expect(game.gridMove('east')).toMatchObject({ status: 'refused', reason: '這條鏈路是單向的，從這一邊過不去。' })
-    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '這條鏈路是單向的，從這一邊過不去。' })
   })
 
   // 入口在西邊，要去的格子在單向鏈路的西邊，但路得繞一圈、從東邊走進鏈路：尋路要用「從哪一格走進來」問放行規則，不是用起點
   const U = ['#######', '#E...##', '####.##', '#.v..##', '#######']
 
-  it('尋路每一格都用它的前一格問：從東邊走進鏈路的路徑被擋（就算起點在西邊）', () => {
+  it('尋路每一格都用它的前一格問：從東邊走進鏈路的路徑被擋（就算起點在西邊）；走到鏈路東邊那一格停下', () => {
     const { game } = makeGame({ features: [fromWest] })
     openGen(game, netMap('gen_one', U))
-    expect(game.gridMove([1, 3])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
-    expect(game.state.maps.at).toMatchObject({ x: 1, y: 1 })
+    // 放行的路沒有；門都打得開的路從東邊走進鏈路：停在 (3,3)，原因照放行規則（dev/adr/0111 第一節）
+    expect(game.gridMove([1, 3])).toMatchObject({ status: 'applied', blocked: { at: [2, 3], reason: '這條鏈路只能從西邊過。' } })
+    expect(game.state.maps.at).toMatchObject({ x: 3, y: 3 })
   })
 
   it('只能從東邊過的規則：同一張圖，這條路就通了（繞一圈、8 步）', () => {

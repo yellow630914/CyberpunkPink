@@ -575,7 +575,8 @@ describe('格子的種類 furniture（家具：走不上去、看得穿、只出
     expect(game.gridView()!.moves.east).toBeNull()
     // 門口擺家具：右邊的房間走不到
     furnish({ '3,2': { kind: 'furniture' } })
-    expect(game.gridMove([5, 2])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    // 走不到時寫原因（dev/adr/0111 第一節）：被家具擋住
+    expect(game.gridMove([5, 2])).toMatchObject({ status: 'refused', reason: '路被東西擋住了，走不到那裡。' })
     expect(game.gridMove([2, 2]).status).toBe('applied')
     furnish({ '3,2': null })
     expect(game.gridMove([5, 2]).status).toBe('applied')

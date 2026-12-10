@@ -3,7 +3,7 @@
 - 上層：0ew（設計稿 `dev/work/0ew-commission-overhaul.md` 3.10 節、7.1 節「資料與轉換器」、第九節「現有 67 個委託節點」；待修 0ev 併進來）
 - 交給：cpp-data
 - 目標：正式包的委託照新規則可以玩：每一段的入口不在守衛的視線裡（換不掉的註明）、目標是動手檢定的最後一段不寫遭遇、有兩個以上 `G` 的委託地圖都有巡邏路線、守衛有名字與交代（文件寫得出來的）、押金照設計稿 3.10 節。
-- 依賴：0ew-1 已提交（核心的視線、`explore_rule` 的預設、`engine/tests/pending/0ew-4-data.pack.test.ts`）。轉換器與文件可以和 0ew-2、0ew-3 同時改；**重新產生並提交 `engine/packs/base/pack.json` 排在 0ew-3 之後**（commission 的 `validate` 要先收 `encounter_name`、`encounter_why`、`place`）。改 `docs/content/LAYOUTS.md` 的話等 0ez 提交（0ez 可能在改那份）。
+- 依賴：0ew-1 已提交（核心的視線、`explore_rule` 的預設、`engine/tests/pending/0ew-4-data.pack.test.ts`）。轉換器與文件可以和 0ew-2、0ew-3 同時改；**重新產生並提交 `engine/packs/base/pack.json` 排在 0ew-3 之後**（commission 的 `validate` 要先收 `encounter_name`、`encounter_why`、`place`）。規則表的資料檔排在 0ew-2 之後（種類與欄位表由 0ew-2 帶進來）。改 `docs/content/LAYOUTS.md` 的話等 0ez 提交（0ez 可能在改那份）。
 - 規格出處（只讀這幾節）：
   - [DATA](../../docs/systems/DATA.md) 9.3 節（`patrols`、資料檢查）、9.5 節（`encounter_name`、`encounter_why`、`explore_rule`）
   - [COMMISSIONS](../../docs/systems/COMMISSIONS.md) 2.3 節（決定性的一步是動手的檢定時沒有主遭遇）、第 9 節（入口不挑在視線裡）、第 11 節
@@ -12,14 +12,15 @@
   - 設計稿 3.10 節（押金）
 - 可以改的路徑：
   - `engine/data/rules/explore_rules.json`（新）、`engine/data/index.ts`（加一行 import 與登記，照 `commission_rules.json` 的寫法）
-  - `engine/data/schemas/explore_rule.json`（新）、`engine/data/schemas/index.ts` 的 `FIELD_TABLES`、`engine/data/schemas/commission.json`（加 `encounter_name`、`encounter_why`、`place`）
+  - `engine/data/schemas/commission.json`（加 `encounter_name`、`encounter_why`、`place`）。`explore_rule.json` 欄位表**不是這張的**：0ew-2 和登記種類同一筆提交（dev/adr/0111 第八節）
   - `tools/import/lib/q_embed.py`、`tools/import/maps.py`（只在補巡邏要動解析時）
   - `docs/content/COMMISSION_MAPS.md` 的版面（只加 **巡邏** 那一行；不改 1.5 節的規則表，那是 0ew-0 改的）
   - `docs/content/QUESTS.md` 的 `fx_lian` 任務點 1a 本文（押金的來源；其他任務線寫得出守衛交代的也可以補一句）
   - `engine/packs/base/pack.json`（只用 `python3 tools/import/build_all.py` 重新產生，不手改）
   - `engine/tests/data/`：把 `engine/tests/pending/0ew-4-data.pack.test.ts` 搬過來
 - 可以用的介面：
-  - 核心的視線（0ew-1）：`engine/src/core/grid/sight.ts` 的 `sees`、`guardSight`；測試用它判斷，轉換器在 Python 照同一個算法寫一份（下面第 3 節）
+  - 核心的視線（0ew-1）：`engine/src/core/grid/sight.ts` 的 `sees`、`lineBetween`、`guardSight`、`GUARD_SIGHT`；測試用它判斷，轉換器在 Python 照同一個算法寫一份（下面第 3 節）
+  - 驗收測試 `engine/tests/pending/0ew-4-data.pack.test.ts` 的兩張清單由你填：`KNOWN`（換不掉的入口，「<委託 id> 第 N 段 <入口>」）與 `PATROL_LATER`（等 0ez 的 LAYOUTS 頁，「<地圖 id>/<圖頁 id>」）；清單只能放真的換不掉的，回報裡逐條列原因
   - `npm run check-pack -- engine/packs/base/pack.json`（最後一關）
 - 不可以做的事：
   - 不改引擎的程式（`engine/src/**`）、不改 `ui/`。
@@ -31,8 +32,7 @@
 
 ### 1. 規則表與欄位表
 
-- `engine/data/rules/explore_rules.json`：`[{ "id": "default", "sight_post": 3, "sight_patrol": 2, "sight_dark": 1 }]`（DATA 9.5 節；格式照同資料夾其他規則表）。
-- `engine/data/schemas/explore_rule.json`：欄位表（`x-cpp.category: "rules"`；格式照 `engine/schemas/README.md`），範圍照 DATA 9.5 節。
+- `engine/data/rules/explore_rules.json`：`[{ "id": "default", "name": "探索規則", "sight_post": 3, "sight_patrol": 2, "sight_dark": 1 }]`（DATA 9.5 節；格式照同資料夾其他規則表，`name` 是欄位表的必填）。**要在 0ew-2 提交之後**（種類 `explore_rule` 要先有人登記，欄位表也是 0ew-2 那一筆帶的）。
 - `engine/data/schemas/commission.json`：`stages[].faces.meat` 加 `encounter_name`、`encounter_why`（選填字串）；最外層加 `place`（選填字串）。和 `validate` 對不上時 `engine/tests/data/schemas.test.ts` 會紅（`validate` 由 0ew-2、0ew-3 改）。
 
 ### 2. 轉換器 `tools/import/lib/q_embed.py`（任務線內嵌的委託）

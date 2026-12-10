@@ -214,11 +214,15 @@ export function markerAt(game: Game, marker: string): Cell {
   return [...cell.at] as Cell
 }
 
-/** 走到版面上的一個標記（或一格座標）。走不過去丟錯（寫出原因）；回傳這一步的報告（路上開的事件與戰鬥也在裡面）。 */
+/**
+ * 走到版面上的一個標記（或一格座標）。走不過去丟錯（寫出原因）；回傳這一步的報告（路上開的事件與戰鬥也在裡面）。
+ * 路上被不放行的門擋下、停在門前一格（gridMove 的 blocked；dev/adr/0111 第一節）也算走不過去：照舊丟錯，寫出那扇門與原因。
+ */
 export function walkTo(game: Game, to: string | Cell): Report[] {
   const target = typeof to === 'string' ? markerAt(game, to) : to
   const r = game.gridMove(target)
   if (r.status !== 'applied') throw new Error(`walkTo：走不過去（${r.reason ?? '沒有原因'}）`)
+  if (r.blocked) throw new Error(`walkTo：走到 ${r.blocked.at.join(',')} 前面被擋下（${r.blocked.reason}）`)
   return r.reports
 }
 

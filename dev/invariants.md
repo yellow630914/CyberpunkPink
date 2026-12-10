@@ -4476,3 +4476,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3001 | 寫正文的 `stay.not_reached` 也算玩家的話提到、這一區裡有的店與設施的名字（現在站著的那一間不算；街區與區的先，合計最多 3 個）；判定的 `places` 不算店名。 | 測試 session 瀏覽器 C10、C11 | engine/tests/shell/0fp-free-action-consistency.test.ts |
 | 3002 | 建角第 9 步身上（白給加這次選的）沒有任何武器時，`creationSummary().notes.gear` 有一句提醒（開局空手、沒花的點數換多少現金、買得到武器的店從內容找）；有武器就沒有；不擋下一步。 | 測試 session 瀏覽器 K15 | engine/tests/features/0fu-no-weapon-hint.test.ts |
 | 3003 | 現實戰鬥裡手上只有「空手」時，「換武器」灰掉的原因指去槍店買；有一把武器時仍是「只有一把武器。」。 | 測試 session 瀏覽器 K15 | engine/tests/features/0fu-no-weapon-hint.test.ts |
+| 3004 | 點走不到的格子，回傳的原因不是空的；擋路的是鎖著的門時，人停在那扇門旁邊（`blocked.at` 是那扇門）。 | 0ew 設計（使用者 2026-12-10） | engine/tests/features/0ew-1-core.test.ts |
+| 3005 | `sees` 給了距離時，看得到的格子和守衛的 Chebyshev 距離不超過那個距離；不同區塊一定看不到。 | 0ew 設計（使用者 2026-12-10） | engine/tests/features/0ew-1-core.test.ts |

@@ -2145,7 +2145,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 
 ### 9.5 委託副本的探索：守衛的名字、規則表（0ew）
 
-使用者 2026-12-10（0ew）；規則在 [SITES](../world/SITES.md) 12.5 節與 [COMMISSIONS](COMMISSIONS.md) 2.3、9 節。⚠ 待實作（工單 0ew-1～0ew-4）；欄位名與規則表的種類由 0ew-1 定 schema 時確認，改了同步這一節（暫定）。
+使用者 2026-12-10（0ew）；規則在 [SITES](../world/SITES.md) 12.5 節與 [COMMISSIONS](COMMISSIONS.md) 2.3、9 節；欄位名、規則表與欄位表定案在 dev/adr/0111（第四、八節）。⚠ 待實作（工單 0ew-2～0ew-4）：視線的算法與預設數字已經在核心（`engine/src/core/grid/sight.ts` 的 `GUARD_SIGHT`、範圍 `GUARD_SIGHT_LIMITS`；0ew-1），種類 `explore_rule` 由 0ew-2 登記並同時提交欄位表、資料檔由 0ew-4 寫，委託的兩個欄位由 0ew-3 的 `validate` 收。
 
 **委託的現實面多兩個選填欄位**（`stages[].faces.meat`，和 `encounter` 同一層）：
 
@@ -2158,13 +2158,15 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 - **目標是 `check` 的最後一段不放 `encounter`**（COMMISSIONS 2.3 節）：資料寫了照收、執行時不放，載入時列一句警告（「<委託>第 N 段的目標是動手的檢定，寫了的遭遇不會放」）。詞條的 `extra_encounter` 與事件加的人照放。
 - 執行時才算、不存的：每一段的 ★（SITES 12.5 節「每一段的目標」）、守衛分站的位置（巡邏的人走到哪照舊存在地圖實例的 `movers`）。
 
-**現實面探索的規則表**（`explore_rule`，id `default`，可蓋；登記者 explore；暫定，0ew-1 定 schema 之後在 1.2 節的總表補一列）：
+**現實面探索的規則表**（`explore_rule`，id `default`，可蓋；登記者 explore；沒有這一筆時用核心的預設；1.2 節的總表那一列由 0ew-2 登記種類時補）：
 
 | 欄位 | 預設 | 範圍 | 說明 |
 |---|---|---|---|
 | `sight_post` | 3 | 1～9 | 站崗的守衛看多遠（格；斜的也算一格，取 x、y 差較大的那一個） |
 | `sight_patrol` | 2 | 1～9 | 巡邏的守衛看多遠 |
 | `sight_dark` | 1 | 0～9 | 黑暗裡（SITES 第 11 節的暗、而且隊上沒有光）視線再減幾格；減完最少 1 |
+
+- 欄位壞掉（不是整數、超出範圍）載入時擋；三個數字欄在編輯器裡唯讀（欄位表 `explore_rule.json`，dev/adr/0111 第八節）。
 
 - 視線的其他條件（同一區塊、中間沒有擋視線的格子）不是數字，不進表。
 - 監視器 +2、被看到 +5、開鎖失敗與破門的警戒現在寫在程式裡（explore 的常數），不在這張表；要搬進來另開單。

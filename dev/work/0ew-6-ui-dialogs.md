@@ -15,7 +15,8 @@
   - `ui/src/lib/commissionView.ts` 與新的 lib 檔（對話框的步驟、結算的整理）
   - `ui/src/lib/fullPages.ts`（如果「委託」的說明要改）
   - `ui/tests/`：把 `ui/tests/pending/0ew-6-flow.test.ts` 搬過來；引用 `RunTab` 的測試（`ui/tests/commission/M2-ui-commission.test.ts`、`M3-ui-commission-net.test.ts`、`0eh-check-reason.test.ts`、`ui/tests/net/M7-ui-net.test.ts`、`ui/tests/followups/M7-engine-followups-ui.test.ts`、`ui/tests/engineI/UI-ENGINE-I-1.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts`、`ui/tests/fixui/M2-fix-ui.test.ts`、`M2-fix-ui-b.test.ts`）改成測新的元件或 lib，原本驗的東西不能少驗
-- 可以用的介面：0ew-5 在 `ui/src/stores/engine.ts` 加的綁定（看 0ew-5 的回報：`contact`、`contactAct`、`alertParts`、`preview`、`goal`…）與現有的 `commission` 那一組（`chooseFace`、`chooseBranch`、`breathe`、`retreat`、`replay`、`checkBlock`）；`fixer` 那一組（`job`、`settledJob`、`pitch`、`drop`）。
+- 可以用的介面：0ew-5 在 `ui/src/stores/engine.ts` 加的綁定（`guards`、`door`、`contact`、`contactAct`、`askGuard`、`wait`、`goal`、`alertParts`、`preview`；看 0ew-5 的回報）與現有的 `commission` 那一組（`chooseFace`、`chooseBranch`、`breathe`、`retreat`、`replay`、`checkBlock`）；`fixer` 那一組（`job`、`settledJob`、`pitch`、`drop`）。
+- 這張要定的名字（待過測試 `ui/tests/pending/0ew-6-flow.test.ts` 照這些驗；dev/adr/0111 第九節）：新的 lib 檔 `ui/src/lib/commissionFlow.ts` 的 `COMMISSION_TABS`、`tabRedirect(tab)`、`stageSteps(view)`、`prevStage(view)`、`latestSettle(reports)`。
 - 不可以做的事：
   - **不改 `ui/src/stores/engine.ts`**。少了綁定就停下回報，不要自己加。
   - 不改 `MainScreen.vue`、`App.vue`、`GridMap.vue`、`RunHeader`、`RunStatusBar`、`RunHere`（0ew-5 的）；`SubnetScreen.vue`、`OpinionScreen.vue`（0ew-7 的）。

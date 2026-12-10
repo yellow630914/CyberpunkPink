@@ -3,6 +3,8 @@
 export * from './model'
 export * from './registry'
 export * from './walk'
+// 守衛的視線與遭遇點（dev/adr/0111 第二節）：探索、委託、中間人的生成、資料測試共用同一份
+export * from './sight'
 export * from './view'
 export * from './people'
 export * from './gen'

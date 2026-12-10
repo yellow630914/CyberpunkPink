@@ -304,8 +304,9 @@ describe('白箱 gridWalk：走一段路（COMBAT_SYSTEM 10；SITES 12.5；不�
     const g = game()
     g.enterMap('map_t')
     const here = stateHash(g.state)
-    expect(g.gridMove([9, 9])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
-    expect(g.gridMove([0, 0])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    // 走不到時寫原因（dev/adr/0111 第一節）：目的地本身站不上去
+    expect(g.gridMove([9, 9])).toMatchObject({ status: 'refused', reason: '那一格站不上去。' })
+    expect(g.gridMove([0, 0])).toMatchObject({ status: 'refused', reason: '那一格站不上去。' })
     expect(stateHash(g.state)).toBe(here)
     const r = g.gridMove([0, 1])
     expect(r.status).toBe('applied')
@@ -407,7 +408,8 @@ describe('白箱 gridWalk：走一段路（COMBAT_SYSTEM 10；SITES 12.5；不�
     const g = game([open])
     g.enterMap('map_t', { at: [2, 1] })
     expect(g.gridMove('east')).toMatchObject({ status: 'refused', reason: '鎖著。' })
-    expect(g.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    // 門就在旁邊、第一步就被擋：照舊擋下，原因是放行規則的句子（dev/adr/0111 第一節）
+    expect(g.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '鎖著。' })
     commit(g, [{ op: 'flag', key: 'key', value: true }])
     expect(g.gridMove([5, 1]).status).toBe('applied')
     expect(g.state.maps.at).toMatchObject({ x: 5, y: 1 })

@@ -144,7 +144,8 @@ describe('實例、走一步與標記的觸發（Game 的門面）', () => {
     expect(game.state.maps.at).toMatchObject({ x: 5, y: 5 })
     expect(game.gridMove([5, 6]).status).toBe('applied')
     expect(game.gridMove('west')).toMatchObject({ status: 'refused', reason: '這扇門要員工憑證。' })
-    expect(game.gridMove([1, 7])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    // 門就在旁邊：目的地在門後面、第一步就被擋（dev/adr/0111 第一節）：照舊擋下，原因是放行規則的句子
+    expect(game.gridMove([1, 7])).toMatchObject({ status: 'refused', reason: '這扇門要員工憑證。' })
     game.commit({ kind: 'system', action: 'test', location: {}, party: [], timeline: [], changes: [{ op: 'flag', key: 'has_key', value: true }], outcome: { result: 'ok', summary: '拿到憑證' } })
     expect(game.gridMove([1, 7]).status).toBe('applied')
     expect(game.gridView()!.here.marker).toMatchObject({ id: 'X1' })
