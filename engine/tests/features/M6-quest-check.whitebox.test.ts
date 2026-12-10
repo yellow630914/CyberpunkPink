@@ -204,7 +204,7 @@ describe('DATA 14.12「動作欄位齊全」：check、combat／netfight、opini
     ['foes 的 n 是 0', { kind: 'combat', combat: { foes: [{ en: 'en_thug', n: 0 }] } }, 'nodes[0].combat.foes[0].n：要是 1 以上的整數'],
     ['foes 的敵人查不到（ready）', { kind: 'combat', combat: { foes: [{ en: 'en_none' }] } }, 'nodes[0].combat.foes[0].en：查不到敵人 en_none', 'ready'],
     ['combat 寫了 region（那是 netfight 的）', { kind: 'combat', combat: { foes: [{ en: 'en_thug' }], region: 'r1' } }, 'nodes[0].combat.region：不認得（combat 只有 foes、defeat、map、grade）'],
-    ['netfight 寫了 map（那是 combat 的）', { kind: 'netfight', netfight: { foes: [{ en: 'en_thug' }], map: 'm1' } }, 'nodes[0].netfight.map：不認得（netfight 只有 foes、defeat、region、grade）'],
+    ['netfight 寫了 map（那是 combat 的）', { kind: 'netfight', netfight: { foes: [{ en: 'en_thug' }], map: 'm1' } }, 'nodes[0].netfight.map：不認得（netfight 只有 foes、defeat、region、grade、escort）'],
     ['defeat 不是 id', { kind: 'combat', combat: { foes: [{ en: 'en_thug' }], defeat: 3 } }, 'nodes[0].combat.defeat：要是戰敗事件的 id'],
     ['map 不是 id', { kind: 'combat', combat: { foes: [{ en: 'en_thug' }], map: 3 } }, 'nodes[0].combat.map：要是場地（special_map）的 id'],
     ['region 不是 id', { kind: 'netfight', netfight: { foes: [{ en: 'en_thug' }], region: '' } }, 'nodes[0].netfight.region：要是固定區的 id'],

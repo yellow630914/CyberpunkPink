@@ -1,0 +1,15 @@
+{
+  "of": "condition",
+  "kind": "has_deck",
+  "label": "有甲板",
+  "help": "這個人（沒寫是主角）現在用得了一副甲板：自己的、租的、腦部的、隊友借的（帶潛）都算；任務的一場帶潛（netfight.escort）不算。沒有參數。",
+  "description": "出處：DATA 14.5、EVENTS 2.2 節、dev/work/0dn-week1-escort-dive.md；欄位照 engine/src/features/deck/escort.ts 的檢查函式。",
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "examples": [
+    {
+      "kind": "has_deck"
+    }
+  ]
+}

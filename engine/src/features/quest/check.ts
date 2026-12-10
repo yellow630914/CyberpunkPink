@@ -194,10 +194,42 @@ function foesProblems(x: Ctx, raw: unknown, path: string): void {
   })
 }
 
+/** escort 的欄位（0dn；dev/adr/0099）。 */
+const ESCORT_KEYS = ['by', 'grade', 'firewall', 'constructs']
+/** 主角的屬性代號（$pc.<屬性>；roles.ts）。 */
+const PC_ATTR = /^\$pc\.[a-z][a-z0-9_]*$/
+
+/**
+ * netfight 的帶潛（0dn；CYBERSPACE 2.3 節「被帶潛」）：{ by, grade?, firewall?, constructs }。
+ * by 是 NPC 的 id 或主角的屬性代號 $pc.<屬性>（代號在開戰時才換，換不到就不帶潛，載入不擋）；grade 1～5；firewall 0 以上的整數；
+ * constructs 1～8 個構裝的 id（查得到、不是快駭類 hack、不是構裝體 body：借來的槽不裝這兩種）。件數上限 carry_slots 由 deck 在開戰時套。
+ */
+function escortProblems(x: Ctx, raw: unknown, path: string): void {
+  if (!isRecord(raw)) return void x.p.push(`${path}：要是 { by, grade?, firewall?, constructs }`)
+  for (const key of Object.keys(raw)) if (!ESCORT_KEYS.includes(key)) x.p.push(`${path}.${key}：不認得（escort 只有 ${ESCORT_KEYS.join('、')}）`)
+  if (!isText(raw.by)) x.p.push(`${path}.by：要寫帶的人（NPC 的 id，或 $pc.<屬性> 例 $pc.fixer_npc）`)
+  else if (raw.by.startsWith('$')) { if (!PC_ATTR.test(raw.by)) x.p.push(`${path}.by：代號只收 $pc.<屬性>（例 $pc.fixer_npc），不是 ${raw.by}`) }
+  else if (x.refs && x.k.content.hasKind('npc') && !x.k.content.has('npc', raw.by)) x.p.push(`${path}.by：查不到 NPC ${raw.by}`)
+  if (raw.grade !== undefined && !(isSafeInt(raw.grade) && raw.grade >= 1 && raw.grade <= 5)) x.p.push(`${path}.grade：要是 1～5 的整數`)
+  if (raw.firewall !== undefined && !(isSafeInt(raw.firewall) && raw.firewall >= 0)) x.p.push(`${path}.firewall：要是 0 以上的整數`)
+  if (!Array.isArray(raw.constructs) || raw.constructs.length < 1 || raw.constructs.length > 8 || !raw.constructs.every(isText)) {
+    return void x.p.push(`${path}.constructs：要是 1～8 個構裝的 id`)
+  }
+  if (!x.refs) return
+  raw.constructs.forEach((id, i) => {
+    const at = `${path}.constructs[${i}]`
+    if (!x.k.content.hasKind('construct')) return void x.p.push(`${at}：還沒有構裝的內容種類（construct），查不到 ${id}`)
+    const e = x.k.content.get<{ id: string; class?: unknown }>('construct', id as string)
+    if (!e) x.p.push(`${at}：查不到構裝 ${String(id)}`)
+    else if (e.class === 'hack' || e.class === 'body') x.p.push(`${at}：${String(id)} 是${e.class === 'hack' ? '快駭類' : '構裝體'}，借來的位置不裝`)
+  })
+}
+
 function fightProblems(x: Ctx, kind: 'combat' | 'netfight', raw: unknown, path: string): void {
   if (!isRecord(raw)) return void x.p.push(`${path}：要是 { foes, … }`)
   foesProblems(x, raw.foes, `${path}.foes`)
-  const allowed = kind === 'combat' ? ['foes', 'defeat', 'map', 'grade'] : ['foes', 'defeat', 'region', 'grade']
+  const allowed = kind === 'combat' ? ['foes', 'defeat', 'map', 'grade'] : ['foes', 'defeat', 'region', 'grade', 'escort']
+  if (kind === 'netfight' && raw.escort !== undefined) escortProblems(x, raw.escort, `${path}.escort`)
   for (const key of Object.keys(raw)) if (!allowed.includes(key)) x.p.push(`${path}.${key}：不認得（${kind} 只有 ${allowed.join('、')}）`)
   if (raw.defeat !== undefined && !isText(raw.defeat)) x.p.push(`${path}.defeat：要是戰敗事件的 id`)
   else if (raw.defeat !== undefined && x.refs && x.k.content.hasKind('defeat_event') && !x.k.content.has('defeat_event', raw.defeat as string)) x.p.push(`${path}.defeat：查不到戰敗事件 ${String(raw.defeat)}`)

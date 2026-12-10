@@ -261,6 +261,7 @@ import conditionGateWaiting from './condition/gate_waiting.json'
 import conditionGuardTier from './condition/guard_tier.json'
 import conditionHasBridge from './condition/has_bridge.json'
 import conditionHasCondition from './condition/has_condition.json'
+import conditionHasDeck from './condition/has_deck.json'
 import conditionHasFavor from './condition/has_favor.json'
 import conditionHasFootage from './condition/has_footage.json'
 import conditionHasHome from './condition/has_home.json'
@@ -622,6 +623,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionGuardTier as ParamTable,
   conditionHasBridge as ParamTable,
   conditionHasCondition as ParamTable,
+  conditionHasDeck as ParamTable,
   conditionHasFavor as ParamTable,
   conditionHasFootage as ParamTable,
   conditionHasHome as ParamTable,

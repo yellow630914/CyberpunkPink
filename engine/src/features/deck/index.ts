@@ -14,6 +14,8 @@
 // M7-netrun-ext 第一節「帶潛」（lend.ts）：有甲板的人把自己甲板上裝著的幾件構裝借給沒有甲板的隊友（actor.ext.deck.lend = { to, ids }；規則表 carry_slots，暫定 2 槽；報告 deck.lend）。
 //   被帶的人的 deckOf 回 source: 'borrowed'（from 是帶的人）：等級、防火牆、RAM 加值照帶的人那一副（一份複本），槽數就是借的槽數，裝著借來的那幾件，不能帶腳本與快駭程式；
 //   帶的人自己的 equipped 少借出去的那幾件、capacity 少借出去的槽數。衍生數值（deck_grade、deck_firewall、ram_max）與戰鬥的 unit.ext.deck 都經過 rawDeck／deckOf。
+// 0dn「一場的帶潛」（escort.ts；dev/adr/0099）：開戰設定的 origin.ext.escort（核心 BattleEscort）寫了借來的位置時，unit.ready 把它裝到被帶的人（自己沒有甲板）的單位上，
+//   只在這一場（actor.ext.deck 不動）；條件 has_deck（現在用得了一副甲板：自己的、租的、腦部的、借的都算）。
 // 讀的：k.stats、k.content、k.activity.active（戰鬥、face.net、netrun、dive 進行中不能換）、背包。不 import 別的功能：快駭程式只認內容種類 quickhack 的 id，沒有人定義那個種類時不收。
 // 報告（kind action）：deck.equip、deck.install、deck.remove、deck.skin、deck.scripts。
 // M4-scene-net：化身的身體（avatar.ts；actor.ext.deck.avatar、報告 deck.avatar、掛點 scene.body 在內海那一層回答化身開著的部位；部位 id 是 addon、tail、tentacle，
@@ -31,6 +33,7 @@ import { constructFactoryFieldProblems, constructShopFieldProblems, installBody 
 import { installBattle } from './battle'
 import { answerCreation } from './creation'
 import { installEffects } from './effects'
+import { installEscort } from './escort'
 import { installKinds } from './kinds'
 import { answerSubject } from './subject'
 import { OWNER } from './model'
@@ -63,6 +66,7 @@ export const deckFeature: Feature = {
     installKinds(k)
     installStats(k)
     installBattle(k)
+    installEscort(k)
     installEffects(k)
     installSkinLook(k)
     k.stats.addCheckTags(OWNER, (state, actor, ctx) => carryTags(k, state, actor, ctx), { late: true }) // carry：帶潛中、人在內海（lend.ts；M7-tuning-engine）

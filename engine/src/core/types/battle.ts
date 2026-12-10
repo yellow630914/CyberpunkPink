@@ -464,6 +464,7 @@ export interface BattleOrigin {
    * - `stage`：委託副本的第幾個階段；`face`：這一段是哪一個面（meat、net、opinion）。
    * - `pre`：開打前的事，`{ spotted?: boolean; disguise?: boolean }`：開打前被識破了沒有（spotted 為 true 時偽裝不生效）、有沒有喬裝。
    * - `defeat_event`：這一場輸了要走哪一件戰敗事件（副本自訂的；沒寫照勢力的預設）。
+   * - `escort`：這一場的帶潛，借來的位置（核心 battle/entry.ts 的 BattleEscort 與讀法 battleEscortOf；開戰的功能寫、features/deck 在 unit.ready 讀；0dn）。
    * 這一批不加程式；別的鍵各功能自己加，名字寫在自己的工單裡。
    */
   ext?: Record<string, unknown>

@@ -2,7 +2,7 @@
 // 把資料裡的一個任務點「編譯」成執行器要的樣子（條件、結果、選項、隊友、標籤），算「這一點現在開不開著」「站的地方對不對」「還缺哪些隊友」。
 // 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
 
-import type { Condition, ContentEntry, GameState, Kernel } from '../../core'
+import type { ActorId, BattleEntryOpts, Condition, ContentEntry, GameState, Kernel } from '../../core'
 import { battleEntrants, gridHere, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
 import type { ExtraOutcome, Outcome, TextIf } from './convert'
 import { convertExtra, convertOutcome, convertRequires, convertTextIf, outcomeFlags, requiresWhy } from './convert'
@@ -12,6 +12,7 @@ import type { Deadline } from './deadline'
 import { variantsOf } from './legend'
 import type { Variant } from './legend'
 import type { ActiveQuest, QuestEntry } from './model'
+import { pcIds } from './roles'
 
 export type Raw = Record<string, unknown>
 
@@ -194,17 +195,55 @@ export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: s
 /** 戰鬥的任務點開的是哪一個戰場（combat 現實、netfight 內海）；不是戰鬥是 null。 */
 export const fightMode = (kind: string | null): 'meat' | 'net' | null => (kind === 'combat' ? 'meat' : kind === 'netfight' ? 'net' : null)
 
+// ---- netfight 的帶潛（0dn；dev/adr/0099；CYBERSPACE 2.3 節「被帶潛」） ----
+
+/** escort 的預設：借來的位置 I 級、防火牆 10（和「甲板沒寫防火牆是 10」同一個慣例）。 */
+export const ESCORT_DEFAULTS = { grade: 1, firewall: 10 } as const
+
+/** 一個 netfight 的帶潛，換好人之後：帶的人的名字（開戰那一拍用）、借來的位置。 */
+export interface EscortSpec {
+  /** 帶的人（換好的 id） */
+  id: string
+  /** 帶的人的名字（角色在場用角色的名字，不然用 NPC 資料的名字，都沒有用 id） */
+  by: string
+  grade: number
+  firewall: number
+  constructs: string[]
+}
+
+/**
+ * 這一步（任務點或選項的 raw）的 netfight.escort 換好人之後的樣子；沒寫、不是 netfight、by 的代號換不到（例：$pc.fixer_npc 而主角沒有出身的中間人）是 null。
+ * by 是 NPC 的 id，或主角的屬性代號 $pc.<屬性>（問 director.role，和效果的 $pc.fixer_npc 同一條；roles.ts）。
+ */
+export function escortOf(k: Kernel, state: GameState, raw: Raw | null | undefined): EscortSpec | null {
+  const nf = raw && isRecord(raw.netfight) ? raw.netfight : null
+  const e = nf && isRecord(nf.escort) ? nf.escort : null
+  if (!e || !isText(e.by)) return null
+  const by = e.by.trim()
+  const id = by.startsWith('$pc.') ? pcIds(k, state)[by.slice(1)] : by.startsWith('$') ? undefined : by
+  if (!id) return null
+  const npc = k.content.hasKind('npc') ? (k.content.get('npc', id) as (ContentEntry & { name?: unknown }) | undefined) : undefined
+  const name = state.actors[id]?.name || (isText(npc?.name) ? npc.name : id)
+  const grade = typeof e.grade === 'number' ? e.grade : ESCORT_DEFAULTS.grade
+  const firewall = typeof e.firewall === 'number' ? e.firewall : ESCORT_DEFAULTS.firewall
+  return { id, by: name, grade, firewall, constructs: textList(e.constructs) }
+}
+
+/** 問 battleEntrants 時的選項：這一步寫了帶潛（換得到人）就帶主角（一位帶一位，和 deck.lend 一樣只帶一個人）。 */
+export const escortEntryOpts = (state: GameState, escort: EscortSpec | null): BattleEntryOpts => (escort && state.pc ? { escort: [state.pc as ActorId] } : {})
+
 /**
  * 這個動作現在做不做得了（玩法與人）：opinion 與 commission 要有人登記那種活動；netfight 開的是核心的內海戰場（一定有），
  * 但隊上要有人進得了內海（核心的 battleEntrants：有橋、有甲板；0dk，dev/adr/0097，CYBERSPACE 2.3 節）——一個都進不去時原因是每個人那一句接起來。
+ * netfight 寫了 escort（0dn）：沒有甲板的主角由帶的人帶潛，照樣進得去（raw 是這一步的任務點或選項；沒給照沒寫 escort 算）。
  * 其餘一定做得了。沒問題是 null。「這裡」的灰掉、視窗的 locked、actNode 都讀它。
  */
-export function playBlock(k: Kernel, state: GameState, kind: string | null): string | null {
+export function playBlock(k: Kernel, state: GameState, kind: string | null, raw?: Raw | null): string | null {
   if (kind === 'opinion' || kind === 'commission') {
     if (!k.activity.get(kind)) return NO_PLAY
   }
   if (kind === 'netfight') {
-    const e = battleEntrants(k, state, state.party, 'net')
+    const e = battleEntrants(k, state, state.party, 'net', escortEntryOpts(state, escortOf(k, state, raw)))
     if (e.in.length === 0 && e.out.length > 0) return e.out.map((x) => x.why).join('')
   }
   return null

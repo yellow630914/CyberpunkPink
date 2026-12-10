@@ -4387,3 +4387,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 ## 0dq（事件把人搬出要地後活動沒收掉；dev/work/0dq-site-leave-by-event.md；不變式 2917）
 
 | 2917 | **人不在這一趟的地圖上時，要地（與任務區域）的活動不再存在**：run 清掉、實例關掉、`activity.end` 發一次、不再擋別的動作；不管是事件、傳送或其他方式搬走的 | 測試 session E1 | tests/features/0dq-site-leave-by-event.test.ts |
+
+## 0dn（第一週 ④ 導師帶潛、沒有橋的在旁邊看；dev/work/0dn-week1-escort-dive.md；dev/adr/0099；不變式 2918～2921）
+
+| 2918 | **任務點的 netfight 寫了 `escort`，主角缺的只是甲板（有橋）而且帶潛的人換得到時，主角照樣上場**，開戰設定帶 `origin.ext.escort`、開戰那一拍寫明誰帶；沒有橋的照舊擋；換不到人時照 0dk 灰掉 | 使用者 2026-12-10；CYBERSPACE 2.3 | tests/features/0dn-week1-escort-dive.test.ts |
+| 2919 | **借來的位置只在這一場算數**：被帶的人在就位時拿到借來的構裝、防護、甲板等級與 RAM；打完之後身上照舊沒有甲板 | 使用者 2026-12-10 | tests/features/0dn-week1-escort-dive.test.ts |
+| 2920 | **條件 `has_deck`：有自己的、租的或借的甲板時成立，一場的帶潛不算**；轉換器把「有／沒有 \`<不帶參數的條件>\`」讀成 true／false | 使用者 2026-12-10；DATA 14.5 | tests/features/0dn-week1-escort-dive.test.ts、tools/import/tests/test_0dn.py |
+| 2921 | **`org_week1` ④ 兩個選項互斥**：有橋只看得到「下去打」（接 ④a，沒有甲板由中間人帶潛），沒有橋只看得到「在旁邊看中間人打」（直接成功、同樣的獎勵） | 使用者 2026-12-10；QUESTS 第一週 | tests/features/0dn-week1-escort-dive.test.ts、tools/import/tests/test_0dn.py |
