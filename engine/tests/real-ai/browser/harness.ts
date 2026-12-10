@@ -258,6 +258,12 @@ export interface ScreenState {
   battle: string
   /** 整頁文字（去掉 toast）的指紋：全頁畫面（委託、場地）沒有紀錄可看，用它判斷畫面有沒有變 */
   sig: string
+  /** 畫面上看得到日誌（主畫面的 .log 或戰鬥的 .bt-log） */
+  hasLog: boolean
+  /** 戰鬥正文（.bt-prose）最後一段的前 60 字；沒有是空字串 */
+  prose: string
+  /** 戰鬥棋盤上的單位名字（aria-label 逗號前） */
+  units: string[]
 }
 export async function readScreen(p: Page): Promise<ScreenState> {
   return p.evaluate(() => {
@@ -278,6 +284,9 @@ export async function readScreen(p: Page): Promise<ScreenState> {
       overlayTitle: (() => { const ds = Array.from(document.querySelectorAll('[role=dialog]')).filter((o) => (o as HTMLElement).getClientRects().length); const d = ds[ds.length - 1]; return d ? (d.getAttribute('aria-label') || (d as HTMLElement).innerText.slice(0, 20)) : (ov ? ov.slice(0, 20) : '') })(),
       menuOpen: !!document.querySelector('header.status .menu'),
       battle: ((document.querySelector('.bt-log') as HTMLElement | null)?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 300),
+      hasLog: (() => { const l = document.querySelector('.log, .bt-log') as HTMLElement | null; return !!l && l.getClientRects().length > 0 })(),
+      prose: (() => { const ps = Array.from(document.querySelectorAll('.bt-prose')) as HTMLElement[]; const t = ps.map((x) => x.innerText.trim()).filter(Boolean); return (t[0] ?? '').replace(/\s+/g, ' ').slice(0, 60) })(),
+      units: Array.from(new Set((Array.from(document.querySelectorAll('[data-unit][aria-label]')) as HTMLElement[]).map((u) => (u.getAttribute('aria-label') ?? '').split('，')[0].trim()).filter(Boolean))),
       sig: (() => { const ts = (document.querySelector('.toasts') as HTMLElement | null)?.innerText ?? ''; const t = ts ? text.replace(ts, '') : text; let x = 0; for (let i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return `${t.length}:${x}` })(),
     }
   })

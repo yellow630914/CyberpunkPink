@@ -41,6 +41,8 @@ export interface PlayerOpts {
   /** 連續幾步「遊戲沒有往前」（時間、地點、錢、紀錄、網址都沒變）算原地打轉（預設 15） */
   idleAfter?: number
   log?: (s: string) => void
+  /** 主角的名字（從戰鬥棋盤的單位裡排除自己） */
+  pcName?: string
   /** 每一步做完呼叫（拿來把報告寫進檔案，容器重啟也留得住進度） */
   onStep?: (row: Row) => void
 }
@@ -123,6 +125,13 @@ export class BrowserPlayer {
   private idle = 0
   /** 委託撤退過之後，這一步之前不再自己點進委託（避免撤退→出發→又被擋的迴圈） */
   private avoidCommission = 0
+  /** 戰鬥：進戰鬥前的畫面文字、戰鬥中看到的最後一段正文 */
+  private preCombatText = ''
+  private lastProse = ''
+  private noLogSeen = new Set<string>()
+  private enemyChecked = false
+  /** 玩家角度的觀察點（進出戰鬥、換畫面、進副本）：報告裡逐項人工看圖回答 */
+  readonly checkpoints: Array<{ step: number; what: string; shot: string }> = []
   private partyTried = 0
 
   /**
@@ -456,6 +465,30 @@ export class BrowserPlayer {
     const mainBtn = !!clicked && (/\bpri\b/.test(clicked.cls) || ['here', 'svc', 'ong', 'cell'].includes(clicked.area) || clicked.data.opt !== undefined)
     if (clicked && mainBtn && !progressed && !toasts.length && s1.text === body0 && (await domPrint(p)) === dom0) add('按了沒反應', `${action}`)
     for (const t of this.textIssues(s1)) if (!this.textIssues(s0).includes(t) || progressed) add('文字', t)
+    // 玩家角度的自動檢查（使用者 2026-12-10）：敵人有沒有交代、戰鬥正文結束後還在不在、換畫面後看不看得到日誌
+    const fight0 = !!s0.battle || s0.url.includes('combat')
+    const fight1 = !!s1.battle || s1.url.includes('combat')
+    if (fight1 && !fight0) { this.preCombatText = `${s0.text}\n${s0.overlay}`; this.enemyChecked = false; this.checkpoints.push({ step: n, what: '進戰鬥：敵人有沒有交代是誰、為什麼要打？', shot }) }
+    if (fight1 && s1.prose) this.lastProse = s1.prose
+    if (fight1 && !this.enemyChecked && s1.units.length) {
+      this.enemyChecked = true
+      const me = this.o.pcName ?? ''
+      const foes = s1.units.filter((u) => u !== me && !u.includes(me || '\u0000'))
+      const told = `${this.preCombatText}\n${s1.prose}\n${s1.logTop}`
+      const silent = foes.filter((f) => !told.includes(f.replace(/\s*[A-Z0-9]$/, '')))
+      if (silent.length) add('敵人沒交代', `進戰鬥前的畫面與開場正文都沒提到：${silent.slice(0, 5).join('、')}（棋盤上：${s1.units.slice(0, 8).join('、')}）`)
+    }
+    if (fight0 && !fight1) {
+      this.checkpoints.push({ step: n, what: '戰鬥結束：戰鬥正文還看得到嗎？', shot })
+      if (this.lastProse && !s1.text.includes(this.lastProse.slice(0, 16))) add('戰鬥正文消失', `戰鬥結束換到 ${s1.url} 之後，畫面上找不到戰鬥最後一段正文「${this.lastProse.slice(0, 30)}…」`)
+      this.lastProse = ''
+    }
+    if (s1.url.split('?')[0] !== s0.url.split('?')[0]) this.checkpoints.push({ step: n, what: `換畫面 ${s0.url.split('?')[0]} → ${s1.url.split('?')[0]}：日誌與正文還看得到嗎？`, shot })
+    if (!s1.hasLog && s1.url !== '#/' && !s1.url.startsWith('#/newgame')) {
+      const runPage = await p.locator('[data-run]').count().catch(() => 0)
+      const k = `${s1.url.split('?')[0]}${runPage ? '（副本裡）' : ''}`
+      if (!this.noLogSeen.has(k)) { this.noLogSeen.add(k); add('看不到日誌', `${k} 畫面上沒有日誌區塊（主畫面的日誌與正文在這一頁看不到）`) }
+    }
     if (progressed) { this.still = 0 } else this.still++
     if (this.realKey(s1) !== this.realKey(s0)) this.idle = 0
     else this.idle++
@@ -522,6 +555,10 @@ export class BrowserPlayer {
       '## 問題清單（附圖）', '',
       ...(this.issues.length ? this.issues.map((i) => `- 第 ${i.step} 步・**${i.kind}**：${esc(i.detail)}　圖：\`${i.shot}\``) : ['（沒有）']), '',
       '### 問題計數', '', ...this.issueCounts().map(([k, c]) => `- ${esc(k)}：${c} 次`), '',
+      '## 玩家角度的四問（人工看圖）', '',
+      '每一步都要用玩家角度看截圖回答：①遇到的敵人／角色有沒有交代是誰、為什麼；②日誌與正文看不看得到、換畫面後還在不在（戰鬥結束後正文有沒有消失、進副本後看不看得到日誌）；③看起來能按的按了有沒有用；④有沒有看不懂的字或代號。規格允許但玩家看不懂的也算問題。',
+      '自動檢查已寫進上面的問題清單（敵人沒交代、戰鬥正文消失、看不到日誌、按了沒反應、文字）。下面是要特別看圖的觀察點：', '',
+      ...(this.checkpoints.length ? this.checkpoints.map((c) => `- 第 ${c.step} 步：${c.what}　圖：\`${c.shot}\``) : ['（這一輪沒有進出戰鬥或換畫面）']), '',
       '## 卡死與出路', '', ...(this.escapes.length ? this.escapes.map((s) => `- ${esc(s)}`) : ['（沒有卡死）']), '',
       '## 存讀檔', '', ...(this.saves.length ? this.saves.map((s) => `- ${esc(s)}`) : ['（沒有）']), '',
       '## 看過的灰掉按鈕與原因（次數）', '', ...[...this.blockedSeen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, c]) => `- ${esc(k)}（${c}）`), '',

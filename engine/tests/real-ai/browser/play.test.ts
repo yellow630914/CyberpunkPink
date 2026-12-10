@@ -60,7 +60,7 @@ describe.skipIf(AI && !HAS_KEY)(`瀏覽器玩家：${ORIGIN} ${STEPS} 步`, () =
       '', '### 建角', '', ...made.map((s) => `- ${s}`),
     ]
     const player = new BrowserPlayer(p, {
-      shotsDir: SHOTS, steps: STEPS, seed: SEED, stuckAfter: Number(process.env.BP_STUCK ?? 6), idleAfter: Number(process.env.BP_IDLE ?? 15), log: L,
+      shotsDir: SHOTS, steps: STEPS, seed: SEED, pcName: NAME, stuckAfter: Number(process.env.BP_STUCK ?? 6), idleAfter: Number(process.env.BP_IDLE ?? 15), log: L,
       onStep: () => player.write(file, title, head(false)),
     })
     made.push(...await createCharacter(p, BASE, ORIGIN, NAME, async (what) => { await player.shotSeq(what) }))
