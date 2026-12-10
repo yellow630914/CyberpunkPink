@@ -57,6 +57,33 @@ _NAME_MAP: dict[str, str] | None = None
 _ROW = re.compile(r'^\|(.+)\|\s*$')
 
 
+# 0dv：設計書裡專門補中文名的一節（標題含「代號的中文名」；表的第一欄是反引號的代號、第二欄是中文名）
+_EXPLICIT_HEAD = re.compile(r'^#{2,4}\s.*代號的中文名')
+_EXPLICIT_ROW = re.compile(r'^\|\s*`([a-z][a-z0-9_]*)`\s*\|\s*([^|`]+?)\s*\|')
+
+
+def _explicit_names() -> dict[str, str]:
+    out: dict[str, str] = {}
+    for sub in ('systems', 'content'):
+        d = os.path.join(ROOT, 'docs', sub)
+        if not os.path.isdir(d):
+            continue
+        for f in sorted(os.listdir(d)):
+            if not f.endswith('.md'):
+                continue
+            on = False
+            with open(os.path.join(d, f), encoding='utf-8') as fh:
+                for line in fh:
+                    if line.startswith('#'):
+                        on = bool(_EXPLICIT_HEAD.match(line))
+                        continue
+                    if on:
+                        m = _EXPLICIT_ROW.match(line)
+                        if m and re.fullmatch(r'[\u4e00-\u9fff][\u4e00-\u9fffA-Za-z0-9 ・／]{0,11}', m.group(2)):
+                            out[m.group(1)] = m.group(2)
+    return out
+
+
 def name_map() -> dict[str, str]:
     """從 docs/systems、docs/content 的表格取「`id` ↔ 中文名」（相鄰兩欄、一欄是單一 id、另一欄是短的中文名）。同一個 id 兩個名字不一樣的不收。"""
     global _NAME_MAP
@@ -89,6 +116,7 @@ def name_map() -> dict[str, str]:
         pick = allv if len(allv) == 1 else before.get(k, set())   # 兩個方向對不上時，只認「名｜id」（名字在 id 前面）那一邊
         if len(pick) == 1 and not k.startswith('cm_'):
             nm[k] = next(iter(pick))
+    nm.update(_explicit_names())   # 0dv：設計書專門的「代號中文名」一節優先（別的表把同一個代號夾在不相干的欄旁邊時，上面的自動配對會對不上）
     _NAME_MAP = nm
     return _NAME_MAP
 

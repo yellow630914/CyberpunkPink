@@ -4402,3 +4402,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2927 | **每件事件、戰敗事件的每個版本，選項、效果、場景對象用到的 `$角色` 都有人**：這一版的 cast，或 chain 所有前一件都帶得到的；轉換器把「下一件寫沿用、實際用到」的角色補回前一件，戰敗事件用到 `$d` 補來救你的人 | 測試 session E2；DEFEAT_EVENTS AH11 | tools/import/tests/test_0dx.py |
 | 2928 | **紀錄的變更晶片顯示人的名字，不顯示 id**：已離場的事件臨時角色，從報告裡的 `actor.add` 取名字補給引擎描述；手機從別的分頁切回紀錄時，把最新那一頭帶進畫面（UI 3.2） | 測試 session U1 | ui/tests/fix/0dy-change-chip-names.test.ts |
 | 2929 | **建角畫面開新遊戲後不另交固定句**（不走 `addLog`）：紀錄第一屏由引擎的建角報告（AI 關）或錨的摘要加開場白（AI 開）交代主角與起點 | 0dr 查到；待修 0dz | ui/tests/fix/0dz-creation-legacy-line.test.ts |
+| 2930 | **玩家看得到的委託詞條、連動、結局報酬沒有留代號**：代號換成設計書補的中文名（COMMISSION_TEMPLATES 附錄、QUESTS 連動一覽）；委託副本的連動 `name` 不是 id | 0dm 後續；使用者 2026-12-10 | tools/import/tests/test_0dv.py |
+| 2931 | **任務連動都有寫明的型別**：`throttle_found`、`bots_cleared`、`song_finished`、`master_tape`、`master_copy`、`trace_log`、`venue_held`、`vouched` 是減壓（`ease`），不在轉換器的暫定清單 | 使用者 2026-12-10（0e6） | tools/import/tests/test_0e6.py |
