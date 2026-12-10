@@ -308,6 +308,8 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
   // M7-night-skills：情境、場所的種類、主角開場指定的部位
   if (s.occasion !== undefined && !(Array.isArray(s.occasion) && s.occasion.every((x) => typeof x === 'string' && x.trim()))) p.push('occasion 要是字串的陣列（這一場的情境：treat、favor……）。')
   if (s.place_kind !== undefined && !(PLACE_KINDS as readonly unknown[]).includes(s.place_kind)) p.push(`place_kind 要是 ${PLACE_KINDS.join('、')} 其中一個。`)
+  // 內容篩選擋這一場（0ch：「公開場合」關掉時，明寫 place_kind: public 的開不起來；誰擋由回答 scene.start_block 的功能決定）
+  if (p.length === 0) for (const { result } of k.hooks.run('scene.start_block', { state, setup: s })) if (typeof result === 'string' && result.trim()) p.push(result)
   if (s.focus !== undefined && !(isRecord(s.focus) && Object.values(s.focus).every((x) => typeof x === 'string' && x.trim()))) p.push('focus 要是 { 對象: 部位 }。')
   // M7-engine-I GH-11：委託事件留下的開場契合加減與目的進度起始
   if (s.fit_plus !== undefined && !(typeof s.fit_plus === 'number' && Number.isSafeInteger(s.fit_plus) && s.fit_plus >= -50 && s.fit_plus <= 50)) p.push('fit_plus 要是 −50～50 的整數。')

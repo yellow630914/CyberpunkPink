@@ -4259,3 +4259,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/features/0cg-origin-doorstep.test.ts`。
 
 | 2875 | **開新局主角在自己家（出身的 residence）裡、站在大門；七條出身線的開頭是 `door`**：建角時任務簿沒有出身線；睡覺、整理背包、在家走動不觸發；第一次出門（`home.exit`）彈出開頭那一幕（字是設計書「開頭的相遇」），選「接下來」才記進任務簿，之後不再問；已用 auto 開頭的舊存檔照舊 | 使用者 2026-12-10；DATA 14.3 `door`；CHARACTER 2.3 | `tests/features/0cg-origin-doorstep.test.ts` |
+
+## 0ch（「公開場合」也擋公開地點的成人場景；dev/work/0ch-public-place-filter.md；不變式 2876）
+
+測試在 `engine/tests/features/0ch-public-place-filter.test.ts`。
+
+| 2876 | **題材開關「公開場合」關掉時，明寫 `place_kind: public` 的成人場景選項不出現、也開不起來**（導演的 availability 與場景的 startProblems 都問 `scene.start_block`）；同一事件其他選項照常；推論出來的 public 不擋；判斷在引擎的題材表（`places`），UI 只傳開關；這是玩家自己關的偏好，不是審核 | 使用者 2026-12-10；LEWD_SYSTEM 第 9 節；docs/art/UI.md 內容篩選 | `tests/features/0ch-public-place-filter.test.ts` |

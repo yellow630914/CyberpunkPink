@@ -339,7 +339,7 @@ export type FilterKey = keyof typeof FILTER_TAGS
 /** 內容自己的標籤（引擎的名字表沒有）：名字與說明是介面的字樣 */
 const OWN_ROWS: Partial<Record<FilterKey, { name: string; hint: string }>> = {
   filterRestraint: { name: '拘束', hint: '關掉時，標了「拘束」或「束縛」題材的事件、任務、生命軌跡、體位與傾向的選項不出現，流竄 AI「絲」也不來。' },
-  filterPublic: { name: '公開場合', hint: '關掉時，標了「公開」或「暴露」題材的事件、任務、生命軌跡、體位與傾向的選項不出現，流竄 AI「本台」也不來。' },
+  filterPublic: { name: '公開場合', hint: '關掉時，標了「公開」或「暴露」題材的事件、任務、生命軌跡、體位與傾向的選項不出現，場景地點是公共場所的成人場景選項也不出現，流竄 AI「本台」也不來。' },
   filterFluid: { name: '性別流動', hint: '關掉時，蜜腺療養院的「手術」分頁不出現，標了「性別流動」題材的事件與傾向的選項也不出現，流竄 AI「都可以」不來（身體療程分頁不受影響）。' },
   filterContract: { name: '契約', hint: '關掉時，標了「契約」的事件、生命軌跡與傾向的選項不出現（契約本身的面板與經濟面不受影響；契約的支配面看下面的「契約支配」）。' },
 }

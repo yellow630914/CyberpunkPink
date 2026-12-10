@@ -9,6 +9,10 @@ export interface Theme {
   axis: 'relation' | 'sense' | 'body'
   /** 掛在這個題材上的流竄 AI 的自稱 */
   ai: readonly string[]
+  /** 這個題材關掉時，場景地點（scene 的 place_kind）是這些的成人場景選項也不出現（0ch）；沒寫就只看標籤 */
+  places?: readonly string[]
+  /** 介面那一列除了題材的各種寫法，另外會寫進 contentOff 的內容自己的標籤（例：「公開場合」的 public）；只用在 placeKindOff */
+  extraTags?: readonly string[]
 }
 
 export const THEMES = [
@@ -25,7 +29,7 @@ export const THEMES = [
   { id: 'tg_chaste', name: '禁慾', axis: 'relation', ai: ['鎖匠'] },
   { id: 'tg_mark', name: '標記', axis: 'relation', ai: ['落款'] },
   { id: 'tg_voyeur', name: '窺視', axis: 'sense', ai: ['@all_eyes'] },
-  { id: 'tg_exposure', name: '暴露', axis: 'sense', ai: ['本台'] },
+  { id: 'tg_exposure', name: '暴露', axis: 'sense', ai: ['本台'], places: ['public'], extraTags: ['public'] },
   { id: 'tg_voice', name: '聲音', axis: 'sense', ai: ['噓', '夜后'] },
   { id: 'tg_drug', name: '藥', axis: 'sense', ai: ['暈'] },
   { id: 'tg_outdoor', name: '野外', axis: 'sense', ai: ['到哪算哪'] },
@@ -48,3 +52,16 @@ export const themeOffTags = (t: Pick<Theme, 'id' | 'name' | 'ai'>): string[] => 
 
 /** 這個題材現在關著嗎（它的任何一種寫法在 contentOff 裡）。 */
 export const themeIsOff = (contentOff: readonly string[], t: Pick<Theme, 'id' | 'name' | 'ai'>): boolean => themeOffTags(t).some((x) => contentOff.includes(x))
+
+/**
+ * 這種場景地點（place_kind）現在被玩家關掉了嗎（0ch）：題材表裡寫了 `places` 含這個地點的題材關著（任何寫法，或它的 extraTags）。
+ * 只看明寫的地點；沒寫 place_kind 的場景靠開場時的推論，不在這裡擋。介面不判斷，只傳開關。
+ */
+export const placeKindOff = (contentOff: readonly string[], kind: string): boolean =>
+  THEMES.some((t: Theme) => t.places?.includes(kind) === true && (themeIsOff(contentOff, t) || (t.extraTags ?? []).some((x) => contentOff.includes(x))))
+
+/** 掛點 scene.start_block 的回答：setup 明寫的 place_kind 被玩家關著就回一句原因，否則不回。 */
+export const placeBlock = (state: { rules: { contentOff: readonly string[] } }, setup: Record<string, unknown>): string | undefined =>
+  typeof setup.place_kind === 'string' && placeKindOff(state.rules.contentOff, setup.place_kind)
+    ? `「公開場合」被你的內容篩選關掉了，場景發生在公共場所的這一場開不起來。`
+    : undefined
