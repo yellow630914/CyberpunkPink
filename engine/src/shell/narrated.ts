@@ -12,12 +12,12 @@ import { clone } from '../core/util/clone'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { bystandersPart, proseFields } from './ai/freeAction'
+import { bystandersPart, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
 import { avatarTextFor, bystandersFor, callsFor, narrateFrame, peopleFor } from './ai/people'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
-import { applyGate, eventGateInput } from './ai/eventGate'
+import { applyGate, castStateOf, eventGateInput } from './ai/eventGate'
 
 /** 這條鏈的 id。 */
 export const NARRATED_CHAIN = 'narrated'
@@ -57,9 +57,11 @@ export interface NarratedInput {
 
 /**
  * 寫正文收到的輸入：報告的摘要（成人的報告帶 adult）、定案的結果、玩家的寫法指令（有才有）。戰鬥結束與場景結束的鏈也用它。
- * report.people（shell/ai/people.ts 的 peopleFor；M7-context-core）：主角、報告的 actor 與隊伍裡每個人，每人只有 id、名字與關係標籤；
- * 外觀與描述在場景層（寫正文的 build 照 people 填 who）。
- * bystanders（M6-people-core；dev/adr/0023 P10）：身邊看得到、沒參與這件事的人（排除主角、隊伍、報告的 actor 與 party），最多 4 位；沒有就沒有這個鍵。
+ * report.people（shell/ai/people.ts 的 peopleFor；M7-context-core）：主角、報告的 actor 與隊伍裡每個人，再接掛點 relate.cast 的回答（這一份的對象：
+ * 事件登場的人、任務的對象……；0cn，dev/adr/0091），每人只有 id、名字與關係標籤；外觀與描述在場景層（寫正文的 build 照 people 填 who）。
+ * 對象照「套過草稿的狀態」查（castStateOf：這一步才請到場的固定 NPC 也在；還不是角色的固定 NPC 照 npcs 查名字）。
+ * bystanders（M6-people-core；dev/adr/0023 P10）：身邊看得到、沒參與這件事的人（排除主角、隊伍、報告的 actor 與 party、relate.cast 回答的對象），最多 4 位；沒有就沒有這個鍵。
+ * story（0cn；dev/adr/0091）：草稿的 narration.story（功能寫的、玩家在畫面上剛讀到的那段內容文字）原樣照抄，進寫正文的 <story>；沒有就沒有這個鍵。
  * report.input（FIX-scene-said；dev/adr/0079）：草稿的 input（玩家的原話；成人場景結束是整場說過的話，一行一句）原樣放進來，和自由行動的寫正文同一個鍵；
  * 草稿沒有 input 就沒有這個鍵（請求和以前逐位元組相同）。
  */
@@ -68,7 +70,10 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
   // 玩家寫的稱呼（出場的 NPC：你怎麼叫他、他怎麼叫你）與化身的外觀描述（這一份報告發生在內海才給）原樣進角色資料（M4-followups-2 第 2 項）
   const calls = draft.party.filter((p) => p.id !== state.pc).flatMap((p) => { const c = callsFor(state, p.id); return Object.keys(c).length > 0 ? [{ id: p.id, name: p.name, ...c }] : [] })
   const avatar = state.pc && draft.timeline.some((b) => b.layer === 'net') ? avatarTextFor(state, state.pc) : undefined
-  const people = peopleFor(k, state, [...(state.pc ? [state.pc] : []), ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id)], { adult: !!draft.adult })
+  // 這一份的對象（掛點 relate.cast；0cn）：照套過草稿的狀態問（和算關係的 draftCast 同一份），人也照它查
+  const at = castStateOf(k, state, draft)
+  const cast = relateCastAnswers(k, { state: at, action: draft.action ?? '', draft: clone(draft) })
+  const people = peopleFor(k, at, [...(state.pc ? [state.pc] : []), ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast], { adult: !!draft.adult })
   return {
     mode,
     report: {
@@ -81,8 +86,9 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
     },
     // 定案的結果：功能自己寫在草稿上的（narration.results）；沒有就是沒有，正文只照報告的摘要與經過寫
     results: draft.narration?.results ?? [],
+    ...storyPart(draft.narration?.story),
     ...(direction ? { direction } : {}),
-    ...bystandersPart(bystandersFor(k, state, [...(state.pc ? [state.pc] : []), ...state.party, ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id)])),
+    ...bystandersPart(bystandersFor(k, state, [...(state.pc ? [state.pc] : []), ...state.party, ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast])),
   }
 }
 

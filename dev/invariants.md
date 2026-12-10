@@ -4292,3 +4292,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2883 | **遭遇的點數與照人數縮減只有核心一份**（`core/rules/encounter.ts`），委託的現實面與內海面都用它；內海面照進網的人數縮減一般遭遇、層主、首領戰（生成的與固定子網抽出來的），巡邏、追蹤度叫來的、定位之後的增援、`net_map.foes` 寫死的不縮；縮過的那一趟進網的報告多一句 | CYBERSPACE 8.1、ENEMIES 13 | tests/features/0ci-net-scale.test.ts |
 | 2884 | **敵人 AI 挑目標的候選不含退出的單位**（倒下、逃走、被制伏）；主角倒下、夥伴還站著，戰鬥繼續，全隊倒下才是戰敗 | COMBAT_SYSTEM 8.1、ENEMIES 4.1 | tests/core/0ci-battle-down-target.test.ts |
 | 2885 | **委託生成的每個現實面階段，入口、保全崗、決定性的目標彼此走得通**（上鎖的門算過得去）；fits 的圖全部走不通時生成不成立、帶讀得懂的原因，不丟例外；每個入口都走得通的圖，生成結果與亂數用法不變 | COMMISSIONS 6.1、9 | tests/features/0ci-gen-reach.test.ts |
+
+## 0cn（任務寫正文的請求帶玩家讀到的字與任務對象；dev/work/0cn-quest-narrate-context.md；dev/adr/0091；不變式 2886）
+
+| 2886 | **任務寫正文的請求帶玩家剛讀到的字**（`narration.story` → `<story>`：任務點主文、成立的 `text_if`、選了的選項、結果句；不成立的分支不帶；沒有 story 時請求逐位元組不變），**對象由掛點 `relate.cast` 回答**（任務點的人、找人談的人、門口相遇的 `start.npc`），對象在 `people`、不在 `<bystanders>`；門口相遇選「接下來」才寫正文 | AI_TASKS 2.7、2.8；PROMPTS 5.2 | tests/shell/0cn-quest-narrate-context.test.ts |

@@ -238,6 +238,11 @@ export interface NarrateInput {
    * 只當背景；非空才有這個鍵（沒有人時請求和以前逐位元組相同）。潤色（polish）不帶。
    */
   bystanders?: Array<{ name: string; role?: string }>
+  /**
+   * 玩家在畫面上剛讀到的那段內容文字（0cn；dev/adr/0091；AI_TASKS 2.7 節）：草稿的 narration.story（任務點、選項、結果寫好的字……），一行一段，
+   * 原樣放進 <story>（照這段寫，不要和它矛盾）。不是結果：<results>、<covered> 與驗證都不看它。非空才有這個鍵（沒有時請求和以前逐位元組相同）
+   */
+  story?: string[]
   /** continue 模式：已經寫好的正文（原樣放進 <written>，接著寫；dev/adr/0027 第三節）。有才有這個鍵 */
   written?: string
   /** 散文槽（文字槽寫了 narrate）：這一段最多幾個字；超過算驗證不過（會重試）。有才有這個鍵 */
@@ -270,6 +275,11 @@ export const bystanderLines = (list: ReadonlyArray<{ name: string; role?: string
 
 /** 寫正文的 system 講 <bystanders> 的一句（一直都在：system 不隨請求變，M7-context-core；這一段有才有）。 */
 export const BYSTANDERS_RULE = '<bystanders>（有才有）是身邊沒參與這件事的人，只當背景：不讓他們說話或動作影響結果，不給他們任何結果。'
+/**
+ * 寫正文的 system 講 <story> 的一句（0cn；dev/adr/0091；一直都在：system 不隨請求變；這一段有才有）。
+ * 待修 Q10：玩家剛在任務視窗讀到的任務點、選項的敘事沒進請求，正文和它對不上。
+ */
+export const STORY_RULE = '<story>（有才有）是玩家剛在畫面上讀到的那段敘事（任務點、選項與結果寫好的字）：照這段敘事寫，不要和它矛盾；玩家已經讀過，不整段照抄。它不是結果，不改 <results>。'
 /** 寫正文的 system 講 <direction> 的一句（一直都在；這一段有才有）。 */
 export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
@@ -287,6 +297,7 @@ export const NARRATE_PROMPT: TaskPromptSpec = {
     extra: [
       { id: 'direction', text: DIRECTION_RULE },
       { id: 'bystanders', text: BYSTANDERS_RULE },
+      { id: 'story', text: STORY_RULE },
     ],
     style: true,
     execution: LANGUAGE_RULE,
@@ -296,6 +307,11 @@ export const NARRATE_PROMPT: TaskPromptSpec = {
 
 /** 非空才帶 bystanders 這個鍵。 */
 export const bystandersPart = (list: Array<{ name: string; role?: string }>): { bystanders?: Array<{ name: string; role?: string }> } => (list.length > 0 ? { bystanders: list } : {})
+/** 有非空的一段才帶 story 這個鍵（0cn）：空字串的段落略過，其餘原樣照抄。 */
+export const storyPart = (list: readonly string[] | undefined): { story?: string[] } => {
+  const lines = (list ?? []).filter((x) => typeof x === 'string' && x.trim() !== '')
+  return lines.length > 0 ? { story: [...lines] } : {}
+}
 export interface NarrateOutput {
   text?: string
   /** 正文漏寫的那幾行（<results> 的編號，1 起算） */
@@ -535,9 +551,10 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     id: 'narrate', owner: 'shell', name: '寫正文', group: 'turn', size: 'L', output: 'text', onExhausted: 'wait',
     prompt: NARRATE_PROMPT,
     build: (input) => ({
-      on: [...(input.direction ? ['direction'] : []), ...(input.bystanders?.length ? ['bystanders'] : []), ...(input.written !== undefined ? ['written'] : [])],
+      on: [...(input.direction ? ['direction'] : []), ...(input.bystanders?.length ? ['bystanders'] : []), ...(input.story?.length ? ['story'] : []), ...(input.written !== undefined ? ['written'] : [])],
       sections: [
-        ['mode', modeLine(input.mode)], ['report', json(input.report)], ...(input.bystanders?.length ? [['bystanders', bystanderLines(input.bystanders)] as [string, string]] : []),
+        ['mode', modeLine(input.mode)], ['report', json(input.report)], ...(input.story?.length ? [['story', input.story.join('\n')] as [string, string]] : []),
+        ...(input.bystanders?.length ? [['bystanders', bystanderLines(input.bystanders)] as [string, string]] : []),
         ...(input.written !== undefined ? [['written', input.written] as [string, string]] : []),
         ['results', numbered(input.results)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(inputJson(narrateInputJson(input)))],
       ],

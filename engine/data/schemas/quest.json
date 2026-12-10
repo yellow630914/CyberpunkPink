@@ -498,6 +498,7 @@
           "properties": {
             "kind": { "type": "string", "const": "door", "x-cpp": { "label": "種類" } },
             "text": { "$ref": "cpp:text", "x-cpp": { "label": "出門那一幕的字", "help": "沒寫用線的 summary。" } },
+            "npc": { "type": "string", "pattern": "\\S", "description": "固定 NPC 的 id（選填；0cn）", "x-cpp": { "label": "找你的人", "help": "堵在門口的人或託人來找你的人；接下來時寫正文的請求把他列為對象（people），不列成路人。" } },
             "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
           },
           "required": ["kind"],

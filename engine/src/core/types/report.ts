@@ -173,6 +173,12 @@ export interface ReportNarration {
   text?: string
   /** 定案的結果，一行一筆（AI_TASKS 4.1 節的 <results>） */
   results?: string[]
+  /**
+   * 玩家在畫面上剛讀到的那段內容文字（0cn；dev/adr/0091；AI_TASKS 2.7 節）：功能照資料寫好的敘事，例：任務點的 text 加成立的 text_if、選了的選項、結果的那一句。
+   * 一行一段，寫在草稿上、跟著報告存。外殼把它放進寫正文的 <story>（照這段寫，不要和它矛盾）。不是結果：<results>、<covered> 與驗證都不看它；
+   * 原樣照抄資料與玩家世界包的字，不篩選、不改寫。沒有就沒有這個鍵
+   */
+  story?: string[]
   /** 正文漏寫的那幾行（對照） */
   uncovered?: number[]
   /**

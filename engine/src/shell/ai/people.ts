@@ -119,13 +119,18 @@ export interface PersonRef {
 
 /**
  * 寫正文的「在場的人」（report.people；AI_TASKS 2.8 節，M7-context-core）：照順序的幾個人，每人 { id, name, rel? }（關係標籤的名字，有才有）；
- * 外觀與描述不在這裡（在場景層）。重複的 id 只列一次；不在狀態裡的人略過。寫正文的 build 照它填場景層的 who。純讀。
+ * 外觀與描述不在這裡（在場景層）。重複的 id 只列一次；寫正文的 build 照它填場景層的 who。純讀。
+ * 不在狀態裡的人：管人的功能（npcs）查得到的固定 NPC 照它的名字與關係標籤列（0cn：任務的對象還沒變成角色，例：小麥線的小麥；dev/adr/0091），其餘略過。
  */
 export function peopleFor(k: Kernel, state: GameState, ids: readonly ActorId[], _o: { adult?: boolean } = {}): PersonRef[] {
   const out: PersonRef[] = []
   for (const id of [...new Set(ids)]) {
     const a = state.actors[id]
-    if (!a) continue
+    if (!a) {
+      const v = k.features.includes('npcs') ? npcView(k, state, id) : undefined
+      if (v && v.name.trim()) out.push({ id, name: v.name, ...(v.rel?.name?.trim() ? { rel: clip(v.rel.name, PERSON_REL_MAX) } : {}) })
+      continue
+    }
     const rel = a.role !== 'pc' && k.features.includes('npcs') ? npcView(k, state, id)?.rel?.name : undefined
     out.push({ id, name: a.name, ...(rel?.trim() ? { rel: clip(rel, PERSON_REL_MAX) } : {}) })
   }

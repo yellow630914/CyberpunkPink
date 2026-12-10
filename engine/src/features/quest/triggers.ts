@@ -16,13 +16,13 @@
 // 同一份報告 tick（order −10）與這裡（order 0）各出一份草稿、ext.quest 都是整份換：這裡先在「套了 tick 的草稿之後」的狀態上算（afterTick），後面那份才不會蓋掉 tick 的。
 
 import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, MINUTES_PER_DAY, clone, dailyCrossings, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
+import { ActionBlocked, MINUTES_PER_DAY, clone, dailyCrossings, endSentence, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
 import type { QuestEntry, QuestStore } from './model'
 import { START_ACTION, introOf, nowMinutes, questEntries, questEntry, questOf, readStore, storeChange } from './model'
 import { availability, compiledNode, hereMatches, nodeList, titleOfEntry } from './nodes'
 import { blockedFlags } from './exclusive'
 import { convertRequires } from './convert'
-import { QUEST_ACTIVITY, currentMapKind, openNode, tick } from './run'
+import { QUEST_ACTIVITY, currentMapKind, nodeStoryOf, openNode, tick } from './run'
 import { startBlock, startPlan, startRequiresWhy } from './start'
 import type { StartPlan } from './start'
 import type { QuestPlace } from './views'
@@ -158,6 +158,18 @@ export function introText(entry: QuestEntry): string {
   return isText(s?.text) ? s.text : isText(entry.summary) ? entry.summary : titleOfEntry(entry)
 }
 
+/**
+ * 開頭給玩家讀的字（草稿的 narration.story → 寫正文的 <story>；0cn）：線名與開頭那一幕的字（introText：開頭那一幕、牆報貼文的 start.text，
+ * 沒寫是線的 summary）；只有線名時只寫線名。
+ */
+export function startStory(entry: QuestEntry): string[] {
+  const title = titleOfEntry(entry)
+  const text = introText(entry)
+  return [endSentence(text === title ? `任務「${title}」` : `任務「${title}」：${text}`)]
+}
+
+const storyPart = (story: string[]): Partial<ReportDraft> => (story.length > 0 ? { narration: { story } } : {})
+
 /** 跳出開頭那一幕的草稿（走進來那一刻，ids 是成立的線；第一條先問、其餘排隊）。 */
 function introDraft(k: Kernel, state: GameState, ids: string[]): ReportDraft {
   const store = readStore(state)
@@ -207,7 +219,7 @@ export function acceptIntro(k: Kernel, state: GameState): ReportDraft {
   // 開頭的種類：door（出門的相遇）記 'door'，其餘走進來的是 'block'
   const via = kindOf(questEntry(k, i.quest)!) === 'door' ? 'door' : 'block'
   const plan = startPlan(k, state, i.quest, via, (s) => advanceIntro(k, state, s, i.quest))!
-  return draftOf(state, 'event', START_ACTION, 'started', `${INTRO_ACCEPT}。「${plan.title}」開始了。`, plan.changes, [startBeat(state, i.quest, via, plan.title)])
+  return draftOf(state, 'event', START_ACTION, 'started', `${INTRO_ACCEPT}。「${plan.title}」開始了。`, plan.changes, [startBeat(state, i.quest, via, plan.title)], storyPart(startStory(questEntry(k, i.quest)!)))
 }
 
 /** 開頭那一幕答「現在不管」：記 skipped[線] ＝ 那一次走進來的時間（block：離開再進來才再問；door：當天不再問，隔天出門才再問，0co）、排下一條。 */
@@ -305,7 +317,9 @@ export function talkQuest(k: Kernel, state: GameState, quest: string, o: { remot
   k.changes.applyAll(after, plan.changes)
   const node = firstNodeWith(k, after, entry, s.npc)
   const launch: Launch[] = node ? [{ kind: QUEST_ACTIVITY, setup: { quest, node }, origin: { by: OWNER, ref: quest } }] : []
-  return draftOf(state, 'event', START_ACTION, 'started', `「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'npc', plan.title)], launch.length > 0 ? { launch } : {})
+  // 寫正文的 <story>（0cn）：線的開頭，加上接著開的第一個任務點（視窗和這一段正文同時出現，正文不要和它對不上）
+  const story = [...startStory(entry), ...(node ? nodeStoryOf(k, after, quest, node) : [])]
+  return draftOf(state, 'event', START_ACTION, 'started', `「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'npc', plan.title)], { ...(launch.length > 0 ? { launch } : {}), ...storyPart(story) })
 }
 
 // ---- 四、board：牆報 ----
@@ -349,7 +363,7 @@ export function acceptPost(k: Kernel, state: GameState, quest: string): ReportDr
   if (!boardPosts(k, state, placeOfState(state)).some((p) => p.quest === quest)) throw new ActionBlocked(startBlock(k, state, quest) ?? '這塊板上沒有這則貼文。')
   const plan = startPlan(k, state, quest, 'board')
   if (!plan) throw new ActionBlocked(startBlock(k, state, quest) ?? '現在接不了這則貼文。')
-  return draftOf(state, 'event', START_ACTION, 'started', `你接下了牆報上的一則：「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'board', plan.title)])
+  return draftOf(state, 'event', START_ACTION, 'started', `你接下了牆報上的一則：「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'board', plan.title)], storyPart(startStory(questEntry(k, quest)!)))
 }
 
 // ---- 五、rogue：敲門 ----
@@ -391,7 +405,7 @@ export function knockDoor(k: Kernel, state: GameState, quest: string): ReportDra
   const why = startBlock(k, state, quest)
   if (why !== null) throw new ActionBlocked(why)
   const plan: StartPlan = startPlan(k, state, quest, 'rogue')!
-  return draftOf(state, 'event', START_ACTION, 'started', `你敲了門。「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'rogue', plan.title)])
+  return draftOf(state, 'event', START_ACTION, 'started', `你敲了門。「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'rogue', plan.title)], storyPart(startStory(entry)))
 }
 
 // ---- 六、bond：導演的合成候選 ----
