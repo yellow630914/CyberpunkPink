@@ -4383,3 +4383,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 ## 0cv（內海的寫正文帶網內的地點與流竄 AI；開場白收在屋裡；dev/work/0cv-sea-prose.md；dev/adr/0098；不變式 2916）
 
 | 2916 | **主角在網內時（掛點 `ai.net` 有人回答地點），寫正文的 `<report>` 有 `net.where`**；有地點帶 ref 時場景層不送現實的區與街區；沒有人回答時 `<report>` 沒有 `net`，場景層與注入資料和沒有這個掛點時逐位元組相同；開場白（opening 模式）結尾主角還在屋裡、還沒出門 | 測試 session S10、O1 | tests/shell/0cv-sea-prose.test.ts |
+
+## 0dq（事件把人搬出要地後活動沒收掉；dev/work/0dq-site-leave-by-event.md；不變式 2917）
+
+| 2917 | **人不在這一趟的地圖上時，要地（與任務區域）的活動不再存在**：run 清掉、實例關掉、`activity.end` 發一次、不再擋別的動作；不管是事件、傳送或其他方式搬走的 | 測試 session E1 | tests/features/0dq-site-leave-by-event.test.ts |

@@ -13,7 +13,7 @@ import { chooseOption, directorFeature, eventRunFeature } from '../../src/featur
 import { acceptDefeat, defeatFeature, defeatOf } from '../../src/features/defeat'
 import { exploreFeature } from '../../src/features/explore'
 import {
-  DEFAULT_AREA_RULES, ENTER_FLOOR, areaView, areaRules, exitAreaDraft, readRun, readSites, refreshSheet, sitesFeature, thrownAreaDraft,
+  DEFAULT_AREA_RULES, ENTER_FLOOR, areaView, areaRules, exitAreaDraft, readRun, readSites, refreshSheet, sitesFeature,
 } from '../../src/features/sites'
 import { arrive, worldFeature } from '../../src/features/world'
 import { TEST_COMBAT, enemyUnit, makeGame, playOut, stateHash, testWeapon } from '../../src/testkit'
@@ -577,14 +577,13 @@ describe('遭遇 M', () => {
     expect(instances(g)).toEqual(['m_street'])
     expect(run(g)).toBeNull()
 
-    // 戰敗的事件把人帶去隔壁：thrownAreaDraft 只清掉 run、不搬（never 的實例存著）
+    // 戰敗的事件（或任何效果）把人帶去隔壁：人一離開那份地圖，report.after 就只清掉 run、不搬（never 的實例存著；0dq）
     const h = rig()
     enter(h, 'a_lit')
     const map = at(h)!.map
-    commit(h, arrive(h.k, h.state, 'b_other').changes)
+    const rs = commit(h, arrive(h.k, h.state, 'b_other').changes)
     expect(loc(h)).toMatchObject({ block: 'b_other' })
-    const rs = h.commit(thrownAreaDraft(h.k, h.state, run(h)!))
-    expect(rs[0]!.outcome).toMatchObject({ result: 'cleared' })
+    expect(rs.find((r) => r.action === 'sites.thrown')!.outcome).toMatchObject({ result: 'cleared' })
     expect(run(h)).toBeNull()
     expect(loc(h)).toMatchObject({ block: 'b_other' })
     expect(h.state.maps.instances[map]).toBeDefined()
