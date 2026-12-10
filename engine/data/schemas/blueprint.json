@@ -724,6 +724,19 @@
         "help": "建角外觀的句子用。",
         "order": 37
       }
+    },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "x-cpp": {
+        "label": "特性",
+        "help": "設計圖自己的特性（和零件的 traits 同一套字，ITEMS 2.13 節）：是設計圖的一部分、換零件也拿不掉的那幾個；義體的 recording 是內建錄影（錄影等級＝義體的等級，dev/adr/0109）。",
+        "order": 38
+      }
     }
   },
   "required": [
@@ -953,7 +966,10 @@
           "school": "bio",
           "part": "ears"
         }
-      }
+      },
+      "traits": [
+        "recording"
+      ]
     }
   ]
 }

@@ -50,6 +50,11 @@ export interface ProductInfo {
   affinity: Record<string, number>
   /** 帶著的怪癖（data.quirks 與內嵌零件的 quirk，不重複，查不到的略過） */
   quirks: QuirkEntry[]
+  /**
+   * 成品的特性：設計圖的 `traits` 加每個零件的 `traits`（設計圖的在前、照零件的順序，不重複；0ej）。
+   * 核心不解釋字：`recording`（內建錄影）由 features/cyberware 讀成衍生數值 rec_grade（dev/adr/0109）；`scan_immune`、`scan_proof` 見 content/legal.ts。
+   */
+  traits: string[]
   /** 每個零件的 fx 照零件的順序合併（content/fx.ts 的 mergeWeaponFx；複製的）；沒有零件寫 fx 就沒有這個鍵。武器讀（gear 放進 ext.fx） */
   fx?: WeaponFx
 }
@@ -120,6 +125,7 @@ export function productOf(content: ContentLookup, bpId: string, data?: unknown):
 
   const legal = allBio ? 'free' : (LEGALITIES[Math.max(legalRank(bp.legal), ...parts.map((p) => legalRank(p.part.legal)))] ?? 'free')
   const fx = partsFx(parts)
+  const traits = [...new Set([bp.traits, ...parts.map((p) => p.part.traits)].flatMap((t) => (Array.isArray(t) ? t.filter((x): x is string => typeof x === 'string' && x.length > 0) : [])))]
 
   return {
     bp,
@@ -134,6 +140,7 @@ export function productOf(content: ContentLookup, bpId: string, data?: unknown):
     stats,
     affinity,
     quirks,
+    traits,
     ...(fx ? { fx } : {}),
   }
 }

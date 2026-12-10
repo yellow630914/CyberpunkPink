@@ -22,6 +22,8 @@ export const STAT_NAMES: Readonly<Record<string, string>> = {
   net_load_decay: '內海感載消退', cyber_count: '義體件數', bridge_sensitivity: '敏感度', bridge_tolerance: '耐受', bridge_craving: '慾求', bridge_docility: '馴化',
   bridge_cap_meat: '現實容量', bridge_cap_net: '內海容量', bridge_cap_social: '社交容量', bridge_cap_media: '媒體容量', surgery_sink_pct: '手術的沉溺成本％', carry_cap: '負重',
   hp_blur: '生命值顯示模糊', sink_weekly_gain: '沉溺每週的上升',
+  // 鏡頭的等級（features/media 定義；名字和 defineStat 的一樣）：rec_grade 由義體的內建錄影給（0ej），arm_rec 由攝影臂、drone_rec 由錄影無人機給
+  rec_grade: '錄影等級', arm_rec: '攝影臂的等級', drone_rec: '錄影無人機的等級',
   // 成品與零件的數值鍵
   damage: '傷害', hit: '命中', range_far: '遠射程', range_near: '近射程', sink: '沉溺', style: '風格', exposure: '曝露度', weight: '重量',
   mag: '彈匣', pierce: '穿透', conceal: '藏匿', evade: '迴避', capacity: '容量', suppress_dc: '壓制 DC',

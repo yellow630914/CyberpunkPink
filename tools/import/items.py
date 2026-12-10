@@ -31,6 +31,7 @@ sys.path.insert(0, HERE)
 from lib import md, pack, part_attrs, pending, refs, schema  # noqa: E402
 from lib.style_ids import style_id  # noqa: E402
 from world_common import strip_dev_refs  # noqa: E402
+import consumables  # noqa: E402  0el：戰鬥消耗品、彈藥的 use／標籤／ammo 對照表
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/gear/ITEMS.md'
@@ -612,6 +613,27 @@ def blueprint_tags(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
     return out
 
 
+# 義體設計圖的 `traits`（0ej；ITEMS 3.1 表下「設計圖的 `traits`」）：「是設計圖的一部分、換零件也拿不掉」的特性，寫在說明欄的尾巴，寫法同 `tags`：`traits`：`["recording"]`。
+# 字和零件的 traits 同一套（ITEMS 2.13 節，lib/part_attrs.py 的 TRAITS）；別的字照收，但記 dict-miss 讓人看到（不改、不丟）。
+# 引擎：成品的特性＝設計圖的加零件的（core productOf().traits）；recording 由 features/cyberware 讀成錄影等級（dev/adr/0109）。
+BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values()))
+
+
+def blueprint_traits(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
+    m = re.search(r'traits[`\s]*[：:][`\s]*\[([^\]]*)\]', text)
+    if not m:
+        return []
+    out: list[str] = []
+    for w in re.findall(r'["“]([^"”]+)["”]', m.group(1)):
+        w = w.strip()
+        if w and w not in out:
+            out.append(w)
+    for w in out:
+        if w not in BLUEPRINT_TRAITS:
+            c.u('blueprint', eid, 'dict-miss', row.line, w, f'設計圖 traits 的字「{w}」不在 ITEMS 2.13 節零件特性的字（{"、".join(BLUEPRINT_TRAITS)}）裡；照寫進 traits')
+    return out
+
+
 DECK_SLOTS = re.compile(r'構裝槽(?:[^；。]*?共)?\s*(\d+)')
 DECK_FIREWALL = re.compile(r'防火牆(?:[^；。]*?共)?\s*(\d+)')
 DECK_COOLING = re.compile(r'散熱[：:][^；。]*?消退\s*\+\s*(\d+)')
@@ -756,6 +778,9 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
             bt = blueprint_tags(c, eid, row, txt(row.get('基礎', '備註')))   # DOC-NL-1 T11（IMP-29）：說明欄尾巴的 `tags`：["beast"]
             if bt:
                 e['tags'] = bt
+            btr = blueprint_traits(c, eid, row, txt(row.get('基礎', '備註')))   # 0ej：說明欄尾巴的 `traits`：["recording"]（設計圖的一部分的特性）
+            if btr:
+                e['traits'] = btr
         for k in ('基礎', '大小', '另外', '備註', '成品', '授權'):
             if row.get(k) and k not in e['_raw'] and k in ('基礎', '成品'):
                 e['_raw'][k] = txt(row.get(k))
@@ -950,6 +975,17 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['use'] = json.loads(json.dumps(df['use']))   # 讓玩家從背包吃（Q-D3；寫法照 testkit 的 USE）
             for g in df['gaps']:
                 c.u('item', ids[i], 'engine-gap', row.line, ids[i], f'drug：{g}')
+        cf = consumables.fields_of(ids[i]) if cat in ('consumable', 'ammo', 'tool') else None
+        if cf:   # 0el：戰鬥消耗品與彈藥的 use／標籤／ammo（consumables.py 的對照表）；寫不出的部分報 unresolved
+            for k in ('use', 'ammo', 'drug'):
+                if k in cf:
+                    e[k] = cf[k]
+            if 'consumable' in cf:
+                e['consumable'] = cf['consumable']
+            if cf.get('tags'):
+                e['tags'] = list(dict.fromkeys([*e.get('tags', []), *cf['tags']]))
+            for cls, text, why in cf['gaps']:
+                c.u('item', ids[i], cls, row.line, text, why)
         sp = style_pick_of(c, row, ids[i], row.line) if cat == 'toy' else None
         if sp:
             e['style_pick'] = sp
@@ -971,6 +1007,8 @@ def do_item(c: Ctx, row: Row) -> None:
         c.add('item', e, row)
         if df and df['drug'] and ids[i] in c.src['item']:
             c.src['item'][ids[i]]['drug_mechanics'] = DRUG_SOURCES[df['basis']]
+        if cf and ids[i] in c.src['item']:   # 0el：對照表的出處（文件與節）
+            c.src['item'][ids[i]]['use_mechanics'] = f'{consumables.DOC} {cf["basis"]}'
 
 
 DRONE_KINDS = ('attack', 'shield', 'scout', 'medic', 'jammer')   # engine/src/features/summons/drones.ts 的 DroneKind

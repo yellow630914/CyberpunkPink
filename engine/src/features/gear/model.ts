@@ -271,7 +271,7 @@ export function productOfStack(k: Kernel, stack: ItemStack | undefined): Product
   const info = productOf(k.content, stack.id, stack.data)
   if (info) return info
   const bp = clothingBlueprint(k, stack.id)
-  return bp ? { bp, parts: [], missing: [], grade: bp.grade, legal: bp.legal, brands: [], seams: 0, allBio: false, weight: bp.weight, stats: {}, affinity: {}, quirks: [] } : undefined
+  return bp ? { bp, parts: [], missing: [], grade: bp.grade, legal: bp.legal, brands: [], seams: 0, allBio: false, weight: bp.weight, stats: {}, affinity: {}, quirks: [], traits: [] } : undefined
 }
 
 export interface WornPiece {

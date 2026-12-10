@@ -4432,3 +4432,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2957 | **寫正文的場景層裡，主角與夥伴那一塊有「現在穿著」一行，等於核心 `seenWear` 給的看得到的穿著**（和成人場景的開場交代同一份）：換衣服、扣上或打開外套之後的下一次請求跟著變；被外套蓋住的、穿在裡面的不列；什麼都沒穿、在網內時沒有這一行 | 使用者瀏覽器回報；ADR 0108 | engine/tests/shell/0ei-pc-outfit-in-prose.test.ts |
 | 2958 | **穿著的字數與成人的過濾照現有的規則**：穿著最多 200 字、整件地放；外觀讓位，兩行合起來每人 600 字以內；內衣、內褲不是成人的事實；標 `adult` 的穿著只在成人路由而且「身體的私密描寫」開著時列 | 使用者瀏覽器回報；ADR 0108 | engine/tests/shell/0ei-pc-outfit-in-prose.test.ts |
 | 2959 | **寫正文的 system 一直有 `wear` 那一段**：預設資料與程式的退路一字不差；提示詞 0.3.19；預設配方的 `pc` 是 `look`、`wear`；判定與算回報的請求沒有「現在穿著」 | 使用者瀏覽器回報；ADR 0108 | engine/tests/shell/0ei-pc-outfit-in-prose.test.ts |
+| 2960 | 主角只裝標準義眼（任何一級）時 `rec_grade` 是 0、`lensesOf` 是空的、這一刻沒有在錄；裝上（`cyber_install`）一件好了、沒有 off、零件或設計圖帶 `recording` 的義體之後，`rec_grade` 等於那件設計圖的等級，`lensesOf` 有一個 `implant:pc`（`self_pov`）的鏡頭，`media.record` 記得到一則。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2961 | 一件義體的錄影等級是**設計圖的等級**，不是帶內建錄影那個零件的等級；換上、換掉帶內建錄影的零件，`rec_grade` 跟著變（設計圖帶的換零件拿不掉）。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2962 | 同一個人好幾件錄影義體，`rec_grade` 是其中最高的那件，不相加；鏡頭仍只有一個。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2963 | 鎖著（`cyber_lock`）、壞了、休養中（`ready_at` 未到）、被重創弄失效的錄影義體不給 `rec_grade`；解開後恢復。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2964 | 設計圖的 `traits` 是成品特性的一部分：`productOf().traits` 是設計圖的加每個零件的、不重複；沒有任何一個字的設計圖與零件，`traits` 是空的。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2965 | 正式包裡每一件有 `use` 的戰鬥消耗品，在戰鬥裡看得到「用」，用了效果照資料寫的發生。 | dev/work/盤點-道具效果落差.md A | engine/tests/features/0el-consumable-use.test.ts；tools/import/tests/test_0el.py |
+| 2966 | 腳本都有 `script` 標籤；束帶與鎖橋器有 `restraint`，鎖橋器用不掉；醫療包有 `medkit`；特殊彈有 `ammo`，裝得進列在 `fits` 的武器類別。 | dev/work/盤點-道具效果落差.md A | engine/tests/features/0el-consumable-use.test.ts；tools/import/tests/test_0el.py |
+| 2967 | 匯入器對照表裡寫不出的部分一定進 unresolved，不用近似的效果蒙過去（唯一的近似是開明，已標 `approx`）。 | dev/work/盤點-道具效果落差.md A | engine/tests/features/0el-consumable-use.test.ts；tools/import/tests/test_0el.py |

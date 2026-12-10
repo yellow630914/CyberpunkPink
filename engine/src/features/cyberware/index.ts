@@ -7,7 +7,8 @@
 //   內容  cyber_rule（規則表，overridable；id: default）：槽數、四種人動刀的費用與併發症、休養、自己動刀的條件（model.ts 的 DEFAULT_CYBER_RULES）；
 //         設施種類（world 的 facility_type）多讀 clinic: { grade: 'clinic' | 'unlicensed' | 'black' }（載入之後 ready 檢查格式）
 //   數值  surgery_sink_pct（動刀的人讓沉溺成本加減百分之幾；基礎 0、夾在 −25～0；別的功能用 provider 或被動效果加）
-//   被動  k.passives.register 來源 cyber（沉溺下限＋生效義體的 effects 與板材護甲）、quirk（身上義體帶著的怪癖的 effects）
+//   被動  k.passives.register 來源 cyber（沉溺下限＋生效義體的 effects 與板材護甲＋成品特性給的衍生數值：內建錄影 recording → rec_grade＝義體的等級，取最高的一件；0ej、dev/adr/0109）、
+//         quirk（身上義體帶著的怪癖的 effects）
 //   條件  cyber { slot?, bp?, tag?, min? }（身上有幾件符合的，預設至少 1）；用到別人登記的：at_facility（站在哪種診所）、at_home（住處）、ability（自己動刀；沒有人登記就沒有自己動刀）
 //   掛點  scene.body（features/scene 宣告）：現實層回答好了的義體的 scene_parts；
 //         creation.step（features/creation 宣告）：建角第 6 步的橋與義體（點數、沒有橋、每個部位的槽數）、第 9 步的甲板（creation.ts）；
@@ -56,7 +57,7 @@ export {
 export type { BridgeCapacity, BridgeCat, BridgeOpts, BridgeQuote, CapacityPart } from './bridge'
 export { cyberView, viewPiece } from './view'
 export type { CyberView, PieceStatus, ViewPart, ViewPiece } from './view'
-export { sceneBody } from './passive'
+export { RECORDING_TRAIT, TRAIT_STATS, sceneBody, traitEffects } from './passive'
 export { NO_BRIDGE_NOTE } from './creation'
 export { INSTALL_OP, PUMP_ACTION, FIELD_ACTION, battleImplants, defOf, pieceKind, pumpCapacity } from './battle'
 export { SYNC_BACKLASH, battleProblems, kindOfBlueprint, readBattle } from './battleDef'

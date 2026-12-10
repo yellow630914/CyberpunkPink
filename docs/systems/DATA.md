@@ -1316,7 +1316,7 @@
 |---|---|
 | 武器 | `dice` 基礎的傷害骰、`range` 適用距離、`mag` 彈匣格數、`cover_mult` 遮蔽倍率、`type` 傷害類型、`pierce` 基礎穿甲、`traits`（無聲、轟退、近身不扣等）、`skill` 用哪一項基本功 |
 | 護甲與服裝 | `armor` 基礎護甲值、`covers` 蓋住哪些穿著的欄位、`weight_class` 重量級、`style` 與 `exposure`（由外皮零件決定時寫 `from_skin`） |
-| 義體 | `slot` 部位（id 見 CYBERWARE 2.2 節）、`invasiveness` 侵入度、`sink_cost` 沉溺成本（直接寫死的數字，牌子的倍率已算在裡面）、`needs_bridge`（預設 true；板材、義肢、皮下裝甲這類寫 false 才裝得上沒有橋的人）、`creation_points`（建角的點數，沒寫照原廠組合的成品價 × 1.5 ÷ 500 進位，最少 1）、`scene_parts`（3.4 節） |
+| 義體 | `slot` 部位（id 見 CYBERWARE 2.2 節）、`invasiveness` 侵入度、`sink_cost` 沉溺成本（直接寫死的數字，牌子的倍率已算在裡面）、`needs_bridge`（預設 true；板材、義肢、皮下裝甲這類寫 false 才裝得上沒有橋的人）、`creation_points`（建角的點數，沒寫照原廠組合的成品價 × 1.5 ÷ 500 進位，最少 1）、`scene_parts`（3.4 節）、`traits`（設計圖自己的特性，和零件的 `traits` 同一套字；「是設計圖的一部分、換零件也拿不掉」的才寫，例：聚光橋的 `recording`；成品的特性是設計圖的加零件的，[ITEMS](../gear/ITEMS.md) 3.1 節表下；0ej） |
 | 三種共通 | `grade`、`brand`、`require` 必要的零件、`optional` 選配、`legal` 合法性、`price`、`size` 大小、`weight`；武器與護甲、服裝另有 `primary_color`、`secondary_color`（目錄上的預設顏色，7.7 節） |
 | 選填與暫定值 | 一定要寫的只有 `id`、`kind`、`name`、`brand`、`require`（武器另有 `class`、義體另有 `slot`）。`desc`、`grade`、`legal`、`price`、`size`、`weight`、`optional`，武器的 `carry`，義體的 `invasiveness`、`sink_cost` 都選填，沒寫的載入時補暫定值（7.9 節）；寫了就照原來的範圍檢查 |
 
