@@ -1,6 +1,6 @@
 # 0s 內海：dive
 
-自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T02:41:34.951Z）。AI 關；存檔 dev/reports/0s-saves/late-pleasure.json。
+自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T02:44:33.165Z）。AI 開（正式的服務商）；存檔 dev/reports/0s-saves/late-pleasure.json。
 
 ## 繞過（系統報告，摘要「（繞過）」；action 是 test.sea_*，網內進行中的那一筆是 netrun.sea_bypass）
 
@@ -15,7 +15,7 @@
 - 群落（四軸）拜訪：無
 - 戰鬥 0 場：無
 - rg_* 任務起了 0 條：無
-- 報告種類：test.late_affinity×63、test.effect×18、grid.move×3、roster.join×2、quest.start×2、quest.seen×2、bill.settle×2、event.open×2、event.close×2、world.arrive×2、world.enter×2、game.new×1、creation.commit×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、npc.life×1、dive.enter×1、dive.exit×1
+- 報告種類：test.late_affinity×63、test.effect×18、grid.move×3、roster.join×2、quest.start×2、quest.seen×2、bill.settle×2、event.open×2、event.close×2、world.arrive×2、world.enter×2、game.new×1、creation.commit×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、npc.life×1、dive.enter×1、text.fill×1、dive.exit×1
 
 ## 發現（被擋下的動作、錯誤、軟斷點）
 
@@ -30,7 +30,7 @@
 
 ## AI 用量
 
-- 0 次呼叫、約 US$0.000、錯誤 0、拒絕 0；重試 0、用規則代替 0
+- 5 次呼叫、約 US$0.003、錯誤 0、拒絕 0；重試 0、用規則代替 0
 
 ## 路線紀錄
 

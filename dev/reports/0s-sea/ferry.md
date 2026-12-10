@@ -1,6 +1,6 @@
 # 0s 內海：ferry
 
-自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T02:41:43.746Z）。AI 關；存檔 dev/reports/0s-saves/late-pleasure.json。
+自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T02:49:37.820Z）。AI 開（正式的服務商）；存檔 dev/reports/0s-saves/late-pleasure.json。
 
 ## 繞過（系統報告，摘要「（繞過）」；action 是 test.sea_*，網內進行中的那一筆是 netrun.sea_bypass）
 
@@ -41,7 +41,7 @@
 - 群落（四軸）拜訪：無
 - 戰鬥 0 場：無
 - rg_* 任務起了 4 條：rg_absolve（active；做了 0 點）、rg_headmaid（active；做了 0 點）、rg_next（active；做了 0 點）、rg_xian（active；做了 0 點）
-- 報告種類：test.late_affinity×63、grid.move×40、test.effect×18、colony.talk×15、event.open×10、event.close×10、npc.life×6、test.sea_wall×5、colony.enter×5、colony.sea_trigger×5、colony.rest×5、colony.stall×5、colony.unplug×5、colony.dive×5、deep.sea×5、netrun.enter×5、netrun.sea_bypass×5、netrun.descend×5、netrun.use×5、netrun.end×5、deep.choice×5、deep.end×5、test.sea_advance×4、test.sea_quest×4、quest.seen×3、bill.settle×3、deck.install×3、roster.join×2、quest.start×2、game.new×1、creation.commit×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、test.sea_deck×1、test.sea_kit×1、test.sea_skills×1、test.sea_flag×1、home.weekly×1、director.queue×1
+- 報告種類：test.late_affinity×63、grid.move×40、test.effect×18、colony.talk×15、event.open×10、event.close×10、text.fill×9、npc.life×6、test.sea_wall×5、colony.enter×5、colony.sea_trigger×5、colony.rest×5、colony.stall×5、colony.unplug×5、colony.dive×5、deep.sea×5、netrun.enter×5、netrun.sea_bypass×5、netrun.descend×5、netrun.use×5、netrun.end×5、deep.choice×5、deep.end×5、test.sea_advance×4、test.sea_quest×4、quest.seen×3、bill.settle×3、deck.install×3、roster.join×2、quest.start×2、game.new×1、creation.commit×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、test.sea_deck×1、test.sea_kit×1、test.sea_skills×1、test.sea_flag×1、home.weekly×1、director.queue×1
 
 ## 發現（被擋下的動作、錯誤、軟斷點）
 
@@ -56,7 +56,7 @@
 
 ## AI 用量
 
-- 0 次呼叫、約 US$0.000、錯誤 0、拒絕 0；重試 0、用規則代替 0
+- 59 次呼叫、約 US$0.028、錯誤 0、拒絕 0；重試 0、用規則代替 0
 
 ## 路線紀錄
 
