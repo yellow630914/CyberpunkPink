@@ -36,10 +36,13 @@ import { FORMAL, HAS_KEY, Ledger, applyContentOff, leaks, realGame, writeLedger 
 import { proseOf } from './flow'
 import { Player } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
+import { blankPromptset } from '../../src/shell/ai/promptset'
+import { BUILTIN_REGEX } from '../../src/shell/ai/regex'
 
 const AI_ON = process.env.SEA_AI !== '0'
 const SAVE = process.env.SEA_SAVE ?? fileURLToPath(new URL('../../../dev/reports/0s-saves/late-pleasure.json', import.meta.url))
-const OUT = fileURLToPath(new URL('../../../dev/reports/0s-sea/', import.meta.url))
+// SEA_OUT：輸出換目錄（重驗用，不蓋掉 0s-sea 的報告）；SEA_TAG：帳本名的後綴
+const OUT = process.env.SEA_OUT ? `${process.env.SEA_OUT.replace(/\/$/, '')}/` : fileURLToPath(new URL('../../../dev/reports/0s-sea/', import.meta.url))
 const ROUTES = (process.env.SEA_ROUTES ?? 'dive,ferry,deep,natural').split(',').filter(Boolean)
 const VISITS = Number(process.env.SEA_VISITS ?? 5)
 const TRIPS = Number(process.env.SEA_TRIPS ?? 2)
@@ -97,6 +100,8 @@ class Route {
   constructor(public readonly name: string, save: string = SAVE) {
     this.P = new Player(this.g, this.ledger)
     this.loadSave(save)
+    // SEA_NET_REGEX_OFF=1（0e3 重驗第 5 點）：玩家在 AI 工坊停用內建的 <net> 正則
+    if (process.env.SEA_NET_REGEX_OFF === '1') this.g.prompts.use({ ...blankPromptset('停用 net 正則'), regex: [{ ...BUILTIN_REGEX.find((r) => r.builtin === 'net')!, on: false }] })
   }
 
   /** 讀存檔（換存檔時報告的紀錄與涵蓋率照舊累計）。 */
@@ -716,7 +721,7 @@ class Route {
     mkdirSync(OUT, { recursive: true })
     writeFileSync(`${OUT}${this.name}.md`, md)
     writeFileSync(`${OUT}${this.name}-prose.md`, prose)
-    writeLedger(`sea-${this.name}`, this.ledger, { title: `0s 內海 ${this.name} 帳本`, notes: this.findings.slice(0, 40) })
+    writeLedger(`sea-${this.name}${process.env.SEA_TAG ?? ''}`, this.ledger, { title: `0s 內海 ${this.name} 帳本`, notes: this.findings.slice(0, 40) })
     return { md, soft }
   }
 }
@@ -990,7 +995,13 @@ describe.skipIf(!HAS_KEY)('0s 內海', () => {
           R.nat.push(`到渡口：flag story:wall_crossed ${g.state.flags['story:wall_crossed'] === true}、visit ${JSON.stringify(readVisit(g.state))}`)
           await R.visitFerry(1, true)
           for (const t of R.talks) R.nat.push(`搭話 ${t.name}（第 ${t.round} 次）：${t.reports.join('｜') || '沒有 quest.* 報告'}`)
-          await R.step('rg 任務', () => R.playRg())
+          // SEA_NAT_UNPLUG=1（0e3 重驗第 4 點）：潛入中走到渡口之後在入口拔線（人還在潛入裡），不玩 rg 任務
+          if (process.env.SEA_NAT_UNPLUG === '1') {
+            const ok = await R.atEntrance('colony.unplug', '拔線（潛入中）')
+            await R.step('拔線之後眼前的事', () => R.settle())
+            R.nat.push(`潛入中拔線：${ok ? '做了' : '沒做成'}；之後 渡口 ${readVisit(g.state) ? '還在' : '結束'}、潛入 ${readDive(g.state) ? '還在' : '結束'}`)
+            if (readDive(g.state)) await R.step('登出', async () => { await R.P.narrate(() => diveExit(g.k, g.state), '登出'); await R.settle() })
+          } else await R.step('rg 任務', () => R.playRg())
         } else R.find('過牆之後沒有人在渡口（沒有 visit）')
         // 再抽幾批站著的流竄 AI 看「還不打算對你開口」那一句（這幾次用繞過進渡口：讀回存檔、亂數與日子往前、launch 渡口）
         const EXTRA = Number(process.env.SEA_NAT_EXTRA ?? 3)

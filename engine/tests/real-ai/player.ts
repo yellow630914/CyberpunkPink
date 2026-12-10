@@ -63,7 +63,7 @@ export class Player {
       this.notes.push(`${SOFT}「${name}」：${(e as Error).message}【${where}】`)
     }
     try {
-      await this.g.textIdle()
+      // 0eb 之後 textIdle 與 textsIdle 是同一件事（都等全部寫正文的工作），留一個
       await this.g.textsIdle()
       await this.g.formsIdle()
     } catch (e) {
@@ -373,10 +373,11 @@ export class Player {
  * 拔線（net_jack_out），拔不了就投降（net_surrender），免得兩邊都打不到對方、一直僵著（每一回合都會叫 AI 寫一段）。
  * 回傳結果與「僵住了」的說明（沒有就是 null）。
  */
-export async function fightOutSafe(game: Game): Promise<{ outcome: string; stuck: string | null } | null> {
+export async function fightOutSafe(game: Game): Promise<{ outcome: string; stuck: string | null; swaps?: number } | null> {
   if (!game.battle) return null
   if (game.battle.mode !== 'net') { const r = await fightOut(game); return r ? { outcome: r.outcome, stuck: null } : null }
   let idle = 0
+  let swaps = 0
   let stuck: string | null = null
   for (let steps = 0; steps < 400 && game.battle && !game.battle.result; steps++) {
     const o = game.battleOptions()
@@ -387,6 +388,8 @@ export async function fightOutSafe(game: Game): Promise<{ outcome: string; stuck
     const t = strike?.targets.find((x) => x.blocks.length === 0 && 'unit' in x.target)
     let input: { action: string; target?: { unit: string } } = { action: 'end_turn' }
     if (strike && t) { input = { action: strike.id, target: t.target as { unit: string } }; idle = 0 }
+    // 0e0：手上的武器破損而另一把可以換：先換武器，真的沒有武器可用才算僵住
+    else if (!strike && ok('net_swap') && o.actions.some((a) => a.id === 'net_attack' && !a.ok && a.blocks.some((x) => /破損/.test(x)))) { input = { action: 'net_swap' }; swaps++ }
     else {
       idle++
       if (idle >= 6) {
@@ -399,5 +402,5 @@ export async function fightOutSafe(game: Game): Promise<{ outcome: string; stuck
   }
   const outcome = game.battle?.result?.outcome ?? 'unfinished'
   if (game.battle?.result) await game.finishBattle()
-  return { outcome, stuck }
+  return { outcome, stuck, swaps }
 }

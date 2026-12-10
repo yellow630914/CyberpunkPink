@@ -1,6 +1,7 @@
 // 0s 重驗 0cw 第 6 點（dev/work/0cw-*.md「退路」）：寫正文的服務商失敗時，開局的日誌照舊一則一則（建角、兩位夥伴、進門），
 // 建角那一則（錨）的 textInfo 是 missing、可以重寫；重寫的請求和第一次相同；重寫好之後其他幾則併進開場白（coveredBy）。
 // 故障用 kit 的 Ledger.faults 注入（network、refusal 各一局），重寫時拿掉故障、走真 AI（Haiku）。
+// 0eb 重驗（dev/work/0eb-texts-idle.md 第七節）：textsIdle 之後錨不該還在 writing（輪詢留著當量測，應為 0 ms）；多一局 hang（閒置逾時）量 textsIdle 實際等多久。
 // 請求內容靠 LEDGER_DUMP（測試裡指到 scratchpad 外的暫存目錄、跑完刪掉）比對。輸出 dev/reports/0s-verify/0cw-fallback.md。
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -22,16 +23,20 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0cw 退路', () => {
     process.env.LEDGER_DUMP_TASKS = 'narrate'
     const reqOf = (f: string) => { const d = JSON.parse(readFileSync(join(dir, f), 'utf8')) as { system: unknown; messages: unknown }; return JSON.stringify({ system: d.system, messages: d.messages }) }
     try {
-      for (const [n, kind] of (['network', 'refusal'] as const).entries()) {
+      for (const [n, kind] of (['network', 'refusal', 'hang'] as const).entries()) {
         out.push(`## 故障：${kind}`, '')
-        const g = realGame(ledger, { ai: { ai: true, combat_text: true, sceneAi: 'closing' } })
+        const IDLE = 4000
+        const g = realGame(ledger, { ai: { ai: true, combat_text: true, sceneAi: 'closing' }, ...(kind === 'hang' ? { idleTimeoutMs: IDLE } : {}) })
         ledger.faults.push({ task: 'narrate', kind, times: 20 })
         const before = new Set(readdirSync(dir))
         g.newGame({ seed: 20261700 + n, setup: (state, k) => buildCreationReport(k, state, { ...draftFor(g, 'hive') } as never) })
+        const tIdle = Date.now()
         await g.textsIdle()
+        out.push(`- 開局 textsIdle 等了 ${Date.now() - tIdle} ms${kind === 'hang' ? `（閒置上限 ${IDLE} ms）` : ''}`)
         const waitDone = async (id: string | undefined) => { const t0 = Date.now(); while (id && g.textInfo(id)?.status === 'writing' && Date.now() - t0 < 120_000) await new Promise((r) => setTimeout(r, 500)); return Date.now() - t0 }
         const w0 = await waitDone(g.state.reports.find((r) => r.narration?.covers)?.id)
-        out.push(`- textsIdle 之後錨還在 writing 的時間：${w0} ms`)
+        out.push(`- textsIdle 之後錨還在 writing 的時間：${w0} ms ${w0 < 50 ? '✔' : '✘'}`)
+        if (w0 >= 50) bad++
         ledger.faults.length = 0
         const firstReqs = readdirSync(dir).filter((f) => !before.has(f) && f.endsWith('.req.json')).sort()
         out.push(`- 開局的寫正文請求 ${firstReqs.length} 份（含重試）；注入 ${ledger.injected.filter((x) => x.kind === kind).length} 次`)
@@ -49,8 +54,12 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0cw 退路', () => {
         // 重寫（故障拿掉）
         const before2 = new Set(readdirSync(dir))
         const block = g.rewriteText(anchor.id)
+        const tRe = Date.now()
         await g.textsIdle()
-        out.push(`- 重寫後 textsIdle 之後還在 writing 的時間：${await waitDone(anchor.id)} ms`)
+        out.push(`- 重寫的 textsIdle 等了 ${Date.now() - tRe} ms；回來時錨 status ${g.textInfo(anchor.id)?.status}`)
+        const w1 = await waitDone(anchor.id)
+        out.push(`- 重寫後 textsIdle 之後還在 writing 的時間：${w1} ms ${w1 < 50 ? '✔' : '✘'}`)
+        if (w1 >= 50) bad++
         const reReqs = readdirSync(dir).filter((f) => !before2.has(f) && f.endsWith('.req.json')).sort()
         out.push(`- 重寫：${block ?? '開始了'}；請求 ${reReqs.length} 份`)
         if (firstReqs[0] && reReqs[0]) {

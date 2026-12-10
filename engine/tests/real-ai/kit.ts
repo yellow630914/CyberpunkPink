@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { Game } from '../../src'
 import type { AiEvent, AiRequest, Provider, ProviderFactory, ProviderSource } from '../../src'
 import { AiError } from '../../src'
-import { RULES_PACK } from '../../data'
+import { PROMPT_DEFAULTS, PROMPT_HISTORY, RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { makeAnthropic } from '../../../ui/src/ai/providers/anthropic'
 
@@ -170,6 +170,11 @@ export interface RealOpts {
   seed?: number
   /** 閒置逾時（毫秒；hang 的故障用短的） */
   idleTimeoutMs?: number
+  /**
+   * 照介面（ui/src/stores/engine.ts 的 build）帶預設提示詞資料 PROMPT_DEFAULTS、PROMPT_HISTORY（注入配方、<data>、預設資料的段落）。
+   * 沒給時看環境變數 REAL_UI_PROMPTS=1；都沒有就照舊不帶（走程式的退路：沒有注入配方，請求裡沒有 <data>）。0e5 重驗加的。
+   */
+  uiPrompts?: boolean
 }
 
 /** 正式世界、真的 Anthropic 服務商、帳本包著。沒有金鑰時不要呼叫（describe.skipIf(!HAS_KEY)）。 */
@@ -184,6 +189,7 @@ export function realGame(ledger: Ledger, o: RealOpts = {}): Game {
     sources,
     fakeProvider: null,
     ...(o.idleTimeoutMs ? { idleTimeoutMs: o.idleTimeoutMs } : {}),
+    ...((o.uiPrompts ?? process.env.REAL_UI_PROMPTS === '1') ? { promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY } : {}),
     providers: { anthropic: ledger.wrap(makeAnthropic({ pageProtocol: 'https:' }, new Set())) },
   } as never)
 }
